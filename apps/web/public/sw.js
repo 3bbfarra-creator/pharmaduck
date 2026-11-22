@@ -1,0 +1,230 @@
+/* PharmaDuck service worker — makes the site installable and lets the games open without internet.
+   Pages: network first (always the latest site when online), cached copy when offline.
+   Built files (/assets/), game files, fonts, emoji and three.js: served from the cache.
+   PDFs, Google Sheets/Drive and /hcgi/ (API) are never touched.
+
+   KILL SWITCH: set KILL = true and save. Every visitor's service worker then deletes its caches,
+   unregisters itself and reloads the page, so the site behaves as if this file never existed.
+   (One visitor can also open https://pharmaduck.com/?nosw to remove it from their own browser.) */
+const KILL = false;
+const VERSION = 'v1';
+
+const PAGES = `pd-pages-${VERSION}`;
+const ASSETS = `pd-assets-${VERSION}`;
+const STATIC = `pd-static-${VERSION}`;
+const CDN = `pd-cdn-${VERSION}`;
+const KEEP = [PAGES, ASSETS, STATIC, CDN];
+
+const ROUTES = ['/', '/challenges', '/anatomy', '/fun', '/mega-duck', '/dashboard', '/games', '/drug-of-the-day', '/interaction-or-safe', '/busy-pharmacy'];
+const STATIC_WARM = [
+  '/challenge/qbank.js', '/challenge/lessons.js', '/challenge/game.js', '/challenge/anatomy.js',
+  '/games/dod.js', '/games/dod-data.js', '/games/dod-data-1b.js', '/games/dod-data-2.js',
+  '/games/ddi.js', '/games/ddi-data.js', '/games/ddi-data-2.js', '/games/rush.js', '/games/rush-data.js', '/games/rush-style.js', '/games/rush-shop.js', '/games/rush-sci-data.js', '/games/rush-pro-data.js', '/games/rush-pro-data-2.js', '/games/rush-dose-data.js', '/games/rush-pro.js', '/games/rush-intro.js', '/games/rush-extra-style.js', '/games/rush-extra.js',
+  '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/duck-walk.png',
+];
+const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js';
+const MEGA_DUCK_BG = Array.from({ length: 10 }, (_, i) => `/game/bg/stage${i + 1}.png`);
+const CDN_HOSTS = ['cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com', 'horizons-cdn.hostinger.com'];
+const NAV_TIMEOUT = 4000;
+// servers often send `Vary: Origin`; a module <script crossorigin> sends Origin and a warm-up fetch does not,
+// so matches must ignore Vary or the saved files are never found
+const MO = { ignoreVary: true };
+const LOOSE = { ignoreVary: true, ignoreSearch: true };
+const MAX_ASSETS = 80;
+const MAX_CDN = 400;
+
+const OFFLINE_HTML = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>PharmaDuck</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#07120D;color:#e8f5ee;
+font-family:system-ui,sans-serif;text-align:center;padding:24px}button{margin-top:16px;padding:10px 22px;border:0;
+border-radius:999px;background:#34d399;color:#07120D;font-weight:700;font-size:16px}</style></head>
+<body><div><div style="font-size:56px">🦆</div><h2>أنت غير متصل بالإنترنت</h2>
+<p>افتح الموقع مرة واحدة وأنت متصل، وبعدها الألعاب بتشتغل بدون نت.</p>
+<button onclick="location.reload()">حاول مرة ثانية</button></div></body></html>`;
+
+/* ---------- install / activate ---------- */
+self.addEventListener('install', (event) => {
+  self.skipWaiting();
+  if (KILL) return;
+  event.waitUntil(warmUp().catch(() => {}));
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil((async () => {
+    if (KILL) {
+      for (const k of await caches.keys()) if (k.startsWith('pd-')) await caches.delete(k);
+      await self.registration.unregister();
+      for (const c of await self.clients.matchAll({ type: 'window' })) c.navigate(c.url).catch(() => {});
+      return;
+    }
+    for (const k of await caches.keys()) if (k.startsWith('pd-') && !KEEP.includes(k)) await caches.delete(k);
+    if (self.registration.navigationPreload) await self.registration.navigationPreload.enable().catch(() => {});
+    await self.clients.claim();
+  })());
+});
+
+/* ---------- warm-up: cache the pages, every built file they need, the game files and three.js ---------- */
+let lastWarm = 0;
+async function warmUp() {
+  lastWarm = Date.now();
+  const pages = await caches.open(PAGES);
+  let shell = '';
+  for (const r of ROUTES) {
+    try {
+      const res = await fetch(r, { cache: 'no-cache' });
+      if (res.ok && isHtml(res)) {
+        if (r === '/') shell = await res.clone().text();
+        await pages.put(r, res);
+      }
+    } catch { /* offline: keep the old copy */ }
+  }
+  if (!shell) { const old = await pages.match('/', MO); if (old) shell = await old.text(); }
+  if (shell) await crawlAssets(shell);
+  const stat = await caches.open(STATIC);
+  await Promise.all(STATIC_WARM.map((u) => addIfMissing(stat, u)));
+  await addIfMissing(await caches.open(CDN), THREE_URL, { mode: 'cors' });
+}
+
+/* follow /assets/ references from the page into the bundles, so lazy pages (Mega Duck) are cached too */
+async function crawlAssets(html) {
+  const cache = await caches.open(ASSETS);
+  const seen = new Set();
+  let queue = refs(html);
+  for (let depth = 0; queue.length && depth < 4; depth++) {
+    const next = [];
+    for (const path of queue) {
+      if (seen.has(path)) continue;
+      seen.add(path);
+      let res = await cache.match(path, MO);
+      if (!res) {
+        try {
+          res = await fetch(path);
+          if (!res.ok) continue;
+          await cache.put(path, res.clone());
+        } catch { continue; }
+      }
+      if (/\.(js|css)$/.test(path)) next.push(...refs(await res.text(), true));
+    }
+    queue = next;
+  }
+  await trim(ASSETS, MAX_ASSETS);
+}
+const FILE = '[A-Za-z0-9_.-]+\\.(?:js|css|png|jpe?g|webp|gif|svg|woff2?)';
+function refs(text, insideAssets) {
+  const out = new Set();
+  for (const m of text.matchAll(new RegExp(`assets/(${FILE})`, 'g'))) out.add('/assets/' + m[1]);
+  // inside a bundle, a chunk with no dependencies is imported as `./Name-hash.js`
+  if (insideAssets) for (const m of text.matchAll(new RegExp(`["'\`]\\./(${FILE})["'\`]`, 'g'))) out.add('/assets/' + m[1]);
+  return [...out];
+}
+
+async function warmMegaDuck() {
+  const cache = await caches.open(STATIC);
+  for (const u of MEGA_DUCK_BG) await addIfMissing(cache, u);
+}
+
+/* ---------- fetch ---------- */
+self.addEventListener('fetch', (event) => {
+  if (KILL) return;
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+
+  if (url.origin === self.location.origin) {
+    if (url.pathname.startsWith('/hcgi/') || url.pathname.startsWith('/__')) return;   // API: never cached
+    if (req.mode === 'navigate') return event.respondWith(page(event, url));
+    if (url.pathname.startsWith('/assets/')) return event.respondWith(cacheFirst(req, ASSETS, MAX_ASSETS));
+    if (url.pathname.startsWith('/game/')) {
+      event.waitUntil(warmMegaDuck().catch(() => {}));
+      return event.respondWith(cacheFirst(req, STATIC));
+    }
+    if (/^\/(challenge|games|icons)\//.test(url.pathname) || url.pathname === '/manifest.webmanifest' || url.pathname === '/og-image.png') {
+      return event.respondWith(staleWhileRevalidate(event, req, STATIC));
+    }
+    return;   // anything else on the site: browser default
+  }
+
+  if (CDN_HOSTS.includes(url.hostname)) {
+    if (url.hostname === 'fonts.googleapis.com') return event.respondWith(staleWhileRevalidate(event, req, CDN));
+    return event.respondWith(cacheFirst(req, CDN, MAX_CDN));
+  }
+  // Google Sheets / Drive / Apps Script and everything else: not touched
+});
+
+async function page(event, url) {
+  const cache = await caches.open(PAGES);
+  const key = url.pathname.replace(/\/+$/, '') || '/';
+  const network = (async () => {
+    const res = (await event.preloadResponse) || (await fetch(event.request));
+    if (res.ok && isHtml(res)) {
+      await cache.put(key, res.clone());
+      if (Date.now() - lastWarm > 10 * 60 * 1000) event.waitUntil(res.clone().text().then((h) => { lastWarm = Date.now(); return crawlAssets(h); }).catch(() => {}));
+      if (key.startsWith('/mega-duck')) event.waitUntil(warmMegaDuck().catch(() => {}));
+    }
+    return res;
+  })();
+  event.waitUntil(network.catch(() => {}));
+
+  const cached = async () => (await cache.match(key, MO)) || (await cache.match('/', MO));
+  try {
+    const timeout = new Promise((resolve) => setTimeout(resolve, NAV_TIMEOUT, null));
+    const res = await Promise.race([network, timeout]);
+    // 403: the server answers /challenge with its public folder, so serve the app shell instead
+    if (res && res.status !== 403) return res;
+    const old = await cached();          // very slow network: show the saved copy now
+    return old || (await network);
+  } catch {
+    return (await cached()) || new Response(OFFLINE_HTML, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+  }
+}
+
+async function cacheFirst(req, name, max) {
+  const cache = await caches.open(name);
+  const hit = await cache.match(req, MO);
+  if (hit) return hit;
+  try {
+    const res = await fetch(req);
+    if (res.ok || res.type === 'opaque') {
+      await cache.put(req, res.clone());
+      if (max) trim(name, max);
+    }
+    return res;
+  } catch (e) {
+    const loose = await cache.match(req, LOOSE);
+    if (loose) return loose;
+    throw e;
+  }
+}
+
+async function staleWhileRevalidate(event, req, name) {
+  const cache = await caches.open(name);
+  const hit = await cache.match(req, MO);
+  const update = fetch(req).then(async (res) => {
+    if (res.ok || res.type === 'opaque') await cache.put(req, res.clone());
+    return res;
+  });
+  if (hit) { event.waitUntil(update.catch(() => {})); return hit; }
+  try { return await update; }
+  catch (e) {
+    const loose = await cache.match(req, LOOSE);   // e.g. qbank.js?v=new while offline
+    if (loose) return loose;
+    throw e;
+  }
+}
+
+/* ---------- helpers ---------- */
+function isHtml(res) { return (res.headers.get('content-type') || '').includes('text/html'); }
+
+async function addIfMissing(cache, url, init) {
+  if (await cache.match(url, MO)) return;
+  try {
+    const res = await fetch(url, init);
+    if (res.ok) await cache.put(url, res);
+  } catch { /* try again next time */ }
+}
+
+async function trim(name, max) {
+  const cache = await caches.open(name);
+  const keys = await cache.keys();
+  for (let i = 0; i < keys.length - max; i++) await cache.delete(keys[i]);
+}

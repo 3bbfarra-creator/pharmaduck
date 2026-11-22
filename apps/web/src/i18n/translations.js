@@ -1,0 +1,324 @@
+export const translations = {
+  ar: {
+    common: {
+      home: 'الرئيسية',
+      dashboard: 'لوحة التحكم',
+      fun: 'أن تكون صيدلياً',
+      loading: 'جاري جلب البيانات...',
+      error: 'حدث خطأ أثناء جلب البيانات. يرجى المحاولة لاحقاً.',
+      retry: 'إعادة المحاولة',
+      refresh: 'تحديث',
+      refreshSuccess: 'تم تحديث البيانات بنجاح',
+      refreshError: 'فشل تحديث البيانات. يرجى المحاولة لاحقاً.',
+      search: 'ابحث عن مادة، ملخص، أو ملف...',
+      searching: 'جاري البحث...',
+      noResults: 'لا توجد نتائج مطابقة لبحثك',
+      file: 'ملف',
+      preview: 'معاينة',
+      download: 'تحميل',
+      downloading: 'جاري تحميل',
+      previous: 'السابق',
+      next: 'التالي',
+      page: 'صفحة',
+      of: 'من',
+      emptyFolder: 'المجلد فارغ',
+      noFiles: 'لا توجد ملفات أو مجلدات فرعية هنا حالياً.',
+      reclassified: 'تم إعادة تصنيف هذا الملف من موقع آخر',
+      enableChick: 'تفعيل الكتكوت',
+      disableChick: 'تعطيل الكتكوت',
+      lastUpdate: 'آخر تحديث:',
+      general: 'عام',
+      showLocation: 'عرض الموقع',
+      location: 'الموقع',
+      delete: 'حذف'
+    },
+    home: {
+      title: 'El Summrys Al Jamda - منصة الملخصات الطبية',
+      appName: 'El Summrys Al Jamda',
+      mainTitle: 'الملخصات الجامدة',
+      heroTitle1: 'ابحث عن أي',
+      heroTitleHighlight: 'ملخص',
+      heroTitle2: 'تحتاجه',
+      heroSubtitle: 'تصفح آلاف الملفات والملخصات الطبية المنظمة بعناية لتسهيل دراستك',
+    },
+    dashboard: {
+      title: 'لوحة التحكم | El Summrys Al Jamda',
+      heading: 'لوحة التحكم',
+      refreshData: 'تحديث البيانات',
+      viewedFiles: 'ملفاتك المشاهدة',
+      mostViewedSection: 'القسم الأكثر مشاهدة',
+      mostActiveSemester: 'الفصل الأكثر نشاطاً',
+      history: 'سجل المشاهدات',
+      clearHistory: 'مسح السجل',
+      clearConfirm: 'هل [أنت متأكد|أنتِ متأكدة] من مسح سجل المشاهدات بالكامل؟',
+      clearSuccess: 'تم مسح السجل بنجاح',
+      noHistory: 'لا توجد ملفات مُشاهدة مؤخراً',
+      noHistoryDesc: 'قم بتصفح الملفات في الصفحة الرئيسية وسيظهر سجل مشاهداتك هنا لسهولة الوصول إليها لاحقاً.',
+      browseFiles: 'تصفح الملفات',
+      deletedSuccess: 'تم حذف الملف من السجل'
+    },
+    fun: {
+      title: 'أن تكون صيدلياً | El Summrys Al Jamda',
+      inventory: 'المخزون الشامل',
+      totalClicks: 'إجمالي النقرات',
+      currentHits: 'الضربات الحالية:',
+      respawns: 'مرات الإحياء:',
+      wearing: 'يرتدي:',
+      rarity: 'الندرة:',
+      difficulty: 'الصعوبة:',
+      duckRespawning: 'البطة تتجدد...',
+      beingPharmacistIs: 'ان تكون صيدلياً هو ان',
+      contactUs: 'تواصل معنا',
+      contactDesc: 'طلب اضافة او ازالة او تعديل يرجى التواصل مع البريد الموضح او ممثل الدفعة الخاص بك',
+      resetSuccess: 'تم إعادة تعيين اللعبة بنجاح',
+      maxTextsReached: 'لقد حصلت على جميع النصوص بالحد الأقصى!',
+      textAlreadyMaxed: 'تم الحصول على هذا النص 5 مرات بالفعل',
+      commonRarity: 'شائع',
+      emptyInventory: 'المخزون فارغ. العب لتحصل على نصوص!',
+      level: 'المستوى',
+      equip: 'ارتداء',
+      unequip: 'خلع',
+      resetGame: 'إعادة تعيين اللعبة',
+      resetConfirm: 'هل [أنت متأكد|أنتِ متأكدة] من إعادة تعيين اللعبة؟ سيتم مسح جميع تقدمك.'
+    },
+    terms: {
+      title: 'تنبيه هام',
+      description: 'هذه اللعبة للترفيه فقط ولا تمت للواقع بصلة. أي تشابه مع أشخاص حقيقيين هو من قبيل الصدفة البحتة وليس لها علاقة بماضيك الحزين.',
+      agree: 'موافق',
+      decline: 'غير موافق'
+    },
+    footer: {
+      notice1: '© 2023 جميع الحقوق محفوظة',
+      notice2: 'صنع بحب لطلاب الصيدلة-شعبة الاحزان - جامعة فلسطين - غزة - فلسطين'
+    },
+    tutorial: {
+      homePage: {
+        card1: 'البيانات يتم تحديثها تلقائياً , في حال عدم ظهور ملفات يرجى الإنتظار لمدة دقيقتين لحين اتمام عملية التحديث',
+        card2: 'يمكن تفعيل وإلغاء تفعيل الكتكوت الحزين من ايقونة الطائر',
+        card3: 'يمكن الضغط على الصفحة الرئيسية او الايقونة المصغرة في مسار البحث لإغلاق جميع بطاقات البحث والعودة لأعلى'
+      },
+      dashboard: {
+        card1: 'تابع إحصائياتك وسجل مشاهداتك للوصول السريع للملفات التي فتحتها سابقاً.'
+      },
+      funPage: {
+        card1: 'يمكنك هزيمة البطة للحصول على القاب يتفاوت ضررها على البطة الحزينة بشكل يناسب ندرتها , لا يمكنك ان تكون صيدلياً حقيقياً بدون الحصول على جميع الالقاب ( متطلب تخصص )',
+        card2: 'يمكنك التواصل معنا لأي اقتراحات او اضافات عن طريق البريد الإلكتروني او ممثلي شعبة الاحزان'
+      }
+    },
+    pd: {
+      new: 'جديد',
+      share: 'شارك',
+      shareCopied: 'نسخنا الرابط، ابعته لزملائك 👌',
+      shareText: 'ملفات {x} على الملخصات الجامدة',
+      newFiles: 'ملفات جديدة',
+      inSearch: 'في',
+      menu: {
+        main: 'القائمة الرئيسية', title: 'القائمة', open: 'فتح القائمة', close: 'إغلاق القائمة', pages: 'الصفحات',
+        browse: 'تصفح المواد', challenge: 'تحدي الفارما', challenges: 'التحديات', challengesSub: 'فارما وأناتومي بمكان واحد',
+        homeSub: 'ارجع للبطة', browseSub: 'خريطة السنين والمواد', challengeSub: 'راجع وواجه الزعماء', funSub: 'اللعبة الأصلية', dashSub: 'إحصائياتك وسجلّك',
+        chickOn: 'الكتكوت', chickOff: 'رجّع الكتكوت', language: 'اللغة', editName: 'تعديل الاسم', addName: 'أضف اسمك', saveName: 'حفظ',
+        morning: 'صباح الخير يا {dr} ☀️', morningSub: 'البطة جاهزة تذاكر معك',
+        noon: 'نهارك سعيد يا {dr} 🌤️', noonSub: 'وقت ممتاز لمراجعة سريعة',
+        evening: 'مساء الخير يا {dr} 🌆', eveningSub: 'كمّل[|ي] شوي وبعدين ارتاح[|ي]',
+        night: 'سهران[|ة] يا {dr}؟ 🌙', nightSub: 'البطة نايمة… لا تطوّل السهرة 😴'
+      },
+      hero: {
+        files: 'ملف', sortedBy: '، مرتبة حسب السنة والفصل', scrollCue: 'أو تصفح حسب السنة'
+      },
+      duck: { label: 'البطة: اضغط عليها', hide: 'إخفاء البطة', quack: 'كواك! 🦆', hidden: 'خبّيت البطة، بترجعها من القائمة 🦆', grabbed: 'مسكتها! 🍞', almost: 'كمان شوي وبتصير بطة كبيرة 🦆', grown: 'البطة كبرت! 🎉' },
+      promo: {
+        title: 'تحدي الفارما ⚔️', text: 'راجع فارما 1 و2 و3 واهزم زعماء الفصول، بأسئلة من كتبك وامتحاناتك السابقة. وكل فصل إله شرح مختصر.',
+        questions: 'سؤال', chapters: 'فصل', stages: '4 مراحل لكل فصل', go: 'ابدأ التحدي ←', exam: 'وضع الامتحان'
+      },
+      anat: {
+        title: 'تحدي الأناتومي 1 و 2 🫀', text: 'راجع التشريح ووظائف الأعضاء بأسئلة متنوعة من الكتاب والامتحانات السابقة والمراجع، من السهل للصعب، ولكل فصل شرح مختصر بالعربي.',
+        src: 'أسئلة متنوعة من الكتاب والامتحانات السابقة والمراجع', book: 'من الكتاب', exams: 'امتحانات سابقة', refs: 'مراجع',
+        go1: 'أناتومي 1 ←', go2: 'أناتومي 2 ←', all: 'كل التحديات', name1: 'تحدي الأناتومي 1', name2: 'تحدي الأناتومي 2',
+        sub1: 'مقدمة، الخلية، الأنسجة، الجلد، العظام، العضلات، الجهاز العصبي', sub2: 'الغدد، الدم، القلب، الأوعية، الليمفاوي، المناعة، التنفس، الهضم',
+        loading: 'جاري تحميل تحدي الأناتومي…'
+      },
+      hub: { title: 'التحديات', sub: 'اختار التحدي اللي بدك تراجع فيه', pharmaSub: 'فارما 1 و2 و3 · زعماء ومراحل ووضع امتحان', play: 'ابدأ', exam: 'وضع الامتحان', cont: 'كمّل', map: 'خريطة الشابترات', mapPharma: 'خريطة الفصول', done: 'خلّصت[|ي] كل المراحل 🏆', progress: 'تقدمك' },
+      journey: {
+        title: 'خريطة الرحلة', subjects: 'مادة', subject1: 'مادة واحدة', subject2: 'مادتان', subjectsPl: 'مواد',
+        files: 'ملف', file1: 'ملف واحد', file2: 'ملفان', filesPl: 'ملفات',
+        sem1: 'الفصل الأول', sem2: 'الفصل الثاني', sem3: 'الفصل الثالث', summer: 'الفصل الصيفي',
+        allOf: 'كل فصول', endTitle: 'مبروك يا [دكتور|دكتورة] 🎓', endText: 'وصلت[|ي] آخر الطريق'
+      },
+      installApp: 'ثبّت التطبيق',
+      r3: { free: 'ببلاش وبدون تسجيل', newSince: 'ملفات جديدة من آخر زيارة', files: 'ملف مرتبة حسب السنة والفصل', back: 'رجوع', years: 'تصفّح حسب السنة',
+        yearSub: 'اختار الفصل والمادة', sem: 'الفصل', anatSub: 'مراحل وزعماء ونجوم، مع شرح لكل شابتر', gamesTitle: 'ألعاب جديدة 🎮', gamesSub: 'دواء اليوم · تداخل ولا آمن؟ · الصيدلية مزحومة', subjects: 'مواد', sections: 'أقسام', files2: 'ملف',
+        filesN: 'ملفات', tapPreview: 'اضغط للمعاينة', download: 'تحميل', openNew: 'افتح بنافذة جديدة', close: 'إغلاق', preview: 'معاينة الملف',
+        noPreview: 'ما في معاينة مباشرة لهذا الملف', noPreviewSub: 'نزّله وافتحه على جهازك، أو افتحه بنافذة جديدة.', hubSub: 'راجع واهزم الزعماء، والنجوم بتتجمع هون.',
+        next: 'الجاي', start: 'ابدأ', share: 'شارك' },
+      splash: { ask: 'شو اسمك يا [دكتور|دكتورة]؟', male: 'دكتور', female: 'دكتورة', genderLabel: 'دكتور ولا دكتورة؟', placeholder: 'اسمك', start: 'ابدأ الدراسة', welcome: 'أهلاً يا {dr} 👋', note: 'بنحفظه على جهازك بس، وبتقدر تغيّره من القائمة' },
+      fav: {
+        title: 'المفضلة', add: 'أضف للمفضلة', remove: 'شيل من المفضلة', added: 'انضاف للمفضلة ⭐', removed: 'انشال من المفضلة',
+        saved: 'ملف محفوظ', menuSub: 'ملفاتك المحفوظة', deviceNote: 'المفضلة محفوظة على هذا الجهاز بس.',
+        emptyTitle: 'ما في ملفات بالمفضلة بعد', emptyText: 'اضغط النجمة ⭐ على أي ملف وبتلاقيه هون قبل الامتحان.'
+      },
+      challenge: { loading: 'جاري تحميل التحدي…', back: 'رجوع للرئيسية', failed: 'ما قدرنا نحمّل اللعبة. جرّب مرة ثانية.' },
+      footer: { contact: 'لطلب إضافة أو تعديل ملف تواصل معنا:' }
+    }
+  },
+  en: {
+    common: {
+      home: 'Home',
+      dashboard: 'Dashboard',
+      fun: 'Being a Pharmacist',
+      loading: 'Fetching data...',
+      error: 'An error occurred while fetching data. Please try again later.',
+      retry: 'Retry',
+      refresh: 'Refresh',
+      refreshSuccess: 'Data refreshed successfully',
+      refreshError: 'Failed to refresh data. Please try again later.',
+      search: 'Search for a subject, summary, or file...',
+      searching: 'Searching...',
+      noResults: 'No results found for',
+      file: 'File',
+      preview: 'Preview',
+      download: 'Download',
+      downloading: 'Downloading',
+      previous: 'Previous',
+      next: 'Next',
+      page: 'Page',
+      of: 'of',
+      emptyFolder: 'Empty Folder',
+      noFiles: 'No files or subfolders here currently.',
+      reclassified: 'This file was reclassified from another location',
+      enableChick: 'Enable Chick',
+      disableChick: 'Disable Chick',
+      lastUpdate: 'Last update:',
+      general: 'General',
+      showLocation: 'Show Location',
+      location: 'Location',
+      delete: 'Delete'
+    },
+    home: {
+      title: 'El Summrys Al Jamda - Medical Summaries Platform',
+      appName: 'El Summrys Al Jamda',
+      mainTitle: 'El-Summaries Al-Jamda',
+      heroTitle1: 'Find any',
+      heroTitleHighlight: 'summary',
+      heroTitle2: 'you need',
+      heroSubtitle: 'Browse thousands of carefully organized medical files and summaries to facilitate your studies',
+    },
+    dashboard: {
+      title: 'Dashboard | El Summrys Al Jamda',
+      heading: 'Dashboard',
+      refreshData: 'Refresh Data',
+      viewedFiles: 'Viewed Files',
+      mostViewedSection: 'Most Viewed Section',
+      mostActiveSemester: 'Most Active Semester',
+      history: 'Viewing History',
+      clearHistory: 'Clear History',
+      clearConfirm: 'Are you sure you want to clear your entire viewing history?',
+      clearSuccess: 'History cleared successfully',
+      noHistory: 'No recently viewed files',
+      noHistoryDesc: 'Browse files on the home page and your viewing history will appear here for easy access later.',
+      browseFiles: 'Browse Files',
+      deletedSuccess: 'File removed from history'
+    },
+    fun: {
+      title: 'Being a Pharmacist | El Summrys Al Jamda',
+      inventory: 'Full Inventory',
+      totalClicks: 'Total Clicks',
+      currentHits: 'Current Hits:',
+      respawns: 'Respawns:',
+      wearing: 'Wearing:',
+      rarity: 'Rarity:',
+      difficulty: 'Difficulty:',
+      duckRespawning: 'Duck is respawning...',
+      beingPharmacistIs: 'Being a pharmacist is to',
+      contactUs: 'Contact Us',
+      contactDesc: 'To request adding, removing, or modifying, please contact the email provided or your batch representative',
+      resetSuccess: 'Game reset successfully',
+      maxTextsReached: 'You have acquired all texts at maximum level!',
+      textAlreadyMaxed: 'This text has already been acquired 5 times',
+      commonRarity: 'Common',
+      emptyInventory: 'Inventory is empty. Play to get texts!',
+      level: 'Level',
+      equip: 'Equip',
+      unequip: 'Unequip',
+      resetGame: 'Reset Game',
+      resetConfirm: 'Are you sure you want to reset the game? All progress will be lost.'
+    },
+    terms: {
+      title: 'Important Notice',
+      description: 'This game is for entertainment only and has no connection to reality. Any resemblance to real people is purely coincidental and has no relation to your sad past.',
+      agree: 'I Agree',
+      decline: 'I Decline'
+    },
+    footer: {
+      notice1: '© 2023 All rights reserved',
+      notice2: 'Made with love for pharmacy students - Sorrows Department - Palestine University - Gaza - Palestine'
+    },
+    tutorial: {
+      homePage: {
+        card1: 'Data is updated automatically. If files do not appear, please wait for 2 minutes until the update process is complete',
+        card2: 'You can enable and disable the sad chick from the bird icon',
+        card3: 'You can click on the home page or the small icon in the search path to close all search cards and return to the top'
+      },
+      dashboard: {
+        card1: 'Track your stats and viewing history for quick access to previously opened files.'
+      },
+      funPage: {
+        card1: 'You can defeat the duck to get titles that vary in damage to the sad duck according to their rarity. You cannot be a real pharmacist without getting all titles (specialization requirement)',
+        card2: 'You can contact us for any suggestions or additions via email or representatives of the Sorrows Department'
+      }
+    },
+    pd: {
+      new: 'New',
+      share: 'Share',
+      shareCopied: 'Link copied, send it to your classmates 👌',
+      shareText: '{x} files on PharmaDuck',
+      newFiles: 'New files',
+      inSearch: 'in',
+      menu: {
+        main: 'Main menu', title: 'Menu', open: 'Open menu', close: 'Close menu', pages: 'Pages',
+        browse: 'Browse subjects', challenge: 'Pharma Challenge', challenges: 'Challenges', challengesSub: 'Pharma and anatomy in one place',
+        homeSub: 'Back to the duck', browseSub: 'Map of years and subjects', challengeSub: 'Revise and beat the bosses', funSub: 'The original game', dashSub: 'Your stats and history',
+        chickOn: 'Chick', chickOff: 'Bring the chick back', language: 'Language', editName: 'Edit name', addName: 'Add your name', saveName: 'Save',
+        morning: 'Good morning, {dr} ☀️', morningSub: 'The duck is ready to study with you',
+        noon: 'Good afternoon, {dr} 🌤️', noonSub: 'A great time for a quick review',
+        evening: 'Good evening, {dr} 🌆', eveningSub: 'Keep going a bit, then rest',
+        night: 'Up late, {dr}? 🌙', nightSub: "The duck's asleep… don't stay up too late 😴"
+      },
+      hero: {
+        files: 'files', sortedBy: ', sorted by year and semester', scrollCue: 'or browse by year'
+      },
+      duck: { label: 'The duck: tap it', hide: 'Hide the duck', quack: 'Quack! 🦆', hidden: 'Duck hidden. Bring it back from the menu 🦆', grabbed: 'Got it! 🍞', almost: 'Almost a big duck now 🦆', grown: 'The duck grew up! 🎉' },
+      promo: {
+        title: 'Pharma Challenge ⚔️', text: 'Revise Pharma 1, 2 and 3 and beat the chapter bosses, with questions from your books and past exams. Every chapter has a short lesson.',
+        questions: 'questions', chapters: 'chapters', stages: '4 stages per chapter', go: 'Start the challenge →', exam: 'Exam mode'
+      },
+      anat: {
+        title: 'Anatomy Challenge 1 & 2 🫀', text: 'Revise anatomy and physiology with varied questions from the book, past exams and references, from easy to hard. Every chapter has a short lesson.',
+        src: 'Varied questions from the book, past exams and references', book: 'From the book', exams: 'Past exams', refs: 'References',
+        go1: 'Anatomy 1 →', go2: 'Anatomy 2 →', all: 'All challenges', name1: 'Anatomy Challenge 1', name2: 'Anatomy Challenge 2',
+        sub1: 'Intro, cell, tissues, skin, bone, muscle, nervous system', sub2: 'Endocrine, blood, heart, vessels, lymph, immunity, respiration, digestion',
+        loading: 'Loading the Anatomy Challenge…'
+      },
+      hub: { title: 'Challenges', sub: 'Pick a challenge to revise with', pharmaSub: 'Pharma 1, 2 and 3 · bosses, stages and exam mode', play: 'Start', exam: 'Exam mode', cont: 'Continue', map: 'Chapter map', mapPharma: 'Chapter map', done: 'All stages cleared 🏆', progress: 'Your progress' },
+      journey: {
+        title: 'Journey map', subjects: 'subjects', subject1: '1 subject', subject2: '2 subjects', subjectsPl: 'subjects',
+        files: 'files', file1: '1 file', file2: '2 files', filesPl: 'files',
+        sem1: 'Semester 1', sem2: 'Semester 2', sem3: 'Semester 3', summer: 'Summer semester',
+        allOf: 'All semesters of', endTitle: 'Congratulations, doctor 🎓', endText: "You've reached the end of the road"
+      },
+      installApp: 'Install the app',
+      r3: { free: 'Free, no sign-up', newSince: 'new files since your last visit', files: 'files sorted by year and semester', back: 'Back', years: 'Browse by year',
+        yearSub: 'Pick the semester and the subject', sem: 'Semester', anatSub: 'Levels, bosses and stars, with notes for every chapter', gamesTitle: 'New games 🎮', gamesSub: 'Drug of the day · Interaction or safe? · Busy pharmacy', subjects: 'subjects', sections: 'sections', files2: 'files',
+        filesN: 'files', tapPreview: 'tap to preview', download: 'Download', openNew: 'Open in a new tab', close: 'Close', preview: 'File preview',
+        noPreview: 'No direct preview for this file', noPreviewSub: 'Download it and open it on your device, or open it in a new tab.', hubSub: 'Review, beat the bosses and collect your stars here.',
+        next: 'Next', start: 'Start', share: 'Share' },
+      splash: { ask: "What's your name, doctor?", male: 'Male', female: 'Female', genderLabel: 'Male or female?', placeholder: 'Your name', start: 'Start studying', welcome: 'Welcome, {dr} 👋', note: 'Saved on this device only. You can change it from the menu.' },
+      fav: {
+        title: 'Favorites', add: 'Add to favorites', remove: 'Remove from favorites', added: 'Added to favorites ⭐', removed: 'Removed from favorites',
+        saved: 'saved files', menuSub: 'Your saved files', deviceNote: 'Favorites are saved on this device only.',
+        emptyTitle: 'No favorites yet', emptyText: "Tap the star ⭐ on any file and you'll find it here before the exam."
+      },
+      challenge: { loading: 'Loading the challenge…', back: 'Back to home', failed: "We couldn't load the game. Please try again." },
+      footer: { contact: 'To add or fix a file, contact us:' }
+    }
+  }
+};

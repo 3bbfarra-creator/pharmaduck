@@ -1,0 +1,296 @@
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useLanguage } from '@/hooks/useLanguage';
+import { useChickState } from '@/hooks/useChickState';
+import { inventoryService } from '@/services/inventoryService';
+import EditableText from './EditableText';
+import { Home, Library, Trophy, Star, Pill, LayoutDashboard, Pencil, Gamepad2 } from 'lucide-react';
+import { useFavCount } from './FileCard';
+import { drTitle, saveGender } from '@/lib/gender';
+import { BookLogo, ArrowBack } from './PdUi';
+import { useInstall, promptInstall } from '@/lib/utils';
+import ProgressTransfer from './ProgressTransfer';
+
+/* Header (redesign 2026-11-18, approved prototype): a bar along the top with the logo, the main pages as pill
+   links (desktop), «ثبّت التطبيق» when the browser can install it, and the menu button. It hides while
+   scrolling down and comes back when scrolling up. The slide-in menu keeps the greeting and دكتور/دكتورة. */
+
+const MenuIcon = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+);
+const GAME_PATHS = ['/games', '/drug-of-the-day', '/interaction-or-safe', '/busy-pharmacy'];
+
+const MoreIcon = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M17 12h.01M12 12h.01M7 12h.01" /></svg>
+);
+
+// granules that fly out of the capsule when the bottom bar opens again: gx = how far across (× 30% of the screen), gy = up (px)
+const BAR_GRAINS = [
+  [1.25, -14, 0, '#a3e635'], [0.55, -14, 0.03, '#34d399'], [-0.55, -14, 0.06, '#a3e635'], [-1.25, -14, 0.09, '#34d399'], [0, -36, 0.02, '#FDE68A'],
+  [0.9, -48, 0.05, '#34d399'], [-0.9, -48, 0.08, '#a3e635'], [0.3, -58, 0.04, '#a3e635'], [-0.3, -58, 0.07, '#34d399'], [0, -72, 0.1, '#a3e635'],
+];
+
+const CloseIcon = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+);
+
+const greeting = (t, language, name, gender) => {
+  const h = new Date().getHours();
+  const key = h >= 5 && h < 12 ? 'morning' : h >= 12 && h < 17 ? 'noon' : h >= 17 && h < 22 ? 'evening' : 'night';
+  const dr = drTitle(gender, name, language);
+  return [String(t(`pd.menu.${key}`)).replace('{dr}', dr), t(`pd.menu.${key}Sub`)];
+};
+const readName = () => { try { return (localStorage.getItem('pdx_name') || '').trim(); } catch { return ''; } };
+
+const Header = ({ onHomeClick }) => {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { t, language, setLanguage, gender } = useLanguage();
+  const [chickVisible, setChickVisible, trackAction] = useChickState();
+  const [open, setOpen] = useState(false);
+  const [moveOpen, setMoveOpen] = useState(false); // «نقل تقدمي»: move game progress between the browser and the installed app
+  const [scrolled, setScrolled] = useState(false);
+  const [navHidden, setNavHidden] = useState(false);
+  const [barMin, setBarMin] = useState(false); // phones: the bottom bar folds into a small capsule while scrolling down
+  const [unfold, setUnfold] = useState(false); // the capsule cracks open and its granules become the icons
+  const minRef = useRef(false);
+  const unfoldTimer = useRef(0);
+  const foldBar = useCallback(() => { minRef.current = true; setBarMin(true); setUnfold(false); }, []);
+  const openBar = useCallback(() => {
+    if (minRef.current) { setUnfold(true); clearTimeout(unfoldTimer.current); unfoldTimer.current = setTimeout(() => setUnfold(false), 1300); }
+    minRef.current = false; setBarMin(false);
+  }, []);
+  const [name, setName] = useState(readName);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState('');
+  const favCount = useFavCount();
+
+  const inGame = location.pathname.startsWith('/mega-duck');
+  const path = location.pathname;
+
+  useEffect(() => {
+    // the top bar shows only at the top of the page; it slides away once the page is scrolled
+    let last = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      setScrolled(y > 24);
+      if (y < 80 || y < last - 6) setNavHidden(false); else if (y > last + 6) setNavHidden(true);
+      if (y < 40) openBar(); else if (y > 140 && y > last + 6) foldBar();
+      if (Math.abs(y - last) > 6) last = y;
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  useEffect(() => { setOpen(false); minRef.current = false; setBarMin(false); }, [path]);
+
+  const installMode = useInstall();
+
+  // bottom bar on phones (2026-11-19): every page except the challenges and Mega Duck
+  const showBar = !inGame && !['/challenges', '/challenge', '/anatomy'].includes(path);
+  useEffect(() => {
+    document.body.classList.toggle('pd-bnav-on', showBar);
+    return () => document.body.classList.remove('pd-bnav-on');
+  }, [showBar]);
+
+  useEffect(() => {
+    document.body.classList.toggle('menu-open', open);
+    if (!open) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') setOpen(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open]);
+
+  useEffect(() => {
+    const onName = (e) => setName(String(e.detail || ''));
+    window.addEventListener('pd:name', onName);
+    return () => window.removeEventListener('pd:name', onName);
+  }, []);
+
+  const saveName = (e) => {
+    e.preventDefault();
+    const n = draft.trim().replace(/\s+/g, ' ').slice(0, 24);
+    try { if (n) localStorage.setItem('pdx_name', n); else localStorage.removeItem('pdx_name'); } catch { /* storage may be blocked */ }
+    setName(n); setEditing(false);
+    window.dispatchEvent(new CustomEvent('pd:name', { detail: n }));
+  };
+
+  const goHome = (e) => {
+    inventoryService.trackAction('summaries_icon_clicks', 1);
+    if (onHomeClick) onHomeClick(e);
+    window.dispatchEvent(new Event('pd:home'));
+    setOpen(false);
+  };
+
+  const toggleChick = () => {
+    setChickVisible(!chickVisible);
+    if (trackAction) trackAction('chick_toggle', 1);
+  };
+
+  const toggleLang = () => {
+    setLanguage(language === 'ar' ? 'en' : 'ar');
+    inventoryService.trackAction('lang_switch', 1);
+  };
+
+  const openFavs = () => { setOpen(false); window.dispatchEvent(new Event('pd:favs')); };
+
+  const goBrowse = useCallback(() => {
+    setOpen(false);
+    const jump = () => { const el = document.getElementById('pd-journey'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+    if (path !== '/') { navigate('/'); setTimeout(jump, 450); } else jump();
+  }, [path, navigate]);
+
+  const openChallenge = () => { setOpen(false); navigate('/challenges'); };
+
+  // phones (2026-11-19): no menu button on top (the bottom bar has «المزيد»); off the home page a back button takes its place
+  const sp = new URLSearchParams(location.search);
+  const atHome = path === '/' && !['p', 'y', 'sm', 's', 'c'].some((k) => sp.get(k));
+  const goBack = () => {
+    if ((window.history.state?.idx || 0) > 0) { navigate(-1); return; } // a step back inside the site
+    const p = (sp.get('p') || '').split('.').filter(Boolean);   // opened straight from a link: go up one level
+    navigate(path === '/' && p.length > 1 ? `/?p=${p.slice(0, -1).join('.')}` : '/');
+  };
+
+  const [hello, helloSub] = greeting(t, language, name, gender);
+
+  // one list drives both the rail and the menu
+  // «الألعاب» (2026-11-19): takes the place of المفضلة in the top links (desktop) and the bottom bar (phones); المفضلة stays in «المزيد»
+  const items = [
+    { key: 'home', icon: '🏠', Icon: Home, label: <EditableText contentKey="header_nav_home" defaultText={t('common.home') || 'Home'} />, tip: t('common.home'), sub: t('pd.menu.homeSub'), to: '/', onClick: goHome, current: path === '/' },
+    { key: 'browse', icon: '📚', Icon: Library, label: t('pd.menu.browse'), tip: t('pd.menu.browse'), sub: t('pd.menu.browseSub'), onClick: goBrowse },
+    { key: 'favs', icon: '⭐', Icon: Star, label: t('pd.fav.title'), tip: t('pd.fav.title'), sub: favCount ? `${favCount} ${t('pd.fav.saved')}` : t('pd.fav.menuSub'), onClick: openFavs, count: favCount },
+    { key: 'challenges', icon: '🏆', Icon: Trophy, label: t('pd.menu.challenges'), tip: t('pd.menu.challenges'), sub: t('pd.menu.challengesSub'), onClick: openChallenge, current: ['/challenges', '/challenge', '/anatomy'].includes(path), isNew: true },
+    { key: 'games', icon: '🎮', Icon: Gamepad2, label: language === 'en' ? 'Games' : 'الألعاب', tip: language === 'en' ? 'Games' : 'الألعاب', sub: language === 'en' ? 'Daily drug puzzle and more' : 'دواء اليوم وألعاب صيدلة جديدة', to: '/games', current: GAME_PATHS.includes(path), isNew: true },
+    { key: 'fun', icon: '💊', Icon: Pill, label: <EditableText contentKey="header_nav_fun" defaultText={t('common.fun') || 'Fun'} />, tip: t('common.fun'), sub: t('pd.menu.funSub'), to: '/fun', current: path === '/fun' },
+    { key: 'dash', icon: '🎛️', Icon: LayoutDashboard, label: <EditableText contentKey="header_nav_dashboard" defaultText={t('common.dashboard') || 'Dashboard'} />, tip: t('common.dashboard'), sub: t('pd.menu.dashSub'), to: '/dashboard', current: path === '/dashboard' },
+    { key: 'move', icon: '📲', label: language === 'en' ? 'Move my progress' : 'نقل تقدمي', tip: language === 'en' ? 'Move my progress' : 'نقل تقدمي', sub: language === 'en' ? 'Browser ⇄ app, all game progress' : 'بين المتصفح والتطبيق، تقدم كل الألعاب', onClick: () => { setOpen(false); setMoveOpen(true); } },
+  ];
+
+  const menuItem = (it, i) => {
+    const common = { className: 'sm-item mm-in', style: { '--i': i + 1 }, 'aria-current': it.current ? 'page' : undefined };
+    const inner = (
+      <>
+        <span className="mm-ic" aria-hidden="true">{it.icon}</span>
+        <span className="sm-tx"><b>{it.label}</b><small>{it.sub}</small></span>
+        {it.isNew && <span className="mm-badge">{t('pd.new')}</span>}
+        {it.count ? <span className="mm-count">{it.count}</span> : null}
+      </>
+    );
+    return it.to
+      ? <Link key={it.key} to={it.to} onClick={(e) => { if (it.onClick) it.onClick(e); setOpen(false); }} {...common}>{inner}</Link>
+      : <button key={it.key} type="button" onClick={it.onClick} {...common}>{inner}</button>;
+  };
+
+  return (
+    <div className="pd">
+      <header className={`pd-top${scrolled ? ' scrolled' : ''}${navHidden && !open ? ' hide' : ''}`} aria-label={t('pd.menu.main')}>
+        <Link to="/" onClick={goHome} className="pd-top-brand" aria-label={t('home.mainTitle')}>
+          <span className="pd-logo"><BookLogo /></span>
+          <span className="pd-top-name"><EditableText contentKey="header_mainTitle" defaultText={t('home.mainTitle') || 'Portal'} /></span>
+        </Link>
+        {!inGame && (
+          <nav className="pd-top-links" aria-label={t('pd.menu.pages')}>
+            {['home', 'challenges', 'fun', 'games'].map((k) => items.find((it) => it.key === k)).filter(Boolean).map((it) => {
+              const cls = `pd-top-link${it.current ? ' on' : ''}`;
+              const inner = <>{it.tip}{it.count ? <b>{it.count}</b> : null}</>;
+              return it.to
+                ? <Link key={it.key} to={it.to} onClick={it.onClick} className={cls} aria-current={it.current ? 'page' : undefined}>{inner}</Link>
+                : <button key={it.key} type="button" onClick={it.onClick} className={cls} aria-current={it.current ? 'page' : undefined}>{inner}</button>;
+            })}
+          </nav>
+        )}
+        <span className="pd-top-sp" />
+        {installMode === 'prompt' && <button type="button" className="pd-top-cta" onClick={promptInstall}>{t('pd.installApp')}</button>}
+        {!atHome && (
+          <button type="button" className="pd-top-ic pd-top-back" onClick={goBack} aria-label={language === 'en' ? 'Back' : 'رجوع'}>
+            <ArrowBack size={20} />
+          </button>
+        )}
+        <button type="button" className="pd-top-ic pd-top-menu" onClick={() => setOpen(true)} aria-label={t('pd.menu.open')} aria-expanded={open} aria-controls="pd-side-menu">
+          <MenuIcon />
+        </button>
+      </header>
+
+      <div className={`side-back${open ? ' open' : ''}`} aria-hidden="true" onClick={() => setOpen(false)} />
+      <aside id="pd-side-menu" className={`side-menu${open ? ' open' : ''}`} aria-hidden={!open} aria-label={t('pd.menu.title')}>
+        <div className="sm-head mm-in">
+          <span className="mm-duck" aria-hidden="true">🦆</span>
+          {editing ? (
+            <form className="sm-hello sm-name" onSubmit={saveName}>
+              <input autoFocus value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={24} placeholder={t('pd.splash.placeholder')} aria-label={t('pd.menu.editName')} />
+              <button type="submit">{t('pd.menu.saveName')}</button>
+            </form>
+          ) : (
+            <div className="sm-hello">
+              <b>{hello}</b><span>{helloSub}</span>
+              <button type="button" className="sm-edit" onClick={() => { setDraft(name); setEditing(true); }}><Pencil size={12} aria-hidden="true" />{name ? t('pd.menu.editName') : t('pd.menu.addName')}</button>
+              <span className="sm-gender" role="radiogroup" aria-label={t('pd.splash.genderLabel')}>
+                {['m', 'f'].map((v) => (
+                  <button key={v} type="button" role="radio" aria-checked={(gender || 'm') === v} className={(gender || 'm') === v ? 'on' : ''} onClick={() => saveGender(v)}>
+                    {t(v === 'm' ? 'pd.splash.male' : 'pd.splash.female')}
+                  </button>
+                ))}
+              </span>
+            </div>
+          )}
+          <button type="button" className="sm-close" onClick={() => setOpen(false)} aria-label={t('pd.menu.close')}><CloseIcon /></button>
+        </div>
+        <nav className="sm-list" aria-label={t('pd.menu.pages')}>
+          {items.map(menuItem)}
+        </nav>
+        <div className="mm-tools mm-in" style={{ '--i': items.length + 1 }}>
+          <button type="button" className="mm-tool" onClick={toggleChick} aria-pressed={chickVisible}><span aria-hidden="true">🐣</span><small>{chickVisible ? t('pd.menu.chickOn') : t('pd.menu.chickOff')}</small></button>
+          <button type="button" className="mm-tool" onClick={toggleLang}><span className="en" aria-hidden="true">{language === 'ar' ? 'EN' : 'ع'}</span><small>{t('pd.menu.language')}</small></button>
+        </div>
+      </aside>
+      {showBar && (
+        <nav className={`pd-bnav${barMin ? ' min' : ''}${unfold ? ' unfold' : ''}`} aria-label={t('pd.menu.pages')}>
+          <span className="pd-bgr" aria-hidden="true">
+            {BAR_GRAINS.map(([gx, gy, d, c], i) => <i key={i} style={{ '--gx': gx, '--gy': `${gy}px`, '--d': `${d}s`, '--c': c }} />)}
+          </span>
+          <span className="pd-bnav-bg" aria-hidden="true">
+            <i />
+            <svg width="130" height="80" viewBox="0 0 130 80" preserveAspectRatio="none"><path className="f" d="M0 0 H10 C27 0 31 6 37 18 C45 35 54 41 65 41 C76 41 85 35 93 18 C99 6 103 0 120 0 H130 V80 H0 Z" /><path className="s" d="M0 .5 H10 C27 .5 31 6.5 37 18.5 C45 35.5 54 41.5 65 41.5 C76 41.5 85 35.5 93 18.5 C99 6.5 103 .5 120 .5" /></svg>
+            <i />
+          </span>
+          <div className="pd-bnav-row">
+            {[
+              { k: 'more', dx: -1.25, label: language === 'en' ? 'More' : 'المزيد', icon: <MoreIcon />, on: open, act: () => setOpen(true) },
+              { k: 'challenges', dx: -0.55, label: t('pd.menu.challenges'), icon: <Trophy size={20} strokeWidth={2} />, act: openChallenge },
+              { k: 'gap' },
+              { k: 'fun', dx: 0.55, label: language === 'en' ? 'Pharmacist' : 'صيدلي', icon: <Pill size={20} strokeWidth={2} />, on: path === '/fun' && !open, act: () => navigate('/fun') },
+              { k: 'games', dx: 1.25, label: language === 'en' ? 'Games' : 'الألعاب', icon: <Gamepad2 size={20} strokeWidth={2} />, on: GAME_PATHS.includes(path) && !open, act: () => navigate('/games') },
+            ].map((b) => (b.k === 'gap'
+              ? <span key="gap" className="pd-bt gap" aria-hidden="true" />
+              : (
+                <button key={b.k} type="button" className={`pd-bt${b.on ? ' on' : ''}`} style={{ '--k': b.dx }} onClick={b.act} aria-current={b.on ? 'page' : undefined} tabIndex={barMin ? -1 : undefined}>
+                  <span className="ico"><span className="cap" /><span className="seam" />{b.icon}</span>
+                  <span className="lb">{b.label}</span>
+                  {b.count ? <span className="ct">{b.count}</span> : null}
+                </button>
+              )))}
+          </div>
+          <Link to="/" onClick={goHome} className={`pd-bfab${path === '/' && !open ? ' on' : ''}`} aria-label={t('common.home')} aria-current={path === '/' ? 'page' : undefined}>
+            <span className="ring" aria-hidden="true" />
+            <Home size={24} strokeWidth={2.2} aria-hidden="true" />
+            <span className="lb">{t('common.home')}</span>
+          </Link>
+          <button type="button" className="pd-bcap" onClick={openBar} aria-label={language === 'en' ? 'Show the menu' : 'إظهار القائمة'} tabIndex={barMin ? undefined : -1}>
+            <span className="lf" aria-hidden="true" /><span className="rt" aria-hidden="true" />
+            <span className="seam" aria-hidden="true" />
+            <span className="h" aria-hidden="true">
+              {path === '/fun' ? <Pill size={16} strokeWidth={2.2} /> : <Home size={16} strokeWidth={2.2} />}
+            </span>
+            <span className="h" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="m6 15 6-6 6 6" /></svg>
+            </span>
+          </button>
+        </nav>
+      )}
+      <ProgressTransfer open={moveOpen} onClose={() => setMoveOpen(false)} />
+    </div>
+  );
+};
+
+export default Header;

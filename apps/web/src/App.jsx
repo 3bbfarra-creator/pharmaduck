@@ -1,0 +1,652 @@
+import React, { Suspense, useEffect, useRef, useState } from 'react';
+import { Route, Routes, BrowserRouter as Router, useLocation, useNavigate, useParams, Navigate } from 'react-router-dom';
+import { isSlugPath } from '@/lib/shareSlugs';
+import { Toaster, toast } from 'sonner';
+import { Helmet } from 'react-helmet';
+import ScrollToTop from './components/ScrollToTop.jsx';
+import HomePage, { ThemeToggle } from './pages/HomePage.jsx';
+import Header from './components/Header.jsx';
+import { PdAmbient, Words } from './components/PdUi.jsx';
+import Footer from './components/Footer.jsx';
+import { FavoritesPanel, NewFilesPanel } from './components/FileCard.jsx';
+import AdminEditToggle from './components/AdminEditToggle.jsx';
+import { LanguageProvider, useLanguage } from './hooks/useLanguage.jsx';
+import { Loader2 } from 'lucide-react';
+import { useOnline } from './lib/utils';
+// Lazy load the game to optimize initial bundle size (isolated, loaded only when opened)
+const MegaDuckPharmaPage = React.lazy(() => import('./pages/game/MegaDuckPharmaPage.jsx'));
+// pages most visits never open load only when opened (2026-11-17: smaller first download)
+const DashboardPage = React.lazy(() => import('./pages/DashboardPage.jsx'));
+const FunPage = React.lazy(() => import('./pages/FunPage.jsx'));
+const PageLoading = () => (
+  <div className="min-h-[70vh] pt-28 pb-16 flex items-center justify-center">
+    <Loader2 className="w-10 h-10 text-primary animate-spin" />
+  </div>
+);
+
+/* Pharma Challenge (تحدي الفارما): a boss-battle revision game for Pharma 1, 2 and 3 with a short lesson for
+   every chapter. The game is plain JavaScript in /public/challenge (question bank, lessons, game window),
+   loaded only when this page opens, so the rest of the site stays as light as before. */
+
+let loading = null;
+const loadScript = (src) => new Promise((resolve, reject) => {
+  const s = document.createElement('script');
+  s.src = src; s.async = false;
+  s.onload = resolve; s.onerror = () => reject(new Error(`failed: ${src}`));
+  document.head.appendChild(s);
+});
+const loadChallenge = () => {
+  if (window.pdGame) return Promise.resolve(window.pdGame);
+  if (!loading) {
+    const v = '20261118';
+    // all 3 download at the same time; async=false keeps them running in this order
+    loading = Promise.all(['qbank', 'lessons', 'game'].map((f) => loadScript(`/challenge/${f}.js?v=${v}`)))
+      .then(() => window.pdGame)
+      .catch((e) => { loading = null; throw e; });
+  }
+  return loading;
+};
+
+const ChallengePage = () => {
+  const { t } = useLanguage();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    window.pdToast = (msg) => toast(msg);
+    window.pdGameOnClose = () => { if (alive) navigate('/challenges'); };
+    loadChallenge().then((game) => {
+      if (!alive || !game) return;
+      const q = new URLSearchParams(location.search);
+      const play = (q.get('play') || '').split('.');
+      if (q.get('exam')) game.exam();
+      else if (play.length === 3 && game.play) game.play(play[0], play[1], +play[2]);
+      else if (q.get('c') && game.course) game.course(q.get('c'));
+      else game.open();
+    }).catch(() => { if (alive) setFailed(true); });
+    return () => {
+      alive = false;
+      window.pdGameOnClose = null;
+      if (window.pdGame) window.pdGame.close();
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  return (
+    <>
+      <Helmet><title>{`${t('pd.menu.challenge')} | ${t('home.mainTitle')}`}</title></Helmet>
+      <div className="min-h-[70vh] pt-28 pb-16 flex flex-col items-center justify-center gap-5 text-center px-4">
+        {failed ? (
+          <>
+            <p className="text-lg text-muted-foreground">{t('pd.challenge.failed')}</p>
+            <div className="flex gap-3">
+              <button className="px-5 py-2.5 rounded-full bg-primary text-primary-foreground font-bold" onClick={() => window.location.reload()}>{t('common.retry')}</button>
+              <button className="px-5 py-2.5 rounded-full border border-border" onClick={() => navigate('/')}>{t('pd.challenge.back')}</button>
+            </div>
+          </>
+        ) : (
+          <>
+            <Loader2 className="w-10 h-10 text-primary animate-spin" />
+            <p className="text-muted-foreground">{t('pd.challenge.loading')}</p>
+          </>
+        )}
+      </div>
+    </>
+  );
+};
+
+/* Anatomy Challenge 1 & 2: one plain JS file in public/challenge (data + UI), opened like the Pharma Challenge */
+let anatLoading = null;
+const loadAnatomy = () => {
+  if (window.pdAnat) return Promise.resolve(window.pdAnat);
+  if (!anatLoading) {
+    anatLoading = loadScript('/challenge/anatomy.js?v=20261118').then(() => window.pdAnat).catch((e) => { anatLoading = null; throw e; });
+  }
+  return anatLoading;
+};
+
+const AnatomyPage = () => {
+  const { t } = useLanguage();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    window.pdAnatOnClose = () => { if (alive) navigate('/challenges'); };
+    const q = new URLSearchParams(location.search);
+    const c = q.get('c');
+    const play = (q.get('play') || '').split('.');
+    loadAnatomy().then((a) => {
+      if (alive && a) a.open({ course: c === 'ap1' || c === 'ap2' ? c : undefined, play: play.length === 2 ? play : undefined });
+    }).catch(() => { if (alive) setFailed(true); });
+    return () => { alive = false; window.pdAnatOnClose = null; if (window.pdAnat) window.pdAnat.close(); };
+  }, [location.search]);
+  return (
+    <>
+      <Helmet><title>{t('pd.anat.title') + ' | ' + t('home.mainTitle')}</title></Helmet>
+      <div className="min-h-[70vh] pt-28 pb-16 flex flex-col items-center justify-center gap-5 text-center px-4">
+        {failed ? (
+          <>
+            <p className="text-lg text-muted-foreground">{t('pd.challenge.failed')}</p>
+            <div className="flex gap-3">
+              <button className="px-5 py-2.5 rounded-full bg-primary text-primary-foreground font-bold" onClick={() => window.location.reload()}>{t('common.retry')}</button>
+              <button className="px-5 py-2.5 rounded-full border border-border" onClick={() => navigate('/challenges')}>{t('pd.anat.all')}</button>
+            </div>
+          </>
+        ) : (
+          <>
+            <Loader2 className="w-10 h-10 text-primary animate-spin" />
+            <p className="text-muted-foreground">{t('pd.anat.loading')}</p>
+          </>
+        )}
+      </div>
+    </>
+  );
+};
+
+/* Mini games (2026-11-19): each lives in /public/games/<id>.js with its data in /games/<id>-data.js,
+   opens as a full-screen layer and works offline (sw.js keeps the files). */
+const miniLoading = {};
+/* data files of each mini game, loaded in this order (a new batch of drugs = one more name here + in sw.js) */
+const MINI_DATA = {
+  dod: ['dod-data', 'dod-data-1b', 'dod-data-2'],
+  ddi: ['ddi-data', 'ddi-data-2'],
+  rush: ['ddi-data', 'ddi-data-2', 'rush-data', 'rush-style', 'rush-shop', 'rush-sci-data', 'rush-pro-data', 'rush-pro-data-2', 'rush-dose-data', 'rush-pro', 'rush-intro', 'rush-extra-style', 'rush-extra'],   // the pharmacy uses the interaction pairs too
+};
+const miniFiles = {};   // a data file shared by two games loads once
+const loadMini = (id) => {
+  if (window.pdMini && window.pdMini[id]) return Promise.resolve(window.pdMini[id]);
+  if (!miniLoading[id]) {
+    const v = '20261120x';
+    const files = MINI_DATA[id] || [`${id}-data`];
+    // every file downloads at the same time (not one after another); async=false still runs them in this order, the game last
+    miniLoading[id] = Promise.all(files.map((f) => miniFiles[f] || (miniFiles[f] = loadScript(`/games/${f}.js?v=${v}`).catch((e) => { miniFiles[f] = null; throw e; })))
+      .concat(loadScript(`/games/${id}.js?v=${v}`)))
+      .then(() => window.pdMini[id]).catch((e) => { miniLoading[id] = null; throw e; });
+  }
+  return miniLoading[id];
+};
+const MiniGamePage = ({ id }) => {
+  const navigate = useNavigate();
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    loadMini(id).then((g) => { if (alive && g) g.open({ onClose: () => navigate('/games') }); }).catch(() => { if (alive) setFailed(true); });
+    return () => { alive = false; if (window.pdMini && window.pdMini[id]) window.pdMini[id].close(); };
+  }, [id, navigate]);
+  return (
+    <div className="pd pd-page" style={{ minHeight: '60vh', display: 'grid', placeItems: 'center', textAlign: 'center' }}>
+      {failed ? <p>ما قدرنا نفتح اللعبة. افتح الموقع مرة وإنت متصل بالنت، وبعدها بتشتغل بدون نت.</p> : <Loader2 className="w-10 h-10 text-primary animate-spin" />}
+    </div>
+  );
+};
+
+/* «الألعاب» (2026-11-19): the quick pharmacy games, apart from the long challenges. Same cards as the challenges hub.
+   A new game = one more entry in GAMES (route + MINI_DATA + sw.js as for dod). */
+const GAMES = [
+  { k: 'dod', icon: '🔤', to: '/drug-of-the-day', title: 'دواء اليوم', titleEn: 'Drug of the day', sub: 'احزر اسم دواء اليوم بـ 6 محاولات · دواء جديد كل يوم', subEn: 'Guess today’s drug in 6 tries · a new drug every day',
+    c: '#f9a8d4', bd: 'rgba(249,168,212,.3)', bg: 'linear-gradient(160deg, rgba(244,114,182,.14), rgba(8,14,11,.6))', btn: '#f9a8d4' },
+  { k: 'ddi', icon: '⚡', to: '/interaction-or-safe', title: 'تداخل ولا آمن؟', titleEn: 'Interaction or safe?', sub: 'اسحب يمين إذا في تداخل ويسار إذا آمنين · 60 ثانية', subEn: 'Swipe right for an interaction, left if safe · 60 seconds',
+    c: '#fdba74', bd: 'rgba(253,186,116,.3)', bg: 'linear-gradient(160deg, rgba(251,146,60,.14), rgba(8,14,11,.6))', btn: 'linear-gradient(135deg, #fb923c, #facc15)' },
+  { k: 'rush', icon: '🏪', to: '/busy-pharmacy', title: 'الصيدلية مزحومة', titleEn: 'Busy pharmacy', sub: 'اصرف الوصفات الصح وارفض الغلط · يوم شغل 5 دقايق ومتجر', subEn: 'Fill the right prescriptions, refuse the wrong ones · 5-minute day and a shop',
+    c: '#7dd3fc', bd: 'rgba(125,211,252,.3)', bg: 'linear-gradient(160deg, rgba(56,189,248,.14), rgba(8,14,11,.6))', btn: 'linear-gradient(135deg, #38bdf8, #a3e635)' },
+];
+const GamesPage = () => {
+  const { t, language } = useLanguage();
+  const navigate = useNavigate();
+  const en = language === 'en';
+  const dodDone = (() => { const s = readHub('pd_dod_stats'); return s && s.played ? (en ? `Played ${s.played} · streak ${s.streak || 0}` : `لعبت ${s.played} · سلسلة ${s.streak || 0} 🔥`) : null; })();
+  const ddiBest = (() => { const s = readHub('pd_ddi'); return s && s.plays ? (en ? `Best ${s.best} points` : `أعلى نتيجة ${s.best} نقطة ⚡`) : null; })();
+  const rushInfo = (() => { const s = readHub('pd_rush'); return s && s.best ? (en ? `Day ${s.day} · ${s.w} ₪` : `اليوم ${s.day} · معك ${s.w} ₪ 💰`) : null; })();
+  const line = (g) => (g.k === 'dod' && dodDone) || (g.k === 'ddi' && ddiBest) || (g.k === 'rush' && rushInfo) || (en ? g.subEn : g.sub)
+  return (
+    <>
+      <Helmet><title>{(en ? 'Games' : 'الألعاب') + ' | ' + t('home.mainTitle')}</title></Helmet>
+      <div className="pd pd-page pd-hub2">
+        <h1 className="pd-h1 gold"><Words parts={[{ text: en ? 'Games' : 'الألعاب' }]} start={0.12} /></h1>
+        <p className="pd-sub fd" style={{ animationDelay: '.35s' }}>{en ? 'Quick pharmacy games, a few minutes a day.' : 'ألعاب صيدلة سريعة، كم دقيقة باليوم.'}</p>
+        <div className="pd-hub-grid">
+          {GAMES.map((g, i) => (
+            <article key={g.k} className="pd-hub-card cd" style={{ animationDelay: `${0.45 + i * 0.1}s`, borderColor: g.bd, background: g.bg }}>
+              <div className="pd-hub-top">
+                <div className="pd-hub-tx">
+                  <b>{en ? g.titleEn : g.title}<span className="pd-hub-new">{t('pd.new')}</span></b>
+                  <small>{line(g)}</small>
+                </div>
+                <span className="pd-hub-ic" aria-hidden="true">{g.icon}</span>
+              </div>
+              <div className="pd-hub-btns">
+                <button type="button" className="pd-hub-go" style={{ background: g.btn }} onClick={() => navigate(g.to)}>▶ {t('pd.hub.play')}</button>
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
+    </>
+  );
+};
+
+/* Challenges hub: the rail icon and the home banner lead here */
+/* progress on the hub (2026-11-17): the games write a summary (pdq_hub for anatomy, pdg_hub for pharma) with the
+   stars per course and the next level to play; old pharma players without a summary still see their rank */
+const readHub = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
+const ChallengesPage = () => {
+  const { t, language } = useLanguage();
+  const navigate = useNavigate();
+  const en = language === 'en';
+  const aHub = readHub('pdq_hub'), pHub = readHub('pdg_hub');
+  const anat = (c) => {
+    const co = aHub && aHub.courses && aHub.courses[c];
+    if (!co || !co.s) return null;
+    return { s: co.s, max: co.max, next: co.next, cont: co.next ? () => navigate(`/anatomy?c=${c}&play=${co.next.ch}.${co.next.l}`) : null, map: () => navigate(`/anatomy?c=${c}`), mapLabel: t('pd.hub.map') };
+  };
+  const pharma = (() => {
+    if (pHub && pHub.courses) {
+      const list = Object.values(pHub.courses);
+      const s = list.reduce((a, x) => a + (x.s || 0), 0), max = list.reduce((a, x) => a + (x.max || 0), 0);
+      if (s) return { s, max, next: pHub.next, cont: pHub.next ? () => navigate(`/challenge?play=${pHub.next.c}.${pHub.next.ch}.${pHub.next.l}`) : null, rank: `${pHub.ric || ''} ${pHub.rank || ''} · ${pHub.xp || 0} XP` };
+    }
+    const ch = challengeInfo(en);
+    return ch ? { line: ch.line, pct: ch.pct } : null;
+  })();
+  const aRank = aHub && aHub.xp ? `${aHub.ric || ''} ${aHub.rank || ''} · ${aHub.xp} XP` : null;
+  const items = [
+    { k: 'ap1', icon: '🦴', bg: 'linear-gradient(135deg,#3a2a12,#1f170b)', title: t('pd.anat.name1'), sub: t('pd.anat.sub1'), go: () => navigate('/anatomy?c=ap1'), isNew: true, p: anat('ap1'), rank: aRank },
+    { k: 'ap2', icon: '🫀', bg: 'linear-gradient(135deg,#3a1220,#200a12)', title: t('pd.anat.name2'), sub: t('pd.anat.sub2'), go: () => navigate('/anatomy?c=ap2'), isNew: true, p: anat('ap2'), rank: aRank },
+    { k: 'pharma', icon: '💊', bg: 'linear-gradient(135deg,#123a2b,#0a2018)', title: t('pd.menu.challenge'), sub: t('pd.hub.pharmaSub'), go: () => navigate('/challenge'), exam: () => navigate('/challenge?exam=1'), p: pharma && pharma.s ? { ...pharma, map: () => navigate('/challenge'), mapLabel: t('pd.hub.mapPharma') } : null, old: pharma && !pharma.s ? pharma : null },
+  ];
+  // one colour per challenge (redesign 2026-11-18): yellow, green, blue
+  const LOOK = {
+    ap1: { c: '#fcd34d', bd: 'rgba(253,224,71,.25)', bg: 'linear-gradient(160deg, rgba(250,204,21,.13), rgba(8,14,11,.6))', btn: '#fcd34d' },
+    ap2: { c: '#6ee7b7', bd: 'rgba(110,231,183,.3)', bg: 'linear-gradient(160deg, rgba(52,211,153,.2), rgba(8,14,11,.6))', btn: 'linear-gradient(135deg, #34d399, #a3e635)' },
+    pharma: { c: '#93c5fd', bd: 'rgba(147,197,253,.28)', bg: 'linear-gradient(160deg, rgba(96,165,250,.14), rgba(8,14,11,.6))', btn: '#93c5fd' },
+  };
+  return (
+    <>
+      <Helmet><title>{t('pd.hub.title') + ' | ' + t('home.mainTitle')}</title></Helmet>
+      <div className="pd pd-page pd-hub2">
+        <h1 className="pd-h1 gold"><Words parts={[{ text: t('pd.hub.title') }]} start={0.12} /></h1>
+        <p className="pd-sub fd" style={{ animationDelay: '.35s' }}>{t('pd.r3.hubSub')}</p>
+        <div className="pd-hub-grid">
+          {items.map((it, i) => {
+            const L = LOOK[it.k];
+            const pct = it.p ? Math.round((it.p.s / Math.max(1, it.p.max)) * 100) : it.old ? it.old.pct || 0 : 0;
+            return (
+              <article key={it.k} className="pd-hub-card cd" style={{ animationDelay: `${0.45 + i * 0.1}s`, borderColor: L.bd, background: L.bg }}>
+                <div className="pd-hub-top">
+                  <div className="pd-ring" role="progressbar" aria-label={t('pd.hub.progress')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
+                    <svg width="64" height="64" viewBox="0 0 40 40" aria-hidden="true">
+                      <circle cx="20" cy="20" r="16" fill="none" stroke="rgba(255,255,255,.1)" strokeWidth="4.5" />
+                      <circle className="rg" cx="20" cy="20" r="16" fill="none" stroke={L.c} strokeWidth="4.5" strokeLinecap="round" strokeDasharray="100.5" style={{ strokeDashoffset: 100.5 * (1 - Math.max(pct, 2) / 100) }} />
+                    </svg>
+                    <b dir="ltr">{pct}%</b>
+                  </div>
+                  <div className="pd-hub-tx">
+                    <b>{it.title}{it.isNew && <span className="pd-hub-new">{t('pd.new')}</span>}</b>
+                    <small>{it.p ? <>⭐ <span dir="ltr">{it.p.s}/{it.p.max}</span>{(it.p.rank || it.rank) ? <> · {it.p.rank || it.rank}</> : null}</> : it.old ? it.old.line : it.sub}</small>
+                  </div>
+                  <span className="pd-hub-ic" aria-hidden="true">{it.icon}</span>
+                </div>
+                {it.p && (
+                  <small className="pd-hub-next" style={{ color: L.c }}>
+                    {it.p.cont ? `${t('pd.r3.next')}: ${it.p.next.label}` : t('pd.hub.done')}
+                  </small>
+                )}
+                <div className="pd-hub-btns">
+                  {it.p && it.p.cont
+                    ? <button type="button" className="pd-hub-go" style={{ background: L.btn }} onClick={it.p.cont}>▶ {t('pd.hub.cont')}</button>
+                    : !it.p && <button type="button" className="pd-hub-go" style={{ background: L.btn }} onClick={it.go}>▶ {t('pd.hub.play')}</button>}
+                  {it.p && <button type="button" className="pd-hub-ghost" onClick={it.p.map}>{it.p.mapLabel}</button>}
+                  {it.exam && <button type="button" className="pd-hub-ghost" onClick={it.exam}>📝 {t('pd.hub.exam')}</button>}
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      </div>
+    </>
+  );
+};
+
+
+/* Fluent 3D emoji: every emoji on the site is drawn as the same 3D image on every device (Windows, Android, iPhone),
+   so new emoji like 🪺 or 🫀 never show up as empty boxes. React keeps owning its text nodes: each one is only shortened
+   in place, and the images are inserted right after it (and removed again when React changes or removes that text).
+   Skipped inside the Mega Duck game, inputs, editable text and anything marked data-no-fe. */
+const FE_BASE = 'https://cdn.jsdelivr.net/npm/@lobehub/fluent-emoji-3d@1.1.0/assets/';
+const FE_MAP = {"🍽":"1f37d-fe0f","✋":"270b","✨":"2728","⭐":"2b50","💫":"1f4ab","🌟":"1f31f","💖":"1f496","💥":"1f4a5","🐣":"1f423","❤":"2764-fe0f","💢":"1f4a2","🌀":"1f300","‼":"203c-fe0f","🥚":"1f95a","🦆":"1f986","💨":"1f4a8","🏠":"1f3e0","📚":"1f4da","⚔":"2694-fe0f","💊":"1f48a","🎛":"1f39b-fe0f","🪺":"1faba","🍗":"1f357","🥲":"1f972","📁":"1f4c1","🏆":"1f3c6","💾":"1f4be","©":"a9-fe0f","☀":"2600-fe0f","🌤":"1f324-fe0f","🌆":"1f306","🌙":"1f319","😴":"1f634","🍞":"1f35e","🎉":"1f389","🎓":"1f393","🗑":"1f5d1-fe0f","⚠":"26a0-fe0f","💦":"1f4a6","💧":"1f4a7","📖":"1f4d6","📝":"1f4dd","🩺":"1fa7a","🧪":"1f9ea","📘":"1f4d8","❓":"2753","👑":"1f451","🦠":"1f9a0","🪶":"1fab6","💎":"1f48e","🪙":"1fa99","🧲":"1f9f2","🔮":"1f52e","⚡":"26a1","🧊":"1f9ca","🐌":"1f40c","💉":"1f489","🔴":"1f534","🐥":"1f425","🛡":"1f6e1-fe0f","❄":"2744-fe0f","⚗":"2697-fe0f","🎯":"1f3af","⏸":"23f8-fe0f","🏇":"1f3c7","🍳":"1f373","🩸":"1fa78","☠":"2620-fe0f","🕸":"1f578-fe0f","☄":"2604-fe0f","💣":"1f4a3","🛢":"1f6e2-fe0f","🎁":"1f381","🕳":"1f573-fe0f","🔒":"1f512","🛠":"1f6e0-fe0f","🌊":"1f30a","🧬":"1f9ec","⏳":"23f3","💀":"1f480","💔":"1f494","♾":"267e-fe0f","📈":"1f4c8","🐤":"1f424","🦦":"1f9a6","⛄":"26c4","🥺":"1f97a","👨‍🔬":"1f468-200d-1f52c","👩‍🔬":"1f469-200d-1f52c","👲":"1f472","👨‍🎤":"1f468-200d-1f3a4","🐎":"1f40e","🥙":"1f959","🧛🏻‍♂":"1f9db-1f3fb-200d-2642-fe0f","🐉":"1f409","👉":"1f449","👈":"1f448","⏭":"23ed-fe0f","👮":"1f46e","📕":"1f4d5","🦋":"1f98b","⚽":"26bd","🐟":"1f41f","🌪":"1f32a-fe0f","🧱":"1f9f1","🫛":"1fadb","🐀":"1f400","🦇":"1f987","🧟":"1f9df","🐂":"1f402","🫧":"1fae7","👼":"1f47c","👻":"1f47b","🧙":"1f9d9","🌫":"1f32b-fe0f","🦴":"1f9b4","⚰":"26b0-fe0f","🍄":"1f344","🏹":"1f3f9","🌿":"1f33f","🌱":"1f331","🌸":"1f338","🪨":"1faa8","🔹":"1f539","👁":"1f441-fe0f","🔷":"1f537","🔸":"1f538","🪞":"1fa9e","🪲":"1fab2","⚙":"2699-fe0f","🚿":"1f6bf","🦾":"1f9be","🪦":"1faa6","⚱":"26b1-fe0f","🏺":"1f3fa","⛓":"26d3-fe0f","🦔":"1f994","🔺":"1f53a","🔵":"1f535","🧫":"1f9eb","🤢":"1f922","🐍":"1f40d","☁":"2601-fe0f","🌵":"1f335","🟢":"1f7e2","👹":"1f479","🔥":"1f525","🐲":"1f432","🌋":"1f30b","🦅":"1f985","🥾":"1f97e","🚀":"1f680","🔬":"1f52c","🧴":"1f9f4","♻":"267b-fe0f","🩹":"1fa79","⏱":"23f1-fe0f","💰":"1f4b0","🤤":"1f924","📸":"1f4f8","😶":"1f636","🐸":"1f438","👀":"1f440","😤":"1f624","🕊":"1f54a-fe0f","📍":"1f4cd","🎮":"1f3ae","⬆":"2b06-fe0f","📦":"1f4e6","▶":"25b6-fe0f","🫠":"1fae0","😶‍🌫":"1f636-200d-1f32b-fe0f","🫀":"1fac0","🧠":"1f9e0","💗":"1f497","🧈":"1f9c8","🚰":"1f6b0","🌧":"1f327-fe0f","🌺":"1f33a","🫁":"1fac1","☕":"2615","👾":"1f47e","🦀":"1f980","🍬":"1f36c","⛰":"26f0-fe0f","🗂":"1f5c2-fe0f","🎒":"1f392","🥼":"1f97c","🔊":"1f50a","🔇":"1f507","🔁":"1f501","📊":"1f4ca","🚩":"1f6a9","💡":"1f4a1","✂":"2702-fe0f","👏":"1f44f","✔":"2714-fe0f","😵":"1f635","🔄":"1f504","👍":"1f44d","📩":"1f4e9","📋":"1f4cb","💪":"1f4aa","😅":"1f605","🪄":"1fa84","🐙":"1f419","🪐":"1fa90","🤝":"1f91d","💯":"1f4af","🌹":"1f339","💙":"1f499","📞":"1f4de","🌻":"1f33b","⚕":"2695-fe0f","♥":"2665-fe0f","🧸":"1f9f8","✅":"2705","👩‍🌾":"1f469-200d-1f33e","🐫":"1f42b","♟":"265f-fe0f"};
+const FE_RE = /(?:\p{Extended_Pictographic}(?:️|\p{Emoji_Modifier})?(?:‍\p{Extended_Pictographic}(?:️|\p{Emoji_Modifier})?)*|[#*0-9]️⃣)/gu;
+const FE_SKIP = /^(SCRIPT|STYLE|TEXTAREA|INPUT|OPTION|SELECT|TITLE|NOSCRIPT|CANVAS|svg|text|tspan|textPath)$/;
+const feFile = (e) => FE_MAP[e.replace(/️/g, '')] || [...e].map((c) => c.codePointAt(0).toString(16)).filter((x) => x !== 'fe0f').join('-');
+// the Mega Duck game draws its emoji on a canvas: it asks for the same 3D image address here
+if (typeof window !== 'undefined') window.__feSrc = (e) => `${FE_BASE}${feFile(e)}.webp`;
+
+function useFluentEmoji() {
+  useEffect(() => {
+    const extras = new WeakMap();   // React's text node -> images/text we inserted after it
+    const mine = new WeakSet();     // nodes we created
+    const wrote = new WeakMap();    // React's text node -> the shortened value we wrote into it
+    let busy = false;
+    const off = () => false;   // Mega Duck too (2026-11-19): same 3D emoji as the rest of the site
+    const skipEl = (el) => !el || FE_SKIP.test(el.nodeName) || !!el.closest('[data-no-fe],[contenteditable="true"],#jDuck');
+    const clear = (t) => { const list = extras.get(t); if (list) { list.forEach((n) => n.remove()); extras.delete(t); } };
+    const make = (e) => {
+      const img = document.createElement('img');
+      img.className = 'fe'; img.alt = e; img.draggable = false; img.decoding = 'async';
+      img.src = `${FE_BASE}${feFile(e)}.webp`;
+      img.onerror = () => { const tx = document.createTextNode(e); mine.add(tx); img.replaceWith(tx); };
+      mine.add(img);
+      return img;
+    };
+    const doText = (t) => {
+      if (mine.has(t) || !t.parentNode || skipEl(t.parentElement)) return;
+      const v = t.nodeValue;
+      FE_RE.lastIndex = 0;
+      if (!v || !FE_RE.test(v)) return;
+      FE_RE.lastIndex = 0;
+      const parts = []; let last = 0, m;
+      while ((m = FE_RE.exec(v))) { parts.push(v.slice(last, m.index), m[0]); last = m.index + m[0].length; }
+      parts.push(v.slice(last));
+      busy = true;
+      try {
+        clear(t);
+        t.nodeValue = parts[0]; wrote.set(t, parts[0]);
+        const added = []; let ref = t;
+        for (let i = 1; i < parts.length; i++) {
+          let n;
+          if (i % 2) n = make(parts[i]);
+          else { if (!parts[i]) continue; n = document.createTextNode(parts[i]); mine.add(n); }
+          ref.after(n); ref = n; added.push(n);
+        }
+        extras.set(t, added);
+      } catch (e) { window.__feErr = String(e); } finally { busy = false; }
+    };
+    const walk = (root) => {
+      if (root.nodeType === 3) { doText(root); return; }
+      if (root.nodeType !== 1 || skipEl(root)) return;
+      const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      const list = []; while (w.nextNode()) list.push(w.currentNode);
+      list.forEach(doText);
+    };
+    const mo = new MutationObserver((muts) => {
+      if (busy || off()) return;
+      for (const mu of muts) {
+        if (mu.type === 'characterData') {
+          const t = mu.target;
+          if (mine.has(t) || wrote.get(t) === t.nodeValue) continue;   // our own write, not React's
+          clear(t);   // React changed this text: drop the old images and draw the new ones
+          doText(t);
+        } else {
+          mu.removedNodes.forEach((n) => { if (n.nodeType === 3 && !mine.has(n)) clear(n); });
+          mu.addedNodes.forEach((n) => { if (!mine.has(n)) walk(n); });
+        }
+      }
+    });
+    if (!off()) walk(document.body);
+    mo.observe(document.body, { childList: true, subtree: true, characterData: true });
+    const onRoute = () => { if (!off()) walk(document.body); };
+    window.addEventListener('popstate', onRoute);
+    return () => { mo.disconnect(); window.removeEventListener('popstate', onRoute); };
+  }, []);
+}
+
+// the start screen shows once per visit, and only when the visit starts on the home page
+try { if (window.location.pathname !== '/') sessionStorage.setItem('pdx_splash_seen', '1'); } catch (e) { /* storage may be blocked */ }
+// docked bar + rail from the very first paint (the Header keeps it in sync afterwards)
+try { if (!window.location.pathname.startsWith('/mega-duck')) document.body.classList.add('pd-rail-on'); } catch (e) { /* no DOM */ }
+
+/* Offline mode (approved design, 2026-11-17):
+   1. OfflineHome   — replaces the home page while there is no internet: only what works offline.
+   2. OfflineLayer  — a thin banner inside the games, the "this file needs internet" window,
+                      and a small "internet is back" notice. Rendered once in App. */
+const TXT = {
+  ar: {
+    chip: '📴 بدون إنترنت',
+    title: (n) => `النت فاصل؟ ولا يهمك يا ${(() => { try { return localStorage.getItem('pdx_gender') === 'f' ? 'دكتورة' : 'دكتور'; } catch (e) { return 'دكتور'; } })()}${n ? ` ${n}` : ''}`,
+    sub: 'هاي الأشياء شغالة معك بدون نت',
+    challenge: 'تحدي الفارما', challengeNew: 'ابدأ أول فصل',
+    games: 'الألعاب', gamesSub: 'دواء اليوم · تداخل ولا آمن؟ · الصيدلية مزحومة',
+    anat: 'تحدي الأناتومي 1 و 2', anatSub: 'أسئلة وشرح لكل فصل',
+    mega: 'Mega Duck', megaNew: 'ابدأ المغامرة', megaProg: (s, c) => `فاتح ${s} من 10 مراحل · 🪙 ${c}`,
+    fun: 'أن تكون صيدلياً', funSub: 'كل شي شغال إلا العداد المشترك',
+    play: 'العب', open: 'افتح',
+    later: '🔒 بترجع لما يرجع النت', laterItems: ['الملخصات وملفات PDF', 'المفضلة', 'البحث'],
+    banner: '📴 بدون إنترنت، شغال من النسخة المحفوظة',
+    needTitle: 'هاد الملف بده إنترنت',
+    needText: 'ملفات الـ PDF محفوظة على Google Drive، فبتفتح بس لما يرجع النت.',
+    needPlay: 'العب تحدي الفارما لحد ما يرجع', ok: 'تمام',
+    back: '✓ رجع النت، الملخصات رجعت', close: 'إغلاق',
+  },
+  en: {
+    chip: '📴 Offline',
+    title: (n) => `No internet? No problem, Dr${n ? ` ${n}` : ''}`,
+    sub: 'These work without internet',
+    challenge: 'Pharma Challenge', challengeNew: 'Start your first chapter',
+    games: 'Games', gamesSub: 'Drug of the day · Interaction or safe? · Busy pharmacy',
+    anat: 'Anatomy Challenge 1 & 2', anatSub: 'Questions and a lesson for every chapter',
+    mega: 'Mega Duck', megaNew: 'Start the adventure', megaProg: (s, c) => `${s} of 10 stages unlocked · 🪙 ${c}`,
+    fun: 'Being a Pharmacist', funSub: 'Everything works except the shared counter',
+    play: 'Play', open: 'Open',
+    later: '🔒 Back when the internet is back', laterItems: ['Summaries and PDF files', 'Favorites', 'Search'],
+    banner: '📴 Offline, running from the saved copy',
+    needTitle: 'This file needs internet',
+    needText: 'PDF files are kept on Google Drive, so they open only when the internet is back.',
+    needPlay: 'Play Pharma Challenge until then', ok: 'OK',
+    back: '✓ Internet is back, summaries are back', close: 'Close',
+  },
+};
+const useTxt = () => { const { language } = useLanguage(); return TXT[language === 'en' ? 'en' : 'ar']; };
+
+const read = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
+const readName = () => { try { return (localStorage.getItem('pdx_name') || '').trim(); } catch (e) { return ''; } };
+
+// same ranks as /public/challenge/game.js
+const RANKS = [[0, 'طالب صيدلة', 'Pharmacy student', '🎒'], [300, 'متدرب', 'Trainee', '🥼'], [1000, 'صيدلي', 'Pharmacist', '💊'], [2500, 'صيدلي سريري', 'Clinical pharmacist', '🩺'], [5000, 'بروفيسور الصيدلة', 'Pharmacy professor', '🎓']];
+
+function challengeInfo(en) {
+  const stats = read('pdg_stats', null);
+  const xp = stats && stats.xp ? stats.xp : 0;
+  if (!xp) return null;
+  let i = 0; RANKS.forEach((r, k) => { if (xp >= r[0]) i = k; });
+  const r = RANKS[i], nx = RANKS[i + 1];
+  const pct = nx ? Math.round(((xp - r[0]) / (nx[0] - r[0])) * 100) : 100;
+  return { line: `${r[3]} ${en ? r[2] : r[1]} · ${xp} XP`, pct };
+}
+function megaInfo() {
+  const s = read('mega_duck_save_v1', null);
+  if (!s) return null;
+  return { stages: Array.isArray(s.unlockedStages) ? s.unlockedStages.length : 1, coins: s.coins || 0 };
+}
+
+// a glass row like the subject rows (redesign 2026-11-18); `i` staggers it in
+function Card({ icon, bg, title, sub, pct, action, onClick, i = 0 }) {
+  return (
+    <div className="pd-row pd-off-card cd" style={{ animationDelay: `${(0.5 + i * 0.08).toFixed(2)}s` }}>
+      <span className="pd-off-ic" style={{ background: bg }} aria-hidden="true">{icon}</span>
+      <div className="pd-off-tx">
+        <b>{title}</b>
+        <small>{sub}</small>
+        {pct != null && <div className="pd-off-bar"><i style={{ width: `${pct}%` }} /></div>}
+      </div>
+      <button type="button" className="pd-off-go" onClick={onClick}>{action}</button>
+    </div>
+  );
+}
+
+function OfflineHome() {
+  const tx = useTxt();
+  const { language } = useLanguage();
+  const navigate = useNavigate();
+  const [name] = useState(readName);
+  const ch = challengeInfo(language === 'en');
+  const mg = megaInfo();
+  // if the internet comes back later this visit, do not pop the welcome screen in the middle of it
+  useEffect(() => { try { sessionStorage.setItem('pdx_splash_seen', '1'); } catch (e) { /* storage may be blocked */ } }, []);
+
+  // same look as the rest of the site (2026-11-18): the green light shows through, the title rises word by word,
+  // glass rows come in one after another; nothing here needs the internet
+  return (
+    <div className="pd pd-offline-home">
+      <div className="pd-off-wrap">
+        <div className="pd-off-head">
+          <div className="pd-off-top">
+            <span className="pd-off-chip fd" style={{ animationDelay: '.05s' }}>{tx.chip}</span>
+            <ThemeToggle />
+          </div>
+          <img className="pd-off-duck fd" style={{ animationDelay: '.15s' }} src="/icons/duck-walk.png" alt="" width="132" height="126" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
+          <h1 className="pd-h1 pd-off-title"><Words parts={[{ text: tx.title(name) }]} start={0.2} step={0.08} /></h1>
+          <p className="pd-sub fd" style={{ animationDelay: '.45s' }}>{tx.sub}</p>
+        </div>
+        <div className="pd-rows">
+          <Card i={0} icon="💊" bg="rgba(52,211,153,.16)" title={tx.challenge} sub={ch ? ch.line : tx.challengeNew} pct={ch ? ch.pct : null} action={tx.play} onClick={() => navigate('/challenge')} />
+          {/* the games list (/games) works offline too (2026-11-20) */}
+          <Card i={1} icon="🎮" bg="rgba(167,139,250,.18)" title={tx.games} sub={tx.gamesSub} action={tx.open} onClick={() => navigate('/games')} />
+          <Card i={2} icon="🫀" bg="rgba(244,63,94,.16)" title={tx.anat} sub={tx.anatSub} action={tx.play} onClick={() => navigate('/anatomy')} />
+          <Card i={3} icon="🦆" bg="rgba(250,204,21,.16)" title={tx.mega} sub={mg ? tx.megaProg(mg.stages, mg.coins) : tx.megaNew} action={tx.play} onClick={() => navigate('/mega-duck')} />
+          <Card i={4} icon="🧪" bg="rgba(96,165,250,.16)" title={tx.fun} sub={tx.funSub} action={tx.open} onClick={() => navigate('/fun')} />
+        </div>
+        <div className="pd-off-later cd" style={{ animationDelay: '.9s' }}>
+          <b>{tx.later}</b>
+          <div>{tx.laterItems.map((x) => <span key={x}>{x}</span>)}</div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function OfflineLayer() {
+  const tx = useTxt();
+  const online = useOnline();
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const [need, setNeed] = useState(false);
+  const [back, setBack] = useState(false);
+  const [hidden, setHidden] = useState(() => { try { return sessionStorage.getItem('pdx_offline_banner') === '0'; } catch (e) { return false; } });
+  const was = useRef(online);
+
+  // "internet is back" notice (only after having been offline)
+  useEffect(() => {
+    if (online && !was.current) { setBack(true); setNeed(false); const t = setTimeout(() => setBack(false), 3500); was.current = online; return () => clearTimeout(t); }
+    was.current = online;
+    return undefined;
+  }, [online]);
+
+  // "this file needs internet": from needsNetwork(), and from any outside link clicked while offline
+  useEffect(() => {
+    const onNeed = () => setNeed(true);
+    const onClick = (e) => {
+      if (online) return;
+      const a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+      if (!a) return;
+      let u; try { u = new URL(a.href, location.href); } catch (err) { return; }
+      if (u.origin !== location.origin && /^https?:$/.test(u.protocol)) { e.preventDefault(); e.stopPropagation(); setNeed(true); }
+    };
+    window.addEventListener('pd:needs-net', onNeed);
+    document.addEventListener('click', onClick, true);
+    return () => { window.removeEventListener('pd:needs-net', onNeed); document.removeEventListener('click', onClick, true); };
+  }, [online]);
+
+  const closeBanner = () => { setHidden(true); try { sessionStorage.setItem('pdx_offline_banner', '0'); } catch (e) { /* storage may be blocked */ } };
+  const showBanner = !online && !hidden && pathname !== '/';
+
+  return (
+    <>
+      {showBanner && (
+        <div role="status" style={{ position: 'fixed', zIndex: 2147483000, top: 'calc(env(safe-area-inset-top) + 8px)', insetInline: 10, maxWidth: 560, margin: '0 auto', background: '#3a2f0b', border: '1px solid #6b5514', color: '#fde68a', borderRadius: 14, padding: '8px 12px', fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, boxShadow: '0 8px 20px rgba(0,0,0,.35)' }}>
+          <span>{tx.banner}</span>
+          <button type="button" aria-label={tx.close} onClick={closeBanner} style={{ background: 'none', border: 0, color: '#fde68a', fontSize: 18, lineHeight: 1, cursor: 'pointer', padding: '0 4px' }}>✕</button>
+        </div>
+      )}
+      {need && !online && (
+        <div onClick={() => setNeed(false)} style={{ position: 'fixed', inset: 0, zIndex: 2147483001, background: 'rgba(0,0,0,.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+          <div role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()} style={{ width: 'min(330px, 100%)', background: '#0d1f17', border: '1px solid #1d3a2d', borderRadius: 22, padding: 20, textAlign: 'center', color: '#e8f5ee' }}>
+            <div style={{ fontSize: 42 }}>📄</div>
+            <h3 style={{ fontWeight: 900, fontSize: 19, margin: '8px 0 4px' }}>{tx.needTitle}</h3>
+            <p style={{ color: '#9fb8ab', fontSize: 14, lineHeight: 1.6, margin: 0 }}>{tx.needText}</p>
+            <button type="button" onClick={() => { setNeed(false); navigate('/challenge'); }} style={{ width: '100%', marginTop: 14, background: '#34d399', color: '#07120D', fontWeight: 900, borderRadius: 14, padding: 10, border: 0, cursor: 'pointer' }}>{tx.needPlay}</button>
+            <button type="button" onClick={() => setNeed(false)} style={{ width: '100%', marginTop: 8, background: 'none', border: '1px solid #2a4a3b', borderRadius: 14, padding: 9, color: '#cfe', cursor: 'pointer' }}>{tx.ok}</button>
+          </div>
+        </div>
+      )}
+      {back && (
+        <div role="status" style={{ position: 'fixed', zIndex: 2147483000, bottom: 'calc(env(safe-area-inset-bottom) + 24px)', left: '50%', transform: 'translateX(-50%)', background: '#34d399', color: '#07120D', fontWeight: 900, borderRadius: 999, padding: '9px 18px', fontSize: 15, whiteSpace: 'nowrap', boxShadow: '0 8px 20px rgba(0,0,0,.4)' }}>{tx.back}</div>
+      )}
+    </>
+  );
+}
+
+// no internet: the home page shows only what works offline (games); the normal page comes back by itself
+const HomeRoute = () => (useOnline() ? <HomePage /> : <OfflineHome />);
+// a share link (pharmaduck.com/year4.sem1.pathophysiology) opens that place on the home page
+const ShareLink = () => { const { share } = useParams(); return <Navigate to={isSlugPath(share) ? `/?p=${share}` : '/'} replace />; };
+
+function App() {
+  useFluentEmoji();
+  useEffect(() => {
+    // Polling listener for window.__EDIT_MODE__ flag (set by Horizons)
+    let lastMode = window.__EDIT_MODE__;
+    const intervalId = setInterval(() => {
+      if (window.__EDIT_MODE__ !== lastMode) {
+        lastMode = window.__EDIT_MODE__;
+        window.dispatchEvent(new Event('editModeChanged'));
+      }
+    }, 500);
+    
+    return () => clearInterval(intervalId);
+  }, []);
+
+  return (
+    <LanguageProvider>
+      <Router>
+        <ScrollToTop />
+        <div className="min-h-[100dvh] flex flex-col">
+          <PdAmbient />
+          <Header />
+          <Toaster 
+            position="bottom-center"
+            toastOptions={{
+              style: {
+                background: 'hsl(var(--card))',
+                color: 'hsl(var(--card-foreground))',
+                border: '1px solid hsl(var(--border))',
+              },
+            }}
+          />
+          <AdminEditToggle />
+          <OfflineLayer />
+          <FavoritesPanel />
+          <NewFilesPanel />
+          <main className="flex-1">
+            <Routes>
+              <Route path="/" element={<HomeRoute />} />
+              <Route path="/dashboard" element={<Suspense fallback={<PageLoading />}><DashboardPage /></Suspense>} />
+              <Route path="/fun" element={<Suspense fallback={<PageLoading />}><FunPage /></Suspense>} />
+              <Route path="/challenge" element={<ChallengePage />} />
+              <Route path="/challenges" element={<ChallengesPage />} />
+              <Route path="/anatomy" element={<AnatomyPage />} />
+              <Route path="/games" element={<GamesPage />} />
+              <Route path="/drug-of-the-day" element={<MiniGamePage id="dod" />} />
+              <Route path="/interaction-or-safe" element={<MiniGamePage id="ddi" />} />
+              <Route path="/busy-pharmacy" element={<MiniGamePage id="rush" />} />
+              <Route path="/:share" element={<ShareLink />} />
+              
+              <Route path="/mega-duck/*" element={
+                <Suspense fallback={
+                  <div className="min-h-screen pt-24 pb-12 flex items-center justify-center">
+                    <Loader2 className="w-12 h-12 text-primary animate-spin" />
+                  </div>
+                }>
+                  <MegaDuckPharmaPage />
+                </Suspense>
+              } />
+            </Routes>
+          </main>
+          <Footer />
+        </div>
+      </Router>
+    </LanguageProvider>
+  );
+}
+
+export default App;

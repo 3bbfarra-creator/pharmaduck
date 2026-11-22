@@ -1,0 +1,192 @@
+import { jsonApiService } from './jsonApiService';
+import { googleSheetsService } from './googleSheetsService';
+
+const CACHE_KEY = 'jamid_summaries_data';
+const CACHE_TTL = 10 * 60 * 1000; // 10 minutes
+
+const EMOJI_MAP = {
+  'Year 1': '📚',
+  'Year 2': '📖',
+  'Year 3': '📝',
+  'Year 4': '🎓',
+  'Year 5': '🏆',
+  'Requirements': '⚠️'
+};
+
+// المُحلّل القديم كان يقسّم النص سطراً بسطر فقط، وهذا يفشل مع أي خلية تحتوي
+// على سطر جديد داخل نص مقتبس. نستخدم الآن المُحلّل الموحّد والمتين الموجود
+// في googleSheetsService (يدعم الاقتباس متعدد الأسطر بشكل صحيح).
+function parseCSV(csvText) {
+  return googleSheetsService.parseCsvToObjects(csvText);
+}
+
+// اسم افتراضي يُستخدم عندما يكون عمود ما (semester/subject/category) فارغاً في
+// صف من صفوف "tree" حتى لا يُفقد الملف بالكامل من العرض (كان هذا سبب ظهور
+// المجلدات الرئيسية فقط بدون الملفات الداخلية سابقاً).
+const FALLBACK_LABEL = 'عام';
+
+function organizeDataByHierarchy(flatData) {
+  const hierarchy = {};
+
+  flatData.forEach(item => {
+    if (!item) return;
+    const trim = (v) => (typeof v === 'string' ? v.trim() : v);
+
+    const year = trim(item.year);
+    const semester = trim(item.semester) || FALLBACK_LABEL;
+    const subject = trim(item.subject) || FALLBACK_LABEL;
+    const category = trim(item.category) || FALLBACK_LABEL;
+    const name = trim(item.name);
+    const itemType = trim(item.itemType);
+    const fileId = trim(item.fileId);
+    const webViewLink = trim(item.webViewLink);
+    const downloadLink = trim(item.downloadLink);
+    const path = trim(item.path);
+    const isOrphaned = item.isOrphaned;
+
+    // فقط السنة (year) إلزامية لبناء أي مستوى؛ باقي المستويات تُعوَّض بقيمة
+    // افتراضية بدلاً من تجاهل الصف بالكامل.
+    if (!year) return;
+
+    if (!hierarchy[year]) {
+      hierarchy[year] = { id: year, name: year, emoji: EMOJI_MAP[year] || '📚', semesters: {} };
+    }
+
+    if (!hierarchy[year].semesters[semester]) {
+      hierarchy[year].semesters[semester] = { id: semester, name: semester, subjects: {} };
+    }
+
+    if (!hierarchy[year].semesters[semester].subjects[subject]) {
+      hierarchy[year].semesters[semester].subjects[subject] = { id: subject, name: subject, categories: {} };
+    }
+
+    if (!hierarchy[year].semesters[semester].subjects[subject].categories[category]) {
+      hierarchy[year].semesters[semester].subjects[subject].categories[category] = { id: category, name: category, files: [] };
+    }
+
+    if (name) {
+      hierarchy[year].semesters[semester].subjects[subject].categories[category].files.push({
+        id: fileId || Math.random().toString(36).substr(2, 9),
+        name,
+        itemType,
+        webViewLink,
+        downloadLink,
+        path: path || `${year}/${semester}/${subject}/${category}`,
+        isOrphaned: !!isOrphaned
+      });
+    }
+  });
+
+  // Convert objects to arrays for easier mapping in components
+  return Object.values(hierarchy).map(y => ({
+    ...y,
+    semesters: Object.values(y.semesters).map(s => ({
+      ...s,
+      subjects: Object.values(s.subjects).map(sub => ({
+        ...sub,
+        categories: Object.values(sub.categories)
+      }))
+    }))
+  }));
+}
+
+/* Saved copy first (approved 2026-11-17): the file list is shown at once from the saved copy, however old,
+   and refreshed quietly in the background when it is older than CACHE_TTL. A failed refresh never deletes
+   the saved copy, so a weak connection no longer turns into an error screen. When a background refresh
+   brings a new list, 'pd:data-updated' is fired with it. */
+let refreshing = null;
+
+async function loadFromNetwork() {
+  let flatData;
+
+  if (googleSheetsService.isConfigured()) {
+    // الطريقة الصحيحة: قراءة تبويب "tree" بالاسم مباشرة من جدول البيانات
+    // (يطابق أعمدة TREE_HEADERS في apps/google-apps-script/Config.gs).
+    flatData = await googleSheetsService.fetchTreeSheet();
+  } else {
+    // احتياطي (Legacy): رابط CSV منشور للويب عام لا يستهدف تبويب "tree" بالاسم.
+    console.warn(
+      '[sheetsApi] VITE_GOOGLE_SHEET_ID غير مضبوط في apps/web/.env — ' +
+      'يتم استخدام رابط CSV احتياطي قديم لا يضمن قراءة تبويب "tree" بدقة ولا يحتوي على الملفات الداخلية.'
+    );
+    const url = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQ2YAKewLGvm3Siaav7hl4DNHo0TVygLM3zid7ki5Kx0XlmULGmHVtKqxX7VDro9mnl0sTKjQd67JMK/pub?output=csv';
+    const response = await fetch(url);
+    if (!response.ok) throw new Error('Failed to fetch data from Google Sheets');
+    const csvText = await response.text();
+    flatData = parseCSV(csvText);
+  }
+
+  // Integrate orphaned files classification
+  try {
+    const orphanedFiles = await jsonApiService.classifyOrphanedFiles();
+    if (orphanedFiles && orphanedFiles.length > 0) {
+      flatData = [...flatData, ...orphanedFiles];
+    }
+  } catch (orphanError) {
+    console.warn('Could not merge orphaned files during fetch:', orphanError);
+  }
+
+  if (!Array.isArray(flatData) || !flatData.length) throw new Error('Empty file list');
+  const organizedData = organizeDataByHierarchy(flatData);
+  return { hierarchy: organizedData, flat: flatData };
+}
+
+export const sheetsApi = {
+  // the saved copy, however old: { data, fresh } or null
+  readCache: () => {
+    try {
+      const cached = localStorage.getItem(CACHE_KEY);
+      if (!cached) return null;
+      const { data, timestamp } = JSON.parse(cached);
+      if (!data || !Array.isArray(data.hierarchy) || !data.hierarchy.length) return null;
+      return { data, fresh: Date.now() - timestamp <= CACHE_TTL };
+    } catch (e) {
+      return null;
+    }
+  },
+
+  getCachedData: () => {
+    const c = sheetsApi.readCache();
+    return c ? c.data : null;
+  },
+
+  setCachedData: (data) => {
+    try {
+      localStorage.setItem(CACHE_KEY, JSON.stringify({
+        data,
+        timestamp: Date.now()
+      }));
+    } catch (e) {
+      console.error('Failed to cache data', e);
+    }
+  },
+
+  // one network load at a time; the saved copy is replaced only by a good result
+  refresh: () => {
+    if (!refreshing) {
+      refreshing = loadFromNetwork()
+        .then((result) => { sheetsApi.setCachedData(result); return result; })
+        .finally(() => { refreshing = null; });
+    }
+    return refreshing;
+  },
+
+  // force: skip the saved copy (the Refresh button). Throws only when there is nothing to show.
+  fetchSheetsData: async ({ force = false } = {}) => {
+    const cached = sheetsApi.readCache();
+    if (cached && !force) {
+      if (!cached.fresh) {
+        sheetsApi.refresh()
+          .then((result) => window.dispatchEvent(new CustomEvent('pd:data-updated', { detail: result })))
+          .catch((e) => console.warn('[sheetsApi] background refresh failed, keeping the saved copy', e));
+      }
+      return cached.data;
+    }
+    try {
+      return await sheetsApi.refresh();
+    } catch (error) {
+      console.error('Error fetching sheets data:', error);
+      throw error;
+    }
+  }
+};
