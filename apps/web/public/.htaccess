@@ -1,19 +1,41 @@
+# PharmaDuck: rules for Hostinger web hosting (Apache / LiteSpeed)
+
+Options -Indexes
+
+<IfModule mod_dir.c>
+	# /games and /challenge are both React pages and real folders.
+	# Without this the server answers /games with a redirect to /games/ and then 403.
+	DirectorySlash Off
+</IfModule>
+
 <IfModule mod_rewrite.c>
 	RewriteEngine On
 	RewriteBase /
-	RewriteCond %{REQUEST_FILENAME} !-f
-	RewriteCond %{REQUEST_FILENAME} !-d
+
+	# 1. A real file is served as it is (build assets, sw.js, games/*.js, icons...)
+	RewriteCond %{REQUEST_FILENAME} -f
+	RewriteRule ^ - [L]
+
+	# 2. A missing file inside a file folder is a real 404, not the home page.
+	#    (Old cached pages asking for removed build files get a clean error.)
+	RewriteRule ^(assets|challenge|games|game|icons)/. - [R=404,L]
+
+	# 3. Everything else is a React route: /, /games, /challenge, /busy-pharmacy ...
 	RewriteRule ^ index.html [L]
 </IfModule>
 
 <IfModule mod_headers.c>
-	Header set X-Powered-By "Hostinger Horizons"
+	Header always set X-Content-Type-Options "nosniff"
+	Header always set Referrer-Policy "strict-origin-when-cross-origin"
 
-	# Cache everything on CDN by default
-	Header set Cache-Control "public, s-maxage=604800, max-age=0"
-
-	# Cache in browser all assets
-	<If "%{REQUEST_URI} =~ m#^/assets/.*$#">
+	# Build files, game scripts and images: cache for a week
+	<FilesMatch "\.(js|css|woff2?|png|jpe?g|webp|svg|ico)$">
 		Header set Cache-Control "public, max-age=604800"
-	</If>
+	</FilesMatch>
+
+	# The page shell and the service worker must always be checked,
+	# so a new deploy shows up on the next visit.
+	<FilesMatch "^(index\.html|sw\.js|manifest\.webmanifest)$">
+		Header set Cache-Control "no-cache"
+	</FilesMatch>
 </IfModule>

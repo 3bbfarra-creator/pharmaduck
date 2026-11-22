@@ -1,6 +1,8 @@
 import Pocketbase from 'pocketbase';
 
-const POCKETBASE_API_URL = '/hcgi/platform';
+// Horizons serves PocketBase at /hcgi/platform. On other hosting set VITE_PB_URL
+// at build time to the full PocketBase address (e.g. https://db.pharmaduck.com).
+const POCKETBASE_API_URL = (import.meta.env.VITE_PB_URL || '').trim().replace(/\/+$/, '') || '/hcgi/platform';
 
 const pocketbaseClient = new Pocketbase(POCKETBASE_API_URL);
 

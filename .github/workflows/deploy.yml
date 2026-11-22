@@ -1,0 +1,57 @@
+# Builds the website and puts the ready files on the `deploy` branch.
+# Hostinger (Websites -> Git) pulls the `deploy` branch into public_html.
+name: Build and deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - uses: oven-sh/setup-bun@v2
+
+      - name: Install
+        run: bun install --frozen-lockfile
+
+      # npm, not bun: the web build script uses `--prefix`, which bun ignores.
+      - name: Build
+        run: npm run build --prefix apps/web
+        env:
+          NODE_ENV: production
+          VITE_GOOGLE_SHEET_ID: ${{ secrets.VITE_GOOGLE_SHEET_ID }}
+          VITE_GOOGLE_API_KEY: ${{ secrets.VITE_GOOGLE_API_KEY }}
+          # Where PocketBase lives. Empty = /hcgi/platform (Horizons).
+          VITE_PB_URL: ${{ vars.VITE_PB_URL }}
+
+      - name: Check the build
+        run: |
+          test -f dist/apps/web/index.html
+          test -f dist/apps/web/.htaccess
+          test -f dist/apps/web/sw.js
+          test ! -e dist/apps/web/recovery-checkpoint.html
+
+      - name: Publish to the deploy branch
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_branch: deploy
+          publish_dir: dist/apps/web
+          force_orphan: true
+          enable_jekyll: true
+          commit_message: "deploy: ${{ github.sha }}"
