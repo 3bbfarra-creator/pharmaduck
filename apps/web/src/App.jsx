@@ -9,7 +9,6 @@ import Header from './components/Header.jsx';
 import { PdAmbient, Words } from './components/PdUi.jsx';
 import Footer from './components/Footer.jsx';
 import { FavoritesPanel, NewFilesPanel } from './components/FileCard.jsx';
-import AdminEditToggle from './components/AdminEditToggle.jsx';
 import { LanguageProvider, useLanguage } from './hooks/useLanguage.jsx';
 import { Loader2 } from 'lucide-react';
 import { useOnline } from './lib/utils';
@@ -613,7 +612,6 @@ function App() {
               },
             }}
           />
-          <AdminEditToggle />
           <OfflineLayer />
           <FavoritesPanel />
           <NewFilesPanel />

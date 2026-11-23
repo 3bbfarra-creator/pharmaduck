@@ -1,0 +1,66 @@
+// «نقل تقدمي» short codes for pharmaduck.com (Cloudflare Worker + D1).
+// Same behaviour as the old PocketBase hook (apps/pocketbase/pb_hooks/pd-transfer.pb.js):
+//   POST /transfer        {data: "PD1.…"} → {code: "K7M2QX", minutes: 30}   keeps the progress for 30 minutes
+//   POST /transfer/redeem {code: "K7M2QX"} → {data: "PD1.…"}               gives it back once, then deletes it
+// D1 is used (not KV) because KV can take up to a minute to show a new code on another network.
+
+const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';   // no 0/O, 1/I/L: easy to read and type
+const TTL = 30 * 60 * 1000;
+const MAX = 1900000;                             // D1 keeps up to 2 MB in one row
+
+export default {
+  async fetch(req, env) {
+    const origin = req.headers.get('Origin') || '';
+    const allowed = String(env.ALLOWED_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean);
+    const ok = allowed.includes(origin);
+    const cors = {
+      'Access-Control-Allow-Origin': ok ? origin : (allowed[0] || ''),
+      'Access-Control-Allow-Methods': 'POST, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type',
+      'Access-Control-Max-Age': '86400',
+      Vary: 'Origin',
+    };
+    const json = (status, obj) => new Response(JSON.stringify(obj), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
+
+    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+    if (req.method !== 'POST') return json(405, { error: 'method' });
+    if (!ok) return json(403, { error: 'origin' });
+
+    let body;
+    try { body = await req.json(); } catch (e) { return json(400, { error: 'bad' }); }
+    const path = new URL(req.url).pathname.replace(/\/+$/, '');
+    const now = Date.now();
+
+    if (path === '/transfer') {
+      const data = String((body && body.data) || '');
+      if (data.length > MAX || !/^PD[01]\.[A-Za-z0-9_-]+$/.test(data)) return json(400, { error: 'bad' });
+      await env.DB.prepare('DELETE FROM transfers WHERE created < ?').bind(now - TTL).run();   // clear old codes
+      for (let tries = 0; tries < 8; tries++) {
+        const code = makeCode();
+        try {
+          await env.DB.prepare('INSERT INTO transfers (code, data, created) VALUES (?, ?, ?)').bind(code, data, now).run();
+          return json(200, { code, minutes: 30 });
+        } catch (e) { /* code taken, try another */ }
+      }
+      return json(500, { error: 'busy' });
+    }
+
+    if (path === '/transfer/redeem') {
+      const code = String((body && body.code) || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (code.length !== 6) return json(400, { error: 'bad' });
+      const row = await env.DB.prepare('DELETE FROM transfers WHERE code = ? RETURNING data, created').bind(code).first();
+      if (!row) return json(404, { error: 'none' });
+      if (now - row.created > TTL) return json(404, { error: 'old' });
+      return json(200, { data: row.data });
+    }
+
+    return json(404, { error: 'route' });
+  },
+};
+
+function makeCode() {
+  const bytes = crypto.getRandomValues(new Uint8Array(6));
+  let code = '';
+  for (const b of bytes) code += ABC[b % ABC.length];
+  return code;
+}

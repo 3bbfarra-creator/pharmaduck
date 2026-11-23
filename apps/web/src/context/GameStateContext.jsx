@@ -1,6 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import { toast } from 'sonner';
-import pb from '@/lib/pocketbaseClient';
 import { createInitialGrid } from '@/utils/game/InventorySystem';
 import { GameProgressManager } from '@/utils/game/GameProgressManager';
 import { getOrientation, setOrientation as setGlobalOrientation, subscribeToOrientationChange } from '@/utils/game/OrientationManager';
@@ -69,7 +68,6 @@ const DEFAULT_STATE = {
 };
 
 let cachedGameState = null;
-let cachedRecordId = null;
 
 const getInitialState = () => {
   if (cachedGameState) return cachedGameState;
@@ -95,7 +93,6 @@ const getInitialState = () => {
 export const GameStateProvider = ({ children }) => {
   const [gameState, setGameState] = useState(getInitialState);
   const [isLoading, setIsLoading] = useState(!cachedGameState);
-  const [progressRecordId, setProgressRecordId] = useState(cachedRecordId);
   const [orientation, setOrientationState] = useState(getOrientation());
   const [activeGameSession, setActiveGameSession] = useState(null);
 
@@ -138,30 +135,6 @@ export const GameStateProvider = ({ children }) => {
 
   const loadData = useCallback(async () => {
     let loadedState = { ...getInitialState() };
-
-    if (pb.authStore.isValid) {
-      try {
-        const records = await pb.collection('game_progress').getFullList({
-          filter: `userId = "${pb.authStore.model.id}"`,
-          $autoCancel: false
-        });
-
-        if (records.length > 0) {
-          loadedState = { ...loadedState, ...records[0] };
-          cachedRecordId = records[0].id;
-          setProgressRecordId(cachedRecordId);
-        } else {
-          const newRecord = await pb.collection('game_progress').create({
-            userId: pb.authStore.model.id,
-            ...loadedState
-          }, { $autoCancel: false });
-          cachedRecordId = newRecord.id;
-          setProgressRecordId(cachedRecordId);
-        }
-      } catch (error) {
-        console.error('Failed to load game data from PB:', error?.message || String(error));
-      }
-    }
 
     loadedState.base_configs = {
       weapons: { ...(loadedState.weapons_config || {}) },
@@ -238,15 +211,8 @@ export const GameStateProvider = ({ children }) => {
     GameProgressManager.saveLocalData(stateData);
   }, []);
 
-  const forceSaveToDatabase = useCallback(async () => {
-    if (pb.authStore.isValid && progressRecordId && cachedGameState) {
-      try {
-        await pb.collection('game_progress').update(progressRecordId, cachedGameState, { $autoCancel: false });
-      } catch (error) {
-        console.error('Manual save failed:', error);
-      }
-    }
-  }, [progressRecordId]);
+  // Saves live on the device only (localStorage). Kept so existing callers still work.
+  const forceSaveToDatabase = useCallback(async () => {}, []);
 
   const saveGameProgress = useCallback(async (showToast = false) => {
     saveGameState(cachedGameState || gameState);
@@ -270,24 +236,14 @@ export const GameStateProvider = ({ children }) => {
   }, [loadData, saveGameState]);
 
   const saveProgress = useCallback(async (updates) => {
-    let finalState;
-    let appliedUpdates;
     setGameState(prev => {
-      appliedUpdates = typeof updates === 'function' ? updates(prev) : updates;
-      finalState = { ...prev, ...appliedUpdates };
+      const appliedUpdates = typeof updates === 'function' ? updates(prev) : updates;
+      const finalState = { ...prev, ...appliedUpdates };
       cachedGameState = finalState;
       saveGameState(finalState);
       return finalState;
     });
-    
-    if (pb.authStore.isValid && progressRecordId && finalState) {
-      try {
-        await pb.collection('game_progress').update(progressRecordId, appliedUpdates, { $autoCancel: false });
-      } catch (error) {
-        console.error('Failed to save progress to PB:', error?.message || String(error));
-      }
-    }
-  }, [progressRecordId, saveGameState]);
+  }, [saveGameState]);
 
   const resetGameProgress = useCallback(async () => {
     const resetState = {
@@ -316,18 +272,10 @@ export const GameStateProvider = ({ children }) => {
     setGameState(resetState);
     cachedGameState = resetState;
     saveGameState(resetState);
-    
-    if (pb.authStore.isValid && progressRecordId) {
-      try {
-        await pb.collection('game_progress').update(progressRecordId, resetState, { $autoCancel: false });
-      } catch (error) {
-        console.error('Failed to reset progress in PB:', error);
-      }
-    }
-    
+
     toast.success('Game progress has been reset!');
     setTimeout(() => window.location.reload(), 1000);
-  }, [progressRecordId, saveGameState]);
+  }, [saveGameState]);
 
   const unlockAchievement = useCallback(async (achievementId) => {
     const currentAchievements = gameState.achievements_completed || INITIAL_ACHIEVEMENTS;

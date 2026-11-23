@@ -1,11 +1,10 @@
-import pb from '@/lib/pocketbaseClient';
 import { inflateSync } from 'fflate'; // old iPhones (iOS < 16.4) have no DecompressionStream
 
 /* «نقل تقدمي» helpers (2026-11-20). The installed app and the browser keep separate saves on many phones (always on
    iPhone), so the progress of every game on this device (localStorage, never sign-in data or site caches) is packed
    into a code and unpacked on the other side.
-   - Short code (6 letters, needs internet): the packed progress waits on our server for 30 minutes and is given back
-     once (pb_hooks/pd-transfer.pb.js, collection "transfers" that nobody can list).
+   - Short code (6 letters, needs internet): the packed progress waits on our Cloudflare Worker for 30 minutes and is
+     given back once (workers/transfer, D1 table "transfers" that nobody can list). Its address is VITE_TRANSFER_URL.
    - Long code (works offline): the packed progress itself, "PD1." + base64url(deflate-raw(JSON)) or "PD0." without compression. */
 
 // never moved: sign-in data, the import backup, and site caches (the summaries list, "new file" marks, anything huge)
@@ -46,13 +45,26 @@ export async function decode(code) {
 
 // 6 letters/digits typed by hand (spaces and dashes are fine)
 export const shortCode = (s) => { const c = (s || '').toUpperCase().replace(/[\s-]/g, ''); return /^[A-Z0-9]{6}$/.test(c) ? c : null; };
+const TRANSFER_URL = (import.meta.env.VITE_TRANSFER_URL || '').trim().replace(/\/+$/, '');
+const fail = (message, status = 0) => Object.assign(new Error(message), { status });
+async function post(path, body) {
+  if (!TRANSFER_URL) throw fail('net');
+  let r;
+  try {
+    r = await fetch(TRANSFER_URL + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  } catch (e) { throw fail('net'); }
+  let j = null;
+  try { j = await r.json(); } catch (e) { /* not JSON */ }
+  if (!r.ok) throw fail((j && j.error) || 'net', r.status);
+  return j || {};
+}
 export async function makeShort(long) {
-  const r = await pb.send('/api/pd/transfer', { method: 'POST', body: { data: long } });
+  const r = await post('/transfer', { data: long });
   return r.code;
 }
 export async function redeemShort(code) {
-  try { const r = await pb.send('/api/pd/transfer/redeem', { method: 'POST', body: { code } }); return r.data; } catch (e) {
-    const err = new Error(e && e.status === 404 ? 'gone' : 'net'); throw err;
+  try { const r = await post('/transfer/redeem', { code }); return r.data; } catch (e) {
+    throw new Error(e.status === 404 ? 'gone' : 'net');
   }
 }
 

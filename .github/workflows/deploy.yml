@@ -36,8 +36,8 @@ jobs:
           NODE_ENV: production
           VITE_GOOGLE_SHEET_ID: ${{ secrets.VITE_GOOGLE_SHEET_ID }}
           VITE_GOOGLE_API_KEY: ${{ secrets.VITE_GOOGLE_API_KEY }}
-          # Where PocketBase lives. Empty = /hcgi/platform (Horizons).
-          VITE_PB_URL: ${{ vars.VITE_PB_URL }}
+          # Address of the Cloudflare Worker for short transfer codes (workers/transfer)
+          VITE_TRANSFER_URL: ${{ vars.VITE_TRANSFER_URL }}
 
       - name: Check the build
         run: |

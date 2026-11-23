@@ -1,5 +1,4 @@
 import { useState, useEffect, useCallback } from 'react';
-import pb from '@/lib/pocketbaseClient';
 import { useUserProgress } from './useUserProgress';
 import { inventoryService } from '@/services/inventoryService';
 
@@ -18,7 +17,7 @@ export const useLocalStats = () => {
   const { progress, updateProgress, fetchProgress, isInitialized } = useUserProgress();
 
   const getUserId = useCallback(() => {
-    return pb.authStore.model?.id || 'guest';
+    return 'guest';   // the key every visitor already has: userFiles_guest
   }, []);
 
   const getStatsKey = useCallback(() => {
@@ -86,7 +85,7 @@ export const useLocalStats = () => {
     }
   }, [getStatsKey, calculateStats]);
 
-  // Sync local storage with PocketBase progress once initialized
+  // Load the counters once
   useEffect(() => {
     if (isInitialized) {
       const localBrowsing = parseInt(localStorage.getItem('browsing_stats') || '0', 10);
@@ -101,7 +100,6 @@ export const useLocalStats = () => {
       localStorage.setItem('browsing_stats', finalBrowsing.toString());
       localStorage.setItem('folders_opened', finalFolders.toString());
 
-      // If local was higher, sync up to DB
       if (finalBrowsing > (progress.total_views || 0) || finalFolders > (progress.folders_opened || 0)) {
         updateProgress({ total_views: finalBrowsing, folders_opened: finalFolders });
       }
