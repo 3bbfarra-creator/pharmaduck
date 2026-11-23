@@ -73,3 +73,20 @@ jobs:
           git add -A
           git commit -q -m "deploy: ${GITHUB_SHA}"
           git push -q -f "https://oauth2:${GITLAB_TOKEN}@gitlab.com/${GITLAB_REPO}.git" deploy
+
+      # Upload straight to Hostinger by FTP (used when Hostinger's Git page is locked).
+      # Needs: variables FTP_SERVER, FTP_USERNAME (from hPanel -> Files -> FTP Accounts)
+      # and secret FTP_PASSWORD. Optional variable FTP_DIR (default public_html/).
+      - name: Upload to Hostinger by FTP
+        if: ${{ vars.FTP_SERVER != '' }}
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ vars.FTP_SERVER }}
+          username: ${{ vars.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ${{ vars.FTP_PROTOCOL || 'ftps' }}
+          local-dir: dist/apps/web/
+          server-dir: ${{ vars.FTP_DIR || 'public_html/' }}
+          exclude: |
+            **/.git*
+            **/.git*/**
