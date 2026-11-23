@@ -68,6 +68,70 @@ export async function redeemShort(code) {
   }
 }
 
+/* Applying a code (fix 2026-11-23). The undo backup used to be one more localStorage item, but localStorage holds
+   only ~5 MB per site: big progress (backup + new progress side by side) went over it and the import failed.
+   The backup now lives in IndexedDB (much more room); an old localStorage backup is still read and then removed. */
+const IDB = 'pd_transfer', STORE = 'kv';
+function idb(mode, fn) {
+  return new Promise((resolve, reject) => {
+    if (typeof indexedDB === 'undefined') { reject(new Error('idb')); return; }
+    const req = indexedDB.open(IDB, 1);
+    req.onupgradeneeded = () => req.result.createObjectStore(STORE);
+    req.onerror = () => reject(req.error);
+    req.onsuccess = () => {
+      const db = req.result;
+      let r;
+      try {
+        const tx = db.transaction(STORE, mode);
+        r = fn(tx.objectStore(STORE));
+        tx.oncomplete = () => { db.close(); resolve(r && r.result); };
+        tx.onerror = tx.onabort = () => { db.close(); reject(tx.error); };
+      } catch (e) { db.close(); reject(e); }
+    };
+  });
+}
+export async function readBackup() {
+  try { const v = await idb('readonly', (s) => s.get(BACKUP)); if (v && typeof v === 'object') return v; } catch (e) { /* no IndexedDB */ }
+  try { const s = localStorage.getItem(BACKUP); return s ? JSON.parse(s) : null; } catch (e) { return null; }
+}
+async function saveBackup(o) {
+  try {
+    await idb('readwrite', (s) => s.put(o, BACKUP));
+    try { localStorage.removeItem(BACKUP); } catch (e) { /* storage blocked */ }   // an old backup here only takes space
+    return true;
+  } catch (e) { /* no IndexedDB: try the old place */ }
+  try { localStorage.setItem(BACKUP, JSON.stringify(o)); return true; } catch (e) { return false; }
+}
+async function dropBackup() {
+  try { await idb('readwrite', (s) => s.delete(BACKUP)); } catch (e) { /* no IndexedDB */ }
+  try { localStorage.removeItem(BACKUP); } catch (e) { /* storage blocked */ }
+}
+// replace one item: if the new value does not fit next to the old one, free the old one first
+const put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { localStorage.removeItem(k); localStorage.setItem(k, v); } };
+function restore(old) {
+  Object.keys(snapshot()).forEach((k) => { if (!(k in old)) localStorage.removeItem(k); });
+  Object.keys(old).forEach((k) => put(k, old[k]));
+}
+// throws Error('full') when this device has no room; then everything is put back as it was
+export async function applyProgress(incoming) {
+  const before = snapshot();
+  const saved = await saveBackup(before);   // no backup (very rare) = no undo button; the user was already warned
+  try {
+    Object.keys(incoming).forEach((k) => { if (!skip(k) && typeof incoming[k] === 'string') put(k, incoming[k]); });
+  } catch (e) {
+    try { restore(before); } catch (e2) { /* nothing more to do */ }
+    if (saved) await dropBackup();
+    throw new Error('full');
+  }
+}
+export async function undoProgress() {
+  const old = await readBackup();
+  if (!old) return false;
+  restore(old);
+  await dropBackup();
+  return true;
+}
+
 // a few lines that say whose progress this is
 export function summary(o, g) {
   const j = (k) => { try { return JSON.parse(o[k]); } catch (e) { return null; } };

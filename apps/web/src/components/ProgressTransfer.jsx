@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLanguage } from '@/hooks/useLanguage.jsx';
-import { BACKUP, skip, snapshot, encode, decode, shortCode, makeShort, redeemShort, summary } from '@/lib/progressTransfer';
+import { snapshot, encode, decode, shortCode, makeShort, redeemShort, summary, readBackup, applyProgress, undoProgress } from '@/lib/progressTransfer';
 import { TX, CSS } from '@/lib/progressTransferText';
 
 /* «نقل تقدمي» (2026-11-20): move every game's progress between the browser and the installed app.
@@ -29,7 +29,7 @@ export default function ProgressTransfer({ open, onClose }) {
     const o = snapshot();
     setCount(Object.keys(o).length); setMine(summary(o, t.g)); setLong(''); setShort(null); setShowLong(false);
     setCopied(''); setPaste(''); setFound(null); setMsg(null); setBusy(false);
-    try { setHasBackup(!!localStorage.getItem(BACKUP)); } catch (e) { setHasBackup(false); }
+    setHasBackup(false); readBackup().then((b) => setHasBackup(!!b));
     encode(o).then(setLong);
     document.body.classList.add('pd-sheet-lock');
     const onKey = (e) => { if (e.key === 'Escape') onClose(); };
@@ -62,21 +62,18 @@ export default function ProgressTransfer({ open, onClose }) {
     } catch (e) { setFound(null); setMsg(['bad', e.message === 'gone' ? t.gone : e.message === 'net' ? t.net : t.bad]); }
     setBusy(false);
   };
-  const apply = () => {
+  const apply = async () => {
+    setMsg(null); setBusy(true);
     try {
-      localStorage.setItem(BACKUP, JSON.stringify(snapshot()));
-      Object.keys(found.o).forEach((k) => { if (!skip(k) && typeof found.o[k] === 'string') localStorage.setItem(k, found.o[k]); });
+      await applyProgress(found.o);
       setMsg(['ok', t.done]); setTimeout(() => window.location.reload(), 1200);
-    } catch (e) { setMsg(['bad', t.bad]); }
+    } catch (e) { setMsg(['bad', e.message === 'full' ? t.full : t.bad]); setBusy(false); }
   };
-  const undo = () => {
+  const undo = async () => {
     try {
-      const old = JSON.parse(localStorage.getItem(BACKUP) || '{}');
-      Object.keys(snapshot()).forEach((k) => { if (!(k in old)) localStorage.removeItem(k); });
-      Object.keys(old).forEach((k) => localStorage.setItem(k, old[k]));
-      localStorage.removeItem(BACKUP);
+      if (!(await undoProgress())) return;
       setHasBackup(false); setMsg(['ok', t.undone]); setTimeout(() => window.location.reload(), 1200);
-    } catch (e) { /* storage blocked */ }
+    } catch (e) { setMsg(['bad', t.full]); }
   };
   const canShare = typeof navigator !== 'undefined' && !!navigator.share;
 
@@ -135,7 +132,7 @@ export default function ProgressTransfer({ open, onClose }) {
                 <b style={{ fontSize: 14 }}>{t.found}</b>
                 <ul className="pt-list">{(found.lines.length ? found.lines : [t.keys(found.n)]).map((x) => <li key={x}>{x}</li>)}</ul>
                 <p className="pt-help">⚠️ {t.warn}</p>
-                <button type="button" className="pt-go" onClick={apply}>{t.apply}</button>
+                <button type="button" className="pt-go" onClick={apply} disabled={busy}>{busy ? t.making : t.apply}</button>
               </>
             )}
             {hasBackup && !found && <button type="button" className="pt-gh" onClick={undo}>↩️ {t.undo}</button>}
