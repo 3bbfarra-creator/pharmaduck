@@ -76,7 +76,7 @@ jobs:
 
       # Upload straight to Hostinger by FTP (used when Hostinger's Git page is locked).
       # Needs: variables FTP_SERVER, FTP_USERNAME (from hPanel -> Files -> FTP Accounts)
-      # and secret FTP_PASSWORD. Optional variable FTP_DIR (default public_html/).
+      # and secret FTP_PASSWORD. Optional variable FTP_DIR (default ./ = the FTP account's own folder).
       - name: Upload to Hostinger by FTP
         if: ${{ vars.FTP_SERVER != '' }}
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
@@ -86,7 +86,9 @@ jobs:
           password: ${{ secrets.FTP_PASSWORD }}
           protocol: ${{ vars.FTP_PROTOCOL || 'ftps' }}
           local-dir: dist/apps/web/
-          server-dir: ${{ vars.FTP_DIR || 'public_html/' }}
+          server-dir: ${{ vars.FTP_DIR || './' }}
+          # The upload record. New name = the next run uploads everything fresh.
+          state-name: .pd-deploy-state.json
           exclude: |
             **/.git*
             **/.git*/**
