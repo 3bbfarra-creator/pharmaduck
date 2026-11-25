@@ -7,7 +7,7 @@
    unregisters itself and reloads the page, so the site behaves as if this file never existed.
    (One visitor can also open https://pharmaduck.com/?nosw to remove it from their own browser.) */
 const KILL = false;
-const VERSION = 'v1';
+const VERSION = 'v2';   // v2 (2026-11-25): /drugs and its data chunk
 
 const PAGES = `pd-pages-${VERSION}`;
 const ASSETS = `pd-assets-${VERSION}`;
@@ -15,7 +15,7 @@ const STATIC = `pd-static-${VERSION}`;
 const CDN = `pd-cdn-${VERSION}`;
 const KEEP = [PAGES, ASSETS, STATIC, CDN];
 
-const ROUTES = ['/', '/challenges', '/anatomy', '/fun', '/mega-duck', '/dashboard', '/games', '/drug-of-the-day', '/interaction-or-safe', '/busy-pharmacy'];
+const ROUTES = ['/', '/challenges', '/anatomy', '/fun', '/mega-duck', '/dashboard', '/games', '/drug-of-the-day', '/interaction-or-safe', '/busy-pharmacy', '/drugs'];
 const STATIC_WARM = [
   '/challenge/qbank.js', '/challenge/lessons.js', '/challenge/game.js', '/challenge/anatomy.js',
   '/games/dod.js', '/games/dod-data.js', '/games/dod-data-1b.js', '/games/dod-data-2.js',

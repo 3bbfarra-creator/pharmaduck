@@ -17,6 +17,8 @@ const MegaDuckPharmaPage = React.lazy(() => import('./pages/game/MegaDuckPharmaP
 // pages most visits never open load only when opened (2026-11-17: smaller first download)
 const DashboardPage = React.lazy(() => import('./pages/DashboardPage.jsx'));
 const FunPage = React.lazy(() => import('./pages/FunPage.jsx'));
+// «دليل الأدوية» (2026-11-25): the page and its data (src/data/drugs.json) load only when /drugs opens
+const DrugsPage = React.lazy(() => import('./pages/DrugsPage.jsx'));
 const PageLoading = () => (
   <div className="min-h-[70vh] pt-28 pb-16 flex items-center justify-center">
     <Loader2 className="w-10 h-10 text-primary animate-spin" />
@@ -409,6 +411,8 @@ const TXT = {
     anat: 'تحدي الأناتومي 1 و 2', anatSub: 'أسئلة وشرح لكل فصل',
     mega: 'Mega Duck', megaNew: 'ابدأ المغامرة', megaProg: (s, c) => `فاتح ${s} من 10 مراحل · 🪙 ${c}`,
     fun: 'أن تكون صيدلياً', funSub: 'كل شي شغال إلا العداد المشترك',
+    tabs: 'شو بدك تفتح؟', tabDrugs: 'دليل الأدوية', tabPlay: 'الألعاب والتحديات',
+    drugsNeed: 'دليل الأدوية بيشتغل بدون نت بس إذا فتحته مرة وإنت متصل. ارجع إله لما يرجع النت.',
     play: 'العب', open: 'افتح',
     later: '🔒 بترجع لما يرجع النت', laterItems: ['الملخصات وملفات PDF', 'المفضلة', 'البحث'],
     banner: '📴 بدون إنترنت، شغال من النسخة المحفوظة',
@@ -426,6 +430,8 @@ const TXT = {
     anat: 'Anatomy Challenge 1 & 2', anatSub: 'Questions and a lesson for every chapter',
     mega: 'Mega Duck', megaNew: 'Start the adventure', megaProg: (s, c) => `${s} of 10 stages unlocked · 🪙 ${c}`,
     fun: 'Being a Pharmacist', funSub: 'Everything works except the shared counter',
+    tabs: 'What do you want to open?', tabDrugs: 'Drug guide', tabPlay: 'Games & challenges',
+    drugsNeed: 'The drug guide works offline only after it has been opened once while online. Come back to it when the internet is back.',
     play: 'Play', open: 'Open',
     later: '🔒 Back when the internet is back', laterItems: ['Summaries and PDF files', 'Favorites', 'Search'],
     banner: '📴 Offline, running from the saved copy',
@@ -480,6 +486,7 @@ function OfflineHome() {
   const [name] = useState(readName);
   const ch = challengeInfo(language === 'en');
   const mg = megaInfo();
+  const [tab, setTab] = useState('drugs');
   // if the internet comes back later this visit, do not pop the welcome screen in the middle of it
   useEffect(() => { try { sessionStorage.setItem('pdx_splash_seen', '1'); } catch (e) { /* storage may be blocked */ } }, []);
 
@@ -497,6 +504,22 @@ function OfflineHome() {
           <h1 className="pd-h1 pd-off-title"><Words parts={[{ text: tx.title(name) }]} start={0.2} step={0.08} /></h1>
           <p className="pd-sub fd" style={{ animationDelay: '.45s' }}>{tx.sub}</p>
         </div>
+        {/* two tabs (2026-11-25): the drug guide (open by default) and what already worked offline */}
+        <div className="pd-off-tabs fd" role="tablist" aria-label={tx.tabs} style={{ animationDelay: '.5s' }}>
+          {[['drugs', tx.tabDrugs], ['play', tx.tabPlay]].map(([k, label]) => (
+            <button key={k} type="button" role="tab" id={`pd-off-tab-${k}`} aria-selected={tab === k} aria-controls={`pd-off-panel-${k}`}
+              className={`pd-top-link${tab === k ? ' on' : ''}`} onClick={() => setTab(k)}>{label}</button>
+          ))}
+        </div>
+      </div>
+      {tab === 'drugs' ? (
+        <div role="tabpanel" id="pd-off-panel-drugs" aria-labelledby="pd-off-tab-drugs" className="pd-off-panel">
+          <ChunkGate fallback={<p className="pd-off-need">{tx.drugsNeed}</p>}>
+            <Suspense fallback={<PageLoading />}><DrugsPage embedded /></Suspense>
+          </ChunkGate>
+        </div>
+      ) : (
+      <div role="tabpanel" id="pd-off-panel-play" aria-labelledby="pd-off-tab-play" className="pd-off-wrap pd-off-panel">
         <div className="pd-rows">
           <Card i={0} icon="💊" bg="rgba(52,211,153,.16)" title={tx.challenge} sub={ch ? ch.line : tx.challengeNew} pct={ch ? ch.pct : null} action={tx.play} onClick={() => navigate('/challenge')} />
           {/* the games list (/games) works offline too (2026-11-20) */}
@@ -510,8 +533,17 @@ function OfflineHome() {
           <div>{tx.laterItems.map((x) => <span key={x}>{x}</span>)}</div>
         </div>
       </div>
+      )}
     </div>
   );
+}
+
+// the drug guide chunk is cached by sw.js only after a first online visit; if it is missing, say so instead of crashing
+class ChunkGate extends React.Component {
+  constructor(props) { super(props); this.state = { failed: false }; }
+  static getDerivedStateFromError() { return { failed: true }; }
+  componentDidCatch() { /* shown as the fallback text */ }
+  render() { return this.state.failed ? this.props.fallback : this.props.children; }
 }
 
 function OfflineLayer() {
@@ -624,6 +656,7 @@ function App() {
               <Route path="/challenges" element={<ChallengesPage />} />
               <Route path="/anatomy" element={<AnatomyPage />} />
               <Route path="/games" element={<GamesPage />} />
+              <Route path="/drugs" element={<Suspense fallback={<PageLoading />}><DrugsPage /></Suspense>} />
               <Route path="/drug-of-the-day" element={<MiniGamePage id="dod" />} />
               <Route path="/interaction-or-safe" element={<MiniGamePage id="ddi" />} />
               <Route path="/busy-pharmacy" element={<MiniGamePage id="rush" />} />

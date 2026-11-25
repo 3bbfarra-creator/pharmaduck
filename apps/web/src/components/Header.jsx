@@ -4,7 +4,7 @@ import { useLanguage } from '@/hooks/useLanguage';
 import { useChickState } from '@/hooks/useChickState';
 import { inventoryService } from '@/services/inventoryService';
 import EditableText from './EditableText';
-import { Home, Library, Trophy, Star, Pill, LayoutDashboard, Pencil, Gamepad2 } from 'lucide-react';
+import { Home, Library, Trophy, Star, Pill, LayoutDashboard, Pencil, Gamepad2, BookOpen } from 'lucide-react';
 import { useFavCount } from './FileCard';
 import { drTitle, saveGender } from '@/lib/gender';
 import { BookLogo, ArrowBack } from './PdUi';
@@ -162,6 +162,8 @@ const Header = ({ onHomeClick }) => {
     { key: 'favs', icon: '⭐', Icon: Star, label: t('pd.fav.title'), tip: t('pd.fav.title'), sub: favCount ? `${favCount} ${t('pd.fav.saved')}` : t('pd.fav.menuSub'), onClick: openFavs, count: favCount },
     { key: 'challenges', icon: '🏆', Icon: Trophy, label: t('pd.menu.challenges'), tip: t('pd.menu.challenges'), sub: t('pd.menu.challengesSub'), onClick: openChallenge, current: ['/challenges', '/challenge', '/anatomy'].includes(path), isNew: true },
     { key: 'games', icon: '🎮', Icon: Gamepad2, label: language === 'en' ? 'Games' : 'الألعاب', tip: language === 'en' ? 'Games' : 'الألعاب', sub: language === 'en' ? 'Daily drug puzzle and more' : 'دواء اليوم وألعاب صيدلة جديدة', to: '/games', current: GAME_PATHS.includes(path), isNew: true },
+    // «دليل الأدوية» (2026-11-25): in the top links (desktop) and the menu; on phones it is in «المزيد»
+    { key: 'drugs', icon: '📖', Icon: BookOpen, label: t('pd.drugs.menu'), tip: t('pd.drugs.menu'), sub: t('pd.drugs.menuSub'), to: '/drugs', current: path === '/drugs', isNew: true },
     { key: 'fun', icon: '💊', Icon: Pill, label: <EditableText contentKey="header_nav_fun" defaultText={t('common.fun') || 'Fun'} />, tip: t('common.fun'), sub: t('pd.menu.funSub'), to: '/fun', current: path === '/fun' },
     { key: 'dash', icon: '🎛️', Icon: LayoutDashboard, label: <EditableText contentKey="header_nav_dashboard" defaultText={t('common.dashboard') || 'Dashboard'} />, tip: t('common.dashboard'), sub: t('pd.menu.dashSub'), to: '/dashboard', current: path === '/dashboard' },
     { key: 'move', icon: '📲', label: language === 'en' ? 'Move my progress' : 'نقل تقدمي', tip: language === 'en' ? 'Move my progress' : 'نقل تقدمي', sub: language === 'en' ? 'Browser ⇄ app, all game progress' : 'بين المتصفح والتطبيق، تقدم كل الألعاب', onClick: () => { setOpen(false); setMoveOpen(true); } },
@@ -191,7 +193,7 @@ const Header = ({ onHomeClick }) => {
         </Link>
         {!inGame && (
           <nav className="pd-top-links" aria-label={t('pd.menu.pages')}>
-            {['home', 'challenges', 'fun', 'games'].map((k) => items.find((it) => it.key === k)).filter(Boolean).map((it) => {
+            {['home', 'challenges', 'fun', 'games', 'drugs'].map((k) => items.find((it) => it.key === k)).filter(Boolean).map((it) => {
               const cls = `pd-top-link${it.current ? ' on' : ''}`;
               const inner = <>{it.tip}{it.count ? <b>{it.count}</b> : null}</>;
               return it.to

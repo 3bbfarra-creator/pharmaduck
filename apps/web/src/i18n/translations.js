@@ -157,6 +157,37 @@ export const translations = {
         emptyTitle: 'ما في ملفات بالمفضلة بعد', emptyText: 'اضغط النجمة ⭐ على أي ملف وبتلاقيه هون قبل الامتحان.'
       },
       challenge: { loading: 'جاري تحميل التحدي…', back: 'رجوع للرئيسية', failed: 'ما قدرنا نحمّل اللعبة. جرّب مرة ثانية.' },
+      drugs: {
+        menu: 'دليل الأدوية', menuSub: 'ابحث بالاسم التجاري أو العلمي',
+        title1: 'دليل', title2: 'الأدوية',
+        lead: 'كل الأسماء التجارية الموجودة عنا، مرتّبة حسب الصنف الدوائي، وتحت كل اسم علمي أسماؤه التجارية وأشكاله الصيدلانية.',
+        statG: 'اسم علمي', statB: 'اسم تجاري', statCos: 'مستحضر تجميل وعناية',
+        searchLabel: 'دوّر على دوا', placeholder: 'اكتب اسم تجاري أو علمي… مثلاً Augmentin أو Paracetamol', clear: 'امسح البحث',
+        try: 'جرّب:', classes: 'الأصناف الدوائية', all: 'الكل',
+        found: 'لقينا {n} نتيجة لـ «{q}»', found1: 'لقينا نتيجة وحدة لـ «{q}»',
+        emptyTitle: 'ما لقينا دوا بهالاسم', emptyText: 'جرّب تكتبه بالإنجليزي، أو اكتب أول كم حرف بس.',
+        brands: 'اسم تجاري', gens: 'أسماء علمية', groups: 'فئات', names: 'أسماء', more: '+{n} كمان', less: 'أقل',
+        loading: 'جاري تحميل دليل الأدوية…', failed: 'ما قدرنا نحمّل الدليل. افتح الصفحة مرة وإنت متصل بالنت، وبعدها بتشتغل بدون نت.', retry: 'جرّب مرة ثانية',
+        disclaimer: 'المعلومات هون للدراسة بس، ومش بديل عن الصيدلي أو الطبيب.',
+        sheet: {
+          close: 'إغلاق', sci: 'الاسم العلمي', cls: 'الصنف', use: 'بيُستعمل لـ', ci: 'أخطر موانع الاستعمال', mfr: 'الشركة المصنّعة',
+          mfrUnknown: 'غير معروف — ما لقينا مصدر مؤكد', forms: 'الأشكال الصيدلانية', noForms: 'الشكل مش مكتوب بالملفات',
+          others: 'أسماء تجارية تانية لنفس المادة', group: 'الفئة', noSci: 'الاسم العلمي مش مؤكد',
+          noSciText: 'هاد الاسم موجود بالملفات بدون اسم علمي، وما لقينا مصدر واضح إله، فما في معلومات عنه.',
+          noteGuess: 'الاسم العلمي مكتوب من المعرفة، وبحاجة مراجعة.', noteSrc: 'الاسم العلمي من: {src}', cosCi: 'حساسية لأي من مكوّناته'
+        },
+        forms: {
+          'Tablet': 'أقراص', 'Capsule': 'كبسولات', 'Cream': 'كريم', 'Syrup': 'شراب', 'Eye drops': 'قطرة عين', 'Suspension': 'معلّق',
+          'Gel': 'جل', 'Ointment': 'مرهم', 'Ampoule': 'أمبولات', 'Drops': 'نقط', 'Suppository': 'تحاميل', 'Solution': 'محلول', 'Spray': 'بخاخ',
+          'Nasal drops': 'نقط أنف', 'Sachet/granules': 'أكياس', 'Oral drops': 'نقط بالفم', 'Vial': 'فيال', 'Powder': 'بودرة',
+          'Effervescent': 'فوّار', 'Lotion': 'لوشن', 'Eye ointment': 'مرهم عين', 'Inhaler': 'بخاخ استنشاق', 'Nasal spray': 'بخاخ أنف',
+          'Vaginal tablet/ovule': 'تحاميل مهبلية', 'Chewable tablet': 'أقراص مضغ', 'Shampoo': 'شامبو', 'Vaginal cream': 'كريم مهبلي',
+          'Ear drops': 'نقط أذن', 'Gummies': 'حلوى مضغ', 'Vaginal douche': 'غسول مهبلي', 'Lozenge': 'استحلاب', 'Injection': 'حقن',
+          'Eye gel': 'جل عين', 'Mouthwash/oral': 'غسول فم', 'Eye/Ear drops': 'نقط عين/أذن', 'Enema': 'حقنة شرجية', 'Paint': 'دهان',
+          'Paste': 'معجون', 'Sublingual tablet': 'أقراص تحت اللسان', 'Pen': 'قلم حقن', 'Oral film': 'شريط فموي',
+          'Pre-filled syringe': 'حقنة جاهزة', 'Patch': 'لصقة', 'Orodispersible film': 'شريط يذوب بالفم'
+        }
+      },
       footer: { contact: 'لطلب إضافة أو تعديل ملف تواصل معنا:' }
     }
   },
@@ -318,6 +349,27 @@ export const translations = {
         emptyTitle: 'No favorites yet', emptyText: "Tap the star ⭐ on any file and you'll find it here before the exam."
       },
       challenge: { loading: 'Loading the challenge…', back: 'Back to home', failed: "We couldn't load the game. Please try again." },
+      drugs: {
+        menu: 'Drug guide', menuSub: 'Search by brand or scientific name',
+        title1: 'Drug', title2: 'guide',
+        lead: 'Every brand name we have, sorted by drug class. Under each scientific name you find its brands and dosage forms.',
+        statG: 'scientific names', statB: 'brand names', statCos: 'cosmetics & care',
+        searchLabel: 'Find a drug', placeholder: 'Type a brand or scientific name… e.g. Augmentin or Paracetamol', clear: 'Clear search',
+        try: 'Try:', classes: 'Drug classes', all: 'All',
+        found: '{n} results for “{q}”', found1: '1 result for “{q}”',
+        emptyTitle: 'No drug with that name', emptyText: 'Try the English spelling, or type just the first few letters.',
+        brands: 'brand names', gens: 'scientific names', groups: 'groups', names: 'names', more: '+{n} more', less: 'Less',
+        loading: 'Loading the drug guide…', failed: "We couldn't load the guide. Open this page once while online and it will work offline after that.", retry: 'Try again',
+        disclaimer: 'This information is for study only and does not replace a pharmacist or doctor.',
+        sheet: {
+          close: 'Close', sci: 'Scientific name', cls: 'Class', use: 'Used for', ci: 'Most serious contraindications', mfr: 'Manufacturer',
+          mfrUnknown: 'Unknown — no confirmed source found', forms: 'Dosage forms', noForms: 'Form not listed in the files',
+          others: 'Other brands of the same drug', group: 'Group', noSci: 'Scientific name not confirmed',
+          noSciText: "This name is in the files without a scientific name and we found no clear source for it, so there's no information yet.",
+          noteGuess: 'Scientific name added from knowledge; needs review.', noteSrc: 'Scientific name from: {src}', cosCi: 'Hypersensitivity to any ingredient'
+        },
+        forms: {}
+      },
       footer: { contact: 'To add or fix a file, contact us:' }
     }
   }
