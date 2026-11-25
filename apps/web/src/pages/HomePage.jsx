@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Helmet } from 'react-helmet';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { Loader2, AlertCircle, RefreshCw, ChevronLeft, ChevronDown, Home, Star, Share2 } from 'lucide-react';
+import { Loader2, AlertCircle, RefreshCw, ChevronLeft, ChevronDown, Home, Star, Share2, BookOpen } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
 import { sheetsApi } from '@/services/sheetsApi';
@@ -1423,12 +1423,10 @@ const HomePage = () => {
           <EditableText contentKey="home_dua" defaultText="ٱللَّٰهُمَّ عَلِّمْنَا مَا يَنفَعُنَا، وَٱنفَعْنَا بِمَا عَلَّمْتَنَا، وَزِدْنَا عِلْمًا" />
         </p>
 
-        {/* home banner (2026-11-19): the new games list instead of the anatomy challenge */}
-        <button type="button" className="pd-anat cd" style={{ animationDelay: '.55s' }} onClick={() => navigate('/games')}>
-          <span className="pd-anat-ic" aria-hidden="true">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 11h4M8 9v4M15 12h.01M18 10h.01" /><path d="M17.3 5H6.7a4 4 0 0 0-3.96 3.46l-.7 5.05A3 3 0 0 0 7.2 16l.8-1h8l.8 1a3 3 0 0 0 5.16-2.49l-.7-5.05A4 4 0 0 0 17.3 5z" /></svg>
-          </span>
-          <span className="pd-anat-tx"><b>{L('gamesTitle')}</b><small>{L('gamesSub')}</small></span>
+        {/* home banner (2026-11-25): only the new drug guide */}
+        <button type="button" className="pd-anat cd" style={{ animationDelay: '.55s' }} onClick={() => navigate('/drugs')}>
+          <span className="pd-anat-ic" aria-hidden="true"><BookOpen size={24} /></span>
+          <span className="pd-anat-tx"><b>{L('drugsTitle')}</b><small>{L('drugsSub')}</small></span>
           <span className="pd-anat-new">{t('pd.new')}</span>
           <ArrowFwd />
         </button>
