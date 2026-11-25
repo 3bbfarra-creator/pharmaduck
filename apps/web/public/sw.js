@@ -15,9 +15,9 @@ const STATIC = `pd-static-${VERSION}`;
 const CDN = `pd-cdn-${VERSION}`;
 const KEEP = [PAGES, ASSETS, STATIC, CDN];
 
-const ROUTES = ['/', '/challenges', '/anatomy', '/fun', '/mega-duck', '/dashboard', '/games', '/drug-of-the-day', '/interaction-or-safe', '/busy-pharmacy'];
+const ROUTES = ['/', '/challenges', '/anatomy', '/botany', '/fun', '/mega-duck', '/dashboard', '/games', '/drug-of-the-day', '/interaction-or-safe', '/busy-pharmacy'];
 const STATIC_WARM = [
-  '/challenge/qbank.js', '/challenge/lessons.js', '/challenge/game.js', '/challenge/anatomy.js',
+  '/challenge/qbank.js', '/challenge/lessons.js', '/challenge/game.js', '/challenge/anatomy.js', '/challenge/botany.js', '/challenge/botany-data.js',
   '/games/dod.js', '/games/dod-data.js', '/games/dod-data-1b.js', '/games/dod-data-2.js',
   '/games/ddi.js', '/games/ddi-data.js', '/games/ddi-data-2.js', '/games/rush.js', '/games/rush-data.js', '/games/rush-style.js', '/games/rush-shop.js', '/games/rush-sci-data.js', '/games/rush-pro-data.js', '/games/rush-pro-data-2.js', '/games/rush-dose-data.js', '/games/rush-pro.js', '/games/rush-intro.js', '/games/rush-extra-style.js', '/games/rush-extra.js',
   '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/duck-walk.png',

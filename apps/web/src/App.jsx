@@ -144,6 +144,58 @@ const AnatomyPage = () => {
   );
 };
 
+/* Botany Challenge (2026-11-25): plain JS in public/challenge (engine + data); small WebP pictures load on demand from
+   /challenge/botany/. Two tabs: the stages (?tab=play) and the 100-question quiz (?tab=quiz) */
+let botLoading = null;
+const loadBotany = () => {
+  if (window.pdBot) return Promise.resolve(window.pdBot);
+  if (!botLoading) {
+    botLoading = loadScript('/challenge/botany-data.js?v=20261125')
+      .then(() => loadScript('/challenge/botany.js?v=20261125'))
+      .then(() => window.pdBot)
+      .catch((e) => { botLoading = null; throw e; });
+  }
+  return botLoading;
+};
+
+const BotanyPage = () => {
+  const { t } = useLanguage();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    window.pdBotOnClose = () => { if (alive) navigate('/challenges'); };
+    const q = new URLSearchParams(location.search);
+    const play = (q.get('play') || '').split('.');
+    loadBotany().then((b) => {
+      if (alive && b) b.open({ tab: q.get('tab') === 'quiz' ? 'quiz' : 'play', play: play.length === 2 ? play : undefined });
+    }).catch(() => { if (alive) setFailed(true); });
+    return () => { alive = false; window.pdBotOnClose = null; if (window.pdBot) window.pdBot.close(); };
+  }, [location.search]);
+  return (
+    <>
+      <Helmet><title>{t('pd.bot.title') + ' | ' + t('home.mainTitle')}</title></Helmet>
+      <div className="min-h-[70vh] pt-28 pb-16 flex flex-col items-center justify-center gap-5 text-center px-4">
+        {failed ? (
+          <>
+            <p className="text-lg text-muted-foreground">{t('pd.challenge.failed')}</p>
+            <div className="flex gap-3">
+              <button className="px-5 py-2.5 rounded-full bg-primary text-primary-foreground font-bold" onClick={() => window.location.reload()}>{t('common.retry')}</button>
+              <button className="px-5 py-2.5 rounded-full border border-border" onClick={() => navigate('/challenges')}>{t('pd.anat.all')}</button>
+            </div>
+          </>
+        ) : (
+          <>
+            <Loader2 className="w-10 h-10 text-primary animate-spin" />
+            <p className="text-muted-foreground">{t('pd.bot.loading')}</p>
+          </>
+        )}
+      </div>
+    </>
+  );
+};
+
 /* Mini games (2026-11-19): each lives in /public/games/<id>.js with its data in /games/<id>-data.js,
    opens as a full-screen layer and works offline (sw.js keeps the files). */
 const miniLoading = {};
@@ -234,7 +286,7 @@ const ChallengesPage = () => {
   const { t, language } = useLanguage();
   const navigate = useNavigate();
   const en = language === 'en';
-  const aHub = readHub('pdq_hub'), pHub = readHub('pdg_hub');
+  const aHub = readHub('pdq_hub'), pHub = readHub('pdg_hub'), bHub = readHub('pdb_hub');
   const anat = (c) => {
     const co = aHub && aHub.courses && aHub.courses[c];
     if (!co || !co.s) return null;
@@ -249,16 +301,24 @@ const ChallengesPage = () => {
     const ch = challengeInfo(en);
     return ch ? { line: ch.line, pct: ch.pct } : null;
   })();
+  const botany = (() => {
+    const co = bHub && bHub.courses && bHub.courses.bot;
+    if (!co || !co.s) return null;
+    return { s: co.s, max: co.max, next: co.next, cont: co.next ? () => navigate(`/botany?play=${co.next.ch}.${co.next.l}`) : null, map: () => navigate('/botany'), mapLabel: t('pd.hub.map') };
+  })();
+  const bRank = bHub && bHub.xp ? `${bHub.ric || ''} ${bHub.rank || ''} · ${bHub.xp} XP` : null;
   const aRank = aHub && aHub.xp ? `${aHub.ric || ''} ${aHub.rank || ''} · ${aHub.xp} XP` : null;
   const items = [
     { k: 'ap1', icon: '🦴', bg: 'linear-gradient(135deg,#3a2a12,#1f170b)', title: t('pd.anat.name1'), sub: t('pd.anat.sub1'), go: () => navigate('/anatomy?c=ap1'), isNew: true, p: anat('ap1'), rank: aRank },
     { k: 'ap2', icon: '🫀', bg: 'linear-gradient(135deg,#3a1220,#200a12)', title: t('pd.anat.name2'), sub: t('pd.anat.sub2'), go: () => navigate('/anatomy?c=ap2'), isNew: true, p: anat('ap2'), rank: aRank },
+    { k: 'bot', icon: '🌿', bg: 'linear-gradient(135deg,#123a1c,#0a2010)', title: t('pd.bot.name'), sub: t('pd.bot.sub'), go: () => navigate('/botany'), quiz: () => navigate('/botany?tab=quiz'), isNew: true, p: botany, rank: bRank },
     { k: 'pharma', icon: '💊', bg: 'linear-gradient(135deg,#123a2b,#0a2018)', title: t('pd.menu.challenge'), sub: t('pd.hub.pharmaSub'), go: () => navigate('/challenge'), exam: () => navigate('/challenge?exam=1'), p: pharma && pharma.s ? { ...pharma, map: () => navigate('/challenge'), mapLabel: t('pd.hub.mapPharma') } : null, old: pharma && !pharma.s ? pharma : null },
   ];
   // one colour per challenge (redesign 2026-11-18): yellow, green, blue
   const LOOK = {
     ap1: { c: '#fcd34d', bd: 'rgba(253,224,71,.25)', bg: 'linear-gradient(160deg, rgba(250,204,21,.13), rgba(8,14,11,.6))', btn: '#fcd34d' },
     ap2: { c: '#6ee7b7', bd: 'rgba(110,231,183,.3)', bg: 'linear-gradient(160deg, rgba(52,211,153,.2), rgba(8,14,11,.6))', btn: 'linear-gradient(135deg, #34d399, #a3e635)' },
+    bot: { c: '#86efac', bd: 'rgba(134,239,172,.3)', bg: 'linear-gradient(160deg, rgba(74,222,128,.16), rgba(8,14,11,.6))', btn: 'linear-gradient(135deg, #86efac, #fde047)' },
     pharma: { c: '#93c5fd', bd: 'rgba(147,197,253,.28)', bg: 'linear-gradient(160deg, rgba(96,165,250,.14), rgba(8,14,11,.6))', btn: '#93c5fd' },
   };
   return (
@@ -298,6 +358,7 @@ const ChallengesPage = () => {
                     : !it.p && <button type="button" className="pd-hub-go" style={{ background: L.btn }} onClick={it.go}>▶ {t('pd.hub.play')}</button>}
                   {it.p && <button type="button" className="pd-hub-ghost" onClick={it.p.map}>{it.p.mapLabel}</button>}
                   {it.exam && <button type="button" className="pd-hub-ghost" onClick={it.exam}>📝 {t('pd.hub.exam')}</button>}
+                  {it.quiz && <button type="button" className="pd-hub-ghost" onClick={it.quiz}>📝 {t('pd.bot.quiz')}</button>}
                 </div>
               </article>
             );
@@ -623,6 +684,7 @@ function App() {
               <Route path="/challenge" element={<ChallengePage />} />
               <Route path="/challenges" element={<ChallengesPage />} />
               <Route path="/anatomy" element={<AnatomyPage />} />
+              <Route path="/botany" element={<BotanyPage />} />
               <Route path="/games" element={<GamesPage />} />
               <Route path="/drug-of-the-day" element={<MiniGamePage id="dod" />} />
               <Route path="/interaction-or-safe" element={<MiniGamePage id="ddi" />} />

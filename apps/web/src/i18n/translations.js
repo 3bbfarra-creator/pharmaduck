@@ -137,6 +137,11 @@ export const translations = {
         sub1: 'مقدمة، الخلية، الأنسجة، الجلد، العظام، العضلات، الجهاز العصبي', sub2: 'الغدد، الدم، القلب، الأوعية، الليمفاوي، المناعة، التنفس، الهضم',
         loading: 'جاري تحميل تحدي الأناتومي…'
       },
+      bot: {
+        title: 'تحدي الصيدلة النباتية 🌿', name: 'تحدي الصيدلة النباتية', quiz: 'اختبار 100 سؤال',
+        sub: '10 شابترات بصور صغيرة وشرح مختصر، مع اختبار 100 سؤال',
+        loading: 'جاري تحميل تحدي الصيدلة النباتية…'
+      },
       hub: { title: 'التحديات', sub: 'اختار التحدي اللي بدك تراجع فيه', pharmaSub: 'فارما 1 و2 و3 · زعماء ومراحل ووضع امتحان', play: 'ابدأ', exam: 'وضع الامتحان', cont: 'كمّل', map: 'خريطة الشابترات', mapPharma: 'خريطة الفصول', done: 'خلّصت[|ي] كل المراحل 🏆', progress: 'تقدمك' },
       journey: {
         title: 'خريطة الرحلة', subjects: 'مادة', subject1: 'مادة واحدة', subject2: 'مادتان', subjectsPl: 'مواد',
@@ -297,6 +302,11 @@ export const translations = {
         go1: 'Anatomy 1 →', go2: 'Anatomy 2 →', all: 'All challenges', name1: 'Anatomy Challenge 1', name2: 'Anatomy Challenge 2',
         sub1: 'Intro, cell, tissues, skin, bone, muscle, nervous system', sub2: 'Endocrine, blood, heart, vessels, lymph, immunity, respiration, digestion',
         loading: 'Loading the Anatomy Challenge…'
+      },
+      bot: {
+        title: 'Pharmaceutical Botany Challenge 🌿', name: 'Botany Challenge', quiz: '100-question quiz',
+        sub: '10 chapters with small pictures and short notes, plus a 100-question quiz',
+        loading: 'Loading the Botany Challenge…'
       },
       hub: { title: 'Challenges', sub: 'Pick a challenge to revise with', pharmaSub: 'Pharma 1, 2 and 3 · bosses, stages and exam mode', play: 'Start', exam: 'Exam mode', cont: 'Continue', map: 'Chapter map', mapPharma: 'Chapter map', done: 'All stages cleared 🏆', progress: 'Your progress' },
       journey: {
