@@ -1,6 +1,7 @@
 import React, { useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet';
+import { useGameMode } from '@/lib/power.js';
 import { X } from 'lucide-react';
 import MainHub from './MainHub.jsx';
 import GameStage from './GameStage.jsx';
@@ -16,6 +17,7 @@ import { getCharacter, getWeapon } from './data/gameData.js';
 import { toast } from 'sonner';
 
 export default function MegaDuckPharmaPage() {
+  useGameMode();   // battery: only the game runs (src/lib/power.js)
   const navigate = useNavigate();
   const game = useGameSave();
   const [screen, setScreen] = useState('hub'); // hub | stageSelect | playing | characters | weapons | codex | gear | shop | options | tutorial

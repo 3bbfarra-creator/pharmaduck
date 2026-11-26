@@ -98,7 +98,7 @@ const Header = ({ onHomeClick }) => {
 
   useEffect(() => {
     document.body.classList.toggle('menu-open', open);
-    if (!open) return undefined;
+    if (!open) { window.dispatchEvent(new Event('pd:duck-wake')); return undefined; }   // the home ducks stop behind the menu
     const onKey = (e) => { if (e.key === 'Escape') setOpen(false); };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);

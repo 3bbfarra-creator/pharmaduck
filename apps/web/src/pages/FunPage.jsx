@@ -13,6 +13,7 @@ import { getRandomAppearanceEffect } from '@/utils/game/DuckAppearanceEffects.js
 import { getRandomDisappearanceEffect } from '@/utils/game/DuckDisappearanceEffects.js';
 import FooterNotices from '@/components/FooterNotices.jsx';
 import AnimatedDuck from '@/components/AnimatedDuck.jsx';
+import { useGameMode } from '@/lib/power.js';
 import AnimatedChick from '@/components/AnimatedChick.jsx';
 import InventorySidebar from '@/components/InventorySidebar.jsx';
 import TutorialButton from '@/components/TutorialButton.jsx';
@@ -175,6 +176,7 @@ const FunPageContent = React.memo(() => {
       } else {
         localStorage.removeItem('wornText');
       }
+      window.dispatchEvent(new Event('pd:worn'));   // the chick shows the worn text (it no longer checks every second)
     } catch (e) {
       console.error("Failed to save worn text", e);
     }
@@ -848,7 +850,7 @@ const FunPageContent = React.memo(() => {
         {particles.map(p => <DamageTextEffect key={p.id} particle={p} />)}
       </div>
       
-      <AnimatedChick isVisible={chickVisible} />
+      <AnimatedChick isVisible={chickVisible} keepInGame />
 
       {showEmbed && <div className="fixed inset-0 z-[200] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4" dir="rtl">
         <div className="bg-card border border-primary/40 rounded-2xl p-3 max-w-3xl w-full relative shadow-[0_0_30px_rgba(234,179,8,0.2)]">
@@ -864,6 +866,7 @@ const FunPageContent = React.memo(() => {
 });
 FunPageContent.displayName = 'FunPageContent';
 const FunPage = () => {
+  useGameMode();   // battery: only the game runs (src/lib/power.js)
   return <GameStateProvider>
       <FunPageContent />
     </GameStateProvider>;

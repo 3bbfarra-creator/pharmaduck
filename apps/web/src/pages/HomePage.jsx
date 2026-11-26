@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { pauseOffscreen } from '@/lib/power.js';
 import { createPortal } from 'react-dom';
 import { Helmet } from 'react-helmet';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
@@ -208,7 +209,27 @@ function createDuckEngine(THREE, { canvas, hero, toast = () => {}, text = (k) =>
   const paused = false; // the duck always runs
 
   let visible = true;
-  const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; }, { threshold: 0.02 }); io.observe(hero);
+  const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) wake(); }, { threshold: 0.02 }); io.observe(hero);
+
+  // (2026-11-26) battery: when there is nothing to draw the loop stops completely (before, it woke up every frame only
+  // to return). It starts again on: coming back to the app, a game closing (pd:power), the duck coming into view, the
+  // menu closing or the start screen ending (pd:duck-wake). While only off screen or behind the menu it also looks
+  // once a second, in case a change came without an event; in the background and during a game it does not look at all.
+  let dozeT = 0;
+  function wake() {
+    if (!alive || raf) return;
+    clearTimeout(dozeT); dozeT = 0;
+    clock.getDelta();
+    raf = requestAnimationFrame(tick);
+  }
+  function doze() {
+    cancelAnimationFrame(raf); raf = 0;
+    clearTimeout(dozeT); dozeT = 0;
+    if (!document.hidden && !window.pdPause) dozeT = setTimeout(wake, 1000);
+  }
+  document.addEventListener('visibilitychange', wake);
+  addEventListener('pd:power', wake);
+  addEventListener('pd:duck-wake', wake);
 
   let camZ = 10, portrait = false;
   const DUCK_WIDTH = 5.6;
@@ -311,7 +332,7 @@ function createDuckEngine(THREE, { canvas, hero, toast = () => {}, text = (k) =>
     // start screen (shader compile + new renderer) doesn't stall the page right when the ring of light finishes
     if (!HERO && window.pdSplashOn && jc && !jWarm) { jWarm = true; try { journeyDuck(0.016, jc); } catch (e) { /* not ready yet */ } }
     // paused while hidden, during the games, and while the side menu is open (the menu slides in smoothly)
-    if (document.hidden || window.pdPause || document.body.classList.contains('menu-open') || (!miniOn && !jOn)) { clock.getDelta(); return; }
+    if (document.hidden || window.pdPause || document.body.classList.contains('menu-open') || (!miniOn && !jOn)) { clock.getDelta(); doze(); return; }
     frameAcc += clock.getDelta();
     if (LOW_POWER && !HERO && frameAcc < 1 / 31) return; // phones: the small ducks draw at ~30 fps to save battery; the welcome screen draws every frame (60 fps or more)
     if (!miniOn && window.pdJourney && window.pdJourney.mv < 0.05 && frameAcc < 1 / 31) return; // the map duck standing still: 30 fps is enough (leaves the computer free for scrolling)
@@ -489,9 +510,11 @@ function createDuckEngine(THREE, { canvas, hero, toast = () => {}, text = (k) =>
     jump: () => window.pdDuck && window.pdDuck.jump && window.pdDuck.jump(),
     resize,
     // stop drawing at once; the heavier clean-up (destroy) can wait for a quiet moment
-    stop() { alive = false; cancelAnimationFrame(raf); },
+    stop() { alive = false; cancelAnimationFrame(raf); clearTimeout(dozeT); },
     destroy() {
-      alive = false; cancelAnimationFrame(raf);
+      alive = false; cancelAnimationFrame(raf); clearTimeout(dozeT);
+      document.removeEventListener('visibilitychange', wake);
+      removeEventListener('pd:power', wake); removeEventListener('pd:duck-wake', wake);
       removeEventListener('pointermove', onPointer); removeEventListener('resize', resize);
       io.disconnect(); ro.disconnect(); clearTimeout(rt1); clearTimeout(rt2);
       dizzyEl.remove(); sweatEl.remove();
@@ -655,6 +678,7 @@ const PdSplash = ({ onDone }) => {
       cancelled = true; clearTimeout(tm);
       if (engine) { const e2 = engine; e2.stop(); setTimeout(() => e2.destroy(), 1500); } // free the 3D duck after the page has settled
       window.pdSplashOn = false;
+      window.dispatchEvent(new Event('pd:duck-wake'));
       document.body.classList.remove('pd-splash-lock');
     };
   }, []);
@@ -908,6 +932,7 @@ const PdJourney = ({ years, onSubject, onYear }) => {
         J.extraT[k] = k === open ? needExtra(k) : 0;
       });
       J.anim = { from: J.extra.slice(), t0: performance.now(), dur: 260 };
+      if (J.wake) J.wake();
     };
 
     stEls.forEach((el) => {
@@ -922,17 +947,22 @@ const PdJourney = ({ years, onSubject, onYear }) => {
       el.querySelectorAll('.j-tab').forEach((tb) => tb.addEventListener('click', () => {
         el.querySelectorAll('.j-tab').forEach((x) => x.setAttribute('aria-selected', String(x === tb)));
         el.querySelectorAll('.j-list').forEach((l) => { l.hidden = l.dataset.k !== tb.dataset.k; });
-        if (J.open === i) { J.extraT[i] = needExtra(i); J.anim = { from: J.extra.slice(), t0: performance.now(), dur: 220 }; }
+        if (J.open === i) { J.extraT[i] = needExtra(i); J.anim = { from: J.extra.slice(), t0: performance.now(), dur: 220 }; if (J.wake) J.wake(); }
       }));
     });
 
     layout();
     // the duck starts a little way down the road, below the Pharma Challenge banner
     J.minL = wrap.clientWidth < 640 ? 40 : 50; J.cur = J.minL;
-    let raf = 0;
+    // (2026-11-26) battery: the trail loop sleeps when the trail is off screen, when the walker has caught up and
+    // nothing moves, in the background and during a game; scrolling, resizing, a click on a year or a game closing wake it
+    let raf = 0, wasVis = false;
+    const sleepJ = () => { cancelAnimationFrame(raf); raf = 0; };
+    J.wake = () => { if (!J.alive || raf || document.hidden || window.pdPause) return; J.last = performance.now(); raf = requestAnimationFrame(frame); };
     const frame = (now) => {
       if (!J.alive) return;
       raf = requestAnimationFrame(frame);
+      if (document.hidden || window.pdPause) { sleepJ(); return; }
       const dt = Math.min(0.05, (now - J.last) / 1000); J.last = now;
       if (J.anim) {
         const k = Math.min(1, (now - J.anim.t0) / J.anim.dur), e = 1 - Math.pow(1 - k, 3);
@@ -940,7 +970,7 @@ const PdJourney = ({ years, onSubject, onYear }) => {
         if (k >= 1) { J.anim = null; layout(); } else layout(true);
       }
       const r = wrap.getBoundingClientRect();
-      if (r.bottom < -200 || r.top > window.innerHeight + 200) { if (window.pdJourney) window.pdJourney.vis = false; return; }
+      if (r.bottom < -200 || r.top > window.innerHeight + 200) { if (window.pdJourney) window.pdJourney.vis = false; wasVis = false; sleepJ(); return; }
       // the trail fills up to a reading line; it reaches the end at the bottom of the page
       const vh = window.innerHeight, sy = window.scrollY;
       const left = document.documentElement.scrollHeight - (sy + vh);
@@ -961,14 +991,28 @@ const PdJourney = ({ years, onSubject, onYear }) => {
       if (J.stLen.some((l) => (prev < l - 2 && J.cur >= l - 2) || (prev > l + 2 && J.cur <= l + 2))) window.pdJourneyJump = performance.now();
       // where the walker is on screen, worked out from its own numbers (reading its box here forced a layout every frame)
       const wTop = r.top + y - wh * 0.86 - near * (window.innerWidth < 640 ? 26 : 32);
-      window.pdJourney = { p: J.len ? J.cur / J.len : 0, mv: J.mv, face: J.face, vis: wTop + wh > 0 && wTop < vh };
+      const settled = !J.anim && Math.abs(target - J.cur) < 0.3 && J.mv < 0.01;
+      if (settled) J.mv = 0;
+      const vis = wTop + wh > 0 && wTop < vh;
+      window.pdJourney = { p: J.len ? J.cur / J.len : 0, mv: J.mv, face: J.face, vis };
+      if (vis && !wasVis) window.dispatchEvent(new Event('pd:duck-wake'));   // the 3D duck draws the walker again
+      wasVis = vis;
+      if (settled) sleepJ();
     };
     raf = requestAnimationFrame(frame);
-    const onResize = () => { const p = J.cur / (J.len || 1); if (J.open >= 0) J.extra[J.open] = J.extraT[J.open] = needExtra(J.open); layout(); J.cur = p * J.len; };
+    const onResize = () => { const p = J.cur / (J.len || 1); if (J.open >= 0) J.extra[J.open] = J.extraT[J.open] = needExtra(J.open); layout(); J.cur = p * J.len; J.wake(); };
     window.addEventListener('resize', onResize);
+    window.addEventListener('scroll', J.wake, { passive: true });
+    const unOff = pauseOffscreen([wrap]);   // the pulsing year nodes stop when the trail is off screen
+    window.addEventListener('pd:power', J.wake);
+    document.addEventListener('visibilitychange', J.wake);
     return () => {
       J.alive = false; cancelAnimationFrame(raf);
       window.removeEventListener('resize', onResize);
+      window.removeEventListener('scroll', J.wake);
+      unOff();
+      window.removeEventListener('pd:power', J.wake);
+      document.removeEventListener('visibilitychange', J.wake);
       window.pdJourney = null;
       host.replaceChildren();
     };

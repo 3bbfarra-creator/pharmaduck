@@ -6,13 +6,15 @@ const ACTIVE = '.on, [aria-selected="true"], [aria-current="page"]';
 
 function sync(bar) {
   const a = bar.querySelector(ACTIVE);
-  if (!a || a.offsetParent === null || bar.offsetParent === null) { bar.classList.remove('gt-ready'); return; }
+  // (2026-11-26) touch the class only when it really changes: classList.add/remove write the attribute even when
+  // nothing changes, which woke the observer below, which measured again… every frame, forever (a hidden bar on phones)
+  if (!a || a.offsetParent === null || bar.offsetParent === null) { if (bar.classList.contains('gt-ready')) bar.classList.remove('gt-ready'); return; }
   const s = bar.style;
   s.setProperty('--gx', `${a.offsetLeft}px`);
   s.setProperty('--gy', `${a.offsetTop}px`);
   s.setProperty('--gw', `${a.offsetWidth}px`);
   s.setProperty('--gh', `${a.offsetHeight}px`);
-  bar.classList.add('gt-ready');
+  if (!bar.classList.contains('gt-ready')) bar.classList.add('gt-ready');
 }
 
 export function initGlassTabs() {
@@ -29,7 +31,14 @@ export function initGlassTabs() {
     });
   };
   const queue = () => { if (!queued) { queued = true; requestAnimationFrame(run); } };
-  new MutationObserver(queue).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'aria-selected', 'aria-current'] });
+  // (2026-11-26) battery: only changes that touch a tab bar count (before, any class change anywhere on the page
+  // measured every bar), and nothing is measured while a game is open; closing it measures once (pd:power)
+  const touchesBar = (m) => (m.type === 'attributes'
+    ? !!(m.target.closest && m.target.closest(SELECTORS))
+    : [...m.addedNodes].some((n) => n.nodeType === 1 && (n.matches(SELECTORS) || n.closest(SELECTORS) || n.querySelector(SELECTORS))));
+  new MutationObserver((muts) => { if (!window.pdPause && muts.some(touchesBar)) queue(); })
+    .observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'aria-selected', 'aria-current'] });
+  window.addEventListener('pd:power', () => { if (!window.pdPause) queue(); });
   window.addEventListener('resize', queue);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(queue);
   queue();

@@ -446,7 +446,7 @@ export const inventoryService = {
     try {
       localStorage.setItem('ownedTexts', JSON.stringify(kept));
       const worn = localStorage.getItem('wornText');
-      if (worn && !kept.some(t => t.text === worn)) localStorage.removeItem('wornText');
+      if (worn && !kept.some(t => t.text === worn)) { localStorage.removeItem('wornText'); window.dispatchEvent(new Event('pd:worn')); }
     } catch (e) {
       console.error('Failed to reset texts', e);
     }

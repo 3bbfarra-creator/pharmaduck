@@ -13,29 +13,34 @@ export function cn(...inputs) {
 
 const PROBE_URL = '/sw.js';
 const PROBE_TIMEOUT = 8000;
-const RECHECK_OFFLINE = 10000;   // while offline, look for the internet coming back every 10 s
-const RECHECK_ONLINE = 45000;    // while online, check now and then (only when the page is visible)
+// while offline, look for the internet coming back after 10 s, then 30 s, then every 2 min (each check wakes the
+// phone's radio, which costs battery); the phone's own "online" event and opening the app check at once (2026-11-26)
+const RECHECK_OFFLINE = [10000, 30000, 120000];
+const RECHECK_ONLINE = 45000;    // while online, check now and then
 
 const listeners = new Set();
 let online = typeof navigator === 'undefined' || navigator.onLine !== false;
 let checking = null;
 let timer = null;
+let offTries = 0;
 
 function set(value) {
   if (value !== online) {
     online = value;
+    offTries = 0;
     listeners.forEach((fn) => fn());
   }
   schedule();
 }
 
+// never checks while the app is in the background: coming back to it checks at once (visibilitychange below)
 function schedule() {
   if (typeof window === 'undefined') return;
   clearTimeout(timer);
-  timer = setTimeout(() => {
-    if (online && document.hidden) return schedule();
-    checkNow();
-  }, online ? RECHECK_ONLINE : RECHECK_OFFLINE);
+  if (document.hidden) return;
+  const wait = online ? RECHECK_ONLINE : RECHECK_OFFLINE[Math.min(offTries, RECHECK_OFFLINE.length - 1)];
+  if (!online) offTries++;
+  timer = setTimeout(checkNow, wait);
 }
 
 export function checkNow() {
@@ -79,7 +84,7 @@ export function useOnline() {
 if (typeof window !== 'undefined') {
   window.addEventListener('offline', () => set(false));
   window.addEventListener('online', () => { checkNow(); });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkNow(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) clearTimeout(timer); else { offTries = 0; checkNow(); } });
   checkNow();
 }
 

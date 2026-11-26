@@ -7,6 +7,8 @@ import ScrollToTop from './components/ScrollToTop.jsx';
 import HomePage, { ThemeToggle } from './pages/HomePage.jsx';
 import Header from './components/Header.jsx';
 import { initGlassTabs } from './lib/glassTabs.js';
+import { MotionConfig } from 'framer-motion';
+import { isLowPower, subscribeLowPower } from './lib/power.js';
 import { PdAmbient, Words } from './components/PdUi.jsx';
 import Footer from './components/Footer.jsx';
 import { FavoritesPanel, NewFilesPanel } from './components/FileCard.jsx';
@@ -330,8 +332,16 @@ const MiniGamePage = ({ id }) => {
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     let alive = true;
-    loadMini(id).then((g) => { if (alive && g) g.open({ onClose: () => navigate('/games') }); }).catch(() => { if (alive) setFailed(true); });
-    return () => { alive = false; if (window.pdMini && window.pdMini[id]) window.pdMini[id].close(); };
+    // game-only mode (src/lib/power.js): while the game is open everything behind it stops and the page under it is hidden
+    loadMini(id).then((g) => {
+      if (!alive || !g) return;
+      g.open({ onClose: () => navigate('/games') });
+      window.pdPause = true; document.body.classList.add('pdm-lock');
+    }).catch(() => { if (alive) setFailed(true); });
+    return () => {
+      alive = false; if (window.pdMini && window.pdMini[id]) window.pdMini[id].close();
+      window.pdPause = false; document.body.classList.remove('pdm-lock');
+    };
   }, [id, navigate]);
   return (
     <div className="pd pd-page" style={{ minHeight: '60vh', display: 'grid', placeItems: 'center', textAlign: 'center' }}>
@@ -778,13 +788,13 @@ function OfflineLayer() {
   return (
     <>
       {showBanner && (
-        <div role="status" style={{ position: 'fixed', zIndex: 2147483000, top: 'calc(env(safe-area-inset-top) + 8px)', insetInline: 10, maxWidth: 560, margin: '0 auto', background: '#3a2f0b', border: '1px solid #6b5514', color: '#fde68a', borderRadius: 14, padding: '8px 12px', fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, boxShadow: '0 8px 20px rgba(0,0,0,.35)' }}>
+        <div className="pd-over" role="status" style={{ position: 'fixed', zIndex: 2147483000, top: 'calc(env(safe-area-inset-top) + 8px)', insetInline: 10, maxWidth: 560, margin: '0 auto', background: '#3a2f0b', border: '1px solid #6b5514', color: '#fde68a', borderRadius: 14, padding: '8px 12px', fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, boxShadow: '0 8px 20px rgba(0,0,0,.35)' }}>
           <span>{tx.banner}</span>
           <button type="button" aria-label={tx.close} onClick={closeBanner} style={{ background: 'none', border: 0, color: '#fde68a', fontSize: 18, lineHeight: 1, cursor: 'pointer', padding: '0 4px' }}>✕</button>
         </div>
       )}
       {need && !online && (
-        <div onClick={() => setNeed(false)} style={{ position: 'fixed', inset: 0, zIndex: 2147483001, background: 'rgba(0,0,0,.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+        <div className="pd-over" onClick={() => setNeed(false)} style={{ position: 'fixed', inset: 0, zIndex: 2147483001, background: 'rgba(0,0,0,.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
           <div role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()} style={{ width: 'min(330px, 100%)', background: '#0d1f17', border: '1px solid #1d3a2d', borderRadius: 22, padding: 20, textAlign: 'center', color: '#e8f5ee' }}>
             <div style={{ fontSize: 42 }}>📄</div>
             <h3 style={{ fontWeight: 900, fontSize: 19, margin: '8px 0 4px' }}>{tx.needTitle}</h3>
@@ -795,7 +805,7 @@ function OfflineLayer() {
         </div>
       )}
       {back && (
-        <div role="status" style={{ position: 'fixed', zIndex: 2147483000, bottom: 'calc(env(safe-area-inset-bottom) + 24px)', left: '50%', transform: 'translateX(-50%)', background: '#34d399', color: '#07120D', fontWeight: 900, borderRadius: 999, padding: '9px 18px', fontSize: 15, whiteSpace: 'nowrap', boxShadow: '0 8px 20px rgba(0,0,0,.4)' }}>{tx.back}</div>
+        <div className="pd-over" role="status" style={{ position: 'fixed', zIndex: 2147483000, bottom: 'calc(env(safe-area-inset-bottom) + 24px)', left: '50%', transform: 'translateX(-50%)', background: '#34d399', color: '#07120D', fontWeight: 900, borderRadius: 999, padding: '9px 18px', fontSize: 15, whiteSpace: 'nowrap', boxShadow: '0 8px 20px rgba(0,0,0,.4)' }}>{tx.back}</div>
       )}
     </>
   );
@@ -806,23 +816,19 @@ const HomeRoute = () => (useOnline() ? <HomePage /> : <OfflineHome />);
 // a share link (pharmaduck.com/year4.sem1.pathophysiology) opens that place on the home page
 const ShareLink = () => { const { share } = useParams(); return <Navigate to={isSlugPath(share) ? `/?p=${share}` : '/'} replace />; };
 
+// low power (src/lib/power.js): framer-motion skips its movement and only fades
+const PowerMotion = ({ children }) => {
+  const low = React.useSyncExternalStore(subscribeLowPower, isLowPower, () => false);
+  return <MotionConfig reducedMotion={low ? 'always' : 'never'}>{children}</MotionConfig>;
+};
+
 function App() {
   useFluentEmoji();
-  useEffect(() => {
-    // Polling listener for window.__EDIT_MODE__ flag (set by Horizons)
-    let lastMode = window.__EDIT_MODE__;
-    const intervalId = setInterval(() => {
-      if (window.__EDIT_MODE__ !== lastMode) {
-        lastMode = window.__EDIT_MODE__;
-        window.dispatchEvent(new Event('editModeChanged'));
-      }
-    }, 500);
-    
-    return () => clearInterval(intervalId);
-  }, []);
+  // (2026-11-26) the Horizons edit-mode check that ran every 0.5 s is gone: the site left Horizons
 
   return (
     <LanguageProvider>
+      <PowerMotion>
       <Router>
         <ScrollToTop />
         <div className="min-h-[100dvh] flex flex-col">
@@ -874,6 +880,7 @@ function App() {
           <Footer />
         </div>
       </Router>
+      </PowerMotion>
     </LanguageProvider>
   );
 }

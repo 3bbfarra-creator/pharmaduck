@@ -40,7 +40,7 @@ const DUAS = [
   "الحمد لله الذي بنعمته تتم الصالحات"
 ];
 
-const AnimatedChick = ({ isVisible = true }) => {
+const AnimatedChick = ({ isVisible = true, keepInGame = false }) => {
   const [localTitle, setLocalTitle] = useState('');
   const [draggingState, setDraggingState] = useState(false);
   const [dragEnabled, setDragEnabled] = useState(true);
@@ -66,7 +66,6 @@ const AnimatedChick = ({ isVisible = true }) => {
   const vel = useRef({ x: 0, y: 0 });
   const isDragging = useRef(false);
   const isFrozen = useRef(false);
-  const requestRef = useRef(null);
   const grabTimer = useRef(null);
   const boostTimer = useRef(null);
   const inactivityTimer = useRef(null);
@@ -155,13 +154,14 @@ const AnimatedChick = ({ isVisible = true }) => {
       }
     };
 
+    // read when the worn text changes (pd:worn from FunPage, storage from another tab), not every second (2026-11-26)
     updateTitle();
-    const interval = setInterval(updateTitle, 1000);
     window.addEventListener('storage', updateTitle);
+    window.addEventListener('pd:worn', updateTitle);
     
     return () => {
-      clearInterval(interval);
       window.removeEventListener('storage', updateTitle);
+      window.removeEventListener('pd:worn', updateTitle);
     };
   }, [localTitle]);
 
@@ -315,7 +315,12 @@ const AnimatedChick = ({ isVisible = true }) => {
   }, [isHidden, dragEnabled, x, y, isBoosted, resetInactivityTimer, isParalyzed, isHappy]);
 
   // Physics Loop
+  // (2026-11-26) battery: a chick resting on the floor is checked 8 times a second instead of every frame, and the loop
+  // stops while the app is in the background or a game is open (unless this chick belongs to the game: keepInGame)
   useEffect(() => {
+    if (isHidden || isParalyzed) return undefined;   // nothing moves: no loop (the effect starts again when this changes)
+    let raf = 0, to = 0;
+    const blocked = () => document.hidden || (window.pdPause && !keepInGame);
     const updatePhysics = () => {
       if (!isDragging.current && !isHidden) {
         if (isParalyzed) {
@@ -377,13 +382,25 @@ const AnimatedChick = ({ isVisible = true }) => {
           rotate.set(vel.current.x * 1.5);
         }
       }
-
-      requestRef.current = requestAnimationFrame(updatePhysics);
+      // resting: on the floor, not moving, not held
+      return !isDragging.current && vel.current.y === 0 && Math.abs(vel.current.x) < 0.05 && y.get() >= floorY() - 100.5;
     };
-
-    requestRef.current = requestAnimationFrame(updatePhysics);
-    return () => cancelAnimationFrame(requestRef.current);
-  }, [x, y, rotate, isHidden, isParalyzed]);
+    const loop = () => {
+      raf = 0;
+      if (blocked()) return;   // wake() starts it again
+      if (updatePhysics()) to = setTimeout(() => { to = 0; raf = requestAnimationFrame(loop); }, 120);
+      else raf = requestAnimationFrame(loop);
+    };
+    const wake = () => { if (!raf && !to && !blocked()) raf = requestAnimationFrame(loop); };
+    document.addEventListener('visibilitychange', wake);
+    window.addEventListener('pd:power', wake);
+    raf = requestAnimationFrame(loop);
+    return () => {
+      cancelAnimationFrame(raf); clearTimeout(to);
+      document.removeEventListener('visibilitychange', wake);
+      window.removeEventListener('pd:power', wake);
+    };
+  }, [x, y, rotate, isHidden, isParalyzed, keepInGame]);
 
   // Random Jumping Logic
   useEffect(() => {

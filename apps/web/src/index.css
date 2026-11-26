@@ -1688,3 +1688,24 @@ body.pd-panel-open .pd .pd-top, body.pd-panel-open .pd-bnav { opacity: 0 !import
 html.pd-light [class~="text-[#FFFFFF]"] { color: #0f172a !important; filter: none !important; text-shadow: 0 0 10px rgba(15,23,42,.25); }
 html.pd-light [class~="bg-[#FFFFFF]/10"] { background-color: rgba(15,23,42,.06) !important; }
 html.pd-light [class~="border-[#FFFFFF]/50"] { border-color: rgba(15,23,42,.35) !important; }
+
+/* ===== Battery saver (2026-11-26, src/lib/power.js) ===== */
+/* a game drawn over the page (challenges, mini-games): once it has faded in, the page under it is hidden, so the
+   phone stops painting it. The internet notices stay on top (.pd-over). */
+body.pdq-lock #root, body.pdg-lock #root, body.pdm-lock #root { visibility: hidden; transition: visibility 0s linear .4s; }
+#root .pd-over { visibility: visible; }
+/* any game open: the site's bars, menu and background light stop moving */
+html.pd-game-on :is(.pd-top, .nav, .side-rail, .side-menu, .mobile-menu, .pd-bnav, .pd-amb),
+html.pd-game-on :is(.pd-top, .nav, .side-rail, .side-menu, .mobile-menu, .pd-bnav, .pd-amb) *,
+html.pd-game-on :is(.pd-top, .nav, .side-rail, .side-menu, .mobile-menu, .pd-bnav, .pd-amb) *::before,
+html.pd-game-on :is(.pd-top, .nav, .side-rail, .side-menu, .mobile-menu, .pd-bnav, .pd-amb) *::after { animation-play-state: paused !important; }
+/* endless decorations off screen (pauseOffscreen) */
+.pd-off, .pd-off *, .pd-off::before, .pd-off::after, .pd-off *::before, .pd-off *::after { animation-play-state: paused !important; }
+/* low power (the phone asks for less motion, or battery 20% or less and not charging):
+   no endless decorations and no glass blur */
+html.pd-lowpower .animate-custom-bounce, html.pd-lowpower .animate-custom-pulse,
+html.pd-lowpower .pd .brand-mark svg, html.pd-lowpower .pd .mm-duck, html.pd-lowpower .pd .ecg .pulse,
+html.pd-lowpower .pd .gpromo::after, html.pd-lowpower .pd .gp-art span,
+html.pd-lowpower .pd .j-st.open .j-node, html.pd-lowpower .pd .j-node.has-new::after,
+html.pd-lowpower .pd-bfab.on .ring { animation: none !important; }
+html.pd-lowpower *, html.pd-lowpower *::before, html.pd-lowpower *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }

@@ -24,6 +24,7 @@ export const useUserProgress = () => {
     // 1. Clear all inventory items
     localStorage.removeItem('ownedTexts');
     localStorage.removeItem('wornText');
+    window.dispatchEvent(new Event('pd:worn'));
     
     // 2. Clear all achievements
     localStorage.removeItem('unlocked_achievements');
