@@ -51,12 +51,24 @@ window.PD_AP_LESSONS={"intro":{"sum":"المصطلحات الأساسية: anato
   const LAT = /[A-Za-z0-9α-ωΑ-Ω][A-Za-z0-9α-ωΑ-Ω⁺⁻²³₂\-−/+.'’%()×→↑↓: ]*[A-Za-z0-9α-ωΑ-Ω⁺⁻²³₂%):]|[A-Za-zα-ωΑ-Ω]/g;
   const ptDir = () => 'rtl';   // lesson text is Arabic-led; English terms are isolated inside it
   function lt(str) {
-    return String(str).split('**').map((part, i) => {
-      let out = '', last = 0;
-      part.replace(LAT, (m, at) => { out += esc(part.slice(last, at)) + m.split(/(?<=\.) (?=[A-Z])/).map((x) => `<bdi dir="ltr">${esc(x)}</bdi>`).join(' '); last = at + m.length; return m; });
-      out += esc(part.slice(last));
-      return i % 2 ? `<mark>${out}</mark>` : out;
-    }).join('');
+    // one pass over the whole text; the **x** marks are kept per character, so a word that a mark splits
+    // (**C**ellulose) stays ONE left-to-right run (two separate runs flipped their order inside Arabic text)
+    let plain = '';
+    const bold = [];
+    String(str).split('**').forEach((p, i) => { plain += p; for (let k = 0; k < p.length; k++) bold.push(i % 2 === 1); });
+    const seg = (a, b) => {
+      let o = '', k = a;
+      while (k < b) { let j = k; while (j < b && bold[j] === bold[k]) j++; const t = esc(plain.slice(k, j)); o += bold[k] ? `<mark>${t}</mark>` : t; k = j; }
+      return o;
+    };
+    let out = '', last = 0;
+    plain.replace(LAT, (m, at) => {
+      out += seg(last, at);
+      let pos = at;
+      m.split(/(?<=\.) (?=[A-Z])/).forEach((x, n) => { if (n) { out += ' '; pos += 1; } out += `<bdi dir="ltr">${seg(pos, pos + x.length)}</bdi>`; pos += x.length; });
+      last = at + m.length; return m;
+    });
+    return out + seg(last, plain.length);
   }
   // the lesson paragraph a question comes from (question field `sec`, 1-based), and its 1–3 points that share
   // the most terms with the question (the correct answer weighs double)

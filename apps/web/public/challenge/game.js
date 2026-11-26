@@ -37,12 +37,24 @@
   const LAT = /[A-Za-z0-9α-ωΑ-Ω][A-Za-z0-9α-ωΑ-Ω⁺⁻²³₂\-−/+.'’%()×→↑↓: ]*[A-Za-z0-9α-ωΑ-Ω⁺⁻²³₂%):]|[A-Za-zα-ωΑ-Ω]/g;
   const ptDir = () => 'rtl';   // lesson text is Arabic-led; English terms are isolated inside it
   function lt(str) {
-    return String(str).split('**').map((part, i) => {
-      let out = '', last = 0;
-      part.replace(LAT, (m, at) => { out += esc(part.slice(last, at)) + m.split(/(?<=\.) (?=[A-Z])/).map((x) => `<bdi dir="ltr">${esc(x)}</bdi>`).join(' '); last = at + m.length; return m; });
-      out += esc(part.slice(last));
-      return i % 2 ? `<mark>${out}</mark>` : out;
-    }).join('');
+    // one pass over the whole text; the **x** marks are kept per character, so a word that a mark splits
+    // (**C**ellulose) stays ONE left-to-right run (two separate runs flipped their order inside Arabic text)
+    let plain = '';
+    const bold = [];
+    String(str).split('**').forEach((p, i) => { plain += p; for (let k = 0; k < p.length; k++) bold.push(i % 2 === 1); });
+    const seg = (a, b) => {
+      let o = '', k = a;
+      while (k < b) { let j = k; while (j < b && bold[j] === bold[k]) j++; const t = esc(plain.slice(k, j)); o += bold[k] ? `<mark>${t}</mark>` : t; k = j; }
+      return o;
+    };
+    let out = '', last = 0;
+    plain.replace(LAT, (m, at) => {
+      out += seg(last, at);
+      let pos = at;
+      m.split(/(?<=\.) (?=[A-Z])/).forEach((x, n) => { if (n) { out += ' '; pos += 1; } out += `<bdi dir="ltr">${seg(pos, pos + x.length)}</bdi>`; pos += x.length; });
+      last = at + m.length; return m;
+    });
+    return out + seg(last, plain.length);
   }
   const lessonPoints = (L) => [1, 2, 3].flatMap((k) => (L['s' + k] || []).map((t, i) => ({ k, i, t })));
   const STOP = new Set('which what that this with from into than then they their there these those does used uses using given true false most best more less both each other after before when should about because drug drugs effect effects patient following cause causes caused due also only very such like over under against called type types treat treatment level levels dose doses agent agents increase increases increased reduce reduces reduced block blocks blocking acts acting action'.split(' '));
