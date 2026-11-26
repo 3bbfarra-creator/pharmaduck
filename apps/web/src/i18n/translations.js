@@ -147,6 +147,11 @@ export const translations = {
         sub: '10 شابترات من كتاب المادة بشرح مختصر، مع أسئلة الامتحانات السابقة',
         loading: 'جاري تحميل تحدي الأساليب والبحث العلمي…'
       },
+      mic: {
+        title: 'تحدي المايكرو 🦠', name: 'تحدي المايكرو', quiz: 'أسئلة الامتحانات السابقة',
+        sub: '10 شابترات بشرح مختصر، مع أسئلة امتحانات المايكرو السابقة',
+        loading: 'جاري تحميل تحدي المايكرو…'
+      },
       hub: { title: 'التحديات', sub: 'اختار التحدي اللي بدك تراجع فيه', pharmaSub: 'فارما 1 و2 و3 · زعماء ومراحل ووضع امتحان', play: 'ابدأ', exam: 'وضع الامتحان', cont: 'كمّل', map: 'خريطة الشابترات', mapPharma: 'خريطة الفصول', done: 'خلّصت[|ي] كل المراحل 🏆', progress: 'تقدمك' },
       journey: {
         title: 'خريطة الرحلة', subjects: 'مادة', subject1: 'مادة واحدة', subject2: 'مادتان', subjectsPl: 'مواد',
@@ -348,6 +353,11 @@ export const translations = {
         title: 'Research Methodology Challenge 🔬', name: 'Research Methodology Challenge', quiz: 'Past exam questions',
         sub: '10 chapters from the course book with short notes, plus past exam questions',
         loading: 'Loading the Research Methodology Challenge…'
+      },
+      mic: {
+        title: 'Microbiology Challenge 🦠', name: 'Microbiology Challenge', quiz: 'Past exam questions',
+        sub: '10 chapters with short notes, plus past microbiology exam questions',
+        loading: 'Loading the Microbiology Challenge…'
       },
       hub: { title: 'Challenges', sub: 'Pick a challenge to revise with', pharmaSub: 'Pharma 1, 2 and 3 · bosses, stages and exam mode', play: 'Start', exam: 'Exam mode', cont: 'Continue', map: 'Chapter map', mapPharma: 'Chapter map', done: 'All stages cleared 🏆', progress: 'Your progress' },
       journey: {
