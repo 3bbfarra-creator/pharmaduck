@@ -1629,3 +1629,13 @@ html.pd-light .dg-ci > b { color: #be123c; }
 html.pd-light .dg-mfr > b svg { color: #b45309; }
 html.pd-light .dg-flag { color: #92400e; background: rgba(245,158,11,.1); }
 html.pd-light .dg-sheet-grip { background: rgba(11,42,28,.18); }
+
+/* drug guide: suggestions under the search box while typing */
+.dg-sug { border-top: 1px solid rgba(255,255,255,.08); padding: 6px; display: flex; flex-direction: column; gap: 2px; max-height: min(52vh, 380px); overflow-y: auto; overscroll-behavior: contain; }
+.dg-sug-i { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; width: 100%; padding: 10px 12px; border-radius: 14px; text-align: start; color: inherit; background: transparent; }
+.dg-sug-i:hover, .dg-sug-i:focus-visible { background: rgba(52,211,153,.12); outline: none; }
+.dg-sug-n { font-weight: 700; font-size: 15px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dg-sug-i small { flex: none; max-width: 55%; font-size: 12.5px; opacity: .7; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html.pd-light .dg-sug { border-top-color: rgba(11,42,28,.1); }
+html.pd-light .dg-sug-i:hover, html.pd-light .dg-sug-i:focus-visible { background: rgba(5,150,105,.1); }
+@media (min-width: 1081px), (max-width: 768px) { .sm-item.mm-dup { display: none; } }

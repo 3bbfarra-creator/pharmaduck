@@ -156,6 +156,19 @@ export default function DrugsPage({ embedded = false }) {
     if (best) openKey(best);
   };
 
+  // suggestions that drop down under the search box while typing (best matches first)
+  const sugs = useMemo(() => {
+    if (!nq) return [];
+    const rate = (n) => (n === nq ? 3 : n.startsWith(nq) ? 2 : 1);
+    const out = [];
+    shown.forEach(({ items }) => items.forEach(({ it, match }) => {
+      const head = it.cos ? (en ? it.gEn : it.gAr) : it.g;
+      if (match) it.brands.forEach((b) => { if (match.has(b.key)) out.push({ key: b.key, label: b.n, sub: head, r: rate(b.nN) + 0.2, brand: true }); });
+      if (!it.none && it.gN.includes(nq)) out.push({ key: it.key, label: head, sub: null, r: rate(it.gN) });
+    }));
+    return out.sort((a, b) => b.r - a.r).slice(0, 8);
+  }, [shown, nq, en]);
+
   const title = `${L('title1')} ${L('title2')}`;
   const counts = data ? data.counts : { g: 977, b: 2923, cos: 43 };
   const fmt = (n) => Number(n).toLocaleString('en');
@@ -191,6 +204,16 @@ export default function DrugsPage({ embedded = false }) {
                 onChange={(e) => setQ(e.target.value)} onKeyDown={onEnter} placeholder={L('placeholder')} />
               {q && <button type="button" className="pd-sbox-x" onClick={() => setQ('')} aria-label={L('clear')}><Icon d={CLOSE} size={18} /></button>}
             </div>
+            {sugs.length > 0 && (
+              <div className="dg-sug" role="listbox" aria-label={L('searchLabel')}>
+                {sugs.map((x) => (
+                  <button key={x.key} type="button" role="option" className="dg-sug-i" onClick={() => openKey(x.key)}>
+                    <span dir="auto" className="dg-sug-n">{x.label}</span>
+                    {x.sub ? <small dir="auto">{x.sub}</small> : null}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
           <div className="pd-home-chips dg-tries fd" style={{ animationDelay: '.8s' }}>
             <span className="dg-try-l">{L('try')}</span>

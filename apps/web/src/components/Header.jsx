@@ -171,8 +171,12 @@ const Header = ({ onHomeClick }) => {
     { key: 'move', icon: '📲', label: language === 'en' ? 'Move my progress' : 'نقل تقدمي', tip: language === 'en' ? 'Move my progress' : 'نقل تقدمي', sub: language === 'en' ? 'Browser ⇄ app, all game progress' : 'بين المتصفح والتطبيق، تقدم كل الألعاب', onClick: () => { setOpen(false); setMoveOpen(true); } },
   ];
 
+  // already in the top bar (desktop) / bottom bar (phones)
+  // (on tablets, 769-1080px, neither bar is visible, so those stay; CSS hides them elsewhere)
+  const MENU_HIDE = ['browse'];
+  const MENU_DUP = ['home', 'challenges', 'games', 'fun'];
   const menuItem = (it, i) => {
-    const common = { className: 'sm-item mm-in', style: { '--i': i + 1 }, 'aria-current': it.current ? 'page' : undefined };
+    const common = { className: `sm-item mm-in${MENU_DUP.includes(it.key) ? ' mm-dup' : ''}`, style: { '--i': i + 1 }, 'aria-current': it.current ? 'page' : undefined };
     const inner = (
       <>
         <span className="mm-ic" aria-hidden="true">{it.icon}</span>
@@ -241,7 +245,7 @@ const Header = ({ onHomeClick }) => {
           <button type="button" className="sm-close" onClick={() => setOpen(false)} aria-label={t('pd.menu.close')}><CloseIcon /></button>
         </div>
         <nav className="sm-list" aria-label={t('pd.menu.pages')}>
-          {items.map(menuItem)}
+          {items.filter((it) => !MENU_HIDE.includes(it.key)).map(menuItem)}
         </nav>
         <div className="mm-tools mm-in" style={{ '--i': items.length + 1 }}>
           <button type="button" className="mm-tool" onClick={toggleChick} aria-pressed={chickVisible}><span aria-hidden="true">🐣</span><small>{chickVisible ? t('pd.menu.chickOn') : t('pd.menu.chickOff')}</small></button>
