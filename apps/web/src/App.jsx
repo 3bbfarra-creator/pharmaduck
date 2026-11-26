@@ -607,6 +607,16 @@ class ChunkGate extends React.Component {
   render() { return this.state.failed ? this.props.fallback : this.props.children; }
 }
 
+/* The side-rail lane (body.pd-rail-on) must follow the route, not only the first page load:
+   going Home -> /mega-duck by link kept the lane, which left a blank strip beside the game hub. */
+function RailLane() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    document.body.classList.toggle('pd-rail-on', !pathname.startsWith('/mega-duck'));
+  }, [pathname]);
+  return null;
+}
+
 function OfflineLayer() {
   const tx = useTxt();
   const online = useOnline();
@@ -705,6 +715,7 @@ function App() {
               },
             }}
           />
+          <RailLane />
           <OfflineLayer />
           <FavoritesPanel />
           <NewFilesPanel />

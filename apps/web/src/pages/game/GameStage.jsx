@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
-import { Pause, Play, Volume2, VolumeX, Trophy, Maximize, Minimize } from 'lucide-react';
+import { Pause, Play, Volume2, VolumeX, Trophy, Maximize, Minimize, Map as MapIcon } from 'lucide-react';
 import { Helmet } from 'react-helmet';
 import {
   rollUpgrades, getMonster, getBoss, getStage, RARITY_INFO, RARITY_ORDER,
@@ -1851,6 +1851,59 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
         ctx.fillStyle = t.color; ctx.fillText(t.text, t.x, t.y); ctx.restore();
       }
       ctx.restore();
+      drawMinimap();
+    };
+
+    // ---- radar map (top-right). The stage is endless, so the map is a radar centred on the duck:
+    //      obstacles, enemies, the boss, chests and barrels. Things outside the radar show as edge arrows.
+    //      mapModeRef: 0 hidden, 1 small, 2 large (button / M key) ----
+    const drawMinimap = () => {
+      const mode = mapModeRef.current;
+      if (!mode) return;
+      const p = g.player, W = g.width;
+      const R = mode === 2 ? Math.min(120, Math.min(g.width, g.height) * 0.3) : Math.min(58, Math.min(g.width, g.height) * 0.16);
+      const range = mode === 2 ? 1800 : 760; // world units from the duck to the radar edge
+      const k = R / range;
+      const cx = W - R - 12, cy = R + 12;
+      ctx.save();
+      ctx.globalAlpha = 0.92;
+      ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(8,14,12,0.62)'; ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = (stage.accent || '#34d399') + 'cc'; ctx.stroke();
+      ctx.clip();
+      // range rings
+      ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+      for (const f of [0.5]) { ctx.beginPath(); ctx.arc(cx, cy, R * f, 0, Math.PI * 2); ctx.stroke(); }
+      ctx.beginPath(); ctx.moveTo(cx - R, cy); ctx.lineTo(cx + R, cy); ctx.moveTo(cx, cy - R); ctx.lineTo(cx, cy + R); ctx.stroke();
+      const dot = (wx, wy, r, color, edge) => {
+        const dx = (wx - p.x) * k, dy = (wy - p.y) * k, d = Math.hypot(dx, dy);
+        if (d <= R - 3) { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(cx + dx, cy + dy, r, 0, Math.PI * 2); ctx.fill(); return; }
+        if (!edge) return;
+        const a = Math.atan2(dy, dx), ex = cx + Math.cos(a) * (R - 7), ey = cy + Math.sin(a) * (R - 7);
+        ctx.fillStyle = color; ctx.beginPath();
+        ctx.moveTo(ex + Math.cos(a) * 6, ey + Math.sin(a) * 6);
+        ctx.lineTo(ex + Math.cos(a + 2.5) * 5, ey + Math.sin(a + 2.5) * 5);
+        ctx.lineTo(ex + Math.cos(a - 2.5) * 5, ey + Math.sin(a - 2.5) * 5);
+        ctx.closePath(); ctx.fill();
+      };
+      for (const ob of g.obstacles) dot(ob.x, ob.y, Math.max(1.5, ob.r * k), 'rgba(160,170,180,0.55)', false);
+      for (const b of g.barrels) dot(b.x, b.y, 2.5, '#fb923c', false);
+      for (const c of g.chests) dot(c.x, c.y, 3, '#fbbf24', true);
+      for (const e of g.enemies) { if (!e.isBoss) dot(e.x, e.y, e.elite ? 2.6 : 1.8, e.elite ? '#f472b6' : '#ef4444', false); }
+      for (const e of g.enemies) {
+        if (!e.isBoss) continue;
+        const pulse = 1 + Math.sin(g.time * 6) * 0.25;
+        dot(e.x, e.y, 5 * pulse, '#ef4444', true);
+      }
+      // the duck: centre dot + facing wedge
+      const mvx = p.x - (g.mapPx ?? p.x), mvy = p.y - (g.mapPy ?? p.y);
+      if (Math.hypot(mvx, mvy) > 0.5) g.mapFa = Math.atan2(mvy, mvx);
+      g.mapPx = p.x; g.mapPy = p.y;
+      const fa = g.mapFa ?? -Math.PI / 2;
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(cx, cy, 3.2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.3)'; ctx.beginPath(); ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, R * 0.55, fa - 0.45, fa + 0.45); ctx.closePath(); ctx.fill();
+      ctx.restore();
     };
 
     // ---- HUD sync (throttled) ----
@@ -1900,6 +1953,7 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
       if (k === 'p' || k === 'escape') togglePauseRef.current?.();
       if (k === ' ' || k === 'space') { e.preventDefault(); activateAbility(); }
       if (k === 'm') toggleSoundRef.current?.();
+      if (k === 'n') cycleMapRef.current?.();
       if (['arrowleft', 'arrowright', 'arrowup', 'arrowdown'].includes(k)) e.preventDefault();
     };
     const ku = (e) => { g.keys[e.key.toLowerCase()] = false; };
@@ -1998,6 +2052,14 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
       phaseRef.current = next; return next;
     });
   }, []);
+  // radar map: 0 hidden, 1 small, 2 large
+  const mapModeRef = useRef(1);
+  const cycleMapRef = useRef(null);
+  const [mapMode, setMapMode] = useState(1);
+  const cycleMap = useCallback(() => {
+    setMapMode(prev => { const next = (prev + 1) % 3; mapModeRef.current = next; return next; });
+  }, []);
+  cycleMapRef.current = cycleMap;
   const toggleSound = useCallback(() => {
     setSoundOn(prev => { const next = !prev; soundOnRef.current = next; return next; });
   }, []);
@@ -2089,6 +2151,9 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
         </div>
         <button onClick={toggleSound} className="game-ui-btn self-center bg-card/80 backdrop-blur border border-border rounded-lg p-2 text-foreground hover:bg-primary/20">
           {soundOn ? <Volume2 size={18} /> : <VolumeX size={18} />}
+        </button>
+        <button onClick={cycleMap} title="الخريطة (N)" aria-label="الخريطة" className={`game-ui-btn self-center bg-card/80 backdrop-blur border border-border rounded-lg p-2 hover:bg-primary/20 ${mapMode ? 'text-primary' : 'text-foreground/60'}`}>
+          <MapIcon size={18} />
         </button>
       </div>
 

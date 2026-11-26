@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
-import { Play, Users, Sword, BookOpen, Backpack, ShoppingBag, Settings, HelpCircle, Coins, Sparkles, Trophy } from 'lucide-react';
+import { Play, Users, Sword, BookOpen, Backpack, ShoppingBag, Settings, HelpCircle, Coins, Sparkles, Trophy, Home, Menu } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { MONSTERS, getCharacter, computeOverallCompletion } from './data/gameData.js';
 const MONSTER_EMOJIS = MONSTERS.map(m => m.emoji);
 
@@ -50,6 +51,7 @@ export default function MainHub({
   onNavigate,
   onStartPlay
 }) {
+  const navigate = useNavigate();
   const char = getCharacter(save.equippedCharacter);
   const fallen = char?.canStress && (save.stress[char.id] || 0) >= 1;
   const stress = char?.canStress ? save.stress[char.id] || 0 : 0;
@@ -187,7 +189,7 @@ export default function MainHub({
     label: 'الصيدلية',
     icon: ShoppingBag
   }];
-  return <div className="min-h-[100dvh] pt-20 pb-12 px-4 flex flex-col items-center relative overflow-hidden" dir="rtl">
+  return <div className="min-h-[100dvh] pt-16 pb-12 px-4 flex flex-col items-center relative overflow-hidden" dir="rtl">
       {/* Lively animated background */}
       <div className="absolute inset-0 -z-10 overflow-hidden">
         <motion.div className="absolute inset-0" style={{
@@ -236,14 +238,14 @@ export default function MainHub({
       </div>
 
       {/* coins top */}
-      <div className="absolute top-20 left-4 z-30">
+      <div className="absolute top-4 left-4 z-30">
         <div className="flex items-center gap-1.5 bg-card/80 backdrop-blur border border-primary/40 rounded-full px-3 py-1.5 text-sm font-bold text-primary shadow-[0_0_15px_rgba(234,179,8,0.25)]">
           <Coins size={16} /> <span>{save.coins.toLocaleString()}</span>
         </div>
       </div>
 
       {/* tutorial + options top-right */}
-      <div className="absolute top-20 right-4 z-30 flex gap-2">
+      <div className="absolute top-4 right-4 z-30 flex gap-2">
         <button onClick={() => onNavigate('tutorial')} className="w-10 h-10 bg-card/80 backdrop-blur border border-primary/30 rounded-xl flex items-center justify-center text-foreground hover:bg-primary/15 hover:scale-105 transition-all">
           <HelpCircle size={20} />
         </button>
@@ -442,6 +444,16 @@ export default function MainHub({
               <span className="text-xs font-bold relative z-10">{b.label}</span>
             </motion.button>;
       })}
+      </div>
+
+      {/* site buttons (the site top bar is hidden inside the game) */}
+      <div className="grid grid-cols-2 gap-3 w-full max-w-md z-10 mt-3">
+        <button onClick={() => navigate('/')} className="flex items-center justify-center gap-2 py-3 rounded-2xl border-2 border-border bg-card/70 text-foreground hover:border-primary/50 hover:bg-primary/10 transition-all">
+          <Home size={20} /><span className="text-xs font-bold">الموقع</span>
+        </button>
+        <button onClick={() => window.dispatchEvent(new Event('pd:menu'))} className="flex items-center justify-center gap-2 py-3 rounded-2xl border-2 border-border bg-card/70 text-foreground hover:border-primary/50 hover:bg-primary/10 transition-all">
+          <Menu size={20} /><span className="text-xs font-bold">القائمة</span>
+        </button>
       </div>
 
       {/* floating drops overlay — physics-driven, varied speeds, bounce off buttons & character */}

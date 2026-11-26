@@ -84,6 +84,8 @@ const Header = ({ onHomeClick }) => {
   }, []);
 
   useEffect(() => { setOpen(false); minRef.current = false; setBarMin(false); }, [path]);
+  // Mega Duck hides the top bar; its hub has a button that opens the site menu through this event
+  useEffect(() => { const o = () => setOpen(true); window.addEventListener('pd:menu', o); return () => window.removeEventListener('pd:menu', o); }, []);
 
   const installMode = useInstall();
 
@@ -186,7 +188,7 @@ const Header = ({ onHomeClick }) => {
 
   return (
     <div className="pd">
-      <header className={`pd-top${scrolled ? ' scrolled' : ''}${navHidden && !open ? ' hide' : ''}`} aria-label={t('pd.menu.main')}>
+      <header className={`pd-top${scrolled ? ' scrolled' : ''}${navHidden && !open ? ' hide' : ''}`} style={inGame ? { display: 'none' } : undefined} aria-label={t('pd.menu.main')}>
         <Link to="/" onClick={goHome} className="pd-top-brand" aria-label={t('home.mainTitle')}>
           <span className="pd-logo"><BookLogo /></span>
           <span className="pd-top-name"><EditableText contentKey="header_mainTitle" defaultText={t('home.mainTitle') || 'Portal'} /></span>
