@@ -84,6 +84,8 @@ const FunPageContent = React.memo(() => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [targetCategory, setTargetCategory] = useState(null);
   const [showCertificate, setShowCertificate] = useState(false);
+  const [showResetTexts, setShowResetTexts] = useState(false); // all texts collected: offer to start the texts over
+  const askedResetTextsRef = useRef(false);
   const [showAchievements, setShowAchievements] = useState(false);
   const [secretCode, setSecretCode] = useState('');
   const [showCodeInput, setShowCodeInput] = useState(false);
@@ -126,6 +128,14 @@ const FunPageContent = React.memo(() => {
     setOwnedTexts(newOwned);
     setShowCertificate(false);
     toast.success('تم استلام الشهادة بنجاح!');
+  }, []);
+  const handleResetTexts = useCallback(() => {
+    const kept = inventoryService.resetTexts();
+    setOwnedTexts(kept);
+    if (!kept.some(x => x.text === localStorage.getItem('wornText'))) setWornText(null);
+    setShowAcquiredText(false);
+    setShowResetTexts(false);
+    toast.success('بدأت من جديد! نصوصك اتصفّرت، وإنجازاتك وشهاداتك وعدد النقرات محفوظة');
   }, []);
   const calculateMaxHp = useCallback(stats => {
     return (stats.rarityScore * 10 + 50) * 2;
@@ -393,6 +403,10 @@ const FunPageContent = React.memo(() => {
         }
       } else {
         toast.success(t('fun.maxTextsReached'));
+        if (!askedResetTextsRef.current) {
+          askedResetTextsRef.current = true; // ask once per visit; the inventory's reset stays available
+          setTimeout(() => setShowResetTexts(true), 1600);
+        }
       }
       deathAnimationTimeoutRef.current = setTimeout(() => {
         setIsDying(false);
@@ -423,6 +437,17 @@ const FunPageContent = React.memo(() => {
 
       <MemoAchievementUnlockedCard />
 
+      {showResetTexts && <div className="fixed inset-0 z-[300] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4" dir="rtl" role="dialog" aria-modal="true" aria-labelledby="rt-title">
+        <div className="max-w-md w-full bg-card border border-border/50 rounded-3xl p-6 shadow-2xl text-center">
+          <div className="text-5xl mb-3" aria-hidden="true">🏆</div>
+          <h2 id="rt-title" className="text-xl md:text-2xl font-bold text-card-foreground mb-2">جمعت كل النصوص!</h2>
+          <p className="text-sm md:text-base text-muted-foreground leading-relaxed mb-5">تحب تصفّر النصوص وتبدأ من جديد؟ عدد النقرات ما رح يتأثر، وبتضل محتفظ بإنجازاتك وشهادتينك.</p>
+          <div className="flex flex-col sm:flex-row gap-3">
+            <button type="button" onClick={handleResetTexts} className="flex-1 py-3 rounded-xl font-bold bg-primary text-primary-foreground hover:opacity-90 transition-opacity">نعم، ابدأ من جديد</button>
+            <button type="button" onClick={() => setShowResetTexts(false)} className="flex-1 py-3 rounded-xl font-bold bg-secondary text-secondary-foreground hover:opacity-90 transition-opacity">لا، خليني</button>
+          </div>
+        </div>
+      </div>}
       <React.Suspense fallback={null}>
         <LazyTermsModal isOpen={showTerms} onAgree={handleAgreeTerms} onDecline={handleDeclineTerms} />
         <LazyCertificateModal isOpen={showCertificate} onClose={() => setShowCertificate(false)} onCollect={handleCollectCertificate} isCollected={hasImpossibleText} />

@@ -438,6 +438,21 @@ export const inventoryService = {
     }
   },
 
+  // start the texts over: clears every collected text except the «مستحيل» ones (the two certificates).
+  // Tap count and achievements are not touched. Returns the texts that are kept.
+  resetTexts: () => {
+    const impossible = (TEXT_DATABASE.Impossible && TEXT_DATABASE.Impossible.texts) || [];
+    const kept = inventoryService.getOwnedTexts().filter(t => t.rarity === 'Impossible' || impossible.includes(t.text));
+    try {
+      localStorage.setItem('ownedTexts', JSON.stringify(kept));
+      const worn = localStorage.getItem('wornText');
+      if (worn && !kept.some(t => t.text === worn)) localStorage.removeItem('wornText');
+    } catch (e) {
+      console.error('Failed to reset texts', e);
+    }
+    return kept;
+  },
+
   getTextCount: (textId) => {
     const owned = inventoryService.getOwnedTexts();
     return owned.filter(t => t.text === textId).length;
