@@ -199,6 +199,58 @@ const BotanyPage = () => {
   );
 };
 
+/* Research Methodology Challenge (2026-11-26): a copy of the Botany engine (public/challenge/research.js) with its data
+   (research-data.js): chapter stages (?tab=play) and the past-exam questions (?tab=quiz) */
+let resLoading = null;
+const loadResearch = () => {
+  if (window.pdRes) return Promise.resolve(window.pdRes);
+  if (!resLoading) {
+    resLoading = loadScript('/challenge/research-data.js?v=20261126')
+      .then(() => loadScript('/challenge/research.js?v=20261126'))
+      .then(() => window.pdRes)
+      .catch((e) => { resLoading = null; throw e; });
+  }
+  return resLoading;
+};
+
+const ResearchPage = () => {
+  const { t } = useLanguage();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    window.pdResOnClose = () => { if (alive) navigate('/challenges'); };
+    const q = new URLSearchParams(location.search);
+    const play = (q.get('play') || '').split('.');
+    loadResearch().then((r) => {
+      if (alive && r) r.open({ tab: q.get('tab') === 'quiz' ? 'quiz' : 'play', play: play.length === 2 ? play : undefined });
+    }).catch(() => { if (alive) setFailed(true); });
+    return () => { alive = false; window.pdResOnClose = null; if (window.pdRes) window.pdRes.close(); };
+  }, [location.search]);
+  return (
+    <>
+      <Helmet><title>{t('pd.res.title') + ' | ' + t('home.mainTitle')}</title></Helmet>
+      <div className="min-h-[70vh] pt-28 pb-16 flex flex-col items-center justify-center gap-5 text-center px-4">
+        {failed ? (
+          <>
+            <p className="text-lg text-muted-foreground">{t('pd.challenge.failed')}</p>
+            <div className="flex gap-3">
+              <button className="px-5 py-2.5 rounded-full bg-primary text-primary-foreground font-bold" onClick={() => window.location.reload()}>{t('common.retry')}</button>
+              <button className="px-5 py-2.5 rounded-full border border-border" onClick={() => navigate('/challenges')}>{t('pd.anat.all')}</button>
+            </div>
+          </>
+        ) : (
+          <>
+            <Loader2 className="w-10 h-10 text-primary animate-spin" />
+            <p className="text-muted-foreground">{t('pd.res.loading')}</p>
+          </>
+        )}
+      </div>
+    </>
+  );
+};
+
 /* Mini games (2026-11-19): each lives in /public/games/<id>.js with its data in /games/<id>-data.js,
    opens as a full-screen layer and works offline (sw.js keeps the files). */
 const miniLoading = {};
@@ -289,7 +341,7 @@ const ChallengesPage = () => {
   const { t, language } = useLanguage();
   const navigate = useNavigate();
   const en = language === 'en';
-  const aHub = readHub('pdq_hub'), pHub = readHub('pdg_hub'), bHub = readHub('pdb_hub');
+  const aHub = readHub('pdq_hub'), pHub = readHub('pdg_hub'), bHub = readHub('pdb_hub'), rHub = readHub('pdr_hub');
   const anat = (c) => {
     const co = aHub && aHub.courses && aHub.courses[c];
     if (!co || !co.s) return null;
@@ -309,13 +361,21 @@ const ChallengesPage = () => {
     if (!co || !co.s) return null;
     return { s: co.s, max: co.max, next: co.next, cont: co.next ? () => navigate(`/botany?play=${co.next.ch}.${co.next.l}`) : null, map: () => navigate('/botany'), mapLabel: t('pd.hub.map') };
   })();
+  const research = (() => {
+    const co = rHub && rHub.courses && rHub.courses.res;
+    if (!co || !co.s) return null;
+    return { s: co.s, max: co.max, next: co.next, cont: co.next ? () => navigate(`/research?play=${co.next.ch}.${co.next.l}`) : null, map: () => navigate('/research'), mapLabel: t('pd.hub.map') };
+  })();
   const bRank = bHub && bHub.xp ? `${bHub.ric || ''} ${bHub.rank || ''} · ${bHub.xp} XP` : null;
   const aRank = aHub && aHub.xp ? `${aHub.ric || ''} ${aHub.rank || ''} · ${aHub.xp} XP` : null;
+  const rRank = rHub && rHub.xp ? `${rHub.ric || ''} ${rHub.rank || ''} · ${rHub.xp} XP` : null;
+  // تحدي الفارما first (2026-11-26), then the newer challenges
   const items = [
+    { k: 'pharma', icon: '💊', bg: 'linear-gradient(135deg,#123a2b,#0a2018)', title: t('pd.menu.challenge'), sub: t('pd.hub.pharmaSub'), go: () => navigate('/challenge'), exam: () => navigate('/challenge?exam=1'), p: pharma && pharma.s ? { ...pharma, map: () => navigate('/challenge'), mapLabel: t('pd.hub.mapPharma') } : null, old: pharma && !pharma.s ? pharma : null },
     { k: 'ap1', icon: '🦴', bg: 'linear-gradient(135deg,#3a2a12,#1f170b)', title: t('pd.anat.name1'), sub: t('pd.anat.sub1'), go: () => navigate('/anatomy?c=ap1'), isNew: true, p: anat('ap1'), rank: aRank },
     { k: 'ap2', icon: '🫀', bg: 'linear-gradient(135deg,#3a1220,#200a12)', title: t('pd.anat.name2'), sub: t('pd.anat.sub2'), go: () => navigate('/anatomy?c=ap2'), isNew: true, p: anat('ap2'), rank: aRank },
-    { k: 'bot', icon: '🌿', bg: 'linear-gradient(135deg,#123a1c,#0a2010)', title: t('pd.bot.name'), sub: t('pd.bot.sub'), go: () => navigate('/botany'), quiz: () => navigate('/botany?tab=quiz'), isNew: true, p: botany, rank: bRank },
-    { k: 'pharma', icon: '💊', bg: 'linear-gradient(135deg,#123a2b,#0a2018)', title: t('pd.menu.challenge'), sub: t('pd.hub.pharmaSub'), go: () => navigate('/challenge'), exam: () => navigate('/challenge?exam=1'), p: pharma && pharma.s ? { ...pharma, map: () => navigate('/challenge'), mapLabel: t('pd.hub.mapPharma') } : null, old: pharma && !pharma.s ? pharma : null },
+    { k: 'bot', icon: '🌿', bg: 'linear-gradient(135deg,#123a1c,#0a2010)', title: t('pd.bot.name'), sub: t('pd.bot.sub'), go: () => navigate('/botany'), quiz: () => navigate('/botany?tab=quiz'), quizLabel: t('pd.bot.quiz'), isNew: true, p: botany, rank: bRank },
+    { k: 'res', icon: '🔬', bg: 'linear-gradient(135deg,#1e1a3a,#100d20)', title: t('pd.res.name'), sub: t('pd.res.sub'), go: () => navigate('/research'), quiz: () => navigate('/research?tab=quiz'), quizLabel: t('pd.res.quiz'), isNew: true, p: research, rank: rRank },
   ];
   // one colour per challenge (redesign 2026-11-18): yellow, green, blue
   const LOOK = {
@@ -323,6 +383,7 @@ const ChallengesPage = () => {
     ap2: { c: '#6ee7b7', bd: 'rgba(110,231,183,.3)', bg: 'linear-gradient(160deg, rgba(52,211,153,.2), rgba(8,14,11,.6))', btn: 'linear-gradient(135deg, #34d399, #a3e635)' },
     bot: { c: '#86efac', bd: 'rgba(134,239,172,.3)', bg: 'linear-gradient(160deg, rgba(74,222,128,.16), rgba(8,14,11,.6))', btn: 'linear-gradient(135deg, #86efac, #fde047)' },
     pharma: { c: '#93c5fd', bd: 'rgba(147,197,253,.28)', bg: 'linear-gradient(160deg, rgba(96,165,250,.14), rgba(8,14,11,.6))', btn: '#93c5fd' },
+    res: { c: '#c4b5fd', bd: 'rgba(196,181,253,.3)', bg: 'linear-gradient(160deg, rgba(167,139,250,.15), rgba(8,14,11,.6))', btn: 'linear-gradient(135deg, #c4b5fd, #93c5fd)' },
   };
   return (
     <>
@@ -361,7 +422,7 @@ const ChallengesPage = () => {
                     : !it.p && <button type="button" className="pd-hub-go" style={{ background: L.btn }} onClick={it.go}>▶ {t('pd.hub.play')}</button>}
                   {it.p && <button type="button" className="pd-hub-ghost" onClick={it.p.map}>{it.p.mapLabel}</button>}
                   {it.exam && <button type="button" className="pd-hub-ghost" onClick={it.exam}>📝 {t('pd.hub.exam')}</button>}
-                  {it.quiz && <button type="button" className="pd-hub-ghost" onClick={it.quiz}>📝 {t('pd.bot.quiz')}</button>}
+                  {it.quiz && <button type="button" className="pd-hub-ghost" onClick={it.quiz}>📝 {it.quizLabel}</button>}
                 </div>
               </article>
             );
@@ -730,6 +791,7 @@ function App() {
               <Route path="/challenges" element={<ChallengesPage />} />
               <Route path="/anatomy" element={<AnatomyPage />} />
               <Route path="/botany" element={<BotanyPage />} />
+              <Route path="/research" element={<ResearchPage />} />
               <Route path="/games" element={<GamesPage />} />
               <Route path="/drugs" element={<Suspense fallback={<PageLoading />}><DrugsPage /></Suspense>} />
               <Route path="/drug-of-the-day" element={<MiniGamePage id="dod" />} />
