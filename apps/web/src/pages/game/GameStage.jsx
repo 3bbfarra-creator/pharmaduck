@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { Pause, Play, Volume2, VolumeX, Trophy, Maximize, Minimize, Map as MapIcon } from 'lucide-react';
 import { Helmet } from 'react-helmet';
 import {
-  rollUpgrades, getMonster, getBoss, getStage, RARITY_INFO, RARITY_ORDER,
+  rollUpgrades, WAVE_REWARD_WEIGHTS, boostedUpgradeWeights, getMonster, getBoss, getStage, RARITY_INFO, RARITY_ORDER,
   CAPSULE_DROP_RATES, BOON_NAMES, getCharacter, getWeapon,
   WAVE_CONFIG, NORMAL_WAVE_MODIFIER_POOL, BOSS_WAVE_MODIFIER_POOL, getModifier,
   applyBoonEffects, TUBE_CONFIG, stageDamageMultiplier,
@@ -143,6 +143,7 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
   const [phase, setPhase] = useState('playing');
   const [soundOn, setSoundOn] = useState(true);
   const [choices, setChoices] = useState([]);
+  const [choiceTitle, setChoiceTitle] = useState(null);   // { title, sub } for the stage 11–20 rewards
   const [hud, setHud] = useState({ hp: 100, maxHp: 100, level: 1, xp: 0, xpNext: 5, time: WAVE_CONFIG.waveDuration, kills: 0, coins: 0, wave: 1, wavePhase: 'combat', abilityCd: 0, abilityActive: 0, bossHp: 0, bossMaxHp: 0, roamTimer: 0, bossSpawned: false, modifier: null });
   const [roundInfo, setRoundInfo] = useState({ upgrades: [], tempEffects: [], capsules: [] });
 
@@ -569,6 +570,7 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
       if (twistNow() === 'vines') {
         for (let i = 0; i < 4; i++) { const a = Math.random() * Math.PI * 2, r = rand(160, 460); g.vines.push({ x: g.player.x + Math.cos(a) * r, y: g.player.y + Math.sin(a) * r, r: rand(70, 100) }); }
       }
+      if (stage.id >= 11 && (w === 5 || w === WAVE_CONFIG.totalWaves)) g.pendingReward = w;
       if (stage.twist && stage.twist !== 'none' && (stage.twist === 'chaos' || w === 1)) addText(g.player.x, g.player.y - 60, TWIST_TEXT[twistNow()] || '', stage.accent);
       g.mod = rollModifier(w);
       if (g.mod) {
@@ -1583,11 +1585,22 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
       for (let i = g.tempEffects.length - 1; i >= 0; i--) { const te = g.tempEffects[i]; if (te.permanent) continue; te.time -= dt; if (te.time <= 0) g.tempEffects.splice(i, 1); }
       if (g.shake > 0) g.shake = Math.max(0, g.shake - dt * 30);
 
-      // level up (upgrades persist across all waves of the stage)
-      if (g.pendingLevel) {
+      // stages 11–20: wave 5 and the boss wave open with a choice of 3 high-rarity upgrades (2026-11-26)
+      if (g.pendingReward) {
+        const w = g.pendingReward; g.pendingReward = 0;
+        setChoiceTitle({ title: w === WAVE_CONFIG.totalWaves ? 'مكافأة موجة الزعيم!' : 'مكافأة الموجة 5!', sub: 'اختر ترقية نادرة' });
+        setChoices(rollUpgrades(3, WAVE_REWARD_WEIGHTS));
+        setPhaseBoth('levelup');
+      } else if (g.pendingLevel) {
+        // level up (upgrades persist across all waves of the stage)
         g.pendingLevel = false;
-        const pool = rollUpgrades(3);
-        setChoices(pool);
+        let weights;
+        if (stage.id >= 11 && g.wave >= 5) {   // from wave 5 on, each full bar rolls rarer upgrades
+          g.boostStep = (g.boostStep || 0) + 1;
+          weights = boostedUpgradeWeights(g.boostStep);
+          setChoiceTitle({ title: 'ترقية المستوى!', sub: 'الندرة بتزيد مع كل مستوى ⬆️' + '×' + Math.min(g.boostStep, 5) });
+        } else setChoiceTitle(null);
+        setChoices(rollUpgrades(3, weights));
         setPhaseBoth('levelup');
       }
 
@@ -2599,7 +2612,8 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
       {phase === 'levelup' && (
         <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
           <div className="w-full max-w-2xl">
-            <h2 className="text-3xl font-black text-center gold-gradient-text mb-5">ترقية المستوى!</h2>
+            <h2 className={`text-3xl font-black text-center gold-gradient-text ${choiceTitle ? 'mb-1' : 'mb-5'}`}>{choiceTitle ? choiceTitle.title : 'ترقية المستوى!'}</h2>
+            {choiceTitle && <p className="text-sm font-bold text-center text-amber-300 mb-4">{choiceTitle.sub}</p>}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {choices.map(c => {
                 const ri = RARITY_INFO[c.rarity];

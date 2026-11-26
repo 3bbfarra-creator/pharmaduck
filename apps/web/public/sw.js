@@ -7,7 +7,7 @@
    unregisters itself and reloads the page, so the site behaves as if this file never existed.
    (One visitor can also open https://pharmaduck.com/?nosw to remove it from their own browser.) */
 const KILL = false;
-const VERSION = 'v5';   // v5 (2026-11-26b): fresh challenge scripts (text-order fix) · v2 (2026-11-25): /drugs and its data chunk, /botany · v3 (2026-11-26): /research · v4: /micro
+const VERSION = 'v6';   // v6 (2026-11-26b): Mega Duck stage 11–20 backgrounds · v5 (2026-11-26b): fresh challenge scripts (text-order fix) · v2 (2026-11-25): /drugs and its data chunk, /botany · v3 (2026-11-26): /research · v4: /micro
 
 const PAGES = `pd-pages-${VERSION}`;
 const ASSETS = `pd-assets-${VERSION}`;
@@ -23,7 +23,8 @@ const STATIC_WARM = [
   '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/duck-walk.png',
 ];
 const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js';
-const MEGA_DUCK_BG = Array.from({ length: 10 }, (_, i) => `/game/bg/stage${i + 1}.png`);
+// stages 1–10: PNG artwork; stages 11–20 (2026-11-26): small WebP
+const MEGA_DUCK_BG = Array.from({ length: 20 }, (_, i) => `/game/bg/stage${i + 1}.${i < 10 ? 'png' : 'webp'}`);
 const CDN_HOSTS = ['cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com', 'horizons-cdn.hostinger.com'];
 const NAV_TIMEOUT = 4000;
 // servers often send `Vary: Origin`; a module <script crossorigin> sends Origin and a warm-up fetch does not,

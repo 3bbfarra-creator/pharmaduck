@@ -540,64 +540,74 @@ export const STAGES = [
     bgImage: '/game/bg/stage10.png',
     desc: 'العرش النهائي حيث ينتظر تنين الأمراض.',
   },
-  // ===== 2026-11-26: stages 11–20. No artwork file: GameStage draws the background from bg/accent/theme.
+  // ===== 2026-11-26: stages 11–20. Artwork chosen by Muhammad (WebP); if it fails to load GameStage draws one from bg/accent/theme.
   //       twist = the stage's own rule (GameStage stageTwist) =====
   {
     id: 11, name: 'قاعة الامتحان النهائي', theme: 'exam', bossId: 'b11', twist: 'time_up',
+    bgImage: '/game/bg/stage11.webp',
     monsters: ['cheat_sheet', 'clock_bomb', 'proctor_eye', 'eraser', 'red_pen', 'exam_paper', 'failing_grade'],
     bg: ['#0f1115', '#15171c', '#0b0d10'], accent: '#f59e0b',
     desc: 'كل 45 ثانية «الوقت انتهى» والوحوش بتسرع.',
   },
   {
     id: 12, name: 'عدا مختبر بوتني', theme: 'botany', bossId: 'b12', twist: 'vines',
+    bgImage: '/game/bg/stage12.webp',
     monsters: ['thorn_bush', 'seed_pod', 'fern_guard', 'pollen_cloud', 'flytrap', 'wilted_rose', 'old_tree'],
     bg: ['#07130a', '#0b1a0e', '#06100a'], accent: '#4ade80',
     desc: 'عشب على الأرض بيبطّئك، والنبتة الأم بتزرع وحوش.',
   },
   {
     id: 13, name: 'المكتبة المسكونة', theme: 'library', bossId: 'b13', twist: 'none',
+    bgImage: '/game/bg/stage13.webp',
     monsters: ['flying_book', 'shush_ghost', 'bookworm', 'encyclopedia', 'ink_blot', 'bookmark', 'old_scroll'],
     bg: ['#140d07', '#1a1209', '#0f0a06'], accent: '#a78bfa',
     desc: 'كتب طايرة، وأمين المكتبة بيسكّت قدرتك.',
   },
   {
     id: 14, name: 'الطابق الثالث 7 ونص', theme: 'corridor', bossId: 'b14', twist: 'darkness',
+    bgImage: '/game/bg/stage14.webp',
     monsters: ['corridor_fly', 'shadow_student', 'lost_candle', 'locked_door', 'janitor_mop', 'old_locker', 'stairs_cat'],
     bg: ['#06070a', '#090a0f', '#040508'], accent: '#94a3b8',
     desc: 'الممر معتم وما بتشوف غير حواليك.',
   },
   {
     id: 15, name: 'كافتيريا الكلية', theme: 'cafeteria', bossId: 'b15', twist: 'food',
+    bgImage: '/game/bg/stage15.webp',
     monsters: ['falafel', 'hot_tea', 'hummus_plate', 'shawarma', 'fries', 'cola', 'sandwich'],
     bg: ['#140c06', '#1a1008', '#100a05'], accent: '#f97316',
     desc: 'أكل على الأرض بيشفيك بس بيبطّئك شوي.',
   },
   {
     id: 16, name: 'سيرفر التسجيل', theme: 'server', bossId: 'b16', twist: 'lag',
+    bgImage: '/game/bg/stage16.webp',
     monsters: ['glitch_bug', 'popup_window', 'endless_loading', 'spam_bot', 'captcha', 'tangled_cable', 'hot_server'],
     bg: ['#05101a', '#071421', '#040c14'], accent: '#38bdf8',
     desc: 'لاغ كل شوي: الوحوش بتنقل فجأة.',
   },
   {
     id: 17, name: 'مختبر التحليلية', theme: 'analytical', bossId: 'b17', twist: 'none',
+    bgImage: '/game/bg/stage17.webp',
     monsters: ['red_spot', 'pipette', 'prism', 'tlc_plate', 'solvent_jar', 'burette', 'fine_balance'],
     bg: ['#120a14', '#170c1a', '#0d0710'], accent: '#f472b6',
     desc: 'وحوش ملونة بتنقسم، والعمود بيطلع ألوان.',
   },
   {
     id: 18, name: 'صيدلية الدوام الليلي', theme: 'night_pharmacy', bossId: 'b18', twist: 'none',
+    bgImage: '/game/bg/stage18.webp',
     monsters: ['fake_rx', 'rushed_customer', 'long_receipt', 'ringing_phone', 'expired_med', 'cough_syrup', 'delivery'],
     bg: ['#06110f', '#081613', '#050d0b'], accent: '#22c55e',
     desc: 'زباين ما بيخلصوا، والطابور بيطول.',
   },
   {
     id: 19, name: 'قروب الدفعة', theme: 'group_chat', bossId: 'b19', twist: 'none',
+    bgImage: '/game/bg/stage19.webp',
     monsters: ['spam_msg', 'voice_note', 'sticker', 'gif', 'forwarded_msg', 'group_admin', 'typing_now'],
     bg: ['#0a1012', '#0d1518', '#080c0e'], accent: '#25d366',
     desc: 'إشعارات بتلحقك، والأدمن ممكن يطردك لطرف الخريطة.',
   },
   {
     id: 20, name: 'حفل التخرج', theme: 'graduation', bossId: 'b20', twist: 'chaos',
+    bgImage: '/game/bg/stage20.webp',
     monsters: ['eraser', 'flying_book', 'janitor_mop', 'shawarma', 'spam_bot', 'burette', 'rushed_customer'],
     bg: ['#120f05', '#181406', '#0d0b04'], accent: '#fde68a',
     desc: 'كل الموجات مختلطة، وكل موجة إلها مفاجأة من المراحل اللي قبل.',
@@ -766,24 +776,37 @@ export const UPGRADE_DEFS = [
     } },
 ];
 
-function rollUpgradeRarity() {
-  const roll = Math.random();
+function rollUpgradeRarity(weights = UPGRADE_RARITY_WEIGHTS) {
+  const total = RARITY_ORDER.reduce((s, r) => s + (weights[r] || 0), 0) || 1;
+  const roll = Math.random() * total;
   let acc = 0;
   for (const r of RARITY_ORDER) {
-    acc += UPGRADE_RARITY_WEIGHTS[r] || 0;
+    acc += weights[r] || 0;
     if (roll <= acc) return r;
   }
   return 'common';
 }
 
+// Stages 11–20 (2026-11-26): a choice of 3 high-rarity upgrades at the start of wave 5 and of the boss wave,
+// and from wave 5 on every full XP bar rolls rarer upgrades than the one before (step 1, 2, 3 …)
+export const WAVE_REWARD_WEIGHTS = { unique: 0.65, legendary: 0.35 };
+const BOOSTED_WEIGHTS = [
+  { common: 0.30, uncommon: 0.30, rare: 0.22, unique: 0.13, legendary: 0.05 },
+  { common: 0.15, uncommon: 0.28, rare: 0.30, unique: 0.19, legendary: 0.08 },
+  { common: 0.05, uncommon: 0.22, rare: 0.35, unique: 0.26, legendary: 0.12 },
+  { common: 0,    uncommon: 0.12, rare: 0.35, unique: 0.35, legendary: 0.18 },
+  { common: 0,    uncommon: 0.05, rare: 0.30, unique: 0.40, legendary: 0.25 },
+];
+export const boostedUpgradeWeights = (step) => BOOSTED_WEIGHTS[Math.min(BOOSTED_WEIGHTS.length, Math.max(1, step)) - 1];
+
 // Roll `count` distinct upgrades, each with a random rarity (common→legendary).
-export function rollUpgrades(count = 3) {
+export function rollUpgrades(count = 3, weights = UPGRADE_RARITY_WEIGHTS) {
   const pool = [...UPGRADE_DEFS];
   const result = [];
   for (let i = 0; i < count && pool.length; i++) {
     const idx = Math.floor(Math.random() * pool.length);
     const def = pool.splice(idx, 1)[0];
-    const rarity = rollUpgradeRarity();
+    const rarity = rollUpgradeRarity(weights);
     const variant = def.variants[rarity];
     result.push({
       id: def.id, name: def.name, icon: def.icon, rarity,
