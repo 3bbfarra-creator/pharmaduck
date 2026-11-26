@@ -791,6 +791,10 @@ const FunPageContent = React.memo(() => {
 
         <div className="w-full">
           <MemoInventoryStats ownedCount={collection.owned} totalCount={collection.total} />
+          {/* leaderboard (2026-11-26) */}
+          <button type="button" onClick={() => navigate('/leaderboard?game=pharm')} className="w-full max-w-2xl mx-auto -mt-2 mb-2 flex items-center justify-center gap-2 py-3 rounded-2xl border-2 font-black text-sm transition-transform active:scale-[0.98]" style={{ borderColor: '#B45309', background: '#2A1F00', color: '#FBBF24' }}>
+            <span aria-hidden="true">🏆</span><span>أشطر الصيادلة · ترتيب الدفعة</span>
+          </button>
         </div>
 
         <div className="mt-8">
@@ -867,6 +871,7 @@ const FunPageContent = React.memo(() => {
 FunPageContent.displayName = 'FunPageContent';
 const FunPage = () => {
   useGameMode();   // battery: only the game runs (src/lib/power.js)
+  useEffect(() => () => window.dispatchEvent(new Event('pd:lb-send')), []);   // leaving: the leaderboard gets the new texts
   return <GameStateProvider>
       <FunPageContent />
     </GameStateProvider>;

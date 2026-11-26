@@ -7,7 +7,7 @@
    unregisters itself and reloads the page, so the site behaves as if this file never existed.
    (One visitor can also open https://pharmaduck.com/?nosw to remove it from their own browser.) */
 const KILL = false;
-const VERSION = 'v6';   // v6 (2026-11-26b): Mega Duck stage 11–20 backgrounds · v5 (2026-11-26b): fresh challenge scripts (text-order fix) · v2 (2026-11-25): /drugs and its data chunk, /botany · v3 (2026-11-26): /research · v4: /micro
+const VERSION = 'v7';   // v7 (2026-11-26c): /leaderboard · v6 (2026-11-26b): Mega Duck stage 11–20 backgrounds · v5 (2026-11-26b): fresh challenge scripts (text-order fix) · v2 (2026-11-25): /drugs and its data chunk, /botany · v3 (2026-11-26): /research · v4: /micro
 
 const PAGES = `pd-pages-${VERSION}`;
 const ASSETS = `pd-assets-${VERSION}`;
@@ -15,7 +15,7 @@ const STATIC = `pd-static-${VERSION}`;
 const CDN = `pd-cdn-${VERSION}`;
 const KEEP = [PAGES, ASSETS, STATIC, CDN];
 
-const ROUTES = ['/', '/challenges', '/anatomy', '/botany', '/research', '/micro', '/fun', '/mega-duck', '/dashboard', '/games', '/drug-of-the-day', '/interaction-or-safe', '/busy-pharmacy', '/drugs'];
+const ROUTES = ['/', '/challenges', '/anatomy', '/botany', '/research', '/micro', '/fun', '/mega-duck', '/dashboard', '/games', '/drug-of-the-day', '/interaction-or-safe', '/busy-pharmacy', '/drugs', '/leaderboard'];
 const STATIC_WARM = [
   '/challenge/qbank.js', '/challenge/lessons.js', '/challenge/game.js', '/challenge/anatomy.js', '/challenge/botany.js', '/challenge/botany-data.js', '/challenge/research.js', '/challenge/research-data.js', '/challenge/micro.js', '/challenge/micro-data.js',
   '/games/dod.js', '/games/dod-data.js', '/games/dod-data-1b.js', '/games/dod-data-2.js',

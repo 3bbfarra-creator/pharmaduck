@@ -9,6 +9,7 @@ import Header from './components/Header.jsx';
 import { initGlassTabs } from './lib/glassTabs.js';
 import { MotionConfig } from 'framer-motion';
 import { isLowPower, subscribeLowPower } from './lib/power.js';
+import { startLeaderboardSync } from './lib/leaderboard.js';
 import { PdAmbient, Words } from './components/PdUi.jsx';
 import Footer from './components/Footer.jsx';
 import { FavoritesPanel, NewFilesPanel } from './components/FileCard.jsx';
@@ -22,6 +23,7 @@ const DashboardPage = React.lazy(() => import('./pages/DashboardPage.jsx'));
 const FunPage = React.lazy(() => import('./pages/FunPage.jsx'));
 // «دليل الأدوية» (2026-11-25): the page and its data (src/data/drugs.json) load only when /drugs opens
 const DrugsPage = React.lazy(() => import('./pages/DrugsPage.jsx'));
+const LeaderboardPage = React.lazy(() => import('./pages/LeaderboardPage.jsx'));
 const PageLoading = () => (
   <div className="min-h-[70vh] pt-28 pb-16 flex items-center justify-center">
     <Loader2 className="w-10 h-10 text-primary animate-spin" />
@@ -824,6 +826,8 @@ const PowerMotion = ({ children }) => {
 
 function App() {
   useFluentEmoji();
+  // leaderboard: this device sends its game progress (src/lib/leaderboard.js)
+  useEffect(() => { startLeaderboardSync(); }, []);
   // (2026-11-26) the Horizons edit-mode check that ran every 0.5 s is gone: the site left Horizons
 
   return (
@@ -861,6 +865,7 @@ function App() {
               <Route path="/micro" element={<MicroPage />} />
               <Route path="/games" element={<GamesPage />} />
               <Route path="/drugs" element={<Suspense fallback={<PageLoading />}><DrugsPage /></Suspense>} />
+              <Route path="/leaderboard" element={<Suspense fallback={<PageLoading />}><LeaderboardPage /></Suspense>} />
               <Route path="/drug-of-the-day" element={<MiniGamePage id="dod" />} />
               <Route path="/interaction-or-safe" element={<MiniGamePage id="ddi" />} />
               <Route path="/busy-pharmacy" element={<MiniGamePage id="rush" />} />

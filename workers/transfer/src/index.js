@@ -3,6 +3,8 @@
 //   POST /transfer        {data: "PD1.…"} → {code: "K7M2QX", minutes: 30}   keeps the progress for 30 minutes
 //   POST /transfer/redeem {code: "K7M2QX"} → {data: "PD1.…"}               gives it back once, then deletes it
 // D1 is used (not KV) because KV can take up to a minute to show a new code on another network.
+// Also the leaderboard (2026-11-26): POST /lb/submit and /lb/top, see src/leaderboard.js.
+import { lbSubmit, lbTop } from './leaderboard.js';
 
 const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';   // no 0/O, 1/I/L: easy to read and type
 const TTL = 30 * 60 * 1000;
@@ -52,6 +54,15 @@ export default {
       if (!row) return json(404, { error: 'none' });
       if (now - row.created > TTL) return json(404, { error: 'old' });
       return json(200, { data: row.data });
+    }
+
+    if (path === '/lb/submit' || path === '/lb/top') {
+      try {
+        const [status, out] = await (path === '/lb/submit' ? lbSubmit : lbTop)(body, env, now);
+        return json(status, out);
+      } catch (e) {
+        return json(503, { error: 'lb' });   // table not created yet (schema.sql) or D1 busy
+      }
     }
 
     return json(404, { error: 'route' });

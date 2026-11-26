@@ -52,6 +52,7 @@ export default function MegaDuckPharmaPage() {
     }
     // capsules collected -> convert to boons immediately (already rolled as boons in stage)
     // apply coins, codex, stress, stage unlock, farthest wave & encountered modifiers
+    setTimeout(() => window.dispatchEvent(new Event('pd:lb-send')), 1500);   // leaderboard: send the new progress
     game.applyStageResult({
       coinsEarned: result.coinsEarned || 0,
       killedMonsters: result.killedMonsters || [],

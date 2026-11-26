@@ -1709,3 +1709,7 @@ html.pd-lowpower .pd .gpromo::after, html.pd-lowpower .pd .gp-art span,
 html.pd-lowpower .pd .j-st.open .j-node, html.pd-lowpower .pd .j-node.has-new::after,
 html.pd-lowpower .pd-bfab.on .ring { animation: none !important; }
 html.pd-lowpower *, html.pd-lowpower *::before, html.pd-lowpower *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+
+/* leaderboard (2026-11-26): «ترتيبك» stays above the phone bottom bar */
+.pd-lb-me{bottom:12px}
+@media (max-width:768px){.pd-lb-me{bottom:calc(84px + env(safe-area-inset-bottom))}.pd-lb{padding-bottom:110px!important}}

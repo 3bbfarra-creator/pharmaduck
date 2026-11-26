@@ -1,0 +1,99 @@
+/* Leaderboard (2026-11-26): Mega Duck and «أن تكون صيدلياً», this week and all time.
+   The scores live on each device (localStorage), so the device sends what it has to the same Cloudflare Worker as the
+   short transfer codes (workers/transfer, routes /lb/submit and /lb/top). It sends absolute values, so a device that
+   played offline is counted the next time it is online, and the first visit after this update sends the progress the
+   student already had. Nothing is sent for a device that never played either game.
+   Storage keys read here belong to the games and are only read. The one new key is pdx_lb_id (a random device id). */
+import { getCollectionStats, TEXT_DATABASE } from '@/services/inventoryService.js';
+
+const URL_BASE = (import.meta.env.VITE_TRANSFER_URL || '').trim().replace(/\/+$/, '');
+export const leaderboardReady = !!URL_BASE;
+
+const RARITY_RANK = ['Common', 'Uncommon', 'Rare', 'Unique', 'Epic', 'Legendary', 'Impossible'];
+const read = (k, fallback) => { try { const v = localStorage.getItem(k); return v == null ? fallback : JSON.parse(v); } catch { return fallback; } };
+const readRaw = (k) => { try { return localStorage.getItem(k) || ''; } catch { return ''; } };
+
+export function deviceId() {
+  try {
+    let id = localStorage.getItem('pdx_lb_id');
+    if (!id || !/^[a-z0-9]{16,40}$/.test(id)) {
+      const a = crypto.getRandomValues(new Uint8Array(12));
+      id = Array.from(a, (b) => b.toString(36).padStart(2, '0')).join('').slice(0, 24);
+      localStorage.setItem('pdx_lb_id', id);
+    }
+    return id;
+  } catch { return ''; }
+}
+
+// Mega Duck points = monsters defeated + 1000 for each stage really cleared (boss beaten, not opened by a code)
+export function megaStats(save) {
+  if (!save || typeof save !== 'object') return null;
+  const kills = Object.values(save.monsterKills || {}).reduce((a, b) => a + (Number(b) || 0), 0);
+  const unlocked = save.unlockedStages || [];
+  const fw = save.farthestWave || {};
+  const bosses = (save.codexUnlocked && save.codexUnlocked.bosses) || [];
+  let stage = 0;
+  for (let s = 1; s <= 20; s++) {
+    const beaten = (fw[s] || 0) >= 10 && (unlocked.includes(s + 1) || (s === 20 && bosses.includes('b20')));
+    if (beaten) stage = s;
+  }
+  return { score: kills + stage * 1000, stage, kills, charId: save.equippedCharacter || '' };
+}
+
+export function pharmacistStats() {
+  const owned = read('ownedTexts', []);
+  const texts = getCollectionStats(Array.isArray(owned) ? owned : []).owned;
+  const clicks = parseInt(readRaw('totalClicks') || '0', 10) || 0;
+  const ach = (read('unlocked_achievements', []) || []).length;
+  let best = -1;
+  for (const o of Array.isArray(owned) ? owned : []) {
+    const r = RARITY_RANK.indexOf(o && o.rarity);
+    if (r > best) best = r;
+  }
+  const rare = best >= 0 ? (TEXT_DATABASE[RARITY_RANK[best]] || {}).label || '' : '';
+  return { texts, clicks, ach, rare };
+}
+
+let lastSent = 0;
+export async function submitScores(charLabel) {
+  if (!URL_BASE) return;
+  const now = Date.now();
+  if (now - lastSent < 20000) return;   // the server also ignores repeats within 15 s
+  const md = megaStats(read('mega_duck_save_v1', null));
+  const ph = pharmacistStats();
+  if ((!md || (!md.score && !md.stage)) && !ph.texts && !ph.clicks) return;   // never played: stay off the board
+  const id = deviceId();
+  if (!id) return;
+  lastSent = now;
+  const body = {
+    id, name: readRaw('pdx_name').trim(), gender: readRaw('pdx_gender'),
+    md: md ? { score: md.score, stage: md.stage, char: charLabel ? charLabel(md.charId) : md.charId } : {},
+    ph,
+  };
+  try {
+    await fetch(`${URL_BASE}/lb/submit`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: true });
+  } catch { /* offline: the next visit sends it */ }
+}
+
+export async function fetchBoard(board, period) {
+  if (!URL_BASE) throw new Error('off');
+  const r = await fetch(`${URL_BASE}/lb/top`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ board, period, id: deviceId() }) });
+  if (!r.ok) throw new Error('lb ' + r.status);
+  return r.json();
+}
+
+/* App start: send what this device has (once a few seconds after load, then when the app goes to the background).
+   The character label needs the Mega Duck data, which is loaded only then (it is not in the first download). */
+export function startLeaderboardSync() {
+  if (!URL_BASE || typeof window === 'undefined' || window.__pdLb) return;
+  window.__pdLb = true;
+  const send = () => {
+    if (!navigator.onLine) return;
+    import('@/pages/game/data/gameData.js')
+      .then((m) => submitScores((id) => { const c = m.getCharacter(id); return c ? `${c.emoji} ${c.name}` : ''; }))
+      .catch(() => submitScores());
+  };
+  setTimeout(send, 6000);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) send(); });
+  window.addEventListener('pd:lb-send', send);   // a game just saved new progress
+}

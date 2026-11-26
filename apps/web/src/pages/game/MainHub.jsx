@@ -446,6 +446,11 @@ export default function MainHub({
       })}
       </div>
 
+      {/* leaderboard (2026-11-26) */}
+      <button onClick={() => navigate('/leaderboard?game=mega')} className="w-full max-w-md z-10 mt-3 flex items-center justify-center gap-2 py-3 rounded-2xl border-2 font-black text-sm transition-all hover:scale-[1.01]" style={{ borderColor: '#A16207', background: 'linear-gradient(90deg, #1F1A07, #2A2208)', color: '#FACC15' }}>
+        <span aria-hidden="true">🏆</span><span>المتصدرين</span>
+      </button>
+
       {/* site buttons (the site top bar is hidden inside the game) */}
       <div className="grid grid-cols-2 gap-3 w-full max-w-md z-10 mt-3">
         <button onClick={() => navigate('/')} className="flex items-center justify-center gap-2 py-3 rounded-2xl border-2 border-border bg-card/70 text-foreground hover:border-primary/50 hover:bg-primary/10 transition-all">

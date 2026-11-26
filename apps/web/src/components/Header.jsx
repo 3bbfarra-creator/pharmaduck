@@ -10,6 +10,7 @@ import { drTitle, saveGender } from '@/lib/gender';
 import { BookLogo, ArrowBack } from './PdUi';
 import { useInstall, promptInstall } from '@/lib/utils';
 import ProgressTransfer from './ProgressTransfer';
+import MegaDuckGate, { megaDuckOpen } from './MegaDuckGate';
 
 /* Header (redesign 2026-11-18, approved prototype): a bar along the top with the logo, the main pages as pill
    links (desktop), «ثبّت التطبيق» when the browser can install it, and the menu button. It hides while
@@ -49,6 +50,7 @@ const Header = ({ onHomeClick }) => {
   const [chickVisible, setChickVisible, trackAction] = useChickState();
   const [open, setOpen] = useState(false);
   const [moveOpen, setMoveOpen] = useState(false); // «نقل تقدمي»: move game progress between the browser and the installed app
+  const [gateOpen, setGateOpen] = useState(false); // Mega Duck from the menu: conditions + quick steps (2026-11-26)
   const [scrolled, setScrolled] = useState(false);
   const [navHidden, setNavHidden] = useState(false);
   const [barMin, setBarMin] = useState(false); // phones: the bottom bar folds into a small capsule while scrolling down
@@ -167,6 +169,9 @@ const Header = ({ onHomeClick }) => {
     { key: 'challenges', icon: '🏆', Icon: Trophy, label: t('pd.menu.challenges'), tip: t('pd.menu.challenges'), sub: t('pd.menu.challengesSub'), onClick: openChallenge, current: ['/challenges', '/challenge', '/anatomy', '/botany', '/research', '/micro'].includes(path), isNew: true },
     { key: 'games', icon: '🎮', Icon: Gamepad2, label: language === 'en' ? 'Games' : 'الألعاب', tip: language === 'en' ? 'Games' : 'الألعاب', sub: language === 'en' ? 'Daily drug puzzle and more' : 'دواء اليوم وألعاب صيدلة جديدة', to: '/games', current: GAME_PATHS.includes(path), isNew: true },
     { key: 'fun', icon: '💊', Icon: Pill, label: <EditableText contentKey="header_nav_fun" defaultText={t('common.fun') || 'Fun'} />, tip: t('common.fun'), sub: t('pd.menu.funSub'), to: '/fun', current: path === '/fun' },
+    // 2026-11-26: Mega Duck (same conditions as the giant-duck button; the sheet explains them) and the leaderboard
+    { key: 'mega', icon: '🦆', label: 'Mega Duck', tip: 'Mega Duck', sub: language === 'en' ? 'The big duck game' : 'لعبة البطة العملاقة', onClick: () => { setOpen(false); if (megaDuckOpen()) navigate('/mega-duck'); else setGateOpen(true); }, current: path.startsWith('/mega-duck') },
+    { key: 'lb', icon: '🥇', label: language === 'en' ? 'Leaderboard' : 'المتصدرين', tip: language === 'en' ? 'Leaderboard' : 'المتصدرين', sub: language === 'en' ? 'Mega Duck and the pharmacist game' : 'Mega Duck وأن تكون صيدلياً', to: '/leaderboard', current: path === '/leaderboard', isNew: true },
     { key: 'dash', icon: '🎛️', Icon: LayoutDashboard, label: <EditableText contentKey="header_nav_dashboard" defaultText={t('common.dashboard') || 'Dashboard'} />, tip: t('common.dashboard'), sub: t('pd.menu.dashSub'), to: '/dashboard', current: path === '/dashboard' },
     { key: 'move', icon: '📲', label: language === 'en' ? 'Move my progress' : 'نقل تقدمي', tip: language === 'en' ? 'Move my progress' : 'نقل تقدمي', sub: language === 'en' ? 'Browser ⇄ app, all game progress' : 'بين المتصفح والتطبيق، تقدم كل الألعاب', onClick: () => { setOpen(false); setMoveOpen(true); } },
   ];
@@ -297,6 +302,7 @@ const Header = ({ onHomeClick }) => {
         </nav>
       )}
       <ProgressTransfer open={moveOpen} onClose={() => setMoveOpen(false)} />
+      <MegaDuckGate open={gateOpen} onClose={() => setGateOpen(false)} />
     </div>
   );
 };

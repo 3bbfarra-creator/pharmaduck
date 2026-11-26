@@ -4,3 +4,28 @@ CREATE TABLE IF NOT EXISTS transfers (
   created INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS transfers_created ON transfers (created);
+
+-- Leaderboard (2026-11-26): one row per device (a random id kept on the device). All-time values only go up;
+-- *_base = the value when this week started, so this week = value - base.
+CREATE TABLE IF NOT EXISTS lb_players (
+  id             TEXT PRIMARY KEY,
+  name           TEXT NOT NULL DEFAULT '',
+  gender         TEXT NOT NULL DEFAULT '',
+  updated        INTEGER NOT NULL,
+  week           INTEGER NOT NULL,
+  md_score       INTEGER NOT NULL DEFAULT 0,
+  md_stage       INTEGER NOT NULL DEFAULT 0,
+  md_char        TEXT NOT NULL DEFAULT '',
+  md_base        INTEGER NOT NULL DEFAULT 0,
+  ph_texts       INTEGER NOT NULL DEFAULT 0,
+  ph_clicks      INTEGER NOT NULL DEFAULT 0,
+  ph_ach         INTEGER NOT NULL DEFAULT 0,
+  ph_rare        TEXT NOT NULL DEFAULT '',
+  ph_texts_base  INTEGER NOT NULL DEFAULT 0,
+  ph_clicks_base INTEGER NOT NULL DEFAULT 0,
+  ph_ach_base    INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS lb_md ON lb_players (md_score);
+CREATE INDEX IF NOT EXISTS lb_texts ON lb_players (ph_texts);
+CREATE INDEX IF NOT EXISTS lb_clicks ON lb_players (ph_clicks);
+CREATE INDEX IF NOT EXISTS lb_ach ON lb_players (ph_ach);
