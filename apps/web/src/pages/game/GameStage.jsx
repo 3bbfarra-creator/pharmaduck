@@ -192,6 +192,7 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
     // static AI-generated background artwork — one distinct image per stage,
     // loaded once and reused every run (no procedural/per-run generation)
     const stageBgImg = new Image();
+    stageBgImg.onerror = () => { stageBgImg.bad = true; };   // missing artwork: the drawn background below
     if (stage.bgImage) stageBgImg.src = stage.bgImage;
     // stages 11–20 have no artwork file: their background is drawn once from the stage colours and theme (2026-11-26)
     let drawnBg = null;
@@ -1820,7 +1821,7 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
         if (ir > sr) { dh = H; dw = H * ir; dx = (W - dw) / 2; dy = 0; }
         else { dw = W; dh = W / ir; dx = 0; dy = (H - dh) / 2; }
         ctx.drawImage(stageBgImg, dx, dy, dw, dh);
-      } else if (!stage.bgImage) {
+      } else if (!stage.bgImage || stageBgImg.bad) {
         ctx.drawImage(drawStageBg(W, H), 0, 0);
       } else {
         ctx.fillStyle = '#000000';

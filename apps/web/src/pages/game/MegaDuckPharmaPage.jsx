@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet';
 import { useGameMode } from '@/lib/power.js';
@@ -12,7 +12,7 @@ import CodexScreen from './screens/CodexScreen.jsx';
 import GearScreen from './screens/GearScreen.jsx';
 import ShopScreen from './screens/ShopScreen.jsx';
 import OptionsScreen from './screens/OptionsScreen.jsx';
-import { useGameSave } from './useGameSave.js';
+import { useGameSave, takeTextUnlocks } from './useGameSave.js';
 import { getCharacter, getWeapon } from './data/gameData.js';
 import { toast } from 'sonner';
 
@@ -20,6 +20,11 @@ export default function MegaDuckPharmaPage() {
   useGameMode();   // battery: only the game runs (src/lib/power.js)
   const navigate = useNavigate();
   const game = useGameSave();
+  // characters / weapons opened by texts collected in «أن تكون صيدلياً» since the last visit
+  useEffect(() => {
+    const names = [...new Set(takeTextUnlocks())];
+    if (names.length) toast.success('🔓 فتحت من «أن تكون صيدلياً»: ' + names.join('، '), { duration: 6000 });
+  }, []);
   const [screen, setScreen] = useState('hub'); // hub | stageSelect | playing | characters | weapons | codex | gear | shop | options | tutorial
   const [activeStage, setActiveStage] = useState(null);
 

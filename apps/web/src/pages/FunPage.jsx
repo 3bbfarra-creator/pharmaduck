@@ -14,6 +14,7 @@ import { getRandomDisappearanceEffect } from '@/utils/game/DuckDisappearanceEffe
 import FooterNotices from '@/components/FooterNotices.jsx';
 import AnimatedDuck from '@/components/AnimatedDuck.jsx';
 import { useGameMode } from '@/lib/power.js';
+import { megaIdForText } from '@/lib/megaTextUnlocks.js';
 import AnimatedChick from '@/components/AnimatedChick.jsx';
 import InventorySidebar from '@/components/InventorySidebar.jsx';
 import TutorialButton from '@/components/TutorialButton.jsx';
@@ -395,6 +396,10 @@ const FunPageContent = React.memo(() => {
         if (inventoryService.canAcquireText(text)) {
           const newOwned = inventoryService.incrementTextCount(text, rarity);
           setOwnedTexts(newOwned);
+          // Mega Duck link: the first copy of these texts opens the character / weapon of the same name there
+          if (megaIdForText(text) && newOwned.filter(o => o.text === text).length === 1) {
+            setTimeout(() => toast.success(`🦆 فتحت «${text}» بلعبة Mega Duck!`, { duration: 6000 }), 900);
+          }
           setAcquiredText({
             text,
             rarity

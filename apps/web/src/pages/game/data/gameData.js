@@ -4,6 +4,8 @@
  * upgrades, capsules, boons, consumables, prices. Edit values here to rebalance.
  */
 
+import { MEGA_TEXT_UNLOCKS } from '@/lib/megaTextUnlocks.js';
+
 // ---------------- Rarity metadata ----------------
 export const RARITY_ORDER = ['common', 'uncommon', 'rare', 'unique', 'legendary'];
 
@@ -280,6 +282,9 @@ export const WEAPONS = [
   { id: 'sticker_vacuum',name: 'شفاطة ستيكرات',  price: 0,    icon: '🧲', desc: 'بتشفط الوحوش القريبة، ومدى جمع الجوائز أكبر.', effect: 'vacuum', locked: false, unlockStage: 15, magnetBonus: 45 },
   { id: 'chromatography',name: 'Chromatography',  price: 0,    icon: '🌈', desc: 'بتنقسم لـ3 ألوان: حرق، إبطاء، سم.', effect: 'chroma', locked: false, unlockStage: 17 },
 ];
+
+// the «أن تكون صيدلياً» text that also opens each new character / weapon (src/lib/megaTextUnlocks.js)
+for (const item of [...CHARACTERS, ...WEAPONS]) if (MEGA_TEXT_UNLOCKS[item.id]) item.textUnlock = MEGA_TEXT_UNLOCKS[item.id];
 
 // ---------------- Monsters (global pool) ----------------
 // behaviors: melee, ranged, charge, split, heal, explode

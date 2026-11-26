@@ -57,6 +57,9 @@ export default function WeaponsScreen({ save, buyWeapon, equipWeapon, onBack }) 
                 <p className="text-xs text-muted-foreground">{w.desc}</p>
               </div>
             </div>
+            {!owned && w.textUnlock && (
+              <p className="text-xs text-amber-500 font-bold mb-2 text-center">🔓 أو اجمع نص «{w.textUnlock}» بلعبة أن تكون صيدلياً</p>
+            )}
             {owned ? (
               equipped ? <PrimaryButton disabled>مجهّز حالياً</PrimaryButton>
               : <PrimaryButton onClick={() => { equipWeapon(w.id); toast.success('تم تجهيز ' + w.name); }}>تجهيز</PrimaryButton>

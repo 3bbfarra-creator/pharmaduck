@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { CHARACTERS, WEAPONS, STAGES, MONSTERS, BOSSES, WAVE_MODIFIERS, UPGRADE_DEFS, RARITY_ORDER, BOON_NAMES, STRESS_PER_ROUND, generateBoonEffects, TUBE_CONFIG, BOON_SLOT_COSTS, MAX_BOON_SLOTS } from './data/gameData.js';
+import { ownedPharmacistTexts } from '@/lib/megaTextUnlocks.js';
 import { inventoryService } from '@/services/inventoryService.js';
 
 // Map character id -> Fun-page achievement track type
@@ -36,6 +37,10 @@ function countLegendaryEquipped(equippedBoons, boons) {
 }
 
 const SAVE_KEY = 'mega_duck_save_v1';
+
+// names opened by «أن تكون صيدلياً» texts in the last load; the page shows them once (takeTextUnlocks)
+const textUnlockedNow = [];
+export function takeTextUnlocks() { return textUnlockedNow.splice(0); }
 
 function defaultSave() {
   return {
@@ -76,8 +81,7 @@ function defaultSave() {
 function loadSave() {
   try {
     const raw = localStorage.getItem(SAVE_KEY);
-    if (!raw) return defaultSave();
-    const parsed = JSON.parse(raw);
+    const parsed = raw ? JSON.parse(raw) : {};   // a first visit still gets the «أن تكون صيدلياً» link below
     const merged = { ...defaultSave(), ...parsed,
       consumables: { ...defaultSave().consumables, ...(parsed.consumables || {}) },
       activeBuffs: { ...defaultSave().activeBuffs, ...(parsed.activeBuffs || {}) },
@@ -103,6 +107,20 @@ function loadSave() {
     // (before, clearing stage 10 could not open a stage past the last one)
     if ((merged.codexUnlocked.bosses || []).includes('b10') && !merged.unlockedStages.includes(11)) {
       merged.unlockedStages = [...merged.unlockedStages, 11];
+    }
+    // «أن تكون صيدلياً» link: a collected text opens the Mega Duck character / weapon of the same name
+    const texts = ownedPharmacistTexts();
+    const newChars = CHARACTERS.filter(c => c.textUnlock && texts.has(c.textUnlock) && !merged.ownedCharacters.includes(c.id));
+    const newWeapons = WEAPONS.filter(w => w.textUnlock && texts.has(w.textUnlock) && !merged.ownedWeapons.includes(w.id));
+    if (newChars.length || newWeapons.length) {
+      merged.ownedCharacters = [...merged.ownedCharacters, ...newChars.map(c => c.id)];
+      merged.ownedWeapons = [...merged.ownedWeapons, ...newWeapons.map(w => w.id)];
+      merged.codexUnlocked = {
+        ...merged.codexUnlocked,
+        characters: [...new Set([...(merged.codexUnlocked.characters || []), ...newChars.map(c => c.id)])],
+        weapons: [...new Set([...(merged.codexUnlocked.weapons || []), ...newWeapons.map(w => w.id)])],
+      };
+      textUnlockedNow.push(...newChars.map(c => c.emoji + ' ' + c.name), ...newWeapons.map(w => w.icon + ' ' + w.name));
     }
     // Sanitize equipped boons (drop ids that no longer exist, respect slot count)
     merged.equippedBoons = (merged.equippedBoons || []).filter(id => merged.boons.find(b => b.id === id)).slice(0, merged.boonSlots || 1);

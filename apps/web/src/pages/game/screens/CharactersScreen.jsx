@@ -95,6 +95,9 @@ export default function CharactersScreen({ save, buyCharacter, equipCharacter, o
                 </>
               )}
             </div>
+            {!owned && c.textUnlock && (
+              <p className="text-xs text-amber-500 font-bold mb-2 text-center">🔓 أو اجمع نص «{c.textUnlock}» بلعبة أن تكون صيدلياً</p>
+            )}
             {owned ? (
               equipped ? (
                 <PrimaryButton disabled>مجهّزة حالياً</PrimaryButton>
