@@ -28,6 +28,11 @@ const MemoInventoryStats = React.memo(InventoryStats);
 const MemoTutorialButton = React.memo(TutorialButton);
 const MemoAchievementUnlockedCard = React.memo(AchievementUnlockedCard);
 const MemoInventorySidebar = React.memo(InventorySidebar);
+// every standard text owned at least once and the «الصيدلي الجامد» certificate collected
+const isCollectionComplete = () => {
+  const owned = new Set(inventoryService.getOwnedTexts().map(x => x.text));
+  return owned.has('الصيدلي الجامد') && Object.entries(TEXT_DATABASE).filter(([key]) => key !== 'Impossible').every(([, d]) => d.texts.every(x => owned.has(x)));
+};
 const getRandomTextEffect = () => {
   const colorClasses = ['text-gold-glow', 'text-green-glow', 'text-blue-glow', 'text-pink-glow'];
   const animations = ['animate-custom-bounce', 'animate-custom-pulse', 'animate-custom-shimmer'];
@@ -123,20 +128,6 @@ const FunPageContent = React.memo(() => {
       setShowCertificate(true);
     }
   }, [uniqueStandardOwnedTextsCount, standardTextsCount, hasImpossibleText, showCertificate]);
-  // the start-over offer appears once every standard text has been collected at least once (and the certificate is
-  // taken), not only when every text reached its 5-copy cap: before this fix most players never saw it (2026-11-26)
-  const allStandardCollected = useMemo(() => {
-    const owned = new Set(ownedTexts.map(x => x.text));
-    return Object.entries(TEXT_DATABASE).filter(([key]) => key !== 'Impossible').every(([, d]) => d.texts.every(x => owned.has(x)));
-  }, [ownedTexts]);
-  useEffect(() => {
-    if (!allStandardCollected || !hasImpossibleText || showCertificate || showTerms || askedResetTextsRef.current) return;
-    const id = setTimeout(() => {
-      askedResetTextsRef.current = true; // ask once per visit; the inventory's reset stays available
-      setShowResetTexts(true);
-    }, 1600);
-    return () => clearTimeout(id);
-  }, [allStandardCollected, hasImpossibleText, showCertificate, showTerms]);
   const handleCollectCertificate = useCallback(() => {
     const newOwned = inventoryService.addOwnedText('الصيدلي الجامد', 'Impossible');
     setOwnedTexts(newOwned);
@@ -417,10 +408,12 @@ const FunPageContent = React.memo(() => {
         }
       } else {
         toast.success(t('fun.maxTextsReached'));
-        if (!askedResetTextsRef.current) {
-          askedResetTextsRef.current = true; // ask once per visit; the inventory's reset stays available
-          setTimeout(() => setShowResetTexts(true), 1600);
-        }
+      }
+      // start-over offer: once every standard text was collected at least once (certificate taken) or every text is at
+      // its 5-copy cap. Shown only here, after a duck dies, while taps are ignored until the respawn (2026-11-26)
+      if (!askedResetTextsRef.current && !showCertificate && (!result || isCollectionComplete())) {
+        askedResetTextsRef.current = true; // ask once per visit; the inventory's reset stays available
+        setTimeout(() => setShowResetTexts(true), 1600);
       }
       deathAnimationTimeoutRef.current = setTimeout(() => {
         setIsDying(false);
@@ -442,7 +435,7 @@ const FunPageContent = React.memo(() => {
         setTimeout(() => setIsRespawning(false), 600);
       }, 3500);
     }
-  }, [isDead, isDying, showTerms, isRespawning, currentHealth, wornText, t, calculateMaxHp, removeParticle]);
+  }, [isDead, isDying, showTerms, isRespawning, currentHealth, wornText, t, calculateMaxHp, removeParticle, showCertificate]);
   const healthPercentage = Math.max(0, Math.min(100, currentHealth / maxHealth * 100));
   return <>
       <Helmet>
