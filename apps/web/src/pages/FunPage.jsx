@@ -123,6 +123,20 @@ const FunPageContent = React.memo(() => {
       setShowCertificate(true);
     }
   }, [uniqueStandardOwnedTextsCount, standardTextsCount, hasImpossibleText, showCertificate]);
+  // the start-over offer appears once every standard text has been collected at least once (and the certificate is
+  // taken), not only when every text reached its 5-copy cap: before this fix most players never saw it (2026-11-26)
+  const allStandardCollected = useMemo(() => {
+    const owned = new Set(ownedTexts.map(x => x.text));
+    return Object.entries(TEXT_DATABASE).filter(([key]) => key !== 'Impossible').every(([, d]) => d.texts.every(x => owned.has(x)));
+  }, [ownedTexts]);
+  useEffect(() => {
+    if (!allStandardCollected || !hasImpossibleText || showCertificate || showTerms || askedResetTextsRef.current) return;
+    const id = setTimeout(() => {
+      askedResetTextsRef.current = true; // ask once per visit; the inventory's reset stays available
+      setShowResetTexts(true);
+    }, 1600);
+    return () => clearTimeout(id);
+  }, [allStandardCollected, hasImpossibleText, showCertificate, showTerms]);
   const handleCollectCertificate = useCallback(() => {
     const newOwned = inventoryService.addOwnedText('الصيدلي الجامد', 'Impossible');
     setOwnedTexts(newOwned);
