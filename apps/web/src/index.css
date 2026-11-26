@@ -1639,3 +1639,44 @@ html.pd-light .dg-sheet-grip { background: rgba(11,42,28,.18); }
 html.pd-light .dg-sug { border-top-color: rgba(11,42,28,.1); }
 html.pd-light .dg-sug-i:hover, html.pd-light .dg-sug-i:focus-visible { background: rgba(5,150,105,.1); }
 @media (min-width: 1081px), (max-width: 768px) { .sm-item.mm-dup { display: none; } }
+
+/* ===== glass tab bars (2026-11-26): a dark pill slides behind the active tab. Header links, offline tabs,
+   progress-transfer tabs (via lib/glassTabs.js) and the semester tabs (.pd-seg, its own <i> pill) ===== */
+.pd .gt { position: relative; isolation: isolate; gap: 2px; padding: 5px; border-radius: 999px;
+  background: rgba(255,255,255,.09); border: 1px solid rgba(255,255,255,.16);
+  -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.3), inset 0 -1px 0 rgba(255,255,255,.06), 0 12px 30px -16px rgba(0,0,0,.55); }
+.pd .gt::before { content: ''; position: absolute; left: 0; top: 0; z-index: -1; width: var(--gw, 0); height: var(--gh, 0);
+  transform: translate(var(--gx, 0), var(--gy, 0)); border-radius: 999px; opacity: 0;
+  background: linear-gradient(180deg, #14231b, #07100b); box-shadow: 0 0 0 1px rgba(110,231,183,.4), 0 8px 18px -8px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.14);
+  transition: transform .55s cubic-bezier(.34,1.5,.5,1), width .55s cubic-bezier(.34,1.5,.5,1), height .3s ease, opacity .25s ease; }
+.pd .gt.gt-ready::before { opacity: 1; }
+.pd .gt.gt .pd-top-link.pd-top-link, .pd .gt.gt > button { background: transparent !important; background-image: none !important; border-color: transparent !important; box-shadow: none !important; -webkit-backdrop-filter: none; backdrop-filter: none;
+  color: rgba(232,245,238,.78) !important; font-weight: 600; transition: color .3s ease; }
+.pd .gt.gt .pd-top-link.pd-top-link:hover, .pd .gt.gt > button:hover { color: #fff !important; }
+.pd .gt.gt .pd-top-link.pd-top-link.on, .pd .gt.gt > button.on, .pd .gt.gt > button[aria-selected="true"], .pd .gt.gt .pd-top-link.pd-top-link[aria-current="page"] { color: #fff !important; }
+.pd .gt .pd-top-link svg { flex: none; opacity: .9; }
+.pd .gt .pd-top-link b { background: rgba(52,211,153,.22); color: #A7F3D0; }
+html.pd-light .pd .gt { background: rgba(255,255,255,.55); border-color: rgba(255,255,255,.85); box-shadow: inset 0 1px 0 #fff, inset 0 -1px 0 rgba(11,42,28,.05), 0 14px 32px -18px rgba(16,90,60,.4); }
+html.pd-light .pd .gt::before { background: linear-gradient(180deg, #1a211d, #0b100d); box-shadow: 0 8px 18px -8px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.12); }
+html.pd-light .pd .gt.gt .pd-top-link.pd-top-link, html.pd-light .pd .gt.gt > button { color: #2b3a32 !important; }
+html.pd-light .pd .gt.gt .pd-top-link.pd-top-link:hover, html.pd-light .pd .gt.gt > button:hover { color: #000 !important; }
+html.pd-light .pd .gt.gt .pd-top-link.pd-top-link.on, html.pd-light .pd .gt.gt > button.on, html.pd-light .pd .gt.gt > button[aria-selected="true"], html.pd-light .pd .gt.gt .pd-top-link.pd-top-link[aria-current="page"] { color: #fff !important; }
+/* the progress-transfer sheet sits outside .pd */
+.pt-tabs.gt { position: relative; isolation: isolate; gap: 2px; padding: 5px; background: rgba(255,255,255,.09); border: 1px solid rgba(255,255,255,.16); box-shadow: inset 0 1px 0 rgba(255,255,255,.3); }
+.pt-tabs.gt::before { content: ''; position: absolute; left: 0; top: 0; z-index: -1; width: var(--gw, 0); height: var(--gh, 0); transform: translate(var(--gx, 0), var(--gy, 0)); border-radius: 999px; opacity: 0; background: linear-gradient(180deg, #14231b, #07100b); box-shadow: 0 0 0 1px rgba(110,231,183,.4), 0 8px 18px -8px rgba(0,0,0,.7); transition: transform .55s cubic-bezier(.34,1.5,.5,1), width .55s cubic-bezier(.34,1.5,.5,1), opacity .25s; }
+.pt-tabs.gt.gt-ready::before { opacity: 1; }
+.pt-tabs.gt button, .pt-tabs.gt button.on { background: transparent !important; color: inherit; opacity: .75; }
+.pt-tabs.gt button.on { opacity: 1; color: #fff !important; }
+html.pd-light .pt-tabs.gt { background: rgba(255,255,255,.6); border-color: rgba(11,42,28,.12); }
+html.pd-light .pt-tabs.gt::before { background: linear-gradient(180deg, #1a211d, #0b100d); }
+/* semester tabs: same glass bar, the existing sliding <i> becomes the dark pill with a spring */
+.pd .pd-seg { background: rgba(255,255,255,.09); border-color: rgba(255,255,255,.16); -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5); box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 12px 30px -16px rgba(0,0,0,.55); }
+.pd .pd-seg > i { background: linear-gradient(180deg, #14231b, #07100b); box-shadow: 0 0 0 1px rgba(110,231,183,.4), 0 8px 18px -8px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.14); transition: transform .55s cubic-bezier(.34,1.5,.5,1); }
+.pd .pd-seg button { color: rgba(232,245,238,.78); }
+.pd .pd-seg button[aria-selected="true"] { color: #fff; }
+html.pd-light .pd .pd-seg { background: rgba(255,255,255,.55); border-color: rgba(255,255,255,.85); box-shadow: inset 0 1px 0 #fff, 0 14px 32px -18px rgba(16,90,60,.4); }
+html.pd-light .pd .pd-seg > i { background: linear-gradient(180deg, #1a211d, #0b100d); }
+html.pd-light .pd .pd-seg button { color: #2b3a32; }
+html.pd-light .pd .pd-seg button[aria-selected="true"] { color: #fff; }
+@media (prefers-reduced-motion: reduce) { .pd .gt::before, .pt-tabs.gt::before { transition: none; } }

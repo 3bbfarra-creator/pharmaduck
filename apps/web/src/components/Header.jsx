@@ -201,7 +201,7 @@ const Header = ({ onHomeClick }) => {
           <nav className="pd-top-links" aria-label={t('pd.menu.pages')}>
             {['home', 'challenges', 'fun', 'games', 'drugs'].map((k) => items.find((it) => it.key === k)).filter(Boolean).map((it) => {
               const cls = `pd-top-link${it.current ? ' on' : ''}`;
-              const inner = <>{it.tip}{it.count ? <b>{it.count}</b> : null}</>;
+              const inner = <>{it.Icon ? <it.Icon size={16} strokeWidth={2} aria-hidden="true" /> : null}{it.tip}{it.count ? <b>{it.count}</b> : null}</>;
               return it.to
                 ? <Link key={it.key} to={it.to} onClick={it.onClick} className={cls} aria-current={it.current ? 'page' : undefined}>{inner}</Link>
                 : <button key={it.key} type="button" onClick={it.onClick} className={cls} aria-current={it.current ? 'page' : undefined}>{inner}</button>;

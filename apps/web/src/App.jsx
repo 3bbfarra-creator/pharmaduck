@@ -6,6 +6,7 @@ import { Helmet } from 'react-helmet';
 import ScrollToTop from './components/ScrollToTop.jsx';
 import HomePage, { ThemeToggle } from './pages/HomePage.jsx';
 import Header from './components/Header.jsx';
+import { initGlassTabs } from './lib/glassTabs.js';
 import { PdAmbient, Words } from './components/PdUi.jsx';
 import Footer from './components/Footer.jsx';
 import { FavoritesPanel, NewFilesPanel } from './components/FileCard.jsx';
@@ -610,6 +611,7 @@ class ChunkGate extends React.Component {
 /* The side-rail lane (body.pd-rail-on) must follow the route, not only the first page load:
    going Home -> /mega-duck by link kept the lane, which left a blank strip beside the game hub. */
 function RailLane() {
+  useEffect(() => { initGlassTabs(); }, []);
   const { pathname } = useLocation();
   useEffect(() => {
     document.body.classList.toggle('pd-rail-on', !pathname.startsWith('/mega-duck'));
