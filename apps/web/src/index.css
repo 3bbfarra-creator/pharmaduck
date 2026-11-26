@@ -1681,3 +1681,10 @@ html.pd-light .pd .pd-seg > i { background: linear-gradient(180deg, #1a211d, #0b
 html.pd-light .pd .pd-seg button { color: #2b3a32; }
 html.pd-light .pd .pd-seg button[aria-selected="true"] { color: #fff; }
 @media (prefers-reduced-motion: reduce) { .pd .gt::before, .pt-tabs.gt::before { transition: none; } }
+
+/* panels that cover the page hide the site bars (the bars would otherwise show over the panel) */
+body.pd-panel-open .pd .pd-top, body.pd-panel-open .pd-bnav { opacity: 0 !important; pointer-events: none !important; }
+/* «مستحيل» rarity is white: in light mode it vanished on the white card, so it turns dark there */
+html.pd-light [class~="text-[#FFFFFF]"] { color: #0f172a !important; filter: none !important; text-shadow: 0 0 10px rgba(15,23,42,.25); }
+html.pd-light [class~="bg-[#FFFFFF]/10"] { background-color: rgba(15,23,42,.06) !important; }
+html.pd-light [class~="border-[#FFFFFF]/50"] { border-color: rgba(15,23,42,.35) !important; }

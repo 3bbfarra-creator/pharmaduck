@@ -7,6 +7,11 @@ import ProgressBar from './ProgressBar';
 import DraggableInventoryNavigation from './DraggableInventoryNavigation';
 
 const InventorySidebar = ({ isOpen, onClose, ownedTexts, wornText, onSelectText, onResetGame, targetCategory, onViewCertificate, onOpenAchievements }) => {
+  // the site top bar / bottom bar sit above this panel, so hide them while it is open
+  useEffect(() => {
+    document.body.classList.toggle('pd-panel-open', !!isOpen);
+    return () => document.body.classList.remove('pd-panel-open');
+  }, [isOpen]);
   const { t } = useLanguage();
   const categoryRefs = useRef({});
   
