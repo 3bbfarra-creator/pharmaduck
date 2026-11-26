@@ -40,7 +40,7 @@ const loadScript = (src) => new Promise((resolve, reject) => {
 const loadChallenge = () => {
   if (window.pdGame) return Promise.resolve(window.pdGame);
   if (!loading) {
-    const v = '20261118';
+    const v = '20261126b';
     // all 3 download at the same time; async=false keeps them running in this order
     loading = Promise.all(['qbank', 'lessons', 'game'].map((f) => loadScript(`/challenge/${f}.js?v=${v}`)))
       .then(() => window.pdGame)
@@ -103,7 +103,7 @@ let anatLoading = null;
 const loadAnatomy = () => {
   if (window.pdAnat) return Promise.resolve(window.pdAnat);
   if (!anatLoading) {
-    anatLoading = loadScript('/challenge/anatomy.js?v=20261118').then(() => window.pdAnat).catch((e) => { anatLoading = null; throw e; });
+    anatLoading = loadScript('/challenge/anatomy.js?v=20261126b').then(() => window.pdAnat).catch((e) => { anatLoading = null; throw e; });
   }
   return anatLoading;
 };
@@ -153,8 +153,8 @@ let botLoading = null;
 const loadBotany = () => {
   if (window.pdBot) return Promise.resolve(window.pdBot);
   if (!botLoading) {
-    botLoading = loadScript('/challenge/botany-data.js?v=20261125')
-      .then(() => loadScript('/challenge/botany.js?v=20261125'))
+    botLoading = loadScript('/challenge/botany-data.js?v=20261126b')
+      .then(() => loadScript('/challenge/botany.js?v=20261126b'))
       .then(() => window.pdBot)
       .catch((e) => { botLoading = null; throw e; });
   }
@@ -205,8 +205,8 @@ let resLoading = null;
 const loadResearch = () => {
   if (window.pdRes) return Promise.resolve(window.pdRes);
   if (!resLoading) {
-    resLoading = loadScript('/challenge/research-data.js?v=20261126')
-      .then(() => loadScript('/challenge/research.js?v=20261126'))
+    resLoading = loadScript('/challenge/research-data.js?v=20261126b')
+      .then(() => loadScript('/challenge/research.js?v=20261126b'))
       .then(() => window.pdRes)
       .catch((e) => { resLoading = null; throw e; });
   }
@@ -257,8 +257,8 @@ let micLoading = null;
 const loadMicro = () => {
   if (window.pdMic) return Promise.resolve(window.pdMic);
   if (!micLoading) {
-    micLoading = loadScript('/challenge/micro-data.js?v=20261126')
-      .then(() => loadScript('/challenge/micro.js?v=20261126'))
+    micLoading = loadScript('/challenge/micro-data.js?v=20261126b')
+      .then(() => loadScript('/challenge/micro.js?v=20261126b'))
       .then(() => window.pdMic)
       .catch((e) => { micLoading = null; throw e; });
   }

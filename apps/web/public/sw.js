@@ -7,7 +7,7 @@
    unregisters itself and reloads the page, so the site behaves as if this file never existed.
    (One visitor can also open https://pharmaduck.com/?nosw to remove it from their own browser.) */
 const KILL = false;
-const VERSION = 'v4';   // v2 (2026-11-25): /drugs and its data chunk, /botany · v3 (2026-11-26): /research · v4: /micro
+const VERSION = 'v5';   // v5 (2026-11-26b): fresh challenge scripts (text-order fix) · v2 (2026-11-25): /drugs and its data chunk, /botany · v3 (2026-11-26): /research · v4: /micro
 
 const PAGES = `pd-pages-${VERSION}`;
 const ASSETS = `pd-assets-${VERSION}`;
@@ -81,7 +81,7 @@ async function warmUp() {
   if (!shell) { const old = await pages.match('/', MO); if (old) shell = await old.text(); }
   if (shell) await crawlAssets(shell);
   const stat = await caches.open(STATIC);
-  await Promise.all(STATIC_WARM.map((u) => addIfMissing(stat, u)));
+  await Promise.all(STATIC_WARM.map((u) => addIfMissing(stat, u, { cache: 'no-cache' })));
   await addIfMissing(await caches.open(CDN), THREE_URL, { mode: 'cors' });
 }
 
