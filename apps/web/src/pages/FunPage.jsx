@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence, useScroll, useTransform } from 'framer-motion';
 import { Backpack, Crown, Mail, Trophy, AlertTriangle, CheckCircle, XCircle, MonitorPlay, X } from 'lucide-react';
 import { toast } from 'sonner';
-import { inventoryService, TEXT_DATABASE, DIFFICULTY_TRANSLATION } from '@/services/inventoryService.js';
+import { inventoryService, TEXT_DATABASE, DIFFICULTY_TRANSLATION, getCollectionStats } from '@/services/inventoryService.js';
 import { useLanguage } from '@/hooks/useLanguage.jsx';
 import { useChickState } from '@/hooks/useChickState.js';
 import { useUserProgress } from '@/hooks/useUserProgress.js';
@@ -31,8 +31,8 @@ const MemoAchievementUnlockedCard = React.memo(AchievementUnlockedCard);
 const MemoInventorySidebar = React.memo(InventorySidebar);
 // every standard text owned at least once and the «الصيدلي الجامد» certificate collected
 const isCollectionComplete = () => {
-  const owned = new Set(inventoryService.getOwnedTexts().map(x => x.text));
-  return owned.has('الصيدلي الجامد') && Object.entries(TEXT_DATABASE).filter(([key]) => key !== 'Impossible').every(([, d]) => d.texts.every(x => owned.has(x)));
+  const s = getCollectionStats(inventoryService.getOwnedTexts());
+  return s.cert && s.allStandard;
 };
 const getRandomTextEffect = () => {
   const colorClasses = ['text-gold-glow', 'text-green-glow', 'text-blue-glow', 'text-pink-glow'];
@@ -116,19 +116,14 @@ const FunPageContent = React.memo(() => {
     gif: 'https://horizons-cdn.hostinger.com/3fdb4dc5-213f-41ab-aa79-16e2a087466c/4eaa3cb9cfe90e1c76adcecd7120a464.gif',
     text: t('tutorial.funPage.card2')
   }], [t]);
-  const uniqueOwnedTextsCount = useMemo(() => new Set(ownedTexts.map(t => t.text)).size, [ownedTexts]);
-  const totalTextsCount = useMemo(() => Object.values(TEXT_DATABASE).reduce((acc, curr) => acc + curr.texts.length, 0), []);
-  const hasImpossibleText = useMemo(() => ownedTexts.some(t => t.text === 'الصيدلي الجامد'), [ownedTexts]);
+  const collection = useMemo(() => getCollectionStats(ownedTexts), [ownedTexts]);   // only texts in the list, each once
+  const hasImpossibleText = collection.cert;
   const hasDearStudentAchievement = useMemo(() => inventoryService.getUnlockedAchievements().includes('dear_student'), [showMegaDuckModal]);
-  const uniqueStandardOwnedTextsCount = useMemo(() => new Set(ownedTexts.filter(t => t.text !== 'الصيدلي الجامد').map(t => t.text)).size, [ownedTexts]);
-  const standardTextsCount = useMemo(() => {
-    return Object.entries(TEXT_DATABASE).filter(([key]) => key !== 'Impossible').reduce((acc, [_, curr]) => acc + curr.texts.length, 0);
-  }, []);
   useEffect(() => {
-    if (uniqueStandardOwnedTextsCount === standardTextsCount && standardTextsCount > 0 && !hasImpossibleText && !showCertificate) {
+    if (collection.allStandard && !hasImpossibleText && !showCertificate) {
       setShowCertificate(true);
     }
-  }, [uniqueStandardOwnedTextsCount, standardTextsCount, hasImpossibleText, showCertificate]);
+  }, [collection.allStandard, hasImpossibleText, showCertificate]);
   const handleCollectCertificate = useCallback(() => {
     const newOwned = inventoryService.addOwnedText('الصيدلي الجامد', 'Impossible');
     setOwnedTexts(newOwned);
@@ -790,7 +785,7 @@ const FunPageContent = React.memo(() => {
         </motion.div>
 
         <div className="w-full">
-          <MemoInventoryStats ownedCount={uniqueOwnedTextsCount} totalCount={totalTextsCount} />
+          <MemoInventoryStats ownedCount={collection.owned} totalCount={collection.total} />
         </div>
 
         <div className="mt-8">

@@ -16,7 +16,7 @@ const ProgressBar = ({
   }} className="w-full max-w-2xl mx-auto mt-12 bg-card/80 backdrop-blur-md border border-border/50 rounded-3xl p-6 md:p-8 shadow-xl">
       <div className="flex justify-between items-end mb-4">
         <span className="text-base font-bold text-card-foreground">ملاحظة ١ : هو + يكون = &nbsp; graduation &nbsp; ، &nbsp;ملاحظة ٢ : ان + صيدلياً = pass mark&nbsp;</span>
-        <span className="text-2xl font-black text-primary">{Math.round(percentage)}%</span>
+        <span className="text-2xl font-black text-primary">{Math.floor(percentage)}%</span>
       </div>
       
       <div className="h-6 bg-muted rounded-full overflow-hidden border border-border/50 relative shadow-inner">

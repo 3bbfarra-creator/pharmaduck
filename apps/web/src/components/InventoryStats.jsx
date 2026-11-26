@@ -5,7 +5,7 @@ const InventoryStats = ({
   ownedCount,
   totalCount
 }) => {
-  const percentage = totalCount > 0 ? Math.round(ownedCount / totalCount * 100) : 0;
+  const percentage = totalCount > 0 ? Math.floor(ownedCount / totalCount * 100) : 0;
   return <motion.div initial={{
     opacity: 0,
     y: -20

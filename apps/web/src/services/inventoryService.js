@@ -378,6 +378,29 @@ export const TEXT_DATABASE = {
   }
 };
 
+// The collection (2026-11-26): only texts that are really in TEXT_DATABASE count, each once.
+// "All collected" = every standard text (not «مستحيل»). The total the player sees = the standard texts + the
+// «الصيدلي الجامد» certificate; the code-only text «used ai in exam» joins the count only once the player has it.
+// Before, any owned text counted: with «used ai in exam» (or an old text that is no longer in the list) one text short
+// already looked like "all collected".
+export const CERT_TEXT = 'الصيدلي الجامد';
+export const SECRET_TEXT = 'used ai in exam';
+export const getCollectionStats = (owned) => {
+  const have = new Set((owned || []).map((t) => t.text));
+  let standardTotal = 0, standardOwned = 0;
+  Object.entries(TEXT_DATABASE).forEach(([key, d]) => {
+    if (key === 'Impossible') return;
+    d.texts.forEach((x) => { standardTotal++; if (have.has(x)) standardOwned++; });
+  });
+  const cert = have.has(CERT_TEXT), secret = have.has(SECRET_TEXT);
+  return {
+    standardOwned, standardTotal, cert, secret,
+    allStandard: standardTotal > 0 && standardOwned === standardTotal,
+    owned: standardOwned + (cert ? 1 : 0) + (secret ? 1 : 0),
+    total: standardTotal + 1 + (secret ? 1 : 0),
+  };
+};
+
 export const inventoryService = {
   checkDailyReset: () => {
     try {
@@ -498,12 +521,7 @@ export const inventoryService = {
     try {
       localStorage.setItem('ownedTexts', JSON.stringify(owned));
       
-      const uniqueStandardOwnedTextsCount = new Set(owned.filter(t => t.text !== 'الصيدلي الجامد').map(t => t.text)).size;
-      const standardTextsCount = Object.entries(TEXT_DATABASE)
-        .filter(([key]) => key !== 'Impossible')
-        .reduce((acc, [_, curr]) => acc + curr.texts.length, 0);
-        
-      if (uniqueStandardOwnedTextsCount === standardTextsCount && standardTextsCount > 0) {
+      if (getCollectionStats(owned).allStandard) {
         inventoryService.trackAction('inventory', 100, true); 
       }
 

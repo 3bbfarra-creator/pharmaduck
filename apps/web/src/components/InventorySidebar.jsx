@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Crown, RotateCcw, Lock, ChevronDown, Trophy } from 'lucide-react';
 import { useLanguage } from '@/hooks/useLanguage';
-import { TEXT_DATABASE, inventoryService } from '@/services/inventoryService';
+import { TEXT_DATABASE, inventoryService, getCollectionStats } from '@/services/inventoryService';
 import ProgressBar from './ProgressBar';
 import DraggableInventoryNavigation from './DraggableInventoryNavigation';
 
@@ -43,8 +43,7 @@ const InventorySidebar = ({ isOpen, onClose, ownedTexts, wornText, onSelectText,
     });
   };
 
-  const uniqueOwnedTextsCount = new Set(ownedTexts.map(t => t.text)).size;
-  const totalTextsCount = Object.values(TEXT_DATABASE).reduce((acc, curr) => acc + curr.texts.length, 0);
+  const collection = getCollectionStats(ownedTexts);   // same count as under the duck (only texts in the list, each once)
   
   return (
     <AnimatePresence>
@@ -82,7 +81,7 @@ const InventorySidebar = ({ isOpen, onClose, ownedTexts, wornText, onSelectText,
               
               {/* Progress Bar */}
               <div className="mt-0">
-                <ProgressBar ownedCount={uniqueOwnedTextsCount} totalCount={totalTextsCount} />
+                <ProgressBar ownedCount={collection.owned} totalCount={collection.total} />
               </div>
 
               {/* Draggable Navigation */}
@@ -154,7 +153,7 @@ const InventorySidebar = ({ isOpen, onClose, ownedTexts, wornText, onSelectText,
                                     className={`p-4 rounded-2xl border transition-all flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 ${isWorn && !isImpossible ? 'border-primary shadow-[0_0_15px_rgba(234,179,8,0.15)] bg-primary/5' : `${rarityData.border} ${rarityData.bg} hover:brightness-110`}`}
                                   >
                                     <div className="flex-1 min-w-0">
-                                      <span className={`font-bold text-sm md:text-base ${rarityData.color} block truncate`}>
+                                      <span className={`font-bold text-sm md:text-base ${rarityData.color} block break-words`}>
                                         {text}
                                       </span>
                                     </div>
