@@ -99,6 +99,11 @@ function loadSave() {
       merged.equippedWeapon = 'feathers';
       if (!merged.ownedWeapons.includes('feathers')) merged.ownedWeapons = ['feathers', ...merged.ownedWeapons];
     }
+    // 2026-11-26: stages 11–20 arrived. A player who already beat the stage-10 boss gets stage 11 open
+    // (before, clearing stage 10 could not open a stage past the last one)
+    if ((merged.codexUnlocked.bosses || []).includes('b10') && !merged.unlockedStages.includes(11)) {
+      merged.unlockedStages = [...merged.unlockedStages, 11];
+    }
     // Sanitize equipped boons (drop ids that no longer exist, respect slot count)
     merged.equippedBoons = (merged.equippedBoons || []).filter(id => merged.boons.find(b => b.id === id)).slice(0, merged.boonSlots || 1);
     return merged;

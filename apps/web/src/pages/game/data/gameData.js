@@ -15,8 +15,7 @@ export const RARITY_INFO = {
   legendary:  { label: 'أسطوري',   color: '#f59e0b', glow: 'rgba(245,158,11,0.7)',  boonBonus: 0.20 },
 };
 
-// ---------------- Characters (15) ----------------
-// 2 fully defined; 13 locked placeholders for future updates.
+// ---------------- Characters (22) ----------------
 export const CHARACTERS = [
   {
     id: 'pharma_duck', name: 'فارما داك', emoji: '🦆', price: 0, locked: false,
@@ -184,18 +183,80 @@ export const CHARACTERS = [
     passiveDesc: '+50% ضرر متلقّى لكن محصّن ضد المخاطر والمعدِّلات',
     hateComment: 'يكرهونك لأنه صادر قهوتك في المختبر.',
   },
-  // 7 locked placeholders for future updates
-  ...Array.from({ length: 7 }, (_, i) => ({
-    id: `locked_char_${i + 16}`, name: `شخصية مقفلة ${i + 16}`, emoji: '🔒', price: 0, locked: true,
-    desc: 'قريباً في تحديث قادم.', attackName: '—', attackDesc: '—',
-    stats: { hp: 100, dmg: 12, aspeed: 1.6, mspeed: 175, projSpeed: 420, projCount: 1, critChance: 0.05, critMult: 1.8, magnet: 70, regen: 0 },
-    ability: { id: 'locked', name: 'قريباً', desc: 'قريباً', cooldown: 0, duration: 0, icon: '🔒' },
-    attackType: 'melee', canStress: true, passiveId: null, hateComment: '—',
-  })),
+  // ===== 2026-11-26 update: 7 new characters, names from the «أن تكون صيدلياً» texts =====
+  {
+    id: 'stats_king', name: 'ملك الإحصاء', emoji: '📊', price: 15000, locked: false,
+    desc: 'بيحسبها صح: فرصة ضربة حرجة أعلى من الكل.',
+    attackName: 'انحراف معياري', attackDesc: 'هجوم متوازن تلقائي.',
+    stats: { hp: 95, dmg: 12, aspeed: 1.6, mspeed: 180, projSpeed: 440, projCount: 1, critChance: 0.15, critMult: 1.9, magnet: 75, regen: 0 },
+    ability: { id: 'probability', name: 'احتمالات', desc: 'فرصة الضربة الحرجة +40% لـ5 ثوانٍ', cooldown: 18, duration: 5, icon: '🎲' },
+    attackType: 'melee', canStress: true, passiveId: 'lucky_crit',
+    passiveDesc: '+10% فرصة ضربة حرجة دائماً',
+    hateComment: 'يكرهونك لأنك حسبت الانحراف المعياري بالعقل.',
+  },
+  {
+    id: 'our_knight', name: 'الفارس تبعنا', emoji: '🤺', price: 0, locked: false, unlockStage: 12,
+    desc: 'فارس الدفعة. درعه تقيل واندفاعه بيفتح الطريق.',
+    attackName: 'طعنة الفارس', attackDesc: 'هجوم متوازن تلقائي.',
+    stats: { hp: 140, dmg: 13, aspeed: 1.4, mspeed: 175, projSpeed: 430, projCount: 1, critChance: 0.05, critMult: 1.8, magnet: 75, regen: 0 },
+    ability: { id: 'knight_charge', name: 'اندفاع الفارس', desc: 'يندفع للأمام ويضرب كل اللي بطريقه ×3 ضرر، مع درع كامل 1.5 ثانية', cooldown: 14, duration: 1.5, icon: '🛡️' },
+    attackType: 'melee', canStress: true, passiveId: 'knight_armor',
+    passiveDesc: 'يتلقى ضرر أقل بـ15%',
+    hateComment: 'يكرهونك لأنك دايماً بتدافع عن الدفعة قدام الدكتور.',
+  },
+  {
+    id: 'smurfs', name: 'سنافر', emoji: '🫐', price: 0, locked: false, unlockStage: 14,
+    desc: 'صغير وأزرق، وما بيجي لحاله.',
+    attackName: 'توت أزرق', attackDesc: 'هجوم متوازن تلقائي.',
+    stats: { hp: 85, dmg: 11, aspeed: 1.7, mspeed: 205, projSpeed: 440, projCount: 1, critChance: 0.06, critMult: 1.7, magnet: 80, regen: 0 },
+    ability: { id: 'smurf_call', name: 'نداء السنافر', desc: '3 مساعدين زرق بيطلقوا معك لـ8 ثوانٍ', cooldown: 22, duration: 8, icon: '🫐' },
+    attackType: 'melee', canStress: true, passiveId: 'small_fast',
+    passiveDesc: 'صغير: +10% سرعة حركة',
+    hateComment: 'يكرهونك لأنك بتغني لحن السنافر بالمحاضرة.',
+  },
+  {
+    id: 'leak_king', name: 'ملك التسريبات', emoji: '🥷', price: 18000, locked: false,
+    desc: 'بيعرف الأسئلة قبل الامتحان. ونقاط الضعف كمان.',
+    attackName: 'ورقة مسربة', attackDesc: 'هجوم متوازن تلقائي.',
+    stats: { hp: 95, dmg: 12, aspeed: 1.6, mspeed: 185, projSpeed: 450, projCount: 1, critChance: 0.06, critMult: 1.8, magnet: 85, regen: 0 },
+    ability: { id: 'leak', name: 'تسريب', desc: 'يكشف كل الوحوش 6 ثوانٍ: بيتلقوا ضرر أكثر بـ25%', cooldown: 20, duration: 6, icon: '📄' },
+    attackType: 'melee', canStress: true, passiveId: 'leak_xp',
+    passiveDesc: '+15% خبرة',
+    hateComment: 'يكرهونك لأنك بعت الأسئلة لكل القروب إلا إلهم.',
+  },
+  {
+    id: 'lecture_sleeper', name: 'مقضيها نوم بالمحاضرة', emoji: '😴', price: 0, locked: false, unlockStage: 16,
+    desc: 'نايم؟ لا، عم يشحن.',
+    attackName: 'شخير', attackDesc: 'هجوم متوازن تلقائي.',
+    stats: { hp: 120, dmg: 12, aspeed: 1.4, mspeed: 165, projSpeed: 420, projCount: 1, critChance: 0.05, critMult: 1.7, magnet: 75, regen: 0 },
+    ability: { id: 'deep_sleep', name: 'غفوة', desc: 'درع كامل 3 ثوانٍ ويرجعله 25% صحة', cooldown: 28, duration: 3, icon: '💤' },
+    attackType: 'melee', canStress: true, passiveId: 'nap_regen',
+    passiveDesc: 'إذا وقف ثانيتين: +4% صحة كل ثانية',
+    hateComment: 'يكرهونك لأنك صحيت على آخر سلايد وفهمت كل شي.',
+  },
+  {
+    id: 'tiger_mouse', name: 'نمر مويس', emoji: '🐯', price: 20000, locked: false,
+    desc: 'نمر سريع، ومخالبه بتوجع.',
+    attackName: 'مخالب', attackDesc: 'هجوم متوازن تلقائي.',
+    stats: { hp: 100, dmg: 13, aspeed: 1.7, mspeed: 230, projSpeed: 460, projCount: 1, critChance: 0.07, critMult: 2.2, magnet: 75, regen: 0 },
+    ability: { id: 'tiger_rush', name: 'هجمة النمر', desc: '+60% سرعة حركة و+40% سرعة هجوم لـ5 ثوانٍ', cooldown: 18, duration: 5, icon: '🐾' },
+    attackType: 'melee', canStress: true, passiveId: 'tiger_claws',
+    passiveDesc: 'الضربة الحرجة أقوى (×2.2)',
+    hateComment: 'يكرهونك لأنك أسرع واحد بطلع من المحاضرة.',
+  },
+  {
+    id: 'early_leaver', name: 'اللي بيطلع قبل الوقت', emoji: '🏃', price: 0, locked: false, unlockStage: 18,
+    desc: 'يعني مخلص كل شي!!! مرة بكل مرحلة.',
+    attackName: 'تسليم مبكر', attackDesc: 'هجوم متوازن تلقائي.',
+    stats: { hp: 90, dmg: 13, aspeed: 1.6, mspeed: 200, projSpeed: 450, projCount: 1, critChance: 0.06, critMult: 1.8, magnet: 80, regen: 0 },
+    ability: { id: 'early_finish', name: 'خلّصت!', desc: 'يمسح كل الوحوش العادية مرة وحدة بالمرحلة', cooldown: 0, duration: 0, icon: '✅', oncePerStage: true },
+    attackType: 'melee', canStress: true, passiveId: 'prep_sprint',
+    passiveDesc: '+30% سرعة حركة بين الموجات',
+    hateComment: 'يكرهونك لأنك سلّمت الامتحان بعد ربع ساعة.',
+  },
 ];
 
-// ---------------- Weapons (15) ----------------
-// 5 defined; 10 locked placeholders.
+// ---------------- Weapons (20) ----------------
 export const WEAPONS = [
   { id: 'feathers',      name: 'ريش',            price: 0,    icon: '🪶', desc: 'لا تأثير — سلاح البداية.', effect: null, locked: false },
   { id: 'test_tube',     name: 'أنبوب اختبار',  price: 3000, icon: '🧪', desc: 'عند الإصابة يؤذي الأعداء في نطاق صغير مع تأثير مرئي.', effect: 'aoe_on_hit', locked: false },
@@ -210,11 +271,14 @@ export const WEAPONS = [
   { id: 'meteor_staff',  name: 'عصا النيزك',     price: 12000,icon: '☄️', desc: 'لا تطلق رصاصات بل تنشئ منطقة تنفجر بعد 1.5 ثانية وتؤذي كل من بداخلها (سرعة بطيئة، ضرر عالٍ).', effect: 'meteor_aoe', locked: false, aspeedMult: 0.45, dmgMult: 3.5 },
   { id: 'block',         name: 'الكتلة',         price: 13000,icon: '🧱', desc: 'ضرر عالٍ جداً وسرعة بطيئة جداً، تدفع الوحش العادي إلى حافة الخريطة (لا يعمل على النخبة أو الزعماء). تُفتح بإنهاء المرحلة 4.', effect: 'edge_knockback', locked: false, unlockStage: 4, aspeedMult: 0.3, dmgMult: 4.0, projSpeedMult: 0.5 },
   { id: 'peashooter',    name: 'قاذف البازلاء',  price: 14000,icon: '🫛', desc: 'بعد تأخير تنقسم الطلقة الأصلية إلى طلقتين بنفس ضرر الطلقة الأولى (لا تنقسم مرة أخرى).', effect: 'split_shot', locked: false },
-  // locked placeholders for future updates
-  ...Array.from({ length: 7 }, (_, i) => ({
-    id: `locked_weapon_${i + 14}`, name: `سلاح مقفل ${i + 14}`, price: 0, icon: '🔒',
-    desc: 'قريباً في تحديث قادم.', effect: null, locked: true,
-  })),
+  // ===== 2026-11-26 update: 7 new weapons, names from the «أن تكون صيدلياً» texts =====
+  { id: 'scanner',       name: 'سكانر',          price: 15000,icon: '📠', desc: 'بيعلّم الوحش 4 ثوانٍ: ضرره +25% من كل الضربات.', effect: 'mark', locked: false },
+  { id: 'knives',        name: 'سكاكين سكاكين',  price: 0,    icon: '🔪', desc: '5 سكاكين مروحة، مدى قصير، كل وحدة 55% ضرر.', effect: 'fan_knives', locked: false, unlockStage: 11 },
+  { id: 'freezer',       name: 'فريزر',           price: 16000,icon: '🧊', desc: 'فرصة 15% يجمّد الوحش ثانية.', effect: 'freeze_chance', locked: false },
+  { id: 'toxic_potion',  name: 'جرعة الإحباط التوكسيك', price: 0, icon: '🫗', desc: 'سمّ بيتراكم 5 مرات، كل طبقة 8% ضرر بالثانية.', effect: 'poison_stack', locked: false, unlockStage: 13 },
+  { id: 'zoom',          name: 'زووووم',          price: 18000,icon: '🚀', desc: 'رصاصة أسرع، ضررها بيزيد مع المسافة حتى ×2.', effect: 'range_dmg', locked: false, projSpeedMult: 1.3 },
+  { id: 'sticker_vacuum',name: 'شفاطة ستيكرات',  price: 0,    icon: '🧲', desc: 'بتشفط الوحوش القريبة، ومدى جمع الجوائز أكبر.', effect: 'vacuum', locked: false, unlockStage: 15, magnetBonus: 45 },
+  { id: 'chromatography',name: 'Chromatography',  price: 0,    icon: '🌈', desc: 'بتنقسم لـ3 ألوان: حرق، إبطاء، سم.', effect: 'chroma', locked: false, unlockStage: 17 },
 ];
 
 // ---------------- Monsters (global pool) ----------------
@@ -299,9 +363,81 @@ export const MONSTERS = [
   { id: 'inferno_golem',emoji:'🔥',hp: 110,speed: 46,  dmg: 16, r: 26, xp: 14,color: '#b91c1c', behavior: 'tank',     name: 'غولم الجحيم' },
   { id: 'phoenix',    emoji: '🦅', hp: 55, speed: 75,  dmg: 12, r: 20, xp: 10,color: '#f59e0b', behavior: 'clone',    name: 'العنقاء' },
   { id: 'soul_reaper', emoji: '💀', hp: 46, speed: 95,  dmg: 14, r: 19, xp: 10,color: '#7c3aed', behavior: 'leech',    name: 'حاصد الأرواح' },
+  // ===== Stage 11 — قاعة الامتحان النهائي (2026-11-26) =====
+  { id: 'cheat_sheet', emoji: '📝', hp: 34, speed: 135, dmg: 9, r: 15, xp: 5, color: '#e5e7eb', behavior: 'zigzag', name: 'ورقة غش' },
+  { id: 'clock_bomb', emoji: '⏰', hp: 48, speed: 72, dmg: 13, r: 19, xp: 8, color: '#f59e0b', behavior: 'charge', name: 'ساعة الوقت' },
+  { id: 'proctor_eye', emoji: '👀', hp: 38, speed: 68, dmg: 15, r: 18, xp: 8, color: '#ef4444', behavior: 'sniper', name: 'عين المراقب', projColor:'#f87171', projEmoji:'❗' },
+  { id: 'eraser', emoji: '🧽', hp: 42, speed: 96, dmg: 10, r: 18, xp: 6, color: '#fbbf24', behavior: 'melee', name: 'ممحاة' },
+  { id: 'red_pen', emoji: '🖊️', hp: 34, speed: 78, dmg: 10, r: 16, xp: 6, color: '#dc2626', behavior: 'ranged', name: 'قلم أحمر', projColor:'#ef4444', projEmoji:'✖️' },
+  { id: 'exam_paper', emoji: '📄', hp: 36, speed: 82, dmg: 9, r: 17, xp: 6, color: '#f8fafc', behavior: 'split', name: 'ورقة أسئلة' },
+  { id: 'failing_grade', emoji: '📉', hp: 125, speed: 44, dmg: 15, r: 24, xp: 13, color: '#b91c1c', behavior: 'tank', name: 'علامة راسبة' },
+  // ===== Stage 12 — عدا مختبر بوتني (2026-11-26) =====
+  { id: 'thorn_bush', emoji: '🌿', hp: 38, speed: 72, dmg: 9, r: 18, xp: 6, color: '#22c55e', behavior: 'spread', name: 'شجيرة الشوك', projColor:'#4ade80', projEmoji:'🌱' },
+  { id: 'seed_pod', emoji: '🌰', hp: 32, speed: 92, dmg: 9, r: 16, xp: 6, color: '#a16207', behavior: 'split', name: 'بذرة منقسمة' },
+  { id: 'fern_guard', emoji: '🪴', hp: 78, speed: 52, dmg: 12, r: 21, xp: 10, color: '#16a34a', behavior: 'shield', name: 'سرخس حارس' },
+  { id: 'pollen_cloud', emoji: '🌼', hp: 36, speed: 66, dmg: 8, r: 18, xp: 7, color: '#facc15', behavior: 'web', name: 'غبار الطلع' },
+  { id: 'flytrap', emoji: '🌺', hp: 50, speed: 94, dmg: 12, r: 18, xp: 8, color: '#ec4899', behavior: 'leech', name: 'نبتة آكلة' },
+  { id: 'wilted_rose', emoji: '🥀', hp: 42, speed: 76, dmg: 11, r: 18, xp: 7, color: '#be123c', behavior: 'burrow', name: 'وردة ذابلة' },
+  { id: 'old_tree', emoji: '🌳', hp: 135, speed: 42, dmg: 16, r: 25, xp: 14, color: '#15803d', behavior: 'tank', name: 'شجرة عتيقة' },
+  // ===== Stage 13 — المكتبة المسكونة (2026-11-26) =====
+  { id: 'flying_book', emoji: '📖', hp: 36, speed: 86, dmg: 10, r: 17, xp: 6, color: '#a78bfa', behavior: 'ranged', name: 'كتاب طاير', projColor:'#c4b5fd', projEmoji:'📄' },
+  { id: 'shush_ghost', emoji: '🤫', hp: 38, speed: 100, dmg: 9, r: 17, xp: 7, color: '#e2e8f0', behavior: 'phase', name: 'شبح شششش' },
+  { id: 'bookworm', emoji: '🐛', hp: 46, speed: 92, dmg: 11, r: 18, xp: 7, color: '#84cc16', behavior: 'melee', name: 'دودة كتب' },
+  { id: 'encyclopedia', emoji: '📚', hp: 140, speed: 42, dmg: 16, r: 25, xp: 14, color: '#7c3aed', behavior: 'tank', name: 'موسوعة' },
+  { id: 'ink_blot', emoji: '🖋️', hp: 36, speed: 66, dmg: 9, r: 18, xp: 7, color: '#1e3a8a', behavior: 'web', name: 'بقعة حبر' },
+  { id: 'bookmark', emoji: '🔖', hp: 28, speed: 142, dmg: 8, r: 14, xp: 5, color: '#f43f5e', behavior: 'zigzag', name: 'فاصل كتاب' },
+  { id: 'old_scroll', emoji: '📜', hp: 38, speed: 72, dmg: 10, r: 18, xp: 7, color: '#d97706', behavior: 'orbit', name: 'مخطوطة قديمة', projColor:'#fbbf24', projEmoji:'✉️' },
+  // ===== Stage 14 — الطابق الثالث 7 ونص (2026-11-26) =====
+  { id: 'corridor_fly', emoji: '🪰', hp: 30, speed: 142, dmg: 8, r: 14, xp: 5, color: '#64748b', behavior: 'zigzag', name: 'ذبابة الممر' },
+  { id: 'shadow_student', emoji: '👤', hp: 36, speed: 116, dmg: 10, r: 17, xp: 7, color: '#334155', behavior: 'teleport', name: 'ظل طالب' },
+  { id: 'lost_candle', emoji: '🕯️', hp: 32, speed: 96, dmg: 19, r: 17, xp: 6, color: '#fde68a', behavior: 'explode', name: 'شمعة تايهة' },
+  { id: 'locked_door', emoji: '🚪', hp: 85, speed: 50, dmg: 13, r: 22, xp: 10, color: '#92400e', behavior: 'shield', name: 'باب مقفول' },
+  { id: 'janitor_mop', emoji: '🧹', hp: 54, speed: 76, dmg: 13, r: 19, xp: 8, color: '#a3a3a3', behavior: 'charge', name: 'ممسحة الآذن' },
+  { id: 'old_locker', emoji: '🗄️', hp: 75, speed: 55, dmg: 14, r: 22, xp: 10, color: '#6b7280', behavior: 'stomp', name: 'خزانة قديمة' },
+  { id: 'stairs_cat', emoji: '🐈‍⬛', hp: 46, speed: 102, dmg: 12, r: 18, xp: 8, color: '#18181b', behavior: 'leech', name: 'قطة الدرج' },
+  // ===== Stage 15 — كافتيريا الكلية (2026-11-26) =====
+  { id: 'falafel', emoji: '🧆', hp: 34, speed: 96, dmg: 19, r: 17, xp: 6, color: '#a16207', behavior: 'explode', name: 'فلافل متفجرة' },
+  { id: 'hot_tea', emoji: '☕', hp: 38, speed: 70, dmg: 10, r: 18, xp: 7, color: '#92400e', behavior: 'spread', name: 'شاي مغلي', projColor:'#fbbf24', projEmoji:'💧' },
+  { id: 'hummus_plate', emoji: '🥣', hp: 145, speed: 42, dmg: 16, r: 25, xp: 14, color: '#eab308', behavior: 'tank', name: 'صحن حمص' },
+  { id: 'shawarma', emoji: '🌯', hp: 55, speed: 78, dmg: 14, r: 19, xp: 9, color: '#c2410c', behavior: 'charge', name: 'شاورما' },
+  { id: 'fries', emoji: '🍟', hp: 32, speed: 92, dmg: 9, r: 16, xp: 6, color: '#facc15', behavior: 'split', name: 'بطاطا مقلية' },
+  { id: 'cola', emoji: '🥤', hp: 36, speed: 78, dmg: 11, r: 17, xp: 7, color: '#dc2626', behavior: 'ranged', name: 'كولا', projColor:'#f87171', projEmoji:'🫧' },
+  { id: 'sandwich', emoji: '🥪', hp: 50, speed: 90, dmg: 12, r: 18, xp: 8, color: '#f59e0b', behavior: 'melee', name: 'ساندويش' },
+  // ===== Stage 16 — سيرفر التسجيل (2026-11-26) =====
+  { id: 'glitch_bug', emoji: '🐞', hp: 32, speed: 96, dmg: 9, r: 16, xp: 6, color: '#ef4444', behavior: 'split', name: 'باج' },
+  { id: 'popup_window', emoji: '🪟', hp: 36, speed: 112, dmg: 10, r: 17, xp: 7, color: '#38bdf8', behavior: 'teleport', name: 'نافذة منبثقة' },
+  { id: 'endless_loading', emoji: '⌛', hp: 88, speed: 50, dmg: 13, r: 22, xp: 10, color: '#a3a3a3', behavior: 'shield', name: 'تحميل لا ينتهي' },
+  { id: 'spam_bot', emoji: '🤖', hp: 38, speed: 78, dmg: 11, r: 17, xp: 7, color: '#94a3b8', behavior: 'ranged', name: 'بوت سبام', projColor:'#60a5fa', projEmoji:'⚡' },
+  { id: 'captcha', emoji: '🧩', hp: 50, speed: 96, dmg: 14, r: 19, xp: 9, color: '#22c55e', behavior: 'mimic', name: 'كابتشا' },
+  { id: 'tangled_cable', emoji: '🔌', hp: 46, speed: 62, dmg: 11, r: 19, xp: 8, color: '#facc15', behavior: 'pull', name: 'كابل ملخبط' },
+  { id: 'hot_server', emoji: '🖥️', hp: 46, speed: 56, dmg: 17, r: 20, xp: 9, color: '#f97316', behavior: 'laser', name: 'سيرفر حامي', projColor:'#fb923c', projEmoji:'⟶' },
+  // ===== Stage 17 — مختبر التحليلية (2026-11-26) =====
+  { id: 'red_spot', emoji: '🔴', hp: 36, speed: 84, dmg: 10, r: 17, xp: 6, color: '#ef4444', behavior: 'split', name: 'بقعة حمرا' },
+  { id: 'pipette', emoji: '💧', hp: 36, speed: 72, dmg: 17, r: 16, xp: 8, color: '#38bdf8', behavior: 'sniper', name: 'ماصة', projColor:'#7dd3fc', projEmoji:'💧' },
+  { id: 'prism', emoji: '🔺', hp: 38, speed: 70, dmg: 10, r: 18, xp: 7, color: '#f472b6', behavior: 'spread', name: 'موشور', projColor:'#f9a8d4', projEmoji:'🔺' },
+  { id: 'tlc_plate', emoji: '🟩', hp: 88, speed: 50, dmg: 13, r: 22, xp: 10, color: '#22c55e', behavior: 'shield', name: 'لوح TLC' },
+  { id: 'solvent_jar', emoji: '🫙', hp: 38, speed: 66, dmg: 9, r: 18, xp: 7, color: '#a5f3fc', behavior: 'web', name: 'مذيب' },
+  { id: 'burette', emoji: '📏', hp: 54, speed: 80, dmg: 14, r: 19, xp: 9, color: '#fbbf24', behavior: 'charge', name: 'سحاحة' },
+  { id: 'fine_balance', emoji: '⚖️', hp: 56, speed: 62, dmg: 12, r: 20, xp: 9, color: '#94a3b8', behavior: 'clone', name: 'ميزان حساس' },
+  // ===== Stage 18 — صيدلية الدوام الليلي (2026-11-26) =====
+  { id: 'fake_rx', emoji: '📃', hp: 32, speed: 138, dmg: 9, r: 15, xp: 5, color: '#f8fafc', behavior: 'zigzag', name: 'وصفة مزورة' },
+  { id: 'rushed_customer', emoji: '😤', hp: 58, speed: 78, dmg: 15, r: 19, xp: 9, color: '#f97316', behavior: 'charge', name: 'زبون مستعجل' },
+  { id: 'long_receipt', emoji: '🧾', hp: 38, speed: 78, dmg: 11, r: 17, xp: 7, color: '#e5e7eb', behavior: 'ranged', name: 'فاتورة طويلة', projColor:'#f1f5f9', projEmoji:'🧾' },
+  { id: 'ringing_phone', emoji: '📞', hp: 40, speed: 72, dmg: 10, r: 18, xp: 7, color: '#ef4444', behavior: 'orbit', name: 'تلفون ما بيوقف', projColor:'#fca5a5', projEmoji:'🔔' },
+  { id: 'expired_med', emoji: '📅', hp: 34, speed: 96, dmg: 20, r: 17, xp: 6, color: '#dc2626', behavior: 'explode', name: 'دواء منتهي' },
+  { id: 'cough_syrup', emoji: '🍯', hp: 40, speed: 66, dmg: 9, r: 18, xp: 7, color: '#d97706', behavior: 'web', name: 'شراب كحة' },
+  { id: 'delivery', emoji: '🛵', hp: 40, speed: 118, dmg: 11, r: 18, xp: 7, color: '#22c55e', behavior: 'teleport', name: 'دليفري' },
+  // ===== Stage 19 — قروب الدفعة (2026-11-26) =====
+  { id: 'spam_msg', emoji: '💬', hp: 32, speed: 140, dmg: 9, r: 15, xp: 5, color: '#e2e8f0', behavior: 'zigzag', name: 'رسالة سبام' },
+  { id: 'voice_note', emoji: '🎤', hp: 38, speed: 72, dmg: 18, r: 17, xp: 8, color: '#a855f7', behavior: 'sniper', name: 'فويس 5 دقائق', projColor:'#c084fc', projEmoji:'🎵' },
+  { id: 'sticker', emoji: '🤡', hp: 36, speed: 86, dmg: 10, r: 17, xp: 6, color: '#f43f5e', behavior: 'split', name: 'ستيكر' },
+  { id: 'gif', emoji: '🎞️', hp: 38, speed: 118, dmg: 11, r: 17, xp: 7, color: '#38bdf8', behavior: 'teleport', name: 'GIF' },
+  { id: 'forwarded_msg', emoji: '📨', hp: 40, speed: 72, dmg: 10, r: 18, xp: 7, color: '#60a5fa', behavior: 'spread', name: 'رسالة معاد توجيهها', projColor:'#93c5fd', projEmoji:'📩' },
+  { id: 'group_admin', emoji: '👑', hp: 92, speed: 50, dmg: 14, r: 22, xp: 11, color: '#facc15', behavior: 'shield', name: 'أدمن' },
+  { id: 'typing_now', emoji: '⌨️', hp: 54, speed: 62, dmg: 10, r: 19, xp: 9, color: '#94a3b8', behavior: 'summon', name: 'يكتب الآن...' },
 ];
 
-// ---------------- Bosses (10, one per stage) ----------------
+// ---------------- Bosses (20, one per stage) ----------------
 export const BOSSES = [
   { id: 'b1', emoji: '🧫', name: 'المزرعة الأم',     hp: 600,  speed: 40, dmg: 22, r: 40, xp: 80,  color: '#22c55e', ability: 'spawn' },
   { id: 'b2', emoji: '🐀', name: 'ملك الفئران',      hp: 750,  speed: 45, dmg: 24, r: 42, xp: 90,  color: '#a78bfa', ability: 'charge' },
@@ -313,9 +449,20 @@ export const BOSSES = [
   { id: 'b8', emoji: '🦠', name: 'الخلية الفائقة',     hp: 2000, speed: 50, dmg: 36, r: 46, xp: 200, color: '#22c55e', ability: 'split' },
   { id: 'b9', emoji: '🧪', name: 'المطهّر المُسعور',   hp: 2300, speed: 52, dmg: 38, r: 48, xp: 220, color: '#3b82f6', ability: 'charge' },
   { id: 'b10', emoji: '🐉', name: 'تنين الأمراض',      hp: 3000, speed: 46, dmg: 44, r: 50, xp: 300, color: '#ef4444', ability: 'all' },
+  // ===== 2026-11-26: bosses 11–20. behavior = a monster behavior they also use; skill = a boss-only move (GameStage bossSkill) =====
+  { id: 'b11', emoji: '⏳', name: 'المراقب الأكبر',        hp: 3400, speed: 50, dmg: 44, r: 46, xp: 320, color: '#f59e0b', ability: 'enrage', behavior: 'charge', skill: 'enrage', skillName: 'ثلاث دقائق كبيرهم!' },
+  { id: 'b12', emoji: '🌻', name: 'النبتة الأم',          hp: 3800, speed: 40, dmg: 45, r: 50, xp: 340, color: '#22c55e', ability: 'spawn',  behavior: 'summon', skill: 'queue', skillName: 'بذور!' },
+  { id: 'b13', emoji: '🦉', name: 'أمين المكتبة',          hp: 4200, speed: 46, dmg: 46, r: 46, xp: 360, color: '#a78bfa', ability: 'silence', behavior: 'ranged', skill: 'silence', skillName: 'بنفع تسكت؟' },
+  { id: 'b14', emoji: '🪑', name: 'سكان آخر القاعة',       hp: 4600, speed: 48, dmg: 47, r: 46, xp: 380, color: '#475569', ability: 'spawn',  behavior: 'melee',  skill: 'gang', skillName: 'وصلوا الشباب!' },
+  { id: 'b15', emoji: '🍢', name: 'ملك المشاوي',          hp: 5000, speed: 46, dmg: 48, r: 48, xp: 400, color: '#ea580c', ability: 'ranged', behavior: 'spread', skill: 'enrage', skillName: 'الفحم ولّع!', projColor: '#f97316', projEmoji: '🔥' },
+  { id: 'b16', emoji: '💻', name: 'Error 404',              hp: 5400, speed: 52, dmg: 49, r: 46, xp: 420, color: '#38bdf8', ability: 'teleport', behavior: 'teleport', skill: 'queue', skillName: 'Not Found' },
+  { id: 'b17', emoji: '🌡️', name: 'عمود الكروماتوغرافيا', hp: 5800, speed: 44, dmg: 50, r: 48, xp: 440, color: '#f472b6', ability: 'spread', behavior: 'spread', skill: 'queue', skillName: 'انفصال!', projColor: '#f9a8d4', projEmoji: '🔺' },
+  { id: 'b18', emoji: '🔔', name: 'باقي واحد عالدور',      hp: 6400, speed: 42, dmg: 51, r: 48, xp: 460, color: '#ef4444', ability: 'spawn',  behavior: 'tank',   skill: 'queue', skillName: 'التالي!' },
+  { id: 'b19', emoji: '🚫', name: 'ازالك من المجموعة',      hp: 7000, speed: 50, dmg: 52, r: 48, xp: 480, color: '#f43f5e', ability: 'kick',   behavior: 'charge', skill: 'kick', skillName: 'removed you' },
+  { id: 'b20', emoji: '🎓', name: 'الصيدلي الجامد',        hp: 8200, speed: 50, dmg: 54, r: 52, xp: 600, color: '#fde68a', ability: 'all',    behavior: 'charge', skill: 'all', skillName: 'الامتحان النهائي!' },
 ];
 
-// ---------------- Stages (10) ----------------
+// ---------------- Stages (20) ----------------
 // Each stage: name, theme, monster pool (5+ with 2 ranged & 3 special), bg colors, boss ref.
 export const STAGES = [
   {
@@ -387,6 +534,68 @@ export const STAGES = [
     bg: ['#1a0a0a', '#140a0a', '#1a0a14'], accent: '#ef4444',
     bgImage: '/game/bg/stage10.png',
     desc: 'العرش النهائي حيث ينتظر تنين الأمراض.',
+  },
+  // ===== 2026-11-26: stages 11–20. No artwork file: GameStage draws the background from bg/accent/theme.
+  //       twist = the stage's own rule (GameStage stageTwist) =====
+  {
+    id: 11, name: 'قاعة الامتحان النهائي', theme: 'exam', bossId: 'b11', twist: 'time_up',
+    monsters: ['cheat_sheet', 'clock_bomb', 'proctor_eye', 'eraser', 'red_pen', 'exam_paper', 'failing_grade'],
+    bg: ['#0f1115', '#15171c', '#0b0d10'], accent: '#f59e0b',
+    desc: 'كل 45 ثانية «الوقت انتهى» والوحوش بتسرع.',
+  },
+  {
+    id: 12, name: 'عدا مختبر بوتني', theme: 'botany', bossId: 'b12', twist: 'vines',
+    monsters: ['thorn_bush', 'seed_pod', 'fern_guard', 'pollen_cloud', 'flytrap', 'wilted_rose', 'old_tree'],
+    bg: ['#07130a', '#0b1a0e', '#06100a'], accent: '#4ade80',
+    desc: 'عشب على الأرض بيبطّئك، والنبتة الأم بتزرع وحوش.',
+  },
+  {
+    id: 13, name: 'المكتبة المسكونة', theme: 'library', bossId: 'b13', twist: 'none',
+    monsters: ['flying_book', 'shush_ghost', 'bookworm', 'encyclopedia', 'ink_blot', 'bookmark', 'old_scroll'],
+    bg: ['#140d07', '#1a1209', '#0f0a06'], accent: '#a78bfa',
+    desc: 'كتب طايرة، وأمين المكتبة بيسكّت قدرتك.',
+  },
+  {
+    id: 14, name: 'الطابق الثالث 7 ونص', theme: 'corridor', bossId: 'b14', twist: 'darkness',
+    monsters: ['corridor_fly', 'shadow_student', 'lost_candle', 'locked_door', 'janitor_mop', 'old_locker', 'stairs_cat'],
+    bg: ['#06070a', '#090a0f', '#040508'], accent: '#94a3b8',
+    desc: 'الممر معتم وما بتشوف غير حواليك.',
+  },
+  {
+    id: 15, name: 'كافتيريا الكلية', theme: 'cafeteria', bossId: 'b15', twist: 'food',
+    monsters: ['falafel', 'hot_tea', 'hummus_plate', 'shawarma', 'fries', 'cola', 'sandwich'],
+    bg: ['#140c06', '#1a1008', '#100a05'], accent: '#f97316',
+    desc: 'أكل على الأرض بيشفيك بس بيبطّئك شوي.',
+  },
+  {
+    id: 16, name: 'سيرفر التسجيل', theme: 'server', bossId: 'b16', twist: 'lag',
+    monsters: ['glitch_bug', 'popup_window', 'endless_loading', 'spam_bot', 'captcha', 'tangled_cable', 'hot_server'],
+    bg: ['#05101a', '#071421', '#040c14'], accent: '#38bdf8',
+    desc: 'لاغ كل شوي: الوحوش بتنقل فجأة.',
+  },
+  {
+    id: 17, name: 'مختبر التحليلية', theme: 'analytical', bossId: 'b17', twist: 'none',
+    monsters: ['red_spot', 'pipette', 'prism', 'tlc_plate', 'solvent_jar', 'burette', 'fine_balance'],
+    bg: ['#120a14', '#170c1a', '#0d0710'], accent: '#f472b6',
+    desc: 'وحوش ملونة بتنقسم، والعمود بيطلع ألوان.',
+  },
+  {
+    id: 18, name: 'صيدلية الدوام الليلي', theme: 'night_pharmacy', bossId: 'b18', twist: 'none',
+    monsters: ['fake_rx', 'rushed_customer', 'long_receipt', 'ringing_phone', 'expired_med', 'cough_syrup', 'delivery'],
+    bg: ['#06110f', '#081613', '#050d0b'], accent: '#22c55e',
+    desc: 'زباين ما بيخلصوا، والطابور بيطول.',
+  },
+  {
+    id: 19, name: 'قروب الدفعة', theme: 'group_chat', bossId: 'b19', twist: 'none',
+    monsters: ['spam_msg', 'voice_note', 'sticker', 'gif', 'forwarded_msg', 'group_admin', 'typing_now'],
+    bg: ['#0a1012', '#0d1518', '#080c0e'], accent: '#25d366',
+    desc: 'إشعارات بتلحقك، والأدمن ممكن يطردك لطرف الخريطة.',
+  },
+  {
+    id: 20, name: 'حفل التخرج', theme: 'graduation', bossId: 'b20', twist: 'chaos',
+    monsters: ['eraser', 'flying_book', 'janitor_mop', 'shawarma', 'spam_bot', 'burette', 'rushed_customer'],
+    bg: ['#120f05', '#181406', '#0d0b04'], accent: '#fde68a',
+    desc: 'كل الموجات مختلطة، وكل موجة إلها مفاجأة من المراحل اللي قبل.',
   },
 ];
 
@@ -857,7 +1066,7 @@ export const CHEAT_CODES = {
 // Map each monster id to the stage it appears in (for the Codex).
 export const MONSTER_STAGE_MAP = (() => {
   const m = {};
-  for (const s of STAGES) for (const id of s.monsters) m[id] = s.id;
+  for (const s of STAGES) for (const id of s.monsters) if (!(id in m)) m[id] = s.id;   // first stage it appears in
   return m;
 })();
 export const getMonsterStage = (id) => MONSTER_STAGE_MAP[id];
@@ -871,7 +1080,9 @@ export const getStage = (id) => STAGES.find(s => s.id === id);
 
 // Stage damage scaling: stage 2 = +20%, stage 3 = +30%, ... stage N = +N*10% (stage 1 = base)
 export function stageDamageMultiplier(stageId) {
-  return stageId <= 1 ? 1 : 1 + stageId * 0.10;
+  if (stageId <= 1) return 1;
+  // stages 11–20 (2026-11-26) climb half as fast: stage 10 = ×2.0, stage 20 = ×2.5
+  return 1 + Math.min(stageId, 10) * 0.10 + Math.max(0, stageId - 10) * 0.05;
 }
 export const getModifier = (id) => WAVE_MODIFIERS.find(m => m.id === id);
 

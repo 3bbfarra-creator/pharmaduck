@@ -97,6 +97,11 @@ function makePlayer(char, weapon, equippedBoons, buffs, masteryLevel = 0) {
     case 'hazard_immune': p.immuneHazards = true; p.dmgTakenMult = 1.50; break;
     case 'hazard_vulnerable': p.vulnerableHazards = true; break;
     case 'one_hit_death': p.oneHitDeath = true; break;
+    // 2026-11-26 characters
+    case 'lucky_crit': p.critChance += 0.10; break;
+    case 'knight_armor': p.dmgTakenMult *= 0.85; break;
+    case 'small_fast': p.speed *= 1.10; break;
+    case 'leak_xp': p.xpMult = 1.15; break;
   }
   if (char.ability.id === 'second_wind') p.reviveAvailable = true;
   // boon effects (rarity-scaled stat modifiers) replace the old flat bonus
@@ -187,7 +192,55 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
     // static AI-generated background artwork — one distinct image per stage,
     // loaded once and reused every run (no procedural/per-run generation)
     const stageBgImg = new Image();
-    stageBgImg.src = stage.bgImage || '';
+    if (stage.bgImage) stageBgImg.src = stage.bgImage;
+    // stages 11–20 have no artwork file: their background is drawn once from the stage colours and theme (2026-11-26)
+    let drawnBg = null;
+    const drawStageBg = (W, H) => {
+      if (drawnBg && drawnBg.width === W && drawnBg.height === H) return drawnBg;
+      const c = document.createElement('canvas'); c.width = W; c.height = H;
+      const x = c.getContext('2d');
+      const [c0, c1, c2] = stage.bg || ['#0b1020', '#0a0a14', '#120a1a'];
+      const gr = x.createLinearGradient(0, 0, W, H); gr.addColorStop(0, c0); gr.addColorStop(0.5, c1); gr.addColorStop(1, c2);
+      x.fillStyle = gr; x.fillRect(0, 0, W, H);
+      const acc = stage.accent || '#34d399';
+      x.strokeStyle = acc; x.fillStyle = acc;
+      let seed = stage.id * 9301;
+      const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+      const t = stage.theme;
+      x.globalAlpha = 0.07;
+      if (t === 'exam') {            // notebook lines + red margin
+        x.lineWidth = 1; for (let y = 40; y < H; y += 34) { x.beginPath(); x.moveTo(0, y); x.lineTo(W, y); x.stroke(); }
+        x.globalAlpha = 0.12; x.strokeStyle = '#ef4444'; x.lineWidth = 2; x.beginPath(); x.moveTo(W * 0.12, 0); x.lineTo(W * 0.12, H); x.stroke();
+      } else if (t === 'library') {   // shelves
+        for (let xx = 0; xx < W; xx += 26) { x.globalAlpha = 0.04 + rnd() * 0.06; x.fillRect(xx, 0, 14 + rnd() * 8, H); }
+        x.globalAlpha = 0.1; for (let y = 90; y < H; y += 120) x.fillRect(0, y, W, 6);
+      } else if (t === 'corridor' || t === 'cafeteria') {   // floor tiles
+        const sz = t === 'cafeteria' ? 46 : 70;
+        for (let yy = 0; yy < H; yy += sz) for (let xx = 0; xx < W; xx += sz) {
+          if (t === 'cafeteria' ? ((xx / sz + yy / sz) % 2 === 0) : true) { x.globalAlpha = t === 'cafeteria' ? 0.06 : 0.035; x.strokeRect(xx + 1, yy + 1, sz - 2, sz - 2); if (t === 'cafeteria') x.fillRect(xx, yy, sz, sz); }
+        }
+      } else if (t === 'server') {    // circuit lines
+        x.lineWidth = 2;
+        for (let i = 0; i < 40; i++) { const sx = rnd() * W, sy = rnd() * H, l = 60 + rnd() * 160; x.beginPath(); x.moveTo(sx, sy); x.lineTo(sx + l, sy); x.lineTo(sx + l, sy + l * 0.5); x.stroke(); x.beginPath(); x.arc(sx + l, sy + l * 0.5, 4, 0, Math.PI * 2); x.fill(); }
+      } else if (t === 'analytical') {   // TLC bands
+        const cols = ['#ef4444', '#f59e0b', '#22c55e', '#3b82f6', '#a855f7'];
+        cols.forEach((col, i) => { x.fillStyle = col; x.globalAlpha = 0.06; x.fillRect(0, H * (0.12 + i * 0.18), W, H * 0.06); });
+      } else if (t === 'night_pharmacy') {   // green crosses
+        for (let i = 0; i < 26; i++) { const cx = rnd() * W, cy = rnd() * H, k = 8 + rnd() * 10; x.globalAlpha = 0.05 + rnd() * 0.05; x.fillRect(cx - k, cy - k / 3, k * 2, k / 1.5); x.fillRect(cx - k / 3, cy - k, k / 1.5, k * 2); }
+      } else if (t === 'group_chat') {   // chat bubbles
+        for (let i = 0; i < 18; i++) { const bw = 80 + rnd() * 140, bh = 26 + rnd() * 18, bx = rnd() > 0.5 ? W - bw - 30 - rnd() * 60 : 30 + rnd() * 60, by = rnd() * H; x.globalAlpha = 0.05; x.beginPath(); x.roundRect ? x.roundRect(bx, by, bw, bh, 12) : x.rect(bx, by, bw, bh); x.fill(); }
+      } else {                           // botany, graduation and anything else: soft dots
+        for (let i = 0; i < 70; i++) { x.globalAlpha = 0.03 + rnd() * 0.07; x.beginPath(); x.arc(rnd() * W, rnd() * H, 3 + rnd() * (t === 'graduation' ? 6 : 14), 0, Math.PI * 2); x.fill(); }
+      }
+      x.globalAlpha = 1;
+      const vg = x.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.max(W, H) * 0.75);
+      vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.55)');
+      x.fillStyle = vg; x.fillRect(0, 0, W, H);
+      drawnBg = c;
+      return c;
+    };
+    const twistNow = () => (stage.twist === 'chaos' ? ['time_up', 'vines', 'darkness', 'food', 'lag'][(Math.max(1, g.wave) - 1) % 5] : (stage.twist || 'none'));
+    const TWIST_TEXT = { time_up: 'الوقت انتهى! ⏰', vines: 'عشب بيبطّئ 🌿', darkness: 'الضو قطع 🕯️', food: 'أكل على الأرض 🧆', lag: 'لاغ! 📶' };
 
     // collected during stage (carries out on win/give-up-roam)
     const collected = { coins: 0, capsules: [], boons: [], tubes: [], pendingTubes: [], killedMonsters: [], killedBoss: null, encounteredModifiers: [], farthestWave: 1, killCounts: {} };
@@ -430,6 +483,11 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
           spawnParticles(p.x, p.y, stage.accent, 30, 300);
           addText(p.x, p.y - 30, 'تأثير المرحلة!', stage.accent);
           break;
+        case 'food':   // cafeteria: heals, but you are full for a moment
+          p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.15);
+          p.foodSlow = 2.5;
+          addText(p.x, p.y - 30, '+صحة · شبعان', '#f59e0b');
+          break;
         case 'capsule':
           if (gem.boon) collected.boons.push(gem.boon);
           if (gem.capRarity) collected.capsules.push({ rarity: gem.capRarity });
@@ -456,6 +514,7 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
       if (modActive('agony_age') && g.agonyState.active) m *= 1.20;
       if (modActive('speed_age') || modActive('rapidfire_age')) m *= 1.30;
       if (insideAnyZone(e.x, e.y, g.frostZones)) m *= 0.60; // frozen age: -40%
+      if (g.timeUpStacks) m *= 1 + 0.10 * g.timeUpStacks; // exam hall: «الوقت انتهى»
       const p = g.player;
       if (p.passiveId === 'slow_aura_10' && dist2(p.x, p.y, e.x, e.y) < 200 * 200) m *= 0.90;
       return m;
@@ -502,6 +561,14 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
       g.waveTime = WAVE_CONFIG.waveDuration;
       g.burstSafety = 0;
       collected.farthestWave = Math.max(collected.farthestWave, w);
+      // stage twist (2026-11-26): fresh each wave; the graduation stage takes a different one every wave
+      g.twistT = 0;
+      if (stage.twist === 'chaos') g.timeUpStacks = 0;
+      g.vines = [];
+      if (twistNow() === 'vines') {
+        for (let i = 0; i < 4; i++) { const a = Math.random() * Math.PI * 2, r = rand(160, 460); g.vines.push({ x: g.player.x + Math.cos(a) * r, y: g.player.y + Math.sin(a) * r, r: rand(70, 100) }); }
+      }
+      if (stage.twist && stage.twist !== 'none' && (stage.twist === 'chaos' || w === 1)) addText(g.player.x, g.player.y - 60, TWIST_TEXT[twistNow()] || '', stage.accent);
       g.mod = rollModifier(w);
       if (g.mod) {
         if (!collected.encounteredModifiers.includes(g.mod)) collected.encounteredModifiers.push(g.mod);
@@ -602,6 +669,7 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
       // wave system state
       wave: 1, wavePhase: 'combat', waveTime: WAVE_CONFIG.waveDuration, burstSafety: 0,
       mod: null, frostZones: [], poisonZones: [], meteors: [], thunders: [], waveExpired: false,
+      twistT: 0, timeUpStacks: 0, vines: [], glitch: 0, smurfs: null, earlyUsed: false,
       agonyState: { active: false, timer: 5 }, meteorTimer: 0, thunderTimer: 0, copycat: null, coinsAgeTimer: 0,
       zaWarudoTimer: 0, riotBombs: [],
       spawnTimer: 1.2, bossSpawned: false, bossDead: false, roamTimer: 0, bossSpawnTimer: 0,
@@ -744,6 +812,67 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
       }
     };
 
+    // ---- stage twists (stages 11–20, 2026-11-26) ----
+    const updateTwist = (dt) => {
+      const tw = twistNow();
+      if (g.glitch > 0) g.glitch -= dt;
+      if (tw === 'none' || g.wavePhase !== 'combat' || g.bossDead) return;
+      const p = g.player;
+      g.twistT += dt;
+      if (tw === 'time_up' && g.twistT >= 45) {
+        g.twistT = 0;
+        if (g.timeUpStacks < 4) {
+          g.timeUpStacks++;
+          addText(p.x, p.y - 60, 'الوقت انتهى! الوحوش أسرع ⏰', '#f59e0b');
+          g.shake = Math.max(g.shake, 8);
+        }
+      } else if (tw === 'vines' && g.twistT >= 15 && g.vines.length) {
+        g.twistT = 0;   // one patch grows again near you
+        const v = g.vines[Math.floor(Math.random() * g.vines.length)];
+        const a = Math.random() * Math.PI * 2, r = rand(140, 380);
+        v.x = p.x + Math.cos(a) * r; v.y = p.y + Math.sin(a) * r;
+      } else if (tw === 'food' && g.twistT >= 16) {
+        g.twistT = 0;
+        const a = Math.random() * Math.PI * 2, r = rand(180, 340);
+        g.gems.push({ x: p.x + Math.cos(a) * r, y: p.y + Math.sin(a) * r, r: 13, type: 'loot', life: 20, lootType: 'food', emoji: pick(['🍕', '🍩', '🥙', '🧁']), color: '#f59e0b' });
+      } else if (tw === 'lag' && g.twistT >= 11) {
+        g.twistT = 0;
+        for (const e of g.enemies) { if (e.isBoss || e.dead) continue; const a = Math.random() * Math.PI * 2, r = rand(70, 120); e.x += Math.cos(a) * r; e.y += Math.sin(a) * r; }
+        g.glitch = 0.4; g.shake = Math.max(g.shake, 8);
+        addText(p.x, p.y - 60, 'لاغ! 📶', '#38bdf8');
+      }
+    };
+
+    // ---- boss moves (bosses 11–20) ----
+    const bossSkill = (e, d, dt) => {
+      const p = g.player, sk = e.skill;
+      if ((sk === 'enrage' || sk === 'all') && !e.enraged && e.hp < e.maxHp * 0.35) {
+        e.enraged = true; e.speed *= 1.45; e.dmg *= 1.25;
+        addText(e.x, e.y - e.r - 22, e.skillName, e.color);
+        spawnParticles(e.x, e.y, e.color, 30, 300);
+        g.shake = Math.max(g.shake, 12);
+      }
+      e.skillTimer = (e.skillTimer === undefined ? 5 : e.skillTimer) - dt;
+      if (e.skillTimer > 0) return;
+      if (sk === 'queue' || sk === 'gang' || sk === 'all') {
+        e.skillTimer = sk === 'gang' ? 9 : 6;
+        for (let i = 0; i < 2; i++) spawnEnemy(false, sk === 'gang');
+        addText(e.x, e.y - e.r - 22, e.skillName, e.color);
+      } else if (sk === 'silence') {
+        e.skillTimer = 9;
+        if (d < 520) { p.silenced = 4; addText(p.x, p.y - 44, e.skillName + ' 🤐', e.color); addTempEffect('🤐', 'مسكّت', '#a78bfa', 4); }
+      } else if (sk === 'kick') {
+        e.skillTimer = 8;
+        if (d < 420) {
+          const a = Math.atan2(p.y - e.y, p.x - e.x);
+          p.x += Math.cos(a) * 420; p.y += Math.sin(a) * 420;
+          damagePlayer(e.dmg * 0.4);
+          addText(p.x, p.y - 44, e.skillName + ' 🚫', e.color);
+          g.shake = Math.max(g.shake, 14);
+        }
+      } else e.skillTimer = 99;
+    };
+
     // ---- update ----
     const update = (dt) => {
       const p = g.player;
@@ -827,7 +956,10 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
       const abilityMult = p.abilityActive > 0 ? (p.speedMult || 1) : 1;
       const frostSlow = insideAnyZone(p.x, p.y, g.frostZones) ? 0.6 : 1; // frozen age: -40%
       const webSlow = (g.webs && g.webs.some(w => dist2(p.x, p.y, w.x, w.y) < w.r * w.r)) ? 0.5 : 1;
-      let speedMult = abilityMult * playerSpeedMult() * frostSlow * webSlow;
+      const vineSlow = (g.vines && g.vines.some(v => dist2(p.x, p.y, v.x, v.y) < v.r * v.r)) ? 0.65 : 1; // botany lab grass
+      let speedMult = abilityMult * playerSpeedMult() * frostSlow * webSlow * vineSlow;
+      if (p.foodSlow > 0) speedMult *= 0.75;
+      if (p.passiveId === 'prep_sprint' && g.wavePhase === 'prep') speedMult *= 1.30;
       if (p.passiveId === 'hp_conditional' && p.hp >= p.maxHp * 0.999) speedMult *= 0.80;
       if (p.passiveId === 'ability_speed_penalty' && p.abilityActive > 0) speedMult *= 0.60;
       if (p.postAbilityTimer > 0) speedMult *= 0.60;
@@ -868,6 +1000,29 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
         }
       }
       if (p.postAbilityTimer > 0) p.postAbilityTimer -= dt;
+      if (p.foodSlow > 0) p.foodSlow -= dt;
+      if (p.silenced > 0) p.silenced -= dt;
+      // lecture sleeper: standing still for 2 s heals 4% a second
+      if (p.passiveId === 'nap_regen') {
+        if (il > 0.01 || g.joy.active) p.napStill = 0; else p.napStill = (p.napStill || 0) + dt;
+        if (p.napStill >= 2 && p.hp < p.maxHp) { p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.04 * dt); if (Math.random() < dt * 2) addText(p.x, p.y - 34, '💤', '#a5b4fc'); }
+      }
+      // smurfs: three helpers fire with you
+      if (g.smurfs) {
+        g.smurfs.t -= dt; g.smurfs.fire -= dt;
+        if (g.smurfs.fire <= 0 && g.enemies.length) {
+          g.smurfs.fire = 0.45;
+          for (let k = 0; k < 3; k++) {
+            const a = g.time * 2 + k * (Math.PI * 2 / 3), hx = p.x + Math.cos(a) * 46, hy = p.y + Math.sin(a) * 46;
+            let tgt = null, td = 520 * 520;
+            for (const e of g.enemies) { if (e.dead || e.phased || e.burrowed) continue; const dd = dist2(hx, hy, e.x, e.y); if (dd < td) { td = dd; tgt = e; } }
+            if (!tgt) continue;
+            const sa = Math.atan2(tgt.y - hy, tgt.x - hx);
+            g.projectiles.push({ x: hx, y: hy, vx: Math.cos(sa) * p.projSpeed, vy: Math.sin(sa) * p.projSpeed, dmg: p.damage * 0.45, crit: false, pierce: 0, life: 1.2, r: 5, travel: 0, weaponEffect: null, attackType: p.attackType, icon: '🫐' });
+          }
+        }
+        if (g.smurfs.t <= 0) g.smurfs = null;
+      }
       if (p.breakfastActive > 0) { p.breakfastActive -= dt; p.hp = Math.min(p.maxHp, p.hp + 3 * dt); }
       if (p.lifestealActive > 0) p.lifestealActive -= dt;
       if (p.abilityCd > 0) p.abilityCd -= dt;
@@ -876,6 +1031,7 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
 
       // modifiers
       updateModifiers(dt);
+      updateTwist(dt);
 
       // firing
       p.fireTimer -= dt;
@@ -914,6 +1070,7 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
           for (let j = g.enemies.length - 1; j >= 0; j--) {
             const e = g.enemies[j];
             if (e.phased || e.burrowed) continue;
+            if (pr.noHit === e) continue;
             if (dist2(pr.x, pr.y, e.x, e.y) < (e.r + pr.r) * (e.r + pr.r)) {
               // shield-type: frontal arc blocks projectiles from the player's side
               if (e.behavior === 'shield') {
@@ -942,6 +1099,8 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
                 p.comboTimer = 2.0;
                 dmg *= (1 + 0.05 * p.comboCount);
               }
+              if (pr.weaponEffect === 'range_dmg') dmg *= 1 + Math.min(1, pr.travel / 0.9);   // zoom: farther = stronger
+              if (e.marked > 0) dmg *= 1.25;                                                  // scanner / leak: marked
               e.hp -= dmg; e.hitFlash = 0.12;
               if (pr.crit) { spawnParticles(pr.x, pr.y, '#fbbf24', 10, 200); g.rings.push({ x: e.x, y: e.y, r: 0, maxR: e.r + 14, life: 0.35, maxLife: 0.35, color: '#fbbf24' }); addDmg(e.x, e.y - e.r, '⚡' + Math.round(dmg), '#fbbf24', { size: 24, glow: true, pop: 0.25 }); }
               else { spawnParticles(pr.x, pr.y, e.color, 4, 120); addDmg(e.x, e.y - e.r, Math.round(dmg), '#ffffff', { size: 16 }); }
@@ -989,6 +1148,30 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
               } else if (pr.weaponEffect === 'knockback_pierce') {
                 const kdx = e.x - p.x, kdy = e.y - p.y; const kd = Math.hypot(kdx, kdy) || 1;
                 e.x += kdx / kd * 40; e.y += kdy / kd * 40;
+              } else if (pr.weaponEffect === 'mark') {
+                if (!(e.marked > 0)) addDmg(e.x, e.y - e.r - 12, '🎯', '#f43f5e', { size: 14 });
+                e.marked = 4;
+              } else if (pr.weaponEffect === 'freeze_chance') {
+                if (Math.random() < 0.15) { e.frozen = Math.max(e.frozen || 0, e.isBoss ? 0.4 : 1); addDmg(e.x, e.y - e.r - 12, '❄️', '#7dd3fc', { size: 14 }); }
+              } else if (pr.weaponEffect === 'poison_stack' || pr.weaponEffect === 'chroma_poison') {
+                e.poisonStacks = Math.min(5, (e.poisonStacks || 0) + 1); e.poisonTimer = 3; e.poisonDps = p.damage * 0.08;
+              } else if (pr.weaponEffect === 'chroma_burn') {
+                e.burnTimer = 2; e.burnDps = p.damage * 0.15;
+              } else if (pr.weaponEffect === 'chroma_slow') {
+                e.slowTimer = 2.0; e.slowMult = 0.60;
+              } else if (pr.weaponEffect === 'vacuum') {
+                for (const e2 of g.enemies) {
+                  if (e2 === e || e2.isBoss || e2.dead) continue;
+                  const vd2 = dist2(pr.x, pr.y, e2.x, e2.y);
+                  if (vd2 < 170 * 170) { e2.x += (pr.x - e2.x) * 0.45; e2.y += (pr.y - e2.y) * 0.45; }
+                }
+                g.rings.push({ x: pr.x, y: pr.y, r: 170, maxR: 20, life: 0.3, maxLife: 0.3, color: '#38bdf8' });
+              } else if (pr.weaponEffect === 'chroma') {
+                const ba = Math.atan2(pr.vy, pr.vx);
+                [['chroma_burn', '🔴', -0.5], ['chroma_slow', '🔵', 0], ['chroma_poison', '🟢', 0.5]].forEach(([fx, ic, off]) => {
+                  const a = ba + off;
+                  g.projectiles.push({ x: pr.x, y: pr.y, vx: Math.cos(a) * p.projSpeed * 0.8, vy: Math.sin(a) * p.projSpeed * 0.8, dmg: dmg * 0.35, crit: false, pierce: 0, life: 0.7, r: 5, travel: 0, weaponEffect: fx, attackType: p.attackType, icon: ic, noHit: e });
+                });
               }
               if (pr.pierce > 0) { pr.pierce -= 1; } else { removed = true; }
               if (e.hp <= 0) handleEnemyDeath(e, j);
@@ -1050,10 +1233,26 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
         if (removed) g.enemyProjectiles.splice(i, 1);
       }
 
+      // status effects from the new weapons (2026-11-26): mark, poison stacks, burn
+      for (let i = g.enemies.length - 1; i >= 0; i--) {
+        const e = g.enemies[i];
+        if (e.marked > 0) e.marked -= dt;
+        let dot = 0;
+        if (e.poisonTimer > 0) { e.poisonTimer -= dt; dot += e.poisonDps * e.poisonStacks; if (e.poisonTimer <= 0) e.poisonStacks = 0; }
+        if (e.burnTimer > 0) { e.burnTimer -= dt; dot += e.burnDps; }
+        if (dot > 0) {
+          e.hp -= dot * dt;
+          e.dotShow = (e.dotShow || 0) + dt;
+          if (e.dotShow >= 0.5) { e.dotShow = 0; addDmg(e.x, e.y - e.r, Math.round(dot * 0.5), e.burnTimer > 0 ? '#f97316' : '#84cc16', { size: 14 }); }
+          if (e.hp <= 0) handleEnemyDeath(e, i);
+        }
+      }
+
       // enemies
       for (const e of g.enemies) {
         if (e.dead) continue;
         const dx = p.x - e.x, dy = p.y - e.y; const d = Math.hypot(dx, dy) || 1;
+        if (e.isBoss && e.skill) bossSkill(e, d, dt);
         let spd = e.speed * enemySpeedMult(e);
         if (e.frozen > 0) { e.frozen -= dt; if (e.hitFlash > 0) e.hitFlash -= dt; continue; }
         if (e.slowTimer > 0) { spd *= (e.slowMult || 0.7); e.slowTimer -= dt; }
@@ -1284,7 +1483,7 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
         }
         if (d < p.r + gem.r) {
           if (gem.type === 'xp') {
-            p.xp += gem.value;
+            p.xp += gem.value * (p.xpMult || 1);
             g.masteryXp += gem.value;
             if (snd()) audio.pick();
             while (p.xp >= p.xpNext) {
@@ -1459,8 +1658,9 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
       if (p.abilityActive > 0) aspeedMult *= (p.aspeedMult || 1);
       if (p.postAbilityTimer > 0) aspeedMult *= 1.30;
       p.fireTimer = (1 / (p.attackSpeed * aspeedMult));
-      const count = p.projCount + (p.projCountBonus || 0);
-      const spread = count > 1 ? 0.18 : 0;
+      const knives = p.weaponEffect === 'fan_knives';
+      const count = p.projCount + (p.projCountBonus || 0) + (knives ? 4 : 0);
+      const spread = knives ? 0.22 : (count > 1 ? 0.18 : 0);
       let critChance = p.critChance + (p.abilityActive > 0 ? (p.critBonus || 0) : 0);
       let dmgMult = 1;
       if (p.passiveId === 'hp_conditional') {
@@ -1483,7 +1683,7 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
         }
         g.projectiles.push({
           x: p.x, y: p.y, vx: Math.cos(ang) * p.projSpeed, vy: Math.sin(ang) * p.projSpeed,
-          dmg, crit, pierce: p.weaponPierce + (p.pierceBonus || 0), life: 1.6, r: 6 * (p.projSizeMult || 1), travel: 0,
+          dmg: knives ? dmg * 0.55 : dmg, crit, pierce: p.weaponPierce + (p.pierceBonus || 0), life: knives ? 0.5 : 1.6, r: 6 * (p.projSizeMult || 1), travel: 0,
           weaponEffect: p.weaponEffect, attackType: p.attackType,
           split: p.weaponEffect === 'split_shot', splitDelay: 0.4, splitDmg: dmg, didSplit: false,
         });
@@ -1501,6 +1701,7 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
       const id = p.abilityId;
       const ab = char.ability;
       if (id === 'none' || id === 'second_wind' || ab.passive) return; // passive abilities
+      if (p.silenced > 0) { addText(p.x, p.y - 40, 'مسكّت! 🤐', '#a78bfa'); return; }   // the librarian's «بنفع تسكت؟»
       if (id === 'chick_flow') { p.abilityActive = 5; p.abilityCd = ab.cooldown; p.shieldMult = 0.30; p.speedMult = 1.50; addTempEffect('🐥', 'تدفق', '#22d3ee', 5); }
       else if (id === 'otter_shield') { p.abilityActive = 4; p.abilityCd = ab.cooldown; p.shieldMult = 0.80; addTempEffect('🛡️', 'درع الماء', '#38bdf8', 4); }
       else if (id === 'snowman_freeze') {
@@ -1552,8 +1753,53 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
         for (const t of sorted) { g.riotBombs.push({ x: t.x, y: t.y, r: 90, warn: 1.5 }); }
         addText(p.x, p.y - 30, 'قامع الشغب!', '#ef4444');
       }
+      // ---- 2026-11-26 characters ----
+      else if (id === 'probability') { p.abilityActive = 5; p.abilityCd = ab.cooldown; p.critBonus = 0.40; addTempEffect('🎲', 'احتمالات', '#38bdf8', 5); }
+      else if (id === 'knight_charge') {
+        p.abilityActive = 1.5; p.abilityCd = ab.cooldown; p.shieldMult = 1.0;
+        let ax = 0, ay = 0;
+        if (g.joy.active) { ax = g.joy.dx; ay = g.joy.dy; }
+        else { if (g.keys['arrowleft'] || g.keys['a']) ax -= 1; if (g.keys['arrowright'] || g.keys['d']) ax += 1; if (g.keys['arrowup'] || g.keys['w']) ay -= 1; if (g.keys['arrowdown'] || g.keys['s']) ay += 1; }
+        if (!ax && !ay) { const t = findTarget(); if (t) { ax = t.x - p.x; ay = t.y - p.y; } else ax = 1; }
+        const al = Math.hypot(ax, ay) || 1; ax /= al; ay /= al;
+        const sx0 = p.x, sy0 = p.y, len = 260;
+        p.x += ax * len; p.y += ay * len;
+        for (const e of [...g.enemies]) {
+          const t = Math.max(0, Math.min(1, ((e.x - sx0) * ax + (e.y - sy0) * ay) / len));
+          const qx = sx0 + ax * len * t, qy = sy0 + ay * len * t;
+          if (dist2(qx, qy, e.x, e.y) < (e.r + 30) * (e.r + 30)) {
+            e.hp -= p.damage * 3; e.hitFlash = 0.15;
+            addDmg(e.x, e.y - e.r, Math.round(p.damage * 3), '#fbbf24', { size: 18, glow: true });
+            if (e.hp <= 0) { const idx = g.enemies.indexOf(e); if (idx >= 0) handleEnemyDeath(e, idx); }
+          }
+        }
+        g.rings.push({ x: p.x, y: p.y, r: 0, maxR: 70, life: 0.35, maxLife: 0.35, color: '#fbbf24' });
+        addTempEffect('🛡️', 'اندفاع', '#fbbf24', 1.5);
+      }
+      else if (id === 'smurf_call') { p.abilityActive = 8; p.abilityCd = ab.cooldown; g.smurfs = { t: 8, fire: 0 }; addTempEffect('🫐', 'سنافر', '#3b82f6', 8); }
+      else if (id === 'leak') {
+        p.abilityActive = 6; p.abilityCd = ab.cooldown;
+        for (const e of g.enemies) e.marked = 6;
+        addText(p.x, p.y - 30, 'تسريب! 📄', '#f43f5e');
+        addTempEffect('📄', 'تسريب', '#f43f5e', 6);
+      }
+      else if (id === 'deep_sleep') {
+        p.abilityActive = 3; p.abilityCd = ab.cooldown; p.shieldMult = 1.0;
+        p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.25);
+        addText(p.x, p.y - 30, 'غفوة 💤', '#a5b4fc');
+        addTempEffect('💤', 'غفوة', '#a5b4fc', 3);
+      }
+      else if (id === 'tiger_rush') { p.abilityActive = 5; p.abilityCd = ab.cooldown; p.speedMult = 1.60; p.aspeedMult = 1.40; addTempEffect('🐾', 'هجمة النمر', '#f97316', 5); }
+      else if (id === 'early_finish') {
+        if (g.earlyUsed) { addText(p.x, p.y - 40, 'خلّصتها مرة بهالمرحلة', '#94a3b8'); return; }
+        g.earlyUsed = true; p.abilityActive = 0.5; p.abilityCd = 9999;
+        for (const e of [...g.enemies]) { if (e.isBoss || e.elite) continue; const idx = g.enemies.indexOf(e); if (idx >= 0) handleEnemyDeath(e, idx); }
+        spawnParticles(p.x, p.y, '#22c55e', 40, 320);
+        addText(p.x, p.y - 30, 'يعني مخلص كل شي!!! ✅', '#22c55e');
+        g.shake = Math.max(g.shake, 12);
+      }
       else return;
-      if (p.abilityCd > 0) p.abilityCd *= (1 - (p.cooldownReduction || 0));
+      if (p.abilityCd > 0 && id !== 'early_finish') p.abilityCd *= (1 - (p.cooldownReduction || 0));
       spawnParticles(p.x, p.y, '#fbbf24', 16, 200);
     };
 
@@ -1574,6 +1820,8 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
         if (ir > sr) { dh = H; dw = H * ir; dx = (W - dw) / 2; dy = 0; }
         else { dw = W; dh = W / ir; dx = 0; dy = (H - dh) / 2; }
         ctx.drawImage(stageBgImg, dx, dy, dw, dh);
+      } else if (!stage.bgImage) {
+        ctx.drawImage(drawStageBg(W, H), 0, 0);
       } else {
         ctx.fillStyle = '#000000';
         ctx.fillRect(0, 0, W, H);
@@ -1607,6 +1855,15 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
         ctx.strokeStyle = '#7dd3fc'; ctx.lineWidth = 2; ctx.setLineDash([8, 6]); ctx.stroke(); ctx.setLineDash([]);
         ctx.font = '22px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText('❄️', z.x, z.y);
+        ctx.restore();
+      }
+      // botany lab grass (slows the duck)
+      for (const v of g.vines) {
+        ctx.save();
+        ctx.globalAlpha = 0.22; ctx.fillStyle = '#22c55e'; ctx.beginPath(); ctx.arc(v.x, v.y, v.r, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 0.7; ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 2; ctx.setLineDash([4, 8]); ctx.stroke(); ctx.setLineDash([]);
+        ctx.font = '20px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('🌿', v.x - v.r * 0.35, v.y); ctx.fillText('🌿', v.x + v.r * 0.35, v.y - v.r * 0.2);
         ctx.restore();
       }
       // poison age zones (damage over time)
@@ -1775,6 +2032,14 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
           ctx.save(); ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2;
           ctx.beginPath(); ctx.arc(e.x, e.y, e.r + 4, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
         }
+        if (e.marked > 0) {   // scanner / leak
+          ctx.save(); ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 2; ctx.setLineDash([5, 4]);
+          ctx.beginPath(); ctx.arc(e.x, e.y, e.r + 8, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+        }
+        if (e.poisonTimer > 0 || e.burnTimer > 0) {
+          ctx.save(); ctx.globalAlpha = 0.28; ctx.fillStyle = e.burnTimer > 0 ? '#f97316' : '#84cc16';
+          ctx.beginPath(); ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+        }
         if (e.behavior === 'shield' && !e.isBoss) {
           ctx.save(); ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 3;
           const sang = Math.atan2(p.y - e.y, p.x - e.x);
@@ -1824,7 +2089,7 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
       // player projectiles (equipped weapon icon, no glow for performance)
       for (const pr of g.projectiles) {
         ctx.font = `${Math.max(14, pr.r * 2.6)}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(weaponIcon, pr.x, pr.y);
+        ctx.fillText(pr.icon || weaponIcon, pr.x, pr.y);
       }
       // player
       ctx.save();
@@ -1835,6 +2100,11 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
       ctx.font = '36px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(char.emoji, p.x, p.y);
       ctx.restore();
+      if (g.smurfs) {   // the three helpers circle the duck
+        ctx.save(); ctx.font = '20px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        for (let k = 0; k < 3; k++) { const a = g.time * 2 + k * (Math.PI * 2 / 3); ctx.fillText('🫐', p.x + Math.cos(a) * 46, p.y + Math.sin(a) * 46); }
+        ctx.restore();
+      }
 
       // particles
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
@@ -1851,6 +2121,19 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
         ctx.fillStyle = t.color; ctx.fillText(t.text, t.x, t.y); ctx.restore();
       }
       ctx.restore();
+      // third floor corridor (and graduation waves): dark, you only see around you
+      if (twistNow() === 'darkness') {
+        const px = p.x - camX + sx, py = p.y - camY + sy;
+        const dk = ctx.createRadialGradient(px, py, 150, px, py, 260);
+        dk.addColorStop(0, 'rgba(0,0,0,0)'); dk.addColorStop(1, 'rgba(0,0,0,0.93)');
+        ctx.fillStyle = dk; ctx.fillRect(0, 0, W, H);
+      }
+      // registration server lag
+      if (g.glitch > 0) {
+        ctx.save(); ctx.globalAlpha = Math.min(0.35, g.glitch);
+        for (let k = 0; k < 6; k++) { ctx.fillStyle = k % 2 ? '#22d3ee' : '#f43f5e'; ctx.fillRect(0, Math.random() * H, W, 4 + Math.random() * 14); }
+        ctx.restore();
+      }
       drawMinimap();
     };
 
@@ -2163,7 +2446,7 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
           <span style={{ opacity: hud.abilityActive > 0 ? 1 : 0.7 }}>{abilityInfo.icon}</span>
           {hud.abilityCd > 0 && (
             <div className="absolute inset-0 bg-black/60 flex items-center justify-center text-sm font-bold text-primary">
-              {Math.ceil(hud.abilityCd)}
+              {hud.abilityCd > 999 ? '✔' : Math.ceil(hud.abilityCd)}
             </div>
           )}
         </div>
