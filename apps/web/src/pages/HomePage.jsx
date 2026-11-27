@@ -1138,6 +1138,19 @@ const HomePage = () => {
   // home tabs (2026-11-27): «تصفح السنين» · «دليل الأدوية» · «حساب الجرعات» — the address keeps ?tab so a reload or a shared link reopens it
   const homeTab = HOME_TABS.includes(params.get('tab')) ? params.get('tab') : 'years';
   const homeTabsRef = useRef(null);
+  // the fold clips its content while it is closed or moving; once it is fully open nothing is clipped (the search results can spill out)
+  const [foldClip, setFoldClip] = useState(() => homeTab !== 'years');
+  useEffect(() => { if (homeTab !== 'years') setFoldClip(true); }, [homeTab]);
+  // the heavy panel (guide / calculator) mounts after the fold has moved, so mounting it never stutters the animation;
+  // back to the years map, and guide ↔ calculator, switch at once
+  const [homePanel, setHomePanel] = useState(homeTab);
+  useEffect(() => {
+    if (homeTab === homePanel) return undefined;
+    if (homeTab === 'years' || homePanel !== 'years') { setHomePanel(homeTab); return undefined; }
+    const id = setTimeout(() => setHomePanel(homeTab), 600);
+    return () => clearTimeout(id);
+  }, [homeTab]); // eslint-disable-line react-hooks/exhaustive-deps
+  const preloadTab = (k) => { if (k === 'drugs') import('@/pages/DrugsPage.jsx'); else if (k === 'dose') import('@/components/DoseCalculator.jsx'); };
   const pickHomeTab = (k, scroll) => {
     const next = new URLSearchParams(window.location.search);
     if (k === 'years') next.delete('tab'); else next.set('tab', k);
@@ -1460,35 +1473,40 @@ const HomePage = () => {
         <p className="pd-lead fd" style={{ animationDelay: '.6s' }}>
           <EditableText contentKey="home_hero_subtitle" defaultText={safeString(t('home.heroSubtitle'))} />
         </p>
-        <div className="pd-search2">
-          <SearchResults
-            data={data.flat}
-            onClear={() => setIsSearching(false)}
-            onFileAction={handleFileAction}
-            onNavigateToLocation={handleNavigateToLocation}
-          />
+        {/* (2026-11-27) the guide and the dose tabs fold the search, the chips and the du'a away, so the tabs rise under the lead line */}
+        <div className={`pd-home-fold${homeTab !== 'years' ? ' folded' : ''}${foldClip ? ' clip' : ''}`} aria-hidden={homeTab !== 'years' || undefined}
+          inert={homeTab !== 'years' ? '' : undefined} onTransitionEnd={(e) => { if (e.target === e.currentTarget && homeTab === 'years') setFoldClip(false); }}>
+          <div className="pd-home-fold-in">
+          <div className="pd-search2">
+            <SearchResults
+              data={data.flat}
+              onClear={() => setIsSearching(false)}
+              onFileAction={handleFileAction}
+              onNavigateToLocation={handleNavigateToLocation}
+            />
+          </div>
+          <div className="pd-home-chips fd" style={{ animationDelay: '.8s' }}>
+            <TutorialButton tutorialCards={tutorialCards} className="pd-chipbtn" />
+            <button onClick={handleRefresh} disabled={isRefreshing} className="pd-chipbtn">
+              <RefreshCw size={15} className={isRefreshing ? 'animate-spin' : ''} />
+              <EditableText contentKey="home_refresh_btn" defaultText={safeString(t('common.refresh'), 'Refresh')} />
+            </button>
+            <button type="button" className="pd-chipbtn pd-favbtn" onClick={() => window.dispatchEvent(new Event('pd:favs'))}>
+              <Star size={15} className={favCount ? 'fill-current' : ''} />{t('pd.fav.title')}{favCount ? <b>{favCount}</b> : null}
+            </button>
+          </div>
+          <p className="pd-dua fd" dir="rtl" lang="ar" style={{ animationDelay: '.9s' }}>
+            <EditableText contentKey="home_dua" defaultText="ٱللَّٰهُمَّ عَلِّمْنَا مَا يَنفَعُنَا، وَٱنفَعْنَا بِمَا عَلَّمْتَنَا، وَزِدْنَا عِلْمًا" />
+          </p>
+          </div>
         </div>
-        <div className="pd-home-chips fd" style={{ animationDelay: '.8s' }}>
-          <TutorialButton tutorialCards={tutorialCards} className="pd-chipbtn" />
-          <button onClick={handleRefresh} disabled={isRefreshing} className="pd-chipbtn">
-            <RefreshCw size={15} className={isRefreshing ? 'animate-spin' : ''} />
-            <EditableText contentKey="home_refresh_btn" defaultText={safeString(t('common.refresh'), 'Refresh')} />
-          </button>
-          <button type="button" className="pd-chipbtn pd-favbtn" onClick={() => window.dispatchEvent(new Event('pd:favs'))}>
-            <Star size={15} className={favCount ? 'fill-current' : ''} />{t('pd.fav.title')}{favCount ? <b>{favCount}</b> : null}
-          </button>
-        </div>
-        <p className="pd-dua fd" dir="rtl" lang="ar" style={{ animationDelay: '.9s' }}>
-          <EditableText contentKey="home_dua" defaultText="ٱللَّٰهُمَّ عَلِّمْنَا مَا يَنفَعُنَا، وَٱنفَعْنَا بِمَا عَلَّمْتَنَا، وَزِدْنَا عِلْمًا" />
-        </p>
-
         {/* (2026-11-27) three tabs (the banner above them was removed the same day); switching never leaves the home page (?tab=drugs|dose, replaced in place) */}
         <div ref={homeTabsRef} className="pd-seg pd-htabs fd" role="tablist" aria-label={L('tabsLabel')} style={{ animationDelay: '.7s', '--n': 3, '--i': HOME_TABS.indexOf(homeTab) }}>
           <i aria-hidden="true" />
           {HOME_TABS.map((k) => {
             const Ic = k === 'years' ? MapIcon : k === 'drugs' ? BookOpen : Calculator;
             return (
-              <button key={k} type="button" role="tab" id={`pd-htab-${k}`} aria-controls={`pd-hpanel-${k}`} aria-selected={homeTab === k} onClick={() => pickHomeTab(k)}>
+              <button key={k} type="button" role="tab" id={`pd-htab-${k}`} aria-controls={`pd-hpanel-${k}`} aria-selected={homeTab === k} onPointerDown={() => preloadTab(k)} onClick={() => pickHomeTab(k)}>
                 <Ic size={16} aria-hidden="true" />{L(`tab_${k}`)}
               </button>
             );
@@ -1496,7 +1514,7 @@ const HomePage = () => {
         </div>
         <h2 className="sr-only">{L(`tab_${homeTab}`)}</h2>
       </div>
-      {homeTab === 'years' && (
+      {homePanel === 'years' && (
         <div className="pd-home-map" role="tabpanel" id="pd-hpanel-years" aria-labelledby="pd-htab-years">
           {isLoading && !data.hierarchy.length ? (
             <div className="pd-state"><Loader2 className="animate-spin" size={40} /><p><EditableText contentKey="home_loading_state" defaultText={safeString(t('common.loading'), 'Loading...')} /></p></div>
@@ -1511,12 +1529,12 @@ const HomePage = () => {
           )}
         </div>
       )}
-      {homeTab === 'drugs' && (
+      {homePanel === 'drugs' && (
         <div className="pd-hpanel pd-hpanel-drugs" role="tabpanel" id="pd-hpanel-drugs" aria-labelledby="pd-htab-drugs">
           <Suspense fallback={<div className="pd-state"><Loader2 className="animate-spin" size={36} /></div>}><DrugsPage embedded /></Suspense>
         </div>
       )}
-      {homeTab === 'dose' && (
+      {homePanel === 'dose' && (
         <div className="pd-hpanel pd-hpanel-dose" role="tabpanel" id="pd-hpanel-dose" aria-labelledby="pd-htab-dose">
           <Suspense fallback={<div className="pd-state"><Loader2 className="animate-spin" size={36} /></div>}><DoseCalculator /></Suspense>
         </div>
