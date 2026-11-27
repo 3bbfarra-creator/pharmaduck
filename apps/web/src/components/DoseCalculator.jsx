@@ -1,5 +1,5 @@
-import React, { useMemo, useState, useEffect } from 'react';
-import { Copy, Check, Scale, Search, ChevronDown, Calculator } from 'lucide-react';
+import React, { useMemo, useState, useEffect, useRef } from 'react';
+import { Copy, Check, Scale, Search, ChevronDown } from 'lucide-react';
 import { DOSE_DRUGS, CATS } from '@/data/doseDrugs.js';
 
 /* «حساب الجرعات» (2026-11-27): the home page's third tab. Arabic only, follows the site theme (dark / html.pd-light).
@@ -106,6 +106,29 @@ export default function DoseCalculator() {
   const lvIdx = s.lv[drug.id] || 0;
   const r = inRange ? computeDose(drug, lvIdx, a, wAct) : null;
 
+  // every warning in one yellow box (2026-11-27): estimated weight, product warnings, and a dose that was lowered to a maximum
+  const alerts = r && !r.stop ? [
+    ...(r.est && (r.d.m !== 'fx' || r.d.needW) ? [<>محسوبة على <b>وزن تقديري {f1(r.w)} كغ</b> — اكتب الوزن الفعلي لجرعة أدق.</>] : []),
+    ...r.warn,
+    ...(r.capped ? [<>الجرعة المحسوبة (<Ltr>{f1(r.raw)} mg/day</Ltr>) أعلى من الحد ({r.why.join(' + ')}) — <b>نزّلناها تلقائياً.</b></>] : []),
+  ] : [];
+
+  // phones: a small bar at the bottom shows the dose while the result card is off screen
+  const resRef = useRef(null);
+  const rootRef = useRef(null);
+  const [resSeen, setResSeen] = useState(true);
+  const [inCalc, setInCalc] = useState(false);
+  useEffect(() => {
+    if (typeof IntersectionObserver !== 'function') return undefined;
+    // the result counts as seen only when its top is well above the phone's bottom bar
+    const a1 = new IntersectionObserver(([e]) => setResSeen(e.isIntersecting), { rootMargin: '0px 0px -220px 0px' });
+    const a2 = new IntersectionObserver(([e]) => setInCalc(e.isIntersecting));
+    if (resRef.current) a1.observe(resRef.current);
+    if (rootRef.current) a2.observe(rootRef.current);
+    return () => { a1.disconnect(); a2.disconnect(); };
+  }, []);
+  const showMini = inCalc && !resSeen && !!a;
+
   const copyText = r && !r.stop ? `${drug.n}${r.lv ? ` (${r.lv.n})` : ''}: ${f2(r.ml)} مل (${f2(r.mg)} ملغ) بالفم ${r.every}${r.once ? '' : ` لمدة ${r.days} ${r.days > 10 ? 'يوم' : 'أيام'}`}. ${r.d.t}` : '';
   const copy = async () => {
     try { await navigator.clipboard.writeText(copyText); } catch {
@@ -118,12 +141,7 @@ export default function DoseCalculator() {
   const groups = CATS.map((c) => ({ ...c, items: shown.filter((d) => d.c === c.key) })).filter((g) => g.items.length);
 
   return (
-    <div className="pdc" dir="rtl" lang="ar">
-      <div className="pdc-head">
-        <span className="pdc-head-ic" aria-hidden="true"><Calculator size={22} /></span>
-        <div><h2>حاسبة جرعات الأطفال</h2><p>شراب ومعلّقات · اكتب العمر والوزن واختار الدواء</p></div>
-      </div>
-
+    <div className="pdc" dir="rtl" lang="ar" ref={rootRef}>
       <div className="pdc-grid">
         <div className="pdc-col">
           <section className="pdc-card" aria-label="الطفل">
@@ -183,7 +201,7 @@ export default function DoseCalculator() {
               <div className="pdc-lv" role="radiogroup" aria-label="الاستطباب">
                 {drug.lv.map((l, i) => (
                   <button key={l.n} type="button" role="radio" aria-checked={lvIdx === i} className={lvIdx === i ? 'on' : ''} onClick={() => set({ lv: { ...s.lv, [drug.id]: i } })}>
-                    <b>{l.n}</b><small dir="auto">{l.s}</small>
+                    <b><bdi dir="auto">{l.n}</bdi></b><small dir="auto">{l.s}</small>
                   </button>
                 ))}
               </div>
@@ -192,7 +210,7 @@ export default function DoseCalculator() {
         </div>
 
         <div className="pdc-col">
-          <section className="pdc-card pdc-res" aria-live="polite">
+          <section className="pdc-card pdc-res" aria-live="polite" ref={resRef}>
             {!a ? <p className="pdc-empty">اكتب عمر صحيح عشان تطلع الجرعة.</p>
               : !inRange ? <Box k="bad">⛔ الحاسبة من عمر شهر لـ 18 سنة. خارجها ارجع لمرجع مخصص.</Box>
                 : r.stop ? (
@@ -205,21 +223,26 @@ export default function DoseCalculator() {
                   <>
                     <div className="pdc-top">
                       <div className="pdc-dose">
-                        <small className="pdc-dn" dir="ltr">{drug.n}</small>
+                        <small className="pdc-dn"><bdi dir="ltr">{drug.n}</bdi>{r.lv ? <span className="pdc-dn-lv"> · <bdi dir="auto">{r.lv.n}</bdi></span> : null}</small>
                         <div className="pdc-big"><Ltr>{f2(r.ml)} mL</Ltr></div>
-                        <span className="pdc-mg"><Ltr>{f2(r.mg)} mg</Ltr>{r.d.dn ? ` ${r.d.dn}` : ''} بالجرعة</span>
-                        <b className="pdc-every">🕒 {r.every}{r.once || r.prn ? '' : ` · ${r.days} ${r.days > 10 ? 'يوم' : 'أيام'}`}</b>
+                        <p className="pdc-line"><Ltr>{f2(r.mg)} mg</Ltr>{r.d.dn ? ` ${r.d.dn}` : ''}<i>·</i>{r.every}{r.once || r.prn ? '' : <><i>·</i>{r.days} {r.days > 10 ? 'يوم' : 'أيام'}</>}</p>
                       </div>
                       <button type="button" className="pdc-copy" onClick={copy}>{copied ? <Check size={16} /> : <Copy size={16} />}{copied ? 'تم النسخ' : 'نسخ'}</button>
                     </div>
-                    {r.est && (r.d.m !== 'fx' || r.d.needW) && <Box k="warn">⚖️ محسوبة على <b>وزن تقديري {f1(r.w)} كغ</b> مش وزن حقيقي. اكتب الوزن الفعلي لجرعة أدق.</Box>}
-                    {r.warn.map((x) => <Box key={x} k="warn">⚠️ {x}</Box>)}
-                    {r.capped && <Box k="bad">🛡️ الجرعة المحسوبة (<Ltr>{f1(r.raw)} mg/day</Ltr>) أعلى من الحد ({r.why.join(' + ')}) — <b>نزّلناها تلقائياً.</b></Box>}
+                    {alerts.length > 0 && (
+                      <div className="pdc-box warn pdc-alerts">
+                        <b>⚠️ انتبه</b>
+                        <ul>{alerts.map((x, i) => <li key={i}>{x}</li>)}</ul>
+                      </div>
+                    )}
                     <div className="pdc-tiles">
                       <div><span>الوزن المعتمد</span>{r.w ? `${f1(r.w)} كغ ${r.real ? '(فعلي)' : '(تقدير)'}` : 'حسب العمر'}</div>
                       <div><span>الكورس والعبوات</span>{r.once ? 'جرعة وحدة' : `${r.days} ${r.days > 10 ? 'يوم' : 'أيام'}`} · {r.bottles} {r.bottles > 1 ? 'عبوات' : 'عبوة'} <Ltr>{r.d.b} mL</Ltr></div>
                     </div>
-                    <Box k="info">💡 {r.d.t}</Box>
+                    <details className="pdc-how pdc-note">
+                      <summary>💡 ملاحظة الصيدلي</summary>
+                      <p>{r.d.t}</p>
+                    </details>
                     <details className="pdc-how">
                       <summary>📐 كيف انحسبت الجرعة؟</summary>
                       <ol>
@@ -249,7 +272,7 @@ export default function DoseCalculator() {
                   <button key={d.id} type="button" className={`pdc-it${d.id === drug.id ? ' on' : ''}`} onClick={() => { set({ id: d.id, q: '', cat: 'all' }); document.querySelector('.pdc-res')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }}>
                     <b dir="ltr">{d.n}</b>
                     {x.stop ? <span className={x.kind === 'age' ? 'no' : 'wt'}>{x.kind === 'age' ? `من ${monthsTxt(x.d.ma)}` : 'بدها وزن'}</span> : <span className="ok"><Ltr>{f2(x.ml)} mL</Ltr></span>}
-                    {!x.stop && <small>{x.every}{x.lv ? ` · ${x.lv.n}` : ''}</small>}
+                    {!x.stop && <small>{x.every}{x.lv ? <> · <bdi dir="auto">{x.lv.n}</bdi></> : ''}</small>}
                   </button>
                 );
               })}
@@ -258,6 +281,12 @@ export default function DoseCalculator() {
         </div>
       </div>
 
+      {showMini && (
+        <button type="button" className="pdc-mini" onClick={() => resRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
+          {r && !r.stop ? <><b><Ltr>{f2(r.ml)} mL</Ltr></b><span dir="ltr">{drug.n}</span><small>{r.every}</small></> : <><b>{r && r.kind === 'age' ? '⛔' : '⚖️'}</b><span dir="ltr">{drug.n}</span><small>{r ? (r.kind === 'age' ? 'مش لهذا العمر' : 'بدها وزن') : 'اكتب العمر'}</small></>}
+          <ChevronDown size={16} className="up" aria-hidden="true" />
+        </button>
+      )}
       <p className="pdc-disc">⚠️ أداة تعليمية لطلاب الصيدلة — ما بتغني عن وزن الطفل الحقيقي ونشرة الدواء والمرجع (BNFc / Lexicomp) وتشخيص الطبيب قبل أي صرف.</p>
     </div>
   );
