@@ -29,3 +29,14 @@ CREATE INDEX IF NOT EXISTS lb_md ON lb_players (md_score);
 CREATE INDEX IF NOT EXISTS lb_texts ON lb_players (ph_texts);
 CREATE INDEX IF NOT EXISTS lb_clicks ON lb_players (ph_clicks);
 CREATE INDEX IF NOT EXISTS lb_ach ON lb_players (ph_ach);
+
+-- One-time secret codes for «أن تكون صيدلياً» (2026-11-27): one use for everybody, the first device takes it.
+-- The code text lives only here (never in the site's JavaScript). INSERT OR IGNORE keeps a used code used on every deploy.
+CREATE TABLE IF NOT EXISTS secret_codes (
+  code     TEXT PRIMARY KEY,
+  clicks   INTEGER NOT NULL DEFAULT 0,
+  used_by  TEXT,
+  used_name TEXT,
+  used_at  INTEGER
+);
+INSERT OR IGNORE INTO secret_codes (code, clicks) VALUES ('FARAJ', 15348);

@@ -4,6 +4,7 @@
 //   POST /transfer/redeem {code: "K7M2QX"} → {data: "PD1.…"}               gives it back once, then deletes it
 // D1 is used (not KV) because KV can take up to a minute to show a new code on another network.
 // Also the leaderboard (2026-11-26): POST /lb/submit and /lb/top, see src/leaderboard.js.
+// And one-time secret codes (2026-11-27): POST /code/redeem {code, id, name} → {clicks} for the first device, then {error:'used'}.
 import { lbSubmit, lbTop } from './leaderboard.js';
 
 const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';   // no 0/O, 1/I/L: easy to read and type
@@ -54,6 +55,24 @@ export default {
       if (!row) return json(404, { error: 'none' });
       if (now - row.created > TTL) return json(404, { error: 'old' });
       return json(200, { data: row.data });
+    }
+
+    if (path === '/code/redeem') {
+      const code = String((body && body.code) || '').toUpperCase().replace(/\s+/g, ' ').trim().slice(0, 40);
+      const id = String((body && body.id) || '').replace(/[^a-z0-9]/g, '').slice(0, 40);
+      const name = String((body && body.name) || '').trim().slice(0, 24);
+      if (!code || !id) return json(400, { error: 'bad' });
+      try {
+        // one UPDATE that only matches an unused code: if two students send it at the same moment, only one row change wins
+        const won = await env.DB.prepare('UPDATE secret_codes SET used_by = ?, used_name = ?, used_at = ? WHERE code = ? AND used_by IS NULL RETURNING clicks')
+          .bind(id, name, now, code).first();
+        if (won) return json(200, { clicks: won.clicks });
+        const row = await env.DB.prepare('SELECT used_by FROM secret_codes WHERE code = ?').bind(code).first();
+        if (!row) return json(404, { error: 'none' });
+        return json(409, { error: row.used_by === id ? 'mine' : 'used' });
+      } catch (e) {
+        return json(503, { error: 'busy' });
+      }
     }
 
     if (path === '/lb/submit' || path === '/lb/top') {

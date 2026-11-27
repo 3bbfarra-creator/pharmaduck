@@ -572,6 +572,19 @@ export const inventoryService = {
     return clicks;
   },
 
+  // a prize of many clicks at once (2026-11-27, the shared one-time code): counts for the duck-click achievements too
+  addTotalClicks: (n) => {
+    const add = Math.max(0, Math.floor(Number(n) || 0));
+    const clicks = inventoryService.getTotalClicks() + add;
+    try {
+      localStorage.setItem('totalClicks', clicks.toString());
+      if (add) inventoryService.trackAction('duck_clicks', add);
+    } catch (e) {
+      console.error("Failed to add clicks", e);
+    }
+    return clicks;
+  },
+
   resetTotalClicks: () => {
     try {
       localStorage.setItem('totalClicks', '0');

@@ -22,6 +22,7 @@ import InventoryStats from '@/components/InventoryStats.jsx';
 import AchievementUnlockedCard from '@/components/AchievementUnlockedCard.jsx';
 import DamageTextEffect from '@/components/DamageTextEffect.jsx';
 import EditableText from '@/components/EditableText.jsx';
+import { redeemSharedCode } from '@/lib/sharedCodes.js';
 const LazyTermsModal = React.lazy(() => import('@/components/TermsModal.jsx'));
 const LazyCertificateModal = React.lazy(() => import('@/components/CertificateModal.jsx'));
 const LazyAchievementsModal = React.lazy(() => import('@/components/AchievementsModal.jsx'));
@@ -343,6 +344,25 @@ const FunPageContent = React.memo(() => {
       inventoryService.trackAction('chick_catch', 60, true);
       inventoryService.activateCode(code);
       toast.success(t('fun.codeAccepted') || 'تم تفعيل الكود بنجاح!');
+    } else if (code) {
+      // not a code of this game: maybe a one-time code for everybody (the first device to send it takes it)
+      setSecretCode('');
+      const wait = toast.loading('بتأكد من الكود…');
+      redeemSharedCode(code).then((res) => {
+        toast.dismiss(wait);
+        if (res.clicks) {
+          setTotalClicks(inventoryService.addTotalClicks(res.clicks));
+          inventoryService.activateCode(code);
+          toast.success(`🎉 مبروك! إنت أول واحد — أخدت ${res.clicks.toLocaleString('en-US')} نقرة`);
+        } else if (res.error === 'used' || res.error === 'mine') {
+          toast.error(res.error === 'mine' ? 'تم تفعيل هذا الكود مسبقاً' : 'الكود مستخدم — سبقك حدا وأخده 😅');
+        } else if (res.error === 'net') {
+          toast.error('ما قدرت أتأكد من الكود — تأكد من النت وجرّب كمان مرة');
+        } else {
+          toast.error(t('fun.invalidCode') || 'كود غير صحيح');
+        }
+      });
+      return;
     } else {
       toast.error(t('fun.invalidCode') || 'كود غير صحيح');
     }
