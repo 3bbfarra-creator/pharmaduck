@@ -125,9 +125,15 @@ export default function LeaderboardPage() {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8, alignItems: 'end' }}>
             {[1, 0, 2].map((i) => {
               const r = rows[i];
-              if (!r) return <div key={i} />;
               const c = [V('first'), V('second'), V('third')][i];
               const h = [112, 86, 70][i];
+              if (!r) return (   // nobody there yet: an empty step that invites the student
+                <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5, opacity: 0.55 }}>
+                  <div style={{ width: 56, height: 56, borderRadius: '50%', border: `2px dashed ${c}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, fontWeight: 900, color: c }}>؟</div>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: T.muted }}>مكانك هون</div>
+                  <div style={{ width: '100%', height: h, borderRadius: '14px 14px 6px 6px', border: `1.5px dashed ${c}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 21, fontWeight: 900, color: c }}>{i + 1}</div>
+                </div>
+              );
               return (
                 <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5, minWidth: 0 }}>
                   {i === 0 && <Crown color={V('first')} />}
