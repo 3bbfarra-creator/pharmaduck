@@ -24,6 +24,14 @@ const FunPage = React.lazy(() => import('./pages/FunPage.jsx'));
 // «دليل الأدوية» (2026-11-25): the page and its data (src/data/drugs.json) load only when /drugs opens
 const DrugsPage = React.lazy(() => import('./pages/DrugsPage.jsx'));
 const LeaderboardPage = React.lazy(() => import('./pages/LeaderboardPage.jsx'));
+const DoseCalculator = React.lazy(() => import('./components/DoseCalculator.jsx'));
+// (2026-11-27) the drug guide lives in a home page tab now; old /drugs links (and ?q=) open that tab
+function DrugsToHome() {
+  const loc = useLocation();
+  const q = new URLSearchParams(loc.search);
+  q.set('tab', 'drugs');
+  return <Navigate to={`/?${q}`} replace />;
+}
 const PageLoading = () => (
   <div className="min-h-[70vh] pt-28 pb-16 flex items-center justify-center">
     <Loader2 className="w-10 h-10 text-primary animate-spin" />
@@ -606,7 +614,8 @@ const TXT = {
     anat: 'تحدي الأناتومي 1 و 2', anatSub: 'أسئلة وشرح لكل فصل',
     mega: 'Mega Duck', megaNew: 'ابدأ المغامرة', megaProg: (s, c) => `فاتح ${s} من 10 مراحل · 🪙 ${c}`,
     fun: 'أن تكون صيدلياً', funSub: 'كل شي شغال إلا العداد المشترك',
-    tabs: 'شو بدك تفتح؟', tabDrugs: 'دليل الأدوية', tabPlay: 'الألعاب والتحديات',
+    tabs: 'شو بدك تفتح؟', tabDrugs: 'دليل الأدوية', tabDose: 'حساب الجرعات', tabPlay: 'الألعاب والتحديات',
+    doseNeed: 'حاسبة الجرعات بتشتغل بدون نت بس إذا فتحتها مرة وإنت متصل.',
     drugsNeed: 'دليل الأدوية بيشتغل بدون نت بس إذا فتحته مرة وإنت متصل. ارجع إله لما يرجع النت.',
     play: 'العب', open: 'افتح',
     later: '🔒 بترجع لما يرجع النت', laterItems: ['الملخصات وملفات PDF', 'المفضلة', 'البحث'],
@@ -625,7 +634,8 @@ const TXT = {
     anat: 'Anatomy Challenge 1 & 2', anatSub: 'Questions and a lesson for every chapter',
     mega: 'Mega Duck', megaNew: 'Start the adventure', megaProg: (s, c) => `${s} of 10 stages unlocked · 🪙 ${c}`,
     fun: 'Being a Pharmacist', funSub: 'Everything works except the shared counter',
-    tabs: 'What do you want to open?', tabDrugs: 'Drug guide', tabPlay: 'Games & challenges',
+    tabs: 'What do you want to open?', tabDrugs: 'Drug guide', tabDose: 'Dose calculator', tabPlay: 'Games & challenges',
+    doseNeed: 'The dose calculator works offline only after it has been opened once while online.',
     drugsNeed: 'The drug guide works offline only after it has been opened once while online. Come back to it when the internet is back.',
     play: 'Play', open: 'Open',
     later: '🔒 Back when the internet is back', laterItems: ['Summaries and PDF files', 'Favorites', 'Search'],
@@ -699,9 +709,9 @@ function OfflineHome() {
           <h1 className="pd-h1 pd-off-title"><Words parts={[{ text: tx.title(name) }]} start={0.2} step={0.08} /></h1>
           <p className="pd-sub fd" style={{ animationDelay: '.45s' }}>{tx.sub}</p>
         </div>
-        {/* two tabs (2026-11-25): the drug guide (open by default) and what already worked offline */}
+        {/* tabs (2026-11-25): the drug guide (open by default) and what already worked offline · (2026-11-27) + the dose calculator */}
         <div className="pd-off-tabs fd" role="tablist" aria-label={tx.tabs} style={{ animationDelay: '.5s' }}>
-          {[['drugs', tx.tabDrugs], ['play', tx.tabPlay]].map(([k, label]) => (
+          {[['drugs', tx.tabDrugs], ['dose', tx.tabDose], ['play', tx.tabPlay]].map(([k, label]) => (
             <button key={k} type="button" role="tab" id={`pd-off-tab-${k}`} aria-selected={tab === k} aria-controls={`pd-off-panel-${k}`}
               className={`pd-top-link${tab === k ? ' on' : ''}`} onClick={() => setTab(k)}>{label}</button>
           ))}
@@ -711,6 +721,12 @@ function OfflineHome() {
         <div role="tabpanel" id="pd-off-panel-drugs" aria-labelledby="pd-off-tab-drugs" className="pd-off-panel">
           <ChunkGate fallback={<p className="pd-off-need">{tx.drugsNeed}</p>}>
             <Suspense fallback={<PageLoading />}><DrugsPage embedded /></Suspense>
+          </ChunkGate>
+        </div>
+      ) : tab === 'dose' ? (
+        <div role="tabpanel" id="pd-off-panel-dose" aria-labelledby="pd-off-tab-dose" className="pd-off-panel pd-hpanel pd-hpanel-dose">
+          <ChunkGate fallback={<p className="pd-off-need">{tx.doseNeed}</p>}>
+            <Suspense fallback={<PageLoading />}><DoseCalculator /></Suspense>
           </ChunkGate>
         </div>
       ) : (
@@ -864,7 +880,7 @@ function App() {
               <Route path="/research" element={<ResearchPage />} />
               <Route path="/micro" element={<MicroPage />} />
               <Route path="/games" element={<GamesPage />} />
-              <Route path="/drugs" element={<Suspense fallback={<PageLoading />}><DrugsPage /></Suspense>} />
+              <Route path="/drugs" element={<DrugsToHome />} />
               <Route path="/leaderboard" element={<Suspense fallback={<PageLoading />}><LeaderboardPage /></Suspense>} />
               <Route path="/drug-of-the-day" element={<MiniGamePage id="dod" />} />
               <Route path="/interaction-or-safe" element={<MiniGamePage id="ddi" />} />

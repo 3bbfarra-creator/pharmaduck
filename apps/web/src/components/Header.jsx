@@ -4,7 +4,7 @@ import { useLanguage } from '@/hooks/useLanguage';
 import { useChickState } from '@/hooks/useChickState';
 import { inventoryService } from '@/services/inventoryService';
 import EditableText from './EditableText';
-import { Home, Library, Trophy, Star, Pill, LayoutDashboard, Pencil, Gamepad2, BookOpen } from 'lucide-react';
+import { Home, Library, Trophy, Star, Pill, LayoutDashboard, Pencil, Gamepad2, BookOpen, Calculator } from 'lucide-react';
 import { useFavCount } from './FileCard';
 import { drTitle, saveGender } from '@/lib/gender';
 import { BookLogo, ArrowBack } from './PdUi';
@@ -161,9 +161,11 @@ const Header = ({ onHomeClick }) => {
   // one list drives both the rail and the menu
   // «الألعاب» (2026-11-19): takes the place of المفضلة in the top links (desktop) and the bottom bar (phones); المفضلة stays in «المزيد»
   const items = [
-    { key: 'home', icon: '🏠', Icon: Home, label: <EditableText contentKey="header_nav_home" defaultText={t('common.home') || 'Home'} />, tip: t('common.home'), sub: t('pd.menu.homeSub'), to: '/', onClick: goHome, current: path === '/' },
+    { key: 'home', icon: '🏠', Icon: Home, label: <EditableText contentKey="header_nav_home" defaultText={t('common.home') || 'Home'} />, tip: t('common.home'), sub: t('pd.menu.homeSub'), to: '/', onClick: goHome, current: path === '/' && !['drugs', 'dose'].includes(sp.get('tab')) },
     // «دليل الأدوية» (2026-11-25): in the top links (desktop) and right under الرئيسية in the menu; on phones it is in «المزيد»
-    { key: 'drugs', icon: '📖', Icon: BookOpen, label: t('pd.drugs.menu'), tip: t('pd.drugs.menu'), sub: t('pd.drugs.menuSub'), to: '/drugs', current: path === '/drugs', isNew: true },
+    { key: 'drugs', icon: '📖', Icon: BookOpen, label: t('pd.drugs.menu'), tip: t('pd.drugs.menu'), sub: t('pd.drugs.menuSub'), to: '/?tab=drugs', current: path === '/drugs' || (path === '/' && sp.get('tab') === 'drugs'), isNew: true },
+    // «حساب الجرعات» (2026-11-27): the home page's third tab
+    { key: 'dose', icon: '🧮', Icon: Calculator, label: language === 'en' ? 'Dose calculator' : 'حساب الجرعات', tip: language === 'en' ? 'Dose calculator' : 'حساب الجرعات', sub: language === 'en' ? "Children's syrup doses by age and weight" : 'جرعات شراب الأطفال حسب العمر والوزن', to: '/?tab=dose', current: path === '/' && sp.get('tab') === 'dose', isNew: true },
     { key: 'browse', icon: '📚', Icon: Library, label: t('pd.menu.browse'), tip: t('pd.menu.browse'), sub: t('pd.menu.browseSub'), onClick: goBrowse },
     { key: 'favs', icon: '⭐', Icon: Star, label: t('pd.fav.title'), tip: t('pd.fav.title'), sub: favCount ? `${favCount} ${t('pd.fav.saved')}` : t('pd.fav.menuSub'), onClick: openFavs, count: favCount },
     { key: 'challenges', icon: '🏆', Icon: Trophy, label: t('pd.menu.challenges'), tip: t('pd.menu.challenges'), sub: t('pd.menu.challengesSub'), onClick: openChallenge, current: ['/challenges', '/challenge', '/anatomy', '/botany', '/research', '/micro'].includes(path), isNew: true },

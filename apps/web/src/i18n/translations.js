@@ -160,7 +160,7 @@ export const translations = {
         allOf: 'كل فصول', endTitle: 'مبروك يا [دكتور|دكتورة] 🎓', endText: 'وصلت[|ي] آخر الطريق'
       },
       installApp: 'ثبّت التطبيق',
-      r3: { free: 'ببلاش وبدون تسجيل', newSince: 'ملفات جديدة من آخر زيارة', files: 'ملف مرتبة حسب السنة والفصل', back: 'رجوع', years: 'تصفّح حسب السنة',
+      r3: { tabsLabel: 'أقسام الصفحة الرئيسية', tab_years: 'تصفّح السنين', tab_drugs: 'دليل الأدوية', tab_dose: 'حساب الجرعات', free: 'ببلاش وبدون تسجيل', newSince: 'ملفات جديدة من آخر زيارة', files: 'ملف مرتبة حسب السنة والفصل', back: 'رجوع', years: 'تصفّح حسب السنة',
         yearSub: 'اختار الفصل والمادة', sem: 'الفصل', anatSub: 'مراحل وزعماء ونجوم، مع شرح لكل شابتر', gamesTitle: 'ألعاب جديدة 🎮', gamesSub: 'دواء اليوم · تداخل ولا آمن؟ · الصيدلية مزحومة', drugsTitle: 'دليل الأدوية 📖', drugsSub: 'ابحث بالاسم التجاري أو العلمي، مرتّب حسب الصنف الدوائي', subjects: 'مواد', sections: 'أقسام', files2: 'ملف',
         filesN: 'ملفات', tapPreview: 'اضغط للمعاينة', download: 'تحميل', openNew: 'افتح بنافذة جديدة', close: 'إغلاق', preview: 'معاينة الملف',
         noPreview: 'ما في معاينة مباشرة لهذا الملف', noPreviewSub: 'نزّله وافتحه على جهازك، أو افتحه بنافذة جديدة.', hubSub: 'راجع واهزم الزعماء، والنجوم بتتجمع هون.',
@@ -367,7 +367,7 @@ export const translations = {
         allOf: 'All semesters of', endTitle: 'Congratulations, doctor 🎓', endText: "You've reached the end of the road"
       },
       installApp: 'Install the app',
-      r3: { free: 'Free, no sign-up', newSince: 'new files since your last visit', files: 'files sorted by year and semester', back: 'Back', years: 'Browse by year',
+      r3: { tabsLabel: 'Home sections', tab_years: 'Browse years', tab_drugs: 'Drug guide', tab_dose: 'Dose calculator', free: 'Free, no sign-up', newSince: 'new files since your last visit', files: 'files sorted by year and semester', back: 'Back', years: 'Browse by year',
         yearSub: 'Pick the semester and the subject', sem: 'Semester', anatSub: 'Levels, bosses and stars, with notes for every chapter', gamesTitle: 'New games 🎮', gamesSub: 'Drug of the day · Interaction or safe? · Busy pharmacy', drugsTitle: 'Drug guide 📖', drugsSub: 'Search by brand or scientific name, sorted by drug class', subjects: 'subjects', sections: 'sections', files2: 'files',
         filesN: 'files', tapPreview: 'tap to preview', download: 'Download', openNew: 'Open in a new tab', close: 'Close', preview: 'File preview',
         noPreview: 'No direct preview for this file', noPreviewSub: 'Download it and open it on your device, or open it in a new tab.', hubSub: 'Review, beat the bosses and collect your stars here.',

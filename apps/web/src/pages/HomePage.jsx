@@ -1,9 +1,9 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, Suspense } from 'react';
 import { pauseOffscreen } from '@/lib/power.js';
 import { createPortal } from 'react-dom';
 import { Helmet } from 'react-helmet';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { Loader2, AlertCircle, RefreshCw, ChevronLeft, ChevronDown, Home, Star, Share2, BookOpen } from 'lucide-react';
+import { Loader2, AlertCircle, RefreshCw, ChevronLeft, ChevronDown, Home, Star, Share2, BookOpen, Calculator, Map as MapIcon } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
 import { sheetsApi } from '@/services/sheetsApi';
@@ -26,6 +26,10 @@ import { useInstall, promptInstall, dismissInstall } from '@/lib/utils';
 import { readGender, saveGender, drTitle } from '@/lib/gender';
 import { findBySlug, slugPath } from '@/lib/shareSlugs';
 import { Words, BookLogo, ArrowFwd, ArrowBack } from '@/components/PdUi';
+// home tabs (2026-11-27): the drug guide and the dose calculator load only when their tab opens
+const DrugsPage = React.lazy(() => import('@/pages/DrugsPage.jsx'));
+const DoseCalculator = React.lazy(() => import('@/components/DoseCalculator.jsx'));
+const HOME_TABS = ['years', 'drugs', 'dose'];
 
 /* ======================= Green Edition: 3D duck, mini duck, journey map ======================= */
 /* The 3D toon duck (three.js, loaded from a CDN on demand so the site bundle stays the same size).
@@ -1131,6 +1135,17 @@ const HomePage = () => {
   const setSelectedSubject = (v) => queueNav('s', v);
   const setSelectedCategory = (v) => queueNav('c', v);
 
+  // home tabs (2026-11-27): «تصفح السنين» · «دليل الأدوية» · «حساب الجرعات» — the address keeps ?tab so a reload or a shared link reopens it
+  const homeTab = HOME_TABS.includes(params.get('tab')) ? params.get('tab') : 'years';
+  const homeTabsRef = useRef(null);
+  const pickHomeTab = (k, scroll) => {
+    const next = new URLSearchParams(window.location.search);
+    if (k === 'years') next.delete('tab'); else next.set('tab', k);
+    if (k !== 'drugs') next.delete('q'); // the guide's search word belongs to its tab
+    if (next.toString() !== new URLSearchParams(window.location.search).toString()) setParams(next, { replace: true, preventScrollReset: true });
+    if (scroll && homeTabsRef.current) requestAnimationFrame(() => homeTabsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  };
+
   const { trackFileView, fetchGlobalStats, incrementBrowsingStats } = useLocalStats();
   const lightRef = useRef(null);
 
@@ -1467,29 +1482,53 @@ const HomePage = () => {
           <EditableText contentKey="home_dua" defaultText="ٱللَّٰهُمَّ عَلِّمْنَا مَا يَنفَعُنَا، وَٱنفَعْنَا بِمَا عَلَّمْتَنَا، وَزِدْنَا عِلْمًا" />
         </p>
 
-        {/* home banner (2026-11-25): only the new drug guide */}
-        <button type="button" className="pd-anat cd" style={{ animationDelay: '.55s' }} onClick={() => navigate('/drugs')}>
+        {/* home banner (2026-11-25): the drug guide · (2026-11-27) it opens the guide's tab below instead of a new page */}
+        <button type="button" className="pd-anat cd" style={{ animationDelay: '.55s' }} onClick={() => pickHomeTab('drugs', true)}>
           <span className="pd-anat-ic" aria-hidden="true"><BookOpen size={24} /></span>
           <span className="pd-anat-tx"><b>{L('drugsTitle')}</b><small>{L('drugsSub')}</small></span>
           <span className="pd-anat-new">{t('pd.new')}</span>
           <ArrowFwd />
         </button>
 
-        <h2 className="pd-h2 fd" style={{ animationDelay: '.7s' }}>{L('years')}</h2>
+        {/* (2026-11-27) three tabs under the banner; switching never leaves the home page (?tab=drugs|dose, replaced in place) */}
+        <div ref={homeTabsRef} className="pd-seg pd-htabs fd" role="tablist" aria-label={L('tabsLabel')} style={{ animationDelay: '.7s', '--n': 3, '--i': HOME_TABS.indexOf(homeTab) }}>
+          <i aria-hidden="true" />
+          {HOME_TABS.map((k) => {
+            const Ic = k === 'years' ? MapIcon : k === 'drugs' ? BookOpen : Calculator;
+            return (
+              <button key={k} type="button" role="tab" id={`pd-htab-${k}`} aria-controls={`pd-hpanel-${k}`} aria-selected={homeTab === k} onClick={() => pickHomeTab(k)}>
+                <Ic size={16} aria-hidden="true" />{L(`tab_${k}`)}
+              </button>
+            );
+          })}
+        </div>
+        <h2 className="sr-only">{L(`tab_${homeTab}`)}</h2>
       </div>
-      <div className="pd-home-map">
-        {isLoading && !data.hierarchy.length ? (
-          <div className="pd-state"><Loader2 className="animate-spin" size={40} /><p><EditableText contentKey="home_loading_state" defaultText={safeString(t('common.loading'), 'Loading...')} /></p></div>
-        ) : error ? (
-          <div className="pd-state">
-            <AlertCircle size={40} />
-            <p>{error}</p>
-            <button type="button" className="gp-go" onClick={() => fetchData(true)}><EditableText contentKey="home_retry_btn" defaultText={safeString(t('common.retry'), 'Retry')} /></button>
-          </div>
-        ) : (
-          <PdJourney years={data.hierarchy} onSubject={openSubject} onYear={openYear} />
-        )}
-      </div>
+      {homeTab === 'years' && (
+        <div className="pd-home-map" role="tabpanel" id="pd-hpanel-years" aria-labelledby="pd-htab-years">
+          {isLoading && !data.hierarchy.length ? (
+            <div className="pd-state"><Loader2 className="animate-spin" size={40} /><p><EditableText contentKey="home_loading_state" defaultText={safeString(t('common.loading'), 'Loading...')} /></p></div>
+          ) : error ? (
+            <div className="pd-state">
+              <AlertCircle size={40} />
+              <p>{error}</p>
+              <button type="button" className="gp-go" onClick={() => fetchData(true)}><EditableText contentKey="home_retry_btn" defaultText={safeString(t('common.retry'), 'Retry')} /></button>
+            </div>
+          ) : (
+            <PdJourney years={data.hierarchy} onSubject={openSubject} onYear={openYear} />
+          )}
+        </div>
+      )}
+      {homeTab === 'drugs' && (
+        <div className="pd-hpanel pd-hpanel-drugs" role="tabpanel" id="pd-hpanel-drugs" aria-labelledby="pd-htab-drugs">
+          <Suspense fallback={<div className="pd-state"><Loader2 className="animate-spin" size={36} /></div>}><DrugsPage embedded /></Suspense>
+        </div>
+      )}
+      {homeTab === 'dose' && (
+        <div className="pd-hpanel pd-hpanel-dose" role="tabpanel" id="pd-hpanel-dose" aria-labelledby="pd-htab-dose">
+          <Suspense fallback={<div className="pd-state"><Loader2 className="animate-spin" size={36} /></div>}><DoseCalculator /></Suspense>
+        </div>
+      )}
     </section>
   );
 
