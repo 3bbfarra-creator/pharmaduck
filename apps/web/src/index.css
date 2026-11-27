@@ -1712,4 +1712,6 @@ html.pd-lowpower *, html.pd-lowpower *::before, html.pd-lowpower *::after { -web
 
 /* leaderboard (2026-11-26): «ترتيبك» stays above the phone bottom bar */
 .pd-lb-me{bottom:12px}
+/* desktop: the side rail pushes every page in by 96px; the board's colour still reaches the edge */
+@media (min-width:961px){body.pd-rail-on .pd-lb{margin-inline-start:-96px;padding-inline-start:96px!important}}
 @media (max-width:768px){.pd-lb-me{bottom:calc(84px + env(safe-area-inset-bottom))}.pd-lb{padding-bottom:110px!important}}

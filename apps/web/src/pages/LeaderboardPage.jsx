@@ -71,7 +71,7 @@ export default function LeaderboardPage() {
   };
 
   return (
-    <div dir="rtl" className="pd-lb" style={{ minHeight: '100dvh', background: T.bg, color: T.text, padding: '86px 0 28px', transition: 'background .3s' }}>
+    <div dir="rtl" className="pd-lb" style={{ minHeight: '100dvh', background: `linear-gradient(to bottom, transparent 30px, ${T.bg} 82px)`, color: T.text, padding: '86px 0 28px' }}>
       <Helmet><title>المتصدرين | PharmaDuck</title></Helmet>
       <div style={{ maxWidth: 460, margin: '0 auto', padding: '0 16px', display: 'flex', flexDirection: 'column', gap: 14 }}>
 
