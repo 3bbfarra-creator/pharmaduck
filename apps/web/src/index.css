@@ -1731,7 +1731,7 @@ html.pd-light .pd-lb[data-game="pharm"]{--lb-bg:#FDF6E7;--lb-card:#FFFBF0;--lb-l
 .pd-lb{transition:background-color .3s,color .3s}
 
 /* ===== home tabs + dose calculator (2026-11-27) ===== */
-.pd .pd-htabs { width: min(560px, 100%); margin: 30px 0 4px; scroll-margin-top: 96px; }
+.pd .pd-htabs { width: 100%; margin: 30px 0 4px; scroll-margin-top: 96px; }
 .pd .pd-htabs button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 14px; cursor: pointer; }
 .pd .pd-htabs button svg { flex: none; opacity: .85; }
 @media (max-width: 420px) { .pd .pd-htabs button { font-size: 13px; gap: 4px; padding: 0 4px; } }
