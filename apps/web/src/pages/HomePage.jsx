@@ -1482,15 +1482,7 @@ const HomePage = () => {
           <EditableText contentKey="home_dua" defaultText="ٱللَّٰهُمَّ عَلِّمْنَا مَا يَنفَعُنَا، وَٱنفَعْنَا بِمَا عَلَّمْتَنَا، وَزِدْنَا عِلْمًا" />
         </p>
 
-        {/* home banner (2026-11-25): the drug guide · (2026-11-27) it opens the guide's tab below instead of a new page */}
-        <button type="button" className="pd-anat cd" style={{ animationDelay: '.55s' }} onClick={() => pickHomeTab('drugs', true)}>
-          <span className="pd-anat-ic" aria-hidden="true"><BookOpen size={24} /></span>
-          <span className="pd-anat-tx"><b>{L('drugsTitle')}</b><small>{L('drugsSub')}</small></span>
-          <span className="pd-anat-new">{t('pd.new')}</span>
-          <ArrowFwd />
-        </button>
-
-        {/* (2026-11-27) three tabs under the banner; switching never leaves the home page (?tab=drugs|dose, replaced in place) */}
+        {/* (2026-11-27) three tabs (the banner above them was removed the same day); switching never leaves the home page (?tab=drugs|dose, replaced in place) */}
         <div ref={homeTabsRef} className="pd-seg pd-htabs fd" role="tablist" aria-label={L('tabsLabel')} style={{ animationDelay: '.7s', '--n': 3, '--i': HOME_TABS.indexOf(homeTab) }}>
           <i aria-hidden="true" />
           {HOME_TABS.map((k) => {
