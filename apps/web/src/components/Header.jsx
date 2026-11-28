@@ -4,7 +4,7 @@ import { useLanguage } from '@/hooks/useLanguage';
 import { useChickState } from '@/hooks/useChickState';
 import { inventoryService } from '@/services/inventoryService';
 import EditableText from './EditableText';
-import { Home, Library, Trophy, Star, Pill, LayoutDashboard, Pencil, Gamepad2, BookOpen, Calculator } from 'lucide-react';
+import { Home, Library, Trophy, Star, Pill, LayoutDashboard, Pencil, Gamepad2, BookOpen, Calculator, Bird, Medal, Smartphone, Bell } from 'lucide-react';
 import { useFavCount } from './FileCard';
 import { drTitle, saveGender } from '@/lib/gender';
 import { BookLogo, ArrowBack } from './PdUi';
@@ -178,13 +178,13 @@ const Header = ({ onHomeClick }) => {
     { key: 'games', icon: '🎮', Icon: Gamepad2, label: language === 'en' ? 'Games' : 'الألعاب', tip: language === 'en' ? 'Games' : 'الألعاب', sub: language === 'en' ? 'Daily drug puzzle and more' : 'دواء اليوم وألعاب صيدلة جديدة', to: '/games', current: GAME_PATHS.includes(path), isNew: true },
     { key: 'fun', icon: '💊', Icon: Pill, label: <EditableText contentKey="header_nav_fun" defaultText={t('common.fun') || 'Fun'} />, tip: t('common.fun'), sub: t('pd.menu.funSub'), to: '/fun', current: path === '/fun' },
     // 2026-11-26: Mega Duck (same conditions as the giant-duck button; the sheet explains them) and the leaderboard
-    { key: 'mega', icon: '🦆', label: 'Mega Duck', tip: 'Mega Duck', sub: language === 'en' ? 'The big duck game' : 'لعبة البطة العملاقة', onClick: () => { setOpen(false); if (megaDuckOpen()) navigate('/mega-duck'); else setGateOpen(true); }, current: path.startsWith('/mega-duck') },
-    { key: 'lb', icon: '🥇', label: language === 'en' ? 'Leaderboard' : 'المتصدرين', tip: language === 'en' ? 'Leaderboard' : 'المتصدرين', sub: language === 'en' ? 'Mega Duck and the pharmacist game' : 'Mega Duck وأن تكون صيدلياً', to: '/leaderboard', current: path === '/leaderboard', isNew: true },
+    { key: 'mega', icon: '🦆', Icon: Bird, label: 'Mega Duck', tip: 'Mega Duck', sub: language === 'en' ? 'The big duck game' : 'لعبة البطة العملاقة', onClick: () => { setOpen(false); if (megaDuckOpen()) navigate('/mega-duck'); else setGateOpen(true); }, current: path.startsWith('/mega-duck') },
+    { key: 'lb', icon: '🥇', Icon: Medal, label: language === 'en' ? 'Leaderboard' : 'المتصدرين', tip: language === 'en' ? 'Leaderboard' : 'المتصدرين', sub: language === 'en' ? 'Mega Duck and the pharmacist game' : 'Mega Duck وأن تكون صيدلياً', to: '/leaderboard', current: path === '/leaderboard', isNew: true },
     { key: 'dash', icon: '🎛️', Icon: LayoutDashboard, label: <EditableText contentKey="header_nav_dashboard" defaultText={t('common.dashboard') || 'Dashboard'} />, tip: t('common.dashboard'), sub: t('pd.menu.dashSub'), to: '/dashboard', current: path === '/dashboard' },
-    { key: 'move', icon: '📲', label: language === 'en' ? 'Move my progress' : 'نقل تقدمي', tip: language === 'en' ? 'Move my progress' : 'نقل تقدمي', sub: language === 'en' ? 'Browser ⇄ app, all game progress' : 'بين المتصفح والتطبيق، تقدم كل الألعاب', onClick: () => { setOpen(false); setMoveOpen(true); } },
+    { key: 'move', icon: '📲', Icon: Smartphone, label: language === 'en' ? 'Move my progress' : 'نقل تقدمي', tip: language === 'en' ? 'Move my progress' : 'نقل تقدمي', sub: language === 'en' ? 'Browser ⇄ app, all game progress' : 'بين المتصفح والتطبيق، تقدم كل الألعاب', onClick: () => { setOpen(false); setMoveOpen(true); } },
     // «🔔 الإشعارات»: opens the list (PushPanel); the sub line says whether they are on, the count is the unread ones
     ...(!pushAvailable ? [] : [{
-      key: 'push', icon: '🔔', onClick: () => { setOpen(false); openPushPanel(); },
+      key: 'push', icon: '🔔', Icon: Bell, onClick: () => { setOpen(false); openPushPanel(); },
       label: t('pd.push.title'), tip: t('pd.push.title'),
       sub: pushUnread ? String(t('pd.push.unread')).replace('{n}', pushUnread) : t(pushState === 'on' ? 'pd.push.statusOn' : 'pd.push.listSub'),
       count: pushUnread,
@@ -199,7 +199,7 @@ const Header = ({ onHomeClick }) => {
     const common = { className: `sm-item mm-in${MENU_DUP.includes(it.key) ? ' mm-dup' : ''}`, style: { '--i': i + 1 }, 'aria-current': it.current ? 'page' : undefined };
     const inner = (
       <>
-        <span className="mm-ic" aria-hidden="true">{it.icon}</span>
+        <span className="mm-ic" aria-hidden="true">{it.Icon ? <it.Icon size={20} strokeWidth={2.1} /> : it.icon}</span>
         <span className="sm-tx"><b>{it.label}</b><small>{it.sub}</small></span>
         {it.isNew && <span className="mm-badge">{t('pd.new')}</span>}
         {it.count ? <span className="mm-count">{it.count}</span> : null}
