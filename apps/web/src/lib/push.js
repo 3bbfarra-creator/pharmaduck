@@ -3,7 +3,9 @@
    Notifications are only sent when Abdulrahman runs the "Send notification" workflow (.github/workflows/notify.yml).
    public/sw.js shows them and opens the page when tapped.
    iPhone: push only works in the installed app (Add to Home Screen, iOS 16.4+), so Safari tabs get the install hint.
-   State: 'no' (browser can't) · 'ios' (install first) · 'off' · 'on' · 'blocked' (permission denied) · 'busy' */
+   State: 'no' (browser can't) · 'ios' (install first) · 'off' · 'on' · 'blocked' (permission denied) · 'busy'
+   The 🔔 opens a list of everything sent (POST /push/list), for everyone, even without notifications turned on.
+   Kept in localStorage for offline; «seen» = the newest id the student has opened the list on (for the unread count). */
 import { useSyncExternalStore } from 'react';
 import { toast } from 'sonner';
 import { isIosSafari, isStandalone } from '@/lib/utils';
@@ -32,6 +34,8 @@ function keyBytes(b64) {
 
 // a service worker that never activates (blocked, private mode) would hang `ready` forever
 const ready = () => Promise.race([navigator.serviceWorker.ready, new Promise((_, no) => setTimeout(() => no(new Error('sw')), 8000))]);
+
+export const pushAvailable = !!URL_BASE;   // the 🔔 shows only when the site knows the worker's address
 
 export async function refreshPush() {
   if (!URL_BASE) return set('no');
@@ -108,3 +112,45 @@ export async function tapPush(t) {
   const msg = { on: 'pd.push.done', blocked: 'pd.push.blockedToast', error: 'pd.push.fail' }[r];
   if (msg) toast(t(msg));
 }
+
+/* ---------- the list of sent notifications ---------- */
+const NEWS_KEY = 'pdx_push_news', SEEN_KEY = 'pdx_push_seen';
+const readLS = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
+let news = { items: readLS(NEWS_KEY, []), seen: +readLS(SEEN_KEY, 0) || 0 };
+const newsListeners = new Set();
+const setNews = (n) => { news = n; newsListeners.forEach((fn) => fn()); };
+let newsAt = 0;
+
+export async function refreshNews(force) {
+  if (!URL_BASE || (!force && Date.now() - newsAt < 60e3)) return;
+  newsAt = Date.now();
+  try {
+    const { items } = await post('/push/list', {});
+    if (!Array.isArray(items)) return;
+    try { localStorage.setItem(NEWS_KEY, JSON.stringify(items)); } catch (e) { /* ignore */ }
+    setNews({ ...news, items });
+  } catch (e) { /* offline: keep the saved list */ }
+}
+
+export function markNewsSeen() {
+  const top = news.items.length ? news.items[0].id : 0;
+  if (top <= news.seen) return;
+  try { localStorage.setItem(SEEN_KEY, String(top)); } catch (e) { /* ignore */ }
+  setNews({ ...news, seen: top });
+}
+
+let newsStarted = false;
+export function usePushNews() {
+  if (!newsStarted && typeof window !== 'undefined') {
+    newsStarted = true;
+    refreshNews(true);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshNews(); });
+    // a notification that arrives while the site is open (sw.js tells the open tabs)
+    if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.type === 'pd-push') refreshNews(true); });
+  }
+  const snap = useSyncExternalStore((fn) => { newsListeners.add(fn); return () => newsListeners.delete(fn); }, () => news, () => news);
+  return { items: snap.items, unread: snap.items.filter((x) => x.id > snap.seen).length, seen: snap.seen };
+}
+
+/* the bell and the menu item both open the list; it lives in Header (on every page) and listens for this */
+export const openPushPanel = () => window.dispatchEvent(new Event('pd:push-panel'));

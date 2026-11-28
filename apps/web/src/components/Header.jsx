@@ -9,7 +9,8 @@ import { useFavCount } from './FileCard';
 import { drTitle, saveGender } from '@/lib/gender';
 import { BookLogo, ArrowBack } from './PdUi';
 import { useInstall, promptInstall } from '@/lib/utils';
-import { usePush, tapPush as tapPushShared } from '@/lib/push';
+import { usePush, usePushNews, pushAvailable, openPushPanel } from '@/lib/push';
+import PushPanel from './PushPanel';
 import ProgressTransfer from './ProgressTransfer';
 import MegaDuckGate, { megaDuckOpen } from './MegaDuckGate';
 
@@ -93,7 +94,7 @@ const Header = ({ onHomeClick }) => {
   const installMode = useInstall();
   // «🔔 فعّل الإشعارات» (2026-11-28): in the menu, hidden where the browser can't do push
   const pushState = usePush();
-  const tapPush = () => tapPushShared(t);
+  const { unread: pushUnread } = usePushNews();
 
   // bottom bar on phones (2026-11-19): every page except the challenges and Mega Duck
   const showBar = !inGame && !['/challenges', '/challenge', '/anatomy', '/botany', '/research', '/micro'].includes(path);
@@ -180,12 +181,12 @@ const Header = ({ onHomeClick }) => {
     { key: 'lb', icon: '🥇', label: language === 'en' ? 'Leaderboard' : 'المتصدرين', tip: language === 'en' ? 'Leaderboard' : 'المتصدرين', sub: language === 'en' ? 'Mega Duck and the pharmacist game' : 'Mega Duck وأن تكون صيدلياً', to: '/leaderboard', current: path === '/leaderboard', isNew: true },
     { key: 'dash', icon: '🎛️', Icon: LayoutDashboard, label: <EditableText contentKey="header_nav_dashboard" defaultText={t('common.dashboard') || 'Dashboard'} />, tip: t('common.dashboard'), sub: t('pd.menu.dashSub'), to: '/dashboard', current: path === '/dashboard' },
     { key: 'move', icon: '📲', label: language === 'en' ? 'Move my progress' : 'نقل تقدمي', tip: language === 'en' ? 'Move my progress' : 'نقل تقدمي', sub: language === 'en' ? 'Browser ⇄ app, all game progress' : 'بين المتصفح والتطبيق، تقدم كل الألعاب', onClick: () => { setOpen(false); setMoveOpen(true); } },
-    ...(pushState === 'no' ? [] : [{
-      key: 'push', icon: '🔔', onClick: tapPush,
-      label: t(pushState === 'busy' ? 'pd.push.busy' : `pd.push.${pushState}`),
-      tip: t('pd.push.off'),
-      sub: t(pushState === 'busy' ? 'pd.push.offSub' : `pd.push.${pushState}Sub`),
-      isNew: pushState === 'off',
+    // «🔔 الإشعارات»: opens the list (PushPanel); the sub line says whether they are on, the count is the unread ones
+    ...(!pushAvailable ? [] : [{
+      key: 'push', icon: '🔔', onClick: () => { setOpen(false); openPushPanel(); },
+      label: t('pd.push.title'), tip: t('pd.push.title'),
+      sub: pushUnread ? String(t('pd.push.unread')).replace('{n}', pushUnread) : t(pushState === 'on' ? 'pd.push.statusOn' : 'pd.push.listSub'),
+      count: pushUnread,
     }]),
   ];
 
@@ -315,6 +316,7 @@ const Header = ({ onHomeClick }) => {
         </nav>
       )}
       <ProgressTransfer open={moveOpen} onClose={() => setMoveOpen(false)} />
+      <PushPanel />
       <MegaDuckGate open={gateOpen} onClose={() => setGateOpen(false)} />
     </div>
   );

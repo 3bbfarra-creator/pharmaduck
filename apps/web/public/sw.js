@@ -219,6 +219,8 @@ async function staleWhileRevalidate(event, req, name) {
 self.addEventListener('push', (event) => {
   let m = {};
   try { m = event.data ? event.data.json() : {}; } catch { m = { body: event.data ? event.data.text() : '' }; }
+  // open tabs refresh their 🔔 list
+  self.clients.matchAll({ type: 'window' }).then((tabs) => tabs.forEach((c) => c.postMessage({ type: 'pd-push' })));
   event.waitUntil(self.registration.showNotification(m.title || 'PharmaDuck', {
     body: m.body || '',
     icon: '/icons/icon-192.png',

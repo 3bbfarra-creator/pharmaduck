@@ -3,6 +3,7 @@
 //   POST /push/key          → {key}                       VAPID public key the browser subscribes with
 //   POST /push/subscribe    {sub: PushSubscription JSON}   saves it (D1 table push_subs)
 //   POST /push/unsubscribe  {endpoint}                     removes it
+//   POST /push/list         → {items: [{id, title, body, url, sent}]}   the last 20 sent, for the 🔔 list on the site
 //   POST /push/send         Authorization: Bearer <PUSH_ADMIN_TOKEN>, {title, body, url, after}
 //                           sends to the next BATCH subscribers after `after`, returns {sent, gone, failed, next}
 //                           (the workflow calls it again with after = next until next is null; a Worker can only
@@ -93,6 +94,10 @@ export async function pushPublic(path, body, env, now) {
   if (path === '/push/key') {
     return env.VAPID_PUBLIC_KEY ? [200, { key: env.VAPID_PUBLIC_KEY }] : [503, { error: 'off' }];
   }
+  if (path === '/push/list') {
+    const { results } = await env.DB.prepare('SELECT id, title, body, url, sent FROM push_log ORDER BY id DESC LIMIT 20').all();
+    return [200, { items: results }];
+  }
   if (path === '/push/subscribe') {
     const s = body && body.sub, k = s && s.keys;
     if (!s || !k || !okEndpoint(String(s.endpoint || ''))) return [400, { error: 'bad' }];
@@ -123,7 +128,10 @@ export async function pushSend(req, env, doFetch = fetch) {
   const url = /^\/[^/\\]/.test(String(body.url || '')) || body.url === '/' ? String(body.url).slice(0, 200) : '/';
   if (!title) return [400, { error: 'title' }];
   const after = String(body.after || '');
-  const msg = JSON.stringify({ title, body: text, url, tag: String(body.tag || 'pd-news').slice(0, 40) });
+  // the first call of a send keeps the message for the 🔔 list (later calls are the same message, next batch)
+  let id = body.id ? Number(body.id) : null;
+  if (!after) id = (await env.DB.prepare('INSERT INTO push_log (title, body, url, sent) VALUES (?, ?, ?, ?) RETURNING id').bind(title, text, url, Date.now()).first()).id;
+  const msg = JSON.stringify({ id, title, body: text, url, tag: String(body.tag || 'pd-news').slice(0, 40) });
 
   const { results } = await env.DB.prepare('SELECT endpoint, p256dh, auth FROM push_subs WHERE endpoint > ? ORDER BY endpoint LIMIT ?')
     .bind(after, BATCH).all();
@@ -150,5 +158,5 @@ export async function pushSend(req, env, doFetch = fetch) {
   }));
   const next = results.length === BATCH ? results[results.length - 1].endpoint : null;
   const total = after ? undefined : (await env.DB.prepare('SELECT COUNT(*) AS n FROM push_subs').first()).n + gone;
-  return [200, { sent, gone, failed, next, total }];
+  return [200, { id, sent, gone, failed, next, total }];
 }

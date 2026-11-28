@@ -50,3 +50,12 @@ CREATE TABLE IF NOT EXISTS push_subs (
   auth     TEXT NOT NULL,
   created  INTEGER NOT NULL
 );
+
+-- Every notification sent (2026-11-28), newest shown in the site's 🔔 list (POST /push/list returns the last 20).
+CREATE TABLE IF NOT EXISTS push_log (
+  id    INTEGER PRIMARY KEY AUTOINCREMENT,
+  title TEXT NOT NULL,
+  body  TEXT NOT NULL DEFAULT '',
+  url   TEXT NOT NULL DEFAULT '/',
+  sent  INTEGER NOT NULL
+);
