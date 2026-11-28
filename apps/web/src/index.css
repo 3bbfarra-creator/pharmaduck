@@ -1077,7 +1077,7 @@ html.pd-light .pd .pd-push b{box-shadow: 0 0 0 2px #F3FAF6}
 @keyframes pdPushDot{50%{transform: scale(1.35);opacity: .7}}
 @media (prefers-reduced-motion: reduce){.pd .pd-push i{animation: none}}
 html.pd-light .pd .pd-push{color: #0B2A1C;border-color: rgba(11,42,28,.12);background: linear-gradient(135deg,rgba(255,255,255,.9),rgba(255,255,255,.55));box-shadow: inset 0 1px 0 #fff,0 10px 24px -16px rgba(16,90,60,.5)}
-html.pd-light .pd .pd-push.on{color: #E0F2FE;background: #0B2A1C;border-color: #0B2A1C}
+html.pd-light .pd .pd-push.on{color: #047857;background: #D1FAE5;border-color: #6EE7B7;box-shadow: 0 0 0 3px rgba(52,211,153,.16),0 8px 18px -10px rgba(4,120,87,.45)}
 html.pd-light .pd .pd-push i{box-shadow: 0 0 0 2px #F3FAF6}
 .pd-home-top > .pd-theme{flex: none}
 /* «الدليل الكامل / دليل الحامل» tabs under the drug guide's title (2026-11-28) */
