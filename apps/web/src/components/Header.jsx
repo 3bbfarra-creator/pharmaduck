@@ -11,6 +11,7 @@ import { BookLogo, ArrowBack } from './PdUi';
 import { useInstall, promptInstall } from '@/lib/utils';
 import { usePush, usePushNews, pushAvailable, openPushPanel } from '@/lib/push';
 import PushPanel from './PushPanel';
+import PushPrompt from './PushPrompt';
 import ProgressTransfer from './ProgressTransfer';
 import MegaDuckGate, { megaDuckOpen } from './MegaDuckGate';
 
@@ -171,8 +172,6 @@ const Header = ({ onHomeClick }) => {
     { key: 'drugs', icon: '📖', Icon: BookOpen, label: t('pd.drugs.menu'), tip: t('pd.drugs.menu'), sub: t('pd.drugs.menuSub'), to: '/?tab=drugs', current: path === '/drugs' || (path === '/' && sp.get('tab') === 'drugs'), isNew: true },
     // «حساب الجرعات» (2026-11-27): the home page's third tab
     { key: 'dose', icon: '🧮', Icon: Calculator, label: language === 'en' ? 'Dose calculator' : 'حساب الجرعات', tip: language === 'en' ? 'Dose calculator' : 'حساب الجرعات', sub: language === 'en' ? "Children's syrup doses by age and weight" : 'جرعات شراب الأطفال حسب العمر والوزن', to: '/?tab=dose', current: path === '/' && sp.get('tab') === 'dose', isNew: true },
-    // «أدوية آمنة للحامل» (2026-11-28)
-    { key: 'preg', icon: '🤰', label: t('pd.preg.menu'), tip: t('pd.preg.menu'), sub: t('pd.preg.menuSub'), to: '/pregnancy-safe', current: path === '/pregnancy-safe', isNew: true },
     { key: 'browse', icon: '📚', Icon: Library, label: t('pd.menu.browse'), tip: t('pd.menu.browse'), sub: t('pd.menu.browseSub'), onClick: goBrowse },
     { key: 'favs', icon: '⭐', Icon: Star, label: t('pd.fav.title'), tip: t('pd.fav.title'), sub: favCount ? `${favCount} ${t('pd.fav.saved')}` : t('pd.fav.menuSub'), onClick: openFavs, count: favCount },
     { key: 'challenges', icon: '🏆', Icon: Trophy, label: t('pd.menu.challenges'), tip: t('pd.menu.challenges'), sub: t('pd.menu.challengesSub'), onClick: openChallenge, current: ['/challenges', '/challenge', '/anatomy', '/botany', '/research', '/micro'].includes(path), isNew: true },
@@ -319,6 +318,8 @@ const Header = ({ onHomeClick }) => {
       )}
       <ProgressTransfer open={moveOpen} onClose={() => setMoveOpen(false)} />
       <PushPanel />
+      {/* the 8-hour tips invite: opens by itself once on the home page (not on its other tabs) */}
+      <PushPrompt auto={path === '/' && !new URLSearchParams(location.search).get('tab')} />
       <MegaDuckGate open={gateOpen} onClose={() => setGateOpen(false)} />
     </div>
   );

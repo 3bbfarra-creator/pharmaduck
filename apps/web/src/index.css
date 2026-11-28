@@ -1080,6 +1080,12 @@ html.pd-light .pd .pd-push{color: #0B2A1C;border-color: rgba(11,42,28,.12);backg
 html.pd-light .pd .pd-push.on{color: #E0F2FE;background: #0B2A1C;border-color: #0B2A1C}
 html.pd-light .pd .pd-push i{box-shadow: 0 0 0 2px #F3FAF6}
 .pd-home-top > .pd-theme{flex: none}
+/* «الدليل الكامل / دليل الحامل» tabs under the drug guide's title (2026-11-28) */
+.pd .dg-guides{display: flex;gap: 6px;padding: 5px;margin: 14px 0 4px;border-radius: 999px;background: rgba(255,255,255,.06);border: 1px solid rgba(255,255,255,.1)}
+.pd .dg-guides button{flex: 1;height: 44px;border-radius: 999px;font-weight: 700;font-size: 14.5px;opacity: .72;transition: background .2s,opacity .2s}
+.pd .dg-guides button.on{opacity: 1;color: #07120D;background: linear-gradient(135deg,#34d399,#a3e635)}
+.pd .dg-guides button.preg.on{background: linear-gradient(135deg,#f9a8d4,#fde68a)}
+html.pd-light .pd .dg-guides{background: #fff;border-color: rgba(11,42,28,.1)}
 @media (max-width: 640px){.pd .pd-theme{height: 32px;gap: 6px;font-size: 12.5px;padding-inline-end: 11px}
 .pd-theme-ic{width: 24px;height: 24px}
 }

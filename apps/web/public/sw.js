@@ -228,6 +228,7 @@ self.addEventListener('push', (event) => {
     dir: 'rtl',
     lang: 'ar',
     tag: m.tag || 'pd-news',          // a newer notification replaces an older one instead of piling up
+    renotify: true,                   // ...and still rings
     data: { url: typeof m.url === 'string' && m.url.startsWith('/') ? m.url : '/' },
   }));
 });

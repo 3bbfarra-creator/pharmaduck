@@ -1,5 +1,8 @@
 # Sends one notification to every student who tapped «🔔 فعّل الإشعارات» (2026-11-28).
-# It never sends by itself. Two ways to send:
+# Three ways it sends:
+#   0. By itself every 8 hours (schedule below): a pharmacy tip from scripts/push-tip.mjs, rotating through the site's
+#      checked data (interaction pairs, CYP guide, pregnancy guide). Times are UTC: 05:07, 13:07, 21:07 = 07:07, 15:07,
+#      23:07 in Palestine in winter (an hour later in summer). GitHub may start scheduled runs a few minutes late.
 #   1. GitHub → Actions → "Send notification" → Run workflow (title, text, page).
 #   2. A push to main whose last commit message has these lines (Claude adds them when Abdulrahman says "notify"):
 #        Notify-Title: 🧬 جديد: دليل CYP
@@ -11,6 +14,8 @@
 name: Send notification
 
 on:
+  schedule:
+    - cron: '7 5,13,21 * * *'
   push:
     branches: [main]
   workflow_dispatch:
@@ -41,9 +46,12 @@ concurrency:
 jobs:
   send:
     # a push only sends when its commit message asks for it
-    if: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, 'Notify-Title:') }}
+    if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, 'Notify-Title:') }}
     runs-on: ubuntu-latest
     steps:
+      # the 8-hour tip is built from the data in the repository
+      - uses: actions/checkout@v4
+        if: ${{ github.event_name == 'schedule' }}
       - name: Read the message
         id: msg
         env:
@@ -52,7 +60,11 @@ jobs:
           IN_BODY: ${{ inputs.body }}
           IN_URL: ${{ inputs.url }}
         run: |
-          if [ "${{ github.event_name }}" = "push" ]; then
+          tag=pd-news
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            tip=$(node scripts/push-tip.mjs)
+            title=$(echo "$tip" | jq -r .title); body=$(echo "$tip" | jq -r .body); url=$(echo "$tip" | jq -r .url); tag=$(echo "$tip" | jq -r .tag)
+          elif [ "${{ github.event_name }}" = "push" ]; then
             line() { printf '%s\n' "$COMMIT_MSG" | sed -n "s/^$1:[[:space:]]*//p" | head -1; }
             title=$(line Notify-Title); body=$(line Notify-Body); url=$(line Notify-Url)
           else
@@ -61,10 +73,11 @@ jobs:
           [ -n "$title" ] || { echo "::error::No title."; exit 1; }
           { echo "title<<PD_EOF"; echo "$title"; echo "PD_EOF"
             echo "body<<PD_EOF"; echo "$body"; echo "PD_EOF"
-            echo "url<<PD_EOF"; echo "${url:-/}"; echo "PD_EOF"; } >> "$GITHUB_OUTPUT"
+            echo "url<<PD_EOF"; echo "${url:-/}"; echo "PD_EOF"
+            echo "tag=$tag"; } >> "$GITHUB_OUTPUT"
 
       - name: Wait for the deploy
-        if: ${{ github.event_name == 'push' || inputs.wait_for_deploy }}
+        if: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.wait_for_deploy) }}
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -84,13 +97,14 @@ jobs:
           TITLE: ${{ steps.msg.outputs.title }}
           BODY: ${{ steps.msg.outputs.body }}
           PAGE: ${{ steps.msg.outputs.url }}
+          TAG: ${{ steps.msg.outputs.tag }}
         run: |
           [ -n "$URL_BASE" ] || { echo "::error::Variable VITE_TRANSFER_URL is not set."; exit 1; }
           [ -n "$TOKEN" ] || { echo "::error::Secret PUSH_ADMIN_TOKEN is not set."; exit 1; }
           after=""; id=""; sent=0; gone=0; failed=0; total=""
           # the worker sends 40 at a time and says where to continue
           while :; do
-            payload=$(jq -n --arg t "$TITLE" --arg b "$BODY" --arg u "$PAGE" --arg a "$after" --arg i "$id" '{title:$t, body:$b, url:$u, after:$a, id:$i}')
+            payload=$(jq -n --arg t "$TITLE" --arg b "$BODY" --arg u "$PAGE" --arg a "$after" --arg i "$id" --arg g "$TAG" '{title:$t, body:$b, url:$u, after:$a, id:$i, tag:$g}')
             res=$(curl -sS --fail-with-body -X POST "${URL_BASE%/}/push/send" \
               -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d "$payload") \
               || { echo "::error::Worker said: $res"; exit 1; }

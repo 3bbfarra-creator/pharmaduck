@@ -19,6 +19,7 @@ const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9ء-ي]+/g, ''
 const SHOW = 10;
 
 const CSS = `
+.pg-embed .pd-wrap{padding-top:0}.pg-lead{margin:4px 0 0;font-size:14px;line-height:1.8;opacity:.8}
 .pg-warn{display:flex;gap:10px;padding:12px 14px;border-radius:18px;font-size:13.5px;line-height:1.7;background:rgba(251,146,60,.08);border:1px solid rgba(251,146,60,.3);margin-top:14px}
 html.pd-light .pg-warn{background:#FFF7ED;border-color:#fed7aa}
 .pg-seg{display:flex;gap:4px;padding:4px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);margin-top:16px}
@@ -47,7 +48,8 @@ html.pd-light .pg-tr span{background:#FDF2F8;border-color:#fbcfe8}
 .pg-none{margin-top:8px;font-size:12.5px;opacity:.6}
 `;
 
-export default function PregnancySafePage() {
+// embedded: inside the drug guide's «دليل الحامل» tab (the guide shows its own title)
+export default function PregnancySafePage({ embedded = false }) {
   const { t, language } = useLanguage();
   const en = language === 'en';
   const [tab, setTab] = useState('gen');
@@ -100,10 +102,11 @@ export default function PregnancySafePage() {
   const title = `${t('pd.preg.title1')} ${t('pd.preg.title2')}`;
 
   return (
-    <section className="pd pd-home2 pd-preg">
-      <Helmet><title>{title + ' | ' + t('home.mainTitle')}</title></Helmet>
+    <section className={embedded ? 'pd pd-preg pg-embed' : 'pd pd-home2 pd-preg'}>
+      {!embedded && <Helmet><title>{title + ' | ' + t('home.mainTitle')}</title></Helmet>}
       <style>{CSS}</style>
       <div className="pd-wrap">
+        {!embedded && (<>
         <div className="pd-home-top">
           <span className="pd-badge fd" style={{ animationDelay: '.1s' }}><i aria-hidden="true" />{String(t('pd.preg.count')).replace('{n}', total)}</span>
           <ThemeToggle />
@@ -113,7 +116,8 @@ export default function PregnancySafePage() {
             <span key={i} aria-hidden="true" className={`pd-w${i === 1 ? ' hl' : ''}`} style={{ animationDelay: `${(0.15 + i * 0.09).toFixed(2)}s` }}>{w}</span>
           ))}
         </h1>
-        <p className="pd-lead fd" style={{ animationDelay: '.6s' }}>{t('pd.preg.lead')}</p>
+        </>)}
+        <p className={embedded ? 'pg-lead' : 'pd-lead fd'} style={embedded ? undefined : { animationDelay: '.6s' }}>{t('pd.preg.lead')}</p>
         <div className="pg-warn fd" style={{ animationDelay: '.65s' }}><span aria-hidden="true">🤰</span><span>{t('pd.preg.warn')}</span></div>
         <div className="pg-seg" role="tablist" aria-label={t('pd.preg.tabs')}>
           <button type="button" role="tab" aria-selected={tab === 'gen'} className={tab === 'gen' ? 'on' : ''} onClick={() => setTab('gen')}>{t('pd.preg.tabGen')}</button>

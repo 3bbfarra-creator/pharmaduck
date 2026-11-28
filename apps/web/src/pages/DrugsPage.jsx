@@ -1,4 +1,4 @@
-import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useSearchParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet';
@@ -12,6 +12,9 @@ import { ThemeToggle } from './HomePage.jsx';
    name) opens a small slide: use, most serious contraindications, manufacturer, other brands of the same drug.
    The data (src/data/drugs.json, ~70 KB gzip) loads only when this page opens; sw.js keeps /drugs and its files offline.
    The open slide lives in the address (?d=g.12.3) so the phone back button closes it and a link opens it. */
+
+// «دليل الحامل» (2026-11-28): the second tab under the guide's title (?guide=preg)
+const PregnancySafePage = React.lazy(() => import('./PregnancySafePage.jsx'));
 
 let dataPromise = null;
 const loadData = () => {
@@ -71,6 +74,14 @@ export default function DrugsPage({ embedded = false }) {
   const { t, language } = useLanguage();
   const en = language === 'en';
   const [params, setParams] = useSearchParams();
+  // two guides under the title: the full drug guide, and the pregnancy-safe list (kept in the address so links and back work)
+  const guide = params.get('guide') === 'preg' ? 'preg' : 'full';
+  const setGuide = (g) => {
+    const next = new URLSearchParams(params);
+    if (g === 'preg') next.set('guide', 'preg'); else next.delete('guide');
+    next.delete('d');
+    setParams(next, { replace: true });
+  };
   const [{ data, failed }, reload] = useDrugData();
   const [q, setQ] = useState(() => params.get('q') || '');
   const [cls, setCls] = useState('all');
@@ -195,6 +206,12 @@ export default function DrugsPage({ embedded = false }) {
         </div>
         </>)}
 
+        <div className="dg-guides" role="tablist" aria-label={t('pd.preg.guides')}>
+          <button type="button" role="tab" aria-selected={guide === 'full'} className={guide === 'full' ? 'on' : ''} onClick={() => setGuide('full')}>📖 {t('pd.preg.tabFull')}</button>
+          <button type="button" role="tab" aria-selected={guide === 'preg'} className={guide === 'preg' ? 'on preg' : 'preg'} onClick={() => setGuide('preg')}>🤰 {t('pd.preg.tabPreg')}</button>
+        </div>
+
+        {guide === 'full' && (
         <div className="dg-search" role="search">
           <label htmlFor="dg-q" className="dg-label">{L('searchLabel')}</label>
           <div className="pd-sbox">
@@ -220,8 +237,12 @@ export default function DrugsPage({ embedded = false }) {
             {TRIES.map((x) => <button key={x} type="button" dir="ltr" className="pd-chipbtn" onClick={() => { setQ(x); setCls('all'); }}>{x}</button>)}
           </div>
         </div>
+        )}
       </div>
 
+      {guide === 'preg' && <Suspense fallback={<div className="pd-state"><Loader2 className="animate-spin" size={40} /></div>}><PregnancySafePage embedded /></Suspense>}
+
+      {guide === 'full' && (
       <div className="dg-wrap">
         {!data && !failed && <div className="pd-state"><Loader2 className="animate-spin" size={40} /><p>{L('loading')}</p></div>}
         {failed && (
@@ -301,6 +322,7 @@ export default function DrugsPage({ embedded = false }) {
         )}
         <p className="dg-note">{L('disclaimer')}</p>
       </div>
+      )}
 
       {sel && data && <DrugSheet sel={sel} data={data} en={en} L={L} formName={formName} onPick={openKey} onClose={closeSheet} />}
     </section>

@@ -24,7 +24,6 @@ const FunPage = React.lazy(() => import('./pages/FunPage.jsx'));
 // «دليل الأدوية» (2026-11-25): the page and its data (src/data/drugs.json) load only when /drugs opens
 const DrugsPage = React.lazy(() => import('./pages/DrugsPage.jsx'));
 const LeaderboardPage = React.lazy(() => import('./pages/LeaderboardPage.jsx'));
-const PregnancySafePage = React.lazy(() => import('./pages/PregnancySafePage.jsx'));   // «أدوية آمنة للحامل» (2026-11-28)
 const DoseCalculator = React.lazy(() => import('./components/DoseCalculator.jsx'));
 // (2026-11-27) the drug guide lives in a home page tab now; old /drugs links (and ?q=) open that tab
 function DrugsToHome() {
@@ -883,7 +882,8 @@ function App() {
               <Route path="/games" element={<GamesPage />} />
               <Route path="/drugs" element={<DrugsToHome />} />
               <Route path="/leaderboard" element={<Suspense fallback={<PageLoading />}><LeaderboardPage /></Suspense>} />
-              <Route path="/pregnancy-safe" element={<Suspense fallback={<PageLoading />}><PregnancySafePage /></Suspense>} />
+              {/* «دليل الحامل» lives in the drug guide now (2026-11-28); the old address opens that tab */}
+              <Route path="/pregnancy-safe" element={<Navigate to="/?tab=drugs&guide=preg" replace />} />
               <Route path="/drug-of-the-day" element={<MiniGamePage id="dod" />} />
               <Route path="/interaction-or-safe" element={<MiniGamePage id="ddi" />} />
               <Route path="/busy-pharmacy" element={<MiniGamePage id="rush" />} />
