@@ -1,7 +1,8 @@
 /* «تداخل ولا آمن؟» — PharmaDuck swipe game (2026-11-19).
    Two drugs on a card: swipe right (or tap) = they interact, left = safe. 60-second rounds, +10 per right answer, +5 every 5 in a row.
    The end card lists the mistakes with the reason and the source. Data: /games/ddi-data.js + ddi-data-2.js (window.PD_DDI).
-   Saves: localStorage pd_ddi (best score, rounds played). Works offline (cached by sw.js). */
+   Saves: localStorage pd_ddi (best score, rounds played). Works offline (cached by sw.js).
+   2026-11-28: «دليل CYP» button (home + end screen) and a CYP line on mistake cards, from ddi-cyp-data.js. */
 (function () {
   'use strict';
   var KEY = 'pd_ddi', TIME = 60;
@@ -45,7 +46,30 @@ html.pd-light .pdi-box{background:#fff;border-color:rgba(11,42,28,.09)}
 .pdi-m{padding:10px 12px;border-radius:14px;font-size:13px;line-height:1.6;background:rgba(251,113,133,.08);border:1px solid rgba(251,113,133,.25)}
 html.pd-light .pdi-m{background:#FFF1F2;border-color:#fecdd3}
 .pdi-m a{color:#93c5fd;font-size:12px}html.pd-light .pdi-m a{color:#1d4ed8}
-.pdi p{margin:0;font-size:14px;line-height:1.7;opacity:.85}`;
+.pdi p{margin:0;font-size:14px;line-height:1.7;opacity:.85}
+.pdi-cb{height:46px;border-radius:999px;font-weight:700;font-size:14.5px;color:#a5f3fc;background:rgba(34,211,238,.08);border:1.5px solid rgba(34,211,238,.4)}
+html.pd-light .pdi-cb{color:#0e7490;background:#ECFEFF;border-color:#a5f3fc}
+.pdi-q{width:100%;height:46px;border-radius:14px;padding:0 14px;font:inherit;font-size:15px;color:inherit;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);outline:none}
+.pdi-q:focus{border-color:#22d3ee}html.pd-light .pdi-q{background:#fff;border-color:rgba(11,42,28,.14)}
+.pdi-chips{display:flex;gap:6px;flex-wrap:wrap}
+.pdi-chip{flex:none;height:34px;padding:0 14px;border-radius:999px;font-size:13px;font-weight:700;color:inherit;background:transparent;border:1px solid rgba(255,255,255,.16);direction:ltr}
+html.pd-light .pdi-chip{border-color:rgba(11,42,28,.14)}
+.pdi-chip.on{color:#07120D;background:#22d3ee;border-color:#22d3ee}
+.pdi-rule{padding:10px 12px;border-radius:14px;font-size:13px;line-height:1.7;background:rgba(34,211,238,.06);border:1px solid rgba(34,211,238,.2)}
+html.pd-light .pdi-rule{background:#F0FDFF;border-color:#cffafe}
+.pdi-sec{display:flex;flex-direction:column;gap:6px}
+.pdi-sec h3{margin:6px 0 0;font-size:15px;direction:ltr;text-align:right}
+.pdi-sec h4{margin:4px 0 0;font-size:12.5px;font-weight:600;opacity:.65}
+.pdi-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 12px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);text-align:right;color:inherit;width:100%}
+html.pd-light .pdi-row{background:#fff;border-color:rgba(11,42,28,.08)}
+.pdi-row b{direction:ltr;font-size:14.5px}.pdi-row small{opacity:.6;font-size:12px}
+.pdi-tag{margin-inline-start:auto;font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.pdi-tag.i{color:#fda4af;background:rgba(251,113,133,.12)}.pdi-tag.n{color:#fcd34d;background:rgba(250,204,21,.12)}.pdi-tag.s{color:#93c5fd;background:rgba(96,165,250,.12)}
+html.pd-light .pdi-tag.i{color:#be123c;background:#FFF1F2}html.pd-light .pdi-tag.n{color:#a16207;background:#FEF9C3}html.pd-light .pdi-tag.s{color:#1d4ed8;background:#EFF6FF}
+.pdi-tags{display:flex;gap:6px;flex-wrap:wrap;width:100%}.pdi-tags .pdi-tag{margin:0}
+.pdi-cy{display:block;margin-top:6px;padding:6px 10px;border-radius:10px;font-size:12.5px;background:rgba(34,211,238,.08);border:1px solid rgba(34,211,238,.22)}
+html.pd-light .pdi-cy{background:#ECFEFF;border-color:#cffafe}
+.pdi-src{font-size:12px;opacity:.7;line-height:1.7}.pdi-src a{color:#93c5fd}html.pd-light .pdi-src a{color:#1d4ed8}`;
   function el(t, c) { var e = document.createElement(t); if (c) e.className = c; return e; }
   function esc(s) { return String(s).replace(/[&<>\"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function load() { try { return JSON.parse(localStorage.getItem(KEY)) || { best: 0, plays: 0 }; } catch (e) { return { best: 0, plays: 0 }; } }
@@ -77,6 +101,80 @@ html.pd-light .pdi-m{background:#FFF1F2;border-color:#fecdd3}
   function wire() {
     root.querySelectorAll('[data-x]').forEach(function (b) { b.onclick = function () { close(); if (opts.onClose) opts.onClose(); }; });
     var g = root.querySelector('[data-go]'); if (g) g.onclick = start;
+    var c = root.querySelector('[data-cyp]'); if (c) c.onclick = function () { clearInterval(tick); cypView('', 'all'); };
+  }
+  /* «دليل CYP» (2026-11-28): who inhibits, induces or is broken down by each enzyme. Data: ddi-cyp-data.js (FDA table). */
+  var LV = { i: ['', 'مثبط ضعيف', 'مثبط متوسط', 'مثبط قوي'], n: ['', 'محفّز ضعيف', 'محفّز متوسط', 'محفّز قوي'], s: ['', '', 'ركيزة متوسطة الحساسية', 'ركيزة حساسة'] };
+  function tag(r, withEnz) { return '<span class="pdi-tag ' + r[1] + '">' + LV[r[1]][r[2]] + (withEnz ? ' · <bdi>' + r[0] + '</bdi>' : '') + '</span>'; }
+  function cypView(q, enz) {
+    var C = D.cyp; if (!C) return;
+    var h = '<div class="pdi-in">' + top('CYP') + '<div class="pdi-box" style="gap:12px">'
+      + '<div style="font-weight:700;font-size:17px">🧬 دليل CYP</div>'
+      + '<div class="pdi-rule"><b>مثبط + ركيزة</b> لنفس الإنزيم: الركيزة بتتكسّر أبطأ فبترتفع بالدم.<br><b>محفّز + ركيزة</b>: الركيزة بتتكسّر أسرع فبينزل مستواها ومفعولها بيضعف.</div>'
+      + '<input class="pdi-q" type="search" placeholder="دوّر على دواء (عربي أو إنجليزي)" value="' + esc(q) + '" data-q>'
+      + '<div class="pdi-chips">' + ['all'].concat(C.e).map(function (e) { return '<button class="pdi-chip' + (e === enz ? ' on' : '') + '" data-e="' + e + '">' + (e === 'all' ? 'الكل' : e) + '</button>'; }).join('') + '</div>'
+      + '<div data-list></div>'
+      + '<div class="pdi-src">هاي أمثلة من جدول FDA، مش قائمة كاملة: إذا الدواء مش موجود هون ما بيعني إنه آمن. <a href="' + esc(C.src) + '" target="_blank" rel="noopener">المرجع (FDA)</a></div>'
+      + '<button class="pdi-gh" data-home>رجوع للعبة</button></div></div>';
+    root.innerHTML = h;
+    root.querySelector('[data-x]').onclick = function () { close(); if (opts.onClose) opts.onClose(); };
+    root.querySelector('[data-home]').onclick = home;
+    var inp = root.querySelector('[data-q]');
+    inp.oninput = function () { q = inp.value; list(); };
+    root.querySelectorAll('[data-e]').forEach(function (b) { b.onclick = function () {
+      enz = b.getAttribute('data-e'); root.querySelectorAll('[data-e]').forEach(function (x) { x.classList.toggle('on', x === b); }); list();
+    }; });
+    function list() {
+      var box = root.querySelector('[data-list]'), t = q.trim().toLowerCase(), out = '';
+      var names = Object.keys(C.d);
+      if (t) {
+        // search: every matching drug with all its roles
+        names = names.filter(function (n) { return n.toLowerCase().indexOf(t) > -1 || (D.ar[n] || '').indexOf(q.trim()) > -1; });
+        names.forEach(function (n) {
+          var rs = C.d[n].filter(function (r) { return enz === 'all' || r[0] === enz; });
+          if (rs.length) out += '<div class="pdi-row"><b>' + esc(n) + '</b><small>' + esc(D.ar[n] || '') + '</small><div class="pdi-tags">' + rs.map(function (r) { return tag(r, true); }).join('') + '</div></div>';
+        });
+        box.innerHTML = '<div class="pdi-sec">' + (out || '<p style="text-align:center;opacity:.6">ما في دواء بهالاسم بالدليل</p>') + '</div>';
+        return;
+      }
+      // by enzyme: inhibitors, inducers, substrates — strongest first
+      (enz === 'all' ? C.e : [enz]).forEach(function (e) {
+        var s = '<div class="pdi-sec"><h3>CYP' + e + '</h3>';
+        [['i', 'المثبطات'], ['n', 'المحفّزات'], ['s', 'الركائز']].forEach(function (k) {
+          var rows = [];
+          names.forEach(function (n) { C.d[n].forEach(function (r) { if (r[0] === e && r[1] === k[0]) rows.push([n, r]); }); });
+          if (!rows.length) return;
+          rows.sort(function (a, b) { return b[1][2] - a[1][2] || a[0].localeCompare(b[0]); });
+          s += '<h4>' + k[1] + '</h4>' + rows.map(function (x) {
+            return '<button class="pdi-row" data-d="' + esc(x[0]) + '"><b>' + esc(x[0]) + '</b><small>' + esc(D.ar[x[0]] || '') + '</small>' + tag(x[1]) + '</button>';
+          }).join('');
+        });
+        out += s + '</div>';
+      });
+      box.innerHTML = out;
+      // tap a drug = search for it, to see all its enzymes
+      box.querySelectorAll('[data-d]').forEach(function (b) { b.onclick = function () {
+        q = b.getAttribute('data-d'); inp.value = q; enz = 'all';
+        root.querySelectorAll('[data-e]').forEach(function (x) { x.classList.toggle('on', x.getAttribute('data-e') === 'all'); });
+        list(); root.scrollTop = 0;
+      }; });
+    }
+    list();
+  }
+  // the CYP link between the two drugs of a pair, if the guide has one (inhibitor/inducer of an enzyme + substrate of the same enzyme)
+  function cypLine(p) {
+    var C = D.cyp; if (!C) return '';
+    var out = [];
+    [[p[0], p[1]], [p[1], p[0]]].forEach(function (x) {
+      (C.d[x[0]] || []).forEach(function (r) {
+        if (r[1] === 's') return;
+        (C.d[x[1]] || []).forEach(function (s) {
+          // <bdi> keeps the English names in place inside the Arabic line
+          if (s[1] === 's' && s[0] === r[0]) out.push('🧬 <bdi>' + esc(x[0]) + '</bdi>: ' + LV[r[1]][r[2]] + ' لـ <bdi>CYP' + r[0] + '</bdi><br>↳ <bdi>' + esc(x[1]) + '</bdi>: ' + LV.s[s[2]] + ' لـ <bdi>CYP' + s[0] + '</bdi>');
+        });
+      });
+    });
+    return out.length ? '<span class="pdi-cy" dir="rtl">' + out.join('<br>') + '</span>' : '';
   }
   function home() {
     var s = load();
@@ -84,7 +182,7 @@ html.pd-light .pdi-m{background:#FFF1F2;border-color:#fecdd3}
       + '<p>بيطلعلك دواءين على كرت. <b>اسحب يمين</b> إذا في بينهم تداخل، و<b>يسار</b> إذا آمنين مع بعض. أو اضغط الأزرار.</p>'
       + '<p>كل جواب صح +10، وكل 5 ورا بعض +5 زيادة. بالآخر بتشوف أغلاطك مع السبب والمرجع.</p>'
       + '<p style="opacity:.6;font-size:12.5px">' + D.p.length + ' زوج أدوية، كل معلومة من مرجع (StatPearls وغيره).</p>'
-      + '<button class="pdi-go" data-go>ابدأ</button></div></div>';
+      + '<button class="pdi-go" data-go>ابدأ</button>' + (D.cyp ? '<button class="pdi-cb" data-cyp>🧬 دليل CYP: مين بيثبط ومين بيحفّز</button>' : '') + '</div></div>';
     wire();
   }
   function start() {
@@ -141,12 +239,12 @@ html.pd-light .pdi-m{background:#FFF1F2;border-color:#fecdd3}
     var s = load(), rec = score > s.best; s.plays++; if (rec) s.best = score; save(s);
     var h = '<div class="pdi-in">' + top('أعلى نتيجة ' + s.best) + '<div class="pdi-box"><div style="text-align:center;font-weight:700">' + (rec ? 'رقم قياسي جديد! 🏆' : 'خلص الوقت ⏱') + '</div>'
       + '<div class="pdi-big">' + score + '</div><p style="text-align:center">' + right + ' صح من ' + total + '</p>'
-      + '<button class="pdi-go" data-go>العب كمان</button><button class="pdi-gh" data-x>رجوع</button></div>';
+      + '<button class="pdi-go" data-go>العب كمان</button>' + (D.cyp ? '<button class="pdi-cb" data-cyp>🧬 دليل CYP</button>' : '') + '<button class="pdi-gh" data-x>رجوع</button></div>';
     if (mistakes.length) {
       h += '<div style="font-weight:700;margin-top:4px">راجع أغلاطك</div>';
       mistakes.forEach(function (p) {
         var g = D.g[p[2]];
-        h += '<div class="pdi-m"><b>' + esc(p[0]) + ' + ' + esc(p[1]) + '</b> · ' + (g[0] ? (g[0] > 1 ? 'تداخل خطير' : 'في تداخل') : 'آمنين') + '<br>' + esc(g[1]) + ' <a href="' + esc(g[2]) + '" target="_blank" rel="noopener">المرجع</a></div>';
+        h += '<div class="pdi-m"><b>' + esc(p[0]) + ' + ' + esc(p[1]) + '</b> · ' + (g[0] ? (g[0] > 1 ? 'تداخل خطير' : 'في تداخل') : 'آمنين') + '<br>' + esc(g[1]) + ' <a href="' + esc(g[2]) + '" target="_blank" rel="noopener">المرجع</a>' + cypLine(p) + '</div>';
       });
     }
     root.innerHTML = h + '</div>';

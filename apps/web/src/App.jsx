@@ -321,14 +321,14 @@ const miniLoading = {};
 /* data files of each mini game, loaded in this order (a new batch of drugs = one more name here + in sw.js) */
 const MINI_DATA = {
   dod: ['dod-data', 'dod-data-1b', 'dod-data-2'],
-  ddi: ['ddi-data', 'ddi-data-2'],
+  ddi: ['ddi-data', 'ddi-data-2', 'ddi-cyp-data'],   // ddi-cyp-data (2026-11-28): «دليل CYP», only this game needs it
   rush: ['ddi-data', 'ddi-data-2', 'rush-data', 'rush-style', 'rush-shop', 'rush-sci-data', 'rush-pro-data', 'rush-pro-data-2', 'rush-dose-data', 'rush-pro', 'rush-intro', 'rush-extra-style', 'rush-extra'],   // the pharmacy uses the interaction pairs too
 };
 const miniFiles = {};   // a data file shared by two games loads once
 const loadMini = (id) => {
   if (window.pdMini && window.pdMini[id]) return Promise.resolve(window.pdMini[id]);
   if (!miniLoading[id]) {
-    const v = '20261120x';
+    const v = '20261128';
     const files = MINI_DATA[id] || [`${id}-data`];
     // every file downloads at the same time (not one after another); async=false still runs them in this order, the game last
     miniLoading[id] = Promise.all(files.map((f) => miniFiles[f] || (miniFiles[f] = loadScript(`/games/${f}.js?v=${v}`).catch((e) => { miniFiles[f] = null; throw e; })))
