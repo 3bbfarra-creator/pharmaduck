@@ -207,8 +207,8 @@ export default function DrugsPage({ embedded = false }) {
         </>)}
 
         <div className="dg-guides" role="tablist" aria-label={t('pd.preg.guides')}>
-          <button type="button" role="tab" aria-selected={guide === 'full'} className={guide === 'full' ? 'on' : ''} onClick={() => setGuide('full')}>📖 {t('pd.preg.tabFull')}</button>
-          <button type="button" role="tab" aria-selected={guide === 'preg'} className={guide === 'preg' ? 'on preg' : 'preg'} onClick={() => setGuide('preg')}>🤰 {t('pd.preg.tabPreg')}</button>
+          <button type="button" role="tab" aria-selected={guide === 'full'} className={guide === 'full' ? 'on' : ''} onClick={() => setGuide('full')}>{t('pd.preg.tabFull')}</button>
+          <button type="button" role="tab" aria-selected={guide === 'preg'} className={guide === 'preg' ? 'on preg' : 'preg'} onClick={() => setGuide('preg')}>{t('pd.preg.tabPreg')}</button>
         </div>
 
         {guide === 'full' && (

@@ -40,7 +40,7 @@ html.pd-light .pg-card{background:#fff;border-color:rgba(11,42,28,.08)}
 .pg-top b{font-size:15px;direction:ltr}.pg-top span{font-size:13px;opacity:.7}
 .pg-rx{margin-inline-start:auto;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;color:#93c5fd;background:rgba(96,165,250,.14)}
 html.pd-light .pg-rx{color:#1d4ed8;background:#EFF6FF}
-.pg-note{margin-top:6px;font-size:13px;line-height:1.6}
+.pg-note{margin-top:6px;font-size:13px;line-height:1.6;color:#fcd34d}html.pd-light .pg-note{color:#92400e}
 .pg-tr{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .pg-tr span{direction:ltr;font-size:13px;font-weight:600;padding:5px 10px;border-radius:10px;background:rgba(249,168,212,.1);border:1px solid rgba(249,168,212,.25)}
 html.pd-light .pg-tr span{background:#FDF2F8;border-color:#fbcfe8}
@@ -83,7 +83,7 @@ export default function PregnancySafePage({ embedded = false }) {
     return (
       <div key={it.g} className="pg-card">
         <div className="pg-top"><b>{it.g}</b><span>{it.ar}</span>{rx && <em className="pg-rx">{t('pd.preg.rxBadge')}</em>}</div>
-        {it.note && <div className="pg-note">⚠️ {it.note}</div>}
+        {it.note && <div className="pg-note">{it.note}</div>}
         {tab === 'trade' && (
           !trades ? <div className="pg-none">{failed ? t('pd.preg.tradeFail') : t('pd.preg.tradeLoading')}</div>
             : tr.length ? (
@@ -118,7 +118,7 @@ export default function PregnancySafePage({ embedded = false }) {
         </h1>
         </>)}
         <p className={embedded ? 'pg-lead' : 'pd-lead fd'} style={embedded ? undefined : { animationDelay: '.6s' }}>{t('pd.preg.lead')}</p>
-        <div className="pg-warn fd" style={{ animationDelay: '.65s' }}><span aria-hidden="true">🤰</span><span>{t('pd.preg.warn')}</span></div>
+        <div className="pg-warn fd" style={{ animationDelay: '.65s' }}><span>{t('pd.preg.warn')}</span></div>
         <div className="pg-seg" role="tablist" aria-label={t('pd.preg.tabs')}>
           <button type="button" role="tab" aria-selected={tab === 'gen'} className={tab === 'gen' ? 'on' : ''} onClick={() => setTab('gen')}>{t('pd.preg.tabGen')}</button>
           <button type="button" role="tab" aria-selected={tab === 'trade'} className={tab === 'trade' ? 'on' : ''} onClick={() => setTab('trade')}>{t('pd.preg.tabTrade')}</button>
@@ -133,15 +133,15 @@ export default function PregnancySafePage({ embedded = false }) {
       <div className="pg-wrap">
         {groups.map((g) => (
           <div key={g.id} className={`pg-grp${g.rx ? ' rx' : ''}`}>
-            <h2><span aria-hidden="true">{g.icon}</span>{en ? t(`pd.preg.g.${g.id}`) : g.ar}<small>{g.items.length}</small></h2>
+            <h2>{en ? t(`pd.preg.g.${g.id}`) : g.ar}<small>{g.items.length}</small></h2>
             <div className="pg-list">{g.items.map((it) => card(it, g.rx))}</div>
           </div>
         ))}
         {caution.length > 0 && (
-          <div className="pg-grp cau"><h2><span aria-hidden="true">⚠️</span>{t('pd.preg.caution')}</h2><div className="pg-list">{caution.map((it) => card(it))}</div></div>
+          <div className="pg-grp cau"><h2>{t('pd.preg.caution')}</h2><div className="pg-list">{caution.map((it) => card(it))}</div></div>
         )}
         {avoid.length > 0 && (
-          <div className="pg-grp avo"><h2><span aria-hidden="true">⛔</span>{t('pd.preg.avoid')}</h2>
+          <div className="pg-grp avo"><h2>{t('pd.preg.avoid')}</h2>
             <div className="pg-list">{avoid.map((it) => (
               <div key={it.g} className="pg-card"><div className="pg-top"><b>{it.g}</b><span>{it.ar}</span></div><div className="pg-note">{it.note}</div></div>
             ))}</div>

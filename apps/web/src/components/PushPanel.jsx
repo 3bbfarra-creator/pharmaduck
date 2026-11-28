@@ -92,7 +92,6 @@ export default function PushPanel() {
           {items.length === 0 && <div className="pp-empty">{t('pd.push.empty')}</div>}
           {items.map((x) => (
             <button key={x.id} type="button" className={`pp-it${x.id > seenAtOpen ? ' new' : ''}`} onClick={() => go(x.url)}>
-              <span className="pp-ic" aria-hidden="true">🦆</span>
               <span className="pp-tx">
                 <b>{x.title}</b>
                 {x.body ? <span>{x.body}</span> : null}

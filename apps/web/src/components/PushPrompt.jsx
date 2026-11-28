@@ -22,11 +22,7 @@ html.pd-light .ppr-modal{color:#0B2A1C;background:linear-gradient(165deg,#fff,#F
 .pd .ppr-close{position:absolute;top:16px;inset-inline-end:16px;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-size:15px;opacity:.7;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08)}
 .ppr-badge{display:flex;align-items:center;gap:12px;margin-bottom:14px}
 .ppr-ring{position:relative;width:50px;height:50px;border-radius:15px;display:grid;place-items:center;flex:none;color:#34d399;background:rgba(52,211,153,.12);border:1px solid rgba(52,211,153,.3);box-shadow:0 0 24px rgba(52,211,153,.18)}
-.ppr-pulse{position:absolute;top:9px;inset-inline-end:10px;width:9px;height:9px;border-radius:50%;background:#34d399;animation:ppPulse 2s infinite}
-@keyframes ppPulse{0%{box-shadow:0 0 0 0 rgba(52,211,153,.65)}70%{box-shadow:0 0 0 7px rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
-@media (prefers-reduced-motion: reduce){.ppr-pulse{animation:none}}
-.ppr-pill{font-size:12.5px;font-weight:700;color:#34d399;background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.25);padding:4px 12px;border-radius:999px}
-html.pd-light .ppr-pill,html.pd-light .ppr-ring{color:#047857}
+html.pd-light .ppr-ring{color:#047857}
 .ppr-modal h3{margin:0 0 8px;font-size:20px;font-weight:800;line-height:1.35}
 .ppr-sub{margin:0 0 16px;font-size:14px;line-height:1.7;opacity:.75}
 .ppr-card{padding:12px 14px;margin-bottom:16px;border-radius:15px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.09)}
@@ -96,8 +92,7 @@ export default function PushPrompt({ auto }) {
       <div className="ppr-modal">
         <button type="button" className="ppr-close" onClick={close} aria-label={t('pd.menu.close')}>✕</button>
         <div className="ppr-badge">
-          <span className="ppr-ring"><Bell size={26} /><span className="ppr-pulse" /></span>
-          <span className="ppr-pill">{t('pd.push.pPill')}</span>
+          <span className="ppr-ring"><Bell size={26} /></span>
         </div>
         <h3 id="ppr-title">{t('pd.push.pTitle')}</h3>
         <p className="ppr-sub">{t('pd.push.pSub')}</p>

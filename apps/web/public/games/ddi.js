@@ -131,7 +131,7 @@ html.pd-light .pdi-ln{background:#fff;border-color:rgba(11,42,28,.08)}
       + '<optgroup label="باقي أدوية اللعبة">' + all.filter(function (n) { return !C.d[n]; }).map(o).join('') + '</optgroup>';
   }
   function checkerHtml() {
-    return '<div class="pdi-ck"><div style="font-weight:700">🔀 افحص دواءين</div>'
+    return '<div class="pdi-ck"><div style="font-weight:700">افحص دواءين</div>'
       + '<div class="pdi-sel"><select data-ca aria-label="الدواء الأول">' + drugOpts(ckA) + '</select>'
       + '<button class="pdi-sw" data-sw aria-label="بدّل">⇅</button>'
       + '<select data-cb aria-label="الدواء التاني">' + drugOpts(ckB) + '</select></div>'
@@ -180,7 +180,7 @@ html.pd-light .pdi-ln{background:#fff;border-color:rgba(11,42,28,.08)}
   function cypView(q, enz) {
     var C = D.cyp; if (!C) return;
     var h = '<div class="pdi-in">' + top('CYP') + '<div class="pdi-box" style="gap:12px">'
-      + '<div style="font-weight:700;font-size:17px">🧬 دليل CYP</div>'
+      + '<div style="font-weight:700;font-size:17px">دليل CYP</div>'
       + checkerHtml()
       + '<div class="pdi-rule"><b>مثبط + ركيزة</b> لنفس الإنزيم: الركيزة بتتكسّر أبطأ فبترتفع بالدم.<br><b>محفّز + ركيزة</b>: الركيزة بتتكسّر أسرع فبينزل مستواها ومفعولها بيضعف.</div>'
       + '<input class="pdi-q" type="search" placeholder="دوّر على دواء (عربي أو إنجليزي)" value="' + esc(q) + '" data-q>'
@@ -243,7 +243,7 @@ html.pd-light .pdi-ln{background:#fff;border-color:rgba(11,42,28,.08)}
         if (r[1] === 's') return;
         (C.d[x[1]] || []).forEach(function (s) {
           // <bdi> keeps the English names in place inside the Arabic line
-          if (s[1] === 's' && s[0] === r[0]) out.push('🧬 <bdi>' + esc(x[0]) + '</bdi>: ' + LV[r[1]][r[2]] + ' لـ <bdi>CYP' + r[0] + '</bdi><br>↳ <bdi>' + esc(x[1]) + '</bdi>: ' + LV.s[s[2]] + ' لـ <bdi>CYP' + s[0] + '</bdi>');
+          if (s[1] === 's' && s[0] === r[0]) out.push('<bdi>' + esc(x[0]) + '</bdi>: ' + LV[r[1]][r[2]] + ' لـ <bdi>CYP' + r[0] + '</bdi><br>↳ <bdi>' + esc(x[1]) + '</bdi>: ' + LV.s[s[2]] + ' لـ <bdi>CYP' + s[0] + '</bdi>');
         });
       });
     });
@@ -255,7 +255,7 @@ html.pd-light .pdi-ln{background:#fff;border-color:rgba(11,42,28,.08)}
       + '<p>بيطلعلك دواءين على كرت. <b>اسحب يمين</b> إذا في بينهم تداخل، و<b>يسار</b> إذا آمنين مع بعض. أو اضغط الأزرار.</p>'
       + '<p>كل جواب صح +10، وكل 5 ورا بعض +5 زيادة. بالآخر بتشوف أغلاطك مع السبب والمرجع.</p>'
       + '<p style="opacity:.6;font-size:12.5px">' + D.p.length + ' زوج أدوية، كل معلومة من مرجع (StatPearls وغيره).</p>'
-      + '<button class="pdi-go" data-go>ابدأ</button>' + (D.cyp ? '<button class="pdi-cb" data-cyp>🧬 دليل CYP: مين بيثبط ومين بيحفّز</button>' : '') + '</div></div>';
+      + '<button class="pdi-go" data-go>ابدأ</button>' + (D.cyp ? '<button class="pdi-cb" data-cyp>دليل CYP: مين بيثبط ومين بيحفّز</button>' : '') + '</div></div>';
     wire();
   }
   function start() {
@@ -312,7 +312,7 @@ html.pd-light .pdi-ln{background:#fff;border-color:rgba(11,42,28,.08)}
     var s = load(), rec = score > s.best; s.plays++; if (rec) s.best = score; save(s);
     var h = '<div class="pdi-in">' + top('أعلى نتيجة ' + s.best) + '<div class="pdi-box"><div style="text-align:center;font-weight:700">' + (rec ? 'رقم قياسي جديد! 🏆' : 'خلص الوقت ⏱') + '</div>'
       + '<div class="pdi-big">' + score + '</div><p style="text-align:center">' + right + ' صح من ' + total + '</p>'
-      + '<button class="pdi-go" data-go>العب كمان</button>' + (D.cyp ? '<button class="pdi-cb" data-cyp>🧬 دليل CYP</button>' : '') + '<button class="pdi-gh" data-x>رجوع</button></div>';
+      + '<button class="pdi-go" data-go>العب كمان</button>' + (D.cyp ? '<button class="pdi-cb" data-cyp>دليل CYP</button>' : '') + '<button class="pdi-gh" data-x>رجوع</button></div>';
     if (mistakes.length) {
       h += '<div style="font-weight:700;margin-top:4px">راجع أغلاطك</div>';
       mistakes.forEach(function (p) {
