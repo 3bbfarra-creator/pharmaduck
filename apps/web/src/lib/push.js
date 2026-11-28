@@ -5,6 +5,7 @@
    iPhone: push only works in the installed app (Add to Home Screen, iOS 16.4+), so Safari tabs get the install hint.
    State: 'no' (browser can't) · 'ios' (install first) · 'off' · 'on' · 'blocked' (permission denied) · 'busy' */
 import { useSyncExternalStore } from 'react';
+import { toast } from 'sonner';
 import { isIosSafari, isStandalone } from '@/lib/utils';
 
 const URL_BASE = (import.meta.env.VITE_TRANSFER_URL || '').trim().replace(/\/+$/, '');
@@ -95,4 +96,15 @@ export function usePush() {
     document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshPush(); });
   }
   return useSyncExternalStore((fn) => { listeners.add(fn); return () => listeners.delete(fn); }, () => state, () => 'no');
+}
+
+/* one tap handler for every 🔔 button (menu item and the home page bell): `t` is the page's translate function */
+export async function tapPush(t) {
+  if (state === 'ios') { toast(t('pd.push.iosSub')); return; }
+  if (state === 'blocked') { toast(t('pd.push.blockedToast')); return; }
+  if (state === 'on') { await disablePush(); toast(t('pd.push.stopped')); return; }
+  const r = await enablePush();
+  // 'off' = closed the browser's question without choosing: say nothing
+  const msg = { on: 'pd.push.done', blocked: 'pd.push.blockedToast', error: 'pd.push.fail' }[r];
+  if (msg) toast(t(msg));
 }

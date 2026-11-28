@@ -9,8 +9,7 @@ import { useFavCount } from './FileCard';
 import { drTitle, saveGender } from '@/lib/gender';
 import { BookLogo, ArrowBack } from './PdUi';
 import { useInstall, promptInstall } from '@/lib/utils';
-import { usePush, enablePush, disablePush } from '@/lib/push';
-import { toast } from 'sonner';
+import { usePush, tapPush as tapPushShared } from '@/lib/push';
 import ProgressTransfer from './ProgressTransfer';
 import MegaDuckGate, { megaDuckOpen } from './MegaDuckGate';
 
@@ -94,15 +93,7 @@ const Header = ({ onHomeClick }) => {
   const installMode = useInstall();
   // «🔔 فعّل الإشعارات» (2026-11-28): in the menu, hidden where the browser can't do push
   const pushState = usePush();
-  const tapPush = async () => {
-    if (pushState === 'ios') { toast(t('pd.push.iosSub')); return; }
-    if (pushState === 'blocked') { toast(t('pd.push.blockedToast')); return; }
-    if (pushState === 'on') { await disablePush(); toast(t('pd.push.stopped')); return; }
-    const r = await enablePush();
-    // 'off' = closed the browser's question without choosing: say nothing
-    const msg = { on: 'pd.push.done', blocked: 'pd.push.blockedToast', error: 'pd.push.fail' }[r];
-    if (msg) toast(t(msg));
-  };
+  const tapPush = () => tapPushShared(t);
 
   // bottom bar on phones (2026-11-19): every page except the challenges and Mega Duck
   const showBar = !inGame && !['/challenges', '/challenge', '/anatomy', '/botany', '/research', '/micro'].includes(path);

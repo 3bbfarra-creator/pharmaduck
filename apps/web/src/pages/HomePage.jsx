@@ -23,6 +23,7 @@ import AnimatedChick from '@/components/AnimatedChick';
 import TutorialButton from '@/components/TutorialButton';
 import EditableText from '@/components/EditableText';
 import { useInstall, promptInstall, dismissInstall } from '@/lib/utils';
+import { usePush, tapPush } from '@/lib/push';
 import { readGender, saveGender, drTitle } from '@/lib/gender';
 import { findBySlug, slugPath } from '@/lib/shareSlugs';
 import { Words, BookLogo, ArrowFwd, ArrowBack } from '@/components/PdUi';
@@ -1456,6 +1457,7 @@ const HomePage = () => {
           ) : installMode === 'none' && totalFiles > 0 && (
             <span className="pd-badge fd" style={{ animationDelay: '.1s' }}><i aria-hidden="true" />{totalFiles.toLocaleString('en')} {L('files')}</span>
           )}
+          <PushBell />
           <ThemeToggle />
         </div>
         <h1 className="pd-h1 home" aria-label={heroParts.map((p) => p.text).join(' ')}>
@@ -1647,6 +1649,25 @@ if (typeof window !== 'undefined') {
     const follow = () => { if (!savedTheme()) paintTheme(); };
     if (pdThemeMq.addEventListener) pdThemeMq.addEventListener('change', follow); else if (pdThemeMq.addListener) pdThemeMq.addListener(follow);
   }
+}
+
+/* 🔔 next to the theme switch (2026-11-28): turns notifications on/off (src/lib/push.js).
+   Hidden where the browser can't do push; a small dot while they are off. */
+function PushBell() {
+  const { t } = usePdLanguage();
+  const st = usePush();
+  if (st === 'no') return null;
+  const label = t(st === 'busy' ? 'pd.push.busy' : `pd.push.${st}`);
+  return (
+    <button type="button" className={`pd-push fd ${st}`} style={{ animationDelay: '.13s' }} onClick={() => tapPush(t)}
+      aria-label={label} title={label} aria-pressed={st === 'on'} disabled={st === 'busy'}>
+      <svg width="17" height="17" viewBox="0 0 24 24" fill={st === 'on' ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+        {st === 'blocked' && <path d="M3 3l18 18" />}
+      </svg>
+      {st === 'off' && <i aria-hidden="true" />}
+    </button>
+  );
 }
 
 export function ThemeToggle() {
