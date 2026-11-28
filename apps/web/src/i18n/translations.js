@@ -161,8 +161,8 @@ export const translations = {
       },
       installApp: 'ثبّت التطبيق',
       // «أدوية آمنة للحامل» (2026-11-28, pages/PregnancySafePage.jsx; the drug notes in src/data/pregnancySafe.js are Arabic)
-      preg: { title1: 'أدوية آمنة', title2: 'للحامل', count: '{n} دواء', menu: 'أدوية آمنة للحامل', menuSub: 'بالاسم العلمي والتجاري، مع المراجع',
-        lead: 'الأدوية اللي مراجع النسائية والتوليد بتعتبرها آمنة عموماً بالحمل، مرتبة حسب الشكوى، مع شروط كل واحد ومرجعه.',
+      preg: { title1: 'أدوية آمنة', title2: 'للحامل', count: '{n} دواء', menu: 'أدوية آمنة للحامل', menuSub: 'بالاسم العلمي والتجاري',
+        lead: 'الأدوية اللي مراجع النسائية والتوليد بتعتبرها آمنة عموماً بالحمل، مرتبة حسب الشكوى، مع شروط كل واحد.',
         warn: 'آمنة عموماً مش يعني لكل حامل: دايماً بالجرعة المكتوبة، ولأقصر مدة، وبعد ما تسألي الطبيب أو الصيدلي، خصوصاً بأول 3 شهور أو إذا عندك مرض مزمن.',
         tabs: 'طريقة العرض', tabGen: 'الاسم العلمي', tabTrade: 'الاسم التجاري', search: 'دوّري على دواء أو اسم تجاري', rxBadge: 'بوصفة', src: 'المرجع',
         noTrade: 'ما في اسم تجاري لهاد الدواء بدليل الأدوية', tradeLoading: 'جاري تحميل الأسماء التجارية…', tradeFail: 'ما قدرنا نحمّل الأسماء التجارية، جرّب وإنت متصل بالنت',
@@ -383,8 +383,8 @@ export const translations = {
         allOf: 'All semesters of', endTitle: 'Congratulations, doctor 🎓', endText: "You've reached the end of the road"
       },
       installApp: 'Install the app',
-      preg: { title1: 'Pregnancy-safe', title2: 'medicines', count: '{n} medicines', menu: 'Pregnancy-safe medicines', menuSub: 'Generic and trade names, with sources',
-        lead: 'Medicines that obstetrics sources consider generally safe in pregnancy, by complaint, with each one\'s conditions and source. Notes are in Arabic.',
+      preg: { title1: 'Pregnancy-safe', title2: 'medicines', count: '{n} medicines', menu: 'Pregnancy-safe medicines', menuSub: 'Generic and trade names',
+        lead: 'Medicines that obstetrics sources consider generally safe in pregnancy, by complaint, with each one\'s conditions. Notes are in Arabic.',
         warn: 'Generally safe is not safe for every pregnancy: always at the labelled dose, for the shortest time, after asking a doctor or pharmacist, especially in the first 3 months or with a chronic condition.',
         tabs: 'View', tabGen: 'Generic name', tabTrade: 'Trade name', search: 'Search a medicine or trade name', rxBadge: 'Rx', src: 'Source',
         noTrade: 'No trade name for this one in the drug guide', tradeLoading: 'Loading trade names…', tradeFail: "Couldn't load the trade names, try again while online",
