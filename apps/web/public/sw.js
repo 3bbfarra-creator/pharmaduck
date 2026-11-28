@@ -7,7 +7,7 @@
    unregisters itself and reloads the page, so the site behaves as if this file never existed.
    (One visitor can also open https://pharmaduck.com/?nosw to remove it from their own browser.) */
 const KILL = false;
-const VERSION = 'v9';   // v9 (2026-11-28): «دليل CYP» in the interaction game (ddi-cyp-data.js) · v8 (2026-11-27): home tabs + dose calculator chunk · v7 (2026-11-26c): /leaderboard · v6 (2026-11-26b): Mega Duck stage 11–20 backgrounds · v5 (2026-11-26b): fresh challenge scripts (text-order fix) · v2 (2026-11-25): /drugs and its data chunk, /botany · v3 (2026-11-26): /research · v4: /micro
+const VERSION = 'v9';   // v9 (2026-11-28): «دليل CYP» in the interaction game (ddi-cyp-data.js) + notifications (push / notificationclick below) · v8 (2026-11-27): home tabs + dose calculator chunk · v7 (2026-11-26c): /leaderboard · v6 (2026-11-26b): Mega Duck stage 11–20 backgrounds · v5 (2026-11-26b): fresh challenge scripts (text-order fix) · v2 (2026-11-25): /drugs and its data chunk, /botany · v3 (2026-11-26): /research · v4: /micro
 
 const PAGES = `pd-pages-${VERSION}`;
 const ASSETS = `pd-assets-${VERSION}`;
@@ -212,6 +212,34 @@ async function staleWhileRevalidate(event, req, name) {
     throw e;
   }
 }
+
+/* ---------- notifications (2026-11-28) ----------
+   Sent only when Abdulrahman runs the "Send notification" workflow (workers/transfer/src/push.js does the sending).
+   The message is {title, body, url, tag}; tapping it opens that page of the site, or brings an open tab to it. */
+self.addEventListener('push', (event) => {
+  let m = {};
+  try { m = event.data ? event.data.json() : {}; } catch { m = { body: event.data ? event.data.text() : '' }; }
+  event.waitUntil(self.registration.showNotification(m.title || 'PharmaDuck', {
+    body: m.body || '',
+    icon: '/icons/icon-192.png',
+    badge: '/icons/icon-192.png',
+    dir: 'rtl',
+    lang: 'ar',
+    tag: m.tag || 'pd-news',          // a newer notification replaces an older one instead of piling up
+    data: { url: typeof m.url === 'string' && m.url.startsWith('/') ? m.url : '/' },
+  }));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const url = new URL((event.notification.data && event.notification.data.url) || '/', self.location.origin).href;
+  event.waitUntil((async () => {
+    const tabs = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const tab = tabs.find((c) => new URL(c.url).origin === self.location.origin);
+    if (tab) { await tab.focus(); if ('navigate' in tab) return tab.navigate(url).catch(() => {}); return undefined; }
+    return self.clients.openWindow(url);
+  })());
+});
 
 /* ---------- helpers ---------- */
 function isHtml(res) { return (res.headers.get('content-type') || '').includes('text/html'); }

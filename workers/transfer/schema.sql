@@ -40,3 +40,13 @@ CREATE TABLE IF NOT EXISTS secret_codes (
   used_at  INTEGER
 );
 INSERT OR IGNORE INTO secret_codes (code, clicks) VALUES ('FARAJ', 15348);
+
+-- Notifications (2026-11-28): one row per browser that tapped «🔔 فعّل الإشعارات». endpoint = the address at the
+-- browser's push service (Google/Apple/Mozilla); p256dh + auth = that browser's keys for encrypting the message.
+-- Rows are deleted when the push service says the browser turned notifications off (404/410).
+CREATE TABLE IF NOT EXISTS push_subs (
+  endpoint TEXT PRIMARY KEY,
+  p256dh   TEXT NOT NULL,
+  auth     TEXT NOT NULL,
+  created  INTEGER NOT NULL
+);

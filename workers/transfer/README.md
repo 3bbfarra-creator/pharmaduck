@@ -34,3 +34,22 @@ Deploy automatically from GitHub Actions (job `worker` in `.github/workflows/dep
 3. Push to `main` (or run the workflow): it creates the table and deploys the worker.
 
 By hand instead: `npx wrangler d1 execute pharmaduck-transfer --remote --file=schema.sql && npx wrangler deploy`.
+
+## Notifications (2026-11-28)
+
+`src/push.js`: students tap «🔔 فعّل الإشعارات» in the site menu (`apps/web/src/lib/push.js`), the browser's push
+address is kept in the D1 table `push_subs`, and `public/sw.js` shows the notification. Nothing is ever sent by
+itself: only the **Send notification** workflow (`.github/workflows/notify.yml`) sends, either run by hand or by a push
+to `main` whose commit message has a `Notify-Title:` line (plus optional `Notify-Body:` and `Notify-Url:`).
+
+One-time setup (GitHub → Settings → Secrets and variables → Actions → Secrets):
+- `VAPID_PRIVATE_KEY`: the private half of the key whose public half is `VAPID_PUBLIC_KEY` in `wrangler.toml`.
+  Never put it in a file in the repo. Lost it? Make a new pair, put the new public half in `wrangler.toml`
+  and the new private half here; everyone then has to tap the button again.
+- `PUSH_ADMIN_TOKEN`: a long random password; whoever has it can send to every student.
+
+The next deploy (job `worker`) copies both onto the worker. Then to send: GitHub → Actions → Send notification →
+Run workflow → title, text, page (e.g. `/interaction-or-safe`). It waits for a running deploy to finish first.
+
+iPhone: works only from the app on the Home Screen (iOS 16.4+). Chrome on Android and desktop: works in the browser.
+Students who turn notifications off are removed automatically on the next send.

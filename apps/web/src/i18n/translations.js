@@ -160,6 +160,11 @@ export const translations = {
         allOf: 'كل فصول', endTitle: 'مبروك يا [دكتور|دكتورة] 🎓', endText: 'وصلت[|ي] آخر الطريق'
       },
       installApp: 'ثبّت التطبيق',
+      // notifications (2026-11-28): the menu item and its messages (src/lib/push.js)
+      push: { on: 'الإشعارات شغّالة 🔔', onSub: 'اضغط لتطفيها', off: 'فعّل الإشعارات', offSub: 'بس لما ينزل إشي جديد عالموقع', busy: 'لحظة…',
+        blocked: 'الإشعارات مسكّرة', blockedSub: 'اسمح فيها من إعدادات المتصفح للموقع', ios: 'الإشعارات', iosSub: 'ثبّت الموقع عالشاشة الرئيسية أول: مشاركة ← إضافة إلى الشاشة الرئيسية',
+        done: 'تمام! رح يوصلك إشعار لما ينزل إشي جديد 🔔', stopped: 'وقّفنا الإشعارات', fail: 'ما زبطت، جرّب كمان مرة وإنت متصل بالنت',
+        blockedToast: 'المتصفح مسكّر الإشعارات لهالموقع. افتح إعدادات الموقع بالمتصفح واسمح بالإشعارات.' },
       r3: { tabsLabel: 'أقسام الصفحة الرئيسية', tab_years: 'تصفّح السنين', tab_drugs: 'دليل الأدوية', tab_dose: 'حساب الجرعات', free: 'ببلاش وبدون تسجيل', newSince: 'ملفات جديدة من آخر زيارة', files: 'ملف مرتبة حسب السنة والفصل', back: 'رجوع', years: 'تصفّح حسب السنة',
         yearSub: 'اختار الفصل والمادة', sem: 'الفصل', anatSub: 'مراحل وزعماء ونجوم، مع شرح لكل شابتر', gamesTitle: 'ألعاب جديدة 🎮', gamesSub: 'دواء اليوم · تداخل ولا آمن؟ · الصيدلية مزحومة', drugsTitle: 'دليل الأدوية 📖', drugsSub: 'ابحث بالاسم التجاري أو العلمي، مرتّب حسب الصنف الدوائي', subjects: 'مواد', sections: 'أقسام', files2: 'ملف',
         filesN: 'ملفات', tapPreview: 'اضغط للمعاينة', download: 'تحميل', openNew: 'افتح بنافذة جديدة', close: 'إغلاق', preview: 'معاينة الملف',
@@ -367,6 +372,10 @@ export const translations = {
         allOf: 'All semesters of', endTitle: 'Congratulations, doctor 🎓', endText: "You've reached the end of the road"
       },
       installApp: 'Install the app',
+      push: { on: 'Notifications on 🔔', onSub: 'Tap to turn them off', off: 'Turn on notifications', offSub: 'Only when something new comes to the site', busy: 'One moment…',
+        blocked: 'Notifications blocked', blockedSub: 'Allow them in the browser settings for this site', ios: 'Notifications', iosSub: 'Add the site to your Home Screen first: Share → Add to Home Screen',
+        done: "Done! You'll get a notification when something new comes out 🔔", stopped: 'Notifications turned off', fail: "That didn't work, try again while online",
+        blockedToast: 'Your browser blocks notifications for this site. Open the site settings in your browser and allow them.' },
       r3: { tabsLabel: 'Home sections', tab_years: 'Browse years', tab_drugs: 'Drug guide', tab_dose: 'Dose calculator', free: 'Free, no sign-up', newSince: 'new files since your last visit', files: 'files sorted by year and semester', back: 'Back', years: 'Browse by year',
         yearSub: 'Pick the semester and the subject', sem: 'Semester', anatSub: 'Levels, bosses and stars, with notes for every chapter', gamesTitle: 'New games 🎮', gamesSub: 'Drug of the day · Interaction or safe? · Busy pharmacy', drugsTitle: 'Drug guide 📖', drugsSub: 'Search by brand or scientific name, sorted by drug class', subjects: 'subjects', sections: 'sections', files2: 'files',
         filesN: 'files', tapPreview: 'tap to preview', download: 'Download', openNew: 'Open in a new tab', close: 'Close', preview: 'File preview',

@@ -5,7 +5,9 @@
 // D1 is used (not KV) because KV can take up to a minute to show a new code on another network.
 // Also the leaderboard (2026-11-26): POST /lb/submit and /lb/top, see src/leaderboard.js.
 // And one-time secret codes (2026-11-27): POST /code/redeem {code, id, name} → {clicks} for the first device, then {error:'used'}.
+// And notifications (2026-11-28): /push/key, /push/subscribe, /push/unsubscribe from the site, /push/send from the notify workflow — see src/push.js.
 import { lbSubmit, lbTop } from './leaderboard.js';
+import { pushPublic, pushSend } from './push.js';
 
 const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';   // no 0/O, 1/I/L: easy to read and type
 const TTL = 30 * 60 * 1000;
@@ -27,6 +29,10 @@ export default {
 
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
     if (req.method !== 'POST') return json(405, { error: 'method' });
+    // sending comes from the GitHub workflow (no Origin), so it is checked by its token instead
+    if (new URL(req.url).pathname.replace(/\/+$/, '') === '/push/send') {
+      try { const [status, out] = await pushSend(req, env); return json(status, out); } catch (e) { return json(503, { error: 'push' }); }
+    }
     if (!ok) return json(403, { error: 'origin' });
 
     let body;
@@ -72,6 +78,15 @@ export default {
         return json(409, { error: row.used_by === id ? 'mine' : 'used' });
       } catch (e) {
         return json(503, { error: 'busy' });
+      }
+    }
+
+    if (path.startsWith('/push/')) {
+      try {
+        const r = await pushPublic(path, body, env, now);
+        if (r) return json(r[0], r[1]);
+      } catch (e) {
+        return json(503, { error: 'push' });   // table not created yet (schema.sql) or D1 busy
       }
     }
 
