@@ -8,6 +8,7 @@
 #        Notify-Title: 🧬 جديد: دليل CYP
 #        Notify-Body: افتح لعبة تداخل ولا آمن؟
 #        Notify-Url: /interaction-or-safe
+#        Notify-Tag: pd-tip   (optional; default pd-news)
 #      A push without a Notify-Title line sends nothing.
 # It first waits for "Build and deploy" to finish, so the notification opens the new version.
 # Needs: variable VITE_TRANSFER_URL (already used by deploy.yml) and secret PUSH_ADMIN_TOKEN (the same value the worker has).
@@ -67,6 +68,7 @@ jobs:
           elif [ "${{ github.event_name }}" = "push" ]; then
             line() { printf '%s\n' "$COMMIT_MSG" | sed -n "s/^$1:[[:space:]]*//p" | head -1; }
             title=$(line Notify-Title); body=$(line Notify-Body); url=$(line Notify-Url)
+            t2=$(line Notify-Tag); [ -n "$t2" ] && tag=$t2   # e.g. pd-tip, so a test tip doesn't replace the news in the notification bar
           else
             title=$IN_TITLE; body=$IN_BODY; url=$IN_URL
           fi
