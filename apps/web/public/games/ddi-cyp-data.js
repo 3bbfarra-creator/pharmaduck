@@ -47,4 +47,8 @@ window.PD_DDI.cyp = {
     'Lansoprazole': [['2C19', 's', 2]],
     'Theophylline': [['1A2', 's', 2]],
   },
+  // extra line in the two-drug checker when this drug is the substrate on this enzyme (tramadol label: CYP2D6 makes its active metabolite M1)
+  note: {
+    'Tramadol': ['2D6', 'بس انتبه: الترامادول بيتحوّل لمادته الفعّالة (M1) عن طريق 2D6، فمع مثبطات 2D6 مفعوله المسكّن ممكن يضعف رغم إن مستواه بيرتفع.'],
+  },
 };

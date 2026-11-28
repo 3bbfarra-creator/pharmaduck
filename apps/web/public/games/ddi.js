@@ -2,7 +2,7 @@
    Two drugs on a card: swipe right (or tap) = they interact, left = safe. 60-second rounds, +10 per right answer, +5 every 5 in a row.
    The end card lists the mistakes with the reason and the source. Data: /games/ddi-data.js + ddi-data-2.js (window.PD_DDI).
    Saves: localStorage pd_ddi (best score, rounds played). Works offline (cached by sw.js).
-   2026-11-28: «دليل CYP» button (home + end screen) and a CYP line on mistake cards, from ddi-cyp-data.js. */
+   2026-11-28: «دليل CYP» button (home + end screen) with a two-drug checker, and a CYP line on mistake cards, from ddi-cyp-data.js. */
 (function () {
   'use strict';
   var KEY = 'pd_ddi', TIME = 60;
@@ -69,6 +69,19 @@ html.pd-light .pdi-tag.i{color:#be123c;background:#FFF1F2}html.pd-light .pdi-tag
 .pdi-tags{display:flex;gap:6px;flex-wrap:wrap;width:100%}.pdi-tags .pdi-tag{margin:0}
 .pdi-cy{display:block;margin-top:6px;padding:6px 10px;border-radius:10px;font-size:12.5px;background:rgba(34,211,238,.08);border:1px solid rgba(34,211,238,.22)}
 html.pd-light .pdi-cy{background:#ECFEFF;border-color:#cffafe}
+.pdi-ck{padding:14px;border-radius:18px;display:flex;flex-direction:column;gap:10px;background:rgba(34,211,238,.06);border:1px solid rgba(34,211,238,.25)}
+html.pd-light .pdi-ck{background:#F0FDFF;border-color:#a5f3fc}
+.pdi-sel{display:flex;flex-direction:column;gap:6px;align-items:center}.pdi-sel select{width:100%;height:46px;border-radius:14px;padding:0 10px;font:inherit;font-size:14px;color:inherit;background:#0d1f17;border:1px solid rgba(255,255,255,.16)}
+html.pd-light .pdi-sel select{background:#fff;border-color:rgba(11,42,28,.14)}
+.pdi-sw{width:40px;height:40px;flex:none;border-radius:50%;border:1px solid rgba(255,255,255,.16);background:transparent;color:inherit;font-size:18px}
+html.pd-light .pdi-sw{background:#fff;border-color:rgba(11,42,28,.15)}
+.pdi-res{display:flex;flex-direction:column;gap:8px}
+.pdi-ln{padding:10px 12px;border-radius:14px;font-size:13.5px;line-height:1.7;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1)}
+html.pd-light .pdi-ln{background:#fff;border-color:rgba(11,42,28,.08)}
+.pdi-ln .big{font-size:16px;font-weight:700}.pdi-ln .up{color:#fb7185}.pdi-ln .dn{color:#facc15}html.pd-light .pdi-ln .up{color:#be123c}html.pd-light .pdi-ln .dn{color:#a16207}
+.pdi-meter{display:flex;gap:4px;margin:4px 0}.pdi-meter i{flex:1;height:8px;border-radius:6px;background:rgba(255,255,255,.12)}html.pd-light .pdi-meter i{background:rgba(11,42,28,.1)}
+.pdi-meter.up i.on{background:#fb7185}.pdi-meter.dn i.on{background:#facc15}
+.pdi-ln small{display:block;opacity:.65;font-size:12px}
 .pdi-src{font-size:12px;opacity:.7;line-height:1.7}.pdi-src a{color:#93c5fd}html.pd-light .pdi-src a{color:#1d4ed8}`;
   function el(t, c) { var e = document.createElement(t); if (c) e.className = c; return e; }
   function esc(s) { return String(s).replace(/[&<>\"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -106,10 +119,69 @@ html.pd-light .pdi-cy{background:#ECFEFF;border-color:#cffafe}
   /* «دليل CYP» (2026-11-28): who inhibits, induces or is broken down by each enzyme. Data: ddi-cyp-data.js (FDA table). */
   var LV = { i: ['', 'مثبط ضعيف', 'مثبط متوسط', 'مثبط قوي'], n: ['', 'محفّز ضعيف', 'محفّز متوسط', 'محفّز قوي'], s: ['', '', 'ركيزة متوسطة الحساسية', 'ركيزة حساسة'] };
   function tag(r, withEnz) { return '<span class="pdi-tag ' + r[1] + '">' + LV[r[1]][r[2]] + (withEnz ? ' · <bdi>' + r[0] + '</bdi>' : '') + '</span>'; }
+  /* two-drug checker (2026-11-28): pick A and B, see the shared enzyme and which way B's blood level moves.
+     Strength words follow the FDA definitions (with a sensitive substrate): inhibitor strong ≥5× AUC, moderate 2–5×, weak 1.25–2×;
+     inducer strong ≥80% drop, moderate 50–80%, weak 20–50%. */
+  var ckA = 'Clarithromycin', ckB = 'Simvastatin';
+  var FX = { i: ['', 'بيرفعه 1.25 لـ 2 ضعف', 'بيرفعه 2 لـ 5 أضعاف', 'بيرفعه 5 أضعاف أو أكثر'], n: ['', 'بينزّله 20–50%', 'بينزّله 50–80%', 'بينزّله 80% أو أكثر'] };
+  function drugOpts(sel) {
+    var C = D.cyp, all = Object.keys(D.ar).sort(function (a, b) { return a.localeCompare(b); });
+    function o(n) { return '<option value="' + esc(n) + '"' + (n === sel ? ' selected' : '') + '>' + esc(n) + ' · ' + esc(D.ar[n]) + '</option>'; }
+    return '<optgroup label="بالدليل (CYP)">' + all.filter(function (n) { return C.d[n]; }).map(o).join('') + '</optgroup>'
+      + '<optgroup label="باقي أدوية اللعبة">' + all.filter(function (n) { return !C.d[n]; }).map(o).join('') + '</optgroup>';
+  }
+  function checkerHtml() {
+    return '<div class="pdi-ck"><div style="font-weight:700">🔀 افحص دواءين</div>'
+      + '<div class="pdi-sel"><select data-ca aria-label="الدواء الأول">' + drugOpts(ckA) + '</select>'
+      + '<button class="pdi-sw" data-sw aria-label="بدّل">⇅</button>'
+      + '<select data-cb aria-label="الدواء التاني">' + drugOpts(ckB) + '</select></div>'
+      + '<div class="pdi-res" data-res></div></div>';
+  }
+  function meter(dir, lv) { var h = '<div class="pdi-meter ' + dir + '">'; for (var k = 1; k <= 3; k++) h += '<i class="' + (k <= lv ? 'on' : '') + '"></i>'; return h + '</div>'; }
+  function check(a, b) {
+    var C = D.cyp, out = [];
+    if (a === b) return '<div class="pdi-ln">اختار دواءين مختلفين.</div>';
+    // every "perpetrator → victim" link, both ways
+    [[a, b], [b, a]].forEach(function (x) {
+      (C.d[x[0]] || []).forEach(function (r) {
+        if (r[1] === 's') return;
+        (C.d[x[1]] || []).forEach(function (s) {
+          if (s[1] !== 's' || s[0] !== r[0]) return;
+          var up = r[1] === 'i', dir = up ? 'up' : 'dn';
+          out.push('<div class="pdi-ln"><div class="big ' + dir + '">' + (up ? '⬆' : '⬇') + ' مستوى <bdi>' + esc(x[1]) + '</bdi> بالدم ' + (up ? 'بيرتفع' : 'بينزل') + '</div>'
+            + meter(dir, r[2])
+            + '<bdi>' + esc(x[0]) + '</bdi> ' + LV[r[1]][r[2]] + ' لـ <bdi>CYP' + r[0] + '</bdi>، و<bdi>' + esc(x[1]) + '</bdi> ' + LV.s[s[2]] + ' لـ <bdi>CYP' + s[0] + '</bdi>.'
+            + '<small>' + LV[r[1]][r[2]] + ' يعني ' + FX[r[1]][r[2]] + ' للركيزة الحساسة' + (s[2] < 3 ? '، ومع ركيزة متوسطة الحساسية الأثر أقل' : '') + '.' + (up ? '' : ' يعني مفعوله ممكن يضعف.') + '</small>'
+            + (C.note && C.note[x[1]] && C.note[x[1]][0] === s[0] && up ? '<small>' + esc(C.note[x[1]][1]) + '</small>' : '') + '</div>');
+        });
+      });
+    });
+    if (!out.length) {
+      var ka = !!C.d[a], kb = !!C.d[b];
+      out.push('<div class="pdi-ln">ما في رابط CYP بين هالدواءين بالدليل.<small>'
+        + (ka && kb ? 'الاتنين بالدليل بس ما بيشتركوا بإنزيم واحد كمثبط/محفّز وركيزة.' : 'مش كل دواء موجود بجدول FDA، فهاد ما بيعني إنه ما في تداخل من نوع تاني.') + '</small></div>');
+    }
+    // the game's own verdict for this pair, if it has one
+    D.p.forEach(function (p) {
+      if (!((p[0] === a && p[1] === b) || (p[0] === b && p[1] === a))) return;
+      var g = D.g[p[2]];
+      out.push('<div class="pdi-ln"><b>باللعبة: ' + (g[0] ? (g[0] > 1 ? 'تداخل خطير' : 'في تداخل، انتبه') : 'آمنين') + '</b><br>' + esc(g[1]) + ' <a href="' + esc(g[2]) + '" target="_blank" rel="noopener" style="font-size:12px">المرجع</a></div>');
+    });
+    return out.join('');
+  }
+  function wireChecker() {
+    var sa = root.querySelector('[data-ca]'), sb = root.querySelector('[data-cb]'), res = root.querySelector('[data-res]');
+    if (!sa) return;
+    function run() { ckA = sa.value; ckB = sb.value; res.innerHTML = check(ckA, ckB); }
+    sa.onchange = run; sb.onchange = run;
+    root.querySelector('[data-sw]').onclick = function () { var t = sa.value; sa.value = sb.value; sb.value = t; run(); };
+    run();
+  }
   function cypView(q, enz) {
     var C = D.cyp; if (!C) return;
     var h = '<div class="pdi-in">' + top('CYP') + '<div class="pdi-box" style="gap:12px">'
       + '<div style="font-weight:700;font-size:17px">🧬 دليل CYP</div>'
+      + checkerHtml()
       + '<div class="pdi-rule"><b>مثبط + ركيزة</b> لنفس الإنزيم: الركيزة بتتكسّر أبطأ فبترتفع بالدم.<br><b>محفّز + ركيزة</b>: الركيزة بتتكسّر أسرع فبينزل مستواها ومفعولها بيضعف.</div>'
       + '<input class="pdi-q" type="search" placeholder="دوّر على دواء (عربي أو إنجليزي)" value="' + esc(q) + '" data-q>'
       + '<div class="pdi-chips">' + ['all'].concat(C.e).map(function (e) { return '<button class="pdi-chip' + (e === enz ? ' on' : '') + '" data-e="' + e + '">' + (e === 'all' ? 'الكل' : e) + '</button>'; }).join('') + '</div>'
@@ -119,6 +191,7 @@ html.pd-light .pdi-cy{background:#ECFEFF;border-color:#cffafe}
     root.innerHTML = h;
     root.querySelector('[data-x]').onclick = function () { close(); if (opts.onClose) opts.onClose(); };
     root.querySelector('[data-home]').onclick = home;
+    wireChecker();
     var inp = root.querySelector('[data-q]');
     inp.oninput = function () { q = inp.value; list(); };
     root.querySelectorAll('[data-e]').forEach(function (b) { b.onclick = function () {
