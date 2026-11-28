@@ -322,7 +322,7 @@ const miniLoading = {};
 const MINI_DATA = {
   dod: ['dod-data', 'dod-data-1b', 'dod-data-2'],
   ddi: ['ddi-data', 'ddi-data-2', 'ddi-cyp-data'],   // ddi-cyp-data (2026-11-28): «دليل CYP», only this game needs it
-  rush: ['ddi-data', 'ddi-data-2', 'rush-data', 'rush-style', 'rush-shop', 'rush-sci-data', 'rush-pro-data', 'rush-pro-data-2', 'rush-dose-data', 'rush-pro', 'rush-intro', 'rush-extra-style', 'rush-extra'],   // the pharmacy uses the interaction pairs too
+  rush: ['ddi-data', 'ddi-data-2', 'rush-data', 'rush-style', 'rush-shop', 'rush-sci-data', 'rush-pro-data', 'rush-pro-data-2', 'rush-guide-data', 'rush-dose-data', 'rush-pro', 'rush-intro', 'rush-extra-style', 'rush-extra'],   // the pharmacy uses the interaction pairs too; rush-guide-data (2026-11-28) = the drug guide's brands for «الصيدلي الجامد»
 };
 const miniFiles = {};   // a data file shared by two games loads once
 const loadMini = (id) => {

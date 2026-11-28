@@ -34,6 +34,7 @@
       else o.items = maybeSkin([rnd(pool())]);
     } else if (r < 0.88) { var good = X.p.filter(function (p) { return !X.g[p[2]][0]; }), q = rnd(good); o.items = maybeSkin([q[0], q[1]]); o.okWhy = X.g[q[2]][1]; }
     else { var t = rnd(R.triple); o.items = t[0].slice(); o.okWhy = t[1]; }
+    if (R.who) R.who(o);   // the face and name fit what the patient says (rush-data.js, 2026-11-28)
     return o;
   }
   function nextPatient() {

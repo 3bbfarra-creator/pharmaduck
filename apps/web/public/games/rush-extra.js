@@ -79,10 +79,11 @@
     lp = setTimeout(function () {
       lpDone = true; if (navigator.vibrate) navigator.vibrate(20);
       var n = b.querySelector('b').textContent, br = brand(n);
-      if (!br) return;
+      var txt = br ? window.PD_PRO.g[br[1]] : (P.info ? P.info(n) : '');   // 2026-11-28: the drug guide's brands too
+      if (!txt) return;
       if (left('lens', 3) <= 0) { tip(b, '🔍 العدسة خلصت لليوم'); return; }
       use.lens = (use.lens || 0) + 1;
-      tip(b, '🔍 ' + window.PD_PRO.g[br[1]] + ' · باقي ' + left('lens', 3));
+      tip(b, '🔍 ' + txt + ' · باقي ' + left('lens', 3));
       var pill = document.querySelector('.pdr-hud [title]'); if (pill) pill.textContent = '🔍 ' + left('lens', 3);
     }, 480);
   }, true);
