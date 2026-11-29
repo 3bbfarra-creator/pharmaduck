@@ -96,6 +96,24 @@ function organizeDataByHierarchy(flatData) {
    brings a new list, 'pd:data-updated' is fired with it. */
 let refreshing = null;
 
+/* Shrink guard (2026-11-29): the Drive indexer empties the "tree" tab and refills it in batches, so for a while
+   the sheet holds only part of the files. A list much smaller than the saved copy does not replace it; it is
+   accepted only if it is still that small SHRINK_WAIT later (files really removed). */
+const SHRINK_KEY = 'jamid_summaries_shrink';
+const SHRINK_SHARE = 0.6, SHRINK_WAIT = 6 * 60 * 60 * 1000;
+const fileCount = (data) => (data && Array.isArray(data.flat) ? data.flat.filter((x) => x && x.name).length : 0);
+function acceptNewList(result) {
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); } catch (e) { /* unreadable copy */ }
+  const before = fileCount(saved && saved.data), after = fileCount(result);
+  if (!before || after >= before * SHRINK_SHARE) { try { localStorage.removeItem(SHRINK_KEY); } catch (e) { /* ignore */ } return true; }
+  let first = 0;
+  try { first = +localStorage.getItem(SHRINK_KEY) || 0; if (!first) localStorage.setItem(SHRINK_KEY, String(Date.now())); } catch (e) { /* ignore */ }
+  if (first && Date.now() - first > SHRINK_WAIT) { try { localStorage.removeItem(SHRINK_KEY); } catch (e) { /* ignore */ } return true; }
+  console.warn(`[sheetsApi] new list has ${after} files, saved copy ${before}: keeping the saved copy (sheet probably being rebuilt)`);
+  return false;
+}
+
 async function loadFromNetwork() {
   let flatData;
 
@@ -115,6 +133,10 @@ async function loadFromNetwork() {
     const csvText = await response.text();
     flatData = parseCSV(csvText);
   }
+
+  // (2026-11-29) an empty sheet means it is being rebuilt (buildFullDatabase clears the "tree" tab first).
+  // Before, the few "orphan" files from the JSON API were then shown alone as the whole site (Year 1, 5 files).
+  if (!Array.isArray(flatData) || !flatData.some((r) => r && String(r.year || '').trim())) throw new Error('Sheet is empty');
 
   // Integrate orphaned files classification
   try {
@@ -165,7 +187,11 @@ export const sheetsApi = {
   refresh: () => {
     if (!refreshing) {
       refreshing = loadFromNetwork()
-        .then((result) => { sheetsApi.setCachedData(result); return result; })
+        .then((result) => {
+          if (!acceptNewList(result)) throw new Error('New list much smaller than the saved copy');
+          sheetsApi.setCachedData(result);
+          return result;
+        })
         .finally(() => { refreshing = null; });
     }
     return refreshing;
