@@ -39,6 +39,7 @@ on:
 
 permissions:
   actions: read
+  contents: read   # the 8-hour tip checks out the (private) repo; without this the scheduled runs failed with "Repository not found"
 
 concurrency:
   group: notify
