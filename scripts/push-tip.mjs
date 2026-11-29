@@ -1,11 +1,13 @@
 #!/usr/bin/env node
-/* «معلومة كل 8 ساعات» (2026-11-28): prints the pharmacy tip for the current 8-hour slot as JSON {title, body, url, tag}.
+/* «معلومة صيدلانية» (2026-11-28): prints the pharmacy tip for the current 12-hour slot as JSON {title, body, url, tag}.
+   Two a day since 2026-11-29 (10:30 and 18:30 Palestine time): the slots are 00-12 and 12-24 UTC, one run in each,
+   so every run moves to the next tip and none is skipped.
    Used by .github/workflows/notify.yml on its schedule. It writes no new medical text: every tip comes from data the site
    already checked against its sources:
      - the 146 pairs of «تداخل ولا آمن؟» with their reasons (apps/web/public/games/ddi-data*.js)
      - the CYP guide (ddi-cyp-data.js, from the FDA table)
      - «دليل الحامل» (apps/web/src/data/pregnancySafe.js)
-   The order is fixed (a seeded shuffle), so the tips rotate through everything before any repeats (~70 days).
+   The order is fixed (a seeded shuffle), so the tips rotate through everything before any repeats (~105 days).
      node scripts/push-tip.mjs            the tip for now
      node scripts/push-tip.mjs --all      every tip in order (to read them through)
      node scripts/push-tip.mjs --slot 12  the tip of a given slot */
@@ -74,9 +76,9 @@ for (let i = 0, c = 0, p = 0; i < pairs.length || c < cyp.length || p < preg.len
 const arg = process.argv.slice(2);
 if (arg[0] === '--all') {
   tips.forEach((t, i) => console.log(`${i}\t${t.title}\n\t${t.body}`));
-  console.error(`${tips.length} tips · ${(tips.length * 8 / 24).toFixed(0)} days before a repeat`);
+  console.error(`${tips.length} tips · ${(tips.length / 2).toFixed(0)} days before a repeat`);
 } else {
-  const slot = arg[0] === '--slot' ? Number(arg[1]) : Math.floor(Date.now() / (8 * 3600e3));
+  const slot = arg[0] === '--slot' ? Number(arg[1]) : Math.floor(Date.now() / (12 * 3600e3));
   const t = tips[((slot % tips.length) + tips.length) % tips.length];
   process.stdout.write(JSON.stringify({ ...t, tag: 'pd-tip' }) + '\n');
 }

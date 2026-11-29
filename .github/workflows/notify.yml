@@ -1,10 +1,10 @@
 # Sends one notification to every student who tapped «🔔 فعّل الإشعارات» (2026-11-28).
 # Three ways it sends:
-#   0. By itself every 8 hours (schedule below): a pharmacy tip from scripts/push-tip.mjs, rotating through the site's
-#      checked data (interaction pairs, CYP guide, pregnancy guide). Times are UTC: 08:30, 16:30, 00:30 = 10:30, 18:30,
-#      02:30 in Palestine in winter (an hour later in summer, when Palestine is UTC+3). Owner's choice (2026-11-29):
-#      start at 10:30 in the morning. GitHub may start scheduled runs a few minutes late. Each run falls in its own
-#      8-hour slot of scripts/push-tip.mjs (00/08/16 UTC), so every run sends a different tip.
+#   0. By itself twice a day (schedule below): a pharmacy tip from scripts/push-tip.mjs, rotating through the site's
+#      checked data (interaction pairs, CYP guide, pregnancy guide). Times are UTC: 08:30 and 16:30 = 10:30 and 18:30
+#      in Palestine in winter (an hour later in summer, when Palestine is UTC+3). Owner's choice (2026-11-29): from
+#      10:30 in the morning, no night tip. GitHub may start scheduled runs a few minutes late. Each run falls in its own
+#      12-hour slot of scripts/push-tip.mjs (00-12 / 12-24 UTC), so every run sends the next tip.
 #   1. GitHub → Actions → "Send notification" → Run workflow (title, text, page).
 #   2. A push to main whose last commit message has these lines (Claude adds them when Abdulrahman says "notify"):
 #        Notify-Title: 🧬 جديد: دليل CYP
@@ -18,7 +18,7 @@ name: Send notification
 
 on:
   schedule:
-    - cron: '30 0,8,16 * * *'
+    - cron: '30 8,16 * * *'
   push:
     branches: [main]
   workflow_dispatch:
