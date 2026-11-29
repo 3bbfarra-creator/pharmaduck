@@ -172,6 +172,16 @@ export const sheetsApi = {
       if (!cached) return null;
       const { data, timestamp } = JSON.parse(cached);
       if (!data || !Array.isArray(data.hierarchy) || !data.hierarchy.length) return null;
+      // (2026-11-29) copies saved before f09a011 can hold a made-up year made only of loose files (the empty
+      // "Year 1"): drop it from what is shown and refresh now instead of waiting for the copy to age.
+      const phantom = (y) => {
+        const files = (y.semesters || []).flatMap((s) => (s.subjects || []).flatMap((sub) => (sub.categories || []).flatMap((c) => c.files || [])));
+        return files.length > 0 && files.every((f) => f && f.isOrphaned);
+      };
+      if (data.hierarchy.length > 1 && data.hierarchy.some(phantom)) {
+        const clean = { ...data, hierarchy: data.hierarchy.filter((y) => !phantom(y)), flat: (data.flat || []).filter((f) => !(f && f.isOrphaned)) };
+        if (clean.hierarchy.length) return { data: clean, fresh: false };
+      }
       return { data, fresh: Date.now() - timestamp <= CACHE_TTL };
     } catch (e) {
       return null;
