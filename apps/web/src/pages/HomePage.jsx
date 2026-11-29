@@ -853,7 +853,7 @@ const PdJourney = ({ years, onSubject, onYear }) => {
 
     function layout(light) {
       const W = wrap.clientWidth, mobile = W < 640;
-      const gap = mobile ? 300 : 240, top = mobile ? 96 : 104, n = stEls.length;
+      const gap = mobile ? 230 : 240, top = mobile ? 84 : 104, n = stEls.length;   // phones: 230 (was 300, 2026-11-29); an opened year still pushes the next ones down
       const xs = mobile ? [0.22 * W, 0.78 * W] : [0.3 * W, 0.7 * W];
       const ltr = document.documentElement.dir === 'ltr';
       let push = 0;

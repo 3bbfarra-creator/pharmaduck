@@ -178,7 +178,7 @@ const DashboardPage = () => {
           }}
         />
 
-        <main className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 relative z-10">
+        <main className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-8 relative z-10">
           
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
             <div>
@@ -191,7 +191,7 @@ const DashboardPage = () => {
                   <EditableText contentKey="dashboard_breadcrumb_current" defaultText={t('dashboard.heading') || 'Dashboard'} />
                 </span>
               </div>
-              <h1 className="text-3xl md:text-4xl font-bold text-card-foreground flex items-center gap-3">
+              <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-card-foreground flex items-center gap-3">
                 <LayoutDashboard className="text-primary" size={32} />
                 <EditableText contentKey="dashboard_page_title" defaultText={t('dashboard.heading') || 'Dashboard'} />
               </h1>
@@ -221,8 +221,8 @@ const DashboardPage = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6 mb-10">
-            <div className="dashboard-stat-card bg-card/80 backdrop-blur border border-border/50 p-6 rounded-2xl">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-6 mb-6 sm:mb-10">
+            <div className="dashboard-stat-card bg-card/80 backdrop-blur border border-border/50 p-4 sm:p-6 rounded-2xl">
               <div className="flex items-center gap-4">
                 <div className="p-3 bg-primary/10 text-primary rounded-xl">
                   <FileText size={24} />
@@ -231,11 +231,11 @@ const DashboardPage = () => {
                   <p className="text-sm text-muted-foreground font-medium">
                     <EditableText contentKey="dashboard_stat_viewed" defaultText={t('dashboard.viewedFiles') || 'Viewed Files'} />
                   </p>
-                  <h3 className="text-2xl font-bold text-card-foreground mt-1">{stats.total_files_viewed}</h3>
+                  <h3 className="text-xl sm:text-2xl font-bold text-card-foreground mt-1">{stats.total_files_viewed}</h3>
                 </div>
               </div>
             </div>
-            <div className="dashboard-stat-card bg-card/80 backdrop-blur border border-border/50 p-6 rounded-2xl">
+            <div className="dashboard-stat-card bg-card/80 backdrop-blur border border-border/50 p-4 sm:p-6 rounded-2xl">
               <div className="flex items-center gap-4">
                 <div className="p-3 bg-secondary/50 text-secondary-foreground rounded-xl">
                   <BookOpen size={24} />
@@ -259,7 +259,7 @@ const DashboardPage = () => {
                 </div>
               </div>
             </div>
-            <div className="dashboard-stat-card bg-card/80 backdrop-blur border border-border/50 p-6 rounded-2xl">
+            <div className="dashboard-stat-card bg-card/80 backdrop-blur border border-border/50 p-4 sm:p-6 rounded-2xl">
               <div className="flex items-center gap-4">
                 <div className="p-3 bg-accent/50 text-accent-foreground rounded-xl">
                   <Calendar size={24} />
@@ -286,14 +286,14 @@ const DashboardPage = () => {
           </div>
 
           <div className="mb-10">
-            <h2 className="text-2xl font-bold text-card-foreground mb-6 flex items-center gap-2">
+            <h2 className="text-xl sm:text-2xl font-bold text-card-foreground mb-4 sm:mb-6 flex items-center gap-2">
               <Star size={22} className="text-primary fill-current" />{t('pd.fav.title')}
             </h2>
             <FavoritesList />
           </div>
 
           <div className="mb-6 flex items-center justify-between">
-            <h2 className="text-2xl font-bold text-card-foreground">
+            <h2 className="text-xl sm:text-2xl font-bold text-card-foreground">
               <EditableText contentKey="dashboard_history_title" defaultText={t('dashboard.history') || 'History'} />
             </h2>
             {recentFiles.length > 0 && (
