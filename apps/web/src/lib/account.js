@@ -20,6 +20,22 @@ const EVERY = 45000;                     // look for changes to send every 45 s 
 
 export const accountsAvailable = !!URL_BASE;
 
+/* Trial before everyone sees it (2026-11-29, owner's request): «حسابي» shows in the menu only on devices that opened
+   the site once with ?acct=on (?acct=off hides it again), or that are already signed in. To show it to everyone,
+   set ACCOUNTS_FOR_ALL to true. */
+const ACCOUNTS_FOR_ALL = false;
+const TRIAL_KEY = 'pd_auth_trial';
+export function accountsShown() {
+  if (!URL_BASE) return false;
+  if (ACCOUNTS_FOR_ALL) return true;
+  try {
+    const q = new URLSearchParams(window.location.search).get('acct');
+    if (q === 'on') localStorage.setItem(TRIAL_KEY, '1');
+    if (q === 'off') localStorage.removeItem(TRIAL_KEY);
+    return localStorage.getItem(TRIAL_KEY) === '1' || !!localStorage.getItem(SESSION_KEY);
+  } catch (e) { return false; }
+}
+
 // ---------- small helpers ----------
 const read = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
 const write = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage blocked */ } };

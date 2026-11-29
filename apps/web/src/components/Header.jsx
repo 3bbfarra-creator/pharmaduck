@@ -14,7 +14,7 @@ import PushPanel from './PushPanel';
 import PushPrompt from './PushPrompt';
 import ProgressTransfer from './ProgressTransfer';
 import AccountPanel, { AccountChooser } from './AccountPanel';
-import { useAccount, startAccountSync, accountsAvailable } from '@/lib/account';
+import { useAccount, startAccountSync, accountsShown } from '@/lib/account';
 import MegaDuckGate, { megaDuckOpen } from './MegaDuckGate';
 
 /* Header (redesign 2026-11-18, approved prototype): a bar along the top with the logo, the main pages as pill
@@ -73,6 +73,7 @@ const Header = ({ onHomeClick }) => {
   const favCount = useFavCount();
   const acct = useAccount();
   const [acctOpen, setAcctOpen] = useState(false);
+  const [acctShown] = useState(accountsShown);   // trial: only with ?acct=on for now (src/lib/account.js)
   useEffect(() => { startAccountSync(); }, []);   // «حسابي»: keeps a signed-in account's progress the same on every device
 
   const inGame = location.pathname.startsWith('/mega-duck');
@@ -187,7 +188,7 @@ const Header = ({ onHomeClick }) => {
     { key: 'lb', icon: '🥇', Icon: Medal, label: language === 'en' ? 'Leaderboard' : 'المتصدرين', tip: language === 'en' ? 'Leaderboard' : 'المتصدرين', sub: language === 'en' ? 'Mega Duck and the pharmacist game' : 'Mega Duck وأن تكون صيدلياً', to: '/leaderboard', current: path === '/leaderboard', isNew: true },
     { key: 'dash', icon: '🎛️', Icon: LayoutDashboard, label: <EditableText contentKey="header_nav_dashboard" defaultText={t('common.dashboard') || 'Dashboard'} />, tip: t('common.dashboard'), sub: t('pd.menu.dashSub'), to: '/dashboard', current: path === '/dashboard' },
     // «حسابي» (2026-11-29): the site's own accounts, progress saved on every device
-    ...(!accountsAvailable ? [] : [{
+    ...(!acctShown ? [] : [{
       key: 'acct', icon: '👤', Icon: UserRound, onClick: () => { setOpen(false); setAcctOpen(true); },
       label: language === 'en' ? 'My account' : 'حسابي', tip: language === 'en' ? 'My account' : 'حسابي',
       sub: acct ? (language === 'en' ? `Signed in as ${acct.name}` : `داخل باسم ${acct.name}`) : (language === 'en' ? 'Your progress on all your devices' : 'تقدمك محفوظ على كل أجهزتك'),
