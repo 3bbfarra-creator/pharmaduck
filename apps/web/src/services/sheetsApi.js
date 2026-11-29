@@ -172,13 +172,13 @@ export const sheetsApi = {
     return c ? c.data : null;
   },
 
+  // (2026-11-29) a phone whose storage was full (old tutorial-GIF cache) could save a tiny list but not the full one,
+  // so it kept opening on an old, wrong copy. Now a failed save drops the old copy (freeing its space) and tries once
+  // more; if it still can't save, there is no stale copy left to show and the next visit loads fresh.
   setCachedData: (data) => {
-    try {
-      localStorage.setItem(CACHE_KEY, JSON.stringify({
-        data,
-        timestamp: Date.now()
-      }));
-    } catch (e) {
+    const json = JSON.stringify({ data, timestamp: Date.now() });
+    try { localStorage.setItem(CACHE_KEY, json); return; } catch (e) { /* storage full */ }
+    try { localStorage.removeItem(CACHE_KEY); localStorage.setItem(CACHE_KEY, json); } catch (e) {
       console.error('Failed to cache data', e);
     }
   },
