@@ -59,3 +59,47 @@ CREATE TABLE IF NOT EXISTS push_log (
   url   TEXT NOT NULL DEFAULT '/',
   sent  INTEGER NOT NULL
 );
+
+-- «حسابي» accounts (2026-11-29, src/account.js). uname = the comparison key of the username (lowercase, Arabic letters
+-- unified, no spaces/_/./-); display = as typed. pw = PBKDF2 hash. recovery = SHA-256 of the recovery code.
+-- save = the account's progress (same "PD1.…" format as «نقل تقدمي»); save_ver goes up by one on every save.
+CREATE TABLE IF NOT EXISTS accounts (
+  id        TEXT PRIMARY KEY,
+  uname     TEXT NOT NULL UNIQUE,
+  display   TEXT NOT NULL,
+  pw        TEXT NOT NULL,
+  email     TEXT,
+  email_ok  INTEGER NOT NULL DEFAULT 0,
+  recovery  TEXT,
+  created   INTEGER NOT NULL,
+  save      TEXT,
+  save_ver  INTEGER NOT NULL DEFAULT 0,
+  save_at   INTEGER
+);
+CREATE UNIQUE INDEX IF NOT EXISTS accounts_email ON accounts (email) WHERE email IS NOT NULL;
+
+-- signed-in devices: SHA-256 of the token the device keeps
+CREATE TABLE IF NOT EXISTS sessions (
+  token_hash TEXT PRIMARY KEY,
+  account    TEXT NOT NULL,
+  created    INTEGER NOT NULL,
+  seen       INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS sessions_account ON sessions (account);
+
+-- 6-digit email codes (kind = confirm | reset), SHA-256 only, 15 minutes, 5 tries
+CREATE TABLE IF NOT EXISTS auth_codes (
+  account   TEXT NOT NULL,
+  kind      TEXT NOT NULL,
+  code_hash TEXT NOT NULL,
+  created   INTEGER NOT NULL,
+  tries     INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (account, kind)
+);
+
+-- tries per username / network, so passwords can't be guessed fast
+CREATE TABLE IF NOT EXISTS auth_tries (
+  k     TEXT PRIMARY KEY,
+  n     INTEGER NOT NULL,
+  since INTEGER NOT NULL
+);

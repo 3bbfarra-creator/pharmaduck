@@ -1,0 +1,230 @@
+/* «حسابي» (2026-11-29): the site's own accounts (workers/transfer/src/account.js) and keeping each account's progress
+   the same on every device.
+   - The progress is the same pack as «نقل تقدمي» (src/lib/progressTransfer.js: every game's localStorage, never
+     sign-in data or caches), minus a few things that belong to one device (SKIP_DEVICE).
+   - Every save on the server has a version number. A device remembers the version and the fingerprint (hash) of the
+     progress it last sent or took (SYNC_KEY). It sends only when its progress changed, and only on top of the version
+     it knows: an old device can't write over newer progress (the server answers 409).
+   - When the account has newer progress and this device has nothing new, the device takes it and reloads. When both
+     changed, the student chooses (event 'pd:acct-choose', shown by components/AccountPanel.jsx).
+   Keys used here contain "auth"/"session", so «نقل تقدمي» and the account pack never carry them. */
+import { useSyncExternalStore } from 'react';
+import { snapshot, encode, decode, applyProgress, summary } from '@/lib/progressTransfer';
+
+const URL_BASE = (import.meta.env.VITE_TRANSFER_URL || '').trim().replace(/\/+$/, '');
+const SESSION_KEY = 'pd_auth_session';   // {token, name, email, emailOk}
+const SYNC_KEY = 'pd_auth_sync';         // {ver, hash, at}
+const RELOAD_KEY = 'pd_auth_reloaded';   // sessionStorage: don't reload twice in a row
+const SKIP_DEVICE = /^jamid_|^pdx_push|^pdx_install|^game_orientation$|^balanceEditorData$|^lastGameStats$/;
+const EVERY = 45000;                     // look for changes to send every 45 s (and when the page is hidden)
+
+export const accountsAvailable = !!URL_BASE;
+
+// ---------- small helpers ----------
+const read = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
+const write = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage blocked */ } };
+const fail = (code, status = 0, extra = {}) => Object.assign(new Error(code), { code, status, ...extra });
+
+async function post(path, body, keepalive = false) {
+  if (!URL_BASE) throw fail('net');
+  let r;
+  try {
+    r = await fetch(URL_BASE + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive });
+  } catch (e) { throw fail('net'); }
+  let j = null;
+  try { j = await r.json(); } catch (e) { /* not JSON */ }
+  if (!r.ok) throw fail((j && j.error) || 'net', r.status, j || {});
+  return j || {};
+}
+
+// the progress this device would keep on the account
+export function accountSnapshot() {
+  const o = snapshot();
+  Object.keys(o).forEach((k) => { if (SKIP_DEVICE.test(k)) delete o[k]; });
+  return o;
+}
+// a short fingerprint of the progress (FNV-1a over the sorted items)
+function fingerprint(o) {
+  const s = JSON.stringify(Object.keys(o).sort().map((k) => [k, o[k]]));
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+  return (h >>> 0).toString(36) + ':' + s.length;
+}
+export const hasProgress = (o, g) => summary(o, g).length > 0;
+
+// ---------- who is signed in (React components subscribe) ----------
+let me = read(SESSION_KEY);
+const listeners = new Set();
+const emit = () => listeners.forEach((fn) => fn());
+function setMe(v) { me = v; write(SESSION_KEY, v); emit(); }
+const subscribe = (fn) => { listeners.add(fn); return () => listeners.delete(fn); };
+export const useAccount = () => useSyncExternalStore(subscribe, () => me, () => null);
+export const currentAccount = () => me;
+let status = { state: 'idle', at: 0 };   // idle | syncing | ok | offline (a new object on every change, so React sees it)
+const setStatus = (state) => { if (state !== status.state) { status = { state, at: state === 'ok' ? Date.now() : status.at }; emit(); } };
+export const useSyncState = () => useSyncExternalStore(subscribe, () => status, () => status);
+
+function keepSession(r) {
+  setMe({ token: r.token, name: r.name, email: r.email || '', emailOk: !!r.emailOk });
+}
+function signedOut() {
+  setMe(null); write(SYNC_KEY, null); setStatus('idle');
+}
+
+// ---------- the progress on the server ----------
+async function sendNow(base, o = accountSnapshot()) {
+  const data = await encode(o);
+  const r = await post('/acct/save', { token: me.token, data, base });
+  write(SYNC_KEY, { ver: r.ver, hash: fingerprint(o), at: Date.now() });
+  return r.ver;
+}
+async function takeAccount(srv) {
+  const o = await decode(srv.data);
+  await applyProgress(o);
+  write(SYNC_KEY, { ver: srv.ver, hash: fingerprint(accountSnapshot()), at: Date.now() });
+  try { sessionStorage.setItem(RELOAD_KEY, String(Date.now())); } catch (e) { /* ignore */ }
+  window.location.reload();
+}
+// what the account holds, for the «which one to keep» question
+async function loadAccount() {
+  const srv = await post('/acct/load', { token: me.token });
+  let o = null;
+  if (srv.data) { try { o = await decode(srv.data); } catch (e) { o = null; } }
+  return { ...srv, o };
+}
+
+let choosing = false;
+function askWhich(srv, reason) {
+  if (choosing) return;
+  choosing = true;
+  window.dispatchEvent(new CustomEvent('pd:acct-choose', { detail: { device: accountSnapshot(), account: srv.o, ver: srv.ver, reason } }));
+}
+// the student's answer: 'account' = take the account's progress here, 'device' = put this device's progress on the account
+export async function resolveChoice(which, ver) {
+  choosing = false;
+  if (which === 'account') { const srv = await post('/acct/load', { token: me.token }); if (srv.data) return takeAccount(srv); }
+  await sendNow(ver);
+  setStatus('ok');
+  return null;
+}
+export const cancelChoice = () => { choosing = false; };
+
+// right after signing in / signing up
+async function afterSignIn() {
+  write(SYNC_KEY, null);
+  const srv = await loadAccount();
+  const local = accountSnapshot();
+  if (!srv.data || !srv.o) { await sendNow(srv.ver, local); setStatus('ok'); return 'sent'; }
+  if (fingerprint(srv.o) === fingerprint(local)) { write(SYNC_KEY, { ver: srv.ver, hash: fingerprint(local), at: Date.now() }); setStatus('ok'); return 'same'; }
+  const { TX } = await import('@/lib/accountText');
+  if (!hasProgress(local, TX.ar.g)) { await takeAccount(srv); return 'taken'; }
+  askWhich(srv, 'signin');
+  return 'ask';
+}
+
+// one round: take newer progress from the account, or send this device's changes
+let busy = false;
+export async function syncNow({ leaving = false } = {}) {
+  if (!me || busy || choosing) return;
+  busy = true;
+  try {
+    const sync = read(SYNC_KEY);
+    if (!sync) { await afterSignIn(); return; }
+    const local = accountSnapshot();
+    const changed = fingerprint(local) !== sync.hash;
+    if (leaving) {   // the page is going away: send if it fits a keepalive request, never wait for an answer
+      if (changed) { const data = await encode(local); if (data.length < 60000) post('/acct/save', { token: me.token, data, base: sync.ver }, true).then((r) => write(SYNC_KEY, { ver: r.ver, hash: fingerprint(local), at: Date.now() })).catch(() => {}); }
+      return;
+    }
+    setStatus('syncing');
+    const info = await post('/acct/me', { token: me.token });
+    if (info.name !== me.name || info.emailOk !== me.emailOk || info.email !== me.email) setMe({ ...me, name: info.name, email: info.email, emailOk: info.emailOk });
+    if (info.ver > sync.ver) {
+      const srv = await loadAccount();
+      if (!changed) {
+        let recent = 0; try { recent = +sessionStorage.getItem(RELOAD_KEY) || 0; } catch (e) { /* ignore */ }
+        if (Date.now() - recent > 15000) { await takeAccount(srv); return; }
+      }
+      askWhich(srv, 'both');
+      return;
+    }
+    if (changed) {
+      try { await sendNow(sync.ver, local); } catch (e) {
+        if (e.status === 409) { askWhich(await loadAccount(), 'both'); return; }
+        throw e;
+      }
+    }
+    setStatus('ok');
+  } catch (e) {
+    if (e.status === 401) signedOut();   // the session ended (password changed elsewhere, account deleted)
+    else setStatus('offline');
+  } finally { busy = false; }
+}
+
+let started = false;
+export function startAccountSync() {
+  if (started || !URL_BASE) return;
+  started = true;
+  const tick = () => { if (document.visibilityState === 'visible') syncNow(); };
+  setTimeout(tick, 1500);
+  setInterval(tick, EVERY);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') syncNow({ leaving: true }); else tick(); });
+  window.addEventListener('online', tick);
+}
+
+// ---------- account actions (components/AccountPanel.jsx) ----------
+async function firstSync() {   // like syncNow's first round, but right away and never twice at once
+  if (busy) return 'later';
+  busy = true;
+  try { return await afterSignIn(); } catch (e) { return 'later'; } finally { busy = false; }
+}
+export async function signUp({ name, password, email }) {
+  const r = await post('/acct/signup', { name, password, email: email || undefined });
+  keepSession(r);
+  return { ...r, next: await firstSync() };   // a new account is empty: this device's progress goes up, no reload
+}
+export async function signIn({ name, password }) {
+  const r = await post('/acct/login', { name, password });
+  keepSession(r);
+  return { ...r, next: await firstSync() };
+}
+export async function signOut() {
+  try { await syncNow(); } catch (e) { /* send what we can first */ }
+  try { if (me) await post('/acct/logout', { token: me.token }); } catch (e) { /* the session ends anyway */ }
+  signedOut();   // the progress stays on this device
+}
+export const startReset = (who) => post('/acct/reset/start', { who });
+export async function finishReset({ who, code, password }) {
+  const r = await post('/acct/reset/finish', { who, code, password });
+  keepSession(r); write(SYNC_KEY, null);
+  return r;   // the panel calls syncNow() when it closes (taking the account's progress may reload the page)
+}
+export async function recoverWithCode({ name, recovery, password }) {
+  const r = await post('/acct/recover', { name, recovery, password });
+  keepSession(r); write(SYNC_KEY, null);
+  return r;   // the new recovery code is shown first; syncNow() runs after «حفظته»
+}
+export async function setEmail(email) {
+  const r = await post('/acct/email', { token: me.token, email });
+  setMe({ ...me, email: String(email).trim().toLowerCase(), emailOk: false });
+  return r;
+}
+export async function confirmEmail(code) {
+  await post('/acct/email/confirm', { token: me.token, code });
+  setMe({ ...me, emailOk: true });
+}
+export const newRecoveryCode = () => post('/acct/recovery', { token: me.token });
+export const changePassword = (old, password) => post('/acct/password', { token: me.token, old, password });
+export async function deleteAccount(password) {
+  await post('/acct/delete', { token: me.token, password });
+  signedOut();
+}
+// same rules as the server (workers/transfer/src/account.js cleanName), to explain before sending
+export function nameProblem(s) {
+  const n = String(s || '').normalize('NFC').trim().replace(/\s+/g, ' ');
+  const len = Array.from(n).length;
+  if (len < 2) return 'short';
+  if (len > 24) return 'long';
+  if (!/^[\p{L}\p{M}\p{N}_. -]+$/u.test(n)) return 'chars';
+  return null;
+}

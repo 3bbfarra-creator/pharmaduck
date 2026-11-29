@@ -9,6 +9,10 @@ ALLOWED_ORIGINS = "https://pharmaduck.com,https://www.pharmaduck.com"
 # secrets, never in this file: VAPID_PRIVATE_KEY and PUSH_ADMIN_TOKEN (GitHub secrets, set on the worker by deploy.yml).
 VAPID_PUBLIC_KEY = "BC1SIjDYrh_dNinLfh08kzHCqDnwU0EylTipBD39T0Q4r_RMPV_zyXjwZ2a3lwQ35U0TI3mM4uIhVay5Dq9vM3k"
 VAPID_SUBJECT = "https://pharmaduck.com"
+# Accounts (2026-11-29): emails (confirm / forgot password) are sent through Resend from this address once the
+# secret RESEND_API_KEY is set (GitHub secret, copied onto the worker by deploy.yml). Without it, accounts still work
+# and every new account gets a recovery code instead.
+MAIL_FROM = "PharmaDuck <noreply@pharmaduck.com>"
 
 [[d1_databases]]
 binding = "DB"

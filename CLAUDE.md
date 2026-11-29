@@ -63,6 +63,7 @@ The web lint includes a custom rule (`eslint.unicode-escapes-plugin.mjs`) that f
 - Browser calls go through `apps/web/src/lib/pocketbaseClient.js` (base URL `/hcgi/platform`), which clears stale auth and refreshes valid auth.
 - Collections used by the frontend: `global_views`, `content_strings`, `game_progress`, `transfers` (types in `apps/pocketbase/database-types.d.ts`).
 - State is hybrid: `localStorage` is the immediate/offline source of truth and authenticated records sync later. Keep that fallback when touching save or account flows.
+- Accounts «حسابي» (2026-11-29) live on the Cloudflare Worker, not PocketBase: `workers/transfer/src/account.js` (API + D1 tables) and `apps/web/src/lib/account.js` (sync). An account's progress is the «نقل تقدمي» pack (`src/lib/progressTransfer.js` `snapshot()`), saved with a version number so an old device can't overwrite newer progress. Keys with auth/session/token in their name are never packed.
 - New migrations go in `pb_migrations` with a timestamped filename continuing the existing sequence. Access rules and custom routes are enforced in `pb_hooks`.
 
 ## API conventions

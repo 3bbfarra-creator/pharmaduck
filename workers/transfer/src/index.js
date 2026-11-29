@@ -6,8 +6,10 @@
 // Also the leaderboard (2026-11-26): POST /lb/submit and /lb/top, see src/leaderboard.js.
 // And one-time secret codes (2026-11-27): POST /code/redeem {code, id, name} → {clicks} for the first device, then {error:'used'}.
 // And notifications (2026-11-28): /push/key, /push/subscribe, /push/unsubscribe from the site, /push/send from the notify workflow — see src/push.js.
+// And «حسابي» accounts (2026-11-29): /acct/* — see src/account.js.
 import { lbSubmit, lbTop } from './leaderboard.js';
 import { pushPublic, pushSend } from './push.js';
+import { account } from './account.js';
 
 const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';   // no 0/O, 1/I/L: easy to read and type
 const TTL = 30 * 60 * 1000;
@@ -87,6 +89,15 @@ export default {
         if (r) return json(r[0], r[1]);
       } catch (e) {
         return json(503, { error: 'push' });   // table not created yet (schema.sql) or D1 busy
+      }
+    }
+
+    if (path.startsWith('/acct/')) {
+      try {
+        const r = await account(path, body, env, now, req.headers.get('CF-Connecting-IP') || 'x');
+        if (r) return json(r[0], r[1]);
+      } catch (e) {
+        return json(503, { error: 'acct' });   // tables not created yet (schema.sql) or D1 busy
       }
     }
 

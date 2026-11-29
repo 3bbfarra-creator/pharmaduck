@@ -53,3 +53,17 @@ Run workflow → title, text, page (e.g. `/interaction-or-safe`). It waits for a
 
 iPhone: works only from the app on the Home Screen (iOS 16.4+). Chrome on Android and desktop: works in the browser.
 Students who turn notifications off are removed automatically on the next send.
+
+## Accounts «حسابي» (2026-11-29)
+
+`src/account.js`: the site's own accounts (username + password; email optional) and each account's progress
+(`POST /acct/*`, tables `accounts`, `sessions`, `auth_codes`, `auth_tries` in `schema.sql`). Passwords are PBKDF2
+hashes; tokens, recovery codes and email codes are stored as SHA-256 only.
+
+Emails (confirm email, forgot password) go through [Resend](https://resend.com) once it is set up:
+1. Resend → Domains → add `pharmaduck.com` and put the DNS records it shows at the domain's DNS provider.
+2. Resend → API Keys → create one (sending access).
+3. GitHub → Settings → Secrets and variables → Actions → Secrets: `RESEND_API_KEY` = that key. The next deploy copies
+   it onto the worker. The sender is `MAIL_FROM` in `wrangler.toml`.
+
+Without `RESEND_API_KEY` accounts still work: every new account gets a recovery code instead of an email code.
