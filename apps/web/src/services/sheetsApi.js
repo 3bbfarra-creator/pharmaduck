@@ -142,7 +142,12 @@ async function loadFromNetwork() {
   try {
     const orphanedFiles = await jsonApiService.classifyOrphanedFiles();
     if (orphanedFiles && orphanedFiles.length > 0) {
-      flatData = [...flatData, ...orphanedFiles];
+      // (2026-11-29) only files the tree doesn't already have, and only into a year the tree has: files with no
+      // year of their own were all put under a made-up "Year 1" that showed as a second, almost empty Year 1.
+      const years = new Set(flatData.map((r) => String(r.year || '').trim()).filter(Boolean));
+      const ids = new Set(flatData.map((r) => String(r.fileId || '').trim()).filter(Boolean));
+      const extra = orphanedFiles.filter((f) => years.has(String(f.year || '').trim()) && !ids.has(String(f.fileId || f.id || '').trim()));
+      flatData = [...flatData, ...extra];
     }
   } catch (orphanError) {
     console.warn('Could not merge orphaned files during fetch:', orphanError);
