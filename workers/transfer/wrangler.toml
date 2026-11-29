@@ -12,7 +12,7 @@ VAPID_SUBJECT = "https://pharmaduck.com"
 # Accounts (2026-11-29): emails (confirm / forgot password) are sent through Resend from this address once the
 # secret RESEND_API_KEY is set (GitHub secret, copied onto the worker by deploy.yml). Without it, accounts still work
 # and every new account gets a recovery code instead.
-MAIL_FROM = "PharmaDuck <noreply@pharmaduck.com>"
+MAIL_FROM = "PharmaDuck <team@pharmaduck.com>"   # not "noreply" (Gmail trusts those less); optional MAIL_REPLY_TO = a real inbox for replies
 
 [[d1_databases]]
 binding = "DB"

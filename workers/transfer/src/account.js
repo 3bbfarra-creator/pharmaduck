@@ -98,16 +98,30 @@ const clearTries = (env, key) => env.DB.prepare('DELETE FROM auth_tries WHERE k 
 
 // ---------- email (Resend) ----------
 const mailOn = (env) => !!env.RESEND_API_KEY;
+// (2026-11-29) Gmail put the first codes in spam although SPF/DKIM/DMARC all pass (a new sending domain has no
+// reputation yet). What helps from our side: a normal sender address (not "noreply"), a complete HTML page with its
+// language, a matching plain-text part, and the code in the subject like big sites do.
 async function sendMail(env, to, subject, code, lead) {
   if (!mailOn(env)) return false;
-  const html = `<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;font-size:16px;line-height:1.7;color:#0b2a1c">
-<p>${lead}</p><p style="font-size:30px;font-weight:700;letter-spacing:6px;direction:ltr;text-align:center;background:#ecfdf5;border-radius:12px;padding:12px">${code}</p>
-<p style="color:#555;font-size:13px">الكود بيخلص بعد 15 دقيقة. إذا ما طلبته أنت، تجاهل هالإيميل.</p><p style="color:#555;font-size:13px">PharmaDuck · pharmaduck.com</p></div>`;
+  const html = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${subject}</title></head>
+<body style="margin:0;padding:24px 12px;background:#f3faf6;font-family:Tahoma,Arial,sans-serif;color:#0b2a1c">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:440px;background:#ffffff;border-radius:16px;border:1px solid #d7ece1">
+<tr><td style="padding:22px 22px 8px;font-size:18px;font-weight:700">فارما دك · PharmaDuck</td></tr>
+<tr><td style="padding:4px 22px;font-size:15px;line-height:1.8">${lead}</td></tr>
+<tr><td style="padding:12px 22px"><div style="font-size:30px;font-weight:700;letter-spacing:6px;direction:ltr;text-align:center;background:#ecfdf5;border-radius:12px;padding:12px">${code}</div></td></tr>
+<tr><td style="padding:4px 22px 20px;font-size:13px;line-height:1.7;color:#4b5f55">الكود بيخلص بعد 15 دقيقة. إذا ما طلبته أنت، تجاهل هالإيميل وما حدا بيقدر يدخل حسابك بدونه.</td></tr>
+</table>
+<p style="font-size:12px;color:#6b7f75;margin:14px 0 0">pharmaduck.com</p>
+</td></tr></table></body></html>`;
+  const text = `فارما دك · PharmaDuck\n\n${lead}\n\n${code}\n\nالكود بيخلص بعد 15 دقيقة. إذا ما طلبته أنت، تجاهل هالإيميل.\n\npharmaduck.com`;
+  const msg = { from: env.MAIL_FROM || 'PharmaDuck <team@pharmaduck.com>', to: [to], subject, html, text };
+  if (env.MAIL_REPLY_TO) msg.reply_to = env.MAIL_REPLY_TO;
   try {
     const r = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from: env.MAIL_FROM || 'PharmaDuck <noreply@pharmaduck.com>', to: [to], subject, html, text: `${lead}\n\n${code}\n\nالكود بيخلص بعد 15 دقيقة.` }),
+      body: JSON.stringify(msg),
     });
     return r.ok;
   } catch (e) { return false; }
@@ -117,7 +131,7 @@ async function sendCode(env, account, kind, email, now) {
   await env.DB.prepare('INSERT OR REPLACE INTO auth_codes (account, kind, code_hash, created, tries) VALUES (?, ?, ?, ?, 0)')
     .bind(account, kind, await sha(`${account}:${kind}:${code}`), now).run();
   const lead = kind === 'confirm' ? 'هاد كود تأكيد إيميلك على فارما دك:' : 'هاد كود تغيير كلمة السر لحسابك على فارما دك:';
-  return sendMail(env, email, kind === 'confirm' ? 'كود تأكيد الإيميل · PharmaDuck' : 'كود تغيير كلمة السر · PharmaDuck', code, lead);
+  return sendMail(env, email, `${code} كود ${kind === 'confirm' ? 'تأكيد إيميلك' : 'تغيير كلمة السر'} على فارما دك`, code, lead);
 }
 async function useCode(env, account, kind, code, now) {
   const row = await env.DB.prepare('SELECT code_hash, created, tries FROM auth_codes WHERE account = ? AND kind = ?').bind(account, kind).first();
