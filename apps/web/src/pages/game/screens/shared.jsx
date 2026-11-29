@@ -13,12 +13,12 @@ export function CoinDisplay({ coins }) {
 
 export function ScreenShell({ title, icon, children, onBack, coins }) {
   return (
-    <div className="min-h-[100dvh] pt-20 pb-12 px-4 max-w-5xl mx-auto" dir="rtl">
-      <div className="flex items-center justify-between mb-6 gap-3">
-        <button onClick={onBack} className="flex items-center gap-2 px-4 py-2 bg-card/80 border border-border rounded-xl text-foreground hover:bg-primary/10 transition-colors font-bold text-sm">
+    <div className="min-h-[100dvh] pt-[calc(14px+env(safe-area-inset-top))] sm:pt-20 pb-10 sm:pb-12 px-4 max-w-5xl mx-auto" dir="rtl">
+      <div className="flex items-center justify-between mb-4 sm:mb-6 gap-2 sm:gap-3">
+        <button onClick={onBack} className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 bg-card/80 border border-border rounded-xl text-foreground hover:bg-primary/10 transition-colors font-bold text-sm">
           <ArrowRight size={18} /> رجوع
         </button>
-        <h1 className="text-2xl md:text-3xl font-black gold-gradient-text flex items-center gap-2">
+        <h1 className="text-xl sm:text-2xl md:text-3xl font-black gold-gradient-text flex items-center gap-1.5 sm:gap-2 min-w-0 [&>svg]:w-5 [&>svg]:h-5 sm:[&>svg]:w-6 sm:[&>svg]:h-6">
           {icon} {title}
         </h1>
         <CoinDisplay coins={coins} />

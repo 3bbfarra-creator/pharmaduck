@@ -2158,7 +2158,7 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
       const mode = mapModeRef.current;
       if (!mode) return;
       const p = g.player, W = g.width;
-      const R = mode === 2 ? Math.min(120, Math.min(g.width, g.height) * 0.3) : Math.min(58, Math.min(g.width, g.height) * 0.16);
+      const R = mode === 2 ? Math.min(120, Math.min(g.width, g.height) * 0.3) : Math.min(58, Math.min(g.width, g.height) * 0.13);
       const range = mode === 2 ? 1800 : 760; // world units from the duck to the radar edge
       const k = R / range;
       const cx = W - R - 12, cy = R + 12;
@@ -2509,15 +2509,15 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
       {/* Wave counter + modifier + coins top-center */}
       <div className="absolute top-2 left-1/2 -translate-x-1/2 z-10 flex flex-col items-center gap-0.5">
         {hud.bossSpawned ? (
-          <div className="bg-red-900/70 rounded px-3 py-1 text-sm font-black text-red-300 animate-pulse">⚠ موجة 10 — معركة الزعيم</div>
+          <div className="bg-red-900/70 rounded px-2 sm:px-3 py-1 text-xs sm:text-sm font-black text-red-300 animate-pulse">⚠ موجة 10 — معركة الزعيم</div>
         ) : hud.wavePhase === 'prep' ? (
-          <button onClick={skipPrep} className="bg-sky-900/70 hover:bg-sky-800 rounded px-3 py-1 text-sm font-black text-sky-300 transition-colors animate-pulse">
-            🛠 استعد! الموجة {Math.min(hud.wave + 1, 10)} خلال {Math.ceil(hud.time)}ث (اضغط للتخطي)
+          <button onClick={skipPrep} className="bg-sky-900/70 hover:bg-sky-800 rounded px-2 sm:px-3 py-1 text-xs sm:text-sm font-black text-sky-300 transition-colors animate-pulse">
+            🛠 استعد! الموجة {Math.min(hud.wave + 1, 10)} خلال {Math.ceil(hud.time)}ث <span className="block sm:inline text-[10px] sm:text-sm font-bold opacity-80">(اضغط للتخطي)</span>
           </button>
         ) : hud.wavePhase === 'burst' ? (
-          <div className="bg-red-900/70 rounded px-3 py-1 text-sm font-black text-red-300 animate-pulse">⚔ موجة قوية! اقضِ عليها</div>
+          <div className="bg-red-900/70 rounded px-2 sm:px-3 py-1 text-xs sm:text-sm font-black text-red-300 animate-pulse">⚔ موجة قوية! اقضِ عليها</div>
         ) : (
-          <div className="bg-black/50 rounded px-3 py-1 text-sm font-black text-primary">
+          <div className="bg-black/50 rounded px-2 sm:px-3 py-1 text-xs sm:text-sm font-black text-primary">
             🌊 موجة {hud.wave}/10 — {Math.ceil(hud.time)}ث
           </div>
         )}

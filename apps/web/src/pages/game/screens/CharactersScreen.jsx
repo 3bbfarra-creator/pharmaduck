@@ -18,7 +18,7 @@ export default function CharactersScreen({ save, buyCharacter, equipCharacter, o
           const isSel = selected === c.id;
           return (
             <div key={c.id} onClick={() => setSelected(c.id)}
-              className={`relative rounded-2xl border-2 p-3 cursor-pointer transition-all ${isSel ? 'border-primary bg-primary/10' : 'border-border bg-card/60'} ${c.locked ? 'opacity-60' : ''}`}>
+              className={`relative rounded-2xl border-2 p-3 ${!owned && !c.locked ? 'pb-9' : ''} cursor-pointer transition-all ${isSel ? 'border-primary bg-primary/10' : 'border-border bg-card/60'} ${c.locked ? 'opacity-60' : ''}`}>
               <div className="flex flex-col items-center gap-1.5 text-center">
                 <span className={`text-4xl ${fallen ? 'grayscale opacity-50' : ''}`}>{c.locked ? '🔒' : c.emoji}</span>
                 <span className="font-bold text-sm text-foreground">{c.name}</span>

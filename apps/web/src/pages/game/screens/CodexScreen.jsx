@@ -32,10 +32,10 @@ export default function CodexScreen({ save, onBack }) {
 
   return (
     <ScreenShell title="الموسوعة" icon={<BookOpen size={24} />} onBack={onBack} coins={save.coins}>
-      <div className="flex gap-2 mb-3 flex-wrap">
+      <div className="grid grid-cols-4 sm:flex sm:flex-wrap gap-1.5 sm:gap-2 mb-3">
         {TABS.map(t => (
           <button key={t.id} onClick={() => setTab(t.id)}
-            className={`px-4 py-2 rounded-xl font-bold text-sm transition-colors ${tab === t.id ? 'bg-primary text-primary-foreground' : 'bg-card/60 text-foreground border border-border'}`}>
+            className={`px-1 sm:px-4 py-2 rounded-xl font-bold text-xs sm:text-sm whitespace-nowrap transition-colors ${tab === t.id ? 'bg-primary text-primary-foreground' : 'bg-card/60 text-foreground border border-border'}`}>
             {t.label}
           </button>
         ))}

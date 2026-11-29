@@ -189,7 +189,7 @@ export default function MainHub({
     label: 'الصيدلية',
     icon: ShoppingBag
   }];
-  return <div className="min-h-[100dvh] pt-16 pb-12 px-4 flex flex-col items-center relative overflow-hidden" dir="rtl">
+  return <div className="min-h-[100dvh] pt-14 sm:pt-16 pb-10 sm:pb-12 px-4 flex flex-col items-center relative overflow-hidden" dir="rtl">
       {/* Lively animated background */}
       <div className="absolute inset-0 -z-10 overflow-hidden">
         <motion.div className="absolute inset-0" style={{
@@ -261,7 +261,7 @@ export default function MainHub({
     }} animate={{
       opacity: 1,
       y: 0
-    }} className="text-3xl md:text-5xl font-black gold-gradient-text text-center mt-4 mb-1 z-10 drop-shadow-[0_0_25px_rgba(234,179,8,0.4)]">
+    }} className="text-2xl sm:text-3xl md:text-5xl font-black gold-gradient-text text-center mt-2 sm:mt-4 mb-1 z-10 drop-shadow-[0_0_25px_rgba(234,179,8,0.4)]">
         Mega Duck
       </motion.h1>
       <motion.p initial={{
@@ -270,12 +270,12 @@ export default function MainHub({
       opacity: 1
     }} transition={{
       delay: 0.2
-    }} className="text-sm font-bold text-primary/80 mb-4 z-10 flex items-center gap-1.5"><Sparkles size={14} /> طريق التخرج مش سهل<Sparkles size={14} /></motion.p>
+    }} className="text-xs sm:text-sm font-bold text-primary/80 mb-3 sm:mb-4 z-10 flex items-center gap-1.5"><Sparkles size={14} /> طريق التخرج مش سهل<Sparkles size={14} /></motion.p>
 
       {/* Overall completion counter */}
       {(() => {
       const comp = computeOverallCompletion(save);
-      return <div className="z-10 mb-6 w-full max-w-md mx-auto">
+      return <div className="z-10 mb-3 sm:mb-4 w-full max-w-md mx-auto">
             <div className="bg-card/80 backdrop-blur border border-primary/40 rounded-2xl px-4 py-2.5 shadow-[0_0_18px_rgba(234,179,8,0.25)]">
               <div className="flex items-center justify-between mb-1.5">
                 <span className="text-xs font-bold text-primary flex items-center gap-1.5"><Trophy size={14} /> الإنجاز الكلي</span>
@@ -292,14 +292,26 @@ export default function MainHub({
             }} className="h-full bg-gradient-to-r from-yellow-600 to-yellow-300 rounded-full" />
               </div>
               <div className="flex flex-wrap gap-x-2 gap-y-0.5 mt-1.5 justify-center">
-                {comp.categories.map(c => <span key={c.label} className="text-[9px] text-muted-foreground">{c.label} {c.got}/{c.total}</span>)}
+                {comp.categories.map(c => <span key={c.label} className="text-[10px] text-muted-foreground whitespace-nowrap">{c.label} {c.got}/{c.total}</span>)}
               </div>
             </div>
           </div>;
     })()}
 
+      {/* Mastery level + its bonuses, one row (2026-11-29: it used to be pushed up into the progress card and overlap it) */}
+      <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className="z-10 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 mb-1 sm:mb-2">
+        <div className="flex items-center gap-1.5 bg-card/90 backdrop-blur border border-primary/50 rounded-full px-3 py-1 shadow-[0_0_15px_rgba(234,179,8,0.3)]">
+          <Trophy size={14} className="text-primary" />
+          <span className="text-[11px] font-bold text-primary">إتقان</span>
+          <span className="text-sm font-black gold-gradient-text">{save.mastery || 0}</span>
+        </div>
+        <span className="text-[10px] font-bold text-yellow-400">+{((save.mastery || 0) * 0.4).toFixed(1)}% ضرر</span>
+        <span className="text-[10px] font-bold text-cyan-400">+{((save.mastery || 0) * 0.5).toFixed(1)}% سرعة</span>
+        <span className="text-[10px] font-bold text-green-400">+{((save.mastery || 0) * 1).toFixed(0)}% درع</span>
+      </motion.div>
+
       {/* Character display with monster drops */}
-      <div className="relative w-full max-w-md h-64 flex items-center justify-center mb-6 z-10">
+      <div className="relative w-full max-w-md h-48 sm:h-64 flex items-center justify-center mb-3 sm:mb-6 z-10">
         {/* glowing aura behind character */}
         <motion.div animate={{
         scale: [1, 1.15, 1],
@@ -308,7 +320,7 @@ export default function MainHub({
         duration: 3,
         repeat: Infinity,
         ease: 'easeInOut'
-      }} className="absolute w-56 h-56 rounded-full blur-2xl pointer-events-none" style={{
+      }} className="absolute w-44 h-44 sm:w-56 sm:h-56 rounded-full blur-2xl pointer-events-none" style={{
         background: fallen ? 'rgba(120,120,120,0.4)' : 'radial-gradient(circle, rgba(234,179,8,0.5), rgba(245,158,11,0.25) 60%, transparent 70%)'
       }} />
 
@@ -323,21 +335,8 @@ export default function MainHub({
         repeat: Infinity
       }} className="absolute inset-0 rounded-full bg-gray-700/30 blur-2xl pointer-events-none" />}
 
-        {/* character + Mastery counter centered directly above */}
+        {/* active character (the Mastery line now sits in its own row above this box) */}
         <div className="relative flex flex-col items-center z-20">
-          {/* Mastery level counter directly above the active character */}
-          <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col items-center mb-8 -translate-y-28">
-            <div className="flex items-center gap-1.5 bg-card/90 backdrop-blur border border-primary/50 rounded-full px-3 py-1 shadow-[0_0_15px_rgba(234,179,8,0.3)]">
-              <Trophy size={14} className="text-primary" />
-              <span className="text-[11px] font-bold text-primary">إتقان</span>
-              <span className="text-sm font-black gold-gradient-text">{save.mastery || 0}</span>
-            </div>
-            <div className="flex flex-col items-center gap-0.5 mt-1">
-              <span className="text-[9px] font-bold text-yellow-400">+{((save.mastery || 0) * 0.4).toFixed(1)}% ضرر</span>
-              <span className="text-[9px] font-bold text-cyan-400">+{((save.mastery || 0) * 0.5).toFixed(1)}% سرعة</span>
-              <span className="text-[9px] font-bold text-green-400">+{((save.mastery || 0) * 1).toFixed(0)}% درع</span>
-            </div>
-          </motion.div>
 
           {/* active character hovering */}
           <motion.div ref={charRef} animate={{
@@ -352,7 +351,7 @@ export default function MainHub({
           } : {}} transition={{
             repeat: Infinity,
             duration: 4
-          }} className="text-8xl md:text-9xl drop-shadow-2xl">
+          }} className="text-7xl sm:text-8xl md:text-9xl drop-shadow-2xl">
               {char?.emoji || '🦆'}
             </motion.div>
             {fallen && <div className="absolute inset-0 flex items-center justify-center">
@@ -415,12 +414,12 @@ export default function MainHub({
       </div>
 
       {/* character name */}
-      <div className="text-center mb-6 z-10">
-        <div className="font-bold text-lg text-foreground">{char?.name}</div>
+      <div className="text-center mb-3 sm:mb-6 z-10">
+        <div className="font-bold text-base sm:text-lg text-foreground">{char?.name}</div>
       </div>
 
       {/* nav buttons */}
-      <div ref={buttonsRef} className="grid grid-cols-3 gap-3 w-full max-w-md z-10">
+      <div ref={buttonsRef} className="grid grid-cols-3 gap-2 sm:gap-3 w-full max-w-md z-10">
         {buttons.map((b, i) => {
         const Icon = b.icon;
         return <motion.button key={b.id} initial={{
@@ -431,7 +430,7 @@ export default function MainHub({
           y: 0
         }} transition={{
           delay: 0.05 * i
-        }} onClick={() => b.id === 'play' ? onStartPlay() : onNavigate(b.id)} className={`relative flex flex-col items-center gap-1.5 py-4 rounded-2xl border-2 transition-all overflow-hidden ${b.primary ? 'border-primary bg-gradient-to-br from-primary/30 to-primary/10 text-primary hover:from-primary/40 hover:to-primary/20 shadow-[0_0_20px_rgba(234,179,8,0.3)]' : 'border-border bg-card/70 text-foreground hover:border-primary/50 hover:bg-primary/10'}`}>
+        }} onClick={() => b.id === 'play' ? onStartPlay() : onNavigate(b.id)} className={`relative flex flex-col items-center gap-1 sm:gap-1.5 py-3 sm:py-4 rounded-2xl border-2 transition-all overflow-hidden ${b.primary ? 'border-primary bg-gradient-to-br from-primary/30 to-primary/10 text-primary hover:from-primary/40 hover:to-primary/20 shadow-[0_0_20px_rgba(234,179,8,0.3)]' : 'border-border bg-card/70 text-foreground hover:border-primary/50 hover:bg-primary/10'}`}>
               {b.primary && <motion.span className="absolute inset-0 pointer-events-none" animate={{
             opacity: [0.3, 0.6, 0.3]
           }} transition={{
@@ -440,23 +439,23 @@ export default function MainHub({
           }} style={{
             background: 'radial-gradient(circle at 50% 50%, rgba(234,179,8,0.25), transparent 70%)'
           }} />}
-              <Icon size={24} className="relative z-10" />
+              <Icon size={22} className="relative z-10" />
               <span className="text-xs font-bold relative z-10">{b.label}</span>
             </motion.button>;
       })}
       </div>
 
       {/* leaderboard (2026-11-26) */}
-      <button onClick={() => navigate('/leaderboard?game=mega')} className="w-full max-w-md z-10 mt-3 flex items-center justify-center gap-2 py-3 rounded-2xl border-2 font-black text-sm transition-all hover:scale-[1.01]" style={{ borderColor: '#A16207', background: 'linear-gradient(90deg, #1F1A07, #2A2208)', color: '#FACC15' }}>
+      <button onClick={() => navigate('/leaderboard?game=mega')} className="w-full max-w-md z-10 mt-2 sm:mt-3 flex items-center justify-center gap-2 py-2.5 sm:py-3 rounded-2xl border-2 font-black text-sm transition-all hover:scale-[1.01]" style={{ borderColor: '#A16207', background: 'linear-gradient(90deg, #1F1A07, #2A2208)', color: '#FACC15' }}>
         <span aria-hidden="true">🏆</span><span>المتصدرين</span>
       </button>
 
       {/* site buttons (the site top bar is hidden inside the game) */}
-      <div className="grid grid-cols-2 gap-3 w-full max-w-md z-10 mt-3">
-        <button onClick={() => navigate('/')} className="flex items-center justify-center gap-2 py-3 rounded-2xl border-2 border-border bg-card/70 text-foreground hover:border-primary/50 hover:bg-primary/10 transition-all">
+      <div className="grid grid-cols-2 gap-2 sm:gap-3 w-full max-w-md z-10 mt-2 sm:mt-3">
+        <button onClick={() => navigate('/')} className="flex items-center justify-center gap-2 py-2.5 sm:py-3 rounded-2xl border-2 border-border bg-card/70 text-foreground hover:border-primary/50 hover:bg-primary/10 transition-all">
           <Home size={20} /><span className="text-xs font-bold">الموقع</span>
         </button>
-        <button onClick={() => window.dispatchEvent(new Event('pd:menu'))} className="flex items-center justify-center gap-2 py-3 rounded-2xl border-2 border-border bg-card/70 text-foreground hover:border-primary/50 hover:bg-primary/10 transition-all">
+        <button onClick={() => window.dispatchEvent(new Event('pd:menu'))} className="flex items-center justify-center gap-2 py-2.5 sm:py-3 rounded-2xl border-2 border-border bg-card/70 text-foreground hover:border-primary/50 hover:bg-primary/10 transition-all">
           <Menu size={20} /><span className="text-xs font-bold">القائمة</span>
         </button>
       </div>

@@ -16,7 +16,7 @@ export default function WeaponsScreen({ save, buyWeapon, equipWeapon, onBack }) 
           const isSel = selected === w.id;
           return (
             <div key={w.id} onClick={() => setSelected(w.id)}
-              className={`relative rounded-2xl border-2 p-3 cursor-pointer transition-all ${isSel ? 'border-primary bg-primary/10' : 'border-border bg-card/60'} ${w.locked ? 'opacity-60' : ''}`}>
+              className={`relative rounded-2xl border-2 p-3 ${!owned && !w.locked ? 'pb-9' : ''} cursor-pointer transition-all ${isSel ? 'border-primary bg-primary/10' : 'border-border bg-card/60'} ${w.locked ? 'opacity-60' : ''}`}>
               <div className="flex flex-col items-center gap-1.5 text-center">
                 <span className="text-4xl">{w.locked ? '🔒' : w.icon}</span>
                 <span className="font-bold text-sm text-foreground">{w.name}</span>
