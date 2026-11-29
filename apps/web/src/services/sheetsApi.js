@@ -114,8 +114,14 @@ function acceptNewList(result) {
   return false;
 }
 
+// The Apps Script list of loose files is slow (a cold Apps Script call takes seconds) and adds almost nothing now
+// that the tree is read correctly, so it loads alongside the sheet, and once the sheet is in it gets at most
+// ORPHANS_EXTRA more before the list is shown without it (2026-11-29; before, the list waited for it every time).
+const ORPHANS_EXTRA = 800;
+
 async function loadFromNetwork() {
   let flatData;
+  const orphansP = jsonApiService.classifyOrphanedFiles().catch((e) => { console.warn('Could not load loose files:', e); return []; });
 
   if (googleSheetsService.isConfigured()) {
     // الطريقة الصحيحة: قراءة تبويب "tree" بالاسم مباشرة من جدول البيانات
@@ -140,7 +146,7 @@ async function loadFromNetwork() {
 
   // Integrate orphaned files classification
   try {
-    const orphanedFiles = await jsonApiService.classifyOrphanedFiles();
+    const orphanedFiles = await Promise.race([orphansP, new Promise((resolve) => setTimeout(() => resolve([]), ORPHANS_EXTRA))]);
     if (orphanedFiles && orphanedFiles.length > 0) {
       // (2026-11-29) only files the tree doesn't already have, and only into a year the tree has: files with no
       // year of their own were all put under a made-up "Year 1" that showed as a second, almost empty Year 1.
