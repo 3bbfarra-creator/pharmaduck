@@ -154,6 +154,25 @@ export function useGameSave() {
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch {}
   }, [save]);
 
+  // (2026-11-29) the installed app and a browser tab share this save; each wrote its own copy, so an old window
+  // could wipe the other's newer progress. When another window writes the save, or this one comes back to the
+  // front and the save differs from what it holds, this window takes that save instead.
+  useEffect(() => {
+    const adopt = () => {
+      let raw = null;
+      try { raw = localStorage.getItem(SAVE_KEY); } catch { return; }
+      if (raw && raw !== JSON.stringify(saveRef.current)) setSave(loadSave());
+    };
+    const onStorage = (e) => { if (e.key === SAVE_KEY && e.newValue) adopt(); };
+    const onVisible = () => { if (document.visibilityState === 'visible') adopt(); };
+    window.addEventListener('storage', onStorage);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.removeEventListener('storage', onStorage);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, []);
+
   // daily stress reset
   useEffect(() => {
     const today = todayKey();

@@ -69,6 +69,16 @@ const DEFAULT_STATE = {
 
 let cachedGameState = null;
 
+/* Two windows, one storage (2026-11-29): the installed app and a browser tab on the same address share this
+   save. Each kept its own copy in memory and wrote it back every minute and when hidden, so an old window wiped
+   the other's newer progress («بيانات التطبيق صارت عالمتصفح وتقدمي بالمتصفح راح»). Now a window remembers what it
+   last read or wrote; if the save changed since (another window wrote it), it takes that save instead of
+   overwriting it. */
+const SAVE_MARK = 'megaDuckGameState';
+let lastSeenRaw = null;
+const readRaw = () => { try { return localStorage.getItem(SAVE_MARK); } catch (e) { return null; } };
+const changedElsewhere = () => { const raw = readRaw(); return raw !== null && raw !== lastSeenRaw; };
+
 const getInitialState = () => {
   if (cachedGameState) return cachedGameState;
   const localData = GameProgressManager.loadLocalData();
@@ -85,6 +95,7 @@ const getInitialState = () => {
     if (combined.system_override_opens_count === undefined) combined.system_override_opens_count = 0;
     
     cachedGameState = combined;
+    lastSeenRaw = readRaw();
     return combined;
   }
   return DEFAULT_STATE;
@@ -109,21 +120,33 @@ export const GameStateProvider = ({ children }) => {
     return () => window.removeEventListener('achievementUnlocked', handleAchievementUnlocked);
   }, []);
 
+  // take the save another window wrote (see SAVE_MARK above)
+  const adoptOtherWindow = useCallback(() => {
+    cachedGameState = null;
+    const fresh = getInitialState();
+    setGameState(fresh);
+    return fresh;
+  }, []);
+
   useEffect(() => {
     const handleUnload = () => {
+      if (changedElsewhere()) return;   // another window saved later: don't write this window's older copy over it
       saveGameState(cachedGameState || gameState);
     };
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') handleUnload();
+      else if (changedElsewhere()) adoptOtherWindow();
+    };
+    const onStorage = (e) => { if (e.key === SAVE_MARK && e.newValue && changedElsewhere()) adoptOtherWindow(); };
     window.addEventListener('beforeunload', handleUnload);
-    window.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'hidden') {
-        handleUnload();
-      }
-    });
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('storage', onStorage);
     return () => {
       window.removeEventListener('beforeunload', handleUnload);
-      window.removeEventListener('visibilitychange', handleUnload);
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('storage', onStorage);
     };
-  }, [gameState]);
+  }, [gameState, adoptOtherWindow]);
 
   useEffect(() => {
     return subscribeToOrientationChange(setOrientationState);
@@ -209,6 +232,7 @@ export const GameStateProvider = ({ children }) => {
 
   const saveGameState = useCallback((stateData) => {
     GameProgressManager.saveLocalData(stateData);
+    lastSeenRaw = readRaw();
   }, []);
 
   // Saves live on the device only (localStorage). Kept so existing callers still work.
@@ -225,6 +249,7 @@ export const GameStateProvider = ({ children }) => {
   useEffect(() => {
     loadData();
     const interval = setInterval(() => {
+      if (changedElsewhere()) { adoptOtherWindow(); return; }   // don't write an older copy over another window's save
       setGameState(prev => {
         const newState = { ...prev, total_playtime: prev.total_playtime + 1 };
         cachedGameState = newState;
@@ -233,7 +258,7 @@ export const GameStateProvider = ({ children }) => {
       });
     }, 60000);
     return () => clearInterval(interval);
-  }, [loadData, saveGameState]);
+  }, [loadData, saveGameState, adoptOtherWindow]);
 
   const saveProgress = useCallback(async (updates) => {
     setGameState(prev => {
