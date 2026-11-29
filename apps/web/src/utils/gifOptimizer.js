@@ -1,51 +1,26 @@
 /**
- * Utility to fetch, compress (conceptually via base64 caching), and cache GIFs in localStorage.
- * Falls back to the original URL if fetching fails or localStorage quota is exceeded.
+ * Tutorial GIFs (2026-11-29): returned as plain URLs; the browser's own cache keeps them.
+ * They used to be copied into localStorage as base64 (several MB). That filled the site's storage so the
+ * pharmacist game could no longer save new texts: after «ابدأ من جديد» the count went up to 95 and fell back to 94,
+ * because each new text was shown but never saved. The cache key was also the same for every GIF
+ * (the first 20 characters of btoa(url) are the shared CDN prefix), so a tutorial could show the wrong GIF.
+ * clearGifCache() removes what the old version left behind.
  */
-export const getOptimizedGif = async (url) => {
-  if (!url) return null;
-  
-  const cacheKey = `gif_cache_${btoa(url).substring(0, 20)}`;
-  
+export const clearGifCache = () => {
   try {
-    const cached = localStorage.getItem(cacheKey);
-    if (cached) {
-      const { data, expiry } = JSON.parse(cached);
-      if (Date.now() < expiry) {
-        return data;
-      }
-      localStorage.removeItem(cacheKey);
+    const old = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith('gif_cache_')) old.push(k);
     }
+    old.forEach((k) => localStorage.removeItem(k));
+    return old.length;
   } catch (e) {
-    // Ignore parse errors
+    return 0;
   }
+};
 
-  try {
-    const response = await fetch(url);
-    if (!response.ok) throw new Error('Network response was not ok');
-    
-    const blob = await response.blob();
-    
-    return new Promise((resolve) => {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        const base64data = reader.result;
-        try {
-          // Store with 7 days expiration
-          localStorage.setItem(cacheKey, JSON.stringify({
-            data: base64data,
-            expiry: Date.now() + 7 * 24 * 60 * 60 * 1000
-          }));
-        } catch (e) {
-          console.warn('LocalStorage quota exceeded, skipping cache for GIF');
-          // If quota exceeded, we might want to clear old caches, but for now just skip caching
-        }
-        resolve(base64data);
-      };
-      reader.readAsDataURL(blob);
-    });
-  } catch (error) {
-    console.error('Failed to fetch and cache GIF:', error);
-    return url; // Fallback to original URL
-  }
+export const getOptimizedGif = async (url) => {
+  clearGifCache();
+  return url || null;
 };

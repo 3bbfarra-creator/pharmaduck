@@ -1,3 +1,5 @@
+import { clearGifCache } from '@/utils/gifOptimizer.js';
+
 export const RARITY_MAPPING = {
   'Common': 1,
   'Uncommon': 2,
@@ -401,6 +403,21 @@ export const getCollectionStats = (owned) => {
   };
 };
 
+// Saving the collected texts (2026-11-29). If the site's storage is full the write throws; before, the error was only
+// logged and the game kept showing a text that was never saved, so after «ابدأ من جديد» the count went 95 -> 94.
+// Now: free the space the old tutorial-GIF cache took and try again; if it still fails, return what is really saved.
+const OWNED_KEY = 'ownedTexts';
+const saveOwnedTexts = (owned) => {
+  const json = JSON.stringify(owned);
+  try { localStorage.setItem(OWNED_KEY, json); return true; } catch (e) { /* storage full: free space and retry */ }
+  if (clearGifCache() > 0) {
+    try { localStorage.setItem(OWNED_KEY, json); return true; } catch (e) { /* still full */ }
+  }
+  console.error('Failed to save owned texts: storage is full');
+  return false;
+};
+clearGifCache();   // what the old tutorial left behind
+
 export const inventoryService = {
   checkDailyReset: () => {
     try {
@@ -467,7 +484,7 @@ export const inventoryService = {
     const impossible = (TEXT_DATABASE.Impossible && TEXT_DATABASE.Impossible.texts) || [];
     const kept = inventoryService.getOwnedTexts().filter(t => t.rarity === 'Impossible' || impossible.includes(t.text));
     try {
-      localStorage.setItem('ownedTexts', JSON.stringify(kept));
+      saveOwnedTexts(kept);
       const worn = localStorage.getItem('wornText');
       if (worn && !kept.some(t => t.text === worn)) { localStorage.removeItem('wornText'); window.dispatchEvent(new Event('pd:worn')); }
     } catch (e) {
@@ -518,8 +535,8 @@ export const inventoryService = {
   addOwnedText: (text, rarity) => {
     const owned = inventoryService.getOwnedTexts();
     owned.unshift({ text, rarity, timestamp: Date.now(), id: Date.now() + Math.random() });
+    if (!saveOwnedTexts(owned)) return inventoryService.getOwnedTexts();   // not saved: show what is really kept
     try {
-      localStorage.setItem('ownedTexts', JSON.stringify(owned));
       
       if (getCollectionStats(owned).allStandard) {
         inventoryService.trackAction('inventory', 100, true); 
@@ -544,7 +561,7 @@ export const inventoryService = {
       }
       
     } catch (e) {
-      console.error("Failed to save owned texts", e);
+      console.error("Failed to check text combo achievements", e);
     }
     return owned;
   },
