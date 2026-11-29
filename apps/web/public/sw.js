@@ -20,7 +20,7 @@ const STATIC_WARM = [
   '/challenge/qbank.js', '/challenge/lessons.js', '/challenge/game.js', '/challenge/anatomy.js', '/challenge/botany.js', '/challenge/botany-data.js', '/challenge/research.js', '/challenge/research-data.js', '/challenge/micro.js', '/challenge/micro-data.js',
   '/games/dod.js', '/games/dod-data.js', '/games/dod-data-1b.js', '/games/dod-data-2.js',
   '/games/ddi.js', '/games/ddi-data.js', '/games/ddi-data-2.js', '/games/ddi-cyp-data.js', '/games/rush.js', '/games/rush-data.js', '/games/rush-style.js', '/games/rush-shop.js', '/games/rush-sci-data.js', '/games/rush-pro-data.js', '/games/rush-pro-data-2.js', '/games/rush-guide-data.js', '/games/rush-dose-data.js', '/games/rush-pro.js', '/games/rush-intro.js', '/games/rush-extra-style.js', '/games/rush-extra.js',
-  '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/duck-walk.png',
+  '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/badge-96.png', '/icons/duck-walk.png',
 ];
 const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js';
 // stages 1–10: PNG artwork; stages 11–20 (2026-11-26): small WebP
@@ -224,7 +224,7 @@ self.addEventListener('push', (event) => {
   event.waitUntil(self.registration.showNotification(m.title || 'PharmaDuck', {
     body: m.body || '',
     icon: '/icons/icon-192.png',
-    badge: '/icons/icon-192.png',
+    badge: '/icons/badge-96.png',     // small icon by the app name: the yellow line bird (owner's choice, 2026-11-29); Android draws it in one colour
     dir: 'rtl',
     lang: 'ar',
     tag: m.tag || 'pd-news',          // a newer notification replaces an older one instead of piling up
