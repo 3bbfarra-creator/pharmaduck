@@ -255,7 +255,7 @@ const Header = ({ onHomeClick }) => {
             <ArrowBack size={20} />
           </button>
         )}
-        <button type="button" className="pd-top-ic pd-top-menu" onClick={() => setOpen(true)} aria-label={t('pd.menu.open')} aria-expanded={open} aria-controls="pd-side-menu">
+        <button type="button" className={`pd-top-ic pd-top-menu${meAv ? ' pd-top-me' : ''}`} onClick={() => setOpen(true)} aria-label={t('pd.menu.open')} aria-expanded={open} aria-controls="pd-side-menu">
           {meAv || <MenuIcon />}
         </button>
       </header>
@@ -321,7 +321,7 @@ const Header = ({ onHomeClick }) => {
             ].map((b) => (b.k === 'gap'
               ? <span key="gap" className="pd-bt gap" aria-hidden="true" />
               : (
-                <button key={b.k} type="button" className={`pd-bt${b.on ? ' on' : ''}`} style={{ '--k': b.dx }} onClick={b.act} aria-current={b.on ? 'page' : undefined} tabIndex={barMin ? -1 : undefined}>
+                <button key={b.k} type="button" className={`pd-bt${b.on ? ' on' : ''}${b.k === 'more' && meAv ? ' me' : ''}`} style={{ '--k': b.dx }} onClick={b.act} aria-current={b.on ? 'page' : undefined} tabIndex={barMin ? -1 : undefined}>
                   <span className="ico"><span className="cap" /><span className="seam" />{b.icon}</span>
                   <span className="lb">{b.label}</span>
                   {b.count ? <span className="ct">{b.count}</span> : null}
