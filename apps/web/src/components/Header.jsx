@@ -74,7 +74,11 @@ const Header = ({ onHomeClick }) => {
   const [draft, setDraft] = useState('');
   const favCount = useFavCount();
   const acct = useAccount();
-  const [acctShown] = useState(accountsShown);   // trial: only with ?acct=on for now (src/lib/account.js)
+  const [acctShown] = useState(accountsShown);
+  // (2026-11-30) signed in: the account's picture is the menu button (top bar and «المزيد»), it opens the same menu
+  const meAv = acct ? (photoUrl(acct.avatar)
+    ? <img className="pd-me-av" src={photoUrl(acct.avatar)} alt="" />
+    : <span className="pd-me-av" aria-hidden="true">{acct.avatar || [...acct.name][0]}</span>) : null;   // trial: only with ?acct=on for now (src/lib/account.js)
   useEffect(() => { startAccountSync(); }, []);   // «حسابي»: keeps a signed-in account's progress the same on every device
 
   const inGame = location.pathname.startsWith('/mega-duck');
@@ -252,7 +256,7 @@ const Header = ({ onHomeClick }) => {
           </button>
         )}
         <button type="button" className="pd-top-ic pd-top-menu" onClick={() => setOpen(true)} aria-label={t('pd.menu.open')} aria-expanded={open} aria-controls="pd-side-menu">
-          <MenuIcon />
+          {meAv || <MenuIcon />}
         </button>
       </header>
 
@@ -309,7 +313,7 @@ const Header = ({ onHomeClick }) => {
           </span>
           <div className="pd-bnav-row">
             {[
-              { k: 'more', dx: -1.25, label: language === 'en' ? 'More' : 'المزيد', icon: <MoreIcon />, on: open, act: () => setOpen(true) },
+              { k: 'more', dx: -1.25, label: language === 'en' ? 'More' : 'المزيد', icon: meAv || <MoreIcon />, on: open, act: () => setOpen(true) },
               { k: 'challenges', dx: -0.55, label: t('pd.menu.challenges'), icon: <Trophy size={20} strokeWidth={2} />, act: openChallenge },
               { k: 'gap' },
               { k: 'fun', dx: 0.55, label: language === 'en' ? 'Pharmacist' : 'صيدلي', icon: <Pill size={20} strokeWidth={2} />, on: path === '/fun' && !open, act: () => navigate('/fun') },
