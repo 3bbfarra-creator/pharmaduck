@@ -328,6 +328,8 @@
   .pdq-more summary{cursor:pointer;display:inline-flex;align-items:center;min-height:44px;color:var(--pd-accent-2);font-size:13.5px;font-weight:600}
   .pdq-tabs{display:flex;gap:8px;margin-top:22px;padding:5px;border-radius:999px;border:1px solid var(--pd-line);background:var(--pd-glass)}
   .pdq-tab{flex:1;height:46px;border-radius:999px;font-size:14.5px;font-weight:600;color:var(--pd-muted);transition:background .2s,color .2s}
+  .pdq-tabs3{flex-wrap:wrap;border-radius:26px}   /* the third tab («دردونة اديشن») takes its own row */
+  .pdq-tabs3 .pdq-tab:last-child{flex-basis:100%}
   .pdq-tab[aria-selected=true]{background:linear-gradient(135deg,var(--pd-accent),var(--pd-accent-2));color:#06110C}
   .pdq-gal{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;direction:ltr}
   .pdq-im{margin:0;flex:1 1 140px;max-width:230px;display:flex;flex-direction:column;gap:5px}
@@ -388,10 +390,10 @@
 
 
   /* ---------- views ---------- */
-  const tabsHtml = () => `<div class="pdq-tabs" role="tablist" aria-label="أقسام التحدي">
+  const tabsHtml = () => `<div class="pdq-tabs${DARD.length ? ' pdq-tabs3' : ''}" role="tablist" aria-label="أقسام التحدي">
       <button type="button" role="tab" class="pdq-tab" id="pdqTabPlay" aria-selected="${tab === 'play'}" aria-controls="pdqPanel" data-tab="play">🎮 التحدي بالمراحل</button>
       <button type="button" role="tab" class="pdq-tab" id="pdqTabQuiz" aria-selected="${tab === 'quiz'}" aria-controls="pdqPanel" data-tab="quiz">📝 اختبار ${QZ.length} سؤال</button>${DARD.length ? `
-      <button type="button" role="tab" class="pdq-tab" id="pdqTabDard" aria-selected="${tab === 'dard'}" aria-controls="pdqPanel" data-tab="dard">🎓 امتحان دردونة</button>` : ''}</div>`;
+      <button type="button" role="tab" class="pdq-tab" id="pdqTabDard" aria-selected="${tab === 'dard'}" aria-controls="pdqPanel" data-tab="dard">🎓 تجهيز للامتحان: دردونة اديشن</button>` : ''}</div>`;
 
   function chapterCards(c) {
     return CH[c].map(([id, en, ar, ic]) => {
@@ -809,7 +811,7 @@
   const dardKey = (q) => q.t === 'tf' ? (q.a ? 'صح (True)' : 'خطأ (False)') : q.acc ? q.acc[0] : q.o[q.a];
   function dardPanel() {
     return `<div class="pdq-qzcard">
-      <div><h3>🎓 امتحان دردونة (Dardouna Edition)</h3><p>${DQUOTA.reduce((n, x) => n + x[1], 0)} سؤال بـ ${DMIN} دقيقة، من أسئلة التحدي بس أصعب شوي: صح وخطأ، اختيار من متعدد، أسئلة صور، أسئلة بتكتب فيها رمز الإجابة أو نصها، وأسئلة مقالية جوابها كلمة أو كلمتين. بتقدر ترجع وتعدّل قبل ما تسلّم، والنتيجة مع التصحيح بالآخر. كل محاولة أسئلتها مختلفة.</p></div>
+      <div><h3>🎓 تجهيز للامتحان: دردونة اديشن</h3><p>${DQUOTA.reduce((n, x) => n + x[1], 0)} سؤال بـ ${DMIN} دقيقة، من أسئلة التحدي بس أصعب شوي: صح وخطأ، اختيار من متعدد، أسئلة صور، أسئلة بتكتب فيها رمز الإجابة أو نصها، وأسئلة مقالية جوابها كلمة أو كلمتين. بتقدر ترجع وتعدّل قبل ما تسلّم، والنتيجة مع التصحيح بالآخر. كل محاولة أسئلتها مختلفة.</p></div>
       <div class="pdq-best"><span class="pdq-chip">🏅 أفضل نتيجة: ${dardStat.best}%</span><span class="pdq-chip">آخر نتيجة: ${dardStat.last}%</span><span class="pdq-chip">محاولات: ${dardStat.n}</span></div>
       <div class="pdq-actions" style="margin-top:0"><span class="grow" style="color:var(--pd-faint);font-size:13px">⏱ ${DMIN}:00 · الصعوبة من متوسط لصعب</span><button type="button" class="pdq-btn pri" data-act="dardStart" data-autofocus>ابدأ الامتحان ←</button></div>
     </div>`;
@@ -853,7 +855,7 @@
       body = `<div class="pdq-opts" lang="en">${it.order.map((oi, k) => `<button type="button" class="pdq-opt${it.ans === k ? ' pick' : ''}" data-dopt="${k}"><span class="k">${LETTERS[k]}</span><span>${esc(q.o[oi])}</span></button>`).join('')}</div>`;
     }
     const nav = d.items.map((x, k) => `<button type="button" class="${x.ans != null && x.ans !== '' ? 'done' : ''}${k === d.i ? ' on' : ''}" data-dj="${k}" aria-label="سؤال ${k + 1}">${k + 1}</button>`).join('');
-    paint(`${top('🎓 امتحان دردونة', 'dardQuit')}
+    paint(`${top('🎓 تجهيز للامتحان: دردونة اديشن', 'dardQuit')}
     <div class="pdq-wrap">
       <div class="pdq-status"><span class="pdq-chip">سؤال ${d.i + 1}/${n}</span><span class="grow"></span><span class="pdq-chip pdq-timer${left <= 120 ? ' low' : ''}" id="pdqDTimer">⏱ ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}</span></div>
       <div class="pdq-prog"><i style="width:${(d.items.filter((x) => x.ans != null && x.ans !== '').length / n) * 100}%"></i></div>
@@ -885,7 +887,7 @@
     const review = res.filter((x) => !x.right).map((x) => `<div class="pdq-rv"><div class="t" dir="rtl">${DNAME[x.it.q.t]}</div><div class="q">${esc(x.it.q.q)}</div><div class="y">✗ ${esc(dardShown(x.it, x.it.ans))}</div><div class="c">✓ ${esc(dardKey(x.it.q))}</div><p dir="auto">${esc(x.it.q.e)}</p></div>`).join('');
     dard = null;
     view = 'dardResult';
-    paint(`${top('🎓 نتيجة امتحان دردونة', 'dardHome')}
+    paint(`${top('🎓 النتيجة · دردونة اديشن', 'dardHome')}
     <div class="pdq-wrap">
       <section class="pdq-result${pct >= 60 ? '' : ' lose'}"><div class="big" aria-hidden="true">${pct >= 60 ? '🎓' : '📚'}</div><h2>${pct}% · ${grade}</h2>
         ${timeUp ? '<p class="pdq-note">⏱ خلص الوقت وتسلّم الامتحان لحاله.</p>' : ''}
