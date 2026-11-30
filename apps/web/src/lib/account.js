@@ -153,6 +153,19 @@ async function afterSignIn() {
   return 'ask';
 }
 
+/* The account has a newer version, but it holds this device's own progress (2026-11-30): the save sent while leaving
+   the page whose answer never came back, or the same progress anyway. Then there is nothing to choose: take its
+   version number and send what changed since. The question «أي تقدم بدك تكمل فيه؟» kept coming up for this. */
+async function ownVersion(srv, sync, local) {
+  if (!srv || !srv.o) return false;
+  const sh = fingerprint(srv.o), lh = fingerprint(local);
+  if (sh !== lh && sh !== sync.hash && sh !== sync.pending) return false;
+  write(SYNC_KEY, { ver: srv.ver, hash: sh, at: Date.now() });
+  if (lh !== sh) await sendNow(srv.ver, local);
+  setStatus('ok');
+  return true;
+}
+
 // one round: take newer progress from the account, or send this device's changes
 let busy = false;
 export async function syncNow({ leaving = false } = {}) {
@@ -164,7 +177,15 @@ export async function syncNow({ leaving = false } = {}) {
     const local = accountSnapshot();
     const changed = fingerprint(local) !== sync.hash;
     if (leaving) {   // the page is going away: send if it fits a keepalive request, never wait for an answer
-      if (changed) { const data = await encode(local); if (data.length < 60000) post('/acct/save', { token: me.token, data, base: sync.ver }, true).then((r) => write(SYNC_KEY, { ver: r.ver, hash: fingerprint(local), at: Date.now() })).catch(() => {}); }
+      if (changed) {
+        const data = await encode(local);
+        if (data.length < 60000) {
+          // the answer often never arrives (the phone froze the page to open a file): remember what was sent, so on
+          // return the newer version on the account is known to be this device's own (2026-11-30)
+          write(SYNC_KEY, { ...sync, pending: fingerprint(local) });
+          post('/acct/save', { token: me.token, data, base: sync.ver }, true).then((r) => write(SYNC_KEY, { ver: r.ver, hash: fingerprint(local), at: Date.now() })).catch(() => {});
+        }
+      }
       return;
     }
     setStatus('syncing');
@@ -172,6 +193,7 @@ export async function syncNow({ leaving = false } = {}) {
     if (info.name !== me.name || info.emailOk !== me.emailOk || info.email !== me.email || (info.avatar || '') !== (me.avatar || '')) setMe({ ...me, name: info.name, email: info.email, emailOk: info.emailOk, avatar: info.avatar || '' });
     if (info.ver > sync.ver) {
       const srv = await loadAccount();
+      if (await ownVersion(srv, sync, local)) return;
       if (!changed) {
         let recent = 0; try { recent = +sessionStorage.getItem(RELOAD_KEY) || 0; } catch (e) { /* ignore */ }
         if (Date.now() - recent > 15000) { await takeAccount(srv); return; }
@@ -181,7 +203,7 @@ export async function syncNow({ leaving = false } = {}) {
     }
     if (changed) {
       try { await sendNow(sync.ver, local); } catch (e) {
-        if (e.status === 409) { askWhich(await loadAccount(), 'both'); return; }
+        if (e.status === 409) { const srv = await loadAccount(); if (!(await ownVersion(srv, sync, local))) askWhich(srv, 'both'); return; }
         throw e;
       }
     }
