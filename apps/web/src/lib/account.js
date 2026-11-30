@@ -23,7 +23,7 @@ export const accountsAvailable = !!URL_BASE;
 /* Trial before everyone sees it (2026-11-29, owner's request): «حسابي» shows in the menu only on devices that opened
    the site once with ?acct=on (?acct=off hides it again), or that are already signed in. To show it to everyone,
    set ACCOUNTS_FOR_ALL to true. */
-const ACCOUNTS_FOR_ALL = false;
+const ACCOUNTS_FOR_ALL = true;   // open to everyone (2026-11-30, owner)
 const TRIAL_KEY = 'pd_auth_trial';
 export function accountsShown() {
   if (!URL_BASE) return false;
