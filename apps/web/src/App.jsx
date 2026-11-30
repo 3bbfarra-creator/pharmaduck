@@ -16,6 +16,7 @@ import { FavoritesPanel, NewFilesPanel } from './components/FileCard.jsx';
 import { LanguageProvider, useLanguage } from './hooks/useLanguage.jsx';
 import { Loader2 } from 'lucide-react';
 import { useOnline } from './lib/utils';
+import { isFresh } from '@/lib/fresh';   // «جديد» badges: 2 days after `added`
 // Lazy load the game to optimize initial bundle size (isolated, loaded only when opened)
 const MegaDuckPharmaPage = React.lazy(() => import('./pages/game/MegaDuckPharmaPage.jsx'));
 // pages most visits never open load only when opened (2026-11-17: smaller first download)
@@ -390,7 +391,7 @@ const GamesPage = () => {
             <article key={g.k} className="pd-hub-card cd" style={{ animationDelay: `${0.45 + i * 0.1}s`, borderColor: g.bd, background: g.bg }}>
               <div className="pd-hub-top">
                 <div className="pd-hub-tx">
-                  <b>{en ? g.titleEn : g.title}<span className="pd-hub-new">{t('pd.new')}</span></b>
+                  <b>{en ? g.titleEn : g.title}{isFresh(g.added) && <span className="pd-hub-new">{t('pd.new')}</span>}</b>
                   <small>{line(g)}</small>
                 </div>
                 <span className="pd-hub-ic" aria-hidden="true">{g.icon}</span>
@@ -451,11 +452,11 @@ const ChallengesPage = () => {
   // تحدي الفارما first (2026-11-26), then the newer challenges
   const items = [
     { k: 'pharma', icon: '💊', bg: 'linear-gradient(135deg,#123a2b,#0a2018)', title: t('pd.menu.challenge'), sub: t('pd.hub.pharmaSub'), go: () => navigate('/challenge'), exam: () => navigate('/challenge?exam=1'), p: pharma && pharma.s ? { ...pharma, map: () => navigate('/challenge'), mapLabel: t('pd.hub.mapPharma') } : null, old: pharma && !pharma.s ? pharma : null },
-    { k: 'ap1', icon: '🦴', bg: 'linear-gradient(135deg,#3a2a12,#1f170b)', title: t('pd.anat.name1'), sub: t('pd.anat.sub1'), go: () => navigate('/anatomy?c=ap1'), isNew: true, p: anat('ap1'), rank: aRank },
-    { k: 'ap2', icon: '🫀', bg: 'linear-gradient(135deg,#3a1220,#200a12)', title: t('pd.anat.name2'), sub: t('pd.anat.sub2'), go: () => navigate('/anatomy?c=ap2'), isNew: true, p: anat('ap2'), rank: aRank },
-    { k: 'bot', icon: '🌿', bg: 'linear-gradient(135deg,#123a1c,#0a2010)', title: t('pd.bot.name'), sub: t('pd.bot.sub'), go: () => navigate('/botany'), quiz: () => navigate('/botany?tab=quiz'), quizLabel: t('pd.bot.quiz'), isNew: true, p: botany, rank: bRank },
-    { k: 'res', icon: '🔬', bg: 'linear-gradient(135deg,#1e1a3a,#100d20)', title: t('pd.res.name'), sub: t('pd.res.sub'), go: () => navigate('/research'), quiz: () => navigate('/research?tab=quiz'), quizLabel: t('pd.res.quiz'), isNew: true, p: research, rank: rRank },
-    { k: 'mic', icon: '🦠', bg: 'linear-gradient(135deg,#123038,#0a1c20)', title: t('pd.mic.name'), sub: t('pd.mic.sub'), go: () => navigate('/micro'), quiz: () => navigate('/micro?tab=quiz'), quizLabel: t('pd.mic.quiz'), isNew: true, p: micro, rank: mRank },
+    { k: 'ap1', icon: '🦴', bg: 'linear-gradient(135deg,#3a2a12,#1f170b)', title: t('pd.anat.name1'), sub: t('pd.anat.sub1'), go: () => navigate('/anatomy?c=ap1'), p: anat('ap1'), rank: aRank },
+    { k: 'ap2', icon: '🫀', bg: 'linear-gradient(135deg,#3a1220,#200a12)', title: t('pd.anat.name2'), sub: t('pd.anat.sub2'), go: () => navigate('/anatomy?c=ap2'), p: anat('ap2'), rank: aRank },
+    { k: 'bot', icon: '🌿', bg: 'linear-gradient(135deg,#123a1c,#0a2010)', title: t('pd.bot.name'), sub: t('pd.bot.sub'), go: () => navigate('/botany'), quiz: () => navigate('/botany?tab=quiz'), quizLabel: t('pd.bot.quiz'), p: botany, rank: bRank },
+    { k: 'res', icon: '🔬', bg: 'linear-gradient(135deg,#1e1a3a,#100d20)', title: t('pd.res.name'), sub: t('pd.res.sub'), go: () => navigate('/research'), quiz: () => navigate('/research?tab=quiz'), quizLabel: t('pd.res.quiz'), p: research, rank: rRank },
+    { k: 'mic', icon: '🦠', bg: 'linear-gradient(135deg,#123038,#0a1c20)', title: t('pd.mic.name'), sub: t('pd.mic.sub'), go: () => navigate('/micro'), quiz: () => navigate('/micro?tab=quiz'), quizLabel: t('pd.mic.quiz'), p: micro, rank: mRank },
   ];
   // one colour per challenge (redesign 2026-11-18): yellow, green, blue
   const LOOK = {
@@ -487,7 +488,7 @@ const ChallengesPage = () => {
                     <b dir="ltr">{pct}%</b>
                   </div>
                   <div className="pd-hub-tx">
-                    <b>{it.title}{it.isNew && <span className="pd-hub-new">{t('pd.new')}</span>}</b>
+                    <b>{it.title}{isFresh(it.added) && <span className="pd-hub-new">{t('pd.new')}</span>}</b>
                     <small>{it.p ? <>⭐ <span dir="ltr">{it.p.s}/{it.p.max}</span>{(it.p.rank || it.rank) ? <> · {it.p.rank || it.rank}</> : null}</> : it.old ? it.old.line : it.sub}</small>
                   </div>
                   <span className="pd-hub-ic" aria-hidden="true">{it.icon}</span>

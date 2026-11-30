@@ -15,6 +15,7 @@ import PushPrompt from './PushPrompt';
 import ProgressTransfer from './ProgressTransfer';
 import { AccountChooser } from './AccountPanel';
 import { photoUrl } from '@/lib/leaderboard';
+import { isFresh } from '@/lib/fresh';
 import { useAccount, startAccountSync, accountsShown } from '@/lib/account';
 import MegaDuckGate, { megaDuckOpen } from './MegaDuckGate';
 
@@ -175,24 +176,24 @@ const Header = ({ onHomeClick }) => {
   const items = [
     { key: 'home', icon: '🏠', Icon: Home, label: <EditableText contentKey="header_nav_home" defaultText={t('common.home') || 'Home'} />, tip: t('common.home'), sub: t('pd.menu.homeSub'), to: '/', onClick: goHome, current: path === '/' && !['drugs', 'dose'].includes(sp.get('tab')) },
     // «دليل الأدوية» (2026-11-25): in the top links (desktop) and right under الرئيسية in the menu; on phones it is in «المزيد»
-    { key: 'drugs', icon: '📖', Icon: BookOpen, label: t('pd.drugs.menu'), tip: t('pd.drugs.menu'), sub: t('pd.drugs.menuSub'), to: '/?tab=drugs', current: path === '/drugs' || (path === '/' && sp.get('tab') === 'drugs'), isNew: true },
+    { key: 'drugs', icon: '📖', Icon: BookOpen, label: t('pd.drugs.menu'), tip: t('pd.drugs.menu'), sub: t('pd.drugs.menuSub'), to: '/?tab=drugs', current: path === '/drugs' || (path === '/' && sp.get('tab') === 'drugs') },
     // «حساب الجرعات» (2026-11-27): the home page's third tab
-    { key: 'dose', icon: '🧮', Icon: Calculator, label: language === 'en' ? 'Dose calculator' : 'حساب الجرعات', tip: language === 'en' ? 'Dose calculator' : 'حساب الجرعات', sub: language === 'en' ? "Children's syrup doses by age and weight" : 'جرعات شراب الأطفال حسب العمر والوزن', to: '/?tab=dose', current: path === '/' && sp.get('tab') === 'dose', isNew: true },
+    { key: 'dose', icon: '🧮', Icon: Calculator, label: language === 'en' ? 'Dose calculator' : 'حساب الجرعات', tip: language === 'en' ? 'Dose calculator' : 'حساب الجرعات', sub: language === 'en' ? "Children's syrup doses by age and weight" : 'جرعات شراب الأطفال حسب العمر والوزن', to: '/?tab=dose', current: path === '/' && sp.get('tab') === 'dose' },
     { key: 'browse', icon: '📚', Icon: Library, label: t('pd.menu.browse'), tip: t('pd.menu.browse'), sub: t('pd.menu.browseSub'), onClick: goBrowse },
     { key: 'favs', icon: '⭐', Icon: Star, label: t('pd.fav.title'), tip: t('pd.fav.title'), sub: favCount ? `${favCount} ${t('pd.fav.saved')}` : t('pd.fav.menuSub'), onClick: openFavs, count: favCount },
-    { key: 'challenges', icon: '🏆', Icon: Trophy, label: t('pd.menu.challenges'), tip: t('pd.menu.challenges'), sub: t('pd.menu.challengesSub'), onClick: openChallenge, current: ['/challenges', '/challenge', '/anatomy', '/botany', '/research', '/micro'].includes(path), isNew: true },
-    { key: 'games', icon: '🎮', Icon: Gamepad2, label: language === 'en' ? 'Games' : 'الألعاب', tip: language === 'en' ? 'Games' : 'الألعاب', sub: language === 'en' ? 'Daily drug puzzle and more' : 'دواء اليوم وألعاب صيدلة جديدة', to: '/games', current: GAME_PATHS.includes(path), isNew: true },
+    { key: 'challenges', icon: '🏆', Icon: Trophy, label: t('pd.menu.challenges'), tip: t('pd.menu.challenges'), sub: t('pd.menu.challengesSub'), onClick: openChallenge, current: ['/challenges', '/challenge', '/anatomy', '/botany', '/research', '/micro'].includes(path) },
+    { key: 'games', icon: '🎮', Icon: Gamepad2, label: language === 'en' ? 'Games' : 'الألعاب', tip: language === 'en' ? 'Games' : 'الألعاب', sub: language === 'en' ? 'Daily drug puzzle and more' : 'دواء اليوم وألعاب صيدلة جديدة', to: '/games', current: GAME_PATHS.includes(path) },
     { key: 'fun', icon: '💊', Icon: Pill, label: <EditableText contentKey="header_nav_fun" defaultText={t('common.fun') || 'Fun'} />, tip: t('common.fun'), sub: t('pd.menu.funSub'), to: '/fun', current: path === '/fun' },
     // 2026-11-26: Mega Duck (same conditions as the giant-duck button; the sheet explains them) and the leaderboard
     { key: 'mega', icon: '🦆', Icon: Bird, label: 'Mega Duck', tip: 'Mega Duck', sub: language === 'en' ? 'The big duck game' : 'لعبة البطة العملاقة', onClick: () => { setOpen(false); if (megaDuckOpen()) navigate('/mega-duck'); else setGateOpen(true); }, current: path.startsWith('/mega-duck') },
-    { key: 'lb', icon: '🥇', Icon: Medal, label: language === 'en' ? 'Leaderboard' : 'المتصدرين', tip: language === 'en' ? 'Leaderboard' : 'المتصدرين', sub: language === 'en' ? 'Mega Duck and the pharmacist game' : 'Mega Duck وأن تكون صيدلياً', to: '/leaderboard', current: path === '/leaderboard', isNew: true },
+    { key: 'lb', icon: '🥇', Icon: Medal, label: language === 'en' ? 'Leaderboard' : 'المتصدرين', tip: language === 'en' ? 'Leaderboard' : 'المتصدرين', sub: language === 'en' ? 'Mega Duck and the pharmacist game' : 'Mega Duck وأن تكون صيدلياً', to: '/leaderboard', current: path === '/leaderboard' },
     { key: 'dash', icon: '🎛️', Icon: LayoutDashboard, label: <EditableText contentKey="header_nav_dashboard" defaultText={t('common.dashboard') || 'Dashboard'} />, tip: t('common.dashboard'), sub: t('pd.menu.dashSub'), to: '/dashboard', current: path === '/dashboard' },
     // «حسابي» (2026-11-29): the site's own accounts, progress saved on every device
     ...(!acctShown ? [] : [{
       key: 'acct', icon: '👤', Icon: UserRound, onClick: () => { setOpen(false); navigate('/account'); },   // the «حسابي» page (2026-11-30)
       label: language === 'en' ? 'My account' : 'حسابي', tip: language === 'en' ? 'My account' : 'حسابي',
       sub: acct ? (language === 'en' ? `Signed in as ${acct.name}` : `داخل باسم ${acct.name}`) : (language === 'en' ? 'Your progress on all your devices' : 'تقدمك محفوظ على كل أجهزتك'),
-      isNew: true,
+      added: '2026-11-30',   // «جديد» for 2 days (src/lib/fresh.js)
     }]),
     { key: 'move', icon: '📲', Icon: Smartphone, label: language === 'en' ? 'Move my progress' : 'نقل تقدمي', tip: language === 'en' ? 'Move my progress' : 'نقل تقدمي', sub: language === 'en' ? 'Browser ⇄ app, all game progress' : 'بين المتصفح والتطبيق، تقدم كل الألعاب', onClick: () => { setOpen(false); setMoveOpen(true); } },
     // «🔔 الإشعارات»: opens the list (PushPanel); the sub line says whether they are on, the count is the unread ones
@@ -216,7 +217,7 @@ const Header = ({ onHomeClick }) => {
       <>
         <span className="mm-ic" aria-hidden="true">{it.Icon ? <it.Icon size={20} strokeWidth={2.1} /> : it.icon}</span>
         <span className="sm-tx"><b>{it.label}</b><small>{it.sub}</small></span>
-        {it.isNew && <span className="mm-badge">{t('pd.new')}</span>}
+        {isFresh(it.added) && <span className="mm-badge">{t('pd.new')}</span>}
         {it.count ? <span className="mm-count">{it.count}</span> : null}
       </>
     );
