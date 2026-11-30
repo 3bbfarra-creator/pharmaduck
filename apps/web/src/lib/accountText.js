@@ -92,6 +92,14 @@ export const CSS = `
 .ac-page-head b{font-size:20px!important;font-weight:800!important}
 .ac-page .pd .ac-av,.pd.ac-page .ac-av{width:64px;height:64px;font-size:32px}
 .ac-ranks{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ac-favs{border-radius:16px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);overflow:hidden}
+.pd .ac-favs-btn{width:100%;display:flex;align-items:center;gap:12px;padding:12px 14px;text-align:start;color:inherit;background:transparent}
+.ac-favs-ic{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:20px;background:rgba(250,204,21,.14)}
+.ac-favs-tx{flex:1;min-width:0;display:flex;flex-direction:column}.ac-favs-tx b{font-size:15px}.ac-favs-tx small{font-size:12.5px;opacity:.7}
+.ac-favs-ch{flex:none;font-size:16px;opacity:.7;transition:transform .25s ease}.ac-favs-ch.on{transform:rotate(180deg)}
+.ac-favs-list{padding:0 10px 12px;max-height:60vh;overflow:auto;animation:acDrop .25s ease both}
+@keyframes acDrop{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+html.pd-light .ac-favs{background:#f6faf8;border-color:rgba(11,42,28,.1)}
 .pd .ac-rank{display:flex;flex-direction:column;gap:2px;padding:12px;border-radius:16px;text-align:start;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);color:inherit;text-decoration:none}
 .ac-rank small{font-size:12px;opacity:.7}.ac-rank b{font-size:22px;font-weight:800;color:#facc15}.ac-rank span{font-size:12.5px;opacity:.85}
 html.pd-light .pd .ac-rank{background:#f6faf8;border-color:rgba(11,42,28,.1)}html.pd-light .ac-rank b{color:#b45309}

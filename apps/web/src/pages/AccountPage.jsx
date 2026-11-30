@@ -5,6 +5,7 @@ import { useLanguage } from '@/hooks/useLanguage.jsx';
 import AccountPanel from '@/components/AccountPanel';
 import { useAccount } from '@/lib/account';
 import { fetchBoard } from '@/lib/leaderboard';
+import { FavoritesList, useFavCount } from '@/components/FileCard';
 
 /* «حسابي» as a page (2026-11-30, owner's request): opened from the picture at the top of the menu or the menu item.
    The account window's content (components/AccountPanel.jsx, page mode), plus the account's places on the leaderboard. */
@@ -32,6 +33,22 @@ function Ranks({ en }) {
   );
 }
 
+// «المفضلة» (2026-11-30, owner's request): tap the star row and the starred files drop down under it
+function FavsDrop({ en }) {
+  const [open, setOpen] = useState(false);
+  const n = useFavCount();
+  return (
+    <div className="ac-favs">
+      <button type="button" className="ac-favs-btn" onClick={() => setOpen(!open)} aria-expanded={open}>
+        <span className="ac-favs-ic" aria-hidden="true">⭐</span>
+        <span className="ac-favs-tx"><b>{en ? 'Favorites' : 'المفضلة'}</b><small>{n ? `${n} ${en ? 'saved files' : 'ملف محفوظ'}` : (en ? 'No starred files yet' : 'لسا ما في ملفات بالمفضلة')}</small></span>
+        <span className={`ac-favs-ch${open ? ' on' : ''}`} aria-hidden="true">▾</span>
+      </button>
+      {open && <div className="ac-favs-list"><FavoritesList compact /></div>}
+    </div>
+  );
+}
+
 export default function AccountPage() {
   const { language } = useLanguage();
   const en = language === 'en';
@@ -40,7 +57,7 @@ export default function AccountPage() {
   return (
     <>
       <Helmet><title>{(en ? 'My account' : 'حسابي') + ' | PharmaDuck'}</title></Helmet>
-      <AccountPanel page onClose={() => navigate(-1)} extra={acct ? <Ranks en={en} /> : null} />
+      <AccountPanel page onClose={() => navigate(-1)} extra={acct ? <><Ranks en={en} /><FavsDrop en={en} /></> : null} />
     </>
   );
 }
