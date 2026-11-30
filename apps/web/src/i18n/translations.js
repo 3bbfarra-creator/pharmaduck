@@ -184,7 +184,7 @@ export const translations = {
         filesN: 'ملفات', tapPreview: 'اضغط للمعاينة', download: 'تحميل', openNew: 'افتح بنافذة جديدة', close: 'إغلاق', preview: 'معاينة الملف',
         noPreview: 'ما في معاينة مباشرة لهذا الملف', noPreviewSub: 'نزّله وافتحه على جهازك، أو افتحه بنافذة جديدة.', hubSub: 'راجع واهزم الزعماء، والنجوم بتتجمع هون.',
         next: 'الجاي', start: 'ابدأ', share: 'شارك' },
-      splash: { ask: 'شو اسمك يا [دكتور|دكتورة]؟', male: 'دكتور', female: 'دكتورة', genderLabel: 'دكتور ولا دكتورة؟', placeholder: 'اسمك', start: 'ابدأ الدراسة', welcome: 'أهلاً يا {dr} 👋', note: 'بنحفظه على جهازك بس، وبتقدر تغيّره من القائمة' },
+      splash: { ask: 'شو اسمك يا [دكتور|دكتورة]؟', male: 'دكتور', female: 'دكتورة', genderLabel: 'دكتور ولا دكتورة؟', placeholder: 'اسمك', start: 'ابدأ الدراسة', welcome: 'أهلاً يا {dr} 👋', haveAcct: 'عندك حساب؟', signIn: 'سجّل دخول', note: 'بنحفظه على جهازك بس، وبتقدر تغيّره من القائمة' },
       fav: {
         title: 'المفضلة', add: 'أضف للمفضلة', remove: 'شيل من المفضلة', added: 'انضاف للمفضلة ⭐', removed: 'انشال من المفضلة',
         saved: 'ملف محفوظ', menuSub: 'ملفاتك المحفوظة', deviceNote: 'المفضلة محفوظة على هذا الجهاز بس.',
@@ -408,7 +408,7 @@ export const translations = {
         filesN: 'files', tapPreview: 'tap to preview', download: 'Download', openNew: 'Open in a new tab', close: 'Close', preview: 'File preview',
         noPreview: 'No direct preview for this file', noPreviewSub: 'Download it and open it on your device, or open it in a new tab.', hubSub: 'Review, beat the bosses and collect your stars here.',
         next: 'Next', start: 'Start', share: 'Share' },
-      splash: { ask: "What's your name, doctor?", male: 'Male', female: 'Female', genderLabel: 'Male or female?', placeholder: 'Your name', start: 'Start studying', welcome: 'Welcome, {dr} 👋', note: 'Saved on this device only. You can change it from the menu.' },
+      splash: { ask: "What's your name, doctor?", male: 'Male', female: 'Female', genderLabel: 'Male or female?', placeholder: 'Your name', start: 'Start studying', welcome: 'Welcome, {dr} 👋', haveAcct: 'Have an account?', signIn: 'Sign in', note: 'Saved on this device only. You can change it from the menu.' },
       fav: {
         title: 'Favorites', add: 'Add to favorites', remove: 'Remove from favorites', added: 'Added to favorites ⭐', removed: 'Removed from favorites',
         saved: 'saved files', menuSub: 'Your saved files', deviceNote: 'Favorites are saved on this device only.',

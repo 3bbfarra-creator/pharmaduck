@@ -816,6 +816,8 @@ html[dir="ltr"] .pd .pd-morph button { padding: 0 8px 0 18px; }
 .pd-morph-tx { flex: 1; display: flex; justify-content: center; font-size: 16px; font-weight: 600; white-space: nowrap; }
 .pd-morph-tx .pd-w { animation-duration: .6s; background: none; color: #E8F5EE; -webkit-background-clip: border-box; background-clip: border-box; }
 .pd-splash-free { font-size: 13.5px; color: #a7f3d0; }
+.pd-splash-acct { background: none; border: 0; padding: 6px 10px; font: inherit; font-size: 13.5px; cursor: pointer; }
+.pd-splash-acct u { text-underline-offset: 3px; font-weight: 700; }
 @media (max-height: 700px) { .pd-splash-duck { height: 130px; } .pd-h1.big { font-size: 34px; } .pd-lead { display: none; } }
 
 /* home */

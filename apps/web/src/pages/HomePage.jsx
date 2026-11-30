@@ -27,6 +27,7 @@ import PushBell from '@/components/PushBell';
 import { readGender, saveGender, drTitle } from '@/lib/gender';
 import { findBySlug, slugPath } from '@/lib/shareSlugs';
 import { Words, BookLogo, ArrowFwd, ArrowBack } from '@/components/PdUi';
+import { accountsShown, currentAccount } from '@/lib/account';
 // home tabs (2026-11-27): the drug guide and the dose calculator load only when their tab opens
 const DrugsPage = React.lazy(() => import('@/pages/DrugsPage.jsx'));
 const DoseCalculator = React.lazy(() => import('@/components/DoseCalculator.jsx'));
@@ -664,6 +665,14 @@ const PdSplash = ({ onDone }) => {
   const [leaving, setLeaving] = useState(false);
   const [pill, setPill] = useState(reducedMotion);
   const known = !!name;
+  const navigate = useNavigate();
+  // «عندك حساب؟ سجّل دخول» (2026-11-30): someone with an account skips the name and signs in on /account
+  const [showAcct] = useState(() => { try { return accountsShown() && !currentAccount(); } catch { return false; } });
+  const toAccount = () => {
+    try { sessionStorage.setItem('pdx_splash_seen', '1'); } catch { /* storage may be blocked */ }
+    onDone();
+    navigate('/account');
+  };
 
   useEffect(() => {
     window.pdSplashOn = true;
@@ -753,7 +762,11 @@ const PdSplash = ({ onDone }) => {
               {pill && <><span className="pd-morph-tx"><Words parts={[{ text: t('pd.splash.start') }]} start={0.1} step={0.12} /></span><ArrowFwd /></>}
             </button>
           </div>
-          <small className="pd-splash-free fd" style={{ animationDelay: '2s' }}>{t('pd.r3.free')}</small>
+          {showAcct && (
+            <button type="button" className="pd-splash-free pd-splash-acct fd" style={{ animationDelay: '2s' }} onClick={toAccount}>
+              {t('pd.splash.haveAcct')} <u>{t('pd.splash.signIn')}</u>
+            </button>
+          )}
           {!known && <small className="pd-splash-note">{t('pd.splash.note')}</small>}
         </form>
       </div>
