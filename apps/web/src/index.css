@@ -1687,7 +1687,9 @@ html.pd-light .pd .gt { background: rgba(255,255,255,.55); border-color: rgba(25
 html.pd-light .pd .gt::before { background: linear-gradient(180deg, #1a211d, #0b100d); box-shadow: 0 8px 18px -8px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.12); }
 html.pd-light .pd .gt.gt .pd-top-link.pd-top-link, html.pd-light .pd .gt.gt > button { color: #2b3a32 !important; }
 html.pd-light .pd .gt.gt .pd-top-link.pd-top-link:hover, html.pd-light .pd .gt.gt > button:hover { color: #000 !important; }
-html.pd-light .pd .gt.gt .pd-top-link.pd-top-link.on, html.pd-light .pd .gt.gt > button.on, html.pd-light .pd .gt.gt > button[aria-selected="true"], html.pd-light .pd .gt.gt .pd-top-link.pd-top-link[aria-current="page"] { color: #fff !important; }
+html.pd-light .pd .gt.gt.gt-ready .pd-top-link.pd-top-link.on, html.pd-light .pd .gt.gt.gt-ready > button.on, html.pd-light .pd .gt.gt.gt-ready > button[aria-selected="true"], html.pd-light .pd .gt.gt.gt-ready .pd-top-link.pd-top-link[aria-current="page"] { color: #fff !important; }
+/* (2026-11-30) no pill yet (not measured, or hidden): the active tab stays dark and readable on the light bar */
+html.pd-light .pd .gt.gt:not(.gt-ready) .pd-top-link.pd-top-link.on, html.pd-light .pd .gt.gt:not(.gt-ready) .pd-top-link.pd-top-link[aria-current="page"] { color: #0b6b47 !important; font-weight: 700; }
 /* the progress-transfer sheet sits outside .pd */
 .pt-tabs.gt { position: relative; isolation: isolate; gap: 2px; padding: 5px; background: rgba(255,255,255,.09); border: 1px solid rgba(255,255,255,.16); box-shadow: inset 0 1px 0 rgba(255,255,255,.3); }
 .pt-tabs.gt::before { content: ''; position: absolute; left: 0; top: 0; z-index: -1; width: var(--gw, 0); height: var(--gh, 0); transform: translate(var(--gx, 0), var(--gy, 0)); border-radius: 999px; opacity: 0; background: linear-gradient(180deg, #14231b, #07100b); box-shadow: 0 0 0 1px rgba(110,231,183,.4), 0 8px 18px -8px rgba(0,0,0,.7); transition: transform .55s cubic-bezier(.34,1.5,.5,1), width .55s cubic-bezier(.34,1.5,.5,1), opacity .25s; }

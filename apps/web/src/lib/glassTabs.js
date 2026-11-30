@@ -36,7 +36,10 @@ export function initGlassTabs() {
   const touchesBar = (m) => (m.type === 'attributes'
     ? !!(m.target.closest && m.target.closest(SELECTORS))
     : [...m.addedNodes].some((n) => n.nodeType === 1 && (n.matches(SELECTORS) || n.closest(SELECTORS) || n.querySelector(SELECTORS))));
-  new MutationObserver((muts) => { if (!window.pdPause && muts.some(touchesBar)) queue(); })
+  // (2026-11-30) a page that is itself a game (/fun) keeps pdPause on while the top bar is still shown: the active tab
+  // changing (class / aria-current on a bar) is always measured, or the pill stayed under the page you came from and,
+  // in light mode, the active tab's white text disappeared on the light bar. Added nodes still wait while paused.
+  new MutationObserver((muts) => { if (muts.some((m) => (m.type === 'attributes' || !window.pdPause) && touchesBar(m))) queue(); })
     .observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'aria-selected', 'aria-current'] });
   window.addEventListener('pd:power', () => { if (!window.pdPause) queue(); });
   window.addEventListener('resize', queue);
