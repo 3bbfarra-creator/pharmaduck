@@ -103,3 +103,17 @@ CREATE TABLE IF NOT EXISTS auth_tries (
   n     INTEGER NOT NULL,
   since INTEGER NOT NULL
 );
+
+-- (2026-11-29) an account's profile picture (one of AVATARS in src/account.js)
+CREATE TABLE IF NOT EXISTS acct_profile (
+  account TEXT PRIMARY KEY,
+  avatar  TEXT NOT NULL DEFAULT ''
+);
+-- leaderboard rows that belong to a signed-in account: shown with the account's name (✓) and picture
+CREATE TABLE IF NOT EXISTS lb_names (
+  id      TEXT PRIMARY KEY,
+  account TEXT NOT NULL,
+  name    TEXT NOT NULL,
+  avatar  TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS lb_names_account ON lb_names (account);

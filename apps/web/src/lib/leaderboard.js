@@ -54,19 +54,23 @@ export function pharmacistStats() {
   return { texts, clicks, ach, rare };
 }
 
+// signed in to «حسابي» (src/lib/account.js): the board shows the account's name and picture, one row per account
+const authToken = () => { try { return (JSON.parse(localStorage.getItem('pd_auth_session') || 'null') || {}).token || ''; } catch { return ''; } };
+
 let lastSent = 0;
-export async function submitScores(charLabel) {
+export async function submitScores(charLabel, force = false) {
   if (!URL_BASE) return;
   const now = Date.now();
-  if (now - lastSent < 20000) return;   // the server also ignores repeats within 15 s
+  if (now - lastSent < 20000 && !force) return;   // the server also ignores repeats within 15 s (scores; names update anyway)
   const md = megaStats(read('mega_duck_save_v1', null));
   const ph = pharmacistStats();
   if ((!md || (!md.score && !md.stage)) && !ph.texts && !ph.clicks) return;   // never played: stay off the board
   const id = deviceId();
   if (!id) return;
   lastSent = now;
+  const token = authToken();
   const body = {
-    id, name: readRaw('pdx_name').trim(), gender: readRaw('pdx_gender'),
+    id, name: readRaw('pdx_name').trim(), gender: readRaw('pdx_gender'), token: token || undefined,
     md: md ? { score: md.score, stage: md.stage, char: charLabel ? charLabel(md.charId) : md.charId } : {},
     ph,
   };
@@ -77,7 +81,7 @@ export async function submitScores(charLabel) {
 
 export async function fetchBoard(board, period) {
   if (!URL_BASE) throw new Error('off');
-  const r = await fetch(`${URL_BASE}/lb/top`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ board, period, id: deviceId() }) });
+  const r = await fetch(`${URL_BASE}/lb/top`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ board, period, id: deviceId(), token: authToken() || undefined }) });
   if (!r.ok) throw new Error('lb ' + r.status);
   return r.json();
 }
@@ -87,13 +91,15 @@ export async function fetchBoard(board, period) {
 export function startLeaderboardSync() {
   if (!URL_BASE || typeof window === 'undefined' || window.__pdLb) return;
   window.__pdLb = true;
-  const send = () => {
+  const send = (force) => {
     if (!navigator.onLine) return;
+    force = force === true;
     import('@/pages/game/data/gameData.js')
-      .then((m) => submitScores((id) => { const c = m.getCharacter(id); return c ? `${c.emoji} ${c.name}` : ''; }))
-      .catch(() => submitScores());
+      .then((m) => submitScores((id) => { const c = m.getCharacter(id); return c ? `${c.emoji} ${c.name}` : ''; }, force))
+      .catch(() => submitScores(undefined, force));
   };
   setTimeout(send, 6000);
   document.addEventListener('visibilitychange', () => { if (document.hidden) send(); });
-  window.addEventListener('pd:lb-send', send);   // a game just saved new progress
+  window.addEventListener('pd:lb-send', () => send());   // a game just saved new progress
+  window.addEventListener('pd:lb-name', () => send(true));   // signed in, or a new account picture: show it now
 }

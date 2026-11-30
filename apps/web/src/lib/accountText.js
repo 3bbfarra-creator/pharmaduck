@@ -20,6 +20,7 @@ export const TX = {
     recDone: 'حفظته ✓', copy: 'انسخ', copied: '✓ انسخ',
     confirmTitle: 'أكّد إيميلك', confirmHelp: (e) => `بعتنالك كود على ${e}. اكتبه هون (شوف السبام إذا ما لقيته).`, confirm: 'أكّد', later: 'بعدين', resend: 'ابعت الكود مرة ثانية',
     // signed in
+    avatar: 'صورتك', avatarHint: 'اختار صورة بتظهر جنب اسمك بلوحة المتصدرين:', avatarNone: 'بدون',
     hello: (n) => `أهلاً ${n} 👋`, synced: 'تقدمك محفوظ على الحساب ✓', syncing: 'عم نحفظ…', offline: 'ما في نت، رح نحفظ لما يرجع', savedNow: 'هلأ',
     onDevice: 'المحفوظ من هالجهاز:', nothing: 'لسا ما في تقدم بالألعاب.',
     emailNone: 'ما في إيميل بالحساب. ضيف واحد عشان لو نسيت كلمة السر:', emailAdd: 'ضيف الإيميل', emailOk: (e) => `✓ ${e}`, emailWait: (e) => `${e} · لسا مش مؤكّد`,
@@ -53,6 +54,7 @@ export const TX = {
     recTitle: 'Save your recovery code', recHelp: "If you forget your password, this code is the only way back into your account. Screenshot or copy it and keep it safe. We can't show it again.",
     recDone: 'I saved it ✓', copy: 'Copy', copied: '✓ Copied',
     confirmTitle: 'Confirm your email', confirmHelp: (e) => `We sent a code to ${e}. Type it here (check spam if you can't find it).`, confirm: 'Confirm', later: 'Later', resend: 'Send the code again',
+    avatar: 'Your picture', avatarHint: 'Pick a picture to show next to your name on the leaderboard:', avatarNone: 'None',
     hello: (n) => `Hi ${n} 👋`, synced: 'Your progress is saved to your account ✓', syncing: 'Saving…', offline: "No internet, we'll save when it's back", savedNow: 'now',
     onDevice: 'Saved from this device:', nothing: 'No game progress yet.',
     emailNone: 'No email on the account. Add one in case you forget your password:', emailAdd: 'Add email', emailOk: (e) => `✓ ${e}`, emailWait: (e) => `${e} · not confirmed yet`,
@@ -84,6 +86,14 @@ export const CSS = `
 .pd .ac-link{align-self:flex-start;font-size:13.5px;font-weight:600;color:#34d399;padding:4px 0}
 .ac-box{padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);display:flex;flex-direction:column;gap:8px;font-size:14px}
 .ac-hi{font-size:18px;font-weight:800;margin:0}
+.ac-me{display:flex;align-items:center;gap:12px}
+.pd .ac-av{position:relative;flex:none;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-size:26px;font-weight:800;color:#34d399;background:rgba(52,211,153,.12);border:2px solid rgba(52,211,153,.45)}
+.ac-av i{position:absolute;bottom:-2px;inset-inline-end:-2px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-style:normal;color:#052e1c;background:#34d399}
+.ac-avs{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.pd .ac-avs button{height:44px;border-radius:12px;font-size:22px;background:rgba(255,255,255,.05);border:1.5px solid transparent}
+.pd .ac-avs button.on{border-color:#34d399;background:rgba(52,211,153,.14)}
+.pd .ac-avs .ac-none{grid-column:span 6;font-size:13px;height:36px}
+html.pd-light .pd .ac-av{color:#0f8a5f}html.pd-light .pd .ac-avs button{background:#fff;border-color:rgba(11,42,28,.08)}html.pd-light .pd .ac-avs button.on{border-color:#0f8a5f}
 .ac-st{font-size:13px;opacity:.8;margin:0}.ac-st.ok{color:#34d399;opacity:1}
 .ac-sec summary{cursor:pointer;font-size:14px;font-weight:600;padding:6px 0;list-style:none}
 .ac-sec summary::-webkit-details-marker{display:none}.ac-sec summary::before{content:'▸ ';opacity:.6}.ac-sec[open] summary::before{content:'▾ '}

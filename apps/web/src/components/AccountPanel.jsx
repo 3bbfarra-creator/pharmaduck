@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { useLanguage } from '@/hooks/useLanguage.jsx';
 import {
   useAccount, useSyncState, syncNow, signUp, signIn, signOut, startReset, finishReset, recoverWithCode, setEmail, confirmEmail,
-  newRecoveryCode, changePassword, deleteAccount, nameProblem, accountSnapshot, resolveChoice, cancelChoice,
+  newRecoveryCode, changePassword, deleteAccount, nameProblem, accountSnapshot, resolveChoice, cancelChoice, AVATARS, setAvatar,
 } from '@/lib/account';
 import { summary } from '@/lib/progressTransfer';
 import { TX, CSS } from '@/lib/accountText';
@@ -69,7 +69,8 @@ export default function AccountPanel({ open, onClose }) {
   const [fMode, setFMode] = useState('email');     // forgot: email | rec
   const [fSent, setFSent] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [mailSent, setMailSent] = useState(false);   // a confirm code went out at sign-up (no code = emails are off)
+  const [mailSent, setMailSent] = useState(false);
+  const [pick, setPick] = useState(false);          // the picture grid is open   // a confirm code went out at sign-up (no code = emails are off)
   const set = (k) => (v) => { setF((o) => ({ ...o, [k]: v })); setMsg(null); };
 
   useEffect(() => {
@@ -202,8 +203,28 @@ export default function AccountPanel({ open, onClose }) {
   return (
     <Sheet t={t} language={language} onClose={onClose} title={t.title} sub={t.sub}>
       <div className="ac-box">
-        <p className="ac-hi" dir="auto">{t.hello(acct.name)}</p>
-        <p className={`ac-st${st.state === 'ok' ? ' ok' : ''}`}>{st.state === 'syncing' ? t.syncing : st.state === 'offline' ? t.offline : t.synced}</p>
+        <div className="ac-me">
+          <button type="button" className="ac-av" onClick={() => setPick(!pick)} aria-expanded={pick} aria-label={t.avatar}>
+            {acct.avatar || [...acct.name][0]}<i aria-hidden="true">✎</i>
+          </button>
+          <div style={{ minWidth: 0 }}>
+            <p className="ac-hi" dir="auto">{t.hello(acct.name)}</p>
+            <p className={`ac-st${st.state === 'ok' ? ' ok' : ''}`}>{st.state === 'syncing' ? t.syncing : st.state === 'offline' ? t.offline : t.synced}</p>
+          </div>
+        </div>
+        {pick && (
+          <>
+            <small style={{ fontSize: 12.5, opacity: 0.75 }}>{t.avatarHint}</small>
+            <div className="ac-avs" role="radiogroup" aria-label={t.avatar}>
+              {AVATARS.map((a) => (
+                <button key={a} type="button" role="radio" aria-checked={acct.avatar === a} className={acct.avatar === a ? 'on' : ''} disabled={busy}
+                  onClick={() => run(async () => { await setAvatar(a); setPick(false); })}>{a}</button>
+              ))}
+              <button type="button" role="radio" aria-checked={!acct.avatar} className={`ac-none${!acct.avatar ? ' on' : ''}`} disabled={busy}
+                onClick={() => run(async () => { await setAvatar(''); setPick(false); })}>{t.avatarNone}</button>
+            </div>
+          </>
+        )}
       </div>
       <b style={{ fontSize: 14 }}>{t.onDevice}</b>
       {lines.length ? <ul className="pt-list">{lines.map((x) => <li key={x}>{x}</li>)}</ul> : <p className="pt-help">{t.nothing}</p>}

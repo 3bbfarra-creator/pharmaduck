@@ -80,8 +80,10 @@ let status = { state: 'idle', at: 0 };   // idle | syncing | ok | offline (a new
 const setStatus = (state) => { if (state !== status.state) { status = { state, at: state === 'ok' ? Date.now() : status.at }; emit(); } };
 export const useSyncState = () => useSyncExternalStore(subscribe, () => status, () => status);
 
+const lbSend = () => { try { window.dispatchEvent(new Event('pd:lb-name')); } catch (e) { /* ignore */ } };   // leaderboard name/picture
 function keepSession(r) {
-  setMe({ token: r.token, name: r.name, email: r.email || '', emailOk: !!r.emailOk });
+  setMe({ token: r.token, name: r.name, email: r.email || '', emailOk: !!r.emailOk, avatar: r.avatar || '' });
+  lbSend();
 }
 function signedOut() {
   setMe(null); write(SYNC_KEY, null); setStatus('idle');
@@ -154,7 +156,7 @@ export async function syncNow({ leaving = false } = {}) {
     }
     setStatus('syncing');
     const info = await post('/acct/me', { token: me.token });
-    if (info.name !== me.name || info.emailOk !== me.emailOk || info.email !== me.email) setMe({ ...me, name: info.name, email: info.email, emailOk: info.emailOk });
+    if (info.name !== me.name || info.emailOk !== me.emailOk || info.email !== me.email || (info.avatar || '') !== (me.avatar || '')) setMe({ ...me, name: info.name, email: info.email, emailOk: info.emailOk, avatar: info.avatar || '' });
     if (info.ver > sync.ver) {
       const srv = await loadAccount();
       if (!changed) {
@@ -219,6 +221,13 @@ export async function recoverWithCode({ name, recovery, password }) {
   const r = await post('/acct/recover', { name, recovery, password });
   keepSession(r); write(SYNC_KEY, null);
   return r;   // the new recovery code is shown first; syncNow() runs after «حفظته»
+}
+// profile picture (2026-11-29): shown by the name on the leaderboard. Same list in workers/transfer/src/account.js.
+export const AVATARS = ['🦆', '🐥', '🐣', '🦉', '🦊', '🐱', '🐶', '🐼', '🐨', '🐸', '🐵', '🦁', '🐯', '🐰', '🐻', '🐧', '🦄', '🐢', '💊', '🧪', '🩺', '🧬', '🔬', '🧑‍⚕️'];
+export async function setAvatar(avatar) {
+  const r = await post('/acct/profile', { token: me.token, avatar });
+  setMe({ ...me, avatar: r.avatar || '' });
+  lbSend();
 }
 export async function setEmail(email) {
   const r = await post('/acct/email', { token: me.token, email });

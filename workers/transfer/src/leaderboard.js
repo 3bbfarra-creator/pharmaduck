@@ -1,8 +1,12 @@
 // Leaderboard for pharmaduck.com (2026-11-26): Mega Duck and «أن تكون صيدلياً», this week and all time.
+// (2026-11-29) A signed-in device also sends its account token: its row then shows the account's name (with ✓) and
+// picture, from lb_names. Scores are never changed by this.
 //   POST /lb/submit {id, name, gender, md:{score, stage, char}, ph:{texts, clicks, ach, rare}} → {ok}
 //   POST /lb/top    {board: 'md'|'texts'|'clicks'|'ach', period: 'week'|'all', id}       → {rows, me, total, weekEnds}
 // The site sends absolute values (what the device already has), so sending again is harmless and offline play is
 // counted the next time the device is online. Ids never leave the server.
+
+import { accountOf } from './account.js';
 
 const WEEK = 7 * 24 * 3600 * 1000;
 const SHIFT = 2 * 3600 * 1000 - 2 * 24 * 3600 * 1000;   // weeks start Saturday 00:00 Palestine time (UTC+2)
@@ -17,11 +21,37 @@ const BOARDS = {
 };
 const int = (v, max) => Math.max(0, Math.min(max, Math.floor(Number(v) || 0)));
 const txt = (v, max) => String(v || '').replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, max);
-const cleanName = (v) => txt(v, 18).replace(/https?:\/\/\S+|www\.\S+/gi, '').trim();
+const cleanName = (v) => txt(v, 18).replace(/https?:\/\/\S+|www\.\S+/gi, '').replace(/[✓✔☑✅]/g, '').trim();   // ✓ is only for real accounts
+
+// One row per account: the first leaderboard id an account sent with becomes its row. Another device of the same
+// account (before it took the account's progress, it had its own id) is pointed at that row, and a separate row it
+// already had is folded in (best values kept) and removed, so a student never shows twice.
+async function rowFor(env, body, now, id) {
+  if (!body || !body.token) return id;
+  let a = null;
+  try { a = await accountOf(env, body.token, now); } catch (e) { return id; }   // accounts not set up
+  if (!a) return id;
+  const link = await env.DB.prepare('SELECT id FROM lb_names WHERE account = ? ORDER BY rowid LIMIT 1').bind(a.id).first();
+  const cid = link ? link.id : id;
+  await env.DB.prepare('INSERT INTO lb_names (id, account, name, avatar) VALUES (?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET account = excluded.account, name = excluded.name, avatar = excluded.avatar')
+    .bind(cid, a.id, a.display, a.avatar || '').run();
+  if (cid !== id) {
+    const dev = await env.DB.prepare('SELECT md_score, md_stage, ph_texts, ph_clicks, ph_ach FROM lb_players WHERE id = ?').bind(id).first();
+    if (dev) {
+      await env.DB.prepare(`UPDATE lb_players SET md_score = MAX(md_score, ?), md_stage = MAX(md_stage, ?), ph_texts = MAX(ph_texts, ?),
+          ph_clicks = MAX(ph_clicks, ?), ph_ach = MAX(ph_ach, ?) WHERE id = ?`)
+        .bind(dev.md_score, dev.md_stage, dev.ph_texts, dev.ph_clicks, dev.ph_ach, cid).run();
+      await env.DB.prepare('DELETE FROM lb_players WHERE id = ?').bind(id).run();
+    }
+    await env.DB.prepare('DELETE FROM lb_names WHERE id = ?').bind(id).run();
+  }
+  return cid;
+}
 
 export async function lbSubmit(body, env, now) {
-  const id = String((body && body.id) || '');
+  let id = String((body && body.id) || '');
   if (!/^[a-z0-9]{16,40}$/.test(id)) return [400, { error: 'bad' }];
+  id = await rowFor(env, body, now, id);   // a signed-in account: its own row, name and picture
   const md = body.md || {}, ph = body.ph || {};
   const v = {
     name: cleanName(body.name), gender: body.gender === 'f' ? 'f' : (body.gender === 'm' ? 'm' : ''),
@@ -57,11 +87,14 @@ export async function lbTop(body, env, now) {
   const b = BOARDS[body && body.board];
   if (!b) return [400, { error: 'bad' }];
   const week = weekOf(now);
+  let id = String((body && body.id) || '');
+  if (/^[a-z0-9]{16,40}$/.test(id)) id = await rowFor(env, body, now, id);   // a signed-in account: its row
   const val = body.period === 'week' ? `(CASE WHEN week = ${week} THEN ${b.col} - ${b.base} ELSE 0 END)` : b.col;
   const extra = 'name, gender, md_stage, md_char, ph_rare';
-  const top = await env.DB.prepare(`SELECT id, ${extra}, ${val} AS v FROM lb_players WHERE ${val} > 0 ORDER BY v DESC, updated ASC LIMIT 20`).all();
+  // an account's name and picture replace the device's name (lb_names)
+  const top = await env.DB.prepare(`SELECT p.id, COALESCE(n.name, p.name) AS name, p.gender, p.md_stage, p.md_char, p.ph_rare, n.avatar AS avatar, n.id IS NOT NULL AS acct, ${val} AS v
+    FROM lb_players p LEFT JOIN lb_names n ON n.id = p.id WHERE ${val} > 0 ORDER BY v DESC, p.updated ASC LIMIT 20`).all();
   const total = await env.DB.prepare(`SELECT COUNT(*) AS c FROM lb_players WHERE ${val} > 0`).first();
-  const id = String((body && body.id) || '');
   let me = null;
   if (/^[a-z0-9]{16,40}$/.test(id)) {
     const mine = await env.DB.prepare(`SELECT ${extra}, ${val} AS v FROM lb_players WHERE id = ?`).bind(id).first();
@@ -70,6 +103,6 @@ export async function lbTop(body, env, now) {
       me = { v: mine.v, rank: mine.v > 0 ? (above.c || 0) + 1 : null, gap: above.c ? above.next - mine.v : 0 };
     }
   }
-  const rows = (top.results || []).map((r) => ({ name: r.name, gender: r.gender, v: r.v, stage: r.md_stage, char: r.md_char, rare: r.ph_rare, me: r.id === id }));
+  const rows = (top.results || []).map((r) => ({ name: r.name, gender: r.gender, v: r.v, stage: r.md_stage, char: r.md_char, rare: r.ph_rare, me: r.id === id, avatar: r.avatar || '', acct: !!r.acct }));
   return [200, { rows, me, total: (total && total.c) || 0, weekEnds: weekEnd(week) }];
 }

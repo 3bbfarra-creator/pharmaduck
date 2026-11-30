@@ -13,8 +13,9 @@ const V = (n) => `var(--lb-${n})`;
 const T = { bg: V('bg'), card: V('card'), line: V('line'), gold: V('acc'), btn: V('btn'), text: V('text'), muted: V('muted'), meBg: V('me-bg'), meLine: V('me-line'), ink: V('ink') };
 const PH_BOARDS = [['texts', 'النصوص', 'نص'], ['clicks', 'النقرات', 'نقرة'], ['ach', 'الإنجازات', 'إنجاز']];
 const fmt = (n) => Number(n || 0).toLocaleString('en-US');
-const nameOf = (r) => (r.name ? r.name : (r.gender === 'f' ? 'دكتورة بلا اسم' : 'دكتور بلا اسم'));
-const initial = (r) => (r.name ? [...r.name][0] : '؟');
+// (2026-11-29) rows of signed-in «حسابي» accounts carry the account's name (✓: the name is really theirs) and picture
+const nameOf = (r) => (r.name ? r.name : (r.gender === 'f' ? 'دكتورة بلا اسم' : 'دكتور بلا اسم')) + (r.acct ? ' ✓' : '');
+const initial = (r) => r.avatar || (r.name ? [...r.name][0] : '؟');
 const charLabel = (id) => { const c = getCharacter(id); return c ? `${c.emoji} ${c.name}` : ''; };
 
 const Crown = ({ color, size = 30 }) => (

@@ -158,9 +158,23 @@ async function who(env, token, now) {
   if (now - s.seen > SESSION_IDLE) { await env.DB.prepare('DELETE FROM sessions WHERE token_hash = ?').bind(th).run(); return null; }
   if (now - s.seen > 864e5) await env.DB.prepare('UPDATE sessions SET seen = ? WHERE token_hash = ?').bind(now, th).run();
   const a = await env.DB.prepare('SELECT * FROM accounts WHERE id = ?').bind(s.account).first();
-  return a ? { a, th } : null;
+  return a ? { a: await withAvatar(env, a), th } : null;
 }
-const pub = (a) => ({ name: a.display, email: a.email || '', emailOk: !!a.email_ok, ver: a.save_ver || 0, saved: a.save_at || 0 });
+// profile picture (2026-11-29): one of these, shown by the name on the leaderboard. Same list in apps/web/src/lib/account.js.
+export const AVATARS = ['🦆', '🐥', '🐣', '🦉', '🦊', '🐱', '🐶', '🐼', '🐨', '🐸', '🐵', '🦁', '🐯', '🐰', '🐻', '🐧', '🦄', '🐢', '💊', '🧪', '🩺', '🧬', '🔬', '🧑‍⚕️'];
+async function withAvatar(env, a) {
+  if (a && a.avatar === undefined) {
+    const p = await env.DB.prepare('SELECT avatar FROM acct_profile WHERE account = ?').bind(a.id).first();
+    a.avatar = (p && p.avatar) || '';
+  }
+  return a;
+}
+const pub = (a) => ({ name: a.display, email: a.email || '', emailOk: !!a.email_ok, ver: a.save_ver || 0, saved: a.save_at || 0, avatar: a.avatar || '' });
+// the leaderboard (src/leaderboard.js) asks who sent the scores, to show the account's name and picture
+export async function accountOf(env, token, now) {
+  const s = await who(env, token, now);
+  return s ? s.a : null;
+}
 const byWho = (env, w) => {   // username or email
   const e = cleanEmail(w);
   return e ? env.DB.prepare('SELECT * FROM accounts WHERE email = ?').bind(e).first()
@@ -205,7 +219,7 @@ export async function account(path, body, env, now, ip) {
     const a = await byWho(env, w);
     if (!a || !(await checkPassword(b.password, a.pw))) return [401, { error: 'wrong' }];
     await clearTries(env, k);
-    return [200, { token: await startSession(env, a.id, now), ...pub(a) }];
+    return [200, { token: await startSession(env, a.id, now), ...pub(await withAvatar(env, a)) }];
   }
 
   if (path === '/acct/reset/start') {
@@ -223,7 +237,7 @@ export async function account(path, body, env, now, ip) {
     if (!a || !(await useCode(env, a.id, 'reset', b.code, now))) return [400, { error: 'code' }];
     await env.DB.prepare('UPDATE accounts SET pw = ? WHERE id = ?').bind(await hashPassword(b.password), a.id).run();
     await env.DB.prepare('DELETE FROM sessions WHERE account = ?').bind(a.id).run();   // signed out everywhere else
-    return [200, { token: await startSession(env, a.id, now), ...pub(a) }];
+    return [200, { token: await startSession(env, a.id, now), ...pub(await withAvatar(env, a)) }];
   }
 
   if (path === '/acct/recover') {
@@ -236,7 +250,7 @@ export async function account(path, body, env, now, ip) {
     await env.DB.prepare('UPDATE accounts SET pw = ?, recovery = ? WHERE id = ?').bind(await hashPassword(b.password), await sha(recKey(recovery)), a.id).run();
     await env.DB.prepare('DELETE FROM sessions WHERE account = ?').bind(a.id).run();
     await clearTries(env, k);
-    return [200, { token: await startSession(env, a.id, now), ...pub(a), recovery }];
+    return [200, { token: await startSession(env, a.id, now), ...pub(await withAvatar(env, a)), recovery }];
   }
 
   // everything below needs a signed-in session
@@ -245,6 +259,14 @@ export async function account(path, body, env, now, ip) {
   const a = s.a;
 
   if (path === '/acct/me') return [200, pub(a)];
+
+  if (path === '/acct/profile') {
+    const avatar = String(b.avatar || '');
+    if (avatar && !AVATARS.includes(avatar)) return [400, { error: 'bad' }];
+    await env.DB.prepare('INSERT INTO acct_profile (account, avatar) VALUES (?, ?) ON CONFLICT(account) DO UPDATE SET avatar = excluded.avatar').bind(a.id, avatar).run();
+    await env.DB.prepare('UPDATE lb_names SET avatar = ? WHERE account = ?').bind(avatar, a.id).run();   // the leaderboard shows it right away
+    return [200, { avatar }];
+  }
 
   if (path === '/acct/logout') {
     await env.DB.prepare('DELETE FROM sessions WHERE token_hash = ?').bind(s.th).run();
@@ -308,6 +330,8 @@ export async function account(path, body, env, now, ip) {
     if (!(await checkPassword(String(b.password || ''), a.pw))) return [401, { error: 'wrong' }];
     await env.DB.prepare('DELETE FROM sessions WHERE account = ?').bind(a.id).run();
     await env.DB.prepare('DELETE FROM auth_codes WHERE account = ?').bind(a.id).run();
+    await env.DB.prepare('DELETE FROM acct_profile WHERE account = ?').bind(a.id).run();
+    await env.DB.prepare('DELETE FROM lb_names WHERE account = ?').bind(a.id).run();   // the scores stay, under the name the device had
     await env.DB.prepare('DELETE FROM accounts WHERE id = ?').bind(a.id).run();
     return [200, { ok: true }];
   }
