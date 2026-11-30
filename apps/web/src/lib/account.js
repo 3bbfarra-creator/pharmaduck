@@ -27,7 +27,7 @@ const ACCOUNTS_FOR_ALL = false;
 const TRIAL_KEY = 'pd_auth_trial';
 export function accountsShown() {
   if (!URL_BASE) return false;
-  if (ACCOUNTS_FOR_ALL) return true;
+  if (ACCOUNTS_FOR_ALL || import.meta.env.VITE_TEST_SITE) return true;   // the test site (staging.yml) shows it to everyone
   try {
     const q = new URLSearchParams(window.location.search).get('acct');
     if (q === 'on') localStorage.setItem(TRIAL_KEY, '1');
