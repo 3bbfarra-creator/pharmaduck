@@ -168,7 +168,8 @@ const loadBotany = () => {
   if (window.pdBot) return Promise.resolve(window.pdBot);
   if (!botLoading) {
     botLoading = loadScript('/challenge/botany-data.js?v=20261126b')
-      .then(() => loadScript('/challenge/botany.js?v=20261126b'))
+      .then(() => loadScript('/challenge/botany-dard.js?v=20261130a'))   // «امتحان دردونة» (2026-11-30)
+      .then(() => loadScript('/challenge/botany.js?v=20261130a'))
       .then(() => window.pdBot)
       .catch((e) => { botLoading = null; throw e; });
   }
@@ -186,7 +187,7 @@ const BotanyPage = () => {
     const q = new URLSearchParams(location.search);
     const play = (q.get('play') || '').split('.');
     loadBotany().then((b) => {
-      if (alive && b) b.open({ tab: q.get('tab') === 'quiz' ? 'quiz' : 'play', play: play.length === 2 ? play : undefined });
+      if (alive && b) b.open({ tab: ['quiz', 'dard'].includes(q.get('tab')) ? q.get('tab') : 'play', play: play.length === 2 ? play : undefined });
     }).catch(() => { if (alive) setFailed(true); });
     return () => { alive = false; window.pdBotOnClose = null; if (window.pdBot) window.pdBot.close(); };
   }, [location.search]);

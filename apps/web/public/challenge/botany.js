@@ -295,6 +295,21 @@
   .pdq-seg button.on{background:rgba(52,211,153,.16);border-color:var(--pd-accent);color:#fff}
   .pdq-timer{font-variant-numeric:tabular-nums}
   .pdq-timer.low{color:#FCA5A5}
+  /* «امتحان دردونة» (2026-11-30) */
+  .pdq-din{width:100%;height:50px;padding:0 16px;border-radius:16px;border:1px solid var(--pd-line-2);background:rgba(255,255,255,.04);color:inherit;font-size:16px;direction:ltr;text-align:left}
+  .pdq-din:focus{outline:none;border-color:rgba(52,211,153,.7);box-shadow:0 0 0 3px rgba(52,211,153,.18)}
+  .pdq-dhint{font-size:13px;color:var(--pd-faint);margin:10px 2px 8px}
+  .pdq-mixl{display:grid;gap:8px;margin:12px 0 14px}
+  .pdq-mixl div{display:flex;gap:12px;align-items:center;padding:11px 14px;border-radius:14px;border:1px dashed var(--pd-line-2);font-size:15px}
+  .pdq-mixl b{width:26px;height:26px;flex:none;display:grid;place-items:center;border-radius:8px;background:rgba(255,255,255,.07);font-size:13px}
+  .pdq-tf{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .pdq-tf .pdq-opt{justify-content:center;font-weight:600}
+  .pdq-dnav{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 4px;direction:ltr}
+  .pdq-dnav button{width:34px;height:34px;border-radius:10px;border:1px solid var(--pd-line);background:rgba(255,255,255,.03);font-size:12.5px;font-variant-numeric:tabular-nums}
+  .pdq-dnav button.done{background:rgba(52,211,153,.16);border-color:rgba(52,211,153,.45)}
+  .pdq-dnav button.on{outline:2px solid var(--pd-accent-2);outline-offset:1px}
+  .pdq-dtype{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid var(--pd-line)}
+  .pdq-rv .t{font-size:12px;color:var(--pd-faint);margin-bottom:4px}
   .pdq-note{font-size:12.5px;color:var(--pd-faint);margin-top:18px;line-height:1.7}
   .pdq-empty{text-align:center;color:var(--pd-muted);padding:40px 10px}
   @media (max-width:640px){.pdq-hero{grid-template-columns:1fr}.pdq-rank{text-align:start;display:flex;align-items:center;gap:12px}.pdq-rank .ic{font-size:36px}.pdq-lvls{gap:6px}.pdq-lv{font-size:11px;padding:10px 3px}.pdq-top .hide-xs{display:none}}
@@ -375,7 +390,8 @@
   /* ---------- views ---------- */
   const tabsHtml = () => `<div class="pdq-tabs" role="tablist" aria-label="أقسام التحدي">
       <button type="button" role="tab" class="pdq-tab" id="pdqTabPlay" aria-selected="${tab === 'play'}" aria-controls="pdqPanel" data-tab="play">🎮 التحدي بالمراحل</button>
-      <button type="button" role="tab" class="pdq-tab" id="pdqTabQuiz" aria-selected="${tab === 'quiz'}" aria-controls="pdqPanel" data-tab="quiz">📝 اختبار ${QZ.length} سؤال</button></div>`;
+      <button type="button" role="tab" class="pdq-tab" id="pdqTabQuiz" aria-selected="${tab === 'quiz'}" aria-controls="pdqPanel" data-tab="quiz">📝 اختبار ${QZ.length} سؤال</button>${DARD.length ? `
+      <button type="button" role="tab" class="pdq-tab" id="pdqTabDard" aria-selected="${tab === 'dard'}" aria-controls="pdqPanel" data-tab="dard">🎓 امتحان دردونة</button>` : ''}</div>`;
 
   function chapterCards(c) {
     return CH[c].map(([id, en, ar, ic]) => {
@@ -407,7 +423,7 @@
     const { r, nx } = rank();
     const pct = nx ? Math.round(((stats.xp - r[0]) / (nx[0] - r[0])) * 100) : 100;
     const acc = stats.ans ? Math.round((stats.ok / stats.ans) * 100) : 0;
-    const panel = tab === 'quiz' ? quizPanel() : `<div class="pdq-actions" style="margin-top:0;margin-bottom:16px"><span class="grow" style="color:var(--pd-muted);font-size:14px">نجمة واحدة على الأقل تفتح المرحلة التالية في نفس الشابتر. ⭐ ${courseStars(c)}/${CH[c].length * 12}</span>
+    const panel = tab === 'dard' && DARD.length ? dardPanel() : tab === 'quiz' ? quizPanel() : `<div class="pdq-actions" style="margin-top:0;margin-bottom:16px"><span class="grow" style="color:var(--pd-muted);font-size:14px">نجمة واحدة على الأقل تفتح المرحلة التالية في نفس الشابتر. ⭐ ${courseStars(c)}/${CH[c].length * 12}</span>
         <button type="button" class="pdq-btn" data-exam-course="${c}">📝 وضع الامتحان</button></div><div class="pdq-chs">${chapterCards(c)}</div>`;
     paint(`${top('🌿 تحدي الصيدلة النباتية')}
     <div class="pdq-wrap">
@@ -741,6 +757,146 @@
     </div>`);
   }
 
+  /* ---------- «امتحان دردونة» (Dardouna edition, 2026-11-30): 25 questions in 25 minutes, mixed types ----------
+     Data: window.PD_BOT_DARD (botany-dard.js). Each attempt: 5 true/false, 8 MCQ, 4 picture, 3 mixed, 5 written, with only
+     2–3 easy ones; the paper is in that order. Answers can be changed until it's handed in; the clock keeps running across
+     questions and hands the paper in at 0. Best score in pdb_dard. */
+  const DARD = window.PD_BOT_DARD || [];
+  const DQUOTA = [['tf', 5], ['mcq', 8], ['img', 4], ['mix', 3], ['short', 5]];
+  const DNAME = { tf: 'صح أو خطأ', mcq: 'اختيار من متعدد', img: 'سؤال صورة', mix: 'اكتب رمز الإجابة', short: 'سؤال مقالي قصير' };
+  const DMIN = 25;
+  let dard = null, dardTimer = 0, dardStat = S.get('pdb_dard', { best: 0, last: 0, n: 0 });
+  // answers are compared without case, accents, spaces or punctuation; Arabic letter forms are folded; one typo is forgiven
+  // in a word of 5+ letters (two in 9+)
+  const norm = (x) => String(x == null ? '' : x).normalize('NFKD').replace(/[\u0300-\u036f\u064B-\u0652\u0640]/g, '').toLowerCase()
+    .replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/₂/g, '2')
+    .replace(/^\s*(the|an?)\s+/, '').replace(/[^a-z0-9\u0621-\u064a]+/g, '');
+  const lev = (a, b) => {
+    if (Math.abs(a.length - b.length) > 2) return 9;
+    // optimal string alignment: a swap of two neighbouring letters counts as one typo
+    const d = Array.from({ length: a.length + 1 }, (_, i) => [i].concat(Array(b.length).fill(0)));
+    for (let j = 1; j <= b.length; j++) d[0][j] = j;
+    for (let i = 1; i <= a.length; i++) {
+      for (let j = 1; j <= b.length; j++) {
+        d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+      }
+    }
+    return d[a.length][b.length];
+  };
+  const close2 = (typed, want) => { const a = norm(typed), b = norm(want); if (!a || !b) return false; if (a === b) return true; const tol = b.length >= 9 ? 2 : b.length >= 5 ? 1 : 0; return tol > 0 && lev(a, b) <= tol; };
+  const LETTERS = 'ABCD', AR_LETTERS = { 'ا': 0, 'أ': 0, 'ب': 1, 'ج': 2, 'د': 3 };
+  function dardRight(it, ans) {
+    const q = it.q;
+    if (ans == null || ans === '') return false;
+    if (q.t === 'tf') return ans === q.a;
+    if (q.acc) return q.acc.some((w) => close2(ans, w));
+    if (q.t === 'mix') {
+      const raw = String(ans).trim().replace(/^[(\[]|[).\]:\-]$/g, '').trim();
+      const k = raw.length === 1 ? (LETTERS.indexOf(raw.toUpperCase()) >= 0 ? LETTERS.indexOf(raw.toUpperCase()) : (AR_LETTERS[raw] ?? -1)) : -1;
+      if (k >= 0) return it.order[k] === q.a;
+      const opt = q.o[q.a];   // the full text, or it without / only its (brackets)
+      return [opt, opt.replace(/\s*\([^)]*\)\s*/g, ' ')].concat((opt.match(/\(([^)]+)\)/g) || []).map((x) => x.slice(1, -1))).some((w) => close2(ans, w));
+    }
+    return ans === it.answer;   // mcq / picture with options: the picked position
+  }
+  const dardShown = (it, ans) => {
+    if (ans == null || ans === '') return 'ما جاوبت';
+    if (it.q.t === 'tf') return ans ? 'صح (True)' : 'خطأ (False)';
+    if (typeof ans === 'number') return it.q.o[it.order[ans]];
+    return ans;
+  };
+  const dardKey = (q) => q.t === 'tf' ? (q.a ? 'صح (True)' : 'خطأ (False)') : q.acc ? q.acc[0] : q.o[q.a];
+  function dardPanel() {
+    return `<div class="pdq-qzcard">
+      <div><h3>🎓 امتحان دردونة (Dardouna Edition)</h3><p>${DQUOTA.reduce((n, x) => n + x[1], 0)} سؤال بـ ${DMIN} دقيقة، من أسئلة التحدي بس أصعب شوي: صح وخطأ، اختيار من متعدد، أسئلة صور، أسئلة بتكتب فيها رمز الإجابة أو نصها، وأسئلة مقالية جوابها كلمة أو كلمتين. بتقدر ترجع وتعدّل قبل ما تسلّم، والنتيجة مع التصحيح بالآخر. كل محاولة أسئلتها مختلفة.</p></div>
+      <div class="pdq-best"><span class="pdq-chip">🏅 أفضل نتيجة: ${dardStat.best}%</span><span class="pdq-chip">آخر نتيجة: ${dardStat.last}%</span><span class="pdq-chip">محاولات: ${dardStat.n}</span></div>
+      <div class="pdq-actions" style="margin-top:0"><span class="grow" style="color:var(--pd-faint);font-size:13px">⏱ ${DMIN}:00 · الصعوبة من متوسط لصعب</span><button type="button" class="pdq-btn pri" data-act="dardStart" data-autofocus>ابدأ الامتحان ←</button></div>
+    </div>`;
+  }
+  function startDard() {
+    const easy = shuffle(DARD.filter((q) => q.d === 'e')).slice(0, 2 + (Math.random() < 0.5 ? 1 : 0));
+    const items = [];
+    DQUOTA.forEach(([t, n]) => {
+      const mine = easy.filter((q) => q.t === t).slice(0, n);
+      const rest = shuffle(DARD.filter((q) => q.t === t && q.d !== 'e')).slice(0, n - mine.length);
+      mine.concat(rest).forEach((q) => {
+        const order = q.o ? (q.t === 'mcq' || q.t === 'img' || q.t === 'mix' ? shuffle(q.o.map((_, i) => i)) : q.o.map((_, i) => i)) : null;
+        items.push({ q, order, answer: order ? order.indexOf(q.a) : null, ans: null });
+      });
+    });
+    dard = { items, i: 0, t0: Date.now(), end: Date.now() + DMIN * 60000 };
+    clearInterval(dardTimer);
+    dardTimer = setInterval(() => {
+      if (view !== 'dard' || !dard) { clearInterval(dardTimer); dardTimer = 0; return; }
+      const left = Math.max(0, Math.round((dard.end - Date.now()) / 1000));
+      const el = document.getElementById('pdqDTimer');
+      if (el) { el.textContent = `⏱ ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`; el.classList.toggle('low', left <= 120); }
+      if (left <= 0) finishDard(true);
+    }, 1000);
+    view = 'dard'; renderDard();
+  }
+  function renderDard() {
+    const d = dard, it = d.items[d.i], q = it.q, n = d.items.length;
+    const left = Math.max(0, Math.round((d.end - Date.now()) / 1000));
+    let body = '';
+    if (q.t === 'tf') {
+      body = `<div class="pdq-tf">${[[true, 'صح · True'], [false, 'خطأ · False']].map(([v, t]) => `<button type="button" class="pdq-opt${it.ans === v ? ' pick' : ''}" data-dtf="${v}">${t}</button>`).join('')}</div>`;
+    } else if (q.t === 'mix') {
+      body = `<div class="pdq-mixl" lang="en">${it.order.map((oi, k) => `<div><b>${LETTERS[k]}</b><span>${esc(q.o[oi])}</span></div>`).join('')}</div>
+        <p class="pdq-dhint" dir="rtl">اكتب رمز الإجابة الصحيحة <bdi dir="ltr">(A, B, C, D)</bdi> أو اكتب الإجابة كاملة:</p>
+        <input class="pdq-din" id="pdqDIn" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" maxlength="120" value="${esc(it.ans || '')}" placeholder="A / B / C / D" data-autofocus>`;
+    } else if (q.acc) {
+      body = `<p class="pdq-dhint" dir="rtl">اكتب الإجابة (كلمة أو كلمتين):</p>
+        <input class="pdq-din" id="pdqDIn" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" maxlength="80" value="${esc(it.ans || '')}" placeholder="…" data-autofocus>`;
+    } else {
+      body = `<div class="pdq-opts" lang="en">${it.order.map((oi, k) => `<button type="button" class="pdq-opt${it.ans === k ? ' pick' : ''}" data-dopt="${k}"><span class="k">${LETTERS[k]}</span><span>${esc(q.o[oi])}</span></button>`).join('')}</div>`;
+    }
+    const nav = d.items.map((x, k) => `<button type="button" class="${x.ans != null && x.ans !== '' ? 'done' : ''}${k === d.i ? ' on' : ''}" data-dj="${k}" aria-label="سؤال ${k + 1}">${k + 1}</button>`).join('');
+    paint(`${top('🎓 امتحان دردونة', 'dardQuit')}
+    <div class="pdq-wrap">
+      <div class="pdq-status"><span class="pdq-chip">سؤال ${d.i + 1}/${n}</span><span class="grow"></span><span class="pdq-chip pdq-timer${left <= 120 ? ' low' : ''}" id="pdqDTimer">⏱ ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}</span></div>
+      <div class="pdq-prog"><i style="width:${(d.items.filter((x) => x.ans != null && x.ans !== '').length / n) * 100}%"></i></div>
+      <article class="pdq-q"><div class="tags"><span class="pdq-dtype">${DNAME[q.t]}</span></div>${q.img ? qfig({ img: q.img }) : ''}<h4 lang="en">${esc(q.q)}</h4>${body}</article>
+      <div class="pdq-actions"><button type="button" class="pdq-btn" data-act="dardPrev" ${d.i === 0 ? 'disabled' : ''}>→ السابق</button><span class="grow"></span>
+        ${d.i + 1 === n ? '<button type="button" class="pdq-btn pri" data-act="dardFinish">سلّم الامتحان ✓</button>' : '<button type="button" class="pdq-btn pri" data-act="dardNext">التالي ←</button>'}</div>
+      <div class="pdq-dnav" aria-label="الأسئلة">${nav}</div>
+      <div class="pdq-actions" style="margin-top:6px"><span class="grow"></span><button type="button" class="pdq-btn" data-act="dardFinish">سلّم الآن</button></div>
+    </div>`);
+    const inp = document.getElementById('pdqDIn');
+    if (inp) inp.addEventListener('input', () => { it.ans = inp.value.trim() ? inp.value : null; const b = root.querySelector(`[data-dj="${d.i}"]`); b && b.classList.toggle('done', !!it.ans); });
+  }
+  function dardGo(k) { if (!dard) return; dard.i = Math.max(0, Math.min(dard.items.length - 1, k)); renderDard(); }
+  function finishDard(timeUp) {
+    const d = dard; if (!d) return;
+    if (!timeUp) {
+      const empty = d.items.filter((x) => x.ans == null || x.ans === '').length;
+      if (empty && !confirm(`في ${empty} سؤال ما جاوبتهم. بدك تسلّم؟`)) return;
+    }
+    clearInterval(dardTimer); dardTimer = 0;
+    const n = d.items.length, res = d.items.map((it) => ({ it, right: dardRight(it, it.ans) }));
+    const ok = res.filter((x) => x.right).length, pct = Math.round((ok / n) * 100);
+    const mins = Math.max(1, Math.round((Math.min(Date.now(), d.end) - d.t0) / 60000));
+    stats.ans += n; stats.ok += ok; stats.xp += ok * 6; save();
+    dardStat = { best: Math.max(dardStat.best, pct), last: pct, n: dardStat.n + 1 }; S.set('pdb_dard', dardStat);
+    beep(pct >= 60 ? 'win' : 'lose');
+    const grade = pct >= 90 ? 'امتياز 🏆' : pct >= 80 ? 'جيد جداً 🌟' : pct >= 70 ? 'جيد 👍' : pct >= 60 ? 'مقبول' : 'يحتاج مراجعة 📚';
+    const per = {}; res.forEach((x) => { const t = x.it.q.t; (per[t] = per[t] || [0, 0]); per[t][1]++; if (x.right) per[t][0]++; });
+    const review = res.filter((x) => !x.right).map((x) => `<div class="pdq-rv"><div class="t" dir="rtl">${DNAME[x.it.q.t]}</div><div class="q">${esc(x.it.q.q)}</div><div class="y">✗ ${esc(dardShown(x.it, x.it.ans))}</div><div class="c">✓ ${esc(dardKey(x.it.q))}</div><p dir="auto">${esc(x.it.q.e)}</p></div>`).join('');
+    dard = null;
+    view = 'dardResult';
+    paint(`${top('🎓 نتيجة امتحان دردونة', 'dardHome')}
+    <div class="pdq-wrap">
+      <section class="pdq-result${pct >= 60 ? '' : ' lose'}"><div class="big" aria-hidden="true">${pct >= 60 ? '🎓' : '📚'}</div><h2>${pct}% · ${grade}</h2>
+        ${timeUp ? '<p class="pdq-note">⏱ خلص الوقت وتسلّم الامتحان لحاله.</p>' : ''}
+        <div class="pdq-kpis"><div><b>${ok}/${n}</b><span>صحيحة</span></div><div><b>${mins} د</b><span>الوقت</span></div><div><b>+${ok * 6}</b><span>XP</span></div></div>
+        <div class="pdq-kpis">${DQUOTA.map(([t]) => per[t] ? `<div><b>${per[t][0]}/${per[t][1]}</b><span>${DNAME[t]}</span></div>` : '').join('')}</div>
+        <div class="pdq-actions" style="justify-content:center"><button type="button" class="pdq-btn pri" data-act="dardStart" data-autofocus>امتحان جديد</button><button type="button" class="pdq-btn" data-go="dardHome">رجوع</button></div>
+      </section>
+      ${review ? `<section class="pdq-sec"><h3>الأسئلة الخاطئة (${n - ok})</h3><div class="pdq-review">${review}</div></section>` : ''}
+    </div>`);
+  }
+
   /* ---------- stats ---------- */
   function renderStats() {
     view = 'stats';
@@ -777,6 +933,9 @@
     if (t.dataset.lesson) { const [c, ch, sec] = t.dataset.lesson.split('|'); return renderLesson(c, ch, +sec || 0); }
     if (t.dataset.opt != null) return answerBattle(+t.dataset.opt);
     if (t.dataset.xopt != null) return examPick(+t.dataset.xopt);
+    if (t.dataset.dopt != null && dard) { dard.items[dard.i].ans = +t.dataset.dopt; return renderDard(); }
+    if (t.dataset.dtf != null && dard) { dard.items[dard.i].ans = t.dataset.dtf === 'true'; return renderDard(); }
+    if (t.dataset.dj != null) return dardGo(+t.dataset.dj);
     if (t.dataset.examCourse) return renderExamSetup(t.dataset.examCourse);
     if (t.dataset.cfg) {
       const k = t.dataset.cfg, v = t.dataset.val;
@@ -791,11 +950,13 @@
       if (go === 'quizQuit') return renderHome('quiz');
       if (go === 'examSetup') return renderExamSetup();
       if (go === 'examQuit') { if (confirmQuit()) renderHome(); return; }
+      if (go === 'dardQuit') { if (confirmQuit()) { clearInterval(dardTimer); dard = null; renderHome('dard'); } return; }
+      if (go === 'dardHome') return renderHome('dard');
       if (go === 'mistakes') return startMistakes();
       if (go === 'stats') return renderStats();
     }
     const act = t.dataset.act;
-    if (act === 'close') return close();
+    if (act === 'close') { if (view === 'dard' && dard && !confirmQuit()) return; return close(); }
     if (act === 'zoomclose') return void closeZoom();
     if (act === 'quizStart') return startQuiz();
     if (act === 'quizNext') return quizNext();
@@ -828,6 +989,10 @@
       return;
     }
     if (act === 'examStart') return startExam();
+    if (act === 'dardStart') return startDard();
+    if (act === 'dardNext') return dard && dardGo(dard.i + 1);
+    if (act === 'dardPrev') return dard && dardGo(dard.i - 1);
+    if (act === 'dardFinish') return finishDard(false);
     if (act === 'examNext') return examNext(false);
     if (act === 'mailFlags') {
       const list = flags.filter((id) => byId[id]).map((id) => byId[id]);
@@ -863,9 +1028,12 @@
       if (view === 'home') return close();
       if (view === 'battle' && battle) return battle.practice ? renderHome() : renderCourse(cur.c);
       if (view === 'exam') { if (confirmQuit()) renderHome(); return; }
+      if (view === 'dard') { if (confirmQuit()) { clearInterval(dardTimer); dard = null; renderHome('dard'); } return; }
+      if (view === 'dardResult') return renderHome('dard');
       if (view === 'course' || view === 'examSetup' || view === 'stats') return renderHome();
       return;
     }
+    if (view === 'dard' && dard && e.key === 'Enter' && e.target.id === 'pdqDIn') { e.preventDefault(); if (dard.i + 1 < dard.items.length) dardGo(dard.i + 1); else finishDard(false); return; }
     if (e.target.matches('input,textarea')) return;
     const n = parseInt(e.key, 10);
     const letter = 'abcdefg'.indexOf(e.key.toLowerCase());
@@ -899,7 +1067,7 @@
   }
   function close() {
     if (!isOpen) return;
-    isOpen = false; stopTimer(); root.classList.remove('show');
+    isOpen = false; stopTimer(); clearInterval(dardTimer); dardTimer = 0; dard = null; root.classList.remove('show');
     closeT = setTimeout(() => { root.hidden = true; root.innerHTML = ''; }, 320);
     document.body.classList.remove('pdq-lock'); window.pdPause = false;
     if (location.hash === '#bot') history.replaceState(null, '', location.pathname + location.search);
@@ -909,7 +1077,7 @@
   function route(opts) {
     const c = 'bot';
     if (opts.play && chInfo(c, opts.play[0])) { cur.c = c; return startBattle(c, opts.play[0], +opts.play[1] || 1); }
-    return renderHome(opts.tab === 'quiz' ? 'quiz' : 'play');
+    return renderHome(opts.tab === 'quiz' || (opts.tab === 'dard' && DARD.length) ? opts.tab : 'play');
   }
   window.pdBot = { open, close, isOpen: () => isOpen, exam: () => { open(); renderExamSetup(); } };
   writeHub();
