@@ -13,7 +13,8 @@ import { usePush, usePushNews, pushAvailable, openPushPanel } from '@/lib/push';
 import PushPanel from './PushPanel';
 import PushPrompt from './PushPrompt';
 import ProgressTransfer from './ProgressTransfer';
-import AccountPanel, { AccountChooser } from './AccountPanel';
+import { AccountChooser } from './AccountPanel';
+import { photoUrl } from '@/lib/leaderboard';
 import { useAccount, startAccountSync, accountsShown } from '@/lib/account';
 import MegaDuckGate, { megaDuckOpen } from './MegaDuckGate';
 
@@ -72,7 +73,6 @@ const Header = ({ onHomeClick }) => {
   const [draft, setDraft] = useState('');
   const favCount = useFavCount();
   const acct = useAccount();
-  const [acctOpen, setAcctOpen] = useState(false);
   const [acctShown] = useState(accountsShown);   // trial: only with ?acct=on for now (src/lib/account.js)
   useEffect(() => { startAccountSync(); }, []);   // «حسابي»: keeps a signed-in account's progress the same on every device
 
@@ -189,7 +189,7 @@ const Header = ({ onHomeClick }) => {
     { key: 'dash', icon: '🎛️', Icon: LayoutDashboard, label: <EditableText contentKey="header_nav_dashboard" defaultText={t('common.dashboard') || 'Dashboard'} />, tip: t('common.dashboard'), sub: t('pd.menu.dashSub'), to: '/dashboard', current: path === '/dashboard' },
     // «حسابي» (2026-11-29): the site's own accounts, progress saved on every device
     ...(!acctShown ? [] : [{
-      key: 'acct', icon: '👤', Icon: UserRound, onClick: () => { setOpen(false); setAcctOpen(true); },
+      key: 'acct', icon: '👤', Icon: UserRound, onClick: () => { setOpen(false); navigate('/account'); },   // the «حسابي» page (2026-11-30)
       label: language === 'en' ? 'My account' : 'حسابي', tip: language === 'en' ? 'My account' : 'حسابي',
       sub: acct ? (language === 'en' ? `Signed in as ${acct.name}` : `داخل باسم ${acct.name}`) : (language === 'en' ? 'Your progress on all your devices' : 'تقدمك محفوظ على كل أجهزتك'),
       isNew: true,
@@ -256,7 +256,13 @@ const Header = ({ onHomeClick }) => {
       <div className={`side-back${open ? ' open' : ''}`} aria-hidden="true" onClick={() => setOpen(false)} />
       <aside id="pd-side-menu" className={`side-menu${open ? ' open' : ''}`} aria-hidden={!open} aria-label={t('pd.menu.title')}>
         <div className="sm-head mm-in">
-          <span className="mm-duck" aria-hidden="true">🦆</span>
+          {/* signed in to «حسابي»: the account's picture instead of the duck, and it opens the account page (2026-11-30) */}
+          {acct || acctShown ? (
+            <button type="button" className={`mm-duck${acct && acct.avatar ? ' mm-me' : ''}`} onClick={() => { setOpen(false); navigate('/account'); }}
+              aria-label={language === 'en' ? 'My account' : 'حسابي'}>
+              {acct && photoUrl(acct.avatar) ? <img src={photoUrl(acct.avatar)} alt="" /> : ((acct && acct.avatar) || '🦆')}
+            </button>
+          ) : <span className="mm-duck" aria-hidden="true">🦆</span>}
           {editing ? (
             <form className="sm-hello sm-name" onSubmit={saveName}>
               <input autoFocus value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={24} placeholder={t('pd.splash.placeholder')} aria-label={t('pd.menu.editName')} />
@@ -265,7 +271,9 @@ const Header = ({ onHomeClick }) => {
           ) : (
             <div className="sm-hello">
               <b>{hello}</b><span>{helloSub}</span>
-              <button type="button" className="sm-edit" onClick={() => { setDraft(name); setEditing(true); }}><Pencil size={12} aria-hidden="true" />{name ? t('pd.menu.editName') : t('pd.menu.addName')}</button>
+              {acct
+                ? <button type="button" className="sm-edit" onClick={() => { setOpen(false); navigate('/account'); }}><UserRound size={12} aria-hidden="true" />{language === 'en' ? 'My account' : 'حسابي'}</button>
+                : <button type="button" className="sm-edit" onClick={() => { setDraft(name); setEditing(true); }}><Pencil size={12} aria-hidden="true" />{name ? t('pd.menu.editName') : t('pd.menu.addName')}</button>}
               <span className="sm-gender" role="radiogroup" aria-label={t('pd.splash.genderLabel')}>
                 {['m', 'f'].map((v) => (
                   <button key={v} type="button" role="radio" aria-checked={(gender || 'm') === v} className={(gender || 'm') === v ? 'on' : ''} onClick={() => saveGender(v)}>
@@ -330,7 +338,6 @@ const Header = ({ onHomeClick }) => {
         </nav>
       )}
       <ProgressTransfer open={moveOpen} onClose={() => setMoveOpen(false)} />
-      <AccountPanel open={acctOpen} onClose={() => setAcctOpen(false)} />
       <AccountChooser />
       <PushPanel />
       {/* the 8-hour tips invite: opens by itself once on the home page (not on its other tabs) */}

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLanguage } from '@/hooks/useLanguage.jsx';
 import {
@@ -30,7 +30,28 @@ const Field = ({ label, hint, type = 'text', value, onChange, ltr, auto, eye, t 
   );
 };
 
-function Sheet({ t, language, onClose, icon = '👤', title, sub, children }) {
+// (2026-11-30) the same content as a page: /account (src/pages/AccountPage.jsx)
+const PageMode = createContext(false);
+
+function Sheet(props) {
+  const page = useContext(PageMode);
+  return page ? <PageShell {...props} /> : <SheetShell {...props} />;
+}
+function PageShell({ language, icon = '👤', title, sub, children }) {
+  return (
+    <section className="pd ac-page" dir={language === 'en' ? 'ltr' : 'rtl'} aria-label={title}>
+      <style>{PT_CSS + CSS}</style>
+      <div className="ac-page-in">
+        <div className="pd-sheet-head ac-page-head">
+          <span className="pd-sheet-ic" aria-hidden="true">{icon}</span>
+          <b>{title}{sub && <small style={{ display: 'block', fontSize: 12.5, fontWeight: 400, opacity: 0.7 }}>{sub}</small>}</b>
+        </div>
+        {children}
+      </div>
+    </section>
+  );
+}
+function SheetShell({ t, language, onClose, icon = '👤', title, sub, children }) {
   useEffect(() => {
     document.body.classList.add('pd-sheet-lock');
     const onKey = (e) => { if (e.key === 'Escape') onClose(); };
@@ -57,7 +78,11 @@ function Sheet({ t, language, onClose, icon = '👤', title, sub, children }) {
 
 const errText = (t, e, fallback) => t.e[(e && (e.code || e.message)) || ''] || fallback || t.e.net;
 
-export default function AccountPanel({ open, onClose }) {
+export default function AccountPanel({ open, onClose, page = false, extra = null }) {
+  return <PageMode.Provider value={page}><AccountBody open={open || page} onClose={onClose} extra={extra} /></PageMode.Provider>;
+}
+
+function AccountBody({ open, onClose, extra }) {
   const { language } = useLanguage();
   const t = TX[language === 'en' ? 'en' : 'ar'];
   const acct = useAccount();
@@ -233,6 +258,7 @@ export default function AccountPanel({ open, onClose }) {
           </>
         )}
       </div>
+      {extra}
       <b style={{ fontSize: 14 }}>{t.onDevice}</b>
       {lines.length ? <ul className="pt-list">{lines.map((x) => <li key={x}>{x}</li>)}</ul> : <p className="pt-help">{t.nothing}</p>}
 

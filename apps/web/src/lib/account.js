@@ -72,7 +72,20 @@ export const hasProgress = (o, g) => summary(o, g).length > 0;
 let me = read(SESSION_KEY);
 const listeners = new Set();
 const emit = () => listeners.forEach((fn) => fn());
-function setMe(v) { me = v; write(SESSION_KEY, v); emit(); }
+function setMe(v) {
+  me = v; write(SESSION_KEY, v); emit();
+  // (2026-11-30, owner's choice) signed in: the account name is the name the site greets with (pdx_name)
+  if (v && v.name) {
+    try {
+      if (localStorage.getItem('pdx_name') !== v.name) {
+        localStorage.setItem('pdx_name', v.name);
+        window.dispatchEvent(new CustomEvent('pd:name', { detail: v.name }));
+      }
+    } catch (e) { /* storage blocked */ }
+  }
+}
+// on load: an older session kept a different name
+if (me && me.name) setTimeout(() => setMe(me), 0);
 const subscribe = (fn) => { listeners.add(fn); return () => listeners.delete(fn); };
 export const useAccount = () => useSyncExternalStore(subscribe, () => me, () => null);
 export const currentAccount = () => me;

@@ -87,6 +87,14 @@ export const CSS = `
 .ac-box{padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);display:flex;flex-direction:column;gap:8px;font-size:14px}
 .ac-hi{font-size:18px;font-weight:800;margin:0}
 .ac-me{display:flex;align-items:center;gap:12px}
+.ac-page{min-height:100dvh;padding:calc(76px + env(safe-area-inset-top)) 16px calc(110px + env(safe-area-inset-bottom))}
+.ac-page-in{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.ac-page-head b{font-size:20px!important;font-weight:800!important}
+.ac-page .pd .ac-av,.pd.ac-page .ac-av{width:64px;height:64px;font-size:32px}
+.ac-ranks{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pd .ac-rank{display:flex;flex-direction:column;gap:2px;padding:12px;border-radius:16px;text-align:start;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);color:inherit;text-decoration:none}
+.ac-rank small{font-size:12px;opacity:.7}.ac-rank b{font-size:22px;font-weight:800;color:#facc15}.ac-rank span{font-size:12.5px;opacity:.85}
+html.pd-light .pd .ac-rank{background:#f6faf8;border-color:rgba(11,42,28,.1)}html.pd-light .ac-rank b{color:#b45309}
 .pd .ac-av{position:relative;flex:none;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-size:26px;font-weight:800;color:#34d399;background:rgba(52,211,153,.12);border:2px solid rgba(52,211,153,.45)}
 .ac-av i{position:absolute;bottom:-2px;inset-inline-end:-2px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-style:normal;color:#052e1c;background:#34d399}
 .ac-avs{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
