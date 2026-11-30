@@ -151,6 +151,7 @@
   .pdq-btn.pri:hover{transform:translateY(-1px);box-shadow:0 10px 28px -10px rgba(52,211,153,.6)}
   .pdq-btn[disabled]{opacity:.4;pointer-events:none}
   .pdq-chip{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:999px;background:var(--pd-glass);border:1px solid var(--pd-line);font-size:13px;white-space:nowrap}
+  .pdq-lchip{height:auto;min-height:34px;max-width:100%;white-space:normal;flex-wrap:wrap;padding:6px 12px;line-height:1.5}   /* the lesson's course · chapter line wraps on phones (2026-11-30) */
   .pdq-wrap{max-width:1040px;margin:0 auto;padding:clamp(18px,3vw,34px) clamp(14px,3vw,28px) 80px}
   .pdq-hero{display:grid;grid-template-columns:1fr auto;gap:18px;align-items:center;padding:24px;border-radius:28px;border:1px solid var(--pd-line);background:linear-gradient(135deg,rgba(52,211,153,.10),rgba(255,255,255,.02))}
   .pdq-hero h2{font-size:clamp(24px,4vw,34px);line-height:1.25}
@@ -442,7 +443,7 @@
       <div data-noi18n>${s.b.map((t) => `<p class="pdq-pt" dir="rtl">${lt(t)}</p>`).join('')}${(s.tables || []).map(table).join('')}${gallery(s.img)}</div></section>`).join('');
     paint(`${top(`📖 ${ar}`, 'courseBack')}
     <div class="pdq-wrap"><article class="pdq-lesson" dir="rtl">
-      <div><span class="pdq-chip">${ic} ${COURSES[c].t} · <span dir="ltr">${esc(en)}</span></span></div>
+      <div><span class="pdq-chip pdq-lchip">${ic} ${COURSES[c].t} · <span dir="ltr">${esc(en)}</span></span></div>
       <p class="pdq-lsum" data-noi18n>${lt(L.sum)}</p>
       ${secs}
       ${L.tip ? `<div class="pdq-ltip"><b>💡 حيلة حفظ</b><span data-noi18n>${lt(L.tip)}</span></div>` : ''}
