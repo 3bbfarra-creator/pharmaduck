@@ -104,7 +104,9 @@ function AccountBody({ open, onClose, extra }) {
   useEffect(() => {
     if (!open) return;
     setF({}); setMsg(null); setBusy(false); setFSent(false); setCopied(false);
-    if (!recShown) setView(acct && acct.email && !acct.emailOk ? 'main' : (acct ? 'main' : 'in'));
+    // /account?new=1 (the «سجّل» notification, 2026-11-30) opens straight on «حساب جديد»
+    const wantNew = (() => { try { return new URLSearchParams(window.location.search).get('new') === '1'; } catch { return false; } })();
+    if (!recShown) setView(acct ? 'main' : (wantNew ? 'new' : 'in'));
     if (acct) syncNow();
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
