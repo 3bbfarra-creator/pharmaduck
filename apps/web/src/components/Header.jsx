@@ -207,6 +207,8 @@ const Header = ({ onHomeClick }) => {
   // already in the top bar (desktop) / bottom bar (phones)
   // (on tablets, 769-1080px, neither bar is visible, so those stay; CSS hides them elsewhere)
   const MENU_HIDE = ['browse'];
+  // (2026-11-30, owner's order) حسابي, لوحة التحكم, الإشعارات first in the menu, then the rest in the order above
+  const MENU_FIRST = ['acct', 'dash', 'push'];
   const MENU_DUP = ['home', 'challenges', 'games', 'fun'];
   const menuItem = (it, i) => {
     const common = { className: `sm-item mm-in${MENU_DUP.includes(it.key) ? ' mm-dup' : ''}`, style: { '--i': i + 1 }, 'aria-current': it.current ? 'page' : undefined };
@@ -286,7 +288,8 @@ const Header = ({ onHomeClick }) => {
           <button type="button" className="sm-close" onClick={() => setOpen(false)} aria-label={t('pd.menu.close')}><CloseIcon /></button>
         </div>
         <nav className="sm-list" aria-label={t('pd.menu.pages')}>
-          {items.filter((it) => !MENU_HIDE.includes(it.key)).map(menuItem)}
+          {[...MENU_FIRST.map((k) => items.find((it) => it.key === k)).filter(Boolean), ...items.filter((it) => !MENU_FIRST.includes(it.key))]
+            .filter((it) => !MENU_HIDE.includes(it.key)).map(menuItem)}
         </nav>
         <div className="mm-tools mm-in" style={{ '--i': items.length + 1 }}>
           <button type="button" className="mm-tool" onClick={toggleChick} aria-pressed={chickVisible}><span aria-hidden="true">🐣</span><small>{chickVisible ? t('pd.menu.chickOn') : t('pd.menu.chickOff')}</small></button>
