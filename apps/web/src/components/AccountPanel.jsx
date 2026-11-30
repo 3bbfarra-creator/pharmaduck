@@ -7,6 +7,7 @@ import {
 } from '@/lib/account';
 import { summary } from '@/lib/progressTransfer';
 import { photoUrl } from '@/lib/leaderboard';
+import PhotoCrop from '@/components/PhotoCrop';
 import { TX, CSS } from '@/lib/accountText';
 import { CSS as PT_CSS } from '@/lib/progressTransferText';
 
@@ -96,7 +97,8 @@ function AccountBody({ open, onClose, extra }) {
   const [fSent, setFSent] = useState(false);
   const [copied, setCopied] = useState(false);
   const [mailSent, setMailSent] = useState(false);
-  const [pick, setPick] = useState(false);          // the picture grid is open   // a confirm code went out at sign-up (no code = emails are off)
+  const [pick, setPick] = useState(false);          // the picture grid is open
+  const [cropFile, setCropFile] = useState(null);   // a chosen photo being framed (PhotoCrop)   // a confirm code went out at sign-up (no code = emails are off)
   const set = (k) => (v) => { setF((o) => ({ ...o, [k]: v })); setMsg(null); };
 
   useEffect(() => {
@@ -249,12 +251,16 @@ function AccountBody({ open, onClose, extra }) {
               <label className="ac-up">
                 {busy ? t.wait : t.upload}
                 <input type="file" accept="image/*" hidden disabled={busy}
-                  onChange={(e) => { const file = e.target.files && e.target.files[0]; e.target.value = ''; if (file) run(async () => { await uploadPhoto(file); setPick(false); }); }} />
+                  onChange={(e) => { const file = e.target.files && e.target.files[0]; e.target.value = ''; if (file) setCropFile(file); }} />
               </label>
               <button type="button" role="radio" aria-checked={!acct.avatar} className={`ac-none${!acct.avatar ? ' on' : ''}`} disabled={busy}
                 onClick={() => run(async () => { await setAvatar(''); setPick(false); })}>{t.avatarNone}</button>
             </div>
             <small style={{ fontSize: 12, opacity: 0.65 }}>{t.uploadNote}</small>
+            {cropFile && (
+              <PhotoCrop file={cropFile} t={t} dir={language === 'en' ? 'ltr' : 'rtl'} onCancel={() => setCropFile(null)}
+                onDone={(data) => { setCropFile(null); run(async () => { await uploadPhoto(data); setPick(false); }); }} />
+            )}
           </>
         )}
       </div>

@@ -257,8 +257,9 @@ async function shrinkPhoto(file) {
     return d;
   } finally { URL.revokeObjectURL(url); }
 }
+// a File (shrunk here) or a data URL already framed by components/PhotoCrop.jsx
 export async function uploadPhoto(file) {
-  const data = await shrinkPhoto(file);
+  const data = typeof file === 'string' ? file : await shrinkPhoto(file);
   const r = await post('/acct/photo', { token: me.token, data });
   setMe({ ...me, avatar: r.avatar || '' });
   lbSend();
