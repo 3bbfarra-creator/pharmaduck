@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { Link, useNavigate } from 'react-router-dom';
+import { Star } from 'lucide-react';
 import { useLanguage } from '@/hooks/useLanguage.jsx';
 import AccountPanel from '@/components/AccountPanel';
 import { useAccount } from '@/lib/account';
@@ -40,7 +41,7 @@ function FavsDrop({ en }) {
   return (
     <div className="ac-favs">
       <button type="button" className="ac-favs-btn" onClick={() => setOpen(!open)} aria-expanded={open}>
-        <span className="ac-favs-ic" aria-hidden="true">⭐</span>
+        <span className="mm-ic" style={{ flex: 'none' }} aria-hidden="true"><Star size={20} strokeWidth={2.1} /></span>{/* the same icon as «المفضلة» in the menu */}
         <span className="ac-favs-tx"><b>{en ? 'Favorites' : 'المفضلة'}</b><small>{n ? `${n} ${en ? 'saved files' : 'ملف محفوظ'}` : (en ? 'No starred files yet' : 'لسا ما في ملفات بالمفضلة')}</small></span>
         <span className={`ac-favs-ch${open ? ' on' : ''}`} aria-hidden="true">▾</span>
       </button>
