@@ -117,3 +117,12 @@ CREATE TABLE IF NOT EXISTS lb_names (
   avatar  TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS lb_names_account ON lb_names (account);
+
+-- (2026-11-30) a photo the student uploaded (base64 of a small JPEG/PNG/WebP), served at GET /acct/pic/<pid>
+CREATE TABLE IF NOT EXISTS acct_photo (
+  account TEXT PRIMARY KEY,
+  pid     TEXT NOT NULL UNIQUE,
+  mime    TEXT NOT NULL,
+  data    TEXT NOT NULL,
+  at      INTEGER NOT NULL
+);

@@ -3,9 +3,10 @@ import { createPortal } from 'react-dom';
 import { useLanguage } from '@/hooks/useLanguage.jsx';
 import {
   useAccount, useSyncState, syncNow, signUp, signIn, signOut, startReset, finishReset, recoverWithCode, setEmail, confirmEmail,
-  newRecoveryCode, changePassword, deleteAccount, nameProblem, accountSnapshot, resolveChoice, cancelChoice, AVATARS, setAvatar,
+  newRecoveryCode, changePassword, deleteAccount, nameProblem, accountSnapshot, resolveChoice, cancelChoice, AVATARS, setAvatar, uploadPhoto,
 } from '@/lib/account';
 import { summary } from '@/lib/progressTransfer';
+import { photoUrl } from '@/lib/leaderboard';
 import { TX, CSS } from '@/lib/accountText';
 import { CSS as PT_CSS } from '@/lib/progressTransferText';
 
@@ -205,7 +206,7 @@ export default function AccountPanel({ open, onClose }) {
       <div className="ac-box">
         <div className="ac-me">
           <button type="button" className="ac-av" onClick={() => setPick(!pick)} aria-expanded={pick} aria-label={t.avatar}>
-            {acct.avatar || [...acct.name][0]}<i aria-hidden="true">✎</i>
+            {photoUrl(acct.avatar) ? <img src={photoUrl(acct.avatar)} alt="" /> : (acct.avatar || [...acct.name][0])}<i aria-hidden="true">✎</i>
           </button>
           <div style={{ minWidth: 0 }}>
             <p className="ac-hi" dir="auto">{t.hello(acct.name)}</p>
@@ -220,9 +221,15 @@ export default function AccountPanel({ open, onClose }) {
                 <button key={a} type="button" role="radio" aria-checked={acct.avatar === a} className={acct.avatar === a ? 'on' : ''} disabled={busy}
                   onClick={() => run(async () => { await setAvatar(a); setPick(false); })}>{a}</button>
               ))}
+              <label className="ac-up">
+                {busy ? t.wait : t.upload}
+                <input type="file" accept="image/*" hidden disabled={busy}
+                  onChange={(e) => { const file = e.target.files && e.target.files[0]; e.target.value = ''; if (file) run(async () => { await uploadPhoto(file); setPick(false); }); }} />
+              </label>
               <button type="button" role="radio" aria-checked={!acct.avatar} className={`ac-none${!acct.avatar ? ' on' : ''}`} disabled={busy}
                 onClick={() => run(async () => { await setAvatar(''); setPick(false); })}>{t.avatarNone}</button>
             </div>
+            <small style={{ fontSize: 12, opacity: 0.65 }}>{t.uploadNote}</small>
           </>
         )}
       </div>

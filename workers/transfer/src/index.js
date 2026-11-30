@@ -6,10 +6,10 @@
 // Also the leaderboard (2026-11-26): POST /lb/submit and /lb/top, see src/leaderboard.js.
 // And one-time secret codes (2026-11-27): POST /code/redeem {code, id, name} → {clicks} for the first device, then {error:'used'}.
 // And notifications (2026-11-28): /push/key, /push/subscribe, /push/unsubscribe from the site, /push/send from the notify workflow — see src/push.js.
-// And «حسابي» accounts (2026-11-29): /acct/* — see src/account.js.
+// And «حسابي» accounts (2026-11-29): /acct/* — see src/account.js. Profile photos: GET /acct/pic/<id> (2026-11-30).
 import { lbSubmit, lbTop } from './leaderboard.js';
 import { pushPublic, pushSend } from './push.js';
-import { account } from './account.js';
+import { account, accountPic, photoOff } from './account.js';
 
 const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';   // no 0/O, 1/I/L: easy to read and type
 const TTL = 30 * 60 * 1000;
@@ -30,10 +30,17 @@ export default {
     const json = (status, obj) => new Response(JSON.stringify(obj), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
 
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+    if (req.method === 'GET') {   // profile photos, shown with <img> on the leaderboard and in «حسابي»
+      const m = new URL(req.url).pathname.match(/^\/acct\/pic\/([A-Za-z0-9_-]{8,40})$/);
+      if (m) { try { return await accountPic(m[1], env); } catch (e) { return new Response('', { status: 404 }); } }
+    }
     if (req.method !== 'POST') return json(405, { error: 'method' });
     // sending comes from the GitHub workflow (no Origin), so it is checked by its token instead
     if (new URL(req.url).pathname.replace(/\/+$/, '') === '/push/send') {
       try { const [status, out] = await pushSend(req, env); return json(status, out); } catch (e) { return json(503, { error: 'push' }); }
+    }
+    if (new URL(req.url).pathname.replace(/\/+$/, '') === '/acct/admin/photo-off') {   // the owner, from a GitHub workflow
+      try { const [status, out] = await photoOff(req, env); return json(status, out); } catch (e) { return json(503, { error: 'acct' }); }
     }
     if (!ok) return json(403, { error: 'origin' });
 

@@ -20,7 +20,7 @@ export const TX = {
     recDone: 'حفظته ✓', copy: 'انسخ', copied: '✓ انسخ',
     confirmTitle: 'أكّد إيميلك', confirmHelp: (e) => `بعتنالك كود على ${e}. اكتبه هون (شوف السبام إذا ما لقيته).`, confirm: 'أكّد', later: 'بعدين', resend: 'ابعت الكود مرة ثانية',
     // signed in
-    avatar: 'صورتك', avatarHint: 'اختار صورة بتظهر جنب اسمك بلوحة المتصدرين:', avatarNone: 'بدون',
+    avatar: 'صورتك', avatarHint: 'اختار صورة بتظهر جنب اسمك بلوحة المتصدرين:', avatarNone: 'بدون', upload: '📷 صورة من جهازك', uploadNote: 'بتظهر لكل الناس بلوحة المتصدرين، فاختار صورة لائقة.',
     hello: (n) => `أهلاً ${n} 👋`, synced: 'تقدمك محفوظ على الحساب ✓', syncing: 'عم نحفظ…', offline: 'ما في نت، رح نحفظ لما يرجع', savedNow: 'هلأ',
     onDevice: 'المحفوظ من هالجهاز:', nothing: 'لسا ما في تقدم بالألعاب.',
     emailNone: 'ما في إيميل بالحساب. ضيف واحد عشان لو نسيت كلمة السر:', emailAdd: 'ضيف الإيميل', emailOk: (e) => `✓ ${e}`, emailWait: (e) => `${e} · لسا مش مؤكّد`,
@@ -36,7 +36,7 @@ export const TX = {
       name: 'اسم المستخدم لازم يكون حرفين أو أكثر (لحد 24)، حروف أو أرقام أو _ . -', short: 'اسم المستخدم لازم يكون حرفين أو أكثر.', long: 'اسم المستخدم أطول من 24 حرف.', chars: 'اسم المستخدم فيه رموز مش مسموحة. استعمل حروف وأرقام و _ . - بس.',
       password: 'كلمة السر لازم تكون 6 حروف أو أكثر.', email: 'الإيميل مش مكتوب صح.', taken: 'هاد الاسم مأخوذ. جرّب اسم ثاني.', emailTaken: 'هاد الإيميل مستعمل بحساب ثاني.',
       wrong: 'الاسم أو كلمة السر غلط.', wrongRec: 'الاسم أو رمز الاسترجاع غلط.', code: 'الكود غلط أو خلص. اطلب كود جديد.', slow: 'محاولات كثير. استنى ربع ساعة وجرّب.',
-      mail: 'إرسال الإيميلات مش شغّال هلأ. استعمل رمز الاسترجاع.', net: 'ما في نت أو السيرفر مش جاهز. جرّب كمان شوي.', session: 'انتهى دخولك. ادخل مرة ثانية.',
+      photo: 'ما قدرنا نقرأ هالصورة. جرّب صورة ثانية (JPG أو PNG).', mail: 'إرسال الإيميلات مش شغّال هلأ. استعمل رمز الاسترجاع.', net: 'ما في نت أو السيرفر مش جاهز. جرّب كمان شوي.', session: 'انتهى دخولك. ادخل مرة ثانية.',
     },
     g: PT.ar.g,
   },
@@ -54,7 +54,7 @@ export const TX = {
     recTitle: 'Save your recovery code', recHelp: "If you forget your password, this code is the only way back into your account. Screenshot or copy it and keep it safe. We can't show it again.",
     recDone: 'I saved it ✓', copy: 'Copy', copied: '✓ Copied',
     confirmTitle: 'Confirm your email', confirmHelp: (e) => `We sent a code to ${e}. Type it here (check spam if you can't find it).`, confirm: 'Confirm', later: 'Later', resend: 'Send the code again',
-    avatar: 'Your picture', avatarHint: 'Pick a picture to show next to your name on the leaderboard:', avatarNone: 'None',
+    avatar: 'Your picture', avatarHint: 'Pick a picture to show next to your name on the leaderboard:', avatarNone: 'None', upload: '📷 A photo from your device', uploadNote: 'Everyone sees it on the leaderboard, so pick a suitable one.',
     hello: (n) => `Hi ${n} 👋`, synced: 'Your progress is saved to your account ✓', syncing: 'Saving…', offline: "No internet, we'll save when it's back", savedNow: 'now',
     onDevice: 'Saved from this device:', nothing: 'No game progress yet.',
     emailNone: 'No email on the account. Add one in case you forget your password:', emailAdd: 'Add email', emailOk: (e) => `✓ ${e}`, emailWait: (e) => `${e} · not confirmed yet`,
@@ -68,7 +68,7 @@ export const TX = {
       name: 'Usernames are 2 to 24 letters, numbers or _ . -', short: 'Usernames need 2 or more characters.', long: 'Usernames can have up to 24 characters.', chars: 'Use only letters, numbers and _ . - in usernames.',
       password: 'Passwords need 6 or more characters.', email: "That email doesn't look right.", taken: 'That username is taken. Try another.', emailTaken: 'That email is used by another account.',
       wrong: 'Wrong username or password.', wrongRec: 'Wrong username or recovery code.', code: 'Wrong or expired code. Ask for a new one.', slow: 'Too many tries. Wait 15 minutes and try again.',
-      mail: "Emails aren't working right now. Use your recovery code.", net: "No internet or the server isn't ready. Try again in a bit.", session: 'You were signed out. Sign in again.',
+      photo: "We couldn't read that picture. Try another (JPG or PNG).", mail: "Emails aren't working right now. Use your recovery code.", net: "No internet or the server isn't ready. Try again in a bit.", session: 'You were signed out. Sign in again.',
     },
     g: PT.en.g,
   },
@@ -92,7 +92,9 @@ export const CSS = `
 .ac-avs{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
 .pd .ac-avs button{height:44px;border-radius:12px;font-size:22px;background:rgba(255,255,255,.05);border:1.5px solid transparent}
 .pd .ac-avs button.on{border-color:#34d399;background:rgba(52,211,153,.14)}
-.pd .ac-avs .ac-none{grid-column:span 6;font-size:13px;height:36px}
+.pd .ac-avs .ac-none{grid-column:span 3;font-size:13px;height:40px}
+.pd .ac-avs .ac-up{grid-column:span 3;font-size:13px;height:40px;display:grid;place-items:center;cursor:pointer;border-radius:12px;background:rgba(52,211,153,.12);border:1.5px dashed rgba(52,211,153,.5)}
+.ac-av img{width:100%;height:100%;border-radius:50%;object-fit:cover}
 html.pd-light .pd .ac-av{color:#0f8a5f}html.pd-light .pd .ac-avs button{background:#fff;border-color:rgba(11,42,28,.08)}html.pd-light .pd .ac-avs button.on{border-color:#0f8a5f}
 .ac-st{font-size:13px;opacity:.8;margin:0}.ac-st.ok{color:#34d399;opacity:1}
 .ac-sec summary{cursor:pointer;font-size:14px;font-weight:600;padding:6px 0;list-style:none}

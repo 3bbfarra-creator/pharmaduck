@@ -1,0 +1,34 @@
+# «Remove a profile photo» (2026-11-30): the owner removes a photo a student uploaded to «حسابي» (shown on the
+# leaderboard). Actions → «Remove a profile photo» → Run workflow → the student's username → Run.
+# The account keeps working; its picture goes back to the first letter of the name.
+# Needs: variable VITE_TRANSFER_URL and secret PUSH_ADMIN_TOKEN (the same ones notify.yml uses).
+name: Remove a profile photo
+
+on:
+  workflow_dispatch:
+    inputs:
+      name:
+        description: Username of the account (as shown on the leaderboard, without ✓)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  remove:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Remove the photo
+        env:
+          URL_BASE: ${{ vars.VITE_TRANSFER_URL }}
+          TOKEN: ${{ secrets.PUSH_ADMIN_TOKEN }}
+          NAME: ${{ inputs.name }}
+        run: |
+          [ -n "$URL_BASE" ] || { echo "::error::Variable VITE_TRANSFER_URL is not set."; exit 1; }
+          [ -n "$TOKEN" ] || { echo "::error::Secret PUSH_ADMIN_TOKEN is not set."; exit 1; }
+          body=$(jq -n --arg name "$NAME" '{name: $name}')
+          res=$(curl -sS -X POST "${URL_BASE%/}/acct/admin/photo-off" -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d "$body")
+          echo "$res"
+          echo "$res" | jq -e '.ok == true' >/dev/null || { echo "::error::Not removed (no account with that name?)"; exit 1; }
+          echo "### Photo removed: $(echo "$res" | jq -r .name)" >> "$GITHUB_STEP_SUMMARY"

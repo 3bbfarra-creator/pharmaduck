@@ -170,6 +170,49 @@ async function withAvatar(env, a) {
   return a;
 }
 const pub = (a) => ({ name: a.display, email: a.email || '', emailOk: !!a.email_ok, ver: a.save_ver || 0, saved: a.save_at || 0, avatar: a.avatar || '' });
+// own photos (2026-11-30, owner's choice): a small picture the student uploads (the site shrinks it to 160×160 first).
+// Kept in D1 (acct_photo), served at GET /acct/pic/<pid>; the account's avatar is then "img:<pid>" (a new pid on every
+// upload, so old copies in caches don't matter). Only real JPEG / PNG / WebP files up to 60 KB.
+// The owner can remove one with the «Remove a profile photo» workflow (POST /acct/admin/photo-off, admin token).
+const PHOTO_MAX = 60000;
+function photoBytes(dataUrl) {
+  const m = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(String(dataUrl || ''));
+  if (!m || m[2].length > PHOTO_MAX * 1.37) return null;
+  let bin;
+  try { bin = atob(m[2]); } catch (e) { return null; }
+  if (bin.length > PHOTO_MAX || bin.length < 100) return null;
+  const at = (i) => bin.charCodeAt(i);
+  const real = m[1] === 'jpeg' ? at(0) === 0xff && at(1) === 0xd8 && at(2) === 0xff
+    : m[1] === 'png' ? bin.slice(1, 4) === 'PNG'
+    : bin.slice(0, 4) === 'RIFF' && bin.slice(8, 12) === 'WEBP';
+  return real ? { mime: `image/${m[1]}`, b64: m[2] } : null;
+}
+export async function accountPic(pid, env) {
+  const row = await env.DB.prepare('SELECT mime, data FROM acct_photo WHERE pid = ?').bind(pid).first();
+  if (!row) return new Response('', { status: 404, headers: { 'Cache-Control': 'public, max-age=300' } });
+  const bin = atob(row.data); const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new Response(bytes, { headers: {
+    'Content-Type': row.mime, 'Cache-Control': 'public, max-age=86400', 'X-Content-Type-Options': 'nosniff',
+    'Content-Security-Policy': "default-src 'none'", 'Cross-Origin-Resource-Policy': 'cross-origin',
+  } });
+}
+async function removePhoto(env, accountId) {
+  await env.DB.prepare('DELETE FROM acct_photo WHERE account = ?').bind(accountId).run();
+  await env.DB.prepare("UPDATE acct_profile SET avatar = '' WHERE account = ? AND avatar LIKE 'img:%'").bind(accountId).run();
+  await env.DB.prepare("UPDATE lb_names SET avatar = '' WHERE account = ? AND avatar LIKE 'img:%'").bind(accountId).run();
+}
+// the owner removes a photo (GitHub workflow «Remove a profile photo»): {name}
+export async function photoOff(req, env) {
+  const auth = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
+  if (!env.PUSH_ADMIN_TOKEN || auth !== env.PUSH_ADMIN_TOKEN) return [401, { error: 'auth' }];
+  let body; try { body = await req.json(); } catch (e) { return [400, { error: 'bad' }]; }
+  const a = await env.DB.prepare('SELECT id, display FROM accounts WHERE uname = ?').bind(nameKey(body.name)).first();
+  if (!a) return [404, { error: 'none' }];
+  await removePhoto(env, a.id);
+  return [200, { ok: true, name: a.display }];
+}
+
 // the leaderboard (src/leaderboard.js) asks who sent the scores, to show the account's name and picture
 export async function accountOf(env, token, now) {
   const s = await who(env, token, now);
@@ -260,9 +303,22 @@ export async function account(path, body, env, now, ip) {
 
   if (path === '/acct/me') return [200, pub(a)];
 
+  if (path === '/acct/photo') {
+    const ph = photoBytes(b.data);
+    if (!ph) return [400, { error: 'photo' }];
+    if (!(await allow(env, `photo:${a.id}`, 10, 3600e3, now))) return [429, { error: 'slow' }];
+    const pid = b64u(rand(12)), avatar = `img:${pid}`;
+    await env.DB.prepare('INSERT INTO acct_photo (account, pid, mime, data, at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(account) DO UPDATE SET pid = excluded.pid, mime = excluded.mime, data = excluded.data, at = excluded.at')
+      .bind(a.id, pid, ph.mime, ph.b64, now).run();
+    await env.DB.prepare('INSERT INTO acct_profile (account, avatar) VALUES (?, ?) ON CONFLICT(account) DO UPDATE SET avatar = excluded.avatar').bind(a.id, avatar).run();
+    await env.DB.prepare('UPDATE lb_names SET avatar = ? WHERE account = ?').bind(avatar, a.id).run();
+    return [200, { avatar }];
+  }
+
   if (path === '/acct/profile') {
     const avatar = String(b.avatar || '');
     if (avatar && !AVATARS.includes(avatar)) return [400, { error: 'bad' }];
+    await env.DB.prepare('DELETE FROM acct_photo WHERE account = ?').bind(a.id).run();   // a listed picture (or none) replaces the photo
     await env.DB.prepare('INSERT INTO acct_profile (account, avatar) VALUES (?, ?) ON CONFLICT(account) DO UPDATE SET avatar = excluded.avatar').bind(a.id, avatar).run();
     await env.DB.prepare('UPDATE lb_names SET avatar = ? WHERE account = ?').bind(avatar, a.id).run();   // the leaderboard shows it right away
     return [200, { avatar }];
@@ -331,6 +387,7 @@ export async function account(path, body, env, now, ip) {
     await env.DB.prepare('DELETE FROM sessions WHERE account = ?').bind(a.id).run();
     await env.DB.prepare('DELETE FROM auth_codes WHERE account = ?').bind(a.id).run();
     await env.DB.prepare('DELETE FROM acct_profile WHERE account = ?').bind(a.id).run();
+    await env.DB.prepare('DELETE FROM acct_photo WHERE account = ?').bind(a.id).run();
     await env.DB.prepare('DELETE FROM lb_names WHERE account = ?').bind(a.id).run();   // the scores stay, under the name the device had
     await env.DB.prepare('DELETE FROM accounts WHERE id = ?').bind(a.id).run();
     return [200, { ok: true }];

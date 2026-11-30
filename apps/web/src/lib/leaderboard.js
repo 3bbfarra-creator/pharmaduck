@@ -54,6 +54,9 @@ export function pharmacistStats() {
   return { texts, clicks, ach, rare };
 }
 
+// an account's own photo (avatar "img:<pid>", 2026-11-30) is served by the worker
+export const photoUrl = (avatar) => (URL_BASE && typeof avatar === 'string' && avatar.startsWith('img:') ? `${URL_BASE}/acct/pic/${encodeURIComponent(avatar.slice(4))}` : '');
+
 // signed in to «حسابي» (src/lib/account.js): the board shows the account's name and picture, one row per account
 const authToken = () => { try { return (JSON.parse(localStorage.getItem('pd_auth_session') || 'null') || {}).token || ''; } catch { return ''; } };
 

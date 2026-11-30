@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { fetchBoard, submitScores, leaderboardReady, megaStats, pharmacistStats } from '@/lib/leaderboard.js';
+import { fetchBoard, submitScores, leaderboardReady, megaStats, pharmacistStats, photoUrl } from '@/lib/leaderboard.js';
 import { getCharacter, getStageName } from '@/pages/game/data/gameData.js';
 import MegaDuckGate, { megaDuckOpen } from '@/components/MegaDuckGate';
 
@@ -15,7 +15,7 @@ const PH_BOARDS = [['texts', 'النصوص', 'نص'], ['clicks', 'النقرات
 const fmt = (n) => Number(n || 0).toLocaleString('en-US');
 // (2026-11-29) rows of signed-in «حسابي» accounts carry the account's name (✓: the name is really theirs) and picture
 const nameOf = (r) => (r.name ? r.name : (r.gender === 'f' ? 'دكتورة بلا اسم' : 'دكتور بلا اسم')) + (r.acct ? ' ✓' : '');
-const initial = (r) => r.avatar || (r.name ? [...r.name][0] : '؟');
+const initial = (r) => (photoUrl(r.avatar) ? <img src={photoUrl(r.avatar)} alt="" loading="lazy" style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }} /> : (r.avatar || (r.name ? [...r.name][0] : '؟')));
 const charLabel = (id) => { const c = getCharacter(id); return c ? `${c.emoji} ${c.name}` : ''; };
 
 const Crown = ({ color, size = 30 }) => (

@@ -67,3 +67,7 @@ Emails (confirm email, forgot password) go through [Resend](https://resend.com) 
    it onto the worker. The sender is `MAIL_FROM` in `wrangler.toml`.
 
 Without `RESEND_API_KEY` accounts still work: every new account gets a recovery code instead of an email code.
+
+Profile photos (2026-11-30): `POST /acct/photo` stores a small JPEG/PNG/WebP (the site shrinks it to 160×160 first) in
+table `acct_photo`; `GET /acct/pic/<id>` serves it. To remove one: GitHub → Actions → «Remove a profile photo» → the
+username → Run (uses `PUSH_ADMIN_TOKEN`).

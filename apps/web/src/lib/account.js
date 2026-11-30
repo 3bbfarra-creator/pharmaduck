@@ -229,6 +229,27 @@ export async function setAvatar(avatar) {
   setMe({ ...me, avatar: r.avatar || '' });
   lbSend();
 }
+// own photo (2026-11-30): cut to a square, shrunk to 160×160 here, so only a few KB go to the server
+async function shrinkPhoto(file) {
+  if (!file || !/^image\//.test(file.type || 'image/')) throw fail('photo');
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(fail('photo')); i.src = url; });
+    const S = 160, k = Math.min(img.naturalWidth, img.naturalHeight);
+    if (!k) throw fail('photo');
+    const c = document.createElement('canvas'); c.width = S; c.height = S;
+    c.getContext('2d').drawImage(img, (img.naturalWidth - k) / 2, (img.naturalHeight - k) / 2, k, k, 0, 0, S, S);
+    let d = c.toDataURL('image/webp', 0.82);
+    if (!d.startsWith('data:image/webp')) d = c.toDataURL('image/jpeg', 0.85);   // browsers that can't make WebP
+    return d;
+  } finally { URL.revokeObjectURL(url); }
+}
+export async function uploadPhoto(file) {
+  const data = await shrinkPhoto(file);
+  const r = await post('/acct/photo', { token: me.token, data });
+  setMe({ ...me, avatar: r.avatar || '' });
+  lbSend();
+}
 export async function setEmail(email) {
   const r = await post('/acct/email', { token: me.token, email });
   setMe({ ...me, email: String(email).trim().toLowerCase(), emailOk: false });
