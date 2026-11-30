@@ -14,6 +14,7 @@ import { snapshot, encode, decode, applyProgress, summary } from '@/lib/progress
 const URL_BASE = (import.meta.env.VITE_TRANSFER_URL || '').trim().replace(/\/+$/, '');
 const SESSION_KEY = 'pd_auth_session';   // {token, name, email, emailOk}
 const SYNC_KEY = 'pd_auth_sync';         // {ver, hash, at}
+const BASE_KEY = 'pd_auth_base';         // the last progress this device and the account agreed on (encoded), for merging
 const RELOAD_KEY = 'pd_auth_reloaded';   // sessionStorage: don't reload twice in a row
 const SKIP_DEVICE = /^jamid_|^pdx_push|^pdx_install|^game_orientation$|^balanceEditorData$|^lastGameStats$/;
 const EVERY = 45000;                     // look for changes to send every 45 s (and when the page is hidden)
@@ -99,7 +100,7 @@ function keepSession(r) {
   lbSend();
 }
 function signedOut() {
-  setMe(null); write(SYNC_KEY, null); setStatus('idle');
+  setMe(null); write(SYNC_KEY, null); write(BASE_KEY, null); setStatus('idle');
 }
 
 // ---------- the progress on the server ----------
@@ -107,12 +108,14 @@ async function sendNow(base, o = accountSnapshot()) {
   const data = await encode(o);
   const r = await post('/acct/save', { token: me.token, data, base });
   write(SYNC_KEY, { ver: r.ver, hash: fingerprint(o), at: Date.now() });
+  write(BASE_KEY, data);
   return r.ver;
 }
 async function takeAccount(srv) {
   const o = await decode(srv.data);
   await applyProgress(o);
   write(SYNC_KEY, { ver: srv.ver, hash: fingerprint(accountSnapshot()), at: Date.now() });
+  write(BASE_KEY, srv.data);
   try { sessionStorage.setItem(RELOAD_KEY, String(Date.now())); } catch (e) { /* ignore */ }
   window.location.reload();
 }
@@ -146,7 +149,7 @@ async function afterSignIn() {
   const srv = await loadAccount();
   const local = accountSnapshot();
   if (!srv.data || !srv.o) { await sendNow(srv.ver, local); setStatus('ok'); return 'sent'; }
-  if (fingerprint(srv.o) === fingerprint(local)) { write(SYNC_KEY, { ver: srv.ver, hash: fingerprint(local), at: Date.now() }); setStatus('ok'); return 'same'; }
+  if (fingerprint(srv.o) === fingerprint(local)) { write(SYNC_KEY, { ver: srv.ver, hash: fingerprint(local), at: Date.now() }); write(BASE_KEY, srv.data); setStatus('ok'); return 'same'; }
   const { TX } = await import('@/lib/accountText');
   if (!hasProgress(local, TX.ar.g)) { await takeAccount(srv); return 'taken'; }
   askWhich(srv, 'signin');
@@ -161,9 +164,67 @@ async function ownVersion(srv, sync, local) {
   const sh = fingerprint(srv.o), lh = fingerprint(local);
   if (sh !== lh && sh !== sync.hash && sh !== sync.pending) return false;
   write(SYNC_KEY, { ver: srv.ver, hash: sh, at: Date.now() });
+  if (srv.data) write(BASE_KEY, srv.data);
   if (lh !== sh) await sendNow(srv.ver, local);
   setStatus('ok');
   return true;
+}
+
+/* Both this device and the account changed since they last agreed (2026-11-30). Before, the student had to pick one
+   («أي تقدم بدك تكمل فيه؟»), and that came up for nothing (a challenge opened on the phone, a page on the laptop).
+   Now the two are merged item by item against the last copy both had (BASE_KEY): what changed on one side only is
+   kept; when both changed the same saved item, a JSON object is merged field by field, numbers keep the higher
+   value (stars, XP, stages), lists keep everything from both, and anything else keeps this device's value. The
+   result is saved here and on the account, and the page reloads once if the account brought something new. */
+const parseJ = (v) => { if (typeof v !== 'string') return undefined; try { return JSON.parse(v); } catch (e) { return undefined; } };
+const same = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
+const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x);
+function mergeVal(b, sv, lv) {
+  if (same(sv, lv)) return lv;
+  if (sv === undefined) return lv;
+  if (lv === undefined) return sv;
+  if (b !== undefined && same(lv, b)) return sv;
+  if (b !== undefined && same(sv, b)) return lv;
+  if (typeof sv === 'number' && typeof lv === 'number') return Math.max(sv, lv);
+  if (Array.isArray(sv) && Array.isArray(lv)) {
+    const seen = new Set(lv.map((x) => JSON.stringify(x)));
+    return lv.concat(sv.filter((x) => !seen.has(JSON.stringify(x))));
+  }
+  if (isObj(sv) && isObj(lv)) {
+    const out = {};
+    new Set(Object.keys(lv).concat(Object.keys(sv))).forEach((k) => { out[k] = mergeVal(isObj(b) ? b[k] : undefined, sv[k], lv[k]); });
+    return out;
+  }
+  return lv;
+}
+export function mergeProgress(base, srv, loc) {
+  const out = {};
+  new Set(Object.keys(loc).concat(Object.keys(srv))).forEach((k) => {
+    const b = base ? base[k] : undefined, sv = srv[k], lv = loc[k];
+    if (sv === lv || sv === undefined) { out[k] = lv; return; }
+    if (lv === undefined) { out[k] = sv; return; }
+    if (b !== undefined && lv === b) { out[k] = sv; return; }
+    if (b !== undefined && sv === b) { out[k] = lv; return; }
+    const ps = parseJ(sv), pl = parseJ(lv);
+    if (ps !== undefined && pl !== undefined && typeof ps === typeof pl && ps !== null && pl !== null && (typeof pl === 'object' || typeof pl === 'number')) {
+      const m = mergeVal(parseJ(b), ps, pl);
+      out[k] = typeof m === 'number' ? String(m) : JSON.stringify(m);
+    } else out[k] = lv;
+  });
+  return out;
+}
+async function mergeWith(srv, local) {
+  let base = null;
+  try { const d = read(BASE_KEY); if (d) base = await decode(d); } catch (e) { base = null; }
+  const merged = mergeProgress(base, srv.o, local);
+  const brought = fingerprint(merged) !== fingerprint(local);
+  if (brought) await applyProgress(merged);
+  await sendNow(srv.ver, merged);
+  setStatus('ok');
+  if (brought) {
+    let recent = 0; try { recent = +sessionStorage.getItem(RELOAD_KEY) || 0; } catch (e) { /* ignore */ }
+    if (Date.now() - recent > 15000) { try { sessionStorage.setItem(RELOAD_KEY, String(Date.now())); } catch (e) { /* ignore */ } window.location.reload(); }
+  }
 }
 
 // one round: take newer progress from the account, or send this device's changes
@@ -198,12 +259,12 @@ export async function syncNow({ leaving = false } = {}) {
         let recent = 0; try { recent = +sessionStorage.getItem(RELOAD_KEY) || 0; } catch (e) { /* ignore */ }
         if (Date.now() - recent > 15000) { await takeAccount(srv); return; }
       }
-      askWhich(srv, 'both');
+      if (srv.o) await mergeWith(srv, local); else askWhich(srv, 'both');
       return;
     }
     if (changed) {
       try { await sendNow(sync.ver, local); } catch (e) {
-        if (e.status === 409) { const srv = await loadAccount(); if (!(await ownVersion(srv, sync, local))) askWhich(srv, 'both'); return; }
+        if (e.status === 409) { const srv = await loadAccount(); if (!(await ownVersion(srv, sync, local))) { if (srv.o) await mergeWith(srv, local); else askWhich(srv, 'both'); } return; }
         throw e;
       }
     }
