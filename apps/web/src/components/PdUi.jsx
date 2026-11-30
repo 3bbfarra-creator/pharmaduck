@@ -56,7 +56,7 @@ export const screenOf = (pathname, search) => {
     const n = p ? p.split('.').length : (new URLSearchParams(search).get('y') ? 1 : 0);
     return n === 0 ? 'home' : n <= 2 ? 'year' : n === 3 ? 'subject' : 'files';
   }
-  if (/^\/(challenges?|anatomy|botany|research|micro|pathology)/.test(pathname)) return 'challenges';
+  if (/^\/(challenges?|anatomy|botany|research|micro)/.test(pathname)) return 'challenges';
   return 'other';
 };
 

@@ -317,58 +317,6 @@ const MicroPage = () => {
   );
 };
 
-/* Pathology Challenge (2026-11-30): a copy of the microbiology engine (public/challenge/patho.js) with its data
-   (patho-data.js): chapter stages (?tab=play) and the past-exam questions (?tab=quiz) */
-let patLoading = null;
-const loadPatho = () => {
-  if (window.pdPat) return Promise.resolve(window.pdPat);
-  if (!patLoading) {
-    patLoading = loadScript('/challenge/patho-data.js?v=20261130a')
-      .then(() => loadScript('/challenge/patho.js?v=20261130a'))
-      .then(() => window.pdPat)
-      .catch((e) => { patLoading = null; throw e; });
-  }
-  return patLoading;
-};
-
-const PathoPage = () => {
-  const { t } = useLanguage();
-  const navigate = useNavigate();
-  const location = useLocation();
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    let alive = true;
-    window.pdPatOnClose = () => { if (alive) navigate('/challenges'); };
-    const q = new URLSearchParams(location.search);
-    const play = (q.get('play') || '').split('.');
-    loadPatho().then((m) => {
-      if (alive && m) m.open({ tab: q.get('tab') === 'quiz' ? 'quiz' : 'play', play: play.length === 2 ? play : undefined });
-    }).catch(() => { if (alive) setFailed(true); });
-    return () => { alive = false; window.pdPatOnClose = null; if (window.pdPat) window.pdPat.close(); };
-  }, [location.search]);
-  return (
-    <>
-      <Helmet><title>{t('pd.pat.title') + ' | ' + t('home.mainTitle')}</title></Helmet>
-      <div className="min-h-[70vh] pt-28 pb-16 flex flex-col items-center justify-center gap-5 text-center px-4">
-        {failed ? (
-          <>
-            <p className="text-lg text-muted-foreground">{t('pd.challenge.failed')}</p>
-            <div className="flex gap-3">
-              <button className="px-5 py-2.5 rounded-full bg-primary text-primary-foreground font-bold" onClick={() => window.location.reload()}>{t('common.retry')}</button>
-              <button className="px-5 py-2.5 rounded-full border border-border" onClick={() => navigate('/challenges')}>{t('pd.anat.all')}</button>
-            </div>
-          </>
-        ) : (
-          <>
-            <Loader2 className="w-10 h-10 text-primary animate-spin" />
-            <p className="text-muted-foreground">{t('pd.pat.loading')}</p>
-          </>
-        )}
-      </div>
-    </>
-  );
-};
-
 /* Mini games (2026-11-19): each lives in /public/games/<id>.js with its data in /games/<id>-data.js,
    opens as a full-screen layer and works offline (sw.js keeps the files). */
 const miniLoading = {};
@@ -467,7 +415,7 @@ const ChallengesPage = () => {
   const { t, language } = useLanguage();
   const navigate = useNavigate();
   const en = language === 'en';
-  const aHub = readHub('pdq_hub'), pHub = readHub('pdg_hub'), bHub = readHub('pdb_hub'), rHub = readHub('pdr_hub'), mHub = readHub('pdm_hub'), tHub = readHub('pdp_hub');
+  const aHub = readHub('pdq_hub'), pHub = readHub('pdg_hub'), bHub = readHub('pdb_hub'), rHub = readHub('pdr_hub'), mHub = readHub('pdm_hub');
   const anat = (c) => {
     const co = aHub && aHub.courses && aHub.courses[c];
     if (!co || !co.s) return null;
@@ -501,12 +449,6 @@ const ChallengesPage = () => {
     return { s: co.s, max: co.max, next: co.next, cont: co.next ? () => navigate(`/micro?play=${co.next.ch}.${co.next.l}`) : null, map: () => navigate('/micro'), mapLabel: t('pd.hub.map') };
   })();
   const mRank = mHub && mHub.xp ? `${mHub.ric || ''} ${mHub.rank || ''} · ${mHub.xp} XP` : null;
-  const patho = (() => {
-    const co = tHub && tHub.courses && tHub.courses.pat;
-    if (!co || !co.s) return null;
-    return { s: co.s, max: co.max, next: co.next, cont: co.next ? () => navigate(`/pathology?play=${co.next.ch}.${co.next.l}`) : null, map: () => navigate('/pathology'), mapLabel: t('pd.hub.map') };
-  })();
-  const tRank = tHub && tHub.xp ? `${tHub.ric || ''} ${tHub.rank || ''} · ${tHub.xp} XP` : null;
   // تحدي الفارما first (2026-11-26), then the newer challenges
   const items = [
     { k: 'pharma', icon: '💊', bg: 'linear-gradient(135deg,#123a2b,#0a2018)', title: t('pd.menu.challenge'), sub: t('pd.hub.pharmaSub'), go: () => navigate('/challenge'), exam: () => navigate('/challenge?exam=1'), p: pharma && pharma.s ? { ...pharma, map: () => navigate('/challenge'), mapLabel: t('pd.hub.mapPharma') } : null, old: pharma && !pharma.s ? pharma : null },
@@ -515,7 +457,6 @@ const ChallengesPage = () => {
     { k: 'bot', icon: '🌿', bg: 'linear-gradient(135deg,#123a1c,#0a2010)', title: t('pd.bot.name'), sub: t('pd.bot.sub'), go: () => navigate('/botany'), quiz: () => navigate('/botany?tab=quiz'), quizLabel: t('pd.bot.quiz'), p: botany, rank: bRank },
     { k: 'res', icon: '🔬', bg: 'linear-gradient(135deg,#1e1a3a,#100d20)', title: t('pd.res.name'), sub: t('pd.res.sub'), go: () => navigate('/research'), quiz: () => navigate('/research?tab=quiz'), quizLabel: t('pd.res.quiz'), p: research, rank: rRank },
     { k: 'mic', icon: '🦠', bg: 'linear-gradient(135deg,#123038,#0a1c20)', title: t('pd.mic.name'), sub: t('pd.mic.sub'), go: () => navigate('/micro'), quiz: () => navigate('/micro?tab=quiz'), quizLabel: t('pd.mic.quiz'), p: micro, rank: mRank },
-    { k: 'pat', icon: '🔬', added: '2026-11-30', bg: 'linear-gradient(135deg,#3a1228,#200a16)', title: t('pd.pat.name'), sub: t('pd.pat.sub'), go: () => navigate('/pathology'), quiz: () => navigate('/pathology?tab=quiz'), quizLabel: t('pd.pat.quiz'), p: patho, rank: tRank },
   ];
   // one colour per challenge (redesign 2026-11-18): yellow, green, blue
   const LOOK = {
@@ -523,7 +464,6 @@ const ChallengesPage = () => {
     ap2: { c: '#6ee7b7', bd: 'rgba(110,231,183,.3)', bg: 'linear-gradient(160deg, rgba(52,211,153,.2), rgba(8,14,11,.6))', btn: 'linear-gradient(135deg, #34d399, #a3e635)' },
     bot: { c: '#86efac', bd: 'rgba(134,239,172,.3)', bg: 'linear-gradient(160deg, rgba(74,222,128,.16), rgba(8,14,11,.6))', btn: 'linear-gradient(135deg, #86efac, #fde047)' },
     pharma: { c: '#93c5fd', bd: 'rgba(147,197,253,.28)', bg: 'linear-gradient(160deg, rgba(96,165,250,.14), rgba(8,14,11,.6))', btn: '#93c5fd' },
-    pat: { c: '#f9a8d4', bd: 'rgba(249,168,212,.3)', bg: 'linear-gradient(160deg, rgba(244,114,182,.15), rgba(8,14,11,.6))', btn: 'linear-gradient(135deg, #f9a8d4, #c4b5fd)' },
     mic: { c: '#67e8f9', bd: 'rgba(103,232,249,.3)', bg: 'linear-gradient(160deg, rgba(34,211,238,.14), rgba(8,14,11,.6))', btn: 'linear-gradient(135deg, #67e8f9, #86efac)' },
     res: { c: '#c4b5fd', bd: 'rgba(196,181,253,.3)', bg: 'linear-gradient(160deg, rgba(167,139,250,.15), rgba(8,14,11,.6))', btn: 'linear-gradient(135deg, #c4b5fd, #93c5fd)' },
   };
@@ -941,7 +881,6 @@ function App() {
               <Route path="/botany" element={<BotanyPage />} />
               <Route path="/research" element={<ResearchPage />} />
               <Route path="/micro" element={<MicroPage />} />
-              <Route path="/pathology" element={<PathoPage />} />
               <Route path="/games" element={<GamesPage />} />
               <Route path="/drugs" element={<DrugsToHome />} />
               <Route path="/leaderboard" element={<Suspense fallback={<PageLoading />}><LeaderboardPage /></Suspense>} />

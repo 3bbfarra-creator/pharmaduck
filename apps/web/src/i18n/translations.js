@@ -152,11 +152,6 @@ export const translations = {
         sub: '10 شابترات بشرح مختصر، مع أسئلة امتحانات المايكرو السابقة',
         loading: 'جاري تحميل تحدي المايكرو…'
       },
-      pat: {
-        title: 'تحدي الباثو 🔬', name: 'تحدي الباثو', quiz: 'أسئلة الامتحانات السابقة',
-        sub: '9 شابترات بشرح مختصر وصور، مع أسئلة امتحانات الباثو السابقة',
-        loading: 'جاري تحميل تحدي الباثو…'
-      },
       hub: { title: 'التحديات', sub: 'اختار التحدي اللي بدك تراجع فيه', pharmaSub: 'فارما 1 و2 و3 · زعماء ومراحل ووضع امتحان', play: 'ابدأ', exam: 'وضع الامتحان', cont: 'كمّل', map: 'خريطة الشابترات', mapPharma: 'خريطة الفصول', done: 'خلّصت[|ي] كل المراحل 🏆', progress: 'تقدمك' },
       journey: {
         title: 'خريطة الرحلة', subjects: 'مادة', subject1: 'مادة واحدة', subject2: 'مادتان', subjectsPl: 'مواد',
@@ -382,11 +377,6 @@ export const translations = {
         title: 'Microbiology Challenge 🦠', name: 'Microbiology Challenge', quiz: 'Past exam questions',
         sub: '10 chapters with short notes, plus past microbiology exam questions',
         loading: 'Loading the Microbiology Challenge…'
-      },
-      pat: {
-        title: 'Pathology Challenge 🔬', name: 'Pathology Challenge', quiz: 'Past exam questions',
-        sub: '9 chapters with short illustrated notes, plus past pathology exam questions',
-        loading: 'Loading the Pathology Challenge…'
       },
       hub: { title: 'Challenges', sub: 'Pick a challenge to revise with', pharmaSub: 'Pharma 1, 2 and 3 · bosses, stages and exam mode', play: 'Start', exam: 'Exam mode', cont: 'Continue', map: 'Chapter map', mapPharma: 'Chapter map', done: 'All stages cleared 🏆', progress: 'Your progress' },
       journey: {

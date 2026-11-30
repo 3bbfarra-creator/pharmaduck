@@ -109,7 +109,7 @@ const Header = ({ onHomeClick }) => {
   const { unread: pushUnread } = usePushNews();
 
   // bottom bar on phones (2026-11-19): every page except the challenges and Mega Duck
-  const showBar = !inGame && !['/challenges', '/challenge', '/anatomy', '/botany', '/research', '/micro', '/pathology'].includes(path);
+  const showBar = !inGame && !['/challenges', '/challenge', '/anatomy', '/botany', '/research', '/micro'].includes(path);
   useEffect(() => {
     document.body.classList.toggle('pd-bnav-on', showBar);
     return () => document.body.classList.remove('pd-bnav-on');
@@ -185,7 +185,7 @@ const Header = ({ onHomeClick }) => {
     { key: 'dose', icon: '🧮', Icon: Calculator, label: language === 'en' ? 'Dose calculator' : 'حساب الجرعات', tip: language === 'en' ? 'Dose calculator' : 'حساب الجرعات', sub: language === 'en' ? "Children's syrup doses by age and weight" : 'جرعات شراب الأطفال حسب العمر والوزن', to: '/?tab=dose', current: path === '/' && sp.get('tab') === 'dose' },
     { key: 'browse', icon: '📚', Icon: Library, label: t('pd.menu.browse'), tip: t('pd.menu.browse'), sub: t('pd.menu.browseSub'), onClick: goBrowse },
     { key: 'favs', icon: '⭐', Icon: Star, label: t('pd.fav.title'), tip: t('pd.fav.title'), sub: favCount ? `${favCount} ${t('pd.fav.saved')}` : t('pd.fav.menuSub'), onClick: openFavs, count: favCount },
-    { key: 'challenges', icon: '🏆', Icon: Trophy, label: t('pd.menu.challenges'), tip: t('pd.menu.challenges'), sub: t('pd.menu.challengesSub'), onClick: openChallenge, current: ['/challenges', '/challenge', '/anatomy', '/botany', '/research', '/micro', '/pathology'].includes(path) },
+    { key: 'challenges', icon: '🏆', Icon: Trophy, label: t('pd.menu.challenges'), tip: t('pd.menu.challenges'), sub: t('pd.menu.challengesSub'), onClick: openChallenge, current: ['/challenges', '/challenge', '/anatomy', '/botany', '/research', '/micro'].includes(path) },
     { key: 'games', icon: '🎮', Icon: Gamepad2, label: language === 'en' ? 'Games' : 'الألعاب', tip: language === 'en' ? 'Games' : 'الألعاب', sub: language === 'en' ? 'Daily drug puzzle and more' : 'دواء اليوم وألعاب صيدلة جديدة', to: '/games', current: GAME_PATHS.includes(path) },
     { key: 'fun', icon: '💊', Icon: Pill, label: <EditableText contentKey="header_nav_fun" defaultText={t('common.fun') || 'Fun'} />, tip: t('common.fun'), sub: t('pd.menu.funSub'), to: '/fun', current: path === '/fun' },
     // 2026-11-26: Mega Duck (same conditions as the giant-duck button; the sheet explains them) and the leaderboard

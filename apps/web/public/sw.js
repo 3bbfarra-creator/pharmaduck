@@ -7,7 +7,7 @@
    unregisters itself and reloads the page, so the site behaves as if this file never existed.
    (One visitor can also open https://pharmaduck.com/?nosw to remove it from their own browser.) */
 const KILL = false;
-const VERSION = 'v11';   // v11 (2026-11-30): /pathology (تحدي الباثو) · v10 (2026-11-30): /account (حسابي page) · v9 (2026-11-28): «دليل CYP» in the interaction game (ddi-cyp-data.js) + notifications (push / notificationclick below) + rush-guide-data.js (drug-guide brands in «الصيدلية مزحومة») + /pregnancy-safe · v8 (2026-11-27): home tabs + dose calculator chunk · v7 (2026-11-26c): /leaderboard · v6 (2026-11-26b): Mega Duck stage 11–20 backgrounds · v5 (2026-11-26b): fresh challenge scripts (text-order fix) · v2 (2026-11-25): /drugs and its data chunk, /botany · v3 (2026-11-26): /research · v4: /micro
+const VERSION = 'v10';   // v10 (2026-11-30): /account (حسابي page) · v9 (2026-11-28): «دليل CYP» in the interaction game (ddi-cyp-data.js) + notifications (push / notificationclick below) + rush-guide-data.js (drug-guide brands in «الصيدلية مزحومة») + /pregnancy-safe · v8 (2026-11-27): home tabs + dose calculator chunk · v7 (2026-11-26c): /leaderboard · v6 (2026-11-26b): Mega Duck stage 11–20 backgrounds · v5 (2026-11-26b): fresh challenge scripts (text-order fix) · v2 (2026-11-25): /drugs and its data chunk, /botany · v3 (2026-11-26): /research · v4: /micro
 
 const PAGES = `pd-pages-${VERSION}`;
 const ASSETS = `pd-assets-${VERSION}`;
@@ -15,9 +15,9 @@ const STATIC = `pd-static-${VERSION}`;
 const CDN = `pd-cdn-${VERSION}`;
 const KEEP = [PAGES, ASSETS, STATIC, CDN];
 
-const ROUTES = ['/', '/challenges', '/anatomy', '/botany', '/research', '/micro', '/pathology', '/fun', '/mega-duck', '/dashboard', '/games', '/drug-of-the-day', '/interaction-or-safe', '/busy-pharmacy', '/drugs', '/leaderboard', '/pregnancy-safe', '/account'];
+const ROUTES = ['/', '/challenges', '/anatomy', '/botany', '/research', '/micro', '/fun', '/mega-duck', '/dashboard', '/games', '/drug-of-the-day', '/interaction-or-safe', '/busy-pharmacy', '/drugs', '/leaderboard', '/pregnancy-safe', '/account'];
 const STATIC_WARM = [
-  '/challenge/qbank.js', '/challenge/lessons.js', '/challenge/game.js', '/challenge/anatomy.js', '/challenge/botany.js', '/challenge/botany-data.js', '/challenge/research.js', '/challenge/research-data.js', '/challenge/micro.js', '/challenge/micro-data.js', '/challenge/patho.js', '/challenge/patho-data.js',
+  '/challenge/qbank.js', '/challenge/lessons.js', '/challenge/game.js', '/challenge/anatomy.js', '/challenge/botany.js', '/challenge/botany-data.js', '/challenge/research.js', '/challenge/research-data.js', '/challenge/micro.js', '/challenge/micro-data.js',
   '/games/dod.js', '/games/dod-data.js', '/games/dod-data-1b.js', '/games/dod-data-2.js',
   '/games/ddi.js', '/games/ddi-data.js', '/games/ddi-data-2.js', '/games/ddi-cyp-data.js', '/games/rush.js', '/games/rush-data.js', '/games/rush-style.js', '/games/rush-shop.js', '/games/rush-sci-data.js', '/games/rush-pro-data.js', '/games/rush-pro-data-2.js', '/games/rush-guide-data.js', '/games/rush-dose-data.js', '/games/rush-pro.js', '/games/rush-intro.js', '/games/rush-extra-style.js', '/games/rush-extra.js',
   '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/badge-96.png', '/icons/duck-walk.png',
