@@ -126,3 +126,19 @@ CREATE TABLE IF NOT EXISTS acct_photo (
   data    TEXT NOT NULL,
   at      INTEGER NOT NULL
 );
+
+-- The twice-a-day tip being sent by the worker's cron (2026-11-30): one row per 12-hour slot, sent 40 a minute.
+CREATE TABLE IF NOT EXISTS push_job (
+  slot    INTEGER PRIMARY KEY,
+  title   TEXT NOT NULL,
+  body    TEXT NOT NULL DEFAULT '',
+  url     TEXT NOT NULL DEFAULT '/',
+  tag     TEXT NOT NULL DEFAULT 'pd-tip',
+  after   TEXT NOT NULL DEFAULT '',
+  log_id  INTEGER,
+  started INTEGER NOT NULL,
+  sent    INTEGER NOT NULL DEFAULT 0,
+  gone    INTEGER NOT NULL DEFAULT 0,
+  failed  INTEGER NOT NULL DEFAULT 0,
+  done    INTEGER NOT NULL DEFAULT 0
+);

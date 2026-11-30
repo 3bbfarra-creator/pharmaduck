@@ -122,6 +122,11 @@ export async function pushSend(req, env, doFetch = fetch) {
   if (!env.VAPID_PRIVATE_KEY || !env.VAPID_PUBLIC_KEY) return [503, { error: 'keys' }];
   let body;
   try { body = await req.json(); } catch (e) { return [400, { error: 'bad' }]; }
+  return sendBatch(body, env, doFetch);
+}
+
+// one batch of one message: the first call (no `after`) also keeps it for the 🔔 list
+async function sendBatch(body, env, doFetch = fetch) {
   const title = String(body.title || '').trim().slice(0, 80);
   const text = String(body.body || '').trim().slice(0, 240);
   // only a page of this site, never another address
@@ -159,4 +164,36 @@ export async function pushSend(req, env, doFetch = fetch) {
   const next = results.length === BATCH ? results[results.length - 1].endpoint : null;
   const total = after ? undefined : (await env.DB.prepare('SELECT COUNT(*) AS n FROM push_subs').first()).n + gone;
   return [200, { id, sent, gone, failed, next, total }];
+}
+
+/* The pharmacy tip twice a day (2026-11-30, moved here from GitHub, whose schedule ran up to 1.5 h late):
+   a Cloudflare cron wakes the worker every minute (wrangler.toml). At 10:30 and 18:30 Palestine time (summer time
+   included) it starts the tip of that 12-hour slot (same order as scripts/push-tip.mjs); each minute then sends one
+   batch of 40 until everyone has it, so the free plan's ~50 outside requests per run are never passed.
+   Table push_job (schema.sql) remembers where a send is; its slot is unique, so a tip never goes out twice. */
+const TIP_TIMES = ['10:30', '18:30'];
+const SLOT = 12 * 3600e3;
+const palTime = (t) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Hebron', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(t));
+
+export async function pushCron(env, now, tips, doFetch = fetch) {
+  if (!env.VAPID_PRIVATE_KEY || !env.VAPID_PUBLIC_KEY || !tips || !tips.length) return null;
+  const hm = palTime(now);
+  // start it in the first 20 minutes after the time, in case Cloudflare skipped a minute
+  const due = TIP_TIMES.some((x) => { const [h, m] = x.split(':').map(Number); const [h2, m2] = hm.split(':').map(Number); const d = (h2 * 60 + m2) - (h * 60 + m); return d >= 0 && d < 20; });
+  if (due) {
+    const slot = Math.floor(now / SLOT);
+    const [title, body, url] = tips[((slot % tips.length) + tips.length) % tips.length];
+    await env.DB.prepare("INSERT OR IGNORE INTO push_job (slot, title, body, url, tag, after, started) VALUES (?, ?, ?, ?, 'pd-tip', '', ?)")
+      .bind(slot, title, body, url, now).run();
+  }
+  const job = await env.DB.prepare('SELECT * FROM push_job WHERE done = 0 ORDER BY slot LIMIT 1').first();
+  if (!job) return null;
+  if (now - job.started > 6 * 3600e3) {   // something kept failing: give up rather than send a morning tip at night
+    await env.DB.prepare('UPDATE push_job SET done = 1 WHERE slot = ?').bind(job.slot).run();
+    return null;
+  }
+  const [, r] = await sendBatch({ title: job.title, body: job.body, url: job.url, tag: job.tag, after: job.after, id: job.log_id }, env, doFetch);
+  await env.DB.prepare('UPDATE push_job SET after = ?, log_id = ?, sent = sent + ?, gone = gone + ?, failed = failed + ?, done = ? WHERE slot = ?')
+    .bind(r.next || '', r.id, r.sent, r.gone, r.failed, r.next ? 0 : 1, job.slot).run();
+  return r;
 }

@@ -1,6 +1,7 @@
 # Sends one notification to every student who tapped «🔔 فعّل الإشعارات» (2026-11-28).
 # Three ways it sends:
-#   0. By itself twice a day (schedule below): a pharmacy tip from scripts/push-tip.mjs, rotating through the site's
+#   0. (Until 2026-11-30.) The twice-a-day tip is now sent by the worker itself, on time (workers/transfer/src/push.js
+#      pushCron); the schedule here ran up to 1.5 hours late. Before that it was sent from here by itself twice a day: a pharmacy tip from scripts/push-tip.mjs, rotating through the site's
 #      checked data (interaction pairs, CYP guide, pregnancy guide). Times are UTC: 08:30 and 16:30 = 10:30 and 18:30
 #      in Palestine in winter (an hour later in summer, when Palestine is UTC+3). Owner's choice (2026-11-29): from
 #      10:30 in the morning, no night tip. GitHub may start scheduled runs a few minutes late. Each run falls in its own
@@ -17,8 +18,6 @@
 name: Send notification
 
 on:
-  schedule:
-    - cron: '30 8,16 * * *'
   push:
     branches: [main]
   workflow_dispatch:

@@ -8,7 +8,8 @@
 // And notifications (2026-11-28): /push/key, /push/subscribe, /push/unsubscribe from the site, /push/send from the notify workflow — see src/push.js.
 // And «حسابي» accounts (2026-11-29): /acct/* — see src/account.js. Profile photos: GET /acct/pic/<id> (2026-11-30).
 import { lbSubmit, lbTop } from './leaderboard.js';
-import { pushPublic, pushSend } from './push.js';
+import { pushPublic, pushSend, pushCron } from './push.js';
+import { TIPS } from './tips.js';
 import { account, accountPic, photoOff } from './account.js';
 
 const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';   // no 0/O, 1/I/L: easy to read and type
@@ -16,6 +17,10 @@ const TTL = 30 * 60 * 1000;
 const MAX = 1900000;                             // D1 keeps up to 2 MB in one row
 
 export default {
+  // every minute (wrangler.toml): the twice-a-day pharmacy tip, see pushCron in src/push.js
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(pushCron(env, event.scheduledTime, TIPS).catch(() => null));
+  },
   async fetch(req, env) {
     const origin = req.headers.get('Origin') || '';
     const allowed = String(env.ALLOWED_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean);

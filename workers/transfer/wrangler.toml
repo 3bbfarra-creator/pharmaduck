@@ -18,3 +18,7 @@ MAIL_FROM = "PharmaDuck <team@pharmaduck.com>"   # not "noreply" (Gmail trusts t
 binding = "DB"
 database_name = "pharmaduck-transfer"
 database_id = "036e90d0-536d-4d09-b63c-071da2fa85cc"
+
+# every minute: the pharmacy tip at 10:30 and 18:30 Palestine time (src/push.js pushCron)
+[triggers]
+crons = ["* * * * *"]

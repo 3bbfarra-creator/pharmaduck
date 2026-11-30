@@ -10,7 +10,8 @@
    The order is fixed (a seeded shuffle), so the tips rotate through everything before any repeats (~105 days).
      node scripts/push-tip.mjs            the tip for now
      node scripts/push-tip.mjs --all      every tip in order (to read them through)
-     node scripts/push-tip.mjs --slot 12  the tip of a given slot */
+     node scripts/push-tip.mjs --slot 12  the tip of a given slot
+     node scripts/push-tip.mjs --module   the list for the worker (it sends the tips itself since 2026-11-30, on time) */
 import fs from 'fs';
 import path from 'path';
 import vm from 'vm';
@@ -74,7 +75,9 @@ for (let i = 0, c = 0, p = 0; i < pairs.length || c < cyp.length || p < preg.len
 }
 
 const arg = process.argv.slice(2);
-if (arg[0] === '--all') {
+if (arg[0] === '--module') {   // the worker's copy (workers/transfer/src/tips.js, made by deploy.yml before each deploy)
+  process.stdout.write('// Made by scripts/push-tip.mjs --module. Do not edit.\nexport const TIPS = ' + JSON.stringify(tips.map(({ title, body, url }) => [title, body, url])) + ';\n');
+} else if (arg[0] === '--all') {
   tips.forEach((t, i) => console.log(`${i}\t${t.title}\n\t${t.body}`));
   console.error(`${tips.length} tips · ${(tips.length / 2).toFixed(0)} days before a repeat`);
 } else {
