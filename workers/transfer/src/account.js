@@ -260,7 +260,10 @@ export async function account(path, body, env, now, ip) {
     if (!(await allow(env, `loginip:${ip}`, 40, 15 * 60e3, now))) return [429, { error: 'slow' }];
     if (!(await allow(env, k, 10, 15 * 60e3, now))) return [429, { error: 'slow' }];
     const a = await byWho(env, w);
-    if (!a || !(await checkPassword(b.password, a.pw))) return [401, { error: 'wrong' }];
+    // (2026-11-30) say which one is wrong: new students typed a new name in «دخول» and only read "wrong password".
+    // Sign-up already tells whether a name is taken, so this reveals nothing new.
+    if (!a) return [401, { error: 'nouser' }];
+    if (!(await checkPassword(b.password, a.pw))) return [401, { error: 'wrongpw' }];
     await clearTries(env, k);
     return [200, { token: await startSession(env, a.id, now), ...pub(await withAvatar(env, a)) }];
   }

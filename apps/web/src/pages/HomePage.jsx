@@ -671,7 +671,7 @@ const PdSplash = ({ onDone }) => {
   const toAccount = () => {
     try { sessionStorage.setItem('pdx_splash_seen', '1'); } catch { /* storage may be blocked */ }
     onDone();
-    navigate('/account');
+    navigate('/account?in=1');
   };
 
   useEffect(() => {

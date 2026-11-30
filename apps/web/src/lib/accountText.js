@@ -5,7 +5,7 @@ import { TX as PT } from '@/lib/progressTransferText';
 export const TX = {
   ar: {
     title: 'حسابي', sub: 'تقدمك محفوظ على كل أجهزتك', close: 'إغلاق',
-    tabIn: 'دخول', tabNew: 'حساب جديد',
+    tabIn: 'دخول', tabNew: 'حساب جديد', makeIt: 'اعمل حساب بهالاسم ←', itsMine: 'إذا هاد حسابك، ادخل عليه ←',
     name: 'اسم المستخدم', nameOrEmail: 'اسم المستخدم أو الإيميل', password: 'كلمة السر', newPassword: 'كلمة السر الجديدة', oldPassword: 'كلمة السر الحالية',
     email: 'الإيميل (اختياري)', emailWhy: 'بس عشان لو نسيت كلمة السر نبعتلك كود. ما بنبعت إشي ثاني.',
     nameHint: 'حرفين أو أكثر، عربي أو إنجليزي أو أرقام', passHint: '6 حروف أو أكثر', show: 'إظهار', hide: 'إخفاء',
@@ -35,14 +35,14 @@ export const TX = {
     e: {
       name: 'اسم المستخدم لازم يكون حرفين أو أكثر (لحد 24)، حروف أو أرقام أو _ . -', short: 'اسم المستخدم لازم يكون حرفين أو أكثر.', long: 'اسم المستخدم أطول من 24 حرف.', chars: 'اسم المستخدم فيه رموز مش مسموحة. استعمل حروف وأرقام و _ . - بس.',
       password: 'كلمة السر لازم تكون 6 حروف أو أكثر.', email: 'الإيميل مش مكتوب صح.', taken: 'هاد الاسم مأخوذ. جرّب اسم ثاني.', emailTaken: 'هاد الإيميل مستعمل بحساب ثاني.',
-      wrong: 'الاسم أو كلمة السر غلط.', wrongRec: 'الاسم أو رمز الاسترجاع غلط.', code: 'الكود غلط أو خلص. اطلب كود جديد.', slow: 'محاولات كثير. استنى ربع ساعة وجرّب.',
+      wrong: 'الاسم أو كلمة السر غلط.', wrongpw: 'كلمة السر غلط. إذا نسيتها اضغط «نسيت كلمة السر؟».', nouser: 'ما في حساب بهالاسم. إذا أول مرة، اعمل حساب جديد.', wrongRec: 'الاسم أو رمز الاسترجاع غلط.', code: 'الكود غلط أو خلص. اطلب كود جديد.', slow: 'محاولات كثير. استنى ربع ساعة وجرّب.',
       photo: 'ما قدرنا نقرأ هالصورة. جرّب صورة ثانية (JPG أو PNG).', mail: 'إرسال الإيميلات مش شغّال هلأ. استعمل رمز الاسترجاع.', net: 'ما في نت أو السيرفر مش جاهز. جرّب كمان شوي.', session: 'انتهى دخولك. ادخل مرة ثانية.',
     },
     g: PT.ar.g,
   },
   en: {
     title: 'My account', sub: 'Your progress on all your devices', close: 'Close',
-    tabIn: 'Sign in', tabNew: 'New account',
+    tabIn: 'Sign in', tabNew: 'New account', makeIt: 'Create an account with this name →', itsMine: 'If it is yours, sign in →',
     name: 'Username', nameOrEmail: 'Username or email', password: 'Password', newPassword: 'New password', oldPassword: 'Current password',
     email: 'Email (optional)', emailWhy: 'Only to send you a code if you forget your password. Nothing else.',
     nameHint: '2 or more letters, Arabic, English or numbers', passHint: '6 or more characters', show: 'Show', hide: 'Hide',
@@ -67,7 +67,7 @@ export const TX = {
     e: {
       name: 'Usernames are 2 to 24 letters, numbers or _ . -', short: 'Usernames need 2 or more characters.', long: 'Usernames can have up to 24 characters.', chars: 'Use only letters, numbers and _ . - in usernames.',
       password: 'Passwords need 6 or more characters.', email: "That email doesn't look right.", taken: 'That username is taken. Try another.', emailTaken: 'That email is used by another account.',
-      wrong: 'Wrong username or password.', wrongRec: 'Wrong username or recovery code.', code: 'Wrong or expired code. Ask for a new one.', slow: 'Too many tries. Wait 15 minutes and try again.',
+      wrong: 'Wrong username or password.', wrongpw: 'Wrong password. If you forgot it, tap «Forgot password?».', nouser: 'No account has this name. New here? Create an account.', wrongRec: 'Wrong username or recovery code.', code: 'Wrong or expired code. Ask for a new one.', slow: 'Too many tries. Wait 15 minutes and try again.',
       photo: "We couldn't read that picture. Try another (JPG or PNG).", mail: "Emails aren't working right now. Use your recovery code.", net: "No internet or the server isn't ready. Try again in a bit.", session: 'You were signed out. Sign in again.',
     },
     g: PT.en.g,

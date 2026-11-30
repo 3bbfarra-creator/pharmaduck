@@ -105,15 +105,17 @@ function AccountBody({ open, onClose, extra }) {
     if (!open) return;
     setF({}); setMsg(null); setBusy(false); setFSent(false); setCopied(false);
     // /account?new=1 (the «سجّل» notification, 2026-11-30) opens straight on «حساب جديد»
-    const wantNew = (() => { try { return new URLSearchParams(window.location.search).get('new') === '1'; } catch { return false; } })();
-    if (!recShown) setView(acct ? 'main' : (wantNew ? 'new' : 'in'));
+    // (2026-11-30) a device that was never signed in opens on «حساب جديد»; ?in=1 («عندك حساب؟ سجّل دخول») on «دخول»
+    const q = (() => { try { return new URLSearchParams(window.location.search); } catch { return new URLSearchParams(); } })();
+    const wasIn = (() => { try { return !!localStorage.getItem('pd_auth_was'); } catch { return false; } })();
+    if (!recShown) setView(acct ? 'main' : q.get('new') === '1' ? 'new' : q.get('in') === '1' || wasIn ? 'in' : 'new');
     if (acct) syncNow();
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!open) return null;
   const run = async (fn) => {
     setBusy(true); setMsg(null);
-    try { await fn(); } catch (e) { setMsg(['bad', errText(t, e)]); }
+    try { await fn(); } catch (e) { setMsg(['bad', errText(t, e), e && e.code]); }
     setBusy(false);
   };
   const copy = async (s) => { try { await navigator.clipboard.writeText(s); } catch (e) { /* stays selectable */ } setCopied(true); setTimeout(() => setCopied(false), 1800); };
@@ -123,7 +125,10 @@ function AccountBody({ open, onClose, extra }) {
     if (r.email && !r.emailOk && r.mail) { setView('confirm'); return; }
     setView('main');
   };
-  const msgEl = msg && <p className={`pt-msg ${msg[0] === 'ok' ? 'pt-ok' : 'pt-bad'}`} role="status">{msg[1]}</p>;
+  const msgEl = msg && <p className={`pt-msg ${msg[0] === 'ok' ? 'pt-ok' : 'pt-bad'}`} role="status">{msg[1]}
+    {/* (2026-11-30) typed a new name in «دخول»: one tap to the sign-up form, name and password kept */}
+    {msg[2] === 'nouser' && view === 'in' && <><br /><button type="button" className="ac-link" style={{ marginTop: 6 }} onClick={() => { setView('new'); setMsg(null); }}>{t.makeIt}</button></>}
+    {msg[2] === 'taken' && view === 'new' && <><br /><button type="button" className="ac-link" style={{ marginTop: 6 }} onClick={() => { setView('in'); setMsg(null); }}>{t.itsMine}</button></>}</p>;
 
   // a new recovery code: shown once, the student confirms they saved it
   if (view === 'rec' && recShown) {

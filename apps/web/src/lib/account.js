@@ -75,6 +75,7 @@ const listeners = new Set();
 const emit = () => listeners.forEach((fn) => fn());
 function setMe(v) {
   me = v; write(SESSION_KEY, v); emit();
+  if (v) { try { localStorage.setItem('pd_auth_was', '1'); } catch (e) { /* storage blocked */ } }   // «حسابي» opens on «دخول» next time
   // (2026-11-30, owner's choice) signed in: the account name is the name the site greets with (pdx_name)
   if (v && v.name) {
     try {
