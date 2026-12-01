@@ -3,7 +3,7 @@
    kept in English as in the exam; the answers were worked out from the course slides (sl = slide numbers) — the exam came without a key.
    n = number in the exam · ch = chapter (ids as in medchem-notes.js) · q = question · o = options (T/F questions use TF) ·
    c = index of the right option, or a list when the slides make more than one option right · why = explanation (Arabic) ·
-   mol = molecule shown in 3D with the question (img: 1 = it was the picture in the exam; pic = the exam's picture when we don't have it in 3D yet) ·
+   mol = molecule shown in 3D with the question (img: 1 = it was the picture in the exam) ·
    chk = note shown when the answer needs checking (not stated in the slides, or the question is ambiguous).
    Question 52 of the exam repeated question 5 word for word and is left out. */
 (() => {
@@ -16,7 +16,7 @@
     { n: 3, ch: 'prot', q: 'Which is True from answers below', o: ['Erythromycin structure consists of a 14-membered macrocyclic lactone ring', 'Erythromycin acts by binding to the 50S subunit ribosome', 'Clarithromycin is the 6-methyl ether of erythromycin', 'Azithromycin contains a 16-membered macrocycle', 'In telithromycin the cladinose sugar in erythromycin has been replaced with a keto-group and a carbamate ring has been fused to the macrocyclic ring'], c: [0, 1, 2, 4], sl: [269, 273, 275],
       why: 'الغلط الوحيد هو d: azithromycin حلقته 15-membered (فيها N-methyl)، مش 16. باقي الخيارات كلها مكتوبة بالشرائح.',
       chk: 'حسب الشرائح 4 خيارات صح (a وb وc وe)، فالسؤال فيه مشكلة. بنقبل أي واحد منهم.' },
-    { n: 4, ch: 'ceph', q: 'Cephamycins are cephalosporins containing a methoxy group at position 7', o: TF, c: 0, sl: [133, 160],
+    { n: 4, ch: 'ceph', q: 'Cephamycins are cephalosporins containing a methoxy group at position 7', o: TF, c: 0, sl: [133, 160], mol: 'cefoxitin',
       why: 'صح. cephamycins (cefoxitin, cefotetan, cefmetazole) فيها methoxy على C-7 بيحميها من β-lactamase، وهي من الجيل الثاني.' },
     { n: 5, ch: 'pen', q: 'Methicillin is by no means an ideal drug. However, with no electron-withdrawing group on the side chain, it is acid sensitive and has to be injected', o: TF, c: 0, sl: [75],
       why: 'صح، الجملة من الشريحة حرفياً: ما فيه مجموعة ساحبة للإلكترونات على السلسلة الجانبية، فهو حسّاس للحمض وبينعطى حقن.' },
@@ -28,7 +28,7 @@
       why: 'صح. ما قدروا يحصلوا على 7-ACA بالتخمير ولا بالتحلل الإنزيمي، فحصلوا عليه بالتحلل الكيميائي لـ cephalosporin C.' },
     { n: 9, ch: 'prot', q: 'All of the following antibiotics is a macrolide except', o: ['Clarithromycin', 'Azithromycin', 'Streptomycin', 'Erythromycin', 'None of answers is True'], c: 2, sl: [242, 264],
       why: 'streptomycin من الـ aminoglycosides، والباقي macrolides.' },
-    { n: 10, ch: 'tb', q: 'The dextro isomer of Ethambutol is 16 times as active as the meso isomer', o: TF, c: 0, sl: [236],
+    { n: 10, ch: 'tb', q: 'The dextro isomer of Ethambutol is 16 times as active as the meso isomer', o: TF, c: 0, sl: [236], mol: 'ethambutol',
       why: 'صح، من شريحة ethambutol حرفياً.' },
     { n: 11, ch: 'synth', q: 'Which of the following drugs is reported to decrease theophylline clearance (inhibit metabolism of theophylline by inhibiting CYP450) causing increased plasma levels and toxicity of theophylline', o: ['ciprofloxacin', 'Cimetidine', 'Erythromycin', 'ALL answers is True'], c: 3, sl: [201],
       why: 'الثلاثة بيثبّطوا CYP450 وبيرفعوا مستوى theophylline. الشرائح ذكرت هالجملة عن enoxacin (من الفلوروكينولونات مثل ciprofloxacin).',
@@ -65,7 +65,7 @@
       why: 'صح، من شريحة netilmicin حرفياً.' },
     { n: 27, ch: 'bli', q: 'Tazobactam It is combined with ampicillin for intravenous administration in a preparation called Unasyn', o: TF, c: 1, sl: [99],
       why: 'غلط. Unasyn فيه sulbactam مع ampicillin. أما tazobactam فبينعطى مع piperacillin (Zosyn/Tazocin).' },
-    { n: 28, ch: 'ceph', q: 'The D-p-hydroxyphenylglycyl isomer of Cefadroxil is much more active then the L-isomer', o: TF, c: 0, sl: [127],
+    { n: 28, ch: 'ceph', q: 'The D-p-hydroxyphenylglycyl isomer of Cefadroxil is much more active then the L-isomer', o: TF, c: 0, sl: [127], mol: 'cefadroxil',
       why: 'صح، من شريحة cefadroxil حرفياً.' },
     { n: 29, ch: 'prot', q: 'A photochemical reaction is associated with which of the following antibiotics', o: ['None of answers is True', 'Vancomycin', 'Clarithromycin', 'Clindamycin', 'Streptomycin'], c: 0, sl: [257],
       why: 'التفاعل الضوئي (تغميق اللون الأصفر بالأسنان) مرتبط بالتتراسيكلينات، وهي مش بالخيارات. فالجواب None.' },
@@ -77,12 +77,12 @@
       why: 'صح. والـ isomer الأنشط (3S) انباع لحاله باسم levofloxacin.' },
     { n: 33, ch: 'carb', q: 'All is True regarding to structure below except', o: ['It is rapidly metabolized by renal DHP-I enzyme', 'Regarding to SAR, the carbapenems nucleus is not missing the sulphur atom in the given drug', 'Its normally coadministered with cilastatin, an inhibitor of renal DHP-I enzyme', 'It is N-formimidoyl derivative of thienamycin'], c: 1, sl: [165, 169], mol: 'imipenem', img: 1,
       why: 'الرسمة لـ imipenem. الغلط هو b: نواة الكاربابينيم ما فيها كبريت بالحلقة (الكبريت برا الحلقة على السلسلة الجانبية).' },
-    { n: 34, ch: 'sulfa', q: 'The following drug below used in treatment of leprosy', o: TF, c: 0, sl: [58, 292], pic: 'rifampicin',
+    { n: 34, ch: 'sulfa', q: 'The following drug below used in treatment of leprosy', o: TF, c: 0, sl: [58, 292], mol: 'rifampicin', img: 1,
       why: 'الرسمة لـ rifampicin. الشرائح بتقول إن dapsone لعلاج الجذام بينعطى مع rifampicin وclofazimine بسبب المقاومة، فـ rifampicin جزء من علاج الجذام.',
       chk: 'السؤال غامض: الشرائح بتذكر rifampicin للسل والمكورات العنقودية، وبالجذام كجزء من التركيبة مع dapsone. راجع المحاضر.' },
     { n: 35, ch: 'carb', q: 'Tigemonam is a newer monobactam, orally active and 4,4-dimethyl substituent slightly decrease antibacterial potency but enhance oral administration', o: TF, c: 0, sl: [181],
       why: 'صح، من الشريحة حرفياً.' },
-    { n: 36, ch: 'ceph', q: 'Cefazolin is one of a series of semisynthetic cephalosporins in which the C-3 acetoxy function has been replaced by a thiol-containing heterocycle (5-methyl-2-thio-1,3,4-thiadiazole)', o: TF, c: 0, sl: [130],
+    { n: 36, ch: 'ceph', q: 'Cefazolin is one of a series of semisynthetic cephalosporins in which the C-3 acetoxy function has been replaced by a thiol-containing heterocycle (5-methyl-2-thio-1,3,4-thiadiazole)', o: TF, c: 0, sl: [130], mol: 'cefazolin',
       why: 'صح، من شريحة cefazolin حرفياً.' },
     { n: 37, ch: 'carb', q: 'Which of the following drugs below is not hydrolysed by DHP-I and retain stable', o: ['Ertapenem only', 'Aztreonam and Ertapenem', 'Thienamycin and Imipenem', 'Meropenem and Ertapenem', 'Imipenem and Meropenem'], c: 3, sl: [174, 176],
       why: 'meropenem وertapenem فيهم β-methyl فثابتين أمام DHP-I. thienamycin وimipenem بيتكسّروا بسرعة.' },
@@ -101,7 +101,7 @@
       chk: 'علمياً mezlocillin فعلاً ureidopenicillin واسع الطيف وبيشتغل على Gram-ve، يعني b كمان صح. السؤال فيه مشكلة، راجع المحاضر.' },
     { n: 44, ch: 'carb', q: 'Which of the following drugs below is coadministered with cilastatin to prevent its rapid degradation', o: ['None of answers is True', 'Imipenem', 'Meropenem', 'Methenamine', 'Neomycin sulphate'], c: 1, sl: [169],
       why: 'imipenem بيتكسّر بسرعة بإنزيم DHP-I الكلوي، فبينعطى مع cilastatin اللي بيثبّط هالإنزيم.' },
-    { n: 45, ch: 'ceph', q: 'What class of cephalosporins the following structure is belong to', o: ['Furylcephalosporins', 'None of answers is True', 'Iminocephalosporins', 'Oximinocephalosporins', 'Aminocephalosporins'], c: 3, sl: [139, 160], pic: 'ceftazidime',
+    { n: 45, ch: 'ceph', q: 'What class of cephalosporins the following structure is belong to', o: ['Furylcephalosporins', 'None of answers is True', 'Iminocephalosporins', 'Oximinocephalosporins', 'Aminocephalosporins'], c: 3, sl: [139, 160], mol: 'ceftazidime', img: 1,
       why: 'الرسمة لـ ceftazidime: فيها aminothiazole ومجموعة oxime (C=N–O). فهي من oximinocephalosporins (جيل ثالث).' },
     { n: 46, ch: 'carb', q: 'Which is not True regarding to SAR of Thienamycin', o: ['The bicyclic system containing a double bond between C-3 and C-4', 'Missing sulphur atom and acylamino side chain', 'It has a fused bicyclic ring system containing a β-lactam this feature is shared with the penicillins and cephalosporins', 'The stereochemistry of the side chain at C-6 is opposite from the usual stereochemistry in penicillins and cephalosporins', 'It has 2-carboxyl group this feature is shared with the penicillins and cephalosporins'], c: 0, sl: [165, 166],
       why: 'الغلط هو a: الرابطة المزدوجة بين C-2 وC-3، مش C-3 وC-4.' },
@@ -117,7 +117,7 @@
       why: 'صح. رابطة الآزو بتنكسر وبتحرر sulfapyridine و5-ASA.' },
     { n: 53, ch: 'carb', q: 'Imipenem is very stable to most β-lactamases. It is an inhibitor of β-lactamases from certain Gram +ve bacteria resistant to other β-lactam antibiotics', o: TF, c: 1, sl: [170],
       why: 'غلط. الشريحة بتقول Gram –ve مش Gram +ve.' },
-    { n: 54, ch: 'ceph', q: 'The following drug belongs to which generations', o: ['Fifth generation', 'First generation', 'Forth generation', 'Third generation', 'Second generation'], c: 2, sl: [149, 151], pic: 'cefepime',
+    { n: 54, ch: 'ceph', q: 'The following drug belongs to which generations', o: ['Fifth generation', 'First generation', 'Forth generation', 'Third generation', 'Second generation'], c: 2, sl: [149, 151], mol: 'cefepime', img: 1,
       why: 'الرسمة لـ cefepime: methoximino وaminothiazole وشحنة موجبة على C-3 (N-methylpyrrolidinium) مع كربوكسيلات سالبة، يعني zwitterion. هاد الجيل الرابع.' },
     { n: 55, ch: 'ceph', q: 'Third and fourth generation cephalosporins contain a heterocyclic ring that results in enhanced activity against Gram negative bacteria. What sort of ring is ?', o: ['Thiol', 'Aminothiazole', 'Furan', 'Pyrrole', 'Thiophene'], c: 1, sl: [139],
       why: 'استبدال حلقة furan بحلقة aminothiazole بيزيد اختراق الغشاء الخارجي لـ Gram-ve.' },
@@ -127,11 +127,11 @@
       why: 'الغلط هو a: clavulanic acid ما فيه سلسلة acylamino جانبية.' },
     { n: 58, ch: 'pen', q: 'Which of the following is resistance to beta lactamase enzyme', o: ['Oxacillin', 'Penicillin G', 'Ampicillin', 'Amoxicillin', 'Carbenicillin'], c: 0, sl: [78, 83],
       why: 'oxacillin فيه حلقة isoxazole بتشتغل درع فراغي. الباقي حسّاسين للـ β-lactamase.' },
-    { n: 59, ch: 'prot', q: 'Which of the following statements regarding to Oxazolidinones is not correct', o: ['All of answers is not correct', 'Linezolid is the first of this class, has a good activity against Gram +ve bacteria, including MRSA and Vancomycin Resistance Enterococcus (VRE)', 'Oxazolidinones inhibit protein synthesis at a much earlier stage than previous agents', 'Oxazolidinones inhibit protein synthesis by binding to the 30S ribosome', 'Radezolid, can binds 10,000 times more strongly than linezolid as a result of extra binding interactions'], c: 3, sl: [287, 289, 290, 292],
+    { n: 59, ch: 'prot', q: 'Which of the following statements regarding to Oxazolidinones is not correct', o: ['All of answers is not correct', 'Linezolid is the first of this class, has a good activity against Gram +ve bacteria, including MRSA and Vancomycin Resistance Enterococcus (VRE)', 'Oxazolidinones inhibit protein synthesis at a much earlier stage than previous agents', 'Oxazolidinones inhibit protein synthesis by binding to the 30S ribosome', 'Radezolid, can binds 10,000 times more strongly than linezolid as a result of extra binding interactions'], c: 3, sl: [287, 289, 290, 292], mol: 'linezolid',
       why: 'الغلط هو d: oxazolidinones بترتبط بالـ 50S مش 30S.' },
     { n: 60, ch: 'prot', q: "All of the following's drugs are bacteriostatic except", o: ['Macrolides', 'Chloramphenicol', 'Vancomycin', 'Tetracyclines', 'Linezolid'], c: 2, sl: [283],
       why: 'vancomycin قاتل للبكتيريا (bactericidal). الباقي مثبّطين لنموها (bacteriostatic).' },
-    { n: 61, ch: 'synth', q: 'Methenamine is used internally as a urinary antiseptic for the treatment of chronic UTIs', o: TF, c: 0, sl: [227],
+    { n: 61, ch: 'synth', q: 'Methenamine is used internally as a urinary antiseptic for the treatment of chronic UTIs', o: TF, c: 0, sl: [227], mol: 'methenamine',
       why: 'صح. بيحرر formaldehyde بالـ pH الحمضي بالكلية.' },
     { n: 62, ch: 'carb', q: 'Regarding to Meropenem all is Ture except', o: ['It is not effective against MRSA', 'Meropenem exhibits greater potency against Gram -ve and anaerobic bacteria than does imipenem', 'Active against most Gram +ve species', 'Meropenem is not hydrolyzed by DHP-I and is resistant to most β-lactamases', 'It is a second-generation carbapenem'], c: 2, sl: [174],
       why: 'الغلط هو c: meropenem أضعف شوي من imipenem على معظم Gram +ve.' },
@@ -139,15 +139,15 @@
       why: 'كل الجمل مكتوبة بالشرائح، فالجواب All.' },
     { n: 64, ch: 'synth', q: 'Regarding to the Structure activity relationships of Quinolones general structure all of the following answers are correct except', o: ['Replacement of the nitrogen at position 8 with carbon reduced adverse reactions and increased activity against S. aureus', 'At Position 7: Both spectrum of activity and pharmacokinetics are controlled at this point, aminopyrrolidines moiety improved activity against Gram -ve bacteria and piperazines improved activity against Gram +ve bacteria', 'At position 2 : a hydrogen moiety is optimal', 'At Position 8: groups employed on this position are CF, CCl and COMe', 'At Position 5 : Specific moieties substituted have resulted in increased activity against Gram +ve bacteria such as -NH2 moiety and -CH3 moiety'], c: 1, sl: [193, 195, 196], mol: 'ciprofloxacin',
       why: 'الغلط هو b لأنه قلب الاثنين: aminopyrrolidines بتحسّن الفعالية على Gram +ve، وpiperazines على Gram -ve.' },
-    { n: 65, ch: 'prot', q: 'Rifampicin is a semi-synthetic rifamycin made from rifamycin B', o: TF, c: 0, sl: [292],
+    { n: 65, ch: 'prot', q: 'Rifampicin is a semi-synthetic rifamycin made from rifamycin B', o: TF, c: 0, sl: [292], mol: 'rifampicin',
       why: 'صح، من الشريحة حرفياً.' },
     { n: 66, ch: 'prot', q: 'Vancomycin is not absorbed orally and is administered by intramuscular injection every 12 hours for the prophylaxis and treatment of endocarditis', o: TF, c: 1, sl: [286],
       why: 'غلط. بينعطى بالوريد (intravenous) والشريحة بتأكد «not IM».' },
-    { n: 67, ch: 'tb', q: 'Isoniazid is activated in bacterial cells by a catalase-peroxidase enzyme', o: TF, c: 0, sl: [229, 230],
+    { n: 67, ch: 'tb', q: 'Isoniazid is activated in bacterial cells by a catalase-peroxidase enzyme', o: TF, c: 0, sl: [229, 230], mol: 'isoniazid',
       why: 'صح. isoniazid هو prodrug بينشّطه إنزيم KatG (catalase-peroxidase).' },
     { n: 68, ch: 'ceph', q: 'The structure of cephalosporin C, similar to penicillin in that it has a bicyclic system containing a four-membered β-lactam ring, but this time the β-lactam ring is fused to a six-membered dihydrothiazine ring', o: TF, c: 0, sl: [105],
       why: 'صح، من الشريحة حرفياً.' },
-    { n: 69, ch: 'ceph', q: 'Cefalexin is belongs to First-generation cephalosporins', o: TF, c: 0, sl: [124, 125],
+    { n: 69, ch: 'ceph', q: 'Cefalexin is belongs to First-generation cephalosporins', o: TF, c: 0, sl: [124, 125], mol: 'cefalexin',
       why: 'صح. cefalexin من الجيل الأول، وهو من القليلين اللي بينمتصوا بالفم.' }
   ];
 })();

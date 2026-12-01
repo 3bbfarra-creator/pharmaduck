@@ -517,6 +517,273 @@
     "fam": "misc",
     "cls": "بيرتبط بالـ 50S (bacteriostatic) · سام للنخاع (aplastic anemia) وgray baby syndrome، بديل مهم للسحايا"
   },
+  "27447": {
+    "id": "cefalexin",
+    "en": "Cefalexin",
+    "ar": "سيفالكسين",
+    "fam": "ceph",
+    "cls": "جيل أول · فموي (NH₂ على α + methyl على C-3)، الأكل ما بيأثر، للـ UTI البسيطة"
+  },
+  "38103": {
+    "id": "cephradine",
+    "en": "Cephradine",
+    "ar": "سيفرادين",
+    "fam": "ceph",
+    "cls": "جيل أول · فموي وحقن، زي cefalexin بس حلقته مهدرجة جزئياً، للـ UTI البسيطة"
+  },
+  "47965": {
+    "id": "cefadroxil",
+    "en": "Cefadroxil",
+    "ar": "سيفادروكسيل",
+    "fam": "ceph",
+    "cls": "جيل أول · فموي، مرة باليوم (إخراج بولي بطيء)، والـ D-p-hydroxyphenylglycyl أنشط بكتير من L"
+  },
+  "6024": {
+    "id": "cephalothin",
+    "en": "Cephalothin",
+    "ar": "سيفالوثين",
+    "fam": "ceph",
+    "cls": "جيل أول · الـ acetyloxy على C-3 بيتحلل بالـ esterase لكحول أضعف، حقن"
+  },
+  "33255": {
+    "id": "cefazolin",
+    "en": "Cefazolin",
+    "ar": "سيفازولين",
+    "fam": "ceph",
+    "cls": "جيل أول · thiadiazole فيها thiol مكان acetoxy على C-3، حقن، مستوى دم أعلى ونصف عمر أطول"
+  },
+  "51039": {
+    "id": "cefaclor",
+    "en": "Cefaclor",
+    "ar": "سيفاكلور",
+    "fam": "ceph",
+    "cls": "جيل ثاني · فموي، كلور مكان methyl على C-3 (bioisostere، ثابت للحمض)"
+  },
+  "62977": {
+    "id": "cefprozil",
+    "en": "Cefprozil",
+    "ar": "سيفبروزيل",
+    "fam": "ceph",
+    "cls": "جيل ثاني · فموي، propenyl على C-3، مرتين باليوم"
+  },
+  "441199": {
+    "id": "cefoxitin",
+    "en": "Cefoxitin",
+    "ar": "سيفوكسيتين",
+    "fam": "ceph",
+    "cls": "جيل ثاني (cephamycin) · methoxy على C-7 ضد β-lactamase، وcarbamate على C-3 ضد esterases، حقن"
+  },
+  "42008": {
+    "id": "cefmetazole",
+    "en": "Cefmetazole",
+    "ar": "سيفميتازول",
+    "fam": "ceph",
+    "cls": "جيل ثاني (cephamycin) · methoxy على C-7 بيحميه من β-lactamase"
+  },
+  "5479529": {
+    "id": "cefuroxime",
+    "en": "Cefuroxime",
+    "ar": "سيفوروكسيم",
+    "fam": "ceph",
+    "cls": "جيل ثاني (oximino) · أول α-methoximino، مقاوم للـ β-lactamase وبيوصل للسحايا، 3 مرات باليوم IV"
+  },
+  "456255": {
+    "id": "cefamandole",
+    "en": "Cefamandole",
+    "ar": "سيفاماندول",
+    "fam": "ceph",
+    "cls": "α-hydroxyphenylacetyl (مجموعة قطبية) بتعطيه مقاومة لبعض الـ β-lactamases"
+  },
+  "44187": {
+    "id": "cefoperazone",
+    "en": "Cefoperazone",
+    "ar": "سيفوبيرازون",
+    "fam": "ceph",
+    "cls": "Acylureidocephalosporin · نفس مجموعة piperacillin، مقاوم لكتير β-lactamases"
+  },
+  "5362065": {
+    "id": "cefixime",
+    "en": "Cefixime",
+    "ar": "سيفيكسيم",
+    "fam": "ceph",
+    "cls": "جيل ثالث · أول جيل ثالث فموي مش prodrug، للقصبات والحلق واللوز والأذن، مرتين باليوم"
+  },
+  "5742673": {
+    "id": "cefotaxime",
+    "en": "Cefotaxime",
+    "ar": "سيفوتاكسيم",
+    "fam": "ceph",
+    "cls": "جيل ثالث · aminothiazole وmethoximino، بيتحول جزئياً لـ desacetyl، بيوصل للسحايا، حقن"
+  },
+  "6533629": {
+    "id": "ceftizoxime",
+    "en": "Ceftizoxime",
+    "ar": "سيفتيزوكسيم",
+    "fam": "ceph",
+    "cls": "جيل ثالث · قوي على Gram+ve، ما بيتأيّض، بيوصل للسحايا، 3 مرات باليوم"
+  },
+  "5479530": {
+    "id": "ceftriaxone",
+    "en": "Ceftriaxone",
+    "ar": "سيفترياكسون",
+    "fam": "ceph",
+    "cls": "جيل ثالث · مرة باليوم (ارتباط بروتين عالي)، بالصفراء والبول، بيوصل للسحايا، dioxotriazine على C-3"
+  },
+  "5481173": {
+    "id": "ceftazidime",
+    "en": "Ceftazidime",
+    "ar": "سيفتازيديم",
+    "fam": "ceph",
+    "cls": "جيل ثالث · ضد Pseudomonas، 2-methylpropionic على الأوكسيم، وpyridinium على C-3"
+  },
+  "5282242": {
+    "id": "ceftibuten",
+    "en": "Ceftibuten",
+    "ar": "سيفتيبوتين",
+    "fam": "ceph",
+    "cls": "جيل ثالث · فموي، أعلى توافر فموي بالجيل الثالث"
+  },
+  "5479539": {
+    "id": "cefpirome",
+    "en": "Cefpirome",
+    "ar": "سيفبيروم",
+    "fam": "ceph",
+    "cls": "جيل رابع · أمونيوم رباعي (شحنة موجبة) على C-3، أول جيل رابع، حقن"
+  },
+  "5479537": {
+    "id": "cefepime",
+    "en": "Cefepime",
+    "ar": "سيفيبيم",
+    "fam": "ceph",
+    "cls": "جيل رابع · zwitterion (موجب على C-3 وسالب على C-2)، حقن"
+  },
+  "9938701": {
+    "id": "ceftaroline",
+    "en": "Ceftaroline",
+    "ar": "سيفتارولين",
+    "fam": "ceph",
+    "cls": "جيل خامس · فعّال على MRSA، والدواء بينعطى prodrug (ceftaroline fosamil)"
+  },
+  "4173": {
+    "id": "metronidazole",
+    "en": "Metronidazole",
+    "ar": "ميترونيدازول",
+    "fam": "nitro",
+    "cls": "Nitroimidazole · bactericidal على اللاهوائيات والأوالي، للـ vaginosis وtrichomonas وgiardia وC. difficile وH. pylori"
+  },
+  "5479": {
+    "id": "tinidazole",
+    "en": "Tinidazole",
+    "ar": "تينيدازول",
+    "fam": "nitro",
+    "cls": "Nitroimidazole · زي metronidazole، وبديل لما المريض ما بيتحمّله"
+  },
+  "5447130": {
+    "id": "nitrofurazone",
+    "en": "Nitrofurazone",
+    "ar": "نيتروفورازون",
+    "fam": "nitro",
+    "cls": "Nitrofuran · موضعي للحروق، ما بيشتغل على الفطريات ولا P. aeruginosa"
+  },
+  "5323714": {
+    "id": "furazolidone",
+    "en": "Furazolidone",
+    "ar": "فورازوليدون",
+    "fam": "nitro",
+    "cls": "Nitrofuran · فموي للإسهال البكتيري والأوالي، بيثبّط aldehyde dehydrogenase فممنوع الكحول"
+  },
+  "6604200": {
+    "id": "nitrofurantoin",
+    "en": "Nitrofurantoin",
+    "ar": "نيتروفورانتوين",
+    "fam": "nitro",
+    "cls": "Nitrofuran · فموي للـ UTI"
+  },
+  "4101": {
+    "id": "methenamine",
+    "en": "Methenamine",
+    "ar": "ميثينامين",
+    "fam": "nitro",
+    "cls": "مطهّر بولي للـ UTI المزمنة · بيحرر formaldehyde بالـ pH الحمضي بالكلية"
+  },
+  "3767": {
+    "id": "isoniazid",
+    "en": "Isoniazid",
+    "ar": "إيزونيازيد",
+    "fam": "tb",
+    "cls": "Pyridine-4-carbohydrazide · الأكثر استعمالاً للسل، prodrug بينشّطه KatG، بيثبّط تصنيع mycolic acid"
+  },
+  "2761171": {
+    "id": "ethionamide",
+    "en": "Ethionamide",
+    "ar": "إيثيوناميد",
+    "fam": "tb",
+    "cls": "دواء سل ثانوي (للمقاوم لـ isoniazid) · البديل على 2 بيقوّيه"
+  },
+  "1046": {
+    "id": "pyrazinamide",
+    "en": "Pyrazinamide",
+    "ar": "بيرازيناميد",
+    "fam": "tb",
+    "cls": "Prodrug · pyrazinamidase بيحوّله لـ pyrazinoic acid، بيقتل البكتيريا الخاملة"
+  },
+  "14052": {
+    "id": "ethambutol",
+    "en": "Ethambutol",
+    "ar": "إيثامبوتول",
+    "fam": "tb",
+    "cls": "Bacteriostatic · بيثبّط arabinosyl transferase، والـ dextro أنشط 16 مرة من meso"
+  },
+  "441401": {
+    "id": "linezolid",
+    "en": "Linezolid",
+    "ar": "لينزوليد",
+    "fam": "misc",
+    "cls": "Oxazolidinone · أول واحد (2000)، على Gram+ve بما فيهم MRSA وVRE، امتصاص فموي 100%"
+  },
+  "11224409": {
+    "id": "radezolid",
+    "en": "Radezolid",
+    "ar": "راديزوليد",
+    "fam": "misc",
+    "cls": "Oxazolidinone · ارتباطه أقوى من linezolid بـ 10,000 مرة بسبب تداخلات ارتباط إضافية"
+  },
+  "135398735": {
+    "id": "rifampicin",
+    "en": "Rifampicin",
+    "ar": "ريفامبيسين",
+    "fam": "misc",
+    "cls": "Rifamycin نصف مصنّع (من rifamycin B) · بيثبّط RNA polymerase، للسل والمكورات العنقودية، ومع dapsone للجذام",
+    "d2": true
+  },
+  "2244": {
+    "id": "aspirin",
+    "en": "Aspirin",
+    "ar": "أسبرين",
+    "fam": "nsaid",
+    "cls": "مثبّط غير عكسي لـ COX · من أقدم مسكنات الألم"
+  },
+  "338": {
+    "id": "salicylic-acid",
+    "en": "Salicylic acid",
+    "ar": "حمض الساليسيليك",
+    "fam": "nsaid",
+    "cls": "Salicylic acid derivative · انستعمل كخافض حرارة (1875)"
+  },
+  "1983": {
+    "id": "paracetamol",
+    "en": "Paracetamol (acetaminophen)",
+    "ar": "باراسيتامول",
+    "fam": "nsaid",
+    "cls": "Analgesic antipyretic · ما إله أعراض الـ NSAIDs على المعدة"
+  },
+  "2662": {
+    "id": "celecoxib",
+    "en": "Celecoxib",
+    "ar": "سيليكوكسيب",
+    "fam": "nsaid",
+    "cls": "مثبّط انتقائي لـ COX-2 · أول coxib معتمد (1998) والوحيد اللي ضل بالسوق"
+  },
   "3386": {
     "id": "fluoxetine",
     "en": "Fluoxetine",

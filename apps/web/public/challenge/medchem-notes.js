@@ -126,7 +126,8 @@ window.PD_MED_NOTES = [
     ]
   },
   {
-    id: 'ceph', t: 'السيفالوسبورينات', en: 'Cephalosporins', sl: [102, 161], mols: [],
+    id: 'ceph', t: 'السيفالوسبورينات', en: 'Cephalosporins', sl: [102, 161],
+    mols: ['cefalexin', 'cephradine', 'cefadroxil', 'cephalothin', 'cefazolin', 'cefaclor', 'cefprozil', 'cefoxitin', 'cefmetazole', 'cefuroxime', 'cefamandole', 'cefoperazone', 'cefixime', 'cefotaxime', 'ceftizoxime', 'ceftriaxone', 'ceftazidime', 'ceftibuten', 'cefpirome', 'cefepime', 'ceftaroline'],
     secs: [
       { h: 'Cephalosporin C وخصائصه', sl: [104, 110], pts: [
         'ثاني عائلة β-lactam كبيرة. أول واحد من فطر بالأربعينات، وتركيبه انعرف 1961 بالأشعة السينية.',
@@ -208,7 +209,7 @@ window.PD_MED_NOTES = [
   },
   {
     id: 'synth', t: 'المضادات الصناعية: كينولونات ونيترو', en: 'Quinolones, nitroimidazoles, nitrofurans, methenamine', sl: [183, 227],
-    mols: ['nalidixic-acid', 'cinoxacin', 'norfloxacin', 'enoxacin', 'ciprofloxacin', 'ofloxacin', 'levofloxacin', 'lomefloxacin', 'sparfloxacin', 'grepafloxacin', 'temafloxacin', 'gatifloxacin', 'gemifloxacin', 'moxifloxacin', 'trovafloxacin'],
+    mols: ['nalidixic-acid', 'cinoxacin', 'norfloxacin', 'enoxacin', 'ciprofloxacin', 'ofloxacin', 'levofloxacin', 'lomefloxacin', 'sparfloxacin', 'grepafloxacin', 'temafloxacin', 'gatifloxacin', 'gemifloxacin', 'moxifloxacin', 'trovafloxacin', 'metronidazole', 'tinidazole', 'nitrofurazone', 'furazolidone', 'nitrofurantoin', 'methenamine'],
     secs: [
       { h: 'الكينولونات: الآلية', sl: [185, 192], pts: [
         'بتثبّت المعقد بين DNA وtopoisomerases: بـ **Gram+ve مع topoisomerase IV**، وبـ **Gram-ve مع topoisomerase II (DNA gyrase)**.',
@@ -246,7 +247,7 @@ window.PD_MED_NOTES = [
     ]
   },
   {
-    id: 'tb', t: 'أدوية السل', en: 'Antitubercular agents', sl: [228, 237], mols: [],
+    id: 'tb', t: 'أدوية السل', en: 'Antitubercular agents', sl: [228, 237], mols: ['isoniazid', 'ethionamide', 'pyrazinamide', 'ethambutol'],
     secs: [
       { h: 'Isoniazid', sl: [229, 232], pts: [
         '**Pyridine-4-carbohydrazide**: **الأكثر استعمالاً للسل**. بيثبّط تصنيع **mycolic acid** بجدار الخلية.',
@@ -263,7 +264,7 @@ window.PD_MED_NOTES = [
   },
   {
     id: 'prot', t: 'مثبطات تصنيع البروتين وvancomycin', en: 'Protein synthesis inhibitors', sl: [238, 293],
-    mols: ['streptomycin', 'kanamycin', 'amikacin', 'gentamicin', 'tobramycin', 'neomycin', 'paromomycin', 'sisomicin', 'netilmicin', 'plazomicin', 'tetracycline', 'chlortetracycline', 'oxytetracycline', 'demeclocycline', 'methacycline', 'doxycycline', 'minocycline', 'tigecycline', 'lincomycin', 'clindamycin', 'chloramphenicol'],
+    mols: ['streptomycin', 'kanamycin', 'amikacin', 'gentamicin', 'tobramycin', 'neomycin', 'paromomycin', 'sisomicin', 'netilmicin', 'plazomicin', 'tetracycline', 'chlortetracycline', 'oxytetracycline', 'demeclocycline', 'methacycline', 'doxycycline', 'minocycline', 'tigecycline', 'lincomycin', 'clindamycin', 'chloramphenicol', 'linezolid', 'radezolid', 'rifampicin'],
     secs: [
       { h: 'Aminoglycosides', sl: [240, 252], pts: [
         'بترتبط بـ **16S rRNA بالـ 30S**، فبتعمل قراءة غلط للشيفرة وبتوقف الـ translocation. **Bactericidal** على Gram-ve الهوائية.',
@@ -303,7 +304,7 @@ window.PD_MED_NOTES = [
     ]
   },
   {
-    id: 'nsaid', t: 'مضادات الالتهاب (NSAIDs)', en: 'NSAIDs', sl: [294, 301], mols: [],
+    id: 'nsaid', t: 'مضادات الالتهاب (NSAIDs)', en: 'NSAIDs', sl: [294, 301], mols: ['aspirin', 'salicylic-acid', 'paracetamol', 'celecoxib'],
     secs: [
       { h: 'نظرة عامة', sl: [296, 301], pts: [
         'NSAIDs (منها aspirin وacetaminophen) بتثبّط **COX-1** (دائم: المعدة والكلية والصفائح) و**COX-2** (بيتحفّز بالالتهاب)، فبتقلل البروستاغلاندينات.',

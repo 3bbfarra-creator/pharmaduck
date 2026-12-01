@@ -143,6 +143,19 @@ def parts(el, bonds):
         sys_atoms |= r
     for r in fused:
         e = g.ring_el(r)
+        if len(r) == 6 and 'S' in e and 'N' in e:            # cephalosporins: dihydrothiazine, and what sits on C-3
+            put('dihydrothiazine', r)
+            for c4 in r:
+                if el[c4] == 'C' and any(el[x] == 'C' and len(g.dO(x)) == 1 and x not in r for x in g.nb(c4)):
+                    c3 = next((v for v in g.nb(c4) if v in r and el[v] == 'C' and g.bo(c4, v) == 2), None)
+                    if c3 is not None:
+                        for w in g.nb(c3):
+                            if w not in r:
+                                grp = g.side(w, sys_atoms)
+                                put('c3_side', grp)
+                                for n in grp:
+                                    if el[n] == 'N' and sum(g.bo(n, x) for x in g.adj[n]) == 4:
+                                        put('c3_cation', [n] + [x for q in g.rings if n in q for x in q])   # the charged N and its ring
         if len(r) == 5 and 'S' in e and 'N' in e:
             put('thiazolidine', r)
             s = [v for v in r if el[v] == 'S'][0]
@@ -175,7 +188,7 @@ def parts(el, bonds):
             continue
         o2, x = singles[0], x[0]
         alpha = any(el[y] == 'C' and g.dO(y) and any(el[z] == 'N' and g.h(z) == 1 for z in g.nb(y)) for y in g.nb(x) if y != c)
-        if g.h(o2) == 1:
+        if g.h(o2) == 1 or len(g.nb(o2)) == 1:   # COOH or carboxylate (zwitterions)
             put('cooh_ring' if x in sys_atoms else 'cooh_alpha' if alpha else 'cooh_other', [c, o1, o2])
         elif x in sys_atoms or alpha:
             rest = g.side(g.nb(o2)[0] if g.nb(o2)[0] != c else g.nb(o2)[1], {c}) if len(g.nb(o2)) == 2 else set()
@@ -320,6 +333,8 @@ def parts(el, bonds):
                 for x in g.nb(c):
                     if el[x] == 'C' and len(g.dO(x)) == 1 and any(el[o] == 'O' and g.h(o) == 1 for o in g.nb(x)):
                         put('amino_acid', [n, c, x] + g.dO(x) + [o for o in g.nb(x) if el[o] == 'O' and g.h(o) == 1])
+    if 'dihydrothiazine' in P and 'methoxy_6' in P:
+        P['methoxy_7'] = P.pop('methoxy_6')
     more_parts(g, P, put)
     return P
 
@@ -434,7 +449,47 @@ def more_parts(g, P, put):
                     P['cam_oh'] = [sorted(x for grp in P['cam_oh'] for x in grp)]
     for n in g.heavy:
         if el[n] == 'N' and sum(1 for w in g.nb(n) if el[w] == 'O') == 2 and len(g.nb(n)) == 3:
-            put('nitro', [n] + [w for w in g.nb(n) if el[w] == 'O'])
+            grp = [n] + [w for w in g.nb(n) if el[w] == 'O']
+            ring = next((q for q in g.rings if len(q) == 5 and any(w in q for w in g.nb(n))), None)
+            if ring is None:
+                put('nitro', grp)
+            else:
+                put('nitro_furan' if 'O' in g.ring_el(ring) else 'nitro_imid', grp + [w for w in g.nb(n) if w in ring])
+    # --- batch 3 (2026-12-01): TB drugs, oxazolidinones, aspirin
+    for c in g.heavy:
+        if el[c] != 'C' or any(c in q for q in g.rings):
+            continue
+        ar = [w for w in g.nb(c) if any(w in q for q in g.rings)]
+        o = g.dO(c)
+        ns = [w for w in g.nb(c) if el[w] == 'N']
+        if o and ns and ar:
+            n = ns[0]
+            nn = [w for w in g.nb(n) if el[w] == 'N' and g.h(w) == 2]
+            if nn:
+                put('hydrazide', [c, n] + o + nn)
+            elif g.h(n) == 2 and any('N' in g.ring_el(q) for q in g.rings if ar[0] in q):
+                if sum(1 for v in next(q for q in g.rings if ar[0] in q) if el[v] == 'N') == 2:
+                    put('pza_amide', [c, n] + o)
+        sd = [w for w in g.nb(c) if el[w] == 'S' and g.bo(c, w) == 2]
+        if sd and ns and ar:
+            put('thioamide', [c] + sd + ns)
+    for r in g.aromatic6():
+        if sorted(el[v] for v in r).count('N') == 1:
+            put('pyridine', r)
+            nr = next(v for v in r if el[v] == 'N')
+            for v in g.nb(nr):
+                for w in g.nb(v):
+                    if w not in r and el[w] == 'C' and len(g.nb(w)) == 2 and not g.dO(w):
+                        put('ethyl_2', g.side(w, r))
+    for r in g.rings:
+        if len(r) == 5 and g.ring_el(r) == ['C', 'C', 'C', 'N', 'O'] and any(g.dO(v) for v in r if el[v] == 'C') and not any(len(r & q) == 2 for q in g.rings if q != r):
+            put('oxazolidinone', list(r) + [x for v in r for x in g.dO(v)])
+    for o in g.heavy:
+        if el[o] == 'O' and len(g.nb(o)) == 2:
+            a, b2 = g.nb(o)
+            for ring_c, co in ((a, b2), (b2, a)):
+                if any(ring_c in q for q in g.aromatic6()) and el[co] == 'C' and g.dO(co) and any(len(g.nb(m)) == 1 and el[m] == 'C' for m in g.nb(co)):
+                    put('acetyl_ester', [o, co] + g.dO(co) + [m for m in g.nb(co) if el[m] == 'C'])
 
 
 def _cycle(g, r):
@@ -469,6 +524,10 @@ def main():
         for a in atoms:
             if a[3] not in MASS:
                 sys.exit(f'unknown element {a[3]} in {path}: add it to MASS and to EL in medchem.js')
+        if info.get('d2'):   # a 2D drawing: PubChem draws bonds ~1 unit long, so scale to ~1.45 Å to match the 3D molecules
+            hb = [(atoms[x], atoms[y]) for x, y, _ in bonds if atoms[x][3] != 'H' and atoms[y][3] != 'H']
+            k = 1.45 / (sum(math.dist(p[:3], q[:3]) for p, q in hb) / len(hb))
+            atoms = [(x * k, y * k, z * k, e) for x, y, z, e in atoms]
         heavy = [a for a in atoms if a[3] != 'H'] or atoms
         cx, cy, cz = (sum(a[i] for a in heavy) / len(heavy) for i in range(3))
         pts = [(a[0] - cx, a[1] - cy, a[2] - cz) for a in atoms]
@@ -481,6 +540,7 @@ def main():
             'xyz': [round(v, 2) for p in pts for v in p],
             'b': [v for bd in bonds for v in bd],
             'p': parts(syms, bonds),
+            **({'d2': 1} if info.get('d2') else {}),
         })
     head = ('/* PharmaDuck — الكيمياء الدوائية: 3D structures (PubChem 3D conformers). GENERATED by scripts/pack-molecules.py from\n'
             '   apps/web/molecules/*.sdf — do not edit by hand. Per molecule: el = element of each atom, xyz = x,y,z in Å (centred),\n'

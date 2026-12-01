@@ -43,6 +43,7 @@
     return [a0, a1, a2, b0, b1, b2, a1 * b2 - a2 * b1, a2 * b0 - a0 * b2, a0 * b1 - a1 * b0];
   };
   const START = mul(rotX(-0.4), rotY(0.7));
+  const FLAT = [1, 0, 0, 0, 1, 0, 0, 0, 1];   // a 2D drawing (d2: PubChem has no 3D conformer) starts face-on
 
   const STYLES = [['ball', 'كرات وعصي'], ['stick', 'عصي'], ['space', 'حجم الذرات']];
   const reduced = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) || document.documentElement.classList.contains('pd-lowpower');
@@ -67,7 +68,7 @@
     sym.forEach((s) => { counts[s] = (counts[s] || 0) + 1; });
     let rh = 0;   // farthest non-hydrogen atom: the frame fits what is visible while the hydrogens are hidden
     for (let i = 0; i < n; i++) if (sym[i] !== 'H') rh = Math.max(rh, Math.hypot(m.xyz[i * 3], m.xyz[i * 3 + 1], m.xyz[i * 3 + 2]));
-    const M = { m, sym, n, bonds, nbr, counts, R: m.r || 6, Rh: rh || m.r || 6, D: 4.5 * ((m.r || 6) + 1.2), isH: sym.map((s) => s === 'H') };
+    const M = { m, sym, n, bonds, nbr, counts, flat: !!m.d2, R: m.r || 6, Rh: rh || m.r || 6, D: 4.5 * ((m.r || 6) + 1.2), isH: sym.map((s) => s === 'H') };
     prepCache.set(m.id, M);
     return M;
   }
@@ -246,13 +247,13 @@
     V.setMol = (m) => {
       V.M = prep(m); const n = V.M.n;
       px = new Float32Array(n); py = new Float32Array(n); pz = new Float32Array(n); sx = new Float32Array(n); sy = new Float32Array(n); sr = new Float32Array(n); pf = new Float32Array(n);
-      V.sel = -1; V.bad = false; V.hl = null; V.rot = START; V.zoom = 1;
+      V.sel = -1; V.bad = false; V.hl = null; V.rot = V.M.flat ? FLAT : START; V.zoom = 1;
       draw(); kick();
     };
     V.setHl = (set) => { V.hl = set && set.size ? set : null; draw(); };
     V.setSel = (i, bad) => { V.sel = i; V.bad = !!bad; draw(); };
     V.setRot = (rot, zoom) => { V.rot = rot; V.zoom = zoom; draw(); };
-    V.reset = () => { V.rot = START; V.zoom = 1; V.sel = -1; V.bad = false; draw(); moved(); kick(); };
+    V.reset = () => { V.rot = V.M && V.M.flat ? FLAT : START; V.zoom = 1; V.sel = -1; V.bad = false; draw(); moved(); kick(); };
     V.draw = draw; V.kick = kick; V.resize = () => { size(); draw(); };
     V.destroy = () => { V.dead = true; if (raf) cancelAnimationFrame(raf); raf = 0; ptrs.clear(); if (ro) ro.disconnect(); canvas.remove(); viewers.delete(V); };
     size();
@@ -493,7 +494,8 @@
     paintAtom(); paintPart();
     $('#pdmcLegend').innerHTML = Object.keys(M.counts).sort((a, b) => (a === 'C' ? -1 : b === 'C' ? 1 : a.localeCompare(b)))
       .map((s) => `<span class="pdmc-leg"><i style="background:${elOf(s)[0]}"></i>${elOf(s)[2]} <bdi dir="ltr">${esc(s)} × ${M.counts[s]}</bdi></span>`).join('');
-    $('#pdmcCredit').innerHTML = `البنية ثلاثية الأبعاد (conformer) من قاعدة PubChem، رقم المركب <bdi dir="ltr">CID ${m.cid}</bdi>. موضع الذرات تقريبي ومحسوب بالكمبيوتر، والشكل الحقيقي بيتغيّر في الجسم.`;
+    $('#pdmcCredit').innerHTML = m.d2 ? `هاد رسم ثنائي الأبعاد (مسطّح) من قاعدة PubChem، رقم المركب <bdi dir="ltr">CID ${m.cid}</bdi>، لأن PubChem ما عنده بنية 3D للجزيئات الكبيرة هيك.`
+      : `البنية ثلاثية الأبعاد (conformer) من قاعدة PubChem، رقم المركب <bdi dir="ltr">CID ${m.cid}</bdi>. موضع الذرات تقريبي ومحسوب بالكمبيوتر، والشكل الحقيقي بيتغيّر في الجسم.`;
   }
 
   /* ---------- modes 2-4: rounds ---------- */
