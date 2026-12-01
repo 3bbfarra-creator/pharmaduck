@@ -2,7 +2,8 @@
    One entry per chapter of the course slides (Pharmaceutical Chemistry 1, 301 slides). Everything here is taken from the slides;
    sl = slide range, every section has its own slides. **text** = bold. mols = molecules of the 3D section that belong to the chapter
    (ids from medchem-data.js); a molecule named in a point can be opened from the chapter's 3D buttons.
-   go = «ارجع لشرحها بالعضوية» links: { s: 'org', ch: chapter id in organic-notes.js, l: button text }.
+   go = «ارجع لشرحها بالعضوية» links: { s: 'org', ch: chapter id in organic-notes.js, l: button text }; s: 'org2' = organic part 2
+   (organic2-notes.js).
    Chapter ids are also used by the past questions (medchem-past.js, field ch). */
 window.PD_MED_NOTES = [
   {
@@ -30,7 +31,7 @@ window.PD_MED_NOTES = [
     ]
   },
   {
-    id: 'sulfa', go: [{ s: 'org', ch: 'ethers', l: 'السلفون والسلفيد (أكسدة الكبريت)' }], t: 'السلفوناميدات ومضادات الأيض', en: 'Sulfonamides', sl: [31, 62],
+    id: 'sulfa', go: [{ s: 'org', ch: 'ethers', l: 'السلفون والسلفيد (أكسدة الكبريت)' }, { s: 'org2', ch: 'deriv', l: 'أميد N4 بيتحلل (prodrug)' }, { s: 'org2', ch: 'arom', l: 'حلقة البنزين وحلقة pyrimidine' }], t: 'السلفوناميدات ومضادات الأيض', en: 'Sulfonamides', sl: [31, 62],
     mols: ['sulfanilamide', 'sulfathiazole', 'sulfadiazine', 'sulfadoxine', 'succinylsulfathiazole', 'sulfasalazine', 'sulfapyridine', 'trimethoprim', 'sulfamethoxazole', 'dapsone'],
     secs: [
       { h: 'تاريخ وآليات المضادات البكتيرية', sl: [32, 37], pts: [
@@ -69,7 +70,7 @@ window.PD_MED_NOTES = [
     ]
   },
   {
-    id: 'pen', go: [{ s: 'org', ch: 'cyclo', l: 'Angle strain وثبات حلقة β-لاكتام' }, { s: 'org', ch: 'stereo', l: 'R وS (فراغية 2S:5R:6R)' }], t: 'البنسلينات', en: 'Penicillins', sl: [63, 92],
+    id: 'pen', go: [{ s: 'org', ch: 'cyclo', l: 'Angle strain وثبات حلقة β-لاكتام' }, { s: 'org', ch: 'stereo', l: 'R وS (فراغية 2S:5R:6R)' }, { s: 'org2', ch: 'acids', l: 'أملاح الكربوكسيل (Na وK)' }, { s: 'org2', ch: 'deriv', l: 'تحلل الإسترات (pivampicillin وأخواتها)' }], t: 'البنسلينات', en: 'Penicillins', sl: [63, 92],
     mols: ['benzylpenicillin', 'methicillin', 'nafcillin', 'temocillin', 'oxacillin', 'cloxacillin', 'flucloxacillin', 'dicloxacillin', 'ampicillin', 'amoxicillin', 'pivampicillin', 'talampicillin', 'bacampicillin', 'carbenicillin', 'carfecillin', 'ticarcillin', 'piperacillin', 'mezlocillin'],
     secs: [
       { h: 'التركيب والتصنيع', sl: [65, 69], pts: [
@@ -127,7 +128,7 @@ window.PD_MED_NOTES = [
     ]
   },
   {
-    id: 'ceph', go: [{ s: 'org', ch: 'halides', l: 'المجموعة المغادرة وSN2' }, { s: 'org', ch: 'cyclo', l: 'شدّ الحلقات (6 مع 4)' }], t: 'السيفالوسبورينات', en: 'Cephalosporins', sl: [102, 161],
+    id: 'ceph', go: [{ s: 'org', ch: 'halides', l: 'المجموعة المغادرة وSN2' }, { s: 'org', ch: 'cyclo', l: 'شدّ الحلقات (6 مع 4)' }, { s: 'org2', ch: 'sn', l: 'ترتيب المجموعات المغادرة' }, { s: 'org2', ch: 'deriv', l: 'تحلل 3-acetoxymethyl والـ lactone' }], t: 'السيفالوسبورينات', en: 'Cephalosporins', sl: [102, 161],
     mols: ['cefamandole', 'cefoperazone', 'cefalexin', 'cephradine', 'cefadroxil', 'cephalothin', 'cefazolin', 'cefaclor', 'cefprozil', 'cefoxitin', 'cefmetazole', 'cefuroxime', 'cefixime', 'cefotaxime', 'ceftizoxime', 'ceftriaxone', 'ceftazidime', 'ceftibuten', 'cefpirome', 'cefepime', 'ceftaroline'],
     secs: [
       { h: 'Cephalosporin C وخصائصه', sl: [104, 110], pts: [
@@ -209,7 +210,7 @@ window.PD_MED_NOTES = [
     ]
   },
   {
-    id: 'synth', go: [{ s: 'org', ch: 'stereo', l: 'racemate وenantiomers (ofloxacin)' }], t: 'المضادات الصناعية: كينولونات ونيترو', en: 'Quinolones, nitroimidazoles, nitrofurans, methenamine', sl: [183, 227],
+    id: 'synth', go: [{ s: 'org', ch: 'stereo', l: 'racemate وenantiomers (ofloxacin)' }, { s: 'org2', ch: 'carb2', l: 'methenamine وformaldehyde' }, { s: 'org2', ch: 'arom', l: 'nitrofurantoin والحلقات غير المتجانسة' }], t: 'المضادات الصناعية: كينولونات ونيترو', en: 'Quinolones, nitroimidazoles, nitrofurans, methenamine', sl: [183, 227],
     mols: ['nalidixic-acid', 'cinoxacin', 'oxolinic-acid', 'norfloxacin', 'enoxacin', 'ciprofloxacin', 'ofloxacin', 'levofloxacin', 'lomefloxacin', 'sparfloxacin', 'grepafloxacin', 'temafloxacin', 'gatifloxacin', 'gemifloxacin', 'moxifloxacin', 'trovafloxacin', 'metronidazole', 'tinidazole', 'nitrofurazone', 'furazolidone', 'nitrofurantoin', 'methenamine'],
     secs: [
       { h: 'الكينولونات: الآلية', sl: [185, 192], pts: [
@@ -248,7 +249,7 @@ window.PD_MED_NOTES = [
     ]
   },
   {
-    id: 'tb', go: [{ s: 'org', ch: 'stereo', l: 'dextro وmeso (ethambutol)' }], t: 'أدوية السل', en: 'Antitubercular agents', sl: [228, 237], mols: ['isoniazid', 'ethionamide', 'pyrazinamide', 'ethambutol'],
+    id: 'tb', go: [{ s: 'org', ch: 'stereo', l: 'dextro وmeso (ethambutol)' }, { s: 'org2', ch: 'arom', l: 'حلقة pyridine' }, { s: 'org2', ch: 'deriv', l: 'pyrazinamide: أميد بيصير حمض' }], t: 'أدوية السل', en: 'Antitubercular agents', sl: [228, 237], mols: ['isoniazid', 'ethionamide', 'pyrazinamide', 'ethambutol'],
     secs: [
       { h: 'Isoniazid', sl: [229, 232], pts: [
         '**Pyridine-4-carbohydrazide**: **الأكثر استعمالاً للسل**. بيثبّط تصنيع **mycolic acid** بجدار الخلية.',
@@ -264,7 +265,7 @@ window.PD_MED_NOTES = [
     ]
   },
   {
-    id: 'prot', go: [{ s: 'org', ch: 'alcohols', l: 'الـ OH والكيتون (ketal بالماكروليدات)' }, { s: 'org', ch: 'stereo', l: 'الفراغية' }], t: 'مثبطات تصنيع البروتين وvancomycin', en: 'Protein synthesis inhibitors', sl: [238, 293],
+    id: 'prot', go: [{ s: 'org', ch: 'alcohols', l: 'الـ OH والكيتون (ketal بالماكروليدات)' }, { s: 'org', ch: 'stereo', l: 'الفراغية' }, { s: 'org2', ch: 'carb2', l: 'ketal الـ erythromycin (hemiacetal وacetal)' }, { s: 'org2', ch: 'deriv', l: 'استرات chloramphenicol' }], t: 'مثبطات تصنيع البروتين وvancomycin', en: 'Protein synthesis inhibitors', sl: [238, 293],
     mols: ['streptomycin', 'kanamycin', 'amikacin', 'gentamicin', 'sisomicin', 'netilmicin', 'tobramycin', 'neomycin', 'paromomycin', 'plazomicin', 'tetracycline', 'doxycycline', 'minocycline', 'chlortetracycline', 'oxytetracycline', 'demeclocycline', 'methacycline', 'tigecycline', 'erythromycin', 'clarithromycin', 'azithromycin', 'telithromycin', 'lincomycin', 'clindamycin', 'chloramphenicol', 'vancomycin', 'linezolid', 'radezolid', 'rifampicin'],
     secs: [
       { h: 'Aminoglycosides', sl: [240, 252], pts: [
@@ -305,7 +306,7 @@ window.PD_MED_NOTES = [
     ]
   },
   {
-    id: 'nsaid', go: [{ s: 'org', ch: 'stereo', l: 'R وS بالـ ibuprofen' }, { s: 'org', ch: 'alcohols', l: 'حموضة الفينول والكربوكسيل' }], t: 'مضادات الالتهاب (NSAIDs)', en: 'NSAIDs', sl: [294, 301], mols: ['aspirin', 'salicylic-acid', 'celecoxib', 'paracetamol'],
+    id: 'nsaid', go: [{ s: 'org', ch: 'stereo', l: 'R وS بالـ ibuprofen' }, { s: 'org', ch: 'alcohols', l: 'حموضة الفينول والكربوكسيل' }, { s: 'org2', ch: 'acids', l: 'حموضة الكربوكسيل' }], t: 'مضادات الالتهاب (NSAIDs)', en: 'NSAIDs', sl: [294, 301], mols: ['aspirin', 'salicylic-acid', 'celecoxib', 'paracetamol'],
     secs: [
       { h: 'نظرة عامة', sl: [296, 301], pts: [
         'NSAIDs (منها aspirin وacetaminophen) بتثبّط **COX-1** (دائم: المعدة والكلية والصفائح) و**COX-2** (بيتحفّز بالالتهاب)، فبتقلل البروستاغلاندينات.',

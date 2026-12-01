@@ -1,0 +1,63 @@
+# الكيمياء العضوية (2): molecules wanted for the 3D / 2D tab (61). Paste the CID column into PubChem, download
+# "3D conformer" SDF and "2D structure" SDF (like part 1). CID · name · chapter
+176	Acetic acid	acids
+284	Formic acid	acids
+243	Benzoic acid	acids
+338	Salicylic acid	acids
+444539	trans-Cinnamic acid	acids
+971	Oxalic acid	acids
+196	Adipic acid	acids
+1017	Phthalic acid	acids
+5281	Stearic acid	acids
+445639	Oleic acid	acids
+6108	4-Nitrobenzoic acid	acids
+6367	Acetyl chloride	deriv
+7412	Benzoyl chloride	deriv
+7918	Acetic anhydride	deriv
+6811	Phthalic anhydride	deriv
+7922	Succinic anhydride	deriv
+178	Acetamide	deriv
+2331	Benzamide	deriv
+8857	Ethyl acetate	deriv
+7165	Ethyl benzoate	deriv
+31276	Isopentyl acetate (banana oil)	deriv
+8868	Ethyl acetoacetate (Claisen product)	deriv
+7505	Benzonitrile	deriv
+2244	Aspirin	deriv
+1983	Paracetamol	deriv
+712	Formaldehyde	carb1
+177	Acetaldehyde	carb1
+240	Benzaldehyde	carb1
+180	Acetone	carb1
+6569	2-Butanone	carb1
+7410	Acetophenone	carb1
+3102	Benzophenone	carb1
+7967	Cyclohexanone	carb1
+6406	Acetone cyanohydrin	carb2
+447466	Crotonaldehyde (E)	aldol
+7897	3-Hydroxybutanal (aldol)	aldol
+637759	Benzalacetone (E)	aldol
+6570	Methyl vinyl ketone	aldol
+31261	Acetylacetone (2,4-pentanedione)	aldol
+6374	Iodoform	aldol
+6323	Bromomethane	sn
+10485	2-Bromo-2-methylpropane	sn
+6554	2-Bromobutane	sn
+6228	DMF	sn
+6342	Acetonitrile	sn
+241	Benzene	arom
+1140	Toluene	arom
+6115	Aniline	arom
+7519	Anisole	arom
+7416	Nitrobenzene	arom
+7371	Benzenesulfonic acid	arom
+7961	Bromobenzene	arom
+7809	p-Xylene	arom
+931	Naphthalene	arom
+1049	Pyridine	arom
+8027	Pyrrole	arom
+8029	Furan	arom
+8030	Thiophene	arom
+7473	4-Nitrotoluene	arom
+6604200	Nitrofurantoin	arom
+323	Coumarin	arom

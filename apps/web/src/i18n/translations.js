@@ -154,9 +154,14 @@ export const translations = {
       },
       org: {
         title: 'الكيمياء العضوية', name: 'الكيمياء العضوية',
-        sub: 'ملخص الشرائح وأسئلة سابقة محلولة، ومربوطة بالكيمياء الطبية',
-        loading: 'جاري تحميل الكيمياء العضوية…'
+        sub: 'جزئين: ملخص الشرائح، جزيئات 3D وأسئلة سابقة محلولة، ومربوطة بالكيمياء الطبية',
+        loading: 'جاري تحميل الكيمياء العضوية…',
+        pick: 'اختار الجزء',
+        p1: 'الجزء الأول', p1sub: 'ألكانات، ألكينات، ألكاينات، كحولات، هاليدات، إيثرات وفراغية · 60 جزيء 3D · 97 سؤال سابق',
+        p2: 'الجزء الثاني', p2sub: 'أحماض كربوكسيلية ومشتقاتها، SN والإزالة، ألدهيدات وكيتونات، ألدول ومركبات عطرية · 118 سؤال سابق'
       },
+      org1: { title: 'الكيمياء العضوية (1)', loading: 'جاري تحميل الكيمياء العضوية (1)…' },
+      org2: { title: 'الكيمياء العضوية (2)', loading: 'جاري تحميل الكيمياء العضوية (2)…' },
       med: {
         title: 'الكيمياء الدوائية', name: 'الكيمياء الدوائية',
         sub: 'ملخص الشرائح، الأدوية بالـ 3D، وأسئلة سابقة محلولة من الشرائح',
@@ -395,9 +400,14 @@ export const translations = {
       },
       org: {
         title: 'Organic Chemistry', name: 'Organic Chemistry',
-        sub: 'Slide notes and solved past questions, linked to medicinal chemistry',
-        loading: 'Loading Organic Chemistry…'
+        sub: 'Two parts: slide notes, 3D molecules and solved past questions, linked to medicinal chemistry',
+        loading: 'Loading Organic Chemistry…',
+        pick: 'Choose a part',
+        p1: 'Part 1', p1sub: 'Alkanes, alkenes, alkynes, alcohols, alkyl halides, ethers and stereochemistry · 60 3D molecules · 97 past questions',
+        p2: 'Part 2', p2sub: 'Carboxylic acids and derivatives, SN and elimination, aldehydes and ketones, aldol, aromatic compounds · 118 past questions'
       },
+      org1: { title: 'Organic Chemistry (1)', loading: 'Loading Organic Chemistry (1)…' },
+      org2: { title: 'Organic Chemistry (2)', loading: 'Loading Organic Chemistry (2)…' },
       med: {
         title: 'Medicinal Chemistry', name: 'Medicinal Chemistry',
         sub: 'Slide notes, drugs in 3D, and past exam questions solved from the slides',

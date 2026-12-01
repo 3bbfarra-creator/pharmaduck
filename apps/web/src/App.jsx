@@ -375,11 +375,14 @@ const PathoPage = () => {
    made by scripts/pack-molecules.py from PubChem SDF files). */
 /* 2026-12-01: medchem.js is one engine for both chemistry pages (window.pdChem.get('med' | 'org')); each page loads its own
    data files first. الكيمياء العضوية = organic-data.js (60 molecules) + organic-quiz.js + organic-notes.js + organic-past.js.
-   Each subject waits for its own files: medchem.js may already be there from the other page (it only builds once, see its guard). */
-const CHEM_V = '20261201m';
+   Each subject waits for its own files: medchem.js may already be there from the other page (it only builds once, see its guard).
+   2026-12-01: organic chemistry is two pages, /organic/1 and /organic/2 (organic2-notes.js + organic2-past.js, 3D not yet);
+   /organic is the chooser between them (OrganicHub). */
+const CHEM_V = '20261201n';
 const CHEM_FILES = {
   med: ['medchem-data', 'medchem-quiz', 'medchem-notes', 'medchem-past'],
-  org: ['organic-data', 'organic-quiz', 'organic-notes', 'organic-past']
+  org: ['organic-data', 'organic-quiz', 'organic-notes', 'organic-past'],
+  org2: ['organic2-notes', 'organic2-past']
 };
 const chemLoading = {};
 const loadChem = (id) => {
@@ -393,7 +396,22 @@ const loadChem = (id) => {
 };
 const loadMedchem = () => loadChem('med');
 
-const CHEM_PAGES = { med: { path: '/medchem', hook: 'pdMedOnClose', tk: 'pd.med' }, org: { path: '/organic', hook: 'pdOrgOnClose', tk: 'pd.org' } };
+/* the exam pictures of organic part 2 (48 small WebP, ~300 KB): fetched once in the background so a whole exam works offline
+   (the service worker keeps /challenge/ files it has seen). Skipped offline and in Save-Data mode. */
+let org2Warm = false;
+const warmOrg2Pics = () => {
+  if (org2Warm || !navigator.onLine || (navigator.connection && navigator.connection.saveData)) return;
+  org2Warm = true;
+  setTimeout(() => {
+    const pics = [...new Set((window.PD_ORG2_PAST || []).map((q) => q.pic).filter(Boolean))];
+    pics.reduce((p, u) => p.then(() => fetch(u).catch(() => {})), Promise.resolve());
+  }, 4000);
+};
+const CHEM_PAGES = {
+  med: { path: '/medchem', hook: 'pdMedOnClose', tk: 'pd.med', back: '/challenges' },
+  org: { path: '/organic/1', hook: 'pdOrgOnClose', tk: 'pd.org1', back: '/organic' },
+  org2: { path: '/organic/2', hook: 'pdOrg2OnClose', tk: 'pd.org2', back: '/organic' }
+};
 const ChemPage = ({ subj }) => {
   const { t } = useLanguage();
   const navigate = useNavigate();
@@ -402,12 +420,13 @@ const ChemPage = ({ subj }) => {
   const cfg = CHEM_PAGES[subj];
   useEffect(() => {
     let alive = true;
-    window[cfg.hook] = () => { if (alive) navigate('/challenges'); };
+    window[cfg.hook] = () => { if (alive) navigate(cfg.back); };
     // «ارجع لشرحها بالعضوية» / «شوف تطبيقها بالطبية»: switch page, open the chapter
     window.pdChemGo = (s, ch) => { const c = CHEM_PAGES[s]; if (c) navigate(`${c.path}?ch=${encodeURIComponent(ch || '')}`); };
     const q = new URLSearchParams(location.search);
     loadChem(subj).then((m) => {
       if (alive && m) m.open({ mol: q.get('mol') || undefined, sec: q.get('sec') || undefined, ch: q.get('ch') || undefined });
+      if (subj === 'org2') warmOrg2Pics();
     }).catch(() => { if (alive) setFailed(true); });
     return () => {
       alive = false; window[cfg.hook] = null;
@@ -439,6 +458,40 @@ const ChemPage = ({ subj }) => {
 };
 const MedchemPage = () => <ChemPage subj="med" />;
 const OrganicPage = () => <ChemPage subj="org" />;
+const Organic2Page = () => <ChemPage subj="org2" />;
+/* /organic: choose part 1 or part 2. Old links (/organic?ch=…) belong to part 1, so they go there. */
+const OrganicHub = () => {
+  const { t } = useLanguage();
+  const navigate = useNavigate();
+  const location = useLocation();
+  useEffect(() => { if (location.search) navigate('/organic/1' + location.search, { replace: true }); }, [location.search]);
+  const parts = [
+    { to: '/organic/1', n: '1', name: t('pd.org.p1'), sub: t('pd.org.p1sub') },
+    { to: '/organic/2', n: '2', name: t('pd.org.p2'), sub: t('pd.org.p2sub') }
+  ];
+  return (
+    <>
+      <Helmet><title>{t('pd.org.title') + ' | ' + t('home.mainTitle')}</title></Helmet>
+      <div className="min-h-[70vh] pt-28 pb-16 px-4 flex flex-col items-center gap-6">
+        <div className="text-center">
+          <h1 className="text-2xl md:text-3xl font-bold">{t('pd.org.title')}</h1>
+          <p className="mt-2 text-muted-foreground">{t('pd.org.pick')}</p>
+        </div>
+        <div className="grid gap-4 w-full max-w-2xl sm:grid-cols-2">
+          {parts.map((p) => (
+            <button key={p.to} type="button" onClick={() => navigate(p.to)}
+              className="text-start rounded-2xl border border-border bg-card/60 p-5 transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+              <span className="block text-4xl font-black text-primary">{p.n}</span>
+              <span className="block mt-2 text-lg font-bold">{p.name}</span>
+              <span className="block mt-1 text-sm leading-relaxed text-muted-foreground">{p.sub}</span>
+            </button>
+          ))}
+        </div>
+        <button type="button" className="text-sm text-muted-foreground underline underline-offset-4" onClick={() => navigate('/challenges')}>{t('pd.anat.all')}</button>
+      </div>
+    </>
+  );
+};
 
 /* Mini games (2026-11-19): each lives in /public/games/<id>.js with its data in /games/<id>-data.js,
    opens as a full-screen layer and works offline (sw.js keeps the files). */
@@ -1028,7 +1081,9 @@ function App() {
               <Route path="/micro" element={<MicroPage />} />
               <Route path="/pathology" element={<PathoPage />} />
               <Route path="/medchem" element={<MedchemPage />} />
-              <Route path="/organic" element={<OrganicPage />} />
+              <Route path="/organic" element={<OrganicHub />} />
+              <Route path="/organic/1" element={<OrganicPage />} />
+              <Route path="/organic/2" element={<Organic2Page />} />
               <Route path="/games" element={<GamesPage />} />
               <Route path="/drugs" element={<DrugsToHome />} />
               <Route path="/leaderboard" element={<Suspense fallback={<PageLoading />}><LeaderboardPage /></Suspense>} />

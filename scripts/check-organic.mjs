@@ -11,7 +11,7 @@ for (const c of N) {
   for (const x of c.secs) { if (!x.pts.length) err(c.id + ' empty section'); if (x.sl[0] < c.sl[0] || x.sl[x.sl.length - 1] > c.sl[1]) err(`${c.id}: ${x.h} slides outside chapter`); }
   for (const g of c.go || []) if (g.s !== 'med' || !mids.has(g.ch)) err(`${c.id}: bad link ${g.s}:${g.ch}`);
 }
-for (const c of MN) for (const g of c.go || []) if (g.s !== 'org' || !ids.has(g.ch) || g.ch === 'basics') err(`med ${c.id}: bad link ${g.s}:${g.ch}`);
+for (const c of MN) for (const g of c.go || []) if (g.s === 'org' ? (!ids.has(g.ch) || g.ch === 'basics') : g.s !== 'org2') err(`med ${c.id}: bad link ${g.s}:${g.ch}`);   // org2 links: check-organic2.mjs
 const seen = new Map(), num = new Set();
 for (const q of P) {
   const t = q.src + q.n;
