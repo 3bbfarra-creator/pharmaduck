@@ -811,7 +811,7 @@
   const dardKey = (q) => q.t === 'tf' ? (q.a ? 'صح (True)' : 'خطأ (False)') : q.acc ? q.acc[0] : q.o[q.a];
   function dardPanel() {
     return `<div class="pdq-qzcard">
-      <div><h3>🎓 تجهيز للامتحان: دردونة اديشن</h3><p>${DQUOTA.reduce((n, x) => n + x[1], 0)} سؤال بـ ${DMIN} دقيقة، من أسئلة التحدي بس أصعب شوي: صح وخطأ، اختيار من متعدد، أسئلة صور، أسئلة بتكتب فيها رمز الإجابة أو نصها، وأسئلة مقالية جوابها كلمة أو كلمتين. بتقدر ترجع وتعدّل قبل ما تسلّم، والنتيجة مع التصحيح بالآخر. كل محاولة أسئلتها مختلفة.</p></div>
+      <div><h3>🎓 تجهيز للامتحان: دردونة اديشن</h3><p>${DQUOTA.reduce((n, x) => n + x[1], 0)} سؤال بـ ${DMIN} دقيقة من أول 6 شابترات، من أسئلة التحدي بس أصعب شوي: صح وخطأ، اختيار من متعدد، أسئلة صور، أسئلة بتكتب فيها رمز الإجابة أو نصها، وأسئلة مقالية جوابها كلمة أو كلمتين. بتقدر ترجع وتعدّل قبل ما تسلّم، والنتيجة مع التصحيح بالآخر. كل محاولة أسئلتها مختلفة.</p></div>
       <div class="pdq-best"><span class="pdq-chip">🏅 أفضل نتيجة: ${dardStat.best}%</span><span class="pdq-chip">آخر نتيجة: ${dardStat.last}%</span><span class="pdq-chip">محاولات: ${dardStat.n}</span></div>
       <div class="pdq-actions" style="margin-top:0"><span class="grow" style="color:var(--pd-faint);font-size:13px">⏱ ${DMIN}:00 · الصعوبة من متوسط لصعب</span><button type="button" class="pdq-btn pri" data-act="dardStart" data-autofocus>ابدأ الامتحان ←</button></div>
     </div>`;

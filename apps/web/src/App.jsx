@@ -168,8 +168,8 @@ const loadBotany = () => {
   if (window.pdBot) return Promise.resolve(window.pdBot);
   if (!botLoading) {
     botLoading = loadScript('/challenge/botany-data.js?v=20261126b')
-      .then(() => loadScript('/challenge/botany-dard.js?v=20261130a'))   // «امتحان دردونة» (2026-11-30)
-      .then(() => loadScript('/challenge/botany.js?v=20261130a'))
+      .then(() => loadScript('/challenge/botany-dard.js?v=20261201a'))   // «امتحان دردونة» (2026-11-30)
+      .then(() => loadScript('/challenge/botany.js?v=20261201a'))
       .then(() => window.pdBot)
       .catch((e) => { botLoading = null; throw e; });
   }
