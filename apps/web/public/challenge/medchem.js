@@ -49,7 +49,8 @@
   const hex = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
   const mixc = (c, t, k) => [Math.round(c[0] + (t[0] - c[0]) * k), Math.round(c[1] + (t[1] - c[1]) * k), Math.round(c[2] + (t[2] - c[2]) * k)];
   const rgb = (c) => `rgb(${c[0]},${c[1]},${c[2]})`;
-  const BG = [6, 17, 12];
+  const BG = [6, 17, 12], BG_L = [236, 246, 241];   // depth fog: dark page / light page (html.pd-light, 2026-12-01)
+  const lightUI = () => document.documentElement.classList.contains('pd-light');
   const PAL = {};   // symbol -> { c: base, hi: light, lo: dark } as rgb arrays
   const pal = (s) => PAL[s] || (PAL[s] = (() => { const c = hex(elOf(s)[0]); return { c, hi: mixc(c, [255, 255, 255], 0.55), lo: mixc(c, [0, 0, 0], 0.5) }; })());
 
@@ -154,7 +155,8 @@
         const k = D / (D - pz[i]); pf[i] = k;
         sx[i] = cx + px[i] * base * k; sy[i] = cy - py[i] * base * k; sr[i] = atomR(sym[i]) * base * k;
       }
-      const shade = (c, z, dim) => { const t = Math.min(1, Math.max(0, (z + R) / (2 * R))); const c2 = mixc(c, BG, (1 - t) * 0.55); return dim ? mixc(c2, BG, 0.62) : c2; };
+      const LT = lightUI(), bg = LT ? BG_L : BG;
+      const shade = (c, z, dim) => { const t = Math.min(1, Math.max(0, (z + R) / (2 * R))); const c2 = mixc(c, bg, (1 - t) * (LT ? 0.35 : 0.55)); return dim ? mixc(c2, bg, 0.62) : c2; };
       const items = [];
       for (let i = 0; i < n; i++) if (vis(i)) items.push({ z: pz[i], a: i });
       if (P.style !== 'space') {
@@ -174,7 +176,7 @@
           const g = ctx.createRadialGradient(sx[i] - rad * 0.35, sy[i] - rad * 0.38, rad * 0.08, sx[i], sy[i], rad);
           g.addColorStop(0, rgb(shade(p.hi, pz[i], dim))); g.addColorStop(0.5, rgb(shade(p.c, pz[i], dim))); g.addColorStop(1, rgb(shade(p.lo, pz[i], dim)));
           ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sx[i], sy[i], rad, 0, 6.2832); ctx.fill();
-          if (hl && !dim) { ctx.lineWidth = 2.4; ctx.strokeStyle = '#facc15'; ctx.beginPath(); ctx.arc(sx[i], sy[i], rad + 2.5, 0, 6.2832); ctx.stroke(); }
+          if (hl && !dim) { ctx.lineWidth = 2.4; ctx.strokeStyle = LT ? '#ca8a04' : '#facc15'; ctx.beginPath(); ctx.arc(sx[i], sy[i], rad + 2.5, 0, 6.2832); ctx.stroke(); }
           continue;
         }
         const [, , order] = bonds[it.k];
@@ -195,7 +197,7 @@
       const sel = V.sel;
       if (sel >= 0 && vis(sel)) {
         const rad = Math.max(2, sr[sel]) + 5;
-        ctx.lineWidth = 2.4; ctx.strokeStyle = V.bad ? '#fb7185' : '#6ee7b7';
+        ctx.lineWidth = 2.4; ctx.strokeStyle = V.bad ? (LT ? '#e11d48' : '#fb7185') : (LT ? '#059669' : '#6ee7b7');
         ctx.beginPath(); ctx.arc(sx[sel], sy[sel], rad, 0, 6.2832); ctx.stroke();
         const label = sym[sel] + (sel + 1);
         ctx.font = '600 13px system-ui, sans-serif'; ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
@@ -309,6 +311,7 @@
     return V;
   }
   const redrawAll = () => viewers.forEach((v) => { v.draw(); v.kick(); });
+  addEventListener('pd:theme', redrawAll);
   const killViewers = () => { [...viewers].forEach((v) => v.destroy()); };
 
   /* ---------- 2D drawing (skeletal formula) from the PubChem 2D record: same atom numbers as the 3D model ----------
@@ -477,6 +480,47 @@
   .pdmc-2d .sb,.pdmc-2d .sp{font-size:.34px}
   .pdmc-2d .ea path{fill:none;stroke:#fb7185;stroke-width:.065;stroke-linecap:round}
   .pdmc-2d .ea polygon{fill:#fb7185}
+  /* 2026-12-01: light theme (html.pd-light, the site's theme switch). The --pd-* colours already flip; these are the fixed ones. */
+  html.pd-light .pdmc{color:#0b2a1c;background:radial-gradient(1200px 600px at 85% -10%,rgba(52,211,153,.16),transparent 60%),radial-gradient(900px 500px at -10% 110%,rgba(163,230,53,.10),transparent 60%),#ffffff}
+  html.pd-light .pdmc-top{background:linear-gradient(rgba(255,255,255,.93),rgba(255,255,255,.73))}
+  html.pd-light .pdmc-fams button[aria-pressed=true],html.pd-light .pdmc-tg[aria-pressed=true]{border-color:rgba(5,150,105,.55);background:rgba(5,150,105,.12);color:#065f46}
+  html.pd-light .pdmc-seg button[aria-pressed=true]{background:rgba(5,150,105,.16);color:#065f46}
+  html.pd-light .pdmc-stage{background:radial-gradient(circle at 50% 42%,rgba(52,211,153,.14),rgba(236,246,241,.96) 72%)}
+  html.pd-light .pdmc-tag{background:rgba(255,255,255,.88)}
+  html.pd-light .pdmc-chip{border-color:rgba(161,98,7,.35);background:rgba(250,204,21,.12);color:#876802}
+  html.pd-light .pdmc-chip[aria-pressed=true]{background:rgba(250,204,21,.32);border-color:#ca8a04;color:#5c4600}
+  html.pd-light .pdmc-cls,html.pd-light .pdmc-sec li b{color:#065f46}
+  html.pd-light .pdmc-sec li{color:#1c3a2c}
+  html.pd-light .pdmc-facts div{background:rgba(11,42,28,.03)}
+  html.pd-light .pdmc-atom{background:rgba(5,150,105,.08);border-color:rgba(5,150,105,.45);color:#065f46}
+  html.pd-light .pdmc-atom.part{background:rgba(250,204,21,.14);border-color:rgba(202,138,4,.5);color:#713f12}
+  html.pd-light .pdmc-q mark{background:rgba(250,204,21,.3);color:#713f12}
+  html.pd-light .pdmc-chk{background:rgba(250,204,21,.14);border-color:rgba(202,138,4,.45);color:#713f12}
+  html.pd-light .pdmc-prog .trk{background:rgba(11,42,28,.08)}
+  html.pd-light .pdmc-ch .meta span{background:rgba(11,42,28,.06)}
+  html.pd-light .pdmc-opt.ok{border-color:#059669;background:rgba(5,150,105,.14)}
+  html.pd-light .pdmc-opt.no{border-color:#e11d48;background:rgba(225,29,72,.10)}
+  html.pd-light .pdmc-wrong span{background:rgba(225,29,72,.08);border-color:rgba(225,29,72,.4)}
+  html.pd-light .pdmc-2d{background:#ffffff}
+  html.pd-light .pdmc-2d .bd line{stroke:#1f3b2f}
+  html.pd-light .pdmc-2d .bd polygon{fill:#1f3b2f}
+  html.pd-light .pdmc-2d .hb{stroke:rgba(234,179,8,.5)}
+  html.pd-light .pdmc-2d .ha{fill:rgba(234,179,8,.4)}
+  html.pd-light .pdmc-2d .ea path{stroke:#e11d48}
+  html.pd-light .pdmc-2d .ea polygon{fill:#e11d48}
+  /* atom labels: the dark-page colours are too pale on white (matched on the fill svg2d writes) */
+  html.pd-light .pdmc-2d text[fill="#e8f5ee"],html.pd-light .pdmc-2d text[fill="#cccccc"]{fill:#0b2a1c}
+  html.pd-light .pdmc-2d text[fill="#f1f5f3"]{fill:#334155}
+  html.pd-light .pdmc-2d text[fill="#ff5d5d"]{fill:#dc2626}
+  html.pd-light .pdmc-2d text[fill="#5b8cff"]{fill:#1d4ed8}
+  html.pd-light .pdmc-2d text[fill="#f2d04a"]{fill:#a16207}
+  html.pd-light .pdmc-2d text[fill="#2fcf5f"],html.pd-light .pdmc-2d text[fill="#9be8a8"]{fill:#15803d}
+  html.pd-light .pdmc-2d text[fill="#c4513a"],html.pd-light .pdmc-2d text[fill="#c88033"]{fill:#9a3412}
+  html.pd-light .pdmc-2d text[fill="#9a62dd"],html.pd-light .pdmc-2d text[fill="#ab5cf2"],html.pd-light .pdmc-2d text[fill="#cc80ff"],html.pd-light .pdmc-2d text[fill="#8f40d4"]{fill:#7e22ce}
+  html.pd-light .pdmc-2d text[fill="#ff9f40"],html.pd-light .pdmc-2d text[fill="#e06633"]{fill:#c2410c}
+  html.pd-light .pdmc-2d text[fill="#8aff00"]{fill:#4d7c0f}
+  html.pd-light .pdmc-2d text[fill="#ffb5b5"]{fill:#be123c}
+  html.pd-light .pdmc-2d text[fill="#bfa6a6"],html.pd-light .pdmc-2d text[fill="#b8b8d0"]{fill:#475569}
   .pdmc-legend{display:flex;flex-wrap:wrap;gap:8px}
   .pdmc-leg{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 12px;border-radius:999px;background:var(--pd-glass);border:1px solid var(--pd-line);font-size:13px}
   .pdmc-leg i{width:12px;height:12px;border-radius:50%;display:block}
