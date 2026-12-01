@@ -30,7 +30,7 @@ window.PD_MED_NOTES = [
   },
   {
     id: 'sulfa', t: 'السلفوناميدات ومضادات الأيض', en: 'Sulfonamides', sl: [31, 62],
-    mols: ['sulfanilamide', 'sulfathiazole', 'sulfadiazine', 'sulfadoxine', 'sulfamethoxazole', 'succinylsulfathiazole', 'sulfasalazine', 'sulfapyridine', 'trimethoprim', 'dapsone'],
+    mols: ['sulfanilamide', 'sulfathiazole', 'sulfadiazine', 'sulfadoxine', 'succinylsulfathiazole', 'sulfasalazine', 'sulfapyridine', 'trimethoprim', 'sulfamethoxazole', 'dapsone'],
     secs: [
       { h: 'تاريخ وآليات المضادات البكتيرية', sl: [32, 37], pts: [
         '**Salvarsan** (Ehrlich، 1910): أول مضاد صناعي بالكامل، فيه زرنيخ، للسفلس ومرض النوم.',
@@ -69,7 +69,7 @@ window.PD_MED_NOTES = [
   },
   {
     id: 'pen', t: 'البنسلينات', en: 'Penicillins', sl: [63, 92],
-    mols: ['benzylpenicillin', 'methicillin', 'nafcillin', 'temocillin', 'oxacillin', 'cloxacillin', 'dicloxacillin', 'flucloxacillin', 'ampicillin', 'amoxicillin', 'pivampicillin', 'bacampicillin', 'talampicillin', 'carbenicillin', 'carfecillin', 'ticarcillin', 'piperacillin', 'mezlocillin'],
+    mols: ['benzylpenicillin', 'methicillin', 'nafcillin', 'temocillin', 'oxacillin', 'cloxacillin', 'flucloxacillin', 'dicloxacillin', 'ampicillin', 'amoxicillin', 'pivampicillin', 'talampicillin', 'bacampicillin', 'carbenicillin', 'carfecillin', 'ticarcillin', 'piperacillin', 'mezlocillin'],
     secs: [
       { h: 'التركيب والتصنيع', sl: [65, 69], pts: [
         'البنسلين: حلقة **β-lactam** ملتصقة بحلقة **thiazolidine** (فيها كبريت).',
@@ -127,7 +127,7 @@ window.PD_MED_NOTES = [
   },
   {
     id: 'ceph', t: 'السيفالوسبورينات', en: 'Cephalosporins', sl: [102, 161],
-    mols: ['cefalexin', 'cephradine', 'cefadroxil', 'cephalothin', 'cefazolin', 'cefaclor', 'cefprozil', 'cefoxitin', 'cefmetazole', 'cefuroxime', 'cefamandole', 'cefoperazone', 'cefixime', 'cefotaxime', 'ceftizoxime', 'ceftriaxone', 'ceftazidime', 'ceftibuten', 'cefpirome', 'cefepime', 'ceftaroline'],
+    mols: ['cefamandole', 'cefoperazone', 'cefalexin', 'cephradine', 'cefadroxil', 'cephalothin', 'cefazolin', 'cefaclor', 'cefprozil', 'cefoxitin', 'cefmetazole', 'cefuroxime', 'cefixime', 'cefotaxime', 'ceftizoxime', 'ceftriaxone', 'ceftazidime', 'ceftibuten', 'cefpirome', 'cefepime', 'ceftaroline'],
     secs: [
       { h: 'Cephalosporin C وخصائصه', sl: [104, 110], pts: [
         'ثاني عائلة β-lactam كبيرة. أول واحد من فطر بالأربعينات، وتركيبه انعرف 1961 بالأشعة السينية.',
@@ -264,7 +264,7 @@ window.PD_MED_NOTES = [
   },
   {
     id: 'prot', t: 'مثبطات تصنيع البروتين وvancomycin', en: 'Protein synthesis inhibitors', sl: [238, 293],
-    mols: ['streptomycin', 'kanamycin', 'amikacin', 'gentamicin', 'tobramycin', 'neomycin', 'paromomycin', 'sisomicin', 'netilmicin', 'plazomicin', 'tetracycline', 'chlortetracycline', 'oxytetracycline', 'demeclocycline', 'methacycline', 'doxycycline', 'minocycline', 'tigecycline', 'erythromycin', 'clarithromycin', 'azithromycin', 'telithromycin', 'lincomycin', 'clindamycin', 'chloramphenicol', 'vancomycin', 'linezolid', 'radezolid', 'rifampicin'],
+    mols: ['streptomycin', 'kanamycin', 'amikacin', 'gentamicin', 'sisomicin', 'netilmicin', 'tobramycin', 'neomycin', 'paromomycin', 'plazomicin', 'tetracycline', 'doxycycline', 'minocycline', 'chlortetracycline', 'oxytetracycline', 'demeclocycline', 'methacycline', 'tigecycline', 'erythromycin', 'clarithromycin', 'azithromycin', 'telithromycin', 'lincomycin', 'clindamycin', 'chloramphenicol', 'vancomycin', 'linezolid', 'radezolid', 'rifampicin'],
     secs: [
       { h: 'Aminoglycosides', sl: [240, 252], pts: [
         'بترتبط بـ **16S rRNA بالـ 30S**، فبتعمل قراءة غلط للشيفرة وبتوقف الـ translocation. **Bactericidal** على Gram-ve الهوائية.',
@@ -304,7 +304,7 @@ window.PD_MED_NOTES = [
     ]
   },
   {
-    id: 'nsaid', t: 'مضادات الالتهاب (NSAIDs)', en: 'NSAIDs', sl: [294, 301], mols: ['aspirin', 'salicylic-acid', 'paracetamol', 'celecoxib'],
+    id: 'nsaid', t: 'مضادات الالتهاب (NSAIDs)', en: 'NSAIDs', sl: [294, 301], mols: ['aspirin', 'salicylic-acid', 'celecoxib', 'paracetamol'],
     secs: [
       { h: 'نظرة عامة', sl: [296, 301], pts: [
         'NSAIDs (منها aspirin وacetaminophen) بتثبّط **COX-1** (دائم: المعدة والكلية والصفائح) و**COX-2** (بيتحفّز بالالتهاب)، فبتقلل البروستاغلاندينات.',

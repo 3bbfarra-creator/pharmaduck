@@ -48,19 +48,19 @@
     "fam": "sulfa",
     "cls": "سلفوناميد · أحد ناتجَي تكسّر السلفاسالازين"
   },
-  "5329": {
-    "id": "sulfamethoxazole",
-    "en": "Sulfamethoxazole",
-    "ar": "سلفاميثوكسازول",
-    "fam": "sulfa",
-    "cls": "سلفوناميد · بيتركّب مع Trimethoprim (Co-trimoxazole) بمبدأ sequential blocking"
-  },
   "5578": {
     "id": "trimethoprim",
     "en": "Trimethoprim",
     "ar": "تريميثوبريم",
     "fam": "sulfa",
     "cls": "مثبّط إنزيم DHFR · بيتعطى مع السلفاميثوكسازول (Co-trimoxazole)"
+  },
+  "5329": {
+    "id": "sulfamethoxazole",
+    "en": "Sulfamethoxazole",
+    "ar": "سلفاميثوكسازول",
+    "fam": "sulfa",
+    "cls": "سلفوناميد · بيتركّب مع Trimethoprim (Co-trimoxazole) بمبدأ sequential blocking"
   },
   "2955": {
     "id": "dapsone",
@@ -90,6 +90,13 @@
     "fam": "pen",
     "cls": "بنسلين مقاوم للـ β-لاكتاميز · أنشط من methicillin على المكورات العنقودية والسبحية · بينعطى حقن"
   },
+  "171758": {
+    "id": "temocillin",
+    "en": "Temocillin",
+    "ar": "تيموسيلين",
+    "fam": "pen",
+    "cls": "بنسلين مقاوم للـ β-لاكتاميز · فعّال على Gram-ve بس، وما بيشتغل على Gram+ve"
+  },
   "6196": {
     "id": "oxacillin",
     "en": "Oxacillin",
@@ -104,13 +111,6 @@
     "fam": "pen",
     "cls": "Isoxazolyl penicillin · فموي، وبينمتص من الأمعاء أحسن من oxacillin"
   },
-  "18381": {
-    "id": "dicloxacillin",
-    "en": "Dicloxacillin",
-    "ar": "ديكلوكساسيلين",
-    "fam": "pen",
-    "cls": "Isoxazolyl penicillin · فموي، ثابت أمام الـ β-لاكتاميز، وما بيشتغل على Gram-ve"
-  },
   "21319": {
     "id": "flucloxacillin",
     "en": "Flucloxacillin",
@@ -118,12 +118,12 @@
     "fam": "pen",
     "cls": "Isoxazolyl penicillin · فموي، وأقل ارتباطاً ببروتين البلازما فبيعطي مستوى أعلى من الدواء الحر · خيار أول لالتهابات الأذن بالمكورات العنقودية المقاومة للبنسلين"
   },
-  "171758": {
-    "id": "temocillin",
-    "en": "Temocillin",
-    "ar": "تيموسيلين",
+  "18381": {
+    "id": "dicloxacillin",
+    "en": "Dicloxacillin",
+    "ar": "ديكلوكساسيلين",
     "fam": "pen",
-    "cls": "بنسلين مقاوم للـ β-لاكتاميز · فعّال على Gram-ve بس، وما بيشتغل على Gram+ve"
+    "cls": "Isoxazolyl penicillin · فموي، ثابت أمام الـ β-لاكتاميز، وما بيشتغل على Gram-ve"
   },
   "6249": {
     "id": "ampicillin",
@@ -146,17 +146,17 @@
     "fam": "pen",
     "cls": "Prodrug لـ ampicillin · استر على مجموعة الكربوكسيل لتحسين الامتصاص"
   },
-  "441397": {
-    "id": "bacampicillin",
-    "en": "Bacampicillin",
-    "ar": "باكامبيسيلين",
-    "fam": "pen",
-    "cls": "Prodrug لـ ampicillin · استر على مجموعة الكربوكسيل لتحسين الامتصاص"
-  },
   "71447": {
     "id": "talampicillin",
     "en": "Talampicillin",
     "ar": "تالامبيسيلين",
+    "fam": "pen",
+    "cls": "Prodrug لـ ampicillin · استر على مجموعة الكربوكسيل لتحسين الامتصاص"
+  },
+  "441397": {
+    "id": "bacampicillin",
+    "en": "Bacampicillin",
+    "ar": "باكامبيسيلين",
     "fam": "pen",
     "cls": "Prodrug لـ ampicillin · استر على مجموعة الكربوكسيل لتحسين الامتصاص"
   },
@@ -215,6 +215,153 @@
     "ar": "تازوباكتام",
     "fam": "bli",
     "cls": "مثبّط β-لاكتاميز (penicillanic acid sulfone) · بينعطى مع piperacillin (Zosyn/Tazocin)"
+  },
+  "456255": {
+    "id": "cefamandole",
+    "en": "Cefamandole",
+    "ar": "سيفاماندول",
+    "fam": "ceph",
+    "cls": "α-hydroxyphenylacetyl (مجموعة قطبية) بتعطيه مقاومة لبعض الـ β-lactamases"
+  },
+  "44187": {
+    "id": "cefoperazone",
+    "en": "Cefoperazone",
+    "ar": "سيفوبيرازون",
+    "fam": "ceph",
+    "cls": "Acylureidocephalosporin · نفس مجموعة piperacillin، مقاوم لكتير β-lactamases"
+  },
+  "27447": {
+    "id": "cefalexin",
+    "en": "Cefalexin",
+    "ar": "سيفالكسين",
+    "fam": "ceph",
+    "cls": "جيل أول · فموي (NH₂ على α + methyl على C-3)، الأكل ما بيأثر، للـ UTI البسيطة"
+  },
+  "38103": {
+    "id": "cephradine",
+    "en": "Cephradine",
+    "ar": "سيفرادين",
+    "fam": "ceph",
+    "cls": "جيل أول · فموي وحقن، زي cefalexin بس حلقته مهدرجة جزئياً، للـ UTI البسيطة"
+  },
+  "47965": {
+    "id": "cefadroxil",
+    "en": "Cefadroxil",
+    "ar": "سيفادروكسيل",
+    "fam": "ceph",
+    "cls": "جيل أول · فموي، مرة باليوم (إخراج بولي بطيء)، والـ D-p-hydroxyphenylglycyl أنشط بكتير من L"
+  },
+  "6024": {
+    "id": "cephalothin",
+    "en": "Cephalothin",
+    "ar": "سيفالوثين",
+    "fam": "ceph",
+    "cls": "جيل أول · الـ acetyloxy على C-3 بيتحلل بالـ esterase لكحول أضعف، حقن"
+  },
+  "33255": {
+    "id": "cefazolin",
+    "en": "Cefazolin",
+    "ar": "سيفازولين",
+    "fam": "ceph",
+    "cls": "جيل أول · thiadiazole فيها thiol مكان acetoxy على C-3، حقن، مستوى دم أعلى ونصف عمر أطول"
+  },
+  "51039": {
+    "id": "cefaclor",
+    "en": "Cefaclor",
+    "ar": "سيفاكلور",
+    "fam": "ceph",
+    "cls": "جيل ثاني · فموي، كلور مكان methyl على C-3 (bioisostere، ثابت للحمض)"
+  },
+  "62977": {
+    "id": "cefprozil",
+    "en": "Cefprozil",
+    "ar": "سيفبروزيل",
+    "fam": "ceph",
+    "cls": "جيل ثاني · فموي، propenyl على C-3، مرتين باليوم"
+  },
+  "441199": {
+    "id": "cefoxitin",
+    "en": "Cefoxitin",
+    "ar": "سيفوكسيتين",
+    "fam": "ceph",
+    "cls": "جيل ثاني (cephamycin) · methoxy على C-7 ضد β-lactamase، وcarbamate على C-3 ضد esterases، حقن"
+  },
+  "42008": {
+    "id": "cefmetazole",
+    "en": "Cefmetazole",
+    "ar": "سيفميتازول",
+    "fam": "ceph",
+    "cls": "جيل ثاني (cephamycin) · methoxy على C-7 بيحميه من β-lactamase"
+  },
+  "5479529": {
+    "id": "cefuroxime",
+    "en": "Cefuroxime",
+    "ar": "سيفوروكسيم",
+    "fam": "ceph",
+    "cls": "جيل ثاني (oximino) · أول α-methoximino، مقاوم للـ β-lactamase وبيوصل للسحايا، 3 مرات باليوم IV"
+  },
+  "5362065": {
+    "id": "cefixime",
+    "en": "Cefixime",
+    "ar": "سيفيكسيم",
+    "fam": "ceph",
+    "cls": "جيل ثالث · أول جيل ثالث فموي مش prodrug، للقصبات والحلق واللوز والأذن، مرتين باليوم"
+  },
+  "5742673": {
+    "id": "cefotaxime",
+    "en": "Cefotaxime",
+    "ar": "سيفوتاكسيم",
+    "fam": "ceph",
+    "cls": "جيل ثالث · aminothiazole وmethoximino، بيتحول جزئياً لـ desacetyl، بيوصل للسحايا، حقن"
+  },
+  "6533629": {
+    "id": "ceftizoxime",
+    "en": "Ceftizoxime",
+    "ar": "سيفتيزوكسيم",
+    "fam": "ceph",
+    "cls": "جيل ثالث · قوي على Gram+ve، ما بيتأيّض، بيوصل للسحايا، 3 مرات باليوم"
+  },
+  "5479530": {
+    "id": "ceftriaxone",
+    "en": "Ceftriaxone",
+    "ar": "سيفترياكسون",
+    "fam": "ceph",
+    "cls": "جيل ثالث · مرة باليوم (ارتباط بروتين عالي)، بالصفراء والبول، بيوصل للسحايا، dioxotriazine على C-3"
+  },
+  "5481173": {
+    "id": "ceftazidime",
+    "en": "Ceftazidime",
+    "ar": "سيفتازيديم",
+    "fam": "ceph",
+    "cls": "جيل ثالث · ضد Pseudomonas، 2-methylpropionic على الأوكسيم، وpyridinium على C-3"
+  },
+  "5282242": {
+    "id": "ceftibuten",
+    "en": "Ceftibuten",
+    "ar": "سيفتيبوتين",
+    "fam": "ceph",
+    "cls": "جيل ثالث · فموي، أعلى توافر فموي بالجيل الثالث"
+  },
+  "5479539": {
+    "id": "cefpirome",
+    "en": "Cefpirome",
+    "ar": "سيفبيروم",
+    "fam": "ceph",
+    "cls": "جيل رابع · أمونيوم رباعي (شحنة موجبة) على C-3، أول جيل رابع، حقن"
+  },
+  "5479537": {
+    "id": "cefepime",
+    "en": "Cefepime",
+    "ar": "سيفيبيم",
+    "fam": "ceph",
+    "cls": "جيل رابع · zwitterion (موجب على C-3 وسالب على C-2)، حقن"
+  },
+  "9938701": {
+    "id": "ceftaroline",
+    "en": "Ceftaroline",
+    "ar": "سيفتارولين",
+    "fam": "ceph",
+    "cls": "جيل خامس · فعّال على MRSA، والدواء بينعطى prodrug (ceftaroline fosamil)"
   },
   "441128": {
     "id": "thienamycin",
@@ -278,6 +425,14 @@
     "ar": "سينوكساسين",
     "fam": "quin",
     "cls": "كينولون جيل أول · زي nalidixic acid، بس امتصاصه أكمل وتركيزه بالبول أعلى"
+  },
+  "4628": {
+    "id": "oxolinic-acid",
+    "en": "Oxolinic acid",
+    "ar": "حمض الأوكسولينيك",
+    "fam": "quin",
+    "cls": "كينولون جيل أول (بلا فلور)",
+    "d2": true
   },
   "4539": {
     "id": "norfloxacin",
@@ -370,300 +525,6 @@
     "fam": "quin",
     "cls": "فلوروكينولون جيل رابع · بيشتغل على DNA gyrase وtopoisomerase IV"
   },
-  "19649": {
-    "id": "streptomycin",
-    "en": "Streptomycin",
-    "ar": "ستربتومايسين",
-    "fam": "amino",
-    "cls": "أمينوجليكوزيد · أول واحد (1944)، من بكتيريا التربة"
-  },
-  "6032": {
-    "id": "kanamycin",
-    "en": "Kanamycin A",
-    "ar": "كانامايسين A",
-    "fam": "amino",
-    "cls": "أمينوجليكوزيد · على المايكوبكتيريا وبكتيريا الأمعاء، والمتوفر تجارياً kanamycin A الأقل سمّية"
-  },
-  "37768": {
-    "id": "amikacin",
-    "en": "Amikacin",
-    "ar": "أميكاسين",
-    "fam": "amino",
-    "cls": "أمينوجليكوزيد نصف مصنّع · L-AHBA على N-1 من kanamycin A، مقاوم لمعظم الإنزيمات المعطّلة وأقل سمّية للأذن"
-  },
-  "441305": {
-    "id": "gentamicin",
-    "en": "Gentamicin C1",
-    "ar": "جنتامايسين (C1)",
-    "fam": "amino",
-    "cls": "أمينوجليكوزيد · قوي على P. aeruginosa، وموضعي للجلد والحروق (الدواء خليط، وهاد المكوّن C1)"
-  },
-  "36294": {
-    "id": "tobramycin",
-    "en": "Tobramycin",
-    "ar": "توبرامايسين",
-    "fam": "amino",
-    "cls": "أمينوجليكوزيد"
-  },
-  "8378": {
-    "id": "neomycin",
-    "en": "Neomycin B",
-    "ar": "نيومايسين B",
-    "fam": "amino",
-    "cls": "أمينوجليكوزيد · بينعطى بالفم لعدوى الأمعاء لأنه ما بينمتص"
-  },
-  "165580": {
-    "id": "paromomycin",
-    "en": "Paromomycin",
-    "ar": "باروموميسين",
-    "fam": "amino",
-    "cls": "أمينوجليكوزيد · بينعطى بالفم لعدوى الأمعاء لأنه ما بينمتص"
-  },
-  "36119": {
-    "id": "sisomicin",
-    "en": "Sisomicin",
-    "ar": "سيسوميسين",
-    "fam": "amino",
-    "cls": "أمينوجليكوزيد · قوته وحركيته زي gentamicin"
-  },
-  "441306": {
-    "id": "netilmicin",
-    "en": "Netilmicin",
-    "ar": "نيتيلميسين",
-    "fam": "amino",
-    "cls": "أمينوجليكوزيد نصف مصنّع · 1-N-ethylsisomicin، بيشتغل على سلالات مقاومة لـ gentamicin"
-  },
-  "42613186": {
-    "id": "plazomicin",
-    "en": "Plazomicin",
-    "ar": "بلازوميسين",
-    "fam": "amino",
-    "cls": "أمينوجليكوزيد · من الأمينوجليكوزيدات المعتمدة من FDA"
-  },
-  "54675776": {
-    "id": "tetracycline",
-    "en": "Tetracycline",
-    "ar": "تتراسيكلين",
-    "fam": "tetra",
-    "cls": "تتراسيكلين · bacteriostatic، أوسع طيف، بيرتبط بالـ 30S"
-  },
-  "54675777": {
-    "id": "chlortetracycline",
-    "en": "Chlortetracycline",
-    "ar": "كلورتتراسيكلين",
-    "fam": "tetra",
-    "cls": "تتراسيكلين · أول واحد بالعائلة (1948)"
-  },
-  "54675779": {
-    "id": "oxytetracycline",
-    "en": "Oxytetracycline",
-    "ar": "أوكسي تتراسيكلين",
-    "fam": "tetra",
-    "cls": "تتراسيكلين"
-  },
-  "54680690": {
-    "id": "demeclocycline",
-    "en": "Demeclocycline",
-    "ar": "ديميكلوسيكلين",
-    "fam": "tetra",
-    "cls": "تتراسيكلين"
-  },
-  "54675785": {
-    "id": "methacycline",
-    "en": "Methacycline",
-    "ar": "ميثاسيكلين",
-    "fam": "tetra",
-    "cls": "تتراسيكلين"
-  },
-  "54671203": {
-    "id": "doxycycline",
-    "en": "Doxycycline",
-    "ar": "دوكسيسيكلين",
-    "fam": "tetra",
-    "cls": "تتراسيكلين 6-deoxy · أذوب بالدهن فامتصاصه أحسن، وللملاريا (علاج ووقاية)"
-  },
-  "54675783": {
-    "id": "minocycline",
-    "en": "Minocycline",
-    "ar": "مينوسيكلين",
-    "fam": "tetra",
-    "cls": "تتراسيكلين 6-deoxy · أوسع طيف بالعائلة، وامتصاصه بالفم أحسن"
-  },
-  "54686904": {
-    "id": "tigecycline",
-    "en": "Tigecycline",
-    "ar": "تيجيسيكلين",
-    "fam": "tetra",
-    "cls": "Glycylcycline (تتراسيكلين جيل ثاني) · أول واحد بالعائلة، مجموعة 9-glycylamido للسلالات المقاومة"
-  },
-  "3000540": {
-    "id": "lincomycin",
-    "en": "Lincomycin",
-    "ar": "لينكومايسين",
-    "fam": "misc",
-    "cls": "Lincosamide · أول واحد (1962)، فيه كبريت، وبيشتغل زي الماكروليدات (50S)"
-  },
-  "446598": {
-    "id": "clindamycin",
-    "en": "Clindamycin",
-    "ar": "كليندامايسين",
-    "fam": "misc",
-    "cls": "Lincosamide · 7-chloro-7-deoxylincomycin، أنشط، ممكن يعمل pseudomembranous colitis"
-  },
-  "5959": {
-    "id": "chloramphenicol",
-    "en": "Chloramphenicol",
-    "ar": "كلورامفينيكول",
-    "fam": "misc",
-    "cls": "بيرتبط بالـ 50S (bacteriostatic) · سام للنخاع (aplastic anemia) وgray baby syndrome، بديل مهم للسحايا"
-  },
-  "27447": {
-    "id": "cefalexin",
-    "en": "Cefalexin",
-    "ar": "سيفالكسين",
-    "fam": "ceph",
-    "cls": "جيل أول · فموي (NH₂ على α + methyl على C-3)، الأكل ما بيأثر، للـ UTI البسيطة"
-  },
-  "38103": {
-    "id": "cephradine",
-    "en": "Cephradine",
-    "ar": "سيفرادين",
-    "fam": "ceph",
-    "cls": "جيل أول · فموي وحقن، زي cefalexin بس حلقته مهدرجة جزئياً، للـ UTI البسيطة"
-  },
-  "47965": {
-    "id": "cefadroxil",
-    "en": "Cefadroxil",
-    "ar": "سيفادروكسيل",
-    "fam": "ceph",
-    "cls": "جيل أول · فموي، مرة باليوم (إخراج بولي بطيء)، والـ D-p-hydroxyphenylglycyl أنشط بكتير من L"
-  },
-  "6024": {
-    "id": "cephalothin",
-    "en": "Cephalothin",
-    "ar": "سيفالوثين",
-    "fam": "ceph",
-    "cls": "جيل أول · الـ acetyloxy على C-3 بيتحلل بالـ esterase لكحول أضعف، حقن"
-  },
-  "33255": {
-    "id": "cefazolin",
-    "en": "Cefazolin",
-    "ar": "سيفازولين",
-    "fam": "ceph",
-    "cls": "جيل أول · thiadiazole فيها thiol مكان acetoxy على C-3، حقن، مستوى دم أعلى ونصف عمر أطول"
-  },
-  "51039": {
-    "id": "cefaclor",
-    "en": "Cefaclor",
-    "ar": "سيفاكلور",
-    "fam": "ceph",
-    "cls": "جيل ثاني · فموي، كلور مكان methyl على C-3 (bioisostere، ثابت للحمض)"
-  },
-  "62977": {
-    "id": "cefprozil",
-    "en": "Cefprozil",
-    "ar": "سيفبروزيل",
-    "fam": "ceph",
-    "cls": "جيل ثاني · فموي، propenyl على C-3، مرتين باليوم"
-  },
-  "441199": {
-    "id": "cefoxitin",
-    "en": "Cefoxitin",
-    "ar": "سيفوكسيتين",
-    "fam": "ceph",
-    "cls": "جيل ثاني (cephamycin) · methoxy على C-7 ضد β-lactamase، وcarbamate على C-3 ضد esterases، حقن"
-  },
-  "42008": {
-    "id": "cefmetazole",
-    "en": "Cefmetazole",
-    "ar": "سيفميتازول",
-    "fam": "ceph",
-    "cls": "جيل ثاني (cephamycin) · methoxy على C-7 بيحميه من β-lactamase"
-  },
-  "5479529": {
-    "id": "cefuroxime",
-    "en": "Cefuroxime",
-    "ar": "سيفوروكسيم",
-    "fam": "ceph",
-    "cls": "جيل ثاني (oximino) · أول α-methoximino، مقاوم للـ β-lactamase وبيوصل للسحايا، 3 مرات باليوم IV"
-  },
-  "456255": {
-    "id": "cefamandole",
-    "en": "Cefamandole",
-    "ar": "سيفاماندول",
-    "fam": "ceph",
-    "cls": "α-hydroxyphenylacetyl (مجموعة قطبية) بتعطيه مقاومة لبعض الـ β-lactamases"
-  },
-  "44187": {
-    "id": "cefoperazone",
-    "en": "Cefoperazone",
-    "ar": "سيفوبيرازون",
-    "fam": "ceph",
-    "cls": "Acylureidocephalosporin · نفس مجموعة piperacillin، مقاوم لكتير β-lactamases"
-  },
-  "5362065": {
-    "id": "cefixime",
-    "en": "Cefixime",
-    "ar": "سيفيكسيم",
-    "fam": "ceph",
-    "cls": "جيل ثالث · أول جيل ثالث فموي مش prodrug، للقصبات والحلق واللوز والأذن، مرتين باليوم"
-  },
-  "5742673": {
-    "id": "cefotaxime",
-    "en": "Cefotaxime",
-    "ar": "سيفوتاكسيم",
-    "fam": "ceph",
-    "cls": "جيل ثالث · aminothiazole وmethoximino، بيتحول جزئياً لـ desacetyl، بيوصل للسحايا، حقن"
-  },
-  "6533629": {
-    "id": "ceftizoxime",
-    "en": "Ceftizoxime",
-    "ar": "سيفتيزوكسيم",
-    "fam": "ceph",
-    "cls": "جيل ثالث · قوي على Gram+ve، ما بيتأيّض، بيوصل للسحايا، 3 مرات باليوم"
-  },
-  "5479530": {
-    "id": "ceftriaxone",
-    "en": "Ceftriaxone",
-    "ar": "سيفترياكسون",
-    "fam": "ceph",
-    "cls": "جيل ثالث · مرة باليوم (ارتباط بروتين عالي)، بالصفراء والبول، بيوصل للسحايا، dioxotriazine على C-3"
-  },
-  "5481173": {
-    "id": "ceftazidime",
-    "en": "Ceftazidime",
-    "ar": "سيفتازيديم",
-    "fam": "ceph",
-    "cls": "جيل ثالث · ضد Pseudomonas، 2-methylpropionic على الأوكسيم، وpyridinium على C-3"
-  },
-  "5282242": {
-    "id": "ceftibuten",
-    "en": "Ceftibuten",
-    "ar": "سيفتيبوتين",
-    "fam": "ceph",
-    "cls": "جيل ثالث · فموي، أعلى توافر فموي بالجيل الثالث"
-  },
-  "5479539": {
-    "id": "cefpirome",
-    "en": "Cefpirome",
-    "ar": "سيفبيروم",
-    "fam": "ceph",
-    "cls": "جيل رابع · أمونيوم رباعي (شحنة موجبة) على C-3، أول جيل رابع، حقن"
-  },
-  "5479537": {
-    "id": "cefepime",
-    "en": "Cefepime",
-    "ar": "سيفيبيم",
-    "fam": "ceph",
-    "cls": "جيل رابع · zwitterion (موجب على C-3 وسالب على C-2)، حقن"
-  },
-  "9938701": {
-    "id": "ceftaroline",
-    "en": "Ceftaroline",
-    "ar": "سيفتارولين",
-    "fam": "ceph",
-    "cls": "جيل خامس · فعّال على MRSA، والدواء بينعطى prodrug (ceftaroline fosamil)"
-  },
   "4173": {
     "id": "metronidazole",
     "en": "Metronidazole",
@@ -734,6 +595,193 @@
     "fam": "tb",
     "cls": "Bacteriostatic · بيثبّط arabinosyl transferase، والـ dextro أنشط 16 مرة من meso"
   },
+  "19649": {
+    "id": "streptomycin",
+    "en": "Streptomycin",
+    "ar": "ستربتومايسين",
+    "fam": "amino",
+    "cls": "أمينوجليكوزيد · أول واحد (1944)، من بكتيريا التربة"
+  },
+  "6032": {
+    "id": "kanamycin",
+    "en": "Kanamycin A",
+    "ar": "كانامايسين A",
+    "fam": "amino",
+    "cls": "أمينوجليكوزيد · على المايكوبكتيريا وبكتيريا الأمعاء، والمتوفر تجارياً kanamycin A الأقل سمّية"
+  },
+  "37768": {
+    "id": "amikacin",
+    "en": "Amikacin",
+    "ar": "أميكاسين",
+    "fam": "amino",
+    "cls": "أمينوجليكوزيد نصف مصنّع · L-AHBA على N-1 من kanamycin A، مقاوم لمعظم الإنزيمات المعطّلة وأقل سمّية للأذن"
+  },
+  "441305": {
+    "id": "gentamicin",
+    "en": "Gentamicin C1",
+    "ar": "جنتامايسين (C1)",
+    "fam": "amino",
+    "cls": "أمينوجليكوزيد · قوي على P. aeruginosa، وموضعي للجلد والحروق (الدواء خليط، وهاد المكوّن C1)"
+  },
+  "36119": {
+    "id": "sisomicin",
+    "en": "Sisomicin",
+    "ar": "سيسوميسين",
+    "fam": "amino",
+    "cls": "أمينوجليكوزيد · قوته وحركيته زي gentamicin"
+  },
+  "441306": {
+    "id": "netilmicin",
+    "en": "Netilmicin",
+    "ar": "نيتيلميسين",
+    "fam": "amino",
+    "cls": "أمينوجليكوزيد نصف مصنّع · 1-N-ethylsisomicin، بيشتغل على سلالات مقاومة لـ gentamicin"
+  },
+  "36294": {
+    "id": "tobramycin",
+    "en": "Tobramycin",
+    "ar": "توبرامايسين",
+    "fam": "amino",
+    "cls": "أمينوجليكوزيد"
+  },
+  "8378": {
+    "id": "neomycin",
+    "en": "Neomycin B",
+    "ar": "نيومايسين B",
+    "fam": "amino",
+    "cls": "أمينوجليكوزيد · بينعطى بالفم لعدوى الأمعاء لأنه ما بينمتص"
+  },
+  "165580": {
+    "id": "paromomycin",
+    "en": "Paromomycin",
+    "ar": "باروموميسين",
+    "fam": "amino",
+    "cls": "أمينوجليكوزيد · بينعطى بالفم لعدوى الأمعاء لأنه ما بينمتص"
+  },
+  "42613186": {
+    "id": "plazomicin",
+    "en": "Plazomicin",
+    "ar": "بلازوميسين",
+    "fam": "amino",
+    "cls": "أمينوجليكوزيد · من الأمينوجليكوزيدات المعتمدة من FDA"
+  },
+  "54675776": {
+    "id": "tetracycline",
+    "en": "Tetracycline",
+    "ar": "تتراسيكلين",
+    "fam": "tetra",
+    "cls": "تتراسيكلين · bacteriostatic، أوسع طيف، بيرتبط بالـ 30S"
+  },
+  "54671203": {
+    "id": "doxycycline",
+    "en": "Doxycycline",
+    "ar": "دوكسيسيكلين",
+    "fam": "tetra",
+    "cls": "تتراسيكلين 6-deoxy · أذوب بالدهن فامتصاصه أحسن، وللملاريا (علاج ووقاية)"
+  },
+  "54675783": {
+    "id": "minocycline",
+    "en": "Minocycline",
+    "ar": "مينوسيكلين",
+    "fam": "tetra",
+    "cls": "تتراسيكلين 6-deoxy · أوسع طيف بالعائلة، وامتصاصه بالفم أحسن"
+  },
+  "54675777": {
+    "id": "chlortetracycline",
+    "en": "Chlortetracycline",
+    "ar": "كلورتتراسيكلين",
+    "fam": "tetra",
+    "cls": "تتراسيكلين · أول واحد بالعائلة (1948)"
+  },
+  "54675779": {
+    "id": "oxytetracycline",
+    "en": "Oxytetracycline",
+    "ar": "أوكسي تتراسيكلين",
+    "fam": "tetra",
+    "cls": "تتراسيكلين"
+  },
+  "54680690": {
+    "id": "demeclocycline",
+    "en": "Demeclocycline",
+    "ar": "ديميكلوسيكلين",
+    "fam": "tetra",
+    "cls": "تتراسيكلين"
+  },
+  "54675785": {
+    "id": "methacycline",
+    "en": "Methacycline",
+    "ar": "ميثاسيكلين",
+    "fam": "tetra",
+    "cls": "تتراسيكلين"
+  },
+  "54686904": {
+    "id": "tigecycline",
+    "en": "Tigecycline",
+    "ar": "تيجيسيكلين",
+    "fam": "tetra",
+    "cls": "Glycylcycline (تتراسيكلين جيل ثاني) · أول واحد بالعائلة، مجموعة 9-glycylamido للسلالات المقاومة"
+  },
+  "12560": {
+    "id": "erythromycin",
+    "en": "Erythromycin",
+    "ar": "إريثرومايسين",
+    "fam": "misc",
+    "cls": "Macrolide · حلقة لاكتون 14 ذرة، بيرتبط بالـ 50S، غير ثابت بالحمض (ketal)، وبيثبّط CYP450",
+    "d2": true
+  },
+  "84029": {
+    "id": "clarithromycin",
+    "en": "Clarithromycin",
+    "ar": "كلاريثرومايسين",
+    "fam": "misc",
+    "cls": "Macrolide · 6-methyl ether من erythromycin: ثبات حمضي وامتصاص أحسن وأعراض معدية أقل",
+    "d2": true
+  },
+  "447043": {
+    "id": "azithromycin",
+    "en": "Azithromycin",
+    "ar": "أزيثرومايسين",
+    "fam": "misc",
+    "cls": "Azalide · حلقة 15 ذرة فيها N-methyl، ما بيثبّط CYP450، نصف عمر أطول",
+    "d2": true
+  },
+  "3002190": {
+    "id": "telithromycin",
+    "en": "Telithromycin",
+    "ar": "تيليثرومايسين",
+    "fam": "misc",
+    "cls": "Ketolide · السكر cladinose صار كيتون، وحلقة carbamate ملتصقة بالحلقة الكبيرة",
+    "d2": true
+  },
+  "3000540": {
+    "id": "lincomycin",
+    "en": "Lincomycin",
+    "ar": "لينكومايسين",
+    "fam": "misc",
+    "cls": "Lincosamide · أول واحد (1962)، فيه كبريت، وبيشتغل زي الماكروليدات (50S)"
+  },
+  "446598": {
+    "id": "clindamycin",
+    "en": "Clindamycin",
+    "ar": "كليندامايسين",
+    "fam": "misc",
+    "cls": "Lincosamide · 7-chloro-7-deoxylincomycin، أنشط، ممكن يعمل pseudomembranous colitis"
+  },
+  "5959": {
+    "id": "chloramphenicol",
+    "en": "Chloramphenicol",
+    "ar": "كلورامفينيكول",
+    "fam": "misc",
+    "cls": "بيرتبط بالـ 50S (bacteriostatic) · سام للنخاع (aplastic anemia) وgray baby syndrome، بديل مهم للسحايا"
+  },
+  "14969": {
+    "id": "vancomycin",
+    "en": "Vancomycin",
+    "ar": "فانكومايسين",
+    "fam": "misc",
+    "cls": "Glycopeptide bactericidal · بيثبّط جدار الخلية، الدواء الأساسي لـ MRSA، IV مش IM",
+    "d2": true
+  },
   "441401": {
     "id": "linezolid",
     "en": "Linezolid",
@@ -770,13 +818,6 @@
     "fam": "nsaid",
     "cls": "Salicylic acid derivative · انستعمل كخافض حرارة (1875)"
   },
-  "1983": {
-    "id": "paracetamol",
-    "en": "Paracetamol (acetaminophen)",
-    "ar": "باراسيتامول",
-    "fam": "nsaid",
-    "cls": "Analgesic antipyretic · ما إله أعراض الـ NSAIDs على المعدة"
-  },
   "2662": {
     "id": "celecoxib",
     "en": "Celecoxib",
@@ -784,53 +825,12 @@
     "fam": "nsaid",
     "cls": "مثبّط انتقائي لـ COX-2 · أول coxib معتمد (1998) والوحيد اللي ضل بالسوق"
   },
-  "12560": {
-    "id": "erythromycin",
-    "en": "Erythromycin",
-    "ar": "إريثرومايسين",
-    "fam": "misc",
-    "cls": "Macrolide · حلقة لاكتون 14 ذرة، بيرتبط بالـ 50S، غير ثابت بالحمض (ketal)، وبيثبّط CYP450",
-    "d2": true
-  },
-  "84029": {
-    "id": "clarithromycin",
-    "en": "Clarithromycin",
-    "ar": "كلاريثرومايسين",
-    "fam": "misc",
-    "cls": "Macrolide · 6-methyl ether من erythromycin: ثبات حمضي وامتصاص أحسن وأعراض معدية أقل",
-    "d2": true
-  },
-  "447043": {
-    "id": "azithromycin",
-    "en": "Azithromycin",
-    "ar": "أزيثرومايسين",
-    "fam": "misc",
-    "cls": "Azalide · حلقة 15 ذرة فيها N-methyl، ما بيثبّط CYP450، نصف عمر أطول",
-    "d2": true
-  },
-  "3002190": {
-    "id": "telithromycin",
-    "en": "Telithromycin",
-    "ar": "تيليثرومايسين",
-    "fam": "misc",
-    "cls": "Ketolide · السكر cladinose صار كيتون، وحلقة carbamate ملتصقة بالحلقة الكبيرة",
-    "d2": true
-  },
-  "14969": {
-    "id": "vancomycin",
-    "en": "Vancomycin",
-    "ar": "فانكومايسين",
-    "fam": "misc",
-    "cls": "Glycopeptide bactericidal · بيثبّط جدار الخلية، الدواء الأساسي لـ MRSA، IV مش IM",
-    "d2": true
-  },
-  "4628": {
-    "id": "oxolinic-acid",
-    "en": "Oxolinic acid",
-    "ar": "حمض الأوكسولينيك",
-    "fam": "quin",
-    "cls": "كينولون جيل أول (بلا فلور)",
-    "d2": true
+  "1983": {
+    "id": "paracetamol",
+    "en": "Paracetamol (acetaminophen)",
+    "ar": "باراسيتامول",
+    "fam": "nsaid",
+    "cls": "Analgesic antipyretic · ما إله أعراض الـ NSAIDs على المعدة"
   },
   "3386": {
     "id": "fluoxetine",
