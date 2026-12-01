@@ -264,6 +264,65 @@
   const redrawAll = () => viewers.forEach((v) => { v.draw(); v.kick(); });
   const killViewers = () => { [...viewers].forEach((v) => v.destroy()); };
 
+  /* ---------- 2D drawing (skeletal formula) from the PubChem 2D record: same atom numbers as the 3D model ---------- */
+  function svg2d(M, hl) {
+    const m = M.m, g = m.g;
+    if (!g) return '';
+    const nh = g.xy.length / 2, X = (i) => g.xy[i * 2], Y = (i) => -g.xy[i * 2 + 1];
+    const q = {}; for (let i = 0; i < g.q.length; i += 2) q[g.q[i]] = g.q[i + 1];
+    const wedge = {}; for (let i = 0; i < g.w.length; i += 3) wedge[g.w[i] + ',' + g.w[i + 1]] = g.w[i + 2];
+    const heavyNb = (i) => M.nbr[i].filter((j) => j < nh);
+    const hCount = (i) => M.nbr[i].filter((j) => M.sym[j] === 'H').length;
+    const lab = {};
+    for (let i = 0; i < nh; i++) if (M.sym[i] !== 'C' || q[i]) lab[i] = true;
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (let i = 0; i < nh; i++) { x0 = Math.min(x0, X(i)); x1 = Math.max(x1, X(i)); y0 = Math.min(y0, Y(i)); y1 = Math.max(y1, Y(i)); }
+    const pad = 0.9, f = (v) => v.toFixed(2);
+    const hi = hl && hl.size ? hl : null;
+    const under = [], lines = [], texts = [];
+    const cut = (a, b, d) => { const dx = X(b) - X(a), dy = Y(b) - Y(a), l = Math.hypot(dx, dy) || 1; return [X(a) + dx / l * d, Y(a) + dy / l * d]; };
+    for (const [a, b, order] of M.bonds) {
+      if (a >= nh || b >= nh) continue;
+      const [ax, ay] = lab[a] ? cut(a, b, 0.3) : [X(a), Y(a)];
+      const [bx, by] = lab[b] ? cut(b, a, 0.3) : [X(b), Y(b)];
+      if (hi && hi.has(a) && hi.has(b)) under.push(`<line x1="${f(X(a))}" y1="${f(Y(a))}" x2="${f(X(b))}" y2="${f(Y(b))}" class="hb"/>`);
+      const dx = bx - ax, dy = by - ay, l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l;
+      const st = wedge[a + ',' + b] || 0, stR = wedge[b + ',' + a] || 0;
+      if (order === 1 && (st || stR)) {
+        const [p, r] = st ? [[ax, ay], [bx, by]] : [[bx, by], [ax, ay]], kind = st || stR, w = 0.16;
+        if (kind === 1) lines.push(`<polygon points="${f(p[0])},${f(p[1])} ${f(r[0] + nx * w)},${f(r[1] + ny * w)} ${f(r[0] - nx * w)},${f(r[1] - ny * w)}" class="wd"/>`);
+        else for (let k = 1; k <= 6; k++) { const t = k / 6, cx = p[0] + (r[0] - p[0]) * t, cy = p[1] + (r[1] - p[1]) * t, ww = w * t; lines.push(`<line x1="${f(cx + nx * ww)}" y1="${f(cy + ny * ww)}" x2="${f(cx - nx * ww)}" y2="${f(cy - ny * ww)}"/>`); }
+        continue;
+      }
+      if (order === 1) { lines.push(`<line x1="${f(ax)}" y1="${f(ay)}" x2="${f(bx)}" y2="${f(by)}"/>`); continue; }
+      if (order === 3) { for (const o of [-0.14, 0, 0.14]) lines.push(`<line x1="${f(ax + nx * o)}" y1="${f(ay + ny * o)}" x2="${f(bx + nx * o)}" y2="${f(by + ny * o)}"/>`); continue; }
+      // double bond: inner line on the side where the neighbours are (rings), or centred for C=O and the like
+      const others = heavyNb(a).filter((j) => j !== b).concat(heavyNb(b).filter((j) => j !== a));
+      let side = 0;
+      for (const j of others) side += Math.sign((X(j) - X(a)) * nx + (Y(j) - Y(a)) * ny);
+      if (!others.length || heavyNb(a).length === 1 || heavyNb(b).length === 1 || side === 0) {
+        for (const o of [-0.09, 0.09]) lines.push(`<line x1="${f(ax + nx * o)}" y1="${f(ay + ny * o)}" x2="${f(bx + nx * o)}" y2="${f(by + ny * o)}"/>`);
+      } else {
+        const s2 = Math.sign(side) * 0.2, sh = 0.16;
+        lines.push(`<line x1="${f(ax)}" y1="${f(ay)}" x2="${f(bx)}" y2="${f(by)}"/>`);
+        lines.push(`<line x1="${f(ax + nx * s2 + dx / l * sh)}" y1="${f(ay + ny * s2 + dy / l * sh)}" x2="${f(bx + nx * s2 - dx / l * sh)}" y2="${f(by + ny * s2 - dy / l * sh)}"/>`);
+      }
+    }
+    for (let i = 0; i < nh; i++) {
+      if (hi && hi.has(i)) under.push(`<circle cx="${f(X(i))}" cy="${f(Y(i))}" r="0.34" class="ha"/>`);
+      if (!lab[i]) continue;
+      const s = M.sym[i], h = hCount(i), c = q[i] || 0;
+      const sub = h > 1 ? `<tspan class="sb" dy="0.12">${h}</tspan>` : '';
+      const chg = c ? `<tspan class="sp" dy="${h > 1 ? -0.3 : -0.18}">${c > 0 ? '+' : '−'}</tspan>` : '';
+      // put the H on the side away from the bonds (left when the bonds go right)
+      const bx = heavyNb(i).reduce((t, j) => t + X(j) - X(i), 0);
+      const txt = h && bx > 0.3 ? `H${sub}${s}` : `${s}${h ? 'H' + sub : ''}`;
+      texts.push(`<text x="${f(X(i))}" y="${f(Y(i) + 0.15)}" fill="${elOf(s)[0] === '#8fa39a' ? '#e8f5ee' : elOf(s)[0]}" text-anchor="${h && bx > 0.3 ? 'end' : h ? 'start' : 'middle'}" dx="${h && bx > 0.3 ? 0.2 : h ? -0.2 : 0}">${txt}${chg}</text>`);
+    }
+    return `<svg direction="ltr" viewBox="${f(x0 - pad)} ${f(y0 - pad)} ${f(x1 - x0 + 2 * pad)} ${f(y1 - y0 + 2 * pad)}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <g>${under.join('')}</g><g class="bd">${lines.join('')}</g><g class="lb">${texts.join('')}</g></svg>`;
+  }
+
   /* ---------- best scores ---------- */
   const BEST_KEY = 'pdmc_best';
   function getBest() { try { return JSON.parse(localStorage.getItem(BEST_KEY)) || {}; } catch (e) { return {}; } }
@@ -325,6 +384,15 @@
   .pdmc-facts b{font-size:16px}
   .pdmc-atom{min-height:46px;padding:10px 14px;border-radius:14px;background:rgba(52,211,153,.10);border:1px dashed rgba(52,211,153,.4);font-size:14px;line-height:1.7;color:#d6f5e6}
   .pdmc-atom.part{background:rgba(250,204,21,.08);border-color:rgba(250,204,21,.45);color:#fef3c7}
+  .pdmc-2d{border-radius:16px;border:1px solid var(--pd-line);background:rgba(255,255,255,.025);padding:6px 10px}
+  .pdmc-2d small{display:block;color:var(--pd-faint);font-size:12px;padding:4px 2px 0}
+  .pdmc-2d svg{direction:ltr;unicode-bidi:isolate;display:block;width:100%;height:auto;max-height:clamp(200px,38vh,340px)}
+  .pdmc-2d .bd line{stroke:#cfe3d9;stroke-width:.07;stroke-linecap:round}
+  .pdmc-2d .bd polygon{fill:#cfe3d9}
+  .pdmc-2d .hb{stroke:rgba(250,204,21,.5);stroke-width:.42;stroke-linecap:round}
+  .pdmc-2d .ha{fill:rgba(250,204,21,.35)}
+  .pdmc-2d text{font:600 .5px system-ui,sans-serif}
+  .pdmc-2d .sb,.pdmc-2d .sp{font-size:.34px}
   .pdmc-legend{display:flex;flex-wrap:wrap;gap:8px}
   .pdmc-leg{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 12px;border-radius:999px;background:var(--pd-glass);border:1px solid var(--pd-line);font-size:13px}
   .pdmc-leg i{width:12px;height:12px;border-radius:50%;display:block}
@@ -466,12 +534,15 @@
   }
   function paintAtom() { const e = $('#pdmcAtom'); if (e && ex) e.innerHTML = atomInfo(ex.V.M, ex.V.sel); }
   function paintPart() {
-    const e = $('#pdmcPart'); if (!e || !ex) return;
+    if (!ex) return;
     const m = ex.V.M.m, f = activePart && featFor(m, activePart);
+    const hl = activePart ? partAtoms(m, activePart) : null;
+    ex.V.setHl(hl);
+    const d2 = $('#pdmc2d'); if (d2) d2.innerHTML = svg2d(ex.V.M, hl);
+    root.querySelectorAll('[data-part]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.part === activePart)));
+    const e = $('#pdmcPart'); if (!e) return;
     e.classList.toggle('part', !!f);
     e.innerHTML = f ? `<b>${esc(f.l)}</b><br>${esc(f.t)}` : 'اختار جزء من الأزرار الصفراء لتشوفه مضاء على الجزيء، ويطلع شرحه هون.';
-    root.querySelectorAll('[data-part]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.part === activePart)));
-    ex.V.setHl(activePart ? partAtoms(m, activePart) : null);
   }
   function setMol(id) {
     if (!ex) return;
@@ -486,6 +557,7 @@
     $('#pdmcParts').innerHTML = pids.length ? `<h3>أجزاء مهمة بهالدواء</h3><div class="pdmc-chips">${pids.map((pid) => `<button type="button" class="pdmc-chip" data-part="${pid}" aria-pressed="false">${esc(featFor(m, pid).l)}</button>`).join('')}</div>` : '';
     $('#pdmcInfo').innerHTML = `<h2>${esc(m.ar)}<small dir="ltr">${esc(m.en)}</small></h2>
       <p class="pdmc-cls" dir="auto">${esc(m.cls)}</p>
+      ${m.g ? '<figure class="pdmc-2d"><div id="pdmc2d"></div><small>التركيب 2D (مثل رسمة الامتحان). الجزء اللي بتختاره بيضوى هون كمان.</small></figure>' : ''}
       <div class="pdmc-facts"><div><small>الصيغة الجزيئية</small><b>${formulaHtml(m.f)}</b></div>
         <div><small>الكتلة المولية</small><b dir="ltr">${m.mw} g/mol</b></div>
         <div><small>عدد الذرات</small><b dir="ltr">${M.n}</b></div></div>
@@ -664,6 +736,7 @@
     const m = q.mol && byId(q.mol);
     body().innerHTML = `${prog}
       <div class="pdmc-q"><p>سؤال ${q.n} بالامتحان${q.o.length === 2 ? ' · صح أو غلط' : ''}</p><div class="pdmc-qen">${esc(q.q)}</div></div>
+      ${m && q.img && m.g ? `<figure class="pdmc-2d">${svg2d(prep(m), null)}<small>الرسمة بالامتحان (2D)، وتحتها نفس الجزيء 3D</small></figure>` : ''}
       ${m ? `<div class="pdmc-stage sm" id="pdmcStage"><span class="pdmc-tag">${q.img ? 'الرسمة بالامتحان (لفّها)' : esc(m.ar) + ' بالـ 3D'}</span></div>` : q.pic ? '<div class="pdmc-pic">بالامتحان كان في رسمة تركيب هون. لسا ما عنا هالجزيء بالـ 3D، واسمه بيطلع بالشرح بعد ما تجاوب.</div>' : ''}
       <div class="pdmc-opts en ${q.o.length === 2 ? 'two' : ''}" id="pdmcOpts">${q.o.map((o, k) => `<button type="button" class="pdmc-opt" data-popt="${k}">${q.o.length > 2 ? String.fromCharCode(97 + k) + '. ' : ''}${esc(o)}</button>`).join('')}</div>
       <div id="pdmcFb" aria-live="polite"></div>`;

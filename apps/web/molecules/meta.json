@@ -784,6 +784,54 @@
     "fam": "nsaid",
     "cls": "مثبّط انتقائي لـ COX-2 · أول coxib معتمد (1998) والوحيد اللي ضل بالسوق"
   },
+  "12560": {
+    "id": "erythromycin",
+    "en": "Erythromycin",
+    "ar": "إريثرومايسين",
+    "fam": "misc",
+    "cls": "Macrolide · حلقة لاكتون 14 ذرة، بيرتبط بالـ 50S، غير ثابت بالحمض (ketal)، وبيثبّط CYP450",
+    "d2": true
+  },
+  "84029": {
+    "id": "clarithromycin",
+    "en": "Clarithromycin",
+    "ar": "كلاريثرومايسين",
+    "fam": "misc",
+    "cls": "Macrolide · 6-methyl ether من erythromycin: ثبات حمضي وامتصاص أحسن وأعراض معدية أقل",
+    "d2": true
+  },
+  "447043": {
+    "id": "azithromycin",
+    "en": "Azithromycin",
+    "ar": "أزيثرومايسين",
+    "fam": "misc",
+    "cls": "Azalide · حلقة 15 ذرة فيها N-methyl، ما بيثبّط CYP450، نصف عمر أطول",
+    "d2": true
+  },
+  "3002190": {
+    "id": "telithromycin",
+    "en": "Telithromycin",
+    "ar": "تيليثرومايسين",
+    "fam": "misc",
+    "cls": "Ketolide · السكر cladinose صار كيتون، وحلقة carbamate ملتصقة بالحلقة الكبيرة",
+    "d2": true
+  },
+  "14969": {
+    "id": "vancomycin",
+    "en": "Vancomycin",
+    "ar": "فانكومايسين",
+    "fam": "misc",
+    "cls": "Glycopeptide bactericidal · بيثبّط جدار الخلية، الدواء الأساسي لـ MRSA، IV مش IM",
+    "d2": true
+  },
+  "4628": {
+    "id": "oxolinic-acid",
+    "en": "Oxolinic acid",
+    "ar": "حمض الأوكسولينيك",
+    "fam": "quin",
+    "cls": "كينولون جيل أول (بلا فلور)",
+    "d2": true
+  },
   "3386": {
     "id": "fluoxetine",
     "en": "Fluoxetine",
