@@ -19,6 +19,20 @@ const BOARDS = {
   clicks: { col: 'ph_clicks', base: 'ph_clicks_base' },
   ach:    { col: 'ph_ach',    base: 'ph_ach_base' },
 };
+/* (2026-12-01) «النصوص هاد الأسبوع» did not count for students who had started their texts over: the board keeps the
+   highest count ever, so their new texts stayed under the old number. The device now also sends how many different
+   texts it collected this week (from each text's date, ph.tw for week ph.twk), kept in ph_tw; the weekly texts board
+   shows the higher of that and the old difference. Older databases get the column on first use. */
+let twReady = false;
+async function ensureTw(env) {
+  if (twReady) return;
+  try {
+    const cols = await env.DB.prepare('PRAGMA table_info(lb_players)').all();
+    if (!(cols.results || []).some((c) => c.name === 'ph_tw')) await env.DB.prepare('ALTER TABLE lb_players ADD COLUMN ph_tw INTEGER NOT NULL DEFAULT 0').run();
+    twReady = true;
+  } catch (e) { /* tried again next time */ }
+}
+
 const int = (v, max) => Math.max(0, Math.min(max, Math.floor(Number(v) || 0)));
 const txt = (v, max) => String(v || '').replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, max);
 const cleanName = (v) => txt(v, 18).replace(/https?:\/\/\S+|www\.\S+/gi, '').replace(/[✓✔☑✅]/g, '').trim();   // ✓ is only for real accounts
@@ -52,6 +66,7 @@ export async function lbSubmit(body, env, now) {
   let id = String((body && body.id) || '');
   if (!/^[a-z0-9]{16,40}$/.test(id)) return [400, { error: 'bad' }];
   id = await rowFor(env, body, now, id);   // a signed-in account: its own row, name and picture
+  await ensureTw(env);
   const md = body.md || {}, ph = body.ph || {};
   const v = {
     name: cleanName(body.name), gender: body.gender === 'f' ? 'f' : (body.gender === 'm' ? 'm' : ''),
@@ -59,14 +74,15 @@ export async function lbSubmit(body, env, now) {
     ph_texts: int(ph.texts, 1000), ph_clicks: int(ph.clicks, 100000000), ph_ach: int(ph.ach, 1000), ph_rare: txt(ph.rare, 20),
   };
   const week = weekOf(now);
+  const tw = Number(ph.twk) === week ? int(ph.tw, 1000) : 0;   // only this week's count
   const row = await env.DB.prepare('SELECT * FROM lb_players WHERE id = ?').bind(id).first();
   if (!row) {
     // first time: this week starts from what the device already has, the all-time board shows everything
     await env.DB.prepare(`INSERT INTO lb_players (id, name, gender, updated, week, md_score, md_stage, md_char, md_base,
-      ph_texts, ph_clicks, ph_ach, ph_rare, ph_texts_base, ph_clicks_base, ph_ach_base)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      ph_texts, ph_clicks, ph_ach, ph_rare, ph_texts_base, ph_clicks_base, ph_ach_base, ph_tw)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
       .bind(id, v.name, v.gender, now, week, v.md_score, v.md_stage, v.md_char, v.md_score,
-        v.ph_texts, v.ph_clicks, v.ph_ach, v.ph_rare, v.ph_texts, v.ph_clicks, v.ph_ach).run();
+        v.ph_texts, v.ph_clicks, v.ph_ach, v.ph_rare, v.ph_texts, v.ph_clicks, v.ph_ach, tw).run();
     return [200, { ok: true }];
   }
   if (now - row.updated < 15000 && row.week === week) return [200, { ok: true, wait: true }];   // too soon
@@ -76,10 +92,11 @@ export async function lbSubmit(body, env, now) {
   const newWeek = row.week !== week;   // a new week starts from last week's values
   await env.DB.prepare(`UPDATE lb_players SET name = ?, gender = ?, updated = ?, week = ?, md_score = ?, md_stage = ?, md_char = ?,
       ph_texts = ?, ph_clicks = ?, ph_ach = ?, ph_rare = ?,
-      md_base = ?, ph_texts_base = ?, ph_clicks_base = ?, ph_ach_base = ? WHERE id = ?`)
+      md_base = ?, ph_texts_base = ?, ph_clicks_base = ?, ph_ach_base = ?, ph_tw = ? WHERE id = ?`)
     .bind(v.name, v.gender, now, week, n.md_score, n.md_stage, v.md_char || row.md_char, n.ph_texts, n.ph_clicks, n.ph_ach, v.ph_rare || row.ph_rare,
       newWeek ? row.md_score : row.md_base, newWeek ? row.ph_texts : row.ph_texts_base,
-      newWeek ? row.ph_clicks : row.ph_clicks_base, newWeek ? row.ph_ach : row.ph_ach_base, id).run();
+      newWeek ? row.ph_clicks : row.ph_clicks_base, newWeek ? row.ph_ach : row.ph_ach_base,
+      newWeek ? tw : Math.max(row.ph_tw || 0, tw), id).run();
   return [200, { ok: true }];
 }
 
@@ -89,7 +106,9 @@ export async function lbTop(body, env, now) {
   const week = weekOf(now);
   let id = String((body && body.id) || '');
   if (/^[a-z0-9]{16,40}$/.test(id)) id = await rowFor(env, body, now, id);   // a signed-in account: its row
-  const val = body.period === 'week' ? `(CASE WHEN week = ${week} THEN ${b.col} - ${b.base} ELSE 0 END)` : b.col;
+  await ensureTw(env);
+  const gain = body.board === 'texts' ? `MAX(${b.col} - ${b.base}, ph_tw)` : `${b.col} - ${b.base}`;
+  const val = body.period === 'week' ? `(CASE WHEN week = ${week} THEN ${gain} ELSE 0 END)` : b.col;
   const extra = 'name, gender, md_stage, md_char, ph_rare';
   // an account's name and picture replace the device's name (lb_names)
   const top = await env.DB.prepare(`SELECT p.id, COALESCE(n.name, p.name) AS name, p.gender, p.md_stage, p.md_char, p.ph_rare, n.avatar AS avatar, n.id IS NOT NULL AS acct, ${val} AS v

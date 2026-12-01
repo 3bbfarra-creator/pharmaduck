@@ -51,7 +51,19 @@ export function pharmacistStats() {
     if (r > best) best = r;
   }
   const rare = best >= 0 ? (TEXT_DATABASE[RARITY_RANK[best]] || {}).label || '' : '';
-  return { texts, clicks, ach, rare };
+  // texts collected this week (2026-12-01): a text counts if its first copy here is from this week (Saturday 00:00
+  // Palestine time, the same week as the worker), so starting the texts over doesn't hide the new ones
+  const WEEK = 7 * 24 * 3600e3, SHIFT = 2 * 3600e3 - 2 * 24 * 3600e3;
+  const twk = Math.floor((Date.now() + SHIFT) / WEEK), start = twk * WEEK - SHIFT;
+  const first = new Map();
+  for (const o of Array.isArray(owned) ? owned : []) {
+    if (!o || typeof o.text !== 'string') continue;
+    const at = Number(o.timestamp) || 0;
+    if (!first.has(o.text) || at < first.get(o.text)) first.set(o.text, at);
+  }
+  const fresh = (Array.isArray(owned) ? owned : []).filter((o) => o && first.get(o.text) >= start);
+  const tw = fresh.length ? getCollectionStats(fresh).owned : 0;
+  return { texts, clicks, ach, rare, tw, twk };
 }
 
 // an account's own photo (avatar "img:<pid>", 2026-11-30) is served by the worker

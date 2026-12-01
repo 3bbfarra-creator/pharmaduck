@@ -23,7 +23,8 @@ CREATE TABLE IF NOT EXISTS lb_players (
   ph_rare        TEXT NOT NULL DEFAULT '',
   ph_texts_base  INTEGER NOT NULL DEFAULT 0,
   ph_clicks_base INTEGER NOT NULL DEFAULT 0,
-  ph_ach_base    INTEGER NOT NULL DEFAULT 0
+  ph_ach_base    INTEGER NOT NULL DEFAULT 0,
+  ph_tw          INTEGER NOT NULL DEFAULT 0    -- texts collected this week, counted on the device (2026-12-01)
 );
 CREATE INDEX IF NOT EXISTS lb_md ON lb_players (md_score);
 CREATE INDEX IF NOT EXISTS lb_texts ON lb_players (ph_texts);
