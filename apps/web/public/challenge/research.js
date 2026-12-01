@@ -21,7 +21,7 @@
 
 
   const COURSES = {
-    res: { t: 'الأساليب والبحث العلمي', en: 'Research Methodology', d: 'المنهج العلمي، تصاميم الدراسات، العيّنات، التحيّز، الإحصاء، السببية، الأخلاقيات ومقترح البحث', ic: '🔬' }
+    res: { t: 'الأساليب والبحث العلمي', en: 'Research Methodology', d: 'المنهج العلمي، تصاميم الدراسات، العيّنات، التحيّز، الإحصاء، السببية، الأخلاقيات ومقترح البحث', ic: '📊' }
   };
   // [icon, boss of level 4, short name for the guards of levels 1–3]
   const ICONS = { intro: ['🔬', 'حارس المنهج العلمي', 'المنهج'], design: ['🧭', 'مهندس التصاميم', 'التصاميم'], descr: ['📈', 'سيّد الانتشار', 'الوصفية'],
@@ -412,7 +412,7 @@
     const acc = stats.ans ? Math.round((stats.ok / stats.ans) * 100) : 0;
     const panel = tab === 'quiz' ? quizPanel() : `<div class="pdq-actions" style="margin-top:0;margin-bottom:16px"><span class="grow" style="color:var(--pd-muted);font-size:14px">نجمة واحدة على الأقل تفتح المرحلة التالية في نفس الشابتر. ⭐ ${courseStars(c)}/${CH[c].length * 12}</span>
         <button type="button" class="pdq-btn" data-exam-course="${c}">📝 وضع الامتحان</button></div><div class="pdq-chs">${chapterCards(c)}</div>`;
-    paint(`${top('🔬 تحدي الأساليب والبحث العلمي')}
+    paint(`${top('📊 تحدي الأساليب والبحث العلمي')}
     <div class="pdq-wrap">
       <section class="pdq-hero">
         <div><h2>راجع الأساليب والبحث العلمي… واهزم الزعماء</h2>
