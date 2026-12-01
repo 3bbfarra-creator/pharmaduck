@@ -7,13 +7,14 @@
    unregisters itself and reloads the page, so the site behaves as if this file never existed.
    (One visitor can also open https://pharmaduck.com/?nosw to remove it from their own browser.) */
 const KILL = false;
-const VERSION = 'v14';   // v14 (2026-12-01): line icons instead of emoji · v13 (2026-12-01): دردونة from the first 6 chapters · v12 (2026-11-30): botany «امتحان دردونة» (botany-dard.js) · v11 (2026-11-30): /pathology (تحدي الباثو) · v10 (2026-11-30): /account (حسابي page) · v9 (2026-11-28): «دليل CYP» in the interaction game (ddi-cyp-data.js) + notifications (push / notificationclick below) + rush-guide-data.js (drug-guide brands in «الصيدلية مزحومة») + /pregnancy-safe · v8 (2026-11-27): home tabs + dose calculator chunk · v7 (2026-11-26c): /leaderboard · v6 (2026-11-26b): Mega Duck stage 11–20 backgrounds · v5 (2026-11-26b): fresh challenge scripts (text-order fix) · v2 (2026-11-25): /drugs and its data chunk, /botany · v3 (2026-11-26): /research · v4: /micro
+const VERSION = 'v15';   // v15 (2026-12-01): pathology note pictures (Wikimedia) kept for offline use · v14 (2026-12-01): line icons instead of emoji · v13 (2026-12-01): دردونة from the first 6 chapters · v12 (2026-11-30): botany «امتحان دردونة» (botany-dard.js) · v11 (2026-11-30): /pathology (تحدي الباثو) · v10 (2026-11-30): /account (حسابي page) · v9 (2026-11-28): «دليل CYP» in the interaction game (ddi-cyp-data.js) + notifications (push / notificationclick below) + rush-guide-data.js (drug-guide brands in «الصيدلية مزحومة») + /pregnancy-safe · v8 (2026-11-27): home tabs + dose calculator chunk · v7 (2026-11-26c): /leaderboard · v6 (2026-11-26b): Mega Duck stage 11–20 backgrounds · v5 (2026-11-26b): fresh challenge scripts (text-order fix) · v2 (2026-11-25): /drugs and its data chunk, /botany · v3 (2026-11-26): /research · v4: /micro
 
 const PAGES = `pd-pages-${VERSION}`;
 const ASSETS = `pd-assets-${VERSION}`;
 const STATIC = `pd-static-${VERSION}`;
 const CDN = `pd-cdn-${VERSION}`;
-const KEEP = [PAGES, ASSETS, STATIC, CDN];
+const IMG = 'pd-img';   // pictures of the pathology notes: no version in the name, so a new version doesn't download them again
+const KEEP = [PAGES, ASSETS, STATIC, CDN, IMG];
 
 const ROUTES = ['/', '/challenges', '/anatomy', '/botany', '/research', '/micro', '/pathology', '/fun', '/mega-duck', '/dashboard', '/games', '/drug-of-the-day', '/interaction-or-safe', '/busy-pharmacy', '/drugs', '/leaderboard', '/pregnancy-safe', '/account'];
 const STATIC_WARM = [
@@ -33,6 +34,7 @@ const MO = { ignoreVary: true };
 const LOOSE = { ignoreVary: true, ignoreSearch: true };
 const MAX_ASSETS = 80;
 const MAX_CDN = 400;
+const MAX_IMG = 80;
 
 const OFFLINE_HTML = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>PharmaDuck</title>
@@ -145,6 +147,8 @@ self.addEventListener('fetch', (event) => {
     return;   // anything else on the site: browser default
   }
 
+  if (isPic(url)) return event.respondWith(picFirst(req));   // pathology note pictures (Wikimedia Commons)
+
   if (CDN_HOSTS.includes(url.hostname)) {
     if (url.hostname === 'fonts.googleapis.com') return event.respondWith(staleWhileRevalidate(event, req, CDN));
     return event.respondWith(cacheFirst(req, CDN, MAX_CDN));
@@ -242,6 +246,47 @@ self.addEventListener('notificationclick', (event) => {
     if (tab) { await tab.focus(); if ('navigate' in tab) return tab.navigate(url).catch(() => {}); return undefined; }
     return self.clients.openWindow(url);
   })());
+});
+
+/* ---------- pictures of the pathology notes (2026-12-01) ----------
+   They live on Wikimedia Commons (patho-data.js). The page shows them as plain <img>, so the first time one is
+   seen it is saved here; opening the challenge also asks (message below) for all of them at once, so every
+   picture works offline even if the student never scrolled to it. */
+function isPic(url) {
+  return (url.hostname === 'commons.wikimedia.org' && url.pathname.startsWith('/wiki/Special:FilePath/')) || url.hostname === 'upload.wikimedia.org';
+}
+let picCors = true;   // a CORS copy can be checked (status); if the server refuses CORS we save the opaque copy instead
+async function fetchPic(url) {
+  if (picCors) {
+    try { return await fetch(url, { mode: 'cors' }); }   // any answer (even 404/429) is returned as it is, never saved unless ok
+    catch { picCors = false; }
+  }
+  return fetch(url, { mode: 'no-cors' });
+}
+async function picFirst(req) {
+  const cache = await caches.open(IMG);
+  const hit = await cache.match(req.url, MO);
+  if (hit) return hit;
+  const res = await fetchPic(req.url);
+  if (res.ok || res.type === 'opaque') { await cache.put(req.url, res.clone()); trim(IMG, MAX_IMG); }
+  return res;
+}
+async function warmPics(urls) {
+  const cache = await caches.open(IMG);
+  for (const u of urls) {
+    try {
+      if (await cache.match(u, MO)) continue;
+      const res = await fetchPic(u);
+      if (res.ok || res.type === 'opaque') await cache.put(u, res);
+    } catch { /* offline or refused: the next visit tries again */ }
+  }
+  await trim(IMG, MAX_IMG);
+}
+self.addEventListener('message', (event) => {
+  const m = event.data;
+  if (!m || m.type !== 'pd-warm-imgs' || !Array.isArray(m.urls)) return;
+  const urls = m.urls.filter((u) => { try { return typeof u === 'string' && isPic(new URL(u)); } catch { return false; } }).slice(0, MAX_IMG);
+  if (urls.length) event.waitUntil(warmPics(urls));
 });
 
 /* ---------- helpers ---------- */

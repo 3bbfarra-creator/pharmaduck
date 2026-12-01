@@ -43,6 +43,18 @@
   const IM = window.PD_PAT_IMG || {};
   const imUrl = (k) => (IM[k] && IM[k][4]) || `/challenge/patho/${k}.webp`;   // Wikimedia Commons address in patho-data.js
   const imTag = (k, cls) => { const m = IM[k]; return m ? `<img${cls ? ` class="${cls}"` : ''} src="${imUrl(k)}" width="${m[0]}" height="${m[1]}" loading="lazy" decoding="async" alt="${esc(m[3])}">` : ''; };
+  // offline pictures (2026-12-01): give the picture addresses to the service worker (public/sw.js), which keeps them for offline use
+  let picsAsked = false;
+  function warmPics() {
+    if (picsAsked || !navigator.onLine) return;
+    try {
+      if (!navigator.serviceWorker || (navigator.connection && navigator.connection.saveData)) return;
+      const urls = Object.keys(IM).map(imUrl).filter((u) => /^https:\/\//.test(u));
+      if (!urls.length) return;
+      picsAsked = true;
+      navigator.serviceWorker.ready.then((reg) => { if (reg.active) reg.active.postMessage({ type: 'pd-warm-imgs', urls }); }).catch(() => {});
+    } catch (e) { /* a bonus: the pictures still load and get saved one by one */ }
+  }
   const gallery = (keys) => { const ks = (keys || []).filter((k) => IM[k]); return ks.length ? `<div class="pdq-gal">${ks.map((k) => `<figure class="pdq-im"><button type="button" class="pdq-imb" data-zoom="${k}" aria-label="تكبير الصورة: ${esc(IM[k][3])}">${imTag(k)}</button><figcaption><span dir="auto">${esc(IM[k][2])}</span><bdi dir="ltr">${esc(IM[k][3])}</bdi>${IM[k][4] ? '<small class="pdq-credit">Wikimedia Commons</small>' : ''}</figcaption></figure>`).join('')}</div>` : ''; };
   // a picture inside a question: no caption until the answer is known (the caption could give it away)
   const qfig = (q) => (q.img && IM[q.img]) ? `<figure class="pdq-qim"><button type="button" class="pdq-imb" data-zoom="${q.img}" aria-label="تكبير الصورة">${imTag(q.img).replace(/alt="[^"]*"/, 'alt="صورة للسؤال"')}</button></figure>` : '';
@@ -893,6 +905,7 @@
     opts = opts || {};
     if (isOpen) { route(opts); return; }
     isOpen = true; clearTimeout(closeT);
+    setTimeout(warmPics, 1500);
     lastFocus = document.activeElement;
     root.hidden = false; document.body.classList.add('pdq-lock'); window.pdPause = true;
     route(opts);

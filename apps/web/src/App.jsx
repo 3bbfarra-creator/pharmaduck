@@ -325,8 +325,8 @@ let patLoading = null;
 const loadPatho = () => {
   if (window.pdPat) return Promise.resolve(window.pdPat);
   if (!patLoading) {
-    patLoading = loadScript('/challenge/patho-data.js?v=20261130a')
-      .then(() => loadScript('/challenge/patho.js?v=20261130a'))
+    patLoading = loadScript('/challenge/patho-data.js?v=20261201a')
+      .then(() => loadScript('/challenge/patho.js?v=20261201a'))
       .then(() => window.pdPat)
       .catch((e) => { patLoading = null; throw e; });
   }
