@@ -152,6 +152,11 @@ export const translations = {
         sub: '10 شابترات بشرح مختصر، مع أسئلة امتحانات المايكرو السابقة',
         loading: 'جاري تحميل تحدي المايكرو…'
       },
+      med: {
+        title: 'الكيمياء الدوائية', name: 'الكيمياء الدوائية',
+        sub: 'شوف تركيب الأدوية بالأبعاد الثلاثة: لفّ، كبّر، واضغط على أي ذرة',
+        loading: 'جاري تحميل الكيمياء الدوائية…'
+      },
       pat: {
         title: 'تحدي الباثو', name: 'تحدي الباثو', quiz: 'أسئلة الامتحانات السابقة',
         sub: '9 شابترات بشرح مختصر وصور، مع أسئلة امتحانات الباثو السابقة',
@@ -382,6 +387,11 @@ export const translations = {
         title: 'Microbiology Challenge', name: 'Microbiology Challenge', quiz: 'Past exam questions',
         sub: '10 chapters with short notes, plus past microbiology exam questions',
         loading: 'Loading the Microbiology Challenge…'
+      },
+      med: {
+        title: 'Medicinal Chemistry', name: 'Medicinal Chemistry',
+        sub: 'See drug structures in 3D: rotate, zoom and tap any atom',
+        loading: 'Loading Medicinal Chemistry…'
       },
       pat: {
         title: 'Pathology Challenge', name: 'Pathology Challenge', quiz: 'Past exam questions',

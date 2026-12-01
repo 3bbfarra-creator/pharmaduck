@@ -109,7 +109,7 @@ const Header = ({ onHomeClick }) => {
   const { unread: pushUnread } = usePushNews();
 
   // bottom bar on phones (2026-11-19): every page except the challenges and Mega Duck
-  const showBar = !inGame && !['/challenges', '/challenge', '/anatomy', '/botany', '/research', '/micro', '/pathology'].includes(path);
+  const showBar = !inGame && !['/challenges', '/challenge', '/anatomy', '/botany', '/research', '/micro', '/pathology', '/medchem'].includes(path);
   useEffect(() => {
     document.body.classList.toggle('pd-bnav-on', showBar);
     return () => document.body.classList.remove('pd-bnav-on');

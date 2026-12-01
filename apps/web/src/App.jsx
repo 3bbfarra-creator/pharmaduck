@@ -371,6 +371,57 @@ const PathoPage = () => {
   );
 };
 
+/* الكيمياء الدوائية (2026-12-01): 3D molecule viewer on a plain canvas (public/challenge/medchem.js) with its data (medchem-data.js,
+   made by scripts/pack-molecules.py from PubChem SDF files). */
+let medLoading = null;
+const loadMedchem = () => {
+  if (window.pdMed) return Promise.resolve(window.pdMed);
+  if (!medLoading) {
+    medLoading = loadScript('/challenge/medchem-data.js?v=20261201a')
+      .then(() => loadScript('/challenge/medchem.js?v=20261201a'))
+      .then(() => window.pdMed)
+      .catch((e) => { medLoading = null; throw e; });
+  }
+  return medLoading;
+};
+
+const MedchemPage = () => {
+  const { t } = useLanguage();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    window.pdMedOnClose = () => { if (alive) navigate('/challenges'); };
+    const q = new URLSearchParams(location.search);
+    loadMedchem().then((m) => {
+      if (alive && m) m.open({ mol: q.get('mol') || undefined });
+    }).catch(() => { if (alive) setFailed(true); });
+    return () => { alive = false; window.pdMedOnClose = null; if (window.pdMed) window.pdMed.close(); };
+  }, [location.search]);
+  return (
+    <>
+      <Helmet><title>{t('pd.med.title') + ' | ' + t('home.mainTitle')}</title></Helmet>
+      <div className="min-h-[70vh] pt-28 pb-16 flex flex-col items-center justify-center gap-5 text-center px-4">
+        {failed ? (
+          <>
+            <p className="text-lg text-muted-foreground">{t('pd.challenge.failed')}</p>
+            <div className="flex gap-3">
+              <button className="px-5 py-2.5 rounded-full bg-primary text-primary-foreground font-bold" onClick={() => window.location.reload()}>{t('common.retry')}</button>
+              <button className="px-5 py-2.5 rounded-full border border-border" onClick={() => navigate('/challenges')}>{t('pd.anat.all')}</button>
+            </div>
+          </>
+        ) : (
+          <>
+            <Loader2 className="w-10 h-10 text-primary animate-spin" />
+            <p className="text-muted-foreground">{t('pd.med.loading')}</p>
+          </>
+        )}
+      </div>
+    </>
+  );
+};
+
 /* Mini games (2026-11-19): each lives in /public/games/<id>.js with its data in /games/<id>-data.js,
    opens as a full-screen layer and works offline (sw.js keeps the files). */
 const miniLoading = {};
@@ -522,6 +573,7 @@ const ChallengesPage = () => {
     { k: 'res', icon: '📊', bg: 'linear-gradient(135deg,#1e1a3a,#100d20)', title: t('pd.res.name'), sub: t('pd.res.sub'), go: () => navigate('/research'), quiz: () => navigate('/research?tab=quiz'), quizLabel: t('pd.res.quiz'), p: research, rank: rRank },
     { k: 'mic', icon: '🦠', bg: 'linear-gradient(135deg,#123038,#0a1c20)', title: t('pd.mic.name'), sub: t('pd.mic.sub'), go: () => navigate('/micro'), quiz: () => navigate('/micro?tab=quiz'), quizLabel: t('pd.mic.quiz'), p: micro, rank: mRank },
     { k: 'pat', icon: '🔬', added: '2026-11-30', bg: 'linear-gradient(135deg,#3a1228,#200a16)', title: t('pd.pat.name'), sub: t('pd.pat.sub'), go: () => navigate('/pathology'), quiz: () => navigate('/pathology?tab=quiz'), quizLabel: t('pd.pat.quiz'), p: patho, rank: tRank },
+    { k: 'med', icon: '🧪', added: '2026-12-01', noRing: true, bg: 'linear-gradient(135deg,#12303a,#0a1a20)', title: t('pd.med.name'), sub: t('pd.med.sub'), go: () => navigate('/medchem') },
   ];
   // one colour per challenge (redesign 2026-11-18): yellow, green, blue
   return (
@@ -537,13 +589,13 @@ const ChallengesPage = () => {
             return (
               <article key={it.k} className="pd-hub-card cd" style={{ animationDelay: `${0.45 + i * 0.1}s`, borderColor: L.bd, background: L.bg }}>
                 <div className="pd-hub-top">
-                  <div className="pd-ring" role="progressbar" aria-label={t('pd.hub.progress')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
+                  {!it.noRing && <div className="pd-ring" role="progressbar" aria-label={t('pd.hub.progress')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
                     <svg width="64" height="64" viewBox="0 0 40 40" aria-hidden="true">
                       <circle cx="20" cy="20" r="16" fill="none" stroke="rgba(255,255,255,.1)" strokeWidth="4.5" />
                       <circle className="rg" cx="20" cy="20" r="16" fill="none" stroke={L.c} strokeWidth="4.5" strokeLinecap="round" strokeDasharray="100.5" style={{ strokeDashoffset: 100.5 * (1 - Math.max(pct, 2) / 100) }} />
                     </svg>
                     <b dir="ltr">{pct}%</b>
-                  </div>
+                  </div>}
                   <div className="pd-hub-tx">
                     <b>{it.title}{isFresh(it.added) && <span className="pd-hub-new">{t('pd.new')}</span>}</b>
                     <small>{it.p ? <>⭐ <span dir="ltr">{it.p.s}/{it.p.max}</span>{(it.p.rank || it.rank) ? <> · {it.p.rank || it.rank}</> : null}</> : it.old ? it.old.line : it.sub}</small>
@@ -956,6 +1008,7 @@ function App() {
               <Route path="/research" element={<ResearchPage />} />
               <Route path="/micro" element={<MicroPage />} />
               <Route path="/pathology" element={<PathoPage />} />
+              <Route path="/medchem" element={<MedchemPage />} />
               <Route path="/games" element={<GamesPage />} />
               <Route path="/drugs" element={<DrugsToHome />} />
               <Route path="/leaderboard" element={<Suspense fallback={<PageLoading />}><LeaderboardPage /></Suspense>} />
