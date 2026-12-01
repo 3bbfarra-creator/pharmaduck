@@ -424,7 +424,7 @@
     paint(`${top(title, b.practice ? 'home' : 'courseBack')}
     <div class="pdg-wrap">
       <section class="pdg-arena${b.l === 4 && !b.practice ? ' boss' : ''}" id="pdgArena">
-        <div class="pdg-fighter"><span class="av" id="pdgMe" aria-hidden="true">🦆</span><span class="nm">د. البطة</span><div class="pdg-hearts" aria-label="القلوب المتبقية: ${b.practice ? 'غير محدودة' : b.hearts}">${hearts}</div></div>
+        <div class="pdg-fighter"><span class="av" id="pdgMe" aria-hidden="true" data-fe-keep>🦆</span><span class="nm">د. البطة</span><div class="pdg-hearts" aria-label="القلوب المتبقية: ${b.practice ? 'غير محدودة' : b.hearts}">${hearts}</div></div>
         <span class="pdg-vs" aria-hidden="true">VS</span>
         <div class="pdg-fighter"><span class="av" id="pdgBoss" aria-hidden="true">${b.l === 4 && !b.practice ? '👑' : ''}${info[3]}</span><span class="nm">${bossName(b)}</span>
           <div class="pdg-hp" role="progressbar" aria-label="صحة الزعيم" aria-valuenow="${hpPct}" aria-valuemin="0" aria-valuemax="100"><i id="pdgHp" style="width:${hpPct}%"></i></div></div>

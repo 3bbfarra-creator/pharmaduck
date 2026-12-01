@@ -852,7 +852,7 @@ const PdJourney = ({ years, onSubject, onYear }) => {
           (s.subjects || []).map((sub, m) => `<button type="button" class="j-row" data-s="${k}" data-m="${m}">
             <span class="j-ri" aria-hidden="true">${/مختبر|عملي|lab/i.test(nameOf(sub.name)) ? '🧪' : '📘'}</span><span class="j-rn">${esc(sub.name)}</span>
             ${countNew(sub) ? `<span class="j-new">${esc(t('pd.new'))}</span>` : ''}<span class="j-rc">${esc(pFiles(countFiles(sub)))}</span><span class="j-ra" aria-hidden="true">←</span></button>`).join('')}</div>`).join('');
-        return `<div class="j-st" data-i="${i}">
+        return `<div class="j-st" data-i="${i}" data-fe-keep>
           <button type="button" class="j-node${countNew(y) ? ' has-new' : ''}" aria-expanded="false" aria-label="${esc(title)}: ${esc(pSubs(nSubs))}${countNew(y) ? ` · ${esc(t('pd.newFiles'))}` : ''}">${emoji}</button>
           <div class="j-label"><b>${esc(title)}</b><small>${nick ? `${esc(nick)} · ` : ''}${esc(pSubs(nSubs))} · ${esc(pFiles(countFiles(y)))}</small></div>
           <div class="j-card" role="region" aria-label="${esc(title)}">${tabs}${lists}<button type="button" class="j-all">${esc(t('pd.journey.allOf'))} ${esc(title)} ←</button></div>

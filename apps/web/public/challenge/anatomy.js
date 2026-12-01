@@ -446,7 +446,7 @@ window.PD_AP_LESSONS={"intro":{"sum":"المصطلحات الأساسية: anato
     paint(`${top(title, b.practice ? 'home' : 'courseBack')}
     <div class="pdq-wrap">
       <section class="pdq-arena${b.l === 4 && !b.practice ? ' boss' : ''}" id="pdqArena">
-        <div class="pdq-fighter"><span class="av" id="pdqMe" aria-hidden="true">🦆</span><span class="nm">د. البطة</span><div class="pdq-hearts" aria-label="القلوب المتبقية: ${b.practice ? 'غير محدودة' : b.hearts}">${hearts}</div></div>
+        <div class="pdq-fighter"><span class="av" id="pdqMe" aria-hidden="true" data-fe-keep>🦆</span><span class="nm">د. البطة</span><div class="pdq-hearts" aria-label="القلوب المتبقية: ${b.practice ? 'غير محدودة' : b.hearts}">${hearts}</div></div>
         <span class="pdq-vs" aria-hidden="true">VS</span>
         <div class="pdq-fighter"><span class="av" id="pdqBoss" aria-hidden="true">${b.l === 4 && !b.practice ? '👑' : ''}${info[3]}</span><span class="nm">${bossName(b)}</span>
           <div class="pdq-hp" role="progressbar" aria-label="صحة الزعيم" aria-valuenow="${hpPct}" aria-valuemin="0" aria-valuemax="100"><i id="pdqHp" style="width:${hpPct}%"></i></div></div>
