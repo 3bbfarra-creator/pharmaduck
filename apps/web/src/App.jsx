@@ -378,7 +378,7 @@ const PathoPage = () => {
    Each subject waits for its own files: medchem.js may already be there from the other page (it only builds once, see its guard).
    2026-12-01: organic chemistry is two pages, /organic/1 and /organic/2 (organic2-data.js 61 molecules + organic2-quiz.js + organic2-notes.js + organic2-past.js);
    /organic is the chooser between them (OrganicHub). */
-const CHEM_V = '20261201q';
+const CHEM_V = '20261201r';
 const CHEM_FILES = {
   med: ['medchem-data', 'medchem-quiz', 'medchem-notes', 'medchem-past', 'medchem-train'],
   org: ['organic-data', 'organic-quiz', 'organic-notes', 'organic-past', 'organic-train'],

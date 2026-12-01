@@ -32,6 +32,7 @@
   const srcName = (q) => SRC[q.src || 'a'] || '';
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const byId = (id) => MOLS.find((x) => x.id === id);
+  const nm = (m) => `<bdi dir="ltr">${esc(m.en)}</bdi>`;   // 2026-12-01: compound names are shown in English
   const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
   /* element: [colour, van der Waals radius in Å, Arabic name] */
@@ -614,7 +615,7 @@
   }
   function paintPick() {
     const list = MOLS.filter((m) => !FAMS.length || m.fam === fam);
-    $('#pdmcPick').innerHTML = list.map((m) => `<button type="button" class="pdmc-pill" data-mol="${esc(m.id)}" aria-pressed="${!!(ex.V.M && ex.V.M.m.id === m.id)}">${esc(m.ar)}</button>`).join('');
+    $('#pdmcPick').innerHTML = list.map((m) => `<button type="button" class="pdmc-pill" data-mol="${esc(m.id)}" aria-pressed="${!!(ex.V.M && ex.V.M.m.id === m.id)}">${nm(m)}</button>`).join('');
     root.querySelectorAll('[data-fam]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.fam === fam)));
   }
   function paintAtom() { const e = $('#pdmcAtom'); if (e && ex) e.innerHTML = atomInfo(ex.V.M, ex.V.sel); }
@@ -640,7 +641,7 @@
     paintPick();
     const pids = partIds(m).filter((pid) => featFor(m, pid));
     $('#pdmcParts').innerHTML = pids.length ? `<h3>${SID !== 'med' ? 'أجزاء مهمة بهالجزيء' : 'أجزاء مهمة بهالدواء'}</h3><div class="pdmc-chips">${pids.map((pid) => `<button type="button" class="pdmc-chip" data-part="${pid}" aria-pressed="false">${esc(featFor(m, pid).l)}</button>`).join('')}</div>` : '';
-    $('#pdmcInfo').innerHTML = `<h2>${esc(m.ar)}<small dir="ltr">${esc(m.en)}</small></h2>
+    $('#pdmcInfo').innerHTML = `<h2>${nm(m)}</h2>
       <p class="pdmc-cls" dir="auto">${esc(m.cls)}</p>
       ${m.g ? '<figure class="pdmc-2d"><div id="pdmc2d"></div><small>التركيب 2D (مثل رسمة الامتحان). الجزء اللي بتختاره بيضوى هون كمان.</small></figure>' : ''}
       <div class="pdmc-facts"><div><small>الصيغة الجزيئية</small><b>${formulaHtml(m.f)}</b></div>
@@ -690,7 +691,7 @@
     if (game.kind === 'tap') {
       const f = featFor(q.m, q.pid);
       body().innerHTML = `${progHtml()}
-        <div class="pdmc-q"><p>جزيء <b>${esc(q.m.ar)}</b></p><h2>اضغط على: <mark>${esc(f.l)}</mark></h2><p>لفّ الجزيء إذا كان الجزء مخفي ورا ذرات ثانية.</p></div>
+        <div class="pdmc-q"><p>جزيء <b>${nm(q.m)}</b></p><h2>اضغط على: <mark>${esc(f.l)}</mark></h2><p>لفّ الجزيء إذا كان الجزء مخفي ورا ذرات ثانية.</p></div>
         <div class="pdmc-stage sm" id="pdmcStage"><div class="pdmc-hint">اسحب للتدوير · اضغط على الذرة المطلوبة</div></div>
         ${roundBar(true)}
         <div id="pdmcFb" aria-live="polite"></div>`;
@@ -750,7 +751,7 @@
     game.answered = true;
     root.querySelectorAll('.pdmc-opt').forEach((b) => { const k = +b.dataset.opt; b.disabled = true; if (k === q.c) b.classList.add('ok'); else if (k === oi) b.classList.add('no'); });
     const A = byId(q.a), B = byId(q.b), h = q.hl || {};
-    $('#pdmcTagA').innerHTML = `«أ» ${esc(A.ar)}`; $('#pdmcTagB').innerHTML = `«ب» ${esc(B.ar)}`;
+    $('#pdmcTagA').innerHTML = `«أ» ${nm(A)}`; $('#pdmcTagB').innerHTML = `«ب» ${nm(B)}`;
     if (h.a) game.VA.setHl(partAtoms(A, h.a)); if (h.b) game.VB.setHl(partAtoms(B, h.b));
     score(ok);
     feedback(ok, ok ? 'صح! 👏' : 'مش هيك', `<p>${esc(q.why)}</p>${h.a || h.b ? '<p>الجزء المهم مضاء بالأصفر.</p>' : ''}`);
@@ -798,7 +799,7 @@
       ${C.secs.map((x) => `<section class="pdmc-sec"><h3>${esc(x.h)} <small>${slTxt(x.sl)}</small></h3><ul>${x.pts.map((p) => `<li>${md(p)}</li>`).join('')}</ul></section>`).join('')}
       ${goBox(C.go)}
       ${T && T.mechsFor ? T.mechsFor(C.id) : ''}
-      ${mols.length ? `<section class="pdmc-sec"><h3>شوفهم بالـ 3D</h3><div class="pdmc-chips">${mols.map((m) => `<button type="button" class="pdmc-chip" data-go3d="${esc(m.id)}">${esc(m.ar)}</button>`).join('')}</div></section>` : ''}
+      ${mols.length ? `<section class="pdmc-sec"><h3>شوفهم بالـ 3D</h3><div class="pdmc-chips">${mols.map((m) => `<button type="button" class="pdmc-chip" data-go3d="${esc(m.id)}">${nm(m)}</button>`).join('')}</div></section>` : ''}
       <div class="pdmc-row">${nq ? `<button type="button" class="pdmc-btn main" data-pstart="${esc(C.id)}">حلّ أسئلة هالفصل (${nq})</button>` : ''}
         ${nxt ? `<button type="button" class="pdmc-btn" data-ch="${esc(nxt.id)}">الفصل التالي: ${esc(nxt.t)}</button>` : ''}
         ${prev ? `<button type="button" class="pdmc-tg" data-ch="${esc(prev.id)}">السابق</button>` : ''}</div>`;
@@ -829,8 +830,8 @@
     body().innerHTML = `${prog}
       <div class="pdmc-q"><p>سؤال ${q.n} · ${esc(srcName(q))}${q.o.length === 2 ? ' · صح أو غلط' : ''}</p><div class="pdmc-qen">${esc(q.q)}</div></div>
       ${q.pic ? `<figure class="pdmc-pic"><img src="${esc(q.pic)}" alt="الرسمة من الامتحان" loading="lazy" decoding="async"><small>الرسمة من الامتحان</small></figure>` : ''}
-      ${m && m.g ? `<figure class="pdmc-2d" role="img" aria-label="التركيب">${svg2d(prep(m), null)}<small>${q.img ? 'الرسمة بالامتحان' : esc(m.ar)}</small></figure>`
-        : m ? `<div class="pdmc-stage sm" id="pdmcStage"><span class="pdmc-tag">${q.img ? 'الرسمة بالامتحان (لفّها)' : esc(m.ar) + ' بالـ 3D'}</span></div>` : ''}
+      ${m && m.g ? `<figure class="pdmc-2d" role="img" aria-label="التركيب">${svg2d(prep(m), null)}<small>${q.img ? 'الرسمة بالامتحان' : nm(m)}</small></figure>`
+        : m ? `<div class="pdmc-stage sm" id="pdmcStage"><span class="pdmc-tag">${q.img ? 'الرسمة بالامتحان (لفّها)' : nm(m) + ' بالـ 3D'}</span></div>` : ''}
       <div class="pdmc-opts en ${q.o.length === 2 ? 'two' : ''}" id="pdmcOpts">${q.o.map((o, k) => `<button type="button" class="pdmc-opt" data-popt="${k}">${q.o.length > 2 ? String.fromCharCode(97 + k) + '. ' : ''}${esc(o)}</button>`).join('')}</div>
       <div id="pdmcFb" aria-live="polite"></div>`;
     if (m && !m.g) { const V = createViewer($('#pdmcStage'), { noH: true, label: 'الرسمة بالامتحان' }); V.setMol(m); }   // exam questions show the 2D drawing, like the paper; 3D only when there is no drawing

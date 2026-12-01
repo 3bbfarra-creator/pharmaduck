@@ -84,6 +84,25 @@ for (const s of ['org', 'org2']) {
   console.log(`${s}: ${T.nodes.length} molecules, ${T.edges.length} reactions, ${T.probs.length} problems, ${T.mechs.length} mechanisms`);
 }
 
+// مختبر SAR (medchem-train.js): drugs exist, properties known, the parts that light up exist on the molecule
+{
+  const SAR = w.PD_MED_TRAIN.sar, by = new Map(w.PD_MED_MOLS.map((m) => [m.id, m]));
+  let n = 0;
+  for (const d of SAR.drugs) {
+    const m = by.get(d.id);
+    if (!m || !m.g) { err(`sar: no drawing for ${d.id}`); continue; }
+    if (!SAR.fams.some((f) => f[0] === d.fam)) err(`sar ${d.id}: unknown family ${d.fam}`);
+    for (const [k, [v, why, parts]] of Object.entries(d.k)) {
+      n++;
+      if (!SAR.props[k]) err(`sar ${d.id}: unknown property ${k}`);
+      if (k === 'gen' ? !(v >= 1 && v <= 5) : v !== 0 && v !== 1) err(`sar ${d.id} ${k}: bad value ${v}`);
+      if (!why) err(`sar ${d.id} ${k}: no explanation`);
+      for (const p of parts) if (!m.p[p]) err(`sar ${d.id} ${k}: part ${p} not on the molecule`);
+    }
+  }
+  console.log(`sar: ${SAR.drugs.length} drugs, ${n} questions`);
+}
+
 // review keys: src + number must be unique per subject (also against the bridge ids, which use the prefix b)
 for (const s of Object.keys(S)) {
   const k = new Set();

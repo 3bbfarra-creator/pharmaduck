@@ -14,13 +14,13 @@ window.PD_ORG2_NOTES = [
         'الأسماء الشائعة بتحدد مكان البديل بحروف يونانية (α, β, γ…): مثلاً α-chlorobutyric acid.',
         '**IUPAC**: شيل e من اسم الألكان وحط **-oic acid**، وكربون الـ COOH دايماً **رقم 1** (2-chlorobutanoic acid، cinnamic acid = trans-3-phenyl-2-propenoic acid).',
         'الحلقي: **cycloalkanecarboxylic acid**، والعطري **benzoic acid** (salicylic acid = o-hydroxybenzoic acid).',
-        'الثنائية بأسمائها الشائعة غالباً، ورقّم من الطرف الأقرب للبديل (3-bromohexanedioic = β-bromoadipic acid). COOH اثنين على البنزين = **phthalic acid**.'
+        'الثنائية بأسمائها الشائعة غالباً، ورقّم من الطرف الأقرب للبديل (3-bromohexanedioic = β-bromoadipic acid). COOH اثنين على الـ benzene = **phthalic acid**.'
       ] },
       { h: 'التركيب والخصائص الفيزيائية', sl: [7, 10], pts: [
         'كربون الـ COOH **sp2** وزواياه ~**120°**.',
         'درجة غليانها **أعلى من الكحولات** المشابهة لأنها بتعمل **dimer** بروابط هيدروجينية (acetic acid يغلي 118 °C).',
         'أكثر من 8 كربونات = صلبة. الروابط المزدوجة (خصوصاً cis) بتنزّل درجة الانصهار: stearic 72 °C، oleic 16 °C، linoleic −5 °C.',
-        'الذوبان بالماء بيقل مع طول السلسلة، ولحد 4 كربونات بتختلط بالماء. بتذوب بالكحول، وحتى بالكلوروفورم لأنها بتذوب كـ dimer.'
+        'الذوبان بالماء بيقل مع طول السلسلة، ولحد 4 كربونات بتختلط بالماء. بتذوب بالكحول، وحتى بالـ chloroform لأنها بتذوب كـ dimer.'
       ] },
       { h: 'الحموضة وتأثير البدائل', sl: [11, 13], pts: [
         'pKa الحمض ~**5** والكحول ~16: الـ **carboxylate** مستقر بالرنين، والشحنة موزعة على الأكسجينين (½− على كل واحد).',
@@ -35,7 +35,7 @@ window.PD_ORG2_NOTES = [
       ] },
       { h: 'التحضير', sl: [18, 21], pts: [
         'أكسدة **الكحول الأولي والألدهيد** بالـ chromic acid (Jones)، والألدهيد كمان بـ **Tollens** (Ag⁺).',
-        '**KMnO₄ ساخن** بيكسر الألكين (والألكاين) لأحماض، وبيأكسد **السلسلة الجانبية للبنزين** لـ benzoic acid.',
+        '**KMnO₄ ساخن** بيكسر الألكين (والألكاين) لأحماض، وبيأكسد **السلسلة الجانبية للـ benzene** لـ benzoic acid.',
         '**Grignard + CO₂** = ملح carboxylate، وبعدين الحمض بيعطي COOH.',
         '**Nitrile hydrolysis** (حمض أو قاعدة): R–Br + NaCN بيعطي R–CN، وH₃O⁺ بيحوّله لـ R–COOH (بنزيد كربون).'
       ] },
@@ -94,8 +94,8 @@ window.PD_ORG2_NOTES = [
       ] },
       { h: 'المجموعة المغادرة وأثر المذيب', sl: [69, 73], pts: [
         'الأنيون الأثبت (القاعدة المرافقة لحمض قوي) مجموعة مغادرة أحسن: **I⁻ > Br⁻ > Cl⁻ > H₂O >> F⁻ > CH₃COO⁻ > HO⁻ > CH₃O⁻ > NH₂⁻**.',
-        '**SN2** أسرع بالـ **polar aprotic**: N₃⁻ + bromide أسرع 5000 مرة بالـ acetonitrile منه بالميثانول.',
-        '**SN1** أسرع بالـ **polar protic** لأنه بيثبّت الأيونين: الماء أسرع 100,000 مرة من الإيثانول.'
+        '**SN2** أسرع بالـ **polar aprotic**: N₃⁻ + bromide أسرع 5000 مرة بالـ acetonitrile منه بالـ methanol.',
+        '**SN1** أسرع بالـ **polar protic** لأنه بيثبّت الأيونين: الماء أسرع 100,000 مرة من الـ ethanol.'
       ] },
       { h: 'إعادة الترتيب والملخص', sl: [74, 79], pts: [
         'بالـ SN1 الـ carbocation بيعيد ترتيب نفسه لأثبت: 2-chloro-3-phenylbutane بيعطي 2-methoxy-2-phenylbutane (hydride shift لـ 3° benzylic).',
@@ -241,7 +241,7 @@ window.PD_ORG2_NOTES = [
     ]
   },
   {
-    id: 'aldol', t: 'تفاعلات الألدول', en: 'Aldehydes & ketones III: aldol reactions', sl: [203, 240], mols: ['acetaldehyde', 'aldol', 'crotonaldehyde', 'benzaldehyde', 'acetone', 'benzalacetone', 'methyl-vinyl-ketone', 'acetylacetone', 'iodoform'],
+    id: 'aldol', t: 'تفاعلات الـ aldol', en: 'Aldehydes & ketones III: aldol reactions', sl: [203, 240], mols: ['acetaldehyde', 'aldol', 'crotonaldehyde', 'benzaldehyde', 'acetone', 'benzalacetone', 'methyl-vinyl-ketone', 'acetylacetone', 'iodoform'],
     secs: [
       { h: 'حموضة α-H والـ enolate', sl: [204, 210], pts: [
         'الهيدروجين على الكربون جنب الكربونيل (**α**) حمضي، لأن الكربونيل ساحب والأنيون (**enolate**) مستقر بالرنين: الشحنة على الكربون والأكسجين.',
@@ -255,16 +255,16 @@ window.PD_ORG2_NOTES = [
         '**Haloform**: methyl ketone + X₂ بالقاعدة = هلجنة متعددة على الـ CH₃ (كل هالوجين بيخلي الباقي أحمض)، وبعدين بينكسر = carboxylate + **haloform** (مع I₂ = **CHI₃** راسب أصفر).',
         'فايدته: تحويل **methyl ketones لأحماض كربوكسيلية**.'
       ] },
-      { h: 'تفاعل الألدول', sl: [218, 223], pts: [
+      { h: 'تفاعل الـ aldol', sl: [218, 223], pts: [
         'acetaldehyde + NaOH مخفف بالبرد = **3-hydroxybutanal** (aldol = ألدهيد + كحول).',
         'الآلية: OH⁻ بياخذ α-H = enolate، الـ enolate بيهاجم كربونيل جزيء ثاني = alkoxide، وبعدين بياخذ بروتون من الماء.',
         'بالتسخين بيصير **نزع ماء** = **2-butenal (crotonaldehyde)**، سهل لأن α-H حمضي والناتج روابطه **متبادلة (conjugated)**.',
         'عام للألدهيدات **اللي عليها α-H** (propanal = 3-hydroxy-2-methylpentanal)، والكيتونات كمان (acetone 80%).'
       ] },
-      { h: 'الألدول المتقاطع وClaisen-Schmidt', sl: [224, 231], pts: [
+      { h: 'الـ aldol المتقاطع وClaisen-Schmidt', sl: [224, 231], pts: [
         '**Crossed aldol**: مركبين كربونيل مختلفين. إذا الاثنين عليهم α-H بيطلع **خليط 4 نواتج** (acetaldehyde + propanal).',
         'بيصير عملي لما **واحد ما عليه α-H** (benzaldehyde، formaldehyde): بنحطه بالقاعدة ونضيف التاني شوي شوي.',
-        '**Claisen-Schmidt**: كيتون + ألدهيد عطري بـ NaOH (benzaldehyde + acetone = **benzalacetone**، + acetophenone = benzalacetophenone). نزع الماء سهل لأن الرابطة متبادلة مع الكربونيل والبنزين.'
+        '**Claisen-Schmidt**: كيتون + ألدهيد عطري بـ NaOH (benzaldehyde + acetone = **benzalacetone**، + acetophenone = benzalacetophenone). نزع الماء سهل لأن الرابطة متبادلة مع الكربونيل والـ benzene.'
       ] },
       { h: 'الحلقات وإضافة Michael', sl: [232, 240], pts: [
         '**Aldol داخل الجزيء** بيعمل حلقات **5 و6**، والـ enolate من جهة الكيتون بيهاجم الألدهيد (أنشط). الحلقة الخماسية أسهل بكتير من السباعية.',
@@ -279,25 +279,25 @@ window.PD_ORG2_NOTES = [
     go: [{ s: 'med', ch: 'sulfa', l: 'حلقة السلفا وحلقة pyrimidine' }, { s: 'med', ch: 'synth', l: 'nitrofurantoin (مثال بالشرائح)' }, { s: 'med', ch: 'tb', l: 'حلقة pyridine بالـ isoniazid' }],
     secs: [
       { h: 'الاكتشاف والتسمية', sl: [242, 251], pts: [
-        'Faraday عزل البنزين 1825، وMitscherlich حضّره 1834 من benzoic acid + CaO. C₆H₆ درجة نقص الهيدروجين **4**.',
+        'Faraday عزل الـ benzene 1825، وMitscherlich حضّره 1834 من benzoic acid + CaO. C₆H₆ درجة نقص الهيدروجين **4**.',
         'بادئة + benzene (bromobenzene، nitrobenzene)، أو أسماء شائعة: **toluene، phenol، aniline، benzenesulfonic acid، anisole، benzoic acid، acetophenone**.',
         'بديلين: **ortho (1,2)، meta (1,3)، para (1,4)**. الـ dimethylbenzenes = **xylenes**.',
         'أكثر من بديلين: أرقام بأصغر مجموع وترتيب أبجدي (4-bromo-1-chloro-2-fluorobenzene). البديل اللي بيعطي اسم أساسي بياخذ 1 (3,5-dichlorophenol).',
         'C₆H₅ = **phenyl**، وC₆H₅CH₂ = **benzyl (Bn)**.'
       ] },
-      { h: 'ثبات البنزين وتركيبه', sl: [252, 257], pts: [
-        'البنزين **ما بيعمل إضافة**: لا مع Br₂/CCl₄ ولا OsO₄ ولا H⁺/H₂O، وH₂/Ni بس بحرارة وضغط عالي. بيعمل **استبدال** (Br₂/FeBr₃).',
+      { h: 'ثبات الـ benzene وتركيبه', sl: [252, 257], pts: [
+        'الـ benzene **ما بيعمل إضافة**: لا مع Br₂/CCl₄ ولا OsO₄ ولا H⁺/H₂O، وH₂/Ni بس بحرارة وضغط عالي. بيعمل **استبدال** (Br₂/FeBr₃).',
         'Kekulé (1865): روابط مفردة ومزدوجة متبادلة. بس ما في أيزومرين لـ 1,2-dibromobenzene.',
         'مسطّح، كل الكربونات **sp2**، وغيمة π فوق وتحت الحلقة. كل الروابط **1.39 Å** (بين المفردة 1.54 والمزدوجة 1.34) = **رنين** وثبات إضافي.'
       ] },
       { h: 'قاعدة Hückel', sl: [258, 265], pts: [
         'حلقة مفردة **مسطّحة** وكل ذرة فيها p orbital، وفيها **(4n + 2) إلكترون π** (2، 6، 10، 14) = **عطرية**.',
-        'cycloheptatrienyl cation (6π) عطري، والأنيون (8π) **antiaromatic**. cyclobutadiene (4π) antiaromatic، والبنزين عطري.',
+        'cycloheptatrienyl cation (6π) عطري، والأنيون (8π) **antiaromatic**. cyclobutadiene (4π) antiaromatic، والـ benzene عطري.',
         'عطري: طاقة π أقل من السلسلة المفتوحة · nonaromatic: نفسها · antiaromatic: أعلى.',
-        '**Heterocycles**: pyridine (زي البنزين)، **pyrrole، furan، thiophene** (زي cyclopentadienyl anion)، وpurine وpyrimidine. أمثلة بالشرائح: penicillin، serotonin، **nitrofurantoin**، Viagra.'
+        '**Heterocycles**: pyridine (زي الـ benzene)، **pyrrole، furan، thiophene** (زي cyclopentadienyl anion)، وpurine وpyrimidine. أمثلة بالشرائح: penicillin، serotonin، **nitrofurantoin**، Viagra.'
       ] },
       { h: 'الاختزال', sl: [269, 270], pts: [
-        'H₂/Ni: البنزين لـ cyclohexadiene **بطيء**، وبعدين بسرعة لـ cyclohexene ثم cyclohexane.',
+        'H₂/Ni: الـ benzene لـ cyclohexadiene **بطيء**، وبعدين بسرعة لـ cyclohexene ثم cyclohexane.',
         '**Birch**: Na/NH₃/EtOH = **1,4-cyclohexadiene**.'
       ] },
       { h: 'الاستبدال الإلكتروفيلي العطري (EAS)', sl: [267, 286], pts: [

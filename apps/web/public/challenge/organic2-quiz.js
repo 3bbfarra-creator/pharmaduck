@@ -7,7 +7,7 @@
    PD_ORG2_OVR   'molecule id:part id' -> { l, t } text that replaces the general one for that molecule
    PD_ORG2_PAIRS two molecules side by side (k: 'diff'); hl = parts to light up on each one when the answer is shown. */
 window.PD_ORG2_FAMS = [
-  ['acids', 'الأحماض'], ['sn', 'SN والإزالة'], ['deriv', 'المشتقات'], ['carb1', 'ألدهيد وكيتون'], ['carb2', 'الإضافة'], ['aldol', 'الألدول'], ['arom', 'العطرية']
+  ['acids', 'الأحماض'], ['sn', 'SN والإزالة'], ['deriv', 'المشتقات'], ['carb1', 'ألدهيد وكيتون'], ['carb2', 'الإضافة'], ['aldol', 'الـ aldol'], ['arom', 'العطرية']
 ];
 
 window.PD_ORG2_FEAT = {
@@ -26,8 +26,8 @@ window.PD_ORG2_FEAT = {
   hetero: { l: 'حلقة عطرية غير متجانسة', t: 'فيها ذرة غير الكربون (N أو O أو S) وبتحقق قاعدة Hückel (6π).' },
   ar_ch3: { l: 'الميثيل على الحلقة', t: 'مانح بالـ inductive الموجب: منشّط ضعيف وموجّه o,p. KMnO₄ الساخن بيأكسده لـ COOH.' },
   arx: { l: 'الهالوجين على الحلقة', t: 'الـ inductive السالب أقوى من الرنين: مثبّط ضعيف، بس الرنين بيخليه موجّه o,p.' },
-  nitro: { l: 'مجموعة النيترو (NO₂)', t: 'مثبّط قوي وموجّه meta، وFriedel-Crafts ما بيشتغل عليه. على حمض أو فينول بتزيد الحموضة.' },
-  phoh: { l: 'OH الفينول', t: 'زوج الأكسجين موزّع على الحلقة، فهو nucleophile أضعف من الكحول، وعلى الحلقة منشّط قوي o,p.' },
+  nitro: { l: 'مجموعة النيترو (NO₂)', t: 'مثبّط قوي وموجّه meta، وFriedel-Crafts ما بيشتغل عليه. على حمض أو phenol بتزيد الحموضة.' },
+  phoh: { l: 'OH الـ phenol', t: 'زوج الأكسجين موزّع على الحلقة، فهو nucleophile أضعف من الكحول، وعلى الحلقة منشّط قوي o,p.' },
   amine: { l: 'مجموعة NH₂', t: 'منشّط قوي وموجّه o,p. وFriedel-Crafts ما بيشتغل على حلقة فيها NH₂.' },
   ether: { l: 'أكسجين الـ OCH₃', t: 'زوج الأكسجين بيعطي تركيب رنين إضافي بالهجوم على o وp: منشّط متوسط وموجّه o,p.' },
   so3h: { l: 'مجموعة SO₃H', t: 'ناتج السلفنة (SO₃ بالـ H₂SO₄ المدخّن)، والتفاعل عكسي. على الحلقة مثبّطة وموجّهة meta.' },
@@ -39,10 +39,10 @@ window.PD_ORG2_FEAT = {
 };
 
 window.PD_ORG2_OVR = {
-  'coumarin:ester': { l: 'الـ lactone (إستر حلقي)', t: 'إستر جوّا حلقة سداسية ملتصقة بالبنزين. التحلل بيفتحه.' },
+  'coumarin:ester': { l: 'الـ lactone (إستر حلقي)', t: 'إستر جوّا حلقة سداسية ملتصقة بالـ benzene. التحلل بيفتحه.' },
   'aspirin:ester': { l: 'إستر الأسيتيل', t: 'بيتحلل لـ salicylic acid + acetic acid (مش acetone). وبيتحضّر من salicylic acid + acetic anhydride.' },
   'paracetamol:amide': { l: 'الأميد', t: 'هاد اللي بيتحلل بالحمض أو القاعدة، وبيعطي p-aminophenol + acetic acid.' },
-  'salicylic-acid:phoh': { l: 'OH الفينول (ortho)', t: 'مع acetic anhydride بياخذ مجموعة أسيتيل فبيصير aspirin.' },
+  'salicylic-acid:phoh': { l: 'OH الـ phenol (ortho)', t: 'مع acetic anhydride بياخذ مجموعة أسيتيل فبيصير aspirin.' },
   'anisole:ether': { l: 'الـ OCH₃', t: 'زوج الأكسجين بيعطي تركيب رنين إضافي بالهجوم على o وp: منشّط متوسط وموجّه o,p.' },
   'oleic-acid:cc2': { l: 'الرابطة المزدوجة cis', t: 'رابطة cis وحدة بتنزّل درجة الانصهار من 72 °C (stearic) لـ 16 °C.' },
   'cinnamic-acid:cc2': { l: 'الرابطة المزدوجة trans', t: 'trans-3-phenyl-2-propenoic acid.' },
@@ -57,12 +57,12 @@ window.PD_ORG2_OVR = {
   'bromomethane:cx': { l: 'C–Br ميثيل', t: 'SN2 بس: الـ methyl cation غير ثابت فما في SN1. Rate = k[CH₃Br][OH⁻].' },
   'iodoform:cx': { l: 'CHI₃', t: 'الـ haloform: methyl ketone + I₂ بالقاعدة بيعطي carboxylate + CHI₃ (راسب أصفر).' },
   'dmf:amide': { l: 'DMF (أميد)', t: 'مذيب polar aprotic: بيذوّب الكاتيونات منيح والأنيونات بشكل ضعيف، فالـ Nu بيضل حر وSN2 بيسرع.' },
-  'acetonitrile:nitrile': { l: 'CH₃CN', t: 'مذيب polar aprotic (37.5). SN2 فيه أسرع 5000 مرة من الميثانول.' },
+  'acetonitrile:nitrile': { l: 'CH₃CN', t: 'مذيب polar aprotic (37.5). SN2 فيه أسرع 5000 مرة من الـ methanol.' },
   'formaldehyde:aldehyde': { l: 'HCHO', t: 'ما عليه α-H فما بيعمل aldol لحاله، بس بيشتغل بالـ crossed aldol كطرف بيستقبل.' },
   'benzaldehyde:aldehyde': { l: 'CHO العطري', t: 'ما عليه α-H، فبالـ crossed aldol بنحطه بالقاعدة ونضيف التاني شوي شوي (Claisen-Schmidt).' },
   'nitrofurantoin:imine': { l: 'C=N–N', t: 'من 5-nitro-2-furaldehyde مع مشتق hydrazine (زي تكوين الـ hydrazone).' },
   'nitrofurantoin:hetero': { l: 'حلقة furan', t: 'heterocycle عطري خماسي فيه O، والنيترو عليه.' },
-  'pyridine:hetero': { l: 'حلقة pyridine', t: 'زي البنزين بس فيه N، وزوج النيتروجين برا الـ 6π.' },
+  'pyridine:hetero': { l: 'حلقة pyridine', t: 'زي الـ benzene بس فيه N، وزوج النيتروجين برا الـ 6π.' },
   'pyrrole:hetero': { l: 'حلقة pyrrole', t: 'زوج الـ N جزء من الـ 6π، زي cyclopentadienyl anion.' },
   'furan:hetero': { l: 'حلقة furan', t: 'خماسية فيها O، وزوج من أزواج الأكسجين جزء من الـ 6π.' },
   'thiophene:hetero': { l: 'حلقة thiophene', t: 'خماسية فيها S، وزوج الكبريت جزء من الـ 6π.' }
@@ -101,7 +101,7 @@ window.PD_ORG2_PAIRS = [
     why: 'بالتسخين الـ aldol بينزع الماء بسهولة (α-H حمضي والناتج متبادل) وبيطلع 2-butenal.', hl: { a: ['oh2'], b: ['conj'] } },
   { k: 'diff', a: 'benzaldehyde', b: 'benzalacetone', q: 'شو لازم يتفاعل مع «أ» بـ NaOH عشان يطلع «ب»؟',
     o: ['Acetone (Claisen-Schmidt)', 'Acetaldehyde', 'Ethanol', 'HCN'], c: 0,
-    why: 'Claisen-Schmidt: كيتون + ألدهيد عطري بـ NaOH، ونزع الماء سهل لأن الناتج متبادل مع الكربونيل والبنزين.', hl: { a: ['aldehyde'], b: ['conj'] } },
+    why: 'Claisen-Schmidt: كيتون + ألدهيد عطري بـ NaOH، ونزع الماء سهل لأن الناتج متبادل مع الكربونيل والـ benzene.', hl: { a: ['aldehyde'], b: ['conj'] } },
   { k: 'diff', a: 'acetone', b: 'acetylacetone', q: 'بأي واحد الـ α-H أحمض؟',
     o: ['«ب»، لأنه بين كربونيلين', '«أ»، لأنه أصغر', 'نفس الحموضة', 'ولا واحد فيه α-H حمضي'], c: 0,
     why: 'بالـ β-dicarbonyl الـ enolate مستقر بالرنين على الأكسجينين، ونسبة الـ enol أعلى بكتير.', hl: { a: ['ketone'], b: ['dicarbonyl_ch2'] } },
@@ -110,7 +110,7 @@ window.PD_ORG2_PAIRS = [
     why: 'Claisen: الـ ethoxide بيعمل enolate من إستر وبيهاجم إستر ثاني = β-keto ester.', hl: { a: ['ester'], b: ['dicarbonyl_ch2'] } },
   { k: 'diff', a: 'salicylic-acid', b: 'aspirin', q: 'شو لازم نضيف لـ «أ» عشان يطلع «ب»؟',
     o: ['Acetic anhydride', 'Acetone', 'Ethanol', 'NaOH'], c: 0,
-    why: 'Alcoholysis للأنهيدريد: الـ OH الفينولي بياخذ مجموعة الأسيتيل.', hl: { a: ['phoh'], b: ['ester'] } },
+    why: 'Alcoholysis للأنهيدريد: الـ phenolic OH بياخذ مجموعة الأسيتيل.', hl: { a: ['phoh'], b: ['ester'] } },
   { k: 'diff', a: 'acetone', b: 'acetone-cyanohydrin', q: 'شو أضفنا لـ «أ» عشان يصير «ب»؟',
     o: ['HCN', 'H₂O', 'NH₂OH', 'CH₃MgBr'], c: 0,
     why: 'HCN بيضيف على الكربونيل = cyanohydrin (78% بالشرائح). NH₂OH بيعطي oxime، وGrignard كحول ثالثي.', hl: { a: ['ketone'], b: ['nitrile'] } },
@@ -122,5 +122,5 @@ window.PD_ORG2_PAIRS = [
     why: 'SN1 بيعتمد على ثبات الـ carbocation (3° الأثبت)، والميثيل ما بيعمل SN1 أبداً، بيعمل SN2.', hl: { a: ['cx'], b: ['cx'] } },
   { k: 'diff', a: 'pyridine', b: 'pyrrole', q: 'بأي واحد زوج النيتروجين جزء من الـ 6 إلكترونات π؟',
     o: ['«ب» (pyrrole)', '«أ» (pyridine)', 'الاثنين', 'ولا واحد'], c: 0,
-    why: 'الـ pyridine زي البنزين (الـ N عليه رابطة مزدوجة وزوجه برا)، والـ pyrrole زي cyclopentadienyl anion (زوج الـ N داخل بالـ 6π).', hl: { a: ['hetero'], b: ['hetero'] } }
+    why: 'الـ pyridine زي الـ benzene (الـ N عليه رابطة مزدوجة وزوجه برا)، والـ pyrrole زي cyclopentadienyl anion (زوج الـ N داخل بالـ 6π).', hl: { a: ['hetero'], b: ['hetero'] } }
 ];

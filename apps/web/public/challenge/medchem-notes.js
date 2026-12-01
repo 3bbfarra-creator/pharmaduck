@@ -31,7 +31,7 @@ window.PD_MED_NOTES = [
     ]
   },
   {
-    id: 'sulfa', go: [{ s: 'org', ch: 'ethers', l: 'السلفون والسلفيد (أكسدة الكبريت)' }, { s: 'org2', ch: 'deriv', l: 'أميد N4 بيتحلل (prodrug)' }, { s: 'org2', ch: 'arom', l: 'حلقة البنزين وحلقة pyrimidine' }], t: 'السلفوناميدات ومضادات الأيض', en: 'Sulfonamides', sl: [31, 62],
+    id: 'sulfa', go: [{ s: 'org', ch: 'ethers', l: 'السلفون والسلفيد (أكسدة الكبريت)' }, { s: 'org2', ch: 'deriv', l: 'أميد N4 بيتحلل (prodrug)' }, { s: 'org2', ch: 'arom', l: 'حلقة الـ benzene وحلقة pyrimidine' }], t: 'السلفوناميدات ومضادات الأيض', en: 'Sulfonamides', sl: [31, 62],
     mols: ['sulfanilamide', 'sulfathiazole', 'sulfadiazine', 'sulfadoxine', 'succinylsulfathiazole', 'sulfasalazine', 'sulfapyridine', 'trimethoprim', 'sulfamethoxazole', 'dapsone'],
     secs: [
       { h: 'تاريخ وآليات المضادات البكتيرية', sl: [32, 37], pts: [
@@ -198,7 +198,7 @@ window.PD_MED_NOTES = [
         'ضروري للطيف وللثبات: **الرابطة المزدوجة C-2=C-3 · 2-carboxyl · 6-α-hydroxyethyl**.',
         '**β-methyl على الموضع 4** = ثبات أمام DHP-I · الموضع 3 بيأثر على الطيف (الاختراق، zwitterion).',
         '**Meropenem**: جيل ثاني، أقوى من imipenem على Gram-ve واللاهوائيات، أضعف شوي على Gram+ve، **ما بيشتغل على MRSA**، ما بيتكسّر بـ DHP-I، مش فموي، نفروتوكسيته أقل (بلا cilastatin).',
-        '**Ertapenem** (2002): زي meropenem، **methyl** إضافي للثبات أمام DHP-I، و**حمض البنزويك المتأيّن** بيزيد ارتباط البروتين، فجرعة **مرة باليوم**.',
+        '**Ertapenem** (2002): زي meropenem، **methyl** إضافي للثبات أمام DHP-I، و**benzoic acid المتأيّن** بيزيد ارتباط البروتين، فجرعة **مرة باليوم**.',
         'الكاربابينيمات أوسع البيتالاكتامات طيفاً.'
       ] },
       { h: 'المونوباكتامات', sl: [177, 181], pts: [
@@ -255,7 +255,7 @@ window.PD_MED_NOTES = [
         '**Pyridine-4-carbohydrazide**: **الأكثر استعمالاً للسل**. بيثبّط تصنيع **mycolic acid** بجدار الخلية.',
         '**Prodrug** بينشّطه **KatG (catalase-peroxidase)** بالبكتيريا، والسلالات المقاومة بتعطّل هالإنزيم. بيتأيّض بالكبد بالـ acetylation.',
         'bactericidal للبكتيريا سريعة الانقسام، وbacteriostatic للبطيئة. mild MAO inhibitor.',
-        'SAR: N-1 بالهيدرازين لازم حر · N-2 ممكن alkyl · تغيير حلقة البيريدين بيضعفه · isopropyl على N-2 = **iproniazid** (منبّه نفسي حركي).'
+        'SAR: N-1 بالهيدرازين لازم حر · N-2 ممكن alkyl · تغيير حلقة الـ pyridine بيضعفه · isopropyl على N-2 = **iproniazid** (منبّه نفسي حركي).'
       ] },
       { h: 'Ethionamide, pyrazinamide, ethambutol', sl: [234, 236], pts: [
         '**Ethionamide**: ضعيف بالمختبر بس فعّال بالجسم (ذوبان بالدهن)، البديل على 2 **بيقوّيه** (عكس isoniazid). دواء ثانوي للسل المقاوم لـ isoniazid.',
@@ -301,12 +301,12 @@ window.PD_MED_NOTES = [
         '**Vancomycin**: glycopeptide **bactericidal** ضيق الطيف، بيثبّط **جدار الخلية**. الدواء الأساسي لـ **MRSA**. كبير فما بيعبر غشاء Gram-ve. **ما بينمتص بالفم، بينعطى IV (مش IM) كل 12 ساعة**، وبالفم لـ C. difficile. VRE (1989) وVRSA (1996).',
         '**Oxazolidinones**: صناعية، بتثبّط تصنيع البروتين **بمرحلة أبكر**، **bacteriostatic**. **بترتبط بالـ 50S وبتمنع تكوين 70S**.',
         '**Linezolid** (2000): Gram+ve بما فيهم **MRSA وVRE**، امتصاص فموي 100%. **Radezolid** ارتباطه أقوى بـ 10,000 مرة.',
-        '**Rifamycins**: بتثبّط **RNA polymerase**. **Rifampicin** نصف مصنّع من **rifamycin B**، للسل والمكورات العنقودية. حلقة النفثالين والـ OH ضرورية، وzwitterion.'
+        '**Rifamycins**: بتثبّط **RNA polymerase**. **Rifampicin** نصف مصنّع من **rifamycin B**، للسل والمكورات العنقودية. حلقة الـ naphthalene والـ OH ضرورية، وzwitterion.'
       ] }
     ]
   },
   {
-    id: 'nsaid', go: [{ s: 'org', ch: 'stereo', l: 'R وS بالـ ibuprofen' }, { s: 'org', ch: 'alcohols', l: 'حموضة الفينول والكربوكسيل' }, { s: 'org2', ch: 'acids', l: 'حموضة الكربوكسيل' }], t: 'مضادات الالتهاب (NSAIDs)', en: 'NSAIDs', sl: [294, 301], mols: ['aspirin', 'salicylic-acid', 'celecoxib', 'paracetamol'],
+    id: 'nsaid', go: [{ s: 'org', ch: 'stereo', l: 'R وS بالـ ibuprofen' }, { s: 'org', ch: 'alcohols', l: 'حموضة الـ phenol والكربوكسيل' }, { s: 'org2', ch: 'acids', l: 'حموضة الكربوكسيل' }], t: 'مضادات الالتهاب (NSAIDs)', en: 'NSAIDs', sl: [294, 301], mols: ['aspirin', 'salicylic-acid', 'celecoxib', 'paracetamol'],
     secs: [
       { h: 'نظرة عامة', sl: [296, 301], pts: [
         'NSAIDs (منها aspirin وacetaminophen) بتثبّط **COX-1** (دائم: المعدة والكلية والصفائح) و**COX-2** (بيتحفّز بالالتهاب)، فبتقلل البروستاغلاندينات.',
