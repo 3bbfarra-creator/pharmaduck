@@ -374,16 +374,15 @@ const PathoPage = () => {
 /* الكيمياء الدوائية (2026-12-01): 3D molecule viewer on a plain canvas (public/challenge/medchem.js) with its data (medchem-data.js,
    made by scripts/pack-molecules.py from PubChem SDF files). */
 /* 2026-12-01: medchem.js is one engine for both chemistry pages (window.pdChem.get('med' | 'org')); each page loads its own
-   data files first. الكيمياء العضوية = organic-notes.js + organic-past.js (+ organic-data.js once its molecules arrive). */
-const CHEM_V = '20261201l';
+   data files first. الكيمياء العضوية = organic-data.js (60 molecules) + organic-quiz.js + organic-notes.js + organic-past.js.
+   Each subject waits for its own files: medchem.js may already be there from the other page (it only builds once, see its guard). */
+const CHEM_V = '20261201m';
 const CHEM_FILES = {
   med: ['medchem-data', 'medchem-quiz', 'medchem-notes', 'medchem-past'],
-  org: ['organic-notes', 'organic-past']
+  org: ['organic-data', 'organic-quiz', 'organic-notes', 'organic-past']
 };
 const chemLoading = {};
 const loadChem = (id) => {
-  const ready = window.pdChem && window.pdChem.get(id);
-  if (ready) return Promise.resolve(ready);
   if (!chemLoading[id]) {
     chemLoading[id] = CHEM_FILES[id].concat(['medchem'])
       .reduce((p, f) => p.then(() => loadScript(`/challenge/${f}.js?v=${CHEM_V}`)), Promise.resolve())

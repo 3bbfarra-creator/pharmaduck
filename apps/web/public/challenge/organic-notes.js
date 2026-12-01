@@ -1,11 +1,11 @@
 /* PharmaDuck — الكيمياء العضوية الصيدلانية (1): ملخص الشرائح (2026-12-01)
    One entry per chapter of the course slides (Pharmaceutical Organic Chemistry 1, 2026, 246 slides). Everything is taken from
-   the slides; sl = slide range. **text** = bold. mols = molecules of the 3D section that belong to the chapter.
+   the slides; sl = slide range. **text** = bold. mols = molecules of the 3D section that belong to the chapter (ids from apps/web/molecules/organic/meta.json).
    go = links to the other subject: { s: 'med', ch: chapter id in medchem-notes.js, l: button text } (the medicinal chemistry
    notes link back here the same way, with s: 'org'). Chapter ids are also used by organic-past.js (field ch). */
 window.PD_ORG_NOTES = [
   {
-    id: 'alkanes', t: 'الألكانات', en: 'Alkanes', sl: [3, 33], mols: [],
+    id: 'alkanes', t: 'الألكانات', en: 'Alkanes', sl: [3, 33], mols: ['methane', 'ethane', 'propane', 'butane', 'isobutane'],
     secs: [
       { h: 'الخصائص', sl: [4], pts: [
         'الصيغة العامة **CnH2n+2**، وبنسميها كمان paraffin.',
@@ -35,7 +35,7 @@ window.PD_ORG_NOTES = [
     ]
   },
   {
-    id: 'cyclo', t: 'الألكانات الحلقية', en: 'Cycloalkanes', sl: [34, 50], mols: [],
+    id: 'cyclo', t: 'الألكانات الحلقية', en: 'Cycloalkanes', sl: [34, 50], mols: ['cyclopropane', 'cyclobutane', 'cyclopentane', 'cyclohexane', 'cholesterol'],
     go: [{ s: 'med', ch: 'pen', l: 'شدّ حلقة β-لاكتام بالبنسلينات' }, { s: 'med', ch: 'ceph', l: 'حلقة السيفالوسبورين السداسية' }],
     secs: [
       { h: 'التعريف والتسمية', sl: [34, 37], pts: [
@@ -57,7 +57,7 @@ window.PD_ORG_NOTES = [
     ]
   },
   {
-    id: 'alkenes', t: 'الألكينات', en: 'Alkenes', sl: [51, 86], mols: [],
+    id: 'alkenes', t: 'الألكينات', en: 'Alkenes', sl: [51, 86], mols: ['ethylene', 'propene', '1-butene', 'isobutylene', 'cis-2-butene', 'trans-2-butene', 'cyclopentene', 'cyclohexene', 'aspirin', 'thc', 'cocaine', 'mdma'],
     go: [{ s: 'med', ch: 'bli', l: 'رابطة Z بـ clavulanic acid' }],
     secs: [
       { h: 'الخصائص ودرجة عدم التشبع', sl: [53, 56], pts: [
@@ -98,7 +98,7 @@ window.PD_ORG_NOTES = [
     ]
   },
   {
-    id: 'alkynes', t: 'الألكاينات', en: 'Alkynes', sl: [87, 113], mols: [],
+    id: 'alkynes', t: 'الألكاينات', en: 'Alkynes', sl: [87, 113], mols: ['acetylene', 'propyne', 'propene', 'trans-2-butene', 'acetone'],
     secs: [
       { h: 'الخصائص والتسمية', sl: [88, 93], pts: [
         'الصيغة **CnH2n−2**، غير قطبية، طرفية (فيها C≡C–H) أو داخلية.',
@@ -128,7 +128,7 @@ window.PD_ORG_NOTES = [
     ]
   },
   {
-    id: 'alcohols', t: 'الكحولات والفينولات', en: 'Alcohols & phenols', sl: [114, 159], mols: [],
+    id: 'alcohols', t: 'الكحولات والفينولات', en: 'Alcohols & phenols', sl: [114, 159], mols: ['methanol', 'ethanol', 'isopropanol', 'tert-butanol', 'cyclohexanol', '1-methylcyclohexanol', 'phenol', '4-nitrophenol', 'p-cresol', 'glucose', 'cholesterol', 'acetone', 'acetic-acid'],
     go: [{ s: 'med', ch: 'prot', l: 'الـ OH بالماكروليدات وchloramphenicol' }],
     secs: [
       { h: 'التعريف والتصنيف', sl: [116, 122], pts: [
@@ -167,7 +167,7 @@ window.PD_ORG_NOTES = [
     ]
   },
   {
-    id: 'halides', t: 'هاليدات الألكيل', en: 'Alkyl halides', sl: [160, 188], mols: [],
+    id: 'halides', t: 'هاليدات الألكيل', en: 'Alkyl halides', sl: [160, 188], mols: ['chloroform', 'ccl4', 'bromocyclohexane', 'cyclohexene', 'isobutylene'],
     go: [{ s: 'med', ch: 'ceph', l: 'المجموعة المغادرة على C-3 بالسيفالوسبورينات' }],
     secs: [
       { h: 'التعريف والتسمية والتركيب', sl: [161, 165], pts: [
@@ -199,7 +199,7 @@ window.PD_ORG_NOTES = [
     ]
   },
   {
-    id: 'ethers', t: 'الإيثرات والإيبوكسيدات والثيولات والسلفيدات', en: 'Ethers, epoxides, thiols & sulfides', sl: [189, 211], mols: [],
+    id: 'ethers', t: 'الإيثرات والإيبوكسيدات والثيولات والسلفيدات', en: 'Ethers, epoxides, thiols & sulfides', sl: [189, 211], mols: ['diethyl-ether', 'thf', 'ethylene-oxide', '18-crown-6', 'ethanethiol', 'dimethyl-sulfide', 'dmso', 'ethylene', 'glucose'],
     go: [{ s: 'med', ch: 'bli', l: 'السلفون بـ sulbactam وtazobactam' }, { s: 'med', ch: 'sulfa', l: 'dapsone (سلفون)' }],
     secs: [
       { h: 'الإيثرات', sl: [189, 196], pts: [
@@ -225,7 +225,7 @@ window.PD_ORG_NOTES = [
     ]
   },
   {
-    id: 'stereo', t: 'الكيمياء الفراغية', en: 'Stereochemistry', sl: [212, 245], mols: [],
+    id: 'stereo', t: 'الكيمياء الفراغية', en: 'Stereochemistry', sl: [212, 245], mols: ['s-carvone', 'r-carvone', 'epinephrine', 'thalidomide', 'ibuprofen', 's-ibuprofen', 'l-alanine', 'd-alanine', 'l-lactic-acid', 'd-lactic-acid', 'l-tartaric-acid', 'meso-tartaric-acid', 'glucose', 'tryptophan', 'cis-2-butene', 'trans-2-butene'],
     go: [{ s: 'med', ch: 'pen', l: 'فراغية البنسلين 2S:5R:6R' }, { s: 'med', ch: 'synth', l: 'ofloxacin وlevofloxacin (racemate)' }, { s: 'med', ch: 'tb', l: 'ethambutol: dextro مقابل meso' }],
     secs: [
       { h: 'مقدمة وأهميتها بالأدوية', sl: [213, 221], pts: [

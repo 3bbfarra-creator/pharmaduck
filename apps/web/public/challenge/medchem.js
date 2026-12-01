@@ -500,7 +500,9 @@
     root.querySelectorAll('[data-sec]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.sec === sec)));
     const nav = $('#pdmcModes');
     if (sec === '3d') {
-      const modes = PAIRS.length || Object.keys(FEAT).length ? MODES : MODES.slice(0, 1);
+      const has = { explore: true, tap: tapBank().length > 0, diff: PAIRS.some((q) => q.k === 'diff'), pro: PAIRS.some((q) => q.k === 'pro') };
+      const modes = MODES.filter(([k]) => has[k]);   // 2026-12-01: only the modes that have questions (organic has no prodrug pairs)
+      if (!has[mode]) mode = 'explore';
       nav.hidden = false;
       nav.innerHTML = modes.map(([k, l]) => `<button type="button" data-mode="${k}" aria-pressed="${k === mode}">${l}</button>`).join('');
       if (mode === 'explore') renderExplore(); else startRound(mode);
@@ -524,7 +526,7 @@
     body().innerHTML = `
       <p class="pdmc-lead">لفّ الجزيء وكبّره، واضغط على أي ذرة. وإذا بدك تشوف جزء مهم، اضغط على اسمه تحت وبيضيء على الجزيء.</p>
       <div class="pdmc-fams" role="group" aria-label="العائلة">${fams.map(([k, l]) => `<button type="button" data-fam="${esc(k)}" aria-pressed="${k === fam}">${esc(l)}</button>`).join('')}</div>
-      <div class="pdmc-picker" id="pdmcPick" role="group" aria-label="اختار الدواء"></div>
+      <div class="pdmc-picker" id="pdmcPick" role="group" aria-label="${SID === 'org' ? 'اختار الجزيء' : 'اختار الدواء'}"></div>
       <div class="pdmc-stage" id="pdmcStage"><div class="pdmc-hint">اسحب للتدوير · اقرص للتكبير · اضغط على ذرة</div></div>
       <div class="pdmc-bar">
         <div class="pdmc-seg" role="group" aria-label="شكل العرض">${STYLES.map(([k, l]) => `<button type="button" data-style="${k}" aria-pressed="${k === P.style}">${l}</button>`).join('')}</div>
@@ -569,7 +571,7 @@
     const M = V.M;
     paintPick();
     const pids = partIds(m).filter((pid) => featFor(m, pid));
-    $('#pdmcParts').innerHTML = pids.length ? `<h3>أجزاء مهمة بهالدواء</h3><div class="pdmc-chips">${pids.map((pid) => `<button type="button" class="pdmc-chip" data-part="${pid}" aria-pressed="false">${esc(featFor(m, pid).l)}</button>`).join('')}</div>` : '';
+    $('#pdmcParts').innerHTML = pids.length ? `<h3>${SID === 'org' ? 'أجزاء مهمة بهالجزيء' : 'أجزاء مهمة بهالدواء'}</h3><div class="pdmc-chips">${pids.map((pid) => `<button type="button" class="pdmc-chip" data-part="${pid}" aria-pressed="false">${esc(featFor(m, pid).l)}</button>`).join('')}</div>` : '';
     $('#pdmcInfo').innerHTML = `<h2>${esc(m.ar)}<small dir="ltr">${esc(m.en)}</small></h2>
       <p class="pdmc-cls" dir="auto">${esc(m.cls)}</p>
       ${m.g ? '<figure class="pdmc-2d"><div id="pdmc2d"></div><small>التركيب 2D (مثل رسمة الامتحان). الجزء اللي بتختاره بيضوى هون كمان.</small></figure>' : ''}
