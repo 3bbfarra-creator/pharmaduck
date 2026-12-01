@@ -378,16 +378,16 @@ const PathoPage = () => {
    Each subject waits for its own files: medchem.js may already be there from the other page (it only builds once, see its guard).
    2026-12-01: organic chemistry is two pages, /organic/1 and /organic/2 (organic2-data.js 61 molecules + organic2-quiz.js + organic2-notes.js + organic2-past.js);
    /organic is the chooser between them (OrganicHub). */
-const CHEM_V = '20261201o';
+const CHEM_V = '20261201p';
 const CHEM_FILES = {
-  med: ['medchem-data', 'medchem-quiz', 'medchem-notes', 'medchem-past'],
-  org: ['organic-data', 'organic-quiz', 'organic-notes', 'organic-past'],
+  med: ['medchem-data', 'medchem-quiz', 'medchem-notes', 'medchem-past', 'medchem-train'],
+  org: ['organic-data', 'organic-quiz', 'organic-notes', 'organic-past', 'organic-train'],
   org2: ['organic2-data', 'organic2-quiz', 'organic2-notes', 'organic2-past']
 };
 const chemLoading = {};
 const loadChem = (id) => {
   if (!chemLoading[id]) {
-    chemLoading[id] = CHEM_FILES[id].concat(['medchem'])
+    chemLoading[id] = CHEM_FILES[id].concat(['chem-bridge', 'chem-train', 'medchem'])   // chem-train.js before the engine: it adds the «تدريب» tab
       .reduce((p, f) => p.then(() => loadScript(`/challenge/${f}.js?v=${CHEM_V}`)), Promise.resolve())
       .then(() => window.pdChem.get(id))
       .catch((e) => { chemLoading[id] = null; throw e; });

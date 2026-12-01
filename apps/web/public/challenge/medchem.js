@@ -142,7 +142,7 @@
       const base = (Math.min(W, H) * 0.5) / (fit + 1.2) * V.zoom;
       const r = V.rot, cx = W / 2, cy = H / 2;
       const hl = V.hl && V.hl.size ? V.hl : null;
-      const vis = (i) => sh || !isH[i];
+      const vis = (i) => sh || !isH[i] || (V.keepH && V.keepH.has(i));   // keepH: hydrogens shown even when H is off (the R/S trainer)
       for (let i = 0; i < n; i++) {
         const x = xyz[i * 3], y = xyz[i * 3 + 1], z = xyz[i * 3 + 2];
         px[i] = r[0] * x + r[1] * y + r[2] * z; py[i] = r[3] * x + r[4] * y + r[5] * z; pz[i] = r[6] * x + r[7] * y + r[8] * z;
@@ -198,6 +198,15 @@
         ctx.fillStyle = 'rgba(6,17,12,.88)'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(sx[sel] - tw / 2, ly - 11, tw, 22, 11) : ctx.rect(sx[sel] - tw / 2, ly - 11, tw, 22); ctx.fill();
         ctx.fillStyle = '#e8f5ee'; ctx.fillText(label, sx[sel], ly);
       }
+      if (V.labels) {   // small numbered tags next to atoms (the CIP priorities in the R/S trainer)
+        ctx.font = '700 13px system-ui, sans-serif'; ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
+        for (const k of Object.keys(V.labels)) {
+          const i = +k; if (!vis(i)) continue;
+          const rad = Math.max(2, sr[i]), lx = sx[i] + rad * 0.75 + 9, ly = sy[i] - rad * 0.75 - 9;
+          ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(lx, ly, 10, 0, 6.2832); ctx.fill();
+          ctx.fillStyle = '#06110c'; ctx.fillText(V.labels[k], lx, ly + 0.5);
+        }
+      }
     }
 
     function frame(ts) {
@@ -219,7 +228,7 @@
       const rc = canvas.getBoundingClientRect(), x = clientX - rc.left, y = clientY - rc.top;
       let best = -1, bd = 1e9;
       for (let i = 0; i < M.n; i++) {
-        if (!showH() && M.isH[i]) continue;
+        if (!showH() && M.isH[i] && !(V.keepH && V.keepH.has(i))) continue;
         const d = Math.hypot(sx[i] - x, sy[i] - y), lim = Math.max(sr[i], 16);
         if (d <= lim && (d - pz[i] * 2 < bd)) { bd = d - pz[i] * 2; best = i; }
       }
@@ -270,6 +279,22 @@
     V.setHl = (set) => { V.hl = set && set.size ? set : null; draw(); };
     V.setSel = (i, bad) => { V.sel = i; V.bad = !!bad; draw(); };
     V.setRot = (rot, zoom) => { V.rot = rot; V.zoom = zoom; draw(); };
+    V.setLabels = (lab) => { V.labels = lab && Object.keys(lab).length ? lab : null; draw(); };
+    V.away = (c, a) => {   // turn the model so the bond c→a points straight away from the viewer (Rodrigues rotation)
+      const xyz = V.M.m.xyz, u = [0, 1, 2].map((k) => xyz[a * 3 + k] - xyz[c * 3 + k]), r = V.rot;
+      let w = [0, 1, 2].map((k) => r[k * 3] * u[0] + r[k * 3 + 1] * u[1] + r[k * 3 + 2] * u[2]);
+      const l = Math.hypot(w[0], w[1], w[2]) || 1; w = w.map((v) => v / l);
+      const t = [0, 0, -1], ax = [w[1] * t[2] - w[2] * t[1], w[2] * t[0] - w[0] * t[2], w[0] * t[1] - w[1] * t[0]];
+      const s = Math.hypot(ax[0], ax[1], ax[2]), cth = w[0] * t[0] + w[1] * t[1] + w[2] * t[2];
+      let K;
+      if (s < 1e-6) K = cth > 0 ? [1, 0, 0, 0, 1, 0, 0, 0, 1] : [1, 0, 0, 0, -1, 0, 0, 0, -1];
+      else {
+        const [x, y, z] = ax.map((v) => v / s), C1 = 1 - cth;
+        K = [cth + x * x * C1, x * y * C1 - z * s, x * z * C1 + y * s, y * x * C1 + z * s, cth + y * y * C1, y * z * C1 - x * s, z * x * C1 - y * s, z * y * C1 + x * s, cth + z * z * C1];
+      }
+      P.auto = false; root.querySelectorAll('[data-act=auto]').forEach((b) => b.setAttribute('aria-pressed', 'false'));
+      V.rot = ortho(mul(K, r)); draw(); moved();
+    };
     V.reset = () => { V.rot = V.M && V.M.flat ? FLAT : START; V.zoom = 1; V.sel = -1; V.bad = false; draw(); moved(); kick(); };
     V.draw = draw; V.kick = kick; V.resize = () => { size(); draw(); };
     V.destroy = () => { V.dead = true; if (raf) cancelAnimationFrame(raf); raf = 0; ptrs.clear(); if (ro) ro.disconnect(); canvas.remove(); viewers.delete(V); };
@@ -478,7 +503,7 @@
   const X_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
   const FLASK = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>';
   const formulaHtml = (f) => `<bdi dir="ltr">${esc(f).replace(/(\d+)/g, '<sub>$1</sub>')}</bdi>`;
-  const SECS = [['notes', 'الشرائح'], ['3d', '3D'], ['past', 'أسئلة سابقة']];
+  const SECS = [['notes', 'الشرائح'], ['3d', '3D'], ['past', 'أسئلة سابقة'], ['train', 'تدريب']];
   const MODES = [['explore', 'استكشف'], ['tap', 'اضغط على الجزء'], ['diff', 'فرق بالذرة'], ['pro', 'Prodrug؟']];
   const ROUND = { tap: 10, diff: 8, pro: 6 };
   const $ = (s) => root.querySelector(s);
@@ -495,7 +520,7 @@
   function render() {
     if (!MOLS.length && !NOTES.length) { root.innerHTML = `<header class="pdmc-top"><h1>${FLASK} ${C.title}</h1><button type="button" class="pdmc-btn" data-act="close" aria-label="إغلاق">${X_ICON}</button></header><div class="pdmc-wrap"><p class="pdmc-lead">ما قدرنا نحمّل البيانات. جرّب تعمل تحديث للصفحة.</p></div>`; return; }
     root.innerHTML = `<header class="pdmc-top"><h1>${FLASK} ${C.title}</h1><button type="button" class="pdmc-btn" data-act="close" aria-label="إغلاق">${X_ICON}</button></header>
-      <nav class="pdmc-secs" aria-label="الأقسام">${SECS.filter(([k]) => k !== '3d' || MOLS.length).map(([k, l]) => `<button type="button" data-sec="${k}" aria-pressed="${k === sec}">${l}</button>`).join('')}</nav>
+      <nav class="pdmc-secs" aria-label="الأقسام">${SECS.filter(([k]) => (k !== '3d' || MOLS.length) && (k !== 'train' || (T && T.has()))).map(([k, l]) => `<button type="button" data-sec="${k}" aria-pressed="${k === sec}">${l}</button>`).join('')}</nav>
       <nav class="pdmc-modes" id="pdmcModes" aria-label="أوضاع الـ 3D"></nav>
       <div class="pdmc-wrap" id="pdmcBody"></div>`;
     renderBody();
@@ -513,7 +538,7 @@
       if (mode === 'explore') renderExplore(); else startRound(mode);
     } else {
       nav.hidden = true; nav.innerHTML = '';
-      if (sec === 'notes') renderNotes(); else renderPast();
+      if (sec === 'notes') renderNotes(); else if (sec === 'train' && T) T.render(); else renderPast();
     }
     root.scrollTop = 0;
   }
@@ -778,6 +803,7 @@
     pq.answered = true;
     root.querySelectorAll('.pdmc-opt').forEach((b) => { const j = +b.dataset.popt; b.disabled = true; if (good.includes(j)) b.classList.add('ok'); else if (j === k) b.classList.add('no'); });
     if (ok) { pq.ok++; pq.streak++; pq.top = Math.max(pq.top, pq.streak); } else { pq.streak = 0; pq.wrong.push(q); }
+    if (T) T.mark(q, ok);   // a wrong answer goes to «أخطائي» (spaced review)
     const last = pq.i >= pq.qs.length - 1;
     const C = NOTES.find((c) => c.id === q.ch);
     $('#pdmcFb').innerHTML = `<div class="pdmc-fb ${ok ? 'ok' : 'no'}"><h3>${ok ? 'صح! 👏' : 'مش هيك'}</h3><p>${esc(q.why)}</p>
@@ -802,10 +828,17 @@
     root.scrollTop = 0;
   }
 
+  /* ---------- section 4: تدريب (chem-train.js: mistakes review, exam, R/S, bridge questions, …) ---------- */
+  const T = window.pdChemTrain ? window.pdChemTrain({
+    SID, C, G, MOLS, NOTES, PAST, esc, md, byId, prep, svg2d, shuffle, srcName, okSet, slTxt, goBox, reduced, createViewer, killViewers,
+    root, body, isOpen: () => isOpen, rerender: () => renderBody(), toNotes: (ch) => { noteCh = ch; setSec('notes'); }, to3d: (id) => setMode('explore', id)
+  }) : null;
+
   /* ---------- events ---------- */
   root.addEventListener('click', (e) => {
     const t = e.target.closest('button'); if (!t) return;
     const d = t.dataset;
+    if (T && T.click(t, d)) return undefined;
     if (d.sec) { if (d.sec === 'notes') noteCh = ''; if (d.sec === 'past' && pq && pq.done) pq = null; return setSec(d.sec); }
     if (d.ch) { noteCh = d.ch; return setSec('notes'); }
     if (d.go3d) return setMode('explore', d.go3d);
@@ -848,7 +881,7 @@
     lastFocus = document.activeElement;
     P.auto = !reduced(); mode = 'explore'; game = null; activePart = ''; pq = null;
     noteCh = NOTES.some((c) => c.id === opts.ch) ? opts.ch : '';
-    sec = opts.mol && MOLS.length ? '3d' : ['notes', '3d', 'past'].includes(opts.sec) && (opts.sec !== '3d' || MOLS.length) ? opts.sec : 'notes';
+    sec = opts.mol && MOLS.length ? '3d' : ['notes', '3d', 'past', 'train'].includes(opts.sec) && (opts.sec !== '3d' || MOLS.length) && (opts.sec !== 'train' || (T && T.has())) ? opts.sec : 'notes';
     wantMol = opts.mol || ''; fam = '';
     root.hidden = false; document.body.classList.add('pdmc-lock'); window.pdPause = true;
     render();

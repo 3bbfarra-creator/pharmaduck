@@ -746,6 +746,38 @@ def _cycle(g, r):
     return order
 
 
+def stereo(cid, syms, pts, bonds, g2):
+    """R/S of each stereocentre (scripts/cip.py, from the 3D model), kept only where the PubChem 2D drawing has a wedge at that
+    atom and its wedges give the same answer: a centre without wedges is undefined (racemic) in PubChem, and a disagreement means
+    one of the two records is wrong. Returns [[atom, 'R'|'S', p1, p2, p3, p4], ...] (p1 = highest priority)."""
+    from cip import rs
+    g = G(syms, bonds)
+    out = []
+    flat = [v for p in pts for v in p]
+    for c in rs(syms, flat, bonds, chiral_centres(g)):
+        if not g2:
+            continue
+        atoms2, bonds2, _ = g2
+        nh = sum(1 for s_ in syms if s_ != 'H')
+        pos = {}
+        for a, b, _o, st in bonds2:
+            if c[0] in (a, b):
+                j = b if a == c[0] else a
+                z = (1 if st == 1 else -1 if st == 6 else 0) if a == c[0] else 0
+                pos[j] = (atoms2[j][0] - atoms2[c[0]][0], atoms2[j][1] - atoms2[c[0]][1], z)
+        hs = [j for j in pos if j >= nh or atoms2[j][2] == 'H']
+        P = [pos.get(p) if p < nh else (pos[hs[0]] if hs else None) for p in c[2:]]
+        if None in P or not any(v[2] for v in P):
+            continue                                   # no wedge here: PubChem leaves this centre undefined
+        v = [[P[i][k] - P[3][k] for k in range(3)] for i in range(3)]
+        d = v[0][0] * (v[1][1] * v[2][2] - v[1][2] * v[2][1]) - v[0][1] * (v[1][0] * v[2][2] - v[1][2] * v[2][0]) + v[0][2] * (v[1][0] * v[2][1] - v[1][1] * v[2][0])
+        if ('R' if d < 0 else 'S') != c[1]:
+            print(f'R/S: CID {cid} atom {c[0] + 1}: the 3D model and the 2D drawing disagree, left out', file=sys.stderr)
+            continue
+        out.append(c)
+    return out
+
+
 def main():
     meta = json.load(open(os.path.join(SRC, 'meta.json'), encoding='utf-8'))
     d2 = read_2d()
@@ -784,6 +816,7 @@ def main():
             'b': [v for bd in bonds for v in bd],
             'p': org_parts(syms, bonds, ORG2) if ORG else parts(syms, bonds),
             **({'d2': 1} if info.get('d2') else {}),
+            **({'rs': r_s} if (r_s := ([] if info.get('d2') else stereo(cid, syms, pts, bonds, d2.get(cid)))) else {}),
             **({'g': drawing(d2[cid], syms)} if cid in d2 and drawing(d2[cid], syms) else {}),
         })
     no2d = [m['en'] for m in mols if 'g' not in m]
@@ -793,7 +826,8 @@ def main():
             '   apps/web/molecules/' + (SUB + '/' if ORG else '') + '*.sdf — do not edit by hand. Per molecule: el = element of each atom, xyz = x,y,z in Å (centred),\n'
             '   b = bond list a,b,order (atom numbers start at 0), r = farthest atom, f = formula, mw = molar mass,\n'
             '   p = key parts found from the bond graph: { part id: [ [atom numbers], ... ] } (labels in ' + ((SUB + '-quiz.js') if ORG else 'medchem-quiz.js') + '),\n'
-            '   g = 2D drawing { xy: x,y per heavy atom (bond length 1), w: wedge bonds a,b,1|6, q: charges atom,charge }, d2 = no 3D, the model is the drawing. */\n')
+            '   g = 2D drawing { xy: x,y per heavy atom (bond length 1), w: wedge bonds a,b,1|6, q: charges atom,charge }, d2 = no 3D, the model is the drawing,\n'
+            '   rs = R/S of the stereocentres [atom, R|S, priority 1..4 atoms] (scripts/cip.py, checked against the 2D wedges). */\n')
     with open(OUT, 'w', encoding='utf-8') as f:
         f.write(head + 'window.' + VAR + ' = ' + json.dumps(mols, ensure_ascii=False, separators=(',', ':')) + ';\n')
     print(f'{len(mols)} molecule(s) -> {os.path.relpath(OUT)} ({os.path.getsize(OUT)} bytes)')
