@@ -1,11 +1,13 @@
 // Checks the «تدريب» data: bridge questions (chem-bridge.js), the R/S trainer lists (*-train.js) and the R/S values in the
-// data files, and that every past question has its own review key (pdchem_review). Run: node scripts/check-train.mjs
+// data files, that every past question has its own review key (pdchem_review), and (2026-12-01) the reaction map, «حوّل الجزيء»
+// problems and mechanisms of organic-train.js / organic2-train.js (made by scripts/pack-train.py, which checks the chemistry with
+// RDKit; here: links, chapters, drawings, arrow atoms). Run: node scripts/check-train.mjs
 import fs from 'node:fs';
 import vm from 'node:vm';
 const dir = new URL('../apps/web/public/challenge/', import.meta.url).pathname;
 const w = {};
 for (const f of ['medchem-notes.js', 'medchem-past.js', 'medchem-data.js', 'medchem-train.js', 'organic-notes.js', 'organic-past.js', 'organic-data.js', 'organic-train.js',
-  'organic2-notes.js', 'organic2-past.js', 'organic2-data.js', 'chem-bridge.js']) vm.runInNewContext(fs.readFileSync(dir + f, 'utf8'), { window: w });
+  'organic2-notes.js', 'organic2-past.js', 'organic2-data.js', 'organic2-train.js', 'chem-bridge.js']) vm.runInNewContext(fs.readFileSync(dir + f, 'utf8'), { window: w });
 let bad = 0; const err = (m) => { bad++; console.log('ERROR', m); };
 const S = { med: 'MED', org: 'ORG', org2: 'ORG2' };
 const chs = (s) => new Set(w[`PD_${S[s]}_NOTES`].map((c) => c.id));
@@ -47,6 +49,39 @@ const rsOf = (s, id) => w[`PD_${S[s]}_MOLS`].find((m) => m.id === id).rs.map((c)
 for (const [s, id, want] of [['med', 'benzylpenicillin', 'RRS'], ['med', 'cefalexin', 'RRR'], ['med', 'levofloxacin', 'S'], ['med', 'ethambutol', 'SS'], ['med', 'chloramphenicol', 'RR'],
   ['org', 'l-alanine', 'S'], ['org', 'd-lactic-acid', 'R'], ['org', 'l-tartaric-acid', 'RR'], ['org', 'meso-tartaric-acid', 'RS'], ['org', 's-carvone', 'S'], ['org', 'cholesterol', 'RRRRSSSS']]) {
   if (rsOf(s, id) !== want) err(`${s} ${id}: R/S ${rsOf(s, id)}, expected ${want}`);
+}
+
+// reaction map, problems, mechanisms
+for (const s of ['org', 'org2']) {
+  const T = w[`PD_${S[s]}_TRAIN`], C = chs(s), N = new Map(T.nodes.map((n) => [n.id, n])), E = new Map(T.edges.map((e) => [e.id, e]));
+  const M = new Map(T.mechs.map((m) => [m.id, m]));
+  if (N.size !== T.nodes.length || E.size !== T.edges.length || M.size !== T.mechs.length) err(`${s}: repeated id`);
+  const mol = (id, where) => { const m = T.mols[id]; if (!m || !m.g || !m.d2) err(`${s} ${where}: no drawing ${id}`); return m; };
+  for (const n of T.nodes) { if (!C.has(n.ch)) err(`${s} node ${n.id}: unknown chapter ${n.ch}`); mol(n.mol, n.id); }
+  for (const e of T.edges) {
+    if (!N.has(e.a) || !N.has(e.b)) err(`${s} edge ${e.id}: unknown molecule`);
+    if (!C.has(e.ch)) err(`${s} edge ${e.id}: unknown chapter ${e.ch}`);
+    if (e.m && !M.has(e.m)) err(`${s} edge ${e.id}: unknown mechanism ${e.m}`);
+    if (!e.r || !e.t) err(`${s} edge ${e.id}: no reagent or note`);
+  }
+  if (new Set(T.edges.map((e) => e.ch)).size < 3) err(`${s}: map covers fewer than 3 chapters`);
+  for (const p of T.probs) {
+    let at = p.a;
+    for (const id of p.s) { const e = E.get(id); if (!e) { err(`${s} ${p.id}: unknown step ${id}`); break; } if (e.a !== at) err(`${s} ${p.id}: step ${id} starts at ${e.a}, not ${at}`); at = e.b; }
+    if (at !== p.b) err(`${s} ${p.id}: ends at ${at}, not ${p.b}`);
+  }
+  for (const m of T.mechs) {
+    if (!C.has(m.ch)) err(`${s} mech ${m.id}: unknown chapter ${m.ch}`);
+    m.steps.forEach((st, i) => {
+      const d = mol(st.mol, m.id), nh = d.g.xy.length / 2;
+      for (const a of st.ar) {
+        if (a.length !== 5) err(`${s} ${m.id} step ${i + 1}: bad arrow`);
+        if (a.slice(0, 4).some((x) => x < -1 || x >= nh) || a[0] < 0 || a[2] < 0) err(`${s} ${m.id} step ${i + 1}: arrow atom not drawn`);
+      }
+      if (!st.ar.length && i < m.steps.length - 1) err(`${s} ${m.id} step ${i + 1}: no arrows before the last step`);
+    });
+  }
+  console.log(`${s}: ${T.nodes.length} molecules, ${T.edges.length} reactions, ${T.probs.length} problems, ${T.mechs.length} mechanisms`);
 }
 
 // review keys: src + number must be unique per subject (also against the bridge ids, which use the prefix b)

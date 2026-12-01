@@ -2,7 +2,11 @@
    window.pdChemTrain(ctx) once per subject and shows the tab when has() is true. Cards:
    أخطائي (spaced review 1 / 3 / 7 days) · امتحان تجريبي (20 or 40 questions, one minute each) · R أو S؟ (3D, CIP priorities)
    · أسئلة الجسر (a medicinal-chemistry fact answered with organic chemistry, chem-bridge.js) · اسأل الدكتور («بحاجة تأكيد» list).
-   Data: window.PD_<SUBJ>_TRAIN = { rs: [molecule ids for the R/S trainer] } (medchem-train.js…), window.PD_CHEM_BRIDGE.
+   2026-12-01, organic pages: خريطة التفاعلات (molecule → its reactions, both ways) · شو الكاشف؟ (pick the reagent of a reaction) ·
+   حوّل الجزيء (multi-step synthesis, one reagent per step) · الآليات خطوة بخطوة (curly electron arrows, svg2d ea), also linked from
+   the chapter notes (mechsFor).
+   Data: window.PD_<SUBJ>_TRAIN = { rs: [molecule ids for the R/S trainer], nodes, edges, probs, mechs, mols } (medchem-train.js;
+   organic-train.js and organic2-train.js are made by scripts/pack-train.py), window.PD_CHEM_BRIDGE.
    Storage: one new key, pdchem_review = { "<subject>|<question key>": [box 1-3, due day] }. */
 (() => {
   if (window.pdChemTrain) return;
@@ -13,7 +17,18 @@
   const CSS = `.pdmc-opt[aria-pressed=true]{border-color:var(--pd-accent);background:var(--pd-glass-2);font-weight:600}
   .pdtr-d{padding:10px 0;border-top:1px solid var(--pd-line);display:flex;flex-direction:column;gap:6px;line-height:1.7}
   .pdtr-d summary{cursor:pointer;font-weight:600;min-height:32px}
-  .pdtr-d p{font-size:14px}`;
+  .pdtr-d p{font-size:14px}
+  .pdtr-rx{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px}
+  .pdtr-rx .pdmc-2d svg{max-height:clamp(120px,24vh,200px)}
+  .pdtr-ar{display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--pd-muted);font-size:13px;text-align:center;max-width:110px}
+  .pdtr-ar b{font-size:22px;line-height:1;color:inherit}
+  .pdtr-list{display:grid;gap:8px}
+  .pdmc-opt.pdtr-row{direction:rtl;text-align:start;display:flex;flex-direction:column;gap:2px}
+  .pdtr-row small{color:var(--pd-faint);font-size:13px}
+  .pdtr-step{text-align:center;color:var(--pd-muted);font-size:14px;line-height:1.6;padding:4px 0}
+  .pdtr-step b{display:block;font-size:20px;line-height:1}
+  .pdtr-sch .pdmc-2d svg{max-height:clamp(90px,16vh,140px)}
+  .pdtr-one .pdmc-2d svg{max-height:clamp(140px,26vh,220px)}`;
   let cssDone = false;
 
   function loadR() { try { return JSON.parse(localStorage.getItem(RKEY)) || {}; } catch (e) { return {}; } }
@@ -39,6 +54,23 @@
     (TR.rs || []).forEach((id) => { const m = X.byId(id); if (m && m.rs) m.rs.forEach((c) => rsList.push([m, c])); });
     const ASK = X.PAST.filter((q) => q.chk).concat(BQ.filter((q) => q.chk));
 
+    /* reaction map, reagents, synthesis, mechanisms (organic pages) */
+    const NODES = TR.nodes || [], EDGES = TR.edges || [], PROBS = TR.probs || [], MECHS = TR.mechs || [], TM = TR.mols || {};
+    const node = (id) => NODES.find((n) => n.id === id) || { ar: id, en: '' };
+    const edge = (id) => EDGES.find((e) => e.id === id);
+    const mechOf = (id) => MECHS.find((m) => m.id === id);
+    const fig = (mid, cap, ar) => { const m = TM[mid]; return m ? `<figure class="pdmc-2d" role="img" aria-label="${esc(cap)}">${X.svg2d(X.prep(m), null, ar)}<small>${esc(cap)}</small></figure>` : ''; };
+    const nfig = (id) => fig(node(id).mol, node(id).ar);
+    const rx = (a, mid, b) => `<div class="pdtr-rx">${nfig(a)}<div class="pdtr-ar">${mid}<b aria-hidden="true">←</b></div>${b ? nfig(b) : '<div class="pdtr-ar"><b>؟</b></div>'}</div>`;
+    const rtxt = (r) => `<bdi dir="ltr">${esc(r)}</bdi>`;
+    const mechBtn = (id, label) => (mechOf(id) ? `<button type="button" class="pdmc-chip" data-trmech="${esc(id)}">${label || 'شوف الآلية خطوة بخطوة'}</button>` : '');
+    function distTo(t) {   // steps from every molecule to t on the map
+      const d = { [t]: 0 }, q = [t];
+      while (q.length) { const x = q.shift(); EDGES.forEach((e) => { if (e.b === x && d[e.a] === undefined) { d[e.a] = d[x] + 1; q.push(e.a); } }); }
+      return d;
+    }
+    let mapAt = '';
+
     let view = '', run = null, tick = 0;   // view: '' (cards) | rev | exam | rs | br | ask
 
     /* ---------- spaced review ---------- */
@@ -58,6 +90,10 @@
         <div class="pdmc-chs">
           ${card('rev', 'مراجعة', 'أخطائي', all.length ? 'الأسئلة اللي غلطت فيها، بمواعيد مراجعة' : 'لسا ما في أخطاء. حلّ أسئلة وبتبين هون', all.length ? [`${due} مستحق اليوم`, `${all.length} بالقائمة`] : null)}
           ${card('exam', 'امتحان', 'امتحان تجريبي', 'أسئلة عشوائية من كل الفصول، دقيقة لكل سؤال، والنتيجة بتطلع بالآخر', [X.PAST.length >= 40 ? '20 أو 40 سؤال' : '20 سؤال'])}
+          ${NODES.length ? card('map', 'خريطة', 'خريطة التفاعلات', 'كل جزيء: شو بيتحول لإله وبأي كاشف، ومن وين بيجي', [`${NODES.length} جزيء`, `${EDGES.length} تفاعل`]) : ''}
+          ${EDGES.length ? card('rq', 'كواشف', 'شو الكاشف؟', 'بتشوف المادة الأولية والناتج، وبتختار الكاشف', ['8 أسئلة']) : ''}
+          ${PROBS.length ? card('cv', 'تحضير', 'حوّل الجزيء', 'من جزيء لجزيء بأكثر من خطوة، كاشف لكل خطوة', [`${PROBS.length} مسألة`]) : ''}
+          ${MECHS.length ? card('mc', 'آليات', 'الآليات خطوة بخطوة', 'أسهم الإلكترونات بكل خطوة، مع شرح قصير', [`${MECHS.length} آليات`]) : ''}
           ${rsList.length ? card('rs', '3D', 'R أو S؟', 'لفّ الجزيء وحدد شكل المركز الكيرالي', [`${rsList.length} مركز كيرالي`]) : ''}
           ${BQ.length ? card('br', 'ربط', SID === 'med' ? 'أسئلة الجسر' : 'أسئلة الجسر مع الطبية', SID === 'med' ? 'سؤال من الطبية جوابه من العضوية' : 'وين بتستخدم هالفصل بالكيمياء الطبية', [`${BQ.length} سؤال`]) : ''}
           ${ASK.length ? card('ask', 'للدكتور', 'اسأل الدكتور', 'الأسئلة اللي جوابها بحاجة تأكيد، جاهزة للنسخ', [`${ASK.length} سؤال`]) : ''}
@@ -103,7 +139,7 @@
       const n = run.qs.length;
       X.body().innerHTML = `<div class="pdmc-end"><div class="big"><bdi dir="ltr">${run.ok} / ${n}</bdi></div>
         <p>${run.ok === n ? 'كلها صح 🏆' : run.kind === 'rev' ? 'الغلط رجع لأول القائمة، بيرجعلك بكرا' : 'الأسئلة اللي غلطت فيها انضافت لـ «أخطائي»'}</p>
-        <div class="row">${run.kind === 'br' || run.kind === 'rs' ? `<button type="button" class="pdmc-btn main" data-tr="${run.kind}">جولة جديدة</button>` : ''}<button type="button" class="pdmc-btn" data-tract="cards">كل التمارين</button></div></div>`;
+        <div class="row">${run.kind === 'br' || run.kind === 'rs' || run.kind === 'rq' ? `<button type="button" class="pdmc-btn main" data-tr="${run.kind}">جولة جديدة</button>` : ''}<button type="button" class="pdmc-btn" data-tract="cards">كل التمارين</button></div></div>`;
       run = null;
     }
 
@@ -203,6 +239,129 @@
         <div class="row"><button type="button" class="pdmc-btn main" data-tract="rsnext">${run.i >= run.qs.length - 1 ? 'شوف النتيجة' : 'التالي'}</button></div></div>`;
     }
 
+    /* ---------- خريطة التفاعلات ---------- */
+    function drawMap() {
+      if (!mapAt) {
+        const chs = [...new Set(NODES.map((n) => n.ch))];
+        X.body().innerHTML = `${back}<p class="pdmc-lead">اختار جزيء وبتشوف كل التفاعلات اللي بتطلع منه (بأي كاشف وشو الناتج)، والتفاعلات اللي بتعطيه. اضغط على أي ناتج وبتنتقل لإله.</p>
+          ${chs.map((c) => `<section class="pdmc-sec"><h3>${esc(chName(c))}</h3><div class="pdmc-chips">${NODES.filter((n) => n.ch === c).map((n) => `<button type="button" class="pdmc-chip" data-trnode="${esc(n.id)}">${esc(n.ar)}</button>`).join('')}</div></section>`).join('')}`;
+        return;
+      }
+      const n = node(mapAt), out = EDGES.filter((e) => e.a === mapAt), inn = EDGES.filter((e) => e.b === mapAt);
+      const row = (e, to) => `<button type="button" class="pdmc-opt pdtr-row" data-trnode="${esc(to)}"><span>${rtxt(e.r)} ← ${esc(node(to).ar)}</span><small>${esc(e.t)}</small></button>${e.m ? mechBtn(e.m) : ''}`;
+      X.body().innerHTML = `<div class="pdmc-row"><button type="button" class="pdmc-tg" data-tract="cards">كل التمارين</button><button type="button" class="pdmc-tg" data-trnode="">كل الجزيئات</button></div>
+        <div class="pdmc-q"><p>${esc(chName(n.ch))}</p><h2>${esc(n.ar)} <small><bdi dir="ltr">${esc(n.en)}</bdi></small></h2></div>
+        <div class="pdtr-one">${nfig(mapAt)}</div>
+        ${out.length ? `<section class="pdmc-sec"><h3>بيتحول لـ (${out.length})</h3><div class="pdtr-list">${out.map((e) => row(e, e.b)).join('')}</div></section>` : ''}
+        ${inn.length ? `<section class="pdmc-sec"><h3>بنحضّره من (${inn.length})</h3><div class="pdtr-list">${inn.map((e) => row(e, e.a)).join('')}</div></section>` : ''}
+        <div class="pdmc-row"><button type="button" class="pdmc-btn" data-trch="${esc(n.ch)}">افتح ملخص الفصل</button></div>`;
+    }
+
+    /* ---------- شو الكاشف؟ ---------- */
+    const RQ_N = 8;
+    function reagentOpts(e, pool, n) {   // the right reagent + wrong ones (never another reagent that does the same change)
+      const same = new Set(EDGES.filter((x) => x.a === e.a && x.b === e.b).map((x) => x.r)), seen = new Set(same), out = [];
+      for (const x of pool) if (!seen.has(x.r)) { seen.add(x.r); out.push(x); }
+      return shuffle([e].concat(out.slice(0, n)));
+    }
+    function startRq() {
+      const qs = shuffle(EDGES).slice(0, RQ_N).map((e) => ({ e, o: reagentOpts(e, shuffle(EDGES.filter((x) => x.ch === e.ch)).concat(shuffle(EDGES)), 3) }));
+      run = { kind: 'rq', qs, i: 0, ok: 0, answered: false }; view = 'rq'; draw();
+    }
+    function drawRq() {
+      if (run.i >= run.qs.length) return endRun();
+      const { e, o } = run.qs[run.i];
+      X.body().innerHTML = `${back}${prog(run.i, run.qs.length, run.ok)}<div class="pdmc-q"><p>${esc(chName(e.ch))}</p><h2>شو الكاشف؟</h2></div>
+        ${rx(e.a, '', e.b)}
+        <div class="pdmc-opts">${o.map((x, k) => `<button type="button" class="pdmc-opt" data-trrq="${k}">${rtxt(x.r)}</button>`).join('')}</div><div id="pdtrFb" aria-live="polite"></div>`;
+      run.answered = false;
+    }
+    function answerRq(k) {
+      if (run.answered) return;
+      const { e, o } = run.qs[run.i], ok = o[k].r === e.r || EDGES.some((x) => x.a === e.a && x.b === e.b && x.r === o[k].r);
+      run.answered = true; if (ok) run.ok++;
+      X.root.querySelectorAll('[data-trrq]').forEach((b) => { const j = +b.dataset.trrq; b.disabled = true; if (o[j].r === e.r) b.classList.add('ok'); else if (j === k) b.classList.add('no'); });
+      const w = o[k];
+      X.root.querySelector('#pdtrFb').innerHTML = `<div class="pdmc-fb ${ok ? 'ok' : 'no'}"><h3>${ok ? 'صح! 👏' : 'مش هيك'}</h3><p>${rtxt(e.r)}: ${esc(e.t)}</p>
+        ${ok ? '' : `<p>${rtxt(w.r)} بنستعمله مع ${esc(node(w.a).ar)} ← ${esc(node(w.b).ar)}.</p>`}
+        <div class="row"><button type="button" class="pdmc-btn main" data-tract="rqnext">${run.i >= run.qs.length - 1 ? 'شوف النتيجة' : 'التالي'}</button>${e.m ? mechBtn(e.m) : ''}<button type="button" class="pdmc-btn" data-trnode="${esc(e.a)}" data-trgo="1">افتحه بالخريطة</button></div></div>`;
+      const nb = X.root.querySelector('[data-tract=rqnext]'); nb && nb.focus({ preventScroll: true });
+      nb && nb.scrollIntoView({ block: 'nearest', behavior: X.reduced() ? 'auto' : 'smooth' });
+    }
+
+    /* ---------- حوّل الجزيء ---------- */
+    function drawCvMenu() {
+      X.body().innerHTML = `${back}<p class="pdmc-lead">بتبدأ من جزيء وبدك توصل لجزيء تاني. بكل خطوة بتختار الكاشف، والجزيء بيتغير قدامك. الترتيب مهم.</p>
+        <div class="pdtr-list">${PROBS.map((p) => `<button type="button" class="pdmc-opt pdtr-row" data-trcv="${esc(p.id)}"><span>${esc(p.t)}</span><small>${p.s.length} خطوات</small></button>`).join('')}</div>`;
+    }
+    function startCv(id) {
+      const p = PROBS.find((x) => x.id === id); if (!p) return;
+      run = { kind: 'cv', p, at: p.a, k: 0, miss: 0, path: [], fb: '' }; view = 'cv'; cvOpts(); draw();
+    }
+    function cvOpts() {
+      const e = edge(run.p.s[run.k]), d = distTo(run.p.b);
+      // wrong choices: reagents of this molecule that lead nowhere near the target, then reagents of the same chapter, then any
+      const bad = new Set(EDGES.filter((x) => x.a === run.at && x.id !== e.id && d[x.b] !== undefined).map((x) => x.r));
+      const pool = shuffle(EDGES.filter((x) => x.a === run.at)).concat(shuffle(EDGES.filter((x) => x.ch === e.ch)), shuffle(EDGES)).filter((x) => !bad.has(x.r));
+      run.opts = reagentOpts(e, pool, 3); run.tried = new Set();
+    }
+    function drawCv() {
+      const { p } = run, done = run.k >= p.s.length;
+      const scheme = () => `<div class="pdtr-sch">${[nfig(p.a)].concat(run.path.map((e) => `<p class="pdtr-step"><b aria-hidden="true">↓</b>${rtxt(e.r)}<br><small>${esc(e.t)}</small></p>${nfig(e.b)}`)).join('')}</div>`;
+      if (done) {
+        X.body().innerHTML = `<div class="pdmc-row"><button type="button" class="pdmc-tg" data-tr="cv">كل المسائل</button></div>
+          <div class="pdmc-end"><div class="big">✓</div><p>${run.miss ? `وصلت، مع ${run.miss} ${run.miss === 1 ? 'غلطة' : 'غلطات'} بالطريق` : 'وصلت بدون ولا غلطة 🏆'}</p></div>
+          <div class="pdmc-q"><p>الطريق كامل</p><h2>${esc(p.t)}</h2></div>${scheme()}
+          <div class="pdmc-row">${(() => { const nx = PROBS[(PROBS.indexOf(p) + 1) % PROBS.length]; return `<button type="button" class="pdmc-btn main" data-trcv="${esc(nx.id)}">المسألة التالية</button>`; })()}<button type="button" class="pdmc-btn" data-tr="cv">كل المسائل</button></div>`;
+        X.root.scrollTop = 0; return;
+      }
+      X.body().innerHTML = `<div class="pdmc-row"><button type="button" class="pdmc-tg" data-tr="cv">كل المسائل</button></div>
+        <div class="pdmc-q"><p>حوّل الجزيء · خطوة ${run.k + 1} من ${p.s.length}</p><h2>${esc(p.t)}</h2></div>
+        <div class="pdtr-rx">${nfig(run.at)}<div class="pdtr-ar">${p.s.length - run.k} ${p.s.length - run.k === 1 ? 'خطوة' : 'خطوات'}<b aria-hidden="true">←</b></div>${nfig(p.b)}</div>
+        ${run.fb}
+        <p class="pdmc-lead">شو الكاشف اللي بتستعمله هلأ على ${esc(node(run.at).ar)}؟</p>
+        <div class="pdmc-opts">${run.opts.map((x, k) => `<button type="button" class="pdmc-opt${run.tried.has(k) ? ' no' : ''}" data-trcvo="${k}" ${run.tried.has(k) ? 'disabled' : ''}>${rtxt(x.r)}</button>`).join('')}</div>
+        ${run.path.length ? `<details class="pdtr-d"><summary>الطريق لهلأ (${run.path.length})</summary>${scheme()}</details>` : ''}`;
+    }
+    function answerCv(k) {
+      const e = edge(run.p.s[run.k]), x = run.opts[k];
+      if (x.r === e.r) {
+        run.path.push(e); run.at = e.b; run.k++;
+        run.fb = `<div class="pdmc-fb ok"><p>✓ ${rtxt(e.r)}: ${esc(e.t)}</p>${e.m ? `<div class="row">${mechBtn(e.m)}</div>` : ''}</div>`;
+        if (run.k < run.p.s.length) cvOpts();
+      } else {
+        run.miss++; run.tried.add(k);
+        run.fb = `<div class="pdmc-fb no"><p>${x.a === run.at ? `${rtxt(x.r)} بيعطي ${esc(node(x.b).ar)} (${esc(x.t)})، وما بيوصلك للهدف بهالطريق.` : `${rtxt(x.r)} مش لهالخطوة: بنستعمله مع ${esc(node(x.a).ar)} ← ${esc(node(x.b).ar)}.`} جرّب كمان.</p></div>`;
+      }
+      drawCv();
+    }
+
+    /* ---------- الآليات خطوة بخطوة ---------- */
+    function drawMcMenu() {
+      const chs = [...new Set(MECHS.map((m) => m.ch))];
+      X.body().innerHTML = `${back}<p class="pdmc-lead">كل خطوة بتبين فيها الأسهم الحمرا: السهم بيبدأ من زوج الإلكترونات (زوج حر أو رابطة) وبيوصل للمكان اللي رايحة عليه الإلكترونات.</p>
+        ${chs.map((c) => `<section class="pdmc-sec"><h3>${esc(chName(c))}</h3><div class="pdtr-list">${MECHS.filter((m) => m.ch === c).map((m) => `<button type="button" class="pdmc-opt pdtr-row" data-trmech="${esc(m.id)}"><span>${esc(m.t)}</span><small>${m.steps.length} خطوات</small></button>`).join('')}</div></section>`).join('')}`;
+    }
+    function drawMc() {
+      const { m, i } = run, st = m.steps[i], last = i >= m.steps.length - 1;
+      X.body().innerHTML = `<div class="pdmc-row"><button type="button" class="pdmc-tg" data-tr="mc">كل الآليات</button></div>
+        <div class="pdmc-q"><p>${esc(chName(m.ch))} · خطوة ${i + 1} من ${m.steps.length}</p><h2>${esc(m.t)}</h2></div>
+        <div class="pdmc-prog"><div class="trk"><i style="width:${((i + 1) / m.steps.length) * 100}%"></i></div></div>
+        ${fig(st.mol, st.t, st.ar)}
+        <div class="pdmc-row"><button type="button" class="pdmc-tg" data-tract="mprev" ${i ? '' : 'disabled'}>السابق</button>
+          ${last ? `<button type="button" class="pdmc-btn main" data-tr="mc">آلية تانية</button><button type="button" class="pdmc-btn" data-trch="${esc(m.ch)}">افتح ملخص الفصل</button>` : '<button type="button" class="pdmc-btn main" data-tract="mnext">الخطوة التالية</button>'}</div>`;
+    }
+    function openMech(id) {
+      const m = mechOf(id); if (!m) return;
+      run = { kind: 'mc', m, i: 0 }; view = 'mc';
+      if (X.toTrain) X.toTrain(); else draw();
+      X.root.scrollTop = 0;
+    }
+    const mechsFor = (ch) => {   // buttons under a chapter summary
+      const ms = MECHS.filter((m) => m.ch === ch);
+      return ms.length ? `<section class="pdmc-sec"><h3>الآليات خطوة بخطوة</h3><div class="pdmc-chips">${ms.map((m) => mechBtn(m.id, m.t)).join('')}</div></section>` : '';
+    };
+
     /* ---------- اسأل الدكتور ---------- */
     const askTxt = (q) => {
       const opts = q.o.map((o, k) => (q.o.length > 2 ? String.fromCharCode(97 + k) + '. ' : '') + o).join('\n');
@@ -233,6 +392,10 @@
       if (view === 'rs' && run && run.kind === 'rs') return run.answered ? (run.i++, drawRS()) : drawRS();
       if (view === 'br' && run && run.kind === 'br') return run.answered ? nextRun() : drawRun();
       if (view === 'ask') return drawAsk();
+      if (view === 'map') return drawMap();
+      if (view === 'rq' && run && run.kind === 'rq') return run.answered ? (run.i++, drawRq()) : drawRq();
+      if (view === 'cv') return run && run.kind === 'cv' ? drawCv() : drawCvMenu();
+      if (view === 'mc') return run && run.kind === 'mc' ? drawMc() : drawMcMenu();
       view = ''; run = null; return cards();
     }
     function nextRun() { run.i++; drawRun(); X.root.scrollTop = 0; }
@@ -241,11 +404,18 @@
         const k = d.tr;
         if (k === 'rs') return startRS(), true;
         if (k === 'br') return startRun('br', shuffle(BQ)), true;
+        if (k === 'rq') return startRq(), true;
+        if (k === 'map') mapAt = '';
         view = k; run = null; draw(); return true;
       }
       if (d.trexam) return startExam(+d.trexam), true;
       if (d.tropt !== undefined) { if (run && run.kind === 'exam') answerExam(+d.tropt); else if (run) answerRun(+d.tropt); return true; }
       if (d.trrs) return answerRS(d.trrs), true;
+      if (d.trnode !== undefined) { mapAt = d.trnode; view = 'map'; run = null; drawMap(); X.root.scrollTop = 0; return true; }
+      if (d.trrq !== undefined) return answerRq(+d.trrq), true;
+      if (d.trcv) return startCv(d.trcv), X.root.scrollTop = 0, true;
+      if (d.trcvo !== undefined) return answerCv(+d.trcvo), true;
+      if (d.trmech) return openMech(d.trmech), true;
       if (d.trch) { X.toNotes(d.trch); return true; }
       if (d.trcopy !== undefined) return copy(askTxt(ASK[+d.trcopy])), true;
       const a = d.tract;
@@ -256,6 +426,9 @@
         startRun('rev', shuffle(list));
       } else if (a === 'rnext') nextRun();
       else if (a === 'rsnext') { run.i++; drawRS(); X.root.scrollTop = 0; }
+      else if (a === 'rqnext') { run.i++; drawRq(); X.root.scrollTop = 0; }
+      else if (a === 'mprev' && run && run.kind === 'mc') { run.i--; drawMc(); }
+      else if (a === 'mnext' && run && run.kind === 'mc') { run.i++; drawMc(); }
       else if (a === 'away' && run && run.V) { const c = run.qs[run.i][1]; run.V.away(c[0], c[5]); }
       else if (a === 'prio' && run && run.V) run.V.setLabels(prioLabels(run.qs[run.i][1]));
       else if (a === 'eprev') { run.i--; drawExam(); }
@@ -265,6 +438,6 @@
       else if (a === 'share') { try { navigator.share({ title: 'أسئلة بحاجة تأكيد', text: allAsk() }).catch(() => { /* closed */ }); } catch (e) { copy(allAsk()); } }
       return true;
     }
-    return { has: () => X.PAST.length > 0 || rsList.length > 0 || BQ.length > 0, render: draw, click, mark: (q, ok) => mark(q, ok, false) };
+    return { has: () => X.PAST.length > 0 || rsList.length > 0 || BQ.length > 0 || NODES.length > 0 || MECHS.length > 0, render: draw, click, mark: (q, ok) => mark(q, ok, false), mechsFor };
   };
 })();

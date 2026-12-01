@@ -38,7 +38,11 @@
   const EL = {
     H: ['#f1f5f3', 1.2, 'هيدروجين'], C: ['#8fa39a', 1.7, 'كربون'], N: ['#5b8cff', 1.55, 'نيتروجين'], O: ['#ff5d5d', 1.52, 'أكسجين'],
     F: ['#9be8a8', 1.47, 'فلورين'], P: ['#ff9f40', 1.8, 'فوسفور'], S: ['#f2d04a', 1.8, 'كبريت'], Cl: ['#2fcf5f', 1.75, 'كلور'],
-    Br: ['#c4513a', 1.85, 'بروم'], I: ['#9a62dd', 1.98, 'يود']
+    Br: ['#c4513a', 1.85, 'بروم'], I: ['#9a62dd', 1.98, 'يود'],
+    /* 2026-12-01: drawings of the «تدريب» tab (reaction map, mechanisms): R groups, aryl and the metals of the reagents */
+    R: ['#e8f5ee', 1.7, 'R (سلسلة كربونية)'], 'R′': ['#e8f5ee', 1.7, 'R′'], 'R″': ['#e8f5ee', 1.7, 'R″'], Ar: ['#e8f5ee', 1.7, 'Ar (حلقة أروماتية)'],
+    Na: ['#ab5cf2', 2.27, 'صوديوم'], K: ['#8f40d4', 2.75, 'بوتاسيوم'], Li: ['#cc80ff', 1.82, 'ليثيوم'], Mg: ['#8aff00', 1.73, 'مغنيسيوم'],
+    Al: ['#bfa6a6', 1.84, 'ألمنيوم'], B: ['#ffb5b5', 1.92, 'بورون'], Cu: ['#c88033', 1.4, 'نحاس'], Fe: ['#e06633', 1.94, 'حديد'], Hg: ['#b8b8d0', 1.55, 'زئبق']
   };
   const elOf = (s) => EL[s] || ['#cccccc', 1.7, s];
   const hex = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
@@ -306,20 +310,52 @@
   const redrawAll = () => viewers.forEach((v) => { v.draw(); v.kick(); });
   const killViewers = () => { [...viewers].forEach((v) => v.destroy()); };
 
-  /* ---------- 2D drawing (skeletal formula) from the PubChem 2D record: same atom numbers as the 3D model ---------- */
-  function svg2d(M, hl) {
+  /* ---------- 2D drawing (skeletal formula) from the PubChem 2D record: same atom numbers as the 3D model ----------
+     ea (2026-12-01, mechanisms of the «تدريب» tab): curly electron arrows [from atom, from bond end|-1, to atom, to bond end|-1, flip]:
+     a lone pair (b = -1) or a bond (a–b) moving to an atom (d = -1) or to a bond c–d (new or existing). */
+  function svg2d(M, hl, ea) {
     const m = M.m, g = m.g;
     if (!g) return '';
     const nh = g.xy.length / 2, X = (i) => g.xy[i * 2], Y = (i) => -g.xy[i * 2 + 1];
     const q = {}; for (let i = 0; i < g.q.length; i += 2) q[g.q[i]] = g.q[i + 1];
     const wedge = {}; for (let i = 0; i < g.w.length; i += 3) wedge[g.w[i] + ',' + g.w[i + 1]] = g.w[i + 2];
     const heavyNb = (i) => M.nbr[i].filter((j) => j < nh);
-    const hCount = (i) => M.nbr[i].filter((j) => M.sym[j] === 'H').length;
+    const hCount = (i) => M.nbr[i].filter((j) => j >= nh && M.sym[j] === 'H').length;   // drawn hydrogens (an arrow points at them) have their own label
     const lab = {};
     for (let i = 0; i < nh; i++) if (M.sym[i] !== 'C' || q[i]) lab[i] = true;
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
     for (let i = 0; i < nh; i++) { x0 = Math.min(x0, X(i)); x1 = Math.max(x1, X(i)); y0 = Math.min(y0, Y(i)); y1 = Math.max(y1, Y(i)); }
-    const pad = 0.9, f = (v) => v.toFixed(2);
+    const f = (v) => v.toFixed(2);
+    const arrows = [];
+    if (ea && ea.length) {
+      let gx = 0, gy = 0; for (let i = 0; i < nh; i++) { gx += X(i) / nh; gy += Y(i) / nh; }
+      const P = (i) => [X(i), Y(i)], mid = (a, b) => [(X(a) + X(b)) / 2, (Y(a) + Y(b)) / 2];
+      const unit = (v) => { const l = Math.hypot(v[0], v[1]) || 1; return [v[0] / l, v[1] / l]; };
+      const add = (p, v, k) => [p[0] + v[0] * k, p[1] + v[1] * k];
+      for (const [a, b, c, d, flip] of ea) {
+        const ref = b >= 0 && d < 0 ? [P(a), P(b)] : [b >= 0 ? mid(a, b) : P(a), d >= 0 ? mid(c, d) : P(c)];
+        const u = unit([ref[1][0] - ref[0][0], ref[1][1] - ref[0][1]]);
+        let n = [-u[1], u[0]];
+        const m0 = [(ref[0][0] + ref[1][0]) / 2, (ref[0][1] + ref[1][1]) / 2];
+        if ((m0[0] - gx) * n[0] + (m0[1] - gy) * n[1] < 0) n = [-n[0], -n[1]];   // bulge away from the middle of the drawing
+        if (flip) n = [-n[0], -n[1]];
+        const off = (i) => (lab[i] ? 0.46 : 0.24);   // keep clear of the atom label
+        let S, E;
+        if (b >= 0 && d < 0) { S = mid(a, b); E = add(P(c), n, off(c) + 0.06); }                  // a bond breaks onto an atom
+        else if (b < 0 && d >= 0 && c === a) { S = add(P(a), n, off(a)); E = mid(a, d); }          // a lone pair makes a π bond
+        else {
+          S = b >= 0 ? mid(a, b) : add(add(P(a), u, off(a) * 0.75), n, 0.2);
+          E = d >= 0 ? mid(c, d) : add(P(c), u, -off(c));
+        }
+        const L = Math.hypot(E[0] - S[0], E[1] - S[1]), k = Math.max(0.45, L * 0.4);
+        const Q = add([(S[0] + E[0]) / 2, (S[1] + E[1]) / 2], n, k);
+        const t = unit([E[0] - Q[0], E[1] - Q[1]]), hw = 0.1, hl2 = 0.24;
+        const base = add(E, t, -hl2);
+        arrows.push(`<path d="M${f(S[0])} ${f(S[1])}Q${f(Q[0])} ${f(Q[1])} ${f(base[0])} ${f(base[1])}"/><polygon points="${f(E[0])},${f(E[1])} ${f(base[0] - t[1] * hw)},${f(base[1] + t[0] * hw)} ${f(base[0] + t[1] * hw)},${f(base[1] - t[0] * hw)}"/>`);
+        for (const p of [S, E, Q]) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
+      }
+    }
+    const pad = 0.9;
     const hi = hl && hl.size ? hl : null;
     const under = [], lines = [], texts = [];
     const cut = (a, b, d) => { const dx = X(b) - X(a), dy = Y(b) - Y(a), l = Math.hypot(dx, dy) || 1; return [X(a) + dx / l * d, Y(a) + dy / l * d]; };
@@ -362,7 +398,7 @@
       texts.push(`<text x="${f(X(i))}" y="${f(Y(i) + 0.15)}" fill="${elOf(s)[0] === '#8fa39a' ? '#e8f5ee' : elOf(s)[0]}" text-anchor="${h && bx > 0.3 ? 'end' : h ? 'start' : 'middle'}" dx="${h && bx > 0.3 ? 0.2 : h ? -0.2 : 0}">${txt}${chg}</text>`);
     }
     return `<svg direction="ltr" viewBox="${f(x0 - pad)} ${f(y0 - pad)} ${f(x1 - x0 + 2 * pad)} ${f(y1 - y0 + 2 * pad)}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      <g>${under.join('')}</g><g class="bd">${lines.join('')}</g><g class="lb">${texts.join('')}</g></svg>`;
+      <g>${under.join('')}</g><g class="bd">${lines.join('')}</g><g class="lb">${texts.join('')}</g>${arrows.length ? `<g class="ea">${arrows.join('')}</g>` : ''}</svg>`;
   }
 
   /* ---------- best scores ---------- */
@@ -438,6 +474,8 @@
   .pdmc-2d .ha{fill:rgba(250,204,21,.35)}
   .pdmc-2d text{font:600 .5px system-ui,sans-serif}
   .pdmc-2d .sb,.pdmc-2d .sp{font-size:.34px}
+  .pdmc-2d .ea path{fill:none;stroke:#fb7185;stroke-width:.065;stroke-linecap:round}
+  .pdmc-2d .ea polygon{fill:#fb7185}
   .pdmc-legend{display:flex;flex-wrap:wrap;gap:8px}
   .pdmc-leg{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 12px;border-radius:999px;background:var(--pd-glass);border:1px solid var(--pd-line);font-size:13px}
   .pdmc-leg i{width:12px;height:12px;border-radius:50%;display:block}
@@ -759,6 +797,7 @@
       <div class="pdmc-note"><h2>${esc(C.t)}<small dir="ltr">${esc(C.en)} · slides ${C.sl[0]}–${C.sl[1]}</small></h2></div>
       ${C.secs.map((x) => `<section class="pdmc-sec"><h3>${esc(x.h)} <small>${slTxt(x.sl)}</small></h3><ul>${x.pts.map((p) => `<li>${md(p)}</li>`).join('')}</ul></section>`).join('')}
       ${goBox(C.go)}
+      ${T && T.mechsFor ? T.mechsFor(C.id) : ''}
       ${mols.length ? `<section class="pdmc-sec"><h3>شوفهم بالـ 3D</h3><div class="pdmc-chips">${mols.map((m) => `<button type="button" class="pdmc-chip" data-go3d="${esc(m.id)}">${esc(m.ar)}</button>`).join('')}</div></section>` : ''}
       <div class="pdmc-row">${nq ? `<button type="button" class="pdmc-btn main" data-pstart="${esc(C.id)}">حلّ أسئلة هالفصل (${nq})</button>` : ''}
         ${nxt ? `<button type="button" class="pdmc-btn" data-ch="${esc(nxt.id)}">الفصل التالي: ${esc(nxt.t)}</button>` : ''}
@@ -831,7 +870,7 @@
   /* ---------- section 4: تدريب (chem-train.js: mistakes review, exam, R/S, bridge questions, …) ---------- */
   const T = window.pdChemTrain ? window.pdChemTrain({
     SID, C, G, MOLS, NOTES, PAST, esc, md, byId, prep, svg2d, shuffle, srcName, okSet, slTxt, goBox, reduced, createViewer, killViewers,
-    root, body, isOpen: () => isOpen, rerender: () => renderBody(), toNotes: (ch) => { noteCh = ch; setSec('notes'); }, to3d: (id) => setMode('explore', id)
+    root, body, isOpen: () => isOpen, rerender: () => renderBody(), toNotes: (ch) => { noteCh = ch; setSec('notes'); }, toTrain: () => setSec('train'), to3d: (id) => setMode('explore', id)
   }) : null;
 
   /* ---------- events ---------- */
