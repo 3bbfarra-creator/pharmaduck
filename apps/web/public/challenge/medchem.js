@@ -78,7 +78,7 @@
     const ov = OVR[m.id + ':' + pid];
     const r = { l: f.l, t: f.t, tap: f.tap !== false };
     if (ov) { if (ov.l) r.l = ov.l; if (ov.t) r.t = ov.t; if (ov.on) r.tap = true; }
-    if (f.fams && f.fams.indexOf(m.fam) < 0 && !(ov && ov.on)) r.tap = false;
+    if (f.fams && f.fams.indexOf(m.fam) < 0 && !ov) return null;   // the general text is about another family
     return r;
   }
   function partAtoms(m, pids) {

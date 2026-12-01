@@ -10,7 +10,8 @@
                 a, b = molecule ids; q = question; o = options; c = index of the right option; why = explanation;
                 hl = parts to light up on each molecule when the answer is shown. */
 window.PD_MED_FAMS = [
-  ['sulfa', 'السلفا'], ['pen', 'البنسلينات'], ['bli', 'مثبّطات β-lactamase'], ['carb', 'كاربابينيم ومونوباكتام'], ['other', 'أخرى']
+  ['sulfa', 'السلفا'], ['pen', 'البنسلينات'], ['bli', 'مثبّطات β-lactamase'], ['carb', 'كاربابينيم ومونوباكتام'], ['quin', 'الكينولونات'],
+  ['amino', 'الأمينوجليكوزيدات'], ['tetra', 'التتراسيكلينات'], ['misc', 'لينكوساميد وكلورامفينيكول'], ['other', 'أخرى']
 ];
 
 window.PD_MED_FEAT = {
@@ -47,12 +48,32 @@ window.PD_MED_FEAT = {
   formimidoyl: { l: 'مجموعة N-formimidoyl', t: 'imipenem هو مشتق N-formimidoyl من thienamycin. بينعطى مع cilastatin عشان يمنع إنزيم DHP-I.', fams: ['carb'] },
   n_sulfonate: { l: 'مجموعة السلفونات على النيتروجين', t: 'مجموعة السلفونات (SO₃H) على نيتروجين حلقة المونوباكتام. مونوباكتام يعني حلقة β-لاكتام لحالها بدون حلقة ثانية ملتصقة.' },
   c4_methyl: { l: 'مجموعة الميثيل على C-4 (حلقة β-لاكتام)', t: 'ميثيل واحد (aztreonam): بيزيد الثبات أمام β-lactamase والفعالية على Gram-ve. ميثيلين (tigemonam، 4,4-dimethyl): بيقللوا القوة شوي بس بيحسّنوا الإعطاء الفموي.' },
-  oxime: { l: 'مجموعة الأوكسيم (C=N–O)', t: 'aztreonam عنده نفس مجموعة isobutyric acid oximinoacyl الموجودة بـ ceftazidime، ولهيك مقاومته للـ β-lactamase بتشبه ceftazidime.', tap: false },
+  oxime: { l: 'مجموعة الأوكسيم (C=N–O)', t: 'aztreonam عنده نفس مجموعة isobutyric acid oximinoacyl الموجودة بـ ceftazidime، ولهيك مقاومته للـ β-lactamase بتشبه ceftazidime.', tap: false, fams: ['carb'] },
   aminothiazole: { l: 'حلقة الأمينوثيازول', t: 'جزء من السلسلة الجانبية للمونوباكتامات.', tap: false },
-  amino_acid: { l: 'جزء الحمض الأميني', t: 'cilastatin مش مضاد حيوي. هو مثبّط لإنزيم DHP-I الكلوي، وبينعطى مع imipenem.', tap: false },
+  amino_acid: { l: 'جزء الحمض الأميني', t: 'cilastatin مش مضاد حيوي. هو مثبّط لإنزيم DHP-I الكلوي، وبينعطى مع imipenem.', tap: false, fams: ['carb'] },
   cooh_other: { l: 'مجموعة كربوكسيل إضافية', t: 'مجموعة كربوكسيل إضافية بعيدة عن حلقة β-لاكتام.', tap: false },
-  cyclopropane: { l: 'حلقة السيكلوبروبان', t: 'جزء من cilastatin.', tap: false },
-  phenol_oh: { l: 'مجموعة OH فينولية', t: 'مجموعة OH على حلقة عطرية.', tap: false }
+  cyclopropane: { l: 'حلقة السيكلوبروبان', t: 'جزء من cilastatin.', tap: false, fams: ['carb'] },
+  phenol_oh: { l: 'مجموعة OH فينولية', t: 'مجموعة OH على حلقة عطرية.', tap: false },
+
+  /* batch 2 (2026-12-01): quinolones, aminoglycosides, tetracyclines, lincosamides, chloramphenicol */
+  q_core: { l: 'COOH على 3 والكيتون (C=O) على 4', t: 'المواضع 2 و3 و4 ما بتتغير لأنها أساس آلية العمل: على 3 لازم COOH وعلى 4 أكسجين (C=O). على 2 الهيدروجين أحسن شي، لأن أي مجموعة أكبر بتعمل عائق فراغي على 3 و4.' },
+  q_f6: { l: 'الفلور على الموضع 6', t: 'الموضع 6 لازم يكون صغير، والفلور أحسن شي: بيعطي قوة أعلى 5–100 مرة من أي هالوجين ثاني، وبيزيد النشاط والدخول للخلية. هاد اللي بيميّز الـ fluoroquinolones.' },
+  q7_pip: { l: 'حلقة piperazine على الموضع 7', t: 'الموضع 7 بيتحكم بالطيف والحركية. الـ piperazine بتحسّن الفعالية على Gram-ve (بـ norfloxacin على Pseudomonas). alkyl إضافي عليها بيقوّي Gram+ve وبيطوّل نصف العمر (lomefloxacin, sparfloxacin).' },
+  q7_pyr: { l: 'حلقة pyrrolidine على الموضع 7', t: 'الموضع 7 بيتحكم بالطيف والحركية. حلقات الـ aminopyrrolidine بتحسّن الفعالية على Gram+ve، والـ piperazines على Gram-ve.' },
+  q7_other: { l: 'المجموعة على الموضع 7', t: 'الموضع 7 بيتحكم بالطيف والحركية. أفضل شي حلقة نيتروجين خماسية أو سداسية (piperazine أو aminopyrrolidine)، والكينولونات القديمة ما فيها هيك حلقة.' },
+  q_n1: { l: 'المجموعة على N1', t: 'الموضع 1 بيأثر على الحركية والقوة. alkyl (methyl, ethyl, cyclopropyl) أقوى. cyclopropyl (ciprofloxacin, sparfloxacin) بيقوّي على Gram-ve، و2,4-difluorophenyl (temafloxacin) بيقوّي على اللاهوائيات.' },
+  q_5: { l: 'المجموعة على الموضع 5', t: 'NH₂ (sparfloxacin) أو CH₃ (grepafloxacin) على الموضع 5 بتزيد الفعالية على Gram+ve.' },
+  q_8: { l: 'المجموعة على الموضع 8', t: 'الموضع 8 بيتحكم بالحركية والفعالية على اللاهوائيات. أهم المجموعات CF وCCl وCOMe. فلور ثاني على 8 (lomefloxacin) بيعطي أعلى phototoxicity.' },
+  q_n8: { l: 'النيتروجين بالموضع 8', t: 'بهالجزيء الموضع 8 نيتروجين (naphthyridine). استبدال N8 بكربون قلّل الأعراض الجانبية وقوّى على S. aureus.' },
+  tetracyclic: { l: 'الحلقات الأربعة', t: '4 حلقات سداسية ملتصقة (octahydronaphthacene)، ومنها اسم العائلة. أي مشتق فيه أقل من 4 حلقات غير فعّال.' },
+  glycyl: { l: 'مجموعة الـ glycylamido على الحلقة D', t: 'glycylcyclines: مجموعة 9-dimethylglycylamido على الحلقة العطرية D، عشان تشتغل على السلالات المقاومة. أول واحد بالسوق tigecycline (جيل ثاني).' },
+  aminocyclitol: { l: 'حلقة الـ aminocyclitol (النواة)', t: 'الـ pharmacophore: حلقة 1,3-diaminoinositol (streptamine أو 2-deoxystreptamine)، والسكريات الأمينية مربوطة فيها بروابط glycosidic. الأمينات الكتير بتخلّي الدواء polycation، فبينذوب بالماء وما بينمتص بالفم.' },
+  ahba: { l: 'مجموعة L-AHBA على N-1', t: 'amikacin = kanamycin A + مجموعة L-AHBA على الأمين رقم 1. هاد بيقلل ارتباط الإنزيمات المعطّلة، فـ amikacin مقاوم لمعظمها وبيشتغل على السلالات المقاومة لـ gentamicin وtobramycin.' },
+  n_ethyl: { l: 'الإيثيل على N-1', t: 'netilmicin = 1-N-ethylsisomicin (reductive ethylation). الإيثيل بيقلل ارتباط الإنزيمات المعطّلة زي amikacin، بس netilmicin لسا بيتعطّل بمعظم إنزيمات الـ acetylation.' },
+  sme: { l: 'مجموعة الكبريت (S-CH₃)', t: 'الـ lincosamides (lincomycin, clindamycin) مضادات فيها كبريت، وبتشتغل زي الماكروليدات على الـ 50S.' },
+  nitro: { l: 'مجموعة النيترو (NO₂)', t: 'بتشارك بالارتباط بالريبوسوم، وعلى الأغلب هي سبب سمّية chloramphenicol (خصوصاً على نخاع العظم).', fams: ['misc'] },
+  dichloroacetamide: { l: 'مجموعة الـ dichloroacetamide', t: 'مهمة للنشاط، بس ممكن نستبدلها بمجموعات ثانية كهربائية السالبية (electronegative).' },
+  cam_oh: { l: 'مجموعتا الـ OH', t: 'الـ OH الثنتين بيشاركوا بالارتباط. البكتيريا المقاومة عندها chloramphenicol acetyltransferase بتعمل acetylation للـ OH على 1 و3، والنواتج بتفقد نشاطها. والـ palmitate والـ succinate استرات (prodrugs) على هالـ OH.' }
 };
 
 window.PD_MED_OVR = {
@@ -64,6 +85,10 @@ window.PD_MED_OVR = {
   'sulfasalazine:phenol_oh': { l: 'OH فينولي', t: 'جزء الـ 5-ASA من sulfasalazine.' },
   'amoxicillin:phenol_oh': { l: 'OH فينولي', t: 'الفرق الظاهر بين amoxicillin وampicillin: مجموعة OH على الحلقة العطرية.' },
   'sulfasalazine:azo': { l: 'رابطة الآزو (N=N)', t: 'sulfasalazine هو prodrug لـ sulfapyridine و5-ASA. رابطة الآزو هي اللي بتربط الجزأين، وبتنكسر وبتنحرر المادتين. بينستعمل لالتهاب القولون التقرحي ومرض كرون.', on: true },
+  'clindamycin:halogen': { l: 'الكلور على C-7', t: 'clindamycin هو 7-chloro-7-deoxylincomycin: الكلور مكان OH بـ lincomycin، فصار أنشط وحركيته أحسن.', on: true },
+  'plazomicin:ahba': { l: 'مجموعة hydroxyaminobutyryl على N-1', t: 'نفس فكرة amikacin: مجموعة hydroxyaminobutyryl على الأمين رقم 1 بتقلل ارتباط الإنزيمات المعطّلة.' },
+  'ofloxacin:q_n1': { l: 'حلقة الـ oxazine (بين 1 و8)', t: 'بـ ofloxacin الموضعين 1 و8 مربوطين بحلقة 1,4-oxazine، وفيها كربون غير متماثل، فبينباع racemate. الـ 3S(-) منه هو levofloxacin، وأنشط 8–125 مرة.' },
+  'levofloxacin:q_n1': { l: 'حلقة الـ oxazine (بين 1 و8)', t: 'نفس حلقة ofloxacin، بس levofloxacin هو الـ 3S(-) لحاله، وأنشط 8–125 مرة من الـ 3R(+).' },
   'sulfasalazine:n1_group': { l: 'المجموعة على N1 (البيريدين)', t: 'جزء sulfapyridine من الدواء.' }
 };
 
@@ -110,6 +135,40 @@ window.PD_MED_PAIRS = [
   { k: 'diff', a: 'aztreonam', b: 'tigemonam', q: 'كم مجموعة ميثيل على حلقة β-لاكتام في الجزيء «ب»؟',
     o: ['اثنتين (4,4-dimethyl)', 'وحدة', 'ولا وحدة', 'ثلاث'], c: 0,
     why: 'tigemonam فيه 4,4-dimethyl: بيقلل القوة شوي بس بيحسّن الإعطاء الفموي، وما بيشتغل على P. aeruginosa. aztreonam فيه ميثيل واحد بيزيد ثباته أمام β-lactamase.', hl: { a: ['c4_methyl'], b: ['c4_methyl'] } },
+
+  { k: 'diff', a: 'nalidixic-acid', b: 'norfloxacin', q: 'الجزيء «ب» فلوروكينولون طيفه أوسع. شو الإضافات اللي بتفسّر هيك؟',
+    o: ['فلور على الموضع 6 وحلقة piperazine على الموضع 7', 'مجموعة NH₂ على الموضع 5', 'حلقة oxazine بين 1 و8', 'COOH إضافي على الموضع 2'], c: 0,
+    why: 'الأدوية الأحدث فيها 6-fluoro و7-piperazinyl، فطيفها أوسع على Gram-ve وكمان Gram+ve. الفلور على 6 بيعطي قوة 5–100 مرة أعلى.', hl: { b: ['q_f6', 'q7_pip'] } },
+  { k: 'diff', a: 'norfloxacin', b: 'ciprofloxacin', q: 'شو الفرق على N1 بالجزيء «ب»؟',
+    o: ['cyclopropyl بدل ethyl', 'phenyl بدل ethyl', 'methyl بدل ethyl', 'حلقة oxazine'], c: 0,
+    why: 'cyclopropyl على N1 (ciprofloxacin, sparfloxacin) بيعطي فعالية أقوى على Gram-ve.', hl: { a: ['q_n1'], b: ['q_n1'] } },
+  { k: 'diff', a: 'norfloxacin', b: 'lomefloxacin', q: 'الجزيء «ب» عنده أعلى phototoxicity بين الفلوروكينولونات. شو السبب؟',
+    o: ['فلور ثاني على الموضع 8', 'NH₂ على الموضع 5', 'cyclopropyl على N1', 'نيتروجين بالموضع 8'], c: 0,
+    why: 'lomefloxacin فيه فلورين: الفلور الثاني على الموضع 8 هو سبب أعلى phototoxicity. والميثيل على الـ piperazine بيطوّل نصف العمر فبينعطى مرة باليوم.', hl: { b: ['q_8'] } },
+  { k: 'diff', a: 'lomefloxacin', b: 'sparfloxacin', q: 'الجزيئين فيهم فلور على 8، بس «ب» أقل phototoxicity. ليش؟',
+    o: ['مجموعة NH₂ على الموضع 5', 'ما فيه فلور على 6', 'حلقة pyrrolidine على 7', 'COOH إضافي'], c: 0,
+    why: 'بـ sparfloxacin مجموعة 5-amino بتعاكس تأثير الفلور على 8، فالـ phototoxicity عنده الأقل. وNH₂ على 5 كمان بتقوّي على Gram+ve.', hl: { a: ['q_8'], b: ['q_5', 'q_8'] } },
+  { k: 'diff', a: 'ofloxacin', b: 'levofloxacin', q: 'الجزيئين نفس الصيغة بالزبط. شو الفرق؟',
+    o: ['الترتيب الفراغي على الكربون غير المتماثل بحلقة oxazine', 'مكان الفلور', 'نوع الحلقة على الموضع 7', 'عدد ذرات النيتروجين'], c: 0,
+    why: 'ofloxacin فيه كربون غير متماثل فبينباع racemate. levofloxacin هو الـ 3S(-) لحاله، وأنشط 8–125 مرة من الـ 3R(+). لفّ الجزيئين وشوف اتجاه الميثيل.', hl: { a: ['q_n1'], b: ['q_n1'] } },
+  { k: 'diff', a: 'ciprofloxacin', b: 'moxifloxacin', q: 'شو نوع الحلقة على الموضع 7 بالجزيء «ب»؟',
+    o: ['حلقة فيها pyrrolidine بدل piperazine', 'piperazine زي «أ»', 'ما فيه حلقة على 7', 'حلقة benzene'], c: 0,
+    why: 'حلقات الـ aminopyrrolidine على الموضع 7 بتحسّن الفعالية على Gram+ve، والـ piperazines على Gram-ve. moxifloxacin كمان فيه OMe على الموضع 8 (من أهم مجموعات الموضع 8).', hl: { a: ['q7_pip'], b: ['q7_pyr', 'q_8'] } },
+  { k: 'diff', a: 'kanamycin', b: 'amikacin', q: 'الجزيء «ب» مقاوم لمعظم الإنزيمات المعطّلة. شو الإضافة؟',
+    o: ['مجموعة L-AHBA على الأمين رقم 1', 'إيثيل على N-1', 'حلقة سكر إضافية', 'ذرة كلور'], c: 0,
+    why: 'amikacin = kanamycin A + L-AHBA على الأمين رقم 1 بحلقة deoxystreptamine (acylation بسيطة). هالمجموعة بتقلل ارتباط الإنزيمات المعطّلة.', hl: { b: ['ahba'] } },
+  { k: 'diff', a: 'sisomicin', b: 'netilmicin', q: 'شو الإضافة بالجزيء «ب»؟',
+    o: ['مجموعة إيثيل على N-1', 'مجموعة L-AHBA', 'ذرة كلور', 'حلقة سكر إضافية'], c: 0,
+    why: 'netilmicin = 1-N-ethylsisomicin (reductive ethylation of sisomicin)، وبيشتغل على سلالات كتير مقاومة لـ gentamicin.', hl: { b: ['n_ethyl'] } },
+  { k: 'diff', a: 'lincomycin', b: 'clindamycin', q: 'شو اللي تبدّل بالجزيء «ب»؟',
+    o: ['كلور مكان OH على C-7', 'فلور مكان الكبريت', 'حلقة إضافية', 'نيترو مكان OH'], c: 0,
+    why: 'clindamycin = 7-chloro-7-deoxylincomycin: أنشط وحركيته أحسن، بس ممكن يعمل pseudomembranous colitis (علاجه vancomycin).', hl: { b: ['halogen'] } },
+  { k: 'diff', a: 'minocycline', b: 'tigecycline', q: 'شو الإضافة بالجزيء «ب»؟',
+    o: ['مجموعة glycylamido على الحلقة العطرية D', 'حلقة خامسة', 'ذرة كلور', 'COOH على الحلقة A'], c: 0,
+    why: 'tigecycline أول glycylcycline (تتراسيكلين جيل ثاني): مجموعة glycylamido على الموضع 9 بالحلقة D عشان يشتغل على السلالات المقاومة.', hl: { b: ['glycyl'] } },
+  { k: 'diff', a: 'tetracycline', b: 'doxycycline', q: 'الجزيئين نفس الصيغة، بس «ب» بينمتص أحسن بالفم. ليش حسب الشرائح؟',
+    o: ['مركّب 6-deoxy (ما فيه OH على C-6) فأذوب بالدهن', 'فيه 5 حلقات', 'فيه كلور', 'فيه glycylamido'], c: 0,
+    why: 'الـ 6-deoxy (doxycycline, minocycline) أذوب بالدهن، فبينمتصوا أحسن، وارتباطهم بالبروتين وحجم توزيعهم أعلى، وتصفيتهم الكلوية أقل.', hl: { a: ['tetracyclic'], b: ['tetracyclic'] } },
 
   { k: 'pro', a: 'ampicillin', b: 'pivampicillin', q: 'أي جزيء هو الـ prodrug؟',
     o: ['الجزيء «أ»', 'الجزيء «ب»'], c: 1,

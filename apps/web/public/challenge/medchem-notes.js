@@ -207,7 +207,8 @@ window.PD_MED_NOTES = [
     ]
   },
   {
-    id: 'synth', t: 'المضادات الصناعية: كينولونات ونيترو', en: 'Quinolones, nitroimidazoles, nitrofurans, methenamine', sl: [183, 227], mols: [],
+    id: 'synth', t: 'المضادات الصناعية: كينولونات ونيترو', en: 'Quinolones, nitroimidazoles, nitrofurans, methenamine', sl: [183, 227],
+    mols: ['nalidixic-acid', 'cinoxacin', 'norfloxacin', 'enoxacin', 'ciprofloxacin', 'ofloxacin', 'levofloxacin', 'lomefloxacin', 'sparfloxacin', 'grepafloxacin', 'temafloxacin', 'gatifloxacin', 'gemifloxacin', 'moxifloxacin', 'trovafloxacin'],
     secs: [
       { h: 'الكينولونات: الآلية', sl: [185, 192], pts: [
         'بتثبّت المعقد بين DNA وtopoisomerases: بـ **Gram+ve مع topoisomerase IV**، وبـ **Gram-ve مع topoisomerase II (DNA gyrase)**.',
@@ -261,7 +262,8 @@ window.PD_MED_NOTES = [
     ]
   },
   {
-    id: 'prot', t: 'مثبطات تصنيع البروتين وvancomycin', en: 'Protein synthesis inhibitors', sl: [238, 293], mols: [],
+    id: 'prot', t: 'مثبطات تصنيع البروتين وvancomycin', en: 'Protein synthesis inhibitors', sl: [238, 293],
+    mols: ['streptomycin', 'kanamycin', 'amikacin', 'gentamicin', 'tobramycin', 'neomycin', 'paromomycin', 'sisomicin', 'netilmicin', 'plazomicin', 'tetracycline', 'chlortetracycline', 'oxytetracycline', 'demeclocycline', 'methacycline', 'doxycycline', 'minocycline', 'tigecycline', 'lincomycin', 'clindamycin', 'chloramphenicol'],
     secs: [
       { h: 'Aminoglycosides', sl: [240, 252], pts: [
         'بترتبط بـ **16S rRNA بالـ 30S**، فبتعمل قراءة غلط للشيفرة وبتوقف الـ translocation. **Bactericidal** على Gram-ve الهوائية.',

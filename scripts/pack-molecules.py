@@ -320,7 +320,121 @@ def parts(el, bonds):
                 for x in g.nb(c):
                     if el[x] == 'C' and len(g.dO(x)) == 1 and any(el[o] == 'O' and g.h(o) == 1 for o in g.nb(x)):
                         put('amino_acid', [n, c, x] + g.dO(x) + [o for o in g.nb(x) if el[o] == 'O' and g.h(o) == 1])
+    more_parts(g, P, put)
     return P
+
+
+def more_parts(g, P, put):
+    """Quinolones, tetracyclines, aminoglycosides, lincosamides and chloramphenicol (batch 2, 2026-12-01)."""
+    el = g.el
+    six = [r for r in g.rings if len(r) == 6]
+    # --- quinolone core: pyridone ring with C4=O next to C3-COOH, fused to a second 6-ring
+    for r in six:
+        order = _cycle(g, r)
+        c4 = next((v for v in r if el[v] == 'C' and g.dO(v)), None)
+        if c4 is None:
+            continue
+        c3 = next((v for v in g.nb(c4) if v in r and any(el[x] == 'C' and x not in r and len(g.dO(x)) == 1 and
+                    any(el[o] == 'O' and g.h(o) == 1 for o in g.nb(x)) for x in g.nb(v))), None)
+        if c3 is None:
+            continue
+        k4, k3 = order.index(c4), order.index(c3)
+        step = 1 if (k3 - k4) % 6 == 1 else -1
+        at = lambda j: order[(k4 + step * j) % 6]          # 0 = C4, 1 = C3, 2 = X2, 3 = N1, 4 = C8a, 5 = C4a
+        n1, c8a, c4a = at(3), at(4), at(5)
+        if el[n1] != 'N':
+            continue
+        benzo = next((q for q in six if q is not r and c8a in q and c4a in q), None)
+        if benzo is None:
+            continue
+        bo_ = _cycle(g, benzo); kb = bo_.index(c4a)
+        dirb = 1 if bo_[(kb + 1) % 6] != c8a else -1
+        pos = {5: bo_[(kb + dirb) % 6], 6: bo_[(kb + 2 * dirb) % 6], 7: bo_[(kb + 3 * dirb) % 6], 8: bo_[(kb + 4 * dirb) % 6]}
+        core = r | benzo
+        cooh = [x for x in g.nb(c3) if x not in r][0]
+        put('q_core', [c3, c4, cooh] + g.dO(c4) + [o for o in g.nb(cooh) if el[o] == 'O'])
+        for key in ('cooh_other', 'cooh_ring', 'cooh_alpha', 'halogen', 'cyclopropane', 'phenol_oh'):
+            P.pop(key, None)
+        subs = lambda a: [w for w in g.nb(a) if w not in core]
+        for w in subs(n1):
+            put('q_n1', g.side(w, core))
+        for w in subs(pos[5]):
+            put('q_5', g.side(w, core))
+        for w in subs(pos[6]):
+            if el[w] == 'F':
+                put('q_f6', [w])
+        for w in subs(pos[7]):
+            grp = g.side(w, core)
+            ring7 = next((q for q in g.rings if w in q), None)
+            if ring7 and len(ring7) == 6 and sum(1 for v in ring7 if el[v] == 'N') == 2:
+                put('q7_pip', grp)
+            elif ring7 and len(ring7) == 5 and any(el[v] == 'N' for v in ring7):
+                put('q7_pyr', grp)
+            else:
+                put('q7_other', grp)
+        if el[pos[8]] == 'N':
+            put('q_n8', [pos[8]])
+        else:
+            for w in subs(pos[8]):
+                if w not in g.side(n1, core) or el[w] in ('F', 'Cl'):
+                    grp = g.side(w, core)
+                    if not (grp & set(P.get('q_n1', [[]])[0])):
+                        put('q_8', grp | {pos[8]})
+    # --- tetracyclines: four fused six-membered rings
+    for r in six:
+        chain = {frozenset(r)}
+        grow = True
+        while grow:
+            grow = False
+            for q in six:
+                fq = frozenset(q)
+                if fq not in chain and any(len(q & set(x)) == 2 for x in chain) and all(el[v] == 'C' for v in q):
+                    chain.add(fq); grow = True
+        if len(chain) == 4 and all(all(el[v] == 'C' for v in x) for x in chain):
+            put('tetracyclic', set().union(*chain))
+            arom = set().union(*[x for x in chain if x in map(frozenset, g.aromatic6())])
+            for v in arom:
+                for n in g.nb(v):
+                    if el[n] == 'N' and n not in arom and g.h(n) == 1:
+                        co = [c for c in g.nb(n) if el[c] == 'C' and g.dO(c)]
+                        if co:
+                            put('glycyl', [n] + list(g.side(co[0], {n})))
+            break
+    # --- aminoglycosides: aminocyclitol ring (streptamine / 2-deoxystreptamine) with its N-1 groups
+    for r in six:
+        if not all(el[v] == 'C' for v in r) or r in [set(x) for x in g.aromatic6()]:
+            continue
+        ns = [(v, w) for v in r for w in g.nb(v) if el[w] == 'N' and w not in r]
+        os_ = [w for v in r for w in g.nb(v) if el[w] == 'O' and w not in r]
+        if len(ns) >= 2 and len(os_) >= 2:
+            put('aminocyclitol', list(r) + [w for _, w in ns])
+            for v, n in ns:
+                acyl = [c for c in g.nb(n) if c not in r and el[c] == 'C' and g.dO(c)]
+                if acyl:
+                    put('ahba', [n] + list(g.side(acyl[0], {n})))
+                alk = [c for c in g.nb(n) if c not in r and el[c] == 'C' and not g.dO(c) and len(g.nb(c)) == 2
+                       and any(el[m] == 'C' and len(g.nb(m)) == 1 for m in g.nb(c) if m != n)]
+                if alk:
+                    put('n_ethyl', [n] + list(g.side(alk[0], {n})))
+    # --- lincosamides: S-methyl; chloramphenicol: nitro, dichloroacetamide, the two OH
+    for sx in g.heavy:
+        if el[sx] == 'S' and len(g.nb(sx)) == 2 and not any(sx in q for q in g.rings) and any(el[m] == 'C' and len(g.nb(m)) == 1 for m in g.nb(sx)):
+            put('sme', [sx] + [m for m in g.nb(sx) if len(g.nb(m)) == 1])
+    for c in g.heavy:
+        cls = [w for w in g.nb(c) if el[w] == 'Cl']
+        if el[c] == 'C' and len(cls) == 2:
+            co = [x for x in g.nb(c) if el[x] == 'C' and g.dO(x)]
+            if co:
+                put('dichloroacetamide', [c] + cls + [co[0]] + g.dO(co[0]) + [n for n in g.nb(co[0]) if el[n] == 'N'])
+                P.pop('halogen', None)
+                for o in g.heavy:
+                    if el[o] == 'O' and g.h(o) == 1 and not any(o in q for q in g.rings):
+                        put('cam_oh', [o])
+                if 'cam_oh' in P:
+                    P['cam_oh'] = [sorted(x for grp in P['cam_oh'] for x in grp)]
+    for n in g.heavy:
+        if el[n] == 'N' and sum(1 for w in g.nb(n) if el[w] == 'O') == 2 and len(g.nb(n)) == 3:
+            put('nitro', [n] + [w for w in g.nb(n) if el[w] == 'O'])
 
 
 def _cycle(g, r):

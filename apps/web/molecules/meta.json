@@ -1,11 +1,4 @@
 {
-  "3386": {
-    "id": "fluoxetine",
-    "en": "Fluoxetine",
-    "ar": "فلوكسيتين (بروزاك)",
-    "fam": "other",
-    "cls": "مضاد اكتئاب · مثبّط انتقائي لإعادة امتصاص السيروتونين (SSRI)"
-  },
   "5333": {
     "id": "sulfanilamide",
     "en": "Sulfanilamide",
@@ -271,5 +264,264 @@
     "ar": "تيجيمونام",
     "fam": "carb",
     "cls": "Monobactam فموي · نفس طيف aztreonam بس ما بيشتغل على P. aeruginosa، وبيعالج التهابات المسالك البولية"
+  },
+  "4421": {
+    "id": "nalidixic-acid",
+    "en": "Nalidixic acid",
+    "ar": "حمض الناليديكسيك",
+    "fam": "quin",
+    "cls": "كينولون جيل أول (بلا فلور) · أول كينولون مفيد علاجياً (1962)، للـ UTI بـ Gram-ve"
+  },
+  "2762": {
+    "id": "cinoxacin",
+    "en": "Cinoxacin",
+    "ar": "سينوكساسين",
+    "fam": "quin",
+    "cls": "كينولون جيل أول · زي nalidixic acid، بس امتصاصه أكمل وتركيزه بالبول أعلى"
+  },
+  "4539": {
+    "id": "norfloxacin",
+    "en": "Norfloxacin",
+    "ar": "نورفلوكساسين",
+    "fam": "quin",
+    "cls": "فلوروكينولون جيل ثاني · الفلور بيقوّي على Gram+ve والـ piperazine على Pseudomonas، للـ UTI"
+  },
+  "3229": {
+    "id": "enoxacin",
+    "en": "Enoxacin",
+    "ar": "إنوكساسين",
+    "fam": "quin",
+    "cls": "فلوروكينولون جيل ثاني · توافر فموي 98%، وبيقلل تصفية theophylline (بيثبّط CYP450)"
+  },
+  "2764": {
+    "id": "ciprofloxacin",
+    "en": "Ciprofloxacin",
+    "ar": "سيبروفلوكساسين",
+    "fam": "quin",
+    "cls": "فلوروكينولون جيل ثاني · cyclopropyl على N1، بيوصل للسائل الدماغي، خيار لالتهاب المعدة والأمعاء بـ Gram-ve"
+  },
+  "4583": {
+    "id": "ofloxacin",
+    "en": "Ofloxacin",
+    "ar": "أوفلوكساسين",
+    "fam": "quin",
+    "cls": "فلوروكينولون جيل ثاني · الموضعين 1 و8 مربوطين بحلقة oxazine، وبينباع racemate"
+  },
+  "149096": {
+    "id": "levofloxacin",
+    "en": "Levofloxacin",
+    "ar": "ليفوفلوكساسين",
+    "fam": "quin",
+    "cls": "فلوروكينولون جيل ثالث · الـ 3S(-) من ofloxacin، أنشط 8–125 مرة، وأقوى على pneumococci"
+  },
+  "3948": {
+    "id": "lomefloxacin",
+    "en": "Lomefloxacin",
+    "ar": "لوميفلوكساسين",
+    "fam": "quin",
+    "cls": "فلوروكينولون جيل ثاني · فيه فلورين، مرة باليوم، وأعلى phototoxicity (فلور ثاني على 8)"
+  },
+  "60464": {
+    "id": "sparfloxacin",
+    "en": "Sparfloxacin",
+    "ar": "سبارفلوكساسين",
+    "fam": "quin",
+    "cls": "فلوروكينولون جيل ثالث · أقوى على Gram+ve، نصف عمر 18 ساعة، وأقل phototoxicity (5-amino)"
+  },
+  "72474": {
+    "id": "grepafloxacin",
+    "en": "Grepafloxacin",
+    "ar": "جريبافلوكساسين",
+    "fam": "quin",
+    "cls": "فلوروكينولون جيل ثالث · CH₃ على الموضع 5 بتقوّي على Gram+ve"
+  },
+  "60021": {
+    "id": "temafloxacin",
+    "en": "Temafloxacin",
+    "ar": "تيمافلوكساسين",
+    "fam": "quin",
+    "cls": "فلوروكينولون جيل ثالث · 2,4-difluorophenyl على N1 بيقوّي على اللاهوائيات"
+  },
+  "5379": {
+    "id": "gatifloxacin",
+    "en": "Gatifloxacin",
+    "ar": "جاتيفلوكساسين",
+    "fam": "quin",
+    "cls": "فلوروكينولون جيل رابع · بيشتغل على DNA gyrase وtopoisomerase IV، فالمقاومة أبطأ"
+  },
+  "9571107": {
+    "id": "gemifloxacin",
+    "en": "Gemifloxacin",
+    "ar": "جيميفلوكساسين",
+    "fam": "quin",
+    "cls": "فلوروكينولون جيل رابع · بيشتغل على DNA gyrase وtopoisomerase IV"
+  },
+  "152946": {
+    "id": "moxifloxacin",
+    "en": "Moxifloxacin",
+    "ar": "موكسيفلوكساسين",
+    "fam": "quin",
+    "cls": "فلوروكينولون جيل رابع · بيشتغل على DNA gyrase وtopoisomerase IV"
+  },
+  "62959": {
+    "id": "trovafloxacin",
+    "en": "Trovafloxacin",
+    "ar": "تروفافلوكساسين",
+    "fam": "quin",
+    "cls": "فلوروكينولون جيل رابع · بيشتغل على DNA gyrase وtopoisomerase IV"
+  },
+  "19649": {
+    "id": "streptomycin",
+    "en": "Streptomycin",
+    "ar": "ستربتومايسين",
+    "fam": "amino",
+    "cls": "أمينوجليكوزيد · أول واحد (1944)، من بكتيريا التربة"
+  },
+  "6032": {
+    "id": "kanamycin",
+    "en": "Kanamycin A",
+    "ar": "كانامايسين A",
+    "fam": "amino",
+    "cls": "أمينوجليكوزيد · على المايكوبكتيريا وبكتيريا الأمعاء، والمتوفر تجارياً kanamycin A الأقل سمّية"
+  },
+  "37768": {
+    "id": "amikacin",
+    "en": "Amikacin",
+    "ar": "أميكاسين",
+    "fam": "amino",
+    "cls": "أمينوجليكوزيد نصف مصنّع · L-AHBA على N-1 من kanamycin A، مقاوم لمعظم الإنزيمات المعطّلة وأقل سمّية للأذن"
+  },
+  "441305": {
+    "id": "gentamicin",
+    "en": "Gentamicin C1",
+    "ar": "جنتامايسين (C1)",
+    "fam": "amino",
+    "cls": "أمينوجليكوزيد · قوي على P. aeruginosa، وموضعي للجلد والحروق (الدواء خليط، وهاد المكوّن C1)"
+  },
+  "36294": {
+    "id": "tobramycin",
+    "en": "Tobramycin",
+    "ar": "توبرامايسين",
+    "fam": "amino",
+    "cls": "أمينوجليكوزيد"
+  },
+  "8378": {
+    "id": "neomycin",
+    "en": "Neomycin B",
+    "ar": "نيومايسين B",
+    "fam": "amino",
+    "cls": "أمينوجليكوزيد · بينعطى بالفم لعدوى الأمعاء لأنه ما بينمتص"
+  },
+  "165580": {
+    "id": "paromomycin",
+    "en": "Paromomycin",
+    "ar": "باروموميسين",
+    "fam": "amino",
+    "cls": "أمينوجليكوزيد · بينعطى بالفم لعدوى الأمعاء لأنه ما بينمتص"
+  },
+  "36119": {
+    "id": "sisomicin",
+    "en": "Sisomicin",
+    "ar": "سيسوميسين",
+    "fam": "amino",
+    "cls": "أمينوجليكوزيد · قوته وحركيته زي gentamicin"
+  },
+  "441306": {
+    "id": "netilmicin",
+    "en": "Netilmicin",
+    "ar": "نيتيلميسين",
+    "fam": "amino",
+    "cls": "أمينوجليكوزيد نصف مصنّع · 1-N-ethylsisomicin، بيشتغل على سلالات مقاومة لـ gentamicin"
+  },
+  "42613186": {
+    "id": "plazomicin",
+    "en": "Plazomicin",
+    "ar": "بلازوميسين",
+    "fam": "amino",
+    "cls": "أمينوجليكوزيد · من الأمينوجليكوزيدات المعتمدة من FDA"
+  },
+  "54675776": {
+    "id": "tetracycline",
+    "en": "Tetracycline",
+    "ar": "تتراسيكلين",
+    "fam": "tetra",
+    "cls": "تتراسيكلين · bacteriostatic، أوسع طيف، بيرتبط بالـ 30S"
+  },
+  "54675777": {
+    "id": "chlortetracycline",
+    "en": "Chlortetracycline",
+    "ar": "كلورتتراسيكلين",
+    "fam": "tetra",
+    "cls": "تتراسيكلين · أول واحد بالعائلة (1948)"
+  },
+  "54675779": {
+    "id": "oxytetracycline",
+    "en": "Oxytetracycline",
+    "ar": "أوكسي تتراسيكلين",
+    "fam": "tetra",
+    "cls": "تتراسيكلين"
+  },
+  "54680690": {
+    "id": "demeclocycline",
+    "en": "Demeclocycline",
+    "ar": "ديميكلوسيكلين",
+    "fam": "tetra",
+    "cls": "تتراسيكلين"
+  },
+  "54675785": {
+    "id": "methacycline",
+    "en": "Methacycline",
+    "ar": "ميثاسيكلين",
+    "fam": "tetra",
+    "cls": "تتراسيكلين"
+  },
+  "54671203": {
+    "id": "doxycycline",
+    "en": "Doxycycline",
+    "ar": "دوكسيسيكلين",
+    "fam": "tetra",
+    "cls": "تتراسيكلين 6-deoxy · أذوب بالدهن فامتصاصه أحسن، وللملاريا (علاج ووقاية)"
+  },
+  "54675783": {
+    "id": "minocycline",
+    "en": "Minocycline",
+    "ar": "مينوسيكلين",
+    "fam": "tetra",
+    "cls": "تتراسيكلين 6-deoxy · أوسع طيف بالعائلة، وامتصاصه بالفم أحسن"
+  },
+  "54686904": {
+    "id": "tigecycline",
+    "en": "Tigecycline",
+    "ar": "تيجيسيكلين",
+    "fam": "tetra",
+    "cls": "Glycylcycline (تتراسيكلين جيل ثاني) · أول واحد بالعائلة، مجموعة 9-glycylamido للسلالات المقاومة"
+  },
+  "3000540": {
+    "id": "lincomycin",
+    "en": "Lincomycin",
+    "ar": "لينكومايسين",
+    "fam": "misc",
+    "cls": "Lincosamide · أول واحد (1962)، فيه كبريت، وبيشتغل زي الماكروليدات (50S)"
+  },
+  "446598": {
+    "id": "clindamycin",
+    "en": "Clindamycin",
+    "ar": "كليندامايسين",
+    "fam": "misc",
+    "cls": "Lincosamide · 7-chloro-7-deoxylincomycin، أنشط، ممكن يعمل pseudomembranous colitis"
+  },
+  "5959": {
+    "id": "chloramphenicol",
+    "en": "Chloramphenicol",
+    "ar": "كلورامفينيكول",
+    "fam": "misc",
+    "cls": "بيرتبط بالـ 50S (bacteriostatic) · سام للنخاع (aplastic anemia) وgray baby syndrome، بديل مهم للسحايا"
+  },
+  "3386": {
+    "id": "fluoxetine",
+    "en": "Fluoxetine",
+    "ar": "فلوكسيتين (بروزاك)",
+    "fam": "other",
+    "cls": "مضاد اكتئاب · مثبّط انتقائي لإعادة امتصاص السيروتونين (SSRI)"
   }
 }
