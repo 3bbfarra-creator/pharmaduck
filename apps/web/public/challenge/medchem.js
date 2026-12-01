@@ -504,11 +504,16 @@
   .pdmc-end{padding:26px 18px;border-radius:24px;border:1px solid var(--pd-line);background:var(--pd-glass);display:flex;flex-direction:column;gap:12px;align-items:center;text-align:center}
   .pdmc-end .big{font-size:52px;font-weight:700;line-height:1.1}
   .pdmc-end .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
-  /* 2026-12-01: the sections are equal boxes across the width (was one pill bar) */
-  .pdmc-secs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;margin:12px auto 0;max-width:calc(900px - 2*clamp(14px,3vw,28px));width:calc(100% - 2*clamp(14px,3vw,28px))}
-  .pdmc-secs button{min-height:56px;padding:6px 4px;border-radius:16px;border:1px solid var(--pd-line-2);background:var(--pd-glass);color:inherit;font-size:15px;line-height:1.25;transition:background .2s,border-color .2s}
-  .pdmc-secs button[aria-pressed=true]{border-color:transparent}
-  .pdmc-secs button[aria-pressed=true]{background:linear-gradient(135deg,var(--pd-accent),var(--pd-accent-2));color:#06110C;font-weight:700}
+  /* 2026-12-01: the page opens on the four sections as a 2×2 grid (pdmc-hub); inside a section the bar only has «الأقسام» */
+  .pdmc-secs{display:flex;align-items:center;gap:12px;margin:12px auto 0;max-width:calc(900px - 2*clamp(14px,3vw,28px));width:calc(100% - 2*clamp(14px,3vw,28px))}
+  .pdmc-secs[hidden]{display:none}
+  .pdmc-secs b{font-size:17px}
+  .pdmc-hub{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:10px;min-height:calc(100dvh - 120px)}
+  .pdmc-hub button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:150px;padding:14px 10px;border-radius:20px;border:1px solid var(--pd-line-2);background:var(--pd-glass);color:inherit;text-align:center;transition:background .2s,border-color .2s}
+  .pdmc-hub button:hover,.pdmc-hub button:focus-visible{border-color:var(--pd-accent)}
+  .pdmc-hub b{font-size:20px}
+  .pdmc-hub small{color:var(--pd-muted);font-size:14px;line-height:1.5}
+  .pdmc-hub .n{color:var(--pd-accent);font-size:14px;font-weight:600}
   .pdmc-chs{display:grid;gap:10px}
   @media (min-width:700px){.pdmc-chs{grid-template-columns:1fr 1fr}}
   .pdmc-ch{display:flex;flex-direction:column;gap:4px;padding:16px 18px;border-radius:20px;border:1px solid var(--pd-line);background:var(--pd-glass);color:inherit;text-align:start;transition:border-color .2s,background .2s}
@@ -561,15 +566,24 @@
   function render() {
     if (!MOLS.length && !NOTES.length) { root.innerHTML = `<header class="pdmc-top"><h1>${FLASK} ${C.title}</h1><button type="button" class="pdmc-btn" data-act="close" aria-label="إغلاق">${X_ICON}</button></header><div class="pdmc-wrap"><p class="pdmc-lead">ما قدرنا نحمّل البيانات. جرّب تعمل تحديث للصفحة.</p></div>`; return; }
     root.innerHTML = `<header class="pdmc-top"><h1>${FLASK} ${C.title}</h1><button type="button" class="pdmc-btn" data-act="close" aria-label="إغلاق">${X_ICON}</button></header>
-      <nav class="pdmc-secs" aria-label="الأقسام">${SECS.filter(([k]) => (k !== '3d' || MOLS.length) && (k !== 'train' || (T && T.has()))).map(([k, l]) => `<button type="button" data-sec="${k}" aria-pressed="${k === sec}">${l}</button>`).join('')}</nav>
+      <nav class="pdmc-secs" id="pdmcSecs" aria-label="الأقسام"></nav>
       <nav class="pdmc-modes" id="pdmcModes" aria-label="أوضاع الـ 3D"></nav>
       <div class="pdmc-wrap" id="pdmcBody"></div>`;
     renderBody();
   }
   function renderBody() {
     killViewers(); ex = null;
-    root.querySelectorAll('[data-sec]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.sec === sec)));
-    const nav = $('#pdmcModes');
+    const bar = $('#pdmcSecs'), nav = $('#pdmcModes');
+    if (!sec) {   // the four sections, filling the screen
+      bar.hidden = true; nav.hidden = true; nav.innerHTML = '';
+      const info = { notes: ['ملخص كل فصل من الشرائح', `${NOTES.length} فصول`], '3d': [SID === 'med' ? 'الأدوية بالـ 3D والـ 2D' : 'الجزيئات بالـ 3D والـ 2D', `${MOLS.length} جزيء`],
+        past: ['أسئلة امتحانات سابقة مع الحل', `${PAST.length} سؤال`], train: ['أخطائي، امتحان تجريبي، وتمارين', T && T.count ? `${T.count()} تمارين` : ''] };
+      body().innerHTML = `<div class="pdmc-hub">${SECS.filter(([k]) => (k !== '3d' || MOLS.length) && (k !== 'train' || (T && T.has()))).map(([k, l]) => `<button type="button" data-sec="${k}"><b>${l}</b><small>${info[k][0]}</small>${info[k][1] ? `<span class="n">${info[k][1]}</span>` : ''}</button>`).join('')}</div>`;
+      root.scrollTop = 0;
+      return;
+    }
+    bar.hidden = false;
+    bar.innerHTML = `<button type="button" class="pdmc-tg" data-act="hub">الأقسام</button><b>${(SECS.find(([k]) => k === sec) || ['', ''])[1]}</b>`;
     if (sec === '3d') {
       const has = { explore: true, tap: tapBank().length > 0, diff: PAIRS.some((q) => q.k === 'diff'), pro: PAIRS.some((q) => q.k === 'pro') };
       const modes = MODES.filter(([k]) => has[k]);   // 2026-12-01: only the modes that have questions (organic has no prodrug pairs)
@@ -901,6 +915,7 @@
     const a = d.act;
     if (a === 'close') return close();
     if (a === 'chs') { noteCh = ''; return setSec('notes'); }
+    if (a === 'hub') { pq = null; return setSec(''); }
     if (a === 'pnext') return nextPast();
     if (a === 'pmenu') { pq = null; return setSec('past'); }
     if (a === 'next') return next();
@@ -923,7 +938,7 @@
     lastFocus = document.activeElement;
     P.auto = !reduced(); mode = 'explore'; game = null; activePart = ''; pq = null;
     noteCh = NOTES.some((c) => c.id === opts.ch) ? opts.ch : '';
-    sec = opts.mol && MOLS.length ? '3d' : ['notes', '3d', 'past', 'train'].includes(opts.sec) && (opts.sec !== '3d' || MOLS.length) && (opts.sec !== 'train' || (T && T.has())) ? opts.sec : 'notes';
+    sec = opts.mol && MOLS.length ? '3d' : noteCh ? 'notes' : ['notes', '3d', 'past', 'train'].includes(opts.sec) && (opts.sec !== '3d' || MOLS.length) && (opts.sec !== 'train' || (T && T.has())) ? opts.sec : '';   // '' = the four sections
     wantMol = opts.mol || ''; fam = '';
     root.hidden = false; document.body.classList.add('pdmc-lock'); window.pdPause = true;
     render();

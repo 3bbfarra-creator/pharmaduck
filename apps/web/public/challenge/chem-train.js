@@ -511,6 +511,7 @@
       else if (a === 'share') { try { navigator.share({ title: 'أسئلة بحاجة تأكيد', text: allAsk() }).catch(() => { /* closed */ }); } catch (e) { copy(allAsk()); } }
       return true;
     }
-    return { has: () => X.PAST.length > 0 || rsList.length > 0 || BQ.length > 0 || NODES.length > 0 || MECHS.length > 0 || sarQs.length > 0, render: draw, click, mark: (q, ok) => mark(q, ok, false), mechsFor };
+    const count = () => 2 + [rsList, BQ, ASK, NODES, EDGES, PROBS, MECHS, sarQs].filter((x) => x.length).length;   // أخطائي + امتحان + the cards that have data
+    return { count, has: () => X.PAST.length > 0 || rsList.length > 0 || BQ.length > 0 || NODES.length > 0 || MECHS.length > 0 || sarQs.length > 0, render: draw, click, mark: (q, ok) => mark(q, ok, false), mechsFor };
   };
 })();
