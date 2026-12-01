@@ -154,7 +154,7 @@ export const translations = {
       },
       med: {
         title: 'الكيمياء الدوائية', name: 'الكيمياء الدوائية',
-        sub: 'شوف تركيب الأدوية بالأبعاد الثلاثة: لفّ، كبّر، واضغط على أي ذرة',
+        sub: 'شوف المضادات الحيوية بالأبعاد الثلاثة: لفّ، كبّر، وجرّب تلاقي الجزء المهم وتفرّق بين الجزيئات',
         loading: 'جاري تحميل الكيمياء الدوائية…'
       },
       pat: {
@@ -390,7 +390,7 @@ export const translations = {
       },
       med: {
         title: 'Medicinal Chemistry', name: 'Medicinal Chemistry',
-        sub: 'See drug structures in 3D: rotate, zoom and tap any atom',
+        sub: 'See antibiotics in 3D: rotate, zoom, find the key part and spot what changed between molecules',
         loading: 'Loading Medicinal Chemistry…'
       },
       pat: {

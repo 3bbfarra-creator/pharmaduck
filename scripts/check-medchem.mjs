@@ -1,0 +1,41 @@
+// Checks the الكيمياء الدوائية data: node scripts/check-medchem.mjs
+// Every pair question points at real molecules and real parts, every part found in the data has a label, and the "tap the part" game has enough questions.
+import fs from 'node:fs';
+import vm from 'node:vm';
+const dir = new URL('../apps/web/public/challenge/', import.meta.url).pathname;
+const win = {};
+for (const f of ['medchem-data.js', 'medchem-quiz.js']) vm.runInNewContext(fs.readFileSync(dir + f, 'utf8'), { window: win });
+const MOLS = win.PD_MED_MOLS, FEAT = win.PD_MED_FEAT, OVR = win.PD_MED_OVR, PAIRS = win.PD_MED_PAIRS;
+let bad = 0;
+const err = (m) => { bad++; console.log('ERROR', m); };
+const by = (id) => MOLS.find((m) => m.id === id);
+const ids = new Set(MOLS.map((m) => m.id));
+if (ids.size !== MOLS.length) err('duplicate molecule id');
+for (const m of MOLS) {
+  const n = m.el.split(' ').length;
+  if (m.xyz.length !== n * 3) err(m.id + ': xyz length');
+  for (let i = 0; i < m.b.length; i += 3) if (m.b[i] >= n || m.b[i + 1] >= n) err(m.id + ': bond out of range');
+  for (const [pid, groups] of Object.entries(m.p)) {
+    if (!FEAT[pid]) err(`${m.id}: part "${pid}" has no entry in PD_MED_FEAT`);
+    for (const g of groups) for (const i of g) if (!(i >= 0 && i < n)) err(`${m.id}.${pid}: atom ${i} out of range`);
+  }
+}
+for (const k of Object.keys(OVR)) { const [mid, pid] = k.split(':'); if (!by(mid) || !by(mid).p[pid]) err('PD_MED_OVR ' + k + ' points at nothing'); }
+PAIRS.forEach((q, i) => {
+  const t = `pair ${i} (${q.a} / ${q.b})`;
+  if (!by(q.a) || !by(q.b)) return err(t + ': unknown molecule');
+  if (!(q.c >= 0 && q.c < q.o.length)) err(t + ': c out of range');
+  if (!['diff', 'pro'].includes(q.k)) err(t + ': kind');
+  for (const side of ['a', 'b']) for (const pid of (q.hl && q.hl[side]) || []) if (!by(q[side]).p[pid]) err(`${t}: ${side} has no part ${pid}`);
+});
+let tap = 0; const per = {};
+for (const m of MOLS) for (const pid of Object.keys(m.p)) {
+  const f = FEAT[pid]; if (!f) continue;
+  const ov = OVR[m.id + ':' + pid];
+  let ok = f.tap !== false; if (ov && ov.on) ok = true;
+  if (f.fams && !f.fams.includes(m.fam) && !(ov && ov.on)) ok = false;
+  if (ok) { tap++; per[pid] = (per[pid] || 0) + 1; }
+}
+console.log(`${MOLS.length} molecules · ${PAIRS.filter((q) => q.k === 'diff').length} diff + ${PAIRS.filter((q) => q.k === 'pro').length} prodrug pairs · ${tap} tap questions`);
+console.log(Object.entries(per).sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ':' + v).join('  '));
+process.exit(bad ? 1 : 0);

@@ -377,8 +377,9 @@ let medLoading = null;
 const loadMedchem = () => {
   if (window.pdMed) return Promise.resolve(window.pdMed);
   if (!medLoading) {
-    medLoading = loadScript('/challenge/medchem-data.js?v=20261201a')
-      .then(() => loadScript('/challenge/medchem.js?v=20261201a'))
+    medLoading = loadScript('/challenge/medchem-data.js?v=20261201b')
+      .then(() => loadScript('/challenge/medchem-quiz.js?v=20261201b'))
+      .then(() => loadScript('/challenge/medchem.js?v=20261201b'))
       .then(() => window.pdMed)
       .catch((e) => { medLoading = null; throw e; });
   }

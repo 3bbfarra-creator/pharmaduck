@@ -3,6 +3,273 @@
     "id": "fluoxetine",
     "en": "Fluoxetine",
     "ar": "فلوكسيتين (بروزاك)",
+    "fam": "other",
     "cls": "مضاد اكتئاب · مثبّط انتقائي لإعادة امتصاص السيروتونين (SSRI)"
+  },
+  "5333": {
+    "id": "sulfanilamide",
+    "en": "Sulfanilamide",
+    "ar": "سلفانيلاميد",
+    "fam": "sulfa",
+    "cls": "سلفوناميد · أول مضاد بكتيري صناعي واسع الطيف، والجزيء الأم لعائلة السلفا"
+  },
+  "5340": {
+    "id": "sulfathiazole",
+    "en": "Sulfathiazole",
+    "ar": "سلفاثيازول",
+    "fam": "sulfa",
+    "cls": "سلفوناميد · ناتجه الأيضي (N-acetyl) قليل الذوبان وممكن يسد الأنابيب الكلوية"
+  },
+  "5215": {
+    "id": "sulfadiazine",
+    "en": "Sulfadiazine",
+    "ar": "سلفاديازين",
+    "fam": "sulfa",
+    "cls": "سلفوناميد · أذوب وأقل سمّية من السلفاثيازول، ومنه كريم Silver sulfadiazine"
+  },
+  "17134": {
+    "id": "sulfadoxine",
+    "en": "Sulfadoxine",
+    "ar": "سلفادوكسين",
+    "fam": "sulfa",
+    "cls": "سلفوناميد طويل المفعول (جرعة أسبوعية) · مع Pyrimethamine = Fansidar للملاريا"
+  },
+  "5315": {
+    "id": "succinylsulfathiazole",
+    "en": "Succinylsulfathiazole",
+    "ar": "سكسينيل سلفاثيازول",
+    "fam": "sulfa",
+    "cls": "Prodrug للسلفاثيازول · ما بينمتص من الأمعاء، فبعالج التهابات الأمعاء"
+  },
+  "5339": {
+    "id": "sulfasalazine",
+    "en": "Sulfasalazine",
+    "ar": "سلفاسالازين",
+    "fam": "sulfa",
+    "cls": "Prodrug لـ sulfapyridine + 5-ASA · لالتهاب القولون التقرحي ومرض كرون"
+  },
+  "5336": {
+    "id": "sulfapyridine",
+    "en": "Sulfapyridine",
+    "ar": "سلفابيريدين",
+    "fam": "sulfa",
+    "cls": "سلفوناميد · أحد ناتجَي تكسّر السلفاسالازين"
+  },
+  "5329": {
+    "id": "sulfamethoxazole",
+    "en": "Sulfamethoxazole",
+    "ar": "سلفاميثوكسازول",
+    "fam": "sulfa",
+    "cls": "سلفوناميد · بيتركّب مع Trimethoprim (Co-trimoxazole) بمبدأ sequential blocking"
+  },
+  "5578": {
+    "id": "trimethoprim",
+    "en": "Trimethoprim",
+    "ar": "تريميثوبريم",
+    "fam": "sulfa",
+    "cls": "مثبّط إنزيم DHFR · بيتعطى مع السلفاميثوكسازول (Co-trimoxazole)"
+  },
+  "2955": {
+    "id": "dapsone",
+    "en": "Dapsone",
+    "ar": "دابسون",
+    "fam": "sulfa",
+    "cls": "سلفون · لعلاج الجذام، وبينعطى مع rifampicin وclofazimine بسبب المقاومة"
+  },
+  "5904": {
+    "id": "benzylpenicillin",
+    "en": "Benzylpenicillin",
+    "ar": "بنزيل بنسلين (Penicillin G)",
+    "fam": "pen",
+    "cls": "بنسلين طبيعي · حسّاس للحمض"
+  },
+  "6087": {
+    "id": "methicillin",
+    "en": "Methicillin",
+    "ar": "ميثيسيلين",
+    "fam": "pen",
+    "cls": "بنسلين مقاوم للـ β-لاكتاميز (أول واحد) · حسّاس للحمض فبينعطى حقن · ما بينستعمل سريرياً اليوم"
+  },
+  "8982": {
+    "id": "nafcillin",
+    "en": "Nafcillin",
+    "ar": "نافسيلين",
+    "fam": "pen",
+    "cls": "بنسلين مقاوم للـ β-لاكتاميز · أنشط من methicillin على المكورات العنقودية والسبحية · بينعطى حقن"
+  },
+  "6196": {
+    "id": "oxacillin",
+    "en": "Oxacillin",
+    "ar": "أوكساسيلين",
+    "fam": "pen",
+    "cls": "Isoxazolyl penicillin · فموي، ثابت أمام الـ β-لاكتاميز، وما بيشتغل على Gram-ve"
+  },
+  "6098": {
+    "id": "cloxacillin",
+    "en": "Cloxacillin",
+    "ar": "كلوكساسيلين",
+    "fam": "pen",
+    "cls": "Isoxazolyl penicillin · فموي، وبينمتص من الأمعاء أحسن من oxacillin"
+  },
+  "18381": {
+    "id": "dicloxacillin",
+    "en": "Dicloxacillin",
+    "ar": "ديكلوكساسيلين",
+    "fam": "pen",
+    "cls": "Isoxazolyl penicillin · فموي، ثابت أمام الـ β-لاكتاميز، وما بيشتغل على Gram-ve"
+  },
+  "21319": {
+    "id": "flucloxacillin",
+    "en": "Flucloxacillin",
+    "ar": "فلوكلوكساسيلين",
+    "fam": "pen",
+    "cls": "Isoxazolyl penicillin · فموي، وأقل ارتباطاً ببروتين البلازما فبيعطي مستوى أعلى من الدواء الحر · خيار أول لالتهابات الأذن بالمكورات العنقودية المقاومة للبنسلين"
+  },
+  "171758": {
+    "id": "temocillin",
+    "en": "Temocillin",
+    "ar": "تيموسيلين",
+    "fam": "pen",
+    "cls": "بنسلين مقاوم للـ β-لاكتاميز · فعّال على Gram-ve بس، وما بيشتغل على Gram+ve"
+  },
+  "6249": {
+    "id": "ampicillin",
+    "en": "Ampicillin",
+    "ar": "أمبيسيلين",
+    "fam": "pen",
+    "cls": "Aminopenicillin · فموي وواسع الطيف، ثابت أمام الحمض بسبب مجموعة الأمين، بس حسّاس للـ β-لاكتاميز"
+  },
+  "33613": {
+    "id": "amoxicillin",
+    "en": "Amoxicillin",
+    "ar": "أموكسيسيلين",
+    "fam": "pen",
+    "cls": "Aminopenicillin · فموي وواسع الطيف، ثابت أمام الحمض بسبب مجموعة الأمين، بس حسّاس للـ β-لاكتاميز"
+  },
+  "33478": {
+    "id": "pivampicillin",
+    "en": "Pivampicillin",
+    "ar": "بيفامبيسيلين",
+    "fam": "pen",
+    "cls": "Prodrug لـ ampicillin · استر على مجموعة الكربوكسيل لتحسين الامتصاص"
+  },
+  "441397": {
+    "id": "bacampicillin",
+    "en": "Bacampicillin",
+    "ar": "باكامبيسيلين",
+    "fam": "pen",
+    "cls": "Prodrug لـ ampicillin · استر على مجموعة الكربوكسيل لتحسين الامتصاص"
+  },
+  "71447": {
+    "id": "talampicillin",
+    "en": "Talampicillin",
+    "ar": "تالامبيسيلين",
+    "fam": "pen",
+    "cls": "Prodrug لـ ampicillin · استر على مجموعة الكربوكسيل لتحسين الامتصاص"
+  },
+  "20824": {
+    "id": "carbenicillin",
+    "en": "Carbenicillin",
+    "ar": "كاربنسيلين",
+    "fam": "pen",
+    "cls": "Carboxypenicillin · أول واحد بالعائلة، طيف واسع بسبب الكربوكسيل المحب للماء، وحسّاس للحمض فبينعطى حقن"
+  },
+  "33672": {
+    "id": "carfecillin",
+    "en": "Carfecillin",
+    "ar": "كارفيسيلين",
+    "fam": "pen",
+    "cls": "Prodrug لـ carbenicillin · بيتحسن امتصاصه من الأمعاء"
+  },
+  "36921": {
+    "id": "ticarcillin",
+    "en": "Ticarcillin",
+    "ar": "تيكارسيلين",
+    "fam": "pen",
+    "cls": "Carboxypenicillin · حلقة ثيوفين بدل الفينيل، نفس طيف carbenicillin بس بجرعات أصغر، وبينعطى حقن"
+  },
+  "43672": {
+    "id": "piperacillin",
+    "en": "Piperacillin",
+    "ar": "بيبيراسيلين",
+    "fam": "pen",
+    "cls": "Ureidopenicillin · أحدث عائلة واسعة الطيف، بينعطى حقن، ومع tazobactam = Zosyn"
+  },
+  "656511": {
+    "id": "mezlocillin",
+    "en": "Mezlocillin",
+    "ar": "مزلوسيلين",
+    "fam": "pen",
+    "cls": "Ureidopenicillin · أحدث عائلة واسعة الطيف، بينعطى حقن"
+  },
+  "5280980": {
+    "id": "clavulanic-acid",
+    "en": "Clavulanic acid",
+    "ar": "حمض الكلافولانيك",
+    "fam": "bli",
+    "cls": "مثبّط β-لاكتاميز (suicide substrate) · بيتركّب مع amoxicillin أو ticarcillin"
+  },
+  "130313": {
+    "id": "sulbactam",
+    "en": "Sulbactam",
+    "ar": "سولباكتام",
+    "fam": "bli",
+    "cls": "مثبّط β-لاكتاميز (penicillanic acid sulfone) · suicide substrate · بينعطى مع ampicillin (Unasyn)"
+  },
+  "123630": {
+    "id": "tazobactam",
+    "en": "Tazobactam",
+    "ar": "تازوباكتام",
+    "fam": "bli",
+    "cls": "مثبّط β-لاكتاميز (penicillanic acid sulfone) · بينعطى مع piperacillin (Zosyn/Tazocin)"
+  },
+  "441128": {
+    "id": "thienamycin",
+    "en": "Thienamycin",
+    "ar": "ثينامايسين",
+    "fam": "carb",
+    "cls": "Carbapenem · أول واحد بالعائلة، نشاطه واسع جداً، بس مش ثابت كيميائياً وما بينمتص من الأمعاء"
+  },
+  "104838": {
+    "id": "imipenem",
+    "en": "Imipenem",
+    "ar": "إيميبينيم",
+    "fam": "carb",
+    "cls": "Carbapenem · مشتق N-formimidoyl من thienamycin، بينعطى مع cilastatin اللي بيمنع DHP-I"
+  },
+  "6435415": {
+    "id": "cilastatin",
+    "en": "Cilastatin",
+    "ar": "سيلاستاتين",
+    "fam": "carb",
+    "cls": "مثبّط إنزيم DHP-I الكلوي · بيتعطى مع imipenem (مش مضاد حيوي)"
+  },
+  "441130": {
+    "id": "meropenem",
+    "en": "Meropenem",
+    "ar": "ميروبينيم",
+    "fam": "carb",
+    "cls": "Carbapenem جيل ثاني · ثابت أمام DHP-I، فما بنحتاج cilastatin ونفروتوكسيته أقل"
+  },
+  "150610": {
+    "id": "ertapenem",
+    "en": "Ertapenem",
+    "ar": "إرتابينيم",
+    "fam": "carb",
+    "cls": "Carbapenem · جرعة مرة باليوم بسبب ارتباطه العالي بالبروتين"
+  },
+  "5742832": {
+    "id": "aztreonam",
+    "en": "Aztreonam",
+    "ar": "أزتريونام",
+    "fam": "carb",
+    "cls": "Monobactam · فعّال على Gram-ve بس، ومقاوم للـ β-لاكتاميز"
+  },
+  "9576769": {
+    "id": "tigemonam",
+    "en": "Tigemonam",
+    "ar": "تيجيمونام",
+    "fam": "carb",
+    "cls": "Monobactam فموي · نفس طيف aztreonam بس ما بيشتغل على P. aeruginosa، وبيعالج التهابات المسالك البولية"
   }
 }
