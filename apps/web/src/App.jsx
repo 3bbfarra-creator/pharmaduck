@@ -377,9 +377,11 @@ let medLoading = null;
 const loadMedchem = () => {
   if (window.pdMed) return Promise.resolve(window.pdMed);
   if (!medLoading) {
-    medLoading = loadScript('/challenge/medchem-data.js?v=20261201b')
-      .then(() => loadScript('/challenge/medchem-quiz.js?v=20261201b'))
-      .then(() => loadScript('/challenge/medchem.js?v=20261201b'))
+    medLoading = loadScript('/challenge/medchem-data.js?v=20261201c')
+      .then(() => loadScript('/challenge/medchem-quiz.js?v=20261201c'))
+      .then(() => loadScript('/challenge/medchem-notes.js?v=20261201c'))
+      .then(() => loadScript('/challenge/medchem-past.js?v=20261201c'))
+      .then(() => loadScript('/challenge/medchem.js?v=20261201c'))
       .then(() => window.pdMed)
       .catch((e) => { medLoading = null; throw e; });
   }
@@ -396,7 +398,7 @@ const MedchemPage = () => {
     window.pdMedOnClose = () => { if (alive) navigate('/challenges'); };
     const q = new URLSearchParams(location.search);
     loadMedchem().then((m) => {
-      if (alive && m) m.open({ mol: q.get('mol') || undefined });
+      if (alive && m) m.open({ mol: q.get('mol') || undefined, sec: q.get('sec') || undefined });
     }).catch(() => { if (alive) setFailed(true); });
     return () => { alive = false; window.pdMedOnClose = null; if (window.pdMed) window.pdMed.close(); };
   }, [location.search]);

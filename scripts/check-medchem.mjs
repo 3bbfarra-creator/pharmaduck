@@ -4,8 +4,8 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 const dir = new URL('../apps/web/public/challenge/', import.meta.url).pathname;
 const win = {};
-for (const f of ['medchem-data.js', 'medchem-quiz.js']) vm.runInNewContext(fs.readFileSync(dir + f, 'utf8'), { window: win });
-const MOLS = win.PD_MED_MOLS, FEAT = win.PD_MED_FEAT, OVR = win.PD_MED_OVR, PAIRS = win.PD_MED_PAIRS;
+for (const f of ['medchem-data.js', 'medchem-quiz.js', 'medchem-notes.js', 'medchem-past.js']) vm.runInNewContext(fs.readFileSync(dir + f, 'utf8'), { window: win });
+const MOLS = win.PD_MED_MOLS, FEAT = win.PD_MED_FEAT, OVR = win.PD_MED_OVR, PAIRS = win.PD_MED_PAIRS, NOTES = win.PD_MED_NOTES, PAST = win.PD_MED_PAST;
 let bad = 0;
 const err = (m) => { bad++; console.log('ERROR', m); };
 const by = (id) => MOLS.find((m) => m.id === id);
@@ -36,6 +36,24 @@ for (const m of MOLS) for (const pid of Object.keys(m.p)) {
   if (f.fams && !f.fams.includes(m.fam) && !(ov && ov.on)) ok = false;
   if (ok) { tap++; per[pid] = (per[pid] || 0) + 1; }
 }
+const chIds = new Set(NOTES.map((c) => c.id));
+if (chIds.size !== NOTES.length) err('duplicate chapter id');
+for (const c of NOTES) {
+  for (const id of c.mols) if (!by(id)) err(`chapter ${c.id}: unknown molecule ${id}`);
+  for (const x of c.secs) { if (!x.pts.length) err(`chapter ${c.id}: empty section ${x.h}`); if (x.sl[0] < c.sl[0] || x.sl[x.sl.length - 1] > c.sl[1]) err(`chapter ${c.id}: section ${x.h} slides outside the chapter`); }
+}
+const nums = new Set();
+for (const q of PAST) {
+  const t = 'past Q' + q.n;
+  if (nums.has(q.n)) err(t + ': duplicate number'); nums.add(q.n);
+  if (!chIds.has(q.ch)) err(t + ': unknown chapter ' + q.ch);
+  for (const c of Array.isArray(q.c) ? q.c : [q.c]) if (!(c >= 0 && c < q.o.length)) err(t + ': answer out of range');
+  if (q.mol && !by(q.mol)) err(t + ': unknown molecule ' + q.mol);
+  if (!q.sl || !q.sl.length || !q.why) err(t + ': needs slides and an explanation');
+  const ch = NOTES.find((c) => c.id === q.ch);
+  if (ch && q.sl.some((x) => x < 30 || x > 302)) err(t + ': slide out of range');
+}
+console.log(`${NOTES.length} chapters · ${PAST.length} past questions (${PAST.filter((q) => q.chk).length} to check) · ` + NOTES.map((c) => c.id + ':' + PAST.filter((q) => q.ch === c.id).length).join(' '));
 console.log(`${MOLS.length} molecules · ${PAIRS.filter((q) => q.k === 'diff').length} diff + ${PAIRS.filter((q) => q.k === 'pro').length} prodrug pairs · ${tap} tap questions`);
 console.log(Object.entries(per).sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ':' + v).join('  '));
 process.exit(bad ? 1 : 0);

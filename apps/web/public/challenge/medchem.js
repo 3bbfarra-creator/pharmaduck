@@ -1,16 +1,18 @@
 /* PharmaDuck — الكيمياء الدوائية (Medicinal & Pharmaceutical Chemistry) — window.pdMed (2026-12-01)
    3D molecules drawn on a plain <canvas> (no three.js, no CDN: ~40 atoms per drug, so it stays smooth on weak phones and works offline).
    Drag = rotate, pinch / wheel = zoom, tap an atom = what it is and what it is bonded to.
-   Four modes:  استكشف (viewer + key parts that light up) · اضغط على الجزء (tap the named part on the molecule) ·
+   Three sections (2026-12-01): الشرائح (chapter notes, medchem-notes.js) · 3D · أسئلة سابقة (an old exam, medchem-past.js).
+   The 3D section has four modes:  استكشف (viewer + key parts that light up) · اضغط على الجزء (tap the named part on the molecule) ·
                 فرق بالذرة (two molecules side by side: what changed and what it does) · Prodrug؟ (which of the two is the prodrug).
    Data: medchem-data.js (window.PD_MED_MOLS, made by scripts/pack-molecules.py from PubChem 3D conformer SDF files, including the key
    parts "p" found from the bond graph) and medchem-quiz.js (labels, explanations and the pair questions, all from the course slides).
-   pdMed.open({ mol: 'fluoxetine' }), pdMed.close(); host hook window.pdMedOnClose.
-   localStorage: one new key, pdmc_best = {tap, diff, pro} best scores (nothing else is saved). */
+   pdMed.open({ sec: 'notes' | '3d' | 'past', mol: 'fluoxetine' }) (a mol opens the 3D section), pdMed.close(); host hook window.pdMedOnClose.
+   localStorage: one new key, pdmc_best = {tap, diff, pro, past} best scores (nothing else is saved). */
 (() => {
   if (window.pdMed) return;
   const MOLS = window.PD_MED_MOLS || [];
   const FEAT = window.PD_MED_FEAT || {}, OVR = window.PD_MED_OVR || {}, PAIRS = window.PD_MED_PAIRS || [], FAMS = window.PD_MED_FAMS || [];
+  const NOTES = window.PD_MED_NOTES || [], PAST = window.PD_MED_PAST || [];
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const byId = (id) => MOLS.find((x) => x.id === id);
   const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -48,6 +50,7 @@
   /* ---------- shared state ---------- */
   const P = { style: 'ball', showH: false, auto: true };   // display settings shared by every viewer on screen
   let isOpen = false, closeT = 0, lastFocus = null;
+  let sec = 'notes', noteCh = '', pq = null, pastCh = '';   // section, open chapter, the past-questions run, its chapter filter
   let mode = 'explore', fam = '', activePart = '', wantMol = '';
   let game = null;                                         // the round being played (tap / diff / pro)
   const viewers = new Set();
@@ -348,6 +351,33 @@
   .pdmc-end{padding:26px 18px;border-radius:24px;border:1px solid var(--pd-line);background:var(--pd-glass);display:flex;flex-direction:column;gap:12px;align-items:center;text-align:center}
   .pdmc-end .big{font-size:52px;font-weight:700;line-height:1.1}
   .pdmc-end .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+  .pdmc-secs{display:flex;gap:4px;padding:4px;margin:12px auto 0;max-width:calc(900px - 2*clamp(14px,3vw,28px));width:calc(100% - 2*clamp(14px,3vw,28px));border-radius:999px;border:1px solid var(--pd-line-2);background:var(--pd-glass)}
+  .pdmc-secs button{flex:1;min-height:42px;border-radius:999px;color:inherit;font-size:15px;transition:background .2s}
+  .pdmc-secs button[aria-pressed=true]{background:linear-gradient(135deg,var(--pd-accent),var(--pd-accent-2));color:#06110C;font-weight:700}
+  .pdmc-chs{display:grid;gap:10px}
+  @media (min-width:700px){.pdmc-chs{grid-template-columns:1fr 1fr}}
+  .pdmc-ch{display:flex;flex-direction:column;gap:4px;padding:16px 18px;border-radius:20px;border:1px solid var(--pd-line);background:var(--pd-glass);color:inherit;text-align:start;transition:border-color .2s,background .2s}
+  .pdmc-ch:hover{border-color:rgba(52,211,153,.5);background:var(--pd-glass-2)}
+  .pdmc-ch b{font-size:17px}
+  .pdmc-ch small{color:var(--pd-muted);font-size:13px}
+  .pdmc-ch .meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  .pdmc-ch .meta span{font-size:12px;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.06);color:var(--pd-muted)}
+  .pdmc-note h2{font-size:22px;line-height:1.35}
+  .pdmc-note h2 small{display:block;font-size:14px;font-weight:500;color:var(--pd-muted);margin-top:2px}
+  .pdmc-sec{padding:16px 18px;border-radius:20px;border:1px solid var(--pd-line);background:var(--pd-glass);display:flex;flex-direction:column;gap:8px}
+  .pdmc-sec h3{font-size:17px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .pdmc-sec h3 small{font-size:12px;font-weight:500;color:var(--pd-faint)}
+  .pdmc-sec ul{margin:0;padding-inline-start:20px;display:flex;flex-direction:column;gap:7px}
+  .pdmc-sec li{font-size:15px;line-height:1.8;color:#e3f3ea}
+  .pdmc-sec li b{color:#c9f7e2}
+  .pdmc-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .pdmc-qen{direction:ltr;text-align:left;font-size:17px;line-height:1.65;font-weight:600}
+  .pdmc-opts.en .pdmc-opt{direction:ltr;text-align:left}
+  .pdmc-pic{padding:12px 14px;border-radius:14px;border:1px dashed var(--pd-line-2);color:var(--pd-muted);font-size:14px;line-height:1.7}
+  .pdmc-chk{padding:10px 14px;border-radius:14px;background:rgba(250,204,21,.08);border:1px solid rgba(250,204,21,.4);color:#fef3c7;font-size:14px;line-height:1.7}
+  .pdmc-sl{color:var(--pd-faint);font-size:13px}
+  .pdmc-wrong{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+  .pdmc-wrong span{min-width:34px;padding:4px 8px;border-radius:999px;background:rgba(251,113,133,.14);border:1px solid rgba(251,113,133,.45);font-size:13px}
   @media (prefers-reduced-motion:reduce){.pdmc *{transition:none!important}}`;
   const st = document.createElement('style'); st.textContent = css; document.head.append(st);
 
@@ -359,6 +389,7 @@
   const X_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
   const FLASK = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>';
   const formulaHtml = (f) => `<bdi dir="ltr">${esc(f).replace(/(\d+)/g, '<sub>$1</sub>')}</bdi>`;
+  const SECS = [['notes', 'الشرائح'], ['3d', '3D'], ['past', 'أسئلة سابقة']];
   const MODES = [['explore', 'استكشف'], ['tap', 'اضغط على الجزء'], ['diff', 'فرق بالذرة'], ['pro', 'Prodrug؟']];
   const ROUND = { tap: 10, diff: 8, pro: 6 };
   const $ = (s) => root.querySelector(s);
@@ -374,22 +405,32 @@
 
   function render() {
     if (!MOLS.length) { root.innerHTML = `<header class="pdmc-top"><h1>${FLASK} الكيمياء الدوائية</h1><button type="button" class="pdmc-btn" data-act="close" aria-label="إغلاق">${X_ICON}</button></header><div class="pdmc-wrap"><p class="pdmc-lead">ما قدرنا نحمّل البيانات. جرّب تعمل تحديث للصفحة.</p></div>`; return; }
-    const modes = PAIRS.length || Object.keys(FEAT).length ? MODES : MODES.slice(0, 1);
     root.innerHTML = `<header class="pdmc-top"><h1>${FLASK} الكيمياء الدوائية</h1><button type="button" class="pdmc-btn" data-act="close" aria-label="إغلاق">${X_ICON}</button></header>
-      <nav class="pdmc-modes" aria-label="الأوضاع">${modes.map(([k, l]) => `<button type="button" data-mode="${k}" aria-pressed="${k === mode}">${l}</button>`).join('')}</nav>
+      <nav class="pdmc-secs" aria-label="الأقسام">${SECS.map(([k, l]) => `<button type="button" data-sec="${k}" aria-pressed="${k === sec}">${l}</button>`).join('')}</nav>
+      <nav class="pdmc-modes" id="pdmcModes" aria-label="أوضاع الـ 3D"></nav>
       <div class="pdmc-wrap" id="pdmcBody"></div>`;
     renderBody();
   }
   function renderBody() {
-    killViewers();
-    root.querySelectorAll('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
-    if (mode === 'explore') renderExplore(); else startRound(mode);
+    killViewers(); ex = null;
+    root.querySelectorAll('[data-sec]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.sec === sec)));
+    const nav = $('#pdmcModes');
+    if (sec === '3d') {
+      const modes = PAIRS.length || Object.keys(FEAT).length ? MODES : MODES.slice(0, 1);
+      nav.hidden = false;
+      nav.innerHTML = modes.map(([k, l]) => `<button type="button" data-mode="${k}" aria-pressed="${k === mode}">${l}</button>`).join('');
+      if (mode === 'explore') renderExplore(); else startRound(mode);
+    } else {
+      nav.hidden = true; nav.innerHTML = '';
+      if (sec === 'notes') renderNotes(); else renderPast();
+    }
     root.scrollTop = 0;
   }
   function setMode(m, mol) {
-    mode = m; game = null; activePart = ''; wantMol = mol || '';
+    sec = '3d'; mode = m; game = null; activePart = ''; wantMol = mol || '';
     renderBody();
   }
+  function setSec(k) { sec = k; game = null; renderBody(); }
 
   /* ---------- mode 1: explore ---------- */
   let ex = null;   // { V, M }
@@ -574,10 +615,99 @@
     root.scrollTop = 0;
   }
 
+  /* ---------- section 1: الشرائح (chapter notes) ---------- */
+  const md = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+  const slTxt = (a) => (a.length === 1 || a[0] === a[1] ? `شريحة ${a[0]}` : `شرائح ${a[0]}–${a[a.length - 1]}`);
+  const pastOf = (ch) => PAST.filter((q) => !ch || q.ch === ch);
+  function renderNotes() {
+    const C = NOTES.find((c) => c.id === noteCh);
+    if (!C) {
+      body().innerHTML = `<p class="pdmc-lead">ملخص لكل فصل من شرائح المادة، بنفس الترتيب. رقم الشريحة جنب كل قسم عشان ترجع للأصل.</p>
+        <div class="pdmc-chs">${NOTES.map((c, i) => `<button type="button" class="pdmc-ch" data-ch="${esc(c.id)}"><small>الفصل ${i + 1}</small><b>${esc(c.t)}</b><small dir="ltr">${esc(c.en)}</small>
+          <span class="meta"><span>${slTxt(c.sl)}</span>${c.mols.length ? `<span>${c.mols.length} جزيء 3D</span>` : ''}${pastOf(c.id).length ? `<span>${pastOf(c.id).length} سؤال سابق</span>` : ''}</span></button>`).join('')}</div>`;
+      return;
+    }
+    const i = NOTES.indexOf(C), prev = NOTES[i - 1], nxt = NOTES[i + 1];
+    const mols = C.mols.map(byId).filter(Boolean), nq = pastOf(C.id).length;
+    body().innerHTML = `<div class="pdmc-row"><button type="button" class="pdmc-tg" data-act="chs">كل الفصول</button></div>
+      <div class="pdmc-note"><h2>${esc(C.t)}<small dir="ltr">${esc(C.en)} · slides ${C.sl[0]}–${C.sl[1]}</small></h2></div>
+      ${C.secs.map((x) => `<section class="pdmc-sec"><h3>${esc(x.h)} <small>${slTxt(x.sl)}</small></h3><ul>${x.pts.map((p) => `<li dir="auto">${md(p)}</li>`).join('')}</ul></section>`).join('')}
+      ${mols.length ? `<section class="pdmc-sec"><h3>شوفهم بالـ 3D</h3><div class="pdmc-chips">${mols.map((m) => `<button type="button" class="pdmc-chip" data-go3d="${esc(m.id)}">${esc(m.ar)}</button>`).join('')}</div></section>` : ''}
+      <div class="pdmc-row">${nq ? `<button type="button" class="pdmc-btn main" data-pstart="${esc(C.id)}">حلّ أسئلة هالفصل (${nq})</button>` : ''}
+        ${nxt ? `<button type="button" class="pdmc-btn" data-ch="${esc(nxt.id)}">الفصل التالي: ${esc(nxt.t)}</button>` : ''}
+        ${prev ? `<button type="button" class="pdmc-tg" data-ch="${esc(prev.id)}">السابق</button>` : ''}</div>`;
+  }
+
+  /* ---------- section 3: أسئلة سابقة ---------- */
+  const okSet = (q) => (Array.isArray(q.c) ? q.c : [q.c]);
+  function renderPast() {
+    if (pq && !pq.done) return pq.answered ? nextPast() : renderPQ();   // back from the notes after answering: go on
+    const best = getBest().past;
+    const chs = NOTES.filter((c) => pastOf(c.id).length);
+    body().innerHTML = `<p class="pdmc-lead">امتحان سابق (Moodle) فيه ${PAST.length} سؤال. الامتحان ما كان معه مفتاح، فحلّينا الأسئلة من الشرائح، وكل جواب معه رقم الشريحة. الأسئلة اللي جوابها مش بالشرائح أو اللي فيها مشكلة عليها علامة «بحاجة تأكيد».</p>
+      <div class="pdmc-fams" role="group" aria-label="الفصل"><button type="button" data-pch="" aria-pressed="${!pastCh}">الكل (${PAST.length})</button>${chs.map((c) => `<button type="button" data-pch="${esc(c.id)}" aria-pressed="${pastCh === c.id}">${esc(c.t)} (${pastOf(c.id).length})</button>`).join('')}</div>
+      <div class="pdmc-row"><button type="button" class="pdmc-btn main" data-pstart="${esc(pastCh)}" data-order="1">ابدأ بترتيب الامتحان</button><button type="button" class="pdmc-btn" data-pstart="${esc(pastCh)}">ابدأ عشوائي</button></div>
+      ${best ? `<p class="pdmc-lead">أفضل نتيجة بالامتحان كامل: ${best} من ${PAST.length}</p>` : ''}`;
+  }
+  function startPast(ch, ordered) {
+    pastCh = ch || '';
+    const qs = pastOf(pastCh);
+    pq = { ch: pastCh, qs: ordered ? qs : shuffle(qs), i: 0, ok: 0, streak: 0, top: 0, wrong: [], answered: false, done: false };
+    sec = 'past'; renderBody();
+  }
+  function renderPQ() {
+    killViewers();
+    const q = pq.qs[pq.i];
+    const prog = `<div class="pdmc-prog"><span>سؤال ${pq.i + 1} من ${pq.qs.length}</span><div class="trk"><i style="width:${(pq.i / pq.qs.length) * 100}%"></i></div><span>✓ <bdi dir="ltr">${pq.ok}</bdi></span><span>🔥 <bdi dir="ltr">${pq.streak}</bdi></span></div>`;
+    const m = q.mol && byId(q.mol);
+    body().innerHTML = `${prog}
+      <div class="pdmc-q"><p>سؤال ${q.n} بالامتحان${q.o.length === 2 ? ' · صح أو غلط' : ''}</p><div class="pdmc-qen">${esc(q.q)}</div></div>
+      ${m ? `<div class="pdmc-stage sm" id="pdmcStage"><span class="pdmc-tag">${q.img ? 'الرسمة بالامتحان (لفّها)' : esc(m.ar) + ' بالـ 3D'}</span></div>` : q.pic ? '<div class="pdmc-pic">بالامتحان كان في رسمة تركيب هون. لسا ما عنا هالجزيء بالـ 3D، واسمه بيطلع بالشرح بعد ما تجاوب.</div>' : ''}
+      <div class="pdmc-opts en ${q.o.length === 2 ? 'two' : ''}" id="pdmcOpts">${q.o.map((o, k) => `<button type="button" class="pdmc-opt" data-popt="${k}">${q.o.length > 2 ? String.fromCharCode(97 + k) + '. ' : ''}${esc(o)}</button>`).join('')}</div>
+      <div id="pdmcFb" aria-live="polite"></div>`;
+    if (m) { const V = createViewer($('#pdmcStage'), { noH: true, label: 'الرسمة بالامتحان' }); V.setMol(m); }
+    pq.answered = false;
+  }
+  function answerPast(k) {
+    if (!pq || pq.answered) return;
+    const q = pq.qs[pq.i], good = okSet(q), ok = good.includes(k);
+    pq.answered = true;
+    root.querySelectorAll('.pdmc-opt').forEach((b) => { const j = +b.dataset.popt; b.disabled = true; if (good.includes(j)) b.classList.add('ok'); else if (j === k) b.classList.add('no'); });
+    if (ok) { pq.ok++; pq.streak++; pq.top = Math.max(pq.top, pq.streak); } else { pq.streak = 0; pq.wrong.push(q.n); }
+    const last = pq.i >= pq.qs.length - 1;
+    const C = NOTES.find((c) => c.id === q.ch);
+    $('#pdmcFb').innerHTML = `<div class="pdmc-fb ${ok ? 'ok' : 'no'}"><h3>${ok ? 'صح! 👏' : 'مش هيك'}</h3><p>${esc(q.why)}</p>
+      ${q.chk ? `<div class="pdmc-chk"><b>بحاجة تأكيد:</b> ${esc(q.chk)}</div>` : ''}
+      <p class="pdmc-sl">من الشرائح: ${q.sl.map((x) => `<bdi dir="ltr">${x}</bdi>`).join('، ')}</p>
+      <div class="row"><button type="button" class="pdmc-btn main" data-act="pnext">${last ? 'شوف النتيجة' : 'السؤال التالي'}</button>${C ? `<button type="button" class="pdmc-btn" data-ch="${esc(C.id)}">افتح ملخص الفصل</button>` : ''}</div></div>`;
+    const nb = $('[data-act=pnext]'); nb && nb.focus({ preventScroll: true });
+    nb && nb.scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' });
+  }
+  function nextPast() {
+    if (!pq || !pq.answered) return;
+    pq.i++;
+    if (pq.i < pq.qs.length) { renderPQ(); root.scrollTop = 0; return; }
+    pq.done = true;
+    const total = pq.qs.length, pct = pq.ok / total;
+    const fresh = !pq.ch && saveBest('past', pq.ok);
+    const msg = pct === 1 ? 'ممتاز! كلها صح 🏆' : pct >= 0.7 ? 'حلو كتير، راجع الغلطات وبتكمّلها' : pct >= 0.4 ? 'مش بطّال. راجع الملخص وجرّب كمان مرة' : 'اقرأ ملخص الشرائح أول، وبعدين ارجع للأسئلة';
+    body().innerHTML = `<div class="pdmc-end"><div class="big"><bdi dir="ltr">${pq.ok} / ${total}</bdi></div><p>${msg}</p>
+      ${fresh && pq.ok ? '<p class="pdmc-lead">نتيجة جديدة للامتحان كامل!</p>' : ''}
+      ${pq.wrong.length ? `<p class="pdmc-lead">أرقام الأسئلة اللي غلطت فيها:</p><div class="pdmc-wrong">${pq.wrong.sort((a, b) => a - b).map((n) => `<span>${n}</span>`).join('')}</div>` : ''}
+      <div class="row"><button type="button" class="pdmc-btn main" data-pstart="${esc(pq.ch)}">جولة جديدة</button><button type="button" class="pdmc-btn" data-act="pmenu">رجوع</button></div></div>`;
+    root.scrollTop = 0;
+  }
+
   /* ---------- events ---------- */
   root.addEventListener('click', (e) => {
     const t = e.target.closest('button'); if (!t) return;
     const d = t.dataset;
+    if (d.sec) { if (d.sec === 'notes') noteCh = ''; if (d.sec === 'past' && pq && pq.done) pq = null; return setSec(d.sec); }
+    if (d.ch) { noteCh = d.ch; return setSec('notes'); }
+    if (d.go3d) return setMode('explore', d.go3d);
+    if (d.pstart !== undefined) return startPast(d.pstart, !!d.order);
+    if (d.pch !== undefined) { pastCh = d.pch; return renderPast(); }
+    if (d.popt !== undefined) return answerPast(+d.popt);
     if (d.mode) return setMode(d.mode);
     if (d.fam !== undefined && t.hasAttribute('data-fam')) { fam = d.fam; paintPick(); const first = MOLS.find((m) => m.fam === fam); if (first && ex) setMol(first.id); return; }
     if (d.mol) return setMol(d.mol);
@@ -590,6 +720,9 @@
     }
     const a = d.act;
     if (a === 'close') return close();
+    if (a === 'chs') { noteCh = ''; return setSec('notes'); }
+    if (a === 'pnext') return nextPast();
+    if (a === 'pmenu') { pq = null; return setSec('past'); }
     if (a === 'next') return next();
     if (a === 'again') return startRound(game.kind);
     if (a === 'explore') return setMode('explore');
@@ -605,10 +738,11 @@
   /* ---------- open / close ---------- */
   function open(opts) {
     opts = opts || {};
-    if (isOpen) { setMode('explore', opts.mol); return; }
+    if (isOpen) { if (opts.mol) setMode('explore', opts.mol); else if (opts.sec) setSec(opts.sec); return; }
     isOpen = true; clearTimeout(closeT);
     lastFocus = document.activeElement;
-    P.auto = !reduced(); mode = 'explore'; game = null; activePart = '';
+    P.auto = !reduced(); mode = 'explore'; game = null; activePart = ''; noteCh = ''; pq = null;
+    sec = opts.mol ? '3d' : ['notes', '3d', 'past'].includes(opts.sec) ? opts.sec : 'notes';
     wantMol = opts.mol || ''; fam = '';
     root.hidden = false; document.body.classList.add('pdmc-lock'); window.pdPause = true;
     render();
@@ -618,7 +752,7 @@
   function close() {
     if (!isOpen) return;
     isOpen = false; root.classList.remove('show');
-    killViewers(); ex = null; game = null;
+    killViewers(); ex = null; game = null; pq = null;
     closeT = setTimeout(() => { root.hidden = true; root.innerHTML = ''; }, 320);
     document.body.classList.remove('pdmc-lock'); window.pdPause = false;
     if (location.hash === '#med') history.replaceState(null, '', location.pathname + location.search);
