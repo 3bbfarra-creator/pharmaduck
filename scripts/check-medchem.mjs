@@ -1,4 +1,5 @@
 // Checks the الكيمياء الدوائية data: node scripts/check-medchem.mjs
+// Past questions: no two with the same text and the same options.
 // Every pair question points at real molecules and real parts, every part found in the data has a label, and the "tap the part" game has enough questions.
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -44,15 +45,19 @@ for (const c of NOTES) {
 }
 const nums = new Set();
 for (const q of PAST) {
-  const t = 'past Q' + q.n;
-  if (nums.has(q.n)) err(t + ': duplicate number'); nums.add(q.n);
+  const t = 'past ' + (q.src || 'a') + q.n;
+  if (nums.has(t)) err(t + ': duplicate number'); nums.add(t);
+  if (q.src && !win.PD_MED_PAST_SRC[q.src]) err(t + ': unknown source');
   if (!chIds.has(q.ch)) err(t + ': unknown chapter ' + q.ch);
   for (const c of Array.isArray(q.c) ? q.c : [q.c]) if (!(c >= 0 && c < q.o.length)) err(t + ': answer out of range');
   if (q.mol && !by(q.mol)) err(t + ': unknown molecule ' + q.mol);
   if (!q.sl || !q.sl.length || !q.why) err(t + ': needs slides and an explanation');
   const ch = NOTES.find((c) => c.id === q.ch);
   if (ch && q.sl.some((x) => x < 30 || x > 302)) err(t + ': slide out of range');
+  if (q.o.length === 2 && q.o[0] === 'True' && Array.isArray(q.c)) err(t + ': TF with several answers');
 }
+const seen = new Map();
+for (const q of PAST) { const k = q.q.toLowerCase().replace(/[^a-z0-9]/g, '') + '|' + q.o.join('|').toLowerCase().replace(/[^a-z0-9|]/g, ''); if (seen.has(k)) err(`past ${q.src || 'a'}${q.n} repeats ${seen.get(k)}`); seen.set(k, (q.src || 'a') + q.n); }
 console.log(`${NOTES.length} chapters · ${PAST.length} past questions (${PAST.filter((q) => q.chk).length} to check) · ` + NOTES.map((c) => c.id + ':' + PAST.filter((q) => q.ch === c.id).length).join(' '));
 console.log(`${MOLS.length} molecules · ${PAIRS.filter((q) => q.k === 'diff').length} diff + ${PAIRS.filter((q) => q.k === 'pro').length} prodrug pairs · ${tap} tap questions`);
 console.log(Object.entries(per).sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ':' + v).join('  '));

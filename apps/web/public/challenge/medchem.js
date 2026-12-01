@@ -12,7 +12,8 @@
   if (window.pdMed) return;
   const MOLS = window.PD_MED_MOLS || [];
   const FEAT = window.PD_MED_FEAT || {}, OVR = window.PD_MED_OVR || {}, PAIRS = window.PD_MED_PAIRS || [], FAMS = window.PD_MED_FAMS || [];
-  const NOTES = window.PD_MED_NOTES || [], PAST = window.PD_MED_PAST || [];
+  const NOTES = window.PD_MED_NOTES || [], PAST = window.PD_MED_PAST || [], SRC = window.PD_MED_PAST_SRC || {};
+  const srcName = (q) => SRC[q.src || 'a'] || '';
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const byId = (id) => MOLS.find((x) => x.id === id);
   const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -718,10 +719,10 @@
     if (pq && !pq.done) return pq.answered ? nextPast() : renderPQ();   // back from the notes after answering: go on
     const best = getBest().past;
     const chs = NOTES.filter((c) => pastOf(c.id).length);
-    body().innerHTML = `<p class="pdmc-lead">امتحان سابق (Moodle) فيه ${PAST.length} سؤال. الامتحان ما كان معه مفتاح، فحلّينا الأسئلة من الشرائح، وكل جواب معه رقم الشريحة. الأسئلة اللي جوابها مش بالشرائح أو اللي فيها مشكلة عليها علامة «بحاجة تأكيد».</p>
+    body().innerHTML = `<p class="pdmc-lead">${PAST.length} سؤال من امتحانات وبنوك أسئلة سابقة، بعد حذف المكرر. ما كان معهم مفتاح، فحلّينا الأسئلة من الشرائح، وكل جواب معه رقم الشريحة. الأسئلة اللي جوابها مش بالشرائح أو اللي فيها مشكلة عليها علامة «بحاجة تأكيد».</p>
       <div class="pdmc-fams" role="group" aria-label="الفصل"><button type="button" data-pch="" aria-pressed="${!pastCh}">الكل (${PAST.length})</button>${chs.map((c) => `<button type="button" data-pch="${esc(c.id)}" aria-pressed="${pastCh === c.id}">${esc(c.t)} (${pastOf(c.id).length})</button>`).join('')}</div>
       <div class="pdmc-row"><button type="button" class="pdmc-btn main" data-pstart="${esc(pastCh)}" data-order="1">ابدأ بترتيب الامتحان</button><button type="button" class="pdmc-btn" data-pstart="${esc(pastCh)}">ابدأ عشوائي</button></div>
-      ${best ? `<p class="pdmc-lead">أفضل نتيجة بالامتحان كامل: ${best} من ${PAST.length}</p>` : ''}`;
+      ${best ? `<p class="pdmc-lead">أفضل نتيجة بكل الأسئلة: ${best} من ${PAST.length}</p>` : ''}`;
   }
   function startPast(ch, ordered) {
     pastCh = ch || '';
@@ -735,7 +736,7 @@
     const prog = `<div class="pdmc-prog"><span>سؤال ${pq.i + 1} من ${pq.qs.length}</span><div class="trk"><i style="width:${(pq.i / pq.qs.length) * 100}%"></i></div><span>✓ <bdi dir="ltr">${pq.ok}</bdi></span><span>🔥 <bdi dir="ltr">${pq.streak}</bdi></span></div>`;
     const m = q.mol && byId(q.mol);
     body().innerHTML = `${prog}
-      <div class="pdmc-q"><p>سؤال ${q.n} بالامتحان${q.o.length === 2 ? ' · صح أو غلط' : ''}</p><div class="pdmc-qen">${esc(q.q)}</div></div>
+      <div class="pdmc-q"><p>سؤال ${q.n} · ${esc(srcName(q))}${q.o.length === 2 ? ' · صح أو غلط' : ''}</p><div class="pdmc-qen">${esc(q.q)}</div></div>
       ${m && q.img && m.g ? `<figure class="pdmc-2d">${svg2d(prep(m), null)}<small>الرسمة بالامتحان (2D)، وتحتها نفس الجزيء 3D</small></figure>` : ''}
       ${m ? `<div class="pdmc-stage sm" id="pdmcStage"><span class="pdmc-tag">${q.img ? 'الرسمة بالامتحان (لفّها)' : esc(m.ar) + ' بالـ 3D'}</span></div>` : q.pic ? '<div class="pdmc-pic">بالامتحان كان في رسمة تركيب هون. لسا ما عنا هالجزيء بالـ 3D، واسمه بيطلع بالشرح بعد ما تجاوب.</div>' : ''}
       <div class="pdmc-opts en ${q.o.length === 2 ? 'two' : ''}" id="pdmcOpts">${q.o.map((o, k) => `<button type="button" class="pdmc-opt" data-popt="${k}">${q.o.length > 2 ? String.fromCharCode(97 + k) + '. ' : ''}${esc(o)}</button>`).join('')}</div>
@@ -748,7 +749,7 @@
     const q = pq.qs[pq.i], good = okSet(q), ok = good.includes(k);
     pq.answered = true;
     root.querySelectorAll('.pdmc-opt').forEach((b) => { const j = +b.dataset.popt; b.disabled = true; if (good.includes(j)) b.classList.add('ok'); else if (j === k) b.classList.add('no'); });
-    if (ok) { pq.ok++; pq.streak++; pq.top = Math.max(pq.top, pq.streak); } else { pq.streak = 0; pq.wrong.push(q.n); }
+    if (ok) { pq.ok++; pq.streak++; pq.top = Math.max(pq.top, pq.streak); } else { pq.streak = 0; pq.wrong.push(q); }
     const last = pq.i >= pq.qs.length - 1;
     const C = NOTES.find((c) => c.id === q.ch);
     $('#pdmcFb').innerHTML = `<div class="pdmc-fb ${ok ? 'ok' : 'no'}"><h3>${ok ? 'صح! 👏' : 'مش هيك'}</h3><p>${esc(q.why)}</p>
@@ -767,8 +768,8 @@
     const fresh = !pq.ch && saveBest('past', pq.ok);
     const msg = pct === 1 ? 'ممتاز! كلها صح 🏆' : pct >= 0.7 ? 'حلو كتير، راجع الغلطات وبتكمّلها' : pct >= 0.4 ? 'مش بطّال. راجع الملخص وجرّب كمان مرة' : 'اقرأ ملخص الشرائح أول، وبعدين ارجع للأسئلة';
     body().innerHTML = `<div class="pdmc-end"><div class="big"><bdi dir="ltr">${pq.ok} / ${total}</bdi></div><p>${msg}</p>
-      ${fresh && pq.ok ? '<p class="pdmc-lead">نتيجة جديدة للامتحان كامل!</p>' : ''}
-      ${pq.wrong.length ? `<p class="pdmc-lead">أرقام الأسئلة اللي غلطت فيها:</p><div class="pdmc-wrong">${pq.wrong.sort((a, b) => a - b).map((n) => `<span>${n}</span>`).join('')}</div>` : ''}
+      ${fresh && pq.ok ? '<p class="pdmc-lead">نتيجة جديدة لكل الأسئلة!</p>' : ''}
+      ${pq.wrong.length ? `<p class="pdmc-lead">الأسئلة اللي غلطت فيها:</p><div class="pdmc-wrong">${pq.wrong.map((q) => `<span title="${esc(srcName(q))}">${q.n} · ${esc(srcName(q))}</span>`).join('')}</div>` : ''}
       <div class="row"><button type="button" class="pdmc-btn main" data-pstart="${esc(pq.ch)}">جولة جديدة</button><button type="button" class="pdmc-btn" data-act="pmenu">رجوع</button></div></div>`;
     root.scrollTop = 0;
   }
