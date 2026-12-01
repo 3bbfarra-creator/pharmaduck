@@ -796,6 +796,7 @@
   const slTxt = (a) => (a.length === 1 || a[0] === a[1] ? `شريحة ${a[0]}` : `شرائح ${a[0]}–${a[a.length - 1]}`);
   const pastOf = (ch) => PAST.filter((q) => !ch || q.ch === ch);
   function goBox(go) {   // links to the chapters of the other subject (organic 1 / organic 2 ↔ medicinal chemistry), one box per subject
+    if (window.pdChemNoMed) go = (go || []).filter((g) => g.s !== 'med');   // الكيمياء الطبية not published yet (App.jsx SHOW_MED)
     if (!go || !go.length || !window.pdChemGo) return '';
     const subs = [...new Set(go.map((g) => g.s))];
     return subs.map((s) => `<section class="pdmc-sec pdmc-go"><h3>${s === 'med' ? 'شوف تطبيقها بالكيمياء الطبية' : 'ارجع لشرحها بالعضوية ' + (s === 'org2' ? '(2)' : '(1)')}</h3><div class="pdmc-chips">${go.filter((g) => g.s === s).map((g) => `<button type="button" class="pdmc-chip" data-go="${esc(g.s)}:${esc(g.ch)}">${esc(g.l)} ←</button>`).join('')}</div><p class="pdmc-sl">بيفتح فصل ${esc(s === 'med' ? 'الكيمياء الطبية' : 'الكيمياء ' + OTHER_NAME[s])}</p></section>`).join('');

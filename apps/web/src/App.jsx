@@ -378,7 +378,7 @@ const PathoPage = () => {
    Each subject waits for its own files: medchem.js may already be there from the other page (it only builds once, see its guard).
    2026-12-01: organic chemistry is two pages, /organic/1 and /organic/2 (organic2-data.js 61 molecules + organic2-quiz.js + organic2-notes.js + organic2-past.js);
    /organic is the chooser between them (OrganicHub). */
-const CHEM_V = '20261201t';
+const CHEM_V = '20261201u';
 const CHEM_FILES = {
   med: ['medchem-data', 'medchem-quiz', 'medchem-notes', 'medchem-past', 'medchem-train'],
   org: ['organic-data', 'organic-quiz', 'organic-notes', 'organic-past', 'organic-train'],
@@ -407,6 +407,11 @@ const warmOrg2Pics = () => {
     pics.reduce((p, u) => p.then(() => fetch(u).catch(() => {})), Promise.resolve());
   }, 4000);
 };
+/* 2026-12-01: الكيمياء الطبية is still being finished, so it is on the test site (VITE_TEST_SITE) and in dev only. On pharmaduck.com
+   its card is hidden, /medchem goes to /challenges, and the organic pages show no links to it (window.pdChemNoMed, read by medchem.js
+   and chem-train.js). To publish it: make SHOW_MED true. */
+const SHOW_MED = import.meta.env.DEV || import.meta.env.VITE_TEST_SITE === '1';
+if (typeof window !== 'undefined') window.pdChemNoMed = !SHOW_MED;
 const CHEM_PAGES = {
   med: { path: '/medchem', hook: 'pdMedOnClose', tk: 'pd.med', back: '/challenges' },
   org: { path: '/organic/1', hook: 'pdOrgOnClose', tk: 'pd.org1', back: '/organic' },
@@ -422,7 +427,7 @@ const ChemPage = ({ subj }) => {
     let alive = true;
     window[cfg.hook] = () => { if (alive) navigate(cfg.back); };
     // «ارجع لشرحها بالعضوية» / «شوف تطبيقها بالطبية»: switch page, open the chapter
-    window.pdChemGo = (s, ch) => { const c = CHEM_PAGES[s]; if (c) navigate(`${c.path}?ch=${encodeURIComponent(ch || '')}`); };
+    window.pdChemGo = (s, ch) => { const c = CHEM_PAGES[s]; if (c && (s !== 'med' || SHOW_MED)) navigate(`${c.path}?ch=${encodeURIComponent(ch || '')}`); };
     const q = new URLSearchParams(location.search);
     loadChem(subj).then((m) => {
       if (alive && m) m.open({ mol: q.get('mol') || undefined, sec: q.get('sec') || undefined, ch: q.get('ch') || undefined });
@@ -635,17 +640,18 @@ const ChallengesPage = () => {
     return { s: co.s, max: co.max, next: co.next, cont: co.next ? () => navigate(`/pathology?play=${co.next.ch}.${co.next.l}`) : null, map: () => navigate('/pathology'), mapLabel: t('pd.hub.map') };
   })();
   const tRank = tHub && tHub.xp ? `${tHub.ric || ''} ${tHub.rank || ''} · ${tHub.xp} XP` : null;
-  // تحدي الفارما first (2026-11-26), then the newer challenges
+  // تحدي الفارما first (2026-11-26), then the chemistry pages (2026-12-01), then the others
   const items = [
     { k: 'pharma', icon: '💊', bg: 'linear-gradient(135deg,#123a2b,#0a2018)', title: t('pd.menu.challenge'), sub: t('pd.hub.pharmaSub'), go: () => navigate('/challenge'), exam: () => navigate('/challenge?exam=1'), p: pharma && pharma.s ? { ...pharma, map: () => navigate('/challenge'), mapLabel: t('pd.hub.mapPharma') } : null, old: pharma && !pharma.s ? pharma : null },
+    // 2026-12-01: the two chemistry challenges right under تحدي الفارما (الطبية: test site only, see SHOW_MED)
+    { k: 'org', icon: '⚗️', added: '2026-12-01', noRing: true, bg: 'linear-gradient(135deg,#2a2440,#141024)', title: t('pd.org.name'), sub: t('pd.org.sub'), go: () => navigate('/organic') },
+    ...(SHOW_MED ? [{ k: 'med', icon: '🧪', added: '2026-12-01', noRing: true, bg: 'linear-gradient(135deg,#12303a,#0a1a20)', title: t('pd.med.name'), sub: t('pd.med.sub'), go: () => navigate('/medchem') }] : []),
     { k: 'ap1', icon: '🦴', bg: 'linear-gradient(135deg,#3a2a12,#1f170b)', title: t('pd.anat.name1'), sub: t('pd.anat.sub1'), go: () => navigate('/anatomy?c=ap1'), p: anat('ap1'), rank: aRank },
     { k: 'ap2', icon: '🫀', bg: 'linear-gradient(135deg,#3a1220,#200a12)', title: t('pd.anat.name2'), sub: t('pd.anat.sub2'), go: () => navigate('/anatomy?c=ap2'), p: anat('ap2'), rank: aRank },
     { k: 'bot', icon: '🌿', bg: 'linear-gradient(135deg,#123a1c,#0a2010)', title: t('pd.bot.name'), sub: t('pd.bot.sub'), go: () => navigate('/botany'), quiz: () => navigate('/botany?tab=quiz'), quizLabel: t('pd.bot.quiz'), p: botany, rank: bRank },
     { k: 'res', icon: '📊', bg: 'linear-gradient(135deg,#1e1a3a,#100d20)', title: t('pd.res.name'), sub: t('pd.res.sub'), go: () => navigate('/research'), quiz: () => navigate('/research?tab=quiz'), quizLabel: t('pd.res.quiz'), p: research, rank: rRank },
     { k: 'mic', icon: '🦠', bg: 'linear-gradient(135deg,#123038,#0a1c20)', title: t('pd.mic.name'), sub: t('pd.mic.sub'), go: () => navigate('/micro'), quiz: () => navigate('/micro?tab=quiz'), quizLabel: t('pd.mic.quiz'), p: micro, rank: mRank },
     { k: 'pat', icon: '🔬', added: '2026-11-30', bg: 'linear-gradient(135deg,#3a1228,#200a16)', title: t('pd.pat.name'), sub: t('pd.pat.sub'), go: () => navigate('/pathology'), quiz: () => navigate('/pathology?tab=quiz'), quizLabel: t('pd.pat.quiz'), p: patho, rank: tRank },
-    { k: 'org', icon: '⚗️', added: '2026-12-01', noRing: true, bg: 'linear-gradient(135deg,#2a2440,#141024)', title: t('pd.org.name'), sub: t('pd.org.sub'), go: () => navigate('/organic') },
-    { k: 'med', icon: '🧪', added: '2026-12-01', noRing: true, bg: 'linear-gradient(135deg,#12303a,#0a1a20)', title: t('pd.med.name'), sub: t('pd.med.sub'), go: () => navigate('/medchem') },
   ];
   // one colour per challenge (redesign 2026-11-18): yellow, green, blue
   return (
@@ -1080,7 +1086,7 @@ function App() {
               <Route path="/research" element={<ResearchPage />} />
               <Route path="/micro" element={<MicroPage />} />
               <Route path="/pathology" element={<PathoPage />} />
-              <Route path="/medchem" element={<MedchemPage />} />
+              <Route path="/medchem" element={SHOW_MED ? <MedchemPage /> : <Navigate to="/challenges" replace />} />
               <Route path="/organic" element={<OrganicHub />} />
               <Route path="/organic/1" element={<OrganicPage />} />
               <Route path="/organic/2" element={<Organic2Page />} />

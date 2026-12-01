@@ -46,7 +46,7 @@
     const { SID, esc, md, shuffle } = X;
     if (!cssDone) { cssDone = true; const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); }
     const TR = X.G('TRAIN', {});
-    const BRIDGE = (window.PD_CHEM_BRIDGE || []).filter((b) => (SID === 'med' ? b.med : b.org && b.org.s === SID));
+    const BRIDGE = (SID !== 'med' && window.pdChemNoMed) ? [] : (window.PD_CHEM_BRIDGE || []).filter((b) => (SID === 'med' ? b.med : b.org && b.org.s === SID));   // no bridge to an unpublished الطبية
     const keyOf = (q) => (q.bid ? 'b' + q.bid : 'p' + (q.src || 'a') + q.n);
     const qByKey = {};
     X.PAST.forEach((q) => { qByKey[keyOf(q)] = q; });
