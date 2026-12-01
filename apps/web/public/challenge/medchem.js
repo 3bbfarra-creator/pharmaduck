@@ -737,11 +737,11 @@
     const m = q.mol && byId(q.mol);
     body().innerHTML = `${prog}
       <div class="pdmc-q"><p>سؤال ${q.n} · ${esc(srcName(q))}${q.o.length === 2 ? ' · صح أو غلط' : ''}</p><div class="pdmc-qen">${esc(q.q)}</div></div>
-      ${m && q.img && m.g ? `<figure class="pdmc-2d">${svg2d(prep(m), null)}<small>الرسمة بالامتحان (2D)، وتحتها نفس الجزيء 3D</small></figure>` : ''}
-      ${m ? `<div class="pdmc-stage sm" id="pdmcStage"><span class="pdmc-tag">${q.img ? 'الرسمة بالامتحان (لفّها)' : esc(m.ar) + ' بالـ 3D'}</span></div>` : q.pic ? '<div class="pdmc-pic">بالامتحان كان في رسمة تركيب هون. لسا ما عنا هالجزيء بالـ 3D، واسمه بيطلع بالشرح بعد ما تجاوب.</div>' : ''}
+      ${m && m.g ? `<figure class="pdmc-2d" role="img" aria-label="التركيب">${svg2d(prep(m), null)}<small>${q.img ? 'الرسمة بالامتحان' : esc(m.ar)}</small></figure>`
+        : m ? `<div class="pdmc-stage sm" id="pdmcStage"><span class="pdmc-tag">${q.img ? 'الرسمة بالامتحان (لفّها)' : esc(m.ar) + ' بالـ 3D'}</span></div>` : ''}
       <div class="pdmc-opts en ${q.o.length === 2 ? 'two' : ''}" id="pdmcOpts">${q.o.map((o, k) => `<button type="button" class="pdmc-opt" data-popt="${k}">${q.o.length > 2 ? String.fromCharCode(97 + k) + '. ' : ''}${esc(o)}</button>`).join('')}</div>
       <div id="pdmcFb" aria-live="polite"></div>`;
-    if (m) { const V = createViewer($('#pdmcStage'), { noH: true, label: 'الرسمة بالامتحان' }); V.setMol(m); }
+    if (m && !m.g) { const V = createViewer($('#pdmcStage'), { noH: true, label: 'الرسمة بالامتحان' }); V.setMol(m); }   // exam questions show the 2D drawing, like the paper; 3D only when there is no drawing
     pq.answered = false;
   }
   function answerPast(k) {
