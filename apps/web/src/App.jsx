@@ -416,6 +416,10 @@ const MiniGamePage = ({ id }) => {
   );
 };
 
+/* One look for every card on «التحديات» and «الألعاب» (2026-12-01, owner's request): the site's green, the same as the
+   «ابدأ الدراسة» button, instead of a colour per challenge or game. */
+const HUB_LOOK = { c: '#6ee7b7', bd: 'rgba(110,231,183,.3)', bg: 'linear-gradient(160deg, rgba(52,211,153,.16), rgba(8,14,11,.6))', btn: 'linear-gradient(135deg, #34d399, #a3e635)' };
+
 /* «الألعاب» (2026-11-19): the quick pharmacy games, apart from the long challenges. Same cards as the challenges hub.
    A new game = one more entry in GAMES (route + MINI_DATA + sw.js as for dod). */
 const GAMES = [
@@ -442,7 +446,7 @@ const GamesPage = () => {
         <p className="pd-sub fd" style={{ animationDelay: '.35s' }}>{en ? 'Quick pharmacy games, a few minutes a day.' : 'ألعاب صيدلة سريعة، كم دقيقة باليوم.'}</p>
         <div className="pd-hub-grid">
           {GAMES.map((g, i) => (
-            <article key={g.k} className="pd-hub-card cd" style={{ animationDelay: `${0.45 + i * 0.1}s`, borderColor: g.bd, background: g.bg }}>
+            <article key={g.k} className="pd-hub-card cd" style={{ animationDelay: `${0.45 + i * 0.1}s`, borderColor: HUB_LOOK.bd, background: HUB_LOOK.bg }}>
               <div className="pd-hub-top">
                 <div className="pd-hub-tx">
                   <b>{en ? g.titleEn : g.title}{isFresh(g.added) && <span className="pd-hub-new">{t('pd.new')}</span>}</b>
@@ -451,7 +455,7 @@ const GamesPage = () => {
                 <span className="pd-hub-ic" aria-hidden="true">{g.icon}</span>
               </div>
               <div className="pd-hub-btns">
-                <button type="button" className="pd-hub-go" style={{ background: g.btn }} onClick={() => navigate(g.to)}>▶ {t('pd.hub.play')}</button>
+                <button type="button" className="pd-hub-go" style={{ background: HUB_LOOK.btn }} onClick={() => navigate(g.to)}>▶ {t('pd.hub.play')}</button>
               </div>
             </article>
           ))}
@@ -520,15 +524,6 @@ const ChallengesPage = () => {
     { k: 'pat', icon: '🔬', added: '2026-11-30', bg: 'linear-gradient(135deg,#3a1228,#200a16)', title: t('pd.pat.name'), sub: t('pd.pat.sub'), go: () => navigate('/pathology'), quiz: () => navigate('/pathology?tab=quiz'), quizLabel: t('pd.pat.quiz'), p: patho, rank: tRank },
   ];
   // one colour per challenge (redesign 2026-11-18): yellow, green, blue
-  const LOOK = {
-    ap1: { c: '#fcd34d', bd: 'rgba(253,224,71,.25)', bg: 'linear-gradient(160deg, rgba(250,204,21,.13), rgba(8,14,11,.6))', btn: '#fcd34d' },
-    ap2: { c: '#6ee7b7', bd: 'rgba(110,231,183,.3)', bg: 'linear-gradient(160deg, rgba(52,211,153,.2), rgba(8,14,11,.6))', btn: 'linear-gradient(135deg, #34d399, #a3e635)' },
-    bot: { c: '#86efac', bd: 'rgba(134,239,172,.3)', bg: 'linear-gradient(160deg, rgba(74,222,128,.16), rgba(8,14,11,.6))', btn: 'linear-gradient(135deg, #86efac, #fde047)' },
-    pharma: { c: '#93c5fd', bd: 'rgba(147,197,253,.28)', bg: 'linear-gradient(160deg, rgba(96,165,250,.14), rgba(8,14,11,.6))', btn: '#93c5fd' },
-    pat: { c: '#f9a8d4', bd: 'rgba(249,168,212,.3)', bg: 'linear-gradient(160deg, rgba(244,114,182,.15), rgba(8,14,11,.6))', btn: 'linear-gradient(135deg, #f9a8d4, #c4b5fd)' },
-    mic: { c: '#67e8f9', bd: 'rgba(103,232,249,.3)', bg: 'linear-gradient(160deg, rgba(34,211,238,.14), rgba(8,14,11,.6))', btn: 'linear-gradient(135deg, #67e8f9, #86efac)' },
-    res: { c: '#c4b5fd', bd: 'rgba(196,181,253,.3)', bg: 'linear-gradient(160deg, rgba(167,139,250,.15), rgba(8,14,11,.6))', btn: 'linear-gradient(135deg, #c4b5fd, #93c5fd)' },
-  };
   return (
     <>
       <Helmet><title>{t('pd.hub.title') + ' | ' + t('home.mainTitle')}</title></Helmet>
@@ -537,7 +532,7 @@ const ChallengesPage = () => {
         <p className="pd-sub fd" style={{ animationDelay: '.35s' }}>{t('pd.r3.hubSub')}</p>
         <div className="pd-hub-grid">
           {items.map((it, i) => {
-            const L = LOOK[it.k];
+            const L = HUB_LOOK;   // was LOOK[it.k], a colour per challenge
             const pct = it.p ? Math.round((it.p.s / Math.max(1, it.p.max)) * 100) : it.old ? it.old.pct || 0 : 0;
             return (
               <article key={it.k} className="pd-hub-card cd" style={{ animationDelay: `${0.45 + i * 0.1}s`, borderColor: L.bd, background: L.bg }}>
