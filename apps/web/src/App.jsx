@@ -376,13 +376,13 @@ const PathoPage = () => {
 /* 2026-12-01: medchem.js is one engine for both chemistry pages (window.pdChem.get('med' | 'org')); each page loads its own
    data files first. الكيمياء العضوية = organic-data.js (60 molecules) + organic-quiz.js + organic-notes.js + organic-past.js.
    Each subject waits for its own files: medchem.js may already be there from the other page (it only builds once, see its guard).
-   2026-12-01: organic chemistry is two pages, /organic/1 and /organic/2 (organic2-notes.js + organic2-past.js, 3D not yet);
+   2026-12-01: organic chemistry is two pages, /organic/1 and /organic/2 (organic2-data.js 61 molecules + organic2-quiz.js + organic2-notes.js + organic2-past.js);
    /organic is the chooser between them (OrganicHub). */
-const CHEM_V = '20261201n';
+const CHEM_V = '20261201o';
 const CHEM_FILES = {
   med: ['medchem-data', 'medchem-quiz', 'medchem-notes', 'medchem-past'],
   org: ['organic-data', 'organic-quiz', 'organic-notes', 'organic-past'],
-  org2: ['organic2-notes', 'organic2-past']
+  org2: ['organic2-data', 'organic2-quiz', 'organic2-notes', 'organic2-past']
 };
 const chemLoading = {};
 const loadChem = (id) => {

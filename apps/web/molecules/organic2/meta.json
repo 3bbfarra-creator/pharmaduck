@@ -1,0 +1,430 @@
+{
+ "176": {
+  "id": "acetic-acid",
+  "en": "Acetic acid",
+  "ar": "حمض الأسيتيك",
+  "fam": "acids",
+  "cls": "حمض كربوكسيلي · بالخل · يغلي 118 °C لأنه بيعمل dimer · pKa ~5"
+ },
+ "284": {
+  "id": "formic-acid",
+  "en": "Formic acid",
+  "ar": "حمض الفورميك",
+  "fam": "acids",
+  "cls": "أبسط حمض كربوكسيلي (methanoic acid) · مذيب protic، ثابت العزل 59"
+ },
+ "243": {
+  "id": "benzoic-acid",
+  "en": "Benzoic acid",
+  "ar": "حمض البنزويك",
+  "fam": "acids",
+  "cls": "حمض عطري · pKa 4.19 · بالأدوية والمواد الحافظة · بيطلع من أكسدة toluene بـ KMnO₄ ساخن"
+ },
+ "338": {
+  "id": "salicylic-acid",
+  "en": "Salicylic acid",
+  "ar": "حمض الساليسيليك",
+  "fam": "acids",
+  "cls": "o-hydroxybenzoic acid · الـ OH الفينولي بياخذ أسيتيل من acetic anhydride فبيصير aspirin"
+ },
+ "444539": {
+  "id": "cinnamic-acid",
+  "en": "trans-Cinnamic acid",
+  "ar": "حمض السيناميك",
+  "fam": "acids",
+  "cls": "trans-3-phenyl-2-propenoic acid · مثال تسمية بالشرائح"
+ },
+ "971": {
+  "id": "oxalic-acid",
+  "en": "Oxalic acid",
+  "ar": "حمض الأوكساليك",
+  "fam": "acids",
+  "cls": "أبسط حمض ثنائي (ethanedioic acid)"
+ },
+ "196": {
+  "id": "adipic-acid",
+  "en": "Adipic acid",
+  "ar": "حمض الأديبيك",
+  "fam": "acids",
+  "cls": "hexanedioic acid · منه nylon 66"
+ },
+ "1017": {
+  "id": "phthalic-acid",
+  "en": "Phthalic acid",
+  "ar": "حمض الفثاليك",
+  "fam": "acids",
+  "cls": "COOH اثنين على البنزين (ortho) · منه polyesters"
+ },
+ "5281": {
+  "id": "stearic-acid",
+  "en": "Stearic acid",
+  "ar": "حمض الستياريك",
+  "fam": "acids",
+  "cls": "حمض دهني مشبع 18 كربون · ينصهر 72 °C · ما إله نموذج 3D بـ PubChem، فهاي الرسمة المسطحة",
+  "d2": 1
+ },
+ "445639": {
+  "id": "oleic-acid",
+  "en": "Oleic acid",
+  "ar": "حمض الأوليك",
+  "fam": "acids",
+  "cls": "18 كربون ورابطة مزدوجة cis وحدة · ينصهر 16 °C (الـ cis بتنزّل درجة الانصهار)"
+ },
+ "6108": {
+  "id": "p-nitrobenzoic-acid",
+  "en": "4-Nitrobenzoic acid",
+  "ar": "4-نيترو حمض البنزويك",
+  "fam": "acids",
+  "cls": "NO₂ ساحبة على para · pKa 3.41، أحمض من حمض البنزويك (4.19)"
+ },
+ "6323": {
+  "id": "bromomethane",
+  "en": "Bromomethane",
+  "ar": "بروموميثان",
+  "fam": "sn",
+  "cls": "هاليد ميثيل · SN2 بس (مثال الشرائح مع OH⁻: Rate = k[CH₃Br][OH⁻])"
+ },
+ "10485": {
+  "id": "t-butyl-bromide",
+  "en": "2-Bromo-2-methylpropane",
+  "ar": "tert-butyl bromide",
+  "fam": "sn",
+  "cls": "هاليد ثالثي · SN1 وE1 (carbocation ثالثي) · SN2 مستحيل للتزاحم"
+ },
+ "6554": {
+  "id": "2-bromobutane",
+  "en": "2-Bromobutane",
+  "ar": "2-بروموبيوتان",
+  "fam": "sn",
+  "cls": "هاليد ثانوي · مثال (R)-2-bromobutane بالشرائح (SN2 = inversion) · الموديل بيعرض شكل واحد بس"
+ },
+ "6228": {
+  "id": "dmf",
+  "en": "DMF (N,N-dimethylformamide)",
+  "ar": "DMF",
+  "fam": "sn",
+  "cls": "مذيب polar aprotic (ثابت العزل 36.7) · بيسرّع SN2"
+ },
+ "6342": {
+  "id": "acetonitrile",
+  "en": "Acetonitrile",
+  "ar": "أسيتونيتريل",
+  "fam": "sn",
+  "cls": "مذيب polar aprotic (37.5) · SN2 فيه أسرع 5000 مرة من الميثانول"
+ },
+ "6367": {
+  "id": "acetyl-chloride",
+  "en": "Acetyl chloride",
+  "ar": "أسيتيل كلورايد",
+  "fam": "deriv",
+  "cls": "acid chloride · أنشط المشتقات (Cl مجموعة مغادرة ممتازة)"
+ },
+ "7412": {
+  "id": "benzoyl-chloride",
+  "en": "Benzoyl chloride",
+  "ar": "بنزويل كلورايد",
+  "fam": "deriv",
+  "cls": "acid chloride عطري · من benzoic acid + SOCl₂ · أقل نشاطاً من الأليفاتي (Schotten-Baumann)"
+ },
+ "7918": {
+  "id": "acetic-anhydride",
+  "en": "Acetic anhydride",
+  "ar": "أسيتيك أنهيدريد",
+  "fam": "deriv",
+  "cls": "أنهيدريد · ريحته خل · بيعمل Friedel-Crafts acylation وبيعطي aspirin مع salicylic acid"
+ },
+ "6811": {
+  "id": "phthalic-anhydride",
+  "en": "Phthalic anhydride",
+  "ar": "فثاليك أنهيدريد",
+  "fam": "deriv",
+  "cls": "أنهيدريد حلقي · التحلل بيعطي phthalic acid"
+ },
+ "7922": {
+  "id": "succinic-anhydride",
+  "en": "Succinic anhydride",
+  "ar": "سكسينيك أنهيدريد",
+  "fam": "deriv",
+  "cls": "أنهيدريد حلقي من succinic acid · مع EtOH بيعطي ethyl hydrogen succinate"
+ },
+ "178": {
+  "id": "acetamide",
+  "en": "Acetamide",
+  "ar": "أسيتاميد",
+  "fam": "deriv",
+  "cls": "أميد · أقل المشتقات نشاطاً · SOCl₂ بيحوّله لـ nitrile"
+ },
+ "2331": {
+  "id": "benzamide",
+  "en": "Benzamide",
+  "ar": "بنزاميد",
+  "fam": "deriv",
+  "cls": "أميد من benzoyl chloride + NH₃"
+ },
+ "8857": {
+  "id": "ethyl-acetate",
+  "en": "Ethyl acetate",
+  "ar": "إيثيل أسيتات",
+  "fam": "deriv",
+  "cls": "إستر · Claisen لجزيئين منه بـ NaOEt بيعطي ethyl acetoacetate"
+ },
+ "7165": {
+  "id": "ethyl-benzoate",
+  "en": "Ethyl benzoate",
+  "ar": "إيثيل بنزوات",
+  "fam": "deriv",
+  "cls": "إستر · التحلل بيعطي benzoic acid + ethanol"
+ },
+ "31276": {
+  "id": "isopentyl-acetate",
+  "en": "Isopentyl acetate",
+  "ar": "أيزوبنتيل أسيتات",
+  "fam": "deriv",
+  "cls": "إستر ريحته موز (banana oil)"
+ },
+ "8868": {
+  "id": "ethyl-acetoacetate",
+  "en": "Ethyl acetoacetate",
+  "ar": "إيثيل أسيتوأسيتات",
+  "fam": "deriv",
+  "cls": "β-keto ester، ناتج Claisen condensation · الـ CH₂ بين الكربونيلين حمضي"
+ },
+ "7505": {
+  "id": "benzonitrile",
+  "en": "Benzonitrile",
+  "ar": "بنزونيتريل",
+  "fam": "deriv",
+  "cls": "nitrile · التحلل بيعطي benzoic acid، وDIBAL-H بيعطي benzaldehyde"
+ },
+ "2244": {
+  "id": "aspirin",
+  "en": "Aspirin",
+  "ar": "أسبرين",
+  "fam": "deriv",
+  "cls": "acetylsalicylic acid · إستر + COOH · التحلل بيعطي salicylic acid + acetic acid"
+ },
+ "1983": {
+  "id": "paracetamol",
+  "en": "Paracetamol",
+  "ar": "باراسيتامول",
+  "fam": "deriv",
+  "cls": "أميد + فينول · التحلل (حمض أو قاعدة) بيكسر الأميد"
+ },
+ "712": {
+  "id": "formaldehyde",
+  "en": "Formaldehyde",
+  "ar": "فورمالدهيد",
+  "fam": "carb1",
+  "cls": "methanal · ما عليه α-H فما بيعمل aldol لحاله"
+ },
+ "177": {
+  "id": "acetaldehyde",
+  "en": "Acetaldehyde",
+  "ar": "أسيتالدهيد",
+  "fam": "carb1",
+  "cls": "ethanal · مع NaOH مخفف بيعطي aldol (3-hydroxybutanal)"
+ },
+ "240": {
+  "id": "benzaldehyde",
+  "en": "Benzaldehyde",
+  "ar": "بنزالدهيد",
+  "fam": "carb1",
+  "cls": "ألدهيد عطري بدون α-H · بالشرائح تحضيره بثلاث طرق"
+ },
+ "180": {
+  "id": "acetone",
+  "en": "Acetone",
+  "ar": "أسيتون",
+  "fam": "carb1",
+  "cls": "propanone · من أكسدة isopropyl alcohol بـ K₂Cr₂O₇ · مذيب polar aprotic"
+ },
+ "6569": {
+  "id": "2-butanone",
+  "en": "2-Butanone",
+  "ar": "2-بيوتانون",
+  "fam": "carb1",
+  "cls": "مثال تسمية الكيتونات بالشرائح"
+ },
+ "7410": {
+  "id": "acetophenone",
+  "en": "Acetophenone",
+  "ar": "أسيتوفينون",
+  "fam": "carb1",
+  "cls": "كيتون عطري من Friedel-Crafts acylation · Baeyer-Villiger بيعطي phenyl acetate"
+ },
+ "3102": {
+  "id": "benzophenone",
+  "en": "Benzophenone",
+  "ar": "بنزوفينون",
+  "fam": "carb1",
+  "cls": "كيتون عطري · بالشرائح تحضيره بثلاث طرق"
+ },
+ "7967": {
+  "id": "cyclohexanone",
+  "en": "Cyclohexanone",
+  "ar": "سايكلوهكسانون",
+  "fam": "carb1",
+  "cls": "من أكسدة cyclohexanol بـ NaOCl · مع HCN بيعطي cyanohydrin"
+ },
+ "6406": {
+  "id": "acetone-cyanohydrin",
+  "en": "Acetone cyanohydrin",
+  "ar": "سيانوهيدرين الأسيتون",
+  "fam": "carb2",
+  "cls": "ناتج إضافة HCN على acetone (78%) · OH وCN على نفس الكربون"
+ },
+ "447466": {
+  "id": "crotonaldehyde",
+  "en": "Crotonaldehyde",
+  "ar": "كروتونالدهيد",
+  "fam": "aldol",
+  "cls": "2-butenal · ناتج نزع الماء من الـ aldol بالتسخين · روابط متبادلة (conjugated)"
+ },
+ "7897": {
+  "id": "aldol",
+  "en": "3-Hydroxybutanal (aldol)",
+  "ar": "ألدول",
+  "fam": "aldol",
+  "cls": "ألدهيد + كحول من acetaldehyde بالقاعدة · فيه كربون chiral، والموديل بيعرض شكل واحد"
+ },
+ "637759": {
+  "id": "benzalacetone",
+  "en": "Benzalacetone",
+  "ar": "بنزال أسيتون",
+  "fam": "aldol",
+  "cls": "4-phenyl-3-buten-2-one · Claisen-Schmidt بين benzaldehyde وacetone (70%)"
+ },
+ "6570": {
+  "id": "methyl-vinyl-ketone",
+  "en": "Methyl vinyl ketone",
+  "ar": "ميثيل فينيل كيتون",
+  "fam": "aldol",
+  "cls": "كيتون α,β-غير مشبع · بيستقبل Michael addition بالـ Robinson annulation"
+ },
+ "31261": {
+  "id": "acetylacetone",
+  "en": "Acetylacetone",
+  "ar": "أسيتيل أسيتون",
+  "fam": "aldol",
+  "cls": "β-dicarbonyl (2,4-pentanedione) · نسبة الـ enol فيه عالية كتير"
+ },
+ "6374": {
+  "id": "iodoform",
+  "en": "Iodoform",
+  "ar": "يودوفورم",
+  "fam": "aldol",
+  "cls": "CHI₃ · راسب أصفر من تفاعل الـ haloform مع I₂"
+ },
+ "241": {
+  "id": "benzene",
+  "en": "Benzene",
+  "ar": "بنزين",
+  "fam": "arom",
+  "cls": "C₆H₆ · مسطّح، كل الروابط 1.39 Å · 6 إلكترونات π (عطري)"
+ },
+ "1140": {
+  "id": "toluene",
+  "en": "Toluene",
+  "ar": "تولوين",
+  "fam": "arom",
+  "cls": "CH₃ منشّط ضعيف وموجّه o,p · نترتته: o 59%، p 37%، m 4%"
+ },
+ "6115": {
+  "id": "aniline",
+  "en": "Aniline",
+  "ar": "أنيلين",
+  "fam": "arom",
+  "cls": "NH₂ منشّط قوي o,p · Friedel-Crafts ما بيشتغل عليه"
+ },
+ "7519": {
+  "id": "anisole",
+  "en": "Anisole",
+  "ar": "أنيسول",
+  "fam": "arom",
+  "cls": "OCH₃ منشّط متوسط o,p (زوج الأكسجين بيعطي تركيب رنين زيادة)"
+ },
+ "7416": {
+  "id": "nitrobenzene",
+  "en": "Nitrobenzene",
+  "ar": "نيتروبنزين",
+  "fam": "arom",
+  "cls": "NO₂ مثبّط قوي موجّه meta · نترتته m 93% · Friedel-Crafts ما بيشتغل عليه"
+ },
+ "7371": {
+  "id": "benzenesulfonic-acid",
+  "en": "Benzenesulfonic acid",
+  "ar": "حمض البنزين سلفونيك",
+  "fam": "arom",
+  "cls": "ناتج السلفنة (SO₃ بالـ H₂SO₄ المدخّن)، تفاعل عكسي"
+ },
+ "7961": {
+  "id": "bromobenzene",
+  "en": "Bromobenzene",
+  "ar": "بروموبنزين",
+  "fam": "arom",
+  "cls": "ناتج Br₂/FeBr₃ · الهالوجين مثبّط ضعيف بس موجّه o,p"
+ },
+ "7809": {
+  "id": "p-xylene",
+  "en": "p-Xylene",
+  "ar": "بارا-زايلين",
+  "fam": "arom",
+  "cls": "1,4-dimethylbenzene · الـ dimethylbenzenes اسمها xylenes"
+ },
+ "931": {
+  "id": "naphthalene",
+  "en": "Naphthalene",
+  "ar": "نفثالين",
+  "fam": "arom",
+  "cls": "حلقتين بنزين ملتصقات (benzenoid polycyclic)"
+ },
+ "1049": {
+  "id": "pyridine",
+  "en": "Pyridine",
+  "ar": "بيريدين",
+  "fam": "arom",
+  "cls": "heterocycle عطري سداسي، زي البنزين بس فيه N"
+ },
+ "8027": {
+  "id": "pyrrole",
+  "en": "Pyrrole",
+  "ar": "بيرول",
+  "fam": "arom",
+  "cls": "heterocycle خماسي عطري، زوج الـ N جزء من الـ 6π (زي cyclopentadienyl anion)"
+ },
+ "8029": {
+  "id": "furan",
+  "en": "Furan",
+  "ar": "فيوران",
+  "fam": "arom",
+  "cls": "heterocycle خماسي فيه O"
+ },
+ "8030": {
+  "id": "thiophene",
+  "en": "Thiophene",
+  "ar": "ثيوفين",
+  "fam": "arom",
+  "cls": "heterocycle خماسي فيه S"
+ },
+ "7473": {
+  "id": "p-nitrotoluene",
+  "en": "4-Nitrotoluene",
+  "ar": "4-نيتروتولوين",
+  "fam": "arom",
+  "cls": "من نترتة toluene (الميثيل أول، بعدين النترتة) · 37% من النواتج"
+ },
+ "6604200": {
+  "id": "nitrofurantoin",
+  "en": "Nitrofurantoin",
+  "ar": "نيتروفيورانتوين",
+  "fam": "arom",
+  "cls": "مضاد بكتيري للمسالك البولية · مثال heterocycle بالشرائح: حلقة furan + NO₂ + C=N"
+ },
+ "323": {
+  "id": "coumarin",
+  "en": "Coumarin",
+  "ar": "كومارين",
+  "fam": "arom",
+  "cls": "بنزين ملتصق بـ lactone سداسي · إجى بسؤال الـ Trial"
+ }
+}

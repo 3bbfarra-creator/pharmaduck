@@ -1,12 +1,12 @@
 /* PharmaDuck — الكيمياء العضوية الصيدلانية (2): ملخص الشرائح (2026-12-01)
    One entry per chapter of the course slides (Pharmaceutical Organic Chemistry 2, 324 slides). Everything is taken from the
    slides, including the ones that are only pictures (mechanisms, reaction schemes); sl = slide range (page of the PDF).
-   **text** = bold. mols = molecules of the 3D section (none yet: the 3D/2D tab stays hidden until the molecules arrive).
+   **text** = bold. mols = molecules of the 3D section (ids from apps/web/molecules/organic2/meta.json).
    go = links to the medicinal chemistry notes: { s: 'med', ch: chapter id in medchem-notes.js, l: button text }
    (medchem-notes.js links back with s: 'org2'). Chapter ids are also used by organic2-past.js (field ch). */
 window.PD_ORG2_NOTES = [
   {
-    id: 'acids', t: 'الأحماض الكربوكسيلية', en: 'Carboxylic acids', sl: [1, 34], mols: [],
+    id: 'acids', t: 'الأحماض الكربوكسيلية', en: 'Carboxylic acids', sl: [1, 34], mols: ['acetic-acid', 'formic-acid', 'benzoic-acid', 'salicylic-acid', 'cinnamic-acid', 'oxalic-acid', 'adipic-acid', 'phthalic-acid', 'stearic-acid', 'oleic-acid', 'p-nitrobenzoic-acid', 'benzonitrile', 'acetyl-chloride', 'ethyl-acetate'],
     go: [{ s: 'med', ch: 'pen', l: 'الكربوكسيل الحر وأملاحه بالبنسلين' }, { s: 'med', ch: 'nsaid', l: 'حموضة الـ NSAIDs' }],
     secs: [
       { h: 'التعريف والتسمية', sl: [2, 6], pts: [
@@ -56,7 +56,7 @@ window.PD_ORG2_NOTES = [
     ]
   },
   {
-    id: 'sn', t: 'الاستبدال النيوكليوفيلي والإزالة', en: 'Nucleophilic substitution & β-elimination', sl: [35, 95], mols: [],
+    id: 'sn', t: 'الاستبدال النيوكليوفيلي والإزالة', en: 'Nucleophilic substitution & β-elimination', sl: [35, 95], mols: ['bromomethane', 't-butyl-bromide', '2-bromobutane', 'dmf', 'acetonitrile', 'acetone'],
     go: [{ s: 'med', ch: 'ceph', l: 'المجموعة المغادرة على C-3 بالسيفالوسبورينات' }],
     secs: [
       { h: 'التعريف', sl: [37, 38], pts: [
@@ -119,7 +119,7 @@ window.PD_ORG2_NOTES = [
     ]
   },
   {
-    id: 'deriv', t: 'مشتقات الأحماض الكربوكسيلية', en: 'Functional derivatives of carboxylic acids', sl: [96, 132], mols: [],
+    id: 'deriv', t: 'مشتقات الأحماض الكربوكسيلية', en: 'Functional derivatives of carboxylic acids', sl: [96, 132], mols: ['acetyl-chloride', 'benzoyl-chloride', 'acetic-anhydride', 'phthalic-anhydride', 'succinic-anhydride', 'acetamide', 'benzamide', 'ethyl-acetate', 'ethyl-benzoate', 'isopentyl-acetate', 'ethyl-acetoacetate', 'acetonitrile', 'benzonitrile', 'aspirin', 'paracetamol'],
     go: [{ s: 'med', ch: 'pen', l: 'استرات prodrug (pivampicillin وأخواتها)' }, { s: 'med', ch: 'ceph', l: 'تحلل 3-acetoxymethyl وcefuroxime axetil' },
       { s: 'med', ch: 'sulfa', l: 'أميد N4 بيتحلل (succinylsulfathiazole)' }, { s: 'med', ch: 'tb', l: 'pyrazinamide: أميد بيصير حمض' },
       { s: 'med', ch: 'prot', l: 'chloramphenicol palmitate وsuccinate' }],
@@ -168,7 +168,7 @@ window.PD_ORG2_NOTES = [
     ]
   },
   {
-    id: 'carb1', t: 'الألدهيدات والكيتونات: التسمية والتحضير', en: 'Aldehydes & ketones I', sl: [133, 158], mols: [],
+    id: 'carb1', t: 'الألدهيدات والكيتونات: التسمية والتحضير', en: 'Aldehydes & ketones I', sl: [133, 158], mols: ['formaldehyde', 'acetaldehyde', 'benzaldehyde', 'acetone', '2-butanone', 'acetophenone', 'benzophenone', 'cyclohexanone', 'toluene'],
     secs: [
       { h: 'التسمية والخصائص', sl: [134, 137], pts: [
         '**الألدهيد**: أطول سلسلة فيها الكربونيل، شيل e وحط **-al**. الـ CHO رقم 1 دايماً فما بنكتب رقم (butanal، 2-methylpropanal، methanal، ethanal).',
@@ -194,7 +194,7 @@ window.PD_ORG2_NOTES = [
     ]
   },
   {
-    id: 'carb2', t: 'الإضافة النيوكليوفيلية على الكربونيل', en: 'Aldehydes & ketones II: nucleophilic addition', sl: [159, 202], mols: [],
+    id: 'carb2', t: 'الإضافة النيوكليوفيلية على الكربونيل', en: 'Aldehydes & ketones II: nucleophilic addition', sl: [159, 202], mols: ['acetone-cyanohydrin', 'acetaldehyde', 'acetone', 'cyclohexanone', 'acetophenone', 'benzonitrile'],
     go: [{ s: 'med', ch: 'synth', l: 'methenamine وformaldehyde' }, { s: 'med', ch: 'prot', l: 'ketal الـ erythromycin بالحمض' }],
     secs: [
       { h: 'الخصائص الفيزيائية', sl: [160, 163], pts: [
@@ -241,7 +241,7 @@ window.PD_ORG2_NOTES = [
     ]
   },
   {
-    id: 'aldol', t: 'تفاعلات الألدول', en: 'Aldehydes & ketones III: aldol reactions', sl: [203, 240], mols: [],
+    id: 'aldol', t: 'تفاعلات الألدول', en: 'Aldehydes & ketones III: aldol reactions', sl: [203, 240], mols: ['acetaldehyde', 'aldol', 'crotonaldehyde', 'benzaldehyde', 'acetone', 'benzalacetone', 'methyl-vinyl-ketone', 'acetylacetone', 'iodoform'],
     secs: [
       { h: 'حموضة α-H والـ enolate', sl: [204, 210], pts: [
         'الهيدروجين على الكربون جنب الكربونيل (**α**) حمضي، لأن الكربونيل ساحب والأنيون (**enolate**) مستقر بالرنين: الشحنة على الكربون والأكسجين.',
@@ -275,7 +275,7 @@ window.PD_ORG2_NOTES = [
     ]
   },
   {
-    id: 'arom', t: 'المركبات العطرية وتفاعلاتها', en: 'Aromatic compounds', sl: [241, 324], mols: [],
+    id: 'arom', t: 'المركبات العطرية وتفاعلاتها', en: 'Aromatic compounds', sl: [241, 324], mols: ['benzene', 'toluene', 'aniline', 'anisole', 'nitrobenzene', 'benzenesulfonic-acid', 'bromobenzene', 'p-xylene', 'naphthalene', 'pyridine', 'pyrrole', 'furan', 'thiophene', 'p-nitrotoluene', 'nitrofurantoin', 'coumarin', 'benzoic-acid', 'acetophenone'],
     go: [{ s: 'med', ch: 'sulfa', l: 'حلقة السلفا وحلقة pyrimidine' }, { s: 'med', ch: 'synth', l: 'nitrofurantoin (مثال بالشرائح)' }, { s: 'med', ch: 'tb', l: 'حلقة pyridine بالـ isoniazid' }],
     secs: [
       { h: 'الاكتشاف والتسمية', sl: [242, 251], pts: [

@@ -158,7 +158,7 @@ export const translations = {
         loading: 'جاري تحميل الكيمياء العضوية…',
         pick: 'اختار الجزء',
         p1: 'الجزء الأول', p1sub: 'ألكانات، ألكينات، ألكاينات، كحولات، هاليدات، إيثرات وفراغية · 60 جزيء 3D · 97 سؤال سابق',
-        p2: 'الجزء الثاني', p2sub: 'أحماض كربوكسيلية ومشتقاتها، SN والإزالة، ألدهيدات وكيتونات، ألدول ومركبات عطرية · 118 سؤال سابق'
+        p2: 'الجزء الثاني', p2sub: 'أحماض كربوكسيلية ومشتقاتها، SN والإزالة، ألدهيدات وكيتونات، ألدول ومركبات عطرية · 61 جزيء 3D · 118 سؤال سابق'
       },
       org1: { title: 'الكيمياء العضوية (1)', loading: 'جاري تحميل الكيمياء العضوية (1)…' },
       org2: { title: 'الكيمياء العضوية (2)', loading: 'جاري تحميل الكيمياء العضوية (2)…' },
@@ -404,7 +404,7 @@ export const translations = {
         loading: 'Loading Organic Chemistry…',
         pick: 'Choose a part',
         p1: 'Part 1', p1sub: 'Alkanes, alkenes, alkynes, alcohols, alkyl halides, ethers and stereochemistry · 60 3D molecules · 97 past questions',
-        p2: 'Part 2', p2sub: 'Carboxylic acids and derivatives, SN and elimination, aldehydes and ketones, aldol, aromatic compounds · 118 past questions'
+        p2: 'Part 2', p2sub: 'Carboxylic acids and derivatives, SN and elimination, aldehydes and ketones, aldol, aromatic compounds · 61 3D molecules · 118 past questions'
       },
       org1: { title: 'Organic Chemistry (1)', loading: 'Loading Organic Chemistry (1)…' },
       org2: { title: 'Organic Chemistry (2)', loading: 'Loading Organic Chemistry (2)…' },

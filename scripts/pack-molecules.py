@@ -17,10 +17,13 @@ import glob, json, math, os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 WEB = os.path.join(HERE, '..', 'apps', 'web')
-ORG = '--org' in sys.argv   # 2026-12-01: python3 scripts/pack-molecules.py --org  packs molecules/organic/ for الكيمياء العضوية
-SRC = os.path.join(WEB, 'molecules', 'organic') if ORG else os.path.join(WEB, 'molecules')
-OUT = os.path.join(WEB, 'public', 'challenge', 'organic-data.js' if ORG else 'medchem-data.js')
-VAR = 'PD_ORG_MOLS' if ORG else 'PD_MED_MOLS'
+# 2026-12-01: --org packs molecules/organic/ (الكيمياء العضوية 1), --org2 packs molecules/organic2/ (الكيمياء العضوية 2)
+ORG2 = '--org2' in sys.argv
+ORG = ORG2 or '--org' in sys.argv
+SUB = 'organic2' if ORG2 else 'organic' if ORG else ''
+SRC = os.path.join(WEB, 'molecules', SUB) if ORG else os.path.join(WEB, 'molecules')
+OUT = os.path.join(WEB, 'public', 'challenge', (SUB + '-data.js') if ORG else 'medchem-data.js')
+VAR = 'PD_ORG2_MOLS' if ORG2 else 'PD_ORG_MOLS' if ORG else 'PD_MED_MOLS'
 MASS = {'H': 1.008, 'C': 12.011, 'N': 14.007, 'O': 15.999, 'F': 18.998, 'P': 30.974, 'S': 32.06, 'Cl': 35.45, 'Br': 79.904, 'I': 126.904}
 
 
@@ -580,8 +583,10 @@ def more_parts(g, P, put):
                     put('acetyl_ester', [o, co] + g.dO(co) + [m for m in g.nb(co) if el[m] == 'C'])
 
 
-def org_parts(el, bonds):
-    """Key parts for الكيمياء العضوية (2026-12-01): functional groups, ring sizes and chiral carbons. Labels in organic-quiz.js."""
+def org_parts(el, bonds, more=False):
+    """Key parts for الكيمياء العضوية (2026-12-01): functional groups, ring sizes and chiral carbons. Labels in organic-quiz.js.
+    more = part 2 (organic2-quiz.js): also aldehydes, acid chlorides, anhydrides, nitriles, sulfonic acids, aromatic
+    heterocycles, α,β-unsaturated carbonyls, the CH₂ of β-dicarbonyls and C=N."""
     g = G(el, bonds)
     P = {}
 
@@ -599,11 +604,15 @@ def org_parts(el, bonds):
             put('ring%d' % len(r), r)
         if len(r) == 3 and 'O' in g.ring_el(r):
             put('epox', r)
+    het = [r for r in g.rings if more and ((len(r) == 5 and len([v for v in r if el[v] in ('N', 'O', 'S')]) == 1 and sum(1 for a in r for b in g.nb(a) if b in r and a < b and g.bo(a, b) == 2) == 2)
+           or (len(r) == 6 and r in g.aromatic6() and any(el[v] == 'N' for v in r)))]
     for r in ar6:
         put('arom', r)
+    for r in het:
+        put('hetero', r)
     for a in g.heavy:
         for b in g.nb(a):
-            if a < b and el[a] == 'C' and el[b] == 'C' and not (a in ar_atoms and b in ar_atoms) and not any(a in r and b in r and 'N' in g.ring_el(r) for r in g.rings):   # indole / caffeine C=C are aromatic
+            if a < b and el[a] == 'C' and el[b] == 'C' and not (a in ar_atoms and b in ar_atoms) and not any(a in r and b in r and ('N' in g.ring_el(r) or (more and r in het)) for r in g.rings):   # indole / caffeine / furan C=C are aromatic
                 if g.bo(a, b) == 2:
                     put('cc2', [a, b])
                 if g.bo(a, b) == 3:
@@ -616,16 +625,29 @@ def org_parts(el, bonds):
         os_ = [w for w in g.nb(c) if el[w] == 'O' and w != o1]
         ns = [w for w in g.nb(c) if el[w] == 'N']
         cs = [w for w in g.nb(c) if el[w] == 'C']
+        cl = [w for w in g.nb(c) if el[w] in ('Cl', 'Br')]
         if os_:
             o2 = os_[0]
             if g.h(o2) == 1 or len(g.nb(o2)) == 1:
                 put('cooh', [c, o1, o2])
+            elif more and any(is_co(w) for w in g.nb(o2) if w != c):
+                c2 = next(w for w in g.nb(o2) if w != c and is_co(w))
+                put('anhydride', [c, o1, o2, c2] + g.dO(c2))
             else:
                 put('ester', [c, o1, o2])
         elif ns:
             put('amide', [c, o1] + ns)
+        elif more and cl:
+            put('acyl_cl', [c, o1] + cl)
         elif len(cs) == 2:
             put('ketone', [c, o1])
+        elif more:
+            put('aldehyde', [c, o1])
+        if more:
+            for a in cs:   # α,β-unsaturated carbonyl: C=C right next to the C=O
+                for b in g.nb(a):
+                    if el[b] == 'C' and g.bo(a, b) == 2 and not (a in ar_atoms and b in ar_atoms):
+                        put('conj', [c, o1, a, b])
     for o in g.heavy:
         if el[o] != 'O':
             continue
@@ -637,7 +659,7 @@ def org_parts(el, bonds):
             elif sp3(c) and not any(el[w] == 'O' and w != o for w in g.nb(c)):   # not a hemiacetal / acid
                 ncs = sum(1 for w in g.nb(c) if el[w] == 'C')
                 put('oh3' if ncs == 3 else 'oh2' if ncs == 2 else 'oh1', [o, c])
-        if len(nb) == 2 and g.h(o) == 0 and all(el[w] == 'C' and not is_co(w) for w in nb) and not any(o in r and len(r) == 3 for r in g.rings):
+        if len(nb) == 2 and g.h(o) == 0 and all(el[w] == 'C' and not is_co(w) for w in nb) and not any(o in r and len(r) == 3 for r in g.rings) and not any(o in r for r in het):
             if not any(el[x] == 'O' and g.h(x) == 1 for w in nb for x in g.nb(w)):   # the ring O of a sugar (hemiacetal) is left out
                 put('ether', [nb[0], o, nb[1]])
     for x in g.heavy:
@@ -654,7 +676,7 @@ def org_parts(el, bonds):
             put('sh', [s])
         elif g.dO(s) and len(g.dO(s)) == 1:
             put('sulfoxide', [s] + g.dO(s))
-        elif len(g.nb(s)) == 2 and all(el[w] == 'C' for w in g.nb(s)):
+        elif len(g.nb(s)) == 2 and all(el[w] == 'C' for w in g.nb(s)) and not any(s in r for r in het):
             put('sulfide', [g.nb(s)[0], s, g.nb(s)[1]])
     for n in g.heavy:
         if el[n] != 'N':
@@ -665,6 +687,22 @@ def org_parts(el, bonds):
             put('amine', [n])
     for c in chiral_centres(g):
         put('chiral', [c])
+    if more:
+        for c in g.heavy:
+            if el[c] == 'C' and len([w for w in g.adj[c] if el[w] == 'N' and g.bo(c, w) == 3]):
+                put('nitrile', [c] + [w for w in g.adj[c] if el[w] == 'N'])
+            if el[c] == 'C' and g.h(c) >= 1 and sum(1 for w in g.nb(c) if is_co(w)) == 2:   # CH₂ between two C=O
+                put('dicarbonyl_ch2', [c])
+            if el[c] == 'C' and not any(c in r for r in het) and any(el[w] == 'N' and g.bo(c, w) == 2 for w in g.nb(c)):
+                put('imine', [c] + [w for w in g.nb(c) if el[w] == 'N' and g.bo(c, w) == 2])
+        for x in g.heavy:   # halogen on the benzene ring; CH₃ on the benzene ring (directing groups)
+            if el[x] in ('F', 'Cl', 'Br', 'I') and g.nb(x) and g.nb(x)[0] in ar_atoms:
+                put('arx', [x])
+            if el[x] == 'C' and g.h(x) == 3 and len(g.nb(x)) == 1 and g.nb(x)[0] in ar_atoms:
+                put('ar_ch3', [x])
+        for s_ in g.heavy:
+            if el[s_] == 'S' and sum(1 for w in g.nb(s_) if el[w] == 'O') == 3:
+                put('so3h', [s_] + [w for w in g.nb(s_) if el[w] == 'O'])
     return P
 
 
@@ -744,17 +782,17 @@ def main():
             'el': ' '.join(syms),
             'xyz': [round(v, 2) for p in pts for v in p],
             'b': [v for bd in bonds for v in bd],
-            'p': (org_parts if ORG else parts)(syms, bonds),
+            'p': org_parts(syms, bonds, ORG2) if ORG else parts(syms, bonds),
             **({'d2': 1} if info.get('d2') else {}),
             **({'g': drawing(d2[cid], syms)} if cid in d2 and drawing(d2[cid], syms) else {}),
         })
     no2d = [m['en'] for m in mols if 'g' not in m]
     if no2d:
         print(f'{len(no2d)} without a 2D drawing (put PubChem 2D SDFs in molecules/2d): ' + ', '.join(no2d), file=sys.stderr)
-    head = ('/* PharmaDuck — ' + ('الكيمياء العضوية' if ORG else 'الكيمياء الدوائية') + ': 3D structures (PubChem 3D conformers). GENERATED by scripts/pack-molecules.py' + (' --org' if ORG else '') + ' from\n'
-            '   apps/web/molecules/' + ('organic/' if ORG else '') + '*.sdf — do not edit by hand. Per molecule: el = element of each atom, xyz = x,y,z in Å (centred),\n'
+    head = ('/* PharmaDuck — ' + ('الكيمياء العضوية (2)' if ORG2 else 'الكيمياء العضوية' if ORG else 'الكيمياء الدوائية') + ': 3D structures (PubChem 3D conformers). GENERATED by scripts/pack-molecules.py' + (' --org2' if ORG2 else ' --org' if ORG else '') + ' from\n'
+            '   apps/web/molecules/' + (SUB + '/' if ORG else '') + '*.sdf — do not edit by hand. Per molecule: el = element of each atom, xyz = x,y,z in Å (centred),\n'
             '   b = bond list a,b,order (atom numbers start at 0), r = farthest atom, f = formula, mw = molar mass,\n'
-            '   p = key parts found from the bond graph: { part id: [ [atom numbers], ... ] } (labels in ' + ('organic-quiz.js' if ORG else 'medchem-quiz.js') + '),\n'
+            '   p = key parts found from the bond graph: { part id: [ [atom numbers], ... ] } (labels in ' + ((SUB + '-quiz.js') if ORG else 'medchem-quiz.js') + '),\n'
             '   g = 2D drawing { xy: x,y per heavy atom (bond length 1), w: wedge bonds a,b,1|6, q: charges atom,charge }, d2 = no 3D, the model is the drawing. */\n')
     with open(OUT, 'w', encoding='utf-8') as f:
         f.write(head + 'window.' + VAR + ' = ' + json.dumps(mols, ensure_ascii=False, separators=(',', ':')) + ';\n')
