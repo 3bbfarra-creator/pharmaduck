@@ -87,6 +87,12 @@ window.PD_MED_FEAT = {
   pza_amide: { l: 'مجموعة الـ carboxamide', t: 'pyrazinamide prodrug: إنزيم pyrazinamidase جوّا البكتيريا بيحوّل الأميد لـ pyrazinoic acid الفعّال.' },
   oxazolidinone: { l: 'حلقة الـ oxazolidinone', t: 'oxazolidinones صناعية، بترتبط بالـ 50S وبتمنع تكوين 70S، يعني بتوقف تصنيع البروتين بمرحلة أبكر من المضادات الثانية، فما عندها نفس مشاكل المقاومة.', fams: ['misc'] },
   acetyl_ester: { l: 'مجموعة الأسيتيل (الاستر)', t: 'aspirin مثبّط غير عكسي لـ COX: مجموعة الأسيتيل بتقرّب من Ser530 بموقع الإنزيم.' },
+  macrolactone: { l: 'حلقة اللاكتون الكبيرة', t: 'macrolide = حلقة لاكتون كبيرة + كيتون + سكر أميني. erythromycin وclarithromycin حلقتهم 14 ذرة، وazithromycin حلقته 15 ذرة فيها N-methyl (azalide).' },
+  macro_ketone: { l: 'الكيتون على الحلقة', t: 'سبب عدم ثبات erythromycin بالحمض: الكيتون مع مجموعتين OH بيعملوا ketal داخلي بالحمض. الحل إنك تحمي الـ OH (clarithromycin) أو تشيل الكيتون (azithromycin).' },
+  ring_nme: { l: 'الـ N-methyl جوّا الحلقة', t: 'azithromycin: الكيتون على 9 انشال وحطّوا نيتروجين قاعدي (N-methyl) جوّا الحلقة، فصارت 15 ذرة. ما بيعمل ketal فثابت بالحمض، أذوب بالدهن ونصف عمره أطول، وما بيثبّط CYP450.' },
+  ome_ring: { l: 'الـ methoxy على الحلقة (6-OMe)', t: 'clarithromycin = 6-methyl ether من erythromycin: الـ OH على 6 انغلّق كـ methoxy، فما بيصير ketal. ثبات حمضي وامتصاص أحسن وأعراض معدية أقل.' },
+  desosamine: { l: 'السكر الأميني (dimethylamino)', t: 'السكر الأميني فيه مجموعة dimethylamino، ولهيك الماكروليدات قاعدية ضعيفة (pKa حوالي 8).' },
+  cladinose: { l: 'سكر الـ cladinose', t: 'سكر الـ cladinose بالماكروليدات. بـ telithromycin (ketolide) انشال وصار مكانه كيتون.' },
   cam_oh: { l: 'مجموعتا الـ OH', t: 'الـ OH الثنتين بيشاركوا بالارتباط. البكتيريا المقاومة عندها chloramphenicol acetyltransferase بتعمل acetylation للـ OH على 1 و3، والنواتج بتفقد نشاطها. والـ palmitate والـ succinate استرات (prodrugs) على هالـ OH.' }
 };
 
@@ -103,6 +109,9 @@ window.PD_MED_OVR = {
   'plazomicin:ahba': { l: 'مجموعة hydroxyaminobutyryl على N-1', t: 'نفس فكرة amikacin: مجموعة hydroxyaminobutyryl على الأمين رقم 1 بتقلل ارتباط الإنزيمات المعطّلة.' },
   'ofloxacin:q_n1': { l: 'حلقة الـ oxazine (بين 1 و8)', t: 'بـ ofloxacin الموضعين 1 و8 مربوطين بحلقة 1,4-oxazine، وفيها كربون غير متماثل، فبينباع racemate. الـ 3S(-) منه هو levofloxacin، وأنشط 8–125 مرة.' },
   'levofloxacin:q_n1': { l: 'حلقة الـ oxazine (بين 1 و8)', t: 'نفس حلقة ofloxacin، بس levofloxacin هو الـ 3S(-) لحاله، وأنشط 8–125 مرة من الـ 3R(+).' },
+  'telithromycin:oxazolidinone': { l: 'حلقة الـ carbamate', t: 'telithromycin: حلقة carbamate ملتصقة بالحلقة الكبيرة، وفيها انغلّق واحد من الـ OH اللي بيعملوا ketal (التاني صار methoxy).', on: true },
+  'telithromycin:macro_ketone': { l: 'الكيتونات على الحلقة', t: 'telithromycin (ketolide): السكر cladinose انشال وحطّوا مكانه كيتون (keto-group) على الحلقة.' },
+  'telithromycin:ome_ring': { l: 'الـ methoxy على الحلقة', t: 'بـ telithromycin الـ OH اللي بيعمل ketal انغلّق كـ methoxy، والتاني صار جزء من حلقة الـ carbamate.' },
   'rifampicin:naphthalene': { l: 'حلقة النفثالين المسطحة', t: 'حلقة النفثالين المسطحة وكم مجموعة OH ضرورية للنشاط، والجزيء zwitterion فبيذوب بالدهن وبالحمض المائي.', on: true },
   'cefalexin:c3_side': { l: 'الميثيل على C-3', t: 'cefalexin: الـ acetoxymethyl صار methyl، فما بيصير solvolysis على C-3 والدواء ثابت للحمض وفموي. الميثيل عادةً سيئ للنشاط لأنه مش مجموعة مغادرة، بس NH₂ على α بترجّع النشاط.', on: true },
   'cephradine:c3_side': { l: 'الميثيل على C-3', t: 'زي cefalexin: methyl على C-3 بدل acetoxymethyl، فثابت للحمض وبينمتص بالفم.', on: true },
@@ -225,6 +234,16 @@ window.PD_MED_PAIRS = [
   { k: 'diff', a: 'salicylic-acid', b: 'aspirin', q: 'شو الإضافة بالجزيء «ب»؟',
     o: ['مجموعة أسيتيل على الـ OH (استر)', 'كلور', 'مجموعة نيترو', 'حلقة ثانية'], c: 0,
     why: 'aspirin = salicylic acid مع أسيتيل على الـ OH. هو المثبّط غير العكسي الوحيد لـ COX بالشرائح.', hl: { b: ['acetyl_ester'] } },
+
+  { k: 'diff', a: 'erythromycin', b: 'clarithromycin', q: 'الجزيء «ب» أثبت بالحمض. شو اللي تغيّر؟',
+    o: ['الـ OH على 6 صار methoxy (6-methyl ether)', 'الكيتون انشال', 'نيتروجين جوّا الحلقة', 'السكر cladinose صار كيتون'], c: 0,
+    why: 'clarithromycin هو 6-methyl ether من erythromycin: الـ OH على 6 انغلّق كـ methoxy فما بيقدر يعمل ketal داخلي بالحمض.', hl: { b: ['ome_ring'] } },
+  { k: 'diff', a: 'erythromycin', b: 'azithromycin', q: 'كم ذرة بحلقة الجزيء «ب»، وشو الجديد فيها؟',
+    o: ['15 ذرة، وفيها N-methyl مكان الكيتون', '14 ذرة زي «أ»', '16 ذرة، وفيها كبريت', '12 ذرة، وفيها حلقة carbamate'], c: 0,
+    why: 'azithromycin azalide: الكيتون على 9 انشال ودخل N-methyl على الحلقة فصارت 15 ذرة. ما بيعمل ketal فثابت بالحمض، وما بيثبّط CYP450.', hl: { a: ['macro_ketone'], b: ['ring_nme'] } },
+  { k: 'diff', a: 'erythromycin', b: 'telithromycin', q: 'الجزيء «ب» ketolide. شو اللي صار للسكر cladinose؟',
+    o: ['انشال وصار مكانه كيتون', 'صار methoxy', 'صار نيتروجين', 'ضل زي ما هو'], c: 0,
+    why: 'telithromycin: السكر cladinose انشال وصار مكانه كيتون، وحلقة carbamate التصقت بالحلقة الكبيرة.', hl: { a: ['cladinose'], b: ['oxazolidinone'] } },
 
   { k: 'pro', a: 'ampicillin', b: 'pivampicillin', q: 'أي جزيء هو الـ prodrug؟',
     o: ['الجزيء «أ»', 'الجزيء «ب»'], c: 1,

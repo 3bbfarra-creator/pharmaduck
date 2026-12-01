@@ -377,11 +377,11 @@ let medLoading = null;
 const loadMedchem = () => {
   if (window.pdMed) return Promise.resolve(window.pdMed);
   if (!medLoading) {
-    medLoading = loadScript('/challenge/medchem-data.js?v=20261201f')
-      .then(() => loadScript('/challenge/medchem-quiz.js?v=20261201f'))
-      .then(() => loadScript('/challenge/medchem-notes.js?v=20261201f'))
-      .then(() => loadScript('/challenge/medchem-past.js?v=20261201f'))
-      .then(() => loadScript('/challenge/medchem.js?v=20261201f'))
+    medLoading = loadScript('/challenge/medchem-data.js?v=20261201g')
+      .then(() => loadScript('/challenge/medchem-quiz.js?v=20261201g'))
+      .then(() => loadScript('/challenge/medchem-notes.js?v=20261201g'))
+      .then(() => loadScript('/challenge/medchem-past.js?v=20261201g'))
+      .then(() => loadScript('/challenge/medchem.js?v=20261201g'))
       .then(() => window.pdMed)
       .catch((e) => { medLoading = null; throw e; });
   }

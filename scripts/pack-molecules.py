@@ -497,6 +497,49 @@ def more_parts(g, P, put):
                 put('nitro', grp)
             else:
                 put('nitro_furan' if 'O' in g.ring_el(ring) else 'nitro_imid', grp + [w for w in g.nb(n) if w in ring])
+    # --- macrolides (2D only): the big lactone ring, found as the shortest path that closes through the ester O
+    from collections import deque
+    for o in g.heavy:
+        if el[o] != 'O' or len(g.nb(o)) != 2 or g.h(o):
+            continue
+        a_, b_ = g.nb(o)
+        co, alk = (a_, b_) if g.dO(a_) else (b_, a_) if g.dO(b_) else (None, None)
+        if co is None or g.dO(alk):
+            continue
+        prev = {co: None}; dq = deque([co])
+        while dq:
+            v = dq.popleft()
+            if v == alk:
+                break
+            for w in g.nb(v):
+                if w not in prev and w != o:
+                    prev[w] = v; dq.append(w)
+        if alk not in prev:
+            continue
+        ring, v = [o], alk
+        while v is not None:
+            ring.append(v); v = prev[v]
+        if len(ring) < 12:
+            continue
+        R = set(ring)
+        put('macrolactone', ring + g.dO(co))
+        for c in R:
+            if el[c] == 'C' and c != co and g.dO(c):
+                put('macro_ketone', [c] + g.dO(c))
+            if el[c] == 'N':
+                put('ring_nme', [c] + [m for m in g.nb(c) if m not in R])
+            for x in g.nb(c):
+                if x in R or el[x] != 'O':
+                    continue
+                me = [m for m in g.nb(x) if m != c and len(g.nb(m)) == 1]
+                if me:
+                    put('ome_ring', [x] + me)
+                sug = next((q for q in g.rings if len(q) == 6 and any(m in q for m in g.nb(x) if m != c) and 'O' in g.ring_el(q)), None)
+                if sug:
+                    grp = g.side(next(m for m in g.nb(x) if m != c), {x})
+                    nme2 = [n for n in grp if el[n] == 'N' and sum(1 for m in g.nb(n) if len(g.nb(m)) == 1) == 2]
+                    put('desosamine' if nme2 else 'cladinose', [x] + list(grp))
+        break
     # --- batch 3 (2026-12-01): TB drugs, oxazolidinones, aspirin
     for c in g.heavy:
         if el[c] != 'C' or any(c in q for q in g.rings):
