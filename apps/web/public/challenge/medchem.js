@@ -504,8 +504,10 @@
   .pdmc-end{padding:26px 18px;border-radius:24px;border:1px solid var(--pd-line);background:var(--pd-glass);display:flex;flex-direction:column;gap:12px;align-items:center;text-align:center}
   .pdmc-end .big{font-size:52px;font-weight:700;line-height:1.1}
   .pdmc-end .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
-  .pdmc-secs{display:flex;gap:4px;padding:4px;margin:12px auto 0;max-width:calc(900px - 2*clamp(14px,3vw,28px));width:calc(100% - 2*clamp(14px,3vw,28px));border-radius:999px;border:1px solid var(--pd-line-2);background:var(--pd-glass)}
-  .pdmc-secs button{flex:1;min-height:42px;border-radius:999px;color:inherit;font-size:15px;transition:background .2s}
+  /* 2026-12-01: the sections are equal boxes across the width (was one pill bar) */
+  .pdmc-secs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;margin:12px auto 0;max-width:calc(900px - 2*clamp(14px,3vw,28px));width:calc(100% - 2*clamp(14px,3vw,28px))}
+  .pdmc-secs button{min-height:56px;padding:6px 4px;border-radius:16px;border:1px solid var(--pd-line-2);background:var(--pd-glass);color:inherit;font-size:15px;line-height:1.25;transition:background .2s,border-color .2s}
+  .pdmc-secs button[aria-pressed=true]{border-color:transparent}
   .pdmc-secs button[aria-pressed=true]{background:linear-gradient(135deg,var(--pd-accent),var(--pd-accent-2));color:#06110C;font-weight:700}
   .pdmc-chs{display:grid;gap:10px}
   @media (min-width:700px){.pdmc-chs{grid-template-columns:1fr 1fr}}
