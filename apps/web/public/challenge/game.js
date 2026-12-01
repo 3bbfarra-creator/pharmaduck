@@ -331,7 +331,7 @@
     paint(`${top('⚔️ تحدي الفارما')}
     <div class="pdg-wrap">
       <section class="pdg-hero">
-        <div><h2>راجع الفارما… واهزم الزعماء 👑</h2>
+        <div><h2>راجع الفارما… واهزم الزعماء</h2>
         <p>كل فصل حملة من 4 مراحل: التصنيف ← الآلية ← الأعراض الجانبية ← الزعيم (حالات سريرية). جاوب صح لتضرب الزعيم، والغلط يكلفك قلباً.</p></div>
         <div class="pdg-rank"><span class="ic" aria-hidden="true">${r[2]}</span><div><b>${r[1]}</b>
           <small>${nx ? `${nx[0] - stats.xp} XP للرتبة التالية: ${nx[1]}` : 'وصلت لأعلى رتبة!'}</small>
@@ -491,7 +491,7 @@
     document.getElementById('pdgFb').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
   const DR = (() => { try { return localStorage.getItem('pdx_gender') === 'f' ? 'دكتورة' : 'دكتور'; } catch (e) { return 'دكتور'; } })(); // دكتور / دكتورة from the start screen
-  const PRAISE = ['صح! ضربة موفقة 💥', 'ممتاز يا ' + DR + ' 👏', 'إجابة جامدة ✔️', 'تمام! الزعيم يترنح 😵', 'صح 100% 🎯'];
+  const PRAISE = ['صح! ضربة موفقة', 'ممتاز يا ' + DR + ' 👏', 'إجابة جامدة', 'تمام! الزعيم يترنح', 'صح 100%'];
   const pickPraise = () => PRAISE[Math.floor(Math.random() * PRAISE.length)];
   function nextBattle() {
     const b = battle; if (!b.answered) return;
@@ -526,7 +526,7 @@
           ${!b.practice && lessonOf(b.c, b.ch) ? `<button type="button" class="pdg-btn" data-lesson="${b.c}|${b.ch}">📖 راجع شرح الفصل</button>` : ''}
           <button type="button" class="pdg-btn" data-go="${b.practice ? 'home' : 'courseBack'}">${b.practice ? 'الرئيسية' : 'خريطة الفصول'}</button>
         </div>
-        ${b.practice && !wrong.length ? '<p class="pdg-note">صححت كل أخطائك المحفوظة 👏</p>' : ''}
+        ${b.practice && !wrong.length ? '<p class="pdg-note">صححت كل أخطائك المحفوظة</p>' : ''}
       </section>
       ${review ? `<section class="pdg-sec"><h3>راجع ما أخطأت فيه</h3><div class="pdg-review">${review}</div></section>` : ''}
     </div>`);
@@ -604,7 +604,7 @@
     const e = exam, n = e.items.length, ok = e.picks.filter((p) => p.right).length, pct = Math.round((ok / n) * 100);
     const mins = Math.max(1, Math.round((Date.now() - e.t0) / 60000));
     ach('gexam'); beep(pct >= 60 ? 'win' : 'lose');
-    const grade = pct >= 90 ? 'امتياز 🏆' : pct >= 80 ? 'جيد جداً 🌟' : pct >= 70 ? 'جيد 👍' : pct >= 60 ? 'مقبول' : 'يحتاج مراجعة 📚';
+    const grade = pct >= 90 ? 'امتياز' : pct >= 80 ? 'جيد جداً' : pct >= 70 ? 'جيد' : pct >= 60 ? 'مقبول' : 'يحتاج مراجعة';
     const review = e.picks.filter((p) => !p.right).map((p) => { const q = byId[p.id]; return `<div class="pdg-rv"><div class="q">${esc(q.q)}</div><div class="y">✗ ${p.pick ? esc(p.pick) : 'انتهى الوقت'}</div><div class="c">✓ ${esc(q.o[q.a])}</div><p>${esc(q.e)}</p></div>`; }).join('');
     // per-chapter breakdown
     const per = {};
@@ -692,7 +692,7 @@
       const q = battle.items[battle.i].q, on = !flags.includes(q.id);
       flags = on ? flags.concat(q.id) : flags.filter((x) => x !== q.id); save();
       t.classList.toggle('on', on); t.setAttribute('aria-pressed', on); t.textContent = on ? '🚩 مُبلّغ عنه' : '🚩 أبلغ عن السؤال';
-      window.pdToast && window.pdToast(on ? 'سجّلنا السؤال؛ ابعته لنا من «إحصائياتي» 📩' : 'أُلغي البلاغ');
+      window.pdToast && window.pdToast(on ? 'سجّلنا السؤال؛ ابعته لنا من «إحصائياتي»' : 'أُلغي البلاغ');
       return;
     }
     if (act === 'examStart') return startExam();
@@ -712,7 +712,7 @@
     }
     if (act === 'copyFlags') {
       const txt = flags.filter((id) => byId[id]).map((id, i) => { const q = byId[id]; return `${i + 1}. [${COURSES[q.c].t} / ${q.ch} / L${q.l}] ${q.q}\n   Options: ${q.o.join(' | ')}\n   Key: ${q.o[q.a]}`; }).join('\n\n');
-      (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => window.pdToast && window.pdToast('نُسخت الأسئلة ✔'), () => window.pdToast && window.pdToast('تعذّر النسخ'));
+      (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => window.pdToast && window.pdToast('نُسخت الأسئلة'), () => window.pdToast && window.pdToast('تعذّر النسخ'));
       return;
     }
     if (act === 'clearFlags') { flags = []; save(); return renderStats(); }
@@ -903,6 +903,11 @@
     'شرح الفصل': 'Chapter lesson', '· دقيقتين': '· 2 min', 'افهمها أكثر': 'Understand it better', '📖 راجع شرح الفصل': '📖 Review the chapter lesson',
     '💡 حيلة حفظ': '💡 Memory trick', 'من شرح الفصل': 'From the chapter lesson', 'الدواء': 'Drug', 'النوع': 'Type', 'أهم معلومة': 'Key point', 'المصطلح / الدواء': 'Term / drug', 'شو هو': 'What it is', 'مثال أو معلومة': 'Example'
   };
+  // (2026-12-01) texts lost their trailing emoji (line icons instead): the same entries without the emoji
+  try {
+    const EMO = new RegExp('\\s*(?:\\p{Extended_Pictographic}\\uFE0F?(?:\\u200D\\p{Extended_Pictographic}\\uFE0F?)*)', 'gu');
+    Object.keys(D).forEach((k) => { const k2 = k.replace(EMO, '').trim(); if (k2 && k2 !== k && D[k2] == null) D[k2] = String(D[k]).replace(EMO, '').trim(); });
+  } catch (e) { /* old browser without \p{…}: the emoji keys still work */ }
   const UNITS = {   // number + unit -> English plural
     'ملف': ['file', 'files'], 'ملفات': ['file', 'files'], 'ملفاً': ['file', 'files'], 'مادة': ['subject', 'subjects'], 'مواد': ['subject', 'subjects'],
     'سؤال': ['question', 'questions'], 'أسئلة': ['question', 'questions'], 'سؤالاً': ['question', 'questions'], 'قسم': ['section', 'sections'], 'أقسام': ['section', 'sections'],

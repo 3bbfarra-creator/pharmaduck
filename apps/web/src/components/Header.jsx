@@ -78,7 +78,7 @@ const Header = ({ onHomeClick }) => {
   // (2026-11-30) signed in: the account's picture is the menu button (top bar and «المزيد»), it opens the same menu
   const meAv = acct ? (photoUrl(acct.avatar)
     ? <img className="pd-me-av" src={photoUrl(acct.avatar)} alt="" />
-    : <span className="pd-me-av" aria-hidden="true">{acct.avatar || [...acct.name][0]}</span>) : null;   // trial: only with ?acct=on for now (src/lib/account.js)
+    : <span className="pd-me-av" aria-hidden="true" data-fe-keep={acct.avatar ? '' : undefined}>{acct.avatar || [...acct.name][0]}</span>) : null;   // trial: only with ?acct=on for now (src/lib/account.js)
   useEffect(() => { startAccountSync(); }, []);   // «حسابي»: keeps a signed-in account's progress the same on every device
 
   const inGame = location.pathname.startsWith('/mega-duck');
@@ -265,7 +265,7 @@ const Header = ({ onHomeClick }) => {
         <div className="sm-head mm-in">
           {/* signed in to «حسابي»: the account's picture instead of the duck, and it opens the account page (2026-11-30) */}
           {acct || acctShown ? (
-            <button type="button" className={`mm-duck${acct && acct.avatar ? ' mm-me' : ''}`} onClick={() => { setOpen(false); navigate('/account'); }}
+            <button type="button" data-fe-keep={acct && acct.avatar && !photoUrl(acct.avatar) ? '' : undefined} className={`mm-duck${acct && acct.avatar ? ' mm-me' : ''}`} onClick={() => { setOpen(false); navigate('/account'); }}
               aria-label={language === 'en' ? 'My account' : 'حسابي'}>
               {acct && photoUrl(acct.avatar) ? <img src={photoUrl(acct.avatar)} alt="" /> : ((acct && acct.avatar) || '🦆')}
             </button>

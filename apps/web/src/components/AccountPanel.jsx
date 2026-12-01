@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import { Pencil } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { useLanguage } from '@/hooks/useLanguage.jsx';
 import {
@@ -239,8 +240,8 @@ function AccountBody({ open, onClose, extra }) {
     <Sheet t={t} language={language} onClose={onClose} title={t.title} sub={t.sub}>
       <div className="ac-box">
         <div className="ac-me">
-          <button type="button" className="ac-av" onClick={() => setPick(!pick)} aria-expanded={pick} aria-label={t.avatar}>
-            {photoUrl(acct.avatar) ? <img src={photoUrl(acct.avatar)} alt="" /> : (acct.avatar || [...acct.name][0])}<i aria-hidden="true">✎</i>
+          <button type="button" className="ac-av" data-fe-keep={acct.avatar ? '' : undefined} onClick={() => setPick(!pick)} aria-expanded={pick} aria-label={t.avatar}>
+            {photoUrl(acct.avatar) ? <img src={photoUrl(acct.avatar)} alt="" /> : (acct.avatar || [...acct.name][0])}<i aria-hidden="true"><Pencil size={13} strokeWidth={2.2} /></i>
           </button>
           <div style={{ minWidth: 0 }}>
             <p className="ac-hi" dir="auto">{t.hello(acct.name)}</p>
@@ -250,7 +251,7 @@ function AccountBody({ open, onClose, extra }) {
         {pick && (
           <>
             <small style={{ fontSize: 12.5, opacity: 0.75 }}>{t.avatarHint}</small>
-            <div className="ac-avs" role="radiogroup" aria-label={t.avatar}>
+            <div className="ac-avs" role="radiogroup" aria-label={t.avatar} data-fe-keep="">
               {AVATARS.map((a) => (
                 <button key={a} type="button" role="radio" aria-checked={acct.avatar === a} className={acct.avatar === a ? 'on' : ''} disabled={busy}
                   onClick={() => run(async () => { await setAvatar(a); setPick(false); })}>{a}</button>

@@ -415,7 +415,7 @@
     paint(`${top('🦠 تحدي المايكرو')}
     <div class="pdq-wrap">
       <section class="pdq-hero">
-        <div><h2>راجع المايكرو… واهزم الزعماء 👑</h2>
+        <div><h2>راجع المايكرو… واهزم الزعماء</h2>
         <p>10 شابترات تغطي مادة المايكرو كاملة، لكل شابتر شرح مختصر وأسئلة بـ 4 مراحل: الأساسيات ← الفهم ← التطبيق ← الزعيم. جاوب صح لتضرب الزعيم، والغلط يكلفك قلباً ويطلعلك الشرح من نفس الفقرة. وفي تبويب ثاني ${QZ.length} سؤال من الامتحانات السابقة.</p></div>
         <div class="pdq-rank"><span class="ic" aria-hidden="true">${r[2]}</span><div><b>${r[1]}</b>
           <small>${nx ? `${nx[0] - stats.xp} XP للرتبة التالية: ${nx[1]}` : 'وصلت لأعلى رتبة!'}</small>
@@ -479,7 +479,7 @@
     if (right) { z.ok++; stats.ok++; stats.xp += 3; beep('ok'); } else beep('bad');
     stats.ans++; save();
     z.log.push({ i: z.i, right, pick: q.o[it.order[k]] });
-    document.getElementById('pdqFb').innerHTML = `<div class="pdq-fb ${right ? 'ok' : 'no'}"><b>${right ? 'صح ✔️' : 'إجابة خاطئة'}</b>${right ? '' : `<div class="ans">✓ ${esc(q.o[q.a])}</div>`}<p dir="auto">${esc(q.e)}</p>${qcap(q)}</div>`;
+    document.getElementById('pdqFb').innerHTML = `<div class="pdq-fb ${right ? 'ok' : 'no'}"><b>${right ? 'صح' : 'إجابة خاطئة'}</b>${right ? '' : `<div class="ans">✓ ${esc(q.o[q.a])}</div>`}<p dir="auto">${esc(q.e)}</p>${qcap(q)}</div>`;
     const nx = document.getElementById('pdqNext'); nx.disabled = false; nx.focus({ preventScroll: true });
     document.getElementById('pdqFb').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
@@ -492,7 +492,7 @@
     const z = quiz, n = z.items.length, pct = Math.round((z.ok / n) * 100);
     if (quizCfg.g === 'all') { qzStat = { best: Math.max(qzStat.best || 0, pct), last: pct, n: (qzStat.n || 0) + 1 }; S.set('pdm_quiz', qzStat); }
     beep(pct >= 60 ? 'win' : 'lose');
-    const grade = pct >= 90 ? 'امتياز 🏆' : pct >= 80 ? 'جيد جداً 🌟' : pct >= 70 ? 'جيد 👍' : pct >= 60 ? 'مقبول' : 'يحتاج مراجعة 📚';
+    const grade = pct >= 90 ? 'امتياز' : pct >= 80 ? 'جيد جداً' : pct >= 70 ? 'جيد' : pct >= 60 ? 'مقبول' : 'يحتاج مراجعة';
     const review = z.log.filter((x) => !x.right).map((x) => { const it = z.items[x.i], q = it.q; return `<div class="pdq-rv"><div class="q">${esc(q.q)}</div><div class="y">✗ ${esc(x.pick)}</div><div class="c">✓ ${esc(q.o[q.a])}</div><p dir="auto">${esc(q.e)}</p></div>`; }).join('');
     paint(`${top('📝 نتيجة الاختبار', 'home')}
     <div class="pdq-wrap">
@@ -614,7 +614,7 @@
     document.getElementById('pdqFb').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
   const DR = (() => { try { return localStorage.getItem('pdx_gender') === 'f' ? 'دكتورة' : 'دكتور'; } catch (e) { return 'دكتور'; } })(); // دكتور / دكتورة from the start screen
-  const PRAISE = ['صح! ضربة موفقة 💥', 'ممتاز يا ' + DR + ' 👏', 'إجابة جامدة ✔️', 'تمام! الزعيم يترنح 😵', 'صح 100% 🎯'];
+  const PRAISE = ['صح! ضربة موفقة', 'ممتاز يا ' + DR + ' 👏', 'إجابة جامدة', 'تمام! الزعيم يترنح', 'صح 100%'];
   const pickPraise = () => PRAISE[Math.floor(Math.random() * PRAISE.length)];
   function nextBattle() {
     const b = battle; if (!b.answered) return;
@@ -649,7 +649,7 @@
           ${!b.practice && lessonOf(b.c, b.ch) ? `<button type="button" class="pdq-btn" data-lesson="${b.c}|${b.ch}">📖 راجع شرح الشابتر</button>` : ''}
           <button type="button" class="pdq-btn" data-go="${b.practice ? 'home' : 'courseBack'}">${b.practice ? 'الرئيسية' : 'خريطة الشابترات'}</button>
         </div>
-        ${b.practice && !wrong.length ? '<p class="pdq-note">صححت كل أخطائك المحفوظة 👏</p>' : ''}
+        ${b.practice && !wrong.length ? '<p class="pdq-note">صححت كل أخطائك المحفوظة</p>' : ''}
       </section>
       ${review ? `<section class="pdq-sec"><h3>راجع ما أخطأت فيه</h3><div class="pdq-review">${review}</div></section>` : ''}
     </div>`);
@@ -727,7 +727,7 @@
     const e = exam, n = e.items.length, ok = e.picks.filter((p) => p.right).length, pct = Math.round((ok / n) * 100);
     const mins = Math.max(1, Math.round((Date.now() - e.t0) / 60000));
     ach('gexam'); beep(pct >= 60 ? 'win' : 'lose');
-    const grade = pct >= 90 ? 'امتياز 🏆' : pct >= 80 ? 'جيد جداً 🌟' : pct >= 70 ? 'جيد 👍' : pct >= 60 ? 'مقبول' : 'يحتاج مراجعة 📚';
+    const grade = pct >= 90 ? 'امتياز' : pct >= 80 ? 'جيد جداً' : pct >= 70 ? 'جيد' : pct >= 60 ? 'مقبول' : 'يحتاج مراجعة';
     const review = e.picks.filter((p) => !p.right).map((p) => { const q = byId[p.id]; return `<div class="pdq-rv"><div class="q">${esc(q.q)}</div><div class="y">✗ ${p.pick ? esc(p.pick) : 'انتهى الوقت'}</div><div class="c">✓ ${esc(q.o[q.a])}</div><p dir="auto">${esc(q.e)}</p></div>`; }).join('');
     // per-chapter breakdown
     const per = {};
@@ -827,7 +827,7 @@
       const q = battle.items[battle.i].q, on = !flags.includes(q.id);
       flags = on ? flags.concat(q.id) : flags.filter((x) => x !== q.id); save();
       t.classList.toggle('on', on); t.setAttribute('aria-pressed', on); t.textContent = on ? '🚩 مُبلّغ عنه' : '🚩 أبلغ عن السؤال';
-      window.pdToast && window.pdToast(on ? 'سجّلنا السؤال؛ ابعته لنا من «إحصائياتي» 📩' : 'أُلغي البلاغ');
+      window.pdToast && window.pdToast(on ? 'سجّلنا السؤال؛ ابعته لنا من «إحصائياتي»' : 'أُلغي البلاغ');
       return;
     }
     if (act === 'examStart') return startExam();
@@ -847,7 +847,7 @@
     }
     if (act === 'copyFlags') {
       const txt = flags.filter((id) => byId[id]).map((id, i) => { const q = byId[id]; return `${i + 1}. [${COURSES[q.c].t} / ${q.ch} / L${q.l}] ${q.q}\n   Options: ${q.o.join(' | ')}\n   Key: ${q.o[q.a]}`; }).join('\n\n');
-      (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => window.pdToast && window.pdToast('نُسخت الأسئلة ✔'), () => window.pdToast && window.pdToast('تعذّر النسخ'));
+      (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => window.pdToast && window.pdToast('نُسخت الأسئلة'), () => window.pdToast && window.pdToast('تعذّر النسخ'));
       return;
     }
     if (act === 'clearFlags') { flags = []; save(); return renderStats(); }

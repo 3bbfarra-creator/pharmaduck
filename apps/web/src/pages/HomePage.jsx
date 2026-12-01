@@ -744,7 +744,7 @@ const PdSplash = ({ onDone }) => {
             <div className="pd-splash-gender" role="radiogroup" aria-label={t('pd.splash.genderLabel')}>
               {['m', 'f'].map((v) => (
                 <button key={v} type="button" role="radio" aria-checked={gender === v} className={`pd-gchip${gender === v ? ' on' : ''}`} onClick={() => saveGender(v)}>
-                  <span aria-hidden="true">{v === 'm' ? '👨‍⚕️' : '👩‍⚕️'}</span>{t(v === 'm' ? 'pd.splash.male' : 'pd.splash.female')}
+                  <span aria-hidden="true">{v === 'm' ? '👨‍' : '👩‍'}</span>{t(v === 'm' ? 'pd.splash.male' : 'pd.splash.female')}
                 </button>
               ))}
             </div>
@@ -1043,9 +1043,9 @@ const PdJourney = ({ years, onSubject, onYear }) => {
 /* small "install the app" pill, shown in place of the file count (approved 2026-11-17) */
 const INSTALL_TXT = {
   ar: { cta: 'ثبّت التطبيق', sub: 'بيشتغل بدون نت', close: 'إغلاق', iosTitle: 'ثبّت PharmaDuck على الآيفون', iosSub: '3 خطوات من Safari',
-    steps: ['اضغط زر المشاركة ⬆️ تحت الشاشة', 'انزل واختار «إضافة إلى الشاشة الرئيسية» ➕', 'اضغط «إضافة»، وبتلاقي البطة على شاشتك'], ok: 'فهمت' },
+    steps: ['اضغط زر المشاركة ⬆️ تحت الشاشة', 'انزل واختار «إضافة إلى الشاشة الرئيسية»', 'اضغط «إضافة»، وبتلاقي البطة على شاشتك'], ok: 'فهمت' },
   en: { cta: 'Install the app', sub: 'works offline', close: 'Close', iosTitle: 'Install PharmaDuck on iPhone', iosSub: '3 steps in Safari',
-    steps: ['Tap the Share button ⬆️ at the bottom', 'Scroll and choose “Add to Home Screen” ➕', 'Tap “Add” and the duck is on your screen'], ok: 'Got it' },
+    steps: ['Tap the Share button ⬆️ at the bottom', 'Scroll and choose “Add to Home Screen”', 'Tap “Add” and the duck is on your screen'], ok: 'Got it' },
 };
 
 const PdInstallSteps = ({ tx, onClose }) => createPortal(

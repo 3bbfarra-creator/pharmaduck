@@ -7,7 +7,7 @@
    unregisters itself and reloads the page, so the site behaves as if this file never existed.
    (One visitor can also open https://pharmaduck.com/?nosw to remove it from their own browser.) */
 const KILL = false;
-const VERSION = 'v13';   // v13 (2026-12-01): دردونة from the first 6 chapters · v12 (2026-11-30): botany «امتحان دردونة» (botany-dard.js) · v11 (2026-11-30): /pathology (تحدي الباثو) · v10 (2026-11-30): /account (حسابي page) · v9 (2026-11-28): «دليل CYP» in the interaction game (ddi-cyp-data.js) + notifications (push / notificationclick below) + rush-guide-data.js (drug-guide brands in «الصيدلية مزحومة») + /pregnancy-safe · v8 (2026-11-27): home tabs + dose calculator chunk · v7 (2026-11-26c): /leaderboard · v6 (2026-11-26b): Mega Duck stage 11–20 backgrounds · v5 (2026-11-26b): fresh challenge scripts (text-order fix) · v2 (2026-11-25): /drugs and its data chunk, /botany · v3 (2026-11-26): /research · v4: /micro
+const VERSION = 'v14';   // v14 (2026-12-01): line icons instead of emoji · v13 (2026-12-01): دردونة from the first 6 chapters · v12 (2026-11-30): botany «امتحان دردونة» (botany-dard.js) · v11 (2026-11-30): /pathology (تحدي الباثو) · v10 (2026-11-30): /account (حسابي page) · v9 (2026-11-28): «دليل CYP» in the interaction game (ddi-cyp-data.js) + notifications (push / notificationclick below) + rush-guide-data.js (drug-guide brands in «الصيدلية مزحومة») + /pregnancy-safe · v8 (2026-11-27): home tabs + dose calculator chunk · v7 (2026-11-26c): /leaderboard · v6 (2026-11-26b): Mega Duck stage 11–20 backgrounds · v5 (2026-11-26b): fresh challenge scripts (text-order fix) · v2 (2026-11-25): /drugs and its data chunk, /botany · v3 (2026-11-26): /research · v4: /micro
 
 const PAGES = `pd-pages-${VERSION}`;
 const ASSETS = `pd-assets-${VERSION}`;
@@ -39,7 +39,7 @@ const OFFLINE_HTML = `<!doctype html><html lang="ar" dir="rtl"><head><meta chars
 <style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#07120D;color:#e8f5ee;
 font-family:system-ui,sans-serif;text-align:center;padding:24px}button{margin-top:16px;padding:10px 22px;border:0;
 border-radius:999px;background:#34d399;color:#07120D;font-weight:700;font-size:16px}</style></head>
-<body><div><div style="font-size:56px">🦆</div><h2>أنت غير متصل بالإنترنت</h2>
+<body><div><div><svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h.01"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/><path d="M5 12.859a10 10 0 0 1 5.17-2.69"/><path d="M19 12.859a10 10 0 0 0-2.007-1.523"/><path d="M2 8.82a15 15 0 0 1 4.177-2.643"/><path d="M22 8.82a15 15 0 0 0-11.288-3.764"/><path d="m2 2 20 20"/></svg></div><h2>أنت غير متصل بالإنترنت</h2>
 <p>افتح الموقع مرة واحدة وأنت متصل، وبعدها الألعاب بتشتغل بدون نت.</p>
 <button onclick="location.reload()">حاول مرة ثانية</button></div></body></html>`;
 

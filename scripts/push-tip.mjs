@@ -34,7 +34,7 @@ function shuffled(list, seed) {
   return a;
 }
 
-const SEV = ['✅ آمنين مع بعض', '⚡ في تداخل، انتبه', '⚠️ تداخل خطير'];
+const SEV = ['آمنين مع بعض', 'في تداخل، انتبه', 'تداخل خطير'];   // no emoji in notifications (2026-12-01)
 const ISO = (x) => `\u2068${x}\u2069`;   // keeps the English names together inside an Arabic line
 const pairs = shuffled(D.p, 2026).map(([a, b, k]) => ({
   title: `${SEV[D.g[k][0]]} • ${ISO(`${a} + ${b}`)}`,
@@ -44,21 +44,21 @@ const pairs = shuffled(D.p, 2026).map(([a, b, k]) => ({
 
 const LV = { i: ['', 'مثبط ضعيف', 'مثبط متوسط', 'مثبط قوي'], n: ['', 'محفّز ضعيف', 'محفّز متوسط', 'محفّز قوي'], s: ['', '', 'ركيزة متوسطة الحساسية', 'ركيزة حساسة'] };
 const cyp = shuffled(Object.keys(D.cyp.d), 7).map((n) => ({
-  title: `🧬 CYP • ${ISO(n)}`,
+  title: `CYP • ${ISO(n)}`,
   body: `${D.ar[n] || n}: ` + D.cyp.d[n].map((r) => `${LV[r[1]][r[2]]} لـ CYP${r[0]}`).join('، ') + '. افحص أي دواءين بدليل CYP.',
   url: '/interaction-or-safe',
 }));
 
 const preg = shuffled([
   ...PREG_GROUPS.flatMap((g) => g.items.map((it) => ({
-    title: `🤰 آمن للحامل • ${ISO(it.g)}`,
+    title: `آمن للحامل • ${ISO(it.g)}`,
     body: g.rx
       ? `${it.ar}: من الأدوية اللي بتعتبر آمنة عموماً بالحمل، بس بوصفة طبيب${it.note ? `. ${it.note}` : ''}.`
       : `${it.ar}: من أدوية ${g.ar} اللي بتعتبر آمنة عموماً بالحمل${it.note ? `. ${it.note}` : ''}.`,
     url: '/?tab=drugs&guide=preg',
   }))),
   ...PREG_CAUTION.map((it) => ({
-    title: `🤰 بشروط للحامل • ${ISO(it.g)}`,
+    title: `بشروط للحامل • ${ISO(it.g)}`,
     body: `${it.ar}: ${it.note}.`,
     url: '/?tab=drugs&guide=preg',
   })),

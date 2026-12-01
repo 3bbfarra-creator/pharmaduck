@@ -15,7 +15,7 @@ const PH_BOARDS = [['texts', 'النصوص', 'نص'], ['clicks', 'النقرات
 const fmt = (n) => Number(n || 0).toLocaleString('en-US');
 // (2026-11-29) rows of signed-in «حسابي» accounts carry the account's name (✓: the name is really theirs) and picture
 const nameOf = (r) => (r.name ? r.name : (r.gender === 'f' ? 'دكتورة بلا اسم' : 'دكتور بلا اسم')) + (r.acct ? ' ✓' : '');
-const initial = (r) => (photoUrl(r.avatar) ? <img src={photoUrl(r.avatar)} alt="" loading="lazy" style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }} /> : (r.avatar || (r.name ? [...r.name][0] : '؟')));
+const initial = (r) => (photoUrl(r.avatar) ? <img src={photoUrl(r.avatar)} alt="" loading="lazy" style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }} /> : (r.avatar ? <span data-fe-keep="">{r.avatar}</span> : (r.name ? [...r.name][0] : '؟')));
 const charLabel = (id) => { const c = getCharacter(id); return c ? `${c.emoji} ${c.name}` : ''; };
 
 const Crown = ({ color, size = 30 }) => (
@@ -201,7 +201,7 @@ export default function LeaderboardPage() {
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontSize: 14, fontWeight: 900 }}>ترتيبك · {fmt(me ? me.v : (period === 'all' ? myLocal : 0))} {unit}</div>
             <div style={{ fontSize: 11.5, color: T.muted }}>
-              {me && me.rank === 1 ? 'إنت الأول! 👑'
+              {me && me.rank === 1 ? 'إنت الأول!'
                 : me && me.rank ? `باقي ${fmt(me.gap)} ${unit} وبتسبق المركز ${me.rank - 1}`
                   : (game === 'mega' ? 'العب وخلّص مراحل عشان تدخل اللوحة' : 'اجمع نصوص عشان تدخل اللوحة')}
             </div>

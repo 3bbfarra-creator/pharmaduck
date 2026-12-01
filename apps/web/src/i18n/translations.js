@@ -108,7 +108,7 @@ export const translations = {
     pd: {
       new: 'جديد',
       share: 'شارك',
-      shareCopied: 'نسخنا الرابط، ابعته لزملائك 👌',
+      shareCopied: 'نسخنا الرابط، ابعته لزملائك',
       shareText: 'ملفات {x} على الملخصات الجامدة',
       newFiles: 'ملفات جديدة',
       inSearch: 'في',
@@ -117,52 +117,52 @@ export const translations = {
         browse: 'تصفح المواد', challenge: 'تحدي الفارما', challenges: 'التحديات', challengesSub: 'فارما وأناتومي بمكان واحد',
         homeSub: 'ارجع للبطة', browseSub: 'خريطة السنين والمواد', challengeSub: 'راجع وواجه الزعماء', funSub: 'اللعبة الأصلية', dashSub: 'إحصائياتك وسجلّك',
         chickOn: 'الكتكوت', chickOff: 'رجّع الكتكوت', language: 'اللغة', editName: 'تعديل الاسم', addName: 'أضف اسمك', saveName: 'حفظ',
-        morning: 'صباح الخير يا {dr} ☀️', morningSub: 'البطة جاهزة تذاكر معك',
-        noon: 'نهارك سعيد يا {dr} 🌤️', noonSub: 'فاضيلك ربع ساعة؟ البطة بتستناك',
-        evening: 'مساء الخير يا {dr} 🌆', eveningSub: 'كمّل[|ي] شوي وبعدين ارتاح[|ي]',
-        night: 'سهران[|ة] يا {dr}؟ 🌙', nightSub: 'البطة نايمة… لا تطوّل السهرة 😴'
+        morning: 'صباح الخير يا {dr}', morningSub: 'البطة جاهزة تذاكر معك',
+        noon: 'نهارك سعيد يا {dr}', noonSub: 'فاضيلك ربع ساعة؟ البطة بتستناك',
+        evening: 'مساء الخير يا {dr}', eveningSub: 'كمّل[|ي] شوي وبعدين ارتاح[|ي]',
+        night: 'سهران[|ة] يا {dr}؟', nightSub: 'البطة نايمة… لا تطوّل السهرة'
       },
       hero: {
         files: 'ملف', sortedBy: '، مرتبة حسب السنة والفصل', scrollCue: 'أو تصفح حسب السنة'
       },
-      duck: { label: 'البطة: اضغط عليها', hide: 'إخفاء البطة', quack: 'كواك! 🦆', hidden: 'خبّيت البطة، بترجعها من القائمة 🦆', grabbed: 'مسكتها! 🍞', almost: 'كمان شوي وبتصير بطة كبيرة 🦆', grown: 'البطة كبرت! 🎉' },
+      duck: { label: 'البطة: اضغط عليها', hide: 'إخفاء البطة', quack: 'كواك!', hidden: 'خبّيت البطة، بترجعها من القائمة', grabbed: 'مسكتها!', almost: 'كمان شوي وبتصير بطة كبيرة', grown: 'البطة كبرت!' },
       promo: {
-        title: 'تحدي الفارما ⚔️', text: 'راجع فارما 1 و2 و3 واهزم زعماء الفصول، بأسئلة من كتبك وامتحاناتك السابقة. وكل فصل إله شرح مختصر.',
+        title: 'تحدي الفارما', text: 'راجع فارما 1 و2 و3 واهزم زعماء الفصول، بأسئلة من كتبك وامتحاناتك السابقة. وكل فصل إله شرح مختصر.',
         questions: 'سؤال', chapters: 'فصل', stages: '4 مراحل لكل فصل', go: 'ابدأ التحدي ←', exam: 'وضع الامتحان'
       },
       anat: {
-        title: 'تحدي الأناتومي 1 و 2 🫀', text: 'راجع التشريح ووظائف الأعضاء بأسئلة متنوعة من الكتاب والامتحانات السابقة والمراجع، من السهل للصعب، ولكل فصل شرح مختصر بالعربي.',
+        title: 'تحدي الأناتومي 1 و 2', text: 'راجع التشريح ووظائف الأعضاء بأسئلة متنوعة من الكتاب والامتحانات السابقة والمراجع، من السهل للصعب، ولكل فصل شرح مختصر بالعربي.',
         src: 'أسئلة متنوعة من الكتاب والامتحانات السابقة والمراجع', book: 'من الكتاب', exams: 'امتحانات سابقة', refs: 'مراجع',
         go1: 'أناتومي 1 ←', go2: 'أناتومي 2 ←', all: 'كل التحديات', name1: 'تحدي الأناتومي 1', name2: 'تحدي الأناتومي 2',
         sub1: 'مقدمة، الخلية، الأنسجة، الجلد، العظام، العضلات، الجهاز العصبي', sub2: 'الغدد، الدم، القلب، الأوعية، الليمفاوي، المناعة، التنفس، الهضم',
         loading: 'جاري تحميل تحدي الأناتومي…'
       },
       bot: {
-        title: 'تحدي الصيدلة النباتية 🌿', name: 'تحدي الصيدلة النباتية', quiz: 'اختبار 100 سؤال',
+        title: 'تحدي الصيدلة النباتية', name: 'تحدي الصيدلة النباتية', quiz: 'اختبار 100 سؤال',
         sub: '10 شابترات بصور صغيرة وشرح مختصر، مع اختبار 100 سؤال',
         loading: 'جاري تحميل تحدي الصيدلة النباتية…'
       },
       res: {
-        title: 'تحدي الأساليب والبحث العلمي 🔬', name: 'تحدي الأساليب والبحث العلمي', quiz: 'أسئلة الامتحانات السابقة',
+        title: 'تحدي الأساليب والبحث العلمي', name: 'تحدي الأساليب والبحث العلمي', quiz: 'أسئلة الامتحانات السابقة',
         sub: '10 شابترات من كتاب المادة بشرح مختصر، مع أسئلة الامتحانات السابقة',
         loading: 'جاري تحميل تحدي الأساليب والبحث العلمي…'
       },
       mic: {
-        title: 'تحدي المايكرو 🦠', name: 'تحدي المايكرو', quiz: 'أسئلة الامتحانات السابقة',
+        title: 'تحدي المايكرو', name: 'تحدي المايكرو', quiz: 'أسئلة الامتحانات السابقة',
         sub: '10 شابترات بشرح مختصر، مع أسئلة امتحانات المايكرو السابقة',
         loading: 'جاري تحميل تحدي المايكرو…'
       },
       pat: {
-        title: 'تحدي الباثو 🔬', name: 'تحدي الباثو', quiz: 'أسئلة الامتحانات السابقة',
+        title: 'تحدي الباثو', name: 'تحدي الباثو', quiz: 'أسئلة الامتحانات السابقة',
         sub: '9 شابترات بشرح مختصر وصور، مع أسئلة امتحانات الباثو السابقة',
         loading: 'جاري تحميل تحدي الباثو…'
       },
-      hub: { title: 'التحديات', sub: 'اختار التحدي اللي بدك تراجع فيه', pharmaSub: 'فارما 1 و2 و3 · زعماء ومراحل ووضع امتحان', play: 'ابدأ', exam: 'وضع الامتحان', cont: 'كمّل', map: 'خريطة الشابترات', mapPharma: 'خريطة الفصول', done: 'خلّصت[|ي] كل المراحل 🏆', progress: 'تقدمك' },
+      hub: { title: 'التحديات', sub: 'اختار التحدي اللي بدك تراجع فيه', pharmaSub: 'فارما 1 و2 و3 · زعماء ومراحل ووضع امتحان', play: 'ابدأ', exam: 'وضع الامتحان', cont: 'كمّل', map: 'خريطة الشابترات', mapPharma: 'خريطة الفصول', done: 'خلّصت[|ي] كل المراحل', progress: 'تقدمك' },
       journey: {
         title: 'خريطة الرحلة', subjects: 'مادة', subject1: 'مادة واحدة', subject2: 'مادتان', subjectsPl: 'مواد',
         files: 'ملف', file1: 'ملف واحد', file2: 'ملفان', filesPl: 'ملفات',
         sem1: 'الفصل الأول', sem2: 'الفصل الثاني', sem3: 'الفصل الثالث', summer: 'الفصل الصيفي',
-        allOf: 'كل فصول', endTitle: 'مبروك يا [دكتور|دكتورة] 🎓', endText: 'وصلت[|ي] آخر الطريق'
+        allOf: 'كل فصول', endTitle: 'مبروك يا [دكتور|دكتورة]', endText: 'وصلت[|ي] آخر الطريق'
       },
       installApp: 'ثبّت التطبيق',
       // «أدوية آمنة للحامل» (2026-11-28, pages/PregnancySafePage.jsx; the drug notes in src/data/pregnancySafe.js are Arabic)
@@ -185,13 +185,13 @@ export const translations = {
         pNow: 'الآن', pGo: 'فعّل الإشعارات', pLater: 'لاحقاً', pIosHead: 'على الآيفون:', pIos1: 'اضغط زر المشاركة تحت بالمتصفح', pIos2: 'اختار «إضافة إلى الشاشة الرئيسية»', pIos3: 'افتح PharmaDuck من الشاشة الرئيسية وفعّل الإشعارات', pIosOk: 'تمام، فهمت',
         sampleT: '⚠️ تداخل خطير • \u2068Simvastatin + Clarithromycin\u2069', sampleB: 'بيثبط CYP3A4 فبيرتفع الستاتين بالدم، وخطر تكسّر العضلات (rhabdomyolysis). ممنوع' },
       r3: { tabsLabel: 'أقسام الصفحة الرئيسية', tab_years: 'تصفّح السنين', tab_drugs: 'دليل الأدوية', tab_dose: 'حساب الجرعات', free: 'ببلاش وبدون تسجيل', newSince: 'ملفات جديدة من آخر زيارة', files: 'ملف مرتبة حسب السنة والفصل', back: 'رجوع', years: 'تصفّح حسب السنة',
-        yearSub: 'اختار الفصل والمادة', sem: 'الفصل', anatSub: 'مراحل وزعماء ونجوم، مع شرح لكل شابتر', gamesTitle: 'ألعاب جديدة 🎮', gamesSub: 'دواء اليوم · تداخل ولا آمن؟ · الصيدلية مزحومة', drugsTitle: 'دليل الأدوية 📖', drugsSub: 'ابحث بالاسم التجاري أو العلمي، مرتّب حسب الصنف الدوائي', subjects: 'مواد', sections: 'أقسام', files2: 'ملف',
+        yearSub: 'اختار الفصل والمادة', sem: 'الفصل', anatSub: 'مراحل وزعماء ونجوم، مع شرح لكل شابتر', gamesTitle: 'ألعاب جديدة', gamesSub: 'دواء اليوم · تداخل ولا آمن؟ · الصيدلية مزحومة', drugsTitle: 'دليل الأدوية', drugsSub: 'ابحث بالاسم التجاري أو العلمي، مرتّب حسب الصنف الدوائي', subjects: 'مواد', sections: 'أقسام', files2: 'ملف',
         filesN: 'ملفات', tapPreview: 'اضغط للمعاينة', download: 'تحميل', openNew: 'افتح بنافذة جديدة', close: 'إغلاق', preview: 'معاينة الملف',
         noPreview: 'ما في معاينة مباشرة لهذا الملف', noPreviewSub: 'نزّله وافتحه على جهازك، أو افتحه بنافذة جديدة.', hubSub: 'راجع واهزم الزعماء، والنجوم بتتجمع هون.',
         next: 'الجاي', start: 'ابدأ', share: 'شارك' },
-      splash: { ask: 'شو اسمك يا [دكتور|دكتورة]؟', male: 'دكتور', female: 'دكتورة', genderLabel: 'دكتور ولا دكتورة؟', placeholder: 'اسمك', start: 'ابدأ الدراسة', welcome: 'أهلاً يا {dr} 👋', haveAcct: 'عندك حساب؟', signIn: 'سجّل دخول', note: 'بنحفظه على جهازك بس، وبتقدر تغيّره من القائمة' },
+      splash: { ask: 'شو اسمك يا [دكتور|دكتورة]؟', male: 'دكتور', female: 'دكتورة', genderLabel: 'دكتور ولا دكتورة؟', placeholder: 'اسمك', start: 'ابدأ الدراسة', welcome: 'أهلاً يا {dr}', haveAcct: 'عندك حساب؟', signIn: 'سجّل دخول', note: 'بنحفظه على جهازك بس، وبتقدر تغيّره من القائمة' },
       fav: {
-        title: 'المفضلة', add: 'أضف للمفضلة', remove: 'شيل من المفضلة', added: 'انضاف للمفضلة ⭐', removed: 'انشال من المفضلة',
+        title: 'المفضلة', add: 'أضف للمفضلة', remove: 'شيل من المفضلة', added: 'انضاف للمفضلة', removed: 'انشال من المفضلة',
         saved: 'ملف محفوظ', menuSub: 'ملفاتك المحفوظة', deviceNote: 'المفضلة محفوظة على هذا الجهاز بس.',
         emptyTitle: 'ما في ملفات بالمفضلة بعد', emptyText: 'اضغط النجمة ⭐ على أي ملف وبتلاقيه هون قبل الامتحان.'
       },
@@ -339,7 +339,7 @@ export const translations = {
     pd: {
       new: 'New',
       share: 'Share',
-      shareCopied: 'Link copied, send it to your classmates 👌',
+      shareCopied: 'Link copied, send it to your classmates',
       shareText: '{x} files on PharmaDuck',
       newFiles: 'New files',
       inSearch: 'in',
@@ -348,52 +348,52 @@ export const translations = {
         browse: 'Browse subjects', challenge: 'Pharma Challenge', challenges: 'Challenges', challengesSub: 'Pharma and anatomy in one place',
         homeSub: 'Back to the duck', browseSub: 'Map of years and subjects', challengeSub: 'Revise and beat the bosses', funSub: 'The original game', dashSub: 'Your stats and history',
         chickOn: 'Chick', chickOff: 'Bring the chick back', language: 'Language', editName: 'Edit name', addName: 'Add your name', saveName: 'Save',
-        morning: 'Good morning, {dr} ☀️', morningSub: 'The duck is ready to study with you',
-        noon: 'Good afternoon, {dr} 🌤️', noonSub: 'Got fifteen minutes? The duck is waiting',
-        evening: 'Good evening, {dr} 🌆', eveningSub: 'Keep going a bit, then rest',
-        night: 'Up late, {dr}? 🌙', nightSub: "The duck's asleep… don't stay up too late 😴"
+        morning: 'Good morning, {dr}', morningSub: 'The duck is ready to study with you',
+        noon: 'Good afternoon, {dr}', noonSub: 'Got fifteen minutes? The duck is waiting',
+        evening: 'Good evening, {dr}', eveningSub: 'Keep going a bit, then rest',
+        night: 'Up late, {dr}?', nightSub: "The duck's asleep… don't stay up too late"
       },
       hero: {
         files: 'files', sortedBy: ', sorted by year and semester', scrollCue: 'or browse by year'
       },
-      duck: { label: 'The duck: tap it', hide: 'Hide the duck', quack: 'Quack! 🦆', hidden: 'Duck hidden. Bring it back from the menu 🦆', grabbed: 'Got it! 🍞', almost: 'Almost a big duck now 🦆', grown: 'The duck grew up! 🎉' },
+      duck: { label: 'The duck: tap it', hide: 'Hide the duck', quack: 'Quack!', hidden: 'Duck hidden. Bring it back from the menu', grabbed: 'Got it!', almost: 'Almost a big duck now', grown: 'The duck grew up!' },
       promo: {
-        title: 'Pharma Challenge ⚔️', text: 'Revise Pharma 1, 2 and 3 and beat the chapter bosses, with questions from your books and past exams. Every chapter has a short lesson.',
+        title: 'Pharma Challenge', text: 'Revise Pharma 1, 2 and 3 and beat the chapter bosses, with questions from your books and past exams. Every chapter has a short lesson.',
         questions: 'questions', chapters: 'chapters', stages: '4 stages per chapter', go: 'Start the challenge →', exam: 'Exam mode'
       },
       anat: {
-        title: 'Anatomy Challenge 1 & 2 🫀', text: 'Revise anatomy and physiology with varied questions from the book, past exams and references, from easy to hard. Every chapter has a short lesson.',
+        title: 'Anatomy Challenge 1 & 2', text: 'Revise anatomy and physiology with varied questions from the book, past exams and references, from easy to hard. Every chapter has a short lesson.',
         src: 'Varied questions from the book, past exams and references', book: 'From the book', exams: 'Past exams', refs: 'References',
         go1: 'Anatomy 1 →', go2: 'Anatomy 2 →', all: 'All challenges', name1: 'Anatomy Challenge 1', name2: 'Anatomy Challenge 2',
         sub1: 'Intro, cell, tissues, skin, bone, muscle, nervous system', sub2: 'Endocrine, blood, heart, vessels, lymph, immunity, respiration, digestion',
         loading: 'Loading the Anatomy Challenge…'
       },
       bot: {
-        title: 'Pharmaceutical Botany Challenge 🌿', name: 'Botany Challenge', quiz: '100-question quiz',
+        title: 'Pharmaceutical Botany Challenge', name: 'Botany Challenge', quiz: '100-question quiz',
         sub: '10 chapters with small pictures and short notes, plus a 100-question quiz',
         loading: 'Loading the Botany Challenge…'
       },
       res: {
-        title: 'Research Methodology Challenge 🔬', name: 'Research Methodology Challenge', quiz: 'Past exam questions',
+        title: 'Research Methodology Challenge', name: 'Research Methodology Challenge', quiz: 'Past exam questions',
         sub: '10 chapters from the course book with short notes, plus past exam questions',
         loading: 'Loading the Research Methodology Challenge…'
       },
       mic: {
-        title: 'Microbiology Challenge 🦠', name: 'Microbiology Challenge', quiz: 'Past exam questions',
+        title: 'Microbiology Challenge', name: 'Microbiology Challenge', quiz: 'Past exam questions',
         sub: '10 chapters with short notes, plus past microbiology exam questions',
         loading: 'Loading the Microbiology Challenge…'
       },
       pat: {
-        title: 'Pathology Challenge 🔬', name: 'Pathology Challenge', quiz: 'Past exam questions',
+        title: 'Pathology Challenge', name: 'Pathology Challenge', quiz: 'Past exam questions',
         sub: '9 chapters with short illustrated notes, plus past pathology exam questions',
         loading: 'Loading the Pathology Challenge…'
       },
-      hub: { title: 'Challenges', sub: 'Pick a challenge to revise with', pharmaSub: 'Pharma 1, 2 and 3 · bosses, stages and exam mode', play: 'Start', exam: 'Exam mode', cont: 'Continue', map: 'Chapter map', mapPharma: 'Chapter map', done: 'All stages cleared 🏆', progress: 'Your progress' },
+      hub: { title: 'Challenges', sub: 'Pick a challenge to revise with', pharmaSub: 'Pharma 1, 2 and 3 · bosses, stages and exam mode', play: 'Start', exam: 'Exam mode', cont: 'Continue', map: 'Chapter map', mapPharma: 'Chapter map', done: 'All stages cleared', progress: 'Your progress' },
       journey: {
         title: 'Journey map', subjects: 'subjects', subject1: '1 subject', subject2: '2 subjects', subjectsPl: 'subjects',
         files: 'files', file1: '1 file', file2: '2 files', filesPl: 'files',
         sem1: 'Semester 1', sem2: 'Semester 2', sem3: 'Semester 3', summer: 'Summer semester',
-        allOf: 'All semesters of', endTitle: 'Congratulations, doctor 🎓', endText: "You've reached the end of the road"
+        allOf: 'All semesters of', endTitle: 'Congratulations, doctor', endText: "You've reached the end of the road"
       },
       installApp: 'Install the app',
       preg: { title1: 'Pregnancy-safe', title2: 'medicines', guides: 'Guide', tabFull: 'Full guide', tabPreg: 'Pregnancy guide', count: '{n} medicines', menu: 'Pregnancy-safe medicines', menuSub: 'Generic and trade names',
@@ -414,13 +414,13 @@ export const translations = {
         pNow: 'now', pGo: 'Turn on notifications', pLater: 'Later', pIosHead: 'On iPhone:', pIos1: 'Tap the Share button at the bottom of the browser', pIos2: 'Choose «Add to Home Screen»', pIos3: 'Open PharmaDuck from the Home Screen and turn notifications on', pIosOk: 'Got it',
         sampleT: '⚠️ Serious interaction • Simvastatin + Clarithromycin', sampleB: 'بيثبط CYP3A4 فبيرتفع الستاتين بالدم، وخطر تكسّر العضلات (rhabdomyolysis). ممنوع' },
       r3: { tabsLabel: 'Home sections', tab_years: 'Browse years', tab_drugs: 'Drug guide', tab_dose: 'Dose calculator', free: 'Free, no sign-up', newSince: 'new files since your last visit', files: 'files sorted by year and semester', back: 'Back', years: 'Browse by year',
-        yearSub: 'Pick the semester and the subject', sem: 'Semester', anatSub: 'Levels, bosses and stars, with notes for every chapter', gamesTitle: 'New games 🎮', gamesSub: 'Drug of the day · Interaction or safe? · Busy pharmacy', drugsTitle: 'Drug guide 📖', drugsSub: 'Search by brand or scientific name, sorted by drug class', subjects: 'subjects', sections: 'sections', files2: 'files',
+        yearSub: 'Pick the semester and the subject', sem: 'Semester', anatSub: 'Levels, bosses and stars, with notes for every chapter', gamesTitle: 'New games', gamesSub: 'Drug of the day · Interaction or safe? · Busy pharmacy', drugsTitle: 'Drug guide', drugsSub: 'Search by brand or scientific name, sorted by drug class', subjects: 'subjects', sections: 'sections', files2: 'files',
         filesN: 'files', tapPreview: 'tap to preview', download: 'Download', openNew: 'Open in a new tab', close: 'Close', preview: 'File preview',
         noPreview: 'No direct preview for this file', noPreviewSub: 'Download it and open it on your device, or open it in a new tab.', hubSub: 'Review, beat the bosses and collect your stars here.',
         next: 'Next', start: 'Start', share: 'Share' },
-      splash: { ask: "What's your name, doctor?", male: 'Male', female: 'Female', genderLabel: 'Male or female?', placeholder: 'Your name', start: 'Start studying', welcome: 'Welcome, {dr} 👋', haveAcct: 'Have an account?', signIn: 'Sign in', note: 'Saved on this device only. You can change it from the menu.' },
+      splash: { ask: "What's your name, doctor?", male: 'Male', female: 'Female', genderLabel: 'Male or female?', placeholder: 'Your name', start: 'Start studying', welcome: 'Welcome, {dr}', haveAcct: 'Have an account?', signIn: 'Sign in', note: 'Saved on this device only. You can change it from the menu.' },
       fav: {
-        title: 'Favorites', add: 'Add to favorites', remove: 'Remove from favorites', added: 'Added to favorites ⭐', removed: 'Removed from favorites',
+        title: 'Favorites', add: 'Add to favorites', remove: 'Remove from favorites', added: 'Added to favorites', removed: 'Removed from favorites',
         saved: 'saved files', menuSub: 'Your saved files', deviceNote: 'Favorites are saved on this device only.',
         emptyTitle: 'No favorites yet', emptyText: "Tap the star ⭐ on any file and you'll find it here before the exam."
       },

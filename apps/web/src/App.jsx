@@ -16,7 +16,8 @@ import { FavoritesPanel, NewFilesPanel } from './components/FileCard.jsx';
 import { LanguageProvider, useLanguage } from './hooks/useLanguage.jsx';
 import { Loader2 } from 'lucide-react';
 import { useOnline } from './lib/utils';
-import { isFresh } from '@/lib/fresh';   // «جديد» badges: 2 days after `added`
+import { isFresh } from '@/lib/fresh';
+import { lineIcon } from '@/lib/lineIcons';   // emoji -> thin line icons (2026-12-01)   // «جديد» badges: 2 days after `added`
 // Lazy load the game to optimize initial bundle size (isolated, loaded only when opened)
 const MegaDuckPharmaPage = React.lazy(() => import('./pages/game/MegaDuckPharmaPage.jsx'));
 // pages most visits never open load only when opened (2026-11-17: smaller first download)
@@ -429,9 +430,9 @@ const GamesPage = () => {
   const { t, language } = useLanguage();
   const navigate = useNavigate();
   const en = language === 'en';
-  const dodDone = (() => { const s = readHub('pd_dod_stats'); return s && s.played ? (en ? `Played ${s.played} · streak ${s.streak || 0}` : `لعبت ${s.played} · سلسلة ${s.streak || 0} 🔥`) : null; })();
-  const ddiBest = (() => { const s = readHub('pd_ddi'); return s && s.plays ? (en ? `Best ${s.best} points` : `أعلى نتيجة ${s.best} نقطة ⚡`) : null; })();
-  const rushInfo = (() => { const s = readHub('pd_rush'); return s && s.best ? (en ? `Day ${s.day} · ${s.w} ₪` : `اليوم ${s.day} · معك ${s.w} ₪ 💰`) : null; })();
+  const dodDone = (() => { const s = readHub('pd_dod_stats'); return s && s.played ? (en ? `Played ${s.played} · streak ${s.streak || 0}` : `لعبت ${s.played} · سلسلة ${s.streak || 0}`) : null; })();
+  const ddiBest = (() => { const s = readHub('pd_ddi'); return s && s.plays ? (en ? `Best ${s.best} points` : `أعلى نتيجة ${s.best} نقطة`) : null; })();
+  const rushInfo = (() => { const s = readHub('pd_rush'); return s && s.best ? (en ? `Day ${s.day} · ${s.w} ₪` : `اليوم ${s.day} · معك ${s.w} ₪`) : null; })();
   const line = (g) => (g.k === 'dod' && dodDone) || (g.k === 'ddi' && ddiBest) || (g.k === 'rush' && rushInfo) || (en ? g.subEn : g.sub)
   return (
     <>
@@ -580,7 +581,12 @@ const ChallengesPage = () => {
 /* Fluent 3D emoji: every emoji on the site is drawn as the same 3D image on every device (Windows, Android, iPhone),
    so new emoji like 🪺 or 🫀 never show up as empty boxes. React keeps owning its text nodes: each one is only shortened
    in place, and the images are inserted right after it (and removed again when React changes or removes that text).
-   Skipped inside the Mega Duck game, inputs, editable text and anything marked data-no-fe. */
+   Skipped inside the Mega Duck game, inputs, editable text and anything marked data-no-fe.
+   (2026-12-01, owner's request) Everywhere else on the site the emoji became thin line icons (src/lib/lineIcons.js):
+   the 3D images stay only on «أن تكون صيدلياً» (/fun), Mega Duck, the mini games and inside [data-fe-keep] (the
+   students' avatar pictures, the duck that walks on the pages). An emoji with no line icon is simply left out; © ® ™ stay plain text. */
+const FE_KEEP_ROUTE = /^\/(fun|mega-duck|drug-of-the-day|interaction-or-safe|busy-pharmacy)(\/|$)/;
+const FE_PLAIN = /^[©®™](?:️)?$/;
 const FE_BASE = 'https://cdn.jsdelivr.net/npm/@lobehub/fluent-emoji-3d@1.1.0/assets/';
 const FE_MAP = {"🍽":"1f37d-fe0f","✋":"270b","✨":"2728","⭐":"2b50","💫":"1f4ab","🌟":"1f31f","💖":"1f496","💥":"1f4a5","🐣":"1f423","❤":"2764-fe0f","💢":"1f4a2","🌀":"1f300","‼":"203c-fe0f","🥚":"1f95a","🦆":"1f986","💨":"1f4a8","🏠":"1f3e0","📚":"1f4da","⚔":"2694-fe0f","💊":"1f48a","🎛":"1f39b-fe0f","🪺":"1faba","🍗":"1f357","🥲":"1f972","📁":"1f4c1","🏆":"1f3c6","💾":"1f4be","©":"a9-fe0f","☀":"2600-fe0f","🌤":"1f324-fe0f","🌆":"1f306","🌙":"1f319","😴":"1f634","🍞":"1f35e","🎉":"1f389","🎓":"1f393","🗑":"1f5d1-fe0f","⚠":"26a0-fe0f","💦":"1f4a6","💧":"1f4a7","📖":"1f4d6","📝":"1f4dd","🩺":"1fa7a","🧪":"1f9ea","📘":"1f4d8","❓":"2753","👑":"1f451","🦠":"1f9a0","🪶":"1fab6","💎":"1f48e","🪙":"1fa99","🧲":"1f9f2","🔮":"1f52e","⚡":"26a1","🧊":"1f9ca","🐌":"1f40c","💉":"1f489","🔴":"1f534","🐥":"1f425","🛡":"1f6e1-fe0f","❄":"2744-fe0f","⚗":"2697-fe0f","🎯":"1f3af","⏸":"23f8-fe0f","🏇":"1f3c7","🍳":"1f373","🩸":"1fa78","☠":"2620-fe0f","🕸":"1f578-fe0f","☄":"2604-fe0f","💣":"1f4a3","🛢":"1f6e2-fe0f","🎁":"1f381","🕳":"1f573-fe0f","🔒":"1f512","🛠":"1f6e0-fe0f","🌊":"1f30a","🧬":"1f9ec","⏳":"23f3","💀":"1f480","💔":"1f494","♾":"267e-fe0f","📈":"1f4c8","🐤":"1f424","🦦":"1f9a6","⛄":"26c4","🥺":"1f97a","👨‍🔬":"1f468-200d-1f52c","👩‍🔬":"1f469-200d-1f52c","👲":"1f472","👨‍🎤":"1f468-200d-1f3a4","🐎":"1f40e","🥙":"1f959","🧛🏻‍♂":"1f9db-1f3fb-200d-2642-fe0f","🐉":"1f409","👉":"1f449","👈":"1f448","⏭":"23ed-fe0f","👮":"1f46e","📕":"1f4d5","🦋":"1f98b","⚽":"26bd","🐟":"1f41f","🌪":"1f32a-fe0f","🧱":"1f9f1","🫛":"1fadb","🐀":"1f400","🦇":"1f987","🧟":"1f9df","🐂":"1f402","🫧":"1fae7","👼":"1f47c","👻":"1f47b","🧙":"1f9d9","🌫":"1f32b-fe0f","🦴":"1f9b4","⚰":"26b0-fe0f","🍄":"1f344","🏹":"1f3f9","🌿":"1f33f","🌱":"1f331","🌸":"1f338","🪨":"1faa8","🔹":"1f539","👁":"1f441-fe0f","🔷":"1f537","🔸":"1f538","🪞":"1fa9e","🪲":"1fab2","⚙":"2699-fe0f","🚿":"1f6bf","🦾":"1f9be","🪦":"1faa6","⚱":"26b1-fe0f","🏺":"1f3fa","⛓":"26d3-fe0f","🦔":"1f994","🔺":"1f53a","🔵":"1f535","🧫":"1f9eb","🤢":"1f922","🐍":"1f40d","☁":"2601-fe0f","🌵":"1f335","🟢":"1f7e2","👹":"1f479","🔥":"1f525","🐲":"1f432","🌋":"1f30b","🦅":"1f985","🥾":"1f97e","🚀":"1f680","🔬":"1f52c","🧴":"1f9f4","♻":"267b-fe0f","🩹":"1fa79","⏱":"23f1-fe0f","💰":"1f4b0","🤤":"1f924","📸":"1f4f8","😶":"1f636","🐸":"1f438","👀":"1f440","😤":"1f624","🕊":"1f54a-fe0f","📍":"1f4cd","🎮":"1f3ae","⬆":"2b06-fe0f","📦":"1f4e6","▶":"25b6-fe0f","🫠":"1fae0","😶‍🌫":"1f636-200d-1f32b-fe0f","🫀":"1fac0","🧠":"1f9e0","💗":"1f497","🧈":"1f9c8","🚰":"1f6b0","🌧":"1f327-fe0f","🌺":"1f33a","🫁":"1fac1","☕":"2615","👾":"1f47e","🦀":"1f980","🍬":"1f36c","⛰":"26f0-fe0f","🗂":"1f5c2-fe0f","🎒":"1f392","🥼":"1f97c","🔊":"1f50a","🔇":"1f507","🔁":"1f501","📊":"1f4ca","🚩":"1f6a9","💡":"1f4a1","✂":"2702-fe0f","👏":"1f44f","✔":"2714-fe0f","😵":"1f635","🔄":"1f504","👍":"1f44d","📩":"1f4e9","📋":"1f4cb","💪":"1f4aa","😅":"1f605","🪄":"1fa84","🐙":"1f419","🪐":"1fa90","🤝":"1f91d","💯":"1f4af","🌹":"1f339","💙":"1f499","📞":"1f4de","🌻":"1f33b","⚕":"2695-fe0f","♥":"2665-fe0f","🧸":"1f9f8","✅":"2705","👩‍🌾":"1f469-200d-1f33e","🐫":"1f42b","♟":"265f-fe0f","🖊":"1f58a-fe0f","✖":"2716-fe0f","🖋":"1f58b-fe0f","✉":"2709-fe0f","🕯":"1f56f-fe0f","🗄":"1f5c4-fe0f","🖥":"1f5a5-fe0f","⚖":"2696-fe0f","🎞":"1f39e-fe0f","⌨":"2328-fe0f","🌡":"1f321-fe0f"};
 const FE_RE = /(?:\p{Extended_Pictographic}(?:️|\p{Emoji_Modifier})?(?:‍\p{Extended_Pictographic}(?:️|\p{Emoji_Modifier})?)*|[#*0-9]️⃣)/gu;
@@ -598,7 +604,15 @@ function useFluentEmoji() {
     const off = () => false;   // Mega Duck too (2026-11-19): same 3D emoji as the rest of the site
     const skipEl = (el) => !el || FE_SKIP.test(el.nodeName) || !!el.closest('[data-no-fe],[contenteditable="true"],#jDuck');
     const clear = (t) => { const list = extras.get(t); if (list) { list.forEach((n) => n.remove()); extras.delete(t); } };
-    const make = (e) => {
+    const make = (e, host) => {
+      if (!FE_KEEP_ROUTE.test(window.location.pathname) && !(host && host.closest('[data-fe-keep],#animated-chick'))) {
+        const svg = lineIcon(e);
+        const n = document.createElement('span');
+        n.className = 'pdi-w'; n.setAttribute('aria-hidden', 'true');
+        if (svg) n.innerHTML = svg;
+        mine.add(n);
+        return n;
+      }
       const img = document.createElement('img');
       img.className = 'fe'; img.alt = e; img.draggable = false; img.decoding = 'async';
       img.src = `${FE_BASE}${feFile(e)}.webp`;
@@ -613,8 +627,12 @@ function useFluentEmoji() {
       if (!v || !FE_RE.test(v)) return;
       FE_RE.lastIndex = 0;
       const parts = []; let last = 0, m;
-      while ((m = FE_RE.exec(v))) { parts.push(v.slice(last, m.index), m[0]); last = m.index + m[0].length; }
+      while ((m = FE_RE.exec(v))) {
+        if (FE_PLAIN.test(m[0])) continue;   // © ® ™ stay text
+        parts.push(v.slice(last, m.index), m[0]); last = m.index + m[0].length;
+      }
       parts.push(v.slice(last));
+      if (parts.length < 2) return;
       busy = true;
       try {
         clear(t);
@@ -622,7 +640,7 @@ function useFluentEmoji() {
         const added = []; let ref = t;
         for (let i = 1; i < parts.length; i++) {
           let n;
-          if (i % 2) n = make(parts[i]);
+          if (i % 2) n = make(parts[i], t.parentElement);
           else { if (!parts[i]) continue; n = document.createTextNode(parts[i]); mine.add(n); }
           ref.after(n); ref = n; added.push(n);
         }

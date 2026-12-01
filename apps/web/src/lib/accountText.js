@@ -21,7 +21,7 @@ export const TX = {
     confirmTitle: 'أكّد إيميلك', confirmHelp: (e) => `بعتنالك كود على ${e}. اكتبه هون (شوف السبام إذا ما لقيته).`, confirm: 'أكّد', later: 'بعدين', resend: 'ابعت الكود مرة ثانية',
     // signed in
     avatar: 'صورتك', avatarHint: 'اختار صورة بتظهر جنب اسمك بلوحة المتصدرين:', avatarNone: 'بدون', upload: '📷 صورة من جهازك', cropTitle: 'عدّل الصورة', cropHelp: 'اسحب الصورة وكبّرها لحد ما يبين اللي بدك إياه جوا الدائرة.', cropZoom: 'تكبير', cropSave: 'احفظ الصورة', cropCancel: 'إلغاء', uploadNote: 'بتظهر لكل الناس بلوحة المتصدرين، فاختار صورة لائقة.',
-    hello: (n) => `أهلاً ${n} 👋`, synced: 'تقدمك محفوظ على الحساب ✓', syncing: 'عم نحفظ…', offline: 'ما في نت، رح نحفظ لما يرجع', savedNow: 'هلأ',
+    hello: (n) => `أهلاً ${n}`, synced: 'تقدمك محفوظ على الحساب ✓', syncing: 'عم نحفظ…', offline: 'ما في نت، رح نحفظ لما يرجع', savedNow: 'هلأ',
     onDevice: 'المحفوظ من هالجهاز:', nothing: 'لسا ما في تقدم بالألعاب.',
     emailNone: 'ما في إيميل بالحساب. ضيف واحد عشان لو نسيت كلمة السر:', emailAdd: 'ضيف الإيميل', emailOk: (e) => `✓ ${e}`, emailWait: (e) => `${e} · لسا مش مؤكّد`,
     newRec: 'رمز استرجاع جديد', newRecWarn: 'الرمز القديم رح يوقف يشتغل.',
@@ -55,7 +55,7 @@ export const TX = {
     recDone: 'I saved it ✓', copy: 'Copy', copied: '✓ Copied',
     confirmTitle: 'Confirm your email', confirmHelp: (e) => `We sent a code to ${e}. Type it here (check spam if you can't find it).`, confirm: 'Confirm', later: 'Later', resend: 'Send the code again',
     avatar: 'Your picture', avatarHint: 'Pick a picture to show next to your name on the leaderboard:', avatarNone: 'None', upload: '📷 A photo from your device', cropTitle: 'Frame your photo', cropHelp: 'Drag and zoom until what you want is inside the circle.', cropZoom: 'Zoom', cropSave: 'Save photo', cropCancel: 'Cancel', uploadNote: 'Everyone sees it on the leaderboard, so pick a suitable one.',
-    hello: (n) => `Hi ${n} 👋`, synced: 'Your progress is saved to your account ✓', syncing: 'Saving…', offline: "No internet, we'll save when it's back", savedNow: 'now',
+    hello: (n) => `Hi ${n}`, synced: 'Your progress is saved to your account ✓', syncing: 'Saving…', offline: "No internet, we'll save when it's back", savedNow: 'now',
     onDevice: 'Saved from this device:', nothing: 'No game progress yet.',
     emailNone: 'No email on the account. Add one in case you forget your password:', emailAdd: 'Add email', emailOk: (e) => `✓ ${e}`, emailWait: (e) => `${e} · not confirmed yet`,
     newRec: 'New recovery code', newRecWarn: 'The old code stops working.',
