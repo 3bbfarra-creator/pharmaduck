@@ -373,38 +373,52 @@ const PathoPage = () => {
 
 /* الكيمياء الدوائية (2026-12-01): 3D molecule viewer on a plain canvas (public/challenge/medchem.js) with its data (medchem-data.js,
    made by scripts/pack-molecules.py from PubChem SDF files). */
-let medLoading = null;
-const loadMedchem = () => {
-  if (window.pdMed) return Promise.resolve(window.pdMed);
-  if (!medLoading) {
-    medLoading = loadScript('/challenge/medchem-data.js?v=20261201j')
-      .then(() => loadScript('/challenge/medchem-quiz.js?v=20261201j'))
-      .then(() => loadScript('/challenge/medchem-notes.js?v=20261201j'))
-      .then(() => loadScript('/challenge/medchem-past.js?v=20261201j'))
-      .then(() => loadScript('/challenge/medchem.js?v=20261201j'))
-      .then(() => window.pdMed)
-      .catch((e) => { medLoading = null; throw e; });
-  }
-  return medLoading;
+/* 2026-12-01: medchem.js is one engine for both chemistry pages (window.pdChem.get('med' | 'org')); each page loads its own
+   data files first. الكيمياء العضوية = organic-notes.js + organic-past.js (+ organic-data.js once its molecules arrive). */
+const CHEM_V = '20261201l';
+const CHEM_FILES = {
+  med: ['medchem-data', 'medchem-quiz', 'medchem-notes', 'medchem-past'],
+  org: ['organic-notes', 'organic-past']
 };
+const chemLoading = {};
+const loadChem = (id) => {
+  const ready = window.pdChem && window.pdChem.get(id);
+  if (ready) return Promise.resolve(ready);
+  if (!chemLoading[id]) {
+    chemLoading[id] = CHEM_FILES[id].concat(['medchem'])
+      .reduce((p, f) => p.then(() => loadScript(`/challenge/${f}.js?v=${CHEM_V}`)), Promise.resolve())
+      .then(() => window.pdChem.get(id))
+      .catch((e) => { chemLoading[id] = null; throw e; });
+  }
+  return chemLoading[id];
+};
+const loadMedchem = () => loadChem('med');
 
-const MedchemPage = () => {
+const CHEM_PAGES = { med: { path: '/medchem', hook: 'pdMedOnClose', tk: 'pd.med' }, org: { path: '/organic', hook: 'pdOrgOnClose', tk: 'pd.org' } };
+const ChemPage = ({ subj }) => {
   const { t } = useLanguage();
   const navigate = useNavigate();
   const location = useLocation();
   const [failed, setFailed] = useState(false);
+  const cfg = CHEM_PAGES[subj];
   useEffect(() => {
     let alive = true;
-    window.pdMedOnClose = () => { if (alive) navigate('/challenges'); };
+    window[cfg.hook] = () => { if (alive) navigate('/challenges'); };
+    // «ارجع لشرحها بالعضوية» / «شوف تطبيقها بالطبية»: switch page, open the chapter
+    window.pdChemGo = (s, ch) => { const c = CHEM_PAGES[s]; if (c) navigate(`${c.path}?ch=${encodeURIComponent(ch || '')}`); };
     const q = new URLSearchParams(location.search);
-    loadMedchem().then((m) => {
-      if (alive && m) m.open({ mol: q.get('mol') || undefined, sec: q.get('sec') || undefined });
+    loadChem(subj).then((m) => {
+      if (alive && m) m.open({ mol: q.get('mol') || undefined, sec: q.get('sec') || undefined, ch: q.get('ch') || undefined });
     }).catch(() => { if (alive) setFailed(true); });
-    return () => { alive = false; window.pdMedOnClose = null; if (window.pdMed) window.pdMed.close(); };
-  }, [location.search]);
+    return () => {
+      alive = false; window[cfg.hook] = null;
+      const m = window.pdChem && window.pdChem.get(subj);
+      if (m && m.isOpen()) m.close();
+    };
+  }, [location.search, subj]);
   return (
     <>
-      <Helmet><title>{t('pd.med.title') + ' | ' + t('home.mainTitle')}</title></Helmet>
+      <Helmet><title>{t(cfg.tk + '.title') + ' | ' + t('home.mainTitle')}</title></Helmet>
       <div className="min-h-[70vh] pt-28 pb-16 flex flex-col items-center justify-center gap-5 text-center px-4">
         {failed ? (
           <>
@@ -417,13 +431,15 @@ const MedchemPage = () => {
         ) : (
           <>
             <Loader2 className="w-10 h-10 text-primary animate-spin" />
-            <p className="text-muted-foreground">{t('pd.med.loading')}</p>
+            <p className="text-muted-foreground">{t(cfg.tk + '.loading')}</p>
           </>
         )}
       </div>
     </>
   );
 };
+const MedchemPage = () => <ChemPage subj="med" />;
+const OrganicPage = () => <ChemPage subj="org" />;
 
 /* Mini games (2026-11-19): each lives in /public/games/<id>.js with its data in /games/<id>-data.js,
    opens as a full-screen layer and works offline (sw.js keeps the files). */
@@ -576,6 +592,7 @@ const ChallengesPage = () => {
     { k: 'res', icon: '📊', bg: 'linear-gradient(135deg,#1e1a3a,#100d20)', title: t('pd.res.name'), sub: t('pd.res.sub'), go: () => navigate('/research'), quiz: () => navigate('/research?tab=quiz'), quizLabel: t('pd.res.quiz'), p: research, rank: rRank },
     { k: 'mic', icon: '🦠', bg: 'linear-gradient(135deg,#123038,#0a1c20)', title: t('pd.mic.name'), sub: t('pd.mic.sub'), go: () => navigate('/micro'), quiz: () => navigate('/micro?tab=quiz'), quizLabel: t('pd.mic.quiz'), p: micro, rank: mRank },
     { k: 'pat', icon: '🔬', added: '2026-11-30', bg: 'linear-gradient(135deg,#3a1228,#200a16)', title: t('pd.pat.name'), sub: t('pd.pat.sub'), go: () => navigate('/pathology'), quiz: () => navigate('/pathology?tab=quiz'), quizLabel: t('pd.pat.quiz'), p: patho, rank: tRank },
+    { k: 'org', icon: '⚗️', added: '2026-12-01', noRing: true, bg: 'linear-gradient(135deg,#2a2440,#141024)', title: t('pd.org.name'), sub: t('pd.org.sub'), go: () => navigate('/organic') },
     { k: 'med', icon: '🧪', added: '2026-12-01', noRing: true, bg: 'linear-gradient(135deg,#12303a,#0a1a20)', title: t('pd.med.name'), sub: t('pd.med.sub'), go: () => navigate('/medchem') },
   ];
   // one colour per challenge (redesign 2026-11-18): yellow, green, blue
@@ -1012,6 +1029,7 @@ function App() {
               <Route path="/micro" element={<MicroPage />} />
               <Route path="/pathology" element={<PathoPage />} />
               <Route path="/medchem" element={<MedchemPage />} />
+              <Route path="/organic" element={<OrganicPage />} />
               <Route path="/games" element={<GamesPage />} />
               <Route path="/drugs" element={<DrugsToHome />} />
               <Route path="/leaderboard" element={<Suspense fallback={<PageLoading />}><LeaderboardPage /></Suspense>} />

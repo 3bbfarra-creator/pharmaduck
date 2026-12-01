@@ -9,10 +9,24 @@
    pdMed.open({ sec: 'notes' | '3d' | 'past', mol: 'fluoxetine' }) (a mol opens the 3D section), pdMed.close(); host hook window.pdMedOnClose.
    localStorage: one new key, pdmc_best = {tap, diff, pro, past} best scores (nothing else is saved). */
 (() => {
-  if (window.pdMed) return;
-  const MOLS = window.PD_MED_MOLS || [];
-  const FEAT = window.PD_MED_FEAT || {}, OVR = window.PD_MED_OVR || {}, PAIRS = window.PD_MED_PAIRS || [], FAMS = window.PD_MED_FAMS || [];
-  const NOTES = window.PD_MED_NOTES || [], PAST = window.PD_MED_PAST || [], SRC = window.PD_MED_PAST_SRC || {};
+  if (window.pdChem) return;
+  /* 2026-12-01: one engine, several subjects. SUBJ describes each one; pdChem.get(id) builds its page the first time, from the
+     data globals loaded by then (PD_MED_* for الكيمياء الدوائية, PD_ORG_* for الكيمياء العضوية). Links between subjects
+     («ارجع لشرحها بالعضوية») call window.pdChemGo(subject, chapter), which the host page provides. */
+  const SUBJ = {
+    med: { title: 'الكيمياء الدوائية', P: 'PD_MED_', hash: '#med', id: 'pdmed', best: 'pdmc_best', hook: 'pdMedOnClose', api: 'pdMed', extraCh: [] },
+    org: { title: 'الكيمياء العضوية', P: 'PD_ORG_', hash: '#org', id: 'pdorg', best: 'pdorg_best', hook: 'pdOrgOnClose', api: 'pdOrg', extraCh: [['basics', 'أساسيات (مش بالشرائح)']] }
+  };
+  const OTHER_NAME = { med: 'الطبية', org: 'العضوية' };
+  const made = {};
+  window.pdChem = { get: (id) => made[id] || (SUBJ[id] ? (made[id] = make(id, SUBJ[id])) : null) };
+  let cssDone = false;
+
+  function make(SID, C) {
+  const G = (k, d) => window[C.P + k] || d;
+  const MOLS = G('MOLS', []);
+  const FEAT = G('FEAT', {}), OVR = G('OVR', {}), PAIRS = G('PAIRS', []), FAMS = G('FAMS', []);
+  const NOTES = G('NOTES', []), PAST = G('PAST', []), SRC = G('PAST_SRC', {});
   const srcName = (q) => SRC[q.src || 'a'] || '';
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const byId = (id) => MOLS.find((x) => x.id === id);
@@ -325,7 +339,7 @@
   }
 
   /* ---------- best scores ---------- */
-  const BEST_KEY = 'pdmc_best';
+  const BEST_KEY = C.best;
   function getBest() { try { return JSON.parse(localStorage.getItem(BEST_KEY)) || {}; } catch (e) { return {}; } }
   function saveBest(kind, score) { const b = getBest(); if (!(score <= (b[kind] || 0))) { b[kind] = score; try { localStorage.setItem(BEST_KEY, JSON.stringify(b)); } catch (e) { /* storage blocked: the score just isn't kept */ } return true; } return false; }
 
@@ -449,11 +463,11 @@
   .pdmc-wrong{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
   .pdmc-wrong span{min-width:34px;padding:4px 8px;border-radius:999px;background:rgba(251,113,133,.14);border:1px solid rgba(251,113,133,.45);font-size:13px}
   @media (prefers-reduced-motion:reduce){.pdmc *{transition:none!important}}`;
-  const st = document.createElement('style'); st.textContent = css; document.head.append(st);
+  if (!cssDone) { cssDone = true; const st = document.createElement('style'); st.textContent = css; document.head.append(st); }
 
   const root = document.createElement('div');
-  root.className = 'pdmc'; root.id = 'pdmed'; root.hidden = true; root.dir = 'rtl';
-  root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', 'الكيمياء الدوائية');
+  root.className = 'pdmc'; root.id = C.id; root.hidden = true; root.dir = 'rtl';
+  root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', C.title);
   document.body.append(root);
 
   const X_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
@@ -474,9 +488,9 @@
   }
 
   function render() {
-    if (!MOLS.length) { root.innerHTML = `<header class="pdmc-top"><h1>${FLASK} الكيمياء الدوائية</h1><button type="button" class="pdmc-btn" data-act="close" aria-label="إغلاق">${X_ICON}</button></header><div class="pdmc-wrap"><p class="pdmc-lead">ما قدرنا نحمّل البيانات. جرّب تعمل تحديث للصفحة.</p></div>`; return; }
-    root.innerHTML = `<header class="pdmc-top"><h1>${FLASK} الكيمياء الدوائية</h1><button type="button" class="pdmc-btn" data-act="close" aria-label="إغلاق">${X_ICON}</button></header>
-      <nav class="pdmc-secs" aria-label="الأقسام">${SECS.map(([k, l]) => `<button type="button" data-sec="${k}" aria-pressed="${k === sec}">${l}</button>`).join('')}</nav>
+    if (!MOLS.length && !NOTES.length) { root.innerHTML = `<header class="pdmc-top"><h1>${FLASK} ${C.title}</h1><button type="button" class="pdmc-btn" data-act="close" aria-label="إغلاق">${X_ICON}</button></header><div class="pdmc-wrap"><p class="pdmc-lead">ما قدرنا نحمّل البيانات. جرّب تعمل تحديث للصفحة.</p></div>`; return; }
+    root.innerHTML = `<header class="pdmc-top"><h1>${FLASK} ${C.title}</h1><button type="button" class="pdmc-btn" data-act="close" aria-label="إغلاق">${X_ICON}</button></header>
+      <nav class="pdmc-secs" aria-label="الأقسام">${SECS.filter(([k]) => k !== '3d' || MOLS.length).map(([k, l]) => `<button type="button" data-sec="${k}" aria-pressed="${k === sec}">${l}</button>`).join('')}</nav>
       <nav class="pdmc-modes" id="pdmcModes" aria-label="أوضاع الـ 3D"></nav>
       <div class="pdmc-wrap" id="pdmcBody"></div>`;
     renderBody();
@@ -691,22 +705,28 @@
   }
 
   /* ---------- section 1: الشرائح (chapter notes) ---------- */
-  const md = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+  const md = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, '<b><bdi>$1</bdi></b>');   // bdi: an English term at the start of a line keeps the line right-to-left
   const slTxt = (a) => (a.length === 1 || a[0] === a[1] ? `شريحة ${a[0]}` : `شرائح ${a[0]}–${a[a.length - 1]}`);
   const pastOf = (ch) => PAST.filter((q) => !ch || q.ch === ch);
+  function goBox(go) {   // links to the chapters of the other subject (organic ↔ medicinal chemistry)
+    if (!go || !go.length || !window.pdChemGo) return '';
+    const other = OTHER_NAME[go[0].s] || '';
+    return `<section class="pdmc-sec pdmc-go"><h3>${SID === 'med' ? 'ارجع لشرحها بالعضوية' : 'شوف تطبيقها بالكيمياء الطبية'}</h3><div class="pdmc-chips">${go.map((g) => `<button type="button" class="pdmc-chip" data-go="${esc(g.s)}:${esc(g.ch)}">${esc(g.l)} ←</button>`).join('')}</div><p class="pdmc-sl">بيفتح فصل ${esc(other === 'العضوية' ? 'الكيمياء العضوية' : 'الكيمياء الطبية')}</p></section>`;
+  }
   function renderNotes() {
     const C = NOTES.find((c) => c.id === noteCh);
     if (!C) {
       body().innerHTML = `<p class="pdmc-lead">ملخص لكل فصل من شرائح المادة، بنفس الترتيب. رقم الشريحة جنب كل قسم عشان ترجع للأصل.</p>
         <div class="pdmc-chs">${NOTES.map((c, i) => `<button type="button" class="pdmc-ch" data-ch="${esc(c.id)}"><small>الفصل ${i + 1}</small><b>${esc(c.t)}</b><small dir="ltr">${esc(c.en)}</small>
-          <span class="meta"><span>${slTxt(c.sl)}</span>${c.mols.length ? `<span>${c.mols.length} جزيء 3D</span>` : ''}${pastOf(c.id).length ? `<span>${pastOf(c.id).length} سؤال سابق</span>` : ''}</span></button>`).join('')}</div>`;
+          <span class="meta"><span>${slTxt(c.sl)}</span>${c.mols.filter(byId).length ? `<span>${c.mols.filter(byId).length} جزيء 3D</span>` : ''}${pastOf(c.id).length ? `<span>${pastOf(c.id).length} سؤال سابق</span>` : ''}</span></button>`).join('')}</div>`;
       return;
     }
     const i = NOTES.indexOf(C), prev = NOTES[i - 1], nxt = NOTES[i + 1];
     const mols = C.mols.map(byId).filter(Boolean), nq = pastOf(C.id).length;
     body().innerHTML = `<div class="pdmc-row"><button type="button" class="pdmc-tg" data-act="chs">كل الفصول</button></div>
       <div class="pdmc-note"><h2>${esc(C.t)}<small dir="ltr">${esc(C.en)} · slides ${C.sl[0]}–${C.sl[1]}</small></h2></div>
-      ${C.secs.map((x) => `<section class="pdmc-sec"><h3>${esc(x.h)} <small>${slTxt(x.sl)}</small></h3><ul>${x.pts.map((p) => `<li dir="auto">${md(p)}</li>`).join('')}</ul></section>`).join('')}
+      ${C.secs.map((x) => `<section class="pdmc-sec"><h3>${esc(x.h)} <small>${slTxt(x.sl)}</small></h3><ul>${x.pts.map((p) => `<li>${md(p)}</li>`).join('')}</ul></section>`).join('')}
+      ${goBox(C.go)}
       ${mols.length ? `<section class="pdmc-sec"><h3>شوفهم بالـ 3D</h3><div class="pdmc-chips">${mols.map((m) => `<button type="button" class="pdmc-chip" data-go3d="${esc(m.id)}">${esc(m.ar)}</button>`).join('')}</div></section>` : ''}
       <div class="pdmc-row">${nq ? `<button type="button" class="pdmc-btn main" data-pstart="${esc(C.id)}">حلّ أسئلة هالفصل (${nq})</button>` : ''}
         ${nxt ? `<button type="button" class="pdmc-btn" data-ch="${esc(nxt.id)}">الفصل التالي: ${esc(nxt.t)}</button>` : ''}
@@ -718,9 +738,9 @@
   function renderPast() {
     if (pq && !pq.done) return pq.answered ? nextPast() : renderPQ();   // back from the notes after answering: go on
     const best = getBest().past;
-    const chs = NOTES.filter((c) => pastOf(c.id).length);
-    body().innerHTML = `<p class="pdmc-lead">${PAST.length} سؤال من امتحانات وبنوك أسئلة سابقة، بعد حذف المكرر. ما كان معهم مفتاح، فحلّينا الأسئلة من الشرائح، وكل جواب معه رقم الشريحة. الأسئلة اللي جوابها مش بالشرائح أو اللي فيها مشكلة عليها علامة «بحاجة تأكيد».</p>
-      <div class="pdmc-fams" role="group" aria-label="الفصل"><button type="button" data-pch="" aria-pressed="${!pastCh}">الكل (${PAST.length})</button>${chs.map((c) => `<button type="button" data-pch="${esc(c.id)}" aria-pressed="${pastCh === c.id}">${esc(c.t)} (${pastOf(c.id).length})</button>`).join('')}</div>
+    const chs = NOTES.map((c) => [c.id, c.t]).concat(C.extraCh).filter(([id]) => pastOf(id).length);
+    body().innerHTML = `<p class="pdmc-lead">${PAST.length} سؤال من امتحانات وبنوك أسئلة سابقة، بعد حذف المكرر. ما كان معهم مفتاح، فحلّينا الأسئلة من الشرائح، وكل جواب معه رقم الشريحة${C.extraCh.length ? ' (والأسئلة العامة اللي مش بالشرائح تحت «' + C.extraCh[0][1] + '»)' : ''}. الأسئلة اللي جوابها مش بالشرائح أو اللي فيها مشكلة عليها علامة «بحاجة تأكيد».</p>
+      <div class="pdmc-fams" role="group" aria-label="الفصل"><button type="button" data-pch="" aria-pressed="${!pastCh}">الكل (${PAST.length})</button>${chs.map(([id, t]) => `<button type="button" data-pch="${esc(id)}" aria-pressed="${pastCh === id}">${esc(t)} (${pastOf(id).length})</button>`).join('')}</div>
       <div class="pdmc-row"><button type="button" class="pdmc-btn main" data-pstart="${esc(pastCh)}" data-order="1">ابدأ بترتيب الامتحان</button><button type="button" class="pdmc-btn" data-pstart="${esc(pastCh)}">ابدأ عشوائي</button></div>
       ${best ? `<p class="pdmc-lead">أفضل نتيجة بكل الأسئلة: ${best} من ${PAST.length}</p>` : ''}`;
   }
@@ -754,7 +774,7 @@
     const C = NOTES.find((c) => c.id === q.ch);
     $('#pdmcFb').innerHTML = `<div class="pdmc-fb ${ok ? 'ok' : 'no'}"><h3>${ok ? 'صح! 👏' : 'مش هيك'}</h3><p>${esc(q.why)}</p>
       ${q.chk ? `<div class="pdmc-chk"><b>بحاجة تأكيد:</b> ${esc(q.chk)}</div>` : ''}
-      <p class="pdmc-sl">من الشرائح: ${q.sl.map((x) => `<bdi dir="ltr">${x}</bdi>`).join('، ')}</p>
+      <p class="pdmc-sl">${q.sl.length ? 'من الشرائح: ' + q.sl.map((x) => `<bdi dir="ltr">${x}</bdi>`).join('، ') : 'هالسؤال مش بالشرائح، والجواب من أساسيات المادة.'}</p>
       <div class="row"><button type="button" class="pdmc-btn main" data-act="pnext">${last ? 'شوف النتيجة' : 'السؤال التالي'}</button>${C ? `<button type="button" class="pdmc-btn" data-ch="${esc(C.id)}">افتح ملخص الفصل</button>` : ''}</div></div>`;
     const nb = $('[data-act=pnext]'); nb && nb.focus({ preventScroll: true });
     nb && nb.scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' });
@@ -781,6 +801,7 @@
     if (d.sec) { if (d.sec === 'notes') noteCh = ''; if (d.sec === 'past' && pq && pq.done) pq = null; return setSec(d.sec); }
     if (d.ch) { noteCh = d.ch; return setSec('notes'); }
     if (d.go3d) return setMode('explore', d.go3d);
+    if (d.go) { const [gs, gch] = d.go.split(':'); try { window.pdChemGo && window.pdChemGo(gs, gch); } catch (err) { /* host hook */ } return undefined; }
     if (d.pstart !== undefined) return startPast(d.pstart, !!d.order);
     if (d.pch !== undefined) { pastCh = d.pch; return renderPast(); }
     if (d.popt !== undefined) return answerPast(+d.popt);
@@ -814,16 +835,17 @@
   /* ---------- open / close ---------- */
   function open(opts) {
     opts = opts || {};
-    if (isOpen) { if (opts.mol) setMode('explore', opts.mol); else if (opts.sec) setSec(opts.sec); return; }
+    if (isOpen) { if (opts.mol) setMode('explore', opts.mol); else if (opts.ch) { noteCh = opts.ch; setSec('notes'); } else if (opts.sec) setSec(opts.sec); return; }
     isOpen = true; clearTimeout(closeT);
     lastFocus = document.activeElement;
-    P.auto = !reduced(); mode = 'explore'; game = null; activePart = ''; noteCh = ''; pq = null;
-    sec = opts.mol ? '3d' : ['notes', '3d', 'past'].includes(opts.sec) ? opts.sec : 'notes';
+    P.auto = !reduced(); mode = 'explore'; game = null; activePart = ''; pq = null;
+    noteCh = NOTES.some((c) => c.id === opts.ch) ? opts.ch : '';
+    sec = opts.mol && MOLS.length ? '3d' : ['notes', '3d', 'past'].includes(opts.sec) && (opts.sec !== '3d' || MOLS.length) ? opts.sec : 'notes';
     wantMol = opts.mol || ''; fam = '';
     root.hidden = false; document.body.classList.add('pdmc-lock'); window.pdPause = true;
     render();
     requestAnimationFrame(() => root.classList.add('show'));
-    if (location.hash !== '#med') history.pushState(null, '', '#med');
+    if (location.hash !== C.hash) history.pushState(null, '', C.hash);
   }
   function close() {
     if (!isOpen) return;
@@ -831,10 +853,13 @@
     killViewers(); ex = null; game = null; pq = null;
     closeT = setTimeout(() => { root.hidden = true; root.innerHTML = ''; }, 320);
     document.body.classList.remove('pdmc-lock'); window.pdPause = false;
-    if (location.hash === '#med') history.replaceState(null, '', location.pathname + location.search);
+    if (location.hash === C.hash) history.replaceState(null, '', location.pathname + location.search);
     lastFocus && lastFocus.focus && lastFocus.focus();
-    try { window.pdMedOnClose && window.pdMedOnClose(); } catch (e) { /* host page hook */ }
+    try { window[C.hook] && window[C.hook](); } catch (e) { /* host page hook */ }
   }
-  window.pdMed = { open, close, isOpen: () => isOpen };
-  addEventListener('popstate', () => { if (location.hash !== '#med') close(); });
+  addEventListener('popstate', () => { if (location.hash !== C.hash) close(); });
+  const api = { open, close, isOpen: () => isOpen };
+  window[C.api] = api;
+  return api;
+  }
 })();

@@ -152,6 +152,11 @@ export const translations = {
         sub: '10 شابترات بشرح مختصر، مع أسئلة امتحانات المايكرو السابقة',
         loading: 'جاري تحميل تحدي المايكرو…'
       },
+      org: {
+        title: 'الكيمياء العضوية', name: 'الكيمياء العضوية',
+        sub: 'ملخص الشرائح وأسئلة سابقة محلولة، ومربوطة بالكيمياء الطبية',
+        loading: 'جاري تحميل الكيمياء العضوية…'
+      },
       med: {
         title: 'الكيمياء الدوائية', name: 'الكيمياء الدوائية',
         sub: 'ملخص الشرائح، الأدوية بالـ 3D، وأسئلة سابقة محلولة من الشرائح',
@@ -387,6 +392,11 @@ export const translations = {
         title: 'Microbiology Challenge', name: 'Microbiology Challenge', quiz: 'Past exam questions',
         sub: '10 chapters with short notes, plus past microbiology exam questions',
         loading: 'Loading the Microbiology Challenge…'
+      },
+      org: {
+        title: 'Organic Chemistry', name: 'Organic Chemistry',
+        sub: 'Slide notes and solved past questions, linked to medicinal chemistry',
+        loading: 'Loading Organic Chemistry…'
       },
       med: {
         title: 'Medicinal Chemistry', name: 'Medicinal Chemistry',
