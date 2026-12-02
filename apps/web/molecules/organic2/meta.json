@@ -96,7 +96,8 @@
   "en": "2-Bromobutane",
   "ar": "2-بروموبيوتان",
   "fam": "sn",
-  "cls": "هاليد ثانوي · مثال (R)-2-bromobutane بالشرائح (SN2 = inversion) · الموديل بيعرض شكل واحد بس"
+  "cls": "هاليد ثانوي · مثال (R)-2-bromobutane بالشرائح (SN2 = inversion) · الموديل بيعرض شكل واحد بس",
+  "rac": 1
  },
  "6228": {
   "id": "dmf",
@@ -285,7 +286,8 @@
   "en": "3-Hydroxybutanal (aldol)",
   "ar": "ألدول",
   "fam": "aldol",
-  "cls": "ألدهيد + كحول من acetaldehyde بالقاعدة · فيه كربون chiral، والموديل بيعرض شكل واحد"
+  "cls": "ألدهيد + كحول من acetaldehyde بالقاعدة · فيه كربون chiral، والموديل بيعرض شكل واحد",
+  "rac": 1
  },
  "637759": {
   "id": "benzalacetone",

@@ -62,7 +62,9 @@
 
     /* R/S: [molecule, centre] pairs */
     const rsList = [];
-    (TR.rs || []).forEach((id) => { const m = X.byId(id); if (m && m.rs) m.rs.forEach((c) => rsList.push([m, c])); });
+    /* 2026-12-02: a racemic compound (m.rac) is asked twice, as the model and as its mirror image (x → −x, every R/S flips) */
+    const mirror = (m) => ({ ...m, id: m.id + '~m', xyz: m.xyz.map((v, i) => (i % 3 === 0 ? -v : v)), rs: m.rs.map((c) => [c[0], c[1] === 'R' ? 'S' : 'R', ...c.slice(2)]), mirrored: 1 });
+    (TR.rs || []).forEach((id) => { const m = X.byId(id); if (m && m.rs) [m].concat(m.rac ? [mirror(m)] : []).forEach((mm) => mm.rs.forEach((c) => rsList.push([mm, c]))); });
     const ASK = X.PAST.filter((q) => q.chk).concat(BQ.filter((q) => q.chk));
 
     /* reaction map, reagents, synthesis, mechanisms (organic pages) */
@@ -257,6 +259,8 @@
       X.root.querySelector('#pdtrFb').innerHTML = `<div class="pdmc-fb ${ok ? 'ok' : 'no'}"><h3>${ok ? 'صح! 👏' : 'مش هيك'} الجواب <bdi dir="ltr">${c[1]}</bdi></h3>
         <p>الأولويات (الرقم الذري الأكبر أول): ${c.slice(2).map((a, i) => `<b>${i + 1}</b> ${atomTxt(a)}`).join('، ')}.${ties ? ' لما تتساوى ذرتين، بنقارن الذرات اللي بعدها (الرابطة الثنائية بتنحسب ذرتين).' : ''}</p>
         <p>لفّينا الجزيء عشان الأولوية 4 تكون لورا. من 1 لـ 2 لـ 3 ${c[1] === 'R' ? 'مع عقارب الساعة = <b>R</b>' : 'عكس عقارب الساعة = <b>S</b>'}.</p>
+        ${m.rac ? `<p><b>هالمركب racemic:</b> خليط 50:50 من الشكلين، والنموذج اللي شفته ${m.mirrored ? 'هو صورة المرآة للثاني' : 'واحد منهم'}.</p>` : ''}
+        ${TR.rsn && TR.rsn[m.id.replace('~m', '')] ? `<p>${md(TR.rsn[m.id.replace('~m', '')].replace(/\{R\}/g, c[1]).replace(/\{F\}/g, c[1] === 'R' ? 'S' : 'R'))}</p>` : ''}
         <div class="row"><button type="button" class="pdmc-btn main" data-tract="rsnext">${run.i >= run.qs.length - 1 ? 'شوف النتيجة' : 'التالي'}</button></div></div>`;
     }
 
