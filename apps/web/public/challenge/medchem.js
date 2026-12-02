@@ -496,6 +496,7 @@
   html.pd-light .pdmc-facts div{background:rgba(11,42,28,.03)}
   html.pd-light .pdmc-atom{background:rgba(5,150,105,.08);border-color:rgba(5,150,105,.45);color:#065f46}
   html.pd-light .pdmc-atom.part{background:rgba(250,204,21,.14);border-color:rgba(202,138,4,.5);color:#713f12}
+  html.pd-light .pdmc-hub .ic{background:color-mix(in srgb,var(--c) 14%,#fff)}
   html.pd-light .pdmc-q mark{background:rgba(250,204,21,.3);color:#713f12}
   html.pd-light .pdmc-chk{background:rgba(250,204,21,.14);border-color:rgba(202,138,4,.45);color:#713f12}
   html.pd-light .pdmc-prog .trk{background:rgba(11,42,28,.08)}
@@ -554,12 +555,34 @@
   .pdmc-secs{display:flex;align-items:center;gap:12px;margin:12px auto 0;max-width:calc(900px - 2*clamp(14px,3vw,28px));width:calc(100% - 2*clamp(14px,3vw,28px))}
   .pdmc-secs[hidden]{display:none}
   .pdmc-secs b{font-size:17px}
-  .pdmc-hub{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:10px;min-height:calc(100dvh - 120px)}
-  .pdmc-hub button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:150px;padding:14px 10px;border-radius:20px;border:1px solid var(--pd-line-2);background:var(--pd-glass);color:inherit;text-align:center;transition:background .2s,border-color .2s}
+  /* 2026-12-02: on a phone the four sections are full-width rows (icon tile · name · one line · chevron); from 701px up
+     they go back to the 2x2 grid. One colour per section (--c), used for the tile and its icon. */
+  .pdmc-hub{display:flex;flex-direction:column;gap:12px}
+  .pdmc-hub button{display:flex;align-items:center;gap:14px;min-height:80px;padding:14px 16px;border-radius:20px;border:1px solid var(--pd-line-2);background:var(--pd-glass);color:inherit;text-align:start;transition:background .2s,border-color .2s}
   .pdmc-hub button:hover,.pdmc-hub button:focus-visible{border-color:var(--pd-accent)}
-  .pdmc-hub b{font-size:20px}
-  .pdmc-hub small{color:var(--pd-muted);font-size:14px;line-height:1.5}
-  .pdmc-hub .n{color:var(--pd-accent);font-size:14px;font-weight:600}
+  .pdmc-hub .ic{flex:none;width:52px;height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--c) 18%,transparent);color:var(--c)}
+  .pdmc-hub .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+  .pdmc-hub .ln{display:flex;align-items:baseline;gap:6px;min-width:0}
+  .pdmc-hub .ln .n{flex:none;white-space:nowrap}
+  .pdmc-hub .ln small{min-width:0}
+  .pdmc-hub .ln .n::after{content:'·';margin-inline-start:6px;color:var(--pd-faint)}
+  .pdmc-hub .ar{flex:none;color:var(--pd-faint)}
+  .pdmc-hub[dir=ltr] .ar,.pdmc[dir=ltr] .pdmc-hub .ar{transform:scaleX(-1)}
+  .pdmc-hub b{font-size:17px}
+  .pdmc-hub small{color:var(--pd-muted);font-size:13px;line-height:1.5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pdmc-hub .n{color:var(--c);font-size:13px;font-weight:600}
+  @media (min-width:701px){
+    .pdmc-hub{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:10px;min-height:calc(100dvh - 120px)}
+    .pdmc-hub button{flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:150px;padding:14px 10px;text-align:center}
+    .pdmc-hub .tx{flex:none;align-items:center;text-align:center}
+    .pdmc-hub .ln{flex-direction:column-reverse;align-items:center;gap:2px}
+    .pdmc-hub .ln .n::after{content:none}
+    .pdmc-hub .ln .n{white-space:normal}
+    .pdmc-hub .ar{display:none}
+    .pdmc-hub b{font-size:20px}
+    .pdmc-hub small{font-size:14px;white-space:normal}
+    .pdmc-hub .n{font-size:14px}
+  }
   .pdmc-chs{display:grid;gap:10px}
   @media (min-width:700px){.pdmc-chs{grid-template-columns:1fr 1fr}}
   .pdmc-ch{display:flex;flex-direction:column;gap:4px;padding:16px 18px;border-radius:20px;border:1px solid var(--pd-line);background:var(--pd-glass);color:inherit;text-align:start;transition:border-color .2s,background .2s}
@@ -596,6 +619,16 @@
   const FLASK = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>';
   const formulaHtml = (f) => `<bdi dir="ltr">${esc(f).replace(/(\d+)/g, '<sub>$1</sub>')}</bdi>`;
   const SECS = [['notes', 'الشرائح'], ['3d', '3D'], ['past', 'أسئلة سابقة'], ['train', 'تدريب']];
+  /* 2026-12-02: one icon and one colour per section, for the phone rows on the sections page */
+  const SVG = (d, extra) => `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}${extra || ''}</svg>`;
+  const SEC_ICON = {
+    notes: SVG('<path d="M3 4h18M4 4v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V4M12 15v5M9 20h6"/>'),
+    '3d': SVG('<path d="M12 2.8 20 7v10l-8 4.2L4 17V7zM4 7l8 4.2L20 7M12 11.2V21"/>'),
+    past: SVG('<path d="M9 3h6a1 1 0 0 1 1 1v1H8V4a1 1 0 0 1 1-1ZM8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 13l2 2 4-4"/>'),
+    train: SVG('<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.4"/><path d="M12 2v2.4M12 19.6V22M2 12h2.4M19.6 12H22"/>')
+  };
+  const SEC_COLOR = { notes: '#4f8df7', '3d': '#9b6bf2', past: '#e0a52b', train: '#17b877' };
+  const CHEV = '<svg class="ar" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>';
   const MODES = [['explore', 'استكشف'], ['tap', 'اضغط على الجزء'], ['diff', 'فرق بالذرة'], ['pro', 'Prodrug؟']];
   const ROUND = { tap: 10, diff: 8, pro: 6 };
   const $ = (s) => root.querySelector(s);
@@ -624,7 +657,7 @@
       bar.hidden = true; nav.hidden = true; nav.innerHTML = '';
       const info = { notes: ['ملخص كل فصل من الشرائح', `${NOTES.length} فصول`], '3d': [SID.slice(0, 3) === 'med' ? 'الأدوية بالـ 3D والـ 2D' : 'الجزيئات بالـ 3D والـ 2D', `${MOLS.length} جزيء`],
         past: ['أسئلة امتحانات سابقة مع الحل', `${PAST.length} سؤال`], train: ['أخطائي، امتحان تجريبي، وتمارين', T && T.count ? `${T.count()} تمارين` : ''] };
-      body().innerHTML = `<div class="pdmc-hub">${SECS.filter(([k]) => (k !== '3d' || MOLS.length) && (k !== 'train' || (T && T.has()))).map(([k, l]) => `<button type="button" data-sec="${k}"><b>${l}</b><small>${info[k][0]}</small>${info[k][1] ? `<span class="n">${info[k][1]}</span>` : ''}</button>`).join('')}</div>`;
+      body().innerHTML = `<div class="pdmc-hub">${SECS.filter(([k]) => (k !== '3d' || MOLS.length) && (k !== 'train' || (T && T.has()))).map(([k, l]) => `<button type="button" data-sec="${k}" style="--c:${SEC_COLOR[k]}"><span class="ic">${SEC_ICON[k]}</span><span class="tx"><b>${l}</b><span class="ln">${info[k][1] ? `<span class="n">${info[k][1]}</span>` : ''}<small>${info[k][0]}</small></span></span>${CHEV}</button>`).join('')}</div>`;
       root.scrollTop = 0;
       return;
     }
