@@ -1,5 +1,5 @@
 5709
-  RDKit          3D
+  RDKit             3D
 ETKDGv3+MMFF94 from the PubChem 2D record (atom order kept)
  42 43  0  0  0  0  0  0  0  0999 V2000
     3.2143    0.3246    0.8095 N   0  0  0  0  0  0  0  0  0  0  0  0
@@ -53,14 +53,14 @@ ETKDGv3+MMFF94 from the PubChem 2D record (atom order kept)
   3 10  1  0
   3 11  1  0
   3 12  1  0
-  4  8  4  0
-  4  9  4  0
-  5  6  4  0
-  5  7  4  0
+  4  8  1  0
+  4  9  2  0
+  5  6  1  0
+  5  7  2  0
   5 13  1  0
-  6  8  4  0
+  6  8  2  0
   6 15  1  0
-  7  9  4  0
+  7  9  1  0
   7 16  1  0
   8 19  1  0
   9 20  1  0

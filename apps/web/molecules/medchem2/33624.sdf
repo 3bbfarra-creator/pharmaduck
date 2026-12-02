@@ -1,5 +1,5 @@
 33624
-  RDKit          3D
+  RDKit             3D
 ETKDGv3+MMFF94 from the PubChem 2D record (atom order kept)
  45 46  0  0  1  0  0  0  0  0999 V2000
     2.9327    0.7991   -3.8049 S   0  0  0  0  0  0  0  0  0  0  0  0
@@ -47,8 +47,8 @@ ETKDGv3+MMFF94 from the PubChem 2D record (atom order kept)
    -0.0788   -0.3534   -1.5486 H   0  0  0  0  0  0  0  0  0  0  0  0
    -0.3242   -0.0664    0.1766 H   0  0  0  0  0  0  0  0  0  0  0  0
    -0.1157    1.9938   -2.6509 H   0  0  0  0  0  0  0  0  0  0  0  0
-  1  7  4  0
-  1  8  4  0
+  1  7  1  0
+  1  8  1  0
   2 17  1  0
   2 18  1  0
   3 19  1  0
@@ -61,8 +61,8 @@ ETKDGv3+MMFF94 from the PubChem 2D record (atom order kept)
   6 12  1  0
   6 13  1  0
   6 20  1  0
-  7 20  4  0
-  8 21  4  0
+  7 20  2  0
+  8 21  2  0
   9 14  1  0
   9 15  1  0
   9 16  1  0
@@ -92,7 +92,7 @@ ETKDGv3+MMFF94 from the PubChem 2D record (atom order kept)
  18 42  1  0
  19 43  1  0
  19 44  1  0
- 20 21  4  0
+ 20 21  1  0
 M  END
 > <PUBCHEM_COMPOUND_CID>
 33624
