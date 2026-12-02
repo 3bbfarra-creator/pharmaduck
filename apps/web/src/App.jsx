@@ -378,9 +378,12 @@ const PathoPage = () => {
    Each subject waits for its own files: medchem.js may already be there from the other page (it only builds once, see its guard).
    2026-12-01: organic chemistry is two pages, /organic/1 and /organic/2 (organic2-data.js 61 molecules + organic2-quiz.js + organic2-notes.js + organic2-past.js);
    /organic is the chooser between them (OrganicHub). */
-const CHEM_V = '20261201v';
+const CHEM_V = '20261202v';
 const CHEM_FILES = {
   med: ['medchem-data', 'medchem-quiz', 'medchem-notes', 'medchem-past', 'medchem-train'],
+  /* 2026-12-02: الكيمياء الطبية (2) — no medchem2-data.js yet (the PubChem SDF files are still to come, see
+     apps/web/molecules/medchem2/PUBCHEM.md), so the 3D section stays hidden until it is packed and added here. */
+  med2: ['medchem2-quiz', 'medchem2-notes', 'medchem2-past'],
   org: ['organic-data', 'organic-quiz', 'organic-notes', 'organic-past', 'organic-train'],
   org2: ['organic2-data', 'organic2-quiz', 'organic2-notes', 'organic2-past', 'organic2-train']
 };
@@ -396,14 +399,15 @@ const loadChem = (id) => {
 };
 const loadMedchem = () => loadChem('med');
 
-/* the exam pictures of organic part 2 (48 small WebP, ~300 KB): fetched once in the background so a whole exam works offline
-   (the service worker keeps /challenge/ files it has seen). Skipped offline and in Save-Data mode. */
-let org2Warm = false;
-const warmOrg2Pics = () => {
-  if (org2Warm || !navigator.onLine || (navigator.connection && navigator.connection.saveData)) return;
-  org2Warm = true;
+/* the exam pictures of organic part 2 (48 small WebP, ~300 KB) and of medicinal chemistry part 2 (21 WebP, ~110 KB):
+   fetched once in the background so a whole exam works offline (the service worker keeps /challenge/ files it has seen).
+   Skipped offline and in Save-Data mode. */
+const picsWarm = {};
+const warmPics = (key, list) => {
+  if (picsWarm[key] || !navigator.onLine || (navigator.connection && navigator.connection.saveData)) return;
+  picsWarm[key] = true;
   setTimeout(() => {
-    const pics = [...new Set((window.PD_ORG2_PAST || []).map((q) => q.pic).filter(Boolean))];
+    const pics = [...new Set((list() || []).map((q) => q.pic).filter(Boolean))];
     pics.reduce((p, u) => p.then(() => fetch(u).catch(() => {})), Promise.resolve());
   }, 4000);
 };
@@ -413,7 +417,9 @@ const warmOrg2Pics = () => {
 const SHOW_MED = import.meta.env.DEV || import.meta.env.VITE_TEST_SITE === '1';
 if (typeof window !== 'undefined') window.pdChemNoMed = !SHOW_MED;
 const CHEM_PAGES = {
-  med: { path: '/medchem', hook: 'pdMedOnClose', tk: 'pd.med', back: '/challenges' },
+  /* 2026-12-02: الكيمياء الطبية is two pages as well, /medchem/1 and /medchem/2; /medchem is the chooser (MedchemHub) */
+  med: { path: '/medchem/1', hook: 'pdMedOnClose', tk: 'pd.med1', back: '/medchem' },
+  med2: { path: '/medchem/2', hook: 'pdMed2OnClose', tk: 'pd.med2', back: '/medchem' },
   org: { path: '/organic/1', hook: 'pdOrgOnClose', tk: 'pd.org1', back: '/organic' },
   org2: { path: '/organic/2', hook: 'pdOrg2OnClose', tk: 'pd.org2', back: '/organic' }
 };
@@ -427,11 +433,12 @@ const ChemPage = ({ subj }) => {
     let alive = true;
     window[cfg.hook] = () => { if (alive) navigate(cfg.back); };
     // «ارجع لشرحها بالعضوية» / «شوف تطبيقها بالطبية»: switch page, open the chapter
-    window.pdChemGo = (s, ch) => { const c = CHEM_PAGES[s]; if (c && (s !== 'med' || SHOW_MED)) navigate(`${c.path}?ch=${encodeURIComponent(ch || '')}`); };
+    window.pdChemGo = (s, ch) => { const c = CHEM_PAGES[s]; if (c && (s.slice(0, 3) !== 'med' || SHOW_MED)) navigate(`${c.path}?ch=${encodeURIComponent(ch || '')}`); };
     const q = new URLSearchParams(location.search);
     loadChem(subj).then((m) => {
       if (alive && m) m.open({ mol: q.get('mol') || undefined, sec: q.get('sec') || undefined, ch: q.get('ch') || undefined });
-      if (subj === 'org2') warmOrg2Pics();
+      if (subj === 'org2') warmPics('org2', () => window.PD_ORG2_PAST);
+      if (subj === 'med2') warmPics('med2', () => window.PD_MED2_PAST);
     }).catch(() => { if (alive) setFailed(true); });
     return () => {
       alive = false; window[cfg.hook] = null;
@@ -462,25 +469,26 @@ const ChemPage = ({ subj }) => {
   );
 };
 const MedchemPage = () => <ChemPage subj="med" />;
+const Medchem2Page = () => <ChemPage subj="med2" />;
 const OrganicPage = () => <ChemPage subj="org" />;
 const Organic2Page = () => <ChemPage subj="org2" />;
-/* /organic: choose part 1 or part 2. Old links (/organic?ch=…) belong to part 1, so they go there. */
-const OrganicHub = () => {
+/* /organic and /medchem: choose part 1 or part 2. Old links (/organic?ch=… , /medchem?ch=…) belong to part 1, so they go there. */
+const ChemHub = ({ base, tk }) => {
   const { t } = useLanguage();
   const navigate = useNavigate();
   const location = useLocation();
-  useEffect(() => { if (location.search) navigate('/organic/1' + location.search, { replace: true }); }, [location.search]);
+  useEffect(() => { if (location.search) navigate(`${base}/1` + location.search, { replace: true }); }, [location.search, base]);
   const parts = [
-    { to: '/organic/1', n: '1', name: t('pd.org.p1'), sub: t('pd.org.p1sub') },
-    { to: '/organic/2', n: '2', name: t('pd.org.p2'), sub: t('pd.org.p2sub') }
+    { to: `${base}/1`, n: '1', name: t(tk + '.p1'), sub: t(tk + '.p1sub') },
+    { to: `${base}/2`, n: '2', name: t(tk + '.p2'), sub: t(tk + '.p2sub') }
   ];
   return (
     <>
-      <Helmet><title>{t('pd.org.title') + ' | ' + t('home.mainTitle')}</title></Helmet>
+      <Helmet><title>{t(tk + '.title') + ' | ' + t('home.mainTitle')}</title></Helmet>
       <div className="min-h-[70vh] pt-28 pb-16 px-4 flex flex-col items-center gap-6">
         <div className="text-center">
-          <h1 className="text-2xl md:text-3xl font-bold">{t('pd.org.title')}</h1>
-          <p className="mt-2 text-muted-foreground">{t('pd.org.pick')}</p>
+          <h1 className="text-2xl md:text-3xl font-bold">{t(tk + '.title')}</h1>
+          <p className="mt-2 text-muted-foreground">{t(tk + '.pick')}</p>
         </div>
         <div className="grid gap-4 w-full max-w-2xl sm:grid-cols-2">
           {parts.map((p) => (
@@ -497,6 +505,8 @@ const OrganicHub = () => {
     </>
   );
 };
+const OrganicHub = () => <ChemHub base="/organic" tk="pd.org" />;
+const MedchemHub = () => <ChemHub base="/medchem" tk="pd.med" />;
 
 /* Mini games (2026-11-19): each lives in /public/games/<id>.js with its data in /games/<id>-data.js,
    opens as a full-screen layer and works offline (sw.js keeps the files). */
@@ -1086,7 +1096,9 @@ function App() {
               <Route path="/research" element={<ResearchPage />} />
               <Route path="/micro" element={<MicroPage />} />
               <Route path="/pathology" element={<PathoPage />} />
-              <Route path="/medchem" element={SHOW_MED ? <MedchemPage /> : <Navigate to="/challenges" replace />} />
+              <Route path="/medchem" element={SHOW_MED ? <MedchemHub /> : <Navigate to="/challenges" replace />} />
+              <Route path="/medchem/1" element={SHOW_MED ? <MedchemPage /> : <Navigate to="/challenges" replace />} />
+              <Route path="/medchem/2" element={SHOW_MED ? <Medchem2Page /> : <Navigate to="/challenges" replace />} />
               <Route path="/organic" element={<OrganicHub />} />
               <Route path="/organic/1" element={<OrganicPage />} />
               <Route path="/organic/2" element={<Organic2Page />} />

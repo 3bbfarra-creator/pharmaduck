@@ -163,10 +163,15 @@ export const translations = {
       org1: { title: 'الكيمياء العضوية (1)', loading: 'جاري تحميل الكيمياء العضوية (1)…' },
       org2: { title: 'الكيمياء العضوية (2)', loading: 'جاري تحميل الكيمياء العضوية (2)…' },
       med: {
-        title: 'الكيمياء الدوائية', name: 'الكيمياء الدوائية',
-        sub: 'ملخص الشرائح، الأدوية بالـ 3D، وأسئلة سابقة محلولة من الشرائح',
-        loading: 'جاري تحميل الكيمياء الدوائية…'
+        title: 'الكيمياء الطبية', name: 'الكيمياء الطبية',
+        sub: 'جزئين: ملخص الشرائح، الأدوية بالـ 3D وأسئلة سابقة محلولة، ومربوطة بالكيمياء العضوية',
+        loading: 'جاري تحميل الكيمياء الطبية…',
+        pick: 'اختار الجزء',
+        p1: 'الجزء الأول', p1sub: 'السلفا، البنسلينات، السيفالوسبورينات، الكينولونات، السل ومضادات حيوية تانية · 119 دواء 3D · 160 سؤال سابق',
+        p2: 'الجزء الثاني', p2sub: 'الأدرينالية، الكولينية، الهستامين ومضاداته، الأفيونيات والـ NSAIDs · 153 سؤال سابق'
       },
+      med1: { title: 'الكيمياء الطبية (1)', loading: 'جاري تحميل الكيمياء الطبية (1)…' },
+      med2: { title: 'الكيمياء الطبية (2)', loading: 'جاري تحميل الكيمياء الطبية (2)…' },
       pat: {
         title: 'تحدي الباثو', name: 'تحدي الباثو', quiz: 'أسئلة الامتحانات السابقة',
         sub: '9 شابترات بشرح مختصر وصور، مع أسئلة امتحانات الباثو السابقة',
@@ -410,9 +415,14 @@ export const translations = {
       org2: { title: 'Organic Chemistry (2)', loading: 'Loading Organic Chemistry (2)…' },
       med: {
         title: 'Medicinal Chemistry', name: 'Medicinal Chemistry',
-        sub: 'Slide notes, drugs in 3D, and past exam questions solved from the slides',
-        loading: 'Loading Medicinal Chemistry…'
+        sub: 'Two parts: slide notes, drugs in 3D and solved past questions, linked to organic chemistry',
+        loading: 'Loading Medicinal Chemistry…',
+        pick: 'Choose a part',
+        p1: 'Part 1', p1sub: 'Sulfonamides, penicillins, cephalosporins, quinolones, TB drugs and other antibiotics · 119 drugs in 3D · 160 past questions',
+        p2: 'Part 2', p2sub: 'Adrenergic, cholinergic, histamine and antihistamines, opioids and NSAIDs · 153 past questions'
       },
+      med1: { title: 'Medicinal Chemistry (1)', loading: 'Loading Medicinal Chemistry (1)…' },
+      med2: { title: 'Medicinal Chemistry (2)', loading: 'Loading Medicinal Chemistry (2)…' },
       pat: {
         title: 'Pathology Challenge', name: 'Pathology Challenge', quiz: 'Past exam questions',
         sub: '9 chapters with short illustrated notes, plus past pathology exam questions',
