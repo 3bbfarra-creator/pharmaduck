@@ -378,7 +378,7 @@ const PathoPage = () => {
    Each subject waits for its own files: medchem.js may already be there from the other page (it only builds once, see its guard).
    2026-12-01: organic chemistry is two pages, /organic/1 and /organic/2 (organic2-data.js 61 molecules + organic2-quiz.js + organic2-notes.js + organic2-past.js);
    /organic is the chooser between them (OrganicHub). */
-const CHEM_V = '20261201v';
+const CHEM_V = '20261202o';
 const CHEM_FILES = {
   med: ['medchem-data', 'medchem-quiz', 'medchem-notes', 'medchem-past', 'medchem-train'],
   org: ['organic-data', 'organic-quiz', 'organic-notes', 'organic-past', 'organic-train'],
@@ -471,8 +471,8 @@ const OrganicHub = () => {
   const location = useLocation();
   useEffect(() => { if (location.search) navigate('/organic/1' + location.search, { replace: true }); }, [location.search]);
   const parts = [
-    { to: '/organic/1', n: '1', name: t('pd.org.p1'), sub: t('pd.org.p1sub') },
-    { to: '/organic/2', n: '2', name: t('pd.org.p2'), sub: t('pd.org.p2sub') }
+    { to: '/organic/1', n: '1', name: t('pd.org.p1'), sub: t('pd.org.p1sub'), c: '#4f8df7' },
+    { to: '/organic/2', n: '2', name: t('pd.org.p2'), sub: t('pd.org.p2sub'), c: '#9b6bf2' }
   ];
   return (
     <>
@@ -482,13 +482,20 @@ const OrganicHub = () => {
           <h1 className="text-2xl md:text-3xl font-bold">{t('pd.org.title')}</h1>
           <p className="mt-2 text-muted-foreground">{t('pd.org.pick')}</p>
         </div>
-        <div className="grid gap-4 w-full max-w-2xl sm:grid-cols-2">
+        {/* 2026-12-02: on a phone each part is a full-width row (number tile · name · one line · chevron); from sm up it is
+            the two-column grid as before. One colour per part. */}
+        <div className="flex flex-col gap-3 w-full max-w-2xl sm:grid sm:gap-4 sm:grid-cols-2">
           {parts.map((p) => (
-            <button key={p.to} type="button" onClick={() => navigate(p.to)}
-              className="text-start rounded-2xl border border-border bg-card/60 p-5 transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-              <span className="block text-4xl font-black text-primary">{p.n}</span>
-              <span className="block mt-2 text-lg font-bold">{p.name}</span>
-              <span className="block mt-1 text-sm leading-relaxed text-muted-foreground">{p.sub}</span>
+            <button key={p.to} type="button" onClick={() => navigate(p.to)} style={{ '--c': p.c }}
+              className="flex items-center gap-[14px] min-h-[80px] rounded-[20px] border border-border bg-card/60 p-4 text-start transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:flex-col sm:items-start sm:gap-0 sm:min-h-0 sm:rounded-2xl sm:p-5">
+              <span className="flex-none flex h-[52px] w-[52px] items-center justify-center rounded-[14px] text-2xl font-black sm:h-auto sm:w-auto sm:rounded-none sm:bg-transparent sm:text-4xl"
+                style={{ color: 'var(--c)', backgroundColor: 'color-mix(in srgb, var(--c) 18%, transparent)' }}>{p.n}</span>
+              <span className="flex min-w-0 flex-1 flex-col gap-[3px] sm:mt-2 sm:gap-1">
+                <span className="text-[17px] font-bold sm:text-lg">{p.name}</span>
+                <span className="truncate text-[13px] leading-relaxed text-muted-foreground sm:whitespace-normal sm:text-sm">{p.sub}</span>
+              </span>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"
+                className="flex-none text-muted-foreground rtl:rotate-0 ltr:-scale-x-100 sm:hidden"><path d="M15 6l-6 6 6 6" /></svg>
             </button>
           ))}
         </div>
