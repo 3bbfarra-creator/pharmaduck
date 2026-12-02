@@ -69,3 +69,4 @@ desktop.ini
 mempalace.yaml
 entities.json
 workers/transfer/src/tips.js
+__pycache__/
