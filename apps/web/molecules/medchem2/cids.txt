@@ -1,217 +1,177 @@
-الكيمياء الطبية (2) - ارقام PubChem CID
-==============================================
-
-180 مركب. الارقام انجابت من صندوق معلومات ويكيبيديا وانتأكد من
-الصيغة الجزيئية لكل واحد. 177 جاهزين و3 بدهم تدقيق باليد (مكتوبين بالاخر).
-
-الاولوية:  ** = طلعت رسمته بسؤال امتحان   * = مذكور بحل سؤال
-
-لكل مركب نزّل ملفين من pubchem.ncbi.nlm.nih.gov/compound/<CID> :
-  3D Conformer  ->  apps/web/molecules/medchem2/<CID>.sdf
-  2D Structure  ->  apps/web/molecules/medchem2/2d/<CID>.sdf
-
-
---- الأدوية الأدرينالية (51) ---
-
-*     439260  Norepinephrine             C8H11NO3
-*       5816  Epinephrine                C9H13NO3
-         681  Dopamine                   C8H11NO2
-*       3779  Isoproterenol              C11H17NO3
-*       6041  Phenylephrine              C9H13NO2
-        5906  Metaraminol                C9H13NO2
-        6082  Methoxamine                C11H17NO3
-        5709  Xylometazoline             C16H24N2
-**      4636  Oxymetazoline              C16H24N2O
-        5419  Tetrahydrozoline           C13H16N2
-        4436  Naphazoline                C14H14N2
-*       2803  Clonidine                  C9H9Cl2N3
-        2216  Apraclonidine              C9H10Cl2N4
-*      38853  Methyldopa                 C10H13NO4
-**     36811  Dobutamine                 C18H23NO3
-        4086  Metaproterenol             C11H17NO3
-*       5403  Terbutaline                C12H19NO3
-        3343  Fenoterol                  C17H21NO4
-**      2083  Albuterol                  C13H21NO3
-*       4845  Pirbuterol                 C12H20N2O3
-**      5152  Salmeterol                 C25H37NO4
-     3083544  Formoterol                 C19H24N2O4
-       33572  Ritodrine                  C17H21NO3
-        3007  Amphetamine                C9H13N
-**      3651  Hydroxyamphetamine         C9H13NO
-*       7028  Pseudoephedrine            C10H15NO
-*       9294  Ephedrine                  C10H15NO
-**      5504  Tolazoline                 C10H12N2
-        5775  Phentolamine               C17H19N3O
-           ؟  Dibenamine                 
-*       4768  Phenoxybenzamine           C18H22ClNO
-*       4893  Prazosin                   C19H21N5O4
-        5401  Terazosin                  C19H25N5O4
-        3157  Doxazosin                  C23H25N5O5
-*       2092  Alfuzosin                  C19H27N5O4
-*     129211  Tamsulosin                 C20H28N2O5S
-*       4205  Mirtazapine                C17H19N3
-*       5806  Dichloroisoproterenol      C11H15Cl2NO
-**      4930  Pronethalol                C15H19NO
-*       4946  Propranolol                C16H21NO2
-*      39147  Nadolol                    C17H27NO4
-       33624  Timolol                    C13H24N4O3S
-        5253  Sotalol                    C12H20N2O3S
-        4883  Practolol                  C14H22N2O3
-        1978  Acebutolol                 C18H28N2O4
-*       2249  Atenolol                   C14H22N2O3
-        2369  Betaxolol                  C18H29NO3
-        2405  Bisoprolol                 C18H31NO4
-*      59768  Esmolol                    C16H25NO4
-*       3869  Labetalol                  C19H24N2O3
-*       2585  Carvedilol                 C24H26N2O4
-
---- الأدوية الكولينية (43) ---
-
-*        187  Acetylcholine              C7H16NO2+
-        6114  Methacholine               C8H18NO2+
-*       5831  Carbachol                  C6H15ClN2O2
-        2370  Bethanechol                C7H17N2O2+
-**      5910  Pilocarpine                C11H16N2O2
-        9308  Muscarine                  C9H20NO2+
-       89594  Nicotine                   C10H14N2
-        2230  Arecoline                  C8H13NO2
-         305  Choline                    C5H14NO+
-*       5983  Physostigmine              C15H21N3O2
-*       4456  Neostigmine                C12H19N2O2+
-        4991  Pyridostigmine             C9H13N2O2+
-        8307  Edrophonium                C10H16NO+
-*      77991  Rivastigmine               C14H22N2O2
-*        991  Parathion                  C10H14NO5PS
-        9395  Paraoxon                   C10H14NO6P
-        4004  Malathion                  C10H19O6PS2
-       10547  Echothiophate              C9H23INO3PS
-        5936  Isoflurophate              C6H14FO3P
-*       4884  Pralidoxime                C7H9N2O+
-*     174174  Atropine                   C17H23NO3
-*     154417  Hyoscyamine                C17H23NO3
-           ؟  Scopolamine                
-     6321423  Homatropine                C16H21NO3
-*     657308  Ipratropium                C20H30BrNO3
-*       8424  Tropine                    C8H15NO
-       10726  Tropic acid                C9H10O3
-      446220  Cocaine                    C17H21NO4
-       91460  Ecgonine                   C9H15NO3
-*       2784  Clidinium bromide          C22H26NO3+
-        2905  Cyclopentolate             C17H25NO3
-     1201549  Benztropine                C21H25NO
-*       4601  Orphenadrine               C18H23NO
-*       3100  Diphenhydramine            C17H21NO
-        2381  Biperiden                  C21H29NO
-       20299  Tridihexethyl chloride     C21H36NO+
-        5572  Trihexyphenidyl            C20H31NO
-*       3775  Isopropamide iodide        C23H33N2O+
-*       4680  Papaverine                 C20H21NO4
-        6000  Tubocurarine               C37H42Cl2N2O6
-        3604  Hexamethonium              C12H30N2+2
-       22475  Succinylcholine            C14H30Cl2N2O4
-       10921  Decamethonium              C16H38N2+2
-
---- الهستامين ومضاداته (37) ---
-
-*        774  Histamine                  C5H9N3
-        6274  L-Histidine                C6H9N3O2
-       13751  Phenbenzamine              C17H22N2
-*       5587  Tripelennamine             C16H21N3
-        4992  Pyrilamine                 C17H23N3O
-       25295  Chloropyramine             C16H20ClN3
-        5457  Thonzylamine               C16H22N4O
-        3162  Doxylamine                 C17H22N2O
-        2564  Carbinoxamine              C16H19ClN2O
-       26987  Clemastine                 C21H26ClNO
-        3103  Diphenylpyraline           C19H23NO
-*       4761  Pheniramine                C16H20N2
-*       2725  Chlorpheniramine           C16H19ClN2
-        6834  Brompheniramine            C16H19BrN2
-*       6726  Cyclizine                  C18H22N2
-**      4034  Meclizine                  C25H27ClN2
-**      6729  Buclizine                  C28H33ClN2
-        3658  Hydroxyzine                C21H27ClN2O2
-*       2678  Cetirizine                 C21H25ClN2O3
-     1549000  Levocetirizine             C21H25ClN2O3
-*       4927  Promethazine               C17H20N2S
-*       2913  Cyproheptadine             C21H21N
-       19861  Azatadine                  C20H22N2
-        2247  Astemizole                 C28H31FN4O
-        5405  Terfenadine                C32H41NO2
-        3348  Fexofenadine               C32H39NO4
-        3957  Loratadine                 C22H23ClN2O2
-*     124087  Desloratadine              C19H19ClN2
-        2756  Cimetidine                 C10H16N6S
-*    3001055  Ranitidine                 C13H22N4O3S
-*       3325  Famotidine                 C8H15N7O2S3
-     3033637  Nizatidine                 C12H21N5O2S2
-**      4594  Omeprazole                 C17H19N3O3S
-     9579578  Esomeprazole               C17H19N3O3S
-        3883  Lansoprazole               C16H14F3N3O2S
-        4679  Pantoprazole               C16H15F2N3O4S
-        5029  Rabeprazole                C18H21N3O3S
-
---- المسكّنات الأفيونية (27) ---
-
-**   5288826  Morphine                   C17H19NO3
-*    5284371  Codeine                    C18H21NO3
-*    5462328  Heroin                     C21H23NO5
-*    5284570  Hydromorphone              C17H19NO3
-**   5284569  Hydrocodone                C18H21NO3
-     5284603  Oxycodone                  C18H21NO4
-     5284604  Oxymorphone                C17H19NO4
-     5462508  Normorphine                C16H17NO3
-*    5359272  Levorphanol                C17H23NO
-*    5360696  Dextromethorphan           C18H25NO
-*     441278  Pentazocine                C19H27NO
-*       4058  Meperidine                 C15H21NO2
-           ؟  Normeperidine              
-**      3345  Fentanyl                   C22H28N2O
-       41693  Sufentanil                 C22H30N2O2S
-**     51263  Alfentanil                 C21H32N6O3
-       60815  Remifentanil               C20H28N2O5
-*       4095  Methadone                  C21H27NO
-**      3955  Loperamide                 C29H33ClN2O2
-       13505  Diphenoxylate              C30H32N2O2
-*      33741  Tramadol                   C16H25NO2
-*    5311304  Nalbuphine                 C21H27NO4
-**   5361092  Butorphanol                C21H29NO2
-*    5284596  Naloxone                   C19H21NO4
-*    5360515  Naltrexone                 C20H23NO4
-*    5284594  Nalmefene                  C21H25NO3
-     5361918  Methylnaltrexone           C21H26NO4+
-
---- مضادات الالتهاب NSAIDs (22) ---
-
-*       2244  Aspirin                    C9H8O4
-         338  Salicylic acid             C7H6O3
-*       5161  Salsalate                  C14H10O5
-*       3059  Diflunisal                 C13H8F2O3
-*       5147  Salicylamide               C7H7NO2
-    16760658  Sodium salicylate          C7H5NaO3
-*       3715  Indomethacin               C19H16ClNO4
-*    1548887  Sulindac                   C20H17FO3S
-*       3308  Etodolac                   C17H21NO3
-**      3672  Ibuprofen                  C13H18O2
-**    156391  Naproxen                   C14H14O3
-        3825  Ketoprofen                 C16H14O3
-*       4614  Oxaprozin                  C18H15NO3
-        4409  Nabumetone                 C15H16O2
-*       4044  Mefenamic acid             C15H15NO2
-        4037  Meclofenamate              C14H11Cl2NO2
-        3033  Diclofenac                 C14H11Cl2NO2
-*   54676228  Piroxicam                  C15H13N3O4S
-     5281106  Meloxicam                  C14H13N3O4S2
-*       2662  Celecoxib                  C17H14F3N3O2S
-**      1983  Acetaminophen              C8H9NO2
-*      12035  Acetylcysteine             C5H9NO3S
-
-
---- بدهم تدقيق باليد (3) ---
-
-scopolamine    PubChem بتعطي للاسم Scopolamine انه مش تركيب محدد.
-               دوّر على Hyoscine / (-)-Scopolamine، الصيغة C17H21NO4.
-normeperidine  مرشح من Norpethidine، الصيغة C14H19NO2 (مش C15H21NO2).
-dibenamine     ما في صفحة ويكيبيديا. الصيغة C16H18ClN
-               (N,N-dibenzyl-2-chloroethylamine).
-
+439260
+5816
+681
+3779
+6041
+5906
+6082
+5709
+4636
+5419
+4436
+2803
+2216
+38853
+36811
+4086
+5403
+3343
+2083
+4845
+5152
+3083544
+33572
+3007
+3651
+7028
+9294
+5504
+5775
+4768
+4893
+5401
+3157
+2092
+129211
+4205
+5806
+4930
+4946
+39147
+33624
+5253
+4883
+1978
+2249
+2369
+2405
+59768
+3869
+2585
+187
+6114
+5831
+2370
+5910
+9308
+89594
+2230
+305
+5983
+4456
+4991
+8307
+77991
+991
+9395
+4004
+10547
+5936
+4884
+174174
+154417
+6321423
+657308
+8424
+10726
+446220
+91460
+2784
+2905
+1201549
+4601
+3100
+2381
+20299
+5572
+3775
+4680
+6000
+3604
+22475
+10921
+774
+6274
+13751
+5587
+4992
+25295
+5457
+3162
+2564
+26987
+3103
+4761
+2725
+6834
+6726
+4034
+6729
+3658
+2678
+1549000
+4927
+2913
+19861
+2247
+5405
+3348
+3957
+124087
+2756
+3001055
+3325
+3033637
+4594
+9579578
+3883
+4679
+5029
+5288826
+5284371
+5462328
+5284570
+5284569
+5284603
+5284604
+5462508
+5359272
+5360696
+441278
+4058
+3345
+41693
+51263
+60815
+4095
+3955
+13505
+33741
+5311304
+5361092
+5284596
+5360515
+5284594
+5361918
+2244
+338
+5161
+3059
+5147
+16760658
+3715
+1548887
+3308
+3672
+156391
+3825
+4614
+4409
+4044
+4037
+3033
+54676228
+5281106
+2662
+1983
+12035
