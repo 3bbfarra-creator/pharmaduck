@@ -1,0 +1,1255 @@
+{
+ "439260": {
+  "id": "norepinephrine",
+  "en": "Norepinephrine",
+  "ar": "نورإبينفرين",
+  "fam": "cat",
+  "cls": "كاتيكولامين · الناقل الأدريناليّ الأساسي، catechol + ethylamine، والشكل (R) هو الفعّال"
+ },
+ "5816": {
+  "id": "epinephrine",
+  "en": "Epinephrine",
+  "ar": "إبينفرين",
+  "fam": "cat",
+  "cls": "كاتيكولامين · أمين ثانوي و3 مجموعات OH، pKa 9.9 و8.7، غير فعّال فموياً"
+ },
+ "681": {
+  "id": "dopamine",
+  "en": "Dopamine",
+  "ar": "دوبامين",
+  "fam": "cat",
+  "cls": "كاتيكولامين · ما فيه β-OH ففعاليته على المستقبل الأدرينالي أقل بكثير"
+ },
+ "3779": {
+  "id": "isoproterenol",
+  "en": "Isoproterenol",
+  "ar": "إيزوبروتيرينول",
+  "fam": "cat",
+  "cls": "منبّه β غير انتقائي (β2/β1 = 1) · النموذج الأصلي، بيتكسر بـ COMT"
+ },
+ "6041": {
+  "id": "phenylephrine",
+  "en": "Phenylephrine",
+  "ar": "فينيل إفرين",
+  "fam": "aag",
+  "cls": "منبّه α1 انتقائي · زي E بس بدون p-OH، فعّال فموياً ومش ركيزة لـ COMT"
+ },
+ "5906": {
+  "id": "metaraminol",
+  "en": "Metaraminol",
+  "ar": "ميتارامينول",
+  "fam": "aag",
+  "cls": "phenylethanolamine · منبّه α1 انتقائي مضيّق أوعية"
+ },
+ "6082": {
+  "id": "methoxamine",
+  "en": "Methoxamine",
+  "ar": "ميثوكسامين",
+  "fam": "aag",
+  "cls": "phenylethanolamine · منبّه α1 انتقائي مضيّق أوعية"
+ },
+ "5709": {
+  "id": "xylometazoline",
+  "en": "Xylometazoline",
+  "ar": "زايلوميتازولين",
+  "fam": "aag",
+  "cls": "2-arylimidazoline · مزيل احتقان أنفي، متأيّن فوصوله للدماغ محدود"
+ },
+ "4636": {
+  "id": "oxymetazoline",
+  "en": "Oxymetazoline",
+  "ar": "أوكسي ميتازولين",
+  "fam": "aag",
+  "cls": "2-arylimidazoline · فينول + t-butyl، مزيل احتقان أنفي وعيني"
+ },
+ "5419": {
+  "id": "tetrahydrozoline",
+  "en": "Tetrahydrozoline",
+  "ar": "تتراهيدروزولين",
+  "fam": "aag",
+  "cls": "2-arylimidazoline · مزيل احتقان عيني"
+ },
+ "4436": {
+  "id": "naphazoline",
+  "en": "Naphazoline",
+  "ar": "نافازولين",
+  "fam": "aag",
+  "cls": "2-arylimidazoline · حلقة naphthalene، مزيل احتقان"
+ },
+ "2803": {
+  "id": "clonidine",
+  "en": "Clonidine",
+  "ar": "كلونيدين",
+  "fam": "aag",
+  "cls": "2-aminoimidazoline · كلور بوضع ortho وجسر NH، انتقائي لـ α2 المركزي، خافض ضغط"
+ },
+ "2216": {
+  "id": "apraclonidine",
+  "en": "Apraclonidine",
+  "ar": "أبراكلونيدين",
+  "fam": "aag",
+  "cls": "تشبيه clonidine · للتحكم بضغط العين وقت جراحة الليزر"
+ },
+ "38853": {
+  "id": "methyldopa",
+  "en": "Methyldopa",
+  "ar": "ميثيل دوبا",
+  "fam": "aag",
+  "cls": "زي L-DOPA مع α-methyl · بيشتغل مركزياً زي clonidine"
+ },
+ "36811": {
+  "id": "dobutamine",
+  "en": "Dobutamine",
+  "ar": "دوبوتامين",
+  "fam": "cat",
+  "cls": "تشبيه DA بمجموعة ضخمة على النيتروجين · مقوٍّ للانقباض وريدياً، عمر النصف دقيقتان"
+ },
+ "4086": {
+  "id": "metaproterenol",
+  "en": "Metaproterenol",
+  "ar": "ميتابروتيرينول",
+  "fam": "bag",
+  "cls": "resorcinol (3',5'-diOH) · منبّه β2، مقاوم لـ COMT وMAO"
+ },
+ "5403": {
+  "id": "terbutaline",
+  "en": "Terbutaline",
+  "ar": "تيربوتالين",
+  "fam": "bag",
+  "cls": "resorcinol (3',5'-diOH) · منبّه β2 فعّال فموياً"
+ },
+ "3343": {
+  "id": "fenoterol",
+  "en": "Fenoterol",
+  "ar": "فينوتيرول",
+  "fam": "bag",
+  "cls": "resorcinol · 4 متصاوغات، وبينستخدم راسيمي (R,R)+(S,S)"
+ },
+ "2083": {
+  "id": "albuterol",
+  "en": "Albuterol",
+  "ar": "ألبوتيرول (سالبوتامول)",
+  "fam": "bag",
+  "cls": "الـ meta-OH صار hydroxymethyl · منبّه β2 انتقائي، اقتران sulfate، مدته 3–6 ساعات"
+ },
+ "4845": {
+  "id": "pirbuterol",
+  "en": "Pirbuterol",
+  "ar": "بيربوتيرول",
+  "fam": "bag",
+  "cls": "زي albuterol بحلقة pyridine · منبّه β2 انتقائي فعّال فموياً"
+ },
+ "5152": {
+  "id": "salmeterol",
+  "en": "Salmeterol",
+  "ar": "سالميتيرول",
+  "fam": "bag",
+  "cls": "N-phenylbutoxyhexyl + حلقة salicyl · طويل المفعول 12 ساعة ودهنيّ جداً"
+ },
+ "3083544": {
+  "id": "formoterol",
+  "en": "Formoterol",
+  "ar": "فورموتيرول",
+  "fam": "bag",
+  "cls": "3'-formylamino · مركزان كايراليان، راسيمي (R,R)+(S,S)، 12 ساعة"
+ },
+ "33572": {
+  "id": "ritodrine",
+  "en": "Ritodrine",
+  "ar": "ريتودرين",
+  "fam": "bag",
+  "cls": "منبّه β2 انتقائي · انطوّر كمرخٍّ للرحم لإيقاف الولادة المبكرة"
+ },
+ "3007": {
+  "id": "amphetamine",
+  "en": "Amphetamine",
+  "ar": "أمفيتامين",
+  "fam": "ind",
+  "cls": "النموذج الأصلي للمنبّه غير المباشر · تأثيره الأساسي مركزي"
+ },
+ "3651": {
+  "id": "hydroxyamphetamine",
+  "en": "Hydroxyamphetamine",
+  "ar": "هيدروكسي أمفيتامين",
+  "fam": "ind",
+  "cls": "amphetamine + p-OH · موسّع حدقة بدون تنبيه مركزي يُذكر"
+ },
+ "7028": {
+  "id": "pseudoephedrine",
+  "en": "Pseudoephedrine",
+  "ar": "سودوإفدرين",
+  "fam": "ind",
+  "cls": "الـ (S,S) diastereoisomer للـ ephedrine · غير مباشر تقريباً بالكامل"
+ },
+ "9294": {
+  "id": "ephedrine",
+  "en": "Ephedrine",
+  "ar": "إفدرين",
+  "fam": "ind",
+  "cls": "(1R,2S) · آلية مختلطة، ما بيتكسر بـ MAO ولا COMT، بيعبر الحاجز الدماغي"
+ },
+ "5504": {
+  "id": "tolazoline",
+  "en": "Tolazoline",
+  "ar": "تولازولين",
+  "fam": "ablk",
+  "cls": "imidazoline حاصر تنافسي · ما فيه التعويضات الدهنية المطلوبة للتنبيه"
+ },
+ "5775": {
+  "id": "phentolamine",
+  "en": "Phentolamine",
+  "ar": "فينتولامين",
+  "fam": "ablk",
+  "cls": "imidazoline حاصر α غير انتقائي · لنوبات ضغط الـ pheochromocytoma"
+ },
+ "5820": {
+  "id": "dibenamine",
+  "en": "Dibenamine",
+  "ar": "ديبين أمين",
+  "fam": "ablk",
+  "cls": "β-haloalkylamine · النموذج الأصلي للحاصر غير العكوس (ألكلة المستقبل)"
+ },
+ "4768": {
+  "id": "phenoxybenzamine",
+  "en": "Phenoxybenzamine",
+  "ar": "فينوكسي بنزامين",
+  "fam": "ablk",
+  "cls": "β-haloalkylamine · الحاصر غير العكوس المستخدم اليوم للـ pheochromocytoma"
+ },
+ "4893": {
+  "id": "prazosin",
+  "en": "Prazosin",
+  "ar": "برازوسين",
+  "fam": "ablk",
+  "cls": "quinazoline + piperazine + acyl · حاصر α1 انتقائي، ظاهرة الجرعة الأولى"
+ },
+ "5401": {
+  "id": "terazosin",
+  "en": "Terazosin",
+  "ar": "تيرازوسين",
+  "fam": "ablk",
+  "cls": "quinazoline α1-blocker · للضغط وتضخم البروستات"
+ },
+ "3157": {
+  "id": "doxazosin",
+  "en": "Doxazosin",
+  "ar": "دوكسازوسين",
+  "fam": "ablk",
+  "cls": "quinazoline α1-blocker · للضغط وتضخم البروستات"
+ },
+ "2092": {
+  "id": "alfuzosin",
+  "en": "Alfuzosin",
+  "ar": "ألفوزوسين",
+  "fam": "ablk",
+  "cls": "حلقة piperazine مفتوحة · حاصر α1A انتقائي للمسالك"
+ },
+ "129211": {
+  "id": "tamsulosin",
+  "en": "Tamsulosin",
+  "ar": "تامسولوسين",
+  "fam": "ablk",
+  "cls": "benzenesulfonamide **غير** quinazoline · أول حاصر α1A، تأثيره على الضغط قليل"
+ },
+ "4205": {
+  "id": "mirtazapine",
+  "en": "Mirtazapine",
+  "ar": "ميرتازابين",
+  "fam": "ablk",
+  "cls": "رباعي الحلقات · حاصر α2 انتقائي، وحاصر 5-HT2 و5-HT3 وH1"
+ },
+ "5806": {
+  "id": "dichloroisoproterenol",
+  "en": "Dichloroisoproterenol",
+  "ar": "ثنائي كلورو إيزوبروتيرينول",
+  "fam": "bblk",
+  "cls": "DCI · أول حاصر β: الـ 3',4'-diOH انستبدلت بكلورَين، بس منبّه جزئي"
+ },
+ "4930": {
+  "id": "pronethalol",
+  "en": "Pronethalol",
+  "ar": "برونيثالول",
+  "fam": "bblk",
+  "cls": "حلقة naphthalene · انسحب لأنه سبّب أوراماً بالغدة الزعترية بالفئران"
+ },
+ "4946": {
+  "id": "propranolol",
+  "en": "Propranolol",
+  "ar": "بروبرانولول",
+  "fam": "bblk",
+  "cls": "aryloxypropanolamine · حاصر β1/β2 بألفة متساوية، المعيار لكل الحاصرات"
+ },
+ "39147": {
+  "id": "nadolol",
+  "en": "Nadolol",
+  "ar": "نادولول",
+  "fam": "bblk",
+  "cls": "حاصر β غير انتقائي · للضغط وتدبير الذبحة طويل الأمد"
+ },
+ "33624": {
+  "id": "timolol",
+  "en": "Timolol",
+  "ar": "تيمولول",
+  "fam": "bblk",
+  "cls": "حاصر β غير انتقائي · للشقيقة وبعد الاحتشاء وموضعياً للزَرَق"
+ },
+ "5253": {
+  "id": "sotalol",
+  "en": "Sotalol",
+  "ar": "سوتالول",
+  "fam": "bblk",
+  "cls": "حاصر β غير انتقائي · مضاد اضطراب نظم، والوحيد phenylethylamine مش aryloxypropanolamine"
+ },
+ "4883": {
+  "id": "practolol",
+  "en": "Practolol",
+  "ar": "براكتولول",
+  "fam": "bblk",
+  "cls": "النموذج الأصلي للحاصر β1 الانتقائي · بطل يُستخدم لآثاره السامّة"
+ },
+ "1978": {
+  "id": "acebutolol",
+  "en": "Acebutolol",
+  "ar": "أسيبوتولول",
+  "fam": "bblk",
+  "cls": "حاصر β1 انتقائي (جيل ثاني) · للضغط"
+ },
+ "2249": {
+  "id": "atenolol",
+  "en": "Atenolol",
+  "ar": "أتينولول",
+  "fam": "bblk",
+  "cls": "حاصر β1 انتقائي · تعويض para كبير بدون تعويضات meta"
+ },
+ "2369": {
+  "id": "betaxolol",
+  "en": "Betaxolol",
+  "ar": "بيتاكسولول",
+  "fam": "bblk",
+  "cls": "حاصر β1 انتقائي · للضغط وللزَرَق"
+ },
+ "2405": {
+  "id": "bisoprolol",
+  "en": "Bisoprolol",
+  "ar": "بيزوبرولول",
+  "fam": "bblk",
+  "cls": "حاصر β1 انتقائي · للضغط"
+ },
+ "59768": {
+  "id": "esmolol",
+  "en": "Esmolol",
+  "ar": "إزمولول",
+  "fam": "bblk",
+  "cls": "حاصر β1 انتقائي · بداية سريعة ومدة قصيرة جداً، للجراحة والطوارئ"
+ },
+ "3869": {
+  "id": "labetalol",
+  "en": "Labetalol",
+  "ar": "لابيتالول",
+  "fam": "bblk",
+  "cls": "phenylethylamine · حاصر α1 وβ1 وβ2، 4 متصاوغات، (1R,1′R) هو حاصر β"
+ },
+ "2585": {
+  "id": "carvedilol",
+  "en": "Carvedilol",
+  "ar": "كارفيديلول",
+  "fam": "bblk",
+  "cls": "جيل ثالث · (S) لحاله حاصر β، والاثنان حاصران لـ α1"
+ },
+ "187": {
+  "id": "acetylcholine",
+  "en": "Acetylcholine",
+  "ar": "أستيل كولين",
+  "fam": "cag",
+  "cls": "الناقل الكوليني · قاعدة الذرات الخمس C-C-O-C-C-N، بيتحلل بسرعة بالإستريز"
+ },
+ "6114": {
+  "id": "methacholine",
+  "en": "Methacholine",
+  "ar": "ميثاكولين",
+  "fam": "cag",
+  "cls": "acetyl-β-methylcholine · درع فراغي، أثبت 3 مرات من ACh، (S)/(R) = 240:1"
+ },
+ "5831": {
+  "id": "carbachol",
+  "en": "Carbachol",
+  "ar": "كارباكول",
+  "fam": "cag",
+  "cls": "choline chloride carbamate · تثبيت إلكتروني، إستر carbamyl بيتحلل أبطأ بكثير"
+ },
+ "2370": {
+  "id": "bethanechol",
+  "en": "Bethanechol",
+  "ar": "بيثانيكول",
+  "fam": "cag",
+  "cls": "carbamyl β-methylcholine · درع فراغي + تثبيت إلكتروني، لاحتباس البول"
+ },
+ "5910": {
+  "id": "pilocarpine",
+  "en": "Pilocarpine",
+  "ar": "بيلوكاربين",
+  "fam": "cag",
+  "cls": "منبّه غير انتقائي · للزَرَق عبر قناة Schlemm، واستثناء من قاعدة الـ trimethylammonium"
+ },
+ "9308": {
+  "id": "muscarine",
+  "en": "Muscarine",
+  "ar": "مسكارين",
+  "fam": "cag",
+  "cls": "القلويد اللي سمّيت عليه مستقبلات M"
+ },
+ "89594": {
+  "id": "nicotine",
+  "en": "Nicotine",
+  "ar": "نيكوتين",
+  "fam": "cag",
+  "cls": "القلويد اللي سمّيت عليه مستقبلات N · واستثناء من قاعدة الـ trimethylammonium"
+ },
+ "2230": {
+  "id": "arecoline",
+  "en": "Arecoline",
+  "ar": "أريكولين",
+  "fam": "cag",
+  "cls": "قلويد محاكٍ للكولين"
+ },
+ "305": {
+  "id": "choline",
+  "en": "Choline",
+  "ar": "كولين",
+  "fam": "cag",
+  "cls": "الركيزة المحدِّدة لتصنيع ACh · بينلتقط بنظام عالي الألفة"
+ },
+ "5983": {
+  "id": "physostigmine",
+  "en": "Physostigmine",
+  "ar": "فيزوستيغمين",
+  "fam": "ache",
+  "cls": "carbamate · trimethylamine بوضع para لـ methylcarbamate، مثبط عكوس، ترياق تسمم atropine"
+ },
+ "4456": {
+  "id": "neostigmine",
+  "en": "Neostigmine",
+  "ar": "نيوستيغمين",
+  "fam": "ache",
+  "cls": "dimethylcarbamate وtrimethylamine بوضع meta · لـ MG وكترياق لحاصرات العصب العضلي"
+ },
+ "4991": {
+  "id": "pyridostigmine",
+  "en": "Pyridostigmine",
+  "ar": "بيريدوستيغمين",
+  "fam": "ache",
+  "cls": "dimethylcarbamate على pyridinium · خُمس سمّية neostigmine، الأفضل فموياً لـ MG"
+ },
+ "8307": {
+  "id": "edrophonium",
+  "en": "Edrophonium",
+  "ar": "إدروفونيوم",
+  "fam": "ache",
+  "cls": "فينول بأمونيوم رباعي · ما بيعمل carbamylation، مضاد نوعي للـ curare"
+ },
+ "77991": {
+  "id": "rivastigmine",
+  "en": "Rivastigmine",
+  "ar": "ريفاستيغمين",
+  "fam": "ache",
+  "cls": "carbamate شبه-غير-عكوس وغير تنافسي · للزهايمر وخَرَف باركنسون"
+ },
+ "991": {
+  "id": "parathion",
+  "en": "Parathion",
+  "ar": "باراثيون",
+  "fam": "ache",
+  "cls": "فوسفور عضوي · مثبط ضعيف بيتحوّل بالكبد لـ paraoxon الأقوى"
+ },
+ "9395": {
+  "id": "paraoxon",
+  "en": "Paraoxon",
+  "ar": "باراأوكسون",
+  "fam": "ache",
+  "cls": "الناتج الفعّال للـ parathion · مثبط قوي للكولينستريز"
+ },
+ "4004": {
+  "id": "malathion",
+  "en": "Malathion",
+  "ar": "مالاثيون",
+  "fam": "ache",
+  "cls": "مبيد فوسفور عضوي قليل السمّية · بيسمّم بس بابتلاع جرعات كبيرة"
+ },
+ "10547": {
+  "id": "echothiophate",
+  "en": "Echothiophate",
+  "ar": "إيكوثيوفات",
+  "fam": "ache",
+  "cls": "فوسفور عضوي · مثبط غير عكوس"
+ },
+ "5936": {
+  "id": "isoflurophate",
+  "en": "Isoflurophate",
+  "ar": "إيزوفلوروفوسفات",
+  "fam": "ache",
+  "cls": "فوسفور عضوي · مثبط غير عكوس"
+ },
+ "4884": {
+  "id": "pralidoxime",
+  "en": "Pralidoxime",
+  "ar": "برالي دوكسيم",
+  "fam": "ache",
+  "cls": "2-PAM · oxime بتعيد تنشيط الإنزيم المفسفر، نيتروجين رباعي فما بتعبر الحاجز الدماغي"
+ },
+ "174174": {
+  "id": "atropine",
+  "en": "Atropine",
+  "ar": "أتروبين",
+  "fam": "anti",
+  "cls": "إستر tropine لحمض tropic الراسيمي · حاصر M على كل الأنواع، ترياق الفوسفور العضوي"
+ },
+ "154417": {
+  "id": "hyoscyamine",
+  "en": "Hyoscyamine",
+  "ar": "هيوسيامين",
+  "fam": "anti",
+  "cls": "الشكل اليساري (levo) من راسيمي الـ atropine · بيترسمن بسهولة لـ atropine"
+ },
+ "3000322": {
+  "id": "scopolamine",
+  "en": "Scopolamine",
+  "ar": "سكوبولامين",
+  "fam": "anti",
+  "cls": "hyoscine · مثبّط مركزي (عكس atropine)، بيمنع دوار الحركة"
+ },
+ "6321423": {
+  "id": "homatropine",
+  "en": "Homatropine",
+  "ar": "هوماتروبين",
+  "fam": "anti",
+  "cls": "موسّع حدقة موضعي · أضعف وأقل سمّية ومدته أقصر من atropine"
+ },
+ "657308": {
+  "id": "ipratropium",
+  "en": "Ipratropium",
+  "ar": "إبراتروبيوم",
+  "fam": "anti",
+  "cls": "أمونيوم رباعي من atropine · بالاستنشاق، بدايته بطيئة فما بينستخدم لحاله للنوبة الحادة"
+ },
+ "8424": {
+  "id": "tropine",
+  "en": "Tropine",
+  "ar": "تروبين",
+  "fam": "anti",
+  "cls": "3-hydroxytropane · الـ OH الـ trans لجسر النيتروجين = α والـ cis = β"
+ },
+ "10726": {
+  "id": "tropic-acid",
+  "en": "Tropic acid",
+  "ar": "حمض التروبيك",
+  "fam": "anti",
+  "cls": "3-hydroxy-2-phenylpropanoic acid · نوعي جداً للفعالية المضادة للكولين"
+ },
+ "446220": {
+  "id": "cocaine",
+  "en": "Cocaine",
+  "ar": "كوكايين",
+  "fam": "anti",
+  "cls": "قلويد باذنجانيات · إستر tropane، مخدّر موضعي"
+ },
+ "91460": {
+  "id": "ecgonine",
+  "en": "Ecgonine",
+  "ar": "إكغونين",
+  "fam": "anti",
+  "cls": "أمينو كحول من مجموعة الـ tropane"
+ },
+ "2784": {
+  "id": "clidinium",
+  "en": "Clidinium bromide",
+  "ar": "كليدينيوم",
+  "fam": "anti",
+  "cls": "إستر أمينو كحول · بينباع مع chlordiazepoxide (Librax) للشكاوى الهضمية"
+ },
+ "2905": {
+  "id": "cyclopentolate",
+  "en": "Cyclopentolate",
+  "ar": "سيكلوبنتولات",
+  "fam": "anti",
+  "cls": "إستر أمينو كحول · شلل مطابقة وتوسيع حدقة سريع موضعياً"
+ },
+ "1201549": {
+  "id": "benztropine",
+  "en": "Benztropine",
+  "ar": "بنزتروبين",
+  "fam": "anti",
+  "cls": "إيثر أمينو كحول · مضاد باركنسون، وإله فعالية مضادة للهستامين ومخدّرة موضعياً"
+ },
+ "4601": {
+  "id": "orphenadrine",
+  "en": "Orphenadrine",
+  "ar": "أورفينادرين",
+  "fam": "anti",
+  "cls": "قريب من diphenhydramine · فعالية مضادة للهستامين أقل ومضادة للكولين أعلى بكثير"
+ },
+ "3100": {
+  "id": "diphenhydramine",
+  "en": "Diphenhydramine",
+  "ar": "ديفينهيدرامين",
+  "fam": "h1",
+  "cls": "aminoalkyl ether (ethanolamine) · النموذج، وإله فعالية مضادة للكولين"
+ },
+ "2381": {
+  "id": "biperiden",
+  "en": "Biperiden",
+  "ar": "بيبريدين",
+  "fam": "anti",
+  "cls": "أمينو كحول · فعالية حالّة للنيكوتين، مضاد باركنسون، ممنوع بالصرع"
+ },
+ "20299": {
+  "id": "tridihexethyl",
+  "en": "Tridihexethyl chloride",
+  "ar": "تراي ديهيكسيثيل",
+  "fam": "anti",
+  "cls": "أمينو كحول مرَبْعَن · مضاد تشنّج ومضاد إفراز، ما بينستخدم لباركنسون"
+ },
+ "5572": {
+  "id": "trihexyphenidyl",
+  "en": "Trihexyphenidyl",
+  "ar": "تراي هيكسي فينيديل",
+  "fam": "anti",
+  "cls": "أمينو كحول · مضاد باركنسون"
+ },
+ "3775": {
+  "id": "isopropamide",
+  "en": "Isopropamide iodide",
+  "ar": "إيزوبروباميد",
+  "fam": "anti",
+  "cls": "الأمينو أميد الوحيد المستخدم · مدة تأثير لحد 12 ساعة"
+ },
+ "4680": {
+  "id": "papaverine",
+  "en": "Papaverine",
+  "ar": "بابافيرين",
+  "fam": "anti",
+  "cls": "قلويد أفيون · مرخٍّ مباشر غير نوعي للعضلات الملساء («مضاد غير نوعي»)"
+ },
+ "6000": {
+  "id": "tubocurarine",
+  "en": "Tubocurarine",
+  "ar": "توبوكورارين",
+  "fam": "anti",
+  "cls": "بيحصر ACh على العضلات الهيكلية (مستقبلات N1)"
+ },
+ "3604": {
+  "id": "hexamethonium",
+  "en": "Hexamethonium",
+  "ar": "هيكساميثونيوم",
+  "fam": "anti",
+  "cls": "بيحصر النقل بمستقبلات N2 بالعقد الذاتية"
+ },
+ "22475": {
+  "id": "succinylcholine",
+  "en": "Succinylcholine",
+  "ar": "سكسينيل كولين",
+  "fam": "anti",
+  "cls": "حاصر عصبي عضلي مزيل للاستقطاب · atropine بيحمي من بطء القلب اللي بيسبّبه"
+ },
+ "10921": {
+  "id": "decamethonium",
+  "en": "Decamethonium",
+  "ar": "ديكاميثونيوم",
+  "fam": "anti",
+  "cls": "حاصر مزيل للاستقطاب · edrophonium ما بيفيد بإنهاء تأثيره"
+ },
+ "774": {
+  "id": "histamine",
+  "en": "Histamine",
+  "ar": "هستامين",
+  "fam": "h1",
+  "cls": "4-(2-aminoethyl)imidazole · 96.6% أحادي الكاتيون عند pH 7.4، وtrans-rotamer لـ H1/H2"
+ },
+ "6274": {
+  "id": "histidine",
+  "en": "L-Histidine",
+  "ar": "هيستيدين",
+  "fam": "h1",
+  "cls": "الحمض الأميني اللي بينتصنّع منه الهستامين بـ HDC أو L-AADC"
+ },
+ "13751": {
+  "id": "phenbenzamine",
+  "en": "Phenbenzamine",
+  "ar": "فينبنزامين",
+  "fam": "h1",
+  "cls": "ethylenediamine · أول عضو مفيد سريرياً بالصنف (النموذج)"
+ },
+ "5587": {
+  "id": "tripelennamine",
+  "en": "Tripelennamine",
+  "ar": "تراي بيلين أمين",
+  "fam": "h1",
+  "cls": "الـ phenyl بالـ phenbenzamine صار 2-pyridyl · حاصر أفعل بكثير"
+ },
+ "4992": {
+  "id": "pyrilamine",
+  "en": "Pyrilamine",
+  "ar": "بيريلامين",
+  "fam": "h1",
+  "cls": "ethylenediamine · تعويض p-methoxy بيزيد الفعالية"
+ },
+ "25295": {
+  "id": "chloropyramine",
+  "en": "Chloropyramine",
+  "ar": "كلوروبيرامين",
+  "fam": "h1",
+  "cls": "ethylenediamine · تعويض p-chloro"
+ },
+ "5457": {
+  "id": "thonzylamine",
+  "en": "Thonzylamine",
+  "ar": "ثونزيل أمين",
+  "fam": "h1",
+  "cls": "الـ 2-pyridyl صار pyrimidinyl مع p-methoxy"
+ },
+ "3162": {
+  "id": "doxylamine",
+  "en": "Doxylamine",
+  "ar": "دوكسيل أمين",
+  "fam": "h1",
+  "cls": "ethanolamine بـ 2-pyridyl · فعالية فموية أعلى من diphenhydramine"
+ },
+ "2564": {
+  "id": "carbinoxamine",
+  "en": "Carbinoxamine",
+  "ar": "كاربينوكسامين",
+  "fam": "h1",
+  "cls": "ethanolamine بـ 2-pyridyl · كايرالي، والمتصاوغ (S) ألفته أعلى"
+ },
+ "26987": {
+  "id": "clemastine",
+  "en": "Clemastine",
+  "ar": "كليماستين",
+  "fam": "h1",
+  "cls": "ethanolamine · النيتروجين جزء من حلقة، و3 كربونات بين O وN"
+ },
+ "3103": {
+  "id": "diphenylpyraline",
+  "en": "Diphenylpyraline",
+  "ar": "ديفينيل بيرالين",
+  "fam": "h1",
+  "cls": "ethanolamine · النيتروجين جزء من حلقة piperidine"
+ },
+ "4761": {
+  "id": "pheniramine",
+  "en": "Pheniramine",
+  "ar": "فينيرامين",
+  "fam": "h1",
+  "cls": "propylamine · phenyl + 2-pyridyl + dimethylamino، والمعوّض para = H"
+ },
+ "2725": {
+  "id": "chlorpheniramine",
+  "en": "Chlorpheniramine",
+  "ar": "كلورفينيرامين",
+  "fam": "h1",
+  "cls": "pheniramine بـ p-Cl · أقوى 20–25 مرة ومدته أطول"
+ },
+ "6834": {
+  "id": "brompheniramine",
+  "en": "Brompheniramine",
+  "ar": "بروم فينيرامين",
+  "fam": "h1",
+  "cls": "pheniramine بـ p-Br · أقوى 20–25 مرة ومدته أطول"
+ },
+ "6726": {
+  "id": "cyclizine",
+  "en": "Cyclizine",
+  "ar": "سيكليزين",
+  "fam": "h1",
+  "cls": "piperazine · 1-(diphenylmethyl)-4-methylpiperazine، بداية بطيئة ومدة طويلة"
+ },
+ "4034": {
+  "id": "meclizine",
+  "en": "Meclizine",
+  "ar": "ميكليزين",
+  "fam": "h1",
+  "cls": "piperazine · p-Cl + m-methylbenzyl على النيتروجين التاني"
+ },
+ "6729": {
+  "id": "buclizine",
+  "en": "Buclizine",
+  "ar": "بوكليزين",
+  "fam": "h1",
+  "cls": "piperazine · p-Cl + p-tert-butylbenzyl"
+ },
+ "3658": {
+  "id": "hydroxyzine",
+  "en": "Hydroxyzine",
+  "ar": "هيدروكسيزين",
+  "fam": "h1",
+  "cls": "piperazine جيل أول · cetirizine وlevocetirizine نواتج أكسدته"
+ },
+ "2678": {
+  "id": "cetirizine",
+  "en": "Cetirizine",
+  "ar": "سيتيريزين",
+  "fam": "h1",
+  "cls": "جيل ثاني · ناتج أكسدة hydroxyzine، إشغال H1 المركزي ~30%"
+ },
+ "1549000": {
+  "id": "levocetirizine",
+  "en": "Levocetirizine",
+  "ar": "ليفوسيتيريزين",
+  "fam": "h1",
+  "cls": "جيل ثاني · المتصاوغ الفعّال من cetirizine"
+ },
+ "4927": {
+  "id": "promethazine",
+  "en": "Promethazine",
+  "ar": "بروميثازين",
+  "fam": "h1",
+  "cls": "phenothiazine (النموذج) · سلسلة متفرّعة وحلقة غير معوّضة، مهدّئ ومضاد قيء قوي"
+ },
+ "2913": {
+  "id": "cyproheptadine",
+  "en": "Cyproheptadine",
+  "ar": "سيبروهيبتادين",
+  "fam": "h1",
+  "cls": "dibenzocycloheptene · الكبريت انستبدل بـ vinyl والنيتروجين بكربون"
+ },
+ "19861": {
+  "id": "azatadine",
+  "en": "Azatadine",
+  "ar": "أزاتادين",
+  "fam": "h1",
+  "cls": "نظير aza (pyridyl) للـ cyproheptadine مع اختزال الرابطة 10,11"
+ },
+ "2247": {
+  "id": "astemizole",
+  "en": "Astemizole",
+  "ar": "أستيميزول",
+  "fam": "h1",
+  "cls": "جيل ثاني مبكّر · غير مهدّئ بس بسمّية قلبية خطيرة فانسحب"
+ },
+ "5405": {
+  "id": "terfenadine",
+  "en": "Terfenadine",
+  "ar": "تيرفينادين",
+  "fam": "h1",
+  "cls": "جيل ثاني مبكّر · انسحب لسمّيته القلبية، وfexofenadine ناتجه الأيضي"
+ },
+ "3348": {
+  "id": "fexofenadine",
+  "en": "Fexofenadine",
+  "ar": "فيكسوفينادين",
+  "fam": "h1",
+  "cls": "ناتج أكسدي للـ terfenadine · إشغال H1 المركزي 0%"
+ },
+ "3957": {
+  "id": "loratadine",
+  "en": "Loratadine",
+  "ar": "لوراتادين",
+  "fam": "h1",
+  "cls": "جيل ثاني · desloratadine ناتجه الأيضي (أكسدة-حلمهة)"
+ },
+ "124087": {
+  "id": "desloratadine",
+  "en": "Desloratadine",
+  "ar": "ديسلوراتادين",
+  "fam": "h1",
+  "cls": "descarboethoxy loratadine · ناتج أكسدة-حلمهة فعّال"
+ },
+ "2756": {
+  "id": "cimetidine",
+  "en": "Cimetidine",
+  "ar": "سيميتيدين",
+  "fam": "h2",
+  "cls": "أول مضاد H2 (تصميم عقلاني من الهستامين) · imidazole، قصير المفعول ومثبط CYP ومضاد أندروجين"
+ },
+ "3001055": {
+  "id": "ranitidine",
+  "en": "Ranitidine",
+  "ar": "رانيتيدين",
+  "fam": "h2",
+  "cls": "aminoalkyl **furan** · أقوى من cimetidine وأضعف من famotidine"
+ },
+ "3325": {
+  "id": "famotidine",
+  "en": "Famotidine",
+  "ar": "فاموتيدين",
+  "fam": "h2",
+  "cls": "**thiazole** bioisostere للـ cimetidine مع guanidine · الأقوى بالصنف"
+ },
+ "3033637": {
+  "id": "nizatidine",
+  "en": "Nizatidine",
+  "ar": "نيزاتيدين",
+  "fam": "h2",
+  "cls": "مشتق **thiazole** للـ ranitidine"
+ },
+ "4594": {
+  "id": "omeprazole",
+  "en": "Omeprazole",
+  "ar": "أوميبرازول",
+  "fam": "h2",
+  "cls": "PPI · benzimidazole 5-OMe + pyridine 3,5-dimethyl-4-OMe، ناتجه 5-hydroxymethyl"
+ },
+ "9579578": {
+  "id": "esomeprazole",
+  "en": "Esomeprazole",
+  "ar": "إيزوميبرازول",
+  "fam": "h2",
+  "cls": "الأيزومر (S) للـ omeprazole · ناتجه الرئيسي الـ sulfone"
+ },
+ "3883": {
+  "id": "lansoprazole",
+  "en": "Lansoprazole",
+  "ar": "لانسوبرازول",
+  "fam": "h2",
+  "cls": "PPI · OCH₂CF₃ على الـ pyridine، وما فيه OMe على الـ benzimidazole"
+ },
+ "4679": {
+  "id": "pantoprazole",
+  "en": "Pantoprazole",
+  "ar": "بانتوبرازول",
+  "fam": "h2",
+  "cls": "PPI · OCHF₂ على الـ benzimidazole"
+ },
+ "5029": {
+  "id": "rabeprazole",
+  "en": "Rabeprazole",
+  "ar": "رابيبرازول",
+  "fam": "h2",
+  "cls": "PPI · سلسلة OCH₂CH₂CH₂OCH₃ على الـ pyridine"
+ },
+ "5288826": {
+  "id": "morphine",
+  "en": "Morphine",
+  "ar": "مورفين",
+  "fam": "opi",
+  "cls": "4,5-epoxymorphinan · 5 حلقات و5 مراكز كايرالية، شكل \"T\"، النموذج لمستقبل µ"
+ },
+ "5284371": {
+  "id": "codeine",
+  "en": "Codeine",
+  "ar": "كودايين",
+  "fam": "opi",
+  "cls": "3-methyl ether للمورفين · ألفته 0.1% منه، طليعة دواء بـ O-demethylation"
+ },
+ "5462328": {
+  "id": "heroin",
+  "en": "Heroin",
+  "ar": "هيروين",
+  "fam": "opi",
+  "cls": "3,6-diacetylmorphine · بيعبر الحاجز أسرع، و6-acetylmorphine أقوى من المورفين 2–3 مرات"
+ },
+ "5284570": {
+  "id": "hydromorphone",
+  "en": "Hydromorphone",
+  "ar": "هيدرومورفون",
+  "fam": "opi",
+  "cls": "أكسدة الـ 6-OH + اختزال 7,8 · أقوى من المورفين بـ 5 مرات"
+ },
+ "5284569": {
+  "id": "hydrocodone",
+  "en": "Hydrocodone",
+  "ar": "هيدروكودون",
+  "fam": "opi",
+  "cls": "نسخة 3-methoxy من hydromorphone · أضعف منه 4–5 مرات، نفاذ دماغي أحسن"
+ },
+ "5284603": {
+  "id": "oxycodone",
+  "en": "Oxycodone",
+  "ar": "أوكسي كودون",
+  "fam": "opi",
+  "cls": "نسخة 14β-OH من hydrocodone · أقوى منه 1.5 مرة فموياً"
+ },
+ "5284604": {
+  "id": "oxymorphone",
+  "en": "Oxymorphone",
+  "ar": "أوكسي مورفون",
+  "fam": "opi",
+  "cls": "نسخة 14β-OH من hydromorphone · توافره الفموي 10% بس حقنه أقوى"
+ },
+ "5462508": {
+  "id": "normorphine",
+  "en": "Normorphine",
+  "ar": "نورمورفين",
+  "fam": "opi",
+  "cls": "المورفين بدون N-methyl · وسيط تصنيع نظائر الـ N-alkyl"
+ },
+ "5359272": {
+  "id": "levorphanol",
+  "en": "Levorphanol",
+  "ar": "ليفورفانول",
+  "fam": "opi",
+  "cls": "morphinan (بدون الحلقة D) · أقوى من المورفين 7.5 مرة فموياً"
+ },
+ "5360696": {
+  "id": "dextromethorphan",
+  "en": "Dextromethorphan",
+  "ar": "ديكستروميثورفان",
+  "fam": "opi",
+  "cls": "الشكل اليميني للـ levorphanol مع 3-OMe · مضاد سعال"
+ },
+ "441278": {
+  "id": "pentazocine",
+  "en": "Pentazocine",
+  "ar": "بنتازوسين",
+  "fam": "opi",
+  "cls": "benzomorphan الوحيد سريرياً · منبّه كامل على k ومنبّه جزئي على µ"
+ },
+ "4058": {
+  "id": "meperidine",
+  "en": "Meperidine",
+  "ar": "ميبيريدين",
+  "fam": "opi",
+  "cls": "4-phenylpiperidine · قوّته 0.2% على المستقبل بس المحصّلة 10% من المورفين"
+ },
+ "32414": {
+  "id": "normeperidine",
+  "en": "Normeperidine",
+  "ar": "نورميبيريدين",
+  "fam": "opi",
+  "cls": "ناتج أيضي للـ meperidine · سامّ عصبياً"
+ },
+ "3345": {
+  "id": "fentanyl",
+  "en": "Fentanyl",
+  "ar": "فنتانيل",
+  "fam": "opi",
+  "cls": "4-anilidopiperidine · أقوى من meperidine 500 مرة، بداية سريعة ومدة قصيرة"
+ },
+ "41693": {
+  "id": "sufentanil",
+  "en": "Sufentanil",
+  "ar": "سوفنتانيل",
+  "fam": "opi",
+  "cls": "fentanyl + CH₂OCH₃ على كربون 4 وحلقة thiophene"
+ },
+ "51263": {
+  "id": "alfentanil",
+  "en": "Alfentanil",
+  "ar": "ألفنتانيل",
+  "fam": "opi",
+  "cls": "fentanyl + CH₂OCH₃ وحلقة tetrazolone بـ N-ethyl"
+ },
+ "60815": {
+  "id": "remifentanil",
+  "en": "Remifentanil",
+  "ar": "ريميفنتانيل",
+  "fam": "opi",
+  "cls": "fentanyl + COOCH₃ على كربون 4 وسلسلة إستر على النيتروجين"
+ },
+ "4095": {
+  "id": "methadone",
+  "en": "Methadone",
+  "ar": "ميثادون",
+  "fam": "opi",
+  "cls": "diphenylheptane · منبّه µ، فعّال فموياً، الفعالية بالمتصاوغ R"
+ },
+ "3955": {
+  "id": "loperamide",
+  "en": "Loperamide",
+  "ar": "لوبيراميد",
+  "fam": "opi",
+  "cls": "4-phenylpiperidine + تركيب شبيه methadone (هجين) · بينضخّ خارج الدماغ بـ P-gp"
+ },
+ "13505": {
+  "id": "diphenoxylate",
+  "en": "Diphenoxylate",
+  "ar": "ديفينوكسيلات",
+  "fam": "opi",
+  "cls": "قريب من loperamide · للإسهال مع atropine"
+ },
+ "33741": {
+  "id": "tramadol",
+  "en": "Tramadol",
+  "ar": "ترامادول",
+  "fam": "opi",
+  "cls": "يشبه الكوديين بدون الحلقات B وD وE · منبّه µ ضعيف، والناتج بـ CYP2D6 أقوى 200 مرة"
+ },
+ "5311304": {
+  "id": "nalbuphine",
+  "en": "Nalbuphine",
+  "ar": "نالبوفين",
+  "fam": "opi",
+  "cls": "oxymorphone + cyclobutylmethyl · منبّه على k ومضاد على µ"
+ },
+ "5361092": {
+  "id": "butorphanol",
+  "en": "Butorphanol",
+  "ar": "بوتورفانول",
+  "fam": "opi",
+  "cls": "morphinan + cyclobutylmethyl · منبّه على k ومنبّه جزئي على µ"
+ },
+ "5284596": {
+  "id": "naloxone",
+  "en": "Naloxone",
+  "ar": "نالوكسون",
+  "fam": "opi",
+  "cls": "oxymorphone + allyl · مضاد نقي على كل الأنواع، لعكس التثبيط التنفسي"
+ },
+ "5360515": {
+  "id": "naltrexone",
+  "en": "Naltrexone",
+  "ar": "نالتريكسون",
+  "fam": "opi",
+  "cls": "مضاد نقي فموي · أقوى من naloxone 8 مرات ومفعوله 24 ساعة"
+ },
+ "5284594": {
+  "id": "nalmefene",
+  "en": "Nalmefene",
+  "ar": "نالميفين",
+  "fam": "opi",
+  "cls": "نظير 6-methylene للـ naltrexone · أطول مفعولاً من naloxone"
+ },
+ "5361918": {
+  "id": "methylnaltrexone",
+  "en": "Methylnaltrexone",
+  "ar": "ميثيل نالتريكسون",
+  "fam": "opi",
+  "cls": "naltrexone مرَبْعَن · مضاد محيطي فقط، للإمساك المحدَث بالأفيونيات"
+ },
+ "2244": {
+  "id": "aspirin",
+  "en": "Aspirin",
+  "ar": "أسبرين",
+  "fam": "nsaid",
+  "cls": "المثبط **غير العكوس** الوحيد · بيأستل OH الـ serine بـ COX-1 وCOX-2"
+ },
+ "338": {
+  "id": "salicylic-acid",
+  "en": "Salicylic acid",
+  "ar": "حمض الساليسيليك",
+  "fam": "nsaid",
+  "cls": "الناتج الأيضي الفعّال للأسبرين · مثبط COX ضعيف جداً"
+ },
+ "5161": {
+  "id": "salsalate",
+  "en": "Salsalate",
+  "ar": "سالسالات",
+  "fam": "nsaid",
+  "cls": "salicylsalicylic acid · إستر بين جزيئَي حمض ساليسيليك، تهيّج معدي أقل"
+ },
+ "3059": {
+  "id": "diflunisal",
+  "en": "Diflunisal",
+  "ar": "ديفلونيسال",
+  "fam": "nsaid",
+  "cls": "2,4-difluorophenyl على الوضع 5 · أطول مفعولاً وأقوى من الأسبرين"
+ },
+ "5147": {
+  "id": "salicylamide",
+  "en": "Salicylamide",
+  "ar": "ساليسيل أميد",
+  "fam": "nsaid",
+  "cls": "ortho-hydroxybenzamide · ما بيتأيّض لحمض ساليسيليك فقوّته أقل"
+ },
+ "16760658": {
+  "id": "sodium-salicylate",
+  "en": "Sodium salicylate",
+  "ar": "ساليسيلات الصوديوم",
+  "fam": "nsaid",
+  "cls": "الملح المفضّل لتقليل الانزعاج المعدي"
+ },
+ "3715": {
+  "id": "indomethacin",
+  "en": "Indomethacin",
+  "ar": "إندوميثاسين",
+  "fam": "nsaid",
+  "cls": "indole acetic acid · 90% مرتبط بالبروتين، عمر النصف 5–10 ساعات"
+ },
+ "1548887": {
+  "id": "sulindac",
+  "en": "Sulindac",
+  "ar": "سولينداك",
+  "fam": "nsaid",
+  "cls": "indene isostere · طليعة دواء، والـ sulfide الناتج الفعّال والـ sulfone غير فعّال"
+ },
+ "3308": {
+  "id": "etodolac",
+  "en": "Etodolac",
+  "ar": "إيتودولاك",
+  "fam": "nsaid",
+  "cls": "pyranocarboxylic acid · مثبط COX-2 انتقائي بين الجيل الأول"
+ },
+ "3672": {
+  "id": "ibuprofen",
+  "en": "Ibuprofen",
+  "ar": "إيبوبروفين",
+  "fam": "nsaid",
+  "cls": "aryl propionic (profen) · أقوى من الأسبرين وأضعف من indomethacin"
+ },
+ "156391": {
+  "id": "naproxen",
+  "en": "Naproxen",
+  "ar": "نابروكسين",
+  "fam": "nsaid",
+  "cls": "naphthalene بـ 6-OMe · مرتبط بشدة بالبروتين فبيزيح أدوية تانية"
+ },
+ "3825": {
+  "id": "ketoprofen",
+  "en": "Ketoprofen",
+  "ar": "كيتوبروفين",
+  "fam": "nsaid",
+  "cls": "aryl propionic · متوفر بدون وصفة"
+ },
+ "4614": {
+  "id": "oxaprozin",
+  "en": "Oxaprozin",
+  "ar": "أوكسابروزين",
+  "fam": "nsaid",
+  "cls": "حمض بروبيونيك أريلي (مش 2-aryl) · ما فيه كربون كايرالي، جرعة يومية واحدة"
+ },
+ "4409": {
+  "id": "nabumetone",
+  "en": "Nabumetone",
+  "ar": "نابوميتون",
+  "fam": "nsaid",
+  "cls": "غير حمضي · فعاليته من تفعيله الحيوي لناتج أيضي حمضي"
+ },
+ "4044": {
+  "id": "mefenamic-acid",
+  "en": "Mefenamic acid",
+  "ar": "حمض الميفيناميك",
+  "fam": "nsaid",
+  "cls": "N-arylanthranilic (fenamate) · ممنوع بالخلل الكلوي"
+ },
+ "4037": {
+  "id": "meclofenamate",
+  "en": "Meclofenamate",
+  "ar": "ميكلوفيناميك",
+  "fam": "nsaid",
+  "cls": "fenamate · للرثياني والتنكّسي وعسر الطمث"
+ },
+ "3033": {
+  "id": "diclofenac",
+  "en": "Diclofenac",
+  "ar": "ديكلوفيناك",
+  "fam": "nsaid",
+  "cls": "fenamate · الأكثر سمّية للكبد (benzoquinone imines زي الأسيتامينوفين)"
+ },
+ "54676228": {
+  "id": "piroxicam",
+  "en": "Piroxicam",
+  "ar": "بيروكسيكام",
+  "fam": "nsaid",
+  "cls": "oxicam · بدون COOH حر، إينول حمضي، عمر النصف 50 ساعة"
+ },
+ "2662": {
+  "id": "celecoxib",
+  "en": "Celecoxib",
+  "ar": "سيليكوكسيب",
+  "fam": "nsaid",
+  "cls": "أول coxib (1998) · CYP2C9 فبيتداخل مع warfarin، ولسلائل الـ FAP"
+ },
+ "1983": {
+  "id": "paracetamol",
+  "en": "Acetaminophen",
+  "ar": "باراسيتامول",
+  "fam": "nsaid",
+  "cls": "مسكّن خافض حرارة بدون فعالية مضادة للالتهاب · يُفترض COX-3 المركزي"
+ },
+ "12035": {
+  "id": "acetylcysteine",
+  "en": "Acetylcysteine",
+  "ar": "أسيتيل سيستئين",
+  "fam": "nsaid",
+  "cls": "ترياق تسمم الأسيتامينوفين، بينعطى حتى قبل تحديد المستويات"
+ }
+}

@@ -326,7 +326,8 @@
   "cls": "β-haloalkylamine · النموذج الأصلي للحاصر غير العكوس (ألكلة المستقبل)",
   "ch": "adren",
   "pri": 0,
-  "lookup": "Dibenamine"
+  "cid": 5820,
+  "formula": "C16H18ClN"
  },
  {
   "id": "phenoxybenzamine",
@@ -809,7 +810,8 @@
   "cls": "hyoscine · مثبّط مركزي (عكس atropine)، بيمنع دوار الحركة",
   "ch": "chol",
   "pri": 0,
-  "lookup": "Hyoscine"
+  "cid": 3000322,
+  "formula": "C17H21NO4"
  },
  {
   "id": "homatropine",
@@ -1578,7 +1580,8 @@
   "cls": "ناتج أيضي للـ meperidine · سامّ عصبياً",
   "ch": "opioid",
   "pri": 0,
-  "lookup": "Norpethidine"
+  "cid": 32414,
+  "formula": "C14H19NO2"
  },
  {
   "id": "fentanyl",

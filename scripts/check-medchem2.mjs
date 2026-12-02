@@ -19,7 +19,8 @@ const err = (m) => { bad++; console.log('ERROR', m); };
 
 // which molecule ids are allowed: the packed data when it exists, otherwise the planned list
 const planned = JSON.parse(fs.readFileSync(mol2 + 'names.json', 'utf8'));
-const known = new Set((MOLS || planned).map((m) => m.id));
+// a molecule may be listed in a chapter before its SDF is packed (the viewer filters those out), so both count as known
+const known = new Set([...planned.map((p) => p.id), ...(MOLS || []).map((m) => m.id)]);
 const packed = new Set((MOLS || []).map((m) => m.id));
 const famIds = new Set(FAMS.map((f) => f[0]));
 for (const p of planned) if (!famIds.has(p.fam)) err(`names.json: ${p.id} has family "${p.fam}", which is not in PD_MED2_FAMS`);
@@ -70,7 +71,8 @@ if (fs.existsSync(picDir)) for (const f of fs.readdirSync(picDir)) if (!used.has
 console.log(`${NOTES.length} chapters · ${NOTES.reduce((n, c) => n + c.secs.length, 0)} sections · ${PAST.length} past questions `
   + `(${PAST.filter((q) => q.chk).length} to check, ${PAST.filter((q) => q.rep).length} repeated, ${used.size} with a picture) · `
   + NOTES.map((c) => c.id + ':' + PAST.filter((q) => q.ch === c.id).length).join(' '));
+const nomol = planned.filter((p) => !packed.has(p.id)).map((p) => p.id);
 console.log(MOLS
-  ? `${MOLS.length} molecules packed of ${planned.length} planned · missing: ${planned.filter((p) => !packed.has(p.id)).length}`
+  ? `${MOLS.length} molecules packed of ${planned.length} planned${nomol.length ? ' · no SDF yet: ' + nomol.join(', ') : ''}`
   : `0 molecules packed — ${planned.length} planned (apps/web/molecules/medchem2/PUBCHEM.md), the 3D section stays hidden`);
 process.exit(bad ? 1 : 0);
