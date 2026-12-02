@@ -5,7 +5,13 @@
 carb1 = الألدهيدات والكيتونات: التسمية والتحضير · carb2 = الإضافة النيوكليوفيلية على الكربونيل (عناوين organic2-notes.js).
 """
 
-RS = []   # العضوية (2) ما فيها مراكز معرّفة بالـ 3D
+# 2026-12-02: the only stereocentres in العضوية (2) are in two racemic products. The trainer shows each model and its mirror
+# image (the compound is a 50:50 mixture), and after the answer a note ties it to the slides.
+RS = ['2-bromobutane', 'aldol']
+RSN = {
+    '2-bromobutane': 'هالمركز هو اللي بيصير عليه الاستبدال. بالـ **SN2** الـ nucleophile بيهاجم من الخلف فبيصير **inversion**: مع OH⁻ الشكل ({R}) بيعطي ({F})-2-butanol (ترتيب الأولويات ما تغيّر، الشكل اللي انقلب). وبالـ **SN1** الـ carbocation مسطّح والهجوم من الجهتين، فالناتج **racemic** (شرائح 60–63).',
+    'aldol': 'الكربون اللي عليه الـ OH انخلق بتفاعل الألدول: الـ enolate بيهاجم كربونيل الألدهيد **المسطّح**، والهجوم من فوق ومن تحت بنفس الاحتمال، فـ 3-hydroxybutanal بيطلع **racemic** — نص الجزيئات ({R}) ونصها ({F}) (شرائح 218–223).',
+}
 
 NODES = {
     # ── المشتقات

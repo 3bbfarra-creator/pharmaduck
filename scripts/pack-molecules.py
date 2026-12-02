@@ -746,7 +746,7 @@ def _cycle(g, r):
     return order
 
 
-def stereo(cid, syms, pts, bonds, g2):
+def stereo(cid, syms, pts, bonds, g2, rac=False):
     """R/S of each stereocentre (scripts/cip.py, from the 3D model), kept only where the PubChem 2D drawing has a wedge at that
     atom and its wedges give the same answer: a centre without wedges is undefined (racemic) in PubChem, and a disagreement means
     one of the two records is wrong. Returns [[atom, 'R'|'S', p1, p2, p3, p4], ...] (p1 = highest priority)."""
@@ -767,6 +767,9 @@ def stereo(cid, syms, pts, bonds, g2):
                 pos[j] = (atoms2[j][0] - atoms2[c[0]][0], atoms2[j][1] - atoms2[c[0]][1], z)
         hs = [j for j in pos if j >= nh or atoms2[j][2] == 'H']
         P = [pos.get(p) if p < nh else (pos[hs[0]] if hs else None) for p in c[2:]]
+        if rac and None not in P and not any(v[2] for v in P):
+            out.append(c)                              # 2026-12-02: racemic (meta "rac": 1): the model is one enantiomer, keep its R/S
+            continue
         if None in P or not any(v[2] for v in P):
             continue                                   # no wedge here: PubChem leaves this centre undefined
         v = [[P[i][k] - P[3][k] for k in range(3)] for i in range(3)]
@@ -816,7 +819,9 @@ def main():
             'b': [v for bd in bonds for v in bd],
             'p': org_parts(syms, bonds, ORG2) if ORG else parts(syms, bonds),
             **({'d2': 1} if info.get('d2') else {}),
-            **({'rs': r_s} if (r_s := ([] if info.get('d2') else stereo(cid, syms, pts, bonds, d2.get(cid)))) else {}),
+            # 2026-12-02: rac = racemic compound (2-bromobutane, the aldol): its R/S is the model's, and the trainer also shows the mirror image
+            **({'rac': 1} if info.get('rac') else {}),
+            **({'rs': r_s} if (r_s := ([] if info.get('d2') else stereo(cid, syms, pts, bonds, d2.get(cid), bool(info.get('rac'))))) else {}),
             **({'g': drawing(d2[cid], syms)} if cid in d2 and drawing(d2[cid], syms) else {}),
         })
     no2d = [m['en'] for m in mols if 'g' not in m]

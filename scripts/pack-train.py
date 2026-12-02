@@ -160,6 +160,8 @@ def arrow_idx(ar, amap):
 
 def build(name, D):
     mols, out = {}, {'rs': list(getattr(D, 'RS', []))}
+    if getattr(D, 'RSN', None):
+        out['rsn'] = dict(D.RSN)   # 2026-12-02: a note per R/S molecule, shown after the answer
     nodes = []
     for k, (ar, en, smi, ch) in D.NODES.items():
         m = mol_of(smi); layout(m, [])
