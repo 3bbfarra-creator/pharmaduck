@@ -260,7 +260,16 @@ def main():
 
     out = os.path.join(WEB, 'molecules', 'medchem2')
     os.makedirs(out, exist_ok=True)
-    with open(os.path.join(out, 'names.json'), 'w', encoding='utf-8') as f:
+    np = os.path.join(out, 'names.json')
+    # keep what fetch-medchem2.py / the manual lookups already put there (cid, formula, lookup)
+    if os.path.exists(np):
+        old = {e['id']: e for e in json.load(open(np, encoding='utf-8'))}
+        for e in entries:
+            o = old.get(e['id'], {})
+            for k in ('cid', 'formula', 'lookup'):
+                if k in o:
+                    e[k] = o[k]
+    with open(np, 'w', encoding='utf-8') as f:
         json.dump(entries, f, ensure_ascii=False, indent=1)
 
     star = {2: '★★', 1: '★', 0: '·'}
@@ -272,11 +281,11 @@ def main():
     L.append('- `apps/web/molecules/medchem2/2d/<CID>.sdf` — الـ **2D Structure** (منه بتتعمل الرسمة ثنائية الأبعاد وقيم R/S)\n')
     L.append('لو المركب ما إله 3D conformer بـ PubChem (بيصير مع الجزيئات الكبيرة زي tubocurarine)، نزّل الـ 2D بس')
     L.append('وحطّ `"d2": 1` بمدخله بـ `meta.json` — الرسمة بتصير هي النموذج.\n')
-    L.append('**الأرقام (CIDs) مش مكتوبة هون لأن PubChem محجوب عن بيئة الشغل**، وما بدي أكتب أرقاماً من الذاكرة')
-    L.append('وينزل غلط صامت. بدل هيك: شغّل `python3 -I scripts/fetch-medchem2.py` من جهازك — بيقرأ `names.json`،')
-    L.append('بيجيب الـ CID لكل اسم من PubChem، بينزّل الملفّين، وبيكتب:\n')
-    L.append('- `apps/web/molecules/medchem2/cids.txt` — جدول `id → CID` (هاد ملف الأرقام)')
-    L.append('- `apps/web/molecules/medchem2/meta.json` — جاهز للـ packer، بالترتيب اللي بالشرائح\n')
+    L.append('**الأرقام (CIDs)**: PubChem محجوب عن بيئة الشغل، فالأرقام انجابت من صندوق معلومات ويكيبيديا')
+    L.append('وانتأكّد من **الصيغة الجزيئية** لكل واحد (العمود الأخير). 177 من 180 جاهزين، والتلاتة الباقيين')
+    L.append('مكتوبين بآخر `cids.txt` مع سبب وقوفهم.\n')
+    L.append('`cids.txt` هو نفس الجدول كنص عادي. و`python3 -I scripts/fetch-medchem2.py` بينزّل الملفّات')
+    L.append('وبيكتب `meta.json` جاهز للـ packer (بيستعمل الـ cid الموجود بـ `names.json` وما بيعيد البحث).\n')
     L.append('وبعدها: `python3 -I scripts/pack-molecules.py --med2` ← بيطلّع `medchem2-data.js`.\n')
     L.append('الأولوية: ★★ = طلع **رسمته** بسؤال امتحان (لازم) · ★ = مذكور بحلّ سؤال · · = من الشرائح بس.\n')
     n2 = sum(1 for e in entries if e['pri'] == 2)
@@ -285,11 +294,10 @@ def main():
     for cid, name in CHAPTERS:
         rows = [e for e in entries if e['ch'] == cid]
         L.append(f'\n## {name} ({len(rows)})\n')
-        L.append('| | id | الاسم بـ PubChem | عربي | العائلة |')
-        L.append('|---|---|---|---|---|')
+        L.append('| | CID | id | الاسم بـ PubChem | عربي | العائلة | الصيغة |')
+        L.append('|---|---|---|---|---|---|---|')
         for e in rows:
-            got = f" (عنا: CID {e['cid']})" if 'cid' in e else ''
-            L.append(f"| {star[e['pri']]} | `{e['id']}` | {e['en']}{got} | {e['ar']} | `{e['fam']}` |")
+            L.append(f"| {star[e['pri']]} | `{e.get('cid', '؟')}` | `{e['id']}` | {e['en']} | {e['ar']} | `{e['fam']}` | {e.get('formula', '')} |")
     dups = [e['id'] for e in entries if e['ch'] != 'hist' and e['id'] == 'diphenhydramine']
     L.append('\n## ملاحظات\n')
     L.append('- `diphenhydramine` بينحسب مرة وحدة، بس بيظهر بفصل الكولينية كمان (الشرائح بتقارنه بـ orphenadrine).')

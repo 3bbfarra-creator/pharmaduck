@@ -76,7 +76,7 @@ def main():
 
         cid = e.get('cid')
         if not cid:
-            cid = cid_of(e['en'])
+            cid = cid_of(e.get('lookup') or e['en'])   # lookup = a name PubChem resolves when "en" does not
             time.sleep(PAUSE)
         if not cid:
             unknown.append(f"{e['id']} ({e['en']})")
