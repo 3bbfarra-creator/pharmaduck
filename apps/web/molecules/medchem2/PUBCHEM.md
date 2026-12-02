@@ -224,7 +224,7 @@
 | · | `4037` | `meclofenamate` | Meclofenamate | ميكلوفيناميك | `nsaid` | C14H11Cl2NO2 |
 | · | `3033` | `diclofenac` | Diclofenac | ديكلوفيناك | `nsaid` | C14H11Cl2NO2 |
 | ★ | `54676228` | `piroxicam` | Piroxicam | بيروكسيكام | `nsaid` | C15H13N3O4S |
-| · | `5281106` | `meloxicam` | Meloxicam | ميلوكسيكام | `nsaid` | C14H13N3O4S2 |
+| · | `54677470` | `meloxicam` | Meloxicam | ميلوكسيكام | `nsaid` | C14H13N3O4S2 |
 | ★ | `2662` | `celecoxib` | Celecoxib | سيليكوكسيب | `nsaid` | C17H14F3N3O2S |
 | ★★ | `1983` | `paracetamol` | Acetaminophen | باراسيتامول | `nsaid` | C8H9NO2 |
 | ★ | `12035` | `acetylcysteine` | Acetylcysteine | أسيتيل سيستئين | `nsaid` | C5H9NO3S |

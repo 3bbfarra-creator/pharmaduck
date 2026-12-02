@@ -378,11 +378,11 @@ const PathoPage = () => {
    Each subject waits for its own files: medchem.js may already be there from the other page (it only builds once, see its guard).
    2026-12-01: organic chemistry is two pages, /organic/1 and /organic/2 (organic2-data.js 61 molecules + organic2-quiz.js + organic2-notes.js + organic2-past.js);
    /organic is the chooser between them (OrganicHub). */
-const CHEM_V = '20261202w';
+const CHEM_V = '20261202x';
 const CHEM_FILES = {
   med: ['medchem-data', 'medchem-quiz', 'medchem-notes', 'medchem-past', 'medchem-train'],
-  /* 2026-12-02: الكيمياء الطبية (2). medchem2-data.js = 179 drugs (3D conformers from PubChem). The 2D drawings are
-     not in it yet (no PubChem 2D SDFs in molecules/medchem2/2d), so the viewer shows the 3D model only. */
+  /* 2026-12-02: الكيمياء الطبية (2). medchem2-data.js = 180 drugs with their PubChem 2D drawings (molecules/medchem2/2d) and R/S.
+     176 of the 3D models were made by RDKit from those drawings (only 2D records were sent; the viewer says so for each one). */
   med2: ['medchem2-data', 'medchem2-quiz', 'medchem2-notes', 'medchem2-past'],
   org: ['organic-data', 'organic-quiz', 'organic-notes', 'organic-past', 'organic-train'],
   org2: ['organic2-data', 'organic2-quiz', 'organic2-notes', 'organic2-past', 'organic2-train']

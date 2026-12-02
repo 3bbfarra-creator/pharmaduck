@@ -715,6 +715,7 @@
     $('#pdmcLegend').innerHTML = Object.keys(M.counts).sort((a, b) => (a === 'C' ? -1 : b === 'C' ? 1 : a.localeCompare(b)))
       .map((s) => `<span class="pdmc-leg"><i style="background:${elOf(s)[0]}"></i>${elOf(s)[2]} <bdi dir="ltr">${esc(s)} × ${M.counts[s]}</bdi></span>`).join('');
     $('#pdmcCredit').innerHTML = m.d2 ? `هاد رسم ثنائي الأبعاد (مسطّح) من قاعدة PubChem، رقم المركب <bdi dir="ltr">CID ${m.cid}</bdi>، لأن PubChem ما عنده بنية 3D للجزيئات الكبيرة هيك.`
+      : m.gen ? `البنية ثلاثية الأبعاد محسوبة بالكمبيوتر (RDKit) من رسمة PubChem، رقم المركب <bdi dir="ltr">CID ${m.cid}</bdi>. موضع الذرات تقريبي، والشكل الحقيقي بيتغيّر في الجسم.`
       : `البنية ثلاثية الأبعاد (conformer) من قاعدة PubChem، رقم المركب <bdi dir="ltr">CID ${m.cid}</bdi>. موضع الذرات تقريبي ومحسوب بالكمبيوتر، والشكل الحقيقي بيتغيّر في الجسم.`;
   }
 

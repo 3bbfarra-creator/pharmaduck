@@ -818,6 +818,8 @@ def main():
             'b': [v for bd in bonds for v in bd],
             'p': org_parts(syms, bonds, ORG2) if ORG else parts(syms, bonds),
             **({'d2': 1} if info.get('d2') else {}),
+            # 2026-12-02: a 3D model made by RDKit from the PubChem 2D record (PubChem's own conformer was not sent): the viewer says so
+            **({'gen': 1} if 'RDKit' in open(path, encoding='utf-8').read(200).split('\n')[1] else {}),
             **({'rs': r_s} if (r_s := ([] if info.get('d2') else stereo(cid, syms, pts, bonds, d2.get(cid)))) else {}),
             **({'g': drawing(d2[cid], syms)} if cid in d2 and drawing(d2[cid], syms) else {}),
         })
