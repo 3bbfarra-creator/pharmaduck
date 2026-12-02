@@ -6,6 +6,8 @@
    حوّل الجزيء (multi-step synthesis, one reagent per step) · الآليات خطوة بخطوة (curly electron arrows, svg2d ea), also linked from
    the chapter notes (mechsFor). Medicinal page: مختبر SAR (penicillins and cephalosporins: oral? acid-stable? β-lactamase?
    Gram-ve? prodrug? generation? — the part that explains the answer lights up on the 2D drawing; plus a table of all of them).
+   2026-12-02, الطبية (2): the same SAR lab with its own properties (oral? COMT? CNS? selective? prodrug? agonist?) and its own
+   bridge questions (chem-bridge.js entries whose ms is 'med2').
    Compound names are shown in English (m.en / node en).
    Data: window.PD_<SUBJ>_TRAIN = { rs: [molecule ids for the R/S trainer], nodes, edges, probs, mechs, mols } (medchem-train.js;
    organic-train.js and organic2-train.js are made by scripts/pack-train.py), window.PD_CHEM_BRIDGE.
@@ -46,13 +48,14 @@
     const { SID, esc, md, shuffle } = X;
     if (!cssDone) { cssDone = true; const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); }
     const TR = X.G('TRAIN', {});
-    const BRIDGE = (SID !== 'med' && window.pdChemNoMed) ? [] : (window.PD_CHEM_BRIDGE || []).filter((b) => (SID === 'med' ? b.med : b.org && b.org.s === SID));   // no bridge to an unpublished الطبية
+    const isMed = SID.slice(0, 3) === 'med';   // 2026-12-02: two medicinal pages (med, med2); a bridge entry names its page in ms (default 'med')
+    const BRIDGE = (!isMed && window.pdChemNoMed) ? [] : (window.PD_CHEM_BRIDGE || []).filter((b) => (isMed ? (b.ms || 'med') === SID : b.org && b.org.s === SID));   // no bridge to an unpublished الطبية
     const keyOf = (q) => (q.bid ? 'b' + q.bid : 'p' + (q.src || 'a') + q.n);
     const qByKey = {};
     X.PAST.forEach((q) => { qByKey[keyOf(q)] = q; });
     const BQ = BRIDGE.map((b) => {   // the options are written with the right one first: mix them once per page load
       const ord = shuffle(b.o.map((_, i) => i));
-      return { ...b, o: ord.map((i) => b.o[i]), c: ord.indexOf(b.c), bid: b.id, n: b.id, ch: SID === 'med' ? b.med : b.org.ch, sl: [] };
+      return { ...b, o: ord.map((i) => b.o[i]), c: ord.indexOf(b.c), bid: b.id, n: b.id, ch: isMed ? b.med : b.org.ch, sl: [] };
     });
     BQ.forEach((q) => { qByKey[keyOf(q)] = q; });
     const chName = (id) => { const c = X.NOTES.find((x) => x.id === id); return c ? c.t : ((X.C.extraCh.find((x) => x[0] === id) || [])[1] || id); };
@@ -111,9 +114,9 @@
           ${EDGES.length ? card('rq', 'كواشف', 'شو الكاشف؟', 'بتشوف المادة الأولية والناتج، وبتختار الكاشف', ['8 أسئلة']) : ''}
           ${PROBS.length ? card('cv', 'تحضير', 'حوّل الجزيء', 'من جزيء لجزيء بأكثر من خطوة، كاشف لكل خطوة', [`${PROBS.length} مسألة`]) : ''}
           ${MECHS.length ? card('mc', 'آليات', 'الآليات خطوة بخطوة', 'أسهم الإلكترونات بكل خطوة، مع شرح قصير', [`${MECHS.length} آليات`]) : ''}
-          ${sarQs.length ? card('sar', 'SAR', 'مختبر SAR', 'البنسلينات والسيفالوسبورينات: شوف التركيب وجاوب، والجزء اللي بيفسّر الجواب بيضوى', [`${sarQs.length} سؤال`, `${SAR.drugs.length} دواء`]) : ''}
+          ${sarQs.length ? card('sar', 'SAR', 'مختبر SAR', `${SAR.fams.map((f) => en(f[1])).join(' و')}: شوف التركيب وجاوب، والجزء اللي بيفسّر الجواب بيضوى`, [`${sarQs.length} سؤال`, `${SAR.drugs.length} دواء`]) : ''}
           ${rsList.length ? card('rs', '3D', 'R أو S؟', 'لفّ الجزيء وحدد شكل المركز الكيرالي', [`${rsList.length} مركز كيرالي`]) : ''}
-          ${BQ.length ? card('br', 'ربط', SID === 'med' ? 'أسئلة الجسر' : 'أسئلة الجسر مع الطبية', SID === 'med' ? 'سؤال من الطبية جوابه من العضوية' : 'وين بتستخدم هالفصل بالكيمياء الطبية', [`${BQ.length} سؤال`]) : ''}
+          ${BQ.length ? card('br', 'ربط', isMed ? 'أسئلة الجسر' : 'أسئلة الجسر مع الطبية', isMed ? 'سؤال من الطبية جوابه من العضوية' : 'وين بتستخدم هالفصل بالكيمياء الطبية', [`${BQ.length} سؤال`]) : ''}
           ${ASK.length ? card('ask', 'للدكتور', 'اسأل الدكتور', 'الأسئلة اللي جوابها بحاجة تأكيد، جاهزة للنسخ', [`${ASK.length} سؤال`]) : ''}
         </div>`;
     }
@@ -143,7 +146,7 @@
       X.root.querySelectorAll('[data-tropt]').forEach((b) => { const j = +b.dataset.tropt; b.disabled = true; if (good.includes(j)) b.classList.add('ok'); else if (j === k) b.classList.add('no'); });
       if (ok) run.ok++; else run.wrong.push(q);
       mark(q, ok, run.kind === 'rev');
-      const link = q.bid ? X.goBox(SID === 'med' ? [{ s: q.org.s, ch: q.org.ch, l: q.org.l }] : [{ s: 'med', ch: q.med, l: q.medl }]) : '';
+      const link = q.bid ? X.goBox(isMed ? [{ s: q.org.s, ch: q.org.ch, l: q.org.l }] : [{ s: q.ms || 'med', ch: q.med, l: q.medl }]) : '';
       const fb = X.root.querySelector('#pdtrFb');
       fb.innerHTML = `<div class="pdmc-fb ${ok ? 'ok' : 'no'}"><h3>${ok ? 'صح! 👏' : 'مش هيك'}</h3><p>${md(q.why)}</p>
         ${q.chk ? `<div class="pdmc-chk"><b>بحاجة تأكيد:</b> ${esc(q.chk)}</div>` : ''}
