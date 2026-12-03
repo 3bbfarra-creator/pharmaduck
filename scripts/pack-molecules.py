@@ -73,13 +73,92 @@ def read_2d():
     return out
 
 
-def drawing(rec, syms):
-    """2D drawing data for the info card: xy of the heavy atoms (y up, centred), wedge bonds, charges."""
+def iso_map(el, adj_a, adj_b):
+    """Map every atom of graph A onto graph B (same elements, same connectivity), or None if they differ.
+
+    Backtracking over a BFS order, so each atom after the first already touches a mapped one and the
+    branching stays small. Molecules here are a few dozen heavy atoms, so this is instant.
+    """
+    n = len(el)
+    order, seen = [], set()
+    for s in range(n):
+        if s in seen:
+            continue
+        seen.add(s); q = [s]
+        while q:
+            v = q.pop(0); order.append(v)
+            for w in sorted(adj_a[v]):
+                if w not in seen:
+                    seen.add(w); q.append(w)
+    cand = {v: [u for u in range(n) if el[u] == el[v] and len(adj_b[u]) == len(adj_a[v])] for v in range(n)}
+    m, used = {}, set()
+
+    def bt(i):
+        if i == len(order):
+            return True
+        v = order[i]
+        for u in cand[v]:
+            if u in used:
+                continue
+            # every already-mapped atom must stay a neighbour, and a non-neighbour must stay one
+            if any((m[w] in adj_b[u]) != (w in adj_a[v]) for w in m):
+                continue
+            m[v] = u; used.add(u)
+            if bt(i + 1):
+                return True
+            del m[v]; used.discard(u)
+        return False
+
+    return m if bt(0) else None
+
+
+def drawing(rec, syms, bonds3d):
+    """2D drawing data for the info card: xy of the heavy atoms (y up, centred), wedge bonds, charges.
+
+    2026-12-03: PubChem does not always number a compound's 2D and 3D records the same way —
+    chlordiazepoxide (CID 2712) has two of its carbons swapped — and the drawing is made by putting
+    the 3D record's bonds on the 2D record's coordinates, so a swap used to send bonds straight across
+    the molecule. The two graphs are now matched up, and the coordinates follow the 3D numbering.
+    """
     atoms, bonds, chg = rec
     heavy = [a for a in atoms if a[2] != 'H']
     nh = len(heavy)
     if [a[2] for a in atoms[:nh]] != syms[:nh] or any(a[2] == 'H' for a in atoms[:nh]):
         return None
+    pairs2 = {(x, y) for x, y, _, _ in bonds if x < nh and y < nh}
+    pairs3 = {(min(a, b), max(a, b)) for a, b, _ in bonds3d if a < nh and b < nh}
+    if not pairs2 <= pairs3:   # the 3D record may hold extra bonds (the metal complexes), but no fewer
+        adj2 = [set() for _ in range(nh)]
+        adj3 = [set() for _ in range(nh)]
+        for x, y in pairs2:
+            adj2[x].add(y); adj2[y].add(x)
+        for x, y in pairs3:
+            adj3[x].add(y); adj3[y].add(x)
+        m = iso_map(syms[:nh], adj2, adj3)
+        if m is None:
+            return None
+        atoms = list(atoms)
+        for v, u in m.items():
+            atoms[u] = heavy[v]
+        heavy = atoms[:nh]
+        bonds = [(m.get(x, x), m.get(y, y), o, st) for x, y, o, st in bonds]
+        chg = [(m.get(i, i), c) for i, c in chg]
+    extra = pairs3 - {(min(x, y), max(x, y)) for x, y, _, _ in bonds if x < nh and y < nh}
+    if extra:
+        # 2026-12-03: cisplatin and the other platinum drugs — PubChem's drawing has the metal as a
+        # free ion sitting to one side, because Pt–N and Pt–O are dative bonds it does not draw. This
+        # pipeline does bond them, so the metal is moved to the middle of the atoms it binds.
+        hit = {}
+        for a, b in extra:
+            hit[a] = hit.get(a, 0) + 1
+            hit[b] = hit.get(b, 0) + 1
+        met = max(hit, key=hit.get)
+        don = [b if a == met else a for a, b in extra if met in (a, b)]
+        atoms = list(atoms)
+        atoms[met] = (sum(atoms[d][0] for d in don) / len(don),
+                      sum(atoms[d][1] for d in don) / len(don), atoms[met][2])
+        heavy = atoms[:nh]
+        bonds = list(bonds) + [(a, b, 1, 0) for a, b in extra]
     hb = [(x, y) for x, y, _, _ in bonds if x < nh and y < nh]
     k = 1.0 / (sum(math.dist(atoms[x][:2], atoms[y][:2]) for x, y in hb) / len(hb)) if hb else 1.0   # bond length = 1 (methane: one atom)
     cx = sum(a[0] for a in heavy) / nh; cy = sum(a[1] for a in heavy) / nh
@@ -786,9 +865,15 @@ def stereo(cid, syms, pts, bonds, g2, rac=False):
 
 
 def main():
-    if MED2 or MED3:   # 2026-12-03: الطبية (3) uses the same RDKit part finder as الطبية (2)
+    if MED2 or MED3:
         global med2_parts
-        from med2_parts import parts as med2_parts
+        # 2026-12-03: الطبية (3) has its own patterns — it is about ring systems (the benzodiazepine,
+        # the barbiturate, the hydantoin, the nucleoside, the platinum centre), not the side chains
+        # الطبية (2) turns on — so it gets its own finder.
+        if MED3:
+            from med3_parts import parts as med2_parts
+        else:
+            from med2_parts import parts as med2_parts
     meta = json.load(open(os.path.join(SRC, 'meta.json'), encoding='utf-8'))
     d2 = read_2d()
     no2d = []
@@ -832,7 +917,7 @@ def main():
             # 2026-12-02: a 3D model made by RDKit from the PubChem 2D record (PubChem's own conformer was not sent): the viewer says so
             **({'gen': 1} if 'RDKit' in open(path, encoding='utf-8').read(200).split('\n')[1] else {}),
             **({'rs': r_s} if (r_s := ([] if info.get('d2') else stereo(cid, syms, pts, bonds, d2.get(cid), bool(info.get('rac'))))) else {}),
-            **({'g': drawing(d2[cid], syms)} if cid in d2 and drawing(d2[cid], syms) else {}),
+            **({'g': g2} if cid in d2 and (g2 := drawing(d2[cid], syms, bonds)) else {}),
         })
     no2d = [m['en'] for m in mols if 'g' not in m]
     if no2d:

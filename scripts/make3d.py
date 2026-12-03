@@ -16,7 +16,9 @@ Writes <cid>.sdf with 3D coordinates and a PUBCHEM_COMPOUND_CID tag, so pack-mol
 any PubChem file. The file also carries a PD_SOURCE tag saying the coordinates are computed, not PubChem's.
 """
 import sys, os
-from rdkit import Chem, RDLogger
+from rdkit import Chem
+from rdkit import RDLogger
+from rdkit.Geometry import Point3D
 from rdkit.Chem import AllChem
 
 RDLogger.DisableLog('rdApp.*')
@@ -58,16 +60,32 @@ def connect_metal(mol):
             best = pick[:2]
         donors += best[:2]
     donors = donors[:4]
+    # 2026-12-03: PubChem writes these as separate ions — a bare Pt(2+) beside azanide [NH2-] and, for
+    # the chelates, the free diacid. Drawing a bond to the metal has to fix that bookkeeping too, or the
+    # picture comes out with a trivalent O-H bonded to platinum and a minus on every nitrogen. The
+    # hydrogens are real atoms in these files, so they are added and removed as atoms: the nitrogen
+    # takes back the proton it is written as having lost (NH2- becomes the NH3 of an ammine, the ring
+    # NH- becomes NH2), and the carboxyl oxygen gives up the one it is written as keeping.
+    drop = []
     for d in donors:
         if em.GetBondBetweenAtoms(m, d) is None:
             em.AddBond(m, d, Chem.BondType.SINGLE)
         a = em.GetAtomWithIdx(d)
+        if a.GetFormalCharge() < 0 and a.GetSymbol() == 'N':
+            h = em.AddAtom(Chem.Atom(1))
+            em.AddBond(d, h, Chem.BondType.SINGLE)
+        elif a.GetSymbol() == 'O':
+            drop += [nb.GetIdx() for nb in a.GetNeighbors() if nb.GetSymbol() == 'H'][:1]
         a.SetFormalCharge(0)
     em.GetAtomWithIdx(m).SetFormalCharge(0)
+    for i in sorted(drop, reverse=True):
+        em.RemoveAtom(i)
     out = em.GetMol()
-    # the hydrogens are already drawn in these PubChem files, so no atom may gain more
+    # the hydrogens are already drawn in these PubChem files, so no atom may gain more beyond the
+    # proton the donor nitrogens were just given back
     for a in out.GetAtoms():
-        a.SetNoImplicit(True)
+        if not a.GetNoImplicit():
+            a.SetNoImplicit(True)
     out.UpdatePropertyCache(strict=False)
     Chem.SanitizeMol(out, Chem.SanitizeFlags.SANITIZE_ALL ^ Chem.SanitizeFlags.SANITIZE_PROPERTIES
                      ^ Chem.SanitizeFlags.SANITIZE_KEKULIZE, catchErrors=True)
@@ -106,6 +124,36 @@ def square_planar(mol):
     ff.Minimize(maxIts=4000)
 
 
+def stereo_ok(mol, ref_rs):
+    """Make the model's R/S agree with the drawing, or say why it cannot.
+
+    The embedding does not always keep the drawing's R/S (oxaliplatin came out as the (1S,2S)
+    enantiomer instead of (1R,2R)). A molecule and its mirror image differ only by a reflection, so
+    when every centre is inverted the model is flipped through the z = 0 plane. A model with only
+    some centres inverted is a different diastereomer, which no reflection fixes — that attempt is
+    rejected and the caller tries another seed.
+    """
+    want = dict(ref_rs)
+    if not want:
+        return None
+    def labels():
+        probe = Chem.Mol(mol)
+        Chem.AssignStereochemistryFrom3D(probe)
+        return dict(Chem.FindMolChiralCenters(probe, useLegacyImplementation=False))
+    got = labels()
+    shared = [i for i in want if i in got]
+    if not shared:
+        return None
+    if all(got[i] != want[i] for i in shared):
+        conf = mol.GetConformer()
+        for i in range(mol.GetNumAtoms()):
+            q = conf.GetAtomPosition(i)
+            conf.SetAtomPosition(i, Point3D(q.x, q.y, -q.z))
+        got = labels()
+    bad = [i for i in shared if got.get(i) != want[i]]
+    return f'R/S does not match the drawing at atom(s) {bad}' if bad else None
+
+
 def build(path, cid):
     mol = Chem.MolFromMolFile(path, removeHs=False, sanitize=False)
     if mol is None:
@@ -114,24 +162,46 @@ def build(path, cid):
         Chem.SanitizeMol(mol)
     except Exception:
         Chem.SanitizeMol(mol, Chem.SanitizeFlags.SANITIZE_ALL ^ Chem.SanitizeFlags.SANITIZE_PROPERTIES)
+    # 2026-12-03: read R/S off the drawing's wedges BEFORE anything else touches the molecule, or
+    # oxaliplatin's (1R,2R)-cyclohexanediamine comes back out of the embedding as the wrong isomer
+    Chem.AssignChiralTypesFromBondDirs(mol)
+    Chem.AssignStereochemistryFrom3D(mol) if mol.GetConformer().Is3D() else Chem.AssignStereochemistry(
+        mol, cleanIt=True, force=True)
+    tags = {a.GetIdx(): a.GetChiralTag() for a in mol.GetAtoms() if a.GetChiralTag() != Chem.ChiralType.CHI_UNSPECIFIED}
+    ref_rs = Chem.FindMolChiralCenters(mol, useLegacyImplementation=False)   # the R/S the drawing states
     mol, is_metal = connect_metal(mol)
+    for i, t in tags.items():
+        mol.GetAtomWithIdx(i).SetChiralTag(t)
     mol = Chem.AddHs(mol, addCoords=True)
-    ps = AllChem.ETKDGv3()
-    ps.randomSeed = 20261203          # same input gives the same model every run
-    ps.useRandomCoords = is_metal     # a metal centre needs a random start to converge
-    if AllChem.EmbedMolecule(mol, ps) != 0:
-        ps.useRandomCoords = True
+    # 2026-12-03: the seeds are fixed, so the same input gives the same model every run. Several are
+    # tried because a metal centre sometimes converges on one seed and not another, and because the
+    # embedding can land on a diastereomer — the R/S check below decides which attempt is kept.
+    base, err = Chem.Mol(mol), 'embedding failed'
+    for seed in (20261203, 7, 101, 20260609, 4242):
+        mol = Chem.Mol(base)
+        ps = AllChem.ETKDGv3()
+        ps.randomSeed = seed
+        ps.useRandomCoords = is_metal     # a metal centre needs a random start to converge
+        ps.enforceChirality = True
         if AllChem.EmbedMolecule(mol, ps) != 0:
-            return None, 'embedding failed'
-    try:
-        if is_metal:
-            square_planar(mol)
-        elif AllChem.MMFFHasAllMoleculeParams(mol):
-            AllChem.MMFFOptimizeMolecule(mol, maxIters=2000)
-        else:
-            AllChem.UFFOptimizeMolecule(mol, maxIters=2000)
-    except Exception as e:
-        return None, 'minimisation failed: ' + str(e)
+            ps.useRandomCoords = True
+            if AllChem.EmbedMolecule(mol, ps) != 0:
+                continue
+        try:
+            if is_metal:
+                square_planar(mol)
+            elif AllChem.MMFFHasAllMoleculeParams(mol):
+                AllChem.MMFFOptimizeMolecule(mol, maxIters=2000)
+            else:
+                AllChem.UFFOptimizeMolecule(mol, maxIters=2000)
+        except Exception as e:
+            err = 'minimisation failed: ' + str(e)
+            continue
+        err = stereo_ok(mol, ref_rs)
+        if err is None:
+            break
+    if err is not None:
+        return None, err
     mol.SetProp('_Name', str(cid))
     mol.SetProp('PUBCHEM_COMPOUND_CID', str(cid))
     mol.SetProp('PD_SOURCE', 'RDKit ETKDGv3 + force field from the PubChem 2D record (PubChem has no 3D conformer for this compound)')
@@ -145,7 +215,7 @@ def v2000(mol, cid):
     valence model), so the block is written here instead. Only atoms, bonds and charges are needed.
     """
     conf = mol.GetConformer()
-    lines = [str(cid), '  PharmaDuck  3D', '',
+    lines = [str(cid), '  PharmaDuck'.ljust(20) + '3D', '',
              f'{mol.GetNumAtoms():3d}{mol.GetNumBonds():3d}  0  0  0  0  0  0  0  0999 V2000']
     for a in mol.GetAtoms():
         p = conf.GetAtomPosition(a.GetIdx())

@@ -72,13 +72,14 @@ for k, (q, _) in PAT.items():
     assert q is not None, k
 
 
-def parts(path):
+def match(path, patterns):
+    """Run a table of compiled SMARTS over one SDF file. Shared with scripts/med3_parts.py (2026-12-03)."""
     m = Chem.MolFromMolFile(path, removeHs=False, sanitize=True)
     if m is None:
         return {}
     rings = [set(r) for r in m.GetRingInfo().AtomRings()]
     out = {}
-    for k, (q, keep) in PAT.items():
+    for k, (q, keep) in patterns.items():
         groups = []
         for hit in m.GetSubstructMatches(q):
             if keep == 'ring':
@@ -96,6 +97,11 @@ def parts(path):
                 groups = [x for x in groups if not set(x) <= set(g)] + [g]
         if groups:
             out[k] = groups
+    return out
+
+
+def parts(path):
+    out = match(path, PAT)
     # one pattern implies another: keep only the more specific part
     if 'catechol' in out:
         out.pop('resorcinol', None)
