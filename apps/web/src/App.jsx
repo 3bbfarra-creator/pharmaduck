@@ -371,6 +371,57 @@ const PathoPage = () => {
   );
 };
 
+/* الفيزيولوجيا المرضية (2026-12-03): سبع ألعاب بتختبر سلسلة السبب والنتيجة (public/challenge/pathophys.js) مع بياناتها
+   (pathophys-data.js، من شرائح BPHD 4327، تمان محاضرات). مخفيّة عن الموقع المنشور لحد ما تخلص (SHOW_PHYS). */
+const PHYS_V = '20261203';
+let physLoading = null;
+const loadPhys = () => {
+  if (window.pdPhys) return Promise.resolve(window.pdPhys);
+  if (!physLoading) {
+    physLoading = loadScript(`/challenge/pathophys-data.js?v=${PHYS_V}`)
+      .then(() => loadScript(`/challenge/pathophys.js?v=${PHYS_V}`))
+      .then(() => window.pdPhys)
+      .catch((e) => { physLoading = null; throw e; });
+  }
+  return physLoading;
+};
+
+const PhysPage = () => {
+  const { t } = useLanguage();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    window.pdPhysOnClose = () => { if (alive) navigate('/challenges'); };
+    const q = new URLSearchParams(location.search);
+    loadPhys().then((m) => { if (alive && m) m.open({ g: q.get('g') || '' }); })
+      .catch(() => { if (alive) setFailed(true); });
+    return () => { alive = false; window.pdPhysOnClose = null; if (window.pdPhys) window.pdPhys.close(); };
+  }, [location.search]);
+  return (
+    <>
+      <Helmet><title>{t('pd.phys.title') + ' | ' + t('home.mainTitle')}</title></Helmet>
+      <div className="min-h-[70vh] pt-28 pb-16 flex flex-col items-center justify-center gap-5 text-center px-4">
+        {failed ? (
+          <>
+            <p className="text-lg text-muted-foreground">{t('pd.challenge.failed')}</p>
+            <div className="flex gap-3">
+              <button className="px-5 py-2.5 rounded-full bg-primary text-primary-foreground font-bold" onClick={() => window.location.reload()}>{t('common.retry')}</button>
+              <button className="px-5 py-2.5 rounded-full border border-border" onClick={() => navigate('/challenges')}>{t('pd.anat.all')}</button>
+            </div>
+          </>
+        ) : (
+          <>
+            <Loader2 className="w-10 h-10 text-primary animate-spin" />
+            <p className="text-muted-foreground">{t('pd.phys.loading')}</p>
+          </>
+        )}
+      </div>
+    </>
+  );
+};
+
 /* الكيمياء الدوائية (2026-12-01): 3D molecule viewer on a plain canvas (public/challenge/medchem.js) with its data (medchem-data.js,
    made by scripts/pack-molecules.py from PubChem SDF files). */
 /* 2026-12-01: medchem.js is one engine for both chemistry pages (window.pdChem.get('med' | 'org')); each page loads its own
@@ -419,6 +470,8 @@ const warmPics = (key, list) => {
    its card is hidden, /medchem goes to /challenges, and the organic pages show no links to it (window.pdChemNoMed, read by medchem.js
    and chem-train.js). To publish it: make SHOW_MED true. */
 const SHOW_MED = import.meta.env.DEV || import.meta.env.VITE_TEST_SITE === '1';
+/* 2026-12-03: الفيزيولوجيا المرضية لسا تحت البناء — بنك الأسئلة والملخّصات ما خلصوا */
+const SHOW_PHYS = SHOW_MED;
 if (typeof window !== 'undefined') window.pdChemNoMed = !SHOW_MED;
 const CHEM_PAGES = {
   /* 2026-12-02: الكيمياء الطبية is two pages as well, /medchem/1 and /medchem/2; /medchem is the chooser (MedchemHub) */
@@ -1134,6 +1187,7 @@ function App() {
               <Route path="/research" element={<ResearchPage />} />
               <Route path="/micro" element={<MicroPage />} />
               <Route path="/pathology" element={<PathoPage />} />
+              {SHOW_PHYS && <Route path="/pathophys" element={<PhysPage />} />}
               <Route path="/medchem" element={SHOW_MED ? <MedchemHub /> : <Navigate to="/challenges" replace />} />
               <Route path="/medchem/1" element={SHOW_MED ? <MedchemPage /> : <Navigate to="/challenges" replace />} />
               <Route path="/medchem/2" element={SHOW_MED ? <Medchem2Page /> : <Navigate to="/challenges" replace />} />
