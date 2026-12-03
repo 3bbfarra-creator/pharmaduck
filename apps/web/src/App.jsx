@@ -526,21 +526,37 @@ const MINI_DATA = {
   rush: ['ddi-data', 'ddi-data-2', 'rush-data', 'rush-style', 'rush-shop', 'rush-sci-data', 'rush-pro-data', 'rush-pro-data-2', 'rush-guide-data', 'rush-dose-data', 'rush-pro', 'rush-intro', 'rush-extra-style', 'rush-extra'],   // the pharmacy uses the interaction pairs too; rush-guide-data (2026-11-28) = the drug guide's brands for «الصيدلي الجامد»
 };
 const miniFiles = {};   // a data file shared by two games loads once
+/* 2026-12-03: a file that never answers (a stuck service worker) used to leave the page spinning for ever, with no way
+   to tell what went wrong. Now every file is tracked, the whole load gives up after MINI_TIMEOUT, and the page says which
+   file did not arrive, so the message is something the player can report. */
+const MINI_TIMEOUT = 20000;
 const loadMini = (id) => {
   if (window.pdMini && window.pdMini[id]) return Promise.resolve(window.pdMini[id]);
   if (!miniLoading[id]) {
-    const v = '20261128';
-    const files = MINI_DATA[id] || [`${id}-data`];
-    // every file downloads at the same time (not one after another); async=false still runs them in this order, the game last
-    miniLoading[id] = Promise.all(files.map((f) => miniFiles[f] || (miniFiles[f] = loadScript(`/games/${f}.js?v=${v}`).catch((e) => { miniFiles[f] = null; throw e; })))
-      .concat(loadScript(`/games/${id}.js?v=${v}`)))
-      .then(() => window.pdMini[id]).catch((e) => { miniLoading[id] = null; throw e; });
+    const v = '20261203';   // bumped 2026-12-03 so every player gets fresh game files
+    const files = (MINI_DATA[id] || [`${id}-data`]).concat(id);   // the game's own file loads last
+    const state = files.map((f) => ({ f, ok: false }));
+    // every file downloads at the same time (not one after another); async=false still runs them in this order
+    const all = files.map((f, i) => {
+      const shared = f !== id;
+      let p = shared && miniFiles[f];
+      if (!p) {
+        p = loadScript(`/games/${f}.js?v=${v}`).catch((e) => { if (shared) miniFiles[f] = null; throw e; });
+        if (shared) miniFiles[f] = p;
+      }
+      return p.then((r) => { state[i].ok = true; return r; });
+    });
+    const late = () => state.filter((x) => !x.ok).map((x) => x.f + '.js').join('، ') || '—';
+    const stuck = new Promise((_, reject) => setTimeout(() => reject(new Error('ما وصل: ' + late())), MINI_TIMEOUT));
+    miniLoading[id] = Promise.race([Promise.all(all), stuck])
+      .then(() => (window.pdMini || {})[id] || Promise.reject(new Error(`نزلت الملفات بس ${id}.js ما سجّل اللعبة`)))
+      .catch((e) => { miniLoading[id] = null; throw e; });
   }
   return miniLoading[id];
 };
 const MiniGamePage = ({ id }) => {
   const navigate = useNavigate();
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState(null);
   useEffect(() => {
     let alive = true;
     // game-only mode (src/lib/power.js): while the game is open everything behind it stops and the page under it is hidden
@@ -548,7 +564,7 @@ const MiniGamePage = ({ id }) => {
       if (!alive || !g) return;
       g.open({ onClose: () => navigate('/games') });
       window.pdPause = true; document.body.classList.add('pdm-lock');
-    }).catch(() => { if (alive) setFailed(true); });
+    }).catch((e) => { if (alive) setFailed((e && e.message) || 'خطأ'); });
     return () => {
       alive = false; if (window.pdMini && window.pdMini[id]) window.pdMini[id].close();
       window.pdPause = false; document.body.classList.remove('pdm-lock');
@@ -556,7 +572,13 @@ const MiniGamePage = ({ id }) => {
   }, [id, navigate]);
   return (
     <div className="pd pd-page" style={{ minHeight: '60vh', display: 'grid', placeItems: 'center', textAlign: 'center' }}>
-      {failed ? <p>ما قدرنا نفتح اللعبة. افتح الموقع مرة وإنت متصل بالنت، وبعدها بتشتغل بدون نت.</p> : <Loader2 className="w-10 h-10 text-primary animate-spin" />}
+      {failed ? (
+        <div style={{ maxWidth: 440, padding: 16 }}>
+          <p>ما قدرنا نفتح اللعبة. افتح الموقع مرة وإنت متصل بالنت، وبعدها بتشتغل بدون نت.</p>
+          <p style={{ marginTop: 10, fontSize: 12, opacity: 0.75, direction: 'ltr', wordBreak: 'break-word' }}>{id}: {failed}</p>
+          <button type="button" onClick={() => window.location.reload()} style={{ marginTop: 12, padding: '8px 18px', borderRadius: 12, border: '1px solid rgba(110,231,183,.35)', background: 'rgba(52,211,153,.14)', color: 'inherit', cursor: 'pointer' }}>جرّب كمان مرة</button>
+        </div>
+      ) : <Loader2 className="w-10 h-10 text-primary animate-spin" />}
     </div>
   );
 };
