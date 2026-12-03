@@ -2,7 +2,7 @@
 // (2026-11-29) A signed-in device also sends its account token: its row then shows the account's name (with ✓) and
 // picture, from lb_names. Scores are never changed by this.
 //   POST /lb/submit {id, name, gender, md:{score, stage, char}, ph:{texts, clicks, ach, rare}} → {ok}
-//   POST /lb/top    {board: 'md'|'texts'|'clicks'|'ach', period: 'week'|'all', id}       → {rows, me, total, weekEnds}
+//   POST /lb/top    {board: 'md'|'texts'|'clicks'|'ach', period: 'week'|'all', id, offset?} → {rows, me, total, offset, weekEnds}
 // The site sends absolute values (what the device already has), so sending again is harmless and offline play is
 // counted the next time the device is online. Ids never leave the server.
 
@@ -111,8 +111,10 @@ export async function lbTop(body, env, now) {
   const val = body.period === 'week' ? `(CASE WHEN week = ${week} THEN ${gain} ELSE 0 END)` : b.col;
   const extra = 'name, gender, md_stage, md_char, ph_rare';
   // an account's name and picture replace the device's name (lb_names)
+  // 2026-12-03: «اعرض أكثر» on the page asks for the next 20 with `offset` (a multiple of 20, at most 980)
+  const offset = Math.min(980, Math.max(0, Math.floor((Number(body.offset) || 0) / 20) * 20));
   const top = await env.DB.prepare(`SELECT p.id, COALESCE(n.name, p.name) AS name, p.gender, p.md_stage, p.md_char, p.ph_rare, n.avatar AS avatar, n.id IS NOT NULL AS acct, ${val} AS v
-    FROM lb_players p LEFT JOIN lb_names n ON n.id = p.id WHERE ${val} > 0 ORDER BY v DESC, p.updated ASC LIMIT 20`).all();
+    FROM lb_players p LEFT JOIN lb_names n ON n.id = p.id WHERE ${val} > 0 ORDER BY v DESC, p.updated ASC LIMIT 20 OFFSET ?`).bind(offset).all();
   const total = await env.DB.prepare(`SELECT COUNT(*) AS c FROM lb_players WHERE ${val} > 0`).first();
   let me = null;
   if (/^[a-z0-9]{16,40}$/.test(id)) {
@@ -123,5 +125,5 @@ export async function lbTop(body, env, now) {
     }
   }
   const rows = (top.results || []).map((r) => ({ name: r.name, gender: r.gender, v: r.v, stage: r.md_stage, char: r.md_char, rare: r.ph_rare, me: r.id === id, avatar: r.avatar || '', acct: !!r.acct }));
-  return [200, { rows, me, total: (total && total.c) || 0, weekEnds: weekEnd(week) }];
+  return [200, { rows, me, total: (total && total.c) || 0, offset, weekEnds: weekEnd(week) }];
 }

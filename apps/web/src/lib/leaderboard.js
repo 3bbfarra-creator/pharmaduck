@@ -94,9 +94,10 @@ export async function submitScores(charLabel, force = false) {
   } catch { /* offline: the next visit sends it */ }
 }
 
-export async function fetchBoard(board, period) {
+// offset (2026-12-03): «اعرض أكثر» asks for the next 20 (0, 20, 40 …)
+export async function fetchBoard(board, period, offset = 0) {
   if (!URL_BASE) throw new Error('off');
-  const r = await fetch(`${URL_BASE}/lb/top`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ board, period, id: deviceId(), token: authToken() || undefined }) });
+  const r = await fetch(`${URL_BASE}/lb/top`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ board, period, offset: offset || undefined, id: deviceId(), token: authToken() || undefined }) });
   if (!r.ok) throw new Error('lb ' + r.status);
   return r.json();
 }
