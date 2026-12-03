@@ -786,7 +786,7 @@ def stereo(cid, syms, pts, bonds, g2, rac=False):
 
 
 def main():
-    if MED2:
+    if MED2 or MED3:   # 2026-12-03: الطبية (3) uses the same RDKit part finder as الطبية (2)
         global med2_parts
         from med2_parts import parts as med2_parts
     meta = json.load(open(os.path.join(SRC, 'meta.json'), encoding='utf-8'))

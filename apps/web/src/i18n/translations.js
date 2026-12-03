@@ -169,7 +169,7 @@ export const translations = {
         pick: 'اختار الجزء',
         p1: 'الجزء الأول', p1sub: 'السلفا، البنسلينات، السيفالوسبورينات، الكينولونات، السل ومضادات حيوية تانية · 119 دواء 3D · 160 سؤال سابق',
         p2: 'الجزء الثاني', p2sub: 'الأدرينالية، الكولينية، الهستامين ومضاداته، الأفيونيات والـ NSAIDs · 180 دواء 3D · 153 سؤال سابق',
-        p3: 'الجزء الثالث', p3sub: 'مثبطات الجهاز العصبي، مضادات الذهان والتشنّج، المنبّهات، مضادات الفيروسات والأورام · 172 سؤال'
+        p3: 'الجزء الثالث', p3sub: 'مثبطات الجهاز العصبي، مضادات الذهان والتشنّج، المنبّهات، مضادات الفيروسات والأورام · 140 دواء 3D · 172 سؤال'
       },
       med1: { title: 'الكيمياء الطبية (1)', loading: 'جاري تحميل الكيمياء الطبية (1)…' },
       med2: { title: 'الكيمياء الطبية (2)', loading: 'جاري تحميل الكيمياء الطبية (2)…' },
@@ -422,7 +422,7 @@ export const translations = {
         pick: 'Choose a part',
         p1: 'Part 1', p1sub: 'Sulfonamides, penicillins, cephalosporins, quinolones, TB drugs and other antibiotics · 119 drugs in 3D · 160 past questions',
         p2: 'Part 2', p2sub: 'Adrenergic, cholinergic, histamine and antihistamines, opioids and NSAIDs · 180 drugs in 3D · 153 past questions',
-        p3: 'Part 3', p3sub: 'CNS depressants, antipsychotics, anticonvulsants, stimulants, antivirals and antineoplastics · 172 questions'
+        p3: 'Part 3', p3sub: 'CNS depressants, antipsychotics, anticonvulsants, stimulants, antivirals and antineoplastics · 140 drugs in 3D · 172 questions'
       },
       med1: { title: 'Medicinal Chemistry (1)', loading: 'Loading Medicinal Chemistry (1)…' },
       med2: { title: 'Medicinal Chemistry (2)', loading: 'Loading Medicinal Chemistry (2)…' },
