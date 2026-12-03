@@ -7,7 +7,7 @@
    unregisters itself and reloads the page, so the site behaves as if this file never existed.
    (One visitor can also open https://pharmaduck.com/?nosw to remove it from their own browser.) */
 const KILL = false;
-const VERSION = 'v60';   // v60 (2026-12-03): الفيزيولوجيا المرضية — شرح الشرائح (pathophys-notes.js) وخريطة الجسم المصحّحة
+const VERSION = 'v61';   // v61 (2026-12-03): تصحيحات لغوية بالكيمياء الطبية (ذراع الخردل ← مجموعة الكلورو إيثيل، الحاجز الدموي الدماغي) · v60 (2026-12-03): الفيزيولوجيا المرضية — شرح الشرائح (pathophys-notes.js) وخريطة الجسم المصحّحة · v59 (2026-12-03): نسخة محفوظة بدون ?v= (من التحميل المسبق) ما عادت تنعرض كأنها الجديدة — صفحة العضوية كانت تنفتح بالشكل القديم · v58 (2026-12-03): تحدي الصيدلانيات — الجزء 2 (/pharmaceutics/1 و /2؛ ceutics2.js, ceutics2-data.js, ceutics2-lab.js)
 
 const PAGES = `pd-pages-${VERSION}`;
 const ASSETS = `pd-assets-${VERSION}`;
