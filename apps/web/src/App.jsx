@@ -371,42 +371,47 @@ const PathoPage = () => {
   );
 };
 
-/* الصيدلانيات (1) · Pharmaceutics I (2026-12-03): a copy of the pathology engine (public/challenge/ceutics.js) with its data
-   (ceutics-data.js: the course slides and six past exams) and the «المختبر» games (ceutics-lab.js, loaded before the engine).
+/* تحدي الصيدلانيات (2026-12-03): two parts on the same engine design, each a copy of the pathology engine with its own data
+   and «تدريبات» games: part 1 = ceutics-data.js + ceutics-lab.js + ceutics.js (window.pdCeu), part 2 = ceutics2-data.js +
+   ceutics2-lab.js + ceutics2.js (window.pdCeu2). /pharmaceutics is the chooser (ChemHub), /pharmaceutics/1 and /2 the parts.
    Tabs: ?tab=play (stages), ?tab=quiz (past questions), ?tab=lab (games). Test site only until the owner says publish (SHOW_CEU). */
-const CEU_V = '20261203b';
-let ceuLoading = null;
-const loadCeutics = () => {
-  if (window.pdCeu) return Promise.resolve(window.pdCeu);
-  if (!ceuLoading) {
-    ceuLoading = loadScript(`/challenge/ceutics-data.js?v=${CEU_V}`)
-      .then(() => loadScript(`/challenge/ceutics-lab.js?v=${CEU_V}`))
-      .then(() => loadScript(`/challenge/ceutics.js?v=${CEU_V}`))
-      .then(() => window.pdCeu)
-      .catch((e) => { ceuLoading = null; throw e; });
+const CEU_V = '20261203c';
+const CEU_PARTS = {
+  1: { files: ['ceutics-data', 'ceutics-lab', 'ceutics'], g: 'pdCeu', hook: 'pdCeuOnClose', tk: 'pd.ceu.p1' },
+  2: { files: ['ceutics2-data', 'ceutics2-lab', 'ceutics2'], g: 'pdCeu2', hook: 'pdCeu2OnClose', tk: 'pd.ceu.p2' }
+};
+const ceuLoading = {};
+const loadCeutics = (part) => {
+  const cfg = CEU_PARTS[part];
+  if (window[cfg.g]) return Promise.resolve(window[cfg.g]);
+  if (!ceuLoading[part]) {
+    ceuLoading[part] = cfg.files.reduce((pr, f) => pr.then(() => loadScript(`/challenge/${f}.js?v=${CEU_V}`)), Promise.resolve())
+      .then(() => window[cfg.g])
+      .catch((e) => { ceuLoading[part] = null; throw e; });
   }
-  return ceuLoading;
+  return ceuLoading[part];
 };
 
-const CeuticsPage = () => {
+const CeuticsPage = ({ part }) => {
   const { t } = useLanguage();
   const navigate = useNavigate();
   const location = useLocation();
   const [failed, setFailed] = useState(false);
+  const cfg = CEU_PARTS[part];
   useEffect(() => {
     let alive = true;
-    window.pdCeuOnClose = () => { if (alive) navigate('/challenges'); };
+    window[cfg.hook] = () => { if (alive) navigate('/pharmaceutics'); };
     const q = new URLSearchParams(location.search);
     const play = (q.get('play') || '').split('.');
     const tab = q.get('tab');
-    loadCeutics().then((m) => {
+    loadCeutics(part).then((m) => {
       if (alive && m) m.open({ tab: tab === 'quiz' || tab === 'lab' ? tab : 'play', play: play.length === 2 ? play : undefined });
     }).catch(() => { if (alive) setFailed(true); });
-    return () => { alive = false; window.pdCeuOnClose = null; if (window.pdCeu) window.pdCeu.close(); };
-  }, [location.search]);
+    return () => { alive = false; window[cfg.hook] = null; if (window[cfg.g]) window[cfg.g].close(); };
+  }, [location.search, part]);
   return (
     <>
-      <Helmet><title>{t('pd.ceu.title') + ' | ' + t('home.mainTitle')}</title></Helmet>
+      <Helmet><title>{t('pd.ceu.title') + ' · ' + t(cfg.tk) + ' | ' + t('home.mainTitle')}</title></Helmet>
       <div className="min-h-[70vh] pt-28 pb-16 flex flex-col items-center justify-center gap-5 text-center px-4">
         {failed ? (
           <>
@@ -634,6 +639,7 @@ const ChemHub = ({ base, tk, n = 2 }) => {
 };
 const OrganicHub = () => <ChemHub base="/organic" tk="pd.org" />;
 const MedchemHub = () => <ChemHub base="/medchem" tk="pd.med" n={3} />;
+const CeuticsHub = () => <ChemHub base="/pharmaceutics" tk="pd.ceu" />;
 
 /* Mini games (2026-11-19): each lives in /public/games/<id>.js with its data in /games/<id>-data.js,
    opens as a full-screen layer and works offline (sw.js keeps the files). */
@@ -759,6 +765,7 @@ const ChallengesPage = () => {
   const { t, language } = useLanguage();
   const navigate = useNavigate();
   const en = language === 'en';
+  const [hubCat, setHubCat] = useState(() => { try { return localStorage.getItem('pd_hub_cat') || 'all'; } catch (e) { return 'all'; } });
   const aHub = readHub('pdq_hub'), pHub = readHub('pdg_hub'), bHub = readHub('pdb_hub'), rHub = readHub('pdr_hub'), mHub = readHub('pdm_hub'), tHub = readHub('pdp_hub');
   const anat = (c) => {
     const co = aHub && aHub.courses && aHub.courses[c];
@@ -799,13 +806,18 @@ const ChallengesPage = () => {
     return { s: co.s, max: co.max, next: co.next, cont: co.next ? () => navigate(`/pathology?play=${co.next.ch}.${co.next.l}`) : null, map: () => navigate('/pathology'), mapLabel: t('pd.hub.map') };
   })();
   const tRank = tHub && tHub.xp ? `${tHub.ric || ''} ${tHub.rank || ''} · ${tHub.xp} XP` : null;
-  const uHub = readHub('pdu_hub');
+  // تحدي الصيدلانيات: the two parts' stars added together; «كمّل» opens the part that was played last
+  const uHubs = [[1, readHub('pdu_hub'), 'ceu'], [2, readHub('pdu2_hub'), 'ceu2']].map(([n, h, c]) => ({ n, h, co: h && h.courses && h.courses[c] }));
   const ceutics = (() => {
-    const co = uHub && uHub.courses && uHub.courses.ceu;
-    if (!co || !co.s) return null;
-    return { s: co.s, max: co.max, next: co.next, cont: co.next ? () => navigate(`/pharmaceutics?play=${co.next.ch}.${co.next.l}`) : null, map: () => navigate('/pharmaceutics'), mapLabel: t('pd.hub.map') };
+    const on = uHubs.filter((x) => x.co && x.co.s);
+    if (!on.length) return null;
+    const lastP = on.slice().sort((a, b) => (b.h.t || 0) - (a.h.t || 0))[0];
+    const s = on.reduce((a, x) => a + x.co.s, 0), max = uHubs.reduce((a, x) => a + ((x.co && x.co.max) || 0), 0) || 1;
+    const nx = lastP.co.next;
+    return { s, max, next: nx, cont: nx ? () => navigate(`/pharmaceutics/${lastP.n}?play=${nx.ch}.${nx.l}`) : null, map: () => navigate('/pharmaceutics'), mapLabel: t('pd.hub.map') };
   })();
-  const uRank = uHub && uHub.xp ? `${uHub.ric || ''} ${uHub.rank || ''} · ${uHub.xp} XP` : null;
+  const uLast = uHubs.filter((x) => x.h && x.h.xp).sort((a, b) => (b.h.t || 0) - (a.h.t || 0))[0];
+  const uRank = uLast ? `${uLast.h.ric || ''} ${uLast.h.rank || ''} · ${uLast.h.xp} XP` : null;
   // تحدي الفارما first (2026-11-26), then the chemistry pages (2026-12-01), then the others
   const items = [
     { k: 'pharma', icon: '💊', bg: 'linear-gradient(135deg,#123a2b,#0a2018)', title: t('pd.menu.challenge'), sub: t('pd.hub.pharmaSub'), go: () => navigate('/challenge'), exam: () => navigate('/challenge?exam=1'), p: pharma && pharma.s ? { ...pharma, map: () => navigate('/challenge'), mapLabel: t('pd.hub.mapPharma') } : null, old: pharma && !pharma.s ? pharma : null },
@@ -817,11 +829,61 @@ const ChallengesPage = () => {
     { k: 'bot', icon: '🌿', bg: 'linear-gradient(135deg,#123a1c,#0a2010)', title: t('pd.bot.name'), sub: t('pd.bot.sub'), go: () => navigate('/botany'), quiz: () => navigate('/botany?tab=quiz'), quizLabel: t('pd.bot.quiz'), p: botany, rank: bRank },
     { k: 'res', icon: '📊', bg: 'linear-gradient(135deg,#1e1a3a,#100d20)', title: t('pd.res.name'), sub: t('pd.res.sub'), go: () => navigate('/research'), quiz: () => navigate('/research?tab=quiz'), quizLabel: t('pd.res.quiz'), p: research, rank: rRank },
     { k: 'mic', icon: '🦠', bg: 'linear-gradient(135deg,#123038,#0a1c20)', title: t('pd.mic.name'), sub: t('pd.mic.sub'), go: () => navigate('/micro'), quiz: () => navigate('/micro?tab=quiz'), quizLabel: t('pd.mic.quiz'), p: micro, rank: mRank },
-    ...(SHOW_CEU ? [{ k: 'ceu', icon: '🧴', added: '2026-12-03', bg: 'linear-gradient(135deg,#123a36,#0a201e)', title: t('pd.ceu.name'), sub: t('pd.ceu.sub'), go: () => navigate('/pharmaceutics'), quiz: () => navigate('/pharmaceutics?tab=quiz'), quizLabel: t('pd.ceu.quiz'), p: ceutics, rank: uRank }] : []),
+    ...(SHOW_CEU ? [{ k: 'ceu', icon: '🧴', added: '2026-12-03', bg: 'linear-gradient(135deg,#123a36,#0a201e)', title: t('pd.ceu.name'), sub: t('pd.ceu.sub'), go: () => navigate('/pharmaceutics'), p: ceutics, rank: uRank }] : []),
     { k: 'pat', icon: '🔬', added: '2026-11-30', bg: 'linear-gradient(135deg,#3a1228,#200a16)', title: t('pd.pat.name'), sub: t('pd.pat.sub'), go: () => navigate('/pathology'), quiz: () => navigate('/pathology?tab=quiz'), quizLabel: t('pd.pat.quiz'), p: patho, rank: tRank },
     // 2026-12-03: الفيزيولوجيا المرضية — نسخة تجريبية لحد ما يخلص بنك الأسئلة والملخّصات (SHOW_PHYS)
     ...(SHOW_PHYS ? [{ k: 'phys', icon: '🩺', added: '2026-12-03', noRing: true, bg: 'linear-gradient(135deg,#0d3328,#071c16)', title: t('pd.phys.name'), sub: t('pd.phys.sub'), go: () => navigate('/pathophys') }] : []),
   ];
+  /* 2026-12-03: the list grew past ten, so it is grouped (owner's request): chips on top filter by group, «اللي بلّشت فيها»
+     shows only the ones with progress, and «الكل» shows every group under its own heading. The chosen chip is remembered (pd_hub_cat). */
+  const GROUPS = [
+    ['pharm', t('pd.hub.gPharm'), ['pharma', 'ceu']],
+    ['chem', t('pd.hub.gChem'), ['org', 'med']],
+    ['med', t('pd.hub.gMed'), ['ap1', 'ap2', 'mic', 'pat', 'phys']],
+    ['more', t('pd.hub.gMore'), ['bot', 'res']]
+  ];
+  const groupOf = (k) => (GROUPS.find((g) => g[2].includes(k)) || GROUPS[3])[0];
+  const started = items.filter((it) => it.p && it.p.s);
+  const chips = [['all', t('pd.hub.gAll'), items.length]]
+    .concat(started.length ? [['started', t('pd.hub.gStarted'), started.length]] : [])
+    .concat(GROUPS.map(([g, label]) => [g, label, items.filter((it) => groupOf(it.k) === g).length]).filter((c) => c[2]));
+  const cat0 = chips.some((c) => c[0] === hubCat) ? hubCat : 'all';
+  const pickCat = (c) => { setHubCat(c); try { localStorage.setItem('pd_hub_cat', c); } catch (e) { /* storage blocked */ } };
+  const card = (it, i) => {
+    const L = HUB_LOOK;   // was LOOK[it.k], a colour per challenge
+    const pct = it.p ? Math.round((it.p.s / Math.max(1, it.p.max)) * 100) : it.old ? it.old.pct || 0 : 0;
+    return (
+      <article key={it.k} className="pd-hub-card cd" style={{ animationDelay: `${0.45 + i * 0.1}s`, borderColor: L.bd, background: L.bg }}>
+        <div className="pd-hub-top">
+          {!it.noRing && <div className="pd-ring" role="progressbar" aria-label={t('pd.hub.progress')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
+            <svg width="64" height="64" viewBox="0 0 40 40" aria-hidden="true">
+              <circle cx="20" cy="20" r="16" fill="none" stroke="rgba(255,255,255,.1)" strokeWidth="4.5" />
+              <circle className="rg" cx="20" cy="20" r="16" fill="none" stroke={L.c} strokeWidth="4.5" strokeLinecap="round" strokeDasharray="100.5" style={{ strokeDashoffset: 100.5 * (1 - Math.max(pct, 2) / 100) }} />
+            </svg>
+            <b dir="ltr">{pct}%</b>
+          </div>}
+          <div className="pd-hub-tx">
+            <b>{it.title}{isFresh(it.added) && <span className="pd-hub-new">{t('pd.new')}</span>}</b>
+            <small>{it.p ? <>⭐ <span dir="ltr">{it.p.s}/{it.p.max}</span>{(it.p.rank || it.rank) ? <> · {it.p.rank || it.rank}</> : null}</> : it.old ? it.old.line : it.sub}</small>
+          </div>
+          <span className="pd-hub-ic" aria-hidden="true">{it.icon}</span>
+        </div>
+        {it.p && (
+          <small className="pd-hub-next" style={{ color: L.c }}>
+            {it.p.cont ? `${t('pd.r3.next')}: ${it.p.next.label}` : t('pd.hub.done')}
+          </small>
+        )}
+        <div className="pd-hub-btns">
+          {it.p && it.p.cont
+            ? <button type="button" className="pd-hub-go" style={{ background: L.btn }} onClick={it.p.cont}>▶ {t('pd.hub.cont')}</button>
+            : !it.p && <button type="button" className="pd-hub-go" style={{ background: L.btn }} onClick={it.go}>▶ {t('pd.hub.play')}</button>}
+          {it.p && <button type="button" className="pd-hub-ghost" onClick={it.p.map}>{it.p.mapLabel}</button>}
+          {it.exam && <button type="button" className="pd-hub-ghost" onClick={it.exam}>📝 {t('pd.hub.exam')}</button>}
+          {it.quiz && <button type="button" className="pd-hub-ghost" onClick={it.quiz}>📝 {it.quizLabel}</button>}
+        </div>
+      </article>
+    );
+  };
   // one colour per challenge (redesign 2026-11-18): yellow, green, blue
   return (
     <>
@@ -829,43 +891,24 @@ const ChallengesPage = () => {
       <div className="pd pd-page pd-hub2">
         <h1 className="pd-h1 gold"><Words parts={[{ text: t('pd.hub.title') }]} start={0.12} /></h1>
         <p className="pd-sub fd" style={{ animationDelay: '.35s' }}>{t('pd.r3.hubSub')}</p>
-        <div className="pd-hub-grid">
-          {items.map((it, i) => {
-            const L = HUB_LOOK;   // was LOOK[it.k], a colour per challenge
-            const pct = it.p ? Math.round((it.p.s / Math.max(1, it.p.max)) * 100) : it.old ? it.old.pct || 0 : 0;
-            return (
-              <article key={it.k} className="pd-hub-card cd" style={{ animationDelay: `${0.45 + i * 0.1}s`, borderColor: L.bd, background: L.bg }}>
-                <div className="pd-hub-top">
-                  {!it.noRing && <div className="pd-ring" role="progressbar" aria-label={t('pd.hub.progress')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
-                    <svg width="64" height="64" viewBox="0 0 40 40" aria-hidden="true">
-                      <circle cx="20" cy="20" r="16" fill="none" stroke="rgba(255,255,255,.1)" strokeWidth="4.5" />
-                      <circle className="rg" cx="20" cy="20" r="16" fill="none" stroke={L.c} strokeWidth="4.5" strokeLinecap="round" strokeDasharray="100.5" style={{ strokeDashoffset: 100.5 * (1 - Math.max(pct, 2) / 100) }} />
-                    </svg>
-                    <b dir="ltr">{pct}%</b>
-                  </div>}
-                  <div className="pd-hub-tx">
-                    <b>{it.title}{isFresh(it.added) && <span className="pd-hub-new">{t('pd.new')}</span>}</b>
-                    <small>{it.p ? <>⭐ <span dir="ltr">{it.p.s}/{it.p.max}</span>{(it.p.rank || it.rank) ? <> · {it.p.rank || it.rank}</> : null}</> : it.old ? it.old.line : it.sub}</small>
-                  </div>
-                  <span className="pd-hub-ic" aria-hidden="true">{it.icon}</span>
-                </div>
-                {it.p && (
-                  <small className="pd-hub-next" style={{ color: L.c }}>
-                    {it.p.cont ? `${t('pd.r3.next')}: ${it.p.next.label}` : t('pd.hub.done')}
-                  </small>
-                )}
-                <div className="pd-hub-btns">
-                  {it.p && it.p.cont
-                    ? <button type="button" className="pd-hub-go" style={{ background: L.btn }} onClick={it.p.cont}>▶ {t('pd.hub.cont')}</button>
-                    : !it.p && <button type="button" className="pd-hub-go" style={{ background: L.btn }} onClick={it.go}>▶ {t('pd.hub.play')}</button>}
-                  {it.p && <button type="button" className="pd-hub-ghost" onClick={it.p.map}>{it.p.mapLabel}</button>}
-                  {it.exam && <button type="button" className="pd-hub-ghost" onClick={it.exam}>📝 {t('pd.hub.exam')}</button>}
-                  {it.quiz && <button type="button" className="pd-hub-ghost" onClick={it.quiz}>📝 {it.quizLabel}</button>}
-                </div>
-              </article>
-            );
-          })}
+        <div className="pd-hub-cats fd" role="tablist" aria-label={t('pd.hub.gLabel')} style={{ animationDelay: '.4s' }}>
+          {chips.map(([c, label, n]) => (
+            <button key={c} type="button" role="tab" aria-selected={cat0 === c} className={'pd-hub-cat' + (cat0 === c ? ' on' : '')} onClick={() => pickCat(c)}>
+              {label} <span className="n" dir="ltr">{n}</span>
+            </button>
+          ))}
         </div>
+        {cat0 === 'all'
+          ? GROUPS.map(([g, label]) => {
+            const list = items.filter((it) => groupOf(it.k) === g);
+            return list.length ? (
+              <section key={g} className="pd-hub-sec">
+                <h2>{label}</h2>
+                <div className="pd-hub-grid">{list.map((it, i) => card(it, i))}</div>
+              </section>
+            ) : null;
+          })
+          : <div className="pd-hub-grid">{(cat0 === 'started' ? started : items.filter((it) => groupOf(it.k) === cat0)).map((it, i) => card(it, i))}</div>}
       </div>
     </>
   );
@@ -1255,7 +1298,9 @@ function App() {
               <Route path="/research" element={<ResearchPage />} />
               <Route path="/micro" element={<MicroPage />} />
               <Route path="/pathology" element={<PathoPage />} />
-              <Route path="/pharmaceutics" element={SHOW_CEU ? <CeuticsPage /> : <Navigate to="/challenges" replace />} />
+              <Route path="/pharmaceutics" element={SHOW_CEU ? <CeuticsHub /> : <Navigate to="/challenges" replace />} />
+              <Route path="/pharmaceutics/1" element={SHOW_CEU ? <CeuticsPage part={1} /> : <Navigate to="/challenges" replace />} />
+              <Route path="/pharmaceutics/2" element={SHOW_CEU ? <CeuticsPage part={2} /> : <Navigate to="/challenges" replace />} />
               {SHOW_PHYS && <Route path="/pathophys" element={<PhysPage />} />}
               <Route path="/medchem" element={SHOW_MED ? <MedchemHub /> : <Navigate to="/challenges" replace />} />
               <Route path="/medchem/1" element={SHOW_MED ? <MedchemPage /> : <Navigate to="/challenges" replace />} />
