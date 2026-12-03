@@ -48,7 +48,9 @@
     /* 2026-12-01: drawings of the «تدريب» tab (reaction map, mechanisms): R groups, aryl and the metals of the reagents */
     R: ['#e8f5ee', 1.7, 'R (سلسلة كربونية)'], 'R′': ['#e8f5ee', 1.7, 'R′'], 'R″': ['#e8f5ee', 1.7, 'R″'], Ar: ['#e8f5ee', 1.7, 'Ar (حلقة أروماتية)'],
     Na: ['#ab5cf2', 2.27, 'صوديوم'], K: ['#8f40d4', 2.75, 'بوتاسيوم'], Li: ['#cc80ff', 1.82, 'ليثيوم'], Mg: ['#8aff00', 1.73, 'مغنيسيوم'],
-    Al: ['#bfa6a6', 1.84, 'ألمنيوم'], B: ['#ffb5b5', 1.92, 'بورون'], Cu: ['#c88033', 1.4, 'نحاس'], Fe: ['#e06633', 1.94, 'حديد'], Hg: ['#b8b8d0', 1.55, 'زئبق']
+    Al: ['#bfa6a6', 1.84, 'ألمنيوم'], B: ['#ffb5b5', 1.92, 'بورون'], Cu: ['#c88033', 1.4, 'نحاس'], Fe: ['#e06633', 1.94, 'حديد'], Hg: ['#b8b8d0', 1.55, 'زئبق'],
+    /* 2026-12-03: platinum, for cisplatin and its relatives in الطبية (3) */
+    Pt: ['#d0d0e0', 1.75, 'بلاتين']
   };
   const elOf = (s) => EL[s] || ['#cccccc', 1.7, s];
   const hex = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];

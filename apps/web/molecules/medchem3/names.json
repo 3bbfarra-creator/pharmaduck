@@ -231,8 +231,8 @@
  },
  {
   "id": "thiopental",
-  "cid": 3000714,
-  "formula": "C11H17N2NaO2S",
+  "cid": 3000715,
+  "formula": "C11H18N2O2S",
   "ch": "sed",
   "fam": "barb",
   "en": "Thiopental sodium",
@@ -457,7 +457,7 @@
   "fam": "but",
   "en": "Haloperidol decanoate",
   "ar": "هالوبيريدول ديكانوات",
-  "cls": "طليعة دوا · إستر ديكانوات للعلاج المديد كل 4–6 أسابيع، بينحلمه بالإستيرازات"
+  "cls": "طليعة دوا · إستر ديكانوات للعلاج المديد كل 4–6 أسابيع، بينحلمه بالإستيرازات · النموذج 3D محسوب بـ RDKit من رسمة PubChem لأن PubChem ما عنده conformer جاهز إله"
  },
  {
   "id": "droperidol",
@@ -481,7 +481,7 @@
  },
  {
   "id": "clozapine",
-  "cid": 2818,
+  "cid": 135398737,
   "formula": "C18H19ClN4",
   "ch": "psy",
   "fam": "atyp",
@@ -511,7 +511,7 @@
  },
  {
   "id": "olanzapine",
-  "cid": 4585,
+  "cid": 135398745,
   "formula": "C17H20N4S",
   "ch": "psy",
   "fam": "atyp",
@@ -1181,7 +1181,7 @@
  },
  {
   "id": "acyclovir",
-  "cid": 2022,
+  "cid": 135398513,
   "formula": "C8H11N5O3",
   "ch": "viral",
   "fam": "pol",
@@ -1201,7 +1201,7 @@
  },
  {
   "id": "ganciclovir",
-  "cid": 3454,
+  "cid": 135398740,
   "formula": "C9H13N5O4",
   "ch": "viral",
   "fam": "pol",
@@ -1307,7 +1307,7 @@
   "fam": "pi",
   "en": "Saquinavir",
   "ar": "ساكينافير",
-  "cls": "مثبّط بروتياز · امتصاصه ضعيف وبيزيد مع وجبة دسمة، ارتباطه ~98%"
+  "cls": "مثبّط بروتياز · امتصاصه ضعيف وبيزيد مع وجبة دسمة، ارتباطه ~98% · النموذج 3D محسوب بـ RDKit من رسمة PubChem لأن PubChem ما عنده conformer جاهز إله"
  },
  {
   "id": "indinavir",
@@ -1327,7 +1327,7 @@
   "fam": "pi",
   "en": "Ritonavir",
   "ar": "ريتونافير",
-  "cls": "مثبّط بروتياز ومثبّط CYP3A4 قوي"
+  "cls": "مثبّط بروتياز ومثبّط CYP3A4 قوي · النموذج 3D محسوب بـ RDKit من رسمة PubChem لأن PubChem ما عنده conformer جاهز إله"
  },
  {
   "id": "amprenavir",
@@ -1401,8 +1401,8 @@
  },
  {
   "id": "mesna",
-  "cid": 29769,
-  "formula": "C2H5NaO3S2",
+  "cid": 598,
+  "formula": "C2H6O3S2",
   "ch": "neo",
   "fam": "must",
   "en": "Mesna",
@@ -1441,33 +1441,33 @@
  },
  {
   "id": "cisplatin",
-  "cid": 2767,
+  "cid": 5702198,
   "formula": "Cl2H6N2Pt",
   "ch": "neo",
   "fam": "alk",
   "en": "Cisplatin",
   "ar": "سيسبلاتين",
-  "cls": "Pt(II) · الأماهة بتحبسه داخل الخلية، وسمّيته الكلوية والعصبية محدّدة للجرعة"
+  "cls": "Pt(II) · الأماهة بتحبسه داخل الخلية، وسمّيته الكلوية والعصبية محدّدة للجرعة · النموذج 3D محسوب بـ RDKit من رسمة PubChem لأن PubChem ما عنده conformer جاهز إله"
  },
  {
   "id": "carboplatin",
-  "cid": 498142,
+  "cid": 426756,
   "formula": "C6H12N2O4Pt",
   "ch": "neo",
   "fam": "alk",
   "en": "Carboplatin",
   "ar": "كاربوبلاتين",
-  "cls": "مخلّب 1,1-cyclobutane-dicarboxylate بيبطّئ الأماهة 100 مرة · كبت النقي محدّد للجرعة"
+  "cls": "مخلّب 1,1-cyclobutane-dicarboxylate بيبطّئ الأماهة 100 مرة · كبت النقي محدّد للجرعة · النموذج 3D محسوب بـ RDKit من رسمة PubChem لأن PubChem ما عنده conformer جاهز إله"
  },
  {
   "id": "oxaliplatin",
-  "cid": 77994,
+  "cid": 9887053,
   "formula": "C8H14N2O4Pt",
   "ch": "neo",
   "fam": "alk",
   "en": "Oxaliplatin",
   "ar": "أوكساليبلاتين",
-  "cls": "Pt مع DACH · بيرتبط غير عكوس بالكريات الحمر، وسمّيته العصبية محدّدة للجرعة"
+  "cls": "Pt مع DACH · بيرتبط غير عكوس بالكريات الحمر، وسمّيته العصبية محدّدة للجرعة · النموذج 3D محسوب بـ RDKit من رسمة PubChem لأن PubChem ما عنده conformer جاهز إله"
  },
  {
   "id": "carmustine",

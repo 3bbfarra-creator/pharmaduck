@@ -8,7 +8,7 @@ groups are still equal after the whole graph was explored, the centre is left ou
 rs(el, xyz, bonds, centres) -> [[centre, 'R'|'S', p1, p2, p3, p4], ...]   (p1 = highest priority … p4 = lowest; atom numbers)
 """
 Z = {'H': 1, 'B': 5, 'C': 6, 'N': 7, 'O': 8, 'F': 9, 'Na': 11, 'Mg': 12, 'Al': 13, 'Si': 14, 'P': 15, 'S': 16, 'Cl': 17,
-     'K': 19, 'Fe': 26, 'Cu': 29, 'Br': 35, 'I': 53, 'Hg': 80}
+     'K': 19, 'Fe': 26, 'Cu': 29, 'Br': 35, 'I': 53, 'Hg': 80, 'Pt': 78}
 MAX_SPHERES = 30
 
 

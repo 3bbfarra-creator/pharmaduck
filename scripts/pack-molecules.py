@@ -28,7 +28,7 @@ SUB = 'medchem3' if MED3 else 'medchem2' if MED2 else 'organic2' if ORG2 else 'o
 SRC = os.path.join(WEB, 'molecules', SUB) if SUB else os.path.join(WEB, 'molecules')
 OUT = os.path.join(WEB, 'public', 'challenge', (SUB + '-data.js') if SUB else 'medchem-data.js')
 VAR = 'PD_MED3_MOLS' if MED3 else 'PD_MED2_MOLS' if MED2 else 'PD_ORG2_MOLS' if ORG2 else 'PD_ORG_MOLS' if ORG else 'PD_MED_MOLS'
-MASS = {'H': 1.008, 'C': 12.011, 'N': 14.007, 'O': 15.999, 'F': 18.998, 'P': 30.974, 'S': 32.06, 'Cl': 35.45, 'Br': 79.904, 'I': 126.904, 'Na': 22.990}
+MASS = {'H': 1.008, 'C': 12.011, 'N': 14.007, 'O': 15.999, 'F': 18.998, 'P': 30.974, 'S': 32.06, 'Cl': 35.45, 'Br': 79.904, 'I': 126.904, 'Na': 22.990, 'Pt': 195.084}
 
 
 def parse(path):
