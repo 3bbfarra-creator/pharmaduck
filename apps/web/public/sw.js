@@ -7,7 +7,7 @@
    unregisters itself and reloads the page, so the site behaves as if this file never existed.
    (One visitor can also open https://pharmaduck.com/?nosw to remove it from their own browser.) */
 const KILL = false;
-const VERSION = 'v58';   // v58 (2026-12-03): تحدي الصيدلانيات — الجزء 2 (/pharmaceutics/1 و /2؛ ceutics2.js, ceutics2-data.js, ceutics2-lab.js)
+const VERSION = 'v59';   // v59 (2026-12-03): نسخة محفوظة بدون ?v= (من التحميل المسبق) ما عادت تنعرض كأنها الجديدة — صفحة العضوية كانت تنفتح بالشكل القديم · v58 (2026-12-03): تحدي الصيدلانيات — الجزء 2 (/pharmaceutics/1 و /2؛ ceutics2.js, ceutics2-data.js, ceutics2-lab.js)
 
 const PAGES = `pd-pages-${VERSION}`;
 const ASSETS = `pd-assets-${VERSION}`;
@@ -218,17 +218,20 @@ async function staleWhileRevalidate(event, req, name, key) {
   const cache = await caches.open(name);
   const k = key || req;
   let hit = await cache.match(k, MO);
-  // 2026-12-03: a copy saved from an older ?v= is not served when the page asks for a newer one (a copy with no query,
-  // from the warm-up, still counts as a hit); it stays as the offline fallback below
+  // 2026-12-03: a copy is served at once only when it was saved from the same ?v= the page asks for. A copy from an older
+  // ?v=, or one with no query at all (the warm-up saves the plain path, possibly before the file changed), is not trusted:
+  // the new file is fetched first (up to 4 s), and the old copy is only the fallback when the line is slow or offline.
+  // (Before this a warm-up copy counted as a hit, so /organic could open in last week's design on a phone.)
   const want = new URL(req.url).search, had = hit && hit.url ? new URL(hit.url).search : '';
-  const old = hit && want && had && had !== want ? hit : null;
+  const old = hit && want && had !== want ? hit : null;
   if (old) hit = null;
   const update = fetch(req).then(async (res) => {
     if (res.ok || res.type === 'opaque') await cache.put(k, res.clone());
     return res;
   });
   if (hit) { event.waitUntil(update.catch(() => {})); return hit; }
-  try { return await update; }
+  if (old) event.waitUntil(update.catch(() => {}));   // keeps saving the new file even if the old copy is shown below
+  try { return old ? await Promise.race([update, new Promise((resolve, reject) => setTimeout(() => reject(new Error('slow')), 4000))]) : await update; }
   catch (e) {
     const loose = old || (await cache.match(k, LOOSE));   // e.g. qbank.js?v=new while offline
     if (loose) return loose;
