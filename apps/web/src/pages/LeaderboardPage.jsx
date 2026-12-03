@@ -39,9 +39,12 @@ export default function LeaderboardPage() {
     return { md: megaStats(save), ph: pharmacistStats() };
   }, []);
 
+  // «اعرض أكثر» (2026-12-03): the next 20 players are added under the first 20
+  const [extra, setExtra] = useState({ rows: [], loading: false, failed: false });
   useEffect(() => {
     let alive = true;
     setState({ loading: true });
+    setExtra({ rows: [], loading: false, failed: false });
     (async () => {
       try {
         await submitScores(charLabel);   // make sure this device is on the board first
@@ -55,7 +58,19 @@ export default function LeaderboardPage() {
   }, [board, period]);
 
   const data = state.data;
-  const rows = (data && data.rows) || [];
+  const rows = ((data && data.rows) || []).concat(extra.rows);
+  // an older server ignores `offset` and sends no `offset` back: then there is no button (it would repeat the first 20)
+  const canMore = !!data && data.offset !== undefined && rows.length < data.total && rows.length < 1000;
+  const loadMore = async () => {
+    if (extra.loading) return;
+    setExtra((x) => ({ ...x, loading: true, failed: false }));
+    try {
+      const d = await fetchBoard(board, period, rows.length);
+      setExtra((x) => ({ rows: x.rows.concat(d.rows || []), loading: false, failed: false }));
+    } catch {
+      setExtra((x) => ({ ...x, loading: false, failed: true }));
+    }
+  };
   const daysLeft = data ? Math.max(1, Math.ceil((data.weekEnds - Date.now()) / 86400000)) : null;
   const me = data && data.me;
   const myLocal = game === 'mega' ? (local.md ? local.md.score : 0) : local.ph[phBoard];
@@ -192,6 +207,12 @@ export default function LeaderboardPage() {
                 <div style={{ padding: game === 'pharm' ? '3px 10px' : 0, borderRadius: 999, background: game === 'pharm' ? V('pill') : 'transparent', fontSize: 13.5, fontWeight: 800, color: V('val') }}>{fmt(r.v)}{game === 'pharm' ? ` ${unit}` : ''}</div>
               </div>
             ))}
+            {canMore && (
+              <button type="button" onClick={loadMore} disabled={extra.loading}
+                style={{ marginTop: 4, height: 44, borderRadius: 14, border: `1px solid ${T.line}`, background: T.card, color: T.text, fontSize: 14, fontWeight: 800, cursor: 'pointer', opacity: extra.loading ? 0.6 : 1 }}>
+                {extra.loading ? 'لحظة…' : extra.failed ? 'ما زبط، جرّب كمان مرة' : `اعرض أكثر (${fmt(Math.min(20, data.total - rows.length))})`}
+              </button>
+            )}
           </div>
         )}
 
