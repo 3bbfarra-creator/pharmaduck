@@ -5,13 +5,15 @@
    2026-11-28: «دليل CYP» button (home + end screen) with a two-drug checker, and a CYP line on mistake cards, from ddi-cyp-data.js. */
 (function () {
   'use strict';
+  /* 2026-12-03: the layer's class was «pdi», and the site's line icons (src/lib/lineIcons.js, 2026-12-01) use «pdi» too,
+     with width/height 1.05em in index.css — so the whole game opened as a tiny square in the corner. Now «pdi-g». */
   var KEY = 'pd_ddi', TIME = 60;
   var css = `
-.pdi{position:fixed;inset:0;z-index:120;overflow:auto;font-family:'Readex Pro',system-ui,sans-serif;direction:rtl;color:#E8F5EE;
+.pdi-g{position:fixed;inset:0;z-index:120;overflow:auto;font-family:'Readex Pro',system-ui,sans-serif;direction:rtl;color:#E8F5EE;
  background:radial-gradient(900px 500px at 90% -10%,rgba(251,146,60,.16),transparent 60%),radial-gradient(700px 420px at -10% 110%,rgba(52,211,153,.12),transparent 60%),#07120D;
  padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 16px);box-sizing:border-box}
-html.pd-light .pdi{color:#0B2A1C;background:radial-gradient(900px 500px at 90% -10%,rgba(254,215,170,.6),transparent 60%),radial-gradient(700px 420px at -10% 110%,rgba(187,247,208,.6),transparent 60%),#F3FAF6}
-.pdi *{box-sizing:border-box}.pdi button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+html.pd-light .pdi-g{color:#0B2A1C;background:radial-gradient(900px 500px at 90% -10%,rgba(254,215,170,.6),transparent 60%),radial-gradient(700px 420px at -10% 110%,rgba(187,247,208,.6),transparent 60%),#F3FAF6}
+.pdi-g *{box-sizing:border-box}.pdi-g button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .pdi-in{max-width:520px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;gap:12px}
 .pdi-top{display:flex;align-items:center;gap:10px}
 .pdi-x{width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:inherit;display:grid;place-items:center;flex:none}
@@ -46,7 +48,7 @@ html.pd-light .pdi-box{background:#fff;border-color:rgba(11,42,28,.09)}
 .pdi-m{padding:10px 12px;border-radius:14px;font-size:13px;line-height:1.6;background:rgba(251,113,133,.08);border:1px solid rgba(251,113,133,.25)}
 html.pd-light .pdi-m{background:#FFF1F2;border-color:#fecdd3}
 .pdi-m a{color:#93c5fd;font-size:12px}html.pd-light .pdi-m a{color:#1d4ed8}
-.pdi p{margin:0;font-size:14px;line-height:1.7;opacity:.85}
+.pdi-g p{margin:0;font-size:14px;line-height:1.7;opacity:.85}
 .pdi-cb{height:46px;border-radius:999px;font-weight:700;font-size:14.5px;color:#a5f3fc;background:rgba(34,211,238,.08);border:1.5px solid rgba(34,211,238,.4)}
 html.pd-light .pdi-cb{color:#0e7490;background:#ECFEFF;border-color:#a5f3fc}
 .pdi-q{width:100%;height:46px;border-radius:14px;padding:0 14px;font:inherit;font-size:15px;color:inherit;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);outline:none}
@@ -103,7 +105,7 @@ html.pd-light .pdi-ln{background:#fff;border-color:rgba(11,42,28,.08)}
     if (!D || !D.p) return;
     if (!document.getElementById('pdi-css')) { var s = el('style'); s.id = 'pdi-css'; s.textContent = css; document.head.appendChild(s); }
     if (root) root.remove();
-    root = el('div', 'pdi'); root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'تداخل ولا آمن؟');
+    root = el('div', 'pdi-g'); root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'تداخل ولا آمن؟');
     document.body.appendChild(root); document.body.style.overflow = 'hidden';
     home();
   }

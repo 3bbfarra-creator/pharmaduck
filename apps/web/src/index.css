@@ -586,6 +586,7 @@ img.fe { display: inline-block; width: 1.2em; height: 1.2em; vertical-align: -0.
 /* line icons in place of emoji (2026-12-01, src/lib/lineIcons.js) */
 .pdi-w { display: inline-flex; align-items: center; justify-content: center; vertical-align: -0.16em; line-height: 0; pointer-events: none; user-select: none; }
 .pdi-w:empty { display: none; }
+/* «pdi» is the line icons' class only (the interaction game's layer used it too until 2026-12-03 and opened as a 1em square) */
 .pdi { width: 1.05em; height: 1.05em; stroke-width: 1.85; flex: none; }
 .pd .brand-chick img.fe { width: 21px; height: 21px; vertical-align: 0; }
 .pd .j-node img.fe { width: 1.25em; height: 1.25em; vertical-align: 0; }
