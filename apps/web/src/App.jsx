@@ -435,12 +435,13 @@ const CeuticsPage = ({ part }) => {
 
 /* الفيزيولوجيا المرضية (2026-12-03): سبع ألعاب بتختبر سلسلة السبب والنتيجة (public/challenge/pathophys.js) مع بياناتها
    (pathophys-data.js، من شرائح BPHD 4327، تمان محاضرات). مخفيّة عن الموقع المنشور لحد ما تخلص (SHOW_PHYS). */
-const PHYS_V = '20261203';
+const PHYS_V = '20261203b';
 let physLoading = null;
 const loadPhys = () => {
   if (window.pdPhys) return Promise.resolve(window.pdPhys);
   if (!physLoading) {
     physLoading = loadScript(`/challenge/pathophys-data.js?v=${PHYS_V}`)
+      .then(() => loadScript(`/challenge/pathophys-notes.js?v=${PHYS_V}`))
       .then(() => loadScript(`/challenge/pathophys.js?v=${PHYS_V}`))
       .then(() => window.pdPhys)
       .catch((e) => { physLoading = null; throw e; });
@@ -846,7 +847,8 @@ const ChallengesPage = () => {
     ['y34', t('pd.hub.gY34'), ['pharma', 'ceu', 'med', 'pat', 'phys']],
     ['more', t('pd.hub.gMore'), []]
   ];
-  const groupOf = (k) => (GROUPS.find((g) => g[2].includes(k)) || GROUPS[3])[0];
+  // a challenge missing from every list lands in «more» (GROUPS[2]); GROUPS[3] doesn't exist and would crash the whole hub
+  const groupOf = (k) => (GROUPS.find((g) => g[2].includes(k)) || GROUPS[GROUPS.length - 1])[0];
   const started = items.filter((it) => it.p && it.p.s);
   const pctOf = (it) => (it.p ? Math.round((it.p.s / Math.max(1, it.p.max)) * 100) : it.old ? it.old.pct || 0 : 0);
   const toggleFold = (g) => setHubFold((f) => {

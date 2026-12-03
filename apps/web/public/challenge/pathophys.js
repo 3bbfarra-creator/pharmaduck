@@ -14,6 +14,7 @@
   if (window.pdPhys) return;
 
   const CH = window.PD_PP_CH || [];
+  const NOTES = window.PD_PP_NOTES || [];
   const ORG = window.PD_PP_ORGANS || {};
   const D = {
     chain: window.PD_PP_CHAIN || [], clinic: window.PD_PP_CLINIC || [], lab: window.PD_PP_LAB || [],
@@ -145,19 +146,45 @@
 .pdpp-arr button.ok{border-color:#17b877;background:rgba(23,184,119,.25)}
 .pdpp-arr button.no{border-color:#e2574c;background:rgba(226,87,76,.2)}
 /* خريطة الجسم */
-.pdpp-body{display:block;width:100%;max-width:330px;margin:0 auto 12px;touch-action:manipulation}
-.pdpp-body .sil circle,.pdpp-body .sil path{fill:rgba(127,160,145,.16);stroke:rgba(127,160,145,.45);stroke-width:1.4}
-.pdpp-body .org{fill:rgba(255,255,255,.75);stroke:rgba(127,160,145,.7);stroke-width:1.4;cursor:pointer}
-@media (prefers-color-scheme:dark){.pdpp-body .org{fill:rgba(255,255,255,.14)}}
-.pdpp-body .org.pick{fill:#17b877;stroke:#0e8f5c}
-.pdpp-body .org.start{fill:#4f8df7;stroke:#2c6fd6}
-.pdpp-body .org.bad{fill:#e2574c;stroke:#b8382e}
-.pdpp-body .lbl{font-size:8px;fill:currentColor;opacity:.78;pointer-events:none;text-anchor:middle}
+.pdpp-body{display:block;width:100%;max-width:400px;margin:0 auto 12px;touch-action:manipulation}
+.pdpp-body .sil>*{fill:rgba(127,160,145,.18);stroke:rgba(127,160,145,.4);stroke-width:1.2}
+.pdpp-body .tag{cursor:pointer}
+.pdpp-body .side{font-size:7.5px;fill:currentColor;opacity:.5;text-anchor:middle}
+.pdpp-body .tag rect{fill:rgba(255,255,255,.9);stroke:rgba(127,160,145,.65);stroke-width:1.2}
+@media (prefers-color-scheme:dark){.pdpp-body .tag rect{fill:rgba(32,48,42,.95)}}
+.pdpp-body .tag text{font-size:9.5px;font-weight:600;fill:currentColor;text-anchor:middle;pointer-events:none}
+.pdpp-body .tag .tie{fill:none;stroke:rgba(127,160,145,.6);stroke-width:1.1}
+.pdpp-body .tag .dot{fill:rgba(127,160,145,.75);stroke:none}
+.pdpp-body .tag:hover rect,.pdpp-body .tag:focus-visible rect{stroke-width:2}
+.pdpp-body .tag.pick rect{fill:#17b877;stroke:#0e8f5c}
+.pdpp-body .tag.pick text{fill:#fff}
+.pdpp-body .tag.pick .tie,.pdpp-body .tag.pick .dot{stroke:#17b877;fill:#17b877}
+.pdpp-body .tag.pick .tie{fill:none}
+.pdpp-body .tag.start rect{fill:#4f8df7;stroke:#2c6fd6}
+.pdpp-body .tag.start text{fill:#fff}
+.pdpp-body .tag.start .tie{stroke:#4f8df7}
+.pdpp-body .tag.start .dot{fill:#4f8df7}
+.pdpp-body .tag.bad rect{fill:#e2574c;stroke:#b8382e}
+.pdpp-body .tag.bad text{fill:#fff}
+.pdpp-body .tag.bad .tie{stroke:#e2574c}
+.pdpp-body .tag.bad .dot{fill:#e2574c}
 .pdpp-chips{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:10px}
 .pdpp-chip{padding:7px 11px;border:1px solid rgba(127,160,145,.4);border-radius:99px;font-size:.84rem}
 .pdpp-chip.on{border-color:#17b877;background:rgba(23,184,119,.16);font-weight:700}
 .pdpp-end{text-align:center;padding:22px 10px}
 .pdpp-end .big{font-size:2.6rem;font-weight:900;line-height:1.1}
+/* شرح الشرائح */
+.pdpp-secs{position:sticky;top:60px;z-index:2;display:flex;gap:8px;padding:10px 14px;background:inherit;border-bottom:1px solid rgba(127,160,145,.18)}
+.pdpp-secs:empty{display:none}
+.pdpp-secs button{flex:1;max-width:220px;padding:9px;border:1px solid rgba(127,160,145,.4);border-radius:11px;background:transparent;color:inherit;font:inherit;font-weight:700;font-size:.9rem;cursor:pointer}
+.pdpp-secs button[aria-pressed=true]{background:#17b877;border-color:transparent;color:#fff}
+.pdpp-note{margin-bottom:16px;padding:13px 15px;border:1px solid rgba(127,160,145,.3);border-radius:14px;background:rgba(255,255,255,.55)}
+@media (prefers-color-scheme:dark){.pdpp-note{background:rgba(255,255,255,.05)}}
+.pdpp-note h3{margin:0 0 9px;font-size:1rem;display:flex;flex-wrap:wrap;align-items:baseline;gap:8px}
+.pdpp-note h3 span{font-size:.76rem;font-weight:600;opacity:.6}
+.pdpp-note ul{margin:0;padding-inline-start:20px}
+.pdpp-note li{margin-bottom:7px;line-height:1.85}
+.pdpp-note li:last-child{margin-bottom:0}
 `;
 
   function mountCss() {
@@ -208,12 +235,50 @@
   function render() {
     root.innerHTML = `<header class="pdpp-top"><h1>🩺 الفيزيولوجيا المرضية</h1>
       <button type="button" class="pdpp-btn" data-act="close" aria-label="إغلاق">${X_ICON}</button></header>
+      <nav class="pdpp-secs" id="ppSecs"></nav>
       <div class="pdpp-wrap" id="ppBody"></div>`;
     drawHub();
+  }
+  function secBar(on) {
+    const b = $('#ppSecs');
+    if (!b) return;
+    b.innerHTML = NOTES.length ? [['games', '🎮 الألعاب'], ['notes', '📖 شرح الشرائح']]
+      .map(([k, l]) => `<button type="button" data-sec="${k}" aria-pressed="${k === on}">${l}</button>`).join('') : '';
+  }
+
+  /* ---------------- شرح الشرائح ---------------- */
+  function drawNotes() {
+    view = 'notes'; run = null;
+    secBar('notes');
+    body().innerHTML = `
+      <p class="pdpp-lead">ملخّص كل محاضرة من الشرائح. اضغط على المحاضرة لتفتحها، والأرقام هي أرقام صفحات الملف.</p>
+      <div class="pdpp-hub">${NOTES.map((n) => {
+        const c = CH.find((x) => x.id === n.id) || {};
+        const pts = n.secs.reduce((a, s2) => a + s2.pts.length, 0);
+        return `<button type="button" data-note="${esc(n.id)}" style="--c:#4f8df7">
+          <span class="ic">${c.ic || '📖'}</span>
+          <span><b>${esc(n.t)}</b><small><bdi dir="ltr">${esc(n.en)}</bdi></small></span>
+          <span class="sc">${n.secs.length} أقسام · ${pts} نقطة</span></button>`;
+      }).join('')}</div>`;
+    root.scrollTop = 0;
+  }
+  function drawNote(id) {
+    const n = NOTES.find((x) => x.id === id);
+    if (!n) return drawNotes();
+    view = 'note';
+    secBar('notes');
+    body().innerHTML = `
+      <div class="pdpp-row" style="margin:0 0 12px"><button type="button" class="pdpp-btn" data-act="notes">كل المحاضرات</button></div>
+      <div class="pdpp-q"><p><bdi dir="ltr">${esc(n.en)}</bdi> · شرائح <bdi dir="ltr">${n.sl[0]}–${n.sl[1]}</bdi></p><h2>${esc(n.t)}</h2></div>
+      ${n.secs.map((s2) => `<section class="pdpp-note">
+        <h3>${esc(s2.h)} <span>شرائح <bdi dir="ltr">${s2.sl[0]}${s2.sl[1] !== s2.sl[0] ? '–' + s2.sl[1] : ''}</bdi></span></h3>
+        <ul>${s2.pts.map((t) => `<li>${md(t)}</li>`).join('')}</ul></section>`).join('')}`;
+    root.scrollTop = 0;
   }
 
   function drawHub() {
     view = 'hub'; run = null;
+    secBar('games');
     const b = best();
     body().innerHTML = `
       <p class="pdpp-lead">الفيزيولوجيا المرضية سؤالها دايماً <b>ليش</b>: ليش هاد المرض بيعمل هاد العرض بالذات. كل لعبة هون بتختبر السلسلة نفسها، مش الحفظ.</p>
@@ -434,32 +499,77 @@
   }
 
   /* ---------------- 6. خريطة الجسم ---------------- */
-  /* 2026-12-03: ما بتنعرض كل الأعضاء مرّة وحدة — واحد وعشرين اسماً على جسم واحد بتتراكب أسماؤها وبتصير
-     غير مقروءة، وكمان بتخلّي اللعبة «اضغط كل إشي». بتنعرض أعضاء السؤال، ومعها مشتّتات بعيدة 44 بكسل
-     على الأقل عن كل عضو انختار قبلها، فالأسماء بتضل مقروءة مهما كان السؤال. */
-  const MIN_GAP = 44;
+  /* 2026-12-03: الرسمة زي رسمة الكتاب: الجسم بالنص مرسوم من الأمام، والأسماء بلوحات على الجنبين وكل لوحة
+     موصولة بخط رفيع لنقطة العضو. مواضع الأعضاء بملف البيانات هي إحداثيات هاي الرسمة نفسها، فما في تحويل
+     ممكن يزيح عضواً عن مكانه، و**يمين المريض على يسار الشاشة** (الكبد يسار، القلب والمعدة يمين).
+     اللوحات بتنرتّب بالعمود حسب ارتفاع نقطتها مع فراغ ثابت، فما بتتراكب، وهدف الضغط اللوحة كلها. */
+  const MIN_GAP = 20;            // أقل مسافة بين نقطتين معروضتين، عشان كل خط يوصل لنقطة واضحة لحالها
   const far = (a, b) => Math.hypot(ORG[a][1] - ORG[b][1], ORG[a][2] - ORG[b][2]) >= MIN_GAP;
+  /* نقطتان «بتتصادموا» لما يكونوا تقريباً على نفس الارتفاع ومش على جهتين متعاكستين: خط اللوحة بيمشي أفقياً
+     من طرف الرسمة لنقطته، فبيمرق فوق النقطة التانية. المشتّت اللي بيتصادم مع نقطة معروضة ما بينختار. */
+  const clash = (a, b) => {
+    const [, ax, ay] = ORG[a], [, bx, by] = ORG[b];
+    return Math.abs(ay - by) < 12 && !((ax < MID && bx > MID) || (ax > MID && bx < MID));
+  };
   function pickOrgans(q) {
     const need = [q.start].concat(q.then).filter((o) => ORG[o]);
     const out = need.slice();
     shuffle(Object.keys(ORG)).forEach((o) => {
-      if (out.length >= need.length + 4 || out.indexOf(o) >= 0) return;
-      if (out.every((p) => far(o, p))) out.push(o);
+      if (out.length >= need.length + 3 || out.indexOf(o) >= 0) return;
+      if (out.every((p) => far(o, p) && !clash(o, p))) out.push(o);
     });
     return out;
   }
+
+  const MID = 170, L_EDGE = 106, R_EDGE = 234, L_KNEE = 112, R_KNEE = 228, ROW = 26, TOP = 14, BOT = 316;
+  const chipW = (t) => Math.max(54, Math.min(98, t.length * 5.2 + 16));
+  /* عمود لوحات: بالترتيب حسب ارتفاع النقطة، كل لوحة بتنزل لحد ما يصير بينها وبين اللي قبلها فراغ كامل،
+     وإذا فاتت آخر اللوحات حدّ الرسمة بينرفع العمود من تحت لفوق. */
+  function column(list) {
+    let y = TOP;
+    const out = list.map(([id, ax, ay]) => { y = Math.max(ay, y); const r = { id, ax, ay, cy: y }; y += ROW; return r; });
+    for (let i = out.length - 1; i >= 0; i--) out[i].cy = Math.min(out[i].cy, i === out.length - 1 ? BOT : out[i + 1].cy - ROW);
+    return out;
+  }
   function silhouette(shown, marks) {
-    const org = (id) => {
-      const [nm, x, y] = ORG[id];
-      return `<g><circle class="org ${marks[id] || ''}" cx="${x}" cy="${y}" r="13" data-org="${id}" role="button" tabindex="0" aria-label="${esc(nm)}"></circle>
-        <text class="lbl" x="${x}" y="${y + 25}">${esc(nm)}</text></g>`;
+    const pos = shown.filter((id) => ORG[id]).map((id) => [id, ORG[id][1], ORG[id][2]]);
+    const L = pos.filter(([, x]) => x < MID), R = pos.filter(([, x]) => x > MID);
+    /* أعضاء خط النص (الدماغ، الدرقية، المريء، الأمعاء، المثانة) بتروح للجهة اللي طريق خطّها فاضي — لو بجهة
+       في نقطة عضو تاني على نفس الارتفاع تقريباً، الخط الأفقي بيمرق فوقها وبيلخبط مين لمين (الأمعاء مع القولون
+       يسار والكلية يمين). إذا الجهتين فاضيين بتروح للأخفّ. */
+    const blocked = (side, y) => (side === 'l' ? L : R).some(([, x, oy]) => Math.abs(oy - y) < 12 && (side === 'l' ? x > L_KNEE : x < R_KNEE));
+    pos.filter(([, x]) => x === MID).sort((a, b) => a[2] - b[2]).forEach((o) => {
+      const bl = blocked('l', o[2]), br = blocked('r', o[2]);
+      (bl === br ? (L.length <= R.length ? L : R) : bl ? R : L).push(o);
+    });
+    const byY = (a, b) => a[2] - b[2];
+    const left = column(L.sort(byY)), right = column(R.sort(byY));
+    const chip = (r, side) => {
+      const nm = ORG[r.id][0], w = chipW(nm), cls = marks[r.id] || '';
+      const x = side === 'l' ? L_EDGE - w : R_EDGE;
+      const edge = side === 'l' ? L_EDGE : R_EDGE, knee = side === 'l' ? L_KNEE : R_KNEE;
+      return `<g class="tag ${cls}" data-org="${r.id}" role="button" tabindex="0" aria-label="${esc(nm)}">
+        <path class="tie" d="M${edge} ${r.cy} L${knee} ${r.cy} L${r.ax} ${r.ay}"></path>
+        <circle class="dot" cx="${r.ax}" cy="${r.ay}" r="4"></circle>
+        <rect x="${x}" y="${r.cy - 11}" width="${w}" height="22" rx="11"></rect>
+        <text x="${x + w / 2}" y="${r.cy + 3.5}">${esc(nm)}</text>
+      </g>`;
     };
-    return `<svg class="pdpp-body" viewBox="0 0 200 410" role="group" aria-label="خريطة الجسم">
+    return `<svg class="pdpp-body" viewBox="0 0 340 346" role="group" aria-label="خريطة الجسم">
       <g class="sil">
-        <circle cx="100" cy="28" r="23"></circle>
-        <path d="M100 52c-14 0-25 4-32 10-5 5-8 12-10 20l-8 44c-1 6-9 6-9 0l3-40c0-5-8-6-9-1l-6 48c-1 7 2 12 8 14l12 4 4 52c1 10 3 18 3 28l-2 96c0 6 11 7 12 1l13-92 7-46 7 46 13 92c1 6 12 5 12-1l-2-96c0-10 2-18 3-28l4-52 12-4c6-2 9-7 8-14l-6-48c-1-5-9-4-9 1l3 40c0 6-8 6-9 0l-8-44c-2-8-5-15-10-20-7-6-18-10-32-10z"></path>
+        <circle cx="170" cy="34" r="20"></circle>
+        <rect x="163" y="52" width="14" height="12"></rect>
+        <rect x="134" y="62" width="72" height="116" rx="18"></rect>
+        <rect x="116" y="70" width="14" height="98" rx="7"></rect>
+        <rect x="210" y="70" width="14" height="98" rx="7"></rect>
+        <rect x="139" y="170" width="27" height="130" rx="12"></rect>
+        <rect x="174" y="170" width="27" height="130" rx="12"></rect>
+        <ellipse cx="152" cy="304" rx="15" ry="6"></ellipse>
+        <ellipse cx="188" cy="304" rx="15" ry="6"></ellipse>
       </g>
-      ${shown.map(org).join('')}
+      <text class="side" x="140" y="340">يمين المريض</text><text class="side" x="200" y="340">يسار المريض</text>
+      ${left.map((r) => chip(r, 'l')).join('')}
+      ${right.map((r) => chip(r, 'r')).join('')}
     </svg>`;
   }
 
@@ -517,11 +627,14 @@
 
   /* ---------------- events ---------------- */
   function onClick(e) {
-    const t = e.target.closest('[data-act],[data-game],[data-card],[data-bin],[data-unplace],[data-clue],[data-dx],[data-side],[data-arr],[data-org]');
+    const t = e.target.closest('[data-act],[data-game],[data-card],[data-bin],[data-unplace],[data-clue],[data-dx],[data-side],[data-arr],[data-org],[data-sec],[data-note]');
     if (!t || !root.contains(t)) return;
     const act = t.dataset.act;
     if (act === 'close') return close();
     if (act === 'hub') return drawHub();
+    if (act === 'notes' || t.dataset.sec === 'notes') return drawNotes();
+    if (t.dataset.sec === 'games') return drawHub();
+    if (t.dataset.note) return drawNote(t.dataset.note);
     if (t.dataset.game) return startGame(t.dataset.game);
     if (act === 'next') { run.i++; run.state = null; run.answered = false; return draw(); }
     if (act === 'arrdone') {
