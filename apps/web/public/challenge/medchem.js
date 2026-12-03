@@ -17,11 +17,14 @@
     med: { title: 'الكيمياء الطبية (1)', P: 'PD_MED_', hash: '#med', id: 'pdmed', best: 'pdmc_best', hook: 'pdMedOnClose', api: 'pdMed', extraCh: [] },
     /* 2026-12-02: medicinal chemistry part 2, a separate page (/medchem/2): adrenergic, cholinergic, histamine, opioids, NSAIDs */
     med2: { title: 'الكيمياء الطبية (2)', P: 'PD_MED2_', hash: '#med2', id: 'pdmed2', best: 'pdmed2_best', hook: 'pdMed2OnClose', api: 'pdMed2', extraCh: [] },
+    /* 2026-12-03: medicinal chemistry part 3 (CNS depressants, antipsychotics, anticonvulsants, CNS stimulants,
+       antivirals, antineoplastics), a separate page (/medchem/3) on the same engine. */
+    med3: { title: 'الكيمياء الطبية (3)', P: 'PD_MED3_', hash: '#med3', id: 'pdmed3', best: 'pdmed3_best', hook: 'pdMed3OnClose', api: 'pdMed3', extraCh: [] },
     org: { title: 'الكيمياء العضوية (1)', P: 'PD_ORG_', hash: '#org', id: 'pdorg', best: 'pdorg_best', hook: 'pdOrgOnClose', api: 'pdOrg', extraCh: [['basics', 'أساسيات (مش بالشرائح)']] },
     /* 2026-12-01: organic chemistry part 2, a separate page (/organic/2) with its own notes, past questions and best scores */
     org2: { title: 'الكيمياء العضوية (2)', P: 'PD_ORG2_', hash: '#org2', id: 'pdorg2', best: 'pdorg2_best', hook: 'pdOrg2OnClose', api: 'pdOrg2', extraCh: [['basics', 'أساسيات (مش بالشرائح)']] }
   };
-  const OTHER_NAME = { med: 'الطبية (1)', med2: 'الطبية (2)', org: 'العضوية (1)', org2: 'العضوية (2)' };
+  const OTHER_NAME = { med: 'الطبية (1)', med2: 'الطبية (2)', med3: 'الطبية (3)', org: 'العضوية (1)', org2: 'العضوية (2)' };
   const made = {};
   window.pdChem = { get: (id) => made[id] || (SUBJ[id] ? (made[id] = make(id, SUBJ[id])) : null) };
   let cssDone = false;

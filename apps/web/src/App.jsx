@@ -385,6 +385,7 @@ const CHEM_FILES = {
      176 of the 3D models were made by RDKit from those drawings (only 2D records were sent; the viewer says so for each one).
      medchem2-train.js = its R/S list and its own مختبر SAR (adrenergic, cholinergic, antihistamines, opioids, NSAIDs). */
   med2: ['medchem2-data', 'medchem2-quiz', 'medchem2-notes', 'medchem2-past', 'medchem2-train'],
+  med3: ['medchem3-data', 'medchem3-quiz', 'medchem3-notes', 'medchem3-past'],
   org: ['organic-data', 'organic-quiz', 'organic-notes', 'organic-past', 'organic-train'],
   org2: ['organic2-data', 'organic2-quiz', 'organic2-notes', 'organic2-past', 'organic2-train']
 };
@@ -421,6 +422,7 @@ const CHEM_PAGES = {
   /* 2026-12-02: الكيمياء الطبية is two pages as well, /medchem/1 and /medchem/2; /medchem is the chooser (MedchemHub) */
   med: { path: '/medchem/1', hook: 'pdMedOnClose', tk: 'pd.med1', back: '/medchem' },
   med2: { path: '/medchem/2', hook: 'pdMed2OnClose', tk: 'pd.med2', back: '/medchem' },
+  med3: { path: '/medchem/3', hook: 'pdMed3OnClose', tk: 'pd.med3', back: '/medchem' },
   org: { path: '/organic/1', hook: 'pdOrgOnClose', tk: 'pd.org1', back: '/organic' },
   org2: { path: '/organic/2', hook: 'pdOrg2OnClose', tk: 'pd.org2', back: '/organic' }
 };
@@ -471,18 +473,22 @@ const ChemPage = ({ subj }) => {
 };
 const MedchemPage = () => <ChemPage subj="med" />;
 const Medchem2Page = () => <ChemPage subj="med2" />;
+const Medchem3Page = () => <ChemPage subj="med3" />;
 const OrganicPage = () => <ChemPage subj="org" />;
 const Organic2Page = () => <ChemPage subj="org2" />;
 /* /organic and /medchem: choose part 1 or part 2. Old links (/organic?ch=… , /medchem?ch=…) belong to part 1, so they go there. */
-const ChemHub = ({ base, tk }) => {
+const ChemHub = ({ base, tk, n = 2 }) => {
   const { t } = useLanguage();
   const navigate = useNavigate();
   const location = useLocation();
   useEffect(() => { if (location.search) navigate(`${base}/1` + location.search, { replace: true }); }, [location.search, base]);
+  /* 2026-12-03: a third part (الكيمياء الطبية 3). With three parts the desktop grid is three columns
+     so they stay on one row; the phone layout is rows under each other either way, so it does not change. */
   const parts = [
     { to: `${base}/1`, n: '1', name: t(tk + '.p1'), sub: t(tk + '.p1sub'), c: '#4f8df7' },
-    { to: `${base}/2`, n: '2', name: t(tk + '.p2'), sub: t(tk + '.p2sub'), c: '#9b6bf2' }
-  ];
+    { to: `${base}/2`, n: '2', name: t(tk + '.p2'), sub: t(tk + '.p2sub'), c: '#9b6bf2' },
+    { to: `${base}/3`, n: '3', name: t(tk + '.p3'), sub: t(tk + '.p3sub'), c: '#f59e0b' }
+  ].slice(0, n);
   return (
     <>
       <Helmet><title>{t(tk + '.title') + ' | ' + t('home.mainTitle')}</title></Helmet>
@@ -493,7 +499,7 @@ const ChemHub = ({ base, tk }) => {
         </div>
         {/* 2026-12-02: on a phone each part is a full-width row (number tile · name · one line · chevron); from sm up it is
             the two-column grid as before. One colour per part. */}
-        <div className="flex flex-col gap-3 w-full max-w-2xl sm:grid sm:gap-4 sm:grid-cols-2">
+        <div className={`flex flex-col gap-3 w-full sm:grid sm:gap-4 ${n > 2 ? 'max-w-4xl sm:grid-cols-3' : 'max-w-2xl sm:grid-cols-2'}`}>
           {parts.map((p) => (
             <button key={p.to} type="button" onClick={() => navigate(p.to)} style={{ '--c': p.c }}
               className="flex items-center gap-[14px] min-h-[80px] rounded-[20px] border border-border bg-card/60 p-4 text-start transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:flex-col sm:items-start sm:gap-0 sm:min-h-0 sm:rounded-2xl sm:p-5">
@@ -514,7 +520,7 @@ const ChemHub = ({ base, tk }) => {
   );
 };
 const OrganicHub = () => <ChemHub base="/organic" tk="pd.org" />;
-const MedchemHub = () => <ChemHub base="/medchem" tk="pd.med" />;
+const MedchemHub = () => <ChemHub base="/medchem" tk="pd.med" n={3} />;
 
 /* Mini games (2026-11-19): each lives in /public/games/<id>.js with its data in /games/<id>-data.js,
    opens as a full-screen layer and works offline (sw.js keeps the files). */
@@ -1129,6 +1135,7 @@ function App() {
               <Route path="/medchem" element={SHOW_MED ? <MedchemHub /> : <Navigate to="/challenges" replace />} />
               <Route path="/medchem/1" element={SHOW_MED ? <MedchemPage /> : <Navigate to="/challenges" replace />} />
               <Route path="/medchem/2" element={SHOW_MED ? <Medchem2Page /> : <Navigate to="/challenges" replace />} />
+              <Route path="/medchem/3" element={SHOW_MED ? <Medchem3Page /> : <Navigate to="/challenges" replace />} />
               <Route path="/organic" element={<OrganicHub />} />
               <Route path="/organic/1" element={<OrganicPage />} />
               <Route path="/organic/2" element={<Organic2Page />} />
