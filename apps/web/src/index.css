@@ -933,16 +933,35 @@ body.pd-sheet-lock { overflow: hidden; }
 .pd.pd-hub2 { padding-top: 96px; }
 .pd-hub2 .pd-h1 { font-size: clamp(34px, 4.8vw, 60px); margin-bottom: 4px; }
 .pd-hub-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; }
-/* 2026-12-03: groups on /challenges — a row of chips (scrolls sideways on a phone) and a heading per group */
-.pd-hub-cats { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 10px; margin: 4px 0 6px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
-.pd-hub-cats::-webkit-scrollbar { display: none; }
-.pd-hub-cat { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--pd-line-2, rgba(255,255,255,.14)); background: var(--pd-glass, rgba(255,255,255,.04)); color: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; transition: background .15s, border-color .15s; }
-.pd-hub-cat .n { font-size: 12px; opacity: .65; font-weight: 500; }
-.pd-hub-cat.on { background: linear-gradient(135deg, var(--pd-accent, #34d399), var(--pd-accent-2, #a3e635)); color: #06110C; border-color: transparent; }
-.pd-hub-cat.on .n { opacity: .8; }
-.pd-hub-cat:focus-visible { outline: 2px solid var(--pd-accent, #34d399); outline-offset: 2px; }
+/* 2026-12-03: /challenges — «كمّل» strip, a section per year with small tiles, and a sheet with the full card */
 .pd-hub-sec { margin-top: 18px; }
-.pd-hub-sec h2 { font-size: 16px; font-weight: 700; margin: 0 2px 10px; opacity: .85; }
+.pd-hub-h { font-size: 15px; font-weight: 700; margin: 0 2px 10px; opacity: .85; }
+.pd-hub-fold { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 36px; color: inherit; font: inherit; text-align: start; }
+.pd-hub-fold .n { font-size: 12px; font-weight: 500; opacity: .6; }
+.pd-hub-fold .chev { margin-inline-start: auto; margin-inline-end: 6px; width: 9px; height: 9px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; opacity: .7; transition: transform .2s; transform: rotate(135deg); }
+.pd-hub-fold .chev.ltr { transform: rotate(-45deg); }
+.pd-hub-fold .chev.on { transform: rotate(45deg); }
+.pd-hub-strip { display: flex; gap: 10px; overflow-x: auto; padding: 2px 2px 8px; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.pd-hub-strip::-webkit-scrollbar { display: none; }
+.pd-hub-card.pd-hub-cc { flex: none; width: 210px; padding: 12px; gap: 8px; border-radius: 18px; scroll-snap-align: start; }
+.pd-hub-cct { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.pd-hub-cct b { font-size: 14px; line-height: 1.35; }
+.pd-hub-cc small { font-size: 12px; opacity: .7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pd .pd-hub-cc .pd-hub-go { flex: none; min-width: 0; height: 38px; font-size: 14px; }
+.pd-hub-cc .pd-ring b, .pd-hub-tile .pd-ring b { font-size: 11px; }
+.pd-hub-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (min-width: 720px) { .pd-hub-tiles { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); } }
+.pd-hub-card.pd-hub-tile { flex-direction: row; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 18px; min-height: 64px; text-align: start; font: inherit; cursor: pointer; transition: transform .15s; }
+.pd-hub-tile:active { transform: scale(.98); }
+.pd-hub-tile:focus-visible { outline: 2px solid #34d399; outline-offset: 2px; }
+.pd-hub-tic { flex: none; width: 42px; height: 42px; display: grid; place-items: center; font-size: 22px; }
+.pd-hub-ttx { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pd-hub-ttx b { font-size: 13.5px; line-height: 1.35; }
+.pd-hub-ttx small { font-size: 11.5px; opacity: .65; }
+.pd-hub-ttx .pd-hub-new { align-self: flex-start; }
+.pd-sheet.pd-hub-sheet { height: auto; max-height: 88dvh; overflow-y: auto; }
+.pd-hub-sheet .pd-hub-card { backdrop-filter: none; -webkit-backdrop-filter: none; }
+html.pd-light .pd-sheet.pd-hub-sheet { background: #F4FAF7; color: #0B2A1C; border-color: rgba(11,42,28,.1); }
 .pd-hub-card { padding: 18px; border-radius: 24px; border: 1px solid; display: flex; flex-direction: column; gap: 14px; color: #E8F5EE; }
 .pd-hub-top { display: flex; align-items: center; gap: 14px; }
 .pd-ring { position: relative; flex: none; width: 64px; height: 64px; }

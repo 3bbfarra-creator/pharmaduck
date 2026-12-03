@@ -193,7 +193,7 @@ export const translations = {
         sub: 'سبع ألعاب بتختبر ليش المرض بيعمل كل عرض · تمان محاضرات',
         loading: 'جاري تحميل ألعاب الفيزيولوجيا المرضية…'
       },
-      hub: { gLabel: 'ترتيب التحديات', gAll: 'الكل', gStarted: 'اللي بلّشت فيها', gPharm: 'الفارما والصيدلانيات', gChem: 'الكيمياء', gMed: 'العلوم الطبية', gMore: 'مواد ثانية', title: 'التحديات', sub: 'اختار التحدي اللي بدك تراجع فيه', pharmaSub: 'فارما 1 و2 و3 · زعماء ومراحل ووضع امتحان', play: 'ابدأ', exam: 'وضع الامتحان', cont: 'كمّل', map: 'خريطة الشابترات', mapPharma: 'خريطة الفصول', done: 'خلّصت[|ي] كل المراحل', progress: 'تقدمك' },
+      hub: { gCont: 'كمّل من وين وقفت', gY1: 'السنة الأولى', gY2: 'السنة الثانية', gY3: 'السنة الثالثة', gMore: 'مواد ثانية', notYet: 'ما بلّشت', close: 'سكّر', title: 'التحديات', sub: 'اختار التحدي اللي بدك تراجع فيه', pharmaSub: 'فارما 1 و2 و3 · زعماء ومراحل ووضع امتحان', play: 'ابدأ', exam: 'وضع الامتحان', cont: 'كمّل', map: 'خريطة الشابترات', mapPharma: 'خريطة الفصول', done: 'خلّصت[|ي] كل المراحل', progress: 'تقدمك' },
       journey: {
         title: 'خريطة الرحلة', subjects: 'مادة', subject1: 'مادة واحدة', subject2: 'مادتان', subjectsPl: 'مواد',
         files: 'ملف', file1: 'ملف واحد', file2: 'ملفان', filesPl: 'ملفات',
@@ -459,7 +459,7 @@ export const translations = {
         sub: 'Seven games on why each disease causes each symptom · eight lectures',
         loading: 'Loading the pathophysiology games…'
       },
-      hub: { gLabel: 'Challenge groups', gAll: 'All', gStarted: 'In progress', gPharm: 'Pharmacology & pharmaceutics', gChem: 'Chemistry', gMed: 'Medical sciences', gMore: 'Other subjects', title: 'Challenges', sub: 'Pick a challenge to revise with', pharmaSub: 'Pharma 1, 2 and 3 · bosses, stages and exam mode', play: 'Start', exam: 'Exam mode', cont: 'Continue', map: 'Chapter map', mapPharma: 'Chapter map', done: 'All stages cleared', progress: 'Your progress' },
+      hub: { gCont: 'Pick up where you left off', gY1: 'First year', gY2: 'Second year', gY3: 'Third year', gMore: 'Other subjects', notYet: 'Not started', close: 'Close', title: 'Challenges', sub: 'Pick a challenge to revise with', pharmaSub: 'Pharma 1, 2 and 3 · bosses, stages and exam mode', play: 'Start', exam: 'Exam mode', cont: 'Continue', map: 'Chapter map', mapPharma: 'Chapter map', done: 'All stages cleared', progress: 'Your progress' },
       journey: {
         title: 'Journey map', subjects: 'subjects', subject1: '1 subject', subject2: '2 subjects', subjectsPl: 'subjects',
         files: 'files', file1: '1 file', file2: '2 files', filesPl: 'files',
