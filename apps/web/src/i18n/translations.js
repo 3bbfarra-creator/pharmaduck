@@ -179,6 +179,11 @@ export const translations = {
         sub: '9 شابترات بشرح مختصر وصور، مع أسئلة امتحانات الباثو السابقة',
         loading: 'جاري تحميل تحدي الباثو…'
       },
+      ceu: {
+        title: 'الصيدلانيات (1)', name: 'الصيدلانيات (1)', quiz: 'أسئلة سابقة', lab: 'المختبر',
+        sub: '6 شابترات من الشرائح، 186 سؤال سابق، وألعاب: صيدلية البطة، HLB، والتحاميل',
+        loading: 'جاري تحميل الصيدلانيات (1)…'
+      },
       /* 2026-12-03: الفيزيولوجيا المرضية — سبع ألعاب بتختبر سلسلة السبب والنتيجة */
       phys: {
         title: 'الفيزيولوجيا المرضية', name: 'الفيزيولوجيا المرضية',
@@ -437,6 +442,11 @@ export const translations = {
         title: 'Pathology Challenge', name: 'Pathology Challenge', quiz: 'Past exam questions',
         sub: '9 chapters with short illustrated notes, plus past pathology exam questions',
         loading: 'Loading the Pathology Challenge…'
+      },
+      ceu: {
+        title: 'Pharmaceutics I', name: 'Pharmaceutics I', quiz: 'Past questions', lab: 'Lab games',
+        sub: '6 chapters from the slides, 186 past questions, and games: the duck pharmacy, HLB and suppositories',
+        loading: 'Loading Pharmaceutics I…'
       },
       phys: {
         title: 'Pathophysiology', name: 'Pathophysiology',
