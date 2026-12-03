@@ -1,4 +1,5 @@
 import React, { Suspense, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Route, Routes, BrowserRouter as Router, useLocation, useNavigate, useParams, Navigate } from 'react-router-dom';
 import { isSlugPath } from '@/lib/shareSlugs';
 import { Toaster, toast } from 'sonner';
@@ -640,6 +641,8 @@ const ChallengesPage = () => {
   const { t, language } = useLanguage();
   const navigate = useNavigate();
   const en = language === 'en';
+  const [hubFold, setHubFold] = useState(() => { try { const f = JSON.parse(localStorage.getItem('pd_hub_fold') || '[]'); return Array.isArray(f) ? f : []; } catch (e) { return []; } });
+  const [hubSheet, setHubSheet] = useState(null);
   const aHub = readHub('pdq_hub'), pHub = readHub('pdg_hub'), bHub = readHub('pdb_hub'), rHub = readHub('pdr_hub'), mHub = readHub('pdm_hub'), tHub = readHub('pdp_hub');
   const anat = (c) => {
     const co = aHub && aHub.courses && aHub.courses[c];
@@ -693,51 +696,134 @@ const ChallengesPage = () => {
     { k: 'mic', icon: '🦠', bg: 'linear-gradient(135deg,#123038,#0a1c20)', title: t('pd.mic.name'), sub: t('pd.mic.sub'), go: () => navigate('/micro'), quiz: () => navigate('/micro?tab=quiz'), quizLabel: t('pd.mic.quiz'), p: micro, rank: mRank },
     { k: 'pat', icon: '🔬', added: '2026-11-30', bg: 'linear-gradient(135deg,#3a1228,#200a16)', title: t('pd.pat.name'), sub: t('pd.pat.sub'), go: () => navigate('/pathology'), quiz: () => navigate('/pathology?tab=quiz'), quizLabel: t('pd.pat.quiz'), p: patho, rank: tRank },
   ];
-  // one colour per challenge (redesign 2026-11-18): yellow, green, blue
+  /* 2026-12-03 (owner's choice, mockup «١ + ٢»): «كمّل من وين وقفت» strip on top with the challenges that have progress,
+     then one section per study year with small tiles (two per row on a phone). A tile opens a bottom sheet holding the
+     full card (buttons, exam, map). Sections fold, and the folded ones are remembered (pd_hub_fold).
+     To move a challenge, move its key between the lists below. */
+  const GROUPS = [
+    // owner's grouping (2026-12-03): years 1–2 first, then years 3–4; tiles follow the order of each list
+    ['y12', t('pd.hub.gY12'), ['org', 'mic', 'res', 'ap1', 'ap2', 'bot']],
+    ['y34', t('pd.hub.gY34'), ['pharma', 'ceu', 'med', 'pat', 'phys']],
+    ['more', t('pd.hub.gMore'), []]
+  ];
+  const groupOf = (k) => (GROUPS.find((g) => g[2].includes(k)) || GROUPS[3])[0];
+  const started = items.filter((it) => it.p && it.p.s);
+  const pctOf = (it) => (it.p ? Math.round((it.p.s / Math.max(1, it.p.max)) * 100) : it.old ? it.old.pct || 0 : 0);
+  const toggleFold = (g) => setHubFold((f) => {
+    const n = f.includes(g) ? f.filter((x) => x !== g) : f.concat(g);
+    try { localStorage.setItem('pd_hub_fold', JSON.stringify(n)); } catch (e) { /* storage blocked */ }
+    return n;
+  });
+  const sheetIt = items.find((it) => it.k === hubSheet);
+  useEffect(() => {
+    if (!sheetIt) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') setHubSheet(null); };
+    document.body.classList.add('pd-sheet-lock');
+    window.addEventListener('keydown', onKey);
+    return () => { document.body.classList.remove('pd-sheet-lock'); window.removeEventListener('keydown', onKey); };
+  }, [sheetIt]);
+  const ring = (pct, size) => (
+    <div className="pd-ring" style={{ width: size, height: size }} role="progressbar" aria-label={t('pd.hub.progress')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
+      <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden="true">
+        <circle cx="20" cy="20" r="16" fill="none" stroke="rgba(255,255,255,.1)" strokeWidth="4.5" />
+        <circle className="rg" cx="20" cy="20" r="16" fill="none" stroke={HUB_LOOK.c} strokeWidth="4.5" strokeLinecap="round" strokeDasharray="100.5" style={{ strokeDashoffset: 100.5 * (1 - Math.max(pct, 2) / 100) }} />
+      </svg>
+      <b dir="ltr">{pct}%</b>
+    </div>
+  );
+  const card = (it, i) => {
+    const L = HUB_LOOK;   // was LOOK[it.k], a colour per challenge
+    const pct = pctOf(it);
+    return (
+      <article key={it.k} className="pd-hub-card cd" style={{ animationDelay: `${0.05 + i * 0.1}s`, borderColor: L.bd, background: L.bg }}>
+        <div className="pd-hub-top">
+          {!it.noRing && ring(pct, 64)}
+          <div className="pd-hub-tx">
+            <b>{it.title}{isFresh(it.added) && <span className="pd-hub-new">{t('pd.new')}</span>}</b>
+            <small>{it.p ? <>⭐ <span dir="ltr">{it.p.s}/{it.p.max}</span>{(it.p.rank || it.rank) ? <> · {it.p.rank || it.rank}</> : null}</> : it.old ? it.old.line : it.sub}</small>
+          </div>
+          <span className="pd-hub-ic" aria-hidden="true">{it.icon}</span>
+        </div>
+        {it.p && (
+          <small className="pd-hub-next" style={{ color: L.c }}>
+            {it.p.cont ? `${t('pd.r3.next')}: ${it.p.next.label}` : t('pd.hub.done')}
+          </small>
+        )}
+        <div className="pd-hub-btns">
+          {it.p && it.p.cont
+            ? <button type="button" className="pd-hub-go" style={{ background: L.btn }} onClick={it.p.cont}>▶ {t('pd.hub.cont')}</button>
+            : !it.p && <button type="button" className="pd-hub-go" style={{ background: L.btn }} onClick={it.go}>▶ {t('pd.hub.play')}</button>}
+          {it.p && <button type="button" className="pd-hub-ghost" onClick={it.p.map}>{it.p.mapLabel}</button>}
+          {it.exam && <button type="button" className="pd-hub-ghost" onClick={it.exam}>📝 {t('pd.hub.exam')}</button>}
+          {it.quiz && <button type="button" className="pd-hub-ghost" onClick={it.quiz}>📝 {it.quizLabel}</button>}
+        </div>
+      </article>
+    );
+  };
+  const tile = (it, i) => {
+    const pct = pctOf(it);
+    return (
+      <button key={it.k} type="button" className="pd-hub-card pd-hub-tile cd" style={{ animationDelay: `${0.4 + i * 0.05}s`, borderColor: HUB_LOOK.bd, background: HUB_LOOK.bg }} onClick={() => setHubSheet(it.k)} aria-haspopup="dialog">
+        {it.noRing ? <span className="pd-hub-tic" aria-hidden="true">{it.icon}</span> : ring(pct, 42)}
+        <span className="pd-hub-ttx">
+          <b>{it.title}</b>
+          <small>{isFresh(it.added) ? <span className="pd-hub-new">{t('pd.new')}</span> : it.p ? <>⭐ <span dir="ltr">{it.p.s}</span></> : t('pd.hub.notYet')}</small>
+        </span>
+      </button>
+    );
+  };
   return (
     <>
       <Helmet><title>{t('pd.hub.title') + ' | ' + t('home.mainTitle')}</title></Helmet>
       <div className="pd pd-page pd-hub2">
         <h1 className="pd-h1 gold"><Words parts={[{ text: t('pd.hub.title') }]} start={0.12} /></h1>
         <p className="pd-sub fd" style={{ animationDelay: '.35s' }}>{t('pd.r3.hubSub')}</p>
-        <div className="pd-hub-grid">
-          {items.map((it, i) => {
-            const L = HUB_LOOK;   // was LOOK[it.k], a colour per challenge
-            const pct = it.p ? Math.round((it.p.s / Math.max(1, it.p.max)) * 100) : it.old ? it.old.pct || 0 : 0;
-            return (
-              <article key={it.k} className="pd-hub-card cd" style={{ animationDelay: `${0.45 + i * 0.1}s`, borderColor: L.bd, background: L.bg }}>
-                <div className="pd-hub-top">
-                  {!it.noRing && <div className="pd-ring" role="progressbar" aria-label={t('pd.hub.progress')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
-                    <svg width="64" height="64" viewBox="0 0 40 40" aria-hidden="true">
-                      <circle cx="20" cy="20" r="16" fill="none" stroke="rgba(255,255,255,.1)" strokeWidth="4.5" />
-                      <circle className="rg" cx="20" cy="20" r="16" fill="none" stroke={L.c} strokeWidth="4.5" strokeLinecap="round" strokeDasharray="100.5" style={{ strokeDashoffset: 100.5 * (1 - Math.max(pct, 2) / 100) }} />
-                    </svg>
-                    <b dir="ltr">{pct}%</b>
-                  </div>}
-                  <div className="pd-hub-tx">
-                    <b>{it.title}{isFresh(it.added) && <span className="pd-hub-new">{t('pd.new')}</span>}</b>
-                    <small>{it.p ? <>⭐ <span dir="ltr">{it.p.s}/{it.p.max}</span>{(it.p.rank || it.rank) ? <> · {it.p.rank || it.rank}</> : null}</> : it.old ? it.old.line : it.sub}</small>
+        {started.length > 0 && (
+          <section className="pd-hub-sec fd" style={{ animationDelay: '.4s' }}>
+            <h2 className="pd-hub-h">{t('pd.hub.gCont')}</h2>
+            <div className="pd-hub-strip">
+              {started.map((it) => (
+                <div key={it.k} className="pd-hub-card pd-hub-cc" style={{ borderColor: HUB_LOOK.bd, background: HUB_LOOK.bg }}>
+                  <div className="pd-hub-cct">
+                    {ring(pctOf(it), 46)}
+                    <b>{it.title}</b>
                   </div>
-                  <span className="pd-hub-ic" aria-hidden="true">{it.icon}</span>
+                  <small>{it.p.cont ? it.p.next.label : t('pd.hub.done')}</small>
+                  <button type="button" className="pd-hub-go" style={{ background: HUB_LOOK.btn }} onClick={it.p.cont || it.p.map}>▶ {it.p.cont ? t('pd.hub.cont') : it.p.mapLabel}</button>
                 </div>
-                {it.p && (
-                  <small className="pd-hub-next" style={{ color: L.c }}>
-                    {it.p.cont ? `${t('pd.r3.next')}: ${it.p.next.label}` : t('pd.hub.done')}
-                  </small>
-                )}
-                <div className="pd-hub-btns">
-                  {it.p && it.p.cont
-                    ? <button type="button" className="pd-hub-go" style={{ background: L.btn }} onClick={it.p.cont}>▶ {t('pd.hub.cont')}</button>
-                    : !it.p && <button type="button" className="pd-hub-go" style={{ background: L.btn }} onClick={it.go}>▶ {t('pd.hub.play')}</button>}
-                  {it.p && <button type="button" className="pd-hub-ghost" onClick={it.p.map}>{it.p.mapLabel}</button>}
-                  {it.exam && <button type="button" className="pd-hub-ghost" onClick={it.exam}>📝 {t('pd.hub.exam')}</button>}
-                  {it.quiz && <button type="button" className="pd-hub-ghost" onClick={it.quiz}>📝 {it.quizLabel}</button>}
-                </div>
-              </article>
-            );
-          })}
-        </div>
+              ))}
+            </div>
+          </section>
+        )}
+        {GROUPS.map(([g, label]) => {
+          const keys = GROUPS.find((x) => x[0] === g)[2];
+          const list = items.filter((it) => groupOf(it.k) === g).sort((a, b) => keys.indexOf(a.k) - keys.indexOf(b.k));
+          if (!list.length) return null;
+          const open = !hubFold.includes(g);
+          return (
+            <section key={g} className="pd-hub-sec">
+              <h2 className="pd-hub-h">
+                <button type="button" className="pd-hub-fold" aria-expanded={open} onClick={() => toggleFold(g)}>
+                  <span>{label}</span><span className="n" dir="ltr">{list.length}</span><span className={'chev' + (en ? ' ltr' : '') + (open ? ' on' : '')} aria-hidden="true" />
+                </button>
+              </h2>
+              {open && <div className="pd-hub-tiles">{list.map((it, i) => tile(it, i))}</div>}
+            </section>
+          );
+        })}
       </div>
+      {/* the sheet goes to <body> (portal): inside the page it sat under the footer, which painted over it */}
+      {sheetIt && createPortal(
+        <div className="pd pd-sheet-root" dir={en ? 'ltr' : 'rtl'} role="dialog" aria-modal="true" aria-label={sheetIt.title}>
+          <div className="pd-sheet-dim" onClick={() => setHubSheet(null)} />
+          <div className="pd-sheet pd-hub-sheet">
+            <span className="pd-sheet-grip" aria-hidden="true" />
+            {card(sheetIt, 0)}
+            <button type="button" className="pd-hub-ghost" onClick={() => setHubSheet(null)}>{t('pd.hub.close')}</button>
+          </div>
+        </div>,
+        document.body
+      )}
     </>
   );
 };
