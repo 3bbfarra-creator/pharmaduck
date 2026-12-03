@@ -1,0 +1,217 @@
+10921
+  RDKit             3D
+ETKDGv3+MMFF94 from the PubChem 2D record (atom order kept)
+ 58 55  0  0  0  0  0  0  0  0999 V2000
+    0.0000    0.0000    0.0000 Br  0  0  0  0  0  0  0  0  0  0  0  0
+    0.0000    0.0000    0.0000 Br  0  0  0  0  0  0  0  0  0  0  0  0
+   -6.6242   -0.2776   -0.0595 N   0  0  0  0  0  0  0  0  0  0  0  0
+    6.7260    0.5735    0.2315 N   0  0  0  0  0  0  0  0  0  0  0  0
+   -5.1512   -0.7316   -0.0399 C   0  0  0  0  0  0  0  0  0  0  0  0
+    5.2665    1.0589    0.1684 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -4.1530    0.3969   -0.3168 C   0  0  0  0  0  0  0  0  0  0  0  0
+    4.2342   -0.0464    0.4070 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -2.7016   -0.0998   -0.4175 C   0  0  0  0  0  0  0  0  0  0  0  0
+    2.8078    0.5160    0.3381 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -2.1372   -0.6087    0.9119 C   0  0  0  0  0  0  0  0  0  0  0  0
+    1.7632   -0.5762    0.5854 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -0.6950   -1.1202    0.8083 C   0  0  0  0  0  0  0  0  0  0  0  0
+    0.3358   -0.0194    0.5389 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -6.8982    0.7958    0.9877 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -7.4929   -1.4986    0.2728 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -7.0406    0.2331   -1.4353 C   0  0  0  0  0  0  0  0  0  0  0  0
+    7.0753    0.0118    1.6056 C   0  0  0  0  0  0  0  0  0  0  0  0
+    7.0202   -0.4733   -0.8372 C   0  0  0  0  0  0  0  0  0  0  0  0
+    7.6320    1.7846   -0.0290 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -4.9777   -1.1684    0.9495 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -5.0555   -1.5233   -0.7924 H   0  0  0  0  0  0  0  0  0  0  0  0
+    5.1243    1.5062   -0.8228 H   0  0  0  0  0  0  0  0  0  0  0  0
+    5.1629    1.8480    0.9229 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -4.3927    0.8867   -1.2660 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -4.2090    1.1628    0.4642 H   0  0  0  0  0  0  0  0  0  0  0  0
+    4.3355   -0.8365   -0.3442 H   0  0  0  0  0  0  0  0  0  0  0  0
+    4.3821   -0.5048    1.3903 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -2.0889    0.7353   -0.7757 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -2.6364   -0.8891   -1.1761 H   0  0  0  0  0  0  0  0  0  0  0  0
+    2.6911    1.3103    1.0855 H   0  0  0  0  0  0  0  0  0  0  0  0
+    2.6387    0.9694   -0.6461 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -2.7548   -1.4373    1.2762 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -2.1933    0.1841    1.6674 H   0  0  0  0  0  0  0  0  0  0  0  0
+    1.8727   -1.3656   -0.1682 H   0  0  0  0  0  0  0  0  0  0  0  0
+    1.9437   -1.0373    1.5642 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -0.4443   -1.6147    1.7553 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -0.6315   -1.8871    0.0268 H   0  0  0  0  0  0  0  0  0  0  0  0
+    0.2286    0.7750    1.2871 H   0  0  0  0  0  0  0  0  0  0  0  0
+    0.1573    0.4314   -0.4436 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -6.5456    0.4313    1.9567 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -6.3741    1.7114    0.7024 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -7.9760    0.9828    1.0177 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -7.2134   -1.8603    1.2667 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -8.5434   -1.1930    0.2598 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -7.3092   -2.2677   -0.4833 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -6.7800   -0.5249   -2.1792 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -6.5218    1.1729   -1.6385 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -8.1213    0.4059   -1.4272 H   0  0  0  0  0  0  0  0  0  0  0  0
+    6.8052    0.7544    2.3618 H   0  0  0  0  0  0  0  0  0  0  0  0
+    8.1506   -0.1897    1.6337 H   0  0  0  0  0  0  0  0  0  0  0  0
+    6.5237   -0.9188    1.7596 H   0  0  0  0  0  0  0  0  0  0  0  0
+    6.4696   -1.3870   -0.6004 H   0  0  0  0  0  0  0  0  0  0  0  0
+    6.7119   -0.0733   -1.8073 H   0  0  0  0  0  0  0  0  0  0  0  0
+    8.0948   -0.6803   -0.8322 H   0  0  0  0  0  0  0  0  0  0  0  0
+    7.4367    2.5336    0.7441 H   0  0  0  0  0  0  0  0  0  0  0  0
+    8.6747    1.4555    0.0130 H   0  0  0  0  0  0  0  0  0  0  0  0
+    7.3974    2.1834   -1.0204 H   0  0  0  0  0  0  0  0  0  0  0  0
+  3  5  1  0
+  3 15  1  0
+  3 16  1  0
+  3 17  1  0
+  4  6  1  0
+  4 18  1  0
+  4 19  1  0
+  4 20  1  0
+  5  7  1  0
+  5 21  1  0
+  5 22  1  0
+  6  8  1  0
+  6 23  1  0
+  6 24  1  0
+  7  9  1  0
+  7 25  1  0
+  7 26  1  0
+  8 10  1  0
+  8 27  1  0
+  8 28  1  0
+  9 11  1  0
+  9 29  1  0
+  9 30  1  0
+ 10 12  1  0
+ 10 31  1  0
+ 10 32  1  0
+ 11 13  1  0
+ 11 33  1  0
+ 11 34  1  0
+ 12 14  1  0
+ 12 35  1  0
+ 12 36  1  0
+ 13 14  1  0
+ 13 37  1  0
+ 13 38  1  0
+ 14 39  1  0
+ 14 40  1  0
+ 15 41  1  0
+ 15 42  1  0
+ 15 43  1  0
+ 16 44  1  0
+ 16 45  1  0
+ 16 46  1  0
+ 17 47  1  0
+ 17 48  1  0
+ 17 49  1  0
+ 18 50  1  0
+ 18 51  1  0
+ 18 52  1  0
+ 19 53  1  0
+ 19 54  1  0
+ 19 55  1  0
+ 20 56  1  0
+ 20 57  1  0
+ 20 58  1  0
+M  CHG  4   1  -1   2  -1   3   1   4   1
+M  END
+> <PUBCHEM_COMPOUND_CID>
+10921
+
+> <PUBCHEM_COMPOUND_CANONICALIZED>
+1
+
+> <PUBCHEM_CACTVS_COMPLEXITY>
+164
+
+> <PUBCHEM_CACTVS_HBOND_ACCEPTOR>
+2
+
+> <PUBCHEM_CACTVS_HBOND_DONOR>
+0
+
+> <PUBCHEM_CACTVS_ROTATABLE_BOND>
+11
+
+> <PUBCHEM_CACTVS_SUBSKEYS>
+AAADcfB7AAAAGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHAAAAAAACADBAAQCAAMAAAAAAAAAAAAAAAAAAAAAAAAIAAAAAAIAgAAEAAAAAAAAAAEQgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==
+
+> <PUBCHEM_IUPAC_OPENEYE_NAME>
+trimethyl-[10-(trimethylammonio)decyl]ammonium dibromide
+
+> <PUBCHEM_IUPAC_CAS_NAME>
+trimethyl-[10-(trimethylammonio)decyl]ammonium dibromide
+
+> <PUBCHEM_IUPAC_NAME_MARKUP>
+trimethyl-[10-(trimethylazaniumyl)decyl]azanium dibromide
+
+> <PUBCHEM_IUPAC_NAME>
+trimethyl-[10-(trimethylazaniumyl)decyl]azanium dibromide
+
+> <PUBCHEM_IUPAC_SYSTEMATIC_NAME>
+trimethyl-[10-(trimethylazaniumyl)decyl]azanium dibromide
+
+> <PUBCHEM_IUPAC_TRADITIONAL_NAME>
+trimethyl-[10-(trimethylammonio)decyl]ammonium dibromide
+
+> <PUBCHEM_IUPAC_INCHI>
+InChI=1S/C16H38N2.2BrH/c1-17(2,3)15-13-11-9-7-8-10-12-14-16-18(4,5)6;;/h7-16H2,1-6H3;2*1H/q+2;;/p-2
+
+> <PUBCHEM_IUPAC_INCHIKEY>
+HLXQFVXURMXRPU-UHFFFAOYSA-L
+
+> <PUBCHEM_EXACT_MASS>
+418.13812
+
+> <PUBCHEM_MOLECULAR_FORMULA>
+C16H38Br2N2
+
+> <PUBCHEM_MOLECULAR_WEIGHT>
+418.3
+
+> <PUBCHEM_SMILES>
+C[N+](C)(C)CCCCCCCCCC[N+](C)(C)C.[Br-].[Br-]
+
+> <PUBCHEM_CONNECTIVITY_SMILES>
+C[N+](C)(C)CCCCCCCCCC[N+](C)(C)C.[Br-].[Br-]
+
+> <PUBCHEM_CACTVS_TPSA>
+0
+
+> <PUBCHEM_MONOISOTOPIC_WEIGHT>
+416.14017
+
+> <PUBCHEM_TOTAL_CHARGE>
+0
+
+> <PUBCHEM_HEAVY_ATOM_COUNT>
+20
+
+> <PUBCHEM_ATOM_DEF_STEREO_COUNT>
+0
+
+> <PUBCHEM_ATOM_UDEF_STEREO_COUNT>
+0
+
+> <PUBCHEM_BOND_DEF_STEREO_COUNT>
+0
+
+> <PUBCHEM_BOND_UDEF_STEREO_COUNT>
+0
+
+> <PUBCHEM_ISOTOPIC_ATOM_COUNT>
+0
+
+> <PUBCHEM_COMPONENT_COUNT>
+3
+
+> <PUBCHEM_CACTVS_TAUTO_COUNT>
+-1
+
+> <PUBCHEM_COORDINATE_TYPE>
+1
+5
+255
+$$$$

@@ -1,0 +1,184 @@
+3325
+  RDKit             3D
+ETKDGv3+MMFF94 from the PubChem 2D record (atom order kept)
+ 35 35  0  0  0  0  0  0  0  0999 V2000
+   -1.0247    1.9028    0.5006 S   0  0  0  0  0  0  0  0  0  0  0  0
+   -3.3777    1.2891   -3.6713 S   0  0  0  0  0  0  0  0  0  0  0  0
+    2.4949    1.2759    3.8899 S   0  0  0  0  0  0  0  0  0  0  0  0
+   -4.4298    2.1728   -3.2231 O   0  0  0  0  0  0  0  0  0  0  0  0
+   -3.5962   -0.1435   -3.6990 O   0  0  0  0  0  0  0  0  0  0  0  0
+   -2.0186    1.6551   -2.9057 N   0  0  0  0  0  0  0  0  0  0  0  0
+    1.0595   -0.3435    2.5037 N   0  0  0  0  0  0  0  0  0  0  0  0
+   -0.9904   -0.4945   -3.1216 N   0  0  0  0  0  0  0  0  0  0  0  0
+    3.2262   -1.1672    3.1679 N   0  0  0  0  0  0  0  0  0  0  0  0
+   -3.1656    1.7187   -5.2782 N   0  0  0  0  0  0  0  0  0  0  0  0
+    1.7397   -2.9887    2.6780 N   0  0  0  0  0  0  0  0  0  0  0  0
+    3.8984   -3.3538    2.9861 N   0  0  0  0  0  0  0  0  0  0  0  0
+    0.1569    1.3467   -1.9599 C   0  0  0  0  0  0  0  0  0  0  0  0
+    0.1532    0.9228   -0.4937 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -1.0311    0.9103    2.0281 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -1.0575    0.8164   -2.7191 C   0  0  0  0  0  0  0  0  0  0  0  0
+    0.3201    0.8241    2.6575 C   0  0  0  0  0  0  0  0  0  0  0  0
+    0.9481    1.8071    3.3961 C   0  0  0  0  0  0  0  0  0  0  0  0
+    2.2312   -0.2457    3.1099 C   0  0  0  0  0  0  0  0  0  0  0  0
+    2.9332   -2.4025    2.9476 C   0  0  0  0  0  0  0  0  0  0  0  0
+    0.2189    2.4364   -2.0648 H   0  0  0  0  0  0  0  0  0  0  0  0
+    1.0496    0.9317   -2.4449 H   0  0  0  0  0  0  0  0  0  0  0  0
+    1.1554    1.0787   -0.0824 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -0.0993   -0.1385   -0.4016 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -1.4150   -0.0896    1.7996 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -1.7355    1.3714    2.7287 H   0  0  0  0  0  0  0  0  0  0  0  0
+    0.5851    2.7939    3.6468 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -1.8851   -0.9246   -3.3717 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -0.3680   -1.1240   -2.6292 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -3.7265    1.0952   -5.8563 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -3.4501    2.6929   -5.3791 H   0  0  0  0  0  0  0  0  0  0  0  0
+    1.8091   -3.6711    1.9332 H   0  0  0  0  0  0  0  0  0  0  0  0
+    1.0321   -2.2865    2.4532 H   0  0  0  0  0  0  0  0  0  0  0  0
+    3.6021   -4.1756    3.4996 H   0  0  0  0  0  0  0  0  0  0  0  0
+    4.7574   -2.9767    3.3752 H   0  0  0  0  0  0  0  0  0  0  0  0
+  1 14  1  0
+  1 15  1  0
+  2  4  2  0
+  2  5  2  0
+  2  6  1  0
+  2 10  1  0
+  3 18  1  0
+  3 19  1  0
+  6 16  2  3
+  7 17  1  0
+  7 19  2  0
+  8 16  1  0
+  8 28  1  0
+  8 29  1  0
+  9 19  1  0
+  9 20  2  0
+ 10 30  1  0
+ 10 31  1  0
+ 11 20  1  0
+ 11 32  1  0
+ 11 33  1  0
+ 12 20  1  0
+ 12 34  1  0
+ 12 35  1  0
+ 13 14  1  0
+ 13 16  1  0
+ 13 21  1  0
+ 13 22  1  0
+ 14 23  1  0
+ 14 24  1  0
+ 15 17  1  0
+ 15 25  1  0
+ 15 26  1  0
+ 17 18  2  0
+ 18 27  1  0
+M  END
+> <PUBCHEM_COMPOUND_CID>
+3325
+
+> <PUBCHEM_COMPOUND_CANONICALIZED>
+1
+
+> <PUBCHEM_CACTVS_COMPLEXITY>
+469
+
+> <PUBCHEM_CACTVS_HBOND_ACCEPTOR>
+8
+
+> <PUBCHEM_CACTVS_HBOND_DONOR>
+4
+
+> <PUBCHEM_CACTVS_ROTATABLE_BOND>
+7
+
+> <PUBCHEM_CACTVS_SUBSKEYS>
+AAADccBzsABgAAAAAAAAAAAAAAAAAWAAAAAAAAAAAAAAAAABgAAAHAQQQAAACAiFVgChkRJIEAikAQZiZDAA8KlBCjgAABQwIACAAAAgAQAAAAAAEAIgACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==
+
+> <PUBCHEM_IUPAC_OPENEYE_NAME>
+3-[(2-guanidinothiazol-4-yl)methylsulfanyl]-N'-sulfamoyl-propanamidine
+
+> <PUBCHEM_IUPAC_CAS_NAME>
+3-[[2-(diaminomethylideneamino)-4-thiazolyl]methylthio]-N'-sulfamoylpropanimidamide
+
+> <PUBCHEM_IUPAC_NAME_MARKUP>
+3-[[2-(diaminomethylideneamino)-1,3-thiazol-4-yl]methylsulfanyl]-<I>N</I>&apos;-sulfamoylpropanimidamide
+
+> <PUBCHEM_IUPAC_NAME>
+3-[[2-(diaminomethylideneamino)-1,3-thiazol-4-yl]methylsulfanyl]-N'-sulfamoylpropanimidamide
+
+> <PUBCHEM_IUPAC_SYSTEMATIC_NAME>
+3-[[2-[bis(azanyl)methylideneamino]-1,3-thiazol-4-yl]methylsulfanyl]-N'-sulfamoyl-propanimidamide
+
+> <PUBCHEM_IUPAC_TRADITIONAL_NAME>
+3-[(2-guanidinothiazol-4-yl)methylthio]-N'-sulfamoyl-propionamidine
+
+> <PUBCHEM_IUPAC_INCHI>
+InChI=1S/C8H15N7O2S3/c9-6(15-20(12,16)17)1-2-18-3-5-4-19-8(13-5)14-7(10)11/h4H,1-3H2,(H2,9,15)(H2,12,16,17)(H4,10,11,13,14)
+
+> <PUBCHEM_IUPAC_INCHIKEY>
+XUFQPHANEAPEMJ-UHFFFAOYSA-N
+
+> <PUBCHEM_XLOGP3>
+-0.6
+
+> <PUBCHEM_EXACT_MASS>
+337.04493627
+
+> <PUBCHEM_MOLECULAR_FORMULA>
+C8H15N7O2S3
+
+> <PUBCHEM_MOLECULAR_WEIGHT>
+337.5
+
+> <PUBCHEM_SMILES>
+C1=C(N=C(S1)N=C(N)N)CSCCC(=NS(=O)(=O)N)N
+
+> <PUBCHEM_CONNECTIVITY_SMILES>
+C1=C(N=C(S1)N=C(N)N)CSCCC(=NS(=O)(=O)N)N
+
+> <PUBCHEM_CACTVS_TPSA>
+238
+
+> <PUBCHEM_MONOISOTOPIC_WEIGHT>
+337.04493627
+
+> <PUBCHEM_TOTAL_CHARGE>
+0
+
+> <PUBCHEM_HEAVY_ATOM_COUNT>
+20
+
+> <PUBCHEM_ATOM_DEF_STEREO_COUNT>
+0
+
+> <PUBCHEM_ATOM_UDEF_STEREO_COUNT>
+0
+
+> <PUBCHEM_BOND_DEF_STEREO_COUNT>
+0
+
+> <PUBCHEM_BOND_UDEF_STEREO_COUNT>
+1
+
+> <PUBCHEM_ISOTOPIC_ATOM_COUNT>
+0
+
+> <PUBCHEM_COMPONENT_COUNT>
+1
+
+> <PUBCHEM_CACTVS_TAUTO_COUNT>
+-1
+
+> <PUBCHEM_COORDINATE_TYPE>
+1
+5
+255
+
+> <PUBCHEM_BONDANNOTATIONS>
+17  18  8
+3  18  8
+3  19  8
+6  16  1
+7  17  8
+7  19  8
+$$$$

@@ -1,0 +1,159 @@
+10726
+  RDKit             3D
+ETKDGv3+MMFF94 from the PubChem 2D record (atom order kept)
+ 22 22  0  0  1  0  0  0  0  0999 V2000
+    2.8876   -1.2737   -1.1627 O   0  0  0  0  0  0  0  0  0  0  0  0
+    3.0986    0.3387    1.1095 O   0  0  0  0  0  0  0  0  0  0  0  0
+    1.2274    1.0331    2.0786 O   0  0  0  0  0  0  0  0  0  0  0  0
+    1.1165    0.1309   -0.2200 C   0  0  2  0  0  0  0  0  0  0  0  0
+   -0.4025    0.2231   -0.1966 C   0  0  0  0  0  0  0  0  0  0  0  0
+    1.5675   -1.2834   -0.6143 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -1.1711   -0.5245    0.7105 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -1.0653    1.0519   -1.1157 C   0  0  0  0  0  0  0  0  0  0  0  0
+    1.7576    0.5355    1.0996 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -2.5646   -0.4397    0.7004 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -2.4590    1.1334   -1.1240 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -3.2079    0.3881   -0.2166 C   0  0  0  0  0  0  0  0  0  0  0  0
+    1.5014    0.8488   -0.9573 H   0  0  0  0  0  0  0  0  0  0  0  0
+    0.9157   -1.7034   -1.3883 H   0  0  0  0  0  0  0  0  0  0  0  0
+    1.5588   -1.9715    0.2387 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -0.6935   -1.1713    1.4435 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -0.5025    1.6410   -1.8369 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -3.1484   -1.0172    1.4126 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -2.9605    1.7800   -1.8395 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -4.2926    0.4545   -0.2219 H   0  0  0  0  0  0  0  0  0  0  0  0
+    3.4686   -0.8648   -0.4906 H   0  0  0  0  0  0  0  0  0  0  0  0
+    3.3686    0.6905    1.9869 H   0  0  0  0  0  0  0  0  0  0  0  0
+  1  6  1  0
+  1 21  1  0
+  2  9  1  0
+  2 22  1  0
+  3  9  2  0
+  4  5  1  0
+  4  6  1  0
+  4  9  1  0
+  4 13  1  6
+  5  7  2  0
+  5  8  1  0
+  6 14  1  0
+  6 15  1  0
+  7 10  1  0
+  7 16  1  0
+  8 11  2  0
+  8 17  1  0
+ 10 12  2  0
+ 10 18  1  0
+ 11 12  1  0
+ 11 19  1  0
+ 12 20  1  0
+M  END
+> <PUBCHEM_COMPOUND_CID>
+10726
+
+> <PUBCHEM_COMPOUND_CANONICALIZED>
+1
+
+> <PUBCHEM_CACTVS_COMPLEXITY>
+150
+
+> <PUBCHEM_CACTVS_HBOND_ACCEPTOR>
+3
+
+> <PUBCHEM_CACTVS_HBOND_DONOR>
+2
+
+> <PUBCHEM_CACTVS_ROTATABLE_BOND>
+3
+
+> <PUBCHEM_CACTVS_SUBSKEYS>
+AAADccBwMAAAAAAAAAAAAAAAAAAAAAAAAAAwAAAAAAAAAAABAAAAGgAACAAADQCgmAIwCIAAAgCIAiDSCAACAAAgAAAIiAEAAIgIMDaAFRCAYAAl4AEIiAeIyOCOgAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==
+
+> <PUBCHEM_IUPAC_OPENEYE_NAME>
+3-hydroxy-2-phenyl-propanoic acid
+
+> <PUBCHEM_IUPAC_CAS_NAME>
+3-hydroxy-2-phenylpropanoic acid
+
+> <PUBCHEM_IUPAC_NAME_MARKUP>
+3-hydroxy-2-phenylpropanoic acid
+
+> <PUBCHEM_IUPAC_NAME>
+3-hydroxy-2-phenylpropanoic acid
+
+> <PUBCHEM_IUPAC_SYSTEMATIC_NAME>
+3-oxidanyl-2-phenyl-propanoic acid
+
+> <PUBCHEM_IUPAC_TRADITIONAL_NAME>
+tropic acid
+
+> <PUBCHEM_IUPAC_INCHI>
+InChI=1S/C9H10O3/c10-6-8(9(11)12)7-4-2-1-3-5-7/h1-5,8,10H,6H2,(H,11,12)
+
+> <PUBCHEM_IUPAC_INCHIKEY>
+JACRWUWPXAESPB-UHFFFAOYSA-N
+
+> <PUBCHEM_XLOGP3>
+0.8
+
+> <PUBCHEM_EXACT_MASS>
+166.062994177
+
+> <PUBCHEM_MOLECULAR_FORMULA>
+C9H10O3
+
+> <PUBCHEM_MOLECULAR_WEIGHT>
+166.17
+
+> <PUBCHEM_SMILES>
+C1=CC=C(C=C1)C(CO)C(=O)O
+
+> <PUBCHEM_CONNECTIVITY_SMILES>
+C1=CC=C(C=C1)C(CO)C(=O)O
+
+> <PUBCHEM_CACTVS_TPSA>
+57.5
+
+> <PUBCHEM_MONOISOTOPIC_WEIGHT>
+166.062994177
+
+> <PUBCHEM_TOTAL_CHARGE>
+0
+
+> <PUBCHEM_HEAVY_ATOM_COUNT>
+12
+
+> <PUBCHEM_ATOM_DEF_STEREO_COUNT>
+0
+
+> <PUBCHEM_ATOM_UDEF_STEREO_COUNT>
+1
+
+> <PUBCHEM_BOND_DEF_STEREO_COUNT>
+0
+
+> <PUBCHEM_BOND_UDEF_STEREO_COUNT>
+0
+
+> <PUBCHEM_ISOTOPIC_ATOM_COUNT>
+0
+
+> <PUBCHEM_COMPONENT_COUNT>
+1
+
+> <PUBCHEM_CACTVS_TAUTO_COUNT>
+-1
+
+> <PUBCHEM_COORDINATE_TYPE>
+1
+5
+255
+
+> <PUBCHEM_BONDANNOTATIONS>
+10  12  8
+11  12  8
+4  13  3
+5  7  8
+5  8  8
+7  10  8
+8  11  8
+$$$$

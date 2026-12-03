@@ -1,0 +1,200 @@
+2564
+  RDKit             3D
+ETKDGv3+MMFF94 from the PubChem 2D record (atom order kept)
+ 39 40  0  0  1  0  0  0  0  0999 V2000
+   -4.6036   -1.6141    4.4590 Cl  0  0  0  0  0  0  0  0  0  0  0  0
+    0.0439   -1.7217   -0.2606 O   0  0  0  0  0  0  0  0  0  0  0  0
+    2.7181    0.1414   -0.3116 N   0  0  0  0  0  0  0  0  0  0  0  0
+   -1.5906    0.1006   -1.8126 N   0  0  0  0  0  0  0  0  0  0  0  0
+   -0.3682   -0.4590    0.2909 C   0  0  2  0  0  0  0  0  0  0  0  0
+    1.1299   -1.6589   -1.1865 C   0  0  0  0  0  0  0  0  0  0  0  0
+    2.4855   -1.3042   -0.5401 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -1.4318   -0.7602    1.3453 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -0.8779    0.5525   -0.7427 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -1.3012   -0.2650    2.6536 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -2.5669   -1.5243    1.0227 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -0.6267    1.9126   -0.5481 C   0  0  0  0  0  0  0  0  0  0  0  0
+    2.9240    0.8609   -1.5726 C   0  0  0  0  0  0  0  0  0  0  0  0
+    3.8887    0.3244    0.5522 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -2.2810   -0.5304    3.6139 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -3.5461   -1.7891    1.9821 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -3.3983   -1.2907    3.2737 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -1.1092    2.8316   -1.4760 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -2.0485    1.0163   -2.6926 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -1.8346    2.3778   -2.5697 C   0  0  0  0  0  0  0  0  0  0  0  0
+    0.4904   -0.0325    0.8180 H   0  0  0  0  0  0  0  0  0  0  0  0
+    1.2209   -2.6744   -1.5900 H   0  0  0  0  0  0  0  0  0  0  0  0
+    0.8839   -1.0268   -2.0438 H   0  0  0  0  0  0  0  0  0  0  0  0
+    3.2929   -1.7084   -1.1645 H   0  0  0  0  0  0  0  0  0  0  0  0
+    2.5272   -1.8259    0.4248 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -0.4334    0.3276    2.9344 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -2.6834   -1.9136    0.0117 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -0.0590    2.2538    0.3120 H   0  0  0  0  0  0  0  0  0  0  0  0
+    3.1021    1.9250   -1.3790 H   0  0  0  0  0  0  0  0  0  0  0  0
+    2.0374    0.8154   -2.2112 H   0  0  0  0  0  0  0  0  0  0  0  0
+    3.7774    0.4689   -2.1376 H   0  0  0  0  0  0  0  0  0  0  0  0
+    4.0536    1.3883    0.7566 H   0  0  0  0  0  0  0  0  0  0  0  0
+    4.8011   -0.0881    0.1065 H   0  0  0  0  0  0  0  0  0  0  0  0
+    3.7291   -0.1569    1.5235 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -2.1665   -0.1434    4.6226 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -4.4154   -2.3819    1.7126 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -0.9232    3.8933   -1.3426 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -2.6131    0.6114   -3.5274 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -2.2278    3.0680   -3.3072 H   0  0  0  0  0  0  0  0  0  0  0  0
+  1 17  1  0
+  2  5  1  0
+  2  6  1  0
+  3  7  1  0
+  3 13  1  0
+  3 14  1  0
+  4  9  1  0
+  4 19  2  0
+  5  8  1  0
+  5  9  1  0
+  5 21  1  1
+  6  7  1  0
+  6 22  1  0
+  6 23  1  0
+  7 24  1  0
+  7 25  1  0
+  8 10  1  0
+  8 11  2  0
+  9 12  2  0
+ 10 15  2  0
+ 10 26  1  0
+ 11 16  1  0
+ 11 27  1  0
+ 12 18  1  0
+ 12 28  1  0
+ 13 29  1  0
+ 13 30  1  0
+ 13 31  1  0
+ 14 32  1  0
+ 14 33  1  0
+ 14 34  1  0
+ 15 17  1  0
+ 15 35  1  0
+ 16 17  2  0
+ 16 36  1  0
+ 18 20  2  0
+ 18 37  1  0
+ 19 20  1  0
+ 19 38  1  0
+ 20 39  1  0
+M  END
+> <PUBCHEM_COMPOUND_CID>
+2564
+
+> <PUBCHEM_COMPOUND_CANONICALIZED>
+1
+
+> <PUBCHEM_CACTVS_COMPLEXITY>
+267
+
+> <PUBCHEM_CACTVS_HBOND_ACCEPTOR>
+3
+
+> <PUBCHEM_CACTVS_HBOND_DONOR>
+0
+
+> <PUBCHEM_CACTVS_ROTATABLE_BOND>
+6
+
+> <PUBCHEM_CACTVS_SUBSKEYS>
+AAADceB7IAAEAAAAAAAAAAAAAAAAAAAAAAA8QAAAAAAAAAABwAAAHgIAAAAADB7hniY+gJMIFACgAzRnRASCgCAxByAI2CA4bpgKJuLBs5mHMAhkwAHY6AeQwOAOBAAAAAAAAAAIAAAAAAAAAAAAAAAAAA==
+
+> <PUBCHEM_IUPAC_OPENEYE_NAME>
+2-[(4-chlorophenyl)-(2-pyridyl)methoxy]-N,N-dimethyl-ethanamine
+
+> <PUBCHEM_IUPAC_CAS_NAME>
+2-[(4-chlorophenyl)-(2-pyridinyl)methoxy]-N,N-dimethylethanamine
+
+> <PUBCHEM_IUPAC_NAME_MARKUP>
+2-[(4-chlorophenyl)-pyridin-2-ylmethoxy]-<I>N</I>,<I>N</I>-dimethylethanamine
+
+> <PUBCHEM_IUPAC_NAME>
+2-[(4-chlorophenyl)-pyridin-2-ylmethoxy]-N,N-dimethylethanamine
+
+> <PUBCHEM_IUPAC_SYSTEMATIC_NAME>
+2-[(4-chlorophenyl)-pyridin-2-yl-methoxy]-N,N-dimethyl-ethanamine
+
+> <PUBCHEM_IUPAC_TRADITIONAL_NAME>
+2-[(4-chlorophenyl)-(2-pyridyl)methoxy]ethyl-dimethyl-amine
+
+> <PUBCHEM_IUPAC_INCHI>
+InChI=1S/C16H19ClN2O/c1-19(2)11-12-20-16(15-5-3-4-10-18-15)13-6-8-14(17)9-7-13/h3-10,16H,11-12H2,1-2H3
+
+> <PUBCHEM_IUPAC_INCHIKEY>
+OJFSXZCBGQGRNV-UHFFFAOYSA-N
+
+> <PUBCHEM_XLOGP3_AA>
+2.9
+
+> <PUBCHEM_EXACT_MASS>
+290.1185909
+
+> <PUBCHEM_MOLECULAR_FORMULA>
+C16H19ClN2O
+
+> <PUBCHEM_MOLECULAR_WEIGHT>
+290.79
+
+> <PUBCHEM_SMILES>
+CN(C)CCOC(C1=CC=C(C=C1)Cl)C2=CC=CC=N2
+
+> <PUBCHEM_CONNECTIVITY_SMILES>
+CN(C)CCOC(C1=CC=C(C=C1)Cl)C2=CC=CC=N2
+
+> <PUBCHEM_CACTVS_TPSA>
+25.4
+
+> <PUBCHEM_MONOISOTOPIC_WEIGHT>
+290.1185909
+
+> <PUBCHEM_TOTAL_CHARGE>
+0
+
+> <PUBCHEM_HEAVY_ATOM_COUNT>
+20
+
+> <PUBCHEM_ATOM_DEF_STEREO_COUNT>
+0
+
+> <PUBCHEM_ATOM_UDEF_STEREO_COUNT>
+1
+
+> <PUBCHEM_BOND_DEF_STEREO_COUNT>
+0
+
+> <PUBCHEM_BOND_UDEF_STEREO_COUNT>
+0
+
+> <PUBCHEM_ISOTOPIC_ATOM_COUNT>
+0
+
+> <PUBCHEM_COMPONENT_COUNT>
+1
+
+> <PUBCHEM_CACTVS_TAUTO_COUNT>
+-1
+
+> <PUBCHEM_COORDINATE_TYPE>
+1
+5
+255
+
+> <PUBCHEM_BONDANNOTATIONS>
+10  15  8
+11  16  8
+12  18  8
+15  17  8
+16  17  8
+18  20  8
+19  20  8
+5  2  3
+4  19  8
+4  9  8
+8  10  8
+8  11  8
+9  12  8
+$$$$

@@ -7,17 +7,20 @@ import vm from 'node:vm';
 const dir = new URL('../apps/web/public/challenge/', import.meta.url).pathname;
 const w = {};
 for (const f of ['medchem-notes.js', 'medchem-past.js', 'medchem-data.js', 'medchem-train.js', 'organic-notes.js', 'organic-past.js', 'organic-data.js', 'organic-train.js',
-  'organic2-notes.js', 'organic2-past.js', 'organic2-data.js', 'organic2-train.js', 'chem-bridge.js']) vm.runInNewContext(fs.readFileSync(dir + f, 'utf8'), { window: w });
+  'organic2-notes.js', 'organic2-past.js', 'organic2-data.js', 'organic2-train.js',
+  'medchem2-notes.js', 'medchem2-past.js', 'medchem2-data.js', 'medchem2-quiz.js', 'medchem2-train.js', 'chem-bridge.js']) vm.runInNewContext(fs.readFileSync(dir + f, 'utf8'), { window: w });
 let bad = 0; const err = (m) => { bad++; console.log('ERROR', m); };
-const S = { med: 'MED', org: 'ORG', org2: 'ORG2' };
+const S = { med: 'MED', med2: 'MED2', org: 'ORG', org2: 'ORG2' };
 const chs = (s) => new Set(w[`PD_${S[s]}_NOTES`].map((c) => c.id));
 
 // bridge questions
 const ids = new Set();
 for (const b of w.PD_CHEM_BRIDGE) {
   if (ids.has(b.id)) err(b.id + ' duplicate id'); ids.add(b.id);
-  if (!chs('med').has(b.med)) err(`${b.id}: unknown medicinal chapter ${b.med}`);
-  if (!b.org || !S[b.org.s] || b.org.s === 'med' || !chs(b.org.s).has(b.org.ch)) err(`${b.id}: bad organic link`);
+  const ms = b.ms || 'med';   // 2026-12-02: 'med' (الطبية 1) or 'med2' (الطبية 2)
+  if (ms !== 'med' && ms !== 'med2') err(`${b.id}: unknown medicinal page ${ms}`);
+  else if (!chs(ms).has(b.med)) err(`${b.id}: unknown chapter ${b.med} in ${ms}`);
+  if (!b.org || !S[b.org.s] || b.org.s.slice(0, 3) === 'med' || !chs(b.org.s).has(b.org.ch)) err(`${b.id}: bad organic link`);
   if (!b.medl || !b.org.l) err(b.id + ': missing link label');
   if (!(b.c >= 0 && b.c < b.o.length) || b.o.length < 2) err(b.id + ': answer out of range');
   if (new Set(b.o).size !== b.o.length) err(b.id + ': repeated option');
@@ -84,9 +87,9 @@ for (const s of ['org', 'org2']) {
   console.log(`${s}: ${T.nodes.length} molecules, ${T.edges.length} reactions, ${T.probs.length} problems, ${T.mechs.length} mechanisms`);
 }
 
-// مختبر SAR (medchem-train.js): drugs exist, properties known, the parts that light up exist on the molecule
-{
-  const SAR = w.PD_MED_TRAIN.sar, by = new Map(w.PD_MED_MOLS.map((m) => [m.id, m]));
+// مختبر SAR (medchem-train.js, medchem2-train.js): drugs exist, properties known, the parts that light up exist on the molecule
+for (const s of ['med', 'med2']) {
+  const SAR = w[`PD_${S[s]}_TRAIN`].sar, by = new Map(w[`PD_${S[s]}_MOLS`].map((m) => [m.id, m]));
   let n = 0;
   for (const d of SAR.drugs) {
     const m = by.get(d.id);
@@ -100,7 +103,28 @@ for (const s of ['org', 'org2']) {
       for (const p of parts) if (!m.p[p]) err(`sar ${d.id} ${k}: part ${p} not on the molecule`);
     }
   }
-  console.log(`sar: ${SAR.drugs.length} drugs, ${n} questions`);
+  console.log(`${s} sar: ${SAR.drugs.length} drugs, ${n} questions`);
+}
+
+// الطبية (2): the key parts have a text, the OVR and pair links point at parts the molecule really has
+{
+  const M = w.PD_MED2_MOLS, F = w.PD_MED2_FEAT, by = new Map(M.map((m) => [m.id, m]));
+  const used = new Set(M.flatMap((m) => Object.keys(m.p)));
+  for (const k of used) if (!F[k]) err(`med2: part ${k} has no text in PD_MED2_FEAT`);
+  for (const k of Object.keys(F)) if (!used.has(k)) err(`med2: PD_MED2_FEAT has ${k}, which no molecule has`);
+  for (const k of Object.keys(w.PD_MED2_OVR)) {
+    const [id, pid] = k.split(':'); const m = by.get(id);
+    if (!m) err(`med2 OVR: unknown molecule ${id}`); else if (!m.p[pid]) err(`med2 OVR ${k}: the molecule has no such part`);
+  }
+  for (const q of w.PD_MED2_PAIRS) {
+    const A = by.get(q.a), B = by.get(q.b);
+    if (!A || !B) { err(`med2 pair: unknown molecule ${q.a} / ${q.b}`); continue; }
+    if (!A.g || !B.g) err(`med2 pair ${q.a}/${q.b}: no 2D drawing`);
+    if (!(q.c >= 0 && q.c < q.o.length)) err(`med2 pair ${q.a}/${q.b}: answer out of range`);
+    if (q.hl && q.hl.a && !A.p[q.hl.a]) err(`med2 pair ${q.a}: no part ${q.hl.a}`);
+    if (q.hl && q.hl.b && !B.p[q.hl.b]) err(`med2 pair ${q.b}: no part ${q.hl.b}`);
+  }
+  console.log(`med2: ${Object.keys(F).length} labelled parts, ${Object.keys(w.PD_MED2_OVR).length} drug-specific texts, ${w.PD_MED2_PAIRS.length} pairs`);
 }
 
 // review keys: src + number must be unique per subject (also against the bridge ids, which use the prefix b)

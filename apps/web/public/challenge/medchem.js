@@ -14,12 +14,14 @@
      data globals loaded by then (PD_MED_* for الكيمياء الدوائية, PD_ORG_* for الكيمياء العضوية). Links between subjects
      («ارجع لشرحها بالعضوية») call window.pdChemGo(subject, chapter), which the host page provides. */
   const SUBJ = {
-    med: { title: 'الكيمياء الدوائية', P: 'PD_MED_', hash: '#med', id: 'pdmed', best: 'pdmc_best', hook: 'pdMedOnClose', api: 'pdMed', extraCh: [] },
+    med: { title: 'الكيمياء الطبية (1)', P: 'PD_MED_', hash: '#med', id: 'pdmed', best: 'pdmc_best', hook: 'pdMedOnClose', api: 'pdMed', extraCh: [] },
+    /* 2026-12-02: medicinal chemistry part 2, a separate page (/medchem/2): adrenergic, cholinergic, histamine, opioids, NSAIDs */
+    med2: { title: 'الكيمياء الطبية (2)', P: 'PD_MED2_', hash: '#med2', id: 'pdmed2', best: 'pdmed2_best', hook: 'pdMed2OnClose', api: 'pdMed2', extraCh: [] },
     org: { title: 'الكيمياء العضوية (1)', P: 'PD_ORG_', hash: '#org', id: 'pdorg', best: 'pdorg_best', hook: 'pdOrgOnClose', api: 'pdOrg', extraCh: [['basics', 'أساسيات (مش بالشرائح)']] },
     /* 2026-12-01: organic chemistry part 2, a separate page (/organic/2) with its own notes, past questions and best scores */
     org2: { title: 'الكيمياء العضوية (2)', P: 'PD_ORG2_', hash: '#org2', id: 'pdorg2', best: 'pdorg2_best', hook: 'pdOrg2OnClose', api: 'pdOrg2', extraCh: [['basics', 'أساسيات (مش بالشرائح)']] }
   };
-  const OTHER_NAME = { med: 'الكيمياء الطبية', org: 'العضوية (1)', org2: 'العضوية (2)' };
+  const OTHER_NAME = { med: 'الطبية (1)', med2: 'الطبية (2)', org: 'العضوية (1)', org2: 'العضوية (2)' };
   const made = {};
   window.pdChem = { get: (id) => made[id] || (SUBJ[id] ? (made[id] = make(id, SUBJ[id])) : null) };
   let cssDone = false;
@@ -653,7 +655,7 @@
     const bar = $('#pdmcSecs'), nav = $('#pdmcModes');
     if (!sec) {   // the four sections, filling the screen
       bar.hidden = true; nav.hidden = true; nav.innerHTML = '';
-      const info = { notes: ['ملخص كل فصل من الشرائح', `${NOTES.length} فصول`], '3d': [SID === 'med' ? 'الأدوية بالـ 3D والـ 2D' : 'الجزيئات بالـ 3D والـ 2D', `${MOLS.length} جزيء`],
+      const info = { notes: ['ملخص كل فصل من الشرائح', `${NOTES.length} فصول`], '3d': [SID.slice(0, 3) === 'med' ? 'الأدوية بالـ 3D والـ 2D' : 'الجزيئات بالـ 3D والـ 2D', `${MOLS.length} جزيء`],
         past: ['أسئلة امتحانات سابقة مع الحل', `${PAST.length} سؤال`], train: ['أخطائي، امتحان تجريبي، وتمارين', T && T.count ? `${T.count()} تمارين` : ''] };
       body().innerHTML = `<div class="pdmc-hub">${SECS.filter(([k]) => (k !== '3d' || MOLS.length) && (k !== 'train' || (T && T.has()))).map(([k, l]) => `<button type="button" data-sec="${k}" style="--c:${SEC_COLOR[k]}"><span class="ic">${SEC_ICON[k]}</span><span class="tx"><b>${l}</b><span class="ln">${info[k][1] ? `<span class="n">${info[k][1]}</span>` : ''}<small>${info[k][0]}</small></span></span>${CHEV}</button>`).join('')}</div>`;
       root.scrollTop = 0;
@@ -688,7 +690,7 @@
     body().innerHTML = `
       <p class="pdmc-lead">لفّ الجزيء وكبّره، واضغط على أي ذرة. وإذا بدك تشوف جزء مهم، اضغط على اسمه تحت وبيضيء على الجزيء.</p>
       <div class="pdmc-fams" role="group" aria-label="العائلة">${fams.map(([k, l]) => `<button type="button" data-fam="${esc(k)}" aria-pressed="${k === fam}">${esc(l)}</button>`).join('')}</div>
-      <div class="pdmc-picker" id="pdmcPick" role="group" aria-label="${SID !== 'med' ? 'اختار الجزيء' : 'اختار الدواء'}"></div>
+      <div class="pdmc-picker" id="pdmcPick" role="group" aria-label="${SID.slice(0, 3) !== 'med' ? 'اختار الجزيء' : 'اختار الدواء'}"></div>
       <div class="pdmc-stage" id="pdmcStage"><div class="pdmc-hint">اسحب للتدوير · اقرص للتكبير · اضغط على ذرة</div></div>
       <div class="pdmc-bar">
         <div class="pdmc-seg" role="group" aria-label="شكل العرض">${STYLES.map(([k, l]) => `<button type="button" data-style="${k}" aria-pressed="${k === P.style}">${l}</button>`).join('')}</div>
@@ -733,7 +735,7 @@
     const M = V.M;
     paintPick();
     const pids = partIds(m).filter((pid) => featFor(m, pid));
-    $('#pdmcParts').innerHTML = pids.length ? `<h3>${SID !== 'med' ? 'أجزاء مهمة بهالجزيء' : 'أجزاء مهمة بهالدواء'}</h3><div class="pdmc-chips">${pids.map((pid) => `<button type="button" class="pdmc-chip" data-part="${pid}" aria-pressed="false">${esc(featFor(m, pid).l)}</button>`).join('')}</div>` : '';
+    $('#pdmcParts').innerHTML = pids.length ? `<h3>${SID.slice(0, 3) !== 'med' ? 'أجزاء مهمة بهالجزيء' : 'أجزاء مهمة بهالدواء'}</h3><div class="pdmc-chips">${pids.map((pid) => `<button type="button" class="pdmc-chip" data-part="${pid}" aria-pressed="false">${esc(featFor(m, pid).l)}</button>`).join('')}</div>` : '';
     $('#pdmcInfo').innerHTML = `<h2>${nm(m)}</h2>
       <p class="pdmc-cls" dir="auto">${esc(m.cls)}</p>
       ${m.g ? '<figure class="pdmc-2d"><div id="pdmc2d"></div><small>التركيب 2D (مثل رسمة الامتحان). الجزء اللي بتختاره بيضوى هون كمان.</small></figure>' : ''}
@@ -746,6 +748,7 @@
     $('#pdmcLegend').innerHTML = Object.keys(M.counts).sort((a, b) => (a === 'C' ? -1 : b === 'C' ? 1 : a.localeCompare(b)))
       .map((s) => `<span class="pdmc-leg"><i style="background:${elOf(s)[0]}"></i>${elOf(s)[2]} <bdi dir="ltr">${esc(s)} × ${M.counts[s]}</bdi></span>`).join('');
     $('#pdmcCredit').innerHTML = m.d2 ? `هاد رسم ثنائي الأبعاد (مسطّح) من قاعدة PubChem، رقم المركب <bdi dir="ltr">CID ${m.cid}</bdi>، لأن PubChem ما عنده بنية 3D للجزيئات الكبيرة هيك.`
+      : m.gen ? `البنية ثلاثية الأبعاد محسوبة بالكمبيوتر (RDKit) من رسمة PubChem، رقم المركب <bdi dir="ltr">CID ${m.cid}</bdi>. موضع الذرات تقريبي، والشكل الحقيقي بيتغيّر في الجسم.`
       : `البنية ثلاثية الأبعاد (conformer) من قاعدة PubChem، رقم المركب <bdi dir="ltr">CID ${m.cid}</bdi>. موضع الذرات تقريبي ومحسوب بالكمبيوتر، والشكل الحقيقي بيتغيّر في الجسم.`;
   }
 
@@ -873,10 +876,11 @@
   const slTxt = (a) => (a.length === 1 || a[0] === a[1] ? `شريحة ${a[0]}` : `شرائح ${a[0]}–${a[a.length - 1]}`);
   const pastOf = (ch) => PAST.filter((q) => !ch || q.ch === ch);
   function goBox(go) {   // links to the chapters of the other subject (organic 1 / organic 2 ↔ medicinal chemistry), one box per subject
-    if (window.pdChemNoMed) go = (go || []).filter((g) => g.s !== 'med');   // الكيمياء الطبية not published yet (App.jsx SHOW_MED)
+    if (window.pdChemNoMed) go = (go || []).filter((g) => g.s.slice(0, 3) !== 'med');   // الكيمياء الطبية not published yet (App.jsx SHOW_MED)
     if (!go || !go.length || !window.pdChemGo) return '';
     const subs = [...new Set(go.map((g) => g.s))];
-    return subs.map((s) => `<section class="pdmc-sec pdmc-go"><h3>${s === 'med' ? 'شوف تطبيقها بالكيمياء الطبية' : 'ارجع لشرحها بالعضوية ' + (s === 'org2' ? '(2)' : '(1)')}</h3><div class="pdmc-chips">${go.filter((g) => g.s === s).map((g) => `<button type="button" class="pdmc-chip" data-go="${esc(g.s)}:${esc(g.ch)}">${esc(g.l)} ←</button>`).join('')}</div><p class="pdmc-sl">بيفتح فصل ${esc(s === 'med' ? 'الكيمياء الطبية' : 'الكيمياء ' + OTHER_NAME[s])}</p></section>`).join('');
+    const head = (s) => (s.slice(0, 3) === 'med' ? 'شوف تطبيقها بالكيمياء الطبية ' + (s === 'med2' ? '(2)' : '(1)') : 'ارجع لشرحها بالعضوية ' + (s === 'org2' ? '(2)' : '(1)'));
+    return subs.map((s) => `<section class="pdmc-sec pdmc-go"><h3>${head(s)}</h3><div class="pdmc-chips">${go.filter((g) => g.s === s).map((g) => `<button type="button" class="pdmc-chip" data-go="${esc(g.s)}:${esc(g.ch)}">${esc(g.l)} ←</button>`).join('')}</div><p class="pdmc-sl">بيفتح فصل الكيمياء ${esc(OTHER_NAME[s] || s)}</p></section>`).join('');
   }
   function renderNotes() {
     const C = NOTES.find((c) => c.id === noteCh);

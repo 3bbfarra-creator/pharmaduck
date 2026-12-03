@@ -1,0 +1,200 @@
+3001055
+  RDKit             3D
+ETKDGv3+MMFF94 from the PubChem 2D record (atom order kept)
+ 43 43  0  0  0  0  0  0  0  0999 V2000
+   -0.7492    1.7248    1.0577 S   0  0  0  0  0  0  0  0  0  0  0  0
+    2.2757    0.3890   -0.4043 O   0  0  0  0  0  0  0  0  0  0  0  0
+   -3.4346   -1.6042   -3.0744 O   0  0  0  0  0  0  0  0  0  0  0  0
+   -4.6023   -2.4101   -1.4009 O   0  0  0  0  0  0  0  0  0  0  0  0
+    4.9779   -0.7218   -1.8830 N   0  0  0  0  0  0  0  0  0  0  0  0
+   -3.8177    1.2181    0.5578 N   0  0  0  0  0  0  0  0  0  0  0  0
+   -4.9195   -0.8860    0.7557 N   0  0  0  0  0  0  0  0  0  0  0  0
+   -3.9272   -1.5218   -1.9413 N   0  0  0  0  0  0  0  0  0  0  0  0
+    3.9286    0.2664   -2.1883 C   0  0  0  0  0  0  0  0  0  0  0  0
+    3.3434    0.9808   -1.0151 C   0  0  0  0  0  0  0  0  0  0  0  0
+    1.8898    1.2061    0.6176 C   0  0  0  0  0  0  0  0  0  0  0  0
+    0.7398    0.7465    1.4338 C   0  0  0  0  0  0  0  0  0  0  0  0
+    3.6374    2.1759   -0.3911 C   0  0  0  0  0  0  0  0  0  0  0  0
+    2.7065    2.3173    0.6653 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -1.9315    0.8294    2.1315 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -3.3621    1.3521    1.9489 C   0  0  0  0  0  0  0  0  0  0  0  0
+    6.1613   -0.1264   -1.2725 C   0  0  0  0  0  0  0  0  0  0  0  0
+    4.4759   -1.8383   -1.0865 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -4.1461   -0.0177   -0.0045 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -3.6719   -0.2885   -1.2406 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -6.2083   -0.4718    1.2971 C   0  0  0  0  0  0  0  0  0  0  0  0
+    3.1224   -0.2298   -2.7442 H   0  0  0  0  0  0  0  0  0  0  0  0
+    4.3370    1.0087   -2.8864 H   0  0  0  0  0  0  0  0  0  0  0  0
+    0.9767    0.8531    2.4973 H   0  0  0  0  0  0  0  0  0  0  0  0
+    0.5335   -0.3101    1.2337 H   0  0  0  0  0  0  0  0  0  0  0  0
+    4.4279    2.8589   -0.6687 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -1.8868   -0.2374    1.8893 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -1.6251    0.9610    3.1740 H   0  0  0  0  0  0  0  0  0  0  0  0
+    2.6297    3.1329    1.3707 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -4.0290    0.8244    2.6381 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -3.4111    2.4123    2.2248 H   0  0  0  0  0  0  0  0  0  0  0  0
+    6.5436    0.6966   -1.8865 H   0  0  0  0  0  0  0  0  0  0  0  0
+    5.9736    0.2521   -0.2619 H   0  0  0  0  0  0  0  0  0  0  0  0
+    6.9671   -0.8664   -1.2085 H   0  0  0  0  0  0  0  0  0  0  0  0
+    4.2014   -1.5436   -0.0678 H   0  0  0  0  0  0  0  0  0  0  0  0
+    3.6022   -2.2960   -1.5639 H   0  0  0  0  0  0  0  0  0  0  0  0
+    5.2372   -2.6234   -1.0144 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -3.2082    1.7763   -0.0429 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -5.0339   -1.7885    0.2765 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -3.0637    0.3679   -1.8428 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -6.1313    0.4300    1.9103 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -6.9188   -0.2846    0.4854 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -6.6101   -1.2727    1.9251 H   0  0  0  0  0  0  0  0  0  0  0  0
+  1 12  1  0
+  1 15  1  0
+  2 10  1  0
+  2 11  1  0
+  3  8  1  0
+  4  8  2  0
+  5  9  1  0
+  5 17  1  0
+  5 18  1  0
+  6 16  1  0
+  6 19  1  0
+  6 38  1  0
+  7 19  1  0
+  7 21  1  0
+  7 39  1  0
+  8 20  1  0
+  9 10  1  0
+  9 22  1  0
+  9 23  1  0
+ 10 13  2  0
+ 11 12  1  0
+ 11 14  2  0
+ 12 24  1  0
+ 12 25  1  0
+ 13 14  1  0
+ 13 26  1  0
+ 14 29  1  0
+ 15 16  1  0
+ 15 27  1  0
+ 15 28  1  0
+ 16 30  1  0
+ 16 31  1  0
+ 17 32  1  0
+ 17 33  1  0
+ 17 34  1  0
+ 18 35  1  0
+ 18 36  1  0
+ 18 37  1  0
+ 19 20  2  0
+ 20 40  1  0
+ 21 41  1  0
+ 21 42  1  0
+ 21 43  1  0
+M  CHG  2   3  -1   8   1
+M  END
+> <PUBCHEM_COMPOUND_CID>
+3001055
+
+> <PUBCHEM_COMPOUND_CANONICALIZED>
+1
+
+> <PUBCHEM_CACTVS_COMPLEXITY>
+347
+
+> <PUBCHEM_CACTVS_HBOND_ACCEPTOR>
+7
+
+> <PUBCHEM_CACTVS_HBOND_DONOR>
+2
+
+> <PUBCHEM_CACTVS_ROTATABLE_BOND>
+9
+
+> <PUBCHEM_CACTVS_SUBSKEYS>
+AAADceBzsABAAAAAAAAAAAAAAAAAASAAAAAAAAAAAAAAAAABgAAAHgQUAAAACATF0ASzBIPQREiJAKBWQwCCCAAkIhAIiIGODMiOJjKktTuHGSjs0BM4qYeYEQIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==
+
+> <PUBCHEM_IUPAC_OPENEYE_NAME>
+(E)-N1'-[2-[[5-[(dimethylamino)methyl]-2-furyl]methylsulfanyl]ethyl]-N1-methyl-2-nitro-ethene-1,1-diamine
+
+> <PUBCHEM_IUPAC_CAS_NAME>
+(E)-N1'-[2-[[5-[(dimethylamino)methyl]-2-furanyl]methylthio]ethyl]-N1-methyl-2-nitroethene-1,1-diamine
+
+> <PUBCHEM_IUPAC_NAME_MARKUP>
+(<I>E</I>)-1-<I>N</I>&apos;-[2-[[5-[(dimethylamino)methyl]furan-2-yl]methylsulfanyl]ethyl]-1-<I>N</I>-methyl-2-nitroethene-1,1-diamine
+
+> <PUBCHEM_IUPAC_NAME>
+(E)-1-N'-[2-[[5-[(dimethylamino)methyl]furan-2-yl]methylsulfanyl]ethyl]-1-N-methyl-2-nitroethene-1,1-diamine
+
+> <PUBCHEM_IUPAC_SYSTEMATIC_NAME>
+(E)-N1'-[2-[[5-[(dimethylamino)methyl]furan-2-yl]methylsulfanyl]ethyl]-N1-methyl-2-nitro-ethene-1,1-diamine
+
+> <PUBCHEM_IUPAC_TRADITIONAL_NAME>
+dimethyl-[[5-[[2-[[(E)-1-(methylamino)-2-nitro-vinyl]amino]ethylthio]methyl]-2-furyl]methyl]amine
+
+> <PUBCHEM_IUPAC_INCHI>
+InChI=1S/C13H22N4O3S/c1-14-13(9-17(18)19)15-6-7-21-10-12-5-4-11(20-12)8-16(2)3/h4-5,9,14-15H,6-8,10H2,1-3H3/b13-9+
+
+> <PUBCHEM_IUPAC_INCHIKEY>
+VMXUWOKSQNHOCA-UKTHLTGXSA-N
+
+> <PUBCHEM_XLOGP3>
+0.3
+
+> <PUBCHEM_EXACT_MASS>
+314.14126175
+
+> <PUBCHEM_MOLECULAR_FORMULA>
+C13H22N4O3S
+
+> <PUBCHEM_MOLECULAR_WEIGHT>
+314.41
+
+> <PUBCHEM_SMILES>
+CN/C(=C\[N+](=O)[O-])/NCCSCC1=CC=C(O1)CN(C)C
+
+> <PUBCHEM_CONNECTIVITY_SMILES>
+CNC(=C[N+](=O)[O-])NCCSCC1=CC=C(O1)CN(C)C
+
+> <PUBCHEM_CACTVS_TPSA>
+112
+
+> <PUBCHEM_MONOISOTOPIC_WEIGHT>
+314.14126175
+
+> <PUBCHEM_TOTAL_CHARGE>
+0
+
+> <PUBCHEM_HEAVY_ATOM_COUNT>
+21
+
+> <PUBCHEM_ATOM_DEF_STEREO_COUNT>
+0
+
+> <PUBCHEM_ATOM_UDEF_STEREO_COUNT>
+0
+
+> <PUBCHEM_BOND_DEF_STEREO_COUNT>
+1
+
+> <PUBCHEM_BOND_UDEF_STEREO_COUNT>
+0
+
+> <PUBCHEM_ISOTOPIC_ATOM_COUNT>
+0
+
+> <PUBCHEM_COMPONENT_COUNT>
+1
+
+> <PUBCHEM_CACTVS_TAUTO_COUNT>
+-1
+
+> <PUBCHEM_COORDINATE_TYPE>
+1
+5
+255
+
+> <PUBCHEM_BONDANNOTATIONS>
+10  13  8
+11  14  8
+13  14  8
+2  10  8
+2  11  8
+$$$$

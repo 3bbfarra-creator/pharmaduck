@@ -1,0 +1,201 @@
+6321423
+  RDKit             3D
+ETKDGv3+MMFF94 from the PubChem 2D record (atom order kept)
+ 41 43  0  0  1  0  0  0  0  0999 V2000
+    0.7035   -0.6134    0.0891 O   0  0  0  0  0  0  0  0  0  0  0  0
+    0.6181   -2.1845   -1.5882 O   0  0  0  0  0  0  0  0  0  0  0  0
+    3.2980   -2.7131   -1.3798 O   0  0  0  0  0  0  0  0  0  0  0  0
+   -2.9071    0.2787    1.6829 N   0  0  0  0  0  0  0  0  0  0  0  0
+   -3.0042   -0.9219    0.8334 C   0  0  1  0  0  0  0  0  0  0  0  0
+   -2.4708    1.3181    0.7328 C   0  0  2  0  0  0  0  0  0  0  0  0
+   -3.6624   -0.4250   -0.4585 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -3.3094    1.0633   -0.5245 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -1.5596   -1.3990    0.6000 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -0.9718    1.0706    0.4892 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -0.6969   -0.3274   -0.0863 C   0  0  1  0  0  0  0  0  0  0  0  0
+   -4.1689    0.6088    2.3426 C   0  0  0  0  0  0  0  0  0  0  0  0
+    1.2409   -1.5448   -0.7446 C   0  0  0  0  0  0  0  0  0  0  0  0
+    2.7336   -1.7703   -0.4608 C   0  0  2  0  0  0  0  0  0  0  0  0
+    3.5396   -0.4891   -0.5136 C   0  0  0  0  0  0  0  0  0  0  0  0
+    3.9584    0.0538   -1.7388 C   0  0  0  0  0  0  0  0  0  0  0  0
+    3.8460    0.2033    0.6687 C   0  0  0  0  0  0  0  0  0  0  0  0
+    4.6729    1.2522   -1.7794 C   0  0  0  0  0  0  0  0  0  0  0  0
+    4.5595    1.4026    0.6257 C   0  0  0  0  0  0  0  0  0  0  0  0
+    4.9728    1.9261   -0.5976 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -3.5755   -1.7308    1.3026 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -2.6066    2.3340    1.1203 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -4.7517   -0.5394   -0.4063 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -3.3171   -0.9663   -1.3454 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -4.2305    1.6578   -0.5017 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -2.7777    1.3166   -1.4474 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -1.5638   -2.3117   -0.0080 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -1.1015   -1.6842    1.5569 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -0.5689    1.8265   -0.1968 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -0.4164    1.2010    1.4283 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -0.9221   -0.3002   -1.1606 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -5.0011    0.7753    1.6511 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -4.4547   -0.1962    3.0286 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -4.0485    1.5117    2.9513 H   0  0  0  0  0  0  0  0  0  0  0  0
+    2.8099   -2.2321    0.5304 H   0  0  0  0  0  0  0  0  0  0  0  0
+    2.5503   -3.2463   -1.7119 H   0  0  0  0  0  0  0  0  0  0  0  0
+    3.7369   -0.4642   -2.6702 H   0  0  0  0  0  0  0  0  0  0  0  0
+    3.5262   -0.1848    1.6335 H   0  0  0  0  0  0  0  0  0  0  0  0
+    4.9977    1.6572   -2.7343 H   0  0  0  0  0  0  0  0  0  0  0  0
+    4.7924    1.9290    1.5477 H   0  0  0  0  0  0  0  0  0  0  0  0
+    5.5303    2.8583   -0.6300 H   0  0  0  0  0  0  0  0  0  0  0  0
+  1 11  1  0
+  1 13  1  0
+  2 13  2  0
+  3 14  1  0
+  3 36  1  0
+  4  5  1  0
+  4  6  1  0
+  4 12  1  0
+  5  7  1  0
+  5  9  1  0
+  5 21  1  1
+  6  8  1  0
+  6 10  1  0
+  6 22  1  1
+  7  8  1  0
+  7 23  1  0
+  7 24  1  0
+  8 25  1  0
+  8 26  1  0
+  9 11  1  0
+  9 27  1  0
+  9 28  1  0
+ 10 11  1  0
+ 10 29  1  0
+ 10 30  1  0
+ 11 31  1  6
+ 12 32  1  0
+ 12 33  1  0
+ 12 34  1  0
+ 13 14  1  0
+ 14 15  1  0
+ 14 35  1  1
+ 15 16  2  0
+ 15 17  1  0
+ 16 18  1  0
+ 16 37  1  0
+ 17 19  2  0
+ 17 38  1  0
+ 18 20  2  0
+ 18 39  1  0
+ 19 20  1  0
+ 19 40  1  0
+ 20 41  1  0
+M  END
+> <PUBCHEM_COMPOUND_CID>
+6321423
+
+> <PUBCHEM_COMPOUND_CANONICALIZED>
+1
+
+> <PUBCHEM_CACTVS_COMPLEXITY>
+340
+
+> <PUBCHEM_CACTVS_HBOND_ACCEPTOR>
+4
+
+> <PUBCHEM_CACTVS_HBOND_DONOR>
+1
+
+> <PUBCHEM_CACTVS_ROTATABLE_BOND>
+4
+
+> <PUBCHEM_CACTVS_SUBSKEYS>
+AAADceB6MAAAAAAAAAAAAAAAAAAAAWAAAAA8QAAABgAAAAABAAAAHgAACAAADDzhmAYyCIMABgCIAiDSCAICAAAgAAAIiAFICIgJNjKAlRCGcAAmwAGLmAeYyKCOAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==
+
+> <PUBCHEM_IUPAC_OPENEYE_NAME>
+[(1R,5R)-8-methyl-8-azabicyclo[3.2.1]octan-3-yl] 2-hydroxy-2-phenyl-acetate
+
+> <PUBCHEM_IUPAC_CAS_NAME>
+2-hydroxy-2-phenylacetic acid [(1R,5R)-8-methyl-8-azabicyclo[3.2.1]octan-3-yl] ester
+
+> <PUBCHEM_IUPAC_NAME_MARKUP>
+[(1<I>R</I>,5<I>R</I>)-8-methyl-8-azabicyclo[3.2.1]octan-3-yl] 2-hydroxy-2-phenylacetate
+
+> <PUBCHEM_IUPAC_NAME>
+[(1R,5R)-8-methyl-8-azabicyclo[3.2.1]octan-3-yl] 2-hydroxy-2-phenylacetate
+
+> <PUBCHEM_IUPAC_SYSTEMATIC_NAME>
+[(1R,5R)-8-methyl-8-azabicyclo[3.2.1]octan-3-yl] 2-oxidanyl-2-phenyl-ethanoate
+
+> <PUBCHEM_IUPAC_TRADITIONAL_NAME>
+2-hydroxy-2-phenyl-acetic acid [(1R,5R)-8-methyl-8-azabicyclo[3.2.1]octan-3-yl] ester
+
+> <PUBCHEM_IUPAC_INCHI>
+InChI=1S/C16H21NO3/c1-17-12-7-8-13(17)10-14(9-12)20-16(19)15(18)11-5-3-2-4-6-11/h2-6,12-15,18H,7-10H2,1H3/t12-,13-,15?/m1/s1
+
+> <PUBCHEM_IUPAC_INCHIKEY>
+ZTVIKZXZYLEVOL-HCYNLOQUSA-N
+
+> <PUBCHEM_XLOGP3>
+1.9
+
+> <PUBCHEM_EXACT_MASS>
+275.15214353
+
+> <PUBCHEM_MOLECULAR_FORMULA>
+C16H21NO3
+
+> <PUBCHEM_MOLECULAR_WEIGHT>
+275.34
+
+> <PUBCHEM_SMILES>
+CN1[C@@H]2CC[C@@H]1CC(C2)OC(=O)C(C3=CC=CC=C3)O
+
+> <PUBCHEM_CONNECTIVITY_SMILES>
+CN1C2CCC1CC(C2)OC(=O)C(C3=CC=CC=C3)O
+
+> <PUBCHEM_CACTVS_TPSA>
+49.8
+
+> <PUBCHEM_MONOISOTOPIC_WEIGHT>
+275.15214353
+
+> <PUBCHEM_TOTAL_CHARGE>
+0
+
+> <PUBCHEM_HEAVY_ATOM_COUNT>
+20
+
+> <PUBCHEM_ATOM_DEF_STEREO_COUNT>
+2
+
+> <PUBCHEM_ATOM_UDEF_STEREO_COUNT>
+1
+
+> <PUBCHEM_BOND_DEF_STEREO_COUNT>
+0
+
+> <PUBCHEM_BOND_UDEF_STEREO_COUNT>
+0
+
+> <PUBCHEM_ISOTOPIC_ATOM_COUNT>
+0
+
+> <PUBCHEM_COMPONENT_COUNT>
+1
+
+> <PUBCHEM_CACTVS_TAUTO_COUNT>
+-1
+
+> <PUBCHEM_COORDINATE_TYPE>
+1
+5
+255
+
+> <PUBCHEM_BONDANNOTATIONS>
+15  16  8
+15  17  8
+16  18  8
+17  19  8
+18  20  8
+19  20  8
+14  3  3
+5  21  5
+6  22  5
+$$$$

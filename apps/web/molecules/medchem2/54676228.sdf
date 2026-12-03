@@ -1,0 +1,194 @@
+54676228
+  RDKit             3D
+ETKDGv3+MMFF94 from the PubChem 2D record (atom order kept)
+ 36 38  0  0  1  0  0  0  0  0999 V2000
+    2.6723    1.5789   -0.9687 S   0  0  0  0  0  0  0  0  0  0  0  0
+    3.4900    2.7413   -0.6889 O   0  0  0  0  0  0  0  0  0  0  0  0
+    2.4447    1.1159   -2.3201 O   0  0  0  0  0  0  0  0  0  0  0  0
+    0.3160   -1.8034    0.1446 O   0  0  0  0  0  0  0  0  0  0  0  0
+   -1.5471    1.5432   -1.2207 O   0  0  0  0  0  0  0  0  0  0  0  0
+    1.1776    1.7745   -0.1732 N   0  0  0  0  0  0  0  0  0  0  0  0
+   -1.8833   -0.3445    0.0584 N   0  0  0  0  0  0  0  0  0  0  0  0
+   -3.6801   -1.6536    0.6214 N   0  0  0  0  0  0  0  0  0  0  0  0
+    3.3416    0.2369   -0.0525 C   0  0  0  0  0  0  0  0  0  0  0  0
+    2.4373   -0.6916    0.4634 C   0  0  0  0  0  0  0  0  0  0  0  0
+    0.3677    0.5649   -0.1721 C   0  0  0  0  0  0  0  0  0  0  0  0
+    0.9957   -0.5939    0.1397 C   0  0  0  0  0  0  0  0  0  0  0  0
+    4.7128    0.1748    0.2116 C   0  0  0  0  0  0  0  0  0  0  0  0
+    0.5510    3.0911   -0.4118 C   0  0  0  0  0  0  0  0  0  0  0  0
+    2.9501   -1.7144    1.2762 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -1.1151    0.6385   -0.5108 C   0  0  0  0  0  0  0  0  0  0  0  0
+    5.2025   -0.8574    1.0063 C   0  0  0  0  0  0  0  0  0  0  0  0
+    4.3223   -1.7979    1.5413 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -3.2599   -0.5431   -0.0247 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -4.1343    0.3040   -0.6914 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -5.4948   -0.0027   -0.6989 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -5.0036   -1.9276    0.5984 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -5.9423   -1.1404   -0.0424 C   0  0  0  0  0  0  0  0  0  0  0  0
+    5.3901    0.9265   -0.1880 H   0  0  0  0  0  0  0  0  0  0  0  0
+    0.2815    3.2215   -1.4638 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -0.3338    3.2176    0.2201 H   0  0  0  0  0  0  0  0  0  0  0  0
+    1.2388    3.8931   -0.1248 H   0  0  0  0  0  0  0  0  0  0  0  0
+    2.2901   -2.4475    1.7364 H   0  0  0  0  0  0  0  0  0  0  0  0
+    6.2666   -0.9209    1.2227 H   0  0  0  0  0  0  0  0  0  0  0  0
+    4.7041   -2.5940    2.1773 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -1.4150   -1.0894    0.5634 H   0  0  0  0  0  0  0  0  0  0  0  0
+    0.9404   -2.5072   -0.1160 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -3.7971    1.1950   -1.2064 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -6.1954    0.6467   -1.2165 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -5.2982   -2.8290    1.1281 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -6.9932   -1.4057   -0.0306 H   0  0  0  0  0  0  0  0  0  0  0  0
+  1  2  2  0
+  1  3  2  0
+  1  6  1  0
+  1  9  1  0
+  4 12  1  0
+  4 32  1  0
+  5 16  2  0
+  6 11  1  0
+  6 14  1  0
+  7 16  1  0
+  7 19  1  0
+  7 31  1  0
+  8 19  1  0
+  8 22  2  0
+  9 10  1  0
+  9 13  2  0
+ 10 12  1  0
+ 10 15  2  0
+ 11 12  2  0
+ 11 16  1  0
+ 13 17  1  0
+ 13 24  1  0
+ 14 25  1  0
+ 14 26  1  0
+ 14 27  1  0
+ 15 18  1  0
+ 15 28  1  0
+ 17 18  2  0
+ 17 29  1  0
+ 18 30  1  0
+ 19 20  2  0
+ 20 21  1  0
+ 20 33  1  0
+ 21 23  2  0
+ 21 34  1  0
+ 22 23  1  0
+ 22 35  1  0
+ 23 36  1  0
+M  END
+> <PUBCHEM_COMPOUND_CID>
+54676228
+
+> <PUBCHEM_COMPOUND_CANONICALIZED>
+1
+
+> <PUBCHEM_CACTVS_COMPLEXITY>
+611
+
+> <PUBCHEM_CACTVS_HBOND_ACCEPTOR>
+6
+
+> <PUBCHEM_CACTVS_HBOND_DONOR>
+2
+
+> <PUBCHEM_CACTVS_ROTATABLE_BOND>
+2
+
+> <PUBCHEM_CACTVS_SUBSKEYS>
+AAADccBzOABAAAAAAAAAAAAAAAAAAAAAAAA8QIAAAAAAAACBwAAAHgQQSAAADAzB2gQ/sZLIEgKoAjd3dHDCgDkxIiAJ2Di4bNiIZuLAmbGUcAhs1QPI2SeQwCAOAAAAAAAEAAAAAAAAAAgAAAAAAAAAAA==
+
+> <PUBCHEM_IUPAC_OPENEYE_NAME>
+4-hydroxy-2-methyl-1,1-dioxo-N-(2-pyridyl)-1lambda6,2-benzothiazine-3-carboxamide
+
+> <PUBCHEM_IUPAC_CAS_NAME>
+4-hydroxy-2-methyl-1,1-dioxo-N-(2-pyridinyl)-1lambda6,2-benzothiazine-3-carboxamide
+
+> <PUBCHEM_IUPAC_NAME_MARKUP>
+4-hydroxy-2-methyl-1,1-dioxo-<I>N</I>-pyridin-2-yl-1&lambda;<SUP>6</SUP>,2-benzothiazine-3-carboxamide
+
+> <PUBCHEM_IUPAC_NAME>
+4-hydroxy-2-methyl-1,1-dioxo-N-pyridin-2-yl-1lambda6,2-benzothiazine-3-carboxamide
+
+> <PUBCHEM_IUPAC_SYSTEMATIC_NAME>
+2-methyl-4-oxidanyl-1,1-bis(oxidanylidene)-N-pyridin-2-yl-1lambda6,2-benzothiazine-3-carboxamide
+
+> <PUBCHEM_IUPAC_TRADITIONAL_NAME>
+4-hydroxy-1,1-diketo-2-methyl-N-(2-pyridyl)-1lambda6,2-benzothiazine-3-carboxamide
+
+> <PUBCHEM_IUPAC_INCHI>
+InChI=1S/C15H13N3O4S/c1-18-13(15(20)17-12-8-4-5-9-16-12)14(19)10-6-2-3-7-11(10)23(18,21)22/h2-9,19H,1H3,(H,16,17,20)
+
+> <PUBCHEM_IUPAC_INCHIKEY>
+QYSPLQLAKJAUJT-UHFFFAOYSA-N
+
+> <PUBCHEM_XLOGP3>
+3.1
+
+> <PUBCHEM_EXACT_MASS>
+331.06267708
+
+> <PUBCHEM_MOLECULAR_FORMULA>
+C15H13N3O4S
+
+> <PUBCHEM_MOLECULAR_WEIGHT>
+331.3
+
+> <PUBCHEM_SMILES>
+CN1C(=C(C2=CC=CC=C2S1(=O)=O)O)C(=O)NC3=CC=CC=N3
+
+> <PUBCHEM_CONNECTIVITY_SMILES>
+CN1C(=C(C2=CC=CC=C2S1(=O)=O)O)C(=O)NC3=CC=CC=N3
+
+> <PUBCHEM_CACTVS_TPSA>
+108
+
+> <PUBCHEM_MONOISOTOPIC_WEIGHT>
+331.06267708
+
+> <PUBCHEM_TOTAL_CHARGE>
+0
+
+> <PUBCHEM_HEAVY_ATOM_COUNT>
+23
+
+> <PUBCHEM_ATOM_DEF_STEREO_COUNT>
+0
+
+> <PUBCHEM_ATOM_UDEF_STEREO_COUNT>
+0
+
+> <PUBCHEM_BOND_DEF_STEREO_COUNT>
+0
+
+> <PUBCHEM_BOND_UDEF_STEREO_COUNT>
+0
+
+> <PUBCHEM_ISOTOPIC_ATOM_COUNT>
+0
+
+> <PUBCHEM_COMPONENT_COUNT>
+1
+
+> <PUBCHEM_CACTVS_TAUTO_COUNT>
+-1
+
+> <PUBCHEM_COORDINATE_TYPE>
+1
+5
+255
+
+> <PUBCHEM_BONDANNOTATIONS>
+10  15  8
+13  17  8
+15  18  8
+17  18  8
+19  20  8
+20  21  8
+21  23  8
+22  23  8
+8  19  8
+8  22  8
+9  10  8
+9  13  8
+$$$$

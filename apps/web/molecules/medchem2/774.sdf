@@ -1,0 +1,147 @@
+774
+  RDKit             3D
+ETKDGv3+MMFF94 from the PubChem 2D record (atom order kept)
+ 17 17  0  0  0  0  0  0  0  0999 V2000
+    1.5855   -0.5196   -0.9276 N   0  0  0  0  0  0  0  0  0  0  0  0
+   -2.9422    0.3336    0.1001 N   0  0  0  0  0  0  0  0  0  0  0  0
+    2.9150    0.2413    0.6709 N   0  0  0  0  0  0  0  0  0  0  0  0
+   -0.6728   -0.6488    0.1865 C   0  0  0  0  0  0  0  0  0  0  0  0
+    0.7862   -0.3510    0.1758 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -1.5120    0.6342    0.1362 C   0  0  0  0  0  0  0  0  0  0  0  0
+    1.6391    0.1136    1.1543 C   0  0  0  0  0  0  0  0  0  0  0  0
+    2.8531   -0.1489   -0.5805 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -0.9163   -1.2173    1.0931 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -0.9251   -1.2927   -0.6658 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -1.2479    1.2283   -0.7467 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -1.3036    1.2532    1.0165 H   0  0  0  0  0  0  0  0  0  0  0  0
+    1.2982   -0.8602   -1.8347 H   0  0  0  0  0  0  0  0  0  0  0  0
+    1.4007    0.3657    2.1800 H   0  0  0  0  0  0  0  0  0  0  0  0
+    3.6816   -0.1858   -1.2750 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -3.4671    1.2079    0.0815 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -3.1723   -0.1536   -0.7647 H   0  0  0  0  0  0  0  0  0  0  0  0
+  1  5  1  0
+  1  8  1  0
+  1 13  1  0
+  2  6  1  0
+  2 16  1  0
+  2 17  1  0
+  3  7  1  0
+  3  8  2  0
+  4  5  1  0
+  4  6  1  0
+  4  9  1  0
+  4 10  1  0
+  5  7  2  0
+  6 11  1  0
+  6 12  1  0
+  7 14  1  0
+  8 15  1  0
+M  END
+> <PUBCHEM_COMPOUND_CID>
+774
+
+> <PUBCHEM_COMPOUND_CANONICALIZED>
+1
+
+> <PUBCHEM_CACTVS_COMPLEXITY>
+64.7
+
+> <PUBCHEM_CACTVS_HBOND_ACCEPTOR>
+2
+
+> <PUBCHEM_CACTVS_HBOND_DONOR>
+2
+
+> <PUBCHEM_CACTVS_ROTATABLE_BOND>
+2
+
+> <PUBCHEM_CACTVS_SUBSKEYS>
+AAADccBjAAAAAAAAAAAAAAAAAAAAAWAAAAAAAAAAAAAAAAABgAAAHAAQAAAACAjBFgQtkBbJkACgARRnZAAAgC2xEqABUYA4cAiAaABAyQEUAAAIEAJAQCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==
+
+> <PUBCHEM_IUPAC_OPENEYE_NAME>
+2-(1H-imidazol-5-yl)ethanamine
+
+> <PUBCHEM_IUPAC_CAS_NAME>
+2-(1H-imidazol-5-yl)ethanamine
+
+> <PUBCHEM_IUPAC_NAME_MARKUP>
+2-(1<I>H</I>-imidazol-5-yl)ethanamine
+
+> <PUBCHEM_IUPAC_NAME>
+2-(1H-imidazol-5-yl)ethanamine
+
+> <PUBCHEM_IUPAC_SYSTEMATIC_NAME>
+2-(1H-imidazol-5-yl)ethanamine
+
+> <PUBCHEM_IUPAC_TRADITIONAL_NAME>
+2-(1H-imidazol-5-yl)ethylamine
+
+> <PUBCHEM_IUPAC_INCHI>
+InChI=1S/C5H9N3/c6-2-1-5-3-7-4-8-5/h3-4H,1-2,6H2,(H,7,8)
+
+> <PUBCHEM_IUPAC_INCHIKEY>
+NTYJJOPFIAHURM-UHFFFAOYSA-N
+
+> <PUBCHEM_XLOGP3>
+-0.7
+
+> <PUBCHEM_EXACT_MASS>
+111.079647300
+
+> <PUBCHEM_MOLECULAR_FORMULA>
+C5H9N3
+
+> <PUBCHEM_MOLECULAR_WEIGHT>
+111.15
+
+> <PUBCHEM_SMILES>
+C1=C(NC=N1)CCN
+
+> <PUBCHEM_CONNECTIVITY_SMILES>
+C1=C(NC=N1)CCN
+
+> <PUBCHEM_CACTVS_TPSA>
+54.7
+
+> <PUBCHEM_MONOISOTOPIC_WEIGHT>
+111.079647300
+
+> <PUBCHEM_TOTAL_CHARGE>
+0
+
+> <PUBCHEM_HEAVY_ATOM_COUNT>
+8
+
+> <PUBCHEM_ATOM_DEF_STEREO_COUNT>
+0
+
+> <PUBCHEM_ATOM_UDEF_STEREO_COUNT>
+0
+
+> <PUBCHEM_BOND_DEF_STEREO_COUNT>
+0
+
+> <PUBCHEM_BOND_UDEF_STEREO_COUNT>
+0
+
+> <PUBCHEM_ISOTOPIC_ATOM_COUNT>
+0
+
+> <PUBCHEM_COMPONENT_COUNT>
+1
+
+> <PUBCHEM_CACTVS_TAUTO_COUNT>
+-1
+
+> <PUBCHEM_COORDINATE_TYPE>
+1
+5
+255
+
+> <PUBCHEM_BONDANNOTATIONS>
+1  5  8
+1  8  8
+3  7  8
+3  8  8
+5  7  8
+$$$$

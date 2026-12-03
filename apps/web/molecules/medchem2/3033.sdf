@@ -1,0 +1,181 @@
+3033
+  RDKit             3D
+ETKDGv3+MMFF94 from the PubChem 2D record (atom order kept)
+ 30 31  0  0  0  0  0  0  0  0999 V2000
+    2.1483    1.7775    2.3741 Cl  0  0  0  0  0  0  0  0  0  0  0  0
+    0.7593   -0.2932   -2.5155 Cl  0  0  0  0  0  0  0  0  0  0  0  0
+   -2.7485    0.8156   -2.1262 O   0  0  0  0  0  0  0  0  0  0  0  0
+   -2.0242    2.7661   -1.3232 O   0  0  0  0  0  0  0  0  0  0  0  0
+    0.1685    0.6780    0.3912 N   0  0  0  0  0  0  0  0  0  0  0  0
+   -2.0629   -0.3153    0.4711 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -0.6612   -0.4733    0.4798 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -2.6970    1.0415    0.2556 C   0  0  0  0  0  0  0  0  0  0  0  0
+    1.5227    0.6977   -0.0588 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -2.8868   -1.4425    0.6313 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -0.1206   -1.7515    0.6857 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -2.3323   -2.7082    0.8142 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -0.9503   -2.8625    0.8437 C   0  0  0  0  0  0  0  0  0  0  0  0
+    2.5361    1.1891    0.7916 C   0  0  0  0  0  0  0  0  0  0  0  0
+    1.9084    0.2448   -1.3368 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -2.4272    1.6333   -1.1036 C   0  0  0  0  0  0  0  0  0  0  0  0
+    3.8774    1.2065    0.3974 C   0  0  0  0  0  0  0  0  0  0  0  0
+    3.2539    0.2622   -1.7290 C   0  0  0  0  0  0  0  0  0  0  0  0
+    4.2368    0.7378   -0.8630 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -2.3242    1.7336    1.0203 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -3.7846    0.9969    0.3873 H   0  0  0  0  0  0  0  0  0  0  0  0
+    0.1128    1.1690    1.2874 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -3.9696   -1.3411    0.6044 H   0  0  0  0  0  0  0  0  0  0  0  0
+    0.9550   -1.8970    0.7299 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -2.9794   -3.5735    0.9323 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -0.5153   -3.8473    0.9916 H   0  0  0  0  0  0  0  0  0  0  0  0
+    4.6439    1.5846    1.0696 H   0  0  0  0  0  0  0  0  0  0  0  0
+    3.5383   -0.0859   -2.7198 H   0  0  0  0  0  0  0  0  0  0  0  0
+    5.2784    0.7517   -1.1751 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -2.4557    1.3055   -2.9217 H   0  0  0  0  0  0  0  0  0  0  0  0
+  1 14  1  0
+  2 15  1  0
+  3 16  1  0
+  3 30  1  0
+  4 16  2  0
+  5  7  1  0
+  5  9  1  0
+  5 22  1  0
+  6  7  1  0
+  6  8  1  0
+  6 10  2  0
+  7 11  2  0
+  8 16  1  0
+  8 20  1  0
+  8 21  1  0
+  9 14  2  0
+  9 15  1  0
+ 10 12  1  0
+ 10 23  1  0
+ 11 13  1  0
+ 11 24  1  0
+ 12 13  2  0
+ 12 25  1  0
+ 13 26  1  0
+ 14 17  1  0
+ 15 18  2  0
+ 17 19  2  0
+ 17 27  1  0
+ 18 19  1  0
+ 18 28  1  0
+ 19 29  1  0
+M  END
+> <PUBCHEM_COMPOUND_CID>
+3033
+
+> <PUBCHEM_COMPOUND_CANONICALIZED>
+1
+
+> <PUBCHEM_CACTVS_COMPLEXITY>
+304
+
+> <PUBCHEM_CACTVS_HBOND_ACCEPTOR>
+3
+
+> <PUBCHEM_CACTVS_HBOND_DONOR>
+2
+
+> <PUBCHEM_CACTVS_ROTATABLE_BOND>
+4
+
+> <PUBCHEM_CACTVS_SUBSKEYS>
+AAADccByMAAGAAAAAAAAAAAAAAAAAAAAAAAwYAAAAAAAAAABQAAAHgIQCAAADAqBmCAwyILAAgCIAiTSSACCAAAhBwAIiAEAZogIIHLBl5HEYAhk0AHIyAe8yKCOAAAAAACCABAAAAAAAQQAIAAAAAAAAA==
+
+> <PUBCHEM_IUPAC_OPENEYE_NAME>
+2-[2-(2,6-dichloroanilino)phenyl]acetic acid
+
+> <PUBCHEM_IUPAC_CAS_NAME>
+2-[2-(2,6-dichloroanilino)phenyl]acetic acid
+
+> <PUBCHEM_IUPAC_NAME_MARKUP>
+2-[2-(2,6-dichloroanilino)phenyl]acetic acid
+
+> <PUBCHEM_IUPAC_NAME>
+2-[2-(2,6-dichloroanilino)phenyl]acetic acid
+
+> <PUBCHEM_IUPAC_SYSTEMATIC_NAME>
+2-[2-[[2,6-bis(chloranyl)phenyl]amino]phenyl]ethanoic acid
+
+> <PUBCHEM_IUPAC_TRADITIONAL_NAME>
+2-[2-(2,6-dichloroanilino)phenyl]acetic acid
+
+> <PUBCHEM_IUPAC_INCHI>
+InChI=1S/C14H11Cl2NO2/c15-10-5-3-6-11(16)14(10)17-12-7-2-1-4-9(12)8-13(18)19/h1-7,17H,8H2,(H,18,19)
+
+> <PUBCHEM_IUPAC_INCHIKEY>
+DCOPUUMXTXDBNB-UHFFFAOYSA-N
+
+> <PUBCHEM_XLOGP3>
+4.4
+
+> <PUBCHEM_EXACT_MASS>
+295.0166840
+
+> <PUBCHEM_MOLECULAR_FORMULA>
+C14H11Cl2NO2
+
+> <PUBCHEM_MOLECULAR_WEIGHT>
+296.1
+
+> <PUBCHEM_SMILES>
+C1=CC=C(C(=C1)CC(=O)O)NC2=C(C=CC=C2Cl)Cl
+
+> <PUBCHEM_CONNECTIVITY_SMILES>
+C1=CC=C(C(=C1)CC(=O)O)NC2=C(C=CC=C2Cl)Cl
+
+> <PUBCHEM_CACTVS_TPSA>
+49.3
+
+> <PUBCHEM_MONOISOTOPIC_WEIGHT>
+295.0166840
+
+> <PUBCHEM_TOTAL_CHARGE>
+0
+
+> <PUBCHEM_HEAVY_ATOM_COUNT>
+19
+
+> <PUBCHEM_ATOM_DEF_STEREO_COUNT>
+0
+
+> <PUBCHEM_ATOM_UDEF_STEREO_COUNT>
+0
+
+> <PUBCHEM_BOND_DEF_STEREO_COUNT>
+0
+
+> <PUBCHEM_BOND_UDEF_STEREO_COUNT>
+0
+
+> <PUBCHEM_ISOTOPIC_ATOM_COUNT>
+0
+
+> <PUBCHEM_COMPONENT_COUNT>
+1
+
+> <PUBCHEM_CACTVS_TAUTO_COUNT>
+-1
+
+> <PUBCHEM_COORDINATE_TYPE>
+1
+5
+255
+
+> <PUBCHEM_BONDANNOTATIONS>
+10  12  8
+11  13  8
+12  13  8
+14  17  8
+15  18  8
+17  19  8
+18  19  8
+6  10  8
+6  7  8
+7  11  8
+9  14  8
+9  15  8
+$$$$

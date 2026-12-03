@@ -1,0 +1,179 @@
+9395
+  RDKit             3D
+ETKDGv3+MMFF94 from the PubChem 2D record (atom order kept)
+ 32 32  0  0  0  0  0  0  0  0999 V2000
+   -1.2133    0.5115   -0.9277 P   0  0  0  0  0  0  0  0  0  0  0  0
+   -0.1227   -0.5768   -0.4550 O   0  0  0  0  0  0  0  0  0  0  0  0
+   -1.3542    1.5157    0.3264 O   0  0  0  0  0  0  0  0  0  0  0  0
+   -2.5973   -0.3182   -0.9007 O   0  0  0  0  0  0  0  0  0  0  0  0
+   -0.9256    1.1826   -2.2357 O   0  0  0  0  0  0  0  0  0  0  0  0
+    6.0096   -0.7886    0.8717 O   0  0  0  0  0  0  0  0  0  0  0  0
+    5.8523    1.3205    0.2880 O   0  0  0  0  0  0  0  0  0  0  0  0
+    5.3678    0.1962    0.4789 N   0  0  0  0  0  0  0  0  0  0  0  0
+    1.2031   -0.3154   -0.2541 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -1.7816    0.9928    1.5712 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -2.8210   -1.2058   -1.9824 C   0  0  0  0  0  0  0  0  0  0  0  0
+    1.9712   -1.3901    0.2019 C   0  0  0  0  0  0  0  0  0  0  0  0
+    1.7991    0.9267   -0.4722 C   0  0  0  0  0  0  0  0  0  0  0  0
+    3.9325    0.0182    0.2256 C   0  0  0  0  0  0  0  0  0  0  0  0
+    3.3377   -1.2303    0.4444 C   0  0  0  0  0  0  0  0  0  0  0  0
+    3.1669    1.0983   -0.2327 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -1.5026    2.0213    2.6477 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -4.0832   -1.9965   -1.7081 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -2.8545    0.7831    1.5222 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -1.2500    0.0637    1.7979 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -1.9675   -1.8835   -2.0860 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -2.9311   -0.6292   -2.9061 H   0  0  0  0  0  0  0  0  0  0  0  0
+    1.5051   -2.3588    0.3694 H   0  0  0  0  0  0  0  0  0  0  0  0
+    1.2298    1.7800   -0.8331 H   0  0  0  0  0  0  0  0  0  0  0  0
+    3.9171   -2.0805    0.7987 H   0  0  0  0  0  0  0  0  0  0  0  0
+    3.6152    2.0742   -0.4111 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -1.8265    1.6588    3.6273 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -2.0219    2.9602    2.4288 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -0.4329    2.2516    2.6919 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -4.9403   -1.3256   -1.5878 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -4.2924   -2.6937   -2.5242 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -3.9885   -2.5622   -0.7753 H   0  0  0  0  0  0  0  0  0  0  0  0
+  1  2  1  0
+  1  3  1  0
+  1  4  1  0
+  1  5  2  0
+  2  9  1  0
+  3 10  1  0
+  4 11  1  0
+  6  8  1  0
+  7  8  2  0
+  8 14  1  0
+  9 12  1  0
+  9 13  2  0
+ 10 17  1  0
+ 10 19  1  0
+ 10 20  1  0
+ 11 18  1  0
+ 11 21  1  0
+ 11 22  1  0
+ 12 15  2  0
+ 12 23  1  0
+ 13 16  1  0
+ 13 24  1  0
+ 14 15  1  0
+ 14 16  2  0
+ 15 25  1  0
+ 16 26  1  0
+ 17 27  1  0
+ 17 28  1  0
+ 17 29  1  0
+ 18 30  1  0
+ 18 31  1  0
+ 18 32  1  0
+M  CHG  2   6  -1   8   1
+M  END
+> <PUBCHEM_COMPOUND_CID>
+9395
+
+> <PUBCHEM_COMPOUND_CANONICALIZED>
+1
+
+> <PUBCHEM_CACTVS_COMPLEXITY>
+300
+
+> <PUBCHEM_CACTVS_HBOND_ACCEPTOR>
+6
+
+> <PUBCHEM_CACTVS_HBOND_DONOR>
+0
+
+> <PUBCHEM_CACTVS_ROTATABLE_BOND>
+6
+
+> <PUBCHEM_CACTVS_SUBSKEYS>
+AAADccByOAIAAAAAAAAAAAAAAAAAAAAAAAAwAAAAAAAAAAABAAAAHgAEACAACAyhkAIyxoAQQRCBQCRCQ4CCAAAgIgAoiAAGbIoIJiKAkZOAMABkwBEIyAewQAAAAEAAAAAAAAAAgAAAAAAAAAAAAAAAAA==
+
+> <PUBCHEM_IUPAC_OPENEYE_NAME>
+diethyl (4-nitrophenyl) phosphate
+
+> <PUBCHEM_IUPAC_CAS_NAME>
+phosphoric acid diethyl (4-nitrophenyl) ester
+
+> <PUBCHEM_IUPAC_NAME_MARKUP>
+diethyl (4-nitrophenyl) phosphate
+
+> <PUBCHEM_IUPAC_NAME>
+diethyl (4-nitrophenyl) phosphate
+
+> <PUBCHEM_IUPAC_SYSTEMATIC_NAME>
+diethyl (4-nitrophenyl) phosphate
+
+> <PUBCHEM_IUPAC_TRADITIONAL_NAME>
+phosphoric acid diethyl (4-nitrophenyl) ester
+
+> <PUBCHEM_IUPAC_INCHI>
+InChI=1S/C10H14NO6P/c1-3-15-18(14,16-4-2)17-10-7-5-9(6-8-10)11(12)13/h5-8H,3-4H2,1-2H3
+
+> <PUBCHEM_IUPAC_INCHIKEY>
+WYMSBXTXOHUIGT-UHFFFAOYSA-N
+
+> <PUBCHEM_XLOGP3>
+2
+
+> <PUBCHEM_EXACT_MASS>
+275.05587416
+
+> <PUBCHEM_MOLECULAR_FORMULA>
+C10H14NO6P
+
+> <PUBCHEM_MOLECULAR_WEIGHT>
+275.19
+
+> <PUBCHEM_SMILES>
+CCOP(=O)(OCC)OC1=CC=C(C=C1)[N+](=O)[O-]
+
+> <PUBCHEM_CONNECTIVITY_SMILES>
+CCOP(=O)(OCC)OC1=CC=C(C=C1)[N+](=O)[O-]
+
+> <PUBCHEM_CACTVS_TPSA>
+90.6
+
+> <PUBCHEM_MONOISOTOPIC_WEIGHT>
+275.05587416
+
+> <PUBCHEM_TOTAL_CHARGE>
+0
+
+> <PUBCHEM_HEAVY_ATOM_COUNT>
+18
+
+> <PUBCHEM_ATOM_DEF_STEREO_COUNT>
+0
+
+> <PUBCHEM_ATOM_UDEF_STEREO_COUNT>
+0
+
+> <PUBCHEM_BOND_DEF_STEREO_COUNT>
+0
+
+> <PUBCHEM_BOND_UDEF_STEREO_COUNT>
+0
+
+> <PUBCHEM_ISOTOPIC_ATOM_COUNT>
+0
+
+> <PUBCHEM_COMPONENT_COUNT>
+1
+
+> <PUBCHEM_CACTVS_TAUTO_COUNT>
+-1
+
+> <PUBCHEM_COORDINATE_TYPE>
+1
+5
+255
+
+> <PUBCHEM_BONDANNOTATIONS>
+12  15  8
+13  16  8
+14  15  8
+14  16  8
+9  12  8
+9  13  8
+$$$$

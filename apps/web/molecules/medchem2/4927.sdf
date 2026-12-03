@@ -1,0 +1,203 @@
+4927
+  RDKit             3D
+ETKDGv3+MMFF94 from the PubChem 2D record (atom order kept)
+ 40 42  0  0  1  0  0  0  0  0999 V2000
+   -3.8150    0.5810    0.3812 S   0  0  0  0  0  0  0  0  0  0  0  0
+   -0.8290   -0.0193   -0.4956 N   0  0  0  0  0  0  0  0  0  0  0  0
+    2.9805    0.2145   -0.5082 N   0  0  0  0  0  0  0  0  0  0  0  0
+    1.6437    0.0513    0.1273 C   0  0  1  0  0  0  0  0  0  0  0  0
+    0.5637   -0.2805   -0.9570 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -1.6224   -1.1308   -0.0783 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -1.2735    1.3421   -0.5617 C   0  0  0  0  0  0  0  0  0  0  0  0
+    1.6211   -0.9449    1.2956 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -2.9642   -0.9748    0.3291 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -2.5816    1.7167   -0.1942 C   0  0  0  0  0  0  0  0  0  0  0  0
+    3.9023    0.9802    0.3325 C   0  0  0  0  0  0  0  0  0  0  0  0
+    3.6039   -1.0371   -0.9349 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -1.1277   -2.4561   -0.0359 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -0.4349    2.3988   -0.9956 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -3.7422   -2.0797    0.7382 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -3.0054    3.0613   -0.2643 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -1.9032   -3.5511    0.3716 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -0.8599    3.7325   -1.0634 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -3.2162   -3.3636    0.7587 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -2.1502    4.0660   -0.6971 C   0  0  0  0  0  0  0  0  0  0  0  0
+    1.3772    1.0246    0.5574 H   0  0  0  0  0  0  0  0  0  0  0  0
+    0.7568    0.2972   -1.8710 H   0  0  0  0  0  0  0  0  0  0  0  0
+    0.7027   -1.2975   -1.3318 H   0  0  0  0  0  0  0  0  0  0  0  0
+    0.6578   -0.9111    1.8143 H   0  0  0  0  0  0  0  0  0  0  0  0
+    2.3830   -0.7044    2.0437 H   0  0  0  0  0  0  0  0  0  0  0  0
+    1.7899   -1.9733    0.9622 H   0  0  0  0  0  0  0  0  0  0  0  0
+    3.4684    1.9489    0.6043 H   0  0  0  0  0  0  0  0  0  0  0  0
+    4.1747    0.4513    1.2516 H   0  0  0  0  0  0  0  0  0  0  0  0
+    4.8248    1.1999   -0.2170 H   0  0  0  0  0  0  0  0  0  0  0  0
+    2.9467   -1.6063   -1.5994 H   0  0  0  0  0  0  0  0  0  0  0  0
+    3.8849   -1.6770   -0.0915 H   0  0  0  0  0  0  0  0  0  0  0  0
+    4.5122   -0.8280   -1.5118 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -0.1089   -2.7034   -0.3075 H   0  0  0  0  0  0  0  0  0  0  0  0
+    0.5952    2.2318   -1.2955 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -4.7764   -1.9369    1.0471 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -4.0203    3.3310    0.0229 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -1.4684   -4.5475    0.3842 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -0.1720    4.5024   -1.4037 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -3.8267   -4.2038    1.0761 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -2.4913    5.0959   -0.7457 H   0  0  0  0  0  0  0  0  0  0  0  0
+  1  9  1  0
+  1 10  1  0
+  2  5  1  0
+  2  6  1  0
+  2  7  1  0
+  3  4  1  0
+  3 11  1  0
+  3 12  1  0
+  4  5  1  0
+  4  8  1  0
+  4 21  1  1
+  5 22  1  0
+  5 23  1  0
+  6  9  1  0
+  6 13  2  0
+  7 10  1  0
+  7 14  2  0
+  8 24  1  0
+  8 25  1  0
+  8 26  1  0
+  9 15  2  0
+ 10 16  2  0
+ 11 27  1  0
+ 11 28  1  0
+ 11 29  1  0
+ 12 30  1  0
+ 12 31  1  0
+ 12 32  1  0
+ 13 17  1  0
+ 13 33  1  0
+ 14 18  1  0
+ 14 34  1  0
+ 15 19  1  0
+ 15 35  1  0
+ 16 20  1  0
+ 16 36  1  0
+ 17 19  2  0
+ 17 37  1  0
+ 18 20  2  0
+ 18 38  1  0
+ 19 39  1  0
+ 20 40  1  0
+M  END
+> <PUBCHEM_COMPOUND_CID>
+4927
+
+> <PUBCHEM_COMPOUND_CANONICALIZED>
+1
+
+> <PUBCHEM_CACTVS_COMPLEXITY>
+298
+
+> <PUBCHEM_CACTVS_HBOND_ACCEPTOR>
+3
+
+> <PUBCHEM_CACTVS_HBOND_DONOR>
+0
+
+> <PUBCHEM_CACTVS_ROTATABLE_BOND>
+3
+
+> <PUBCHEM_CACTVS_SUBSKEYS>
+AAADceB7AABAAAAAAAAAAAAAAAAAAAAAAAA8YIAAAAAAAACxQAAAHAQAAAAACCjBUAQywYMAAAiAACRCQACCAAAhChAIiBwIZIgIYGLgkZGUIAhggADoyAcQAAAAAAAAAAAAAQAAAAAAAAACAAAAAAAAAA==
+
+> <PUBCHEM_IUPAC_OPENEYE_NAME>
+N,N-dimethyl-1-phenothiazin-10-yl-propan-2-amine
+
+> <PUBCHEM_IUPAC_CAS_NAME>
+N,N-dimethyl-1-(10-phenothiazinyl)-2-propanamine
+
+> <PUBCHEM_IUPAC_NAME_MARKUP>
+<I>N</I>,<I>N</I>-dimethyl-1-phenothiazin-10-ylpropan-2-amine
+
+> <PUBCHEM_IUPAC_NAME>
+N,N-dimethyl-1-phenothiazin-10-ylpropan-2-amine
+
+> <PUBCHEM_IUPAC_SYSTEMATIC_NAME>
+N,N-dimethyl-1-phenothiazin-10-yl-propan-2-amine
+
+> <PUBCHEM_IUPAC_TRADITIONAL_NAME>
+dimethyl-(1-methyl-2-phenothiazin-10-yl-ethyl)amine
+
+> <PUBCHEM_IUPAC_INCHI>
+InChI=1S/C17H20N2S/c1-13(18(2)3)12-19-14-8-4-6-10-16(14)20-17-11-7-5-9-15(17)19/h4-11,13H,12H2,1-3H3
+
+> <PUBCHEM_IUPAC_INCHIKEY>
+PWWVAXIEGOYWEE-UHFFFAOYSA-N
+
+> <PUBCHEM_XLOGP3>
+4.8
+
+> <PUBCHEM_EXACT_MASS>
+284.13471982
+
+> <PUBCHEM_MOLECULAR_FORMULA>
+C17H20N2S
+
+> <PUBCHEM_MOLECULAR_WEIGHT>
+284.4
+
+> <PUBCHEM_SMILES>
+CC(CN1C2=CC=CC=C2SC3=CC=CC=C31)N(C)C
+
+> <PUBCHEM_CONNECTIVITY_SMILES>
+CC(CN1C2=CC=CC=C2SC3=CC=CC=C31)N(C)C
+
+> <PUBCHEM_CACTVS_TPSA>
+31.8
+
+> <PUBCHEM_MONOISOTOPIC_WEIGHT>
+284.13471982
+
+> <PUBCHEM_TOTAL_CHARGE>
+0
+
+> <PUBCHEM_HEAVY_ATOM_COUNT>
+20
+
+> <PUBCHEM_ATOM_DEF_STEREO_COUNT>
+0
+
+> <PUBCHEM_ATOM_UDEF_STEREO_COUNT>
+1
+
+> <PUBCHEM_BOND_DEF_STEREO_COUNT>
+0
+
+> <PUBCHEM_BOND_UDEF_STEREO_COUNT>
+0
+
+> <PUBCHEM_ISOTOPIC_ATOM_COUNT>
+0
+
+> <PUBCHEM_COMPONENT_COUNT>
+1
+
+> <PUBCHEM_CACTVS_TAUTO_COUNT>
+-1
+
+> <PUBCHEM_COORDINATE_TYPE>
+1
+5
+255
+
+> <PUBCHEM_BONDANNOTATIONS>
+10  16  8
+13  17  8
+14  18  8
+15  19  8
+16  20  8
+17  19  8
+18  20  8
+4  8  3
+6  13  8
+6  9  8
+7  10  8
+7  14  8
+9  15  8
+$$$$

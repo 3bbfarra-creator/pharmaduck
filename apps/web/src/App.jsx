@@ -378,9 +378,13 @@ const PathoPage = () => {
    Each subject waits for its own files: medchem.js may already be there from the other page (it only builds once, see its guard).
    2026-12-01: organic chemistry is two pages, /organic/1 and /organic/2 (organic2-data.js 61 molecules + organic2-quiz.js + organic2-notes.js + organic2-past.js);
    /organic is the chooser between them (OrganicHub). */
-const CHEM_V = '20261202r';
+const CHEM_V = '20261202s';
 const CHEM_FILES = {
   med: ['medchem-data', 'medchem-quiz', 'medchem-notes', 'medchem-past', 'medchem-train'],
+  /* 2026-12-02: الكيمياء الطبية (2). medchem2-data.js = 180 drugs with their PubChem 2D drawings (molecules/medchem2/2d) and R/S.
+     176 of the 3D models were made by RDKit from those drawings (only 2D records were sent; the viewer says so for each one).
+     medchem2-train.js = its R/S list and its own مختبر SAR (adrenergic, cholinergic, antihistamines, opioids, NSAIDs). */
+  med2: ['medchem2-data', 'medchem2-quiz', 'medchem2-notes', 'medchem2-past', 'medchem2-train'],
   org: ['organic-data', 'organic-quiz', 'organic-notes', 'organic-past', 'organic-train'],
   org2: ['organic2-data', 'organic2-quiz', 'organic2-notes', 'organic2-past', 'organic2-train']
 };
@@ -396,14 +400,15 @@ const loadChem = (id) => {
 };
 const loadMedchem = () => loadChem('med');
 
-/* the exam pictures of organic part 2 (48 small WebP, ~300 KB): fetched once in the background so a whole exam works offline
-   (the service worker keeps /challenge/ files it has seen). Skipped offline and in Save-Data mode. */
-let org2Warm = false;
-const warmOrg2Pics = () => {
-  if (org2Warm || !navigator.onLine || (navigator.connection && navigator.connection.saveData)) return;
-  org2Warm = true;
+/* the exam pictures of organic part 2 (48 small WebP, ~300 KB) and of medicinal chemistry part 2 (21 WebP, ~110 KB):
+   fetched once in the background so a whole exam works offline (the service worker keeps /challenge/ files it has seen).
+   Skipped offline and in Save-Data mode. */
+const picsWarm = {};
+const warmPics = (key, list) => {
+  if (picsWarm[key] || !navigator.onLine || (navigator.connection && navigator.connection.saveData)) return;
+  picsWarm[key] = true;
   setTimeout(() => {
-    const pics = [...new Set((window.PD_ORG2_PAST || []).map((q) => q.pic).filter(Boolean))];
+    const pics = [...new Set((list() || []).map((q) => q.pic).filter(Boolean))];
     pics.reduce((p, u) => p.then(() => fetch(u).catch(() => {})), Promise.resolve());
   }, 4000);
 };
@@ -413,7 +418,9 @@ const warmOrg2Pics = () => {
 const SHOW_MED = import.meta.env.DEV || import.meta.env.VITE_TEST_SITE === '1';
 if (typeof window !== 'undefined') window.pdChemNoMed = !SHOW_MED;
 const CHEM_PAGES = {
-  med: { path: '/medchem', hook: 'pdMedOnClose', tk: 'pd.med', back: '/challenges' },
+  /* 2026-12-02: الكيمياء الطبية is two pages as well, /medchem/1 and /medchem/2; /medchem is the chooser (MedchemHub) */
+  med: { path: '/medchem/1', hook: 'pdMedOnClose', tk: 'pd.med1', back: '/medchem' },
+  med2: { path: '/medchem/2', hook: 'pdMed2OnClose', tk: 'pd.med2', back: '/medchem' },
   org: { path: '/organic/1', hook: 'pdOrgOnClose', tk: 'pd.org1', back: '/organic' },
   org2: { path: '/organic/2', hook: 'pdOrg2OnClose', tk: 'pd.org2', back: '/organic' }
 };
@@ -427,11 +434,12 @@ const ChemPage = ({ subj }) => {
     let alive = true;
     window[cfg.hook] = () => { if (alive) navigate(cfg.back); };
     // «ارجع لشرحها بالعضوية» / «شوف تطبيقها بالطبية»: switch page, open the chapter
-    window.pdChemGo = (s, ch) => { const c = CHEM_PAGES[s]; if (c && (s !== 'med' || SHOW_MED)) navigate(`${c.path}?ch=${encodeURIComponent(ch || '')}`); };
+    window.pdChemGo = (s, ch) => { const c = CHEM_PAGES[s]; if (c && (s.slice(0, 3) !== 'med' || SHOW_MED)) navigate(`${c.path}?ch=${encodeURIComponent(ch || '')}`); };
     const q = new URLSearchParams(location.search);
     loadChem(subj).then((m) => {
       if (alive && m) m.open({ mol: q.get('mol') || undefined, sec: q.get('sec') || undefined, ch: q.get('ch') || undefined });
-      if (subj === 'org2') warmOrg2Pics();
+      if (subj === 'org2') warmPics('org2', () => window.PD_ORG2_PAST);
+      if (subj === 'med2') warmPics('med2', () => window.PD_MED2_PAST);
     }).catch(() => { if (alive) setFailed(true); });
     return () => {
       alive = false; window[cfg.hook] = null;
@@ -462,25 +470,26 @@ const ChemPage = ({ subj }) => {
   );
 };
 const MedchemPage = () => <ChemPage subj="med" />;
+const Medchem2Page = () => <ChemPage subj="med2" />;
 const OrganicPage = () => <ChemPage subj="org" />;
 const Organic2Page = () => <ChemPage subj="org2" />;
-/* /organic: choose part 1 or part 2. Old links (/organic?ch=…) belong to part 1, so they go there. */
-const OrganicHub = () => {
+/* /organic and /medchem: choose part 1 or part 2. Old links (/organic?ch=… , /medchem?ch=…) belong to part 1, so they go there. */
+const ChemHub = ({ base, tk }) => {
   const { t } = useLanguage();
   const navigate = useNavigate();
   const location = useLocation();
-  useEffect(() => { if (location.search) navigate('/organic/1' + location.search, { replace: true }); }, [location.search]);
+  useEffect(() => { if (location.search) navigate(`${base}/1` + location.search, { replace: true }); }, [location.search, base]);
   const parts = [
-    { to: '/organic/1', n: '1', name: t('pd.org.p1'), sub: t('pd.org.p1sub'), c: '#4f8df7' },
-    { to: '/organic/2', n: '2', name: t('pd.org.p2'), sub: t('pd.org.p2sub'), c: '#9b6bf2' }
+    { to: `${base}/1`, n: '1', name: t(tk + '.p1'), sub: t(tk + '.p1sub'), c: '#4f8df7' },
+    { to: `${base}/2`, n: '2', name: t(tk + '.p2'), sub: t(tk + '.p2sub'), c: '#9b6bf2' }
   ];
   return (
     <>
-      <Helmet><title>{t('pd.org.title') + ' | ' + t('home.mainTitle')}</title></Helmet>
+      <Helmet><title>{t(tk + '.title') + ' | ' + t('home.mainTitle')}</title></Helmet>
       <div className="min-h-[70vh] pt-28 pb-16 px-4 flex flex-col items-center gap-6">
         <div className="text-center">
-          <h1 className="text-2xl md:text-3xl font-bold">{t('pd.org.title')}</h1>
-          <p className="mt-2 text-muted-foreground">{t('pd.org.pick')}</p>
+          <h1 className="text-2xl md:text-3xl font-bold">{t(tk + '.title')}</h1>
+          <p className="mt-2 text-muted-foreground">{t(tk + '.pick')}</p>
         </div>
         {/* 2026-12-02: on a phone each part is a full-width row (number tile · name · one line · chevron); from sm up it is
             the two-column grid as before. One colour per part. */}
@@ -504,6 +513,8 @@ const OrganicHub = () => {
     </>
   );
 };
+const OrganicHub = () => <ChemHub base="/organic" tk="pd.org" />;
+const MedchemHub = () => <ChemHub base="/medchem" tk="pd.med" />;
 
 /* Mini games (2026-11-19): each lives in /public/games/<id>.js with its data in /games/<id>-data.js,
    opens as a full-screen layer and works offline (sw.js keeps the files). */
@@ -515,21 +526,37 @@ const MINI_DATA = {
   rush: ['ddi-data', 'ddi-data-2', 'rush-data', 'rush-style', 'rush-shop', 'rush-sci-data', 'rush-pro-data', 'rush-pro-data-2', 'rush-guide-data', 'rush-dose-data', 'rush-pro', 'rush-intro', 'rush-extra-style', 'rush-extra'],   // the pharmacy uses the interaction pairs too; rush-guide-data (2026-11-28) = the drug guide's brands for «الصيدلي الجامد»
 };
 const miniFiles = {};   // a data file shared by two games loads once
+/* 2026-12-03: a file that never answers (a stuck service worker) used to leave the page spinning for ever, with no way
+   to tell what went wrong. Now every file is tracked, the whole load gives up after MINI_TIMEOUT, and the page says which
+   file did not arrive, so the message is something the player can report. */
+const MINI_TIMEOUT = 20000;
 const loadMini = (id) => {
   if (window.pdMini && window.pdMini[id]) return Promise.resolve(window.pdMini[id]);
   if (!miniLoading[id]) {
-    const v = '20261128';
-    const files = MINI_DATA[id] || [`${id}-data`];
-    // every file downloads at the same time (not one after another); async=false still runs them in this order, the game last
-    miniLoading[id] = Promise.all(files.map((f) => miniFiles[f] || (miniFiles[f] = loadScript(`/games/${f}.js?v=${v}`).catch((e) => { miniFiles[f] = null; throw e; })))
-      .concat(loadScript(`/games/${id}.js?v=${v}`)))
-      .then(() => window.pdMini[id]).catch((e) => { miniLoading[id] = null; throw e; });
+    const v = '20261203';   // bumped 2026-12-03 so every player gets fresh game files
+    const files = (MINI_DATA[id] || [`${id}-data`]).concat(id);   // the game's own file loads last
+    const state = files.map((f) => ({ f, ok: false }));
+    // every file downloads at the same time (not one after another); async=false still runs them in this order
+    const all = files.map((f, i) => {
+      const shared = f !== id;
+      let p = shared && miniFiles[f];
+      if (!p) {
+        p = loadScript(`/games/${f}.js?v=${v}`).catch((e) => { if (shared) miniFiles[f] = null; throw e; });
+        if (shared) miniFiles[f] = p;
+      }
+      return p.then((r) => { state[i].ok = true; return r; });
+    });
+    const late = () => state.filter((x) => !x.ok).map((x) => x.f + '.js').join('، ') || '—';
+    const stuck = new Promise((_, reject) => setTimeout(() => reject(new Error('ما وصل: ' + late())), MINI_TIMEOUT));
+    miniLoading[id] = Promise.race([Promise.all(all), stuck])
+      .then(() => (window.pdMini || {})[id] || Promise.reject(new Error(`نزلت الملفات بس ${id}.js ما سجّل اللعبة`)))
+      .catch((e) => { miniLoading[id] = null; throw e; });
   }
   return miniLoading[id];
 };
 const MiniGamePage = ({ id }) => {
   const navigate = useNavigate();
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState(null);
   useEffect(() => {
     let alive = true;
     // game-only mode (src/lib/power.js): while the game is open everything behind it stops and the page under it is hidden
@@ -537,7 +564,7 @@ const MiniGamePage = ({ id }) => {
       if (!alive || !g) return;
       g.open({ onClose: () => navigate('/games') });
       window.pdPause = true; document.body.classList.add('pdm-lock');
-    }).catch(() => { if (alive) setFailed(true); });
+    }).catch((e) => { if (alive) setFailed((e && e.message) || 'خطأ'); });
     return () => {
       alive = false; if (window.pdMini && window.pdMini[id]) window.pdMini[id].close();
       window.pdPause = false; document.body.classList.remove('pdm-lock');
@@ -545,7 +572,13 @@ const MiniGamePage = ({ id }) => {
   }, [id, navigate]);
   return (
     <div className="pd pd-page" style={{ minHeight: '60vh', display: 'grid', placeItems: 'center', textAlign: 'center' }}>
-      {failed ? <p>ما قدرنا نفتح اللعبة. افتح الموقع مرة وإنت متصل بالنت، وبعدها بتشتغل بدون نت.</p> : <Loader2 className="w-10 h-10 text-primary animate-spin" />}
+      {failed ? (
+        <div style={{ maxWidth: 440, padding: 16 }}>
+          <p>ما قدرنا نفتح اللعبة. افتح الموقع مرة وإنت متصل بالنت، وبعدها بتشتغل بدون نت.</p>
+          <p style={{ marginTop: 10, fontSize: 12, opacity: 0.75, direction: 'ltr', wordBreak: 'break-word' }}>{id}: {failed}</p>
+          <button type="button" onClick={() => window.location.reload()} style={{ marginTop: 12, padding: '8px 18px', borderRadius: 12, border: '1px solid rgba(110,231,183,.35)', background: 'rgba(52,211,153,.14)', color: 'inherit', cursor: 'pointer' }}>جرّب كمان مرة</button>
+        </div>
+      ) : <Loader2 className="w-10 h-10 text-primary animate-spin" />}
     </div>
   );
 };
@@ -1093,7 +1126,9 @@ function App() {
               <Route path="/research" element={<ResearchPage />} />
               <Route path="/micro" element={<MicroPage />} />
               <Route path="/pathology" element={<PathoPage />} />
-              <Route path="/medchem" element={SHOW_MED ? <MedchemPage /> : <Navigate to="/challenges" replace />} />
+              <Route path="/medchem" element={SHOW_MED ? <MedchemHub /> : <Navigate to="/challenges" replace />} />
+              <Route path="/medchem/1" element={SHOW_MED ? <MedchemPage /> : <Navigate to="/challenges" replace />} />
+              <Route path="/medchem/2" element={SHOW_MED ? <Medchem2Page /> : <Navigate to="/challenges" replace />} />
               <Route path="/organic" element={<OrganicHub />} />
               <Route path="/organic/1" element={<OrganicPage />} />
               <Route path="/organic/2" element={<Organic2Page />} />

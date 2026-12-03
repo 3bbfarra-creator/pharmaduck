@@ -1,0 +1,205 @@
+33624
+  RDKit             3D
+ETKDGv3+MMFF94 from the PubChem 2D record (atom order kept)
+ 45 46  0  0  1  0  0  0  0  0999 V2000
+    2.9327    0.7991   -3.8049 S   0  0  0  0  0  0  0  0  0  0  0  0
+    5.0526   -1.5445    1.9807 O   0  0  0  0  0  0  0  0  0  0  0  0
+    1.1657    1.0683   -0.5985 O   0  0  0  0  0  0  0  0  0  0  0  0
+   -1.0725    1.9372   -2.4460 O   0  0  0  0  0  0  0  0  0  0  0  0
+   -2.8961    0.5970    0.4960 N   0  0  0  0  0  0  0  0  0  0  0  0
+    3.9845   -0.1840   -0.3226 N   0  0  0  0  0  0  0  0  0  0  0  0
+    3.9728    0.1428   -2.6844 N   0  0  0  0  0  0  0  0  0  0  0  0
+    1.6497    1.2124   -2.8218 N   0  0  0  0  0  0  0  0  0  0  0  0
+   -4.1896   -0.0681    0.7510 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -2.6109    0.9225   -0.9064 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -1.1856    1.4823   -1.0899 C   0  0  1  0  0  0  0  0  0  0  0  0
+    3.2513   -0.2166    0.9558 C   0  0  0  0  0  0  0  0  0  0  0  0
+    4.9821   -1.2720   -0.4535 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -4.2764   -0.2627    2.2777 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -5.3835    0.7893    0.3005 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -4.2549   -1.4529    0.0860 C   0  0  0  0  0  0  0  0  0  0  0  0
+    4.2081   -0.3992    2.1449 C   0  0  0  0  0  0  0  0  0  0  0  0
+    5.8538   -1.3821    0.8028 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -0.1100    0.4277   -0.7768 C   0  0  0  0  0  0  0  0  0  0  0  0
+    3.3715    0.2363   -1.4884 C   0  0  0  0  0  0  0  0  0  0  0  0
+    2.0346    0.8160   -1.6069 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -2.8598    1.4621    1.0387 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -2.7142    0.0436   -1.5522 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -3.3231    1.6687   -1.2779 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -1.0410    2.3641   -0.4545 H   0  0  0  0  0  0  0  0  0  0  0  0
+    2.5319   -1.0441    0.9338 H   0  0  0  0  0  0  0  0  0  0  0  0
+    2.7156    0.7205    1.1317 H   0  0  0  0  0  0  0  0  0  0  0  0
+    4.4460   -2.2171   -0.6075 H   0  0  0  0  0  0  0  0  0  0  0  0
+    5.6479   -1.1116   -1.3091 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -5.2078   -0.7675    2.5597 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -4.2508    0.6970    2.8077 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -3.4455   -0.8732    2.6512 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -6.3309    0.3379    0.6178 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -5.3379    1.7953    0.7334 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -5.4256    0.8918   -0.7892 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -4.3032   -1.3848   -1.0057 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -5.1472   -2.0008    0.4111 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -3.3823   -2.0623    0.3488 H   0  0  0  0  0  0  0  0  0  0  0  0
+    3.6310   -0.5398    3.0645 H   0  0  0  0  0  0  0  0  0  0  0  0
+    4.8352    0.4904    2.2817 H   0  0  0  0  0  0  0  0  0  0  0  0
+    6.5093   -2.2552    0.7240 H   0  0  0  0  0  0  0  0  0  0  0  0
+    6.4912   -0.4973    0.9198 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -0.0788   -0.3534   -1.5486 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -0.3242   -0.0664    0.1766 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -0.1157    1.9938   -2.6509 H   0  0  0  0  0  0  0  0  0  0  0  0
+  1  7  1  0
+  1  8  1  0
+  2 17  1  0
+  2 18  1  0
+  3 19  1  0
+  3 21  1  0
+ 11  4  1  0
+  4 45  1  0
+  5  9  1  0
+  5 10  1  0
+  5 22  1  0
+  6 12  1  0
+  6 13  1  0
+  6 20  1  0
+  7 20  2  0
+  8 21  2  0
+  9 14  1  0
+  9 15  1  0
+  9 16  1  0
+ 10 11  1  0
+ 10 23  1  0
+ 10 24  1  0
+ 11 19  1  0
+ 11 25  1  1
+ 12 17  1  0
+ 12 26  1  0
+ 12 27  1  0
+ 13 18  1  0
+ 13 28  1  0
+ 13 29  1  0
+ 14 30  1  0
+ 14 31  1  0
+ 14 32  1  0
+ 15 33  1  0
+ 15 34  1  0
+ 15 35  1  0
+ 16 36  1  0
+ 16 37  1  0
+ 16 38  1  0
+ 17 39  1  0
+ 17 40  1  0
+ 18 41  1  0
+ 18 42  1  0
+ 19 43  1  0
+ 19 44  1  0
+ 20 21  1  0
+M  END
+> <PUBCHEM_COMPOUND_CID>
+33624
+
+> <PUBCHEM_COMPOUND_CANONICALIZED>
+1
+
+> <PUBCHEM_CACTVS_COMPLEXITY>
+310
+
+> <PUBCHEM_CACTVS_HBOND_ACCEPTOR>
+8
+
+> <PUBCHEM_CACTVS_HBOND_DONOR>
+2
+
+> <PUBCHEM_CACTVS_ROTATABLE_BOND>
+7
+
+> <PUBCHEM_CACTVS_SUBSKEYS>
+AAADceBzsABAAAAAAAAAAAAAAAAAAWAAAAAsAAAAAAAAAAABgAAAHgAQSAAADJzhggYDtBPABgCgAAIgYAQACAQBUAABAIAJEACHUAAACAAfCACCEAKTAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==
+
+> <PUBCHEM_IUPAC_OPENEYE_NAME>
+(2S)-1-(tert-butylamino)-3-[(4-morpholino-1,2,5-thiadiazol-3-yl)oxy]propan-2-ol
+
+> <PUBCHEM_IUPAC_CAS_NAME>
+(2S)-1-(tert-butylamino)-3-[[4-(4-morpholinyl)-1,2,5-thiadiazol-3-yl]oxy]-2-propanol
+
+> <PUBCHEM_IUPAC_NAME_MARKUP>
+(2<I>S</I>)-1-(<I>tert</I>-butylamino)-3-[(4-morpholin-4-yl-1,2,5-thiadiazol-3-yl)oxy]propan-2-ol
+
+> <PUBCHEM_IUPAC_NAME>
+(2S)-1-(tert-butylamino)-3-[(4-morpholin-4-yl-1,2,5-thiadiazol-3-yl)oxy]propan-2-ol
+
+> <PUBCHEM_IUPAC_SYSTEMATIC_NAME>
+(2S)-1-(tert-butylamino)-3-[(4-morpholin-4-yl-1,2,5-thiadiazol-3-yl)oxy]propan-2-ol
+
+> <PUBCHEM_IUPAC_TRADITIONAL_NAME>
+(2S)-1-(tert-butylamino)-3-[(4-morpholino-1,2,5-thiadiazol-3-yl)oxy]propan-2-ol
+
+> <PUBCHEM_IUPAC_INCHI>
+InChI=1S/C13H24N4O3S/c1-13(2,3)14-8-10(18)9-20-12-11(15-21-16-12)17-4-6-19-7-5-17/h10,14,18H,4-9H2,1-3H3/t10-/m0/s1
+
+> <PUBCHEM_IUPAC_INCHIKEY>
+BLJRIMJGRPQVNF-JTQLQIEISA-N
+
+> <PUBCHEM_XLOGP3>
+1.8
+
+> <PUBCHEM_EXACT_MASS>
+316.15691181
+
+> <PUBCHEM_MOLECULAR_FORMULA>
+C13H24N4O3S
+
+> <PUBCHEM_MOLECULAR_WEIGHT>
+316.42
+
+> <PUBCHEM_SMILES>
+CC(C)(C)NC[C@@H](COC1=NSN=C1N2CCOCC2)O
+
+> <PUBCHEM_CONNECTIVITY_SMILES>
+CC(C)(C)NCC(COC1=NSN=C1N2CCOCC2)O
+
+> <PUBCHEM_CACTVS_TPSA>
+108
+
+> <PUBCHEM_MONOISOTOPIC_WEIGHT>
+316.15691181
+
+> <PUBCHEM_TOTAL_CHARGE>
+0
+
+> <PUBCHEM_HEAVY_ATOM_COUNT>
+21
+
+> <PUBCHEM_ATOM_DEF_STEREO_COUNT>
+1
+
+> <PUBCHEM_ATOM_UDEF_STEREO_COUNT>
+0
+
+> <PUBCHEM_BOND_DEF_STEREO_COUNT>
+0
+
+> <PUBCHEM_BOND_UDEF_STEREO_COUNT>
+0
+
+> <PUBCHEM_ISOTOPIC_ATOM_COUNT>
+0
+
+> <PUBCHEM_COMPONENT_COUNT>
+1
+
+> <PUBCHEM_CACTVS_TAUTO_COUNT>
+-1
+
+> <PUBCHEM_COORDINATE_TYPE>
+1
+5
+255
+
+> <PUBCHEM_BONDANNOTATIONS>
+1  7  8
+1  8  8
+20  21  8
+11  4  5
+7  20  8
+8  21  8
+$$$$

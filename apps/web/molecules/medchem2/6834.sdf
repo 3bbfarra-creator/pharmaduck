@@ -1,0 +1,198 @@
+6834
+  RDKit             3D
+ETKDGv3+MMFF94 from the PubChem 2D record (atom order kept)
+ 38 39  0  0  1  0  0  0  0  0999 V2000
+    6.2619   -2.0894    0.0947 Br  0  0  0  0  0  0  0  0  0  0  0  0
+   -2.9494   -1.6755    0.4916 N   0  0  0  0  0  0  0  0  0  0  0  0
+   -0.2685    1.4372   -1.3188 N   0  0  0  0  0  0  0  0  0  0  0  0
+    0.4760    0.1309    0.6545 C   0  0  1  0  0  0  0  0  0  0  0  0
+   -0.5528   -0.9571    0.2622 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -1.9919   -0.5605    0.6320 C   0  0  0  0  0  0  0  0  0  0  0  0
+    1.8977   -0.4099    0.5072 C   0  0  0  0  0  0  0  0  0  0  0  0
+    0.2918    1.4563   -0.0818 C   0  0  0  0  0  0  0  0  0  0  0  0
+    2.6743   -0.6706    1.6478 C   0  0  0  0  0  0  0  0  0  0  0  0
+    2.4495   -0.6682   -0.7589 C   0  0  0  0  0  0  0  0  0  0  0  0
+    0.7376    2.6402    0.5082 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -4.2440   -1.2939    1.0633 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -3.1287   -2.0634   -0.9102 C   0  0  0  0  0  0  0  0  0  0  0  0
+    3.9732   -1.1701    1.5246 C   0  0  0  0  0  0  0  0  0  0  0  0
+    3.7480   -1.1668   -0.8828 C   0  0  0  0  0  0  0  0  0  0  0  0
+    0.5893    3.8395   -0.1831 C   0  0  0  0  0  0  0  0  0  0  0  0
+    4.5037   -1.4146    0.2600 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -0.3987    2.6161   -1.9661 C   0  0  0  0  0  0  0  0  0  0  0  0
+    0.0088    3.8308   -1.4444 C   0  0  0  0  0  0  0  0  0  0  0  0
+    0.3081    0.3448    1.7203 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -0.4815   -1.1749   -0.8103 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -0.3003   -1.8892    0.7866 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -1.9862   -0.2415    1.6825 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -2.3228    0.3014    0.0402 H   0  0  0  0  0  0  0  0  0  0  0  0
+    2.2728   -0.4913    2.6428 H   0  0  0  0  0  0  0  0  0  0  0  0
+    1.8672   -0.4768   -1.6595 H   0  0  0  0  0  0  0  0  0  0  0  0
+    1.2029    2.6320    1.4889 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -4.9524   -2.1279    1.0043 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -4.6838   -0.4297    0.5522 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -4.1394   -1.0504    2.1266 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -3.8769   -2.8601   -0.9951 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -3.4528   -1.2226   -1.5341 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -2.2057   -2.4748   -1.3299 H   0  0  0  0  0  0  0  0  0  0  0  0
+    4.5591   -1.3668    2.4184 H   0  0  0  0  0  0  0  0  0  0  0  0
+    4.1555   -1.3566   -1.8719 H   0  0  0  0  0  0  0  0  0  0  0  0
+    0.9307    4.7716    0.2578 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -0.8538    2.5549   -2.9504 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -0.1181    4.7470   -2.0096 H   0  0  0  0  0  0  0  0  0  0  0  0
+  1 17  1  0
+  2  6  1  0
+  2 12  1  0
+  2 13  1  0
+  3  8  1  0
+  3 18  2  0
+  4  5  1  0
+  4  7  1  0
+  4  8  1  0
+  4 20  1  1
+  5  6  1  0
+  5 21  1  0
+  5 22  1  0
+  6 23  1  0
+  6 24  1  0
+  7  9  1  0
+  7 10  2  0
+  8 11  2  0
+  9 14  2  0
+  9 25  1  0
+ 10 15  1  0
+ 10 26  1  0
+ 11 16  1  0
+ 11 27  1  0
+ 12 28  1  0
+ 12 29  1  0
+ 12 30  1  0
+ 13 31  1  0
+ 13 32  1  0
+ 13 33  1  0
+ 14 17  1  0
+ 14 34  1  0
+ 15 17  2  0
+ 15 35  1  0
+ 16 19  2  0
+ 16 36  1  0
+ 18 19  1  0
+ 18 37  1  0
+ 19 38  1  0
+M  END
+> <PUBCHEM_COMPOUND_CID>
+6834
+
+> <PUBCHEM_COMPOUND_CANONICALIZED>
+1
+
+> <PUBCHEM_CACTVS_COMPLEXITY>
+249
+
+> <PUBCHEM_CACTVS_HBOND_ACCEPTOR>
+2
+
+> <PUBCHEM_CACTVS_HBOND_DONOR>
+0
+
+> <PUBCHEM_CACTVS_ROTATABLE_BOND>
+5
+
+> <PUBCHEM_CACTVS_SUBSKEYS>
+AAADceB7AAAAEAAAAAAAAAAAAAAAAAAAAAA8QAAAAAAAAAABwAAAHABAAAABrQjBHgQ+gJMIEACgAzRnRACCgCAxAiQI2CA4ZLgIIOLAkZGEIAhggADIyhcQgMAOggAAAAAAAAAEAAAAAAAAAAAAAAAAAA==
+
+> <PUBCHEM_IUPAC_OPENEYE_NAME>
+3-(4-bromophenyl)-N,N-dimethyl-3-(2-pyridyl)propan-1-amine
+
+> <PUBCHEM_IUPAC_CAS_NAME>
+3-(4-bromophenyl)-N,N-dimethyl-3-(2-pyridinyl)-1-propanamine
+
+> <PUBCHEM_IUPAC_NAME_MARKUP>
+3-(4-bromophenyl)-<I>N</I>,<I>N</I>-dimethyl-3-pyridin-2-ylpropan-1-amine
+
+> <PUBCHEM_IUPAC_NAME>
+3-(4-bromophenyl)-N,N-dimethyl-3-pyridin-2-ylpropan-1-amine
+
+> <PUBCHEM_IUPAC_SYSTEMATIC_NAME>
+3-(4-bromophenyl)-N,N-dimethyl-3-pyridin-2-yl-propan-1-amine
+
+> <PUBCHEM_IUPAC_TRADITIONAL_NAME>
+[3-(4-bromophenyl)-3-(2-pyridyl)propyl]-dimethyl-amine
+
+> <PUBCHEM_IUPAC_INCHI>
+InChI=1S/C16H19BrN2/c1-19(2)12-10-15(16-5-3-4-11-18-16)13-6-8-14(17)9-7-13/h3-9,11,15H,10,12H2,1-2H3
+
+> <PUBCHEM_IUPAC_INCHIKEY>
+ZDIGNSYAACHWNL-UHFFFAOYSA-N
+
+> <PUBCHEM_XLOGP3>
+3.5
+
+> <PUBCHEM_EXACT_MASS>
+318.07316
+
+> <PUBCHEM_MOLECULAR_FORMULA>
+C16H19BrN2
+
+> <PUBCHEM_MOLECULAR_WEIGHT>
+319.24
+
+> <PUBCHEM_SMILES>
+CN(C)CCC(C1=CC=C(C=C1)Br)C2=CC=CC=N2
+
+> <PUBCHEM_CONNECTIVITY_SMILES>
+CN(C)CCC(C1=CC=C(C=C1)Br)C2=CC=CC=N2
+
+> <PUBCHEM_CACTVS_TPSA>
+16.1
+
+> <PUBCHEM_MONOISOTOPIC_WEIGHT>
+318.07316
+
+> <PUBCHEM_TOTAL_CHARGE>
+0
+
+> <PUBCHEM_HEAVY_ATOM_COUNT>
+19
+
+> <PUBCHEM_ATOM_DEF_STEREO_COUNT>
+0
+
+> <PUBCHEM_ATOM_UDEF_STEREO_COUNT>
+1
+
+> <PUBCHEM_BOND_DEF_STEREO_COUNT>
+0
+
+> <PUBCHEM_BOND_UDEF_STEREO_COUNT>
+0
+
+> <PUBCHEM_ISOTOPIC_ATOM_COUNT>
+0
+
+> <PUBCHEM_COMPONENT_COUNT>
+1
+
+> <PUBCHEM_CACTVS_TAUTO_COUNT>
+-1
+
+> <PUBCHEM_COORDINATE_TYPE>
+1
+5
+255
+
+> <PUBCHEM_BONDANNOTATIONS>
+10  15  8
+11  16  8
+14  17  8
+15  17  8
+16  19  8
+18  19  8
+3  18  8
+3  8  8
+4  5  3
+7  10  8
+7  9  8
+8  11  8
+9  14  8
+$$$$

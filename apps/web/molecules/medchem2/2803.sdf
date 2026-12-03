@@ -1,0 +1,161 @@
+2803
+  RDKit             3D
+ETKDGv3+MMFF94 from the PubChem 2D record (atom order kept)
+ 23 24  0  0  0  0  0  0  0  0999 V2000
+   -1.7160   -0.7156   -2.5005 Cl  0  0  0  0  0  0  0  0  0  0  0  0
+   -0.1922   -1.0292    2.7564 Cl  0  0  0  0  0  0  0  0  0  0  0  0
+    1.6237    0.4534    0.3923 N   0  0  0  0  0  0  0  0  0  0  0  0
+    0.2439   -1.3458   -0.2891 N   0  0  0  0  0  0  0  0  0  0  0  0
+    2.2953   -0.8969   -1.3090 N   0  0  0  0  0  0  0  0  0  0  0  0
+    2.7450    1.1776   -0.1551 C   0  0  0  0  0  0  0  0  0  0  0  0
+    3.3575    0.1217   -1.0775 C   0  0  0  0  0  0  0  0  0  0  0  0
+    1.3849   -0.6162   -0.4122 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -1.0013   -0.8200    0.1385 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -1.9785   -0.4538   -0.8096 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -1.2877   -0.5762    1.4957 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -3.1900    0.1270   -0.4208 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -2.5013    0.0058    1.8838 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -3.4502    0.3593    0.9270 C   0  0  0  0  0  0  0  0  0  0  0  0
+    3.4418    1.5133    0.6174 H   0  0  0  0  0  0  0  0  0  0  0  0
+    2.3941    2.0414   -0.7295 H   0  0  0  0  0  0  0  0  0  0  0  0
+    3.6817    0.5614   -2.0257 H   0  0  0  0  0  0  0  0  0  0  0  0
+    4.2186   -0.3646   -0.6056 H   0  0  0  0  0  0  0  0  0  0  0  0
+    0.8275    0.9977    0.6899 H   0  0  0  0  0  0  0  0  0  0  0  0
+    0.1427   -1.9261   -1.1186 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -3.9332    0.3999   -1.1666 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -2.7136    0.1778    2.9370 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -4.3927    0.8082    1.2324 H   0  0  0  0  0  0  0  0  0  0  0  0
+  1 10  1  0
+  2 11  1  0
+  3  6  1  0
+  3  8  1  0
+  3 19  1  0
+  4  8  1  0
+  4  9  1  0
+  4 20  1  0
+  5  7  1  0
+  5  8  2  0
+  6  7  1  0
+  6 15  1  0
+  6 16  1  0
+  7 17  1  0
+  7 18  1  0
+  9 10  2  0
+  9 11  1  0
+ 10 12  1  0
+ 11 13  2  0
+ 12 14  2  0
+ 12 21  1  0
+ 13 14  1  0
+ 13 22  1  0
+ 14 23  1  0
+M  END
+> <PUBCHEM_COMPOUND_CID>
+2803
+
+> <PUBCHEM_COMPOUND_CANONICALIZED>
+1
+
+> <PUBCHEM_CACTVS_COMPLEXITY>
+222
+
+> <PUBCHEM_CACTVS_HBOND_ACCEPTOR>
+1
+
+> <PUBCHEM_CACTVS_HBOND_DONOR>
+2
+
+> <PUBCHEM_CACTVS_ROTATABLE_BOND>
+2
+
+> <PUBCHEM_CACTVS_SUBSKEYS>
+AAADccBzAAAGAAAAAAAAAAAAAAAAAQAAAAAwAAAAAAAAAAABAAAAHAIQAAAACArBECQxwILAAACgACRCZACCAAEhBQAJiIAIRoiIYCLBm5HUIAhokAJIyCcQAAAAAAAAAACAABAAAAAAAQAAIAAAAAAAAA==
+
+> <PUBCHEM_IUPAC_OPENEYE_NAME>
+N-(2,6-dichlorophenyl)-4,5-dihydro-1H-imidazol-2-amine
+
+> <PUBCHEM_IUPAC_CAS_NAME>
+N-(2,6-dichlorophenyl)-4,5-dihydro-1H-imidazol-2-amine
+
+> <PUBCHEM_IUPAC_NAME_MARKUP>
+<I>N</I>-(2,6-dichlorophenyl)-4,5-dihydro-1<I>H</I>-imidazol-2-amine
+
+> <PUBCHEM_IUPAC_NAME>
+N-(2,6-dichlorophenyl)-4,5-dihydro-1H-imidazol-2-amine
+
+> <PUBCHEM_IUPAC_SYSTEMATIC_NAME>
+N-[2,6-bis(chloranyl)phenyl]-4,5-dihydro-1H-imidazol-2-amine
+
+> <PUBCHEM_IUPAC_TRADITIONAL_NAME>
+(2,6-dichlorophenyl)-(2-imidazolin-2-yl)amine
+
+> <PUBCHEM_IUPAC_INCHI>
+InChI=1S/C9H9Cl2N3/c10-6-2-1-3-7(11)8(6)14-9-12-4-5-13-9/h1-3H,4-5H2,(H2,12,13,14)
+
+> <PUBCHEM_IUPAC_INCHIKEY>
+GJSURZIOUXUGAL-UHFFFAOYSA-N
+
+> <PUBCHEM_XLOGP3>
+1.6
+
+> <PUBCHEM_EXACT_MASS>
+229.0173527
+
+> <PUBCHEM_MOLECULAR_FORMULA>
+C9H9Cl2N3
+
+> <PUBCHEM_MOLECULAR_WEIGHT>
+230.09
+
+> <PUBCHEM_SMILES>
+C1CN=C(N1)NC2=C(C=CC=C2Cl)Cl
+
+> <PUBCHEM_CONNECTIVITY_SMILES>
+C1CN=C(N1)NC2=C(C=CC=C2Cl)Cl
+
+> <PUBCHEM_CACTVS_TPSA>
+36.4
+
+> <PUBCHEM_MONOISOTOPIC_WEIGHT>
+229.0173527
+
+> <PUBCHEM_TOTAL_CHARGE>
+0
+
+> <PUBCHEM_HEAVY_ATOM_COUNT>
+14
+
+> <PUBCHEM_ATOM_DEF_STEREO_COUNT>
+0
+
+> <PUBCHEM_ATOM_UDEF_STEREO_COUNT>
+0
+
+> <PUBCHEM_BOND_DEF_STEREO_COUNT>
+0
+
+> <PUBCHEM_BOND_UDEF_STEREO_COUNT>
+0
+
+> <PUBCHEM_ISOTOPIC_ATOM_COUNT>
+0
+
+> <PUBCHEM_COMPONENT_COUNT>
+1
+
+> <PUBCHEM_CACTVS_TAUTO_COUNT>
+-1
+
+> <PUBCHEM_COORDINATE_TYPE>
+1
+5
+255
+
+> <PUBCHEM_BONDANNOTATIONS>
+10  12  8
+11  13  8
+12  14  8
+13  14  8
+9  10  8
+9  11  8
+$$$$

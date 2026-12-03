@@ -129,7 +129,7 @@ window.PD_ORG_NOTES = [
   },
   {
     id: 'alcohols', t: 'الكحولات والفينولات', en: 'Alcohols & phenols', sl: [114, 159], mols: ['methanol', 'ethanol', 'isopropanol', 'tert-butanol', 'cyclohexanol', '1-methylcyclohexanol', 'phenol', '4-nitrophenol', 'p-cresol', 'glucose', 'cholesterol', 'acetone', 'acetic-acid'],
-    go: [{ s: 'med', ch: 'prot', l: 'الـ OH بالماكروليدات وchloramphenicol' }],
+    go: [{ s: 'med', ch: 'prot', l: 'الـ OH بالماكروليدات وchloramphenicol' }, { s: 'med2', ch: 'adren', l: 'الكاتيكولامينات: أكسدة الفينول والـ COMT' }, { s: 'med2', ch: 'nsaid', l: 'حموضة الفينول والساليسيلات' }],
     secs: [
       { h: 'التعريف والتصنيف', sl: [116, 122], pts: [
         'الكحول: OH على كربون **sp3**. الـ phenol: OH على حلقة **عطرية (sp2)**.',
@@ -168,7 +168,7 @@ window.PD_ORG_NOTES = [
   },
   {
     id: 'halides', t: 'هاليدات الألكيل', en: 'Alkyl halides', sl: [160, 188], mols: ['chloroform', 'ccl4', 'bromocyclohexane', 'cyclohexene', 'isobutylene'],
-    go: [{ s: 'med', ch: 'ceph', l: 'المجموعة المغادرة على C-3 بالسيفالوسبورينات' }],
+    go: [{ s: 'med', ch: 'ceph', l: 'المجموعة المغادرة على C-3 بالسيفالوسبورينات' }, { s: 'med2', ch: 'chol', l: 'الرَبْعنة: ipratropium وmethylnaltrexone' }],
     secs: [
       { h: 'التعريف والتسمية والتركيب', sl: [161, 165], pts: [
         'فيها رابطة C–X على الأقل (F, Cl, Br, I). ممكن تكون مسرطنة بسبب الجذور الحرة. بتنستعمل كمذيبات ومبردات وأدوية.',
@@ -200,7 +200,7 @@ window.PD_ORG_NOTES = [
   },
   {
     id: 'ethers', t: 'الإيثرات والإيبوكسيدات والثيولات والسلفيدات', en: 'Ethers, epoxides, thiols & sulfides', sl: [189, 211], mols: ['diethyl-ether', 'thf', 'ethylene-oxide', '18-crown-6', 'ethanethiol', 'dimethyl-sulfide', 'dmso', 'ethylene', 'glucose'],
-    go: [{ s: 'med', ch: 'bli', l: 'السلفون بـ sulbactam وtazobactam' }, { s: 'med', ch: 'sulfa', l: 'dapsone (سلفون)' }],
+    go: [{ s: 'med', ch: 'bli', l: 'السلفون بـ sulbactam وtazobactam' }, { s: 'med', ch: 'sulfa', l: 'dapsone (سلفون)' }, { s: 'med2', ch: 'adren', l: 'حاصرات β: فتح الإيبوكسيد بأمين' }, { s: 'med2', ch: 'hist', l: 'الـ PPIs: أكسدة الكبريت وربط النصفين' }, { s: 'med2', ch: 'opioid', l: 'codeine: الفينول الممَثيَل' }],
     secs: [
       { h: 'الإيثرات', sl: [189, 196], pts: [
         'R–O–R′، عطرية أو أليفاتية. التسمية: المجموعتين بالترتيب + ether (diethyl ether، methyl tert-butyl ether).',
@@ -226,7 +226,7 @@ window.PD_ORG_NOTES = [
   },
   {
     id: 'stereo', t: 'الكيمياء الفراغية', en: 'Stereochemistry', sl: [212, 245], mols: ['s-carvone', 'r-carvone', 'epinephrine', 'thalidomide', 'ibuprofen', 's-ibuprofen', 'l-alanine', 'd-alanine', 'l-lactic-acid', 'd-lactic-acid', 'l-tartaric-acid', 'meso-tartaric-acid', 'glucose', 'tryptophan', 'cis-2-butene', 'trans-2-butene'],
-    go: [{ s: 'med', ch: 'pen', l: 'فراغية البنسلين 2S:5R:6R' }, { s: 'med', ch: 'synth', l: 'ofloxacin وlevofloxacin (racemate)' }, { s: 'med', ch: 'tb', l: 'ethambutol: dextro مقابل meso' }],
+    go: [{ s: 'med', ch: 'pen', l: 'فراغية البنسلين 2S:5R:6R' }, { s: 'med', ch: 'synth', l: 'ofloxacin وlevofloxacin (racemate)' }, { s: 'med', ch: 'tb', l: 'ethambutol: dextro مقابل meso' }, { s: 'med2', ch: 'adren', l: 'حاصرات β: (S) هو الفعّال' }, { s: 'med2', ch: 'opioid', l: 'المورفين: 5 مراكز كايرالية' }, { s: 'med2', ch: 'nsaid', l: 'الـ profens: المتصاوغ S' }],
     secs: [
       { h: 'مقدمة وأهميتها بالأدوية', sl: [213, 221], pts: [
         '**Constitutional isomers**: نفس الصيغة وترتيب ارتباط مختلف. **Stereoisomers**: نفس الارتباط واتجاه مختلف بالفراغ.',

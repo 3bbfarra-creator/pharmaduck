@@ -1,0 +1,191 @@
+2083
+  RDKit             3D
+ETKDGv3+MMFF94 from the PubChem 2D record (atom order kept)
+ 38 38  0  0  1  0  0  0  0  0999 V2000
+    0.1295   -2.4744    0.2268 O   0  0  0  0  0  0  0  0  0  0  0  0
+   -5.4304    0.4423   -0.7916 O   0  0  0  0  0  0  0  0  0  0  0  0
+   -4.0754    1.4530    2.8830 O   0  0  0  0  0  0  0  0  0  0  0  0
+    2.2442   -0.6630    0.3269 N   0  0  0  0  0  0  0  0  0  0  0  0
+    3.3508    0.0822   -0.3073 C   0  0  0  0  0  0  0  0  0  0  0  0
+    0.8842   -0.1800    0.0087 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -0.1610   -1.1337    0.6411 C   0  0  1  0  0  0  0  0  0  0  0  0
+    3.3694    1.5603    0.1155 C   0  0  0  0  0  0  0  0  0  0  0  0
+    3.3063   -0.0262   -1.8403 C   0  0  0  0  0  0  0  0  0  0  0  0
+    4.6508   -0.5834    0.1855 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -1.5746   -0.7496    0.2621 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -2.2554    0.2280    1.0069 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -2.2200   -1.3170   -0.8442 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -3.5634    0.6264    0.6761 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -4.1707    0.0465   -0.4406 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -3.5118   -0.9222   -1.1959 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -4.2501    1.6934    1.4878 C   0  0  0  0  0  0  0  0  0  0  0  0
+    0.7368   -0.1795   -1.0765 H   0  0  0  0  0  0  0  0  0  0  0  0
+    0.7270    0.8377    0.3815 H   0  0  0  0  0  0  0  0  0  0  0  0
+    2.3678   -0.6319    1.3416 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -0.0652   -1.1225    1.7340 H   0  0  0  0  0  0  0  0  0  0  0  0
+    2.5085    2.1099   -0.2799 H   0  0  0  0  0  0  0  0  0  0  0  0
+    4.2700    2.0622   -0.2571 H   0  0  0  0  0  0  0  0  0  0  0  0
+    3.3640    1.6631    1.2068 H   0  0  0  0  0  0  0  0  0  0  0  0
+    3.2324   -1.0710   -2.1635 H   0  0  0  0  0  0  0  0  0  0  0  0
+    2.4599    0.5211   -2.2680 H   0  0  0  0  0  0  0  0  0  0  0  0
+    4.2155    0.3920   -2.2883 H   0  0  0  0  0  0  0  0  0  0  0  0
+    4.6884   -1.6432   -0.0939 H   0  0  0  0  0  0  0  0  0  0  0  0
+    5.5328   -0.0977   -0.2480 H   0  0  0  0  0  0  0  0  0  0  0  0
+    4.7461   -0.5216    1.2762 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -1.7653    0.6913    1.8633 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -1.7142   -2.0761   -1.4386 H   0  0  0  0  0  0  0  0  0  0  0  0
+    1.1050   -2.4916    0.1442 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -3.9822   -1.3809   -2.0602 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -3.8277    2.6742    1.2476 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -5.3271    1.7285    1.3006 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -5.7075   -0.0603   -1.5759 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -4.2876    0.5133    3.0215 H   0  0  0  0  0  0  0  0  0  0  0  0
+  1  7  1  0
+  1 33  1  0
+  2 15  1  0
+  2 37  1  0
+  3 17  1  0
+  3 38  1  0
+  4  5  1  0
+  4  6  1  0
+  4 20  1  0
+  5  8  1  0
+  5  9  1  0
+  5 10  1  0
+  6  7  1  0
+  6 18  1  0
+  6 19  1  0
+  7 11  1  0
+  7 21  1  1
+  8 22  1  0
+  8 23  1  0
+  8 24  1  0
+  9 25  1  0
+  9 26  1  0
+  9 27  1  0
+ 10 28  1  0
+ 10 29  1  0
+ 10 30  1  0
+ 11 12  2  0
+ 11 13  1  0
+ 12 14  1  0
+ 12 31  1  0
+ 13 16  2  0
+ 13 32  1  0
+ 14 15  2  0
+ 14 17  1  0
+ 15 16  1  0
+ 16 34  1  0
+ 17 35  1  0
+ 17 36  1  0
+M  END
+> <PUBCHEM_COMPOUND_CID>
+2083
+
+> <PUBCHEM_COMPOUND_CANONICALIZED>
+1
+
+> <PUBCHEM_CACTVS_COMPLEXITY>
+227
+
+> <PUBCHEM_CACTVS_HBOND_ACCEPTOR>
+4
+
+> <PUBCHEM_CACTVS_HBOND_DONOR>
+4
+
+> <PUBCHEM_CACTVS_ROTATABLE_BOND>
+5
+
+> <PUBCHEM_CACTVS_SUBSKEYS>
+AAADceByMAAAAAAAAAAAAAAAAAAAAAAAAAAwAAAAAAAAAAABAAAAHgAQCAAADJzhmAYyBoLAAgCAAiBCAAACAAAgIAAIiIAOCIgKNyKCkROEcAAl0BGYmAeQ4OQOIAACAAAIAABAAAQAABAAAAAAAAAAAA==
+
+> <PUBCHEM_IUPAC_OPENEYE_NAME>
+4-[2-(tert-butylamino)-1-hydroxy-ethyl]-2-(hydroxymethyl)phenol
+
+> <PUBCHEM_IUPAC_CAS_NAME>
+4-[2-(tert-butylamino)-1-hydroxyethyl]-2-(hydroxymethyl)phenol
+
+> <PUBCHEM_IUPAC_NAME_MARKUP>
+4-[2-(<I>tert</I>-butylamino)-1-hydroxyethyl]-2-(hydroxymethyl)phenol
+
+> <PUBCHEM_IUPAC_NAME>
+4-[2-(tert-butylamino)-1-hydroxyethyl]-2-(hydroxymethyl)phenol
+
+> <PUBCHEM_IUPAC_SYSTEMATIC_NAME>
+4-[2-(tert-butylamino)-1-oxidanyl-ethyl]-2-(hydroxymethyl)phenol
+
+> <PUBCHEM_IUPAC_TRADITIONAL_NAME>
+4-[2-(tert-butylamino)-1-hydroxy-ethyl]-2-methylol-phenol
+
+> <PUBCHEM_IUPAC_INCHI>
+InChI=1S/C13H21NO3/c1-13(2,3)14-7-12(17)9-4-5-11(16)10(6-9)8-15/h4-6,12,14-17H,7-8H2,1-3H3
+
+> <PUBCHEM_IUPAC_INCHIKEY>
+NDAUXUAQIAJITI-UHFFFAOYSA-N
+
+> <PUBCHEM_XLOGP3>
+0.3
+
+> <PUBCHEM_EXACT_MASS>
+239.15214353
+
+> <PUBCHEM_MOLECULAR_FORMULA>
+C13H21NO3
+
+> <PUBCHEM_MOLECULAR_WEIGHT>
+239.31
+
+> <PUBCHEM_SMILES>
+CC(C)(C)NCC(C1=CC(=C(C=C1)O)CO)O
+
+> <PUBCHEM_CONNECTIVITY_SMILES>
+CC(C)(C)NCC(C1=CC(=C(C=C1)O)CO)O
+
+> <PUBCHEM_CACTVS_TPSA>
+72.7
+
+> <PUBCHEM_MONOISOTOPIC_WEIGHT>
+239.15214353
+
+> <PUBCHEM_TOTAL_CHARGE>
+0
+
+> <PUBCHEM_HEAVY_ATOM_COUNT>
+17
+
+> <PUBCHEM_ATOM_DEF_STEREO_COUNT>
+0
+
+> <PUBCHEM_ATOM_UDEF_STEREO_COUNT>
+1
+
+> <PUBCHEM_BOND_DEF_STEREO_COUNT>
+0
+
+> <PUBCHEM_BOND_UDEF_STEREO_COUNT>
+0
+
+> <PUBCHEM_ISOTOPIC_ATOM_COUNT>
+0
+
+> <PUBCHEM_COMPONENT_COUNT>
+1
+
+> <PUBCHEM_CACTVS_TAUTO_COUNT>
+-1
+
+> <PUBCHEM_COORDINATE_TYPE>
+1
+5
+255
+
+> <PUBCHEM_BONDANNOTATIONS>
+11  12  8
+11  13  8
+12  14  8
+13  16  8
+14  15  8
+15  16  8
+7  21  3
+$$$$

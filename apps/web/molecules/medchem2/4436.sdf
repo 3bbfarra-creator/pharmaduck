@@ -1,0 +1,181 @@
+4436
+  RDKit             3D
+ETKDGv3+MMFF94 from the PubChem 2D record (atom order kept)
+ 30 32  0  0  0  0  0  0  0  0999 V2000
+    1.9875    0.9749   -0.3426 N   0  0  0  0  0  0  0  0  0  0  0  0
+    3.2039   -0.9282   -0.6949 N   0  0  0  0  0  0  0  0  0  0  0  0
+    0.8312   -1.0434   -1.3362 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -0.3121   -1.0916   -0.3412 C   0  0  0  0  0  0  0  0  0  0  0  0
+    2.0434   -0.3273   -0.7851 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -1.3497   -0.1164   -0.2985 C   0  0  0  0  0  0  0  0  0  0  0  0
+    3.1935    1.2233    0.4124 C   0  0  0  0  0  0  0  0  0  0  0  0
+    4.1026    0.1063   -0.1076 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -2.3570   -0.2403    0.6935 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -0.2969   -2.1373    0.6006 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -1.4418    0.9841   -1.1837 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -2.3161   -1.3035    1.6070 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -1.2927   -2.2448    1.5636 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -3.3953    0.7032    0.7666 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -2.4799    1.9155   -1.0966 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -3.4573    1.7743   -0.1221 C   0  0  0  0  0  0  0  0  0  0  0  0
+    1.1176   -2.0668   -1.6113 H   0  0  0  0  0  0  0  0  0  0  0  0
+    0.5348   -0.5663   -2.2748 H   0  0  0  0  0  0  0  0  0  0  0  0
+    3.6048    2.2188    0.2263 H   0  0  0  0  0  0  0  0  0  0  0  0
+    3.0004    1.1022    1.4835 H   0  0  0  0  0  0  0  0  0  0  0  0
+    4.7749    0.4757   -0.8901 H   0  0  0  0  0  0  0  0  0  0  0  0
+    4.7067   -0.3219    0.6981 H   0  0  0  0  0  0  0  0  0  0  0  0
+    1.1126    1.2616    0.0866 H   0  0  0  0  0  0  0  0  0  0  0  0
+    0.5037   -2.8758    0.5834 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -0.7006    1.1390   -1.9636 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -3.0863   -1.4056    2.3686 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -1.2707   -3.0607    2.2812 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -4.1709    0.6092    1.5241 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -2.5220    2.7476   -1.7948 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -4.2683    2.4941   -0.0522 H   0  0  0  0  0  0  0  0  0  0  0  0
+  1  5  1  0
+  1  7  1  0
+  1 23  1  0
+  2  5  2  0
+  2  8  1  0
+  3  4  1  0
+  3  5  1  0
+  3 17  1  0
+  3 18  1  0
+  4  6  1  0
+  4 10  2  0
+  6  9  1  0
+  6 11  2  0
+  7  8  1  0
+  7 19  1  0
+  7 20  1  0
+  8 21  1  0
+  8 22  1  0
+  9 12  1  0
+  9 14  2  0
+ 10 13  1  0
+ 10 24  1  0
+ 11 15  1  0
+ 11 25  1  0
+ 12 13  2  0
+ 12 26  1  0
+ 13 27  1  0
+ 14 16  1  0
+ 14 28  1  0
+ 15 16  2  0
+ 15 29  1  0
+ 16 30  1  0
+M  END
+> <PUBCHEM_COMPOUND_CID>
+4436
+
+> <PUBCHEM_COMPOUND_CANONICALIZED>
+1
+
+> <PUBCHEM_CACTVS_COMPLEXITY>
+272
+
+> <PUBCHEM_CACTVS_HBOND_ACCEPTOR>
+1
+
+> <PUBCHEM_CACTVS_HBOND_DONOR>
+1
+
+> <PUBCHEM_CACTVS_ROTATABLE_BOND>
+2
+
+> <PUBCHEM_CACTVS_SUBSKEYS>
+AAADccBzAAAAAAAAAAAAAAAAAAAAAQAAAAAwYAAAAAAAAADBUAAAHAAQAAAADADBGAQxAMLAAACgAiJiJAACAAEgAAAJiIA4AIgIYCKAmRGUIAAgkACIiAcQgMAOgAACAAAQAAAAAAQAACAAAAAAAAAAAA==
+
+> <PUBCHEM_IUPAC_OPENEYE_NAME>
+2-(1-naphthylmethyl)-4,5-dihydro-1H-imidazole
+
+> <PUBCHEM_IUPAC_CAS_NAME>
+2-(1-naphthalenylmethyl)-4,5-dihydro-1H-imidazole
+
+> <PUBCHEM_IUPAC_NAME_MARKUP>
+2-(naphthalen-1-ylmethyl)-4,5-dihydro-1<I>H</I>-imidazole
+
+> <PUBCHEM_IUPAC_NAME>
+2-(naphthalen-1-ylmethyl)-4,5-dihydro-1H-imidazole
+
+> <PUBCHEM_IUPAC_SYSTEMATIC_NAME>
+2-(naphthalen-1-ylmethyl)-4,5-dihydro-1H-imidazole
+
+> <PUBCHEM_IUPAC_TRADITIONAL_NAME>
+2-(1-naphthylmethyl)-2-imidazoline
+
+> <PUBCHEM_IUPAC_INCHI>
+InChI=1S/C14H14N2/c1-2-7-13-11(4-1)5-3-6-12(13)10-14-15-8-9-16-14/h1-7H,8-10H2,(H,15,16)
+
+> <PUBCHEM_IUPAC_INCHIKEY>
+CNIIGCLFLJGOGP-UHFFFAOYSA-N
+
+> <PUBCHEM_XLOGP3_AA>
+2.1
+
+> <PUBCHEM_EXACT_MASS>
+210.115698455
+
+> <PUBCHEM_MOLECULAR_FORMULA>
+C14H14N2
+
+> <PUBCHEM_MOLECULAR_WEIGHT>
+210.27
+
+> <PUBCHEM_SMILES>
+C1CN=C(N1)CC2=CC=CC3=CC=CC=C32
+
+> <PUBCHEM_CONNECTIVITY_SMILES>
+C1CN=C(N1)CC2=CC=CC3=CC=CC=C32
+
+> <PUBCHEM_CACTVS_TPSA>
+24.4
+
+> <PUBCHEM_MONOISOTOPIC_WEIGHT>
+210.115698455
+
+> <PUBCHEM_TOTAL_CHARGE>
+0
+
+> <PUBCHEM_HEAVY_ATOM_COUNT>
+16
+
+> <PUBCHEM_ATOM_DEF_STEREO_COUNT>
+0
+
+> <PUBCHEM_ATOM_UDEF_STEREO_COUNT>
+0
+
+> <PUBCHEM_BOND_DEF_STEREO_COUNT>
+0
+
+> <PUBCHEM_BOND_UDEF_STEREO_COUNT>
+0
+
+> <PUBCHEM_ISOTOPIC_ATOM_COUNT>
+0
+
+> <PUBCHEM_COMPONENT_COUNT>
+1
+
+> <PUBCHEM_CACTVS_TAUTO_COUNT>
+-1
+
+> <PUBCHEM_COORDINATE_TYPE>
+1
+5
+255
+
+> <PUBCHEM_BONDANNOTATIONS>
+10  13  8
+11  15  8
+12  13  8
+14  16  8
+15  16  8
+4  10  8
+4  6  8
+6  11  8
+6  9  8
+9  12  8
+9  14  8
+$$$$

@@ -122,7 +122,7 @@ window.PD_ORG2_NOTES = [
     id: 'deriv', t: 'مشتقات الأحماض الكربوكسيلية', en: 'Functional derivatives of carboxylic acids', sl: [96, 132], mols: ['acetyl-chloride', 'benzoyl-chloride', 'acetic-anhydride', 'phthalic-anhydride', 'succinic-anhydride', 'acetamide', 'benzamide', 'ethyl-acetate', 'ethyl-benzoate', 'isopentyl-acetate', 'ethyl-acetoacetate', 'acetonitrile', 'benzonitrile', 'aspirin', 'paracetamol'],
     go: [{ s: 'med', ch: 'pen', l: 'استرات prodrug (pivampicillin وأخواتها)' }, { s: 'med', ch: 'ceph', l: 'تحلل 3-acetoxymethyl وcefuroxime axetil' },
       { s: 'med', ch: 'sulfa', l: 'أميد N4 بيتحلل (succinylsulfathiazole)' }, { s: 'med', ch: 'tb', l: 'pyrazinamide: أميد بيصير حمض' },
-      { s: 'med', ch: 'prot', l: 'chloramphenicol palmitate وsuccinate' }],
+      { s: 'med', ch: 'prot', l: 'chloramphenicol palmitate وsuccinate' }, { s: 'med2', ch: 'chol', l: 'ACh والـ carbamates وatropine' }, { s: 'med2', ch: 'opioid', l: 'heroin: الأستلة الثنائية' }, { s: 'med2', ch: 'nsaid', l: 'الأسبرين وsalsalate وparacetamol' }],
     secs: [
       { h: 'الأنواع والتسمية', sl: [97, 99], pts: [
         'أربع مشتقات: acid chloride، anhydride، amide، ester (وR ممكن H أو Ar).',
@@ -276,7 +276,7 @@ window.PD_ORG2_NOTES = [
   },
   {
     id: 'arom', t: 'المركبات العطرية وتفاعلاتها', en: 'Aromatic compounds', sl: [241, 324], mols: ['benzene', 'toluene', 'aniline', 'anisole', 'nitrobenzene', 'benzenesulfonic-acid', 'bromobenzene', 'p-xylene', 'naphthalene', 'pyridine', 'pyrrole', 'furan', 'thiophene', 'p-nitrotoluene', 'nitrofurantoin', 'coumarin', 'benzoic-acid', 'acetophenone'],
-    go: [{ s: 'med', ch: 'sulfa', l: 'حلقة السلفا وحلقة pyrimidine' }, { s: 'med', ch: 'synth', l: 'nitrofurantoin (مثال بالشرائح)' }, { s: 'med', ch: 'tb', l: 'حلقة pyridine بالـ isoniazid' }],
+    go: [{ s: 'med', ch: 'sulfa', l: 'حلقة السلفا وحلقة pyrimidine' }, { s: 'med', ch: 'synth', l: 'nitrofurantoin (مثال بالشرائح)' }, { s: 'med', ch: 'tb', l: 'حلقة pyridine بالـ isoniazid' }, { s: 'med2', ch: 'hist', l: 'الهستامين والحلقات غير المتجانسة' }, { s: 'med2', ch: 'nsaid', l: 'الـ fenamates: ortho وmeta وpara' }],
     secs: [
       { h: 'الاكتشاف والتسمية', sl: [242, 251], pts: [
         'Faraday عزل الـ benzene 1825، وMitscherlich حضّره 1834 من benzoic acid + CaO. C₆H₆ درجة نقص الهيدروجين **4**.',

@@ -1,0 +1,226 @@
+657308
+  -OEChem-12022608502D
+
+ 55 56  0     1  0  0  0  0  0999 V2000
+   10.8251    4.5002    0.0000 Br  0  5  0  0  0  0  0  0  0  0  0  0
+    5.2415    4.8918    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+    4.6491    3.2642    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+    8.0606    3.8658    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+    2.7295    7.4889    0.0000 N   0  3  0  0  0  0  0  0  0  0  0  0
+    2.2517    5.5403    0.0000 C   0  0  1  0  0  0  0  0  0  0  0  0
+    1.9929    6.5063    0.0000 C   0  0  2  0  0  0  0  0  0  0  0  0
+    0.8528    5.0315    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    0.5940    5.9974    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    3.4728    4.6747    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    4.0262    6.1951    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    2.6250    8.4834    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    4.3018    5.2339    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    3.6431    7.8956    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    1.7115    8.8901    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    3.4340    9.0712    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    5.4151    3.9070    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    6.3548    3.5650    0.0000 C   0  0  3  0  0  0  0  0  0  0  0  0
+    7.1209    4.2078    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    6.5285    2.5802    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    7.4682    2.2382    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    5.7624    1.9374    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    7.6418    1.2534    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    5.9361    0.9526    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    6.8758    0.6106    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    2.4717    4.7193    0.0000 H   0  0  0  0  0  0  0  0  0  0  0  0
+    1.7729    7.3273    0.0000 H   0  0  0  0  0  0  0  0  0  0  0  0
+    1.0477    4.4429    0.0000 H   0  0  0  0  0  0  0  0  0  0  0  0
+    0.2588    4.8537    0.0000 H   0  0  0  0  0  0  0  0  0  0  0  0
+    0.0000    5.8197    0.0000 H   0  0  0  0  0  0  0  0  0  0  0  0
+    0.3990    6.5860    0.0000 H   0  0  0  0  0  0  0  0  0  0  0  0
+    3.8786    4.2060    0.0000 H   0  0  0  0  0  0  0  0  0  0  0  0
+    3.0561    4.2155    0.0000 H   0  0  0  0  0  0  0  0  0  0  0  0
+    4.0312    6.8151    0.0000 H   0  0  0  0  0  0  0  0  0  0  0  0
+    4.6405    6.2789    0.0000 H   0  0  0  0  0  0  0  0  0  0  0  0
+    2.5602    9.1000    0.0000 H   0  0  0  0  0  0  0  0  0  0  0  0
+    4.7552    5.6567    0.0000 H   0  0  0  0  0  0  0  0  0  0  0  0
+    3.3909    8.4620    0.0000 H   0  0  0  0  0  0  0  0  0  0  0  0
+    4.2095    8.1478    0.0000 H   0  0  0  0  0  0  0  0  0  0  0  0
+    3.8952    7.3292    0.0000 H   0  0  0  0  0  0  0  0  0  0  0  0
+    1.4593    8.3237    0.0000 H   0  0  0  0  0  0  0  0  0  0  0  0
+    1.1451    9.1423    0.0000 H   0  0  0  0  0  0  0  0  0  0  0  0
+    1.9636    9.4565    0.0000 H   0  0  0  0  0  0  0  0  0  0  0  0
+    3.0696    9.5728    0.0000 H   0  0  0  0  0  0  0  0  0  0  0  0
+    3.9356    9.4356    0.0000 H   0  0  0  0  0  0  0  0  0  0  0  0
+    3.7984    8.5696    0.0000 H   0  0  0  0  0  0  0  0  0  0  0  0
+    6.2472    4.1756    0.0000 H   0  0  0  0  0  0  0  0  0  0  0  0
+    6.6459    4.6063    0.0000 H   0  0  0  0  0  0  0  0  0  0  0  0
+    7.4309    4.7447    0.0000 H   0  0  0  0  0  0  0  0  0  0  0  0
+    7.9431    2.6367    0.0000 H   0  0  0  0  0  0  0  0  0  0  0  0
+    5.1798    2.1495    0.0000 H   0  0  0  0  0  0  0  0  0  0  0  0
+    8.5355    4.2643    0.0000 H   0  0  0  0  0  0  0  0  0  0  0  0
+    8.2244    1.0413    0.0000 H   0  0  0  0  0  0  0  0  0  0  0  0
+    5.4611    0.5541    0.0000 H   0  0  0  0  0  0  0  0  0  0  0  0
+    6.9834    0.0000    0.0000 H   0  0  0  0  0  0  0  0  0  0  0  0
+  2 13  1  0  0  0  0
+  2 17  1  0  0  0  0
+  3 17  2  0  0  0  0
+  4 19  1  0  0  0  0
+  4 52  1  0  0  0  0
+  5  6  1  0  0  0  0
+  5  7  1  0  0  0  0
+  5 12  1  0  0  0  0
+  5 14  1  0  0  0  0
+  6  8  1  0  0  0  0
+  6 10  1  0  0  0  0
+  6 26  1  1  0  0  0
+  7  9  1  0  0  0  0
+  7 11  1  0  0  0  0
+  7 27  1  6  0  0  0
+  8  9  1  0  0  0  0
+  8 28  1  0  0  0  0
+  8 29  1  0  0  0  0
+  9 30  1  0  0  0  0
+  9 31  1  0  0  0  0
+ 10 13  1  0  0  0  0
+ 10 32  1  0  0  0  0
+ 10 33  1  0  0  0  0
+ 11 13  1  0  0  0  0
+ 11 34  1  0  0  0  0
+ 11 35  1  0  0  0  0
+ 12 15  1  0  0  0  0
+ 12 16  1  0  0  0  0
+ 12 36  1  0  0  0  0
+ 13 37  1  0  0  0  0
+ 14 38  1  0  0  0  0
+ 14 39  1  0  0  0  0
+ 14 40  1  0  0  0  0
+ 15 41  1  0  0  0  0
+ 15 42  1  0  0  0  0
+ 15 43  1  0  0  0  0
+ 16 44  1  0  0  0  0
+ 16 45  1  0  0  0  0
+ 16 46  1  0  0  0  0
+ 17 18  1  0  0  0  0
+ 18 19  1  0  0  0  0
+ 18 20  1  0  0  0  0
+ 18 47  1  0  0  0  0
+ 19 48  1  0  0  0  0
+ 19 49  1  0  0  0  0
+ 20 21  2  0  0  0  0
+ 20 22  1  0  0  0  0
+ 21 23  1  0  0  0  0
+ 21 50  1  0  0  0  0
+ 22 24  2  0  0  0  0
+ 22 51  1  0  0  0  0
+ 23 25  2  0  0  0  0
+ 23 53  1  0  0  0  0
+ 24 25  1  0  0  0  0
+ 24 54  1  0  0  0  0
+ 25 55  1  0  0  0  0
+M  CHG  2   1  -1   5   1
+M  END
+> <PUBCHEM_COMPOUND_CID>
+657308
+
+> <PUBCHEM_COMPOUND_CANONICALIZED>
+1
+
+> <PUBCHEM_CACTVS_COMPLEXITY>
+430
+
+> <PUBCHEM_CACTVS_HBOND_ACCEPTOR>
+4
+
+> <PUBCHEM_CACTVS_HBOND_DONOR>
+1
+
+> <PUBCHEM_CACTVS_ROTATABLE_BOND>
+6
+
+> <PUBCHEM_CACTVS_SUBSKEYS>
+AAADceB6MAAAEAAAAAAAAAAAAAAAAWAAAAA8QAAABgAAAAABAAAAHgAACAAADTzhmAYyCIMABgCIAiDSCAACAAAgAAAIiAEIAIgIMDaAlRCGYAAn4AGIiAeYyOCOgAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==
+
+> <PUBCHEM_IUPAC_OPENEYE_NAME>
+[(1S,5R)-8-isopropyl-8-methyl-8-azoniabicyclo[3.2.1]octan-3-yl] 3-hydroxy-2-phenyl-propanoate bromide
+
+> <PUBCHEM_IUPAC_CAS_NAME>
+3-hydroxy-2-phenylpropanoic acid [(1S,5R)-8-methyl-8-propan-2-yl-8-azoniabicyclo[3.2.1]octan-3-yl] ester bromide
+
+> <PUBCHEM_IUPAC_NAME_MARKUP>
+[(1<I>S</I>,5<I>R</I>)-8-methyl-8-propan-2-yl-8-azoniabicyclo[3.2.1]octan-3-yl] 3-hydroxy-2-phenylpropanoate bromide
+
+> <PUBCHEM_IUPAC_NAME>
+[(1S,5R)-8-methyl-8-propan-2-yl-8-azoniabicyclo[3.2.1]octan-3-yl] 3-hydroxy-2-phenylpropanoate bromide
+
+> <PUBCHEM_IUPAC_SYSTEMATIC_NAME>
+[(1S,5R)-8-methyl-8-propan-2-yl-8-azoniabicyclo[3.2.1]octan-3-yl] 3-oxidanyl-2-phenyl-propanoate bromide
+
+> <PUBCHEM_IUPAC_TRADITIONAL_NAME>
+3-hydroxy-2-phenyl-propionic acid [(1S,5R)-8-isopropyl-8-methyl-8-azoniabicyclo[3.2.1]octan-3-yl] ester bromide
+
+> <PUBCHEM_IUPAC_INCHI>
+InChI=1S/C20H30NO3.BrH/c1-14(2)21(3)16-9-10-17(21)12-18(11-16)24-20(23)19(13-22)15-7-5-4-6-8-15;/h4-8,14,16-19,22H,9-13H2,1-3H3;1H/q+1;/p-1/t16-,17+,18?,19?,21?;
+
+> <PUBCHEM_IUPAC_INCHIKEY>
+LHLMOSXCXGLMMN-CLTUNHJMSA-M
+
+> <PUBCHEM_EXACT_MASS>
+411.14091
+
+> <PUBCHEM_MOLECULAR_FORMULA>
+C20H30BrNO3
+
+> <PUBCHEM_MOLECULAR_WEIGHT>
+412.4
+
+> <PUBCHEM_SMILES>
+CC(C)[N+]1([C@@H]2CC[C@H]1CC(C2)OC(=O)C(CO)C3=CC=CC=C3)C.[Br-]
+
+> <PUBCHEM_CONNECTIVITY_SMILES>
+CC(C)[N+]1(C2CCC1CC(C2)OC(=O)C(CO)C3=CC=CC=C3)C.[Br-]
+
+> <PUBCHEM_CACTVS_TPSA>
+46.5
+
+> <PUBCHEM_MONOISOTOPIC_WEIGHT>
+411.14091
+
+> <PUBCHEM_TOTAL_CHARGE>
+0
+
+> <PUBCHEM_HEAVY_ATOM_COUNT>
+25
+
+> <PUBCHEM_ATOM_DEF_STEREO_COUNT>
+2
+
+> <PUBCHEM_ATOM_UDEF_STEREO_COUNT>
+1
+
+> <PUBCHEM_BOND_DEF_STEREO_COUNT>
+0
+
+> <PUBCHEM_BOND_UDEF_STEREO_COUNT>
+0
+
+> <PUBCHEM_ISOTOPIC_ATOM_COUNT>
+0
+
+> <PUBCHEM_COMPONENT_COUNT>
+2
+
+> <PUBCHEM_CACTVS_TAUTO_COUNT>
+-1
+
+> <PUBCHEM_COORDINATE_TYPE>
+1
+5
+255
+
+> <PUBCHEM_BONDANNOTATIONS>
+18  19  3
+20  21  8
+20  22  8
+21  23  8
+22  24  8
+23  25  8
+24  25  8
+6  26  5
+7  27  6
+$$$$
