@@ -1,4 +1,5 @@
 import React, { Suspense, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Route, Routes, BrowserRouter as Router, useLocation, useNavigate, useParams, Navigate } from 'react-router-dom';
 import { isSlugPath } from '@/lib/shareSlugs';
 import { Toaster, toast } from 'sonner';
@@ -951,7 +952,8 @@ const ChallengesPage = () => {
           );
         })}
       </div>
-      {sheetIt && (
+      {/* the sheet goes to <body> (portal): inside the page it sat under the footer, which painted over it */}
+      {sheetIt && createPortal(
         <div className="pd pd-sheet-root" dir={en ? 'ltr' : 'rtl'} role="dialog" aria-modal="true" aria-label={sheetIt.title}>
           <div className="pd-sheet-dim" onClick={() => setHubSheet(null)} />
           <div className="pd-sheet pd-hub-sheet">
@@ -959,7 +961,8 @@ const ChallengesPage = () => {
             {card(sheetIt, 0)}
             <button type="button" className="pd-hub-ghost" onClick={() => setHubSheet(null)}>{t('pd.hub.close')}</button>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </>
   );
