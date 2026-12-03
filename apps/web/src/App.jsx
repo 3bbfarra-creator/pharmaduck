@@ -385,7 +385,9 @@ const CHEM_FILES = {
      176 of the 3D models were made by RDKit from those drawings (only 2D records were sent; the viewer says so for each one).
      medchem2-train.js = its R/S list and its own مختبر SAR (adrenergic, cholinergic, antihistamines, opioids, NSAIDs). */
   med2: ['medchem2-data', 'medchem2-quiz', 'medchem2-notes', 'medchem2-past', 'medchem2-train'],
-  med3: ['medchem3-data', 'medchem3-quiz', 'medchem3-notes', 'medchem3-past'],
+  /* 2026-12-03: الكيمياء الطبية (3). medchem3-train.js = قائمة الـ R/S ومختبر SAR الخاص فيه (المهدّئات، مضادات
+     الذهان، مضادات التشنّج، المنبّهات، مضادات الفيروسات، مضادات الأورام). */
+  med3: ['medchem3-data', 'medchem3-quiz', 'medchem3-notes', 'medchem3-past', 'medchem3-train'],
   org: ['organic-data', 'organic-quiz', 'organic-notes', 'organic-past', 'organic-train'],
   org2: ['organic2-data', 'organic2-quiz', 'organic2-notes', 'organic2-past', 'organic2-train']
 };

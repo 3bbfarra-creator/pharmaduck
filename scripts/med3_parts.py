@@ -62,7 +62,7 @@ P = {
     # ---------------- مضادات الفيروسات ----------------
     'guanine': ('[NX3;H2]c1nc2c(ncn2)c(=O)[nX3;H1]1', None),
     'acyclic_sugar': ('[#7;R][CH2][OX2][CX4]', None),
-    'dideoxy_sugar': ('[CX4]1[OX2][CX4]([CH2][OX2H1])[CX4][CX4]1', None),
+    'dideoxy_sugar': ('[#6]1[#8][#6]([CH2][OX2H1])[#6]~[#6]1', None),
     'azido': ('[NX2]=[NX2+]=[NX1-]', None),
     'thymine': ('[CH3][#6]1=[#6][#7][#6](=O)[#7][#6]1=O', 'ring'),
     'cytosine': ('[NX3;H2][#6]1=[#7][#6](=O)[#7][#6]=[#6]1', 'ring'),
