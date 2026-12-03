@@ -187,11 +187,11 @@ export const translations = {
         p1: 'الصيدلانيات (1)', p1sub: 'تصميم الشكل الصيدلاني، المحاليل، المعلّقات، المستحلبات، المراهم والتحاميل · 186 سؤال سابق',
         p2: 'الصيدلانيات (2)', p2sub: 'الاستنشاق، الحقن والتعقيم، العين والأنف والأذن، الأقراص والكبسولات · 168 سؤال سابق'
       },
-      /* 2026-12-03: الفيزيولوجيا المرضية — سبع ألعاب بتختبر سلسلة السبب والنتيجة */
+      /* 2026-12-03: الفيزيولوجيا المرضية — شرح، أسئلة بمراحل، وسبع ألعاب سبب ونتيجة */
       phys: {
-        title: 'الفيزيولوجيا المرضية', name: 'الفيزيولوجيا المرضية',
-        sub: 'سبع ألعاب بتختبر ليش المرض بيعمل كل عرض · تمان محاضرات',
-        loading: 'جاري تحميل ألعاب الفيزيولوجيا المرضية…'
+        title: 'الفيزيولوجيا المرضية', name: 'الفيزيولوجيا المرضية', quiz: 'الأسئلة',
+        sub: 'شرح 8 محاضرات، 224 سؤال بـ 4 مراحل وامتحان تجريبي، و7 ألعاب «ليش بيصير هيك»',
+        loading: 'جاري تحميل الفيزيولوجيا المرضية…'
       },
       hub: { gCont: 'كمّل من وين وقفت', gY12: 'السنة الأولى والثانية', gY34: 'السنة الثالثة والرابعة', gMore: 'مواد ثانية', notYet: 'ما بلّشت', close: 'سكّر', title: 'التحديات', sub: 'اختار التحدي اللي بدك تراجع فيه', pharmaSub: 'فارما 1 و2 و3 · زعماء ومراحل ووضع امتحان', play: 'ابدأ', exam: 'وضع الامتحان', cont: 'كمّل', map: 'خريطة الشابترات', mapPharma: 'خريطة الفصول', done: 'خلّصت[|ي] كل المراحل', progress: 'تقدمك' },
       journey: {
@@ -455,9 +455,9 @@ export const translations = {
         p2: 'Pharmaceutics II', p2sub: 'Inhalation, parenterals and sterilisation, eye, nose and ear, tablets and capsules · 168 past questions'
       },
       phys: {
-        title: 'Pathophysiology', name: 'Pathophysiology',
-        sub: 'Seven games on why each disease causes each symptom · eight lectures',
-        loading: 'Loading the pathophysiology games…'
+        title: 'Pathophysiology', name: 'Pathophysiology', quiz: 'Questions',
+        sub: 'Notes for 8 lectures, 224 questions in 4 stages with a mock exam, and 7 cause-and-effect games',
+        loading: 'Loading Pathophysiology…'
       },
       hub: { gCont: 'Pick up where you left off', gY12: 'Years 1 and 2', gY34: 'Years 3 and 4', gMore: 'Other subjects', notYet: 'Not started', close: 'Close', title: 'Challenges', sub: 'Pick a challenge to revise with', pharmaSub: 'Pharma 1, 2 and 3 · bosses, stages and exam mode', play: 'Start', exam: 'Exam mode', cont: 'Continue', map: 'Chapter map', mapPharma: 'Chapter map', done: 'All stages cleared', progress: 'Your progress' },
       journey: {

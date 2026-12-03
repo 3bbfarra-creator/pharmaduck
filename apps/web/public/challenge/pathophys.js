@@ -1,695 +1,916 @@
-/* PharmaDuck — الفيزيولوجيا المرضية (Pathophysiology) — window.pdPhys (2026-12-03)
-   سبع ألعاب بتختبر **سلسلة السبب والنتيجة**، مش الحفظ:
-     chain  سلسلة الدومينو   رتّب الخطوات، وفي كرت دخيل لازم تطلّعه
-     clinic عيادة البطة      الحالة بتنكشف قرينة قرينة، وكل ما خمّنت أبكر النقاط أكتر
-     lab    المحقّق المخبري   لوحة تحاليل ← التشخيص والعضو المتضرّر
-     twin   توأم الأمراض     مرضان متشابهان، وزّع الملامح على الجهة الصح
-     arrow  فوق ولا تحت؟     ↑ ولا ↓ ولا طبيعي، بسرعة
-     body   خريطة الجسم      اضغط عضو البداية، وبعدين الأعضاء اللي بتتأثر
-     why    ليش بيصير هيك؟   أربع آليات كلها بتبيّن معقولة، وحدة بس صح
-
-   البيانات بـ pathophys-data.js. pdPhys.open({ g: 'chain' }), pdPhys.close(); خطّاف الصفحة window.pdPhysOnClose.
-   التقدّم: pdpp_best (أفضل نتيجة لكل لعبة), pdpp_wrong (الأخطاء), pdpp_hub (ملخّص لصفحة /challenges). */
+/* PharmaDuck — الفيزيولوجيا المرضية · Pathophysiology (BPHD 4327) — window.pdPhys (2026-12-03)
+   Same engine as the other subject challenges (patho.js → ceutics.js), restyled to follow the site theme
+   (the --pd-* colours and html.pd-light). Tabs, in this order:
+     learn — «الشرح»: the eight lectures from the slides (pathophys-data.js, PD_PHYS_LESSONS)
+     play  — «الأسئلة»: 4 levels per lecture (الأساسيات ← الآليات ← الحالات ← الزعيم) from pathophys-qbank.js,
+             hearts, stars, XP, a 25-question mock exam, mistakes review, flags
+     lab   — «طبّق معلوماتك»: the seven cause-and-effect games (pathophys-lab.js mounts them; data in pathophys-games.js)
+   pdPhys.open({ tab: 'learn' | 'play' | 'lab', play: [ch, level], lesson: ch }), pdPhys.close(); host hook window.pdPhysOnClose.
+   Progress: pdq_prog (keys "phys.ch.l"), pdq_stats, pdq_wrong, pdq_flags, pdq_sound (shared with the other challenges);
+   last tab: pdph_tab; summary for /challenges: pdph_hub. */
 (() => {
   if (window.pdPhys) return;
-
-  const CH = window.PD_PP_CH || [];
-  const NOTES = window.PD_PP_NOTES || [];
-  const ORG = window.PD_PP_ORGANS || {};
-  const D = {
-    chain: window.PD_PP_CHAIN || [], clinic: window.PD_PP_CLINIC || [], lab: window.PD_PP_LAB || [],
-    twin: window.PD_PP_TWIN || [], arrow: window.PD_PP_ARROW || [], body: window.PD_PP_BODY || [],
-    why: window.PD_PP_WHY || []
-  };
-  const GAMES = [
-    ['chain', '🧩', 'سلسلة الدومينو', 'رتّب خطوات المرض، وطلّع الكرت الدخيل', '#4f8df7'],
-    ['clinic', '🦆', 'عيادة البطة', 'الحالة بتنكشف شوي شوي — خمّن بأقل قرائن', '#17b877'],
-    ['lab', '🔬', 'المحقّق المخبري', 'من لوحة التحاليل للتشخيص والعضو المتضرّر', '#9b6bf2'],
-    ['twin', '⚖️', 'توأم الأمراض', 'مرضان بيتشابهوا — وزّع الملامح صح', '#e0a52b'],
-    ['arrow', '↕️', 'فوق ولا تحت؟', 'كل قيمة: ↑ ولا ↓ ولا طبيعية', '#e2574c'],
-    ['body', '🫀', 'خريطة الجسم', 'من وين بيبلّش المرض، ووين بيوصل', '#d9638f'],
-    ['why', '💡', 'ليش بيصير هيك؟', 'أربع آليات معقولة، وحدة بس صح', '#0ea5a5']
-  ];
-
+  const BANK = window.PD_PHYS_QBANK || [];
   const S = {
     get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
-    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage blocked: scores just aren't kept */ } }
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   };
-  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  /* **عريض** فقط — نفس ما بتعمل باقي صفحات الموقع */
-  const md = (s) => esc(s).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const hash = (s) => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
   const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  const chName = (id) => { const c = CH.find((x) => x.id === id); return c ? c.ar : id; };
-  const chIcon = (id) => { const c = CH.find((x) => x.id === id); return c ? c.ic : '•'; };
-  const reduced = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
+  BANK.forEach((q) => { q.id = hash(q.q); });
+  const byId = Object.fromEntries(BANK.map((q) => [q.id, q]));
 
-  /* العربية بتعدّ بالمثنّى: قرينة، قرينتان، تلات قرائن. "2 قرائن" غلط. */
-  const count = (n, one, two, many) => (n === 1 ? one : n === 2 ? two : n + ' ' + many);
-  const clues = (n) => count(n, 'قرينة واحدة', 'قرينتين', 'قرائن');
-  const points = (n) => count(n, 'نقطة واحدة', 'نقطتان', 'نقاط');
 
-  const BEST = 'pdpp_best', WRONG = 'pdpp_wrong', HUB = 'pdpp_hub';
-  const best = () => S.get(BEST, {});
-  function saveBest(g, pct) {
-    const b = best();
-    if (!(b[g] >= pct)) { b[g] = pct; S.set(BEST, b); }
-    writeHub();
+  const COURSES = {
+    phys: { t: 'الفيزيولوجيا المرضية', en: 'Pathophysiology', d: 'ليش المرض بيعمل كل عرض: الخلية، المناعة، القلب، الهضمي، الكبد، الكلى والغدد', ic: '🩺' }
+  };
+  // [icon, boss of level 4, short name for the guards of levels 1–3]
+  const ICONS = { intro: ['📘', 'سيّد المصطلحات', 'المقدمة'], cell: ['🧫', 'ملك الـ Necrosis', 'الخلية'], immu: ['🛡️', 'زعيم الـ Inflammation', 'المناعة'],
+    cvs: ['🫀', 'وحش الـ Infarction', 'القلب'], gi: ['🍽️', 'تنين الـ Crohn', 'الهضمي'], liver: ['🟤', 'عملاق الـ Cirrhosis', 'الكبد'],
+    renal: ['🫘', 'زعيم الـ Nephrotic', 'الكلى'], endo: ['🦋', 'سيّد الهرمونات', 'الغدد'] };
+  const CH = {};
+  (window.PD_PHYS_CHAPTERS || []).forEach((x) => { const m = ICONS[x.id] || ['📘', 'الزعيم', x.ar]; (CH[x.c] = CH[x.c] || []).push([x.id, x.t, x.ar, m[0], m[1], m[2]]); });
+  Object.keys(COURSES).forEach((c) => { CH[c] = CH[c] || []; });
+  const LV = [null,
+    { t: 'الأساسيات', en: 'Basics', ic: '🌱' },
+    { t: 'الآليات', en: 'Mechanisms', ic: '🧩' },
+    { t: 'الحالات', en: 'Cases', ic: '🩺' },
+    { t: 'الزعيم', en: 'Boss', ic: '👑' }];
+  const RANKS = [[0, 'طالب بأول محاضرة', '🥚'], [300, 'متتبّع الأسباب', '🔎'], [1000, 'فاكك السلاسل', '🧩'], [2500, 'طبيب الآليات', '🩺'], [5000, 'بروفيسور الفيزيولوجيا المرضية', '🎓']];
+  const chInfo = (c, id) => CH[c].find((x) => x[0] === id);
+  const pool = (c, ch, l) => BANK.filter((q) => q.c === c && q.ch === ch && (l == null || q.l === l));
+
+  /* ---------- pictures: small lazy WebP files; [w, h, Arabic caption, English name] ---------- */
+  const IM = window.PD_PHYS_IMG || {};
+  const imUrl = (k) => (IM[k] && IM[k][4]) || `/challenge/pathophys/${k}.webp`;
+  const imTag = (k, cls) => { const m = IM[k]; return m ? `<img${cls ? ` class="${cls}"` : ''} src="${imUrl(k)}" width="${m[0]}" height="${m[1]}" loading="lazy" decoding="async" alt="${esc(m[3])}">` : ''; };
+  // offline pictures (2026-12-01): give the picture addresses to the service worker (public/sw.js), which keeps them for offline use
+  let picsAsked = false;
+  function warmPics() {
+    if (picsAsked || !navigator.onLine) return;
+    try {
+      if (!navigator.serviceWorker || (navigator.connection && navigator.connection.saveData)) return;
+      const urls = Object.keys(IM).map(imUrl).filter((u) => /^https:\/\//.test(u));
+      if (!urls.length) return;
+      picsAsked = true;
+      navigator.serviceWorker.ready.then((reg) => { if (reg.active) reg.active.postMessage({ type: 'pd-warm-imgs', urls }); }).catch(() => {});
+    } catch (e) { /* a bonus: the pictures still load and get saved one by one */ }
+  }
+  const gallery = (keys) => { const ks = (keys || []).filter((k) => IM[k]); return ks.length ? `<div class="pdph-gal">${ks.map((k) => `<figure class="pdph-im"><button type="button" class="pdph-imb" data-zoom="${k}" aria-label="تكبير الصورة: ${esc(IM[k][3])}">${imTag(k)}</button><figcaption><span dir="auto">${esc(IM[k][2])}</span><bdi dir="ltr">${esc(IM[k][3])}</bdi>${IM[k][4] ? '<small class="pdph-credit">Wikimedia Commons</small>' : ''}</figcaption></figure>`).join('')}</div>` : ''; };
+  // a picture inside a question: no caption until the answer is known (the caption could give it away)
+  const qfig = (q) => (q.img && IM[q.img]) ? `<figure class="pdph-qim"><button type="button" class="pdph-imb" data-zoom="${q.img}" aria-label="تكبير الصورة">${imTag(q.img).replace(/alt="[^"]*"/, 'alt="صورة للسؤال"')}</button></figure>` : '';
+  const qcap = (q) => (q.img && IM[q.img]) ? `<p class="pdph-cap">🖼 <span dir="auto">${esc(IM[q.img][2])}</span> · <bdi dir="ltr">${esc(IM[q.img][3])}</bdi></p>` : '';
+
+  let tab = 'learn';
+  /* ---------- chapter lessons (lessons.js) ---------- */
+  const LES = window.PD_PHYS_LESSONS || {};
+  const lessonOf = (c, ch) => LES[ch] || null;
+  // lesson text: **x** = highlight; English runs are isolated so they read correctly inside Arabic sentences
+  const LAT = /\([A-Za-z0-9α-ωΑ-Ω][^()\u0600-\u06FF]*\)|[A-Za-z0-9α-ωΑ-Ω][A-Za-z0-9α-ωΑ-Ω⁺⁻²³₂\-−/+.'’%()×→↑↓: ]*[A-Za-z0-9α-ωΑ-Ω⁺⁻²³₂%):]|[A-Za-zα-ωΑ-Ω]/g;
+  const ptDir = () => 'rtl';   // lesson text is Arabic-led; English terms are isolated inside it
+  function lt(str) {
+    // one pass over the whole text; the **x** marks are kept per character, so a word that a mark splits
+    // (**C**ellulose) stays ONE left-to-right run (two separate runs flipped their order inside Arabic text)
+    let plain = '';
+    const bold = [];
+    String(str).split('**').forEach((p, i) => { plain += p; for (let k = 0; k < p.length; k++) bold.push(i % 2 === 1); });
+    const seg = (a, b) => {
+      let o = '', k = a;
+      while (k < b) { let j = k; while (j < b && bold[j] === bold[k]) j++; const t = esc(plain.slice(k, j)); o += bold[k] ? `<mark>${t}</mark>` : t; k = j; }
+      return o;
+    };
+    let out = '', last = 0;
+    plain.replace(LAT, (m, at) => {
+      out += seg(last, at);
+      let pos = at;
+      m.split(/(?<=\.) (?=[A-Z])/).forEach((x, n) => { if (n) { out += ' '; pos += 1; } out += `<bdi dir="ltr">${seg(pos, pos + x.length)}</bdi>`; pos += x.length; });
+      last = at + m.length; return m;
+    });
+    return out + seg(last, plain.length);
+  }
+  // the lesson paragraph a question comes from (question field `sec`, 1-based), and its 1–3 points that share
+  // the most terms with the question (the correct answer weighs double)
+  const STOP = new Set('which what that this with from into than then they their there these those does used uses most more less both each other after before when should about because also only very such like over under called type types following true false except all none correct incorrect statement'.split(' '));
+  const words = (t) => (String(t).toLowerCase().match(/[a-z0-9][a-z0-9\-]{2,}/g) || []).filter((w) => !STOP.has(w));
+  function explainFor(q) {
+    const L = lessonOf(q.c, q.ch); if (!L || !L.sec) return null;
+    const s = L.sec[(q.sec || 1) - 1] || L.sec[0]; if (!s) return null;
+    const key = new Map();
+    words(q.q + ' ' + q.e).forEach((w) => key.set(w, Math.max(key.get(w) || 0, 1)));
+    words(q.o[q.a]).forEach((w) => key.set(w, 2));
+    const sc = s.b.map((t, i) => {
+      const tw = [...new Set(words(t))]; let v = 0;
+      key.forEach((wt, w) => { if (tw.includes(w) || tw.some((x) => x.length > 4 && w.length > 4 && (x.startsWith(w.slice(0, 5)) || w.startsWith(x.slice(0, 5))))) v += wt; });
+      return { i, v };
+    });
+    let pick = sc.filter((x) => x.v > 0).sort((a, b) => b.v - a.v).slice(0, 3).map((x) => x.i).sort((a, b) => a - b);
+    if (!pick.length) pick = s.b.slice(0, 2).map((_, i) => i);
+    return { L, s, n: L.sec.indexOf(s) + 1, pick };
+  }
+
+  let prog = S.get('pdq_prog', {});         // "c.ch.l" -> stars (0-3)
+  let stats = S.get('pdq_stats', { xp: 0, ans: 0, ok: 0, best: 0, wins: 0 });
+  let wrong = S.get('pdq_wrong', []);        // ids
+  let flags = S.get('pdq_flags', []);        // ids
+  let sound = S.get('pdq_sound', true);
+  const save = () => { writeHub(); S.set('pdq_prog', prog); S.set('pdq_stats', stats); S.set('pdq_wrong', wrong); S.set('pdq_flags', flags); };
+  const ach = () => {};   // the site achievements belong to the Pharma Challenge
+  const rank = () => { let r = RANKS[0], nx = null; RANKS.forEach((x, i) => { if (stats.xp >= x[0]) { r = x; nx = RANKS[i + 1] || null; } }); return { r, nx }; };
+  const starsOf = (c, ch, l) => prog[`${c}.${ch}.${l}`] || 0;
+  const unlockedLv = (c, ch, l) => l === 1 || starsOf(c, ch, l - 1) > 0;
+  const chStars = (c, ch) => [1, 2, 3, 4].reduce((s, l) => s + starsOf(c, ch, l), 0);
+  const courseStars = (c) => CH[c].reduce((s, x) => s + chStars(c, x[0]), 0);
+
+
+  /* ---------- sound ---------- */
+  let actx;
+  function beep(type) {
+    if (!sound) return;
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      const seq = { ok: [[660, 0], [880, .08]], bad: [[220, 0], [160, .1]], win: [[523, 0], [659, .1], [784, .2], [1047, .3]], lose: [[392, 0], [330, .15], [262, .3]] }[type];
+      seq.forEach(([f, t]) => {
+        const o = actx.createOscillator(), g = actx.createGain();
+        o.type = type === 'bad' || type === 'lose' ? 'sawtooth' : 'triangle'; o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, actx.currentTime + t);
+        g.gain.exponentialRampToValueAtTime(0.12, actx.currentTime + t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + t + 0.18);
+        o.connect(g).connect(actx.destination); o.start(actx.currentTime + t); o.stop(actx.currentTime + t + 0.2);
+      });
+    } catch (e) {}
+  }
+
+  /* ---------- styles ---------- */
+  const css = `
+  .pdph{--ph-w:255,255,255;--ph-y:#FDE68A;--ph-mint:#A7F3D0;--ph-red:#FCA5A5;--ph-or:#FDBA74;
+    position:fixed;inset:0;z-index:70;overflow:auto;overscroll-behavior:contain;color:var(--pd-text);color-scheme:dark;
+    background:radial-gradient(1200px 600px at 85% -10%,rgba(52,211,153,.16),transparent 60%),radial-gradient(900px 500px at -10% 110%,rgba(163,230,53,.10),transparent 60%),var(--pd-bg);
+    opacity:0;transform:scale(.985);transition:opacity .35s var(--pd-ease),transform .35s var(--pd-ease)}
+  .pdph.show{opacity:1;transform:none}
+  .pdph:focus{outline:none}
+  .pdph[hidden]{display:none}
+  body.pdph-lock{overflow:hidden}
+  .pdph-top{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:10px;padding:14px clamp(14px,3vw,28px);
+    background:color-mix(in srgb,var(--pd-bg) 90%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--pd-line)}
+  .pdph-top h1{font-size:17px;font-weight:600;display:flex;gap:8px;align-items:center;margin-inline-end:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pdph-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--pd-line-2);background:var(--pd-glass);font-size:14px;transition:background .2s,border-color .2s,transform .2s}
+  .pdph-btn:hover{background:var(--pd-glass-2);border-color:rgba(52,211,153,.45)}
+  .pdph-btn.pri{background:linear-gradient(135deg,var(--pd-accent),var(--pd-accent-2));color:#06110C;font-weight:600;border:0}
+  .pdph-btn.pri:hover{transform:translateY(-1px);box-shadow:0 10px 28px -10px rgba(52,211,153,.6)}
+  .pdph-btn[disabled]{opacity:.4;pointer-events:none}
+  .pdph-chip{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:999px;background:var(--pd-glass);border:1px solid var(--pd-line);font-size:13px;white-space:nowrap}
+  .pdph-lchip{height:auto;min-height:34px;max-width:100%;white-space:normal;flex-wrap:wrap;padding:6px 12px;line-height:1.5}   /* the lesson's course · chapter line wraps on phones (2026-11-30) */
+  .pdph-wrap{max-width:1040px;margin:0 auto;padding:clamp(18px,3vw,34px) clamp(14px,3vw,28px) 80px}
+  .pdph-hero{display:grid;grid-template-columns:1fr auto;gap:18px;align-items:center;padding:24px;border-radius:28px;border:1px solid var(--pd-line);background:linear-gradient(135deg,rgba(52,211,153,.10),rgba(var(--ph-w),.02))}
+  .pdph-hero h2{font-size:clamp(24px,4vw,34px);line-height:1.25}
+  .pdph-hero p{color:var(--pd-muted);margin-top:6px;font-size:15px}
+  .pdph-rank{text-align:center;min-width:150px}
+  .pdph-rank .ic{font-size:44px;display:block}
+  .pdph-rank b{display:block;margin-top:4px}
+  .pdph-rank small{color:var(--pd-faint);font-size:12px}
+  .pdph-xpbar{height:8px;border-radius:9px;background:rgba(var(--ph-w),.08);overflow:hidden;margin-top:8px}
+  .pdph-xpbar i{display:block;height:100%;background:linear-gradient(90deg,var(--pd-accent),var(--pd-accent-2));border-radius:9px}
+  .pdph-sec{margin-top:28px}
+  .pdph-sec h3{font-size:16px;color:var(--pd-muted);font-weight:500;margin-bottom:12px}
+  .pdph-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+  .pdph-card{position:relative;text-align:start;padding:20px;border-radius:22px;border:1px solid var(--pd-line);background:var(--pd-glass);transition:transform .25s var(--pd-ease),border-color .25s,box-shadow .25s;display:flex;flex-direction:column;gap:8px}
+  .pdph-card:hover{transform:translateY(-3px);border-color:rgba(52,211,153,.42);box-shadow:0 22px 50px -18px rgba(52,211,153,.28)}
+  .pdph-card .big{font-size:34px;line-height:1}
+  .pdph-card b{font-size:18px}
+  .pdph-card .en{font-size:13px;color:var(--pd-faint);direction:ltr;text-align:right}
+  .pdph-card p{font-size:13.5px;color:var(--pd-muted)}
+  .pdph-card .meta{display:flex;gap:10px;justify-content:space-between;font-size:12.5px;color:var(--pd-faint);margin-top:auto;padding-top:6px}
+  .pdph-mini{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+  .pdph-mini .pdph-card{flex-direction:row;align-items:center;gap:14px;padding:16px}
+  .pdph-mini .pdph-card .big{font-size:28px}
+  .pdph-mini .pdph-card span{font-size:12.5px;color:var(--pd-faint);display:block}
+  .pdph-ch{padding:18px;border-radius:22px;border:1px solid var(--pd-line);background:var(--pd-glass)}
+  .pdph-ch-head{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+  .pdph-ch-head .big{font-size:30px}
+  .pdph-ch-head b{display:block;font-size:16px}
+  .pdph-ch-head span{display:block;font-size:12.5px;color:var(--pd-faint);direction:ltr;text-align:right}
+  .pdph-ch-head .st{margin-inline-start:auto;font-size:13px;color:var(--pd-accent-2);white-space:nowrap}
+  .pdph-lvls{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .pdph-lv{position:relative;padding:12px 6px 10px;border-radius:16px;border:1px solid var(--pd-line);background:rgba(var(--ph-w),.03);text-align:center;font-size:12px;line-height:1.35;transition:border-color .2s,background .2s,transform .2s}
+  .pdph-lv:hover{border-color:rgba(52,211,153,.5);background:rgba(52,211,153,.07);transform:translateY(-2px)}
+  .pdph-lv .ic{font-size:20px;display:block;margin-bottom:4px}
+  .pdph-lv .s{display:block;margin-top:5px;letter-spacing:1px;font-size:11px;color:var(--ph-y)}
+  .pdph-lv.boss{border-color:rgba(253,230,138,.28);background:rgba(253,230,138,.05)}
+  .pdph-lv.locked{opacity:.38;pointer-events:none}
+  .pdph-lv.locked .ic{filter:grayscale(1)}
+  .pdph-chs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+  /* chapter lessons */
+  .pdph-lbtn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:44px;margin:-4px 0 12px;border-radius:999px;border:1px solid rgba(52,211,153,.45);background:rgba(52,211,153,.10);color:var(--ph-mint);font-size:13.5px;font-weight:600;transition:background .2s,transform .2s}
+  .pdph-lbtn:hover{background:rgba(52,211,153,.18);transform:translateY(-1px)}
+  .pdph-lbtn small{font-weight:400;color:var(--pd-faint)}
+  .pdph-lesson{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+  .pdph-lsum{font-size:15px;color:var(--pd-muted);line-height:1.8}
+  .pdph-lsec{padding:16px 18px;border-radius:20px;border:1px solid var(--pd-line);background:var(--pd-glass)}
+  .pdph-lsec h3{display:flex;align-items:center;gap:8px;font-size:15px;margin-bottom:6px}
+  .pdph-lsec h3 .n{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:rgba(52,211,153,.14);color:var(--pd-accent-2);font-size:12px}
+  .pdph-pt{position:relative;padding-inline-start:16px;margin:9px 0;font-size:14.5px;line-height:1.85}
+  .pdph-pt::before{content:"";position:absolute;inset-inline-start:0;top:.75em;width:6px;height:6px;border-radius:50%;background:var(--pd-accent)}
+  .pdph-pt.hit{background:rgba(253,230,138,.07);border-radius:12px;padding:6px 10px 6px 10px;padding-inline-start:22px;outline:1px solid rgba(253,230,138,.35)}
+  .pdph-pt.hit::before{inset-inline-start:8px;top:calc(6px + .75em)}
+  .pdph-pt[dir=ltr]{text-align:left}
+  .pdph-lesson mark,.pdph-xp mark{background:none;color:var(--ph-y);font-weight:600}
+  .pdph-lesson bdi,.pdph-xp bdi{unicode-bidi:isolate}
+  .pdph-ltab{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}
+  .pdph-ltab th{font-weight:500;color:var(--pd-faint);text-align:start;padding:6px 6px 8px;font-size:12px}
+  .pdph-ltab td{padding:8px 6px;border-top:1px solid var(--pd-line);vertical-align:top;line-height:1.55;overflow-wrap:anywhere}
+  .pdph-ltab td:first-child{font-weight:600;direction:ltr;text-align:start}
+  html[dir=rtl] .pdph-ltab td:first-child{text-align:right}
+  .pdph-ltip{padding:14px 16px;border-radius:18px;background:rgba(253,230,138,.07);border:1px solid rgba(253,230,138,.3);font-size:14.5px;line-height:1.8}
+  .pdph-ltip b{display:block;color:var(--ph-y);font-size:13px;margin-bottom:2px}
+  .pdph-xbtn{margin-top:10px;display:inline-flex;align-items:center;gap:6px;height:44px;padding:0 14px;border-radius:999px;border:1px solid rgba(52,211,153,.45);background:rgba(52,211,153,.10);color:var(--ph-mint);font-size:13px;direction:rtl}
+  .pdph-xp{margin-top:10px;padding:12px 14px;border-radius:14px;border:1px dashed rgba(52,211,153,.45);background:rgba(52,211,153,.05);direction:rtl;text-align:right;font-size:14px;line-height:1.8;color:var(--pd-text,#EAF7F0);animation:pdphIn .3s var(--pd-ease)}
+  html[dir=ltr] .pdph-xbtn{direction:ltr;text-align:left}
+  .pdph-xp[dir=rtl]{direction:rtl;text-align:right}
+  .pdph-xp small{display:block;color:var(--pd-faint);font-size:12px;margin-bottom:2px}
+  .pdph-xp .pdph-pt{font-size:14px;margin:6px 0}
+  @media (max-width:640px){.pdph-lsec{padding:14px}.pdph-pt{font-size:14px}.pdph-ltab{font-size:12.5px}}
+  /* battle */
+  .pdph-arena{position:relative;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;padding:18px 20px;border-radius:26px;border:1px solid var(--pd-line);background:linear-gradient(180deg,rgba(52,211,153,.07),rgba(var(--ph-w),.02));overflow:hidden}
+  .pdph-arena.boss{background:linear-gradient(180deg,rgba(253,230,138,.09),rgba(var(--ph-w),.02));border-color:rgba(253,230,138,.22)}
+  .pdph-fighter{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}
+  .pdph-fighter .av{font-size:clamp(46px,9vw,72px);line-height:1;filter:drop-shadow(0 10px 24px rgba(0,0,0,.45));transition:transform .2s}
+  .pdph-fighter .nm{font-size:13px;color:var(--pd-muted);text-align:center}
+  .pdph-vs{font-weight:700;color:var(--pd-faint);font-size:14px}
+  .pdph-hp{width:min(220px,100%);height:12px;border-radius:9px;background:rgba(var(--ph-w),.08);overflow:hidden;border:1px solid var(--pd-line)}
+  .pdph-hp i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#F87171,#FB923C);transition:width .5s var(--pd-ease)}
+  .pdph-hearts{font-size:20px;letter-spacing:2px;min-height:26px}
+  .pdph-hearts .lost{filter:grayscale(1);opacity:.3}
+  .hit{animation:pdphHit .45s}
+  @keyframes pdphHit{0%,100%{transform:none}20%{transform:translateX(-10px) rotate(-6deg)}40%{transform:translateX(9px) rotate(5deg)}60%{transform:translateX(-6px)}80%{transform:translateX(4px)}}
+  .lunge{animation:pdphLunge .4s}
+  @keyframes pdphLunge{50%{transform:translateX(-26px) scale(1.12)}}
+  .pdph-flash{position:absolute;inset:0;pointer-events:none;opacity:0}
+  .pdph-flash.red{background:radial-gradient(circle,rgba(248,113,113,.35),transparent 70%);animation:pdphFl .5s}
+  .pdph-flash.green{background:radial-gradient(circle,rgba(52,211,153,.30),transparent 70%);animation:pdphFl .5s}
+  @keyframes pdphFl{30%{opacity:1}100%{opacity:0}}
+  .pdph-dmg{position:absolute;font-weight:800;font-size:22px;pointer-events:none;animation:pdphDmg 1s forwards;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+  @keyframes pdphDmg{0%{opacity:0;transform:translateY(10px) scale(.7)}20%{opacity:1;transform:translateY(0) scale(1.15)}100%{opacity:0;transform:translateY(-46px) scale(1)}}
+  .pdph-status{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 10px}
+  .pdph-status .grow{flex:1}
+  .pdph-prog{height:6px;border-radius:9px;background:rgba(var(--ph-w),.07);overflow:hidden;margin-bottom:14px}
+  .pdph-prog i{display:block;height:100%;background:var(--pd-accent);transition:width .4s var(--pd-ease)}
+  .pdph-combo{color:var(--ph-or);font-weight:600}
+  .pdph-combo.hot{animation:pdphPulse .6s}
+  @keyframes pdphPulse{50%{transform:scale(1.18)}}
+  .pdph-q{direction:ltr;text-align:left;padding:22px;border-radius:24px;border:1px solid var(--pd-line);background:rgba(var(--ph-w),.04);font-family:'Readex Pro',system-ui,sans-serif}
+  .pdph-q .tags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;direction:rtl;justify-content:flex-end}
+  .pdph-q .tag{font-size:11.5px;padding:3px 10px;border-radius:999px;background:rgba(var(--ph-w),.06);color:var(--pd-muted)}
+  .pdph-q .tag.ex{background:rgba(253,230,138,.12);color:var(--ph-y)}
+  .pdph-q h4{font-size:clamp(16px,2.2vw,19px);font-weight:500;line-height:1.55;margin-bottom:16px}
+  .pdph-opts{display:grid;gap:10px}
+  .pdph-opt{display:flex;align-items:center;gap:12px;text-align:left;padding:13px 14px;border-radius:16px;border:1px solid var(--pd-line-2);background:rgba(var(--ph-w),.03);font-size:15px;line-height:1.45;transition:background .15s,border-color .15s,transform .15s}
+  .pdph-opt:hover:not([disabled]){background:rgba(52,211,153,.08);border-color:rgba(52,211,153,.5);transform:translateX(3px)}
+  .pdph-opt .k{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:9px;background:rgba(var(--ph-w),.07);font-size:13px;font-weight:600}
+  .pdph-opt[disabled]{cursor:default}
+  .pdph-opt.ok{background:rgba(52,211,153,.16);border-color:var(--pd-accent)}
+  .pdph-opt.ok .k{background:var(--pd-accent);color:#06110C}
+  .pdph-opt.no{background:rgba(248,113,113,.14);border-color:#F87171}
+  .pdph-opt.no .k{background:#F87171;color:#1a0606}
+  .pdph-opt.gone{opacity:.18;pointer-events:none}
+  .pdph-opt.pick{background:rgba(52,211,153,.10);border-color:rgba(52,211,153,.6)}
+  .pdph-fb{margin-top:14px;padding:16px 18px;border-radius:18px;border:1px solid var(--pd-line);background:rgba(var(--ph-w),.035);direction:ltr;text-align:left;animation:pdphIn .3s var(--pd-ease)}
+  .pdph-fb.ok{border-color:rgba(52,211,153,.45)}
+  .pdph-fb.no{border-color:rgba(248,113,113,.45)}
+  .pdph-fb b{display:block;margin-bottom:4px;direction:rtl;text-align:right}
+  .pdph-fb .ans{font-size:14px;color:var(--pd-accent-2);margin-bottom:4px}
+  .pdph-fb p{font-size:14px;color:var(--pd-muted)}
+  @keyframes pdphIn{from{opacity:0;transform:translateY(8px)}}
+  .pdph-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}
+  .pdph-actions .grow{flex:1}
+  .pdph-tool.on{border-color:var(--ph-red);color:var(--ph-red)}
+  .pdph-result{text-align:center;padding:30px 20px;border-radius:28px;border:1px solid var(--pd-line);background:linear-gradient(180deg,rgba(52,211,153,.10),rgba(var(--ph-w),.02))}
+  .pdph-result.lose{background:linear-gradient(180deg,rgba(248,113,113,.10),rgba(var(--ph-w),.02))}
+  .pdph-result .big{font-size:64px;line-height:1}
+  .pdph-result h2{font-size:28px;margin-top:10px}
+  .pdph-result .stars{font-size:38px;letter-spacing:6px;margin:10px 0}
+  .pdph-result .stars .off{filter:grayscale(1);opacity:.25}
+  .pdph-kpis{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:16px 0 4px}
+  .pdph-kpis div{min-width:110px;padding:12px;border-radius:16px;background:rgba(var(--ph-w),.05);border:1px solid var(--pd-line)}
+  .pdph-kpis b{display:block;font-size:22px}
+  .pdph-kpis span{font-size:12px;color:var(--pd-faint)}
+  .pdph-review{margin-top:22px;display:grid;gap:10px}
+  .pdph-rv{direction:ltr;text-align:left;padding:14px 16px;border-radius:16px;border:1px solid var(--pd-line);background:rgba(var(--ph-w),.03);font-size:14px}
+  .pdph-rv .q{margin-bottom:6px}
+  .pdph-rv .y{color:var(--ph-red)}
+  .pdph-rv .c{color:var(--pd-accent-2)}
+  .pdph-rv p{color:var(--pd-muted);margin-top:4px;font-size:13.5px}
+  .pdph-form{display:grid;gap:16px;padding:22px;border-radius:24px;border:1px solid var(--pd-line);background:var(--pd-glass)}
+  .pdph-form label{font-size:14px;color:var(--pd-muted);display:block;margin-bottom:8px}
+  .pdph-seg{display:flex;flex-wrap:wrap;gap:8px}
+  .pdph-seg button{height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--pd-line-2);font-size:13.5px}
+  .pdph-seg button.on{background:rgba(52,211,153,.16);border-color:var(--pd-accent);color:var(--pd-text)}
+  .pdph-timer{font-variant-numeric:tabular-nums}
+  .pdph-timer.low{color:var(--ph-red)}
+  .pdph-note{font-size:12.5px;color:var(--pd-faint);margin-top:18px;line-height:1.7}
+  .pdph-empty{text-align:center;color:var(--pd-muted);padding:40px 10px}
+  @media (max-width:640px){.pdph-hero{grid-template-columns:1fr}.pdph-rank{text-align:start;display:flex;align-items:center;gap:12px}.pdph-rank .ic{font-size:36px}.pdph-lvls{gap:6px}.pdph-lv{font-size:11px;padding:10px 3px}.pdph-top .hide-xs{display:none}}
+  @media (prefers-reduced-motion:reduce){.pdph *{animation:none!important;transition:none!important}}
+  `;
+  const st = document.createElement('style'); st.textContent = css + `
+  .pdph-fig{margin:10px auto 2px;max-width:440px;background:var(--pd-bg-2);border:1px solid var(--pd-line);border-radius:14px;padding:6px;direction:ltr}
+  .pdph-fig svg{width:100%;height:auto;display:block}
+  .pdph-tw{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:8px}
+  .pdph-atab{table-layout:auto;min-width:420px}
+  .pdph-atab td:first-child{direction:rtl}
+  .pdph-lsec{scroll-margin-top:80px}
+  .pdph-lsec.hit{border-color:rgba(253,230,138,.55);box-shadow:0 0 0 3px rgba(253,230,138,.14)}
+  .pdph-xp .pdph-fig{max-width:360px}
+  .pdph-more{margin-top:6px}
+  .pdph-more summary{cursor:pointer;display:inline-flex;align-items:center;min-height:44px;color:var(--pd-accent-2);font-size:13.5px;font-weight:600}
+  .pdph-tabs{display:flex;gap:8px;margin-top:22px;padding:5px;border-radius:999px;border:1px solid var(--pd-line);background:var(--pd-glass)}
+  .pdph-tab{flex:1;height:46px;border-radius:999px;font-size:14.5px;font-weight:600;color:var(--pd-muted);transition:background .2s,color .2s}
+  .pdph-tab[aria-selected=true]{background:linear-gradient(135deg,var(--pd-accent),var(--pd-accent-2));color:#06110C}
+  .pdph-gal{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;direction:ltr}
+  .pdph-im{margin:0;flex:1 1 220px;max-width:340px;display:flex;flex-direction:column;gap:5px}
+  .pdph-imb{display:block;width:100%;padding:0;border-radius:12px;overflow:hidden;background:#fff;border:1px solid var(--pd-line);cursor:zoom-in}
+  .pdph-imb img{display:block;width:100%;height:auto;background:#fff}
+  .pdph-credit{display:block;font-size:11px;color:var(--pd-faint);margin-top:2px}
+  .pdph-im figcaption{display:flex;flex-direction:column;gap:1px;font-size:12px;line-height:1.45;color:var(--pd-muted);text-align:center}
+  .pdph-im figcaption bdi{color:var(--pd-faint);font-size:11px}
+  .pdph-qim{margin:0 auto 14px;max-width:290px;direction:ltr}
+  .pdph-cap{margin-top:8px;font-size:13px;color:var(--pd-accent-2);direction:rtl;text-align:right}
+  .pdph-zoom{position:fixed;inset:0;z-index:5;display:grid;place-items:center;padding:18px;background:rgba(3,10,7,.86);backdrop-filter:blur(6px);animation:pdphIn .2s var(--pd-ease)}
+  .pdph-zoom figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:10px;max-width:min(94vw,640px)}
+  .pdph-zoom img{display:block;width:min(94vw,560px);max-height:72vh;object-fit:contain;background:#fff;border-radius:16px}
+  .pdph-zoom figcaption{color:#fff;font-size:14px;text-align:center}
+  .pdph-zoom .pdph-btn{position:absolute;top:14px;inset-inline-end:14px}
+  .pdph-qzcard{padding:20px;border-radius:24px;border:1px solid var(--pd-line);background:var(--pd-glass);display:grid;gap:16px}
+  .pdph-qzcard h3{font-size:19px}
+  .pdph-qzcard p{font-size:14px;color:var(--pd-muted);line-height:1.8}
+  .pdph-qzcard label{font-size:14px;color:var(--pd-muted);display:block;margin-bottom:8px}
+  .pdph-best{display:flex;gap:10px;flex-wrap:wrap}
+  html.pd-light .pdph{--ph-w:11,42,28;--ph-y:#92400E;--ph-mint:#047857;--ph-red:#B91C1C;--ph-or:#C2410C;color-scheme:light;
+    background:radial-gradient(1200px 600px at 85% -10%,rgba(52,211,153,.14),transparent 60%),radial-gradient(900px 500px at -10% 110%,rgba(163,230,53,.10),transparent 60%),var(--pd-bg)}
+  html.pd-light .pdph-card,html.pd-light .pdph-ch,html.pd-light .pdph-lsec,html.pd-light .pdph-form,html.pd-light .pdph-q{background:#fff;box-shadow:0 10px 30px -22px rgba(16,90,60,.45)}
+  html.pd-light .pdph-card:hover{box-shadow:0 18px 40px -20px rgba(16,90,60,.35)}
+  html.pd-light .pdph-hero{background:linear-gradient(135deg,rgba(52,211,153,.14),#fff)}
+  html.pd-light .pdph-lv.boss{background:rgba(250,204,21,.10);border-color:rgba(202,138,4,.35)}
+  html.pd-light .pdph-pt.hit,html.pd-light .pdph-ltip{background:rgba(250,204,21,.12);outline-color:rgba(202,138,4,.4);border-color:rgba(202,138,4,.4)}
+  html.pd-light .pdph-lsec.hit{border-color:rgba(202,138,4,.55);box-shadow:0 0 0 3px rgba(250,204,21,.18)}
+  html.pd-light .pdph-arena{background:linear-gradient(180deg,rgba(52,211,153,.12),#fff)}
+  html.pd-light .pdph-arena.boss{background:linear-gradient(180deg,rgba(250,204,21,.16),#fff);border-color:rgba(202,138,4,.3)}
+  html.pd-light .pdph-result{background:linear-gradient(180deg,rgba(52,211,153,.14),#fff)}
+  html.pd-light .pdph-result.lose{background:linear-gradient(180deg,rgba(248,113,113,.14),#fff)}
+  html.pd-light .pdph-opt.ok{background:rgba(5,150,105,.14);border-color:#059669}
+  html.pd-light .pdph-opt.no{background:rgba(220,38,38,.10);border-color:#DC2626}
+  html.pd-light .pdph-opt.no .k{background:#DC2626;color:#fff}
+  html.pd-light .pdph-xbtn,html.pd-light .pdph-lbtn{background:rgba(5,150,105,.08);border-color:rgba(5,150,105,.4)}
+  html.pd-light .pdph-xp{background:rgba(5,150,105,.05);border-color:rgba(5,150,105,.4)}
+  html.pd-light .pdph-hp i{background:linear-gradient(90deg,#DC2626,#EA580C)}
+  .pdph-lead{color:var(--pd-muted);font-size:14.5px;line-height:1.8;margin:0 0 14px}
+  .pdph-learn{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+  .pdph-lcard p{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;line-height:1.7}
+  .pdph-lcard .pdph-secs{text-align:right;font-size:12.5px}
+  .pdph-e{direction:rtl;text-align:right;line-height:1.85}
+  .pdph-e mark{background:none;color:var(--ph-y);font-weight:600}
+  .pdph-e bdi{unicode-bidi:isolate}
+  .pdph-tab{min-width:0;padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  @media (max-width:420px){.pdph-tab{font-size:13px}}`; document.head.append(st);
+
+  /* ---------- root ---------- */
+  const root = document.createElement('div');
+  root.className = 'pdph'; root.id = 'pdphys'; root.hidden = true; root.tabIndex = -1;
+  root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', 'الفيزيولوجيا المرضية');
+  document.body.append(root);
+  let view = 'home', cur = {}, battle = null, exam = null, timerId = 0, lastFocus = null;
+
+  const X_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+  const BACK_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>';
+
+  function top(title, backTo) {
+    const { r } = rank();
+    return `<header class="pdph-top">
+      ${backTo ? `<button type="button" class="pdph-btn" data-go="${backTo}" aria-label="رجوع">${BACK_ICON}<span class="hide-xs">رجوع</span></button>` : ''}
+      <h1>${title}</h1>
+      <span class="pdph-chip hide-xs" title="رتبتك">${r[2]} ${r[1]}</span>
+      <span class="pdph-chip hide-xs" title="نقاط الخبرة">✨ ${stats.xp} XP</span>
+      <button type="button" class="pdph-btn" data-act="sound" aria-label="${sound ? 'كتم الصوت' : 'تشغيل الصوت'}">${sound ? '🔊' : '🔇'}</button>
+      <button type="button" class="pdph-btn" data-act="close" aria-label="إغلاق اللعبة">${X_ICON}</button>
+    </header>`;
+  }
+  // focus stays inside the challenge after every screen change, so Escape and the 1–4 / A–D keys keep working
+  function paint(html) { stopTimer(); root.innerHTML = html; root.scrollTop = 0; const f = root.querySelector('[data-autofocus]'); (f || root).focus({ preventScroll: true }); }
+
+  /* summary read by the /challenges page (stars per course, rank, the next level to play) */
+  function hubNext(c0) {
+    const order = c0 && CH[c0] ? [c0].concat(Object.keys(COURSES).filter((x) => x !== c0)) : Object.keys(COURSES);
+    for (const c of order) for (const x of CH[c]) for (const l of [1, 2, 3, 4]) if (unlockedLv(c, x[0], l) && !starsOf(c, x[0], l)) return { c, ch: x[0], l, label: `${x[2]} · ${LV[l].t}` };
+    return null;
   }
   function writeHub() {
-    const b = best(), done = GAMES.filter(([g]) => b[g] != null).length;
-    S.set(HUB, { done, total: GAMES.length, avg: done ? Math.round(GAMES.reduce((a, [g]) => a + (b[g] || 0), 0) / done) : 0 });
-  }
-  function addWrong(g, id) {
-    const w = S.get(WRONG, []);
-    if (!w.some((x) => x.g === g && x.id === id)) { w.push({ g, id, at: Date.now() }); S.set(WRONG, w.slice(-80)); }
-  }
-  const clearWrong = (g, id) => S.set(WRONG, S.get(WRONG, []).filter((x) => !(x.g === g && x.id === id)));
-
-  /* ---------------- the shell ---------------- */
-  let root = null, isOpen = false, lastFocus = null, view = 'hub', run = null, cssDone = false;
-
-  const CSS = `
-.pdpp{position:fixed;inset:0;z-index:70;overflow-y:auto;overscroll-behavior:contain;background:var(--pdpp-bg,#f6fbf8);color:#13241c;font-family:inherit;-webkit-tap-highlight-color:transparent}
-@media (prefers-color-scheme:dark){.pdpp{--pdpp-bg:#0e1714;color:#e8f3ee}}
-.pdpp *{box-sizing:border-box}
-.pdpp-top{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:10px;padding:12px 14px;background:inherit;border-bottom:1px solid rgba(127,160,145,.25)}
-.pdpp-top h1{flex:1;margin:0;font-size:1.05rem;font-weight:800}
-.pdpp-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:9px 14px;border:1px solid rgba(127,160,145,.4);border-radius:12px;background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer}
-.pdpp-btn.main{background:linear-gradient(135deg,#17b877,#0e8f5c);border-color:transparent;color:#fff}
-.pdpp-btn:disabled{opacity:.5;cursor:default}
-.pdpp-wrap{max-width:720px;margin:0 auto;padding:14px 14px 72px}
-.pdpp-lead{margin:2px 0 14px;opacity:.75;font-size:.92rem;line-height:1.7}
-.pdpp-hub{display:grid;gap:10px}
-.pdpp-hub button{display:flex;align-items:center;gap:12px;width:100%;padding:14px;border:1px solid rgba(127,160,145,.35);border-left:5px solid var(--c);border-radius:14px;background:rgba(255,255,255,.55);color:inherit;font:inherit;text-align:start;cursor:pointer}
-@media (prefers-color-scheme:dark){.pdpp-hub button{background:rgba(255,255,255,.05)}}
-.pdpp-hub .ic{font-size:1.7rem;line-height:1}
-.pdpp-hub b{display:block;font-size:1rem}
-.pdpp-hub small{display:block;opacity:.7;font-size:.82rem;line-height:1.5}
-.pdpp-hub .sc{margin-inline-start:auto;font-weight:800;font-size:.85rem;color:var(--c);white-space:nowrap}
-.pdpp-q{padding:13px 15px;border:1px solid rgba(127,160,145,.3);border-radius:14px;background:rgba(255,255,255,.6);margin-bottom:12px}
-@media (prefers-color-scheme:dark){.pdpp-q{background:rgba(255,255,255,.05)}}
-.pdpp-q p{margin:0 0 6px;font-size:.82rem;opacity:.7}
-.pdpp-q h2{margin:0;font-size:1.06rem;line-height:1.6}
-.pdpp-prog{display:flex;align-items:center;gap:10px;margin-bottom:12px;font-size:.85rem;font-weight:700}
-.pdpp-prog .bar{flex:1;height:7px;border-radius:99px;background:rgba(127,160,145,.25);overflow:hidden}
-.pdpp-prog .bar i{display:block;height:100%;background:#17b877;transition:width .3s}
-.pdpp-opts{display:grid;gap:9px}
-.pdpp-opts.two{grid-template-columns:1fr 1fr}
-.pdpp-opt{padding:13px 14px;border:1px solid rgba(127,160,145,.4);border-radius:12px;background:rgba(255,255,255,.6);color:inherit;font:inherit;text-align:start;line-height:1.6;cursor:pointer}
-@media (prefers-color-scheme:dark){.pdpp-opt{background:rgba(255,255,255,.05)}}
-.pdpp-opt.ok{border-color:#17b877;background:rgba(23,184,119,.16);font-weight:700}
-.pdpp-opt.no{border-color:#e2574c;background:rgba(226,87,76,.14)}
-.pdpp-fb{margin-top:14px;padding:13px 15px;border:1px solid;border-radius:14px;line-height:1.75}
-.pdpp-fb.ok{border-color:#17b877;background:rgba(23,184,119,.1)}
-.pdpp-fb.no{border-color:#e2574c;background:rgba(226,87,76,.09)}
-.pdpp-fb h3{margin:0 0 7px;font-size:1rem}
-.pdpp-fb p{margin:0 0 8px}
-.pdpp-sl{font-size:.8rem;opacity:.65}
-.pdpp-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-/* سلسلة الدومينو */
-.pdpp-slots{display:grid;gap:8px;margin-bottom:14px}
-.pdpp-slot{display:flex;align-items:center;gap:10px;min-height:52px;padding:10px 12px;border:1.5px dashed rgba(127,160,145,.5);border-radius:12px;font-size:.92rem;line-height:1.5}
-.pdpp-slot .n{flex:none;width:26px;height:26px;display:grid;place-items:center;border-radius:99px;background:rgba(79,141,247,.18);font-weight:800;font-size:.8rem}
-.pdpp-slot.full{border-style:solid;background:rgba(79,141,247,.1);cursor:pointer}
-.pdpp-slot.ok{border-color:#17b877;background:rgba(23,184,119,.14)}
-.pdpp-slot.no{border-color:#e2574c;background:rgba(226,87,76,.12)}
-.pdpp-cards{display:grid;gap:8px}
-.pdpp-card{padding:12px 13px;border:1px solid rgba(127,160,145,.45);border-radius:12px;background:rgba(255,255,255,.65);color:inherit;font:inherit;text-align:start;line-height:1.55;cursor:pointer}
-@media (prefers-color-scheme:dark){.pdpp-card{background:rgba(255,255,255,.06)}}
-.pdpp-card.out{opacity:.35;text-decoration:line-through}
-.pdpp-bin{margin-top:10px;padding:11px;border:1.5px dashed rgba(226,87,76,.55);border-radius:12px;text-align:center;font-size:.88rem;opacity:.85}
-/* عيادة البطة */
-.pdpp-clue{padding:11px 13px;border-inline-start:4px solid #17b877;border-radius:0 10px 10px 0;background:rgba(23,184,119,.09);margin-bottom:8px;line-height:1.6;animation:pdpp-in .28s ease}
-@keyframes pdpp-in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){.pdpp-clue{animation:none}}
-.pdpp-pts{display:inline-block;padding:3px 10px;border-radius:99px;background:rgba(23,184,119,.18);font-weight:800;font-size:.82rem}
-/* المحقّق المخبري */
-.pdpp-labs{display:grid;gap:6px;margin-bottom:12px}
-.pdpp-lab{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid rgba(127,160,145,.3);border-radius:10px;background:rgba(255,255,255,.55);font-size:.92rem}
-@media (prefers-color-scheme:dark){.pdpp-lab{background:rgba(255,255,255,.05)}}
-.pdpp-lab .nm{flex:1;font-weight:600}
-.pdpp-lab .vl{font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}
-.pdpp-lab .ar{width:22px;text-align:center;font-weight:900}
-.pdpp-lab .ar.up{color:#e2574c}.pdpp-lab .ar.dn{color:#4f8df7}.pdpp-lab .ar.eq{opacity:.45}
-/* توأم الأمراض */
-.pdpp-sides{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
-.pdpp-side{padding:11px;border:1.5px solid rgba(127,160,145,.4);border-radius:12px;text-align:center;font-weight:800;font-size:.92rem;line-height:1.4}
-.pdpp-side.a{border-color:#4f8df7;background:rgba(79,141,247,.1)}
-.pdpp-side.b{border-color:#e0a52b;background:rgba(224,165,43,.1)}
-.pdpp-item{padding:13px;border:1px solid rgba(127,160,145,.4);border-radius:12px;background:rgba(255,255,255,.6);text-align:center;line-height:1.6;margin-bottom:10px}
-@media (prefers-color-scheme:dark){.pdpp-item{background:rgba(255,255,255,.05)}}
-/* فوق ولا تحت */
-.pdpp-arr{display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid rgba(127,160,145,.3);border-radius:11px;margin-bottom:8px}
-.pdpp-arr .nm{flex:1;font-weight:600}
-.pdpp-arr button{width:44px;height:40px;border:1px solid rgba(127,160,145,.45);border-radius:10px;background:transparent;color:inherit;font-size:1.05rem;font-weight:900;cursor:pointer}
-.pdpp-arr button.sel{border-color:#17b877;background:rgba(23,184,119,.18)}
-.pdpp-arr button.ok{border-color:#17b877;background:rgba(23,184,119,.25)}
-.pdpp-arr button.no{border-color:#e2574c;background:rgba(226,87,76,.2)}
-/* خريطة الجسم */
-.pdpp-body{display:block;width:100%;max-width:400px;margin:0 auto 12px;touch-action:manipulation}
-.pdpp-body .sil>*{fill:rgba(127,160,145,.18);stroke:rgba(127,160,145,.4);stroke-width:1.2}
-.pdpp-body .tag{cursor:pointer}
-.pdpp-body .side{font-size:7.5px;fill:currentColor;opacity:.5;text-anchor:middle}
-.pdpp-body .tag rect{fill:rgba(255,255,255,.9);stroke:rgba(127,160,145,.65);stroke-width:1.2}
-@media (prefers-color-scheme:dark){.pdpp-body .tag rect{fill:rgba(32,48,42,.95)}}
-.pdpp-body .tag text{font-size:9.5px;font-weight:600;fill:currentColor;text-anchor:middle;pointer-events:none}
-.pdpp-body .tag .tie{fill:none;stroke:rgba(127,160,145,.6);stroke-width:1.1}
-.pdpp-body .tag .dot{fill:rgba(127,160,145,.75);stroke:none}
-.pdpp-body .tag:hover rect,.pdpp-body .tag:focus-visible rect{stroke-width:2}
-.pdpp-body .tag.pick rect{fill:#17b877;stroke:#0e8f5c}
-.pdpp-body .tag.pick text{fill:#fff}
-.pdpp-body .tag.pick .tie,.pdpp-body .tag.pick .dot{stroke:#17b877;fill:#17b877}
-.pdpp-body .tag.pick .tie{fill:none}
-.pdpp-body .tag.start rect{fill:#4f8df7;stroke:#2c6fd6}
-.pdpp-body .tag.start text{fill:#fff}
-.pdpp-body .tag.start .tie{stroke:#4f8df7}
-.pdpp-body .tag.start .dot{fill:#4f8df7}
-.pdpp-body .tag.bad rect{fill:#e2574c;stroke:#b8382e}
-.pdpp-body .tag.bad text{fill:#fff}
-.pdpp-body .tag.bad .tie{stroke:#e2574c}
-.pdpp-body .tag.bad .dot{fill:#e2574c}
-.pdpp-chips{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:10px}
-.pdpp-chip{padding:7px 11px;border:1px solid rgba(127,160,145,.4);border-radius:99px;font-size:.84rem}
-.pdpp-chip.on{border-color:#17b877;background:rgba(23,184,119,.16);font-weight:700}
-.pdpp-end{text-align:center;padding:22px 10px}
-.pdpp-end .big{font-size:2.6rem;font-weight:900;line-height:1.1}
-/* شرح الشرائح */
-.pdpp-secs{position:sticky;top:60px;z-index:2;display:flex;gap:8px;padding:10px 14px;background:inherit;border-bottom:1px solid rgba(127,160,145,.18)}
-.pdpp-secs:empty{display:none}
-.pdpp-secs button{flex:1;max-width:220px;padding:9px;border:1px solid rgba(127,160,145,.4);border-radius:11px;background:transparent;color:inherit;font:inherit;font-weight:700;font-size:.9rem;cursor:pointer}
-.pdpp-secs button[aria-pressed=true]{background:#17b877;border-color:transparent;color:#fff}
-.pdpp-note{margin-bottom:16px;padding:13px 15px;border:1px solid rgba(127,160,145,.3);border-radius:14px;background:rgba(255,255,255,.55)}
-@media (prefers-color-scheme:dark){.pdpp-note{background:rgba(255,255,255,.05)}}
-.pdpp-note h3{margin:0 0 9px;font-size:1rem;display:flex;flex-wrap:wrap;align-items:baseline;gap:8px}
-.pdpp-note h3 span{font-size:.76rem;font-weight:600;opacity:.6}
-.pdpp-note ul{margin:0;padding-inline-start:20px}
-.pdpp-note li{margin-bottom:7px;line-height:1.85}
-.pdpp-note li:last-child{margin-bottom:0}
-`;
-
-  function mountCss() {
-    if (cssDone) return;
-    cssDone = true;
-    const st = document.createElement('style');
-    st.textContent = CSS;
-    document.head.appendChild(st);
+    try {
+      const courses = {};
+      Object.keys(COURSES).forEach((c) => { const nx = hubNext(c); courses[c] = { s: courseStars(c), max: CH[c].length * 12, next: nx && nx.c === c ? nx : null }; });
+      const { r } = rank();
+      S.set('pdph_hub', { courses, next: hubNext(cur.c), xp: stats.xp, rank: r[1], ric: r[2], t: Date.now() });
+    } catch (e) { /* storage may be blocked */ }
   }
 
-  const $ = (s) => root && root.querySelector(s);
-  const body = () => $('#ppBody');
-  const X_ICON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>';
 
-  function open(opts) {
-    opts = opts || {};
-    mountCss();
-    if (!isOpen) {
-      lastFocus = document.activeElement;
-      root = document.createElement('div');
-      root.className = 'pdpp';
-      root.setAttribute('role', 'dialog');
-      root.setAttribute('aria-modal', 'true');
-      root.setAttribute('aria-label', 'الفيزيولوجيا المرضية');
-      document.body.appendChild(root);
-      document.body.classList.add('pdq-lock');
-      window.pdPause = true;
-      isOpen = true;
-      root.addEventListener('click', onClick);
-    }
-    render();
-    if (opts.g && D[opts.g] && D[opts.g].length) startGame(opts.g);
-    const b = $('.pdpp-btn');
-    b && b.focus({ preventScroll: true });
+  /* ---------- views ---------- */
+  const tabsHtml = () => `<div class="pdph-tabs" role="tablist" aria-label="أقسام التحدي">
+      <button type="button" role="tab" class="pdph-tab" id="pdphTabLearn" aria-selected="${tab === 'learn'}" aria-controls="pdphPanel" data-tab="learn">📖 الشرح</button>
+      <button type="button" role="tab" class="pdph-tab" id="pdphTabPlay" aria-selected="${tab === 'play'}" aria-controls="pdphPanel" data-tab="play">🎮 الأسئلة</button>
+      <button type="button" role="tab" class="pdph-tab" id="pdphTabLab" aria-selected="${tab === 'lab'}" aria-controls="pdphPanel" data-tab="lab">🧠 طبّق معلوماتك</button></div>`;
+
+  function chapterCards(c) {
+    return CH[c].map(([id, en, ar, ic]) => {
+      const lv = [1, 2, 3, 4].map((l) => {
+        const s = starsOf(c, id, l), open = unlockedLv(c, id, l), n = Math.max(5, Math.min(8, pool(c, id, l).length));
+        return `<button type="button" class="pdph-lv${l === 4 ? ' boss' : ''}${open ? '' : ' locked'}" data-play="${c}|${id}|${l}" ${open ? '' : 'disabled aria-disabled="true"'} aria-label="${LV[l].t}${open ? '' : ' (مقفلة)'}">
+          <span class="ic" aria-hidden="true">${open ? LV[l].ic : '🔒'}</span>${LV[l].t}<span class="s" aria-label="${s} نجوم">${'★'.repeat(s)}${'☆'.repeat(3 - s)}</span><span class="sr-only">${n} أسئلة</span></button>`;
+      }).join('');
+      const les = lessonOf(c, id) ? `<button type="button" class="pdph-lbtn" data-lesson="${c}|${id}"><span aria-hidden="true">📖</span>شرح المحاضرة <small>· ${pool(c, id).length} سؤال</small></button>` : '';
+      return `<div class="pdph-ch"><div class="pdph-ch-head"><span class="big" aria-hidden="true">${ic}</span><div><b>${ar}</b><span>${en}</span></div><span class="st">⭐ ${chStars(c, id)}/12</span></div>${les}<div class="pdph-lvls">${lv}</div></div>`;
+    }).join('');
   }
 
-  function close() {
-    if (!isOpen) return;
-    isOpen = false; run = null; view = 'hub';
-    root && root.remove();
-    root = null;
-    document.body.classList.remove('pdq-lock');
-    window.pdPause = false;
-    lastFocus && lastFocus.focus && lastFocus.focus();
-    try { window.pdPhysOnClose && window.pdPhysOnClose(); } catch (e) { /* host page hook */ }
-  }
-
-  function render() {
-    root.innerHTML = `<header class="pdpp-top"><h1>🩺 الفيزيولوجيا المرضية</h1>
-      <button type="button" class="pdpp-btn" data-act="close" aria-label="إغلاق">${X_ICON}</button></header>
-      <nav class="pdpp-secs" id="ppSecs"></nav>
-      <div class="pdpp-wrap" id="ppBody"></div>`;
-    drawHub();
-  }
-  function secBar(on) {
-    const b = $('#ppSecs');
-    if (!b) return;
-    b.innerHTML = NOTES.length ? [['games', '🎮 الألعاب'], ['notes', '📖 شرح الشرائح']]
-      .map(([k, l]) => `<button type="button" data-sec="${k}" aria-pressed="${k === on}">${l}</button>`).join('') : '';
-  }
-
-  /* ---------------- شرح الشرائح ---------------- */
-  function drawNotes() {
-    view = 'notes'; run = null;
-    secBar('notes');
-    body().innerHTML = `
-      <p class="pdpp-lead">ملخّص كل محاضرة من الشرائح. اضغط على المحاضرة لتفتحها، والأرقام هي أرقام صفحات الملف.</p>
-      <div class="pdpp-hub">${NOTES.map((n) => {
-        const c = CH.find((x) => x.id === n.id) || {};
-        const pts = n.secs.reduce((a, s2) => a + s2.pts.length, 0);
-        return `<button type="button" data-note="${esc(n.id)}" style="--c:#4f8df7">
-          <span class="ic">${c.ic || '📖'}</span>
-          <span><b>${esc(n.t)}</b><small><bdi dir="ltr">${esc(n.en)}</bdi></small></span>
-          <span class="sc">${n.secs.length} أقسام · ${pts} نقطة</span></button>`;
+  /* ---------- «الشرح» tab: one card per lecture ---------- */
+  function learnPanel() {
+    const c = 'phys';
+    return `<p class="pdph-lead">ملخّص كل محاضرة من الشرائح، بالعربي والمصطلحات بالإنجليزي، وبجانب كل نقطة رقم شريحتها. اقرأ المحاضرة، وبعدين روح لتبويب «الأسئلة».</p>
+      <div class="pdph-learn">${CH[c].map(([id, en, ar, ic]) => {
+        const L = lessonOf(c, id); if (!L) return '';
+        const pts = L.sec.reduce((a, x) => a + x.b.length, 0), st = chStars(c, id);
+        return `<button type="button" class="pdph-card pdph-lcard" data-lesson="${c}|${id}">
+          <span class="big" aria-hidden="true">${ic}</span><b>${ar}</b><span class="en">${esc(en)}</span>
+          <p dir="ltr" class="pdph-secs">${L.sec.map((x) => esc(x.h)).join(' · ')}</p>
+          <span class="meta"><span>${L.sec.length} أقسام · ${pts} نقطة</span><span>${st ? `⭐ ${st}/12` : `${pool(c, id).length} سؤال`}</span></span></button>`;
       }).join('')}</div>`;
-    root.scrollTop = 0;
-  }
-  function drawNote(id) {
-    const n = NOTES.find((x) => x.id === id);
-    if (!n) return drawNotes();
-    view = 'note';
-    secBar('notes');
-    body().innerHTML = `
-      <div class="pdpp-row" style="margin:0 0 12px"><button type="button" class="pdpp-btn" data-act="notes">كل المحاضرات</button></div>
-      <div class="pdpp-q"><p><bdi dir="ltr">${esc(n.en)}</bdi> · شرائح <bdi dir="ltr">${n.sl[0]}–${n.sl[1]}</bdi></p><h2>${esc(n.t)}</h2></div>
-      ${n.secs.map((s2) => `<section class="pdpp-note">
-        <h3>${esc(s2.h)} <span>شرائح <bdi dir="ltr">${s2.sl[0]}${s2.sl[1] !== s2.sl[0] ? '–' + s2.sl[1] : ''}</bdi></span></h3>
-        <ul>${s2.pts.map((t) => `<li>${md(t)}</li>`).join('')}</ul></section>`).join('')}`;
-    root.scrollTop = 0;
   }
 
-  function drawHub() {
-    view = 'hub'; run = null;
-    secBar('games');
-    const b = best();
-    body().innerHTML = `
-      <p class="pdpp-lead">الفيزيولوجيا المرضية سؤالها دايماً <b>ليش</b>: ليش هاد المرض بيعمل هاد العرض بالذات. كل لعبة هون بتختبر السلسلة نفسها، مش الحفظ.</p>
-      <div class="pdpp-hub">
-        ${GAMES.filter(([g]) => D[g].length).map(([g, ic, t, d, c]) => `
-          <button type="button" data-game="${g}" style="--c:${c}">
-            <span class="ic">${ic}</span>
-            <span><b>${esc(t)}</b><small>${esc(d)}</small></span>
-            <span class="sc">${b[g] != null ? b[g] + '%' : D[g].length + ' ' + (g === 'twin' ? 'مقارنة' : g === 'clinic' ? 'حالة' : 'جولة')}</span>
-          </button>`).join('')}
-      </div>`;
-    root.scrollTop = 0;
+  /* ---------- «طبّق معلوماتك» tab: the seven games (pathophys-lab.js) ---------- */
+  const LAB = window.PD_PHYS_LAB;
+  const labPanel = () => (LAB ? '<div id="pdphLab"></div>' : '<p class="pdph-note">الألعاب ما انحمّلت، جرّب تحدّث الصفحة.</p>');
+  function mountLab() { const el = root.querySelector('#pdphLab'); if (el && LAB) LAB.mount(el, { esc, lt, sound: () => sound }); }
+
+  function renderHome(t) {
+    view = 'home'; if (t) { tab = t; S.set('pdph_tab', t); }
+    const c = 'phys';
+    const { r, nx } = rank();
+    const pct = nx ? Math.round(((stats.xp - r[0]) / (nx[0] - r[0])) * 100) : 100;
+    const acc = stats.ans ? Math.round((stats.ok / stats.ans) * 100) : 0;
+    const nWrong = wrong.filter((id) => byId[id] && byId[id].c === c).length;
+    const panel = tab === 'learn' ? learnPanel() : tab === 'lab' ? labPanel() : `<div class="pdph-actions" style="margin-top:0;margin-bottom:16px"><span class="grow" style="color:var(--pd-muted);font-size:14px">نجمة واحدة على الأقل بتفتح المرحلة اللي بعدها بنفس المحاضرة. ⭐ ${courseStars(c)}/${CH[c].length * 12}</span></div>
+        <div class="pdph-chs">${chapterCards(c)}</div>
+        <section class="pdph-sec"><h3>أوضاع أخرى</h3><div class="pdph-mini">
+          <button type="button" class="pdph-card" data-go="examSetup"><span class="big" aria-hidden="true">📝</span><div><b>امتحان تجريبي</b><span>${EXAM_N} سؤال من كل المحاضرات، بوقت، والنتيجة بالآخر</span></div></button>
+          <button type="button" class="pdph-card" data-go="mistakes"><span class="big" aria-hidden="true">🔁</span><div><b>راجع أخطاءك</b><span>${nWrong ? `${nWrong} سؤال بانتظارك` : 'ما في أخطاء محفوظة لسا'}</span></div></button>
+          <button type="button" class="pdph-card" data-go="stats"><span class="big" aria-hidden="true">📊</span><div><b>إحصائياتي</b><span>${stats.ans} إجابة · دقة ${acc}% · أفضل سلسلة ${stats.best}</span></div></button>
+        </div></section>`;
+    paint(`${top('🩺 الفيزيولوجيا المرضية')}
+    <div class="pdph-wrap">
+      <section class="pdph-hero">
+        <div><h2>ليش المرض بيعمل هاد العرض بالذات؟</h2>
+        <p>${CH[c].length} محاضرات من شرائح Pathophysiology (د. عدلي سكيك). ابدأ بـ «الشرح»، وبعدين «الأسئلة»: لكل محاضرة 4 مراحل — الأساسيات ← الآليات ← الحالات ← الزعيم — وامتحان تجريبي من ${EXAM_N} سؤال. وبـ «طبّق معلوماتك» سبع ألعاب بتختبر سلسلة السبب والنتيجة.</p></div>
+        <div class="pdph-rank"><span class="ic" aria-hidden="true">${r[2]}</span><div><b>${r[1]}</b>
+          <small>${nx ? `${nx[0] - stats.xp} XP للرتبة التالية: ${nx[1]}` : 'وصلت لأعلى رتبة!'}</small>
+          <div class="pdph-xpbar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div></div></div>
+      </section>
+      ${tabsHtml()}
+      <section class="pdph-sec" id="pdphPanel" role="tabpanel" aria-labelledby="pdphTab${tab === 'learn' ? 'Learn' : tab === 'lab' ? 'Lab' : 'Play'}" style="margin-top:18px">${panel}</section>
+      <p class="pdph-note">كل شي هون من شرائح المادة (635 صفحة)، والرقم جنب كل نقطة وكل توضيح هو رقم الصفحة بالملف. الأسئلة بأسلوب كتب الأسئلة المعروفة بالمادة بس بصياغتنا، وما في أسئلة امتحانات سابقة. السؤال بالإنجليزي والتوضيح بالعربي. إذا شكّيت بسؤال اضغط 🚩.</p>
+    </div>`);
+    if (tab === 'lab') mountLab();
+  }
+  const renderCourse = () => renderHome('play');
+
+  function renderLesson(c, ch, hit) {
+    const L = lessonOf(c, ch); if (!L) return renderHome('learn');
+    view = 'lesson'; cur.c = c;
+    const [, en, ar, ic] = chInfo(c, ch);
+    const firstOpen = [1, 2, 3, 4].find((l) => unlockedLv(c, ch, l) && !starsOf(c, ch, l)) || 1;
+    const table = (t) => `<div class="pdph-tw"><table class="pdph-ltab pdph-atab"><thead><tr>${t.th.map((x) => `<th>${lt(x)}</th>`).join('')}</tr></thead><tbody>${t.rows.map((r) => `<tr>${r.map((x) => `<td>${lt(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+    const secs = (L.sec || []).map((s, i) => `<section class="pdph-lsec${hit === i + 1 ? ' hit' : ''}" id="pdphSec${i + 1}"><h3><span class="n">${i + 1}</span><span dir="auto">${esc(s.h)}</span></h3>
+      <div data-noi18n>${s.b.map((t) => `<p class="pdph-pt" dir="rtl">${lt(t)}</p>`).join('')}${(s.tables || []).map(table).join('')}${gallery(s.img)}</div></section>`).join('');
+    paint(`${top(`📖 ${ar}`, 'learnBack')}
+    <div class="pdph-wrap"><article class="pdph-lesson" dir="rtl">
+      <div><span class="pdph-chip pdph-lchip">${ic} ${COURSES[c].t} · <span dir="ltr">${esc(en)}</span></span></div>
+      <p class="pdph-lsum" data-noi18n>${lt(L.sum)}</p>
+      ${secs}
+      ${L.tip ? `<div class="pdph-ltip"><b>💡 حيلة حفظ</b><span data-noi18n>${lt(L.tip)}</span></div>` : ''}
+      <div class="pdph-actions" style="justify-content:center"><button type="button" class="pdph-btn pri" data-play="${c}|${ch}|${firstOpen}">ابدأ: ${LV[firstOpen].t} ←</button><button type="button" class="pdph-btn" data-go="learnBack">كل المحاضرات</button></div>
+    </article></div>`);
+    if (hit) { const el = document.getElementById(`pdphSec${hit}`); el && setTimeout(() => el.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60); }
   }
 
-  const prog = () => `<div class="pdpp-prog"><span>${run.i + 1} من ${run.qs.length}</span>
-    <span class="bar"><i style="width:${Math.round((run.i / run.qs.length) * 100)}%"></i></span>
-    <span>✓ ${run.ok}</span></div>`;
-  const backBar = () => `<div class="pdpp-row" style="margin:0 0 12px"><button type="button" class="pdpp-btn" data-act="hub">كل الألعاب</button></div>`;
-  const slLine = (sl, extra) => `<p class="pdpp-sl">من الشرائح: <bdi dir="ltr">${esc(sl)}</bdi>${extra ? ' · ' + esc(extra) : ''}</p>`;
-  const nextBtn = () => `<div class="pdpp-row"><button type="button" class="pdpp-btn main" data-act="next">${run.i >= run.qs.length - 1 ? 'شوف النتيجة' : 'التالي'}</button></div>`;
-
-  const ROUND = { chain: 5, clinic: 6, lab: 6, twin: 3, arrow: 5, body: 4, why: 8 };
-
-  function startGame(g) {
-    const n = Math.min(ROUND[g] || 6, D[g].length);
-    run = { g, qs: shuffle(D[g]).slice(0, n), i: 0, ok: 0, answered: false, state: null };
-    view = g;
-    draw();
+  function zoomImg(k) {
+    const m = IM[k]; if (!m) return;
+    const z = document.createElement('div'); z.className = 'pdph-zoom'; z.setAttribute('role', 'dialog'); z.setAttribute('aria-label', m[3]);
+    z.innerHTML = `<button type="button" class="pdph-btn" data-act="zoomclose" aria-label="إغلاق">${X_ICON}</button><figure><img src="${imUrl(k)}" alt="${esc(m[3])}"><figcaption><span dir="auto">${esc(m[2])}</span> · <bdi dir="ltr">${esc(m[3])}</bdi></figcaption></figure>`;
+    root.append(z); const b = z.querySelector('button'); b && b.focus({ preventScroll: true });
   }
+  const closeZoom = () => { const z = root.querySelector('.pdph-zoom'); if (z) { z.remove(); return true; } return false; };
 
-  function draw() {
-    if (!run) return drawHub();
-    if (run.i >= run.qs.length) return drawEnd();
-    ({ chain: drawChain, clinic: drawClinic, lab: drawLab, twin: drawTwin, arrow: drawArrow, body: drawBody, why: drawWhy })[run.g]();
-    root.scrollTop = 0;
-  }
-
-  function drawEnd() {
-    const pct = Math.round((run.ok / run.qs.length) * 100);
-    saveBest(run.g, pct);
-    const g = run.g;
-    body().innerHTML = `<div class="pdpp-end">
-      <div class="big">${pct}%</div>
-      <p class="pdpp-lead" style="margin-top:6px">${run.ok} من ${run.qs.length} ${pct >= 80 ? '— ممتاز! 👏' : pct >= 50 ? '— كويّس، كمان جولة؟' : '— راجع الشرح وجرّب كمان مرّة'}</p>
-      <div class="pdpp-row" style="justify-content:center">
-        <button type="button" class="pdpp-btn main" data-game="${g}">كمان جولة</button>
-        <button type="button" class="pdpp-btn" data-act="hub">كل الألعاب</button>
-      </div></div>`;
-    run = null;
-    root.scrollTop = 0;
-  }
-
-  function mark(ok, id) {
-    run.answered = true;
-    if (ok) { run.ok++; clearWrong(run.g, id); } else addWrong(run.g, id);
-  }
-  function fb(ok, title, text, sl, extra) {
-    return `<div class="pdpp-fb ${ok ? 'ok' : 'no'}"><h3>${ok ? 'صح! 👏' : 'مش هيك'} ${esc(title || '')}</h3>
-      <p>${md(text)}</p>${slLine(sl, extra)}${nextBtn()}</div>`;
-  }
-
-  /* ---------------- 1. سلسلة الدومينو ---------------- */
-  function drawChain() {
-    const q = run.qs[run.i];
-    if (!run.state || run.state.id !== q.id) {
-      run.state = { id: q.id, placed: [], out: null, cards: shuffle(q.steps.concat([q.decoy])) };
-      run.answered = false;
+  /* ---------- battle ---------- */
+  function buildSet(c, ch, l) {
+    let set = shuffle(pool(c, ch, l));
+    if (set.length < 5) {
+      const near = [l - 1, l + 1, l - 2, l + 2, l - 3, l + 3].filter((x) => x >= 1 && x <= 4);
+      for (const x of near) { if (set.length >= 5) break; set = set.concat(shuffle(pool(c, ch, x)).slice(0, 5 - set.length)); }
     }
-    const st = run.state, n = q.steps.length;
-    const slot = (i) => {
-      const v = st.placed[i];
-      const cls = !run.answered ? (v ? 'full' : '') : (v === q.steps[i] ? 'ok' : 'no');
-      return `<div class="pdpp-slot ${cls}"${v && !run.answered ? ` data-unplace="${i}" role="button" tabindex="0"` : ''}>
-        <span class="n">${i + 1}</span><span>${v ? md(v) : '…'}</span></div>`;
-    };
-    body().innerHTML = `${backBar()}${prog()}
-      <div class="pdpp-q"><p>${chIcon(q.ch)} ${esc(chName(q.ch))}</p><h2>${md(q.t)}</h2></div>
-      <p class="pdpp-lead">اضغط الكروت بالترتيب الصح. في <b>كرت واحد دخيل</b> — حطّه بالسلّة.</p>
-      <div class="pdpp-slots">${Array.from({ length: n }, (_, i) => slot(i)).join('')}</div>
-      <div class="pdpp-cards">${st.cards.map((c) => {
-        const used = st.placed.indexOf(c) >= 0 || st.out === c;
-        return `<button type="button" class="pdpp-card ${used ? 'out' : ''}" data-card="${esc(c)}" ${used || run.answered ? 'disabled' : ''}>${md(c)}</button>`;
-      }).join('')}</div>
-      <div class="pdpp-bin" ${run.answered ? '' : 'data-bin="1" role="button" tabindex="0"'}>🗑️ السلّة${st.out ? ' — ' + esc(st.out) : ' (حطّ الكرت الدخيل هون)'}</div>
-      <div id="ppFb"></div>`;
-    if (run.answered) {
-      const okAll = st.placed.every((v, i) => v === q.steps[i]) && st.out === q.decoy;
-      $('#ppFb').innerHTML = fb(okAll, '', q.why, q.sl, st.out === q.decoy ? '' : 'الكرت الدخيل كان: ' + q.decoy);
-    }
+    return set.slice(0, 8);
   }
-  function chainTap(card) {
-    const q = run.qs[run.i], st = run.state;
-    if (run.answered || st.placed.indexOf(card) >= 0 || st.out === card) return;
-    if (st.placed.length < q.steps.length) st.placed.push(card); else return;
-    if (st.placed.length === q.steps.length && st.out == null) {
-      st.out = st.cards.find((c) => st.placed.indexOf(c) < 0) || null;
-    }
-    finishChainIfReady();
+  function prepQ(q) {
+    const idx = q.o.map((_, i) => i);
+    const order = q.fix ? idx : shuffle(idx);
+    return { q, order, answer: order.indexOf(q.a) };
   }
-  function chainBin() {
-    const q = run.qs[run.i], st = run.state;
-    if (run.answered || st.out) return;
-    const free = st.cards.filter((c) => st.placed.indexOf(c) < 0);
-    if (free.length !== 1) return;   // السلّة بتاخد الكرت الأخير اللي ضلّ
-    st.out = free[0];
-    finishChainIfReady();
+  function startBattle(c, ch, l, opts = {}) {
+    const set = opts.set || buildSet(c, ch, l);
+    if (!set.length) return;
+    battle = { c, ch, l, practice: !!opts.practice, items: set.map(prepQ), i: 0, hearts: opts.practice ? Infinity : 3, maxHearts: 3, combo: 0, best: 0, ok: 0, xp: 0, fifty: !opts.practice, answered: false, log: [] };
+    view = 'battle'; renderBattle();
   }
-  function finishChainIfReady() {
-    const q = run.qs[run.i], st = run.state;
-    if (st.placed.length === q.steps.length && st.out) {
-      mark(st.placed.every((v, i) => v === q.steps[i]) && st.out === q.decoy, q.id);
+  function bossName(b) {
+    if (b.practice) return 'وحش الأخطاء';
+    const info = chInfo(b.c, b.ch);
+    return b.l === 4 ? info[4] : `حارس ${info[5]}`;
+  }
+  function renderBattle() {
+    const b = battle, it = b.items[b.i], q = it.q, n = b.items.length;
+    const info = b.practice ? ['', '', 'الأخطاء', '🔁'] : chInfo(b.c, b.ch);
+    const hpPct = Math.round(((n - b.ok) / n) * 100);
+    const hearts = b.practice ? '<span title="تدريب بلا قلوب">∞</span>' : Array.from({ length: b.maxHearts }, (_, i) => `<span class="${i < b.hearts ? '' : 'lost'}">❤️</span>`).join('');
+    const keys = 'ABCDEFG';
+    const opts = it.order.map((oi, k) => `<button type="button" class="pdph-opt" data-opt="${k}" ${k === 0 ? 'data-autofocus' : ''}><span class="k">${keys[k]}</span><span>${esc(q.o[oi])}</span></button>`).join('');
+    const title = b.practice ? '🔁 راجع أخطاءك' : `${info[3]} ${info[2]} · ${LV[b.l].t}`;
+    paint(`${top(title, b.practice ? 'home' : 'courseBack')}
+    <div class="pdph-wrap">
+      <section class="pdph-arena${b.l === 4 && !b.practice ? ' boss' : ''}" id="pdphArena">
+        <div class="pdph-fighter"><span class="av" id="pdphMe" aria-hidden="true" data-fe-keep>🦆</span><span class="nm">د. البطة</span><div class="pdph-hearts" aria-label="القلوب المتبقية: ${b.practice ? 'غير محدودة' : b.hearts}">${hearts}</div></div>
+        <span class="pdph-vs" aria-hidden="true">VS</span>
+        <div class="pdph-fighter"><span class="av" id="pdphBoss" aria-hidden="true">${b.l === 4 && !b.practice ? '👑' : ''}${info[3]}</span><span class="nm">${bossName(b)}</span>
+          <div class="pdph-hp" role="progressbar" aria-label="صحة الزعيم" aria-valuenow="${hpPct}" aria-valuemin="0" aria-valuemax="100"><i id="pdphHp" style="width:${hpPct}%"></i></div></div>
+        <div class="pdph-flash" id="pdphFlash"></div>
+      </section>
+      <div class="pdph-status"><span class="pdph-chip">سؤال ${b.i + 1}/${n}</span><span class="pdph-chip pdph-combo" id="pdphCombo">🔥 سلسلة ${b.combo}</span><span class="grow"></span><span class="pdph-chip">✨ +${b.xp}</span></div>
+      <div class="pdph-prog"><i style="width:${(b.i / n) * 100}%"></i></div>
+      <article class="pdph-q" aria-live="polite">
+        <div class="tags"><span class="tag">${LV[q.l] ? LV[q.l].ic + ' ' + LV[q.l].t : ''}</span>${b.practice ? `<span class="tag">${COURSES[q.c].t} · ${chInfo(q.c, q.ch)[2]}</span>` : ''}</div>
+        ${qfig(q)}<h4 lang="en">${esc(q.q)}</h4>
+        <div class="pdph-opts" lang="en">${opts}</div>
+        <div id="pdphFb"></div>
+      </article>
+      <div class="pdph-actions">
+        ${b.fifty && !q.tf && q.o.length > 2 && !q.fix ? '<button type="button" class="pdph-btn" data-act="fifty">✂️ 50:50 <small style="color:var(--pd-faint)">(مرة واحدة)</small></button>' : ''}
+        <button type="button" class="pdph-btn pdph-tool${flags.includes(q.id) ? ' on' : ''}" data-act="flag" aria-pressed="${flags.includes(q.id)}">🚩 ${flags.includes(q.id) ? 'مُبلّغ عنه' : 'أبلغ عن السؤال'}</button>
+        <span class="grow"></span>
+        <button type="button" class="pdph-btn pri" data-act="next" id="pdphNext" disabled>${b.i + 1 === n ? 'النتيجة' : 'التالي'} ←</button>
+      </div>
+    </div>`);
+    b.answered = false;
+  }
+  function floatText(target, text, color) {
+    const arena = document.getElementById('pdphArena'); if (!arena || !target) return;
+    const a = arena.getBoundingClientRect(), t = target.getBoundingClientRect();
+    const d = document.createElement('span'); d.className = 'pdph-dmg'; d.textContent = text; d.style.color = color;
+    d.style.left = `${t.left - a.left + t.width / 2 - 20}px`; d.style.top = `${t.top - a.top - 6}px`;
+    arena.append(d); setTimeout(() => d.remove(), 1000);
+  }
+  const isLight = () => document.documentElement.classList.contains('pd-light');
+  function anim(el, cls) { if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+  function answerBattle(k) {
+    const b = battle; if (b.answered) return;
+    b.answered = true;
+    const it = b.items[b.i], q = it.q, right = k === it.answer;
+    const btns = [...root.querySelectorAll('.pdph-opt')];
+    btns.forEach((x, j) => { x.disabled = true; if (j === it.answer) x.classList.add('ok'); else if (j === k) x.classList.add('no'); });
+    stats.ans++;
+    const me = document.getElementById('pdphMe'), boss = document.getElementById('pdphBoss'), fl = document.getElementById('pdphFlash');
+    if (right) {
+      b.ok++; b.combo++; b.best = Math.max(b.best, b.combo); stats.ok++; stats.best = Math.max(stats.best, b.combo);
+      const gain = Math.round((10 + 2 * (b.combo - 1)) * (b.l === 4 ? 1.5 : 1));
+      b.xp += gain; stats.xp += gain;
+      if (b.practice) wrong = wrong.filter((id) => id !== q.id);
+      anim(me, 'lunge'); setTimeout(() => anim(boss, 'hit'), 180); anim(fl, 'green');
+      floatText(boss, b.combo >= 3 ? `CRIT ×${b.combo}!` : `-${gain}`, b.combo >= 3 ? (isLight() ? '#C2410C' : '#FDBA74') : (isLight() ? '#4D7C0F' : '#A3E635'));
+      const hp = document.getElementById('pdphHp'); hp && (hp.style.width = `${Math.round(((b.items.length - b.ok) / b.items.length) * 100)}%`);
+      beep('ok');
+      if (b.combo === 10) ach('gcombo');
+    } else {
+      b.combo = 0; if (!b.practice) b.hearts--;
+      if (!wrong.includes(q.id)) wrong.push(q.id);
+      anim(me, 'hit'); anim(fl, 'red'); floatText(me, k === -1 ? 'وقت!' : '-❤️', isLight() ? '#B91C1C' : '#FCA5A5');
+      const hs = root.querySelectorAll('.pdph-hearts span'); hs[b.hearts] && hs[b.hearts].classList.add('lost');
+      beep('bad');
     }
-    drawChain();
+    b.log.push({ id: q.id, right, pick: k >= 0 ? q.o[it.order[k]] : null });
+    const c = document.getElementById('pdphCombo'); if (c) { c.textContent = `🔥 سلسلة ${b.combo}`; anim(c, 'hot'); }
+    save();
+    document.getElementById('pdphFb').innerHTML = `<div class="pdph-fb ${right ? 'ok' : 'no'}"><b>${right ? pickPraise() : 'إجابة خاطئة'}</b>
+      ${right ? '' : `<div class="ans">✓ ${esc(q.o[q.a])}</div>`}<p class="pdph-e" dir="rtl" data-noi18n>${lt(q.e)}</p>${qcap(q)}${!right && lessonOf(q.c, q.ch) ? `<button type="button" class="pdph-xbtn" data-act="explain" data-q="${q.id}" aria-expanded="false"><span aria-hidden="true">📖</span>افهمها أكثر</button><div class="pdph-xbox"></div>` : ''}</div>`;
+    const nx = document.getElementById('pdphNext'); nx.disabled = false;
+    if (!b.practice && b.hearts <= 0) nx.innerHTML = 'النتيجة ←';
+    nx.focus({ preventScroll: true });
+    document.getElementById('pdphFb').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+  const DR = (() => { try { return localStorage.getItem('pdx_gender') === 'f' ? 'دكتورة' : 'دكتور'; } catch (e) { return 'دكتور'; } })(); // دكتور / دكتورة from the start screen
+  const PRAISE = ['صح! ضربة موفقة', 'ممتاز يا ' + DR + ' 👏', 'إجابة جامدة', 'تمام! الزعيم يترنح', 'صح 100%'];
+  const pickPraise = () => PRAISE[Math.floor(Math.random() * PRAISE.length)];
+  function nextBattle() {
+    const b = battle; if (!b.answered) return;
+    if ((!b.practice && b.hearts <= 0) || b.i + 1 >= b.items.length) return finishBattle();
+    b.i++; renderBattle();
+  }
+  function finishBattle() {
+    const b = battle, n = b.items.length, win = b.practice || b.hearts > 0, acc = b.ok / n;
+    let stars = 0;
+    if (!b.practice && win) {
+      stars = acc >= 0.9 ? 3 : acc >= 0.75 ? 2 : 1;
+      const key = `${b.c}.${b.ch}.${b.l}`, prev = prog[key] || 0;
+      prog[key] = Math.max(prev, stars);
+      stats.wins++; ach('gwin'); if (b.l === 4) ach('gboss');
+      if (stars === 3 && prev < 3) ach('gperfect');
+    }
+    save(); beep(win ? 'win' : 'lose');
+    const mistakes = b.log.filter((x) => !x.right);
+    const review = mistakes.map((x) => { const q = byId[x.id], ex = explainFor(q); return `<div class="pdph-rv"><div class="q">${esc(q.q)}</div>${x.pick ? `<div class="y">✗ ${esc(x.pick)}</div>` : ''}<div class="c">✓ ${esc(q.o[q.a])}</div><p class="pdph-e" dir="rtl" data-noi18n>${lt(q.e)}</p>${ex ? `<button type="button" class="pdph-xbtn" data-lesson="${q.c}|${q.ch}|${ex.n}"><span aria-hidden="true">📖</span><span dir="auto">${esc(ex.s.h)}</span></button>` : ''}</div>`; }).join('');
+    const nextOpen = !b.practice && win && b.l < 4;
+    const title = b.practice ? '🔁 مراجعة الأخطاء' : `${chInfo(b.c, b.ch)[3]} ${chInfo(b.c, b.ch)[2]} · ${LV[b.l].t}`;
+    paint(`${top(title, b.practice ? 'home' : 'courseBack')}
+    <div class="pdph-wrap">
+      <section class="pdph-result${win ? '' : ' lose'}">
+        <div class="big" aria-hidden="true">${b.practice ? '📘' : win ? (b.l === 4 ? '🏆' : '🎉') : '💔'}</div>
+        <h2>${b.practice ? 'انتهت جولة المراجعة' : win ? (b.l === 4 ? 'هزمت الزعيم!' : 'انتصار!') : 'خسرت القلوب… حاول مرة ثانية'}</h2>
+        ${!b.practice ? `<div class="stars" aria-label="${stars} من 3 نجوم">${[1, 2, 3].map((s) => `<span class="${s <= stars ? '' : 'off'}">⭐</span>`).join('')}</div>` : ''}
+        <div class="pdph-kpis"><div><b>${b.ok}/${b.log.length}</b><span>إجابات صحيحة</span></div><div><b>${Math.round((b.ok / Math.max(1, b.log.length)) * 100)}%</b><span>الدقة</span></div><div><b>${b.best}</b><span>أفضل سلسلة</span></div><div><b>+${b.xp}</b><span>XP</span></div></div>
+        <div class="pdph-actions" style="justify-content:center">
+          ${nextOpen ? `<button type="button" class="pdph-btn pri" data-play="${b.c}|${b.ch}|${b.l + 1}" data-autofocus>المرحلة التالية: ${LV[b.l + 1].t} ←</button>` : ''}
+          ${b.practice ? (wrong.length ? '<button type="button" class="pdph-btn pri" data-go="mistakes" data-autofocus>جولة أخرى</button>' : '') : `<button type="button" class="pdph-btn${nextOpen ? '' : ' pri'}" data-play="${b.c}|${b.ch}|${b.l}" ${nextOpen ? '' : 'data-autofocus'}>🔄 أعد المحاولة</button>`}
+          ${!b.practice && lessonOf(b.c, b.ch) ? `<button type="button" class="pdph-btn" data-lesson="${b.c}|${b.ch}">📖 راجع شرح المحاضرة</button>` : ''}
+          <button type="button" class="pdph-btn" data-go="${b.practice ? 'home' : 'courseBack'}">${b.practice ? 'الرئيسية' : 'كل المحاضرات'}</button>
+        </div>
+        ${b.practice && !wrong.length ? '<p class="pdph-note">صححت كل أخطائك المحفوظة</p>' : ''}
+      </section>
+      ${review ? `<section class="pdph-sec"><h3>راجع ما أخطأت فيه</h3><div class="pdph-review">${review}</div></section>` : ''}
+    </div>`);
   }
 
-  /* ---------------- 2. عيادة البطة ---------------- */
-  function drawClinic() {
-    const q = run.qs[run.i];
-    if (!run.state || run.state.id !== q.id) {
-      run.state = { id: q.id, shown: 1, pick: -1, opts: shuffle(q.o.map((t, i) => [t, i])) };
-      run.answered = false;
-    }
-    const st = run.state, pts = Math.max(1, q.clues.length - st.shown + 1);
-    body().innerHTML = `${backBar()}${prog()}
-      <div class="pdpp-q"><p>${chIcon(q.ch)} ${esc(chName(q.ch))} · عيادة البطة 🦆</p>
-        <h2>شو تشخيصك؟</h2></div>
-      ${run.answered ? '' : `<p class="pdpp-lead">كل قرينة إضافية بتقلّل النقاط. <span class="pdpp-pts">${points(pts)}</span></p>`}
-      <div>${q.clues.slice(0, st.shown).map((c) => `<div class="pdpp-clue">${md(c)}</div>`).join('')}</div>
-      ${!run.answered && st.shown < q.clues.length ? `<div class="pdpp-row"><button type="button" class="pdpp-btn" data-clue="1">أعطيني قرينة كمان ↓</button></div>` : ''}
-      <div class="pdpp-opts" style="margin-top:12px">${st.opts.map(([t, i]) => {
-        let cls = '';
-        if (run.answered) cls = i === q.c ? 'ok' : (i === st.pick ? 'no' : '');
-        return `<button type="button" class="pdpp-opt ${cls}" data-dx="${i}" ${run.answered ? 'disabled' : ''}>${md(t)}</button>`;
-      }).join('')}</div>
-      <div id="ppFb"></div>`;
-    if (run.answered) {
-      $('#ppFb').innerHTML = fb(st.pick === q.c, esc(q.dx), q.why, q.sl, st.pick === q.c ? `خمّنت بعد ${clues(st.shown)} — ${points(pts)}` : '');
-    }
-  }
-
-  /* ---------------- 3. المحقّق المخبري ---------------- */
-  const arrowOf = (d) => (d > 0 ? ['↑', 'up'] : d < 0 ? ['↓', 'dn'] : ['=', 'eq']);
-  function drawLab() {
-    const q = run.qs[run.i];
-    if (!run.state || run.state.id !== q.id) { run.state = { id: q.id, pick: -1, opts: shuffle(q.o.map((t, i) => [t, i])) }; run.answered = false; }
-    const st = run.state;
-    body().innerHTML = `${backBar()}${prog()}
-      <div class="pdpp-q"><p>${chIcon(q.ch)} ${esc(chName(q.ch))} · المحقّق المخبري 🔬</p><h2>${md(q.q)}</h2></div>
-      <div class="pdpp-labs">${q.labs.map(([nm, vl, d]) => {
-        const [a, c] = arrowOf(d);
-        return `<div class="pdpp-lab"><span class="nm">${md(nm)}</span><span class="vl">${esc(vl)}</span><span class="ar ${c}">${a}</span></div>`;
-      }).join('')}</div>
-      <div class="pdpp-opts">${st.opts.map(([t, i]) => {
-        let cls = '';
-        if (run.answered) cls = i === q.c ? 'ok' : (i === st.pick ? 'no' : '');
-        return `<button type="button" class="pdpp-opt ${cls}" data-dx="${i}" ${run.answered ? 'disabled' : ''}>${md(t)}</button>`;
-      }).join('')}</div>
-      <div id="ppFb"></div>`;
-    if (run.answered) {
-      const o = q.organ && ORG[q.organ];
-      $('#ppFb').innerHTML = fb(st.pick === q.c, '', q.why, q.sl, o ? 'العضو المتضرّر: ' + o[0] : '');
-    }
-  }
-
-  /* ---------------- 4. توأم الأمراض ---------------- */
-  function drawTwin() {
-    const q = run.qs[run.i];
-    if (!run.state || run.state.id !== q.id) {
-      run.state = { id: q.id, j: 0, ok: 0, items: shuffle(q.items), last: null };
-      run.answered = false;
-    }
-    const st = run.state;
-    if (st.j >= st.items.length) {
-      const good = st.ok === st.items.length;
-      if (!run.answered) mark(st.ok >= Math.ceil(st.items.length * 0.75), q.id);
-      body().innerHTML = `${backBar()}${prog()}
-        <div class="pdpp-q"><p>${chIcon(q.ch)} ${esc(chName(q.ch))}</p><h2>${esc(q.a)} ⚖️ ${esc(q.b)}</h2></div>
-        <div class="pdpp-fb ${good ? 'ok' : st.ok >= Math.ceil(st.items.length * 0.75) ? 'ok' : 'no'}">
-          <h3>${st.ok} من ${st.items.length} صح</h3>
-          <p>راجع اللي غلط: كل ملمح بترجعله بتلاقي الجهة الصح تحته.</p>${slLine(q.sl)}${nextBtn()}</div>
-        <div style="margin-top:12px">${q.items.map(([t, side]) => `<div class="pdpp-item" style="text-align:start"><b style="color:${side ? '#e0a52b' : '#4f8df7'}">${esc(side ? q.b : q.a)}</b> — ${md(t)}</div>`).join('')}</div>`;
+  /* ---------- mistakes mode ---------- */
+  function startMistakes() {
+    const ids = wrong.filter((id) => byId[id]);
+    if (!ids.length) {
+      paint(`${top('🔁 راجع أخطاءك', 'home')}<div class="pdph-wrap"><div class="pdph-empty"><div style="font-size:54px">🌱</div><p>لا توجد أخطاء محفوظة. كل سؤال تخطئ فيه يُحفظ هنا لتراجعه لاحقاً.</p><div class="pdph-actions" style="justify-content:center"><button type="button" class="pdph-btn pri" data-go="home" data-autofocus>ابدأ اللعب</button></div></div></div>`);
       return;
     }
-    const [text] = st.items[st.j];
-    body().innerHTML = `${backBar()}${prog()}
-      <div class="pdpp-q"><p>${chIcon(q.ch)} ${esc(chName(q.ch))} · ملمح ${st.j + 1} من ${st.items.length} · ✓ ${st.ok}</p>
-        <h2>هاد الملمح لمين؟</h2></div>
-      <div class="pdpp-item">${md(text)}</div>
-      ${st.last ? `<div class="pdpp-fb ${st.last.ok ? 'ok' : 'no'}" style="margin:0 0 12px"><h3>${st.last.ok ? 'صح 👏' : 'مش هيك'}</h3><p>${md(st.last.txt)} — <b>${esc(st.last.side ? q.b : q.a)}</b></p></div>` : ''}
-      <div class="pdpp-sides">
-        <button type="button" class="pdpp-side a" data-side="0">${esc(q.a)}</button>
-        <button type="button" class="pdpp-side b" data-side="1">${esc(q.b)}</button>
-      </div>`;
+    startBattle(null, null, 1, { practice: true, set: shuffle(ids).slice(0, 10).map((id) => byId[id]) });
   }
 
-  /* ---------------- 5. فوق ولا تحت؟ ---------------- */
-  function drawArrow() {
-    const q = run.qs[run.i];
-    if (!run.state || run.state.id !== q.id) { run.state = { id: q.id, pick: {} }; run.answered = false; }
-    const st = run.state, all = q.items.every((_, i) => st.pick[i] != null);
-    body().innerHTML = `${backBar()}${prog()}
-      <div class="pdpp-q"><p>${chIcon(q.ch)} ${esc(chName(q.ch))} · فوق ولا تحت؟ ↕️</p><h2>${md(q.t)}</h2></div>
-      <div>${q.items.map(([nm, want], i) => {
-        const p = st.pick[i];
-        const cell = (v, lbl) => {
-          let cls = p === v ? 'sel' : '';
-          if (run.answered) cls = v === want ? 'ok' : (p === v ? 'no' : '');
-          return `<button type="button" class="${cls}" data-arr="${i}:${v}" ${run.answered ? 'disabled' : ''} aria-label="${esc(nm)} ${lbl}">${lbl}</button>`;
-        };
-        return `<div class="pdpp-arr"><span class="nm">${md(nm)}</span>${cell(1, '↑')}${cell(0, '=')}${cell(-1, '↓')}</div>`;
-      }).join('')}</div>
-      ${!run.answered ? `<div class="pdpp-row"><button type="button" class="pdpp-btn main" data-act="arrdone" ${all ? '' : 'disabled'}>${all ? 'تأكّد' : 'جاوب على الكل'}</button></div>` : ''}
-      <div id="ppFb"></div>`;
-    if (run.answered) {
-      const good = q.items.filter(([, w], i) => st.pick[i] === w).length;
-      $('#ppFb').innerHTML = fb(good === q.items.length, `${good} من ${q.items.length}`, q.why, q.sl);
+
+  /* ---------- exam mode ---------- */
+  const EXAM_N = 25;   // the mock exam
+  let examCfg = { c: 'phys', n: EXAM_N, timed: true, ch: 'all' };
+  function renderExamSetup(c) {
+    view = 'examSetup'; if (c) { examCfg.c = c; examCfg.ch = 'all'; }
+    const seg = (name, items, val) => `<div class="pdph-seg" role="radiogroup">${items.map(([v, t]) => `<button type="button" role="radio" aria-checked="${String(v) === String(val)}" class="${String(v) === String(val) ? 'on' : ''}" data-cfg="${name}" data-val="${v}">${t}</button>`).join('')}</div>`;
+    const chs = [['all', 'كل المحاضرات']].concat(CH[examCfg.c].map((x) => [x[0], x[2]]));
+    paint(`${top('📝 امتحان تجريبي', 'home')}
+    <div class="pdph-wrap">
+      <div class="pdph-form">
+        <div><label>المحاضرة</label>${seg('ch', chs, examCfg.ch)}</div>
+        <div><label>عدد الأسئلة</label>${seg('n', [[10, '10'], [EXAM_N, `${EXAM_N} (امتحان تجريبي)`], [40, '40'], [60, '60']], examCfg.n)}</div>
+        <div><label>المؤقت</label>${seg('timed', [['true', '60 ثانية لكل سؤال'], ['false', 'بدون وقت']], examCfg.timed)}</div>
+        <div class="pdph-actions"><span class="grow" style="color:var(--pd-faint);font-size:13px">لا تظهر الإجابات أثناء الامتحان؛ تراجعها كلها في النهاية.</span><button type="button" class="pdph-btn pri" data-act="examStart" data-autofocus>ابدأ الامتحان ←</button></div>
+      </div>
+    </div>`);
+  }
+  function startExam() {
+    let p = BANK.filter((q) => q.c === examCfg.c && (examCfg.ch === 'all' || q.ch === examCfg.ch));
+    p = shuffle(p).slice(0, examCfg.n);
+    exam = { items: p.map(prepQ), i: 0, picks: [], cfg: { ...examCfg }, t0: Date.now() };
+    view = 'exam'; renderExam();
+  }
+  function renderExam() {
+    const e = exam, it = e.items[e.i], q = it.q, n = e.items.length, keys = 'ABCDEFG';
+    const opts = it.order.map((oi, k) => `<button type="button" class="pdph-opt" data-xopt="${k}" ${k === 0 ? 'data-autofocus' : ''}><span class="k">${keys[k]}</span><span>${esc(q.o[oi])}</span></button>`).join('');
+    paint(`${top(`📝 امتحان الفيزيولوجيا المرضية`, 'examQuit')}
+    <div class="pdph-wrap">
+      <div class="pdph-status"><span class="pdph-chip">سؤال ${e.i + 1}/${n}</span><span class="grow"></span>${e.cfg.timed ? '<span class="pdph-chip pdph-timer" id="pdphTimer">⏱ 60</span>' : ''}</div>
+      <div class="pdph-prog"><i style="width:${(e.i / n) * 100}%"></i></div>
+      <article class="pdph-q"><div class="tags"><span class="tag">${chInfo(q.c, q.ch)[2]}</span></div>${qfig(q)}<h4 lang="en">${esc(q.q)}</h4><div class="pdph-opts" lang="en">${opts}</div></article>
+      <div class="pdph-actions"><span class="grow"></span><button type="button" class="pdph-btn pri" id="pdphNext" data-act="examNext" disabled>${e.i + 1 === n ? 'سلّم الامتحان' : 'التالي'} ←</button></div>
+    </div>`);
+    e.pick = null;
+    if (e.cfg.timed) {
+      let left = 60; const tEl = document.getElementById('pdphTimer');
+      timerId = setInterval(() => {
+        left--; if (tEl) { tEl.textContent = `⏱ ${left}`; tEl.classList.toggle('low', left <= 10); }
+        if (left <= 0) { stopTimer(); examNext(true); }
+      }, 1000);
     }
   }
-
-  /* ---------------- 6. خريطة الجسم ---------------- */
-  /* 2026-12-03: الرسمة زي رسمة الكتاب: الجسم بالنص مرسوم من الأمام، والأسماء بلوحات على الجنبين وكل لوحة
-     موصولة بخط رفيع لنقطة العضو. مواضع الأعضاء بملف البيانات هي إحداثيات هاي الرسمة نفسها، فما في تحويل
-     ممكن يزيح عضواً عن مكانه، و**يمين المريض على يسار الشاشة** (الكبد يسار، القلب والمعدة يمين).
-     اللوحات بتنرتّب بالعمود حسب ارتفاع نقطتها مع فراغ ثابت، فما بتتراكب، وهدف الضغط اللوحة كلها. */
-  const MIN_GAP = 20;            // أقل مسافة بين نقطتين معروضتين، عشان كل خط يوصل لنقطة واضحة لحالها
-  const far = (a, b) => Math.hypot(ORG[a][1] - ORG[b][1], ORG[a][2] - ORG[b][2]) >= MIN_GAP;
-  /* نقطتان «بتتصادموا» لما يكونوا تقريباً على نفس الارتفاع ومش على جهتين متعاكستين: خط اللوحة بيمشي أفقياً
-     من طرف الرسمة لنقطته، فبيمرق فوق النقطة التانية. المشتّت اللي بيتصادم مع نقطة معروضة ما بينختار. */
-  const clash = (a, b) => {
-    const [, ax, ay] = ORG[a], [, bx, by] = ORG[b];
-    return Math.abs(ay - by) < 12 && !((ax < MID && bx > MID) || (ax > MID && bx < MID));
-  };
-  function pickOrgans(q) {
-    const need = [q.start].concat(q.then).filter((o) => ORG[o]);
-    const out = need.slice();
-    shuffle(Object.keys(ORG)).forEach((o) => {
-      if (out.length >= need.length + 3 || out.indexOf(o) >= 0) return;
-      if (out.every((p) => far(o, p) && !clash(o, p))) out.push(o);
-    });
-    return out;
+  function stopTimer() { if (timerId) { clearInterval(timerId); timerId = 0; } }
+  function examPick(k) {
+    exam.pick = k;
+    root.querySelectorAll('.pdph-opt').forEach((x, j) => x.classList.toggle('pick', j === k));
+    document.getElementById('pdphNext').disabled = false;
+  }
+  function examNext(timeout) {
+    const e = exam; if (e.pick == null && !timeout) return;
+    const it = e.items[e.i];
+    const k = e.pick == null ? -1 : e.pick, right = k === it.answer;
+    e.picks.push({ id: it.q.id, right, pick: k >= 0 ? it.q.o[it.order[k]] : null });
+    stats.ans++; if (right) { stats.ok++; stats.xp += 5; } else if (!wrong.includes(it.q.id)) wrong.push(it.q.id);
+    save();
+    if (e.i + 1 >= e.items.length) return finishExam();
+    e.i++; renderExam();
+  }
+  function finishExam() {
+    const e = exam, n = e.items.length, ok = e.picks.filter((p) => p.right).length, pct = Math.round((ok / n) * 100);
+    const mins = Math.max(1, Math.round((Date.now() - e.t0) / 60000));
+    ach('gexam'); beep(pct >= 60 ? 'win' : 'lose');
+    const grade = pct >= 90 ? 'امتياز' : pct >= 80 ? 'جيد جداً' : pct >= 70 ? 'جيد' : pct >= 60 ? 'مقبول' : 'يحتاج مراجعة';
+    const review = e.picks.filter((p) => !p.right).map((p) => { const q = byId[p.id]; return `<div class="pdph-rv"><div class="q">${esc(q.q)}</div><div class="y">✗ ${p.pick ? esc(p.pick) : 'انتهى الوقت'}</div><div class="c">✓ ${esc(q.o[q.a])}</div><p class="pdph-e" dir="rtl" data-noi18n>${lt(q.e)}</p></div>`; }).join('');
+    // per-chapter breakdown
+    const per = {};
+    e.picks.forEach((p) => { const q = byId[p.id]; (per[q.ch] = per[q.ch] || [0, 0]); per[q.ch][1]++; if (p.right) per[q.ch][0]++; });
+    const weak = Object.entries(per).filter(([, v]) => v[1] >= 2 && v[0] / v[1] < 0.6).map(([ch]) => chInfo(e.cfg.c, ch)[2]);
+    paint(`${top(`📝 نتيجة الامتحان`, 'home')}
+    <div class="pdph-wrap">
+      <section class="pdph-result${pct >= 60 ? '' : ' lose'}"><div class="big" aria-hidden="true">${pct >= 60 ? '🎓' : '📚'}</div><h2>${pct}% · ${grade}</h2>
+        <div class="pdph-kpis"><div><b>${ok}/${n}</b><span>صحيحة</span></div><div><b>${mins} د</b><span>الوقت</span></div><div><b>+${ok * 5}</b><span>XP</span></div></div>
+        ${weak.length ? `<p class="pdph-note">ركّز مراجعتك على: ${weak.join('، ')}</p>` : ''}
+        <div class="pdph-actions" style="justify-content:center"><button type="button" class="pdph-btn pri" data-act="examStart" data-autofocus>امتحان جديد</button><button type="button" class="pdph-btn" data-go="home">الرئيسية</button></div>
+      </section>
+      ${review ? `<section class="pdph-sec"><h3>الأسئلة الخاطئة (${n - ok})</h3><div class="pdph-review">${review}</div></section>` : ''}
+    </div>`);
   }
 
-  const MID = 170, L_EDGE = 106, R_EDGE = 234, L_KNEE = 112, R_KNEE = 228, ROW = 26, TOP = 14, BOT = 316;
-  const chipW = (t) => Math.max(54, Math.min(98, t.length * 5.2 + 16));
-  /* عمود لوحات: بالترتيب حسب ارتفاع النقطة، كل لوحة بتنزل لحد ما يصير بينها وبين اللي قبلها فراغ كامل،
-     وإذا فاتت آخر اللوحات حدّ الرسمة بينرفع العمود من تحت لفوق. */
-  function column(list) {
-    let y = TOP;
-    const out = list.map(([id, ax, ay]) => { y = Math.max(ay, y); const r = { id, ax, ay, cy: y }; y += ROW; return r; });
-    for (let i = out.length - 1; i >= 0; i--) out[i].cy = Math.min(out[i].cy, i === out.length - 1 ? BOT : out[i + 1].cy - ROW);
-    return out;
-  }
-  function silhouette(shown, marks) {
-    const pos = shown.filter((id) => ORG[id]).map((id) => [id, ORG[id][1], ORG[id][2]]);
-    const L = pos.filter(([, x]) => x < MID), R = pos.filter(([, x]) => x > MID);
-    /* أعضاء خط النص (الدماغ، الدرقية، المريء، الأمعاء، المثانة) بتروح للجهة اللي طريق خطّها فاضي — لو بجهة
-       في نقطة عضو تاني على نفس الارتفاع تقريباً، الخط الأفقي بيمرق فوقها وبيلخبط مين لمين (الأمعاء مع القولون
-       يسار والكلية يمين). إذا الجهتين فاضيين بتروح للأخفّ. */
-    const blocked = (side, y) => (side === 'l' ? L : R).some(([, x, oy]) => Math.abs(oy - y) < 12 && (side === 'l' ? x > L_KNEE : x < R_KNEE));
-    pos.filter(([, x]) => x === MID).sort((a, b) => a[2] - b[2]).forEach((o) => {
-      const bl = blocked('l', o[2]), br = blocked('r', o[2]);
-      (bl === br ? (L.length <= R.length ? L : R) : bl ? R : L).push(o);
-    });
-    const byY = (a, b) => a[2] - b[2];
-    const left = column(L.sort(byY)), right = column(R.sort(byY));
-    const chip = (r, side) => {
-      const nm = ORG[r.id][0], w = chipW(nm), cls = marks[r.id] || '';
-      const x = side === 'l' ? L_EDGE - w : R_EDGE;
-      const edge = side === 'l' ? L_EDGE : R_EDGE, knee = side === 'l' ? L_KNEE : R_KNEE;
-      return `<g class="tag ${cls}" data-org="${r.id}" role="button" tabindex="0" aria-label="${esc(nm)}">
-        <path class="tie" d="M${edge} ${r.cy} L${knee} ${r.cy} L${r.ax} ${r.ay}"></path>
-        <circle class="dot" cx="${r.ax}" cy="${r.ay}" r="4"></circle>
-        <rect x="${x}" y="${r.cy - 11}" width="${w}" height="22" rx="11"></rect>
-        <text x="${x + w / 2}" y="${r.cy + 3.5}">${esc(nm)}</text>
-      </g>`;
-    };
-    return `<svg class="pdpp-body" viewBox="0 0 340 346" role="group" aria-label="خريطة الجسم">
-      <g class="sil">
-        <circle cx="170" cy="34" r="20"></circle>
-        <rect x="163" y="52" width="14" height="12"></rect>
-        <rect x="134" y="62" width="72" height="116" rx="18"></rect>
-        <rect x="116" y="70" width="14" height="98" rx="7"></rect>
-        <rect x="210" y="70" width="14" height="98" rx="7"></rect>
-        <rect x="139" y="170" width="27" height="130" rx="12"></rect>
-        <rect x="174" y="170" width="27" height="130" rx="12"></rect>
-        <ellipse cx="152" cy="304" rx="15" ry="6"></ellipse>
-        <ellipse cx="188" cy="304" rx="15" ry="6"></ellipse>
-      </g>
-      <text class="side" x="140" y="340">يمين المريض</text><text class="side" x="200" y="340">يسار المريض</text>
-      ${left.map((r) => chip(r, 'l')).join('')}
-      ${right.map((r) => chip(r, 'r')).join('')}
-    </svg>`;
+  /* ---------- stats ---------- */
+  function renderStats() {
+    view = 'stats';
+    const acc = stats.ans ? Math.round((stats.ok / stats.ans) * 100) : 0;
+    const rows = Object.entries(COURSES).map(([c, v]) => {
+      const max = CH[c].length * 12, s = courseStars(c);
+      return `<div class="pdph-rv" style="direction:rtl;text-align:right"><b>${v.ic} ${v.t}</b> — ⭐ ${s}/${max}<div class="pdph-xpbar"><i style="width:${(s / max) * 100}%"></i></div></div>`;
+    }).join('');
+    const fl = flags.filter((id) => byId[id]).map((id) => byId[id]);
+    paint(`${top('📊 إحصائياتي', 'home')}
+    <div class="pdph-wrap">
+      <div class="pdph-kpis" style="justify-content:flex-start"><div><b>${stats.xp}</b><span>XP</span></div><div><b>${stats.ans}</b><span>إجابة</span></div><div><b>${acc}%</b><span>الدقة</span></div><div><b>${stats.best}</b><span>أفضل سلسلة</span></div><div><b>${stats.wins}</b><span>انتصار</span></div><div><b>${wrong.length}</b><span>خطأ محفوظ</span></div></div>
+      <section class="pdph-sec"><h3>التقدم في المواد</h3><div class="pdph-review">${rows}</div></section>
+      <section class="pdph-sec"><h3>🚩 الأسئلة المبلّغ عنها (${fl.length})</h3>
+        ${fl.length ? `<div class="pdph-review">${fl.map((q) => `<div class="pdph-rv"><div class="q">${esc(q.q)}</div><div class="c">✓ ${esc(q.o[q.a])}</div></div>`).join('')}</div>
+        <div class="pdph-actions"><button type="button" class="pdph-btn pri" data-act="mailFlags">📩 أرسلها بالإيميل</button><button type="button" class="pdph-btn" data-act="copyFlags">📋 نسخ</button><button type="button" class="pdph-btn" data-act="clearFlags">مسح القائمة</button></div>
+        <p class="pdph-note">بتوصل لفريق الموقع على PharmaDuck7@hotmail.com، وبنراجع السؤال ونصلحه.</p>` : '<p class="pdph-note">لم تبلّغ عن أي سؤال.</p>'}
+      </section>
+      <section class="pdph-sec"><div class="pdph-actions"><button type="button" class="pdph-btn" data-act="reset">↺ إعادة ضبط تقدم اللعبة</button></div></section>
+    </div>`);
   }
 
-  function drawBody() {
-    const q = run.qs[run.i];
-    if (!run.state || run.state.id !== q.id) { run.state = { id: q.id, phase: 'start', picked: [], wrong: [], shown: pickOrgans(q) }; run.answered = false; }
-    const st = run.state, marks = {};
-    if (st.phase !== 'start') marks[q.start] = 'start';
-    st.picked.forEach((o) => { marks[o] = 'pick'; });
-    st.wrong.forEach((o) => { marks[o] = 'bad'; });
-    if (run.answered) q.then.forEach((o) => { if (!marks[o]) marks[o] = 'pick'; });
-    body().innerHTML = `${backBar()}${prog()}
-      <div class="pdpp-q"><p>${chIcon(q.ch)} ${esc(chName(q.ch))} · خريطة الجسم 🫀</p><h2>${md(q.t)}</h2></div>
-      <p class="pdpp-lead">${st.phase === 'start' ? 'اضغط العضو اللي <b>بيبلّش</b> منه المرض.' : run.answered ? 'الأخضر = صح، الأحمر = غلط، والأزرق هو عضو البداية.' : `عضو البداية صح 👏 — هلّق اضغط الأعضاء اللي بتتأثر بعدين (<b>${count(q.then.length, 'عضو واحد', 'عضوين', 'أعضاء')}</b>).`}</p>
-      ${silhouette(st.shown, marks)}
-      ${st.picked.length || st.wrong.length ? `<div class="pdpp-chips">${st.picked.map((o) => `<span class="pdpp-chip on">${esc((ORG[o] || [o])[0])}</span>`).join('')}${st.wrong.map((o) => `<span class="pdpp-chip">✗ ${esc((ORG[o] || [o])[0])}</span>`).join('')}</div>` : ''}
-      <div id="ppFb"></div>`;
-    if (run.answered) {
-      const lines = [q.start].concat(q.then).map((o) => `<b>${esc((ORG[o] || [o])[0])}</b> — ${md(q.why[o] || '')}`).join('<br><br>');
-      $('#ppFb').innerHTML = `<div class="pdpp-fb ${st.wrong.length ? 'no' : 'ok'}"><h3>${st.wrong.length ? 'في أعضاء ناقصة أو زايدة' : 'ضبطت كل الأعضاء 👏'}</h3>
-        <p>${lines}</p>${slLine(q.sl)}${nextBtn()}</div>`;
+
+  /* ---------- events ---------- */
+  root.addEventListener('click', (ev) => {
+    if (ev.target.classList && ev.target.classList.contains('pdph-zoom')) { closeZoom(); return; }
+    const t = ev.target.closest('button'); if (!t || t.disabled) return;
+    if (t.dataset.zoom) return zoomImg(t.dataset.zoom);
+    if (t.dataset.tab) return renderHome(t.dataset.tab);
+    if (t.dataset.course) return renderHome('play');
+    if (t.dataset.play) { const [c, ch, l] = t.dataset.play.split('|'); cur.c = c; return startBattle(c, ch, +l); }
+    if (t.dataset.lesson) { const [c, ch, sec] = t.dataset.lesson.split('|'); return renderLesson(c, ch, +sec || 0); }
+    if (t.dataset.opt != null) return answerBattle(+t.dataset.opt);
+    if (t.dataset.xopt != null) return examPick(+t.dataset.xopt);
+    if (t.dataset.examCourse) return renderExamSetup(t.dataset.examCourse);
+    if (t.dataset.cfg) {
+      const k = t.dataset.cfg, v = t.dataset.val;
+      examCfg[k] = k === 'n' ? +v : k === 'timed' ? v === 'true' : v;
+      if (k === 'c') examCfg.ch = 'all';
+      return renderExamSetup();
     }
-  }
-  function bodyTap(o) {
-    const q = run.qs[run.i], st = run.state;
-    if (run.answered) return;
-    if (st.phase === 'start') {
-      if (o === q.start) { st.phase = 'then'; } else { st.wrong.push(o); mark(false, q.id); run.answered = true; }
-      return drawBody();
+    const go = t.dataset.go;
+    if (go) {
+      if (go === 'home') return renderHome();
+      if (go === 'courseBack') return renderHome('play');
+      if (go === 'learnBack') return renderHome('learn');
+      if (go === 'examSetup') return renderExamSetup();
+      if (go === 'examQuit') { if (confirmQuit()) renderHome(); return; }
+      if (go === 'mistakes') return startMistakes();
+      if (go === 'stats') return renderStats();
     }
-    if (st.picked.indexOf(o) >= 0 || st.wrong.indexOf(o) >= 0 || o === q.start) return;
-    if (q.then.indexOf(o) >= 0) st.picked.push(o); else st.wrong.push(o);
-    if (st.picked.length === q.then.length || st.wrong.length >= 2) {
-      mark(st.picked.length === q.then.length && !st.wrong.length, q.id);
-      run.answered = true;
-    }
-    drawBody();
-  }
-
-  /* ---------------- 7. ليش بيصير هيك؟ ---------------- */
-  function drawWhy() {
-    const q = run.qs[run.i];
-    if (!run.state || run.state.id !== q.id) { run.state = { id: q.id, pick: -1, opts: shuffle(q.o.map((t, i) => [t, i])) }; run.answered = false; }
-    const st = run.state;
-    body().innerHTML = `${backBar()}${prog()}
-      <div class="pdpp-q"><p>${chIcon(q.ch)} ${esc(chName(q.ch))} · ليش بيصير هيك؟ 💡</p><h2>${md(q.q)}</h2></div>
-      <div class="pdpp-opts">${st.opts.map(([t, i]) => {
-        let cls = '';
-        if (run.answered) cls = i === q.c ? 'ok' : (i === st.pick ? 'no' : '');
-        return `<button type="button" class="pdpp-opt ${cls}" data-dx="${i}" ${run.answered ? 'disabled' : ''}>${md(t)}</button>`;
-      }).join('')}</div>
-      <div id="ppFb"></div>`;
-    if (run.answered) $('#ppFb').innerHTML = fb(st.pick === q.c, '', q.why, q.sl);
-  }
-
-  /* ---------------- events ---------------- */
-  function onClick(e) {
-    const t = e.target.closest('[data-act],[data-game],[data-card],[data-bin],[data-unplace],[data-clue],[data-dx],[data-side],[data-arr],[data-org],[data-sec],[data-note]');
-    if (!t || !root.contains(t)) return;
     const act = t.dataset.act;
     if (act === 'close') return close();
-    if (act === 'hub') return drawHub();
-    if (act === 'notes' || t.dataset.sec === 'notes') return drawNotes();
-    if (t.dataset.sec === 'games') return drawHub();
-    if (t.dataset.note) return drawNote(t.dataset.note);
-    if (t.dataset.game) return startGame(t.dataset.game);
-    if (act === 'next') { run.i++; run.state = null; run.answered = false; return draw(); }
-    if (act === 'arrdone') {
-      const q = run.qs[run.i], st = run.state;
-      mark(q.items.every(([, w], i) => st.pick[i] === w), q.id);
-      return drawArrow();
-    }
-    if (t.dataset.card != null) return chainTap(t.dataset.card);
-    if (t.dataset.bin) return chainBin();
-    if (t.dataset.unplace != null) {
-      const st = run.state;
-      if (run.answered) return;
-      st.placed.splice(+t.dataset.unplace, 1);
-      st.out = null;
-      return drawChain();
-    }
-    if (t.dataset.clue) { run.state.shown++; return drawClinic(); }
-    if (t.dataset.dx != null) {
-      const q = run.qs[run.i], st = run.state;
-      if (run.answered) return;
-      st.pick = +t.dataset.dx;
-      mark(st.pick === q.c, q.id);
-      return run.g === 'clinic' ? drawClinic() : run.g === 'lab' ? drawLab() : drawWhy();
-    }
-    if (t.dataset.side != null) {
-      const q = run.qs[run.i], st = run.state;
-      const [text, side] = st.items[st.j], ok = +t.dataset.side === side;
-      if (ok) st.ok++;
-      st.last = { ok, txt: text, side };
-      st.j++;
-      return drawTwin();
-    }
-    if (t.dataset.arr) {
-      /* 2026-12-03: بتنحدّث الصفّ المضغوط بس. إعادة رسم اللستة كلها مع كل ضغطة بتضيّع مكان
-         المستخدم بالصفحة، وهاي لعبة المفروض تنلعب بسرعة. */
-      const q = run.qs[run.i], st = run.state;
-      const [i, v] = t.dataset.arr.split(':');
-      st.pick[+i] = +v;
-      t.parentNode.querySelectorAll('button').forEach((x) => x.classList.toggle('sel', x === t));
-      const done = q.items.every((_, k) => st.pick[k] != null), go = $('[data-act=arrdone]');
-      if (go) { go.disabled = !done; go.textContent = done ? 'تأكّد' : 'جاوب على الكل'; }
+    if (act === 'zoomclose') return void closeZoom();
+    if (act === 'sound') { sound = !sound; S.set('pdq_sound', sound); t.textContent = sound ? '🔊' : '🔇'; t.setAttribute('aria-label', sound ? 'كتم الصوت' : 'تشغيل الصوت'); return; }
+    if (act === 'explain') {
+      const box = t.nextElementSibling, q = byId[t.dataset.q], open = t.getAttribute('aria-expanded') === 'true';
+      if (!box || !q) return;
+      if (open) { box.innerHTML = ''; t.setAttribute('aria-expanded', 'false'); return; }
+      const x = explainFor(q); if (!x) return;
+      const more = x.s.b.length > x.pick.length || x.s.fig || (x.s.tables || []).length;
+      box.innerHTML = `<div class="pdph-xp" dir="rtl"><small>من شرح المحاضرة · ${x.n}. <span dir="auto">${esc(x.s.h)}</span></small><div data-noi18n>${x.pick.map((i) => `<p class="pdph-pt" dir="rtl">${lt(x.s.b[i])}</p>`).join('')}</div>
+        ${more ? `<details class="pdph-more"><summary>الفقرة كاملة</summary><div data-noi18n>${x.s.b.map((p) => `<p class="pdph-pt" dir="rtl">${lt(p)}</p>`).join('')}${x.s.fig ? `<div class="pdph-fig">${x.s.fig}</div>` : ''}</div></details>` : ''}</div>`;
+      t.setAttribute('aria-expanded', 'true');
+      box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       return;
     }
-    if (t.dataset.org) return bodyTap(t.dataset.org);
-  }
+    if (act === 'next') return nextBattle();
+    if (act === 'fifty') {
+      const b = battle, it = b.items[b.i]; if (b.answered || !b.fifty) return;
+      b.fifty = false;
+      const wrongK = shuffle(it.order.map((_, k) => k).filter((k) => k !== it.answer));
+      wrongK.slice(0, Math.max(1, wrongK.length - 1)).forEach((k) => { const el = root.querySelector(`[data-opt="${k}"]`); el && el.classList.add('gone'); });
+      t.remove(); return;
+    }
+    if (act === 'flag') {
+      const q = battle.items[battle.i].q, on = !flags.includes(q.id);
+      flags = on ? flags.concat(q.id) : flags.filter((x) => x !== q.id); save();
+      t.classList.toggle('on', on); t.setAttribute('aria-pressed', on); t.textContent = on ? '🚩 مُبلّغ عنه' : '🚩 أبلغ عن السؤال';
+      window.pdToast && window.pdToast(on ? 'سجّلنا السؤال؛ ابعته لنا من «إحصائياتي»' : 'أُلغي البلاغ');
+      return;
+    }
+    if (act === 'examStart') return startExam();
+    if (act === 'examNext') return examNext(false);
+    if (act === 'mailFlags') {
+      const list = flags.filter((id) => byId[id]).map((id) => byId[id]);
+      const line = (q, i) => `${i + 1}. [${COURSES[q.c].en} / ${q.ch} / L${q.l}] ${q.q}\n   Key: ${q.o[q.a]}`;
+      let body = 'Questions I think need checking (الفيزيولوجيا المرضية):\n\n', n = 0;
+      for (const q of list) { const add = line(q, n) + '\n\n'; if (encodeURIComponent(body + add).length > 1700) break; body += add; n++; }
+      if (n < list.length) {
+        body += `(+${list.length - n} more, copied to the clipboard: paste them here)`;
+        const all = list.map(line).join('\n\n');
+        navigator.clipboard && navigator.clipboard.writeText(all).catch(() => {});
+      }
+      location.href = 'mailto:PharmaDuck7@hotmail.com?subject=' + encodeURIComponent(`بلاغ أسئلة الفيزيولوجيا المرضية (${list.length})`) + '&body=' + encodeURIComponent(body);
+      return;
+    }
+    if (act === 'copyFlags') {
+      const txt = flags.filter((id) => byId[id]).map((id, i) => { const q = byId[id]; return `${i + 1}. [${COURSES[q.c].t} / ${q.ch} / L${q.l}] ${q.q}\n   Options: ${q.o.join(' | ')}\n   Key: ${q.o[q.a]}`; }).join('\n\n');
+      (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => window.pdToast && window.pdToast('نُسخت الأسئلة'), () => window.pdToast && window.pdToast('تعذّر النسخ'));
+      return;
+    }
+    if (act === 'clearFlags') { flags = []; save(); return renderStats(); }
+    if (act === 'reset') {
+      if (!confirm('سيتم حذف النجوم والنقاط والأخطاء المحفوظة. متأكد؟')) return;
+      prog = {}; stats = { xp: 0, ans: 0, ok: 0, best: 0, wins: 0 }; wrong = []; save(); return renderStats();
+    }
+  });
+  function confirmQuit() { return confirm('الخروج سيلغي هذا الامتحان. متأكد؟'); }
 
-  addEventListener('keydown', (e) => {
-    if (!isOpen) return;
-    if (e.key === 'Escape') { e.preventDefault(); close(); return; }
-    if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.dataset && (e.target.dataset.org || e.target.dataset.bin || e.target.dataset.unplace != null)) {
-      e.preventDefault();
-      e.target.click();
+  root.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      e.stopPropagation();
+      if (closeZoom()) return;
+      if (view === 'home' && tab === 'lab' && LAB && LAB.back && LAB.back()) return;
+      if (view === 'lesson') return renderHome('learn');
+      if (view === 'home') return close();
+      if (view === 'battle' && battle) return battle.practice ? renderHome() : renderCourse(cur.c);
+      if (view === 'exam') { if (confirmQuit()) renderHome(); return; }
+      if (view === 'course' || view === 'examSetup' || view === 'stats') return renderHome();
+      return;
+    }
+    if (e.target.matches('input,textarea')) return;
+    const n = parseInt(e.key, 10);
+    const letter = 'abcdefg'.indexOf(e.key.toLowerCase());
+    const k = n >= 1 && n <= 7 ? n - 1 : letter;
+    if (view === 'battle' && battle) {
+      if (k >= 0 && !battle.answered) { const el = root.querySelector(`[data-opt="${k}"]`); if (el && !el.classList.contains('gone')) { e.preventDefault(); answerBattle(k); } }
+      else if (e.key === 'Enter' && battle.answered && (!e.target.closest('button') || e.target.closest('.pdph-opt'))) { e.preventDefault(); nextBattle(); }
+    } else if (view === 'exam' && exam) {
+      if (k >= 0 && root.querySelector(`[data-xopt="${k}"]`)) { e.preventDefault(); examPick(k); }
+      else if (e.key === 'Enter' && exam.pick != null && (!e.target.closest('button') || e.target.closest('.pdph-opt'))) { e.preventDefault(); examNext(false); }
     }
   });
 
-  window.pdPhys = { open, close, isOpen: () => isOpen };
+  root.addEventListener('error', (e) => { const t = e.target; if (t && t.tagName === 'IMG') { const f = t.closest('figure'); (f || t).hidden = true; } }, true);
+
+  /* ---------- open / close ---------- */
+  let isOpen = false, closeT = 0;
+  function open(opts) {
+    opts = opts || {};
+    if (isOpen) { route(opts); return; }
+    isOpen = true; clearTimeout(closeT);
+    setTimeout(warmPics, 1500);
+    lastFocus = document.activeElement;
+    root.hidden = false; document.body.classList.add('pdph-lock'); window.pdPause = true;
+    route(opts);
+    requestAnimationFrame(() => root.classList.add('show'));
+    setTimeout(() => { const f = root.querySelector('.pdph-card'); f && f.focus({ preventScroll: true }); }, 80);
+    if (location.hash !== '#phys') history.pushState(null, '', '#phys');
+  }
+  function close() {
+    if (!isOpen) return;
+    isOpen = false; stopTimer(); root.classList.remove('show');
+    closeT = setTimeout(() => { root.hidden = true; root.innerHTML = ''; }, 320);
+    document.body.classList.remove('pdph-lock'); window.pdPause = false;
+    if (location.hash === '#phys') history.replaceState(null, '', location.pathname + location.search);
+    lastFocus && lastFocus.focus && lastFocus.focus();
+    try { window.pdPhysOnClose && window.pdPhysOnClose(); } catch (e) { /* host page hook */ }
+  }
+  function route(opts) {
+    const c = 'phys';
+    if (opts.play && chInfo(c, opts.play[0])) { cur.c = c; return startBattle(c, opts.play[0], +opts.play[1] || 1); }
+    if (opts.lesson && lessonOf(c, opts.lesson)) { tab = 'learn'; return renderLesson(c, opts.lesson); }
+    const TABS = ['learn', 'play', 'lab'];
+    return renderHome(TABS.includes(opts.tab) ? opts.tab : TABS.includes(S.get('pdph_tab', '')) ? S.get('pdph_tab', '') : 'learn');
+  }
+  window.pdPhys = { open, close, isOpen: () => isOpen, exam: () => { open(); renderExamSetup(); } };
   writeHub();
+  addEventListener('popstate', () => { if (location.hash !== '#phys') close(); });
 })();

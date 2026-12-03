@@ -433,16 +433,17 @@ const CeuticsPage = ({ part }) => {
   );
 };
 
-/* الفيزيولوجيا المرضية (2026-12-03): سبع ألعاب بتختبر سلسلة السبب والنتيجة (public/challenge/pathophys.js) مع بياناتها
-   (pathophys-data.js، من شرائح BPHD 4327، تمان محاضرات). مخفيّة عن الموقع المنشور لحد ما تخلص (SHOW_PHYS). */
-const PHYS_V = '20261203b';
+/* الفيزيولوجيا المرضية (2026-12-03): نفس محرّك تحديات المواد، بالثيم تبع الموقع. التبويبات: «الشرح» (pathophys-data.js،
+   شرح المحاضرات التمانية من شرائح BPHD 4327)، «الأسئلة» (pathophys-qbank.js، 4 مراحل لكل محاضرة وامتحان تجريبي 25 سؤال)،
+   و«طبّق معلوماتك» (سبع ألعاب: pathophys-lab.js وبياناتها pathophys-games.js). المحرّك pathophys.js (window.pdPhys).
+   ?tab=learn|play|lab ، ?play=ch.level ، ?lesson=ch. مخفيّة عن الموقع المنشور لحد ما تخلص (SHOW_PHYS). */
+const PHYS_V = '20261203c';
+const PHYS_FILES = ['pathophys-data', 'pathophys-qbank', 'pathophys-games', 'pathophys-lab', 'pathophys'];
 let physLoading = null;
 const loadPhys = () => {
   if (window.pdPhys) return Promise.resolve(window.pdPhys);
   if (!physLoading) {
-    physLoading = loadScript(`/challenge/pathophys-data.js?v=${PHYS_V}`)
-      .then(() => loadScript(`/challenge/pathophys-notes.js?v=${PHYS_V}`))
-      .then(() => loadScript(`/challenge/pathophys.js?v=${PHYS_V}`))
+    physLoading = PHYS_FILES.reduce((pr, f) => pr.then(() => loadScript(`/challenge/${f}.js?v=${PHYS_V}`)), Promise.resolve())
       .then(() => window.pdPhys)
       .catch((e) => { physLoading = null; throw e; });
   }
@@ -458,7 +459,8 @@ const PhysPage = () => {
     let alive = true;
     window.pdPhysOnClose = () => { if (alive) navigate('/challenges'); };
     const q = new URLSearchParams(location.search);
-    loadPhys().then((m) => { if (alive && m) m.open({ g: q.get('g') || '' }); })
+    const play = (q.get('play') || '').split('.');
+    loadPhys().then((m) => { if (alive && m) m.open({ tab: q.get('tab') || '', play: play.length === 2 ? play : undefined, lesson: q.get('lesson') || '' }); })
       .catch(() => { if (alive) setFailed(true); });
     return () => { alive = false; window.pdPhysOnClose = null; if (window.pdPhys) window.pdPhys.close(); };
   }, [location.search]);
@@ -809,6 +811,14 @@ const ChallengesPage = () => {
     return { s: co.s, max: co.max, next: co.next, cont: co.next ? () => navigate(`/pathology?play=${co.next.ch}.${co.next.l}`) : null, map: () => navigate('/pathology'), mapLabel: t('pd.hub.map') };
   })();
   const tRank = tHub && tHub.xp ? `${tHub.ric || ''} ${tHub.rank || ''} · ${tHub.xp} XP` : null;
+  // الفيزيولوجيا المرضية (2026-12-03): نفس شكل بطاقة الباثولوجي، من pdph_hub
+  const phHub = readHub('pdph_hub');
+  const phys = (() => {
+    const co = phHub && phHub.courses && phHub.courses.phys;
+    if (!co || !co.s) return null;
+    return { s: co.s, max: co.max, next: co.next, cont: co.next ? () => navigate(`/pathophys?play=${co.next.ch}.${co.next.l}`) : null, map: () => navigate('/pathophys?tab=play'), mapLabel: t('pd.hub.map') };
+  })();
+  const phRank = phHub && phHub.xp ? `${phHub.ric || ''} ${phHub.rank || ''} · ${phHub.xp} XP` : null;
   // تحدي الصيدلانيات: the two parts' stars added together; «كمّل» opens the part that was played last
   const uHubs = [[1, readHub('pdu_hub'), 'ceu'], [2, readHub('pdu2_hub'), 'ceu2']].map(([n, h, c]) => ({ n, h, co: h && h.courses && h.courses[c] }));
   const ceutics = (() => {
@@ -835,7 +845,7 @@ const ChallengesPage = () => {
     ...(SHOW_CEU ? [{ k: 'ceu', icon: '🧴', added: '2026-12-03', bg: 'linear-gradient(135deg,#123a36,#0a201e)', title: t('pd.ceu.name'), sub: t('pd.ceu.sub'), go: () => navigate('/pharmaceutics'), p: ceutics, rank: uRank }] : []),
     { k: 'pat', icon: '🔬', added: '2026-11-30', bg: 'linear-gradient(135deg,#3a1228,#200a16)', title: t('pd.pat.name'), sub: t('pd.pat.sub'), go: () => navigate('/pathology'), quiz: () => navigate('/pathology?tab=quiz'), quizLabel: t('pd.pat.quiz'), p: patho, rank: tRank },
     // 2026-12-03: الفيزيولوجيا المرضية — نسخة تجريبية لحد ما يخلص بنك الأسئلة والملخّصات (SHOW_PHYS)
-    ...(SHOW_PHYS ? [{ k: 'phys', icon: '🩺', added: '2026-12-03', noRing: true, bg: 'linear-gradient(135deg,#0d3328,#071c16)', title: t('pd.phys.name'), sub: t('pd.phys.sub'), go: () => navigate('/pathophys') }] : []),
+    ...(SHOW_PHYS ? [{ k: 'phys', icon: '🩺', added: '2026-12-03', bg: 'linear-gradient(135deg,#0d3328,#071c16)', title: t('pd.phys.name'), sub: t('pd.phys.sub'), go: () => navigate('/pathophys'), quiz: () => navigate('/pathophys?tab=play'), quizLabel: t('pd.phys.quiz'), p: phys, rank: phRank }] : []),
   ];
   /* 2026-12-03 (owner's choice, mockup «١ + ٢»): «كمّل من وين وقفت» strip on top with the challenges that have progress,
      then one section per study year with small tiles (two per row on a phone). A tile opens a bottom sheet holding the
