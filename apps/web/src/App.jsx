@@ -838,11 +838,11 @@ const ChallengesPage = () => {
   /* 2026-12-03 (owner's choice, mockup «١ + ٢»): «كمّل من وين وقفت» strip on top with the challenges that have progress,
      then one section per study year with small tiles (two per row on a phone). A tile opens a bottom sheet holding the
      full card (buttons, exam, map). Sections fold, and the folded ones are remembered (pd_hub_fold).
-     The year of each subject is a first guess: move a key between the lists below to fix it. */
+     To move a challenge, move its key between the lists below. */
   const GROUPS = [
-    ['y3', t('pd.hub.gY3'), ['pharma', 'ceu', 'med', 'pat', 'phys']],
-    ['y2', t('pd.hub.gY2'), ['org', 'mic', 'res']],
-    ['y1', t('pd.hub.gY1'), ['ap1', 'ap2', 'bot']],
+    // owner's grouping (2026-12-03): years 1–2 first, then years 3–4; tiles follow the order of each list
+    ['y12', t('pd.hub.gY12'), ['org', 'mic', 'res', 'ap1', 'ap2', 'bot']],
+    ['y34', t('pd.hub.gY34'), ['pharma', 'ceu', 'med', 'pat', 'phys']],
     ['more', t('pd.hub.gMore'), []]
   ];
   const groupOf = (k) => (GROUPS.find((g) => g[2].includes(k)) || GROUPS[3])[0];
@@ -935,7 +935,8 @@ const ChallengesPage = () => {
           </section>
         )}
         {GROUPS.map(([g, label]) => {
-          const list = items.filter((it) => groupOf(it.k) === g);
+          const keys = GROUPS.find((x) => x[0] === g)[2];
+          const list = items.filter((it) => groupOf(it.k) === g).sort((a, b) => keys.indexOf(a.k) - keys.indexOf(b.k));
           if (!list.length) return null;
           const open = !hubFold.includes(g);
           return (
