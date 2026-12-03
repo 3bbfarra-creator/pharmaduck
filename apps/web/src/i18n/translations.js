@@ -164,14 +164,16 @@ export const translations = {
       org2: { title: 'الكيمياء العضوية (2)', loading: 'جاري تحميل الكيمياء العضوية (2)…' },
       med: {
         title: 'الكيمياء الطبية', name: 'الكيمياء الطبية',
-        sub: 'جزئين: ملخص الشرائح، الأدوية بالـ 3D وأسئلة سابقة محلولة، ومربوطة بالكيمياء العضوية',
+        sub: 'تلات أجزاء: ملخص الشرائح، الأدوية بالـ 3D وأسئلة سابقة محلولة، ومربوطة بالكيمياء العضوية',
         loading: 'جاري تحميل الكيمياء الطبية…',
         pick: 'اختار الجزء',
         p1: 'الجزء الأول', p1sub: 'السلفا، البنسلينات، السيفالوسبورينات، الكينولونات، السل ومضادات حيوية تانية · 119 دواء 3D · 160 سؤال سابق',
-        p2: 'الجزء الثاني', p2sub: 'الأدرينالية، الكولينية، الهستامين ومضاداته، الأفيونيات والـ NSAIDs · 153 سؤال سابق'
+        p2: 'الجزء الثاني', p2sub: 'الأدرينالية، الكولينية، الهستامين ومضاداته، الأفيونيات والـ NSAIDs · 180 دواء 3D · 153 سؤال سابق',
+        p3: 'الجزء الثالث', p3sub: 'مثبطات الجهاز العصبي، مضادات الذهان والتشنّج، المنبّهات، مضادات الفيروسات والأورام · 152 دواء 3D · 172 سؤال'
       },
       med1: { title: 'الكيمياء الطبية (1)', loading: 'جاري تحميل الكيمياء الطبية (1)…' },
       med2: { title: 'الكيمياء الطبية (2)', loading: 'جاري تحميل الكيمياء الطبية (2)…' },
+      med3: { title: 'الكيمياء الطبية (3)', loading: 'جاري تحميل الكيمياء الطبية (3)…' },
       pat: {
         title: 'تحدي الباثو', name: 'تحدي الباثو', quiz: 'أسئلة الامتحانات السابقة',
         sub: '9 شابترات بشرح مختصر وصور، مع أسئلة امتحانات الباثو السابقة',
@@ -415,14 +417,16 @@ export const translations = {
       org2: { title: 'Organic Chemistry (2)', loading: 'Loading Organic Chemistry (2)…' },
       med: {
         title: 'Medicinal Chemistry', name: 'Medicinal Chemistry',
-        sub: 'Two parts: slide notes, drugs in 3D and solved past questions, linked to organic chemistry',
+        sub: 'Three parts: slide notes, drugs in 3D and solved past questions, linked to organic chemistry',
         loading: 'Loading Medicinal Chemistry…',
         pick: 'Choose a part',
         p1: 'Part 1', p1sub: 'Sulfonamides, penicillins, cephalosporins, quinolones, TB drugs and other antibiotics · 119 drugs in 3D · 160 past questions',
-        p2: 'Part 2', p2sub: 'Adrenergic, cholinergic, histamine and antihistamines, opioids and NSAIDs · 153 past questions'
+        p2: 'Part 2', p2sub: 'Adrenergic, cholinergic, histamine and antihistamines, opioids and NSAIDs · 180 drugs in 3D · 153 past questions',
+        p3: 'Part 3', p3sub: 'CNS depressants, antipsychotics, anticonvulsants, stimulants, antivirals and antineoplastics · 152 drugs in 3D · 172 questions'
       },
       med1: { title: 'Medicinal Chemistry (1)', loading: 'Loading Medicinal Chemistry (1)…' },
       med2: { title: 'Medicinal Chemistry (2)', loading: 'Loading Medicinal Chemistry (2)…' },
+      med3: { title: 'Medicinal Chemistry (3)', loading: 'Loading Medicinal Chemistry (3)…' },
       pat: {
         title: 'Pathology Challenge', name: 'Pathology Challenge', quiz: 'Past exam questions',
         sub: '9 chapters with short illustrated notes, plus past pathology exam questions',

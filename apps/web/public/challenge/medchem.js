@@ -17,11 +17,14 @@
     med: { title: 'الكيمياء الطبية (1)', P: 'PD_MED_', hash: '#med', id: 'pdmed', best: 'pdmc_best', hook: 'pdMedOnClose', api: 'pdMed', extraCh: [] },
     /* 2026-12-02: medicinal chemistry part 2, a separate page (/medchem/2): adrenergic, cholinergic, histamine, opioids, NSAIDs */
     med2: { title: 'الكيمياء الطبية (2)', P: 'PD_MED2_', hash: '#med2', id: 'pdmed2', best: 'pdmed2_best', hook: 'pdMed2OnClose', api: 'pdMed2', extraCh: [] },
+    /* 2026-12-03: medicinal chemistry part 3 (CNS depressants, antipsychotics, anticonvulsants, CNS stimulants,
+       antivirals, antineoplastics), a separate page (/medchem/3) on the same engine. */
+    med3: { title: 'الكيمياء الطبية (3)', P: 'PD_MED3_', hash: '#med3', id: 'pdmed3', best: 'pdmed3_best', hook: 'pdMed3OnClose', api: 'pdMed3', extraCh: [] },
     org: { title: 'الكيمياء العضوية (1)', P: 'PD_ORG_', hash: '#org', id: 'pdorg', best: 'pdorg_best', hook: 'pdOrgOnClose', api: 'pdOrg', extraCh: [['basics', 'أساسيات (مش بالشرائح)']] },
     /* 2026-12-01: organic chemistry part 2, a separate page (/organic/2) with its own notes, past questions and best scores */
     org2: { title: 'الكيمياء العضوية (2)', P: 'PD_ORG2_', hash: '#org2', id: 'pdorg2', best: 'pdorg2_best', hook: 'pdOrg2OnClose', api: 'pdOrg2', extraCh: [['basics', 'أساسيات (مش بالشرائح)']] }
   };
-  const OTHER_NAME = { med: 'الطبية (1)', med2: 'الطبية (2)', org: 'العضوية (1)', org2: 'العضوية (2)' };
+  const OTHER_NAME = { med: 'الطبية (1)', med2: 'الطبية (2)', med3: 'الطبية (3)', org: 'العضوية (1)', org2: 'العضوية (2)' };
   const made = {};
   window.pdChem = { get: (id) => made[id] || (SUBJ[id] ? (made[id] = make(id, SUBJ[id])) : null) };
   let cssDone = false;
@@ -45,7 +48,9 @@
     /* 2026-12-01: drawings of the «تدريب» tab (reaction map, mechanisms): R groups, aryl and the metals of the reagents */
     R: ['#e8f5ee', 1.7, 'R (سلسلة كربونية)'], 'R′': ['#e8f5ee', 1.7, 'R′'], 'R″': ['#e8f5ee', 1.7, 'R″'], Ar: ['#e8f5ee', 1.7, 'Ar (حلقة أروماتية)'],
     Na: ['#ab5cf2', 2.27, 'صوديوم'], K: ['#8f40d4', 2.75, 'بوتاسيوم'], Li: ['#cc80ff', 1.82, 'ليثيوم'], Mg: ['#8aff00', 1.73, 'مغنيسيوم'],
-    Al: ['#bfa6a6', 1.84, 'ألمنيوم'], B: ['#ffb5b5', 1.92, 'بورون'], Cu: ['#c88033', 1.4, 'نحاس'], Fe: ['#e06633', 1.94, 'حديد'], Hg: ['#b8b8d0', 1.55, 'زئبق']
+    Al: ['#bfa6a6', 1.84, 'ألمنيوم'], B: ['#ffb5b5', 1.92, 'بورون'], Cu: ['#c88033', 1.4, 'نحاس'], Fe: ['#e06633', 1.94, 'حديد'], Hg: ['#b8b8d0', 1.55, 'زئبق'],
+    /* 2026-12-03: platinum, for cisplatin and its relatives in الطبية (3) */
+    Pt: ['#d0d0e0', 1.75, 'بلاتين']
   };
   const elOf = (s) => EL[s] || ['#cccccc', 1.7, s];
   const hex = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
