@@ -1,7 +1,7 @@
 /* PharmaDuck — الصيدلانيات (1) · Pharmaceutics I — window.pdCeu (2026-12-03), a copy of the Pathology engine (patho.js)
    Every chapter is a campaign of 4 levels (الأساسيات → الفهم → التطبيق → الزعيم), 3 hearts, stars, XP and ranks, exam mode,
    mistakes review, flags. Data in ceutics-data.js (the course slides and six past exams). Tabs: the stages, the past exam
-   questions, and «المختبر» (games from ceutics-lab.js: صيدلية البطة، شو صار بالمنتج؟، حاسبة الـ HLB، حاسبة التحاميل).
+   questions, and «تدريبات» (games from ceutics-lab.js: صيدلية البطة، شو صار بالمنتج؟، حاسبة الـ HLB، حاسبة التحاميل).
    pdCeu.open({ tab: 'play' | 'quiz' | 'lab', play: [ch, level] }), pdCeu.close(); host hook window.pdCeuOnClose.
    Progress: pdq_prog (keys "ceu.ch.l"), pdq_stats, pdq_wrong, pdq_flags, pdq_sound (shared with the other challenges);
    quiz: pdu_quiz; summary for /challenges: pdu_hub. */
@@ -389,7 +389,7 @@
   const tabsHtml = () => `<div class="pdq-tabs" role="tablist" aria-label="أقسام التحدي">
       <button type="button" role="tab" class="pdq-tab" id="pdqTabPlay" aria-selected="${tab === 'play'}" aria-controls="pdqPanel" data-tab="play">🎮 التحدي بالمراحل</button>
       <button type="button" role="tab" class="pdq-tab" id="pdqTabQuiz" aria-selected="${tab === 'quiz'}" aria-controls="pdqPanel" data-tab="quiz">📝 ${QZ.length} سؤال سابق</button>
-      <button type="button" role="tab" class="pdq-tab" id="pdqTabLab" aria-selected="${tab === 'lab'}" aria-controls="pdqPanel" data-tab="lab">🧪 المختبر</button></div>`;
+      <button type="button" role="tab" class="pdq-tab" id="pdqTabLab" aria-selected="${tab === 'lab'}" aria-controls="pdqPanel" data-tab="lab">🎯 تدريبات</button></div>`;
 
   function chapterCards(c) {
     return CH[c].map(([id, en, ar, ic]) => {
@@ -415,9 +415,9 @@
     </div>`;
   }
 
-  /* ---------- «المختبر» tab: the games in ceutics-lab.js ---------- */
+  /* ---------- «تدريبات» tab: the games in ceutics-lab.js ---------- */
   const LAB = window.PD_CEU_LAB;
-  const labPanel = () => (LAB ? '<div id="pdqLab"></div>' : '<p class="pdq-note">المختبر ما انحمّل، جرّب تحدّث الصفحة.</p>');
+  const labPanel = () => (LAB ? '<div id="pdqLab"></div>' : '<p class="pdq-note">التدريبات ما انحمّلت، جرّب تحدّث الصفحة.</p>');
   function mountLab() { const el = root.querySelector('#pdqLab'); if (el && LAB) LAB.mount(el, { esc, lt, sound: () => sound }); }
 
   function renderHome(t) {
@@ -432,7 +432,7 @@
     <div class="pdq-wrap">
       <section class="pdq-hero">
         <div><h2>من الـ drug للـ medicine… واهزم الزعماء</h2>
-        <p>${CH.ceu.length} شابترات تغطي Pharmaceutics I كاملة، لكل شابتر شرح من الشرائح وأسئلة بـ 4 مراحل: الأساسيات ← الفهم ← التطبيق ← الزعيم. جاوب صح لتضرب الزعيم، والغلط يكلفك قلباً ويطلعلك الشرح من نفس الفقرة. وفي تبويب ${QZ.length} سؤال من الامتحانات السابقة، وتبويب «المختبر» فيه ألعاب: ركّب دواء بصيدلية البطة، شخّص المنتج الخربان، واحسب الـ HLB والتحاميل.</p></div>
+        <p>${CH.ceu.length} شابترات تغطي Pharmaceutics I كاملة، لكل شابتر شرح من الشرائح وأسئلة بـ 4 مراحل: الأساسيات ← الفهم ← التطبيق ← الزعيم. جاوب صح لتضرب الزعيم، والغلط يكلفك قلباً ويطلعلك الشرح من نفس الفقرة. وفي تبويب ${QZ.length} سؤال من الامتحانات السابقة، وتبويب «تدريبات» فيه ألعاب: ركّب دواء بصيدلية البطة، شخّص المنتج الخربان، واحسب الـ HLB والتحاميل.</p></div>
         <div class="pdq-rank"><span class="ic" aria-hidden="true">${r[2]}</span><div><b>${r[1]}</b>
           <small>${nx ? `${nx[0] - stats.xp} XP للرتبة التالية: ${nx[1]}` : 'وصلت لأعلى رتبة!'}</small>
           <div class="pdq-xpbar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div></div></div>

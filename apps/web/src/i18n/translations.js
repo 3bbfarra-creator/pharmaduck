@@ -180,7 +180,7 @@ export const translations = {
         loading: 'جاري تحميل تحدي الباثو…'
       },
       ceu: {
-        title: 'الصيدلانيات (1)', name: 'الصيدلانيات (1)', quiz: 'أسئلة سابقة', lab: 'المختبر',
+        title: 'الصيدلانيات (1)', name: 'الصيدلانيات (1)', quiz: 'أسئلة سابقة', lab: 'تدريبات',
         sub: '6 شابترات من الشرائح، 186 سؤال سابق، وألعاب: صيدلية البطة، HLB، والتحاميل',
         loading: 'جاري تحميل الصيدلانيات (1)…'
       },
@@ -444,7 +444,7 @@ export const translations = {
         loading: 'Loading the Pathology Challenge…'
       },
       ceu: {
-        title: 'Pharmaceutics I', name: 'Pharmaceutics I', quiz: 'Past questions', lab: 'Lab games',
+        title: 'Pharmaceutics I', name: 'Pharmaceutics I', quiz: 'Past questions', lab: 'Practice',
         sub: '6 chapters from the slides, 186 past questions, and games: the duck pharmacy, HLB and suppositories',
         loading: 'Loading Pharmaceutics I…'
       },

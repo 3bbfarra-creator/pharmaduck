@@ -374,7 +374,7 @@ const PathoPage = () => {
 /* الصيدلانيات (1) · Pharmaceutics I (2026-12-03): a copy of the pathology engine (public/challenge/ceutics.js) with its data
    (ceutics-data.js: the course slides and six past exams) and the «المختبر» games (ceutics-lab.js, loaded before the engine).
    Tabs: ?tab=play (stages), ?tab=quiz (past questions), ?tab=lab (games). Test site only until the owner says publish (SHOW_CEU). */
-const CEU_V = '20261203a';
+const CEU_V = '20261203b';
 let ceuLoading = null;
 const loadCeutics = () => {
   if (window.pdCeu) return Promise.resolve(window.pdCeu);
