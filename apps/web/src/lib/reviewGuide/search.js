@@ -283,3 +283,85 @@ export function checkConcepts(concepts, type) {
   });
   return out;
 }
+
+/* ---------------- the term finder ----------------
+   For one concept: start from the student's words, ask PubMed how it maps them (Automatic Term Mapping gives the right
+   MeSH heading), take that heading's entry terms as synonyms, then check every candidate against PubMed: a term only
+   stays if papers actually use it in titles/abstracts. Each kept term carries its count, so the student sees why.
+   Results are cached on the device (pd_rg_terms) so a second visit is instant. */
+const CACHE_KEY = 'pd_rg_terms';
+function cacheGet(k) { try { const c = JSON.parse(localStorage.getItem(CACHE_KEY) || '{}'); return c[k] || null; } catch (e) { return null; } }
+function cachePut(k, v) {
+  try {
+    const c = JSON.parse(localStorage.getItem(CACHE_KEY) || '{}');
+    c[k] = v;
+    const keys = Object.keys(c);
+    if (keys.length > 60) keys.slice(0, keys.length - 60).forEach((x) => { delete c[x]; });
+    localStorage.setItem(CACHE_KEY, JSON.stringify(c));
+  } catch (e) { /* storage full or blocked */ }
+}
+const tiab = (t) => `${fmt(t)}[tiab]`;
+const norm = (t) => String(t).toLowerCase().replace(/\*$/, '').replace(/[-\s]+/g, ' ').replace(/s$/, '').trim();
+
+async function headingDetails(heading) {
+  const s = await get(`${EUTILS}esearch.fcgi?db=mesh&retmode=json&retmax=1&term=${encodeURIComponent(`"${heading}"[MeSH Terms]`)}`);
+  const id = ((s.esearchresult || {}).idlist || [])[0];
+  if (!id) return null;
+  const d = await get(`${EUTILS}esummary.fcgi?db=mesh&retmode=json&id=${id}`);
+  const it = d.result && d.result[id];
+  if (!it || !it.ds_meshterms) return null;
+  return { heading: it.ds_meshterms[0], entry: it.ds_meshterms.slice(1).filter((x) => x && x.length <= 50 && !/,/.test(x)) };
+}
+
+export async function findTerms(text, onStep = () => {}) {
+  const seeds = searchSeeds(text);
+  if (!seeds.length) return null;
+  const key = seeds.join('|').toLowerCase();
+  const hit = cacheGet(key);
+  if (hit) return hit;
+  onStep('mesh');
+  // 1) how PubMed itself reads the main words -> the MeSH heading it maps them to
+  const main = seeds[0].replace(/\*$/, '');
+  const r = await get(`${EUTILS}esearch.fcgi?db=pubmed&retmode=json&retmax=0&term=${encodeURIComponent(main)}`);
+  const tr = (r.esearchresult || {}).querytranslation || '';
+  const mapped = [...new Set([...tr.matchAll(/"([^"]+)"\[MeSH Terms\]/g)].map((m) => m[1]))].slice(0, 2);
+  const mesh = [];
+  const cands = new Map();
+  const add = (t, from) => { const k = norm(t); if (k && !cands.has(k)) cands.set(k, { t, from }); };
+  seeds.forEach((x) => add(x, 'you'));
+  // PubMed mapped the whole phrase (no «… ) AND ( …» split into single words): its first heading is the concept itself,
+  // e.g. «older adults» -> Aged. When it split the words, a heading only counts if its name matches the phrase.
+  const whole = !/\)\s+AND\s+\(/i.test(tr);
+  for (const [hi, h] of mapped.entries()) {
+    const det = await headingDetails(h).catch(() => null);
+    if (!det) continue;
+    const names = [det.heading].concat(det.entry).map(norm);
+    const strong = (whole && hi === 0) || names.includes(norm(main)) || norm(det.heading).split(' ').every((w) => norm(main).includes(w));
+    if (strong) {
+      mesh.push(det.heading);
+      det.entry.forEach((x) => add(variantsOf(x).find((y) => /\*$/.test(y)) || x, 'mesh'));
+      add(det.heading.toLowerCase(), 'mesh');
+    }
+  }
+  // 2) keep only words papers use: count each candidate in titles/abstracts
+  const list = [...cands.values()].slice(0, 12);
+  const counted = [];
+  for (let i = 0; i < list.length; i++) {
+    onStep('count', i + 1, list.length);
+    try {
+      const c = await pubmedCount(tiab(list[i].t));
+      counted.push({ ...list[i], n: c.count, lost: c.errors.length > 0 });
+    } catch (e) { counted.push({ ...list[i], n: -1 }); }
+  }
+  const top = Math.max(0, ...counted.map((x) => x.n));
+  // everyday words that would flood a title/abstract search («aged 18–65», «patients») — the MeSH heading covers them
+  const AMBIG = /^(aged|adults?|humans?|patients?|people|persons?|individuals?|drugs?|use|therapy|treatment|care|health|risk|males?|females?|women|men|subjects?)$/i;
+  const kept = counted
+    .filter((x) => x.n > 0 && !x.lost && !AMBIG.test(x.t.replace(/\*$/, '')) && (x.from === 'you' ? true : x.n >= Math.max(20, top * 0.003)))
+    .sort((a, b) => b.n - a.n)
+    .slice(0, 8);
+  const dropped = counted.filter((x) => x.from === 'you' && (x.n === 0 || x.lost)).map((x) => x.t);
+  const out = { terms: kept.map((x) => x.t), counts: Object.fromEntries(kept.map((x) => [x.t, x.n])), mesh, dropped, at: Date.now() };
+  cachePut(key, out);
+  return out;
+}

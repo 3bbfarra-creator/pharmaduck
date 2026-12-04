@@ -5,12 +5,18 @@ import { CircleCheck, TriangleAlert, Lightbulb, CircleX, ChevronDown, Copy, Chec
 const LV = { ok: [CircleCheck, 'ok'], tip: [Lightbulb, 'tip'], warn: [TriangleAlert, 'warn'], bad: [CircleX, 'bad'] };
 
 /* the answers the tool gives back */
-export function Feedback({ items, title }) {
+const RANK = { bad: 0, warn: 1, tip: 2, ok: 3 };
+export function Feedback({ items, title, max = 2 }) {
+  const [all, setAll] = useState(false);
   if (!items || !items.length) return null;
+  // the most urgent first; an «all good» only when nothing else is said
+  let list = items.filter(Boolean).slice().sort((a, b) => (RANK[a.lv] ?? 2) - (RANK[b.lv] ?? 2));
+  if (list.some((x) => x.lv !== 'ok')) list = list.filter((x) => x.lv !== 'ok' || /متسقة|خلصت|كافيين|فهمت|نتيجة/.test(x.t));
+  const shown = all ? list : list.slice(0, max);
   return (
     <div className="rg-fb" aria-live="polite">
       {title && <div className="rg-fb-h">{title}</div>}
-      {items.map((x, i) => {
+      {shown.map((x, i) => {
         const [Icon, cls] = LV[x.lv] || LV.tip;
         return (
           <div key={i} className={`rg-fb-i ${cls}`}>
@@ -20,6 +26,7 @@ export function Feedback({ items, title }) {
           </div>
         );
       })}
+      {list.length > shown.length && <button type="button" className="rg-more" onClick={() => setAll(true)}>ملاحظات ثانية ({list.length - shown.length})</button>}
     </div>
   );
 }
@@ -108,7 +115,7 @@ export function ListEditor({ items, onChange, placeholder, addLabel = 'أضف س
 }
 
 /* the terms of one search concept as chips */
-export function Chips({ items, onChange, placeholder, tone }) {
+export function Chips({ items, onChange, placeholder, tone, counts }) {
   const [draft, setDraft] = useState('');
   const add = (t) => {
     const parts = String(t).split(/[;\n]/).map((x) => x.trim()).filter(Boolean);
@@ -119,7 +126,7 @@ export function Chips({ items, onChange, placeholder, tone }) {
   return (
     <div className={`rg-chips${tone ? ' ' + tone : ''}`}>
       {items.map((x) => (
-        <span key={x} className="rg-chip" dir="ltr">{x}<button type="button" aria-label={`احذف ${x}`} onClick={() => onChange(items.filter((y) => y !== x))}><X size={13} aria-hidden="true" /></button></span>
+        <span key={x} className="rg-chip" dir="ltr">{x}{counts && counts[x] > 0 && <i title="عدد الأبحاث اللي فيها هالكلمة بالعنوان أو الملخص">{counts[x] >= 1000 ? Math.round(counts[x] / 1000) + 'k' : counts[x]}</i>}<button type="button" aria-label={`احذف ${x}`} onClick={() => onChange(items.filter((y) => y !== x))}><X size={13} aria-hidden="true" /></button></span>
       ))}
       <input dir="ltr" value={draft} placeholder={placeholder} onChange={(e) => setDraft(e.target.value)}
         onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); add(draft); } }}

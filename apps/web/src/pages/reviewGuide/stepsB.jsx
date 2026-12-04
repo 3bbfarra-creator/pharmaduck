@@ -1,8 +1,8 @@
-/* «مساعد مشروع التخرج»: steps 5–6 (البحث، الفرز وPRISMA) */
-import React, { useEffect, useMemo, useState } from 'react';
-import { Sparkles, Loader2, ExternalLink, Download, Search } from 'lucide-react';
+/* «مساعد مشروع التخرج»: steps 4–5 (البحث، الفرز وPRISMA) */
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Sparkles, Loader2, ExternalLink, Download, Search, ChevronDown } from 'lucide-react';
 import { REVIEW_TYPES, FRAMEWORKS } from '@/lib/reviewGuide/types.js';
-import { buildSearch, DATABASES, DESIGN_FILTERS, pubmedCount, meshFor, variantsOf, countVerdict, checkConcepts, pubmedLink, scholarLink, searchSeeds, splitPhrase, splitConcepts } from '@/lib/reviewGuide/search.js';
+import { buildSearch, DATABASES, DESIGN_FILTERS, pubmedCount, countVerdict, checkConcepts, pubmedLink, scholarLink, searchSeeds, findTerms } from '@/lib/reviewGuide/search.js';
 import { prismaMath, PRISMA_FIELDS, teamTip } from '@/lib/reviewGuide/checks.js';
 import { prismaSvg, downloadSvgAsPng, downloadText } from '@/lib/reviewGuide/prisma.js';
 import { Feedback, Explain, Unsure, Field, CopyBox, Chips } from './ui.jsx';
@@ -16,178 +16,191 @@ export function conceptsFor(st) {
   const v = (st.q && st.q[fwId]) || {};
   const s = st.search || {};
   if (s.fw === fwId && Array.isArray(s.concepts)) return s.concepts;
-  return fw.parts.map((p) => ({ k: p.k, label: p.l.split(' (')[0], on: p.search, terms: String(v[p.k] || '').trim() && !/[؀-ۿ]/.test(v[p.k]) ? searchSeeds(v[p.k]) : [], mesh: [] }));
+  return fw.parts.map((p) => ({ k: p.k, label: p.l.split(' (')[0], on: p.search && !!String(v[p.k] || '').trim(), terms: String(v[p.k] || '').trim() && !/[؀-ۿ]/.test(v[p.k]) ? searchSeeds(v[p.k]) : [], mesh: [] }));
 }
 
-/* ---------------- 5. البحث ---------------- */
+/* ---------------- 4. البحث ----------------
+   Made simple: the terms of each concept are found by themselves (findTerms checks every word against PubMed) and the
+   student only reviews them; the search, its count and the PubMed button come next; filters and other databases are
+   folded away. */
 export function StepSearch({ st, set }) {
   const type = st.type || 'sr';
   const fwId = fwOf(st);
+  const fw = FRAMEWORKS[fwId];
+  const qv = (st.q && st.q[fwId]) || {};
   const concepts = conceptsFor(st);
   const s = st.search || {};
   const crit = st.crit || {};
   const filters = s.filters || { from: crit.from || '', to: crit.to || '', english: (crit.inc || []).some((x) => /english/i.test(x)), humans: true, design: type === 'ur' ? 'sr' : '' };
-  const save = (p) => set({ search: { ...s, fw: fwId, concepts, filters, db: s.db || 'pubmed', ...p } });
-  const setConcept = (i, p) => save({ concepts: concepts.map((c, j) => (j === i ? { ...c, ...p } : c)) });
+  const latest = useRef(null);
+  latest.current = { s, concepts, filters };
+  const save = (p) => { const L = latest.current; set({ search: { ...L.s, fw: fwId, concepts: L.concepts, filters: L.filters, db: L.s.db || 'pubmed', ...p } }); };
+  const setConcept = (k, p) => { const L = latest.current; save({ concepts: L.concepts.map((c) => (c.k === k ? { ...c, ...p } : c)) }); };
   const db = s.db || 'pubmed';
   const active = concepts.filter((c) => c.on);
-  const query = buildSearch(db, active, filters);
   const pmQuery = buildSearch('pubmed', active, filters);
-  const [sug, setSug] = useState({});
+  const [busy, setBusy] = useState({});
   const [count, setCount] = useState({ busy: false });
-  const replaceTerm = (k, term, into) => save({ concepts: concepts.map((c) => (c.k === k ? { ...c, terms: [...new Set((c.terms || []).filter((x) => x !== term).concat(into))] } : c)) });
-  const splitInTwo = (k, term, a, b) => {
-    const at = concepts.findIndex((c) => c.k === k);
-    const next = concepts.map((c) => (c.k === k ? { ...c, terms: [...new Set((c.terms || []).filter((x) => x !== term).concat(a))] } : c));
-    next.splice(at + 1, 0, { k: k + '2', label: 'المفهوم الثاني', on: true, terms: b, mesh: [] });
-    save({ concepts: next });
-  };
-  const fb = useMemo(() => checkConcepts(active, type).map((x) => {
-    if (!x.split) return x;
-    const two = splitConcepts(x.split.term);
-    if (two) return { ...x, fix: { label: 'قسّمها لمفهومين', apply: () => splitInTwo(x.split.concept, x.split.term, two[0], two[1]) } };
-    if (x.split.into.length) return { ...x, fix: { label: `استبدل بـ ${x.split.into.join(' / ')}`, apply: () => replaceTerm(x.split.concept, x.split.term, x.split.into) } };
-    return x;
-  }), [JSON.stringify(active), type]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const suggest = async (i) => {
-    const c = concepts[i];
-    const base = (c.terms || [])[0];
-    if (!base) { setSug({ ...sug, [i]: { msg: 'اكتب كلمة وحدة على الأقل وبعدين اضغط.' } }); return; }
-    const offline = [...new Set((c.terms || []).flatMap(variantsOf))].filter((x) => !(c.terms || []).includes(x));
-    setSug((o) => ({ ...o, [i]: { busy: true, terms: offline, mesh: [] } }));
+  // find the terms of every concept that has not been looked up yet (or whose words changed in the question step)
+  const lookup = async (c, force) => {
+    const text = qv[c.k] || (c.terms || [])[0] || '';
+    if (!text.trim()) return;
+    const keyNow = text.trim().toLowerCase();
+    if (!force && c.auto && c.auto.key === keyNow) return;
+    setBusy((b) => ({ ...b, [c.k]: { step: 'mesh' } }));
     try {
-      const m = await meshFor(base);
-      const mesh = m.map((x) => x.heading).filter((h) => !(c.mesh || []).includes(h));
-      const entry = [...new Set(m.flatMap((x) => x.entry))].filter((x) => !(c.terms || []).some((t) => t.toLowerCase() === x.toLowerCase()));
-      setSug((o) => ({ ...o, [i]: { busy: false, terms: [...new Set(offline.concat(entry))].slice(0, 16), mesh, note: m[0] && m[0].note, msg: m.length ? '' : 'PubMed ما لقى مصطلح MeSH لهاي الكلمة — جرّب كلمة أبسط أو الاسم العلمي.' } }));
+      const r = await findTerms(text, (step, i, n) => setBusy((b) => ({ ...b, [c.k]: { step, i, n } })));
+      if (r) {
+        const mine = (c.terms || []).filter((t) => c.auto && c.auto.mine && c.auto.mine.includes(t));
+        setConcept(c.k, { terms: [...new Set(r.terms.concat(mine))], mesh: r.mesh, auto: { key: keyNow, counts: r.counts, dropped: r.dropped, mine, ok: true } });
+      }
     } catch (e) {
-      setSug((o) => ({ ...o, [i]: { busy: false, terms: offline, mesh: [], msg: 'بدون نت: هاي اقتراحات من قواعد الكلمات بس. لما يرجع النت بتطلع مرادفات MeSH.' } }));
+      setConcept(c.k, { auto: { key: keyNow, offline: true, mine: (c.auto && c.auto.mine) || [] } });
+    } finally {
+      setBusy((b) => { const n = { ...b }; delete n[c.k]; return n; });
     }
   };
+  useEffect(() => {
+    let stop = false;
+    (async () => {
+      for (const c of latest.current.concepts) {
+        if (stop) return;
+        if (c.on) await lookup(c, false);
+      }
+    })();
+    return () => { stop = true; };
+  }, [fwId, JSON.stringify(fw.parts.map((p) => qv[p.k]))]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const runCount = async () => {
     if (!pmQuery) return;
     setCount({ busy: true });
     try {
       const r = await pubmedCount(pmQuery);
-      const v = countVerdict(r.count, type);
-      setCount({ busy: false, n: r.count, v, tr: r.translation, miss: r.errors });
+      setCount({ busy: false, n: r.count, v: countVerdict(r.count, type), miss: r.errors });
       const dbs = ((st.prisma && st.prisma.dbs) || []).filter((d) => d.name !== 'pubmed');
       set({ prisma: { ...(st.prisma || {}), dbs: [{ name: 'pubmed', n: r.count }].concat(dbs) }, searchDate: st.searchDate || new Date().toISOString().slice(0, 10) });
-    } catch (e) {
-      setCount({ busy: false, err: true });
-    }
+    } catch (e) { setCount({ busy: false, err: true }); }
   };
-  // a new search is counted by itself a moment after the last change, so a zero shows up before anyone opens PubMed
+  const looking = Object.keys(busy).length > 0;
   useEffect(() => {
     setCount({ busy: false });
-    if (!pmQuery || (typeof navigator !== 'undefined' && navigator.onLine === false)) return undefined;
-    const t = setTimeout(() => { runCount(); }, 1400);
+    if (!pmQuery || looking || (typeof navigator !== 'undefined' && navigator.onLine === false)) return undefined;
+    const t = setTimeout(() => { runCount(); }, 900);
     return () => clearTimeout(t);
-  }, [pmQuery]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [pmQuery, looking]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const fb = useMemo(() => checkConcepts(active, type).filter((x) => !/كلمة وحدة بس/.test(x.t) || !Object.keys(busy).length), [JSON.stringify(active), type, looking]); // eslint-disable-line react-hooks/exhaustive-deps
   const dbs = (st.prisma && st.prisma.dbs) || [];
   const setDbN = (name, n) => {
     const rest = dbs.filter((d) => d.name !== name);
     set({ prisma: { ...(st.prisma || {}), dbs: n === '' ? rest : rest.concat({ name, n: Number(n) }).sort((a, b) => Object.keys(DATABASES).indexOf(a.name) - Object.keys(DATABASES).indexOf(b.name)) } });
   };
+  const query = buildSearch(db, active, filters);
 
   return (
     <>
-      <Explain>البحث بيتبنى من مفاهيم سؤالك. لكل مفهوم بنحط كل الكلمات اللي ممكن الباحثين يستعملوها (مرادفات) وبنربطهم بـ OR، وبعدين بنربط المفاهيم ببعض بـ AND.</Explain>
-      <Unsure label="ليش ما كل الخانات بالبحث؟">عادةً ما بنحط المقارنة ولا النتيجة بالبحث، لأنه دراسات كثير ما بتذكرهم بالعنوان أو الملخص، فبنخسرها. الفرز بالمعايير هو اللي بيضمن إنهم موجودين. إذا البحث رجّع آلاف النتائج، وقتها زيد النتيجة.</Unsure>
-      {concepts.map((c, i) => {
-        const g = sug[i];
+      <Explain>الأداة بتجيب الكلمات اللي الباحثين بيستعملوها لكل جزء من سؤالك، وبتتأكد من PubMed إنها فعلاً مستعملة. إنت بس راجعها: شيل اللي ما بيناسب، وزيد إذا بدك.</Explain>
+      {concepts.map((c) => {
+        const b = busy[c.k];
+        const a = c.auto || {};
+        const label = fw.parts.find((p) => p.k === c.k);
         return (
           <div key={c.k} className={`rg-concept${c.on ? '' : ' off'}`}>
             <div className="rg-concept-h">
-              <label><input type="checkbox" checked={!!c.on} onChange={(e) => setConcept(i, { on: e.target.checked })} /> <b>{c.k} · {c.label}</b></label>
-              {c.on && <button type="button" className="rg-mini" onClick={() => suggest(i)} disabled={g && g.busy}>{g && g.busy ? <Loader2 size={14} className="rg-spin" aria-hidden="true" /> : <Sparkles size={14} aria-hidden="true" />} اقترح مرادفات</button>}
+              <label><input type="checkbox" checked={!!c.on} onChange={(e) => setConcept(c.k, { on: e.target.checked })} /> <b>{label ? label.l.split(' (')[0] : c.label}</b></label>
+              {qv[c.k] && <span className="rg-dim" dir="ltr">{qv[c.k]}</span>}
             </div>
             {c.on && (
               <>
-                <Chips items={c.terms || []} onChange={(x) => setConcept(i, { terms: x })} placeholder="اكتب كلمة واضغط Enter" />
-                {(c.mesh || []).length > 0 && <Chips tone="mesh" items={c.mesh} onChange={(x) => setConcept(i, { mesh: x })} placeholder="" />}
-                {g && (g.terms && g.terms.length > 0 || g.mesh && g.mesh.length > 0 || g.msg) && (
-                  <div className="rg-sug">
-                    {g.mesh && g.mesh.map((m) => <button key={m} type="button" className="rg-sug-c mesh" dir="ltr" onClick={() => setConcept(i, { mesh: [...new Set((c.mesh || []).concat(m))] })}>+ {m} [MeSH]</button>)}
-                    {g.terms && g.terms.map((t) => <button key={t} type="button" className="rg-sug-c" dir="ltr" onClick={() => setConcept(i, { terms: [...new Set((c.terms || []).concat(t))] })}>+ {t}</button>)}
-                    {g.msg && <div className="rg-dim">{g.msg}</div>}
-                    {g.note && <div className="rg-dim" dir="ltr">MeSH: {g.note}…</div>}
-                  </div>
-                )}
+                {b && <div className="rg-status"><Loader2 size={15} className="rg-spin" aria-hidden="true" /> {b.step === 'mesh' ? 'بسأل PubMed عن المصطلح الرسمي (MeSH)…' : `بتأكد إنه الكلمات مستعملة بالأبحاث… ${b.i}/${b.n}`}</div>}
+                {!b && a.ok && <div className="rg-status ok">جبتلك {(c.terms || []).length} مصطلحات مستعملة فعلاً بالأبحاث{(c.mesh || []).length ? ' + مصطلح MeSH' : ''}. الرقم جنب كل كلمة: بكم بحث بتطلع.</div>}
+                {!b && a.offline && <div className="rg-status">بدون نت: هاي كلمات أساسية بس. لما يرجع النت اضغط «جيب المصطلحات».</div>}
+                {!b && a.dropped && a.dropped.length > 0 && <div className="rg-status warn">شلت «{a.dropped.join('، ')}» لأنه ما بتنكتب هيك بالأبحاث (صفر نتائج).</div>}
+                <Chips items={c.terms || []} counts={a.counts} onChange={(x) => {
+                  const added = x.filter((t) => !(c.terms || []).includes(t));
+                  setConcept(c.k, { terms: x, auto: { ...a, mine: [...new Set(((a.mine) || []).concat(added))] } });
+                }} placeholder="زيد كلمة واضغط Enter" />
+                {(c.mesh || []).length > 0 && <Chips tone="mesh" items={c.mesh} onChange={(x) => setConcept(c.k, { mesh: x })} placeholder="" />}
+                <div className="rg-btns"><button type="button" className="rg-mini" onClick={() => lookup(c, true)} disabled={!!b}><Sparkles size={14} aria-hidden="true" /> جيب المصطلحات من جديد</button></div>
               </>
             )}
+            {!c.on && <div className="rg-dim">مش داخل بالبحث — {c.k === 'O' || c.k === 'C' ? 'عادةً النتيجة والمقارنة بتنفحص وقت الفرز، عشان ما نخسر دراسات.' : 'فعّله إذا بدك.'}</div>}
           </div>
         );
       })}
       <Feedback items={fb} />
 
-      <div className="rg-h3">الفلاتر</div>
-      <div className="rg-row2">
-        <Field id="rg-sf" label="من سنة" type="number" value={filters.from} onChange={(x) => save({ filters: { ...filters, from: x } })} />
-        <Field id="rg-st" label="لسنة" type="number" value={filters.to} onChange={(x) => save({ filters: { ...filters, to: x } })} />
-      </div>
-      <div className="rg-checks">
-        <label><input type="checkbox" checked={!!filters.english} onChange={(e) => save({ filters: { ...filters, english: e.target.checked } })} /> إنجليزي بس</label>
-        <label><input type="checkbox" checked={!!filters.humans} onChange={(e) => save({ filters: { ...filters, humans: e.target.checked } })} /> بشر بس (PubMed)</label>
-        <label>نوع الدراسات:
-          <select value={filters.design || ''} onChange={(e) => save({ filters: { ...filters, design: e.target.value } })}>
-            <option value="">كل الأنواع</option>
-            {Object.entries(DESIGN_FILTERS).map(([k, d]) => <option key={k} value={k}>{d.ar}</option>)}
-          </select>
-        </label>
+      <div className="rg-result">
+        <div className="rg-result-h"><Search size={18} aria-hidden="true" /> بحثك على PubMed</div>
+        {looking && <div className="rg-dim">لحظة، لسا بجيب المصطلحات…</div>}
+        {!looking && count.busy && <div className="rg-dim"><Loader2 size={14} className="rg-spin" aria-hidden="true" /> بعدّ النتائج…</div>}
+        {!looking && count.v && <div className="rg-big"><b dir="ltr">{count.n.toLocaleString('en')}</b> نتيجة</div>}
+        {count.v && <Feedback items={[count.v].concat((count.miss || []).map((ph) => ({ lv: 'bad', t: `PubMed ما لقى «${ph}» — شيلها أو اكتبها بشكل أقصر.` })))} />}
+        {count.err && <Feedback items={[{ lv: 'tip', t: 'ما قدرت أوصل لـ PubMed هلأ. افتح البحث بنفسك وسجّل الرقم تحت.' }]} />}
+        <div className="rg-btns">
+          <a className={`rg-go${pmQuery ? '' : ' dis'}`} href={pmQuery ? pubmedLink(pmQuery) : undefined} target="_blank" rel="noreferrer"><ExternalLink size={16} aria-hidden="true" /> افتح البحث بـ PubMed</a>
+        </div>
+        <Unsure label="شوف جملة البحث وانسخها"><CopyBox text={pmQuery} /></Unsure>
       </div>
 
-      <div className="rg-h3">جملة البحث</div>
-      <div className="rg-tabs" role="tablist">
-        {Object.entries(DATABASES).map(([k, d]) => (
-          <button key={k} type="button" role="tab" aria-selected={db === k} className={db === k ? 'on' : ''} onClick={() => save({ db: k })}>{d.name}</button>
-        ))}
-      </div>
-      <CopyBox text={query}>
-        {db === 'pubmed' && query && <a className="rg-mini" href={pubmedLink(query)} target="_blank" rel="noreferrer"><ExternalLink size={14} aria-hidden="true" /> افتح بـ PubMed</a>}
-        {db === 'scholar' && query && <a className="rg-mini" href={scholarLink(query)} target="_blank" rel="noreferrer"><ExternalLink size={14} aria-hidden="true" /> افتح بـ Scholar</a>}
-      </CopyBox>
-      {db === 'scholar' && <Feedback items={[{ lv: 'tip', t: 'Google Scholar ما بيقبل جمل طويلة، فالأداة بتاخد أهم ٤ كلمات من كل مفهوم. استعمله كمصدر إضافي (أول ١٠٠–٢٠٠ نتيجة) مش أساسي.' }]} />}
-      {(db === 'scopus' || db === 'wos') && <Feedback items={[{ lv: 'tip', t: `${DATABASES[db].name} بيحتاج اشتراك الجامعة — افتحه من شبكة الجامعة أو من حساب المكتبة.` }]} />}
+      <Fold title="الفلاتر (السنين واللغة)" sub={`${filters.from || '…'}–${filters.to || 'اليوم'}${filters.english ? ' · إنجليزي' : ''}`}>
+        <div className="rg-row2">
+          <Field id="rg-sf" label="من سنة" type="number" value={filters.from} onChange={(x) => save({ filters: { ...filters, from: x } })} />
+          <Field id="rg-st" label="لسنة" type="number" value={filters.to} onChange={(x) => save({ filters: { ...filters, to: x } })} />
+        </div>
+        <div className="rg-checks">
+          <label><input type="checkbox" checked={!!filters.english} onChange={(e) => save({ filters: { ...filters, english: e.target.checked } })} /> إنجليزي بس</label>
+          <label><input type="checkbox" checked={!!filters.humans} onChange={(e) => save({ filters: { ...filters, humans: e.target.checked } })} /> بشر بس</label>
+          <label>نوع الدراسات:
+            <select value={filters.design || ''} onChange={(e) => save({ filters: { ...filters, design: e.target.value } })}>
+              <option value="">كل الأنواع</option>
+              {Object.entries(DESIGN_FILTERS).map(([k, d]) => <option key={k} value={k}>{d.ar}</option>)}
+            </select>
+          </label>
+        </div>
+      </Fold>
 
-      <div className="rg-btns">
-        <button type="button" className="rg-go" onClick={runCount} disabled={!pmQuery || count.busy}>{count.busy ? <Loader2 size={16} className="rg-spin" aria-hidden="true" /> : <Search size={16} aria-hidden="true" />} كم نتيجة بـ PubMed؟</button>
-      </div>
-      {count.v && <Feedback items={[count.v].concat((count.miss || []).map((ph) => {
-        const owner = active.find((c) => (c.terms || []).some((x) => x.replace(/["*]/g, '').toLowerCase() === ph.toLowerCase()));
-        const term = owner && owner.terms.find((x) => x.replace(/["*]/g, '').toLowerCase() === ph.toLowerCase());
-        const two = term && splitConcepts(term);
-        const into = term ? splitPhrase(term) : [];
-        return {
-          lv: 'bad', t: `PubMed ما لقى «${ph}» كعبارة كاملة، فتجاهلها — وهاد سبب النتائج القليلة أو الصفر. العبارات الطويلة نادراً بتنكتب حرفياً بالملخص.`,
-          fix: !term ? undefined : two ? { label: 'قسّمها لمفهومين', apply: () => splitInTwo(owner.k, term, two[0], two[1]) }
-            : into.length ? { label: `استبدل بـ ${into.join(' / ')}`, apply: () => replaceTerm(owner.k, term, into) } : undefined
-        };
-      }))} />}
-      {count.tr && <Unsure label="كيف فهم PubMed بحثك؟"><pre dir="ltr" className="rg-pre">{count.tr}</pre>إذا شفت [MeSH Terms] يعني PubMed ربط كلماتك بالمصطلح الرسمي لحاله — هاد منيح.</Unsure>}
-      {count.err && <Feedback items={[{ lv: 'tip', t: 'ما قدرت أوصل لـ PubMed هلأ. انسخ الجملة وافتحها بنفسك، وسجّل الرقم تحت.' }]} />}
+      <Fold title="قواعد بيانات تانية" sub="Scopus، Web of Science، Cochrane، Google Scholar">
+        <div className="rg-tabs" role="tablist">
+          {Object.entries(DATABASES).map(([k, d]) => (
+            <button key={k} type="button" role="tab" aria-selected={db === k} className={db === k ? 'on' : ''} onClick={() => save({ db: k })}>{d.name}</button>
+          ))}
+        </div>
+        <CopyBox text={query}>
+          {db === 'scholar' && query && <a className="rg-mini" href={scholarLink(query)} target="_blank" rel="noreferrer"><ExternalLink size={14} aria-hidden="true" /> افتح</a>}
+        </CopyBox>
+        {db === 'scholar' && <div className="rg-dim">Google Scholar ما بيقبل جمل طويلة، فالأداة بتاخد أهم ٤ كلمات من كل جزء. استعمله كمصدر إضافي بس.</div>}
+        {(db === 'scopus' || db === 'wos') && <div className="rg-dim">{DATABASES[db].name} بيحتاج اشتراك الجامعة — افتحه من شبكة الجامعة.</div>}
+      </Fold>
 
       <div className="rg-h3">سجّل كم نتيجة طلعت من كل قاعدة</div>
       <div className="rg-dbn">
         {Object.entries(DATABASES).map(([k, d]) => {
           const cur = dbs.find((x) => x.name === k);
-          return (
-            <label key={k}><span>{d.name}</span><input dir="ltr" type="number" min="0" value={cur ? cur.n : ''} placeholder="—" onChange={(e) => setDbN(k, e.target.value)} /></label>
-          );
+          return <label key={k}><span>{d.name}</span><input dir="ltr" type="number" min="0" value={cur ? cur.n : ''} placeholder="—" onChange={(e) => setDbN(k, e.target.value)} /></label>;
         })}
       </div>
-      <Field id="rg-sd" label="تاريخ البحث" type="date" value={st.searchDate} onChange={(x) => set({ searchDate: x })} hint="لازم ينكتب بالـ methods" />
-      <Unsure label="كيف أصدّر النتائج لـ Rayyan أو Zotero؟">
+      <Field id="rg-sd" label="تاريخ البحث" type="date" value={st.searchDate} onChange={(x) => set({ searchDate: x })} />
+      <Unsure label="كيف أنقل النتائج لـ Rayyan؟">
         <ul>
-          <li><b>PubMed:</b> Send to ← Citation manager ← Create file (.nbib).</li>
+          <li><b>PubMed:</b> Send to ← Citation manager ← Create file.</li>
           <li><b>Scopus:</b> اختار الكل ← Export ← RIS.</li>
-          <li><b>Cochrane:</b> Export selected citations ← RIS.</li>
-          <li>ارفع الملفات كلها على Rayyan (مجاني)، وهو بيلقط المكرر.</li>
+          <li>ارفع الملفات على Rayyan (مجاني)، وهو بيلقط المكرر.</li>
         </ul>
       </Unsure>
     </>
+  );
+}
+
+/* a folded section: title + one-line summary, opens on tap */
+export function Fold({ title, sub, children }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className={`rg-fold${open ? ' on' : ''}`}>
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}><b>{title}</b>{sub && <small dir="auto">{sub}</small>}<ChevronDown size={16} aria-hidden="true" /></button>
+      {open && <div className="rg-fold-b">{children}</div>}
+    </div>
   );
 }
 

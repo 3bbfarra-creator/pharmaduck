@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Helmet } from 'react-helmet';
 import { GraduationCap, ArrowLeft, ArrowRight, RotateCcw, CircleHelp, X, Send } from 'lucide-react';
 import { ThemeToggle } from './HomePage.jsx';
@@ -98,12 +99,6 @@ export default function ReviewGuidePage() {
           {needType
             ? <div className="rg-need">لسا ما اخترت نوع المراجعة — كل الخطوات الجاية بتعتمد عليه. <button type="button" className="rg-go" onClick={() => go(0)}>اختار النوع</button></div>
             : <S.C st={st} set={set} go={go} />}
-          <div className="rg-nav">
-            {i > 0 && <button type="button" className="rg-ghost" onClick={() => go(i - 1)}><ArrowRight size={16} aria-hidden="true" /> رجوع</button>}
-            {i < STEPS.length - 1 && (
-              <button type="button" className="rg-go" onClick={() => go(i + 1)}>التالي: {STEPS[i + 1].t} <ArrowLeft size={16} aria-hidden="true" /></button>
-            )}
-          </div>
           {!S.done(st) && !needType && i < STEPS.length - 1 && <div className="rg-dim rg-later">لسا في أشياء ناقصة هون — بتقدر تكمّل وترجعلها بأي وقت.</div>}
         </div>
 
@@ -114,8 +109,17 @@ export default function ReviewGuidePage() {
         </div>
       </div>
 
-      <button type="button" className="rg-askbtn" aria-expanded={ask} onClick={() => setAsk(!ask)}>{ask ? <X size={20} aria-hidden="true" /> : <CircleHelp size={20} aria-hidden="true" />}<span>عندك سؤال؟</span></button>
-      {ask && <Helper step={S.id} onClose={() => setAsk(false)} />}
+      {/* one bar at the bottom: back, where you are, a question, next. Sent to <body> (portal): inside <main> it sat
+          under the footer, which comes later in the page and painted over it */}
+      {createPortal(<div className="pd rg rg-portal" dir="rtl"><div className="rg-bar">
+        <button type="button" className="rg-bar-b" onClick={() => go(i - 1)} disabled={i === 0} aria-label="رجوع"><ArrowRight size={20} aria-hidden="true" /></button>
+        <button type="button" className="rg-bar-q" aria-expanded={ask} onClick={() => setAsk(!ask)}>{ask ? <X size={18} aria-hidden="true" /> : <CircleHelp size={18} aria-hidden="true" />} سؤال؟</button>
+        <div className="rg-bar-p" aria-hidden="true"><i style={{ width: `${((i + 1) / STEPS.length) * 100}%` }} /></div>
+        {i < STEPS.length - 1
+          ? <button type="button" className="rg-bar-n" onClick={() => go(i + 1)}>{STEPS[i + 1].t} <ArrowLeft size={18} aria-hidden="true" /></button>
+          : <span className="rg-bar-n done">آخر خطوة</span>}
+      </div>
+      {ask && <Helper step={S.id} onClose={() => setAsk(false)} />}</div>, document.body)}
     </section>
   );
 }
@@ -149,6 +153,7 @@ function Helper({ step, onClose }) {
 
 const CSS = `
 .rg .pd-wrap{padding-bottom:0}
+.rg-portal{position:static!important;min-height:0!important;padding:0!important;margin:0!important;background:none!important}
 .rg .rg-title{display:flex;align-items:center;gap:10px}
 .rg .rg-wrap{max-width:860px;margin:0 auto;padding:6px 16px 120px;display:flex;flex-direction:column;gap:14px}
 .rg .rg-dots{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:none}
@@ -295,10 +300,39 @@ html.pd-light .rg .rg-helpbox{border-color:#34d399;background:#F8FFFB}
 .rg .rg-foot{display:flex;justify-content:center}
 .rg .rg-confirm{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px}
 .rg .rg-spin{animation:rgspin 1s linear infinite}@keyframes rgspin{to{transform:rotate(360deg)}}
-.rg .rg-askbtn{position:fixed;inset-inline-start:16px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:60;display:flex;align-items:center;gap:6px;padding:12px 16px;border-radius:999px;background:linear-gradient(135deg,#34d399,#a3e635);color:#06110C;font-weight:700;box-shadow:0 10px 30px -10px rgba(0,0,0,.6)}
-@media (min-width:900px){.rg .rg-askbtn{bottom:24px}}
-.rg .rg-helper{position:fixed;inset-inline-start:16px;bottom:calc(140px + env(safe-area-inset-bottom));z-index:61;width:min(380px,calc(100vw - 32px));max-height:60vh;overflow:auto;padding:14px;border-radius:20px;background:#0c1a13;border:1px solid rgba(52,211,153,.35);display:flex;flex-direction:column;gap:8px;box-shadow:0 20px 50px -20px rgba(0,0,0,.8)}
-@media (min-width:900px){.rg .rg-helper{bottom:80px}}
+.rg .rg-wrap{padding-bottom:110px}
+.rg .rg-bar{position:fixed;left:0;right:0;bottom:0;z-index:58;display:flex;align-items:center;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:rgba(7,18,12,.96);border-top:1px solid rgba(255,255,255,.1);backdrop-filter:blur(12px)}
+.rg .rg-bar-b{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;border:1px solid rgba(255,255,255,.18);color:inherit}
+.rg .rg-bar-b:disabled{opacity:.3}
+.rg .rg-bar-q{flex:none;display:flex;align-items:center;gap:4px;height:46px;padding:0 12px;border-radius:999px;border:1px solid rgba(52,211,153,.5);color:#6ee7b7;font-size:14px;font-weight:700}
+.rg .rg-bar-p{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden;min-width:30px}
+.rg .rg-bar-p i{display:block;height:100%;background:linear-gradient(90deg,#34d399,#a3e635)}
+.rg .rg-bar-n{flex:none;display:flex;align-items:center;gap:6px;height:46px;padding:0 16px;border-radius:999px;background:linear-gradient(135deg,#34d399,#a3e635);color:#06110C;font-weight:800;font-size:14.5px;max-width:52vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rg .rg-bar-n.done{background:rgba(255,255,255,.08);color:inherit;font-weight:600}
+@media (min-width:900px){.rg .rg-bar{left:50%;right:auto;transform:translateX(-50%);bottom:16px;width:min(860px,calc(100% - 32px));border-radius:999px;border:1px solid rgba(255,255,255,.12)}}
+.rg .rg-helper{position:fixed;inset-inline-start:12px;bottom:calc(80px + env(safe-area-inset-bottom));z-index:61;width:min(400px,calc(100vw - 24px));max-height:62vh;overflow:auto;padding:14px;border-radius:20px;background:#0c1a13;border:1px solid rgba(52,211,153,.35);display:flex;flex-direction:column;gap:8px;box-shadow:0 20px 50px -20px rgba(0,0,0,.8)}
+@media (min-width:900px){.rg .rg-helper{bottom:96px;inset-inline-start:calc(50% - 430px)}}
+.rg .rg-status{display:flex;align-items:center;gap:6px;font-size:13px;padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.04)}
+.rg .rg-status.ok{background:rgba(52,211,153,.1);color:#a7f3d0}.rg .rg-status.warn{background:rgba(251,191,36,.1);color:#fde68a}
+.rg .rg-big{font-size:15px}.rg .rg-big b{font-size:30px;font-weight:800;margin-inline-end:6px}
+.rg .rg-go.dis{opacity:.4;pointer-events:none}
+.rg a.rg-go{text-decoration:none}
+.rg .rg-chip i{font-style:normal;font-size:10.5px;opacity:.65;margin-inline-start:2px;padding:1px 5px;border-radius:6px;background:rgba(0,0,0,.18)}
+.rg .rg-more{align-self:flex-start;font-size:12.5px;color:#6ee7b7;padding:2px 4px}
+.rg .rg-fold{border-radius:16px;border:1px solid rgba(255,255,255,.12)}
+.rg .rg-fold>button{width:100%;display:flex;align-items:center;gap:8px;padding:12px 14px;color:inherit;text-align:start}
+.rg .rg-fold>button small{flex:1;font-size:12px;opacity:.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rg .rg-fold.on>button svg{transform:rotate(180deg)}
+.rg .rg-fold-b{padding:0 14px 14px;display:flex;flex-direction:column;gap:10px}
+html.pd-light .rg .rg-bar{background:rgba(255,255,255,.97);border-color:rgba(11,42,28,.12)}
+html.pd-light .rg .rg-bar-b{border-color:rgba(11,42,28,.18)}
+html.pd-light .rg .rg-bar-q{color:#047857;border-color:#34d399}
+html.pd-light .rg .rg-bar-p{background:rgba(11,42,28,.1)}
+html.pd-light .rg .rg-bar-n.done{background:rgba(11,42,28,.06)}
+html.pd-light .rg .rg-status{background:#F8FAFC}html.pd-light .rg .rg-status.ok{background:#ECFDF5;color:#065f46}html.pd-light .rg .rg-status.warn{background:#FFFBEB;color:#92400e}
+html.pd-light .rg .rg-chip i{background:rgba(11,42,28,.08)}
+html.pd-light .rg .rg-more{color:#047857}
+html.pd-light .rg .rg-fold{border-color:rgba(11,42,28,.14);background:#fff}
 .rg .rg-helper-h{display:flex;justify-content:space-between;align-items:center}
 .rg .rg-helper-h button{color:inherit}
 .rg .rg-helper-f{display:flex;gap:6px}.rg .rg-helper-f button{flex:none;width:44px;border-radius:12px;background:#34d399;color:#06110C;display:grid;place-items:center}

@@ -5,6 +5,7 @@ import { REVIEW_TYPES, TYPE_ORDER, FRAMEWORKS, CHOOSER, chooseType, TITLE_TAIL, 
 import { checkQuestion, suggestCriteria, checkCriteria, makePlan, teamTip } from '@/lib/reviewGuide/checks.js';
 import { spellCheck } from '@/lib/reviewGuide/search.js';
 import { Feedback, Explain, Example, Unsure, Field, Seg, CopyBox, ListEditor } from './ui.jsx';
+import { Fold } from './stepsB.jsx';
 
 /* ---------------- 1. بحثك: العنوان والنوع ----------------
    Students arrive with a title (usually approved by the supervisor). The type is read from it; when they do not know the
@@ -53,13 +54,15 @@ export function StepProject({ st, set }) {
       </div>
       {unsure && <TypeHelper st={st} set={set} pick={pick} />}
       {T && (
-        <div className="rg-facts">
-          <div><span>المنهجية</span><b className="w">{T.methodAr}</b></div>
-          <div><span>التقرير حسب</span><b dir="ltr">{T.guide}</b></div>
-          <div><span>تقييم الجودة</span><b>{{ required: 'مطلوب (قوائم JBI)', optional: 'اختياري', none: 'مش مطلوب' }[T.appraisal]}</b></div>
-          <div><span>المدة التقريبية</span><b>{T.months} شهور</b></div>
-          <div><span>شو هو؟</span><b className="w">{T.what}</b></div>
-        </div>
+        <Fold title={`عن ${T.ar}`} sub={`${T.method ? 'JBI · ' : ''}${T.guide}`}>
+          <div className="rg-facts">
+            <div><span>شو هو؟</span><b className="w">{T.what}</b></div>
+            <div><span>المنهجية</span><b className="w">{T.methodAr}</b></div>
+            <div><span>التقرير حسب</span><b dir="ltr">{T.guide}</b></div>
+            <div><span>تقييم الجودة</span><b>{{ required: 'مطلوب (قوائم JBI)', optional: 'اختياري', none: 'مش مطلوب' }[T.appraisal]}</b></div>
+            <div><span>المدة التقريبية</span><b>{T.months} شهور</b></div>
+          </div>
+        </Fold>
       )}
       <div className="rg-row2">
         <Field id="rg-deadline" label="موعد التسليم" type="date" dir="ltr" value={st.deadline} onChange={(v) => set({ deadline: v })} />
@@ -158,8 +161,7 @@ export function StepQuestion({ st, set }) {
           </div>
         </div>
       )}
-      <Example>{fw.q(Object.fromEntries(fw.parts.map((p) => [p.k, p.ex])))}</Example>
-      {st.title && <div className="rg-note">عنوانك: <b dir="ltr">{st.title}</b></div>}
+      {empty && <Example>{fw.q(Object.fromEntries(fw.parts.map((p) => [p.k, p.ex])))}</Example>}
       {st.qFromTitle === fwId && !empty && <Feedback items={[{ lv: 'tip', t: 'عبّيت الخانات من عنوانك. راجعها: أحياناً العنوان بيختصر، والسؤال لازم يكون أوضح.' }]} />}
       {fromTitle && !empty && st.qFromTitle !== fwId && <div className="rg-btns"><button type="button" className="rg-ghost" onClick={() => set({ q: { ...(st.q || {}), [fwId]: { ...fromTitle } }, qFromTitle: fwId })}>عبّي الخانات من عنواني</button></div>}
       {fw.parts.map((p) => (
@@ -207,7 +209,8 @@ export function StepCriteria({ st, set }) {
       <Field id="rg-why" label="ليش هاي السنين؟" value={crit.why} onChange={(x) => setCrit({ why: x })} placeholder="e.g. since the first approval of the drug class in 2013" />
       <Feedback items={fb} />
 
-      <div className="rg-h2">البروتوكول</div>
+      <Fold title="البروتوكول" sub={T.method ? 'قالب JBI' : 'خطة مكتوبة'}>
+      
       <Explain>البروتوكول خطة مكتوبة قبل البحث: الخلفية، السؤال، المعايير، استراتيجية البحث، وطريقة الاستخراج والتحليل. بيثبت إنكم ما غيّرتوا الخطة على قد النتائج.</Explain>
       {T.method
         ? <div className="rg-note">المنهجية: <b>{T.methodAr}</b>. اكتبوا البروتوكول حسب قالب JBI لنوعكم — كل اللي عبّيتوه بالأداة لحد هون هو قلب البروتوكول.</div>
@@ -221,7 +224,9 @@ export function StepCriteria({ st, set }) {
         </>
       )}
 
-      <div className="rg-h2">خطة الوقت</div>
+      </Fold>
+      <Fold title="خطة الوقت" sub={plan ? `${plan.days} يوم للتسليم` : 'حط موعد التسليم بالخطوة الأولى'}>
+
       {!plan && <div className="rg-note">حط موعد التسليم بالخطوة الأولى، والأداة بتوزّع المراحل على الأيام.</div>}
       {plan && (
         <>
@@ -233,7 +238,10 @@ export function StepCriteria({ st, set }) {
           <Feedback items={[plan.check]} />
         </>
       )}
-      <CopyBox label="المعايير جاهزة للنسخ" text={`Inclusion criteria:\n${(crit.inc || []).map((x) => '- ' + x).join('\n')}\n\nExclusion criteria:\n${(crit.exc || []).map((x) => '- ' + x).join('\n')}${crit.from || crit.to ? `\n\nPublication years: ${crit.from || 'inception'}–${crit.to || 'present'}${crit.why ? ` (${crit.why})` : ''}` : ''}`} />
+      </Fold>
+      <Fold title="انسخ المعايير" sub="Inclusion / Exclusion">
+        <CopyBox label="المعايير جاهزة للنسخ" text={`Inclusion criteria:\n${(crit.inc || []).map((x) => '- ' + x).join('\n')}\n\nExclusion criteria:\n${(crit.exc || []).map((x) => '- ' + x).join('\n')}${crit.from || crit.to ? `\n\nPublication years: ${crit.from || 'inception'}–${crit.to || 'present'}${crit.why ? ` (${crit.why})` : ''}` : ''}`} />
+      </Fold>
     </>
   );
 }
