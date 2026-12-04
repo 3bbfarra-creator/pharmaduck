@@ -51,7 +51,7 @@ const PageLoading = () => (
 
 let loading = null;
 /* the shared look of every challenge's «شرح» (public/challenge/notes-blocks.js, 2026-12-04): loaded before a challenge's data */
-const NB_V = '20261204c';
+const NB_V = '20261204d';
 const loadNotes = () => loadScript(`/challenge/notes-blocks.js?v=${NB_V}`);
 const loadScript = (src) => new Promise((resolve, reject) => {
   const s = document.createElement('script');
@@ -62,7 +62,7 @@ const loadScript = (src) => new Promise((resolve, reject) => {
 const loadChallenge = () => {
   if (window.pdGame) return Promise.resolve(window.pdGame);
   if (!loading) {
-    const v = '20261204c';
+    const v = '20261204d';
     // the shared notes format first, then all 3 download at the same time; async=false keeps them running in this order
     loading = loadNotes().then(() => Promise.all(['qbank', 'lessons', 'game'].map((f) => loadScript(`/challenge/${f}.js?v=${v}`))))
       .then(() => window.pdGame)
@@ -125,7 +125,7 @@ let anatLoading = null;
 const loadAnatomy = () => {
   if (window.pdAnat) return Promise.resolve(window.pdAnat);
   if (!anatLoading) {
-    anatLoading = loadNotes().then(() => loadScript('/challenge/anatomy.js?v=20261204c')).then(() => window.pdAnat).catch((e) => { anatLoading = null; throw e; });
+    anatLoading = loadNotes().then(() => loadScript('/challenge/anatomy.js?v=20261204d')).then(() => window.pdAnat).catch((e) => { anatLoading = null; throw e; });
   }
   return anatLoading;
 };
@@ -175,9 +175,9 @@ let botLoading = null;
 const loadBotany = () => {
   if (window.pdBot) return Promise.resolve(window.pdBot);
   if (!botLoading) {
-    botLoading = loadNotes().then(() => loadScript('/challenge/botany-data.js?v=20261204c'))
+    botLoading = loadNotes().then(() => loadScript('/challenge/botany-data.js?v=20261204d'))
       .then(() => loadScript('/challenge/botany-dard.js?v=20261201a'))   // «امتحان دردونة» (2026-11-30)
-      .then(() => loadScript('/challenge/botany.js?v=20261204c'))
+      .then(() => loadScript('/challenge/botany.js?v=20261204d'))
       .then(() => window.pdBot)
       .catch((e) => { botLoading = null; throw e; });
   }
@@ -228,8 +228,8 @@ let resLoading = null;
 const loadResearch = () => {
   if (window.pdRes) return Promise.resolve(window.pdRes);
   if (!resLoading) {
-    resLoading = loadNotes().then(() => loadScript('/challenge/research-data.js?v=20261204c'))
-      .then(() => loadScript('/challenge/research.js?v=20261204c'))
+    resLoading = loadNotes().then(() => loadScript('/challenge/research-data.js?v=20261204d'))
+      .then(() => loadScript('/challenge/research.js?v=20261204d'))
       .then(() => window.pdRes)
       .catch((e) => { resLoading = null; throw e; });
   }
@@ -280,8 +280,8 @@ let micLoading = null;
 const loadMicro = () => {
   if (window.pdMic) return Promise.resolve(window.pdMic);
   if (!micLoading) {
-    micLoading = loadNotes().then(() => loadScript('/challenge/micro-data.js?v=20261204c'))
-      .then(() => loadScript('/challenge/micro.js?v=20261204c'))
+    micLoading = loadNotes().then(() => loadScript('/challenge/micro-data.js?v=20261204d'))
+      .then(() => loadScript('/challenge/micro.js?v=20261204d'))
       .then(() => window.pdMic)
       .catch((e) => { micLoading = null; throw e; });
   }
@@ -332,8 +332,8 @@ let patLoading = null;
 const loadPatho = () => {
   if (window.pdPat) return Promise.resolve(window.pdPat);
   if (!patLoading) {
-    patLoading = loadNotes().then(() => loadScript('/challenge/patho-data.js?v=20261204c'))
-      .then(() => loadScript('/challenge/patho.js?v=20261204c'))
+    patLoading = loadNotes().then(() => loadScript('/challenge/patho-data.js?v=20261204d'))
+      .then(() => loadScript('/challenge/patho.js?v=20261204d'))
       .then(() => window.pdPat)
       .catch((e) => { patLoading = null; throw e; });
   }
@@ -382,7 +382,7 @@ const PathoPage = () => {
    and «تدريبات» games: part 1 = ceutics-data.js + ceutics-lab.js + ceutics.js (window.pdCeu), part 2 = ceutics2-data.js +
    ceutics2-lab.js + ceutics2.js (window.pdCeu2). /pharmaceutics is the chooser (ChemHub), /pharmaceutics/1 and /2 the parts.
    Tabs: ?tab=play (stages), ?tab=quiz (past questions), ?tab=lab (games). Test site only until the owner says publish (SHOW_CEU). */
-const CEU_V = '20261204c';
+const CEU_V = '20261204d';
 const CEU_PARTS = {
   1: { files: ['ceutics-data', 'ceutics-lab', 'ceutics'], g: 'pdCeu', hook: 'pdCeuOnClose', tk: 'pd.ceu.p1' },
   2: { files: ['ceutics2-data', 'ceutics2-lab', 'ceutics2'], g: 'pdCeu2', hook: 'pdCeu2OnClose', tk: 'pd.ceu.p2' }
@@ -443,7 +443,7 @@ const CeuticsPage = ({ part }) => {
    شرح المحاضرات التمانية من شرائح BPHD 4327)، «الأسئلة» (pathophys-qbank.js، 4 مراحل لكل محاضرة وامتحان تجريبي 25 سؤال)،
    و«طبّق معلوماتك» (سبع ألعاب: pathophys-lab.js وبياناتها pathophys-games.js). المحرّك pathophys.js (window.pdPhys).
    ?tab=learn|play|lab ، ?play=ch.level ، ?lesson=ch. مخفيّة عن الموقع المنشور لحد ما تخلص (SHOW_PHYS). */
-const PHYS_V = '20261204c';
+const PHYS_V = '20261204d';
 const PHYS_FILES = ['pathophys-data', 'pathophys-qbank', 'pathophys-games', 'pathophys-lab', 'pathophys'];
 let physLoading = null;
 const loadPhys = () => {
@@ -500,7 +500,7 @@ const PhysPage = () => {
    Each subject waits for its own files: medchem.js may already be there from the other page (it only builds once, see its guard).
    2026-12-01: organic chemistry is two pages, /organic/1 and /organic/2 (organic2-data.js 61 molecules + organic2-quiz.js + organic2-notes.js + organic2-past.js);
    /organic is the chooser between them (OrganicHub). */
-const CHEM_V = '20261204e';
+const CHEM_V = '20261204f';
 const CHEM_FILES = {
   med: ['medchem-data', 'medchem-quiz', 'medchem-notes', 'medchem-past', 'medchem-train'],
   /* 2026-12-02: الكيمياء الطبية (2). medchem2-data.js = 180 drugs with their PubChem 2D drawings (molecules/medchem2/2d) and R/S.

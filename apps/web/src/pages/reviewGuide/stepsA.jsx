@@ -79,7 +79,7 @@ export function StepProject({ st, set }) {
       <Part q="مين معك ولإيمتى؟" lead="موعد التسليم بيخلّي الأداة توزّع المراحل على الأيام، وعدد المجموعة بيخليها توزّع الشغل.">
         <div className="rg-field">
           <span className="rg-field-l">كم طالب بالمجموعة؟</span>
-          <Seg label="كم طالب بالمجموعة" options={[[1, 'لحالي'], [3, '٢–٣'], [5, '٤–٦'], [7, 'أكثر']]} value={st.team || 0} onChange={(v) => set({ team: v })} />
+          <Seg label="كم طالب بالمجموعة" options={[[1, 'لحالي'], [3, '2 أو 3'], [5, '4 لـ 6'], [7, 'أكثر']]} value={st.team || 0} onChange={(v) => set({ team: v })} />
         </div>
         <div className="rg-row2">
           <Field id="rg-deadline" label="موعد التسليم" type="date" dir="ltr" value={st.deadline} onChange={(v) => set({ deadline: v })} />
