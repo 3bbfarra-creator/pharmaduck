@@ -1,8 +1,8 @@
 /* «مساعد مشروع التخرج»: steps 1–3 (بحثك، السؤال، المعايير والبروتوكول) */
 import React, { useEffect, useMemo, useState } from 'react';
-import { Sparkles, Loader2 } from 'lucide-react';
+import { Sparkles, Loader2, Users } from 'lucide-react';
 import { REVIEW_TYPES, TYPE_ORDER, FRAMEWORKS, CHOOSER, chooseType, TITLE_TAIL, parseTitle, METHODS, methodOf } from '@/lib/reviewGuide/types.js';
-import { checkQuestion, suggestCriteria, checkCriteria, makePlan, teamTip } from '@/lib/reviewGuide/checks.js';
+import { checkQuestion, suggestCriteria, checkCriteria, makePlan, teamTip, teamOf } from '@/lib/reviewGuide/checks.js';
 import { spellCheck } from '@/lib/reviewGuide/search.js';
 import { Feedback, Explain, Example, Unsure, Field, Seg, CopyBox, ListEditor, Parts, Part } from './ui.jsx';
 
@@ -33,7 +33,7 @@ export function StepProject({ st, set }) {
     if (parsed && parsed.type && st.type && parsed.type !== st.type && st.typeFrom === 'pick') fbType.push({ lv: 'warn', t: `عنوانك بيحكي «${REVIEW_TYPES[parsed.type].en}» بس اخترت ${REVIEW_TYPES[st.type].ar}. لازم الاثنين يتطابقوا — تأكد من مشرفك وعدّل واحد منهم.` });
   }
   if (st.deadline) { const p = makePlan(st.deadline, st.type || 'sr'); if (p) fbTeam.push(p.check); }
-  const tt = teamTip(st.team, st.type || 'sr');
+  const tt = teamTip(teamOf(st), st.type || 'sr');
   if (tt) fbTeam.push(tt);
   const MO = T ? methodOf(st) : null;
   return (
@@ -102,16 +102,13 @@ export function StepProject({ st, set }) {
           </div>
         </Part>
       )}
-      <Part q="مين معك ولإيمتى؟" lead="موعد التسليم بيخلّي الأداة توزّع المراحل على الأيام، وعدد المجموعة بيخليها توزّع الشغل.">
-        <div className="rg-field">
-          <span className="rg-field-l">كم طالب بالمجموعة؟</span>
-          <Seg label="كم طالب بالمجموعة" options={[[1, 'لحالي'], [3, '2 أو 3'], [5, '4 لـ 6'], [7, 'أكثر']]} value={st.team || 0} onChange={(v) => set({ team: v })} />
-        </div>
+      <Part q="إيمتى التسليم؟" lead="الموعد بيخلّي الأداة توزّع المراحل على الأيام. شغّالين كمجموعة؟ ابعتوا الرابط من «المجموعة»، وكل واحد بيدخل عليه بينضاف.">
         <div className="rg-row2">
           <Field id="rg-deadline" label="موعد التسليم" type="date" dir="ltr" value={st.deadline} onChange={(v) => set({ deadline: v })} />
           <Field id="rg-sup" label="اسم المشرف (اختياري)" dir="auto" value={st.supervisor} onChange={(v) => set({ supervisor: v })} />
         </div>
         <Feedback items={fbTeam} />
+        <button type="button" className="rg-mini" onClick={() => set({ view: 'group' })}><Users size={14} aria-hidden="true" /> ادعي زملاءك للمجموعة</button>
       </Part>
     </Parts>
   );

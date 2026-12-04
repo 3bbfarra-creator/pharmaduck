@@ -10,7 +10,7 @@ import { TOOLS } from '@/lib/reviewGuide/appraisal.js';
 import { StepProject, StepQuestion, StepCriteria } from './reviewGuide/stepsA.jsx';
 import { StepSearch, StepScreen } from './reviewGuide/stepsB.jsx';
 import { StepAppraise, StepSynth, StepWrite, projectFile } from './reviewGuide/stepsC.jsx';
-import { MapView, GroupView, FileView, STAGES } from './reviewGuide/home.jsx';
+import { MapView, GroupView, FileView, STAGES, joinedRows } from './reviewGuide/home.jsx';
 import { downloadText } from '@/lib/reviewGuide/prisma.js';
 import { PartCtx } from './reviewGuide/ui.jsx';
 import { useGroupSync, LOCAL } from '@/lib/reviewGuide/group.js';
@@ -85,7 +85,13 @@ export default function ReviewGuidePage() {
   const show = (v) => { set({ view: v }); setAsk(false); up(); };
   const needType = i >= 1 && !st.type;
   // nothing written yet: the map shows only the start, not an empty project card
-  const fresh = !String(st.title || '').trim() && !st.type && !st.deadline && !(st.team > 1) && !(sync && sync.group);
+  const fresh = !String(st.title || '').trim() && !st.type && !st.deadline && !(st.team > 1) && !(st.members || []).length && !(sync && sync.group);
+  // everyone who opened the invite link goes on the group board by name (no group size to pick)
+  const joinedKey = JSON.stringify((sync.group && sync.group.members) || []);
+  useEffect(() => {
+    const rows = joinedRows(st, sync.group && sync.group.members);
+    if (rows) set({ members: rows });
+  }, [joinedKey, (st.members || []).length]); // eslint-disable-line react-hooks/exhaustive-deps
   // the tool is a screen of its own: no site footer under it
   useEffect(() => { document.body.classList.add('rg-noft'); return () => document.body.classList.remove('rg-noft'); }, []);
   const stage = STAGES.findIndex((g) => g.steps.includes(S.id));

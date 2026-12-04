@@ -3,6 +3,7 @@
 import { REVIEW_TYPES, FRAMEWORKS, TITLE_TAIL, DESIGNS, methodOf } from './types.js';
 import { TOOLS } from './appraisal.js';
 import { DATABASES } from './search.js';
+import { teamOf } from './checks.js';
 
 /* ---------------- data extraction: the columns of the sheet, per type ---------------- */
 const BASE = ['Study ID (first author, year)', 'Country', 'Study design', 'Setting'];
@@ -119,8 +120,8 @@ export function methodsDraft(st) {
   const usedTools = [...new Set((st.studies || []).map((x) => x.tool).filter((k) => TOOLS[k]))];
   const toolKeys = usedTools.length ? usedTools : [...new Set(fwDesigns.map((d) => MO.tool(d)).filter((k) => TOOLS[k]))];
   const tool = toolKeys.length ? listEn(toolKeys.map((k) => `the ${TOOLS[k].full} (${TOOLS[k].name})`)) : '[appraisal tool]';
-  const n = T.reviewers > 1 || (st.team || 0) > 1 ? 'Two reviewers' : 'One reviewer';
-  const third = (st.team || 0) >= 3 ? ' or by consultation with a third reviewer' : T.reviewers > 1 ? ' or by a third reviewer' : '';
+  const n = T.reviewers > 1 || teamOf(st) > 1 ? 'Two reviewers' : 'One reviewer';
+  const third = teamOf(st) >= 3 ? ' or by consultation with a third reviewer' : T.reviewers > 1 ? ' or by a third reviewer' : '';
   const p = [];
   const reg = T.reg && (!T.regOptional || String(st.regId || '').trim())
     ? ` The protocol was registered in ${String(st.regId || '').trim().startsWith('http') ? 'the Open Science Framework' : T.reg} (${B(st.regId, 'registration number')}).`

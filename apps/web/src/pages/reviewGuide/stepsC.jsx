@@ -4,7 +4,7 @@ import { Download, Plus, X, Shuffle, ChevronDown } from 'lucide-react';
 import { REVIEW_TYPES, FRAMEWORKS, DESIGNS, TITLE_TAIL, methodOf } from '@/lib/reviewGuide/types.js';
 import { TOOLS, tone } from '@/lib/reviewGuide/appraisal.js';
 import { EXTRACT, extractionCsv, SYNTHESIS, methodsDraft, defenseQuestions, writingPlan, teamRoles, sections } from '@/lib/reviewGuide/writing.js';
-import { prismaMath, teamTip } from '@/lib/reviewGuide/checks.js';
+import { prismaMath, teamTip, teamOf } from '@/lib/reviewGuide/checks.js';
 import { buildSearch, DATABASES } from '@/lib/reviewGuide/search.js';
 import { downloadText } from '@/lib/reviewGuide/prisma.js';
 import { conceptsFor } from './stepsB.jsx';
@@ -46,7 +46,7 @@ export function StepAppraise({ st, set }) {
       <Part q="جدول الاستخراج" lead="من كل دراسة مشمولة بتنقل نفس المعلومات لنفس الجدول، عشان تقدر تقارن. جرّبه على دراستين أو تلاتة أول، وعدّله إذا لزم.">
       <div className="rg-cols">{cols.map((c) => <span key={c} dir="ltr">{c}</span>)}</div>
       <div className="rg-btns"><button type="button" className="rg-go" onClick={() => downloadText(extractionCsv(cols), 'data-extraction-form.csv', 'text/csv;charset=utf-8')}><Download size={16} aria-hidden="true" /> نزّل جدول الاستخراج (Excel)</button></div>
-      <Feedback items={[teamTip(st.team || 2, type, 'extract')].filter(Boolean)} />
+      <Feedback items={[teamTip(teamOf(st) || 2, type, 'extract')].filter(Boolean)} />
       </Part>
       <Part q="أداة تقييم الجودة" lead="كل تصميم دراسة إله أداة بتسأل عن طريقة الدراسة وبتطلع حكم. الحكم ما بيعني تشيل الدراسة — بيعني تاخد نتائجها بحذر.">
       {T.appraisal === 'none' && <Feedback items={[{ lv: 'tip', t: 'المراجعة السردية ما بتحتاج تقييم جودة رسمي — بس اعتمد على مصادر موثوقة وحديثة.' }]} />}
@@ -173,7 +173,7 @@ export function StepWrite({ st, set }) {
   const m = prismaMath(st.prisma || {});
   const list = sections(st, m);
   const plan = writingPlan(st);
-  const roles = teamRoles(st.team);
+  const roles = teamRoles(teamOf(st));
   const done = st.writeDone || {};
   const [open, setOpen] = useState(null);
   const qs = defenseQuestions(type, st);

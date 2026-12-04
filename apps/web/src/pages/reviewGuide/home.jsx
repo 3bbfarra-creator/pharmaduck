@@ -6,9 +6,9 @@
    for now it is kept on this device (sharing it between the group's devices comes with accounts). */
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Check, ArrowLeft, Download, Copy, Users, Share2, Loader2, LogOut, RefreshCw, CloudOff, ChevronLeft } from 'lucide-react';
+import { Check, ArrowLeft, Download, Copy, Users, Share2, Loader2, LogOut, RefreshCw, CloudOff, ChevronLeft, Plus, X } from 'lucide-react';
 import { REVIEW_TYPES, FRAMEWORKS, METHODS, methodOf, parseTitle } from '@/lib/reviewGuide/types.js';
-import { prismaMath } from '@/lib/reviewGuide/checks.js';
+import { prismaMath, teamOf } from '@/lib/reviewGuide/checks.js';
 import { teamRoles, sections, SYNTHESIS } from '@/lib/reviewGuide/writing.js';
 import { downloadText } from '@/lib/reviewGuide/prisma.js';
 import { projectFile } from './stepsC.jsx';
@@ -106,7 +106,7 @@ export function MapView({ st, set, steps, open, openGroup, openFile, sync, fresh
             <div className="rg-chips-s">
               {T && <span className="on">{T.ar}</span>}
               {T && <span>{methodOf(st).M.name}</span>}
-              {st.team > 1 && <span>{st.team >= 7 ? 'أكثر من 6' : st.team >= 4 ? '4 لـ 6' : '2 أو 3'} طلاب</span>}
+              {teamOf(st) > 1 && <span>{teamOf(st)} طلاب</span>}
             </div>
           </div>
           <button type="button" className="rg-ring" style={{ '--p': `${pct}%` }} onClick={() => open(0, 3)} aria-label={days == null ? 'حط موعد التسليم' : `باقي ${days} يوم للتسليم`}>
@@ -189,15 +189,31 @@ export function MapView({ st, set, steps, open, openGroup, openFile, sync, fresh
   );
 }
 
-/* the group: one row per student (name, which step, how it is going), suggested roles, and the checks before moving on */
-const TEAM_N = { 1: 1, 3: 3, 5: 5, 7: 6 };
+/* the group: one row per student (name, which step, how it is going), suggested roles, and the checks before moving on.
+   2026-12-04 (owner): no group size to pick. Whoever opens the invite link is added to the board on their own
+   (joinedRows), and a student without an account can be added by hand; rows can be removed except joined ones. */
 const STATUS = ['جاي', 'شغّال', 'خلص'];
 const ROLE_STEP = [7, 3, 5, 6, 7, 7];   // intro→write, search, results→appraise, discussion→synth, references→write, final read→write
 export function membersOf(st) {
-  const n = TEAM_N[st.team] || 0;
-  const list = (st.members || []).slice(0, n);
-  while (list.length < n) list.push({ name: '', step: null, status: 0, role: '' });
-  return list;
+  return Array.isArray(st.members) ? st.members : [];
+}
+/* the board with every student who joined the shared project: a joined name missing from the board fills the first
+   empty row or is added at the end; a name twice on the board (two devices added it at once) is kept once.
+   Returns null when nothing changes. */
+export function joinedRows(st, joined) {
+  const cur = membersOf(st);
+  const seen = new Set();
+  let rows = cur.filter((m) => { const n = String(m.name || '').trim(); if (!n) return true; if (seen.has(n)) return false; seen.add(n); return true; });
+  let changed = rows.length !== cur.length;
+  (joined || []).forEach((name) => {
+    const n = String(name || '').trim();
+    if (!n || seen.has(n)) return;
+    seen.add(n); changed = true;
+    const k = rows.findIndex((m) => !String(m.name || '').trim());
+    if (k >= 0) rows = rows.map((m, i) => (i === k ? { ...m, name: n } : m));
+    else rows = [...rows, { name: n, step: null, status: 0, role: '' }];
+  });
+  return changed ? rows : null;
 }
 const CHECKS = {
   project: ['المشرف وافق على العنوان والنوع', 'كلكم متفقين على المنهجية', 'في موعد تسليم واضح'],
@@ -213,7 +229,9 @@ export function GroupView({ st, set, steps, open, sync, acct, joinCode, replace 
   const members = membersOf(st);
   const [stage, setStage] = useState(Math.min(st.step || 0, steps.length - 1));
   const setM = (i, p) => set({ members: members.map((x, j) => (j === i ? { ...x, ...p } : x)) });
-  const roles = teamRoles(st.team);
+  const roles = teamRoles(teamOf(st));
+  const joined = (sync && sync.group && sync.group.members) || [];
+  const addRow = () => set({ members: [...members, { name: '', step: null, status: 0, role: '' }] });
   const checks = (st.checks || {})[steps[stage].id] || {};
   const list = CHECKS[steps[stage].id] || [];
   const T = st.type && REVIEW_TYPES[st.type];
@@ -224,11 +242,10 @@ export function GroupView({ st, set, steps, open, sync, acct, joinCode, replace 
         {(T || members.length > 1) && <span>{[T && T.ar, members.length > 1 && `${members.length} طلاب`].filter(Boolean).join(' · ')}</span>}
       </div>
       <GroupShare st={st} sync={sync} acct={acct} joinCode={joinCode} replace={replace} />
-      {members.length < 2 ? (
+      {members.length === 0 ? (
         <div className="rg-part">
-          <div className="rg-lead">شغّالين كمجموعة؟ اختار عددكم والأداة بتوزّع الشغل بينكم.</div>
-          <Seg label="كم طالب بالمجموعة" options={[[1, 'لحالي'], [3, '2 أو 3'], [5, '4 لـ 6'], [7, 'أكثر']]} value={st.team || 0} onChange={(v) => set({ team: v })} />
-          {st.team === 1 && <div className="rg-dim">لحالك؟ الخريطة بتكفيك — بس اسأل مشرفك مين بيفرز معك (الفرز بيحتاج شخصين).</div>}
+          <div className="rg-lead">{joined.length ? 'لحظة، بنزّل أسماء اللي انضموا…' : 'ابعتوا رابط المجموعة لزملائكم: كل واحد بيدخل عليه بينضاف هون لحاله. زميلكم ما عنده حساب؟ زيدوه بإيدكم.'}</div>
+          <button type="button" className="rg-mini" onClick={addRow}><Plus size={14} aria-hidden="true" /> زيد زميل بإيدك</button>
         </div>
       ) : (
         <>
@@ -245,17 +262,13 @@ export function GroupView({ st, set, steps, open, sync, acct, joinCode, replace 
                   {x.role && <small>{x.role}</small>}
                 </div>
                 <button type="button" className={`rg-st s${x.status || 0}`} onClick={() => setM(i, { status: ((x.status || 0) + 1) % 3 })} aria-label={`الحالة: ${STATUS[x.status || 0]} — اضغط لتغيّرها`}>{STATUS[x.status || 0]}</button>
+                {!joined.includes(String(x.name || '').trim()) && (
+                  <button type="button" className="rg-ic rg-mem-x" aria-label={`شيل ${x.name || `الطالب ${i + 1}`}`} onClick={() => set({ members: members.filter((_, j) => j !== i) })}><X size={16} aria-hidden="true" /></button>
+                )}
               </div>
             ))}
           </div>
-          {(() => {
-            // students who joined the shared project but are not on the board yet
-            const have = members.map((x) => String(x.name || '').trim());
-            const missing = ((sync && sync.group && sync.group.members) || []).filter((n) => !have.includes(n));
-            const free = members.map((x, i) => (String(x.name || '').trim() ? -1 : i)).filter((i) => i >= 0);
-            if (!missing.length || !free.length) return null;
-            return <button type="button" className="rg-mini" onClick={() => set({ members: members.map((x, i) => (free.indexOf(i) >= 0 && free.indexOf(i) < missing.length ? { ...x, name: missing[free.indexOf(i)] } : x)) })}>حط أسماء اللي انضموا ({missing.length})</button>;
-          })()}
+          <button type="button" className="rg-mini" onClick={addRow}><Plus size={14} aria-hidden="true" /> زيد زميل بإيدك</button>
           {roles && <button type="button" className="rg-mini" onClick={() => set({ members: members.map((x, i) => (roles[i] ? { ...x, role: `${roles[i][0]} — ${roles[i][1]}`, step: x.step == null ? ROLE_STEP[i] : x.step } : x)) })}><Users size={14} aria-hidden="true" /> اقترح توزيع الأدوار</button>}
         </>
       )}
@@ -297,7 +310,7 @@ function GroupShare({ st, sync, acct, joinCode, replace }) {
   if (!groupsAvailable) return null;
   const g = sync && sync.group;
   const mine = String(st.title || '').trim() || st.type;
-  const ERR = { code: 'الكود مش صحيح — تأكد منه من زميلك.', full: 'المجموعة مليانة (8 طلاب).', slow: 'محاولات كتير — جرّب بعد شوي.', net: 'ما في نت — جرّب كمان مرة.', auth: 'لازم تدخل على حسابك أول.' };
+  const ERR = { code: 'الكود مش صحيح — تأكد منه من زميلك.', full: 'المجموعة وصلت الحد (30 طالب).', slow: 'محاولات كتير — جرّب بعد شوي.', net: 'ما في نت — جرّب كمان مرة.', auth: 'لازم تدخل على حسابك أول.' };
   const run = async (what, fn) => { setBusy(what); setErr(''); try { await fn(); } catch (e) { setErr(ERR[e.code] || 'صار خطأ — جرّب كمان مرة.'); } finally { setBusy(''); } };
 
   if (!acct) {

@@ -3,7 +3,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Sparkles, Loader2, ExternalLink, Download, Search, ChevronDown } from 'lucide-react';
 import { REVIEW_TYPES, FRAMEWORKS } from '@/lib/reviewGuide/types.js';
 import { buildSearch, DATABASES, DESIGN_FILTERS, pubmedCount, countVerdict, checkConcepts, pubmedLink, searchSeeds, findTerms, moreTerms, termCount, variantsOf, spellCheck, dbLink, europeCount } from '@/lib/reviewGuide/search.js';
-import { prismaMath, PRISMA_FIELDS, teamTip } from '@/lib/reviewGuide/checks.js';
+import { prismaMath, PRISMA_FIELDS, teamTip, teamOf } from '@/lib/reviewGuide/checks.js';
 import { prismaSvg, downloadSvgAsPng, downloadText } from '@/lib/reviewGuide/prisma.js';
 import { Feedback, Explain, Unsure, Field, CopyBox, Chips, Parts, Part } from './ui.jsx';
 
@@ -313,7 +313,7 @@ export function StepScreen({ st, set }) {
         {T.flow === null && <Feedback items={[{ lv: 'tip', t: 'المراجعة السردية ما بتحتاج PRISMA. إذا مشرفك طالب رسمة توضح كيف اخترت المصادر، عبّي الأرقام وبتطلع.' }]} />}
         <div className="rg-calc">من البحث: {m.dbs.length ? m.dbs.map((d) => `${DATABASES[d.name] ? DATABASES[d.name].name : d.name} (${d.n})`).join(' + ') : 'لسا ما سجّلت أرقام بخطوة البحث'} = <b>{m.identified}</b></div>
         <div className="rg-nums">{PRISMA_FIELDS.slice(0, 3).map((f) => <NumIn key={f.k} f={f} p={p} setP={setP} />)}</div>
-        <Feedback items={[teamTip(st.team, type, 'screen')].filter(Boolean)} />
+        <Feedback items={[teamTip(teamOf(st), type, 'screen')].filter(Boolean)} />
       </Part>
       <Part q="فرز العنوان والملخص" lead="اقرأ كل عنوان وملخص واسأل: الفئة صح؟ الفكرة صح؟ نوع الدراسة مقبول؟ إذا وحدة «لأ» ← استبعاد.">
         <div className="rg-calc">بدك تفرز عنوانه وملخصه: <b>{m.screened}</b></div>
