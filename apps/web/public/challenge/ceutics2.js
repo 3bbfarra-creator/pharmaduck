@@ -426,7 +426,8 @@
   /* ---------- «تدريبات» tab: the games in ceutics-lab.js ---------- */
   const LAB = window.PD_CEU2_LAB;
   const labPanel = () => (LAB ? '<div id="pdqLab"></div>' : '<p class="pdq-note">التدريبات ما انحمّلت، جرّب تحدّث الصفحة.</p>');
-  function mountLab() { const el = root.querySelector('#pdqLab'); if (el && LAB) LAB.mount(el, { esc, lt, sound: () => sound }); }
+  let formOpen = null;   // a «🧊 شوفه 3D» button in a chapter opens «تدريبات» on that model (ceutics-forms.js)
+  function mountLab() { const el = root.querySelector('#pdqLab'); if (el && LAB) LAB.mount(el, { esc, lt, sound: () => sound, form: formOpen, lesson: (ch) => renderLesson('ceu2', ch) }); formOpen = null; }
 
   function renderHome(t) {
     view = 'home'; if (t) tab = t;
@@ -470,6 +471,7 @@
     <div class="pdq-wrap"><article class="pdq-lesson" dir="rtl">
       <div><span class="pdq-chip pdq-lchip">${ic} ${COURSES[c].t} · <span dir="ltr">${esc(en)}</span></span></div>
       <p class="pdq-lsum" data-noi18n>${NB.tx(L.sum)}</p>
+      ${window.pdForms ? window.pdForms.chips(c, ch) : ''}
       ${toc}
       ${secs}
       ${L.tip ? `<div class="pdq-ltip"><b>💡 حيلة حفظ</b><span data-noi18n>${NB.tx(L.tip)}</span></div>` : ''}
@@ -804,6 +806,7 @@
     if (t.dataset.course) return renderHome('play');
     if (t.dataset.play) { const [c, ch, l] = t.dataset.play.split('|'); cur.c = c; return startBattle(c, ch, +l); }
     if (t.dataset.sec) { const el = document.getElementById(`pdqSec${t.dataset.sec}`); el && el.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
+    if (t.dataset.form) { formOpen = t.dataset.form; return renderHome('lab'); }
     if (t.dataset.lesson) { const [c, ch, sec] = t.dataset.lesson.split('|'); return renderLesson(c, ch, +sec || 0); }
     if (t.dataset.opt != null) return answerBattle(+t.dataset.opt);
     if (t.dataset.xopt != null) return examPick(+t.dataset.xopt);
