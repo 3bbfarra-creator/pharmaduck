@@ -382,7 +382,7 @@ const PathoPage = () => {
    and «تدريبات» games: part 1 = ceutics-data.js + ceutics-lab.js + ceutics.js (window.pdCeu), part 2 = ceutics2-data.js +
    ceutics2-lab.js + ceutics2.js (window.pdCeu2). /pharmaceutics is the chooser (ChemHub), /pharmaceutics/1 and /2 the parts.
    Tabs: ?tab=play (stages), ?tab=quiz (past questions), ?tab=lab (games). Test site only until the owner says publish (SHOW_CEU). */
-const CEU_V = '20261203c';
+const CEU_V = '20261204c';
 const CEU_PARTS = {
   1: { files: ['ceutics-data', 'ceutics-lab', 'ceutics'], g: 'pdCeu', hook: 'pdCeuOnClose', tk: 'pd.ceu.p1' },
   2: { files: ['ceutics2-data', 'ceutics2-lab', 'ceutics2'], g: 'pdCeu2', hook: 'pdCeu2OnClose', tk: 'pd.ceu.p2' }
@@ -392,7 +392,7 @@ const loadCeutics = (part) => {
   const cfg = CEU_PARTS[part];
   if (window[cfg.g]) return Promise.resolve(window[cfg.g]);
   if (!ceuLoading[part]) {
-    ceuLoading[part] = cfg.files.reduce((pr, f) => pr.then(() => loadScript(`/challenge/${f}.js?v=${CEU_V}`)), Promise.resolve())
+    ceuLoading[part] = cfg.files.reduce((pr, f) => pr.then(() => loadScript(`/challenge/${f}.js?v=${CEU_V}`)), loadNotes())
       .then(() => window[cfg.g])
       .catch((e) => { ceuLoading[part] = null; throw e; });
   }
