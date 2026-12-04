@@ -175,9 +175,9 @@ let botLoading = null;
 const loadBotany = () => {
   if (window.pdBot) return Promise.resolve(window.pdBot);
   if (!botLoading) {
-    botLoading = loadScript('/challenge/botany-data.js?v=20261126b')
+    botLoading = loadNotes().then(() => loadScript('/challenge/botany-data.js?v=20261204c'))
       .then(() => loadScript('/challenge/botany-dard.js?v=20261201a'))   // «امتحان دردونة» (2026-11-30)
-      .then(() => loadScript('/challenge/botany.js?v=20261201a'))
+      .then(() => loadScript('/challenge/botany.js?v=20261204c'))
       .then(() => window.pdBot)
       .catch((e) => { botLoading = null; throw e; });
   }
