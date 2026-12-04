@@ -61,7 +61,7 @@ export function suggestCriteria(type, fwId, v, kind) {
   const fw = FRAMEWORKS[fwId];
   const inc = [], exc = [];
   if (!fw) return { inc, exc };
-  const P = v.P || v.S || v.Pop, I = v.I || v.E, C = v.C, O = v.O;
+  const P = v.P || v.S || v.Pop, I = v.I || v.E, C = fwId === 'pico' ? v.C : '', O = fwId === 'pico' || fwId === 'peo' ? v.O : '';
   if (P) inc.push(`Population: ${P}`);
   if (fwId === 'pico' && I) inc.push(`Intervention: ${I}`);
   if (fwId === 'peo' && I) inc.push(`Exposure: ${I}`);
@@ -188,4 +188,22 @@ export function makePlan(deadline, type) {
   else if (days < need * 0.5) { lv = 'bad'; msg = `${days} يوم قليل كثير لـ ${REVIEW_TYPES[type] ? REVIEW_TYPES[type].ar : 'هالنوع'}. فكّر بمراجعة سريعة أو ضيّق السؤال.`; }
   else if (days < need) { lv = 'warn'; msg = `${days} يوم — ضيقة شوي. اشتغل على الفرز والاستخراج بالتوازي مع زميلك.`; }
   return { days, rows, check: { lv, t: msg } };
+}
+
+/* how a team of N splits the work (projects here are 4–6 students) */
+export function teamTip(team, type, where) {
+  const T = REVIEW_TYPES[type] || REVIEW_TYPES.sr;
+  const n = Number(team) || 0;
+  if (!n) return null;
+  if (n === 1) return T.reviewers > 1 ? { lv: 'warn', t: `${T.ar} بتحتاج شخص تاني يفرز معك بشكل مستقل. اطلب من زميل أو المشرف يراجع جزء من الدراسات، واذكر هاد بالـ methods.` } : null;
+  if (where === 'screen') {
+    if (n >= 4) return { lv: 'tip', t: `فريقكم ${n >= 7 ? 'أكثر من ٦' : '٤–٦'}: قسّموا النتائج على أزواج — كل زوج بيفرز جزء، وكل سجل بيقرأه اثنين لحالهم (Rayyan بيخفي القرارات)، وواحد من الفريق بيحسم الخلافات. هيك الفرز بيخلص أسرع بكثير.` };
+    return { lv: 'tip', t: 'اثنين بيفرزوا كل سجل لحالهم، والتالت (أو المشرف) بيحسم الخلاف.' };
+  }
+  if (where === 'extract') {
+    if (n >= 4) return { lv: 'tip', t: 'وزّعوا الدراسات: كل واحد بيستخرج وبيقيّم مجموعة، وزميله بيراجعها. جرّبوا النموذج سوا على دراستين أول، عشان الكل يعبّي بنفس الطريقة.' };
+    return { lv: 'tip', t: 'واحد بيستخرج والتاني بيراجع، أو الاثنين لحالهم وبتقارنوا.' };
+  }
+  if (n >= 4) return { lv: 'ok', t: 'فريق كبير ممتاز للمراجعات: في ناس كفاية للفرز المزدوج، وواحد يحسم الخلافات، ونقدر نوزّع الكتابة على الفصول.' };
+  return null;
 }

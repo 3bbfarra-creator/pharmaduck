@@ -32,7 +32,9 @@ function get(url, as = 'json') {
 export async function pubmedCount(query) {
   const j = await get(`${EUTILS}esearch.fcgi?db=pubmed&retmode=json&retmax=0&term=${encodeURIComponent(query)}`);
   const r = j.esearchresult || {};
-  return { count: Number(r.count || 0), translation: r.querytranslation || '', errors: (r.errorlist && r.errorlist.phrasesnotfound) || [] };
+  const missing = [].concat((r.errorlist && r.errorlist.phrasesnotfound) || [], (r.warninglist && r.warninglist.quotedphrasesnotfound) || [])
+    .map((x) => String(x).replace(/"/g, '').trim()).filter(Boolean);
+  return { count: Number(r.count || 0), translation: r.querytranslation || '', errors: [...new Set(missing)] };
 }
 
 /* a term -> its MeSH heading and the heading's entry terms (synonyms PubMed itself lists) */
@@ -66,14 +68,97 @@ export async function spellCheck(text) {
   return fixed;
 }
 
-/* what goes into the search from a question part: «adults with type 2 diabetes» is searched as «type 2 diabetes»,
-   because abstracts rarely say the whole phrase; the population detail is checked at screening */
-export function searchSeed(text) {
-  let t = String(text || '').trim();
-  t = t.replace(/^(the\s+)?(adult|patient|people|person|individual|child|children|women|men|older adult|elderly|pregnant women|participant)s?\s+(with|who have|having|on|receiving|taking)\s+/i, '');
-  t = t.replace(/^(the\s+)?(use|effect|effects|impact|role) of\s+/i, '');
-  t = t.replace(/^(long-term|short-term|chronic)\s+/i, (m) => m);   // kept: it changes the meaning
-  return t.trim();
+/* abbreviations students write in titles, and how papers spell them out (both go into the search) */
+export const ABBR = {
+  ddi: ['drug-drug interaction*', 'drug interaction*'], ddis: ['drug-drug interaction*', 'drug interaction*'],
+  adr: ['adverse drug reaction*'], adrs: ['adverse drug reaction*'], ade: ['adverse drug event*'], ades: ['adverse drug event*'],
+  pim: ['potentially inappropriate medication*'], pims: ['potentially inappropriate medication*'],
+  drp: ['drug-related problem*'], drps: ['drug-related problem*'], mrp: ['medication-related problem*'], mrps: ['medication-related problem*'],
+  amr: ['antimicrobial resistance', 'antibiotic resistance'], ams: ['antimicrobial stewardship'],
+  otc: ['over-the-counter', 'nonprescription'], mtm: ['medication therapy management'],
+  ppi: ['proton pump inhibitor*'], ppis: ['proton pump inhibitor*'], nsaid: ['anti-inflammatory agent*', 'NSAID*'], nsaids: ['anti-inflammatory agent*', 'NSAID*'],
+  t2dm: ['type 2 diabetes'], t1dm: ['type 1 diabetes'], htn: ['hypertension'], ckd: ['chronic kidney disease'],
+  copd: ['chronic obstructive pulmonary disease'], hf: ['heart failure'], af: ['atrial fibrillation'],
+  icu: ['intensive care unit*'], ed: ['emergency department*'], cdss: ['clinical decision support'],
+  ehr: ['electronic health record*'], cpoe: ['computerized physician order entry', 'computerised provider order entry'],
+  lmic: ['low- and middle-income countr*'], lmics: ['low- and middle-income countr*'], qol: ['quality of life'],
+  kap: ['knowledge', 'attitude*', 'practice*'], tdm: ['therapeutic drug monitoring']
+};
+/* the usual ways papers name the same group of people */
+export const PEOPLE = [
+  [/^(older adult|elderly|aged|geriatric|senior|older people|older person)/i, ['older adult*', 'elderly', 'aged', 'geriatric*', 'older people', 'senior*']],
+  [/^(child|children|pediatric|paediatric|kid)/i, ['child*', 'pediatric*', 'paediatric*']],
+  [/^(adolescen|teen|youth)/i, ['adolescen*', 'teen*', 'youth']],
+  [/^(pregnan)/i, ['pregnan*', 'antenatal', 'prenatal']],
+  [/^(university student|college student|undergraduate)/i, ['university student*', 'college student*', 'undergraduate*']],
+  [/^(community pharmacist)/i, ['community pharmacist*', 'community pharmacy', 'retail pharmac*']],
+  [/^(pharmacist)/i, ['pharmacist*', 'pharmacy staff']],
+  [/^(nurse)/i, ['nurse*', 'nursing staff']],
+  [/^(physician|doctor)/i, ['physician*', 'doctor*', 'general practitioner*']],
+  [/^(healthcare (professional|worker|provider))/i, ['healthcare professional*', 'health care worker*', 'healthcare provider*']]
+];
+
+// only a bare «interventions to …»: «pharmacist-led interventions to …» names who delivers them, so it stays
+const GENERIC = /^(?:the\s+)?(?:interventions?|strategies|strategy|approaches|approach|programs?|programmes?|methods?|measures?|efforts?|tools?|services?)\s+(?:to|for|that|aimed at|aiming to)\s+(?:reduce|reducing|prevent|preventing|improve|improving|manage|managing|increase|increasing|decrease|decreasing|minimi[sz]e|minimi[sz]ing|optimi[sz]e|optimi[sz]ing|address|addressing|detect|detecting|identify|identifying)\s+/i;
+
+/* what goes into the search from a question part, as a list of terms:
+   «adults with type 2 diabetes» -> «type 2 diabetes» (abstracts rarely say the whole phrase; the age is checked at screening)
+   «interventions to reduce DDIs» -> «drug-drug interaction*», «drug interaction*», «DDI*» (the generic «interventions to
+   reduce» is left to screening, and the abbreviation is spelled out) */
+export function searchSeeds(text) {
+  let t = String(text || '').trim().replace(/[–—]/g, '-');
+  if (!t || /[؀-ۿ]/.test(t)) return [];
+  t = t.replace(/^(?:the\s+)?(?:adult|patient|people|person|individual|child|children|women|men|older adult|elderly|pregnant women|participant)s?\s+(?:with|who have|having|on|receiving|taking)\s+/i, '');
+  t = t.replace(/^(?:the\s+)?(?:use|effects?|impact|role|efficacy|effectiveness|safety) of\s+/i, '');
+  t = t.replace(GENERIC, '');
+  const out = [];
+  const words = t.split(/\s+/);
+  const ab = words.map((w) => w.replace(/[^a-z0-9]/gi, '').toLowerCase()).find((w) => ABBR[w]);
+  if (ab) {
+    const rest = words.filter((w) => w.replace(/[^a-z0-9]/gi, '').toLowerCase() !== ab).join(' ').trim();
+    ABBR[ab].forEach((full) => out.push(rest && words.length <= 3 ? `${rest} ${full}`.trim() : full));
+    // the abbreviation itself; plurals («DDIs») become a truncation, singulars stay as written
+    out.push(/s$/.test(ab) && ABBR[ab.slice(0, -1)] ? ab.slice(0, -1).toUpperCase() + '*' : ab.toUpperCase());
+    // words around it («in nursing homes») are a setting, checked at screening — not a synonym
+  } else {
+    out.push(t);
+  }
+  // a plural at the end becomes a truncation (covers both forms), and a spelled-out term brings its siblings and
+  // its abbreviation («drug-drug interactions» -> + «drug interaction*», «DDI*»)
+  const more = [];
+  out.forEach((x, i) => {
+    const v = variantsOf(x).find((y) => /\*$/.test(y));
+    if (v && !/\*$/.test(x)) out[i] = v;
+    const key = out[i].toLowerCase().replace(/\*$/, '').replace(/s$/, '');
+    Object.entries(ABBR).forEach(([ab, fulls]) => {
+      if (/s$/.test(ab) && ABBR[ab.slice(0, -1)]) return;
+      if (fulls.some((f) => f.toLowerCase().replace(/\*$/, '').replace(/s$/, '') === key)) {
+        fulls.forEach((f) => more.push(f));
+        if (fulls.length < 3) more.push(ABBR[ab + 's'] ? ab.toUpperCase() + '*' : ab.toUpperCase());
+      }
+    });
+  });
+  PEOPLE.forEach(([re, names]) => { if (out.length === 1 && re.test(out[0].replace(/\*$/, ''))) names.forEach((n) => more.push(n)); });
+  return [...new Set(out.concat(more).map((x) => x.trim()).filter(Boolean))]
+    .filter((x, i, a) => a.findIndex((y) => y.toLowerCase() === x.toLowerCase()) === i);
+}
+export function searchSeed(text) { return searchSeeds(text)[0] || ''; }
+
+/* «pharmacist-led interventions to improve medication adherence» is two concepts: who/what, and the aim */
+export function splitConcepts(term) {
+  const m = /^(.+?)\s+(?:to|for|that|aimed at|aiming to)\s+(?:reduce|reducing|prevent|preventing|improve|improving|manage|managing|increase|increasing|decrease|decreasing|minimi[sz]e|optimi[sz]e|address|addressing)\s+(.+)$/i.exec(String(term || '').trim());
+  if (!m) return null;
+  const a = m[1].trim(), b = searchSeeds(m[2]);
+  return a && b.length ? [a, b] : null;
+}
+
+/* a long phrase PubMed cannot find as written -> shorter pieces to try instead */
+export function splitPhrase(term) {
+  const seeds = searchSeeds(term);
+  if (seeds.length && !(seeds.length === 1 && seeds[0].toLowerCase() === String(term).toLowerCase())) return seeds;
+  const w = String(term).replace(/["*]/g, '').split(/\s+/).filter((x) => !/^(of|the|in|on|for|to|and|with|among|a|an|by)$/i.test(x));
+  if (w.length <= 2) return [];
+  return [w.slice(-2).join(' ')];
 }
 
 /* ---------------- offline word-form rules ---------------- */
@@ -191,8 +276,8 @@ export function checkConcepts(concepts, type) {
     if (terms.length === 1 && !(c.mesh || []).length) out.push({ lv: 'warn', t: `«${c.label}» فيه كلمة وحدة بس. الباحثين بيكتبوا نفس الشي بطرق مختلفة، زيد مرادفات أو اضغط «اقترح مرادفات».` });
     terms.forEach((x) => {
       if (/[؀-ۿ]/.test(x)) out.push({ lv: 'bad', t: `«${x}» بالعربي — قواعد البيانات بتبحث بالإنجليزي.` });
-      if (/^\w{1,3}\*$/.test(x.trim())) out.push({ lv: 'warn', t: `«${x}» قصيرة كثير قبل النجمة، رح تجيب كلمات ما إلها علاقة. خلّي ٤ أحرف على الأقل.` });
-      if (x.trim().split(/\s+/).length > 4 && !/^".*"$/.test(x.trim())) out.push({ lv: 'warn', t: `«${x}» عبارة طويلة — نادراً بتنكتب حرفياً بالملخص، فرح تخسر دراسات. خلّي الجزء الأساسي بس (مثلاً «type 2 diabetes» بدل «adults with type 2 diabetes»).` });
+      if (/^\w{1,3}\*$/.test(x.trim()) && !/^[A-Z0-9]{2,6}\*$/.test(x.trim())) out.push({ lv: 'warn', t: `«${x}» قصيرة كثير قبل النجمة، رح تجيب كلمات ما إلها علاقة. خلّي ٤ أحرف على الأقل.` });
+      if (x.trim().split(/\s+/).length > 3 && !/^".*"$/.test(x.trim())) out.push({ lv: 'warn', t: `«${x}» عبارة طويلة — PubMed بيدوّر عليها حرفياً، وغالباً ما بتنكتب هيك بالملخص فبترجع صفر. خلّي الجزء الأساسي بس.`, split: { concept: c.k, term: x, into: splitPhrase(x) } });
       if (/\b(AND|OR|NOT)\b/.test(x)) out.push({ lv: 'warn', t: `«${x}» فيها AND/OR. كل مرادف بخانة لحاله، والأداة بتربطهم صح.` });
     });
   });

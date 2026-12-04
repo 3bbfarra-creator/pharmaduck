@@ -66,6 +66,13 @@ export const SYNTHESIS = {
     'انتبه للتداخل: نفس الدراسة ممكن تكون بأكثر من مراجعة (citation matrix).',
     'قارن الاستنتاجات: وين متفقة ووين لأ، ومين أوثق.'
   ], mistakes: ['تجاهل تداخل الدراسات بين المراجعات'] },
+  metaagg: { ar: 'التجميع حسب JBI (meta-aggregation)', steps: [
+    'استخرج «النتائج» (findings) من كل دراسة، ومع كل وحدة اقتباس بيدعمها (illustration).',
+    'قيّم مصداقية كل نتيجة: Unequivocal (واضحة) أو Credible (معقولة) أو Unsupported (غير مدعومة).',
+    'جمّع النتائج المتشابهة بفئات (categories) — فئة على الأقل فيها نتيجتين.',
+    'جمّع الفئات بنتائج مُجمّعة (synthesized findings) بتجاوب سؤالك وبتنفع للممارسة.',
+    'قيّم الثقة بكل نتيجة مُجمّعة بـ ConQual (dependability + credibility).'
+  ], mistakes: ['نتيجة مُجمّعة من دراسة وحدة', 'تفسير من عندك بدل تجميع اللي قالته الدراسات'] },
   thematic: { ar: 'تحليل موضوعي (thematic synthesis)', steps: [
     'اقرأ نتائج كل دراسة واعمل codes سطر بسطر.',
     'جمّع الـ codes بمواضيع وصفية (descriptive themes).',
@@ -108,12 +115,16 @@ export function methodsDraft(st) {
   const inc = (st.crit && st.crit.inc || []).filter(Boolean);
   const exc = (st.crit && st.crit.exc || []).filter(Boolean);
   const tool = st.tool && TOOLS[st.tool] ? `the ${TOOLS[st.tool].full} (${TOOLS[st.tool].name})` : '[appraisal tool]';
-  const n = T.reviewers > 1 ? 'Two reviewers' : 'One reviewer';
+  const n = T.reviewers > 1 || (st.team || 0) > 1 ? 'Two reviewers' : 'One reviewer';
+  const third = (st.team || 0) >= 3 ? ' or by consultation with a third reviewer' : T.reviewers > 1 ? ' or by a third reviewer' : '';
   const p = [];
-  p.push(`This ${T.en.toLowerCase()} was conducted and reported according to the ${T.guide} guidelines.` + (T.reg ? ` The protocol was registered in ${T.reg} (${B(st.regId, 'registration number')}).` : ''));
+  const reg = T.reg && (!T.regOptional || String(st.regId || '').trim())
+    ? ` The protocol was registered in ${String(st.regId || '').trim().startsWith('http') ? 'the Open Science Framework' : T.reg} (${B(st.regId, 'registration number')}).`
+    : T.reg ? ' [An a priori protocol was developed following the JBI template; registration: …]' : '';
+  p.push(`This ${T.en.toLowerCase()} was conducted ${T.method ? `in accordance with the ${T.method} (JBI Manual for Evidence Synthesis) ` : ''}and reported according to the ${T.guide} ${T.guide === 'PRISMA-ScR' ? 'checklist' : 'guidelines'}.` + reg);
   p.push(`Eligibility criteria were defined using the ${fw.name} framework. Studies were included if they met the following criteria: ${inc.length ? inc.join('; ') : '[inclusion criteria]'}. Studies were excluded if they were: ${exc.length ? exc.map((x) => x.charAt(0).toLowerCase() + x.slice(1)).join('; ') : '[exclusion criteria]'}.`);
   p.push(`A literature search was conducted in ${dbNames} ${yr}; the last search was run on ${date}. The search combined free-text terms and controlled vocabulary (MeSH) for ${listEn(fw.parts.filter((x) => x.search).map((x) => x.l.split('(')[1] ? x.l.split('(')[1].replace(')', '') : x.k))}. The full search strategy for each database is provided in Appendix [X]. Reference lists of included studies were also screened.`);
-  if (type !== 'nr') p.push(`Records were imported into [Zotero / Rayyan], and duplicates were removed. ${n} independently screened titles and abstracts, then full texts, against the eligibility criteria; disagreements were resolved by discussion${T.reviewers > 1 ? ' or by a third reviewer' : ''}.`);
+  if (type !== 'nr') p.push(`Records were imported into [Zotero / Rayyan], and duplicates were removed. ${n} independently screened titles and abstracts, then full texts, against the eligibility criteria; disagreements were resolved by discussion${third}.`);
   p.push(`${n === 'Two reviewers' ? 'Data were extracted by one reviewer and checked by a second' : 'Data were extracted'} using a piloted extraction form that collected ${(EXTRACT[type === 'ur' ? 'ur' : st.fw] || EXTRACT.pico).slice(0, 7).map((x) => x.replace(/ \(.*\)/, '').toLowerCase()).join(', ')}.`);
   if (T.appraisal === 'required') p.push(`The methodological quality / risk of bias of included studies was assessed using ${tool}.`);
   if (T.appraisal === 'optional') p.push('Consistent with scoping review methodology, a formal critical appraisal of included sources was not performed.');
@@ -146,7 +157,8 @@ export function defenseQuestions(type) {
     ['شو الجديد اللي أضافته مراجعتك؟', 'جملة وحدة: أهم نتيجة + لمين بتفيد (صيادلة، أطباء، باحثين).'],
     ['لو بدك تعيد المشروع، شو بتغيّر؟', 'جواب صادق ومهني: قاعدة بيانات زيادة، تسجيل البروتوكول، أو تحليل إضافي.']
   ];
-  if (T.appraisal === 'required') q.push(['ليش اخترت هاي أداة تقييم الجودة؟', 'لأنها المخصّصة لتصميم الدراسات اللي شملتها، وهي المعتمدة من Cochrane أو JBI.']);
+  if (T.method && /JBI/.test(T.method)) q.push(['ليش اتبعتوا منهجية JBI؟', 'لأنها منهجية معتمدة دولياً ومفصّلة لكل نوع مراجعة، وفيها قوالب للبروتوكول وأدوات تقييم لكل تصميم دراسة، وهي المعتمدة بالكلية.']);
+  if (T.appraisal === 'required') q.push(['ليش اخترت هاي أداة تقييم الجودة؟', 'لأنها قائمة JBI المخصّصة لتصميم الدراسات اللي شملتها — كل تصميم إله قائمته.']);
   if (type === 'ma') q.push(['شو معنى I² عندك؟ وليش random-effects؟', 'I² نسبة التباين اللي مش من الصدفة. random-effects لأنه الدراسات مختلفة بالفئة والجرعة، فما بنفترض أثر واحد ثابت.']);
   if (type === 'scr') q.push(['ليش ما قيّمت جودة الدراسات؟', 'لأنه هدف الـ scoping رسم الخريطة مش الحكم على الأدلة، وهاد مذكور بـ JBI وPRISMA-ScR.']);
   if (T.reg) q.push(['سجّلت البروتوكول؟', `إذا آه: اذكر الرقم (${T.reg}). إذا لأ: اعترف واذكره كـ limitation.`]);
@@ -179,6 +191,8 @@ export const FAQ = [
   { k: 'مشرف supervisor', q: 'شو أوريه للمشرف بالأول؟', a: 'صفحة وحدة: السؤال + نوع المراجعة + المعايير + جملة البحث + عدد النتائج بـ PubMed. زر «ملف مشروعي» بيجمعلك كل هاد.' },
   { k: 'سرقة plagiarism اقتباس paraphrase', q: 'كيف أتجنب السرقة الأدبية؟', a: 'اكتب بكلامك بعد ما تفهم، وحط المرجع حتى لو أعدت الصياغة. الاقتباس الحرفي بين علامتين وقليل. افحص الملف بأداة الجامعة قبل التسليم.' },
   { k: 'ذكاء اصطناعي ai chatgpt claude', q: 'بقدر أستعمل الذكاء الاصطناعي؟', a: 'اسأل مشرفك عن سياسة الجامعة. استعماله لفهم مفهوم أو تحسين لغة أمر، وكتابة المشروع أو اختراع مراجع أمر تاني — المراجع اللي بيطلّعها أحياناً مش موجودة. تأكد من كل مرجع بنفسك.' },
+  { k: 'jbi جي بي اي منهجية methodology manual joanna briggs', q: 'شو يعني نتبع JBI؟', a: 'JBI مؤسسة بتحط منهجية لكل نوع مراجعة (JBI Manual for Evidence Synthesis): كيف تكتب البروتوكول، كيف تصيغ السؤال (PCC للـ scoping، PICO للفعالية، CoCoPop للانتشار، PICo للنوعية)، وكيف تقيّم الجودة بقوائم JBI. التقرير بيضل بـ PRISMA (أو PRISMA-ScR للـ scoping). الأداة ماشية على JBI بشكل افتراضي.' },
+  { k: 'osf تسجيل scoping بروتوكول protocol jbi template', q: 'لازم أسجّل بروتوكول الـ scoping؟', a: 'JBI بتطلب بروتوكول مكتوب قبل البحث (في قالب JBI للـ scoping). التسجيل نفسه مستحسن، والأشهر للـ scoping هو OSF لأنه PROSPERO ما بيقبلها — بس القرار عند مشرفك. إذا ما سجّلت، البروتوكول المكتوب لازم يكون موجود ومذكور.' },
   { k: 'grade قوة الدليل certainty', q: 'شو هو GRADE؟', a: 'طريقة للحكم على قوة الدليل لكل نتيجة: High / Moderate / Low / Very low، حسب الانحياز، التباين، عدم الدقة، عدم المباشرة، وانحياز النشر.' }
 ];
 

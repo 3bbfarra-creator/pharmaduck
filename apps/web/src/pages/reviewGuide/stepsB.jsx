@@ -2,8 +2,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Sparkles, Loader2, ExternalLink, Download, Search } from 'lucide-react';
 import { REVIEW_TYPES, FRAMEWORKS } from '@/lib/reviewGuide/types.js';
-import { buildSearch, DATABASES, DESIGN_FILTERS, pubmedCount, meshFor, variantsOf, countVerdict, checkConcepts, pubmedLink, scholarLink, searchSeed } from '@/lib/reviewGuide/search.js';
-import { prismaMath, PRISMA_FIELDS } from '@/lib/reviewGuide/checks.js';
+import { buildSearch, DATABASES, DESIGN_FILTERS, pubmedCount, meshFor, variantsOf, countVerdict, checkConcepts, pubmedLink, scholarLink, searchSeeds, splitPhrase, splitConcepts } from '@/lib/reviewGuide/search.js';
+import { prismaMath, PRISMA_FIELDS, teamTip } from '@/lib/reviewGuide/checks.js';
 import { prismaSvg, downloadSvgAsPng, downloadText } from '@/lib/reviewGuide/prisma.js';
 import { Feedback, Explain, Unsure, Field, CopyBox, Chips } from './ui.jsx';
 
@@ -16,7 +16,7 @@ export function conceptsFor(st) {
   const v = (st.q && st.q[fwId]) || {};
   const s = st.search || {};
   if (s.fw === fwId && Array.isArray(s.concepts)) return s.concepts;
-  return fw.parts.map((p) => ({ k: p.k, label: p.l.split(' (')[0], on: p.search, terms: String(v[p.k] || '').trim() && !/[؀-ۿ]/.test(v[p.k]) ? [searchSeed(v[p.k])].filter(Boolean) : [], mesh: [] }));
+  return fw.parts.map((p) => ({ k: p.k, label: p.l.split(' (')[0], on: p.search, terms: String(v[p.k] || '').trim() && !/[؀-ۿ]/.test(v[p.k]) ? searchSeeds(v[p.k]) : [], mesh: [] }));
 }
 
 /* ---------------- 5. البحث ---------------- */
@@ -35,7 +35,20 @@ export function StepSearch({ st, set }) {
   const pmQuery = buildSearch('pubmed', active, filters);
   const [sug, setSug] = useState({});
   const [count, setCount] = useState({ busy: false });
-  const fb = useMemo(() => checkConcepts(active, type), [JSON.stringify(active), type]); // eslint-disable-line react-hooks/exhaustive-deps
+  const replaceTerm = (k, term, into) => save({ concepts: concepts.map((c) => (c.k === k ? { ...c, terms: [...new Set((c.terms || []).filter((x) => x !== term).concat(into))] } : c)) });
+  const splitInTwo = (k, term, a, b) => {
+    const at = concepts.findIndex((c) => c.k === k);
+    const next = concepts.map((c) => (c.k === k ? { ...c, terms: [...new Set((c.terms || []).filter((x) => x !== term).concat(a))] } : c));
+    next.splice(at + 1, 0, { k: k + '2', label: 'المفهوم الثاني', on: true, terms: b, mesh: [] });
+    save({ concepts: next });
+  };
+  const fb = useMemo(() => checkConcepts(active, type).map((x) => {
+    if (!x.split) return x;
+    const two = splitConcepts(x.split.term);
+    if (two) return { ...x, fix: { label: 'قسّمها لمفهومين', apply: () => splitInTwo(x.split.concept, x.split.term, two[0], two[1]) } };
+    if (x.split.into.length) return { ...x, fix: { label: `استبدل بـ ${x.split.into.join(' / ')}`, apply: () => replaceTerm(x.split.concept, x.split.term, x.split.into) } };
+    return x;
+  }), [JSON.stringify(active), type]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const suggest = async (i) => {
     const c = concepts[i];
@@ -65,8 +78,13 @@ export function StepSearch({ st, set }) {
       setCount({ busy: false, err: true });
     }
   };
-  // a new question or filter means a new count
-  useEffect(() => { setCount({ busy: false }); }, [pmQuery]);
+  // a new search is counted by itself a moment after the last change, so a zero shows up before anyone opens PubMed
+  useEffect(() => {
+    setCount({ busy: false });
+    if (!pmQuery || (typeof navigator !== 'undefined' && navigator.onLine === false)) return undefined;
+    const t = setTimeout(() => { runCount(); }, 1400);
+    return () => clearTimeout(t);
+  }, [pmQuery]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const dbs = (st.prisma && st.prisma.dbs) || [];
   const setDbN = (name, n) => {
@@ -137,7 +155,17 @@ export function StepSearch({ st, set }) {
       <div className="rg-btns">
         <button type="button" className="rg-go" onClick={runCount} disabled={!pmQuery || count.busy}>{count.busy ? <Loader2 size={16} className="rg-spin" aria-hidden="true" /> : <Search size={16} aria-hidden="true" />} كم نتيجة بـ PubMed؟</button>
       </div>
-      {count.v && <Feedback items={[count.v].concat(count.miss && count.miss.length ? [{ lv: 'warn', t: `PubMed ما لقى: ${count.miss.join('، ')} — غالباً إملاء غلط.` }] : [])} />}
+      {count.v && <Feedback items={[count.v].concat((count.miss || []).map((ph) => {
+        const owner = active.find((c) => (c.terms || []).some((x) => x.replace(/["*]/g, '').toLowerCase() === ph.toLowerCase()));
+        const term = owner && owner.terms.find((x) => x.replace(/["*]/g, '').toLowerCase() === ph.toLowerCase());
+        const two = term && splitConcepts(term);
+        const into = term ? splitPhrase(term) : [];
+        return {
+          lv: 'bad', t: `PubMed ما لقى «${ph}» كعبارة كاملة، فتجاهلها — وهاد سبب النتائج القليلة أو الصفر. العبارات الطويلة نادراً بتنكتب حرفياً بالملخص.`,
+          fix: !term ? undefined : two ? { label: 'قسّمها لمفهومين', apply: () => splitInTwo(owner.k, term, two[0], two[1]) }
+            : into.length ? { label: `استبدل بـ ${into.join(' / ')}`, apply: () => replaceTerm(owner.k, term, into) } : undefined
+        };
+      }))} />}
       {count.tr && <Unsure label="كيف فهم PubMed بحثك؟"><pre dir="ltr" className="rg-pre">{count.tr}</pre>إذا شفت [MeSH Terms] يعني PubMed ربط كلماتك بالمصطلح الرسمي لحاله — هاد منيح.</Unsure>}
       {count.err && <Feedback items={[{ lv: 'tip', t: 'ما قدرت أوصل لـ PubMed هلأ. انسخ الجملة وافتحها بنفسك، وسجّل الرقم تحت.' }]} />}
 
@@ -187,6 +215,7 @@ export function StepScreen({ st, set }) {
         </ul>
       </Unsure>
 
+      <Feedback items={[teamTip(st.team, type, 'screen')].filter(Boolean)} />
       <div className="rg-h3">قبل الفرز</div>
       <div className="rg-dim">من البحث: {m.dbs.length ? m.dbs.map((d) => `${DATABASES[d.name] ? DATABASES[d.name].name : d.name} (${d.n})`).join(' + ') : 'لسا ما سجّلت أرقام بخطوة البحث'} = <b>{m.identified}</b></div>
       <div className="rg-nums">

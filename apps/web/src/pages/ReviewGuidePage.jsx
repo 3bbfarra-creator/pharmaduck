@@ -6,7 +6,7 @@ import { REVIEW_TYPES, FRAMEWORKS } from '@/lib/reviewGuide/types.js';
 import { prismaMath } from '@/lib/reviewGuide/checks.js';
 import { SYNTHESIS, outline, FAQ, askHelper } from '@/lib/reviewGuide/writing.js';
 import { TOOLS } from '@/lib/reviewGuide/appraisal.js';
-import { StepIdea, StepType, StepQuestion, StepCriteria } from './reviewGuide/stepsA.jsx';
+import { StepProject, StepQuestion, StepCriteria } from './reviewGuide/stepsA.jsx';
 import { StepSearch, StepScreen } from './reviewGuide/stepsB.jsx';
 import { StepAppraise, StepSynth, StepWrite } from './reviewGuide/stepsC.jsx';
 
@@ -17,14 +17,13 @@ import { StepAppraise, StepSynth, StepWrite } from './reviewGuide/stepsC.jsx';
    server: the work is saved on the device (localStorage pd_rg_v1), with a backup file to move it. Test site only for now. */
 
 const KEY = 'pd_rg_v1';
-const EMPTY = { v: 1, step: 0, topic: '', deadline: '', supervisor: '', team: 0, chooser: {}, type: '', fw: '', q: {}, crit: { inc: [], exc: [] } };
+const EMPTY = { v: 1, step: 0, title: '', deadline: '', supervisor: '', team: 0, chooser: {}, type: '', fw: '', q: {}, crit: { inc: [], exc: [] } };
 
 const fwOf = (st) => { const T = REVIEW_TYPES[st.type || 'sr']; return T.fw.includes(st.fw) ? st.fw : T.fw[0]; };
 const STEPS = [
-  { id: 'idea', t: 'فكرتك', C: StepIdea, done: (s) => !!String(s.topic || '').trim() },
-  { id: 'type', t: 'نوع المراجعة', C: StepType, done: (s) => !!s.type },
+  { id: 'project', t: 'بحثك', C: StepProject, done: (s) => !!String(s.title || '').trim() && !!s.type },
   { id: 'question', t: 'السؤال', C: StepQuestion, done: (s) => { const f = FRAMEWORKS[fwOf(s)]; const v = (s.q || {})[fwOf(s)] || {}; return f.parts.filter((p) => p.req).every((p) => String(v[p.k] || '').trim()); } },
-  { id: 'criteria', t: 'المعايير والخطة', C: StepCriteria, done: (s) => ((s.crit || {}).inc || []).length > 0 },
+  { id: 'criteria', t: 'المعايير والبروتوكول', C: StepCriteria, done: (s) => ((s.crit || {}).inc || []).length > 0 },
   { id: 'search', t: 'البحث', C: StepSearch, done: (s) => ((s.prisma || {}).dbs || []).length > 0 },
   { id: 'screen', t: 'الفرز وPRISMA', C: StepScreen, done: (s) => !!(s.prisma || {}).done, opt: (T) => T.flow === null },
   { id: 'appraise', t: 'الاستخراج والجودة', C: StepAppraise, done: (s) => (s.studies || []).length > 0 && (s.studies || []).every((x) => TOOLS[x.tool] && (x.ans || []).filter(Boolean).length >= TOOLS[x.tool].items.length), opt: (T) => T.appraisal !== 'required' },
@@ -33,10 +32,9 @@ const STEPS = [
 ];
 /* the helper's starting questions on each step (texts of FAQ entries) */
 const STEP_FAQ = {
-  idea: ['شو أوريه للمشرف بالأول؟', 'بقدر أستعمل الذكاء الاصطناعي؟'],
-  type: ['شو الفرق بين systematic وscoping؟', 'كم دراسة لازم يكون عندي؟', 'بقدر أعمل meta-analysis؟'],
+  project: ['شو الفرق بين systematic وscoping؟', 'شو يعني نتبع JBI؟', 'كيف أكتب العنوان؟', 'شو أوريه للمشرف بالأول؟'],
   question: ['كيف أصيغ سؤالي؟', 'كيف أكتب العنوان؟'],
-  criteria: ['لازم أسجّل البروتوكول؟', 'كم دراسة لازم يكون عندي؟'],
+  criteria: ['لازم أسجّل بروتوكول الـ scoping؟', 'لازم أسجّل البروتوكول؟', 'شو يعني نتبع JBI؟'],
   search: ['شو هي MeSH؟', 'متى بستعمل AND ومتى OR؟', 'شو بتعمل النجمة *؟', 'بأي قواعد بيانات لازم أبحث؟', 'بقدر أعتمد على Google Scholar؟'],
   screen: ['كيف أحذف المكرر؟', 'شو هو Rayyan؟', 'ما قدرت أجيب النص الكامل لدراسة؟', 'شو هي رسمة PRISMA؟'],
   appraise: ['أي أداة لتقييم الجودة؟'],
@@ -67,7 +65,7 @@ export default function ReviewGuidePage() {
     set({ step: Math.min(Math.max(0, n), STEPS.length - 1) });
     requestAnimationFrame(() => top.current && top.current.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   };
-  const needType = i >= 2 && !st.type;
+  const needType = i >= 1 && !st.type;
   const doneCount = STEPS.filter((x) => x.done(st)).length;
 
   return (
@@ -80,7 +78,7 @@ export default function ReviewGuidePage() {
           <ThemeToggle />
         </div>
         <h1 className="pd-h1 home rg-title"><GraduationCap size={34} aria-hidden="true" /> مساعد مشروع التخرج</h1>
-        <p className="pd-lead">خطوة بخطوة من الفكرة لحد المناقشة — للمراجعات المنهجية والاستكشافية وكل أنواع المراجعات.{st.type ? <> مشروعك: <b>{REVIEW_TYPES[st.type].ar}</b>.</> : null}</p>
+        <p className="pd-lead">من العنوان لحد المناقشة، خطوة بخطوة وعلى منهجية JBI — للمراجعات المنهجية والاستكشافية وكل أنواعها.{st.type ? <> مشروعك: <b>{REVIEW_TYPES[st.type].ar}</b>.</> : null}</p>
       </div>
 
       <div className="rg-wrap" ref={top}>
@@ -98,7 +96,7 @@ export default function ReviewGuidePage() {
             <h2>{S.t}</h2>
           </div>
           {needType
-            ? <div className="rg-need">لسا ما اخترت نوع المراجعة — كل الخطوات الجاية بتعتمد عليه. <button type="button" className="rg-go" onClick={() => go(1)}>اختار النوع</button></div>
+            ? <div className="rg-need">لسا ما اخترت نوع المراجعة — كل الخطوات الجاية بتعتمد عليه. <button type="button" className="rg-go" onClick={() => go(0)}>اختار النوع</button></div>
             : <S.C st={st} set={set} go={go} />}
           <div className="rg-nav">
             {i > 0 && <button type="button" className="rg-ghost" onClick={() => go(i - 1)}><ArrowRight size={16} aria-hidden="true" /> رجوع</button>}
@@ -205,6 +203,8 @@ html.pd-light .rg .rg-seg{background:#fff;border-color:rgba(11,42,28,.14)}
 .rg .rg-opts button small{display:block;font-size:12.5px;opacity:.65}
 .rg .rg-opts button.on{border-color:#34d399;background:rgba(52,211,153,.14)}
 .rg .rg-opts.row button{padding:6px 12px;min-height:36px}
+.rg .rg-helpbox{display:flex;flex-direction:column;gap:12px;padding:12px;border-radius:18px;border:1px dashed rgba(52,211,153,.5)}
+html.pd-light .rg .rg-helpbox{border-color:#34d399;background:#F8FFFB}
 .rg .rg-result{padding:14px;border-radius:18px;border:1.5px solid #34d399;background:rgba(52,211,153,.08);display:flex;flex-direction:column;gap:8px}
 .rg .rg-result-h{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:15px}
 .rg .rg-result ul{margin:0;padding-inline-start:18px;font-size:14px;line-height:1.8}
@@ -213,7 +213,8 @@ html.pd-light .rg .rg-seg{background:#fff;border-color:rgba(11,42,28,.14)}
 .rg .rg-type{text-align:start;display:flex;flex-direction:column;gap:2px;padding:12px;border-radius:16px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.03);color:inherit}
 .rg .rg-type b{font-size:14.5px}.rg .rg-type small{font-size:11.5px;opacity:.6}.rg .rg-type span{font-size:12.5px;opacity:.8;line-height:1.6;margin-top:4px}
 .rg .rg-type.on{border-color:#34d399;background:rgba(52,211,153,.12)}
-@media (max-width:520px){.rg .rg-types{grid-template-columns:1fr}}
+@media (max-width:520px){.rg .rg-types:not(.mini){grid-template-columns:1fr}}
+.rg .rg-types.mini .rg-type{padding:10px}.rg .rg-types.mini .rg-type b{font-size:13.5px;line-height:1.4}
 .rg .rg-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .rg .rg-facts div{padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.04);display:flex;flex-direction:column;gap:2px}
 .rg .rg-facts span{font-size:12px;opacity:.65}.rg .rg-facts b{font-size:14px}.rg .rg-facts b.w{font-weight:500;font-size:13px;line-height:1.6}

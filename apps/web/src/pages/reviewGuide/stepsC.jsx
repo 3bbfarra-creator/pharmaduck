@@ -4,7 +4,7 @@ import { Download, Plus, X, Shuffle, ChevronDown } from 'lucide-react';
 import { REVIEW_TYPES, FRAMEWORKS, DESIGNS, TITLE_TAIL } from '@/lib/reviewGuide/types.js';
 import { TOOLS, tone } from '@/lib/reviewGuide/appraisal.js';
 import { EXTRACT, extractionCsv, SYNTHESIS, outline, methodsDraft, defenseQuestions } from '@/lib/reviewGuide/writing.js';
-import { prismaMath } from '@/lib/reviewGuide/checks.js';
+import { prismaMath, teamTip } from '@/lib/reviewGuide/checks.js';
 import { buildSearch, DATABASES } from '@/lib/reviewGuide/search.js';
 import { downloadText } from '@/lib/reviewGuide/prisma.js';
 import { conceptsFor } from './stepsB.jsx';
@@ -46,18 +46,17 @@ export function StepAppraise({ st, set }) {
       <Explain>من كل دراسة مشمولة بتنقل نفس المعلومات لنفس الجدول، عشان تقدر تقارن. جرّب الجدول على دراستين أو تلاتة أول، وعدّله إذا لزم.</Explain>
       <div className="rg-cols">{cols.map((c) => <span key={c} dir="ltr">{c}</span>)}</div>
       <div className="rg-btns"><button type="button" className="rg-go" onClick={() => downloadText(extractionCsv(cols), 'data-extraction-form.csv', 'text/csv;charset=utf-8')}><Download size={16} aria-hidden="true" /> نزّل جدول الاستخراج (Excel)</button></div>
-      {T.reviewers > 1 && <Feedback items={[{ lv: 'tip', t: 'الأحسن: واحد بيستخرج والتاني بيراجع، أو الاثنين لحالهم على جزء من الدراسات وبتقارنوا.' }]} />}
+      <Feedback items={[teamTip(st.team || 2, type, 'extract')].filter(Boolean)} />
 
       <div className="rg-h2">تقييم الجودة</div>
       {T.appraisal === 'none' && <Feedback items={[{ lv: 'tip', t: 'المراجعة السردية ما بتحتاج تقييم جودة رسمي — بس اعتمد على مصادر موثوقة وحديثة.' }]} />}
       {T.appraisal === 'optional' && <Feedback items={[{ lv: 'tip', t: 'بالـ scoping تقييم الجودة اختياري (PRISMA-ScR بند ١٢). إذا مشرفك طالبه، كمّل تحت. وإذا لأ، اكتب بالـ methods إنه ما انعمل وليش.' }]} />}
       <Explain>كل تصميم دراسة إله أداة. الأداة بتسأل أسئلة محددة عن طريقة الدراسة، وبتطلع حكم عام. الحكم ما بيعني تشيل الدراسة — بيعني تاخد نتائجها بحذر.</Explain>
       <div className="rg-tools">
-        {designs.filter((d) => DESIGNS[d].tool).map((d) => {
+        {(designs.includes('any') ? ['rct', 'nrsi', 'cohort', 'xsec', 'qual', 'text'] : designs).filter((d) => DESIGNS[d].tool).map((d) => {
           const t = TOOLS[DESIGNS[d].tool];
-          return <div key={d} className="rg-tool"><b>{DESIGNS[d].ar}</b><span dir="ltr">{t.name}</span><small dir="ltr">{t.full}</small></div>;
+          return <div key={d} className="rg-tool"><b>{DESIGNS[d].ar}</b><span dir="ltr">{t.name}</span><small dir="ltr">{t.full}</small>{(DESIGNS[d].alt || []).length > 0 && <small>بديل إذا المشرف طلب: <span dir="ltr">{DESIGNS[d].alt.map((a) => TOOLS[a].name).join('، ')}</span></small>}</div>;
         })}
-        {designs.includes('any') && <div className="rg-tool"><b>أنواع مختلفة</b><span dir="ltr">MMAT</span><small>أو أداة لكل تصميم (JBI عندها أدوات لكل الأنواع).</small></div>}
       </div>
 
       <div className="rg-h3">قيّم دراساتك</div>
@@ -75,13 +74,20 @@ export function StepAppraise({ st, set }) {
           <div key={s.id} className="rg-study">
             <div className="rg-study-h">
               <button type="button" className="rg-study-t" aria-expanded={open === i} onClick={() => setOpen(open === i ? null : i)}>
-                <b dir="ltr">{s.name}</b><small>{DESIGNS[s.design] ? DESIGNS[s.design].ar : ''} · <span dir="ltr">{t ? t.name : '—'}</span></small>
+                <b dir="ltr">{s.name}</b><small>{DESIGNS[s.design] ? DESIGNS[s.design].ar : ''}</small>
                 <span className={`rg-j ${tone(ov, s.tool)}`} dir="ltr">{ov}</span><ChevronDown size={16} aria-hidden="true" />
               </button>
               <button type="button" className="rg-x" aria-label={`احذف ${s.name}`} onClick={() => setStudies(studies.filter((_, j) => j !== i))}><X size={16} aria-hidden="true" /></button>
             </div>
             {open === i && t && (
               <div className="rg-items">
+                {DESIGNS[s.design] && (DESIGNS[s.design].alt || []).length > 0 && (
+                  <label className="rg-checks"><span>الأداة:</span>
+                    <select value={s.tool} onChange={(e) => setStudies(studies.map((x, j) => (j === i ? { ...x, tool: e.target.value, ans: [] } : x)))}>
+                      {[DESIGNS[s.design].tool].concat(DESIGNS[s.design].alt).map((k) => <option key={k} value={k}>{TOOLS[k].name}</option>)}
+                    </select>
+                  </label>
+                )}
                 {t.items.map((it, k) => (
                   <div key={k} className="rg-item">
                     <div dir="ltr" className="rg-item-en">{it.en}{it.crit ? ' ★' : ''}</div>
@@ -225,9 +231,9 @@ export function projectFile(st) {
   const active = conceptsFor(st).filter((c) => c.on);
   const f = (st.search && st.search.filters) || {};
   const L = [];
-  L.push(`# ${fw.title(v, TITLE_TAIL[type])}`, '');
+  L.push(`# ${String(st.title || '').trim() || fw.title(v, TITLE_TAIL[type])}`, '');
   if (st.supervisor) L.push(`Supervisor: ${st.supervisor}`, '');
-  L.push(`**Review type:** ${T.en} (reported according to ${T.guide})`, '');
+  L.push(`**Review type:** ${T.en}${T.method ? ` — ${T.method}` : ''} (reported according to ${T.guide})`, '');
   L.push(`## Review question (${fw.name})`, '', fw.q(v), '');
   fw.parts.forEach((p) => { if (v[p.k]) L.push(`- **${p.k}:** ${v[p.k]}`); });
   L.push('', '## Eligibility criteria', '', '**Inclusion**');

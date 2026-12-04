@@ -1,52 +1,87 @@
-/* «مساعد مشروع التخرج»: steps 1–4 (الفكرة، نوع المراجعة، السؤال، المعايير والخطة) */
-import React, { useMemo, useState } from 'react';
+/* «مساعد مشروع التخرج»: steps 1–3 (بحثك، السؤال، المعايير والبروتوكول) */
+import React, { useEffect, useMemo, useState } from 'react';
 import { Sparkles, Loader2 } from 'lucide-react';
-import { REVIEW_TYPES, TYPE_ORDER, FRAMEWORKS, CHOOSER, chooseType, TITLE_TAIL } from '@/lib/reviewGuide/types.js';
-import { checkQuestion, suggestCriteria, checkCriteria, makePlan } from '@/lib/reviewGuide/checks.js';
+import { REVIEW_TYPES, TYPE_ORDER, FRAMEWORKS, CHOOSER, chooseType, TITLE_TAIL, parseTitle } from '@/lib/reviewGuide/types.js';
+import { checkQuestion, suggestCriteria, checkCriteria, makePlan, teamTip } from '@/lib/reviewGuide/checks.js';
 import { spellCheck } from '@/lib/reviewGuide/search.js';
 import { Feedback, Explain, Example, Unsure, Field, Seg, CopyBox, ListEditor } from './ui.jsx';
 
-/* ---------------- 1. الفكرة ---------------- */
-export function StepIdea({ st, set }) {
+/* ---------------- 1. بحثك: العنوان والنوع ----------------
+   Students arrive with a title (usually approved by the supervisor). The type is read from it; when they do not know the
+   type, the chooser helps, and the advice is to confirm with the supervisor. */
+export function StepProject({ st, set }) {
+  const parsed = useMemo(() => parseTitle(st.title), [st.title]);
+  const [unsure, setUnsure] = useState(false);
+  const T = st.type && REVIEW_TYPES[st.type];
+  const pick = (id) => set({ type: id, fw: REVIEW_TYPES[id].fw[0], typeFrom: 'pick' });
+  // the type written in the title wins, unless the student picked another one by hand
+  useEffect(() => {
+    if (parsed && parsed.type && st.typeFrom !== 'pick' && st.type !== parsed.type) set({ type: parsed.type, fw: parsed.fw, typeFrom: 'title' });
+  }, [parsed && parsed.type]); // eslint-disable-line react-hooks/exhaustive-deps
   const fb = [];
-  const t = String(st.topic || '').trim();
-  if (!t) fb.push({ lv: 'tip', t: 'ما في مشكلة إذا فكرتك لسا مش واضحة. اكتب أي شي ببالك — مرض، دوا، أو مشكلة شفتها بالصيدلية — ورح نضيّقها مع بعض.' });
-  else if (t.split(/\s+/).length < 3) fb.push({ lv: 'tip', t: 'كويس كبداية. حاول تزيد كلمة أو اثنتين: عند مين؟ بأي مكان؟' });
-  else fb.push({ lv: 'ok', t: 'تمام. هاي الفكرة رح نحوّلها بالخطوات الجاية لسؤال بحث محدد.' });
-  if (st.deadline) {
-    const p = makePlan(st.deadline, st.type || 'sr');
-    if (p) fb.push(p.check);
+  const t = String(st.title || '').trim();
+  if (!t) fb.push({ lv: 'tip', t: 'إذا المشرف وافق على عنوان، اكتبه زي ما هو. إذا لسا ما في عنوان، اكتب فكرتك بكلمات إنجليزية بسيطة، ورح نبنيه بالخطوة الجاية.' });
+  else {
+    if (/[؀-ۿ]/.test(t)) fb.push({ lv: 'warn', t: 'العنوان بالعربي. المشروع والبحث بقواعد البيانات بالإنجليزي، فاكتبه بالإنجليزي.' });
+    if (parsed && parsed.type && st.typeFrom !== 'pick') fb.push({ lv: 'ok', t: `من عنوانك فهمت إنه نوع بحثك: ${REVIEW_TYPES[parsed.type].ar} (${REVIEW_TYPES[parsed.type].en}). إذا مش هيك، اختار النوع الصح تحت.` });
+    if (parsed && !parsed.type) fb.push({ lv: 'tip', t: 'العنوان ما فيه نوع المراجعة. عادةً بينتهي بـ «: A Scoping Review» أو «: A Systematic Review». اختار النوع تحت.' });
+    if (parsed && parsed.type && st.type && parsed.type !== st.type && st.typeFrom === 'pick') fb.push({ lv: 'warn', t: `عنوانك بيحكي «${REVIEW_TYPES[parsed.type].en}» بس اخترت ${REVIEW_TYPES[st.type].ar}. لازم الاثنين يتطابقوا — تأكد من مشرفك وعدّل واحد منهم.` });
+    if (t.split(/\s+/).length > 25) fb.push({ lv: 'warn', t: `العنوان طويل (${t.split(/\s+/).length} كلمة). العناوين الجيدة غالباً ١٠–٢٠ كلمة.` });
   }
+  if (st.deadline) { const p = makePlan(st.deadline, st.type || 'sr'); if (p) fb.push(p.check); }
+  const tt = teamTip(st.team, st.type || 'sr');
+  if (tt) fb.push(tt);
   return (
     <>
-      <Explain>قبل أي شي، بدنا نعرف فكرتك العامة وقديش عندك وقت. ما في جواب غلط هون.</Explain>
-      <Example>«استعمال المضادات الحيوية بدون وصفة عند طلاب الجامعة» أو «أدوية السكري الجديدة وأمراض القلب».</Example>
-      <Field id="rg-topic" label="شو فكرتك أو موضوعك؟" hint="بالعربي أو بالإنجليزي، زي ما بدك" dir="auto" area value={st.topic}
-        onChange={(v) => set({ topic: v })} placeholder="مثلاً: التزام مرضى الضغط بأدويتهم"
-        help={<>مش لاقي فكرة؟ جرّب هالطرق:<ul><li>مشكلة شفتها بالتدريب الميداني (صرف بدون وصفة، أخطاء جرعات).</li><li>دوا جديد عليه كلام كثير (GLP-1، SGLT2).</li><li>موضوع محلي: فلسطين أو الدول العربية فيها دراسات قليلة.</li><li>اسأل مشرفك عن موضوع بيحبه — بيسهّل عليك كثير.</li></ul></>} />
+      <Explain>ابدأ بعنوان بحثك ونوعه. غالباً هدول المشرف بيكون وافق عليهم — والأداة بتمشي معك من هون.</Explain>
+      <Field id="rg-title" label="شو عنوان بحثك؟" hint="بالإنجليزي، زي ما وافق عليه المشرف" area value={st.title}
+        onChange={(v) => set({ title: v })} placeholder="e.g. Interventions to Reduce Drug–Drug Interactions among Older Adults: A Scoping Review"
+        help={<>ما عندك عنوان لسا؟ اكتب فكرتك بالإنجليزي ولو بشكل بسيط (متل «antibiotic self-medication among students»)، وبخطوة السؤال رح نطلّع عنوان مرتب. وأحسن شي تتفق عليه مع المشرف قبل ما تبلش.</>} />
+      <div className="rg-field">
+        <span className="rg-field-l">شو نوع بحثك؟</span>
+        <div className="rg-types mini">
+          {TYPE_ORDER.map((id) => {
+            const x = REVIEW_TYPES[id];
+            return (
+              <button key={id} type="button" className={`rg-type${st.type === id ? ' on' : ''}`} aria-pressed={st.type === id} onClick={() => pick(id)}>
+                <b>{x.ar}</b><small dir="ltr">{x.en}</small>
+              </button>
+            );
+          })}
+        </div>
+        <button type="button" className="rg-mini" aria-expanded={unsure} onClick={() => setUnsure(!unsure)}>ما بعرف شو نوعه</button>
+      </div>
+      {unsure && <TypeHelper st={st} set={set} pick={pick} />}
+      {T && (
+        <div className="rg-facts">
+          <div><span>المنهجية</span><b className="w">{T.methodAr}</b></div>
+          <div><span>التقرير حسب</span><b dir="ltr">{T.guide}</b></div>
+          <div><span>تقييم الجودة</span><b>{{ required: 'مطلوب (قوائم JBI)', optional: 'اختياري', none: 'مش مطلوب' }[T.appraisal]}</b></div>
+          <div><span>المدة التقريبية</span><b>{T.months} شهور</b></div>
+          <div><span>شو هو؟</span><b className="w">{T.what}</b></div>
+        </div>
+      )}
       <div className="rg-row2">
         <Field id="rg-deadline" label="موعد التسليم" type="date" dir="ltr" value={st.deadline} onChange={(v) => set({ deadline: v })} />
         <Field id="rg-sup" label="اسم المشرف (اختياري)" dir="auto" value={st.supervisor} onChange={(v) => set({ supervisor: v })} />
       </div>
       <div className="rg-field">
-        <span className="rg-field-l">كم واحد بالفريق؟</span>
-        <Seg label="كم واحد بالفريق" options={[[1, 'لحالي'], [2, 'اثنين'], [3, 'تلاتة أو أكثر']]} value={st.team || 0} onChange={(v) => set({ team: v })} />
+        <span className="rg-field-l">كم طالب بالمجموعة؟</span>
+        <Seg label="كم طالب بالمجموعة" options={[[1, 'لحالي'], [3, '٢–٣'], [5, '٤–٦'], [7, 'أكثر']]} value={st.team || 0} onChange={(v) => set({ team: v })} />
       </div>
       <Feedback items={fb} />
     </>
   );
 }
 
-/* ---------------- 2. نوع المراجعة ---------------- */
-export function StepType({ st, set }) {
+/* «ما بعرف شو نوعه»: a few questions, a suggestion, and the advice to confirm it with the supervisor */
+function TypeHelper({ st, set, pick }) {
   const ans = st.chooser || {};
   const answered = CHOOSER.filter((c) => ans[c.id] != null).length;
   const res = useMemo(() => (answered >= 2 ? chooseType(ans) : null), [JSON.stringify(ans)]); // eslint-disable-line react-hooks/exhaustive-deps
-  const pick = (id) => set({ type: id, fw: REVIEW_TYPES[id].fw[0] });
-  const T = st.type && REVIEW_TYPES[st.type];
   return (
-    <>
-      <Explain>في أنواع كثير من المراجعات، وكل نوع إله قواعده. جاوب على كم سؤال، والأداة بتقترحلك الأنسب — وبتقدر تختار غيره إذا مشرفك طالب نوع معيّن.</Explain>
+    <div className="rg-helpbox">
+      <Feedback items={[{ lv: 'tip', t: 'نوع المراجعة غالباً بيحدده المشرف، فأحسن شي تسأله. إذا بدك تفهم قبل ما تسأله، جاوب هالأسئلة وبقترحلك الأقرب.' }]} />
       {CHOOSER.map((c) => (
         <div key={c.id} className="rg-q">
           <div className="rg-q-h">{c.q}</div>
@@ -61,37 +96,16 @@ export function StepType({ st, set }) {
       ))}
       {res && (
         <div className="rg-result">
-          <div className="rg-result-h"><Sparkles size={18} aria-hidden="true" /> الأنسب إلك: <b>{REVIEW_TYPES[res.best].ar}</b> <span dir="ltr">({REVIEW_TYPES[res.best].en})</span></div>
+          <div className="rg-result-h"><Sparkles size={18} aria-hidden="true" /> الأقرب: <b>{REVIEW_TYPES[res.best].ar}</b> <span dir="ltr">({REVIEW_TYPES[res.best].en})</span></div>
           <ul>{res.why.map((w, i) => <li key={i}>{w}</li>)}</ul>
+          <div className="rg-dim">هاد اقتراح — اعرضه على مشرفك قبل ما تعتمده.</div>
           <div className="rg-btns">
             <button type="button" className="rg-go" onClick={() => pick(res.best)}>اعتمد {REVIEW_TYPES[res.best].ar}</button>
             <button type="button" className="rg-ghost" onClick={() => pick(res.next)}>أو {REVIEW_TYPES[res.next].ar}</button>
           </div>
         </div>
       )}
-      <div className="rg-sub">أو اختار بنفسك:</div>
-      <div className="rg-types">
-        {TYPE_ORDER.map((id) => {
-          const t = REVIEW_TYPES[id];
-          return (
-            <button key={id} type="button" className={`rg-type${st.type === id ? ' on' : ''}`} aria-pressed={st.type === id} onClick={() => pick(id)}>
-              <b>{t.ar}</b><small dir="ltr">{t.en}</small><span>{t.what}</span>
-            </button>
-          );
-        })}
-      </div>
-      {T && (
-        <div className="rg-facts">
-          <div><span>الإرشادات</span><b dir="ltr">{T.guide}</b></div>
-          <div><span>تسجيل البروتوكول</span><b dir="ltr">{T.reg || 'مش مطلوب'}</b></div>
-          <div><span>تقييم الجودة</span><b>{{ required: 'مطلوب', optional: 'اختياري', none: 'مش مطلوب' }[T.appraisal]}</b></div>
-          <div><span>عدد اللي بيفرزوا</span><b>{T.reviewers > 1 ? 'اثنين على الأقل' : 'واحد مقبول'}</b></div>
-          <div><span>المدة التقريبية</span><b>{T.months} شهور</b></div>
-          <div><span>متى بيناسب؟</span><b className="w">{T.when}</b></div>
-        </div>
-      )}
-      {T && T.reviewers > 1 && st.team === 1 && <Feedback items={[{ lv: 'warn', t: `${T.ar} بتحتاج شخص تاني يفرز معك بشكل مستقل. إذا لحالك: اطلب من زميل أو من المشرف يراجع جزء من الدراسات، واذكر هاد بالـ methods.` }]} />}
-    </>
+    </div>
   );
 }
 
@@ -104,6 +118,13 @@ export function StepQuestion({ st, set }) {
   const v = (st.q && st.q[fwId]) || {};
   const setPart = (k, val) => set({ q: { ...(st.q || {}), [fwId]: { ...v, [k]: val } } });
   const [spell, setSpell] = useState({ busy: false, out: null });
+  // the parts read from the title fill the empty question once; the student checks and edits them
+  const parsed = useMemo(() => parseTitle(st.title), [st.title]);
+  const fromTitle = parsed && parsed.fw === fwId && Object.keys(parsed.v).length ? parsed.v : null;
+  const empty = fw.parts.every((p) => !String(v[p.k] || '').trim());
+  useEffect(() => {
+    if (fromTitle && empty) set({ q: { ...(st.q || {}), [fwId]: { ...fromTitle } }, qFromTitle: fwId });
+  }, [fwId, st.title]); // eslint-disable-line react-hooks/exhaustive-deps
   const fb = useMemo(() => checkQuestion(type, fwId, v), [type, fwId, JSON.stringify(v)]); // eslint-disable-line react-hooks/exhaustive-deps
   const question = fw.q(v);
   const title = fw.title(v, TITLE_TAIL[type]);
@@ -138,7 +159,9 @@ export function StepQuestion({ st, set }) {
         </div>
       )}
       <Example>{fw.q(Object.fromEntries(fw.parts.map((p) => [p.k, p.ex])))}</Example>
-      {st.topic && <div className="rg-note">فكرتك من الخطوة الأولى: <b dir="auto">{st.topic}</b></div>}
+      {st.title && <div className="rg-note">عنوانك: <b dir="ltr">{st.title}</b></div>}
+      {st.qFromTitle === fwId && !empty && <Feedback items={[{ lv: 'tip', t: 'عبّيت الخانات من عنوانك. راجعها: أحياناً العنوان بيختصر، والسؤال لازم يكون أوضح.' }]} />}
+      {fromTitle && !empty && st.qFromTitle !== fwId && <div className="rg-btns"><button type="button" className="rg-ghost" onClick={() => set({ q: { ...(st.q || {}), [fwId]: { ...fromTitle } }, qFromTitle: fwId })}>عبّي الخانات من عنواني</button></div>}
       {fw.parts.map((p) => (
         <Field key={p.k} id={`rg-q-${p.k}`} label={`${p.k} · ${p.l}${p.req ? '' : ' — اختياري'}`} value={v[p.k]} onChange={(val) => setPart(p.k, val)}
           placeholder={p.ex} help={<>{p.h}<br /><span className="rg-dim">مثال: </span><b dir="ltr">{p.ex}</b></>} />
@@ -146,8 +169,7 @@ export function StepQuestion({ st, set }) {
       <div className="rg-preview">
         <div className="rg-dim">سؤالك:</div>
         <p dir="ltr">{question}</p>
-        <div className="rg-dim">عنوان مقترح:</div>
-        <p dir="ltr"><b>{title}</b></p>
+        {!st.title && <><div className="rg-dim">عنوان مقترح:</div><p dir="ltr"><b>{title}</b></p></>}
       </div>
       <Feedback items={fb} />
       <div className="rg-btns">
@@ -185,14 +207,19 @@ export function StepCriteria({ st, set }) {
       <Field id="rg-why" label="ليش هاي السنين؟" value={crit.why} onChange={(x) => setCrit({ why: x })} placeholder="e.g. since the first approval of the drug class in 2013" />
       <Feedback items={fb} />
 
-      <div className="rg-h2">البروتوكول والتسجيل</div>
-      <Explain>البروتوكول خطة مكتوبة (السؤال + المعايير + طريقة البحث) قبل ما تبلش. تسجيله بيثبت إنك ما غيّرت الخطة على قد النتائج.</Explain>
-      {T.reg
-        ? <>
-            <div className="rg-note">المكان المناسب لنوعك: <b dir="ltr">{T.reg}</b>{T.reg === 'PROSPERO' ? ' — مجاني، وسجّل قبل ما تبلش الفرز. (ما بيقبل scoping reviews.)' : ' — مجاني ومفتوح، بتحط البروتوكول كملف.'}</div>
-            <Field id="rg-reg" label="رقم التسجيل (إذا سجّلت)" value={st.regId} onChange={(x) => set({ regId: x })} placeholder={T.reg === 'PROSPERO' ? 'CRD42027…' : 'https://osf.io/…'} />
-          </>
-        : <div className="rg-note">نوعك ما بيحتاج تسجيل، بس كتابة خطة قصيرة ومشاركتها مع المشرف بتوفّر عليك تعديلات بعدين.</div>}
+      <div className="rg-h2">البروتوكول</div>
+      <Explain>البروتوكول خطة مكتوبة قبل البحث: الخلفية، السؤال، المعايير، استراتيجية البحث، وطريقة الاستخراج والتحليل. بيثبت إنكم ما غيّرتوا الخطة على قد النتائج.</Explain>
+      {T.method
+        ? <div className="rg-note">المنهجية: <b>{T.methodAr}</b>. اكتبوا البروتوكول حسب قالب JBI لنوعكم — كل اللي عبّيتوه بالأداة لحد هون هو قلب البروتوكول.</div>
+        : <div className="rg-note">نوعك ما إله بروتوكول رسمي، بس خطة قصيرة مكتوبة ومشاركتها مع المشرف بتوفّر عليك تعديلات بعدين.</div>}
+      {T.reg && (
+        <>
+          <div className="rg-note">{T.regOptional
+            ? <>تسجيل البروتوكول: <b>اختياري — حسب المشرف</b>. إذا بدكم تسجّلوه، الأشهر للـ scoping هو <b dir="ltr">OSF</b> (مجاني)، لأنه PROSPERO ما بيقبلها.</>
+            : <>تسجيل البروتوكول: مستحسن على <b dir="ltr">{T.reg}</b> (مجاني) قبل ما تبلشوا الفرز — اسألوا مشرفكم إذا مطلوب.</>}</div>
+          <Field id="rg-reg" label="رقم أو رابط التسجيل (إذا سجّلتوا)" value={st.regId} onChange={(x) => set({ regId: x })} placeholder={T.regOptional ? 'https://osf.io/…' : 'CRD42027…'} />
+        </>
+      )}
 
       <div className="rg-h2">خطة الوقت</div>
       {!plan && <div className="rg-note">حط موعد التسليم بالخطوة الأولى، والأداة بتوزّع المراحل على الأيام.</div>}

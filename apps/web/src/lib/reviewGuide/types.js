@@ -19,6 +19,7 @@ export const REVIEW_TYPES = {
     what: 'بتجاوب على سؤال محدّد وضيّق (متل: هل الدوا X أحسن من Y؟) عن طريق بحث شامل بقواعد بيانات، وفرز بمعايير مكتوبة مسبقاً، وتقييم جودة كل دراسة.',
     when: 'لما سؤالك محدد، وفي دراسات كافية عليه، وبدك تحكم شو الدليل بيقول.',
     fw: ['pico', 'peo', 'cocopop', 'pird'], guide: 'PRISMA 2020', guideItems: 27, reg: 'PROSPERO',
+    method: 'JBI methodology for systematic reviews', methodAr: 'منهجية JBI للمراجعات المنهجية (فصل حسب نوع السؤال: فعالية، انتشار، خطر، تشخيص)',
     appraisal: 'required', flow: 'prisma', synth: 'narrative', reviewers: 2, months: '4–6',
     steps: []
   },
@@ -27,6 +28,7 @@ export const REVIEW_TYPES = {
     what: 'نفس المراجعة المنهجية، بس بتجمع أرقام الدراسات إحصائياً برقم واحد (forest plot) بدل ما تحكيها بالكلام.',
     when: 'لما الدراسات متشابهة كفاية (نفس المقارنة ونفس النتيجة بنفس طريقة القياس)، وعلى الأقل دراستين أو تلاتة.',
     fw: ['pico', 'peo', 'cocopop', 'pird'], guide: 'PRISMA 2020', guideItems: 27, reg: 'PROSPERO',
+    method: 'JBI methodology for systematic reviews', methodAr: 'منهجية JBI للمراجعات المنهجية مع التحليل التلوي',
     appraisal: 'required', flow: 'prisma', synth: 'meta', reviewers: 2, months: '5–8',
     steps: []
   },
@@ -34,7 +36,8 @@ export const REVIEW_TYPES = {
     ar: 'مراجعة استكشافية', en: 'Scoping review', icon: '🗺️',
     what: 'بترسم خريطة للي انكتب عن موضوع واسع: شو أنواع الدراسات، وين انعملت، شو المفاهيم، ووين الفجوات. ما بتحكم مين أحسن.',
     when: 'لما الموضوع واسع أو جديد، أو بدك تعرف شو موجود قبل ما حدا يعمل مراجعة منهجية.',
-    fw: ['pcc'], guide: 'PRISMA-ScR', guideItems: 22, reg: 'OSF',
+    fw: ['pcc'], guide: 'PRISMA-ScR', guideItems: 22, reg: 'OSF', regOptional: true,
+    method: 'JBI methodology for scoping reviews', methodAr: 'منهجية JBI للمراجعات الاستكشافية (JBI Manual for Evidence Synthesis)',
     appraisal: 'optional', flow: 'scr', synth: 'charting', reviewers: 2, months: '3–5',
     steps: ['appraise']
   },
@@ -42,15 +45,16 @@ export const REVIEW_TYPES = {
     ar: 'مراجعة سردية (أدبيات)', en: 'Narrative literature review', icon: '📖',
     what: 'بتلخّص وبتناقش الأدبيات عن موضوع بشكل عام، بدون شروط البحث المنهجي الصارمة. أسهل نوع بس الأضعف كدليل.',
     when: 'لما المطلوب خلفية عامة عن موضوع، أو المشرف طالب literature review عادي.',
-    fw: ['topic'], guide: 'SANRA', guideItems: 6, reg: null,
+    fw: ['topic'], guide: 'SANRA', guideItems: 6, reg: null, method: '', methodAr: 'ما إلها منهجية رسمية — SANRA كقائمة جودة',
     appraisal: 'none', flow: null, synth: 'narrative_review', reviewers: 1, months: '2–3',
     steps: ['criteria_opt', 'screen', 'appraise']
   },
   ir: {
-    ar: 'مراجعة تكاملية', en: 'Integrative review', icon: '🧩',
+    ar: 'مراجعة مختلطة / تكاملية', en: 'Mixed methods systematic review', icon: '🧩',
     what: 'بتجمع دراسات كمية ونوعية (أرقام وتجارب ناس) مع بعض عشان تفهم الموضوع من كل الجهات.',
     when: 'لما سؤالك محتاج النوعين: «شو بيصير؟» و«ليش/كيف بيحسّوا؟»، متل التزام المرضى بالدوا.',
-    fw: ['peo', 'pico', 'pico_q'], guide: 'PRISMA 2020', guideItems: 27, reg: 'OSF',
+    fw: ['pico_q', 'peo', 'pico'], guide: 'PRISMA 2020', guideItems: 27, reg: 'PROSPERO',
+    method: 'JBI methodology for mixed methods systematic reviews', methodAr: 'منهجية JBI للمراجعات المختلطة (convergent integrated)',
     appraisal: 'required', flow: 'prisma', synth: 'integrative', reviewers: 2, months: '4–6',
     steps: []
   },
@@ -59,6 +63,7 @@ export const REVIEW_TYPES = {
     what: 'مراجعة منهجية مختصرة: قواعد بيانات أقل، سنين محددة، وأحياناً مراجع واحد بس — بس كل اختصار لازم ينكتب.',
     when: 'لما وقتك قصير (شهرين لتلاتة) وسؤالك محدد.',
     fw: ['pico', 'peo'], guide: 'PRISMA 2020', guideItems: 27, reg: 'PROSPERO',
+    method: 'Cochrane Rapid Reviews Methods Group guidance', methodAr: 'إرشادات Cochrane للمراجعات السريعة (مع أدوات JBI للتقييم)',
     appraisal: 'required', flow: 'prisma', synth: 'narrative', reviewers: 1, months: '2–3',
     steps: []
   },
@@ -67,6 +72,7 @@ export const REVIEW_TYPES = {
     what: 'ما بتجمع دراسات، بتجمع مراجعات منهجية جاهزة عن نفس الموضوع وبتقارن استنتاجاتها.',
     when: 'لما في أصلاً كذا مراجعة منهجية عن موضوعك، وبدك صورة فوقهم كلهم.',
     fw: ['pico', 'peo'], guide: 'PRIOR', guideItems: 27, reg: 'PROSPERO',
+    method: 'JBI methodology for umbrella reviews', methodAr: 'منهجية JBI لمراجعات المراجعات (umbrella)',
     appraisal: 'required', flow: 'prisma', synth: 'umbrella', reviewers: 2, months: '3–5',
     steps: []
   },
@@ -74,8 +80,9 @@ export const REVIEW_TYPES = {
     ar: 'تجميع الأدلة النوعية', en: 'Qualitative evidence synthesis', icon: '💬',
     what: 'بتجمع دراسات نوعية (مقابلات، مجموعات نقاش) عن تجارب الناس وآرائهم، وبتطلع بمواضيع (themes) مشتركة.',
     when: 'لما سؤالك عن «كيف بيشوفوا / شو تجربتهم / شو العوائق» مش عن أرقام.',
-    fw: ['spider', 'pico_q'], guide: 'ENTREQ', guideItems: 21, reg: 'PROSPERO',
-    appraisal: 'required', flow: 'prisma', synth: 'thematic', reviewers: 2, months: '4–6',
+    fw: ['pico_q', 'spider'], guide: 'ENTREQ', guideItems: 21, reg: 'PROSPERO',
+    method: 'JBI methodology for qualitative systematic reviews (meta-aggregation)', methodAr: 'منهجية JBI للمراجعات النوعية (meta-aggregation)',
+    appraisal: 'required', flow: 'prisma', synth: 'metaagg', reviewers: 2, months: '4–6',
     steps: []
   }
 };
@@ -105,7 +112,7 @@ export const FRAMEWORKS = {
     ],
     q: (v) => `In ${v.P || '[population]'}, is ${v.E || '[exposure]'} associated with ${v.O || '[outcome]'}?`,
     title: (v, t) => `${cap(v.E) || '[Exposure]'} and the Risk of ${v.O || '[outcome]'} in ${v.P || '[population]'}: ${t}`,
-    designs: ['cohort', 'casecontrol']
+    designs: ['cohort', 'casecontrol', 'xsec']
   },
   cocopop: {
     name: 'CoCoPop', kind: 'الانتشار (Prevalence)', use: 'سؤالك «قديش منتشر؟» متل نسبة شي بين فئة معينة.',
@@ -189,16 +196,18 @@ export const TITLE_TAIL = {
 
 /* study designs: what a criterion line says, and the tool that appraises it (appraisal.js) */
 export const DESIGNS = {
-  rct: { ar: 'تجارب سريرية عشوائية (RCTs)', en: 'Randomised controlled trials', tool: 'rob2' },
-  nrsi: { ar: 'دراسات تدخّل غير عشوائية', en: 'Non-randomised intervention studies', tool: 'robinsi' },
-  cohort: { ar: 'دراسات أترابية (Cohort)', en: 'Cohort studies', tool: 'nos_cohort' },
-  casecontrol: { ar: 'دراسات حالة وشاهد (Case-control)', en: 'Case-control studies', tool: 'nos_cc' },
-  crosssec: { ar: 'دراسات مقطعية (Cross-sectional)', en: 'Cross-sectional studies', tool: 'jbi_prev' },
-  diag: { ar: 'دراسات دقة التشخيص', en: 'Diagnostic accuracy studies', tool: 'quadas2' },
-  qual: { ar: 'دراسات نوعية (مقابلات، مجموعات نقاش)', en: 'Qualitative studies', tool: 'casp_qual' },
-  mixed: { ar: 'دراسات مختلطة', en: 'Mixed-methods studies', tool: 'mmat' },
-  sr: { ar: 'مراجعات منهجية', en: 'Systematic reviews (with or without meta-analysis)', tool: 'amstar2' },
-  any: { ar: 'كل أنواع الدراسات', en: 'Any study design, including grey literature', tool: null }
+  rct: { ar: 'تجارب سريرية عشوائية (RCTs)', en: 'Randomised controlled trials', tool: 'jbi_rct', alt: ['rob2'] },
+  nrsi: { ar: 'دراسات شبه تجريبية / تدخّل غير عشوائي', en: 'Quasi-experimental (non-randomised) studies', tool: 'jbi_quasi', alt: ['robinsi'] },
+  cohort: { ar: 'دراسات أترابية (Cohort)', en: 'Cohort studies', tool: 'jbi_cohort', alt: ['nos_cohort'] },
+  casecontrol: { ar: 'دراسات حالة وشاهد (Case-control)', en: 'Case-control studies', tool: 'jbi_cc', alt: ['nos_cc'] },
+  xsec: { ar: 'دراسات مقطعية تحليلية', en: 'Analytical cross-sectional studies', tool: 'jbi_xsec', alt: [] },
+  crosssec: { ar: 'دراسات انتشار (Prevalence)', en: 'Prevalence (cross-sectional) studies', tool: 'jbi_prev', alt: [] },
+  diag: { ar: 'دراسات دقة التشخيص', en: 'Diagnostic test accuracy studies', tool: 'jbi_dta', alt: ['quadas2'] },
+  qual: { ar: 'دراسات نوعية (مقابلات، مجموعات نقاش)', en: 'Qualitative studies', tool: 'jbi_qual', alt: ['casp_qual'] },
+  mixed: { ar: 'دراسات مختلطة', en: 'Mixed-methods studies', tool: 'mmat', alt: [] },
+  text: { ar: 'آراء خبراء وإرشادات ونصوص', en: 'Text and opinion papers', tool: 'jbi_text', alt: [] },
+  sr: { ar: 'مراجعات منهجية', en: 'Systematic reviews (with or without meta-analysis)', tool: 'jbi_sr', alt: ['amstar2'] },
+  any: { ar: 'كل أنواع الدراسات', en: 'Any study design, including grey literature', tool: null, alt: [] }
 };
 
 /* ---------------- the chooser ----------------
@@ -246,7 +255,8 @@ export const CHOOSER = [
     help: 'المراجعات المنهجية بتحتاج شخصين بيفرزوا كل دراسة لحالهم، وبعدين بيقارنوا.',
     o: [
       { t: 'لحالي', p: { nr: 2, rr: 1 } },
-      { t: 'اثنين أو أكثر', p: { sr: 1, ma: 1, scr: 1, ur: 1, qes: 1, ir: 1 } }
+      { t: 'اثنين لتلاتة', p: { sr: 1, ma: 1, scr: 1, ur: 1, qes: 1, ir: 1 } },
+      { t: '٤ لـ ٦', p: { sr: 1, ma: 1, scr: 1, ur: 1, qes: 1, ir: 1 } }
     ]
   }
 ];
@@ -276,4 +286,56 @@ export function chooseType(answers) {
     why.push('انتبه: هاد النوع بيحتاج مراجع تاني. اطلب من زميل أو من المشرف يفرز معك.');
   }
   return { best: ranked[0], next: ranked[1], score, why };
+}
+
+/* ---------------- reading the title ----------------
+   Students usually arrive with a title their supervisor approved. From it we guess the review type (from words like
+   "A Scoping Review") and fill the question parts as suggestions the student checks. Returns null for an empty title. */
+const TYPE_WORDS = [
+  [/umbrella|overview of (systematic )?reviews|review of (systematic )?reviews/, 'ur'],
+  [/scoping/, 'scr'],
+  [/meta-?analys/, 'ma'],
+  [/rapid review/, 'rr'],
+  [/qualitative (evidence )?synthesis|meta-?synthesis|meta-?aggregation|qualitative systematic review/, 'qes'],
+  [/mixed[- ]methods|integrative review/, 'ir'],
+  [/narrative review|literature review|state of the art|an overview\b/, 'nr'],
+  [/systematic review/, 'sr']
+];
+export function parseTitle(raw) {
+  const t = String(raw || '').trim().replace(/\s+/g, ' ');
+  if (!t) return null;
+  const low = t.toLowerCase();
+  let type = null;
+  for (const [re, k] of TYPE_WORDS) if (re.test(low)) { type = k; break; }
+  // the part before «: A … Review»
+  let main = t.replace(/\s*[:–—]\s*(an? )?[^:–—]*\b(review|synthesis|meta-?analysis|overview)\b.*$/i, '').trim();
+  if (!main) main = t;
+  main = main.replace(/[.]+$/, '');
+  const m = (re) => re.exec(main);
+  let fw = null, v = {};
+  let r;
+  if ((r = m(/^(?:the )?(?:prevalence|incidence|burden) of (.+?) (?:among|in|amongst) (.+?)(?: (?:in|across) (.+))?$/i))) { fw = 'cocopop'; v = { Co: r[1], Pop: r[2], Cx: r[3] || '' }; }
+  else if ((r = m(/diagnostic (?:test )?accuracy of (.+?) (?:for|in detecting|to detect) (.+?)(?: (?:in|among) (.+))?$/i))) { fw = 'pird'; v = { I: r[1], D: r[2], P: r[3] || '' }; }
+  else if ((r = m(/^(.+?) (?:versus|vs\.?|compared (?:with|to)) (.+?) (?:for|on|in reducing|in improving|in) (.+?)(?: (?:in|among) (.+))?$/i))) { fw = 'pico'; v = { I: r[1], C: r[2], O: r[3], P: r[4] || '' }; }
+  else if ((r = m(/^(?:the )?(?:effects?|efficacy|effectiveness|impact|safety) of (.+?) on (.+?)(?: (?:in|among) (.+))?$/i))) { fw = 'pico'; v = { I: r[1], O: r[2], P: r[3] || '' }; }
+  else if ((r = m(/^(?:the )?(?:association|relationship|link) between (.+?) and (.+?)(?: (?:in|among) (.+))?$/i))) { fw = 'peo'; v = { E: r[1], O: r[2], P: r[3] || '' }; }
+  else if ((r = m(/^(.+?) and (?:the )?risk of (.+?)(?: (?:in|among) (.+))?$/i))) { fw = 'peo'; v = { E: r[1], O: r[2], P: r[3] || '' }; }
+  else if ((r = m(/^(?:the )?(experiences?|perceptions?|perspectives?|views|attitudes|barriers(?: and facilitators)?|facilitators(?: and barriers)?) (?:of|among) (.+?) (?:regarding|towards?|on|with|about|to|in) (.+)$/i))) { fw = 'pico_q'; v = { P: r[2], I: r[3], E: r[1] }; }
+  else if ((r = m(/^(.+?) (?:among|amongst|for|in) (.+?)(?: (?:in|across|within) (.+))?$/i))) { fw = 'pcc'; v = { C: r[1], P: r[2], Cx: r[3] || '' }; }
+  else { fw = 'topic'; v = { T: main }; }
+  // fit the guess to the review type's frameworks
+  const T = REVIEW_TYPES[type || 'sr'];
+  if (type && !T.fw.includes(fw)) {
+    const to = T.fw[0];
+    const P = v.P || v.Pop || v.S || '', X = v.I || v.E || v.C || v.Co || v.T || '', O = v.O || v.D || '';
+    if (to === 'pcc') v = { P, C: [X, O].filter(Boolean).join(' and '), Cx: v.Cx || '' };
+    else if (to === 'pico') v = { P, I: X, O };
+    else if (to === 'peo') v = { P, E: X, O };
+    else if (to === 'pico_q') v = { P, I: X };
+    else if (to === 'topic') v = { T: main };
+    fw = to;
+  }
+  if (fw === 'spider' || fw === 'pico_q') { if (v.E && fw === 'pico_q') delete v.E; }
+  Object.keys(v).forEach((k) => { v[k] = String(v[k] || '').trim(); if (!v[k]) delete v[k]; });
+  return { type, fw, v, main };
 }
