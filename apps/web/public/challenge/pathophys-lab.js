@@ -1,4 +1,4 @@
-/* PharmaDuck — الفيزيولوجيا المرضية — «طبّق معلوماتك» window.PD_PHYS_LAB (2026-12-03)
+/* PharmaDuck — فسيولوجية الأمراض — «طبّق معلوماتك» window.PD_PHYS_LAB (2026-12-03)
    سبع ألعاب بتختبر **سلسلة السبب والنتيجة**، مش الحفظ. البيانات بـ pathophys-games.js (window.PD_PP_*).
      chain  سلسلة الدومينو   رتّب الخطوات، وفي كرت دخيل لازم تطلّعه
      clinic عيادة البطة      الحالة بتنكشف قرينة قرينة، وكل ما خمّنت أبكر النقاط أكتر
@@ -35,7 +35,17 @@
   };
   const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   let esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  let md = (s) => esc(s).replace(/\*\*([^*]+)\*\*/g, '<mark>$1</mark>');   // replaced by the engine's lt() on mount
+  let mdBase = (s) => esc(s).replace(/\*\*([^*]+)\*\*/g, '<mark>$1</mark>');   // replaced by the engine's lt() on mount
+  // names are written 'عربي|English': the Arabic stays its own line and the English sits under it,
+  // small and isolated, so the two scripts never share a line (no bidi reordering)
+  const md = (s) => {
+    const str = String(s == null ? '' : s), k = str.indexOf('|');
+    if (k < 0) return /[\u0600-\u06FF]/.test(str) ? mdBase(str) : `<bdi dir="ltr">${mdBase(str)}</bdi>`;   // an all-English name keeps its order inside RTL
+    return `<span class="pdpl-bi"><span class="ar">${mdBase(str.slice(0, k))}</span><span class="en" dir="ltr" lang="en">${esc(str.slice(k + 1))}</span></span>`;
+  };
+  const plain = (s) => String(s == null ? '' : s).split('|')[0].replace(/\*\*/g, '');
+  const orgAr = (o) => (ORG[o] || [o])[0];
+  const orgBi = (o) => (ORG[o] && ORG[o][3] ? md(`${ORG[o][0]}|${ORG[o][3]}`) : esc(orgAr(o)));
   const chName = (id) => { const c = CH.find((x) => x.id === id); return c ? c.ar : id; };
   const chIcon = (id) => { const c = CH.find((x) => x.id === id); return c ? c.ic : '•'; };
 
@@ -82,6 +92,9 @@ html.pd-light .pdpl-q{background:#fff}
 .pdpl-prog .bar{flex:1;height:6px;border-radius:9px;background:var(--pd-line);overflow:hidden}
 .pdpl-prog .bar i{display:block;height:100%;background:var(--pd-accent);transition:width .3s}
 .pdpl-opts{display:grid;gap:10px}
+.pdpl-bi{display:inline-flex;flex-direction:column;align-items:flex-start;vertical-align:middle;line-height:1.3;gap:1px;max-width:100%}
+.pdpl-bi .en{font-size:.78em;font-weight:500;opacity:.68;unicode-bidi:isolate;letter-spacing:.1px}
+.pdpl-opt .pdpl-bi,.pdpl-side .pdpl-bi{display:flex}
 .pdpl-opt{padding:13px 15px;border:1px solid var(--pd-line-2);border-radius:16px;background:var(--pd-glass);color:inherit;font:inherit;font-size:15px;text-align:start;line-height:1.65;cursor:pointer}
 html.pd-light .pdpl-opt{background:#fff}
 .pdpl-opt:hover:not([disabled]){border-color:var(--pd-accent)}
@@ -189,7 +202,7 @@ html.pd-light .pdpl-end{background:#fff}
     run = null;
     const b = best();
     host.innerHTML = `<div class="pdpl">
-      <p class="pdpl-lead">الفيزيولوجيا المرضية سؤالها دايماً <b>ليش</b>: ليش هاد المرض بيعمل هاد العرض بالذات. كل لعبة هون بتختبر السلسلة نفسها، مش الحفظ، وكل جولة آخرها رقم الشريحة.</p>
+      <p class="pdpl-lead">فسيولوجية الأمراض سؤالها دايماً <b>ليش</b>: ليش هاد المرض بيعمل هاد العرض بالذات. كل لعبة هون بتختبر السلسلة نفسها، مش الحفظ، وكل جولة آخرها رقم الشريحة.</p>
       <div class="pdpl-hub">
         ${GAMES.filter(([g]) => D[g].length).map(([g, ic, t, d, c]) => `
           <button type="button" data-game="${g}" style="--c:${c}">
@@ -386,7 +399,7 @@ html.pd-light .pdpl-end{background:#fff}
         const p = st.pick[i];
         const cell = (v, lbl, sr) => {
           const cls = run.answered ? (v === want ? 'ok' : p === v ? 'no' : '') : (p === v ? 'sel' : '');
-          return `<button type="button" class="${cls}" data-arr="${i}:${v}" ${run.answered ? 'disabled' : ''} aria-pressed="${p === v}" aria-label="${esc(nm.replace(/\*\*/g, ''))}: ${sr}">${lbl}</button>`;
+          return `<button type="button" class="${cls}" data-arr="${i}:${v}" ${run.answered ? 'disabled' : ''} aria-pressed="${p === v}" aria-label="${esc(plain(nm))}: ${sr}">${lbl}</button>`;
         };
         return `<div class="pdpl-arr"><span class="nm">${md(nm)}</span>${cell(1, '↑', 'مرتفع')}${cell(0, '=', 'طبيعي')}${cell(-1, '↓', 'منخفض')}</div>`;
       }).join('')}</div>
@@ -476,10 +489,10 @@ html.pd-light .pdpl-end{background:#fff}
     view(`${backBar()}${prog()}${head(q, 'خريطة الجسم 🫀', md(q.t))}
       <p class="pdpl-lead">${st.phase === 'start' ? 'اضغط العضو اللي <b>بيبلّش</b> منه المرض.' : run.answered ? 'الأخضر = صح، الأحمر = غلط، والأزرق هو عضو البداية.' : `عضو البداية صح 👏 — هلّق اضغط الأعضاء اللي بتتأثر بعدين (<b>${count(q.then.length, 'عضو واحد', 'عضوين', 'أعضاء')}</b>).`}</p>
       ${silhouette(st.shown, marks)}
-      ${st.picked.length || st.wrong.length ? `<div class="pdpl-chips">${st.picked.map((o) => `<span class="pdpl-chip on">${esc((ORG[o] || [o])[0])}</span>`).join('')}${st.wrong.map((o) => `<span class="pdpl-chip">✗ ${esc((ORG[o] || [o])[0])}</span>`).join('')}</div>` : ''}
+      ${st.picked.length || st.wrong.length ? `<div class="pdpl-chips">${st.picked.map((o) => `<span class="pdpl-chip on">${orgBi(o)}</span>`).join('')}${st.wrong.map((o) => `<span class="pdpl-chip">✗ ${orgBi(o)}</span>`).join('')}</div>` : ''}
       <div id="pdplFb"></div>`);
     if (run.answered) {
-      const lines = [q.start].concat(q.then).map((o) => `<b>${esc((ORG[o] || [o])[0])}</b> — ${md(q.why[o] || '')}`).join('<br><br>');
+      const lines = [q.start].concat(q.then).map((o) => `<b>${orgBi(o)}</b> — ${md(q.why[o] || '')}`).join('<br><br>');
       $('#pdplFb').innerHTML = `<div class="pdpl-fb ${st.wrong.length ? 'no' : 'ok'}" role="status"><h3>${st.wrong.length ? 'في أعضاء ناقصة أو زايدة' : 'ضبطت كل الأعضاء 👏'}</h3>
         <p>${lines}</p>${slLine(q.sl)}${nextBtn()}</div>`;
     }
@@ -578,7 +591,7 @@ html.pd-light .pdpl-end{background:#fff}
     mount(el, h) {
       mountCss();
       if (h && h.esc) esc = h.esc;
-      if (h && h.lt) md = h.lt;          // **x** → highlight, English runs isolated inside Arabic
+      if (h && h.lt) mdBase = h.lt;         // **x** → highlight, English runs isolated inside Arabic
       if (h && h.sound) playSound = h.sound;
       host = el;
       el.addEventListener('click', onClick);

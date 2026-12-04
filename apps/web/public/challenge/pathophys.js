@@ -1,4 +1,4 @@
-/* PharmaDuck — الفيزيولوجيا المرضية · Pathophysiology (BPHD 4327) — window.pdPhys (2026-12-03)
+/* PharmaDuck — فسيولوجية الأمراض · Pathophysiology (BPHD 4327) — window.pdPhys (2026-12-03)
    Same engine as the other subject challenges (patho.js → ceutics.js), restyled to follow the site theme
    (the --pd-* colours and html.pd-light). Tabs, in this order:
      learn — «الشرح»: the eight lectures from the slides (pathophys-data.js, PD_PHYS_LESSONS)
@@ -23,12 +23,12 @@
 
 
   const COURSES = {
-    phys: { t: 'الفيزيولوجيا المرضية', en: 'Pathophysiology', d: 'ليش المرض بيعمل كل عرض: الخلية، المناعة، القلب، الهضمي، الكبد، الكلى والغدد', ic: '🩺' }
+    phys: { t: 'فسيولوجية الأمراض', en: 'Pathophysiology', d: 'ليش المرض بيعمل كل عرض: الخلية، المناعة، القلب، الهضمي، الكبد، الكلى والغدد', ic: '🩺' }
   };
   // [icon, boss of level 4, short name for the guards of levels 1–3]
-  const ICONS = { intro: ['📘', 'سيّد المصطلحات', 'المقدمة'], cell: ['🧫', 'ملك الـ Necrosis', 'الخلية'], immu: ['🛡️', 'زعيم الـ Inflammation', 'المناعة'],
-    cvs: ['🫀', 'وحش الـ Infarction', 'القلب'], gi: ['🍽️', 'تنين الـ Crohn', 'الهضمي'], liver: ['🟤', 'عملاق الـ Cirrhosis', 'الكبد'],
-    renal: ['🫘', 'زعيم الـ Nephrotic', 'الكلى'], endo: ['🦋', 'سيّد الهرمونات', 'الغدد'] };
+  const ICONS = { intro: ['📘', 'سيّد المصطلحات', 'المقدمة'], cell: ['🧫', 'ملك النخر', 'الخلية'], immu: ['🛡️', 'زعيم الالتهاب', 'المناعة'],
+    cvs: ['🫀', 'وحش الاحتشاء', 'القلب'], gi: ['🍽️', 'تنين كرون', 'الهضمي'], liver: ['🟤', 'عملاق التشمّع', 'الكبد'],
+    renal: ['🫘', 'زعيم الكُلائي', 'الكلى'], endo: ['🦋', 'سيّد الهرمونات', 'الغدد'] };
   const CH = {};
   (window.PD_PHYS_CHAPTERS || []).forEach((x) => { const m = ICONS[x.id] || ['📘', 'الزعيم', x.ar]; (CH[x.c] = CH[x.c] || []).push([x.id, x.t, x.ar, m[0], m[1], m[2]]); });
   Object.keys(COURSES).forEach((c) => { CH[c] = CH[c] || []; });
@@ -37,12 +37,15 @@
     { t: 'الآليات', en: 'Mechanisms', ic: '🧩' },
     { t: 'الحالات', en: 'Cases', ic: '🩺' },
     { t: 'الزعيم', en: 'Boss', ic: '👑' }];
-  const RANKS = [[0, 'طالب بأول محاضرة', '🥚'], [300, 'متتبّع الأسباب', '🔎'], [1000, 'فاكك السلاسل', '🧩'], [2500, 'طبيب الآليات', '🩺'], [5000, 'بروفيسور الفيزيولوجيا المرضية', '🎓']];
+  const RANKS = [[0, 'طالب بأول محاضرة', '🥚'], [300, 'متتبّع الأسباب', '🔎'], [1000, 'فاكك السلاسل', '🧩'], [2500, 'طبيب الآليات', '🩺'], [5000, 'بروفيسور فسيولوجية الأمراض', '🎓']];
   const chInfo = (c, id) => CH[c].find((x) => x[0] === id);
   const pool = (c, ch, l) => BANK.filter((q) => q.c === c && q.ch === ch && (l == null || q.l === l));
 
   /* ---------- pictures: small lazy WebP files; [w, h, Arabic caption, English name] ---------- */
   const IM = window.PD_PHYS_IMG || {};
+  // 2026-12-04: drawings under their sections (pathophys-figs.js), key «chapter.section»
+  const FIGS = window.PD_PHYS_FIGS || {};
+  const figOf = (ch, i) => (FIGS[`${ch}.${i + 1}`] ? `<div class="pdph-fig">${FIGS[`${ch}.${i + 1}`]}</div>` : '');
   const imUrl = (k) => (IM[k] && IM[k][4]) || `/challenge/pathophys/${k}.webp`;
   const imTag = (k, cls) => { const m = IM[k]; return m ? `<img${cls ? ` class="${cls}"` : ''} src="${imUrl(k)}" width="${m[0]}" height="${m[1]}" loading="lazy" decoding="async" alt="${esc(m[3])}">` : ''; };
   // offline pictures (2026-12-01): give the picture addresses to the service worker (public/sw.js), which keeps them for offline use
@@ -319,6 +322,9 @@
   const st = document.createElement('style'); st.textContent = css + `
   .pdph-fig{margin:10px auto 2px;max-width:440px;background:var(--pd-bg-2);border:1px solid var(--pd-line);border-radius:14px;padding:6px;direction:ltr}
   .pdph-fig svg{width:100%;height:auto;display:block}
+  .pdph-fig .t{fill:var(--pd-text)}.pdph-fig .e{fill:var(--pd-muted)}.pdph-fig .s{stroke:var(--pd-muted);fill:none}
+  .pdph-fig .f{fill:var(--pd-text);fill-opacity:.05;stroke:var(--pd-line-2)}.pdph-fig .w{fill:#fff}.pdph-fig .gap{fill:var(--pd-bg-2)}.pdph-fig .dot{fill:var(--pd-muted)}
+  .nb-sec .pdph-fig{margin-top:14px}
   .pdph-tw{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:8px}
   .pdph-atab{table-layout:auto;min-width:420px}
   .pdph-atab td:first-child{direction:rtl}
@@ -385,7 +391,7 @@
   /* ---------- root ---------- */
   const root = document.createElement('div');
   root.className = 'pdph'; root.id = 'pdphys'; root.hidden = true; root.tabIndex = -1;
-  root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', 'الفيزيولوجيا المرضية');
+  root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', 'فسيولوجية الأمراض');
   document.body.append(root);
   let view = 'home', cur = {}, battle = null, exam = null, timerId = 0, lastFocus = null;
 
@@ -473,11 +479,11 @@
           <button type="button" class="pdph-card" data-go="mistakes"><span class="big" aria-hidden="true">🔁</span><div><b>راجع أخطاءك</b><span>${nWrong ? `${nWrong} سؤال بانتظارك` : 'ما في أخطاء محفوظة لسا'}</span></div></button>
           <button type="button" class="pdph-card" data-go="stats"><span class="big" aria-hidden="true">📊</span><div><b>إحصائياتي</b><span>${stats.ans} إجابة · دقة ${acc}% · أفضل سلسلة ${stats.best}</span></div></button>
         </div></section>`;
-    paint(`${top('🩺 الفيزيولوجيا المرضية')}
+    paint(`${top('🩺 فسيولوجية الأمراض')}
     <div class="pdph-wrap">
       <section class="pdph-hero">
         <div><h2>ليش المرض بيعمل هاد العرض بالذات؟</h2>
-        <p>${CH[c].length} محاضرات من شرائح Pathophysiology (د. عدلي سكيك). ابدأ بـ «الشرح»، وبعدين «الأسئلة»: لكل محاضرة 4 مراحل — الأساسيات ← الآليات ← الحالات ← الزعيم — وامتحان تجريبي من ${EXAM_N} سؤال. وبـ «طبّق معلوماتك» سبع ألعاب بتختبر سلسلة السبب والنتيجة.</p></div>
+        <p>${CH[c].length} محاضرات من شرائح د. عدلي سكيك. ابدأ بـ «الشرح»، وبعدين «الأسئلة»: لكل محاضرة 4 مراحل — الأساسيات ← الآليات ← الحالات ← الزعيم — وامتحان تجريبي من ${EXAM_N} سؤال. وبـ «طبّق معلوماتك» سبع ألعاب بتختبر سلسلة السبب والنتيجة.</p></div>
         <div class="pdph-rank"><span class="ic" aria-hidden="true">${r[2]}</span><div><b>${r[1]}</b>
           <small>${nx ? `${nx[0] - stats.xp} XP للرتبة التالية: ${nx[1]}` : 'وصلت لأعلى رتبة!'}</small>
           <div class="pdph-xpbar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div></div></div>
@@ -496,7 +502,7 @@
     const [, en, ar, ic] = chInfo(c, ch);
     const firstOpen = [1, 2, 3, 4].find((l) => unlockedLv(c, ch, l) && !starsOf(c, ch, l)) || 1;
     const toc = `<nav class="pdph-toc" aria-label="أقسام المحاضرة">${L.sec.map((s, i) => `<button type="button" data-sec="${i + 1}"><b>${i + 1}</b> ${esc(s.h)}</button>`).join('')}</nav>`;
-    const secs = (L.sec || []).map((s, i) => NB.section(s, { n: i + 1, id: `pdphSec${i + 1}`, hit: hit === i + 1 })).join('');
+    const secs = (L.sec || []).map((s, i) => NB.section(s, { n: i + 1, id: `pdphSec${i + 1}`, hit: hit === i + 1, after: figOf(ch, i) })).join('');
     paint(`${top(`📖 ${ar}`, 'learnBack')}
     <div class="pdph-wrap"><article class="pdph-lesson" dir="rtl">
       <div><span class="pdph-chip pdph-lchip">${ic} ${COURSES[c].t} · <span dir="ltr">${esc(en)}</span></span></div>
@@ -699,7 +705,7 @@
   function renderExam() {
     const e = exam, it = e.items[e.i], q = it.q, n = e.items.length, keys = 'ABCDEFG';
     const opts = it.order.map((oi, k) => `<button type="button" class="pdph-opt" data-xopt="${k}" ${k === 0 ? 'data-autofocus' : ''}><span class="k">${keys[k]}</span><span>${esc(q.o[oi])}</span></button>`).join('');
-    paint(`${top(`📝 امتحان الفيزيولوجيا المرضية`, 'examQuit')}
+    paint(`${top(`📝 امتحان فسيولوجية الأمراض`, 'examQuit')}
     <div class="pdph-wrap">
       <div class="pdph-status"><span class="pdph-chip">سؤال ${e.i + 1}/${n}</span><span class="grow"></span>${e.cfg.timed ? '<span class="pdph-chip pdph-timer" id="pdphTimer">⏱ 60</span>' : ''}</div>
       <div class="pdph-prog"><i style="width:${(e.i / n) * 100}%"></i></div>
@@ -814,7 +820,7 @@
       if (open) { box.innerHTML = ''; t.setAttribute('aria-expanded', 'false'); return; }
       const x = explainFor(q); if (!x) return;
       box.innerHTML = `<div class="pdph-xp" dir="rtl"><small>من شرح المحاضرة · القسم ${x.n}: ${esc(x.s.h)}</small><ul class="nb-xp" data-noi18n>${x.pick.map((i) => `<li>${x.its[i].html}</li>`).join('')}</ul>
-        <details class="pdph-more"><summary>القسم كامل</summary>${NB.section(x.s, { open: true })}</details></div>`;
+        <details class="pdph-more"><summary>القسم كامل</summary>${NB.section(x.s, { open: true, after: figOf(q.ch, x.n - 1) })}</details></div>`;
       t.setAttribute('aria-expanded', 'true');
       box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       return;
@@ -839,14 +845,14 @@
     if (act === 'mailFlags') {
       const list = flags.filter((id) => byId[id]).map((id) => byId[id]);
       const line = (q, i) => `${i + 1}. [${COURSES[q.c].en} / ${q.ch} / L${q.l}] ${q.q}\n   Key: ${q.o[q.a]}`;
-      let body = 'Questions I think need checking (الفيزيولوجيا المرضية):\n\n', n = 0;
+      let body = 'Questions I think need checking (فسيولوجية الأمراض):\n\n', n = 0;
       for (const q of list) { const add = line(q, n) + '\n\n'; if (encodeURIComponent(body + add).length > 1700) break; body += add; n++; }
       if (n < list.length) {
         body += `(+${list.length - n} more, copied to the clipboard: paste them here)`;
         const all = list.map(line).join('\n\n');
         navigator.clipboard && navigator.clipboard.writeText(all).catch(() => {});
       }
-      location.href = 'mailto:PharmaDuck7@hotmail.com?subject=' + encodeURIComponent(`بلاغ أسئلة الفيزيولوجيا المرضية (${list.length})`) + '&body=' + encodeURIComponent(body);
+      location.href = 'mailto:PharmaDuck7@hotmail.com?subject=' + encodeURIComponent(`بلاغ أسئلة فسيولوجية الأمراض (${list.length})`) + '&body=' + encodeURIComponent(body);
       return;
     }
     if (act === 'copyFlags') {

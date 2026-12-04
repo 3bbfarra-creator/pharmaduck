@@ -51,7 +51,7 @@ const PageLoading = () => (
 
 let loading = null;
 /* the shared look of every challenge's «شرح» (public/challenge/notes-blocks.js, 2026-12-04): loaded before a challenge's data */
-const NB_V = '20261204d';
+const NB_V = '20261204g';
 const loadNotes = () => loadScript(`/challenge/notes-blocks.js?v=${NB_V}`);
 const loadScript = (src) => new Promise((resolve, reject) => {
   const s = document.createElement('script');
@@ -378,14 +378,16 @@ const PathoPage = () => {
   );
 };
 
-/* تحدي الصيدلانيات (2026-12-03): two parts on the same engine design, each a copy of the pathology engine with its own data
+/* تحدي الصيدلانيات (2026-12-04): three parts on the same engine design, each a copy of the pathology engine with its own data
    and «تدريبات» games: part 1 = ceutics-data.js + ceutics-lab.js + ceutics.js (window.pdCeu), part 2 = ceutics2-data.js +
-   ceutics2-lab.js + ceutics2.js (window.pdCeu2). /pharmaceutics is the chooser (ChemHub), /pharmaceutics/1 and /2 the parts.
+   ceutics2-lab.js + ceutics2.js (window.pdCeu2), part 3 = ceutics3-data.js + ceutics3-lab.js + ceutics3.js (window.pdCeu3).
+   /pharmaceutics is the chooser (ChemHub), /pharmaceutics/1, /2 and /3 the parts.
    Tabs: ?tab=play (stages), ?tab=quiz (past questions), ?tab=lab (games). Test site only until the owner says publish (SHOW_CEU). */
-const CEU_V = '20261204d';
+const CEU_V = '20261204e';
 const CEU_PARTS = {
   1: { files: ['ceutics-data', 'ceutics-lab', 'ceutics'], g: 'pdCeu', hook: 'pdCeuOnClose', tk: 'pd.ceu.p1' },
-  2: { files: ['ceutics2-data', 'ceutics2-lab', 'ceutics2'], g: 'pdCeu2', hook: 'pdCeu2OnClose', tk: 'pd.ceu.p2' }
+  2: { files: ['ceutics2-data', 'ceutics2-lab', 'ceutics2'], g: 'pdCeu2', hook: 'pdCeu2OnClose', tk: 'pd.ceu.p2' },
+  3: { files: ['ceutics3-data', 'ceutics3-lab', 'ceutics3'], g: 'pdCeu3', hook: 'pdCeu3OnClose', tk: 'pd.ceu.p3' }
 };
 const ceuLoading = {};
 const loadCeutics = (part) => {
@@ -443,8 +445,8 @@ const CeuticsPage = ({ part }) => {
    شرح المحاضرات التمانية من شرائح BPHD 4327)، «الأسئلة» (pathophys-qbank.js، 4 مراحل لكل محاضرة وامتحان تجريبي 25 سؤال)،
    و«طبّق معلوماتك» (سبع ألعاب: pathophys-lab.js وبياناتها pathophys-games.js). المحرّك pathophys.js (window.pdPhys).
    ?tab=learn|play|lab ، ?play=ch.level ، ?lesson=ch. مخفيّة عن الموقع المنشور لحد ما تخلص (SHOW_PHYS). */
-const PHYS_V = '20261204d';
-const PHYS_FILES = ['pathophys-data', 'pathophys-qbank', 'pathophys-games', 'pathophys-lab', 'pathophys'];
+const PHYS_V = '20261204g';
+const PHYS_FILES = ['pathophys-data', 'pathophys-qbank', 'pathophys-games', 'pathophys-lab', 'pathophys-figs', 'pathophys'];
 let physLoading = null;
 const loadPhys = () => {
   if (window.pdPhys) return Promise.resolve(window.pdPhys);
@@ -544,9 +546,8 @@ const warmPics = (key, list) => {
 const SHOW_MED = true;
 /* 2026-12-03: الصيدلانيات (1) is new, so it is on the test site and in dev only until the owner says publish: make SHOW_CEU true. */
 const SHOW_CEU = import.meta.env.DEV || import.meta.env.VITE_TEST_SITE === '1';
-/* 2026-12-03: الفيزيولوجيا المرضية لسا تحت البناء — بنك الأسئلة والملخّصات ما خلصوا.
-   بيضلّ مستقل عن SHOW_MED: الكيمياء الطبية منشورة على pharmaduck.com، وهاد لأ. للنشر: خلّيه true. */
-const SHOW_PHYS = import.meta.env.DEV || import.meta.env.VITE_TEST_SITE === '1';
+/* 2026-12-04: فسيولوجية الأمراض منشورة على pharmaduck.com (طلب صاحب الموقع). */
+const SHOW_PHYS = true;
 if (typeof window !== 'undefined') window.pdChemNoMed = !SHOW_MED;
 const CHEM_PAGES = {
   /* 2026-12-02: الكيمياء الطبية is two pages as well, /medchem/1 and /medchem/2; /medchem is the chooser (MedchemHub) */
@@ -651,7 +652,7 @@ const ChemHub = ({ base, tk, n = 2 }) => {
 };
 const OrganicHub = () => <ChemHub base="/organic" tk="pd.org" />;
 const MedchemHub = () => <ChemHub base="/medchem" tk="pd.med" n={3} />;
-const CeuticsHub = () => <ChemHub base="/pharmaceutics" tk="pd.ceu" />;
+const CeuticsHub = () => <ChemHub base="/pharmaceutics" tk="pd.ceu" n={3} />;
 
 /* Mini games (2026-11-19): each lives in /public/games/<id>.js with its data in /games/<id>-data.js,
    opens as a full-screen layer and works offline (sw.js keeps the files). */
@@ -828,7 +829,7 @@ const ChallengesPage = () => {
   })();
   const phRank = phHub && phHub.xp ? `${phHub.ric || ''} ${phHub.rank || ''} · ${phHub.xp} XP` : null;
   // تحدي الصيدلانيات: the two parts' stars added together; «كمّل» opens the part that was played last
-  const uHubs = [[1, readHub('pdu_hub'), 'ceu'], [2, readHub('pdu2_hub'), 'ceu2']].map(([n, h, c]) => ({ n, h, co: h && h.courses && h.courses[c] }));
+  const uHubs = [[1, readHub('pdu_hub'), 'ceu'], [2, readHub('pdu2_hub'), 'ceu2'], [3, readHub('pdu3_hub'), 'ceu3']].map(([n, h, c]) => ({ n, h, co: h && h.courses && h.courses[c] }));
   const ceutics = (() => {
     const on = uHubs.filter((x) => x.co && x.co.s);
     if (!on.length) return null;
@@ -853,7 +854,7 @@ const ChallengesPage = () => {
     ...(SHOW_CEU ? [{ k: 'ceu', icon: '🧴', added: '2026-12-03', bg: 'linear-gradient(135deg,#123a36,#0a201e)', title: t('pd.ceu.name'), sub: t('pd.ceu.sub'), go: () => navigate('/pharmaceutics'), p: ceutics, rank: uRank }] : []),
     { k: 'pat', icon: '🔬', added: '2026-11-30', bg: 'linear-gradient(135deg,#3a1228,#200a16)', title: t('pd.pat.name'), sub: t('pd.pat.sub'), go: () => navigate('/pathology'), quiz: () => navigate('/pathology?tab=quiz'), quizLabel: t('pd.pat.quiz'), p: patho, rank: tRank },
     // 2026-12-03: الفيزيولوجيا المرضية — نسخة تجريبية لحد ما يخلص بنك الأسئلة والملخّصات (SHOW_PHYS)
-    ...(SHOW_PHYS ? [{ k: 'phys', icon: '🩺', added: '2026-12-03', bg: 'linear-gradient(135deg,#0d3328,#071c16)', title: t('pd.phys.name'), sub: t('pd.phys.sub'), go: () => navigate('/pathophys'), quiz: () => navigate('/pathophys?tab=play'), quizLabel: t('pd.phys.quiz'), p: phys, rank: phRank }] : []),
+    ...(SHOW_PHYS ? [{ k: 'phys', icon: '🩺', added: '2026-12-04', bg: 'linear-gradient(135deg,#0d3328,#071c16)', title: t('pd.phys.name'), sub: t('pd.phys.sub'), go: () => navigate('/pathophys'), quiz: () => navigate('/pathophys?tab=play'), quizLabel: t('pd.phys.quiz'), p: phys, rank: phRank }] : []),
   ];
   /* 2026-12-03 (owner's choice, mockup «١ + ٢»): «كمّل من وين وقفت» strip on top with the challenges that have progress,
      then one section per study year with small tiles (two per row on a phone). A tile opens a bottom sheet holding the
@@ -1375,6 +1376,7 @@ function App() {
               <Route path="/pharmaceutics" element={SHOW_CEU ? <CeuticsHub /> : <Navigate to="/challenges" replace />} />
               <Route path="/pharmaceutics/1" element={SHOW_CEU ? <CeuticsPage part={1} /> : <Navigate to="/challenges" replace />} />
               <Route path="/pharmaceutics/2" element={SHOW_CEU ? <CeuticsPage part={2} /> : <Navigate to="/challenges" replace />} />
+              <Route path="/pharmaceutics/3" element={SHOW_CEU ? <CeuticsPage part={3} /> : <Navigate to="/challenges" replace />} />
               {SHOW_PHYS && <Route path="/pathophys" element={<PhysPage />} />}
               <Route path="/medchem" element={SHOW_MED ? <MedchemHub /> : <Navigate to="/challenges" replace />} />
               <Route path="/medchem/1" element={SHOW_MED ? <MedchemPage /> : <Navigate to="/challenges" replace />} />
