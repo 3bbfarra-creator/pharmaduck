@@ -181,11 +181,12 @@ export const translations = {
       },
       ceu: {
         title: 'تحدي الصيدلانيات', name: 'تحدي الصيدلانيات', quiz: 'أسئلة سابقة', lab: 'تدريبات',
-        sub: 'جزئين: شرح الشرائح، مراحل وزعماء، 354 سؤال سابق، وألعاب تدريب',
+        sub: 'تلات أجزاء: شرح الشرائح، مراحل وزعماء، 477 سؤال سابق، وألعاب تدريب',
         loading: 'جاري تحميل تحدي الصيدلانيات…',
         pick: 'اختار الجزء',
         p1: 'الصيدلانيات (1)', p1sub: 'تصميم الشكل الصيدلاني، المحاليل، المعلّقات، المستحلبات، المراهم والتحاميل · 186 سؤال سابق',
-        p2: 'الصيدلانيات (2)', p2sub: 'الاستنشاق، الحقن والتعقيم، العين والأنف والأذن، الأقراص والكبسولات · 168 سؤال سابق'
+        p2: 'الصيدلانيات (2)', p2sub: 'الاستنشاق، الحقن والتعقيم، العين والأنف والأذن، الأقراص والكبسولات · 168 سؤال سابق',
+        p3: 'الصيدلانيات (3)', p3sub: 'البوليمرات والسواغات، التجفيف والخلط والطحن، التعقيم وضبط الجودة · 123 سؤال سابق'
       },
       /* 2026-12-03: فسيولوجية الأمراض — شرح، أسئلة بمراحل، وسبع ألعاب سبب ونتيجة */
       phys: {
@@ -448,11 +449,12 @@ export const translations = {
       },
       ceu: {
         title: 'Pharmaceutics Challenge', name: 'Pharmaceutics Challenge', quiz: 'Past questions', lab: 'Practice',
-        sub: 'Two parts: slide notes, stages and bosses, 354 past questions, and practice games',
+        sub: 'Three parts: slide notes, stages and bosses, 477 past questions, and practice games',
         loading: 'Loading the Pharmaceutics Challenge…',
         pick: 'Choose a part',
         p1: 'Pharmaceutics I', p1sub: 'Dosage form design, solutions, suspensions, emulsions, ointments and suppositories · 186 past questions',
-        p2: 'Pharmaceutics II', p2sub: 'Inhalation, parenterals and sterilisation, eye, nose and ear, tablets and capsules · 168 past questions'
+        p2: 'Pharmaceutics II', p2sub: 'Inhalation, parenterals and sterilisation, eye, nose and ear, tablets and capsules · 168 past questions',
+        p3: 'Pharmaceutics III', p3sub: 'Polymers and excipients, drying, mixing and milling, sterilisation and quality control · 123 past questions'
       },
       phys: {
         title: 'Pathophysiology', name: 'Pathophysiology', quiz: 'Questions',

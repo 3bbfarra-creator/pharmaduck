@@ -378,14 +378,16 @@ const PathoPage = () => {
   );
 };
 
-/* تحدي الصيدلانيات (2026-12-03): two parts on the same engine design, each a copy of the pathology engine with its own data
+/* تحدي الصيدلانيات (2026-12-04): three parts on the same engine design, each a copy of the pathology engine with its own data
    and «تدريبات» games: part 1 = ceutics-data.js + ceutics-lab.js + ceutics.js (window.pdCeu), part 2 = ceutics2-data.js +
-   ceutics2-lab.js + ceutics2.js (window.pdCeu2). /pharmaceutics is the chooser (ChemHub), /pharmaceutics/1 and /2 the parts.
+   ceutics2-lab.js + ceutics2.js (window.pdCeu2), part 3 = ceutics3-data.js + ceutics3-lab.js + ceutics3.js (window.pdCeu3).
+   /pharmaceutics is the chooser (ChemHub), /pharmaceutics/1, /2 and /3 the parts.
    Tabs: ?tab=play (stages), ?tab=quiz (past questions), ?tab=lab (games). Test site only until the owner says publish (SHOW_CEU). */
-const CEU_V = '20261204d';
+const CEU_V = '20261204e';
 const CEU_PARTS = {
   1: { files: ['ceutics-data', 'ceutics-lab', 'ceutics'], g: 'pdCeu', hook: 'pdCeuOnClose', tk: 'pd.ceu.p1' },
-  2: { files: ['ceutics2-data', 'ceutics2-lab', 'ceutics2'], g: 'pdCeu2', hook: 'pdCeu2OnClose', tk: 'pd.ceu.p2' }
+  2: { files: ['ceutics2-data', 'ceutics2-lab', 'ceutics2'], g: 'pdCeu2', hook: 'pdCeu2OnClose', tk: 'pd.ceu.p2' },
+  3: { files: ['ceutics3-data', 'ceutics3-lab', 'ceutics3'], g: 'pdCeu3', hook: 'pdCeu3OnClose', tk: 'pd.ceu.p3' }
 };
 const ceuLoading = {};
 const loadCeutics = (part) => {
@@ -650,7 +652,7 @@ const ChemHub = ({ base, tk, n = 2 }) => {
 };
 const OrganicHub = () => <ChemHub base="/organic" tk="pd.org" />;
 const MedchemHub = () => <ChemHub base="/medchem" tk="pd.med" n={3} />;
-const CeuticsHub = () => <ChemHub base="/pharmaceutics" tk="pd.ceu" />;
+const CeuticsHub = () => <ChemHub base="/pharmaceutics" tk="pd.ceu" n={3} />;
 
 /* Mini games (2026-11-19): each lives in /public/games/<id>.js with its data in /games/<id>-data.js,
    opens as a full-screen layer and works offline (sw.js keeps the files). */
@@ -827,7 +829,7 @@ const ChallengesPage = () => {
   })();
   const phRank = phHub && phHub.xp ? `${phHub.ric || ''} ${phHub.rank || ''} · ${phHub.xp} XP` : null;
   // تحدي الصيدلانيات: the two parts' stars added together; «كمّل» opens the part that was played last
-  const uHubs = [[1, readHub('pdu_hub'), 'ceu'], [2, readHub('pdu2_hub'), 'ceu2']].map(([n, h, c]) => ({ n, h, co: h && h.courses && h.courses[c] }));
+  const uHubs = [[1, readHub('pdu_hub'), 'ceu'], [2, readHub('pdu2_hub'), 'ceu2'], [3, readHub('pdu3_hub'), 'ceu3']].map(([n, h, c]) => ({ n, h, co: h && h.courses && h.courses[c] }));
   const ceutics = (() => {
     const on = uHubs.filter((x) => x.co && x.co.s);
     if (!on.length) return null;
@@ -1374,6 +1376,7 @@ function App() {
               <Route path="/pharmaceutics" element={SHOW_CEU ? <CeuticsHub /> : <Navigate to="/challenges" replace />} />
               <Route path="/pharmaceutics/1" element={SHOW_CEU ? <CeuticsPage part={1} /> : <Navigate to="/challenges" replace />} />
               <Route path="/pharmaceutics/2" element={SHOW_CEU ? <CeuticsPage part={2} /> : <Navigate to="/challenges" replace />} />
+              <Route path="/pharmaceutics/3" element={SHOW_CEU ? <CeuticsPage part={3} /> : <Navigate to="/challenges" replace />} />
               {SHOW_PHYS && <Route path="/pathophys" element={<PhysPage />} />}
               <Route path="/medchem" element={SHOW_MED ? <MedchemHub /> : <Navigate to="/challenges" replace />} />
               <Route path="/medchem/1" element={SHOW_MED ? <MedchemPage /> : <Navigate to="/challenges" replace />} />
