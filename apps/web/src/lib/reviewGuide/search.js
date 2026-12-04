@@ -57,15 +57,52 @@ export async function meshFor(term) {
 }
 
 /* PubMed's own spelling suggestion ('' when it has none) */
-export async function spellCheck(text) {
+/* PubMed's speller (espell) answers with a "corrected" query even when nothing is misspelled: it drops hyphens and
+   dashes («Drug–Drug» → «drug drug»), lower-cases, and swaps word forms («reduce» → «reduced», even for the word alone).
+   So a word counts as misspelled only when its letters really change: not punctuation or case, not an ending
+   (s/es/d/ed/ing/ly) added or dropped, and never an abbreviation or a word with digits (DDI, SGLT2). The answer is the
+   student's own text with only those words replaced, or '' when there is nothing to fix (2026-12-04, owner: the
+   suggested question itself came back «with mistakes»). */
+const ENDINGS = ['s', 'es', 'd', 'ed', 'ing', 'ly'];
+const tokens = (t) => String(t).toLowerCase().split(/[\s\-\u2010-\u2015/]+/).map((w) => w.replace(/[^a-z0-9]/g, '')).filter(Boolean);
+const sameWord = (a, b) => {
+  if (a === b) return true;
+  const [s1, l1] = a.length <= b.length ? [a, b] : [b, a];
+  return l1.startsWith(s1) && ENDINGS.includes(l1.slice(s1.length));
+};
+const skipWord = (w) => /\d/.test(w) || (w.length >= 2 && w === w.toUpperCase() && /[A-Z]/.test(w)) || w.replace(/[^A-Za-z]/g, '').length < 3;
+async function espell(text) {
   const x = await get(`${EUTILS}espell.fcgi?db=pubmed&term=${encodeURIComponent(text)}`, 'text');
   const m = /<CorrectedQuery>([^<]*)<\/CorrectedQuery>/.exec(x);
-  let fixed = m ? m[1].trim() : '';
-  if (!fixed || fixed.toLowerCase() === String(text).trim().toLowerCase()) return '';
-  // PubMed answers in lower case: keep the student's capitals on the words it did not change («SGLT2»)
-  const orig = String(text).trim().split(/\s+/);
-  fixed = fixed.split(/\s+/).map((w, i) => (orig[i] && orig[i].toLowerCase() === w ? orig[i] : w)).join(' ');
-  return fixed;
+  return m ? m[1].trim() : '';
+}
+export async function spellCheck(text) {
+  const src = String(text || '').trim();
+  if (!src) return '';
+  const fixed = await espell(src);
+  if (!fixed) return '';
+  // the student's words, keeping where each one sits in the text
+  const words = [...src.matchAll(/[A-Za-z0-9]+/g)].map((m) => ({ w: m[0], at: m.index }));
+  const a = words.map((x) => x.w.toLowerCase()), b = tokens(fixed);
+  const swaps = [];
+  if (a.length === b.length) {
+    a.forEach((w, i) => { if (!sameWord(w, b[i]) && !skipWord(words[i].w)) swaps.push([i, b[i]]); });
+  } else {
+    // PubMed joined or split words: ask about each word that could be a typo on its own
+    for (let i = 0; i < words.length; i++) {
+      if (skipWord(words[i].w)) continue;
+      const one = tokens(await espell(words[i].w))[0];
+      if (one && !sameWord(a[i], one)) swaps.push([i, one]);
+    }
+  }
+  if (!swaps.length) return '';
+  let out = src;
+  for (const [i, w] of swaps.sort((x, y) => y[0] - x[0])) {
+    const { w: orig, at } = words[i];
+    const cased = orig[0] === orig[0].toUpperCase() ? w[0].toUpperCase() + w.slice(1) : w;
+    out = out.slice(0, at) + cased + out.slice(at + orig.length);
+  }
+  return out;
 }
 
 /* abbreviations students write in titles, and how papers spell them out (both go into the search) */
