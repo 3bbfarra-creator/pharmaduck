@@ -84,10 +84,18 @@ export function StepProject({ st, set }) {
         )}
       </Part>
       {T && (
-        <Part q="شو المنهجية؟" lead={MO.id === 'jbi' ? 'الكلية بتتبع JBI — غيّرها بس إذا المشرف طلب غيرها.' : 'بتتغيّر معها أدوات تقييم الجودة وطريقة التحليل وفقرة الـ Methods.'}>
-          {MO.list.length > 1
-            ? <Seg label="المنهجية" options={MO.list.map((id) => [id, METHODS[id].name + (id === MO.list[0] ? ' (افتراضي)' : '')])} value={MO.id} onChange={(v) => set({ method: v })} />
-            : <div className="rg-note">{MO.ar}</div>}
+        <Part q="شو المنهجية؟" lead="اختار اللي حدده المشرف. بتتغيّر معها أدوات تقييم الجودة وطريقة التحليل وفقرة الـ Methods.">
+          <div className="rg-opts">
+            {MO.list.map((id) => (
+              <button key={id} type="button" aria-pressed={MO.id === id} className={MO.id === id ? 'on' : ''} onClick={() => set({ method: id })}>
+                <b dir="auto">{METHODS[id].name}</b>{id === MO.list[0] ? ' (افتراضي)' : ''}<small>{METHODS[id].d}</small>
+              </button>
+            ))}
+          </div>
+          {MO.id === 'other' && (
+            <Field id="rg-method-other" label="اسم المنهجية (بالإنجليزي)" value={st.methodOther} onChange={(v) => set({ methodOther: v })}
+              placeholder="e.g. PRISMA-P and the Cochrane Handbook" />
+          )}
           <div className="rg-facts">
             <div><span>المنهجية</span><b className="w">{MO.ar}</b></div>
             <div><span>تقييم الجودة</span><b>{{ required: MO.id === 'jbi' ? 'مطلوب (قوائم JBI)' : 'مطلوب', optional: 'اختياري', none: 'مش مطلوب' }[MO.appraisal]}</b></div>

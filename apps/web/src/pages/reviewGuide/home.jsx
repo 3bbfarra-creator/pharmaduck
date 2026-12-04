@@ -7,7 +7,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Check, ArrowLeft, Download, Copy, Users, Share2, Loader2, LogOut, RefreshCw, CloudOff, ChevronLeft } from 'lucide-react';
-import { REVIEW_TYPES, FRAMEWORKS, methodOf, parseTitle } from '@/lib/reviewGuide/types.js';
+import { REVIEW_TYPES, FRAMEWORKS, METHODS, methodOf, parseTitle } from '@/lib/reviewGuide/types.js';
 import { prismaMath } from '@/lib/reviewGuide/checks.js';
 import { teamRoles, sections, SYNTHESIS } from '@/lib/reviewGuide/writing.js';
 import { downloadText } from '@/lib/reviewGuide/prisma.js';
@@ -66,7 +66,7 @@ function supervisorAsks(st, steps) {
   const msg = (q) => `مرحبا ${dr}،\nبخصوص مشروعنا «${title}»:\n${q}\nوشكراً.`;
   const parsed = parseTitle(st.title);
   if (st.typeFrom === 'pick' && !(parsed && parsed.type === st.type)) out.push({ id: 'type', t: `نوع المراجعة: ${T.ar}؟`, msg: msg(`ناويين نعمله ${T.en} (${T.ar}). بتوافق على هالنوع؟`) });
-  if (MO.id !== MO.list[0]) out.push({ id: 'method', t: `نتبع ${MO.M.name} بدل ${MO.list[0] === 'jbi' ? 'JBI' : MO.list[0]}؟`, msg: msg(`بدنا نتبع منهجية ${MO.en}. بتوافق؟`) });
+  if (MO.id !== MO.list[0]) out.push({ id: 'method', t: `نتبع ${MO.M.name} بدل ${METHODS[MO.list[0]].name}؟`, msg: msg(`بدنا نتبع منهجية ${MO.en || MO.M.name}. بتوافق؟`) });
   const critDone = steps.find((x) => x.id === 'criteria').done(st);
   if (T.reg && critDone && !st.regId) out.push({ id: 'reg', t: `نسجّل البروتوكول على ${T.reg}؟`, msg: msg(`خلصنا البروتوكول. لازم نسجّله على ${T.reg} قبل الفرز، ولا بيكفي يكون مكتوب؟`) });
   if ((st.step || 0) >= 3) out.push({ id: 'dbs', t: 'بيكفي PubMed + Europe PMC + Cochrane؟', msg: msg('ناويين نبحث بـ PubMed وEurope PMC وCochrane Library (كلها مجانية)، وGoogle Scholar كمصدر إضافي. بيكفوا؟') });

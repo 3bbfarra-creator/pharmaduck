@@ -345,20 +345,28 @@ export function parseTitle(raw) {
    the faculty follows it; the others are the common published alternatives for each type.
    tool(design) -> the appraisal tool by default · synth -> key of SYNTHESIS · protocol -> what the protocol follows */
 export const METHODS = {
-  jbi: { name: 'JBI', ar: 'JBI', en: 'JBI methodology', cite: 'JBI Manual for Evidence Synthesis', protocol: 'قالب بروتوكول JBI لنوع مراجعتكم', tool: (d) => (DESIGNS[d] ? DESIGNS[d].tool : null) },
-  cochrane: { name: 'Cochrane', ar: 'Cochrane Handbook', en: 'Cochrane Handbook for Systematic Reviews of Interventions', cite: 'Cochrane Handbook for Systematic Reviews of Interventions', protocol: 'بروتوكول على شكل Cochrane، ويتسجّل على PROSPERO', tool: (d) => ({ rct: 'rob2', nrsi: 'robinsi', cohort: 'nos_cohort', casecontrol: 'nos_cc', diag: 'quadas2', qual: 'casp_qual', sr: 'amstar2', mixed: 'mmat', xsec: 'jbi_xsec', crosssec: 'jbi_prev', text: 'jbi_text' }[d] || null) },
-  arksey: { name: 'Arksey & O’Malley', ar: 'Arksey & O’Malley (مع تحديث Levac)', en: 'framework of Arksey and O’Malley, as enhanced by Levac et al.', cite: 'Arksey & O’Malley (2005); Levac et al. (2010)', protocol: 'خطة حسب المراحل الست: السؤال، البحث، الاختيار، التخطيط (charting)، التلخيص، والاستشارة (اختيارية)', tool: () => null },
-  wk: { name: 'Whittemore & Knafl', ar: 'Whittemore & Knafl', en: 'integrative review method of Whittemore and Knafl', cite: 'Whittemore & Knafl (2005)', protocol: 'خطة حسب المراحل الخمس: تحديد المشكلة، البحث، التقييم، التحليل، والعرض', tool: () => 'mmat' },
-  th: { name: 'Thomas & Harden', ar: 'Thomas & Harden (thematic synthesis)', en: 'thematic synthesis approach of Thomas and Harden', cite: 'Thomas & Harden (2008)', protocol: 'بروتوكول مراجعة نوعية، ويتسجّل على PROSPERO', tool: (d) => (d === 'qual' ? 'casp_qual' : DESIGNS[d] ? DESIGNS[d].tool : null) },
-  crr: { name: 'Cochrane Rapid Reviews', ar: 'إرشادات Cochrane للمراجعات السريعة', en: 'Cochrane Rapid Reviews Methods Group guidance', cite: 'Garritty et al. (2021), Cochrane Rapid Reviews guidance', protocol: 'بروتوكول مختصر بيذكر كل اختصار (قواعد أقل، سنين محددة، مراجع واحد…)', tool: (d) => ({ rct: 'rob2', nrsi: 'robinsi' }[d] || (DESIGNS[d] ? DESIGNS[d].tool : null)) },
-  none: { name: '—', ar: 'ما في منهجية رسمية (SANRA كقائمة جودة)', en: '', cite: 'SANRA', protocol: 'خطة قصيرة مكتوبة مع المشرف', tool: () => null }
+  jbi: { name: 'JBI', d: 'قالب بروتوكول لكل نوع مراجعة، وقائمة تقييم لكل تصميم دراسة', ar: 'JBI', en: 'JBI methodology', cite: 'JBI Manual for Evidence Synthesis', protocol: 'قالب بروتوكول JBI لنوع مراجعتكم', tool: (d) => (DESIGNS[d] ? DESIGNS[d].tool : null) },
+  cochrane: { name: 'Cochrane', d: 'الأشهر لمراجعات العلاجات والتدخلات', ar: 'Cochrane Handbook', en: 'Cochrane Handbook for Systematic Reviews of Interventions', cite: 'Cochrane Handbook for Systematic Reviews of Interventions', protocol: 'بروتوكول على شكل Cochrane، ويتسجّل على PROSPERO', tool: (d) => ({ rct: 'rob2', nrsi: 'robinsi', cohort: 'nos_cohort', casecontrol: 'nos_cc', diag: 'quadas2', qual: 'casp_qual', sr: 'amstar2', mixed: 'mmat', xsec: 'jbi_xsec', crosssec: 'jbi_prev', text: 'jbi_text' }[d] || null) },
+  arksey: { name: 'Arksey & O’Malley', d: 'المراحل الست للمراجعة الاستكشافية، مع تحديث Levac', ar: 'Arksey & O’Malley (مع تحديث Levac)', en: 'framework of Arksey and O’Malley, as enhanced by Levac et al.', cite: 'Arksey & O’Malley (2005); Levac et al. (2010)', protocol: 'خطة حسب المراحل الست: السؤال، البحث، الاختيار، التخطيط (charting)، التلخيص، والاستشارة (اختيارية)', tool: () => null },
+  wk: { name: 'Whittemore & Knafl', d: 'الأشهر للمراجعة التكاملية: خمس مراحل', ar: 'Whittemore & Knafl', en: 'integrative review method of Whittemore and Knafl', cite: 'Whittemore & Knafl (2005)', protocol: 'خطة حسب المراحل الخمس: تحديد المشكلة، البحث، التقييم، التحليل، والعرض', tool: () => 'mmat' },
+  th: { name: 'Thomas & Harden', d: 'تحليل موضوعي (thematic synthesis) لنتائج الدراسات النوعية', ar: 'Thomas & Harden (thematic synthesis)', en: 'thematic synthesis approach of Thomas and Harden', cite: 'Thomas & Harden (2008)', protocol: 'بروتوكول مراجعة نوعية، ويتسجّل على PROSPERO', tool: (d) => (d === 'qual' ? 'casp_qual' : DESIGNS[d] ? DESIGNS[d].tool : null) },
+  crr: { name: 'Cochrane Rapid Reviews', d: 'إرشادات Cochrane للمراجعة السريعة (2021)', ar: 'إرشادات Cochrane للمراجعات السريعة', en: 'Cochrane Rapid Reviews Methods Group guidance', cite: 'Garritty et al. (2021), Cochrane Rapid Reviews guidance', protocol: 'بروتوكول مختصر بيذكر كل اختصار (قواعد أقل، سنين محددة، مراجع واحد…)', tool: (d) => ({ rct: 'rob2', nrsi: 'robinsi' }[d] || (DESIGNS[d] ? DESIGNS[d].tool : null)) },
+  crd: { name: 'CRD (York)', d: 'دليل جامعة York لكل أنواع المراجعات الصحية', ar: 'دليل CRD (جامعة York)', en: 'guidance of the Centre for Reviews and Dissemination (CRD)', cite: 'Centre for Reviews and Dissemination (2009), Systematic Reviews: CRD’s guidance for undertaking reviews in health care', protocol: 'بروتوكول حسب دليل CRD، ويتسجّل على PROSPERO', tool: (d) => ({ rct: 'rob2', nrsi: 'robinsi', cohort: 'nos_cohort', casecontrol: 'nos_cc', diag: 'quadas2', qual: 'casp_qual', sr: 'amstar2', mixed: 'mmat', xsec: 'jbi_xsec', crosssec: 'jbi_prev', text: 'jbi_text' }[d] || null) },
+  toronto: { name: 'Toronto & Remington', d: 'دليل خطوة بخطوة للمراجعة التكاملية (2020)', ar: 'Toronto & Remington', en: 'step-by-step integrative review guide of Toronto and Remington', cite: 'Toronto & Remington (2020), A Step-by-Step Guide to Conducting an Integrative Review', protocol: 'خطة حسب خطوات الدليل: السؤال، البحث، الفرز، التقييم، التحليل، والعرض', tool: () => 'mmat' },
+  noblit: { name: 'Noblit & Hare', d: 'Meta-ethnography: بتقارن مفاهيم الدراسات النوعية ببعض وبتطلع بفهم جديد', ar: 'Noblit & Hare (meta-ethnography)', en: 'meta-ethnography approach of Noblit and Hare', cite: 'Noblit & Hare (1988); eMERGe guidance (France et al., 2019)', protocol: 'بروتوكول حسب المراحل السبع للـ meta-ethnography، ويتسجّل على PROSPERO', tool: (d) => (d === 'qual' ? 'casp_qual' : DESIGNS[d] ? DESIGNS[d].tool : null) },
+  framework: { name: 'Best-fit framework', d: 'بتبدأ من إطار نظري جاهز وبتعدّله حسب الدراسات', ar: 'Best-fit framework synthesis', en: 'best-fit framework synthesis approach of Carroll et al.', cite: 'Carroll et al. (2011, 2013)', protocol: 'بروتوكول بيحدد الإطار اللي رح تبدأ منه، ويتسجّل على PROSPERO', tool: (d) => (d === 'qual' ? 'casp_qual' : DESIGNS[d] ? DESIGNS[d].tool : null) },
+  who: { name: 'WHO rapid review guide', d: 'دليل منظمة الصحة العالمية العملي للمراجعة السريعة', ar: 'دليل WHO للمراجعات السريعة', en: 'WHO practical guide to rapid reviews (Tricco et al.)', cite: 'Tricco, Langlois & Straus (2017), Rapid reviews to strengthen health policy and systems: a practical guide (WHO)', protocol: 'بروتوكول مختصر بيذكر كل اختصار (قواعد أقل، سنين محددة، مراجع واحد…)', tool: (d) => ({ rct: 'rob2', nrsi: 'robinsi' }[d] || (DESIGNS[d] ? DESIGNS[d].tool : null)) },
+  green: { name: 'Green et al.', d: 'دليل Green وزملائه لكتابة المراجعة السردية (2006)', ar: 'Green, Johnson & Adams', en: 'guidance of Green, Johnson and Adams for narrative reviews', cite: 'Green, Johnson & Adams (2006)', protocol: 'خطة قصيرة مكتوبة مع المشرف', tool: () => null },
+  other: { name: 'غيرها', d: 'المشرف حدد منهجية مش بالقائمة؟ اكتب اسمها', ar: '', en: '', cite: '', protocol: 'حسب المنهجية اللي حددها المشرف', tool: (d) => (DESIGNS[d] ? DESIGNS[d].tool : null) },
+  none: { name: 'بدون منهجية رسمية', d: 'خطة مع المشرف، وSANRA لفحص جودة المراجعة', ar: 'ما في منهجية رسمية (SANRA كقائمة جودة)', en: '', cite: 'SANRA', protocol: 'خطة قصيرة مكتوبة مع المشرف', tool: () => null }
 };
 /* which methodologies fit each type (the first is the default) and how each changes the synthesis */
 export const TYPE_METHODS = {
-  sr: ['jbi', 'cochrane'], ma: ['jbi', 'cochrane'], scr: ['jbi', 'arksey'], nr: ['none'],
-  ir: ['jbi', 'wk'], rr: ['crr'], ur: ['jbi', 'cochrane'], qes: ['jbi', 'th']
+  sr: ['jbi', 'cochrane', 'crd', 'other'], ma: ['jbi', 'cochrane', 'crd', 'other'], scr: ['jbi', 'arksey', 'other'],
+  nr: ['none', 'green', 'other'], ir: ['jbi', 'wk', 'toronto', 'other'], rr: ['crr', 'who', 'other'],
+  ur: ['jbi', 'cochrane', 'other'], qes: ['jbi', 'th', 'noblit', 'framework', 'other']
 };
-const SYNTH_BY = { 'qes:jbi': 'metaagg', 'qes:th': 'thematic', 'ir:jbi': 'integrative', 'ir:wk': 'integrative' };
+const SYNTH_BY = { 'qes:jbi': 'metaagg', 'qes:th': 'thematic', 'qes:noblit': 'thematic', 'qes:framework': 'thematic', 'ir:jbi': 'integrative', 'ir:wk': 'integrative', 'ir:toronto': 'integrative' };
 
 /* the method in use for this project, with everything that depends on it */
 export function methodOf(st) {
@@ -366,7 +374,9 @@ export function methodOf(st) {
   const T = REVIEW_TYPES[type];
   const list = TYPE_METHODS[type] || ['jbi'];
   const id = list.includes(st.method) ? st.method : list[0];
-  const M = METHODS[id];
+  // «غيرها»: the student types the method's name; it goes into the Methods draft as written
+  const typed = String(st.methodOther || '').trim();
+  const M = id === 'other' ? { ...METHODS.other, name: typed || 'منهجية ثانية', ar: typed || 'منهجية ثانية (اكتب اسمها)', en: typed, cite: typed } : METHODS[id];
   const scopingJbi = type === 'scr' && id === 'jbi';
   return {
     id, list, M,
