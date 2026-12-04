@@ -125,7 +125,7 @@ let anatLoading = null;
 const loadAnatomy = () => {
   if (window.pdAnat) return Promise.resolve(window.pdAnat);
   if (!anatLoading) {
-    anatLoading = loadScript('/challenge/anatomy.js?v=20261126b').then(() => window.pdAnat).catch((e) => { anatLoading = null; throw e; });
+    anatLoading = loadNotes().then(() => loadScript('/challenge/anatomy.js?v=20261204c')).then(() => window.pdAnat).catch((e) => { anatLoading = null; throw e; });
   }
   return anatLoading;
 };
