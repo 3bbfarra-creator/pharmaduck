@@ -66,7 +66,7 @@
   /* which blocks show before «كمّل القسم»: the first one and every 🔑 */
   const shown = (s) => s.blocks.map((b, i) => i === 0 || b.k === 'key');
 
-  /* one section card. opts: { n, id, hit, open } */
+  /* one section card. opts: { n, id, hit, open, after } — after: html shown under the blocks (pictures, figures) */
   function section(s, opts) {
     const o = opts || {}, vis = shown(s);
     const head = s.blocks.filter((_, i) => vis[i]), rest = s.blocks.filter((_, i) => !vis[i]);
@@ -76,6 +76,7 @@
       ${s.idea ? `<p class="nb-idea">${tx(s.idea)}</p>` : ''}
       ${head.map(block).join('')}
       ${rest.length ? `<details class="nb-more"${open ? ' open' : ''}><summary><span class="nb-closed">كمّل القسم · ${rest.length} ${rest.length === 1 ? 'جزء' : rest.length === 2 ? 'جزأين' : 'أجزاء'}</span><span class="nb-opened">طيّ القسم</span></summary>${rest.map(block).join('')}</details>` : ''}
+      ${o.after || ''}
     </section>`;
   }
 
@@ -131,6 +132,7 @@ html.pd-light .nb-i{background:#fff}
 .nb-vs.nb-w3 th,.nb-vs.nb-w3 td{padding:7px 5px}
 .nb-vs th{font-size:12.5px;color:var(--pd-muted);font-weight:700}
 .nb-vs td:first-child{font-weight:600}
+.nb-vs td:first-child,.nb-vs th:first-child{overflow-wrap:normal;hyphens:auto}   /* a label column keeps its words whole (no «Hyper·troph·y»); the other columns still wrap */
 .nb-key{display:flex;gap:10px;margin:0;padding:10px 12px;border-radius:14px;border:1px solid rgba(250,204,21,.35);background:rgba(250,204,21,.08);line-height:1.75}
 html.pd-light .nb-key{border-color:rgba(202,138,4,.35);background:rgba(250,204,21,.10)}
 .nb-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}

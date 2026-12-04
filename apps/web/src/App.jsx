@@ -50,6 +50,9 @@ const PageLoading = () => (
    loaded only when this page opens, so the rest of the site stays as light as before. */
 
 let loading = null;
+/* the shared look of every challenge's «شرح» (public/challenge/notes-blocks.js, 2026-12-04): loaded before a challenge's data */
+const NB_V = '20261204c';
+const loadNotes = () => loadScript(`/challenge/notes-blocks.js?v=${NB_V}`);
 const loadScript = (src) => new Promise((resolve, reject) => {
   const s = document.createElement('script');
   s.src = src; s.async = false;
@@ -225,8 +228,8 @@ let resLoading = null;
 const loadResearch = () => {
   if (window.pdRes) return Promise.resolve(window.pdRes);
   if (!resLoading) {
-    resLoading = loadScript('/challenge/research-data.js?v=20261126b')
-      .then(() => loadScript('/challenge/research.js?v=20261126b'))
+    resLoading = loadNotes().then(() => loadScript('/challenge/research-data.js?v=20261204c'))
+      .then(() => loadScript('/challenge/research.js?v=20261204c'))
       .then(() => window.pdRes)
       .catch((e) => { resLoading = null; throw e; });
   }
@@ -277,8 +280,8 @@ let micLoading = null;
 const loadMicro = () => {
   if (window.pdMic) return Promise.resolve(window.pdMic);
   if (!micLoading) {
-    micLoading = loadScript('/challenge/micro-data.js?v=20261126b')
-      .then(() => loadScript('/challenge/micro.js?v=20261126b'))
+    micLoading = loadNotes().then(() => loadScript('/challenge/micro-data.js?v=20261204c'))
+      .then(() => loadScript('/challenge/micro.js?v=20261204c'))
       .then(() => window.pdMic)
       .catch((e) => { micLoading = null; throw e; });
   }
@@ -329,8 +332,8 @@ let patLoading = null;
 const loadPatho = () => {
   if (window.pdPat) return Promise.resolve(window.pdPat);
   if (!patLoading) {
-    patLoading = loadScript('/challenge/patho-data.js?v=20261201a')
-      .then(() => loadScript('/challenge/patho.js?v=20261201a'))
+    patLoading = loadNotes().then(() => loadScript('/challenge/patho-data.js?v=20261204c'))
+      .then(() => loadScript('/challenge/patho.js?v=20261204c'))
       .then(() => window.pdPat)
       .catch((e) => { patLoading = null; throw e; });
   }
@@ -441,12 +444,12 @@ const CeuticsPage = ({ part }) => {
    و«طبّق معلوماتك» (سبع ألعاب: pathophys-lab.js وبياناتها pathophys-games.js). المحرّك pathophys.js (window.pdPhys).
    ?tab=learn|play|lab ، ?play=ch.level ، ?lesson=ch. مخفيّة عن الموقع المنشور لحد ما تخلص (SHOW_PHYS). */
 const PHYS_V = '20261204b';
-const PHYS_FILES = ['notes-blocks', 'pathophys-data', 'pathophys-qbank', 'pathophys-games', 'pathophys-lab', 'pathophys'];
+const PHYS_FILES = ['pathophys-data', 'pathophys-qbank', 'pathophys-games', 'pathophys-lab', 'pathophys'];
 let physLoading = null;
 const loadPhys = () => {
   if (window.pdPhys) return Promise.resolve(window.pdPhys);
   if (!physLoading) {
-    physLoading = PHYS_FILES.reduce((pr, f) => pr.then(() => loadScript(`/challenge/${f}.js?v=${PHYS_V}`)), Promise.resolve())
+    physLoading = PHYS_FILES.reduce((pr, f) => pr.then(() => loadScript(`/challenge/${f}.js?v=${PHYS_V}`)), loadNotes())
       .then(() => window.pdPhys)
       .catch((e) => { physLoading = null; throw e; });
   }
@@ -513,8 +516,8 @@ const CHEM_FILES = {
 const chemLoading = {};
 const loadChem = (id) => {
   if (!chemLoading[id]) {
-    chemLoading[id] = ['notes-blocks'].concat(CHEM_FILES[id], ['chem-bridge', 'chem-train', 'medchem'])   // notes-blocks.js draws the notes (2026-12-04); chem-train.js before the engine: it adds the «تدريب» tab
-      .reduce((p, f) => p.then(() => loadScript(`/challenge/${f}.js?v=${CHEM_V}`)), Promise.resolve())
+    chemLoading[id] = CHEM_FILES[id].concat(['chem-bridge', 'chem-train', 'medchem'])   // notes-blocks.js (loadNotes) draws the notes (2026-12-04); chem-train.js before the engine: it adds the «تدريب» tab
+      .reduce((p, f) => p.then(() => loadScript(`/challenge/${f}.js?v=${CHEM_V}`)), loadNotes())
       .then(() => window.pdChem.get(id))
       .catch((e) => { chemLoading[id] = null; throw e; });
   }

@@ -58,6 +58,8 @@ The web lint includes a custom rule (`eslint.unicode-escapes-plugin.mjs`) that f
 
 `public/challenge` and `public/games` hold standalone scripts sharing a game shell — not React modules. `App.jsx` loads them dynamically and exposes globals like `window.pdGame` and `window.pdMini`. Adding a mini-game means updating together: route + loader entry in `App.jsx`, files in `public/games`, `MINI_DATA`, the game hub entry, and the `sw.js` lists.
 
+**Challenge explanations (owner's rule, 2026-12-04): every challenge's «شرح», existing or new, uses the shared format in `public/challenge/notes-blocks.js` (`window.pdNotes`).** A section is `{ h: Arabic title, en, sl, idea, blocks }`: one «الفكرة» line, then fixed blocks (`steps`, `terms`, `vs`, `key`, `chips`, `flow`, `pts`) instead of paragraphs — read the header of `notes-blocks.js` for each block's shape. Arabic and English never share a line except one or two isolated words; English terms go in `terms` or a chip, not in brackets inside an Arabic sentence; keep Arabic lines short (≈110 characters). Render with `pdNotes.section()`, and match a question to its facts with `pdNotes.items()` (see `pathophys.js` `explainFor`). Keep the section order and count when rewriting, since questions point to sections by number (`sec`), and keep every English term and number of the old text.
+
 ## PocketBase and persistence
 
 - Browser calls go through `apps/web/src/lib/pocketbaseClient.js` (base URL `/hcgi/platform`), which clears stale auth and refreshes valid auth.
