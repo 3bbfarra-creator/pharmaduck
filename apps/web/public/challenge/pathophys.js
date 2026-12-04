@@ -426,7 +426,7 @@
         return `<button type="button" class="pdph-lv${l === 4 ? ' boss' : ''}${open ? '' : ' locked'}" data-play="${c}|${id}|${l}" ${open ? '' : 'disabled aria-disabled="true"'} aria-label="${LV[l].t}${open ? '' : ' (مقفلة)'}">
           <span class="ic" aria-hidden="true">${open ? LV[l].ic : '🔒'}</span>${LV[l].t}<span class="s" aria-label="${s} نجوم">${'★'.repeat(s)}${'☆'.repeat(3 - s)}</span><span class="sr-only">${n} أسئلة</span></button>`;
       }).join('');
-      const les = lessonOf(c, id) ? `<button type="button" class="pdph-lbtn" data-lesson="${c}|${id}"><span aria-hidden="true">📖</span>شرح المحاضرة <small>· ${pool(c, id).length} سؤال</small></button>` : '';
+      const les = '';   // 2026-12-04: the lecture notes live in the «الشرح» tab only; no second copy on the question cards
       return `<div class="pdph-ch"><div class="pdph-ch-head"><span class="big" aria-hidden="true">${ic}</span><div><b>${ar}</b><span>${en}</span></div><span class="st">⭐ ${chStars(c, id)}/12</span></div>${les}<div class="pdph-lvls">${lv}</div></div>`;
     }).join('');
   }
