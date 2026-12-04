@@ -17,7 +17,7 @@
 (() => {
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   /* a left-to-right run: Latin words, numbers, units, formulas and the comparison/approx sign before them */
-  const RUN = /(?:[<>≥≤~±×]\s?)?(?:\((?=[A-Za-z0-9][^()]*\)))?(?:[A-Za-z0-9α-ωΑ-Ω½⅓¼])(?:[A-Za-z0-9α-ωΑ-Ω⁺⁻²³¹⁰⁴⁵⁶⁷⁸⁹₂₃½\-−–/+.'’%×:()·=,<>≥≤ ]*[A-Za-z0-9α-ωΑ-Ω⁺⁻²³¹⁰⁴⁵⁶⁷⁸⁹₂₃½%)+])?/g;
+  const RUN = /(?:[<>≥≤~±×]\s?)?(?:\((?=[A-Za-z0-9α-ωΑ-Ω][^()]*\)))?(?:[A-Za-z0-9α-ωΑ-Ω½⅓¼])(?:[A-Za-z0-9α-ωΑ-Ω⁺⁻²³¹⁰⁴⁵⁶⁷⁸⁹₂₃½\-−–/+.'’′%×:()·=,<>≥≤ ]*[A-Za-z0-9α-ωΑ-Ω⁺⁻²³¹⁰⁴⁵⁶⁷⁸⁹₂₃½%)+])?/g;
   /* text → html: escapes, **x** → <b>, and every LTR run isolated (a **mark** inside a run keeps it ONE run) */
   function tx(str) {
     let plain = '';
@@ -48,7 +48,7 @@
   const BLOCK = {
     steps: (b) => `<ol class="nb-steps">${b.i.map(([ar, en], n) => `<li><span class="nb-i" aria-hidden="true">${n + 1}</span><span class="nb-ar">${tx(ar)}</span>${en ? `<span class="nb-chip" dir="ltr">${esc(en)}</span>` : ''}</li>`).join('')}</ol>`,
     terms: (b) => `<dl class="nb-terms">${b.i.map(([en, ar]) => `<dt dir="ltr">${tx(en)}</dt><dd>${tx(ar)}</dd>`).join('')}</dl>`,
-    vs: (b) => `<div class="nb-tw"><table class="nb-vs"><thead><tr>${b.th.map((x) => `<th>${tx(x)}</th>`).join('')}</tr></thead><tbody>${b.rows.map((r) => `<tr>${r.map((x) => `<td>${tx(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`,
+    vs: (b) => `<div class="nb-tw"><table class="nb-vs${b.th.length > 2 ? ' nb-w3' : ''}"><thead><tr>${b.th.map((x) => `<th>${tx(x)}</th>`).join('')}</tr></thead><tbody>${b.rows.map((r) => `<tr>${r.map((x) => `<td>${tx(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`,
     key: (b) => `<p class="nb-key"><span aria-hidden="true">🔑</span><span>${tx(b.b)}</span></p>`,
     chips: (b) => `<ul class="nb-chips">${b.i.map((x) => `<li>${tx(x)}</li>`).join('')}</ul>`,
     flow: (b) => {
@@ -126,7 +126,9 @@ html.pd-light .nb-i{background:#fff}
 .nb-terms dd{margin:0;line-height:1.65;font-size:14.5px}
 .nb-tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
 .nb-vs{width:100%;border-collapse:collapse;font-size:14px}
-.nb-vs th,.nb-vs td{padding:7px 8px;border-bottom:1px solid var(--pd-line);text-align:right;vertical-align:top;line-height:1.6}
+.nb-vs th,.nb-vs td{padding:7px 8px;border-bottom:1px solid var(--pd-line);text-align:right;vertical-align:top;line-height:1.6;overflow-wrap:anywhere}
+.nb-vs.nb-w3{font-size:13px}
+.nb-vs.nb-w3 th,.nb-vs.nb-w3 td{padding:7px 5px}
 .nb-vs th{font-size:12.5px;color:var(--pd-muted);font-weight:700}
 .nb-vs td:first-child{font-weight:600}
 .nb-key{display:flex;gap:10px;margin:0;padding:10px 12px;border-radius:14px;border:1px solid rgba(250,204,21,.35);background:rgba(250,204,21,.08);line-height:1.75}
