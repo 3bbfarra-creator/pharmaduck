@@ -20,7 +20,13 @@ Options -Indexes
 	#    (Old cached pages asking for removed build files get a clean error.)
 	RewriteRule ^(assets|challenge|games|game|icons)/. - [R=404,L]
 
-	# 3. Everything else is a React route: /, /games, /challenge, /busy-pharmacy ...
+	# 3. A page with its own link preview (2026-12-04): /pathophys → pathophys.html, /medchem/1 → medchem/1.html.
+	#    Same app as index.html, only its title, description and picture differ (plugins/vite-plugin-share-pages.js),
+	#    so WhatsApp and Telegram show that page instead of the home page.
+	RewriteCond %{REQUEST_FILENAME}.html -f
+	RewriteRule ^(.+?)/?$ $1.html [L]
+
+	# 4. Everything else is a React route: /, /games, /challenge, /busy-pharmacy ...
 	RewriteRule ^ index.html [L]
 </IfModule>
 
@@ -28,14 +34,14 @@ Options -Indexes
 	Header always set X-Content-Type-Options "nosniff"
 	Header always set Referrer-Policy "strict-origin-when-cross-origin"
 
-	# Build files, game scripts and images: cache for a week
+	# Build files, game scripts and images: cache for a week (link-preview pictures carry ?v=, so a new one is fetched)
 	<FilesMatch "\.(js|css|woff2?|png|jpe?g|webp|svg|ico)$">
 		Header set Cache-Control "public, max-age=604800"
 	</FilesMatch>
 
 	# The page shell and the service worker must always be checked,
 	# so a new deploy shows up on the next visit.
-	<FilesMatch "^(index\.html|sw\.js|manifest\.webmanifest)$">
+	<FilesMatch "(\.html|^sw\.js|^manifest\.webmanifest)$">
 		Header set Cache-Control "no-cache"
 	</FilesMatch>
 </IfModule>
