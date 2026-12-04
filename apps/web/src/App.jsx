@@ -383,7 +383,7 @@ const PathoPage = () => {
    (2026-12-04: parts 1 and 2 also load ceutics-forms.js, the «المجسمات 3D» viewer; three.js comes from /vendor/three/ when it opens)
    ceutics2-lab.js + ceutics2.js (window.pdCeu2), part 3 = ceutics3-data.js + ceutics3-lab.js + ceutics3.js (window.pdCeu3).
    /pharmaceutics is the chooser (ChemHub), /pharmaceutics/1, /2 and /3 the parts.
-   Tabs: ?tab=play (stages), ?tab=quiz (past questions), ?tab=lab (games). Test site only until the owner says publish (SHOW_CEU). */
+   Tabs: ?tab=play (stages), ?tab=quiz (past questions), ?tab=lab (games). Published 2026-12-04 (SHOW_CEU). */
 const CEU_V = '20261204m';
 const CEU_PARTS = {
   1: { files: ['ceutics-data', 'ceutics-forms', 'ceutics-lab', 'ceutics'], g: 'pdCeu', hook: 'pdCeuOnClose', tk: 'pd.ceu.p1' },
@@ -545,8 +545,8 @@ const warmPics = (key, list) => {
    and chem-train.js). To publish it: make SHOW_MED true. */
 // 2026-12-03: published (owner's request) — all three parts on pharmaduck.com
 const SHOW_MED = true;
-/* 2026-12-03: الصيدلانيات (1) is new, so it is on the test site and in dev only until the owner says publish: make SHOW_CEU true. */
-const SHOW_CEU = import.meta.env.DEV || import.meta.env.VITE_TEST_SITE === '1';
+/* 2026-12-03: الصيدلانيات was on the test site only; published on pharmaduck.com 2026-12-04 (owner's request), all three parts. */
+const SHOW_CEU = true;
 /* 2026-12-04: فسيولوجية الأمراض منشورة على pharmaduck.com (طلب صاحب الموقع). */
 const SHOW_PHYS = true;
 if (typeof window !== 'undefined') window.pdChemNoMed = !SHOW_MED;
@@ -852,7 +852,7 @@ const ChallengesPage = () => {
     { k: 'bot', icon: '🌿', bg: 'linear-gradient(135deg,#123a1c,#0a2010)', title: t('pd.bot.name'), sub: t('pd.bot.sub'), go: () => navigate('/botany'), quiz: () => navigate('/botany?tab=quiz'), quizLabel: t('pd.bot.quiz'), p: botany, rank: bRank },
     { k: 'res', icon: '📊', bg: 'linear-gradient(135deg,#1e1a3a,#100d20)', title: t('pd.res.name'), sub: t('pd.res.sub'), go: () => navigate('/research'), quiz: () => navigate('/research?tab=quiz'), quizLabel: t('pd.res.quiz'), p: research, rank: rRank },
     { k: 'mic', icon: '🦠', bg: 'linear-gradient(135deg,#123038,#0a1c20)', title: t('pd.mic.name'), sub: t('pd.mic.sub'), go: () => navigate('/micro'), quiz: () => navigate('/micro?tab=quiz'), quizLabel: t('pd.mic.quiz'), p: micro, rank: mRank },
-    ...(SHOW_CEU ? [{ k: 'ceu', icon: '🧴', added: '2026-12-03', bg: 'linear-gradient(135deg,#123a36,#0a201e)', title: t('pd.ceu.name'), sub: t('pd.ceu.sub'), go: () => navigate('/pharmaceutics'), p: ceutics, rank: uRank }] : []),
+    ...(SHOW_CEU ? [{ k: 'ceu', icon: '🧴', added: '2026-12-04', bg: 'linear-gradient(135deg,#123a36,#0a201e)', title: t('pd.ceu.name'), sub: t('pd.ceu.sub'), go: () => navigate('/pharmaceutics'), p: ceutics, rank: uRank }] : []),
     { k: 'pat', icon: '🔬', added: '2026-11-30', bg: 'linear-gradient(135deg,#3a1228,#200a16)', title: t('pd.pat.name'), sub: t('pd.pat.sub'), go: () => navigate('/pathology'), quiz: () => navigate('/pathology?tab=quiz'), quizLabel: t('pd.pat.quiz'), p: patho, rank: tRank },
     // 2026-12-03: الفيزيولوجيا المرضية — نسخة تجريبية لحد ما يخلص بنك الأسئلة والملخّصات (SHOW_PHYS)
     ...(SHOW_PHYS ? [{ k: 'phys', icon: '🩺', added: '2026-12-04', bg: 'linear-gradient(135deg,#0d3328,#071c16)', title: t('pd.phys.name'), sub: t('pd.phys.sub'), go: () => navigate('/pathophys'), quiz: () => navigate('/pathophys?tab=play'), quizLabel: t('pd.phys.quiz'), p: phys, rank: phRank }] : []),
