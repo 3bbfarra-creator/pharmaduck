@@ -78,6 +78,10 @@ export default function ReviewGuidePage() {
   const open = (k, p = 0) => { set({ step: Math.min(Math.max(0, k), STEPS.length - 1), part: p, view: 'step' }); setAsk(false); up(); };
   const show = (v) => { set({ view: v }); setAsk(false); up(); };
   const needType = i >= 1 && !st.type;
+  // nothing written yet: the map shows only the start, not an empty project card
+  const fresh = !String(st.title || '').trim() && !st.type && !st.deadline && !(st.team > 1) && !(sync && sync.group);
+  // the site footer sits between a step and the tab bar; it shows on the map only
+  useEffect(() => { document.body.classList.toggle('rg-noft', view !== 'map'); return () => document.body.classList.remove('rg-noft'); }, [view]);
   const doneCount = STEPS.filter((x) => x.done(st)).length;
   const n = Math.max(1, titles.length);
   const last = part >= n - 1;
@@ -96,10 +100,7 @@ export default function ReviewGuidePage() {
       <style>{CSS}</style>
       {view === 'map' && (
         <div className="pd-wrap rg-hero">
-          <div className="pd-home-top">
-            <span className="pd-badge"><i aria-hidden="true" />{doneCount} من {STEPS.length} خطوات</span>
-            <ThemeToggle />
-          </div>
+          <div className="pd-home-top rg-top"><ThemeToggle /></div>
           <h1 className="pd-h1 home rg-title"><GraduationCap size={32} aria-hidden="true" /> مساعد مشروع التخرج</h1>
           <p className="pd-lead">من العنوان لحد المناقشة، سؤال بسؤال — للمراجعات المنهجية والاستكشافية وكل أنواعها.</p>
         </div>
@@ -109,11 +110,11 @@ export default function ReviewGuidePage() {
         {view === 'map' && (
           <>
             {st.justDone && <div className="rg-toast" role="status"><b>✓</b> خلصت «{(STEPS.find((x) => x.id === st.justDone) || {}).t}» <button type="button" aria-label="سكّر" onClick={() => set({ justDone: null })}><X size={15} aria-hidden="true" /></button></div>}
-            <MapView st={st} set={set} steps={STEPS} open={open} openGroup={() => show('group')} sync={sync} />
+            <MapView st={st} set={set} steps={STEPS} open={open} openGroup={() => show('group')} sync={sync} fresh={fresh} />
             <div className="rg-foot">
-              {!reset
+              {!fresh && (!reset
                 ? <button type="button" className="rg-mini" onClick={() => setReset(true)}><RotateCcw size={14} aria-hidden="true" /> ابدأ مشروع جديد</button>
-                : <span className="rg-confirm">{sync.group ? 'رح يمسح المشروع عند كل المجموعة! متأكد؟' : 'رح يمسح كل شغلك على هاد الجهاز. متأكد؟'} <button type="button" className="rg-mini bad" onClick={() => { set(EMPTY, true); setReset(false); }}>آه امسح</button><button type="button" className="rg-mini" onClick={() => setReset(false)}>لأ</button></span>}
+                : <span className="rg-confirm">{sync.group ? 'رح يمسح المشروع عند كل المجموعة! متأكد؟' : 'رح يمسح كل شغلك على هاد الجهاز. متأكد؟'} <button type="button" className="rg-mini bad" onClick={() => { set(EMPTY, true); setReset(false); }}>آه امسح</button><button type="button" className="rg-mini" onClick={() => setReset(false)}>لأ</button></span>)}
             </div>
           </>
         )}
@@ -123,18 +124,16 @@ export default function ReviewGuidePage() {
 
         {view === 'step' && (
           <div className="rg-stepv">
-            <div className="rg-sv-top">
-              <button type="button" className="rg-sv-back" onClick={() => show('map')} aria-label="رجوع للخريطة"><ArrowRight size={19} aria-hidden="true" /></button>
+            <div className="rg-sv-h">
+              <div className="rg-sv-k"><b>{S.t}</b><span>خطوة {i + 1} من {STEPS.length}{!needType && titles.length > 1 ? ` · سؤال ${Math.min(part, n - 1) + 1} من ${n}` : ''}{S.opt && S.opt(T) ? ' · اختيارية لنوعكم' : ''}</span></div>
               <div className="rg-segs" aria-hidden="true">{STEPS.map((x, k) => <i key={x.id} className={k === i ? 'cur' : x.done(st) ? 'done' : ''} />)}</div>
             </div>
-            <div className="rg-sv-k">{S.t} · {titles.length > 1 ? `سؤال ${Math.min(part, n - 1) + 1} من ${n}` : `خطوة ${i + 1} من ${STEPS.length}`}{S.opt && S.opt(T) ? ' · اختيارية لنوعكم' : ''}</div>
             {needType
               ? <div className="rg-need">لسا ما اخترت نوع المراجعة — كل الخطوات الجاية بتعتمد عليه. <button type="button" className="rg-go" onClick={() => open(0, 1)}>اختار النوع</button></div>
               : <PartCtx.Provider value={ctx}><S.C key={S.id} st={st} set={set} go={open} /></PartCtx.Provider>}
             <div className="rg-acts">
               <button type="button" className="rg-act-b" onClick={prevPart} disabled={i === 0 && part === 0} aria-label="السؤال السابق"><ArrowRight size={19} aria-hidden="true" /></button>
-              <button type="button" className="rg-act-u" aria-expanded={ask} onClick={() => setAsk(!ask)}>مش متأكد؟</button>
-              <button type="button" className="rg-act-n" onClick={nextPart}>{last ? 'خلصت هالخطوة' : 'تمام، الجاي'} <ArrowLeft size={18} aria-hidden="true" /></button>
+              {!needType && <button type="button" className="rg-act-n" onClick={nextPart}>{last ? 'خلصت هالخطوة' : 'تمام، الجاي'} <ArrowLeft size={18} aria-hidden="true" /></button>}
             </div>
           </div>
         )}
@@ -456,12 +455,15 @@ html.pd-light .rg .rg-helper{background:#fff;border-color:#a7f3d0;color:#0B2A1C}
 .rg .rg-stop:not(.done):not(.now){opacity:.62}
 .rg .rg-wide{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:14px;border:1px solid rgba(255,255,255,.16);background:#0c1a13;color:inherit;font-size:15px;font-weight:600}
 .rg .rg-stepv{display:flex;flex-direction:column;gap:14px;padding-top:6px}
-.rg .rg-sv-top{display:flex;align-items:center;gap:10px}
-.rg .rg-sv-back{flex:none;width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.16);display:grid;place-items:center;color:inherit}
+.rg .rg-sv-h{display:flex;flex-direction:column;gap:10px}
+.rg .rg-top{justify-content:flex-end}
+body.rg-noft .pd-footer{display:none}
 .rg .rg-segs{flex:1;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}
 .rg .rg-segs i{height:5px;border-radius:3px;background:rgba(255,255,255,.12)}
 .rg .rg-segs i.done{background:#34d399}.rg .rg-segs i.cur{background:#a3e635}
-.rg .rg-sv-k{font-size:13px;opacity:.65}
+.rg .rg-sv-k{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.rg .rg-sv-k b{font-size:15px;color:#6ee7b7}.rg .rg-sv-k span{font-size:12.5px;opacity:.65}
+html.pd-light .rg .rg-sv-k b{color:#047857}
 .rg .rg-part{display:flex;flex-direction:column;gap:12px}
 .rg .rg-part-q{margin:0;font-size:23px;line-height:1.4;font-weight:800}
 .rg .rg-lead{font-size:14.5px;line-height:1.75;opacity:.8}
@@ -471,7 +473,6 @@ html.pd-light .rg .rg-helper{background:#fff;border-color:#a7f3d0;color:#0B2A1C}
 .rg .rg-acts{display:flex;gap:8px;align-items:center;margin-top:8px}
 .rg .rg-act-b{flex:none;width:50px;height:52px;border-radius:16px;border:1px solid rgba(255,255,255,.16);display:grid;place-items:center;color:inherit}
 .rg .rg-act-b:disabled{opacity:.3}
-.rg .rg-act-u{flex:none;height:52px;padding:0 16px;border-radius:16px;border:1px solid rgba(255,255,255,.16);color:inherit;font-size:15px}
 .rg .rg-act-n{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;height:52px;border-radius:16px;background:#34d399;color:#04140c;font-weight:800;font-size:16px}
 .rg .rg-tabs{position:fixed;left:0;right:0;bottom:0;z-index:58;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:6px 4px calc(6px + env(safe-area-inset-bottom));background:rgba(12,26,19,.97);border-top:1px solid rgba(255,255,255,.1);backdrop-filter:blur(12px)}
 .rg .rg-tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:54px;margin:0 3px;padding:0;border:0;border-radius:16px;background:transparent;box-shadow:none;color:rgba(255,255,255,.6);font-size:12px;font-weight:500;line-height:1.2}
@@ -488,13 +489,16 @@ html.pd-light .rg .rg-helper{background:#fff;border-color:#a7f3d0;color:#0B2A1C}
 .rg .rg-st.s0{background:rgba(255,255,255,.08);color:#d1d5db}
 .rg .rg-st.s1{background:rgba(250,204,21,.16);color:#fde68a}
 .rg .rg-st.s2{background:rgba(52,211,153,.16);color:#6ee7b7}
-.rg .rg-stage{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.rg .rg-stage{display:flex;flex-wrap:wrap;gap:6px}
 .rg .rg-stage::-webkit-scrollbar{display:none}
 .rg .rg-stage button{flex:none;min-height:38px;padding:0 12px;border-radius:999px;background:rgba(255,255,255,.06);color:inherit;font-size:13px;opacity:.75}
 .rg .rg-stage button.done::after{content:' ✓'}
 .rg .rg-stage button.on{background:#34d399;color:#04140c;opacity:1;font-weight:700}
-.rg .rg-checks.col{display:flex;flex-direction:column;gap:2px}
-.rg .rg-checks.col label{display:flex;gap:10px;align-items:center;min-height:42px;font-size:14.5px}
+.rg .rg-checks.col{display:flex;flex-direction:column;align-items:stretch;gap:2px;padding:6px 14px;border-radius:18px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03)}
+html.pd-light .rg .rg-checks.col{background:#fff;border-color:rgba(11,42,28,.12)}
+.rg .rg-checks.col label{display:flex;justify-content:flex-start;gap:10px;align-items:center;min-height:44px;font-size:14.5px;text-align:start}
+.rg .rg-checks.col label+label{border-top:1px solid rgba(255,255,255,.06)}
+html.pd-light .rg .rg-checks.col label+label{border-color:rgba(11,42,28,.07)}
 .rg .rg-checks.col input{width:20px;height:20px;accent-color:#34d399}
 html.pd-light .rg .rg-proj,html.pd-light .rg .rg-mem,html.pd-light .rg .rg-wide{background:#fff;border-color:rgba(11,42,28,.12)}
 html.pd-light .rg .rg-ring>span{background:#fff}
@@ -507,7 +511,7 @@ html.pd-light .rg .rg-sup{background:#fffbeb;border-color:#f59e0b}
 html.pd-light .rg .rg-sup b,html.pd-light .rg .rg-sup-b button{color:#92400e;border-color:#d97706}
 html.pd-light .rg .rg-stop::before,html.pd-light .rg .rg-segs i{background:rgba(11,42,28,.12)}
 html.pd-light .rg .rg-stop-dot{border-color:rgba(11,42,28,.3)}
-html.pd-light .rg .rg-sv-back,html.pd-light .rg .rg-act-b,html.pd-light .rg .rg-act-u{border-color:rgba(11,42,28,.18)}
+html.pd-light .rg .rg-act-b{border-color:rgba(11,42,28,.18)}
 html.pd-light .rg .rg-tabs{background:rgba(255,255,255,.97);border-color:rgba(11,42,28,.12)}
 html.pd-light .rg .rg-tabs button{color:rgba(11,42,28,.55);background:transparent}html.pd-light .rg .rg-tabs button.on{color:#047857;background:rgba(16,185,129,.12)}
 html.pd-light .rg .rg-st.s0{background:rgba(11,42,28,.06);color:#374151}

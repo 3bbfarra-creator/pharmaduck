@@ -58,7 +58,7 @@ function supervisorAsks(st, steps) {
   return out.filter((x) => !(st.supDone || {})[x.id]);
 }
 
-export function MapView({ st, set, steps, open, openGroup, sync }) {
+export function MapView({ st, set, steps, open, openGroup, sync, fresh }) {
   const T = st.type && REVIEW_TYPES[st.type];
   const doneN = steps.filter((x) => x.done(st)).length;
   const TT = REVIEW_TYPES[st.type || 'sr'];
@@ -75,7 +75,7 @@ export function MapView({ st, set, steps, open, openGroup, sync }) {
   const pct = Math.round((doneN / steps.length) * 100);
   return (
     <div className="rg-map">
-      <div className="rg-proj">
+      {!fresh && <div className="rg-proj">
         <div className="rg-proj-top">
           <div className="rg-proj-t">
             {String(st.title || '').trim()
@@ -84,7 +84,7 @@ export function MapView({ st, set, steps, open, openGroup, sync }) {
             <div className="rg-chips-s">
               {T && <span className="on">{T.ar}</span>}
               {T && <span>{methodOf(st).M.name}</span>}
-              {st.team > 1 && <span>{st.team >= 7 ? '+٦' : st.team >= 4 ? '٤–٦' : '٢–٣'} طلاب</span>}
+              {st.team > 1 && <span>{st.team >= 7 ? 'أكثر من 6' : st.team >= 4 ? '4 لـ 6' : '2 أو 3'} طلاب</span>}
             </div>
           </div>
           <button type="button" className="rg-ring" style={{ '--p': `${pct}%` }} onClick={() => open(0, 3)} aria-label={days == null ? 'حط موعد التسليم' : `باقي ${days} يوم للتسليم`}>
@@ -102,7 +102,7 @@ export function MapView({ st, set, steps, open, openGroup, sync }) {
             </button>
           )}
         </div>
-      </div>
+      </div>}
 
       {nextK >= 0 ? (
         <div className="rg-next">
@@ -153,7 +153,7 @@ export function MapView({ st, set, steps, open, openGroup, sync }) {
         })}
       </div>
 
-      <button type="button" className="rg-wide" onClick={() => downloadText(projectFile(st), 'my-review-project.md')}><Download size={17} aria-hidden="true" /> نزّل ملف للمشرف</button>
+      {!fresh && <button type="button" className="rg-wide" onClick={() => downloadText(projectFile(st), 'my-review-project.md')}><Download size={17} aria-hidden="true" /> نزّل ملف للمشرف</button>}
     </div>
   );
 }
@@ -190,13 +190,13 @@ export function GroupView({ st, set, steps, open, sync, acct, joinCode, replace 
     <div className="rg-group">
       <div className="rg-group-h">
         <h2>مجموعتنا</h2>
-        <span>{T ? T.ar : 'مراجعة'}{members.length ? ` · ${members.length} ${members.length > 2 ? 'طلاب' : 'طالب'}` : ''}</span>
+        {(T || members.length > 1) && <span>{[T && T.ar, members.length > 1 && `${members.length} طلاب`].filter(Boolean).join(' · ')}</span>}
       </div>
       <GroupShare st={st} sync={sync} acct={acct} joinCode={joinCode} replace={replace} />
       {members.length < 2 ? (
         <div className="rg-part">
           <div className="rg-lead">شغّالين كمجموعة؟ اختار عددكم والأداة بتوزّع الشغل بينكم.</div>
-          <Seg label="كم طالب بالمجموعة" options={[[1, 'لحالي'], [3, '٢–٣'], [5, '٤–٦'], [7, 'أكثر']]} value={st.team || 0} onChange={(v) => set({ team: v })} />
+          <Seg label="كم طالب بالمجموعة" options={[[1, 'لحالي'], [3, '2 أو 3'], [5, '4 لـ 6'], [7, 'أكثر']]} value={st.team || 0} onChange={(v) => set({ team: v })} />
           {st.team === 1 && <div className="rg-dim">لحالك؟ الخريطة بتكفيك — بس اسأل مشرفك مين بيفرز معك (الفرز بيحتاج شخصين).</div>}
         </div>
       ) : (
@@ -266,7 +266,7 @@ function GroupShare({ st, sync, acct, joinCode, replace }) {
   if (!groupsAvailable) return null;
   const g = sync && sync.group;
   const mine = String(st.title || '').trim() || st.type;
-  const ERR = { code: 'الكود مش صحيح — تأكد منه من زميلك.', full: 'المجموعة مليانة (٨ طلاب).', slow: 'محاولات كتير — جرّب بعد شوي.', net: 'ما في نت — جرّب كمان مرة.', auth: 'لازم تدخل على حسابك أول.' };
+  const ERR = { code: 'الكود مش صحيح — تأكد منه من زميلك.', full: 'المجموعة مليانة (8 طلاب).', slow: 'محاولات كتير — جرّب بعد شوي.', net: 'ما في نت — جرّب كمان مرة.', auth: 'لازم تدخل على حسابك أول.' };
   const run = async (what, fn) => { setBusy(what); setErr(''); try { await fn(); } catch (e) { setErr(ERR[e.code] || 'صار خطأ — جرّب كمان مرة.'); } finally { setBusy(''); } };
 
   if (!acct) {

@@ -160,7 +160,7 @@ export function Part({ q, lead, children }) {
 
 /* a team member's round badge: number (or initial) on their colour */
 export const AV_COLORS = ['#34D399', '#A3E635', '#60A5FA', '#F9A8D4', '#FDBA74', '#C4B5FD'];
-const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
+const AR_DIGITS = '0123456789';
 export function Av({ i, name, size = 28 }) {
   const label = String(name || '').trim() ? String(name).trim()[0] : AR_DIGITS[(i + 1) % 10];
   return <span className="rg-av" style={{ width: size, height: size, fontSize: Math.round(size * 0.45), background: AV_COLORS[i % AV_COLORS.length] }} title={name || `طالب ${i + 1}`} aria-hidden="true">{label}</span>;
