@@ -22,6 +22,7 @@ export const PREG_SRC = {
   nhsVit: ['NHS: Vitamins, supplements and nutrition in pregnancy', 'https://www.nhs.uk/pregnancy/keeping-well/vitamins-supplements-and-nutrition/'],
   nhsChlor: ['NHS: Chlorphenamine in pregnancy', 'https://www.nhs.uk/medicines/chlorphenamine-including-piriton/pregnancy-breastfeeding-and-fertility-while-taking-chlorphenamine'],
   uktisChlor: ['UKTIS (medicinesinpregnancy.org): Chlorphenamine (2025)', 'https://medicinesinpregnancy.org/Medicine--pregnancy/Chlorphenamine/'],
+  allergyUk: ['Allergy UK: FAQs about allergy medications (2024) — chlorphenamine near delivery', 'https://www.allergyuk.org/wp-content/uploads/2024/01/Frequently-asked-Questions-about-Allergy-Medications.pdf'],
 };
 
 const ALL4 = ['unc', 'umich', 'cc', 'ucla'];
@@ -35,7 +36,7 @@ export const PREG_GROUPS = [
     { g: 'Loratadine', ar: 'لوراتادين', guide: ['Loratadine'], src: ALL4 },
     { g: 'Cetirizine', ar: 'سيتريزين', guide: ['Cetirizine'], src: ['unc', 'umich', 'cc'] },
     { g: 'Diphenhydramine', ar: 'ديفينهيدرامين', guide: ['Diphenhydramine'], note: 'بيعمل نعس', src: ALL4 },
-    { g: 'Chlorpheniramine (chlorphenamine)', ar: 'كلورفينيرامين', guide: ['Chlorpheniramine'], note: 'بيعمل نعس، والأفضل بنصيحة الطبيب أو الصيدلي', src: ['nhsChlor', 'uktisChlor'] },
+    { g: 'Chlorpheniramine (chlorphenamine)', ar: 'كلورفينيرامين', guide: ['Chlorpheniramine'], note: 'بيعمل نعس، والأفضل بنصيحة الطبيب أو الصيدلي، وخصوصاً قرب الولادة', src: ['nhsChlor', 'uktisChlor', 'allergyUk'] },
     { g: 'Fluticasone nasal spray', ar: 'فلوتيكازون بخاخ أنف', guide: ['Fluticasone'], forms: /Nasal|^Spray$/, src: ['unc', 'umich', 'cc'] },
   ] },
   { id: 'cold', ar: 'الرشح والكحة والزور', icon: '🤒', items: [
