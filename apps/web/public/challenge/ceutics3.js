@@ -1,7 +1,7 @@
 /* PharmaDuck — الصيدلانيات (3) · Pharmaceutics III — window.pdCeu33 (2026-12-04), a copy of the part-2 engine (ceutics2.js)
    Stages (4 levels per chapter), past exam questions + the final's essay questions, and «تدريبات» (games from
    ceutics3-lab.js). Data in ceutics3-data.js.
-   pdCeu3.open({ tab: 'play' | 'quiz' | 'lab', play: [ch, level] }), pdCeu3.close(); host hook window.pdCeu33OnClose.
+   pdCeu3.open({ tab: 'play' | 'quiz' | 'lab', play: [ch, level] }), pdCeu3.close(); host hook window.pdCeu3OnClose.
    Progress: pdq_prog (keys "ceu3.ch.l"), pdq_stats, pdq_wrong, pdq_flags, pdq_sound (shared); quiz: pdu3_quiz; hub: pdu3_hub. */
 (() => {
   if (window.pdCeu3) return;
@@ -952,7 +952,7 @@
     document.body.classList.remove('pdq-lock'); window.pdPause = false;
     if (location.hash === '#ceu3') history.replaceState(null, '', location.pathname + location.search);
     lastFocus && lastFocus.focus && lastFocus.focus();
-    try { window.pdCeu33OnClose && window.pdCeu33OnClose(); } catch (e) { /* host page hook */ }
+    try { window.pdCeu3OnClose && window.pdCeu3OnClose(); } catch (e) { /* host page hook */ }
   }
   function route(opts) {
     const c = 'ceu3';
