@@ -445,7 +445,7 @@ const CeuticsPage = ({ part }) => {
    شرح المحاضرات التمانية من شرائح BPHD 4327)، «الأسئلة» (pathophys-qbank.js، 4 مراحل لكل محاضرة وامتحان تجريبي 25 سؤال)،
    و«طبّق معلوماتك» (سبع ألعاب: pathophys-lab.js وبياناتها pathophys-games.js). المحرّك pathophys.js (window.pdPhys).
    ?tab=learn|play|lab ، ?play=ch.level ، ?lesson=ch. مخفيّة عن الموقع المنشور لحد ما تخلص (SHOW_PHYS). */
-const PHYS_V = '20261204g';
+const PHYS_V = '20261204h';
 const PHYS_FILES = ['pathophys-data', 'pathophys-qbank', 'pathophys-games', 'pathophys-lab', 'pathophys-figs', 'pathophys'];
 let physLoading = null;
 const loadPhys = () => {
