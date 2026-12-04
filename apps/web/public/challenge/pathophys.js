@@ -26,9 +26,9 @@
     phys: { t: 'فسيولوجية الأمراض', en: 'Pathophysiology', d: 'ليش المرض بيعمل كل عرض: الخلية، المناعة، القلب، الهضمي، الكبد، الكلى والغدد', ic: '🩺' }
   };
   // [icon, boss of level 4, short name for the guards of levels 1–3]
-  const ICONS = { intro: ['📘', 'سيّد المصطلحات', 'المقدمة'], cell: ['🧫', 'ملك الـ Necrosis', 'الخلية'], immu: ['🛡️', 'زعيم الـ Inflammation', 'المناعة'],
-    cvs: ['🫀', 'وحش الـ Infarction', 'القلب'], gi: ['🍽️', 'تنين الـ Crohn', 'الهضمي'], liver: ['🟤', 'عملاق الـ Cirrhosis', 'الكبد'],
-    renal: ['🫘', 'زعيم الـ Nephrotic', 'الكلى'], endo: ['🦋', 'سيّد الهرمونات', 'الغدد'] };
+  const ICONS = { intro: ['📘', 'سيّد المصطلحات', 'المقدمة'], cell: ['🧫', 'ملك النخر', 'الخلية'], immu: ['🛡️', 'زعيم الالتهاب', 'المناعة'],
+    cvs: ['🫀', 'وحش الاحتشاء', 'القلب'], gi: ['🍽️', 'تنين كرون', 'الهضمي'], liver: ['🟤', 'عملاق التشمّع', 'الكبد'],
+    renal: ['🫘', 'زعيم الكُلائي', 'الكلى'], endo: ['🦋', 'سيّد الهرمونات', 'الغدد'] };
   const CH = {};
   (window.PD_PHYS_CHAPTERS || []).forEach((x) => { const m = ICONS[x.id] || ['📘', 'الزعيم', x.ar]; (CH[x.c] = CH[x.c] || []).push([x.id, x.t, x.ar, m[0], m[1], m[2]]); });
   Object.keys(COURSES).forEach((c) => { CH[c] = CH[c] || []; });
@@ -483,7 +483,7 @@
     <div class="pdph-wrap">
       <section class="pdph-hero">
         <div><h2>ليش المرض بيعمل هاد العرض بالذات؟</h2>
-        <p>${CH[c].length} محاضرات من شرائح Pathophysiology (د. عدلي سكيك). ابدأ بـ «الشرح»، وبعدين «الأسئلة»: لكل محاضرة 4 مراحل — الأساسيات ← الآليات ← الحالات ← الزعيم — وامتحان تجريبي من ${EXAM_N} سؤال. وبـ «طبّق معلوماتك» سبع ألعاب بتختبر سلسلة السبب والنتيجة.</p></div>
+        <p>${CH[c].length} محاضرات من شرائح د. عدلي سكيك. ابدأ بـ «الشرح»، وبعدين «الأسئلة»: لكل محاضرة 4 مراحل — الأساسيات ← الآليات ← الحالات ← الزعيم — وامتحان تجريبي من ${EXAM_N} سؤال. وبـ «طبّق معلوماتك» سبع ألعاب بتختبر سلسلة السبب والنتيجة.</p></div>
         <div class="pdph-rank"><span class="ic" aria-hidden="true">${r[2]}</span><div><b>${r[1]}</b>
           <small>${nx ? `${nx[0] - stats.xp} XP للرتبة التالية: ${nx[1]}` : 'وصلت لأعلى رتبة!'}</small>
           <div class="pdph-xpbar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div></div></div>

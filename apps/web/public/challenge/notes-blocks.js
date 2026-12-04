@@ -13,6 +13,7 @@
      flow   تسلسل كلمات بسطر واحد بأسهم:              { t, sl, i: [...] }  (كله إنجليزي: من الشمال لليمين بـ →؛ عربي: ←)
      pts    نقاط عربية قصيرة:                         { t, sl, i: [...] }
    بيظهر بالبداية أول قالب وكل قوالب 🔑، والباقي تحت «كمّل القسم» (إلا إذا القسم مفتوح بالكامل: open).
+   'عربي|English' بخانة chips أو vs أو pts أو flow = الاسم العربي بسطر، والإنجليزي صغير تحته بسطر لحاله.
    **x** = تمييز. ما في أقواس حوالين الإنجليزي جوّا جملة عربية — المصطلح بيروح لقالب terms أو chip. */
 (() => {
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -42,20 +43,27 @@
     });
     return out + seg(last, plain.length);
   }
+  /* 'عربي|English' → the Arabic line, then the English on its own small line (the two never share a line) */
+  function bi(str) {
+    const s = String(str == null ? '' : str), k = s.indexOf('|');
+    if (k < 0) return tx(s);
+    return `<span class="nb-bi"><span>${tx(s.slice(0, k))}</span><span class="nb-bien" dir="ltr" lang="en">${esc(s.slice(k + 1))}</span></span>`;
+  }
+  const flat = (x) => String(x).replace(/\|/g, ' ');
   const ltr = (s) => `<bdi dir="ltr" class="nb-en">${tx(s)}</bdi>`;
   const slTag = (sl) => (sl ? `<span class="nb-sl">ش <bdi dir="ltr">${esc(sl)}</bdi></span>` : '');
 
   const BLOCK = {
     steps: (b) => `<ol class="nb-steps">${b.i.map(([ar, en], n) => `<li><span class="nb-i" aria-hidden="true">${n + 1}</span><span class="nb-ar">${tx(ar)}</span>${en ? `<span class="nb-chip" dir="ltr">${esc(en)}</span>` : ''}</li>`).join('')}</ol>`,
     terms: (b) => `<dl class="nb-terms">${b.i.map(([en, ar]) => `<dt dir="ltr">${tx(en)}</dt><dd>${tx(ar)}</dd>`).join('')}</dl>`,
-    vs: (b) => `<div class="nb-tw"><table class="nb-vs${b.th.length > 2 ? ' nb-w3' : ''}"><thead><tr>${b.th.map((x) => `<th>${tx(x)}</th>`).join('')}</tr></thead><tbody>${b.rows.map((r) => `<tr>${r.map((x) => `<td>${tx(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`,
+    vs: (b) => `<div class="nb-tw"><table class="nb-vs${b.th.length > 2 ? ' nb-w3' : ''}"><thead><tr>${b.th.map((x) => `<th>${bi(x)}</th>`).join('')}</tr></thead><tbody>${b.rows.map((r) => `<tr>${r.map((x) => `<td>${bi(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`,
     key: (b) => `<p class="nb-key"><span aria-hidden="true">🔑</span><span>${tx(b.b)}</span></p>`,
-    chips: (b) => `<ul class="nb-chips">${b.i.map((x) => `<li>${tx(x)}</li>`).join('')}</ul>`,
+    chips: (b) => `<ul class="nb-chips">${b.i.map((x) => `<li>${bi(x)}</li>`).join('')}</ul>`,
     flow: (b) => {
       const en = b.i.every((x) => !/[؀-ۿ]/.test(x));
-      return `<p class="nb-flow" dir="${en ? 'ltr' : 'rtl'}">${b.i.map((x) => `<span>${tx(x)}</span>`).join(`<i aria-hidden="true">${en ? '→' : '←'}</i>`)}</p>`;
+      return `<p class="nb-flow" dir="${en ? 'ltr' : 'rtl'}">${b.i.map((x) => `<span>${bi(x)}</span>`).join(`<i aria-hidden="true">${en ? '→' : '←'}</i>`)}</p>`;
     },
-    pts: (b) => `<ul class="nb-pts">${b.i.map((x) => `<li>${tx(x)}</li>`).join('')}</ul>`
+    pts: (b) => `<ul class="nb-pts">${b.i.map((x) => `<li>${bi(x)}</li>`).join('')}</ul>`
   };
   const ICON = { steps: '🔗', terms: '🏷️', vs: '⚖️', chips: '📌', flow: '➡️', pts: '📝' };
   function block(b) {
@@ -83,14 +91,14 @@
   /* every fact of a section as its own line, for matching a question to the facts it comes from */
   function items(s) {
     const out = [];
-    s.blocks.forEach((b, bi) => {
-      const push = (text, html) => out.push({ b: bi, text, html });
+    s.blocks.forEach((b, bk) => {
+      const push = (text, html) => out.push({ b: bk, text, html });
       if (b.k === 'steps') b.i.forEach(([ar, en]) => push(`${ar} ${en || ''}`, `${tx(ar)}${en ? ` <span class="nb-chip" dir="ltr">${esc(en)}</span>` : ''}`));
       else if (b.k === 'terms') b.i.forEach(([en, ar]) => push(`${en} ${ar}`, `<b dir="ltr" class="nb-en">${tx(en)}</b> — ${tx(ar)}`));
-      else if (b.k === 'vs') b.rows.forEach((r) => push(`${b.th.join(' ')} ${r.join(' ')}`, r.map((x, k) => (k === 0 ? `<b>${tx(x)}</b>` : `${b.th[k] ? `${tx(b.th[k])}: ` : ''}${tx(x)}`)).join(' · ')));
+      else if (b.k === 'vs') b.rows.forEach((r) => push(flat(`${b.th.join(' ')} ${r.join(' ')}`), r.map((x, k) => (k === 0 ? `<b>${bi(x)}</b>` : `${b.th[k] ? `${tx(String(b.th[k]).split('|')[0])}: ` : ''}${bi(x)}`)).join(' · ')));
       else if (b.k === 'key') push(b.b, `🔑 ${tx(b.b)}`);
-      else if (b.k === 'flow') push(b.i.join(' '), BLOCK.flow(b));
-      else (b.i || []).forEach((x) => push(x, tx(x)));
+      else if (b.k === 'flow') push(b.i.map(flat).join(' '), BLOCK.flow(b));
+      else (b.i || []).forEach((x) => push(flat(x), bi(x)));
     });
     return out;
   }
@@ -137,6 +145,8 @@ html.pd-light .nb-i{background:#fff}
 .nb-key{display:flex;gap:10px;margin:0;padding:10px 12px;border-radius:14px;border:1px solid rgba(250,204,21,.35);background:rgba(250,204,21,.08);line-height:1.75}
 html.pd-light .nb-key{border-color:rgba(202,138,4,.35);background:rgba(250,204,21,.10)}
 .nb-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+.nb-bi{display:inline-flex;flex-direction:column;align-items:flex-start;vertical-align:middle;line-height:1.35;gap:1px}
+.nb-bien{font-size:.8em;opacity:.66;font-weight:500;unicode-bidi:isolate}
 .nb-chips li{padding:4px 11px;border-radius:99px;background:var(--nb-chipbg);border:1px solid var(--pd-line);font-size:13.5px;line-height:1.55}
 .nb-flow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0}
 .nb-flow span{padding:4px 11px;border-radius:10px;border:1px solid var(--pd-line-2);background:var(--nb-chipbg);font-weight:600;font-size:13.5px}
