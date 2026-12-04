@@ -5,6 +5,27 @@
 		<link rel="icon" type="image/png" href="https://horizons-cdn.hostinger.com/3fdb4dc5-213f-41ab-aa79-16e2a087466c/2c88abd237d3f7abd0f398a2437ce613.png" />
 		<meta name="generator" content="Hostinger Horizons" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<script>
+  /* Phones (2026-12-04, owner: «الموقع عالجوال كبير كتير»): the whole site is shown a little smaller, as if the screen
+     were wider. The layout gets a wider viewport and the browser scales it to fit, so everything (text, buttons,
+     full-screen pages, games and their taps) keeps its proportions; pinch zoom still works.
+     ?ui=100 / ?ui=90 / ?ui=85 tries another size on this device (remembered); ?ui=reset goes back to the default. */
+  (function () {
+    try {
+      var DEF = 90, q = (location.search.match(/[?&]ui=(\w+)/) || [])[1], k = 'pdx_ui_scale';
+      if (q === 'reset') localStorage.removeItem(k); else if (q && +q >= 70 && +q <= 100) localStorage.setItem(k, q);
+      var pct = +(localStorage.getItem(k) || DEF), m = document.querySelector('meta[name="viewport"]');
+      var fit = function () {
+        var w = Math.min(screen.width, screen.height);
+        if (matchMedia('(orientation: landscape)').matches) w = Math.max(screen.width, screen.height);
+        var small = Math.min(screen.width, screen.height) < 520;
+        m.setAttribute('content', small && pct < 100 ? 'width=' + Math.round(w * 100 / pct) + ', viewport-fit=cover' : 'width=device-width, initial-scale=1.0, viewport-fit=cover');
+      };
+      fit();
+      addEventListener('orientationchange', function () { setTimeout(fit, 50); });
+    } catch (e) {}
+  })();
+</script>
 		<title>الملخصات الجامدة | ملخصات الصيدلة - جامعة فلسطين</title>
 		<meta name="description" content="ملخصات ومحاضرات وامتحانات الصيدلة لجامعة فلسطين، مرتبة حسب السنة والفصل، مع تحدي الفارما للمراجعة." />
 		<meta name="theme-color" content="#07120D" />
