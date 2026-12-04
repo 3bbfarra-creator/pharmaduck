@@ -33,6 +33,9 @@
   /* ---------- chapter lessons (lessons.js) ---------- */
   const LES = window.PD_LESSONS || {};
   const lessonOf = (c, ch) => (LES[c] && LES[c][ch]) || null;
+  // 2026-12-04: lessons use the shared section format (notes-blocks.js): 3 sections in stage order, idea line + fixed blocks
+  const NB = window.pdNotes;
+  NB && NB.mountCss();
   // lesson text: **x** = highlight; English runs are isolated so they read correctly inside Arabic sentences
   const LAT = /[A-Za-z0-9α-ωΑ-Ω][A-Za-z0-9α-ωΑ-Ω⁺⁻²³₂\-−/+.'’%()×→↑↓: ]*[A-Za-z0-9α-ωΑ-Ω⁺⁻²³₂%):]|[A-Za-zα-ωΑ-Ω]/g;
   const ptDir = () => 'rtl';   // lesson text is Arabic-led; English terms are isolated inside it
@@ -56,7 +59,7 @@
     });
     return out + seg(last, plain.length);
   }
-  const lessonPoints = (L) => [1, 2, 3].flatMap((k) => (L['s' + k] || []).map((t, i) => ({ k, i, t })));
+  const lessonPoints = (L) => (L.sec || []).slice(0, 3).flatMap((s, n) => NB.items(s).map((it, i) => ({ k: n + 1, i, t: it.text, html: it.html })));
   const STOP = new Set('which what that this with from into than then they their there these those does used uses using given true false most best more less both each other after before when should about because drug drugs effect effects patient following cause causes caused due also only very such like over under against called type types treat treatment level levels dose doses agent agents increase increases increased reduce reduces reduced block blocks blocking acts acting action'.split(' '));
   const words = (t) => (String(t).toLowerCase().match(/[a-z0-9α-ω][a-z0-9α-ω\-]{2,}/g) || []).filter((w) => !STOP.has(w));
   // the lesson points that best explain a question (by shared terms, the correct answer weighs double)
@@ -193,6 +196,13 @@
   .pdg-xp[dir=rtl]{direction:rtl;text-align:right}
   .pdg-xp small{display:block;color:var(--pd-faint);font-size:12px;margin-bottom:2px}
   .pdg-xp .pdg-pt{font-size:14px;margin:6px 0}
+  .pdg-toc{display:flex;flex-wrap:wrap;gap:6px}
+  .pdg-toc button{font:inherit;cursor:pointer;padding:6px 11px;border-radius:99px;border:1px solid var(--pd-line-2);background:var(--pd-glass);color:inherit;font-size:13px;line-height:1.5}
+  .pdg-toc button b{color:var(--pd-accent);margin-inline-end:2px}
+  html.pd-light .pdg-toc button{background:#fff}
+  .pdg-xp .nb-sec{margin-top:8px;padding:12px;border:0;box-shadow:none;background:transparent}
+  .pdg-more{margin-top:6px}
+  .pdg-more summary{cursor:pointer;display:inline-flex;align-items:center;min-height:44px;color:var(--pd-accent-2);font-size:13.5px;font-weight:600}
   @media (max-width:640px){.pdg-lsec{padding:14px}.pdg-pt{font-size:14px}.pdg-ltab{font-size:12.5px}}
   /* battle */
   .pdg-arena{position:relative;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;padding:18px 20px;border-radius:26px;border:1px solid var(--pd-line);background:linear-gradient(180deg,rgba(52,211,153,.07),rgba(255,255,255,.02));overflow:hidden}
@@ -352,20 +362,20 @@
     view = 'lesson'; cur.c = c;
     const [, en, ar, ic] = chInfo(c, ch);
     const firstOpen = [1, 2, 3, 4].find((l) => unlockedLv(c, ch, l) && !starsOf(c, ch, l)) || 1;
-    const secs = [1, 2, 3].filter((k) => (L['s' + k] || []).length).map((k) => `<section class="pdg-lsec"><h3><span class="n">${k}</span>${LV[k].t}</h3>
-      <div data-noi18n>${L['s' + k].map((t, i) => `<p class="pdg-pt${hit && hit.some((h) => h.k === k && h.i === i) ? ' hit' : ''}" id="pdgPt${k}_${i}" dir="${ptDir(t)}">${lt(t)}</p>`).join('')}</div></section>`).join('');
+    const secs = (L.sec || []).map((x, n) => NB.section(x, { n: n + 1, id: `pdgSec${n + 1}`, hit: !!(hit && hit.some((h) => h.k === n + 1)) })).join('');
     const th = L.th || ['الدواء', 'النوع', 'أهم معلومة'];
-    const table = L.tb && L.tb.length ? `<section class="pdg-lsec"><table class="pdg-ltab"><thead><tr><th style="width:34%">${th[0]}</th><th style="width:30%">${th[1]}</th><th>${th[2]}</th></tr></thead>
-      <tbody data-noi18n>${L.tb.map((r) => `<tr>${r.map((x) => `<td>${lt(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></section>` : '';
+    const table = L.tb && L.tb.length ? NB.section({ h: 'جدول الأدوية', en: 'Drug summary', blocks: [{ k: 'vs', th, rows: L.tb }] }, { n: (L.sec || []).length + 1, id: `pdgSec${(L.sec || []).length + 1}` }) : '';
+    const toc = `<nav class="pdg-toc" aria-label="أقسام الفصل">${(L.sec || []).map((x, n) => `<button type="button" data-sec="${n + 1}"><b>${n + 1}</b> ${esc(x.h)}</button>`).join('')}${table ? `<button type="button" data-sec="${(L.sec || []).length + 1}"><b>${(L.sec || []).length + 1}</b> جدول الأدوية</button>` : ''}</nav>`;
     paint(`${top(`📖 ${ar}`, 'courseBack')}
     <div class="pdg-wrap"><article class="pdg-lesson" dir="rtl">
       <div><span class="pdg-chip pdg-lchip">${ic} ${COURSES[c].t} · <span dir="ltr">${en}</span></span></div>
-      <p class="pdg-lsum" data-noi18n>${lt(L.sum)}</p>
+      <p class="pdg-lsum" data-noi18n>${NB.tx(L.sum)}</p>
+      ${toc}
       ${secs}${table}
-      ${L.tip ? `<div class="pdg-ltip"><b>💡 حيلة حفظ</b><span data-noi18n>${lt(L.tip)}</span></div>` : ''}
+      ${L.tip ? `<div class="pdg-ltip"><b>💡 حيلة حفظ</b><span data-noi18n>${NB.tx(L.tip)}</span></div>` : ''}
       <div class="pdg-actions" style="justify-content:center"><button type="button" class="pdg-btn pri" data-play="${c}|${ch}|${firstOpen}">ابدأ: ${LV[firstOpen].t} ←</button><button type="button" class="pdg-btn" data-go="courseBack">خريطة الفصول</button></div>
     </article></div>`);
-    if (hit && hit.length) { const el = document.getElementById(`pdgPt${hit[0].k}_${hit[0].i}`); el && setTimeout(() => el.scrollIntoView({ block: 'center', behavior: 'smooth' }), 60); }
+    if (hit && hit.length) { const el = document.getElementById(`pdgSec${hit[0].k}`); el && setTimeout(() => el.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60); }
   }
 
   function renderCourse(c) {
@@ -648,6 +658,7 @@
     const t = ev.target.closest('button'); if (!t || t.disabled) return;
     if (t.dataset.course) return renderCourse(t.dataset.course);
     if (t.dataset.play) { const [c, ch, l] = t.dataset.play.split('|'); cur.c = c; return startBattle(c, ch, +l); }
+    if (t.dataset.sec) { const el = document.getElementById(`pdgSec${t.dataset.sec}`); el && el.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
     if (t.dataset.lesson) { const [c, ch] = t.dataset.lesson.split('|'); return renderLesson(c, ch); }
     if (t.dataset.opt != null) return answerBattle(+t.dataset.opt);
     if (t.dataset.xopt != null) return examPick(+t.dataset.xopt);
@@ -675,7 +686,9 @@
       if (!box || !q) return;
       if (open) { box.innerHTML = ''; t.setAttribute('aria-expanded', 'false'); return; }
       const x = explainFor(q); if (!x) return;
-      box.innerHTML = `<div class="pdg-xp" dir="rtl"><small>من شرح الفصل · ${LV[x.pick[0].k].t}</small><div data-noi18n>${x.pick.map((p) => `<p class="pdg-pt" dir="${ptDir(p.t)}">${lt(p.t)}</p>`).join('')}</div></div>`;
+      const sec = x.L.sec[x.pick[0].k - 1];
+      box.innerHTML = `<div class="pdg-xp" dir="rtl"><small>من شرح الفصل · القسم ${x.pick[0].k}: ${esc(sec.h)}</small><ul class="nb-xp" data-noi18n>${x.pick.map((p) => `<li>${p.html}</li>`).join('')}</ul>
+        <details class="pdg-more"><summary>القسم كامل</summary>${NB.section(sec, { open: true })}</details></div>`;
       t.setAttribute('aria-expanded', 'true');
       box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       return;
