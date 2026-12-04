@@ -9,6 +9,7 @@ import sitePagesPlugin from './plugins/vite-plugin-site-pages.js';
 import pocketbaseAuthPlugin from './plugins/vite-plugin-pocketbase-auth.js';
 import sessionJournalPlugin from './plugins/session-journal/vite-plugin-session-journal.js';
 import ecommerceTrackingPlugin from './plugins/ecommerce-tracking/vite-plugin-ecommerce-tracking.js';
+import sharePagesPlugin from './plugins/vite-plugin-share-pages.js';   // a link preview per page (2026-12-04)
 
 import { existsSync } from 'node:fs';
 
@@ -465,6 +466,7 @@ export default defineConfig({
 		addTransformIndexHtml,
 		domainCheckoutDevPlugin,
 		ecommerceTrackingPlugin(),
+		sharePagesPlugin({ root: __dirname }),
 	],
 	server: {
 		port: 3000,

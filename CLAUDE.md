@@ -52,6 +52,7 @@ The web lint includes a custom rule (`eslint.unicode-escapes-plugin.mjs`) that f
 - `src/services/inventoryService.js` is the single achievement/action tracker. Put new achievement combos and equipment checks there, not in ad-hoc trackers. `GAME_CODES_AND_ACHIEVEMENTS.md` documents current cheat codes and achievements.
 - `src/utils/game/GameProgressManager.js` and `useGameSave.js` are **two separate save systems**. Don't merge them or change their `localStorage` keys — existing player saves must keep loading.
 - `src/lib/progressTransfer.js` exports only local game progress (never auth/session/cache) as `PD1.`/`PD0.` codes; the short-code server side is `apps/pocketbase/pb_hooks/pd-transfer.pb.js`.
+- Link previews (WhatsApp/Telegram): `apps/web/share-pages.json` lists each shareable route with its title, description and picture. At build, `plugins/vite-plugin-share-pages.js` writes a copy of `index.html` per route (`/pathophys` → `pathophys.html`) with those tags, and `public/.htaccess` rule 3 serves it. When adding a public page, add it there, then redraw the pictures with `tools/make-og-images.py` (instructions in its header) and bump `OG_V`. Pages behind a `SHOW_*` flag get no preview on pharmaduck.com until the flag is `true`.
 - `public/sw.js` is the service worker. When adding a route or static game asset that must work offline, update its route/static warm lists and bump the cache version deliberately.
 
 ### Plain-JS games
