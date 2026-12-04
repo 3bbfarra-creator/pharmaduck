@@ -3,9 +3,14 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Sparkles, Loader2, ExternalLink, Download, Search, ChevronDown } from 'lucide-react';
 import { REVIEW_TYPES, FRAMEWORKS } from '@/lib/reviewGuide/types.js';
 import { buildSearch, DATABASES, DESIGN_FILTERS, pubmedCount, countVerdict, checkConcepts, pubmedLink, searchSeeds, findTerms, moreTerms, termCount, variantsOf, spellCheck, dbLink, europeCount } from '@/lib/reviewGuide/search.js';
-import { prismaMath, PRISMA_FIELDS, teamTip } from '@/lib/reviewGuide/checks.js';
+import { prismaMath, PRISMA_FIELDS, teamTip, teamOf } from '@/lib/reviewGuide/checks.js';
 import { prismaSvg, downloadSvgAsPng, downloadText } from '@/lib/reviewGuide/prisma.js';
 import { Feedback, Explain, Unsure, Field, CopyBox, Chips, Parts, Part } from './ui.jsx';
+
+/* the two databases suggested next to PubMed: Cochrane for the reviews of interventions and effects, Google Scholar
+   (grey literature) for the mapping reviews, Europe PMC for both */
+const DB_PICK = { sr: ['europepmc', 'cochrane'], ma: ['europepmc', 'cochrane'], ur: ['cochrane', 'europepmc'], rr: ['cochrane', 'europepmc'] };
+const dbPick = (type) => DB_PICK[type] || ['europepmc', 'scholar'];
 
 const fwOf = (st) => { const T = REVIEW_TYPES[st.type || 'sr']; return T.fw.includes(st.fw) ? st.fw : T.fw[0]; };
 
@@ -230,8 +235,12 @@ export function StepSearch({ st, set }) {
         </div>
 
       </Part>
-      <Part q="وين كمان بتبحث؟" lead="كلها مجانية وما بتحتاج اشتراك. أغلب المراجعات بتبحث بـ PubMed + وحدة أو اثنتين منهم.">
-              {Object.entries(DATABASES).filter(([k]) => k !== 'pubmed').map(([k, d]) => {
+      <Part q="وين كمان بتبحث؟" lead="مع PubMed، هدول الاثنين الأنسب لنوع مراجعتك. كلهم مجانيين.">
+        {(() => {
+          const picks = dbPick(st.type || 'sr');
+          const rest = Object.keys(DATABASES).filter((k) => k !== 'pubmed' && !picks.includes(k));
+          const card = (k) => {
+          const d = DATABASES[k];
           const q = buildSearch(k, active, filters);
           return (
             <div key={k} className="rg-db">
@@ -245,7 +254,14 @@ export function StepSearch({ st, set }) {
               {k === 'ctgov' && <div className="rg-dim">للتجارب المسجلة (منشورة أو لأ) — بتقلّل انحياز النشر.</div>}
             </div>
           );
-        })}
+          };
+          return (
+            <>
+              {picks.map(card)}
+              <Fold title="قواعد بيانات ثانية" sub={rest.map((k) => DATABASES[k].name).join(' · ')}>{rest.map(card)}</Fold>
+            </>
+          );
+        })()}
 
       </Part>
       <Part q="سجّل الأرقام" lead="كم نتيجة طلعت من كل قاعدة، وبأي يوم بحثت — بتطلع برسمة PRISMA وبالـ Methods.">
@@ -297,7 +313,7 @@ export function StepScreen({ st, set }) {
         {T.flow === null && <Feedback items={[{ lv: 'tip', t: 'المراجعة السردية ما بتحتاج PRISMA. إذا مشرفك طالب رسمة توضح كيف اخترت المصادر، عبّي الأرقام وبتطلع.' }]} />}
         <div className="rg-calc">من البحث: {m.dbs.length ? m.dbs.map((d) => `${DATABASES[d.name] ? DATABASES[d.name].name : d.name} (${d.n})`).join(' + ') : 'لسا ما سجّلت أرقام بخطوة البحث'} = <b>{m.identified}</b></div>
         <div className="rg-nums">{PRISMA_FIELDS.slice(0, 3).map((f) => <NumIn key={f.k} f={f} p={p} setP={setP} />)}</div>
-        <Feedback items={[teamTip(st.team, type, 'screen')].filter(Boolean)} />
+        <Feedback items={[teamTip(teamOf(st), type, 'screen')].filter(Boolean)} />
       </Part>
       <Part q="فرز العنوان والملخص" lead="اقرأ كل عنوان وملخص واسأل: الفئة صح؟ الفكرة صح؟ نوع الدراسة مقبول؟ إذا وحدة «لأ» ← استبعاد.">
         <div className="rg-calc">بدك تفرز عنوانه وملخصه: <b>{m.screened}</b></div>

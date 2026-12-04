@@ -191,13 +191,21 @@ export function makePlan(deadline, type) {
 }
 
 /* how a team of N splits the work (projects here are 4–6 students) */
+/* how many students: the rows of the group board (2026-12-04: no size to pick any more; the board grows as students
+   join with the invite link or are added by hand). Old projects that only picked a size (1, «2 أو 3», «4 لـ 6»,
+   «أكثر») keep it until they have rows. */
+export function teamOf(st) {
+  const rows = ((st && st.members) || []).length;
+  return rows || ({ 1: 1, 3: 3, 5: 5, 7: 6 }[st && st.team] || 0);
+}
+
 export function teamTip(team, type, where) {
   const T = REVIEW_TYPES[type] || REVIEW_TYPES.sr;
   const n = Number(team) || 0;
   if (!n) return null;
   if (n === 1) return T.reviewers > 1 ? { lv: 'warn', t: `${T.ar} بتحتاج شخص تاني يفرز معك بشكل مستقل. اطلب من زميل أو المشرف يراجع جزء من الدراسات، واذكر هاد بالـ methods.` } : null;
   if (where === 'screen') {
-    if (n >= 4) return { lv: 'tip', t: `فريقكم ${n >= 7 ? 'أكثر من ٦' : '٤–٦'}: قسّموا النتائج على أزواج — كل زوج بيفرز جزء، وكل سجل بيقرأه اثنين لحالهم (Rayyan بيخفي القرارات)، وواحد من الفريق بيحسم الخلافات. هيك الفرز بيخلص أسرع بكثير.` };
+    if (n >= 4) return { lv: 'tip', t: `فريقكم ${n} طلاب: قسّموا النتائج على أزواج — كل زوج بيفرز جزء، وكل سجل بيقرأه اثنين لحالهم (Rayyan بيخفي القرارات)، وواحد من الفريق بيحسم الخلافات. هيك الفرز بيخلص أسرع بكثير.` };
     return { lv: 'tip', t: 'اثنين بيفرزوا كل سجل لحالهم، والتالت (أو المشرف) بيحسم الخلاف.' };
   }
   if (where === 'extract') {

@@ -14,7 +14,7 @@
 import { accountOf, allow } from './account.js';
 
 const MAX_DATA = 300000;
-const MAX_MEMBERS = 8;
+const MAX_MEMBERS = 30;   // a ceiling against abuse only: the group grows as students join (2026-12-04)
 const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const newCode = () => { const b = crypto.getRandomValues(new Uint8Array(8)); let s = ''; b.forEach((x) => { s += ABC[x % ABC.length]; }); return s; };
 const newId = () => crypto.randomUUID();

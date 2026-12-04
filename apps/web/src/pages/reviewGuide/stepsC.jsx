@@ -4,7 +4,7 @@ import { Download, Plus, X, Shuffle, ChevronDown } from 'lucide-react';
 import { REVIEW_TYPES, FRAMEWORKS, DESIGNS, TITLE_TAIL, methodOf } from '@/lib/reviewGuide/types.js';
 import { TOOLS, tone } from '@/lib/reviewGuide/appraisal.js';
 import { EXTRACT, extractionCsv, SYNTHESIS, methodsDraft, defenseQuestions, writingPlan, teamRoles, sections } from '@/lib/reviewGuide/writing.js';
-import { prismaMath, teamTip } from '@/lib/reviewGuide/checks.js';
+import { prismaMath, teamTip, teamOf } from '@/lib/reviewGuide/checks.js';
 import { buildSearch, DATABASES } from '@/lib/reviewGuide/search.js';
 import { downloadText } from '@/lib/reviewGuide/prisma.js';
 import { conceptsFor } from './stepsB.jsx';
@@ -46,7 +46,7 @@ export function StepAppraise({ st, set }) {
       <Part q="جدول الاستخراج" lead="من كل دراسة مشمولة بتنقل نفس المعلومات لنفس الجدول، عشان تقدر تقارن. جرّبه على دراستين أو تلاتة أول، وعدّله إذا لزم.">
       <div className="rg-cols">{cols.map((c) => <span key={c} dir="ltr">{c}</span>)}</div>
       <div className="rg-btns"><button type="button" className="rg-go" onClick={() => downloadText(extractionCsv(cols), 'data-extraction-form.csv', 'text/csv;charset=utf-8')}><Download size={16} aria-hidden="true" /> نزّل جدول الاستخراج (Excel)</button></div>
-      <Feedback items={[teamTip(st.team || 2, type, 'extract')].filter(Boolean)} />
+      <Feedback items={[teamTip(teamOf(st) || 2, type, 'extract')].filter(Boolean)} />
       </Part>
       <Part q="أداة تقييم الجودة" lead="كل تصميم دراسة إله أداة بتسأل عن طريقة الدراسة وبتطلع حكم. الحكم ما بيعني تشيل الدراسة — بيعني تاخد نتائجها بحذر.">
       {T.appraisal === 'none' && <Feedback items={[{ lv: 'tip', t: 'المراجعة السردية ما بتحتاج تقييم جودة رسمي — بس اعتمد على مصادر موثوقة وحديثة.' }]} />}
@@ -173,7 +173,7 @@ export function StepWrite({ st, set }) {
   const m = prismaMath(st.prisma || {});
   const list = sections(st, m);
   const plan = writingPlan(st);
-  const roles = teamRoles(st.team);
+  const roles = teamRoles(teamOf(st));
   const done = st.writeDone || {};
   const [open, setOpen] = useState(null);
   const qs = defenseQuestions(type, st);
@@ -188,7 +188,7 @@ export function StepWrite({ st, set }) {
   return (
     <Parts>
       <Part q="بأي ترتيب بنكتب؟" lead="ما تتركوا الكتابة للآخر: كل قسم بينكتب أول ما يخلص شغله.">
-        <ol className="rg-plan-ol">{plan.map((p, i) => <li key={i} dir="rtl"><b>{p.when}:</b> {p.what}</li>)}</ol>
+        <PlanList plan={plan} />
         {roles && (
           <>
             <div className="rg-h3">مين بيكتب شو؟</div>
@@ -245,6 +245,25 @@ export function StepWrite({ st, set }) {
 }
 
 /* everything in one Markdown file, for the supervisor */
+/* the writing order as short numbered rows (when · what); the full sentence opens on tap (2026-12-04: was 6 paragraphs) */
+function PlanList({ plan }) {
+  const [open, setOpen] = useState(-1);
+  return (
+    <ol className="rg-plan">
+      {plan.map((p, i) => (
+        <li key={i} className={open === i ? 'on' : ''}>
+          <button type="button" aria-expanded={open === i} onClick={() => setOpen(open === i ? -1 : i)}>
+            <span className="rg-plan-n">{i + 1}</span>
+            <span className="rg-plan-t"><small>{p.when}</small><b dir="rtl">{p.w}</b></span>
+            <ChevronDown size={16} aria-hidden="true" />
+          </button>
+          {open === i && <p dir="rtl">{p.what}</p>}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 export function projectFile(st) {
   const type = st.type || 'sr';
   const T = REVIEW_TYPES[type];

@@ -3,6 +3,7 @@
 import { REVIEW_TYPES, FRAMEWORKS, TITLE_TAIL, DESIGNS, methodOf } from './types.js';
 import { TOOLS } from './appraisal.js';
 import { DATABASES } from './search.js';
+import { teamOf } from './checks.js';
 
 /* ---------------- data extraction: the columns of the sheet, per type ---------------- */
 const BASE = ['Study ID (first author, year)', 'Country', 'Study design', 'Setting'];
@@ -119,8 +120,8 @@ export function methodsDraft(st) {
   const usedTools = [...new Set((st.studies || []).map((x) => x.tool).filter((k) => TOOLS[k]))];
   const toolKeys = usedTools.length ? usedTools : [...new Set(fwDesigns.map((d) => MO.tool(d)).filter((k) => TOOLS[k]))];
   const tool = toolKeys.length ? listEn(toolKeys.map((k) => `the ${TOOLS[k].full} (${TOOLS[k].name})`)) : '[appraisal tool]';
-  const n = T.reviewers > 1 || (st.team || 0) > 1 ? 'Two reviewers' : 'One reviewer';
-  const third = (st.team || 0) >= 3 ? ' or by consultation with a third reviewer' : T.reviewers > 1 ? ' or by a third reviewer' : '';
+  const n = T.reviewers > 1 || teamOf(st) > 1 ? 'Two reviewers' : 'One reviewer';
+  const third = teamOf(st) >= 3 ? ' or by consultation with a third reviewer' : T.reviewers > 1 ? ' or by a third reviewer' : '';
   const p = [];
   const reg = T.reg && (!T.regOptional || String(st.regId || '').trim())
     ? ` The protocol was registered in ${String(st.regId || '').trim().startsWith('http') ? 'the Open Science Framework' : T.reg} (${B(st.regId, 'registration number')}).`
@@ -163,7 +164,7 @@ export function defenseQuestions(type, st = {}) {
     ['شو الجديد اللي أضافته مراجعتك؟', 'جملة وحدة: أهم نتيجة + لمين بتفيد (صيادلة، أطباء، باحثين).'],
     ['لو بدك تعيد المشروع، شو بتغيّر؟', 'جواب صادق ومهني: قاعدة بيانات زيادة، تسجيل البروتوكول، أو تحليل إضافي.']
   ];
-  if (MO.id !== 'none') q.push([`ليش اتبعتوا منهجية ${MO.M.name}؟`, MO.id === 'jbi' ? 'لأنها منهجية معتمدة دولياً ومفصّلة لكل نوع مراجعة، فيها قوالب للبروتوكول وأدوات تقييم لكل تصميم دراسة، وهي المعتمدة بالكلية.' : `لأنها منهجية منشورة ومعتمدة لهالنوع (${MO.cite})، وبتحدد كل خطوة من السؤال للتحليل.`]);
+  if (MO.id !== 'none') q.push([`ليش اتبعتوا منهجية ${MO.M.name}؟`, MO.id === 'jbi' ? 'لأنها منهجية معتمدة دولياً ومفصّلة لكل نوع مراجعة، فيها قوالب للبروتوكول وأدوات تقييم لكل تصميم دراسة.' : `لأنها منهجية منشورة ومعتمدة لهالنوع (${MO.cite})، وبتحدد كل خطوة من السؤال للتحليل.`]);
   if (MO.appraisal === 'required') q.push(['ليش اخترت هاي أداة تقييم الجودة؟', MO.id === 'jbi' ? 'لأنها قائمة JBI المخصّصة لتصميم الدراسات اللي شملتها — كل تصميم إله قائمته.' : 'لأنها الأداة المعتمدة لتصميم الدراسات اللي شملتها (مثلاً RoB 2 للتجارب العشوائية).']);
   if (type === 'ma') q.push(['شو معنى I² عندك؟ وليش random-effects؟', 'I² نسبة التباين اللي مش من الصدفة. random-effects لأنه الدراسات مختلفة بالفئة والجرعة، فما بنفترض أثر واحد ثابت.']);
   if (type === 'scr') q.push(['ليش ما قيّمت جودة الدراسات؟', 'لأنه هدف الـ scoping رسم الخريطة مش الحكم على الأدلة، وهاد مذكور بـ JBI وPRISMA-ScR.']);
@@ -230,12 +231,12 @@ export function writingPlan(st) {
   const T = REVIEW_TYPES[type];
   const sys = type !== 'nr';
   return [
-    { when: 'قبل البحث', what: sys ? 'البروتوكول = Introduction + Methods بصيغة المستقبل («We will search…»). كل اللي عبّيتوه بالأداة لحد خطوة المعايير هو مادته.' : 'خطة قصيرة: الموضوع، الأهداف، ووين رح تبحثوا.' },
-    { when: 'بعد البحث والفرز', what: sys ? 'حوّلوا الـ Methods لصيغة الماضي («We searched…») واكتبوا أول جزء من الـ Results: اختيار الدراسات ورسمة PRISMA.' : 'اكتبوا كيف بحثتوا واخترتوا المصادر.' },
-    { when: 'بعد الاستخراج', what: `جدول خصائص الدراسات (Table 1)${T.appraisal !== 'none' ? ' وجدول تقييم الجودة' : ''}، وبعدين نتائج كل سؤال.` },
-    { when: 'بعد التحليل', what: 'الـ Discussion: شو لقيتوا، كيف بيقارن مع غيركم، نقاط القوة والضعف، وشو بيعني للصيادلة.' },
-    { when: 'بالآخر', what: 'ارجعوا للـ Introduction وظبطوها على النتائج، وبعدين الـ Abstract والعنوان — هدول آخر شي، لأنهم ملخص لكل شي.' },
-    { when: 'قبل التسليم', what: 'المراجع (Zotero)، الملاحق (جمل البحث، جدول الاستخراج، قائمة PRISMA)، وقراءة كاملة من شخص واحد عشان الأسلوب يكون موحّد.' }
+    { when: 'قبل البحث', w: sys ? 'البروتوكول' : 'خطة قصيرة', what: sys ? 'البروتوكول = Introduction + Methods بصيغة المستقبل («We will search…»). كل اللي عبّيتوه بالأداة لحد خطوة المعايير هو مادته.' : 'خطة قصيرة: الموضوع، الأهداف، ووين رح تبحثوا.' },
+    { when: 'بعد البحث والفرز', w: 'Methods + أول Results', what: sys ? 'حوّلوا الـ Methods لصيغة الماضي («We searched…») واكتبوا أول جزء من الـ Results: اختيار الدراسات ورسمة PRISMA.' : 'اكتبوا كيف بحثتوا واخترتوا المصادر.' },
+    { when: 'بعد الاستخراج', w: 'الجداول والنتائج', what: `جدول خصائص الدراسات (Table 1)${T.appraisal !== 'none' ? ' وجدول تقييم الجودة' : ''}، وبعدين نتائج كل سؤال.` },
+    { when: 'بعد التحليل', w: 'الـ Discussion', what: 'الـ Discussion: شو لقيتوا، كيف بيقارن مع غيركم، نقاط القوة والضعف، وشو بيعني للصيادلة.' },
+    { when: 'بالآخر', w: 'Introduction ثم Abstract والعنوان', what: 'ارجعوا للـ Introduction وظبطوها على النتائج، وبعدين الـ Abstract والعنوان — هدول آخر شي، لأنهم ملخص لكل شي.' },
+    { when: 'قبل التسليم', w: 'المراجع والملاحق', what: 'المراجع (Zotero)، الملاحق (جمل البحث، جدول الاستخراج، قائمة PRISMA)، وقراءة كاملة من شخص واحد عشان الأسلوب يكون موحّد.' }
   ];
 }
 export function teamRoles(team) {

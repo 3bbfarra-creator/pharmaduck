@@ -1,8 +1,8 @@
 /* «مساعد مشروع التخرج»: steps 1–3 (بحثك، السؤال، المعايير والبروتوكول) */
 import React, { useEffect, useMemo, useState } from 'react';
-import { Sparkles, Loader2 } from 'lucide-react';
+import { Sparkles, Loader2, Users } from 'lucide-react';
 import { REVIEW_TYPES, TYPE_ORDER, FRAMEWORKS, CHOOSER, chooseType, TITLE_TAIL, parseTitle, METHODS, methodOf } from '@/lib/reviewGuide/types.js';
-import { checkQuestion, suggestCriteria, checkCriteria, makePlan, teamTip } from '@/lib/reviewGuide/checks.js';
+import { checkQuestion, suggestCriteria, checkCriteria, makePlan, teamTip, teamOf } from '@/lib/reviewGuide/checks.js';
 import { spellCheck } from '@/lib/reviewGuide/search.js';
 import { Feedback, Explain, Example, Unsure, Field, Seg, CopyBox, ListEditor, Parts, Part } from './ui.jsx';
 
@@ -11,9 +11,10 @@ import { Feedback, Explain, Example, Unsure, Field, Seg, CopyBox, ListEditor, Pa
    type, the chooser helps, and the advice is to confirm with the supervisor. */
 export function StepProject({ st, set }) {
   const parsed = useMemo(() => parseTitle(st.title), [st.title]);
-  const [unsure, setUnsure] = useState(false);
+  // 'list' = the 8 types, 'help' = the chooser questions; with a type chosen both stay closed until «غيّر»
+  const [mode, setMode] = useState(null);
   const T = st.type && REVIEW_TYPES[st.type];
-  const pick = (id) => set({ type: id, fw: REVIEW_TYPES[id].fw[0], typeFrom: 'pick' });
+  const pick = (id) => { set({ type: id, fw: REVIEW_TYPES[id].fw[0], typeFrom: 'pick' }); setMode(null); };
   // the type written in the title wins, unless the student picked another one by hand
   useEffect(() => {
     if (parsed && parsed.type && st.typeFrom !== 'pick' && st.type !== parsed.type) set({ type: parsed.type, fw: parsed.fw, typeFrom: 'title' });
@@ -32,7 +33,7 @@ export function StepProject({ st, set }) {
     if (parsed && parsed.type && st.type && parsed.type !== st.type && st.typeFrom === 'pick') fbType.push({ lv: 'warn', t: `عنوانك بيحكي «${REVIEW_TYPES[parsed.type].en}» بس اخترت ${REVIEW_TYPES[st.type].ar}. لازم الاثنين يتطابقوا — تأكد من مشرفك وعدّل واحد منهم.` });
   }
   if (st.deadline) { const p = makePlan(st.deadline, st.type || 'sr'); if (p) fbTeam.push(p.check); }
-  const tt = teamTip(st.team, st.type || 'sr');
+  const tt = teamTip(teamOf(st), st.type || 'sr');
   if (tt) fbTeam.push(tt);
   const MO = T ? methodOf(st) : null;
   return (
@@ -43,8 +44,20 @@ export function StepProject({ st, set }) {
           help={<>ما عندك عنوان لسا؟ اكتب فكرتك بالإنجليزي ولو بشكل بسيط (متل «antibiotic self-medication among students»)، وبخطوة السؤال رح نطلّع عنوان مرتب. وأحسن شي تتفق عليه مع المشرف قبل ما تبلش.</>} />
         <Feedback items={fb} />
       </Part>
-      <Part q="شو نوع بحثك؟" lead="غالباً المشرف بيكون حدده. مش متأكد؟ اضغط «ما بعرف».">
-        <div className="rg-types mini">
+      <Part q="شو نوع بحثك؟" lead="غالباً المشرف بيكون حدده.">
+        {T && !mode && (
+          <div className="rg-chosen">
+            <span><b>{T.ar}</b><small dir="ltr">{T.en}</small></span>
+            <button type="button" className="rg-mini" onClick={() => setMode('list')}>غيّر</button>
+          </div>
+        )}
+        {!T && !mode && (
+          <div className="rg-two">
+            <button type="button" onClick={() => setMode('list')}><b>بعرف النوع</b><small>اختاره من القائمة</small></button>
+            <button type="button" onClick={() => setMode('help')}><b>ساعدني أختار</b><small>٣–٤ أسئلة وبقترحلك</small></button>
+          </div>
+        )}
+        {mode === 'list' && <div className="rg-types mini">
           {TYPE_ORDER.map((id) => {
             const x = REVIEW_TYPES[id];
             return (
@@ -53,11 +66,16 @@ export function StepProject({ st, set }) {
               </button>
             );
           })}
-        </div>
-        <button type="button" className="rg-mini" aria-expanded={unsure} onClick={() => setUnsure(!unsure)}>ما بعرف شو نوعه</button>
-        {unsure && <TypeHelper st={st} set={set} pick={pick} />}
+        </div>}
+        {mode && (
+          <div className="rg-btns">
+            <button type="button" className="rg-mini" onClick={() => setMode(mode === 'list' ? 'help' : 'list')}>{mode === 'list' ? 'ما بعرف، ساعدني أختار' : 'بعرف النوع، ورجيني القائمة'}</button>
+            {T && <button type="button" className="rg-mini" onClick={() => setMode(null)}>خليه {T.ar}</button>}
+          </div>
+        )}
+        {mode === 'help' && <TypeHelper st={st} set={set} pick={pick} />}
         <Feedback items={fbType} />
-        {T && (
+        {T && !mode && (
           <div className="rg-facts">
             <div><span>شو هو؟</span><b className="w">{T.what}</b></div>
             <div><span>التقرير حسب</span><b dir="ltr">{T.guide}</b></div>
@@ -66,26 +84,31 @@ export function StepProject({ st, set }) {
         )}
       </Part>
       {T && (
-        <Part q="شو المنهجية؟" lead={MO.id === 'jbi' ? 'الكلية بتتبع JBI — غيّرها بس إذا المشرف طلب غيرها.' : 'بتتغيّر معها أدوات تقييم الجودة وطريقة التحليل وفقرة الـ Methods.'}>
-          {MO.list.length > 1
-            ? <Seg label="المنهجية" options={MO.list.map((id) => [id, METHODS[id].name + (id === MO.list[0] ? ' (افتراضي)' : '')])} value={MO.id} onChange={(v) => set({ method: v })} />
-            : <div className="rg-note">{MO.ar}</div>}
+        <Part q="شو المنهجية؟" lead="اختار اللي حدده المشرف. بتتغيّر معها أدوات تقييم الجودة وطريقة التحليل وفقرة الـ Methods.">
+          <div className="rg-opts">
+            {MO.list.map((id) => (
+              <button key={id} type="button" aria-pressed={MO.id === id} className={MO.id === id ? 'on' : ''} onClick={() => set({ method: id })}>
+                <b dir="auto">{METHODS[id].name}</b>{id === MO.list[0] ? ' (افتراضي)' : ''}<small>{METHODS[id].d}</small>
+              </button>
+            ))}
+          </div>
+          {MO.id === 'other' && (
+            <Field id="rg-method-other" label="اسم المنهجية (بالإنجليزي)" value={st.methodOther} onChange={(v) => set({ methodOther: v })}
+              placeholder="e.g. PRISMA-P and the Cochrane Handbook" />
+          )}
           <div className="rg-facts">
             <div><span>المنهجية</span><b className="w">{MO.ar}</b></div>
             <div><span>تقييم الجودة</span><b>{{ required: MO.id === 'jbi' ? 'مطلوب (قوائم JBI)' : 'مطلوب', optional: 'اختياري', none: 'مش مطلوب' }[MO.appraisal]}</b></div>
           </div>
         </Part>
       )}
-      <Part q="مين معك ولإيمتى؟" lead="موعد التسليم بيخلّي الأداة توزّع المراحل على الأيام، وعدد المجموعة بيخليها توزّع الشغل.">
-        <div className="rg-field">
-          <span className="rg-field-l">كم طالب بالمجموعة؟</span>
-          <Seg label="كم طالب بالمجموعة" options={[[1, 'لحالي'], [3, '2 أو 3'], [5, '4 لـ 6'], [7, 'أكثر']]} value={st.team || 0} onChange={(v) => set({ team: v })} />
-        </div>
+      <Part q="إيمتى التسليم؟" lead="الموعد بيخلّي الأداة توزّع المراحل على الأيام. شغّالين كمجموعة؟ ابعتوا الرابط من «المجموعة»، وكل واحد بيدخل عليه بينضاف.">
         <div className="rg-row2">
           <Field id="rg-deadline" label="موعد التسليم" type="date" dir="ltr" value={st.deadline} onChange={(v) => set({ deadline: v })} />
           <Field id="rg-sup" label="اسم المشرف (اختياري)" dir="auto" value={st.supervisor} onChange={(v) => set({ supervisor: v })} />
         </div>
         <Feedback items={fbTeam} />
+        <button type="button" className="rg-mini" onClick={() => set({ view: 'group' })}><Users size={14} aria-hidden="true" /> ادعي زملاءك للمجموعة</button>
       </Part>
     </Parts>
   );
@@ -173,14 +196,21 @@ export function StepQuestion({ st, set }) {
           </div>
         </Part>
       )}
-      <Part q="عبّي أجزاء سؤالك" lead={`إطار ${fw.name}: كل خانة جزء من السؤال، ولكل وحدة شرح ومثال.`}>
+      <Part q="عبّي أجزاء سؤالك" lead={`إطار ${fw.name}: كل خانة جزء من السؤال.`}>
         {empty && <Example>{fw.q(Object.fromEntries(fw.parts.map((p) => [p.k, p.ex])))}</Example>}
         {st.qFromTitle === fwId && !empty && <Feedback items={[{ lv: 'tip', t: 'عبّيت الخانات من عنوانك. راجعها: أحياناً العنوان بيختصر، والسؤال لازم يكون أوضح.' }]} />}
         {fromTitle && !empty && st.qFromTitle !== fwId && <div className="rg-btns"><button type="button" className="rg-ghost" onClick={() => set({ q: { ...(st.q || {}), [fwId]: { ...fromTitle } }, qFromTitle: fwId })}>عبّي الخانات من عنواني</button></div>}
         {fw.parts.map((p) => (
           <Field key={p.k} id={`rg-q-${p.k}`} label={`${p.k} · ${p.l}${p.req ? '' : ' — اختياري'}`} value={v[p.k]} onChange={(val) => setPart(p.k, val)}
-            placeholder={p.ex} help={<>{p.h}<br /><span className="rg-dim">مثال: </span><b dir="ltr">{p.ex}</b></>} />
+            placeholder={p.ex} />
         ))}
+        <Unsure label="شو بيعني كل جزء؟">
+          <dl className="rg-parts-dl">
+            {fw.parts.map((p) => (
+              <div key={p.k}><dt><b dir="ltr">{p.k}</b> · {p.l}</dt><dd>{p.h}</dd><dd className="rg-dim" dir="ltr">{p.ex}</dd></div>
+            ))}
+          </dl>
+        </Unsure>
       </Part>
       <Part q="هاد سؤالك — تمام؟" lead="اقراه بصوت عالي: إذا مفهوم لحدا ما بيعرف موضوعك، فهو جاهز.">
         <div className="rg-preview">

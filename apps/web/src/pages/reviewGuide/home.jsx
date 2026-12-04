@@ -1,17 +1,32 @@
-/* «مساعد مشروع التخرج»: the map (home) and the group board.
+/* «مساعد مشروع التخرج»: the map (home), «ملف المشروع» and the group board.
    The map answers «وين واصلين وشو الجاي؟» at a glance: the project, days left, one next step, a question for the
-   supervisor when there is one, and the road of the 8 steps. The group board splits the work between the 4–6 students;
+   supervisor when there is one, and the road: 5 stages in one line (2026-12-04; the 8 steps grouped, STAGES), with the
+   steps of the chosen stage under it. «ملف المشروع» shows what the project has so far, item by item, and downloads it.
+   The group board splits the work between the 4–6 students;
    for now it is kept on this device (sharing it between the group's devices comes with accounts). */
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Check, ArrowLeft, Download, Copy, Users, Share2, Loader2, LogOut, RefreshCw, CloudOff } from 'lucide-react';
-import { REVIEW_TYPES, FRAMEWORKS, methodOf, parseTitle } from '@/lib/reviewGuide/types.js';
-import { prismaMath } from '@/lib/reviewGuide/checks.js';
+import { Check, ArrowLeft, Download, Copy, Users, Share2, Loader2, LogOut, RefreshCw, CloudOff, ChevronLeft, Plus, X } from 'lucide-react';
+import { REVIEW_TYPES, FRAMEWORKS, METHODS, methodOf, parseTitle } from '@/lib/reviewGuide/types.js';
+import { prismaMath, teamOf } from '@/lib/reviewGuide/checks.js';
 import { teamRoles, sections, SYNTHESIS } from '@/lib/reviewGuide/writing.js';
 import { downloadText } from '@/lib/reviewGuide/prisma.js';
 import { projectFile } from './stepsC.jsx';
+import { conceptsFor } from './stepsB.jsx';
+import { buildSearch } from '@/lib/reviewGuide/search.js';
+import { TOOLS } from '@/lib/reviewGuide/appraisal.js';
 import { Av, Seg } from './ui.jsx';
 import { createGroup, joinGroup, leaveGroup, inviteUrl, groupsAvailable } from '@/lib/reviewGuide/group.js';
+
+/* the 8 steps shown as 5 stages on the map (the steps themselves are unchanged) */
+export const STAGES = [
+  { t: 'السؤال', steps: ['project', 'question'] },
+  { t: 'الخطة', steps: ['criteria'] },
+  { t: 'البحث', steps: ['search'] },
+  { t: 'الفرز والتقييم', steps: ['screen', 'appraise'] },
+  { t: 'الكتابة', steps: ['synth', 'write'] }
+];
+const stageOfStep = (id) => STAGES.findIndex((g) => g.steps.includes(id));
 
 const NEXT = {
   project: 'اكتب عنوانك واختار نوعه — دقيقتين.',
@@ -51,14 +66,14 @@ function supervisorAsks(st, steps) {
   const msg = (q) => `مرحبا ${dr}،\nبخصوص مشروعنا «${title}»:\n${q}\nوشكراً.`;
   const parsed = parseTitle(st.title);
   if (st.typeFrom === 'pick' && !(parsed && parsed.type === st.type)) out.push({ id: 'type', t: `نوع المراجعة: ${T.ar}؟`, msg: msg(`ناويين نعمله ${T.en} (${T.ar}). بتوافق على هالنوع؟`) });
-  if (MO.id !== MO.list[0]) out.push({ id: 'method', t: `نتبع ${MO.M.name} بدل ${MO.list[0] === 'jbi' ? 'JBI' : MO.list[0]}؟`, msg: msg(`بدنا نتبع منهجية ${MO.en}. بتوافق؟`) });
+  if (MO.id !== MO.list[0]) out.push({ id: 'method', t: `نتبع ${MO.M.name} بدل ${METHODS[MO.list[0]].name}؟`, msg: msg(`بدنا نتبع منهجية ${MO.en || MO.M.name}. بتوافق؟`) });
   const critDone = steps.find((x) => x.id === 'criteria').done(st);
   if (T.reg && critDone && !st.regId) out.push({ id: 'reg', t: `نسجّل البروتوكول على ${T.reg}؟`, msg: msg(`خلصنا البروتوكول. لازم نسجّله على ${T.reg} قبل الفرز، ولا بيكفي يكون مكتوب؟`) });
   if ((st.step || 0) >= 3) out.push({ id: 'dbs', t: 'بيكفي PubMed + Europe PMC + Cochrane؟', msg: msg('ناويين نبحث بـ PubMed وEurope PMC وCochrane Library (كلها مجانية)، وGoogle Scholar كمصدر إضافي. بيكفوا؟') });
   return out.filter((x) => !(st.supDone || {})[x.id]);
 }
 
-export function MapView({ st, set, steps, open, openGroup, sync, fresh }) {
+export function MapView({ st, set, steps, open, openGroup, openFile, sync, fresh }) {
   const T = st.type && REVIEW_TYPES[st.type];
   const doneN = steps.filter((x) => x.done(st)).length;
   const TT = REVIEW_TYPES[st.type || 'sr'];
@@ -73,6 +88,13 @@ export function MapView({ st, set, steps, open, openGroup, sync, fresh }) {
   const working = members.filter((x) => x.status === 1).length;
   const finished = members.filter((x) => x.status === 2).length;
   const pct = Math.round((doneN / steps.length) * 100);
+  // a stage is done when its steps are (a step that is optional for this review type does not hold it back)
+  const stepIx = (id) => steps.findIndex((x) => x.id === id);
+  const stageDone = (g) => g.steps.every((id) => { const x = steps[stepIx(id)]; return x.done(st) || (x.opt && x.opt(TT)); });
+  const nowStage = nextK >= 0 ? stageOfStep(steps[nextK].id) : STAGES.length - 1;
+  const stagesDone = STAGES.filter(stageDone).length;
+  const [pick, setPick] = useState(null);
+  const shownStage = pick == null ? nowStage : pick;
   return (
     <div className="rg-map">
       {!fresh && <div className="rg-proj">
@@ -84,7 +106,7 @@ export function MapView({ st, set, steps, open, openGroup, sync, fresh }) {
             <div className="rg-chips-s">
               {T && <span className="on">{T.ar}</span>}
               {T && <span>{methodOf(st).M.name}</span>}
-              {st.team > 1 && <span>{st.team >= 7 ? 'أكثر من 6' : st.team >= 4 ? '4 لـ 6' : '2 أو 3'} طلاب</span>}
+              {teamOf(st) > 1 && <span>{teamOf(st)} طلاب</span>}
             </div>
           </div>
           <button type="button" className="rg-ring" style={{ '--p': `${pct}%` }} onClick={() => open(0, 3)} aria-label={days == null ? 'حط موعد التسليم' : `باقي ${days} يوم للتسليم`}>
@@ -93,7 +115,8 @@ export function MapView({ st, set, steps, open, openGroup, sync, fresh }) {
         </div>
         {sync && sync.group && <button type="button" className="rg-synced" onClick={openGroup}><i className={sync.state} aria-hidden="true" />مشترك مع المجموعة{sync.group.by ? ` · آخر تعديل: ${sync.group.by} ${ago(sync.group.at)}` : ''}</button>}
         <div className="rg-proj-foot">
-          <span>{doneN} من {steps.length} خطوات</span>
+          <span>{stagesDone} من {STAGES.length} مراحل</span>
+          {members.length <= 1 && <button type="button" className="rg-proj-team" onClick={openFile}>ملف المشروع <ArrowLeft size={15} aria-hidden="true" /></button>}
           {members.length > 1 && (
             <button type="button" className="rg-proj-team" onClick={openGroup}>
               <span className="rg-avs">{members.map((x, i) => <Av key={i} i={i} name={x.name} size={26} />)}</span>
@@ -106,7 +129,7 @@ export function MapView({ st, set, steps, open, openGroup, sync, fresh }) {
 
       {nextK >= 0 ? (
         <div className="rg-next">
-          <span className="rg-next-k">{doneN === 0 ? 'من هون بتبلش' : 'خطوتك الجاية'} · {nextK + 1} من {steps.length}</span>
+          <span className="rg-next-k">{doneN === 0 ? 'من هون بتبلش' : 'خطوتك الجاية'} · المرحلة {nowStage + 1} من {STAGES.length}</span>
           <b>{steps[nextK].t}</b>
           <span>{NEXT[steps[nextK].id]}</span>
           <div className="rg-next-f">
@@ -133,40 +156,64 @@ export function MapView({ st, set, steps, open, openGroup, sync, fresh }) {
         </div>
       )}
 
-      <div className="rg-road" aria-label="الطريق">
-        <div className="rg-road-h">الطريق</div>
-        {steps.map((x, k) => {
-          const d = x.done(st);
-          const opt = x.opt && x.opt(TT);
-          const cls = d ? 'done' : k === nextK ? 'now' : '';
-          const sub = k === nextK && !d ? 'أنت هون' : summary(st, x.id) || (opt ? 'اختيارية لنوعكم' : '');
-          const who = onStep(k);
-          return (
-            <button key={x.id} type="button" className={`rg-stop ${cls}`} onClick={() => open(k)}>
-              <span className="rg-stop-dot">{d && <Check size={14} strokeWidth={3} aria-hidden="true" />}</span>
-              <span className="rg-stop-t">
-                <span className="rg-stop-n"><b>{x.t}</b>{who.length > 0 && <span className="rg-avs sm">{who.map((w) => <Av key={w.i} i={w.i} name={w.name} size={20} />)}</span>}</span>
-                {sub && <small>{sub}</small>}
-              </span>
-            </button>
-          );
-        })}
+      <div className="rg-path" aria-label="الطريق">
+        <div className="rg-path-dots">
+          {STAGES.map((g, k) => {
+            const d = stageDone(g);
+            return (
+              <button key={g.t} type="button" className={`rg-pd${d ? ' done' : ''}${k === nowStage && !d ? ' now' : ''}${k === shownStage ? ' sel' : ''}`}
+                aria-pressed={k === shownStage} onClick={() => setPick(k)}>
+                <span className="rg-pd-c">{d ? <Check size={14} strokeWidth={3} aria-hidden="true" /> : k + 1}</span>
+                <span className="rg-pd-t">{g.t}</span>
+              </button>
+            );
+          })}
+        </div>
+        <div className="rg-path-steps">
+          {STAGES[shownStage].steps.map((id) => {
+            const k = stepIx(id), x = steps[k], d = x.done(st), opt = x.opt && x.opt(TT);
+            const who = onStep(k);
+            const sub = k === nextK && !d ? 'أنت هون' : summary(st, id) || (opt ? 'اختيارية لنوعكم' : d ? 'خلصت' : 'لسا');
+            return (
+              <button key={id} type="button" className={`rg-ps${d ? ' done' : ''}${k === nextK ? ' now' : ''}`} onClick={() => open(k)}>
+                <span className="rg-ps-dot">{d && <Check size={13} strokeWidth={3} aria-hidden="true" />}</span>
+                <span className="rg-ps-t"><b>{x.t}</b><small>{sub}</small></span>
+                {who.length > 0 && <span className="rg-avs sm">{who.map((w) => <Av key={w.i} i={w.i} name={w.name} size={20} />)}</span>}
+                <ChevronLeft size={17} aria-hidden="true" />
+              </button>
+            );
+          })}
+        </div>
       </div>
-
-      {!fresh && <button type="button" className="rg-wide" onClick={() => downloadText(projectFile(st), 'my-review-project.md')}><Download size={17} aria-hidden="true" /> نزّل ملف للمشرف</button>}
     </div>
   );
 }
 
-/* the group: one row per student (name, which step, how it is going), suggested roles, and the checks before moving on */
-const TEAM_N = { 1: 1, 3: 3, 5: 5, 7: 6 };
+/* the group: one row per student (name, which step, how it is going), suggested roles, and the checks before moving on.
+   2026-12-04 (owner): no group size to pick. Whoever opens the invite link is added to the board on their own
+   (joinedRows), and a student without an account can be added by hand; rows can be removed except joined ones. */
 const STATUS = ['جاي', 'شغّال', 'خلص'];
 const ROLE_STEP = [7, 3, 5, 6, 7, 7];   // intro→write, search, results→appraise, discussion→synth, references→write, final read→write
 export function membersOf(st) {
-  const n = TEAM_N[st.team] || 0;
-  const list = (st.members || []).slice(0, n);
-  while (list.length < n) list.push({ name: '', step: null, status: 0, role: '' });
-  return list;
+  return Array.isArray(st.members) ? st.members : [];
+}
+/* the board with every student who joined the shared project: a joined name missing from the board fills the first
+   empty row or is added at the end; a name twice on the board (two devices added it at once) is kept once.
+   Returns null when nothing changes. */
+export function joinedRows(st, joined) {
+  const cur = membersOf(st);
+  const seen = new Set();
+  let rows = cur.filter((m) => { const n = String(m.name || '').trim(); if (!n) return true; if (seen.has(n)) return false; seen.add(n); return true; });
+  let changed = rows.length !== cur.length;
+  (joined || []).forEach((name) => {
+    const n = String(name || '').trim();
+    if (!n || seen.has(n)) return;
+    seen.add(n); changed = true;
+    const k = rows.findIndex((m) => !String(m.name || '').trim());
+    if (k >= 0) rows = rows.map((m, i) => (i === k ? { ...m, name: n } : m));
+    else rows = [...rows, { name: n, step: null, status: 0, role: '' }];
+  });
+  return changed ? rows : null;
 }
 const CHECKS = {
   project: ['المشرف وافق على العنوان والنوع', 'كلكم متفقين على المنهجية', 'في موعد تسليم واضح'],
@@ -182,7 +229,9 @@ export function GroupView({ st, set, steps, open, sync, acct, joinCode, replace 
   const members = membersOf(st);
   const [stage, setStage] = useState(Math.min(st.step || 0, steps.length - 1));
   const setM = (i, p) => set({ members: members.map((x, j) => (j === i ? { ...x, ...p } : x)) });
-  const roles = teamRoles(st.team);
+  const roles = teamRoles(teamOf(st));
+  const joined = (sync && sync.group && sync.group.members) || [];
+  const addRow = () => set({ members: [...members, { name: '', step: null, status: 0, role: '' }] });
   const checks = (st.checks || {})[steps[stage].id] || {};
   const list = CHECKS[steps[stage].id] || [];
   const T = st.type && REVIEW_TYPES[st.type];
@@ -193,11 +242,10 @@ export function GroupView({ st, set, steps, open, sync, acct, joinCode, replace 
         {(T || members.length > 1) && <span>{[T && T.ar, members.length > 1 && `${members.length} طلاب`].filter(Boolean).join(' · ')}</span>}
       </div>
       <GroupShare st={st} sync={sync} acct={acct} joinCode={joinCode} replace={replace} />
-      {members.length < 2 ? (
+      {members.length === 0 ? (
         <div className="rg-part">
-          <div className="rg-lead">شغّالين كمجموعة؟ اختار عددكم والأداة بتوزّع الشغل بينكم.</div>
-          <Seg label="كم طالب بالمجموعة" options={[[1, 'لحالي'], [3, '2 أو 3'], [5, '4 لـ 6'], [7, 'أكثر']]} value={st.team || 0} onChange={(v) => set({ team: v })} />
-          {st.team === 1 && <div className="rg-dim">لحالك؟ الخريطة بتكفيك — بس اسأل مشرفك مين بيفرز معك (الفرز بيحتاج شخصين).</div>}
+          <div className="rg-lead">{joined.length ? 'لحظة، بنزّل أسماء اللي انضموا…' : 'ابعتوا رابط المجموعة لزملائكم: كل واحد بيدخل عليه بينضاف هون لحاله. زميلكم ما عنده حساب؟ زيدوه بإيدكم.'}</div>
+          <button type="button" className="rg-mini" onClick={addRow}><Plus size={14} aria-hidden="true" /> زيد زميل بإيدك</button>
         </div>
       ) : (
         <>
@@ -214,17 +262,13 @@ export function GroupView({ st, set, steps, open, sync, acct, joinCode, replace 
                   {x.role && <small>{x.role}</small>}
                 </div>
                 <button type="button" className={`rg-st s${x.status || 0}`} onClick={() => setM(i, { status: ((x.status || 0) + 1) % 3 })} aria-label={`الحالة: ${STATUS[x.status || 0]} — اضغط لتغيّرها`}>{STATUS[x.status || 0]}</button>
+                {!joined.includes(String(x.name || '').trim()) && (
+                  <button type="button" className="rg-ic rg-mem-x" aria-label={`شيل ${x.name || `الطالب ${i + 1}`}`} onClick={() => set({ members: members.filter((_, j) => j !== i) })}><X size={16} aria-hidden="true" /></button>
+                )}
               </div>
             ))}
           </div>
-          {(() => {
-            // students who joined the shared project but are not on the board yet
-            const have = members.map((x) => String(x.name || '').trim());
-            const missing = ((sync && sync.group && sync.group.members) || []).filter((n) => !have.includes(n));
-            const free = members.map((x, i) => (String(x.name || '').trim() ? -1 : i)).filter((i) => i >= 0);
-            if (!missing.length || !free.length) return null;
-            return <button type="button" className="rg-mini" onClick={() => set({ members: members.map((x, i) => (free.indexOf(i) >= 0 && free.indexOf(i) < missing.length ? { ...x, name: missing[free.indexOf(i)] } : x)) })}>حط أسماء اللي انضموا ({missing.length})</button>;
-          })()}
+          <button type="button" className="rg-mini" onClick={addRow}><Plus size={14} aria-hidden="true" /> زيد زميل بإيدك</button>
           {roles && <button type="button" className="rg-mini" onClick={() => set({ members: members.map((x, i) => (roles[i] ? { ...x, role: `${roles[i][0]} — ${roles[i][1]}`, step: x.step == null ? ROLE_STEP[i] : x.step } : x)) })}><Users size={14} aria-hidden="true" /> اقترح توزيع الأدوار</button>}
         </>
       )}
@@ -266,7 +310,7 @@ function GroupShare({ st, sync, acct, joinCode, replace }) {
   if (!groupsAvailable) return null;
   const g = sync && sync.group;
   const mine = String(st.title || '').trim() || st.type;
-  const ERR = { code: 'الكود مش صحيح — تأكد منه من زميلك.', full: 'المجموعة مليانة (8 طلاب).', slow: 'محاولات كتير — جرّب بعد شوي.', net: 'ما في نت — جرّب كمان مرة.', auth: 'لازم تدخل على حسابك أول.' };
+  const ERR = { code: 'الكود مش صحيح — تأكد منه من زميلك.', full: 'المجموعة وصلت الحد (30 طالب).', slow: 'محاولات كتير — جرّب بعد شوي.', net: 'ما في نت — جرّب كمان مرة.', auth: 'لازم تدخل على حسابك أول.' };
   const run = async (what, fn) => { setBusy(what); setErr(''); try { await fn(); } catch (e) { setErr(ERR[e.code] || 'صار خطأ — جرّب كمان مرة.'); } finally { setBusy(''); } };
 
   if (!acct) {
@@ -320,6 +364,50 @@ function GroupShare({ st, sync, acct, joinCode, replace }) {
       </form>
       {mine && <small className="rg-dim">لما تنضم، مشروع المجموعة بيحل محل اللي على هالجهاز.</small>}
       {err && <div className="rg-status warn">{err}</div>}
+    </div>
+  );
+}
+
+/* «ملف المشروع» (2026-12-04): what the project has so far, item by item. Each row says whether it is ready and opens
+   the question where it is written; the bottom downloads the file for the supervisor (the same Markdown as before). */
+export function FileView({ st, steps, open }) {
+  const T = REVIEW_TYPES[st.type || 'sr'];
+  const fwId = T.fw.includes(st.fw) ? st.fw : T.fw[0];
+  const fw = FRAMEWORKS[fwId];
+  const v = (st.q && st.q[fwId]) || {};
+  const crit = st.crit || {};
+  const m = prismaMath(st.prisma || {});
+  const pubmed = buildSearch('pubmed', conceptsFor(st).filter((c) => c.on), (st.search && st.search.filters) || {});
+  const studies = (st.studies || []).filter((x) => TOOLS[x.tool]);
+  const rated = studies.filter((x) => (x.ans || []).filter(Boolean).length >= TOOLS[x.tool].items.length).length;
+  const k = (id) => steps.findIndex((x) => x.id === id);
+  const title = String(st.title || '').trim();
+  const qDone = steps[k('question')].done(st);
+  const rows = [
+    { t: 'العنوان', ok: !!title, val: title, ltr: true, go: [k('project'), 0] },
+    { t: 'نوع المراجعة', ok: !!st.type, val: st.type ? `${T.ar} · ${methodOf(st).M.name}` : '', go: [k('project'), 1] },
+    { t: `السؤال (${fw.name})`, ok: qDone, val: qDone ? fw.q(v) : '', ltr: true, go: [k('question'), 0] },
+    { t: 'معايير الاختيار', ok: (crit.inc || []).length > 0, val: (crit.inc || []).length ? `${(crit.inc || []).length} للإدخال · ${(crit.exc || []).length} للاستبعاد` : '', go: [k('criteria'), 0] },
+    { t: 'جملة البحث', ok: !!pubmed, val: pubmed, ltr: true, go: [k('search'), 0] },
+    { t: 'أرقام PRISMA', ok: !!(st.prisma || {}).done, val: (st.prisma || {}).done ? `${m.identified.toLocaleString('en')} نتيجة ← ${m.included} دراسة مشمولة` : '', go: [k('screen'), 0] },
+    ...(T.appraisal !== 'none' ? [{ t: 'تقييم الجودة', ok: studies.length > 0 && rated === studies.length, val: studies.length ? `${rated} من ${studies.length} دراسة` : '', go: [k('appraise'), 2] }] : []),
+    { t: 'مسودة الـ Methods', ok: qDone && (crit.inc || []).length > 0 && !!pubmed, val: 'بتنكتب لحالها من اللي فوق', go: [k('write'), 1] }
+  ];
+  const ready = rows.filter((r) => r.ok).length;
+  return (
+    <div className="rg-file-v">
+      <div className="rg-file-sum"><b>{ready}</b> من {rows.length} جاهزين</div>
+      <div className="rg-file-l">
+        {rows.map((r) => (
+          <button key={r.t} type="button" className={`rg-fr${r.ok ? ' ok' : ''}`} onClick={() => open(r.go[0], r.go[1])}>
+            <span className="rg-ps-dot">{r.ok && <Check size={13} strokeWidth={3} aria-hidden="true" />}</span>
+            <span className="rg-fr-t"><b>{r.t}</b>{r.val ? <small dir={r.ltr ? 'ltr' : 'rtl'}>{r.val}</small> : <small>لسا</small>}</span>
+            <ChevronLeft size={17} aria-hidden="true" />
+          </button>
+        ))}
+      </div>
+      <button type="button" className="rg-act-n" onClick={() => downloadText(projectFile(st), 'my-review-project.md')}><Download size={18} aria-hidden="true" /> نزّل ملف للمشرف</button>
+      <div className="rg-dim">الملف فيه كل اللي فوق، مع جمل البحث لكل قاعدة بيانات ومسودة الـ Methods.</div>
     </div>
   );
 }
