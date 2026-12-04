@@ -20,6 +20,8 @@
 // Passwords and codes are never stored as they are: passwords as PBKDF2-SHA256 (salted), session tokens / recovery
 // codes / email codes as SHA-256. Wrong tries are counted per username and per network (auth_tries).
 
+import { groupForget } from './group.js';
+
 const ITER = 30000;               // PBKDF2 rounds; the Workers free plan allows ~10 ms CPU per request. Stored in each hash.
 const SESSION_IDLE = 180 * 864e5; // a session unused for 180 days ends
 const CODE_TTL = 15 * 60 * 1000;  // email codes live 15 minutes, 5 tries
@@ -84,7 +86,7 @@ const sixDigits = () => String(crypto.getRandomValues(new Uint32Array(1))[0] % 1
 
 // ---------- limits ----------
 // true while under max tries in the window; every call counts one try
-async function allow(env, key, max, windowMs, now) {
+export async function allow(env, key, max, windowMs, now) {
   const row = await env.DB.prepare('SELECT n, since FROM auth_tries WHERE k = ?').bind(key).first();
   if (!row || now - row.since > windowMs) {
     await env.DB.prepare('INSERT OR REPLACE INTO auth_tries (k, n, since) VALUES (?, 1, ?)').bind(key, now).run();
@@ -392,6 +394,7 @@ export async function account(path, body, env, now, ip) {
     await env.DB.prepare('DELETE FROM acct_profile WHERE account = ?').bind(a.id).run();
     await env.DB.prepare('DELETE FROM acct_photo WHERE account = ?').bind(a.id).run();
     await env.DB.prepare('DELETE FROM lb_names WHERE account = ?').bind(a.id).run();   // the scores stay, under the name the device had
+    await groupForget(env, a.id).catch(() => null);   // leaves its graduation-project groups (src/group.js)
     await env.DB.prepare('DELETE FROM accounts WHERE id = ?').bind(a.id).run();
     return [200, { ok: true }];
   }
