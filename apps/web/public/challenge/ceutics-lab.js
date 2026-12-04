@@ -582,7 +582,8 @@
   };
 
   /* ---------- shell ---------- */
-  const GAMES = [pharm, fix, hlb, supp, stokes, detect, sort];
+  const FORMS = window.pdForms ? window.pdForms.game(1) : null;   // «المجسمات 3D» (ceutics-forms.js, 2026-12-04)
+  const GAMES = [FORMS, pharm, fix, hlb, supp, stokes, detect, sort].filter(Boolean);
   let host = null, cur = null, raf = 0, last = 0;
   function result(title, pct, line, msg) {
     const stars = pct >= 90 ? 3 : pct >= 70 ? 2 : pct >= 40 ? 1 : 0;
@@ -597,6 +598,7 @@
     if (!host || !host.isConnected) return stop();
     const f = keepFocus && document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.lab : null;
     host.innerHTML = cur ? `<div class="pdl"><div class="pdl-head"><button type="button" class="pdq-btn" data-lab="menu">→ كل الألعاب</button><span class="grow"></span></div>${cur.render()}</div>` : menu();
+    if (window.pdForms) window.pdForms.attach(host, H);   // mounts or closes the 3D viewer
     if (f) { const el = host.querySelector(`[data-lab="${CSS.escape(f)}"]:not([disabled])`); el && el.focus({ preventScroll: true }); }
     if (cur && cur.tick) start(); else stop();
   }
@@ -626,6 +628,7 @@
       H = Object.assign(H, helpers || {});
       host = el;
       el.addEventListener('click', onClick); el.addEventListener('input', onInput); el.addEventListener('keydown', onKey);
+      if (helpers && helpers.form && FORMS) { cur = FORMS; FORMS.start(helpers.form); }   // «🧊 شوفه 3D» from a chapter
       draw();
     },
     back() { if (cur && host && host.isConnected) { cur = null; draw(); return true; } return false; }

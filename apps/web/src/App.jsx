@@ -380,13 +380,14 @@ const PathoPage = () => {
 
 /* تحدي الصيدلانيات (2026-12-04): three parts on the same engine design, each a copy of the pathology engine with its own data
    and «تدريبات» games: part 1 = ceutics-data.js + ceutics-lab.js + ceutics.js (window.pdCeu), part 2 = ceutics2-data.js +
+   (2026-12-04: parts 1 and 2 also load ceutics-forms.js, the «المجسمات 3D» viewer; three.js comes from /vendor/three/ when it opens)
    ceutics2-lab.js + ceutics2.js (window.pdCeu2), part 3 = ceutics3-data.js + ceutics3-lab.js + ceutics3.js (window.pdCeu3).
    /pharmaceutics is the chooser (ChemHub), /pharmaceutics/1, /2 and /3 the parts.
    Tabs: ?tab=play (stages), ?tab=quiz (past questions), ?tab=lab (games). Test site only until the owner says publish (SHOW_CEU). */
-const CEU_V = '20261204e';
+const CEU_V = '20261204m';
 const CEU_PARTS = {
-  1: { files: ['ceutics-data', 'ceutics-lab', 'ceutics'], g: 'pdCeu', hook: 'pdCeuOnClose', tk: 'pd.ceu.p1' },
-  2: { files: ['ceutics2-data', 'ceutics2-lab', 'ceutics2'], g: 'pdCeu2', hook: 'pdCeu2OnClose', tk: 'pd.ceu.p2' },
+  1: { files: ['ceutics-data', 'ceutics-forms', 'ceutics-lab', 'ceutics'], g: 'pdCeu', hook: 'pdCeuOnClose', tk: 'pd.ceu.p1' },
+  2: { files: ['ceutics2-data', 'ceutics-forms', 'ceutics2-lab', 'ceutics2'], g: 'pdCeu2', hook: 'pdCeu2OnClose', tk: 'pd.ceu.p2' },
   3: { files: ['ceutics3-data', 'ceutics3-lab', 'ceutics3'], g: 'pdCeu3', hook: 'pdCeu3OnClose', tk: 'pd.ceu.p3' }
 };
 const ceuLoading = {};
