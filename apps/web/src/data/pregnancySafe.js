@@ -1,7 +1,9 @@
 /* «أدوية آمنة للحامل» data (2026-11-28). Rule for the over-the-counter part: a drug is listed only when at least two of the
    four obstetrics sources below list it as safe, and no source in the set contradicts it; each item keeps every condition its
    sources attach. Left out on purpose: bismuth subsalicylate (a salicylate, only UCLA lists it), ranitidine (withdrawn in 2020),
-   items with one source only (fexofenadine, chlorpheniramine, mometasone, bisacodyl, pyrethrins, ginger).
+   items with one source only (fexofenadine, mometasone, bisacodyl, pyrethrins, ginger).
+   Chlorpheniramine was in that list until 2026-12-04, when the owner asked for it (Egyptian brand Anallerge): it now rests
+   on the NHS page and the UK Teratology Information Service leaflet, which both say it can be used in pregnancy.
    The prescription part uses NHS pages that state the medicine's use in pregnancy one by one.
    guide = the drug guide's active names (src/data/drugs.json) whose brands fill the «الاسم التجاري» tab; forms = only brands
    that come in these forms (e.g. vaginal miconazole, not the oral gel). No guide entry = no trade names shown. */
@@ -18,6 +20,8 @@ export const PREG_SRC = {
   gstt: ["Guy's and St Thomas' NHS: Antenatal hypertension", 'https://guysandstthomas.nhs.uk/health-information/antenatal-hypertension'],
   nhsClot: ['NHS: Clotrimazole for thrush in pregnancy', 'https://www.nhs.uk/medicines/clotrimazole-for-thrush/pregnancy-breastfeeding-and-fertility-while-using-clotrimazole-for-thrush'],
   nhsVit: ['NHS: Vitamins, supplements and nutrition in pregnancy', 'https://www.nhs.uk/pregnancy/keeping-well/vitamins-supplements-and-nutrition/'],
+  nhsChlor: ['NHS: Chlorphenamine in pregnancy', 'https://www.nhs.uk/medicines/chlorphenamine-including-piriton/pregnancy-breastfeeding-and-fertility-while-taking-chlorphenamine'],
+  uktisChlor: ['UKTIS (medicinesinpregnancy.org): Chlorphenamine (2025)', 'https://medicinesinpregnancy.org/Medicine--pregnancy/Chlorphenamine/'],
 };
 
 const ALL4 = ['unc', 'umich', 'cc', 'ucla'];
@@ -31,6 +35,7 @@ export const PREG_GROUPS = [
     { g: 'Loratadine', ar: 'لوراتادين', guide: ['Loratadine'], src: ALL4 },
     { g: 'Cetirizine', ar: 'سيتريزين', guide: ['Cetirizine'], src: ['unc', 'umich', 'cc'] },
     { g: 'Diphenhydramine', ar: 'ديفينهيدرامين', guide: ['Diphenhydramine'], note: 'بيعمل نعس', src: ALL4 },
+    { g: 'Chlorpheniramine (chlorphenamine)', ar: 'كلورفينيرامين', guide: ['Chlorpheniramine'], note: 'بيعمل نعس، والأفضل بنصيحة الطبيب أو الصيدلي', src: ['nhsChlor', 'uktisChlor'] },
     { g: 'Fluticasone nasal spray', ar: 'فلوتيكازون بخاخ أنف', guide: ['Fluticasone'], forms: /Nasal|^Spray$/, src: ['unc', 'umich', 'cc'] },
   ] },
   { id: 'cold', ar: 'الرشح والكحة والزور', icon: '🤒', items: [
