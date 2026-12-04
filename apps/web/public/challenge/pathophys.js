@@ -43,6 +43,9 @@
 
   /* ---------- pictures: small lazy WebP files; [w, h, Arabic caption, English name] ---------- */
   const IM = window.PD_PHYS_IMG || {};
+  // 2026-12-04: drawings under their sections (pathophys-figs.js), key «chapter.section»
+  const FIGS = window.PD_PHYS_FIGS || {};
+  const figOf = (ch, i) => (FIGS[`${ch}.${i + 1}`] ? `<div class="pdph-fig">${FIGS[`${ch}.${i + 1}`]}</div>` : '');
   const imUrl = (k) => (IM[k] && IM[k][4]) || `/challenge/pathophys/${k}.webp`;
   const imTag = (k, cls) => { const m = IM[k]; return m ? `<img${cls ? ` class="${cls}"` : ''} src="${imUrl(k)}" width="${m[0]}" height="${m[1]}" loading="lazy" decoding="async" alt="${esc(m[3])}">` : ''; };
   // offline pictures (2026-12-01): give the picture addresses to the service worker (public/sw.js), which keeps them for offline use
@@ -319,6 +322,9 @@
   const st = document.createElement('style'); st.textContent = css + `
   .pdph-fig{margin:10px auto 2px;max-width:440px;background:var(--pd-bg-2);border:1px solid var(--pd-line);border-radius:14px;padding:6px;direction:ltr}
   .pdph-fig svg{width:100%;height:auto;display:block}
+  .pdph-fig .t{fill:var(--pd-text)}.pdph-fig .e{fill:var(--pd-muted)}.pdph-fig .s{stroke:var(--pd-muted);fill:none}
+  .pdph-fig .f{fill:var(--pd-text);fill-opacity:.05;stroke:var(--pd-line-2)}.pdph-fig .w{fill:#fff}.pdph-fig .gap{fill:var(--pd-bg-2)}.pdph-fig .dot{fill:var(--pd-muted)}
+  .nb-sec .pdph-fig{margin-top:14px}
   .pdph-tw{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:8px}
   .pdph-atab{table-layout:auto;min-width:420px}
   .pdph-atab td:first-child{direction:rtl}
@@ -496,7 +502,7 @@
     const [, en, ar, ic] = chInfo(c, ch);
     const firstOpen = [1, 2, 3, 4].find((l) => unlockedLv(c, ch, l) && !starsOf(c, ch, l)) || 1;
     const toc = `<nav class="pdph-toc" aria-label="أقسام المحاضرة">${L.sec.map((s, i) => `<button type="button" data-sec="${i + 1}"><b>${i + 1}</b> ${esc(s.h)}</button>`).join('')}</nav>`;
-    const secs = (L.sec || []).map((s, i) => NB.section(s, { n: i + 1, id: `pdphSec${i + 1}`, hit: hit === i + 1 })).join('');
+    const secs = (L.sec || []).map((s, i) => NB.section(s, { n: i + 1, id: `pdphSec${i + 1}`, hit: hit === i + 1, after: figOf(ch, i) })).join('');
     paint(`${top(`📖 ${ar}`, 'learnBack')}
     <div class="pdph-wrap"><article class="pdph-lesson" dir="rtl">
       <div><span class="pdph-chip pdph-lchip">${ic} ${COURSES[c].t} · <span dir="ltr">${esc(en)}</span></span></div>
@@ -814,7 +820,7 @@
       if (open) { box.innerHTML = ''; t.setAttribute('aria-expanded', 'false'); return; }
       const x = explainFor(q); if (!x) return;
       box.innerHTML = `<div class="pdph-xp" dir="rtl"><small>من شرح المحاضرة · القسم ${x.n}: ${esc(x.s.h)}</small><ul class="nb-xp" data-noi18n>${x.pick.map((i) => `<li>${x.its[i].html}</li>`).join('')}</ul>
-        <details class="pdph-more"><summary>القسم كامل</summary>${NB.section(x.s, { open: true })}</details></div>`;
+        <details class="pdph-more"><summary>القسم كامل</summary>${NB.section(x.s, { open: true, after: figOf(q.ch, x.n - 1) })}</details></div>`;
       t.setAttribute('aria-expanded', 'true');
       box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       return;
