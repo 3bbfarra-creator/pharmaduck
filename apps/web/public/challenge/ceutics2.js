@@ -224,7 +224,7 @@
   .pdq-ltab td:first-child{font-weight:600;direction:ltr;text-align:start}
   html[dir=rtl] .pdq-ltab td:first-child{text-align:right}
   .pdq-ltip{padding:14px 16px;border-radius:18px;background:rgba(253,230,138,.07);border:1px solid rgba(253,230,138,.3);font-size:14.5px;line-height:1.8}
-  .pdq-ltip b{display:block;color:#FDE68A;font-size:13px;margin-bottom:2px}
+  .pdq-ltip > b{display:block;color:#FDE68A;font-size:13px;margin-bottom:2px}
   .pdq-xbtn{margin-top:10px;display:inline-flex;align-items:center;gap:6px;height:44px;padding:0 14px;border-radius:999px;border:1px solid rgba(52,211,153,.45);background:rgba(52,211,153,.10);color:#A7F3D0;font-size:13px;direction:rtl}
   .pdq-xp{margin-top:10px;padding:12px 14px;border-radius:14px;border:1px dashed rgba(52,211,153,.45);background:rgba(52,211,153,.05);direction:rtl;text-align:right;font-size:14px;line-height:1.8;color:var(--pd-text,#EAF7F0);animation:pdqIn .3s var(--pd-ease)}
   html[dir=ltr] .pdq-xbtn{direction:ltr;text-align:left}

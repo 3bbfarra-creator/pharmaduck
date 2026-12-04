@@ -17,7 +17,7 @@
 (() => {
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   /* a left-to-right run: Latin words, numbers, units, formulas and the comparison/approx sign before them */
-  const RUN = /(?:[<>≥≤~±×]\s?)?(?:\((?=[A-Za-z0-9α-ωΑ-Ω][^()]*\)))?(?:[A-Za-z0-9α-ωΑ-Ω½⅓¼])(?:[A-Za-z0-9α-ωΑ-Ω⁺⁻²³¹⁰⁴⁵⁶⁷⁸⁹₂₃½\-−–/+.'’′%×:()·=,<>≥≤ ]*[A-Za-z0-9α-ωΑ-Ω⁺⁻²³¹⁰⁴⁵⁶⁷⁸⁹₂₃½%)+])?/g;
+  const RUN = /(?:[<>≥≤~±×]\s?)?(?:\((?=[A-Za-z0-9α-ωΑ-Ω][^()]*\)))?(?:[A-Za-z0-9α-ωΑ-Ω½⅓¼])(?:[A-Za-z0-9α-ωΑ-Ω⁺⁻²³¹⁰⁴⁵⁶⁷⁸⁹₂₃½\-−–/+.'’′%×:()·=,<>≥≤→← ]*[A-Za-z0-9α-ωΑ-Ω⁺⁻²³¹⁰⁴⁵⁶⁷⁸⁹₂₃½%)+])?/g;
   /* text → html: escapes, **x** → <b>, and every LTR run isolated (a **mark** inside a run keeps it ONE run) */
   function tx(str) {
     let plain = '';
@@ -110,6 +110,7 @@ html.pd-light .nb-sec{--nb-y:#92400E;--nb-blue:#1D4ED8;--nb-chipbg:rgba(11,42,28
 .nb-sub{display:block;margin-top:1px;font-size:12.5px;color:var(--pd-faint);text-align:right;unicode-bidi:isolate}
 .nb-idea{margin:0 0 12px;padding:10px 12px;border-radius:14px;background:rgba(52,211,153,.09);font-weight:600;line-height:1.75}
 .nb-m{color:var(--nb-y);font-weight:700}
+b.nb-m{display:inline;font-size:inherit;margin:0}
 .nb-idea .nb-m,.nb-key .nb-m{color:inherit}
 .nb-blk{margin:14px 0 6px}
 .nb-blk>h4{display:flex;align-items:center;gap:7px;margin:0 0 8px;font-size:13.5px;font-weight:700;color:var(--pd-muted)}
