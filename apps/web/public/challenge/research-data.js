@@ -231,292 +231,513 @@ window.PD_RES_LESSONS = {
   intro: {
     sum: 'تعريف البحث والمنهج العلمي، أنواع البحث، أسس البحث العلمي (الترتيب، الاستدلال والصدفة، الاحتمال، الفرضية)، قوانين **Mill**، وخطوات البحث وصفات الباحث.',
     sec: [
-      { h: 'Definition & categories', b: [
-        '**Research** = سعي للمعرفة عبر بحث أو تقصٍّ أو تجربة، هدفه اكتشاف معرفة جديدة وتفسيرها. و **Scientific method** = مجموعة منظّمة من الإجراءات والتقنيات للحصول على معرفة جديدة.',
-        '**Empirical vs theoretical**: البحث الصحي غالباً **empirical** (مبني على الملاحظة والتجربة)، والاثنين بيكمّلوا بعض.',
-        'البحث الـ empirical بيتحقق كمّياً بـ 3 إجراءات: **measurement of variables** و **estimation of population parameters** و **statistical testing of hypotheses**.',
-        'الـ **Statistics** هي الأداة اللي بتخلي البحث الصحي empirical مش مجرد كلام نظري.',
-        '**Basic (pure) research** = بحث عن المعرفة بدون هدف تطبيقي محدد. **Applied research** = موجّه لحل مشكلة موجودة (problem-oriented).',
-        '**Health research triangle**: biomedical (مستوى الخلية) + health services (البيئة حول الإنسان) + behavioural (تفاعل الإنسان مع البيئة ومعتقداته وممارساته).',
-        'البيانات ممكن تكون **quantitative** أو **qualitative**، والبحث الصحي غالباً كمّي.'] },
-      { h: 'Scientific foundations', b: [
-        '**Order**: المنهج العلمي بيختلف عن الـ common sense بإنه بيعتمد ملاحظة منظّمة وتصنيف حسب خصائص مشتركة، وهذا بيسمح بالتنبؤ.',
-        '**Reasoning (inference)** = قوة تقدّم البحث (the force of advances in research).',
-        '**Deductive**: من العام للخاص، النتيجة لازمة من المقدّمات وما فيها صدفة → مناسب للبحث **theoretical**.',
-        '**Inductive**: من الخاص للعام (it builds)، والنتيجة ممكن تكون غلط → البحث الصحي بيعتمد عليه تقريباً بالكامل، لهيك لازم نحسب حساب **chance**.',
-        '**Evaluation of probability**: أهم متطلب بيضمن الـ validity: representative sampling و randomization و control groups و blinding والطرق الإحصائية.',
-        '**Hypothesis** = عبارة مبنية بعناية عن ظاهرة في المجتمع (specific statement of prediction). ما بنثبتها قطعياً، بس بنقرب من الحقيقة برفض الفرضيات واستبدالها بأقوى منها.'] },
-      { h: "Mill's canons of inductive reasoning", b: [
-        '**Method of difference**: تكرار المرض مختلف جداً بين ظرفين، وفي عامل موجود بواحد بس (سرطان الرئة عند المدخنين وغير المدخنين).',
-        '**Method of agreement**: عامل مشترك بعدة ظروف مختلفة كلها مرتبطة بالمرض (hepatitis A مع الازدحام وسوء النظافة).',
-        '**Concomitant variation (dose-response)**: يزيد العامل فيزيد المرض (goitre مع نقص اليود، leukaemia مع الإشعاع).',
-        '**Analogy**: توزيع مرض يشبه توزيع مرض ثاني، فبنتوقع سبب مشترك (hepatitis B وسرطان الكبد).'] },
-      { h: 'The research process & the researcher', b: [
-        'التسلسل: **case series** ← **cross-sectional surveys** (توليد فرضيات) ← **analytic studies** (case-control, cohort) ← **experiment** (RCT) لاختبار الفرضية.',
-        'أول خطوة دائماً **identification of the problem**، بعدها literature review ثم objectives و hypothesis و methodology و workplan و dissemination.',
-        'البحث **process** منظّم و **problem-oriented**.',
-        'صفات الباحث: روح المغامرة، الصبر والمثابرة، النزاهة، عقل تحليلي، **تقبّل النقد**، انفتاح الذهن، والموضوعية.'] }
+      { h: 'التعريف والأنواع', en: 'Definition & categories', idea: 'البحث سعي منظّم لمعرفة جديدة، والبحث الصحي غالباً تجريبي وكمّي.',
+        blocks: [
+          { k: 'terms', i: [
+            ['Research', 'سعي للمعرفة عبر بحث أو تقصٍّ أو تجربة؛ هدفه اكتشاف معرفة جديدة وتفسيرها'],
+            ['Scientific method', 'مجموعة منظّمة من الإجراءات والتقنيات للحصول على معرفة جديدة']] },
+          { k: 'vs', th: ['', 'شو هو'], rows: [
+            ['empirical', 'مبني على الملاحظة والتجربة؛ البحث الصحي غالباً هيك'],
+            ['theoretical', 'نظري؛ الاثنين بيكمّلوا بعض'],
+            ['Basic (pure) research', 'معرفة بدون هدف تطبيقي محدد'],
+            ['Applied research', 'موجّه لحل مشكلة موجودة (problem-oriented)']] },
+          { k: 'chips', t: 'الـ empirical بيتحقق كمّياً بـ 3 إجراءات', i: ['measurement of variables', 'estimation of population parameters', 'statistical testing of hypotheses'] },
+          { k: 'key', b: 'الـ **Statistics** هي الأداة اللي بتخلي البحث الصحي empirical مش مجرد كلام نظري.' },
+          { k: 'terms', t: 'Health research triangle', i: [
+            ['biomedical', 'مستوى الخلية'],
+            ['health services', 'البيئة حول الإنسان'],
+            ['behavioural', 'تفاعل الإنسان مع البيئة ومعتقداته وممارساته']] },
+          { k: 'pts', i: ['البيانات ممكن تكون **quantitative** أو **qualitative**، والبحث الصحي غالباً كمّي.'] }
+        ] },
+      { h: 'أسس البحث العلمي', en: 'Scientific foundations', idea: 'الترتيب والاستدلال والاحتمال والفرضية: هدول اللي بيميّزوا العلم عن الـ common sense.',
+        blocks: [
+          { k: 'terms', i: [
+            ['Order', 'ملاحظة منظّمة وتصنيف حسب خصائص مشتركة، وهذا بيسمح بالتنبؤ'],
+            ['Reasoning (inference)', 'قوة تقدّم البحث: the force of advances in research']] },
+          { k: 'vs', th: ['', 'Deductive', 'Inductive'], rows: [
+            ['الاتجاه', 'من العام للخاص', 'من الخاص للعام (it builds)'],
+            ['النتيجة', 'لازمة من المقدّمات وما فيها صدفة', 'ممكن تكون غلط'],
+            ['مناسب لـ', 'البحث theoretical', 'البحث الصحي تقريباً بالكامل']] },
+          { k: 'key', b: 'لأن البحث الصحي inductive، لازم نحسب حساب الـ **chance**.' },
+          { k: 'chips', t: 'Evaluation of probability: أهم متطلب بيضمن الـ validity', i: ['representative sampling', 'randomization', 'control groups', 'blinding', 'الطرق الإحصائية'] },
+          { k: 'terms', i: [['Hypothesis', 'عبارة مبنية بعناية عن ظاهرة في المجتمع (specific statement of prediction)']] },
+          { k: 'pts', i: ['ما بنثبت الفرضية قطعياً؛ بنقرب من الحقيقة برفض الفرضيات واستبدالها بأقوى منها.'] }
+        ] },
+      { h: 'قوانين Mill للاستدلال', en: "Mill's canons of inductive reasoning", idea: 'أربع طرق لنشك بالسبب من توزيع المرض.',
+        blocks: [
+          { k: 'vs', th: ['الطريقة', 'الفكرة', 'مثال'], rows: [
+            ['Method of difference', 'المرض مختلف جداً بين ظرفين، وعامل موجود بواحد بس', 'سرطان الرئة عند المدخنين وغير المدخنين'],
+            ['Method of agreement', 'عامل مشترك بعدة ظروف مختلفة كلها مرتبطة بالمرض', 'hepatitis A مع الازدحام وسوء النظافة'],
+            ['Concomitant variation (dose-response)', 'يزيد العامل فيزيد المرض', 'goitre مع نقص اليود، leukaemia مع الإشعاع'],
+            ['Analogy', 'توزيع مرض بيشبه توزيع مرض ثاني ← سبب مشترك', 'hepatitis B وسرطان الكبد']] }
+        ] },
+      { h: 'خطوات البحث والباحث', en: 'The research process & the researcher', idea: 'من وصف الحالات لتوليد الفرضيات لاختبارها، وأول خطوة دايماً تحديد المشكلة.',
+        blocks: [
+          { k: 'flow', i: ['case series', 'cross-sectional surveys', 'analytic studies', 'experiment (RCT)'] },
+          { k: 'pts', i: ['الـ surveys بتولّد فرضيات؛ الـ analytic (case-control, cohort) والـ experiment بيختبروها.'] },
+          { k: 'steps', i: [
+            ['أول خطوة دايماً', 'identification of the problem'],
+            ['مراجعة الأدبيات', 'literature review'],
+            ['الأهداف والفرضية', 'objectives · hypothesis'],
+            ['المنهجية وخطة العمل', 'methodology · workplan'],
+            ['نشر النتائج', 'dissemination']] },
+          { k: 'pts', i: ['البحث **process** منظّم و **problem-oriented**.'] },
+          { k: 'chips', t: 'صفات الباحث', i: ['روح المغامرة', 'الصبر والمثابرة', 'النزاهة', 'عقل تحليلي', '**تقبّل النقد**', 'انفتاح الذهن', 'الموضوعية'] }
+        ] }
     ],
     tip: '**Deductive** = Down: من العام للخاص ونظري. **Inductive** = In-build: من الخاص للعام، وهو طريقة البحث الصحي.'
   },
   design: {
     sum: 'أخطاء الاستدلال (**reliability** و **validity**)، التجريبي مقابل الملاحظة، الدراسات الوصفية، **case-control** و **cohort** و **cross-sectional** و **ecological**، والمقارنة بينها.',
     sec: [
-      { h: 'Errors: reliability & validity', b: [
-        '**Reliability** = لو كررنا الملاحظة بنفس الظروف بنطلع بنفس النتيجة؛ بتنقاس بالـ **random error** وبتتحسن بزيادة حجم العيّنة.',
-        '**Validity** = القياس بيقيس الشي الصح؛ عكسها **bias** = خطأ منتظم (systematic) بيميّل النتيجة لجهة وحدة.',
-        'الـ bias صعب تصحيحه بعد جمع البيانات، لهيك بنتجنبه بالتصميم.'] },
-      { h: 'Experimental vs observational', b: [
-        '**Experimental**: الباحث بيتحكم (بيوزّع التدخّل، randomization، بيضبط الـ confounding، بيضمن temporality، قابل للتكرار)، وأقوى دليل على السببية.',
-        '**Observational**: ما بنتدخل وما بنتحكم بالبيئة (we cannot control the environment)، بنراقب بس.',
-        'عيوب التجريبي: lack of reality، صعوبة تعميم نتائج الحيوانات، مشاكل أخلاقية، صعوبة توزيع عوامل مثل التدخين، وعيّنات غير ممثلة (متطوعين).',
-        'ترتيب قوة الدليل: experiment > cohort > case-control > cross-sectional.'] },
-      { h: 'Descriptive studies', b: [
-        '**Descriptive** = بتوصف حدوث المرض (**occurrence of outcome**) حسب person و place و time، بدون فرضية مسبقة، وبتولّد فرضيات.',
-        'أنواعها: **case report / case series** (البسط بس، ما بنحسب منها risk، وفيها أعلى خطر bias)، community diagnosis، descriptive cross-sectional، و ecological.',
-        'الـ **case series** ممكن تعتمد على مصدر واحد أو عدة مصادر.'] },
-      { h: 'Case-control studies', b: [
-        'بنبدأ من **المرض**: cases (فيهم المرض) و controls (بدونه) ونرجع بالزمن نقارن التعرّض → **retrospective**.',
-        'الأنسب للأمراض **النادرة**، أرخص وأسرع، عيّنة أصغر، و attrition قليل.',
-        'مقياسها **odds ratio**. عيوبها: ما في denominators فما بنحسب incidence، مشكلة temporality، recall bias، selection bias (Berkson)، و selective survival.',
-        'اختيار الـ **controls** أهم جزء (قصة Pearl 1929 والسل). الـ **incident cases** أفضل من prevalent. و **matching** على العمر والجنس بيمنعنا ندرس المتغير اللي طابقنا عليه.'] },
-      { h: 'Cohort studies', b: [
-        'بنبدأ بناس **خاليين من المرض**، exposed و unexposed، ونتابعهم للمستقبل → **prospective**؛ بتقيس **incidence** و **relative risk** و attributable risk.',
-        'مزاياها: التعرّض قبل المرض (temporality)، بتدرس **أكثر من نتيجة لنفس التعرّض**، وأقل bias.',
-        'عيوبها: طويلة ومكلفة، **غير فعّالة للأمراض النادرة**، attrition، و Hawthorne effect.',
-        '**Historical (retrospective) cohort**: بنبني المجموعات من سجلات قديمة. **Prognostic cohort**: مرضى مشخّصين بنتابع نتيجتهم (شفاء، نجاة).'] },
-      { h: 'Cross-sectional & ecological studies', b: [
-        '**Cross-sectional** = التعرّض والمرض بنفس النقطة الزمنية (single point in time) → **prevalence**. مناسبة للأمراض المزمنة وغير القاتلة، وما بتحدد temporality.',
-        'لازم الـ source population تمثّل الـ target population، والـ sample تمثّل الـ source population.',
-        '**Ecological** = وحدة الملاحظة مجموعة (grouped data: مدينة، دولة)؛ خطرها **ecological fallacy** (نعمّم خاصية المجموعة على الأفراد).',
-        'القاعدة: **incidence → cohort** · **prevalence → cross-sectional** · **مرض نادر → case-control**.'],
-        tables: [{ th: ['Attribute', 'Cohort', 'Case-control', 'Cross-sectional'], rows: [
-          ['Start', 'خاليين من المرض', 'مرضى + controls', 'عيّنة من المجتمع'],
-          ['Time', 'prospective', 'retrospective', 'نقطة زمنية وحدة'],
-          ['Measure', 'RR (incidence)', 'OR', 'prevalence'],
-          ['Causality', 'قوي', 'بدها حذر', 'مجرد إشارة'],
-          ['Cost', 'الأغلى', 'الأرخص', 'بالنص']] }] }
+      { h: 'الأخطاء: الثبات والصدق', en: 'Errors: reliability & validity', idea: 'الخطأ العشوائي بيخف بالعيّنة الأكبر، والـ bias لازم نمنعه بالتصميم.',
+        blocks: [
+          { k: 'vs', th: ['', 'Reliability', 'Validity'], rows: [
+            ['المعنى', 'نكرر الملاحظة بنفس الظروف ← نفس النتيجة', 'القياس بيقيس الشي الصح'],
+            ['الخطأ', 'random error', 'bias = خطأ منتظم (systematic) بيميّل النتيجة لجهة وحدة'],
+            ['الحل', 'زيادة حجم العيّنة', 'التصميم']] },
+          { k: 'key', b: 'الـ bias صعب تصحيحه بعد جمع البيانات، لهيك بنتجنبه **بالتصميم**.' }
+        ] },
+      { h: 'تجريبي أو ملاحظة', en: 'Experimental vs observational', idea: 'بالتجريبي الباحث بيتحكم، وبالملاحظة بيراقب بس.',
+        blocks: [
+          { k: 'terms', i: [
+            ['Experimental', 'الباحث بيتحكم؛ أقوى دليل على السببية'],
+            ['Observational', 'ما بنتدخل: we cannot control the environment؛ بنراقب بس']] },
+          { k: 'chips', t: 'الباحث بالتجريبي', i: ['بيوزّع التدخّل', 'randomization', 'بيضبط الـ confounding', 'بيضمن temporality', 'قابل للتكرار'] },
+          { k: 'chips', t: 'عيوب التجريبي', i: ['lack of reality', 'صعوبة تعميم نتائج الحيوانات', 'مشاكل أخلاقية', 'صعوبة توزيع عوامل مثل التدخين', 'عيّنات غير ممثلة (متطوعين)'] },
+          { k: 'flow', t: 'ترتيب قوة الدليل', i: ['experiment', 'cohort', 'case-control', 'cross-sectional'] }
+        ] },
+      { h: 'الدراسات الوصفية', en: 'Descriptive studies', idea: 'بتوصف المرض حسب الشخص والمكان والزمن، وبتولّد فرضيات.',
+        blocks: [
+          { k: 'pts', i: ['**Descriptive** = بتوصف حدوث المرض (**occurrence of outcome**) حسب person و place و time.', 'بدون فرضية مسبقة، وبتولّد فرضيات.'] },
+          { k: 'chips', t: 'أنواعها', i: ['case report / case series', 'community diagnosis', 'descriptive cross-sectional', 'ecological'] },
+          { k: 'key', b: 'الـ **case series**: البسط بس، ما بنحسب منها risk، وفيها **أعلى خطر bias**. وممكن تعتمد على مصدر واحد أو عدة مصادر.' }
+        ] },
+      { h: 'دراسات الحالات والشواهد', en: 'Case-control studies', idea: 'بنبدأ من المرض ونرجع لورا ندوّر على التعرّض.',
+        blocks: [
+          { k: 'steps', i: [['cases فيهم المرض، و controls بدونه', ''], ['نرجع بالزمن نقارن التعرّض', 'retrospective'], ['المقياس', 'odds ratio']] },
+          { k: 'chips', t: 'مزاياها', i: ['الأنسب للأمراض **النادرة**', 'أرخص وأسرع', 'عيّنة أصغر', 'attrition قليل'] },
+          { k: 'chips', t: 'عيوبها', i: ['ما في denominators، فما بنحسب incidence', 'مشكلة temporality', 'recall bias', 'selection bias (Berkson)', 'selective survival'] },
+          { k: 'key', b: 'اختيار الـ **controls** أهم جزء (قصة Pearl 1929 والسل).' },
+          { k: 'pts', i: ['الـ **incident cases** أفضل من prevalent.', 'الـ **matching** على العمر والجنس بيمنعنا ندرس المتغير اللي طابقنا عليه.'] }
+        ] },
+      { h: 'الدراسات الأترابية', en: 'Cohort studies', idea: 'بنبدأ بناس أصحاء ونلحقهم للمستقبل لنشوف مين بيمرض.',
+        blocks: [
+          { k: 'steps', i: [['ناس **خاليين من المرض**: exposed و unexposed', ''], ['نتابعهم للمستقبل', 'prospective'], ['بنقيس', 'incidence · relative risk · attributable risk']] },
+          { k: 'chips', t: 'مزاياها', i: ['التعرّض قبل المرض (temporality)', 'بتدرس **أكثر من نتيجة لنفس التعرّض**', 'أقل bias'] },
+          { k: 'chips', t: 'عيوبها', i: ['طويلة ومكلفة', '**غير فعّالة للأمراض النادرة**', 'attrition', 'Hawthorne effect'] },
+          { k: 'terms', i: [
+            ['Historical (retrospective) cohort', 'بنبني المجموعات من سجلات قديمة'],
+            ['Prognostic cohort', 'مرضى مشخّصين بنتابع نتيجتهم: شفاء، نجاة']] }
+        ] },
+      { h: 'المقطعية والبيئية', en: 'Cross-sectional & ecological studies', idea: 'المقطعية صورة بلحظة وحدة، والبيئية وحدتها مجموعة مش فرد.',
+        blocks: [
+          { k: 'terms', i: [
+            ['Cross-sectional', 'التعرّض والمرض بنفس النقطة الزمنية (single point in time) ← prevalence'],
+            ['Ecological', 'وحدة الملاحظة مجموعة (grouped data: مدينة، دولة)']] },
+          { k: 'pts', i: [
+            'المقطعية مناسبة للأمراض المزمنة وغير القاتلة، وما بتحدد temporality.',
+            'لازم الـ source population تمثّل الـ target population، والـ sample تمثّل الـ source population.'] },
+          { k: 'key', b: 'خطر البيئية: **ecological fallacy**، يعني نعمّم خاصية المجموعة على الأفراد.' },
+          { k: 'flow', t: 'القاعدة', i: ['incidence → cohort', 'prevalence → cross-sectional', 'مرض نادر → case-control'] },
+          { k: 'vs', th: ['Attribute', 'Cohort', 'Case-control', 'Cross-sectional'], rows: [['Start', 'خاليين من المرض', 'مرضى + controls', 'عيّنة من المجتمع'], ['Time', 'prospective', 'retrospective', 'نقطة زمنية وحدة'], ['Measure', 'RR (incidence)', 'OR', 'prevalence'], ['Causality', 'قوي', 'بدها حذر', 'مجرد إشارة'], ['Cost', 'الأغلى', 'الأرخص', 'بالنص']] }
+        ] }
     ],
     tip: '**Case-control** للنادر وبيرجع لورا. **Cohort** = Coming (للمستقبل) = incidence. **Cross**-sectional = Current = prevalence.'
   },
   descr: {
     sum: 'مقاييس **incidence** و **prevalence**، الـ person-time، العلاقة P = I × D، قراءة الاتجاهات، وأنواع الدراسات الوصفية.',
     sec: [
-      { h: 'Incidence', b: [
-        '**Incidence** = الحالات **الجديدة** خلال فترة، بين ناس كانوا خاليين من المرض (inception cohort).',
-        '**Cumulative incidence** = حالات جديدة ÷ الأصحاء ببداية الفترة؛ نسبة (proportion) بين 0 و 1، وبتقيس الـ risk.',
-        '**Incidence density** = حالات جديدة ÷ **person-time**؛ بنستخدمها لما المتابعة مختلفة. مثال: 100 شخص 6 شهور + 100 شخص سنة = **150 person-years**.',
-        'مثال الكتاب: 1000 امرأة، 40 مصابة بالسكري ببداية السنة و 20 حالة جديدة → cumulative incidence = 20 ÷ 960 = **20.8 لكل 1000**.',
-        'الـ **attack rate** للأحداث المتكررة أو الأوبئة، وبنستخدم incidence للمراقبة (surveillance).'] },
-      { h: 'Prevalence', b: [
-        '**Prevalence** = كل الحالات **الموجودة** (قديمة وجديدة) بنقطة زمنية (**point prevalence**) أو خلال فترة (**period prevalence**).',
-        'مفيدة إدارياً: حجم الشغل والخدمات و community diagnosis، وبتطلع من cross-sectional surveys.',
-        '**P = I × D**: الانتشار = الحدوث × مدة المرض (لما يكونوا ثابتين).',
-        'بتتغير مع: incidence، مدة المرض، الشفاء والوفيات، برامج التدخّل، الهجرة، وتغيّر التصنيف.'] },
-      { h: 'Reading trends', b: [
-        'incidence ثابت والـ prevalence **بينزل** → الشفاء صار أسرع (علاج جديد) **أو** المرض صار أكثر قتلاً، أو المرضى بيهاجروا.',
-        'incidence ثابت والـ prevalence **بيطلع** → المرض صار مزمن أكثر (علاج بيطوّل الحياة بدون شفاء) أو أقل قتلاً، أو مرضى بيهاجروا للمنطقة.',
-        'incidence بيطلع والـ prevalence بينزل → المرض صار أقصر (أكثر حدّة) أو أكثر قتلاً.',
-        'مقارنة **crude rates** بين أماكن أو سنين ممكن تضلّل → بنستخدم age-specific rates أو **standardization**.'] },
-      { h: 'Types of descriptive studies', b: [
-        '**Case series**: البسط بس (الحالات)، ما بنحسب منها risk، بس بتثير الشك (مثل أول حالات الإيدز).',
-        '**Community diagnosis / needs assessment**: المشاكل الصحية والموارد والفئات الأكثر خطراً.',
-        '**Epidemiological description**: حسب person و place و time.',
-        '**Descriptive cross-sectional surveys**: prevalence، ومنها **KAP survey** (knowledge, attitudes, practice). و **ecological descriptive** لما الوحدة مجموعة.'] }
+      { h: 'الحدوث', en: 'Incidence', idea: 'الحالات الجديدة بس، بين ناس كانوا أصحاء.',
+        blocks: [
+          { k: 'pts', i: ['**Incidence** = الحالات **الجديدة** خلال فترة، بين ناس كانوا خاليين من المرض (inception cohort).'] },
+          { k: 'terms', i: [
+            ['Cumulative incidence', 'حالات جديدة ÷ الأصحاء ببداية الفترة؛ proportion بين 0 و 1، وبتقيس الـ risk'],
+            ['Incidence density', 'حالات جديدة ÷ person-time؛ لما المتابعة مختلفة']] },
+          { k: 'key', b: 'مثال: 100 شخص 6 شهور + 100 شخص سنة = **150 person-years**.' },
+          { k: 'steps', t: 'مثال الكتاب', i: [['1000 امرأة', ''], ['40 مصابة بالسكري ببداية السنة ← الأصحاء 960', ''], ['20 حالة جديدة', ''], ['cumulative incidence = 20 ÷ 960', '20.8 لكل 1000']] },
+          { k: 'pts', i: ['الـ **attack rate** للأحداث المتكررة أو الأوبئة، وبنستخدم الـ incidence للمراقبة (surveillance).'] }
+        ] },
+      { h: 'الانتشار', en: 'Prevalence', idea: 'كل الحالات الموجودة، قديمة وجديدة.',
+        blocks: [
+          { k: 'terms', i: [
+            ['point prevalence', 'كل الحالات **الموجودة** بنقطة زمنية'],
+            ['period prevalence', 'كل الحالات خلال فترة']] },
+          { k: 'pts', i: ['مفيدة إدارياً: حجم الشغل والخدمات و community diagnosis، وبتطلع من cross-sectional surveys.'] },
+          { k: 'key', b: '**P = I × D**: الانتشار = الحدوث × مدة المرض، لما يكونوا ثابتين.' },
+          { k: 'chips', t: 'بتتغير مع', i: ['incidence', 'مدة المرض', 'الشفاء والوفيات', 'برامج التدخّل', 'الهجرة', 'تغيّر التصنيف'] }
+        ] },
+      { h: 'قراءة الاتجاهات', en: 'Reading trends', idea: 'لما الحدوث والانتشار ما يمشوا مع بعض، المدة هي اللي تغيّرت.',
+        blocks: [
+          { k: 'vs', th: ['incidence', 'prevalence', 'التفسير'], rows: [
+            ['ثابت', '**بينزل**', 'الشفاء أسرع (علاج جديد)، أو المرض أكثر قتلاً، أو المرضى بيهاجروا'],
+            ['ثابت', '**بيطلع**', 'مزمن أكثر (علاج بيطوّل الحياة بدون شفاء)، أو أقل قتلاً، أو مرضى بيهاجروا للمنطقة'],
+            ['بيطلع', 'بينزل', 'المرض صار أقصر (أكثر حدّة) أو أكثر قتلاً']] },
+          { k: 'key', b: 'مقارنة **crude rates** بين أماكن أو سنين ممكن تضلّل؛ بنستخدم age-specific rates أو **standardization**.' }
+        ] },
+      { h: 'أنواع الدراسات الوصفية', en: 'Types of descriptive studies', idea: 'كلها بتوصف: حالات، مجتمع، شخص ومكان وزمن، أو مسح.',
+        blocks: [
+          { k: 'terms', i: [
+            ['Case series', 'البسط بس (الحالات)؛ ما بنحسب منها risk، بس بتثير الشك، مثل أول حالات الإيدز'],
+            ['Community diagnosis / needs assessment', 'المشاكل الصحية والموارد والفئات الأكثر خطراً'],
+            ['Epidemiological description', 'حسب person و place و time'],
+            ['Descriptive cross-sectional surveys', 'prevalence'],
+            ['KAP survey', 'knowledge, attitudes, practice'],
+            ['ecological descriptive', 'لما الوحدة مجموعة']] }
+        ] }
     ],
     tip: 'تخيّل حوض ماء: الـ **incidence** هي الحنفية اللي بتعبّي، الـ **prevalence** مستوى الماء، والشفاء والموت هم التصريف.'
   },
   exper: {
     sum: 'شو اللي بيخلي الدراسة تجريبية، الـ **RCT** ومراحل التجارب السريرية I–IV، الـ blinding والـ stopping rules، والتجارب المجتمعية (**CIT**).',
     sec: [
-      { h: 'What makes an experiment', b: [
-        '**Experiment** = أفضل تصميم لإثبات السببية؛ الباحث بيتحكم بالمشاركين والتدخّل والقياس وبيقرّر مين ينعرّض.',
-        'فيه **treatment (intervention) group** و **comparison (control) group** (placebo أو أفضل علاج موجود). اللي ما عالجناهم = **comparison group**.',
-        'الخطوات: reference (target) population ← study population ← inclusion/exclusion ← **informed consent** ← **random allocation** ← متابعة ← مقارنة النتائج.',
-        'بعد الـ randomization لازم نتأكد إن المجموعتين متشابهتين بالـ confounders، ولو في فرق بنعدّل إحصائياً.',
-        'البحث اللي بيطبق القوانين بالميدان وبيتحكم بكل شي = **experimental research**.'] },
-      { h: 'RCT & trial phases', b: [
-        '**RCT** = randomized, controlled, double-blind clinical trial؛ أنواعه: prophylactic و therapeutic و safety و risk-factor trials.',
-        '**Efficacy** = بيشتغل بظروف مثالية؛ **effectiveness** = بيشتغل بالواقع.',
-        '**Phase I**: متطوعين أصحاء، جرعات صغيرة، الأمان والـ metabolism (شهر أو شهرين).',
-        '**Phase II**: متطوعين بمعايير صارمة: الفعالية والجرعة المناسبة والأمان (dose-response).',
-        '**Phase III**: مرضى بموافقتهم وعدد أكبر: الفعالية والأمان؛ نتائجها أساس **الترخيص**.',
-        '**Phase IV**: بعد التسويق بظروف الواقع: أعراض جانبية بعيدة المدى والقبول والاستمرار.'] },
-      { h: 'Design issues', b: [
-        '**Blinding**: الأشيع **double-blind** (المريض والمقيّم)، وأحياناً sham surgery بالجراحة.',
-        '**Stopping rule**: حجم عيّنة ثابت، أو **sequential trial** (مع تعديل الـ type I error)، ولجنة مستقلة بتوقف التجربة لو الفائدة واضحة أو الأعراض الجانبية كثيرة.',
-        '**Attrition**: الانسحاب بعد التوزيع بيقلل القوة وبيزيد الـ bias؛ بنزيد العيّنة حوالي **10%**.',
-        'ما في تجربة بدون **ethical review** وخطة تحليل وفريق إحصائي. تصاميم ثانية: factorial، cross-over، Latin square.'] },
-      { h: 'Community intervention trials', b: [
-        '**CIT**: الـ randomization على **مجتمعات** مش أفراد (لقاح، ملح مدعّم بالحديد، fluoridation).',
-        '**Contamination**: المجموعة الضابطة بيوصلها التدخّل (بيشتروا الملح المدعّم من المجتمع الثاني).',
-        '**Co-intervention**: تدخّلات ثانية بنفس الوقت بتخلط النتيجة.',
-        'حجم العيّنة الفعلي = **عدد المجتمعات** (clustering effect). و **Quasi-experiment** = تدخّل بدون randomization كامل.'] }
+      { h: 'شو بيخلي الدراسة تجربة', en: 'What makes an experiment', idea: 'الباحث بيقرّر مين ينعرّض، وهيك بنثبت السببية.',
+        blocks: [
+          { k: 'pts', i: ['**Experiment** = أفضل تصميم لإثبات السببية؛ الباحث بيتحكم بالمشاركين والتدخّل والقياس وبيقرّر مين ينعرّض.'] },
+          { k: 'terms', i: [
+            ['treatment (intervention) group', 'اللي بياخدوا التدخّل'],
+            ['comparison (control) group', 'placebo أو أفضل علاج موجود؛ اللي ما عالجناهم']] },
+          { k: 'flow', i: ['reference (target) population', 'study population', 'inclusion/exclusion', 'informed consent', 'random allocation', 'متابعة', 'مقارنة النتائج'] },
+          { k: 'pts', i: [
+            'بعد الـ randomization لازم نتأكد إن المجموعتين متشابهتين بالـ confounders، ولو في فرق بنعدّل إحصائياً.',
+            'البحث اللي بيطبق القوانين بالميدان وبيتحكم بكل شي = **experimental research**.'] }
+        ] },
+      { h: 'التجربة العشوائية ومراحل التجارب', en: 'RCT & trial phases', idea: 'أربع مراحل: أمان، جرعة وفعالية، مقارنة وترخيص، وبعدين الواقع.',
+        blocks: [
+          { k: 'terms', i: [
+            ['RCT', 'randomized, controlled, double-blind clinical trial'],
+            ['Efficacy', 'بيشتغل بظروف مثالية'],
+            ['Effectiveness', 'بيشتغل بالواقع']] },
+          { k: 'chips', t: 'أنواع الـ RCT', i: ['prophylactic', 'therapeutic', 'safety', 'risk-factor trials'] },
+          { k: 'vs', th: ['المرحلة', 'مين', 'شو بنقيس'], rows: [
+            ['Phase I', 'متطوعين أصحاء، جرعات صغيرة', 'الأمان والـ metabolism (شهر أو شهرين)'],
+            ['Phase II', 'متطوعين بمعايير صارمة', 'الفعالية والجرعة المناسبة والأمان (dose-response)'],
+            ['Phase III', 'مرضى بموافقتهم، عدد أكبر', 'الفعالية والأمان'],
+            ['Phase IV', 'بعد التسويق بظروف الواقع', 'أعراض جانبية بعيدة المدى، القبول والاستمرار']] },
+          { k: 'key', b: 'نتائج الـ **Phase III** أساس **الترخيص**.' }
+        ] },
+      { h: 'قضايا التصميم', en: 'Design issues', idea: 'التعمية، قواعد الوقف، والانسحاب: كلها بتحمي الدقة.',
+        blocks: [
+          { k: 'terms', i: [
+            ['Blinding', 'الأشيع double-blind: المريض والمقيّم؛ وأحياناً sham surgery بالجراحة'],
+            ['Stopping rule', 'حجم عيّنة ثابت، أو sequential trial مع تعديل الـ type I error'],
+            ['Attrition', 'الانسحاب بعد التوزيع؛ بيقلل القوة وبيزيد الـ bias']] },
+          { k: 'pts', i: ['لجنة مستقلة بتوقف التجربة لو الفائدة واضحة أو الأعراض الجانبية كثيرة.'] },
+          { k: 'key', b: 'بسبب الـ attrition بنزيد العيّنة حوالي **10%**.' },
+          { k: 'pts', i: ['ما في تجربة بدون **ethical review** وخطة تحليل وفريق إحصائي.'] },
+          { k: 'chips', t: 'تصاميم ثانية', i: ['factorial', 'cross-over', 'Latin square'] }
+        ] },
+      { h: 'التجارب المجتمعية', en: 'Community intervention trials', idea: 'بنوزّع التدخّل على مجتمعات كاملة مش أفراد.',
+        blocks: [
+          { k: 'pts', i: ['**CIT**: الـ randomization على **مجتمعات** مش أفراد.'] },
+          { k: 'chips', t: 'أمثلة', i: ['لقاح', 'ملح مدعّم بالحديد', 'fluoridation'] },
+          { k: 'terms', t: 'مشاكلها', i: [
+            ['Contamination', 'المجموعة الضابطة بيوصلها التدخّل: بيشتروا الملح المدعّم من المجتمع الثاني'],
+            ['Co-intervention', 'تدخّلات ثانية بنفس الوقت بتخلط النتيجة']] },
+          { k: 'key', b: 'حجم العيّنة الفعلي = **عدد المجتمعات** (clustering effect).' },
+          { k: 'terms', i: [['Quasi-experiment', 'تدخّل بدون randomization كامل']] }
+        ] }
     ],
     tip: 'المراحل: **I** = Is it safe? (أصحاء) · **II** = Is it working, and which dose? · **III** = Is it better? (مرضى، ترخيص) · **IV** = In real life.'
   },
   sampling: {
     sum: 'ليش بناخذ عيّنة، أنواع المجتمع، طرق العيّنة الاحتمالية وغير الاحتمالية، وحساب حجم العيّنة.',
     sec: [
-      { h: 'Population & why we sample', b: [
-        '**Population** (علمياً) = كل الأفراد اللي عندهم خصائص محددة، حتى لو عددهم 12 بس، مش بالضرورة سكان دولة.',
-        '**Target (reference) population** ← **source population** ← **sample population** (اللي بنطلب منهم يشاركوا). كل مستوى لازم يمثّل اللي قبله.',
-        'الشغل على المجتمع كامل (census) **أدق** بس **بياخذ وقت كبير** ومكلف؛ العيّنة أوفر وأسرع وبتسمح بقياس أدق.',
-        '**Sampling frame** = قائمة كل وحدات المجتمع؛ لو متحيّزة (مثل استطلاع بالتلفون) النتائج غلط.',
-        'مصادر بيانات السكان: **census** و **Demographic Health Surveys**.'] },
-      { h: 'Probability (random) sampling', b: [
-        'كل فرد إله فرصة معروفة للاختيار → **خالية من التحيّز الشخصي، دقيقة نسبياً، واقتصادية**.',
-        '**Simple random**: فرصة متساوية للكل (أرقام عشوائية أو برنامج).',
-        '**Systematic**: كل k-th فرد من قائمة؛ مفضّلة للمجتمع **محدود الحجم** (finite).',
-        '**Stratified**: نقسم لطبقات (جنس، عمر) ونسحب من كل طبقة → **تمثيل نسبي لكل الأقسام**، الأنسب للمجتمع **غير المتجانس** (heterogeneous). الطبقة متجانسة من جوّا.',
-        '**Cluster**: نختار مجموعات كاملة (بيوت، قرى) لتوفير التكلفة؛ كل cluster **غير متجانس من جوّا** زي مجتمع مصغّر.',
-        '**Multi-stage**: أكثر من مرحلة، للمسوحات الوطنية الكبيرة.'] },
-      { h: 'Non-probability sampling', b: [
-        'ما في فرصة معروفة لكل فرد → **أكثر تحيّزاً** وما بنقدر نعمّم بثقة.',
-        '**Convenience**: الأسهل وصولاً → بتزيد الـ bias.',
-        '**Quota**: حصص محددة من كل فئة بدون عشوائية.',
-        '**Purposive (judgment)**: الباحث بيختار حسب حكمه؛ شائعة بالبحث النوعي.',
-        '**Snowball**: كل مشارك بيدل على غيره؛ للفئات المخفية.'] },
-      { h: 'Sample size', b: [
-        'العيّنة الأكبر أدق (الـ standard error بيتناسب مع 1/√n).',
-        '**Descriptive**: بنحتاج confidence (مثلاً 95%) و width (δ) وتخمين للنسبة؛ **n = (z/δ)² p(1−p)**. لو ما في تخمين بنستخدم **50%** (أكبر عيّنة).',
-        'مثال: p = 30% و ±5% و 95% → n ≈ 323؛ ولو p = 50% → n = 385.',
-        '**Analytical**: بنحدد **α** (type I) و **β** (type II، و power = 1 − β) والفرق الأدنى المهم سريرياً (δ).',
-        'الطريقة الـ **empirical** (تقليد دراسات سابقة) مش مستحسنة.'] }
+      { h: 'المجتمع وليش بناخذ عيّنة', en: 'Population & why we sample', idea: 'كل مستوى من المجتمع لازم يمثّل اللي قبله، والعيّنة أوفر وأسرع.',
+        blocks: [
+          { k: 'pts', i: ['**Population** (علمياً) = كل الأفراد اللي عندهم خصائص محددة، حتى لو عددهم 12 بس، مش بالضرورة سكان دولة.'] },
+          { k: 'flow', i: ['Target (reference) population', 'source population', 'sample population'] },
+          { k: 'pts', i: ['الـ sample population هم اللي بنطلب منهم يشاركوا. كل مستوى لازم يمثّل اللي قبله.'] },
+          { k: 'vs', th: ['', 'census', 'العيّنة'], rows: [['الدقة', '**أدق**', 'بتسمح بقياس أدق'], ['الوقت والتكلفة', '**بياخذ وقت كبير** ومكلف', 'أوفر وأسرع']] },
+          { k: 'terms', i: [['Sampling frame', 'قائمة كل وحدات المجتمع؛ لو متحيّزة (مثل استطلاع بالتلفون) النتائج غلط']] },
+          { k: 'chips', t: 'مصادر بيانات السكان', i: ['census', 'Demographic Health Surveys'] }
+        ] },
+      { h: 'العيّنة الاحتمالية', en: 'Probability (random) sampling', idea: 'كل فرد إله فرصة معروفة، فبتطلع العيّنة بدون تحيّز شخصي.',
+        blocks: [
+          { k: 'key', b: 'كل فرد إله فرصة معروفة للاختيار ← **خالية من التحيّز الشخصي، دقيقة نسبياً، واقتصادية**.' },
+          { k: 'terms', i: [
+            ['Simple random', 'فرصة متساوية للكل: أرقام عشوائية أو برنامج'],
+            ['Systematic', 'كل k-th فرد من قائمة؛ مفضّلة للمجتمع محدود الحجم (finite)'],
+            ['Stratified', 'نقسم لطبقات (جنس، عمر) ونسحب من كل طبقة'],
+            ['Cluster', 'نختار مجموعات كاملة (بيوت، قرى) لتوفير التكلفة'],
+            ['Multi-stage', 'أكثر من مرحلة؛ للمسوحات الوطنية الكبيرة']] },
+          { k: 'vs', th: ['', 'Stratified', 'Cluster'], rows: [
+            ['من جوّا', 'الطبقة **متجانسة**', '**غير متجانس**، زي مجتمع مصغّر'],
+            ['ميزته', '**تمثيل نسبي لكل الأقسام**', 'توفير التكلفة'],
+            ['الأنسب لـ', 'المجتمع **غير المتجانس** (heterogeneous)', '—']] }
+        ] },
+      { h: 'العيّنة غير الاحتمالية', en: 'Non-probability sampling', idea: 'ما في فرصة معروفة لكل فرد، فالتحيّز أكبر والتعميم ضعيف.',
+        blocks: [
+          { k: 'key', b: 'ما في فرصة معروفة لكل فرد ← **أكثر تحيّزاً** وما بنقدر نعمّم بثقة.' },
+          { k: 'terms', i: [
+            ['Convenience', 'الأسهل وصولاً؛ بتزيد الـ bias'],
+            ['Quota', 'حصص محددة من كل فئة بدون عشوائية'],
+            ['Purposive (judgment)', 'الباحث بيختار حسب حكمه؛ شائعة بالبحث النوعي'],
+            ['Snowball', 'كل مشارك بيدل على غيره؛ للفئات المخفية']] }
+        ] },
+      { h: 'حجم العيّنة', en: 'Sample size', idea: 'العيّنة الأكبر أدق، والحساب بيعتمد على نوع الدراسة.',
+        blocks: [
+          { k: 'pts', i: ['العيّنة الأكبر أدق: الـ standard error بيتناسب مع 1/√n.'] },
+          { k: 'terms', t: 'Descriptive', i: [
+            ['n = (z/δ)² p(1−p)', 'بنحتاج confidence (مثلاً 95%)، width (δ)، وتخمين للنسبة'],
+            ['50%', 'لو ما في تخمين؛ بتعطي أكبر عيّنة']] },
+          { k: 'vs', t: 'مثال بـ 95% و ±5%', th: ['p', 'n'], rows: [['30%', '≈ 323'], ['50%', '385']] },
+          { k: 'chips', t: 'Analytical: بنحدد', i: ['α (type I)', 'β (type II)؛ power = 1 − β', 'الفرق الأدنى المهم سريرياً (δ)'] },
+          { k: 'key', b: 'الطريقة الـ **empirical** (تقليد دراسات سابقة) مش مستحسنة.' }
+        ] }
     ],
     tip: '**Stratified** = طبقات متجانسة من جوّا وكل الأقسام ممثلة. **Cluster** = مجموعات مختلطة من جوّا = مجتمع مصغّر.'
   },
   bias: {
     sum: 'الفرق بين الـ **bias** والخطأ العشوائي، أنواع الـ selection bias والـ information bias، والـ **confounding** وطرق ضبطه.',
     sec: [
-      { h: 'Bias vs random error', b: [
-        '**Bias** = خطأ منتظم بيبعد النتيجة عن الحقيقة بنفس الاتجاه كل مرة؛ سببه تصميم غلط، وما بيروح بزيادة العيّنة.',
-        '**Random error** = تذبذب بالصدفة، بيقل بزيادة حجم العيّنة.',
-        'لأنه صعب تصحيحه بعدين، أهم شي **منع** الـ bias بالتصميم.'] },
-      { h: 'Selection bias', b: [
-        '**Selection bias** = تشويه بسبب طريقة اختيار المشاركين، وهو الأشيع.',
-        '**Prevalence-incidence (Neyman) bias**: بالـ case-control بنشوف الناجين بس؛ الحالات الشديدة اللي ماتت والخفيفة اللي شفيت بتضيع.',
-        "**Admission rate (Berkson's) bias**: بالدراسات من المستشفى، المريض بمرضين احتمال دخوله أعلى → ارتباط وهمي (OR = 1.06 بالمجتمع مقابل 4.06 بالمستشفى).",
-        '**Non-response bias**: اللي ما بيردّوا مختلفين (85% من غير المدخنين ردّوا مقابل 67% من المدخنين)؛ بنقلله بزيادة نسبة الرد.'] },
-      { h: 'Information (measurement) bias', b: [
-        '**Diagnostic bias**: فحص الـ exposed أو الـ cases بشكل أدق (عمّال المطاط وسرطان المثانة)؛ الحل blinding وإجراءات تشخيص موحّدة.',
-        '**Recall bias**: الـ cases بيتذكروا التعرّض أكثر (أمهات أطفال مشوّهين 28% مقابل 20%) → بيرفع الـ OR.',
-        '**Interviewer bias** و **Hawthorne effect** (الناس بيغيّروا سلوكهم لأنهم تحت الدراسة).',
-        'الحل: بروتوكول صارم، blinding، واستخدام السجلات.'] },
-      { h: 'Confounding', b: [
-        '**Confounder** = عامل مرتبط بالتعرّض **و** بالمرض، ومش على الطريق بينهم؛ بيخلط التأثير.',
-        'مثال: الكحول والجلطة: OR = 2.26 لما نتجاهل التدخين، و 1.0 بكل طبقة من التدخين → الارتباط سببه التدخين.',
-        'مين الـ confounder بيعتمد على سؤال الدراسة (التدخين confounder بدراسة الأسبستوس، والعكس).',
-        'الضبط بالتصميم: **restriction** و **matching** و **randomization**؛ وبالتحليل: **stratification** (Mantel-Haenszel) و **multivariate modelling** (logistic regression).',
-        'الـ confounding النوع الوحيد من الـ bias اللي بنقدر نصححه إحصائياً، بس التعديل على متغيرات مش confounders بيضيّع الدقة.'] }
+      { h: 'التحيّز والخطأ العشوائي', en: 'Bias vs random error', idea: 'التحيّز ما بيروح بزيادة العيّنة، فلازم نمنعه من الأول.',
+        blocks: [
+          { k: 'vs', th: ['', 'Bias', 'Random error'], rows: [
+            ['شو هو', 'خطأ منتظم بيبعد النتيجة عن الحقيقة بنفس الاتجاه كل مرة', 'تذبذب بالصدفة'],
+            ['سببه', 'تصميم غلط', 'الصدفة'],
+            ['زيادة العيّنة', 'ما بتشيله', 'بتقلّله']] },
+          { k: 'key', b: 'لأنه صعب تصحيحه بعدين، أهم شي **منع** الـ bias بالتصميم.' }
+        ] },
+      { h: 'تحيّز الاختيار', en: 'Selection bias', idea: 'طريقة اختيار المشاركين ممكن تخلق ارتباط مش موجود، وهو الأشيع.',
+        blocks: [
+          { k: 'pts', i: ['**Selection bias** = تشويه بسبب طريقة اختيار المشاركين، وهو **الأشيع**.'] },
+          { k: 'terms', i: [
+            ['Prevalence-incidence (Neyman) bias', 'بالـ case-control بنشوف الناجين بس؛ الشديدة اللي ماتت والخفيفة اللي شفيت بتضيع'],
+            ["Admission rate (Berkson's) bias", 'بدراسات المستشفى، المريض بمرضين احتمال دخوله أعلى ← ارتباط وهمي'],
+            ['Non-response bias', 'اللي ما بيردّوا مختلفين؛ بنقلله بزيادة نسبة الرد']] },
+          { k: 'vs', t: 'أرقام الأمثلة', th: ['النوع', 'الرقم'], rows: [['Berkson', 'OR = 1.06 بالمجتمع مقابل 4.06 بالمستشفى'], ['Non-response', '85% من غير المدخنين ردّوا مقابل 67% من المدخنين']] }
+        ] },
+      { h: 'تحيّز المعلومات', en: 'Information (measurement) bias', idea: 'طريقة جمع المعلومة نفسها ممكن تميّل النتيجة.',
+        blocks: [
+          { k: 'terms', i: [
+            ['Diagnostic bias', 'فحص الـ exposed أو الـ cases بشكل أدق، مثل عمّال المطاط وسرطان المثانة'],
+            ['Recall bias', 'الـ cases بيتذكروا التعرّض أكثر ← بيرفع الـ OR'],
+            ['Interviewer bias', 'من طريقة المقابِل'],
+            ['Hawthorne effect', 'الناس بيغيّروا سلوكهم لأنهم تحت الدراسة']] },
+          { k: 'pts', i: ['مثال الـ recall: أمهات أطفال مشوّهين 28% مقابل 20%.', 'حل الـ diagnostic: blinding وإجراءات تشخيص موحّدة.'] },
+          { k: 'chips', t: 'الحل', i: ['بروتوكول صارم', 'blinding', 'استخدام السجلات'] }
+        ] },
+      { h: 'العامل المربك', en: 'Confounding', idea: 'عامل ثالث مرتبط بالتعرّض وبالمرض بيخلط الصورة.',
+        blocks: [
+          { k: 'pts', i: ['**Confounder** = عامل مرتبط بالتعرّض **و** بالمرض، ومش على الطريق بينهم؛ بيخلط التأثير.'] },
+          { k: 'steps', t: 'مثال: الكحول والجلطة', i: [['لما نتجاهل التدخين', 'OR = 2.26'], ['بكل طبقة من التدخين', 'OR = 1.0'], ['يعني الارتباط سببه التدخين', '']] },
+          { k: 'pts', i: ['مين الـ confounder بيعتمد على سؤال الدراسة: التدخين confounder بدراسة الأسبستوس، والعكس.'] },
+          { k: 'vs', t: 'الضبط', th: ['وين', 'كيف'], rows: [['بالتصميم', 'restriction، matching، randomization'], ['بالتحليل', 'stratification (Mantel-Haenszel)، multivariate modelling (logistic regression)']] },
+          { k: 'key', b: 'الـ confounding النوع **الوحيد** من الـ bias اللي بنقدر نصححه إحصائياً.' },
+          { k: 'pts', i: ['بس التعديل على متغيرات مش confounders بيضيّع الدقة.'] }
+        ] }
     ],
     tip: 'الـ **confounder** صاحب الاثنين: مرتبط بالتعرّض ومرتبط بالمرض.'
   },
   stats: {
     sum: 'الاحتمالات، مقاييس الخطر (**RR** و **OR** و **AR**)، المتغيرات والتوزيعات، اختبار الفرضيات وأنواع الأخطاء، والاختبارات الإحصائية الشائعة.',
     sec: [
-      { h: 'Probability & risk measures', b: [
-        'الاحتمال بين 0 و 1؛ P(A or B) = P(A) + P(B) للأحداث المنفصلة، و P(A and B) = P(A) × P(B) للأحداث المستقلة.',
-        '**Relative risk (RR)** = Ie ÷ Io (بالـ cohort). RR > 1 = عامل خطر، و RR < 1 = عامل حماية.',
-        'مثال: 120/400 مدخن (0.30) و 30/600 غير مدخن (0.05) → **RR = 6**.',
-        '**Odds ratio (OR)** = **ad/bc** (بالـ case-control)، وتقريب جيد للـ RR لما يكون المرض **نادر**.',
-        '**Attributable risk (AR)** = Ie − Io (= 0.25)؛ **Etiologic fraction** = (RR − 1)/RR (= 83%)؛ و **population AR%** = (It − Io)/It.'] },
-      { h: 'Variables & distributions', b: [
-        '**Discrete** (قيم قليلة: ذكر/أنثى) و **continuous** (ضغط، عمر). المتغيرات المنفصلة بفئات كثيرة (سنين الدراسة) بنعاملها **continuous**.',
-        'التوزيعات: **binomial** (نسب: مرض نعم/لا)، **Poisson** (أحداث نادرة)، **normal** (متغيرات مستمرة؛ mean ± 1.96 SD = 95%).',
-        '**Standard error** = تذبذب التقدير بين العيّنات، و **95% CI** ≈ التقدير ± 2 SE. مثال: 42/150 HIV = 28% (CI تقريباً 21–35%).'] },
-      { h: 'Hypothesis testing', b: [
-        '**Null hypothesis (H0)**: ما في فرق أو تأثير (RR = 1). **Alternative (H1)**: في فرق.',
-        '**Type I error (α)** = نرفض H0 وهو صح (false positive). **Type II (β)** = نقبل H0 وهو غلط. **Power = 1 − β**.',
-        '**P-value** أقل من α (مثلاً 0.05) → نرفض H0. والدلالة الإحصائية مش دايماً دلالة سريرية (OR = 1.1 بعيّنة 100,000).',
-        '**One-sided أو two-sided** بنقرّره قبل جمع البيانات.'] },
-      { h: 'Common statistical tests', b: [
-        'مقارنة **نسبتين**: **z-test** أو **chi-square** (x² أكبر من 3.84 بدرجة حرية وحدة → دال عند 5%).',
-        'عيّنات مطابقة (matched pairs): **McNemar chi-square** (بنستخدم الأزواج المختلفة بس).',
-        'عيّنة صغيرة (expected < 5): **Fisher exact test**.',
-        'مقارنة **متوسطين**: **t-test** (مستقلة) أو **paired t-test**.',
-        'أكثر من مجموعتين: **ANOVA (F-test)**؛ H0: كل المتوسطات متساوية، و **H1: على الأقل متوسط واحد مختلف**.'] }
+      { h: 'الاحتمالات ومقاييس الخطر', en: 'Probability & risk measures', idea: 'الـ RR من الـ cohort، والـ OR من الـ case-control، والـ AR الفرق.',
+        blocks: [
+          { k: 'terms', t: 'الاحتمال بين 0 و 1', i: [
+            ['P(A or B) = P(A) + P(B)', 'للأحداث المنفصلة'],
+            ['P(A and B) = P(A) × P(B)', 'للأحداث المستقلة']] },
+          { k: 'vs', th: ['المقياس', 'المعادلة', 'ملاحظة'], rows: [
+            ['Relative risk (RR)', 'Ie ÷ Io', 'بالـ cohort؛ RR > 1 = عامل خطر، RR < 1 = عامل حماية'],
+            ['Odds ratio (OR)', 'ad/bc', 'بالـ case-control'],
+            ['Attributable risk (AR)', 'Ie − Io', '= 0.25 بالمثال'],
+            ['Etiologic fraction', '(RR − 1)/RR', '= 83% بالمثال'],
+            ['population AR%', '(It − Io)/It', '—']] },
+          { k: 'steps', t: 'المثال', i: [['مدخنين: 120/400', '0.30'], ['غير مدخنين: 30/600', '0.05'], ['RR = 0.30 ÷ 0.05', 'RR = 6']] },
+          { k: 'key', b: 'الـ OR تقريب جيد للـ RR لما يكون المرض **نادر**.' }
+        ] },
+      { h: 'المتغيرات والتوزيعات', en: 'Variables & distributions', idea: 'نوع المتغير بيحدد التوزيع، والتوزيع بيحدد الحساب.',
+        blocks: [
+          { k: 'terms', i: [
+            ['Discrete', 'قيم قليلة: ذكر/أنثى'],
+            ['continuous', 'ضغط، عمر']] },
+          { k: 'pts', i: ['المتغيرات المنفصلة بفئات كثيرة (سنين الدراسة) بنعاملها **continuous**.'] },
+          { k: 'terms', t: 'التوزيعات', i: [
+            ['binomial', 'نسب: مرض نعم/لا'],
+            ['Poisson', 'أحداث نادرة'],
+            ['normal', 'متغيرات مستمرة؛ mean ± 1.96 SD = 95%']] },
+          { k: 'terms', i: [
+            ['Standard error', 'تذبذب التقدير بين العيّنات'],
+            ['95% CI', '≈ التقدير ± 2 SE']] },
+          { k: 'key', b: 'مثال: 42/150 HIV = 28%، والـ CI تقريباً 21–35%.' }
+        ] },
+      { h: 'اختبار الفرضيات', en: 'Hypothesis testing', idea: 'بنفترض ما في فرق، وبنشوف إذا البيانات كفاية لنرفض هالافتراض.',
+        blocks: [
+          { k: 'terms', i: [
+            ['Null hypothesis (H0)', 'ما في فرق أو تأثير (RR = 1)'],
+            ['Alternative (H1)', 'في فرق']] },
+          { k: 'vs', th: ['الخطأ', 'شو هو'], rows: [
+            ['Type I error (α)', 'نرفض H0 وهو صح (false positive)'],
+            ['Type II (β)', 'نقبل H0 وهو غلط'],
+            ['Power', '1 − β']] },
+          { k: 'pts', i: ['**P-value** أقل من α (مثلاً 0.05) ← نرفض H0.', '**One-sided أو two-sided** بنقرّره قبل جمع البيانات.'] },
+          { k: 'key', b: 'الدلالة الإحصائية مش دايماً دلالة سريرية: OR = 1.1 بعيّنة 100,000.' }
+        ] },
+      { h: 'الاختبارات الإحصائية الشائعة', en: 'Common statistical tests', idea: 'شو بدك تقارن بيحدد الاختبار: نسب أو متوسطات، ومجموعتين أو أكثر.',
+        blocks: [
+          { k: 'vs', th: ['المقارنة', 'الاختبار'], rows: [
+            ['**نسبتين**', 'z-test أو chi-square'],
+            ['عيّنات مطابقة (matched pairs)', 'McNemar chi-square؛ بنستخدم الأزواج المختلفة بس'],
+            ['عيّنة صغيرة (expected < 5)', 'Fisher exact test'],
+            ['**متوسطين**', 't-test (مستقلة) أو paired t-test'],
+            ['أكثر من مجموعتين', 'ANOVA (F-test)']] },
+          { k: 'key', b: 'الـ chi-square: x² أكبر من 3.84 بدرجة حرية وحدة ← دال عند 5%.' },
+          { k: 'terms', t: 'ANOVA', i: [['H0', 'كل المتوسطات متساوية'], ['H1', 'على الأقل متوسط واحد مختلف']] }
+        ] }
     ],
     tip: '**Type I** = إنذار كاذب: شفت فرق مش موجود. **Type II** = عمى: ما شفت فرق موجود. والـ **power** = 1 − β.'
   },
   cause: {
     sum: 'الارتباط مقابل السببية، أنواع المتغيرات، قياس الارتباط (correlation و regression)، مشاكل إثبات السببية، والمعايير المؤكّدة (**Hill**).',
     sec: [
-      { h: 'Association & types of variables', b: [
-        '**Association** = تغيّر متغير مع تغيّر الثاني (covariation أو correlation)، موجب أو سالب.',
-        '**Causal** = تغيّر الـ **independent** (exposure) بيسبّب تغيّر الـ **dependent** (disease). والارتباط **مش** دليل سببية.',
-        'أنواع المتغيرات: independent و dependent و **confounding** و **intermediate** (salt ← hypertension ← CHD) و **background** (عمر، جنس).',
-        '**Effect modifier**: متغير بيغيّر قوة تأثير السبب. وممكن متغير ثالث مخفي (stress) يعمل ارتباط وهمي بين مرضين.'] },
-      { h: 'Measuring association', b: [
-        'المقاييس: RR و OR و AR و population AR%.',
-        '**Correlation coefficient (r)** بين −1 و +1: من ±0.7 لـ ±1 قوي، ±0.4–0.7 متوسط، ±0.2–0.4 ضعيف، و 0 ما في ارتباط. أنواعه: Pearson و Spearman و Kendall.',
-        '**Regression coefficient** = متوسط التغيّر بالـ dependent لكل وحدة تغيّر بالـ independent، و multiple regression لعدة متغيرات.'] },
-      { h: 'Problems & steps in establishing causality', b: [
-        'المشاكل: تعدد الأسباب (TB bacillus **ضروري مش كافي**)، **Koch’s postulates** ما بتنطبق على الأمراض غير المعدية، فترة كمون طويلة، غياب الـ specificity، confounders و bias، والإحصاء لحاله ما بيفرّق بين السببي وغيره.',
-        'الخطوات: (1) الارتباط حقيقي ومش صدفة، وعلى مستوى الأفراد مش ecological، ومش numerator analysis؛ (2) مش بسبب bias أو confounding؛ (3) المعايير المؤكّدة.',
-        'لهيك بنقول **causal inference** أو likelihood بدل causal conclusion.'] },
-      { h: 'Confirmatory criteria & causal models', b: [
-        '**Strength** (RR كبير)، **Biological gradient** (dose-response)، **Temporality** (السبب قبل النتيجة، وهو الشرط الإلزامي)، **Plausibility/coherence**، **Consistency** (دراسات بأماكن وباحثين مختلفين)، **Specificity**، و **Experimental proof** (cessation experiments).',
-        '**Direct**: lead ← poisoning. **Indirect**: iodine deficiency ← goitre ← adenoma.',
-        '**Interaction/synergism**: الحصبة مع سوء التغذية = وفيات أكثر.',
-        '**Conditional**: falciparum malaria + quinine ← blackwater fever (ولا واحد لحاله).'] }
+      { h: 'الارتباط وأنواع المتغيرات', en: 'Association & types of variables', idea: 'متغيرين بيتغيّروا مع بعض مش يعني واحد سبب الثاني.',
+        blocks: [
+          { k: 'terms', i: [
+            ['Association', 'تغيّر متغير مع تغيّر الثاني (covariation أو correlation)؛ موجب أو سالب'],
+            ['Causal', 'تغيّر الـ independent (exposure) بيسبّب تغيّر الـ dependent (disease)']] },
+          { k: 'key', b: 'الارتباط **مش** دليل سببية.' },
+          { k: 'terms', t: 'أنواع المتغيرات', i: [
+            ['independent', 'التعرّض'], ['dependent', 'المرض'], ['confounding', 'مرتبط بالاثنين'],
+            ['intermediate', 'على الطريق: salt ← hypertension ← CHD'],
+            ['background', 'عمر، جنس'],
+            ['Effect modifier', 'بيغيّر قوة تأثير السبب']] },
+          { k: 'pts', i: ['ممكن متغير ثالث مخفي (stress) يعمل ارتباط وهمي بين مرضين.'] }
+        ] },
+      { h: 'قياس الارتباط', en: 'Measuring association', idea: 'الـ r بيقول قديش العلاقة قوية، والـ regression بيقول قديش بيتغيّر.',
+        blocks: [
+          { k: 'chips', t: 'المقاييس', i: ['RR', 'OR', 'AR', 'population AR%'] },
+          { k: 'vs', t: 'Correlation coefficient (r): بين −1 و +1', th: ['r', 'الارتباط'], rows: [['±0.7 لـ ±1', 'قوي'], ['±0.4–0.7', 'متوسط'], ['±0.2–0.4', 'ضعيف'], ['0', 'ما في']] },
+          { k: 'chips', t: 'أنواعه', i: ['Pearson', 'Spearman', 'Kendall'] },
+          { k: 'terms', i: [
+            ['Regression coefficient', 'متوسط التغيّر بالـ dependent لكل وحدة تغيّر بالـ independent'],
+            ['multiple regression', 'لعدة متغيرات']] }
+        ] },
+      { h: 'مشاكل إثبات السببية وخطواته', en: 'Problems & steps in establishing causality', idea: 'السببية صعبة تنثبت، فبنمشي خطوات وبنحكي «استدلال» مش «إثبات».',
+        blocks: [
+          { k: 'chips', t: 'المشاكل', i: ['تعدد الأسباب: TB bacillus **ضروري مش كافي**', 'Koch’s postulates ما بتنطبق على غير المعدية', 'فترة كمون طويلة', 'غياب الـ specificity', 'confounders و bias', 'الإحصاء لحاله ما بيفرّق'] },
+          { k: 'steps', i: [
+            ['(1) الارتباط حقيقي ومش صدفة، على مستوى الأفراد مش ecological، ومش numerator analysis', ''],
+            ['(2) مش بسبب bias أو confounding', ''],
+            ['(3) المعايير المؤكّدة', '']] },
+          { k: 'key', b: 'لهيك بنقول **causal inference** أو likelihood بدل causal conclusion.' }
+        ] },
+      { h: 'المعايير المؤكّدة ونماذج السببية', en: 'Confirmatory criteria & causal models', idea: 'كل معيار بيقوّي الاستنتاج، بس الـ temporality شرط لازم.',
+        blocks: [
+          { k: 'terms', i: [
+            ['Strength', 'RR كبير'],
+            ['Biological gradient', 'dose-response'],
+            ['Temporality', 'السبب قبل النتيجة؛ الشرط الإلزامي'],
+            ['Plausibility/coherence', 'منطقي بيولوجياً'],
+            ['Consistency', 'دراسات بأماكن وباحثين مختلفين'],
+            ['Specificity', 'سبب واحد لنتيجة وحدة'],
+            ['Experimental proof', 'cessation experiments']] },
+          { k: 'vs', t: 'نماذج السببية', th: ['النموذج', 'مثال'], rows: [
+            ['Direct', 'lead ← poisoning'],
+            ['Indirect', 'iodine deficiency ← goitre ← adenoma'],
+            ['Interaction/synergism', 'الحصبة مع سوء التغذية = وفيات أكثر'],
+            ['Conditional', 'falciparum malaria + quinine ← blackwater fever، ولا واحد لحاله']] }
+        ] }
     ],
     tip: 'الشرط الوحيد اللي لازم 100%: **Temporality**. والباقي (القوة، التدرج، الثبات، المعقولية، التجربة، الخصوصية) بيقوّوا الاستنتاج.'
   },
   ethics: {
     sum: 'ليش صارت الأخلاقيات ضرورية، المبادئ الثلاثة، **Nuremberg** و **Helsinki**، الموافقة المستنيرة والفئات المحمية، سوء السلوك البحثي، ولجان المراجعة.',
     sec: [
-      { h: 'History & principles', b: [
-        'لمعظم التاريخ كانت الأدوية من **مصادر طبيعية** والخبرة الطويلة أثبتت إنها ما بتضر بجرعاتها المعتادة، فما كان في حاجة لقواعد للتجارب. مع الأدوية المصنّعة (أولها المؤثر **Salvarsan** للزهري) صار لازم.',
-        'التجربة فيها **صدفة** ومجهول، لهيك الأخلاقيات أساسية لما يكون المشاركين بشر.',
-        '3 مبادئ: **beneficence** (الفائدة تبرر الخطر وتجنّب الضرر)، **respect for rights** (حرية الاختيار وحماية الضعفاء)، و **justice** (توزيع عادل للعبء والفائدة).'] },
-      { h: 'International declarations', b: [
-        '**Nuremberg Code (1947)**: ما في بحث على البشر بدون **voluntary consent**.',
-        '**Declaration of Helsinki** (World Medical Association بمساعدة WHO)؛ و **Helsinki II (1975)** اعتُمد بالـ 29th World Medical Assembly في **Tokyo** (مش هولندا)، ونقل التركيز لـ biomedical research involving human subjects.',
-        'أسبابها: تجارب ما بتتبع الأسس العلمية، وكثرة الأبحاث الطبية الحيوية على البشر.',
-        'كل بحث: مبني على تجارب مخبرية وحيوانية وأدبيات، **protocol** بيراجعه لجنة مستقلة، باحثين مؤهلين، **تقييم دقيق للمخاطر المتوقعة**، **احترام الخصوصية**، دقة النتائج، و**مصلحة المشارك فوق مصلحة العلم والمجتمع**.'] },
-      { h: 'Informed consent & vulnerable groups', b: [
-        'المشارك لازم يعرف الهدف والطرق والفوائد والمخاطر والإزعاج، وإنه **حر ينسحب بأي وقت**، وبدون ضغط (خصوصاً لو تابع للطبيب). وللعاجز قانونياً بنآخذ موافقة الوصي.',
-        '**Children**: بس لأبحاث ما بتنعمل على الكبار (أمراض الأطفال)، وبموافقة الأهل أو الوصي.',
-        '**Pregnant & nursing women**: ممنوع البحث غير العلاجي اللي فيه أي خطر على الجنين أو الرضيع.',
-        '**Mentally ill**: بس لأبحاث أصل الأمراض النفسية وعلاجها، وبموافقة العائلة (وقيمتها أحياناً مشكوكة).',
-        '**Vulnerable groups**: طلاب طب وتمريض، موظفين صغار، شركات الأدوية، جنود، و**سجناء**؛ موافقتهم ممكن ما تكون حرة.',
-        '**Community-based research**: القرار للسلطة الصحية مع إعلام المجتمع بالأهداف والفوائد والمخاطر.'] },
-      { h: 'Research misconduct & review', b: [
-        '**Fabrication** = اختلاق بيانات أو نتائج غير موجودة. **Falsification** = تغيير أو تلاعب بنتائج حقيقية. **Plagiarism** = نسخ شغل غيرك.',
-        'ما بنذكر اسم مصنع أو شركة بالبحث، حتى لو المنتج طلع غير ثابت.',
-        'طالب الطب **ما بيسحب دم** من المرضى؛ بيعمله شخص مؤهل.',
-        '**Ethical review committee**: بتتأكد إن التدخل والدواء آمنين، وإن الموافقة سليمة، والباحث مؤهل، وسرية البيانات محمية.',
-        'استخدام الحيوانات إله إرشادات (CIOMS)، وما بنستخدم أطفال متطوعين ولا حيوانات برية عشوائياً.'] }
+      { h: 'التاريخ والمبادئ', en: 'History & principles', idea: 'مع الأدوية المصنّعة والتجارب على البشر صارت الأخلاقيات ضرورية.',
+        blocks: [
+          { k: 'pts', i: [
+            'لمعظم التاريخ كانت الأدوية من **مصادر طبيعية**، والخبرة الطويلة أثبتت إنها ما بتضر بجرعاتها المعتادة.',
+            'فما كان في حاجة لقواعد للتجارب؛ مع الأدوية المصنّعة صار لازم. أولها المؤثر: **Salvarsan** للزهري.',
+            'التجربة فيها **صدفة** ومجهول، لهيك الأخلاقيات أساسية لما يكون المشاركين بشر.'] },
+          { k: 'terms', t: '3 مبادئ', i: [
+            ['beneficence', 'الفائدة تبرر الخطر وتجنّب الضرر'],
+            ['respect for rights', 'حرية الاختيار وحماية الضعفاء'],
+            ['justice', 'توزيع عادل للعبء والفائدة']] }
+        ] },
+      { h: 'الإعلانات الدولية', en: 'International declarations', idea: 'نورمبرغ فرضت الموافقة، وهلسنكي نظّمت البحث الطبي على البشر.',
+        blocks: [
+          { k: 'terms', i: [
+            ['Nuremberg Code (1947)', 'ما في بحث على البشر بدون voluntary consent'],
+            ['Declaration of Helsinki', 'World Medical Association بمساعدة WHO'],
+            ['Helsinki II (1975)', 'biomedical research involving human subjects']] },
+          { k: 'key', b: 'الـ Helsinki II اعتُمد بالـ 29th World Medical Assembly في **Tokyo** (مش هولندا).' },
+          { k: 'chips', t: 'أسبابها', i: ['تجارب ما بتتبع الأسس العلمية', 'كثرة الأبحاث الطبية الحيوية على البشر'] },
+          { k: 'chips', t: 'كل بحث لازم', i: ['مبني على تجارب مخبرية وحيوانية وأدبيات', '**protocol** بيراجعه لجنة مستقلة', 'باحثين مؤهلين', '**تقييم دقيق للمخاطر المتوقعة**', '**احترام الخصوصية**', 'دقة النتائج'] },
+          { k: 'key', b: '**مصلحة المشارك فوق مصلحة العلم والمجتمع**.' }
+        ] },
+      { h: 'الموافقة المستنيرة والفئات المحمية', en: 'Informed consent & vulnerable groups', idea: 'المشارك لازم يفهم ويوافق بحرية، وفي فئات بدها حماية زيادة.',
+        blocks: [
+          { k: 'chips', t: 'المشارك لازم يعرف', i: ['الهدف', 'الطرق', 'الفوائد', 'المخاطر والإزعاج', 'إنه **حر ينسحب بأي وقت**'] },
+          { k: 'pts', i: ['بدون ضغط، خصوصاً لو تابع للطبيب.', 'للعاجز قانونياً بنآخذ موافقة الوصي.'] },
+          { k: 'vs', th: ['الفئة', 'القاعدة'], rows: [
+            ['Children', 'بس لأبحاث ما بتنعمل على الكبار (أمراض الأطفال)، وبموافقة الأهل أو الوصي'],
+            ['Pregnant & nursing women', 'ممنوع البحث غير العلاجي اللي فيه أي خطر على الجنين أو الرضيع'],
+            ['Mentally ill', 'بس لأبحاث أصل الأمراض النفسية وعلاجها، وبموافقة العائلة (وقيمتها أحياناً مشكوكة)'],
+            ['Community-based research', 'القرار للسلطة الصحية مع إعلام المجتمع بالأهداف والفوائد والمخاطر']] },
+          { k: 'chips', t: 'Vulnerable groups: موافقتهم ممكن ما تكون حرة', i: ['طلاب طب وتمريض', 'موظفين صغار', 'شركات الأدوية', 'جنود', '**سجناء**'] }
+        ] },
+      { h: 'سوء السلوك البحثي والمراجعة', en: 'Research misconduct & review', idea: 'اختلاق أو تزوير أو نسخ = سوء سلوك، ولجنة الأخلاقيات بتحمي المشارك.',
+        blocks: [
+          { k: 'terms', i: [
+            ['Fabrication', 'اختلاق بيانات أو نتائج غير موجودة'],
+            ['Falsification', 'تغيير أو تلاعب بنتائج حقيقية'],
+            ['Plagiarism', 'نسخ شغل غيرك']] },
+          { k: 'pts', i: [
+            'ما بنذكر اسم مصنع أو شركة بالبحث، حتى لو المنتج طلع غير ثابت.',
+            'طالب الطب **ما بيسحب دم** من المرضى؛ بيعمله شخص مؤهل.'] },
+          { k: 'chips', t: 'Ethical review committee بتتأكد', i: ['التدخل والدواء آمنين', 'الموافقة سليمة', 'الباحث مؤهل', 'سرية البيانات محمية'] },
+          { k: 'pts', i: ['استخدام الحيوانات إله إرشادات (CIOMS)، وما بنستخدم أطفال متطوعين ولا حيوانات برية عشوائياً.'] }
+        ] }
     ],
     tip: '**Nuremberg 1947** = Consent. **Helsinki II 1975** = Tokyo. والمبادئ الثلاثة: Benefit · Rights · Justice.'
   },
   proposal: {
     sum: 'مكونات مقترح البحث، العنوان والأهداف والفرضيات، مراجعة الأدبيات ومصادرها، البحث النوعي والاستبيان، وطرق عرض البيانات.',
     sec: [
-      { h: 'The research proposal', b: [
-        '**Proposal** = طلب تمويل أو موافقة من المشرف؛ الموافقة بتعتمد على قدّيش مكتوب **صح وبتسلسل منطقي**.',
-        'لازم يكون مفهوم لغير المتخصصين كمان (مش للخبراء بس)، وفيه **executive summary** بلغة بسيطة.',
-        'محتواه: statement of problem و relevance و literature review و objectives و variables و hypotheses و methodology و work plan و **timeline** و **budget** و references. **ما فيه conclusions**.',
-        'المشكلة لازم تكون مرتبطة بـ **national or local health activities**. ومن أشهر مصادر التمويل **internal and external grants**.',
-        'الـ **timeline** لازم يكون **مرن** شوي، لأنه صعب نتوقع مدة كل خطوة.'] },
-      { h: 'Title, objectives & hypotheses', b: [
-        'العنوان الجيد: قصير، **simple**، واضح، جذاب، بيعطي **positive impression**، و**بدون abbreviations ولا jargon**.',
-        '**General objective** = شو بدنا نحقق وليش. **Specific objectives** = أجزاء منطقية صغيرة قابلة للقياس.',
-        'الأهداف بتنكتب بأفعال قابلة للقياس (to determine, to measure, to compare)، مش «to study».',
-        'الأهداف بتمنعك تجمع بيانات مش مرتبطة بالموضوع.',
-        '**Hypothesis** = تنبؤ محدد عن علاقة متغيرين أو أكثر (independent و dependent).'] },
-      { h: 'Literature review', b: [
-        'هدفها: تعرف **شو معروف أصلاً** عن موضوعك، تصقل المشكلة، تحدد المتغيرات (منها الـ independent و **risk factors**)، تصيغ الفرضيات، وتختار المنهجية.',
-        'منها ممكن **تغيّر المنهجية** و**تعدّل العنوان**.',
-        'مبنية على **تراكم المعرفة والتعلم من شغل الآخرين**، مش نسخ.',
-        'مصادرها: **scientific journals** والكتب (mode one knowledge)، Index Medicus و **MEDLINE**، bibliographies، الإحصائيات الوطنية، و**الخبراء بالمجال**.',
-        'الـ **Bibliography** بتساعد المهتمين بأبحاث لاحقة.'] },
-      { h: 'Data collection & presentation', b: [
-        'البيانات **quantitative** (أرقام وإحصاء) و **qualitative** (معاني وتجارب)، والبحث ممكن يكون الاثنين.',
-        'البحث النوعي: **focus groups** ومقابلات معمّقة، عيّنة **purposive** مش عشوائية، وما بيستخدم أدوات standardized.',
-        'الاستبيان: أسئلة closed (أسهل تحليل) أو open-ended؛ لغة بسيطة بدون **leading questions**؛ **pretest** قبل الاستخدام؛ نص ساعة أو أقل؛ تدريب الـ interviewers و call-backs.',
-        'عرض البيانات: **histogram** (توزيع متغير مستمر بدون فراغات)، **bar chart** (فئات بفراغات)، **pie chart** (أجزاء من كل)، **scatter diagram** (علاقة متغيرين)، و line graph (اتجاهات).'] }
+      { h: 'مقترح البحث', en: 'The research proposal', idea: 'طلب موافقة أو تمويل، وبيعتمد على قديش مكتوب صح وبتسلسل منطقي.',
+        blocks: [
+          { k: 'pts', i: [
+            '**Proposal** = طلب تمويل أو موافقة من المشرف؛ الموافقة بتعتمد على قدّيش مكتوب **صح وبتسلسل منطقي**.',
+            'لازم يكون مفهوم لغير المتخصصين كمان (مش للخبراء بس)، وفيه **executive summary** بلغة بسيطة.'] },
+          { k: 'flow', t: 'محتواه', i: ['statement of problem', 'relevance', 'literature review', 'objectives', 'variables', 'hypotheses', 'methodology', 'work plan', 'timeline', 'budget', 'references'] },
+          { k: 'key', b: 'المقترح **ما فيه conclusions**.' },
+          { k: 'pts', i: [
+            'المشكلة لازم تكون مرتبطة بـ **national or local health activities**.',
+            'من أشهر مصادر التمويل **internal and external grants**.',
+            'الـ **timeline** لازم يكون **مرن** شوي، لأنه صعب نتوقع مدة كل خطوة.'] }
+        ] },
+      { h: 'العنوان والأهداف والفرضيات', en: 'Title, objectives & hypotheses', idea: 'عنوان قصير وواضح، وأهداف قابلة للقياس.',
+        blocks: [
+          { k: 'chips', t: 'العنوان الجيد', i: ['قصير', '**simple**', 'واضح', 'جذاب', 'بيعطي **positive impression**', '**بدون abbreviations ولا jargon**'] },
+          { k: 'terms', i: [
+            ['General objective', 'شو بدنا نحقق وليش'],
+            ['Specific objectives', 'أجزاء منطقية صغيرة قابلة للقياس'],
+            ['Hypothesis', 'تنبؤ محدد عن علاقة متغيرين أو أكثر (independent و dependent)']] },
+          { k: 'key', b: 'الأهداف بتنكتب بأفعال قابلة للقياس: to determine, to measure, to compare؛ مش «to study».' },
+          { k: 'pts', i: ['الأهداف بتمنعك تجمع بيانات مش مرتبطة بالموضوع.'] }
+        ] },
+      { h: 'مراجعة الأدبيات', en: 'Literature review', idea: 'تعرف شو معروف أصلاً، وتبني عليه مش تنسخه.',
+        blocks: [
+          { k: 'chips', t: 'هدفها', i: ['تعرف **شو معروف أصلاً**', 'تصقل المشكلة', 'تحدد المتغيرات (منها الـ independent و risk factors)', 'تصيغ الفرضيات', 'تختار المنهجية'] },
+          { k: 'pts', i: ['منها ممكن **تغيّر المنهجية** و**تعدّل العنوان**.', 'مبنية على **تراكم المعرفة والتعلم من شغل الآخرين**، مش نسخ.'] },
+          { k: 'chips', t: 'مصادرها', i: ['**scientific journals** والكتب (mode one knowledge)', 'Index Medicus و **MEDLINE**', 'bibliographies', 'الإحصائيات الوطنية', '**الخبراء بالمجال**'] },
+          { k: 'key', b: 'الـ **Bibliography** بتساعد المهتمين بأبحاث لاحقة.' }
+        ] },
+      { h: 'جمع البيانات وعرضها', en: 'Data collection & presentation', idea: 'كمّي أو نوعي أو الاثنين، والرسم المناسب حسب نوع البيانات.',
+        blocks: [
+          { k: 'terms', i: [
+            ['quantitative', 'أرقام وإحصاء'],
+            ['qualitative', 'معاني وتجارب؛ البحث ممكن يكون الاثنين']] },
+          { k: 'pts', i: ['البحث النوعي: **focus groups** ومقابلات معمّقة، عيّنة **purposive** مش عشوائية، وما بيستخدم أدوات standardized.'] },
+          { k: 'chips', t: 'الاستبيان', i: ['أسئلة closed (أسهل تحليل) أو open-ended', 'لغة بسيطة بدون **leading questions**', '**pretest** قبل الاستخدام', 'نص ساعة أو أقل', 'تدريب الـ interviewers و call-backs'] },
+          { k: 'vs', t: 'عرض البيانات', th: ['الرسم', 'لشو'], rows: [
+            ['histogram', 'توزيع متغير مستمر، بدون فراغات'],
+            ['bar chart', 'فئات، بفراغات'],
+            ['pie chart', 'أجزاء من كل'],
+            ['scatter diagram', 'علاقة متغيرين'],
+            ['line graph', 'اتجاهات']] }
+        ] }
     ],
     tip: 'العنوان الجيد = قصير + واضح + جذاب، بدون اختصارات ولا jargon. والمقترح ما فيه نتائج ولا استنتاجات.'
   }

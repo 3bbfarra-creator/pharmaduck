@@ -215,224 +215,459 @@ window.PD_PAT_LESSONS = {
   intro: {
     sum: 'شو يعني **pathology**، أجزاء الخلية الأساسية، وكيف العينة بتوصل من غرفة العمليات للتقرير: **fixation** و **processing** والصبغ، وبعدها التقنيات الخاصة (**frozen section**, **IHC**, الضوء المستقطب، الفلورسنت، الـ **EM**).',
     sec: [
-      { h: 'Pathology & the cell', b: [
-        '**Pathology** = دراسة المرض. أربع جوانب أساسية: **Etiology** (السبب)، **Pathogenesis** (التطوّر خطوة بخطوة)، **Morphology** (التغيّرات الشكلية)، **Clinical significance** (الأثر الوظيفي).',
-        '**General pathology** = تغيّرات عامة بكل الأنسجة (إصابة، التهاب، أورام). **Systemic pathology** = تغيّرات خاصة بكل عضو.',
-        'الخلية أصغر وحدة حية؛ بالمجهر الضوئي بنشوف 3 أجزاء: **plasma membrane** (شبه منفذ)، **cytoplasm** (حوالين النواة)، **nucleus** (مركز التحكم، فيها الـ chromatin = المادة الوراثية).',
-        'العضيّات: **mitochondria** = ATP، **ER** = نقل وتصنيع، **Golgi** = حبيبات إفراز، **lysosomes** = إنزيمات هاضمة (pH ≈ 5)، **ribosomes** فيها **rRNA**.',
-        'الأنسجة الأساسية 4: **epithelial, connective, muscle, nervous** (الـ endocrine مش واحد منها). العضلات 3: **skeletal, cardiac, smooth**. الخلايا بتتخصّص بالـ **differentiation**.'] },
-      { h: 'Histotechnology: from specimen to slide', b: [
-        '**Gross examination**: وصف ووزن وقياس العينة، **inking the margins** عشان نعرف تحت المجهر إذا الورم واصل لحافة القطع، وأخذ قطع.',
-        '**Fixation** بالـ **10% formalin**: بيوقف الـ autolysis وبيحفظ الشكل. التأخير قبل التثبيت بيخرّب الأنسجة.',
-        'الـ **processing**: dehydration بالكحول ← **clearing** بالـ xylene ← **embedding** بالـ paraffin ← **sectioning** بالـ microtome (3–5 µm) ← صبغ **H&E** ← coverslip ← تقرير.',
-        '**Cytopathology**: فحص خلايا مفردة (مثل **Pap smear** و **FNA**)، أسرع وأرخص بس ما بيبيّن ترتيب النسيج.'] },
-      { h: 'Special techniques', b: [
-        '**Frozen section**: تجميد وتقطيع خلال دقائق أثناء العملية لتقييم الـ margins أو طبيعة الورم.',
-        '**Immunohistochemistry (IHC)**: أجسام مضادة لبروتينات معيّنة: **HMB-45/S100** للـ melanoma، **CD20** للـ B-cell lymphoma، **cytokeratin** للخلايا الطلائية (carcinoma)، **ER/PR/HER2** للثدي، **PSA** للبروستات.',
-        '**Polarized microscopy**: الأميلويد بالـ Congo red بيطلع **apple-green**، وبلورات اليورات.',
-        '**Fluorescent microscopy**: **ANA** والـ immune complexes بالكلية.',
-        '**Electron microscopy**: تفاصيل دقيقة، مثل **foot process effacement** بالـ minimal change disease، والـ deposits بالـ membranous GN، والحبيبات العصبية الصماوية.'] }
+      { h: 'علم الأمراض والخلية', en: 'Pathology & the cell', idea: 'الباثولوجي بتدرس المرض من سببه لأثره، والخلية هي الوحدة اللي بيصير فيها كل شي.',
+        blocks: [
+          { k: 'terms', t: 'Pathology = دراسة المرض؛ أربع جوانب', i: [
+            ['Etiology', 'السبب'], ['Pathogenesis', 'التطوّر خطوة بخطوة'],
+            ['Morphology', 'التغيّرات الشكلية'], ['Clinical significance', 'الأثر الوظيفي']] },
+          { k: 'vs', th: ['', 'شو بتدرس'], rows: [
+            ['General pathology', 'تغيّرات عامة بكل الأنسجة: إصابة، التهاب، أورام'],
+            ['Systemic pathology', 'تغيّرات خاصة بكل عضو']] },
+          { k: 'terms', t: 'الخلية تحت المجهر الضوئي: 3 أجزاء', i: [
+            ['plasma membrane', 'شبه منفذ'],
+            ['cytoplasm', 'حوالين النواة'],
+            ['nucleus', 'مركز التحكم؛ فيها الـ chromatin = المادة الوراثية']] },
+          { k: 'terms', t: 'العضيّات', i: [
+            ['mitochondria', 'ATP'], ['ER', 'نقل وتصنيع'], ['Golgi', 'حبيبات إفراز'],
+            ['lysosomes', 'إنزيمات هاضمة؛ pH ≈ 5'], ['ribosomes', 'فيها rRNA']] },
+          { k: 'chips', t: 'الأنسجة الأساسية 4', i: ['epithelial', 'connective', 'muscle', 'nervous'] },
+          { k: 'key', b: 'الـ endocrine **مش** من الأنسجة الأساسية.' },
+          { k: 'chips', t: 'العضلات 3', i: ['skeletal', 'cardiac', 'smooth'] },
+          { k: 'pts', i: ['الخلايا بتتخصّص بالـ **differentiation**.'] }
+        ] },
+      { h: 'من العينة للشريحة', en: 'Histotechnology: from specimen to slide', idea: 'العينة بتتوصف، بتتثبّت، بتمرّ بالـ processing، بتنقطع وبتنصبغ، وبعدين التقرير.',
+        blocks: [
+          { k: 'steps', i: [
+            ['وصف ووزن وقياس العينة، وأخذ قطع', 'Gross examination'],
+            ['تلوين الحواف لنعرف إذا الورم واصل لحافة القطع', 'inking the margins'],
+            ['التثبيت', '10% formalin'],
+            ['سحب الماء بالكحول', 'dehydration'],
+            ['تنظيف', 'clearing · xylene'],
+            ['الطمر', 'embedding · paraffin'],
+            ['التقطيع 3–5 µm', 'sectioning · microtome'],
+            ['الصبغ، وبعده coverslip وتقرير', 'H&E']] },
+          { k: 'key', b: 'الـ **Fixation** بيوقف الـ autolysis وبيحفظ الشكل. **التأخير** قبل التثبيت بيخرّب الأنسجة.' },
+          { k: 'terms', i: [['Cytopathology', 'فحص خلايا مفردة؛ أسرع وأرخص، بس ما بيبيّن ترتيب النسيج']] },
+          { k: 'chips', t: 'أمثلة', i: ['Pap smear', 'FNA'] }
+        ] },
+      { h: 'التقنيات الخاصة', en: 'Special techniques', idea: 'لكل سؤال تقنية: سرعة أثناء العملية، بروتين معيّن، بلورات، أو تفاصيل دقيقة.',
+        blocks: [
+          { k: 'terms', i: [
+            ['Frozen section', 'تجميد وتقطيع خلال دقائق أثناء العملية؛ لتقييم الـ margins أو طبيعة الورم'],
+            ['Immunohistochemistry (IHC)', 'أجسام مضادة لبروتينات معيّنة'],
+            ['Polarized microscopy', 'الأميلويد بالـ Congo red ← apple-green، وبلورات اليورات'],
+            ['Fluorescent microscopy', 'ANA والـ immune complexes بالكلية'],
+            ['Electron microscopy', 'تفاصيل دقيقة']] },
+          { k: 'vs', t: 'IHC: شو بيكشف', th: ['الصبغة', 'الورم'], rows: [
+            ['HMB-45/S100', 'melanoma'], ['CD20', 'B-cell lymphoma'],
+            ['cytokeratin', 'الخلايا الطلائية (carcinoma)'], ['ER/PR/HER2', 'الثدي'], ['PSA', 'البروستات']] },
+          { k: 'chips', t: 'الـ EM بيبيّن', i: ['foot process effacement بالـ minimal change disease', 'deposits بالـ membranous GN', 'الحبيبات العصبية الصماوية'] }
+        ] }
     ],
     tip: 'ترتيب المعالجة: **F**ix → **D**ehydrate → **C**lear → **E**mbed → **S**ection → **S**tain. والـ frozen section = جواب خلال دقائق.'
   },
   adapt: {
     sum: 'كيف الخلية بتتكيّف مع الضغط (**hypertrophy, hyperplasia, atrophy, metaplasia**)، أسباب الإصابة وآلياتها، والإصابة القابلة للرجوع (**cell swelling** و **fatty change**).',
     sec: [
-      { h: 'Cellular adaptations', b: [
-        '**Hypertrophy** = كِبَر حجم الخلايا. بالخلايا اللي ما بتنقسم (القلب، العضلات الهيكلية). فسيولوجي: عضلات الرياضيين. مرضي: **LVH** من ارتفاع الضغط.',
-        '**Hyperplasia** = زيادة العدد بالانقسام. فسيولوجي: الثدي بالحمل، تجدد الكبد. مرضي: **endometrial hyperplasia** من الإستروجين الزائد، وهي بتأهّب للسرطان. الرحم بالحمل: الاثنين مع بعض.',
-        '**Atrophy** = صِغَر الحجم والوظيفة: قلة الاستخدام (**disuse**)، فقد التعصيب (**denervation**)، نقص التروية، سوء التغذية، فقد الهرمونات، الضغط، الشيخوخة (**senile**).',
-        '**Metaplasia** = خلية ناضجة بتتبدّل بنوع ناضج ثاني (reversible): **squamous metaplasia** بالقصبات عند المدخنين، **Barrett esophagus** (حرشفي ← عمودي معوي من الـ reflux). المستمرة ممكن تصير **dysplasia** ثم سرطان.'],
-        img: ['lvh', 'barrett'] },
-      { h: 'Causes & mechanisms of cell injury', b: [
-        'الأسباب: **hypoxia** (أشيعها، وأشهرها ischemia)، عوامل فيزيائية وكيميائية، عدوى، مناعة، وراثة، سوء تغذية، شيخوخة.',
-        'الأهداف: **mitochondria** (ATP)، **غشاء الخلية**، تصنيع البروتين، **DNA**.',
-        'الآليات: نقص **ATP**، تضرر الميتوكوندريا، دخول **Ca²⁺**، **reactive oxygen species (ROS)**، تضرر الأغشية، تضرر DNA والبروتينات.'] },
-      { h: 'Reversible injury', b: [
-        '**Cell swelling (hydropic change)**: أول علامة؛ نقص ATP ← وقوف مضخة Na⁺/K⁺ ← دخول Na وماي.',
-        '**Fatty change (steatosis)**: فجوات دهون (triglycerides) بالسيتوبلازم، خصوصاً **الكبد** والقلب؛ أسبابها: الكحول، السكري والسمنة، السموم، نقص الأكسجين، سوء التغذية.',
-        'بالـ EM: انتفاخ الميتوكوندريا والـ ER، **blebs** بالغشاء، تفكك الريبوسومات. إذا السبب راح بترجع الخلية طبيعية.'] }
+      { h: 'تكيّف الخلايا', en: 'Cellular adaptations', img: ['lvh', 'barrett'], idea: 'الخلية تحت الضغط بتكبر، بتتكاثر، بتصغر، أو بتتبدّل بنوع ثاني.',
+        blocks: [
+          { k: 'vs', th: ['التكيّف', 'شو هو', 'أمثلة'], rows: [
+            ['Hypertrophy', 'كِبَر حجم الخلايا', 'فسيولوجي: عضلات الرياضيين · مرضي: LVH من ارتفاع الضغط'],
+            ['Hyperplasia', 'زيادة العدد بالانقسام', 'فسيولوجي: الثدي بالحمل، تجدد الكبد · مرضي: endometrial hyperplasia من الإستروجين الزائد'],
+            ['Atrophy', 'صِغَر الحجم والوظيفة', 'disuse، denervation، نقص التروية، الشيخوخة (senile)'],
+            ['Metaplasia', 'خلية ناضجة بتتبدّل بنوع ناضج ثاني', 'squamous metaplasia بالقصبات عند المدخنين']] },
+          { k: 'key', b: 'الـ **Hypertrophy** بالخلايا اللي ما بتنقسم: القلب والعضلات الهيكلية.' },
+          { k: 'pts', i: ['الرحم بالحمل: hypertrophy و hyperplasia مع بعض.'] },
+          { k: 'chips', t: 'أسباب الـ atrophy', i: ['قلة الاستخدام (disuse)', 'فقد التعصيب (denervation)', 'نقص التروية', 'سوء التغذية', 'فقد الهرمونات', 'الضغط', 'الشيخوخة (senile)'] },
+          { k: 'pts', i: [
+            'الـ **endometrial hyperplasia** بتأهّب للسرطان.',
+            'الـ metaplasia **reversible**. مثال: **Barrett esophagus**: حرشفي ← عمودي معوي من الـ reflux.'] },
+          { k: 'flow', i: ['metaplasia مستمرة', 'dysplasia', 'سرطان'] }
+        ] },
+      { h: 'أسباب إصابة الخلية وآلياتها', en: 'Causes & mechanisms of cell injury', idea: 'نقص الأكسجين أشيع سبب، والميتوكوندريا والغشاء أول الضحايا.',
+        blocks: [
+          { k: 'chips', t: 'الأسباب', i: ['hypoxia (أشيعها؛ أشهرها ischemia)', 'عوامل فيزيائية وكيميائية', 'عدوى', 'مناعة', 'وراثة', 'سوء تغذية', 'شيخوخة'] },
+          { k: 'chips', t: 'الأهداف', i: ['mitochondria (ATP)', 'غشاء الخلية', 'تصنيع البروتين', 'DNA'] },
+          { k: 'chips', t: 'الآليات', i: ['نقص ATP', 'تضرر الميتوكوندريا', 'دخول Ca²⁺', 'reactive oxygen species (ROS)', 'تضرر الأغشية', 'تضرر DNA والبروتينات'] }
+        ] },
+      { h: 'الإصابة القابلة للرجوع', en: 'Reversible injury', idea: 'الخلية بتنتفخ أو بتتجمّع فيها دهون، وإذا راح السبب بترجع طبيعية.',
+        blocks: [
+          { k: 'steps', t: 'Cell swelling (hydropic change): أول علامة', i: [
+            ['نقص ATP', ''], ['وقوف المضخة', 'Na⁺/K⁺'], ['دخول Na وماي', '']] },
+          { k: 'terms', i: [['Fatty change (steatosis)', 'فجوات دهون (triglycerides) بالسيتوبلازم، خصوصاً **الكبد** والقلب']] },
+          { k: 'chips', t: 'أسباب الـ fatty change', i: ['الكحول', 'السكري والسمنة', 'السموم', 'نقص الأكسجين', 'سوء التغذية'] },
+          { k: 'chips', t: 'بالـ EM', i: ['انتفاخ الميتوكوندريا والـ ER', 'blebs بالغشاء', 'تفكك الريبوسومات'] },
+          { k: 'key', b: 'إذا السبب راح، الخلية **بترجع طبيعية**.' }
+        ] }
     ],
     tip: 'الخلايا اللي ما بتنقسم (القلب) بتعمل **hypertrophy** بس. والـ **metaplasia** خطوة ممكن تقود للـ dysplasia.'
   },
   death: {
     sum: 'الإصابة اللي ما بترجع: تغيّرات النواة، أنواع الـ **necrosis** الستة، الفرق بينه وبين الـ **apoptosis**، والترسبات (**calcification** و **amyloid**).',
     sec: [
-      { h: 'Irreversible injury', b: [
-        'علاماتها: عجز الميتوكوندريا عن إنتاج ATP، وتضرر الأغشية (البلازمية والـ lysosomes).',
-        'تحت المجهر: سيتوبلازم **أحمر وردي** (eosinophilic)، وتغيّرات النواة: **pyknosis** (انكماش وتكثّف) ← **karyorrhexis** (تفتّت) ← **karyolysis** (ذوبان واختفاء).',
-        '**Necrosis** = التغيّرات الشكلية بعد موت الخلية بالجسم الحي، وبيرافقها **التهاب**. هضم الخلية بإنزيماتها = autolysis، وبإنزيمات الـ leukocytes = **heterolysis**.'] },
-      { h: 'Patterns of necrosis', b: [
-        '**Coagulative**: شكل الخلية محفوظ بس بدون نواة؛ احتشاء كل الأعضاء الصلبة (القلب، الكلية، الطحال) **إلا الدماغ**.',
-        '**Liquefactive**: النسيج بيتحوّل سائل: احتشاء **الدماغ** والخراجات البكتيرية.',
-        '**Gangrenous**: coagulative بالأطراف (dry)، ومع عدوى وتسييل = **wet gangrene**.',
-        '**Caseous**: أبيض طري زي الجبنة، بالـ **TB** جوّا granuloma.',
-        '**Fat necrosis**: **acute pancreatitis** (lipase) ← بقع طباشيرية (saponification)، وكمان بالثدي بعد الصدمات.',
-        '**Fibrinoid**: بجدار الأوعية بأمراض المناعة (vasculitis) وارتفاع الضغط الخبيث.'],
-        img: ['coag', 'fatnec'] },
-      { h: 'Apoptosis', b: [
-        'موت **مبرمج**: الخلية بتنكمش، الكروماتين بيتكثّف، بتتفتت لـ **apoptotic bodies** والغشاء سليم، والـ **macrophages** بتبلعها **بدون التهاب**.',
-        'فسيولوجي: تشكيل الجنين (بين الأصابع)، الخلايا المناعية الزائدة، فقد الهرمونات (بطانة الرحم). مرضي: تضرر DNA، **ER stress** (بروتينات مطوية غلط)، العدوى الفيروسية، الإشعاع.',
-        'النقص الشديد بالـ ATP بيعمل **necrosis** مش apoptosis.'],
-        tables: [{ th: ['', 'Necrosis', 'Apoptosis'], rows: [['حجم الخلية', 'انتفاخ', 'انكماش'], ['الغشاء', 'بيتمزّق', 'سليم'], ['الالتهاب', 'موجود', 'ما في'], ['النوع', 'دايماً مرضي', 'فسيولوجي أو مرضي']] }] },
-      { h: 'Calcification & amyloid', b: [
-        '**Dystrophic calcification**: بنسيج ميت أو متضرر والكالسيوم **طبيعي**: الصمام الأبهري، الـ atheroma، السل، سرطان الثدي (microcalcifications).',
-        '**Metastatic calcification**: بنسيج **سليم** والكالسيوم **عالي** (hyperparathyroidism، تكسّر العظام، فيتامين D): الرئة والكلية والأوعية.',
-        '**Amyloid**: بروتين مطوي بشكل **β-pleated sheet** بيترسّب خارج الخلايا؛ بالـ **Congo red** أحمر، وبالضوء المستقطب **أخضر تفاحي**. أنواعه: AL (من الـ plasma cells)، AA (التهاب مزمن).'],
-        img: ['amyloid'] }
+      { h: 'الإصابة اللي ما بترجع', en: 'Irreversible injury', idea: 'الميتوكوندريا ما بتقدر تعمل ATP والأغشية بتتضرر، فبتموت الخلية.',
+        blocks: [
+          { k: 'pts', i: ['علاماتها: عجز الميتوكوندريا عن إنتاج ATP، وتضرر الأغشية (البلازمية والـ lysosomes).', 'تحت المجهر: سيتوبلازم **أحمر وردي** (eosinophilic).'] },
+          { k: 'steps', t: 'تغيّرات النواة', i: [
+            ['انكماش وتكثّف', 'pyknosis'], ['تفتّت', 'karyorrhexis'], ['ذوبان واختفاء', 'karyolysis']] },
+          { k: 'terms', i: [
+            ['Necrosis', 'التغيّرات الشكلية بعد موت الخلية بالجسم الحي'],
+            ['autolysis', 'هضم الخلية بإنزيماتها'],
+            ['heterolysis', 'هضمها بإنزيمات الـ leukocytes']] },
+          { k: 'key', b: 'الـ necrosis دايماً بيرافقه **التهاب**.' }
+        ] },
+      { h: 'أنواع النخر', en: 'Patterns of necrosis', img: ['coag', 'fatnec'], idea: 'ستة أنواع، وكل نوع إله أعضاؤه.',
+        blocks: [
+          { k: 'vs', th: ['النوع', 'شكله', 'وين'], rows: [
+            ['Coagulative', 'شكل الخلية محفوظ بس بدون نواة', 'احتشاء الأعضاء الصلبة: القلب، الكلية، الطحال'],
+            ['Liquefactive', 'النسيج بيتحوّل سائل', 'احتشاء **الدماغ** والخراجات البكتيرية'],
+            ['Gangrenous', 'coagulative بالأطراف (dry)', 'مع عدوى وتسييل = wet gangrene'],
+            ['Caseous', 'أبيض طري زي الجبنة', 'الـ TB جوّا granuloma'],
+            ['Fat necrosis', 'بقع طباشيرية (saponification)', 'acute pancreatitis (lipase)، والثدي بعد الصدمات'],
+            ['Fibrinoid', 'بجدار الأوعية', 'أمراض المناعة (vasculitis) وارتفاع الضغط الخبيث']] },
+          { k: 'key', b: 'الـ coagulative بكل الأعضاء الصلبة **إلا الدماغ**.' }
+        ] },
+      { h: 'الموت المبرمج', en: 'Apoptosis', idea: 'موت منظّم ونظيف: الخلية بتنكمش وبتنبلع بدون التهاب.',
+        blocks: [
+          { k: 'steps', i: [
+            ['الخلية بتنكمش والكروماتين بيتكثّف', ''],
+            ['بتتفتت لأجسام والغشاء سليم', 'apoptotic bodies'],
+            ['بتنبلع **بدون التهاب**', 'macrophages']] },
+          { k: 'vs', th: ['', 'Necrosis', 'Apoptosis'], rows: [['حجم الخلية', 'انتفاخ', 'انكماش'], ['الغشاء', 'بيتمزّق', 'سليم'], ['الالتهاب', 'موجود', 'ما في'], ['النوع', 'دايماً مرضي', 'فسيولوجي أو مرضي']] },
+          { k: 'chips', t: 'فسيولوجي', i: ['تشكيل الجنين (بين الأصابع)', 'الخلايا المناعية الزائدة', 'فقد الهرمونات (بطانة الرحم)'] },
+          { k: 'chips', t: 'مرضي', i: ['تضرر DNA', 'ER stress (بروتينات مطوية غلط)', 'العدوى الفيروسية', 'الإشعاع'] },
+          { k: 'key', b: 'النقص الشديد بالـ ATP بيعمل **necrosis** مش apoptosis.' }
+        ] },
+      { h: 'التكلّس والأميلويد', en: 'Calcification & amyloid', img: ['amyloid'], idea: 'نوعين تكلّس حسب حالة النسيج والكالسيوم، والأميلويد بروتين مطوي غلط.',
+        blocks: [
+          { k: 'vs', th: ['', 'Dystrophic', 'Metastatic'], rows: [
+            ['النسيج', 'ميت أو متضرر', '**سليم**'],
+            ['الكالسيوم', '**طبيعي**', '**عالي**'],
+            ['أسباب أو أمثلة', 'الصمام الأبهري، الـ atheroma، السل، سرطان الثدي (microcalcifications)', 'hyperparathyroidism، تكسّر العظام، فيتامين D'],
+            ['وين', '—', 'الرئة والكلية والأوعية']] },
+          { k: 'terms', i: [['Amyloid', 'بروتين مطوي بشكل β-pleated sheet بيترسّب خارج الخلايا']] },
+          { k: 'key', b: 'الأميلويد بالـ **Congo red** أحمر، وبالضوء المستقطب **أخضر تفاحي**.' },
+          { k: 'terms', t: 'أنواعه', i: [['AL', 'من الـ plasma cells'], ['AA', 'التهاب مزمن']] }
+        ] }
     ],
     tip: 'الدماغ = **liquefactive**، السل = **caseous**، البنكرياس = **fat**، الأوعية = **fibrinoid**، والباقي **coagulative**.'
   },
   acute: {
     sum: 'تعريف الالتهاب وأسبابه، العلامات الخمس، التغيّرات الوعائية (**vasodilation** و **permeability**)، الفرق بين **exudate** و **transudate**، تجنيد الخلايا البيضا، والـ **phagocytosis**.',
     sec: [
-      { h: 'Definition, causes & cardinal signs', b: [
-        'الالتهاب = **protective response** بيجيب خلايا وجزيئات الدفاع لمكان الإصابة ليتخلص من السبب والخلايا الميتة ويبدأ الإصلاح. أسبابه: عدوى، نخر، أجسام غريبة، مناعة (مش الضغط).',
-        'نوعين: **acute** (سريع، دقائق لأيام، neutrophils، سائل) و **chronic** (طويل، lymphocytes وmacrophages، تليّف).',
-        'العلامات: **Rubor** (احمرار) و **Calor** (حرارة) من توسّع الأوعية، **Tumor** (انتفاخ) من الـ exudate، **Dolor** (ألم) من bradykinin وPGE2، و **Functio laesa** (فقد الوظيفة).',
-        'الـ **5 Rs**: Recognition ← Recruitment ← Removal ← Regulation ← Resolution (repair).'] },
-      { h: 'Vascular events', b: [
-        'بالبداية **vasoconstriction** قصير، بعده **vasodilation** للشرينات (histamine, NO) ← احمرار وحرارة.',
-        '**Increased permeability**: انقباض خلايا البطانة (histamine، فوري وقصير) أو أذيتها المباشرة ← بروتين وسائل بيطلع ← **exudate** ← انتفاخ.',
-        'فقد السائل بيركّز الدم ← **stasis** ← الـ leukocytes بتتجه للأطراف (margination).',
-        'الـ **lymph flow** بيزيد وبيصرّف السائل والخلايا؛ ممكن يصير **lymphangitis** و **lymphadenitis**.'],
-        tables: [{ th: ['', 'Transudate', 'Exudate'], rows: [['السبب', 'ضغط هيدروستاتيكي ↑ أو أسموزي ↓', 'نفاذية ↑ (التهاب)'], ['البروتين', 'قليل', 'عالي'], ['الثقل النوعي', '< 1.012', '> 1.020'], ['الخلايا', 'قليلة', 'كثيرة']] }] },
-      { h: 'Leukocyte recruitment', b: [
-        '**Margination & rolling** بالـ **selectins** ← **firm adhesion** بالـ **integrins** (اللي بيفعّلها TNF وIL-1 والـ chemokines) ← **transmigration (diapedesis)** من بين خلايا البطانة بالـ venules ← **chemotaxis** باتجاه C5a، IL-8، LTB4، ومنتجات البكتيريا.',
-        'الـ **neutrophils** أول 6–24 ساعة، بعدها الـ **monocytes/macrophages** خلال 24–48 ساعة.'],
-        img: ['appendix'] },
-      { h: 'Phagocytosis & killing', b: [
-        '3 خطوات: **recognition & attachment** (بمساعدة الـ opsonins: IgG وC3b) ← **engulfment** (phagosome بيندمج مع lysosome) ← **killing & degradation**.',
-        'القتل بالـ **reactive oxygen species**: إنزيم **NADPH oxidase** بيعمل superoxide (O₂⁻)، وبعدين الـ MPO بيعمل hypochlorite؛ كمان NO وإنزيمات الـ lysosomes.',
-        'نقص الـ NADPH oxidase = **chronic granulomatous disease**: البلع شغّال بس القتل لا.'] }
+      { h: 'التعريف والأسباب والعلامات', en: 'Definition, causes & cardinal signs', idea: 'الالتهاب استجابة دفاعية بتجيب خلايا الدفاع لمكان الإصابة لتنظّف وتبدأ الإصلاح.',
+        blocks: [
+          { k: 'pts', i: ['الالتهاب = **protective response**: بيجيب خلايا وجزيئات الدفاع، بيتخلص من السبب والخلايا الميتة، وبيبدأ الإصلاح.'] },
+          { k: 'chips', t: 'أسبابه', i: ['عدوى', 'نخر', 'أجسام غريبة', 'مناعة', 'مش الضغط'] },
+          { k: 'vs', th: ['', 'acute', 'chronic'], rows: [['المدة', 'سريع، دقائق لأيام', 'طويل'], ['الخلايا', 'neutrophils', 'lymphocytes و macrophages'], ['الشكل', 'سائل', 'تليّف']] },
+          { k: 'terms', t: 'العلامات', i: [
+            ['Rubor', 'احمرار، من توسّع الأوعية'], ['Calor', 'حرارة، من توسّع الأوعية'],
+            ['Tumor', 'انتفاخ، من الـ exudate'], ['Dolor', 'ألم، من bradykinin و PGE2'], ['Functio laesa', 'فقد الوظيفة']] },
+          { k: 'flow', t: 'الـ 5 Rs', i: ['Recognition', 'Recruitment', 'Removal', 'Regulation', 'Resolution (repair)'] }
+        ] },
+      { h: 'التغيّرات الوعائية', en: 'Vascular events', idea: 'الأوعية بتتوسّع وبتصير نفّاذة، فبيطلع سائل غني بالبروتين.',
+        blocks: [
+          { k: 'steps', i: [
+            ['انقباض قصير بالبداية', 'vasoconstriction'],
+            ['توسّع الشرينات ← احمرار وحرارة', 'vasodilation · histamine, NO'],
+            ['بروتين وسائل بيطلع ← انتفاخ', 'Increased permeability · exudate'],
+            ['الدم بيتركّز وبيبطأ', 'stasis'],
+            ['الـ leukocytes بتتجه للأطراف', 'margination']] },
+          { k: 'terms', t: 'ليش بتزيد النفاذية', i: [['انقباض خلايا البطانة', 'histamine؛ فوري وقصير'], ['أذية البطانة المباشرة', '—']] },
+          { k: 'vs', th: ['', 'Transudate', 'Exudate'], rows: [['السبب', 'ضغط هيدروستاتيكي ↑ أو أسموزي ↓', 'نفاذية ↑ (التهاب)'], ['البروتين', 'قليل', 'عالي'], ['الثقل النوعي', '< 1.012', '> 1.020'], ['الخلايا', 'قليلة', 'كثيرة']] },
+          { k: 'pts', i: ['الـ **lymph flow** بيزيد وبيصرّف السائل والخلايا؛ ممكن يصير **lymphangitis** و **lymphadenitis**.'] }
+        ] },
+      { h: 'تجنيد الخلايا البيضا', en: 'Leukocyte recruitment', img: ['appendix'], idea: 'الخلية البيضا بتتدحرج، بتلتصق، بتعبر الجدار، وبتلحق الإشارة.',
+        blocks: [
+          { k: 'steps', i: [
+            ['تتدحرج على البطانة', 'Margination & rolling · selectins'],
+            ['تلتصق بقوة', 'firm adhesion · integrins'],
+            ['تعبر من بين خلايا البطانة بالـ venules', 'transmigration (diapedesis)'],
+            ['تلحق الإشارة الكيميائية', 'chemotaxis']] },
+          { k: 'chips', t: 'مين بيفعّل الـ integrins', i: ['TNF', 'IL-1', 'chemokines'] },
+          { k: 'chips', t: 'جواذب الـ chemotaxis', i: ['C5a', 'IL-8', 'LTB4', 'منتجات البكتيريا'] },
+          { k: 'key', b: 'الـ **neutrophils** أول 6–24 ساعة، بعدها الـ **monocytes/macrophages** خلال 24–48 ساعة.' }
+        ] },
+      { h: 'البلعمة والقتل', en: 'Phagocytosis & killing', idea: 'تعرّف، بلع، وقتل بالجذور الحرة.',
+        blocks: [
+          { k: 'steps', t: '3 خطوات', i: [
+            ['التعرّف والالتصاق بمساعدة الـ opsonins: IgG و C3b', 'recognition & attachment'],
+            ['البلع: الـ phagosome بيندمج مع lysosome', 'engulfment'],
+            ['القتل والهضم', 'killing & degradation']] },
+          { k: 'flow', t: 'القتل بالـ reactive oxygen species', i: ['NADPH oxidase', 'superoxide (O₂⁻)', 'MPO', 'hypochlorite'] },
+          { k: 'pts', i: ['كمان NO وإنزيمات الـ lysosomes.'] },
+          { k: 'key', b: 'نقص الـ NADPH oxidase = **chronic granulomatous disease**: البلع شغّال بس القتل لا.' }
+        ] }
     ],
     tip: 'ترتيب التجنيد: **R**oll (selectins) ← **A**dhere (integrins) ← **M**igrate ← **C**hemotaxis. والـ neutrophil أول خلية.'
   },
   chronic: {
     sum: 'الوسائط الكيميائية للالتهاب، الأشكال الشكلية (serous, fibrinous, suppurative, ulcer)، نتائج الالتهاب الحاد، الالتهاب المزمن والـ **granuloma**، والتأثيرات الجهازية.',
     sec: [
-      { h: 'Chemical mediators', b: [
-        'مصدرها الخلايا (mast cells، macrophages، الصفائح) أو البلازما (complement، kinins، التخثر). **عمرها قصير** فالالتهاب بيخف لما السبب يروح.',
-        '**Histamine** (mast cells): توسّع ونفاذية فورية. **Prostaglandins**: توسّع، ألم، حرارة. **Leukotrienes**: LTB4 جاذب، والباقي تقلّص قصبات ونفاذية.',
-        '**Cytokines**: **TNF** و **IL-1** (تفعيل البطانة، حرارة)، **IL-6** (acute phase)، و **chemokines** مثل IL-8 (جذب).',
-        '**Bradykinin**: ألم ونفاذية. **Complement**: C3a/C5a (هستامين)، C5a (جذب)، C3b (opsonin)، MAC (قتل). **NO**: توسّع أوعية.'] },
-      { h: 'Morphologic patterns & outcomes', b: [
-        '**Serous**: سائل خفيف (فقاعات الحروق). **Fibrinous**: فيبرين على الأغشية (التهاب التامور "bread and butter"). **Suppurative/purulent**: صديد (neutrophils ميتة)، والمحصور = **abscess**. **Ulcer**: فقد للطلائية. **Catarrhal**: مخاط (الرشح).',
-        'النتائج: **complete resolution** (الأفضل، لما الإصابة خفيفة والنسيج بيتجدد)، **healing by fibrosis** (تخريب كبير أو نسيج ما بيتجدد)، أو تحوّل لـ **chronic inflammation**.',
-        'الـ resolution بدها: إزالة السبب، تنظيف البقايا، رجوع النفاذية، تصريف اللمف، والتجدد.'],
-        img: ['abscess'] },
-      { h: 'Chronic inflammation & granuloma', b: [
-        'متى؟ عدوى مستمرة (TB، فيروسات)، تعرّض طويل (سيليكا)، أمراض مناعة ذاتية.',
-        'شكله: **lymphocytes, macrophages, plasma cells** + تخريب أنسجة + إصلاح (**angiogenesis** و **fibrosis**).',
-        'الـ **macrophage** هو النجم: **M1** (IFN-γ) بيقتل، **M2** (IL-4/IL-13) بيصلّح ويعمل تليّف.',
-        '**Granulomatous inflammation**: تجمّع **epithelioid macrophages** وحواليها lymphocytes، وأحياناً **giant cells**: Langhans (أنوية حدوة حصان، بالسل) أو foreign body. أمثلة: **TB** (مع caseation)، sarcoidosis، خيوط الجراحة.'],
-        img: ['langhans'] },
-      { h: 'Systemic effects', b: [
-        '**Fever**: IL-1 وTNF ← PGE2 بالهايبوثالامس (1–4 درجات).',
-        '**Acute-phase proteins** من الكبد (IL-6): **CRP**، fibrinogen (بيرفع الـ ESR)، serum amyloid A.',
-        '**Leukocytosis** (neutrophilia بالبكتيريا، lymphocytosis بالفيروسات، eosinophilia بالحساسية والطفيليات).',
-        'بالحالات الشديدة: **sepsis** وصدمة؛ وبالمزمن: **cachexia** (هزال بسبب TNF).'] }
+      { h: 'الوسائط الكيميائية', en: 'Chemical mediators', idea: 'وسائط عمرها قصير من الخلايا أو البلازما، فالالتهاب بيخف لما يروح السبب.',
+        blocks: [
+          { k: 'pts', i: ['مصدرها الخلايا (mast cells، macrophages، الصفائح) أو البلازما (complement، kinins، التخثر).', '**عمرها قصير**، فالالتهاب بيخف لما السبب يروح.'] },
+          { k: 'vs', th: ['الوسيط', 'شو بيعمل'], rows: [
+            ['Histamine (mast cells)', 'توسّع ونفاذية فورية'],
+            ['Prostaglandins', 'توسّع، ألم، حرارة'],
+            ['Leukotrienes', 'LTB4 جاذب؛ والباقي تقلّص قصبات ونفاذية'],
+            ['TNF و IL-1', 'تفعيل البطانة، حرارة'],
+            ['IL-6', 'acute phase'],
+            ['chemokines مثل IL-8', 'جذب'],
+            ['Bradykinin', 'ألم ونفاذية'],
+            ['NO', 'توسّع أوعية']] },
+          { k: 'terms', t: 'Complement', i: [['C3a/C5a', 'هستامين'], ['C5a', 'جذب'], ['C3b', 'opsonin'], ['MAC', 'قتل']] },
+          { k: 'chips', t: 'Cytokines', i: ['TNF', 'IL-1', 'IL-6', 'chemokines'] }
+        ] },
+      { h: 'أشكال الالتهاب ونتائجه', en: 'Morphologic patterns & outcomes', img: ['abscess'], idea: 'شكل الالتهاب بيعتمد على شو بيطلع، ونهايته يا شفاء يا تليّف يا مزمن.',
+        blocks: [
+          { k: 'terms', i: [
+            ['Serous', 'سائل خفيف؛ فقاعات الحروق'],
+            ['Fibrinous', 'فيبرين على الأغشية؛ التهاب التامور "bread and butter"'],
+            ['Suppurative/purulent', 'صديد (neutrophils ميتة)؛ المحصور = abscess'],
+            ['Ulcer', 'فقد للطلائية'],
+            ['Catarrhal', 'مخاط؛ الرشح']] },
+          { k: 'vs', t: 'النتائج', th: ['النتيجة', 'متى'], rows: [
+            ['complete resolution', 'الأفضل؛ الإصابة خفيفة والنسيج بيتجدد'],
+            ['healing by fibrosis', 'تخريب كبير أو نسيج ما بيتجدد'],
+            ['chronic inflammation', 'السبب ما راح']] },
+          { k: 'chips', t: 'الـ resolution بدها', i: ['إزالة السبب', 'تنظيف البقايا', 'رجوع النفاذية', 'تصريف اللمف', 'التجدد'] }
+        ] },
+      { h: 'الالتهاب المزمن والحبيبوم', en: 'Chronic inflammation & granuloma', img: ['langhans'], idea: 'التهاب طويل فيه تخريب وإصلاح مع بعض، والـ macrophage هو النجم.',
+        blocks: [
+          { k: 'chips', t: 'متى بيصير', i: ['عدوى مستمرة (TB، فيروسات)', 'تعرّض طويل (سيليكا)', 'أمراض مناعة ذاتية'] },
+          { k: 'pts', i: ['شكله: **lymphocytes, macrophages, plasma cells** + تخريب أنسجة + إصلاح (**angiogenesis** و **fibrosis**).'] },
+          { k: 'vs', t: 'الـ macrophage', th: ['', 'بيتفعّل بـ', 'شو بيعمل'], rows: [['M1', 'IFN-γ', 'بيقتل'], ['M2', 'IL-4/IL-13', 'بيصلّح وبيعمل تليّف']] },
+          { k: 'key', b: '**Granulomatous inflammation**: تجمّع **epithelioid macrophages** وحواليها lymphocytes، وأحياناً **giant cells**.' },
+          { k: 'terms', t: 'الـ giant cells', i: [['Langhans', 'أنوية حدوة حصان؛ بالسل'], ['foreign body', 'حول جسم غريب']] },
+          { k: 'chips', t: 'أمثلة', i: ['TB (مع caseation)', 'sarcoidosis', 'خيوط الجراحة'] }
+        ] },
+      { h: 'التأثيرات الجهازية', en: 'Systemic effects', idea: 'الالتهاب بيأثر على كل الجسم: حرارة، بروتينات من الكبد، وكريات بيضا.',
+        blocks: [
+          { k: 'flow', t: 'Fever: 1–4 درجات', i: ['IL-1 و TNF', 'PGE2', 'الهايبوثالامس'] },
+          { k: 'chips', t: 'Acute-phase proteins من الكبد (IL-6)', i: ['CRP', 'fibrinogen (بيرفع الـ ESR)', 'serum amyloid A'] },
+          { k: 'vs', t: 'Leukocytosis', th: ['النوع', 'السبب'], rows: [['neutrophilia', 'البكتيريا'], ['lymphocytosis', 'الفيروسات'], ['eosinophilia', 'الحساسية والطفيليات']] },
+          { k: 'key', b: 'بالحالات الشديدة **sepsis** وصدمة؛ وبالمزمن **cachexia** (هزال بسبب TNF).' }
+        ] }
     ],
     tip: 'الـ granuloma = macrophages مفعّلة (**epithelioid**) ± giant cells. السل = granuloma + **caseous necrosis**.'
   },
   fluid: {
     sum: 'توازن السوائل: **edema** وأسبابها الأربعة، **hyperemia** مقابل **congestion** (الرئة والكبد)، وأنواع النزيف (**petechiae, purpura, ecchymoses, hematoma**).',
     sec: [
-      { h: 'Edema', b: [
-        '**Edema** = سائل زائد بالمسافات بين الخلايا؛ بالتجاويف: **hydrothorax**, **hydropericardium**, **ascites**؛ والعامة الشديدة = **anasarca**.',
-        'الأسباب: (1) **↑ hydrostatic pressure**: فشل القلب، DVT. (2) **↓ plasma oncotic pressure**: **nephrotic syndrome**، تشمّع الكبد، سوء التغذية. (3) **Lymphatic obstruction**: فيلاريا (**elephantiasis**)، سرطان الثدي (**peau d\'orange**)، بعد الجراحة والإشعاع. (4) **Na⁺ retention** و (5) **inflammation** (exudate).',
-        'الوذمة تحت الجلد: **dependent** (بالرجلين مع الجاذبية بفشل القلب)، و **pitting** (الإصبع بيترك حفرة). حوالين العينين = كلوي.',
-        '**Pulmonary edema** (فشل القلب الأيسر): رئة ثقيلة وزبد. **Cerebral edema**: انتفاخ، **أخاديد ضيقة وتلافيف مسطحة**، وخطره **herniation**.',
-        'بالالتهاب الوذمة مفيدة: بتخفّف السموم وبتجيب أجسام مضادة وخلايا بيضا.'],
-        img: ['pitting'] },
-      { h: 'Hyperemia & congestion', b: [
-        '**Hyperemia** = عملية **نشطة** (توسّع الشرينات): أحمر فاتح وحرارة: التمرين، الالتهاب (مثل conjunctivitis).',
-        '**Congestion** = عملية **سلبية** (تصريف الوريد ضعيف): لون مزرق (cyanosis)؛ موضعية (انسداد وريد) أو عامة (فشل القلب).',
-        '**Pulmonary congestion** المزمنة: جدران سميكة وحويصلات فيها **heart failure cells** (macrophages مليانة hemosiderin).',
-        '**Hepatic congestion** المزمنة (فشل القلب الأيمن): **nutmeg liver**: مراكز الفصيصات حمرا محتقنة وأحياناً نخر، والأطراف فاتحة.'],
-        img: ['nutmeg'] },
-      { h: 'Hemorrhage', b: [
-        'خروج الدم من الأوعية. **Hematoma** = تجمّع دم بالنسيج.',
-        '**Petechiae** 1–2 ملم (مشاكل **الصفائح** أو البطانة)، **Purpura** ≥ 3 ملم، **Ecchymoses** > 1–2 سم (كدمات، لونها بيتغيّر من أحمر لأزرق لأخضر لبني مع تكسّر الهيموجلوبين).',
-        'بالتجاويف: **hemothorax**, **hemopericardium**, **hemoperitoneum**, **hemarthrosis** (المفاصل، بمشاكل **عوامل التخثر** مثل الهيموفيليا).',
-        'الأهمية بتعتمد على الكمية والسرعة والمكان: كمية قليلة **داخل الجمجمة** ممكن تقتل.'],
-        img: ['petechiae', 'ecchymosis'] }
+      { h: 'الوذمة', en: 'Edema', img: ['pitting'], idea: 'سائل زائد بين الخلايا، وسببه يا ضغط زايد، يا بروتين ناقص، يا تصريف مسدود.',
+        blocks: [
+          { k: 'terms', i: [
+            ['Edema', 'سائل زائد بالمسافات بين الخلايا'],
+            ['hydrothorax', 'بالصدر'], ['hydropericardium', 'بالتامور'], ['ascites', 'بالبطن'],
+            ['anasarca', 'وذمة عامة شديدة']] },
+          { k: 'vs', t: 'الأسباب', th: ['السبب', 'أمثلة'], rows: [
+            ['(1) ↑ hydrostatic pressure', 'فشل القلب، DVT'],
+            ['(2) ↓ plasma oncotic pressure', 'nephrotic syndrome، تشمّع الكبد، سوء التغذية'],
+            ['(3) Lymphatic obstruction', "فيلاريا (elephantiasis)، سرطان الثدي (peau d'orange)، بعد الجراحة والإشعاع"],
+            ['(4) Na⁺ retention', '—'],
+            ['(5) inflammation', 'exudate']] },
+          { k: 'terms', t: 'تحت الجلد', i: [
+            ['dependent', 'بالرجلين مع الجاذبية؛ فشل القلب'],
+            ['pitting', 'الإصبع بيترك حفرة'],
+            ['حوالين العينين', 'كلوي']] },
+          { k: 'terms', t: 'بالأعضاء', i: [
+            ['Pulmonary edema', 'فشل القلب الأيسر؛ رئة ثقيلة وزبد'],
+            ['Cerebral edema', 'انتفاخ، أخاديد ضيقة وتلافيف مسطحة']] },
+          { k: 'key', b: 'خطر الـ cerebral edema هو الـ **herniation**.' },
+          { k: 'pts', i: ['بالالتهاب الوذمة **مفيدة**: بتخفّف السموم وبتجيب أجسام مضادة وخلايا بيضا.'] }
+        ] },
+      { h: 'الاحتقان النشط والسلبي', en: 'Hyperemia & congestion', img: ['nutmeg'], idea: 'الـ hyperemia دم داخل زيادة، والـ congestion دم ما عم يطلع.',
+        blocks: [
+          { k: 'vs', th: ['', 'Hyperemia', 'Congestion'], rows: [
+            ['العملية', '**نشطة**: توسّع الشرينات', '**سلبية**: تصريف الوريد ضعيف'],
+            ['اللون', 'أحمر فاتح وحرارة', 'مزرق (cyanosis)'],
+            ['أمثلة', 'التمرين، الالتهاب مثل conjunctivitis', 'موضعية: انسداد وريد؛ عامة: فشل القلب']] },
+          { k: 'terms', t: 'الاحتقان المزمن', i: [
+            ['Pulmonary congestion', 'جدران سميكة وحويصلات فيها heart failure cells (macrophages مليانة hemosiderin)'],
+            ['Hepatic congestion', 'فشل القلب الأيمن ← nutmeg liver']] },
+          { k: 'key', b: 'الـ **nutmeg liver**: مراكز الفصيصات حمرا محتقنة وأحياناً نخر، والأطراف فاتحة.' }
+        ] },
+      { h: 'النزيف', en: 'Hemorrhage', img: ['petechiae', 'ecchymosis'], idea: 'حجم البقعة بيدلّ على السبب، والمكان أهم من الكمية.',
+        blocks: [
+          { k: 'pts', i: ['النزيف = خروج الدم من الأوعية. **Hematoma** = تجمّع دم بالنسيج.'] },
+          { k: 'vs', th: ['النوع', 'الحجم', 'ملاحظة'], rows: [
+            ['Petechiae', '1–2 ملم', 'مشاكل **الصفائح** أو البطانة'],
+            ['Purpura', '≥ 3 ملم', '—'],
+            ['Ecchymoses', '> 1–2 سم', 'كدمات؛ اللون بيتغيّر أحمر ← أزرق ← أخضر ← بني']] },
+          { k: 'chips', t: 'بالتجاويف', i: ['hemothorax', 'hemopericardium', 'hemoperitoneum', 'hemarthrosis'] },
+          { k: 'pts', i: ['الـ **hemarthrosis** بالمفاصل بمشاكل **عوامل التخثر**، مثل الهيموفيليا.', 'لون الكدمة بيتغيّر مع تكسّر الهيموجلوبين.'] },
+          { k: 'key', b: 'الأهمية بتعتمد على الكمية والسرعة والمكان: كمية قليلة **داخل الجمجمة** ممكن تقتل.' }
+        ] }
     ],
     tip: 'النزيف السطحي (petechiae) = **صفائح**. النزيف العميق (المفاصل) = **عوامل التخثر**.'
   },
   thrombo: {
     sum: 'الإرقاء الطبيعي، **Virchow triad**، شكل الخثرات ومصيرها، أنواع الـ **embolism**، الـ **infarction** الأحمر والأبيض، والـ **shock** بأنواعه ومراحله.',
     sec: [
-      { h: 'Hemostasis & thrombosis', b: [
-        'بعد أذية الوعاء: **vasoconstriction** (endothelin) ← **primary hemostasis**: التصاق الصفائح بالكولاجين عن طريق **vWF** (GPIb)، وتجمّعها بالفيبرينوجين على **GPIIb/IIIa** ← **secondary hemostasis**: tissue factor والثرومبين ← **fibrin** بيثبّت السدادة ← انحلال (plasmin).',
-        '**Thrombosis** = تكوّن خثرة داخل وعاء بالجسم الحي. **Virchow triad**: **endothelial injury** (الأهم بالقلب والشرايين)، **abnormal flow** (**stasis** = بطء/وقوف، بالأوردة؛ أو turbulence)، و **hypercoagulability** (حمل، حبوب منع الحمل، سرطان، طفرة Factor V Leiden، جراحة).',
-        'الخثرات الشريانية والقلبية فيها **lines of Zahn** (طبقات بالتناوب) ← تكوّنت والدم ماشي. **Postmortem clots** جيلاتينية بلون "chicken fat" وما فيها خطوط.',
-        'المصير: **propagation**، **embolization**، **dissolution**، **organization & recanalization**. الوريدية (**DVT**) أشيعها بالأوردة العميقة بالرجل؛ والقلبية بعد الـ MI (أذية بطانة + حركة غير طبيعية).',
-        '**DIC**: تخثرات دقيقة منتشرة بتستهلك الصفائح والعوامل ← نزيف.'],
-        img: ['zahn', 'organize'] },
-      { h: 'Embolism', b: [
-        '**Embolus** = كتلة متحركة بالدم (99% خثرة).',
-        '**Pulmonary thromboembolism**: من **DVT** غالباً. الكبيرة (**saddle embolus**) ← موت مفاجئ بـ **acute right heart failure**. الصغيرة المتكررة ← **pulmonary hypertension**. الـ **paradoxical** بتعبر لليسار من ثقب بالقلب.',
-        '**Systemic thromboembolism**: 80% من خثرات **القلب الأيسر** (بعد MI، الرجفان الأذيني) ← الرجلين والدماغ.',
-        '**Fat embolism**: بعد **كسور العظام الطويلة** بـ 1–3 أيام: ضيق نفس، أعراض عصبية، **petechiae**، وفقر دم.',
-        '**Air embolism** و **decompression sickness** (فقاعات **nitrogen** بالغوص). **Amniotic fluid embolism**: وقت الولادة، **خلايا حرشفية جنينية** بشعيرات الرئة.'] },
-      { h: 'Infarction', b: [
-        '**Infarct** = منطقة نخر من نقص التروية (غالباً خثرة أو embolus شرياني).',
-        '**White (pale)**: أعضاء صلبة بشريان نهائي (**الكلية، القلب، الطحال**). **Red (hemorrhagic)**: انسداد وريدي، أنسجة رخوة، دورة دموية مزدوجة (**الرئة، الأمعاء**)، أو رجوع الدم.',
-        'شكله إسفيني (wedge) والقمة باتجاه الانسداد. تحت المجهر **coagulative necrosis** إلا **الدماغ = liquefactive**. الـ **septic infarct** بيصير خراج.',
-        'العوامل: نوع التروية، سرعة الانسداد، **حساسية النسيج** (الأعصاب 3–4 دقائق، القلب 20–30 دقيقة، والـ fibroblasts ساعات)، ومستوى الأكسجين.'] },
-      { h: 'Shock', b: [
-        '**Shock** = نقص تروية عام ← نقص أكسجين الخلايا ← فشل الأعضاء. الأعراض: **نبض سريع وضغط واطي**، جلد بارد (إلا بالبداية بالـ septic).',
-        'الأنواع: **cardiogenic** (فشل الضخ، MI)، **hypovolemic** (فقد السوائل أو الدم)، **septic/distributive** (توسّع أوعية من الالتهاب الجهازي، أشيع سببه **البكتيريا**)، **neurogenic**، **anaphylactic**.',
-        'المراحل: **non-progressive** (تعويض: tachycardia، تضيّق الأوعية، الكلية بتحافظ على السوائل) ← **progressive** (لاكتيك أسيد، acidosis) ← **irreversible** (موت الخلايا، فشل الأعضاء).'] }
+      { h: 'الإرقاء والتخثّر', en: 'Hemostasis & thrombosis', img: ['zahn', 'organize'], idea: 'الإرقاء بيسكّر الجرح، والخثرة هي نفس العملية بالمكان الغلط.',
+        blocks: [
+          { k: 'steps', t: 'بعد أذية الوعاء', i: [
+            ['انقباض الوعاء', 'vasoconstriction · endothelin'],
+            ['الصفائح بتلتصق بالكولاجين عبر vWF وبتتجمّع بالفيبرينوجين', 'primary · GPIb, GPIIb/IIIa'],
+            ['التخثر بالـ tissue factor والثرومبين', 'secondary hemostasis'],
+            ['الفيبرين بيثبّت السدادة', 'fibrin'],
+            ['انحلال', 'plasmin']] },
+          { k: 'terms', t: 'Thrombosis = خثرة داخل وعاء بالجسم الحي · Virchow triad', i: [
+            ['endothelial injury', 'الأهم بالقلب والشرايين'],
+            ['abnormal flow', 'stasis = بطء أو وقوف، بالأوردة؛ أو turbulence'],
+            ['hypercoagulability', 'حمل، حبوب منع الحمل، سرطان، طفرة Factor V Leiden، جراحة']] },
+          { k: 'vs', th: ['', 'خثرة بالجسم الحي', 'Postmortem clots'], rows: [['الشكل', 'lines of Zahn: طبقات بالتناوب', 'جيلاتينية بلون "chicken fat"'], ['المعنى', 'تكوّنت والدم ماشي', 'ما فيها خطوط']] },
+          { k: 'chips', t: 'مصير الخثرة', i: ['propagation', 'embolization', 'dissolution', 'organization & recanalization'] },
+          { k: 'pts', i: ['الوريدية (**DVT**) أشيعها بالأوردة العميقة بالرجل.', 'القلبية بعد الـ MI: أذية بطانة + حركة غير طبيعية.'] },
+          { k: 'key', b: '**DIC**: تخثرات دقيقة منتشرة بتستهلك الصفائح والعوامل ← **نزيف**.' }
+        ] },
+      { h: 'الانصمام', en: 'Embolism', idea: 'كتلة متحركة بالدم، وغالباً خثرة طايرة.',
+        blocks: [
+          { k: 'pts', i: ['**Embolus** = كتلة متحركة بالدم؛ 99% خثرة.'] },
+          { k: 'terms', t: 'Pulmonary thromboembolism: من DVT غالباً', i: [
+            ['saddle embolus', 'الكبيرة؛ موت مفاجئ بـ acute right heart failure'],
+            ['الصغيرة المتكررة', 'pulmonary hypertension'],
+            ['paradoxical', 'بتعبر لليسار من ثقب بالقلب']] },
+          { k: 'pts', i: ['**Systemic thromboembolism**: 80% من خثرات **القلب الأيسر** (بعد MI، الرجفان الأذيني) ← الرجلين والدماغ.'] },
+          { k: 'vs', t: 'أنواع غير الخثرة', th: ['النوع', 'متى وشو'], rows: [
+            ['Fat embolism', 'بعد **كسور العظام الطويلة** بـ 1–3 أيام: ضيق نفس، أعراض عصبية، petechiae، فقر دم'],
+            ['Air embolism', 'هواء بالدم'],
+            ['decompression sickness', 'فقاعات **nitrogen** بالغوص'],
+            ['Amniotic fluid embolism', 'وقت الولادة؛ **خلايا حرشفية جنينية** بشعيرات الرئة']] }
+        ] },
+      { h: 'الاحتشاء', en: 'Infarction', idea: 'منطقة ميتة من نقص التروية؛ لونها بيعتمد على نوع العضو.',
+        blocks: [
+          { k: 'pts', i: ['**Infarct** = منطقة نخر من نقص التروية، غالباً خثرة أو embolus شرياني.'] },
+          { k: 'vs', th: ['', 'White (pale)', 'Red (hemorrhagic)'], rows: [
+            ['متى', 'أعضاء صلبة بشريان نهائي', 'انسداد وريدي، أنسجة رخوة، دورة دموية مزدوجة، أو رجوع الدم'],
+            ['أمثلة', '**الكلية، القلب، الطحال**', '**الرئة، الأمعاء**']] },
+          { k: 'pts', i: ['شكله إسفيني (wedge) والقمة باتجاه الانسداد.', 'الـ **septic infarct** بيصير خراج.'] },
+          { k: 'key', b: 'تحت المجهر **coagulative necrosis**، إلا **الدماغ = liquefactive**.' },
+          { k: 'vs', t: 'حساسية النسيج', th: ['النسيج', 'بيتحمل'], rows: [['الأعصاب', '3–4 دقائق'], ['القلب', '20–30 دقيقة'], ['الـ fibroblasts', 'ساعات']] },
+          { k: 'chips', t: 'عوامل ثانية', i: ['نوع التروية', 'سرعة الانسداد', 'مستوى الأكسجين'] }
+        ] },
+      { h: 'الصدمة', en: 'Shock', idea: 'نقص تروية بكل الجسم، فبتجوع الخلايا للأكسجين وبتفشل الأعضاء.',
+        blocks: [
+          { k: 'flow', i: ['نقص تروية عام', 'نقص أكسجين الخلايا', 'فشل الأعضاء'] },
+          { k: 'pts', i: ['الأعراض: **نبض سريع وضغط واطي**، وجلد بارد (إلا بالبداية بالـ septic).'] },
+          { k: 'terms', t: 'الأنواع', i: [
+            ['cardiogenic', 'فشل الضخ، MI'],
+            ['hypovolemic', 'فقد السوائل أو الدم'],
+            ['septic/distributive', 'توسّع أوعية من الالتهاب الجهازي؛ أشيع سببه **البكتيريا**'],
+            ['neurogenic', '—'], ['anaphylactic', '—']] },
+          { k: 'steps', t: 'المراحل', i: [
+            ['تعويض: tachycardia، تضيّق الأوعية، الكلية بتحافظ على السوائل', 'non-progressive'],
+            ['لاكتيك أسيد و acidosis', 'progressive'],
+            ['موت الخلايا وفشل الأعضاء', 'irreversible']] }
+        ] }
     ],
     tip: 'خثرة الشريان = **أذية البطانة**. خثرة الوريد = **stasis**. والـ embolus الرئوي من **DVT** بالرجل.'
   },
   neo1: {
     sum: 'لغة الأورام: **benign** و **malignant**، قواعد التسمية واستثناءاتها، الـ **differentiation** والـ **anaplasia** والـ **dysplasia**، الغزو، والنقائل وطرقها.',
     sec: [
-      { h: 'Nomenclature', b: [
-        '**Neoplasm** = نمو شاذ غير منسّق مع الأنسجة حواليه، وبيستمر بعد ما يروح السبب. إله **parenchyma** (الخلايا الورمية، بتحدد السلوك) و **stroma** (نسيج ضام وأوعية).',
-        'الحميد: اسم الخلية + **-oma** (adenoma، papilloma، lipoma، leiomyoma). الخبيث الطلائي = **carcinoma** (squamous cell carcinoma، adenocarcinoma)، والخبيث من النسيج الضام = **sarcoma**.',
-        'الاستثناءات: **melanoma، lymphoma، seminoma** خبيثة. **Mixed tumor** (pleomorphic adenoma بالغدة النكفية). **Teratoma** من خلايا germ cell فيها 3 طبقات (الحميد بالمبيض = **dermoid cyst**). **Blastomas** من خلايا جنينية (retinoblastoma، **nephroblastoma** عند الأطفال).',
-        '**Hamartoma** = أنسجة العضو نفسه بترتيب فوضوي (مثل hamartoma الرئة). **Choristoma** = نسيج طبيعي بمكان غلط (بنكرياس بجدار المعدة).'],
-        img: ['teratoma'] },
-      { h: 'Benign vs malignant: differentiation & dysplasia', b: [
-        '**Differentiation** = قديش الخلايا شبه الطبيعية. الحميد متمايز. الخبيث من **well** لـ **poorly differentiated**. **Anaplasia** = فقد التمايز: **pleomorphism**، **hyperchromasia** (DNA كثير)، **N/C ratio عالي**، انقسامات شاذة، خلايا عملاقة.',
-        '**Dysplasia** = نمو غير منظم وفقد الترتيب، خصوصاً بالطلائية. إذا مالية السماكة كلها والغشاء القاعدي سليم = **carcinoma in situ**. مثال: **CIN** بعنق الرحم.',
-        'الـ **SCC** جيد التمايز فيه **keratin pearls**.'],
-        img: ['scc', 'cin3'],
-        tables: [{ th: ['', 'Benign', 'Malignant'], rows: [['التمايز', 'جيد', 'من جيد لمعدوم'], ['النمو', 'بطيء', 'سريع غالباً'], ['الكبسولة', 'موجودة', 'لا، بيغزو'], ['النقائل', 'ما في', 'موجودة']] }] },
-      { h: 'Invasion & metastasis', b: [
-        'الحميد غالباً **encapsulated**. الخبيث بيغزو ويعمل **desmoplasia** (تكاثر النسيج الضام فبيصير قاسي).',
-        '**Metastasis** = أقوى دليل على الخباثة. استثناء: **basal cell carcinoma** نادراً بينتقل رغم إنه غازي موضعياً.',
-        'الطرق: (1) **lymphatic**: أشيع للـ **carcinoma**؛ الـ **sentinel lymph node** أول عقدة. (2) **hematogenous**: أشيع للـ **sarcoma**، والكبد والرئة أكثر أعضاء بتستقبل. (3) **seeding** بالتجاويف (سرطان المبيض بالبريتون، **pseudomyxoma peritonei**).',
-        'سرطان الثدي أكثر ما بينتقل لـ **العظم** (وكمان الرئة والكبد والدماغ).'],
-        img: ['livermets', 'metsites'] }
+      { h: 'التسمية', en: 'Nomenclature', img: ['teratoma'], idea: 'الاسم بيقول من وين الورم وإذا حميد أو خبيث، مع استثناءات لازم تنحفظ.',
+        blocks: [
+          { k: 'terms', i: [
+            ['Neoplasm', 'نمو شاذ غير منسّق مع الأنسجة حواليه، وبيستمر بعد ما يروح السبب'],
+            ['parenchyma', 'الخلايا الورمية؛ بتحدد السلوك'],
+            ['stroma', 'نسيج ضام وأوعية']] },
+          { k: 'vs', th: ['الورم', 'الاسم', 'أمثلة'], rows: [
+            ['حميد', 'اسم الخلية + -oma', 'adenoma، papilloma، lipoma، leiomyoma'],
+            ['خبيث طلائي', 'carcinoma', 'squamous cell carcinoma، adenocarcinoma'],
+            ['خبيث من النسيج الضام', 'sarcoma', '—']] },
+          { k: 'key', b: 'الاستثناءات: **melanoma، lymphoma، seminoma** خبيثة رغم الـ -oma.' },
+          { k: 'terms', t: 'أورام خاصة', i: [
+            ['Mixed tumor', 'pleomorphic adenoma بالغدة النكفية'],
+            ['Teratoma', 'من خلايا germ cell فيها 3 طبقات؛ الحميد بالمبيض = dermoid cyst'],
+            ['Blastomas', 'من خلايا جنينية: retinoblastoma، nephroblastoma عند الأطفال'],
+            ['Hamartoma', 'أنسجة العضو نفسه بترتيب فوضوي، مثل hamartoma الرئة'],
+            ['Choristoma', 'نسيج طبيعي بمكان غلط، مثل بنكرياس بجدار المعدة']] }
+        ] },
+      { h: 'حميد أو خبيث: التمايز وخلل التنسّج', en: 'Benign vs malignant: differentiation & dysplasia', img: ['scc', 'cin3'], idea: 'كل ما الخلايا أبعد عن شكلها الطبيعي، كل ما الورم أخبث.',
+        blocks: [
+          { k: 'pts', i: [
+            '**Differentiation** = قديش الخلايا شبه الطبيعية.',
+            'الحميد متمايز؛ الخبيث من **well** لـ **poorly differentiated**.'] },
+          { k: 'chips', t: 'Anaplasia = فقد التمايز', i: ['pleomorphism', 'hyperchromasia (DNA كثير)', 'N/C ratio عالي', 'انقسامات شاذة', 'خلايا عملاقة'] },
+          { k: 'terms', i: [
+            ['Dysplasia', 'نمو غير منظم وفقد الترتيب، خصوصاً بالطلائية'],
+            ['carcinoma in situ', 'dysplasia مالية السماكة كلها والغشاء القاعدي سليم'],
+            ['CIN', 'مثال بعنق الرحم']] },
+          { k: 'key', b: 'الـ **SCC** جيد التمايز فيه **keratin pearls**.' },
+          { k: 'vs', th: ['', 'Benign', 'Malignant'], rows: [['التمايز', 'جيد', 'من جيد لمعدوم'], ['النمو', 'بطيء', 'سريع غالباً'], ['الكبسولة', 'موجودة', 'لا، بيغزو'], ['النقائل', 'ما في', 'موجودة']] }
+        ] },
+      { h: 'الغزو والنقائل', en: 'Invasion & metastasis', img: ['livermets', 'metsites'], idea: 'النقائل أقوى دليل على الخباثة، ولكل نوع ورم طريقه المفضّل.',
+        blocks: [
+          { k: 'pts', i: [
+            'الحميد غالباً **encapsulated**.',
+            'الخبيث بيغزو وبيعمل **desmoplasia**: تكاثر النسيج الضام فبيصير قاسي.'] },
+          { k: 'key', b: '**Metastasis** = أقوى دليل على الخباثة. استثناء: **basal cell carcinoma** غازي موضعياً بس نادراً بينتقل.' },
+          { k: 'vs', t: 'طرق الانتشار', th: ['الطريق', 'لمين', 'ملاحظة'], rows: [
+            ['(1) lymphatic', 'أشيع للـ **carcinoma**', 'الـ sentinel lymph node أول عقدة'],
+            ['(2) hematogenous', 'أشيع للـ **sarcoma**', 'الكبد والرئة أكثر أعضاء بتستقبل'],
+            ['(3) seeding', 'بالتجاويف', 'سرطان المبيض بالبريتون، pseudomyxoma peritonei']] },
+          { k: 'pts', i: ['سرطان الثدي أكثر ما بينتقل لـ **العظم** (وكمان الرئة والكبد والدماغ).'] }
+        ] }
     ],
     tip: 'Carcinoma ← **لمفاوي**، Sarcoma ← **دموي**. وأي "-oma" خبيث لازم تحفظه: melanoma، lymphoma، seminoma.'
   },
   neo2: {
     sum: 'شو بيسبب السرطان (الجينات، الكيماويات، الإشعاع، الميكروبات)، الوراثة والآفات قبل السرطانية، مناعة الأورام، التأثيرات السريرية، والـ **grading** و **staging** وطرق التشخيص والـ **tumor markers**.',
     sec: [
-      { h: 'Cancer genes & carcinogens', b: [
-        'السبب الأساسي **طفرات جينية**: **oncogenes** (دعسة البنزين: RAS، MYC، HER2) و **tumor suppressor genes** (الفرامل: **p53**، **RB**، BRCA)، وجينات إصلاح الـ DNA والـ apoptosis.',
-        'علامات السرطان: نمو ذاتي، مقاومة إشارات الوقف، **evasion of apoptosis**، **limitless replicative potential** (مش محدود)، **angiogenesis**، **invasion & metastasis**، تغيير الأيض، وتجنّب المناعة.',
-        '**Chemical carcinogens**: initiators بتعمل طفرة (التدخين ← **الرئة**، **aflatoxin** ← الكبد، benzene)، والـ promoters بتحفّز التكاثر.',
-        '**Radiation**: **UV** ← سرطانات الجلد (BCC أشيعها، SCC، melanoma). **Ionizing** ← اللوكيميا والغدة الدرقية.'] },
-      { h: 'Microbes, heredity & tumor markers', b: [
-        '**HPV 16/18** ← عنق الرحم وأورام الفم والحلق. **EBV** ← Burkitt lymphoma والبلعوم الأنفي. **HBV/HCV** ← الكبد. **KSHV (HHV-8)** ← Kaposi sarcoma. **H. pylori** ← سرطان المعدة و MALT lymphoma.',
-        'العوامل: الجغرافيا والبيئة، **العمر** (أهم عامل؛ أغلب السرطانات بعد 55)، الوراثة (**BRCA1/2**، retinoblastoma، MEN، FAP)، وآفات قبل سرطانية (**leukoplakia**، metaplasia، التهاب مزمن).',
-        'سرطان الثدي أشيع سرطان عند النساء بالعالم؛ عوامل خطره: التاريخ العائلي، الهرمونات، الكحول.',
-        '**Tumor markers**: **CEA** (القولون)، **AFP** (الكبد والخصية)، **CA-125** (المبيض)، **PSA** (البروستات)، **hCG** (أورام المشيمة)، **S100** (melanoma).'] },
-      { h: 'Tumor immunity & clinical effects', b: [
-        '**Tumor antigens** بيتعرّفلها **CD8+ T cells**. الدفاع: **CTLs**، **NK cells** (بدون تحسيس مسبق)، macrophages.',
-        'الهروب (**immune evasion**): فقد **MHC I**، **PD-L1**، إفرازات مثبطة (TGF-β). هاد أساس أدوية **checkpoint inhibitors**.',
-        'التأثيرات: الموقع والضغط، الهرمونات، **cachexia** (هزال، TNF)، و **paraneoplastic syndromes**: **hypercalcemia** (PTHrP، SCC)، **SIADH** و **Cushing** (small cell carcinoma)، تخثر (Trousseau).'] },
-      { h: 'Grading, staging & diagnosis', b: [
-        '**Grade** = درجة التمايز تحت المجهر. **Stage (TNM)** = حجم الورم (T)، العقد (N)، النقائل (M)؛ وهو **أهم** للإنذار والعلاج.',
-        'التشخيص: **histology** (biopsy، **frozen section**)، **cytology** (**FNA**، Pap smear)، **IHC** (cytokeratin = carcinoma، CD markers، PSA)، **EM**، **flow cytometry** (اللوكيميا والـ lymphoma)، و **molecular** (**PCR**، **FISH**، microarray).',
-        'الكشف المبكر بيحسّن فرص العلاج: **Pap smear** لعنق الرحم، mammography للثدي، colonoscopy للقولون. والـ **palliative care** هدفه تحسين جودة الحياة.'] }
+      { h: 'جينات السرطان والمسرطنات', en: 'Cancer genes & carcinogens', idea: 'السرطان طفرات: بنزين دايس وفرامل معطّلة.',
+        blocks: [
+          { k: 'vs', t: 'السبب الأساسي: طفرات جينية', th: ['', 'الدور', 'أمثلة'], rows: [
+            ['oncogenes', 'دعسة البنزين', 'RAS، MYC، HER2'],
+            ['tumor suppressor genes', 'الفرامل', 'p53، RB، BRCA']] },
+          { k: 'pts', i: ['كمان جينات إصلاح الـ DNA والـ apoptosis.'] },
+          { k: 'chips', t: 'علامات السرطان', i: ['نمو ذاتي', 'مقاومة إشارات الوقف', 'evasion of apoptosis', 'limitless replicative potential', 'angiogenesis', 'invasion & metastasis', 'تغيير الأيض', 'تجنّب المناعة'] },
+          { k: 'terms', t: 'Chemical carcinogens', i: [
+            ['initiators', 'بتعمل طفرة: التدخين ← **الرئة**، aflatoxin ← الكبد، benzene'],
+            ['promoters', 'بتحفّز التكاثر']] },
+          { k: 'terms', t: 'Radiation', i: [
+            ['UV', 'سرطانات الجلد: BCC أشيعها، SCC، melanoma'],
+            ['Ionizing', 'اللوكيميا والغدة الدرقية']] }
+        ] },
+      { h: 'الميكروبات والوراثة ومؤشرات الأورام', en: 'Microbes, heredity & tumor markers', idea: 'فيروسات وبكتيريا بتسبب سرطانات معيّنة، والعمر أهم عامل خطر.',
+        blocks: [
+          { k: 'vs', th: ['الميكروب', 'السرطان'], rows: [
+            ['HPV 16/18', 'عنق الرحم وأورام الفم والحلق'],
+            ['EBV', 'Burkitt lymphoma والبلعوم الأنفي'],
+            ['HBV/HCV', 'الكبد'],
+            ['KSHV (HHV-8)', 'Kaposi sarcoma'],
+            ['H. pylori', 'سرطان المعدة و MALT lymphoma']] },
+          { k: 'key', b: '**العمر** أهم عامل خطر: أغلب السرطانات بعد 55.' },
+          { k: 'chips', t: 'عوامل ثانية', i: ['الجغرافيا والبيئة', 'الوراثة: BRCA1/2، retinoblastoma، MEN، FAP', 'آفات قبل سرطانية: leukoplakia، metaplasia، التهاب مزمن'] },
+          { k: 'pts', i: ['سرطان الثدي أشيع سرطان عند النساء بالعالم؛ عوامل خطره: التاريخ العائلي، الهرمونات، الكحول.'] },
+          { k: 'vs', t: 'Tumor markers', th: ['الـ marker', 'الورم'], rows: [['CEA', 'القولون'], ['AFP', 'الكبد والخصية'], ['CA-125', 'المبيض'], ['PSA', 'البروستات'], ['hCG', 'أورام المشيمة'], ['S100', 'melanoma']] }
+        ] },
+      { h: 'مناعة الأورام وتأثيراتها السريرية', en: 'Tumor immunity & clinical effects', idea: 'المناعة بتحارب الورم، والورم بيتهرّب، وتأثيراته بتطلع بعيد عن مكانه.',
+        blocks: [
+          { k: 'pts', i: ['**Tumor antigens** بيتعرّفلها **CD8+ T cells**.'] },
+          { k: 'chips', t: 'الدفاع', i: ['CTLs', 'NK cells (بدون تحسيس مسبق)', 'macrophages'] },
+          { k: 'chips', t: 'الهروب (immune evasion)', i: ['فقد MHC I', 'PD-L1', 'إفرازات مثبطة (TGF-β)'] },
+          { k: 'key', b: 'الهروب المناعي هو أساس أدوية **checkpoint inhibitors**.' },
+          { k: 'chips', t: 'التأثيرات', i: ['الموقع والضغط', 'الهرمونات', 'cachexia (هزال، TNF)'] },
+          { k: 'vs', t: 'paraneoplastic syndromes', th: ['المتلازمة', 'السبب'], rows: [['hypercalcemia', 'PTHrP، SCC'], ['SIADH و Cushing', 'small cell carcinoma'], ['تخثر', 'Trousseau']] }
+        ] },
+      { h: 'الدرجة والمرحلة والتشخيص', en: 'Grading, staging & diagnosis', idea: 'الدرجة من المجهر، والمرحلة من الانتشار، والمرحلة أهم.',
+        blocks: [
+          { k: 'vs', th: ['', 'شو هو'], rows: [
+            ['Grade', 'درجة التمايز تحت المجهر'],
+            ['Stage (TNM)', 'حجم الورم (T)، العقد (N)، النقائل (M)']] },
+          { k: 'key', b: 'الـ **Stage** هو **الأهم** للإنذار والعلاج.' },
+          { k: 'terms', t: 'التشخيص', i: [
+            ['histology', 'biopsy، frozen section'],
+            ['cytology', 'FNA، Pap smear'],
+            ['IHC', 'cytokeratin = carcinoma، CD markers، PSA'],
+            ['EM', '—'],
+            ['flow cytometry', 'اللوكيميا والـ lymphoma'],
+            ['molecular', 'PCR، FISH، microarray']] },
+          { k: 'chips', t: 'الكشف المبكر بيحسّن فرص العلاج', i: ['Pap smear لعنق الرحم', 'mammography للثدي', 'colonoscopy للقولون'] },
+          { k: 'pts', i: ['الـ **palliative care** هدفه تحسين جودة الحياة.'] }
+        ] }
     ],
     tip: 'Grade = **المجهر**. Stage = **الانتشار** (وهو الأهم). والـ markers: CEA قولون، AFP كبد، CA-125 مبيض، PSA بروستات.'
   }

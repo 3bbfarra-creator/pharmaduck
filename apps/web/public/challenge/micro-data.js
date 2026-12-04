@@ -194,221 +194,442 @@ window.PD_MIC_LESSONS = {
   tools: {
     sum: 'أنواع المجاهر (الضوئية والإلكترونية)، الصبغات القاعدية والحامضية، الصبغات البسيطة والتفريقية والخاصة، وخطوات صبغة **Gram** و **acid-fast**.',
     sec: [
-      { h: 'Microscopes', b: [
-        '**Brightfield**: الأشيع، بيستخدم **visible light**، العينة غامقة على خلفية فاتحة.',
-        '**Darkfield**: الخلفية سودا والعينة لامعة؛ للكائنات الحية الرفيعة غير المصبوغة مثل **Treponema pallidum** (الزهري).',
-        '**Phase-contrast** للخلايا الحية وتفاصيلها، و **fluorescence** لصبغات مضيئة وأجسام مضادة مُعلّمة.',
-        '**Electron microscopy**: إلكترونات بدل الضوء، فبتعطي **high magnification and resolution**. الـ **TEM** للتفاصيل الداخلية، والـ **SEM** لصور سطحية **ثلاثية الأبعاد**.'] },
-      { h: 'Dyes & types of stains', b: [
-        '**Basic dyes** (crystal violet, methylene blue, safranin) موجبة، فبتصبغ الخلية لأن سطحها سالب.',
-        '**Acidic dyes** (nigrosin, India ink) سالبة، فبتصبغ الخلفية = **negative staining** (مفيدة للكبسولة).',
-        '**Simple stain**: صبغة وحدة. **Differential stain**: بيفرّق بين مجموعات (**Gram**, acid-fast, endospore).',
-        '**Special stains**: لإظهار أجزاء معيّنة مثل **flagella** والكبسولة.'] },
-      { h: 'Gram & acid-fast stains', b: [
-        'الـ Gram: **crystal violet** (primary) ← **iodine** (mordant، بيثبّت الصبغة الأساسية) ← **alcohol** (decolorizer) ← **safranin** (counterstain).',
-        '**Gram-positive** بنفسجي (peptidoglycan سميك بيحبس الصبغة)، **Gram-negative** وردي/أحمر.',
-        '**Acid-fast stain**: carbol fuchsin؛ الـ **Mycobacterium** (فيه **mycolic acid**) بتطلع **حمراء**، والباقي أزرق.'] }
+      { h: 'أنواع المجاهر', en: 'Microscopes', idea: 'الضوئي للعينات العادية والحية، والإلكتروني لتكبير ودقة أعلى بكثير.',
+        blocks: [
+          { k: 'terms', i: [
+            ['Brightfield', 'الأشيع؛ ضوء مرئي، والعينة غامقة على خلفية فاتحة'],
+            ['Darkfield', 'خلفية سودا وعينة لامعة؛ للكائنات الحية الرفيعة غير المصبوغة'],
+            ['Phase-contrast', 'للخلايا الحية وتفاصيلها'],
+            ['Fluorescence', 'صبغات مضيئة وأجسام مضادة مُعلّمة']] },
+          { k: 'key', b: 'الـ **darkfield** هو اللي بنشوف فيه **Treponema pallidum** (الزهري).' },
+          { k: 'vs', t: 'المجهر الإلكتروني', th: ['النوع', 'شو بيعطي'], rows: [
+            ['Electron microscopy', 'إلكترونات بدل الضوء ← high magnification and resolution'],
+            ['TEM', 'التفاصيل الداخلية'],
+            ['SEM', 'صور سطحية **ثلاثية الأبعاد**']] },
+          { k: 'chips', t: 'الضوء المستعمل', i: ['visible light', 'electrons'] }
+        ] },
+      { h: 'الصبغات وأنواع الصبغ', en: 'Dyes & types of stains', idea: 'الصبغة الموجبة بتصبغ الخلية، والسالبة بتصبغ الخلفية.',
+        blocks: [
+          { k: 'vs', t: 'قاعدية مقابل حامضية', th: ['', 'Basic dyes', 'Acidic dyes'], rows: [
+            ['الشحنة', 'موجبة', 'سالبة'],
+            ['شو بتصبغ', 'الخلية، لأن سطحها سالب', 'الخلفية = negative staining'],
+            ['أمثلة', 'crystal violet, methylene blue, safranin', 'nigrosin, India ink'],
+            ['مفيدة لـ', '—', 'الكبسولة']] },
+          { k: 'terms', i: [
+            ['Simple stain', 'صبغة وحدة'],
+            ['Differential stain', 'بيفرّق بين مجموعات'],
+            ['Special stains', 'لإظهار أجزاء معيّنة، مثل flagella والكبسولة']] },
+          { k: 'chips', t: 'أمثلة على الـ differential', i: ['**Gram**', 'acid-fast', 'endospore'] }
+        ] },
+      { h: 'صبغة غرام وصبغة الحمض', en: 'Gram & acid-fast stains', idea: 'أربع خطوات لغرام بترتيب ثابت، والـ acid-fast بتكشف الـ Mycobacterium.',
+        blocks: [
+          { k: 'steps', t: 'خطوات Gram', i: [
+            ['الصبغة الأساسية', 'crystal violet · primary'],
+            ['بتثبّت الصبغة الأساسية', 'iodine · mordant'],
+            ['بتشيل الصبغة من السالبة', 'alcohol · decolorizer'],
+            ['الصبغة المقابلة', 'safranin · counterstain']] },
+          { k: 'vs', t: 'النتيجة', th: ['النوع', 'اللون', 'ليش'], rows: [
+            ['Gram-positive', 'بنفسجي', 'peptidoglycan سميك بيحبس الصبغة'],
+            ['Gram-negative', 'وردي أو أحمر', '—']] },
+          { k: 'key', b: '**Acid-fast stain** بالـ carbol fuchsin: الـ **Mycobacterium** (فيه **mycolic acid**) بتطلع **حمراء**، والباقي أزرق.' }
+        ] }
     ],
     tip: 'ترتيب Gram: **C**rystal → **I**odine → **A**lcohol → **S**afranin. احفظها: «كيف إنت يا سارة».'
   },
   cell: {
     sum: 'صفات الخلية بدائية النواة، الأشكال، الزوائد الخارجية (**flagella, fimbriae, pili, glycocalyx**)، جدار موجبة وسالبة غرام، **Mycobacterium** و **Mycoplasma**، والـ **endospores**.',
     sec: [
-      { h: 'Prokaryotic cells', b: [
-        'ما فيها نواة ولا عضيّات بغشاء، كروموسوم دائري، وبتنقسم بـ **binary fission** (ما في mitotic spindle).',
-        'ريبوسوماتها **70S** (30S + 50S)، وعندها **plasmids**.',
-        'الأشكال: **coccus** كروي، **bacillus** عصوي، **vibrio** فاصلة، **spirillum** حلزوني صلب، **spirochete** حلزوني مرن.'] },
-      { h: 'Surface structures', b: [
-        '**Flagella**: الحركة (motility).',
-        '**Fimbriae**: شعيرات قصيرة كثيرة للـ **attachment** على الأسطح والخلايا.',
-        '**Pili (sex pili)**: نقل الـ DNA بين الخلايا (**conjugation**).',
-        '**Glycocalyx** (capsule أو slime layer): بيحمي من **desiccation** والبلعمة، وبيساعد على الالتصاق وتكوين **biofilm**.'] },
-      { h: 'Cell wall', b: [
-        '**Gram-positive**: **peptidoglycan سميك** + **teichoic** و **lipoteichoic acids**.',
-        '**Gram-negative**: peptidoglycan رفيع + **outer membrane** فيه **LPS**. الـ **lipid A** هو الجزء السام (**endotoxin**)، والـ **O polysaccharide** مسؤول عن **antigenic variation**.',
-        '**Mycobacterium**: جدار فيه **mycolic acid** شمعي، فهو **acid-fast**.',
-        '**Mycoplasma**: **ما إله جدار**، وبيدخّل **sterols** بغشاءه.'] },
-      { h: 'Endospores', b: [
-        '**Endospore** = حالة **dormant**، صلبة جداً، **غير تكاثرية**، عند **Bacillus** و **Clostridium**.',
-        'بتقاوم الحرارة والجفاف والمطهرات؛ **الغلي ما بيقتلها**، بدها autoclave أو high-level sterilants.'] }
+      { h: 'الخلية بدائية النواة', en: 'Prokaryotic cells', idea: 'لا نواة ولا عضيّات بغشاء، وريبوسوماتها 70S.',
+        blocks: [
+          { k: 'pts', i: [
+            'ما فيها نواة ولا عضيّات بغشاء، والكروموسوم **دائري**.',
+            'بتنقسم بـ **binary fission**، وما في mitotic spindle.',
+            'ريبوسوماتها **70S** = 30S + 50S، وعندها **plasmids**.'] },
+          { k: 'terms', t: 'الأشكال', i: [
+            ['coccus', 'كروي'], ['bacillus', 'عصوي'], ['vibrio', 'فاصلة'],
+            ['spirillum', 'حلزوني صلب'], ['spirochete', 'حلزوني مرن']] }
+        ] },
+      { h: 'زوائد السطح', en: 'Surface structures', idea: 'كل زائدة إلها شغلة: حركة، التصاق، نقل DNA، أو حماية.',
+        blocks: [
+          { k: 'terms', i: [
+            ['Flagella', 'الحركة (motility)'],
+            ['Fimbriae', 'شعيرات قصيرة كثيرة للـ attachment على الأسطح والخلايا'],
+            ['Pili (sex pili)', 'نقل الـ DNA بين الخلايا (conjugation)'],
+            ['Glycocalyx', 'capsule أو slime layer']] },
+          { k: 'chips', t: 'شو بيعمل الـ glycocalyx', i: ['حماية من **desiccation**', 'ضد البلعمة', 'التصاق', 'تكوين **biofilm**'] }
+        ] },
+      { h: 'جدار الخلية', en: 'Cell wall', idea: 'سماكة الـ peptidoglycan والـ outer membrane بيفرقوا بين الموجبة والسالبة.',
+        blocks: [
+          { k: 'vs', th: ['', 'Gram-positive', 'Gram-negative'], rows: [
+            ['peptidoglycan', '**سميك**', 'رفيع'],
+            ['إضافات', 'teichoic و lipoteichoic acids', 'outer membrane فيه LPS']] },
+          { k: 'key', b: 'بالـ **LPS**: الـ **lipid A** هو الجزء السام (**endotoxin**)، والـ **O polysaccharide** مسؤول عن **antigenic variation**.' },
+          { k: 'terms', t: 'جدران خاصة', i: [
+            ['Mycobacterium', 'جدار فيه mycolic acid شمعي، فهو acid-fast'],
+            ['Mycoplasma', '**ما إله جدار**، وبيدخّل sterols بغشاءه']] }
+        ] },
+      { h: 'الأبواغ الداخلية', en: 'Endospores', idea: 'حالة سكون صلبة جداً، مش للتكاثر، وبتتحمل الغلي.',
+        blocks: [
+          { k: 'pts', i: [
+            '**Endospore** = حالة **dormant**، صلبة جداً، و**غير تكاثرية**.',
+            'بتتحمل الحرارة والجفاف والمطهرات.'] },
+          { k: 'chips', t: 'مين بيعملها', i: ['Bacillus', 'Clostridium'] },
+          { k: 'key', b: '**الغلي ما بيقتلها**؛ بدها autoclave أو high-level sterilants.' }
+        ] }
     ],
     tip: '**F**lagella = **F**ast (حركة)، **F**imbriae = **F**ix (التصاق)، **P**ili = **P**ass DNA.'
   },
   nutrition: {
     sum: 'المغذيات (الكبرى والصغرى، العضوية وغير العضوية)، أنواع التغذية، طرق النقل، العوامل البيئية (الحرارة، الأكسجين)، ومنحنى النمو.',
     sec: [
-      { h: 'Nutrients & elements', b: [
-        '**Nutrition** = أخذ المواد الكيميائية من البيئة واستعمالها لنشاط الخلية.',
-        '**Macronutrients**: بكميات كبيرة (C, H, O, N, S, P، والبروتينات والكربوهيدرات). **Micronutrients/trace**: بكميات ضئيلة (Zn, Mn, Ni).',
-        '**Organic** فيها C و H (مثل البروتينات). **Inorganic**: ذرات غير C و H معاً (معادن، أملاح، ماء، غازات).',
-        '**Growth factors** = **essential organic nutrients** (أحماض أمينية أساسية، فيتامينات).',
-        '**N** لبناء DNA و RNA و ATP، وأكبر خزان إله **N2 gas**. **S** بالـ methionine و cysteine. **Fe** لنقل الإلكترونات. **H** بتفاعلات الأكسدة والاختزال بالتنفس. **O2** حوالي 20% من الجو.'] },
-      { h: 'Nutritional types', b: [
-        'مصدر الكربون: **autotroph** = CO2، **heterotroph** = كربون عضوي من كائنات ثانية.',
-        'مصدر الطاقة: **phototroph** = ضوء الشمس، **chemotroph** = تفاعلات كيميائية.'] },
-      { h: 'Transport', b: [
-        '**Passive transport** بدون طاقة من التركيز العالي للمنخفض: **diffusion**، **osmosis** (انتشار **الماء**)، و **facilitated diffusion** (ببروتين ناقل بدون طاقة).',
-        '**Active transport**: بيحتاج **طاقة + carrier proteins**، وعكس التدرج.',
-        '**Group translocation**: بيعدّل المادة وهي داخلة. **Bulk transport/endocytosis** للجزيئات الكبيرة.'] },
-      { h: 'Environmental factors', b: [
-        '**Temperature** بتأثر على **الإنزيمات**: **psychrophile** تحت 15°C وبينمو عند 0، **mesophile** 20–40 (أغلب الممرضات)، **thermophile** فوق 45.',
-        'الأكسجين: **obligate aerobe**، **facultative anaerobe**، **microaerophile**، **aerotolerant anaerobe** (ما بيستخدمه بس بيتحمله)، **obligate anaerobe**.',
-        '**Superoxide dismutase** و **catalase** بيعادلوا نواتج الأكسجين السامة.',
-        'كمان pH والضغط الأسموزي (halophiles)؛ و **barometric pressure** أقل عامل تأثيراً.'] },
-      { h: 'Growth curve', b: [
-        '**Lag phase**: فترة «مسطحة» للتأقلم مع نمو قليل.',
-        '**Exponential (log) phase**: **أقصى نمو**، وأحسن وقت لتأثير المضادات.',
-        '**Stationary phase**: النمو = الموت. **Death phase**: الخلايا بتموت أُسّياً بفضلاتها.',
-        'القياس: **viable colony count** (عد المستعمرات)، و **turbidity** (العكارة = نمو عالي).'] }
+      { h: 'المغذيات والعناصر', en: 'Nutrients & elements', idea: 'الخلية بتاخد مواد من البيئة: كبرى بكميات كبيرة، وصغرى بكميات ضئيلة.',
+        blocks: [
+          { k: 'terms', i: [
+            ['Nutrition', 'أخذ المواد الكيميائية من البيئة واستعمالها لنشاط الخلية'],
+            ['Macronutrients', 'كميات كبيرة: C, H, O, N, S, P، والبروتينات والكربوهيدرات'],
+            ['Micronutrients / trace', 'كميات ضئيلة: Zn, Mn, Ni'],
+            ['Organic', 'فيها C و H، مثل البروتينات'],
+            ['Inorganic', 'ذرات غير C و H معاً: معادن، أملاح، ماء، غازات'],
+            ['Growth factors', 'essential organic nutrients: أحماض أمينية أساسية، فيتامينات']] },
+          { k: 'vs', t: 'وظيفة كل عنصر', th: ['العنصر', 'لشو'], rows: [
+            ['N', 'بناء DNA و RNA و ATP؛ أكبر خزان إله N2 gas'],
+            ['S', 'بالـ methionine و cysteine'],
+            ['Fe', 'نقل الإلكترونات'],
+            ['H', 'تفاعلات الأكسدة والاختزال بالتنفس'],
+            ['O2', 'حوالي 20% من الجو']] }
+        ] },
+      { h: 'أنواع التغذية', en: 'Nutritional types', idea: 'سؤالين: من وين الكربون، ومن وين الطاقة.',
+        blocks: [
+          { k: 'vs', th: ['المصدر', 'النوع', 'من وين'], rows: [
+            ['الكربون', 'autotroph', 'CO2'],
+            ['الكربون', 'heterotroph', 'كربون عضوي من كائنات ثانية'],
+            ['الطاقة', 'phototroph', 'ضوء الشمس'],
+            ['الطاقة', 'chemotroph', 'تفاعلات كيميائية']] }
+        ] },
+      { h: 'النقل عبر الغشاء', en: 'Transport', idea: 'السلبي بدون طاقة مع التدرج، والنشط بطاقة عكسه.',
+        blocks: [
+          { k: 'terms', t: 'Passive transport: بدون طاقة، من التركيز العالي للمنخفض', i: [
+            ['diffusion', 'انتشار عادي'],
+            ['osmosis', 'انتشار **الماء**'],
+            ['facilitated diffusion', 'ببروتين ناقل بدون طاقة']] },
+          { k: 'key', b: '**Active transport** بيحتاج **طاقة + carrier proteins**، وبيمشي عكس التدرج.' },
+          { k: 'terms', t: 'طرق ثانية', i: [
+            ['Group translocation', 'بيعدّل المادة وهي داخلة'],
+            ['Bulk transport / endocytosis', 'للجزيئات الكبيرة']] }
+        ] },
+      { h: 'العوامل البيئية', en: 'Environmental factors', idea: 'الحرارة والأكسجين أهم عاملين، والحرارة بتأثر على الإنزيمات.',
+        blocks: [
+          { k: 'vs', t: 'Temperature', th: ['النوع', 'الحرارة'], rows: [
+            ['psychrophile', 'تحت 15°C، وبينمو عند 0'],
+            ['mesophile', '20–40، أغلب الممرضات'],
+            ['thermophile', 'فوق 45']] },
+          { k: 'chips', t: 'حسب الأكسجين', i: ['obligate aerobe', 'facultative anaerobe', 'microaerophile', 'aerotolerant anaerobe', 'obligate anaerobe'] },
+          { k: 'pts', i: [
+            '**aerotolerant anaerobe**: ما بيستخدم الأكسجين بس بيتحمله.',
+            '**Superoxide dismutase** و **catalase** بيعادلوا نواتج الأكسجين السامة.',
+            'كمان الـ pH والضغط الأسموزي (halophiles).'] },
+          { k: 'key', b: 'الـ **barometric pressure** أقل عامل تأثيراً.' }
+        ] },
+      { h: 'منحنى النمو', en: 'Growth curve', idea: 'أربع مراحل، وأقصى نمو بالـ log وهو أحسن وقت للمضادات.',
+        blocks: [
+          { k: 'steps', i: [
+            ['فترة «مسطحة» للتأقلم مع نمو قليل', 'Lag phase'],
+            ['**أقصى نمو**', 'Exponential (log) phase'],
+            ['النمو = الموت', 'Stationary phase'],
+            ['الخلايا بتموت أُسّياً بفضلاتها', 'Death phase']] },
+          { k: 'key', b: 'الـ **log phase** أحسن وقت لتأثير المضادات.' },
+          { k: 'terms', t: 'القياس', i: [['viable colony count', 'عد المستعمرات'], ['turbidity', 'العكارة؛ كل ما زادت = نمو عالي']] }
+        ] }
     ],
     tip: 'منحنى النمو = **L**azy → **L**og → **S**teady → **D**ead.'
   },
   ecology: {
     sum: 'العلاقات بين الكائنات (symbiosis, mutualism, commensalism, parasitism, synergism, antagonism)، والفلورا الطبيعية ودورها.',
     sec: [
-      { h: 'Microbial associations', b: [
-        '**Symbiotic**: علاقة غذائية قريبة **لازمة لواحد أو للاثنين**. **Non-symbiotic**: كائنات حرة ما بتعتمد على بعض.',
-        '**Mutualism**: الاثنين بيستفيدوا. **Commensalism**: واحد بيستفيد والثاني ما بيتأثر. **Parasitism**: واحد بيستفيد والثاني بيتضرر.',
-        '**Synergism**: تعاون بيعطي أثر أكبر. **Antagonism**: تنافس؛ ميكروب بيمنع غيره.',
-        'إنتاج المضادات الحيوية بالطبيعة فايدته **تقليل المنافسة على الغذاء والمكان**.'] },
-      { h: 'Normal (resident) flora', b: [
-        '**Resident flora** = ميكروبات عايشة مع الجسم بعلاقة **mutual أو commensal**، مثل **E. coli** بالقولون و **S. epidermidis** على الجلد.',
-        '**Microbial antagonism**: الفلورا بتنافس الضار و**بتمنع تكاثره**.',
-        'المضادات **واسعة الطيف** بتقتل الفلورا، فبيصير **superinfection** (مثل Candida و C. difficile).',
-        'الفلورا بتصير **opportunistic** لما تضعف المناعة أو توصل لمكان معقّم.'] }
+      { h: 'العلاقات الميكروبية', en: 'Microbial associations', idea: 'مين بيستفيد ومين بيتضرر: هيك بنعرف نوع العلاقة.',
+        blocks: [
+          { k: 'terms', i: [
+            ['Symbiotic', 'علاقة غذائية قريبة **لازمة لواحد أو للاثنين**'],
+            ['Non-symbiotic', 'كائنات حرة ما بتعتمد على بعض']] },
+          { k: 'vs', th: ['العلاقة', 'الأول', 'الثاني'], rows: [
+            ['Mutualism', 'بيستفيد', 'بيستفيد'],
+            ['Commensalism', 'بيستفيد', 'ما بيتأثر'],
+            ['Parasitism', 'بيستفيد', 'بيتضرر']] },
+          { k: 'terms', i: [['Synergism', 'تعاون بيعطي أثر أكبر'], ['Antagonism', 'تنافس؛ ميكروب بيمنع غيره']] },
+          { k: 'key', b: 'إنتاج المضادات الحيوية بالطبيعة فايدته **تقليل المنافسة على الغذاء والمكان**.' }
+        ] },
+      { h: 'الفلورا الطبيعية', en: 'Normal (resident) flora', idea: 'ميكروبات عايشة معنا وبتحمينا، بس ممكن تنقلب علينا.',
+        blocks: [
+          { k: 'pts', i: [
+            '**Resident flora**: ميكروبات عايشة مع الجسم بعلاقة **mutual أو commensal**.',
+            '**Microbial antagonism**: الفلورا بتنافس الضار و**بتمنع تكاثره**.'] },
+          { k: 'terms', t: 'أمثلة', i: [['E. coli', 'بالقولون'], ['S. epidermidis', 'على الجلد']] },
+          { k: 'key', b: 'المضادات **واسعة الطيف** بتقتل الفلورا، فبيصير **superinfection**.' },
+          { k: 'chips', t: 'أمثلة superinfection', i: ['Candida', 'C. difficile'] },
+          { k: 'pts', i: ['الفلورا بتصير **opportunistic** لما تضعف المناعة أو توصل لمكان معقّم.'] }
+        ] }
     ],
     tip: '**Mutual** = الاثنين مبسوطين. **Commensal** = واحد مبسوط والثاني ولا على باله. **Parasite** = واحد على حساب الثاني.'
   },
   control: {
     sum: 'المصطلحات (التعقيم والتطهير، cidal و static)، عوامل القتل (**TDT**، الحمل الميكروبي)، الطرق الفيزيائية (الحرارة، البرودة، الإشعاع، الترشيح)، والمواد الكيميائية ومستوياتها.',
     sec: [
-      { h: 'Terms & death rate', b: [
-        '**Sterilization**: قتل كل شي حتى الـ spores. **Disinfection** للأدوات والأسطح، **antisepsis** للجلد.',
-        '**Microbicidal** يقتل، **microbistatic** **يوقف النمو**. **Degerming** = إزالة ميكانيكية (الصابون).',
-        '**TDT** = أقصر وقت لقتل كل الميكروبات عند درجة ثابتة. **TDP** = أقل درجة بتقتل خلال 10 دقائق.',
-        'الميكروبات بتموت **بنسبة ثابتة**، فالحمل الأكبر بيحتاج وقت أطول (**statistical probability of survival**).'] },
-      { h: 'Physical methods', b: [
-        '**Moist heat**: الـ autoclave (121°C) بيقتل الـ spores. **Boiling** ما بيقدر **يدمر الـ endospores**. **Pasteurization** بتقلل الميكروبات **بدون ما تقتل الكل**.',
-        '**Dry heat**: **incineration** (حرق) والفرن الحار.',
-        '**Refrigeration** بتبطّئ النمو لحفظ الأكل والمزارع. **Desiccation** = سحب الماء فيتوقف الأيض. **Lyophilization** تجفيد.',
-        '**Ionizing radiation** (gamma) **بيقطع الـ DNA** وبيخترق بعمق. **UV** بيعمل **thymine dimers** بس **اختراقه ضعيف**.',
-        '**Filtration** لتعقيم **السوائل الحساسة للحرارة والهواء**.'] },
-      { h: 'Chemical agents', b: [
-        '**High-level** (sterilants) بتقتل الـ spores، للأدوات الغازية: **glutaraldehyde** للأدوات الحساسة للحرارة، و **ethylene oxide gas**.',
-        '**Intermediate-level**: لأدوات **بتلمس الأغشية المخاطية بس مش غازية**. **Low-level**: للأسطح.',
-        '**Alcohols** بتذيب دهون الغشاء. **Hydrogen peroxide** بيعمل **hydroxyl free radicals**. **Heavy metals** (silver, mercury) **بتعطّل البروتينات**. **Surfactants** و quats بتخرّب الغشاء.',
-        '**Chlorhexidine** لتعقيم الجلد قبل العمليات. **Triclosan** بيضاف للصابون. **الصابون** بيشيل الميكروبات **ميكانيكياً**.',
-        'المطهر الجيد: **بيذوب بالماء أو الكحول**، سريع بتركيز قليل، غير سام وغير مسبب للتآكل.'] }
+      { h: 'المصطلحات وسرعة القتل', en: 'Terms & death rate', idea: 'التعقيم بيقتل كل شي حتى الـ spores، والباقي بيقلّل بس.',
+        blocks: [
+          { k: 'terms', i: [
+            ['Sterilization', 'قتل كل شي حتى الـ spores'],
+            ['Disinfection', 'للأدوات والأسطح'],
+            ['Antisepsis', 'للجلد'],
+            ['Microbicidal', 'بيقتل'],
+            ['Microbistatic', '**بيوقف النمو**'],
+            ['Degerming', 'إزالة ميكانيكية، مثل الصابون']] },
+          { k: 'terms', t: 'قياس القتل', i: [
+            ['TDT', 'أقصر وقت لقتل كل الميكروبات عند درجة ثابتة'],
+            ['TDP', 'أقل درجة بتقتل خلال 10 دقائق']] },
+          { k: 'key', b: 'الميكروبات بتموت **بنسبة ثابتة**، فالحمل الأكبر بيحتاج وقت أطول (**statistical probability of survival**).' }
+        ] },
+      { h: 'الطرق الفيزيائية', en: 'Physical methods', idea: 'الحرارة الرطبة بالـ autoclave هي اللي بتقتل الـ spores.',
+        blocks: [
+          { k: 'vs', t: 'الحرارة', th: ['الطريقة', 'شو بتعمل'], rows: [
+            ['Moist heat · autoclave 121°C', 'بيقتل الـ spores'],
+            ['Boiling', 'ما بيقدر **يدمر الـ endospores**'],
+            ['Pasteurization', 'بتقلل الميكروبات **بدون ما تقتل الكل**'],
+            ['Dry heat', 'incineration (حرق) والفرن الحار']] },
+          { k: 'terms', t: 'البرودة والتجفيف', i: [
+            ['Refrigeration', 'بتبطّئ النمو لحفظ الأكل والمزارع'],
+            ['Desiccation', 'سحب الماء فيتوقف الأيض'],
+            ['Lyophilization', 'تجفيد']] },
+          { k: 'vs', t: 'الإشعاع', th: ['النوع', 'الأثر', 'الاختراق'], rows: [
+            ['Ionizing radiation (gamma)', '**بيقطع الـ DNA**', 'عميق'],
+            ['UV', 'بيعمل thymine dimers', '**ضعيف**']] },
+          { k: 'key', b: '**Filtration** لتعقيم **السوائل الحساسة للحرارة والهواء**.' }
+        ] },
+      { h: 'المواد الكيميائية', en: 'Chemical agents', idea: 'ثلاث مستويات حسب الأداة، ولكل مادة طريقة بتقتل فيها.',
+        blocks: [
+          { k: 'vs', t: 'المستويات', th: ['المستوى', 'لشو'], rows: [
+            ['High-level (sterilants)', 'بتقتل الـ spores؛ للأدوات الغازية'],
+            ['Intermediate-level', 'أدوات **بتلمس الأغشية المخاطية بس مش غازية**'],
+            ['Low-level', 'للأسطح']] },
+          { k: 'chips', t: 'أمثلة high-level', i: ['glutaraldehyde للأدوات الحساسة للحرارة', 'ethylene oxide gas'] },
+          { k: 'terms', t: 'كيف بتقتل', i: [
+            ['Alcohols', 'بتذيب دهون الغشاء'],
+            ['Hydrogen peroxide', 'بيعمل hydroxyl free radicals'],
+            ['Heavy metals (silver, mercury)', '**بتعطّل البروتينات**'],
+            ['Surfactants و quats', 'بتخرّب الغشاء'],
+            ['Chlorhexidine', 'تعقيم الجلد قبل العمليات'],
+            ['Triclosan', 'بيضاف للصابون']] },
+          { k: 'pts', i: ['**الصابون** بيشيل الميكروبات **ميكانيكياً**.'] },
+          { k: 'chips', t: 'صفات المطهر الجيد', i: ['**بيذوب بالماء أو الكحول**', 'سريع بتركيز قليل', 'غير سام', 'غير مسبب للتآكل'] }
+        ] }
     ],
     tip: 'الغلي والبسترة ما بيعقّموا. الـ spores بدها **autoclave** أو **glutaraldehyde** أو **ethylene oxide**.'
   },
   drugs: {
     sum: 'مبادئ العلاج (selective toxicity، الطيف، تحديد الميكروب، Kirby-Bauer، MIC، synergism)، وآلية عمل المضادات حسب الهدف، ومضادات الفطريات والفيروسات.',
     sec: [
-      { h: 'Principles', b: [
-        '**Selective toxicity**: الدواء **بيقتل الميكروب بدون ما يأذي الخلايا**، فبيقلل ضرر الأنسجة.',
-        '**Broad-spectrum** (مثل **carbapenems** و tetracycline) مقابل **narrow-spectrum** (مثل **isoniazid**). الواسع ممكن يعمل **superinfection**.',
-        'لازم **نحدد الميكروب** أول، عشان نختار **أنجع دواء**.',
-        '**Kirby-Bauer** (disk diffusion) لتحديد **الحساسية**. **MIC** = **أقل تركيز بيمنع النمو المرئي**.',
-        '**Synergism** = أثر الدواءين مع بعض **أكبر** من كل واحد لحاله.'] },
-      { h: 'Cell wall inhibitors', b: [
-        '**Beta-lactams** (**penicillins**، **cephalosporins**، carbapenems) **بتمنع بناء الـ peptidoglycan**. كمان vancomycin.',
-        'الـ penicillin أضعف ضد **Gram-negative** لأن الـ **outer membrane** بيمنع دخوله.'] },
-      { h: 'Protein synthesis inhibitors', b: [
-        'البكتيريا ريبوسوماتها **70S** والإنسان **80S**، وهذا سبب الانتقائية. الـ **mitochondria** ريبوسوماتها **شبه البكتيرية**، فممكن تتأذى.',
-        '**Aminoglycosides** (streptomycin) على الـ **30S**. **Tetracyclines** بتمنع **ارتباط الـ tRNA** بالريبوسوم.',
-        '**Macrolides** (**erythromycin**، **azithromycin**) على الـ **50S**. **Chloramphenicol** على الـ 50S، وسمّيته على **نخاع العظم**.'] },
-      { h: 'Other targets, antifungals & antivirals', b: [
-        '**Polymyxins** بتتفاعل مع **phospholipids** الغشاء، خصوصاً بسالبة غرام، فبيصير تسريب.',
-        '**Quinolones** (**ciprofloxacin**) بتمنع **DNA gyrase/helicase** ونسخ الـ DNA. **Sulfonamides** بتمنع بناء الـ folic acid.',
-        '**Isoniazid** للسل (**Mycobacterium tuberculosis**).',
-        'مضادات الفطريات: **amphotericin B** و **nystatin** **بترتبط بالـ ergosterol** بغشاء الفطر.',
-        'مضادات الفيروسات: **acyclovir** **بيدخل بالـ DNA الفيروسي** (الهربس).'] }
+      { h: 'مبادئ العلاج', en: 'Principles', idea: 'الدواء المثالي بيقتل الميكروب بدون ما يأذي خلايانا، وبنختاره بعد ما نعرف الميكروب.',
+        blocks: [
+          { k: 'key', b: '**Selective toxicity**: الدواء **بيقتل الميكروب بدون ما يأذي الخلايا**، فبيقلل ضرر الأنسجة.' },
+          { k: 'vs', t: 'الطيف', th: ['', 'مثال'], rows: [
+            ['Broad-spectrum', 'carbapenems و tetracycline؛ ممكن يعمل superinfection'],
+            ['Narrow-spectrum', 'isoniazid']] },
+          { k: 'pts', i: ['لازم **نحدد الميكروب** أول، عشان نختار **أنجع دواء**.'] },
+          { k: 'terms', i: [
+            ['Kirby-Bauer (disk diffusion)', 'لتحديد **الحساسية**'],
+            ['MIC', '**أقل تركيز بيمنع النمو المرئي**'],
+            ['Synergism', 'أثر الدواءين مع بعض **أكبر** من كل واحد لحاله']] }
+        ] },
+      { h: 'مثبطات الجدار', en: 'Cell wall inhibitors', idea: 'بتمنع بناء الـ peptidoglycan، وأضعف ضد السالبة.',
+        blocks: [
+          { k: 'chips', t: 'Beta-lactams بتمنع بناء الـ peptidoglycan', i: ['penicillins', 'cephalosporins', 'carbapenems', 'وكمان vancomycin'] },
+          { k: 'key', b: 'الـ penicillin أضعف ضد **Gram-negative**، لأن الـ **outer membrane** بيمنع دخوله.' }
+        ] },
+      { h: 'مثبطات صنع البروتين', en: 'Protein synthesis inhibitors', idea: 'الفرق بين ريبوسوم 70S و 80S هو سر الانتقائية.',
+        blocks: [
+          { k: 'vs', t: 'مين على أي وحدة', th: ['الدواء', 'الهدف'], rows: [
+            ['Aminoglycosides (streptomycin)', '30S'],
+            ['Tetracyclines', 'بتمنع **ارتباط الـ tRNA** بالريبوسوم'],
+            ['Macrolides (erythromycin, azithromycin)', '50S'],
+            ['Chloramphenicol', '50S']] },
+          { k: 'key', b: 'البكتيريا **70S** والإنسان **80S**. الـ **mitochondria** ريبوسوماتها **شبه البكتيرية**، فممكن تتأذى.' },
+          { k: 'pts', i: ['سمّية الـ **chloramphenicol** على **نخاع العظم**.'] }
+        ] },
+      { h: 'أهداف ثانية، الفطريات والفيروسات', en: 'Other targets, antifungals & antivirals', idea: 'لكل هدف بالميكروب دواء: الغشاء، الـ DNA، الفولات، الإرغوستيرول.',
+        blocks: [
+          { k: 'vs', th: ['الدواء', 'شو بيعمل'], rows: [
+            ['Polymyxins', 'بتتفاعل مع phospholipids الغشاء، خصوصاً بسالبة غرام ← تسريب'],
+            ['Quinolones (ciprofloxacin)', 'بتمنع DNA gyrase/helicase ونسخ الـ DNA'],
+            ['Sulfonamides', 'بتمنع بناء الـ folic acid'],
+            ['Isoniazid', 'للسل (Mycobacterium tuberculosis)']] },
+          { k: 'terms', t: 'الفطريات والفيروسات', i: [
+            ['amphotericin B و nystatin', '**بترتبط بالـ ergosterol** بغشاء الفطر'],
+            ['acyclovir', '**بيدخل بالـ DNA الفيروسي** (الهربس)']] }
+        ] }
     ],
     tip: '«اشتري بـ **30** وبيع بـ **50**»: **A**minoglycosides و **T**etracyclines على 30S؛ **M**acrolides و **C**hloramphenicol على 50S.'
   },
   resist: {
     sum: 'المقاومة الطبيعية والمكتسبة، نقل الجينات (conjugation, transformation, transduction) والـ **R factors**، آليات المقاومة، والانتقاء الطبيعي.',
     sec: [
-      { h: 'Origin & spread', b: [
-        '**Intrinsic resistance** موجودة **طبيعياً** بالكائن (مثل Pseudomonas). **Acquired** بتيجي من طفرة أو جينات جديدة.',
-        'المقاومة بتنتشر بسرعة عبر **horizontal gene transfer**: **conjugation** (pilus)، **transformation** (DNA حر)، **transduction** (phage).',
-        'الـ **plasmids** بتحمل مجموعة جينات مقاومة اسمها **resistance (R) factors**.',
-        'الطفرة العفوية بتنتقل للخلايا البنات بالانقسام (vertical).'] },
-      { h: 'Mechanisms', b: [
-        '**Drug inactivation**: الـ **beta-lactamase** بيكسّر حلقة الـ beta-lactam.',
-        '**Altered target**: الـ **MRSA** عنده **penicillin-binding proteins متغيّرة** (PBP2a)، أو ريبوسوم متغيّر.',
-        '**Efflux pumps** بتطرد الدواء، و**نفاذية قليلة** للـ outer membrane (أساس مقاومة Pseudomonas).',
-        'أو مسار أيضي بديل.'] },
-      { h: 'Natural selection', b: [
-        'الدواء بيقتل الحساس، فالـ **المقاوم بيضل ويسيطر** (**selective pressure**).',
-        'الاستعمال العشوائي والجرعات الناقصة بيسرّعوا المقاومة، وهي **أخطر حد** للعلاج بالمضادات.',
-        '**Combination therapy** بيعطي synergism وبيقلل فرصة المقاومة.'] }
+      { h: 'من وين بتيجي المقاومة وكيف بتنتشر', en: 'Origin & spread', idea: 'إما طبيعية بالكائن، أو مكتسبة وبتنتقل بسرعة بين البكتيريا.',
+        blocks: [
+          { k: 'terms', i: [
+            ['Intrinsic resistance', 'موجودة **طبيعياً** بالكائن، مثل Pseudomonas'],
+            ['Acquired', 'من طفرة أو جينات جديدة']] },
+          { k: 'terms', t: 'horizontal gene transfer', i: [
+            ['conjugation', 'عبر الـ pilus'],
+            ['transformation', 'DNA حر'],
+            ['transduction', 'عبر phage']] },
+          { k: 'key', b: 'الـ **plasmids** بتحمل مجموعة جينات مقاومة اسمها **resistance (R) factors**.' },
+          { k: 'pts', i: ['الطفرة العفوية بتنتقل للخلايا البنات بالانقسام (vertical).'] }
+        ] },
+      { h: 'آليات المقاومة', en: 'Mechanisms', idea: 'البكتيريا يا بتكسر الدواء، يا بتغيّر الهدف، يا بتطرده.',
+        blocks: [
+          { k: 'terms', i: [
+            ['Drug inactivation', 'الـ beta-lactamase بيكسّر حلقة الـ beta-lactam'],
+            ['Altered target', 'penicillin-binding proteins متغيّرة، أو ريبوسوم متغيّر'],
+            ['Efflux pumps', 'بتطرد الدواء'],
+            ['نفاذية قليلة', 'للـ outer membrane'],
+            ['مسار أيضي بديل', '—']] },
+          { k: 'key', b: 'الـ **MRSA** عنده **PBP2a** متغيّر. والـ efflux مع النفاذية القليلة أساس مقاومة **Pseudomonas**.' }
+        ] },
+      { h: 'الانتقاء الطبيعي', en: 'Natural selection', idea: 'الدواء بيقتل الحساس، فبيضل المقاوم وبيسيطر.',
+        blocks: [
+          { k: 'flow', i: ['الدواء بيقتل الحساس', 'المقاوم بيضل', 'المقاوم بيسيطر'] },
+          { k: 'pts', i: [
+            'اسمها **selective pressure**.',
+            'الاستعمال العشوائي والجرعات الناقصة بيسرّعوا المقاومة، وهي **أخطر حد** للعلاج بالمضادات.'] },
+          { k: 'key', b: '**Combination therapy** بيعطي synergism وبيقلل فرصة المقاومة.' }
+        ] }
     ],
     tip: 'نقل الجينات: **C**onjugation = **C**ontact، **T**ransformation = **T**aking free DNA، Trans**d**uction = vi**r**us (phage).'
   },
   infect: {
     sum: 'أنواع الممرضات وعوامل الضراوة، مراحل العدوى وأنواعها، العلامات والأعراض، الخزّانات والحاملين والنواقل وطرق الانتقال، والعدوى المكتسبة بالمستشفى.',
     sec: [
-      { h: 'Pathogens & virulence', b: [
-        '**True pathogen**: بيمرّض **شخص سليم** (مثل **plague bacillus**). **Opportunistic**: بيمرّض **لما تضعف المناعة**، وغالباً من الفلورا.',
-        '**Infectious dose** = أقل عدد ميكروبات لازم لتبدأ العدوى.',
-        'الالتصاق بالـ **fimbriae** بيعطي **colonization and persistence**. الـ **capsule** ضد البلعمة.',
-        '**Exoenzymes** بيفرزها الممرض **ليهضم الأنسجة ويغزو**: **hyaluronidase** بيكسّر النسيج الضام (spreading factor)، coagulase بيجلّط البلازما.',
-        '**Leukocidins** سامة لكريات الدم البيضاء. الـ **endotoxin** = lipid A بسالبة غرام.'] },
-      { h: 'Course & types of infection', b: [
-        '**Incubation period** (من العدوى لأول أعراض) ← **prodromal stage** (**أعراض مبهمة**) ← **period of invasion** (الذروة) ← **convalescent period**.',
-        '**Localized**: **محصورة بنسيج واحد**. **Systemic**: منتشرة بالدم. **Focal**: من مكان لمكان ثاني. **Mixed**: أكثر من ميكروب.',
-        '**Acute** قصيرة، **chronic** **بتستمر فترة طويلة**. **Sequelae** = **ضرر طويل أو دائم**.',
-        '**Sign** = دليل **موضوعي** بيشوفه الطبيب (**fever**، طفح). **Symptom** = إحساس المريض. **Syndrome** = مجموعة.',
-        'بالدم: **leukocytosis** (زيادة WBCs)، leukopenia، bacteremia، septicemia، viremia. والـ **edema** من علامات الالتهاب.'] },
-      { h: 'Reservoirs & transmission', b: [
-        '**Reservoir** = المسكن الأساسي للممرض، و**البشر** أهم خزان للممرضات البشرية.',
-        '**Carrier** = بيحمل الممرض **بدون أعراض وبينقله**. **Chronic carrier** لفترة طويلة (حامل التيفوئيد بالمرارة). **Passive carrier** (مثل العامل الصحي) بينقل بدون ما ينعدى.',
-        '**Biological vector** **جزء من دورة حياة الممرض** (بعوضة **الملاريا**). **Mechanical vector** بس بينقل.',
-        '**Zoonosis** = عدوى أصلها حيواني بتنتقل للإنسان. **Communicable** = من مضيف مصاب لمضيف ثاني.',
-        '**Direct**: **تلامس جسدي**. **Indirect**: أكل، مي، fomites، نواقل، هواء.',
-        '**Portal of entry**: الجلد والأغشية المخاطية. **Portal of exit**: إفرازات، **قشور الجلد**.'] },
-      { h: 'Nosocomial infections', b: [
-        '**Nosocomial** = مكتسبة **أثناء الإقامة بالمستشفى**.',
-        'أشيع مكان: **المسالك البولية**؛ وأشيع مسببات: **Gram-negative intestinal flora** (**enterics**) و **Pseudomonas**، كمان S. aureus.',
-        '**Universal precautions**: نعتبر **كل سوائل الجسم ممكن تكون معدية**.'] }
+      { h: 'الممرضات والضراوة', en: 'Pathogens & virulence', idea: 'الممرض بيلتصق، بيهرب من البلعمة، وبيهضم الأنسجة ليغزو.',
+        blocks: [
+          { k: 'terms', i: [
+            ['True pathogen', 'بيمرّض **شخص سليم**، مثل plague bacillus'],
+            ['Opportunistic', 'بيمرّض **لما تضعف المناعة**، وغالباً من الفلورا'],
+            ['Infectious dose', 'أقل عدد ميكروبات لازم لتبدأ العدوى']] },
+          { k: 'vs', t: 'عوامل الضراوة', th: ['العامل', 'شو بيعمل'], rows: [
+            ['fimbriae', 'التصاق ← colonization and persistence'],
+            ['capsule', 'ضد البلعمة'],
+            ['hyaluronidase', 'بيكسّر النسيج الضام (spreading factor)'],
+            ['coagulase', 'بيجلّط البلازما'],
+            ['Leukocidins', 'سامة لكريات الدم البيضاء'],
+            ['endotoxin', 'lipid A بسالبة غرام']] },
+          { k: 'key', b: '**Exoenzymes** بيفرزها الممرض **ليهضم الأنسجة ويغزو**.' }
+        ] },
+      { h: 'مسار العدوى وأنواعها', en: 'Course & types of infection', idea: 'أربع مراحل للعدوى، وبنصنّفها حسب المكان والمدة.',
+        blocks: [
+          { k: 'steps', i: [
+            ['من العدوى لأول أعراض', 'Incubation period'],
+            ['**أعراض مبهمة**', 'Prodromal stage'],
+            ['الذروة', 'Period of invasion'],
+            ['التعافي', 'Convalescent period']] },
+          { k: 'terms', t: 'حسب المكان', i: [
+            ['Localized', '**محصورة بنسيج واحد**'],
+            ['Systemic', 'منتشرة بالدم'],
+            ['Focal', 'من مكان لمكان ثاني'],
+            ['Mixed', 'أكثر من ميكروب']] },
+          { k: 'terms', t: 'حسب المدة', i: [
+            ['Acute', 'قصيرة'],
+            ['Chronic', '**بتستمر فترة طويلة**'],
+            ['Sequelae', '**ضرر طويل أو دائم**']] },
+          { k: 'vs', t: 'علامة أو عرض', th: ['', 'شو هو', 'مثال'], rows: [
+            ['Sign', 'دليل **موضوعي** بيشوفه الطبيب', 'fever، طفح'],
+            ['Symptom', 'إحساس المريض', '—'],
+            ['Syndrome', 'مجموعة', '—']] },
+          { k: 'chips', t: 'بالدم', i: ['leukocytosis = زيادة WBCs', 'leukopenia', 'bacteremia', 'septicemia', 'viremia'] },
+          { k: 'pts', i: ['الـ **edema** من علامات الالتهاب.'] }
+        ] },
+      { h: 'الخزّانات وطرق الانتقال', en: 'Reservoirs & transmission', idea: 'الممرض عنده بيت، وحامل، وطريق للانتقال.',
+        blocks: [
+          { k: 'pts', i: ['**Reservoir** = المسكن الأساسي للممرض، و**البشر** أهم خزان للممرضات البشرية.'] },
+          { k: 'terms', t: 'الحاملين', i: [
+            ['Carrier', 'بيحمل الممرض **بدون أعراض وبينقله**'],
+            ['Chronic carrier', 'لفترة طويلة، مثل حامل التيفوئيد بالمرارة'],
+            ['Passive carrier', 'مثل العامل الصحي؛ بينقل بدون ما ينعدى']] },
+          { k: 'vs', t: 'النواقل', th: ['النوع', 'الدور'], rows: [
+            ['Biological vector', '**جزء من دورة حياة الممرض**، مثل بعوضة الملاريا'],
+            ['Mechanical vector', 'بس بينقل']] },
+          { k: 'terms', i: [
+            ['Zoonosis', 'عدوى أصلها حيواني بتنتقل للإنسان'],
+            ['Communicable', 'من مضيف مصاب لمضيف ثاني'],
+            ['Direct', '**تلامس جسدي**'],
+            ['Indirect', 'أكل، مي، fomites، نواقل، هواء'],
+            ['Portal of entry', 'الجلد والأغشية المخاطية'],
+            ['Portal of exit', 'إفرازات، **قشور الجلد**']] }
+        ] },
+      { h: 'عدوى المستشفيات', en: 'Nosocomial infections', idea: 'عدوى بتنمسك أثناء الإقامة بالمستشفى، وأشيعها بالمسالك البولية.',
+        blocks: [
+          { k: 'pts', i: ['**Nosocomial** = مكتسبة **أثناء الإقامة بالمستشفى**.', 'أشيع مكان: **المسالك البولية**.'] },
+          { k: 'chips', t: 'أشيع المسببات', i: ['Gram-negative intestinal flora (enterics)', 'Pseudomonas', 'S. aureus'] },
+          { k: 'key', b: '**Universal precautions**: نعتبر **كل سوائل الجسم ممكن تكون معدية**.' }
+        ] }
     ],
     tip: 'المراحل: **I**ncubation → **P**rodromal → **I**nvasion → **C**onvalescence. «**إ**برة **ب**عدها **إ**لتهاب و**ك**مان راحة».'
   },
   gpos: {
     sum: 'الـ **Staphylococcus** (aureus و epidermidis) والـ **Streptococcus** (تصنيف Lancefield، أنواع التحلل، pyogenes, group B, viridans, mutans, pneumoniae).',
     sec: [
-      { h: 'Staphylococcus', b: [
-        '**Gram-positive cocci in clusters**، **catalase positive**.',
-        '**S. aureus**: **coagulase positive**؛ دمامل، abscess، **impetigo** (آفات بقشور عند الأطفال)، و **MRSA**.',
-        '**S. epidermidis**: coagulase negative، من **فلورا الجلد**، بيعمل biofilm على **الصمامات الصناعية والقساطر** والأجهزة الطبية.'] },
-      { h: 'Streptococcus', b: [
-        'سلاسل، **catalase negative**. **Lancefield grouping** حسب **cell wall carbohydrate antigen**.',
-        'التحلل على blood agar: **beta** = **شفاف كامل**، **alpha** = أخضر جزئي، **gamma** = ولا شي.',
-        '**S. pyogenes** (Group A, beta): **M protein**، **أكثرهم غزواً**؛ التهاب حلق، impetigo، وبعدها **rheumatic fever** بسبب **M protein cross-reactivity**.',
-        '**Group B** (S. agalactiae): إنتان وسحايا عند **حديثي الولادة**.',
-        '**Viridans** (alpha): **endocarditis**. منهم **S. mutans**: biofilm على الأسنان و**تسوّس**.',
-        '**S. pneumoniae**: **encapsulated diplococci**، **الكبسولة** أهم عامل، ذات الرئة، وبينمو على **blood agar**.'] }
+      { h: 'العنقوديات', en: 'Staphylococcus', idea: 'مكورات موجبة بعناقيد و catalase موجب؛ الـ coagulase بيفرق aureus.',
+        blocks: [
+          { k: 'chips', i: ['Gram-positive cocci in clusters', 'catalase positive'] },
+          { k: 'vs', th: ['', 'S. aureus', 'S. epidermidis'], rows: [
+            ['coagulase', '**positive**', 'negative'],
+            ['وين', '—', 'من **فلورا الجلد**'],
+            ['شو بيعمل', 'دمامل، abscess، impetigo، MRSA', 'biofilm على الصمامات الصناعية والقساطر والأجهزة الطبية']] },
+          { k: 'pts', i: ['**impetigo**: آفات بقشور عند الأطفال.'] }
+        ] },
+      { h: 'العقديات', en: 'Streptococcus', idea: 'سلاسل و catalase سالب؛ بنصنّفها حسب Lancefield وحسب التحلل.',
+        blocks: [
+          { k: 'pts', i: ['سلاسل، **catalase negative**.', '**Lancefield grouping** حسب **cell wall carbohydrate antigen**.'] },
+          { k: 'vs', t: 'التحلل على blood agar', th: ['النوع', 'الشكل'], rows: [
+            ['beta', '**شفاف كامل**'], ['alpha', 'أخضر جزئي'], ['gamma', 'ولا شي']] },
+          { k: 'vs', t: 'الأنواع المهمة', th: ['النوع', 'شو بيعمل'], rows: [
+            ['S. pyogenes (Group A, beta)', 'M protein، **أكثرهم غزواً**؛ التهاب حلق، impetigo'],
+            ['Group B (S. agalactiae)', 'إنتان وسحايا عند **حديثي الولادة**'],
+            ['Viridans (alpha)', 'endocarditis'],
+            ['S. mutans', 'biofilm على الأسنان و**تسوّس**'],
+            ['S. pneumoniae', 'encapsulated diplococci؛ ذات الرئة، وبينمو على blood agar']] },
+          { k: 'key', b: 'بعد S. pyogenes ممكن **rheumatic fever** بسبب **M protein cross-reactivity**. وبالـ pneumoniae **الكبسولة** أهم عامل.' }
+        ] }
     ],
     tip: '**Staph** = عنقود و**catalase+**. **Strep** = سلسلة و**catalase−**. الـ coagulase+ = aureus بس.'
   },
   gneg: {
     sum: 'العائلة المعوية (**Enterobacteriaceae**، coliforms مقابل non-coliforms)، **Pseudomonas**، **Haemophilus**، **Brucella**، **Proteus** و **Serratia**.',
     sec: [
-      { h: 'Enterobacteriaceae', b: [
-        'عصيات سالبة، **بتخمّر glucose**، **بترجع nitrate**، **oxidase negative**، facultative.',
-        'المستضدات: **O** (دايماً موجود)، H (الفلاجيلا)، K (الكبسولة).',
-        '**Lactose fermentation** بيفرّق **coliforms** (E. coli, Klebsiella, Enterobacter) عن **non-coliforms** (**Salmonella**, Shigella, Proteus) على MacConkey.',
-        '**Klebsiella**: **الكبسولة** أهم عامل. **Salmonella typhi**: **fecal-oral**، بيغزو الأمعاء وبينتشر للجسم، والحامل المزمن بالـ **مرارة**.',
-        '**Proteus**: **swarming** (حركة قوية) والتهاب مسالك. **Serratia marcescens**: **صبغة حمراء** و**تأقلم بيئي** بالمستشفيات.'] },
-      { h: 'Pseudomonas', b: [
-        '**Strict aerobe non-fermenter**، **oxidase positive**، صبغة خضرا.',
-        '**Metabolic versatility** بتخليها تعيش بالتربة والمي والمستشفيات.',
-        '**Intrinsic resistance** بسبب **efflux pumps و low permeability**؛ سبب مهم للعدوى بالمستشفى.'] },
-      { h: 'Haemophilus & Brucella', b: [
-        '**Haemophilus**: بيحتاج **hemin (X) و NAD (V)**، فبينمو على **chocolate agar**. **H. influenzae** بيعمل **meningitis** عند الأطفال.',
-        '**Brucella**: coccobacilli سالبة صغيرة، **zoonosis** من المواشي، **undulant (fluctuating) fever**، والمزمنية سببها **البقاء جوّا الـ macrophages**.'] }
+      { h: 'العائلة المعوية', en: 'Enterobacteriaceae', idea: 'عصيات سالبة بتخمّر الجلوكوز، والـ lactose بيفرّق بين أنواعها.',
+        blocks: [
+          { k: 'chips', t: 'صفاتها', i: ['عصيات سالبة', 'بتخمّر glucose', 'بترجع nitrate', 'oxidase negative', 'facultative'] },
+          { k: 'terms', t: 'المستضدات', i: [['O', 'دايماً موجود'], ['H', 'الفلاجيلا'], ['K', 'الكبسولة']] },
+          { k: 'vs', t: 'Lactose fermentation على MacConkey', th: ['', 'أمثلة'], rows: [
+            ['coliforms', 'E. coli, Klebsiella, Enterobacter'],
+            ['non-coliforms', 'Salmonella, Shigella, Proteus']] },
+          { k: 'terms', t: 'أنواع لازم تعرفها', i: [
+            ['Klebsiella', '**الكبسولة** أهم عامل'],
+            ['Salmonella typhi', 'fecal-oral، بيغزو الأمعاء وبينتشر للجسم؛ الحامل المزمن بالـ **مرارة**'],
+            ['Proteus', 'swarming (حركة قوية) والتهاب مسالك'],
+            ['Serratia marcescens', '**صبغة حمراء** و**تأقلم بيئي** بالمستشفيات']] }
+        ] },
+      { h: 'الزائفة', en: 'Pseudomonas', idea: 'هوائية صارمة ما بتخمّر، oxidase موجب، ومقاومة طبيعياً.',
+        blocks: [
+          { k: 'chips', i: ['Strict aerobe non-fermenter', 'oxidase positive', 'صبغة خضرا'] },
+          { k: 'pts', i: ['**Metabolic versatility** بتخليها تعيش بالتربة والمي والمستشفيات.'] },
+          { k: 'key', b: '**Intrinsic resistance** بسبب **efflux pumps و low permeability**؛ سبب مهم للعدوى بالمستشفى.' }
+        ] },
+      { h: 'الهيموفيلس والبروسيلا', en: 'Haemophilus & Brucella', idea: 'الهيموفيلس بدها X و V، والبروسيلا حمّى متموّجة من المواشي.',
+        blocks: [
+          { k: 'vs', th: ['', 'Haemophilus', 'Brucella'], rows: [
+            ['الشكل', '—', 'coccobacilli سالبة صغيرة'],
+            ['شو بيحتاج أو من وين', 'hemin (X) و NAD (V) ← chocolate agar', 'zoonosis من المواشي'],
+            ['المرض', 'H. influenzae: meningitis عند الأطفال', 'undulant (fluctuating) fever']] },
+          { k: 'key', b: 'البروسيلا بتصير مزمنة لأنها **بتضل جوّا الـ macrophages**.' }
+        ] }
     ],
     tip: 'المعوية = **G**lucose fermenter + **N**itrate reducer + **O**xidase negative. Pseudomonas العكس: oxidase+ ومش بتخمّر.'
   }
