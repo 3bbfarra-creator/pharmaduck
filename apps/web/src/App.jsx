@@ -543,8 +543,9 @@ const warmPics = (key, list) => {
 const SHOW_MED = import.meta.env.DEV || import.meta.env.VITE_TEST_SITE === '1';
 /* 2026-12-03: الصيدلانيات (1) is new, so it is on the test site and in dev only until the owner says publish: make SHOW_CEU true. */
 const SHOW_CEU = import.meta.env.DEV || import.meta.env.VITE_TEST_SITE === '1';
-/* 2026-12-03: الفيزيولوجيا المرضية لسا تحت البناء — بنك الأسئلة والملخّصات ما خلصوا */
-const SHOW_PHYS = SHOW_MED;
+/* 2026-12-03: الفيزيولوجيا المرضية لسا تحت البناء — بنك الأسئلة والملخّصات ما خلصوا.
+   بيضلّ مستقل عن SHOW_MED: الكيمياء الطبية منشورة على pharmaduck.com، وهاد لأ. للنشر: خلّيه true. */
+const SHOW_PHYS = import.meta.env.DEV || import.meta.env.VITE_TEST_SITE === '1';
 if (typeof window !== 'undefined') window.pdChemNoMed = !SHOW_MED;
 const CHEM_PAGES = {
   /* 2026-12-02: الكيمياء الطبية is two pages as well, /medchem/1 and /medchem/2; /medchem is the chooser (MedchemHub) */
