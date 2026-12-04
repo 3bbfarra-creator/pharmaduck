@@ -66,6 +66,9 @@
   /* ---------- chapter lessons (lessons.js) ---------- */
   const LES = window.PD_PHYS_LESSONS || {};
   const lessonOf = (c, ch) => LES[ch] || null;
+  // 2026-12-04: lessons use the shared section format (notes-blocks.js): idea line + fixed blocks, Arabic and English kept apart
+  const NB = window.pdNotes;
+  NB && NB.mountCss();
   // lesson text: **x** = highlight; English runs are isolated so they read correctly inside Arabic sentences
   const LAT = /\([A-Za-z0-9α-ωΑ-Ω][^()\u0600-\u06FF]*\)|[A-Za-z0-9α-ωΑ-Ω][A-Za-z0-9α-ωΑ-Ω⁺⁻²³₂\-−/+.'’%()×→↑↓: ]*[A-Za-z0-9α-ωΑ-Ω⁺⁻²³₂%):]|[A-Za-zα-ωΑ-Ω]/g;
   const ptDir = () => 'rtl';   // lesson text is Arabic-led; English terms are isolated inside it
@@ -99,14 +102,15 @@
     const key = new Map();
     words(q.q + ' ' + q.e).forEach((w) => key.set(w, Math.max(key.get(w) || 0, 1)));
     words(q.o[q.a]).forEach((w) => key.set(w, 2));
-    const sc = s.b.map((t, i) => {
+    const its = NB.items(s);
+    const sc = its.map(({ text: t }, i) => {
       const tw = [...new Set(words(t))]; let v = 0;
       key.forEach((wt, w) => { if (tw.includes(w) || tw.some((x) => x.length > 4 && w.length > 4 && (x.startsWith(w.slice(0, 5)) || w.startsWith(x.slice(0, 5))))) v += wt; });
       return { i, v };
     });
     let pick = sc.filter((x) => x.v > 0).sort((a, b) => b.v - a.v).slice(0, 3).map((x) => x.i).sort((a, b) => a - b);
-    if (!pick.length) pick = s.b.slice(0, 2).map((_, i) => i);
-    return { L, s, n: L.sec.indexOf(s) + 1, pick };
+    if (!pick.length) pick = its.slice(0, 2).map((_, i) => i);
+    return { L, s, n: L.sec.indexOf(s) + 1, pick, its };
   }
 
   let prog = S.get('pdq_prog', {});         // "c.ch.l" -> stars (0-3)
@@ -367,6 +371,11 @@
   .pdph-learn{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
   .pdph-lcard p{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;line-height:1.7}
   .pdph-lcard .pdph-secs{text-align:right;font-size:12.5px}
+  .pdph-toc{display:flex;flex-wrap:wrap;gap:6px}
+  .pdph-toc button{font:inherit;cursor:pointer;padding:6px 11px;border-radius:99px;border:1px solid var(--pd-line-2);background:var(--pd-glass);color:inherit;text-decoration:none;font-size:13px;line-height:1.5}
+  .pdph-toc button b{color:var(--pd-accent);margin-inline-end:2px}
+  html.pd-light .pdph-toc button{font:inherit;cursor:pointer;background:#fff}
+  .pdph-xp .nb-sec{margin-top:8px;padding:12px;border:0;box-shadow:none;background:transparent}
   .pdph-e{direction:rtl;text-align:right;line-height:1.85}
   .pdph-e mark{background:none;color:var(--ph-y);font-weight:600}
   .pdph-e bdi{unicode-bidi:isolate}
@@ -437,11 +446,11 @@
     return `<p class="pdph-lead">ملخّص كل محاضرة من الشرائح، بالعربي والمصطلحات بالإنجليزي، وبجانب كل نقطة رقم شريحتها. اقرأ المحاضرة، وبعدين روح لتبويب «الأسئلة».</p>
       <div class="pdph-learn">${CH[c].map(([id, en, ar, ic]) => {
         const L = lessonOf(c, id); if (!L) return '';
-        const pts = L.sec.reduce((a, x) => a + x.b.length, 0), st = chStars(c, id);
+        const pts = L.sec.reduce((a, x) => a + NB.count(x), 0), st = chStars(c, id);
         return `<button type="button" class="pdph-card pdph-lcard" data-lesson="${c}|${id}">
           <span class="big" aria-hidden="true">${ic}</span><b>${ar}</b><span class="en">${esc(en)}</span>
-          <p dir="ltr" class="pdph-secs">${L.sec.map((x) => esc(x.h)).join(' · ')}</p>
-          <span class="meta"><span>${L.sec.length} أقسام · ${pts} نقطة</span><span>${st ? `⭐ ${st}/12` : `${pool(c, id).length} سؤال`}</span></span></button>`;
+          <p class="pdph-secs">${L.sec.map((x) => esc(x.h)).join(' · ')}</p>
+          <span class="meta"><span>${L.sec.length} أقسام · ${pts} معلومة</span><span>${st ? `⭐ ${st}/12` : `${pool(c, id).length} سؤال`}</span></span></button>`;
       }).join('')}</div>`;
   }
 
@@ -486,15 +495,15 @@
     view = 'lesson'; cur.c = c;
     const [, en, ar, ic] = chInfo(c, ch);
     const firstOpen = [1, 2, 3, 4].find((l) => unlockedLv(c, ch, l) && !starsOf(c, ch, l)) || 1;
-    const table = (t) => `<div class="pdph-tw"><table class="pdph-ltab pdph-atab"><thead><tr>${t.th.map((x) => `<th>${lt(x)}</th>`).join('')}</tr></thead><tbody>${t.rows.map((r) => `<tr>${r.map((x) => `<td>${lt(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
-    const secs = (L.sec || []).map((s, i) => `<section class="pdph-lsec${hit === i + 1 ? ' hit' : ''}" id="pdphSec${i + 1}"><h3><span class="n">${i + 1}</span><span dir="auto">${esc(s.h)}</span></h3>
-      <div data-noi18n>${s.b.map((t) => `<p class="pdph-pt" dir="rtl">${lt(t)}</p>`).join('')}${(s.tables || []).map(table).join('')}${gallery(s.img)}</div></section>`).join('');
+    const toc = `<nav class="pdph-toc" aria-label="أقسام المحاضرة">${L.sec.map((s, i) => `<button type="button" data-sec="${i + 1}"><b>${i + 1}</b> ${esc(s.h)}</button>`).join('')}</nav>`;
+    const secs = (L.sec || []).map((s, i) => NB.section(s, { n: i + 1, id: `pdphSec${i + 1}`, hit: hit === i + 1 })).join('');
     paint(`${top(`📖 ${ar}`, 'learnBack')}
     <div class="pdph-wrap"><article class="pdph-lesson" dir="rtl">
       <div><span class="pdph-chip pdph-lchip">${ic} ${COURSES[c].t} · <span dir="ltr">${esc(en)}</span></span></div>
-      <p class="pdph-lsum" data-noi18n>${lt(L.sum)}</p>
+      <p class="pdph-lsum" data-noi18n>${NB.tx(L.sum)}</p>
+      ${toc}
       ${secs}
-      ${L.tip ? `<div class="pdph-ltip"><b>💡 حيلة حفظ</b><span data-noi18n>${lt(L.tip)}</span></div>` : ''}
+      ${L.tip ? `<div class="pdph-ltip"><b>💡 حيلة حفظ</b><span data-noi18n>${NB.tx(L.tip)}</span></div>` : ''}
       <div class="pdph-actions" style="justify-content:center"><button type="button" class="pdph-btn pri" data-play="${c}|${ch}|${firstOpen}">ابدأ: ${LV[firstOpen].t} ←</button><button type="button" class="pdph-btn" data-go="learnBack">كل المحاضرات</button></div>
     </article></div>`);
     if (hit) { const el = document.getElementById(`pdphSec${hit}`); el && setTimeout(() => el.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60); }
@@ -774,6 +783,7 @@
     if (t.dataset.tab) return renderHome(t.dataset.tab);
     if (t.dataset.course) return renderHome('play');
     if (t.dataset.play) { const [c, ch, l] = t.dataset.play.split('|'); cur.c = c; return startBattle(c, ch, +l); }
+    if (t.dataset.sec) { const el = document.getElementById(`pdphSec${t.dataset.sec}`); el && el.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
     if (t.dataset.lesson) { const [c, ch, sec] = t.dataset.lesson.split('|'); return renderLesson(c, ch, +sec || 0); }
     if (t.dataset.opt != null) return answerBattle(+t.dataset.opt);
     if (t.dataset.xopt != null) return examPick(+t.dataset.xopt);
@@ -803,9 +813,8 @@
       if (!box || !q) return;
       if (open) { box.innerHTML = ''; t.setAttribute('aria-expanded', 'false'); return; }
       const x = explainFor(q); if (!x) return;
-      const more = x.s.b.length > x.pick.length || x.s.fig || (x.s.tables || []).length;
-      box.innerHTML = `<div class="pdph-xp" dir="rtl"><small>من شرح المحاضرة · ${x.n}. <span dir="auto">${esc(x.s.h)}</span></small><div data-noi18n>${x.pick.map((i) => `<p class="pdph-pt" dir="rtl">${lt(x.s.b[i])}</p>`).join('')}</div>
-        ${more ? `<details class="pdph-more"><summary>الفقرة كاملة</summary><div data-noi18n>${x.s.b.map((p) => `<p class="pdph-pt" dir="rtl">${lt(p)}</p>`).join('')}${x.s.fig ? `<div class="pdph-fig">${x.s.fig}</div>` : ''}</div></details>` : ''}</div>`;
+      box.innerHTML = `<div class="pdph-xp" dir="rtl"><small>من شرح المحاضرة · القسم ${x.n}: ${esc(x.s.h)}</small><ul class="nb-xp" data-noi18n>${x.pick.map((i) => `<li>${x.its[i].html}</li>`).join('')}</ul>
+        <details class="pdph-more"><summary>القسم كامل</summary>${NB.section(x.s, { open: true })}</details></div>`;
       t.setAttribute('aria-expanded', 'true');
       box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       return;
