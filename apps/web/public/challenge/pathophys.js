@@ -1,4 +1,4 @@
-/* PharmaDuck — الفيزيولوجيا المرضية · Pathophysiology (BPHD 4327) — window.pdPhys (2026-12-03)
+/* PharmaDuck — فسيولوجية الأمراض · Pathophysiology (BPHD 4327) — window.pdPhys (2026-12-03)
    Same engine as the other subject challenges (patho.js → ceutics.js), restyled to follow the site theme
    (the --pd-* colours and html.pd-light). Tabs, in this order:
      learn — «الشرح»: the eight lectures from the slides (pathophys-data.js, PD_PHYS_LESSONS)
@@ -23,7 +23,7 @@
 
 
   const COURSES = {
-    phys: { t: 'الفيزيولوجيا المرضية', en: 'Pathophysiology', d: 'ليش المرض بيعمل كل عرض: الخلية، المناعة، القلب، الهضمي، الكبد، الكلى والغدد', ic: '🩺' }
+    phys: { t: 'فسيولوجية الأمراض', en: 'Pathophysiology', d: 'ليش المرض بيعمل كل عرض: الخلية، المناعة، القلب، الهضمي، الكبد، الكلى والغدد', ic: '🩺' }
   };
   // [icon, boss of level 4, short name for the guards of levels 1–3]
   const ICONS = { intro: ['📘', 'سيّد المصطلحات', 'المقدمة'], cell: ['🧫', 'ملك الـ Necrosis', 'الخلية'], immu: ['🛡️', 'زعيم الـ Inflammation', 'المناعة'],
@@ -37,7 +37,7 @@
     { t: 'الآليات', en: 'Mechanisms', ic: '🧩' },
     { t: 'الحالات', en: 'Cases', ic: '🩺' },
     { t: 'الزعيم', en: 'Boss', ic: '👑' }];
-  const RANKS = [[0, 'طالب بأول محاضرة', '🥚'], [300, 'متتبّع الأسباب', '🔎'], [1000, 'فاكك السلاسل', '🧩'], [2500, 'طبيب الآليات', '🩺'], [5000, 'بروفيسور الفيزيولوجيا المرضية', '🎓']];
+  const RANKS = [[0, 'طالب بأول محاضرة', '🥚'], [300, 'متتبّع الأسباب', '🔎'], [1000, 'فاكك السلاسل', '🧩'], [2500, 'طبيب الآليات', '🩺'], [5000, 'بروفيسور فسيولوجية الأمراض', '🎓']];
   const chInfo = (c, id) => CH[c].find((x) => x[0] === id);
   const pool = (c, ch, l) => BANK.filter((q) => q.c === c && q.ch === ch && (l == null || q.l === l));
 
@@ -385,7 +385,7 @@
   /* ---------- root ---------- */
   const root = document.createElement('div');
   root.className = 'pdph'; root.id = 'pdphys'; root.hidden = true; root.tabIndex = -1;
-  root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', 'الفيزيولوجيا المرضية');
+  root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', 'فسيولوجية الأمراض');
   document.body.append(root);
   let view = 'home', cur = {}, battle = null, exam = null, timerId = 0, lastFocus = null;
 
@@ -473,7 +473,7 @@
           <button type="button" class="pdph-card" data-go="mistakes"><span class="big" aria-hidden="true">🔁</span><div><b>راجع أخطاءك</b><span>${nWrong ? `${nWrong} سؤال بانتظارك` : 'ما في أخطاء محفوظة لسا'}</span></div></button>
           <button type="button" class="pdph-card" data-go="stats"><span class="big" aria-hidden="true">📊</span><div><b>إحصائياتي</b><span>${stats.ans} إجابة · دقة ${acc}% · أفضل سلسلة ${stats.best}</span></div></button>
         </div></section>`;
-    paint(`${top('🩺 الفيزيولوجيا المرضية')}
+    paint(`${top('🩺 فسيولوجية الأمراض')}
     <div class="pdph-wrap">
       <section class="pdph-hero">
         <div><h2>ليش المرض بيعمل هاد العرض بالذات؟</h2>
@@ -699,7 +699,7 @@
   function renderExam() {
     const e = exam, it = e.items[e.i], q = it.q, n = e.items.length, keys = 'ABCDEFG';
     const opts = it.order.map((oi, k) => `<button type="button" class="pdph-opt" data-xopt="${k}" ${k === 0 ? 'data-autofocus' : ''}><span class="k">${keys[k]}</span><span>${esc(q.o[oi])}</span></button>`).join('');
-    paint(`${top(`📝 امتحان الفيزيولوجيا المرضية`, 'examQuit')}
+    paint(`${top(`📝 امتحان فسيولوجية الأمراض`, 'examQuit')}
     <div class="pdph-wrap">
       <div class="pdph-status"><span class="pdph-chip">سؤال ${e.i + 1}/${n}</span><span class="grow"></span>${e.cfg.timed ? '<span class="pdph-chip pdph-timer" id="pdphTimer">⏱ 60</span>' : ''}</div>
       <div class="pdph-prog"><i style="width:${(e.i / n) * 100}%"></i></div>
@@ -839,14 +839,14 @@
     if (act === 'mailFlags') {
       const list = flags.filter((id) => byId[id]).map((id) => byId[id]);
       const line = (q, i) => `${i + 1}. [${COURSES[q.c].en} / ${q.ch} / L${q.l}] ${q.q}\n   Key: ${q.o[q.a]}`;
-      let body = 'Questions I think need checking (الفيزيولوجيا المرضية):\n\n', n = 0;
+      let body = 'Questions I think need checking (فسيولوجية الأمراض):\n\n', n = 0;
       for (const q of list) { const add = line(q, n) + '\n\n'; if (encodeURIComponent(body + add).length > 1700) break; body += add; n++; }
       if (n < list.length) {
         body += `(+${list.length - n} more, copied to the clipboard: paste them here)`;
         const all = list.map(line).join('\n\n');
         navigator.clipboard && navigator.clipboard.writeText(all).catch(() => {});
       }
-      location.href = 'mailto:PharmaDuck7@hotmail.com?subject=' + encodeURIComponent(`بلاغ أسئلة الفيزيولوجيا المرضية (${list.length})`) + '&body=' + encodeURIComponent(body);
+      location.href = 'mailto:PharmaDuck7@hotmail.com?subject=' + encodeURIComponent(`بلاغ أسئلة فسيولوجية الأمراض (${list.length})`) + '&body=' + encodeURIComponent(body);
       return;
     }
     if (act === 'copyFlags') {
