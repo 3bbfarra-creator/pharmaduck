@@ -7,8 +7,8 @@ import { EXTRACT, extractionCsv, SYNTHESIS, methodsDraft, defenseQuestions, writ
 import { prismaMath, teamTip } from '@/lib/reviewGuide/checks.js';
 import { buildSearch, DATABASES } from '@/lib/reviewGuide/search.js';
 import { downloadText } from '@/lib/reviewGuide/prisma.js';
-import { conceptsFor, Fold } from './stepsB.jsx';
-import { Feedback, Explain, Unsure, CopyBox } from './ui.jsx';
+import { conceptsFor } from './stepsB.jsx';
+import { Feedback, Explain, Unsure, CopyBox, Parts, Part } from './ui.jsx';
 
 const fwOf = (st) => { const T = REVIEW_TYPES[st.type || 'sr']; return T.fw.includes(st.fw) ? st.fw : T.fw[0]; };
 const designsOf = (st) => (st.type === 'ur' ? ['sr'] : FRAMEWORKS[fwOf(st)].designs || ['any']);
@@ -42,17 +42,15 @@ export function StepAppraise({ st, set }) {
     downloadText('﻿' + rows.map((r) => r.map((x) => `"${String(x).replace(/"/g, '""')}"`).join(',')).join('\n'), 'quality-assessment.csv', 'text/csv;charset=utf-8');
   };
   return (
-    <>
-      <div className="rg-h2 first">استخراج البيانات</div>
-      <Explain>من كل دراسة مشمولة بتنقل نفس المعلومات لنفس الجدول، عشان تقدر تقارن. جرّب الجدول على دراستين أو تلاتة أول، وعدّله إذا لزم.</Explain>
+    <Parts>
+      <Part q="جدول الاستخراج" lead="من كل دراسة مشمولة بتنقل نفس المعلومات لنفس الجدول، عشان تقدر تقارن. جرّبه على دراستين أو تلاتة أول، وعدّله إذا لزم.">
       <div className="rg-cols">{cols.map((c) => <span key={c} dir="ltr">{c}</span>)}</div>
       <div className="rg-btns"><button type="button" className="rg-go" onClick={() => downloadText(extractionCsv(cols), 'data-extraction-form.csv', 'text/csv;charset=utf-8')}><Download size={16} aria-hidden="true" /> نزّل جدول الاستخراج (Excel)</button></div>
       <Feedback items={[teamTip(st.team || 2, type, 'extract')].filter(Boolean)} />
-
-      <div className="rg-h2">تقييم الجودة</div>
+      </Part>
+      <Part q="أداة تقييم الجودة" lead="كل تصميم دراسة إله أداة بتسأل عن طريقة الدراسة وبتطلع حكم. الحكم ما بيعني تشيل الدراسة — بيعني تاخد نتائجها بحذر.">
       {T.appraisal === 'none' && <Feedback items={[{ lv: 'tip', t: 'المراجعة السردية ما بتحتاج تقييم جودة رسمي — بس اعتمد على مصادر موثوقة وحديثة.' }]} />}
       {T.appraisal === 'optional' && <Feedback items={[{ lv: 'tip', t: 'بالـ scoping تقييم الجودة اختياري (PRISMA-ScR بند ١٢). إذا مشرفك طالبه، كمّل تحت. وإذا لأ، اكتب بالـ methods إنه ما انعمل وليش.' }]} />}
-      <Explain>كل تصميم دراسة إله أداة. الأداة بتسأل أسئلة محددة عن طريقة الدراسة، وبتطلع حكم عام. الحكم ما بيعني تشيل الدراسة — بيعني تاخد نتائجها بحذر.</Explain>
       <div className="rg-tools">
         {(designs.includes('any') ? ['rct', 'nrsi', 'cohort', 'xsec', 'qual', 'text'] : designs).filter((d) => DESIGNS[d].tool).map((d) => {
           const main = MO.tool(d) || DESIGNS[d].tool;
@@ -62,8 +60,9 @@ export function StepAppraise({ st, set }) {
           return <div key={d} className="rg-tool"><b>{DESIGNS[d].ar}</b><span dir="ltr">{t.name}</span><small dir="ltr">{t.full}</small>{alts.length > 0 && <small>بديل: <span dir="ltr">{alts.map((a) => TOOLS[a].name).join('، ')}</span></small>}</div>;
         })}
       </div>
-
-      <div className="rg-h3">قيّم دراساتك</div>
+      </Part>
+      {T.appraisal !== 'none' && (
+      <Part q="قيّم دراساتك" lead="زيد كل دراسة مشمولة مع تصميمها، والأداة بتفتحلك أسئلتها.">
       <div className="rg-add">
         <input dir="ltr" value={name} placeholder="e.g. Smith 2021" onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') add(); }} />
         <select value={design} onChange={(e) => setDesign(e.target.value)} aria-label="تصميم الدراسة">
@@ -121,7 +120,9 @@ export function StepAppraise({ st, set }) {
           <Feedback items={appraisalFeedback(studies, overallOf, T)} />
         </>
       )}
-    </>
+      </Part>
+      )}
+    </Parts>
   );
 }
 function appraisalFeedback(studies, overallOf, T) {
@@ -147,18 +148,20 @@ export function StepSynth({ st, set }) {
   const n = S.steps.filter((_, i) => done[i]).length;
   if (n === S.steps.length) fb.push({ lv: 'ok', t: 'خلصت كل خطوات التحليل. جاهز للكتابة.' });
   return (
-    <>
-      <Explain>هون بتحوّل جدول الاستخراج لجواب على سؤالك. طريقة التجميع بتعتمد على نوع مراجعتك: <b>{S.ar}</b>.</Explain>
-      <div className="rg-steps">
-        {S.steps.map((x, i) => (
-          <label key={i} className={done[i] ? 'on' : ''}><input type="checkbox" checked={!!done[i]} onChange={(e) => set({ synthDone: { ...done, [i]: e.target.checked } })} /><span>{x}</span></label>
-        ))}
-      </div>
-      <div className="rg-h3">أخطاء شائعة</div>
-      <ul className="rg-mistakes">{S.mistakes.map((x, i) => <li key={i}>{x}</li>)}</ul>
-      <Unsure label="شو هو GRADE؟">طريقة لحكم قوة الدليل لكل نتيجة: High / Moderate / Low / Very low. بتبلش من نوع الدراسات (RCTs عالي، الرصدية منخفض) وبتنزل إذا في انحياز، تباين، عدم دقة، عدم مباشرة، أو انحياز نشر. بتنعرض بجدول «Summary of findings».</Unsure>
-      <Feedback items={fb} />
-    </>
+    <Parts>
+      <Part q="خطوات التحليل" lead={<>هون بتحوّل جدول الاستخراج لجواب على سؤالك. طريقتكم: <b>{S.ar}</b>. علّم كل خطوة لما تخلصها.</>}>
+        <div className="rg-steps">
+          {S.steps.map((x, i) => (
+            <label key={i} className={done[i] ? 'on' : ''}><input type="checkbox" checked={!!done[i]} onChange={(e) => set({ synthDone: { ...done, [i]: e.target.checked } })} /><span>{x}</span></label>
+          ))}
+        </div>
+        <Feedback items={fb} />
+      </Part>
+      <Part q="انتبه من هدول" lead="أخطاء بتتكرر بالتحليل وبيلقطها المشرفين.">
+        <ul className="rg-mistakes">{S.mistakes.map((x, i) => <li key={i}>{x}</li>)}</ul>
+        <Unsure label="شو هو GRADE؟">طريقة لحكم قوة الدليل لكل نتيجة: High / Moderate / Low / Very low. بتبلش من نوع الدراسات (RCTs عالي، الرصدية منخفض) وبتنزل إذا في انحياز، تباين، عدم دقة، عدم مباشرة، أو انحياز نشر. بتنعرض بجدول «Summary of findings».</Unsure>
+      </Part>
+    </Parts>
   );
 }
 
@@ -183,63 +186,61 @@ export function StepWrite({ st, set }) {
     r.readAsText(file);
   };
   return (
-    <>
-      <Explain>ما تتركوا الكتابة للآخر. اكتبوا كل قسم أول ما تخلصوا شغله — وهون كل قسم معه شو بينكتب فيه، جمل تبدأوا فيها، والأرقام من شغلكم جاهزة.</Explain>
-
-      <Fold title="الآلية: بأي ترتيب بنكتب؟" sub={`${plan.length} مراحل`}>
+    <Parts>
+      <Part q="بأي ترتيب بنكتب؟" lead="ما تتركوا الكتابة للآخر: كل قسم بينكتب أول ما يخلص شغله.">
         <ol className="rg-plan-ol">{plan.map((p, i) => <li key={i} dir="rtl"><b>{p.when}:</b> {p.what}</li>)}</ol>
-      </Fold>
-      {roles && (
-        <Fold title="مين بيكتب شو؟" sub={`مقترح لمجموعة ${st.team >= 7 ? 'أكثر من ٦' : st.team >= 4 ? '٤–٦' : '٢–٣'}`}>
-          <div className="rg-roles">{roles.map(([a, b], i) => <div key={i}><b>طالب {i + 1}: {a}</b><span>{b}</span></div>)}</div>
-          <div className="rg-dim">الأحسن واحد بالآخر يقرا كل شي ويوحّد الأسلوب، عشان المشروع ما يبيّن مكتوب بخمس أيادي.</div>
-        </Fold>
-      )}
-
-      <div className="rg-h3">أقسام المشروع ({doneN}/{list.length})</div>
-      <div className="rg-outline">
-        {list.map((x, i) => (
-          <div key={x.h} className={`rg-ol${done[x.h] ? ' done' : ''}`}>
-            <div className="rg-ol-h">
-              <input type="checkbox" aria-label={`خلصت ${x.h}`} checked={!!done[x.h]} onChange={(e) => set({ writeDone: { ...done, [x.h]: e.target.checked } })} />
-              <button type="button" aria-expanded={open === i} onClick={() => setOpen(open === i ? null : i)}>
-                <b dir="ltr">{x.h}</b><small>{x.target}{x.draft ? ' · فيه مسودة' : ''}</small><ChevronDown size={16} aria-hidden="true" />
-              </button>
-            </div>
-            {open === i && (
-              <div className="rg-ol-b">
-                <div className="rg-dim">شو بينكتب:</div>
-                <ul>{x.what.map((w, k) => <li key={k} dir="auto">{w}</li>)}</ul>
-                {x.starters.length > 0 && <><div className="rg-dim">جمل تبدأ فيها:</div><ul className="rg-starters" dir="ltr">{x.starters.map((w, k) => <li key={k}>{w}</li>)}</ul></>}
-                {x.draft && <><div className="rg-dim">مسودة من شغلكم (اللي بين [أقواس] ناقص — وأعيدوا صياغتها بأسلوبكم):</div><CopyBox text={x.draft} /></>}
-                {x.mistakes.length > 0 && <><div className="rg-dim">أخطاء بيلقطها المشرفين:</div><ul className="rg-mistakes">{x.mistakes.map((w, k) => <li key={k} dir="auto">{w}</li>)}</ul></>}
+        {roles && (
+          <>
+            <div className="rg-h3">مين بيكتب شو؟</div>
+            <div className="rg-roles">{roles.map(([a, b], i) => <div key={i}><b>طالب {i + 1}: {a}</b><span>{b}</span></div>)}</div>
+            <div className="rg-dim">الأحسن واحد بالآخر يقرا كل شي ويوحّد الأسلوب، عشان المشروع ما يبيّن مكتوب بخمس أيادي.</div>
+          </>
+        )}
+      </Part>
+      <Part q={`أقسام المشروع (${doneN}/${list.length})`} lead="افتح أي قسم: شو بينكتب فيه، جمل تبدأ فيها، ومسودة من أرقامكم. علّمه لما يخلص.">
+        <div className="rg-outline">
+          {list.map((x, i) => (
+            <div key={x.h} className={`rg-ol${done[x.h] ? ' done' : ''}`}>
+              <div className="rg-ol-h">
+                <input type="checkbox" aria-label={`خلصت ${x.h}`} checked={!!done[x.h]} onChange={(e) => set({ writeDone: { ...done, [x.h]: e.target.checked } })} />
+                <button type="button" aria-expanded={open === i} onClick={() => setOpen(open === i ? null : i)}>
+                  <b dir="ltr">{x.h}</b><small>{x.target}{x.draft ? ' · فيه مسودة' : ''}</small><ChevronDown size={16} aria-hidden="true" />
+                </button>
               </div>
-            )}
-          </div>
-        ))}
-      </div>
-
-      <Fold title="التحضير للمناقشة" sub={`${qs.length} سؤال`}>
+              {open === i && (
+                <div className="rg-ol-b">
+                  <div className="rg-dim">شو بينكتب:</div>
+                  <ul>{x.what.map((w, k) => <li key={k} dir="auto">{w}</li>)}</ul>
+                  {x.starters.length > 0 && <><div className="rg-dim">جمل تبدأ فيها:</div><ul className="rg-starters" dir="ltr">{x.starters.map((w, k) => <li key={k}>{w}</li>)}</ul></>}
+                  {x.draft && <><div className="rg-dim">مسودة من شغلكم (اللي بين [أقواس] ناقص — وأعيدوا صياغتها بأسلوبكم):</div><CopyBox text={x.draft} /></>}
+                  {x.mistakes.length > 0 && <><div className="rg-dim">أخطاء بيلقطها المشرفين:</div><ul className="rg-mistakes">{x.mistakes.map((w, k) => <li key={k} dir="auto">{w}</li>)}</ul></>}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      </Part>
+      <Part q="التحضير للمناقشة" lead="الأداة بتسألك سؤال متل اللجنة. جاوب بصوت عالي قبل ما تشوف التلميح.">
         <div className="rg-btns">
           <button type="button" className="rg-go" onClick={() => { setQ(Math.floor(Math.random() * qs.length)); setShow(false); }}><Shuffle size={16} aria-hidden="true" /> اسألني سؤال</button>
         </div>
         {q != null && (
           <div className="rg-defq">
             <b>{qs[q][0]}</b>
-            {!show ? <button type="button" className="rg-mini" onClick={() => setShow(true)}>جاوب بصوت عالي، وبعدين اضغط لتشوف التلميح</button> : <p>{qs[q][1]}</p>}
+            {!show ? <button type="button" className="rg-mini" onClick={() => setShow(true)}>شوف التلميح</button> : <p>{qs[q][1]}</p>}
           </div>
         )}
-        <Unsure label="كل الأسئلة"><ol>{qs.map(([a, b], i) => <li key={i}><b>{a}</b><br /><span className="rg-dim">{b}</span></li>)}</ol></Unsure>
-      </Fold>
-
-      <div className="rg-h3">ملف مشروعي</div>
-      <div className="rg-btns">
-        <button type="button" className="rg-go" onClick={() => downloadText(projectFile(st), 'my-review-project.md')}><Download size={16} aria-hidden="true" /> نزّل ملف للمشرف</button>
-        <button type="button" className="rg-ghost" onClick={() => downloadText(JSON.stringify(st), 'my-review-backup.json', 'application/json')}>نسخة احتياطية</button>
-        <label className="rg-ghost rg-file">استرجع نسخة<input type="file" accept="application/json,.json" onChange={(e) => e.target.files[0] && restore(e.target.files[0])} /></label>
-      </div>
-      <div className="rg-dim">الملف فيه العنوان، السؤال، المعايير، جمل البحث، الأرقام، الجودة، ومسودة الـ Methods. شغلكم محفوظ على هاد الجهاز بس — النسخة الاحتياطية بتنقله لجهاز تاني.</div>
-    </>
+        <Unsure label={`كل الأسئلة (${qs.length})`}><ol>{qs.map(([a, b], i) => <li key={i}><b>{a}</b><br /><span className="rg-dim">{b}</span></li>)}</ol></Unsure>
+      </Part>
+      <Part q="ملف مشروعي" lead="كل شغلكم بملف واحد للمشرف: العنوان، السؤال، المعايير، جمل البحث، الأرقام، الجودة، ومسودة الـ Methods.">
+        <div className="rg-btns">
+          <button type="button" className="rg-go" onClick={() => downloadText(projectFile(st), 'my-review-project.md')}><Download size={16} aria-hidden="true" /> نزّل ملف للمشرف</button>
+          <button type="button" className="rg-ghost" onClick={() => downloadText(JSON.stringify(st), 'my-review-backup.json', 'application/json')}>نسخة احتياطية</button>
+          <label className="rg-ghost rg-file">استرجع نسخة<input type="file" accept="application/json,.json" onChange={(e) => e.target.files[0] && restore(e.target.files[0])} /></label>
+        </div>
+        <div className="rg-dim">شغلكم محفوظ على هاد الجهاز بس — النسخة الاحتياطية بتنقله لجهاز تاني.</div>
+      </Part>
+    </Parts>
   );
 }
 
