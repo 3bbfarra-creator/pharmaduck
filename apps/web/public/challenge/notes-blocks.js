@@ -17,7 +17,7 @@
 (() => {
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   /* a left-to-right run: Latin words, numbers, units, formulas and the comparison/approx sign before them */
-  const RUN = /(?:[<>≥≤~±×]\s?)?(?:[A-Za-z0-9α-ωΑ-Ω½⅓¼])(?:[A-Za-z0-9α-ωΑ-Ω⁺⁻²³¹⁰⁴⁵⁶⁷⁸⁹₂₃½\-−–/+.'’%×:()·=,<>≥≤ ]*[A-Za-z0-9α-ωΑ-Ω⁺⁻²³¹⁰⁴⁵⁶⁷⁸⁹₂₃½%)+])?/g;
+  const RUN = /(?:[<>≥≤~±×]\s?)?(?:\((?=[A-Za-z0-9][^()]*\)))?(?:[A-Za-z0-9α-ωΑ-Ω½⅓¼])(?:[A-Za-z0-9α-ωΑ-Ω⁺⁻²³¹⁰⁴⁵⁶⁷⁸⁹₂₃½\-−–/+.'’%×:()·=,<>≥≤ ]*[A-Za-z0-9α-ωΑ-Ω⁺⁻²³¹⁰⁴⁵⁶⁷⁸⁹₂₃½%)+])?/g;
   /* text → html: escapes, **x** → <b>, and every LTR run isolated (a **mark** inside a run keeps it ONE run) */
   function tx(str) {
     let plain = '';
@@ -72,7 +72,7 @@
     const head = s.blocks.filter((_, i) => vis[i]), rest = s.blocks.filter((_, i) => !vis[i]);
     const open = o.open || o.hit;
     return `<section class="nb-sec${o.hit ? ' hit' : ''}"${o.id ? ` id="${o.id}"` : ''} dir="rtl" data-noi18n>
-      <header>${o.n ? `<span class="nb-n">${o.n}</span>` : ''}<div><h3>${tx(s.h)}</h3><span class="nb-sub" dir="ltr">${esc(s.en)}${s.sl ? ` · slides ${esc(s.sl)}` : ''}</span></div></header>
+      <header>${o.n ? `<span class="nb-n">${o.n}</span>` : ''}<div><h3>${tx(s.h)}</h3>${s.en || s.sl ? `<span class="nb-sub" dir="ltr">${esc([s.en, s.sl ? `slides ${s.sl}` : ''].filter(Boolean).join(' · '))}</span>` : ''}</div></header>
       ${s.idea ? `<p class="nb-idea">${tx(s.idea)}</p>` : ''}
       ${head.map(block).join('')}
       ${rest.length ? `<details class="nb-more"${open ? ' open' : ''}><summary><span class="nb-closed">كمّل القسم · ${rest.length} ${rest.length === 1 ? 'جزء' : rest.length === 2 ? 'جزأين' : 'أجزاء'}</span><span class="nb-opened">طيّ القسم</span></summary>${rest.map(block).join('')}</details>` : ''}
@@ -98,6 +98,7 @@
   const count = (s) => items(s).length;
 
   const CSS = `
+.pdmc .nb-sec{margin:14px 0}
 .nb-sec{--nb-y:#FDE68A;--nb-blue:#93C5FD;--nb-chipbg:rgba(255,255,255,.04);padding:16px 16px 10px;border-radius:22px;border:1px solid var(--pd-line);background:var(--pd-glass);scroll-margin-top:84px}
 html.pd-light .nb-sec{--nb-y:#92400E;--nb-blue:#1D4ED8;--nb-chipbg:rgba(11,42,28,.04);background:#fff;box-shadow:0 10px 30px -24px rgba(16,90,60,.45)}
 .nb-sec.hit{border-color:rgba(202,138,4,.55);box-shadow:0 0 0 3px rgba(250,204,21,.18)}

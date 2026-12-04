@@ -878,6 +878,9 @@
 
   /* ---------- section 1: الشرائح (chapter notes) ---------- */
   const md = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, '<b><bdi>$1</bdi></b>');   // bdi: an English term at the start of a line keeps the line right-to-left
+  // 2026-12-04: notes sections in the shared block format (notes-blocks.js) — idea line + fixed blocks; old {pts} sections still draw as lists
+  const slStr = (a) => (a.length === 1 || a[0] === a[a.length - 1] ? String(a[0]) : `${a[0]}–${a[a.length - 1]}`);
+  if (window.pdNotes) window.pdNotes.mountCss();
   const slTxt = (a) => (a.length === 1 || a[0] === a[1] ? `شريحة ${a[0]}` : `شرائح ${a[0]}–${a[a.length - 1]}`);
   const pastOf = (ch) => PAST.filter((q) => !ch || q.ch === ch);
   function goBox(go) {   // links to the chapters of the other subject (organic 1 / organic 2 ↔ medicinal chemistry), one box per subject
@@ -899,7 +902,9 @@
     const mols = C.mols.map(byId).filter(Boolean), nq = pastOf(C.id).length;
     body().innerHTML = `<div class="pdmc-row"><button type="button" class="pdmc-tg" data-act="chs">كل الفصول</button></div>
       <div class="pdmc-note"><h2>${esc(C.t)}<small dir="ltr">${esc(C.en)} · slides ${C.sl[0]}–${C.sl[1]}</small></h2></div>
-      ${C.secs.map((x) => `<section class="pdmc-sec"><h3>${esc(x.h)} <small>${slTxt(x.sl)}</small></h3><ul>${x.pts.map((p) => `<li>${md(p)}</li>`).join('')}</ul></section>`).join('')}
+      ${C.secs.map((x, k) => (x.blocks && window.pdNotes
+        ? window.pdNotes.section({ h: x.h, en: x.en || '', sl: slStr(x.sl), idea: x.idea, blocks: x.blocks }, { n: k + 1, id: `pdmcSec${k + 1}` })
+        : `<section class="pdmc-sec"><h3>${esc(x.h)} <small>${slTxt(x.sl)}</small></h3><ul>${x.pts.map((p) => `<li>${md(p)}</li>`).join('')}</ul></section>`)).join('')}
       ${goBox(C.go)}
       ${T && T.mechsFor ? T.mechsFor(C.id) : ''}
       ${mols.length ? `<section class="pdmc-sec"><h3>شوفهم بالـ 3D</h3><div class="pdmc-chips">${mols.map((m) => `<button type="button" class="pdmc-chip" data-go3d="${esc(m.id)}">${nm(m)}</button>`).join('')}</div></section>` : ''}
