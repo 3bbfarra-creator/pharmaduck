@@ -1,0 +1,1522 @@
+[
+ {
+  "id": "chlordiazepoxide",
+  "cid": 2712,
+  "formula": "C16H14ClN3O",
+  "ch": "sed",
+  "fam": "bzd",
+  "en": "Chlordiazepoxide",
+  "ar": "كلورديازيبوكسيد",
+  "cls": "2-amino benzodiazepine · أول البنزوديازيبينات، بيتأيّض لـ demoxepam ثم nordazepam ثم oxazepam، طويل وذاتي التدريج"
+ },
+ {
+  "id": "diazepam",
+  "cid": 3016,
+  "formula": "C16H13ClN2O",
+  "ch": "sed",
+  "fam": "bzd",
+  "en": "Diazepam",
+  "ar": "ديازيبام",
+  "cls": "benzodiazepine-2-one · النموذج الأصلي، عمر نصفي ~46 ساعة، بينزع ميثيل لـ nordazepam"
+ },
+ {
+  "id": "flurazepam",
+  "cid": 3393,
+  "formula": "C21H23ClFN3O",
+  "ch": "sed",
+  "fam": "bzd",
+  "en": "Flurazepam",
+  "ar": "فلورازيبام",
+  "cls": "بنزوديازيبين للأرق · ناتجه N1-desalkyl عمره طويل جداً فبيتراكم"
+ },
+ {
+  "id": "clorazepate",
+  "cid": 2809,
+  "formula": "C16H11ClN2O3",
+  "ch": "sed",
+  "fam": "bzd",
+  "en": "Clorazepate",
+  "ar": "كلورازيبات",
+  "cls": "طليعة دوا · بينزع CO2 بحموضة المعدة لـ nordazepam غير القطبي، بداية سريعة ومدة طويلة"
+ },
+ {
+  "id": "nordazepam",
+  "cid": 2997,
+  "formula": "C15H11ClN2O",
+  "ch": "sed",
+  "fam": "bzd",
+  "en": "Nordazepam",
+  "ar": "نورديازيبام",
+  "cls": "الناتج الفعّال المشترك لـ chlordiazepoxide وdiazepam وclorazepate، عمره النصفي طويل"
+ },
+ {
+  "id": "oxazepam",
+  "cid": 4616,
+  "formula": "C15H11ClN2O2",
+  "ch": "sed",
+  "fam": "bzd",
+  "en": "Oxazepam",
+  "ar": "أوكسازيبام",
+  "cls": "3-hydroxy benzodiazepine · قطبي، بينعطّل بالاقتران، عمر نصفي 4–8 ساعات"
+ },
+ {
+  "id": "lorazepam",
+  "cid": 3958,
+  "formula": "C15H10Cl2N2O2",
+  "ch": "sed",
+  "fam": "bzd",
+  "en": "Lorazepam",
+  "ar": "لورازيبام",
+  "cls": "مشتق 2′-chloro من oxazepam · 3-OH فأيضه سريع، عمر نصفي 2–6 ساعات"
+ },
+ {
+  "id": "temazepam",
+  "cid": 5391,
+  "formula": "C16H13ClN2O2",
+  "ch": "sed",
+  "fam": "bzd",
+  "en": "Temazepam",
+  "ar": "تيمازيبام",
+  "cls": "N-methyl oxazepam · متوسط الأمد، أثره المتبقّي بسيط أو معدوم"
+ },
+ {
+  "id": "alprazolam",
+  "cid": 2118,
+  "formula": "C17H13ClN4",
+  "ch": "sed",
+  "fam": "bzd",
+  "en": "Alprazolam",
+  "ar": "ألبرازولام",
+  "cls": "triazolobenzodiazepine · ارتباطه بالبروتين ~70%، α-hydroxylation للميثيل فمدته قصيرة"
+ },
+ {
+  "id": "triazolam",
+  "cid": 5556,
+  "formula": "C17H12Cl2N4",
+  "ch": "sed",
+  "fam": "bzd",
+  "en": "Triazolam",
+  "ar": "ترايازولام",
+  "cls": "منوّم فائق القصر · α-hydroxylation سريعة فتهدئة نهارية أقل"
+ },
+ {
+  "id": "midazolam",
+  "cid": 4192,
+  "formula": "C18H13ClFN3",
+  "ch": "sed",
+  "fam": "bzd",
+  "en": "Midazolam",
+  "ar": "ميدازولام",
+  "cls": "بنزوديازيبين وريدي قصير الأمد · مهدّئ ومخدّر استهلالي"
+ },
+ {
+  "id": "flumazenil",
+  "cid": 3373,
+  "formula": "C15H14FN3O3",
+  "ch": "sed",
+  "fam": "gmod",
+  "en": "Flumazenil",
+  "ar": "فلومازينيل",
+  "cls": "معدّل صفري (مضاد) على موقع البنزوديازيبين · بيعكس تأثيرها وجرعاتها الزائدة"
+ },
+ {
+  "id": "norharmane",
+  "ch": "sed",
+  "fam": "gmod",
+  "cid": 64961,
+  "formula": "C11H8N2",
+  "en": "Norharmane",
+  "ar": "نورهارمان",
+  "cls": "β-carboline · معدّل سالب (ناهض عكسي) لـ GABAA: بيزيد القلق وبيحسّن الذاكرة"
+ },
+ {
+  "id": "zolpidem",
+  "cid": 5732,
+  "formula": "C19H21N3O",
+  "ch": "sed",
+  "fam": "gmod",
+  "en": "Zolpidem",
+  "ar": "زولبيديم",
+  "cls": "imidazopyridine · توافر حيوي 72%، نواتجه غير فعّالة، بيرتبط بموقع البنزوديازيبين"
+ },
+ {
+  "id": "zaleplon",
+  "cid": 5719,
+  "formula": "C17H15N5O",
+  "ch": "sed",
+  "fam": "gmod",
+  "en": "Zaleplon",
+  "ar": "زاليبلون",
+  "cls": "pyrazolopyrimidine · توافر 30%، عمر نصفي ~ساعة، كويّس لبدء النوم مش للمحافظة عليه"
+ },
+ {
+  "id": "eszopiclone",
+  "cid": 969472,
+  "formula": "C17H17ClN6O3",
+  "ch": "sed",
+  "fam": "gmod",
+  "en": "Eszopiclone",
+  "ar": "إزوبيكلون",
+  "cls": "cyclopyrrolone · الأيزومر S الفعّال من zopiclone، متوسط الأمد"
+ },
+ {
+  "id": "barbituric-acid",
+  "cid": 6211,
+  "formula": "C4H4N2O3",
+  "ch": "sed",
+  "fam": "barb",
+  "en": "Barbituric acid",
+  "ar": "حمض الباربيتيوريك",
+  "cls": "النواة بدون تعويض · ما إله فعالية، لازم يتعوّض كلا الهيدروجينين على الموضع 5"
+ },
+ {
+  "id": "mephobarbital",
+  "cid": 8271,
+  "formula": "C13H14N2O3",
+  "ch": "sed",
+  "fam": "barb",
+  "en": "Mephobarbital",
+  "ar": "ميفوباربيتال",
+  "cls": "باربيتيورات طويل · 5-ethyl-1-methyl-5-phenyl، بينزع ميثيل لـ phenobarbital"
+ },
+ {
+  "id": "phenobarbital",
+  "cid": 4763,
+  "formula": "C12H12N2O3",
+  "ch": "sed",
+  "fam": "barb",
+  "en": "Phenobarbital",
+  "ar": "فينوباربيتال",
+  "cls": "باربيتيورات طويل · فينيل على C5 فمضاد تشنّج أكتر منه منوّم"
+ },
+ {
+  "id": "amobarbital",
+  "cid": 2164,
+  "formula": "C11H18N2O3",
+  "ch": "sed",
+  "fam": "barb",
+  "en": "Amobarbital",
+  "ar": "أموباربيتال",
+  "cls": "باربيتيورات متوسط (3–6 ساعات) · 5-ethyl-5-isopentyl"
+ },
+ {
+  "id": "butabarbital",
+  "cid": 2479,
+  "formula": "C10H16N2O3",
+  "ch": "sed",
+  "fam": "barb",
+  "en": "Butabarbital",
+  "ar": "بيوتاباربيتال",
+  "cls": "باربيتيورات متوسط · 5-sec-butyl-5-ethyl"
+ },
+ {
+  "id": "pentobarbital",
+  "cid": 4737,
+  "formula": "C11H18N2O3",
+  "ch": "sed",
+  "fam": "barb",
+  "en": "Pentobarbital",
+  "ar": "بنتوباربيتال",
+  "cls": "باربيتيورات قصير (أقل من 3 ساعات) · 5-ethyl-5-(1-methylbutyl)"
+ },
+ {
+  "id": "secobarbital",
+  "cid": 5193,
+  "formula": "C12H18N2O3",
+  "ch": "sed",
+  "fam": "barb",
+  "en": "Secobarbital",
+  "ar": "سيكوباربيتال",
+  "cls": "باربيتيورات قصير · 5-allyl-5-(1-methylbutyl)، 7 كربونات على الموضع 5"
+ },
+ {
+  "id": "thiopental",
+  "cid": 3000715,
+  "formula": "C11H18N2O2S",
+  "ch": "sed",
+  "fam": "barb",
+  "en": "Thiopental sodium",
+  "ar": "ثيوبنتال",
+  "cls": "2-thiobarbiturate فائق القصر · ذوبانه العالي بالدهن بيعمل depotization، الوعي بيرجع بعد 15 دقيقة"
+ },
+ {
+  "id": "melatonin",
+  "cid": 896,
+  "formula": "C13H16N2O2",
+  "ch": "sed",
+  "fam": "mel",
+  "en": "Melatonin",
+  "ar": "ميلاتونين",
+  "cls": "N-acetyl-5-methoxy tryptamine · ناتج N-acetylation وO-methylation للسيروتونين، منوّم ضعيف"
+ },
+ {
+  "id": "ramelteon",
+  "cid": 208902,
+  "formula": "C16H21NO2",
+  "ch": "sed",
+  "fam": "mel",
+  "en": "Ramelteon",
+  "ar": "راميلتيون",
+  "cls": "ناهض MT1 (أعلى بتمان مرات من MT2) · حلقة إندان + فوران، وما إله قابلية إدمان"
+ },
+ {
+  "id": "gaba",
+  "cid": 119,
+  "formula": "C4H9NO2",
+  "ch": "sed",
+  "fam": "gmod",
+  "en": "GABA",
+  "ar": "غابا",
+  "cls": "الناقل المثبّط الرئيسي بالدماغ · بينتج من حمض الغلوتاميك بنزع الكربوكسيل بـ GAD"
+ },
+ {
+  "id": "serotonin",
+  "cid": 5202,
+  "formula": "C10H12N2O",
+  "ch": "sed",
+  "fam": "mel",
+  "en": "Serotonin",
+  "ar": "سيروتونين",
+  "cls": "5-HT · سلف الميلاتونين، وهدف الـ SSRIs عبر ناقل SERT"
+ },
+ {
+  "id": "trazodone",
+  "cid": 5533,
+  "formula": "C19H22ClN5O",
+  "ch": "sed",
+  "fam": "sedx",
+  "en": "Trazodone",
+  "ar": "ترازودون",
+  "cls": "مضاد اكتئاب مهدّئ · بينستعمل للأرق المصاحب للاكتئاب"
+ },
+ {
+  "id": "doxepin",
+  "cid": 3158,
+  "formula": "C19H21NO",
+  "ch": "sed",
+  "fam": "sedx",
+  "en": "Doxepin",
+  "ar": "دوكسيبين",
+  "cls": "نظير أوكسا لـ amitriptyline · حاصر NET وSERT، مهدّئ ومضاد كولين"
+ },
+ {
+  "id": "diphenhydramine",
+  "cid": 3100,
+  "formula": "C17H21NO",
+  "ch": "sed",
+  "fam": "sedx",
+  "en": "Diphenhydramine",
+  "ar": "ديفينهيدرامين",
+  "cls": "مضاد هستامين H1 مهدّئ · بينستعمل كحبوب نوم خصوصاً للأطفال"
+ },
+ {
+  "id": "propranolol",
+  "cid": 4946,
+  "formula": "C16H21NO2",
+  "ch": "sed",
+  "fam": "sedx",
+  "en": "Propranolol",
+  "ar": "بروبرانولول",
+  "cls": "حاصر بيتا · بينستعمل لتقليل أعراض رهبة المسرح"
+ },
+ {
+  "id": "buspirone",
+  "cid": 2477,
+  "formula": "C21H31N5O2",
+  "ch": "sed",
+  "fam": "sedx",
+  "en": "Buspirone",
+  "ar": "بوسبيرون",
+  "cls": "azaspirodecanedione · مضاد قلق لانمطي"
+ },
+ {
+  "id": "chlorpromazine",
+  "cid": 2726,
+  "formula": "C17H19ClN2S",
+  "ch": "psy",
+  "fam": "phe",
+  "en": "Chlorpromazine",
+  "ar": "كلوربرومازين",
+  "cls": "فينوثيازين ألكيل أميني منخفض الفعالية · EPS أقل، تهدئة وحجب α1 أكتر، مضاد قيء قوي"
+ },
+ {
+  "id": "promazine",
+  "cid": 4926,
+  "formula": "C17H20N2S",
+  "ch": "psy",
+  "fam": "phe",
+  "en": "Promazine",
+  "ar": "برومازين",
+  "cls": "فينوثيازين بدون تعويض على الموضع 2 · أضعف من chlorpromazine"
+ },
+ {
+  "id": "triflupromazine",
+  "cid": 5568,
+  "formula": "C18H19F3N2S",
+  "ch": "psy",
+  "fam": "phe",
+  "en": "Triflupromazine",
+  "ar": "تريفلوبرومازين",
+  "cls": "فينوثيازين ألكيل أميني · CF3 على الموضع 2 فقوّته بالميليغرام أكبر"
+ },
+ {
+  "id": "thioridazine",
+  "cid": 5452,
+  "formula": "C21H26N2S2",
+  "ch": "psy",
+  "fam": "phe",
+  "en": "Thioridazine",
+  "ar": "ثيوريدازين",
+  "cls": "فينوثيازين بيبريديني · EPS منخفض (فعالية مضادة للكولين عالية)، واعتلال شبكية صباغي بالجرعات العالية"
+ },
+ {
+  "id": "mesoridazine",
+  "cid": 4078,
+  "formula": "C21H26N2OS2",
+  "ch": "psy",
+  "fam": "phe",
+  "en": "Mesoridazine",
+  "ar": "ميزوريدازين",
+  "cls": "الناتج الفعّال المؤكسَد على الكبريت من thioridazine · بدون اعتلال الشبكية"
+ },
+ {
+  "id": "prochlorperazine",
+  "cid": 4917,
+  "formula": "C20H24ClN3S",
+  "ch": "psy",
+  "fam": "phe",
+  "en": "Prochlorperazine",
+  "ar": "بروكلوربيرازين",
+  "cls": "فينوثيازين بيبرازيني · EPS عالي وتهدئة منخفضة، فبينستعمل كمضاد قيء"
+ },
+ {
+  "id": "fluphenazine",
+  "cid": 3372,
+  "formula": "C22H26F3N3OS",
+  "ch": "psy",
+  "fam": "phe",
+  "en": "Fluphenazine",
+  "ar": "فلوفينازين",
+  "cls": "فينوثيازين بيبرازيني · أقوى فينوثيازين مضاد للذهان، وإستراته enanthate وdecanoate مديدة"
+ },
+ {
+  "id": "trifluoperazine",
+  "cid": 5566,
+  "formula": "C21H24F3N3S",
+  "ch": "psy",
+  "fam": "phe",
+  "en": "Trifluoperazine",
+  "ar": "تريفلوبيرازين",
+  "cls": "فينوثيازين بيبرازيني · CF3 على الموضع 2، عالي الفعالية"
+ },
+ {
+  "id": "perphenazine",
+  "cid": 4748,
+  "formula": "C21H26ClN3OS",
+  "ch": "psy",
+  "fam": "phe",
+  "en": "Perphenazine",
+  "ar": "بيرفينازين",
+  "cls": "فينوثيازين بيبرازيني · كلور على الموضع 2"
+ },
+ {
+  "id": "thiothixene",
+  "cid": 941651,
+  "formula": "C23H29N3O2S2",
+  "ch": "psy",
+  "fam": "thx",
+  "en": "Thiothixene",
+  "ar": "ثيوثيكسين",
+  "cls": "ثيوكسانثين · الأيزومر Z الأفعل لأنه بينطبق على الفينوثيازين والدوبامين"
+ },
+ {
+  "id": "chlorprothixene",
+  "cid": 667467,
+  "formula": "C18H18ClNS",
+  "ch": "psy",
+  "fam": "thx",
+  "en": "Chlorprothixene",
+  "ar": "كلوربروثيكسين",
+  "cls": "ثيوكسانثين · نيتروجين الموضع 10 مستبدَل بكربون ورابطة مزدوجة"
+ },
+ {
+  "id": "haloperidol",
+  "cid": 3559,
+  "formula": "C21H23ClFNO2",
+  "ch": "psy",
+  "fam": "but",
+  "en": "Haloperidol",
+  "ar": "هالوبيريدول",
+  "cls": "بيوتيروفينون عالي الفعالية · EPS أكتر وتهدئة أقل، p-fluoro ومجموعة كيتو"
+ },
+ {
+  "id": "haloperidol-decanoate",
+  "cid": 52919,
+  "formula": "C31H41ClFNO3",
+  "ch": "psy",
+  "fam": "but",
+  "en": "Haloperidol decanoate",
+  "ar": "هالوبيريدول ديكانوات",
+  "cls": "طليعة دوا · إستر ديكانوات للعلاج المديد كل 4–6 أسابيع، بينحلمه بالإستيرازات · النموذج 3D محسوب بـ RDKit من رسمة PubChem لأن PubChem ما عنده conformer جاهز إله"
+ },
+ {
+  "id": "droperidol",
+  "cid": 3168,
+  "formula": "C22H22FN3O2",
+  "ch": "psy",
+  "fam": "but",
+  "en": "Droperidol",
+  "ar": "دروبيريدول",
+  "cls": "بيوتيروفينون قصير الأمد وعالي التهدئة · مع fentanyl قبل التخدير وكمضاد قيء"
+ },
+ {
+  "id": "pimozide",
+  "cid": 16362,
+  "formula": "C28H29F2N3O",
+  "ch": "psy",
+  "fam": "but",
+  "en": "Pimozide",
+  "ar": "بيموزايد",
+  "cls": "diphenylbutylpiperidine · ما بيمتلك تأثيراً مهدّئاً نفسي-حركي، ولمتلازمة توريت"
+ },
+ {
+  "id": "clozapine",
+  "cid": 135398737,
+  "formula": "C18H19ClN4",
+  "ch": "psy",
+  "fam": "atyp",
+  "en": "Clozapine",
+  "ar": "كلوزابين",
+  "cls": "dibenzodiazepine لانمطي · D4 بالأساس، فعّال ضد الأعراض السلبية، EPS منخفض وندرة محبّبات"
+ },
+ {
+  "id": "loxapine",
+  "cid": 3964,
+  "formula": "C18H18ClN3O",
+  "ch": "psy",
+  "fam": "atyp",
+  "en": "Loxapine",
+  "ar": "لوكسابين",
+  "cls": "dibenzoxazepine · مجموعة ساحبة على الموضع 2، بينزع منه ميثيل لـ amoxapine"
+ },
+ {
+  "id": "amoxapine",
+  "cid": 2170,
+  "formula": "C17H16ClN3O",
+  "ch": "psy",
+  "fam": "atyp",
+  "en": "Amoxapine",
+  "ar": "أموكسابين",
+  "cls": "الناتج منزوع الميثيل من loxapine · مضاد اكتئاب بيحجب إعادة قبط NE"
+ },
+ {
+  "id": "olanzapine",
+  "cid": 135398745,
+  "formula": "C17H20N4S",
+  "ch": "psy",
+  "fam": "atyp",
+  "en": "Olanzapine",
+  "ar": "أولانزابين",
+  "cls": "thienobenzodiazepine · أقوى من clozapine على D2 و5-HT2A، وخطر عُسر شحميات وسكري أكبر"
+ },
+ {
+  "id": "quetiapine",
+  "cid": 5002,
+  "formula": "C21H25N3O2S",
+  "ch": "psy",
+  "fam": "atyp",
+  "en": "Quetiapine",
+  "ar": "كيتيابين",
+  "cls": "dibenzothiazepine · هبوط ضغط انتصابي ونعاس بحجب α وH1، وCBZ بيقلّل مستوياته"
+ },
+ {
+  "id": "risperidone",
+  "cid": 5073,
+  "formula": "C23H27FN4O2",
+  "ch": "psy",
+  "fam": "atyp",
+  "en": "Risperidone",
+  "ar": "ريسبيريدون",
+  "cls": "benzisoxazole لانمطي · 5-HT2A و5-HT7 وD2 وα1 وα2 وH1، وناتجه الفعّال paliperidone"
+ },
+ {
+  "id": "paliperidone",
+  "cid": 115237,
+  "formula": "C23H27FN4O3",
+  "ch": "psy",
+  "fam": "atyp",
+  "en": "Paliperidone",
+  "ar": "باليبيريدون",
+  "cls": "9-hydroxyrisperidone · الناتج الفعّال من risperidone"
+ },
+ {
+  "id": "ziprasidone",
+  "cid": 60854,
+  "formula": "C21H21ClN4OS",
+  "ch": "psy",
+  "fam": "atyp",
+  "en": "Ziprasidone",
+  "ar": "زيبراسيدون",
+  "cls": "لانمطي بيحجب D2 و5-HT2A"
+ },
+ {
+  "id": "aripiprazole",
+  "cid": 60795,
+  "formula": "C23H27Cl2N3O2",
+  "ch": "psy",
+  "fam": "atyp",
+  "en": "Aripiprazole",
+  "ar": "أريبيبرازول",
+  "cls": "لانمطي بيحجب D2 و5-HT2A"
+ },
+ {
+  "id": "dopamine",
+  "cid": 681,
+  "formula": "C8H11NO2",
+  "ch": "psy",
+  "fam": "atyp",
+  "en": "Dopamine",
+  "ar": "دوبامين",
+  "cls": "الناقل اللي بتحجب مستقبلاته (D2) كل مضادات الذهان"
+ },
+ {
+  "id": "valproic-acid",
+  "cid": 3121,
+  "formula": "C8H16O2",
+  "ch": "conv",
+  "fam": "gaed",
+  "en": "Valproic acid",
+  "ar": "حمض الفالبرويك",
+  "cls": "بيرفع GABA بتثبيط GABA-T وSSA dehydrogenase · مثبّط CYP2C9، سمّية كبدية ومسخية"
+ },
+ {
+  "id": "phenytoin",
+  "cid": 1775,
+  "formula": "C15H12N2O2",
+  "ch": "conv",
+  "fam": "vgsc",
+  "en": "Phenytoin",
+  "ar": "فينيتوين",
+  "cls": "5,5-diphenylhydantoin · حاصر VGSC، فعّال لكل النوبات إلا الغياب، ذوبانه بالماء ضعيف"
+ },
+ {
+  "id": "fosphenytoin",
+  "cid": 56339,
+  "formula": "C16H15N2O6P",
+  "ch": "conv",
+  "fam": "vgsc",
+  "en": "Fosphenytoin",
+  "ar": "فوسفينيتوين",
+  "cls": "طليعة دوا ذوّابة بالماء · بتتحوّل لفينيتوين بالفوسفاتاز خلال 8–15 دقيقة"
+ },
+ {
+  "id": "primidone",
+  "cid": 4909,
+  "formula": "C12H14N2O2",
+  "ch": "conv",
+  "fam": "gaed",
+  "en": "Primidone",
+  "ar": "بريميدون",
+  "cls": "2-deoxy phenobarbital · بيتأيّض لـ PEMA (الرئيسي) وphenobarbital (الثانوي وهو الفعّال)"
+ },
+ {
+  "id": "carbamazepine",
+  "cid": 2554,
+  "formula": "C15H12N2O",
+  "ch": "conv",
+  "fam": "vgsc",
+  "en": "Carbamazepine",
+  "ar": "كاربامازيبين",
+  "cls": "iminostilbene حاصر VGSC · بيتأيّض لإيبوكسيد مشتبه فيه بفقر الدم اللاتنسّجي"
+ },
+ {
+  "id": "oxcarbazepine",
+  "cid": 34312,
+  "formula": "C15H12N2O2",
+  "ch": "conv",
+  "fam": "vgsc",
+  "en": "Oxcarbazepine",
+  "ar": "أوكسكاربازيبين",
+  "cls": "بينرد ولا بيعمل إيبوكسيد · مش محفّز إنزيمي، تأثيرات كبدية وتفاردية أقل"
+ },
+ {
+  "id": "eslicarbazepine",
+  "cid": 179344,
+  "formula": "C17H16N2O3",
+  "ch": "conv",
+  "fam": "vgsc",
+  "en": "Eslicarbazepine acetate",
+  "ar": "إسليكاربازيبين",
+  "cls": "طليعة دوا بتتحوّل لـ S-licarbazepine الفعّال"
+ },
+ {
+  "id": "gabapentin",
+  "cid": 3446,
+  "formula": "C9H17NO2",
+  "ch": "conv",
+  "fam": "gaed",
+  "en": "Gabapentin",
+  "ar": "غابابنتين",
+  "cls": "GABA معوّض بالموضع 3 · قنوات L-type عالية العتبة، ما بيتأيّض و95% بينطرح بدون تغيير"
+ },
+ {
+  "id": "pregabalin",
+  "cid": 5486971,
+  "formula": "C8H17NO2",
+  "ch": "conv",
+  "fam": "gaed",
+  "en": "Pregabalin",
+  "ar": "بريغابالين",
+  "cls": "(S)-3-isobutyl-GABA · نفس آلية gabapentin، ومحفّز ضعيف لـ GAD"
+ },
+ {
+  "id": "felbamate",
+  "cid": 3331,
+  "formula": "C11H14N2O4",
+  "ch": "conv",
+  "fam": "aedx",
+  "en": "Felbamate",
+  "ar": "فيلبامات",
+  "cls": "biscarbamate مستقر أمام الإستيرازات · بيرتبط بموقع الغلايسين على NMDA، وفقر دم لاتنسّجي"
+ },
+ {
+  "id": "lamotrigine",
+  "cid": 3878,
+  "formula": "C9H7Cl2N5",
+  "ch": "conv",
+  "fam": "vgsc",
+  "en": "Lamotrigine",
+  "ar": "لاموتريجين",
+  "cls": "phenyltriazine · حاصر قنوات صوديوم وكالسيوم عالية العتبة، بيتأيّض بالـ glucuronidation"
+ },
+ {
+  "id": "topiramate",
+  "cid": 5284627,
+  "formula": "C12H21NO8S",
+  "ch": "conv",
+  "fam": "aedx",
+  "en": "Topiramate",
+  "ar": "توبيرامات",
+  "cls": "monosaccharide معوّض بسلفاميت · بيحجب إطلاق الغلوتامات، AMPA، وGABAA بموقع مختلف"
+ },
+ {
+  "id": "tiagabine",
+  "cid": 60648,
+  "formula": "C20H25NO2S2",
+  "ch": "conv",
+  "fam": "gaed",
+  "en": "Tiagabine",
+  "ar": "تياغابين",
+  "cls": "مثبّط انتقائي لـ GAT-1 · الحلقتان الذوّابتان بالدهن بتخلّياه يعبر الحاجز الدماغي"
+ },
+ {
+  "id": "nipecotic-acid",
+  "cid": 4498,
+  "formula": "C6H11NO2",
+  "ch": "conv",
+  "fam": "gaed",
+  "en": "Nipecotic acid",
+  "ar": "حمض النيبيكوتيك",
+  "cls": "مثبّط قوي لإعادة قبط GABA بس بيفشل بعبور الحاجز الدماغي لتأيّنه العالي"
+ },
+ {
+  "id": "ethosuximide",
+  "cid": 3291,
+  "formula": "C7H11NO2",
+  "ch": "conv",
+  "fam": "aedx",
+  "en": "Ethosuximide",
+  "ar": "إيثوسكسيميد",
+  "cls": "النموذج الأصلي لنوبات الغياب · بيحجب قنوات الكالسيوم T-type منخفضة العتبة"
+ },
+ {
+  "id": "methsuximide",
+  "cid": 6476,
+  "formula": "C12H13NO2",
+  "ch": "conv",
+  "fam": "aedx",
+  "en": "Methsuximide",
+  "ar": "ميثسكسيميد",
+  "cls": "سكسينيميد · ناتجه الفعّال منزوع الألكيل بيحجب قنوات T-type"
+ },
+ {
+  "id": "vigabatrin",
+  "cid": 5665,
+  "formula": "C6H11NO2",
+  "ch": "conv",
+  "fam": "gaed",
+  "en": "Vigabatrin",
+  "ar": "فيغاباترين",
+  "cls": "γ-vinyl-GABA · مثبّط غير عكوس لـ GABA-T، وعيب بالمجال البصري عكوس"
+ },
+ {
+  "id": "zonisamide",
+  "cid": 5734,
+  "formula": "C8H8N2O3S",
+  "ch": "conv",
+  "fam": "vgsc",
+  "en": "Zonisamide",
+  "ar": "زونيساميد",
+  "cls": "حاصر VGSC وقنوات الكالسيوم T-type"
+ },
+ {
+  "id": "levetiracetam",
+  "cid": 5284583,
+  "formula": "C8H14N2O2",
+  "ch": "conv",
+  "fam": "aedx",
+  "en": "Levetiracetam",
+  "ar": "ليفيتيراسيتام",
+  "cls": "مضاد صرع حديث · بيشتغل على تيارات البوتاسيوم من النمط A وبيزيد إعادة الاستقطاب"
+ },
+ {
+  "id": "brivaracetam",
+  "cid": 9837243,
+  "formula": "C11H20N2O2",
+  "ch": "conv",
+  "fam": "aedx",
+  "en": "Brivaracetam",
+  "ar": "بريفاراسيتام",
+  "cls": "نظير 4-n-propyl من levetiracetam · نفس الآلية، فموي ووريدي"
+ },
+ {
+  "id": "carisbamate",
+  "cid": 9942577,
+  "formula": "C9H10ClNO3",
+  "ch": "conv",
+  "fam": "aedx",
+  "en": "Carisbamate",
+  "ar": "كاريسبامات",
+  "cls": "monocarbamate من felbamate · مضاد على مستقبلات الغلوتامات، ما انطرح بالسوق"
+ },
+ {
+  "id": "clobazam",
+  "cid": 2789,
+  "formula": "C16H13ClN2O2",
+  "ch": "conv",
+  "fam": "bzd",
+  "en": "Clobazam",
+  "ar": "كلوبازام",
+  "cls": "1,5-benzodiazepine · مضاد قلق وعلاج مساعد بالصرع المعنّد"
+ },
+ {
+  "id": "glutamic-acid",
+  "cid": 33032,
+  "formula": "C5H9NO4",
+  "ch": "conv",
+  "fam": "gaed",
+  "en": "Glutamic acid",
+  "ar": "حمض الغلوتاميك",
+  "cls": "الناقل المثير الرئيسي وسلف GABA · GAD بينزع منه الكربوكسيل"
+ },
+ {
+  "id": "pentylenetetrazole",
+  "cid": 5917,
+  "formula": "C6H10N4",
+  "ch": "stim",
+  "fam": "anal",
+  "en": "Pentylenetetrazole",
+  "ar": "بنتيلين تترازول",
+  "cls": "أنالبتيك ومشنّج · معدّل سالب على موقع ألوستيري من GABAA"
+ },
+ {
+  "id": "picrotoxinin",
+  "ch": "stim",
+  "fam": "gmod",
+  "cid": 442292,
+  "formula": "C15H16O6",
+  "en": "Picrotoxinin",
+  "ar": "بيكروتوكسينين",
+  "cls": "أنالبتيك · بيتداخل مع ناقلية الكلوريد بقناة GABAA"
+ },
+ {
+  "id": "modafinil",
+  "cid": 4236,
+  "formula": "C15H15NO2S",
+  "ch": "stim",
+  "fam": "anal",
+  "en": "Modafinil",
+  "ar": "مودافينيل",
+  "cls": "منبّه α1-نورإبينفريني لانمطي · للنعاس النهاري بالنوم القهري"
+ },
+ {
+  "id": "doxapram",
+  "cid": 3156,
+  "formula": "C24H30N2O2",
+  "ch": "stim",
+  "fam": "anal",
+  "en": "Doxapram",
+  "ar": "دوكسابرام",
+  "cls": "أنالبتيك · بيحفّز التنفس عبر مستقبلات الكيمياء السباتية المحيطية، بالـ COPD وانقطاع النفس"
+ },
+ {
+  "id": "caffeine",
+  "cid": 2519,
+  "formula": "C8H10N4O2",
+  "ch": "stim",
+  "fam": "anal",
+  "en": "Caffeine",
+  "ar": "كافيين",
+  "cls": "ميثيل زانثين · مثبّط PDE ومضاد أدينوزين، ناتجه 1-methyluric acid فمش مضاد استطباب بالنقرس"
+ },
+ {
+  "id": "theophylline",
+  "cid": 2153,
+  "formula": "C7H8N4O2",
+  "ch": "stim",
+  "fam": "anal",
+  "en": "Theophylline",
+  "ar": "ثيوفيلين",
+  "cls": "ميثيل زانثين · ناتجه 1,3-dimethyluric acid، مثبّط PDE غير انتقائي"
+ },
+ {
+  "id": "theobromine",
+  "cid": 5429,
+  "formula": "C7H8N4O2",
+  "ch": "stim",
+  "fam": "anal",
+  "en": "Theobromine",
+  "ar": "ثيوبرومين",
+  "cls": "ميثيل زانثين طبيعي"
+ },
+ {
+  "id": "amphetamine",
+  "cid": 3007,
+  "formula": "C9H13N",
+  "ch": "stim",
+  "fam": "symp",
+  "en": "Amphetamine",
+  "ar": "أمفيتامين",
+  "cls": "(±)-1-phenyl-2-aminopropane · بيحرّر NE، والراسيمي تأثيره القلبي أعلى"
+ },
+ {
+  "id": "dextroamphetamine",
+  "cid": 5826,
+  "formula": "C9H13N",
+  "ch": "stim",
+  "fam": "symp",
+  "en": "Dextroamphetamine",
+  "ar": "ديكستروأمفيتامين",
+  "cls": "الأيزومر (S) · أقوى بـ 10 مرات بالتنبيه، بينزع ألكيل لـ phenylacetone"
+ },
+ {
+  "id": "methamphetamine",
+  "cid": 1206,
+  "formula": "C10H15N",
+  "ch": "stim",
+  "fam": "symp",
+  "en": "Methamphetamine",
+  "ar": "ميثامفيتامين",
+  "cls": "نظير N-methyl · تأثيره المركزي أوضح والمحيطي أقل، إساءة استخدام عالية"
+ },
+ {
+  "id": "phentermine",
+  "cid": 4771,
+  "formula": "C10H15N",
+  "ch": "stim",
+  "fam": "symp",
+  "en": "Phentermine",
+  "ar": "فينترمين",
+  "cls": "α,α-dimethylphenethylamine · مثبّط شهية، وراتنج التبادل الأيوني بطيء التحرّر"
+ },
+ {
+  "id": "benzphetamine",
+  "cid": 5311017,
+  "formula": "C17H21N",
+  "ch": "stim",
+  "fam": "symp",
+  "en": "Benzphetamine",
+  "ar": "بنزفيتامين",
+  "cls": "N-benzyl methamphetamine · التعويض الكبير بيقلّل التنبيه ويحتفظ بتثبيط الشهية"
+ },
+ {
+  "id": "diethylpropion",
+  "cid": 7029,
+  "formula": "C13H19NO",
+  "ch": "stim",
+  "fam": "symp",
+  "en": "Diethylpropion",
+  "ar": "ديإيثيل بروبيون",
+  "cls": "تعويضان N-alkyl كبيران · تأثيرات سمبثاوية وقلبية ومنبّهة أقل من الأمفيتامين"
+ },
+ {
+  "id": "fenfluramine",
+  "cid": 3337,
+  "formula": "C12H16F3N",
+  "ch": "stim",
+  "fam": "symp",
+  "en": "Fenfluramine",
+  "ar": "فنفلورامين",
+  "cls": "مثبّط شهية فريد · بيعطي تهدئة بدل الإثارة بتوسّط سيروتونيني"
+ },
+ {
+  "id": "tranylcypromine",
+  "cid": 19493,
+  "formula": "C9H11N",
+  "ch": "stim",
+  "fam": "tca",
+  "en": "Tranylcypromine",
+  "ar": "ترانيل سيبرومين",
+  "cls": "مثبّط MAO غير عكوس · نظير الأمفيتامين، تأثير منبّه مركزي فوري"
+ },
+ {
+  "id": "phenelzine",
+  "cid": 3675,
+  "formula": "C8H12N2",
+  "ch": "stim",
+  "fam": "tca",
+  "en": "Phenelzine",
+  "ar": "فينيلزين",
+  "cls": "مثبّط MAO من مشتقات الهيدرازين"
+ },
+ {
+  "id": "imipramine",
+  "cid": 3696,
+  "formula": "C19H24N2",
+  "ch": "stim",
+  "fam": "tca",
+  "en": "Imipramine",
+  "ar": "إيميبرامين",
+  "cls": "TCA ثنائي الميثيل أميني · مهدّئ ومضاد كولين، تعطيله بهدركة الموضع 2"
+ },
+ {
+  "id": "desipramine",
+  "cid": 2995,
+  "formula": "C18H22N2",
+  "ch": "stim",
+  "fam": "tca",
+  "en": "Desipramine",
+  "ar": "ديزيبرامين",
+  "cls": "الناتج أحادي الميثيل من imipramine · حاصر NET انتقائي ومنبّه"
+ },
+ {
+  "id": "clomipramine",
+  "cid": 2801,
+  "formula": "C19H23ClN2",
+  "ch": "stim",
+  "fam": "tca",
+  "en": "Clomipramine",
+  "ar": "كلوميبرامين",
+  "cls": "TCA بكلور · تعطيله بالموضع البنزيلي 10، بينستعمل بالوسواس القهري"
+ },
+ {
+  "id": "amitriptyline",
+  "cid": 2160,
+  "formula": "C20H23N",
+  "ch": "stim",
+  "fam": "tca",
+  "en": "Amitriptyline",
+  "ar": "أميتريبتيلين",
+  "cls": "TCA · من أكثرها مضادة للكولين ومهدّئة لأنه بيفتقر لنيتروجين الحلقة"
+ },
+ {
+  "id": "nortriptyline",
+  "cid": 4543,
+  "formula": "C19H21N",
+  "ch": "stim",
+  "fam": "tca",
+  "en": "Nortriptyline",
+  "ar": "نورتريبتيلين",
+  "cls": "الناتج أحادي الميثيل من amitriptyline"
+ },
+ {
+  "id": "fluoxetine",
+  "cid": 3386,
+  "formula": "C17H18F3NO",
+  "ch": "stim",
+  "fam": "ssri",
+  "en": "Fluoxetine",
+  "ar": "فلوكسيتين",
+  "cls": "SSRI · الأيزومر S أكثر انتقائية، وناتجه منزوع الميثيل بنفس القوة وأكثر انتقائية"
+ },
+ {
+  "id": "paroxetine",
+  "cid": 43815,
+  "formula": "C19H20FNO3",
+  "ch": "stim",
+  "fam": "ssri",
+  "en": "Paroxetine",
+  "ar": "باروكسيتين",
+  "cls": "SSRI عالي الانتقائية جداً لـ SERT"
+ },
+ {
+  "id": "sertraline",
+  "cid": 68617,
+  "formula": "C17H17Cl2N",
+  "ch": "stim",
+  "fam": "ssri",
+  "en": "Sertraline",
+  "ar": "سيرترالين",
+  "cls": "SSRI · الشكل (1S,4S) بيكشف الفارماكوفور، وتعويضات الكلور بتميل لنظام 5-HT"
+ },
+ {
+  "id": "fluvoxamine",
+  "cid": 5324346,
+  "formula": "C15H21F3N2O2",
+  "ch": "stim",
+  "fam": "ssri",
+  "en": "Fluvoxamine",
+  "ar": "فلوفوكسامين",
+  "cls": "SSRI · الأيزومر E هو اللي بينطوي للتجمّع الشبيه بـ β-arylamine"
+ },
+ {
+  "id": "citalopram",
+  "cid": 2771,
+  "formula": "C20H21FN2O",
+  "ch": "stim",
+  "fam": "ssri",
+  "en": "Citalopram",
+  "ar": "سيتالوبرام",
+  "cls": "SSRI راسيمي وانتقائي جداً لـ SERT"
+ },
+ {
+  "id": "escitalopram",
+  "cid": 146570,
+  "formula": "C20H21FN2O",
+  "ch": "stim",
+  "fam": "ssri",
+  "en": "Escitalopram",
+  "ar": "إسيتالوبرام",
+  "cls": "الأيزومر S من citalopram"
+ },
+ {
+  "id": "nisoxetine",
+  "cid": 4500,
+  "formula": "C17H21NO2",
+  "ch": "stim",
+  "fam": "ssri",
+  "en": "Nisoxetine",
+  "ar": "نيزوكسيتين",
+  "cls": "SNERI · تعويض أورثو بدل البارا بيحوّل الانتقائية من SERT لـ NET"
+ },
+ {
+  "id": "venlafaxine",
+  "cid": 5656,
+  "formula": "C17H27NO2",
+  "ch": "stim",
+  "fam": "ssri",
+  "en": "Venlafaxine",
+  "ar": "فينلافاكسين",
+  "cls": "SNRI · الوحيد المستعمل سريرياً كمضاد اكتئاب بهاد الصنف"
+ },
+ {
+  "id": "mirtazapine",
+  "cid": 4205,
+  "formula": "C17H19N3",
+  "ch": "stim",
+  "fam": "ssri",
+  "en": "Mirtazapine",
+  "ar": "ميرتازابين",
+  "cls": "مضاد α2 · بيحرّر NE، وبيزيد 5-HT بتضاد مستقبلات α2 المغايرة"
+ },
+ {
+  "id": "amantadine",
+  "cid": 2130,
+  "formula": "C10H17N",
+  "ch": "viral",
+  "fam": "flu",
+  "en": "Amantadine",
+  "ar": "أمانتادين",
+  "cls": "1-adamantanamine · بيحجب نزع الغلاف والتجميع بإنفلونزا A، وبينستعمل بالباركنسون"
+ },
+ {
+  "id": "rimantadine",
+  "cid": 5071,
+  "formula": "C12H21N",
+  "ch": "viral",
+  "fam": "flu",
+  "en": "Rimantadine",
+  "ar": "ريمانتادين",
+  "cls": "مشتق α-methyl من amantadine · أفعل بـ 4–10 مرات"
+ },
+ {
+  "id": "idoxuridine",
+  "cid": 5905,
+  "formula": "C9H11IN2O5",
+  "ch": "viral",
+  "fam": "pol",
+  "en": "Idoxuridine",
+  "ar": "إيدوكسيوريدين",
+  "cls": "5-iodo-2′-deoxyuridine · مثبّط DNA polymerase، يفتقر للانتقائية"
+ },
+ {
+  "id": "cytarabine",
+  "cid": 6253,
+  "formula": "C9H13N3O5",
+  "ch": "viral",
+  "fam": "pol",
+  "en": "Cytarabine",
+  "ar": "سيتارابين",
+  "cls": "نظير سيتيديني · مضاد سرطان بالأساس، واستعماله الفيروسي موضعي"
+ },
+ {
+  "id": "trifluridine",
+  "cid": 6256,
+  "formula": "C10H11F3N2O5",
+  "ch": "viral",
+  "fam": "pol",
+  "en": "Trifluridine",
+  "ar": "تريفلوريدين",
+  "cls": "نيوكليوزيد بيريميديني مفلور · CF3 بدل اليود على الموضع 5"
+ },
+ {
+  "id": "vidarabine",
+  "cid": 21704,
+  "formula": "C10H13N5O4",
+  "ch": "viral",
+  "fam": "pol",
+  "en": "Vidarabine",
+  "ar": "فيدارابين",
+  "cls": "نظير أدينوزيني · مثبّط DNA polymerase"
+ },
+ {
+  "id": "adefovir",
+  "cid": 60172,
+  "formula": "C8H12N5O4P",
+  "ch": "viral",
+  "fam": "pol",
+  "en": "Adefovir",
+  "ar": "أديفوفير",
+  "cls": "الشكل الفعّال · بيتفسفر بـ adenylate kinase ليثبّط DNA polymerase الخاص بـ HBV"
+ },
+ {
+  "id": "acyclovir",
+  "cid": 135398513,
+  "formula": "C8H11N5O3",
+  "ch": "viral",
+  "fam": "pol",
+  "en": "Acyclovir",
+  "ar": "أسيكلوفير",
+  "cls": "نيوكليوزيد لاحلقي · أفعل ضد HSV-1، والخلايا غير المصابة ما بتتأثر"
+ },
+ {
+  "id": "valacyclovir",
+  "cid": 135398742,
+  "formula": "C13H20N6O4",
+  "ch": "viral",
+  "fam": "pol",
+  "en": "Valacyclovir",
+  "ar": "فالاسيكلوفير",
+  "cls": "إستر L-valyl من acyclovir · طليعة دوا بترفع التوافر الحيوي، للهربس النطاقي"
+ },
+ {
+  "id": "ganciclovir",
+  "cid": 135398740,
+  "formula": "C9H13N5O4",
+  "ch": "viral",
+  "fam": "pol",
+  "en": "Ganciclovir",
+  "ar": "غانسيكلوفير",
+  "cls": "نظير acyclovir بمجموعة hydroxymethyl إضافية · فعّال ضد CMV بس بيكبت نقي العظم"
+ },
+ {
+  "id": "zidovudine",
+  "cid": 35370,
+  "formula": "C10H13N5O4",
+  "ch": "viral",
+  "fam": "rti",
+  "en": "Zidovudine (AZT)",
+  "ar": "زيدوفودين",
+  "cls": "نظير thymidine · مثبّط RT، وسمّياته فقر الدم وقلة المحبّبات"
+ },
+ {
+  "id": "didanosine",
+  "cid": 135398739,
+  "formula": "C10H12N4O3",
+  "ch": "viral",
+  "fam": "rti",
+  "en": "Didanosine (ddI)",
+  "ar": "ديدانوزين",
+  "cls": "نظير بيوريني · أضعف من AZT بـ 10–100 مرة، وسمّيته اعتلال أعصاب والتهاب بنكرياس"
+ },
+ {
+  "id": "zalcitabine",
+  "cid": 24066,
+  "formula": "C9H13N3O3",
+  "ch": "viral",
+  "fam": "rti",
+  "en": "Zalcitabine",
+  "ar": "زالسيتابين",
+  "cls": "نظير السيتوزين · بيثبّط DNA الميتوكوندري، والتهاب بنكرياس محتمل"
+ },
+ {
+  "id": "stavudine",
+  "cid": 18283,
+  "formula": "C10H12N2O4",
+  "ch": "viral",
+  "fam": "rti",
+  "en": "Stavudine",
+  "ar": "ستافودين",
+  "cls": "نيوكليوزيد بيريميديني غير مشبع · مستقر بالحموضة، واعتلال أعصاب محيطية محدّد للجرعة"
+ },
+ {
+  "id": "lamivudine",
+  "cid": 60825,
+  "formula": "C8H11N3O3S",
+  "ch": "viral",
+  "fam": "rti",
+  "en": "Lamivudine",
+  "ar": "لاميفودين",
+  "cls": "نظير السيتوزين مع كبريت بالحلقة · مثبّط RT"
+ },
+ {
+  "id": "nevirapine",
+  "cid": 4463,
+  "formula": "C15H14N4O",
+  "ch": "viral",
+  "fam": "rti",
+  "en": "Nevirapine",
+  "ar": "نيفيرابين",
+  "cls": "NNRTI · امتصاص فموي أكتر من 90%، وأقل من 3% بينطرح بدون تغيير"
+ },
+ {
+  "id": "etravirine",
+  "cid": 193962,
+  "formula": "C20H15BrN6O",
+  "ch": "viral",
+  "fam": "rti",
+  "en": "Etravirine",
+  "ar": "إيترافيرين",
+  "cls": "NNRTI من الجيل الجديد · للمرضى اللي عندهم مقاومة لـ NNRTI وغيره"
+ },
+ {
+  "id": "delavirdine",
+  "cid": 5625,
+  "formula": "C22H28N6O3S",
+  "ch": "viral",
+  "fam": "rti",
+  "en": "Delavirdine",
+  "ar": "ديلافيردين",
+  "cls": "NNRTI · تثبيط غير تنافسي بموقع ألوستيري"
+ },
+ {
+  "id": "efavirenz",
+  "cid": 64139,
+  "formula": "C14H9ClF3NO2",
+  "ch": "viral",
+  "fam": "rti",
+  "en": "Efavirenz",
+  "ar": "إيفافيرينز",
+  "cls": "NNRTI · بيثبّط RT الخاص بـ HIV-1 انتقائياً"
+ },
+ {
+  "id": "saquinavir",
+  "cid": 441243,
+  "formula": "C38H50N6O5",
+  "ch": "viral",
+  "fam": "pi",
+  "en": "Saquinavir",
+  "ar": "ساكينافير",
+  "cls": "مثبّط بروتياز · امتصاصه ضعيف وبيزيد مع وجبة دسمة، ارتباطه ~98% · النموذج 3D محسوب بـ RDKit من رسمة PubChem لأن PubChem ما عنده conformer جاهز إله"
+ },
+ {
+  "id": "indinavir",
+  "cid": 5362440,
+  "formula": "C36H47N5O4",
+  "ch": "viral",
+  "fam": "pi",
+  "en": "Indinavir",
+  "ar": "إندينافير",
+  "cls": "مثبّط بروتياز · بيتأيّض بـ CYP3A4، وبيسبّب عُسر شحميات"
+ },
+ {
+  "id": "ritonavir",
+  "cid": 392622,
+  "formula": "C37H48N6O5S2",
+  "ch": "viral",
+  "fam": "pi",
+  "en": "Ritonavir",
+  "ar": "ريتونافير",
+  "cls": "مثبّط بروتياز ومثبّط CYP3A4 قوي · النموذج 3D محسوب بـ RDKit من رسمة PubChem لأن PubChem ما عنده conformer جاهز إله"
+ },
+ {
+  "id": "amprenavir",
+  "cid": 65016,
+  "formula": "C25H35N3O6S",
+  "ch": "viral",
+  "fam": "pi",
+  "en": "Amprenavir",
+  "ar": "أمبرينافير",
+  "cls": "مثبّط بروتياز"
+ },
+ {
+  "id": "nelfinavir",
+  "cid": 64143,
+  "formula": "C32H45N3O4S",
+  "ch": "viral",
+  "fam": "pi",
+  "en": "Nelfinavir",
+  "ar": "نلفينافير",
+  "cls": "مثبّط بروتياز"
+ },
+ {
+  "id": "mechlorethamine",
+  "cid": 4033,
+  "formula": "C5H11Cl2N",
+  "ch": "neo",
+  "fam": "must",
+  "en": "Mechlorethamine",
+  "ar": "ميكلوريثامين",
+  "cls": "خردل نيتروجين ثنائي الألكلة · كاتيون aziridinium شديد الفعالية، حقن مباشر بالورم، ترياقه ثيوسلفات الصوديوم"
+ },
+ {
+  "id": "chlorambucil",
+  "cid": 2708,
+  "formula": "C14H19Cl2NO2",
+  "ch": "neo",
+  "fam": "must",
+  "en": "Chlorambucil",
+  "ar": "كلورامبيوسيل",
+  "cls": "خردل نيتروجين فموي (75%) · حلقة فينيل بتقلّل الفعالية، بيتأيّض لـ phenylacetic mustard"
+ },
+ {
+  "id": "melphalan",
+  "cid": 460612,
+  "formula": "C13H18Cl2N2O2",
+  "ch": "neo",
+  "fam": "must",
+  "en": "Melphalan",
+  "ar": "ميلفالان",
+  "cls": "خردل نيتروجين · فينيل ألانين، للميلوما المتعدّدة، امتصاصه الفموي ضعيف"
+ },
+ {
+  "id": "cyclophosphamide",
+  "cid": 2907,
+  "formula": "C7H15Cl2N2O2P",
+  "ch": "neo",
+  "fam": "must",
+  "en": "Cyclophosphamide",
+  "ar": "سيكلوفوسفاميد",
+  "cls": "بينتشّط بـ CYP2B6 وCYP3A4/5 · بيعطي acrolein المسبّب لسمّية المثانة"
+ },
+ {
+  "id": "ifosfamide",
+  "cid": 3690,
+  "formula": "C7H15Cl2N2O2P",
+  "ch": "neo",
+  "fam": "must",
+  "en": "Ifosfamide",
+  "ar": "إيفوسفاميد",
+  "cls": "نظير cyclophosphamide · نفس التنشيط وسمّية المثانة"
+ },
+ {
+  "id": "mesna",
+  "cid": 598,
+  "formula": "C2H6O3S2",
+  "ch": "neo",
+  "fam": "must",
+  "en": "Mesna",
+  "ar": "ميسنا",
+  "cls": "سلفهيدريل + حمض سلفونيك · بيتركّز بالبول وبيبطّل acrolein بالإضافة المترافقة"
+ },
+ {
+  "id": "acrolein",
+  "cid": 7847,
+  "formula": "C3H4O",
+  "ch": "neo",
+  "fam": "must",
+  "en": "Acrolein",
+  "ar": "أكرولين",
+  "cls": "الناتج المحبّ للإلكترون من cyclophosphamide · المسؤول عن التهاب المثانة النزفي"
+ },
+ {
+  "id": "thiotepa",
+  "cid": 5453,
+  "formula": "C6H12N3PS",
+  "ch": "neo",
+  "fam": "alk",
+  "en": "Thiotepa",
+  "ar": "ثيوتيبا",
+  "cls": "thiophosphoramide · أكثر استقراراً من TEPA، بينزع منه الكبريت بـ CYP2B1/2C11"
+ },
+ {
+  "id": "busulfan",
+  "cid": 2478,
+  "formula": "C6H14O6S2",
+  "ch": "neo",
+  "fam": "alk",
+  "en": "Busulfan",
+  "ar": "بوسلفان",
+  "cls": "سلفونيتان على سلسلة 4 كربونات · تشابك داخل الطاق، وتليّف رئوي متأخر"
+ },
+ {
+  "id": "cisplatin",
+  "cid": 5702198,
+  "formula": "Cl2H6N2Pt",
+  "ch": "neo",
+  "fam": "alk",
+  "en": "Cisplatin",
+  "ar": "سيسبلاتين",
+  "cls": "Pt(II) · الأماهة بتحبسه داخل الخلية، وسمّيته الكلوية والعصبية محدّدة للجرعة · النموذج 3D محسوب بـ RDKit من رسمة PubChem لأن PubChem ما عنده conformer جاهز إله"
+ },
+ {
+  "id": "carboplatin",
+  "cid": 426756,
+  "formula": "C6H12N2O4Pt",
+  "ch": "neo",
+  "fam": "alk",
+  "en": "Carboplatin",
+  "ar": "كاربوبلاتين",
+  "cls": "مخلّب 1,1-cyclobutane-dicarboxylate بيبطّئ الأماهة 100 مرة · كبت النقي محدّد للجرعة · النموذج 3D محسوب بـ RDKit من رسمة PubChem لأن PubChem ما عنده conformer جاهز إله"
+ },
+ {
+  "id": "oxaliplatin",
+  "cid": 9887053,
+  "formula": "C8H14N2O4Pt",
+  "ch": "neo",
+  "fam": "alk",
+  "en": "Oxaliplatin",
+  "ar": "أوكساليبلاتين",
+  "cls": "Pt مع DACH · بيرتبط غير عكوس بالكريات الحمر، وسمّيته العصبية محدّدة للجرعة · النموذج 3D محسوب بـ RDKit من رسمة PubChem لأن PubChem ما عنده conformer جاهز إله"
+ },
+ {
+  "id": "carmustine",
+  "cid": 2578,
+  "formula": "C5H9Cl2N3O2",
+  "ch": "neo",
+  "fam": "alk",
+  "en": "Carmustine",
+  "ar": "كارموستين",
+  "cls": "نيتروزويوريا · الكاتيون الكربوني بيؤلكل DNA والـ isocyanate بيكربمل البروتينات، بيعبر الحاجز الدماغي"
+ },
+ {
+  "id": "lomustine",
+  "cid": 3950,
+  "formula": "C9H16ClN3O2",
+  "ch": "neo",
+  "fam": "alk",
+  "en": "Lomustine",
+  "ar": "لوموستين",
+  "cls": "نيتروزويوريا فموية · بيتأيّض بـ CYP3A4 لنواتج أفعل من الأصل، ولا مقاومة متصالبة"
+ },
+ {
+  "id": "guanine",
+  "cid": 135398634,
+  "formula": "C5H5N5O",
+  "ch": "neo",
+  "fam": "alk",
+  "en": "Guanine",
+  "ar": "غوانين",
+  "cls": "الموضع N-7 منه هو الهدف الرئيسي للعوامل المؤلكلة"
+ },
+ {
+  "id": "glutathione",
+  "cid": 124886,
+  "formula": "C10H17N3O6S",
+  "ch": "neo",
+  "fam": "alk",
+  "en": "Glutathione",
+  "ar": "غلوتاثيون",
+  "cls": "ثيول محب للنواة · بيبطّل المؤلكلات، وزيادته من آليات المقاومة"
+ },
+ {
+  "id": "adefovir-dipivoxil",
+  "cid": 60871,
+  "formula": "C20H32N5O8P",
+  "ch": "viral",
+  "fam": "pol",
+  "en": "Adefovir dipivoxil",
+  "ar": "أديفوفير ديبيفوكسيل",
+  "cls": "طليعة دوا فموية لالتهاب الكبد B المزمن · الإستيرازات بتحرّر adefovir، والتوافر ~60%"
+ }
+]

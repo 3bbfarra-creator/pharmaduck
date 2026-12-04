@@ -1,266 +1,397 @@
-/* PharmaDuck — الكيمياء العضوية الصيدلانية (1): ملخص الشرائح (2026-12-01)
+/* PharmaDuck — الكيمياء العضوية الصيدلانية (1): ملخص الشرائح (2026-12-01؛ بالشكل الموحّد 2026-12-04)
    One entry per chapter of the course slides (Pharmaceutical Organic Chemistry 1, 2026, 246 slides). Everything is taken from
-   the slides; sl = slide range. **text** = bold. mols = molecules of the 3D section that belong to the chapter (ids from apps/web/molecules/organic/meta.json).
+   the slides; sl = slide range. mols = molecules of the 3D section that belong to the chapter (ids from apps/web/molecules/organic/meta.json).
    go = links to the other subject: { s: 'med', ch: chapter id in medchem-notes.js, l: button text } (the medicinal chemistry
-   notes link back here the same way, with s: 'org'). Chapter ids are also used by organic-past.js (field ch). */
+   notes link back here the same way, with s: 'org'). Chapter ids are also used by organic-past.js (field ch).
+   Sections use the shared format of notes-blocks.js (window.pdNotes): { h, en, sl, idea, blocks } — an idea line and fixed
+   blocks (steps, terms, vs, key, chips, flow, pts) instead of paragraphs, so Arabic and English never share a line in a way
+   that flips it. **text** = bold. */
 window.PD_ORG_NOTES = [
   {
     id: 'alkanes', t: 'الألكانات', en: 'Alkanes', sl: [3, 33], mols: ['methane', 'ethane', 'propane', 'butane', 'isobutane'],
     secs: [
-      { h: 'الخصائص', sl: [4], pts: [
-        'الصيغة العامة **CnH2n+2**، وبنسميها كمان paraffin.',
-        'كارهة للماء (lipophilic)، والكربون فيها **sp3**.',
-        'الحالة: C1–C4 غازات، من C5 سوائل، بعد C10 شبه صلبة، ومن C18 صلبة.'
-      ] },
-      { h: 'التسمية (IUPAC)', sl: [6, 23], pts: [
-        'لاقي **أطول سلسلة متصلة**. إذا في سلسلتين بنفس الطول، خذ اللي عليها **فروع أكثر**.',
-        'رقّم من الطرف الأقرب لأول فرع، وإذا تساووا خذ الترقيم اللي **مجموع أرقامه أقل** (1,1,3 مش 1,3,3).',
-        'إذا ضل التعادل، الفرع اللي حرفه أول بالأبجدية بياخذ الرقم الأصغر (1-bromo قبل 1-chloro).',
-        'رتّب الفروع **أبجدياً**. البادئات di, tri, tetra ما بتنحسب بالترتيب، وكمان sec وtert، بس **iso بتنحسب**.',
-        'الهالوجينات: fluoro, chloro, bromo, iodo، وNO₂ اسمها **nitro**.',
-        'فروع لازم تحفظها: isopropyl, sec-butyl, isobutyl, tert-butyl, phenyl, benzyl, vinyl, allyl.'
-      ] },
-      { h: 'تحضير الألكانات', sl: [25, 30], pts: [
-        '**Catalytic hydrogenation**: ألكين أو ألكاين + H₂ مع Ni (523–573 K) بيعطي ألكان.',
-        '**Wurtz** (symmetric dimerization): 2 R–X + 2Na بإيثر جاف = R–R. مثلاً CH₃I بيعطي ethane.',
-        '**Corey-House** (unsymmetric): R–X + R′₂CuLi (**Gilman reagent**) = R–R′.',
-        '**Hydrolysis of a Grignard reagent**: R–X + Mg بإيثر = RMgX، وبعدين H₂O بيعطي R–H.',
-        '**Wolff-Kishner**: NH₂NH₂/KOH بيحوّل C=O (كيتون أو ألدهيد) لـ CH₂. مولين لما يكون فيه 2 C=O.',
-        '**Clemmensen**: Zn(HCl) بيعمل نفس الشي، C=O لـ CH₂.'
-      ] },
-      { h: 'تفاعل الألكانات: الهلجنة', sl: [31], pts: [
-        'الهالوجين بيتفاعل مع الألكان بالحرارة أو الضوء، وبيحل مكان H.',
-        'التفاعل **free radical substitution** لأن الوسيط جذر حر.'
-      ] }
+      { h: 'الخصائص', en: 'Properties', sl: [4], idea: 'سلاسل كربون مشبعة وكارهة للماء، وحالتها بتتغيّر مع طول السلسلة.',
+        blocks: [
+          { k: 'terms', i: [['CnH2n+2', 'الصيغة العامة، واسمها كمان paraffin'], ['sp3', 'تهجين الكربون'], ['Lipophilic', 'كارهة للماء']] },
+          { k: 'vs', t: 'الحالة حسب طول السلسلة', th: ['الكربونات', 'الحالة'], rows: [['C1–C4', 'غازات'], ['من C5', 'سوائل'], ['بعد C10', 'شبه صلبة'], ['من C18', 'صلبة']] }
+        ] },
+      { h: 'التسمية', en: 'IUPAC naming', sl: [6, 23], idea: 'لاقي أطول سلسلة، رقّم من الأقرب لفرع، ورتّب الفروع أبجدياً.',
+        blocks: [
+          { k: 'steps', i: [
+            ['لاقي أطول سلسلة متصلة', 'longest chain'],
+            ['سلسلتين بنفس الطول؟ خذ اللي عليها فروع أكتر', ''],
+            ['رقّم من الطرف الأقرب لأول فرع', ''],
+            ['تساووا؟ خذ مجموع الأرقام الأقل', '1,1,3 not 1,3,3'],
+            ['ضلّ التعادل؟ الحرف الأول بالأبجدية بياخد الرقم الأصغر', '1-bromo before 1-chloro'],
+            ['رتّب الفروع أبجدياً', '']] },
+          { k: 'key', b: 'البادئات di وtri وtetra ما بتنحسب بالترتيب، ولا sec وtert — بس **iso بتنحسب**.' },
+          { k: 'vs', t: 'أسماء لازم تعرفها', th: ['المجموعة', 'الاسم'], rows: [['F, Cl, Br, I', 'fluoro, chloro, bromo, iodo'], ['NO₂', 'nitro']] },
+          { k: 'chips', t: 'فروع لازم تحفظها', i: ['isopropyl', 'sec-butyl', 'isobutyl', 'tert-butyl', 'phenyl', 'benzyl', 'vinyl', 'allyl'] }
+        ] },
+      { h: 'تحضير الألكانات', en: 'Preparation', sl: [25, 30], idea: 'يا بنضيف هيدروجين، يا بنربط هاليدين، يا بنشيل أكسجين الكربونيل.',
+        blocks: [
+          { k: 'terms', i: [
+            ['Catalytic hydrogenation', 'ألكين أو ألكاين + H₂ مع Ni على 523–573 K: ألكان'],
+            ['Wurtz · symmetric dimerization', 'R–X مرتين + 2Na بإيثر جاف = R–R؛ مثلاً CH₃I بيعطي ethane'],
+            ['Corey-House · unsymmetric', 'R–X + R′₂CuLi = R–R′'],
+            ['Gilman reagent', 'هو الـ R′₂CuLi'],
+            ['Hydrolysis of a Grignard reagent', 'R–X + Mg بإيثر = RMgX، وبعدين H₂O بيعطي R–H'],
+            ['Wolff-Kishner', 'بـ NH₂NH₂/KOH الـ C=O بيصير CH₂، ومولين إذا في 2 C=O'],
+            ['Clemmensen', 'بـ Zn(HCl): نفس الشي، الـ C=O بيصير CH₂']] },
+          { k: 'key', b: 'الـ C=O لـ CH₂: بالقاعدة **Wolff-Kishner**، وبالحمض **Clemmensen**.' }
+        ] },
+      { h: 'هلجنة الألكانات', en: 'Halogenation', sl: [31], idea: 'الهالوجين بيحل مكان H بالحرارة أو الضوء، عن طريق جذر حر.',
+        blocks: [
+          { k: 'steps', i: [['حرارة أو ضوء', ''], ['بيطلع جذر حر', 'free radical'], ['الهالوجين بيحل مكان H', 'substitution']] },
+          { k: 'key', b: 'نوع التفاعل: **free radical substitution**.' }
+        ] }
     ]
   },
   {
     id: 'cyclo', t: 'الألكانات الحلقية', en: 'Cycloalkanes', sl: [34, 50], mols: ['cyclopropane', 'cyclobutane', 'cyclopentane', 'cyclohexane', 'cholesterol'],
     go: [{ s: 'med', ch: 'pen', l: 'شدّ حلقة β-لاكتام بالبنسلينات' }, { s: 'med', ch: 'ceph', l: 'حلقة السيفالوسبورين السداسية' }],
     secs: [
-      { h: 'التعريف والتسمية', sl: [34, 37], pts: [
-        'الصيغة **CnH2n**، والاسم بنحط قبله **cyclo**.',
-        'الحلقة ممكن تكون السلسلة الأم أو فرع، حسب عدد الكربونات.',
-        'إذا في فرع واحد ما بنحتاج رقم (ethylcyclohexane). إذا في أكثر، الفرع اللي حرفه أول بياخذ 1 (1-ethyl-2-methylcyclobutane).'
-      ] },
-      { h: 'التحضير', sl: [38, 41], pts: [
-        '**Diels-Alder**: diene + alkene بالحرارة بيعطي حلقة **سداسية**.',
-        '**Freund cyclization**: 1,3-dihalopropane + 2Na (أو Zn) بيعطي cyclopropane.',
-        '**إضافة carbene** للألكين (CH₂N₂ أو CH₂I₂/Zn أو CHCl₃) بتعطي cyclopropane.',
-        '**اختزال** الألكين الحلقي بـ H₂/Ni.'
-      ] },
-      { h: 'Angle strain وثبات الدواء', sl: [42, 43], pts: [
-        '**Angle strain**: زيادة الطاقة لما زوايا الروابط تبعد عن زاوية sp3 (**109.5°**).',
-        'cyclopropane 60° (أكبر شدّ)، cyclobutane 90°، cyclopentane 108°، cyclohexane بشكل chair بدون شدّ تقريباً.',
-        'تطبيق دوائي بالشرائح: amoxicillin. الحلقة الرباعية (β-lactam) الملتصقة بالخماسية مشدودة كتير، فهي أقل ثباتاً من النظام الملتصق بحلقة سداسية.'
-      ] }
+      { h: 'التعريف والتسمية', en: 'Definition & naming', sl: [34, 37], idea: 'ألكان على شكل حلقة: نفس التسمية، وقبلها cyclo.',
+        blocks: [
+          { k: 'terms', i: [['CnH2n', 'الصيغة'], ['cyclo-', 'بتنحط قبل الاسم']] },
+          { k: 'pts', i: [
+            'الحلقة ممكن تكون السلسلة الأم أو فرع، حسب عدد الكربونات.',
+            'فرع واحد ما بيحتاج رقم: ethylcyclohexane.',
+            'أكتر من فرع: اللي حرفه أول بياخد 1، مثل 1-ethyl-2-methylcyclobutane.'] }
+        ] },
+      { h: 'التحضير', en: 'Preparation', sl: [38, 41], idea: 'Diels-Alder بيعطي حلقة سداسية؛ والطرق التانية غالباً بتعطي cyclopropane.',
+        blocks: [
+          { k: 'terms', i: [
+            ['Diels-Alder', 'diene + alkene بالحرارة: حلقة **سداسية**'],
+            ['Freund cyclization', '1,3-dihalopropane + 2Na أو Zn: cyclopropane'],
+            ['Carbene addition', 'للألكين، بـ CH₂N₂ أو CH₂I₂/Zn أو CHCl₃: cyclopropane'],
+            ['Reduction', 'اختزال الألكين الحلقي بـ H₂/Ni']] }
+        ] },
+      { h: 'شدّ الزوايا وثبات الدواء', en: 'Angle strain & drug stability', sl: [42, 43], idea: 'كل ما بعدت زاوية الحلقة عن 109.5° زاد الشدّ وقلّ الثبات.',
+        blocks: [
+          { k: 'vs', th: ['الحلقة', 'الزاوية', 'الشدّ'], rows: [['cyclopropane', '60°', 'الأكبر'], ['cyclobutane', '90°', 'عالي'], ['cyclopentane', '108°', 'قليل'], ['cyclohexane', 'chair', 'تقريباً ولا شي']] },
+          { k: 'key', b: 'بالـ amoxicillin: حلقة β-lactam الرباعية الملتصقة بالخماسية **مشدودة كتير**، فهي أقل ثباتاً من الملتصقة بسداسية.' },
+          { k: 'terms', i: [['Angle strain', 'زيادة الطاقة لما الزوايا تبعد عن زاوية sp3: 109.5°']] }
+        ] }
     ]
   },
   {
     id: 'alkenes', t: 'الألكينات', en: 'Alkenes', sl: [51, 86], mols: ['ethylene', 'propene', '1-butene', 'isobutylene', 'cis-2-butene', 'trans-2-butene', 'cyclopentene', 'cyclohexene', 'aspirin', 'thc', 'cocaine', 'mdma'],
     go: [{ s: 'med', ch: 'bli', l: 'رابطة Z بـ clavulanic acid' }],
     secs: [
-      { h: 'الخصائص ودرجة عدم التشبع', sl: [53, 56], pts: [
-        'الصيغة **CnH2n**، غير قطبية، واسمها كمان **olefins**. في طرفية وداخلية وحلقية.',
-        '**Degree of unsaturation (DoU / IHD)** = (2C + 2 + N − H − X) ÷ 2. كل رابطة مزدوجة أو حلقة = 1، والثلاثية = 2.',
-        'أمثلة من الشرائح: aspirin = 6، THC = 7، cocaine = 8، MDMA = 5.'
-      ] },
-      { h: 'التسمية', sl: [57, 58], pts: [
-        'أطول سلسلة **فيها الرابطة المزدوجة**، ورقّم بحيث الرابطة تاخذ أصغر رقم.',
-        'رابطتين = **alkadiene**، ثلاثة = alkatriene (مثلاً 2-methyl-1,3-butadiene).'
-      ] },
-      { h: 'Cis/Trans وE/Z', sl: [59, 70], pts: [
-        'الرابطة π بتمنع الدوران، فبيطلع **geometric isomerism**.',
-        '**cis/trans** لما في مجموعتين متشابهتين. **E/Z** لما المجموعات أكثر من نوعين.',
-        'قواعد **Cahn-Ingold-Prelog**: العدد الذري الأعلى أولوية أعلى (Br > Cl > O > N > C > H)، لكل كربون لحاله.',
-        'الأولويتين العاليتين **بنفس الجهة = Z**، و**بجهتين مختلفتين = E**.'
-      ] },
-      { h: 'التحضير', sl: [72, 73], pts: [
-        '**Dehydrohalogenation**: نزع HX من هاليد الألكيل بـ KOH والحرارة (مثلاً bromocyclohexane بيعطي cyclohexene).',
-        '**Dehydration**: نزع H₂O من الكحول بحمض قوي (H₂SO₄، 50 °C).'
-      ] },
-      { h: 'إضافة HX وقاعدة ماركوفنيكوف', sl: [74, 77], pts: [
-        '**Electrophilic addition**: الـ H⁺ بيهاجم الرابطة π، بيطلع carbocation، وبعدين X⁻ بيرتبط فيه.',
-        '**Markovnikov**: الـ H بيروح للكربون اللي عليه H أكثر، والـ X للكربون اللي عليه ألكيل أكثر، لأنه بيطلع carbocation أثبت.',
-        'مثلاً HCl + 2-methylpropene بيعطي 2-chloro-2-methylpropane بنسبة 100% (regiospecific).'
-      ] },
-      { h: 'إضافة الهالوجين والـ halohydrin والـ carbene', sl: [78, 82], pts: [
-        'Br₂ وCl₂ بيعطوا **1,2-dihalide**. F₂ نشيط كتير وI₂ ما بيضيف.',
-        'الإضافة **trans (anti)** بسبب أيون **bromonium** الحلقي (cyclopentene بيعطي trans-1,2-dibromocyclopentane بس).',
-        '**Halohydrin**: X₂ بوجود ماء بيعطي 1,2-halo alcohol.',
-        '**Carbene** (6 إلكترونات، متعادل) بيضيف على الرابطة وبيعطي **cyclopropane**.'
-      ] },
-      { h: 'أكسدة الألكينات', sl: [83, 86], pts: [
-        '**OsO₄** بيضيف OH على الطرفين بشكل **syn**، وبيطلع 1,2-diol (glycol).',
-        '**الأوزون** (O₃ ثم Zn/H₃O⁺) بيكسر الرابطة وبيعطي كيتونات أو ألدهيدات، فبيكشف مكان الرابطة.',
-        '**KMnO₄** بيكسر الرابطة وبيعطي أحماض كربوكسيلية، وCO₂ إذا الكربون طرفي.'
-      ] }
+      { h: 'الخصائص ودرجة عدم التشبّع', en: 'Properties & degree of unsaturation', sl: [53, 56], idea: 'كل رابطة مزدوجة أو حلقة بتنحسب 1 بدرجة عدم التشبّع، والثلاثية 2.',
+        blocks: [
+          { k: 'terms', i: [
+            ['CnH2n', 'الصيغة؛ غير قطبية، واسمها كمان olefins'],
+            ['DoU = (2C + 2 + N − H − X) ÷ 2', 'درجة عدم التشبّع، واسمها كمان IHD'],
+            ['= 1', 'كل رابطة مزدوجة أو حلقة'],
+            ['= 2', 'كل رابطة ثلاثية']] },
+          { k: 'chips', t: 'أمثلة من الشرائح', i: ['aspirin = 6', 'THC = 7', 'cocaine = 8', 'MDMA = 5'] },
+          { k: 'pts', i: ['في ألكينات طرفية وداخلية وحلقية.'] }
+        ] },
+      { h: 'التسمية', en: 'Naming', sl: [57, 58], idea: 'السلسلة لازم تحتوي الرابطة المزدوجة، والرابطة بتاخد أصغر رقم.',
+        blocks: [
+          { k: 'pts', i: ['أطول سلسلة **فيها الرابطة المزدوجة**، ورقّم بحيث الرابطة تاخد أصغر رقم.'] },
+          { k: 'terms', i: [['alkadiene', 'رابطتين مزدوجتين، مثلاً 2-methyl-1,3-butadiene'], ['alkatriene', 'تلات روابط مزدوجة']] }
+        ] },
+      { h: 'الأيزومرات الهندسية', en: 'Cis/trans and E/Z', sl: [59, 70], idea: 'الرابطة π ما بتلف، فترتيب المجموعات حواليها بيعمل أيزومرين.',
+        blocks: [
+          { k: 'steps', i: [
+            ['الرابطة π بتمنع الدوران', 'geometric isomerism'],
+            ['لكل كربون لحاله: مين الأولوية الأعلى؟', 'Cahn-Ingold-Prelog'],
+            ['العدد الذري الأعلى = أولوية أعلى', 'Br > Cl > O > N > C > H'],
+            ['العاليتين بنفس الجهة = Z، وبجهتين = E', '']] },
+          { k: 'key', b: 'نستعمل **cis/trans** لما في مجموعتين متشابهتين، و**E/Z** لما المجموعات أكتر من نوعين.' }
+        ] },
+      { h: 'التحضير', en: 'Preparation', sl: [72, 73], idea: 'بننزع جزيء صغير من كربونين متجاورين، فبتطلع الرابطة المزدوجة.',
+        blocks: [
+          { k: 'terms', i: [
+            ['Dehydrohalogenation', 'نزع HX من هاليد الألكيل بـ KOH والحرارة: bromocyclohexane بيعطي cyclohexene'],
+            ['Dehydration', 'نزع H₂O من الكحول بحمض قوي: H₂SO₄ على 50 °C']] }
+        ] },
+      { h: 'إضافة HX وقاعدة ماركوفنيكوف', en: 'HX addition & Markovnikov', sl: [74, 77], idea: 'الـ H بيروح للكربون الغني بالهيدروجين، لأنه هيك بيطلع أثبت carbocation.',
+        blocks: [
+          { k: 'steps', i: [['الـ H⁺ بيهاجم الرابطة π', 'electrophilic addition'], ['بيطلع carbocation', ''], ['الـ X⁻ بيرتبط فيه', '']] },
+          { k: 'key', b: 'قاعدة **Markovnikov**: الـ H للكربون اللي عليه H أكتر، والـ X للكربون اللي عليه ألكيل أكتر.' },
+          { k: 'terms', i: [['Regiospecific', 'HCl + 2-methylpropene بيعطي 2-chloro-2-methylpropane بنسبة 100%']] }
+        ] },
+      { h: 'إضافة الهالوجين', en: 'Halogen, halohydrin & carbene addition', sl: [78, 82], idea: 'الهالوجين بيضيف من جهتين متعاكستين، بسبب أيون حلقي بالنص.',
+        blocks: [
+          { k: 'steps', i: [
+            ['Br₂ أو Cl₂ بيقرّب من الرابطة', ''],
+            ['بيطلع أيون حلقي', 'bromonium ion'],
+            ['الهالوجين التاني بيهاجم من الجهة التانية', 'anti addition'],
+            ['الناتج 1,2-dihalide بشكل trans', '']] },
+          { k: 'key', b: 'من الـ cyclopentene بيطلع **trans**-1,2-dibromocyclopentane بس.' },
+          { k: 'terms', i: [
+            ['F₂ · I₂', 'الـ F₂ نشيط كتير، والـ I₂ ما بيضيف'],
+            ['Halohydrin', 'X₂ بوجود ماء: 1,2-halo alcohol'],
+            ['Carbene', '6 إلكترونات ومتعادل؛ بيضيف على الرابطة وبيعطي cyclopropane']] }
+        ] },
+      { h: 'أكسدة الألكينات', en: 'Oxidation', sl: [83, 86], idea: 'حسب المؤكسد: يا بنضيف OH على الطرفين، يا بنكسر الرابطة.',
+        blocks: [
+          { k: 'vs', th: ['الكاشف', 'شو بيعمل', 'الناتج'], rows: [
+            ['OsO₄', 'بيضيف OH على الطرفين، syn', '1,2-diol: glycol'],
+            ['O₃، ثم Zn/H₃O⁺', 'الأوزون بيكسر الرابطة وبيكشف مكانها', 'كيتونات أو ألدهيدات'],
+            ['KMnO₄', 'بيكسر الرابطة', 'أحماض كربوكسيلية، وCO₂ من الكربون الطرفي']] }
+        ] }
     ]
   },
   {
     id: 'alkynes', t: 'الألكاينات', en: 'Alkynes', sl: [87, 113], mols: ['acetylene', 'propyne', 'propene', 'trans-2-butene', 'acetone'],
     secs: [
-      { h: 'الخصائص والتسمية', sl: [88, 93], pts: [
-        'الصيغة **CnH2n−2**، غير قطبية، طرفية (فيها C≡C–H) أو داخلية.',
-        'رقّم بحيث الرابطة الثلاثية تاخذ أصغر رقم. رابطتين ثلاثيتين = **diyne**، ومزدوجة مع ثلاثية = **enyne**.',
-        'إذا المزدوجة والثلاثية بنفس البعد، **المزدوجة بتاخذ الرقم الأصغر** (5-bromo-3-penten-1-yne).'
-      ] },
-      { h: 'التحضير والإضافة', sl: [94, 96], pts: [
-        '1,2-dihalide + KOH أو NaOH بيعطي ألكاين (نزع HX مرتين).',
-        'إضافة HX وX₂ زي الألكينات. أول إضافة trans، ومع زيادة الكاشف بيطلع tetrahalide.'
-      ] },
-      { h: 'Hydration والـ tautomerism', sl: [97, 101], pts: [
-        '**Hg²⁺ (HgSO₄/H₂SO₄)**: إضافة **ماركوفنيكوف**، والطرفي بيعطي **methyl ketone**.',
-        '**Hydroboration-oxidation** (BH₃ ثم H₂O₂/NaOH): **ضد ماركوفنيكوف**، والطرفي بيعطي **ألدهيد**.',
-        'الوسيط **enol** بيتحول لـ **keto** (keto-enol tautomerism)، والـ keto أثبت.',
-        'الألكاين الداخلي غير المتماثل بيعطي خليط كيتونين.'
-      ] },
-      { h: 'الاختزال والأكسدة', sl: [102, 105], pts: [
-        'H₂ مع Pd/C بيعطي ألكان. مع **Lindlar** بيعطي **cis-alkene** (إضافة syn).',
-        '**Li أو Na بـ NH₃** بيعطي **trans-alkene**.',
-        'O₃ أو KMnO₄: الداخلي بيعطي حمضين كربوكسيليين، والطرفي حمض + CO₂.'
-      ] },
-      { h: 'حموضة الألكاين الطرفي', sl: [106, 108], pts: [
-        'قاعدة قوية (NaNH₂) بتشيل H الطرفي وبيطلع **acetylide anion**.',
-        'الـ acetylide **nucleophile** بيهاجم R–X (SN2) وبيطوّل السلسلة. بالشرائح: ألكاين طرفي + bromoethane بـ NaNH₂/NH₃، وبعدين Na/NH₃ بيعطي trans-alkene.',
-        'سؤال بالشرائح: propyne أحمض من propene، لأن كربون الـ sp فيه صفة s أكثر (50%)، فالشحنة السالبة أقرب للنواة وأثبت.'
-      ] }
+      { h: 'الخصائص والتسمية', en: 'Properties & naming', sl: [88, 93], idea: 'رابطة ثلاثية بتاخد أصغر رقم — إلا إذا تعادلت مع مزدوجة.',
+        blocks: [
+          { k: 'terms', i: [['CnH2n−2', 'الصيغة؛ غير قطبية'], ['Terminal', 'طرفي، فيه C≡C–H'], ['Internal', 'داخلي'], ['diyne', 'رابطتين ثلاثيتين'], ['enyne', 'مزدوجة وثلاثية']] },
+          { k: 'key', b: 'المزدوجة والثلاثية بنفس البعد؟ **المزدوجة بتاخد الرقم الأصغر**: 5-bromo-3-penten-1-yne.' },
+          { k: 'pts', i: ['رقّم بحيث الرابطة الثلاثية تاخد أصغر رقم.'] }
+        ] },
+      { h: 'التحضير والإضافة', en: 'Preparation & addition', sl: [94, 96], idea: 'بننزع HX مرتين لنعمل ألكاين، وبنضيف عليه زي الألكين.',
+        blocks: [
+          { k: 'steps', i: [['1,2-dihalide + KOH أو NaOH', ''], ['نزع HX مرتين', ''], ['ألكاين', '']] },
+          { k: 'pts', i: ['إضافة HX وX₂ زي الألكينات: أول إضافة trans، ومع زيادة الكاشف بيطلع tetrahalide.'] }
+        ] },
+      { h: 'الإماهة والتوتومرية', en: 'Hydration & tautomerism', sl: [97, 101], idea: 'الماء بيضيف وبيعطي enol، والـ enol بيصير keto لأنه أثبت.',
+        blocks: [
+          { k: 'vs', th: ['', 'Hg²⁺', 'Hydroboration-oxidation'], rows: [
+            ['الكاشف', 'HgSO₄/H₂SO₄', 'BH₃، ثم H₂O₂/NaOH'],
+            ['الاتجاه', 'ماركوفنيكوف', 'ضد ماركوفنيكوف'],
+            ['الطرفي بيعطي', 'methyl ketone', 'ألدهيد']] },
+          { k: 'key', b: 'بالطرفي: **Hg²⁺ = methyl ketone**، و**BH₃ = ألدهيد**.' },
+          { k: 'steps', t: 'ليش كيتون مش كحول؟', i: [['الماء بيضيف', 'hydration'], ['بيطلع enol', ''], ['بيتحوّل لـ keto الأثبت', 'keto-enol tautomerism']] },
+          { k: 'pts', i: ['الألكاين الداخلي غير المتماثل بيعطي خليط كيتونين.'] }
+        ] },
+      { h: 'الاختزال والأكسدة', en: 'Reduction & oxidation', sl: [102, 105], idea: 'الكاشف بيقرّر شو بيطلع: ألكان، أو cis، أو trans.',
+        blocks: [
+          { k: 'vs', th: ['الكاشف', 'الناتج'], rows: [
+            ['H₂ مع Pd/C', 'ألكان'],
+            ['H₂ مع Lindlar', 'cis-alkene، إضافة syn'],
+            ['Li أو Na بـ NH₃', 'trans-alkene'],
+            ['O₃ أو KMnO₄، داخلي', 'حمضين كربوكسيليين'],
+            ['O₃ أو KMnO₄، طرفي', 'حمض + CO₂']] }
+        ] },
+      { h: 'حموضة الألكاين الطرفي', en: 'Acidity of terminal alkynes', sl: [106, 108], idea: 'الـ H الطرفي حامضي، وبعد ما ينشال بيصير الكربون nucleophile بيطوّل السلسلة.',
+        blocks: [
+          { k: 'steps', i: [
+            ['قاعدة قوية بتشيل الـ H الطرفي', 'NaNH₂'],
+            ['بيطلع acetylide anion', ''],
+            ['بيهاجم R–X وبيطوّل السلسلة', 'SN2'],
+            ['Na/NH₃ بعدها بيعطي trans-alkene', '']] },
+          { k: 'key', b: 'الـ propyne أحمض من الـ propene: كربون الـ sp فيه صفة s أكتر، 50%، فالشحنة السالبة أقرب للنواة وأثبت.' },
+          { k: 'pts', i: ['مثال الشرائح: ألكاين طرفي + bromoethane بـ NaNH₂/NH₃.'] }
+        ] }
     ]
   },
   {
     id: 'alcohols', t: 'الكحولات والفينولات', en: 'Alcohols & phenols', sl: [114, 159], mols: ['methanol', 'ethanol', 'isopropanol', 'tert-butanol', 'cyclohexanol', '1-methylcyclohexanol', 'phenol', '4-nitrophenol', 'p-cresol', 'glucose', 'cholesterol', 'acetone', 'acetic-acid'],
     go: [{ s: 'med', ch: 'prot', l: 'الـ OH بالماكروليدات وchloramphenicol' }, { s: 'med2', ch: 'adren', l: 'الكاتيكولامينات: أكسدة الفينول والـ COMT' }, { s: 'med2', ch: 'nsaid', l: 'حموضة الفينول والساليسيلات' }],
     secs: [
-      { h: 'التعريف والتصنيف', sl: [116, 122], pts: [
-        'الكحول: OH على كربون **sp3**. الـ phenol: OH على حلقة **عطرية (sp2)**.',
-        'الـ OH موجود بجزيئات حيوية كتير (سكريات، دهون، بروتينات)، وبيدخل بالأكسدة والاختزال ونزع الماء.',
-        'الرابطة الهيدروجينية بترفع درجة الغليان مقارنة بالألكانات، وكثرة الـ OH بتزيد الذوبان بالماء (الـ glucose 5 OH بيذوب أكثر من الـ hexanol).',
-        'حسب عدد مجموعات R على كربون الـ OH: **primary (1°)، secondary (2°)، tertiary (3°)**.'
-      ] },
-      { h: 'التسمية', sl: [124, 128], pts: [
-        'أطول سلسلة **فيها الـ OH**، ورقّم بحيث الـ OH ياخذ أصغر رقم، وبدّل e بـ **ol**.',
-        'أكثر من OH: diol, triol. مع مزدوجة **enol** (2-buten-1-ol)، مع ثلاثية **ynol**، ومع الاثنين **enynol**.'
-      ] },
-      { h: 'الحموضة والقاعدية', sl: [130, 139], pts: [
-        'الكحولات أحماض وقواعد **ضعيفة**. مع حمض قوي بيطلع **oxonium ion** (ROH₂⁺)، ومع الماء بيطلع **alkoxide** (RO⁻) أو phenoxide.',
-        'المجموعات **الساحبة للإلكترونات** بتثبّت القاعدة المرافقة، فبتزيد الحموضة. مثلاً (CF₃)₃COH pKa 5.4، و(CH₃)₃COH pKa 18.',
-        'لتحضير alkoxide بدك قاعدة قوية: NaH أو NaNH₂ أو Grignard.',
-        'الـ phenol (**pKa ~10**) أحمض كتير من الكحول (**~16**) بسبب **رنين** الـ phenoxide، فبيتفاعل مع NaOH والكحول لأ.',
-        'على الـ phenol، الساحبة (NO₂) بتزيد الحموضة والمانحة (CH₃) بتقللها. p-nitrophenol أحمض من p-methylphenol.'
-      ] },
-      { h: 'تحضير الكحولات', sl: [140, 148], pts: [
-        'من الألكينات: **hydroboration/oxidation** (syn، ضد ماركوفنيكوف) أو **oxymercuration/reduction** (ماركوفنيكوف).',
-        'اختزال الكربونيل: **الألدهيد بيعطي 1°**، و**الكيتون بيعطي 2°**، بـ NaBH₄ أو LiAlH₄.',
-        'NaBH₄ مش حسّاس للرطوبة وانتقائي. LiAlH₄ أقوى وبيتفاعل بعنف مع الماء.',
-        '**الأحماض الكربوكسيلية والاسترات** بتعطي **1°**، بـ **LiAlH₄ بس** (NaBH₄ ما بيكفي).',
-        '**Grignard (RMgX)** + مركب كربونيل بيعطي كحول.'
-      ] },
-      { h: 'تفاعلات الكحولات', sl: [149, 159], pts: [
-        '**نزع الماء بالحمض**: الثالثي بسهولة، الثانوي بظروف قوية (75% H₂SO₄، 100 °C)، والأولي صعب جداً. السبب ثبات الـ carbocation.',
-        '**POCl₃ بالـ pyridine** بينزع الماء من الثانوي والثالثي بحرارة منخفضة.',
-        'الكحول بيتحول لـ alkyl halide بـ **PBr₃** و**SOCl₂**.',
-        'مؤكسدات خفيفة: CrO₃, PCC, MnO₂. قوية: KMnO₄, Na₂Cr₂O₇.',
-        'الأولي: **PCC بيعطي ألدهيد**، والمؤكسدات التانية بتعطي حمض كربوكسيلي.',
-        'الثانوي بيعطي **كيتون** (Na₂Cr₂O₇ بالـ acetic acid، أو PCC للحسّاسة).',
-        '**الثالثي ما بيتأكسد** لأن ما عليه C–H.'
-      ] }
+      { h: 'التعريف والتصنيف', en: 'Definition & classification', sl: [116, 122], idea: 'الـ OH على كربون sp3 = كحول، وعلى حلقة عطرية = فينول.',
+        blocks: [
+          { k: 'vs', th: ['', 'Alcohol', 'Phenol'], rows: [['الـ OH على', 'كربون sp3', 'حلقة عطرية sp2']] },
+          { k: 'terms', t: 'حسب عدد R على كربون الـ OH', i: [['primary · 1°', 'واحد'], ['secondary · 2°', 'اثنين'], ['tertiary · 3°', 'تلاتة']] },
+          { k: 'pts', i: [
+            'الـ OH موجود بجزيئات حيوية كتير: سكريات، دهون، بروتينات؛ وبيدخل بالأكسدة والاختزال ونزع الماء.',
+            'الرابطة الهيدروجينية بترفع الغليان مقارنة بالألكانات.',
+            'كتر الـ OH بيزيد الذوبان بالماء: الـ glucose بـ 5 OH بيذوب أكتر من الـ hexanol.'] }
+        ] },
+      { h: 'التسمية', en: 'Naming', sl: [124, 128], idea: 'السلسلة لازم تحتوي الـ OH، وآخر الاسم ol.',
+        blocks: [
+          { k: 'pts', i: ['أطول سلسلة **فيها الـ OH**، ورقّم بحيث ياخد أصغر رقم، وبدّل الـ e بـ **ol**.'] },
+          { k: 'terms', i: [['diol · triol', 'أكتر من OH'], ['enol', 'مع مزدوجة: 2-buten-1-ol'], ['ynol', 'مع ثلاثية'], ['enynol', 'مع الاثنين']] }
+        ] },
+      { h: 'الحموضة والقاعدية', en: 'Acidity & basicity', sl: [130, 139], idea: 'الكحول حمض ضعيف جداً؛ الفينول أقوى بكتير لأن شحنته بتتوزّع بالرنين.',
+        blocks: [
+          { k: 'vs', th: ['', 'Alcohol', 'Phenol'], rows: [['pKa', '~16', '~10'], ['مع NaOH', 'ما بيتفاعل', 'بيتفاعل'], ['السبب', '—', 'رنين الـ phenoxide']] },
+          { k: 'key', b: 'المجموعة **الساحبة** بتثبّت القاعدة المرافقة فبتزيد الحموضة: الـ p-nitrophenol أحمض من الـ p-methylphenol.' },
+          { k: 'terms', i: [
+            ['ROH₂⁺', 'oxonium ion، مع حمض قوي'],
+            ['RO⁻', 'alkoxide، أو phenoxide، مع الماء'],
+            ['(CF₃)₃COH', 'pKa 5.4'],
+            ['(CH₃)₃COH', 'pKa 18'],
+            ['NaH · NaNH₂ · Grignard', 'قواعد قوية لتحضير الـ alkoxide']] },
+          { k: 'pts', i: ['الكحولات أحماض وقواعد **ضعيفة**.', 'على الفينول: الـ NO₂ الساحبة بتزيد الحموضة، والـ CH₃ المانحة بتقلّلها.'] }
+        ] },
+      { h: 'تحضير الكحولات', en: 'Preparation of alcohols', sl: [140, 148], idea: 'من الألكين بالإضافة، أو من الكربونيل بالاختزال أو بالـ Grignard.',
+        blocks: [
+          { k: 'vs', th: ['من', 'الكاشف', 'الناتج'], rows: [
+            ['ألدهيد', 'NaBH₄ أو LiAlH₄', 'كحول 1°'],
+            ['كيتون', 'NaBH₄ أو LiAlH₄', 'كحول 2°'],
+            ['حمض كربوكسيلي أو استر', 'LiAlH₄ بس', 'كحول 1°'],
+            ['مركّب كربونيل', 'Grignard: RMgX', 'كحول']] },
+          { k: 'key', b: 'الـ NaBH₄ **ما بيكفي** للأحماض والاسترات — بدها LiAlH₄.' },
+          { k: 'terms', t: 'من الألكينات', i: [['Hydroboration/oxidation', 'syn، ضد ماركوفنيكوف'], ['Oxymercuration/reduction', 'ماركوفنيكوف']] },
+          { k: 'pts', i: ['الـ NaBH₄ مش حسّاس للرطوبة وانتقائي؛ الـ LiAlH₄ أقوى وبيتفاعل بعنف مع الماء.'] }
+        ] },
+      { h: 'تفاعلات الكحولات', en: 'Reactions of alcohols', sl: [149, 159], idea: 'نزع الماء أسهل شي للثالثي، والأكسدة مستحيلة عليه.',
+        blocks: [
+          { k: 'vs', t: 'الأكسدة', th: ['الكحول', 'الناتج'], rows: [
+            ['1° مع PCC', 'ألدهيد'],
+            ['1° مع مؤكسد تاني', 'حمض كربوكسيلي'],
+            ['2°', 'كيتون: Na₂Cr₂O₇ بالـ acetic acid، أو PCC للحسّاسة'],
+            ['3°', 'ما بيتأكسد — ما عليه C–H']] },
+          { k: 'key', b: 'نزع الماء بالحمض: **3° سهل، 2° بظروف قوية، 1° صعب جداً** — حسب ثبات الـ carbocation.' },
+          { k: 'terms', i: [
+            ['75% H₂SO₄, 100 °C', 'ظروف نزع الماء من الثانوي'],
+            ['POCl₃ / pyridine', 'بينزع الماء من 2° و3° بحرارة منخفضة'],
+            ['PBr₃ · SOCl₂', 'الكحول بيصير alkyl halide'],
+            ['CrO₃ · PCC · MnO₂', 'مؤكسدات خفيفة'],
+            ['KMnO₄ · Na₂Cr₂O₇', 'مؤكسدات قوية']] }
+        ] }
     ]
   },
   {
     id: 'halides', t: 'هاليدات الألكيل', en: 'Alkyl halides', sl: [160, 188], mols: ['chloroform', 'ccl4', 'bromocyclohexane', 'cyclohexene', 'isobutylene'],
     go: [{ s: 'med', ch: 'ceph', l: 'المجموعة المغادرة على C-3 بالسيفالوسبورينات' }, { s: 'med2', ch: 'chol', l: 'الرَبْعنة: ipratropium وmethylnaltrexone' }],
     secs: [
-      { h: 'التعريف والتسمية والتركيب', sl: [161, 165], pts: [
-        'فيها رابطة C–X على الأقل (F, Cl, Br, I). ممكن تكون مسرطنة بسبب الجذور الحرة. بتنستعمل كمذيبات ومبردات وأدوية.',
-        'التسمية زي الألكانات: الهالوجين فرع، ونرقّم من الطرف الأقرب لأي فرع.',
-        'أسماء شائعة: chloroform، carbon tetrachloride، methylene chloride، **methyl iodide (alkylating agent)**.',
-        'كل ما نزلنا بالجدول الدوري الرابطة C–X **أطول وأضعف**. الكربون عليه شحنة جزئية موجبة.'
-      ] },
-      { h: 'التحضير', sl: [166, 171], pts: [
-        'HX + ألكين = ناتج ماركوفنيكوف، وX₂ بيعطي dihalide بإضافة anti.',
-        'هلجنة الألكان بالضوء بتعطي **خليط**، فمش طريقة منيحة للتصنيع. بتفضّل الكربون الأكثر تفرعاً.',
-        '**NBS** بالضوء بيعمل bromination للموضع **allylic**.',
-        'من الكحول: **PBr₃** و**SOCl₂**.'
-      ] },
-      { h: 'Grignard', sl: [172], pts: [
-        'R–X + Mg بالإيثر أو THF بيعطي **RMgX** (organometallic). وتذكّر Wurtz وCorey-House وFreund.'
-      ] },
-      { h: 'SN2 وSN1', sl: [173, 180], pts: [
-        'الكربون electrophilic، فالـ **nucleophile** بيحل مكان الهالوجين.',
-        '**SN2**: هاليد **1° و2°**، خطوة وحدة، الـ Nu بيهاجم **من الخلف**، والناتج **inversion**. السرعة بتعتمد على [Nu] و[RX] (bimolecular).',
-        '**SN1**: هاليد **3°**، أول الهالوجين بيطلع وبيطلع **carbocation مسطّح (sp2)**، وبعدين الـ Nu بيهاجم من الجهتين، فالناتج **racemic**. السرعة بتعتمد على [RX] بس (unimolecular).'
-      ] },
-      { h: 'الإزالة: E2 وE1 وقاعدة Zaitsev', sl: [181, 188], pts: [
-        'قاعدة قوية بتنزع HX وبيطلع ألكين، وهاد بينافس الاستبدال.',
-        '**Zaitsev**: الألكين **الأكثر تفرعاً** هو الناتج الأساسي.',
-        '**E2**: هاليد 1° و2°، V = k[RX][Base]، خطوة وحدة، والقاعدة KOH بالكحول أو KNH₂ بالـ NH₃.',
-        '**E1**: هاليد 3°، V = k[RX]، أول خطوة نفس SN1 (carbocation)، وبعدين بينشال H من الكربون الجنب.'
-      ] }
+      { h: 'التعريف والتسمية والتركيب', en: 'Definition, naming & structure', sl: [161, 165], idea: 'رابطة C–X، وكل ما نزلنا بالجدول الدوري بتصير أطول وأضعف.',
+        blocks: [
+          { k: 'pts', i: [
+            'فيها رابطة C–X على الأقل: F، Cl، Br، I.',
+            'ممكن تكون مسرطنة بسبب الجذور الحرة، وبتنستعمل مذيبات ومبرّدات وأدوية.',
+            'التسمية زي الألكانات: الهالوجين فرع، ونرقّم من الطرف الأقرب لأي فرع.',
+            'الكربون عليه شحنة جزئية موجبة.'] },
+          { k: 'key', b: 'كل ما نزلنا بالجدول الدوري الرابطة C–X **أطول وأضعف**.' },
+          { k: 'chips', t: 'أسماء شائعة', i: ['chloroform', 'carbon tetrachloride', 'methylene chloride', 'methyl iodide: alkylating agent'] }
+        ] },
+      { h: 'التحضير', en: 'Preparation', sl: [166, 171], idea: 'من الألكين بالإضافة، من الكحول بالاستبدال، أو من الألكان بالضوء — بس هاي بتعطي خليط.',
+        blocks: [
+          { k: 'terms', i: [
+            ['HX + alkene', 'ناتج ماركوفنيكوف'],
+            ['X₂ + alkene', 'dihalide بإضافة anti'],
+            ['X₂ + alkane, light', 'خليط، وبتفضّل الكربون الأكتر تفرّعاً — مش طريقة منيحة للتصنيع'],
+            ['NBS, light', 'bromination للموضع allylic'],
+            ['PBr₃ · SOCl₂', 'من الكحول']] }
+        ] },
+      { h: 'كاشف غرينيار', en: 'Grignard', sl: [172], idea: 'هاليد + مغنيسيوم = كربون nucleophile جاهز للتفاعل.',
+        blocks: [
+          { k: 'terms', i: [['R–X + Mg', 'بالإيثر أو THF: RMgX، مركّب organometallic']] },
+          { k: 'pts', i: ['وتذكّر كمان Wurtz وCorey-House وFreund.'] }
+        ] },
+      { h: 'الاستبدال النيوكليوفيلي', en: 'SN2 & SN1', sl: [173, 180], idea: 'الـ nucleophile بيحل مكان الهالوجين: بخطوة وحدة للبسيط، وبخطوتين للثالثي.',
+        blocks: [
+          { k: 'vs', th: ['', 'SN2', 'SN1'], rows: [
+            ['الهاليد', '1° و2°', '3°'],
+            ['الخطوات', 'وحدة: الهجوم من الخلف', 'اثنتين: carbocation مسطّح sp2 أول'],
+            ['الناتج', 'inversion', 'racemic'],
+            ['السرعة', '[Nu] و[RX]: bimolecular', '[RX] بس: unimolecular']] },
+          { k: 'key', b: 'بالـ SN1 الـ Nu بيهاجم الـ carbocation **المسطّح من الجهتين**، فبيطلع خليط راسيمي.' },
+          { k: 'pts', i: ['الكربون electrophilic، فالـ nucleophile بيحل مكان الهالوجين.'] }
+        ] },
+      { h: 'الإزالة', en: 'Elimination: E2, E1 & Zaitsev', sl: [181, 188], idea: 'قاعدة قوية بتنزع HX وبتعمل ألكين — وهاد بينافس الاستبدال.',
+        blocks: [
+          { k: 'vs', th: ['', 'E2', 'E1'], rows: [
+            ['الهاليد', '1° و2°', '3°'],
+            ['السرعة', 'V = k[RX][Base]', 'V = k[RX]'],
+            ['الخطوات', 'وحدة', 'carbocation أول، زي SN1، وبعدين H من الكربون الجار'],
+            ['القاعدة', 'KOH بالكحول، أو KNH₂ بالـ NH₃', '—']] },
+          { k: 'key', b: 'قاعدة **Zaitsev**: الألكين **الأكتر تفرّعاً** هو الناتج الأساسي.' }
+        ] }
     ]
   },
   {
     id: 'ethers', t: 'الإيثرات والإيبوكسيدات والثيولات والسلفيدات', en: 'Ethers, epoxides, thiols & sulfides', sl: [189, 211], mols: ['diethyl-ether', 'thf', 'ethylene-oxide', '18-crown-6', 'ethanethiol', 'dimethyl-sulfide', 'dmso', 'ethylene', 'glucose'],
     go: [{ s: 'med', ch: 'bli', l: 'السلفون بـ sulbactam وtazobactam' }, { s: 'med', ch: 'sulfa', l: 'dapsone (سلفون)' }, { s: 'med2', ch: 'adren', l: 'حاصرات β: فتح الإيبوكسيد بأمين' }, { s: 'med2', ch: 'hist', l: 'الـ PPIs: أكسدة الكبريت وربط النصفين' }, { s: 'med2', ch: 'opioid', l: 'codeine: الفينول الممَثيَل' }],
     secs: [
-      { h: 'الإيثرات', sl: [189, 196], pts: [
-        'R–O–R′، عطرية أو أليفاتية. التسمية: المجموعتين بالترتيب + ether (diethyl ether، methyl tert-butyl ether).',
-        '**Williamson**: alkoxide (RO⁻Na⁺) + هاليد ألكيل بـ **SN2**. أحسن شي هاليد **methyl أو primary**.',
-        'نوع منه بـ **Ag₂O** (قاعدة خفيفة) بنسميه **glucose methylation**.',
-        'كمان **alkoxymercuration** (Hg(OAc)₂ مع ROH ثم NaBH₄)، أو إضافة ROH للألكين بالحمض.',
-        '**تفاعل الإيثر الوحيد**: الكسر بـ **HBr أو HI** بيعطي كحول وهاليد. 1° مع 2°: الهاليد بيهاجم الجهة الأقل ازدحاماً (SN2). 2° مع 3°: الجهة الثالثية بتصير الهاليد.'
-      ] },
-      { h: 'الإيبوكسيدات', sl: [197, 204], pts: [
-        'إيثر حلقي ثلاثي. بيتحضّر من الألكين بـ **peroxyacid** (m-CPBA) أو H₂O₂ أو O₂ (الـ ethylene + O₂/Ag₂O = ethylene oxide).',
-        'أو من **halohydrin** + قاعدة (Williamson داخل الجزيء): cyclohexene + Cl₂/H₂O ثم NaOH = 1,2-epoxycyclohexane.',
-        'الفتح **بالحمض**: 1° أو 2° بيهاجم الأقل ازدحاماً، وإذا فيه 3° بيهاجم الثالثي (زي كسر الإيثر). مع H₃O⁺ بيعطي trans-diol.',
-        'الفتح **بالقاعدة**: بيهاجم الكربون الأقل ازدحاماً.',
-        '**Crown ethers** (18-crown-6) بتمسك الأيونات (K⁺): **phase transfer catalyst** وعلاقة host-guest.'
-      ] },
-      { h: 'الثيولات والسلفيدات', sl: [205, 211], pts: [
-        'الثيول R–SH، بيتحضّر بـ **SN2** بين الـ hydrosulfide (⁻SH) وهاليد الألكيل، أو من **thiourea** + هاليد ثم NaOH.',
-        'السلفيد R–S–R′، بيتحضّر من thiolate + هاليد ألكيل (SN2).',
-        'الثيولات بتعمل **disulfide bridges** بالبروتينات (S–S) لما تتأكسد.',
-        'أكسدة السلفيد: **H₂O₂ بيعطي sulfoxide** (R₂SO)، والـ peroxyacid بيكمّل لـ **sulfone** (R₂SO₂).'
-      ] }
+      { h: 'الإيثرات', en: 'Ethers', sl: [189, 196], idea: 'بنعمله بطريقة Williamson، وما بينكسر إلا بـ HBr أو HI.',
+        blocks: [
+          { k: 'terms', t: 'التحضير', i: [
+            ['Williamson', 'alkoxide RO⁻Na⁺ + هاليد بـ SN2؛ أحسن شي هاليد methyl أو primary'],
+            ['Ag₂O', 'قاعدة خفيفة: glucose methylation'],
+            ['Alkoxymercuration', 'Hg(OAc)₂ مع ROH، وبعدين NaBH₄'],
+            ['ROH + alkene, H⁺', 'إضافة الكحول للألكين بالحمض']] },
+          { k: 'key', b: 'تفاعل الإيثر **الوحيد**: الكسر بـ **HBr أو HI**، وبيعطي كحول وهاليد.' },
+          { k: 'vs', t: 'مين بيصير هاليد؟', th: ['الإيثر', 'الهجوم'], rows: [['1° مع 2°', 'الهاليد بيهاجم الأقل ازدحاماً: SN2'], ['2° مع 3°', 'الجهة الثالثية بتصير الهاليد']] },
+          { k: 'pts', i: ['R–O–R′، عطري أو أليفاتي.', 'التسمية: المجموعتين بالترتيب + ether، مثل diethyl ether وmethyl tert-butyl ether.'] }
+        ] },
+      { h: 'الإيبوكسيدات', en: 'Epoxides', sl: [197, 204], idea: 'إيثر حلقي ثلاثي مشدود، فبينفتح بسهولة — ومكان الفتح بيعتمد على الوسط.',
+        blocks: [
+          { k: 'vs', th: ['', 'بالحمض', 'بالقاعدة'], rows: [
+            ['وين الهجوم', 'الأقل ازدحاماً؛ وإذا في 3° بيهاجم الثالثي، زي كسر الإيثر', 'الأقل ازدحاماً'],
+            ['مثال', 'الـ H₃O⁺ بيعطي trans-diol', '—']] },
+          { k: 'terms', t: 'التحضير', i: [
+            ['Peroxyacid · m-CPBA', 'من الألكين؛ أو H₂O₂ أو O₂'],
+            ['Ethylene + O₂/Ag₂O', 'ethylene oxide'],
+            ['Halohydrin + base', 'Williamson داخل الجزيء: cyclohexene + Cl₂/H₂O ثم NaOH = 1,2-epoxycyclohexane']] },
+          { k: 'terms', t: 'الإيثرات التاجية', i: [['Crown ethers · 18-crown-6', 'بيمسك أيون K⁺'], ['Phase transfer catalyst', 'علاقة host-guest']] }
+        ] },
+      { h: 'الثيولات والسلفيدات', en: 'Thiols & sulfides', sl: [205, 211], idea: 'نسخة الكبريت من الكحول والإيثر — وأكسدتها بتمشي خطوة خطوة.',
+        blocks: [
+          { k: 'terms', i: [
+            ['Thiol · R–SH', 'بالـ SN2: hydrosulfide ⁻SH + هاليد؛ أو thiourea + هاليد ثم NaOH'],
+            ['Sulfide · R–S–R′', 'thiolate + هاليد ألكيل بـ SN2'],
+            ['Disulfide bridges · S–S', 'جسور بالبروتينات لما الثيول يتأكسد']] },
+          { k: 'key', b: 'الـ H₂O₂ بيوقف عند الـ **sulfoxide**، والـ peroxyacid بيكمّل لـ **sulfone**.' },
+          { k: 'steps', t: 'أكسدة السلفيد', i: [['سلفيد', 'R₂S'], ['مع H₂O₂: sulfoxide', 'R₂SO'], ['مع peroxyacid: sulfone', 'R₂SO₂']] }
+        ] }
     ]
   },
   {
     id: 'stereo', t: 'الكيمياء الفراغية', en: 'Stereochemistry', sl: [212, 245], mols: ['s-carvone', 'r-carvone', 'epinephrine', 'thalidomide', 'ibuprofen', 's-ibuprofen', 'l-alanine', 'd-alanine', 'l-lactic-acid', 'd-lactic-acid', 'l-tartaric-acid', 'meso-tartaric-acid', 'glucose', 'tryptophan', 'cis-2-butene', 'trans-2-butene'],
     go: [{ s: 'med', ch: 'pen', l: 'فراغية البنسلين 2S:5R:6R' }, { s: 'med', ch: 'synth', l: 'ofloxacin وlevofloxacin (racemate)' }, { s: 'med', ch: 'tb', l: 'ethambutol: dextro مقابل meso' }, { s: 'med2', ch: 'adren', l: 'حاصرات β: (S) هو الفعّال' }, { s: 'med2', ch: 'opioid', l: 'المورفين: 5 مراكز كايرالية' }, { s: 'med2', ch: 'nsaid', l: 'الـ profens: المتصاوغ S' }],
     secs: [
-      { h: 'مقدمة وأهميتها بالأدوية', sl: [213, 221], pts: [
-        '**Constitutional isomers**: نفس الصيغة وترتيب ارتباط مختلف. **Stereoisomers**: نفس الارتباط واتجاه مختلف بالفراغ.',
-        'الـ carvone: واحد ريحته كراوية والتاني نعنع.',
-        'الإنزيمات بتميّز بين الـ enantiomers (**three-point binding**): واحد بيركب بالموقع والتاني لأ. مثال: epinephrine الطبيعي (R).',
-        '**Thalidomide**: R مهدّئ وS بيعمل تشوهات (teratogen)، وبيتحولوا لبعض بالجسم، فإعطاء واحد بس ما بيحل المشكلة.',
-        '**Ibuprofen**: S هو اللي بيثبّط COX، وR أضعف بكتير، وبعض R بيتحول لـ S بالجسم.'
-      ] },
-      { h: 'أنواع الـ stereoisomers والـ chirality', sl: [222, 225], pts: [
-        '**Enantiomers**: صور مرآة **ما بتنطبق**. **Diastereomers**: مش صور مرآة. الـ cis-trans نوع من الـ diastereomers.',
-        '**Chirality**: الجزيء ما بينطبق على صورته (زي اليدين). السبب الشائع **كربون عليه 4 مجموعات مختلفة** (chiral أو asymmetric carbon).'
-      ] },
-      { h: 'النشاط الضوئي', sl: [226], pts: [
-        '**Dextrorotatory (+)**: بيلف الضوء المستقطب لليمين. **Levorotatory (−)**: لليسار.',
-        '**Specific rotation**: الدوران بأنبوب طوله 1 dm وتركيز g/mL (أو g/100 mL للمحلول).',
-        'مثال: (S)-(+)-lactic acid +2.6°، و(R)-(−) −2.6°. **R/S ما إلها علاقة باتجاه الدوران (+/−)**.'
-      ] },
-      { h: 'تحديد R وS', sl: [228, 236], pts: [
-        '**CIP**: العدد الذري الأعلى = أولوية أعلى: I > Br > Cl > S > O > N > C > H.',
-        'خلّي الأولوية 4 (غالباً H) **لورا (dash)**، وامشي 1 → 2 → 3: **مع عقارب الساعة = R**، عكسها = **S**.',
-        'إذا الرقم 4 لقدّام (wedge)، **اعكس الجواب**.',
-        '**Fischer**: إذا الرقم 4 على خط **عمودي** الجواب زي ما هو. إذا على **أفقي** اعكسه.',
-        'أمثلة: (S)-alanine هو الطبيعي، وD-glucose كربوناته: 2R، 3S، 4R، 5R.'
-      ] },
-      { h: 'Meso والـ diastereomers والعدد الأقصى', sl: [232, 241], pts: [
-        '**Meso**: فيه مراكز chiral بس **achiral** بسبب **مستوى تماثل** (بيمر بذرات أو بالفراغ)، فما بيلف الضوء.',
-        '**Diastereomers**: بيختلفوا ببعض المراكز مش كلها (مثلاً D-glucose وD-altrose).',
-        '**العدد الأقصى = 2ⁿ** (n = عدد المراكز). 3 مراكز = 8.'
-      ] },
-      { h: 'Epimers وanomers والتحولات', sl: [242, 245], pts: [
-        '**Epimers**: diastereomers بيختلفوا بمركز **واحد بس**. **Anomers**: epimers بالسكريات الحلقية، بيختلفوا بالكربون الـ anomeric.',
-        '**Enantiomerization**: R لـ S أو العكس. **Racemization**: بيطلع **racemic mixture** (50% R + 50% S)، دورانه الكلي صفر.',
-        '**Epimerization**: تغيّر مركز واحد. **Anomerization**: تغيّر الكربون الـ anomeric. **Isomerization**: تحوّل لأيزومر ثاني بنفس الصيغة.'
-      ] }
+      { h: 'مقدمة وأهميتها بالأدوية', en: 'Introduction & drugs', sl: [213, 221], idea: 'نفس الصيغة ونفس الارتباط، بس اتجاه مختلف بالفراغ — والإنزيم بيفرّق.',
+        blocks: [
+          { k: 'vs', th: ['الدوا', 'القصة'], rows: [
+            ['Carvone', 'واحد ريحته كراوية، والتاني نعنع'],
+            ['Epinephrine', 'الطبيعي هو R'],
+            ['Thalidomide', 'R مهدّئ، وS بيعمل تشوّهات: teratogen'],
+            ['Ibuprofen', 'S بيثبّط COX، وR أضعف بكتير، وبعضه بيصير S بالجسم']] },
+          { k: 'key', b: 'بالـ thalidomide إعطاء واحد بس **ما بيحلّ المشكلة**، لأنهم بيتحوّلوا لبعض بالجسم.' },
+          { k: 'terms', i: [
+            ['Constitutional isomers', 'نفس الصيغة، وترتيب ارتباط مختلف'],
+            ['Stereoisomers', 'نفس الارتباط، واتجاه مختلف بالفراغ'],
+            ['Three-point binding', 'الإنزيم بيميّز الـ enantiomers: واحد بيركب بالموقع والتاني لأ']] }
+        ] },
+      { h: 'أنواع الأيزومرات الفراغية والكايرالية', en: 'Stereoisomers & chirality', sl: [222, 225], idea: 'الجزيء الكايرالي ما بينطبق على صورته، زي إيديك.',
+        blocks: [
+          { k: 'terms', i: [
+            ['Enantiomers', 'صور مرآة ما بتنطبق'],
+            ['Diastereomers', 'مش صور مرآة، والـ cis-trans منها'],
+            ['Chirality', 'الجزيء ما بينطبق على صورته'],
+            ['Chiral carbon', 'كربون عليه 4 مجموعات مختلفة: asymmetric']] }
+        ] },
+      { h: 'النشاط الضوئي', en: 'Optical activity', sl: [226], idea: 'الجزيء الكايرالي بيلفّ الضوء المستقطب — والاتجاه ما إله علاقة بـ R وS.',
+        blocks: [
+          { k: 'terms', i: [
+            ['Dextrorotatory (+)', 'بيلفّ لليمين'],
+            ['Levorotatory (−)', 'بيلفّ لليسار'],
+            ['Specific rotation', 'بأنبوب طوله 1 dm وتركيز g/mL، أو g/100 mL للمحلول'],
+            ['(S)-(+)-lactic acid', '+2.6°'],
+            ['(R)-(−)-lactic acid', '−2.6°']] },
+          { k: 'key', b: 'الـ R وS **ما إلهن علاقة** باتجاه الدوران، + أو −.' }
+        ] },
+      { h: 'تحديد R وS', en: 'Assigning R and S', sl: [228, 236], idea: 'رتّب الأولويات، حطّ الرابعة لورا، ولفّ.',
+        blocks: [
+          { k: 'steps', i: [
+            ['رتّب حسب العدد الذري', 'CIP: I > Br > Cl > S > O > N > C > H'],
+            ['حطّ الأولوية 4، غالباً H، لورا', 'dash'],
+            ['امشي من 1 لـ 2 لـ 3', ''],
+            ['مع عقارب الساعة = R، وعكسها = S', '']] },
+          { k: 'key', b: 'إذا الرابعة **لقدّام** على wedge، **اعكس الجواب**. وبإسقاط Fischer: على خط **أفقي** اعكس، وعلى **عمودي** خلّيه.' },
+          { k: 'terms', t: 'أمثلة', i: [['(S)-alanine', 'الطبيعي'], ['D-glucose', 'كربوناته: 2R, 3S, 4R, 5R']] }
+        ] },
+      { h: 'الميزو والعدد الأقصى', en: 'Meso, diastereomers & maximum number', sl: [232, 241], idea: 'المراكز الكايرالية ممكن تلغي بعض، والعدد الأقصى للأيزومرات 2ⁿ.',
+        blocks: [
+          { k: 'terms', i: [
+            ['Meso', 'فيه مراكز chiral، بس الجزيء achiral بسبب مستوى تماثل، فما بيلفّ الضوء'],
+            ['Diastereomers', 'بيختلفوا ببعض المراكز مش كلها: D-glucose وD-altrose'],
+            ['2ⁿ', 'العدد الأقصى، وn عدد المراكز: 3 مراكز = 8']] },
+          { k: 'pts', i: ['مستوى التماثل ممكن يمرّ بذرّات أو بالفراغ.'] }
+        ] },
+      { h: 'الإبيمرات والتحوّلات', en: 'Epimers, anomers & conversions', sl: [242, 245], idea: 'كل نوع تحوّل إله اسم، حسب شو اللي تغيّر.',
+        blocks: [
+          { k: 'terms', i: [
+            ['Epimers', 'diastereomers بيختلفوا بمركز **واحد** بس'],
+            ['Anomers', 'epimers بالسكريات الحلقية، عند الكربون الـ anomeric'],
+            ['Racemic mixture', '50% R + 50% S، ودورانه الكلي صفر']] },
+          { k: 'vs', t: 'التحوّلات', th: ['الاسم', 'شو بيصير'], rows: [
+            ['Enantiomerization', 'R بيصير S أو العكس'],
+            ['Racemization', 'بيطلع racemic mixture'],
+            ['Epimerization', 'مركز واحد بيتغيّر'],
+            ['Anomerization', 'الكربون الـ anomeric بيتغيّر'],
+            ['Isomerization', 'أيزومر تاني بنفس الصيغة']] }
+        ] }
     ]
   }
 ];

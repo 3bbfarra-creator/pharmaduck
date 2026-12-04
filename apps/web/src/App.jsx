@@ -27,6 +27,9 @@ const FunPage = React.lazy(() => import('./pages/FunPage.jsx'));
 // «دليل الأدوية» (2026-11-25): the page and its data (src/data/drugs.json) load only when /drugs opens
 const DrugsPage = React.lazy(() => import('./pages/DrugsPage.jsx'));
 const LeaderboardPage = React.lazy(() => import('./pages/LeaderboardPage.jsx'));
+// «مساعد مشروع التخرج» (2026-12-03): step-by-step helper for review projects; test site only for now (SHOW_GUIDE)
+const ReviewGuidePage = React.lazy(() => import('./pages/ReviewGuidePage.jsx'));
+const SHOW_GUIDE = import.meta.env.DEV || import.meta.env.VITE_TEST_SITE === '1';
 const AccountPage = React.lazy(() => import('./pages/AccountPage.jsx'));   // «حسابي» (2026-11-30)
 const DoseCalculator = React.lazy(() => import('./components/DoseCalculator.jsx'));
 // (2026-11-27) the drug guide lives in a home page tab now; old /drugs links (and ?q=) open that tab
@@ -372,6 +375,121 @@ const PathoPage = () => {
   );
 };
 
+/* تحدي الصيدلانيات (2026-12-03): two parts on the same engine design, each a copy of the pathology engine with its own data
+   and «تدريبات» games: part 1 = ceutics-data.js + ceutics-lab.js + ceutics.js (window.pdCeu), part 2 = ceutics2-data.js +
+   ceutics2-lab.js + ceutics2.js (window.pdCeu2). /pharmaceutics is the chooser (ChemHub), /pharmaceutics/1 and /2 the parts.
+   Tabs: ?tab=play (stages), ?tab=quiz (past questions), ?tab=lab (games). Test site only until the owner says publish (SHOW_CEU). */
+const CEU_V = '20261203c';
+const CEU_PARTS = {
+  1: { files: ['ceutics-data', 'ceutics-lab', 'ceutics'], g: 'pdCeu', hook: 'pdCeuOnClose', tk: 'pd.ceu.p1' },
+  2: { files: ['ceutics2-data', 'ceutics2-lab', 'ceutics2'], g: 'pdCeu2', hook: 'pdCeu2OnClose', tk: 'pd.ceu.p2' }
+};
+const ceuLoading = {};
+const loadCeutics = (part) => {
+  const cfg = CEU_PARTS[part];
+  if (window[cfg.g]) return Promise.resolve(window[cfg.g]);
+  if (!ceuLoading[part]) {
+    ceuLoading[part] = cfg.files.reduce((pr, f) => pr.then(() => loadScript(`/challenge/${f}.js?v=${CEU_V}`)), Promise.resolve())
+      .then(() => window[cfg.g])
+      .catch((e) => { ceuLoading[part] = null; throw e; });
+  }
+  return ceuLoading[part];
+};
+
+const CeuticsPage = ({ part }) => {
+  const { t } = useLanguage();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [failed, setFailed] = useState(false);
+  const cfg = CEU_PARTS[part];
+  useEffect(() => {
+    let alive = true;
+    window[cfg.hook] = () => { if (alive) navigate('/pharmaceutics'); };
+    const q = new URLSearchParams(location.search);
+    const play = (q.get('play') || '').split('.');
+    const tab = q.get('tab');
+    loadCeutics(part).then((m) => {
+      if (alive && m) m.open({ tab: tab === 'quiz' || tab === 'lab' ? tab : 'play', play: play.length === 2 ? play : undefined });
+    }).catch(() => { if (alive) setFailed(true); });
+    return () => { alive = false; window[cfg.hook] = null; if (window[cfg.g]) window[cfg.g].close(); };
+  }, [location.search, part]);
+  return (
+    <>
+      <Helmet><title>{t('pd.ceu.title') + ' · ' + t(cfg.tk) + ' | ' + t('home.mainTitle')}</title></Helmet>
+      <div className="min-h-[70vh] pt-28 pb-16 flex flex-col items-center justify-center gap-5 text-center px-4">
+        {failed ? (
+          <>
+            <p className="text-lg text-muted-foreground">{t('pd.challenge.failed')}</p>
+            <div className="flex gap-3">
+              <button className="px-5 py-2.5 rounded-full bg-primary text-primary-foreground font-bold" onClick={() => window.location.reload()}>{t('common.retry')}</button>
+              <button className="px-5 py-2.5 rounded-full border border-border" onClick={() => navigate('/challenges')}>{t('pd.anat.all')}</button>
+            </div>
+          </>
+        ) : (
+          <>
+            <Loader2 className="w-10 h-10 text-primary animate-spin" />
+            <p className="text-muted-foreground">{t('pd.ceu.loading')}</p>
+          </>
+        )}
+      </div>
+    </>
+  );
+};
+
+/* الفيزيولوجيا المرضية (2026-12-03): نفس محرّك تحديات المواد، بالثيم تبع الموقع. التبويبات: «الشرح» (pathophys-data.js،
+   شرح المحاضرات التمانية من شرائح BPHD 4327)، «الأسئلة» (pathophys-qbank.js، 4 مراحل لكل محاضرة وامتحان تجريبي 25 سؤال)،
+   و«طبّق معلوماتك» (سبع ألعاب: pathophys-lab.js وبياناتها pathophys-games.js). المحرّك pathophys.js (window.pdPhys).
+   ?tab=learn|play|lab ، ?play=ch.level ، ?lesson=ch. مخفيّة عن الموقع المنشور لحد ما تخلص (SHOW_PHYS). */
+const PHYS_V = '20261204b';
+const PHYS_FILES = ['notes-blocks', 'pathophys-data', 'pathophys-qbank', 'pathophys-games', 'pathophys-lab', 'pathophys'];
+let physLoading = null;
+const loadPhys = () => {
+  if (window.pdPhys) return Promise.resolve(window.pdPhys);
+  if (!physLoading) {
+    physLoading = PHYS_FILES.reduce((pr, f) => pr.then(() => loadScript(`/challenge/${f}.js?v=${PHYS_V}`)), Promise.resolve())
+      .then(() => window.pdPhys)
+      .catch((e) => { physLoading = null; throw e; });
+  }
+  return physLoading;
+};
+
+const PhysPage = () => {
+  const { t } = useLanguage();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    window.pdPhysOnClose = () => { if (alive) navigate('/challenges'); };
+    const q = new URLSearchParams(location.search);
+    const play = (q.get('play') || '').split('.');
+    loadPhys().then((m) => { if (alive && m) m.open({ tab: q.get('tab') || '', play: play.length === 2 ? play : undefined, lesson: q.get('lesson') || '' }); })
+      .catch(() => { if (alive) setFailed(true); });
+    return () => { alive = false; window.pdPhysOnClose = null; if (window.pdPhys) window.pdPhys.close(); };
+  }, [location.search]);
+  return (
+    <>
+      <Helmet><title>{t('pd.phys.title') + ' | ' + t('home.mainTitle')}</title></Helmet>
+      <div className="min-h-[70vh] pt-28 pb-16 flex flex-col items-center justify-center gap-5 text-center px-4">
+        {failed ? (
+          <>
+            <p className="text-lg text-muted-foreground">{t('pd.challenge.failed')}</p>
+            <div className="flex gap-3">
+              <button className="px-5 py-2.5 rounded-full bg-primary text-primary-foreground font-bold" onClick={() => window.location.reload()}>{t('common.retry')}</button>
+              <button className="px-5 py-2.5 rounded-full border border-border" onClick={() => navigate('/challenges')}>{t('pd.anat.all')}</button>
+            </div>
+          </>
+        ) : (
+          <>
+            <Loader2 className="w-10 h-10 text-primary animate-spin" />
+            <p className="text-muted-foreground">{t('pd.phys.loading')}</p>
+          </>
+        )}
+      </div>
+    </>
+  );
+};
+
 /* الكيمياء الدوائية (2026-12-01): 3D molecule viewer on a plain canvas (public/challenge/medchem.js) with its data (medchem-data.js,
    made by scripts/pack-molecules.py from PubChem SDF files). */
 /* 2026-12-01: medchem.js is one engine for both chemistry pages (window.pdChem.get('med' | 'org')); each page loads its own
@@ -379,7 +497,7 @@ const PathoPage = () => {
    Each subject waits for its own files: medchem.js may already be there from the other page (it only builds once, see its guard).
    2026-12-01: organic chemistry is two pages, /organic/1 and /organic/2 (organic2-data.js 61 molecules + organic2-quiz.js + organic2-notes.js + organic2-past.js);
    /organic is the chooser between them (OrganicHub). */
-const CHEM_V = '20261203t';   // 20261203t: تصحيحات لغوية + medchem.js بيعرف الجزء الثالث
+const CHEM_V = '20261204e';
 const CHEM_FILES = {
   med: ['medchem-data', 'medchem-quiz', 'medchem-notes', 'medchem-past', 'medchem-train'],
   /* 2026-12-02: الكيمياء الطبية (2). medchem2-data.js = 180 drugs with their PubChem 2D drawings (molecules/medchem2/2d) and R/S.
@@ -395,7 +513,7 @@ const CHEM_FILES = {
 const chemLoading = {};
 const loadChem = (id) => {
   if (!chemLoading[id]) {
-    chemLoading[id] = CHEM_FILES[id].concat(['chem-bridge', 'chem-train', 'medchem'])   // chem-train.js before the engine: it adds the «تدريب» tab
+    chemLoading[id] = ['notes-blocks'].concat(CHEM_FILES[id], ['chem-bridge', 'chem-train', 'medchem'])   // notes-blocks.js draws the notes (2026-12-04); chem-train.js before the engine: it adds the «تدريب» tab
       .reduce((p, f) => p.then(() => loadScript(`/challenge/${f}.js?v=${CHEM_V}`)), Promise.resolve())
       .then(() => window.pdChem.get(id))
       .catch((e) => { chemLoading[id] = null; throw e; });
@@ -421,6 +539,11 @@ const warmPics = (key, list) => {
    and chem-train.js). To publish it: make SHOW_MED true. */
 // 2026-12-03: published (owner's request) — all three parts on pharmaduck.com
 const SHOW_MED = true;
+/* 2026-12-03: الصيدلانيات (1) is new, so it is on the test site and in dev only until the owner says publish: make SHOW_CEU true. */
+const SHOW_CEU = import.meta.env.DEV || import.meta.env.VITE_TEST_SITE === '1';
+/* 2026-12-03: الفيزيولوجيا المرضية لسا تحت البناء — بنك الأسئلة والملخّصات ما خلصوا.
+   الكيمياء الطبية انتشرت (SHOW_MED = true)، فهاد الفلاغ صار مستقل عنها: موقع التجربة والتطوير بس. */
+const SHOW_PHYS = import.meta.env.DEV || import.meta.env.VITE_TEST_SITE === '1';
 if (typeof window !== 'undefined') window.pdChemNoMed = !SHOW_MED;
 const CHEM_PAGES = {
   /* 2026-12-02: الكيمياء الطبية is two pages as well, /medchem/1 and /medchem/2; /medchem is the chooser (MedchemHub) */
@@ -525,6 +648,7 @@ const ChemHub = ({ base, tk, n = 2 }) => {
 };
 const OrganicHub = () => <ChemHub base="/organic" tk="pd.org" />;
 const MedchemHub = () => <ChemHub base="/medchem" tk="pd.med" n={3} />;
+const CeuticsHub = () => <ChemHub base="/pharmaceutics" tk="pd.ceu" />;
 
 /* Mini games (2026-11-19): each lives in /public/games/<id>.js with its data in /games/<id>-data.js,
    opens as a full-screen layer and works offline (sw.js keeps the files). */
@@ -692,6 +816,26 @@ const ChallengesPage = () => {
     return { s: co.s, max: co.max, next: co.next, cont: co.next ? () => navigate(`/pathology?play=${co.next.ch}.${co.next.l}`) : null, map: () => navigate('/pathology'), mapLabel: t('pd.hub.map') };
   })();
   const tRank = tHub && tHub.xp ? `${tHub.ric || ''} ${tHub.rank || ''} · ${tHub.xp} XP` : null;
+  // الفيزيولوجيا المرضية (2026-12-03): نفس شكل بطاقة الباثولوجي، من pdph_hub
+  const phHub = readHub('pdph_hub');
+  const phys = (() => {
+    const co = phHub && phHub.courses && phHub.courses.phys;
+    if (!co || !co.s) return null;
+    return { s: co.s, max: co.max, next: co.next, cont: co.next ? () => navigate(`/pathophys?play=${co.next.ch}.${co.next.l}`) : null, map: () => navigate('/pathophys?tab=play'), mapLabel: t('pd.hub.map') };
+  })();
+  const phRank = phHub && phHub.xp ? `${phHub.ric || ''} ${phHub.rank || ''} · ${phHub.xp} XP` : null;
+  // تحدي الصيدلانيات: the two parts' stars added together; «كمّل» opens the part that was played last
+  const uHubs = [[1, readHub('pdu_hub'), 'ceu'], [2, readHub('pdu2_hub'), 'ceu2']].map(([n, h, c]) => ({ n, h, co: h && h.courses && h.courses[c] }));
+  const ceutics = (() => {
+    const on = uHubs.filter((x) => x.co && x.co.s);
+    if (!on.length) return null;
+    const lastP = on.slice().sort((a, b) => (b.h.t || 0) - (a.h.t || 0))[0];
+    const s = on.reduce((a, x) => a + x.co.s, 0), max = uHubs.reduce((a, x) => a + ((x.co && x.co.max) || 0), 0) || 1;
+    const nx = lastP.co.next;
+    return { s, max, next: nx, cont: nx ? () => navigate(`/pharmaceutics/${lastP.n}?play=${nx.ch}.${nx.l}`) : null, map: () => navigate('/pharmaceutics'), mapLabel: t('pd.hub.map') };
+  })();
+  const uLast = uHubs.filter((x) => x.h && x.h.xp).sort((a, b) => (b.h.t || 0) - (a.h.t || 0))[0];
+  const uRank = uLast ? `${uLast.h.ric || ''} ${uLast.h.rank || ''} · ${uLast.h.xp} XP` : null;
   // تحدي الفارما first (2026-11-26), then the chemistry pages (2026-12-01), then the others
   const items = [
     { k: 'pharma', icon: '💊', bg: 'linear-gradient(135deg,#123a2b,#0a2018)', title: t('pd.menu.challenge'), sub: t('pd.hub.pharmaSub'), go: () => navigate('/challenge'), exam: () => navigate('/challenge?exam=1'), p: pharma && pharma.s ? { ...pharma, map: () => navigate('/challenge'), mapLabel: t('pd.hub.mapPharma') } : null, old: pharma && !pharma.s ? pharma : null },
@@ -703,7 +847,10 @@ const ChallengesPage = () => {
     { k: 'bot', icon: '🌿', bg: 'linear-gradient(135deg,#123a1c,#0a2010)', title: t('pd.bot.name'), sub: t('pd.bot.sub'), go: () => navigate('/botany'), quiz: () => navigate('/botany?tab=quiz'), quizLabel: t('pd.bot.quiz'), p: botany, rank: bRank },
     { k: 'res', icon: '📊', bg: 'linear-gradient(135deg,#1e1a3a,#100d20)', title: t('pd.res.name'), sub: t('pd.res.sub'), go: () => navigate('/research'), quiz: () => navigate('/research?tab=quiz'), quizLabel: t('pd.res.quiz'), p: research, rank: rRank },
     { k: 'mic', icon: '🦠', bg: 'linear-gradient(135deg,#123038,#0a1c20)', title: t('pd.mic.name'), sub: t('pd.mic.sub'), go: () => navigate('/micro'), quiz: () => navigate('/micro?tab=quiz'), quizLabel: t('pd.mic.quiz'), p: micro, rank: mRank },
+    ...(SHOW_CEU ? [{ k: 'ceu', icon: '🧴', added: '2026-12-03', bg: 'linear-gradient(135deg,#123a36,#0a201e)', title: t('pd.ceu.name'), sub: t('pd.ceu.sub'), go: () => navigate('/pharmaceutics'), p: ceutics, rank: uRank }] : []),
     { k: 'pat', icon: '🔬', added: '2026-11-30', bg: 'linear-gradient(135deg,#3a1228,#200a16)', title: t('pd.pat.name'), sub: t('pd.pat.sub'), go: () => navigate('/pathology'), quiz: () => navigate('/pathology?tab=quiz'), quizLabel: t('pd.pat.quiz'), p: patho, rank: tRank },
+    // 2026-12-03: الفيزيولوجيا المرضية — نسخة تجريبية لحد ما يخلص بنك الأسئلة والملخّصات (SHOW_PHYS)
+    ...(SHOW_PHYS ? [{ k: 'phys', icon: '🩺', added: '2026-12-03', bg: 'linear-gradient(135deg,#0d3328,#071c16)', title: t('pd.phys.name'), sub: t('pd.phys.sub'), go: () => navigate('/pathophys'), quiz: () => navigate('/pathophys?tab=play'), quizLabel: t('pd.phys.quiz'), p: phys, rank: phRank }] : []),
   ];
   /* 2026-12-03 (owner's choice, mockup «١ + ٢»): «كمّل من وين وقفت» strip on top with the challenges that have progress,
      then one section per study year with small tiles (two per row on a phone). A tile opens a bottom sheet holding the
@@ -715,7 +862,8 @@ const ChallengesPage = () => {
     ['y34', t('pd.hub.gY34'), ['pharma', 'ceu', 'med', 'pat', 'phys']],
     ['more', t('pd.hub.gMore'), []]
   ];
-  const groupOf = (k) => (GROUPS.find((g) => g[2].includes(k)) || GROUPS[3])[0];
+  // a challenge missing from every list lands in «more» (GROUPS[2]); GROUPS[3] doesn't exist and would crash the whole hub
+  const groupOf = (k) => (GROUPS.find((g) => g[2].includes(k)) || GROUPS[GROUPS.length - 1])[0];
   const started = items.filter((it) => it.p && it.p.s);
   const pctOf = (it) => (it.p ? Math.round((it.p.s / Math.max(1, it.p.max)) * 100) : it.old ? it.old.pct || 0 : 0);
   const toggleFold = (g) => setHubFold((f) => {
@@ -1221,6 +1369,10 @@ function App() {
               <Route path="/research" element={<ResearchPage />} />
               <Route path="/micro" element={<MicroPage />} />
               <Route path="/pathology" element={<PathoPage />} />
+              <Route path="/pharmaceutics" element={SHOW_CEU ? <CeuticsHub /> : <Navigate to="/challenges" replace />} />
+              <Route path="/pharmaceutics/1" element={SHOW_CEU ? <CeuticsPage part={1} /> : <Navigate to="/challenges" replace />} />
+              <Route path="/pharmaceutics/2" element={SHOW_CEU ? <CeuticsPage part={2} /> : <Navigate to="/challenges" replace />} />
+              {SHOW_PHYS && <Route path="/pathophys" element={<PhysPage />} />}
               <Route path="/medchem" element={SHOW_MED ? <MedchemHub /> : <Navigate to="/challenges" replace />} />
               <Route path="/medchem/1" element={SHOW_MED ? <MedchemPage /> : <Navigate to="/challenges" replace />} />
               <Route path="/medchem/2" element={SHOW_MED ? <Medchem2Page /> : <Navigate to="/challenges" replace />} />
@@ -1231,6 +1383,7 @@ function App() {
               <Route path="/games" element={<GamesPage />} />
               <Route path="/drugs" element={<DrugsToHome />} />
               <Route path="/leaderboard" element={<Suspense fallback={<PageLoading />}><LeaderboardPage /></Suspense>} />
+              <Route path="/grad-project" element={SHOW_GUIDE ? <Suspense fallback={<PageLoading />}><ReviewGuidePage /></Suspense> : <Navigate to="/" replace />} />
               <Route path="/account" element={<Suspense fallback={<PageLoading />}><AccountPage /></Suspense>} />
               {/* «دليل الحامل» lives in the drug guide now (2026-11-28); the old address opens that tab */}
               <Route path="/pregnancy-safe" element={<Navigate to="/?tab=drugs&guide=preg" replace />} />
