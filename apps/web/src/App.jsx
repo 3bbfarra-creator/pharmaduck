@@ -542,12 +542,12 @@ const warmPics = (key, list) => {
 /* 2026-12-01: الكيمياء الطبية is still being finished, so it is on the test site (VITE_TEST_SITE) and in dev only. On pharmaduck.com
    its card is hidden, /medchem goes to /challenges, and the organic pages show no links to it (window.pdChemNoMed, read by medchem.js
    and chem-train.js). To publish it: make SHOW_MED true. */
-const SHOW_MED = import.meta.env.DEV || import.meta.env.VITE_TEST_SITE === '1';
+// 2026-12-03: published (owner's request) — all three parts on pharmaduck.com
+const SHOW_MED = true;
 /* 2026-12-03: الصيدلانيات (1) is new, so it is on the test site and in dev only until the owner says publish: make SHOW_CEU true. */
 const SHOW_CEU = import.meta.env.DEV || import.meta.env.VITE_TEST_SITE === '1';
-/* 2026-12-03: الفيزيولوجيا المرضية لسا تحت البناء — بنك الأسئلة والملخّصات ما خلصوا.
-   بيضلّ مستقل عن SHOW_MED: الكيمياء الطبية منشورة على pharmaduck.com، وهاد لأ. للنشر: خلّيه true. */
-const SHOW_PHYS = import.meta.env.DEV || import.meta.env.VITE_TEST_SITE === '1';
+/* 2026-12-04: فسيولوجية الأمراض منشورة على pharmaduck.com (طلب صاحب الموقع). */
+const SHOW_PHYS = true;
 if (typeof window !== 'undefined') window.pdChemNoMed = !SHOW_MED;
 const CHEM_PAGES = {
   /* 2026-12-02: الكيمياء الطبية is two pages as well, /medchem/1 and /medchem/2; /medchem is the chooser (MedchemHub) */
@@ -854,7 +854,7 @@ const ChallengesPage = () => {
     ...(SHOW_CEU ? [{ k: 'ceu', icon: '🧴', added: '2026-12-03', bg: 'linear-gradient(135deg,#123a36,#0a201e)', title: t('pd.ceu.name'), sub: t('pd.ceu.sub'), go: () => navigate('/pharmaceutics'), p: ceutics, rank: uRank }] : []),
     { k: 'pat', icon: '🔬', added: '2026-11-30', bg: 'linear-gradient(135deg,#3a1228,#200a16)', title: t('pd.pat.name'), sub: t('pd.pat.sub'), go: () => navigate('/pathology'), quiz: () => navigate('/pathology?tab=quiz'), quizLabel: t('pd.pat.quiz'), p: patho, rank: tRank },
     // 2026-12-03: الفيزيولوجيا المرضية — نسخة تجريبية لحد ما يخلص بنك الأسئلة والملخّصات (SHOW_PHYS)
-    ...(SHOW_PHYS ? [{ k: 'phys', icon: '🩺', added: '2026-12-03', bg: 'linear-gradient(135deg,#0d3328,#071c16)', title: t('pd.phys.name'), sub: t('pd.phys.sub'), go: () => navigate('/pathophys'), quiz: () => navigate('/pathophys?tab=play'), quizLabel: t('pd.phys.quiz'), p: phys, rank: phRank }] : []),
+    ...(SHOW_PHYS ? [{ k: 'phys', icon: '🩺', added: '2026-12-04', bg: 'linear-gradient(135deg,#0d3328,#071c16)', title: t('pd.phys.name'), sub: t('pd.phys.sub'), go: () => navigate('/pathophys'), quiz: () => navigate('/pathophys?tab=play'), quizLabel: t('pd.phys.quiz'), p: phys, rank: phRank }] : []),
   ];
   /* 2026-12-03 (owner's choice, mockup «١ + ٢»): «كمّل من وين وقفت» strip on top with the challenges that have progress,
      then one section per study year with small tiles (two per row on a phone). A tile opens a bottom sheet holding the
