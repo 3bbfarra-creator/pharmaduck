@@ -1,15 +1,19 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Helmet } from 'react-helmet';
-import { GraduationCap, ArrowLeft, ArrowRight, RotateCcw, CircleHelp, X, Send } from 'lucide-react';
+import { GraduationCap, ArrowLeft, ArrowRight, RotateCcw, CircleHelp, X, Send, Map as MapIcon, Users, Footprints } from 'lucide-react';
 import { ThemeToggle } from './HomePage.jsx';
-import { REVIEW_TYPES, FRAMEWORKS } from '@/lib/reviewGuide/types.js';
+import { REVIEW_TYPES, FRAMEWORKS, methodOf } from '@/lib/reviewGuide/types.js';
 import { prismaMath } from '@/lib/reviewGuide/checks.js';
-import { SYNTHESIS, outline, FAQ, askHelper } from '@/lib/reviewGuide/writing.js';
+import { SYNTHESIS, sections, FAQ, askHelper } from '@/lib/reviewGuide/writing.js';
 import { TOOLS } from '@/lib/reviewGuide/appraisal.js';
 import { StepProject, StepQuestion, StepCriteria } from './reviewGuide/stepsA.jsx';
 import { StepSearch, StepScreen } from './reviewGuide/stepsB.jsx';
 import { StepAppraise, StepSynth, StepWrite } from './reviewGuide/stepsC.jsx';
+import { MapView, GroupView } from './reviewGuide/home.jsx';
+import { PartCtx } from './reviewGuide/ui.jsx';
+import { useGroupSync, LOCAL } from '@/lib/reviewGuide/group.js';
+import { useAccount } from '@/lib/account';
 
 /* «مساعد مشروع التخرج» (2026-12-03, owner's request): graduation projects here are reviews (systematic, scoping and
    the like), so this walks a student through one, step by step, even one who does not know where to start. Each step:
@@ -28,8 +32,8 @@ const STEPS = [
   { id: 'search', t: 'البحث', C: StepSearch, done: (s) => ((s.prisma || {}).dbs || []).length > 0 },
   { id: 'screen', t: 'الفرز وPRISMA', C: StepScreen, done: (s) => !!(s.prisma || {}).done, opt: (T) => T.flow === null },
   { id: 'appraise', t: 'الاستخراج والجودة', C: StepAppraise, done: (s) => (s.studies || []).length > 0 && (s.studies || []).every((x) => TOOLS[x.tool] && (x.ans || []).filter(Boolean).length >= TOOLS[x.tool].items.length), opt: (T) => T.appraisal !== 'required' },
-  { id: 'synth', t: 'التحليل', C: StepSynth, done: (s) => { const S = SYNTHESIS[REVIEW_TYPES[s.type || 'sr'].synth]; return S.steps.every((_, i) => (s.synthDone || {})[i]); } },
-  { id: 'write', t: 'الكتابة والمناقشة', C: StepWrite, done: (s) => outline(s.type || 'sr').every((_, i) => (s.writeDone || {})[i]) }
+  { id: 'synth', t: 'التحليل', C: StepSynth, done: (s) => { const S = SYNTHESIS[methodOf(s).synth] || SYNTHESIS[REVIEW_TYPES[s.type || 'sr'].synth]; return S.steps.every((_, i) => (s.synthDone || {})[i]); } },
+  { id: 'write', t: 'الكتابة والمناقشة', C: StepWrite, done: (s) => sections(s, prismaMath(s.prisma || {})).every((x) => (s.writeDone || {})[x.h]) }
 ];
 /* the helper's starting questions on each step (texts of FAQ entries) */
 const STEP_FAQ = {
@@ -52,7 +56,13 @@ export default function ReviewGuidePage() {
   const [st, setSt] = useState(load);
   const [ask, setAsk] = useState(false);
   const [reset, setReset] = useState(false);
+  const [titles, setTitles] = useState([]);
   const top = useRef(null);
+  const acct = useAccount();
+  const sync = useGroupSync(st, setSt, !!acct);
+  // a link from the group: /grad-project?join=CODE opens the group tab with the code filled in
+  const [joinCode] = useState(() => { try { return (new URLSearchParams(window.location.search).get('join') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12); } catch (e) { return ''; } });
+  useEffect(() => { if (joinCode && !sync.linked) setSt((o) => ({ ...o, view: 'group' })); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // saved a moment after each change
   useEffect(() => {
     const t = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* storage full or blocked */ } }, 300);
@@ -62,64 +72,85 @@ export default function ReviewGuidePage() {
   const T = REVIEW_TYPES[st.type || 'sr'];
   const i = Math.min(Math.max(0, st.step || 0), STEPS.length - 1);
   const S = STEPS[i];
-  const go = (n) => {
-    set({ step: Math.min(Math.max(0, n), STEPS.length - 1) });
-    requestAnimationFrame(() => top.current && top.current.scrollIntoView({ behavior: 'smooth', block: 'start' }));
-  };
+  const view = st.view === 'step' || st.view === 'group' ? st.view : 'map';
+  const part = Math.max(0, st.part || 0);
+  const up = () => requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'smooth' }));
+  const open = (k, p = 0) => { set({ step: Math.min(Math.max(0, k), STEPS.length - 1), part: p, view: 'step' }); setAsk(false); up(); };
+  const show = (v) => { set({ view: v }); setAsk(false); up(); };
   const needType = i >= 1 && !st.type;
   const doneCount = STEPS.filter((x) => x.done(st)).length;
+  const n = Math.max(1, titles.length);
+  const last = part >= n - 1;
+  const nextPart = () => {
+    if (!last) { set({ part: part + 1 }); up(); return; }
+    // the last question of a step: back to the map, where the next step waits
+    set({ view: 'map', part: 0, justDone: S.id }); up();
+  };
+  const prevPart = () => { if (part > 0) { set({ part: part - 1 }); up(); } else if (i > 0) { open(i - 1, 99); } };
+  const ctx = useMemo(() => ({ at: part, report: (t) => setTitles(t) }), [part]);
+  useEffect(() => { if (titles.length && part > titles.length - 1) set({ part: titles.length - 1 }); }, [titles.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <section className="pd pd-home2 rg" dir="rtl">
+    <section className="pd pd-home2 rg" dir="rtl" ref={top}>
       <Helmet><title>مساعد مشروع التخرج | PharmaDuck</title></Helmet>
       <style>{CSS}</style>
-      <div className="pd-wrap">
-        <div className="pd-home-top">
-          <span className="pd-badge"><i aria-hidden="true" />{doneCount} من {STEPS.length} خطوات</span>
-          <ThemeToggle />
-        </div>
-        <h1 className="pd-h1 home rg-title"><GraduationCap size={34} aria-hidden="true" /> مساعد مشروع التخرج</h1>
-        <p className="pd-lead">من العنوان لحد المناقشة، خطوة بخطوة (JBI افتراضياً) — للمراجعات المنهجية والاستكشافية وكل أنواعها.{st.type ? <> مشروعك: <b>{REVIEW_TYPES[st.type].ar}</b>.</> : null}</p>
-      </div>
-
-      <div className="rg-wrap" ref={top}>
-        <nav className="rg-dots" aria-label="الخطوات">
-          {STEPS.map((x, k) => (
-            <button key={x.id} type="button" aria-current={k === i ? 'step' : undefined} className={`${k === i ? 'cur' : ''}${x.done(st) ? ' done' : ''}${x.opt && x.opt(T) ? ' opt' : ''}`} onClick={() => go(k)}>
-              <i>{k + 1}</i><span>{x.t}</span>
-            </button>
-          ))}
-        </nav>
-
-        <div className="rg-card">
-          <div className="rg-step-h">
-            <span>الخطوة {i + 1} من {STEPS.length}{S.opt && S.opt(T) ? ' · اختيارية لنوع مراجعتك' : ''}</span>
-            <h2>{S.t}</h2>
+      {view === 'map' && (
+        <div className="pd-wrap rg-hero">
+          <div className="pd-home-top">
+            <span className="pd-badge"><i aria-hidden="true" />{doneCount} من {STEPS.length} خطوات</span>
+            <ThemeToggle />
           </div>
-          {needType
-            ? <div className="rg-need">لسا ما اخترت نوع المراجعة — كل الخطوات الجاية بتعتمد عليه. <button type="button" className="rg-go" onClick={() => go(0)}>اختار النوع</button></div>
-            : <S.C st={st} set={set} go={go} />}
-          {!S.done(st) && !needType && i < STEPS.length - 1 && <div className="rg-dim rg-later">لسا في أشياء ناقصة هون — بتقدر تكمّل وترجعلها بأي وقت.</div>}
+          <h1 className="pd-h1 home rg-title"><GraduationCap size={32} aria-hidden="true" /> مساعد مشروع التخرج</h1>
+          <p className="pd-lead">من العنوان لحد المناقشة، سؤال بسؤال — للمراجعات المنهجية والاستكشافية وكل أنواعها.</p>
         </div>
+      )}
 
-        <div className="rg-foot">
-          {!reset
-            ? <button type="button" className="rg-mini" onClick={() => setReset(true)}><RotateCcw size={14} aria-hidden="true" /> ابدأ مشروع جديد</button>
-            : <span className="rg-confirm">رح يمسح كل شغلك على هاد الجهاز. متأكد؟ <button type="button" className="rg-mini bad" onClick={() => { set(EMPTY, true); setReset(false); }}>آه امسح</button><button type="button" className="rg-mini" onClick={() => setReset(false)}>لأ</button></span>}
-        </div>
+      <div className="rg-wrap">
+        {view === 'map' && (
+          <>
+            {st.justDone && <div className="rg-toast" role="status"><b>✓</b> خلصت «{(STEPS.find((x) => x.id === st.justDone) || {}).t}» <button type="button" aria-label="سكّر" onClick={() => set({ justDone: null })}><X size={15} aria-hidden="true" /></button></div>}
+            <MapView st={st} set={set} steps={STEPS} open={open} openGroup={() => show('group')} sync={sync} />
+            <div className="rg-foot">
+              {!reset
+                ? <button type="button" className="rg-mini" onClick={() => setReset(true)}><RotateCcw size={14} aria-hidden="true" /> ابدأ مشروع جديد</button>
+                : <span className="rg-confirm">{sync.group ? 'رح يمسح المشروع عند كل المجموعة! متأكد؟' : 'رح يمسح كل شغلك على هاد الجهاز. متأكد؟'} <button type="button" className="rg-mini bad" onClick={() => { set(EMPTY, true); setReset(false); }}>آه امسح</button><button type="button" className="rg-mini" onClick={() => setReset(false)}>لأ</button></span>}
+            </div>
+          </>
+        )}
+
+        {view === 'group' && <GroupView st={st} set={set} steps={STEPS} open={open} sync={sync} acct={acct} joinCode={sync.linked ? '' : joinCode}
+          replace={(data) => setSt((o) => { const keep = {}; LOCAL.forEach((k) => { keep[k] = o[k]; }); return { ...EMPTY, ...data, ...keep, view: 'group' }; })} />}
+
+        {view === 'step' && (
+          <div className="rg-stepv">
+            <div className="rg-sv-top">
+              <button type="button" className="rg-sv-back" onClick={() => show('map')} aria-label="رجوع للخريطة"><ArrowRight size={19} aria-hidden="true" /></button>
+              <div className="rg-segs" aria-hidden="true">{STEPS.map((x, k) => <i key={x.id} className={k === i ? 'cur' : x.done(st) ? 'done' : ''} />)}</div>
+            </div>
+            <div className="rg-sv-k">{S.t} · {titles.length > 1 ? `سؤال ${Math.min(part, n - 1) + 1} من ${n}` : `خطوة ${i + 1} من ${STEPS.length}`}{S.opt && S.opt(T) ? ' · اختيارية لنوعكم' : ''}</div>
+            {needType
+              ? <div className="rg-need">لسا ما اخترت نوع المراجعة — كل الخطوات الجاية بتعتمد عليه. <button type="button" className="rg-go" onClick={() => open(0, 1)}>اختار النوع</button></div>
+              : <PartCtx.Provider value={ctx}><S.C key={S.id} st={st} set={set} go={open} /></PartCtx.Provider>}
+            <div className="rg-acts">
+              <button type="button" className="rg-act-b" onClick={prevPart} disabled={i === 0 && part === 0} aria-label="السؤال السابق"><ArrowRight size={19} aria-hidden="true" /></button>
+              <button type="button" className="rg-act-u" aria-expanded={ask} onClick={() => setAsk(!ask)}>مش متأكد؟</button>
+              <button type="button" className="rg-act-n" onClick={nextPart}>{last ? 'خلصت هالخطوة' : 'تمام، الجاي'} <ArrowLeft size={18} aria-hidden="true" /></button>
+            </div>
+          </div>
+        )}
       </div>
 
-      {/* one bar at the bottom: back, where you are, a question, next. Sent to <body> (portal): inside <main> it sat
-          under the footer, which comes later in the page and painted over it */}
-      {createPortal(<div className="pd rg rg-portal" dir="rtl"><div className="rg-bar">
-        <button type="button" className="rg-bar-b" onClick={() => go(i - 1)} disabled={i === 0} aria-label="رجوع"><ArrowRight size={20} aria-hidden="true" /></button>
-        <button type="button" className="rg-bar-q" aria-expanded={ask} onClick={() => setAsk(!ask)}>{ask ? <X size={18} aria-hidden="true" /> : <CircleHelp size={18} aria-hidden="true" />} سؤال؟</button>
-        <div className="rg-bar-p" aria-hidden="true"><i style={{ width: `${((i + 1) / STEPS.length) * 100}%` }} /></div>
-        {i < STEPS.length - 1
-          ? <button type="button" className="rg-bar-n" onClick={() => go(i + 1)}>{STEPS[i + 1].t} <ArrowLeft size={18} aria-hidden="true" /></button>
-          : <span className="rg-bar-n done">آخر خطوة</span>}
-      </div>
-      {ask && <Helper step={S.id} onClose={() => setAsk(false)} />}</div>, document.body)}
+      {/* the tabs at the bottom, sent to <body> (portal): inside <main> they sat under the footer, which comes later in
+          the page and painted over them */}
+      {createPortal(<div className="pd rg rg-portal" dir="rtl">
+        <nav className="rg-tabs" aria-label="أقسام المساعد">
+          <button type="button" className={view === 'map' ? 'on' : ''} aria-current={view === 'map' ? 'page' : undefined} onClick={() => show('map')}><MapIcon size={21} aria-hidden="true" />الخريطة</button>
+          <button type="button" className={view === 'step' ? 'on' : ''} aria-current={view === 'step' ? 'page' : undefined} onClick={() => show('step')}><Footprints size={21} aria-hidden="true" />الخطوة الحالية</button>
+          <button type="button" className={view === 'group' ? 'on' : ''} aria-current={view === 'group' ? 'page' : undefined} onClick={() => show('group')}><Users size={21} aria-hidden="true" />المجموعة</button>
+          <button type="button" className={`q${ask ? ' on' : ''}`} aria-expanded={ask} onClick={() => setAsk(!ask)}>{ask ? <X size={21} aria-hidden="true" /> : <CircleHelp size={21} aria-hidden="true" />}سؤال؟</button>
+        </nav>
+        {ask && <Helper step={view === 'step' ? S.id : 'project'} onClose={() => setAsk(false)} />}
+      </div>, document.body)}
     </section>
   );
 }
@@ -321,7 +352,7 @@ html.pd-light .rg .rg-helpbox{border-color:#34d399;background:#F8FFFB}
 .rg .rg-bar-n{flex:none;display:flex;align-items:center;gap:6px;height:46px;padding:0 16px;border-radius:999px;background:linear-gradient(135deg,#34d399,#a3e635);color:#06110C;font-weight:800;font-size:14.5px;max-width:52vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rg .rg-bar-n.done{background:rgba(255,255,255,.08);color:inherit;font-weight:600}
 @media (min-width:900px){.rg .rg-bar{left:50%;right:auto;transform:translateX(-50%);bottom:16px;width:min(860px,calc(100% - 32px));border-radius:999px;border:1px solid rgba(255,255,255,.12)}}
-.rg .rg-helper{position:fixed;inset-inline-start:12px;bottom:calc(80px + env(safe-area-inset-bottom));z-index:61;width:min(400px,calc(100vw - 24px));max-height:62vh;overflow:auto;padding:14px;border-radius:20px;background:#0c1a13;border:1px solid rgba(52,211,153,.35);display:flex;flex-direction:column;gap:8px;box-shadow:0 20px 50px -20px rgba(0,0,0,.8)}
+.rg .rg-helper{position:fixed;inset-inline-start:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:61;width:min(400px,calc(100vw - 24px));max-height:62vh;overflow:auto;padding:14px;border-radius:20px;background:#0c1a13;border:1px solid rgba(52,211,153,.35);display:flex;flex-direction:column;gap:8px;box-shadow:0 20px 50px -20px rgba(0,0,0,.8)}
 @media (min-width:900px){.rg .rg-helper{bottom:96px;inset-inline-start:calc(50% - 430px)}}
 .rg .rg-status{display:flex;align-items:center;gap:6px;font-size:13px;padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.04)}
 .rg .rg-status.ok{background:rgba(52,211,153,.1);color:#a7f3d0}.rg .rg-status.warn{background:rgba(251,191,36,.1);color:#fde68a}
@@ -370,4 +401,140 @@ html.pd-light .rg .rg-calc.big{background:#ECFDF5}
 html.pd-light .rg .rg-table th,html.pd-light .rg .rg-table td{border-color:rgba(11,42,28,.1)}
 html.pd-light .rg .rg-h2{border-color:rgba(11,42,28,.1)}
 html.pd-light .rg .rg-helper{background:#fff;border-color:#a7f3d0;color:#0B2A1C}
+
+.rg .rg-hero{padding-bottom:0}
+.rg .rg-wrap{max-width:640px;padding:8px 16px 110px}
+.rg .rg-toast{display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:14px;background:rgba(52,211,153,.14);border:1px solid rgba(52,211,153,.45);font-size:14.5px}
+.rg .rg-toast b{color:#34d399}.rg .rg-toast button{margin-inline-start:auto;color:inherit;opacity:.7;display:grid;place-items:center;width:32px;height:32px}
+.rg .rg-map,.rg .rg-group{display:flex;flex-direction:column;gap:14px}
+.rg .rg-proj{padding:16px;border-radius:22px;background:#0c1a13;border:1px solid rgba(255,255,255,.1);display:flex;flex-direction:column;gap:12px}
+.rg .rg-proj-top{display:flex;gap:14px;align-items:center}
+.rg .rg-proj-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+.rg .rg-proj-title{font-size:14.5px;line-height:1.5;font-weight:600;text-align:left}
+.rg .rg-proj-title.none{text-align:right;opacity:.6;font-weight:500}
+.rg .rg-chips-s{display:flex;flex-wrap:wrap;gap:6px}
+.rg .rg-chips-s span{font-size:12px;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.08)}
+.rg .rg-chips-s span.on{background:rgba(52,211,153,.15);color:#6ee7b7}
+.rg .rg-ring{flex:none;width:78px;height:78px;border-radius:50%;padding:0;background:conic-gradient(#34d399 0 var(--p),rgba(255,255,255,.1) var(--p) 100%);display:grid;place-items:center;color:inherit}
+.rg .rg-ring>span{width:64px;height:64px;border-radius:50%;background:#0c1a13;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+.rg .rg-ring b{font-size:20px}.rg .rg-ring small{font-size:10.5px;opacity:.65}
+.rg .rg-proj-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:12px;border-top:1px solid rgba(255,255,255,.08);font-size:13px;opacity:.95}
+.rg .rg-proj-foot>span{opacity:.7;white-space:nowrap}
+.rg .rg-proj-team span:not(.rg-avs){white-space:nowrap}
+.rg .rg-proj-team{display:flex;align-items:center;gap:8px;color:#6ee7b7;font-size:13px;min-height:40px}
+.rg .rg-avs{display:inline-flex;align-items:center;padding-inline-start:6px}
+.rg .rg-avs .rg-av{margin-inline-start:-6px;box-shadow:0 0 0 2px #0c1a13}
+.rg .rg-avs em{font-style:normal;margin-inline-start:6px;font-size:13px;font-weight:600}
+.rg .rg-avs.sm .rg-av{margin-inline-start:-5px;box-shadow:0 0 0 2px #07120d}
+.rg .rg-av{flex:none;display:inline-grid;place-items:center;border-radius:50%;color:#04140c;font-weight:800;line-height:1}
+.rg .rg-next{padding:16px;border-radius:22px;background:#34d399;color:#04140c;display:flex;flex-direction:column;gap:6px}
+.rg .rg-next-k{font-size:12.5px;font-weight:700;opacity:.75}
+.rg .rg-next>b{font-size:21px}
+.rg .rg-next>span{font-size:14.5px;line-height:1.6}
+.rg .rg-next-f{display:flex;align-items:center;justify-content:space-between;margin-top:6px}
+.rg .rg-next .rg-avs .rg-av{box-shadow:0 0 0 2px #34d399}
+.rg .rg-next-f button{display:inline-flex;align-items:center;gap:6px;height:46px;padding:0 22px;border-radius:999px;background:#04140c;color:#34d399;font-weight:700;font-size:15.5px}
+.rg .rg-sup{padding:12px 14px;border-radius:16px;border:1px solid rgba(250,204,21,.45);background:rgba(250,204,21,.08);display:flex;flex-direction:column;gap:10px;font-size:14.5px;line-height:1.6}
+.rg .rg-sup b{color:#fde68a}
+.rg .rg-sup-b{display:flex;gap:8px;flex-wrap:wrap}
+.rg .rg-sup-b button{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid #fde68a;color:#fde68a;font-size:13.5px}
+.rg .rg-sup-b button.ghost{border-color:rgba(253,230,138,.35);opacity:.85}
+.rg .rg-road{display:flex;flex-direction:column}
+.rg .rg-road-h{font-size:14px;font-weight:700;opacity:.6;margin-bottom:8px}
+.rg .rg-stop{position:relative;display:flex;gap:12px;align-items:flex-start;text-align:right;color:inherit;padding:0 0 14px;min-height:52px}
+.rg .rg-stop::before{content:'';position:absolute;inset-inline-start:13px;top:28px;bottom:0;width:2px;background:rgba(255,255,255,.12)}
+.rg .rg-stop:last-child::before{display:none}
+.rg .rg-stop.done::before{background:#34d399}
+.rg .rg-stop-dot{flex:none;width:28px;height:28px;border-radius:50%;border:2px solid rgba(255,255,255,.3);box-sizing:border-box;display:grid;place-items:center;color:#04140c}
+.rg .rg-stop.done .rg-stop-dot{background:#34d399;border-color:#34d399}
+.rg .rg-stop.now .rg-stop-dot{border:3px solid #34d399;box-shadow:0 0 0 5px rgba(52,211,153,.18)}
+.rg .rg-stop-t{display:flex;flex-direction:column;gap:1px;padding-top:2px}
+.rg .rg-stop-n{display:flex;align-items:center;gap:8px}
+.rg .rg-stop-n b{font-size:15.5px}
+.rg .rg-stop small{font-size:12.5px;opacity:.6}
+.rg .rg-stop.now b{color:#6ee7b7}
+.rg .rg-stop:not(.done):not(.now){opacity:.62}
+.rg .rg-wide{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:14px;border:1px solid rgba(255,255,255,.16);background:#0c1a13;color:inherit;font-size:15px;font-weight:600}
+.rg .rg-stepv{display:flex;flex-direction:column;gap:14px;padding-top:6px}
+.rg .rg-sv-top{display:flex;align-items:center;gap:10px}
+.rg .rg-sv-back{flex:none;width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.16);display:grid;place-items:center;color:inherit}
+.rg .rg-segs{flex:1;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}
+.rg .rg-segs i{height:5px;border-radius:3px;background:rgba(255,255,255,.12)}
+.rg .rg-segs i.done{background:#34d399}.rg .rg-segs i.cur{background:#a3e635}
+.rg .rg-sv-k{font-size:13px;opacity:.65}
+.rg .rg-part{display:flex;flex-direction:column;gap:12px}
+.rg .rg-part-q{margin:0;font-size:23px;line-height:1.4;font-weight:800}
+.rg .rg-lead{font-size:14.5px;line-height:1.75;opacity:.8}
+.rg .rg-live{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.4)}
+.rg .rg-live b{font-size:28px;line-height:1;color:#6ee7b7}
+.rg .rg-live span{font-size:13.5px;line-height:1.6}
+.rg .rg-acts{display:flex;gap:8px;align-items:center;margin-top:8px}
+.rg .rg-act-b{flex:none;width:50px;height:52px;border-radius:16px;border:1px solid rgba(255,255,255,.16);display:grid;place-items:center;color:inherit}
+.rg .rg-act-b:disabled{opacity:.3}
+.rg .rg-act-u{flex:none;height:52px;padding:0 16px;border-radius:16px;border:1px solid rgba(255,255,255,.16);color:inherit;font-size:15px}
+.rg .rg-act-n{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;height:52px;border-radius:16px;background:#34d399;color:#04140c;font-weight:800;font-size:16px}
+.rg .rg-tabs{position:fixed;left:0;right:0;bottom:0;z-index:58;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:6px 4px calc(6px + env(safe-area-inset-bottom));background:rgba(12,26,19,.97);border-top:1px solid rgba(255,255,255,.1);backdrop-filter:blur(12px)}
+.rg .rg-tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:54px;margin:0 3px;padding:0;border:0;border-radius:16px;background:transparent;box-shadow:none;color:rgba(255,255,255,.6);font-size:12px;font-weight:500;line-height:1.2}
+.rg .rg-tabs button.on{color:#34d399;font-weight:700;background:rgba(52,211,153,.12)}
+@media (min-width:900px){.rg .rg-tabs{left:50%;right:auto;transform:translateX(-50%);bottom:16px;width:min(560px,calc(100% - 32px));border-radius:22px;border:1px solid rgba(255,255,255,.12)}}
+.rg .rg-group-h h2{margin:0;font-size:22px}.rg .rg-group-h span{font-size:13px;opacity:.65}
+.rg .rg-mem-l{display:flex;flex-direction:column;gap:8px}
+.rg .rg-mem{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:16px;background:#0c1a13}
+.rg .rg-mem-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.rg .rg-mem-t input,.rg .rg-mem-t select{min-height:36px;padding:6px 10px;font-size:14px;background:transparent}
+.rg .rg-mem-t input{font-weight:700;border-color:transparent}
+.rg .rg-mem-t small{font-size:12px;opacity:.6;line-height:1.5}
+.rg .rg-st{flex:none;min-width:62px;min-height:36px;padding:0 10px;border-radius:999px;font-size:12.5px;font-weight:600}
+.rg .rg-st.s0{background:rgba(255,255,255,.08);color:#d1d5db}
+.rg .rg-st.s1{background:rgba(250,204,21,.16);color:#fde68a}
+.rg .rg-st.s2{background:rgba(52,211,153,.16);color:#6ee7b7}
+.rg .rg-stage{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.rg .rg-stage::-webkit-scrollbar{display:none}
+.rg .rg-stage button{flex:none;min-height:38px;padding:0 12px;border-radius:999px;background:rgba(255,255,255,.06);color:inherit;font-size:13px;opacity:.75}
+.rg .rg-stage button.done::after{content:' ✓'}
+.rg .rg-stage button.on{background:#34d399;color:#04140c;opacity:1;font-weight:700}
+.rg .rg-checks.col{display:flex;flex-direction:column;gap:2px}
+.rg .rg-checks.col label{display:flex;gap:10px;align-items:center;min-height:42px;font-size:14.5px}
+.rg .rg-checks.col input{width:20px;height:20px;accent-color:#34d399}
+html.pd-light .rg .rg-proj,html.pd-light .rg .rg-mem,html.pd-light .rg .rg-wide{background:#fff;border-color:rgba(11,42,28,.12)}
+html.pd-light .rg .rg-ring>span{background:#fff}
+html.pd-light .rg .rg-ring{background:conic-gradient(#10b981 0 var(--p),rgba(11,42,28,.1) var(--p) 100%)}
+html.pd-light .rg .rg-proj-foot{border-color:rgba(11,42,28,.1)}
+html.pd-light .rg .rg-chips-s span{background:rgba(11,42,28,.06)}
+html.pd-light .rg .rg-chips-s span.on,html.pd-light .rg .rg-proj-team,html.pd-light .rg .rg-stop.now b,html.pd-light .rg .rg-live b{color:#047857}
+html.pd-light .rg .rg-avs .rg-av{box-shadow:0 0 0 2px #fff}
+html.pd-light .rg .rg-sup{background:#fffbeb;border-color:#f59e0b}
+html.pd-light .rg .rg-sup b,html.pd-light .rg .rg-sup-b button{color:#92400e;border-color:#d97706}
+html.pd-light .rg .rg-stop::before,html.pd-light .rg .rg-segs i{background:rgba(11,42,28,.12)}
+html.pd-light .rg .rg-stop-dot{border-color:rgba(11,42,28,.3)}
+html.pd-light .rg .rg-sv-back,html.pd-light .rg .rg-act-b,html.pd-light .rg .rg-act-u{border-color:rgba(11,42,28,.18)}
+html.pd-light .rg .rg-tabs{background:rgba(255,255,255,.97);border-color:rgba(11,42,28,.12)}
+html.pd-light .rg .rg-tabs button{color:rgba(11,42,28,.55);background:transparent}html.pd-light .rg .rg-tabs button.on{color:#047857;background:rgba(16,185,129,.12)}
+html.pd-light .rg .rg-st.s0{background:rgba(11,42,28,.06);color:#374151}
+html.pd-light .rg .rg-st.s1{background:#fef3c7;color:#92400e}
+html.pd-light .rg .rg-st.s2{background:#d1fae5;color:#065f46}
+html.pd-light .rg .rg-stage button{background:rgba(11,42,28,.06)}
+html.pd-light .rg .rg-live{background:#ecfdf5}
+
+.rg .rg-synced{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#6ee7b7;text-align:right;min-height:28px}
+.rg .rg-synced i,.rg .rg-dot{flex:none;width:8px;height:8px;border-radius:50%;background:#34d399}
+.rg .rg-synced i.offline,.rg .rg-dot.offline{background:#fbbf24}.rg .rg-synced i.syncing,.rg .rg-dot.syncing{background:#60a5fa}
+.rg .rg-share{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:18px;border:1px solid rgba(52,211,153,.35);background:rgba(52,211,153,.06);font-size:14px;line-height:1.7}
+.rg .rg-share>b{font-size:16px}
+.rg .rg-share small{font-size:12.5px;opacity:.7}
+.rg .rg-share-top{display:flex;align-items:center;gap:8px;font-size:13px}
+.rg .rg-share-top>span:nth-child(2){flex:1}
+.rg .rg-ic{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,255,255,.16);color:inherit}
+.rg .rg-code{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px;border-radius:14px;background:rgba(0,0,0,.25)}
+.rg .rg-code span{font-size:12px;opacity:.65}.rg .rg-code b{font-size:26px;letter-spacing:.18em;font-family:ui-monospace,monospace;color:#6ee7b7}
+.rg .rg-joined{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:13px}
+.rg .rg-joined span{display:inline-flex;align-items:center;gap:5px}
+.rg .rg-share-2{display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+.rg .rg-or{font-size:12.5px;opacity:.6;text-align:center}
+.rg .rg-join{display:flex;gap:8px}
+.rg .rg-join input{flex:1;text-transform:uppercase;letter-spacing:.12em;font-family:ui-monospace,monospace}
+html.pd-light .rg .rg-synced{color:#047857}
+html.pd-light .rg .rg-share{background:#f0fdf4;border-color:#86efac}
+html.pd-light .rg .rg-code{background:#fff}html.pd-light .rg .rg-code b{color:#047857}
+html.pd-light .rg .rg-ic{border-color:rgba(11,42,28,.18)}
 `;

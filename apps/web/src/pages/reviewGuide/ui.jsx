@@ -1,5 +1,5 @@
 /* «مساعد مشروع التخرج»: small shared pieces of the step screens */
-import React, { useState } from 'react';
+import React, { createContext, useContext, useEffect, useState } from 'react';
 import { CircleCheck, TriangleAlert, Lightbulb, CircleX, ChevronDown, Copy, Check, Plus, X } from 'lucide-react';
 
 const LV = { ok: [CircleCheck, 'ok'], tip: [Lightbulb, 'tip'], warn: [TriangleAlert, 'warn'], bad: [CircleX, 'bad'] };
@@ -133,4 +133,35 @@ export function Chips({ items, onChange, placeholder, tone, counts }) {
         onBlur={() => draft.trim() && add(draft)} />
     </div>
   );
+}
+
+/* «سؤال بسؤال»: a step shows one <Part> at a time. The page owns which one (PartCtx.at) and learns how many there are
+   and their titles (report), to draw «سؤال ٢ من ٤» and the next button. Falsy children (a part that does not apply to
+   this review type) are skipped. */
+export const PartCtx = createContext({ at: 0, report: () => {} });
+export function Parts({ children }) {
+  const { at, report } = useContext(PartCtx);
+  const list = React.Children.toArray(children).filter((c) => c && c.type === Part);
+  const titles = list.map((c) => c.props.q);
+  const key = titles.join('|');
+  useEffect(() => { report(titles); }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  const k = Math.min(Math.max(0, at || 0), Math.max(0, list.length - 1));
+  return list[k] || null;
+}
+export function Part({ q, lead, children }) {
+  return (
+    <div className="rg-part">
+      <h2 className="rg-part-q">{q}</h2>
+      {lead && <div className="rg-lead">{lead}</div>}
+      {children}
+    </div>
+  );
+}
+
+/* a team member's round badge: number (or initial) on their colour */
+export const AV_COLORS = ['#34D399', '#A3E635', '#60A5FA', '#F9A8D4', '#FDBA74', '#C4B5FD'];
+const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
+export function Av({ i, name, size = 28 }) {
+  const label = String(name || '').trim() ? String(name).trim()[0] : AR_DIGITS[(i + 1) % 10];
+  return <span className="rg-av" style={{ width: size, height: size, fontSize: Math.round(size * 0.45), background: AV_COLORS[i % AV_COLORS.length] }} title={name || `طالب ${i + 1}`} aria-hidden="true">{label}</span>;
 }

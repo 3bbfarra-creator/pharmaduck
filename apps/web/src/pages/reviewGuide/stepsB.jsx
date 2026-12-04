@@ -5,7 +5,7 @@ import { REVIEW_TYPES, FRAMEWORKS } from '@/lib/reviewGuide/types.js';
 import { buildSearch, DATABASES, DESIGN_FILTERS, pubmedCount, countVerdict, checkConcepts, pubmedLink, searchSeeds, findTerms, moreTerms, termCount, variantsOf, spellCheck, dbLink, europeCount } from '@/lib/reviewGuide/search.js';
 import { prismaMath, PRISMA_FIELDS, teamTip } from '@/lib/reviewGuide/checks.js';
 import { prismaSvg, downloadSvgAsPng, downloadText } from '@/lib/reviewGuide/prisma.js';
-import { Feedback, Explain, Unsure, Field, CopyBox, Chips } from './ui.jsx';
+import { Feedback, Explain, Unsure, Field, CopyBox, Chips, Parts, Part } from './ui.jsx';
 
 const fwOf = (st) => { const T = REVIEW_TYPES[st.type || 'sr']; return T.fw.includes(st.fw) ? st.fw : T.fw[0]; };
 
@@ -124,26 +124,34 @@ export function StepSearch({ st, set }) {
     set({ prisma: { ...(st.prisma || {}), dbs: n === '' ? rest : rest.concat({ name, n: Number(n) }).sort((a, b) => Object.keys(DATABASES).indexOf(a.name) - Object.keys(DATABASES).indexOf(b.name)) } });
   };
 
+  const live = (
+    <div className="rg-live" aria-live="polite">
+      <b dir="ltr">{looking || count.busy ? '…' : count.v ? count.n.toLocaleString('en') : '—'}</b>
+      <span>{looking ? 'لحظة، بجيب المصطلحات…' : count.busy ? 'بعدّ نتائج بحثك…' : count.v ? `نتيجة على PubMed بالكلمات الحالية. ${count.v.lv === 'ok' ? 'رقم مناسب.' : ''}` : 'عدد نتائج بحثك بيطلع هون.'}</span>
+    </div>
+  );
+  const guide = (
+    <Unsure label="كيف أكتب المرادفات صح؟">
+      <ul>
+        <li><b>العبارة بين علامتين</b> لما الكلمات لازم تيجي مع بعض: <span dir="ltr">"heart failure"</span>.</li>
+        <li><b>النجمة *</b> بآخر الكلمة بتجيب كل نهاياتها: <span dir="ltr">pharmacist*</span> = pharmacist, pharmacists. خلّي ٤ أحرف على الأقل قبلها.</li>
+        <li><b>الاختصار والكامل</b> الاثنين: <span dir="ltr">DDI*</span> و<span dir="ltr">drug-drug interaction*</span>.</li>
+        <li><b>الإملاء البريطاني والأمريكي:</b> <span dir="ltr">paediatric / pediatric</span>.</li>
+        <li><b>الاسم العلمي والتجاري والصنف:</b> <span dir="ltr">metformin, glucophage, biguanides</span>.</li>
+        <li><b>عبارة قصيرة أحسن من طويلة:</b> <span dir="ltr">"medication adherence"</span> مش <span dir="ltr">"adherence of patients to their medications"</span>.</li>
+        <li>كل كلمة بتضيفها الأداة بتفحصها فوراً: الرقم جنبها = بكم بحث بتطلع. إذا صفر، بتقترحلك بديل.</li>
+      </ul>
+    </Unsure>
+  );
   return (
-    <>
-      <Explain>الأداة بتجيب الكلمات اللي الباحثين بيستعملوها لكل جزء من سؤالك، وبتتأكد من PubMed إنها فعلاً مستعملة. إنت بس راجعها: شيل اللي ما بيناسب، وزيد إذا بدك.</Explain>
-      <Unsure label="كيف أكتب المرادفات صح؟">
-        <ul>
-          <li><b>العبارة بين علامتين</b> لما الكلمات لازم تيجي مع بعض: <span dir="ltr">"heart failure"</span>.</li>
-          <li><b>النجمة *</b> بآخر الكلمة بتجيب كل نهاياتها: <span dir="ltr">pharmacist*</span> = pharmacist, pharmacists. خلّي ٤ أحرف على الأقل قبلها.</li>
-          <li><b>الاختصار والكامل</b> الاثنين: <span dir="ltr">DDI*</span> و<span dir="ltr">drug-drug interaction*</span>.</li>
-          <li><b>الإملاء البريطاني والأمريكي:</b> <span dir="ltr">paediatric / pediatric</span>.</li>
-          <li><b>الاسم العلمي والتجاري والصنف:</b> <span dir="ltr">metformin, glucophage, biguanides</span>.</li>
-          <li><b>عبارة قصيرة أحسن من طويلة:</b> <span dir="ltr">"medication adherence"</span> مش <span dir="ltr">"adherence of patients to their medications"</span>.</li>
-          <li>كل كلمة بتضيفها الأداة بتفحصها فوراً: الرقم جنبها = بكم بحث بتطلع. إذا صفر، بتقترحلك بديل.</li>
-        </ul>
-      </Unsure>
-      {concepts.map((c) => {
+    <Parts>
+      {concepts.filter((c) => c.on || String(qv[c.k] || '').trim()).map((c) => {
         const b = busy[c.k];
         const a = c.auto || {};
         const label = fw.parts.find((p) => p.k === c.k);
         return (
-          <div key={c.k} className={`rg-concept${c.on ? '' : ' off'}`}>
+          <Part key={c.k} q={`كلمات البحث: ${label ? label.l.split(' (')[0] : c.label}`} lead={qv[c.k] ? <>بسؤالك: <b dir="ltr">{qv[c.k]}</b>. هاي الكلمات اللي بيستعملوها الباحثين لنفس الفكرة — شيل اللي ما بيناسب.</> : null}>
+          <div className={`rg-concept${c.on ? '' : ' off'}`}>
             <div className="rg-concept-h">
               <label><input type="checkbox" checked={!!c.on} onChange={(e) => setConcept(c.k, { on: e.target.checked })} /> <b>{label ? label.l.split(' (')[0] : c.label}</b></label>
               {qv[c.k] && <span className="rg-dim" dir="ltr">{qv[c.k]}</span>}
@@ -185,10 +193,13 @@ export function StepSearch({ st, set }) {
             )}
             {!c.on && <div className="rg-dim">مش داخل بالبحث — {c.k === 'O' || c.k === 'C' ? 'عادةً النتيجة والمقارنة بتنفحص وقت الفرز، عشان ما نخسر دراسات.' : 'فعّله إذا بدك.'}</div>}
           </div>
+          {live}
+          {guide}
+          </Part>
         );
       })}
-      <Feedback items={fb} />
-
+      <Part q="بحثك جاهز" lead="هاي جملة بحثك على PubMed. افتحها، وإذا العدد مش منطقي ارجع عدّل الكلمات.">
+        <Feedback items={fb} />
       <div className="rg-result">
         <div className="rg-result-h"><Search size={18} aria-hidden="true" /> بحثك على PubMed</div>
         {looking && <div className="rg-dim">لحظة، لسا بجيب المصطلحات…</div>}
@@ -202,7 +213,7 @@ export function StepSearch({ st, set }) {
         <Unsure label="شوف جملة البحث وانسخها"><CopyBox text={pmQuery} /></Unsure>
       </div>
 
-      <Fold title="الفلاتر (السنين واللغة)" sub={`${filters.from || '…'}–${filters.to || 'اليوم'}${filters.english ? ' · إنجليزي' : ''}`}>
+      <div className="rg-h3">الفلاتر</div>
         <div className="rg-row2">
           <Field id="rg-sf" label="من سنة" type="number" value={filters.from} onChange={(x) => save({ filters: { ...filters, from: x } })} />
           <Field id="rg-st" label="لسنة" type="number" value={filters.to} onChange={(x) => save({ filters: { ...filters, to: x } })} />
@@ -217,11 +228,10 @@ export function StepSearch({ st, set }) {
             </select>
           </label>
         </div>
-      </Fold>
 
-      <Fold title="قواعد بيانات مجانية تانية" sub="Europe PMC، Cochrane، Google Scholar، ClinicalTrials.gov">
-        <div className="rg-dim">كلها مجانية وما بتحتاج اشتراك. أغلب المراجعات بتبحث بـ PubMed + وحدة أو اثنتين منهم.</div>
-        {Object.entries(DATABASES).filter(([k]) => k !== 'pubmed').map(([k, d]) => {
+      </Part>
+      <Part q="وين كمان بتبحث؟" lead="كلها مجانية وما بتحتاج اشتراك. أغلب المراجعات بتبحث بـ PubMed + وحدة أو اثنتين منهم.">
+              {Object.entries(DATABASES).filter(([k]) => k !== 'pubmed').map(([k, d]) => {
           const q = buildSearch(k, active, filters);
           return (
             <div key={k} className="rg-db">
@@ -236,9 +246,9 @@ export function StepSearch({ st, set }) {
             </div>
           );
         })}
-      </Fold>
 
-      <div className="rg-h3">سجّل كم نتيجة طلعت من كل قاعدة</div>
+      </Part>
+      <Part q="سجّل الأرقام" lead="كم نتيجة طلعت من كل قاعدة، وبأي يوم بحثت — بتطلع برسمة PRISMA وبالـ Methods.">
       <div className="rg-dbn">
         {Object.entries(DATABASES).map(([k, d]) => {
           const cur = dbs.find((x) => x.name === k);
@@ -254,7 +264,8 @@ export function StepSearch({ st, set }) {
           <li>ارفع الملفات على Rayyan (مجاني)، وهو بيلقط المكرر.</li>
         </ul>
       </Unsure>
-    </>
+      </Part>
+    </Parts>
   );
 }
 
@@ -281,51 +292,49 @@ export function StepScreen({ st, set }) {
   const [busy, setBusy] = useState(false);
   const png = async () => { setBusy(true); try { await downloadSvgAsPng(svg, 'PRISMA-flow-diagram.png'); } finally { setBusy(false); } };
   return (
-    <>
-      <Explain>الفرز على مرحلتين: أول شي بتقرأ العنوان والملخص وبتشيل اللي واضح إنه مش إلك. بعدين بتقرأ النص الكامل للباقي وبتقرر بالمعايير. كل رقم بتسجّله هون بيطلع برسمة PRISMA لحاله.</Explain>
-      {T.flow === null && <Feedback items={[{ lv: 'tip', t: 'المراجعة السردية ما بتحتاج PRISMA. إذا مشرفك طالب رسمة توضح كيف اخترت المصادر، عبّي الأرقام وبتطلع.' }]} />}
-      <Unsure label="كيف أفرز صح؟">
-        <ul>
-          <li>اقرأ كل عنوان وملخص واسأل: الفئة صح؟ التدخّل صح؟ نوع الدراسة مقبول؟ إذا وحدة «لأ» ← استبعاد.</li>
-          <li>إذا مش متأكد خلّيها للنص الكامل — الاستبعاد بالغلط أسوأ من القراءة الزيادة.</li>
-          {T.reviewers > 1 && <li>كل واحد من الفريق بيفرز لحاله (Rayyan بيخفي قرارات التاني)، وبعدين بتقارنوا وبتحلّوا الخلاف بالنقاش أو المشرف.</li>}
-          <li>بالنص الكامل سجّل سبب كل استبعاد — PRISMA بيطلبهم.</li>
-        </ul>
-      </Unsure>
-
-      <Feedback items={[teamTip(st.team, type, 'screen')].filter(Boolean)} />
-      <div className="rg-h3">قبل الفرز</div>
-      <div className="rg-dim">من البحث: {m.dbs.length ? m.dbs.map((d) => `${DATABASES[d.name] ? DATABASES[d.name].name : d.name} (${d.n})`).join(' + ') : 'لسا ما سجّلت أرقام بخطوة البحث'} = <b>{m.identified}</b></div>
-      <div className="rg-nums">
-        {PRISMA_FIELDS.slice(0, 3).map((f) => <NumIn key={f.k} f={f} p={p} setP={setP} />)}
-      </div>
-      <div className="rg-h3">الفرز</div>
-      <div className="rg-calc">فرزت عنوانه وملخصه: <b>{m.screened}</b></div>
-      <div className="rg-nums">{PRISMA_FIELDS.slice(3, 5).map((f) => <NumIn key={f.k} f={f} p={p} setP={setP} />)}</div>
-      <div className="rg-calc">قريت نصه الكامل: <b>{m.assessed}</b></div>
-      <div className="rg-h3">أسباب الاستبعاد بعد النص الكامل</div>
-      {reasons.map((r, i) => (
-        <div key={i} className="rg-reason">
-          <input dir="ltr" list="rg-reasons" value={r.why || ''} placeholder="e.g. Wrong population" onChange={(e) => setP({ reasons: reasons.map((x, j) => (j === i ? { ...x, why: e.target.value } : x)) })} />
-          <input dir="ltr" type="number" min="0" value={r.n || ''} placeholder="n" onChange={(e) => setP({ reasons: reasons.map((x, j) => (j === i ? { ...x, n: e.target.value } : x)) })} />
+    <Parts>
+      <Part q="قبل الفرز" lead="الفرز على مرحلتين: العنوان والملخص أول، وبعدين النص الكامل. كل رقم هون بيطلع برسمة PRISMA لحاله.">
+        {T.flow === null && <Feedback items={[{ lv: 'tip', t: 'المراجعة السردية ما بتحتاج PRISMA. إذا مشرفك طالب رسمة توضح كيف اخترت المصادر، عبّي الأرقام وبتطلع.' }]} />}
+        <div className="rg-calc">من البحث: {m.dbs.length ? m.dbs.map((d) => `${DATABASES[d.name] ? DATABASES[d.name].name : d.name} (${d.n})`).join(' + ') : 'لسا ما سجّلت أرقام بخطوة البحث'} = <b>{m.identified}</b></div>
+        <div className="rg-nums">{PRISMA_FIELDS.slice(0, 3).map((f) => <NumIn key={f.k} f={f} p={p} setP={setP} />)}</div>
+        <Feedback items={[teamTip(st.team, type, 'screen')].filter(Boolean)} />
+      </Part>
+      <Part q="فرز العنوان والملخص" lead="اقرأ كل عنوان وملخص واسأل: الفئة صح؟ الفكرة صح؟ نوع الدراسة مقبول؟ إذا وحدة «لأ» ← استبعاد.">
+        <div className="rg-calc">بدك تفرز عنوانه وملخصه: <b>{m.screened}</b></div>
+        <div className="rg-nums">{PRISMA_FIELDS.slice(3, 5).map((f) => <NumIn key={f.k} f={f} p={p} setP={setP} />)}</div>
+        <div className="rg-calc">ضل للنص الكامل: <b>{m.assessed}</b></div>
+        <Unsure label="كيف أفرز صح؟">
+          <ul>
+            <li>إذا مش متأكد خلّيها للنص الكامل — الاستبعاد بالغلط أسوأ من القراءة الزيادة.</li>
+            {T.reviewers > 1 && <li>كل واحد من الفريق بيفرز لحاله (Rayyan بيخفي قرارات التاني)، وبعدين بتقارنوا وبتحلّوا الخلاف بالنقاش أو المشرف.</li>}
+            <li>بالنص الكامل سجّل سبب كل استبعاد — PRISMA بيطلبهم.</li>
+          </ul>
+        </Unsure>
+      </Part>
+      <Part q="ليش استبعدت بعد النص الكامل؟" lead="سبب لكل دراسة استبعدتها، مع العدد.">
+        {reasons.map((r, i) => (
+          <div key={i} className="rg-reason">
+            <input dir="ltr" list="rg-reasons" value={r.why || ''} placeholder="e.g. Wrong population" onChange={(e) => setP({ reasons: reasons.map((x, j) => (j === i ? { ...x, why: e.target.value } : x)) })} />
+            <input dir="ltr" type="number" min="0" value={r.n || ''} placeholder="n" onChange={(e) => setP({ reasons: reasons.map((x, j) => (j === i ? { ...x, n: e.target.value } : x)) })} />
+          </div>
+        ))}
+        <datalist id="rg-reasons">{['Wrong population', 'Wrong intervention', 'Wrong comparator', 'Wrong outcome', 'Wrong study design', 'Not in English', 'Full text not available', 'Duplicate publication', 'Conference abstract only', 'Review article'].map((x) => <option key={x} value={x} />)}</datalist>
+        <button type="button" className="rg-mini" onClick={() => setP({ reasons: reasons.concat({ why: '', n: '' }) })}>+ سبب</button>
+        <Unsure label="لقيت دراسات من مصادر ثانية؟">
+          <div className="rg-nums">{PRISMA_FIELDS.slice(5).map((f) => <NumIn key={f.k} f={f} p={p} setP={setP} />)}</div>
+        </Unsure>
+        <div className="rg-calc big">الدراسات المشمولة: <b>{m.included}</b></div>
+        <label className="rg-checks"><span><input type="checkbox" checked={!!p.done} onChange={(e) => setP({ done: e.target.checked })} /> خلصت الفرز</span></label>
+        <Feedback items={m.checks} />
+      </Part>
+      <Part q="رسمة PRISMA" lead="جاهزة من أرقامك. نزّلها وحطها بالـ Results (Figure 1).">
+        <div className="rg-svg" dir="ltr" dangerouslySetInnerHTML={{ __html: svg }} />
+        <div className="rg-btns">
+          <button type="button" className="rg-go" onClick={png} disabled={busy}><Download size={16} aria-hidden="true" /> نزّل صورة PNG</button>
+          <button type="button" className="rg-ghost" onClick={() => downloadText(svg, 'PRISMA-flow-diagram.svg', 'image/svg+xml')}>SVG (للتعديل)</button>
         </div>
-      ))}
-      <datalist id="rg-reasons">{['Wrong population', 'Wrong intervention', 'Wrong comparator', 'Wrong outcome', 'Wrong study design', 'Not in English', 'Full text not available', 'Duplicate publication', 'Conference abstract only', 'Review article'].map((x) => <option key={x} value={x} />)}</datalist>
-      <button type="button" className="rg-mini" onClick={() => setP({ reasons: reasons.concat({ why: '', n: '' }) })}>+ سبب</button>
-      <Unsure label="لقيت دراسات من مصادر ثانية؟">
-        <div className="rg-nums">{PRISMA_FIELDS.slice(5).map((f) => <NumIn key={f.k} f={f} p={p} setP={setP} />)}</div>
-      </Unsure>
-      <div className="rg-calc big">الدراسات المشمولة: <b>{m.included}</b></div>
-      <label className="rg-checks"><span><input type="checkbox" checked={!!p.done} onChange={(e) => setP({ done: e.target.checked })} /> خلصت الفرز</span></label>
-      <Feedback items={m.checks} />
-
-      <div className="rg-h3">رسمة PRISMA</div>
-      <div className="rg-svg" dir="ltr" dangerouslySetInnerHTML={{ __html: svg }} />
-      <div className="rg-btns">
-        <button type="button" className="rg-go" onClick={png} disabled={busy}><Download size={16} aria-hidden="true" /> نزّل صورة PNG</button>
-        <button type="button" className="rg-ghost" onClick={() => downloadText(svg, 'PRISMA-flow-diagram.svg', 'image/svg+xml')}>SVG (للتعديل)</button>
-      </div>
-    </>
+      </Part>
+    </Parts>
   );
 }
 

@@ -382,7 +382,7 @@ const PathoPage = () => {
    and «تدريبات» games: part 1 = ceutics-data.js + ceutics-lab.js + ceutics.js (window.pdCeu), part 2 = ceutics2-data.js +
    ceutics2-lab.js + ceutics2.js (window.pdCeu2). /pharmaceutics is the chooser (ChemHub), /pharmaceutics/1 and /2 the parts.
    Tabs: ?tab=play (stages), ?tab=quiz (past questions), ?tab=lab (games). Test site only until the owner says publish (SHOW_CEU). */
-const CEU_V = '20261203c';
+const CEU_V = '20261204c';
 const CEU_PARTS = {
   1: { files: ['ceutics-data', 'ceutics-lab', 'ceutics'], g: 'pdCeu', hook: 'pdCeuOnClose', tk: 'pd.ceu.p1' },
   2: { files: ['ceutics2-data', 'ceutics2-lab', 'ceutics2'], g: 'pdCeu2', hook: 'pdCeu2OnClose', tk: 'pd.ceu.p2' }
@@ -392,7 +392,7 @@ const loadCeutics = (part) => {
   const cfg = CEU_PARTS[part];
   if (window[cfg.g]) return Promise.resolve(window[cfg.g]);
   if (!ceuLoading[part]) {
-    ceuLoading[part] = cfg.files.reduce((pr, f) => pr.then(() => loadScript(`/challenge/${f}.js?v=${CEU_V}`)), Promise.resolve())
+    ceuLoading[part] = cfg.files.reduce((pr, f) => pr.then(() => loadScript(`/challenge/${f}.js?v=${CEU_V}`)), loadNotes())
       .then(() => window[cfg.g])
       .catch((e) => { ceuLoading[part] = null; throw e; });
   }
@@ -443,7 +443,7 @@ const CeuticsPage = ({ part }) => {
    شرح المحاضرات التمانية من شرائح BPHD 4327)، «الأسئلة» (pathophys-qbank.js، 4 مراحل لكل محاضرة وامتحان تجريبي 25 سؤال)،
    و«طبّق معلوماتك» (سبع ألعاب: pathophys-lab.js وبياناتها pathophys-games.js). المحرّك pathophys.js (window.pdPhys).
    ?tab=learn|play|lab ، ?play=ch.level ، ?lesson=ch. مخفيّة عن الموقع المنشور لحد ما تخلص (SHOW_PHYS). */
-const PHYS_V = '20261204b';
+const PHYS_V = '20261204c';
 const PHYS_FILES = ['pathophys-data', 'pathophys-qbank', 'pathophys-games', 'pathophys-lab', 'pathophys'];
 let physLoading = null;
 const loadPhys = () => {
@@ -545,7 +545,7 @@ const SHOW_MED = true;
 /* 2026-12-03: الصيدلانيات (1) is new, so it is on the test site and in dev only until the owner says publish: make SHOW_CEU true. */
 const SHOW_CEU = import.meta.env.DEV || import.meta.env.VITE_TEST_SITE === '1';
 /* 2026-12-03: الفيزيولوجيا المرضية لسا تحت البناء — بنك الأسئلة والملخّصات ما خلصوا.
-   الكيمياء الطبية انتشرت (SHOW_MED = true)، فهاد الفلاغ صار مستقل عنها: موقع التجربة والتطوير بس. */
+   بيضلّ مستقل عن SHOW_MED: الكيمياء الطبية منشورة على pharmaduck.com، وهاد لأ. للنشر: خلّيه true. */
 const SHOW_PHYS = import.meta.env.DEV || import.meta.env.VITE_TEST_SITE === '1';
 if (typeof window !== 'undefined') window.pdChemNoMed = !SHOW_MED;
 const CHEM_PAGES = {
