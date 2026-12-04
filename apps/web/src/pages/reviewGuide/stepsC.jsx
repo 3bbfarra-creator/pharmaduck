@@ -188,7 +188,7 @@ export function StepWrite({ st, set }) {
   return (
     <Parts>
       <Part q="بأي ترتيب بنكتب؟" lead="ما تتركوا الكتابة للآخر: كل قسم بينكتب أول ما يخلص شغله.">
-        <ol className="rg-plan-ol">{plan.map((p, i) => <li key={i} dir="rtl"><b>{p.when}:</b> {p.what}</li>)}</ol>
+        <PlanList plan={plan} />
         {roles && (
           <>
             <div className="rg-h3">مين بيكتب شو؟</div>
@@ -245,6 +245,25 @@ export function StepWrite({ st, set }) {
 }
 
 /* everything in one Markdown file, for the supervisor */
+/* the writing order as short numbered rows (when · what); the full sentence opens on tap (2026-12-04: was 6 paragraphs) */
+function PlanList({ plan }) {
+  const [open, setOpen] = useState(-1);
+  return (
+    <ol className="rg-plan">
+      {plan.map((p, i) => (
+        <li key={i} className={open === i ? 'on' : ''}>
+          <button type="button" aria-expanded={open === i} onClick={() => setOpen(open === i ? -1 : i)}>
+            <span className="rg-plan-n">{i + 1}</span>
+            <span className="rg-plan-t"><small>{p.when}</small><b dir="rtl">{p.w}</b></span>
+            <ChevronDown size={16} aria-hidden="true" />
+          </button>
+          {open === i && <p dir="rtl">{p.what}</p>}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 export function projectFile(st) {
   const type = st.type || 'sr';
   const T = REVIEW_TYPES[type];
