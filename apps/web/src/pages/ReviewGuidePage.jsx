@@ -79,7 +79,7 @@ export default function ReviewGuidePage() {
           <ThemeToggle />
         </div>
         <h1 className="pd-h1 home rg-title"><GraduationCap size={34} aria-hidden="true" /> مساعد مشروع التخرج</h1>
-        <p className="pd-lead">من العنوان لحد المناقشة، خطوة بخطوة وعلى منهجية JBI — للمراجعات المنهجية والاستكشافية وكل أنواعها.{st.type ? <> مشروعك: <b>{REVIEW_TYPES[st.type].ar}</b>.</> : null}</p>
+        <p className="pd-lead">من العنوان لحد المناقشة، خطوة بخطوة (JBI افتراضياً) — للمراجعات المنهجية والاستكشافية وكل أنواعها.{st.type ? <> مشروعك: <b>{REVIEW_TYPES[st.type].ar}</b>.</> : null}</p>
       </div>
 
       <div className="rg-wrap" ref={top}>
@@ -287,13 +287,24 @@ html.pd-light .rg .rg-helpbox{border-color:#34d399;background:#F8FFFB}
 .rg .rg-steps label{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.04);font-size:14px;line-height:1.7}
 .rg .rg-steps label.on{background:rgba(52,211,153,.12)}
 .rg .rg-steps input,.rg .rg-ol-h input{width:20px;height:20px;flex:none;margin-top:3px;accent-color:#34d399}
-.rg .rg-mistakes{margin:0;padding-inline-start:18px;font-size:14px;line-height:1.8;color:#fde68a}
+.rg .rg-ol-b .rg-mistakes,.rg .rg-mistakes{margin:0;padding-inline-start:18px;font-size:14px;line-height:1.8;color:#fde68a}
+.rg .rg-db{display:flex;flex-direction:column;gap:6px;padding:12px 0;border-top:1px solid rgba(255,255,255,.08)}
+.rg .rg-db-h{display:flex;flex-direction:column;gap:2px}
+.rg .rg-db-h small{font-size:12.5px;opacity:.7}
+.rg .rg-roles{display:grid;gap:8px}
+.rg .rg-roles div{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.04)}
+.rg .rg-roles span{font-size:13px;opacity:.75}
+.rg .rg-plan-ol{margin:0;padding-inline-start:20px;line-height:1.9;font-size:14.5px}
+.rg .rg-plan-ol li{margin-bottom:6px}
+.rg .rg-starters{margin:0;padding-inline-start:18px;font-size:13.5px;line-height:1.8;color:#bae6fd;text-align:left}
+.rg .rg-ol-b{padding:4px 14px 14px;display:flex;flex-direction:column;gap:6px}
+.rg .rg-ol-b ul{margin:0;padding-inline-start:18px;line-height:1.8;font-size:14px}
+.rg .rg-ol-h small{margin-inline-start:auto;margin-inline-end:8px;font-size:12px;opacity:.65}
 .rg .rg-outline{display:flex;flex-direction:column;gap:6px}
 .rg .rg-ol{border-radius:14px;border:1px solid rgba(255,255,255,.1)}
 .rg .rg-ol.done{border-color:rgba(52,211,153,.5)}
 .rg .rg-ol-h{display:flex;align-items:center;gap:8px;padding:0 12px}
 .rg .rg-ol-h button{flex:1;display:flex;justify-content:space-between;align-items:center;min-height:44px;color:inherit}
-.rg .rg-ol-b{padding:0 14px 12px;font-size:14px;line-height:1.8}.rg .rg-ol-b p{margin:0 0 6px}.rg .rg-ol-b ul{margin:0;padding-inline-start:18px;color:#fde68a}
 .rg .rg-defq{padding:14px;border-radius:16px;background:rgba(96,165,250,.08);border:1px solid rgba(96,165,250,.3);display:flex;flex-direction:column;gap:8px;font-size:15px;line-height:1.7}
 .rg .rg-defq p{margin:0;font-size:14px}
 .rg .rg-file{position:relative;cursor:pointer}.rg .rg-file input{position:absolute;inset:0;opacity:0;cursor:pointer}
@@ -352,7 +363,7 @@ html.pd-light .rg .rg-ghost,html.pd-light .rg .rg-mini,html.pd-light .rg .rg-tab
 html.pd-light .rg .rg-tabs button.on{color:#06110C}
 html.pd-light .rg .rg-chip{background:#D1FAE5}html.pd-light .rg .rg-chips.mesh .rg-chip{background:#DBEAFE}
 html.pd-light .rg .rg-sug-c{color:#047857}html.pd-light .rg .rg-sug-c.mesh{color:#1d4ed8}
-html.pd-light .rg .rg-mistakes,html.pd-light .rg .rg-ol-b ul{color:#92400e}
+html.pd-light .rg .rg-ol-b .rg-mistakes{color:#92400e}html.pd-light .rg .rg-starters{color:#0369a1}html.pd-light .rg .rg-roles div{background:rgba(11,42,28,.04)}html.pd-light .rg .rg-db{border-color:rgba(11,42,28,.1)}
 html.pd-light .rg .rg-opts button.on,html.pd-light .rg .rg-type.on,html.pd-light .rg .rg-steps label.on,html.pd-light .rg .rg-dots button.cur{background:#ECFDF5;border-color:#34d399}
 html.pd-light .rg .rg-result{background:#ECFDF5}html.pd-light .rg .rg-defq{background:#EFF6FF;border-color:#bfdbfe}
 html.pd-light .rg .rg-calc.big{background:#ECFDF5}

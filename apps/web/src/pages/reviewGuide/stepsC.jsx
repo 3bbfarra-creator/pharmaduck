@@ -1,13 +1,13 @@
 /* «مساعد مشروع التخرج»: steps 7–9 (الاستخراج والجودة، التحليل، الكتابة والمناقشة) */
 import React, { useState } from 'react';
 import { Download, Plus, X, Shuffle, ChevronDown } from 'lucide-react';
-import { REVIEW_TYPES, FRAMEWORKS, DESIGNS, TITLE_TAIL } from '@/lib/reviewGuide/types.js';
+import { REVIEW_TYPES, FRAMEWORKS, DESIGNS, TITLE_TAIL, methodOf } from '@/lib/reviewGuide/types.js';
 import { TOOLS, tone } from '@/lib/reviewGuide/appraisal.js';
-import { EXTRACT, extractionCsv, SYNTHESIS, outline, methodsDraft, defenseQuestions } from '@/lib/reviewGuide/writing.js';
+import { EXTRACT, extractionCsv, SYNTHESIS, methodsDraft, defenseQuestions, writingPlan, teamRoles, sections } from '@/lib/reviewGuide/writing.js';
 import { prismaMath, teamTip } from '@/lib/reviewGuide/checks.js';
 import { buildSearch, DATABASES } from '@/lib/reviewGuide/search.js';
 import { downloadText } from '@/lib/reviewGuide/prisma.js';
-import { conceptsFor } from './stepsB.jsx';
+import { conceptsFor, Fold } from './stepsB.jsx';
 import { Feedback, Explain, Unsure, CopyBox } from './ui.jsx';
 
 const fwOf = (st) => { const T = REVIEW_TYPES[st.type || 'sr']; return T.fw.includes(st.fw) ? st.fw : T.fw[0]; };
@@ -16,7 +16,8 @@ const designsOf = (st) => (st.type === 'ur' ? ['sr'] : FRAMEWORKS[fwOf(st)].desi
 /* ---------------- 7. الاستخراج وتقييم الجودة ---------------- */
 export function StepAppraise({ st, set }) {
   const type = st.type || 'sr';
-  const T = REVIEW_TYPES[type];
+  const T = { ...REVIEW_TYPES[type], appraisal: methodOf(st).appraisal };
+  const MO = methodOf(st);
   const cols = EXTRACT[type === 'ur' ? 'ur' : fwOf(st)] || EXTRACT.pico;
   const studies = st.studies || [];
   const setStudies = (x) => set({ studies: x });
@@ -26,7 +27,7 @@ export function StepAppraise({ st, set }) {
   const [open, setOpen] = useState(null);
   const add = () => {
     const n = name.trim(); if (!n) return;
-    const tool = DESIGNS[design] && DESIGNS[design].tool;
+    const tool = methodOf(st).tool(design) || (DESIGNS[design] && DESIGNS[design].tool);
     setStudies(studies.concat({ id: Date.now(), name: n, design, tool, ans: [] }));
     setName(''); setOpen(studies.length);
   };
@@ -54,8 +55,11 @@ export function StepAppraise({ st, set }) {
       <Explain>كل تصميم دراسة إله أداة. الأداة بتسأل أسئلة محددة عن طريقة الدراسة، وبتطلع حكم عام. الحكم ما بيعني تشيل الدراسة — بيعني تاخد نتائجها بحذر.</Explain>
       <div className="rg-tools">
         {(designs.includes('any') ? ['rct', 'nrsi', 'cohort', 'xsec', 'qual', 'text'] : designs).filter((d) => DESIGNS[d].tool).map((d) => {
-          const t = TOOLS[DESIGNS[d].tool];
-          return <div key={d} className="rg-tool"><b>{DESIGNS[d].ar}</b><span dir="ltr">{t.name}</span><small dir="ltr">{t.full}</small>{(DESIGNS[d].alt || []).length > 0 && <small>بديل إذا المشرف طلب: <span dir="ltr">{DESIGNS[d].alt.map((a) => TOOLS[a].name).join('، ')}</span></small>}</div>;
+          const main = MO.tool(d) || DESIGNS[d].tool;
+          const t = TOOLS[main];
+          if (!t) return null;
+          const alts = [DESIGNS[d].tool].concat(DESIGNS[d].alt || []).filter((k) => k && k !== main && TOOLS[k]);
+          return <div key={d} className="rg-tool"><b>{DESIGNS[d].ar}</b><span dir="ltr">{t.name}</span><small dir="ltr">{t.full}</small>{alts.length > 0 && <small>بديل: <span dir="ltr">{alts.map((a) => TOOLS[a].name).join('، ')}</span></small>}</div>;
         })}
       </div>
 
@@ -81,10 +85,10 @@ export function StepAppraise({ st, set }) {
             </div>
             {open === i && t && (
               <div className="rg-items">
-                {DESIGNS[s.design] && (DESIGNS[s.design].alt || []).length > 0 && (
+                {DESIGNS[s.design] && [...new Set([s.tool, DESIGNS[s.design].tool].concat(DESIGNS[s.design].alt))].filter((k) => TOOLS[k]).length > 1 && (
                   <label className="rg-checks"><span>الأداة:</span>
                     <select value={s.tool} onChange={(e) => setStudies(studies.map((x, j) => (j === i ? { ...x, tool: e.target.value, ans: [] } : x)))}>
-                      {[DESIGNS[s.design].tool].concat(DESIGNS[s.design].alt).map((k) => <option key={k} value={k}>{TOOLS[k].name}</option>)}
+                      {[...new Set([s.tool, DESIGNS[s.design].tool].concat(DESIGNS[s.design].alt))].filter((k) => TOOLS[k]).map((k) => <option key={k} value={k}>{TOOLS[k].name}</option>)}
                     </select>
                   </label>
                 )}
@@ -134,12 +138,12 @@ function appraisalFeedback(studies, overallOf, T) {
 /* ---------------- 8. التحليل والتجميع ---------------- */
 export function StepSynth({ st, set }) {
   const T = REVIEW_TYPES[st.type || 'sr'];
-  const S = SYNTHESIS[T.synth];
+  const S = SYNTHESIS[methodOf(st).synth] || SYNTHESIS[T.synth];
   const done = st.synthDone || {};
   const m = prismaMath(st.prisma || {});
   const fb = [];
-  if (T.synth === 'meta' && m.included && m.included < 2) fb.push({ lv: 'bad', t: `عندك ${m.included} دراسة — التحليل التلوي بيحتاج دراستين على الأقل بنفس المقارنة. ارجع لتجميع سردي.` });
-  if (T.synth === 'meta' && m.included >= 2 && m.included < 10) fb.push({ lv: 'tip', t: `${m.included} دراسات: تحليل تلوي ممكن، بس funnel plot (انحياز النشر) بيحتاج ١٠ أو أكثر.` });
+  if (methodOf(st).synth === 'meta' && m.included && m.included < 2) fb.push({ lv: 'bad', t: `عندك ${m.included} دراسة — التحليل التلوي بيحتاج دراستين على الأقل بنفس المقارنة. ارجع لتجميع سردي.` });
+  if (methodOf(st).synth === 'meta' && m.included >= 2 && m.included < 10) fb.push({ lv: 'tip', t: `${m.included} دراسات: تحليل تلوي ممكن، بس funnel plot (انحياز النشر) بيحتاج ١٠ أو أكثر.` });
   const n = S.steps.filter((_, i) => done[i]).length;
   if (n === S.steps.length) fb.push({ lv: 'ok', t: 'خلصت كل خطوات التحليل. جاهز للكتابة.' });
   return (
@@ -158,17 +162,21 @@ export function StepSynth({ st, set }) {
   );
 }
 
-/* ---------------- 9. الكتابة والمناقشة ---------------- */
+/* ---------------- 8. الكتابة والمناقشة ----------------
+   Made simple: first the order to write in (and who writes what), then one card per section with what goes in it,
+   sentence starters, a length to aim for, and a draft built from the student's own answers where the tool has them. */
 export function StepWrite({ st, set }) {
   const type = st.type || 'sr';
-  const parts = outline(type);
+  const m = prismaMath(st.prisma || {});
+  const list = sections(st, m);
+  const plan = writingPlan(st);
+  const roles = teamRoles(st.team);
   const done = st.writeDone || {};
   const [open, setOpen] = useState(null);
-  const draft = methodsDraft(st);
-  const qs = defenseQuestions(type);
+  const qs = defenseQuestions(type, st);
   const [q, setQ] = useState(null);
   const [show, setShow] = useState(false);
-  const missing = (draft.match(/\[[^\]]+\]/g) || []).length;
+  const doneN = list.filter((x) => done[x.h]).length;
   const restore = (file) => {
     const r = new FileReader();
     r.onload = () => { try { const j = JSON.parse(r.result); if (j && j.v === 1) set(j, true); } catch (e) { /* not our file */ } };
@@ -176,45 +184,61 @@ export function StepWrite({ st, set }) {
   };
   return (
     <>
-      <div className="rg-h2 first">هيكل المشروع</div>
-      <Explain>كل فصل إله شغلة. اضغط على أي فصل لتشوف شو بينكتب فيه والأخطاء اللي المشرفين بيلقطوها، وعلّم عليه لما تخلصه.</Explain>
+      <Explain>ما تتركوا الكتابة للآخر. اكتبوا كل قسم أول ما تخلصوا شغله — وهون كل قسم معه شو بينكتب فيه، جمل تبدأوا فيها، والأرقام من شغلكم جاهزة.</Explain>
+
+      <Fold title="الآلية: بأي ترتيب بنكتب؟" sub={`${plan.length} مراحل`}>
+        <ol className="rg-plan-ol">{plan.map((p, i) => <li key={i} dir="rtl"><b>{p.when}:</b> {p.what}</li>)}</ol>
+      </Fold>
+      {roles && (
+        <Fold title="مين بيكتب شو؟" sub={`مقترح لمجموعة ${st.team >= 7 ? 'أكثر من ٦' : st.team >= 4 ? '٤–٦' : '٢–٣'}`}>
+          <div className="rg-roles">{roles.map(([a, b], i) => <div key={i}><b>طالب {i + 1}: {a}</b><span>{b}</span></div>)}</div>
+          <div className="rg-dim">الأحسن واحد بالآخر يقرا كل شي ويوحّد الأسلوب، عشان المشروع ما يبيّن مكتوب بخمس أيادي.</div>
+        </Fold>
+      )}
+
+      <div className="rg-h3">أقسام المشروع ({doneN}/{list.length})</div>
       <div className="rg-outline">
-        {parts.map((p, i) => (
-          <div key={p.h} className={`rg-ol${done[i] ? ' done' : ''}`}>
+        {list.map((x, i) => (
+          <div key={x.h} className={`rg-ol${done[x.h] ? ' done' : ''}`}>
             <div className="rg-ol-h">
-              <input type="checkbox" aria-label={`خلصت ${p.h}`} checked={!!done[i]} onChange={(e) => set({ writeDone: { ...done, [i]: e.target.checked } })} />
-              <button type="button" aria-expanded={open === i} onClick={() => setOpen(open === i ? null : i)}><b dir="ltr">{p.h}</b><ChevronDown size={16} aria-hidden="true" /></button>
+              <input type="checkbox" aria-label={`خلصت ${x.h}`} checked={!!done[x.h]} onChange={(e) => set({ writeDone: { ...done, [x.h]: e.target.checked } })} />
+              <button type="button" aria-expanded={open === i} onClick={() => setOpen(open === i ? null : i)}>
+                <b dir="ltr">{x.h}</b><small>{x.target}{x.draft ? ' · فيه مسودة' : ''}</small><ChevronDown size={16} aria-hidden="true" />
+              </button>
             </div>
-            {open === i && <div className="rg-ol-b"><p>{p.w}</p>{p.m.length > 0 && <><div className="rg-dim">أخطاء شائعة:</div><ul>{p.m.map((x, k) => <li key={k}>{x}</li>)}</ul></>}</div>}
+            {open === i && (
+              <div className="rg-ol-b">
+                <div className="rg-dim">شو بينكتب:</div>
+                <ul>{x.what.map((w, k) => <li key={k} dir="auto">{w}</li>)}</ul>
+                {x.starters.length > 0 && <><div className="rg-dim">جمل تبدأ فيها:</div><ul className="rg-starters" dir="ltr">{x.starters.map((w, k) => <li key={k}>{w}</li>)}</ul></>}
+                {x.draft && <><div className="rg-dim">مسودة من شغلكم (اللي بين [أقواس] ناقص — وأعيدوا صياغتها بأسلوبكم):</div><CopyBox text={x.draft} /></>}
+                {x.mistakes.length > 0 && <><div className="rg-dim">أخطاء بيلقطها المشرفين:</div><ul className="rg-mistakes">{x.mistakes.map((w, k) => <li key={k} dir="auto">{w}</li>)}</ul></>}
+              </div>
+            )}
           </div>
         ))}
       </div>
 
-      <div className="rg-h2">مسودة فقرة الـ Methods</div>
-      <Explain>مبنية من اللي عبّيته بالخطوات — ما فيها ولا معلومة من عندي. اللي بين [أقواس] لسا ناقص: عبّيه بالخطوات أو بإيدك. وبعدين أعد صياغتها بأسلوبك.</Explain>
-      {missing > 0 && <Feedback items={[{ lv: 'tip', t: `${missing} معلومة لسا ناقصة (بين أقواس مربعة).` }]} />}
-      <CopyBox text={draft} />
-
-      <div className="rg-h2">التحضير للمناقشة</div>
-      <div className="rg-btns">
-        <button type="button" className="rg-go" onClick={() => { setQ(Math.floor(Math.random() * qs.length)); setShow(false); }}><Shuffle size={16} aria-hidden="true" /> اسألني سؤال</button>
-      </div>
-      {q != null && (
-        <div className="rg-defq">
-          <b>{qs[q][0]}</b>
-          {!show ? <button type="button" className="rg-mini" onClick={() => setShow(true)}>جاوب بصوت عالي، وبعدين اضغط لتشوف التلميح</button> : <p>{qs[q][1]}</p>}
+      <Fold title="التحضير للمناقشة" sub={`${qs.length} سؤال`}>
+        <div className="rg-btns">
+          <button type="button" className="rg-go" onClick={() => { setQ(Math.floor(Math.random() * qs.length)); setShow(false); }}><Shuffle size={16} aria-hidden="true" /> اسألني سؤال</button>
         </div>
-      )}
-      <Unsure label={`كل الأسئلة (${qs.length})`}><ol>{qs.map(([a, b], i) => <li key={i}><b>{a}</b><br /><span className="rg-dim">{b}</span></li>)}</ol></Unsure>
+        {q != null && (
+          <div className="rg-defq">
+            <b>{qs[q][0]}</b>
+            {!show ? <button type="button" className="rg-mini" onClick={() => setShow(true)}>جاوب بصوت عالي، وبعدين اضغط لتشوف التلميح</button> : <p>{qs[q][1]}</p>}
+          </div>
+        )}
+        <Unsure label="كل الأسئلة"><ol>{qs.map(([a, b], i) => <li key={i}><b>{a}</b><br /><span className="rg-dim">{b}</span></li>)}</ol></Unsure>
+      </Fold>
 
-      <div className="rg-h2">ملف مشروعي</div>
-      <Explain>كل شغلك بملف واحد تفرجيه للمشرف: السؤال، المعايير، جمل البحث، الأرقام، والجودة.</Explain>
+      <div className="rg-h3">ملف مشروعي</div>
       <div className="rg-btns">
-        <button type="button" className="rg-go" onClick={() => downloadText(projectFile(st), 'my-review-project.md')}><Download size={16} aria-hidden="true" /> نزّل الملف</button>
+        <button type="button" className="rg-go" onClick={() => downloadText(projectFile(st), 'my-review-project.md')}><Download size={16} aria-hidden="true" /> نزّل ملف للمشرف</button>
         <button type="button" className="rg-ghost" onClick={() => downloadText(JSON.stringify(st), 'my-review-backup.json', 'application/json')}>نسخة احتياطية</button>
         <label className="rg-ghost rg-file">استرجع نسخة<input type="file" accept="application/json,.json" onChange={(e) => e.target.files[0] && restore(e.target.files[0])} /></label>
       </div>
-      <Feedback items={[{ lv: 'tip', t: `شغلك محفوظ على هاد الجهاز بس. إذا بدك تكمّل من جهاز تاني، نزّل «نسخة احتياطية» واسترجعها هناك.` }]} />
+      <div className="rg-dim">الملف فيه العنوان، السؤال، المعايير، جمل البحث، الأرقام، الجودة، ومسودة الـ Methods. شغلكم محفوظ على هاد الجهاز بس — النسخة الاحتياطية بتنقله لجهاز تاني.</div>
     </>
   );
 }
@@ -233,7 +257,7 @@ export function projectFile(st) {
   const L = [];
   L.push(`# ${String(st.title || '').trim() || fw.title(v, TITLE_TAIL[type])}`, '');
   if (st.supervisor) L.push(`Supervisor: ${st.supervisor}`, '');
-  L.push(`**Review type:** ${T.en}${T.method ? ` — ${T.method}` : ''} (reported according to ${T.guide})`, '');
+  L.push(`**Review type:** ${T.en}${methodOf(st).en ? ` — ${methodOf(st).en}` : ''} (reported according to ${T.guide})`, '');
   L.push(`## Review question (${fw.name})`, '', fw.q(v), '');
   fw.parts.forEach((p) => { if (v[p.k]) L.push(`- **${p.k}:** ${v[p.k]}`); });
   L.push('', '## Eligibility criteria', '', '**Inclusion**');

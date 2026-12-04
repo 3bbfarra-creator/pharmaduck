@@ -339,3 +339,44 @@ export function parseTitle(raw) {
   Object.keys(v).forEach((k) => { v[k] = String(v[k] || '').trim(); if (!v[k]) delete v[k]; });
   return { type, fw, v, main };
 }
+
+/* ---------------- methodologies ----------------
+   How the review is done (the methodology) is separate from how it is reported (PRISMA). JBI is the default because
+   the faculty follows it; the others are the common published alternatives for each type.
+   tool(design) -> the appraisal tool by default · synth -> key of SYNTHESIS · protocol -> what the protocol follows */
+export const METHODS = {
+  jbi: { name: 'JBI', ar: 'JBI', en: 'JBI methodology', cite: 'JBI Manual for Evidence Synthesis', protocol: 'قالب بروتوكول JBI لنوع مراجعتكم', tool: (d) => (DESIGNS[d] ? DESIGNS[d].tool : null) },
+  cochrane: { name: 'Cochrane', ar: 'Cochrane Handbook', en: 'Cochrane Handbook for Systematic Reviews of Interventions', cite: 'Cochrane Handbook for Systematic Reviews of Interventions', protocol: 'بروتوكول على شكل Cochrane، ويتسجّل على PROSPERO', tool: (d) => ({ rct: 'rob2', nrsi: 'robinsi', cohort: 'nos_cohort', casecontrol: 'nos_cc', diag: 'quadas2', qual: 'casp_qual', sr: 'amstar2', mixed: 'mmat', xsec: 'jbi_xsec', crosssec: 'jbi_prev', text: 'jbi_text' }[d] || null) },
+  arksey: { name: 'Arksey & O’Malley', ar: 'Arksey & O’Malley (مع تحديث Levac)', en: 'framework of Arksey and O’Malley, as enhanced by Levac et al.', cite: 'Arksey & O’Malley (2005); Levac et al. (2010)', protocol: 'خطة حسب المراحل الست: السؤال، البحث، الاختيار، التخطيط (charting)، التلخيص، والاستشارة (اختيارية)', tool: () => null },
+  wk: { name: 'Whittemore & Knafl', ar: 'Whittemore & Knafl', en: 'integrative review method of Whittemore and Knafl', cite: 'Whittemore & Knafl (2005)', protocol: 'خطة حسب المراحل الخمس: تحديد المشكلة، البحث، التقييم، التحليل، والعرض', tool: () => 'mmat' },
+  th: { name: 'Thomas & Harden', ar: 'Thomas & Harden (thematic synthesis)', en: 'thematic synthesis approach of Thomas and Harden', cite: 'Thomas & Harden (2008)', protocol: 'بروتوكول مراجعة نوعية، ويتسجّل على PROSPERO', tool: (d) => (d === 'qual' ? 'casp_qual' : DESIGNS[d] ? DESIGNS[d].tool : null) },
+  crr: { name: 'Cochrane Rapid Reviews', ar: 'إرشادات Cochrane للمراجعات السريعة', en: 'Cochrane Rapid Reviews Methods Group guidance', cite: 'Garritty et al. (2021), Cochrane Rapid Reviews guidance', protocol: 'بروتوكول مختصر بيذكر كل اختصار (قواعد أقل، سنين محددة، مراجع واحد…)', tool: (d) => ({ rct: 'rob2', nrsi: 'robinsi' }[d] || (DESIGNS[d] ? DESIGNS[d].tool : null)) },
+  none: { name: '—', ar: 'ما في منهجية رسمية (SANRA كقائمة جودة)', en: '', cite: 'SANRA', protocol: 'خطة قصيرة مكتوبة مع المشرف', tool: () => null }
+};
+/* which methodologies fit each type (the first is the default) and how each changes the synthesis */
+export const TYPE_METHODS = {
+  sr: ['jbi', 'cochrane'], ma: ['jbi', 'cochrane'], scr: ['jbi', 'arksey'], nr: ['none'],
+  ir: ['jbi', 'wk'], rr: ['crr'], ur: ['jbi', 'cochrane'], qes: ['jbi', 'th']
+};
+const SYNTH_BY = { 'qes:jbi': 'metaagg', 'qes:th': 'thematic', 'ir:jbi': 'integrative', 'ir:wk': 'integrative' };
+
+/* the method in use for this project, with everything that depends on it */
+export function methodOf(st) {
+  const type = st.type || 'sr';
+  const T = REVIEW_TYPES[type];
+  const list = TYPE_METHODS[type] || ['jbi'];
+  const id = list.includes(st.method) ? st.method : list[0];
+  const M = METHODS[id];
+  const scopingJbi = type === 'scr' && id === 'jbi';
+  return {
+    id, list, M,
+    ar: id === 'jbi' ? T.methodAr : M.ar,
+    en: id === 'jbi' ? T.method : M.en,
+    cite: M.cite,
+    protocol: M.protocol,
+    synth: SYNTH_BY[`${type}:${id}`] || T.synth,
+    appraisal: type === 'scr' && id === 'arksey' ? 'optional' : T.appraisal,
+    tool: (d) => M.tool(d),
+    scopingJbi
+  };
+}

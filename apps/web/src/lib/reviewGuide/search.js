@@ -201,12 +201,13 @@ function fmt(term) {
 
 /* ---------------- the search string per database ----------------
    concepts: [{ label, terms: [..], mesh: [..] }] · filters: { from, to, english, humans, design } */
+// free databases only (owner's request): nothing that needs a university subscription
 export const DATABASES = {
-  pubmed: { name: 'PubMed / MEDLINE', free: true },
-  scopus: { name: 'Scopus', free: false },
-  wos: { name: 'Web of Science', free: false },
-  cochrane: { name: 'Cochrane Library', free: true },
-  scholar: { name: 'Google Scholar', free: true }
+  pubmed: { name: 'PubMed / MEDLINE', free: true, what: 'الأساسي للأبحاث الطبية والصيدلانية' },
+  europepmc: { name: 'Europe PMC', free: true, what: 'فيه كل PubMed + أبحاث ومصادر أوروبية وpreprints' },
+  cochrane: { name: 'Cochrane Library', free: true, what: 'التجارب السريرية (CENTRAL) والمراجعات المنهجية' },
+  scholar: { name: 'Google Scholar', free: true, what: 'مصدر إضافي، أول ١٠٠–٢٠٠ نتيجة بس' },
+  ctgov: { name: 'ClinicalTrials.gov', free: true, what: 'تجارب مسجلة (أدبيات رمادية)، مفيد للتدخلات والأدوية' }
 };
 
 export const DESIGN_FILTERS = {
@@ -224,10 +225,12 @@ export function buildSearch(db, concepts, filters = {}) {
       const parts = terms.map((t) => `${t}[tiab]`).concat((c.mesh || []).map((m) => `"${m}"[Mesh]`));
       return parts.length > 1 ? `(${parts.join(' OR ')})` : parts[0];
     }
-    if (db === 'scopus') return `TITLE-ABS-KEY(${terms.join(' OR ')})`;
-    if (db === 'wos') return `TS=(${terms.join(' OR ')})`;
+    if (db === 'europepmc') return `(${terms.flatMap((t) => [`TITLE:${t}`, `ABSTRACT:${t}`]).join(' OR ')})`;
+    // Google Scholar and ClinicalTrials.gov do not understand «*»: the plain word goes in instead
+    const plain = [...new Set((c.terms || []).map((x) => fmt(String(x).replace(/\*/g, ''))).filter(Boolean))];
+    if (db === 'scholar') return plain.length > 1 ? `(${plain.slice(0, 4).join(' OR ')})` : plain[0];
+    if (db === 'ctgov') return plain.length > 1 ? `(${plain.slice(0, 4).join(' OR ')})` : plain[0];
     if (db === 'cochrane') return `(${terms.join(' OR ')}):ti,ab,kw`;
-    if (db === 'scholar') return terms.length > 1 ? `(${terms.slice(0, 4).join(' OR ')})` : terms[0];
     return terms.join(' OR ');
   };
   let q = used.map(block).filter(Boolean).join(db === 'scholar' ? ' ' : ' AND ');
@@ -238,19 +241,36 @@ export function buildSearch(db, concepts, filters = {}) {
     if (from || to) q = `${q} AND ("${from || 1900}/01/01"[dp] : "${to || 3000}/12/31"[dp])`;
     if (filters.english) q = `${q} AND english[la]`;
     if (filters.humans) q = `${q} NOT (animals[mh] NOT humans[mh])`;
-  } else if (db === 'scopus') {
-    if (from) q = `${q} AND PUBYEAR > ${from - 1}`;
-    if (to) q = `${q} AND PUBYEAR < ${to + 1}`;
-    if (filters.english) q = `${q} AND LIMIT-TO(LANGUAGE, "English")`;
-  } else if (db === 'wos') {
-    if (from || to) q = `${q} AND PY=(${from || 1900}-${to || new Date().getFullYear()})`;
-    if (filters.english) q = `${q} AND LA=(English)`;
+  } else if (db === 'europepmc') {
+    if (from || to) q = `${q} AND (FIRST_PDATE:[${from || 1900}-01-01 TO ${to || new Date().getFullYear()}-12-31])`;
+    if (filters.english) q = `${q} AND LANG:"eng"`;
   }
   return q;
 }
 
 export function pubmedLink(query) { return 'https://pubmed.ncbi.nlm.nih.gov/?term=' + encodeURIComponent(query); }
 export function scholarLink(query) { return 'https://scholar.google.com/scholar?q=' + encodeURIComponent(query); }
+export function dbLink(db, query) {
+  if (!query) return '';
+  if (db === 'pubmed') return pubmedLink(query);
+  if (db === 'scholar') return scholarLink(query);
+  if (db === 'europepmc') return 'https://europepmc.org/search?query=' + encodeURIComponent(query);
+  if (db === 'cochrane') return 'https://www.cochranelibrary.com/advanced-search';
+  if (db === 'ctgov') return 'https://clinicaltrials.gov/search?term=' + encodeURIComponent(query);
+  return '';
+}
+
+/* Europe PMC counts too (free REST API, open to browsers) */
+export async function europeCount(query) {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), 12000);
+  try {
+    const r = await fetch('https://www.ebi.ac.uk/europepmc/webservices/rest/search?format=json&pageSize=1&resultType=lite&query=' + encodeURIComponent(query), { signal: ctrl.signal });
+    if (!r.ok) throw new Error('http ' + r.status);
+    const j = await r.json();
+    return Number(j.hitCount || 0);
+  } finally { clearTimeout(t); }
+}
 
 /* how a PubMed count reads for a student project, depending on the review type */
 export function countVerdict(n, type) {
@@ -364,4 +384,58 @@ export async function findTerms(text, onStep = () => {}) {
   const out = { terms: kept.map((x) => x.t), counts: Object.fromEntries(kept.map((x) => [x.t, x.n])), mesh, dropped, at: Date.now() };
   cachePut(key, out);
   return out;
+}
+
+
+/* how many papers use one term in their title/abstract (for terms the student types by hand) */
+export async function termCount(term) {
+  const r = await pubmedCount(`${fmt(term)}[tiab]`);
+  return { n: r.count, lost: r.errors.length > 0 };
+}
+
+/* «اقترح أكثر»: phrases papers actually use for the same idea, read from the titles of the most relevant papers
+   (e.g. «potential drug-drug interactions», «pDDIs»). They are suggestions: the student taps the ones that fit. */
+const STOPW = new Set(['of', 'the', 'and', 'in', 'on', 'for', 'to', 'a', 'an', 'with', 'among', 'by', 'from', 'at', 'as', 'or', 'is', 'are', 'its', 'their', 'study', 'review', 'systematic', 'scoping', 'analysis', 'cross-sectional', 'retrospective', 'prospective', 'evaluation', 'assessment', 'patients', 'trial', 'randomized', 'randomised', 'effect', 'effects', 'impact', 'role', 'case', 'report']);
+export async function moreTerms(text, have = []) {
+  const seeds = searchSeeds(text);
+  if (!seeds.length) return [];
+  const main = seeds[0].replace(/\*$/, '');
+  const roots = main.toLowerCase().split(/[\s-]+/).filter((w) => w.length > 3 && !STOPW.has(w)).map((w) => w.replace(/(ies|es|s)$/, ''));
+  if (!roots.length) return [];
+  const r = await get(`${EUTILS}esearch.fcgi?db=pubmed&retmode=json&retmax=80&sort=relevance&term=${encodeURIComponent(seeds.map((x) => fmt(x) + '[tiab]').join(' OR '))}`);
+  const ids = ((r.esearchresult || {}).idlist || []).slice(0, 80);
+  if (!ids.length) return [];
+  const d = await get(`${EUTILS}esummary.fcgi?db=pubmed&retmode=json&id=${ids.join(',')}`);
+  const titles = ids.map((id) => (d.result && d.result[id] && d.result[id].title) || '').filter(Boolean);
+  const freq = new Map();
+  const bump = (p) => { const k = p.toLowerCase(); freq.set(k, { t: p, n: ((freq.get(k) || {}).n || 0) + 1 }); };
+  titles.forEach((title) => {
+    // abbreviations in brackets right after a phrase: «drug-drug interactions (DDIs)»
+    for (const m of title.matchAll(/\(([A-Za-z][A-Za-z0-9-]{1,8})\)/g)) if (/[A-Z]{2}/.test(m[1])) bump(m[1]);
+    // phrases never cross brackets, colons or commas: «interactions (pDDIs)» is not one phrase
+    title.split(/[():;,.?[\]]/).forEach((seg) => {
+    const w = seg.replace(/[^A-Za-z0-9\s-]/g, ' ').split(/\s+/).filter(Boolean);
+    w.forEach((word, i) => {
+      if (!roots.some((rt) => word.toLowerCase().startsWith(rt.slice(0, Math.max(4, rt.length - 1))))) return;
+      for (let a = Math.max(0, i - 2); a <= i; a++) {
+        for (let b = i; b <= Math.min(w.length - 1, i + 2); b++) {
+          const ph = w.slice(a, b + 1);
+          if (STOPW.has(ph[0].toLowerCase()) || STOPW.has(ph[ph.length - 1].toLowerCase())) continue;
+          if (ph.length === 1 && ph[0].length < 5) continue;
+          bump(ph.join(' '));
+        }
+      }
+    });
+    });
+  });
+  const haveN = have.map((x) => norm(x)).filter(Boolean);
+  const all = [...freq.values()].filter((x) => x.n >= 2);
+  const inside = (small, big) => ` ${big} `.includes(` ${small} `);
+  return all
+    // drop what the student has, pieces of what they have («interactions» ⊂ «drug interactions»),
+    // and a fragment that only ever appears inside a longer suggestion («potential drug-drug»)
+    .filter((x) => { const k = norm(x.t); return !haveN.some((h) => h === k || inside(k, h)) && !all.some((y) => y !== x && y.n >= x.n && inside(k, norm(y.t))); })
+    .sort((a, b) => b.n - a.n || a.t.length - b.t.length)
+    .slice(0, 10)
+    .map((x) => x.t);
 }

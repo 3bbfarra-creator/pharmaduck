@@ -2,7 +2,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Sparkles, Loader2, ExternalLink, Download, Search, ChevronDown } from 'lucide-react';
 import { REVIEW_TYPES, FRAMEWORKS } from '@/lib/reviewGuide/types.js';
-import { buildSearch, DATABASES, DESIGN_FILTERS, pubmedCount, countVerdict, checkConcepts, pubmedLink, scholarLink, searchSeeds, findTerms } from '@/lib/reviewGuide/search.js';
+import { buildSearch, DATABASES, DESIGN_FILTERS, pubmedCount, countVerdict, checkConcepts, pubmedLink, searchSeeds, findTerms, moreTerms, termCount, variantsOf, spellCheck, dbLink, europeCount } from '@/lib/reviewGuide/search.js';
 import { prismaMath, PRISMA_FIELDS, teamTip } from '@/lib/reviewGuide/checks.js';
 import { prismaSvg, downloadSvgAsPng, downloadText } from '@/lib/reviewGuide/prisma.js';
 import { Feedback, Explain, Unsure, Field, CopyBox, Chips } from './ui.jsx';
@@ -36,11 +36,38 @@ export function StepSearch({ st, set }) {
   latest.current = { s, concepts, filters };
   const save = (p) => { const L = latest.current; set({ search: { ...L.s, fw: fwId, concepts: L.concepts, filters: L.filters, db: L.s.db || 'pubmed', ...p } }); };
   const setConcept = (k, p) => { const L = latest.current; save({ concepts: L.concepts.map((c) => (c.k === k ? { ...c, ...p } : c)) }); };
-  const db = s.db || 'pubmed';
   const active = concepts.filter((c) => c.on);
   const pmQuery = buildSearch('pubmed', active, filters);
   const [busy, setBusy] = useState({});
   const [count, setCount] = useState({ busy: false });
+  const [more, setMore] = useState({});
+  const [typed, setTyped] = useState({});
+  const [epmc, setEpmc] = useState({});
+
+  // «اقترح كلمات أكثر»: phrases read from the titles of related papers
+  const askMore = async (c) => {
+    setMore((m) => ({ ...m, [c.k]: { busy: true } }));
+    try {
+      const list = await moreTerms(qv[c.k] || (c.terms || [])[0] || '', (c.terms || []).concat(c.mesh || []));
+      setMore((m) => ({ ...m, [c.k]: { list, none: !list.length } }));
+    } catch (e) { setMore((m) => ({ ...m, [c.k]: { err: true } })); }
+  };
+  // a word the student adds is checked at once: how many papers use it, and what to do if none do
+  const checkTyped = async (c, term) => {
+    setTyped((t) => ({ ...t, [term]: { busy: true } }));
+    try {
+      const r = await termCount(term);
+      const L = latest.current.concepts.find((x) => x.k === c.k) || c;
+      const a = L.auto || {};
+      setConcept(c.k, { auto: { ...a, counts: { ...(a.counts || {}), [term]: r.n } } });
+      let fix = [];
+      if (!r.n || r.lost) {
+        const sp = await spellCheck(term.replace(/\*$/, '')).catch(() => '');
+        fix = [sp, ...variantsOf(term)].filter(Boolean).slice(0, 2);
+      }
+      setTyped((t) => ({ ...t, [term]: { n: r.n, zero: !r.n || r.lost, fix } }));
+    } catch (e) { setTyped((t) => { const n = { ...t }; delete n[term]; return n; }); }
+  };
 
   // find the terms of every concept that has not been looked up yet (or whose words changed in the question step)
   const lookup = async (c, force) => {
@@ -96,11 +123,21 @@ export function StepSearch({ st, set }) {
     const rest = dbs.filter((d) => d.name !== name);
     set({ prisma: { ...(st.prisma || {}), dbs: n === '' ? rest : rest.concat({ name, n: Number(n) }).sort((a, b) => Object.keys(DATABASES).indexOf(a.name) - Object.keys(DATABASES).indexOf(b.name)) } });
   };
-  const query = buildSearch(db, active, filters);
 
   return (
     <>
       <Explain>الأداة بتجيب الكلمات اللي الباحثين بيستعملوها لكل جزء من سؤالك، وبتتأكد من PubMed إنها فعلاً مستعملة. إنت بس راجعها: شيل اللي ما بيناسب، وزيد إذا بدك.</Explain>
+      <Unsure label="كيف أكتب المرادفات صح؟">
+        <ul>
+          <li><b>العبارة بين علامتين</b> لما الكلمات لازم تيجي مع بعض: <span dir="ltr">"heart failure"</span>.</li>
+          <li><b>النجمة *</b> بآخر الكلمة بتجيب كل نهاياتها: <span dir="ltr">pharmacist*</span> = pharmacist, pharmacists. خلّي ٤ أحرف على الأقل قبلها.</li>
+          <li><b>الاختصار والكامل</b> الاثنين: <span dir="ltr">DDI*</span> و<span dir="ltr">drug-drug interaction*</span>.</li>
+          <li><b>الإملاء البريطاني والأمريكي:</b> <span dir="ltr">paediatric / pediatric</span>.</li>
+          <li><b>الاسم العلمي والتجاري والصنف:</b> <span dir="ltr">metformin, glucophage, biguanides</span>.</li>
+          <li><b>عبارة قصيرة أحسن من طويلة:</b> <span dir="ltr">"medication adherence"</span> مش <span dir="ltr">"adherence of patients to their medications"</span>.</li>
+          <li>كل كلمة بتضيفها الأداة بتفحصها فوراً: الرقم جنبها = بكم بحث بتطلع. إذا صفر، بتقترحلك بديل.</li>
+        </ul>
+      </Unsure>
       {concepts.map((c) => {
         const b = busy[c.k];
         const a = c.auto || {};
@@ -120,9 +157,30 @@ export function StepSearch({ st, set }) {
                 <Chips items={c.terms || []} counts={a.counts} onChange={(x) => {
                   const added = x.filter((t) => !(c.terms || []).includes(t));
                   setConcept(c.k, { terms: x, auto: { ...a, mine: [...new Set(((a.mine) || []).concat(added))] } });
+                  added.forEach((t) => checkTyped(c, t));
                 }} placeholder="زيد كلمة واضغط Enter" />
+                {(c.terms || []).filter((t) => typed[t] && typed[t].zero).map((t) => (
+                  <div key={t} className="rg-status warn">
+                    «{t}» ما طلعت بولا بحث بالعنوان أو الملخص.
+                    {typed[t].fix.map((f) => <button key={f} type="button" className="rg-mini" onClick={() => { setConcept(c.k, { terms: [...new Set((c.terms || []).filter((x) => x !== t).concat(f))] }); checkTyped(c, f); }}>جرّب «{f}»</button>)}
+                    <button type="button" className="rg-mini" onClick={() => setConcept(c.k, { terms: (c.terms || []).filter((x) => x !== t) })}>شيلها</button>
+                  </div>
+                ))}
                 {(c.mesh || []).length > 0 && <Chips tone="mesh" items={c.mesh} onChange={(x) => setConcept(c.k, { mesh: x })} placeholder="" />}
-                <div className="rg-btns"><button type="button" className="rg-mini" onClick={() => lookup(c, true)} disabled={!!b}><Sparkles size={14} aria-hidden="true" /> جيب المصطلحات من جديد</button></div>
+                {more[c.k] && more[c.k].list && more[c.k].list.length > 0 && (
+                  <div className="rg-sug">
+                    <div className="rg-dim">تعبيرات لقيتها بعناوين أبحاث عن نفس الموضوع — اضغط اللي بيناسب:</div>
+                    {more[c.k].list.filter((t) => !(c.terms || []).includes(t)).map((t) => (
+                      <button key={t} type="button" className="rg-sug-c" dir="ltr" onClick={() => { setConcept(c.k, { terms: [...new Set((c.terms || []).concat(t))] }); checkTyped(c, t); }}>+ {t}</button>
+                    ))}
+                  </div>
+                )}
+                {more[c.k] && more[c.k].none && <div className="rg-dim">ما لقيت تعبيرات إضافية واضحة — المصطلحات الموجودة غالباً كافية.</div>}
+                {more[c.k] && more[c.k].err && <div className="rg-dim">ما قدرت أوصل لـ PubMed هلأ.</div>}
+                <div className="rg-btns">
+                  <button type="button" className="rg-mini" onClick={() => askMore(c)} disabled={!!b || (more[c.k] && more[c.k].busy)}>{more[c.k] && more[c.k].busy ? <Loader2 size={14} className="rg-spin" aria-hidden="true" /> : <Sparkles size={14} aria-hidden="true" />} اقترح كلمات أكثر</button>
+                  <button type="button" className="rg-mini" onClick={() => lookup(c, true)} disabled={!!b}>جيب المصطلحات من جديد</button>
+                </div>
               </>
             )}
             {!c.on && <div className="rg-dim">مش داخل بالبحث — {c.k === 'O' || c.k === 'C' ? 'عادةً النتيجة والمقارنة بتنفحص وقت الفرز، عشان ما نخسر دراسات.' : 'فعّله إذا بدك.'}</div>}
@@ -161,17 +219,23 @@ export function StepSearch({ st, set }) {
         </div>
       </Fold>
 
-      <Fold title="قواعد بيانات تانية" sub="Scopus، Web of Science، Cochrane، Google Scholar">
-        <div className="rg-tabs" role="tablist">
-          {Object.entries(DATABASES).map(([k, d]) => (
-            <button key={k} type="button" role="tab" aria-selected={db === k} className={db === k ? 'on' : ''} onClick={() => save({ db: k })}>{d.name}</button>
-          ))}
-        </div>
-        <CopyBox text={query}>
-          {db === 'scholar' && query && <a className="rg-mini" href={scholarLink(query)} target="_blank" rel="noreferrer"><ExternalLink size={14} aria-hidden="true" /> افتح</a>}
-        </CopyBox>
-        {db === 'scholar' && <div className="rg-dim">Google Scholar ما بيقبل جمل طويلة، فالأداة بتاخد أهم ٤ كلمات من كل جزء. استعمله كمصدر إضافي بس.</div>}
-        {(db === 'scopus' || db === 'wos') && <div className="rg-dim">{DATABASES[db].name} بيحتاج اشتراك الجامعة — افتحه من شبكة الجامعة.</div>}
+      <Fold title="قواعد بيانات مجانية تانية" sub="Europe PMC، Cochrane، Google Scholar، ClinicalTrials.gov">
+        <div className="rg-dim">كلها مجانية وما بتحتاج اشتراك. أغلب المراجعات بتبحث بـ PubMed + وحدة أو اثنتين منهم.</div>
+        {Object.entries(DATABASES).filter(([k]) => k !== 'pubmed').map(([k, d]) => {
+          const q = buildSearch(k, active, filters);
+          return (
+            <div key={k} className="rg-db">
+              <div className="rg-db-h"><b>{d.name}</b><small>{d.what}</small></div>
+              <CopyBox text={q}>
+                {q && <a className="rg-mini" href={dbLink(k, q)} target="_blank" rel="noreferrer"><ExternalLink size={14} aria-hidden="true" /> افتح</a>}
+                {k === 'europepmc' && q && <button type="button" className="rg-mini" onClick={async () => { setEpmc({ busy: true }); try { setEpmc({ n: await europeCount(q) }); } catch (e) { setEpmc({ err: true }); } }}>{epmc.busy ? 'بعدّ…' : epmc.n != null ? `${epmc.n.toLocaleString('en')} نتيجة` : 'كم نتيجة؟'}</button>}
+              </CopyBox>
+              {k === 'cochrane' && <div className="rg-dim">بالـ Cochrane Library افتح Advanced search ← Search manager والصق الجملة.</div>}
+              {k === 'scholar' && <div className="rg-dim">Google Scholar ما بيفهم النجمة وما بيقبل جمل طويلة، فالأداة بتاخد أهم ٤ كلمات. افحص أول ١٠٠–٢٠٠ نتيجة بس.</div>}
+              {k === 'ctgov' && <div className="rg-dim">للتجارب المسجلة (منشورة أو لأ) — بتقلّل انحياز النشر.</div>}
+            </div>
+          );
+        })}
       </Fold>
 
       <div className="rg-h3">سجّل كم نتيجة طلعت من كل قاعدة</div>
@@ -185,7 +249,8 @@ export function StepSearch({ st, set }) {
       <Unsure label="كيف أنقل النتائج لـ Rayyan؟">
         <ul>
           <li><b>PubMed:</b> Send to ← Citation manager ← Create file.</li>
-          <li><b>Scopus:</b> اختار الكل ← Export ← RIS.</li>
+          <li><b>Europe PMC:</b> Export ← RIS (لحد ١٠٠٠ نتيجة بالمرة).</li>
+          <li><b>Cochrane Library:</b> اختار الكل ← Export selected citation(s) ← RIS.</li>
           <li>ارفع الملفات على Rayyan (مجاني)، وهو بيلقط المكرر.</li>
         </ul>
       </Unsure>

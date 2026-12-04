@@ -1,7 +1,7 @@
 /* «مساعد مشروع التخرج»: steps 1–3 (بحثك، السؤال، المعايير والبروتوكول) */
 import React, { useEffect, useMemo, useState } from 'react';
 import { Sparkles, Loader2 } from 'lucide-react';
-import { REVIEW_TYPES, TYPE_ORDER, FRAMEWORKS, CHOOSER, chooseType, TITLE_TAIL, parseTitle } from '@/lib/reviewGuide/types.js';
+import { REVIEW_TYPES, TYPE_ORDER, FRAMEWORKS, CHOOSER, chooseType, TITLE_TAIL, parseTitle, METHODS, methodOf } from '@/lib/reviewGuide/types.js';
 import { checkQuestion, suggestCriteria, checkCriteria, makePlan, teamTip } from '@/lib/reviewGuide/checks.js';
 import { spellCheck } from '@/lib/reviewGuide/search.js';
 import { Feedback, Explain, Example, Unsure, Field, Seg, CopyBox, ListEditor } from './ui.jsx';
@@ -53,13 +53,25 @@ export function StepProject({ st, set }) {
         <button type="button" className="rg-mini" aria-expanded={unsure} onClick={() => setUnsure(!unsure)}>ما بعرف شو نوعه</button>
       </div>
       {unsure && <TypeHelper st={st} set={set} pick={pick} />}
+      {T && (() => {
+        const MO = methodOf(st);
+        return (
+          <div className="rg-field">
+            <span className="rg-field-l">شو المنهجية؟</span>
+            {MO.list.length > 1
+              ? <Seg label="المنهجية" options={MO.list.map((id) => [id, METHODS[id].name + (id === MO.list[0] ? ' (افتراضي)' : '')])} value={MO.id} onChange={(v) => set({ method: v })} />
+              : <div className="rg-note">{MO.ar}</div>}
+            <span className="rg-field-h">{MO.id === 'jbi' ? 'الكلية بتتبع JBI — غيّرها بس إذا المشرف طلب غيرها.' : `${MO.ar}: بتتغيّر معها أدوات تقييم الجودة وطريقة التحليل وفقرة الـ Methods.`}</span>
+          </div>
+        );
+      })()}
       {T && (
-        <Fold title={`عن ${T.ar}`} sub={`${T.method ? 'JBI · ' : ''}${T.guide}`}>
+        <Fold title={`عن ${T.ar}`} sub={`${methodOf(st).M.name} · ${T.guide}`}>
           <div className="rg-facts">
             <div><span>شو هو؟</span><b className="w">{T.what}</b></div>
-            <div><span>المنهجية</span><b className="w">{T.methodAr}</b></div>
+            <div><span>المنهجية</span><b className="w">{methodOf(st).ar}</b></div>
             <div><span>التقرير حسب</span><b dir="ltr">{T.guide}</b></div>
-            <div><span>تقييم الجودة</span><b>{{ required: 'مطلوب (قوائم JBI)', optional: 'اختياري', none: 'مش مطلوب' }[T.appraisal]}</b></div>
+            <div><span>تقييم الجودة</span><b>{{ required: methodOf(st).id === 'jbi' ? 'مطلوب (قوائم JBI)' : 'مطلوب', optional: 'اختياري', none: 'مش مطلوب' }[methodOf(st).appraisal]}</b></div>
             <div><span>المدة التقريبية</span><b>{T.months} شهور</b></div>
           </div>
         </Fold>
@@ -209,12 +221,10 @@ export function StepCriteria({ st, set }) {
       <Field id="rg-why" label="ليش هاي السنين؟" value={crit.why} onChange={(x) => setCrit({ why: x })} placeholder="e.g. since the first approval of the drug class in 2013" />
       <Feedback items={fb} />
 
-      <Fold title="البروتوكول" sub={T.method ? 'قالب JBI' : 'خطة مكتوبة'}>
+      <Fold title="البروتوكول" sub={methodOf(st).M.name}>
       
       <Explain>البروتوكول خطة مكتوبة قبل البحث: الخلفية، السؤال، المعايير، استراتيجية البحث، وطريقة الاستخراج والتحليل. بيثبت إنكم ما غيّرتوا الخطة على قد النتائج.</Explain>
-      {T.method
-        ? <div className="rg-note">المنهجية: <b>{T.methodAr}</b>. اكتبوا البروتوكول حسب قالب JBI لنوعكم — كل اللي عبّيتوه بالأداة لحد هون هو قلب البروتوكول.</div>
-        : <div className="rg-note">نوعك ما إله بروتوكول رسمي، بس خطة قصيرة مكتوبة ومشاركتها مع المشرف بتوفّر عليك تعديلات بعدين.</div>}
+      <div className="rg-note">المنهجية: <b>{methodOf(st).ar}</b>. البروتوكول: {methodOf(st).protocol}. كل اللي عبّيتوه بالأداة لحد هون هو قلب البروتوكول.</div>
       {T.reg && (
         <>
           <div className="rg-note">{T.regOptional
