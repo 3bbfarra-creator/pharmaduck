@@ -12,6 +12,8 @@ import { StepSearch, StepScreen } from './reviewGuide/stepsB.jsx';
 import { StepAppraise, StepSynth, StepWrite } from './reviewGuide/stepsC.jsx';
 import { MapView, GroupView } from './reviewGuide/home.jsx';
 import { PartCtx } from './reviewGuide/ui.jsx';
+import { useGroupSync, LOCAL } from '@/lib/reviewGuide/group.js';
+import { useAccount } from '@/lib/account';
 
 /* «مساعد مشروع التخرج» (2026-12-03, owner's request): graduation projects here are reviews (systematic, scoping and
    the like), so this walks a student through one, step by step, even one who does not know where to start. Each step:
@@ -56,6 +58,11 @@ export default function ReviewGuidePage() {
   const [reset, setReset] = useState(false);
   const [titles, setTitles] = useState([]);
   const top = useRef(null);
+  const acct = useAccount();
+  const sync = useGroupSync(st, setSt, !!acct);
+  // a link from the group: /grad-project?join=CODE opens the group tab with the code filled in
+  const [joinCode] = useState(() => { try { return (new URLSearchParams(window.location.search).get('join') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12); } catch (e) { return ''; } });
+  useEffect(() => { if (joinCode && !sync.linked) setSt((o) => ({ ...o, view: 'group' })); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // saved a moment after each change
   useEffect(() => {
     const t = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* storage full or blocked */ } }, 300);
@@ -102,16 +109,17 @@ export default function ReviewGuidePage() {
         {view === 'map' && (
           <>
             {st.justDone && <div className="rg-toast" role="status"><b>✓</b> خلصت «{(STEPS.find((x) => x.id === st.justDone) || {}).t}» <button type="button" aria-label="سكّر" onClick={() => set({ justDone: null })}><X size={15} aria-hidden="true" /></button></div>}
-            <MapView st={st} set={set} steps={STEPS} open={open} openGroup={() => show('group')} />
+            <MapView st={st} set={set} steps={STEPS} open={open} openGroup={() => show('group')} sync={sync} />
             <div className="rg-foot">
               {!reset
                 ? <button type="button" className="rg-mini" onClick={() => setReset(true)}><RotateCcw size={14} aria-hidden="true" /> ابدأ مشروع جديد</button>
-                : <span className="rg-confirm">رح يمسح كل شغلك على هاد الجهاز. متأكد؟ <button type="button" className="rg-mini bad" onClick={() => { set(EMPTY, true); setReset(false); }}>آه امسح</button><button type="button" className="rg-mini" onClick={() => setReset(false)}>لأ</button></span>}
+                : <span className="rg-confirm">{sync.group ? 'رح يمسح المشروع عند كل المجموعة! متأكد؟' : 'رح يمسح كل شغلك على هاد الجهاز. متأكد؟'} <button type="button" className="rg-mini bad" onClick={() => { set(EMPTY, true); setReset(false); }}>آه امسح</button><button type="button" className="rg-mini" onClick={() => setReset(false)}>لأ</button></span>}
             </div>
           </>
         )}
 
-        {view === 'group' && <GroupView st={st} set={set} steps={STEPS} open={open} />}
+        {view === 'group' && <GroupView st={st} set={set} steps={STEPS} open={open} sync={sync} acct={acct} joinCode={sync.linked ? '' : joinCode}
+          replace={(data) => setSt((o) => { const keep = {}; LOCAL.forEach((k) => { keep[k] = o[k]; }); return { ...EMPTY, ...data, ...keep, view: 'group' }; })} />}
 
         {view === 'step' && (
           <div className="rg-stepv">
@@ -507,4 +515,26 @@ html.pd-light .rg .rg-st.s1{background:#fef3c7;color:#92400e}
 html.pd-light .rg .rg-st.s2{background:#d1fae5;color:#065f46}
 html.pd-light .rg .rg-stage button{background:rgba(11,42,28,.06)}
 html.pd-light .rg .rg-live{background:#ecfdf5}
+
+.rg .rg-synced{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#6ee7b7;text-align:right;min-height:28px}
+.rg .rg-synced i,.rg .rg-dot{flex:none;width:8px;height:8px;border-radius:50%;background:#34d399}
+.rg .rg-synced i.offline,.rg .rg-dot.offline{background:#fbbf24}.rg .rg-synced i.syncing,.rg .rg-dot.syncing{background:#60a5fa}
+.rg .rg-share{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:18px;border:1px solid rgba(52,211,153,.35);background:rgba(52,211,153,.06);font-size:14px;line-height:1.7}
+.rg .rg-share>b{font-size:16px}
+.rg .rg-share small{font-size:12.5px;opacity:.7}
+.rg .rg-share-top{display:flex;align-items:center;gap:8px;font-size:13px}
+.rg .rg-share-top>span:nth-child(2){flex:1}
+.rg .rg-ic{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,255,255,.16);color:inherit}
+.rg .rg-code{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px;border-radius:14px;background:rgba(0,0,0,.25)}
+.rg .rg-code span{font-size:12px;opacity:.65}.rg .rg-code b{font-size:26px;letter-spacing:.18em;font-family:ui-monospace,monospace;color:#6ee7b7}
+.rg .rg-joined{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:13px}
+.rg .rg-joined span{display:inline-flex;align-items:center;gap:5px}
+.rg .rg-share-2{display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+.rg .rg-or{font-size:12.5px;opacity:.6;text-align:center}
+.rg .rg-join{display:flex;gap:8px}
+.rg .rg-join input{flex:1;text-transform:uppercase;letter-spacing:.12em;font-family:ui-monospace,monospace}
+html.pd-light .rg .rg-synced{color:#047857}
+html.pd-light .rg .rg-share{background:#f0fdf4;border-color:#86efac}
+html.pd-light .rg .rg-code{background:#fff}html.pd-light .rg .rg-code b{color:#047857}
+html.pd-light .rg .rg-ic{border-color:rgba(11,42,28,.18)}
 `;

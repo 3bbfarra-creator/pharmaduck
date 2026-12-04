@@ -143,3 +143,21 @@ CREATE TABLE IF NOT EXISTS push_job (
   failed  INTEGER NOT NULL DEFAULT 0,
   done    INTEGER NOT NULL DEFAULT 0
 );
+
+-- (2026-12-04) «مشروع المجموعة»: the graduation-project helper shared by a group (src/group.js)
+CREATE TABLE IF NOT EXISTS rg_group (
+  id     TEXT PRIMARY KEY,
+  code   TEXT NOT NULL UNIQUE,
+  owner  TEXT NOT NULL,
+  data   TEXT NOT NULL,
+  ver    INTEGER NOT NULL DEFAULT 1,
+  at     INTEGER NOT NULL,
+  by     TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS rg_member (
+  grp     TEXT NOT NULL,
+  account TEXT NOT NULL,
+  joined  INTEGER NOT NULL,
+  PRIMARY KEY (grp, account)
+);
+CREATE INDEX IF NOT EXISTS rg_member_account ON rg_member (account);

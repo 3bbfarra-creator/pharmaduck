@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Helmet } from 'react-helmet';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Star } from 'lucide-react';
 import { useLanguage } from '@/hooks/useLanguage.jsx';
 import AccountPanel from '@/components/AccountPanel';
@@ -55,6 +55,13 @@ export default function AccountPage() {
   const en = language === 'en';
   const acct = useAccount();
   const navigate = useNavigate();
+  // sent here to sign in from another page (the graduation-project group, 2026-12-04): back there once signed in
+  const back = (useLocation().state || {}).back;
+  const wasIn = React.useRef(!!acct);
+  React.useEffect(() => {
+    if (acct && !wasIn.current && typeof back === 'string' && back.startsWith('/')) navigate(back, { replace: true });
+    wasIn.current = !!acct;
+  }, [acct]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <>
       <Helmet><title>{(en ? 'My account' : 'حسابي') + ' | PharmaDuck'}</title></Helmet>

@@ -3,13 +3,15 @@
    supervisor when there is one, and the road of the 8 steps. The group board splits the work between the 4–6 students;
    for now it is kept on this device (sharing it between the group's devices comes with accounts). */
 import React, { useState } from 'react';
-import { Check, ArrowLeft, Download, Copy, Users } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Check, ArrowLeft, Download, Copy, Users, Share2, Loader2, LogOut, RefreshCw, CloudOff } from 'lucide-react';
 import { REVIEW_TYPES, FRAMEWORKS, methodOf, parseTitle } from '@/lib/reviewGuide/types.js';
 import { prismaMath } from '@/lib/reviewGuide/checks.js';
 import { teamRoles, sections, SYNTHESIS } from '@/lib/reviewGuide/writing.js';
 import { downloadText } from '@/lib/reviewGuide/prisma.js';
 import { projectFile } from './stepsC.jsx';
 import { Av, Seg } from './ui.jsx';
+import { createGroup, joinGroup, leaveGroup, inviteUrl, groupsAvailable } from '@/lib/reviewGuide/group.js';
 
 const NEXT = {
   project: 'اكتب عنوانك واختار نوعه — دقيقتين.',
@@ -56,7 +58,7 @@ function supervisorAsks(st, steps) {
   return out.filter((x) => !(st.supDone || {})[x.id]);
 }
 
-export function MapView({ st, set, steps, open, openGroup }) {
+export function MapView({ st, set, steps, open, openGroup, sync }) {
   const T = st.type && REVIEW_TYPES[st.type];
   const doneN = steps.filter((x) => x.done(st)).length;
   const TT = REVIEW_TYPES[st.type || 'sr'];
@@ -89,6 +91,7 @@ export function MapView({ st, set, steps, open, openGroup }) {
             <span>{days == null ? <><b>—</b><small>حط الموعد</small></> : days >= 0 ? <><b>{days}</b><small>يوم باقي</small></> : <><b>!</b><small>فات الموعد</small></>}</span>
           </button>
         </div>
+        {sync && sync.group && <button type="button" className="rg-synced" onClick={openGroup}><i className={sync.state} aria-hidden="true" />مشترك مع المجموعة{sync.group.by ? ` · آخر تعديل: ${sync.group.by} ${ago(sync.group.at)}` : ''}</button>}
         <div className="rg-proj-foot">
           <span>{doneN} من {steps.length} خطوات</span>
           {members.length > 1 && (
@@ -175,7 +178,7 @@ const CHECKS = {
   synth: ['كل نتيجة مربوطة بدراساتها', 'الجداول جاهزة للـ Results', 'في جواب واضح على السؤال'],
   write: ['كل الأقسام مكتوبة', 'واحد قرا الكل ووحّد الأسلوب', 'المراجع بنفس النمط']
 };
-export function GroupView({ st, set, steps, open }) {
+export function GroupView({ st, set, steps, open, sync, acct, joinCode, replace }) {
   const members = membersOf(st);
   const [stage, setStage] = useState(Math.min(st.step || 0, steps.length - 1));
   const setM = (i, p) => set({ members: members.map((x, j) => (j === i ? { ...x, ...p } : x)) });
@@ -189,6 +192,7 @@ export function GroupView({ st, set, steps, open }) {
         <h2>مجموعتنا</h2>
         <span>{T ? T.ar : 'مراجعة'}{members.length ? ` · ${members.length} ${members.length > 2 ? 'طلاب' : 'طالب'}` : ''}</span>
       </div>
+      <GroupShare st={st} sync={sync} acct={acct} joinCode={joinCode} replace={replace} />
       {members.length < 2 ? (
         <div className="rg-part">
           <div className="rg-lead">شغّالين كمجموعة؟ اختار عددكم والأداة بتوزّع الشغل بينكم.</div>
@@ -213,6 +217,14 @@ export function GroupView({ st, set, steps, open }) {
               </div>
             ))}
           </div>
+          {(() => {
+            // students who joined the shared project but are not on the board yet
+            const have = members.map((x) => String(x.name || '').trim());
+            const missing = ((sync && sync.group && sync.group.members) || []).filter((n) => !have.includes(n));
+            const free = members.map((x, i) => (String(x.name || '').trim() ? -1 : i)).filter((i) => i >= 0);
+            if (!missing.length || !free.length) return null;
+            return <button type="button" className="rg-mini" onClick={() => set({ members: members.map((x, i) => (free.indexOf(i) >= 0 && free.indexOf(i) < missing.length ? { ...x, name: missing[free.indexOf(i)] } : x)) })}>حط أسماء اللي انضموا ({missing.length})</button>;
+          })()}
           {roles && <button type="button" className="rg-mini" onClick={() => set({ members: members.map((x, i) => (roles[i] ? { ...x, role: `${roles[i][0]} — ${roles[i][1]}`, step: x.step == null ? ROLE_STEP[i] : x.step } : x)) })}><Users size={14} aria-hidden="true" /> اقترح توزيع الأدوار</button>}
         </>
       )}
@@ -227,7 +239,87 @@ export function GroupView({ st, set, steps, open }) {
         ))}
       </div>
       <button type="button" className="rg-mini" onClick={() => open(stage)}>افتح «{steps[stage].t}» <ArrowLeft size={14} aria-hidden="true" /></button>
-      <div className="rg-dim">اللوحة محفوظة على هاد الجهاز. مشاركتها مع كل المجموعة جاية قريباً.</div>
+      {!(sync && sync.group) && <div className="rg-dim">اللوحة محفوظة على هاد الجهاز لحد ما تشاركوا المشروع.</div>}
+    </div>
+  );
+}
+
+/* «قبل قديش»: minutes, hours or days */
+export function ago(t) {
+  if (!t) return '';
+  const m = Math.round((Date.now() - t) / 60000);
+  if (m < 1) return 'هلأ';
+  if (m < 60) return `قبل ${m} د`;
+  const h = Math.round(m / 60);
+  if (h < 24) return `قبل ${h} س`;
+  return `قبل ${Math.round(h / 24)} يوم`;
+}
+
+/* sharing the project: from an account, one student shares and gets a code; the others join with it */
+function GroupShare({ st, sync, acct, joinCode, replace }) {
+  const navigate = useNavigate();
+  const [code, setCode] = useState(joinCode || '');
+  const [busy, setBusy] = useState('');
+  const [err, setErr] = useState('');
+  const [copied, setCopied] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  if (!groupsAvailable) return null;
+  const g = sync && sync.group;
+  const mine = String(st.title || '').trim() || st.type;
+  const ERR = { code: 'الكود مش صحيح — تأكد منه من زميلك.', full: 'المجموعة مليانة (٨ طلاب).', slow: 'محاولات كتير — جرّب بعد شوي.', net: 'ما في نت — جرّب كمان مرة.', auth: 'لازم تدخل على حسابك أول.' };
+  const run = async (what, fn) => { setBusy(what); setErr(''); try { await fn(); } catch (e) { setErr(ERR[e.code] || 'صار خطأ — جرّب كمان مرة.'); } finally { setBusy(''); } };
+
+  if (!acct) {
+    return (
+      <div className="rg-share">
+        <b>اشتغلوا كلكم على نفس المشروع</b>
+        <span>كل واحد من جهازه، والتعديلات بتوصل للكل. بدها حساب على الموقع (مجاني).</span>
+        {joinCode && <span>وصلك كود المجموعة <b dir="ltr">{joinCode}</b> — ادخل على حسابك وارجع لهون.</span>}
+        <button type="button" className="rg-go" onClick={() => navigate('/account', { state: { back: `/grad-project${joinCode ? `?join=${joinCode}` : ''}` } })}>ادخل أو اعمل حساب</button>
+      </div>
+    );
+  }
+  if (g) {
+    const url = inviteUrl(g.code);
+    const share = async () => {
+      const text = `انضم لمشروع تخرجنا على PharmaDuck: ${url}\nالكود: ${g.code}`;
+      if (navigator.share) { try { await navigator.share({ title: 'مشروع التخرج', text }); return; } catch (e) { /* closed */ } }
+      try { await navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 1600); } catch (e) { /* no clipboard */ }
+    };
+    return (
+      <div className="rg-share on">
+        <div className="rg-share-top">
+          <span className={`rg-dot ${sync.state}`} aria-hidden="true" />
+          <span>{sync.state === 'offline' ? 'ما في اتصال — بتنحفظ التعديلات وبتوصل لما يرجع النت' : sync.state === 'syncing' ? 'بحدّث…' : `مشترك · ${g.by ? `آخر تعديل: ${g.by} ${ago(g.at)}` : 'كل التعديلات بتوصل للكل'}`}</span>
+          <button type="button" className="rg-ic" aria-label="حدّث هلأ" onClick={sync.refresh}>{sync.state === 'offline' ? <CloudOff size={16} aria-hidden="true" /> : <RefreshCw size={16} aria-hidden="true" />}</button>
+        </div>
+        <div className="rg-code"><span>كود المجموعة</span><b dir="ltr">{g.code}</b></div>
+        <div className="rg-btns">
+          <button type="button" className="rg-go" onClick={share}>{copied ? <Check size={16} aria-hidden="true" /> : <Share2 size={16} aria-hidden="true" />} {copied ? 'انتسخ' : 'ابعت الرابط للمجموعة'}</button>
+          <a className="rg-ghost" href={`https://wa.me/?text=${encodeURIComponent(`انضم لمشروع تخرجنا على PharmaDuck: ${url}`)}`} target="_blank" rel="noreferrer">واتساب</a>
+        </div>
+        <div className="rg-joined">انضموا ({(g.members || []).length}): {(g.members || []).map((n, i) => <span key={i}><Av i={i} name={n} size={22} />{n}</span>)}</div>
+        {!leaving
+          ? <button type="button" className="rg-mini" onClick={() => setLeaving(true)}><LogOut size={14} aria-hidden="true" /> اطلع من المجموعة</button>
+          : <span className="rg-confirm">المشروع بيضل عندك على هالجهاز، بس تعديلاتك ما بتوصلهم. متأكد؟ <button type="button" className="rg-mini bad" onClick={async () => { await leaveGroup(); sync.unlink(); setLeaving(false); }}>آه</button><button type="button" className="rg-mini" onClick={() => setLeaving(false)}>لأ</button></span>}
+      </div>
+    );
+  }
+  return (
+    <div className="rg-share">
+      <b>اشتغلوا كلكم على نفس المشروع</b>
+      <span>واحد بيشارك المشروع وبيبعت الكود، والباقي بينضموا فيه. كل التعديلات بتوصل للكل.</span>
+      <div className="rg-share-2">
+        <button type="button" className="rg-go" disabled={!!busy || !mine} onClick={() => run('create', async () => { const r = await createGroup(st); sync.linkTo({ id: r.id, code: r.code, ver: r.ver, members: r.members, by: r.by, at: r.at }); })}>{busy === 'create' ? <Loader2 size={16} className="rg-spin" aria-hidden="true" /> : <Share2 size={16} aria-hidden="true" />} شارك مشروعي</button>
+        {!mine && <small>اكتب عنوان بحثك أول (بخطوة «بحثك»).</small>}
+      </div>
+      <div className="rg-or">أو انضم لمشروع زميلك</div>
+      <form className="rg-join" onSubmit={(e) => { e.preventDefault(); if (code.trim()) run('join', async () => { const r = await joinGroup(code); replace(r.data); sync.linkTo({ id: r.id, code: r.code, ver: r.ver, members: r.members, by: r.by, at: r.at }); }); }}>
+        <input dir="ltr" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="كود المجموعة" aria-label="كود المجموعة" maxLength={12} />
+        <button type="submit" className="rg-go" disabled={!!busy || !code.trim()}>{busy === 'join' ? <Loader2 size={16} className="rg-spin" aria-hidden="true" /> : null} انضم</button>
+      </form>
+      {mine && <small className="rg-dim">لما تنضم، مشروع المجموعة بيحل محل اللي على هالجهاز.</small>}
+      {err && <div className="rg-status warn">{err}</div>}
     </div>
   );
 }
