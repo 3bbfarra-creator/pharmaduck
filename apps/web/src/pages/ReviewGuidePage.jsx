@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Helmet } from 'react-helmet';
-import { GraduationCap, ArrowLeft, ArrowRight, RotateCcw, CircleHelp, X, Send, FileText, Download, MoreHorizontal, Check, Copy, Loader2 } from 'lucide-react';
+import { GraduationCap, ArrowLeft, ArrowRight, RotateCcw, CircleHelp, X, Send, FileText, Download, MoreHorizontal, Check, Copy, Loader2, FileCheck } from 'lucide-react';
 import { ThemeToggle } from './HomePage.jsx';
 import { REVIEW_TYPES, FRAMEWORKS, methodOf, isExp } from '@/lib/reviewGuide/types.js';
 import { prismaMath } from '@/lib/reviewGuide/checks.js';
@@ -10,7 +10,7 @@ import { helperCtx, startersFor, answerOf, askHelper, screenIds, supervisorMsg, 
 import { TOOLS } from '@/lib/reviewGuide/appraisal.js';
 import { StepProject, StepQuestion, StepCriteria } from './reviewGuide/stepsA.jsx';
 import { StepSearch, StepScreen } from './reviewGuide/stepsB.jsx';
-import { StepAppraise, StepSynth, StepWrite, projectFile } from './reviewGuide/stepsC.jsx';
+import { StepAppraise, StepSynth, StepWrite, projectFile, PrecheckBox } from './reviewGuide/stepsC.jsx';
 import { MapView, FileView, STAGES } from './reviewGuide/home.jsx';
 import { downloadDocx } from '@/lib/reviewGuide/docx.js';
 import { PartCtx } from './reviewGuide/ui.jsx';
@@ -63,7 +63,7 @@ export default function ReviewGuidePage() {
   const STEPS = useMemo(() => ALL_STEPS.map((x) => (exp && x.tx ? { ...x, t: x.tx } : x)), [exp]);
   const i = Math.min(Math.max(0, st.step || 0), STEPS.length - 1);
   const S = STEPS[i];
-  const view = ['step', 'file'].includes(st.view) ? st.view : 'map';
+  const view = ['step', 'file', 'check'].includes(st.view) ? st.view : 'map';
   const [menu, setMenu] = useState(false);
   const part = Math.max(0, st.part || 0);
   const up = () => requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'smooth' }));
@@ -131,17 +131,26 @@ export default function ReviewGuidePage() {
           <>
             {st.justDone && <div className="rg-toast" role="status"><b>✓</b> خلصت «{(STEPS.find((x) => x.id === st.justDone) || {}).t}» <button type="button" aria-label="سكّر" onClick={() => set({ justDone: null })}><X size={15} aria-hidden="true" /></button></div>}
             <MapView st={st} set={set} steps={STEPS} open={open} openFile={() => show('file')} fresh={fresh} />
+            {/* 2026-12-05 (owner): the check is for everyone, even a project written without the steps */}
+            <button type="button" className="rg-chk-cta" onClick={() => show('check')}><FileCheck size={18} aria-hidden="true" /> مخلص البحث؟ هات خليني أفحصه</button>
           </>
         )}
 
-        {view === 'file' && (
+        {(view === 'file' || view === 'check') && (
           <div className="rg-tb">
             <button type="button" className="rg-tb-b" onClick={() => show('map')}><ArrowRight size={18} aria-hidden="true" /> الخريطة</button>
-            <b>ملف المشروع</b>
+            <b>{view === 'check' ? 'فحص قبل التسليم' : 'ملف المشروع'}</b>
             <button type="button" className="rg-ic" aria-label="عندك سؤال؟" aria-expanded={ask} onClick={() => setAsk(!ask)}><CircleHelp size={20} aria-hidden="true" /></button>
           </div>
         )}
         {view === 'file' && <FileView st={st} steps={STEPS} open={open} />}
+        {view === 'check' && (
+          <div className="rg-part">
+            <h2 className="rg-part-q">هات مشروعك</h2>
+            <div className="rg-lead">اختار ملف المشروع (Word)، وبفحصه من الأغلاط اللي لقيناها بمشاريع تخرج سابقة بالكلية. الملف ما بيطلع من جهازك.</div>
+            <PrecheckBox st={st} />
+          </div>
+        )}
 
         {view === 'step' && (
           <div className="rg-stepv">
@@ -168,8 +177,8 @@ export default function ReviewGuidePage() {
       </div>
 
       {/* «عندك سؤال؟» floats over the page (portal to <body>, so the page's layout does not clip it) */}
-      {ask && createPortal(<div className="pd rg rg-portal" dir="rtl"><Helper st={st} step={view === 'step' ? S.id : 'map'} stepTitle={view === 'step' ? S.t : view === 'file' ? 'ملف المشروع' : 'الخريطة'}
-        partTitle={view === 'step' ? titles[part] : ''} onGo={goTo} onClose={() => setAsk(false)} /></div>, document.body)}
+      {ask && createPortal(<div className="pd rg rg-portal" dir="rtl"><Helper st={st} step={view === 'step' ? S.id : view === 'check' ? 'write' : 'map'} stepTitle={view === 'step' ? S.t : view === 'file' ? 'ملف المشروع' : view === 'check' ? 'فحص قبل التسليم' : 'الخريطة'}
+        partTitle={view === 'step' ? titles[part] : view === 'check' ? 'فحص قبل التسليم' : ''} onGo={goTo} onClose={() => setAsk(false)} /></div>, document.body)}
     </section>
   );
 }
@@ -400,6 +409,8 @@ html.pd-light .rg .rg-fold{border-color:rgba(11,42,28,.14);background:#fff}
 .rg .rg-faq button{width:100%;text-align:start;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.05);color:inherit;font-size:13.5px;font-weight:600}
 .rg .rg-faq p{margin:6px 4px 4px;font-size:13.5px;line-height:1.8}
 .rg .rg-faq-a{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding-bottom:4px}
+.rg .rg-chk-cta{align-self:center;display:inline-flex;align-items:center;gap:8px;margin:18px auto 0;min-height:48px;padding:12px 20px;border-radius:999px;border:1.5px dashed rgba(52,211,153,.55);color:#6ee7b7;font-weight:700;font-size:15px;background:rgba(52,211,153,.06)}
+html.pd-light .rg .rg-chk-cta{color:#047857;border-color:#34d399;background:#F0FDF4}
 .rg .rg-helper-more{align-self:flex-start;font-size:13px;color:#6ee7b7;padding:2px 0}
 .rg .rg-helper-no{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px;border-radius:14px;background:rgba(255,255,255,.04)}
 .rg .rg-helper-no .rg-dim{flex-basis:100%}

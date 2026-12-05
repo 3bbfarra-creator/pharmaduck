@@ -194,18 +194,6 @@ export function StepWrite({ st, set }) {
   const [q, setQ] = useState(null);
   const [show, setShow] = useState(false);
   const doneN = list.filter((x) => done[x.h]).length;
-  // «فحص قبل التسليم»: the project's Word file, read on this device only (precheck.js)
-  const [chk, setChk] = useState(null);
-  const runCheck = (file) => {
-    if (!file) return;
-    setChk({ busy: true, name: file.name });
-    const r = new FileReader();
-    r.onload = () => {
-      try { setChk({ name: file.name, ...precheck(r.result, st) }); } catch (e) { setChk({ name: file.name, err: true }); }
-    };
-    r.onerror = () => setChk({ name: file.name, err: true });
-    r.readAsArrayBuffer(file);
-  };
   const restore = (file) => {
     const r = new FileReader();
     r.onload = () => { try { const j = JSON.parse(r.result); if (j && j.v === 1) set(j, true); } catch (e) { /* not our file */ } };
@@ -247,18 +235,7 @@ export function StepWrite({ st, set }) {
         </div>
       </Part>
       <Part q="فحص قبل التسليم" lead="اختاروا ملف المشروع (Word)، والأداة بتفحصه من الأغلاط اللي لقيناها بمشاريع الكلية السابقة. الملف ما بيطلع من جهازكم.">
-        <div className="rg-btns">
-          <label className="rg-go rg-file"><FileCheck size={16} aria-hidden="true" /> {chk && !chk.busy ? 'افحص ملف تاني' : 'اختار ملف Word (.docx)'}<input type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={(e) => { runCheck(e.target.files[0]); e.target.value = ''; }} /></label>
-        </div>
-        {chk && chk.busy && <div className="rg-dim">بقرا الملف…</div>}
-        {chk && chk.err && <Feedback items={[{ lv: 'bad', t: `«${chk.name}» مش ملف Word (.docx). إذا عندكم PDF أو .doc، افتحوه بـ Word واحفظوه .docx.` }]} />}
-        {chk && chk.items && (
-          <>
-            <div className="rg-calc">«{chk.name}»: <b>{chk.stats.words.toLocaleString('en')}</b> كلمة · <b>{chk.stats.refs}</b> مرجع</div>
-            <Feedback items={chk.items} />
-          </>
-        )}
-        {!chk && <Unsure label="شو بيفحص؟"><ul><li>نفس الـ DOI لأكثر من مرجع، وروابط Google بدل مراجع</li><li>توثيق مخلوط (أرقام واسم وسنة)، ومراجع ما انذكرت بالنص</li><li>أقسام أو جداول من مشروع تاني</li><li>خاتمة بتحكي عن نتائج وما في Results</li><li>«significant» بدون p-value، و«will be» بالـ Methods</li><li>أرقام عناوين مكررة، وإقرار أو ملخص عربي ناقص</li></ul></Unsure>}
+        <PrecheckBox st={st} />
       </Part>
       <Part q="التحضير للمناقشة" lead="الأداة بتسألك سؤال متل اللجنة. جاوب بصوت عالي قبل ما تشوف التلميح.">
         <div className="rg-btns">
@@ -281,6 +258,39 @@ export function StepWrite({ st, set }) {
         <div className="rg-dim">شغلكم محفوظ على هاد الجهاز بس — النسخة الاحتياطية بتنقله لجهاز تاني.</div>
       </Part>
     </Parts>
+  );
+}
+
+
+/* «فحص قبل التسليم»: the project's Word file, read on this device only (precheck.js). Used in the writing step and,
+   for anyone who did not use the steps, from the map's «مخلص البحث؟» (2026-12-05, owner). */
+export function PrecheckBox({ st }) {
+  const [chk, setChk] = useState(null);
+  const runCheck = (file) => {
+    if (!file) return;
+    setChk({ busy: true, name: file.name });
+    const r = new FileReader();
+    r.onload = () => {
+      try { setChk({ name: file.name, ...precheck(r.result, st) }); } catch (e) { setChk({ name: file.name, err: true }); }
+    };
+    r.onerror = () => setChk({ name: file.name, err: true });
+    r.readAsArrayBuffer(file);
+  };
+  return (
+    <>
+      <div className="rg-btns">
+        <label className="rg-go rg-file"><FileCheck size={16} aria-hidden="true" /> {chk && !chk.busy ? 'افحص ملف تاني' : 'اختار ملف Word (.docx)'}<input type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={(e) => { runCheck(e.target.files[0]); e.target.value = ''; }} /></label>
+      </div>
+      {chk && chk.busy && <div className="rg-dim">بقرا الملف…</div>}
+      {chk && chk.err && <Feedback items={[{ lv: 'bad', t: `«${chk.name}» مش ملف Word (.docx). إذا عندكم PDF أو .doc، افتحوه بـ Word واحفظوه .docx.` }]} />}
+      {chk && chk.items && (
+        <>
+          <div className="rg-calc">«{chk.name}»: <b>{chk.stats.words.toLocaleString('en')}</b> كلمة · <b>{chk.stats.refs}</b> مرجع</div>
+          <Feedback items={chk.items} />
+        </>
+      )}
+      {!chk && <Unsure label="شو بيفحص؟"><ul><li>نفس الـ DOI لأكثر من مرجع، وروابط Google بدل مراجع</li><li>توثيق مخلوط (أرقام واسم وسنة)، ومراجع ما انذكرت بالنص</li><li>أقسام أو جداول من مشروع تاني</li><li>خاتمة بتحكي عن نتائج وما في Results</li><li>«significant» بدون p-value، و«will be» بالـ Methods</li><li>أرقام عناوين مكررة، وإقرار أو ملخص عربي ناقص</li></ul></Unsure>}
+    </>
   );
 }
 
