@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { Helmet } from 'react-helmet';
 import { useNavigate } from 'react-router-dom';
-import { motion, AnimatePresence, useScroll, useTransform } from 'framer-motion';
+import { m as motion, AnimatePresence, useScroll, useTransform } from 'framer-motion';   // m = motion without its features; LazyMotion in App.jsx loads them after the page shows
 import { Backpack, Crown, Mail, Trophy, AlertTriangle, CheckCircle, XCircle, MonitorPlay, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { inventoryService, TEXT_DATABASE, DIFFICULTY_TRANSLATION, getCollectionStats } from '@/services/inventoryService.js';

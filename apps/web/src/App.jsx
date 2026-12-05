@@ -8,7 +8,7 @@ import ScrollToTop from './components/ScrollToTop.jsx';
 import HomePage, { ThemeToggle } from './pages/HomePage.jsx';
 import Header from './components/Header.jsx';
 import { initGlassTabs } from './lib/glassTabs.js';
-import { MotionConfig } from 'framer-motion';
+import { LazyMotion, MotionConfig } from 'framer-motion';
 import { isLowPower, subscribeLowPower } from './lib/power.js';
 import { startLeaderboardSync } from './lib/leaderboard.js';
 import { PdAmbient, Words } from './components/PdUi.jsx';
@@ -19,6 +19,8 @@ import { Loader2 } from 'lucide-react';
 import { useOnline } from './lib/utils';
 import { isFresh } from '@/lib/fresh';
 import { lineIcon } from '@/lib/lineIcons';   // emoji -> thin line icons (2026-12-01)   // «جديد» badges: 2 days after `added`
+// framer-motion's features load after the first paint (LazyMotion in PowerMotion below)
+const loadMotion = () => import('./lib/motionFeatures.js').then((r) => r.default);
 // Lazy load the game to optimize initial bundle size (isolated, loaded only when opened)
 const MegaDuckPharmaPage = React.lazy(() => import('./pages/game/MegaDuckPharmaPage.jsx'));
 // pages most visits never open load only when opened (2026-11-17: smaller first download)
@@ -1410,7 +1412,7 @@ const ShareLink = () => { const { share } = useParams(); return <Navigate to={is
 // low power (src/lib/power.js): framer-motion skips its movement and only fades
 const PowerMotion = ({ children }) => {
   const low = React.useSyncExternalStore(subscribeLowPower, isLowPower, () => false);
-  return <MotionConfig reducedMotion={low ? 'always' : 'never'}>{children}</MotionConfig>;
+  return <LazyMotion features={loadMotion}><MotionConfig reducedMotion={low ? 'always' : 'never'}>{children}</MotionConfig></LazyMotion>;
 };
 
 function App() {

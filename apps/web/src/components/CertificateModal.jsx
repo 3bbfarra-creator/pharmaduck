@@ -1,5 +1,5 @@
 import React from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { m as motion, AnimatePresence } from 'framer-motion';   // m = motion without its features; LazyMotion in App.jsx loads them after the page shows
 import { Award, X, Sparkles } from 'lucide-react';
 
 const CertificateModal = ({ isOpen, onClose, onCollect, isCollected }) => {

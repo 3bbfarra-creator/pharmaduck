@@ -326,10 +326,10 @@ function AccountBody({ open, onClose, extra }) {
 }
 
 // «which progress do you keep?» — opened by src/lib/account.js
-export function AccountChooser() {
+export function AccountChooser({ initial = null }) {
   const { language } = useLanguage();
   const t = TX[language === 'en' ? 'en' : 'ar'];
-  const [ask, setAsk] = useState(null);
+  const [ask, setAsk] = useState(initial);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     const on = (e) => { setAsk(e.detail); setBusy(false); };

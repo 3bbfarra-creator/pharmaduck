@@ -1,6 +1,6 @@
 import React, { useMemo, useState, useEffect } from 'react';
 import { isNewFile, useNewFiles } from '@/lib/newFiles';
-import { motion } from 'framer-motion';
+import { m as motion } from 'framer-motion';   // m = motion without its features; LazyMotion in App.jsx loads them after the page shows
 import { Download, Eye, Link as LinkIcon, Star } from 'lucide-react';
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';

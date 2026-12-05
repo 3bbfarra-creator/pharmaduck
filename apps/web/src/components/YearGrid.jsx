@@ -1,5 +1,5 @@
 import React from 'react';
-import { motion } from 'framer-motion';
+import { m as motion } from 'framer-motion';   // m = motion without its features; LazyMotion in App.jsx loads them after the page shows
 import { getCustomIcon } from '@/utils/iconMatcher';
 import { useLocalStats } from '@/hooks/useLocalStats';
 

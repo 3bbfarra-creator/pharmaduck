@@ -1,4 +1,3 @@
-import { inflateSync } from 'fflate'; // old iPhones (iOS < 16.4) have no DecompressionStream
 
 /* «نقل تقدمي» helpers (2026-11-20). The installed app and the browser keep separate saves on many phones (always on
    iPhone), so the progress of every game on this device (localStorage, never sign-in data or site caches) is packed
@@ -37,7 +36,7 @@ export async function decode(code) {
   const m = /^PD([01])\.([A-Za-z0-9_-]+)$/.exec(c);
   if (!m) throw new Error('bad');
   let bytes = unb64(m[2]);
-  if (m[1] === '1') bytes = typeof DecompressionStream !== 'undefined' ? await pipe(bytes, DecompressionStream) : inflateSync(bytes);   // same raw deflate, opened by fflate on old iPhones
+  if (m[1] === '1') bytes = typeof DecompressionStream !== 'undefined' ? await pipe(bytes, DecompressionStream) : (await import('fflate')).inflateSync(bytes);   // fflate loads only on old iPhones (iOS < 16.4)   // same raw deflate, opened by fflate on old iPhones
   const o = JSON.parse(new TextDecoder().decode(bytes));
   if (!o || typeof o !== 'object' || Array.isArray(o)) throw new Error('bad');
   return o;

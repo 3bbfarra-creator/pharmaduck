@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { Suspense, useState, useEffect, useCallback, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useLanguage } from '@/hooks/useLanguage';
 import { useChickState } from '@/hooks/useChickState';
@@ -13,11 +13,23 @@ import { usePush, usePushNews, pushAvailable, openPushPanel } from '@/lib/push';
 import PushPanel from './PushPanel';
 import PushPrompt from './PushPrompt';
 import ProgressTransfer from './ProgressTransfer';
-import { AccountChooser } from './AccountPanel';
 import { photoUrl } from '@/lib/leaderboard';
 import { isFresh } from '@/lib/fresh';
 import { useAccount, startAccountSync, accountsShown } from '@/lib/account';
 import MegaDuckGate, { megaDuckOpen } from './MegaDuckGate';
+
+// the «which progress do you keep?» sheet is rare, so its code (the whole account panel) loads only when asked (2026-12-05)
+const AccountChooserLazy = React.lazy(() => import('./AccountPanel').then((m) => ({ default: m.AccountChooser })));
+function AccountChooser() {
+  const [first, setFirst] = useState(null);
+  useEffect(() => {
+    if (first) return undefined;
+    const on = (e) => setFirst(e.detail);
+    window.addEventListener('pd:acct-choose', on);
+    return () => window.removeEventListener('pd:acct-choose', on);
+  }, [first]);
+  return first ? <Suspense fallback={null}><AccountChooserLazy initial={first} /></Suspense> : null;
+}
 
 /* Header (redesign 2026-11-18, approved prototype): a bar along the top with the logo, the main pages as pill
    links (desktop), «ثبّت التطبيق» when the browser can install it, and the menu button. It hides while
