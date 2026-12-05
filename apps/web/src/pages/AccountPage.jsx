@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { Star } from 'lucide-react';
+import { Star, ShieldCheck } from 'lucide-react';
 import { useLanguage } from '@/hooks/useLanguage.jsx';
 import AccountPanel from '@/components/AccountPanel';
-import { useAccount } from '@/lib/account';
+import { useAccount, adminPost } from '@/lib/account';
 import { fetchBoard } from '@/lib/leaderboard';
 import { FavoritesList, useFavCount } from '@/components/FileCard';
 
@@ -30,6 +30,29 @@ function Ranks({ en }) {
     <div className="ac-ranks" aria-label={en ? 'Leaderboard' : 'المتصدرين'}>
       {card('md', '🦆', 'Mega Duck', r && r.md, en ? 'points' : 'نقطة')}
       {card('tx', '💊', en ? 'Be a Pharmacist' : 'أن تكون صيدلياً', r && r.tx, en ? 'texts' : 'نص')}
+    </div>
+  );
+}
+
+// «لوحة الأدمن» (2026-12-05): a row for the owner only, after the worker says this session is the admin's
+function AdminLink() {
+  const acct = useAccount();
+  const [on, setOn] = useState(() => { try { return sessionStorage.getItem('pd_admin') === (acct && acct.name); } catch { return false; } });
+  useEffect(() => {
+    if (!acct) return undefined;
+    let live = true;
+    adminPost('me', {}).then(() => { if (live) { setOn(true); try { sessionStorage.setItem('pd_admin', acct.name); } catch { /* private mode */ } } })
+      .catch((e) => { if (live && e && e.status === 404) { setOn(false); try { sessionStorage.removeItem('pd_admin'); } catch { /* private mode */ } } });
+    return () => { live = false; };
+  }, [acct && acct.token]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!on) return null;
+  return (
+    <div className="ac-favs">
+      <Link to="/admin" className="ac-favs-btn" style={{ textDecoration: 'none' }}>
+        <span className="mm-ic" style={{ flex: 'none' }} aria-hidden="true"><ShieldCheck size={20} strokeWidth={2.1} /></span>
+        <span className="ac-favs-tx"><b>لوحة الأدمن</b><small>الأرقام، الأسئلة، الإشعارات، الطلاب</small></span>
+        <span className="ac-favs-ch" aria-hidden="true">‹</span>
+      </Link>
     </div>
   );
 }
@@ -65,7 +88,7 @@ export default function AccountPage() {
   return (
     <>
       <Helmet><title>{(en ? 'My account' : 'حسابي') + ' | PharmaDuck'}</title></Helmet>
-      <AccountPanel page onClose={() => navigate(-1)} extra={acct ? <><Ranks en={en} /><FavsDrop en={en} /></> : null} />
+      <AccountPanel page onClose={() => navigate(-1)} extra={acct ? <><Ranks en={en} /><FavsDrop en={en} /><AdminLink /></> : null} />
     </>
   );
 }

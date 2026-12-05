@@ -25,7 +25,8 @@ CREATE TABLE IF NOT EXISTS lb_players (
   ph_clicks_base INTEGER NOT NULL DEFAULT 0,
   ph_ach_base    INTEGER NOT NULL DEFAULT 0,
   ph_tw          INTEGER NOT NULL DEFAULT 0,   -- texts collected this week, counted on the device (2026-12-01)
-  hidden         INTEGER NOT NULL DEFAULT 0    -- «إخفاء تقدمي»: kept, but not shown to others (2026-12-05)
+  hidden         INTEGER NOT NULL DEFAULT 0,   -- «إخفاء تقدمي»: kept, but not shown to others (2026-12-05)
+  banned         INTEGER NOT NULL DEFAULT 0    -- hidden by the owner from «لوحة الأدمن» (2026-12-05)
 );
 CREATE INDEX IF NOT EXISTS lb_md ON lb_players (md_score);
 CREATE INDEX IF NOT EXISTS lb_texts ON lb_players (ph_texts);
@@ -170,7 +171,8 @@ CREATE TABLE IF NOT EXISTS rg_ask (
   step  TEXT NOT NULL DEFAULT '',
   part  TEXT NOT NULL DEFAULT '',
   type  TEXT NOT NULL DEFAULT '',
-  at    INTEGER NOT NULL
+  at    INTEGER NOT NULL,
+  done  INTEGER NOT NULL DEFAULT 0     -- «تم» in «لوحة الأدمن» (2026-12-05)
 );
 CREATE TABLE IF NOT EXISTS rg_ask_limit (
   hour  TEXT NOT NULL,

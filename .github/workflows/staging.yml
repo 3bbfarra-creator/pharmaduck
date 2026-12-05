@@ -68,6 +68,7 @@ jobs:
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
           PUSH_ADMIN_TOKEN: ${{ secrets.PUSH_ADMIN_TOKEN }}
+          ADMIN_EMAILS: ${{ secrets.ADMIN_EMAILS }}
         run: |
           set -eo pipefail
           W="npx --yes wrangler@4"
@@ -90,6 +91,7 @@ jobs:
           if [ -n "$RESEND_API_KEY" ]; then printf %s "$RESEND_API_KEY" | $W secret put RESEND_API_KEY -c wrangler.test.toml; fi
           if [ -n "$VAPID_PRIVATE_KEY" ]; then printf %s "$VAPID_PRIVATE_KEY" | $W secret put VAPID_PRIVATE_KEY -c wrangler.test.toml; fi
           if [ -n "$PUSH_ADMIN_TOKEN" ]; then printf %s "$PUSH_ADMIN_TOKEN" | $W secret put PUSH_ADMIN_TOKEN -c wrangler.test.toml; fi
+          if [ -n "$ADMIN_EMAILS" ]; then printf %s "$ADMIN_EMAILS" | $W secret put ADMIN_EMAILS -c wrangler.test.toml; fi
           echo "WORKER_URL=$url" >> "$GITHUB_ENV"
           echo "SITE_URL=$site" >> "$GITHUB_ENV"
 

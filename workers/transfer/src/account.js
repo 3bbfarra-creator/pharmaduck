@@ -199,7 +199,7 @@ export async function accountPic(pid, env) {
     'Content-Security-Policy': "default-src 'none'", 'Cross-Origin-Resource-Policy': 'cross-origin',
   } });
 }
-async function removePhoto(env, accountId) {
+export async function removePhoto(env, accountId) {
   await env.DB.prepare('DELETE FROM acct_photo WHERE account = ?').bind(accountId).run();
   await env.DB.prepare("UPDATE acct_profile SET avatar = '' WHERE account = ? AND avatar LIKE 'img:%'").bind(accountId).run();
   await env.DB.prepare("UPDATE lb_names SET avatar = '' WHERE account = ? AND avatar LIKE 'img:%'").bind(accountId).run();

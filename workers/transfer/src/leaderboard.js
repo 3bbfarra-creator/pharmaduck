@@ -27,12 +27,14 @@ const BOARDS = {
    and showing it again needs nothing more), but `hidden` rows are left out of the board, its count and everybody's
    rank; the student still sees their own number, marked hidden. The device sends `hide` with every submit. */
 let twReady = false;
-async function ensureTw(env) {
+export async function ensureTw(env) {
   if (twReady) return;
   try {
     const cols = (await env.DB.prepare('PRAGMA table_info(lb_players)').all()).results || [];
     if (!cols.some((c) => c.name === 'ph_tw')) await env.DB.prepare('ALTER TABLE lb_players ADD COLUMN ph_tw INTEGER NOT NULL DEFAULT 0').run();
     if (!cols.some((c) => c.name === 'hidden')) await env.DB.prepare('ALTER TABLE lb_players ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0').run();
+    // (2026-12-05) hidden by the owner from «لوحة الأدمن»; the device can't undo it
+    if (!cols.some((c) => c.name === 'banned')) await env.DB.prepare('ALTER TABLE lb_players ADD COLUMN banned INTEGER NOT NULL DEFAULT 0').run();
     twReady = true;
   } catch (e) { /* tried again next time */ }
 }
@@ -121,15 +123,15 @@ export async function lbTop(body, env, now) {
   // 2026-12-03: «اعرض أكثر» on the page asks for the next 20 with `offset` (a multiple of 20, at most 980)
   const offset = Math.min(980, Math.max(0, Math.floor((Number(body.offset) || 0) / 20) * 20));
   const top = await env.DB.prepare(`SELECT p.id, COALESCE(n.name, p.name) AS name, p.gender, p.md_stage, p.md_char, p.ph_rare, n.avatar AS avatar, n.id IS NOT NULL AS acct, ${val} AS v
-    FROM lb_players p LEFT JOIN lb_names n ON n.id = p.id WHERE ${val} > 0 AND p.hidden = 0 ORDER BY v DESC, p.updated ASC LIMIT 20 OFFSET ?`).bind(offset).all();
-  const total = await env.DB.prepare(`SELECT COUNT(*) AS c FROM lb_players WHERE ${val} > 0 AND hidden = 0`).first();
+    FROM lb_players p LEFT JOIN lb_names n ON n.id = p.id WHERE ${val} > 0 AND p.hidden = 0 AND p.banned = 0 ORDER BY v DESC, p.updated ASC LIMIT 20 OFFSET ?`).bind(offset).all();
+  const total = await env.DB.prepare(`SELECT COUNT(*) AS c FROM lb_players WHERE ${val} > 0 AND hidden = 0 AND banned = 0`).first();
   let me = null;
   if (/^[a-z0-9]{16,40}$/.test(id)) {
-    const mine = await env.DB.prepare(`SELECT ${extra}, hidden, ${val} AS v FROM lb_players WHERE id = ?`).bind(id).first();
+    const mine = await env.DB.prepare(`SELECT ${extra}, hidden, banned, ${val} AS v FROM lb_players WHERE id = ?`).bind(id).first();
     if (mine) {
       // the rank this student would have among the students shown (a hidden student is not on the board)
-      const above = await env.DB.prepare(`SELECT COUNT(*) AS c, MIN(${val}) AS next FROM lb_players WHERE ${val} > ? AND hidden = 0`).bind(mine.v).first();
-      me = { v: mine.v, rank: mine.v > 0 && !mine.hidden ? (above.c || 0) + 1 : null, gap: above.c ? above.next - mine.v : 0, hidden: !!mine.hidden };
+      const above = await env.DB.prepare(`SELECT COUNT(*) AS c, MIN(${val}) AS next FROM lb_players WHERE ${val} > ? AND hidden = 0 AND banned = 0`).bind(mine.v).first();
+      me = { v: mine.v, rank: mine.v > 0 && !mine.hidden && !mine.banned ? (above.c || 0) + 1 : null, gap: above.c ? above.next - mine.v : 0, hidden: !!mine.hidden };
     }
   }
   const rows = (top.results || []).map((r) => ({ name: r.name, gender: r.gender, v: r.v, stage: r.md_stage, char: r.md_char, rare: r.ph_rare, me: r.id === id, avatar: r.avatar || '', acct: !!r.acct }));

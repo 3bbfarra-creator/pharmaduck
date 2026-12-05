@@ -357,6 +357,8 @@ export async function confirmEmail(code) {
   await post('/acct/email/confirm', { token: me.token, code });
   setMe({ ...me, emailOk: true });
 }
+// «لوحة الأدمن» (2026-12-05): the owner's page (pages/AdminPage.jsx). The worker answers only the owner's session.
+export const adminPost = (path, body) => post('/admin/' + path, { ...body, token: me && me.token });
 export const newRecoveryCode = () => post('/acct/recovery', { token: me.token });
 export const changePassword = (old, password) => post('/acct/password', { token: me.token, old, password });
 export async function deleteAccount(password) {
