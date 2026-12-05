@@ -147,7 +147,7 @@ export default function ReviewGuidePage() {
         {view === 'check' && (
           <div className="rg-part">
             <h2 className="rg-part-q">هات مشروعك</h2>
-            <div className="rg-lead">اختار ملف المشروع (Word)، وبفحصه من الأغلاط اللي لقيناها بمشاريع تخرج سابقة بالكلية. الملف ما بيطلع من جهازك.</div>
+            <div className="rg-lead">اختار ملف المشروع (Word أو PDF)، وبفحصه من الأغلاط اللي لقيناها بمشاريع تخرج سابقة بالكلية. الملف ما بيطلع من جهازك.</div>
             <PrecheckBox st={st} />
           </div>
         )}

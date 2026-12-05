@@ -3,7 +3,8 @@
    projects had: the same DOI on several references, Google links as references, mixed citation styles, a section
    left over from another project, a conclusion that claims results when there are none, «significant» with no
    statistics, «will be» left in the Methods, chapter numbers used twice, and missing front pages.
-   precheck(arrayBuffer, st) -> { items: [{lv, t}], stats } */
+   precheckFile(file, st) -> Promise<{ items: [{lv, t}], stats }> for a .docx or (2026-12-05) a .pdf; a PDF is read
+   with pdf.js, loaded only then, and its lines are joined back into paragraphs, so a few checks are less exact. */
 import { unzipSync, strFromU8 } from 'fflate';
 
 const ent = (s) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
@@ -30,7 +31,7 @@ const KIND = [
   [/^(الملخص)/, 'abstract_ar'],
   [/^(declaration|إقرار|اقرار|اقــ)/i, 'decl'],
   [/\bliterature review\b/i, 'lit'],
-  [/\b(materials? and methods?|methodology|methods?)\b/i, 'methods'],
+  [/\b(materials? and methods?|methodology|methods?|methodes)\b/i, 'methods'],
   [/\bresults?\b/i, 'results'],
   [/\bdiscussion\b/i, 'discussion'],
   [/\bconclusions?\b/i, 'conclusion'],
@@ -52,8 +53,66 @@ const STRONG = /\b(effective(ness)?|safe(ty)?( profile)?|significant(ly)?|reduc(
 const STATS = /\bp\s*[<>=≤≥]|p-?values?|95\s*%|\bCI\b|±|\bSD\b|\bSEM\b|t-test|anova|chi/i;
 const BAD_LINK = /share\.google|google\.[a-z.]+\/(search|url)|wikipedia\.org|scholar_lookup|translate\.google|bing\.com\/search/i;
 
-export function precheck(buf, st = {}) {
-  const ps = readDocx(buf);
+/* ---------- PDF: lines back into paragraphs ----------
+   pdf.js gives positioned text pieces. Pieces on one baseline make a line; a line starts a new paragraph after a
+   bigger gap than usual, when it looks like a heading or a numbered reference, or after a sentence ended. Page
+   numbers and lines repeated on most pages (headers, footers) are dropped. */
+async function readPdf(buf) {
+  const pdfjs = await import('pdfjs-dist');
+  // eslint-disable-next-line import/no-unresolved -- a Vite «?url» import: the worker file's address
+  const worker = (await import('pdfjs-dist/build/pdf.worker.min.mjs?url')).default;
+  pdfjs.GlobalWorkerOptions.workerSrc = worker;
+  const doc = await pdfjs.getDocument({ data: new Uint8Array(buf), isEvalSupported: false }).promise;
+  const pages = [];
+  for (let n = 1; n <= doc.numPages; n++) {
+    const page = await doc.getPage(n);
+    const tc = await page.getTextContent();
+    const rows = [];
+    tc.items.forEach((it) => {
+      if (!it.str) return;
+      const y = Math.round(it.transform[5]);
+      let r = rows.find((x) => Math.abs(x.y - y) <= 2);
+      if (!r) { r = { y, parts: [], h: Math.abs(it.transform[3]) || 10 }; rows.push(r); }
+      r.parts.push({ x: it.transform[4], s: it.str });
+    });
+    rows.sort((a, b) => b.y - a.y);
+    pages.push(rows.map((r) => ({ y: r.y, h: r.h, text: r.parts.sort((a, b) => a.x - b.x).map((q) => q.s).join(' ').replace(/\s+/g, ' ').trim() })).filter((l) => l.text));
+  }
+  const count = {};
+  pages.forEach((ls) => new Set(ls.map((l) => l.text.replace(/\d+/g, '#'))).forEach((t) => { count[t] = (count[t] || 0) + 1; }));
+  const repeated = (t) => pages.length > 4 && count[t.replace(/\d+/g, '#')] > pages.length / 2;
+  const out = [];
+  pages.forEach((ls) => {
+    let prev = null;
+    ls.forEach((l) => {
+      if (/^[\divxIVX]{1,4}$/.test(l.text) || repeated(l.text)) return;
+      const gap = prev ? prev.y - l.y : 0;
+      const head = l.text.length < 70 && !/[.,;]$/.test(l.text) && /^(chapter\b|[ivx]+\.\s|\d+(\.\d+)*\.?\s+[A-Z]|abstract|references?|appendix|declaration|introduction|conclusion|discussion|results?|methods?|materials)/i.test(l.text);
+      const ref = /^\[?\d{1,3}[\].)]?\s+[A-Z]/.test(l.text) || /^[A-Z][A-Za-z'’-]+,\s+[A-Z]/.test(l.text);
+      const last = out[out.length - 1];
+      const fresh = !prev || !last || gap > l.h * 1.9 || head || last.head || (ref && /[.)]\s*$|\d\s*$/.test(last.text)) || (/[.!?:]$/.test(last.text) && l.text.length < 70 && !/[.,;]$/.test(l.text));
+      if (fresh) out.push({ text: l.text, style: '', head });
+      else last.text += /[/.\-_]$/.test(last.text) && /^[\w.]/.test(l.text) && /10\.\d|https?:/.test(last.text.slice(-60)) ? l.text : ` ${l.text}`;
+      prev = l;
+    });
+  });
+  return out.map(({ text, style }) => ({ text, style }));
+}
+
+export async function precheckFile(file, st = {}) {
+  const buf = await file.arrayBuffer();
+  const head = new Uint8Array(buf.slice(0, 5));
+  const pdf = String.fromCharCode(...head) === '%PDF-';
+  const ps = pdf ? await readPdf(buf) : readDocx(buf);
+  if (pdf && ps.length < 20) throw new Error('pdf-empty');
+  const r = check(ps, st);
+  if (pdf) r.items.push({ lv: 'tip', t: 'هاد PDF: بعض الفحوص (العناوين المكررة، المراجع) أدق مع ملف الـ Word نفسه.' });
+  return { ...r, pdf };
+}
+
+export function precheck(buf, st = {}) { return check(readDocx(buf), st); }
+
+function check(ps, st) {
   const items = [];
   const words = ps.reduce((a, p) => a + p.text.split(/\s+/).length, 0);
   // sections
@@ -72,7 +131,7 @@ export function precheck(buf, st = {}) {
   const missing = [];
   if (!seen.has('decl') && !/declaration|إقرار|اقرار/i.test(all)) missing.push('الإقرار (Declaration)');
   if (!seen.has('abstract') && !/^abstract/im.test(all)) missing.push('Abstract');
-  const arabic = (ps.filter((p) => p.sec !== 'decl' && p.sec !== 'front').map((p) => p.text).join(' ').match(/[\u0600-\u06FF]+/g) || []).length;
+  const arabic = (ps.filter((p) => p.sec !== 'decl' && p.sec !== 'front').map((p) => p.text).join(' ').match(/[\u0600-\u06FF\uFB50-\uFDFF\uFE70-\uFEFF]+/g) || []).length;
   if (arabic < 40) missing.push('الملخص بالعربي');
   if (!/objectives?|\baims?\b/i.test(all)) missing.push('الأهداف (1.3 Objectives)');
   if (!seen.has('refs')) missing.push('References');
@@ -130,7 +189,7 @@ export function precheck(buf, st = {}) {
   if (foreign.size) items.push({ lv: 'bad', t: `بالـ Methods: «${[...foreign].slice(0, 3).join('»، «')}» وما إلها علاقة بعنوانكم ولا أهدافكم. منسوخة من مشروع تاني؟` });
   const early = before('refs').map((p) => p.text).join(' ');
   const appCaps = new Set();
-  sec('appendix').forEach((p) => (p.text.match(/\b[A-Z]{2,6}\b/g) || []).forEach((w) => { if (!new RegExp(`\\b${w}\\b`).test(early) && !['ID', 'NO', 'OK', 'BMI', 'DNA', 'RNA'].includes(w)) appCaps.add(w); }));
+  sec('appendix').forEach((p) => (p.text.match(/\b[A-Z]{3,6}\b/g) || []).forEach((w) => { if (!new RegExp(`\\b${w}\\b`).test(early) && !['ID', 'NO', 'OK', 'BMI', 'DNA', 'RNA'].includes(w)) appCaps.add(w); }));
   if (appCaps.size) items.push({ lv: 'warn', t: `بالملاحق: ${[...appCaps].slice(0, 5).join('، ')} — ما انذكروا ولا مرة بالمشروع. جداول من مشروع تاني؟` });
 
   // 4. conclusion and results
@@ -138,7 +197,10 @@ export function precheck(buf, st = {}) {
   const hasResults = ps.some((p, i) => p.sec === 'results' && kindOf(p) === 'results' && (/heading\s*1|title/i.test(p.style) || /^(chapter\b|\d+\.?\s+results|[ivx]+\.\s*results)/i.test(p.text) || (ps[i - 1] && /^chapter\b/i.test(ps[i - 1].text))));
   const concl = sec('conclusion').map((p) => p.text).join(' ');
   // only an experiment can have «no results»; a review's conclusion is about the literature
-  const experiment = st.type ? (st.type === 'lab' || st.type === 'animal') : /\b(?:were|was|will be)\s+(?:cultured|seeded|incubated|injected|administered|randomly divided|divided into)\b/i.test(sec('methods').map((p) => p.text).join(' '));
+  // the Methods, or the whole text when no Methods heading was found («METHODES AND MATERIALS» in one project)
+  const mtext = sec('methods').map((p) => p.text).join(' ') || body;
+  const experiment = st.type ? (st.type === 'lab' || st.type === 'animal')
+    : /\b(?:were|was|will be)\s+(?:cultured|seeded|incubated|injected|administered|randomly divided|divided into)\b|\b(?:rabbits?|rats|mice|cell lines?|MTT assay|experimental (?:animal )?(?:study|design))\b/i.test(mtext);
   if (experiment && !hasResults && concl && STRONG.test(concl)) items.push({ lv: 'bad', t: `ما في فصل Results، بس الخاتمة بتحكي «${(concl.match(STRONG) || [''])[0]}» كأنها نتيجة. إذا التجربة ما انعملت، اكتبوها «It is expected that…».` });
   if (hasResults) {
     const sig = [];
@@ -166,7 +228,7 @@ export function precheck(buf, st = {}) {
   const left = all.match(/\[(databases|date of last search|registration number|inclusion criteria|N studies were included\.|topic|treatment|cell line|animal model|laboratory[^\]]*|medium|Zotero \/ Rayyan)\]/g) || [];
   if (left.length) items.push({ lv: 'warn', t: `في ${left.length} ${left.length === 1 ? 'فراغ' : 'فراغات'} من مسودة الأداة لسا ما تعبّت، متل ${left[0]}.` });
 
-  if (/[؀-ۿ]{3,}/.test(all)) items.push({ lv: 'tip', t: 'لما تحوّلوه PDF: من Word نفسه (Save as PDF)، عشان الملخص العربي ما تطلع حروفه مخربطة متل بمشاريع سابقة.' });
+  if (/[\u0600-\u06FF\uFB50-\uFDFF\uFE70-\uFEFF]{3,}/.test(all)) items.push({ lv: 'tip', t: 'لما تحوّلوه PDF: من Word نفسه (Save as PDF)، عشان الملخص العربي ما تطلع حروفه مخربطة متل بمشاريع سابقة.' });
   if (!items.some((x) => x.lv !== 'tip')) items.unshift({ lv: 'ok', t: 'ما لقيت ولا مشكلة من اللي بفحصها. اقروه مرة أخيرة كأنكم المشرف.' });
   return { items, stats: { words, refs: refs.length, paras: ps.length } };
 }

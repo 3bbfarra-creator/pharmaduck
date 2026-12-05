@@ -8,7 +8,7 @@ import { prismaMath, teamTip, teamOf } from '@/lib/reviewGuide/checks.js';
 import { buildSearch, DATABASES } from '@/lib/reviewGuide/search.js';
 import { downloadText } from '@/lib/reviewGuide/prisma.js';
 import { downloadDocx } from '@/lib/reviewGuide/docx.js';
-import { precheck } from '@/lib/reviewGuide/precheck.js';
+import { precheckFile } from '@/lib/reviewGuide/precheck.js';
 import { conceptsFor, Fold } from './stepsB.jsx';
 import { Feedback, Explain, Unsure, CopyBox, Parts, Part } from './ui.jsx';
 
@@ -234,7 +234,7 @@ export function StepWrite({ st, set }) {
           ))}
         </div>
       </Part>
-      <Part q="فحص قبل التسليم" lead="اختاروا ملف المشروع (Word)، والأداة بتفحصه من الأغلاط اللي لقيناها بمشاريع الكلية السابقة. الملف ما بيطلع من جهازكم.">
+      <Part q="فحص قبل التسليم" lead="اختاروا ملف المشروع (Word أو PDF)، والأداة بتفحصه من الأغلاط اللي لقيناها بمشاريع الكلية السابقة. الملف ما بيطلع من جهازكم.">
         <PrecheckBox st={st} />
       </Part>
       <Part q="التحضير للمناقشة" lead="الأداة بتسألك سؤال متل اللجنة. جاوب بصوت عالي قبل ما تشوف التلميح.">
@@ -269,20 +269,15 @@ export function PrecheckBox({ st }) {
   const runCheck = (file) => {
     if (!file) return;
     setChk({ busy: true, name: file.name });
-    const r = new FileReader();
-    r.onload = () => {
-      try { setChk({ name: file.name, ...precheck(r.result, st) }); } catch (e) { setChk({ name: file.name, err: true }); }
-    };
-    r.onerror = () => setChk({ name: file.name, err: true });
-    r.readAsArrayBuffer(file);
+    precheckFile(file, st).then((r) => setChk({ name: file.name, ...r }), (e) => setChk({ name: file.name, err: e && e.message === 'pdf-empty' ? 'scan' : true }));
   };
   return (
     <>
       <div className="rg-btns">
-        <label className="rg-go rg-file"><FileCheck size={16} aria-hidden="true" /> {chk && !chk.busy ? 'افحص ملف تاني' : 'اختار ملف Word (.docx)'}<input type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={(e) => { runCheck(e.target.files[0]); e.target.value = ''; }} /></label>
+        <label className="rg-go rg-file"><FileCheck size={16} aria-hidden="true" /> {chk && !chk.busy ? 'افحص ملف تاني' : 'اختار الملف (Word أو PDF)'}<input type="file" accept=".docx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={(e) => { runCheck(e.target.files[0]); e.target.value = ''; }} /></label>
       </div>
-      {chk && chk.busy && <div className="rg-dim">بقرا الملف…</div>}
-      {chk && chk.err && <Feedback items={[{ lv: 'bad', t: `«${chk.name}» مش ملف Word (.docx). إذا عندكم PDF أو .doc، افتحوه بـ Word واحفظوه .docx.` }]} />}
+      {chk && chk.busy && <div className="rg-dim">بقرا الملف… (الـ PDF بياخد ثواني)</div>}
+      {chk && chk.err && <Feedback items={[{ lv: 'bad', t: chk.err === 'scan' ? `«${chk.name}» PDF مصوّر (صور مش نص)، فما بقدر أقراه. ابعتوا ملف الـ Word.` : `ما قدرت أقرا «${chk.name}». الفحص بيقرا Word (.docx) وPDF. إذا عندكم .doc، افتحوه بـ Word واحفظوه .docx.` }]} />}
       {chk && chk.items && (
         <>
           <div className="rg-calc">«{chk.name}»: <b>{chk.stats.words.toLocaleString('en')}</b> كلمة · <b>{chk.stats.refs}</b> مرجع</div>
