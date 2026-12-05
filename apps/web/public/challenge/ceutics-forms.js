@@ -280,12 +280,40 @@
     const inner=[[ri,H+Hn],[ri,H-wall]].concat(ARC(ri,ys,Ri-ri,sh-wall,90,0,14),[[Ri,punt+fi]],ARC(Ri-fi,punt+fi,fi,fi,0,-90,10),[[0,punt]]);
     return outer.concat(inner);
   }
+  /* Liquids that move (2026-12-05, owner: «فيزياء للمي، تتحرك بالعلبة»). The liquid is the whole inside of the
+     container, cut by one plane in world space (material.clippingPlanes): its back faces, drawn flat in a lighter
+     tone, read as the surface. The plane's tilt is a damped spring that follows gravity (level, or the phone's tilt)
+     and gets kicked when a turn of the model starts or stops, or by «هزّ». Its height keeps the volume: points sampled
+     inside the container, and the plane passes at the same share of them as the liquid filled at rest. */
+  let SLOSH = [];
+  function INNER(pts,gap){   // a wall's inner profile (top → bottom) as a closed solid, bottom → top, a little inside
+    const q=pts.slice().reverse().map(([r,y])=>[Math.max(0,r-gap),y]);
+    if(q[0][0]>0)q.unshift([0,q[0][1]]);
+    if(q[q.length-1][0]>0)q.push([0,q[q.length-1][1]]);
+    q[0][1]+=gap;return q;
+  }
+  function LIQ(g,prof,fillY,col,a){
+    const geo=LA(prof,72),plane=new THREE.Plane(new THREE.Vector3(0,-1,0),fillY);
+    const side=PM(col,{r:.06,cc:1,a:a,side:THREE.FrontSide});side.clippingPlanes=[plane];
+    const top=PM(new THREE.Color(col).multiplyScalar(.82).getHex(),{r:.12,cc:.6,a:a,side:THREE.BackSide,env:.7});
+    top.clippingPlanes=[plane];
+    M(g,geo,top,0,0,0,1);const m=M(g,geo,side,0,0,0,1);m.renderOrder=1.5;
+    // the meniscus: a thin bright band where the surface meets the glass (kept between the surface and 0.09 below it)
+    const lip=new THREE.Plane(new THREE.Vector3(0,1,0),-(fillY-.09));
+    const bm=PM(new THREE.Color(col).lerp(new THREE.Color(0xffffff),.35).getHex(),{r:.04,cc:1,a:Math.min(1,a+.22),side:THREE.FrontSide});bm.clippingPlanes=[plane,lip];
+    M(g,geo.clone().scale(1.008,1,1.008),bm,0,0,0,1).renderOrder=1.6;
+    // radius of the inside at height y (the profile only goes up, apart from flat ends)
+    const rAt=(y)=>{let r=0;for(let i=1;i<prof.length;i++){const[r0,y0]=prof[i-1],[r1,y1]=prof[i];if(y1>y0&&y>=y0&&y<=y1)r=Math.max(r,r0+(r1-r0)*(y-y0)/(y1-y0));}return r;};
+    const y0=prof[0][1],y1=prof[prof.length-1][1],rm=Math.max(...prof.map(q=>q[0])),N=1400,pts=new Float32Array(N*3);
+    let n=0,below=0,guard=0;
+    while(n<N&&guard++<N*40){const x=(Math.random()*2-1)*rm,z=(Math.random()*2-1)*rm,y=y0+Math.random()*(y1-y0);if(Math.hypot(x,z)<rAt(y)){pts.set([x,y,z],n*3);if(y<fillY)below++;n++;}}
+    SLOSH.push({m,plane,lip,pts:pts.subarray(0,n*3),n,f:below/Math.max(1,n),h:new Float32Array(n),tx:0,tz:0,vx:0,vz:0,nx:9,nz:9,w:null});
+  }
   function BOTTLE(o){
     const g=new THREE.Group(),wall=o.wall||.13,punt=o.punt||.28;
     if(o.liq){
-      const lh=(o.H-punt)*o.fill,lr=o.R-wall-.02;
-      M(g,CY(lr,lh,64),PM(o.liq,{r:.06,cc:1,a:o.la||.86}),0,punt+lh/2,0,1);
-      M(g,new THREE.TorusGeometry(lr-.03,.038,10,64).rotateX(PI/2),PM(o.liq,{r:.04,cc:1,a:Math.min(1,(o.la||.86)+.12)}),0,punt+lh,0,1);
+      const wp=BOTTLE_WALL(o.R,o.H,o.rn,o.Hn,o.sh,wall,punt),inner=wp.slice(wp.findIndex((q,i)=>i>0&&q[1]===o.H+o.Hn&&q[0]<o.rn));
+      LIQ(g,INNER(inner,.02),punt+(o.H-punt)*o.fill,o.liq,o.la||.86);
     }
     const bodyMat=o.opq?PM(o.body,{r:.34,cc:.55,rmap:makeRoughnessMap(128,165,30,4)}):GL(o.body,o.ga||.34);
     M(g,LA(BOTTLE_WALL(o.R,o.H,o.rn,o.Hn,o.sh,wall,punt),88),bodyMat,0,0,0,2);
@@ -483,8 +511,7 @@
     const neck=[[.36,5.32],[.21,5.74],[.21,5.86],[.34,6.3],[.34,6.72]];
     const outer=[[0,0]].concat(ARC(R-f,f,f,f,-90,0,10),[[R,4.0]],ARC(.36,4.0,R-.36,1.2,0,90,16),neck,ARC(0,6.72,.34,.58,0,90,12));
     const inner=ARC(0,6.72,.34-w,.58-w,90,0,12).concat(neck.slice().reverse().map(q=>[q[0]-w,q[1]]),ARC(.36-w,4.0,R-.36,1.2-w,90,0,16),ARC(R-f,f,f-w,f-w,0,-90,10),[[0,w]]);
-    M(g,CY(R-w-.02,3.4,64),PM(0xeccb5e,{r:.06,cc:1,a:.72}),0,w+1.7,0,1);
-    M(g,new THREE.TorusGeometry(R-w-.04,.03,10,64).rotateX(PI/2),PM(0xeccb5e,{r:.04,cc:1,a:.86}),0,w+3.4,0,1);
+    LIQ(g,INNER(inner,.02),w+3.4,0xeccb5e,.72);
     M(g,LA(outer.concat(inner),80),GL(0xdcf0f5,.28),0,0,0,2);
     const tex=makeLabelTex(0xffffff,0x1e4c9a,'INJECTION USP','2 mL • IV / IM','Rx');
     WRAP(R+.012,1.8,2,PM(0xffffff,{r:.45,cc:.18,a:.94,map:tex}),g,0,2.0,0,3);
@@ -655,6 +682,7 @@
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.localClippingEnabled = true;   // the liquids' surface (LIQ)
     const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(34, 1, 0.1, 1000);
     { // studio dome for reflections: soft key and rim boxes over a graded sky
       const pm = new THREE.PMREMGenerator(renderer), es = new THREE.Scene(), c = document.createElement('canvas'); c.width = 1024; c.height = 512;
@@ -678,7 +706,8 @@
     const rimL = new THREE.DirectionalLight(0xd4eeff, 0.42); rimL.position.set(-6.5, 4.5, -5.5); scene.add(rimL);
     const controls = new THREE.OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true; controls.dampingFactor = 0.07; controls.enablePan = false; controls.autoRotate = true; controls.autoRotateSpeed = 1.9;
-    R = { renderer, scene, camera, hemi, dl, rim: rimL, controls, holder: new THREE.Group(), camTarget: new THREE.Vector3(), camLerp: 0, wire: false, grid: true, studio: 0, raf: 0, ro: null };
+    R = { renderer, scene, camera, hemi, dl, rim: rimL, controls, holder: new THREE.Group(), camTarget: new THREE.Vector3(), camLerp: 0, wire: false, grid: true, studio: 0, raf: 0, ro: null,
+      slosh: [], last: 0, az: null, po: null, waz: 0, wpo: 0, tilt: null };
     controls.addEventListener('start', () => { R.camLerp = 0; });
     return R;
   }
@@ -710,11 +739,15 @@
   function build(i) {
     const { scene, dl, camera, controls } = R;
     scene.children.filter((o) => o.userData.tmp).forEach((o) => { scene.remove(o); disposeTree(o); });
-    seed = 11;
+    seed = 11; SLOSH = [];
     const id = V.list[i], f = byId[id], form = F[id](), wrap = new THREE.Group();
     wrap.userData.tmp = 1; wrap.add(form); scene.add(wrap); wrap.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(wrap), ctr = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3());
     form.position.sub(ctr); R.holder = wrap; if (R.wire) setWire(true);
+    wrap.updateMatrixWorld(true); R.slosh = SLOSH; SLOSH = []; R.az = null;
+    R.slosh.forEach((q) => { q.w = q.pts.slice(); for (let k = 0; k < q.n; k++) { const v = new THREE.Vector3(q.w[k * 3], q.w[k * 3 + 1], q.w[k * 3 + 2]).applyMatrix4(q.m.matrixWorld); q.w.set([v.x, v.y, v.z], k * 3); } });
+    const sh = V.el.querySelector('[data-pdf="shake"]'); if (sh) sh.hidden = !R.slosh.length;
+    const hint = V.el.querySelector('.pdf-hint'); if (hint) hint.textContent = R.slosh.length ? 'اسحب للتدوير · اضغط «هزّ» أو ميّل جوالك' : 'اسحب للتدوير · قرّب بإصبعين';
     const r = Math.max(sz.x, sz.y, sz.z);
     dl.position.set(r * 1.1, r * 2.1, r * 1.5);
     const sc = dl.shadow.camera; sc.left = -r * 1.9; sc.right = r * 1.9; sc.top = r * 1.9; sc.bottom = -r * 1.9; sc.near = 0.1; sc.far = r * 10; sc.updateProjectionMatrix();
@@ -751,9 +784,62 @@
       R.raf = requestAnimationFrame(loop);
       if (document.hidden) return;
       if (R.camLerp > 0) { R.camera.position.lerp(R.camTarget, 0.12); if (R.camera.position.distanceTo(R.camTarget) < 0.02) { R.camera.position.copy(R.camTarget); R.camLerp = 0; } }
-      R.controls.update(); R.renderer.render(R.scene, R.camera);
+      R.controls.update(); slosh(); R.renderer.render(R.scene, R.camera);
     };
     R.raf = requestAnimationFrame(loop);
+  }
+  /* the liquid's surface: a damped spring (about 1.2 swings a second, settling in 2–3 s) toward the gravity it feels */
+  const _n = () => new THREE.Vector3();
+  function slosh() {
+    if (!R.slosh.length) return;
+    const now = performance.now(), dt = Math.min(0.033, R.last ? (now - R.last) / 1000 : 0.016); R.last = now;
+    // a turn of the model that starts, speeds up or stops pushes the liquid the other way (it lags behind the glass)
+    const az = R.controls.getAzimuthalAngle(), po = R.controls.getPolarAngle();
+    let kx = 0, kz = 0;
+    if (R.az != null && dt > 0) {
+      let da = az - R.az; if (da > PI) da -= 2 * PI; if (da < -PI) da += 2 * PI;
+      const waz = da / dt, wpo = (po - R.po) / dt;
+      const aa = Math.max(-40, Math.min(40, (waz - R.waz) / dt)), ap = Math.max(-40, Math.min(40, (wpo - R.wpo) / dt));
+      kx = Math.cos(az) * aa * 0.05 + Math.sin(az) * ap * 0.05; kz = -Math.sin(az) * aa * 0.05 + Math.cos(az) * ap * 0.05;
+      R.waz = waz; R.wpo = wpo;
+    }
+    R.az = az; R.po = po;
+    // gravity: straight down, or tipped by the phone's tilt (relative to how it was held when the model opened)
+    let gx = 0, gz = 0;
+    if (R.tilt && R.tilt.ok) {
+      const c = R.camera, fw = c.getWorldDirection(_n()), rt = _n().crossVectors(fw, c.up).normalize();
+      const g = new THREE.Vector3(0, -1, 0).applyAxisAngle(fw, -R.tilt.roll).applyAxisAngle(rt, R.tilt.pitch);
+      gx = g.x / -Math.min(-0.25, g.y); gz = g.z / -Math.min(-0.25, g.y);
+    }
+    R.slosh.forEach((q) => {
+      const tx = -gx, tz = -gz, k = 55, c = 3.3;
+      q.vx += (k * (tx - q.tx) - c * q.vx) * dt + kx; q.vz += (k * (tz - q.tz) - c * q.vz) * dt + kz;
+      q.tx = Math.max(-1.6, Math.min(1.6, q.tx + q.vx * dt)); q.tz = Math.max(-1.6, Math.min(1.6, q.tz + q.vz * dt));
+      if (Math.abs(q.tx - q.nx) < 2e-4 && Math.abs(q.tz - q.nz) < 2e-4) return;
+      q.nx = q.tx; q.nz = q.tz;
+      const n = new THREE.Vector3(q.tx, 1, q.tz).normalize();
+      for (let i = 0; i < q.n; i++) q.h[i] = n.x * q.w[i * 3] + n.y * q.w[i * 3 + 1] + n.z * q.w[i * 3 + 2];
+      const sorted = q.h.slice().sort();
+      const t = sorted[Math.min(q.n - 1, Math.floor(q.f * q.n))];
+      q.plane.normal.copy(n).negate(); q.plane.constant = t;
+      q.lip.normal.copy(n); q.lip.constant = -(t - 0.09);
+    });
+  }
+  function shake() {
+    R.slosh.forEach((q) => { const a = Math.random() * 2 * PI; q.vx += Math.cos(a) * 6; q.vz += Math.sin(a) * 6; });
+    if (!R.asked) { R.asked = true; const D = window.DeviceOrientationEvent; if (D && typeof D.requestPermission === 'function') D.requestPermission().catch(() => {}); }
+  }
+  /* the phone's tilt moves the liquid too: listened to from the start (Android sends it); an iPhone sends it only after
+     its question, asked on the first «هزّ» (a tap) */
+  function listenTilt() {
+    if (R.tilt) return;
+    R.tilt = { ok: false, b0: null, g0: null, roll: 0, pitch: 0 };
+    addEventListener('deviceorientation', (e) => {
+      if (e.beta == null || e.gamma == null || !R || !R.tilt) return;
+      const t = R.tilt; if (t.b0 == null) { t.b0 = e.beta; t.g0 = e.gamma; }
+      const lim = (v) => Math.max(-1.1, Math.min(1.1, v * D2R));
+      t.roll = lim(e.gamma - t.g0); t.pitch = lim(e.beta - t.b0); t.ok = true;
+    });
   }
   function shell(v) {
     const groups = chapters(v.part).map((c) => [c.t, v.list.filter((id) => byId[id][5] === c.id)]).filter((g) => g[1].length);
@@ -768,7 +854,7 @@
         <button type="button" data-pdf="prev">→ السابق</button><button type="button" data-pdf="next">التالي ←</button>
         <button type="button" data-pdf="rot" aria-pressed="true">دوران تلقائي</button><button type="button" data-pdf="light">💡 الإضاءة</button>
         <button type="button" data-pdf="wire" aria-pressed="false">هيكل شبكي</button><button type="button" data-pdf="grid" aria-pressed="true">شبكة القياس</button>
-        <button type="button" data-pdf="reset">إعادة الزاوية</button></div>
+        <button type="button" data-pdf="reset">إعادة الزاوية</button><button type="button" data-pdf="shake" hidden>🫧 هزّ</button></div>
       ${groups.map(([t, ids]) => `<section class="pdf-grp"><h4 dir="auto">${esc(t)}</h4><div class="pdl-chips">${ids.map((id) => `<button type="button" class="pdl-chip" data-pdf="go:${id}" aria-current="false">${esc(byId[id][1])}</button>`).join('')}</div></section>`).join('')}
     </div>`;
   }
@@ -784,6 +870,7 @@
     else if (a === 'grid') setGrid(!R.grid);
     else if (a === 'reset') resetCamera(false);
     else if (a === 'light') applyStudio(R.studio + 1);
+    else if (a === 'shake') shake();
   }
   function onKey(ev) {   // right-to-left page: ← is the next form
     if (!R || !R.raf || !V) return;
@@ -814,6 +901,7 @@
       const l = out('load'); if (l) l.remove();
       applyStudio(R.studio); press('rot', R.controls.autoRotate); press('wire', R.wire); press('grid', R.grid);
       resize(); build(V.i); start();
+      if (window.DeviceOrientationEvent) listenTilt();
       if (window.ResizeObserver) { R.ro = new ResizeObserver(resize); R.ro.observe(stg); }
     }).catch(() => { const l = out('load'); if (l) l.textContent = 'ما انحمّلت المجسمات. جرّب مرة تانية لما يكون في إنترنت.'; });
   }
