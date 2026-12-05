@@ -75,15 +75,105 @@
   const shown = (s) => s.blocks.map((b, i) => i === 0 || b.k === 'key');
 
   /* one section card. opts: { n, id, hit, open, after } — after: html shown under the blocks (pictures, figures) */
+  /* «اسمع الشرح» (2026-12-05): a section read aloud — Arabic lines with an Arabic voice, English terms with an
+     English one, in the order they appear. Web Speech API (no server); hidden where the browser has none. */
+  const SAY_OK = typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
+  const SAY = [];
+  const reg = (s) => { const k = SAY.indexOf(s); return k >= 0 ? k : SAY.push(s) - 1; };
+  const clean = (x) => String(x == null ? '' : x).replace(/\*\*/g, '').replace(/[←→⟶➜]/g, '، ').replace(/[↑]/g, ' بيزيد ').replace(/[↓]/g, ' بيقل ')
+    .replace(/[·•|]/g, '، ').replace(/[«»()[\]{}]/g, ' ').replace(/\s+/g, ' ').trim();
+  function script(s) {
+    const L = [];
+    const add = (x) => { const c = clean(x); if (c) L.push(c); };
+    add(s.h); if (s.en) add(s.en); add(s.idea);
+    (s.blocks || []).forEach((b) => {
+      if (b.t) add(b.t);
+      if (b.k === 'steps') b.i.forEach(([ar, en], i) => add(`${i + 1}. ${ar}${en ? ` | ${en}` : ''}`));
+      else if (b.k === 'terms') b.i.forEach(([en, ar]) => add(`${en} | ${ar}`));
+      else if (b.k === 'vs') b.rows.forEach((r) => add(r.map((x, k) => (k && b.th[k] ? `${String(b.th[k]).split('|')[0]}: ${x}` : x)).join('. ')));
+      else if (b.k === 'key') add(`مهم: ${b.b}`);
+      else (b.i || []).forEach(add);
+    });
+    return L;
+  }
+  // split a line into runs of one script, so each run gets the right voice
+  const AR = /[\u0600-\u06FF]/, LA = /[A-Za-z]/;
+  function runs(line) {
+    const out = []; let cur = '', lang = '';
+    line.split(/(\s+)/).forEach((w) => {
+      const l = AR.test(w) ? 'ar' : LA.test(w) ? 'en' : '';
+      if (l && lang && l !== lang) { out.push([lang, cur.trim()]); cur = ''; }
+      if (l) lang = l;
+      cur += w;
+    });
+    if (cur.trim()) out.push([lang || 'ar', cur.trim()]);
+    return out.filter((r) => /[\p{L}\p{N}]/u.test(r[1]));
+  }
+  let voices = [];
+  const loadVoices = () => { try { voices = speechSynthesis.getVoices() || []; } catch (e) { voices = []; } };
+  if (SAY_OK) { loadVoices(); try { speechSynthesis.addEventListener('voiceschanged', loadVoices); } catch (e) { /* old Safari */ } }
+  const voiceFor = (l) => voices.find((v) => v.lang && v.lang.toLowerCase().startsWith(l) && /google|siri|majed|maged|enhanced|premium|natural/i.test(v.name))
+    || voices.find((v) => v.lang && v.lang.toLowerCase().startsWith(l));
+  let playing = null;
+  function stopSay() {
+    if (!SAY_OK) return;
+    try { speechSynthesis.cancel(); } catch (e) { /* ignore */ }
+    if (playing) { playing.classList.remove('on'); const t = playing.querySelector('.nb-say-t'); if (t) t.textContent = 'اسمع'; playing.setAttribute('aria-label', 'اسمع الشرح'); }
+    playing = null;
+  }
+  function say(btn) {
+    const s = SAY[+btn.dataset.nbSay]; if (!s) return;
+    const again = playing === btn; stopSay(); if (again) return;
+    const parts = []; script(s).forEach((ln) => runs(ln).forEach((r) => parts.push(r)));
+    if (!parts.length) return;
+    playing = btn; btn.classList.add('on'); btn.setAttribute('aria-label', 'وقّف القراءة');
+    const t = btn.querySelector('.nb-say-t'); if (t) t.textContent = 'وقّف';
+    if (!voiceFor('ar')) btn.title = 'إذا ما سمعت عربي: ثبّت صوت عربي من إعدادات النطق بجهازك';
+    parts.forEach(([l, txt], i) => {
+      const u = new SpeechSynthesisUtterance(txt);
+      u.lang = l === 'en' ? 'en-US' : 'ar-SA';
+      const v = voiceFor(l); if (v) u.voice = v;
+      u.rate = l === 'en' ? 0.95 : 1;
+      if (i === parts.length - 1) u.onend = () => { if (playing === btn) stopSay(); };
+      speechSynthesis.speak(u);
+    });
+  }
+  if (SAY_OK) {
+    document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('.nb-say'); if (b) { e.preventDefault(); e.stopPropagation(); say(b); } }, true);
+    addEventListener('pagehide', stopSay);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) stopSay(); });
+    addEventListener('popstate', stopSay);
+    // the button left the page (another screen of the challenge) → stop
+    setInterval(() => { if (playing && !playing.isConnected) stopSay(); }, 800);
+  }
+
+  /* a section with scene: 'receptor' gets a moving picture (public/challenge/scenes.js, loaded on the first ▶) */
+  const SELF = (document.currentScript && document.currentScript.src) || '';
+  const VQ = (SELF.split('?')[1] || '');
+  let scenesP = null;
+  const loadScenes = () => scenesP || (scenesP = new Promise((ok, no) => {
+    if (window.pdScenes) { ok(window.pdScenes); return; }
+    const sc = document.createElement('script'); sc.src = `/challenge/scenes.js${VQ ? `?${VQ}` : ''}`;
+    sc.onload = () => ok(window.pdScenes); sc.onerror = () => { scenesP = null; no(new Error('scenes')); };
+    document.head.appendChild(sc);
+  }));
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest && e.target.closest('.nb-scene-go'); if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    const host = b.closest('.nb-scene'); b.disabled = true; b.classList.add('wait');
+    loadScenes().then((S) => S.mount(host, host.dataset.nbScene), () => { b.disabled = false; b.classList.remove('wait'); });
+  }, true);
+
   function section(s, opts) {
     const o = opts || {}, vis = shown(s);
     const head = s.blocks.filter((_, i) => vis[i]), rest = s.blocks.filter((_, i) => !vis[i]);
     const open = o.open || o.hit;
     return `<section class="nb-sec${o.hit ? ' hit' : ''}"${o.id ? ` id="${o.id}"` : ''} dir="rtl" data-noi18n>
-      <header>${o.n ? `<span class="nb-n">${o.n}</span>` : ''}<div><h3>${tx(s.h)}</h3>${s.en || s.sl ? `<span class="nb-sub" dir="ltr">${esc([s.en, s.sl ? `slides ${s.sl}` : ''].filter(Boolean).join(' · '))}</span>` : ''}</div></header>
+      <header>${o.n ? `<span class="nb-n">${o.n}</span>` : ''}<div><h3>${tx(s.h)}</h3>${s.en || s.sl ? `<span class="nb-sub" dir="ltr">${esc([s.en, s.sl ? `slides ${s.sl}` : ''].filter(Boolean).join(' · '))}</span>` : ''}</div>${SAY_OK ? `<button type="button" class="nb-say" data-nb-say="${reg(s)}" aria-label="اسمع الشرح" title="اسمع الشرح"><span class="nb-say-i" aria-hidden="true">🔊</span><span class="nb-say-t">اسمع</span></button>` : ''}</header>
       ${s.idea ? `<p class="nb-idea">${tx(s.idea)}</p>` : ''}
       ${head.map(block).join('')}
       ${rest.length ? `<details class="nb-more"${open ? ' open' : ''}><summary><span class="nb-closed">كمّل القسم · ${rest.length} ${rest.length === 1 ? 'جزء' : rest.length === 2 ? 'جزأين' : 'أجزاء'}</span><span class="nb-opened">طيّ القسم</span></summary>${rest.map(block).join('')}</details>` : ''}
+      ${s.scene ? `<div class="nb-scene" data-nb-scene="${esc(s.scene)}"><button type="button" class="nb-scene-go"><span aria-hidden="true">▶</span><span>شوف كيف بيصير<small>Watch it happen</small></span></button></div>` : ''}
       ${o.after || ''}
     </section>`;
   }
@@ -115,6 +205,17 @@ html.pd-light .nb-sec{--nb-y:#92400E;--nb-blue:#1D4ED8;--nb-chipbg:rgba(11,42,28
 .nb-sec>header{display:flex;align-items:flex-start;gap:10px;margin-bottom:10px}
 .nb-n{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:rgba(52,211,153,.14);color:var(--pd-accent);font-weight:800;font-size:13.5px}
 .nb-sec h3{margin:0;font-size:18px;line-height:1.45}
+.nb-say{margin-inline-start:auto;flex:none;display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:999px;border:1px solid var(--pd-line);background:var(--nb-chipbg,rgba(255,255,255,.05));color:inherit;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.nb-say.on{background:var(--pd-accent,#3ddc84);color:#062014;border-color:transparent}
+.nb-say.on .nb-say-i{animation:nbSay 1s ease-in-out infinite}
+@keyframes nbSay{50%{transform:scale(1.25)}}
+@media (prefers-reduced-motion:reduce){.nb-say.on .nb-say-i{animation:none}}
+.nb-scene{margin:10px 0 4px}
+.nb-scene-go{width:100%;display:flex;align-items:center;justify-content:center;gap:12px;padding:16px;border-radius:16px;border:1px dashed var(--pd-line);background:linear-gradient(135deg,#0d2b33,#3a1630);color:#fff;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+.nb-scene-go>span:first-child{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.92);color:#0b2a24;font-size:18px}
+.nb-scene-go>span:last-child{display:flex;flex-direction:column;align-items:flex-start;line-height:1.3}
+.nb-scene-go small{font-size:11.5px;font-weight:500;opacity:.75;direction:ltr}
+.nb-scene-go.wait{opacity:.6}
 .nb-sub{display:block;margin-top:1px;font-size:12.5px;color:var(--pd-faint);text-align:right;unicode-bidi:isolate}
 .nb-idea{margin:0 0 12px;padding:10px 12px;border-radius:14px;background:rgba(52,211,153,.09);font-weight:600;line-height:1.75}
 .nb-m{color:var(--nb-y);font-weight:700}
@@ -172,5 +273,5 @@ html.pd-light .nb-more>summary{color:#047857}
     if (css) return; css = true;
     const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
   }
-  window.pdNotes = { tx, ltr, section, items, text, count, mountCss, esc };
+  window.pdNotes = { tx, ltr, section, items, text, count, mountCss, esc, stopSay };
 })();

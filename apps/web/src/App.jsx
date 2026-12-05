@@ -8,6 +8,7 @@ import ScrollToTop from './components/ScrollToTop.jsx';
 import HomePage, { ThemeToggle } from './pages/HomePage.jsx';
 import Header from './components/Header.jsx';
 import { initGlassTabs } from './lib/glassTabs.js';
+import { initExpandOpen } from './lib/expandOpen.js';
 import { LazyMotion, MotionConfig } from 'framer-motion';
 import { isLowPower, subscribeLowPower } from './lib/power.js';
 import { startLeaderboardSync } from './lib/leaderboard.js';
@@ -53,7 +54,7 @@ const PageLoading = () => (
 
 let loading = null;
 /* the shared look of every challenge's «شرح» (public/challenge/notes-blocks.js, 2026-12-04): loaded before a challenge's data */
-const NB_V = '20261204g';
+const NB_V = '20261205a';
 const loadNotes = () => loadScript(`/challenge/notes-blocks.js?v=${NB_V}`);
 const loadScript = (src) => new Promise((resolve, reject) => {
   const s = document.createElement('script');
@@ -64,7 +65,7 @@ const loadScript = (src) => new Promise((resolve, reject) => {
 const loadChallenge = () => {
   if (window.pdGame) return Promise.resolve(window.pdGame);
   if (!loading) {
-    const v = '20261204d';
+    const v = '20261205a';
     // the shared notes format first, then all 3 download at the same time; async=false keeps them running in this order
     loading = loadNotes().then(() => Promise.all(['qbank', 'lessons', 'game'].map((f) => loadScript(`/challenge/${f}.js?v=${v}`))))
       .then(() => window.pdGame)
@@ -1335,7 +1336,7 @@ class ChunkGate extends React.Component {
 /* The side-rail lane (body.pd-rail-on) must follow the route, not only the first page load:
    going Home -> /mega-duck by link kept the lane, which left a blank strip beside the game hub. */
 function RailLane() {
-  useEffect(() => { initGlassTabs(); }, []);
+  useEffect(() => { initGlassTabs(); initExpandOpen(); }, []);
   const { pathname } = useLocation();
   useEffect(() => {
     document.body.classList.toggle('pd-rail-on', !pathname.startsWith('/mega-duck'));
