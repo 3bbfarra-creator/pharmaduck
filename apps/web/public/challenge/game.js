@@ -370,13 +370,11 @@
     <div class="pdg-wrap"><article class="pdg-lesson" dir="rtl">
       <div><span class="pdg-chip pdg-lchip">${ic} ${COURSES[c].t} · <span dir="ltr">${en}</span></span></div>
       <p class="pdg-lsum" data-noi18n>${NB.tx(L.sum)}</p>
-      ${NB.pod ? NB.pod(`${c}.${ch}`) : ''}
       ${toc}
       ${secs}${table}
       ${L.tip ? `<div class="pdg-ltip"><b>💡 حيلة حفظ</b><span data-noi18n>${NB.tx(L.tip)}</span></div>` : ''}
       <div class="pdg-actions" style="justify-content:center"><button type="button" class="pdg-btn pri" data-play="${c}|${ch}|${firstOpen}">ابدأ: ${LV[firstOpen].t} ←</button><button type="button" class="pdg-btn" data-go="courseBack">خريطة الفصول</button></div>
     </article></div>`);
-    if (NB.pods) NB.pods();   // «🎧 اسمع الحلقة» when this chapter has an episode (/audio/pods.json)
     if (hit && hit.length) { const el = document.getElementById(`pdgSec${hit[0].k}`); el && setTimeout(() => el.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60); }
   }
 

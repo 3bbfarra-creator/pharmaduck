@@ -15,7 +15,7 @@ function settle(el, path0) {
   const t0 = performance.now();
   const gone = () => {
     if (!el.isConnected) return;
-    const a = el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: 'ease-out', fill: 'forwards' });
+    const a = el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, easing: 'ease-out', fill: 'forwards' });
     a.onfinish = () => { el.remove(); if (live === el) live = null; };
   };
   const wait = () => {
@@ -24,7 +24,9 @@ function settle(el, path0) {
     const busy = [...document.querySelectorAll(BUSY)].some((n) => !el.contains(n) && n.getClientRects().length);
     const moved = location.pathname + location.search !== path0;
     // nothing opened (the button did something else) → step back quickly
-    if ((moved && !busy) || (!moved && dt > 450) || dt > 2600) requestAnimationFrame(() => requestAnimationFrame(gone));
+    // never hold the screen: right after the card has grown, the copy goes and the page shows its own loading
+    // (owner, 2026-12-05: a blank sheet stayed up until the challenge had loaded)
+    if ((moved && !busy) || dt > 160) requestAnimationFrame(gone);
     else setTimeout(wait, 70);
   };
   setTimeout(wait, 330);
