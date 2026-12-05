@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
 import { Helmet } from 'react-helmet';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Loader2, AlertCircle, RefreshCw, ChevronLeft, ChevronDown, Home, Star, Share2, BookOpen, Calculator, Map as MapIcon } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { m as motion, AnimatePresence } from 'framer-motion';   // m = motion without its features; LazyMotion in App.jsx loads them after the page shows
 import { toast } from 'sonner';
 import { sheetsApi } from '@/services/sheetsApi';
 import { updateNewFiles, countNew, useNewFiles } from '@/lib/newFiles';

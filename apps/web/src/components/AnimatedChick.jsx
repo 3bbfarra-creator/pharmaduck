@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { motion, AnimatePresence, useMotionValue } from 'framer-motion';
+import { m as motion, AnimatePresence, useMotionValue } from 'framer-motion';   // m = motion without its features; LazyMotion in App.jsx loads them after the page shows
 import { createPortal } from 'react-dom';
 
 // the screen's usable bottom: above the phone bottom bar when it shows (2026-11-19)

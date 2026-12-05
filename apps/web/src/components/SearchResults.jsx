@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useRef, useLayoutEffect } from 'react';
 import { Search, X, MapPin } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { m as motion, AnimatePresence } from 'framer-motion';   // m = motion without its features; LazyMotion in App.jsx loads them after the page shows
 import { useLanguage } from '@/hooks/useLanguage';
 import FileCard from './FileCard';
 import { searchFiles } from '@/lib/search';

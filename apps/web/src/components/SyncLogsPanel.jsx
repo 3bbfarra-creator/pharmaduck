@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { motion } from 'framer-motion';
+import { m as motion } from 'framer-motion';   // m = motion without its features; LazyMotion in App.jsx loads them after the page shows
 import { ScrollText, RefreshCw, AlertTriangle, CheckCircle2, Clock } from 'lucide-react';
 import { logsApi } from '@/services/logsApi';
 import { googleSheetsService } from '@/services/googleSheetsService';

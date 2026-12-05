@@ -9,10 +9,10 @@
   /* Phones (2026-12-04, owner: «الموقع عالجوال كبير كتير»): the whole site is shown a little smaller, as if the screen
      were wider. The layout gets a wider viewport and the browser scales it to fit, so everything (text, buttons,
      full-screen pages, games and their taps) keeps its proportions; pinch zoom still works.
-     ?ui=100 / ?ui=90 / ?ui=85 tries another size on this device (remembered); ?ui=reset goes back to the default. */
+     (default 85 since 2026-12-05) ?ui=100 / ?ui=90 / ?ui=85 tries another size on this device (remembered); ?ui=reset goes back to the default. */
   (function () {
     try {
-      var DEF = 90, q = (location.search.match(/[?&]ui=(\w+)/) || [])[1], k = 'pdx_ui_scale';
+      var DEF = 85, q = (location.search.match(/[?&]ui=(\w+)/) || [])[1], k = 'pdx_ui_scale';
       if (q === 'reset') localStorage.removeItem(k); else if (q && +q >= 70 && +q <= 100) localStorage.setItem(k, q);
       var pct = +(localStorage.getItem(k) || DEF), m = document.querySelector('meta[name="viewport"]');
       var fit = function () {

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { motion } from 'framer-motion';
+import { m as motion } from 'framer-motion';   // m = motion without its features; LazyMotion in App.jsx loads them after the page shows
 import { Play, Users, Sword, BookOpen, Backpack, ShoppingBag, Settings, HelpCircle, Coins, Sparkles, Trophy, Home, Menu } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { MONSTERS, getCharacter, computeOverallCompletion } from './data/gameData.js';
