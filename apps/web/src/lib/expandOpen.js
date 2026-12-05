@@ -4,6 +4,7 @@
    Skipped on low power / reduced motion (src/lib/power.js). Other cards can opt in with data-expand-card on the card
    and data-expand on the button. */
 import { isLowPower } from './power.js';
+import { INTRO_MS, introInner, mountIntroCss } from './challengeIntro.js';
 
 const BTN = '.pd-hub-go, .pd-hub-ghost, [data-expand]';
 const CARD = '.pd-hub-card, .pd-hub-sheet, [data-expand-card]';
@@ -11,7 +12,7 @@ const BUSY = '.animate-spin, .pd-loading, [aria-busy="true"]';
 
 let live = null;
 
-function settle(el, path0) {
+function settle(el, path0, intro) {
   const t0 = performance.now();
   const gone = () => {
     if (!el.isConnected) return;
@@ -26,7 +27,9 @@ function settle(el, path0) {
     // nothing opened (the button did something else) → step back quickly
     // never hold the screen: right after the card has grown, the copy goes and the page shows its own loading
     // (owner, 2026-12-05: a blank sheet stayed up until the challenge had loaded)
-    if ((moved && !busy) || dt > 160) requestAnimationFrame(gone);
+    // a challenge card turns into the swords intro (challengeIntro.js) and stays until the swords have met; the page
+    // under it shows the same intro while it loads, so the hand-over is seamless
+    if (intro ? (dt > INTRO_MS + 120 || (!moved && dt > 450)) : ((moved && !busy) || dt > 160)) requestAnimationFrame(gone);
     else setTimeout(wait, 70);
   };
   setTimeout(wait, 330);
@@ -46,8 +49,17 @@ function expandFrom(card) {
     || (document.documentElement.classList.contains('pd-light') ? '#F3FAF6' : '#07120D');
   const layers = [cs.backgroundImage !== 'none' ? cs.backgroundImage : '', clear(cs.backgroundColor) ? '' : `linear-gradient(${cs.backgroundColor},${cs.backgroundColor})`].filter(Boolean);
   el.style.cssText = `position:fixed;inset:0;z-index:2147483000;pointer-events:none;background:${layers.length ? layers.join(',') + ',' : ''}${page};display:grid;place-items:center;will-change:clip-path`;
-  const ic = card.querySelector('.pd-hub-ic, .pd-hub-tic, .pd-sheet-ic');
-  if (ic && ic.textContent.trim()) {
+  const intro = card.dataset.kind ? { kind: card.dataset.kind, name: card.dataset.name || '', icon: card.dataset.icon || '' } : null;
+  const ic = intro ? null : card.querySelector('.pd-hub-ic, .pd-hub-tic, .pd-sheet-ic');
+  if (intro) {
+    // after the card has grown, its colour gives way to the page colour and the intro appears in it
+    mountIntroCss();
+    const box = document.createElement('div');
+    box.className = 'pd-cload'; box.style.position = 'absolute'; box.style.zIndex = '1';
+    box.innerHTML = introInner(intro);
+    el.appendChild(box);
+    box.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: 220, easing: 'ease-out', fill: 'both' });
+  } else if (ic && ic.textContent.trim()) {
     const s = document.createElement('span');
     s.textContent = ic.textContent.trim();
     s.style.cssText = 'font-size:56px;line-height:1;filter:drop-shadow(0 6px 18px rgba(0,0,0,.35))';
@@ -59,7 +71,7 @@ function expandFrom(card) {
   document.body.appendChild(el);
   el.animate([{ clipPath: from }, { clipPath: 'inset(0px 0px 0px 0px round 0px)' }], { duration: 340, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'both' });
   live = el;
-  settle(el, location.pathname + location.search);
+  settle(el, location.pathname + location.search, intro);
 }
 
 export function initExpandOpen() {
