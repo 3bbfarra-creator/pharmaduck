@@ -409,6 +409,12 @@ html.pd-light .rg .rg-fold{border-color:rgba(11,42,28,.14);background:#fff}
 .rg .rg-faq button{width:100%;text-align:start;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.05);color:inherit;font-size:13.5px;font-weight:600}
 .rg .rg-faq p{margin:6px 4px 4px;font-size:13.5px;line-height:1.8}
 .rg .rg-faq-a{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding-bottom:4px}
+.rg .rg-verdict{display:flex;flex-direction:column;gap:2px;padding:14px 16px;border-radius:16px;font-size:14px;line-height:1.7}
+.rg .rg-verdict b{font-size:17px}
+.rg .rg-verdict.ok{background:rgba(52,211,153,.14);border:1px solid rgba(52,211,153,.45);color:#6ee7b7}
+.rg .rg-verdict.bad{background:rgba(251,113,133,.1);border:1px solid rgba(251,113,133,.4);color:#fda4af}
+html.pd-light .rg .rg-verdict.ok{background:#ECFDF5;border-color:#6ee7b7;color:#047857}
+html.pd-light .rg .rg-verdict.bad{background:#FFF1F2;border-color:#fda4af;color:#be123c}
 .rg .rg-chk-cta{align-self:center;display:inline-flex;align-items:center;gap:8px;margin:18px auto 0;min-height:48px;padding:12px 20px;border-radius:999px;border:1.5px dashed rgba(52,211,153,.55);color:#6ee7b7;font-weight:700;font-size:15px;background:rgba(52,211,153,.06)}
 html.pd-light .rg .rg-chk-cta{color:#047857;border-color:#34d399;background:#F0FDF4}
 .rg .rg-helper-more{align-self:flex-start;font-size:13px;color:#6ee7b7;padding:2px 0}

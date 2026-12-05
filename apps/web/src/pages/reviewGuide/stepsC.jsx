@@ -280,8 +280,15 @@ export function PrecheckBox({ st }) {
       {chk && chk.err && <Feedback items={[{ lv: 'bad', t: chk.err === 'scan' ? `«${chk.name}» PDF مصوّر (صور مش نص)، فما بقدر أقراه. ابعتوا ملف الـ Word.` : `ما قدرت أقرا «${chk.name}». الفحص بيقرا Word (.docx) وPDF. إذا عندكم .doc، افتحوه بـ Word واحفظوه .docx.` }]} />}
       {chk && chk.items && (
         <>
-          <div className="rg-calc">«{chk.name}»: <b>{chk.stats.words.toLocaleString('en')}</b> كلمة · <b>{chk.stats.refs}</b> مرجع</div>
-          <Feedback items={chk.items} />
+          <div className="rg-calc"><bdi dir="ltr">{chk.name}</bdi>: <b>{chk.stats.words.toLocaleString('en')}</b> كلمة · <b>{chk.stats.refs}</b> مرجع</div>
+          {(() => {
+            // 2026-12-05 (owner): say it plainly when nothing was found, and how many problems when something was
+            const n = chk.items.filter((x) => x.lv === 'bad' || x.lv === 'warn').length;
+            return n
+              ? <div className="rg-verdict bad"><b>لقيت {n === 1 ? 'مشكلة وحدة' : n === 2 ? 'مشكلتين' : `${n} مشاكل`}</b><span>صلّحوها وافحصوا مرة تانية.</span></div>
+              : <div className="rg-verdict ok"><b>✓ ما لقيت أغلاط</b><span>من اللي بفحصه ما في إشي. اقروه مرة أخيرة كأنكم المشرف.</span></div>;
+          })()}
+          <Feedback items={chk.items.filter((x) => x.lv !== 'ok')} max={20} />
         </>
       )}
       {!chk && <Unsure label="شو بيفحص؟"><ul><li>نفس الـ DOI لأكثر من مرجع، وروابط Google بدل مراجع</li><li>توثيق مخلوط (أرقام واسم وسنة)، ومراجع ما انذكرت بالنص</li><li>أقسام أو جداول من مشروع تاني</li><li>خاتمة بتحكي عن نتائج وما في Results</li><li>«significant» بدون p-value، و«will be» بالـ Methods</li><li>أرقام عناوين مكررة، وإقرار أو ملخص عربي ناقص</li></ul></Unsure>}

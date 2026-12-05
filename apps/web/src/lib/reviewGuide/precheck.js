@@ -7,6 +7,8 @@
    with pdf.js, loaded only then, and its lines are joined back into paragraphs, so a few checks are less exact. */
 import { unzipSync, strFromU8 } from 'fflate';
 
+// a DOI or a name in Latin letters inside an Arabic sentence: isolated, so it reads left to right
+const ltr = (x) => `\u2066${x}\u2069`;
 const ent = (s) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
 
 export function readDocx(buf) {
@@ -152,8 +154,8 @@ function check(ps, st) {
   const dupDoi = [...doi.entries()].filter(([, s]) => s.size > 1);
   const twice = dupDoi.filter(([, s]) => new Set([...s].map(key)).size === 1);
   const wrong = dupDoi.filter(([, s]) => new Set([...s].map(key)).size > 1);
-  if (wrong.length) items.push({ lv: 'bad', t: `نفس الـ DOI على مراجع مختلفة: ${wrong.slice(0, 3).map(([d, s]) => `${d} (${s.size} مراجع)`).join('، ')}. واحد منهم على الأقل غلط — افحصوه على doi.org.` });
-  if (twice.length) items.push({ lv: 'warn', t: `${twice.length} ${twice.length === 1 ? 'مرجع مكتوب' : 'مراجع مكتوبة'} مرتين بالقائمة (نفس الـ DOI): ${twice.slice(0, 3).map(([d]) => d).join('، ')}.` });
+  if (wrong.length) items.push({ lv: 'bad', t: `نفس الـ DOI على مراجع مختلفة: ${wrong.slice(0, 3).map(([d, s]) => `${ltr(d)} (${s.size} مراجع)`).join('، ')}. واحد منهم على الأقل غلط — افحصوه على doi.org.` });
+  if (twice.length) items.push({ lv: 'warn', t: `${twice.length} ${twice.length === 1 ? 'مرجع مكتوب' : 'مراجع مكتوبة'} مرتين بالقائمة (نفس الـ DOI): ${twice.slice(0, 3).map(([d]) => ltr(d)).join('، ')}.` });
   const bad = ps.filter((p) => BAD_LINK.test(p.text));
   if (bad.length) items.push({ lv: 'warn', t: `${bad.length} ${bad.length === 1 ? 'مكان فيه' : 'أماكن فيها'} رابط Google أو Wikipedia بدل مرجع علمي (متل share.google). حطّوا المصدر الأصلي.` });
   // citation styles
