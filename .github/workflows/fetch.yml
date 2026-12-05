@@ -34,7 +34,8 @@ jobs:
               name = re.sub(r'[\\/:*?"<>|]', '_', parts[-1])
               if not name.lower().endswith('.pdf'): name += '.pdf'
               dest = os.path.join(d, name)
-              subprocess.run(['gdown', '-q', '--id', fid, '-O', dest], check=False)
+              subprocess.run(['curl', '-sL', '-o', dest, f'https://drive.usercontent.google.com/download?id={fid}&export=download&confirm=t'], check=False)
+              if not open(dest,'rb').read(5).startswith(b'%PDF'): subprocess.run(['gdown', '-q', fid, '-O', dest], check=False)
               out.append({'cat': cat, 'name': parts[-1], 'id': fid, 'ok': os.path.exists(dest), 'bytes': os.path.getsize(dest) if os.path.exists(dest) else 0})
           json.dump(out, open('files/manifest.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
           print(json.dumps(out, ensure_ascii=False, indent=1))
