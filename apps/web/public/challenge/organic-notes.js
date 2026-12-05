@@ -278,7 +278,7 @@ window.PD_ORG_NOTES = [
           { k: 'key', b: 'بالـ SN1 الـ Nu بيهاجم الـ carbocation **المسطّح من الجهتين**، فبيطلع خليط راسيمي.' },
           { k: 'pts', i: ['الكربون electrophilic، فالـ nucleophile بيحل مكان الهالوجين.'] }
         ] },
-      { h: 'الإزالة', en: 'Elimination: E2, E1 & Zaitsev', sl: [181, 188], idea: 'قاعدة قوية بتنزع HX وبتعمل ألكين — وهاد بينافس الاستبدال.',
+      { h: 'الإزالة', scene: 'e1e2', en: 'Elimination: E2, E1 & Zaitsev', sl: [181, 188], idea: 'قاعدة قوية بتنزع HX وبتعمل ألكين — وهاد بينافس الاستبدال.',
         blocks: [
           { k: 'vs', th: ['', 'E2', 'E1'], rows: [
             ['الهاليد', '1° و2°', '3°'],

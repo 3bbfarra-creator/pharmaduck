@@ -768,7 +768,7 @@ window.PD_MED3_NOTES = [
     go: [{ s: 'org2', ch: 'hetero', l: 'الحلقات غير المتجانسة' }, { s: 'org', ch: 'alcohols', l: 'الفينولات والكحولات' }],
     mols: ['amantadine', 'rimantadine', 'idoxuridine', 'cytarabine', 'trifluridine', 'vidarabine', 'adefovir', 'acyclovir', 'valacyclovir', 'ganciclovir', 'zidovudine', 'didanosine', 'zalcitabine', 'stavudine', 'lamivudine', 'nevirapine', 'etravirine', 'delavirdine', 'efavirenz', 'saquinavir', 'indinavir', 'ritonavir', 'amprenavir', 'nelfinavir'],
     secs: [
-      { h: 'مقدمة عن الفيروسات', en: 'Introduction to viruses', sl: [162, 164], idea: 'أصغر الكائنات القادرة على التكاثر الذاتي — بس جوّا خلية حيّة.',
+      { h: 'مقدمة عن الفيروسات', scene: 'virus', en: 'Introduction to viruses', sl: [162, 164], idea: 'أصغر الكائنات القادرة على التكاثر الذاتي — بس جوّا خلية حيّة.',
         blocks: [
           { k: 'key', b: '**الفيروسات لازم تتكاثر جوّا خلايا حيّة.**' },
           { k: 'pts', i: [

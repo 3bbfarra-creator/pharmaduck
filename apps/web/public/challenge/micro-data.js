@@ -454,7 +454,7 @@ window.PD_MIC_LESSONS = {
           { k: 'key', b: 'البكتيريا **70S** والإنسان **80S**. الـ **mitochondria** ريبوسوماتها **شبه البكتيرية**، فممكن تتأذى.' },
           { k: 'pts', i: ['سمّية الـ **chloramphenicol** على **نخاع العظم**.'] }
         ] },
-      { h: 'أهداف ثانية، الفطريات والفيروسات', en: 'Other targets, antifungals & antivirals', idea: 'لكل هدف بالميكروب دواء: الغشاء، الـ DNA، الفولات، الإرغوستيرول.',
+      { h: 'أهداف ثانية، الفطريات والفيروسات', scene: 'virus:acv', en: 'Other targets, antifungals & antivirals', idea: 'لكل هدف بالميكروب دواء: الغشاء، الـ DNA، الفولات، الإرغوستيرول.',
         blocks: [
           { k: 'vs', th: ['الدواء', 'شو بيعمل'], rows: [
             ['Polymyxins', 'بتتفاعل مع phospholipids الغشاء، خصوصاً بسالبة غرام ← تسريب'],
