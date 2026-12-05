@@ -11,7 +11,7 @@ import { StepProject, StepQuestion, StepCriteria } from './reviewGuide/stepsA.js
 import { StepSearch, StepScreen } from './reviewGuide/stepsB.jsx';
 import { StepAppraise, StepSynth, StepWrite, projectFile } from './reviewGuide/stepsC.jsx';
 import { MapView, FileView, STAGES } from './reviewGuide/home.jsx';
-import { downloadText } from '@/lib/reviewGuide/prisma.js';
+import { downloadDocx } from '@/lib/reviewGuide/docx.js';
 import { PartCtx } from './reviewGuide/ui.jsx';
 
 /* «مساعد مشروع التخرج» (2026-12-03, owner's request): graduation projects here are reviews (systematic, scoping and
@@ -109,7 +109,7 @@ export default function ReviewGuidePage() {
           {menu && (
             <div className="rg-menu" role="menu">
               <button type="button" role="menuitem" onClick={() => { setMenu(false); show('file'); }}><FileText size={17} aria-hidden="true" /> ملف المشروع</button>
-              <button type="button" role="menuitem" onClick={() => { setMenu(false); downloadText(projectFile(st), 'my-review-project.md'); }}><Download size={17} aria-hidden="true" /> نزّل ملف للمشرف</button>
+              <button type="button" role="menuitem" onClick={() => { setMenu(false); downloadDocx(projectFile(st), 'my-review-project.docx'); }}><Download size={17} aria-hidden="true" /> نزّل ملف Word للمشرف</button>
               {!reset
                 ? <button type="button" role="menuitem" className="bad" onClick={() => setReset(true)}><RotateCcw size={17} aria-hidden="true" /> ابدأ مشروع جديد</button>
                 : <span className="rg-confirm">رح يمسح كل شغلك على هاد الجهاز. متأكد؟ <button type="button" className="rg-mini bad" onClick={() => { set(EMPTY, true); setReset(false); setMenu(false); }}>آه امسح</button><button type="button" className="rg-mini" onClick={() => setReset(false)}>لأ</button></span>}

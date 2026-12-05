@@ -8,7 +8,7 @@ import { Check, ArrowLeft, Download, Copy, ChevronLeft } from 'lucide-react';
 import { REVIEW_TYPES, FRAMEWORKS, METHODS, methodOf, parseTitle } from '@/lib/reviewGuide/types.js';
 import { prismaMath, teamOf } from '@/lib/reviewGuide/checks.js';
 import { sections, SYNTHESIS } from '@/lib/reviewGuide/writing.js';
-import { downloadText } from '@/lib/reviewGuide/prisma.js';
+import { downloadDocx } from '@/lib/reviewGuide/docx.js';
 import { projectFile } from './stepsC.jsx';
 import { conceptsFor } from './stepsB.jsx';
 import { buildSearch } from '@/lib/reviewGuide/search.js';
@@ -172,7 +172,7 @@ export function MapView({ st, set, steps, open, openFile, fresh }) {
 }
 
 /* «ملف المشروع» (2026-12-04): what the project has so far, item by item. Each row says whether it is ready and opens
-   the question where it is written; the bottom downloads the file for the supervisor (the same Markdown as before). */
+   the question where it is written; the bottom downloads the file for the supervisor as a Word file (docx.js). */
 export function FileView({ st, steps, open }) {
   const T = REVIEW_TYPES[st.type || 'sr'];
   const fwId = T.fw.includes(st.fw) ? st.fw : T.fw[0];
@@ -209,7 +209,7 @@ export function FileView({ st, steps, open }) {
           </button>
         ))}
       </div>
-      <button type="button" className="rg-act-n" onClick={() => downloadText(projectFile(st), 'my-review-project.md')}><Download size={18} aria-hidden="true" /> نزّل ملف للمشرف</button>
+      <button type="button" className="rg-act-n" onClick={() => downloadDocx(projectFile(st), 'my-review-project.docx')}><Download size={18} aria-hidden="true" /> نزّل ملف Word للمشرف</button>
       <div className="rg-dim">الملف فيه كل اللي فوق، مع جمل البحث لكل قاعدة بيانات ومسودة الـ Methods.</div>
     </div>
   );

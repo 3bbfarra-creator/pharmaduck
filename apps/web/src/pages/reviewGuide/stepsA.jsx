@@ -174,18 +174,21 @@ export function StepQuestion({ st, set }) {
   const title = fw.title(v, TITLE_TAIL[type]);
   const runSpell = async () => {
     setSpell({ busy: true, out: null });
+    // each part on its own: one part that PubMed did not answer does not hide what it said about the others
     const found = [];
-    try {
-      for (const p of fw.parts) {
-        const x = String(v[p.k] || '').trim();
-        if (!x || /[؀-ۿ]/.test(x)) continue;
+    let asked = 0, failed = 0;
+    for (const p of fw.parts) {
+      const x = String(v[p.k] || '').trim();
+      if (!x || /[؀-ۿ]/.test(x)) continue;
+      asked++;
+      try {
         const f = await spellCheck(x);
         if (f) found.push({ lv: 'warn', t: `«${x}» — PubMed بيقترح: «${f}»`, fix: { label: 'صحّح', apply: () => setPart(p.k, f) } });
-      }
-      setSpell({ busy: false, out: found.length ? found : [{ lv: 'ok', t: 'ما في أخطاء إملائية حسب PubMed.' }] });
-    } catch (e) {
-      setSpell({ busy: false, out: [{ lv: 'tip', t: 'ما قدرت أوصل لـ PubMed هلأ (النت؟). جرّب بعدين.' }] });
+      } catch (e) { failed++; }
     }
+    if (asked && failed === asked) { setSpell({ busy: false, out: [{ lv: 'tip', t: 'ما قدرت أوصل لـ PubMed هلأ (النت؟). جرّب كمان شوي.' }] }); return; }
+    if (failed) found.push({ lv: 'tip', t: `${failed} من الأجزاء ما وصلني جوابها من PubMed. اضغط مرة تانية لتفحصها.` });
+    setSpell({ busy: false, out: found.length ? found : [{ lv: 'ok', t: 'ما في أخطاء إملائية حسب PubMed.' }] });
   };
   return (
     <Parts>

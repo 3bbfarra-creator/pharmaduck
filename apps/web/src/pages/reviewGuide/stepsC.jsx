@@ -7,6 +7,7 @@ import { EXTRACT, extractionCsv, SYNTHESIS, methodsDraft, defenseQuestions, writ
 import { prismaMath, teamTip, teamOf } from '@/lib/reviewGuide/checks.js';
 import { buildSearch, DATABASES } from '@/lib/reviewGuide/search.js';
 import { downloadText } from '@/lib/reviewGuide/prisma.js';
+import { downloadDocx } from '@/lib/reviewGuide/docx.js';
 import { conceptsFor, Fold } from './stepsB.jsx';
 import { Feedback, Explain, Unsure, CopyBox, Parts, Part } from './ui.jsx';
 
@@ -246,7 +247,7 @@ export function StepWrite({ st, set }) {
       </Part>
       <Part q="ملف مشروعي" lead="كل شغلكم بملف واحد للمشرف: العنوان، السؤال، المعايير، جمل البحث، الأرقام، الجودة، ومسودة الـ Methods.">
         <div className="rg-btns">
-          <button type="button" className="rg-go" onClick={() => downloadText(projectFile(st), 'my-review-project.md')}><Download size={16} aria-hidden="true" /> نزّل ملف للمشرف</button>
+          <button type="button" className="rg-go" onClick={() => downloadDocx(projectFile(st), 'my-review-project.docx')}><Download size={16} aria-hidden="true" /> نزّل ملف Word للمشرف</button>
           <button type="button" className="rg-ghost" onClick={() => downloadText(JSON.stringify(st), 'my-review-backup.json', 'application/json')}>نسخة احتياطية</button>
           <label className="rg-ghost rg-file">استرجع نسخة<input type="file" accept="application/json,.json" onChange={(e) => e.target.files[0] && restore(e.target.files[0])} /></label>
         </div>
