@@ -421,7 +421,7 @@
     const seg = (name, items, val) => `<div class="pdq-seg" role="radiogroup">${items.map(([v, t]) => `<button type="button" role="radio" aria-checked="${String(v) === String(val)}" class="${String(v) === String(val) ? 'on' : ''}" data-qcfg="${name}" data-val="${v}">${t}</button>`).join('')}</div>`;
     const n = quizCfg.g === 'all' ? QZ.length : QZ.filter((x) => x.g === quizCfg.g).length;
     return `<div class="pdq-qzcard">
-      <div><h3>📝 اختبار الصيدلة النباتية</h3><p>${QZ.length} سؤال اختيار من متعدد من ملف الاختبار التفاعلي، بعضها مع صور. الجواب بيظهر مباشرة مع التوضيح، والنتيجة بالآخر.</p></div>
+      <div><h3>📝 اختبار الصيدلة النباتية</h3><p>${QZ.length} سؤال اختيار من متعدد، والجواب بيظهر مع التوضيح.</p></div>
       <div class="pdq-best"><span class="pdq-chip">🏅 أفضل نتيجة: ${qzStat.best}%</span><span class="pdq-chip">آخر نتيجة: ${qzStat.last}%</span><span class="pdq-chip">محاولات: ${qzStat.n}</span></div>
       <div><label>القسم</label>${seg('g', QG, quizCfg.g)}</div>
       <div><label>الترتيب</label>${seg('order', [['seq', 'بالترتيب'], ['rnd', 'عشوائي']], quizCfg.order)}</div>
@@ -441,7 +441,7 @@
     <div class="pdq-wrap">
       <section class="pdq-hero">
         <div><h2>راجع الصيدلة النباتية… واهزم الزعماء</h2>
-        <p>10 شابترات من الكتاب، لكل شابتر شرح مختصر بصور صغيرة وأسئلة بـ 4 مراحل: الأساسيات ← الفهم ← التطبيق ← الزعيم. جاوب صح لتضرب الزعيم، والغلط يكلفك قلباً ويطلعلك الشرح من نفس الفقرة. وفي تبويب ثاني اختبار الـ ${QZ.length} سؤال.</p></div>
+        <p>10 شابترات بشرح وأسئلة بـ 4 مراحل لحد الزعيم، ومعهم اختبار الـ ${QZ.length} سؤال.</p></div>
         <div class="pdq-rank"><span class="ic" aria-hidden="true">${r[2]}</span><div><b>${r[1]}</b>
           <small>${nx ? `${nx[0] - stats.xp} XP للرتبة التالية: ${nx[1]}` : 'وصلت لأعلى رتبة!'}</small>
           <div class="pdq-xpbar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div></div></div>
@@ -453,7 +453,7 @@
         <button type="button" class="pdq-card" data-go="mistakes"><span class="big" aria-hidden="true">🔁</span><div><b>راجع أخطاءك</b><span>${wrong.filter((id) => byId[id]).length ? `${wrong.filter((id) => byId[id]).length} سؤال بانتظارك` : 'لا أخطاء محفوظة بعد'}</span></div></button>
         <button type="button" class="pdq-card" data-go="stats"><span class="big" aria-hidden="true">📊</span><div><b>إحصائياتي</b><span>${stats.ans} إجابة · دقة ${acc}% · أفضل سلسلة ${stats.best}</span></div></button>
       </div></section>
-      <p class="pdq-note">الأسئلة من الكتاب والامتحانات السابقة والمراجع، من السهل للصعب. السؤال بالإنجليزي والشرح بالعربي، والصور مصغّرة وبتتحمّل عند الحاجة فقط. إذا شككت في سؤال اضغط 🚩 لتسجيله.</p>
+      <p class="pdq-note">السؤال بالإنجليزي والشرح بالعربي، وإذا شكّيت بسؤال اضغط 🚩.</p>
     </div>`);
   }
   const renderCourse = () => renderHome('play');

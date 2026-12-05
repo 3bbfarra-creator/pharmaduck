@@ -436,7 +436,7 @@
     const seg = (name, items, val) => `<div class="pdq-seg" role="radiogroup">${items.map(([v, t]) => `<button type="button" role="radio" aria-checked="${String(v) === String(val)}" class="${String(v) === String(val) ? 'on' : ''}" data-qcfg="${name}" data-val="${v}">${t}</button>`).join('')}</div>`;
     const n = QZ.filter(inQuiz).length, nPast = QZ.filter((x) => x.src === 'past').length;
     return `<div class="pdq-qzcard">
-      <div><h3>📝 بنك الأسئلة</h3><p>${nPast} سؤال من الامتحانات السابقة (الفاينال الإلكتروني 2024 وجلسة تانية، وامتحان 2021) بعد ما شلنا المكرر، و${QZ.length - nPast} سؤال «من المراجع»: أسئلة جديدة كتبناها من كتب الكيمياء الحيوية المعروفة (Vasudevan وSatyanarayana وLippincott)، وكلها ضمن اللي بالشرائح. ما اعتمدنا على الإجابات المعلّمة بالصور: كل جواب انحسب من جديد من الشرائح، وفي ${QZ.filter((x) => x.chk).length} أسئلة عليها ⚠️ لازم تتأكد منها مع الدكتورة.</p></div>
+      <div><h3>📝 بنك الأسئلة</h3><p>${QZ.length} سؤال سابق ومن المراجع، وكل جواب راجعناه من الشرائح${QZ.filter((x) => x.chk).length ? `، و${QZ.filter((x) => x.chk).length} عليها ⚠️ تأكّد منها مع الدكتورة` : ''}.</p></div>
       <div class="pdq-best"><span class="pdq-chip">🏅 أفضل نتيجة: ${qzStat.best}%</span><span class="pdq-chip">آخر نتيجة: ${qzStat.last}%</span><span class="pdq-chip">محاولات: ${qzStat.n}</span></div>
       <div><label>المصدر</label>${seg('src', QS, quizCfg.src)}</div>
       <div><label>الشابتر</label>${seg('g', QG, quizCfg.g)}</div>
@@ -466,7 +466,7 @@
     <div class="pdq-wrap">
       <section class="pdq-hero">
         <div><h2>من الجزيء للخلية… واهزم الزعماء</h2>
-        <p>${CH.bio1.length} شابترات تغطي Biochemistry I كاملة، لكل شابتر شرح من الشرائح مع رسومات، وأسئلة بـ 4 مراحل: الأساسيات ← الفهم ← التطبيق ← الزعيم. جاوب صح لتضرب الزعيم، والغلط يكلفك قلباً ويطلعلك الشرح من نفس الفقرة. وفي تبويب فيه ${QZ.length} سؤال من الامتحانات السابقة والمراجع، وتبويب «تدريبات» فيه ألعاب: مختزل ولا لأ، السكريات العديدة، الـ GAGs، مستويات البروتين، الإنزيمات، الأحماض الأمينية، الهيموجلوبين، ومسارات بترتّبها.</p></div>
+        <p>${CH.bio1.length} شابتر بشرح ورسومات وأسئلة بـ 4 مراحل لحد الزعيم، ومعهم ${QZ.length} سؤال وألعاب تدريب.</p></div>
         <div class="pdq-rank"><span class="ic" aria-hidden="true">${r[2]}</span><div><b>${r[1]}</b>
           <small>${nx ? `${nx[0] - stats.xp} XP للرتبة التالية: ${nx[1]}` : 'وصلت لأعلى رتبة!'}</small>
           <div class="pdq-xpbar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div></div></div>
@@ -478,7 +478,7 @@
         <button type="button" class="pdq-card" data-go="mistakes"><span class="big" aria-hidden="true">🔁</span><div><b>راجع أخطاءك</b><span>${wrong.filter((id) => byId[id]).length ? `${wrong.filter((id) => byId[id]).length} سؤال بانتظارك` : 'لا أخطاء محفوظة بعد'}</span></div></button>
         <button type="button" class="pdq-card" data-go="stats"><span class="big" aria-hidden="true">📊</span><div><b>إحصائياتي</b><span>${stats.ans} إجابة · دقة ${acc}% · أفضل سلسلة ${stats.best}</span></div></button>
       </div></section>
-      <p class="pdq-note">الأسئلة مبنية على شرائح المادة وملفاتها على الموقع، وامتحاناتها السابقة والمراجع، من السهل للصعب، وفي كل مرحلة زعيم. السؤال بالإنجليزي والشرح بالعربي. إذا شككت في سؤال اضغط 🚩 لتسجيله.</p>
+      <p class="pdq-note">السؤال بالإنجليزي والشرح بالعربي، وإذا شكّيت بسؤال اضغط 🚩.</p>
     </div>`);
     if (tab === 'lab') mountLab();
   }

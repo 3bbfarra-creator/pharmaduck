@@ -125,7 +125,7 @@ let anatLoading = null;
 const loadAnatomy = () => {
   if (window.pdAnat) return Promise.resolve(window.pdAnat);
   if (!anatLoading) {
-    anatLoading = loadNotes().then(() => loadScript('/challenge/anatomy.js?v=20261204d')).then(() => window.pdAnat).catch((e) => { anatLoading = null; throw e; });
+    anatLoading = loadNotes().then(() => loadScript('/challenge/anatomy.js?v=20261205a')).then(() => window.pdAnat).catch((e) => { anatLoading = null; throw e; });
   }
   return anatLoading;
 };
@@ -177,7 +177,7 @@ const loadBotany = () => {
   if (!botLoading) {
     botLoading = loadNotes().then(() => loadScript('/challenge/botany-data.js?v=20261204d'))
       .then(() => loadScript('/challenge/botany-dard.js?v=20261201a'))   // «امتحان دردونة» (2026-11-30)
-      .then(() => loadScript('/challenge/botany.js?v=20261204d'))
+      .then(() => loadScript('/challenge/botany.js?v=20261205a'))
       .then(() => window.pdBot)
       .catch((e) => { botLoading = null; throw e; });
   }
@@ -229,7 +229,7 @@ const loadResearch = () => {
   if (window.pdRes) return Promise.resolve(window.pdRes);
   if (!resLoading) {
     resLoading = loadNotes().then(() => loadScript('/challenge/research-data.js?v=20261204d'))
-      .then(() => loadScript('/challenge/research.js?v=20261204d'))
+      .then(() => loadScript('/challenge/research.js?v=20261205a'))
       .then(() => window.pdRes)
       .catch((e) => { resLoading = null; throw e; });
   }
@@ -281,7 +281,7 @@ const loadMicro = () => {
   if (window.pdMic) return Promise.resolve(window.pdMic);
   if (!micLoading) {
     micLoading = loadNotes().then(() => loadScript('/challenge/micro-data.js?v=20261204d'))
-      .then(() => loadScript('/challenge/micro.js?v=20261204d'))
+      .then(() => loadScript('/challenge/micro.js?v=20261205a'))
       .then(() => window.pdMic)
       .catch((e) => { micLoading = null; throw e; });
   }
@@ -333,7 +333,7 @@ const loadPatho = () => {
   if (window.pdPat) return Promise.resolve(window.pdPat);
   if (!patLoading) {
     patLoading = loadNotes().then(() => loadScript('/challenge/patho-data.js?v=20261204d'))
-      .then(() => loadScript('/challenge/patho.js?v=20261204d'))
+      .then(() => loadScript('/challenge/patho.js?v=20261205a'))
       .then(() => window.pdPat)
       .catch((e) => { patLoading = null; throw e; });
   }
@@ -384,7 +384,7 @@ const PathoPage = () => {
    ceutics2-lab.js + ceutics2.js (window.pdCeu2), part 3 = ceutics3-data.js + ceutics3-lab.js + ceutics3.js (window.pdCeu3).
    /pharmaceutics is the chooser (ChemHub), /pharmaceutics/1, /2 and /3 the parts.
    Tabs: ?tab=play (stages), ?tab=quiz (past questions), ?tab=lab (games). Published 2026-12-04 (SHOW_CEU). */
-const CEU_V = '20261205a';
+const CEU_V = '20261205b';
 const CEU_PARTS = {
   1: { files: ['ceutics-data', 'ceutics-forms', 'ceutics-lab', 'ceutics'], g: 'pdCeu', hook: 'pdCeuOnClose', tk: 'pd.ceu.p1' },
   2: { files: ['ceutics2-data', 'ceutics-forms', 'ceutics2-lab', 'ceutics2'], g: 'pdCeu2', hook: 'pdCeu2OnClose', tk: 'pd.ceu.p2' },
@@ -448,7 +448,7 @@ const CeuticsPage = ({ part }) => {
    of Biochemistry II: glucose, glycogen, minor pathways, cholesterol and lipoproteins, liver, kidney and MI tests),
    biochem2-lab.js and biochem2.js (window.pdBio2). /biochem is the chooser (ChemHub); old /biochem?tab=… links go to part 1.
    ?tab=play|quiz|lab, ?play=ch.level. Test site only for now (SHOW_BIO). */
-const BIO_V = '20261205c';
+const BIO_V = '20261205d';
 const BIO_PARTS = {
   1: { files: ['biochem-data', 'biochem-figs', 'biochem-lab', 'biochem'], g: 'pdBio', hook: 'pdBioOnClose', tk: 'pd.bio.p1' },
   2: { files: ['biochem2-data', 'biochem2-lab', 'biochem2'], g: 'pdBio2', hook: 'pdBio2OnClose', tk: 'pd.bio.p2' }
@@ -509,7 +509,7 @@ const BiochemPage = ({ part }) => {
    شرح المحاضرات التمانية من شرائح BPHD 4327)، «الأسئلة» (pathophys-qbank.js، 4 مراحل لكل محاضرة وامتحان تجريبي 25 سؤال)،
    و«طبّق معلوماتك» (سبع ألعاب: pathophys-lab.js وبياناتها pathophys-games.js). المحرّك pathophys.js (window.pdPhys).
    ?tab=learn|play|lab ، ?play=ch.level ، ?lesson=ch. مخفيّة عن الموقع المنشور لحد ما تخلص (SHOW_PHYS). */
-const PHYS_V = '20261204i';
+const PHYS_V = '20261205a';
 const PHYS_FILES = ['pathophys-data', 'pathophys-qbank', 'pathophys-games', 'pathophys-lab', 'pathophys-figs', 'pathophys'];
 let physLoading = null;
 const loadPhys = () => {

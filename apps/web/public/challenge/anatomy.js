@@ -366,7 +366,7 @@ window.PD_AP_LESSONS={"intro":{"sum":"المصطلحات الأساسية: anato
     <div class="pdq-wrap">
       <section class="pdq-hero">
         <div><h2>راجع الأناتومي… واهزم الزعماء</h2>
-        <p>كل شابتر حملة من 4 مراحل: الأساسيات ← الفهم ← التطبيق ← الزعيم (أصعب الأسئلة). جاوب صح لتضرب الزعيم، والغلط يكلفك قلباً، ولما تغلط بيطلعلك الشرح من نفس الفقرة.</p></div>
+        <p>كل شابتر 4 مراحل لحد الزعيم، ولما تغلط بيطلعلك الشرح.</p></div>
         <div class="pdq-rank"><span class="ic" aria-hidden="true">${r[2]}</span><div><b>${r[1]}</b>
           <small>${nx ? `${nx[0] - stats.xp} XP للرتبة التالية: ${nx[1]}` : 'وصلت لأعلى رتبة!'}</small>
           <div class="pdq-xpbar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div></div></div>
@@ -377,7 +377,7 @@ window.PD_AP_LESSONS={"intro":{"sum":"المصطلحات الأساسية: anato
         <button type="button" class="pdq-card" data-go="mistakes"><span class="big" aria-hidden="true">🔁</span><div><b>راجع أخطاءك</b><span>${wrong.length ? `${wrong.length} سؤال بانتظارك` : 'لا أخطاء محفوظة بعد'}</span></div></button>
         <button type="button" class="pdq-card" data-go="stats"><span class="big" aria-hidden="true">📊</span><div><b>إحصائياتي</b><span>${stats.ans} إجابة · دقة ${acc}% · أفضل سلسلة ${stats.best}</span></div></button>
       </div></section>
-      <p class="pdq-note">أسئلة متنوعة من الكتاب والامتحانات السابقة والمراجع، من السهل للصعب. السؤال بالإنجليزي والشرح بالعربي، وكل إجابة راجعناها من الكتب. إذا شككت في سؤال اضغط 🚩 لتسجيله.</p>
+      <p class="pdq-note">السؤال بالإنجليزي والشرح بالعربي، وإذا شكّيت بسؤال اضغط 🚩.</p>
     </div>`);
   }
 
