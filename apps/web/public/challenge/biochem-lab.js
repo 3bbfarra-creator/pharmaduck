@@ -9,6 +9,10 @@
    pclass   أي نوع بروتين؟ — the functional classes (72)
    simple   البروتين البسيط — albumins, globulins, protamines, prolamines, scleroproteins (83–84)
    ros      مين بيكنس؟ — SOD, GPx, GR, catalase, vitamin E (182–186)
+   enzc     أي مجموعة إنزيم؟ — the six enzyme classes (Enz 4–5)
+   aaclass  أي عائلة حمض أميني؟ — R-group classes (AA 4)
+   aatest   شو بيكشف هالاختبار؟ — colour reactions of amino acids (AA 19–23)
+   hbtype   أي هيموجلوبين؟ — HbA, HbA2, HbF, Met-Hb (Hb 3–11)
    biochem.js calls PD_BIO_LAB.mount(element, helpers) and PD_BIO_LAB.back().
    Buttons carry data-lab only. Best scores: localStorage pdbc_lab. */
 (() => {
@@ -164,6 +168,9 @@
       { t: 'تحلّل النشا مع اليود', steps: ['Starch: blue with iodine', 'Amylodextrin: violet', 'Erythrodextrin: red', 'Maltose: no iodine colour'], e: 'كلّ ما صغرت القطع تغيّر اللون · شرائح 126–127.' },
       { t: 'تنظيم الكورتيزول', steps: ['Hypothalamus releases CRF', 'Anterior pituitary releases ACTH', 'Adrenal cortex secretes cortisol', 'Cortisol inhibits ACTH release'], e: 'تغذية راجعة سلبية · شريحة 174.' },
       { t: 'الليسوسوم', steps: ['Endocytic vesicle or phagosome forms', 'Fuses with a primary lysosome', 'Secondary lysosome (digestive vacuole)', 'Contents are digested'], e: 'شريحة 41.' },
+      { t: 'هدرجة الأحماض الدهنية', steps: ['Linolenic acid (3 double bonds)', 'Linoleic acid (2)', 'Oleic acid (1)', 'Stearic acid (saturated)'], e: 'كل مرة 2H على رابطة مزدوجة · شريحة Lip 15.' },
+      { t: 'تحلّل الدهون الثلاثية بالليباز', steps: ['Triacylglycerol', 'Diacylglycerol + fatty acid', 'Monoacylglycerol + fatty acid', 'Glycerol + fatty acid'], e: 'خطوة خطوة · شريحة Lip 24.' },
+      { t: 'نزع الكربوكسيل وناقل عصبي', steps: ['Glutamic acid', 'Alpha-decarboxylation releases CO₂', 'GABA forms', 'GABA acts as a neurotransmitter'], e: 'شرائح AA 8, 27.' },
       { t: 'مستويات البروتين', steps: ['Primary: amino acid sequence', 'Secondary: α-helix and β-sheet', 'Tertiary: 3D shape of one chain', 'Quaternary: several subunits'], e: 'كل مستوى مبني على اللي قبله · شريحة 53.' }
     ], n: 5, win: 'بتعرف كل مسار من أوله لآخره!', tip: 'فكّر بالسؤال «شو بيصير بعد هاي؟»: D جلد ← كبد ← كلية، والهرمونات كوليسترول ← pregnenolone ← progesterone.'
   });
@@ -262,7 +269,50 @@
     ], n: 10, win: 'ما في جذر حر بيفلت منك!', tip: 'SOD أول خطوة · GPx سيلينيوم · GR بحاجة NADPH · catalase للكميات الكبيرة · فيتامين E بالدهون.'
   });
 
-  const GAMES = [order, redsug, polys, gag, plevel, organ, pclass, simple, ros];
+  const enzc = makeSort({
+    id: 'enzc', ic: '⚙️', t: 'أي مجموعة إنزيم؟', sub: 'كل إنزيم أو تفاعل: لأي وحدة من المجموعات الست؟', ask: 'هاد الإنزيم من أي **مجموعة**؟',
+    bins: [['ox', '1 · Oxidoreductase'], ['tr', '2 · Transferase'], ['hy', '3 · Hydrolase'], ['ly', '4 · Lyase'], ['is', '5 · Isomerase'], ['li', '6 · Ligase']],
+    items: [
+      ['Lactate dehydrogenase', 'ox', 'نقل هيدروجين · شريحة Enz 4.'], ['Glucose-6-phosphate dehydrogenase', 'ox', 'شريحة Enz 4.'], ['Succinate dehydrogenase (FAD)', 'ox', 'شريحة Enz 4.'],
+      ['Aminotransferase', 'tr', 'نقل مجموعة أمين · شريحة Enz 4.'], ['Hexokinase', 'tr', 'kinase = نقل فوسفات من ATP · شريحة Enz 4.'],
+      ['Acetylcholinesterase', 'hy', 'شريحة Enz 4.'], ['Trypsin', 'hy', 'شريحة Enz 4.'], ['Lipase', 'hy', 'بيحلّل الدهون الثلاثية بالماء · شريحة Lip 24.'],
+      ['Aldolase', 'ly', 'كسر بدون ماء · شريحة Enz 4.'], ['HMG CoA lyase', 'ly', 'شريحة Enz 4.'], ['A hydratase adding water to a double bond', 'ly', 'تحت مجموعة الـ lyases · شريحة Enz 4.'],
+      ['Triose phosphate isomerase', 'is', 'شريحة Enz 4.'], ['Racemases and epimerases', 'is', 'شريحة Enz 4.'],
+      ['Acetyl CoA carboxylase', 'li', 'بـ ATP · شريحة Enz 4.'], ['Glutamine synthetase', 'li', 'synthetase = ligase · شريحة Enz 5.']
+    ], n: 12, win: 'بتصنّف أي إنزيم!', tip: 'dehydrogenase = 1 · kinase وtransaminase = 2 · بماء = 3 · بدون ماء = 4 · isomerase = 5 · synthetase بـ ATP = 6.'
+  });
+  const aaclass = makeSort({
+    id: 'aaclass', ic: '🔗', t: 'أي عائلة حمض أميني؟', sub: 'كل حمض أميني: لأي مجموعة حسب السلسلة الجانبية؟', ask: 'هاد الحمض من أي **مجموعة**؟',
+    bins: [['np', 'Nonpolar · غير قطبي'], ['ar', 'Aromatic · عطري'], ['po', 'Polar uncharged · قطبي'], ['pos', 'Positive · موجب'], ['neg', 'Negative · سالب']],
+    items: [
+      ['Glycine', 'np', 'شريحة AA 4.'], ['Alanine', 'np', 'شريحة AA 4.'], ['Valine', 'np', 'شريحة AA 4.'], ['Leucine', 'np', 'شريحة AA 4.'], ['Methionine', 'np', 'شريحة AA 4.'],
+      ['Phenylalanine', 'ar', 'شريحة AA 4.'], ['Tyrosine', 'ar', 'شريحة AA 4.'], ['Tryptophan', 'ar', 'شريحة AA 4.'],
+      ['Serine', 'po', 'شريحة AA 4.'], ['Threonine', 'po', 'شريحة AA 4.'], ['Cysteine', 'po', 'شريحة AA 4.'], ['Asparagine', 'po', 'شريحة AA 4.'], ['Glutamine', 'po', 'شريحة AA 4.'],
+      ['Lysine', 'pos', 'شريحة AA 4.'], ['Arginine', 'pos', 'شريحة AA 4.'], ['Histidine', 'pos', 'شريحة AA 4.'],
+      ['Aspartate', 'neg', 'شريحة AA 4.'], ['Glutamate', 'neg', 'شريحة AA 4.']
+    ], n: 12, win: 'بتعرف كل سلسلة جانبية!', tip: 'عطري: Phe وTyr وTrp · موجب: Lys وArg وHis · سالب: Asp وGlu · قطبي: Ser وThr وCys وAsn وGln.'
+  });
+  const aatest = makeSort({
+    id: 'aatest', ic: '🧪', t: 'شو بيكشف هالاختبار؟', sub: 'كل اختبار لوني: شو المجموعة أو الحمض اللي بيكشفه؟', ask: 'هاد الاختبار بيكشف **شو**؟',
+    bins: [['nin', 'Alpha-amino group · كل الأحماض'], ['pep', 'Peptide bonds'], ['ring', 'Benzene ring · Phe Tyr Trp'], ['tyr', 'Tyrosine'], ['trp', 'Tryptophan'], ['arg', 'Arginine'], ['cys', 'Cysteine'], ['his', 'Histidine']],
+    items: [
+      ['Ninhydrin: violet colour', 'nin', 'شريحة AA 19, 23.'], ['Biuret reaction', 'pep', 'شريحة AA 23.'], ['Xanthoproteic: yellow colour', 'ring', 'شريحة AA 20.'],
+      ['Millon\'s test (phenol)', 'tyr', 'شريحة AA 23.'], ['Aldehyde test (indole)', 'trp', 'شريحة AA 23.'], ['Sakaguchi\'s test (guanidinium)', 'arg', 'شريحة AA 23.'],
+      ['Sulphur test (sulfhydryl)', 'cys', 'شريحة AA 23.'], ['Nitroprusside test', 'cys', 'شريحة AA 23.'], ['Pauly\'s test (imidazole)', 'his', 'شريحة AA 23.']
+    ], n: 9, win: 'مختبر الأحماض الأمينية إلك!', tip: 'Millon = Tyr · Aldehyde = Trp · Sakaguchi = Arg · Pauly = His · Nitroprusside = Cys.'
+  });
+  const hbtype = makeSort({
+    id: 'hbtype', ic: '🩸', t: 'أي هيموجلوبين؟', sub: 'كل صفة: لـ HbA ولا HbA2 ولا HbF ولا Met-Hb؟', ask: 'هاي الصفة لأي **نوع**؟',
+    bins: [['a', 'HbA'], ['a2', 'HbA2'], ['f', 'HbF'], ['met', 'Met-Hb']],
+    items: [
+      ['2α + 2β chains', 'a', 'شريحة Hb 3.'], ['About 97% of adult hemoglobin', 'a', 'شريحة Hb 3.'], ['pI 6.85', 'a', 'شريحة Hb 9.'],
+      ['2α + 2δ chains', 'a2', 'شريحة Hb 9.'], ['Increased in beta thalassemia', 'a2', 'شريحة Hb 9.'], ['pI 7.4, slower on electrophoresis', 'a2', 'شريحة Hb 9.'],
+      ['2α + 2γ chains', 'f', 'شريحة Hb 10.'], ['Resistant to alkali denaturation', 'f', 'شريحة Hb 10.'], ['Decreased interaction with 2,3-BPG', 'f', 'شريحة Hb 10.'],
+      ['Iron in the ferric (Fe³⁺) state', 'met', 'شريحة Hb 11.'], ['Cannot carry oxygen', 'met', 'شريحة Hb 5.'], ['Reduced back by NADH and cytochrome b5', 'met', 'شريحة Hb 11.']
+    ], n: 10, win: 'بتعرف كل هيموجلوبين!', tip: 'A = β · A2 = δ وبيزيد بثلاسيميا بيتا · F = γ وبيقاوم القلوي · Met = حديد ثلاثي.'
+  });
+
+  const GAMES = [order, redsug, polys, gag, plevel, enzc, aaclass, aatest, hbtype, organ, pclass, simple, ros];
 
   let host = null, cur = null, raf = 0, last = 0;
   function result(title, pct, line, msg) {

@@ -329,5 +329,84 @@
     F['ros.2'] = svg(W, H, b + src(W, H, 'slide 182'), 'SOD بيحوّل السوبرأكسيد لبيروكسيد الهيدروجين، وGPx أو catalase بيحوّلوه لماء، وGR بيجدّد الجلوتاثيون بـ NADPH');
   }
 
+  /* ---------- amino.1 — الحمض الأميني والـ zwitterion ---------- */
+  {
+    const W = 400, H = 250, id = 'f18';
+    let b = defs(id);
+    const aa = (cx, nh, co, a, e) => {
+      let s = dot(cx, 110, 16, 'a') + T(cx, 115, 'Cα', { fs: 11, w: 700, ltr: true });
+      s += `<line x1="${cx - 16}" y1="110" x2="${cx - 44}" y2="110" class="s" stroke-width="1.8"/><line x1="${cx + 16}" y1="110" x2="${cx + 44}" y2="110" class="s" stroke-width="1.8"/>`;
+      s += `<line x1="${cx}" y1="94" x2="${cx}" y2="70" class="s" stroke-width="1.8"/><line x1="${cx}" y1="126" x2="${cx}" y2="150" class="s" stroke-width="1.8"/>`;
+      s += T(cx - 48, 115, nh, { fs: 12, w: 700, ltr: true, a: 'end', fill: '#60a5fa' }) + T(cx + 48, 115, co, { fs: 12, w: 700, ltr: true, a: 'start', fill: '#f87171' });
+      s += T(cx, 64, 'H', { fs: 12, w: 700, ltr: true }) + dot(cx, 166, 14, 'g') + T(cx, 170, 'R', { fs: 12, w: 700, ltr: true });
+      return s + L(cx, 206, a, e, { fs: 11.5 });
+    };
+    b += aa(80, 'H₂N', 'COOH', 'الشكل العام', 'General amino acid') + aa(300, 'H₃N⁺', 'COO⁻', 'zwitterion: صافي الشحنة صفر', 'Zwitterion');
+    b += ar(id, 174, 110, 210, 110, 'g', { both: true }) + T(192, 98, 'pH ~ 7', { fs: 9.5, c: 'e', ltr: true });
+    b += T(200, 26, 'السلسلة الجانبية R بتميّز كل حمض', { fs: 11.5, w: 700 });
+    F['amino.1'] = svg(W, H, b + src(W, H, 'AA slides 2, 17'), 'الحمض الأميني: أمين وكربوكسيل وسلسلة جانبية على كربون ألفا، وبالمحلول بيصير zwitterion');
+  }
+
+  /* ---------- hb.1 — أنواع الهيموجلوبين ---------- */
+  {
+    const W = 380, H = 250, id = 'f19';
+    let b = defs(id);
+    const hb = (cx, c2, n2, a, e, pct) => [[cx - 20, 70, 'g', 'α'], [cx + 20, 70, c2, n2], [cx - 20, 110, c2, n2], [cx + 20, 110, 'g', 'α']]
+      .map(([x, y, c, n]) => dot(x, y, 18, c) + T(x, y + 5, n, { fs: 13, w: 700 })).join('') + L(cx, 158, a, e, { fs: 12 }) + T(cx, 200, pct, { fs: 16, w: 700, ltr: true, fill: '#f59e0b' });
+    b += hb(70, 'b', 'β', 'البالغ', 'HbA · α2β2', '97%') + hb(190, 'p', 'δ', 'A2', 'HbA2 · α2δ2', '2%') + hb(310, 'a', 'γ', 'الجنين', 'HbF · α2γ2', '1%');
+    b += T(190, 230, 'ألفا: كروموسوم 16 · بيتا وجاما ودلتا: كروموسوم 11', { fs: 10.5, w: 700 });
+    F['hb.1'] = svg(W, H, b + src(W, H, 'Hb slides 3–4'), 'أنواع الهيموجلوبين الطبيعية: HbA وHbA2 وHbF وسلاسلها ونسبها');
+  }
+
+  /* ---------- hb.2 — الحديد بالهيم ---------- */
+  {
+    const W = 360, H = 260, id = 'f20';
+    let b = defs(id);
+    b += `<rect x="100" y="70" width="160" height="110" rx="20" fill="rgba(248,113,113,.12)" stroke="#f87171" stroke-width="1.6"/>`;
+    [[130, 90], [230, 90], [130, 160], [230, 160]].forEach(([x, y]) => { b += `<line x1="180" y1="125" x2="${x}" y2="${y}" class="s" stroke-width="1.6"/>` + dot(x, y, 11, 'b') + T(x, y + 4, 'N', { fs: 10, w: 700, ltr: true }); });
+    b += `<line x1="180" y1="147" x2="180" y2="206" class="s" stroke-width="2"/>` + `<circle cx="180" cy="125" r="23" fill="#f59e0b" opacity=".35"/>` + dot(180, 125, 22, 'a') + T(180, 130, 'Fe²⁺', { fs: 12, w: 700, ltr: true });
+    b += box(126, 206, 108, 36, 'g') + L(180, 221, 'هستيدين قريب', 'Proximal His · 5th bond', { fs: 10.5, efs: 8.5, gap: 11 });
+    b += `<line x1="180" y1="103" x2="180" y2="44" stroke="#60a5fa" stroke-width="2" stroke-dasharray="4 3"/>` + dot(180, 34, 13, 'b') + T(180, 38, 'O₂', { fs: 10, w: 700, ltr: true }) + T(206, 38, 'السادسة', { fs: 10, a: 'start', c: 'e' });
+    b += L(290, 116, '4 روابط مع', 'pyrrole N', { a: 'start', fs: 10.5, efs: 9 });
+    b += T(12, 120, 'ثنائي = بينقل O₂', { a: 'start', fs: 10, w: 700, fill: '#34d399' }) + T(12, 138, 'ثلاثي = Met-Hb', { a: 'start', fs: 10, w: 700, fill: '#f87171' });
+    F['hb.2'] = svg(W, H, b + src(W, H, 'Hb slides 5–6'), 'الحديد الثنائي بنص الهيم: 4 روابط مع البيرول، والخامسة مع الهستيدين، والسادسة للأكسجين');
+  }
+
+  /* ---------- enz.4 — التثبيط ---------- */
+  {
+    const W = 380, H = 270, id = 'f21';
+    let b = defs(id);
+    // the enzyme with its active site as a notch on top
+    const enzyme = (x, y) => `<path d="M ${x} ${y} h 40 l 10 24 h 20 l 10 -24 h 40 v 64 h -120 z" fill="rgba(52,211,153,.18)" stroke="#34d399" stroke-width="1.8"/>`;
+    const tri = (cx, y, c) => `<path d="M ${cx - 11} ${y} h 22 l -11 22 z" fill="${C[c][0]}" stroke="${C[c][1]}" stroke-width="1.6"/>`;
+    b += L(95, 22, 'تنافسي', 'Competitive', { fs: 12.5 }) + L(285, 22, 'غير تنافسي', 'Non-competitive', { fs: 12.5 });
+    b += enzyme(35, 122) + tri(95, 122, 'r') + T(95, 112, 'المثبّط بالموقع الفعّال', { fs: 10, w: 700, fill: '#f87171' });
+    b += tri(44, 66, 'b') + T(44, 100, 'S', { fs: 10, w: 700, ltr: true }) + T(64, 80, 'المادة برّا', { fs: 9.5, c: 'e', a: 'start' });
+    b += T(95, 168, 'إنزيم', { fs: 10, c: 'e' }) + T(95, 214, 'سلفا · ميثوتركسات', { fs: 10 }) + T(95, 230, 'ديكومارول · INH', { fs: 10 });
+    b += enzyme(225, 122) + tri(285, 122, 'b') + T(285, 112, 'S', { fs: 10, w: 700, ltr: true });
+    b += dot(345, 176, 12, 'r') + T(345, 180, 'I', { fs: 10, w: 700, ltr: true });
+    b += `<path d="M 274 158 l 22 16 m 0 -16 l -22 16" stroke="#f87171" stroke-width="2.2"/>`;
+    b += T(285, 214, 'سم أو معدن ثقيل', { fs: 10, w: 700, fill: '#f87171' }) + T(285, 230, 'الإنزيم بيتخرّب وما بيرجع', { fs: 10 });
+    F['enz.4'] = svg(W, H, b + src(W, H, 'Enz slides 12–14'), 'التثبيط التنافسي على الموقع الفعّال، وغير التنافسي بسموم بتخرّب الإنزيم');
+  }
+
+  /* ---------- lipid.7 — الفوسفوليبيد بالماء ---------- */
+  {
+    const W = 380, H = 250, id = 'f22';
+    let b = defs(id);
+    const pl = (x, y, ang) => { const r = ang * Math.PI / 180, dx = Math.cos(r), dy = Math.sin(r);
+      return `<line x1="${x + dx * 7}" y1="${y + dy * 7}" x2="${x + dx * 26}" y2="${y + dy * 26}" stroke="#f59e0b" stroke-width="2"/><line x1="${x + dx * 7 + dy * 3}" y1="${y + dy * 7 - dx * 3}" x2="${x + dx * 26 + dy * 3}" y2="${y + dy * 26 - dx * 3}" stroke="#f59e0b" stroke-width="2"/>` + dot(x, y, 6, 'b'); };
+    for (let k = 0; k < 6; k++) { b += pl(18 + k * 15, 78, 90) + pl(18 + k * 15, 150, -90); }
+    b += L(56, 190, 'طبقة ثنائية', 'Bilayer · membrane', { fs: 11 });
+    for (let k = 0; k < 10; k++) { const a = k * 36, r = a * Math.PI / 180; b += pl(190 + Math.cos(r) * 40, 112 + Math.sin(r) * 40, a + 180); }
+    b += L(190, 190, 'مذيلة', 'Micelle', { fs: 11 });
+    b += `<circle cx="314" cy="112" r="50" fill="none" stroke="#60a5fa" stroke-width="1" stroke-dasharray="2 3"/>`;
+    for (let k = 0; k < 14; k++) { const a = k * 360 / 14, r = a * Math.PI / 180; b += pl(314 + Math.cos(r) * 52, 112 + Math.sin(r) * 52, a + 180); }
+    for (let k = 0; k < 9; k++) { const a = k * 40, r = a * Math.PI / 180; b += pl(314 + Math.cos(r) * 24, 112 + Math.sin(r) * 24, a); }
+    b += T(314, 116, 'دواء', { fs: 9.5, w: 700, fill: '#34d399' }) + L(314, 190, 'ليبوسوم', 'Liposome · drug carrier', { fs: 11 });
+    b += dot(30, 228, 6, 'b') + T(42, 232, 'رأس محب للماء', { a: 'start', fs: 10 }) + `<line x1="186" y1="228" x2="206" y2="228" stroke="#f59e0b" stroke-width="2"/>` + T(212, 232, 'ذيل كاره للماء', { a: 'start', fs: 10 });
+    F['lipid.7'] = svg(W, H, b + src(W, H, 'Lip slides 30–34'), 'الفوسفوليبيد بالماء: طبقة ثنائية ومذيلة وليبوسوم بيحمل دواء');
+  }
+
   window.PD_BIO_FIGS = F;
 })();

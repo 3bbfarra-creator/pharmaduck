@@ -2,7 +2,11 @@
    Built from the course slides (Mrs. Sana al Tawil, University of Palestine, 187 pages: introduction, subcellular organelles,
    proteins, carbohydrates (2 parts), fat-soluble vitamins A and D, adrenal steroid hormones, free radicals and antioxidants;
    sl = page of the slides PDF, which includes scanned textbook pages 74–86) and two past exams sent by the student
-   (electronic final 2024 and a second sitting, 50 questions each, ≈ 67 different ones). The students' marked choices were
+   (electronic final 2024 and a second sitting, 50 questions each, ≈ 67 different ones).
+   2026-12-05 (owner: «ضيف دول عالتحدي»): four more chapters from the course files on pharmaduck.com (Drive folder
+   «كيمياء حيوية (1)/سلايدات»): Amino acid structure and properties (27 slides, sl «AA n»), Hemoglobin (11, «Hb n»),
+   Enzymology (15, «Enz n») and Chemistry of lipids (43, «Lip n»); and past questions from the 2021 sitting
+   («تلوث بصري») and the «biochem 1» copy of the final. The students' marked choices were
    not trusted: every answer was worked out again from the slides; chk = should be checked with the lecturer.
    «من المراجع» questions (src: 'ref') are new questions written for PharmaDuck from the facts of standard textbooks
    (Vasudevan — the slides' own source —, Satyanarayana, Lippincott), kept inside what the slides teach.
@@ -19,9 +23,13 @@ const R = (g, q, o, a, e) => ({ g, src: 'ref', q, o, a, e, tf: o === TF, chk: fa
 window.PD_BIO_CHAPTERS = [
   { id: 'intro', t: 'Introduction to Biochemistry', ar: 'مقدمة: جزيئات الحياة والطاقة', c: 'bio1' },
   { id: 'cell', t: 'Subcellular Organelles & Membranes', ar: 'العضيات والغشاء وطرق النقل', c: 'bio1' },
+  { id: 'amino', t: 'Amino Acids', ar: 'الأحماض الأمينية', c: 'bio1' },
   { id: 'prot', t: 'Proteins: Structure & Function', ar: 'البروتينات: التركيب والوظيفة', c: 'bio1' },
+  { id: 'hb', t: 'Hemoglobin', ar: 'الهيموجلوبين', c: 'bio1' },
+  { id: 'enz', t: 'Enzymology', ar: 'الإنزيمات', c: 'bio1' },
   { id: 'carb1', t: 'Carbohydrates I: Monosaccharides', ar: 'الكربوهيدرات 1: السكريات الأحادية', c: 'bio1' },
   { id: 'carb2', t: 'Carbohydrates II: Di- & Polysaccharides', ar: 'الكربوهيدرات 2: الثنائية والعديدة', c: 'bio1' },
+  { id: 'lipid', t: 'Chemistry of Lipids', ar: 'الدهون', c: 'bio1' },
   { id: 'vit', t: 'Fat-Soluble Vitamins A & D', ar: 'الفيتامينات الذائبة بالدهون: A وD', c: 'bio1' },
   { id: 'adr', t: 'Adrenocortical Steroid Hormones', ar: 'هرمونات قشرة الكظرية', c: 'bio1' },
   { id: 'ros', t: 'Free Radicals & Antioxidants', ar: 'الجذور الحرة ومضادات الأكسدة', c: 'bio1' }
@@ -333,6 +341,350 @@ window.PD_BIO_LESSONS = {
         ] }
     ],
     tip: 'البنية الأولية تساهمية والباقي غير تساهمي · ألفا: 3.6 حمض و1.5 Å · بيتا: 3.5 Å · عند الـ pI ترسيب أعلى وذوبان أقل · البروتامين قاعدي.'
+  },
+
+  amino: {
+    sum: 'تركيب الحمض الأميني، تصنيفه حسب الـ R والتغذية والمصير الأيضي، تفاعلاته، خواصه واختباراته، ومشتقاته المهمة · ملف Amino acid structure and properties (27 شريحة؛ أرقام الشرائح من هاد الملف).',
+    sec: [
+      { h: 'تركيب الحمض الأميني والاستثناءات', en: 'Structure of amino acids', sl: 'AA 2, 24', idea: 'كربون ألفا عليه أمين وكربوكسيل وسلسلة جانبية بتميّز كل حمض.',
+        blocks: [
+          { k: 'key', sl: 'AA 2', b: 'الأحماض الـ 20 كلها **ألفا**: مجموعة كربوكسيل ومجموعة أمين وسلسلة جانبية R، كلهم على **كربون ألفا**.' },
+          { k: 'terms', t: 'الاستثناءين', sl: 'AA 24', i: [
+            ['Glycine', 'ما إله سلسلة جانبية: كربون ألفا عليه ذرتين هيدروجين، فما إله نشاط ضوئي، لا D ولا L'],
+            ['Proline', 'النيتروجين تبعه جزء من حلقة']] },
+          { k: 'pts', sl: 'AA 24', i: [
+            'الهيكل نفسه بكل الأحماض، والفرق بالسلسلة الجانبية بس.',
+            'كلهم من نوع **L** إلا الجلايسين، لأنه كربون ألفا عندهم غير متناظر.'] }
+        ] },
+      { h: 'التصنيف حسب السلسلة الجانبية', en: 'Classification by the R group', sl: 'AA 3–4', idea: 'خمس مجموعات حسب قطبية الـ R وشحنتها.',
+        blocks: [
+          { k: 'vs', sl: 'AA 4', th: ['المجموعة', 'الأحماض'], rows: [
+            ['غير قطبية أليفاتية|Nonpolar, aliphatic', 'Gly · Ala · Pro · Val · Leu · Ile · Met'],
+            ['عطرية|Aromatic', 'Phe · Tyr · Trp'],
+            ['قطبية بلا شحنة|Polar, uncharged', 'Ser · Thr · Cys · Asn · Gln'],
+            ['موجبة|Positively charged', 'Lys · Arg · His'],
+            ['سالبة|Negatively charged', 'Asp · Glu']] },
+          { k: 'key', sl: 'AA 4', b: 'الموجبة القاعدية: **ليسين وأرجنين وهستيدين**؛ والسالبة الحامضية: **أسبارتات وجلوتامات**.' }
+        ] },
+      { h: 'التصنيف الغذائي والأيضي', en: 'Nutritional and metabolic classification', sl: 'AA 5–7', idea: 'أساسي ولا لأ؟ وبيصير جلوكوز ولا أجسام كيتونية؟',
+        blocks: [
+          { k: 'vs', t: 'غذائياً', sl: 'AA 6', th: ['النوع', 'يعني'], rows: [
+            ['Essential|أساسية', 'الجسم ما بيصنعها، فلازم تيجي بالأكل'],
+            ['Non-essential|غير أساسية', 'الجسم بيصنعها لحاله']] },
+          { k: 'chips', t: 'الأساسية التسعة', sl: 'AA 5', i: ['Phe', 'Val', 'Thr', 'Trp', 'Ile', 'Met', 'His', 'Leu', 'Lys'] },
+          { k: 'vs', t: 'حسب مصيرها', sl: 'AA 7', th: ['النوع', 'الأحماض'], rows: [
+            ['Glucogenic|بتصير جلوكوز', 'Gly · Ala · Ser · Asp · Asn · Glu · Gln · Pro · Val · Met · Cys · His · Arg'],
+            ['Ketogenic|بتصير أجسام كيتونية', 'Leu · Lys'],
+            ['Both|الاثنين', 'Ile · Phe · Trp · Tyr']] },
+          { k: 'key', sl: 'AA 7', b: 'الكيتونية بس: **ليوسين وليسين**.' }
+        ] },
+      { h: 'تفاعلات الأحماض الأمينية', en: 'General reactions of amino acids', sl: 'AA 8–13', idea: 'كل مجموعة بالحمض إلها تفاعلاتها.',
+        blocks: [
+          { k: 'vs', t: 'نزع الكربوكسيل: حمض ← أمين + CO₂', sl: 'AA 8', th: ['الحمض', 'الأمين'], rows: [
+            ['Histidine', 'Histamine'], ['Tyrosine', 'Tyramine'], ['Tryptophan', 'Tryptamine'],
+            ['Lysine', 'Cadaverine'], ['Glutamic acid', 'GABA']] },
+          { k: 'terms', sl: 'AA 9–13', i: [
+            ['Amide formation', 'الكربوكسيل التاني بالحمض ثنائي الكربوكسيل مع الأمونيا: أميد الجلوتامين مصدر نيتروجين للأحماض النووية'],
+            ['Transamination', 'مجموعة الأمين بتنتقل لحمض كيتوني: لتبادل الأحماض وتصنيع غير الأساسية'],
+            ['Oxidative deamination', 'بتنشال مجموعة الأمين فبيطلع حمض كيتوني وأمونيا'],
+            ['Carbamino compound', 'CO₂ بيرتبط بمجموعة الأمين بوسط قلوي: هيك الهيموجلوبين بينقل CO₂ للرئة'],
+            ['Transmethylation', 'مجموعة الميثيل من الميثيونين بتنتقل لمستقبل']] },
+          { k: 'pts', t: 'مجموعات السلسلة الجانبية', sl: 'AA 12–13', i: [
+            'OH بالسيرين والثريونين: إسترات فوسفات للبروتينات الفوسفاتية، وروابط O-glycosidic.',
+            'أميد الجلوتامين والأسباراجين: روابط N-glycosidic للبروتينات السكرية.',
+            'SH بالسيستين: رابطة S–S مع سيستين تاني، والثنائي اسمه **cystine**.'] }
+        ] },
+      { h: 'الخواص الفيزيائية والكيميائية', en: 'Physical and chemical properties', sl: 'AA 14–22', idea: 'صلبة بلا لون، بتذوب بالماء، وبتحمل شحنتين بنفس الوقت.',
+        blocks: [
+          { k: 'pts', t: 'فيزيائياً', sl: 'AA 14–15', i: [
+            'بلّورات صلبة بلا لون، ودرجة انصهارها أكتر من 200°.',
+            'بتذوب بالماء، وشوي بالكحول؛ وبتتحلّل بالحرارة العالية.',
+            'كلها نشيطة ضوئياً **إلا الجلايسين**.',
+            'الرابطة الببتيدية مستوية وفيها صفة أيونية جزئية.'] },
+          { k: 'terms', sl: 'AA 17–18', i: [
+            ['Zwitterion', 'جزيء فيه شحنة موجبة وشحنة سالبة وصافي شحنته صفر؛ مجموعة NH₂ الأقوى قاعدياً بتاخد H⁺ من COOH'],
+            ['Amphoteric', 'بيتصرّف كحمض وكقاعدة لأنه فيه أمين وكربوكسيل']] },
+          { k: 'key', sl: 'AA 17', b: 'الـ zwitterion هو **الشكل العادي** للحمض الأميني بالمحلول.' },
+          { k: 'pts', t: 'تفاعلات كاشفة', sl: 'AA 19–22', i: [
+            'الـ **ninhydrin** مع التسخين: لون **بنفسجي** = في أحماض ألفا أمينية.',
+            'الـ **xanthoproteic**: حمض النيتريك بيعمل نترتة للحلقات العطرية = لون **أصفر**.',
+            'كاشف **سانجر** FDNB بيتفاعل مع الأمين الحرّ بوسط قلوي خفيف وبارد.',
+            'حمض النيتروز مع الأمين: بيطلع نيتروجين وبيتكوّن الهيدروكسيل المقابل.'] }
+        ] },
+      { h: 'اختبارات المجموعات المميّزة', en: 'Colour reactions of specific groups', sl: 'AA 23', idea: 'كل اختبار بيكشف مجموعة معيّنة.',
+        blocks: [
+          { k: 'vs', sl: 'AA 23', th: ['الاختبار', 'المجموعة', 'الحمض'], rows: [
+            ['Ninhydrin', 'Alpha amino', 'كلهم'], ['Biuret', 'Peptide bonds', 'البروتين'],
+            ['Xanthoproteic', 'Benzene ring', 'Phe · Tyr · Trp'], ['Millon', 'Phenol', 'Tyr'],
+            ['Aldehyde', 'Indole', 'Trp'], ['Sakaguchi', 'Guanidinium', 'Arg'],
+            ['Sulphur · Nitroprusside', 'Sulfhydryl', 'Cys'], ['Pauly', 'Imidazole', 'His']] }
+        ] },
+      { h: 'الوظائف والمشتقات المهمة', en: 'Functions and important derivatives', sl: 'AA 25–27', idea: 'من الحمض الأميني بتطلع ناقلات عصبية وهرمونات وأدوية.',
+        blocks: [
+          { k: 'pts', sl: 'AA 25–26', i: [
+            'تسلسل الأحماض بيحدّد شكل البروتين، والشكل بيحدّد الوظيفة.',
+            'النيتروجين منها بيعمل البيورينات والبيريميدينات والهيم والكرياتين والناقلات والهرمونات.',
+            'الهيكل الكربوني وقود بدورة كريبس، أو للجلوكوز، أو لتصنيع الأحماض الدهنية.'] },
+          { k: 'vs', t: 'مشتقات مهمة', sl: 'AA 27', th: ['المشتق', 'من', 'دوره'], rows: [
+            ['GABA', 'Glutamic acid', 'ناقل عصبي'], ['Dopamine', 'Tyrosine', 'ناقل عصبي'],
+            ['Histamine', 'Histidine', 'وسيط الحساسية'], ['Thyroxine', 'Tyrosine', 'هرمون الدرقية'],
+            ['Cycloserine', 'Serine', 'مضاد للسل'], ['Ornithine · Citrulline', 'Arginine', 'تصنيع اليوريا']] },
+          { k: 'pts', sl: 'AA 27', i: [
+            'الـ gabapentin شبيه بالـ GABA، بيعبر للدماغ وبيستعمل للألم.',
+            'الـ azaserine مضاد سرطان، والهستيدين مهم بقدرة البروتين كمحلول منظّم.'] }
+        ] }
+    ],
+    tip: 'الجلايسين: بلا R وبلا نشاط ضوئي · الكيتونية بس Leu وLys · نينهيدرين بنفسجي وزانثوبروتيك أصفر · His ← هستامين، Glu ← GABA.'
+  },
+
+  hb: {
+    sum: 'تركيب الهيموجلوبين وأنواعه، الهيم والحديد، نقل الأكسجين، HbA2 وHbF، والميتهيموجلوبين · ملف Hemoglobin (11 شريحة؛ أرقام الشرائح من هاد الملف).',
+    sec: [
+      { h: 'التركيب والأنواع', en: 'Structure and types of hemoglobin', sl: 'Hb 2–4', idea: 'أربع سلاسل: اثنتين ألفا دايماً، والتنتين التانيات بيحددوا النوع.',
+        blocks: [
+          { k: 'chips', t: 'المستوى الطبيعي', sl: 'Hb 3', i: ['رجال 14–16 g/dl', 'نساء 12–14 g/dl'] },
+          { k: 'vs', sl: 'Hb 3', th: ['النوع', 'السلاسل', 'نسبته بالبالغ'], rows: [
+            ['HbA', '2α + 2β', '97%'], ['HbA2', '2α + 2δ', '2%'], ['HbF', '2α + 2γ', '1%']] },
+          { k: 'pts', sl: 'Hb 3–4', i: [
+            'الهيموجلوبين كروي، ووزن الـ HbA حوالي **67,000** دالتون.',
+            'جين ألفا على **الكروموسوم 16**، وجينات بيتا وجاما ودلتا على **11**.',
+            'ألفا فيها **141** حمض أميني، وبيتا وجاما ودلتا فيهم **146**.'] },
+          { k: 'chips', t: 'تاريخ', sl: 'Hb 2', i: ['Malpighi 1665: كريات الدم', 'Hoppe-Seyler 1862: عزل Hb', 'Bohr 1904: بينقل O₂', 'Fischer: صنّع الهيم', 'Perutz: الشكل التلاتي الأبعاد'] }
+        ] },
+      { h: 'الهيم والحديد', en: 'Heme and its iron', sl: 'Hb 5–6', idea: 'أربع هيمات، وبكل وحدة حديد ثنائي بيمسك الأكسجين.',
+        blocks: [
+          { k: 'pts', sl: 'Hb 6', i: [
+            '**4 هيمات** بكل جزيء، وحدة لكل سلسلة، وبيعملوا حوالي 4% من كتلته.',
+            'الهيم بشق كاره للماء بسلسلة الجلوبين.',
+            'الحديد بنص حلقة البورفيرين.'] },
+          { k: 'vs', t: 'حالتين الحديد', sl: 'Hb 6', th: ['', 'Ferrous Fe²⁺', 'Ferric Fe³⁺'], rows: [
+            ['الحالة', 'مختزل', 'مؤكسد'], ['التكافؤات', '6', '5'], ['بالهيموجلوبين', 'هيك لازم يضل', 'Met-Hb: ما بينقل O₂']] },
+          { k: 'steps', t: 'روابط الحديد', sl: 'Hb 6', i: [
+            ['4 روابط تناسقية مع نيتروجين حلقات البيرول', 'Pyrrole N × 4'],
+            ['الخامسة مع نيتروجين الإيميدازول تبع الهستيدين القريب', 'Proximal histidine'],
+            ['والسادسة للأكسجين', 'O₂']] },
+          { k: 'key', sl: 'Hb 5', b: 'لما الهيموجلوبين يحمل أكسجين بيصير **oxygenated** والحديد **بيضل ثنائي**؛ أما **الأكسدة** فبتحوّله لثلاثي = **Met-Hb** وبيخسر قدرته على نقل الأكسجين.' }
+        ] },
+      { h: 'نقل الأكسجين', en: 'Transport of oxygen', sl: 'Hb 7–8', idea: 'الهيموجلوبين بياخد الأكسجين بالرئة وبيعطيه للأنسجة بالضغط المناسب.',
+        blocks: [
+          { k: 'pts', t: 'ليش مناسب', sl: 'Hb 7', i: [
+            'بينقل كميات كبيرة من الأكسجين، وذوبانه عالي.',
+            'بياخد ويعطي الأكسجين على الضغوط الجزئية المناسبة.',
+            'محلول منظّم قوي.'] },
+          { k: 'terms', t: 'العوامل', sl: 'Hb 8', i: [
+            ['Heme-heme interaction', 'ارتباط أكسجين بهيم بيسهّل ارتباطه بالباقي: تعاون'],
+            ['pH and pCO₂', 'الحموضة وثاني أكسيد الكربون بيأثّروا على الارتباط'],
+            ['Bohr effect', 'ارتباط H⁺ وCO₂ بيخلّي الهيموجلوبين يترك الأكسجين'],
+            ['Chloride shift', 'تبادل الكلورايد مع البيكربونات بين كريات الدم والبلازما']] }
+        ] },
+      { h: 'HbA2 وHbF', en: 'Hemoglobin A2 and fetal hemoglobin', sl: 'Hb 9–10', idea: 'نوعين طبيعيين صغار، وإلهم صفات بتفرق عن HbA.',
+        blocks: [
+          { k: 'pts', t: 'HbA2', sl: 'Hb 9', i: [
+            'طبيعي بالبالغ، حوالي **2%**: سلسلتين ألفا وسلسلتين دلتا.',
+            'سلسلة دلتا شبيهة بتسلسل بيتا.',
+            'بـ **ثلاسيميا بيتا** بيزيد كتعويض.',
+            'الـ pI تبعه **7.4** وتبع HbA **6.85**، فهو أبطأ بالرحلان الكهربائي.'] },
+          { k: 'pts', t: 'HbF', sl: 'Hb 10', i: [
+            'سلسلتين ألفا وسلسلتين **جاما**، والجاما فيها 146 حمض.',
+            'الـ deoxy-HbF بيذوب أكتر، وحركته بالرحلان أبطأ.',
+            'بيقاوم **التمسّخ بالقلوي** أكتر.',
+            'تفاعله مع **2,3-BPG أقل**، فبيمسك الأكسجين أقوى.'] }
+        ] },
+      { h: 'الميتهيموجلوبين', en: 'Methemoglobin', sl: 'Hb 11', idea: 'حديد ثلاثي ما بينقل أكسجين، والجسم بيرجعه ثنائي.',
+        blocks: [
+          { k: 'steps', sl: 'Hb 11', i: [
+            ['الحديد الثنائي بيتأكسد لثلاثي، فبيتكوّن Met-Hb', 'Fe²⁺ → Fe³⁺'],
+            ['كميات صغيرة منه بتتكوّن بكريات الدم كل الوقت', 'Small amounts'],
+            ['إنزيمات met-Hb reductase بترجّعه ثنائي', 'Met-Hb reductase']] },
+          { k: 'vs', t: 'مين بيختزله', sl: 'Hb 11', th: ['النظام', 'نسبته'], rows: [
+            ['NADH + cytochrome b₅', 'حوالي 75%'], ['NADPH', 'حوالي 20%']] }
+        ] }
+    ],
+    tip: 'A = α2β2 (97%) · A2 = α2δ2 (2%، بيزيد بثلاسيميا بيتا) · F = α2γ2 (1%، بيقاوم القلوي) · Met-Hb = حديد ثلاثي، وNADH + b₅ بيرجّعه.'
+  },
+
+  enz: {
+    sum: 'صفات الإنزيمات وتصنيفها الستّي، العوامل المساعدة والمعادن، آلية العمل والطاقة، العوامل المؤثرة والتثبيط وأمثلته الدوائية، والتخصّص · ملف Enzymology (15 شريحة؛ أرقام الشرائح من هاد الملف).',
+    sec: [
+      { h: 'صفات الإنزيمات وتصنيفها', en: 'Characteristics and classification', sl: 'Enz 2–5', idea: 'بروتينات بتسرّع التفاعلات، ومقسومة لست مجموعات حسب نوع التفاعل.',
+        blocks: [
+          { k: 'pts', t: 'صفاتها', sl: 'Enz 2', i: [
+            'تقريباً كلها **بروتينات**، فبتتصرّف زي البروتين.',
+            'بتتخرّب بالحرارة، وبتذوب بالماء.',
+            'بتترسّب بكبريتات الأمونيوم أو TCA، وفيها **16%** نيتروجين.'] },
+          { k: 'vs', t: 'الست مجموعات', sl: 'Enz 4', th: ['المجموعة', 'شو بتعمل', 'مثال'], rows: [
+            ['1 · Oxidoreductases', 'نقل هيدروجين أو إضافة أكسجين', 'LDH · G6PD'],
+            ['2 · Transferases', 'نقل مجموعة غير الهيدروجين', 'Aminotransferase · Hexokinase'],
+            ['3 · Hydrolases', 'كسر رابطة مع إضافة ماء', 'Acetylcholinesterase · Trypsin'],
+            ['4 · Lyases', 'كسر رابطة بدون ماء', 'Aldolase · HMG CoA lyase'],
+            ['5 · Isomerases', 'نقل داخل الجزيء', 'Triose phosphate isomerase'],
+            ['6 · Ligases', 'ربط جزيئين باستعمال ATP', 'Acetyl CoA carboxylase · Glutamine synthetase']] },
+          { k: 'chips', t: 'تحت المجموعات', sl: 'Enz 4', i: ['Kinase: نقل فوسفات من ATP (Transferase)', 'Hydratase: إضافة ماء لرابطة مزدوجة (Lyase)', 'Racemases · Epimerases (Isomerase)'] },
+          { k: 'vs', t: 'Synthetase ولا Synthase؟', sl: 'Enz 5', th: ['', 'Synthetase', 'Synthase'], rows: [
+            ['ATP', 'بتحتاجه مباشرة', 'ما بتحتاجه مباشرة'],
+            ['المجموعة', 'Ligases (6)', 'غير الـ ligases'],
+            ['أمثلة', 'Glutamine · PRPP · Carbamoyl phosphate synthetase', 'Glycogen synthase · ALA synthase']] }
+        ] },
+      { h: 'العوامل المساعدة والمعادن', en: 'Co-factors and metallo-enzymes', sl: 'Enz 6–7', idea: 'أجزاء غير بروتينية بيحتاجها الإنزيم: عضوية أو معادن.',
+        blocks: [
+          { k: 'terms', sl: 'Enz 6', i: [
+            ['Co-factor', 'اسم عام بيشمل الـ co-enzymes وأيونات المعادن'],
+            ['Co-enzyme', 'عامل مساعد عضوي']] },
+          { k: 'vs', t: 'إنزيمات بمعادن', sl: 'Enz 7', th: ['المعدن', 'الإنزيمات'], rows: [
+            ['Zinc', 'Carbonic anhydrase · Carboxypeptidase · Alcohol dehydrogenase'],
+            ['Magnesium', 'Hexokinase · PFK · Enolase · G6Pase'],
+            ['Manganese', 'Phosphoglucomutase · Hexokinase · Enolase'],
+            ['Copper', 'Tyrosinase · Cytochrome oxidase · Lysyl oxidase · SOD'],
+            ['Iron', 'Cytochrome oxidase · Catalase · Peroxidase · Xanthine oxidase'],
+            ['Calcium', 'Lecithinase · Lipase'], ['Molybdenum', 'Xanthine oxidase']] }
+        ] },
+      { h: 'آلية العمل والطاقة', en: 'Mode of action and thermodynamics', sl: 'Enz 8–10', idea: 'الإنزيم بينزّل طاقة التنشيط، وما بيغيّر اتجاه التفاعل.',
+        blocks: [
+          { k: 'chips', t: 'آليات بتفسّر عمله', sl: 'Enz 9', i: ['تخفيض طاقة التنشيط', 'حفز حمضي قاعدي', 'حفز تساهمي', 'تأثير الإنتروبي', 'توجيه المادة والناتج'] },
+          { k: 'vs', t: 'حسب الطاقة', sl: 'Enz 10', th: ['النوع', 'شو بيصير', 'مثال'], rows: [
+            ['Exergonic', 'بتطلع طاقة وبيكمل لآخره وما بيرجع', 'Urease: 99.5% ناتج'],
+            ['Isothermic', 'تبادل الطاقة بسيط وبيرجع بسهولة', 'Pyruvate ⇄ Lactate'],
+            ['Endergonic', 'بده طاقة من برّا، غالباً من ATP', '—']] }
+        ] },
+      { h: 'العوامل المؤثرة والتثبيط', en: 'Factors affecting activity and inhibition', sl: 'Enz 11–14', idea: 'المثبّط التنافسي شبيه المادة، وغير التنافسي سم بيخرّب الإنزيم.',
+        blocks: [
+          { k: 'chips', t: 'العوامل', sl: 'Enz 11', i: ['تركيز الإنزيم', 'تركيز المادة', 'تركيز الناتج', 'الحرارة', 'الـ pH', 'المنشّطات', 'المثبّطات', 'Repressor · derepressor', 'التعديل التساهمي'] },
+          { k: 'vs', sl: 'Enz 12–13', th: ['', 'Competitive|تنافسي', 'Non-competitive|غير تنافسي'], rows: [
+            ['المثبّط', 'شبيه المادة بالتركيب', 'سموم ومعادن ثقيلة ومؤكسدات'],
+            ['وين بيرتبط', 'الموقع الفعّال، بينافس المادة', 'مش على حساب المادة'],
+            ['أمثلة', 'سلفا، ميثوتركسات، ديكومارول، INH', 'Iodoacetate · الرصاص · الزئبق']] },
+          { k: 'vs', t: 'أدوية بتشتغل بالتثبيط التنافسي', sl: 'Enz 14', th: ['الدواء', 'شبيه', 'النتيجة'], rows: [
+            ['Sulphonamides', 'PABA', 'البكتيريا ما بتصنع حمض الفوليك فبتموت'],
+            ['Methotrexate', 'Folic acid', 'بيوقف folate reductase: مضاد سرطان'],
+            ['Dicoumarol', 'Vitamin K', 'مضاد تخثّر'],
+            ['INH', 'Pyridoxal', 'مضاد سل؛ مع الوقت نقص B₆ واعتلال أعصاب']] },
+          { k: 'key', sl: 'Enz 14', b: 'السلفا **ما بتأذي الإنسان** لأنه الإنسان ما بيصنع حمض الفوليك أصلاً، بياخده جاهز.' }
+        ] },
+      { h: 'تخصّص الإنزيمات', en: 'Specificity of enzymes', sl: 'Enz 15', idea: 'كل إنزيم إله مادته أو رابطته أو مجموعته.',
+        blocks: [
+          { k: 'terms', sl: 'Enz 15', i: [
+            ['Absolute specificity', 'مادة وحدة بس'],
+            ['Bond specificity', 'نوع رابطة معيّن'],
+            ['Group specificity', 'مجموعة كيميائية معيّنة'],
+            ['Stereospecificity', 'أيزومر فراغي واحد، زي D أو L']] }
+        ] }
+    ],
+    tip: 'الست بالترتيب: OTHLIL · Kinase = Transferase · Synthetase بـ ATP = Ligase · تنافسي = شبيه المادة (سلفا، ميثوتركسات، ديكومارول، INH) · زنك = carbonic anhydrase.'
+  },
+
+  lipid: {
+    sum: 'تعريف الدهون ووظائفها وتصنيفها، الأحماض الدهنية وخواصها، الدهون الثلاثية، الشموع، الفوسفوليبيدات وسرفاكتانت الرئة، والليبيدات السفينجولية · ملف Chemistry of lipids (43 شريحة؛ أرقام الشرائح من هاد الملف).',
+    sec: [
+      { h: 'التعريف والوظائف', en: 'Introduction and functions', sl: 'Lip 2–5', idea: 'مركّبات ما بتذوب بالماء وبتذوب بالمذيبات العضوية.',
+        blocks: [
+          { k: 'pts', sl: 'Lip 2', i: [
+            'مجموعة مركّبات مختلفة، **ما بتذوب بالماء** تقريباً.',
+            'بتذوب بالمذيبات غير القطبية: البنزين والكلوروفورم والإيثر والكحول السخن والأسيتون.'] },
+          { k: 'chips', t: 'وظائفها', sl: 'Lip 4', i: ['مخزن طاقة: الدهون الثلاثية', 'بنية الأغشية: فوسفوليبيد وكوليسترول', 'منظّمات: هرمونات ستيرويدية وبروستاجلاندين', 'منظّفات ومستحلبات', 'عازل كهربائي بالأعصاب', 'عازل حراري تحت الجلد', 'شكل الجسم', 'حماية الأعضاء', 'امتصاص فيتامينات A وD وE وK', 'طعم الأكل'] }
+        ] },
+      { h: 'تصنيف الدهون', en: 'Classification of lipids', sl: 'Lip 6', idea: 'بسيطة، مركّبة، مشتقّة، ومرتبطة بمركّبات تانية.',
+        blocks: [
+          { k: 'terms', sl: 'Lip 6', i: [
+            ['Simple lipids', 'إسترات أحماض دهنية مع الجليسرول أو كحولات أعلى: الدهون والزيوت والشموع'],
+            ['Compound lipids', 'نفس الإسترات بس فيها مجموعات زيادة: فوسفوليبيدات، أو بدون فوسفات'],
+            ['Derived lipids', 'مشتقّة من الدهون أو طلائعها: الأحماض الدهنية والستيرويدات'],
+            ['Complexed lipids', 'دهون مرتبطة بمركّبات تانية']] }
+        ] },
+      { h: 'الأحماض الدهنية', en: 'Fatty acids', sl: 'Lip 7–13', idea: 'سلسلة هيدروكربونية بآخرها كربوكسيل: R—COOH.',
+        blocks: [
+          { k: 'pts', sl: 'Lip 7–8', i: [
+            'من الدهون المشتقّة، والأكثر بالجسم.',
+            'معظم الطبيعية **زوجية** الكربون؛ والفردية بجدار الميكروبات وبالحليب.'] },
+          { k: 'vs', t: 'حسب طول السلسلة', sl: 'Lip 8', th: ['النوع', 'الكربون'], rows: [
+            ['Short', '2–6'], ['Medium', '8–14'], ['Long', '16–22'], ['Very long', 'أكتر من 24']] },
+          { k: 'vs', t: 'مشبعة ولا لأ؟', sl: 'Lip 9–11', th: ['', 'Saturated|مشبعة', 'Unsaturated|غير مشبعة'], rows: [
+            ['اللاحقة', '-anoic', '-enoic'],
+            ['أمثلة', 'Acetic C2 · Butyric C4 · Palmitic C16 · Stearic C18', 'Oleic · Linoleic · Linolenic · Arachidonic'],
+            ['الشكل الطبيعي', '—', 'cis، والـ trans بيتكوّن بالأيض']] },
+          { k: 'chips', t: 'دهن جسم الإنسان', sl: 'Lip 10', i: ['Oleic 50%', 'Palmitic 25%', 'Linoleic 10%', 'Stearic 5%'] },
+          { k: 'vs', t: 'الأحماض متعدّدة اللاإشباع', sl: 'Lip 13', th: ['الحمض', 'الكربون', 'الروابط المزدوجة', 'العائلة'], rows: [
+            ['Linoleic', 'C18', 'Δ9, 12', 'ω6'], ['Linolenic', 'C18', 'Δ9, 12, 15', 'ω3'], ['Arachidonic', 'C20', 'Δ5, 8, 11, 14', 'ω6']] },
+          { k: 'chips', t: 'cis وtrans', sl: 'Lip 12', i: ['Oleic: cis', 'Elaidic: trans'] }
+        ] },
+      { h: 'خواص الأحماض الدهنية', en: 'Properties of fatty acids', sl: 'Lip 14–20', idea: 'الروابط المزدوجة بتقرّر الهدرجة والهلجنة ودرجة الانصهار.',
+        blocks: [
+          { k: 'pts', t: 'الأحماض الدهنية المتحوّلة', sl: 'Lip 14', i: [
+            'بالألبان والزيوت المهدرجة والأكل السريع.',
+            'بتضرّ: دهون الدم، الالتهاب، بطانة الأوعية، مقاومة الأنسولين، السكري، والسمنة.'] },
+          { k: 'terms', sl: 'Lip 15–20', i: [
+            ['Hydrogenation', 'إضافة هيدروجين للروابط المزدوجة: linolenic ← linoleic ← oleic ← stearic، والزيت بيجمد'],
+            ['Halogenation', 'كل رابطة مزدوجة بتاخد ذرتين هالوجين: oleic + I₂ ← di-iodo oleic'],
+            ['Salt formation', 'مع القلوي: أملاح الصوديوم والبوتاسيوم للأحماض الطويلة = صابون'],
+            ['Ester formation', 'مع الجليسرول: mono- ثم di- ثم triacylglycerol'],
+            ['Oxidation', 'بيتا-أكسدة للطاقة؛ وغير المشبعة بتتأكسد لحالها']] },
+          { k: 'key', sl: 'Lip 17', b: 'كلّ ما طالت السلسلة **ارتفعت** درجة الانصهار وقلّ الذوبان، والرابطة المزدوجة بتنزّلها: stearic بيذوب على **69°** وoleic على **13°**.' },
+          { k: 'pts', sl: 'Lip 18', i: ['صابون الكالسيوم والمغنيسيوم ما بيذوب، وصابون الكالسيوم بيستعمل بالشحوم.'] }
+        ] },
+      { h: 'الدهون الثلاثية', en: 'Neutral fats: triacylglycerols', sl: 'Lip 21–27', idea: 'جليسرول مع تلات أحماض دهنية، وهي مخزن الطاقة الأساسي.',
+        blocks: [
+          { k: 'pts', sl: 'Lip 21–24', i: [
+            'إسترات الجليسرول مع أحماض دهنية؛ ومعظم الطبيعية **مختلطة**.',
+            'كارهة للماء؛ الزيوت سائلة على 20°، والدهون الحيوانية صلبة وفيها أحماض مشبعة طويلة.',
+            'شخص 70 kg فيه حوالي **11 kg** دهون ثلاثية = حوالي 100,000 kcal.',
+            'الـ lipases بتحلّلها خطوة خطوة لجليسرول وتلات أحماض.'] },
+          { k: 'terms', sl: 'Lip 25–26', i: [
+            ['Saponification', 'تحلّل الدهون الثلاثية بالقلوي'],
+            ['Saponification number', 'ملليجرامات KOH اللازمة لتصبين جرام دهن'],
+            ['Iodine number', 'جرامات اليود اللي بياخدها 100 جرام دهن: مقياس اللاإشباع']] },
+          { k: 'vs', t: 'التزنّخ', sl: 'Lip 26–27', th: ['النوع', 'سببه'], rows: [
+            ['Hydrolytic|تحلّلي', 'إنزيمات تحلّل موجودة بالدهن'],
+            ['Oxidative|تأكسدي', 'أكسدة الأحماض غير المشبعة بالجذور الحرة']] },
+          { k: 'key', sl: 'Lip 27', b: 'الزيوت النباتية الغنية بـ **PUFA** بتتأكسد أسرع، فبنحطّلها مضادات أكسدة زي **فيتامين E**.' }
+        ] },
+      { h: 'الشموع', en: 'Waxes', sl: 'Lip 28', idea: 'أحماض دهنية طويلة مع كحولات أحادية طويلة.',
+        blocks: [
+          { k: 'pts', sl: 'Lip 28', i: [
+            'إفرازات الحشرات وأوراق النبات وثماره: اللانولين وشمع العسل وزيت حوت العنبر.',
+            'سلاسلها طويلة جداً: 60–100 ذرة كربون.',
+            'بنستعملها أساس لمستحضرات التجميل والمراهم والملمّعات والشموع.'] }
+        ] },
+      { h: 'الفوسفوليبيدات', en: 'Phospholipids', sl: 'Lip 29–36', idea: 'رأس قطبي وذيلين غير قطبيين، فبتعمل أغشية.',
+        blocks: [
+          { k: 'pts', sl: 'Lip 29', i: [
+            'فيها جليسرول وأحماض دهنية وقاعدة نيتروجينية.',
+            'أبسطها **phosphatidic acid**: جليسرول، حمضين دهنيين على C1 وC2، وفوسفات على C3.'] },
+          { k: 'terms', sl: 'Lip 31–34', i: [
+            ['Amphipathic', 'فيها جزء محب للماء وجزء كاره، خصوصاً الليسيثين'],
+            ['Micelle', 'تجمّع بالماء والأجزاء الكارهة لجوّا: بيساعد بهضم الدهون وامتصاصها'],
+            ['Liposome', 'طبقة ثنائية مسكّرة على حالها: بتحمل أدوية وجينات لأعضاء معيّنة'],
+            ['Biomembrane', 'طبقات أحادية: الرؤوس القطبية لجهة والذيول لجهة؛ وبالرئة سرفاكتانت']] },
+          { k: 'pts', t: 'الليسيثين', sl: 'Lip 35', i: [
+            'Phosphatidylcholine: فيه نيتروجين، والقاعدة **الكولين**.',
+            'الحمض الدهني على كربون بيتا غالباً **PUFA**.'] },
+          { k: 'vs', t: 'إنزيمات الفوسفوليباز', sl: 'Lip 36', th: ['الإنزيم', 'نواتج الليسيثين'], rows: [
+            ['Phospholipase A2', 'Lysolecithin + حمض دهني'], ['Phospholipase A1', 'Acyl glycerophosphorylcholine + حمض دهني'],
+            ['Phospholipase C', '1,2-diacylglycerol + phosphorylcholine'], ['Phospholipase D', 'Phosphatidic acid + choline']] }
+        ] },
+      { h: 'سرفاكتانت الرئة والكارديوليبين', en: 'Lung surfactant and cardiolipin', sl: 'Lip 37–39', idea: 'فوسفوليبيدات بوظائف حيوية: الرئة والميتوكوندريا.',
+        blocks: [
+          { k: 'pts', t: 'سرفاكتانت الرئة', sl: 'Lip 37', i: [
+            'بيقلّل التوتر السطحي وبيمنع انطباق الحويصلات الهوائية.',
+            'مكوّناته: **dipalmitoyl lecithin**، phosphatidylglycerol، كوليسترول، وبروتينات A وB وC.',
+            'قبل الأسبوع 28 من الحمل الرئة بتصنع sphingomyelin.'] },
+          { k: 'key', sl: 'Lip 38', b: '**متلازمة الضائقة التنفسية RDS**: نقص الـ dipalmitoyl lecithin، وأكتر إشي **بالخدّج** لأنه رئتهم ما بتصنع كفاية.' },
+          { k: 'pts', t: 'الكارديوليبين', sl: 'Lip 39', i: [
+            'Diphosphatidylglycerol: جزيئين phosphatidic acid على جليسرول.',
+            '**الدهن الأساسي بغشاء الميتوكوندريا**، وتجارياً من عضلة القلب.',
+            'نقصه بيخرّب الميتوكوندريا: فشل قلب، قصور درقية، وبعض اعتلالات العضل.'] }
+        ] },
+      { h: 'الليبيدات السفينجولية', en: 'Sphingolipids', sl: 'Lip 40–42', idea: 'كلها فيها السفينجوسين بدل الجليسرول.',
+        blocks: [
+          { k: 'key', sl: 'Lip 40', b: 'كل السفينجوليبيدات فيها الكحول الأميني الأليفاتي الطويل **sphingosine**.' },
+          { k: 'pts', t: 'السفينجومايلين', sl: 'Lip 41', i: [
+            '**الوحيد** من السفينجوليبيدات اللي فيه فوسفات وما فيه سكر، وفيه كولين.',
+            'كتير **بالجهاز العصبي**.',
+            'أحماضه: lignoceric وnervonic وcervonic.'] },
+          { k: 'terms', sl: 'Lip 42', i: [
+            ['Glycosphingolipids', 'بلا فوسفات: سكر + ceramide؛ منتشرة بالأنسجة العصبية'],
+            ['Gangliosides', 'ceramide مع سكريات وعلى الأقل NANA (sialic acid)؛ بتثبّت قنوات الأيونات بالأعصاب']] }
+        ] }
+    ],
+    tip: 'السلسلة الأطول = انصهار أعلى، والرابطة المزدوجة بتنزّله · رقم التصبين = mg KOH / g · رقم اليود = g I₂ / 100 g = لاإشباع · RDS = نقص DPL بالخدّج · كارديوليبين = الميتوكوندريا · سفينجومايلين: فوسفات بلا سكر.'
   },
 
   carb1: {
@@ -860,7 +1212,78 @@ window.PD_BIO_QBANK = [
   Q('ros', 4, 2, 'A defect in the SOD gene is seen in:', ['Cystic fibrosis', 'Amyotrophic lateral sclerosis', 'Sickle cell anemia', 'Gout'], 1, 'مرض ALS (Lou Gehrig) · شريحة 182.'),
   Q('ros', 4, 4, 'Which is used as a therapeutic antioxidant?', ['Vitamin B6', 'Allopurinol', 'Vitamin B12', 'Insulin'], 1, 'من الأدوية: E، C، DMTU، DMSO، Allopurinol · شريحة 187.'),
   Q('ros', 4, 3, 'DNA damage by free radicals mainly involves:', ['Strand breaks', 'Extra phosphate', 'Sugar removal only', 'Methylation'], 0, 'كسر الخيوط، وممكن طفرة وسرطان · شريحة 183.'),
-  Q('ros', 4, 4, 'Food antioxidants that prevent rancidity include:', ['Propyl gallate, BHA and BHT', 'EDTA and catalase', 'Allopurinol', 'Ceruloplasmin'], 0, 'الـ BHA والـ BHT والـ propyl gallate وفيتامين E · شريحة 187.')
+  Q('ros', 4, 4, 'Food antioxidants that prevent rancidity include:', ['Propyl gallate, BHA and BHT', 'EDTA and catalase', 'Allopurinol', 'Ceruloplasmin'], 0, 'الـ BHA والـ BHT والـ propyl gallate وفيتامين E · شريحة 187.'),
+  /* ---------- amino ---------- */
+  Q('amino', 1, 1, 'All 20 common amino acids are:', ['Beta-amino acids', 'Alpha-amino acids', 'Gamma-amino acids', 'D-amino acids'], 1, 'الأمين والكربوكسيل والـ R على كربون ألفا · شريحة AA 2.'),
+  Q('amino', 1, 1, 'Which amino acid has no side chain and is not optically active?', ['Alanine', 'Proline', 'Glycine', 'Serine'], 2, 'الجلايسين: ذرتين H على كربون ألفا · شريحة AA 24.'),
+  Q('amino', 1, 2, 'Which amino acids are aromatic?', ['Lys, Arg, His', 'Phe, Tyr, Trp', 'Asp, Glu', 'Ser, Thr, Cys'], 1, 'العطرية · شريحة AA 4.'),
+  Q('amino', 1, 5, 'The ninhydrin test gives what colour with alpha-amino acids?', ['Yellow', 'Violet', 'Red', 'Green'], 1, 'بنفسجي · شريحة AA 19.'),
+  Q('amino', 2, 3, 'Essential amino acids are those that:', ['The body synthesises in excess', 'Cannot be synthesised and must come from the diet', 'Are found only in plants', 'Are never used for proteins'], 1, 'شريحة AA 6.'),
+  Q('amino', 2, 3, 'Which amino acids are purely ketogenic?', ['Glycine and alanine', 'Leucine and lysine', 'Isoleucine and tyrosine', 'Serine and cysteine'], 1, 'الكيتونية بس Leu وLys · شريحة AA 7.'),
+  Q('amino', 2, 4, 'Decarboxylation of histidine produces:', ['Tyramine', 'Histamine', 'GABA', 'Cadaverine'], 1, 'هستيدين ← هستامين + CO₂ · شريحة AA 8.'),
+  Q('amino', 2, 5, 'A zwitterion is a molecule that:', ['Carries only a positive charge', 'Has positive and negative groups with zero net charge', 'Has no ionisable groups', 'Exists only in gases'], 1, 'شريحة AA 17.'),
+  Q('amino', 3, 4, 'Transfer of an alpha-amino group to an alpha-keto acid is called:', ['Deamination', 'Transamination', 'Decarboxylation', 'Transmethylation'], 1, 'لتبادل الأحماض وتصنيع غير الأساسية · شريحة AA 10.'),
+  Q('amino', 3, 4, 'Carbamino compounds help hemoglobin to transport:', ['Oxygen', 'Carbon dioxide', 'Iron', 'Glucose'], 1, 'CO₂ بيرتبط بالأمين بوسط قلوي · شريحة AA 11.'),
+  Q('amino', 3, 6, 'The xanthoproteic test detects:', ['Sulfhydryl groups', 'Aromatic rings (Phe, Tyr, Trp)', 'Guanidinium groups', 'Peptide bonds'], 1, 'نترتة الحلقات العطرية = أصفر · شريحة AA 20.'),
+  Q('amino', 3, 4, 'The dimer formed by two cysteine residues linked by S–S is:', ['Cysteamine', 'Cystine', 'Methionine', 'Taurine'], 1, 'شريحة AA 13.'),
+  Q('amino', 4, 6, 'Sakaguchi\'s test is specific for the guanidinium group of:', ['Histidine', 'Arginine', 'Tyrosine', 'Tryptophan'], 1, 'شريحة AA 23.'),
+  Q('amino', 4, 6, 'Pauly\'s test detects the imidazole group of:', ['Histidine', 'Tryptophan', 'Cysteine', 'Arginine'], 0, 'شريحة AA 23.'),
+  Q('amino', 4, 7, 'Cycloserine, an antituberculous drug, is a derivative of:', ['Glycine', 'Serine', 'Threonine', 'Cysteine'], 1, 'شريحة AA 27.'),
+  Q('amino', 4, 3, 'Which amino acid is both glucogenic and ketogenic?', ['Alanine', 'Leucine', 'Tyrosine', 'Glutamine'], 2, 'الاثنين: Ile وPhe وTrp وTyr · شريحة AA 7.'),
+
+  /* ---------- hb ---------- */
+  Q('hb', 1, 1, 'Adult hemoglobin (HbA) consists of:', ['2α + 2γ', '2α + 2β', '2α + 2δ', '4β'], 1, 'شريحة Hb 3.'),
+  Q('hb', 1, 1, 'Normal hemoglobin level in adult males is:', ['8–10 g/dl', '12–14 g/dl', '14–16 g/dl', '18–20 g/dl'], 2, 'والنساء 12–14 · شريحة Hb 3.'),
+  Q('hb', 1, 2, 'How many heme groups are in one hemoglobin molecule?', ['1', '2', '4', '8'], 2, 'وحدة لكل سلسلة · شريحة Hb 6.'),
+  Q('hb', 1, 4, 'Fetal hemoglobin (HbF) is made of:', ['2α + 2γ', '2α + 2β', '2α + 2δ', '2β + 2γ'], 0, 'شريحة Hb 10.'),
+  Q('hb', 2, 2, 'In hemoglobin, the iron of heme stays in the:', ['Ferric (Fe³⁺) state', 'Ferrous (Fe²⁺) state', 'Metallic state', 'It changes with each breath'], 1, 'لو صار ثلاثي = Met-Hb · شريحة Hb 6.'),
+  Q('hb', 2, 2, 'The fifth coordinate bond of heme iron is to:', ['A pyrrole nitrogen', 'The imidazole nitrogen of the proximal histidine', 'Oxygen', 'A cysteine sulphur'], 1, 'شريحة Hb 6.'),
+  Q('hb', 2, 1, 'The alpha-chain gene is located on chromosome:', ['11', '16', '21', 'X'], 1, 'وبيتا وجاما ودلتا على 11 · شريحة Hb 4.'),
+  Q('hb', 2, 4, 'HbA2 increases as a compensation in:', ['Alpha thalassemia', 'Beta thalassemia', 'Sickle cell trait', 'Iron deficiency'], 1, 'شريحة Hb 9.'),
+  Q('hb', 3, 2, 'Oxygenation of hemoglobin differs from oxidation because in oxygenation:', ['Iron becomes ferric', 'Iron remains ferrous', 'Heme is lost', 'Globin is denatured'], 1, 'الأكسدة بس بتعمل Met-Hb · شريحة Hb 5.'),
+  Q('hb', 3, 1, 'Each beta chain of hemoglobin contains how many amino acids?', ['121', '141', '146', '200'], 2, 'وألفا 141 · شريحة Hb 4.'),
+  Q('hb', 3, 4, 'HbA2 moves more slowly on electrophoresis because its pI is:', ['Lower (5.0)', 'Higher (7.4) than HbA (6.85)', 'Equal to HbA', 'Zero'], 1, 'شريحة Hb 9.'),
+  Q('hb', 3, 5, 'Most of the met-Hb reductase activity (about 75%) uses:', ['NADPH', 'NADH and cytochrome b5', 'FAD', 'Glutathione only'], 1, 'و20% بـ NADPH · شريحة Hb 11.'),
+  Q('hb', 4, 4, 'Which property is characteristic of HbF compared with HbA?', ['Faster electrophoretic mobility', 'Increased resistance to alkali denaturation', 'Stronger binding of 2,3-BPG', 'Lower solubility when deoxygenated'], 1, 'شريحة Hb 10.'),
+  Q('hb', 4, 4, 'Because HbF interacts less with 2,3-BPG, it:', ['Releases oxygen more easily', 'Binds oxygen more tightly', 'Cannot carry oxygen', 'Becomes methemoglobin'], 1, 'تفاعله أقل مع 2,3-BPG · شريحة Hb 10.'),
+  Q('hb', 4, 3, 'The Bohr effect means that binding of H⁺ and CO₂ to hemoglobin:', ['Increases oxygen binding', 'Promotes release of oxygen', 'Oxidises the iron', 'Has no effect'], 1, 'شريحة Hb 8؛ والكتاب ص 79 بالملف الأول.'),
+  Q('hb', 4, 2, 'The four heme groups make up about what percentage of hemoglobin mass?', ['1%', '4%', '14%', '40%'], 1, 'شريحة Hb 6.'),
+
+  /* ---------- enz ---------- */
+  Q('enz', 1, 1, 'Enzymes that cleave a bond by adding water are:', ['Lyases', 'Hydrolases', 'Ligases', 'Isomerases'], 1, 'المجموعة 3 · شريحة Enz 4.'),
+  Q('enz', 1, 1, 'Lactate dehydrogenase belongs to:', ['Oxidoreductases', 'Transferases', 'Hydrolases', 'Lyases'], 0, 'المجموعة 1 · شريحة Enz 4.'),
+  Q('enz', 1, 2, 'A co-enzyme is:', ['A metal ion', 'An organic co-factor', 'A protein inhibitor', 'A substrate'], 1, 'شريحة Enz 6.'),
+  Q('enz', 1, 4, 'A competitive inhibitor is:', ['A heavy metal', 'A structural analog of the substrate', 'An oxidising agent', 'A product of the reaction only'], 1, 'بينافس على الموقع الفعّال · شريحة Enz 12.'),
+  Q('enz', 2, 1, 'Kinases, which transfer phosphate from ATP, are a subclass of:', ['Hydrolases', 'Transferases', 'Ligases', 'Lyases'], 1, 'شريحة Enz 4.'),
+  Q('enz', 2, 1, 'ATP-dependent condensation of two molecules is done by:', ['Lyases', 'Isomerases', 'Ligases', 'Hydrolases'], 2, 'المجموعة 6 · شريحة Enz 4.'),
+  Q('enz', 2, 2, 'Carbonic anhydrase contains:', ['Iron', 'Zinc', 'Copper', 'Molybdenum'], 1, 'شريحة Enz 7.'),
+  Q('enz', 2, 4, 'Iodoacetate and heavy metal ions act as:', ['Competitive inhibitors', 'Irreversible non-competitive inhibitors', 'Activators', 'Co-enzymes'], 1, 'شريحة Enz 13.'),
+  Q('enz', 3, 1, 'Glycogen synthase differs from glutamine synthetase because it:', ['Uses ATP directly', 'Does not use ATP directly and is not a ligase', 'Is a hydrolase', 'Is an isomerase'], 1, 'Synthetase = ligase بـ ATP · شريحة Enz 5.'),
+  Q('enz', 3, 4, 'Sulphonamides kill bacteria because they are structural analogs of:', ['Folic acid', 'PABA', 'Vitamin K', 'Pyridoxal'], 1, 'بيوقفوا تصنيع حمض الفوليك بالبكتيريا · شريحة Enz 14.'),
+  Q('enz', 3, 4, 'Methotrexate is an anticancer drug because it competitively inhibits:', ['Folate reductase', 'Xanthine oxidase', 'Acetylcholinesterase', 'Carbonic anhydrase'], 0, 'شبيه حمض الفوليك · شريحة Enz 14.'),
+  Q('enz', 3, 3, 'The urease reaction is exergonic, so at equilibrium:', ['Substrate and product are equal', 'Product is about 99.5% and the reaction is irreversible', 'No product forms', 'It needs ATP'], 1, 'شريحة Enz 10.'),
+  Q('enz', 4, 4, 'Prolonged INH therapy may cause peripheral neuropathy because INH resembles:', ['Folic acid', 'Pyridoxal', 'Vitamin K', 'PABA'], 1, 'نقص B₆ · شريحة Enz 14.'),
+  Q('enz', 4, 4, 'Dicoumarol acts as an anticoagulant by competing with:', ['Heparin', 'Vitamin K', 'Calcium', 'Fibrinogen'], 1, 'شريحة Enz 14.'),
+  Q('enz', 4, 2, 'Xanthine oxidase contains:', ['Zinc and magnesium', 'Iron and molybdenum', 'Copper only', 'Calcium'], 1, 'شريحة Enz 7.'),
+  Q('enz', 4, 5, 'An enzyme acting only on one stereoisomer (D or L) shows:', ['Absolute specificity', 'Bond specificity', 'Group specificity', 'Stereospecificity'], 3, 'شريحة Enz 15.'),
+
+  /* ---------- lipid ---------- */
+  Q('lipid', 1, 1, 'Lipids are:', ['Freely soluble in water', 'Relatively insoluble in water but soluble in non-polar solvents', 'Insoluble in all solvents', 'Polymers of amino acids'], 1, 'شريحة Lip 2.'),
+  Q('lipid', 1, 3, 'Which fatty acid is unsaturated?', ['Palmitic', 'Stearic', 'Oleic', 'Butyric'], 2, 'oleic فيه رابطة مزدوجة · شريحة Lip 10–12.'),
+  Q('lipid', 1, 7, 'The simplest phospholipid is:', ['Lecithin', 'Phosphatidic acid', 'Sphingomyelin', 'Cardiolipin'], 1, 'شريحة Lip 29.'),
+  Q('lipid', 1, 5, 'Saponification is hydrolysis of triglycerides by:', ['Acid', 'Alkali', 'Lipase only', 'Water alone'], 1, 'شريحة Lip 25.'),
+  Q('lipid', 2, 3, 'Linolenic acid belongs to which family?', ['ω6', 'ω3', 'ω9', 'Saturated'], 1, 'Δ9,12,15 = ω3 · شريحة Lip 13.'),
+  Q('lipid', 2, 3, 'Naturally occurring unsaturated fatty acids mostly have the:', ['Trans configuration', 'Cis configuration', 'Branched form', 'Odd carbon number'], 1, 'شريحة Lip 11.'),
+  Q('lipid', 2, 4, 'Sodium and potassium salts of long-chain fatty acids are called:', ['Waxes', 'Soaps', 'Esters', 'Micelles'], 1, 'شريحة Lip 18.'),
+  Q('lipid', 2, 8, 'Respiratory distress syndrome of premature infants is due to deficiency of:', ['Sphingomyelin', 'Dipalmitoyl lecithin', 'Cardiolipin', 'Cholesterol'], 1, 'شريحة Lip 38.'),
+  Q('lipid', 3, 5, 'The iodine number of a fat measures its:', ['Chain length', 'Degree of unsaturation', 'Water content', 'Glycerol content'], 1, 'جرامات اليود لكل 100 g · شريحة Lip 26.'),
+  Q('lipid', 3, 4, 'Stearic acid melts at 69 °C while oleic acid melts at 13 °C because oleic acid:', ['Is shorter', 'Has a double bond', 'Is a salt', 'Is branched'], 1, 'نفس الطول C18، والرابطة المزدوجة بتنزّل الانصهار · شريحة Lip 17.'),
+  Q('lipid', 3, 7, 'Phospholipase A2 acting on lecithin produces:', ['Phosphatidic acid + choline', 'Lysolecithin + fatty acid', 'Diacylglycerol + phosphorylcholine', 'Glycerol + 3 fatty acids'], 1, 'شريحة Lip 36.'),
+  Q('lipid', 3, 9, 'The only sphingolipid that contains phosphate and no sugar is:', ['Ganglioside', 'Cerebroside', 'Sphingomyelin', 'Sulfatide'], 2, 'شريحة Lip 41.'),
+  Q('lipid', 4, 8, 'The major lipid of the mitochondrial membrane is:', ['Lecithin', 'Cardiolipin', 'Sphingomyelin', 'Cholesterol'], 1, 'Diphosphatidylglycerol · شريحة Lip 39.'),
+  Q('lipid', 4, 5, 'Rancidity due to traces of hydrolytic enzymes in fats is:', ['Oxidative rancidity', 'Hydrolytic rancidity', 'Saponification', 'Hydrogenation'], 1, 'شريحة Lip 26.'),
+  Q('lipid', 4, 9, 'Gangliosides contain at least one molecule of:', ['Glucuronic acid', 'N-acetyl neuraminic acid (sialic acid)', 'Phosphate', 'Glycerol'], 1, 'شريحة Lip 42.'),
+  Q('lipid', 4, 7, 'Liposomes are useful because they:', ['Store glycogen', 'Encapsulate drugs and carry them to target organs', 'Digest proteins', 'Form bone'], 1, 'شريحة Lip 33.')
 ];
 
 window.PD_BIO_QUIZ = [
@@ -1054,6 +1477,82 @@ window.PD_BIO_QUIZ = [
   R('ros', 'Compared with alpha-tocopherol, beta-carotene as a chain-breaking antioxidant is:', ['More effective', 'Less effective', 'Equally effective', 'Not an antioxidant'], 1, 'شريحة 186.'),
   R('ros', 'Cigarette smoke damages the lungs partly because:', ['It contains free radicals and attracts neutrophils', 'It lowers oxygen', 'It is an antioxidant', 'It blocks SOD genes'], 0, 'شريحة 184.'),
   R('ros', 'Minor antioxidants include:', ['Cysteine, glutathione and vitamin A', 'Catalase and SOD', 'EDTA', 'Allopurinol'], 0, 'شريحة 186.'),
-  R('ros', 'Which disease of the eye is related to free radicals?', ['Glaucoma', 'Cataract', 'Myopia', 'Color blindness'], 1, 'الساد وretrolental fibroplasia · شريحة 184.')
+  R('ros', 'Which disease of the eye is related to free radicals?', ['Glaucoma', 'Cataract', 'Myopia', 'Color blindness'], 1, 'الساد وretrolental fibroplasia · شريحة 184.'),
+  /* ---------- past exams: questions from the 2021 sitting and the «biochem 1» copy (2026-12-05) ---------- */
+  P('prot', 'All of the following are transport proteins EXCEPT:', ['Myoglobin', 'Insulin', 'Transferrin', 'Hemoglobin'], 1, 'الأنسولين منظّم · شريحة 72.'),
+  P('prot', '________ is a polypeptide with wide-ranging actions on carbohydrate and lipid metabolism.', ['Dextran', 'Insulin', 'Inulin', 'Chitin'], 1, 'الأنسولين؛ والإنيولين سكر عديد · شريحة 72.'),
+  P('ros', 'The H₂O₂ is removed by ________, a selenium-dependent enzyme.', ['Lysosome', 'Peroxisome', 'Catalase', 'Glutathione peroxidase'], 3, 'شريحة 182.'),
+  P('ros', 'Important characteristics of the ROS are:', ['Generation of new ROS by chain reaction', 'Extreme reactivity', 'Short life span', 'All of the above'], 3, 'الأربع صفات · شريحة 181.'),
+  P('carb1', '________ cells are almost wholly dependent on carbohydrates as the energy source.', ['Liver', 'Kidney', 'Brain', 'All of the above'], 2, 'الدماغ وكريات الدم الحمراء · شريحة 90.'),
+  P('carb1', 'Which carbohydrates form the structural basis of many organisms (plants, insects, microorganisms)?', ['Glycoproteins', 'Cellulose', 'Chitin', 'All of the above'], 3, 'سليلوز النبات، كايتين الحشرات، جدار الميكروبات، والـ GAGs · شريحة 90.'),
+  P('carb1', 'L-sugars are the naturally occurring sugars and the body can metabolise only L-sugars.', TF, 1, 'العكس: السكريات بالجسم من نوع D.', true),
+  P('carb1', 'Only glucose, mannose and maltose are seen in the human body as stereoisomers.', TF, 1, 'التلاتة جلوكوز ومانوز **وجالاكتوز** · شريحة 94.'),
+  P('carb1', 'The number of possible stereoisomers depends on the number of asymmetric carbon atoms.', TF, 0, 'شريحة 91.'),
+  P('carb2', 'Alpha-amylases are of plant origin (almond, germinating seeds).', TF, 1, 'هاي البيتا-أميليز؛ الألفا من اللعاب والبنكرياس · شريحة 127.'),
+  P('carb2', 'Hyaluronic acid is an anticoagulant widely used when taking blood in vitro for clinical studies.', TF, 1, 'هاد الهيبارين · شريحة 139.'),
+  P('carb2', 'Which of the following is NOT a disaccharide?', ['Erythrose', 'Lactose', 'Isomaltose', 'Maltose'], 0, 'الإريثروز سكر أحادي رباعي · شريحة 99.'),
+  P('carb2', 'Partial hydrolysis of glycogen and starch produces:', ['Lactose', 'Fructose', 'Sucrose', 'Isomaltose'], 3, 'نقاط التفرّع α1→6 بتعطي أيزومالتوز · شريحة 118.', true),
+  P('carb2', 'A mucoprotein has a carbohydrate content of more than 10%.', TF, 0, 'شريحة 144.'),
+  P('lipid', 'Glycosphingolipids are seen widely in:', ['Nervous tissue', 'Kidney tissue', 'All of the above', 'Liver tissue'], 0, 'شريحة Lip 42.'),
+  P('lipid', 'All sphingolipids have the long aliphatic amino alcohol sphingosine.', TF, 0, 'شريحة Lip 40.'),
+  P('lipid', 'Which of the following is an unsaturated fatty acid?', ['Palmitic acid', 'Stearic acid', 'Linoleic acid', 'Acetic acid'], 2, 'شريحة Lip 13.'),
+  P('lipid', 'Steroid hormones and prostaglandins are metabolic regulators in the human body.', TF, 0, 'شريحة Lip 4.'),
+  P('lipid', 'The molecules align themselves with the polar heads pointing in one direction and the non-polar tails in the opposite direction. This is called:', ['Phospholipids', 'Micelles', 'Lipid bilayer', 'Liposome'], 2, 'بالشريحة تحت «Biomembranes»؛ أقرب خيار الطبقة الثنائية · شريحة Lip 34.', true),
+  P('lipid', 'Lipids help in the absorption of the fat-soluble vitamin A.', TF, 0, 'بيساعدوا بامتصاص A وD وE وK · شريحة Lip 4.'),
+  P('lipid', 'The storage form of energy in humans is mainly:', ['Fats (triacylglycerols)', 'Glycoproteins', 'Starch', 'Glycogen'], 0, 'الدهون الثلاثية: 11 kg عند 70 kg؛ الجلايكوجين مخزن سكر بس صغير · شرائح Lip 4, 23.', true),
+  P('hb', 'In fetal hemoglobin, the gamma chain has 200 amino acids.', TF, 1, 'جاما فيها 146 · شريحة Hb 10.'),
+
+  /* ---------- «من المراجع»: the four new chapters ---------- */
+  R('amino', 'The backbone of all amino acids is the same; they differ in their:', ['Carboxyl group', 'Amino group', 'Side chain (R group)', 'Alpha carbon'], 2, 'شريحة AA 24.'),
+  R('amino', 'Proline is exceptional because:', ['It has no side chain', 'Its nitrogen is part of a ring', 'It is a D-amino acid', 'It has two carboxyl groups'], 1, 'شريحة AA 24.'),
+  R('amino', 'Positively charged (basic) amino acids are:', ['Asp and Glu', 'Lys, Arg and His', 'Ser and Thr', 'Phe and Trp'], 1, 'شريحة AA 4.'),
+  R('amino', 'Decarboxylation of glutamic acid produces:', ['Histamine', 'GABA', 'Dopamine', 'Serotonin'], 1, 'شريحة AA 8.'),
+  R('amino', 'Lysine is decarboxylated to:', ['Putrescine', 'Cadaverine', 'Tyramine', 'Tryptamine'], 1, 'شريحة AA 8.'),
+  R('amino', 'Removal of the alpha-amino group to give a keto acid and ammonia is:', ['Transamination', 'Oxidative deamination', 'Transmethylation', 'Amide formation'], 1, 'شريحة AA 11.'),
+  R('amino', 'The methyl group donor in transmethylation is:', ['Serine', 'Methionine', 'Glycine', 'Alanine'], 1, 'شريحة AA 12.'),
+  R('amino', 'Amino acids act as both acids and bases. This property is called:', ['Zwitterionic', 'Amphoteric', 'Optical activity', 'Mutarotation'], 1, 'شريحة AA 18.'),
+  R('amino', 'Millon\'s test is positive with:', ['Tryptophan', 'Tyrosine', 'Cysteine', 'Arginine'], 1, 'الفينول بالتيروزين · شريحة AA 23.'),
+  R('amino', 'The nitroprusside test detects the sulfhydryl group of:', ['Methionine', 'Cysteine', 'Serine', 'Histidine'], 1, 'شريحة AA 23.'),
+  R('amino', 'Thyroxine is derived from:', ['Tryptophan', 'Tyrosine', 'Histidine', 'Glycine'], 1, 'شريحة AA 27.'),
+  R('amino', 'Ornithine and citrulline, essential for urea synthesis, are derivatives of:', ['Lysine', 'Arginine', 'Glutamine', 'Proline'], 1, 'شريحة AA 27.'),
+
+  R('hb', 'Normal adult blood contains about what percentage of HbA?', ['50%', '75%', '97%', '100%'], 2, 'و2% A2 و1% F · شريحة Hb 3.'),
+  R('hb', 'Hemoglobin A2 contains:', ['2α + 2δ', '2α + 2γ', '2β + 2δ', '4α'], 0, 'شريحة Hb 9.'),
+  R('hb', 'Methemoglobin cannot carry oxygen because its iron is:', ['Ferrous', 'Ferric', 'Absent', 'Bound to CO₂'], 1, 'شريحة Hb 5.'),
+  R('hb', 'The ferrous iron of heme has how many valencies?', ['4', '5', '6', '8'], 2, 'والثلاثي 5 · شريحة Hb 6.'),
+  R('hb', 'The heme group lies in a:', ['Hydrophilic surface pocket', 'Hydrophobic cleft of the globin chain', 'Disulphide loop', 'Membrane channel'], 1, 'شريحة Hb 6.'),
+  R('hb', 'Iron is bound to the porphyrin ring by how many bonds to pyrrole nitrogens?', ['2', '3', '4', '6'], 2, 'والخامسة للهستيدين · شريحة Hb 6.'),
+  R('hb', 'Who first showed that hemoglobin is the transporter of oxygen (1904)?', ['Malpighi', 'Hoppe-Seyler', 'Christian Bohr', 'Perutz'], 2, 'شريحة Hb 2.'),
+  R('hb', 'The three-dimensional structure of hemoglobin was studied by:', ['Sanger', 'Perutz', 'Pauling', 'Fischer'], 1, 'نوبل 1962 · شريحة Hb 2.'),
+  R('hb', 'Compared with HbA, HbF shows:', ['Faster electrophoretic mobility', 'Slower electrophoretic mobility', 'No difference', 'Lower solubility'], 1, 'شريحة Hb 10.'),
+  R('hb', 'The beta, gamma and delta globin genes are on chromosome:', ['11', '16', '6', '22'], 0, 'شريحة Hb 4.'),
+  R('hb', 'About 20% of methemoglobin reduction depends on:', ['NADH', 'NADPH', 'Vitamin E', 'ATP'], 1, 'شريحة Hb 11.'),
+  R('hb', 'Hemoglobin is a good oxygen carrier partly because it:', ['Is insoluble', 'Is a powerful buffer and highly soluble', 'Binds oxygen irreversibly', 'Contains ferric iron'], 1, 'شريحة Hb 7.'),
+
+  R('enz', 'Almost all enzymes are:', ['Lipids', 'Proteins', 'Carbohydrates', 'Nucleic acids'], 1, 'شريحة Enz 2.'),
+  R('enz', 'Enzymes are:', ['Heat stable', 'Heat labile', 'Insoluble in water', 'Free of nitrogen'], 1, 'شريحة Enz 2.'),
+  R('enz', 'Aldolase is an example of a:', ['Hydrolase', 'Lyase', 'Ligase', 'Transferase'], 1, 'شريحة Enz 4.'),
+  R('enz', 'Triose phosphate isomerase belongs to class:', ['2', '3', '5', '6'], 2, 'شريحة Enz 4.'),
+  R('enz', 'Acetylcholinesterase and trypsin are:', ['Hydrolases', 'Oxidoreductases', 'Lyases', 'Ligases'], 0, 'شريحة Enz 4.'),
+  R('enz', 'Hexokinase requires which metal ion?', ['Zinc', 'Magnesium', 'Copper', 'Molybdenum'], 1, 'شريحة Enz 7.'),
+  R('enz', 'Tyrosinase contains:', ['Iron', 'Copper', 'Zinc', 'Calcium'], 1, 'شريحة Enz 7.'),
+  R('enz', 'Lipase requires:', ['Calcium', 'Iron', 'Copper', 'Selenium'], 0, 'شريحة Enz 7.'),
+  R('enz', 'Pyruvate + 2H ⇄ lactate is an example of a reaction that is:', ['Exergonic and irreversible', 'Isothermic and easily reversible', 'Endergonic', 'Impossible without ATP'], 1, 'شريحة Enz 10.'),
+  R('enz', 'The main way enzymes speed reactions is by:', ['Raising the activation energy', 'Lowering the activation energy', 'Changing the equilibrium', 'Adding heat'], 1, 'شريحة Enz 9.'),
+  R('enz', 'Sulpha drugs are not toxic to human cells because humans:', ['Synthesise folic acid quickly', 'Cannot synthesise folic acid and need it preformed', 'Lack PABA receptors', 'Excrete them instantly'], 1, 'شريحة Enz 14.'),
+  R('enz', 'An enzyme acting on a specific type of bond regardless of the molecule shows:', ['Absolute specificity', 'Bond specificity', 'Stereospecificity', 'No specificity'], 1, 'شريحة Enz 15.'),
+
+  R('lipid', 'Triglycerides are the storage form of lipids in:', ['Liver only', 'Adipose tissue', 'Brain', 'Bone'], 1, 'شريحة Lip 23.'),
+  R('lipid', 'Fatty acids are classified as:', ['Simple lipids', 'Compound lipids', 'Derived lipids', 'Waxes'], 2, 'شريحة Lip 7.'),
+  R('lipid', 'The most abundant fatty acid in human body fat is:', ['Palmitic', 'Oleic', 'Linoleic', 'Stearic'], 1, 'oleic 50% · شريحة Lip 10.'),
+  R('lipid', 'Arachidonic acid has:', ['18 carbons, 2 double bonds', '20 carbons, 4 double bonds', '16 carbons, no double bond', '18 carbons, 3 double bonds'], 1, 'شريحة Lip 13.'),
+  R('lipid', 'Hydrogenation of vegetable oils makes them:', ['More unsaturated', 'Solid and saturated', 'Water soluble', 'Rancid'], 1, 'شريحة Lip 15.'),
+  R('lipid', 'Trans fatty acids are found in high amounts in:', ['Fresh fish', 'Hydrogenated oils and fast food', 'Fruits', 'Egg white'], 1, 'شريحة Lip 14.'),
+  R('lipid', 'The saponification number is the milligrams of KOH needed to saponify:', ['100 g of fat', '1 g of fat', '1 kg of fat', '1 mole of fat'], 1, 'شريحة Lip 25.'),
+  R('lipid', 'Waxes are esters of higher fatty acids with:', ['Glycerol', 'Higher monohydroxy aliphatic alcohols', 'Sphingosine', 'Cholesterol only'], 1, 'شريحة Lip 28.'),
+  R('lipid', 'Lecithin is phosphatidyl:', ['Ethanolamine', 'Serine', 'Choline', 'Inositol'], 2, 'شريحة Lip 35.'),
+  R('lipid', 'Phospholipase D acting on lecithin releases:', ['Lysolecithin', 'Phosphatidic acid and choline', 'Diacylglycerol', 'Arachidonic acid'], 1, 'شريحة Lip 36.'),
+  R('lipid', 'Decreased cardiolipin may cause:', ['Heart failure, hypothyroidism and myopathies', 'Respiratory distress syndrome', 'Night blindness', 'Rickets'], 0, 'خلل الميتوكوندريا · شريحة Lip 39.'),
+  R('lipid', 'Lung surfactant prevents alveolar collapse by:', ['Increasing surface tension', 'Decreasing surface tension', 'Absorbing oxygen', 'Producing mucus'], 1, 'شريحة Lip 37.')
 ];
 })();

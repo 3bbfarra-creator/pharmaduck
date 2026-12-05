@@ -442,11 +442,11 @@ const CeuticsPage = ({ part }) => {
   );
 };
 
-/* الكيمياء الحيوية (1) (2026-12-05): a copy of the Pharmaceutics III engine with its own data. biochem-data.js (8 chapters
-   from the slides of Biochemistry I, stage questions, past exams + «من المراجع» questions), biochem-figs.js (the lesson
+/* الكيمياء الحيوية (1) (2026-12-05): a copy of the Pharmaceutics III engine with its own data. biochem-data.js (12 chapters
+   from the slides of Biochemistry I and the course files on the site, stage questions, past exams + «من المراجع» questions), biochem-figs.js (the lesson
    figures, SVG), biochem-lab.js (nine games) and biochem.js (window.pdBio). ?tab=play|quiz|lab, ?play=ch.level.
    Test site only for now (SHOW_BIO). */
-const BIO_V = '20261205a';
+const BIO_V = '20261205b';
 const BIO_FILES = ['biochem-data', 'biochem-figs', 'biochem-lab', 'biochem'];
 let bioLoading = null;
 const loadBiochem = () => {

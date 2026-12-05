@@ -197,7 +197,7 @@ export const translations = {
       /* 2026-12-05: الكيمياء الحيوية (1) — شرح بالرسومات، أسئلة بمراحل، أسئلة سابقة ومن المراجع، وتسع ألعاب */
       bio: {
         title: 'الكيمياء الحيوية (1)', name: 'الكيمياء الحيوية (1)', quiz: 'بنك الأسئلة',
-        sub: '8 شابترات بشرح ورسومات، 128 سؤال بمراحل، و160 سؤال سابق ومن المراجع، و9 ألعاب',
+        sub: '12 شابتر بشرح ورسومات، 192 سؤال بمراحل، و230 سؤال سابق ومن المراجع، و13 لعبة',
         loading: 'جاري تحميل الكيمياء الحيوية…'
       },
       hub: { gCont: 'كمّل من وين وقفت', gY12: 'السنة الأولى والثانية', gY34: 'السنة الثالثة والرابعة', gMore: 'مواد ثانية', notYet: 'ما بلّشت', close: 'سكّر', title: 'التحديات', sub: 'اختار التحدي اللي بدك تراجع فيه', pharmaSub: 'فارما 1 و2 و3 · زعماء ومراحل ووضع امتحان', play: 'ابدأ', exam: 'وضع الامتحان', cont: 'كمّل', map: 'خريطة الشابترات', mapPharma: 'خريطة الفصول', done: 'خلّصت[|ي] كل المراحل', progress: 'تقدمك' },
@@ -469,7 +469,7 @@ export const translations = {
       },
       bio: {
         title: 'Biochemistry I', name: 'Biochemistry I', quiz: 'Question bank',
-        sub: '8 chapters with notes and figures, 128 stage questions, 160 past and textbook questions, and 9 games',
+        sub: '12 chapters with notes and figures, 192 stage questions, 230 past and textbook questions, and 13 games',
         loading: 'Loading Biochemistry…'
       },
       hub: { gCont: 'Pick up where you left off', gY12: 'Years 1 and 2', gY34: 'Years 3 and 4', gMore: 'Other subjects', notYet: 'Not started', close: 'Close', title: 'Challenges', sub: 'Pick a challenge to revise with', pharmaSub: 'Pharma 1, 2 and 3 · bosses, stages and exam mode', play: 'Start', exam: 'Exam mode', cont: 'Continue', map: 'Chapter map', mapPharma: 'Chapter map', done: 'All stages cleared', progress: 'Your progress' },
