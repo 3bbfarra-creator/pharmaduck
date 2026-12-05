@@ -17,6 +17,7 @@ import Footer from './components/Footer.jsx';
 import { FavoritesPanel, NewFilesPanel } from './components/FileCard.jsx';
 import { LanguageProvider, useLanguage } from './hooks/useLanguage.jsx';
 import { Loader2 } from 'lucide-react';
+import ChallengeLoading from './components/ChallengeLoading.jsx';
 import { useOnline } from './lib/utils';
 import { isFresh } from '@/lib/fresh';
 import { lineIcon } from '@/lib/lineIcons';   // emoji -> thin line icons (2026-12-01)   // «جديد» badges: 2 days after `added`
@@ -114,8 +115,7 @@ const ChallengePage = () => {
           </>
         ) : (
           <>
-            <Loader2 className="w-10 h-10 text-primary animate-spin" />
-            <p className="text-muted-foreground">{t('pd.challenge.loading')}</p>
+            <ChallengeLoading kind="pharma" name={t('pd.menu.challenge')} text={t('pd.challenge.loading')} />
           </>
         )}
       </div>
@@ -138,6 +138,8 @@ const AnatomyPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const [failed, setFailed] = useState(false);
+  const anatKind = new URLSearchParams(location.search).get('c') === 'ap2' ? 'ap2' : 'ap1';
+  const anatName = t(anatKind === 'ap2' ? 'pd.anat.name2' : 'pd.anat.name1');
   useEffect(() => {
     let alive = true;
     window.pdAnatOnClose = () => { if (alive) navigate('/challenges'); };
@@ -163,8 +165,7 @@ const AnatomyPage = () => {
           </>
         ) : (
           <>
-            <Loader2 className="w-10 h-10 text-primary animate-spin" />
-            <p className="text-muted-foreground">{t('pd.anat.loading')}</p>
+            <ChallengeLoading kind={anatKind} name={anatName} text={t('pd.anat.loading')} />
           </>
         )}
       </div>
@@ -216,8 +217,7 @@ const BotanyPage = () => {
           </>
         ) : (
           <>
-            <Loader2 className="w-10 h-10 text-primary animate-spin" />
-            <p className="text-muted-foreground">{t('pd.bot.loading')}</p>
+            <ChallengeLoading kind="bot" name={t('pd.bot.name')} text={t('pd.bot.loading')} />
           </>
         )}
       </div>
@@ -268,8 +268,7 @@ const ResearchPage = () => {
           </>
         ) : (
           <>
-            <Loader2 className="w-10 h-10 text-primary animate-spin" />
-            <p className="text-muted-foreground">{t('pd.res.loading')}</p>
+            <ChallengeLoading kind="res" name={t('pd.res.name')} text={t('pd.res.loading')} />
           </>
         )}
       </div>
@@ -320,8 +319,7 @@ const MicroPage = () => {
           </>
         ) : (
           <>
-            <Loader2 className="w-10 h-10 text-primary animate-spin" />
-            <p className="text-muted-foreground">{t('pd.mic.loading')}</p>
+            <ChallengeLoading kind="mic" name={t('pd.mic.name')} text={t('pd.mic.loading')} />
           </>
         )}
       </div>
@@ -372,8 +370,7 @@ const PathoPage = () => {
           </>
         ) : (
           <>
-            <Loader2 className="w-10 h-10 text-primary animate-spin" />
-            <p className="text-muted-foreground">{t('pd.pat.loading')}</p>
+            <ChallengeLoading kind="pat" name={t('pd.pat.name')} text={t('pd.pat.loading')} />
           </>
         )}
       </div>
@@ -436,8 +433,7 @@ const CeuticsPage = ({ part }) => {
           </>
         ) : (
           <>
-            <Loader2 className="w-10 h-10 text-primary animate-spin" />
-            <p className="text-muted-foreground">{t('pd.ceu.loading')}</p>
+            <ChallengeLoading kind="ceu" name={t('pd.ceu.name')} text={t('pd.ceu.loading')} />
           </>
         )}
       </div>
@@ -499,8 +495,7 @@ const BiochemPage = ({ part }) => {
           </>
         ) : (
           <>
-            <Loader2 className="w-10 h-10 text-primary animate-spin" />
-            <p className="text-muted-foreground">{t('pd.bio.loading')}</p>
+            <ChallengeLoading kind="bio" name={t('pd.bio.name')} text={t('pd.bio.loading')} />
           </>
         )}
       </div>
@@ -553,8 +548,7 @@ const PhysPage = () => {
           </>
         ) : (
           <>
-            <Loader2 className="w-10 h-10 text-primary animate-spin" />
-            <p className="text-muted-foreground">{t('pd.phys.loading')}</p>
+            <ChallengeLoading kind="phys" name={t('pd.phys.name')} text={t('pd.phys.loading')} />
           </>
         )}
       </div>
@@ -663,8 +657,7 @@ const ChemPage = ({ subj }) => {
           </>
         ) : (
           <>
-            <Loader2 className="w-10 h-10 text-primary animate-spin" />
-            <p className="text-muted-foreground">{t(cfg.tk + '.loading')}</p>
+            <ChallengeLoading kind={subj.startsWith('med') ? 'med' : 'org'} name={t(cfg.tk + '.title')} text={t(cfg.tk + '.loading')} />
           </>
         )}
       </div>
