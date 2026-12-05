@@ -7,7 +7,7 @@ import { EXTRACT, extractionCsv, SYNTHESIS, methodsDraft, defenseQuestions, writ
 import { prismaMath, teamTip, teamOf } from '@/lib/reviewGuide/checks.js';
 import { buildSearch, DATABASES } from '@/lib/reviewGuide/search.js';
 import { downloadText } from '@/lib/reviewGuide/prisma.js';
-import { conceptsFor } from './stepsB.jsx';
+import { conceptsFor, Fold } from './stepsB.jsx';
 import { Feedback, Explain, Unsure, CopyBox, Parts, Part } from './ui.jsx';
 
 const fwOf = (st) => { const T = REVIEW_TYPES[st.type || 'sr']; return T.fw.includes(st.fw) ? st.fw : T.fw[0]; };
@@ -51,15 +51,27 @@ export function StepAppraise({ st, set }) {
       <Part q="أداة تقييم الجودة" lead="كل تصميم دراسة إله أداة بتسأل عن طريقة الدراسة وبتطلع حكم. الحكم ما بيعني تشيل الدراسة — بيعني تاخد نتائجها بحذر.">
       {T.appraisal === 'none' && <Feedback items={[{ lv: 'tip', t: 'المراجعة السردية ما بتحتاج تقييم جودة رسمي — بس اعتمد على مصادر موثوقة وحديثة.' }]} />}
       {T.appraisal === 'optional' && <Feedback items={[{ lv: 'tip', t: 'بالـ scoping تقييم الجودة اختياري (PRISMA-ScR بند ١٢). إذا مشرفك طالبه، كمّل تحت. وإذا لأ، اكتب بالـ methods إنه ما انعمل وليش.' }]} />}
-      <div className="rg-tools">
-        {(designs.includes('any') ? ['rct', 'nrsi', 'cohort', 'xsec', 'qual', 'text'] : designs).filter((d) => DESIGNS[d].tool).map((d) => {
+      {(() => {
+        // 2026-12-05: only the tools for this project's designs; the rest folded (was six cards for «any design»)
+        const all = (designs.includes('any') ? ['rct', 'nrsi', 'cohort', 'xsec', 'qual', 'text'] : designs).filter((d) => DESIGNS[d].tool);
+        const used = [...new Set(studies.map((x) => x.design))].filter((d) => DESIGNS[d] && DESIGNS[d].tool);
+        const mine = designs.includes('any') ? used : all;
+        const rest = all.filter((d) => !mine.includes(d));
+        const card = (d) => {
           const main = MO.tool(d) || DESIGNS[d].tool;
           const t = TOOLS[main];
           if (!t) return null;
           const alts = [DESIGNS[d].tool].concat(DESIGNS[d].alt || []).filter((k) => k && k !== main && TOOLS[k]);
           return <div key={d} className="rg-tool"><b>{DESIGNS[d].ar}</b><span dir="ltr">{t.name}</span><small dir="ltr">{t.full}</small>{alts.length > 0 && <small>بديل: <span dir="ltr">{alts.map((a) => TOOLS[a].name).join('، ')}</span></small>}</div>;
-        })}
-      </div>
+        };
+        return (
+          <>
+            {mine.length > 0 && <div className="rg-tools">{mine.map(card)}</div>}
+            {!mine.length && <div className="rg-dim">الأداة بتنختار لحالها حسب تصميم كل دراسة بتزيدها بالسؤال الجاي.</div>}
+            {rest.length > 0 && <Fold title={mine.length ? 'أدوات تصاميم ثانية' : 'كل الأدوات'} sub={`${rest.length} تصاميم`}><div className="rg-tools">{rest.map(card)}</div></Fold>}
+          </>
+        );
+      })()}
       </Part>
       {T.appraisal !== 'none' && (
       <Part q="قيّم دراساتك" lead="زيد كل دراسة مشمولة مع تصميمها، والأداة بتفتحلك أسئلتها.">

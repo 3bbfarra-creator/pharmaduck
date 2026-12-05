@@ -312,6 +312,7 @@ export function StepScreen({ st, set }) {
       <Part q="قبل الفرز" lead="الفرز على مرحلتين: العنوان والملخص أول، وبعدين النص الكامل. كل رقم هون بيطلع برسمة PRISMA لحاله.">
         {T.flow === null && <Feedback items={[{ lv: 'tip', t: 'المراجعة السردية ما بتحتاج PRISMA. إذا مشرفك طالب رسمة توضح كيف اخترت المصادر، عبّي الأرقام وبتطلع.' }]} />}
         <div className="rg-calc">من البحث: {m.dbs.length ? m.dbs.map((d) => `${DATABASES[d.name] ? DATABASES[d.name].name : d.name} (${d.n})`).join(' + ') : 'لسا ما سجّلت أرقام بخطوة البحث'} = <b>{m.identified}</b></div>
+        {T.flow !== null && <Rayyan two={T.reviewers > 1} />}
         <div className="rg-nums">{PRISMA_FIELDS.slice(0, 3).map((f) => <NumIn key={f.k} f={f} p={p} setP={setP} />)}</div>
         <Feedback items={[teamTip(teamOf(st), type, 'screen')].filter(Boolean)} />
       </Part>
@@ -351,6 +352,30 @@ export function StepScreen({ st, set }) {
         </div>
       </Part>
     </Parts>
+  );
+}
+
+/* 2026-12-05 (owner): the screening itself happens on Rayyan (free; dedupes, blind double screening); the tool keeps
+   the numbers and draws PRISMA. Each line says which Rayyan number goes in which box here. */
+function Rayyan({ two }) {
+  return (
+    <div className="rg-ray">
+      <div className="rg-ray-t">
+        <b>افرز على Rayyan</b>
+        <span>موقع مجاني بيلقط المكرر{two ? '، وكل واحد بيفرز لحاله' : ''}. افرز هناك، وارجع حط الأرقام هون.</span>
+      </div>
+      <a className="rg-mini" href="https://www.rayyan.ai/" target="_blank" rel="noreferrer"><ExternalLink size={14} aria-hidden="true" /> افتح Rayyan</a>
+      <Unsure label="كيف أشتغل على Rayyan؟">
+        <ol>
+          <li>اعمل حساب مجاني ← <span dir="ltr">New Review</span>.</li>
+          <li>ارفع ملفات البحث كلها مع بعض. كيف تنزّلها؟ بخطوة البحث ← «سجّل الأرقام».</li>
+          <li>اضغط <span dir="ltr">Detect duplicates</span> وراجع اللي طلع. عددهم ← «المكرر اللي انحذف» تحت.</li>
+          {two && <li>زيد زملاءك من <span dir="ltr">Collaborators</span>، وخلّي <span dir="ltr">Blind</span> شغّال لحد ما تخلصوا.</li>}
+          <li>كل سجل: <span dir="ltr">Include</span> أو <span dir="ltr">Exclude</span> أو <span dir="ltr">Maybe</span>.</li>
+          <li>بالآخر، عدد <span dir="ltr">Excluded</span> ← «استبعدتهم من العنوان والملخص» بالسؤال الجاي.</li>
+        </ol>
+      </Unsure>
+    </div>
   );
 }
 

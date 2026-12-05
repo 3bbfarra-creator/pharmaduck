@@ -1,6 +1,6 @@
 /* «مساعد مشروع التخرج»: steps 1–3 (بحثك، السؤال، المعايير والبروتوكول) */
 import React, { useEffect, useMemo, useState } from 'react';
-import { Sparkles, Loader2, Users } from 'lucide-react';
+import { Sparkles, Loader2 } from 'lucide-react';
 import { REVIEW_TYPES, TYPE_ORDER, FRAMEWORKS, CHOOSER, chooseType, TITLE_TAIL, parseTitle, METHODS, methodOf } from '@/lib/reviewGuide/types.js';
 import { checkQuestion, suggestCriteria, checkCriteria, makePlan, teamTip, teamOf } from '@/lib/reviewGuide/checks.js';
 import { spellCheck } from '@/lib/reviewGuide/search.js';
@@ -102,13 +102,12 @@ export function StepProject({ st, set }) {
           </div>
         </Part>
       )}
-      <Part q="إيمتى التسليم؟" lead="الموعد بيخلّي الأداة توزّع المراحل على الأيام. شغّالين كمجموعة؟ ابعتوا الرابط من «المجموعة»، وكل واحد بيدخل عليه بينضاف.">
+      <Part q="إيمتى التسليم؟" lead="الموعد بيخلّي الأداة توزّع المراحل على الأيام.">
         <div className="rg-row2">
           <Field id="rg-deadline" label="موعد التسليم" type="date" dir="ltr" value={st.deadline} onChange={(v) => set({ deadline: v })} />
           <Field id="rg-sup" label="اسم المشرف (اختياري)" dir="auto" value={st.supervisor} onChange={(v) => set({ supervisor: v })} />
         </div>
         <Feedback items={fbTeam} />
-        <button type="button" className="rg-mini" onClick={() => set({ view: 'group' })}><Users size={14} aria-hidden="true" /> ادعي زملاءك للمجموعة</button>
       </Part>
     </Parts>
   );
