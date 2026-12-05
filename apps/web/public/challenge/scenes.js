@@ -287,13 +287,15 @@
     const playBtn = box.querySelector('[data-ctl=play]'), spBtn = box.querySelector('[data-ctl=speed]');
     g.imageSmoothingEnabled = false;
     let capKey = '';
+    // a label that always shows: always: true, or a list of the scenes it belongs to
+    const on = (T) => T.always === true || (Array.isArray(T.always) && T.always.includes(cur));
     const draw = () => {
       D.paint(g, s);
       const k = s.cap ? s.cap[0] : '';
       if (k !== capKey) { capKey = k; capEl.innerHTML = s.cap ? `${esc(s.cap[0])}<small>${esc(s.cap[1])}</small>` : ''; }
       // labels with a leader line, in % of the picture so they follow its size
       const sc = SCENES[cur];
-      tagsEl.innerHTML = Object.keys(s.tags).filter((k2) => TAGS[k2] && (TAGS[k2].always || s.t - s.tags[k2] < 3.2 || ((D.keep || []).includes(k2) && s.t > sc.end - 3.5))).map((k2) => {
+      tagsEl.innerHTML = Object.keys(s.tags).filter((k2) => TAGS[k2] && (on(TAGS[k2]) || s.t - s.tags[k2] < 3.2 || ((D.keep || []).includes(k2) && s.t > sc.end - 3.5))).map((k2) => {
         const T = TAGS[k2], x = T.x(s), y = T.y(s), X = (v) => (v / W) * 100, Y = (v) => (v / H) * 100;
         const r = cv.getBoundingClientRect(), dx = (T.lx - x) / W * r.width, dy = (T.ly - y) / H * r.height;
         const len = Math.hypot(dx, dy), ang = Math.atan2(dy, dx) * 180 / Math.PI;
@@ -312,7 +314,7 @@
     const setRun = (v) => { run = v; playBtn.innerHTML = v ? ICON.pause : (done ? ICON.again : ICON.play); playBtn.setAttribute('aria-label', v ? 'وقّف' : done ? 'من الأول' : 'شغّل'); };
     const pick = (k) => {
       cur = k; s = D.fresh(k); done = false; capKey = '';
-      Object.keys(TAGS).forEach((t) => { if (TAGS[t].always) s.tags[t] = 0; });
+      Object.keys(TAGS).forEach((t) => { if (on(TAGS[t])) s.tags[t] = 0; });
       box.querySelectorAll('[data-sc]').forEach((b) => b.classList.toggle('on', b.dataset.sc === k));
       setRun(true);
     };
