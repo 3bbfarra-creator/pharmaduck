@@ -1,7 +1,9 @@
 /* «مساعد مشروع التخرج»: steps 1–3 (بحثك، السؤال، المعايير والبروتوكول) */
 import React, { useEffect, useMemo, useState } from 'react';
 import { Sparkles, Loader2 } from 'lucide-react';
-import { REVIEW_TYPES, TYPE_ORDER, FRAMEWORKS, CHOOSER, chooseType, TITLE_TAIL, parseTitle, METHODS, methodOf } from '@/lib/reviewGuide/types.js';
+import { REVIEW_TYPES, TYPE_ORDER, FRAMEWORKS, CHOOSER, chooseType, TITLE_TAIL, parseTitle, METHODS, methodOf, isExp } from '@/lib/reviewGuide/types.js';
+import { suggestObjectives, COVER_DEFAULT } from '@/lib/reviewGuide/writing.js';
+import { Fold } from './stepsB.jsx';
 import { checkQuestion, suggestCriteria, checkCriteria, makePlan, teamTip, teamOf } from '@/lib/reviewGuide/checks.js';
 import { spellCheck } from '@/lib/reviewGuide/search.js';
 import { Feedback, Explain, Example, Unsure, Field, Seg, CopyBox, ListEditor, Parts, Part } from './ui.jsx';
@@ -32,7 +34,7 @@ export function StepProject({ st, set }) {
     if (parsed && parsed.type && st.typeFrom !== 'pick') fbType.push({ lv: 'ok', t: `من عنوانك: ${REVIEW_TYPES[parsed.type].ar}. إذا مش هيك، اختار النوع الصح.` });
     if (parsed && parsed.type && st.type && parsed.type !== st.type && st.typeFrom === 'pick') fbType.push({ lv: 'warn', t: `عنوانك بيحكي «${REVIEW_TYPES[parsed.type].en}» بس اخترت ${REVIEW_TYPES[st.type].ar}. لازم الاثنين يتطابقوا — تأكد من مشرفك وعدّل واحد منهم.` });
   }
-  if (st.deadline) { const p = makePlan(st.deadline, st.type || 'sr'); if (p) fbTeam.push(p.check); }
+  if (st.deadline) { const p = makePlan(st.deadline, st.type || 'sr', !!st.protocolOnly); if (p) fbTeam.push(p.check); }
   const tt = teamTip(teamOf(st), st.type || 'sr');
   if (tt) fbTeam.push(tt);
   const MO = T ? methodOf(st) : null;
@@ -98,7 +100,7 @@ export function StepProject({ st, set }) {
           )}
           <div className="rg-facts">
             <div><span>المنهجية</span><b className="w">{MO.ar}</b></div>
-            <div><span>تقييم الجودة</span><b>{{ required: MO.id === 'jbi' ? 'مطلوب (قوائم JBI)' : 'مطلوب', optional: 'اختياري', none: 'مش مطلوب' }[MO.appraisal]}</b></div>
+            {!isExp(st.type) && <div><span>تقييم الجودة</span><b>{{ required: MO.id === 'jbi' ? 'مطلوب (قوائم JBI)' : 'مطلوب', optional: 'اختياري', none: 'مش مطلوب' }[MO.appraisal]}</b></div>}
           </div>
         </Part>
       )}
@@ -113,8 +115,27 @@ export function StepProject({ st, set }) {
             options={[[1, 'لحالي'], [2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, <span key="6" dir="ltr">6+</span>]]} />
         </div>
         <Feedback items={fbTeam} />
+        <CoverFold st={st} set={set} />
       </Part>
     </Parts>
+  );
+}
+
+/* the cover of the Word file, as on the faculty's projects (2026-12-05): names, supervisor, university, year */
+function CoverFold({ st, set }) {
+  const c = st.cover || {};
+  const setC = (p) => set({ cover: { ...c, ...p } });
+  const n = String(c.names || '').split('\n').filter((x) => x.trim()).length;
+  return (
+    <Fold title="معلومات الغلاف" sub={n ? `${n} أسماء · لملف Word` : 'لملف Word: الأسماء والجامعة'}>
+      <Field id="rg-names" label="أسماء الطلاب (اسم بكل سطر، بالإنجليزي)" area dir="ltr" value={c.names} onChange={(x) => setC({ names: x })} placeholder={'e.g. Sara Ahmad Ali\nOmar Khaled Hassan'} />
+      <Field id="rg-uni" label="الجامعة" dir="ltr" value={c.uni} onChange={(x) => setC({ uni: x })} placeholder={COVER_DEFAULT.uni} />
+      <div className="rg-row2">
+        <Field id="rg-fac" label="الكلية" dir="ltr" value={c.faculty} onChange={(x) => setC({ faculty: x })} placeholder={COVER_DEFAULT.faculty} />
+        <Field id="rg-dept" label="القسم" dir="ltr" value={c.dept} onChange={(x) => setC({ dept: x })} placeholder={COVER_DEFAULT.dept} />
+      </div>
+      <div className="rg-dim">الفاضي بيطلع زي اللي مكتوب بالرمادي. اسم المشرف من فوق، والسنة الدراسية من موعد التسليم.</div>
+    </Fold>
   );
 }
 
@@ -234,8 +255,76 @@ export function StepQuestion({ st, set }) {
   );
 }
 
+/* ---------------- 3 (lab / animal). الأهداف والتصميم ----------------
+   2026-12-05: experiments have no inclusion criteria; instead the faculty's 1.3 Objectives, the design (duration,
+   setting, groups, ethics), whether it stops at the protocol, and the time plan. */
+function StepDesign({ st, set }) {
+  const type = st.type;
+  const sug = suggestObjectives(st);
+  const o = st.obj || {};
+  const setO = (p) => set({ obj: { ...o, ...p } });
+  const d = st.design || {};
+  const setD = (p) => set({ design: { ...d, ...p } });
+  const spec = o.spec || [];
+  const plan = st.deadline ? makePlan(st.deadline, type, !!st.protocolOnly) : null;
+  const fmt = (x) => x.toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' });
+  const fb = [];
+  if (String(o.gen || '').trim() && spec.length < 2) fb.push({ lv: 'tip', t: 'الأهداف الخاصة غالباً ٣–٥: هدف لكل فحص أو قياس.' });
+  if (spec.length > 6) fb.push({ lv: 'warn', t: `${spec.length} أهداف خاصة كثير. كل هدف لازم يكون إله نتيجة بالفصل الرابع.` });
+  const fbP = st.protocolOnly
+    ? [{ lv: 'warn', t: 'بروتوكول بس: الـ Methods بصيغة المستقبل («will be»)، ما في Results ولا Discussion، والخاتمة «It is expected that…». ممنوع تحكوا «effective» أو «safe» كأنها نتيجة.' }]
+    : [];
+  return (
+    <Parts>
+      <Part q="الأهداف" lead="الكلية بتطلب بالفصل الأول هدف عام (1.3.1) وأهداف خاصة (1.3.2). كل هدف خاص إله فحص، وقسم بالنتائج.">
+        <div className="rg-btns"><button type="button" className="rg-go" onClick={() => setO({ gen: sug.gen, spec: sug.spec })}><Sparkles size={16} aria-hidden="true" /> اقترح من سؤالي</button></div>
+        <Field id="rg-gen" label="الهدف العام (General objective)" area value={o.gen} onChange={(x) => setO({ gen: x })} placeholder={sug.gen} />
+        <div className="rg-h3">الأهداف الخاصة (Specific objectives)</div>
+        <ListEditor items={spec} onChange={(x) => setO({ spec: x })} placeholder={sug.spec[0] || 'To determine…'} />
+        <Feedback items={fb} />
+      </Part>
+      <Part q="التصميم والمكان" lead={type === 'lab' ? 'هدول بيطلعوا بالفصل التالت تحت Study design وStudy duration وSetting.' : 'هدول بيطلعوا بالفصل التالت، ومعهم حجم العينة والمجموعات والأخلاقيات (ARRIVE 2.0).'}>
+        <div className="rg-field">
+          <span className="rg-field-l">عملتوا التجربة؟</span>
+          <Seg label="عملتوا التجربة؟" value={st.protocolOnly ? 1 : 0} onChange={(x) => set({ protocolOnly: !!x })} options={[[0, 'آه، أو رح نعملها'], [1, 'لأ، بروتوكول بس']]} />
+        </div>
+        <Feedback items={fbP} />
+        <Field id="rg-dur" label="المدة (Study duration)" value={d.dur} onChange={(x) => setD({ dur: x })} placeholder="e.g. February 2026 to June 2026" />
+        <Field id="rg-set" label="المكان (Setting)" value={d.setting} onChange={(x) => setD({ setting: x })} placeholder="e.g. Biotechnology laboratories, Islamic University of Gaza" />
+        {type === 'animal' && (
+          <>
+            <div className="rg-row2">
+              <Field id="rg-n" label="عدد الحيوانات" value={d.sample} onChange={(x) => setD({ sample: x })} placeholder="e.g. 30 rabbits" />
+              <Field id="rg-grp" label="المجموعات" value={d.groups} onChange={(x) => setD({ groups: x })} placeholder="e.g. 3 groups of 10" />
+            </div>
+            <Field id="rg-eth" label="موافقة الأخلاقيات (مين أعطاها)" value={d.ethics} onChange={(x) => setD({ ethics: x })} placeholder="e.g. the Helsinki Committee, Gaza" />
+            <Unsure label="كيف بنحسب عدد الحيوانات؟">الأسهل من دراسات سابقة بنفس النموذج. أو معادلة Mead: E = (عدد الحيوانات الكلي − عدد المجموعات)، وE لازم تكون بين ١٠ و٢٠. واستعملوا أقل عدد بيكفي (مبدأ 3Rs).</Unsure>
+          </>
+        )}
+      </Part>
+      <Part q="خطة الوقت" lead="المراحل موزّعة على الأيام لحد التسليم.">
+        {!plan && <div className="rg-note">حط موعد التسليم بأول خطوة، والأداة بتوزّع المراحل على الأيام.</div>}
+        {plan && (
+          <>
+            <div className="rg-plan">
+              {plan.rows.map((r) => (
+                <div key={r.k} className="rg-plan-r"><span>{r.ar}</span><b>{fmt(r.s)} ← {fmt(r.e)}</b><i style={{ flexGrow: r.len }} /></div>
+              ))}
+            </div>
+            <Feedback items={[plan.check]} />
+          </>
+        )}
+      </Part>
+    </Parts>
+  );
+}
+
 /* ---------------- 4. المعايير والخطة ---------------- */
 export function StepCriteria({ st, set }) {
+  if (isExp(st.type)) return <StepDesign st={st} set={set} />;
+  return <StepReviewCriteria st={st} set={set} />;
+}
+function StepReviewCriteria({ st, set }) {
   const type = st.type || 'sr';
   const T = REVIEW_TYPES[type];
   const fwId = T.fw.includes(st.fw) ? st.fw : T.fw[0];

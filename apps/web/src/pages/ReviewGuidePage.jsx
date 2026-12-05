@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { Helmet } from 'react-helmet';
 import { GraduationCap, ArrowLeft, ArrowRight, RotateCcw, CircleHelp, X, Send, FileText, Download, MoreHorizontal, Check, Copy, Loader2 } from 'lucide-react';
 import { ThemeToggle } from './HomePage.jsx';
-import { REVIEW_TYPES, FRAMEWORKS, methodOf } from '@/lib/reviewGuide/types.js';
+import { REVIEW_TYPES, FRAMEWORKS, methodOf, isExp } from '@/lib/reviewGuide/types.js';
 import { prismaMath } from '@/lib/reviewGuide/checks.js';
 import { SYNTHESIS, sections } from '@/lib/reviewGuide/writing.js';
 import { helperCtx, startersFor, answerOf, askHelper, screenIds, supervisorMsg, canSend, sendQuestion } from '@/lib/reviewGuide/helper.js';
@@ -30,14 +30,14 @@ const KEY = 'pd_rg_v1';
 const EMPTY = { v: 1, step: 0, title: '', deadline: '', supervisor: '', team: 0, chooser: {}, type: '', fw: '', q: {}, crit: { inc: [], exc: [] } };
 
 const fwOf = (st) => { const T = REVIEW_TYPES[st.type || 'sr']; return T.fw.includes(st.fw) ? st.fw : T.fw[0]; };
-const STEPS = [
+const ALL_STEPS = [
   { id: 'project', t: 'بحثك', C: StepProject, done: (s) => !!String(s.title || '').trim() && !!s.type },
   { id: 'question', t: 'السؤال', C: StepQuestion, done: (s) => { const f = FRAMEWORKS[fwOf(s)]; const v = (s.q || {})[fwOf(s)] || {}; return f.parts.filter((p) => p.req).every((p) => String(v[p.k] || '').trim()); } },
-  { id: 'criteria', t: 'المعايير والبروتوكول', C: StepCriteria, done: (s) => ((s.crit || {}).inc || []).length > 0 },
+  { id: 'criteria', t: 'المعايير والبروتوكول', tx: 'الأهداف والتصميم', C: StepCriteria, done: (s) => (isExp(s.type) ? !!String((s.obj || {}).gen || '').trim() : ((s.crit || {}).inc || []).length > 0) },
   { id: 'search', t: 'البحث', C: StepSearch, done: (s) => ((s.prisma || {}).dbs || []).length > 0 },
   { id: 'screen', t: 'الفرز وPRISMA', C: StepScreen, done: (s) => !!(s.prisma || {}).done, opt: (T) => T.flow === null },
   { id: 'appraise', t: 'الاستخراج والجودة', C: StepAppraise, done: (s) => (s.studies || []).length > 0 && (s.studies || []).every((x) => TOOLS[x.tool] && (x.ans || []).filter(Boolean).length >= TOOLS[x.tool].items.length), opt: (T) => T.appraisal !== 'required' },
-  { id: 'synth', t: 'التحليل', C: StepSynth, done: (s) => { const S = SYNTHESIS[methodOf(s).synth] || SYNTHESIS[REVIEW_TYPES[s.type || 'sr'].synth]; return S.steps.every((_, i) => (s.synthDone || {})[i]); } },
+  { id: 'synth', t: 'التحليل', tx: 'التحليل الإحصائي', C: StepSynth, done: (s) => { const S = SYNTHESIS[methodOf(s).synth] || SYNTHESIS[REVIEW_TYPES[s.type || 'sr'].synth]; return S.steps.every((_, i) => (s.synthDone || {})[i]); } },
   { id: 'write', t: 'الكتابة والمناقشة', C: StepWrite, done: (s) => sections(s, prismaMath(s.prisma || {})).every((x) => (s.writeDone || {})[x.h]) }
 ];
 function load() {
@@ -58,6 +58,9 @@ export default function ReviewGuidePage() {
   }, [st]);
   const set = (patch, replace) => setSt((o) => (replace ? { ...EMPTY, ...patch } : { ...o, ...patch }));
   const T = REVIEW_TYPES[st.type || 'sr'];
+  // lab and animal projects name two steps differently (tx); everything below uses these
+  const exp = isExp(st.type);
+  const STEPS = useMemo(() => ALL_STEPS.map((x) => (exp && x.tx ? { ...x, t: x.tx } : x)), [exp]);
   const i = Math.min(Math.max(0, st.step || 0), STEPS.length - 1);
   const S = STEPS[i];
   const view = ['step', 'file'].includes(st.view) ? st.view : 'map';
@@ -112,7 +115,7 @@ export default function ReviewGuidePage() {
           {menu && (
             <div className="rg-menu" role="menu">
               <button type="button" role="menuitem" onClick={() => { setMenu(false); show('file'); }}><FileText size={17} aria-hidden="true" /> ملف المشروع</button>
-              <button type="button" role="menuitem" onClick={() => { setMenu(false); downloadDocx(projectFile(st), 'my-review-project.docx'); }}><Download size={17} aria-hidden="true" /> نزّل ملف Word للمشرف</button>
+              <button type="button" role="menuitem" onClick={() => { setMenu(false); downloadDocx(projectFile(st), 'graduation-project.docx'); }}><Download size={17} aria-hidden="true" /> نزّل ملف Word للمشرف</button>
               {!reset
                 ? <button type="button" role="menuitem" className="bad" onClick={() => setReset(true)}><RotateCcw size={17} aria-hidden="true" /> ابدأ مشروع جديد</button>
                 : <span className="rg-confirm">رح يمسح كل شغلك على هاد الجهاز. متأكد؟ <button type="button" className="rg-mini bad" onClick={() => { set(EMPTY, true); setReset(false); setMenu(false); }}>آه امسح</button><button type="button" className="rg-mini" onClick={() => setReset(false)}>لأ</button></span>}

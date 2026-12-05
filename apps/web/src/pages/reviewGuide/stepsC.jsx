@@ -1,13 +1,14 @@
 /* «مساعد مشروع التخرج»: steps 7–9 (الاستخراج والجودة، التحليل، الكتابة والمناقشة) */
 import React, { useState } from 'react';
-import { Download, Plus, X, Shuffle, ChevronDown } from 'lucide-react';
-import { REVIEW_TYPES, FRAMEWORKS, DESIGNS, TITLE_TAIL, methodOf } from '@/lib/reviewGuide/types.js';
+import { Download, Plus, X, Shuffle, ChevronDown, FileCheck } from 'lucide-react';
+import { REVIEW_TYPES, FRAMEWORKS, DESIGNS, TITLE_TAIL, methodOf, isExp } from '@/lib/reviewGuide/types.js';
 import { TOOLS, tone } from '@/lib/reviewGuide/appraisal.js';
-import { EXTRACT, extractionCsv, SYNTHESIS, methodsDraft, defenseQuestions, writingPlan, teamRoles, sections } from '@/lib/reviewGuide/writing.js';
+import { EXTRACT, extractionCsv, SYNTHESIS, methodsDraft, defenseQuestions, writingPlan, teamRoles, sections, objectivesOf, COVER_DEFAULT } from '@/lib/reviewGuide/writing.js';
 import { prismaMath, teamTip, teamOf } from '@/lib/reviewGuide/checks.js';
 import { buildSearch, DATABASES } from '@/lib/reviewGuide/search.js';
 import { downloadText } from '@/lib/reviewGuide/prisma.js';
 import { downloadDocx } from '@/lib/reviewGuide/docx.js';
+import { precheck } from '@/lib/reviewGuide/precheck.js';
 import { conceptsFor, Fold } from './stepsB.jsx';
 import { Feedback, Explain, Unsure, CopyBox, Parts, Part } from './ui.jsx';
 
@@ -162,7 +163,7 @@ export function StepSynth({ st, set }) {
   if (n === S.steps.length) fb.push({ lv: 'ok', t: 'خلصت كل خطوات التحليل. جاهز للكتابة.' });
   return (
     <Parts>
-      <Part q="خطوات التحليل" lead={<>هون بتحوّل جدول الاستخراج لجواب على سؤالك. طريقتكم: <b>{S.ar}</b>. علّم كل خطوة لما تخلصها.</>}>
+      <Part q="خطوات التحليل" lead={<>{S.lead || 'هون بتحوّل جدول الاستخراج لجواب على سؤالك.'} طريقتكم: <b>{S.ar}</b>. علّم كل خطوة لما تخلصها.</>}>
         <div className="rg-steps">
           {S.steps.map((x, i) => (
             <label key={i} className={done[i] ? 'on' : ''}><input type="checkbox" checked={!!done[i]} onChange={(e) => set({ synthDone: { ...done, [i]: e.target.checked } })} /><span>{x}</span></label>
@@ -172,7 +173,7 @@ export function StepSynth({ st, set }) {
       </Part>
       <Part q="انتبه من هدول" lead="أخطاء بتتكرر بالتحليل وبيلقطها المشرفين.">
         <ul className="rg-mistakes">{S.mistakes.map((x, i) => <li key={i}>{x}</li>)}</ul>
-        <Unsure label="شو هو GRADE؟">طريقة لحكم قوة الدليل لكل نتيجة: High / Moderate / Low / Very low. بتبلش من نوع الدراسات (RCTs عالي، الرصدية منخفض) وبتنزل إذا في انحياز، تباين، عدم دقة، عدم مباشرة، أو انحياز نشر. بتنعرض بجدول «Summary of findings».</Unsure>
+        {!S.lead && <Unsure label="شو هو GRADE؟">طريقة لحكم قوة الدليل لكل نتيجة: High / Moderate / Low / Very low. بتبلش من نوع الدراسات (RCTs عالي، الرصدية منخفض) وبتنزل إذا في انحياز، تباين، عدم دقة، عدم مباشرة، أو انحياز نشر. بتنعرض بجدول «Summary of findings».</Unsure>}
       </Part>
     </Parts>
   );
@@ -186,13 +187,25 @@ export function StepWrite({ st, set }) {
   const m = prismaMath(st.prisma || {});
   const list = sections(st, m);
   const plan = writingPlan(st);
-  const roles = teamRoles(teamOf(st));
+  const roles = teamRoles(teamOf(st), type);
   const done = st.writeDone || {};
   const [open, setOpen] = useState(null);
   const qs = defenseQuestions(type, st);
   const [q, setQ] = useState(null);
   const [show, setShow] = useState(false);
   const doneN = list.filter((x) => done[x.h]).length;
+  // «فحص قبل التسليم»: the project's Word file, read on this device only (precheck.js)
+  const [chk, setChk] = useState(null);
+  const runCheck = (file) => {
+    if (!file) return;
+    setChk({ busy: true, name: file.name });
+    const r = new FileReader();
+    r.onload = () => {
+      try { setChk({ name: file.name, ...precheck(r.result, st) }); } catch (e) { setChk({ name: file.name, err: true }); }
+    };
+    r.onerror = () => setChk({ name: file.name, err: true });
+    r.readAsArrayBuffer(file);
+  };
   const restore = (file) => {
     const r = new FileReader();
     r.onload = () => { try { const j = JSON.parse(r.result); if (j && j.v === 1) set(j, true); } catch (e) { /* not our file */ } };
@@ -233,6 +246,20 @@ export function StepWrite({ st, set }) {
           ))}
         </div>
       </Part>
+      <Part q="فحص قبل التسليم" lead="اختاروا ملف المشروع (Word)، والأداة بتفحصه من الأغلاط اللي لقيناها بمشاريع الكلية السابقة. الملف ما بيطلع من جهازكم.">
+        <div className="rg-btns">
+          <label className="rg-go rg-file"><FileCheck size={16} aria-hidden="true" /> {chk && !chk.busy ? 'افحص ملف تاني' : 'اختار ملف Word (.docx)'}<input type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={(e) => { runCheck(e.target.files[0]); e.target.value = ''; }} /></label>
+        </div>
+        {chk && chk.busy && <div className="rg-dim">بقرا الملف…</div>}
+        {chk && chk.err && <Feedback items={[{ lv: 'bad', t: `«${chk.name}» مش ملف Word (.docx). إذا عندكم PDF أو .doc، افتحوه بـ Word واحفظوه .docx.` }]} />}
+        {chk && chk.items && (
+          <>
+            <div className="rg-calc">«{chk.name}»: <b>{chk.stats.words.toLocaleString('en')}</b> كلمة · <b>{chk.stats.refs}</b> مرجع</div>
+            <Feedback items={chk.items} />
+          </>
+        )}
+        {!chk && <Unsure label="شو بيفحص؟"><ul><li>نفس الـ DOI لأكثر من مرجع، وروابط Google بدل مراجع</li><li>توثيق مخلوط (أرقام واسم وسنة)، ومراجع ما انذكرت بالنص</li><li>أقسام أو جداول من مشروع تاني</li><li>خاتمة بتحكي عن نتائج وما في Results</li><li>«significant» بدون p-value، و«will be» بالـ Methods</li><li>أرقام عناوين مكررة، وإقرار أو ملخص عربي ناقص</li></ul></Unsure>}
+      </Part>
       <Part q="التحضير للمناقشة" lead="الأداة بتسألك سؤال متل اللجنة. جاوب بصوت عالي قبل ما تشوف التلميح.">
         <div className="rg-btns">
           <button type="button" className="rg-go" onClick={() => { setQ(Math.floor(Math.random() * qs.length)); setShow(false); }}><Shuffle size={16} aria-hidden="true" /> اسألني سؤال</button>
@@ -245,9 +272,9 @@ export function StepWrite({ st, set }) {
         )}
         <Unsure label={`كل الأسئلة (${qs.length})`}><ol>{qs.map(([a, b], i) => <li key={i}><b>{a}</b><br /><span className="rg-dim">{b}</span></li>)}</ol></Unsure>
       </Part>
-      <Part q="ملف مشروعي" lead="كل شغلكم بملف واحد للمشرف: العنوان، السؤال، المعايير، جمل البحث، الأرقام، الجودة، ومسودة الـ Methods.">
+      <Part q="ملف مشروعي" lead="ملف Word بقالب الكلية: الغلاف، الإقرار، الصفحات الأولى، والفصول بترقيمها، ومعبّى فيه كل اللي عملتوه بالأداة. الباقي [بين قوسين] بتكتبوه.">
         <div className="rg-btns">
-          <button type="button" className="rg-go" onClick={() => downloadDocx(projectFile(st), 'my-review-project.docx')}><Download size={16} aria-hidden="true" /> نزّل ملف Word للمشرف</button>
+          <button type="button" className="rg-go" onClick={() => downloadDocx(projectFile(st), 'graduation-project.docx')}><Download size={16} aria-hidden="true" /> نزّل ملف Word للمشرف</button>
           <button type="button" className="rg-ghost" onClick={() => downloadText(JSON.stringify(st), 'my-review-backup.json', 'application/json')}>نسخة احتياطية</button>
           <label className="rg-ghost rg-file">استرجع نسخة<input type="file" accept="application/json,.json" onChange={(e) => e.target.files[0] && restore(e.target.files[0])} /></label>
         </div>
@@ -278,8 +305,14 @@ function PlanList({ plan }) {
 }
 
 export function projectFile(st) {
+  /* 2026-12-05 (owner): the Word file follows the faculty's template, read from its past projects: the cover
+     («Submitted to Graduation Projects Unit…»), إقرار and Declaration, the front pages, then the chapters with
+     1.1 Overview, 1.2 Justification and 1.3 Objectives. What the tool knows is filled in; the rest is [[to write]].
+     Lines starting with «::» are layout marks for docx.js (centre, page break, Arabic paragraph…). */
   const type = st.type || 'sr';
   const T = REVIEW_TYPES[type];
+  const exp = isExp(type);
+  const proto = exp && !!st.protocolOnly;
   const fwId = fwOf(st);
   const fw = FRAMEWORKS[fwId];
   const v = (st.q && st.q[fwId]) || {};
@@ -287,34 +320,90 @@ export function projectFile(st) {
   const m = prismaMath(st.prisma || {});
   const active = conceptsFor(st).filter((c) => c.on);
   const f = (st.search && st.search.filters) || {};
+  const c = { ...COVER_DEFAULT, ...Object.fromEntries(Object.entries(st.cover || {}).filter(([, x]) => String(x || '').trim())) };
+  const title = String(st.title || '').trim() || fw.title(v, TITLE_TAIL[type]);
+  const names = String((st.cover || {}).names || '').split('\n').map((x) => x.trim()).filter(Boolean);
+  const dl = st.deadline ? new Date(st.deadline) : new Date();
+  const year = dl.getMonth() >= 8 ? `${dl.getFullYear()}/${dl.getFullYear() + 1}` : `${dl.getFullYear() - 1}/${dl.getFullYear()}`;
+  const ob = objectivesOf(st);
+  const W = (x) => `[[${x}]]`;
   const L = [];
-  L.push(`# ${String(st.title || '').trim() || fw.title(v, TITLE_TAIL[type])}`, '');
-  if (st.supervisor) L.push(`Supervisor: ${st.supervisor}`, '');
-  L.push(`**Review type:** ${T.en}${methodOf(st).en ? ` — ${methodOf(st).en}` : ''} (reported according to ${T.guide})`, '');
-  L.push(`## Review question (${fw.name})`, '', fw.q(v), '');
-  fw.parts.forEach((p) => { if (v[p.k]) L.push(`- **${p.k}:** ${v[p.k]}`); });
-  L.push('', '## Eligibility criteria', '', '**Inclusion**');
-  (crit.inc || []).forEach((x) => L.push(`- ${x}`));
-  L.push('', '**Exclusion**');
-  (crit.exc || []).forEach((x) => L.push(`- ${x}`));
-  if (crit.from || crit.to) L.push('', `Years: ${crit.from || 'inception'}–${crit.to || 'present'}${crit.why ? ` (${crit.why})` : ''}`);
-  if (st.regId) L.push('', `Registration: ${T.reg} ${st.regId}`);
-  L.push('', '## Search strategy', '');
-  Object.entries(DATABASES).forEach(([k, d]) => { const q = buildSearch(k, active, f); if (q) L.push(`**${d.name}**`, '', '```', q, '```', ''); });
-  if (st.searchDate) L.push(`Date of search: ${st.searchDate}`, '');
+  // the cover
+  L.push(`::center **${c.uni}**`, `::center ${c.faculty}`, `::center ${c.dept}`, '::space', '::space', `::big ${title}`, '::space',
+    '::center Submitted to Graduation Projects Unit as Partial Fulfillment of the Requirements for the B. Pharm. Degree', '::space',
+    '::center **Prepared by:**', ...(names.length ? names.map((n) => `::center ${n}`) : [`::center ${W('Student names (أسماء الطلاب: بخطوة «بحثك» ← معلومات الغلاف)')}`]), '::space',
+    '::center **Supervised by:**', `::center ${String(st.supervisor || '').trim() || W('Supervisor')}`, '::space', `::center ${year}`, '::pb');
+  // إقرار and Declaration
+  const uniAr = /palestine/i.test(c.uni) ? 'جامعة فلسطين' : 'الجامعة';
+  L.push('::rtlh إقرار', '::rtl نحن الموقعين أدناه، مقدمي المشروع المعنون:', `::center ${title}`,
+    `::rtl نقرّ بأن هذا العمل من إنتاجنا، باستثناء ما أُشير إليه بالمراجع، وأنه لم يُقدَّم لنيل أي درجة علمية في أي مؤسسة أخرى، وننقل حقوق نشره إلى ${uniAr} للأغراض العلمية.`,
+    '::space', '# Declaration', 'We certify that the work presented in this project is our own, except where otherwise acknowledged through references, and has not been submitted elsewhere for any other degree or qualification.', '::pb');
+  // front pages
+  L.push('# Dedication', W('Dedication (إهداء)'), '::pb', '# Acknowledgements', W('Acknowledgements'), '::pb', '# Table of Contents', '::toc', '::pb',
+    '# List of Tables', W('Table number, title and page'), '# List of Figures', W('Figure number, title and page'), '# List of Abbreviations', W('Abbreviation and its meaning, in alphabetical order'), '::pb');
+  L.push('# Abstract', `**Background:** ${W('2–3 sentences')}`, `**Objective:** ${ob.gen}`, `**Methods:** ${W(exp ? 'model, treatment, assays, analysis' : 'databases, dates, criteria, appraisal, synthesis')}`,
+    proto ? `**Expected outcomes:** ${W('what is expected')}` : `**Results:** ${W('main results with numbers')}`, `**Conclusion:** ${W('one or two sentences')}`, `**Keywords:** ${W('4–6 keywords')}`, '::pb',
+    '::rtlh الملخص', `::rtl ${W('نفس أقسام الملخص الإنجليزي: المقدمة، الهدف، الطريقة، النتائج، الاستنتاج، الكلمات المفتاحية')}`, '::pb');
+  // Chapter 1, as in every project of the faculty
+  L.push('# Chapter 1: Introduction', '## 1.1 Overview', W('The problem and its size, with numbers (WHO, recent studies)'), '## 1.2 Justification', W('Why this project is needed — globally and locally (Palestine, Gaza)'),
+    '## 1.3 Objectives', '### 1.3.1 General objective', ob.gen, '### 1.3.2 Specific objectives', ...ob.spec.map((x, i) => `${i + 1}. ${x}`));
+  if (!exp) L.push(`**Review question (${fw.name}):** ${fw.q(v)}`);
+  L.push('::pb');
+  const search = () => {
+    const out = [];
+    Object.entries(DATABASES).forEach(([k, d]) => { const q = buildSearch(k, active, f); if (q) out.push(`**${d.name}**`, '```', q, '```'); });
+    if (st.searchDate) out.push(`Date of search: ${st.searchDate}`);
+    return out;
+  };
+  const refs = ['# References', W('One style throughout (Vancouver or APA). Use Zotero; check every DOI.')];
+  if (exp) {
+    const lit = type === 'lab'
+      ? ['2.1 Normal tissue structure', '2.2 Pathogenesis', '2.3 Prevalence', '2.4 Risk factors, diagnosis and treatment', '2.5 The cell line', '2.6 The treatment: source, chemistry and mechanism', '2.7 Previous studies']
+      : ['2.1 Normal physiology', '2.2 Pathophysiology', '2.3 Prevalence', '2.4 Risk factors, complications and current treatment', '2.5 The treatment: source, chemistry and mechanism', '2.6 The animal model', '2.7 Previous studies'];
+    L.push('# Chapter 2: Literature Review');
+    lit.forEach((h) => { L.push(`## ${h}`); if (/Prevalence/.test(h)) L.push('### 2.3.1 Globally', W('…'), '### 2.3.2 Locally', W('Palestine / Gaza')); else L.push(W('…')); });
+    L.push('::pb', '# Chapter 3: Materials and Methods');
+    if (type === 'lab') L.push('## 3.1 Materials', '### 3.1.1 Equipment and devices', '| Apparatus | Manufacturer |', '|---|---|', `| ${W('…')} | ${W('…')} |`, '### 3.1.2 Chemicals and reagents', '| Reagent | Supplier |', '|---|---|', `| ${W('…')} | ${W('…')} |`, '### 3.1.3 Disposables', W('…'), '### 3.1.4 Cell lines', `${String(v.M || '').trim() || W('cell line and source')}`);
+    L.push(`## ${type === 'lab' ? '3.2' : '3.1'} Methods${proto ? ' (protocol)' : ''}`, ...methodsDraft(st).split('\n\n'));
+    if (!proto) {
+      L.push('::pb', '# Chapter 4: Results', ...ob.spec.map((x, i) => `## 4.${i + 1} ${x.replace(/^To (determine|measure|evaluate|assess) /, '').replace(/\.$/, '').replace(/^\w/, (ch) => ch.toUpperCase())}`).flatMap((h) => [h, W('Text, then the figure or table with its legend (n, mean ± SEM)')]));
+      L.push('::pb', '# Chapter 5: Discussion', W('Main finding, comparison with previous studies, possible mechanism, limitations'), '::pb', '# Chapter 6: Conclusion and Recommendations', '## 6.1 Conclusion', W('One point per specific objective'), '## 6.2 Recommendations', W('…'));
+    } else {
+      L.push('::pb', '# Chapter 4: Conclusion and Recommendations', '## 4.1 Expected outcomes', W('It is expected that… (no results: the experimental part has not been conducted)'), '## 4.2 Recommendations', W('Conduct the experiment when possible; further studies'));
+    }
+    L.push('::pb', ...refs, '::pb', '# Appendix', W(type === 'lab' ? 'Photos of equipment; raw readings' : 'Animal record tables; ethics approval'));
+    const sq = search();
+    if (sq.length) L.push('## Literature search strategy', ...sq);
+    return L.join('\n');
+  }
+  if (type === 'nr') {
+    L.push('# Chapter 2: Methods', ...methodsDraft(st).split('\n\n'), '::pb', '# Chapter 3: Literature Review');
+    const aims = String(v.A || '').split(/\s*(?:,|;)\s*/).filter((x) => x.trim());
+    (aims.length ? aims : ['Theme 1', 'Theme 2']).forEach((a, i) => L.push(`## 3.${i + 1} ${a.replace(/^\w/, (ch) => ch.toUpperCase())}`, W('…')));
+    L.push('::pb', '# Chapter 4: Discussion', W('…'), '::pb', '# Chapter 5: Conclusion and Recommendations', W('…'), '::pb', ...refs);
+    const sq = search();
+    if (sq.length) L.push('::pb', '# Appendix: Search strategy', ...sq);
+    return L.join('\n');
+  }
+  // systematic, scoping and the other reviews
+  L.push('# Chapter 2: Methods', `**Review type:** ${T.en}${methodOf(st).en ? ` — ${methodOf(st).en}` : ''} (reported according to ${T.guide})`);
+  if (st.regId) L.push(`**Registration:** ${T.reg} ${st.regId}`);
+  L.push('## Eligibility criteria', '**Inclusion**', ...(crit.inc || []).map((x) => `- ${x}`), '**Exclusion**', ...(crit.exc || []).map((x) => `- ${x}`));
+  if (crit.from || crit.to) L.push(`Years: ${crit.from || 'inception'}–${crit.to || 'present'}${crit.why ? ` (${crit.why})` : ''}`);
+  L.push('## Methods (draft)', ...methodsDraft(st).split('\n\n'), '::pb', '# Chapter 3: Results', '## 3.1 Study selection');
   if (m.identified) {
-    L.push('## Study selection (PRISMA)', '');
     m.dbs.forEach((d) => L.push(`- ${DATABASES[d.name] ? DATABASES[d.name].name : d.name}: ${d.n}`));
     L.push(`- Records identified: ${m.identified}`, `- Duplicates removed: ${Number((st.prisma || {}).dup) || 0}`, `- Records screened: ${m.screened}`, `- Excluded on title/abstract: ${Number((st.prisma || {}).exTA) || 0}`, `- Full texts assessed: ${m.assessed}`);
     m.reasons.forEach((r) => L.push(`  - Excluded — ${r.why}: ${r.n}`));
-    L.push(`- **Included: ${m.included}**`, '');
-  }
+    L.push(`- **Included: ${m.included}**`, W('Figure 1: PRISMA flow diagram (download it from the tool)'));
+  } else L.push(W('Numbers from the search and screening, and the PRISMA flow diagram (Figure 1)'));
+  L.push('## 3.2 Characteristics of the included studies', W('Table 1'));
   const studies = st.studies || [];
   if (studies.length) {
-    L.push('## Quality assessment', '', '| Study | Tool | Overall |', '|---|---|---|');
+    L.push('## 3.3 Quality assessment', '| Study | Tool | Overall |', '|---|---|---|');
     studies.forEach((s) => { const t = TOOLS[s.tool]; const done = t && (s.ans || []).filter(Boolean).length >= t.items.length; L.push(`| ${s.name} | ${t ? t.name : '—'} | ${done ? t.overall(s.ans, t.items) : 'incomplete'} |`); });
-    L.push('');
   }
-  L.push('## Methods (draft)', '', methodsDraft(st), '');
+  L.push(`## 3.${studies.length ? 4 : 3} Findings`, W('One section per review question or outcome'), '::pb', '# Chapter 4: Discussion', '## 4.1 Summary of the main findings', W('…'), '## 4.2 Comparison with previous reviews', W('…'), '## 4.3 Strengths and limitations', W('…'), '## 4.4 Implications for practice and research', W('…'),
+    '::pb', '# Chapter 5: Conclusion and Recommendations', W('…'), '::pb', ...refs, '::pb', '# Appendix: Search strategy', ...search());
   return L.join('\n');
 }

@@ -1,18 +1,22 @@
 /* «ملف للمشرف» as a Word file (2026-12-05, owner: Word, not .md). The project file is written as simple Markdown
    (projectFile in stepsC.jsx); this turns that Markdown into a small .docx in the browser, zipped with fflate:
-   # / ## headings, «- » bullets (two spaces more = one level in), ``` blocks as search strings, | tables |, and
-   **bold** inside a line. Nothing else is needed by the file, so nothing else is read. */
+   # / ## / ### headings, «- » bullets (two spaces more = one level in), ``` blocks as search strings, | tables |,
+   **bold** and [[to write]] (grey italic) inside a line. 2026-12-05: the faculty's template needs a few layout marks,
+   each a whole line: «::center x», «::big x» (the title on the cover), «::space», «::pb» (new page), «::toc» (Word's
+   table of contents), «::rtl x» and «::rtlh x» (an Arabic paragraph / heading, right to left). */
 import { zipSync, strToU8 } from 'fflate';
 import { downloadBlob } from './prisma.js';
 
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-// **bold** inside a line -> runs
-function runs(text, base = '') {
-  return String(text).split(/(\*\*[^*]+\*\*)/).filter(Boolean).map((part) => {
+// **bold** and [[to write]] inside a line -> runs
+function runs(text, base = '', rtl = false) {
+  return String(text).split(/(\*\*[^*]+\*\*|\[\[[^\]]+\]\])/).filter(Boolean).map((part) => {
     const bold = /^\*\*[^*]+\*\*$/.test(part);
-    const t = bold ? part.slice(2, -2) : part;
-    return `<w:r><w:rPr>${base}${bold ? '<w:b/>' : ''}</w:rPr><w:t xml:space="preserve">${esc(t)}</w:t></w:r>`;
+    const todo = /^\[\[[^\]]+\]\]$/.test(part);
+    const t = bold || todo ? part.slice(2, -2) : part;
+    const r = `${base}${bold ? '<w:b/><w:bCs/>' : ''}${todo ? '<w:i/><w:color w:val="8A8F8C"/>' : ''}${rtl ? '<w:rtl/>' : ''}`;
+    return `<w:r><w:rPr>${r}</w:rPr><w:t xml:space="preserve">${esc(todo ? `[${t}]` : t)}</w:t></w:r>`;
   }).join('');
 }
 const para = (inner, pPr = '') => `<w:p>${pPr ? `<w:pPr>${pPr}</w:pPr>` : ''}${inner}</w:p>`;
@@ -49,8 +53,19 @@ function body(md) {
       continue;
     }
     let m;
-    if ((m = /^# (.*)/.exec(l))) { out.push(para(runs(m[1]), '<w:pStyle w:val="Title"/>')); continue; }
-    if ((m = /^## (.*)/.exec(l))) { out.push(para(runs(m[1]), '<w:pStyle w:val="Heading1"/>')); continue; }
+    if (l === '::pb') { out.push('<w:p><w:r><w:br w:type="page"/></w:r></w:p>'); continue; }
+    if (l === '::space') { out.push(para('')); continue; }
+    if (l === '::toc') {
+      out.push(`<w:p><w:r><w:fldChar w:fldCharType="begin" w:dirty="true"/></w:r><w:r><w:instrText xml:space="preserve"> TOC \\o "1-3" \\h \\z \\u </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r>${runs('[[Word: right-click here ← Update Field (أو References ← Update Table)]]')}<w:r><w:fldChar w:fldCharType="end"/></w:r></w:p>`);
+      continue;
+    }
+    if ((m = /^::center (.*)/.exec(l))) { out.push(para(runs(m[1]), '<w:jc w:val="center"/>')); continue; }
+    if ((m = /^::big (.*)/.exec(l))) { out.push(para(runs(m[1], '<w:b/><w:bCs/><w:sz w:val="34"/><w:szCs w:val="34"/><w:color w:val="0B3D2A"/>'), '<w:jc w:val="center"/><w:spacing w:before="240" w:after="240"/>')); continue; }
+    if ((m = /^::rtlh (.*)/.exec(l))) { out.push(para(runs(m[1], '<w:b/><w:bCs/><w:sz w:val="32"/><w:szCs w:val="32"/>', true), '<w:bidi/><w:jc w:val="center"/><w:spacing w:after="240"/>')); continue; }
+    if ((m = /^::rtl (.*)/.exec(l))) { out.push(para(runs(m[1], '', true), '<w:bidi/><w:jc w:val="both"/>')); continue; }
+    if ((m = /^# (.*)/.exec(l))) { out.push(para(runs(m[1]), '<w:pStyle w:val="Heading1"/>')); continue; }
+    if ((m = /^## (.*)/.exec(l))) { out.push(para(runs(m[1]), '<w:pStyle w:val="Heading2"/>')); continue; }
+    if ((m = /^### (.*)/.exec(l))) { out.push(para(runs(m[1]), '<w:pStyle w:val="Heading3"/>')); continue; }
     if ((m = /^(\s*)- (.*)/.exec(l))) {
       const lvl = Math.floor(m[1].length / 2);
       out.push(para(runs(m[2]), `<w:pStyle w:val="ListBullet"/><w:numPr><w:ilvl w:val="${Math.min(lvl, 1)}"/><w:numId w:val="1"/></w:numPr>`));
@@ -66,12 +81,13 @@ function body(md) {
 const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
 const STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:styles ${W}>
-<w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri" w:eastAsia="Calibri"/><w:sz w:val="22"/><w:szCs w:val="22"/><w:lang w:val="en-US"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="120" w:line="276" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>
+<w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Arial" w:eastAsia="Times New Roman"/><w:sz w:val="24"/><w:szCs w:val="24"/><w:lang w:val="en-US" w:bidi="ar-SA"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="120" w:line="360" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>
 <w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>
-<w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:spacing w:after="240"/></w:pPr><w:rPr><w:b/><w:color w:val="0B3D2A"/><w:sz w:val="32"/><w:szCs w:val="32"/></w:rPr></w:style>
-<w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="280" w:after="100"/><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:b/><w:color w:val="047857"/><w:sz w:val="26"/><w:szCs w:val="26"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="240" w:after="160"/><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:b/><w:bCs/><w:color w:val="0B3D2A"/><w:sz w:val="32"/><w:szCs w:val="32"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="240" w:after="80"/><w:outlineLvl w:val="1"/></w:pPr><w:rPr><w:b/><w:bCs/><w:color w:val="047857"/><w:sz w:val="28"/><w:szCs w:val="28"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="Heading3"><w:name w:val="heading 3"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="160" w:after="60"/><w:outlineLvl w:val="2"/></w:pPr><w:rPr><w:b/><w:bCs/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr></w:style>
 <w:style w:type="paragraph" w:styleId="ListBullet"><w:name w:val="List Bullet"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:after="60"/></w:pPr></w:style>
-<w:style w:type="paragraph" w:styleId="Code"><w:name w:val="Code"/><w:basedOn w:val="Normal"/><w:pPr><w:shd w:val="clear" w:color="auto" w:fill="F2F5F3"/><w:spacing w:after="160"/><w:ind w:left="120" w:right="120"/></w:pPr></w:style>
+<w:style w:type="paragraph" w:styleId="Code"><w:name w:val="Code"/><w:basedOn w:val="Normal"/><w:pPr><w:shd w:val="clear" w:color="auto" w:fill="F2F5F3"/><w:spacing w:after="160" w:line="240" w:lineRule="auto"/><w:ind w:left="120" w:right="120"/></w:pPr></w:style>
 </w:styles>`;
 const NUMBERING = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:numbering ${W}><w:abstractNum w:abstractNumId="0">${[0, 1].map((l) => `<w:lvl w:ilvl="${l}"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="${l ? '–' : '•'}"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="${360 + l * 360}" w:hanging="360"/></w:pPr></w:lvl>`).join('')}</w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num></w:numbering>`;

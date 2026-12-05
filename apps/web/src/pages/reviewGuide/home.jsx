@@ -5,7 +5,7 @@
    2026-12-05 (owner): the group (board, invite link, shared project) is gone; the work stays on the student's device. */
 import React, { useState } from 'react';
 import { Check, ArrowLeft, Download, Copy, ChevronLeft } from 'lucide-react';
-import { REVIEW_TYPES, FRAMEWORKS, METHODS, methodOf, parseTitle } from '@/lib/reviewGuide/types.js';
+import { REVIEW_TYPES, FRAMEWORKS, METHODS, methodOf, parseTitle, isExp } from '@/lib/reviewGuide/types.js';
 import { prismaMath, teamOf } from '@/lib/reviewGuide/checks.js';
 import { sections, SYNTHESIS } from '@/lib/reviewGuide/writing.js';
 import { downloadDocx } from '@/lib/reviewGuide/docx.js';
@@ -34,6 +34,14 @@ const NEXT = {
   synth: 'حوّل الجدول لجواب على سؤالك.',
   write: 'كل قسم مع جمل جاهزة ومسودة من أرقامكم.'
 };
+/* lab and animal projects (2026-12-05) */
+const NEXT_EXP = {
+  criteria: 'هدف عام وأهداف خاصة، والمدة والمكان.',
+  search: 'كلمات البحث للـ Literature review من PubMed.',
+  synth: 'المتوسطات، الاختبار الإحصائي، والرسومات.',
+  write: 'فصول الكلية مع جمل جاهزة ومسودة المواد والطرق.'
+};
+const nextText = (st, id) => (isExp(st.type) && NEXT_EXP[id]) || NEXT[id];
 /* what each step has so far, in a few words, under its name on the road */
 function summary(st, id) {
   const T = REVIEW_TYPES[st.type || 'sr'];
@@ -41,7 +49,10 @@ function summary(st, id) {
   switch (id) {
     case 'project': return st.type ? `${T.ar} · ${methodOf(st).M.name}` : '';
     case 'question': { const fw = FRAMEWORKS[T.fw.includes(st.fw) ? st.fw : T.fw[0]]; return fw ? fw.name : ''; }
-    case 'criteria': { const c = st.crit || {}; const n = (c.inc || []).length + (c.exc || []).length; return n ? `${n} معايير` : ''; }
+    case 'criteria': {
+      if (isExp(st.type)) { const n = ((st.obj || {}).spec || []).filter(Boolean).length; return String((st.obj || {}).gen || '').trim() ? `هدف عام + ${n} خاصة${st.protocolOnly ? ' · بروتوكول' : ''}` : ''; }
+      const c = st.crit || {}; const n = (c.inc || []).length + (c.exc || []).length; return n ? `${n} معايير` : '';
+    }
     case 'search': return m.identified ? `${m.identified.toLocaleString('en')} نتيجة` : '';
     case 'screen': return (st.prisma || {}).done ? `${m.included} دراسة مشمولة` : '';
     case 'appraise': return (st.studies || []).length ? `${st.studies.length} دراسة` : '';
@@ -115,7 +126,7 @@ export function MapView({ st, set, steps, open, openFile, fresh }) {
         <div className="rg-next">
           <span className="rg-next-k">{doneN === 0 ? 'من هون بتبلش' : 'خطوتك الجاية'} · المرحلة {nowStage + 1} من {STAGES.length}</span>
           <b>{steps[nextK].t}</b>
-          <span>{NEXT[steps[nextK].id]}</span>
+          <span>{nextText(st, steps[nextK].id)}</span>
           <div className="rg-next-f">
             <span />
             <button type="button" onClick={() => open(nextK)}>{doneN === 0 ? 'يلا نبلش' : 'كمّل'} <ArrowLeft size={17} aria-hidden="true" /></button>
@@ -186,7 +197,18 @@ export function FileView({ st, steps, open }) {
   const k = (id) => steps.findIndex((x) => x.id === id);
   const title = String(st.title || '').trim();
   const qDone = steps[k('question')].done(st);
-  const rows = [
+  const exp = isExp(st.type);
+  const ob = st.obj || {};
+  const d = st.design || {};
+  const rows = exp ? [
+    { t: 'العنوان', ok: !!title, val: title, ltr: true, go: [k('project'), 0] },
+    { t: 'نوع المشروع', ok: !!st.type, val: st.type ? `${T.ar}${st.protocolOnly ? ' · بروتوكول بس' : ''}` : '', go: [k('project'), 1] },
+    { t: `السؤال (${fw.name})`, ok: qDone, val: qDone ? fw.q(v) : '', ltr: true, go: [k('question'), 0] },
+    { t: 'الأهداف (1.3)', ok: !!String(ob.gen || '').trim(), val: String(ob.gen || '').trim() ? `هدف عام + ${(ob.spec || []).filter(Boolean).length} أهداف خاصة` : '', go: [k('criteria'), 0] },
+    { t: 'التصميم والمكان', ok: !!(String(d.dur || '').trim() && String(d.setting || '').trim()), val: [d.dur, d.setting].filter(Boolean).join(' · '), ltr: true, go: [k('criteria'), 1] },
+    { t: 'جملة البحث للأدبيات', ok: !!pubmed, val: pubmed, ltr: true, go: [k('search'), 0] },
+    { t: 'مسودة Materials and Methods', ok: qDone && !!String(ob.gen || '').trim(), val: 'بتنكتب لحالها من اللي فوق', go: [k('write'), 1] }
+  ] : [
     { t: 'العنوان', ok: !!title, val: title, ltr: true, go: [k('project'), 0] },
     { t: 'نوع المراجعة', ok: !!st.type, val: st.type ? `${T.ar} · ${methodOf(st).M.name}` : '', go: [k('project'), 1] },
     { t: `السؤال (${fw.name})`, ok: qDone, val: qDone ? fw.q(v) : '', ltr: true, go: [k('question'), 0] },
@@ -209,7 +231,7 @@ export function FileView({ st, steps, open }) {
           </button>
         ))}
       </div>
-      <button type="button" className="rg-act-n" onClick={() => downloadDocx(projectFile(st), 'my-review-project.docx')}><Download size={18} aria-hidden="true" /> نزّل ملف Word للمشرف</button>
+      <button type="button" className="rg-act-n" onClick={() => downloadDocx(projectFile(st), 'graduation-project.docx')}><Download size={18} aria-hidden="true" /> نزّل ملف Word للمشرف</button>
       <div className="rg-dim">الملف فيه كل اللي فوق، مع جمل البحث لكل قاعدة بيانات ومسودة الـ Methods.</div>
     </div>
   );

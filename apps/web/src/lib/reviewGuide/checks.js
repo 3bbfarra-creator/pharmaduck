@@ -166,14 +166,26 @@ export const PHASES = [
   { k: 'defense', ar: 'التحضير للمناقشة', w: 0.6 }
 ];
 
-export function makePlan(deadline, type) {
+/* lab and animal projects (2026-12-05): no screening; the bench work and the statistics instead */
+export const PHASES_EXP = [
+  { k: 'question', ar: 'السؤال والأهداف والتصميم', w: 1 },
+  { k: 'prep', ar: 'تجهيز المواد والموافقات', w: 1 },
+  { k: 'search', ar: 'قراءة الأدبيات (Literature review)', w: 1.4 },
+  { k: 'bench', ar: 'التجارب وجمع البيانات', w: 2.6 },
+  { k: 'stats', ar: 'التحليل الإحصائي', w: 0.8 },
+  { k: 'write', ar: 'الكتابة والمراجعة مع المشرف', w: 2 },
+  { k: 'defense', ar: 'التحضير للمناقشة', w: 0.6 }
+];
+
+export function makePlan(deadline, type, protocolOnly = false) {
   const end = new Date(deadline);
   const start = new Date();
   start.setHours(0, 0, 0, 0);
   if (isNaN(end)) return null;
   const days = Math.round((end - start) / 86400000);
-  const skip = type === 'nr' ? ['screen'] : [];
-  const ph = PHASES.filter((p) => !skip.includes(p.k)).map((p) => ({ ...p, w: type === 'scr' && p.k === 'extract' ? 1.4 : p.w }));
+  const exp = REVIEW_TYPES[type] && REVIEW_TYPES[type].kind === 'exp';
+  const skip = type === 'nr' ? ['screen'] : exp && protocolOnly ? ['bench', 'stats'] : [];
+  const ph = (exp ? PHASES_EXP : PHASES).filter((p) => !skip.includes(p.k)).map((p) => ({ ...p, w: type === 'scr' && p.k === 'extract' ? 1.4 : p.w }));
   const total = ph.reduce((a, p) => a + p.w, 0);
   let at = start.getTime();
   const rows = ph.map((p) => {
@@ -182,11 +194,11 @@ export function makePlan(deadline, type) {
     at += len * 86400000;
     return { ...p, s, e, len };
   });
-  const need = { sr: 120, ma: 150, scr: 90, nr: 45, ir: 120, rr: 60, ur: 90, qes: 120 }[type] || 90;
+  const need = { sr: 120, ma: 150, scr: 90, nr: 45, ir: 120, rr: 60, ur: 90, qes: 120, lab: 120, animal: 150 }[type] || 90;
   let lv = 'ok', msg = `${days} يوم — كافيين إذا التزمت بالخطة.`;
   if (days < 0) { lv = 'bad'; msg = 'التاريخ اللي حطيته فات.'; }
-  else if (days < need * 0.5) { lv = 'bad'; msg = `${days} يوم قليل كثير لـ ${REVIEW_TYPES[type] ? REVIEW_TYPES[type].ar : 'هالنوع'}. فكّر بمراجعة سريعة أو ضيّق السؤال.`; }
-  else if (days < need) { lv = 'warn'; msg = `${days} يوم — ضيقة شوي. اشتغل على الفرز والاستخراج بالتوازي مع زميلك.`; }
+  else if (days < need * 0.5) { lv = 'bad'; msg = `${days} يوم قليل كثير لـ ${REVIEW_TYPES[type] ? REVIEW_TYPES[type].ar : 'هالنوع'}. ${exp ? 'قلّلوا الفحوصات، أو احكوا مع المشرف عن بروتوكول بس.' : 'فكّر بمراجعة سريعة أو ضيّق السؤال.'}`; }
+  else if (days < need) { lv = 'warn'; msg = exp ? `${days} يوم — ضيقة شوي. قسّموا الفريق: ناس للمختبر وناس للـ Literature review بنفس الوقت.` : `${days} يوم — ضيقة شوي. اشتغل على الفرز والاستخراج بالتوازي مع زميلك.`; }
   return { days, rows, check: { lv, t: msg } };
 }
 
@@ -205,6 +217,7 @@ export function teamTip(team, type, where) {
   const T = REVIEW_TYPES[type] || REVIEW_TYPES.sr;
   const n = Number(team) || 0;
   if (!n) return null;
+  if (T.kind === 'exp') return n >= 4 ? { lv: 'ok', t: `فريق من ${n}: قسّموا الشغل — ناس للمختبر والقياسات، وناس للـ Literature review والكتابة، وواحد للإحصاء والمراجع.` } : null;
   if (n === 1) return T.reviewers > 1 ? { lv: 'warn', t: `${T.ar} بتحتاج شخص تاني يفرز معك بشكل مستقل. اطلب من زميل أو المشرف يراجع جزء من الدراسات، واذكر هاد بالـ methods.` } : null;
   if (where === 'screen') {
     if (n >= 4) return { lv: 'tip', t: `فريقكم ${n} طلاب: قسّموا النتائج على أزواج — كل زوج بيفرز جزء، وكل سجل بيقرأه اثنين لحالهم (Rayyan بيخفي القرارات)، وواحد من الفريق بيحسم الخلافات. هيك الفرز بيخلص أسرع بكثير.` };
