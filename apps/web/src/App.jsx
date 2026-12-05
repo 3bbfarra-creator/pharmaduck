@@ -179,7 +179,7 @@ let botLoading = null;
 const loadBotany = () => {
   if (window.pdBot) return Promise.resolve(window.pdBot);
   if (!botLoading) {
-    botLoading = loadNotes().then(() => loadScript('/challenge/botany-data.js?v=20261204d'))
+    botLoading = loadNotes().then(() => loadScript('/challenge/botany-data.js?v=20261205a'))
       .then(() => loadScript('/challenge/botany-dard.js?v=20261201a'))   // «امتحان دردونة» (2026-11-30)
       .then(() => loadScript('/challenge/botany.js?v=20261205a'))
       .then(() => window.pdBot)
@@ -333,7 +333,7 @@ let patLoading = null;
 const loadPatho = () => {
   if (window.pdPat) return Promise.resolve(window.pdPat);
   if (!patLoading) {
-    patLoading = loadNotes().then(() => loadScript('/challenge/patho-data.js?v=20261204d'))
+    patLoading = loadNotes().then(() => loadScript('/challenge/patho-data.js?v=20261205b'))
       .then(() => loadScript('/challenge/patho.js?v=20261205a'))
       .then(() => window.pdPat)
       .catch((e) => { patLoading = null; throw e; });
@@ -384,7 +384,7 @@ const PathoPage = () => {
    ceutics2-lab.js + ceutics2.js (window.pdCeu2), part 3 = ceutics3-data.js + ceutics3-lab.js + ceutics3.js (window.pdCeu3).
    /pharmaceutics is the chooser (ChemHub), /pharmaceutics/1, /2 and /3 the parts.
    Tabs: ?tab=play (stages), ?tab=quiz (past questions), ?tab=lab (games). Published 2026-12-04 (SHOW_CEU). */
-const CEU_V = '20261205c';
+const CEU_V = '20261205d';
 const CEU_PARTS = {
   1: { files: ['ceutics-data', 'ceutics-forms', 'ceutics-lab', 'ceutics'], g: 'pdCeu', hook: 'pdCeuOnClose', tk: 'pd.ceu.p1' },
   2: { files: ['ceutics2-data', 'ceutics-forms', 'ceutics2-lab', 'ceutics2'], g: 'pdCeu2', hook: 'pdCeu2OnClose', tk: 'pd.ceu.p2' },

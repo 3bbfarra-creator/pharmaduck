@@ -122,7 +122,7 @@ window.PD_BOT_LESSONS = {
           { k: 'terms', t: 'طرق الـ aromatherapy', i: [['inhalation', 'استنشاق'], ['topical', 'موضعي بعد التخفيف'], ['oral', 'بإشراف مختص فقط']] },
           { k: 'vs', th: ['', 'Volatile oil', 'Fixed oil'], rows: [['Metabolite', 'Secondary', 'Primary'], ['At room temperature', 'Volatile (distillable)', 'Not volatile (non distillable)'], ['Composition', 'Terpene hydrocarbons (oxygenated and not)', 'Fatty acid esters (soap formation)']] }
         ] },
-      { h: 'طرق الاستخلاص', en: 'Extraction techniques', img: ['steamdist', 'soxhlet', 'sfe'], idea: 'كل طريقة إلها مادتها؛ والحرارة بتحدد شو بيناسب الحساس.',
+      { h: 'طرق الاستخلاص', en: 'Extraction techniques', scene: 'extract', img: ['steamdist', 'soxhlet', 'sfe'], idea: 'كل طريقة إلها مادتها؛ والحرارة بتحدد شو بيناسب الحساس.',
         blocks: [
           { k: 'terms', i: [
             ['Steam distillation', 'بخار بيمر عبر النبات، بتتبخر الزيوت الطيارة وبتتكثف وبتنجمع؛ للأعشاب والأزهار والأوراق'],
@@ -190,7 +190,7 @@ window.PD_BOT_LESSONS = {
             ['fibers', 'خلايا sclerenchyma مغزلية بتعطي قوة وصلابة'],
             ['sclereids (stone cells)', 'بتعطي القساوة لقشرة البذور: جوز، جوز هند']] }
         ] },
-      { h: 'الأنسجة المعقدة: الخشب واللحاء', en: 'Complex permanent tissues: xylem & phloem', img: ['tracheary', 'phloem'], idea: 'الخشب بينقل الماء لفوق وأغلبه ميت، واللحاء بينقل الغذاء وأغلبه حي.',
+      { h: 'الأنسجة المعقدة: الخشب واللحاء', en: 'Complex permanent tissues: xylem & phloem', scene: 'vascular', img: ['tracheary', 'phloem'], idea: 'الخشب بينقل الماء لفوق وأغلبه ميت، واللحاء بينقل الغذاء وأغلبه حي.',
         blocks: [
           { k: 'pts', i: ['**Complex tissue** = أكثر من نوع خلايا بتشتغل كوحدة (conducting/vascular tissue).', 'الـ xylem والـ phloem مع بعض = **vascular bundles**.'] },
           { k: 'vs', th: ['', 'Xylem', 'Phloem'], rows: [
