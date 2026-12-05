@@ -1,7 +1,7 @@
 // Leaderboard for pharmaduck.com (2026-11-26): Mega Duck and «أن تكون صيدلياً», this week and all time.
 // (2026-11-29) A signed-in device also sends its account token: its row then shows the account's name (with ✓) and
 // picture, from lb_names. Scores are never changed by this.
-//   POST /lb/submit {id, name, gender, md:{score, stage, char}, ph:{texts, clicks, ach, rare}} → {ok}
+//   POST /lb/submit {id, name, gender, hide, md:{score, stage, char}, ph:{texts, clicks, ach, rare}} → {ok}
 //   POST /lb/top    {board: 'md'|'texts'|'clicks'|'ach', period: 'week'|'all', id, offset?} → {rows, me, total, offset, weekEnds}
 // The site sends absolute values (what the device already has), so sending again is harmless and offline play is
 // counted the next time the device is online. Ids never leave the server.
@@ -23,12 +23,16 @@ const BOARDS = {
    highest count ever, so their new texts stayed under the old number. The device now also sends how many different
    texts it collected this week (from each text's date, ph.tw for week ph.twk), kept in ph_tw; the weekly texts board
    shows the higher of that and the old difference. Older databases get the column on first use. */
+/* (2026-12-05) «إخفاء تقدمي»: a student can keep their progress off the board. The row stays (scores keep counting,
+   and showing it again needs nothing more), but `hidden` rows are left out of the board, its count and everybody's
+   rank; the student still sees their own number, marked hidden. The device sends `hide` with every submit. */
 let twReady = false;
 async function ensureTw(env) {
   if (twReady) return;
   try {
-    const cols = await env.DB.prepare('PRAGMA table_info(lb_players)').all();
-    if (!(cols.results || []).some((c) => c.name === 'ph_tw')) await env.DB.prepare('ALTER TABLE lb_players ADD COLUMN ph_tw INTEGER NOT NULL DEFAULT 0').run();
+    const cols = (await env.DB.prepare('PRAGMA table_info(lb_players)').all()).results || [];
+    if (!cols.some((c) => c.name === 'ph_tw')) await env.DB.prepare('ALTER TABLE lb_players ADD COLUMN ph_tw INTEGER NOT NULL DEFAULT 0').run();
+    if (!cols.some((c) => c.name === 'hidden')) await env.DB.prepare('ALTER TABLE lb_players ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0').run();
     twReady = true;
   } catch (e) { /* tried again next time */ }
 }
@@ -75,14 +79,17 @@ export async function lbSubmit(body, env, now) {
   };
   const week = weekOf(now);
   const tw = Number(ph.twk) === week ? int(ph.tw, 1000) : 0;   // only this week's count
+  const hide = body.hide === true ? 1 : 0;
   const row = await env.DB.prepare('SELECT * FROM lb_players WHERE id = ?').bind(id).first();
+  // hiding or showing applies at once, even within the 15 s pause below
+  if (row && typeof body.hide === 'boolean' && (row.hidden || 0) !== hide) await env.DB.prepare('UPDATE lb_players SET hidden = ? WHERE id = ?').bind(hide, id).run();
   if (!row) {
     // first time: this week starts from what the device already has, the all-time board shows everything
     await env.DB.prepare(`INSERT INTO lb_players (id, name, gender, updated, week, md_score, md_stage, md_char, md_base,
-      ph_texts, ph_clicks, ph_ach, ph_rare, ph_texts_base, ph_clicks_base, ph_ach_base, ph_tw)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      ph_texts, ph_clicks, ph_ach, ph_rare, ph_texts_base, ph_clicks_base, ph_ach_base, ph_tw, hidden)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
       .bind(id, v.name, v.gender, now, week, v.md_score, v.md_stage, v.md_char, v.md_score,
-        v.ph_texts, v.ph_clicks, v.ph_ach, v.ph_rare, v.ph_texts, v.ph_clicks, v.ph_ach, tw).run();
+        v.ph_texts, v.ph_clicks, v.ph_ach, v.ph_rare, v.ph_texts, v.ph_clicks, v.ph_ach, tw, hide).run();
     return [200, { ok: true }];
   }
   if (now - row.updated < 15000 && row.week === week) return [200, { ok: true, wait: true }];   // too soon
@@ -114,14 +121,15 @@ export async function lbTop(body, env, now) {
   // 2026-12-03: «اعرض أكثر» on the page asks for the next 20 with `offset` (a multiple of 20, at most 980)
   const offset = Math.min(980, Math.max(0, Math.floor((Number(body.offset) || 0) / 20) * 20));
   const top = await env.DB.prepare(`SELECT p.id, COALESCE(n.name, p.name) AS name, p.gender, p.md_stage, p.md_char, p.ph_rare, n.avatar AS avatar, n.id IS NOT NULL AS acct, ${val} AS v
-    FROM lb_players p LEFT JOIN lb_names n ON n.id = p.id WHERE ${val} > 0 ORDER BY v DESC, p.updated ASC LIMIT 20 OFFSET ?`).bind(offset).all();
-  const total = await env.DB.prepare(`SELECT COUNT(*) AS c FROM lb_players WHERE ${val} > 0`).first();
+    FROM lb_players p LEFT JOIN lb_names n ON n.id = p.id WHERE ${val} > 0 AND p.hidden = 0 ORDER BY v DESC, p.updated ASC LIMIT 20 OFFSET ?`).bind(offset).all();
+  const total = await env.DB.prepare(`SELECT COUNT(*) AS c FROM lb_players WHERE ${val} > 0 AND hidden = 0`).first();
   let me = null;
   if (/^[a-z0-9]{16,40}$/.test(id)) {
-    const mine = await env.DB.prepare(`SELECT ${extra}, ${val} AS v FROM lb_players WHERE id = ?`).bind(id).first();
+    const mine = await env.DB.prepare(`SELECT ${extra}, hidden, ${val} AS v FROM lb_players WHERE id = ?`).bind(id).first();
     if (mine) {
-      const above = await env.DB.prepare(`SELECT COUNT(*) AS c, MIN(${val}) AS next FROM lb_players WHERE ${val} > ?`).bind(mine.v).first();
-      me = { v: mine.v, rank: mine.v > 0 ? (above.c || 0) + 1 : null, gap: above.c ? above.next - mine.v : 0 };
+      // the rank this student would have among the students shown (a hidden student is not on the board)
+      const above = await env.DB.prepare(`SELECT COUNT(*) AS c, MIN(${val}) AS next FROM lb_players WHERE ${val} > ? AND hidden = 0`).bind(mine.v).first();
+      me = { v: mine.v, rank: mine.v > 0 && !mine.hidden ? (above.c || 0) + 1 : null, gap: above.c ? above.next - mine.v : 0, hidden: !!mine.hidden };
     }
   }
   const rows = (top.results || []).map((r) => ({ name: r.name, gender: r.gender, v: r.v, stage: r.md_stage, char: r.md_char, rare: r.ph_rare, me: r.id === id, avatar: r.avatar || '', acct: !!r.acct }));

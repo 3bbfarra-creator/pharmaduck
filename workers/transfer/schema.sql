@@ -24,7 +24,8 @@ CREATE TABLE IF NOT EXISTS lb_players (
   ph_texts_base  INTEGER NOT NULL DEFAULT 0,
   ph_clicks_base INTEGER NOT NULL DEFAULT 0,
   ph_ach_base    INTEGER NOT NULL DEFAULT 0,
-  ph_tw          INTEGER NOT NULL DEFAULT 0    -- texts collected this week, counted on the device (2026-12-01)
+  ph_tw          INTEGER NOT NULL DEFAULT 0,   -- texts collected this week, counted on the device (2026-12-01)
+  hidden         INTEGER NOT NULL DEFAULT 0    -- «إخفاء تقدمي»: kept, but not shown to others (2026-12-05)
 );
 CREATE INDEX IF NOT EXISTS lb_md ON lb_players (md_score);
 CREATE INDEX IF NOT EXISTS lb_texts ON lb_players (ph_texts);
