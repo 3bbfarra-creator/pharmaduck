@@ -3,7 +3,7 @@
   "id": "p1-general",
   "t": "فارما 1 · الأساسيات: الدواء ومستقبله",
   "en": "Pharma 1 · Basics: the drug and its receptor",
-  "h": "9b1c280da90c",
+  "h": "7b095118fd3e",
   "def": "jo",
   "v": {
    "jo": "/audio/p1-general-jo.mp3",
@@ -17,6 +17,6 @@
    "sy": "سوري",
    "ml": "متعدد اللغات"
   },
-  "sec": 243
+  "sec": 244
  }
 }
