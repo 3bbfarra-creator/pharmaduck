@@ -221,7 +221,7 @@ window.PD_MIC_LESSONS = {
             ['Special stains', 'لإظهار أجزاء معيّنة، مثل flagella والكبسولة']] },
           { k: 'chips', t: 'أمثلة على الـ differential', i: ['**Gram**', 'acid-fast', 'endospore'] }
         ] },
-      { h: 'صبغة غرام وصبغة الحمض', en: 'Gram & acid-fast stains', idea: 'أربع خطوات لغرام بترتيب ثابت، والـ acid-fast بتكشف الـ Mycobacterium.',
+      { h: 'صبغة غرام وصبغة الحمض', scene: 'gram', en: 'Gram & acid-fast stains', idea: 'أربع خطوات لغرام بترتيب ثابت، والـ acid-fast بتكشف الـ Mycobacterium.',
         blocks: [
           { k: 'steps', t: 'خطوات Gram', i: [
             ['الصبغة الأساسية', 'crystal violet · primary'],
@@ -268,7 +268,7 @@ window.PD_MIC_LESSONS = {
             ['Mycobacterium', 'جدار فيه mycolic acid شمعي، فهو acid-fast'],
             ['Mycoplasma', '**ما إله جدار**، وبيدخّل sterols بغشاءه']] }
         ] },
-      { h: 'الأبواغ الداخلية', en: 'Endospores', idea: 'حالة سكون صلبة جداً، مش للتكاثر، وبتتحمل الغلي.',
+      { h: 'الأبواغ الداخلية', scene: 'spore', en: 'Endospores', idea: 'حالة سكون صلبة جداً، مش للتكاثر، وبتتحمل الغلي.',
         blocks: [
           { k: 'pts', i: [
             '**Endospore** = حالة **dormant**، صلبة جداً، و**غير تكاثرية**.',
@@ -330,7 +330,7 @@ window.PD_MIC_LESSONS = {
             'كمان الـ pH والضغط الأسموزي (halophiles).'] },
           { k: 'key', b: 'الـ **barometric pressure** أقل عامل تأثيراً.' }
         ] },
-      { h: 'منحنى النمو', en: 'Growth curve', idea: 'أربع مراحل، وأقصى نمو بالـ log وهو أحسن وقت للمضادات.',
+      { h: 'منحنى النمو', scene: 'growth', en: 'Growth curve', idea: 'أربع مراحل، وأقصى نمو بالـ log وهو أحسن وقت للمضادات.',
         blocks: [
           { k: 'steps', i: [
             ['فترة «مسطحة» للتأقلم مع نمو قليل', 'Lag phase'],
@@ -493,7 +493,7 @@ window.PD_MIC_LESSONS = {
             ['مسار أيضي بديل', '—']] },
           { k: 'key', b: 'الـ **MRSA** عنده **PBP2a** متغيّر. والـ efflux مع النفاذية القليلة أساس مقاومة **Pseudomonas**.' }
         ] },
-      { h: 'الانتقاء الطبيعي', en: 'Natural selection', idea: 'الدواء بيقتل الحساس، فبيضل المقاوم وبيسيطر.',
+      { h: 'الانتقاء الطبيعي', scene: 'resist', en: 'Natural selection', idea: 'الدواء بيقتل الحساس، فبيضل المقاوم وبيسيطر.',
         blocks: [
           { k: 'flow', i: ['الدواء بيقتل الحساس', 'المقاوم بيضل', 'المقاوم بيسيطر'] },
           { k: 'pts', i: [

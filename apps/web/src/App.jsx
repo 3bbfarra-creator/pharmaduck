@@ -282,7 +282,7 @@ let micLoading = null;
 const loadMicro = () => {
   if (window.pdMic) return Promise.resolve(window.pdMic);
   if (!micLoading) {
-    micLoading = loadNotes().then(() => loadScript('/challenge/micro-data.js?v=20261204d'))
+    micLoading = loadNotes().then(() => loadScript('/challenge/micro-data.js?v=20261205b'))
       .then(() => loadScript('/challenge/micro.js?v=20261205a'))
       .then(() => window.pdMic)
       .catch((e) => { micLoading = null; throw e; });
