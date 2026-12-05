@@ -903,7 +903,7 @@
     body().innerHTML = `<div class="pdmc-row"><button type="button" class="pdmc-tg" data-act="chs">كل الفصول</button></div>
       <div class="pdmc-note"><h2>${esc(C.t)}<small dir="ltr">${esc(C.en)} · slides ${C.sl[0]}–${C.sl[1]}</small></h2></div>
       ${C.secs.map((x, k) => (x.blocks && window.pdNotes
-        ? window.pdNotes.section({ h: x.h, en: x.en || '', sl: slStr(x.sl), idea: x.idea, blocks: x.blocks }, { n: k + 1, id: `pdmcSec${k + 1}` })
+        ? window.pdNotes.section({ h: x.h, en: x.en || '', sl: slStr(x.sl), idea: x.idea, blocks: x.blocks, scene: x.scene }, { n: k + 1, id: `pdmcSec${k + 1}` })
         : `<section class="pdmc-sec"><h3>${esc(x.h)} <small>${slTxt(x.sl)}</small></h3><ul>${x.pts.map((p) => `<li>${md(p)}</li>`).join('')}</ul></section>`)).join('')}
       ${goBox(C.go)}
       ${T && T.mechsFor ? T.mechsFor(C.id) : ''}

@@ -57,7 +57,7 @@ window.PD_MED_NOTES = [
             ['Nalidixic acid · 1962', 'أول كينولون'],
             ['Ciprofloxacin · 1987', 'جيل ثاني']] }
         ] },
-      { h: 'آلية عمل السلفا', en: 'Mechanism of sulfonamides', sl: [40, 46], idea: 'السلفا شبه الـ PABA، فبتنافسه على إنزيم الفولات.',
+      { h: 'آلية عمل السلفا', scene: 'sulfa', en: 'Mechanism of sulfonamides', sl: [40, 46], idea: 'السلفا شبه الـ PABA، فبتنافسه على إنزيم الفولات.',
         blocks: [
           { k: 'steps', i: [['السلفا تركيبها بيشبه PABA', ''], ['بتثبّط تنافسياً', 'dihydropteroate synthetase'], ['ما في tetrahydrofolate', ''], ['ما في DNA', '']] },
           { k: 'key', b: 'السلفا **bacteriostatic**: بتوقف النمو وما بتقتل — عكس البنسلين bactericidal.' },
@@ -131,7 +131,7 @@ window.PD_MED_NOTES = [
             ['السلسلة الجانبية بتشارك بفتح الحلقة', 'self-destruct']] },
           { k: 'key', b: 'السببين 1 و2 ما بنقدر نغيّرهم؛ الحل بالسبب 3: **مجموعة ساحبة للإلكترونات** على السلسلة.' }
         ] },
-      { h: 'Benzylpenicillin والمقاومة للـ β-lactamase', en: 'Penicillin G & β-lactamase resistance', sl: [74, 80], idea: 'درع فراغي بيبعد الـ β-lactamase — بس إذا كبر كتير بيبعد الـ transpeptidase كمان.',
+      { h: 'Benzylpenicillin والمقاومة للـ β-lactamase', scene: 'betalactam', en: 'Penicillin G & β-lactamase resistance', sl: [74, 80], idea: 'درع فراغي بيبعد الـ β-lactamase — بس إذا كبر كتير بيبعد الـ transpeptidase كمان.',
         blocks: [
           { k: 'terms', i: [
             ['Penicillin G', 'Gram+ve، خصوصاً cocci اللي ما بتفرز β-lactamase؛ IV أو IM لأن الحمض بيكسره'],
@@ -168,7 +168,7 @@ window.PD_MED_NOTES = [
     id: 'bli', go: [{ s: 'org', ch: 'alkenes', l: 'E وZ (رابطة Z بالـ enol ether)' }, { s: 'org', ch: 'ethers', l: 'السلفون (sulbactam وtazobactam)' }], t: 'مثبطات β-lactamase', en: 'β-Lactamase inhibitors', sl: [93, 101],
     mols: ['clavulanic-acid', 'sulbactam', 'tazobactam'],
     secs: [
-      { h: 'Clavulanic acid', en: 'Clavulanic acid', sl: [95, 97], idea: 'مضاد ضعيف، بس بيقتل الـ β-lactamase بشكل غير عكسي.',
+      { h: 'Clavulanic acid', scene: 'betalactam:clav', en: 'Clavulanic acid', sl: [95, 97], idea: 'مضاد ضعيف، بس بيقتل الـ β-lactamase بشكل غير عكسي.',
         blocks: [
           { k: 'key', b: 'مثبّط قوي وغير عكسي لمعظم الـ β-lactamases: **suicide substrate**.' },
           { k: 'pts', i: [
