@@ -161,3 +161,18 @@ CREATE TABLE IF NOT EXISTS rg_member (
   PRIMARY KEY (grp, account)
 );
 CREATE INDEX IF NOT EXISTS rg_member_account ON rg_member (account);
+
+-- (2026-12-05) «ابعت السؤال»: questions the graduation-project helper had no answer for (src/asks.js). No names.
+CREATE TABLE IF NOT EXISTS rg_ask (
+  id    INTEGER PRIMARY KEY AUTOINCREMENT,
+  q     TEXT NOT NULL,
+  step  TEXT NOT NULL DEFAULT '',
+  part  TEXT NOT NULL DEFAULT '',
+  type  TEXT NOT NULL DEFAULT '',
+  at    INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS rg_ask_limit (
+  hour  TEXT NOT NULL,
+  at    INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS rg_ask_limit_hour ON rg_ask_limit (hour);
