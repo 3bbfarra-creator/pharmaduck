@@ -164,6 +164,56 @@
     loadScenes().then((S) => S.mount(host, host.dataset.nbScene), () => { b.disabled = false; b.classList.remove('wait'); });
   }, true);
 
+  /* «🎧 اسمع الحلقة» (2026-12-05): a two-voice episode per chapter, made by tools/podcast/make.py into /audio.
+     A lesson puts pod('<course>.<chapter>') where the card goes and calls pods() after drawing; the card shows only
+     if /audio/pods.json has that chapter. One episode plays at a time, and it stops «اسمع». */
+  let podsP = null;
+  const podIndex = () => podsP || (podsP = fetch('/audio/pods.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : {})).catch(() => { podsP = null; return {}; }));
+  const pod = (key) => `<div class="nb-pod" data-pod="${esc(key)}" hidden></div>`;
+  const mmss = (t) => { t = Math.max(0, Math.round(t || 0)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
+  const PICON = { play: '<svg width="20" height="20" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true"><path d="M3.5 1.8v10.4l8.8-5.2z"/></svg>',
+    pause: '<svg width="20" height="20" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true"><rect x="2.6" y="1.8" width="3.2" height="10.4" rx="1"/><rect x="8.2" y="1.8" width="3.2" height="10.4" rx="1"/></svg>' };
+  let podAudio = null;
+  function pods(root) {
+    const slots = [...(root || document).querySelectorAll('.nb-pod[data-pod]:not([data-ready])')];
+    if (!slots.length) return;
+    podIndex().then((idx) => slots.forEach((el) => {
+      const e = idx && idx[el.dataset.pod]; if (!e || !e.v || el.dataset.ready) return;
+      el.dataset.ready = '1'; el.hidden = false;
+      const keys = Object.keys(e.v); let vk = keys.includes(e.def) ? e.def : keys[0];
+      el.innerHTML = `<div class="nb-pod-h"><span class="nb-pod-ic" aria-hidden="true">🎧</span><div><b>اسمع الحلقة</b><small>${esc(e.t || '')}</small></div><span class="nb-pod-len" dir="ltr">${mmss(e.sec)}</span></div>
+        <div class="nb-pod-row"><button type="button" class="nb-pod-play" aria-label="شغّل الحلقة">${PICON.play}</button>
+          <input type="range" class="nb-pod-bar" min="0" max="1000" value="0" aria-label="مكان الحلقة" dir="ltr">
+          <span class="nb-pod-t" dir="ltr">0:00</span></div>
+        <div class="nb-pod-ctl"><button type="button" data-pd="-10" aria-label="رجّع 10 ثواني">↺ 10</button><button type="button" data-pd="10" aria-label="قدّم 10 ثواني">10 ↻</button><button type="button" data-pd="rate" aria-label="السرعة"><bdi dir="ltr">1x</bdi></button>
+          ${keys.length > 1 ? `<span class="nb-pod-vs" role="group" aria-label="الصوت">${keys.map((k) => `<button type="button" data-pv="${k}"${k === vk ? ' class="on"' : ''}>${esc((e.lab && e.lab[k]) || k)}</button>`).join('')}</span>` : ''}</div>
+        ${keys.length > 1 ? '<p class="nb-pod-note">حلقة تجريبية: جرّب الأصوات وقلّنا أي واحد أحسن.</p>' : ''}`;
+      const a = new Audio(); a.preload = 'none'; a.src = e.v[vk];
+      const play = el.querySelector('.nb-pod-play'), bar = el.querySelector('.nb-pod-bar'), tm = el.querySelector('.nb-pod-t');
+      const RATES = [1, 1.25, 1.5, 0.85]; let ri = 0;
+      const sync = () => { play.innerHTML = a.paused ? PICON.play : PICON.pause; play.setAttribute('aria-label', a.paused ? 'شغّل الحلقة' : 'وقّف'); el.classList.toggle('on', !a.paused); };
+      a.addEventListener('play', () => { if (podAudio && podAudio !== a) podAudio.pause(); podAudio = a; stopSay(); sync(); });
+      a.addEventListener('pause', sync); a.addEventListener('ended', sync);
+      a.addEventListener('timeupdate', () => { const d = a.duration || e.sec || 1; bar.value = Math.round((a.currentTime / d) * 1000); tm.textContent = mmss(a.currentTime); });
+      bar.addEventListener('input', () => { const d = a.duration || e.sec; if (d) a.currentTime = (bar.value / 1000) * d; });
+      play.addEventListener('click', () => { if (a.paused) a.play().catch(() => {}); else a.pause(); });
+      el.querySelector('.nb-pod-ctl').addEventListener('click', (ev) => {
+        const b = ev.target.closest('button'); if (!b) return;
+        if (b.dataset.pd === 'rate') { ri = (ri + 1) % RATES.length; a.playbackRate = RATES[ri]; b.firstChild.textContent = `${RATES[ri]}x`; }
+        else if (b.dataset.pd) a.currentTime = Math.max(0, (a.currentTime || 0) + Number(b.dataset.pd));
+        else if (b.dataset.pv && b.dataset.pv !== vk) {
+          const at = a.currentTime || 0, was = !a.paused; vk = b.dataset.pv;
+          el.querySelectorAll('[data-pv]').forEach((x) => x.classList.toggle('on', x === b));
+          a.src = e.v[vk]; a.playbackRate = RATES[ri];
+          a.addEventListener('loadedmetadata', () => { a.currentTime = Math.min(at, (a.duration || at) - 1); if (was) a.play().catch(() => {}); }, { once: true });
+          a.load();
+        }
+      });
+      // leaving the lesson stops it
+      const watch = setInterval(() => { if (!el.isConnected) { a.pause(); clearInterval(watch); } }, 1000);
+    }));
+  }
+
   function section(s, opts) {
     const o = opts || {}, vis = shown(s);
     const head = s.blocks.filter((_, i) => vis[i]), rest = s.blocks.filter((_, i) => !vis[i]);
@@ -216,6 +266,22 @@ html.pd-light .nb-sec{--nb-y:#92400E;--nb-blue:#1D4ED8;--nb-chipbg:rgba(11,42,28
 .nb-scene-go>span:last-child{display:flex;flex-direction:column;align-items:flex-start;line-height:1.3}
 .nb-scene-go small{font-size:11.5px;font-weight:500;opacity:.75;direction:ltr}
 .nb-scene-go.wait{opacity:.6}
+.nb-pod{border-radius:18px;padding:12px 14px;background:linear-gradient(135deg,rgba(61,220,132,.13),rgba(91,111,158,.13));border:1px solid var(--pd-line)}
+.nb-pod-h{display:flex;align-items:center;gap:10px}
+.nb-pod-h>div{display:flex;flex-direction:column;min-width:0;flex:1}
+.nb-pod-h small{font-size:12px;color:var(--pd-faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nb-pod-ic{font-size:24px}
+.nb-pod-len{font-size:12px;color:var(--pd-faint)}
+.nb-pod-row{display:flex;align-items:center;gap:10px;margin-top:10px}
+.nb-pod-play{flex:none;width:46px;height:46px;border-radius:50%;border:0;background:var(--pd-accent,#3ddc84);color:#062014;display:grid;place-items:center;cursor:pointer}
+.nb-pod-bar{flex:1;accent-color:var(--pd-accent,#3ddc84);min-width:0}
+.nb-pod-t{font-size:12px;min-width:34px;color:var(--pd-faint)}
+.nb-pod-ctl{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.nb-pod-ctl button{border:1px solid var(--pd-line);background:transparent;color:inherit;border-radius:999px;padding:4px 10px;font:inherit;font-size:12.5px;cursor:pointer}
+.nb-pod-ctl button.on{background:var(--pd-accent,#3ddc84);color:#062014;border-color:transparent}
+.nb-pod-vs{display:flex;flex-wrap:wrap;gap:6px;margin-inline-start:auto}
+.nb-pod-note{margin:8px 0 0;font-size:12px;color:var(--pd-faint)}
+.nb-pod.on .nb-pod-ic{animation:nbSay 1s ease-in-out infinite}
 .nb-sub{display:block;margin-top:1px;font-size:12.5px;color:var(--pd-faint);text-align:right;unicode-bidi:isolate}
 .nb-idea{margin:0 0 12px;padding:10px 12px;border-radius:14px;background:rgba(52,211,153,.09);font-weight:600;line-height:1.75}
 .nb-m{color:var(--nb-y);font-weight:700}
@@ -273,5 +339,5 @@ html.pd-light .nb-more>summary{color:#047857}
     if (css) return; css = true;
     const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
   }
-  window.pdNotes = { tx, ltr, section, items, text, count, mountCss, esc, stopSay };
+  window.pdNotes = { tx, ltr, section, items, text, count, mountCss, esc, stopSay, pod, pods };
 })();
