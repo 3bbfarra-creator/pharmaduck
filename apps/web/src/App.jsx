@@ -442,42 +442,49 @@ const CeuticsPage = ({ part }) => {
   );
 };
 
-/* الكيمياء الحيوية (1) (2026-12-05): a copy of the Pharmaceutics III engine with its own data. biochem-data.js (12 chapters
-   from the slides of Biochemistry I and the course files on the site, stage questions, past exams + «من المراجع» questions), biochem-figs.js (the lesson
-   figures, SVG), biochem-lab.js (nine games) and biochem.js (window.pdBio). ?tab=play|quiz|lab, ?play=ch.level.
-   Test site only for now (SHOW_BIO). */
-const BIO_V = '20261205b';
-const BIO_FILES = ['biochem-data', 'biochem-figs', 'biochem-lab', 'biochem'];
-let bioLoading = null;
-const loadBiochem = () => {
-  if (window.pdBio) return Promise.resolve(window.pdBio);
-  if (!bioLoading) {
-    bioLoading = BIO_FILES.reduce((pr, f) => pr.then(() => loadScript(`/challenge/${f}.js?v=${BIO_V}`)), loadNotes())
-      .then(() => window.pdBio)
-      .catch((e) => { bioLoading = null; throw e; });
+/* تحدي الكيمياء الحيوية (2026-12-05): two parts on the same engine, each with its own data and «تدريبات» games.
+   Part 1 = الكيمياء الحيوية (1): biochem-data.js (12 chapters of Biochemistry I), biochem-figs.js (the lesson figures, SVG),
+   biochem-lab.js and biochem.js (window.pdBio). Part 2 = الكيمياء الحيوية (2), third year: biochem2-data.js (12 chapters
+   of Biochemistry II: glucose, glycogen, minor pathways, cholesterol and lipoproteins, liver, kidney and MI tests),
+   biochem2-lab.js and biochem2.js (window.pdBio2). /biochem is the chooser (ChemHub); old /biochem?tab=… links go to part 1.
+   ?tab=play|quiz|lab, ?play=ch.level. Test site only for now (SHOW_BIO). */
+const BIO_V = '20261205c';
+const BIO_PARTS = {
+  1: { files: ['biochem-data', 'biochem-figs', 'biochem-lab', 'biochem'], g: 'pdBio', hook: 'pdBioOnClose', tk: 'pd.bio.p1' },
+  2: { files: ['biochem2-data', 'biochem2-lab', 'biochem2'], g: 'pdBio2', hook: 'pdBio2OnClose', tk: 'pd.bio.p2' }
+};
+const bioLoading = {};
+const loadBiochem = (part) => {
+  const cfg = BIO_PARTS[part];
+  if (window[cfg.g]) return Promise.resolve(window[cfg.g]);
+  if (!bioLoading[part]) {
+    bioLoading[part] = cfg.files.reduce((pr, f) => pr.then(() => loadScript(`/challenge/${f}.js?v=${BIO_V}`)), loadNotes())
+      .then(() => window[cfg.g])
+      .catch((e) => { bioLoading[part] = null; throw e; });
   }
-  return bioLoading;
+  return bioLoading[part];
 };
 
-const BiochemPage = () => {
+const BiochemPage = ({ part }) => {
   const { t } = useLanguage();
   const navigate = useNavigate();
   const location = useLocation();
   const [failed, setFailed] = useState(false);
+  const cfg = BIO_PARTS[part];
   useEffect(() => {
     let alive = true;
-    window.pdBioOnClose = () => { if (alive) navigate('/challenges'); };
+    window[cfg.hook] = () => { if (alive) navigate('/biochem'); };
     const q = new URLSearchParams(location.search);
     const play = (q.get('play') || '').split('.');
     const tab = q.get('tab');
-    loadBiochem().then((m) => {
+    loadBiochem(part).then((m) => {
       if (alive && m) m.open({ tab: tab === 'quiz' || tab === 'lab' ? tab : 'play', play: play.length === 2 ? play : undefined });
     }).catch(() => { if (alive) setFailed(true); });
-    return () => { alive = false; window.pdBioOnClose = null; if (window.pdBio) window.pdBio.close(); };
-  }, [location.search]);
+    return () => { alive = false; window[cfg.hook] = null; if (window[cfg.g]) window[cfg.g].close(); };
+  }, [location.search, part]);
   return (
     <>
-      <Helmet><title>{t('pd.bio.title') + ' | ' + t('home.mainTitle')}</title></Helmet>
+      <Helmet><title>{t('pd.bio.title') + ' · ' + t(cfg.tk) + ' | ' + t('home.mainTitle')}</title></Helmet>
       <div className="min-h-[70vh] pt-28 pb-16 flex flex-col items-center justify-center gap-5 text-center px-4">
         {failed ? (
           <>
@@ -712,6 +719,7 @@ const ChemHub = ({ base, tk, n = 2 }) => {
 const OrganicHub = () => <ChemHub base="/organic" tk="pd.org" />;
 const MedchemHub = () => <ChemHub base="/medchem" tk="pd.med" n={3} />;
 const CeuticsHub = () => <ChemHub base="/pharmaceutics" tk="pd.ceu" n={3} />;
+const BiochemHub = () => <ChemHub base="/biochem" tk="pd.bio" />;
 
 /* Mini games (2026-11-19): each lives in /public/games/<id>.js with its data in /games/<id>-data.js,
    opens as a full-screen layer and works offline (sw.js keeps the files). */
@@ -887,14 +895,18 @@ const ChallengesPage = () => {
     return { s: co.s, max: co.max, next: co.next, cont: co.next ? () => navigate(`/pathophys?play=${co.next.ch}.${co.next.l}`) : null, map: () => navigate('/pathophys?tab=play'), mapLabel: t('pd.hub.map') };
   })();
   const phRank = phHub && phHub.xp ? `${phHub.ric || ''} ${phHub.rank || ''} · ${phHub.xp} XP` : null;
-  // الكيمياء الحيوية (2026-12-05): same card shape, from pdbc_hub
-  const bcHub = readHub('pdbc_hub');
+  // تحدي الكيمياء الحيوية (2026-12-05): two parts, like الصيدلانيات — stars added together, «كمّل» opens the part played last
+  const bcHubs = [[1, readHub('pdbc_hub'), 'bio1'], [2, readHub('pdbc2_hub'), 'bio2']].map(([n, h, c]) => ({ n, h, co: h && h.courses && h.courses[c] }));
   const biochem = (() => {
-    const co = bcHub && bcHub.courses && bcHub.courses.bio1;
-    if (!co || !co.s) return null;
-    return { s: co.s, max: co.max, next: co.next, cont: co.next ? () => navigate(`/biochem?play=${co.next.ch}.${co.next.l}`) : null, map: () => navigate('/biochem'), mapLabel: t('pd.hub.map') };
+    const on = bcHubs.filter((x) => x.co && x.co.s);
+    if (!on.length) return null;
+    const lastP = on.slice().sort((a, b) => (b.h.t || 0) - (a.h.t || 0))[0];
+    const s = on.reduce((a, x) => a + x.co.s, 0), max = bcHubs.reduce((a, x) => a + ((x.co && x.co.max) || 0), 0) || 1;
+    const nx = lastP.co.next;
+    return { s, max, next: nx, cont: nx ? () => navigate(`/biochem/${lastP.n}?play=${nx.ch}.${nx.l}`) : null, map: () => navigate('/biochem'), mapLabel: t('pd.hub.map') };
   })();
-  const bcRank = bcHub && bcHub.xp ? `${bcHub.ric || ''} ${bcHub.rank || ''} · ${bcHub.xp} XP` : null;
+  const bcLast = bcHubs.filter((x) => x.h && x.h.xp).sort((a, b) => (b.h.t || 0) - (a.h.t || 0))[0];
+  const bcRank = bcLast ? `${bcLast.h.ric || ''} ${bcLast.h.rank || ''} · ${bcLast.h.xp} XP` : null;
   // تحدي الصيدلانيات: the two parts' stars added together; «كمّل» opens the part that was played last
   const uHubs = [[1, readHub('pdu_hub'), 'ceu'], [2, readHub('pdu2_hub'), 'ceu2'], [3, readHub('pdu3_hub'), 'ceu3']].map(([n, h, c]) => ({ n, h, co: h && h.courses && h.courses[c] }));
   const ceutics = (() => {
@@ -922,7 +934,7 @@ const ChallengesPage = () => {
     { k: 'pat', icon: '🔬', added: '2026-11-30', bg: 'linear-gradient(135deg,#3a1228,#200a16)', title: t('pd.pat.name'), sub: t('pd.pat.sub'), go: () => navigate('/pathology'), quiz: () => navigate('/pathology?tab=quiz'), quizLabel: t('pd.pat.quiz'), p: patho, rank: tRank },
     // 2026-12-03: الفيزيولوجيا المرضية — نسخة تجريبية لحد ما يخلص بنك الأسئلة والملخّصات (SHOW_PHYS)
     ...(SHOW_PHYS ? [{ k: 'phys', icon: '🩺', added: '2026-12-04', bg: 'linear-gradient(135deg,#0d3328,#071c16)', title: t('pd.phys.name'), sub: t('pd.phys.sub'), go: () => navigate('/pathophys'), quiz: () => navigate('/pathophys?tab=play'), quizLabel: t('pd.phys.quiz'), p: phys, rank: phRank }] : []),
-    ...(SHOW_BIO ? [{ k: 'bio', icon: '🧬', added: '2026-12-05', bg: 'linear-gradient(135deg,#1c2f3a,#0d1a20)', title: t('pd.bio.name'), sub: t('pd.bio.sub'), go: () => navigate('/biochem'), quiz: () => navigate('/biochem?tab=quiz'), quizLabel: t('pd.bio.quiz'), p: biochem, rank: bcRank }] : []),
+    ...(SHOW_BIO ? [{ k: 'bio', icon: '🧬', added: '2026-12-05', bg: 'linear-gradient(135deg,#1c2f3a,#0d1a20)', title: t('pd.bio.name'), sub: t('pd.bio.sub'), go: () => navigate('/biochem'), p: biochem, rank: bcRank }] : []),
   ];
   /* 2026-12-03 (owner's choice, mockup «١ + ٢»): «كمّل من وين وقفت» strip on top with the challenges that have progress,
      then one section per study year with small tiles (two per row on a phone). A tile opens a bottom sheet holding the
@@ -1446,7 +1458,9 @@ function App() {
               <Route path="/pharmaceutics/2" element={SHOW_CEU ? <CeuticsPage part={2} /> : <Navigate to="/challenges" replace />} />
               <Route path="/pharmaceutics/3" element={SHOW_CEU ? <CeuticsPage part={3} /> : <Navigate to="/challenges" replace />} />
               {SHOW_PHYS && <Route path="/pathophys" element={<PhysPage />} />}
-              {SHOW_BIO && <Route path="/biochem" element={<BiochemPage />} />}
+              {SHOW_BIO && <Route path="/biochem" element={<BiochemHub />} />}
+              {SHOW_BIO && <Route path="/biochem/1" element={<BiochemPage part={1} />} />}
+              {SHOW_BIO && <Route path="/biochem/2" element={<BiochemPage part={2} />} />}
               <Route path="/medchem" element={SHOW_MED ? <MedchemHub /> : <Navigate to="/challenges" replace />} />
               <Route path="/medchem/1" element={SHOW_MED ? <MedchemPage /> : <Navigate to="/challenges" replace />} />
               <Route path="/medchem/2" element={SHOW_MED ? <Medchem2Page /> : <Navigate to="/challenges" replace />} />
