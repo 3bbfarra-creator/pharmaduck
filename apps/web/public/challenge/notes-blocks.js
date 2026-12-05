@@ -161,7 +161,7 @@
     const b = e.target.closest && e.target.closest('.nb-scene-go'); if (!b) return;
     e.preventDefault(); e.stopPropagation();
     const host = b.closest('.nb-scene'); b.disabled = true; b.classList.add('wait');
-    loadScenes().then((S) => S.mount(host, host.dataset.nbScene), () => { b.disabled = false; b.classList.remove('wait'); });
+    loadScenes().then((S) => S.mount(host, host.dataset.nbScene)).catch(() => { b.disabled = false; b.classList.remove('wait'); });
   }, true);
 
   function section(s, opts) {

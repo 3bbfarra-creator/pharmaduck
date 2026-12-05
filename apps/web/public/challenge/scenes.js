@@ -74,7 +74,6 @@
       ],
     },
   };
-  const ORDER = { receptor: ['agonist', 'partial', 'antagonist', 'compete'] };
   const TAGS = {   // labels with a line to the thing, in canvas pixels
     rec: { ar: 'مستقبل', en: 'Receptor', x: () => RX[1], y: () => MEM + 22, lx: 120, ly: 104 },
     drug: { ar: 'الدواء', en: 'Drug', x: (s) => (s.firstDrug ? s.firstDrug.x : RX[0]), y: (s) => (s.firstDrug ? s.firstDrug.y : 30), lx: 30, ly: 30 },
@@ -135,16 +134,11 @@
     const d = { k, x: (RX[i] || RX[1]) + (Math.random() * 30 - 15), y: -6, tx: RX[i] ?? RX[1], ty: MEM - 4, vy: 20 + Math.random() * 4, ph: Math.random() * 6, mode: mode || '', state: 'fall', life: 0 };
     s.drugs.push(d); if (!s.firstDrug) s.firstDrug = d;
   }
-  function step(s, sc, dt) {
-    s.t += dt;
-    while (s.fired < sc.ev.length && sc.ev[s.fired][0] <= s.t) {
-      const e = sc.ev[s.fired]; s.fired += 1;
-      if (e[1] === 'cap') s.cap = [e[2], e[3]];
-      else if (e[1] === 'tag') s.tags[e[2]] = s.t;
-      else if (e[1] === 'spawn') spawn(s, e[2], e[3], e[4]);
-      else if (e[1] === 'flood') for (let i = 0; i < e[3]; i += 1) setTimeoutSim(s, i * 0.35, () => spawn(s, e[2], i % 3, 'seek'));
-    }
-    (s.later || []).slice().forEach((l) => { if (l.at <= s.t) { s.later.splice(s.later.indexOf(l), 1); l.fn(); } });
+  function recEv(s, e) {
+    if (e[1] === 'spawn') spawn(s, e[2], e[3], e[4]);
+    else if (e[1] === 'flood') for (let i = 0; i < e[3]; i += 1) setTimeoutSim(s, i * 0.35, () => spawn(s, e[2], i % 3, 'seek'));
+  }
+  function step(s, dt) {
     s.drugs.forEach((d) => {
       d.life += dt;
       const r = s.rec.find((q) => q.x === d.tx);
@@ -199,6 +193,50 @@
     px(g, W - 13, 11, 8, 1, '#ffffff88');  // Emax tick
   }
 
+  /* ---------- the scenes ---------- */
+  // a scene = { title, W, H, order: [keys], scenes: { key: { tab: [ar, en], end, ev: [[t, 'cap', ar, en] | [t, 'tag', k] | [t, 'do', fn] | own]} },
+  //             fresh(key) → state, step(s, dt), paint(g, s), tags: { k: { ar, en, x(s), y(s), lx, ly } }, badge(s)?, ev(s, e)? }
+  // Other scenes live in /challenge/scenes/<name>.js and call pdScenes.def(name, scene); they get the painter P.
+  const DEFS = {
+    receptor: { title: 'الدواء ومستقبله', W, H, order: ['agonist', 'partial', 'antagonist', 'compete'], scenes: SCENES, tags: TAGS,
+      fresh, step, paint, ev: recEv, badge: (s) => `${Math.round(s.eff * 100)}% EFFECT`, keep: ['meter'] },
+  };
+  function coreStep(D, s, sc, dt) {
+    s.t += dt;
+    while (s.fired < sc.ev.length && sc.ev[s.fired][0] <= s.t) {
+      const e = sc.ev[s.fired]; s.fired += 1;
+      if (e[1] === 'cap') s.cap = [e[2], e[3]];
+      else if (e[1] === 'tag') s.tags[e[2]] = s.t;
+      else if (e[1] === 'do') e[2](s);
+      else if (D.ev) D.ev(s, e);
+    }
+    (s.later || []).slice().forEach((l) => { if (l.at <= s.t) { s.later.splice(s.later.indexOf(l), 1); l.fn(); } });
+    D.step(s, dt, sc);
+  }
+  /* a small painter for the scene files: everything is whole pixels on the small canvas */
+  const P = {
+    px,
+    rect: (g, x, y, w, h, c) => px(g, x, y, Math.round(w), Math.round(h), c),
+    disc: (g, cx, cy, r, c) => { for (let y = -r; y <= r; y += 1) { const w = Math.round(Math.sqrt(r * r - y * y)); px(g, cx - w, cy + y, w * 2 + 1, 1, c); } },
+    ring: (g, cx, cy, r, c) => { for (let a = 0; a < 360; a += 4) { const t = a * Math.PI / 180; px(g, cx + Math.cos(t) * r, cy + Math.sin(t) * r, 1, 1, c); } },
+    line: (g, x0, y0, x1, y1, c, w = 1) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1); for (let i = 0; i <= n; i += 1) px(g, x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, w, w, c); },
+    stripes: (g, y0, y1, a, b, step = 8) => { for (let y = y0; y < y1; y += 1) px(g, 0, y, 999, 1, (y % step) < step / 2 ? a : b); },
+    specks: (g, t, n, y0, y1, c, w) => { for (let i = 0; i < n; i += 1) px(g, (i * 53 + t * (3 + (i % 3))) % (w || W), y0 + ((i * 29) % Math.max(1, y1 - y0)), 1, 1, c); },
+    lerp: (a, b, k) => a + (b - a) * Math.max(0, Math.min(1, k)),
+    ease: (k) => { k = Math.max(0, Math.min(1, k)); return k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; },
+    later: setTimeoutSim,
+    rnd: (a, b) => a + Math.random() * (b - a),
+    base: (o) => Object.assign({ t: 0, cap: null, tags: {}, fired: 0 }, o),
+  };
+  const SELF = (document.currentScript && document.currentScript.src) || '';
+  const VQ = (SELF.split('?')[1] || '');
+  const loading = {};
+  const need = (name) => (DEFS[name] ? Promise.resolve(DEFS[name]) : loading[name] || (loading[name] = new Promise((ok, no) => {
+    const sc = document.createElement('script'); sc.src = `/challenge/scenes/${name}.js${VQ ? `?${VQ}` : ''}`;
+    sc.onload = () => (DEFS[name] ? ok(DEFS[name]) : no(new Error(name))); sc.onerror = () => { delete loading[name]; no(new Error(name)); };
+    document.head.appendChild(sc);
+  })));
+
   /* ---------- the player ---------- */
   const CSS = `
 .pds{position:relative;margin:10px 0 4px;border-radius:16px;overflow:hidden;border:1px solid var(--pd-line,rgba(255,255,255,.12));background:#071417;color:#eafff9;user-select:none;-webkit-user-select:none}
@@ -206,15 +244,17 @@
 .pds canvas{display:block;width:100%;height:auto;image-rendering:pixelated;image-rendering:crisp-edges}
 .pds-ov{position:absolute;inset:0;pointer-events:none}
 .pds-tag{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;font-size:11px;line-height:1.15;color:#eafff9;text-shadow:0 1px 2px #000;white-space:nowrap}
+.pds-tag.sm{transform:translate(-50%,-50%);font-size:10px}
 .pds-tag small{font-size:9.5px;opacity:.75;direction:ltr}
 .pds-line{position:absolute;height:1px;background:#eafff9cc;transform-origin:0 0;box-shadow:0 0 2px #000}
 .pds-dot{position:absolute;width:5px;height:5px;margin:-2px 0 0 -2px;border:1px solid #eafff9;border-radius:50%;background:#071417}
-.pds-badge{position:absolute;top:13px;left:96px;font:700 10px/1 ui-monospace,monospace;color:#eafff9;opacity:.85;letter-spacing:.5px;direction:ltr}
-.pds-cap{position:absolute;left:0;right:0;bottom:0;padding:18px 12px 8px;background:linear-gradient(transparent,rgba(0,0,0,.72));color:#fff;text-align:center;font-size:13.5px;line-height:1.45;min-height:34px}
+.pds-badge{position:absolute;top:6px;left:8px;font:700 10px/1 ui-monospace,monospace;color:#eafff9;opacity:.85;letter-spacing:.5px;direction:ltr}
+.pds-capbar{display:flex;align-items:center;gap:8px;padding:8px 10px;background:#0b1d20;border-top:1px solid rgba(255,255,255,.08)}
+.pds-cap{flex:1;color:#fff;text-align:start;font-size:13.5px;line-height:1.45;min-height:40px}
 .pds-cap small{display:block;font-size:11px;opacity:.72;direction:ltr;unicode-bidi:isolate}
 .pds-play{position:absolute;inset:0;margin:auto;width:64px;height:64px;border-radius:50%;border:0;background:rgba(255,255,255,.92);color:#0b2a24;font-size:26px;cursor:pointer;pointer-events:auto;box-shadow:0 8px 24px rgba(0,0,0,.4)}
 .pds-bar{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:6px;padding:8px;background:#0a1c1f;border-top:1px solid rgba(255,255,255,.1)}
-.pds-ctl{position:absolute;top:5px;left:6px;display:flex;gap:5px;pointer-events:auto}
+.pds-ctl{flex:none;display:flex;gap:5px}
 .pds-ctl button{min-width:34px;height:28px;padding:0 9px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.45);color:#fff;font:inherit;font-size:12px;font-weight:700;cursor:pointer;display:inline-grid;place-items:center}
 .pds-bar button{border:1px solid rgba(255,255,255,.16);justify-content:center;background:transparent;color:inherit;border-radius:999px;padding:5px 10px;font:inherit;font-size:12.5px;cursor:pointer;display:inline-flex;flex-direction:column;align-items:center;line-height:1.15}
 .pds-bar button small{font-size:9.5px;opacity:.7;direction:ltr}
@@ -228,14 +268,19 @@
   const esc = (x) => String(x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
   function mount(host, name0, opt) {
+    const [nm, start] = String(name0).split(':');   // 'receptor:compete' opens on that scene
+    const [name, grp] = nm.split('@');               // 'synapse@ach': one group of a scene file
+    return need(name).then((D) => play(host, D, Object.assign({ start, grp }, opt)));
+  }
+  function play(host, D, opt) {
     mountCss();
-    const [name, start] = String(name0).split(':');   // 'receptor:compete' opens on that scene
-    opt = Object.assign({ start }, opt);
-    const list = ORDER[name] || [name];
-    let cur = list[0], s = fresh(), speed = 1, run = false, raf = 0, last = 0, done = false;
+    const W = D.W || 192, H = D.H || 132, SCENES = D.scenes, TAGS = D.tags || {};
+    const list = (opt.grp && D.groups && D.groups[opt.grp]) || D.order;   // 'synapse@ach' shows only that group's scenes
+    let cur = list[0], s = D.fresh(cur), speed = 1, run = false, raf = 0, last = 0, done = false;
     host.innerHTML = `<div class="pds" dir="rtl">
-      <div class="pds-stage"><canvas width="${W}" height="${H}" aria-label="مشهد متحرك: الدواء ومستقبله"></canvas>
-      <div class="pds-ov"><span class="pds-badge"></span><span class="pds-ctl"><button type="button" data-ctl="speed" aria-label="السرعة">بطيء</button><button type="button" data-ctl="play" aria-label="شغّل">⏸</button></span><div class="pds-tags"></div><div class="pds-cap" aria-live="polite"></div></div></div>
+      <div class="pds-stage"><canvas width="${W}" height="${H}" aria-label="مشهد متحرك: ${esc(D.title || '')}"></canvas>
+      <div class="pds-ov"><span class="pds-badge"></span><div class="pds-tags"></div></div></div>
+      <div class="pds-capbar"><div class="pds-cap" aria-live="polite"></div><span class="pds-ctl"><button type="button" data-ctl="speed" aria-label="السرعة">بطيء</button><button type="button" data-ctl="play" aria-label="شغّل">⏸</button></span></div>
       <div class="pds-bar">${list.map((k) => `<button type="button" data-sc="${k}">${esc(SCENES[k].tab[0])}<small>${esc(SCENES[k].tab[1])}</small></button>`).join('')}</div></div>`;
     const box = host.querySelector('.pds'), cv = box.querySelector('canvas'), g = cv.getContext('2d');
     const tagsEl = box.querySelector('.pds-tags'), capEl = box.querySelector('.pds-cap'), badge = box.querySelector('.pds-badge');
@@ -243,29 +288,31 @@
     g.imageSmoothingEnabled = false;
     let capKey = '';
     const draw = () => {
-      paint(g, s);
+      D.paint(g, s);
       const k = s.cap ? s.cap[0] : '';
       if (k !== capKey) { capKey = k; capEl.innerHTML = s.cap ? `${esc(s.cap[0])}<small>${esc(s.cap[1])}</small>` : ''; }
       // labels with a leader line, in % of the picture so they follow its size
       const sc = SCENES[cur];
-      tagsEl.innerHTML = Object.keys(s.tags).filter((k2) => s.t - s.tags[k2] < 3.2 || (k2 === 'meter' && s.t > sc.end - 3.5)).map((k2) => {
+      tagsEl.innerHTML = Object.keys(s.tags).filter((k2) => TAGS[k2] && (TAGS[k2].always || s.t - s.tags[k2] < 3.2 || ((D.keep || []).includes(k2) && s.t > sc.end - 3.5))).map((k2) => {
         const T = TAGS[k2], x = T.x(s), y = T.y(s), X = (v) => (v / W) * 100, Y = (v) => (v / H) * 100;
         const r = cv.getBoundingClientRect(), dx = (T.lx - x) / W * r.width, dy = (T.ly - y) / H * r.height;
         const len = Math.hypot(dx, dy), ang = Math.atan2(dy, dx) * 180 / Math.PI;
+        if (T.lx == null) return `<span class="pds-tag sm" style="left:${X(x)}%;top:${Y(y)}%">${esc(T.ar)}<small>${esc(T.en)}</small></span>`;
         return `<span class="pds-line" style="left:${X(x)}%;top:${Y(y)}%;width:${len}px;transform:rotate(${ang}deg)"></span><span class="pds-dot" style="left:${X(x)}%;top:${Y(y)}%"></span><span class="pds-tag" style="left:${X(T.lx)}%;top:${Y(T.ly)}%">${esc(T.ar)}<small>${esc(T.en)}</small></span>`;
       }).join('');
-      badge.textContent = `${run ? (speed < 1 ? '▶ SLOW' : '▶▶') : '❚❚'}  ${Math.round(s.eff * 100)}% EFFECT`;
+      badge.textContent = `${run ? (speed < 1 ? '▶ SLOW' : '▶▶') : '❚❚'}  ${D.badge ? D.badge(s) : ''}`;
     };
     const loop = (ts) => {
       if (!box.isConnected) { run = false; return; }
       const dt = Math.min(0.05, (ts - (last || ts)) / 1000); last = ts;
-      if (run) { step(s, SCENES[cur], dt * speed); if (s.t > SCENES[cur].end + 1.2 && !done) { done = true; setRun(false); } }
+      if (run) { coreStep(D, s, SCENES[cur], dt * speed); if (s.t > SCENES[cur].end + 1.2 && !done) { done = true; setRun(false); } }
       draw();
       raf = requestAnimationFrame(loop);
     };
     const setRun = (v) => { run = v; playBtn.innerHTML = v ? ICON.pause : (done ? ICON.again : ICON.play); playBtn.setAttribute('aria-label', v ? 'وقّف' : done ? 'من الأول' : 'شغّل'); };
     const pick = (k) => {
-      cur = k; s = fresh(); done = false; capKey = '';
+      cur = k; s = D.fresh(k); done = false; capKey = '';
+      Object.keys(TAGS).forEach((t) => { if (TAGS[t].always) s.tags[t] = 0; });
       box.querySelectorAll('[data-sc]').forEach((b) => b.classList.toggle('on', b.dataset.sc === k));
       setRun(true);
     };
@@ -285,5 +332,5 @@
     return { stop: () => { run = false; cancelAnimationFrame(raf); } };
   }
 
-  window.pdScenes = { mount, list: Object.keys(ORDER) };
+  window.pdScenes = { mount, def: (name, d) => { DEFS[name] = d; }, P };
 })();
