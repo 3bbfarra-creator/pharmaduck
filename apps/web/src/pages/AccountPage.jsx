@@ -22,7 +22,7 @@ function Ranks({ en }) {
   const card = (key, icon, label, me, unit) => (
     <Link key={key} to="/leaderboard" className="ac-rank">
       <small>{icon} {label}</small>
-      <b>{me && me.rank ? `#${me.rank}` : '—'}</b>
+      <b>{me && me.hidden ? (en ? 'Hidden' : 'مخفي') : me && me.rank ? `#${me.rank}` : '—'}</b>
       <span>{me && me.v ? `${me.v.toLocaleString(en ? 'en' : 'ar-EG')} ${unit}` : (en ? 'Not on the board yet' : 'لسا مش باللوحة')}</span>
     </Link>
   );

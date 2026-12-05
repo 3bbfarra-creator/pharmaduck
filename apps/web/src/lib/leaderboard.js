@@ -69,6 +69,11 @@ export function pharmacistStats() {
 // an account's own photo (avatar "img:<pid>", 2026-11-30) is served by the worker
 export const photoUrl = (avatar) => (URL_BASE && typeof avatar === 'string' && avatar.startsWith('img:') ? `${URL_BASE}/acct/pic/${encodeURIComponent(avatar.slice(4))}` : '');
 
+/* «إخفاء تقدمي» (2026-12-05, owner): this device's choice, sent with every submit; the server keeps the scores but
+   leaves a hidden student off the board (workers/transfer/src/leaderboard.js). Key pdx_lb_hide = '1'. */
+export const lbHidden = () => readRaw('pdx_lb_hide') === '1';
+export function setLbHidden(on) { try { if (on) localStorage.setItem('pdx_lb_hide', '1'); else localStorage.removeItem('pdx_lb_hide'); } catch { /* private mode */ } }
+
 // signed in to «حسابي» (src/lib/account.js): the board shows the account's name and picture, one row per account
 const authToken = () => { try { return (JSON.parse(localStorage.getItem('pd_auth_session') || 'null') || {}).token || ''; } catch { return ''; } };
 
@@ -85,7 +90,7 @@ export async function submitScores(charLabel, force = false) {
   lastSent = now;
   const token = authToken();
   const body = {
-    id, name: readRaw('pdx_name').trim(), gender: readRaw('pdx_gender'), token: token || undefined,
+    id, name: readRaw('pdx_name').trim(), gender: readRaw('pdx_gender'), token: token || undefined, hide: lbHidden(),
     md: md ? { score: md.score, stage: md.stage, char: charLabel ? charLabel(md.charId) : md.charId } : {},
     ph,
   };

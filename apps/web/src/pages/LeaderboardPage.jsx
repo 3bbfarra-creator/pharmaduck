@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { fetchBoard, submitScores, leaderboardReady, megaStats, pharmacistStats, photoUrl } from '@/lib/leaderboard.js';
+import { fetchBoard, submitScores, leaderboardReady, megaStats, pharmacistStats, photoUrl, lbHidden, setLbHidden } from '@/lib/leaderboard.js';
+import { Eye, EyeOff } from 'lucide-react';
 import { getCharacter, getStageName } from '@/pages/game/data/gameData.js';
 import MegaDuckGate, { megaDuckOpen } from '@/components/MegaDuckGate';
 
@@ -30,6 +31,16 @@ export default function LeaderboardPage() {
   const [phBoard, setPhBoard] = useState('texts');
   const [state, setState] = useState({ loading: true });
   const [gate, setGate] = useState(false);
+  // «إخفاء تقدمي» (2026-12-05): off the board for everybody else; the scores still count, and «إظهار» brings it back
+  const [hidden, setHidden] = useState(lbHidden);
+  const [reload, setReload] = useState(0);
+  const [hiding, setHiding] = useState(false);
+  const toggleHidden = async () => {
+    if (hiding) return;
+    const on = !hidden;
+    setLbHidden(on); setHidden(on); setHiding(true);
+    try { await submitScores(charLabel, true); } finally { setHiding(false); setReload((n) => n + 1); }
+  };
   const board = game === 'mega' ? 'md' : phBoard;
   const unit = game === 'mega' ? 'نقطة' : PH_BOARDS.find((b) => b[0] === phBoard)[2];
 
@@ -55,7 +66,7 @@ export default function LeaderboardPage() {
       }
     })();
     return () => { alive = false; };
-  }, [board, period]);
+  }, [board, period, reload]);
 
   const data = state.data;
   const rows = ((data && data.rows) || []).concat(extra.rows);
@@ -218,17 +229,25 @@ export default function LeaderboardPage() {
 
         {/* this device */}
         <div className="pd-lb-me" style={{ position: 'sticky', marginTop: 4, padding: '12px 14px', borderRadius: 18, background: T.meBg, border: `1px solid ${T.meLine}`, display: 'flex', alignItems: 'center', gap: 10, boxShadow: V('shadow') }}>
-          <div style={{ minWidth: 34, fontSize: 16, fontWeight: 900, color: T.gold, textAlign: 'center' }}>{me && me.rank ? me.rank : '—'}</div>
+          <div style={{ minWidth: 34, fontSize: 16, fontWeight: 900, color: T.gold, textAlign: 'center' }}>{hidden ? <EyeOff size={20} aria-label="مخفي" style={{ verticalAlign: 'middle' }} /> : (me && me.rank ? me.rank : '—')}</div>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 14, fontWeight: 900 }}>ترتيبك · {fmt(me ? me.v : (period === 'all' ? myLocal : 0))} {unit}</div>
+            <div style={{ fontSize: 14, fontWeight: 900 }}>{hidden ? 'تقدمك مخفي' : 'ترتيبك'} · {fmt(me ? me.v : (period === 'all' ? myLocal : 0))} {unit}</div>
             <div style={{ fontSize: 11.5, color: T.muted }}>
-              {me && me.rank === 1 ? 'إنت الأول!'
+              {hidden ? 'ما حدا بيشوفك، وتقدمك بينحسب عادي'
+                : me && me.rank === 1 ? 'إنت الأول!'
                 : me && me.rank ? `باقي ${fmt(me.gap)} ${unit} وبتسبق المركز ${me.rank - 1}`
                   : (game === 'mega' ? 'العب وخلّص مراحل عشان تدخل اللوحة' : 'اجمع نصوص عشان تدخل اللوحة')}
             </div>
           </div>
           <button type="button" onClick={play} style={{ minHeight: 44, padding: '0 16px', borderRadius: 12, border: 0, background: T.btn, color: T.ink, fontSize: 14, fontWeight: 900, cursor: 'pointer', fontFamily: 'inherit' }}>{game === 'mega' ? 'العب' : 'انقر'}</button>
         </div>
+        {leaderboardReady && (
+          <button type="button" onClick={toggleHidden} disabled={hiding} aria-pressed={hidden}
+            style={{ alignSelf: 'center', display: 'inline-flex', alignItems: 'center', gap: 7, minHeight: 40, padding: '0 16px', borderRadius: 999, border: `1px solid ${T.line}`, background: 'transparent', color: T.muted, fontSize: 13, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit', opacity: hiding ? 0.6 : 1 }}>
+            {hidden ? <Eye size={16} aria-hidden="true" /> : <EyeOff size={16} aria-hidden="true" />}
+            {hiding ? 'لحظة…' : hidden ? 'إظهار تقدمي باللوحة' : 'إخفاء تقدمي'}
+          </button>
+        )}
         <div style={{ textAlign: 'center', fontSize: 11.5, color: T.muted, lineHeight: 1.7, opacity: 0.85 }}>
           {game === 'mega' ? 'النقاط = الوحوش اللي هزمتها + 1000 عن كل مرحلة خلّصتها' : 'الترتيب حسب عدد النصوص المختلفة والنقرات والإنجازات'}
           <br />بدون نت؟ نتيجتك بتنبعت لحالها لما يرجع. الأسبوع بيبدأ السبت.
