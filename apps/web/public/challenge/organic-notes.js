@@ -109,7 +109,7 @@ window.PD_ORG_NOTES = [
             ['Dehydrohalogenation', 'نزع HX من هاليد الألكيل بـ KOH والحرارة: bromocyclohexane بيعطي cyclohexene'],
             ['Dehydration', 'نزع H₂O من الكحول بحمض قوي: H₂SO₄ على 50 °C']] }
         ] },
-      { h: 'إضافة HX وقاعدة ماركوفنيكوف', en: 'HX addition & Markovnikov', sl: [74, 77], idea: 'الـ H بيروح للكربون الغني بالهيدروجين، لأنه هيك بيطلع أثبت carbocation.',
+      { h: 'إضافة HX وقاعدة ماركوفنيكوف', scene: 'markov', en: 'HX addition & Markovnikov', sl: [74, 77], idea: 'الـ H بيروح للكربون الغني بالهيدروجين، لأنه هيك بيطلع أثبت carbocation.',
         blocks: [
           { k: 'steps', i: [['الـ H⁺ بيهاجم الرابطة π', 'electrophilic addition'], ['بيطلع carbocation', ''], ['الـ X⁻ بيرتبط فيه', '']] },
           { k: 'key', b: 'قاعدة **Markovnikov**: الـ H للكربون اللي عليه H أكتر، والـ X للكربون اللي عليه ألكيل أكتر.' },
@@ -268,7 +268,7 @@ window.PD_ORG_NOTES = [
           { k: 'terms', i: [['R–X + Mg', 'بالإيثر أو THF: RMgX، مركّب organometallic']] },
           { k: 'pts', i: ['وتذكّر كمان Wurtz وCorey-House وFreund.'] }
         ] },
-      { h: 'الاستبدال النيوكليوفيلي', en: 'SN2 & SN1', sl: [173, 180], idea: 'الـ nucleophile بيحل مكان الهالوجين: بخطوة وحدة للبسيط، وبخطوتين للثالثي.',
+      { h: 'الاستبدال النيوكليوفيلي', scene: 'sn', en: 'SN2 & SN1', sl: [173, 180], idea: 'الـ nucleophile بيحل مكان الهالوجين: بخطوة وحدة للبسيط، وبخطوتين للثالثي.',
         blocks: [
           { k: 'vs', th: ['', 'SN2', 'SN1'], rows: [
             ['الهاليد', '1° و2°', '3°'],
@@ -361,7 +361,7 @@ window.PD_ORG_NOTES = [
             ['(R)-(−)-lactic acid', '−2.6°']] },
           { k: 'key', b: 'الـ R وS **ما إلهن علاقة** باتجاه الدوران، + أو −.' }
         ] },
-      { h: 'تحديد R وS', en: 'Assigning R and S', sl: [228, 236], idea: 'رتّب الأولويات، حطّ الرابعة لورا، ولفّ.',
+      { h: 'تحديد R وS', scene: 'rs', en: 'Assigning R and S', sl: [228, 236], idea: 'رتّب الأولويات، حطّ الرابعة لورا، ولفّ.',
         blocks: [
           { k: 'steps', i: [
             ['رتّب حسب العدد الذري', 'CIP: I > Br > Cl > S > O > N > C > H'],
