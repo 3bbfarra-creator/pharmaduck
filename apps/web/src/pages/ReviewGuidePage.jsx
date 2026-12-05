@@ -79,7 +79,7 @@ export default function ReviewGuidePage() {
   const show = (v) => { set({ view: v }); setAsk(false); up(); };
   const needType = i >= 1 && !st.type;
   // nothing written yet: the map shows only the start, not an empty project card
-  const fresh = !String(st.title || '').trim() && !st.type && !st.deadline && !(st.team > 1) && !(st.members || []).length;
+  const fresh = !String(st.title || '').trim() && !st.type && !st.deadline && !(st.team > 1) && !st.size && !(st.members || []).length;
   // the tool is a screen of its own: no site footer under it
   useEffect(() => { document.body.classList.add('rg-noft'); return () => document.body.classList.remove('rg-noft'); }, []);
   const stage = STAGES.findIndex((g) => g.steps.includes(S.id));

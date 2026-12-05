@@ -193,8 +193,10 @@ export function makePlan(deadline, type) {
 /* how a team of N splits the work (projects here are 4–6 students) */
 /* how many students: the rows of the group board (2026-12-04: no size to pick any more; the board grows as students
    join with the invite link or are added by hand). Old projects that only picked a size (1, «2 أو 3», «4 لـ 6»,
-   «أكثر») keep it until they have rows. */
+   «أكثر») keep it until they have rows.
+   2026-12-05 (owner): the group is gone; «كم واحد بالفريق؟» in «بحثك» sets st.size (1–6, 6 = six or more). */
 export function teamOf(st) {
+  if (st && st.size) return Number(st.size) || 0;
   const rows = ((st && st.members) || []).length;
   return rows || ({ 1: 1, 3: 3, 5: 5, 7: 6 }[st && st.team] || 0);
 }

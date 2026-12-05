@@ -40,7 +40,7 @@ export function StepProject({ st, set }) {
     <Parts>
       <Part q="شو عنوان بحثك؟" lead="بالإنجليزي، زي ما وافق عليه المشرف. الأداة بتقرا منه نوع بحثك وأجزاء سؤالك.">
         <Field id="rg-title" label="العنوان" area value={st.title}
-          onChange={(v) => set({ title: v })} placeholder="e.g. Interventions to Reduce Drug–Drug Interactions among Older Adults: A Scoping Review"
+          onChange={(v) => set({ title: v })} placeholder="e.g. Mobile Health Apps to Improve Medication Adherence in Adults with Type 2 Diabetes: A Scoping Review"
           help={<>ما عندك عنوان لسا؟ اكتب فكرتك بالإنجليزي ولو بشكل بسيط (متل «antibiotic self-medication among students»)، وبخطوة السؤال رح نطلّع عنوان مرتب. وأحسن شي تتفق عليه مع المشرف قبل ما تبلش.</>} />
         <Feedback items={fb} />
       </Part>
@@ -102,10 +102,15 @@ export function StepProject({ st, set }) {
           </div>
         </Part>
       )}
-      <Part q="إيمتى التسليم؟" lead="الموعد بيخلّي الأداة توزّع المراحل على الأيام.">
+      <Part q="إيمتى التسليم؟" lead="الموعد بيخلّي الأداة توزّع المراحل على الأيام، وعدد الفريق بيخلّيها تقترح مين بيعمل شو.">
         <div className="rg-row2">
           <Field id="rg-deadline" label="موعد التسليم" type="date" dir="ltr" value={st.deadline} onChange={(v) => set({ deadline: v })} />
           <Field id="rg-sup" label="اسم المشرف (اختياري)" dir="auto" value={st.supervisor} onChange={(v) => set({ supervisor: v })} />
+        </div>
+        <div className="rg-field">
+          <span className="rg-field-l">كم واحد بالفريق؟</span>
+          <Seg label="كم واحد بالفريق؟" value={st.size || 0} onChange={(v) => set({ size: v })}
+            options={[[1, 'لحالي'], [2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, <span key="6" dir="ltr">6+</span>]]} />
         </div>
         <Feedback items={fbTeam} />
       </Part>

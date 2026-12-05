@@ -140,7 +140,7 @@ export function StepSearch({ st, set }) {
       <ul>
         <li><b>العبارة بين علامتين</b> لما الكلمات لازم تيجي مع بعض: <span dir="ltr">"heart failure"</span>.</li>
         <li><b>النجمة *</b> بآخر الكلمة بتجيب كل نهاياتها: <span dir="ltr">pharmacist*</span> = pharmacist, pharmacists. خلّي ٤ أحرف على الأقل قبلها.</li>
-        <li><b>الاختصار والكامل</b> الاثنين: <span dir="ltr">DDI*</span> و<span dir="ltr">drug-drug interaction*</span>.</li>
+        <li><b>الاختصار والكامل</b> الاثنين: <span dir="ltr">PPI*</span> و<span dir="ltr">proton pump inhibitor*</span>.</li>
         <li><b>الإملاء البريطاني والأمريكي:</b> <span dir="ltr">paediatric / pediatric</span>.</li>
         <li><b>الاسم العلمي والتجاري والصنف:</b> <span dir="ltr">metformin, glucophage, biguanides</span>.</li>
         <li><b>عبارة قصيرة أحسن من طويلة:</b> <span dir="ltr">"medication adherence"</span> مش <span dir="ltr">"adherence of patients to their medications"</span>.</li>
