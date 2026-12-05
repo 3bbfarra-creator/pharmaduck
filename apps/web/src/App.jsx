@@ -17,7 +17,7 @@ import Footer from './components/Footer.jsx';
 import { FavoritesPanel, NewFilesPanel } from './components/FileCard.jsx';
 import { LanguageProvider, useLanguage } from './hooks/useLanguage.jsx';
 import { Loader2 } from 'lucide-react';
-import ChallengeLoading from './components/ChallengeLoading.jsx';
+import ChallengeLoading, { afterIntro } from './components/ChallengeLoading.jsx';
 import { useOnline } from './lib/utils';
 import { isFresh } from '@/lib/fresh';
 import { lineIcon } from '@/lib/lineIcons';   // emoji -> thin line icons (2026-12-01)   // «جديد» badges: 2 days after `added`
@@ -85,7 +85,7 @@ const ChallengePage = () => {
     let alive = true;
     window.pdToast = (msg) => toast(msg);
     window.pdGameOnClose = () => { if (alive) navigate('/challenges'); };
-    loadChallenge().then((game) => {
+    afterIntro(loadChallenge()).then((game) => {
       if (!alive || !game) return;
       const q = new URLSearchParams(location.search);
       const play = (q.get('play') || '').split('.');
@@ -146,7 +146,7 @@ const AnatomyPage = () => {
     const q = new URLSearchParams(location.search);
     const c = q.get('c');
     const play = (q.get('play') || '').split('.');
-    loadAnatomy().then((a) => {
+    afterIntro(loadAnatomy()).then((a) => {
       if (alive && a) a.open({ course: c === 'ap1' || c === 'ap2' ? c : undefined, play: play.length === 2 ? play : undefined });
     }).catch(() => { if (alive) setFailed(true); });
     return () => { alive = false; window.pdAnatOnClose = null; if (window.pdAnat) window.pdAnat.close(); };
@@ -198,7 +198,7 @@ const BotanyPage = () => {
     window.pdBotOnClose = () => { if (alive) navigate('/challenges'); };
     const q = new URLSearchParams(location.search);
     const play = (q.get('play') || '').split('.');
-    loadBotany().then((b) => {
+    afterIntro(loadBotany()).then((b) => {
       if (alive && b) b.open({ tab: ['quiz', 'dard'].includes(q.get('tab')) ? q.get('tab') : 'play', play: play.length === 2 ? play : undefined });
     }).catch(() => { if (alive) setFailed(true); });
     return () => { alive = false; window.pdBotOnClose = null; if (window.pdBot) window.pdBot.close(); };
@@ -249,7 +249,7 @@ const ResearchPage = () => {
     window.pdResOnClose = () => { if (alive) navigate('/challenges'); };
     const q = new URLSearchParams(location.search);
     const play = (q.get('play') || '').split('.');
-    loadResearch().then((r) => {
+    afterIntro(loadResearch()).then((r) => {
       if (alive && r) r.open({ tab: q.get('tab') === 'quiz' ? 'quiz' : 'play', play: play.length === 2 ? play : undefined });
     }).catch(() => { if (alive) setFailed(true); });
     return () => { alive = false; window.pdResOnClose = null; if (window.pdRes) window.pdRes.close(); };
@@ -300,7 +300,7 @@ const MicroPage = () => {
     window.pdMicOnClose = () => { if (alive) navigate('/challenges'); };
     const q = new URLSearchParams(location.search);
     const play = (q.get('play') || '').split('.');
-    loadMicro().then((m) => {
+    afterIntro(loadMicro()).then((m) => {
       if (alive && m) m.open({ tab: q.get('tab') === 'quiz' ? 'quiz' : 'play', play: play.length === 2 ? play : undefined });
     }).catch(() => { if (alive) setFailed(true); });
     return () => { alive = false; window.pdMicOnClose = null; if (window.pdMic) window.pdMic.close(); };
@@ -351,7 +351,7 @@ const PathoPage = () => {
     window.pdPatOnClose = () => { if (alive) navigate('/challenges'); };
     const q = new URLSearchParams(location.search);
     const play = (q.get('play') || '').split('.');
-    loadPatho().then((m) => {
+    afterIntro(loadPatho()).then((m) => {
       if (alive && m) m.open({ tab: q.get('tab') === 'quiz' ? 'quiz' : 'play', play: play.length === 2 ? play : undefined });
     }).catch(() => { if (alive) setFailed(true); });
     return () => { alive = false; window.pdPatOnClose = null; if (window.pdPat) window.pdPat.close(); };
@@ -414,7 +414,7 @@ const CeuticsPage = ({ part }) => {
     const q = new URLSearchParams(location.search);
     const play = (q.get('play') || '').split('.');
     const tab = q.get('tab');
-    loadCeutics(part).then((m) => {
+    afterIntro(loadCeutics(part)).then((m) => {
       if (alive && m) m.open({ tab: tab === 'quiz' || tab === 'lab' ? tab : 'play', play: play.length === 2 ? play : undefined });
     }).catch(() => { if (alive) setFailed(true); });
     return () => { alive = false; window[cfg.hook] = null; if (window[cfg.g]) window[cfg.g].close(); };
@@ -476,7 +476,7 @@ const BiochemPage = ({ part }) => {
     const q = new URLSearchParams(location.search);
     const play = (q.get('play') || '').split('.');
     const tab = q.get('tab');
-    loadBiochem(part).then((m) => {
+    afterIntro(loadBiochem(part)).then((m) => {
       if (alive && m) m.open({ tab: tab === 'quiz' || tab === 'lab' ? tab : 'play', play: play.length === 2 ? play : undefined });
     }).catch(() => { if (alive) setFailed(true); });
     return () => { alive = false; window[cfg.hook] = null; if (window[cfg.g]) window[cfg.g].close(); };
@@ -530,7 +530,7 @@ const PhysPage = () => {
     window.pdPhysOnClose = () => { if (alive) navigate('/challenges'); };
     const q = new URLSearchParams(location.search);
     const play = (q.get('play') || '').split('.');
-    loadPhys().then((m) => { if (alive && m) m.open({ tab: q.get('tab') || '', play: play.length === 2 ? play : undefined, lesson: q.get('lesson') || '' }); })
+    afterIntro(loadPhys()).then((m) => { if (alive && m) m.open({ tab: q.get('tab') || '', play: play.length === 2 ? play : undefined, lesson: q.get('lesson') || '' }); })
       .catch(() => { if (alive) setFailed(true); });
     return () => { alive = false; window.pdPhysOnClose = null; if (window.pdPhys) window.pdPhys.close(); };
   }, [location.search]);
@@ -632,7 +632,7 @@ const ChemPage = ({ subj }) => {
     // «ارجع لشرحها بالعضوية» / «شوف تطبيقها بالطبية»: switch page, open the chapter
     window.pdChemGo = (s, ch) => { const c = CHEM_PAGES[s]; if (c && (s.slice(0, 3) !== 'med' || SHOW_MED)) navigate(`${c.path}?ch=${encodeURIComponent(ch || '')}`); };
     const q = new URLSearchParams(location.search);
-    loadChem(subj).then((m) => {
+    afterIntro(loadChem(subj)).then((m) => {
       if (alive && m) m.open({ mol: q.get('mol') || undefined, sec: q.get('sec') || undefined, ch: q.get('ch') || undefined });
       if (subj === 'org2') warmPics('org2', () => window.PD_ORG2_PAST);
       if (subj === 'med2') warmPics('med2', () => window.PD_MED2_PAST);
