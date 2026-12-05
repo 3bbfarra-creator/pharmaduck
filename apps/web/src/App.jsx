@@ -8,6 +8,7 @@ import ScrollToTop from './components/ScrollToTop.jsx';
 import HomePage, { ThemeToggle } from './pages/HomePage.jsx';
 import Header from './components/Header.jsx';
 import { initGlassTabs } from './lib/glassTabs.js';
+import { initExpandOpen } from './lib/expandOpen.js';
 import { LazyMotion, MotionConfig } from 'framer-motion';
 import { isLowPower, subscribeLowPower } from './lib/power.js';
 import { startLeaderboardSync } from './lib/leaderboard.js';
@@ -16,6 +17,7 @@ import Footer from './components/Footer.jsx';
 import { FavoritesPanel, NewFilesPanel } from './components/FileCard.jsx';
 import { LanguageProvider, useLanguage } from './hooks/useLanguage.jsx';
 import { Loader2 } from 'lucide-react';
+import ChallengeLoading, { afterIntro } from './components/ChallengeLoading.jsx';
 import { useOnline } from './lib/utils';
 import { isFresh } from '@/lib/fresh';
 import { lineIcon } from '@/lib/lineIcons';   // emoji -> thin line icons (2026-12-01)   // «جديد» badges: 2 days after `added`
@@ -83,7 +85,7 @@ const ChallengePage = () => {
     let alive = true;
     window.pdToast = (msg) => toast(msg);
     window.pdGameOnClose = () => { if (alive) navigate('/challenges'); };
-    loadChallenge().then((game) => {
+    afterIntro(loadChallenge()).then((game) => {
       if (!alive || !game) return;
       const q = new URLSearchParams(location.search);
       const play = (q.get('play') || '').split('.');
@@ -113,8 +115,7 @@ const ChallengePage = () => {
           </>
         ) : (
           <>
-            <Loader2 className="w-10 h-10 text-primary animate-spin" />
-            <p className="text-muted-foreground">{t('pd.challenge.loading')}</p>
+            <ChallengeLoading kind="pharma" name={t('pd.menu.challenge')} text={t('pd.challenge.loading')} />
           </>
         )}
       </div>
@@ -137,13 +138,15 @@ const AnatomyPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const [failed, setFailed] = useState(false);
+  const anatKind = new URLSearchParams(location.search).get('c') === 'ap2' ? 'ap2' : 'ap1';
+  const anatName = t(anatKind === 'ap2' ? 'pd.anat.name2' : 'pd.anat.name1');
   useEffect(() => {
     let alive = true;
     window.pdAnatOnClose = () => { if (alive) navigate('/challenges'); };
     const q = new URLSearchParams(location.search);
     const c = q.get('c');
     const play = (q.get('play') || '').split('.');
-    loadAnatomy().then((a) => {
+    afterIntro(loadAnatomy()).then((a) => {
       if (alive && a) a.open({ course: c === 'ap1' || c === 'ap2' ? c : undefined, play: play.length === 2 ? play : undefined });
     }).catch(() => { if (alive) setFailed(true); });
     return () => { alive = false; window.pdAnatOnClose = null; if (window.pdAnat) window.pdAnat.close(); };
@@ -162,8 +165,7 @@ const AnatomyPage = () => {
           </>
         ) : (
           <>
-            <Loader2 className="w-10 h-10 text-primary animate-spin" />
-            <p className="text-muted-foreground">{t('pd.anat.loading')}</p>
+            <ChallengeLoading kind={anatKind} name={anatName} text={t('pd.anat.loading')} />
           </>
         )}
       </div>
@@ -196,7 +198,7 @@ const BotanyPage = () => {
     window.pdBotOnClose = () => { if (alive) navigate('/challenges'); };
     const q = new URLSearchParams(location.search);
     const play = (q.get('play') || '').split('.');
-    loadBotany().then((b) => {
+    afterIntro(loadBotany()).then((b) => {
       if (alive && b) b.open({ tab: ['quiz', 'dard'].includes(q.get('tab')) ? q.get('tab') : 'play', play: play.length === 2 ? play : undefined });
     }).catch(() => { if (alive) setFailed(true); });
     return () => { alive = false; window.pdBotOnClose = null; if (window.pdBot) window.pdBot.close(); };
@@ -215,8 +217,7 @@ const BotanyPage = () => {
           </>
         ) : (
           <>
-            <Loader2 className="w-10 h-10 text-primary animate-spin" />
-            <p className="text-muted-foreground">{t('pd.bot.loading')}</p>
+            <ChallengeLoading kind="bot" name={t('pd.bot.name')} text={t('pd.bot.loading')} />
           </>
         )}
       </div>
@@ -248,7 +249,7 @@ const ResearchPage = () => {
     window.pdResOnClose = () => { if (alive) navigate('/challenges'); };
     const q = new URLSearchParams(location.search);
     const play = (q.get('play') || '').split('.');
-    loadResearch().then((r) => {
+    afterIntro(loadResearch()).then((r) => {
       if (alive && r) r.open({ tab: q.get('tab') === 'quiz' ? 'quiz' : 'play', play: play.length === 2 ? play : undefined });
     }).catch(() => { if (alive) setFailed(true); });
     return () => { alive = false; window.pdResOnClose = null; if (window.pdRes) window.pdRes.close(); };
@@ -267,8 +268,7 @@ const ResearchPage = () => {
           </>
         ) : (
           <>
-            <Loader2 className="w-10 h-10 text-primary animate-spin" />
-            <p className="text-muted-foreground">{t('pd.res.loading')}</p>
+            <ChallengeLoading kind="res" name={t('pd.res.name')} text={t('pd.res.loading')} />
           </>
         )}
       </div>
@@ -300,7 +300,7 @@ const MicroPage = () => {
     window.pdMicOnClose = () => { if (alive) navigate('/challenges'); };
     const q = new URLSearchParams(location.search);
     const play = (q.get('play') || '').split('.');
-    loadMicro().then((m) => {
+    afterIntro(loadMicro()).then((m) => {
       if (alive && m) m.open({ tab: q.get('tab') === 'quiz' ? 'quiz' : 'play', play: play.length === 2 ? play : undefined });
     }).catch(() => { if (alive) setFailed(true); });
     return () => { alive = false; window.pdMicOnClose = null; if (window.pdMic) window.pdMic.close(); };
@@ -319,8 +319,7 @@ const MicroPage = () => {
           </>
         ) : (
           <>
-            <Loader2 className="w-10 h-10 text-primary animate-spin" />
-            <p className="text-muted-foreground">{t('pd.mic.loading')}</p>
+            <ChallengeLoading kind="mic" name={t('pd.mic.name')} text={t('pd.mic.loading')} />
           </>
         )}
       </div>
@@ -352,7 +351,7 @@ const PathoPage = () => {
     window.pdPatOnClose = () => { if (alive) navigate('/challenges'); };
     const q = new URLSearchParams(location.search);
     const play = (q.get('play') || '').split('.');
-    loadPatho().then((m) => {
+    afterIntro(loadPatho()).then((m) => {
       if (alive && m) m.open({ tab: q.get('tab') === 'quiz' ? 'quiz' : 'play', play: play.length === 2 ? play : undefined });
     }).catch(() => { if (alive) setFailed(true); });
     return () => { alive = false; window.pdPatOnClose = null; if (window.pdPat) window.pdPat.close(); };
@@ -371,8 +370,7 @@ const PathoPage = () => {
           </>
         ) : (
           <>
-            <Loader2 className="w-10 h-10 text-primary animate-spin" />
-            <p className="text-muted-foreground">{t('pd.pat.loading')}</p>
+            <ChallengeLoading kind="pat" name={t('pd.pat.name')} text={t('pd.pat.loading')} />
           </>
         )}
       </div>
@@ -416,7 +414,7 @@ const CeuticsPage = ({ part }) => {
     const q = new URLSearchParams(location.search);
     const play = (q.get('play') || '').split('.');
     const tab = q.get('tab');
-    loadCeutics(part).then((m) => {
+    afterIntro(loadCeutics(part)).then((m) => {
       if (alive && m) m.open({ tab: tab === 'quiz' || tab === 'lab' ? tab : 'play', play: play.length === 2 ? play : undefined });
     }).catch(() => { if (alive) setFailed(true); });
     return () => { alive = false; window[cfg.hook] = null; if (window[cfg.g]) window[cfg.g].close(); };
@@ -435,8 +433,7 @@ const CeuticsPage = ({ part }) => {
           </>
         ) : (
           <>
-            <Loader2 className="w-10 h-10 text-primary animate-spin" />
-            <p className="text-muted-foreground">{t('pd.ceu.loading')}</p>
+            <ChallengeLoading kind="ceu" name={t('pd.ceu.name')} text={t('pd.ceu.loading')} />
           </>
         )}
       </div>
@@ -471,7 +468,7 @@ const PhysPage = () => {
     window.pdPhysOnClose = () => { if (alive) navigate('/challenges'); };
     const q = new URLSearchParams(location.search);
     const play = (q.get('play') || '').split('.');
-    loadPhys().then((m) => { if (alive && m) m.open({ tab: q.get('tab') || '', play: play.length === 2 ? play : undefined, lesson: q.get('lesson') || '' }); })
+    afterIntro(loadPhys()).then((m) => { if (alive && m) m.open({ tab: q.get('tab') || '', play: play.length === 2 ? play : undefined, lesson: q.get('lesson') || '' }); })
       .catch(() => { if (alive) setFailed(true); });
     return () => { alive = false; window.pdPhysOnClose = null; if (window.pdPhys) window.pdPhys.close(); };
   }, [location.search]);
@@ -489,8 +486,7 @@ const PhysPage = () => {
           </>
         ) : (
           <>
-            <Loader2 className="w-10 h-10 text-primary animate-spin" />
-            <p className="text-muted-foreground">{t('pd.phys.loading')}</p>
+            <ChallengeLoading kind="phys" name={t('pd.phys.name')} text={t('pd.phys.loading')} />
           </>
         )}
       </div>
@@ -572,7 +568,7 @@ const ChemPage = ({ subj }) => {
     // «ارجع لشرحها بالعضوية» / «شوف تطبيقها بالطبية»: switch page, open the chapter
     window.pdChemGo = (s, ch) => { const c = CHEM_PAGES[s]; if (c && (s.slice(0, 3) !== 'med' || SHOW_MED)) navigate(`${c.path}?ch=${encodeURIComponent(ch || '')}`); };
     const q = new URLSearchParams(location.search);
-    loadChem(subj).then((m) => {
+    afterIntro(loadChem(subj)).then((m) => {
       if (alive && m) m.open({ mol: q.get('mol') || undefined, sec: q.get('sec') || undefined, ch: q.get('ch') || undefined });
       if (subj === 'org2') warmPics('org2', () => window.PD_ORG2_PAST);
       if (subj === 'med2') warmPics('med2', () => window.PD_MED2_PAST);
@@ -597,8 +593,7 @@ const ChemPage = ({ subj }) => {
           </>
         ) : (
           <>
-            <Loader2 className="w-10 h-10 text-primary animate-spin" />
-            <p className="text-muted-foreground">{t(cfg.tk + '.loading')}</p>
+            <ChallengeLoading kind={subj.startsWith('med') ? 'med' : 'org'} name={t(cfg.tk + '.title')} text={t(cfg.tk + '.loading')} />
           </>
         )}
       </div>
@@ -697,12 +692,16 @@ const loadMini = (id) => {
 };
 const MiniGamePage = ({ id }) => {
   const navigate = useNavigate();
+  const { language } = useLanguage();
   const [failed, setFailed] = useState(null);
+  const [opened, setOpened] = useState(false);
   useEffect(() => {
     let alive = true;
     // game-only mode (src/lib/power.js): while the game is open everything behind it stops and the page under it is hidden
-    loadMini(id).then((g) => {
+    // the swords intro (challengeIntro.js) plays first, the same as the challenges
+    afterIntro(loadMini(id)).then((g) => {
       if (!alive || !g) return;
+      setOpened(true);
       g.open({ onClose: () => navigate('/games') });
       window.pdPause = true; document.body.classList.add('pdm-lock');
     }).catch((e) => { if (alive) setFailed((e && e.message) || 'خطأ'); });
@@ -719,7 +718,10 @@ const MiniGamePage = ({ id }) => {
           <p style={{ marginTop: 10, fontSize: 12, opacity: 0.75, direction: 'ltr', wordBreak: 'break-word' }}>{id}: {failed}</p>
           <button type="button" onClick={() => window.location.reload()} style={{ marginTop: 12, padding: '8px 18px', borderRadius: 12, border: '1px solid rgba(110,231,183,.35)', background: 'rgba(52,211,153,.14)', color: 'inherit', cursor: 'pointer' }}>جرّب كمان مرة</button>
         </div>
-      ) : <Loader2 className="w-10 h-10 text-primary animate-spin" />}
+      ) : opened ? null : (() => {
+        const g = GAMES.find((x) => x.k === id) || {};
+        return <ChallengeLoading kind={id} name={(language === 'en' ? g.titleEn : g.title) || ''} icon={g.icon} />;
+      })()}
     </div>
   );
 };
@@ -754,7 +756,7 @@ const GamesPage = () => {
         <p className="pd-sub fd" style={{ animationDelay: '.35s' }}>{en ? 'Quick pharmacy games, a few minutes a day.' : 'ألعاب صيدلة سريعة، كم دقيقة باليوم.'}</p>
         <div className="pd-hub-grid">
           {GAMES.map((g, i) => (
-            <article key={g.k} className="pd-hub-card cd" style={{ animationDelay: `${0.45 + i * 0.1}s`, borderColor: HUB_LOOK.bd, background: HUB_LOOK.bg }}>
+            <article key={g.k} className="pd-hub-card cd" data-kind={g.k} data-name={en ? g.titleEn : g.title} data-icon={g.icon} style={{ animationDelay: `${0.45 + i * 0.1}s`, borderColor: HUB_LOOK.bd, background: HUB_LOOK.bg }}>
               <div className="pd-hub-top">
                 <div className="pd-hub-tx">
                   <b>{en ? g.titleEn : g.title}{isFresh(g.added) && <span className="pd-hub-new">{t('pd.new')}</span>}</b>
@@ -899,7 +901,7 @@ const ChallengesPage = () => {
     const L = HUB_LOOK;   // was LOOK[it.k], a colour per challenge
     const pct = pctOf(it);
     return (
-      <article key={it.k} className="pd-hub-card cd" style={{ animationDelay: `${0.05 + i * 0.1}s`, borderColor: L.bd, background: L.bg }}>
+      <article key={it.k} className="pd-hub-card cd" data-kind={it.k} data-name={it.title} data-icon={it.icon} style={{ animationDelay: `${0.05 + i * 0.1}s`, borderColor: L.bd, background: L.bg }}>
         <div className="pd-hub-top">
           {!it.noRing && ring(pct, 64)}
           <div className="pd-hub-tx">
@@ -1256,7 +1258,7 @@ class ChunkGate extends React.Component {
 /* The side-rail lane (body.pd-rail-on) must follow the route, not only the first page load:
    going Home -> /mega-duck by link kept the lane, which left a blank strip beside the game hub. */
 function RailLane() {
-  useEffect(() => { initGlassTabs(); }, []);
+  useEffect(() => { initGlassTabs(); initExpandOpen(); }, []);
   const { pathname } = useLocation();
   useEffect(() => {
     document.body.classList.toggle('pd-rail-on', !pathname.startsWith('/mega-duck'));
