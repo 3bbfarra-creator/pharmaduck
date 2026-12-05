@@ -1,0 +1,138 @@
+# Builds the website and puts the ready files on the `deploy` branch,
+# here on GitHub and (if GITLAB_REPO is set) on GitLab.
+# Hostinger (Website dashboard -> Advanced -> Git) pulls the `deploy` branch into public_html.
+name: Build and deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - uses: oven-sh/setup-bun@v2
+
+      - name: Install
+        run: bun install --frozen-lockfile
+
+      # npm, not bun: the web build script uses `--prefix`, which bun ignores.
+      - name: Build
+        run: npm run build --prefix apps/web
+        env:
+          NODE_ENV: production
+          VITE_GOOGLE_SHEET_ID: ${{ secrets.VITE_GOOGLE_SHEET_ID }}
+          VITE_GOOGLE_API_KEY: ${{ secrets.VITE_GOOGLE_API_KEY }}
+          # Address of the Cloudflare Worker for short transfer codes (workers/transfer)
+          VITE_TRANSFER_URL: ${{ vars.VITE_TRANSFER_URL }}
+
+      - name: Check the build
+        run: |
+          test -f dist/apps/web/index.html
+          test -f dist/apps/web/.htaccess
+          test -f dist/apps/web/sw.js
+          test ! -e dist/apps/web/recovery-checkpoint.html
+
+      - name: Publish to the deploy branch
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_branch: deploy
+          publish_dir: dist/apps/web
+          force_orphan: true
+          enable_jekyll: true
+          commit_message: "deploy: ${{ github.sha }}"
+
+      # Hostinger blocks GitHub for client-managed accounts, but GitLab works.
+      # Needs: variable GITLAB_REPO (e.g. muhammad/pharmaduck-site) and secret GITLAB_TOKEN
+      # (GitLab personal access token with write_repository).
+      - name: Send to GitLab
+        if: ${{ vars.GITLAB_REPO != '' }}
+        env:
+          GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
+          GITLAB_REPO: ${{ vars.GITLAB_REPO }}
+        run: |
+          cd dist/apps/web
+          git init -q -b deploy
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A
+          git commit -q -m "deploy: ${GITHUB_SHA}"
+          git push -q -f "https://oauth2:${GITLAB_TOKEN}@gitlab.com/${GITLAB_REPO}.git" deploy
+
+      # Upload straight to Hostinger by FTP (used when Hostinger's Git page is locked).
+      # Needs: variables FTP_SERVER, FTP_USERNAME (from hPanel -> Files -> FTP Accounts)
+      # and secret FTP_PASSWORD. Optional variable FTP_DIR (default ./ = the FTP account's own folder).
+      - name: Upload to Hostinger by FTP
+        if: ${{ vars.FTP_SERVER != '' }}
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ vars.FTP_SERVER }}
+          username: ${{ vars.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ${{ vars.FTP_PROTOCOL || 'ftps' }}
+          local-dir: dist/apps/web/
+          server-dir: ${{ vars.FTP_DIR || './' }}
+          # The upload record. New name = the next run uploads everything fresh.
+          state-name: .pd-deploy-state.json
+          exclude: |
+            **/.git*
+            **/.git*/**
+
+  # Cloudflare Worker (workers/transfer: short transfer codes + leaderboard, 2026-11-26).
+  # Runs only when the repository has the secret CLOUDFLARE_API_TOKEN (and CLOUDFLARE_ACCOUNT_ID); otherwise it is
+  # skipped and the worker is deployed by hand: cd workers/transfer && npx wrangler deploy.
+  # schema.sql only uses CREATE ... IF NOT EXISTS, so running it on every deploy is safe.
+  worker:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        if: env.CLOUDFLARE_API_TOKEN != ''
+      - uses: actions/setup-node@v4
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        with:
+          node-version-file: .nvmrc
+      - name: Tips for the worker
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        run: node scripts/push-tip.mjs --module > workers/transfer/src/tips.js
+      - name: Create tables (D1)
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        working-directory: workers/transfer
+        run: npx --yes wrangler@4 d1 execute pharmaduck-transfer --remote --file=schema.sql
+      - name: Deploy worker
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        working-directory: workers/transfer
+        run: npx --yes wrangler@4 deploy
+      # Notifications (2026-11-28): copies the GitHub secrets VAPID_PRIVATE_KEY and PUSH_ADMIN_TOKEN onto the worker.
+      # Skipped while they are not set; the site then hides nothing, the worker just answers /push/send with "keys".
+      - name: Notification secrets
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        working-directory: workers/transfer
+        env:
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          PUSH_ADMIN_TOKEN: ${{ secrets.PUSH_ADMIN_TOKEN }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}   # accounts' emails (2026-11-29); optional
+        run: |
+          if [ -n "$VAPID_PRIVATE_KEY" ]; then printf %s "$VAPID_PRIVATE_KEY" | npx --yes wrangler@4 secret put VAPID_PRIVATE_KEY; fi
+          if [ -n "$PUSH_ADMIN_TOKEN" ]; then printf %s "$PUSH_ADMIN_TOKEN" | npx --yes wrangler@4 secret put PUSH_ADMIN_TOKEN; fi
+          if [ -n "$RESEND_API_KEY" ]; then printf %s "$RESEND_API_KEY" | npx --yes wrangler@4 secret put RESEND_API_KEY; fi
+      - name: No Cloudflare token
+        if: env.CLOUDFLARE_API_TOKEN == ''
+        run: echo "CLOUDFLARE_API_TOKEN is not set, worker not deployed (see workers/transfer/README.md)"

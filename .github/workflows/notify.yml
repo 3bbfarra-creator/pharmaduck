@@ -1,0 +1,122 @@
+# Sends one notification to every student who tapped «🔔 فعّل الإشعارات» (2026-11-28).
+# Three ways it sends:
+#   0. (Until 2026-11-30.) The twice-a-day tip is now sent by the worker itself, on time (workers/transfer/src/push.js
+#      pushCron); the schedule here ran up to 1.5 hours late. Before that it was sent from here by itself twice a day: a pharmacy tip from scripts/push-tip.mjs, rotating through the site's
+#      checked data (interaction pairs, CYP guide, pregnancy guide). Times are UTC: 08:30 and 16:30 = 10:30 and 18:30
+#      in Palestine in winter (an hour later in summer, when Palestine is UTC+3). Owner's choice (2026-11-29): from
+#      10:30 in the morning, no night tip. GitHub may start scheduled runs a few minutes late. Each run falls in its own
+#      12-hour slot of scripts/push-tip.mjs (00-12 / 12-24 UTC), so every run sends the next tip.
+#   1. GitHub → Actions → "Send notification" → Run workflow (title, text, page).
+#   2. A push to main whose last commit message has these lines (Claude adds them when Abdulrahman says "notify"):
+#        Notify-Title: 🧬 جديد: دليل CYP
+#        Notify-Body: افتح لعبة تداخل ولا آمن؟
+#        Notify-Url: /interaction-or-safe
+#        Notify-Tag: pd-tip   (optional; default pd-news)
+#      A push without a Notify-Title line sends nothing.
+# It first waits for "Build and deploy" to finish, so the notification opens the new version.
+# Needs: variable VITE_TRANSFER_URL (already used by deploy.yml) and secret PUSH_ADMIN_TOKEN (the same value the worker has).
+name: Send notification
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      title:
+        description: "Title (short), e.g. 🧬 جديد: دليل CYP"
+        required: true
+      body:
+        description: "Text under the title"
+        required: false
+        default: ""
+      url:
+        description: "Page it opens, starting with / (e.g. /interaction-or-safe)"
+        required: false
+        default: "/"
+      wait_for_deploy:
+        description: "Wait for a running deploy to finish first"
+        type: boolean
+        default: true
+
+permissions:
+  actions: read
+  contents: read   # the 8-hour tip checks out the (private) repo; without this the scheduled runs failed with "Repository not found"
+
+concurrency:
+  group: notify
+  cancel-in-progress: false
+
+jobs:
+  send:
+    # a push only sends when its commit message asks for it
+    if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, 'Notify-Title:') }}
+    runs-on: ubuntu-latest
+    steps:
+      # the 8-hour tip is built from the data in the repository
+      - uses: actions/checkout@v4
+        if: ${{ github.event_name == 'schedule' }}
+      - name: Read the message
+        id: msg
+        env:
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
+          IN_TITLE: ${{ inputs.title }}
+          IN_BODY: ${{ inputs.body }}
+          IN_URL: ${{ inputs.url }}
+        run: |
+          tag=pd-news
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            tip=$(node scripts/push-tip.mjs)
+            title=$(echo "$tip" | jq -r .title); body=$(echo "$tip" | jq -r .body); url=$(echo "$tip" | jq -r .url); tag=$(echo "$tip" | jq -r .tag)
+          elif [ "${{ github.event_name }}" = "push" ]; then
+            line() { printf '%s\n' "$COMMIT_MSG" | sed -n "s/^$1:[[:space:]]*//p" | head -1; }
+            title=$(line Notify-Title); body=$(line Notify-Body); url=$(line Notify-Url)
+            t2=$(line Notify-Tag); [ -n "$t2" ] && tag=$t2   # e.g. pd-tip, so a test tip doesn't replace the news in the notification bar
+          else
+            title=$IN_TITLE; body=$IN_BODY; url=$IN_URL
+          fi
+          [ -n "$title" ] || { echo "::error::No title."; exit 1; }
+          { echo "title<<PD_EOF"; echo "$title"; echo "PD_EOF"
+            echo "body<<PD_EOF"; echo "$body"; echo "PD_EOF"
+            echo "url<<PD_EOF"; echo "${url:-/}"; echo "PD_EOF"
+            echo "tag=$tag"; } >> "$GITHUB_OUTPUT"
+
+      - name: Wait for the deploy
+        if: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.wait_for_deploy) }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          sleep 30   # a push starts the deploy at the same moment; give it time to show up in the list
+          for i in $(seq 1 60); do
+            busy=$(gh run list --workflow deploy.yml --limit 5 --json status --jq '[.[] | select(.status != "completed")] | length')
+            [ "$busy" = "0" ] && { echo "No deploy running."; exit 0; }
+            echo "Deploy still running, checking again in 20 s…"; sleep 20
+          done
+          echo "Deploy took more than 20 minutes; sending anyway."
+
+      - name: Send
+        env:
+          URL_BASE: ${{ vars.VITE_TRANSFER_URL }}
+          TOKEN: ${{ secrets.PUSH_ADMIN_TOKEN }}
+          TITLE: ${{ steps.msg.outputs.title }}
+          BODY: ${{ steps.msg.outputs.body }}
+          PAGE: ${{ steps.msg.outputs.url }}
+          TAG: ${{ steps.msg.outputs.tag }}
+        run: |
+          [ -n "$URL_BASE" ] || { echo "::error::Variable VITE_TRANSFER_URL is not set."; exit 1; }
+          [ -n "$TOKEN" ] || { echo "::error::Secret PUSH_ADMIN_TOKEN is not set."; exit 1; }
+          after=""; id=""; sent=0; gone=0; failed=0; total=""
+          # the worker sends 40 at a time and says where to continue
+          while :; do
+            payload=$(jq -n --arg t "$TITLE" --arg b "$BODY" --arg u "$PAGE" --arg a "$after" --arg i "$id" --arg g "$TAG" '{title:$t, body:$b, url:$u, after:$a, id:$i, tag:$g}')
+            res=$(curl -sS --fail-with-body -X POST "${URL_BASE%/}/push/send" \
+              -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d "$payload") \
+              || { echo "::error::Worker said: $res"; exit 1; }
+            [ -z "$total" ] && total=$(echo "$res" | jq -r '.total') && id=$(echo "$res" | jq -r '.id')
+            sent=$((sent + $(echo "$res" | jq '.sent'))); gone=$((gone + $(echo "$res" | jq '.gone'))); failed=$((failed + $(echo "$res" | jq '.failed')))
+            after=$(echo "$res" | jq -r '.next // empty')
+            [ -z "$after" ] && break
+          done
+          echo "Subscribers: $total · delivered: $sent · turned off (removed): $gone · failed: $failed"
+          echo "### 🔔 Sent: $TITLE" >> "$GITHUB_STEP_SUMMARY"
+          echo "Subscribers $total · delivered $sent · removed $gone · failed $failed" >> "$GITHUB_STEP_SUMMARY"

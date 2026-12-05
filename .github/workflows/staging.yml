@@ -1,0 +1,126 @@
+# The test site (2026-11-30, owner's request): every change goes here first; pharmaduck.com changes only when the owner
+# says «انشر» (then main is moved to the tested commit and deploy.yml publishes it).
+#   Site:   https://pharmaduck-test.<workers subdomain>.workers.dev   (static files on Cloudflare, not indexed by Google)
+#   Server: its own worker «pharmaduck-transfer-test» with its own database «pharmaduck-test», so test accounts,
+#           leaderboard rows and notifications never touch the real ones.
+# Runs on every push to the `staging` branch. Needs the same CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID as deploy.yml.
+name: Test site
+
+on:
+  push:
+    branches: [staging]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: staging
+  cancel-in-progress: true
+
+jobs:
+  test-site:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - uses: oven-sh/setup-bun@v2
+
+      # test.pharmaduck.com (2026-11-30): a Cloudflare Pages project, because a Pages address can be pointed to from
+      # Hostinger's DNS with one CNAME (test → <project>.pages.dev). If the token can't manage Pages, the test site
+      # still goes out on workers.dev below.
+      - name: Test site project (Cloudflare Pages) and test.pharmaduck.com
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          API="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects"
+          H="Authorization: Bearer $CLOUDFLARE_API_TOKEN"
+          r=$(curl -s -H "$H" "$API/pharmaduck-test")
+          if [ "$(echo "$r" | jq -r .success)" != true ]; then
+            curl -s -H "$H" -H 'Content-Type: application/json' -X POST "$API" -d '{"name":"pharmaduck-test","production_branch":"staging"}' | jq -c '{success, errors}'
+            r=$(curl -s -H "$H" "$API/pharmaduck-test")
+          fi
+          sub=$(echo "$r" | jq -r '.result.subdomain // empty')
+          [ -n "$sub" ] || { echo "::warning::No Pages project (token needs Cloudflare Pages: Edit): $(echo "$r" | jq -c .errors)"; exit 1; }
+          d=$(curl -s -H "$H" "$API/pharmaduck-test/domains/test.pharmaduck.com")
+          if [ "$(echo "$d" | jq -r .success)" != true ]; then
+            curl -s -H "$H" -H 'Content-Type: application/json' -X POST "$API/pharmaduck-test/domains" -d '{"name":"test.pharmaduck.com"}' | jq -c '{success, errors}'
+            d=$(curl -s -H "$H" "$API/pharmaduck-test/domains/test.pharmaduck.com")
+          fi
+          echo "test.pharmaduck.com: $(echo "$d" | jq -c '.result | {status, validation_data, verification_data}')"
+          echo "PAGES_SUB=$sub" >> "$GITHUB_ENV"
+          echo "### DNS at Hostinger: CNAME  test → $sub" >> "$GITHUB_STEP_SUMMARY"
+          echo "test.pharmaduck.com: $(echo "$d" | jq -r '.result.status')" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Tips for the worker
+        run: node scripts/push-tip.mjs --module > workers/transfer/src/tips.js
+
+      - name: Test server (own database)
+        working-directory: workers/transfer
+        env:
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          PUSH_ADMIN_TOKEN: ${{ secrets.PUSH_ADMIN_TOKEN }}
+        run: |
+          set -eo pipefail
+          W="npx --yes wrangler@4"
+          dbid() { $W d1 list --json | jq -r '.[] | select(.name=="pharmaduck-test") | .uuid' | head -1; }
+          id=$(dbid)
+          if [ -z "$id" ]; then $W d1 create pharmaduck-test; id=$(dbid); fi
+          [ -n "$id" ] || { echo "::error::Could not find or create the D1 database pharmaduck-test"; exit 1; }
+          sed -e 's/^name = "pharmaduck-transfer"/name = "pharmaduck-transfer-test"/' \
+              -e 's/database_name = "pharmaduck-transfer"/database_name = "pharmaduck-test"/' \
+              -e "s/^database_id = .*/database_id = \"$id\"/" -e 's/^crons = .*/crons = []/' wrangler.toml > wrangler.test.toml
+          $W d1 execute pharmaduck-test --remote --file=schema.sql -c wrangler.test.toml
+          # first deploy tells the workers.dev address; the site's address follows from it
+          out=$($W deploy -c wrangler.test.toml 2>&1); echo "$out"
+          url=$(echo "$out" | grep -oE 'https://pharmaduck-transfer-test\.[a-z0-9-]+\.workers\.dev' | head -1)
+          [ -n "$url" ] || { echo "::error::No workers.dev address in the deploy output"; exit 1; }
+          sub=${url#https://pharmaduck-transfer-test.}
+          site="https://pharmaduck-test.$sub"
+          origins="$site,https://test.pharmaduck.com"; [ -n "$PAGES_SUB" ] && origins="$origins,https://$PAGES_SUB"
+          $W deploy -c wrangler.test.toml --var "ALLOWED_ORIGINS:$origins"
+          if [ -n "$RESEND_API_KEY" ]; then printf %s "$RESEND_API_KEY" | $W secret put RESEND_API_KEY -c wrangler.test.toml; fi
+          if [ -n "$VAPID_PRIVATE_KEY" ]; then printf %s "$VAPID_PRIVATE_KEY" | $W secret put VAPID_PRIVATE_KEY -c wrangler.test.toml; fi
+          if [ -n "$PUSH_ADMIN_TOKEN" ]; then printf %s "$PUSH_ADMIN_TOKEN" | $W secret put PUSH_ADMIN_TOKEN -c wrangler.test.toml; fi
+          echo "WORKER_URL=$url" >> "$GITHUB_ENV"
+          echo "SITE_URL=$site" >> "$GITHUB_ENV"
+
+      - name: Install
+        run: bun install --frozen-lockfile
+
+      - name: Build
+        run: npm run build --prefix apps/web
+        env:
+          NODE_ENV: production
+          VITE_GOOGLE_SHEET_ID: ${{ secrets.VITE_GOOGLE_SHEET_ID }}
+          VITE_GOOGLE_API_KEY: ${{ secrets.VITE_GOOGLE_API_KEY }}
+          VITE_TRANSFER_URL: ${{ env.WORKER_URL }}
+          VITE_TEST_SITE: '1'   # the «نسخة تجريبية» tag, and «حسابي» for everyone
+
+      - name: Publish the test site
+        run: |
+          set -eo pipefail
+          rm -f dist/apps/web/.htaccess
+          printf '/*\n  X-Robots-Tag: noindex, nofollow\n' > dist/apps/web/_headers
+          cat > wrangler.site.toml <<'TOML'
+          name = "pharmaduck-test"
+          compatibility_date = "2026-11-01"
+          [assets]
+          directory = "dist/apps/web"
+          not_found_handling = "single-page-application"
+          TOML
+          npx --yes wrangler@4 deploy -c wrangler.site.toml
+          if [ -n "$PAGES_SUB" ]; then
+            npx --yes wrangler@4 pages deploy dist/apps/web --project-name pharmaduck-test --branch staging --commit-dirty=true
+            echo "### Test site: https://test.pharmaduck.com (also https://$PAGES_SUB)" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "### Test site: $SITE_URL" >> "$GITHUB_STEP_SUMMARY"
+          echo "Commit: ${GITHUB_SHA::7}" >> "$GITHUB_STEP_SUMMARY"

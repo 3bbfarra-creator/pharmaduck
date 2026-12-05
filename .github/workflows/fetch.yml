@@ -1,0 +1,47 @@
+# Temporary (2026-12-05): copies the «كيمياء حيوية (2)» slides and exams from the site's Drive index into this branch,
+# so a Claude session that cannot reach Google Drive can read them. The branch is deleted afterwards.
+name: Fetch biochem2 files
+on:
+  push:
+    branches: ['fetch/biochem2']
+permissions:
+  contents: write
+jobs:
+  fetch:
+    if: "!contains(github.event.head_commit.message, '[files]')"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download
+        run: |
+          pip install -q gdown
+          curl -sL 'https://script.google.com/macros/s/AKfycbwM2rGOnKWiSaNB6YKO2QM6aNzYcY9hguXFv1tQqSrlyhz2tXBnN5PNHV0PVbUwTNZ2/exec' -o index.json
+          python3 - <<'PY'
+          import json, os, re, subprocess
+          rows = json.load(open('index.json', encoding='utf-8'))
+          out = []
+          for r in rows:
+              vals = [str(v) for v in r.values()]
+              path = next((v for v in vals if '/كيمياء حيوية (2)/' in v), None)
+              url = next((v for v in vals if v.startswith('https://drive.google.com/uc?export=download&id=')), None)
+              if not path or not url: continue
+              parts = path.split('/')
+              cat = parts[-2]
+              if cat not in ('سلايدات', 'اختبارات'): continue
+              fid = url.split('id=')[1]
+              d = 'files/' + ('slides' if cat == 'سلايدات' else 'exams')
+              os.makedirs(d, exist_ok=True)
+              name = re.sub(r'[\\/:*?"<>|]', '_', parts[-1])
+              if not name.lower().endswith('.pdf'): name += '.pdf'
+              dest = os.path.join(d, name)
+              subprocess.run(['gdown', '-q', '--id', fid, '-O', dest], check=False)
+              out.append({'cat': cat, 'name': parts[-1], 'id': fid, 'ok': os.path.exists(dest), 'bytes': os.path.getsize(dest) if os.path.exists(dest) else 0})
+          json.dump(out, open('files/manifest.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+          print(json.dumps(out, ensure_ascii=False, indent=1))
+          PY
+      - name: Commit
+        run: |
+          git config user.name 'fetch-bot'; git config user.email 'fetch-bot@users.noreply.github.com'
+          git add files
+          git commit -m 'biochem2 files [files]'
+          git push
