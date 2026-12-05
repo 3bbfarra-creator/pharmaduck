@@ -18,6 +18,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 SCRIPTS = os.path.join(ROOT, 'tools', 'podcast', 'scripts')
 OUT = os.path.join(ROOT, 'apps', 'web', 'public', 'audio')
 INDEX = os.path.join(OUT, 'pods.json')
+SAY = {k: v for k, v in json.load(open(os.path.join(ROOT, 'tools', 'podcast', 'say.json'), encoding='utf-8')).items() if k != '_'}
+PAR = 6            # lines asked for at the same time (was one by one: 10 minutes for the pilot)
 
 # voice pairs: [host, student]; the label is what the student sees on the player
 VOICES = {
@@ -27,8 +29,20 @@ VOICES = {
     'ml': ['en-US-AvaMultilingualNeural', 'en-US-AndrewMultilingualNeural', 'متعدد اللغات'],
 }
 DEFAULT = 'jo'
-GAP_MS = 380        # silence between turns
+GAP_MS = 450        # silence between turns
 RATE = '+4%'        # a touch quicker than the default reading speed
+
+
+def spoken(text, voice):
+    """The Arabic voices read English letter-mixed terms badly, so they get the forms in say.json (whole words only)."""
+    if not voice.startswith('ar-'):
+        return text
+    import re
+    for k in sorted(SAY, key=len, reverse=True):
+        # a word edge: not next to a letter (Arabic punctuation such as \u00AB\u060C\u00BB is fine)
+        text = re.sub(r'(?<![A-Za-z0-9\u0621-\u0652])' + re.escape(k) + r'(?![A-Za-z0-9\u0621-\u0652])', SAY[k], text)
+    # «الـ أَغونِسْت» → «الأَغونِسْت»: the article joins the word again, so it isn't read as a separate «al»
+    return re.sub(r'الـ\s+', 'ال', text)
 
 
 def h(obj):
@@ -64,10 +78,16 @@ async def episode(sc, vk, dest):
     with tempfile.TemporaryDirectory() as tmp:
         gap = os.path.join(tmp, 'gap.mp3')
         run('ffmpeg', '-y', '-f', 'lavfi', '-i', f'anullsrc=r=24000:cl=mono', '-t', str(GAP_MS / 1000), '-c:a', 'libmp3lame', '-b:a', '48k', gap)
-        parts = []
-        for i, (who, text) in enumerate(sc['lines']):
+        sem = asyncio.Semaphore(PAR)
+        async def one(i, who, text):
             p = os.path.join(tmp, f'{i:03d}.mp3')
-            await say(text, host if who == 'a' else student, p)
+            v = host if who == 'a' else student
+            async with sem:
+                await say(spoken(text, v), v, p)
+            return p
+        files = await asyncio.gather(*(one(i, w, t) for i, (w, t) in enumerate(sc['lines'])))
+        parts = []
+        for p in files:
             parts += [p, gap]
         lst = os.path.join(tmp, 'list.txt')
         with open(lst, 'w') as f:
@@ -78,6 +98,7 @@ async def episode(sc, vk, dest):
 
 
 async def main():
+    only = os.environ.get('ONLY_VOICES', '').split(',') if os.environ.get('ONLY_VOICES') else None
     os.makedirs(OUT, exist_ok=True)
     index = json.load(open(INDEX, encoding='utf-8')) if os.path.exists(INDEX) else {}
     seen, made, failed = set(), [], []
@@ -85,8 +106,8 @@ async def main():
         if not name.endswith('.json'):
             continue
         sc = json.load(open(os.path.join(SCRIPTS, name), encoding='utf-8'))
-        keys = list(VOICES) if sc.get('pilot') else [DEFAULT]
-        sig = h([sc['lines'], {k: VOICES[k] for k in keys}, GAP_MS, RATE])
+        keys = [k for k in (list(VOICES) if sc.get('pilot') else [DEFAULT]) if not only or k in only]
+        sig = h([sc['lines'], {k: VOICES[k] for k in keys}, GAP_MS, RATE, SAY])
         seen.add(sc['key'])
         old = index.get(sc['key'])
         if old and old.get('h') == sig and all(os.path.exists(os.path.join(OUT, os.path.basename(u))) for u in old['v'].values()):
