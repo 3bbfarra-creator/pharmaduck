@@ -8,7 +8,7 @@ import { Check, ArrowLeft, Download, Copy, ChevronLeft } from 'lucide-react';
 import { REVIEW_TYPES, FRAMEWORKS, METHODS, methodOf, parseTitle, isExp } from '@/lib/reviewGuide/types.js';
 import { prismaMath, teamOf } from '@/lib/reviewGuide/checks.js';
 import { sections, SYNTHESIS } from '@/lib/reviewGuide/writing.js';
-import { downloadDocx } from '@/lib/reviewGuide/docx.js';
+import { downloadDocx } from '@/lib/reviewGuide/lazy.js';
 import { projectFile } from './stepsC.jsx';
 import { conceptsFor } from './stepsB.jsx';
 import { buildSearch } from '@/lib/reviewGuide/search.js';

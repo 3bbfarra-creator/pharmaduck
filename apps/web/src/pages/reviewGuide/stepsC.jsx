@@ -7,8 +7,8 @@ import { EXTRACT, extractionCsv, SYNTHESIS, methodsDraft, defenseQuestions, writ
 import { prismaMath, teamTip, teamOf } from '@/lib/reviewGuide/checks.js';
 import { buildSearch, DATABASES } from '@/lib/reviewGuide/search.js';
 import { downloadText } from '@/lib/reviewGuide/prisma.js';
-import { downloadDocx } from '@/lib/reviewGuide/docx.js';
-import { precheckFile } from '@/lib/reviewGuide/precheck.js';
+import { downloadDocx } from '@/lib/reviewGuide/lazy.js';
+import { precheckFile } from '@/lib/reviewGuide/lazy.js';
 import { conceptsFor, Fold } from './stepsB.jsx';
 import { Feedback, Explain, Unsure, CopyBox, Parts, Part } from './ui.jsx';
 

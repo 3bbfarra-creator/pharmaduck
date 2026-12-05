@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Helmet } from 'react-helmet';
 import { GraduationCap, ArrowLeft, ArrowRight, RotateCcw, CircleHelp, X, Send, FileText, Download, MoreHorizontal, Check, Copy, Loader2, FileCheck } from 'lucide-react';
@@ -6,14 +6,15 @@ import { ThemeToggle } from './HomePage.jsx';
 import { REVIEW_TYPES, FRAMEWORKS, methodOf, isExp } from '@/lib/reviewGuide/types.js';
 import { prismaMath } from '@/lib/reviewGuide/checks.js';
 import { SYNTHESIS, sections } from '@/lib/reviewGuide/writing.js';
-import { helperCtx, startersFor, answerOf, askHelper, screenIds, supervisorMsg, canSend, sendQuestion } from '@/lib/reviewGuide/helper.js';
 import { TOOLS } from '@/lib/reviewGuide/appraisal.js';
 import { StepProject, StepQuestion, StepCriteria } from './reviewGuide/stepsA.jsx';
 import { StepSearch, StepScreen } from './reviewGuide/stepsB.jsx';
 import { StepAppraise, StepSynth, StepWrite, projectFile, PrecheckBox } from './reviewGuide/stepsC.jsx';
 import { MapView, FileView, STAGES } from './reviewGuide/home.jsx';
-import { downloadDocx } from '@/lib/reviewGuide/docx.js';
+import { downloadDocx, warmDocx } from '@/lib/reviewGuide/lazy.js';
 import { PartCtx } from './reviewGuide/ui.jsx';
+// «عندك سؤال؟» with its 80 questions loads only when it is opened (2026-12-05)
+const Helper = React.lazy(() => import('./reviewGuide/helperPanel.jsx'));
 
 /* «مساعد مشروع التخرج» (2026-12-03, owner's request): graduation projects here are reviews (systematic, scoping and
    the like), so this walks a student through one, step by step, even one who does not know where to start. Each step:
@@ -46,6 +47,7 @@ function load() {
 }
 
 export default function ReviewGuidePage() {
+  useEffect(() => { warmDocx(); }, []);
   const [st, setSt] = useState(load);
   const [ask, setAsk] = useState(false);
   const [reset, setReset] = useState(false);
@@ -177,69 +179,9 @@ export default function ReviewGuidePage() {
       </div>
 
       {/* «عندك سؤال؟» floats over the page (portal to <body>, so the page's layout does not clip it) */}
-      {ask && createPortal(<div className="pd rg rg-portal" dir="rtl"><Helper st={st} step={view === 'step' ? S.id : view === 'check' ? 'write' : 'map'} stepTitle={view === 'step' ? S.t : view === 'file' ? 'ملف المشروع' : view === 'check' ? 'فحص قبل التسليم' : 'الخريطة'}
-        partTitle={view === 'step' ? titles[part] : view === 'check' ? 'فحص قبل التسليم' : ''} onGo={goTo} onClose={() => setAsk(false)} /></div>, document.body)}
+      {ask && createPortal(<div className="pd rg rg-portal" dir="rtl"><Suspense fallback={<div className="rg-helper"><Loader2 size={18} className="rg-spin" aria-hidden="true" /></div>}><Helper st={st} step={view === 'step' ? S.id : view === 'check' ? 'write' : 'map'} stepTitle={view === 'step' ? S.t : view === 'file' ? 'ملف المشروع' : view === 'check' ? 'فحص قبل التسليم' : 'الخريطة'}
+        partTitle={view === 'step' ? titles[part] : view === 'check' ? 'فحص قبل التسليم' : ''} onGo={goTo} onClose={() => setAsk(false)} /></Suspense></div>, document.body)}
     </section>
-  );
-}
-
-/* «عندك سؤال؟» (2026-12-05): opens with the questions about the screen the student is on; an answer can open the place
-   where the thing is done («ودّيني»); and when nothing fits, the question can be sent (no name) or copied as a message
-   for the supervisor. Questions, answers and matching: lib/reviewGuide/helper.js. */
-function Helper({ st, step, stepTitle, partTitle, onGo, onClose }) {
-  const c = useMemo(() => helperCtx(st), [st]);
-  const [text, setText] = useState('');
-  const [asked, setAsked] = useState('');
-  const hits = useMemo(() => (asked ? askHelper(asked, screenIds(step, partTitle), c) : []), [asked, step, partTitle, c]);
-  const starters = startersFor(step, partTitle, c);
-  const [open, setOpen] = useState(null);
-  const [more, setMore] = useState(false);
-  const [sent, setSent] = useState('');
-  const [copied, setCopied] = useState(false);
-  const list = asked ? hits : starters;
-  const where = partTitle ? `${stepTitle} ← ${partTitle}` : stepTitle;
-  const here = (g) => g && g.step === step && String(partTitle || '').startsWith(g.part || '');
-  const send = async () => {
-    setSent('busy');
-    try { await sendQuestion(asked, step, partTitle || '', st.type || ''); setSent('ok'); } catch (e) { setSent(e.message === 'slow' ? 'slow' : 'err'); }
-  };
-  const copy = async () => {
-    try { await navigator.clipboard.writeText(supervisorMsg(asked, c, where)); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch (e) { /* no clipboard */ }
-  };
-  const noAnswer = asked && (!hits.length || more);
-  return (
-    <div className="rg-helper" role="dialog" aria-label="عندك سؤال؟">
-      <div className="rg-helper-h"><b>عندك سؤال؟</b><button type="button" aria-label="سكّر" onClick={onClose}><X size={18} aria-hidden="true" /></button></div>
-      <form className="rg-helper-f" onSubmit={(e) => { e.preventDefault(); if (!text.trim()) return; setAsked(text.trim()); setOpen(0); setMore(false); setSent(''); }}>
-        <input dir="auto" value={text} onChange={(e) => setText(e.target.value)} placeholder="اكتب سؤالك بكلامك" aria-label="سؤالك" />
-        <button type="submit" aria-label="اسأل"><Send size={16} aria-hidden="true" /></button>
-      </form>
-      {!asked && <div className="rg-dim">أسئلة عن هاي الشاشة:</div>}
-      {asked && !hits.length && <div className="rg-dim">ما لقيت جواب جاهز لسؤالك.</div>}
-      {list.map((f, k) => (
-        <div key={f.id} className="rg-faq">
-          <button type="button" aria-expanded={open === k} onClick={() => setOpen(open === k ? null : k)}>{f.q}</button>
-          {open === k && (
-            <div className="rg-faq-a">
-              <p>{answerOf(f, c)}</p>
-              {f.go && !here(f.go) && <button type="button" className="rg-mini" onClick={() => onGo(f.go)}>ودّيني <ArrowLeft size={14} aria-hidden="true" /></button>}
-            </div>
-          )}
-        </div>
-      ))}
-      {asked && hits.length > 0 && !more && <button type="button" className="rg-helper-more" onClick={() => setMore(true)}>ما لقيت جوابي</button>}
-      {noAnswer && (
-        <div className="rg-helper-no">
-          {canSend && (sent === 'ok'
-            ? <span className="rg-ok"><Check size={15} aria-hidden="true" /> وصل سؤالك. رح نضيف جوابه.</span>
-            : <button type="button" className="rg-go" onClick={send} disabled={sent === 'busy'}>{sent === 'busy' ? <Loader2 size={15} className="rg-spin" aria-hidden="true" /> : <Send size={15} aria-hidden="true" />} ابعت السؤال</button>)}
-          <button type="button" className="rg-ghost" onClick={copy}>{copied ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />} {copied ? 'انتسخت' : 'انسخ رسالة للمشرف'}</button>
-          {sent === 'err' && <span className="rg-dim">ما انبعت (النت؟). جرّب كمان شوي، أو انسخه للمشرف.</span>}
-          {sent === 'slow' && <span className="rg-dim">بعتت أسئلة كثير هالساعة. جرّب بعدين.</span>}
-          {canSend && sent !== 'ok' && <span className="rg-dim">بينبعت بدون اسمك، عشان نزيد جواب إله.</span>}
-        </div>
-      )}
-    </div>
   );
 }
 
