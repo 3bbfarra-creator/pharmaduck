@@ -34,7 +34,8 @@ const LeaderboardPage = React.lazy(() => import('./pages/LeaderboardPage.jsx'));
 // «مساعد مشروع التخرج» (2026-12-03): step-by-step helper for review projects; test site only for now (SHOW_GUIDE)
 const ReviewGuidePage = React.lazy(() => import('./pages/ReviewGuidePage.jsx'));
 const SHOW_GUIDE = import.meta.env.DEV || import.meta.env.VITE_TEST_SITE === '1';
-const AccountPage = React.lazy(() => import('./pages/AccountPage.jsx'));   // «حسابي» (2026-11-30)
+const AccountPage = React.lazy(() => import('./pages/AccountPage.jsx'));
+const AdminPage = React.lazy(() => import('./pages/AdminPage.jsx'));   // «لوحة الأدمن», the owner only (2026-12-05)   // «حسابي» (2026-11-30)
 const DoseCalculator = React.lazy(() => import('./components/DoseCalculator.jsx'));
 // (2026-11-27) the drug guide lives in a home page tab now; old /drugs links (and ?q=) open that tab
 function DrugsToHome() {
@@ -1395,6 +1396,7 @@ function App() {
               <Route path="/leaderboard" element={<Suspense fallback={<PageLoading />}><LeaderboardPage /></Suspense>} />
               <Route path="/grad-project" element={SHOW_GUIDE ? <Suspense fallback={<PageLoading />}><ReviewGuidePage /></Suspense> : <Navigate to="/" replace />} />
               <Route path="/account" element={<Suspense fallback={<PageLoading />}><AccountPage /></Suspense>} />
+              <Route path="/admin" element={<Suspense fallback={<PageLoading />}><AdminPage /></Suspense>} />
               {/* «دليل الحامل» lives in the drug guide now (2026-11-28); the old address opens that tab */}
               <Route path="/pregnancy-safe" element={<Navigate to="/?tab=drugs&guide=preg" replace />} />
               <Route path="/drug-of-the-day" element={<MiniGamePage id="dod" />} />

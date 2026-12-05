@@ -1,0 +1,118 @@
+// «لوحة الأدمن» (2026-12-05, owner's request): the owner's own page on the site (/admin), opened with his «حسابي»
+// session. Only accounts whose CONFIRMED email is in the ADMIN_EMAILS secret (comma-separated) get in; for anybody else
+// every route answers 404, the same as a route that doesn't exist.
+//   POST /admin/me     {token}                         → {ok, name}
+//   POST /admin/stats  {token}                         → {accounts, accountsWeek, players, playersWeek, subs, codesUsed, codes, asks}
+//   POST /admin/asks   {token, all?}                   → {items: [{id, q, step, part, type, at, done}]}
+//   POST /admin/ask-done {token, id, done}             → {ok}
+//   POST /admin/push   {token, title, body, url, after?, id?} → same as /push/send (40 at a time; call again with `next`)
+//   POST /admin/find   {token, q}                      → {accounts: [...], players: [...]}
+//   POST /admin/photo-off {token, account}             → {ok}
+//   POST /admin/lb-ban {token, id, on}                 → {ok}
+//   POST /admin/codes  {token}                         → {items: [{code, clicks, used_name, used_at}]}
+
+import { accountOf, removePhoto } from './account.js';
+import { sendBatch } from './push.js';
+import { ensureTw } from './leaderboard.js';
+
+const DAY = 864e5;
+const NONE = [404, { error: 'route' }];
+
+async function isAdmin(env, token, now) {
+  const list = String(env.ADMIN_EMAILS || '').toLowerCase().split(',').map((s) => s.trim()).filter(Boolean);
+  if (!list.length) return null;
+  const a = await accountOf(env, token, now);
+  if (!a || !a.email || !a.email_ok || !list.includes(String(a.email).toLowerCase())) return null;
+  return a;
+}
+
+let askReady = false;
+async function ensureAsk(env) {
+  if (askReady) return;
+  const cols = (await env.DB.prepare('PRAGMA table_info(rg_ask)').all()).results || [];
+  if (cols.length && !cols.some((c) => c.name === 'done')) await env.DB.prepare('ALTER TABLE rg_ask ADD COLUMN done INTEGER NOT NULL DEFAULT 0').run();
+  askReady = true;
+}
+
+const count = async (env, sql, ...args) => {
+  try { const r = await env.DB.prepare(sql).bind(...args).first(); return (r && r.n) || 0; } catch (e) { return null; }
+};
+
+export async function admin(path, body, env, now) {
+  const a = await isAdmin(env, body && body.token, now);
+  if (!a) return NONE;
+
+  if (path === '/admin/me') return [200, { ok: true, name: a.display }];
+
+  if (path === '/admin/stats') {
+    await ensureAsk(env).catch(() => null);
+    const [accounts, accountsWeek, players, playersWeek, subs, codesUsed, codes, asks] = await Promise.all([
+      count(env, 'SELECT COUNT(*) AS n FROM accounts'),
+      count(env, 'SELECT COUNT(*) AS n FROM accounts WHERE created > ?', now - 7 * DAY),
+      count(env, 'SELECT COUNT(*) AS n FROM lb_players'),
+      count(env, 'SELECT COUNT(*) AS n FROM lb_players WHERE updated > ?', now - 7 * DAY),
+      count(env, 'SELECT COUNT(*) AS n FROM push_subs'),
+      count(env, 'SELECT COUNT(*) AS n FROM secret_codes WHERE used_by IS NOT NULL'),
+      count(env, 'SELECT COUNT(*) AS n FROM secret_codes'),
+      count(env, 'SELECT COUNT(*) AS n FROM rg_ask WHERE done = 0'),
+    ]);
+    return [200, { accounts, accountsWeek, players, playersWeek, subs, codesUsed, codes, asks }];
+  }
+
+  if (path === '/admin/asks') {
+    // before the graduation tool is on this site there is no rg_ask table yet: an empty list
+    try {
+      await ensureAsk(env);
+      const r = await env.DB.prepare(`SELECT id, q, step, part, type, at, done FROM rg_ask ${body.all ? '' : 'WHERE done = 0'} ORDER BY at DESC LIMIT 200`).all();
+      return [200, { items: r.results || [] }];
+    } catch (e) { return [200, { items: [] }]; }
+  }
+  if (path === '/admin/ask-done') {
+    await ensureAsk(env);
+    await env.DB.prepare('UPDATE rg_ask SET done = ? WHERE id = ?').bind(body.done === false ? 0 : 1, Number(body.id) || 0).run();
+    return [200, { ok: true }];
+  }
+
+  if (path === '/admin/push') {
+    if (!env.VAPID_PRIVATE_KEY || !env.VAPID_PUBLIC_KEY) return [503, { error: 'keys' }];
+    return sendBatch({ title: body.title, body: body.body, url: body.url, after: body.after, id: body.id, tag: 'pd-news' }, env);
+  }
+
+  if (path === '/admin/find') {
+    await ensureTw(env);
+    const q = String(body.q || '').trim().slice(0, 40);
+    if (q.length < 1) return [200, { accounts: [], players: [] }];
+    const like = `%${q.replace(/[%_\\]/g, (c) => '\\' + c)}%`;
+    const acc = await env.DB.prepare(`SELECT a.id, a.display, a.created, a.email_ok, p.avatar,
+        (SELECT COUNT(*) FROM acct_photo f WHERE f.account = a.id) AS photo
+      FROM accounts a LEFT JOIN acct_profile p ON p.account = a.id
+      WHERE a.display LIKE ? ESCAPE '\\' OR a.uname LIKE ? ESCAPE '\\' ORDER BY a.created DESC LIMIT 20`).bind(like, like).all();
+    const pl = await env.DB.prepare(`SELECT l.id, COALESCE(n.name, l.name) AS name, l.md_score, l.ph_texts, l.updated, l.hidden, l.banned,
+        n.account IS NOT NULL AS acct
+      FROM lb_players l LEFT JOIN lb_names n ON n.id = l.id
+      WHERE COALESCE(n.name, l.name) LIKE ? ESCAPE '\\' ORDER BY l.updated DESC LIMIT 20`).bind(like).all();
+    return [200, {
+      accounts: (acc.results || []).map((r) => ({ id: r.id, name: r.display, created: r.created, avatar: r.avatar || '', photo: !!r.photo })),
+      players: (pl.results || []).map((r) => ({ id: r.id, name: r.name, md: r.md_score, texts: r.ph_texts, updated: r.updated, hidden: !!r.hidden, banned: !!r.banned, acct: !!r.acct })),
+    }];
+  }
+  if (path === '/admin/photo-off') {
+    const id = String(body.account || '').slice(0, 60);
+    if (!id) return [400, { error: 'bad' }];
+    await removePhoto(env, id);
+    return [200, { ok: true }];
+  }
+  if (path === '/admin/lb-ban') {
+    await ensureTw(env);
+    const id = String(body.id || '').slice(0, 60);
+    if (!id) return [400, { error: 'bad' }];
+    await env.DB.prepare('UPDATE lb_players SET banned = ? WHERE id = ?').bind(body.on === false ? 0 : 1, id).run();
+    return [200, { ok: true }];
+  }
+
+  if (path === '/admin/codes') {
+    const r = await env.DB.prepare('SELECT code, clicks, used_name, used_at FROM secret_codes ORDER BY used_at IS NULL, used_at DESC LIMIT 100').all();
+    return [200, { items: r.results || [] }];
+  }
+  return NONE;
+}

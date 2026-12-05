@@ -126,7 +126,7 @@ export async function pushSend(req, env, doFetch = fetch) {
 }
 
 // one batch of one message: the first call (no `after`) also keeps it for the 🔔 list
-async function sendBatch(body, env, doFetch = fetch) {
+export async function sendBatch(body, env, doFetch = fetch) {
   const title = String(body.title || '').trim().slice(0, 80);
   const text = String(body.body || '').trim().slice(0, 240);
   // only a page of this site, never another address
