@@ -3,7 +3,7 @@ import { pauseOffscreen } from '@/lib/power.js';
 import { createPortal } from 'react-dom';
 import { Helmet } from 'react-helmet';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { Loader2, AlertCircle, RefreshCw, ChevronLeft, ChevronDown, Home, Star, Share2, BookOpen, Calculator, Map as MapIcon } from 'lucide-react';
+import { Loader2, AlertCircle, RefreshCw, ChevronLeft, ChevronDown, Home, Star, Share2, BookOpen, Calculator, Map as MapIcon, GraduationCap } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
 import { sheetsApi } from '@/services/sheetsApi';
@@ -1509,6 +1509,12 @@ const HomePage = () => {
             <button type="button" className="pd-chipbtn pd-favbtn" onClick={() => window.dispatchEvent(new Event('pd:favs'))}>
               <Star size={15} className={favCount ? 'fill-current' : ''} />{t('pd.fav.title')}{favCount ? <b>{favCount}</b> : null}
             </button>
+            {/* «مساعد مشروع التخرج» (2026-12-05, owner's pick): next to «المفضلة»; same flag as its route (SHOW_GUIDE in App.jsx) */}
+            {(import.meta.env.DEV || import.meta.env.VITE_TEST_SITE === '1') && (
+              <button type="button" className="pd-chipbtn" onClick={() => navigate('/grad-project')}>
+                <GraduationCap size={15} aria-hidden="true" />{language === 'en' ? 'Graduation project' : 'مشروع التخرج'}
+              </button>
+            )}
           </div>
           <p className="pd-dua fd" dir="rtl" lang="ar" style={{ animationDelay: '.9s' }}>
             <EditableText contentKey="home_dua" defaultText="ٱللَّٰهُمَّ عَلِّمْنَا مَا يَنفَعُنَا، وَٱنفَعْنَا بِمَا عَلَّمْتَنَا، وَزِدْنَا عِلْمًا" />
