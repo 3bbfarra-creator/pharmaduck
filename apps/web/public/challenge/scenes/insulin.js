@@ -45,14 +45,14 @@
   function paint(g, s) {
     P.stripes(g, 0, MEM, '#3b0d14', '#43111a', 6);                         // blood
     P.stripes(g, MEM + 4, H, '#2a1d14', '#2f2117', 6);                       // the cell
-    for (let x = 0; x < W; x += 4) { P.rect(g, x, MEM, 3, 2, '#f2c6a0'); P.rect(g, x, MEM + 2, 3, 2, '#d99c76'); }
+    P.membrane(g, MEM - 3, 0, W, { gap: 6 });
     // fat droplet in the cell (shrinks when it is burnt)
-    P.disc(g, 40, 108, Math.round(6 + 8 * s.fat), '#fde68a'); P.disc(g, 40, 108, Math.round(4 + 6 * s.fat), '#facc15');
+    P.blob(g, 40, 108, Math.round(6 + 8 * s.fat), Math.round(6 + 8 * s.fat), '#fde68a', '#a16207', '#fffbeb'); P.blob(g, 40, 108, Math.round(4 + 6 * s.fat), Math.round(4 + 6 * s.fat), '#facc15', '#facc15', '#fef9c3');
     // insulin receptor (Y) — dull grey in resistance
     const rc = s.key === 't2' ? '#64748b' : s.bound >= 1 ? '#55e0c8' : '#5b6f9e';
     P.rect(g, RX - 1, MEM - 6, 3, 14, rc); P.rect(g, RX - 6, MEM - 10, 3, 6, rc); P.rect(g, RX + 4, MEM - 10, 3, 6, rc);
     if (s.bound >= 1 && s.key !== 't2') for (let y = MEM + 8; y < MEM + 30; y += 4) P.px(g, RX + 6 + (y - MEM) * 1.2, y, 2, 2, '#55e0c8');   // the signal
-    s.ins.forEach((m) => { P.disc(g, m.x, m.y, 2, '#60a5fa'); P.px(g, m.x - 1, m.y - 1, 1, 1, '#dbeafe'); });
+    s.ins.forEach((m) => P.mol(g, m.x, m.y, '#60a5fa', { pair: '#93c5fd' }));
     // GLUT4: a vesicle inside, a channel once fused
     s.ves.forEach((v) => {
       if (v.up >= 1) { P.rect(g, v.x - 4, MEM - 3, 3, 9, '#a3e635'); P.rect(g, v.x + 2, MEM - 3, 3, 9, '#a3e635'); }

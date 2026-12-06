@@ -39,8 +39,10 @@
   }
 
   function cell(g, x, y, w, h, body, nuc, nr) {
-    P.rect(g, x, y, w, h, body); P.rect(g, x, y, w, 1, 'rgba(255,255,255,.25)');
-    P.disc(g, Math.round(x + w / 2), Math.round(y + h * 0.6), nr, nuc);
+    if (w < 4 || h < 4) { P.rect(g, x, y, w, h, body); return; }
+    P.cell(g, x, y, w, h, body, 'rgba(40,10,10,.55)');
+    for (let i = 0; i < 3; i += 1) P.px(g, Math.round(x + 2 + (i * 5) % Math.max(1, w - 4)), Math.round(y + 3 + (i * 7) % Math.max(1, h - 6)), 1, 1, 'rgba(0,0,0,.18)');
+    P.blob(g, Math.round(x + w / 2), Math.round(y + h * 0.6), nr, nr, nuc, 'rgba(0,0,0,.5)', 'rgba(255,255,255,.35)');
   }
 
   function paint(g, s) {

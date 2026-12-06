@@ -31,7 +31,7 @@
   function paint(g, s) {
     P.stripes(g, 0, H, '#2a1d14', '#30211a', 6);
     // the liver above, the ducts, the gallbladder
-    P.rect(g, 0, 0, W, 26, '#7c2d12'); for (let x = 4; x < W; x += 14) P.rect(g, x, 6, 10, 10, 'rgba(0,0,0,.18)');
+    P.tissue(g, 0, 0, W, 26, { cw: 12, ch: 7, fill: '#b45309', edge: '#431407', nuc: '#78350f' });
     P.rect(g, 150, 26, 6, H - 26, '#a3e635'); P.rect(g, 152, 26, 2, H - 26, '#65a30d');           // common bile duct
     P.rect(g, GX + 40, GY - 12, 18, 5, '#a3e635');                                                   // cystic duct
     const sw = s.swell || 0;
@@ -47,10 +47,10 @@
     } else {
       // bile trapped and darkening, the wall inflamed, bacteria later
       if (sw > 0.2) for (let i = 0; i < 8; i += 1) P.px(g, GX - rx + 2 + (i * 11) % (rx * 2 - 4), GY - ry + 1 + ((i * 7 + s.t * 6) % 3), 2, 2, '#ef4444');
-      s.bug.forEach((b) => { P.rect(g, b.x - 2, b.y - 1, 5, 2, '#f472b6'); });
+      s.bug.forEach((b, i) => P.bacterium(g, b.x, b.y, s.t + i, { len: 5, r: 1, c: '#f472b6', edge: '#831843', flag: false, ang: i }));
       if (s.t > 3.5) for (let i = 0; i < 6; i += 1) P.px(g, GX - 20 + i * 8, GY + ((s.t * 4 + i) % 6) - 3, 2, 2, '#facc15');   // lysolecithin
     }
-    s.stones.forEach((st) => { P.disc(g, st.x, st.y, st.r, '#fef3c7'); P.disc(g, st.x - 1, st.y - 1, Math.max(1, st.r - 2), '#fde68a'); });
+    s.stones.forEach((st) => { P.blob(g, st.x, st.y, st.r, st.r, '#fde68a', '#a16207', '#fffbeb'); if (st.r > 4) P.px(g, st.x + 1, st.y + 1, 2, 1, '#ca8a04'); });
     // pain arrow toward the right shoulder
     if (s.key === 'chole' && s.t > 6) { P.line(g, 160, 50, 182, 14, '#f87171'); P.px(g, 180, 12, 4, 4, '#f87171'); }
   }

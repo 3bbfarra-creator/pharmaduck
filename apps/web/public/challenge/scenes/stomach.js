@@ -46,11 +46,11 @@
       P.rect(g, 0, EP + 14, W, H - EP - 14, '#7f1d1d');
       for (let x = 0; x < W; x += 12) {
         const dip = x > 70 && x < 120 ? Math.round(s.crater * 18 * Math.sin(((x - 70) / 50) * Math.PI)) : 0;
-        P.rect(g, x + 1, EP + dip, 10, 14, s.crater > 0.2 && dip ? '#b91c1c' : '#f9a8a8'); P.px(g, x + 5, EP + dip + 6, 2, 3, '#7f1d1d');
+        P.cell(g, x + 1, EP + dip, 10, 14, s.crater > 0.2 && dip ? '#b91c1c' : '#fbcfe8', '#9d174d'); P.blob(g, x + 6, EP + dip + 8, 2, 2, '#7c3aed', '#4c1d95');
       }
       if (s.crater > 0.3) for (let i = 0; i < 6; i += 1) P.px(g, 80 + i * 6, EP + 8 + s.crater * 14 + ((s.t * 10 + i * 3) % 6), 2, 2, '#ef4444');
       s.acid.forEach((a) => P.px(g, a.x, a.y, 2, 2, '#facc15'));
-      s.hp.forEach((h) => { P.rect(g, h.x - 4, h.y - 1, 8, 3, '#84cc16'); P.px(g, h.x + 4, h.y - 2, 3, 1, '#65a30d'); P.px(g, h.x + 4, h.y + 2, 3, 1, '#65a30d');
+      s.hp.forEach((h, i) => { P.bacterium(g, h.x, h.y, s.t + i, { len: 7, r: 1.2, ang: Math.sin(s.t + i) * 0.4 }); P.px(g, h.x + 4, h.y - 2, 3, 1, '#65a30d'); P.px(g, h.x + 4, h.y + 2, 3, 1, '#65a30d');
         if (s.t > 4 && s.t < 8) P.ring(g, h.x, h.y, 5 + ((s.t * 8) % 5), 'rgba(132,204,22,.5)'); });
       // the balance: aggression vs defence
       const a = 0.5 + (1 - s.muc) * 0.5;
@@ -60,8 +60,8 @@
     } else {
       P.stripes(g, 0, H, '#101d24', '#13222a', 6);
       // the oesophagus, the sphincter, the stomach
-      P.rect(g, 86, 0, 20, 90, '#f9a8a8'); P.rect(g, 90, 0, 12, 90, '#fecdd3');
-      P.disc(g, 110, 112, 34, '#f9a8a8'); P.disc(g, 110, 112, 30, '#fecdd3');
+      P.rect(g, 85, 0, 22, 90, '#9d174d'); P.rect(g, 86, 0, 20, 90, '#f9a8a8'); P.grad(g, 90, 0, 12, 90, '#fecdd3', '#fda4af'); for (let y = 4; y < 88; y += 6) P.px(g, 87, y, 2, 3, '#fbcfe8');
+      P.blob(g, 110, 112, 34, 34, '#f9a8a8', '#9d174d', '#ffe4e6'); P.blob(g, 110, 112, 30, 30, '#fecdd3', '#f9a8a8'); for (let i = 0; i < 5; i += 1) P.line(g, 88 + i * 9, 96, 92 + i * 9, 110, '#fda4af');   // rugae
       P.rect(g, 86, 118, 48, 12, 'rgba(250,204,21,.35)');                            // stomach acid
       const gap = Math.round((1 - s.les) * 10);
       P.rect(g, 84, 86, 10 - gap / 2, 8, '#be185d'); P.rect(g, 98 + gap / 2, 86, 10 - gap / 2, 8, '#be185d');

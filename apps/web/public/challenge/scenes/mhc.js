@@ -36,7 +36,7 @@
     s.cyto.forEach((c) => { c.life += dt; c.x += c.vx * dt; c.y += c.vy * dt; }); s.cyto = s.cyto.filter((c) => c.life < 1.4);
   }
 
-  const tcell = (g, x, y, c, lab) => { P.disc(g, x, y, 15, c); P.disc(g, x + 2, y, 9, 'rgba(30,27,75,.55)'); P.rect(g, x - 17, y - 2, 4, 4, lab); };
+  const tcell = (g, x, y, c, lab) => { P.blob(g, x, y, 15, 15, c, '#1e1b4b'); P.blob(g, x + 2, y, 10, 9, '#3b2f6b', '#1e1b4b', 'rgba(255,255,255,.25)'); for (let i = 0; i < 5; i += 1) P.px(g, x - 2 + i * 2, y - 3 + (i % 2) * 5, 1, 1, '#a5b4fc'); P.rect(g, x - 17, y - 3, 4, 6, lab); P.px(g, x - 18, y - 4, 2, 2, lab); P.px(g, x - 18, y + 2, 2, 2, lab); };
   const mhcDraw = (g, x, y, c, pep) => { P.rect(g, x, y - 5, 4, 3, c); P.rect(g, x, y + 2, 4, 3, c); if (pep) P.rect(g, x + 4, y - 2, 3, 4, pep); };
 
   function paint(g, s) {
@@ -44,18 +44,18 @@
     const t = s.t;
     if (s.key === 'mhc2') {
       // macrophage (APC) with the germ going in
-      P.disc(g, 70, 66, 30, '#fcd34d'); P.disc(g, 70, 66, 27, '#fde68a'); P.disc(g, 58, 60, 9, '#a16207');
+      P.body(g, 70, 66, 30, '#fde68a', '#a16207'); P.blob(g, 58, 60, 9, 8, '#a16207', '#713f12', '#facc15'); [[48, 40], [92, 44], [44, 88]].forEach(([x, y]) => P.blob(g, x, y, 3, 3, '#c084fc', '#6b21a8'));   // lysosomes
       if (s.eat < 1) { const gx = P.lerp(30, 66, s.eat); P.rect(g, gx - 5, 92 - s.eat * 20, 10, 5, '#84cc16'); }
       else if (s.show < 1) for (let i = 0; i < 5; i += 1) P.px(g, 70 + (i * 5) % 12, 70 + (i * 3) % 8, 3, 2, '#84cc16');
       if (s.show > 0) mhcDraw(g, 96 + Math.round((1 - s.show) * -10), 66, '#38bdf8', '#84cc16');
       tcell(g, s.tx + 16, 66, '#a78bfa', '#38bdf8');
       if (s.bind > 0.5) P.ring(g, 104, 66, 9, `rgba(250,204,21,${s.bind})`);
       s.cyto.forEach((c) => P.px(g, c.x, c.y, 2, 2, '#f472b6'));
-      if (t > 8) { P.disc(g, 176, 18, 8, '#93c5fd'); P.disc(g, 176, 114, 10, '#fde68a'); }       // B cell and macrophage switched on
+      if (t > 8) { P.glow(g, 176, 18, 14, '147,197,253', 0.4); P.glow(g, 176, 114, 16, '253,230,138', 0.4); P.body(g, 176, 18, 8, '#bfdbfe', '#1e40af', '#1e3a8a'); P.body(g, 176, 114, 10, '#fde68a', '#a16207', '#a16207'); }       // B cell and macrophage switched on
     } else if (s.key === 'mhc1') {
       // an infected body cell, viruses inside, viral peptide on MHC I
       const a = 1 - s.kill;
-      P.disc(g, 70, 66, 30, `rgba(242,198,160,${0.3 + a * 0.7})`); P.disc(g, 66, 64, 10, `rgba(124,58,237,${a})`);
+      g.globalAlpha = 0.3 + a * 0.7; P.body(g, 70, 66, 30, '#f2c6a0', '#9b6b4f'); g.globalAlpha = 1; P.disc(g, 66, 64, 10, `rgba(124,58,237,${a})`);
       for (let i = 0; i < 6; i += 1) { const x = 56 + (i * 9) % 30, y = 52 + (i * 11) % 30; P.ring(g, x, y, 2, `rgba(248,113,113,${a})`); }
       if (s.show > 0 && s.kill < 0.9) mhcDraw(g, 96, 66, '#4ade80', '#f87171');
       if (s.kill > 0.4) for (let i = 0; i < 12; i += 1) { const an = i * 0.52; P.px(g, 70 + Math.cos(an) * (30 + s.kill * 14), 66 + Math.sin(an) * (30 + s.kill * 14), 3, 3, 'rgba(242,198,160,.6)'); }
@@ -65,10 +65,10 @@
     } else {
       // B cell → plasma cell (bigger, full of ER), antibodies flying to the viruses
       const r = Math.round(16 + s.plasma * 10);
-      P.disc(g, 46, 66, r, '#93c5fd'); P.disc(g, 40, 66, 8, '#1e40af');
+      P.blob(g, 46, 66, r, r, '#bfdbfe', '#1e40af', '#ffffff'); P.blob(g, 40, 66, 8, 8, '#1e40af', '#172554', '#60a5fa');
       if (s.plasma > 0.3) for (let i = 0; i < 4; i += 1) P.rect(g, 48, 56 + i * 6, Math.round(14 * s.plasma), 2, '#3b82f6');
       if (s.plasma < 0.2) { P.ring(g, 80, 40, 4, '#f87171'); P.line(g, 80, 44, 60, 58, 'rgba(248,113,113,.6)'); }
-      s.vir.forEach((v) => { P.disc(g, v.x, v.y, 4, v.stuck >= 3 ? '#7f1d1d' : '#f87171'); for (let i = 0; i < 6; i += 1) P.px(g, v.x + Math.cos(i) * 6, v.y + Math.sin(i) * 6, 1, 1, '#fecaca'); });
+      s.vir.forEach((v) => { P.blob(g, v.x, v.y, 4, 4, v.stuck >= 3 ? '#7f1d1d' : '#f87171', '#450a0a', '#fecaca'); for (let i = 0; i < 6; i += 1) P.px(g, v.x + Math.cos(i) * 6, v.y + Math.sin(i) * 6, 1, 1, '#fecaca'); });
       s.ab.forEach((a) => { P.line(g, a.x, a.y, a.x - 2, a.y - 3, '#fde047'); P.line(g, a.x, a.y, a.x + 2, a.y - 3, '#fde047'); P.line(g, a.x, a.y, a.x, a.y + 3, '#fde047'); });
     }
   }

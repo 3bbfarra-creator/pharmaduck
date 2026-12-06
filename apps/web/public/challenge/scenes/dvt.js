@@ -43,7 +43,7 @@
         if (bad && !s.bad) continue;
         const cx = 46 + side * 0, w = 10 + (bad ? s.wide * 10 : 0);
         const X = side ? 130 : 46;
-        P.rect(g, X - w - 2, 0, w * 2 + 4, H, '#1e3a8a'); P.rect(g, X - w, 0, w * 2, H, '#7f1d1d');
+        P.rect(g, X - w - 3, 0, w * 2 + 6, H, '#1e3a8a'); P.rect(g, X - w - 1, 0, 1, H, '#3b82f6'); P.grad(g, X - w, 0, w * 2, H, '#7f1d1d', '#450a0a'); P.rect(g, X - w, 0, 2, H, 'rgba(255,255,255,.12)');
         VALV.forEach((vy) => {
           const shut = bad ? 0.45 : s.pump ? 0 : 1;
           const len = Math.round(w * (0.3 + 0.7 * shut));
@@ -53,22 +53,22 @@
       // blood cells: left vein always healthy; right one shown once varicose
       s.rbc.forEach((r, i) => {
         P.rbc(g, 46 + (i % 2 ? 4 : -4), r.y, 3);
-        if (s.bad) { const y = 130 - ((i * 5 + s.t * 6) % 40); P.disc(g, 130 + ((i * 7) % 15) - 7, y, 2, '#ef4444'); }
+        if (s.bad) { const y = 130 - ((i * 5 + s.t * 6) % 40); P.rbc(g, 130 + ((i * 7) % 15) - 7, y, 3); }
       });
       // the calf muscle squeezing
       const sq = s.pump ? 3 : 0;
-      P.rect(g, 18 - sq, 80, 6, 40, '#f87171'); P.rect(g, 68 + sq, 80, 6, 40, '#f87171');
+      P.cell(g, 16 - sq, 78, 9, 44, '#f87171', '#7f1d1d'); P.cell(g, 67 + sq, 78, 9, 44, '#f87171', '#7f1d1d'); for (let y = 82; y < 120; y += 4) { P.px(g, 18 - sq, y, 5, 1, '#dc2626'); P.px(g, 69 + sq, y, 5, 1, '#dc2626'); }
       if (s.bad) { P.ring(g, 130, 116, 22, 'rgba(147,197,253,.35)'); }              // oedema around the pooled blood
     } else {
       // the deep vein, wall injury, clot growing; the lung up on the right
-      P.rect(g, 46, 0, 28, H, '#1e3a8a'); P.rect(g, 48, 0, 24, H, '#7f1d1d');
+      P.rect(g, 45, 0, 30, H, '#1e3a8a'); P.grad(g, 48, 0, 24, H, '#7f1d1d', '#450a0a'); P.rect(g, 48, 0, 2, H, 'rgba(255,255,255,.12)');
       P.rect(g, 46, 0, 130, 10, '#1e3a8a'); P.rect(g, 48, 2, 126, 6, '#7f1d1d'); P.rect(g, 166, 0, 10, 28, '#1e3a8a'); P.rect(g, 168, 2, 6, 26, '#7f1d1d');
       s.rbc.forEach((r) => P.rbc(g, r.x, r.y, 3));
       if (s.t > 1.6) P.rect(g, 46, 74, 3, 10, '#fbbf24');                                       // injured wall
       if (s.clot > 0) { const h = Math.round(6 + s.clot * 22), w = Math.round(4 + s.clot * 12); P.rect(g, 49, 80 - h / 2, w, h, '#450a0a'); for (let i = 0; i < 6; i += 1) P.px(g, 50 + (i * 3) % w, 80 - h / 2 + (i * 7) % h, 2, 1, '#fde68a'); }
-      if (s.emb) P.rect(g, s.emb.x - 4, s.emb.y - 3, 8, 6, '#450a0a');
+      if (s.emb) P.blob(g, s.emb.x, s.emb.y, 4, 3, '#450a0a', '#1c0505', '#b91c1c');
       // the lung
-      P.disc(g, 172, 40, 16, s.lung > 0.5 ? '#fca5a5' : '#fda4af'); P.disc(g, 172, 40, 12, s.lung > 0.5 ? '#7f1d1d' : '#fecdd3');
+      P.blob(g, 172, 40, 16, 16, s.lung > 0.5 ? '#fca5a5' : '#fda4af', '#9f1239', '#ffe4e6'); for (let i = 0; i < 9; i += 1) P.blob(g, 164 + (i % 3) * 8, 32 + Math.floor(i / 3) * 8, 3, 3, s.lung > 0.5 && i % 2 ? '#7f1d1d' : '#fecdd3', '#be123c');   // alveoli
       if (s.lung > 0.5) for (let i = 0; i < 4; i += 1) P.px(g, 160 + i * 7, 62 + ((s.t * 20 + i * 4) % 8), 2, 2, '#f87171');
       // still legs (stasis)
       if (s.stasis > 0.5) { P.rect(g, 110, 104, 60, 6, '#94a3b8'); P.rect(g, 110, 110, 4, 8, '#94a3b8'); P.rect(g, 166, 110, 4, 8, '#94a3b8'); }

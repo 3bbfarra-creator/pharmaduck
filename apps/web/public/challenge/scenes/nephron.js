@@ -40,11 +40,11 @@
   function paint(g, s) {
     P.stripes(g, 0, H, '#2a1418', '#30171c', 6);
     // the peritubular capillary across the top (where things go back)
-    P.rect(g, 50, 8, 130, 6, '#b91c1c');
+    P.vessel(g, 6, 16, s.t, { x0: 50, w: 130, n: 6, v: 16 });
     // afferent and efferent arterioles + glomerulus
     P.rect(g, 0, GY - 2, GX - 8, 4, '#ef4444'); P.line(g, GX, GY - 10, 56, 11, '#b91c1c', 3);
     const inf = s.inflam;
-    P.disc(g, GX, GY, 16, '#f9a8a8'); P.disc(g, GX, GY, 13, '#2a1418');                // Bowman's capsule
+    P.blob(g, GX, GY, 16, 16, '#fbcfe8', '#9d174d', '#ffffff'); P.disc(g, GX, GY, 13, '#2a1418');                // Bowman's capsule
     for (let i = 0; i < 7; i += 1) { const a = i * 0.9; P.disc(g, GX + Math.cos(a) * 6, GY + Math.sin(a) * 6, 4, inf > 0.3 ? '#f87171' : '#dc2626'); }
     if (inf > 0.2) for (let i = 0; i < Math.round(inf * 10); i += 1) P.px(g, GX - 8 + (i * 5) % 16, GY - 8 + (i * 7) % 16, 2, 2, '#fde68a');   // proliferating cells
     // the tubule
