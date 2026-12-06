@@ -448,7 +448,7 @@ const CeuticsPage = ({ part }) => {
    of Biochemistry II: glucose, glycogen, minor pathways, cholesterol and lipoproteins, liver, kidney and MI tests),
    biochem2-lab.js and biochem2.js (window.pdBio2). /biochem is the chooser (ChemHub); old /biochem?tab=… links go to part 1.
    ?tab=play|quiz|lab, ?play=ch.level. Test site only for now (SHOW_BIO). */
-const BIO_V = '20261205f';
+const BIO_V = '20261206a';
 const BIO_PARTS = {
   1: { files: ['biochem-data', 'biochem-figs', 'biochem-lab', 'biochem'], g: 'pdBio', hook: 'pdBioOnClose', tk: 'pd.bio.p1' },
   2: { files: ['biochem2-data', 'biochem2-lab', 'biochem2'], g: 'pdBio2', hook: 'pdBio2OnClose', tk: 'pd.bio.p2' }

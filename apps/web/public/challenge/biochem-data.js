@@ -257,7 +257,7 @@ window.PD_BIO_LESSONS = {
             'الحرير معاكسة، الـ flavodoxin متوازية، والـ carbonic anhydrase فيه الاثنين.'] },
           { k: 'chips', t: 'اكتشفوها', sl: '63, 78', i: ['Pauling & Corey 1951', 'Collagen = triple helix'] }
         ] },
-      { h: 'البنية الثالثية والرابعية', en: 'Tertiary and quaternary structure', sl: '65–67, 78–79', idea: 'الشكل التلاتي الأبعاد للسلسلة، وبعدين تجمّع أكتر من سلسلة.',
+      { h: 'البنية الثالثية والرابعية', scene: 'protein', en: 'Tertiary and quaternary structure', sl: '65–67, 78–79', idea: 'الشكل التلاتي الأبعاد للسلسلة، وبعدين تجمّع أكتر من سلسلة.',
         blocks: [
           { k: 'pts', t: 'الثالثية', sl: '65, 78', i: [
             'الشكل التلاتي الأبعاد للبروتين كله.',
@@ -272,7 +272,7 @@ window.PD_BIO_LESSONS = {
             ['Hemoglobin', '2α + 2β'], ['Immunoglobulin G', '2 heavy + 2 light'],
             ['Creatine kinase', 'Dimer'], ['LDH', 'Tetramer']] }
         ] },
-      { h: 'خواص البروتين والـ pI والتمسّخ', en: 'Properties, isoelectric pH and denaturation', sl: '68–69, 81–82', idea: 'عند الـ pI الشحنة صفر فالذوبان أقل إشي والترسيب أكتر إشي.',
+      { h: 'خواص البروتين والـ pI والتمسّخ', scene: 'protein:denat', en: 'Properties, isoelectric pH and denaturation', sl: '68–69, 81–82', idea: 'عند الـ pI الشحنة صفر فالذوبان أقل إشي والترسيب أكتر إشي.',
         blocks: [
           { k: 'pts', t: 'خواص فيزيائية', sl: '69, 81', i: [
             'محاليل البروتين غروية: بتشتّت الضو وبتعمل ضغط أسموزي.',
@@ -929,7 +929,7 @@ window.PD_BIO_LESSONS = {
           { k: 'chips', t: 'المصادر', sl: '157', i: ['حليب وزبدة وجبنة', 'صفار البيض والكبد', 'زيت كبد السمك: الأغنى', 'جزر', 'بابايا ومانجا وقرع', 'خضار ورقية'] },
           { k: 'key', sl: '157', b: 'الطبخ **ما بيخرّب** نشاط فيتامين A.' }
         ] },
-      { h: 'تكوين فيتامين D', en: 'Formation of vitamin D', sl: '158–160', idea: 'الشمس بتفتح حلقة بالكوليسترول بالجلد.',
+      { h: 'تكوين فيتامين D', scene: 'vitd', en: 'Formation of vitamin D', sl: '158–160', idea: 'الشمس بتفتح حلقة بالكوليسترول بالجلد.',
         blocks: [
           { k: 'steps', sl: '158–159', i: [
             ['7-dehydrocholesterol موجود بالطبقة المالبيجية بالجلد', '7-dehydrocholesterol'],
@@ -939,7 +939,7 @@ window.PD_BIO_LESSONS = {
             ['من شو', '7-dehydrocholesterol بالجلد', 'ergosterol من فطر الإرغوت'],
             ['الفرق', '—', 'رابطة غير مشبعة بالسلسلة الجانبية ومجموعة ميثيل زيادة']] }
         ] },
-      { h: 'تفعيل فيتامين D وتأثيراته', en: 'Activation and effects of vitamin D', sl: '161–166', idea: 'فيتامين D هرمون أوّلي: بيتفعّل بالكبد وبعدين بالكلية.',
+      { h: 'تفعيل فيتامين D وتأثيراته', scene: 'vitd:act', en: 'Activation and effects of vitamin D', sl: '161–166', idea: 'فيتامين D هرمون أوّلي: بيتفعّل بالكبد وبعدين بالكلية.',
         blocks: [
           { k: 'steps', sl: '161–163', i: [
             ['بالكبد: هيدروكسيل على 25 بإنزيم microsomal محتاج cytochrome P-450 وNADPH', '25-HCC'],
@@ -1015,7 +1015,7 @@ window.PD_BIO_LESSONS = {
   ros: {
     sum: 'تعريف الجذور الحرة والـ ROS، أنظمة الكنس (SOD، GPx، GR، catalase)، الضرر والأمراض، ومضادات الأكسدة · شرائح 168، 178–187.',
     sec: [
-      { h: 'الجذور الحرة والـ ROS', en: 'Free radicals and reactive oxygen species', sl: '178–181', idea: 'إلكترون غير مزدوج بيخلّي الجزيء نشيط جداً ومخرّب.',
+      { h: 'الجذور الحرة والـ ROS', scene: 'radical', en: 'Free radicals and reactive oxygen species', sl: '178–181', idea: 'إلكترون غير مزدوج بيخلّي الجزيء نشيط جداً ومخرّب.',
         blocks: [
           { k: 'key', sl: '179', b: 'الجذر الحر = جزيء أو جزء منه فيه **إلكترون أو أكتر غير مزدوج** بمداره الخارجي، ومنرمزله بنقطة: R•.' },
           { k: 'pts', sl: '179', i: [
@@ -1025,7 +1025,7 @@ window.PD_BIO_LESSONS = {
           { k: 'key', sl: '180', b: 'الـ **H₂O₂** والـ **singlet oxygen** **مش جذور حرة** لأنه ما فيهم إلكترون حر، بس بنحطهم مع الـ ROS لأنهم نشيطين جداً.' },
           { k: 'chips', t: 'صفات الـ ROS', sl: '181', i: ['نشاط عالي جداً', 'عمر قصير', 'بتولّد ROS جديدة بتفاعل متسلسل', 'بتخرّب الأنسجة'] }
         ] },
-      { h: 'أنظمة كنس الجذور الحرة', en: 'Free radical scavenger systems', sl: '182', idea: 'سلسلة إنزيمات: السوبرأكسيد لبيروكسيد الهيدروجين لماء.',
+      { h: 'أنظمة كنس الجذور الحرة', scene: 'radical:scav', en: 'Free radical scavenger systems', sl: '182', idea: 'سلسلة إنزيمات: السوبرأكسيد لبيروكسيد الهيدروجين لماء.',
         blocks: [
           { k: 'terms', sl: '182', i: [
             ['Superoxide dismutase · SOD', 'بيحوّل السوبرأكسيد لـ H₂O₂؛ نسخة الميتوكوندريا منغنيز، ونسخة السيتوبلازم نحاس وزنك'],
