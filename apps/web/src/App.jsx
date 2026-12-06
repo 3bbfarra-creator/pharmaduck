@@ -56,7 +56,7 @@ const PageLoading = () => (
 
 let loading = null;
 /* the shared look of every challenge's «شرح» (public/challenge/notes-blocks.js, 2026-12-04): loaded before a challenge's data */
-const NB_V = '20261206f';
+const NB_V = '20261206g';
 const loadNotes = () => loadScript(`/challenge/notes-blocks.js?v=${NB_V}`);
 const loadScript = (src) => new Promise((resolve, reject) => {
   const s = document.createElement('script');
@@ -508,7 +508,7 @@ const BiochemPage = ({ part }) => {
    شرح المحاضرات التمانية من شرائح BPHD 4327)، «الأسئلة» (pathophys-qbank.js، 4 مراحل لكل محاضرة وامتحان تجريبي 25 سؤال)،
    و«طبّق معلوماتك» (سبع ألعاب: pathophys-lab.js وبياناتها pathophys-games.js). المحرّك pathophys.js (window.pdPhys).
    ?tab=learn|play|lab ، ?play=ch.level ، ?lesson=ch. مخفيّة عن الموقع المنشور لحد ما تخلص (SHOW_PHYS). */
-const PHYS_V = '20261206a';
+const PHYS_V = '20261206b';
 const PHYS_FILES = ['pathophys-data', 'pathophys-qbank', 'pathophys-games', 'pathophys-lab', 'pathophys-figs', 'pathophys'];
 let physLoading = null;
 const loadPhys = () => {

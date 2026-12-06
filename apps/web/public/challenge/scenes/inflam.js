@@ -37,25 +37,28 @@
     if (t > 15) s.heal = Math.min(1, s.heal + dt * 0.35);
   }
   function paint(g, s) {
-    // tissue with the cut on top
+    const t = s.t;
+    // connective tissue: textured backdrop, wavy collagen fibres, a few fibroblasts
     P.stripes(g, 0, VT - 2, '#5b2130', '#64243a', 6);
-    P.rect(g, 0, 0, W, 4, '#f2c6a0');
+    for (let i = 0; i < 7; i += 1) { const y0 = 22 + i * 10; for (let x = 0; x < W; x += 1) P.px(g, x, y0 + Math.round(Math.sin(x * 0.07 + i * 1.3) * 3), 1, 1, 'rgba(253,164,175,.22)'); }
+    [[24, 64], [92, 76], [170, 30], [118, 26]].forEach(([x, y]) => P.blob(g, x, y, 5, 2, '#f9a8d4', '#831843'));
+    // the skin on top, with the cut (a dark clot that closes as it heals)
+    P.tissue(g, 0, 0, W, 14, { cw: 12, ch: 6, fill: '#f2c6a0', edge: '#9b6b4f', nuc: '#a16207' });
     const gap = Math.round(30 * (1 - s.heal));
-    if (gap) P.rect(g, 96 - gap / 2, 0, gap, 4, '#3b0a12');
-    // cells of the tissue
-    for (let x = 6; x < W; x += 16) for (let y = 12; y < VT - 6; y += 14) { P.rect(g, x, y, 12, 10, 'rgba(242,198,160,.12)'); }
-    // sentinel cells (macrophage, mast cell)
-    [[50, 40], [140, 46]].forEach(([x, y]) => { P.disc(g, x, y, 5, '#a78bfa'); P.disc(g, x, y, 2, '#5b21b6'); if (s.sentinel > 0.4) P.ring(g, x, y, 7 + (s.t * 6) % 4, 'rgba(250,204,21,.6)'); });
-    s.sig.forEach((q) => P.px(g, q.x, q.y, 1, 1, '#facc15'));
-    // the vessel, wider and redder while inflamed
+    if (gap) { P.rect(g, 96 - gap / 2, 0, gap, 15, '#450a0a'); for (let i = 0; i < gap / 3; i += 1) P.px(g, 96 - gap / 2 + i * 3, 4 + (i % 3) * 3, 2, 2, '#7f1d1d'); }
+    // sentinel cells: a macrophage (left) and a mast cell full of granules (right), glowing once they sense the germs
+    if (s.sentinel > 0.4) { P.glow(g, 50, 40, 14, '250,204,21', 0.25 + 0.1 * Math.sin(t * 6)); P.glow(g, 140, 46, 14, '250,204,21', 0.25 + 0.1 * Math.sin(t * 6 + 1)); }
+    P.body(g, 50, 40, 7, '#c4b5fd', '#5b21b6', '#6d28d9'); P.px(g, 41, 37, 3, 2, '#c4b5fd'); P.px(g, 57, 44, 3, 2, '#c4b5fd');
+    P.body(g, 140, 46, 6, '#f0abfc', '#86198f', '#a21caf'); for (let i = 0; i < 8; i += 1) P.px(g, 136 + (i * 3) % 9, 42 + (i * 5) % 9, 1, 1, '#701a75');
+    s.sig.forEach((q) => { P.px(g, q.x, q.y, 2, 2, '#facc15'); });
+    // heat and redness around the widened vessel
     const d = Math.round(s.dil * 4);
-    P.rect(g, 0, VT - 2 - d, W, 2, '#e8a1a1'); P.rect(g, 0, VB + d, W, 2, '#e8a1a1');
-    P.stripes(g, VT - d, VB + d, s.dil > 0.5 ? '#9f1239' : '#7f1d1d', s.dil > 0.5 ? '#be123c' : '#881337', 6);
+    if (s.dil > 0.2) P.glow(g, 96, VT + 10, 90, '239,68,68', 0.22 * s.dil);
+    P.vessel(g, VT - 2 - d, VB + d + 2, t, { lumen: s.dil > 0.5 ? ['#be123c', '#881337'] : ['#9f1239', '#7f1d1d'], v: 40 - s.dil * 18, n: 11 });
     P.stripes(g, VB + d + 2, H, '#3a1630', '#44193a', 6);
-    for (let i = 0; i < 12; i += 1) P.disc(g, (i * 17 + s.t * 40) % W, VT + 8 + (i % 3) * 5, 2, '#ef4444');
-    s.leak.forEach((l) => P.px(g, l.x, l.y, 1, 2, 'rgba(147,197,253,.7)'));
-    s.bac.forEach((b) => { if (!b.eaten) { P.rect(g, b.x - 2, b.y - 1, 5, 3, '#84cc16'); P.px(g, b.x + 3, b.y, 2, 1, '#3f6212'); } });
-    s.neu.forEach((n) => { if ((n.fade || 0) > 1.5) return; P.disc(g, n.x, n.y, 4, '#e0f2fe'); P.disc(g, n.x - 1, n.y, 1, '#6366f1'); P.disc(g, n.x + 2, n.y + 1, 1, '#6366f1'); if (n.full) P.px(g, n.x, n.y - 2, 2, 2, '#65a30d'); });
+    s.leak.forEach((l) => { P.px(g, l.x, l.y, 1, 2, 'rgba(147,197,253,.8)'); P.px(g, l.x, l.y - 1, 1, 1, 'rgba(224,242,254,.6)'); });
+    s.bac.forEach((b, i) => { if (!b.eaten) P.bacterium(g, b.x, b.y, t + i, { len: 6, r: 1.1, ang: (i * 0.9) % 3 }); });
+    s.neu.forEach((n) => { if ((n.fade || 0) > 1.5) return; P.wbc(g, n.x, n.y, 4); if (n.full) { P.bacterium(g, n.x + 1, n.y - 1, 0, { len: 3, r: 1, flag: false, c: '#65a30d' }); } });
     // the five steps
     for (let i = 1; i <= 5; i += 1) P.rect(g, 6 + (i - 1) * 10, 124, 8, 4, i <= s.phase ? '#4ade80' : 'rgba(255,255,255,.2)');
   }

@@ -59,20 +59,21 @@
   function paintRecruit(g, s) {
     // tissue
     P.stripes(g, 0, ET, '#3b2430', '#42283a', 6);
-    for (let x = 4; x < W; x += 18) for (let y = 6; y < ET - 8; y += 15) P.rect(g, x, y, 13, 10, 'rgba(242,198,160,.08)');
+    for (let i = 0; i < 5; i += 1) { const y0 = 8 + i * 10; for (let x = 0; x < W; x += 1) P.px(g, x, y0 + Math.round(Math.sin(x * 0.07 + i) * 3), 1, 1, 'rgba(253,164,175,.18)'); }
     // bacteria
-    [[0, 0], [7, 3], [-6, 4], [3, -5], [-3, 8]].forEach(([dx, dy], i) => { P.rect(g, BX + dx - 2, BY + dy - 1, 5, 3, '#84cc16'); P.px(g, BX + dx + 3, BY + dy, 1 + (i % 2), 1, '#3f6212'); });
+    P.glow(g, BX, BY + 2, 22, '250,204,21', 0.12);
+    [[0, 0], [7, 3], [-6, 4], [3, -5], [-3, 8]].forEach(([dx, dy], i) => P.bacterium(g, BX + dx, BY + dy, s.t + i, { len: 6, r: 1.1, ang: i * 0.8, flag: false }));
     s.ck.forEach((c) => P.px(g, c.x, c.y, 1, 1, '#facc15'));
     // endothelium: a row of cells with junctions every 24px
     for (let x = 0; x < W; x += 24) {
-      P.rect(g, x + 1, ET, 22, LT - ET, '#f9a8a8'); P.px(g, x + 9, ET + 1, 5, 1, '#be5b5b');
+      P.cell(g, x + 1, ET, 22, LT - ET + 1, '#fbcfe8', '#be185d'); P.blob(g, x + 12, ET + 1, 3, 1, '#a21caf', '#701a75');
     }
     // selectins and (after the chemokines arrive) switched-on integrin ligands on the luminal side
     for (let x = 4; x < W; x += 8) { P.px(g, x, LT, 1, 2, '#fde68a'); P.px(g, x - 1, LT + 2, 1, 1, '#fde68a'); P.px(g, x + 1, LT + 2, 1, 1, '#fde68a'); }
     // lumen
-    P.stripes(g, LT, LB, '#7f1d1d', '#881337', 6);
-    for (let i = 0; i < 12; i += 1) P.disc(g, (i * 17 + s.t * 46) % (W + 8) - 4, MID + 4 + (i % 3) * 5, 2, '#ef4444');
-    P.rect(g, 0, LB, W, 2, '#f9a8a8');
+    P.grad(g, 0, LT + 2, W, LB, '#9f1239', '#7f1d1d');
+    for (let i = 0; i < 12; i += 1) P.rbc(g, (i * 17 + s.t * 46) % (W + 8) - 4, MID + 4 + (i % 3) * 5, 3);
+    P.rect(g, 0, LB, W, 2, '#fda4af'); P.rect(g, 0, LB - 1, W, 1, '#be185d');
     P.stripes(g, LB + 2, H, '#3b2430', '#42283a', 6);
     // neutrophils, bonds while sticking
     s.n.forEach((n) => {
@@ -88,7 +89,9 @@
   function paintPhago(g, s) {
     P.stripes(g, 0, H, '#1d2b2f', '#213237', 6);
     const CX = 70, CY = 64, R = 34;
-    P.disc(g, CX, CY, R, '#cfe8f7'); P.disc(g, CX, CY, R - 2, '#e0f2fe');
+    P.glow(g, CX, CY, R + 10, '186,230,253', 0.15);
+    P.blob(g, CX, CY, R, R, '#e0f2fe', '#64748b', '#ffffff');
+    for (let i = 0; i < 14; i += 1) P.px(g, CX - 20 + (i * 13) % 40, CY - 22 + (i * 17) % 44, 1, 1, '#c4b5fd');   // granules
     // receptors for IgG and C3b on the membrane facing the germ
     for (let a = -0.8; a <= 0.8; a += 0.27) { const x = CX + Math.cos(a) * R, y = CY + Math.sin(a) * R; P.px(g, x, y - 1, 2, 3, '#0ea5e9'); }
     // the arms (pseudopods) reaching round the germ
@@ -109,7 +112,7 @@
     // the bacterium, coated with opsonins, breaking up once killed
     if (s.kill < 1) {
       const a = 1 - s.kill;
-      P.rect(g, bx - 7, CY - 3, 14, 7, `rgba(132,204,22,${a})`); P.rect(g, bx - 5, CY - 1, 10, 3, `rgba(63,98,18,${a})`);
+      g.globalAlpha = a; P.bacterium(g, bx, CY, s.t, { len: 11, r: 3, flag: s.t < 3 }); g.globalAlpha = 1;
       if (s.ops > 0) for (let i = 0; i < Math.round(s.ops * 8); i += 1) P.px(g, bx - 7 + (i * 5) % 15, i % 2 ? CY - 4 : CY + 4, 2, 1, `rgba(250,204,21,${a})`);
     } else for (let i = 0; i < 8; i += 1) P.px(g, bx - 6 + (i * 7) % 12, CY - 3 + (i * 5) % 7, 1, 1, '#65a30d');
     s.bac.forEach((b) => P.px(g, bx + Math.cos(b.a) * b.r, CY + Math.sin(b.a) * b.r, 1, 1, b.life < 0.25 ? '#fef08a' : '#f472b6'));

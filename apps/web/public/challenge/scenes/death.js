@@ -27,23 +27,23 @@
   function paint(g, s) {
     P.stripes(g, 0, H, '#1d2b2f', '#213237', 6);
     // neighbouring cells
-    [[24, 30], [168, 34], [26, 104], [166, 100]].forEach(([x, y]) => { P.disc(g, x, y, 14, '#f2c6a0'); P.disc(g, x, y, 4, '#7c3aed'); });
+    [[24, 30], [168, 34], [26, 104], [166, 100]].forEach(([x, y]) => P.body(g, x, y, 14, '#f2c6a0', '#9b6b4f', '#7c3aed'));
     if (s.key === 'necro') {
-      if (!s.burst) { P.disc(g, CX, CY, s.r, '#f9a8d4'); P.disc(g, CX, CY, s.r - 2, '#fbcfe8'); }
+      if (!s.burst) { P.glow(g, CX, CY, s.r + 8, '249,168,212', 0.15); P.body(g, CX, CY, Math.round(s.r), '#fbcfe8', '#be185d'); }
       else { for (let a = 0; a < 6.28; a += 0.18) if (Math.sin(a * 5) > -0.2) P.px(g, CX + Math.cos(a) * s.r, CY + Math.sin(a) * s.r, 2, 2, '#f9a8d4'); }
       P.disc(g, CX, CY, Math.round(s.nuc), s.burst ? '#a78bfa' : '#7c3aed');
       s.leak.forEach((l) => P.px(g, l.x, l.y, 2, 2, '#fde68a'));
-      s.wbc.forEach((w) => { P.disc(g, w.x, w.y, 4, '#e0f2fe'); P.disc(g, w.x - 1, w.y, 1, '#6366f1'); P.disc(g, w.x + 2, w.y + 1, 1, '#6366f1'); });
+      s.wbc.forEach((w) => P.wbc(g, w.x, w.y, 5));
       if (s.t > 7) for (let i = 0; i < 6; i += 1) P.ring(g, CX, CY, 38 + i * 2 + (s.t * 8) % 6, 'rgba(239,68,68,.35)');
     } else {
       if (!s.split) {
-        P.disc(g, CX, CY, Math.round(s.r), '#f2c6a0');
+        P.body(g, CX, CY, Math.round(s.r), '#f2c6a0', '#9b6b4f');
         if (s.t > 4) for (let a = 0; a < 6.28; a += 1.05) P.disc(g, CX + Math.cos(a + s.t) * s.r, CY + Math.sin(a + s.t) * s.r, 3, '#f2c6a0');   // blebs
         P.disc(g, CX, CY, Math.round(9 - s.k * 3), s.k > 0.5 ? '#4c1d95' : '#7c3aed');
         if (s.k > 0.6) [[-2, -2], [2, 1], [-1, 3]].forEach(([dx, dy]) => P.disc(g, CX + dx, CY + dy, 1, '#1e1b4b'));
       }
-      s.bodies.forEach((b) => { if (b.gone) return; P.disc(g, b.x, b.y, b.r, '#f2c6a0'); P.px(g, b.x - 1, b.y - 1, 2, 2, '#4c1d95'); });
-      if (s.mac) { P.disc(g, s.mac.x, s.mac.y, 15, '#93c5fd'); P.disc(g, s.mac.x + 6, s.mac.y, 4, '#1e3a8a'); s.bodies.filter((b) => b.gone).forEach((b, i) => P.disc(g, s.mac.x - 6 + i * 3, s.mac.y - 3 + (i % 2) * 5, 2, '#f2c6a0')); }
+      s.bodies.forEach((b) => { if (b.gone) return; P.blob(g, b.x, b.y, b.r, b.r, '#f2c6a0', '#9b6b4f'); P.px(g, b.x - 1, b.y - 1, 2, 2, '#4c1d95'); });
+      if (s.mac) { P.body(g, s.mac.x, s.mac.y, 15, '#bfdbfe', '#1e40af'); P.blob(g, s.mac.x + 6, s.mac.y, 4, 4, '#1e3a8a', '#172554'); s.bodies.filter((b) => b.gone).forEach((b, i) => P.disc(g, s.mac.x - 6 + i * 3, s.mac.y - 3 + (i % 2) * 5, 2, '#f2c6a0')); }
     }
   }
   const tags = {

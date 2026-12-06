@@ -37,19 +37,20 @@
     const cir = s.key === 'cirrhosis';
     P.stripes(g, 0, H, '#2a1622', '#30192a', 6);
     // oesophagus (left column) and its veins
-    P.rect(g, 28, 0, 22, 70, 'rgba(242,198,160,.25)');
+    P.tissue(g, 28, 0, 22, 70, { cw: 7, ch: 5, fill: '#f2c6a0', edge: '#9b6b4f', nuc: null });
     path(g, SIDE, 2 + Math.round(s.vx * 3), '#7c3aed');
     if (s.vx > 0.3) [[38, 30], [40, 48], [37, 62]].forEach(([x, y]) => P.disc(g, x, y, Math.round(2 + s.vx * 3), '#8b5cf6'));
     // the liver, scarred in cirrhosis
-    P.disc(g, 112, 78, 26, cir ? '#78350f' : '#9a3412'); P.disc(g, 132, 74, 16, cir ? '#78350f' : '#9a3412');
+    P.blob(g, 112, 78, 26, 26, cir ? '#78350f' : '#9a3412', '#431407', cir ? '#a16207' : '#c2410c'); P.blob(g, 132, 74, 16, 16, cir ? '#78350f' : '#9a3412', '#431407');
+    if (!cir) for (let i = 0; i < 18; i += 1) P.px(g, 96 + (i * 11) % 44, 62 + (i * 7) % 30, 2, 2, 'rgba(0,0,0,.14)');   // lobules
     if (cir) for (let i = 0; i < 10; i += 1) { const a = i * 0.63; P.line(g, 112 + Math.cos(a) * 6, 78 + Math.sin(a) * 6, 112 + Math.cos(a) * 22 * s.fib, 78 + Math.sin(a) * 22 * s.fib, '#fde68a'); }
-    if (cir) for (let i = 0; i < 7; i += 1) P.disc(g, 100 + (i % 4) * 9, 70 + Math.floor(i / 4) * 12, 3, '#a16207');   // nodules
+    if (cir) for (let i = 0; i < 7; i += 1) P.blob(g, 100 + (i % 4) * 9, 70 + Math.floor(i / 4) * 12, 3, 3, '#a16207', '#422006', '#fde68a');   // nodules
     path(g, PORTAL, 4, '#6d28d9'); path(g, OUT, 4, '#1d4ed8');
     // gut
-    for (let x = 4; x < 40; x += 6) P.disc(g, x, 124, 3, '#f9a8d4');
+    for (let x = 4; x < 40; x += 6) P.blob(g, x, 124, 3, 3, '#f9a8d4', '#9d174d');
     s.cells.forEach((c) => {
       const [x, y] = c.seg === 'portal' ? along(PORTAL, c.u) : c.seg === 'side' ? along(SIDE, c.u) : c.seg === 'out' ? along(OUT, c.u) : [96 + c.u * 36, 84 - c.u * 14];
-      P.px(g, x - 1, y - 1, 2, 2, '#ef4444');
+      P.rbc(g, x, y, 2);
     });
     s.drops.forEach((d) => P.px(g, d.x, d.y, 1, 2, '#dc2626'));
     // portal pressure gauge

@@ -27,19 +27,18 @@
     const neph = s.key === 'nephrotic';
     P.stripes(g, 0, H, '#2a1622', '#30192a', 6);
     // glomerulus: capillary knot inside Bowman's capsule, urine leaving downward
-    P.disc(g, GX, GY, 20, '#c98d6d'); P.disc(g, GX, GY, 17, '#5a2c3a');
-    [[-6, -5], [5, -6], [-7, 5], [6, 5], [0, 0]].forEach(([dx, dy]) => P.disc(g, GX + dx, GY + dy, 4, '#e0485c'));
+    P.blob(g, GX, GY, 20, 20, '#f2c6a0', '#7c4a2d'); P.disc(g, GX, GY, 16, '#3b1a25');
+    [[-6, -5], [5, -6], [-7, 5], [6, 5], [0, 0]].forEach(([dx, dy]) => P.blob(g, GX + dx, GY + dy, 4, 4, '#e0485c', '#7f1d1d', '#fda4af'));
     if (neph) for (let a = 0; a < 6.28; a += 0.7) P.px(g, GX + Math.cos(a) * 12, GY + Math.sin(a) * 12, 2, 2, s.t % 1 < 0.5 ? '#facc15' : '#a16207');   // holes in the filter
     P.rect(g, GX - 3, GY + 18, 6, H - GY - 18, '#5a2c3a'); P.rect(g, GX - 5, GY + 18, 2, H - GY - 18, '#c98d6d'); P.rect(g, GX + 3, GY + 18, 2, H - GY - 18, '#c98d6d');
     s.urine.forEach((u) => P.disc(g, u.x, u.y, 1, '#facc15'));
     // tissue that swells: more space, fluid in it
     const sw = Math.round(s.edema * 18);
     P.rect(g, 66, CT - 30 - sw, W - 66, 28 + sw, `rgba(147,197,253,${(0.05 + s.edema * 0.3).toFixed(2)})`);
-    for (let x = 70; x < W; x += 14) P.rect(g, x, CT - 22 - sw / 2, 10, 8, 'rgba(242,198,160,.35)');
+    for (let x = 70; x < W; x += 14) P.cell(g, x, CT - 22 - sw / 2, 10, 8, '#f2c6a0', '#9b6b4f', '#a16207');
     // the capillary with albumin in it
-    P.rect(g, 66, CT - 2, W - 66, 2, '#e8a1a1'); P.rect(g, 66, CB, W - 66, 2, '#e8a1a1');
-    P.stripes(g, CT, CB, '#7f1d1d', '#881337', 6);
-    s.alb.forEach((a) => P.disc(g, a.x, a.y, 1, '#facc15'));
+    P.vessel(g, CT - 3, CB + 3, s.t, { x0: 66, w: W - 66, n: 5, v: 20 });
+    s.alb.forEach((a) => P.mol(g, a.x, a.y, '#facc15', { r: 1 }));
     s.water.forEach((w) => P.px(g, w.x, w.y, 1, 2, '#93c5fd'));
     // plasma albumin meter
     P.rect(g, 70, 104, W - 76, 5, 'rgba(0,0,0,.4)'); P.rect(g, 70, 104, Math.round((W - 76) * s.alb.length / 22), 5, '#facc15');

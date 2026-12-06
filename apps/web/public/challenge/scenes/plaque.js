@@ -43,17 +43,18 @@
     P.stripes(g, 0, TOP - 6, '#3a1630', '#44193a', 6);
     // the vessel: wall · lumen · wall
     P.stripes(g, BOT + 8, H, '#3a1630', '#44193a', 6);
-    P.rect(g, 0, TOP - 6, W, 6, '#e8a1a1'); P.rect(g, 0, BOT, W, 8, '#e8a1a1'); P.rect(g, 0, BOT + 8, W, 4, '#c97a7a');
-    P.stripes(g, TOP, BOT, '#4a0f1a', '#560f1e', 8);
+    P.tissue(g, 0, TOP - 7, W, 7, { cw: 10, ch: 3, fill: '#fbcfe8', edge: '#be185d', nuc: null });
+    P.tissue(g, 0, BOT, W, 12, { cw: 12, ch: 5, fill: '#f9a8d4', edge: '#9d174d', nuc: '#a21caf' });
+    P.grad(g, 0, TOP, W, BOT, '#7f1d1d', '#4a0f1a');
     // the plaque: fatty core under a fibrous cap
     for (let x = PX - PW; x <= PX + PW; x += 1) {
       const h = plaqueH(s, x); if (!h) continue;
-      P.rect(g, x, BOT - h, 1, h, '#f5d98b');
+      P.rect(g, x, BOT - h, 1, h, (x * 7) % 5 === 0 ? '#e9c46a' : '#f5d98b'); P.px(g, x, BOT - h, 1, 1, '#a16207');
       if (s.capF > 0 && h > 3) P.rect(g, x, BOT - h, 1, mi ? 2 : Math.ceil(3 * s.capF), '#f1f5f9');
     }
     if (s.grow > 0.3) for (let i = 0; i < 10; i += 1) P.disc(g, PX - 18 + i * 4, BOT - 6 - (i % 3) * 3, 1, '#d4a24c');   // foam cells
     s.ldl.forEach((l) => P.disc(g, l.x, l.y, 1, l.ox > 0.6 ? '#a16207' : '#facc15'));
-    s.mac.forEach((m) => { P.disc(g, m.x, m.y, 4, m.ate > 1 ? '#fde68a' : '#93c5fd'); P.disc(g, m.x + 1, m.y, 1, '#1e3a8a'); });
+    s.mac.forEach((m) => { P.body(g, m.x, m.y, 4, m.ate > 1 ? '#fde68a' : '#bfdbfe', m.ate > 1 ? '#a16207' : '#1e40af', '#1e3a8a'); if (m.ate > 1) P.px(g, m.x - 2, m.y + 1, 2, 2, '#fef9c3'); });
     if (mi && s.rupt) { P.line(g, PX - 3, BOT - 26, PX + 3, BOT - 22, '#ef4444', 2); }
     if (mi && s.clot) {   // the clot growing from the tear across the lumen
       const h = Math.round((BOT - 26 - TOP) * s.clot);
@@ -61,11 +62,11 @@
       for (let i = 0; i < h; i += 4) P.line(g, PX - 8, BOT - 26 - i, PX + 9, BOT - 28 - i, '#fca5a5');
       s.plt.forEach((p) => P.px(g, p.x, p.y, 2, 2, '#fde68a'));
     }
-    s.rbc.forEach((r) => { P.disc(g, r.x, r.y, 2, '#ef4444'); });
+    s.rbc.forEach((r) => P.rbc(g, r.x, r.y, 3));
     // heart muscle fed by this artery (right side, below)
     for (let x = 128; x < W - 4; x += 8) for (let y = BOT + 16; y < H - 4; y += 7) {
       const k = s.tissue, dead = mi && k < 0.25 && ((x + y) % 3 === 0 || k < 0.1);
-      P.rect(g, x, y, 7, 6, dead ? '#57534e' : k > 0.7 ? '#dc2626' : k > 0.35 ? '#b45309' : '#78716c');
+      P.cell(g, x, y, 7, 6, dead ? '#57534e' : k > 0.7 ? '#dc2626' : k > 0.35 ? '#b45309' : '#78716c', '#450a0a');
       P.px(g, x + 2, y + 2, 2, 1, dead ? '#44403c' : '#fca5a5');
     }
     P.rect(g, 124, BOT + 12, 2, H - BOT - 12, '#e8a1a1');

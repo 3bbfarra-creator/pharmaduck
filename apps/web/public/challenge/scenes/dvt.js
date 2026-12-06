@@ -52,7 +52,7 @@
       }
       // blood cells: left vein always healthy; right one shown once varicose
       s.rbc.forEach((r, i) => {
-        P.disc(g, 46 + (i % 2 ? 4 : -4), r.y, 2, '#ef4444');
+        P.rbc(g, 46 + (i % 2 ? 4 : -4), r.y, 3);
         if (s.bad) { const y = 130 - ((i * 5 + s.t * 6) % 40); P.disc(g, 130 + ((i * 7) % 15) - 7, y, 2, '#ef4444'); }
       });
       // the calf muscle squeezing
@@ -63,7 +63,7 @@
       // the deep vein, wall injury, clot growing; the lung up on the right
       P.rect(g, 46, 0, 28, H, '#1e3a8a'); P.rect(g, 48, 0, 24, H, '#7f1d1d');
       P.rect(g, 46, 0, 130, 10, '#1e3a8a'); P.rect(g, 48, 2, 126, 6, '#7f1d1d'); P.rect(g, 166, 0, 10, 28, '#1e3a8a'); P.rect(g, 168, 2, 6, 26, '#7f1d1d');
-      s.rbc.forEach((r) => P.disc(g, r.x, r.y, 2, '#ef4444'));
+      s.rbc.forEach((r) => P.rbc(g, r.x, r.y, 3));
       if (s.t > 1.6) P.rect(g, 46, 74, 3, 10, '#fbbf24');                                       // injured wall
       if (s.clot > 0) { const h = Math.round(6 + s.clot * 22), w = Math.round(4 + s.clot * 12); P.rect(g, 49, 80 - h / 2, w, h, '#450a0a'); for (let i = 0; i < 6; i += 1) P.px(g, 50 + (i * 3) % w, 80 - h / 2 + (i * 7) % h, 2, 1, '#fde68a'); }
       if (s.emb) P.rect(g, s.emb.x - 4, s.emb.y - 3, 8, 6, '#450a0a');

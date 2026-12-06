@@ -47,7 +47,7 @@
       gauge(g, 22, 36, s.sug, 0.42, 0.6);
       P.disc(g, 96, 22, 10, '#c4b5fd'); P.px(g, 92, 20, 8, 3, '#7c3aed');                       // brain
       P.rect(g, 140, 50, 30, 12, '#fbbf24'); P.rect(g, 136, 54, 6, 6, '#fbbf24');               // pancreas
-      P.disc(g, 96, 110, 10, '#7f1d1d'); for (let i = 0; i < 5; i += 1) P.disc(g, 90 + i * 3, 110, 2, '#ef4444');   // blood
+      P.disc(g, 96, 110, 10, '#7f1d1d'); for (let i = 0; i < 3; i += 1) P.rbc(g, 90 + i * 6, 110, 3);   // blood
       if (t > 0.8 && t < 4) for (let i = 0; i < 4; i += 1) P.rect(g, 52 + i * 6, 118 - ((t * 20 + i * 5) % 14), 3, 3, '#fde68a');   // the meal
       s.dots.forEach((d) => { const a = -0.3 + d.k * 1.9; P.px(g, 96 + Math.cos(a) * 44, 66 + Math.sin(a) * 44, 3, 3, '#38bdf8'); });
       const arrow = (a) => { const x = 96 + Math.cos(a) * 44, y = 66 + Math.sin(a) * 44; P.px(g, x - 1, y - 1, 3, 3, '#e2e8f0'); };

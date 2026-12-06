@@ -45,14 +45,15 @@
     });
     // the heart, beating
     const ph = (s.beat % 1), sq = ph < 0.25 ? 1 - Math.sin(ph / 0.25 * Math.PI) * 0.25 * s.pump : 1;
-    P.disc(g, HX - 4, HY - 4, Math.round(9 * sq), '#dc2626'); P.disc(g, HX + 5, HY - 4, Math.round(9 * sq), '#dc2626'); P.disc(g, HX, HY + 3, Math.round(10 * sq), '#b91c1c');
+    P.glow(g, HX, HY, 22, '239,68,68', 0.18 * s.pump);
+    P.blob(g, HX - 4, HY - 4, Math.round(9 * sq), Math.round(9 * sq), '#dc2626', '#450a0a', '#fca5a5'); P.blob(g, HX + 5, HY - 4, Math.round(9 * sq), Math.round(9 * sq), '#dc2626', '#450a0a'); P.blob(g, HX, HY + 3, Math.round(10 * sq), Math.round(10 * sq), '#b91c1c', '#450a0a');
     if (s.key === 'cardio') for (let i = 0; i < Math.round(s.lungs * 14); i += 1) P.px(g, 10 + (i * 13) % 50, 16 + ((i * 7) % 22), 2, 2, '#93c5fd');   // fluid backs into the lungs
     s.drops.forEach((d) => P.rect(g, d.x, d.y, 2, 3, '#dc2626'));
-    s.bugs.forEach((b, i) => P.rect(g, b.x + Math.sin(s.t * 3 + i) * 2, b.y + 8, 3, 2, '#84cc16'));
+    s.bugs.forEach((b, i) => P.bacterium(g, b.x + Math.sin(s.t * 3 + i) * 2, b.y + 8, s.t + i, { len: 4, r: 1, flag: false }));
     // organs coloured by their perfusion
     ORG.forEach((o) => {
       const p = s.perf == null ? 1 : s.perf, c = o.c.map((v, i) => Math.round(v * (0.35 + 0.65 * p) + [80, 80, 90][i] * (1 - p) * 0.3));
-      P.disc(g, 166, o.y, 11, `rgb(${c.join(',')})`);
+      P.blob(g, 166, o.y, 11, 11, `rgb(${c.join(',')})`, '#1c1917');
       if (p < 0.4 && Math.floor(s.t * 2) % 2) P.ring(g, 166, o.y, 13, '#ef4444');
     });
     // lactic acid rising
