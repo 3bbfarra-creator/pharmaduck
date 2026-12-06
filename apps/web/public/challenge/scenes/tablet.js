@@ -35,16 +35,16 @@
     if (k === 'enteric') { P.rect(g, 0, 20, 96, 76, 'rgba(244,114,182,.15)'); P.rect(g, 100, 20, 92, 76, 'rgba(96,165,250,.15)'); P.rect(g, 96, 20, 4, 76, '#9f1239'); }
     else P.rect(g, 0, 20, W, 76, 'rgba(244,114,182,.12)');
     // the gut wall at the bottom where the dissolved drug crosses
-    for (let x = 0; x < W; x += 6) P.rect(g, x, 104, 5, 6, '#f9a8d4');
+    for (let x = 0; x < W; x += 7) P.cell(g, x, 103, 7, 8, '#fbcfe8', '#9d174d', '#a21caf');
     P.stripes(g, 110, H, '#7f1d1d', '#881337', 6);
     s.water.forEach((w) => P.px(g, w.x, w.y, 1, 1, '#93c5fd'));
     if (!s.broke) {
       const tb = s.tab, sw = k === 'nodis' ? 0 : Math.min(2, s.t);
-      P.disc(g, tb.x, tb.y, 8 + Math.round(sw), '#f8fafc'); P.rect(g, tb.x - 6, tb.y, 12, 1, '#cbd5e1');
+      P.blob(g, tb.x, tb.y, 8 + Math.round(sw), 6 + Math.round(sw), '#f8fafc', '#94a3b8', '#ffffff'); P.rect(g, tb.x - 6, tb.y, 12, 1, '#cbd5e1');
       if (s.coat > 0) P.ring(g, tb.x, tb.y, 9 + Math.round(sw), `rgba(250,204,21,${s.coat.toFixed(2)})`);
       if (k !== 'nodis') for (let i = 0; i < 4; i += 1) P.px(g, tb.x - 4 + i * 3, tb.y - 3 + (i % 2) * 5, 2, 2, '#a3e635');   // disintegrant grains
     }
-    s.frag.forEach((f) => P.disc(g, f.x, f.y, f.r, '#f1f5f9'));
+    s.frag.forEach((f) => P.blob(g, f.x, f.y, Math.max(1, f.r), Math.max(1, f.r), '#f1f5f9', '#94a3b8'));
     s.diss.forEach((d) => P.px(g, d.x, d.y, 1, 1, '#fde68a'));
     P.rect(g, 6, 116, 60, 6, 'rgba(0,0,0,.4)'); P.rect(g, 6, 116, Math.min(60, Math.round(s.abs * 0.9)), 6, '#fde68a');   // absorbed
   }

@@ -60,7 +60,7 @@
       glass(g, 150, 84, 34, 32); P.rect(g, 151, 96, 32, 19, '#38bdf8');
       const oh = Math.min(10, Math.round(s.oil / 4));
       if (oh) P.rect(g, 151, 96 - oh, 32, oh, '#fcd34d');                                         // the oil floating on top
-      s.bub.forEach((b) => P.disc(g, b.x, b.y, b.oil ? 2 : 2, b.oil ? '#fcd34d' : '#bae6fd'));
+      s.bub.forEach((b) => { if (b.oil) P.glow(g, b.x, b.y, 4, '252,211,77', 0.3); P.mol(g, b.x, b.y, b.oil ? '#fcd34d' : '#bae6fd'); });
     } else if (s.key === 'soxhlet') {
       glass(g, 70, 100, 48, 22); P.rect(g, 71, 106, 46, 15, '#a5b4fc'); flame(g, 94, 128, t);     // the solvent flask
       glass(g, 74, 40, 40, 58);                                                                    // the extraction chamber

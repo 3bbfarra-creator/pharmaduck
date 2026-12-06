@@ -24,9 +24,9 @@
   }
   function paint(g, s) {
     P.stripes(g, 0, H, '#14232b', '#172830', 6);
-    P.rect(g, JX - 2, TOP - 4, JW + 4, BOT - TOP + 8, '#cbd5e1'); P.rect(g, JX, TOP - 2, JW, BOT - TOP + 3, '#dbeafe');
+    P.rect(g, JX - 2, TOP - 4, JW + 4, BOT - TOP + 8, '#cbd5e1'); P.grad(g, JX, TOP - 2, JW, BOT + 1, '#eff6ff', '#bfdbfe'); P.rect(g, JX + 2, TOP, 2, BOT - TOP - 4, 'rgba(255,255,255,.6)');
     if (s.oil) P.rect(g, JX, TOP - 2, JW, Math.round(s.oil), '#facc15');
-    s.d.forEach((q) => { if (!q.gone) { P.disc(g, q.x, q.y, Math.round(q.r), '#eab308'); P.px(g, q.x - 1, q.y - 1, 1, 1, '#fef08a'); } });
+    s.d.forEach((q) => { if (!q.gone) { const r = Math.max(1, Math.round(q.r)); P.blob(g, q.x, q.y, r, r, '#eab308', '#854d0e', '#fef9c3'); } });
     // the stage bar
     ['floc', 'cream', 'coal', 'crack'].forEach((k, i) => P.rect(g, 6, 24 + i * 22, 6, 18, i < s.stage ? (i < 2 ? '#4ade80' : '#f87171') : 'rgba(255,255,255,.15)'));
   }

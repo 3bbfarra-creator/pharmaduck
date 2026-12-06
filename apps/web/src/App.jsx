@@ -56,7 +56,7 @@ const PageLoading = () => (
 
 let loading = null;
 /* the shared look of every challenge's «شرح» (public/challenge/notes-blocks.js, 2026-12-04): loaded before a challenge's data */
-const NB_V = '20261206k';
+const NB_V = '20261206l';
 const loadNotes = () => loadScript(`/challenge/notes-blocks.js?v=${NB_V}`);
 const loadScript = (src) => new Promise((resolve, reject) => {
   const s = document.createElement('script');

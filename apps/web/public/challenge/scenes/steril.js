@@ -39,7 +39,7 @@
       for (let x = 14; x < 90; x += 2) P.rect(g, x, 62, 1, 3, x % 4 ? '#e5e7eb' : '#94a3b8');   // the membrane
       P.rect(g, 30, 66, 42, 34, 'rgba(147,197,253,.12)'); P.rect(g, 28, 100, 46, 22, '#cbd5e1'); P.rect(g, 30, 102, 42, 18, '#93c5fd');   // sterile container
       s.drops.forEach((d) => P.px(g, d.x, d.y, 1, 2, '#93c5fd'));
-      s.bugs.forEach((b) => P.rect(g, b.x - 2, b.y - 1, 5, 2, '#84cc16'));
+      s.bugs.forEach((b, i) => P.bacterium(g, b.x, b.y, s.t + i, { len: 4, r: 1, flag: false }));
       P.rect(g, 104, 24, 82, 60, 'rgba(0,0,0,.25)');
       for (let i = 0; i < 16; i += 1) P.rect(g, 110 + (i % 8) * 9, 36 + Math.floor(i / 8) * 10, 5, 2, i < s.trapped ? '#84cc16' : '#334155');
       P.rect(g, 110, 66, 70, 6, '#0f172a'); P.rect(g, 110, 66, 2, 6, '#4ade80');

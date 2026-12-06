@@ -41,7 +41,7 @@
       // a cloudy liquid above the sediment when the particles are loose (deflocculated)
       const floating = j.p.filter((q) => !q.rest).length;
       if (j.floc === 0 && floating) P.rect(g, j.x, TOP - 4, j.w, BOT - TOP + 5, `rgba(255,255,255,${Math.min(0.25, floating / 200).toFixed(2)})`);
-      j.p.forEach((q) => { const r = j.floc ? 1 : Math.round(j.d) - 1; if (r > 0) P.disc(g, q.x, q.y, r, '#fde68a'); else P.px(g, q.x, q.y, 2, 2, '#fde68a'); });
+      j.p.forEach((q) => { const r = j.floc ? 1 : Math.round(j.d) - 1; if (r > 0) P.blob(g, q.x, q.y, r, r, '#fde68a', '#a16207', '#fffbeb'); else P.px(g, q.x, q.y, 2, 2, '#fde68a'); });
       // a hard cake: packed band at the bottom
       if (j.floc === 0) { const n = j.p.filter((q) => q.rest).length; if (n > 30) P.rect(g, j.x, BOT - Math.round(n * 0.16), j.w, Math.round(n * 0.16), '#d6b45a'); }
     });
