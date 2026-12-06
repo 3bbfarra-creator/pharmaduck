@@ -661,10 +661,10 @@ const SHOW_MED = true;
 const SHOW_CEU = true;
 /* 2026-12-04: فسيولوجية الأمراض منشورة على pharmaduck.com (طلب صاحب الموقع). */
 const SHOW_PHYS = true;
-/* 2026-12-05: الكيمياء الحيوية (1) — on the test site (VITE_TEST_SITE) and in dev only until the owner says «انشر». */
-const SHOW_BIO = import.meta.env.DEV || import.meta.env.VITE_TEST_SITE === '1';
-/* 2026-12-06: علم الوراثة الجزيئي — on the test site (VITE_TEST_SITE) and in dev only until the owner says «انشر». */
-const SHOW_GEN = import.meta.env.DEV || import.meta.env.VITE_TEST_SITE === '1';
+/* 2026-12-06: تحدي الكيمياء الحيوية (الجزئين) منشور على pharmaduck.com (طلب صاحب الموقع). */
+const SHOW_BIO = true;
+/* 2026-12-06: علم الوراثة الجزيئي منشور على pharmaduck.com (طلب صاحب الموقع). */
+const SHOW_GEN = true;
 if (typeof window !== 'undefined') window.pdChemNoMed = !SHOW_MED;
 const CHEM_PAGES = {
   /* 2026-12-02: الكيمياء الطبية is two pages as well, /medchem/1 and /medchem/2; /medchem is the chooser (MedchemHub) */
