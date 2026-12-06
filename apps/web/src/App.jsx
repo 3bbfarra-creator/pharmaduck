@@ -56,7 +56,7 @@ const PageLoading = () => (
 
 let loading = null;
 /* the shared look of every challenge's «شرح» (public/challenge/notes-blocks.js, 2026-12-04): loaded before a challenge's data */
-const NB_V = '20261206o';
+const NB_V = '20261206p';
 const loadNotes = () => loadScript(`/challenge/notes-blocks.js?v=${NB_V}`);
 const loadScript = (src) => new Promise((resolve, reject) => {
   const s = document.createElement('script');
@@ -557,6 +557,57 @@ const PhysPage = () => {
   );
 };
 
+/* علم الوراثة الجزيئي (2026-12-06): نفس محرّك فسيولوجية الأمراض (genetics.js، window.pdGen). التبويبات: «الشرح»
+   (genetics-data.js، 12 شابتر مع مشاهد متحركة)، «الأسئلة» (genetics-qbank.js، 4 مراحل)، «أسئلة سابقة» (genetics-past.js، ميد
+   وفاينل 2026)، و«طبّق معلوماتك» (genetics-lab.js وبياناتها genetics-games.js). ?tab=learn|play|past|lab ، ?play=ch.level ،
+   ?lesson=ch. على الموقع التجريبي بس لحد ما صاحب الموقع يقول «انشر» (SHOW_GEN). */
+const GEN_V = '20261206a';
+const GEN_FILES = ['genetics-data', 'genetics-qbank', 'genetics-past', 'genetics-games', 'genetics-lab', 'genetics'];
+let genLoading = null;
+const loadGen = () => {
+  if (window.pdGen) return Promise.resolve(window.pdGen);
+  if (!genLoading) {
+    genLoading = GEN_FILES.reduce((pr, f) => pr.then(() => loadScript(`/challenge/${f}.js?v=${GEN_V}`)), loadNotes())
+      .then(() => window.pdGen)
+      .catch((e) => { genLoading = null; throw e; });
+  }
+  return genLoading;
+};
+
+const GenPage = () => {
+  const { t } = useLanguage();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    window.pdGenOnClose = () => { if (alive) navigate('/challenges'); };
+    const q = new URLSearchParams(location.search);
+    const play = (q.get('play') || '').split('.');
+    afterIntro(loadGen()).then((m) => { if (alive && m) m.open({ tab: q.get('tab') || '', play: play.length === 2 ? play : undefined, lesson: q.get('lesson') || '' }); })
+      .catch(() => { if (alive) setFailed(true); });
+    return () => { alive = false; window.pdGenOnClose = null; if (window.pdGen) window.pdGen.close(); };
+  }, [location.search]);
+  return (
+    <>
+      <Helmet><title>{t('pd.gen.title') + ' | ' + t('home.mainTitle')}</title></Helmet>
+      <div className="min-h-[70vh] pt-28 pb-16 flex flex-col items-center justify-center gap-5 text-center px-4">
+        {failed ? (
+          <>
+            <p className="text-lg text-muted-foreground">{t('pd.challenge.failed')}</p>
+            <div className="flex gap-3">
+              <button className="px-5 py-2.5 rounded-full bg-primary text-primary-foreground font-bold" onClick={() => window.location.reload()}>{t('common.retry')}</button>
+              <button className="px-5 py-2.5 rounded-full border border-border" onClick={() => navigate('/challenges')}>{t('pd.anat.all')}</button>
+            </div>
+          </>
+        ) : (
+          <ChallengeLoading kind="gen" name={t('pd.gen.name')} text={t('pd.gen.loading')} />
+        )}
+      </div>
+    </>
+  );
+};
+
 /* الكيمياء الدوائية (2026-12-01): 3D molecule viewer on a plain canvas (public/challenge/medchem.js) with its data (medchem-data.js,
    made by scripts/pack-molecules.py from PubChem SDF files). */
 /* 2026-12-01: medchem.js is one engine for both chemistry pages (window.pdChem.get('med' | 'org')); each page loads its own
@@ -612,6 +663,8 @@ const SHOW_CEU = true;
 const SHOW_PHYS = true;
 /* 2026-12-05: الكيمياء الحيوية (1) — on the test site (VITE_TEST_SITE) and in dev only until the owner says «انشر». */
 const SHOW_BIO = import.meta.env.DEV || import.meta.env.VITE_TEST_SITE === '1';
+/* 2026-12-06: علم الوراثة الجزيئي — on the test site (VITE_TEST_SITE) and in dev only until the owner says «انشر». */
+const SHOW_GEN = import.meta.env.DEV || import.meta.env.VITE_TEST_SITE === '1';
 if (typeof window !== 'undefined') window.pdChemNoMed = !SHOW_MED;
 const CHEM_PAGES = {
   /* 2026-12-02: الكيمياء الطبية is two pages as well, /medchem/1 and /medchem/2; /medchem is the chooser (MedchemHub) */
@@ -899,6 +952,14 @@ const ChallengesPage = () => {
     return { s: co.s, max: co.max, next: co.next, cont: co.next ? () => navigate(`/pathophys?play=${co.next.ch}.${co.next.l}`) : null, map: () => navigate('/pathophys?tab=play'), mapLabel: t('pd.hub.map') };
   })();
   const phRank = phHub && phHub.xp ? `${phHub.ric || ''} ${phHub.rank || ''} · ${phHub.xp} XP` : null;
+  // علم الوراثة الجزيئي (2026-12-06): نفس شكل بطاقة الفسيولوجيا المرضية، من pdgn_hub
+  const gnHub = readHub('pdgn_hub');
+  const genetics = (() => {
+    const co = gnHub && gnHub.courses && gnHub.courses.gen;
+    if (!co || !co.s) return null;
+    return { s: co.s, max: co.max, next: co.next, cont: co.next ? () => navigate(`/genetics?play=${co.next.ch}.${co.next.l}`) : null, map: () => navigate('/genetics?tab=play'), mapLabel: t('pd.hub.map') };
+  })();
+  const gnRank = gnHub && gnHub.xp ? `${gnHub.ric || ''} ${gnHub.rank || ''} · ${gnHub.xp} XP` : null;
   // تحدي الكيمياء الحيوية (2026-12-05): two parts, like الصيدلانيات — stars added together, «كمّل» opens the part played last
   const bcHubs = [[1, readHub('pdbc_hub'), 'bio1'], [2, readHub('pdbc2_hub'), 'bio2']].map(([n, h, c]) => ({ n, h, co: h && h.courses && h.courses[c] }));
   const biochem = (() => {
@@ -938,6 +999,7 @@ const ChallengesPage = () => {
     { k: 'pat', icon: '🔬', added: '2026-11-30', bg: 'linear-gradient(135deg,#3a1228,#200a16)', title: t('pd.pat.name'), sub: t('pd.pat.sub'), go: () => navigate('/pathology'), quiz: () => navigate('/pathology?tab=quiz'), quizLabel: t('pd.pat.quiz'), p: patho, rank: tRank },
     // 2026-12-03: الفيزيولوجيا المرضية — نسخة تجريبية لحد ما يخلص بنك الأسئلة والملخّصات (SHOW_PHYS)
     ...(SHOW_PHYS ? [{ k: 'phys', icon: '🩺', added: '2026-12-04', bg: 'linear-gradient(135deg,#0d3328,#071c16)', title: t('pd.phys.name'), sub: t('pd.phys.sub'), go: () => navigate('/pathophys'), quiz: () => navigate('/pathophys?tab=play'), quizLabel: t('pd.phys.quiz'), p: phys, rank: phRank }] : []),
+    ...(SHOW_GEN ? [{ k: 'gen', icon: '🌀', added: '2026-12-06', bg: 'linear-gradient(135deg,#2b1f45,#140f24)', title: t('pd.gen.name'), sub: t('pd.gen.sub'), go: () => navigate('/genetics'), quiz: () => navigate('/genetics?tab=past'), quizLabel: t('pd.gen.quiz'), p: genetics, rank: gnRank }] : []),
     ...(SHOW_BIO ? [{ k: 'bio', icon: '🧬', added: '2026-12-05', bg: 'linear-gradient(135deg,#1c2f3a,#0d1a20)', title: t('pd.bio.name'), sub: t('pd.bio.sub'), go: () => navigate('/biochem'), p: biochem, rank: bcRank }] : []),
   ];
   /* 2026-12-03 (owner's choice, mockup «١ + ٢»): «كمّل من وين وقفت» strip on top with the challenges that have progress,
@@ -946,7 +1008,7 @@ const ChallengesPage = () => {
      To move a challenge, move its key between the lists below. */
   const GROUPS = [
     // owner's grouping (2026-12-03): years 1–2 first, then years 3–4; tiles follow the order of each list
-    ['y12', t('pd.hub.gY12'), ['org', 'bio', 'mic', 'res', 'ap1', 'ap2', 'bot']],
+    ['y12', t('pd.hub.gY12'), ['org', 'bio', 'gen', 'mic', 'res', 'ap1', 'ap2', 'bot']],
     ['y34', t('pd.hub.gY34'), ['pharma', 'ceu', 'med', 'pat', 'phys']],
     ['more', t('pd.hub.gMore'), []]
   ];
@@ -1462,6 +1524,7 @@ function App() {
               <Route path="/pharmaceutics/2" element={SHOW_CEU ? <CeuticsPage part={2} /> : <Navigate to="/challenges" replace />} />
               <Route path="/pharmaceutics/3" element={SHOW_CEU ? <CeuticsPage part={3} /> : <Navigate to="/challenges" replace />} />
               {SHOW_PHYS && <Route path="/pathophys" element={<PhysPage />} />}
+              {SHOW_GEN && <Route path="/genetics" element={<GenPage />} />}
               {SHOW_BIO && <Route path="/biochem" element={<BiochemHub />} />}
               {SHOW_BIO && <Route path="/biochem/1" element={<BiochemPage part={1} />} />}
               {SHOW_BIO && <Route path="/biochem/2" element={<BiochemPage part={2} />} />}

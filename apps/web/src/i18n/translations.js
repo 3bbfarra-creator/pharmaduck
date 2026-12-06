@@ -194,6 +194,12 @@ export const translations = {
         sub: 'شرح 8 محاضرات، 238 سؤال بـ 4 مراحل وامتحان تجريبي، و7 ألعاب «ليش بيصير هيك»',
         loading: 'جاري تحميل فسيولوجية الأمراض…'
       },
+      /* 2026-12-06: علم الوراثة الجزيئي — شرح 12 شابتر مع مشاهد، مراحل، أسئلة الميد والفاينل، وألعاب */
+      gen: {
+        title: 'علم الوراثة الجزيئي', name: 'علم الوراثة الجزيئي', quiz: 'أسئلة سابقة',
+        sub: 'شرح 12 شابتر بمشاهد متحركة، 313 سؤال بـ 4 مراحل، 86 سؤال من الميد والفاينل، و9 ألعاب',
+        loading: 'جاري تحميل علم الوراثة الجزيئي…'
+      },
       /* 2026-12-05: تحدي الكيمياء الحيوية — جزئين: (1) سنة تانية، (2) سنة تالتة فصل أول؛ شرح، مراحل، أسئلة سابقة ومن المراجع، وألعاب */
       bio: {
         title: 'تحدي الكيمياء الحيوية', name: 'تحدي الكيمياء الحيوية', quiz: 'بنك الأسئلة',
@@ -469,6 +475,11 @@ export const translations = {
         title: 'Pathophysiology', name: 'Pathophysiology', quiz: 'Questions',
         sub: 'Notes for 8 lectures, 238 questions in 4 stages with a mock exam, and 7 cause-and-effect games',
         loading: 'Loading Pathophysiology…'
+      },
+      gen: {
+        title: 'Molecular Genetics', name: 'Molecular Genetics', quiz: 'Past exams',
+        sub: 'Notes for 12 chapters with animated scenes, 313 questions in 4 stages, 86 mid and final questions, and 9 games',
+        loading: 'Loading Molecular Genetics…'
       },
       bio: {
         title: 'Biochemistry Challenge', name: 'Biochemistry Challenge', quiz: 'Question bank',

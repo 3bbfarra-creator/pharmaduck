@@ -7,7 +7,7 @@ import { lineIcon } from './lineIcons';
 // each challenge's icon (the same emoji → line icon the site uses for it) and how it moves
 export const KIND = {
   pharma: ['💊', 'mv-roll'], med: ['🧪', 'mv-slosh', 1], org: ['⚗️', 'mv-slosh', 1], ceu: ['🧴', 'mv-slosh', 1],
-  ap1: ['🦴', 'mv-rock'], ap2: ['🫀', 'mv-beat'], phys: ['🩺', 'mv-swing'], bio: ['🧬', 'mv-flip'],
+  ap1: ['🦴', 'mv-rock'], ap2: ['🫀', 'mv-beat'], phys: ['🩺', 'mv-swing'], bio: ['🧬', 'mv-flip'], gen: ['🌀', 'mv-wig'],
   bot: ['🌿', 'mv-sway'], res: ['📊', 'mv-bob'], mic: ['🦠', 'mv-wig'], pat: ['🔬', 'mv-nod'],
 };
 // the intro stays at least this long, so the swords meet before the challenge opens
