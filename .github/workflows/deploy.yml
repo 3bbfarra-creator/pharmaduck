@@ -129,12 +129,10 @@ jobs:
           VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
           PUSH_ADMIN_TOKEN: ${{ secrets.PUSH_ADMIN_TOKEN }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}   # accounts' emails (2026-11-29); optional
-          ADMIN_EMAILS: ${{ secrets.ADMIN_EMAILS }}       # «لوحة الأدمن» (2026-12-05): the owner's confirmed «حسابي» email
         run: |
           if [ -n "$VAPID_PRIVATE_KEY" ]; then printf %s "$VAPID_PRIVATE_KEY" | npx --yes wrangler@4 secret put VAPID_PRIVATE_KEY; fi
           if [ -n "$PUSH_ADMIN_TOKEN" ]; then printf %s "$PUSH_ADMIN_TOKEN" | npx --yes wrangler@4 secret put PUSH_ADMIN_TOKEN; fi
           if [ -n "$RESEND_API_KEY" ]; then printf %s "$RESEND_API_KEY" | npx --yes wrangler@4 secret put RESEND_API_KEY; fi
-          if [ -n "$ADMIN_EMAILS" ]; then printf %s "$ADMIN_EMAILS" | npx --yes wrangler@4 secret put ADMIN_EMAILS; fi
       - name: No Cloudflare token
         if: env.CLOUDFLARE_API_TOKEN == ''
         run: echo "CLOUDFLARE_API_TOKEN is not set, worker not deployed (see workers/transfer/README.md)"
