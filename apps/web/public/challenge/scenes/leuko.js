@@ -143,5 +143,5 @@
       cap(8.3, '٣. القتل بالجذور الحرة: NADPH oxidase بيعمل superoxide، والـ MPO بيحوّله hypochlorite.', '3. Killing by ROS: NADPH oxidase → superoxide; MPO → hypochlorite.'), [8.5, 'tag', 'ros'],
       cap(11.5, 'نقص الـ NADPH oxidase = chronic granulomatous disease.', 'No NADPH oxidase = chronic granulomatous disease.')] },
   };
-  S.def('leuko', { title: 'تجنيد الخلايا البيضا والبلعمة', W, H, order: ['recruit', 'phago'], scenes, tags, fresh, step, paint });
+  S.def('leuko', { dive: 'body:skin', title: 'تجنيد الخلايا البيضا والبلعمة', W, H, order: ['recruit', 'phago'], scenes, tags, fresh, step, paint });
 })();

@@ -122,6 +122,6 @@
       cap(4, 'LDH بيحوّل البيروفات للاكتات…', 'LDH turns pyruvate into lactate…'), [6, 'tag', 'lac'],
       cap(7, '…وبيرجّع NAD⁺، عشان التحلّل السكري يقدر يكمّل.', '…and regenerates NAD⁺ so glycolysis can go on.'), [7, 'tag', 'nad']] },
   };
-  S.def('glycolysis', { title: 'التحلّل السكري', W, H, order: ['steps', 'aer', 'anaer'], scenes, tags, fresh, step, paint,
+  S.def('glycolysis', { dive: 'body:muscle', title: 'التحلّل السكري', W, H, order: ['steps', 'aer', 'anaer'], scenes, tags, fresh, step, paint,
     badge: (s) => { if (s.key !== 'steps') return ''; const st = stageOf(s.t); return `ATP ${st.atp > 0 ? '+' : ''}${st.atp}  NADH +${st.nadh}`; } });
 })();

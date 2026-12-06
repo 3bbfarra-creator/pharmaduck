@@ -46,5 +46,5 @@
     shake: { tab: ['منرجّه بالتقشّد', 'Shake at creaming'], end: 11, ev: [cap(0, 'خلّيه لحد التقشّد…', 'Let it cream…'), [3, 'tag', 'floc'], [6.5, 'tag', 'cream'],
       [8, 'do', (s) => { s.shook = 0.6; }], [8.6, 'do', (s) => { s.t = 0.5; s.fired = 99; }], cap(8, 'منرجّ: القطرات بترجع تتوزّع، لأنه ما صار اندماج.', 'Shake: it disperses again — nothing has fused yet.')] },
   };
-  S.def('emulsion', { title: 'عدم ثبات المستحلب', W, H, order: ['unstable', 'shake'], scenes, tags, fresh, step, paint });
+  S.def('emulsion', { dive: 'bottle', title: 'عدم ثبات المستحلب', W, H, order: ['unstable', 'shake'], scenes, tags, fresh, step, paint });
 })();

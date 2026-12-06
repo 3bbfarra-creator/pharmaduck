@@ -72,5 +72,5 @@
       cap(2.8, 'بس CO بيرتبط بالهيم أقوى من O2 بحوالي 200 مرة.', 'CO binds heme ~200× more tightly than O₂.'), [3.2, 'tag', 'co'],
       cap(7, 'بيحتل المكان، فالتشبّع بالأكسجين بيقل والأنسجة بتجوع.', 'It takes the sites → less O₂ carried; tissues starve.'), [7, 'tag', 'sat']] },
   };
-  S.def('hemoglobin', { title: 'الهيموغلوبين والأكسجين', W, H, order: ['lungs', 'tissue', 'co'], scenes, tags, fresh, step, paint, keep: ['sat'] });
+  S.def('hemoglobin', { dive: 'body:blood', title: 'الهيموغلوبين والأكسجين', W, H, order: ['lungs', 'tissue', 'co'], scenes, tags, fresh, step, paint, keep: ['sat'] });
 })();

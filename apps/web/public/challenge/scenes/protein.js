@@ -90,5 +90,5 @@
       cap(2.6, 'حرارة أو حمض أو يوريا أو معادن ثقيلة بتكسر الروابط الضعيفة...', 'Heat, acid, urea or heavy metals break the weak bonds...'), [2.8, 'tag', 'heat'],
       cap(5.6, '...فبينفكّ الطيّ وبيخسر وظيفته، بس الروابط الببتيدية (الأولية) بتضلّ.', '...it unfolds and loses its function, but the peptide bonds stay.'), [5.8, 'tag', 'lost'], [7, 'tag', 'keep']] },
   };
-  S.def('protein', { title: 'بنية البروتين', W, H, order: ['levels', 'denat'], scenes, tags, fresh, step, paint });
+  S.def('protein', { dive: 'body:muscle', title: 'بنية البروتين', W, H, order: ['levels', 'denat'], scenes, tags, fresh, step, paint });
 })();

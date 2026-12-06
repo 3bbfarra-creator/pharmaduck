@@ -136,5 +136,5 @@
       cap(4.5, 'بياخد المركبات من النبات بدون حرارة عالية.', 'It pulls the compounds out of the plant without high heat.'),
       cap(7.2, 'بنخفّض الضغط: الـ CO₂ بيطير وبيضل المستخلص صافي بلا مذيب.', 'Drop the pressure: the CO₂ leaves and a clean, solvent-free extract stays.'), [7.6, 'tag', 'gone']] },
   };
-  S.def('extract', { title: 'طرق الاستخلاص', W, H, order: ['steam', 'soxhlet', 'macer', 'sfe'], scenes, tags, fresh, step, paint });
+  S.def('extract', { dive: 'plant:leaf', title: 'طرق الاستخلاص', W, H, order: ['steam', 'soxhlet', 'macer', 'sfe'], scenes, tags, fresh, step, paint });
 })();

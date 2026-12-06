@@ -69,5 +69,5 @@
       cap(3.5, 'بيضل كاربوكاتيون مسطّح؛ أثبت بالكربون الثالثي.', 'A flat carbocation remains; most stable at 3° carbons.'), [3.6, 'tag', 'cat'],
       cap(6, 'النيوكليوفيل بيهجم من الجهتين، فبيطلع خليط راسيمي؛ السرعة = k[RX].', 'Attack from both faces → racemic; rate = k[RX].'), [6.5, 'tag', 'rac']] },
   };
-  S.def('sn', { title: 'الاستبدال النيوكليوفيلي', W, H, order: ['sn2', 'sn1'], scenes, tags, fresh, step, paint });
+  S.def('sn', { dive: 'flask', title: 'الاستبدال النيوكليوفيلي', W, H, order: ['sn2', 'sn1'], scenes, tags, fresh, step, paint });
 })();

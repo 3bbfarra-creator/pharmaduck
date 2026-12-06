@@ -84,6 +84,6 @@
       cap(6, '…بتهدّي الالتهاب على أيام وأسابيع، فالنوبات بتقلّ.', '…calms the inflammation over days–weeks: fewer attacks.'), [7, 'tag', 'calm'],
       cap(10.5, 'مش للإسعاف، وبعدها بنغسل الفم عشان الفطريات.', 'Not for rescue; rinse the mouth to avoid thrush.')] },
   };
-  S.def('asthma', { title: 'الربو وموسّعات القصبات', W, H, order: ['attack', 'saba', 'ics'], scenes, tags, fresh, step, paint,
+  S.def('asthma', { dive: 'body:lung', title: 'الربو وموسّعات القصبات', W, H, order: ['attack', 'saba', 'ics'], scenes, tags, fresh, step, paint,
     badge: (s) => `PEF ${Math.round(s.pef)}%` });
 })();

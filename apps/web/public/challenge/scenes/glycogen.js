@@ -120,5 +120,5 @@
       cap(3.6, 'الفسفرة بتشغّل الـ phosphorylase وبتوقّف الـ synthase: تكسير.', 'Phosphorylation turns phosphorylase ON and synthase OFF: breakdown.'), [3.8, 'tag', 'on'], [4.6, 'tag', 'off'],
       cap(7, 'الإنسولين بيجيب phosphatase، فالعكس: البناء بيشتغل.', 'Insulin brings a phosphatase: the reverse, storage switches on.'), [7.4, 'tag', 'ins']] },
   };
-  S.def('glycogen', { title: 'الجلايكوجين', W, H, order: ['syn', 'brk', 'reg'], scenes, tags, fresh, step, paint });
+  S.def('glycogen', { dive: 'body:liver', title: 'الجلايكوجين', W, H, order: ['syn', 'brk', 'reg'], scenes, tags, fresh, step, paint });
 })();

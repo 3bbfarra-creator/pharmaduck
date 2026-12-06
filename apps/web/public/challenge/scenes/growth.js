@@ -45,5 +45,5 @@
       cap(8, 'الثبات: الغذاء بيخلص والفضلات بتتراكم، فالانقسام بيساوي الموت.', 'Stationary: food runs out, waste builds; division = death.'), [8, 'tag', 'food'],
       cap(12, 'الموت: الخلايا بتموت أسرع من ما بتنقسم.', 'Death: cells die faster than they divide.')] },
   };
-  S.def('growth', { title: 'منحنى النمو', W, H, order: ['curve'], scenes, tags, fresh, step, paint });
+  S.def('growth', { dive: 'dish', title: 'منحنى النمو', W, H, order: ['curve'], scenes, tags, fresh, step, paint });
 })();

@@ -61,5 +61,5 @@
     fine: { tab: ['1–5 µm', 'Just right'], end: 9, ev: [cap(0, 'هاد الحجم المطلوب: بيوصل للقصيبات والحويصلات.', 'Just right: they reach the bronchioles and alveoli.'), [4.5, 'tag', 'fine'],
       cap(5, 'عشان هيك بنطحن الدواء ونضبط حجم الحبيبات بالبخاخ.', 'That’s why inhaler drugs are milled to this size.')] },
   };
-  S.def('inhaler', { title: 'البخاخ وحجم الحبيبات', W, H, order: ['all', 'big', 'mid', 'fine'], scenes, tags, fresh, step, paint });
+  S.def('inhaler', { dive: 'inhaler', title: 'البخاخ وحجم الحبيبات', W, H, order: ['all', 'big', 'mid', 'fine'], scenes, tags, fresh, step, paint });
 })();

@@ -71,5 +71,5 @@
       cap(5.6, '...بحموضة الخلية الجدارية بس بيتفعّل لـ sulfenamide...', '...only the parietal cell\'s acid activates it to a sulfenamide...'), [6, 'tag', 'act'],
       cap(7.6, '...وبيرتبط تساهميًا بالـ cysteine بالمضخّة: الخطوة الأخيرة بتوقف، وبشكل غير عكوس.', '...and binds the pump\'s cysteine covalently: the last step stops, irreversibly.'), [7.8, 'tag', 'cov']] },
   };
-  S.def('parietal', { title: 'الخلية الجدارية: H2 و PPI', W, H, order: ['h2', 'ppi'], scenes, tags, fresh, step, paint });
+  S.def('parietal', { dive: 'body:stomach', title: 'الخلية الجدارية: H2 و PPI', W, H, order: ['h2', 'ppi'], scenes, tags, fresh, step, paint });
 })();

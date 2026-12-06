@@ -73,6 +73,6 @@
       cap(2.5, 'المايلين عازل، فالإشارة بتقفز من عقدة لعقدة…', 'Myelin insulates, so the signal jumps node to node…'), [2.5, 'tag', 'node'],
       cap(5, '…فبتوصل أسرع بكتير. المايلين بالـ CNS من الخلايا قليلة التغصّنات، وبالـ PNS من خلايا شوان.', '…far faster. Myelin: oligodendrocytes (CNS), Schwann cells (PNS).')] },
   };
-  S.def('nerve', { title: 'السيالة العصبية', W, H, order: ['ap', 'salt'], scenes, tags, fresh, step, paint,
+  S.def('nerve', { dive: 'body:nerve', title: 'السيالة العصبية', W, H, order: ['ap', 'salt'], scenes, tags, fresh, step, paint,
     badge: (s) => (s.key === 'ap' ? `${Math.round(s.v)} mV` : '') });
 })();

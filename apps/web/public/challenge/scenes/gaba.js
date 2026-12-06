@@ -67,5 +67,5 @@
       cap(3, 'القناة ما بتنفتح لحالها: بيحتاج GABA ليشتغل.', 'The channel stays shut: it needs GABA to work.'), [3, 'tag', 'ch'],
       cap(6, 'عشان هيك أأمن من الباربيتيورات، اللي بجرعات عالية بتفتحها لحالها.', 'Safer than barbiturates, which at high doses open it alone.')] },
   };
-  S.def('gaba', { title: 'مستقبل GABAA والبنزوديازيبينات', W, H, order: ['gaba', 'bzd', 'alone'], scenes, tags, fresh, step, paint });
+  S.def('gaba', { dive: 'body:brain', title: 'مستقبل GABAA والبنزوديازيبينات', W, H, order: ['gaba', 'bzd', 'alone'], scenes, tags, fresh, step, paint });
 })();

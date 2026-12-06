@@ -71,5 +71,5 @@
       cap(5, 'الفيروس بيتكاثر عادي…', 'Replication goes on…'),
       cap(11, '…بس الأوسيلتاميفير بيسكّر النورامينيداز، فالفيروسات بتضل لازقة بالخلية وما بتنتشر.', '…but oseltamivir blocks neuraminidase: new virions stay stuck.'), [11.5, 'tag', 'osel']] },
   };
-  S.def('virus', { title: 'دورة حياة الفيروس', W, H, order: ['cycle', 'acv', 'osel'], scenes, tags, fresh, step, paint });
+  S.def('virus', { dive: 'body:lung', title: 'دورة حياة الفيروس', W, H, order: ['cycle', 'acv', 'osel'], scenes, tags, fresh, step, paint });
 })();

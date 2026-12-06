@@ -85,5 +85,5 @@
       cap(3.6, 'المثبّط الانتقائي بيدخل جيبة COX-2 الأوسع بس...', 'A selective inhibitor fits only the wider COX-2 pocket...'), [4, 'tag', 'sel'],
       cap(6.4, '...فالالتهاب بيخفّ، والمعدة لسا محمية بـ COX-1.', '...so inflammation settles while COX-1 still protects the stomach.'), [6.6, 'tag', 'infl'], [7.4, 'tag', 'gut']] },
   };
-  S.def('cox', { title: 'COX ومضادات الالتهاب', W, H, order: ['asp', 'cox2'], scenes, tags, fresh, step, paint });
+  S.def('cox', { dive: 'body:skin', title: 'COX ومضادات الالتهاب', W, H, order: ['asp', 'cox2'], scenes, tags, fresh, step, paint });
 })();

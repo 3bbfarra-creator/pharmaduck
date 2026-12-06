@@ -49,5 +49,5 @@
       cap(5.2, 'الحسّاسة ما خلصت، والمقاومة لسا موجودة.', 'Not all susceptible ones are gone; the resistant remain.'),
       cap(8, 'العدوى بترجع، ونسبة المقاومة فيها أعلى من الأول.', 'The infection returns, with a higher share resistant.'), [8.2, 'tag', 'share']] },
   };
-  S.def('resist', { title: 'المقاومة بالانتقاء الطبيعي', W, H, order: ['select', 'stop'], scenes, tags, fresh, step, paint });
+  S.def('resist', { dive: 'dish', title: 'المقاومة بالانتقاء الطبيعي', W, H, order: ['select', 'stop'], scenes, tags, fresh, step, paint });
 })();

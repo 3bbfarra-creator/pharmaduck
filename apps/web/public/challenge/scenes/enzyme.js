@@ -72,5 +72,5 @@
       cap(4, 'الإنزيم المتغيّر ما بيشتغل… منزيد الركيزة.', 'The changed enzyme can’t work… add more substrate.'), more(5), [5, 'tag', 'rate'],
       cap(8.5, 'ما بتفيد: Vmax بيقل، وKm نفسه.', 'No help: lower Vmax, same Km.')] },
   };
-  S.def('enzyme', { title: 'الإنزيم والتثبيط', W, H, order: ['normal', 'competitive', 'noncomp'], scenes, tags, fresh, step, paint, keep: ['rate'] });
+  S.def('enzyme', { dive: 'body:liver', title: 'الإنزيم والتثبيط', W, H, order: ['normal', 'competitive', 'noncomp'], scenes, tags, fresh, step, paint, keep: ['rate'] });
 })();

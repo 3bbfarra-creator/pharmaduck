@@ -66,5 +66,5 @@
     R: { tab: ['المتماكب الأول', 'Enantiomer 1'], end: 11, ev: ev('R') },
     S: { tab: ['صورته بالمراية', 'Mirror image'], end: 11, ev: ev('S') },
   };
-  S.def('rs', { title: 'تحديد R وS', W, H, order: ['R', 'S'], scenes, tags, fresh: (k) => { S._rsLast = ''; return fresh(k); }, step, paint });
+  S.def('rs', { dive: 'flask', title: 'تحديد R وS', W, H, order: ['R', 'S'], scenes, tags, fresh: (k) => { S._rsLast = ''; return fresh(k); }, step, paint });
 })();

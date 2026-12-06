@@ -61,5 +61,5 @@
       cap(4.5, 'الألبومين بالدم بيقلّ، فبيضعف الشدّ (الضغط الغرواني).', 'Plasma albumin falls → oncotic pressure falls.'), [4.5, 'tag', 'alb'],
       cap(8, 'المي بتطلع للأنسجة وما بترجع: وذمة، والكبد بيرفع الدهون.', 'Fluid stays in the tissues (edema); the liver raises lipids.'), [8.5, 'tag', 'edema'], [10.5, 'tag', 'lip']] },
   };
-  S.def('edema', { title: 'المتلازمة الكلائية والوذمة', W, H, order: ['normal', 'nephrotic'], scenes, tags, fresh, step, paint });
+  S.def('edema', { dive: 'body:kidney', title: 'المتلازمة الكلائية والوذمة', W, H, order: ['normal', 'nephrotic'], scenes, tags, fresh, step, paint });
 })();

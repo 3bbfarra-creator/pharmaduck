@@ -89,5 +89,5 @@
       cap(6, 'الخثرة بتسكّر الشريان، فالعضلة بعدها بتنقص أكسجين: إقفار.', 'The clot blocks the artery → ischemia downstream.'), [6.5, 'tag', 'heart'],
       cap(10, 'وبعد حوالي 20 لـ 30 دقيقة بتبلّش الخلايا تموت: احتشاء.', 'After ~20–30 minutes the cells start to die: infarction.')] },
   };
-  S.def('plaque', { title: 'من اللويحة للاحتشاء', W, H, order: ['build', 'mi'], scenes, tags, fresh, step, paint });
+  S.def('plaque', { dive: 'body:heart', title: 'من اللويحة للاحتشاء', W, H, order: ['build', 'mi'], scenes, tags, fresh, step, paint });
 })();

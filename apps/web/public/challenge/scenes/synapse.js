@@ -142,6 +142,6 @@
       cap(3.5, 'السيروتونين بيضل أكتر بالفلحة، فبيرتبط أكتر.', 'More serotonin stays in the cleft → more binding.'), [3.5, 'tag', 'tx'],
       cap(6.5, 'وهيك بيرفع تأثير السيروتونين؛ التحسّن بالمزاج بياخد أسابيع.', 'Serotonin signalling rises; mood improves over weeks.'), [6.5, 'tag', 'sig']] },
   };
-  S.def('synapse', { title: 'المشبك والناقل العصبي', W, H, order: Object.keys(scenes), scenes, tags, fresh, step, paint,
+  S.def('synapse', { dive: 'body:brain', title: 'المشبك والناقل العصبي', W, H, order: Object.keys(scenes), scenes, tags, fresh, step, paint,
     groups: { ach: ['achN', 'achI', 'achX'], ne: ['neN', 'neI', 'neX'], ssri: ['serN', 'serI'] }, keep: ['sig'] });
 })();

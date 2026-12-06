@@ -95,6 +95,6 @@
       cap(5, 'أضفنا محفّز إنزيم (مثلاً ريفامبيسين): الكبد بيصنع إنزيمات أكتر.', 'Add an inducer (e.g. rifampicin): more enzymes are made.'),
       cap(8.5, 'التكسير بيسرع، فالتركيز بينزل تحت الفعّال والعلاج بيفشل.', 'Faster clearance → below MEC → treatment fails.'), [10, 'tag', 'down']] },
   };
-  S.def('pk', { title: 'الدواء بالدم مع الوقت', W, H, order: ['half', 'oral', 'multi', 'inhib', 'induc'], scenes, tags, fresh, step, paint,
+  S.def('pk', { dive: 'body:blood', title: 'الدواء بالدم مع الوقت', W, H, order: ['half', 'oral', 'multi', 'inhib', 'induc'], scenes, tags, fresh, step, paint,
     badge: (s) => `C ${Math.round(s.C)}` });
 })();

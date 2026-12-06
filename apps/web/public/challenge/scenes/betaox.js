@@ -87,6 +87,6 @@
       cap(7.5, '…وكل لفّة بتعطي FADH2 وNADH لسلسلة نقل الإلكترون.', '…and each turn gives FADH2 + NADH for the ETC.'), [7.5, 'tag', 'fad'],
       cap(12.5, 'البالميتات: 7 لفّات = 8 أسيتيل CoA و7 FADH2 و7 NADH.', 'Palmitate: 7 turns → 8 acetyl CoA, 7 FADH2, 7 NADH.')] },
   };
-  S.def('betaox', { title: 'أكسدة بيتا', W, H, order: ['shuttle', 'spiral'], scenes, tags, fresh, step, paint,
+  S.def('betaox', { dive: 'body:liver', title: 'أكسدة بيتا', W, H, order: ['shuttle', 'spiral'], scenes, tags, fresh, step, paint,
     badge: (s) => (s.key === 'spiral' ? `TURN ${s.turn}  AcCoA ${s.turn ? s.turn + (s.n === 1 ? 1 : 0) : 0}` : '') });
 })();

@@ -61,5 +61,5 @@
       cap(4.5, '…والتريميثوبريم على الـ DHFR: حصار بخطوتين ورا بعض.', '…and trimethoprim on DHFR: a sequential blockade.'), [5, 'tag', 'tmp'],
       cap(8.5, 'التأثير مع بعض أقوى بكتير (co-trimoxazole).', 'Together they are synergistic (co-trimoxazole).')] },
   };
-  S.def('sulfa', { title: 'السلفا والتريميثوبريم', W, H, order: ['normal', 'sulfa', 'cotri'], scenes, tags, fresh, step, paint });
+  S.def('sulfa', { dive: 'dish', title: 'السلفا والتريميثوبريم', W, H, order: ['normal', 'sulfa', 'cotri'], scenes, tags, fresh, step, paint });
 })();

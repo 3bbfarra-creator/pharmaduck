@@ -84,5 +84,5 @@
       cap(6, 'الدهن بيتصنّع وما بيتأكسد: كبد دهني.', 'Fat is made but not burnt: fatty liver.'), [6.2, 'tag', 'fat'],
       cap(8, 'واللاكتات بيقلّل إخراج حمض اليوريك: نقرس.', 'And lactate reduces uric acid excretion: gout.'), [8.2, 'tag', 'uric']] },
   };
-  S.def('alcohol', { title: 'أيض الكحول', W, H, order: ['path', 'nadh'], scenes, tags, fresh, step, paint });
+  S.def('alcohol', { dive: 'body:liver', title: 'أيض الكحول', W, H, order: ['path', 'nadh'], scenes, tags, fresh, step, paint });
 })();

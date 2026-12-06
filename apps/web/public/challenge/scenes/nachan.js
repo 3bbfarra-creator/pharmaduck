@@ -61,5 +61,5 @@
       cap(6, 'الـ phenytoin والـ CBZ والـ lamotrigine بيرتبطوا بالحالة المعطّلة...', 'Phenytoin, CBZ and lamotrigine bind the inactivated state...'), [6.6, 'tag', 'drug'],
       cap(8.6, '...وبيطوّلوها، فالقناة ما بتلحق تفتح: الإطلاق السريع بينقطع.', '...and prolong it, so the channel can\'t reopen in time: fast firing is cut.'), [9.4, 'tag', 'cut']] },
   };
-  S.def('nachan', { title: 'قناة الصوديوم ومضادات الصرع', W, H, order: ['na'], scenes, tags, fresh, step, paint });
+  S.def('nachan', { dive: 'body:brain', title: 'قناة الصوديوم ومضادات الصرع', W, H, order: ['na'], scenes, tags, fresh, step, paint });
 })();

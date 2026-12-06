@@ -79,5 +79,5 @@
       cap(5.6, 'تمدّد وبروستاغلاندينات، والتروية بتقلّ.', 'Distension and prostaglandins; blood supply drops.'), [5.8, 'tag', 'wall'], [6.6, 'tag', 'pain'],
       cap(8.2, 'الجراثيم بتيجي بعدين، غالبًا E. coli.', 'Bacteria come later, usually E. coli.'), [9, 'tag', 'bug']] },
   };
-  S.def('gall', { title: 'حصى المرارة والتهابها', W, H, order: ['stone', 'chole'], scenes, tags, fresh, step, paint });
+  S.def('gall', { dive: 'body:gall', title: 'حصى المرارة والتهابها', W, H, order: ['stone', 'chole'], scenes, tags, fresh, step, paint });
 })();

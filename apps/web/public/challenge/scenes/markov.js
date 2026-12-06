@@ -48,5 +48,5 @@
       cap(3.2, '…فبيطلع جذر ثانوي أثبت على الوسطاني.', '…leaving the more stable 2° radical in the middle.'), [3.2, 'tag', 'rad'],
       cap(6.6, 'وبعدين H: 1-بروموبروبان، عكس ماركوفنيكوف.', 'Then H: 1-bromopropane (anti-Markovnikov).'), [7, 'tag', 'prod']] },
   };
-  S.def('markov', { title: 'إضافة HBr: ماركوفنيكوف', W, H, order: ['markov', 'anti'], scenes, tags, fresh, step, paint });
+  S.def('markov', { dive: 'flask', title: 'إضافة HBr: ماركوفنيكوف', W, H, order: ['markov', 'anti'], scenes, tags, fresh, step, paint });
 })();

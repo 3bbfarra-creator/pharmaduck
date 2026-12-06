@@ -68,5 +68,5 @@
       cap(4.5, 'بالأمعاء الـ pH أعلى، فالغلاف بيذوب والقرص بيتفكّك.', 'In the intestine (higher pH) the coat dissolves.'),
       cap(9, 'بيحمي الدواء من الحمض، أو بيحمي المعدة من الدواء.', 'It protects the drug from acid, or the stomach from the drug.'), [9, 'tag', 'diss']] },
   };
-  S.def('tablet', { title: 'القرص من البلع للامتصاص', W, H, order: ['plain', 'nodis', 'enteric'], scenes, tags, fresh, step, paint });
+  S.def('tablet', { dive: 'pill', title: 'القرص من البلع للامتصاص', W, H, order: ['plain', 'nodis', 'enteric'], scenes, tags, fresh, step, paint });
 })();

@@ -74,5 +74,5 @@
       cap(6.5, 'الدم بيروح بطرق جانبية، فأوردة المريء بتنتفخ: دوالي.', 'Blood takes side routes → esophageal varices swell.'), [6.8, 'tag', 'vx'],
       cap(10, 'الدوالي ممكن تنفجر وتنزف، وبيتجمّع مي بالبطن.', 'Varices can rupture and bleed; ascites builds up.'), [10.3, 'tag', 'bleed'], [12.5, 'tag', 'asc']] },
   };
-  S.def('portal', { title: 'التشمّع ودوالي المريء', W, H, order: ['normal', 'cirrhosis'], scenes, tags, fresh, step, paint, keep: ['pres'] });
+  S.def('portal', { dive: 'body:liver', title: 'التشمّع ودوالي المريء', W, H, order: ['normal', 'cirrhosis'], scenes, tags, fresh, step, paint, keep: ['pres'] });
 })();

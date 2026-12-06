@@ -113,5 +113,5 @@
       cap(3, 'مع الدخان، بتتبدّل بخلايا حرشفية أقوى بس بدون أهداب ولا مخاط.', 'With smoke they are replaced by tougher squamous cells, no cilia or mucus.'), [6, 'tag', 'sq'],
       cap(8.5, 'خلية ناضجة بنوع ناضج ثاني، وبترجع إذا وقف السبب.', 'One mature type for another; reversible if the cause stops.')] },
   };
-  S.def('adapt', { title: 'تكيّف الخلايا', W, H, order: ['hyper', 'plasia', 'atrophy', 'meta'], scenes, tags, fresh, step, paint });
+  S.def('adapt', { dive: 'body:heart', title: 'تكيّف الخلايا', W, H, order: ['hyper', 'plasia', 'atrophy', 'meta'], scenes, tags, fresh, step, paint });
 })();

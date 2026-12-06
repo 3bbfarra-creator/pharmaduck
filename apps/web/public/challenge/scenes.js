@@ -211,13 +211,37 @@
       else if (D.ev) D.ev(s, e);
     }
     (s.later || []).slice().forEach((l) => { if (l.at <= s.t) { s.later.splice(s.later.indexOf(l), 1); l.fn(); } });
+    autoFocus(D, s, sc);
     D.step(s, dt, sc);
+  }
+  /* the camera pushes in on one labelled moment of each scene (2026-12-06): the label fired nearest 40% of the way through,
+     eased in over 0.7 s, held ~2 s, eased out. A scene can turn it off with focus: false (on the scene or the file),
+     or pick its own with focus: 'tagKey'. A scene that sets s.cam itself in step() simply overrides it. */
+  function autoFocus(D, s, sc) {
+    if (D.focus === false || sc.focus === false || !D.tags) return;
+    if (sc._f === undefined) {
+      const tagEv = sc.ev.filter((e) => e[1] === 'tag' && D.tags[e[2]] && D.tags[e[2]].always !== true);
+      const want = sc.focus ? tagEv.find((e) => e[2] === sc.focus) : tagEv.sort((a, b) => Math.abs(a[0] - sc.end * 0.4) - Math.abs(b[0] - sc.end * 0.4))[0];
+      sc._f = want ? { k: want[2], t0: want[0] + 0.3 } : null;
+    }
+    const f = sc._f; if (!f) { s.cam = null; return; }
+    const d = s.t - f.t0, k = d < 0 ? 0 : d < 0.7 ? P.ease(d / 0.7) : d < 2.7 ? 1 : d < 3.4 ? 1 - P.ease((d - 2.7) / 0.7) : 0;
+    if (k <= 0) { s.cam = null; return; }
+    const T = D.tags[f.k]; let x, y;
+    try { x = T.x(s); y = T.y(s); } catch (e) { s.cam = null; return; }
+    if (!Number.isFinite(x) || !Number.isFinite(y)) { s.cam = null; return; }
+    s.cam = { x, y, z: 1 + 0.55 * k };
   }
   /* a small painter for the scene files: everything is whole pixels on the small canvas */
   const P = {
     px,
     rect: (g, x, y, w, h, c) => px(g, x, y, Math.round(w), Math.round(h), c),
-    disc: (g, cx, cy, r, c) => { for (let y = -r; y <= r; y += 1) { const w = Math.round(Math.sqrt(r * r - y * y)); px(g, cx - w, cy + y, w * 2 + 1, 1, c); } },
+    disc: (g, cx, cy, r, c) => {
+      for (let y = -r; y <= r; y += 1) { const w = Math.round(Math.sqrt(r * r - y * y)); px(g, cx - w, cy + y, w * 2 + 1, 1, c); }
+      // depth (2026-12-06): a lit spot top-left and a soft shadow along the bottom on anything round and big enough
+      if (r >= 3 && P.shade !== false) { const k = Math.max(1, Math.round(r * 0.35)); px(g, cx - Math.round(r * 0.5), cy - Math.round(r * 0.55), k, Math.max(1, Math.round(k * 0.6)), 'rgba(255,255,255,.32)');
+        const w = Math.round(Math.sqrt(r * r - (r - 1) * (r - 1))); px(g, cx - w, cy + r - 1, w * 2 + 1, 1, 'rgba(0,0,0,.22)'); }
+    },
     ring: (g, cx, cy, r, c) => { for (let a = 0; a < 360; a += 4) { const t = a * Math.PI / 180; px(g, cx + Math.cos(t) * r, cy + Math.sin(t) * r, 1, 1, c); } },
     line: (g, x0, y0, x1, y1, c, w = 1) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1); for (let i = 0; i <= n; i += 1) px(g, x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, w, w, c); },
     stripes: (g, y0, y1, a, b, step = 8) => { for (let y = y0; y < y1; y += 1) px(g, 0, y, 999, 1, (y % step) < step / 2 ? a : b); },
@@ -263,6 +287,118 @@
     // white flash over everything (k 0..1)
     flash: (g, k, w, h) => { if (k > 0) px(g, 0, 0, w || 999, h || 999, `rgba(255,255,255,${Math.min(1, k)})`); },
   };
+  /* ---------- the opening dive (2026-12-06): a real-world shot → focus brackets → zoom → flash → the scene ----------
+     A scene file opts in with dive: 'body:liver' | 'dish' | 'flask' | 'pill' | 'inhaler' | 'plant:leaf' … ; it plays once when the
+     player opens. The shots are drawn here so every scene shares them. */
+  const ORG = {   // organ → where it sits on the body figure (x, y) and what to highlight
+    brain: [96, 15], thyroid: [96, 31], lung: [80, 50], heart: [102, 54], liver: [82, 70], gall: [88, 76], stomach: [108, 70],
+    pancreas: [100, 80], kidney: [114, 84], gut: [96, 94], vessel: [52, 72], blood: [52, 72], skin: [138, 64], muscle: [140, 60],
+    nerve: [96, 60], leg: [84, 122], bone: [56, 64],
+  };
+  function drawBody(g, t, organ) {
+    P.grad(g, 0, 0, W, H, '#0f3b46', '#0a2128');
+    for (let i = 0; i < 40; i += 1) px(g, (i * 47) % W, (i * 31) % H, 1, 1, 'rgba(255,255,255,.08)');
+    const SK = '#f2c6a0', SE = '#9b6b4f';
+    // figure: head, neck, torso, arms, legs (cut at the bottom)
+    P.blob(g, 96, 15, 11, 12, SK, SE, '#fde4cf');
+    px(g, 91, 25, 10, 8, SE); px(g, 92, 25, 8, 8, SK);
+    for (let y = 32; y < H; y += 1) {                                      // torso narrows to the waist then hips
+      const w = y < 40 ? 30 + (y - 32) * 0.5 : y < 92 ? 34 - (y - 40) * 0.08 : 30 + (y - 92) * 0.25;
+      px(g, 96 - w - 1, y, w * 2 + 2, 1, SE); px(g, 96 - w, y, w * 2, 1, SK);
+    }
+    for (const sd of [-1, 1]) for (let y = 34; y < 112; y += 1) {        // arms hanging down
+      const x = 96 + sd * (38 + (y - 34) * 0.12);
+      px(g, Math.round(x - 6), y, 13, 1, SE); px(g, Math.round(x - 5), y, 11, 1, SK);
+    }
+    px(g, 95, 106, 2, H - 106, SE);                                       // between the legs
+    // organs, faint, as in an anatomy drawing; the target one glows
+    const on = (k) => (k === organ ? 1 : 0.32);
+    const o = (k, f) => { g.globalAlpha = on(k); f(); g.globalAlpha = 1; };
+    o('brain', () => { P.blob(g, 96, 13, 8, 7, '#f9a8d4', '#9d174d'); for (let i = 0; i < 4; i += 1) px(g, 90 + i * 3, 10 + (i % 2) * 3, 3, 1, '#be185d'); });
+    o('thyroid', () => { P.blob(g, 93, 30, 3, 2, '#f87171', '#7f1d1d'); P.blob(g, 99, 30, 3, 2, '#f87171', '#7f1d1d'); });
+    o('lung', () => { P.blob(g, 82, 50, 10, 15, '#fda4af', '#9f1239'); P.blob(g, 111, 50, 9, 14, '#fda4af', '#9f1239'); });
+    o('heart', () => { const b = organ === 'heart' ? Math.sin(t * 7) * 0.8 : 0; P.blob(g, 101, 55, 7 + b, 7 + b, '#ef4444', '#7f1d1d', '#fca5a5'); });
+    o('liver', () => { P.blob(g, 84, 70, 15, 7, '#92400e', '#451a03', '#c2410c'); });
+    o('gall', () => P.blob(g, 89, 77, 3, 3, '#65a30d', '#365314'));
+    o('stomach', () => P.blob(g, 108, 71, 9, 7, '#fb923c', '#9a3412', '#fed7aa'));
+    o('pancreas', () => { P.blob(g, 100, 80, 10, 2, '#fde047', '#a16207'); });
+    o('kidney', () => { P.blob(g, 79, 85, 4, 6, '#b91c1c', '#450a0a'); P.blob(g, 114, 85, 4, 6, '#b91c1c', '#450a0a'); });
+    o('gut', () => { for (let i = 0; i < 4; i += 1) P.blob(g, 86 + (i % 2) * 18, 90 + Math.floor(i / 2) * 7, 8, 3, '#fda4af', '#9f1239'); });
+    o('vessel', () => { for (let y = 40; y < 108; y += 1) px(g, 96 - (38 + (y - 34) * 0.12) - 1, y, 2, 1, '#dc2626'); for (let y = 34; y < 104; y += 1) px(g, 95, y, 1, 1, '#dc2626'); });
+    o('blood', () => { for (let y = 40; y < 108; y += 1) px(g, 96 - (38 + (y - 34) * 0.12) - 1, y, 2, 1, '#dc2626'); });
+    o('nerve', () => { for (let y = 24; y < 106; y += 1) px(g, 96, y, 1, 1, '#fde047'); for (let i = 0; i < 8; i += 1) { px(g, 88, 40 + i * 8, 8, 1, '#fde047'); px(g, 97, 40 + i * 8, 8, 1, '#fde047'); } });
+    o('bone', () => { for (let y = 38; y < 92; y += 1) px(g, 96 - (38 + (y - 34) * 0.12) - 1, y, 3, 1, '#f5f5f4'); });
+    o('leg', () => { for (let y = 108; y < H; y += 1) px(g, 84, y, 2, 1, '#2563eb'); });
+    if (organ === 'skin' || organ === 'muscle') { const [x, y] = ORG[organ]; px(g, x - 3, y - 6, 6, 12, organ === 'skin' ? '#fde4cf' : '#ef4444'); }
+    const [ox, oy] = ORG[organ] || [96, 60];
+    P.glow(g, ox, oy, 16, '255,255,255', 0.25 + 0.15 * Math.sin(t * 5));
+  }
+  function drawDish(g, t) {
+    P.grad(g, 0, 0, W, H, '#1f2937', '#111827');
+    P.blob(g, 96, 70, 70, 50, '#fde68a', '#78716c', '#fffbeb');              // agar plate
+    P.blob(g, 96, 70, 64, 45, '#fcd34d', '#d97706');
+    [[70, 58, 6], [110, 52, 4], [120, 84, 7], [84, 90, 5], [100, 70, 3], [60, 78, 4], [134, 66, 3]].forEach(([x, y, r]) => P.blob(g, x, y, r, r * 0.8, '#fafaf9', '#a8a29e', '#ffffff'));
+    px(g, 40, 30, 30, 2, 'rgba(255,255,255,.35)');                           // lid glare
+  }
+  function drawFlask(g, t) {
+    P.grad(g, 0, 0, W, H, '#1e1b4b', '#0f172a');
+    px(g, 0, 112, W, 20, '#334155'); px(g, 0, 112, W, 1, '#64748b');            // bench
+    px(g, 88, 20, 16, 34, '#cbd5e1'); px(g, 90, 20, 12, 34, 'rgba(186,230,253,.25)');
+    for (let y = 54; y < 112; y += 1) { const w = 8 + (y - 54) * 0.75; px(g, 96 - w - 1, y, w * 2 + 2, 1, '#cbd5e1'); px(g, 96 - w, y, w * 2, 1, y > 76 ? '#a78bfa' : 'rgba(186,230,253,.2)'); }
+    for (let i = 0; i < 7; i += 1) { const y = 108 - ((t * 20 + i * 9) % 32); P.ring(g, 80 + (i * 13) % 32, y, 2, '#ede9fe'); }
+    P.glow(g, 96, 92, 30, '167,139,250', 0.35);
+  }
+  function drawPill(g, t, what) {
+    P.grad(g, 0, 0, W, H, '#134e4a', '#042f2e');
+    px(g, 0, 104, W, 28, '#e7e5e4'); px(g, 0, 104, W, 1, '#a8a29e');            // counter
+    if (what === 'inhaler') { P.cell(g, 80, 40, 22, 56, '#60a5fa', '#1e3a8a'); P.cell(g, 98, 82, 34, 16, '#3b82f6', '#1e3a8a'); for (let i = 0; i < 8; i += 1) P.glow(g, 140 + i * 5 + ((t * 30) % 10), 90 + Math.sin(i + t * 4) * 3, 4, '255,255,255', 0.4); return; }
+    if (what === 'bottle') { P.cell(g, 76, 34, 40, 70, '#f59e0b', '#78350f'); P.cell(g, 82, 24, 28, 12, '#f5f5f4', '#57534e'); P.cell(g, 82, 56, 28, 22, '#fef3c7', '#a16207'); return; }
+    [[70, 96, '#f5f5f4'], [96, 94, '#fef3c7'], [122, 97, '#f5f5f4']].forEach(([x, y, c]) => { P.blob(g, x, y, 10, 6, c, '#78716c', '#ffffff'); px(g, x - 7, y, 14, 1, '#a8a29e'); });
+    P.cell(g, 120, 30, 34, 60, '#ef4444', '#7f1d1d'); P.cell(g, 124, 22, 26, 10, '#f5f5f4', '#57534e');
+  }
+  function drawPlant(g, t) {
+    P.grad(g, 0, 0, W, 88, '#38bdf8', '#e0f2fe');
+    px(g, 0, 88, W, H - 88, '#78350f'); for (let i = 0; i < 40; i += 1) px(g, (i * 37) % W, 90 + (i * 17) % 40, 2, 1, '#a16207');
+    for (let y = 30; y < 92; y += 1) px(g, 95 + Math.round(Math.sin(y * 0.1) * 1.5), y, 3, 1, '#15803d');
+    [[78, 50, -1], [114, 42, 1], [82, 68, -1]].forEach(([x, y]) => P.blob(g, x, y, 14, 6, '#22c55e', '#14532d', '#86efac'));
+    P.blob(g, 96, 26, 8, 7, '#f472b6', '#9d174d', '#fbcfe8');
+    for (let i = 0; i < 6; i += 1) P.line(g, 96, 92, 96 + (i - 2.5) * 10, 112 + (i % 2) * 8, '#fde68a');
+  }
+  function drawPeople(g, t) {
+    P.grad(g, 0, 0, W, H, '#1e293b', '#0f172a');
+    for (let i = 0; i < 24; i += 1) { const x = 18 + (i % 8) * 22, y = 34 + Math.floor(i / 8) * 32, c = ['#f2c6a0', '#c68642', '#8d5524', '#e0ac69'][i % 4];
+      P.blob(g, x, y, 5, 5, c, '#3f2a1d'); P.cell(g, x - 7, y + 6, 14, 14, ['#38bdf8', '#f472b6', '#4ade80', '#fbbf24'][(i * 3) % 4], '#0f172a'); }
+  }
+  const DIVE_AT = { dish: [70, 58], flask: [96, 92], pill: [96, 94], bottle: [96, 66], inhaler: [150, 90], plant: [96, 60], 'plant:leaf': [114, 42], 'plant:stem': [96, 70], 'plant:root': [96, 104], people: [106, 66] };
+  function diveTarget(kind) { const [k, o] = String(kind).split(':'); return k === 'body' ? (ORG[o] || [96, 60]) : (DIVE_AT[kind] || DIVE_AT[k] || [96, 66]); }
+  function drawPlace(g, kind, t) {
+    const [k, o] = String(kind).split(':');
+    if (k === 'body') drawBody(g, t, o); else if (k === 'dish') drawDish(g, t); else if (k === 'flask') drawFlask(g, t);
+    else if (k === 'pill' || k === 'bottle' || k === 'inhaler') drawPill(g, t, k); else if (k === 'plant') drawPlant(g, t); else drawPeople(g, t);
+  }
+  const DIVE_T = 3.2;            // brackets from 0.7 s, zoom 2.2–3.0 s, flash to white at 3.0 s
+  function paintDive(g, kind, t) {
+    const [x, y] = diveTarget(kind);
+    drawPlace(g, kind, t);
+    if (t > 0.7) { const k = P.ease((t - 0.7) / 1.3), w = P.lerp(48, 14, k), h = P.lerp(36, 10, k); P.brackets(g, x - w / 2, y - h / 2, w, h, '#ffffff', 4); }
+  }
+  // a gentle finishing pass on every frame: soft light from the top, darker corners
+  function finish(g, w, h) {
+    const v = g.createRadialGradient(w / 2, h * 0.45, h * 0.35, w / 2, h * 0.5, w * 0.72);
+    v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.32)');
+    g.fillStyle = v; g.fillRect(0, 0, w, h);
+    const tl = g.createLinearGradient(0, 0, 0, h * 0.4); tl.addColorStop(0, 'rgba(255,255,255,.06)'); tl.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = tl; g.fillRect(0, 0, w, h * 0.4);
+  }
+  const ORG_NAME = { brain: ['الدماغ', 'the brain'], thyroid: ['الغدة الدرقية', 'the thyroid'], lung: ['الرئة', 'the lung'], heart: ['القلب', 'the heart'],
+    liver: ['الكبد', 'the liver'], gall: ['المرارة', 'the gallbladder'], stomach: ['المعدة', 'the stomach'], pancreas: ['البنكرياس', 'the pancreas'],
+    kidney: ['الكلية', 'the kidney'], gut: ['الأمعاء', 'the gut'], vessel: ['الوعاء الدموي', 'a blood vessel'], blood: ['الدم', 'the blood'], skin: ['الجلد', 'the skin'],
+    muscle: ['العضلة', 'the muscle'], nerve: ['العصب', 'the nerve'], leg: ['وريد الساق', 'a leg vein'], bone: ['العظم', 'the bone'] };
+  const DIVE_CAP = { dish: ['نقرّب على مستعمرة بكتيريا...', 'Into a bacterial colony...'], flask: ['نقرّب على المحلول...', 'Into the solution...'],
+    pill: ['نقرّب على الحبّة...', 'Into the tablet...'], bottle: ['نقرّب على الدوا...', 'Into the medicine...'], inhaler: ['نقرّب على رذاذ البخّاخ...', 'Into the inhaler spray...'],
+    plant: ['نقرّب على النبتة...', 'Into the plant...'], people: ['نقرّب على الناس...', 'Into the population...'] };
+  const diveCap = (kind) => { const [k, o] = String(kind).split(':'); if (k === 'body') { const n = ORG_NAME[o] || ['الجسم', 'the body']; return [`نفوت لجوّا ${n[0]}...`, `Into ${n[1]}...`]; } return DIVE_CAP[k] || DIVE_CAP[kind] || ['نقرّب...', 'Zooming in...']; };
+
   const SELF = (document.currentScript && document.currentScript.src) || '';
   const VQ = (SELF.split('?')[1] || '');
   const loading = {};
@@ -284,10 +420,6 @@
 .pds-line{position:absolute;height:1px;background:#eafff9cc;transform-origin:0 0;box-shadow:0 0 2px #000}
 .pds-dot{position:absolute;width:5px;height:5px;margin:-2px 0 0 -2px;border:1px solid #eafff9;border-radius:50%;background:#071417}
 .pds-badge{position:absolute;top:6px;left:8px;font:700 10px/1 ui-monospace,monospace;color:#eafff9;opacity:.85;letter-spacing:.5px;direction:ltr;text-shadow:0 1px 2px #000;white-space:pre}
-.pds-sub{position:absolute;left:50%;bottom:6px;transform:translate(-50%,4px);max-width:92%;padding:4px 10px;border-radius:10px;background:rgba(6,14,18,.62);color:#fff;font-size:12.5px;line-height:1.45;text-align:center;opacity:0;transition:opacity .35s,transform .35s;text-shadow:0 1px 2px #000;backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
-.pds-sub:empty{display:none}
-.pds-sub.in{opacity:1;transform:translate(-50%,0)}
-.pds-sub.top{bottom:auto;top:22px}
 .pds-capbar{display:flex;align-items:center;gap:8px;padding:8px 10px;background:#0b1d20;border-top:1px solid rgba(255,255,255,.08)}
 .pds-cap{flex:1;color:#fff;text-align:start;font-size:13.5px;line-height:1.45;min-height:40px}
 .pds-cap small{display:block;font-size:11px;opacity:.72;direction:ltr;unicode-bidi:isolate}
@@ -318,18 +450,34 @@
     let cur = list[0], s = D.fresh(cur), speed = 1, run = false, raf = 0, last = 0, done = false;
     host.innerHTML = `<div class="pds" dir="rtl">
       <div class="pds-stage"><canvas width="${W}" height="${H}" aria-label="مشهد متحرك: ${esc(D.title || '')}"></canvas>
-      <div class="pds-ov"><span class="pds-badge"></span><div class="pds-tags"></div><div class="pds-sub" aria-hidden="true"></div></div></div>
+      <div class="pds-ov"><span class="pds-badge"></span><div class="pds-tags"></div></div></div>
       <div class="pds-capbar"><div class="pds-cap" aria-live="polite"></div><span class="pds-ctl"><button type="button" data-ctl="speed" aria-label="السرعة">بطيء</button><button type="button" data-ctl="play" aria-label="شغّل">⏸</button></span></div>
       <div class="pds-bar">${list.map((k) => `<button type="button" data-sc="${k}">${esc(SCENES[k].tab[0])}<small>${esc(SCENES[k].tab[1])}</small></button>`).join('')}</div></div>`;
     const box = host.querySelector('.pds'), cv = box.querySelector('canvas'), g = cv.getContext('2d');
-    const subEl = box.querySelector('.pds-sub'), tagsEl = box.querySelector('.pds-tags'), capEl = box.querySelector('.pds-cap'), badge = box.querySelector('.pds-badge');
+    const tagsEl = box.querySelector('.pds-tags'), capEl = box.querySelector('.pds-cap'), badge = box.querySelector('.pds-badge');
     const playBtn = box.querySelector('[data-ctl=play]'), spBtn = box.querySelector('[data-ctl=speed]');
     g.imageSmoothingEnabled = false;
     let capKey = '';
     // a label that always shows: always: true, or a list of the scenes it belongs to
     const on = (T) => T.always === true || (Array.isArray(T.always) && T.always.includes(cur));
     let buf = null, camMap = null;
+    // the opening dive plays once per player, before the first scene starts
+    let diveT = D.dive ? 0 : null, flashOut = 0, dbuf = null;
+    const paintDiveFrame = () => {
+      if (!dbuf) { dbuf = document.createElement('canvas'); dbuf.width = 192; dbuf.height = 132; dbuf.getContext('2d').imageSmoothingEnabled = false; }
+      const b = dbuf.getContext('2d'); b.clearRect(0, 0, 192, 132); paintDive(b, D.dive, diveT);
+      const [tx, ty] = diveTarget(D.dive), z = diveT < 2.2 ? 1 : 1 + 7 * P.ease((diveT - 2.2) / 0.8);
+      const sw = 192 / z, sh = 132 / z, sx = Math.max(0, Math.min(192 - sw, tx - sw / 2)), sy = Math.max(0, Math.min(132 - sh, ty - sh / 2));
+      g.clearRect(0, 0, W, H); g.drawImage(dbuf, sx, sy, sw, sh, 0, 0, W, H);
+      finish(g, W, H);
+      if (diveT > 2.75) P.flash(g, (diveT - 2.75) / 0.45, W, H);
+      const dc = diveCap(D.dive), k = dc[0];
+      if (k !== capKey) { capKey = k; capEl.innerHTML = `${esc(dc[0])}<small>${esc(dc[1])}</small>`; }
+      tagsEl.innerHTML = '';
+      badge.textContent = `${run ? '▶▶' : '❚❚'}  REAL TIME`;
+    };
     const draw = () => {
+      if (diveT != null) { paintDiveFrame(); return; }
       // camera (2026-12-06): a scene can set s.cam = { x, y, z } to zoom into a point; drawn through a buffer
       const cam = s.cam && s.cam.z > 1.001 ? s.cam : null;
       if (cam) {
@@ -339,13 +487,10 @@
         g.clearRect(0, 0, W, H); g.drawImage(buf, sx, sy, sw, sh, 0, 0, W, H);
         camMap = (x, y) => [(x - sx) * cam.z, (y - sy) * cam.z];
       } else { D.paint(g, s); camMap = null; }
+      finish(g, W, H);
+      if (flashOut > 0) P.flash(g, flashOut / 0.5, W, H);
       const k = s.cap ? s.cap[0] : '';
-      if (k !== capKey) {
-        capKey = k; capEl.innerHTML = s.cap ? `${esc(s.cap[0])}<small>${esc(s.cap[1])}</small>` : '';
-        // the caption also sits on the picture (2026-12-06), so the eye doesn't have to leave the drawing
-        subEl.classList.remove('in'); subEl.textContent = s.cap ? s.cap[0] : '';
-        if (s.cap) requestAnimationFrame(() => subEl.classList.add('in'));
-      }
+      if (k !== capKey) { capKey = k; capEl.innerHTML = s.cap ? `${esc(s.cap[0])}<small>${esc(s.cap[1])}</small>` : ''; }
       // labels with a leader line, in % of the picture so they follow its size
       const sc = SCENES[cur];
       tagsEl.innerHTML = (cam && s.cam.hideTags) ? '' : Object.keys(s.tags).filter((k2) => TAGS[k2] && (on(TAGS[k2]) || s.t - s.tags[k2] < 3.2 || ((D.keep || []).includes(k2) && s.t > sc.end - 3.5))).map((k2) => {
@@ -356,16 +501,13 @@
         if (T.lx == null) return `<span class="pds-tag sm" style="left:${X(x)}%;top:${Y(y)}%">${esc(T.ar)}<small>${esc(T.en)}</small></span>`;
         return `<span class="pds-line" style="left:${X(x)}%;top:${Y(y)}%;width:${len}px;transform:rotate(${ang}deg)"></span><span class="pds-dot" style="left:${X(x)}%;top:${Y(y)}%"></span><span class="pds-tag" style="left:${X(T.lx)}%;top:${Y(T.ly)}%">${esc(T.ar)}<small>${esc(T.en)}</small></span>`;
       }).join('');
-      // the subtitle goes to whichever edge (bottom first) has fewer labels on it right now
-      const vis = Object.keys(s.tags).filter((k2) => TAGS[k2] && TAGS[k2].ly != null && (on(TAGS[k2]) || s.t - s.tags[k2] < 3.2)).map((k2) => TAGS[k2].ly);
-      const nLow = vis.filter((y) => y > H * 0.7).length, nTop = vis.filter((y) => y < H * 0.32).length;
-      subEl.classList.toggle('top', nLow > nTop);
       badge.textContent = `${run ? (speed < 1 ? '▶ SLOW' : '▶▶') : '❚❚'}  ${D.badge ? D.badge(s) : ''}`;
     };
     const loop = (ts) => {
       if (!box.isConnected) { run = false; return; }
       const dt = Math.min(0.05, (ts - (last || ts)) / 1000); last = ts;
-      if (run) { coreStep(D, s, SCENES[cur], dt * speed); if (s.t > SCENES[cur].end + 1.2 && !done) { done = true; setRun(false); } }
+      if (run && diveT != null) { diveT += dt * speed; if (diveT >= DIVE_T) { diveT = null; flashOut = 0.5; } }
+      else if (run) { if (flashOut > 0) flashOut = Math.max(0, flashOut - dt); coreStep(D, s, SCENES[cur], dt * speed); if (s.t > SCENES[cur].end + 1.2 && !done) { done = true; setRun(false); } }
       draw();
       raf = requestAnimationFrame(loop);
     };
@@ -378,7 +520,7 @@
     };
     box.addEventListener('click', (e) => {
       const b = e.target.closest('button'); if (!b) return;
-      if (b.dataset.sc) pick(b.dataset.sc);
+      if (b.dataset.sc) { diveT = null; pick(b.dataset.sc); }
       else if (b.dataset.ctl === 'play') { if (done) pick(cur); else setRun(!run); }
       else if (b.dataset.ctl === 'speed') { speed = speed < 1 ? 1 : 0.5; b.textContent = speed < 1 ? 'عادي' : 'بطيء'; }
     });

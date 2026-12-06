@@ -51,5 +51,5 @@
       cap(9, 'البوغ بيتحمّل الحرارة والمطهّرات، والخلايا العادية بتموت؛ عشان هيك الأوتوكلاف.', 'Spores survive heat and disinfectants; hence the autoclave.'), [9.3, 'tag', 'heat'],
       cap(12.5, 'لما الظروف تتحسّن، بينبت وبيرجع خلية نشطة.', 'When things improve it germinates into an active cell.'), [13, 'tag', 'germ']] },
   };
-  S.def('spore', { title: 'البوغ الداخلي', W, H, order: ['cycle'], scenes, tags, fresh, step, paint });
+  S.def('spore', { dive: 'dish', title: 'البوغ الداخلي', W, H, order: ['cycle'], scenes, tags, fresh, step, paint });
 })();

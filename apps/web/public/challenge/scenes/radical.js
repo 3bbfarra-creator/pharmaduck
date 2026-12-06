@@ -86,5 +86,5 @@
       cap(4.4, 'إذا ما في مين يكمّل، الـ H₂O₂ بيعطي OH·، أخطر جذر.', 'If nothing finishes the job, H₂O₂ gives OH·, the worst radical.'), [4.8, 'tag', 'oh'],
       cap(6.8, 'الكاتالاز أو الـ glutathione peroxidase (بالسيلينيوم) بيحوّلوه لماي.', 'Catalase or glutathione peroxidase (selenium) turn it into water.'), [7, 'tag', 'cat']] },
   };
-  S.def('radical', { title: 'الجذور الحرة ومضادات الأكسدة', W, H, order: ['chain', 'scav'], scenes, tags, fresh, step, paint });
+  S.def('radical', { dive: 'body:skin', title: 'الجذور الحرة ومضادات الأكسدة', W, H, order: ['chain', 'scav'], scenes, tags, fresh, step, paint });
 })();

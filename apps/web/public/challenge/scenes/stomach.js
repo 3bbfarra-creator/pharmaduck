@@ -98,5 +98,5 @@
       cap(6.5, '...الحمض بيرجع للمريء: ألم وتخرّش، غالبًا بعد الأكل.', '...acid refluxes into the oesophagus: pain and irritation, usually after meals.'), [7, 'tag', 'burn'],
       cap(9.5, 'الأسباب: سمنة، حمل، فتق حجابي، كحول وتدخين.', 'Causes: obesity, pregnancy, hiatal hernia, alcohol, smoking.')] },
   };
-  S.def('stomach', { title: 'القرحة والارتجاع', W, H, order: ['ulcer', 'gerd'], scenes, tags, fresh, step, paint });
+  S.def('stomach', { dive: 'body:stomach', title: 'القرحة والارتجاع', W, H, order: ['ulcer', 'gerd'], scenes, tags, fresh, step, paint });
 })();

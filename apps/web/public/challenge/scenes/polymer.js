@@ -126,5 +126,5 @@
       cap(5.2, 'وزوّد السماكة l، بيقلّ الـ flux لأنها بالمقام.', 'Increase the thickness l and the flux drops: l is in the denominator.'), [5.6, 'tag', 'len'],
       cap(9, 'و D و K من البوليمر والدواء نفسهم.', 'D and K come from the polymer and the drug themselves.')] },
   };
-  S.def('polymer', { title: 'البوليمرات: الالتصاق والتبلور', W, H, order: ['adhes', 'cryst', 'fick'], scenes, tags, fresh, step, paint });
+  S.def('polymer', { dive: 'pill', title: 'البوليمرات: الالتصاق والتبلور', W, H, order: ['adhes', 'cryst', 'fick'], scenes, tags, fresh, step, paint });
 })();

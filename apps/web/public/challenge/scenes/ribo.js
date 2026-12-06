@@ -92,5 +92,5 @@
       cap(4.6, 'الحمض الأميني بيوصل بس ما بينربط: ما في رابطة ببتيدية.', 'The amino acid arrives but isn\'t joined: no peptide bond.'), [5, 'tag', 'nobond'],
       cap(7, 'وما بينعطى مع الماكروليدات (نفس المكان). سمّيته: aplastic anemia و gray baby.', 'Not with macrolides (same site). Toxicity: aplastic anaemia, gray baby.')] },
   };
-  S.def('ribo', { title: 'مضادات الريبوسوم', W, H, order: ['ami', 'tet', 'mac', 'chl'], scenes, tags, fresh, step, paint });
+  S.def('ribo', { dive: 'dish', title: 'مضادات الريبوسوم', W, H, order: ['ami', 'tet', 'mac', 'chl'], scenes, tags, fresh, step, paint });
 })();

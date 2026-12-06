@@ -91,5 +91,5 @@
       cap(3.5, 'كل دورة بتصرف ATP: بتطلّع 3 صوديوم وبتدخّل 2 بوتاسيوم.', 'Each cycle uses ATP: 3 Na⁺ out, 2 K⁺ in.'), [3.8, 'tag', 'atp'],
       cap(8, 'وهيك بيضل الصوديوم برّا عالي والبوتاسيوم جوّا عالي.', 'Keeping Na⁺ high outside and K⁺ high inside.')] },
   };
-  S.def('transport', { title: 'النقل عبر الغشاء', W, H, order: ['simple', 'facilitated', 'active'], scenes, tags, fresh, step, paint });
+  S.def('transport', { dive: 'body:gut', title: 'النقل عبر الغشاء', W, H, order: ['simple', 'facilitated', 'active'], scenes, tags, fresh, step, paint });
 })();

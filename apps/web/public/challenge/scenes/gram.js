@@ -51,5 +51,5 @@
       cap(6, '٣. الكحول: السالبة بتفقد اللون، والموجبة بتحبسه بجدارها السميك.', '3. Alcohol: Gram− loses the colour; Gram+ keeps it.'),
       cap(9.5, '٤. السافرانين: السالبة بتصير زهري، والموجبة بتضل بنفسجي.', '4. Safranin: Gram− turns pink; Gram+ stays purple.')] },
   };
-  S.def('gram', { title: 'صبغة غرام', W, H, order: ['stain'], scenes, tags, fresh, step, paint });
+  S.def('gram', { dive: 'dish', title: 'صبغة غرام', W, H, order: ['stain'], scenes, tags, fresh, step, paint });
 })();

@@ -76,5 +76,5 @@
       cap(3.5, 'المقترن بيرجع للدم: يرقان، وبيطلع بالبول فبيغمق.', 'Conjugated backs into blood → jaundice, dark urine.'), [4, 'tag', 'skin'], [6, 'tag', 'urine'],
       cap(8.5, 'وما بيوصل للأمعاء، فالبراز بيصير فاتح.', 'None reaches the gut → pale stools.'), [9, 'tag', 'stool']] },
   };
-  S.def('bilirubin', { title: 'رحلة البيليروبين واليرقان', W, H, order: ['normal', 'hemolytic', 'obstructive'], scenes, tags, fresh, step, paint });
+  S.def('bilirubin', { dive: 'body:liver', title: 'رحلة البيليروبين واليرقان', W, H, order: ['normal', 'hemolytic', 'obstructive'], scenes, tags, fresh, step, paint });
 })();

@@ -101,5 +101,5 @@
       cap(5.5, 'بتطلّع ملايين نسخ من نفس الضدّ، وبتغلّف الفيروسات.', 'Millions of copies of one antibody coat the viruses.'), [6, 'tag', 'ig'],
       cap(9, 'IgG الأكتر (75%) وبيعبر المشيمة، IgA بالإفرازات، IgE مع التحسّس.', 'IgG most (75%), crosses placenta; IgA in secretions; IgE in allergy.')] },
   };
-  S.def('mhc', { title: 'الخلايا T و B', W, H, order: ['mhc2', 'mhc1', 'ab'], scenes, tags, fresh, step, paint });
+  S.def('mhc', { dive: 'body:vessel', title: 'الخلايا T و B', W, H, order: ['mhc2', 'mhc1', 'ab'], scenes, tags, fresh, step, paint });
 })();

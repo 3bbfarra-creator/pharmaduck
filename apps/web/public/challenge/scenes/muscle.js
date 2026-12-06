@@ -88,5 +88,5 @@
       cap(6.5, 'بعد الموت ما في ATP…', 'After death there is no ATP…'),
       cap(8.5, '…فالرأس بيضل ماسك الأكتين وما بيفكّ: التيبّس الرمّي.', '…the head stays bound to actin: rigor mortis.'), [8.8, 'tag', 'rig']] },
   };
-  S.def('muscle', { title: 'انقباض العضلة', W, H, order: ['slide', 'xbridge', 'rigor'], scenes, tags, fresh, step, paint });
+  S.def('muscle', { dive: 'body:muscle', title: 'انقباض العضلة', W, H, order: ['slide', 'xbridge', 'rigor'], scenes, tags, fresh, step, paint });
 })();

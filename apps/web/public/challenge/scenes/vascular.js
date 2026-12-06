@@ -98,5 +98,5 @@
       cap(5, 'الـ companion cell بنواتها الكبيرة بتحمّل وبتفرّغ المواد العضوية.', 'The companion cell, with its big nucleus, loads and unloads.'), [5.2, 'tag', 'cc'], [6.6, 'tag', 'pd'],
       cap(8.5, 'الغذاء بيوصل للأعضاء المخزّنة (وبالـ gymnosperms: sieve cells و albuminous cells).', 'Food reaches storage organs (gymnosperms: sieve cells + albuminous cells).'), [8.7, 'tag', 'down']] },
   };
-  S.def('vascular', { title: 'الخشب واللحاء', W, H, order: ['xylem', 'phloem'], scenes, tags, fresh, step, paint });
+  S.def('vascular', { dive: 'plant:stem', title: 'الخشب واللحاء', W, H, order: ['xylem', 'phloem'], scenes, tags, fresh, step, paint });
 })();

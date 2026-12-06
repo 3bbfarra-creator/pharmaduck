@@ -85,6 +85,6 @@
       cap(4, 'بس المستقبل ما بيرد منيح: مقاومة الإنسولين.', 'But the receptor responds poorly: insulin resistance.'), [4, 'tag', 'res'],
       cap(7.5, 'نواقل قليلة بتطلع، فالسكر بيضل عالي؛ الميتفورمين والرياضة بيحسّنوا الحساسية.', 'Few GLUT4 reach the surface; glucose stays high. Metformin and exercise help.'), [8, 'tag', 'high']] },
   };
-  S.def('insulin', { title: 'الإنسولين ودخول الجلوكوز', W, H, order: ['normal', 't1', 't2'], scenes, tags, fresh, step, paint,
+  S.def('insulin', { dive: 'body:pancreas', title: 'الإنسولين ودخول الجلوكوز', W, H, order: ['normal', 't1', 't2'], scenes, tags, fresh, step, paint,
     badge: (s) => `GLUCOSE ${Math.round(s.G)} mg/dl` });
 })();

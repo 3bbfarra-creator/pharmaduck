@@ -87,6 +87,6 @@
       cap(3, 'الميكروبات أكبر من المسام فبتنحصر: بتنشال وما بتموت.', 'Microbes are too big: they are removed, not killed.'), [3.5, 'tag', 'trap'],
       cap(6.5, 'والمحلول بينزل عقيم، وبعدين بينعبى ويتسكّر.', 'The filtrate is sterile, then filled and sealed.'), [6.5, 'tag', 'out']] },
   };
-  S.def('steril', { title: 'التعقيم', W, H, order: ['moist', 'dry', 'filter'], scenes, tags, fresh, step, paint,
+  S.def('steril', { dive: 'bottle', title: 'التعقيم', W, H, order: ['moist', 'dry', 'filter'], scenes, tags, fresh, step, paint,
     badge: (s) => (s.key === 'filter' ? `TRAPPED ${s.trapped}` : s.key === 'moist' ? `${Math.round(s.temp)} °C · 15 psi` : 'DRY HEAT') });
 })();

@@ -58,5 +58,5 @@
       cap(7.4, 'شوكة التضاعف بتصطدم فيه...', 'The replication fork runs into it...'), [8, 'tag', 'fork'],
       cap(9.8, '...وكسور الـ DNA بتقتل البكتيريا. والـ 6-fluoro و 7-piperazinyl بيوسّعوا الطيف.', '...and DNA breaks kill the bacterium. 6-fluoro + 7-piperazinyl widen the spectrum.'), [10.6, 'tag', 'die']] },
   };
-  S.def('gyrase', { title: 'الكينولونات', W, H, order: ['gyr'], scenes, tags, fresh, step, paint });
+  S.def('gyrase', { dive: 'dish', title: 'الكينولونات', W, H, order: ['gyr'], scenes, tags, fresh, step, paint });
 })();

@@ -67,5 +67,5 @@
       cap(8, 'المتلبّد: السائل صافي والراسب منفوش.', 'Flocculated: clear liquid, a fluffy sediment.'), [8, 'tag', 'clear'],
       cap(11, 'منرجّ: المتلبّد بيرجع بسهولة، والكعكة المضغوطة لا.', 'Shake: the flocs redisperse; the cake does not.'), shake(11.2, [1]), [11.2, 'do', (s) => { const j = s.jars[0]; j.p.forEach((q, i) => { if (q.rest && i % 4 === 0) { q.rest = 0; q.y -= 10; } }); }]] },
   };
-  S.def('suspension', { title: 'المعلّقات: ستوكس والتلبّد', W, H, order: ['stokes', 'floc'], scenes, tags, fresh, step, paint });
+  S.def('suspension', { dive: 'bottle', title: 'المعلّقات: ستوكس والتلبّد', W, H, order: ['stokes', 'floc'], scenes, tags, fresh, step, paint });
 })();

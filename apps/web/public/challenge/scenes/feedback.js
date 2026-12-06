@@ -109,5 +109,5 @@
       cap(4.5, 'لما T3 و T4 يرتفعوا، بيكبحوا الوطاء والنخامى.', 'When T3 and T4 rise they switch off hypothalamus and pituitary.'), [5, 'tag', 'brake'],
       cap(9, 'بالقصور: الدرقية ما بتلحّق، فـ TRH و TSH بيرتفعوا وبيحاولوا يحرّضوها.', 'In hypothyroidism the gland can\'t keep up, so TRH and TSH climb.'), [11, 'tag', 'hypo']] },
   };
-  S.def('feedback', { title: 'التغذية الراجعة', W, H, order: ['neg', 'pos', 'axis'], scenes, tags, fresh, step, paint });
+  S.def('feedback', { dive: 'body:pancreas', title: 'التغذية الراجعة', W, H, order: ['neg', 'pos', 'axis'], scenes, tags, fresh, step, paint });
 })();

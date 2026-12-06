@@ -85,5 +85,5 @@
       cap(3, 'فالكبد بيعمل عوامل II وVII وIX وX أقل.', 'So the liver makes less II, VII, IX and X.'),
       cap(6, 'الشلال أضعف والجلطة أصغر؛ بياخد أيام ليشتغل وبنتابعه بالـ INR.', 'A weaker cascade; it takes days, monitored by INR.'), [6.2, 'tag', 'fib']] },
   };
-  S.def('coag', { title: 'التخثّر ومضادات التخثّر', W, H, order: ['normal', 'hep', 'warf'], scenes, tags, fresh, step, paint });
+  S.def('coag', { dive: 'body:vessel', title: 'التخثّر ومضادات التخثّر', W, H, order: ['normal', 'hep', 'warf'], scenes, tags, fresh, step, paint });
 })();

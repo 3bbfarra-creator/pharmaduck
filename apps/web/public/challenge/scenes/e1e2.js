@@ -79,5 +79,5 @@
       cap(2, 'مع قاعدة صغيرة: الألكين الأكتر استبدالاً (الأثبت) هو الأساسي.', 'Small base: the more substituted (more stable) alkene dominates.'), [2, 'tag', 'base'],
       cap(7.5, 'مع قاعدة ضخمة زي tert-butoxide: بتوصل للـ H الأسهل، فالأقل استبدالاً بيزيد.', 'Bulky tert-butoxide reaches the easier H: the less substituted wins.'), [7.5, 'tag', 'bulky']] },
   };
-  S.def('e1e2', { title: 'الإزالة E2 وE1', W, H, order: ['e2', 'e1', 'zait'], scenes, tags, fresh, step, paint });
+  S.def('e1e2', { dive: 'flask', title: 'الإزالة E2 وE1', W, H, order: ['e2', 'e1', 'zait'], scenes, tags, fresh, step, paint });
 })();

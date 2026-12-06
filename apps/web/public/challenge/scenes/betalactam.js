@@ -78,5 +78,5 @@
       cap(3, 'الكلافولانيك بيرتبط بالبيتا لاكتاماز وبيعطّله: مثبّط انتحاري.', 'Clavulanate binds and disables β-lactamase (suicide inhibitor).'), [3.5, 'tag', 'bla'],
       cap(6.5, 'فالبنسلين بيوصل للـ PBP وبيرجع يقتل البكتيريا.', 'Penicillin reaches the PBPs and kills again.'), [9.5, 'tag', 'lyse']] },
   };
-  S.def('betalactam', { title: 'البنسلين والبيتا لاكتاماز', W, H, order: ['pen', 'blac', 'clav'], scenes, tags, fresh, step, paint });
+  S.def('betalactam', { dive: 'dish', title: 'البنسلين والبيتا لاكتاماز', W, H, order: ['pen', 'blac', 'clav'], scenes, tags, fresh, step, paint });
 })();

@@ -76,5 +76,5 @@
       cap(5, 'بالـ tuberoinfundibular: الدوبامين ما عاد يكبح البرولاكتين ← فرط برولاكتين.', 'Tuberoinfundibular: dopamine no longer holds prolactin down → hyperprolactinaemia.'), [5.4, 'tag', 'pit'],
       cap(8, 'عالية الفعالية (haloperidol): EPS أكتر؛ منخفضة (chlorpromazine): تهدئة وجفاف أكتر.', 'High potency (haloperidol): more EPS; low (chlorpromazine): more sedation, dry mouth.'), [8.2, 'tag', 'pot']] },
   };
-  S.def('dopamine', { title: 'الدوبامين ومضادات الذهان', W, H, order: ['psy', 'side'], scenes, tags, fresh, step, paint });
+  S.def('dopamine', { dive: 'body:brain', title: 'الدوبامين ومضادات الذهان', W, H, order: ['psy', 'side'], scenes, tags, fresh, step, paint });
 })();

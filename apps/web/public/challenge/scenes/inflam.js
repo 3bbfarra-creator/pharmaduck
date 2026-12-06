@@ -74,5 +74,5 @@
       cap(12, '٤. الضبط: لما يروح السبب، الإشارات بتخفّ.', '4. Regulation: signals fade once the cause is gone.'),
       cap(15, '٥. الانحلال والإصلاح: النسيج بيتصلّح وبيرجع طبيعي.', '5. Resolution & repair: the tissue heals.')] },
   };
-  S.def('inflam', { title: 'الالتهاب الحاد', W, H, order: ['acute'], scenes, tags, fresh, step, paint });
+  S.def('inflam', { dive: 'body:skin', title: 'الالتهاب الحاد', W, H, order: ['acute'], scenes, tags, fresh, step, paint });
 })();

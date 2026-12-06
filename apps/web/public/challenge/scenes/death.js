@@ -63,5 +63,5 @@
       [2.5, 'tag', 'shrink'], cap(5, 'الغشاء بيعمل فقاعات، والخلية بتتقسّم لأجسام مغلّفة.', 'The membrane blebs; the cell breaks into wrapped bodies.'), [6.5, 'tag', 'bodies'],
       cap(8.5, 'البلعم بياكلها بهدوء، فما في التهاب.', 'A phagocyte eats them quietly: no inflammation.'), [9.5, 'tag', 'mac']] },
   };
-  S.def('death', { title: 'النخر والموت المبرمج', W, H, order: ['necro', 'apo'], scenes, tags, fresh, step, paint });
+  S.def('death', { dive: 'body:heart', title: 'النخر والموت المبرمج', W, H, order: ['necro', 'apo'], scenes, tags, fresh, step, paint });
 })();

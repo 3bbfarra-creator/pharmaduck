@@ -125,6 +125,6 @@
       [8, 'cap', 'بس البوتاسيوم ما بيطلع، فبتحافظ عليه، وانتبه لارتفاعه.', 'K⁺ stays in → K⁺-sparing (watch for hyperkalemia).'], [8, 'tag', 'k'],
     ] },
   };
-  S.def('diuretics', { title: 'المدرّات بالنيفرون', W, H, order: ['normal', 'loop', 'thiazide', 'ksparing'], scenes, tags, fresh, step, paint,
+  S.def('diuretics', { dive: 'body:kidney', title: 'المدرّات بالنيفرون', W, H, order: ['normal', 'loop', 'thiazide', 'ksparing'], scenes, tags, fresh, step, paint,
     keep: ['na', 'k'] });
 })();

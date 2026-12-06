@@ -84,6 +84,6 @@
       cap(3.5, 'السموم بتوسّع الأوعية، فالدم بيتوزّع على مساحة أكبر…', 'Toxins dilate vessels; blood spreads into a bigger space…'), [3.8, 'tag', 'wide'],
       cap(7.5, '…والضغط بينزل رغم إن النبض سريع؛ الجلد بالأول دافي مش بارد.', '…pressure falls despite tachycardia; skin is warm at first.'), [9.5, 'tag', 'fail']] },
   };
-  S.def('shock', { title: 'الصدمة', W, H, order: ['hypo', 'cardio', 'septic'], scenes, tags, fresh, step, paint,
+  S.def('shock', { dive: 'body:heart', title: 'الصدمة', W, H, order: ['hypo', 'cardio', 'septic'], scenes, tags, fresh, step, paint,
     badge: (s) => `BP ${Math.round(s.bp)}  HR ${Math.round(s.hr)}` });
 })();

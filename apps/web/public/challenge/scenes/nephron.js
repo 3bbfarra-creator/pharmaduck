@@ -84,5 +84,5 @@
       cap(5.4, 'الجدار بيتأذّى: كريات حمراء بالبول واسطوانات حمراء.', 'The wall is damaged: red cells and red casts in the urine.'), [6.4, 'tag', 'rbc'],
       cap(8.4, 'الرشح بيقلّ: قلّة بول وآزوتيميا، والاحتباس والرينين بيرفعوا الضغط.', 'Filtration falls: oliguria, azotaemia; retention and renin raise BP.'), [8.6, 'tag', 'olig'], [10, 'tag', 'bp']] },
   };
-  S.def('nephron', { title: 'النيفرون', W, H, order: ['gfr', 'nephritic'], scenes, tags, fresh, step, paint });
+  S.def('nephron', { dive: 'body:kidney', title: 'النيفرون', W, H, order: ['gfr', 'nephritic'], scenes, tags, fresh, step, paint });
 })();

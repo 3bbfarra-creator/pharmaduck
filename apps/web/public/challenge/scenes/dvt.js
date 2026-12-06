@@ -98,5 +98,5 @@
       cap(7.2, 'قطعة بتنفصل وبتطلع للرئة: انصمام رئوي.', 'A piece breaks off and travels to the lung: pulmonary embolism.'), [10.8, 'tag', 'pe'],
       cap(11.2, 'وخثرة الساق علاماتها قليلة، فالانصمام ممكن يكون أول علامة.', 'A leg clot shows few signs; PE can be the first one.')] },
   };
-  S.def('dvt', { title: 'الدوالي والخثرة الوريدية', W, H, order: ['valve', 'dvt'], scenes, tags, fresh, step, paint });
+  S.def('dvt', { dive: 'body:leg', title: 'الدوالي والخثرة الوريدية', W, H, order: ['valve', 'dvt'], scenes, tags, fresh, step, paint });
 })();

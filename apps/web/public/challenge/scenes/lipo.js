@@ -93,6 +93,6 @@
       cap(3, 'بيلمّ الكوليسترول الزايد من الأنسجة، وLCAT بيأستره جوّاه.', 'It collects excess tissue cholesterol; LCAT esterifies it.'), [3.5, 'tag', 'pick'],
       cap(9.5, 'وبيرجّعه للكبد ليطلع بالصفرا: النقل العكسي، لهيك «الكوليسترول الجيد».', 'It carries it back to the liver — reverse transport, the “good” cholesterol.'), [10.5, 'tag', 'back']] },
   };
-  S.def('lipo', { title: 'البروتينات الدهنية', W, H, order: ['chylo', 'ldl', 'hdl'], scenes, tags, fresh, step, paint,
+  S.def('lipo', { dive: 'body:vessel', title: 'البروتينات الدهنية', W, H, order: ['chylo', 'ldl', 'hdl'], scenes, tags, fresh, step, paint,
     badge: (s) => { if (!s.p) return ''; const t = s.p.tag / (s.p.tag + s.p.cho); return `TAG ${Math.round(t * 100)}%  CHOL ${100 - Math.round(t * 100)}%`; } });
 })();
