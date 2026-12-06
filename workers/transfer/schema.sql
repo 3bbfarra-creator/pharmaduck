@@ -30,7 +30,8 @@ CREATE TABLE IF NOT EXISTS lb_players (
   rush_day       INTEGER NOT NULL DEFAULT 0,   -- «الصيدلية مزحومة» (2026-12-06), «لوحة الأدمن» only: day reached
   rush_w         INTEGER NOT NULL DEFAULT 0,   --   money (₪)
   rush_best      INTEGER NOT NULL DEFAULT 0,   --   best day (₪)
-  rush_notes     INTEGER NOT NULL DEFAULT 0    --   mistakes in «دفتر الأغلاط»
+  rush_notes     INTEGER NOT NULL DEFAULT 0,   --   mistakes in «دفتر الأغلاط»
+  rush_name      TEXT NOT NULL DEFAULT ''      --   the pharmacy's name on its sign
 );
 CREATE INDEX IF NOT EXISTS lb_md ON lb_players (md_score);
 CREATE INDEX IF NOT EXISTS lb_texts ON lb_players (ph_texts);

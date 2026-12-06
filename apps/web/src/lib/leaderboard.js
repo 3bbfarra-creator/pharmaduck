@@ -86,7 +86,8 @@ export async function submitScores(charLabel, force = false) {
   const ph = pharmacistStats();
   // «الصيدلية مزحومة» (2026-12-06): for «لوحة الأدمن» only; public/games/rush.js saves pd_rush, its notebook pd_rush_x
   const rs = read('pd_rush', null), rx = read('pd_rush_x', null);
-  const rush = rs && (rs.day > 1 || rs.w) ? { day: rs.day || 1, w: rs.w || 0, best: rs.best || 0, notes: rx && Array.isArray(rx.notes) ? rx.notes.length : 0 } : undefined;
+  const rush = rs && (rs.day > 1 || rs.w) ? { day: rs.day || 1, w: rs.w || 0, best: rs.best || 0, notes: rx && Array.isArray(rx.notes) ? rx.notes.length : 0,
+    name: String((rs.look && (rs.look.name || rs.look.sign)) || '').slice(0, 40) } : undefined;
   if ((!md || (!md.score && !md.stage)) && !ph.texts && !ph.clicks && !rush) return;   // never played: stay off the board
   const id = deviceId();
   if (!id) return;

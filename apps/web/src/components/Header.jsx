@@ -4,7 +4,7 @@ import { useLanguage } from '@/hooks/useLanguage';
 import { useChickState } from '@/hooks/useChickState';
 import { inventoryService } from '@/services/inventoryService';
 import EditableText from './EditableText';
-import { Home, Library, Trophy, Star, Pill, LayoutDashboard, Pencil, Gamepad2, BookOpen, Calculator, Bird, Medal, Smartphone, Bell, UserRound, GraduationCap } from 'lucide-react';
+import { Home, Library, Trophy, Star, Pill, LayoutDashboard, Pencil, Gamepad2, BookOpen, Calculator, Bird, Medal, Smartphone, Bell, UserRound, GraduationCap, ShieldCheck } from 'lucide-react';
 import { useFavCount } from './FileCard';
 import { drTitle, saveGender } from '@/lib/gender';
 import { BookLogo, ArrowBack } from './PdUi';
@@ -15,7 +15,7 @@ import PushPrompt from './PushPrompt';
 import ProgressTransfer from './ProgressTransfer';
 import { photoUrl } from '@/lib/leaderboard';
 import { isFresh } from '@/lib/fresh';
-import { useAccount, startAccountSync, accountsShown } from '@/lib/account';
+import { useAccount, startAccountSync, accountsShown, useIsAdmin } from '@/lib/account';
 import MegaDuckGate, { megaDuckOpen } from './MegaDuckGate';
 
 // the «which progress do you keep?» sheet is rare, so its code (the whole account panel) loads only when asked (2026-12-05)
@@ -86,6 +86,7 @@ const Header = ({ onHomeClick }) => {
   const [draft, setDraft] = useState('');
   const favCount = useFavCount();
   const acct = useAccount();
+  const isAdmin = useIsAdmin();   // «لوحة الأدمن» in the menu (2026-12-06)
   const [acctShown] = useState(accountsShown);
   // (2026-11-30) signed in: the account's picture is the menu button (top bar and «المزيد»), it opens the same menu
   const meAv = acct ? (photoUrl(acct.avatar)
@@ -212,6 +213,12 @@ const Header = ({ onHomeClick }) => {
       label: language === 'en' ? 'My account' : 'حسابي', tip: language === 'en' ? 'My account' : 'حسابي',
       sub: acct ? (language === 'en' ? `Signed in as ${acct.name}` : `داخل باسم ${acct.name}`) : (language === 'en' ? 'Your progress on all your devices' : 'تقدمك محفوظ على كل أجهزتك'),
       added: '2026-11-30',   // «جديد» for 2 days (src/lib/fresh.js)
+    }]),
+    // «لوحة الأدمن» (2026-12-06): the owner's session only (useIsAdmin asks the worker)
+    ...(!isAdmin ? [] : [{
+      key: 'admin', icon: '🛡️', Icon: ShieldCheck, to: '/admin', current: path === '/admin',
+      label: language === 'en' ? 'Admin' : 'لوحة الأدمن', tip: language === 'en' ? 'Admin' : 'لوحة الأدمن',
+      sub: language === 'en' ? 'Numbers, questions, notifications, students' : 'الأرقام، الأسئلة، الإشعارات، الطلاب',
     }]),
     { key: 'move', icon: '📲', Icon: Smartphone, label: language === 'en' ? 'Move my progress' : 'نقل تقدمي', tip: language === 'en' ? 'Move my progress' : 'نقل تقدمي', sub: language === 'en' ? 'Browser ⇄ app, all game progress' : 'بين المتصفح والتطبيق، تقدم كل الألعاب', onClick: () => { setOpen(false); setMoveOpen(true); } },
     // «🔔 الإشعارات»: opens the list (PushPanel); the sub line says whether they are on, the count is the unread ones
