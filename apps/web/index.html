@@ -20,7 +20,27 @@
         if (matchMedia('(orientation: landscape)').matches) w = Math.max(screen.width, screen.height);
         var small = Math.min(screen.width, screen.height) < 520;
         m.setAttribute('content', small && pct < 100 ? 'width=' + Math.round(w * 100 / pct) + ', viewport-fit=cover' : 'width=device-width, initial-scale=1.0, viewport-fit=cover');
+        // text you type must show at 16px or more on the real screen, or Chrome zooms into the box when it is tapped and
+        // the page stays zoomed (owner's report 2026-12-06: searching on the phone left the page cut off). --pd-in is that size.
+        scale = small && pct < 100 ? pct / 100 : 1;
+        document.documentElement.style.setProperty('--pd-in', (Math.ceil(16 / scale * 10) / 10) + 'px');
       };
+      var scale = 1, FIELD = 'input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=button]):not([type=submit]):not([type=reset]):not([type=color]):not([type=file]):not([type=image]),textarea,select,[contenteditable=""],[contenteditable="true"]';
+      // any other box (accounts, games, the drugs guide…): while it has focus its text is raised to that size if smaller
+      document.addEventListener('focusin', function (e) {
+        var t = e.target;
+        if (scale >= 1 || !t || !t.matches || !t.matches(FIELD)) return;
+        var need = Math.ceil(16 / scale * 10) / 10;
+        if (parseFloat(getComputedStyle(t).fontSize) >= need - 0.05) return;
+        t.__pdFs = [t.style.getPropertyValue('font-size'), t.style.getPropertyPriority('font-size')];
+        t.style.setProperty('font-size', need + 'px', 'important');
+      }, true);
+      document.addEventListener('focusout', function (e) {
+        var t = e.target;
+        if (!t || !t.__pdFs) return;
+        if (t.__pdFs[0]) t.style.setProperty('font-size', t.__pdFs[0], t.__pdFs[1]); else t.style.removeProperty('font-size');
+        t.__pdFs = null;
+      }, true);
       fit();
       addEventListener('orientationchange', function () { setTimeout(fit, 50); });
     } catch (e) {}

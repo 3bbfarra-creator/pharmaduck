@@ -2012,7 +2012,7 @@ html.pd-light .pd-steps { --pd-foot: #D97706; }
 /* «بحث بيتوهّج»: the search box's edge fills with mint→lime from the reading start as the query grows (--sp, set in
    SearchResults.jsx); the shake on «no results» is done there with element.animate */
 .pd-sbox { position: relative; }
-.pd-sbox::after { content: ''; position: absolute; inset: -1px; border-radius: inherit; padding: 2px; pointer-events: none;
+.pd-sbox::after { content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 2px; pointer-events: none;
   background: linear-gradient(270deg, #34d399, #a3e635) right / calc(var(--sp, 0) * 100%) 100% no-repeat;
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
   transition: background-size .35s cubic-bezier(.22,1,.36,1); }
@@ -2029,3 +2029,5 @@ html.pd-light .pd .pd-chipbtn:active:not(:disabled) { box-shadow: inset 0 3px 8p
 .pd .pd-gchip { transition: background .2s, border-color .2s, box-shadow .2s, color .2s, transform .22s cubic-bezier(.34,1.56,.64,1); }
 .pd .pd-gchip:active { transform: scale(.95); }
 @media (prefers-reduced-motion: reduce) { .pd .pd-chipbtn:active, .pd .pd-seg button:active, .pd .pd-gchip:active { transform: none; } }
+/* the home search box: its text is already --pd-in (set in index.html), so tapping it never zooms the page on phones */
+.pd-sbox-row input { font-size: max(16px, var(--pd-in, 16px)); }
