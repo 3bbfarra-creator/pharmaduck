@@ -7,12 +7,14 @@
 // And one-time secret codes (2026-11-27): POST /code/redeem {code, id, name} → {clicks} for the first device, then {error:'used'}.
 // And notifications (2026-11-28): /push/key, /push/subscribe, /push/unsubscribe from the site, /push/send from the notify workflow — see src/push.js.
 // And «حسابي» accounts (2026-11-29): /acct/* — see src/account.js. Graduation-project groups: /grp/* — src/group.js. Profile photos: GET /acct/pic/<id> (2026-11-30).
+// And the graduation helper's unanswered questions (2026-12-05): /rg/ask from the site, /rg/asks for the owner — src/asks.js.
 // And «لوحة الأدمن» (2026-12-05): /admin/* for the owner's «حسابي» session only — src/admin.js.
 import { lbSubmit, lbTop } from './leaderboard.js';
 import { pushPublic, pushSend, pushCron } from './push.js';
 import { TIPS } from './tips.js';
 import { account, accountPic, photoOff } from './account.js';
 import { group } from './group.js';
+import { rgAsk, rgAsks } from './asks.js';
 import { admin } from './admin.js';
 import { visitHit } from './visits.js';
 
@@ -50,6 +52,9 @@ export default {
     }
     if (new URL(req.url).pathname.replace(/\/+$/, '') === '/acct/admin/photo-off') {   // the owner, from a GitHub workflow
       try { const [status, out] = await photoOff(req, env); return json(status, out); } catch (e) { return json(503, { error: 'acct' }); }
+    }
+    if (new URL(req.url).pathname.replace(/\/+$/, '') === '/rg/asks') {   // the owner, from a GitHub workflow
+      try { const [status, out] = await rgAsks(req, env); return json(status, out); } catch (e) { return json(503, { error: 'rg' }); }
     }
     if (!ok) return json(403, { error: 'origin' });
 
@@ -106,6 +111,10 @@ export default {
       } catch (e) {
         return json(503, { error: 'push' });   // table not created yet (schema.sql) or D1 busy
       }
+    }
+
+    if (path === '/rg/ask') {
+      try { const [status, out] = await rgAsk(req, env, body, now); return json(status, out); } catch (e) { return json(503, { error: 'rg' }); }
     }
 
     if (path.startsWith('/grp/')) {   // the graduation-project helper shared by a group (src/group.js, 2026-12-04)

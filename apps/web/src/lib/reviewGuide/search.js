@@ -7,7 +7,8 @@
 const EUTILS = 'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/';
 const TOOL = '&tool=pharmaduck&email=PharmaDuck7%40hotmail.com';
 
-/* E-utilities allow 3 requests a second without a key: one at a time, 350 ms apart */
+/* E-utilities allow 3 requests a second without a key: one at a time, 350 ms apart. A call that fails (a phone network
+   blip, «too many requests», a busy server) is tried once more after a short wait before it counts as failed. */
 let last = 0;
 let chain = Promise.resolve();
 function get(url, as = 'json') {
@@ -15,13 +16,20 @@ function get(url, as = 'json') {
     const wait = Math.max(0, last + 350 - Date.now());
     if (wait) await new Promise((r) => setTimeout(r, wait));
     last = Date.now();
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 12000);
-    try {
-      const res = await fetch(url + TOOL, { signal: ctrl.signal });
-      if (!res.ok) throw new Error('http ' + res.status);
-      return as === 'json' ? res.json() : res.text();
-    } finally { clearTimeout(timer); }
+    const once = async () => {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 12000);
+      try {
+        const res = await fetch(url + TOOL, { signal: ctrl.signal });
+        if (!res.ok) throw new Error('http ' + res.status);
+        return await (as === 'json' ? res.json() : res.text());
+      } finally { clearTimeout(timer); }
+    };
+    try { return await once(); } catch (e) {
+      await new Promise((r) => setTimeout(r, 1500));
+      last = Date.now();
+      return once();
+    }
   };
   const p = chain.then(run, run);
   chain = p.catch(() => {});
@@ -334,7 +342,9 @@ export function checkConcepts(concepts, type) {
     terms.forEach((x) => {
       if (/[؀-ۿ]/.test(x)) out.push({ lv: 'bad', t: `«${x}» بالعربي — قواعد البيانات بتبحث بالإنجليزي.` });
       if (/^\w{1,3}\*$/.test(x.trim()) && !/^[A-Z0-9]{2,6}\*$/.test(x.trim())) out.push({ lv: 'warn', t: `«${x}» قصيرة كثير قبل النجمة، رح تجيب كلمات ما إلها علاقة. خلّي ٤ أحرف على الأقل.` });
-      if (x.trim().split(/\s+/).length > 3 && !/^".*"$/.test(x.trim())) out.push({ lv: 'warn', t: `«${x}» عبارة طويلة — PubMed بيدوّر عليها حرفياً، وغالباً ما بتنكتب هيك بالملخص فبترجع صفر. خلّي الجزء الأساسي بس.`, split: { concept: c.k, term: x, into: splitPhrase(x) } });
+      // a long phrase PubMed already found in papers (its count is known) is fine
+      const known = ((c.auto || {}).counts || {})[x];
+      if (x.trim().split(/\s+/).length > 3 && !/^".*"$/.test(x.trim()) && !(known > 0)) out.push({ lv: 'warn', t: `«${x}» عبارة طويلة — PubMed بيدوّر عليها حرفياً، وغالباً ما بتنكتب هيك بالملخص فبترجع صفر. خلّي الجزء الأساسي بس.`, split: { concept: c.k, term: x, into: splitPhrase(x) } });
       if (/\b(AND|OR|NOT)\b/.test(x)) out.push({ lv: 'warn', t: `«${x}» فيها AND/OR. كل مرادف بخانة لحاله، والأداة بتربطهم صح.` });
     });
   });
@@ -439,6 +449,7 @@ export async function moreTerms(text, have = []) {
   const main = seeds[0].replace(/\*$/, '');
   const roots = main.toLowerCase().split(/[\s-]+/).filter((w) => w.length > 3 && !STOPW.has(w)).map((w) => w.replace(/(ies|es|s)$/, ''));
   if (!roots.length) return [];
+  const head = roots.length > 1 ? roots[roots.length - 1].slice(0, Math.max(4, roots[roots.length - 1].length - 1)) : '';
   const r = await get(`${EUTILS}esearch.fcgi?db=pubmed&retmode=json&retmax=80&sort=relevance&term=${encodeURIComponent(seeds.map((x) => fmt(x) + '[tiab]').join(' OR '))}`);
   const ids = ((r.esearchresult || {}).idlist || []).slice(0, 80);
   if (!ids.length) return [];
@@ -455,9 +466,21 @@ export async function moreTerms(text, have = []) {
     w.forEach((word, i) => {
       if (!roots.some((rt) => word.toLowerCase().startsWith(rt.slice(0, Math.max(4, rt.length - 1))))) return;
       for (let a = Math.max(0, i - 2); a <= i; a++) {
-        for (let b = i; b <= Math.min(w.length - 1, i + 2); b++) {
+        for (let b = i; b <= Math.min(w.length - 1, a + 2); b++) {   // three words at most (2026-12-05)
           const ph = w.slice(a, b + 1);
           if (STOPW.has(ph[0].toLowerCase()) || STOPW.has(ph[ph.length - 1].toLowerCase())) continue;
+          // «hypertension in CKD» joins two ideas, it is not another name for one; «quality of life» is
+          if (ph.slice(1, -1).some((x) => x.toLowerCase() !== 'of' && STOPW.has(x.toLowerCase()))) continue;
+          // «Improving …», «Effect of …»: the start of a title, not a term
+          if (/^(improv|effect|impact|role|use|assess|evaluat|reduc|increas|prevent|manag|intensive|new|novel|better|poor|good|optimal|adequate|suboptimal|support|promot|enhanc|target|examin|investigat|explor|understand|determin)/i.test(ph[0]) && ph.length > 1) continue;
+          // not another age group than the student's («pediatric hypertension» for «adults with hypertension»)
+          if (/\b(adult|older|elder|aged)/i.test(text) && ph.some((x) => /^(p(a)?ediatric|neonat|child|infant|adolescen|youth)/i.test(x))) continue;
+          if (/\b(child|p(a)?ediatric|infant|neonat|adolescen)/i.test(text) && ph.some((x) => /^(adult|older|elder|geriatric)/i.test(x))) continue;
+          // it has to keep the idea's main word, the last one («control» in «blood pressure control»):
+          // «home blood pressure» is a piece of «home blood pressure monitoring», not the same idea
+          // and end with it: «drug-drug interaction risk» is about the risk, not another name for the interaction
+          if (head && ph.length > 1 && !ph[ph.length - 1].toLowerCase().replace(/^.*-/, '').startsWith(head.replace(/^.*-/, ''))) continue;
+          if (head && ph.length === 1 && !ph[0].toLowerCase().startsWith(head)) continue;
           if (ph.length === 1 && ph[0].length < 5) continue;
           bump(ph.join(' '));
         }
@@ -468,11 +491,19 @@ export async function moreTerms(text, have = []) {
   const haveN = have.map((x) => norm(x)).filter(Boolean);
   const all = [...freq.values()].filter((x) => x.n >= 2);
   const inside = (small, big) => ` ${big} `.includes(` ${small} `);
-  return all
+  // titles are often in Title Case: suggest «blood pressure control», keep abbreviations as written (CKD, pDDIs)
+  const lower = (t) => t.split(' ').map((x) => (/[A-Z].*[A-Z]/.test(x) && !/[a-z]{3}/.test(x) ? x : x.toLowerCase())).join(' ');
+  const picked = all
     // drop what the student has, pieces of what they have («interactions» ⊂ «drug interactions»),
     // and a fragment that only ever appears inside a longer suggestion («potential drug-drug»)
     .filter((x) => { const k = norm(x.t); return !haveN.some((h) => h === k || inside(k, h)) && !all.some((y) => y !== x && y.n >= x.n && inside(k, norm(y.t))); })
     .sort((a, b) => b.n - a.n || a.t.length - b.t.length)
     .slice(0, 10)
-    .map((x) => x.t);
+    .map((x) => lower(x.t));
+  // only what PubMed finds as written in titles/abstracts (a phrase can read well and still return nothing)
+  const ok = [];
+  for (const t of picked) {
+    try { const c = await pubmedCount(tiab(t)); if (c.count > 0 && !c.errors.length) ok.push(t); } catch (e) { ok.push(t); }
+  }
+  return ok;
 }

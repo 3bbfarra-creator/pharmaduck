@@ -1,0 +1,44 @@
+# «أسئلة الطلاب» (2026-12-05): the questions students sent from «؟» in the graduation-project helper when it had no
+# ready answer (workers/transfer/src/asks.js). Actions → «Graduation helper: students' questions» → Run workflow.
+# The list shows in the run's summary, newest first. «test» reads the test site's server instead of pharmaduck.com's.
+# Needs: variable VITE_TRANSFER_URL and secret PUSH_ADMIN_TOKEN (the same ones notify.yml uses).
+name: "Graduation helper: students' questions"
+
+on:
+  workflow_dispatch:
+    inputs:
+      test:
+        description: From the test site (test.pharmaduck.com)
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    steps:
+      - name: List the questions
+        env:
+          URL_BASE: ${{ vars.VITE_TRANSFER_URL }}
+          TOKEN: ${{ secrets.PUSH_ADMIN_TOKEN }}
+          TEST: ${{ inputs.test }}
+        run: |
+          [ -n "$URL_BASE" ] || { echo "::error::Variable VITE_TRANSFER_URL is not set."; exit 1; }
+          [ -n "$TOKEN" ] || { echo "::error::Secret PUSH_ADMIN_TOKEN is not set."; exit 1; }
+          base="${URL_BASE%/}"
+          # the test server is the same address with «-test» after the worker's name (staging.yml)
+          [ "$TEST" = "true" ] && base="${base/pharmaduck-transfer./pharmaduck-transfer-test.}"
+          res=$(curl -sS -X POST "$base/rg/asks" -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{}')
+          echo "$res" | jq -e '.items' >/dev/null || { echo "::error::$res"; exit 1; }
+          n=$(echo "$res" | jq '.items | length')
+          {
+            echo "### أسئلة الطلاب ($n)"
+            echo
+            echo "| التاريخ | السؤال | الخطوة | الشاشة | النوع |"
+            echo "|---|---|---|---|---|"
+            echo "$res" | jq -r '.items[] | "| \((.at/1000)|strftime("%Y-%m-%d")) | \(.q|gsub("\\|";"/")) | \(.step) | \(.part|gsub("\\|";"/")) | \(.type) |"'
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "$res" | jq -r '.items[] | .q'

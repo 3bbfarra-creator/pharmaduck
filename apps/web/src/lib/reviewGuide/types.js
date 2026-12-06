@@ -84,9 +84,29 @@ export const REVIEW_TYPES = {
     method: 'JBI methodology for qualitative systematic reviews (meta-aggregation)', methodAr: 'منهجية JBI للمراجعات النوعية (meta-aggregation)',
     appraisal: 'required', flow: 'prisma', synth: 'metaagg', reviewers: 2, months: '4–6',
     steps: []
+  },
+  /* 2026-12-05 (owner, from the faculty's past projects): besides reviews, projects here are lab experiments on cell
+     lines and experiments on animals, and since the war many stop at the protocol (st.protocolOnly). kind: 'exp'. */
+  lab: {
+    ar: 'تجربة مختبرية (على خلايا)', en: 'In vitro experimental study', icon: '🧫', kind: 'exp',
+    what: 'بتختبر أثر مادة (دوا، مستخلص نبات، فيتامين) على خلايا بالمختبر: سمّية، تكاثر، موت الخلايا، تكوين المستعمرات.',
+    when: 'لما في مختبر وخط خلايا متاح، وسؤالك «هل المادة X بتأثر على الخلايا Y؟».',
+    fw: ['lab'], guide: 'CRIS', guideItems: 0, reg: null, method: '', methodAr: '',
+    appraisal: 'none', flow: null, synth: 'lab_stats', reviewers: 1, months: '4–6',
+    steps: ['screen', 'appraise']
+  },
+  animal: {
+    ar: 'تجربة على حيوانات', en: 'Animal experimental study', icon: '🐇', kind: 'exp',
+    what: 'بتعطي علاج لمجموعات حيوانات (أرانب، فئران) وبتقارن مع مجموعة ضابطة: سكر الدم، إنزيمات الكبد، الوزن…',
+    when: 'لما في موافقة لجنة أخلاقيات وحيوانات ومختبر، وسؤالك عن أثر علاج بجسم كامل.',
+    fw: ['animal'], guide: 'ARRIVE 2.0', guideItems: 21, reg: null, method: '', methodAr: '',
+    appraisal: 'none', flow: null, synth: 'animal_stats', reviewers: 1, months: '4–6',
+    steps: ['screen', 'appraise']
   }
 };
-export const TYPE_ORDER = ['sr', 'ma', 'scr', 'nr', 'ir', 'rr', 'ur', 'qes'];
+export const TYPE_ORDER = ['sr', 'ma', 'scr', 'nr', 'ir', 'rr', 'ur', 'qes', 'lab', 'animal'];
+/* lab or animal experiment (not a review): different steps, chapters and Methods */
+export const isExp = (type) => !!(REVIEW_TYPES[type] && REVIEW_TYPES[type].kind === 'exp');
 
 /* ---------------- question frameworks ----------------
    parts: k key · l label (Arabic) · h what it means · ex example · req required · search: goes into the search by default */
@@ -172,6 +192,30 @@ export const FRAMEWORKS = {
     title: (v, t) => `Experiences of ${v.P || '[population]'} with ${v.I || '[phenomenon]'}: ${t}`,
     designs: ['qual', 'mixed']
   },
+  lab: {
+    name: 'In vitro', kind: 'تجربة على خلايا', use: 'مادة على خط خلايا: شو الخلايا، شو المادة وتراكيزها، مع شو بتقارن، وشو بتقيس.',
+    parts: [
+      { k: 'M', l: 'الخلايا (Cell line)', h: 'اسم خط الخلايا ونوعه.', ex: 'MDA-MB-231 breast cancer cells', req: true, search: true },
+      { k: 'T', l: 'المادة (Treatment)', h: 'المادة، ومع التراكيز إذا بتعرفها.', ex: 'curcumin extract (0.625–10 µM)', req: true, search: true },
+      { k: 'C', l: 'المقارنة (Control)', h: 'خلايا بدون علاج، أو المذيب لحاله (vehicle)، أو دوا معروف.', ex: 'untreated cells and vehicle (DMSO)', req: false, search: false },
+      { k: 'O', l: 'شو بتقيس؟ (Outcomes)', h: 'كل قياس مع الفحص تبعه، مفصولين بفواصل.', ex: 'cell viability (MTT), cell death (trypan blue), colony formation (clonogenic assay)', req: true, search: false }
+    ],
+    q: (v) => `What is the effect of ${v.T || '[treatment]'} on ${v.O || '[outcomes]'} of ${v.M || '[cell line]'}${v.C ? ` compared with ${v.C}` : ''}?`,
+    title: (v) => `The Effect of ${cap(v.T) || '[Treatment]'} on ${v.M || '[Cell Line]'}`,
+    designs: ['any']
+  },
+  animal: {
+    name: 'Animal', kind: 'تجربة على حيوانات', use: 'علاج على حيوانات: أي حيوانات وشو عندها، شو العلاج وجرعته، المجموعات الضابطة، وشو بتقيس.',
+    parts: [
+      { k: 'A', l: 'الحيوانات (Animal model)', h: 'النوع، وكيف عملتوا المرض إذا في.', ex: 'New Zealand rabbits with alloxan-induced diabetes', req: true, search: true },
+      { k: 'I', l: 'العلاج والجرعة (Treatment)', h: 'المادة، الجرعة، الطريقة، والمدة.', ex: 'cinnamon extract 200 mg/kg/day orally for 8 weeks', req: true, search: true },
+      { k: 'C', l: 'المجموعات الضابطة (Controls)', h: 'مريضة بدون علاج، سليمة، أو دوا معروف.', ex: 'untreated diabetic rabbits and healthy rabbits', req: true, search: false },
+      { k: 'O', l: 'شو بتقيس؟ (Outcomes)', h: 'كل قياس مع طريقة قياسه.', ex: 'fasting blood glucose, body weight, ALT and AST', req: true, search: false }
+    ],
+    q: (v) => `What is the effect of ${v.I || '[treatment]'} on ${v.O || '[outcomes]'} in ${v.A || '[animal model]'}${v.C ? ` compared with ${v.C}` : ''}?`,
+    title: (v) => `The Effect of ${cap(v.I) || '[Treatment]'} on ${v.O || '[Outcomes]'} in ${v.A || '[Animal Model]'}`,
+    designs: ['any']
+  },
   topic: {
     name: 'Topic', kind: 'موضوع عام', use: 'للمراجعة السردية: موضوع وأهداف بدل سؤال ضيّق.',
     parts: [
@@ -191,7 +235,8 @@ export { cap };
 export const TITLE_TAIL = {
   sr: 'A Systematic Review', ma: 'A Systematic Review and Meta-Analysis', scr: 'A Scoping Review',
   nr: 'A Narrative Review', ir: 'An Integrative Review', rr: 'A Rapid Review',
-  ur: 'An Umbrella Review of Systematic Reviews', qes: 'A Qualitative Evidence Synthesis'
+  ur: 'An Umbrella Review of Systematic Reviews', qes: 'A Qualitative Evidence Synthesis',
+  lab: '', animal: ''   // the faculty's experimental titles carry no «: A … Study» tail
 };
 
 /* study designs: what a criterion line says, and the tool that appraises it (appraisal.js) */
@@ -221,7 +266,9 @@ export const CHOOSER = [
       { t: 'ملخص عام وخلفية عن الموضوع', p: { nr: 4 } },
       { t: 'نسبة انتشار شي أو علاقة خطر', p: { sr: 3, ma: 2 } },
       { t: 'تجارب الناس وآراؤهم والعوائق', p: { qes: 4, ir: 2 } },
-      { t: 'صورة كاملة من دراسات كمية ونوعية مع بعض', p: { ir: 4 } }
+      { t: 'صورة كاملة من دراسات كمية ونوعية مع بعض', p: { ir: 4 } },
+      { t: 'تجربة بالمختبر: أثر مادة على خلايا', p: { lab: 6 } },
+      { t: 'تجربة على حيوانات (أرانب، فئران)', p: { animal: 6 } }
     ]
   },
   {
@@ -279,6 +326,8 @@ export function chooseType(answers) {
   if (g === 3) why.push('أسئلة الانتشار وعوامل الخطر بتنعمل كمراجعة منهجية (وغالباً مع تحليل تلوي).');
   if (g === 4) why.push('أسئلة التجارب والآراء بتحتاج دراسات نوعية.');
   if (g === 5) why.push('جمع الكمي مع النوعي هو تعريف المراجعة التكاملية.');
+  if (g === 6) why.push('بدك تجرب بنفسك على خلايا، فهاد مشروع تجريبي مش مراجعة.');
+  if (g === 7) why.push('بدك تجرب علاج على حيوانات، فهاد مشروع تجريبي مش مراجعة. بدكم موافقة لجنة أخلاقيات قبل.');
   if (answers.reviews === 0) why.push('في مراجعات كثير جاهزة، فممكن تراجعهم هم بدل الدراسات (Umbrella).');
   if (answers.numbers === 0) why.push('بدك تجمع الأرقام، فالتحليل التلوي خيار.');
   if (answers.time === 0) why.push('وقتك قصير، والمراجعة السريعة أو السردية بتلحق.');
@@ -292,6 +341,8 @@ export function chooseType(answers) {
    Students usually arrive with a title their supervisor approved. From it we guess the review type (from words like
    "A Scoping Review") and fill the question parts as suggestions the student checks. Returns null for an empty title. */
 const TYPE_WORDS = [
+  [/\bcell lines?\b|\bin vitro\b|\bmtt\b|cancer cells?\b|\b(mda|mcf|hct|ht|hela|hepg2|a549)-?\d/, 'lab'],
+  [/\b(rabbits?|rats?|mice|mouse|in vivo|animal model)\b/, 'animal'],
   [/umbrella|overview of (systematic )?reviews|review of (systematic )?reviews/, 'ur'],
   [/scoping/, 'scr'],
   [/meta-?analys/, 'ma'],
@@ -333,6 +384,8 @@ export function parseTitle(raw) {
     else if (to === 'peo') v = { P, E: X, O };
     else if (to === 'pico_q') v = { P, I: X };
     else if (to === 'topic') v = { T: main };
+    else if (to === 'lab') v = { T: X, M: v.O || v.P || '' };
+    else if (to === 'animal') v = { I: X, A: v.P || '', O: v.O || '' };
     fw = to;
   }
   if (fw === 'spider' || fw === 'pico_q') { if (v.E && fw === 'pico_q') delete v.E; }
@@ -358,13 +411,16 @@ export const METHODS = {
   who: { name: 'WHO rapid review guide', d: 'دليل منظمة الصحة العالمية العملي للمراجعة السريعة', ar: 'دليل WHO للمراجعات السريعة', en: 'WHO practical guide to rapid reviews (Tricco et al.)', cite: 'Tricco, Langlois & Straus (2017), Rapid reviews to strengthen health policy and systems: a practical guide (WHO)', protocol: 'بروتوكول مختصر بيذكر كل اختصار (قواعد أقل، سنين محددة، مراجع واحد…)', tool: (d) => ({ rct: 'rob2', nrsi: 'robinsi' }[d] || (DESIGNS[d] ? DESIGNS[d].tool : null)) },
   green: { name: 'Green et al.', d: 'دليل Green وزملائه لكتابة المراجعة السردية (2006)', ar: 'Green, Johnson & Adams', en: 'guidance of Green, Johnson and Adams for narrative reviews', cite: 'Green, Johnson & Adams (2006)', protocol: 'خطة قصيرة مكتوبة مع المشرف', tool: () => null },
   other: { name: 'غيرها', d: 'المشرف حدد منهجية مش بالقائمة؟ اكتب اسمها', ar: '', en: '', cite: '', protocol: 'حسب المنهجية اللي حددها المشرف', tool: (d) => (DESIGNS[d] ? DESIGNS[d].tool : null) },
+  lab_std: { name: 'تصميم تجريبي معياري', d: 'تراكيز متدرجة، مجموعة ضابطة، وتلات تجارب مستقلة على الأقل؛ وCRIS لكتابة التقرير', ar: 'تصميم تجريبي مختبري (CRIS للتقرير)', en: 'standard in vitro experimental design', cite: 'CRIS guidelines (Krithikadatta et al., 2014)', protocol: 'الخطوات والتراكيز والفحوصات مكتوبة قبل ما تبلشوا', tool: () => null },
+  arrive: { name: 'ARRIVE 2.0', d: 'إرشادات تجارب الحيوانات: التصميم، العشوائية، الإخفاء، حجم العينة، والأخلاقيات', ar: 'إرشادات ARRIVE 2.0', en: 'ARRIVE 2.0 guidelines', cite: 'Percie du Sert et al. (2020)', protocol: 'البروتوكول وموافقة لجنة أخلاقيات الحيوانات قبل ما تبلشوا', tool: () => null },
   none: { name: 'بدون منهجية رسمية', d: 'خطة مع المشرف، وSANRA لفحص جودة المراجعة', ar: 'ما في منهجية رسمية (SANRA كقائمة جودة)', en: '', cite: 'SANRA', protocol: 'خطة قصيرة مكتوبة مع المشرف', tool: () => null }
 };
 /* which methodologies fit each type (the first is the default) and how each changes the synthesis */
 export const TYPE_METHODS = {
   sr: ['jbi', 'cochrane', 'crd', 'other'], ma: ['jbi', 'cochrane', 'crd', 'other'], scr: ['jbi', 'arksey', 'other'],
   nr: ['none', 'green', 'other'], ir: ['jbi', 'wk', 'toronto', 'other'], rr: ['crr', 'who', 'other'],
-  ur: ['jbi', 'cochrane', 'other'], qes: ['jbi', 'th', 'noblit', 'framework', 'other']
+  ur: ['jbi', 'cochrane', 'other'], qes: ['jbi', 'th', 'noblit', 'framework', 'other'],
+  lab: ['lab_std', 'other'], animal: ['arrive', 'other']
 };
 const SYNTH_BY = { 'qes:jbi': 'metaagg', 'qes:th': 'thematic', 'qes:noblit': 'thematic', 'qes:framework': 'thematic', 'ir:jbi': 'integrative', 'ir:wk': 'integrative', 'ir:toronto': 'integrative' };
 

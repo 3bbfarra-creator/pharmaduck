@@ -31,9 +31,9 @@ const FunPage = React.lazy(() => import('./pages/FunPage.jsx'));
 // «دليل الأدوية» (2026-11-25): the page and its data (src/data/drugs.json) load only when /drugs opens
 const DrugsPage = React.lazy(() => import('./pages/DrugsPage.jsx'));
 const LeaderboardPage = React.lazy(() => import('./pages/LeaderboardPage.jsx'));
-// «مساعد مشروع التخرج» (2026-12-03): step-by-step helper for review projects; test site only for now (SHOW_GUIDE)
+// «مساعد مشروع التخرج» (2026-12-03): step-by-step helper for review projects; published 2026-12-06 (SHOW_GUIDE)
 const ReviewGuidePage = React.lazy(() => import('./pages/ReviewGuidePage.jsx'));
-const SHOW_GUIDE = import.meta.env.DEV || import.meta.env.VITE_TEST_SITE === '1';
+const SHOW_GUIDE = true;   // published on pharmaduck.com 2026-12-06 (owner's request)
 const AccountPage = React.lazy(() => import('./pages/AccountPage.jsx'));
 const AdminPage = React.lazy(() => import('./pages/AdminPage.jsx'));   // «لوحة الأدمن», the owner only (2026-12-05)   // «حسابي» (2026-11-30)
 const DoseCalculator = React.lazy(() => import('./components/DoseCalculator.jsx'));

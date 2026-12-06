@@ -1,20 +1,21 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Helmet } from 'react-helmet';
-import { GraduationCap, ArrowLeft, ArrowRight, RotateCcw, CircleHelp, X, Send, Users, FileText, Download, MoreHorizontal } from 'lucide-react';
+import { GraduationCap, ArrowLeft, ArrowRight, RotateCcw, CircleHelp, X, Send, FileText, Download, MoreHorizontal, Check, Copy, Loader2, FileCheck, Map as MapIcon } from 'lucide-react';
 import { ThemeToggle } from './HomePage.jsx';
-import { REVIEW_TYPES, FRAMEWORKS, methodOf } from '@/lib/reviewGuide/types.js';
+import { REVIEW_TYPES, FRAMEWORKS, methodOf, isExp } from '@/lib/reviewGuide/types.js';
 import { prismaMath } from '@/lib/reviewGuide/checks.js';
-import { SYNTHESIS, sections, FAQ, askHelper } from '@/lib/reviewGuide/writing.js';
+import { SYNTHESIS, sections } from '@/lib/reviewGuide/writing.js';
 import { TOOLS } from '@/lib/reviewGuide/appraisal.js';
 import { StepProject, StepQuestion, StepCriteria } from './reviewGuide/stepsA.jsx';
 import { StepSearch, StepScreen } from './reviewGuide/stepsB.jsx';
-import { StepAppraise, StepSynth, StepWrite, projectFile } from './reviewGuide/stepsC.jsx';
-import { MapView, GroupView, FileView, STAGES, joinedRows } from './reviewGuide/home.jsx';
-import { downloadText } from '@/lib/reviewGuide/prisma.js';
+import { StepAppraise, StepSynth, StepWrite, projectFile, PrecheckBox } from './reviewGuide/stepsC.jsx';
+import { MapView, FileView, STAGES } from './reviewGuide/home.jsx';
+import { downloadDocx, warmDocx } from '@/lib/reviewGuide/lazy.js';
 import { PartCtx } from './reviewGuide/ui.jsx';
-import { useGroupSync, LOCAL } from '@/lib/reviewGuide/group.js';
-import { useAccount } from '@/lib/account';
+import PageTour, { tourSeen, resetTour } from '@/components/PageTour.jsx';
+// «عندك سؤال؟» with its 80 questions loads only when it is opened (2026-12-05)
+const Helper = React.lazy(() => import('./reviewGuide/helperPanel.jsx'));
 
 /* «مساعد مشروع التخرج» (2026-12-03, owner's request): graduation projects here are reviews (systematic, scoping and
    the like), so this walks a student through one, step by step, even one who does not know where to start. Each step:
@@ -23,51 +24,56 @@ import { useAccount } from '@/lib/account';
    server: the work is saved on the device (localStorage pd_rg_v1), with a backup file to move it. Test site only for now.
    2026-12-04 (owner: «ما يخلي الطالب يعوم بالخطوات ولا كتر الكلام»): one navigation layer. The map shows the 8 steps as 5
    stages (STAGES in home.jsx); inside a step there is only a top bar (back to the map, the step's name, «؟») and one thin
-   bar for that step's questions; the bottom tab bar is gone. «ملف المشروع» is its own view (FileView); the group, the
-   file, the download and «ابدأ مشروع جديد» sit in the map's «⋯» menu. The site footer is hidden on every view. */
+   bar for that step's questions; the bottom tab bar is gone. «ملف المشروع» is its own view (FileView); the file, the
+   download and «ابدأ مشروع جديد» sit in the map's «⋯» menu. The site footer is hidden on every view.
+   2026-12-05 (owner): no group option — no board, invite link or shared project; the work stays on the device. */
 
 const KEY = 'pd_rg_v1';
+/* «جولة تعريفية» (2026-12-06, owner): the first time the map opens, and the first time a step opens, a spotlight shows
+   each button in the order a student uses it (PageTour). «جولة تعريفية» in the «⋯» menu plays them again. */
+const TOUR_MAP = [
+  { sel: '.rg-title', t: 'أهلاً فيك', b: 'هاد مساعدك بمشروع التخرج: بيمشي معك من العنوان لحد المناقشة، سؤال بسؤال. خلّيني أفرجيك وين كل إشي.' },
+  { sel: '.rg-next', t: 'من هون بتبلّش', b: 'هاي دايماً خطوتك الجاية. بعد الجولة اضغط «يلا نبلش»، وأول خطوة اسم بحثك ونوع المراجعة.' },
+  { sel: '.rg-path', t: 'الطريق كامل', b: '8 خطوات بـ 5 مراحل، بالترتيب. اللي بتخلّصه بيصير عليه ✓، وبتقدر تفتح أي خطوة من هون.' },
+  { sel: '.rg-chk-cta', t: 'مخلّص بحثك؟', b: 'إذا كاتب البحث من قبل، اختار ملف Word أو PDF وبيفحصه من الأغلاط المشهورة قبل التسليم. الملف ما بيطلع من جهازك.' },
+  { sel: '.rg-top .rg-ic[aria-label="المزيد"]', t: 'المزيد', b: 'من هون ملف المشروع، وملف Word للمشرف، والجولة كمان مرة.' },
+  { sel: '.rg-top .rg-ic[aria-label="عندك سؤال؟"]', t: 'عندك سؤال؟', b: 'بأي وقت اضغط هون: في 80 سؤال جاهز عن المراجعات، وكل جواب بيوديك للمكان الصح.' },
+  { t: 'شغلك محفوظ', b: 'كل اللي بتكتبه بينحفظ لحاله على جهازك. يلا نبلش!', done: 'يلا' }
+];
+const TOUR_STEP = [
+  { sel: '.rg-tb-b', t: 'الخريطة', b: 'بترجعك للخريطة بأي وقت، وشغلك ما بيروح.' },
+  { sel: '.rg-pb', t: 'وين وصلت', b: 'كل خطوة مقسومة لأسئلة صغيرة، وهون بتشوف رقم السؤال.' },
+  { sel: '.rg-part', t: 'السؤال', b: 'اقرا الشرح والمثال، وعبّي الخانات. والتحقق تحتها بيرد عليك على اللي كتبته.' },
+  { sel: '.rg-unsure', t: 'مش متأكد؟', b: 'إذا احترت، افتحها: فيها شرح أطول وأمثلة.' },
+  { sel: '.rg-skip', t: 'عاملها من قبل؟', b: 'إذا عملت هالخطوة برّا الأداة، علّمها مخلّصة وكمّل. بترجّعها بأي وقت.' },
+  { sel: '.rg-act-n', t: 'الجاي', b: 'لما تخلّص السؤال اضغط هون، وآخر سؤال بيرجعك للخريطة على الخطوة الجاية.' },
+  { sel: '.rg-tb .rg-ic', t: 'عندك سؤال؟', b: 'نفس زر المساعدة، وبيعرف بأي خطوة إنت.', done: 'فهمت' }
+];
 const EMPTY = { v: 1, step: 0, title: '', deadline: '', supervisor: '', team: 0, chooser: {}, type: '', fw: '', q: {}, crit: { inc: [], exc: [] } };
 
 const fwOf = (st) => { const T = REVIEW_TYPES[st.type || 'sr']; return T.fw.includes(st.fw) ? st.fw : T.fw[0]; };
-const STEPS = [
-  { id: 'project', t: 'بحثك', C: StepProject, done: (s) => !!String(s.title || '').trim() && !!s.type },
+const ALL_STEPS = [
+  { id: 'project', t: 'بحثك', noSkip: true, C: StepProject, done: (s) => !!String(s.title || '').trim() && !!s.type },
   { id: 'question', t: 'السؤال', C: StepQuestion, done: (s) => { const f = FRAMEWORKS[fwOf(s)]; const v = (s.q || {})[fwOf(s)] || {}; return f.parts.filter((p) => p.req).every((p) => String(v[p.k] || '').trim()); } },
-  { id: 'criteria', t: 'المعايير والبروتوكول', C: StepCriteria, done: (s) => ((s.crit || {}).inc || []).length > 0 },
+  { id: 'criteria', t: 'المعايير والبروتوكول', tx: 'الأهداف والتصميم', C: StepCriteria, done: (s) => (isExp(s.type) ? !!String((s.obj || {}).gen || '').trim() : ((s.crit || {}).inc || []).length > 0) },
   { id: 'search', t: 'البحث', C: StepSearch, done: (s) => ((s.prisma || {}).dbs || []).length > 0 },
   { id: 'screen', t: 'الفرز وPRISMA', C: StepScreen, done: (s) => !!(s.prisma || {}).done, opt: (T) => T.flow === null },
   { id: 'appraise', t: 'الاستخراج والجودة', C: StepAppraise, done: (s) => (s.studies || []).length > 0 && (s.studies || []).every((x) => TOOLS[x.tool] && (x.ans || []).filter(Boolean).length >= TOOLS[x.tool].items.length), opt: (T) => T.appraisal !== 'required' },
-  { id: 'synth', t: 'التحليل', C: StepSynth, done: (s) => { const S = SYNTHESIS[methodOf(s).synth] || SYNTHESIS[REVIEW_TYPES[s.type || 'sr'].synth]; return S.steps.every((_, i) => (s.synthDone || {})[i]); } },
+  { id: 'synth', t: 'التحليل', tx: 'التحليل الإحصائي', C: StepSynth, done: (s) => { const S = SYNTHESIS[methodOf(s).synth] || SYNTHESIS[REVIEW_TYPES[s.type || 'sr'].synth]; return S.steps.every((_, i) => (s.synthDone || {})[i]); } },
   { id: 'write', t: 'الكتابة والمناقشة', C: StepWrite, done: (s) => sections(s, prismaMath(s.prisma || {})).every((x) => (s.writeDone || {})[x.h]) }
 ];
-/* the helper's starting questions on each step (texts of FAQ entries) */
-const STEP_FAQ = {
-  project: ['شو الفرق بين systematic وscoping؟', 'شو يعني نتبع JBI؟', 'كيف أكتب العنوان؟', 'شو أوريه للمشرف بالأول؟'],
-  question: ['كيف أصيغ سؤالي؟', 'كيف أكتب العنوان؟'],
-  criteria: ['لازم أسجّل بروتوكول الـ scoping؟', 'لازم أسجّل البروتوكول؟', 'شو يعني نتبع JBI؟'],
-  search: ['شو هي MeSH؟', 'متى بستعمل AND ومتى OR؟', 'شو بتعمل النجمة *؟', 'بأي قواعد بيانات لازم أبحث؟', 'بقدر أعتمد على Google Scholar؟'],
-  screen: ['كيف أحذف المكرر؟', 'شو هو Rayyan؟', 'ما قدرت أجيب النص الكامل لدراسة؟', 'شو هي رسمة PRISMA؟'],
-  appraise: ['أي أداة لتقييم الجودة؟'],
-  synth: ['بقدر أعمل meta-analysis؟', 'شو معنى I²؟', 'شو هو GRADE؟'],
-  write: ['شو أكتب بالـ limitations؟', 'كيف أوثّق المراجع؟', 'كيف أتجنب السرقة الأدبية؟']
-};
-
 function load() {
   try { const j = JSON.parse(localStorage.getItem(KEY) || 'null'); if (j && j.v === 1) return { ...EMPTY, ...j }; } catch (e) { /* first visit or blocked storage */ }
   return EMPTY;
 }
 
 export default function ReviewGuidePage() {
+  useEffect(() => { warmDocx(); }, []);
   const [st, setSt] = useState(load);
   const [ask, setAsk] = useState(false);
   const [reset, setReset] = useState(false);
   const [titles, setTitles] = useState([]);
   const top = useRef(null);
-  const acct = useAccount();
-  const sync = useGroupSync(st, setSt, !!acct);
-  // a link from the group: /grad-project?join=CODE opens the group tab with the code filled in
-  const [joinCode] = useState(() => { try { return (new URLSearchParams(window.location.search).get('join') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12); } catch (e) { return ''; } });
-  useEffect(() => { if (joinCode && !sync.linked) setSt((o) => ({ ...o, view: 'group' })); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // saved a moment after each change
   useEffect(() => {
     const t = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* storage full or blocked */ } }, 300);
@@ -75,23 +81,30 @@ export default function ReviewGuidePage() {
   }, [st]);
   const set = (patch, replace) => setSt((o) => (replace ? { ...EMPTY, ...patch } : { ...o, ...patch }));
   const T = REVIEW_TYPES[st.type || 'sr'];
+  // lab and animal projects name two steps differently (tx); everything below uses these
+  const exp = isExp(st.type);
+  // 2026-12-06 (owner): a student who already did a step outside the tool can mark it done and move on without filling it in;
+  // such a step counts as done everywhere (map, progress, next step) until they undo it
+  const STEPS = useMemo(() => ALL_STEPS.map((x) => ({ ...(exp && x.tx ? { ...x, t: x.tx } : x), filled: x.done, done: (s) => (!x.noSkip && !!(s.skipped || {})[x.id]) || x.done(s) })), [exp]);
   const i = Math.min(Math.max(0, st.step || 0), STEPS.length - 1);
   const S = STEPS[i];
-  const view = ['step', 'group', 'file'].includes(st.view) ? st.view : 'map';
+  const view = ['step', 'file', 'check'].includes(st.view) ? st.view : 'map';
   const [menu, setMenu] = useState(false);
+  // the tour waits a moment so the view has drawn, and never opens over «عندك سؤال؟»
+  const [tour, setTour] = useState(null);
+  useEffect(() => {
+    const id = view === 'map' ? 'rg-map' : view === 'step' ? 'rg-step' : null;
+    if (!id || tourSeen(id)) return undefined;
+    const tm = setTimeout(() => setTour(id), 700);
+    return () => clearTimeout(tm);
+  }, [view]);
   const part = Math.max(0, st.part || 0);
   const up = () => requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'smooth' }));
   const open = (k, p = 0) => { set({ step: Math.min(Math.max(0, k), STEPS.length - 1), part: p, view: 'step' }); setAsk(false); up(); };
   const show = (v) => { set({ view: v }); setAsk(false); up(); };
   const needType = i >= 1 && !st.type;
   // nothing written yet: the map shows only the start, not an empty project card
-  const fresh = !String(st.title || '').trim() && !st.type && !st.deadline && !(st.team > 1) && !(st.members || []).length && !(sync && sync.group);
-  // everyone who opened the invite link goes on the group board by name (no group size to pick)
-  const joinedKey = JSON.stringify((sync.group && sync.group.members) || []);
-  useEffect(() => {
-    const rows = joinedRows(st, sync.group && sync.group.members);
-    if (rows) set({ members: rows });
-  }, [joinedKey, (st.members || []).length]); // eslint-disable-line react-hooks/exhaustive-deps
+  const fresh = !String(st.title || '').trim() && !st.type && !st.deadline && !(st.team > 1) && !st.size && !(st.members || []).length;
   // the tool is a screen of its own: no site footer under it
   useEffect(() => { document.body.classList.add('rg-noft'); return () => document.body.classList.remove('rg-noft'); }, []);
   const stage = STAGES.findIndex((g) => g.steps.includes(S.id));
@@ -103,8 +116,28 @@ export default function ReviewGuidePage() {
     // the last question of a step: back to the map, where the next step waits
     set({ view: 'map', part: 0, justDone: S.id }); up();
   };
+  const skipped = !S.noSkip && !!(st.skipped || {})[S.id] && !S.filled(st);
+  const skipStep = () => {
+    const sk = { ...(st.skipped || {}), [S.id]: true };
+    if (i < STEPS.length - 1) { set({ skipped: sk }); open(i + 1, 0); } else { set({ skipped: sk, view: 'map', part: 0, justDone: S.id }); up(); }
+  };
+  const unskip = () => { const sk = { ...(st.skipped || {}) }; delete sk[S.id]; set({ skipped: sk }); };
   const prevPart = () => { if (part > 0) { set({ part: part - 1 }); up(); } else if (i > 0) { open(i - 1, 99); } };
   const ctx = useMemo(() => ({ at: part, report: (t) => setTitles(t) }), [part]);
+  // «ودّيني» from the helper: open the step, then the question whose title starts with the given text
+  const [goPart, setGoPart] = useState(null);
+  const goTo = (g) => {
+    const k = STEPS.findIndex((x) => x.id === g.step);
+    if (k < 0) return;
+    if (view === 'step' && k === i) { const p = titles.findIndex((t) => String(t).startsWith(g.part || '')); set({ part: Math.max(0, p) }); setAsk(false); up(); return; }
+    setGoPart(g.part || ''); open(k, 0);
+  };
+  useEffect(() => {
+    if (goPart == null || !titles.length) return;
+    const p = titles.findIndex((t) => String(t).startsWith(goPart));
+    if (p > 0) set({ part: p });
+    setGoPart(null);
+  }, [titles]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (titles.length && part > titles.length - 1) set({ part: titles.length - 1 }); }, [titles.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
@@ -121,11 +154,11 @@ export default function ReviewGuidePage() {
           {menu && (
             <div className="rg-menu" role="menu">
               <button type="button" role="menuitem" onClick={() => { setMenu(false); show('file'); }}><FileText size={17} aria-hidden="true" /> ملف المشروع</button>
-              <button type="button" role="menuitem" onClick={() => { setMenu(false); show('group'); }}><Users size={17} aria-hidden="true" /> المجموعة</button>
-              <button type="button" role="menuitem" onClick={() => { setMenu(false); downloadText(projectFile(st), 'my-review-project.md'); }}><Download size={17} aria-hidden="true" /> نزّل ملف للمشرف</button>
+              <button type="button" role="menuitem" onClick={() => { setMenu(false); downloadDocx(projectFile(st), 'graduation-project.docx'); }}><Download size={17} aria-hidden="true" /> نزّل ملف Word للمشرف</button>
+              <button type="button" role="menuitem" onClick={() => { setMenu(false); resetTour('rg-map', 'rg-step'); setTour('rg-map'); }}><MapIcon size={17} aria-hidden="true" /> جولة تعريفية</button>
               {!reset
                 ? <button type="button" role="menuitem" className="bad" onClick={() => setReset(true)}><RotateCcw size={17} aria-hidden="true" /> ابدأ مشروع جديد</button>
-                : <span className="rg-confirm">{sync.group ? 'رح يمسح المشروع عند كل المجموعة! متأكد؟' : 'رح يمسح كل شغلك على هاد الجهاز. متأكد؟'} <button type="button" className="rg-mini bad" onClick={() => { set(EMPTY, true); setReset(false); setMenu(false); }}>آه امسح</button><button type="button" className="rg-mini" onClick={() => setReset(false)}>لأ</button></span>}
+                : <span className="rg-confirm">رح يمسح كل شغلك على هاد الجهاز. متأكد؟ <button type="button" className="rg-mini bad" onClick={() => { set(EMPTY, true); setReset(false); setMenu(false); }}>آه امسح</button><button type="button" className="rg-mini" onClick={() => setReset(false)}>لأ</button></span>}
             </div>
           )}
           <h1 className="pd-h1 home rg-title"><GraduationCap size={30} aria-hidden="true" /> مساعد مشروع التخرج</h1>
@@ -137,20 +170,27 @@ export default function ReviewGuidePage() {
         {view === 'map' && (
           <>
             {st.justDone && <div className="rg-toast" role="status"><b>✓</b> خلصت «{(STEPS.find((x) => x.id === st.justDone) || {}).t}» <button type="button" aria-label="سكّر" onClick={() => set({ justDone: null })}><X size={15} aria-hidden="true" /></button></div>}
-            <MapView st={st} set={set} steps={STEPS} open={open} openGroup={() => show('group')} openFile={() => show('file')} sync={sync} fresh={fresh} />
+            <MapView st={st} set={set} steps={STEPS} open={open} openFile={() => show('file')} fresh={fresh} />
+            {/* 2026-12-05 (owner): the check is for everyone, even a project written without the steps */}
+            <button type="button" className="rg-chk-cta" onClick={() => show('check')}><FileCheck size={18} aria-hidden="true" /> مخلص البحث؟ هات خليني أفحصه</button>
           </>
         )}
 
-        {(view === 'group' || view === 'file') && (
+        {(view === 'file' || view === 'check') && (
           <div className="rg-tb">
             <button type="button" className="rg-tb-b" onClick={() => show('map')}><ArrowRight size={18} aria-hidden="true" /> الخريطة</button>
-            <b>{view === 'group' ? 'المجموعة' : 'ملف المشروع'}</b>
+            <b>{view === 'check' ? 'فحص قبل التسليم' : 'ملف المشروع'}</b>
             <button type="button" className="rg-ic" aria-label="عندك سؤال؟" aria-expanded={ask} onClick={() => setAsk(!ask)}><CircleHelp size={20} aria-hidden="true" /></button>
           </div>
         )}
         {view === 'file' && <FileView st={st} steps={STEPS} open={open} />}
-        {view === 'group' && <GroupView st={st} set={set} steps={STEPS} open={open} sync={sync} acct={acct} joinCode={sync.linked ? '' : joinCode}
-          replace={(data) => setSt((o) => { const keep = {}; LOCAL.forEach((k) => { keep[k] = o[k]; }); return { ...EMPTY, ...data, ...keep, view: 'group' }; })} />}
+        {view === 'check' && (
+          <div className="rg-part">
+            <h2 className="rg-part-q">هات مشروعك</h2>
+            <div className="rg-lead">اختار ملف المشروع (Word أو PDF)، وبفحصه من الأغلاط اللي لقيناها بمشاريع تخرج سابقة بالكلية. الملف ما بيطلع من جهازك.</div>
+            <PrecheckBox st={st} />
+          </div>
+        )}
 
         {view === 'step' && (
           <div className="rg-stepv">
@@ -165,6 +205,9 @@ export default function ReviewGuidePage() {
               </div>
             )}
             {S.opt && S.opt(T) && <div className="rg-dim">هالخطوة اختيارية لنوع مراجعتكم.</div>}
+            {skipped
+              ? <div className="rg-skip on"><span>✓ معلّمة إنها مخلّصة</span><button type="button" onClick={unskip}>رجّعها</button></div>
+              : !S.noSkip && !S.filled(st) && <button type="button" className="rg-skip" onClick={skipStep}>عاملها من قبل؟ تخطّاها <ArrowLeft size={16} aria-hidden="true" /></button>}
             {needType
               ? <div className="rg-need">لسا ما اخترت نوع المراجعة — كل الخطوات الجاية بتعتمد عليه. <button type="button" className="rg-go" onClick={() => open(0, 1)}>اختار النوع</button></div>
               : <PartCtx.Provider value={ctx}><S.C key={S.id} st={st} set={set} go={open} /></PartCtx.Provider>}
@@ -176,36 +219,11 @@ export default function ReviewGuidePage() {
         )}
       </div>
 
+      <PageTour id={tour || 'rg-map'} open={!!tour && !ask} steps={tour === 'rg-step' ? TOUR_STEP : TOUR_MAP} onClose={() => setTour(null)} />
       {/* «عندك سؤال؟» floats over the page (portal to <body>, so the page's layout does not clip it) */}
-      {ask && createPortal(<div className="pd rg rg-portal" dir="rtl"><Helper step={view === 'step' ? S.id : 'project'} onClose={() => setAsk(false)} /></div>, document.body)}
+      {ask && createPortal(<div className="pd rg rg-portal" dir="rtl"><Suspense fallback={<div className="rg-helper"><Loader2 size={18} className="rg-spin" aria-hidden="true" /></div>}><Helper st={st} step={view === 'step' ? S.id : view === 'check' ? 'write' : 'map'} stepTitle={view === 'step' ? S.t : view === 'file' ? 'ملف المشروع' : view === 'check' ? 'فحص قبل التسليم' : 'الخريطة'}
+        partTitle={view === 'step' ? titles[part] : view === 'check' ? 'فحص قبل التسليم' : ''} onGo={goTo} onClose={() => setAsk(false)} /></Suspense></div>, document.body)}
     </section>
-  );
-}
-
-/* «عندك سؤال؟»: answers from the built-in questions and answers, matched by words (Arabic or English) */
-function Helper({ step, onClose }) {
-  const [text, setText] = useState('');
-  const [asked, setAsked] = useState('');
-  const hits = useMemo(() => (asked ? askHelper(asked) : []), [asked]);
-  const starters = (STEP_FAQ[step] || []).map((q) => FAQ.find((f) => f.q === q)).filter(Boolean);
-  const [open, setOpen] = useState(null);
-  const list = asked ? hits : starters;
-  return (
-    <div className="rg-helper" role="dialog" aria-label="عندك سؤال؟">
-      <div className="rg-helper-h"><b>عندك سؤال؟</b><button type="button" aria-label="سكّر" onClick={onClose}><X size={18} aria-hidden="true" /></button></div>
-      <form className="rg-helper-f" onSubmit={(e) => { e.preventDefault(); setAsked(text); setOpen(0); }}>
-        <input dir="auto" value={text} onChange={(e) => setText(e.target.value)} placeholder="مثلاً: كيف أحذف المكرر؟" />
-        <button type="submit" aria-label="اسأل"><Send size={16} aria-hidden="true" /></button>
-      </form>
-      {!asked && <div className="rg-dim">أسئلة شائعة بهاي الخطوة:</div>}
-      {asked && !hits.length && <div className="rg-dim">ما لقيت جواب جاهز لسؤالك. جرّب كلمات تانية (متل: مكرر، MeSH، جودة، PRISMA)، أو اسأل مشرفك.</div>}
-      {list.map((f, k) => (
-        <div key={f.q} className="rg-faq">
-          <button type="button" aria-expanded={open === k} onClick={() => setOpen(open === k ? null : k)}>{f.q}</button>
-          {open === k && <p>{f.a}</p>}
-        </div>
-      ))}
-    </div>
   );
 }
 
@@ -214,8 +232,6 @@ const CSS = `
 .rg-portal{position:static!important;min-height:0!important;padding:0!important;margin:0!important;background:none!important}
 .rg .rg-title{display:flex;align-items:center;gap:10px}
 .rg .rg-wrap{max-width:860px;margin:0 auto;padding:6px 16px 120px;display:flex;flex-direction:column;gap:14px}
-.rg .rg-card{padding:18px;border-radius:24px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);display:flex;flex-direction:column;gap:12px}
-.rg .rg-step-h span{font-size:12.5px;opacity:.65}.rg .rg-step-h h2{margin:2px 0 0;font-size:22px;font-weight:700}
 .rg .rg-explain,.rg .rg-example,.rg .rg-note,.rg .rg-need{padding:12px 14px;border-radius:16px;font-size:14px;line-height:1.8}
 .rg .rg-explain{background:rgba(52,211,153,.08);border:1px solid rgba(52,211,153,.25)}
 .rg .rg-explain b{color:#6ee7b7}
@@ -251,7 +267,6 @@ html.pd-light .rg .rg-seg{background:#fff;border-color:rgba(11,42,28,.14)}
 .rg .rg-mini.bad{border-color:#f87171;color:#fca5a5}
 .rg .rg-btns{display:flex;flex-wrap:wrap;gap:8px}
 .rg .rg-nav{display:flex;justify-content:space-between;gap:8px;margin-top:6px;flex-wrap:wrap}.rg .rg-nav .rg-go{margin-inline-start:auto}
-.rg .rg-later{text-align:center}
 .rg .rg-dim{font-size:12.5px;opacity:.65;line-height:1.7}
 .rg .rg-q{display:flex;flex-direction:column;gap:6px}.rg .rg-q-h{font-weight:700;font-size:15px}
 .rg .rg-opts{display:flex;flex-direction:column;gap:6px}.rg .rg-opts.row{flex-direction:row;flex-wrap:wrap}
@@ -264,7 +279,6 @@ html.pd-light .rg .rg-helpbox{border-color:#34d399;background:#F8FFFB}
 .rg .rg-result{padding:14px;border-radius:18px;border:1.5px solid #34d399;background:rgba(52,211,153,.08);display:flex;flex-direction:column;gap:8px}
 .rg .rg-result-h{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:15px}
 .rg .rg-result ul{margin:0;padding-inline-start:18px;font-size:14px;line-height:1.8}
-.rg .rg-sub{font-weight:700;font-size:14px;margin-top:4px}
 .rg .rg-types{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .rg .rg-type{text-align:start;display:flex;flex-direction:column;gap:2px;padding:12px;border-radius:16px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.03);color:inherit}
 .rg .rg-type b{font-size:14.5px}.rg .rg-type small{font-size:11.5px;opacity:.6}.rg .rg-type span{font-size:12.5px;opacity:.8;line-height:1.6;margin-top:4px}
@@ -277,7 +291,6 @@ html.pd-light .rg .rg-helpbox{border-color:#34d399;background:#F8FFFB}
 .rg .rg-facts div:last-child{grid-column:1/-1}
 .rg .rg-preview{padding:12px 14px;border-radius:16px;border:1px dashed #34d399}
 .rg .rg-preview p{margin:2px 0 8px;font-size:15px;line-height:1.6}
-.rg .rg-h2{font-size:18px;font-weight:700;margin-top:10px;padding-top:12px;border-top:1px solid rgba(255,255,255,.08)}.rg .rg-h2.first{margin-top:0;padding-top:0;border-top:0}
 .rg .rg-h3{font-size:15px;font-weight:700;margin-top:4px}
 .rg .rg-list{display:flex;flex-direction:column;gap:6px}
 .rg .rg-list-i{display:flex;gap:6px}.rg .rg-list-i button{flex:none;width:44px;border-radius:12px;border:1px solid rgba(255,255,255,.14);display:grid;place-items:center;color:inherit}
@@ -342,8 +355,6 @@ html.pd-light .rg .rg-helpbox{border-color:#34d399;background:#F8FFFB}
 .rg .rg-roles{display:grid;gap:8px}
 .rg .rg-roles div{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.04)}
 .rg .rg-roles span{font-size:13px;opacity:.75}
-.rg .rg-plan-ol{margin:0;padding-inline-start:20px;line-height:1.9;font-size:14.5px}
-.rg .rg-plan-ol li{margin-bottom:6px}
 .rg .rg-starters{margin:0;padding-inline-start:18px;font-size:13.5px;line-height:1.8;color:#bae6fd;text-align:left}
 .rg .rg-ol-b{padding:4px 14px 14px;display:flex;flex-direction:column;gap:6px}
 .rg .rg-ol-b ul{margin:0;padding-inline-start:18px;line-height:1.8;font-size:14px}
@@ -358,15 +369,6 @@ html.pd-light .rg .rg-helpbox{border-color:#34d399;background:#F8FFFB}
 .rg .rg-file{position:relative;cursor:pointer}.rg .rg-file input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .rg .rg-confirm{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px}
 .rg .rg-spin{animation:rgspin 1s linear infinite}@keyframes rgspin{to{transform:rotate(360deg)}}
-.rg .rg-bar{position:fixed;left:0;right:0;bottom:0;z-index:58;display:flex;align-items:center;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:rgba(7,18,12,.96);border-top:1px solid rgba(255,255,255,.1);backdrop-filter:blur(12px)}
-.rg .rg-bar-b{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;border:1px solid rgba(255,255,255,.18);color:inherit}
-.rg .rg-bar-b:disabled{opacity:.3}
-.rg .rg-bar-q{flex:none;display:flex;align-items:center;gap:4px;height:46px;padding:0 12px;border-radius:999px;border:1px solid rgba(52,211,153,.5);color:#6ee7b7;font-size:14px;font-weight:700}
-.rg .rg-bar-p{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden;min-width:30px}
-.rg .rg-bar-p i{display:block;height:100%;background:linear-gradient(90deg,#34d399,#a3e635)}
-.rg .rg-bar-n{flex:none;display:flex;align-items:center;gap:6px;height:46px;padding:0 16px;border-radius:999px;background:linear-gradient(135deg,#34d399,#a3e635);color:#06110C;font-weight:800;font-size:14.5px;max-width:52vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rg .rg-bar-n.done{background:rgba(255,255,255,.08);color:inherit;font-weight:600}
-@media (min-width:900px){.rg .rg-bar{left:50%;right:auto;transform:translateX(-50%);bottom:16px;width:min(860px,calc(100% - 32px));border-radius:999px;border:1px solid rgba(255,255,255,.12)}}
 .rg .rg-helper{position:fixed;inset-inline-start:12px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:61;width:min(400px,calc(100vw - 24px));max-height:62vh;overflow:auto;padding:14px;border-radius:20px;background:#0c1a13;border:1px solid rgba(52,211,153,.35);display:flex;flex-direction:column;gap:8px;box-shadow:0 20px 50px -20px rgba(0,0,0,.8)}
 @media (min-width:900px){.rg .rg-helper{bottom:24px;inset-inline-start:calc(50% - 300px)}}
 .rg .rg-status{display:flex;align-items:center;gap:6px;font-size:13px;padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.04)}
@@ -381,11 +383,6 @@ html.pd-light .rg .rg-helpbox{border-color:#34d399;background:#F8FFFB}
 .rg .rg-fold>button small{flex:1;font-size:12px;opacity:.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rg .rg-fold.on>button svg{transform:rotate(180deg)}
 .rg .rg-fold-b{padding:0 14px 14px;display:flex;flex-direction:column;gap:10px}
-html.pd-light .rg .rg-bar{background:rgba(255,255,255,.97);border-color:rgba(11,42,28,.12)}
-html.pd-light .rg .rg-bar-b{border-color:rgba(11,42,28,.18)}
-html.pd-light .rg .rg-bar-q{color:#047857;border-color:#34d399}
-html.pd-light .rg .rg-bar-p{background:rgba(11,42,28,.1)}
-html.pd-light .rg .rg-bar-n.done{background:rgba(11,42,28,.06)}
 html.pd-light .rg .rg-status{background:#F8FAFC}html.pd-light .rg .rg-status.ok{background:#ECFDF5;color:#065f46}html.pd-light .rg .rg-status.warn{background:#FFFBEB;color:#92400e}
 html.pd-light .rg .rg-chip i{background:rgba(11,42,28,.08)}
 html.pd-light .rg .rg-more{color:#047857}
@@ -395,8 +392,22 @@ html.pd-light .rg .rg-fold{border-color:rgba(11,42,28,.14);background:#fff}
 .rg .rg-helper-f{display:flex;gap:6px}.rg .rg-helper-f button{flex:none;width:44px;border-radius:12px;background:#34d399;color:#06110C;display:grid;place-items:center}
 .rg .rg-faq button{width:100%;text-align:start;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.05);color:inherit;font-size:13.5px;font-weight:600}
 .rg .rg-faq p{margin:6px 4px 4px;font-size:13.5px;line-height:1.8}
+.rg .rg-faq-a{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding-bottom:4px}
+.rg .rg-verdict{display:flex;flex-direction:column;gap:2px;padding:14px 16px;border-radius:16px;font-size:14px;line-height:1.7}
+.rg .rg-verdict b{font-size:17px}
+.rg .rg-verdict.ok{background:rgba(52,211,153,.14);border:1px solid rgba(52,211,153,.45);color:#6ee7b7}
+.rg .rg-verdict.bad{background:rgba(251,113,133,.1);border:1px solid rgba(251,113,133,.4);color:#fda4af}
+html.pd-light .rg .rg-verdict.ok{background:#ECFDF5;border-color:#6ee7b7;color:#047857}
+html.pd-light .rg .rg-verdict.bad{background:#FFF1F2;border-color:#fda4af;color:#be123c}
+.rg .rg-chk-cta{align-self:center;display:inline-flex;align-items:center;gap:8px;margin:18px auto 0;min-height:48px;padding:12px 20px;border-radius:999px;border:1.5px dashed rgba(52,211,153,.55);color:#6ee7b7;font-weight:700;font-size:15px;background:rgba(52,211,153,.06)}
+html.pd-light .rg .rg-chk-cta{color:#047857;border-color:#34d399;background:#F0FDF4}
+.rg .rg-helper-more{align-self:flex-start;font-size:13px;color:#6ee7b7;padding:2px 0}
+.rg .rg-helper-no{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px;border-radius:14px;background:rgba(255,255,255,.04)}
+.rg .rg-helper-no .rg-dim{flex-basis:100%}
+.rg .rg-ok{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;color:#6ee7b7}
+html.pd-light .rg .rg-helper-more,html.pd-light .rg .rg-ok{color:#047857}
+html.pd-light .rg .rg-helper-no{background:#F0FDF4}
 html.pd-light .rg .rg-card,html.pd-light .rg .rg-opts button,html.pd-light .rg .rg-type,html.pd-light .rg .rg-facts div,html.pd-light .rg .rg-calc,html.pd-light .rg .rg-tool,html.pd-light .rg .rg-steps label,html.pd-light .rg .rg-unsure-b,html.pd-light .rg .rg-cols span,html.pd-light .rg .rg-copy-top,html.pd-light .rg .rg-faq button{background:#fff;border-color:rgba(11,42,28,.12)}
-html.pd-light .rg .rg-card{box-shadow:0 14px 34px -24px rgba(16,90,60,.4)}
 html.pd-light .rg input,html.pd-light .rg textarea,html.pd-light .rg select,html.pd-light .rg .rg-chips{background:#fff;border-color:rgba(11,42,28,.18);color:#0B2A1C}
 html.pd-light .rg .rg-chips input{background:transparent!important}
 html.pd-light .rg .rg-explain{background:#ECFDF5;border-color:#a7f3d0}html.pd-light .rg .rg-explain b{color:#047857}
@@ -413,7 +424,6 @@ html.pd-light .rg .rg-opts button.on,html.pd-light .rg .rg-type.on,html.pd-light
 html.pd-light .rg .rg-result{background:#ECFDF5}html.pd-light .rg .rg-defq{background:#EFF6FF;border-color:#bfdbfe}
 html.pd-light .rg .rg-calc.big{background:#ECFDF5}
 html.pd-light .rg .rg-table th,html.pd-light .rg .rg-table td{border-color:rgba(11,42,28,.1)}
-html.pd-light .rg .rg-h2{border-color:rgba(11,42,28,.1)}
 html.pd-light .rg .rg-helper{background:#fff;border-color:#a7f3d0;color:#0B2A1C}
 
 .rg .rg-hero{padding-bottom:0}
@@ -436,11 +446,13 @@ html.pd-light .rg .rg-helper{background:#fff;border-color:#a7f3d0;color:#0B2A1C}
 .rg .rg-proj-foot>span{opacity:.7;white-space:nowrap}
 .rg .rg-proj-team span:not(.rg-avs){white-space:nowrap}
 .rg .rg-proj-team{display:flex;align-items:center;gap:8px;color:#6ee7b7;font-size:13px;min-height:40px}
-.rg .rg-avs{display:inline-flex;align-items:center;padding-inline-start:6px}
 .rg .rg-avs .rg-av{margin-inline-start:-6px;box-shadow:0 0 0 2px #0c1a13}
-.rg .rg-avs em{font-style:normal;margin-inline-start:6px;font-size:13px;font-weight:600}
 .rg .rg-avs.sm .rg-av{margin-inline-start:-5px;box-shadow:0 0 0 2px #07120d}
 .rg .rg-av{flex:none;display:inline-grid;place-items:center;border-radius:50%;color:#04140c;font-weight:800;line-height:1}
+.rg .rg-skip{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;border:1px dashed rgba(52,211,153,.5);color:#6ee7b7;font-size:13.5px;font-weight:700;background:transparent}
+.rg .rg-skip.on{border-style:solid;background:rgba(52,211,153,.1);gap:10px}
+.rg .rg-skip.on button{font-size:13px;text-decoration:underline;color:inherit;opacity:.85}
+html.pd-light .rg .rg-skip{color:#047857;border-color:rgba(4,120,87,.45)}html.pd-light .rg .rg-skip.on{background:#ECFDF5}
 .rg .rg-next{padding:16px;border-radius:22px;background:#34d399;color:#04140c;display:flex;flex-direction:column;gap:6px}
 .rg .rg-next-k{font-size:12.5px;font-weight:700;opacity:.75}
 .rg .rg-next>b{font-size:21px}
@@ -466,22 +478,10 @@ body.rg-noft .pd-footer{display:none}
 .rg .rg-act-b{flex:none;width:50px;height:52px;border-radius:16px;border:1px solid rgba(255,255,255,.16);display:grid;place-items:center;color:inherit}
 .rg .rg-act-b:disabled{opacity:.3}
 .rg .rg-act-n{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;height:52px;border-radius:16px;background:#34d399;color:#04140c;font-weight:800;font-size:16px}
-.rg .rg-group-h h2{margin:0;font-size:22px}.rg .rg-group-h span{font-size:13px;opacity:.65}
-.rg .rg-mem-l{display:flex;flex-direction:column;gap:8px}
-.rg .rg-mem{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:16px;background:#0c1a13}
-.rg .rg-mem-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
-.rg .rg-mem-t input,.rg .rg-mem-t select{min-height:36px;padding:6px 10px;font-size:14px;background:transparent}
-.rg .rg-mem-t input{font-weight:700;border-color:transparent}
-.rg .rg-mem-t small{font-size:12px;opacity:.6;line-height:1.5}
 .rg .rg-st{flex:none;min-width:62px;min-height:36px;padding:0 10px;border-radius:999px;font-size:12.5px;font-weight:600}
 .rg .rg-st.s0{background:rgba(255,255,255,.08);color:#d1d5db}
 .rg .rg-st.s1{background:rgba(250,204,21,.16);color:#fde68a}
 .rg .rg-st.s2{background:rgba(52,211,153,.16);color:#6ee7b7}
-.rg .rg-stage{display:flex;flex-wrap:wrap;gap:6px}
-.rg .rg-stage::-webkit-scrollbar{display:none}
-.rg .rg-stage button{flex:none;min-height:38px;padding:0 12px;border-radius:999px;background:rgba(255,255,255,.06);color:inherit;font-size:13px;opacity:.75}
-.rg .rg-stage button.done::after{content:' ✓'}
-.rg .rg-stage button.on{background:#34d399;color:#04140c;opacity:1;font-weight:700}
 .rg .rg-checks.col{display:flex;flex-direction:column;align-items:stretch;gap:2px;padding:6px 14px;border-radius:18px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03)}
 html.pd-light .rg .rg-checks.col{background:#fff;border-color:rgba(11,42,28,.12)}
 .rg .rg-checks.col label{display:flex;justify-content:flex-start;gap:10px;align-items:center;min-height:44px;font-size:14.5px;text-align:start}
@@ -501,31 +501,16 @@ html.pd-light .rg .rg-act-b{border-color:rgba(11,42,28,.18)}
 html.pd-light .rg .rg-st.s0{background:rgba(11,42,28,.06);color:#374151}
 html.pd-light .rg .rg-st.s1{background:#fef3c7;color:#92400e}
 html.pd-light .rg .rg-st.s2{background:#d1fae5;color:#065f46}
-html.pd-light .rg .rg-stage button{background:rgba(11,42,28,.06)}
 html.pd-light .rg .rg-live{background:#ecfdf5}
 
-.rg .rg-synced{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#6ee7b7;text-align:right;min-height:28px}
-.rg .rg-synced i,.rg .rg-dot{flex:none;width:8px;height:8px;border-radius:50%;background:#34d399}
-.rg .rg-synced i.offline,.rg .rg-dot.offline{background:#fbbf24}.rg .rg-synced i.syncing,.rg .rg-dot.syncing{background:#60a5fa}
-.rg .rg-share{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:18px;border:1px solid rgba(52,211,153,.35);background:rgba(52,211,153,.06);font-size:14px;line-height:1.7}
-.rg .rg-share>b{font-size:16px}
-.rg .rg-share small{font-size:12.5px;opacity:.7}
-.rg .rg-share-top{display:flex;align-items:center;gap:8px;font-size:13px}
-.rg .rg-share-top>span:nth-child(2){flex:1}
 .rg .rg-ic{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,255,255,.16);color:inherit}
-.rg .rg-code{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px;border-radius:14px;background:rgba(0,0,0,.25)}
-.rg .rg-code span{font-size:12px;opacity:.65}.rg .rg-code b{font-size:26px;letter-spacing:.18em;font-family:ui-monospace,monospace;color:#6ee7b7}
-.rg .rg-joined{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:13px}
-.rg .rg-joined span{display:inline-flex;align-items:center;gap:5px}
-.rg .rg-share-2{display:flex;flex-direction:column;gap:4px;align-items:flex-start}
-.rg .rg-or{font-size:12.5px;opacity:.6;text-align:center}
-.rg .rg-join{display:flex;gap:8px}
-.rg .rg-join input{flex:1;text-transform:uppercase;letter-spacing:.12em;font-family:ui-monospace,monospace}
-html.pd-light .rg .rg-synced{color:#047857}
-html.pd-light .rg .rg-share{background:#f0fdf4;border-color:#86efac}
-html.pd-light .rg .rg-code{background:#fff}html.pd-light .rg .rg-code b{color:#047857}
 html.pd-light .rg .rg-ic{border-color:rgba(11,42,28,.18)}
 
+/* Rayyan bridge in «قبل الفرز» */
+.rg .rg-ray{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:14px;border-radius:16px;border:1px solid rgba(52,211,153,.35);background:rgba(52,211,153,.07)}
+.rg .rg-ray-t{display:flex;flex-direction:column;gap:3px}.rg .rg-ray-t b{font-size:15px}.rg .rg-ray-t span{font-size:13.5px;line-height:1.7;opacity:.85}
+.rg .rg-ray .rg-unsure{align-self:stretch}.rg .rg-ray ol{list-style:decimal}.rg .rg-ray li{margin:2px 0}
+html.pd-light .rg .rg-ray{background:#ECFDF5;border-color:#6ee7b7}
 /* 2026-12-04: one navigation layer — top bar (56px) in a step, the group and the file; a 4px bar for the step's questions */
 .rg .rg-tb{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;min-height:56px;margin:0 -16px;padding:6px 16px;background:rgba(6,17,12,.94);backdrop-filter:blur(10px);border-bottom:1px solid rgba(255,255,255,.08)}
 .rg .rg-tb>b{flex:1;min-width:0;display:flex;flex-direction:column;font-size:15.5px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

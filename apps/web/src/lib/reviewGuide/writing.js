@@ -1,6 +1,6 @@
 /* «مساعد مشروع التخرج»: extraction templates, how to synthesise, what goes in each chapter, the methods draft built from
    the student's own answers, defence questions, and the questions-and-answers helper. */
-import { REVIEW_TYPES, FRAMEWORKS, TITLE_TAIL, DESIGNS, methodOf } from './types.js';
+import { REVIEW_TYPES, FRAMEWORKS, TITLE_TAIL, DESIGNS, methodOf, isExp, cap } from './types.js';
 import { TOOLS } from './appraisal.js';
 import { DATABASES } from './search.js';
 import { teamOf } from './checks.js';
@@ -74,6 +74,23 @@ export const SYNTHESIS = {
     'جمّع الفئات بنتائج مُجمّعة (synthesized findings) بتجاوب سؤالك وبتنفع للممارسة.',
     'قيّم الثقة بكل نتيجة مُجمّعة بـ ConQual (dependability + credibility).'
   ], mistakes: ['نتيجة مُجمّعة من دراسة وحدة', 'تفسير من عندك بدل تجميع اللي قالته الدراسات'] },
+  lab_stats: { ar: 'التحليل الإحصائي لتجربة مختبرية', lead: 'هون بتحوّلوا قراءات الأجهزة لأرقام ورسومات بتجاوب أهدافكم.', steps: [
+    'عيدوا كل تجربة ٣ مرات مستقلة على الأقل، وكل تركيز بأكثر من بئر (triplicates).',
+    'حوّلوا القراءات لنسبة من المجموعة الضابطة: Viability (%) = (Abs sample ÷ Abs control) × 100.',
+    'اعرضوا النتائج كـ mean ± SD أو mean ± SEM، واذكروا أي واحد وكم تجربة (n).',
+    'احسبوا IC50 أو EC50 من منحنى التركيز والاستجابة (GraphPad Prism أو برنامج مجاني متل R).',
+    'للمقارنة: t-test بين مجموعتين، وone-way ANOVA مع post hoc (متل Tukey) لثلاث مجموعات أو أكثر. الدلالة عند p < 0.05.',
+    'إذا جرّبتوا مادتين مع بعض: احسبوا Combination Index (CompuSyn) قبل ما تحكوا «synergistic».',
+    'كل رسمة إلها عنوان تحتها: شو الخلايا، شو العلاج والمدة، الفحص، وكم تجربة.'
+  ], mistakes: ['«significant» بدون اختبار إحصائي أو p-value', '«synergistic» بدون Combination Index', 'أرقام بالنص بتعارض الرسمة (مثلاً «inhibited 2%» وبنفس الجملة «significant»)', 'تجربة وحدة بدون تكرار'] },
+  animal_stats: { ar: 'التحليل الإحصائي لتجربة على حيوانات', lead: 'هون بتحوّلوا قياسات الحيوانات لنتائج بتجاوب أهدافكم.', steps: [
+    'وزّعوا الحيوانات على المجموعات عشوائياً، واللي بيقيس ما بيعرف مين بأي مجموعة إذا بتقدروا (blinding).',
+    'سجّلوا القياسات بجدول لكل حيوان: قبل العلاج، وبنقاط زمنية ثابتة، وبالآخر.',
+    'اعرضوا كل مجموعة كـ mean ± SD، واذكروا عدد الحيوانات بكل مجموعة (n).',
+    'للمقارنة بين المجموعات: one-way ANOVA مع post hoc (Tukey). للقياسات المتكررة بنفس الحيوانات: repeated-measures ANOVA. الدلالة عند p < 0.05.',
+    'اذكروا أي حيوان طلع من التجربة وليش (مات، مرض، استُبعد).',
+    'رسمة لكل نتيجة رئيسية (أعمدة مع error bars، أو خط مع الزمن).'
+  ], mistakes: ['Chi-square لمتغيرات رقمية متل سكر الدم', 'ما في مجموعة ضابطة سليمة أو مريضة بدون علاج', 'الجرعة مش محسوبة على وزن الحيوان', 'نتائج بدون عدد الحيوانات (n)'] },
   thematic: { ar: 'تحليل موضوعي (thematic synthesis)', steps: [
     'اقرأ نتائج كل دراسة واعمل codes سطر بسطر.',
     'جمّع الـ codes بمواضيع وصفية (descriptive themes).',
@@ -102,10 +119,90 @@ export function outline(type) {
   ].filter(Boolean);
 }
 
+/* the cover of the Word file when the student leaves a field empty (the faculty's own wording, 2025/2026 projects) */
+export const COVER_DEFAULT = { uni: 'University of Palestine – Gaza', faculty: 'Faculty of Pharmacy', dept: 'Department of Pharmacy and Biotechnology' };
+
+/* ---------------- 1.3 Objectives (the faculty's template: one general objective, then specific ones) ----------------
+   Suggested from the question; the student edits them (st.obj = {gen, spec}) in «الأهداف والتصميم» for experiments. */
+const splitList = (x) => String(x || '').split(/\s*(?:,|;|\band\b)\s*/i).map((y) => y.trim()).filter((y) => y.length > 2);
+export function suggestObjectives(st) {
+  const type = st.type || 'sr';
+  const T = REVIEW_TYPES[type];
+  const fwId = T.fw.includes(st.fw) ? st.fw : T.fw[0];
+  const v = (st.q && st.q[fwId]) || {};
+  const topic = String(st.title || '').replace(/\s*(?::|\s[–—]\s).*$/, '').trim();
+  const low = (x) => String(x || '').trim();
+  if (type === 'lab') {
+    const T_ = low(v.T) || '[treatment]', M = low(v.M) || '[cell line]';
+    // «cell viability (MTT)» -> «… on cell viability of M using the MTT assay»
+    const one = (o) => { const m = /^(.*?)\s*\((.+)\)$/.exec(o); return m ? `${m[1]} of ${M} using the ${/assay/i.test(m[2]) ? m[2] : `${m[2]} assay`}` : `${o} of ${M}`; };
+    return { gen: `To evaluate the effect of ${T_} on ${M}.`, spec: (splitList(v.O).length ? splitList(v.O) : ['viability']).map((o) => `To determine the effect of ${T_} on ${one(o)}${v.C ? `, compared with ${low(v.C)}` : ''}.`) };
+  }
+  if (type === 'animal') {
+    const I = low(v.I) || '[treatment]', A = low(v.A) || '[animal model]';
+    return { gen: `To evaluate the effect of ${I} in ${A}.`, spec: splitList(v.O).map((o) => `To measure the effect of ${I} on ${o} in ${A}${v.C ? ` compared with ${low(v.C)}` : ''}.`) };
+  }
+  if (type === 'nr') return { gen: `To summarise the current evidence on ${low(v.T) || topic || '[topic]'}.`, spec: splitList(v.A).map((a) => `To describe the ${a} of ${low(v.T) || topic || '[topic]'}.`) };
+  const P = low(v.P || v.Pop || v.S), X = low(v.I || v.E || v.C || v.Co || v.PI), O = low(v.O || v.D || v.Ev);
+  const gen = `To ${{ scr: 'map the available evidence on', qes: 'synthesise the qualitative evidence on', ur: 'summarise systematic reviews on', ir: 'integrate quantitative and qualitative evidence on' }[type] || 'evaluate the evidence on'} ${topic ? topic.replace(/^\w/, (c) => c.toLowerCase()) : '[topic]'}.`;
+  const spec = type === 'scr'
+    ? [`To identify the types and characteristics of sources on ${X || '[concept]'}${P ? ` among ${P}` : ''}.`, `To describe the ${X || '[concept]'} reported${v.Cx ? ` in ${low(v.Cx)}` : ''}.`, 'To identify gaps in the evidence and directions for future research.']
+    : [`To identify studies on ${X || '[intervention / exposure]'}${P ? ` in ${P}` : ''}.`, O ? `To assess its effect on ${O}.` : 'To summarise the reported outcomes.', REVIEW_TYPES[type].appraisal !== 'none' ? 'To appraise the methodological quality of the included studies.' : '', type === 'ma' ? 'To pool comparable results using meta-analysis.' : ''].filter(Boolean);
+  return { gen, spec };
+}
+export const objectivesOf = (st) => {
+  const s = suggestObjectives(st);
+  const o = st.obj || {};
+  return { gen: String(o.gen || '').trim() || s.gen, spec: (o.spec || []).filter((x) => String(x).trim()).length ? o.spec.filter((x) => String(x).trim()) : s.spec };
+};
+
+/* ---------------- Materials and Methods for a lab or animal project ----------------
+   from «الأهداف والتصميم» (st.design) and the question; future tense when it is a protocol only */
+function expMethods(st) {
+  const type = st.type;
+  const fw = FRAMEWORKS[type];
+  const v = (st.q && st.q[type]) || {};
+  const d = st.design || {};
+  const fut = !!st.protocolOnly;
+  const was = fut ? 'will be' : 'was', were = fut ? 'will be' : 'were';
+  const B = (x, y) => (String(x || '').trim() ? String(x).trim() : `[${y}]`);
+  const outs = splitList(v.O);
+  const p = [];
+  p.push(`Study design: ${type === 'lab' ? `An in vitro experimental study using ${B(v.M, 'cell line')}` : `An experimental animal study using ${B(v.A, 'animal model')}`}.`);
+  p.push(`Study duration: ${B(d.dur, 'from MONTH YEAR to MONTH YEAR')}. Setting: ${B(d.setting, 'laboratory, department and university')}.`);
+  if (type === 'animal') {
+    p.push(`Sample size and groups: ${B(d.sample, 'N animals')} ${were} randomly allocated to ${B(d.groups, 'groups (e.g. healthy control, untreated disease control, treated)')}.`);
+    p.push(`Ethical consideration: Approval ${was} obtained from ${B(d.ethics, 'the animal ethics committee')}${fut ? ' before the start of the study' : ''}. The study ${fut ? 'will be' : 'is'} reported according to the ARRIVE 2.0 guidelines.`);
+  }
+  p.push(`Treatment: ${B(type === 'lab' ? v.T : v.I, 'substance, source, preparation, concentrations / dose')}${v.C ? `; control: ${String(v.C).trim()}` : ''}.`);
+  if (type === 'lab') p.push(`${cap(B(v.M, 'cells'))} ${were} cultured in [medium] supplemented with [10% FBS and antibiotics] at 37 °C in a humidified 5% CO₂ incubator.`);
+  p.push(`Outcome measures: ${outs.length ? outs.join('; ') : '[outcomes and the assay for each]'}.`);
+  p.push(type === 'lab'
+    ? `Data analysis: Results ${fut ? 'will be' : 'are'} presented as mean ± SEM of at least three independent experiments. Differences between groups ${fut ? 'will be' : 'were'} assessed using [Student's t-test / one-way ANOVA with Tukey's post hoc test] in [GraphPad Prism]; p < 0.05 ${fut ? 'will be' : 'was'} considered statistically significant.`
+    : `Data analysis: Results ${fut ? 'will be' : 'are'} presented as mean ± SD for each group. Groups ${fut ? 'will be' : 'were'} compared using [one-way ANOVA with Tukey's post hoc test / repeated-measures ANOVA] in [SPSS]; p < 0.05 ${fut ? 'will be' : 'was'} considered statistically significant.`);
+  return p.join('\n\n');
+}
+
+/* the narrative review's short Methods (2026-12-05): the faculty's narrative reviews had none at all */
+function nrMethods(st) {
+  const B = (x, y) => (String(x || '').trim() ? String(x).trim() : `[${y}]`);
+  const dbs = (st.prisma && st.prisma.dbs || []).filter((d) => d.name).map((d) => (DATABASES[d.name] ? DATABASES[d.name].name : d.name));
+  const crit = st.crit || {};
+  const v = (st.q && st.q.topic) || {};
+  const yr = crit.from || crit.to ? `published from ${crit.from || 'inception'} to ${crit.to || 'the date of search'}` : '[published from YEAR to YEAR]';
+  return [
+    `A literature search was conducted in ${dbs.length ? listEn(dbs) : '[PubMed, Google Scholar and …]'} for articles ${yr}, using the keywords ${B(v.T, 'main keywords')}${v.A ? ` combined with terms related to ${v.A}` : ''}; the last search was run on ${B(st.searchDate, 'date')}.`,
+    `${(crit.inc || []).length ? `Sources were included if they met the following criteria: ${crit.inc.join('; ')}.` : 'Peer-reviewed articles, systematic reviews and international guidelines [in English] were included.'} Sources were selected for their relevance to the aims of the review, and the reference lists of key articles were checked for additional sources.`,
+    'Findings were organised by theme and summarised narratively. The quality of this narrative review was checked against the SANRA scale.'
+  ].join('\n\n');
+}
+
 /* ---------------- the methods draft, built only from the student's answers ----------------
    missing pieces stay as [brackets] so nothing is invented */
 export function methodsDraft(st) {
   const type = st.type || 'sr';
+  if (isExp(type)) return expMethods(st);
+  if (type === 'nr') return nrMethods(st);
   const T = REVIEW_TYPES[type];
   const fw = FRAMEWORKS[st.fw] || FRAMEWORKS.pico;
   const B = (x, y) => (String(x || '').trim() ? String(x).trim() : `[${y}]`);
@@ -150,6 +247,22 @@ function listEn(a) { a = a.filter(Boolean); return a.length < 2 ? (a[0] || '') :
 /* ---------------- defence questions ---------------- */
 export function defenseQuestions(type, st = {}) {
   const T = REVIEW_TYPES[type] || REVIEW_TYPES.sr;
+  if (isExp(type)) {
+    const lab = type === 'lab';
+    const q = [
+      ['ليش اخترتوا هاي المادة؟ شو الفجوة؟', 'جملتين: شو معروف عنها، وشو اللي لسا مش معروف (مثلاً ما حدا جرّبها على هاي الخلايا أو مع هاد الدوا).'],
+      [lab ? 'ليش هاد خط الخلايا بالذات؟' : 'ليش هاد الحيوان وهاد النموذج؟', lab ? 'اربطه بالمرض: نوعه، مستقبلاته (مثلاً triple-negative)، وإنه مستعمل كثير بالدراسات.' : 'اربطه بالمرض: قديش بيشبه الإنسان، ومستعمل بدراسات سابقة، ومتوفر.'],
+      ['كيف اخترتوا التراكيز أو الجرعات؟', 'من دراسات سابقة، أو تجربة أولية بتراكيز متدرجة.'],
+      ['شو المجموعة الضابطة عندكم؟ وليش؟', lab ? 'خلايا بدون علاج، والمذيب لحاله (DMSO) عشان نتأكد إنه الأثر من المادة مش من المذيب.' : 'مجموعة سليمة، ومجموعة مريضة بدون علاج، وأحياناً دوا معروف للمقارنة.'],
+      ['كم مرة عدتوا التجربة؟', 'تلات تجارب مستقلة على الأقل، وكل تركيز بأكثر من بئر.'],
+      ['أي اختبار إحصائي استعملتوا وليش؟', 't-test بين مجموعتين، وone-way ANOVA لأكثر، والدلالة عند p < 0.05.'],
+      lab ? ['شو بيقيس الـ MTT بالزبط؟', 'نشاط إنزيمات الميتوكوندريا بالخلايا الحية (بتحوّل MTT لـ formazan بنفسجي)، فهو مؤشر غير مباشر لعدد الخلايا الحية.'] : ['كيف حسبتوا عدد الحيوانات؟', 'من دراسات سابقة، أو معادلة Mead (resource equation)، مع أقل عدد ممكن حسب مبدأ 3Rs.'],
+      ['شو أهم limitation عندكم؟', lab ? 'in vitro ما بتمثل الجسم كامل؛ والخطوة الجاية in vivo.' : 'العدد، المدة، والفرق بين الحيوان والإنسان.'],
+      ...(st.protocolOnly ? [['ليش ما في نتائج؟', 'جملة صادقة عن ظروف الحرب وإغلاق المختبرات، وإنه البروتوكول جاهز للتنفيذ.']] : [['شو الجديد اللي طلع معكم؟', 'أهم رقم بجملة وحدة، ولمين بيفيد.']])
+    ];
+    if (type === 'animal') q.push(['أخدتوا موافقة أخلاقيات؟', 'اذكروا اللجنة ورقم الموافقة، وكيف قللتوا ألم الحيوانات.']);
+    return q;
+  }
   const MO = methodOf({ ...st, type });
   const q = [
     ['ليش اخترت هاد الموضوع؟ شو الفجوة؟', 'جاوب بالفجوة: «ما في مراجعة حديثة عن…» أو «النتائج متضاربة…». خلّيها جملتين.'],
@@ -172,54 +285,7 @@ export function defenseQuestions(type, st = {}) {
   return q;
 }
 
-/* ---------------- the helper: questions students ask, matched by words ----------------
-   k = Arabic and English words that point to the answer */
-export const FAQ = [
-  { k: 'فرق systematic scoping نوع منهجية استكشافية difference سستماتيك سيستماتيك سكوبنج سكوبينج', q: 'شو الفرق بين systematic وscoping؟', a: 'الـ systematic بتجاوب سؤال ضيّق وبتحكم على الأدلة (مع تقييم جودة). الـ scoping بترسم خريطة لموضوع واسع وبتطلع الفجوات، وتقييم الجودة فيها اختياري. إذا سؤالك فيه «أحسن من / بيقلّل / بيزيد» غالباً systematic.' },
-  { k: 'كم دراسة لازم عدد قليل minimum number studies', q: 'كم دراسة لازم يكون عندي؟', a: 'ما في رقم رسمي. مراجعة منهجية فيها ٥–٢٠ دراسة طبيعية لمشروع تخرج. أقل من ٣ ضعيف، وأكثر من ٤٠ تعب كثير. إذا قليل: وسّع السنين أو المرادفات. إذا كثير: ضيّق الفئة أو التدخّل.' },
-  { k: 'مكرر duplicate حذف zotero rayyan', q: 'كيف أحذف المكرر؟', a: 'صدّر النتائج من كل قاعدة بصيغة RIS، وحطها بـ Zotero أو Rayyan (مجانيين). Rayyan بيلقط المكرر لحاله وبيخليك تفرز أنت وزميلك كل واحد لحاله. سجّل كم مكرر انحذف — بتحتاجه لرسمة PRISMA.' },
-  { k: 'rayyan فرز screening برنامج', q: 'شو هو Rayyan؟', a: 'موقع مجاني (rayyan.ai) لفرز الدراسات. بترفع النتائج، وبتفرز بـ include / exclude / maybe، وكل مراجع ما بيشوف قرار التاني (blind) لحد ما تخلصوا وتقارنوا.' },
-  { k: 'mesh مصطلح كلمات مفتاحية keywords', q: 'شو هي MeSH؟', a: 'قاموس PubMed الرسمي: كل مقال بيتعلّم بمصطلحات موحدة. البحث بـ MeSH بيجيب مقالات حتى لو الكاتب استعمل كلمة تانية. الأحسن تدمج MeSH مع كلمات حرّة (tiab) — الأداة بتعمل هاد لحالها.' },
-  { k: 'and or not ربط boolean', q: 'متى بستعمل AND ومتى OR؟', a: 'OR بين المرادفات (نفس المفهوم) — بتوسّع. AND بين المفاهيم المختلفة — بتضيّق. مثال: (diabetes OR T2DM) AND (metformin OR glucophage).' },
-  { k: 'نجمة truncation * جذر', q: 'شو بتعمل النجمة *؟', a: 'بتجيب كل الكلمات اللي بتبلش بنفس الجذر: pharmacist* = pharmacist, pharmacists. لا تقصّرها كثير (pharm* بتجيب pharmacy وpharmacology وكل شي).' },
-  { k: 'prospero تسجيل بروتوكول registration osf protocol بسجل اسجل سجل', q: 'لازم أسجّل البروتوكول؟', a: 'للمراجعة المنهجية: مستحسن جداً على PROSPERO (مجاني، قبل ما تبلش الفرز). الـ scoping ما بتنقبل بـ PROSPERO — سجّلها على OSF. إذا ما سجّلت، اذكره كـ limitation.' },
-  { k: 'قواعد بيانات databases وين ابحث scopus pubmed مجاني europe', q: 'بأي قواعد بيانات لازم أبحث؟', a: 'على الأقل اثنتين، وكلهم مجانيين: PubMed الأساس، وEurope PMC بيغطي أكثر منه، وCochrane Library للتجارب. Google Scholar وClinicalTrials.gov كمصادر إضافية (من Scholar أول ١٠٠–٢٠٠ نتيجة بس). خطوة البحث بتكتبلك الجملة لكل وحدة.' },
-  { k: 'google scholar', q: 'بقدر أعتمد على Google Scholar؟', a: 'كمصدر إضافي آه، كأساسي لأ: نتائجه مش قابلة للتكرار، وما فيه فلاتر دقيقة، والبحث محدود بالطول. افحص أول ١٠٠–٢٠٠ نتيجة واذكر هاد بالـ methods.' },
-  { k: 'جودة تقييم risk bias اداة quality appraisal', q: 'أي أداة لتقييم الجودة؟', a: 'حسب المنهجية وتصميم الدراسة. على JBI: قائمة JBI لكل تصميم (RCT، cohort، مقطعية، نوعية…). على Cochrane: RoB 2 للتجارب العشوائية وROBINS-I لغير العشوائية. خطوة «الاستخراج والجودة» بتختارلك حسب منهجيتك.' },
-  { k: 'meta تحليل تلوي forest plot revman ميتا', q: 'بقدر أعمل meta-analysis؟', a: 'إذا عندك دراستين أو أكثر بنفس المقارنة ونفس النتيجة ونفس طريقة القياس. البرامج المجانية: RevMan Web، JASP، R. إذا الدراسات مختلفة كثير، تجميع سردي (SWiM) أصح.' },
-  { k: 'heterogeneity تباين i2 i²', q: 'شو معنى I²؟', a: 'نسبة الاختلاف بين نتائج الدراسات اللي مش من الصدفة. Cochrane: ٠–٤٠٪ ممكن مش مهم، ٣٠–٦٠٪ متوسط، ٥٠–٩٠٪ كبير، ٧٥–١٠٠٪ كبير جداً. إذا عالي: فسّره (فئة مختلفة؟ جرعة؟) ولا تتجاهله.' },
-  { k: 'prisma رسمة flow diagram', q: 'شو هي رسمة PRISMA؟', a: 'رسمة بتبين مسار الدراسات: كم لقيت ← كم مكرر ← كم فرزت ← كم استبعدت ولشو ← كم شملت. خطوة «الفرز وPRISMA» بترسمها لحالها من أرقامك.' },
-  { k: 'grey literature رمادية رسائل تقارير', q: 'شو هي الأدبيات الرمادية؟', a: 'أبحاث مش منشورة بمجلات: رسائل ماجستير، تقارير منظمات (WHO)، مؤتمرات، سجلات تجارب (ClinicalTrials.gov). بتقلّل انحياز النشر. بالـ scoping مهمة كثير.' },
-  { k: 'مرجع مراجع reference references vancouver apa citation توثيق زوتيرو', q: 'كيف أوثّق المراجع؟', a: 'استعمل Zotero (مجاني) مع إضافة Word، واختار النمط اللي بتطلبه الجامعة (غالباً Vancouver للصيدلة). لا تكتب المراجع بإيدك.' },
-  { k: 'نص كامل full text paywall فل تكست pdf', q: 'ما قدرت أجيب النص الكامل لدراسة؟', a: 'جرّب: Google Scholar (رابط PDF)، Unpaywall، مكتبة الجامعة، أو ابعت إيميل للكاتب. إذا ما زبط، سجّلها «reports not retrieved» برسمة PRISMA.' },
-  { k: 'limitations محدودية ضعف ليميتيشن ليميتيشنز limitation', q: 'شو أكتب بالـ limitations؟', a: 'اللي فعلاً صار: اللغة، عدد قواعد البيانات، مراجع واحد، جودة الدراسات، تباين النتائج، عدد قليل. ولكل وحدة قلّ أثرها على النتائج.' },
-  { k: 'عنوان title صياغة', q: 'كيف أكتب العنوان؟', a: 'المفاهيم الأساسية + نوع المراجعة بعد النقطتين. مثال: «SGLT2 Inhibitors and Heart Failure Hospitalization in Type 2 Diabetes: A Systematic Review». خطوة السؤال بتقترحلك عنوان.' },
-  { k: 'سؤال صياغة pico pcc question', q: 'كيف أصيغ سؤالي؟', a: 'بإطار: PICO للعلاج، PEO للخطر، PCC للـ scoping، SPIDER للتجارب، CoCoPop للانتشار. خطوة «السؤال» بتمشي معك خانة خانة.' },
-  { k: 'مشرف supervisor', q: 'شو أوريه للمشرف بالأول؟', a: 'صفحة وحدة: السؤال + نوع المراجعة + المعايير + جملة البحث + عدد النتائج بـ PubMed. زر «ملف مشروعي» بيجمعلك كل هاد.' },
-  { k: 'سرقة plagiarism اقتباس paraphrase', q: 'كيف أتجنب السرقة الأدبية؟', a: 'اكتب بكلامك بعد ما تفهم، وحط المرجع حتى لو أعدت الصياغة. الاقتباس الحرفي بين علامتين وقليل. افحص الملف بأداة الجامعة قبل التسليم.' },
-  { k: 'ذكاء اصطناعي ai chatgpt claude', q: 'بقدر أستعمل الذكاء الاصطناعي؟', a: 'اسأل مشرفك عن سياسة الجامعة. استعماله لفهم مفهوم أو تحسين لغة أمر، وكتابة المشروع أو اختراع مراجع أمر تاني — المراجع اللي بيطلّعها أحياناً مش موجودة. تأكد من كل مرجع بنفسك.' },
-  { k: 'jbi جي بي اي منهجية methodology manual joanna briggs', q: 'شو يعني نتبع JBI؟', a: 'JBI مؤسسة بتحط منهجية لكل نوع مراجعة (JBI Manual for Evidence Synthesis): كيف تكتب البروتوكول، كيف تصيغ السؤال (PCC للـ scoping، PICO للفعالية، CoCoPop للانتشار، PICo للنوعية)، وكيف تقيّم الجودة بقوائم JBI. التقرير بيضل بـ PRISMA (أو PRISMA-ScR للـ scoping). الأداة ماشية على JBI بشكل افتراضي، وبتقدر تغيّر المنهجية من أول خطوة إذا المشرف طلب.' },
-  { k: 'osf تسجيل scoping بروتوكول protocol jbi template', q: 'لازم أسجّل بروتوكول الـ scoping؟', a: 'JBI بتطلب بروتوكول مكتوب قبل البحث (في قالب JBI للـ scoping). التسجيل نفسه مستحسن، والأشهر للـ scoping هو OSF لأنه PROSPERO ما بيقبلها — بس القرار عند مشرفك. إذا ما سجّلت، البروتوكول المكتوب لازم يكون موجود ومذكور.' },
-  { k: 'grade قوة الدليل certainty', q: 'شو هو GRADE؟', a: 'طريقة للحكم على قوة الدليل لكل نتيجة: High / Moderate / Low / Very low، حسب الانحياز، التباين، عدم الدقة، عدم المباشرة، وانحياز النشر.' }
-];
-
-const norm = (s) => String(s || '').toLowerCase()
-  .replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
-  .replace(/[^\w\u0600-\u06FF*²\s]/g, ' ')
-  .replace(/(^|\s)(وال|بال|لل|ال)(?=[\u0600-\u06FF]{3})/g, '$1');   // «البروتوكول» matches «بروتوكول»
-const STOP = new Set(['شو', 'كيف', 'هل', 'في', 'من', 'على', 'عن', 'بدي', 'لازم', 'ممكن', 'انا', 'اعمل', 'بعمل', 'بقدر', 'اذا', 'ولا', 'او', 'مع', 'هاد', 'هاي', 'الي', 'اللي', 'بين', 'the', 'is', 'a', 'to', 'how', 'what', 'do', 'i', 'my', 'of', 'in', 'and', 'or']);
-export function askHelper(text) {
-  const qw = norm(text).split(/\s+/).filter((w) => w.length > 1 && !STOP.has(w));
-  if (!qw.length) return [];
-  return FAQ.map((f) => {
-    const keys = norm(f.k + ' ' + f.q).split(/\s+/);
-    let s = 0;
-    qw.forEach((w) => { if (keys.some((k) => k === w)) s += 3; else if (keys.some((k) => k.length > 3 && (k.includes(w) || w.includes(k)))) s += 1; });
-    return { f, s };
-  }).filter((x) => x.s > 1).sort((a, b) => b.s - a.s)
-    .filter((x, i, arr) => i === 0 || x.s >= arr[0].s * 0.6).slice(0, 3).map((x) => x.f);
-}
-
+/* the helper's questions and answers moved to helper.js (2026-12-05) */
 export { DESIGNS };
 
 
@@ -229,6 +295,19 @@ export { DESIGNS };
 export function writingPlan(st) {
   const type = st.type || 'sr';
   const T = REVIEW_TYPES[type];
+  if (isExp(type)) {
+    const proto = !!st.protocolOnly;
+    return [
+      { when: 'قبل التجربة', w: 'الفصل الأول والتالت', what: `Introduction (1.1، 1.2، 1.3) والـ Materials and Methods بصيغة المستقبل («Cells will be…»). هاد البروتوكول اللي بتوخدوا عليه موافقة المشرف${type === 'animal' ? ' ولجنة الأخلاقيات' : ''}.` },
+      { when: 'بالتوازي', w: 'Literature review', what: 'قسّموا الفصل التاني على الفريق: المرض، الانتشار عالمياً ومحلياً، العلاج، المادة، ودراسات سابقة. كل فقرة إلها مرجع.' },
+      proto
+        ? { when: 'لما يتأكد إنها بروتوكول', w: 'الخاتمة المتوقعة', what: 'الخاتمة بصيغة «It is expected that…»، وجملة عن ليش ما انعملت التجربة، والتوصيات. وما في Results ولا Discussion.' }
+        : { when: 'بعد كل فحص', w: 'Results', what: 'رسمة أو جدول لكل فحص فور ما يخلص، مع عنوان تحته (شو، كم مرة، mean ± SEM). وحوّلوا الـ Methods للماضي.' },
+      ...(proto ? [] : [{ when: 'بعد التحليل', w: 'Discussion', what: 'قارنوا كل نتيجة بدراسات سابقة، والآلية المحتملة، والـ limitations.' }]),
+      { when: 'بالآخر', w: 'Abstract والملخص العربي', what: 'الملخص بالإنجليزي والعربي آخر إشي، لأنهم ملخص لكل المشروع.' },
+      { when: 'قبل التسليم', w: 'المراجع والفحص', what: 'المراجع (Zotero)، الملاحق، و«فحص قبل التسليم» بالأداة: بيلقط الـ DOI المكرر، والأقسام المنسوخة، وخاتمة بدون نتائج.' }
+    ];
+  }
   const sys = type !== 'nr';
   return [
     { when: 'قبل البحث', w: sys ? 'البروتوكول' : 'خطة قصيرة', what: sys ? 'البروتوكول = Introduction + Methods بصيغة المستقبل («We will search…»). كل اللي عبّيتوه بالأداة لحد خطوة المعايير هو مادته.' : 'خطة قصيرة: الموضوع، الأهداف، ووين رح تبحثوا.' },
@@ -239,9 +318,13 @@ export function writingPlan(st) {
     { when: 'قبل التسليم', w: 'المراجع والملاحق', what: 'المراجع (Zotero)، الملاحق (جمل البحث، جدول الاستخراج، قائمة PRISMA)، وقراءة كاملة من شخص واحد عشان الأسلوب يكون موحّد.' }
   ];
 }
-export function teamRoles(team) {
+export function teamRoles(team, type) {
   const n = Number(team) || 0;
   if (n < 3) return null;
+  if (isExp(type)) {
+    const r = [['المقدمة والأهداف', 'الفصل الأول: Overview، Justification، Objectives'], ['Literature review (المرض)', 'الآلية المرضية، الانتشار عالمياً ومحلياً، العلاج'], ['Literature review (المادة)', 'المادة، آلية عملها، والدراسات السابقة'], ['المختبر والـ Methods', 'التجارب، جداول المواد والأجهزة، والفصل التالت'], ['النتائج والإحصاء', 'الرسومات، الجداول، والتحليل'], ['المراجع والمراجعة النهائية', 'Zotero، الملخصين، والفحص قبل التسليم']];
+    return r.slice(0, Math.min(6, n));
+  }
   const r = [
     ['المقدمة والخلفية', 'بيقرا مراجعات سابقة وبيكتب ليش البحث مهم والفجوة'],
     ['البحث والـ Methods', 'جمل البحث، تسجيل الأرقام، رسمة PRISMA، وفقرة الـ Methods'],
@@ -254,6 +337,38 @@ export function teamRoles(team) {
 }
 
 const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
+
+/* the chapters of a lab or animal project, as in the faculty's projects (2026-12-05) */
+function expSections(st, intro) {
+  const type = st.type;
+  const fw = FRAMEWORKS[type];
+  const v = (st.q && st.q[type]) || {};
+  const proto = !!st.protocolOnly;
+  const lab = type === 'lab';
+  const L = [];
+  L.push({ h: 'Title', target: '١٠–٢٠ كلمة', what: ['المادة + الخلايا أو الحيوانات + شو بتقيس', 'بدون «A Study» بالآخر'], starters: [], draft: st.title ? '' : fw.title(v), mistakes: ['اختصارات بالعنوان', 'عنوان أكبر من التجربة («… for cancer treatment»)'] });
+  L.push({ h: 'Abstract', target: '٢٥٠–٣٠٠ كلمة', what: ['Background', 'Objective', 'Methods: الخلايا أو الحيوانات، العلاج، الفحوصات', proto ? 'Expected outcomes (ما في نتائج لسا)' : 'Results بالأرقام', 'Conclusion', 'Keywords'], starters: ['This study aimed to…', proto ? 'It is expected that…' : 'The combined treatment reduced… by …%.'], draft: '', mistakes: proto ? ['نتائج بالملخص والتجربة ما انعملت'] : ['ما في أرقام بالنتائج', 'استنتاج أكبر من التجربة'] });
+  L.push(intro);
+  L.push({ h: 'Literature review', target: '٣٠٠٠–٦٠٠٠ كلمة', what: lab
+    ? ['2.1 النسيج أو العضو الطبيعي', '2.2 الآلية المرضية (Pathogenesis)', '2.3 الانتشار: عالمياً ومحلياً', '2.4 عوامل الخطر، التشخيص، والعلاج الحالي', '2.5 خط الخلايا وليش اخترتوه', '2.6 المادة: مصدرها، تركيبها، آلية عملها', '2.7 دراسات سابقة على نفس المادة والخلايا']
+    : ['2.1 الفسيولوجيا الطبيعية', '2.2 الآلية المرضية', '2.3 الانتشار: عالمياً ومحلياً', '2.4 عوامل الخطر والمضاعفات والعلاج الحالي', '2.5 المادة أو العلاج: مصدره، تركيبه، آلية عمله', '2.6 النموذج الحيواني وكيف بينعمل المرض', '2.7 دراسات سابقة على الحيوانات والبشر'],
+    starters: ['According to the World Health Organization (WHO), …', 'In the Gaza Strip, …', 'Previous studies have shown that…'], draft: '', mistakes: ['فقرات منسوخة بدون مرجع', 'معلومات عامة كثير وما في دراسات سابقة على نفس المادة', 'روابط share.google أو صور بدون مصدر'] });
+  L.push({ h: 'Materials and Methods', target: '١٠٠٠–٢٠٠٠ كلمة + جداول', what: lab
+    ? ['3.1 Materials: الأجهزة، المواد الكيميائية، المستهلكات، وخطوط الخلايا (جدول لكل وحدة مع الشركة المصنعة)', '3.2 Methods: Study design، Study duration، Setting', '3.3 Methodology: زراعة الخلايا، تحضير العلاج، وكل فحص بخطواته', '3.4 Data analysis']
+    : ['3.1 Study design، Study duration، Setting', '3.2 Sample size وتوزيع المجموعات', '3.3 Ethical consideration', '3.4 تحضير العلاج والجرعات', '3.5 جمع العينات والفحوصات (مع القيم المرجعية)', '3.6 Statistical analysis'],
+    starters: [proto ? 'Cells will be cultured in…' : 'Cells were cultured in…', proto ? 'Data will be analysed using…' : 'Data were analysed using…'], draft: methodsDraft(st), mistakes: ['أقسام منسوخة من مشروع تاني (مادة أو فحص مش بمشروعكم)', proto ? 'خليط «will be» و«was»' : 'المنهجية لسا بصيغة «will be»', 'اختبار إحصائي مش مناسب (Chi-square لأرقام)'] });
+  if (!proto) {
+    L.push({ h: 'Results', target: 'قسم لكل هدف خاص', what: ['4.1، 4.2… قسم لكل هدف خاص بنفس الترتيب', 'رسمة أو جدول لكل فحص، وتحت كل رسمة: شو، كم مرة، mean ± SEM', 'الأرقام بالنص لازم تطابق الرسمة'], starters: ['To determine…, cells were treated with… for … days.', 'As shown in Figure 4.1, …'], draft: '', mistakes: ['«significant» بدون p-value', 'رقم بالنص عكس الرسمة', 'تفسير ونقاش بقسم النتائج'] });
+    L.push({ h: 'Discussion', target: '١٠٠٠–١٥٠٠ كلمة', what: ['أهم نتيجة بجملتين', 'قارنوها بدراسات سابقة (متفقة أو مختلفة وليش)', 'الآلية المحتملة', 'Limitations: in vitro، عدد التجارب، حجم العينة'], starters: ['In the present study, …', 'Similarly, X et al. (2020) reported…', 'In contrast, …'], draft: '', mistakes: ['نقاش عام بدون نتائجكم', 'ما في limitations'] });
+  }
+  L.push({ h: proto ? 'Conclusion and Recommendations (expected outcomes)' : 'Conclusion and Recommendations', target: 'صفحة', what: proto
+    ? ['شو بتتوقعوا تلاقوا، بصيغة «It is expected…»', 'ليش ما انعملت التجربة (ظروف الحرب، إغلاق المختبرات)', 'توصيات: تنفيذ التجربة لما تصير ممكنة، ودراسات لاحقة']
+    : ['Conclusion: نقطة لكل هدف خاص', 'Recommendations: in vivo، تراكيز أو مدد تانية، أنواع خلايا أو أمراض تانية'],
+    starters: proto ? ['It is expected that…', 'Owing to the current circumstances, the experimental part could not be conducted…'] : ['This study demonstrated that…', 'Further in vivo studies are recommended…'], draft: '', mistakes: proto ? ['خاتمة بتحكي عن نتائج («effective»، «safe») والتجربة ما انعملت — أخطر غلطة شفناها بمشاريع الكلية'] : ['استنتاج ما إله نتيجة بتدعمه', 'توصيات عامة ما إلها علاقة بالتجربة'] });
+  L.push({ h: 'References', target: '—', what: ['نمط واحد من الأول للآخر', 'كل مرجع إله DOI صح (افحصوه على doi.org)', 'Zotero بيرقّم لحاله'], starters: [], draft: '', mistakes: ['نفس الـ DOI لكذا مرجع مختلف', 'روابط Google بدل مراجع', 'أنماط مخلوطة'] });
+  L.push({ h: 'Appendix', target: '—', what: lab ? ['صور الأجهزة والمستهلكات', 'جداول القراءات الخام'] : ['جداول تسجيل الحيوانات (الوزن، القياسات)', 'نسخة موافقة لجنة الأخلاقيات'], starters: [], draft: '', mistakes: ['جداول من مشروع تاني (متل HCV بمشروع سكري)'] });
+  return L;
+}
 export function sections(st, m) {
   const type = st.type || 'sr';
   const T = REVIEW_TYPES[type];
@@ -275,9 +390,16 @@ export function sections(st, m) {
     ? `${rated.length} included ${rated.length === 1 ? 'study was' : 'studies were'} appraised. ` + Object.entries(rated.reduce((a, x) => { const j = String(TOOLS[x.tool].overall(x.ans, TOOLS[x.tool].items)).split(' (')[0]; a[j] = (a[j] || 0) + 1; return a; }, {})).map(([j, n]) => `${n} (${pct(n, rated.length)}%) ${j.toLowerCase()}`).join(', ') + '. [Describe the most common weaknesses.]'
     : '';
   const L = [];
+  // the faculty's template (2026-12-05, from its past projects): front pages, then 1.1 Overview, 1.2 Justification, 1.3 Objectives
+  const ob = objectivesOf(st);
+  const objText = `1.3.1 General objective\n${ob.gen}\n\n1.3.2 Specific objectives\n${ob.spec.map((x, i) => `${i + 1}. ${x}`).join('\n')}`;
+  L.push({ h: 'Front matter', target: 'قبل الفصل الأول', what: ['الغلاف بقالب الكلية (ملف Word بيعمله من الأداة)', 'إقرار بالعربي + Declaration بالإنجليزي', 'Dedication (إهداء) وAcknowledgements', 'Table of contents، List of tables، List of figures، List of abbreviations', 'Abstract بالإنجليزي + الملخص بالعربي'], starters: [], draft: '', mistakes: ['الملخص العربي حروفه مخربطة بالـ PDF: صدّروا من Word (Save as PDF) والخطوط مضمّنة', 'اختصارات بالقائمة مش مستعملة أو شرحها غلط', 'أرقام الصفحات بالفهرس مش مطابقة'] });
+  const intro = { h: 'Introduction', target: '٨٠٠–١٢٠٠ كلمة', what: ['1.1 Overview: المشكلة وحجمها (أرقام من WHO أو دراسات)', '1.2 Justification: ليش المشروع لازم، عالمياً ومحلياً (فلسطين وغزة)', '1.3 Objectives: هدف عام (1.3.1) وأهداف خاصة (1.3.2)'], starters: ['[Problem] is a major public health concern, affecting…', 'In Palestine, …', 'To date, no study has…'], draft: objText, mistakes: ['مقدمة طويلة كأنها كتاب', 'ما في فجوة واضحة', 'أهداف خاصة ما إلها فحص أو قسم بالنتائج'] };
+  if (isExp(type)) return L.concat(expSections(st, intro));
   L.push({ h: 'Title', target: '١٠–٢٠ كلمة', what: ['المفاهيم الأساسية من سؤالك', `نوع المراجعة بعد النقطتين: «${TITLE_TAIL[type] || ''}»`], starters: [], draft: st.title ? '' : fw.title(v, TITLE_TAIL[type]), mistakes: ['اختصارات بالعنوان', 'عنوان سؤال («Does…?»)'] });
   L.push({ h: 'Abstract', target: '٢٥٠–٣٠٠ كلمة', what: ['Background (جملتين)', 'Objective', 'Methods: القواعد، التواريخ، المعايير، الأداة', 'Results: عدد الدراسات وأهم النتائج بالأرقام', 'Conclusion: جملة بتجاوب السؤال'], starters: ['This review aimed to…', 'A total of N studies were included…', 'These findings suggest that…'], draft: `Background: [1–2 sentences].\nObjective: ${objective.split(' Review question')[0]}\nMethods: ${MO.en ? `Following the ${MO.en}, we ` : 'We '}searched ${dbs.length ? (m.dbs.map((d) => DATABASES[d.name] ? DATABASES[d.name].name : d.name).join(', ')) : '[databases]'}${st.searchDate ? ` up to ${st.searchDate}` : ''}.\nResults: ${m.included ? `${m.included} ${type === 'scr' ? 'sources' : 'studies'} were included.` : '[N studies were included.]'} [Main findings with numbers.]\nConclusion: [One sentence that answers the question.]`, mistakes: ['ما في أرقام بالنتائج', 'استنتاج أكبر من الأدلة'] });
-  L.push({ h: 'Introduction', target: '٨٠٠–١٢٠٠ كلمة', what: ['المشكلة وحجمها (أرقام من WHO أو دراسات)', 'شو المعروف وشو المراجعات السابقة', 'الفجوة: ليش مراجعتكم لازمة؟', 'الهدف والسؤال بآخر فقرة'], starters: ['[Problem] is a major public health concern, affecting…', 'Previous reviews have focused on…; however, …', 'To date, no review has…', objective], draft: '', mistakes: ['مقدمة طويلة كأنها كتاب', 'ما في فجوة واضحة', 'ما ذكرتوا المراجعات السابقة'] });
+  L.push({ ...intro, what: intro.what.concat(['شو المراجعات السابقة، وليش مراجعتكم لازمة']), starters: intro.starters.concat(['Previous reviews have focused on…; however, …', objective]), mistakes: intro.mistakes.concat(['ما ذكرتوا المراجعات السابقة']) });
+  if (type === 'nr') L.push({ h: 'Methods (literature search)', target: '١٥٠–٣٠٠ كلمة', what: ['وين بحثتوا (القواعد)', 'بأي كلمات وأي سنين', 'كيف اخترتوا المصادر', 'SANRA كقائمة جودة'], starters: ['A literature search was conducted in…', 'Sources were selected for their relevance to…'], draft: methodsDraft(st), mistakes: ['ما في ولا جملة عن طريقة البحث — هاد أكثر شي ناقص بالمراجعات السردية بالكلية'] });
   if (type !== 'nr') L.push({ h: 'Methods', target: '٨٠٠–١٢٠٠ كلمة', what: ['Protocol and registration', 'Eligibility criteria', 'Information sources + search strategy (الجملة الكاملة بالملحق)', 'Selection process (مين فرز وكيف)', 'Data extraction', MO.appraisal === 'required' ? 'Quality / risk of bias assessment' : MO.appraisal === 'optional' ? 'Quality assessment (إذا عملتوه — أو جملة إنه ما انعمل ومش مطلوب)' : '', 'Synthesis'].filter(Boolean), starters: ['We searched … from … to …', 'Two reviewers independently screened…', 'Disagreements were resolved by…'], draft: methodsDraft(st), mistakes: ['ما في تاريخ البحث', 'ما ذكرتوا إنه شخصين فرزوا', 'جملة البحث الكاملة مش بالملحق'] });
   if (type !== 'nr') L.push({ h: 'Results', target: '١٠٠٠–١٥٠٠ كلمة + جداول', what: ['Study selection + رسمة PRISMA (Figure 1)', 'Characteristics of included studies (Table 1)', MO.appraisal === 'required' ? 'Quality / risk of bias (Table 2)' : MO.appraisal === 'optional' ? 'Quality (Table 2) — بس إذا قيّمتوا، لأنه اختياري لنوعكم' : '', 'النتائج حسب كل سؤال أو موضوع'].filter(Boolean), starters: ['The characteristics of the included studies are summarised in Table 1.', 'Most studies were conducted in…', 'N studies reported…'], draft: [selection, quality].filter(Boolean).join('\n\n'), mistakes: ['نقاش وتفسير بقسم النتائج', 'تكرار الجدول بالكلام'] });
   else L.push({ h: 'Body', target: 'قسم لكل محور', what: ['عنوان فرعي لكل محور من أهدافكم', 'لكل محور: شو الأدلة، وين متفقين ووين مختلفين'], starters: ['Evidence on … is limited to…', 'In contrast, …'], draft: '', mistakes: ['ترتيب عشوائي بدون محاور'] });

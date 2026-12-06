@@ -61,6 +61,21 @@ The web lint includes a custom rule (`eslint.unicode-escapes-plugin.mjs`) that f
 
 **Challenge explanations (owner's rule, 2026-12-04): every challenge's «شرح», existing or new, uses the shared format in `public/challenge/notes-blocks.js` (`window.pdNotes`).** A section is `{ h: Arabic title, en, sl, idea, blocks }`: one «الفكرة» line, then fixed blocks (`steps`, `terms`, `vs`, `key`, `chips`, `flow`, `pts`) instead of paragraphs — read the header of `notes-blocks.js` for each block's shape. Arabic and English never share a line except one or two isolated words; English terms go in `terms` or a chip, not in brackets inside an Arabic sentence; keep Arabic lines short (≈110 characters). Render with `pdNotes.section()`, and match a question to its facts with `pdNotes.items()` (see `pathophys.js` `explainFor`). Keep the section order and count when rewriting, since questions point to sections by number (`sec`), and keep every English term and number of the old text.
 
+**Animated scenes in the «شرح» (owner's rule, 2026-12-06): every new challenge, and every new chapter added to an existing one, ships with scenes like the existing ones. This is part of adding the challenge, not a later extra.** Give each chapter at least one or two scenes, wherever a process, a mechanism or a sequence is easier to watch than to read (how a drug works, how a disease develops, how a technique runs). Do not add scenes to pure lists or definitions.
+- **Engine:** `public/challenge/scenes.js` (`window.pdScenes`). One file per scene in `public/challenge/scenes/<name>.js`, registered with `S.def(name, D)`. Read the header of `scenes.js` and copy the shape of a recent scene, e.g. `scenes/nephron.js`, `scenes/stomach.js` or `scenes/vitd.js`.
+- **Linking to the شرح:** add `scene: '<name>'` or `'<name>:<tab>'` to the section object. `notes-blocks.js` draws the «▶ شوف كيف بيصير» button. If the challenge's own renderer rebuilds section objects, make sure it passes `scene` through, as `medchem.js` does.
+- **Style (keep it consistent):**
+  - Use the sprite kit: `P.cell`, `P.blob`, `P.body`, `P.tissue`, `P.vessel`, `P.rbc`, `P.membrane`, `P.bacterium`, `P.wbc`, `P.mol`, `P.glow`, `P.rays`. Avoid flat `P.rect` or `P.disc` for cells and objects.
+  - Give each scene `dive: 'body:<organ>' | 'dish' | 'flask' | 'pill' | 'bottle' | 'inhaler' | 'plant:<part>' | 'people'`, so it opens from a real-world shot. Organs are listed in `ORG` in `scenes.js`; the body picture is `scenes/body.png`.
+  - The camera push-in and the finishing light are automatic.
+  - Every tab gets Arabic and English captions (`cap`) and labels (`tags`) in the same register as the شرح.
+- **Accuracy:** the drawing has to be scientifically correct, not only pretty: anatomy, the order of steps, what moves where. Take every fact in the captions from the challenge's own slides and notes.
+- **Reserved state keys:** never use `t`, `cap`, `tags`, `fired`, `later` or `key` for scene data.
+- **Before pushing:**
+  - Screenshot every tab at a few times. Copy `apps/web/tools/scenetest.html` into a `VITE_TEST_SITE=1` build output, serve it with `vite preview`, and open `/scenetest.html?s=<name>`. Check the labels don't overlap and that nothing is cut off at the edges.
+  - Add the new scene files to the `sw.js` static list so they work offline.
+  - Bump `NB_V` in `App.jsx`, the challenge's data `?v=`, and the `sw.js` `VERSION`.
+
 ## PocketBase and persistence
 
 - Browser calls go through `apps/web/src/lib/pocketbaseClient.js` (base URL `/hcgi/platform`), which clears stale auth and refreshes valid auth.
