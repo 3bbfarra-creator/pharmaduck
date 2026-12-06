@@ -35,15 +35,16 @@
   }
   function paint(g, s) {
     P.stripes(g, 0, MT, '#13283a', '#163044', 6); P.stripes(g, MB, H, '#3a1630', '#44193a', 6);
-    for (let x = 0; x < W; x += 4) { P.disc(g, x + 1, MT + 1, 1, '#f2c6a0'); P.disc(g, x + 1, MB - 2, 1, '#d99c76'); P.px(g, x + 1, MT + 3, 1, MB - MT - 6, '#b46a5a'); }
+    P.membrane(g, MT - 1, 0, W, { gap: MB - MT - 1 });
     s.ch.forEach((c) => {
       const o = c.open > 0 ? 3 : 0;
-      P.rect(g, c.x - 10 - o, MT - 6, 8, MB - MT + 12, '#38bdf8'); P.rect(g, c.x + 2 + o, MT - 6, 8, MB - MT + 12, '#0ea5e9');
+      if (o > 0) P.glow(g, c.x, (MT + MB) / 2, 12, '74,222,128', 0.25 * o);
+      P.cell(g, c.x - 10 - o, MT - 6, 8, MB - MT + 12, '#38bdf8', '#0c4a6e'); P.cell(g, c.x + 2 + o, MT - 6, 8, MB - MT + 12, '#0ea5e9', '#0c4a6e');
       if (c.g > 0) P.rect(g, c.x - 12, MT - 8, 4, 4, '#facc15');                 // GABA on its site
       if (c.b) P.rect(g, c.x + 8, MT - 8, 4, 4, '#a78bfa');                       // benzodiazepine on its own site
     });
-    s.gaba.forEach((q) => { if (!q.used) P.rect(g, q.x - 1, q.y - 1, 3, 3, '#facc15'); });
-    s.cl.forEach((q) => P.disc(g, q.x, q.y, 1, '#4ade80'));
+    s.gaba.forEach((q) => { if (!q.used) P.mol(g, q.x, q.y, '#facc15'); });
+    s.cl.forEach((q) => P.mol(g, q.x, q.y, '#4ade80', { r: 1 }));
     // membrane potential: more Cl⁻ in → more negative
     const neg = Math.min(1, s.v / 6);
     P.rect(g, 10, 118, 80, 6, 'rgba(0,0,0,.4)'); P.rect(g, 10, 118, Math.round(20 + 60 * neg), 6, '#60a5fa');

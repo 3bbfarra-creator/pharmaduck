@@ -24,7 +24,7 @@
   }
   function paint(g, s) {
     P.stripes(g, 0, H, '#1a2430', '#1e2a37', 6);
-    P.rect(g, 6, 96, W - 12, 4, '#e2e8f0');   // the slide
+    P.rect(g, 6, 95, W - 12, 6, '#94a3b8'); P.rect(g, 6, 96, W - 12, 4, '#e2e8f0'); P.rect(g, 8, 96, W - 40, 1, '#ffffff');   // the slide
     CELLS.forEach((c, i) => {
       const [r, gg, b] = s.col[i], fill = `rgb(${r},${gg},${b})`;
       const y = 66;

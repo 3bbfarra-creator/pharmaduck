@@ -53,16 +53,16 @@
       if (i < 3) { for (let k = 0; k < 18; k += 3) P.px(g, x + 11 + k, 14, 2, 1, v > 0.4 ? '#e2e8f0' : '#475569'); P.px(g, x + 29, 13, 1, 3, '#e2e8f0'); }
       if (m.block.includes(i) && s.t > 3) { P.line(g, x - 8, 7, x + 8, 20, '#ef4444', 2); }
     });
-    s.at.forEach((a) => { P.disc(g, a.x, a.y, 3, '#818cf8'); P.px(g, a.x + 2, a.y - 3, 4, 2, '#c4b5fd'); });
+    s.at.forEach((a) => { P.blob(g, a.x, a.y, 3, 3, '#818cf8', '#312e81', '#e0e7ff'); P.px(g, a.x + 2, a.y - 3, 4, 2, '#c4b5fd'); });
     // the vessel
     P.stripes(g, 26, WALL, '#4a0f1a', '#560f1e', 8);
-    for (let x = 0; x < W; x += 4) { if (x > CUT[0] && x < CUT[1]) continue; P.rect(g, x, WALL, 4, 6, x % 8 ? '#e8a1a1' : '#d98f8f'); }
+    for (let x = 0; x < W; x += 8) { if (x + 8 > CUT[0] && x < CUT[1]) continue; P.cell(g, x, WALL, 8, 7, '#fbcfe8', '#be185d', '#a21caf'); }
     P.rect(g, CUT[0], WALL + 2, CUT[1] - CUT[0], 4, '#f59e0b');   // tissue factor exposed in the cut
     P.stripes(g, WALL + 6, H, '#3a1630', '#44193a', 6);
     // warfarin: the liver making fewer factors
     if (s.key === 'warf') { P.rect(g, 6, WALL + 12, 30, 16, '#7c2d12'); P.rect(g, 8, WALL + 14, 26, 12, '#9a3412'); P.px(g, 38, WALL + 18, 4, 2, s.t % 1 < 0.5 ? '#fde68a' : '#92400e'); }
-    s.plt.forEach((p) => P.disc(g, p.x, p.y, 1, '#fde68a'));
-    s.rbc.forEach((r) => { P.disc(g, r.x, r.y, 3, '#ef4444'); P.px(g, r.x - 1, r.y - 1, 2, 2, '#b91c1c'); });
+    s.plt.forEach((p) => { P.px(g, p.x - 1, p.y, 3, 1, '#fde68a'); P.px(g, p.x, p.y - 1, 1, 3, '#fde68a'); P.px(g, p.x, p.y, 1, 1, '#a16207'); });
+    s.rbc.forEach((r) => P.rbc(g, r.x, r.y, 3));
     s.fib.forEach((f) => { const x1 = P.lerp(f.x0, f.x1, f.g), y1 = P.lerp(f.y0, f.y1, f.g); P.line(g, f.x0, f.y0, x1, y1, '#fef08a'); });
   }
   const node = (i, ar, en) => ({ ar, en, always: true, x: () => NODES[i][1], y: () => 31 });

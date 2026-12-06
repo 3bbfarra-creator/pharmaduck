@@ -21,9 +21,9 @@
     P.stripes(g, 0, H, s.heat ? '#3b1d0b' : '#14232b', s.heat ? '#45230d' : '#172830', 6);
     for (let i = 0; i < 30 * s.fk; i += 1) P.px(g, (i * 37) % W, 14 + (i * 23) % 100, 2, 2, '#facc15');   // food
     // other (vegetative) bacteria killed by heat
-    s.kill.forEach((k) => P.rect(g, k.x - 4, k.y - 2, 9, 5, k.d > 0.6 ? '#57534e' : '#84cc16'));
+    s.kill.forEach((k, i) => P.bacterium(g, k.x, k.y, s.t + i, { len: 7, r: 2, c: k.d > 0.6 ? '#57534e' : '#84cc16', edge: k.d > 0.6 ? '#292524' : '#365314', flag: k.d < 0.6 }));
     // the cell
-    if (s.germ > 0) { const w = Math.round(10 + s.germ * 20); P.rect(g, CX - w, CY - 9, w * 2, 18, '#84cc16'); P.rect(g, CX - w + 2, CY - 7, w * 2 - 4, 14, '#a3e635'); }
+    if (s.germ > 0) { const w = Math.round(10 + s.germ * 20); P.bacterium(g, CX, CY, s.t, { len: w * 2 - 14, r: 8, c: '#a3e635', edge: '#365314', flag: s.germ > 0.8 }); }
     else if (s.lyse < 1) {
       const a = 1 - s.lyse;
       P.rect(g, CX - 30, CY - 11, 60, 22, `rgba(132,204,22,${a.toFixed(2)})`); P.rect(g, CX - 28, CY - 9, 56, 18, `rgba(163,230,53,${a.toFixed(2)})`);
@@ -31,7 +31,7 @@
     }
     if (s.sp > 0 && s.germ < 0.6) {   // the spore: a thick-coated oval
       const r = Math.round(3 + s.sp * 5);
-      P.disc(g, CX + 14, CY, r + 2, '#78350f'); P.disc(g, CX + 14, CY, r, '#fbbf24'); P.disc(g, CX + 14, CY, Math.max(1, r - 3), '#f59e0b');
+      P.glow(g, CX + 14, CY, r + 8, '251,191,36', 0.25); P.blob(g, CX + 14, CY, r + 2, r + 2, '#78350f', '#451a03'); P.blob(g, CX + 14, CY, r, r, '#fbbf24', '#92400e', '#fef3c7'); P.disc(g, CX + 14, CY, Math.max(1, r - 3), '#f59e0b');
     }
     if (s.heat) { for (let i = 0; i < 10; i += 1) P.px(g, (i * 19 + s.t * 30) % W, 120 - ((s.t * 40 + i * 11) % 30), 2, 3, '#fb923c'); }
     P.rect(g, 6, 122, 60, 5, 'rgba(0,0,0,.4)'); P.rect(g, 6, 122, Math.round(60 * s.fk), 5, '#facc15');

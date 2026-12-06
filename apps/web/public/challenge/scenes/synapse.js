@@ -84,13 +84,13 @@
     P.stripes(g, TOP, POST, '#0e2226', '#11292d', 6);
     // reuptake carriers
     if (m.clear === 'up') TX.forEach((x) => {
-      P.rect(g, x - 5, TOP - 6, 10, 12, m.upOff ? '#6b7280' : '#34d399'); P.rect(g, x - 2, TOP - 6, 4, 12, '#0e2226');
+      P.cell(g, x - 6, TOP - 6, 5, 12, m.upOff ? '#6b7280' : '#34d399', '#064e3b'); P.cell(g, x + 1, TOP - 6, 5, 12, m.upOff ? '#6b7280' : '#34d399', '#064e3b');
       if (m.upOff) { P.line(g, x - 6, TOP - 6, x + 5, TOP + 5, '#ef4444', 2); P.line(g, x + 5, TOP - 6, x - 6, TOP + 5, '#ef4444', 2); }
     });
     // the enzyme in the cleft (a little pac-man)
     if (m.clear === 'enz') EX.forEach((x) => {
       const y = POST - 12, open = !m.enzOff && Math.floor(s.t * 4) % 2;
-      P.disc(g, x, y, 4, m.enzOff ? '#6b7280' : '#38bdf8'); if (open) { P.px(g, x + 1, y - 1, 4, 3, '#0e2226'); }
+      P.blob(g, x, y, 4, 4, m.enzOff ? '#6b7280' : '#38bdf8', '#0c4a6e', '#e0f2fe'); if (open) { P.px(g, x + 1, y - 1, 4, 3, '#0e2226'); }
       if (m.enzOff) P.disc(g, x + 4, y - 3, 2, '#ef4444');   // the inhibitor sitting on it
     });
     // the target cell and its receptors

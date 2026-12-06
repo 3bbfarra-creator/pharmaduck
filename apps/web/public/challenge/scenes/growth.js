@@ -25,7 +25,7 @@
     P.stripes(g, 0, H, '#14232b', '#172830', 6);
     // flask
     P.rect(g, 6, 16, 92, 96, '#cbd5e1'); P.rect(g, 8, 18, 88, 92, `rgb(${Math.round(30 + (1 - s.food) * 60)},${Math.round(58 + s.food * 20)},${Math.round(80 - (1 - s.food) * 30)})`);
-    s.cells.forEach((c) => { P.rect(g, c.x - 2, c.y - 1, 5, 3, c.dead ? '#57534e' : '#84cc16'); });
+    s.cells.forEach((c, i) => P.bacterium(g, c.x, c.y, 0, { len: 3, r: 1, c: c.dead ? '#57534e' : '#84cc16', edge: c.dead ? '#292524' : '#365314', flag: false, ang: (i % 5) * 0.6 }));
     // graph: axes, phase bands, the curve
     P.rect(g, GX, GY, 1, GH, '#94a3b8'); P.rect(g, GX, GY + GH, GW, 1, '#94a3b8');
     const tx = (t) => GX + 1 + (t / 15) * (GW - 2), ty = (l) => GY + GH - 2 - (l / 1.9) * (GH - 6);
