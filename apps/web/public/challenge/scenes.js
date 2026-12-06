@@ -284,6 +284,10 @@
 .pds-line{position:absolute;height:1px;background:#eafff9cc;transform-origin:0 0;box-shadow:0 0 2px #000}
 .pds-dot{position:absolute;width:5px;height:5px;margin:-2px 0 0 -2px;border:1px solid #eafff9;border-radius:50%;background:#071417}
 .pds-badge{position:absolute;top:6px;left:8px;font:700 10px/1 ui-monospace,monospace;color:#eafff9;opacity:.85;letter-spacing:.5px;direction:ltr;text-shadow:0 1px 2px #000;white-space:pre}
+.pds-sub{position:absolute;left:50%;bottom:6px;transform:translate(-50%,4px);max-width:92%;padding:4px 10px;border-radius:10px;background:rgba(6,14,18,.62);color:#fff;font-size:12.5px;line-height:1.45;text-align:center;opacity:0;transition:opacity .35s,transform .35s;text-shadow:0 1px 2px #000;backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
+.pds-sub:empty{display:none}
+.pds-sub.in{opacity:1;transform:translate(-50%,0)}
+.pds-sub.top{bottom:auto;top:22px}
 .pds-capbar{display:flex;align-items:center;gap:8px;padding:8px 10px;background:#0b1d20;border-top:1px solid rgba(255,255,255,.08)}
 .pds-cap{flex:1;color:#fff;text-align:start;font-size:13.5px;line-height:1.45;min-height:40px}
 .pds-cap small{display:block;font-size:11px;opacity:.72;direction:ltr;unicode-bidi:isolate}
@@ -314,11 +318,11 @@
     let cur = list[0], s = D.fresh(cur), speed = 1, run = false, raf = 0, last = 0, done = false;
     host.innerHTML = `<div class="pds" dir="rtl">
       <div class="pds-stage"><canvas width="${W}" height="${H}" aria-label="مشهد متحرك: ${esc(D.title || '')}"></canvas>
-      <div class="pds-ov"><span class="pds-badge"></span><div class="pds-tags"></div></div></div>
+      <div class="pds-ov"><span class="pds-badge"></span><div class="pds-tags"></div><div class="pds-sub" aria-hidden="true"></div></div></div>
       <div class="pds-capbar"><div class="pds-cap" aria-live="polite"></div><span class="pds-ctl"><button type="button" data-ctl="speed" aria-label="السرعة">بطيء</button><button type="button" data-ctl="play" aria-label="شغّل">⏸</button></span></div>
       <div class="pds-bar">${list.map((k) => `<button type="button" data-sc="${k}">${esc(SCENES[k].tab[0])}<small>${esc(SCENES[k].tab[1])}</small></button>`).join('')}</div></div>`;
     const box = host.querySelector('.pds'), cv = box.querySelector('canvas'), g = cv.getContext('2d');
-    const tagsEl = box.querySelector('.pds-tags'), capEl = box.querySelector('.pds-cap'), badge = box.querySelector('.pds-badge');
+    const subEl = box.querySelector('.pds-sub'), tagsEl = box.querySelector('.pds-tags'), capEl = box.querySelector('.pds-cap'), badge = box.querySelector('.pds-badge');
     const playBtn = box.querySelector('[data-ctl=play]'), spBtn = box.querySelector('[data-ctl=speed]');
     g.imageSmoothingEnabled = false;
     let capKey = '';
@@ -336,7 +340,12 @@
         camMap = (x, y) => [(x - sx) * cam.z, (y - sy) * cam.z];
       } else { D.paint(g, s); camMap = null; }
       const k = s.cap ? s.cap[0] : '';
-      if (k !== capKey) { capKey = k; capEl.innerHTML = s.cap ? `${esc(s.cap[0])}<small>${esc(s.cap[1])}</small>` : ''; }
+      if (k !== capKey) {
+        capKey = k; capEl.innerHTML = s.cap ? `${esc(s.cap[0])}<small>${esc(s.cap[1])}</small>` : '';
+        // the caption also sits on the picture (2026-12-06), so the eye doesn't have to leave the drawing
+        subEl.classList.remove('in'); subEl.textContent = s.cap ? s.cap[0] : '';
+        if (s.cap) requestAnimationFrame(() => subEl.classList.add('in'));
+      }
       // labels with a leader line, in % of the picture so they follow its size
       const sc = SCENES[cur];
       tagsEl.innerHTML = (cam && s.cam.hideTags) ? '' : Object.keys(s.tags).filter((k2) => TAGS[k2] && (on(TAGS[k2]) || s.t - s.tags[k2] < 3.2 || ((D.keep || []).includes(k2) && s.t > sc.end - 3.5))).map((k2) => {
@@ -347,6 +356,10 @@
         if (T.lx == null) return `<span class="pds-tag sm" style="left:${X(x)}%;top:${Y(y)}%">${esc(T.ar)}<small>${esc(T.en)}</small></span>`;
         return `<span class="pds-line" style="left:${X(x)}%;top:${Y(y)}%;width:${len}px;transform:rotate(${ang}deg)"></span><span class="pds-dot" style="left:${X(x)}%;top:${Y(y)}%"></span><span class="pds-tag" style="left:${X(T.lx)}%;top:${Y(T.ly)}%">${esc(T.ar)}<small>${esc(T.en)}</small></span>`;
       }).join('');
+      // the subtitle goes to whichever edge (bottom first) has fewer labels on it right now
+      const vis = Object.keys(s.tags).filter((k2) => TAGS[k2] && TAGS[k2].ly != null && (on(TAGS[k2]) || s.t - s.tags[k2] < 3.2)).map((k2) => TAGS[k2].ly);
+      const nLow = vis.filter((y) => y > H * 0.7).length, nTop = vis.filter((y) => y < H * 0.32).length;
+      subEl.classList.toggle('top', nLow > nTop);
       badge.textContent = `${run ? (speed < 1 ? '▶ SLOW' : '▶▶') : '❚❚'}  ${D.badge ? D.badge(s) : ''}`;
     };
     const loop = (ts) => {

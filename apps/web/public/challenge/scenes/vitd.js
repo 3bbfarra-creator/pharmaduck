@@ -68,16 +68,15 @@
     P.glow(g, 14, 10, 34, '255,240,170', 0.9); P.blob(g, 14, 10, 8, 8, '#fef08a', '#facc15', '#ffffff');
     P.rays(g, t, { n: 4, x0: 14, y0: 14, ang: 1.05, len: 140, gap: 9, w: 3, a: 0.32, rgb: '255,236,160' });
     // the arm: outlined, lit on top, shaded below; a bracelet near the hand
-    for (let x = -4; x < 172; x += 1) {
-      const c = ARM(x), hw = 15 - x * 0.025;
+    for (let x = -4; x < W + 4; x += 1) {
+      const c = ARM(x), hw = 15 - x * 0.025 - Math.max(0, x - 150) * 0.06;   // narrows toward the wrist, the hand is out of frame
       P.px(g, x, c - hw - 1, 1, hw * 2 + 3, '#7c4a2d');
       P.px(g, x, c - hw, 1, hw * 2 + 1, '#f2c6a0');
       P.px(g, x, c - hw, 1, 3, '#fde4cf'); P.px(g, x, c + hw - 4, 1, 4, '#d99c76');
     }
-    for (let x = 128; x < 136; x += 1) { const c = ARM(x); P.px(g, x, c - 15, 1, 31, '#7c2d12'); }
-    P.blob(g, 178, ARM(178) - 2, 14, 12, '#f2c6a0', '#7c4a2d', '#fde4cf');
-    for (let i = 0; i < 3; i += 1) { const fy = ARM(178) - 8 + i * 6; P.px(g, 184, fy, 8, 1, '#c98b65'); }   // folded fingers
-    P.px(g, 166, ARM(166) - 12, 6, 3, '#f8d7bd');
+    // a watch on the wrist, right at the edge of the frame
+    for (let x = 168; x < 176; x += 1) { const c = ARM(x); P.px(g, x, c - 14, 1, 29, '#3f3f46'); P.px(g, x, c - 14, 1, 2, '#71717a'); }
+    P.blob(g, 172, ARM(172) - 1, 6, 6, '#e5e7eb', '#3f3f46', '#ffffff'); P.px(g, 172, ARM(172) - 4, 1, 3, '#3f3f46'); P.px(g, 172, ARM(172) - 1, 3, 1, '#3f3f46');
     // focus brackets closing in on the skin
     if (t > 1.6) { const k = P.ease((t - 1.6) / 1.1), w = P.lerp(44, 14, k), h = P.lerp(32, 10, k); P.brackets(g, ZP[0] - w / 2, ZP[1] - h / 2, w, h, '#ffffff', 4); }
   }
