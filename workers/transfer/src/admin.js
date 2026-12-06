@@ -60,9 +60,12 @@ export async function admin(path, body, env, now) {
   }
 
   if (path === '/admin/asks') {
-    await ensureAsk(env);
-    const r = await env.DB.prepare(`SELECT id, q, step, part, type, at, done FROM rg_ask ${body.all ? '' : 'WHERE done = 0'} ORDER BY at DESC LIMIT 200`).all();
-    return [200, { items: r.results || [] }];
+    // before the graduation tool is on this site there is no rg_ask table yet: an empty list
+    try {
+      await ensureAsk(env);
+      const r = await env.DB.prepare(`SELECT id, q, step, part, type, at, done FROM rg_ask ${body.all ? '' : 'WHERE done = 0'} ORDER BY at DESC LIMIT 200`).all();
+      return [200, { items: r.results || [] }];
+    } catch (e) { return [200, { items: [] }]; }
   }
   if (path === '/admin/ask-done') {
     await ensureAsk(env);
