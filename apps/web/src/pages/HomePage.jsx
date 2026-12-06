@@ -1510,7 +1510,7 @@ const HomePage = () => {
               <Star size={15} className={favCount ? 'fill-current' : ''} />{t('pd.fav.title')}{favCount ? <b>{favCount}</b> : null}
             </button>
             {/* «مساعد مشروع التخرج» (2026-12-05, owner's pick): next to «المفضلة»; same flag as its route (SHOW_GUIDE in App.jsx) */}
-            {(import.meta.env.DEV || import.meta.env.VITE_TEST_SITE === '1') && (
+            {true && (
               <button type="button" className="pd-chipbtn" onClick={() => navigate('/grad-project')}>
                 <GraduationCap size={15} aria-hidden="true" />{language === 'en' ? 'Graduation project' : 'مشروع التخرج'}
               </button>
