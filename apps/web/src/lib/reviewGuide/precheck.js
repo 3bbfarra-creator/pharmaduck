@@ -4,7 +4,10 @@
    left over from another project, a conclusion that claims results when there are none, «significant» with no
    statistics, «will be» left in the Methods, chapter numbers used twice, and missing front pages.
    precheckFile(file, st) -> Promise<{ items: [{lv, t}], stats }> for a .docx or (2026-12-05) a .pdf; a PDF is read
-   with pdf.js, loaded only then, and its lines are joined back into paragraphs, so a few checks are less exact. */
+   with pdf.js, loaded only then, and its lines are joined back into paragraphs, so a few checks are less exact.
+   2026-12-06 (owner: more checks): Word error text and template filler, figure/table numbers, abbreviations,
+   reference years and missing references, p = 0.000, ethics approval, PRISMA/databases for systematic reviews,
+   Limitations, abstract length and keywords, empty headings, repeated sentences, spelling, contractions, units. */
 import { unzipSync, strFromU8 } from 'fflate';
 
 // a DOI or a name in Latin letters inside an Arabic sentence: isolated, so it reads left to right
@@ -136,6 +139,9 @@ function check(ps, st) {
   const arabic = (ps.filter((p) => p.sec !== 'decl' && p.sec !== 'front').map((p) => p.text).join(' ').match(/[\u0600-\u06FF\uFB50-\uFDFF\uFE70-\uFEFF]+/g) || []).length;
   if (arabic < 40) missing.push('الملخص بالعربي');
   if (!/objectives?|\baims?\b/i.test(all)) missing.push('الأهداف (1.3 Objectives)');
+  if (!/table of contents|^contents$|فهرس المحتويات/im.test(all)) missing.push('فهرس المحتويات (Table of Contents)');
+  if (!seen.has('intro') && !/^(?:[\divx.\s]*|chapter\s*\w+\s*[:.-]?\s*)introduction\b/im.test(all)) missing.push('Introduction');
+  if (!seen.has('conclusion') && !/^(?:[\divx.\s]*)conclusions?\b/im.test(all)) missing.push('Conclusion');
   if (!seen.has('refs')) missing.push('References');
   if (missing.length) items.push({ lv: 'warn', t: `ناقص: ${missing.join('، ')}.` });
 
@@ -229,6 +235,151 @@ function check(ps, st) {
   // 6. the tool's own [brackets] left in
   const left = all.match(/\[(databases|date of last search|registration number|inclusion criteria|N studies were included\.|topic|treatment|cell line|animal model|laboratory[^\]]*|medium|Zotero \/ Rayyan)\]/g) || [];
   if (left.length) items.push({ lv: 'warn', t: `في ${left.length} ${left.length === 1 ? 'فراغ' : 'فراغات'} من مسودة الأداة لسا ما تعبّت، متل ${left[0]}.` });
+
+  // 7. more checks (2026-12-06, owner: «زود خيارات الفحص»)
+  const plural = (n, one, many) => (n === 1 ? one : many);
+  const bodyPs = ps.filter((p) => !['refs', 'appendix', 'front'].includes(p.sec) && !isToc(p.text));
+  const prose = bodyPs.filter((p) => p.text.length > 60 && /[a-z]/.test(p.text));
+  const proseText = prose.map((p) => p.text).join('\n');
+
+  // Word's own error text: a broken cross-reference, bookmark or contents field
+  const wordErr = all.match(/Error! (?:Reference source not found|Bookmark not defined|No table of contents entries found|No text of specified style in document)|خطأ!\s*(?:لم يتم العثور على مصدر المرجع|الإشارة المرجعية غير معرّفة|الإشارة المرجعية غير معرفة)/gi) || [];
+  if (wordErr.length) items.push({ lv: 'bad', t: `${wordErr.length === 1 ? 'في مكان' : `في ${wordErr.length} أماكن`} مكتوب فيه «${ltr(wordErr[0])}»: إحالة مكسورة من Word. اكبسوا Ctrl+A ثم F9 عشان تتحدّث، وصلّحوا اللي بيضل.` });
+  // template text nobody replaced
+  const filler = all.match(/lorem ipsum|click (?:or tap )?here to enter (?:text|a date)|insert (?:figure|table|text|picture) here|\bX{3,}\b|\?{3,}|\bTODO\b|\bTBD\b/gi) || [];
+  if (filler.length) items.push({ lv: 'bad', t: `في نص قالب أو فراغ لسا ما تعبّى، متل «${ltr(filler[0])}».` });
+
+  // figures and tables: a caption no one points to, or «Figure 5» with no Figure 5
+  [['Fig(?:ure)?\\.?', 'Figure', 'شكل', 'أشكال'], ['Table', 'Table', 'جدول', 'جداول']].forEach(([w, en, one, many]) => {
+    const caps = new Map();
+    const capIdx = new Set();
+    ps.forEach((p, i) => {
+      if (p.sec === 'refs' || isToc(p.text) || /\s\d{1,3}$/.test(p.text) || p.text.length > 300) return;
+      const m = new RegExp(`^${w}\\s*(\\d+(?:[.-]\\d+)?)\\s*[:.\\-–]`, 'i').exec(p.text);
+      if (m) { caps.set(m[1], (caps.get(m[1]) || 0) + 1); capIdx.add(i); }
+    });
+    const cited = new Set();
+    ps.forEach((p, i) => {
+      if (capIdx.has(i) || p.sec === 'refs' || isToc(p.text)) return;
+      for (const m of p.text.matchAll(new RegExp(`\\b${w}s?\\s*\\(?(\\d+(?:[.-]\\d+)?)(?:\\s*(?:and|&|,|–|-|to)\\s*(\\d+(?:[.-]\\d+)?))?`, 'gi'))) { cited.add(m[1]); if (m[2]) cited.add(m[2]); }
+    });
+    const twiceCap = [...caps.keys()].filter((k) => caps.get(k) > 1);
+    if (twiceCap.length) items.push({ lv: 'warn', t: `رقم ${en} مكرر بالعناوين: ${twiceCap.slice(0, 5).join('، ')}. استعملوا Insert Caption عشان Word يرقّم لحاله.` });
+    if (caps.size) {
+      const ghost = [...cited].filter((k) => !caps.has(k));
+      if (ghost.length) items.push({ lv: 'warn', t: `النص بيحكي عن ${en} ${ghost.slice(0, 5).join('، ')} بس ما في ${one} بهالرقم.` });
+      const lonely = [...caps.keys()].filter((k) => !cited.has(k));
+      if (lonely.length && lonely.length < caps.size) items.push({ lv: 'tip', t: `${lonely.length === 1 ? one : `${lonely.length} ${many}`} ما انذكر بالنص ولا مرة: ${en} ${lonely.slice(0, 6).join('، ')}. اكتبوا «(${en} ${lonely[0]})» بالفقرة اللي بتشرحه.` });
+    }
+  });
+
+  // abbreviations: used before they are spelled out, or never spelled out
+  const ABBR_OK = new Set(['DNA', 'RNA', 'ATP', 'USA', 'UK', 'EU', 'PDF', 'URL', 'DOI', 'ID', 'OK', 'COVID', 'SARS', 'AIDS', 'PRISMA', 'PICO', 'MD', 'PHD', 'II', 'III', 'IV', 'VI', 'VII', 'VIII', 'IX', 'XI', 'XII', 'CI', 'SD', 'SEM']);
+  const firstAt = new Map();
+  const defAt = new Map();
+  const uses = new Map();
+  for (const m of proseText.matchAll(/\b[A-Z][A-Z0-9-]{1,6}[A-Z0-9]?\b|\(([A-Z][A-Za-z0-9-]{1,7})s?\)/g)) {
+    if (m[1]) { const k = m[1].replace(/-$/, ''); if (/^[A-Z0-9-]+$/.test(k.replace(/[a-z]/g, '')) && !defAt.has(k)) defAt.set(k, m.index); continue; }
+    const k = m[0].replace(/-$/, '');
+    if (k.length < 2 || /^[IVXLC]+$/.test(k) || /^\d/.test(k) || ABBR_OK.has(k)) continue;
+    if (!firstAt.has(k)) firstAt.set(k, m.index);
+    uses.set(k, (uses.get(k) || 0) + 1);
+  }
+  const early2 = [...firstAt.keys()].filter((k) => defAt.has(k) && firstAt.get(k) < defAt.get(k) - 1);
+  if (early2.length) items.push({ lv: 'warn', t: `اختصارات انكتبت قبل ما تنشرح: ${early2.slice(0, 5).map(ltr).join('، ')}. أول مرة اكتبوا الاسم كامل وبعده الاختصار بين قوسين.` });
+  if (!/abbreviations/i.test(all)) {
+    const never = [...uses.keys()].filter((k) => !defAt.has(k) && uses.get(k) >= 3 && k.length <= 6);
+    if (never.length) items.push({ lv: 'tip', t: `اختصارات ما انشرحت ولا مرة: ${never.slice(0, 6).map(ltr).join('، ')}. اشرحوها أول مرة، أو حطّوا صفحة List of Abbreviations.` });
+  }
+
+  // references: years, dates in the future, citations with no reference behind them
+  const now = new Date().getFullYear();
+  const yr = refs.map((p) => { const m = p.text.replace(/https?:\S+|10\.\d{4,9}\/\S+/gi, '').match(/\b(1[89]\d\d|20\d\d)\b/); return m ? Number(m[1]) : null; });
+  const future = yr.filter((y) => y && y > now);
+  if (future.length) items.push({ lv: 'bad', t: `${future.length === 1 ? 'مرجع سنته' : `${future.length} مراجع سنتها`} بالمستقبل (${future[0]}). غلطة بالكتابة؟` });
+  const noYr = yr.filter((y) => !y).length;
+  if (refs.length >= 5 && noYr >= 2) items.push({ lv: 'warn', t: `${noYr} ${plural(noYr, 'مرجع ما فيه', 'مراجع ما فيها')} سنة نشر.` });
+  const dated = yr.filter(Boolean);
+  const old = dated.filter((y) => y < now - 10).length;
+  if (dated.length >= 8 && old / dated.length > 0.5) items.push({ lv: 'tip', t: `${Math.round((old / dated.length) * 100)}% من المراجع أقدم من 10 سنين. المشرفين بيحبّوا مصادر حديثة، خصوصاً بالـ Introduction.` });
+  const review = st.type ? !['lab', 'animal'].includes(st.type) : /\b(systematic|scoping|narrative|literature|umbrella|integrative|rapid) review\b|meta-?analysis/i.test(titleText);
+  if (refs.length && refs.length < (review ? 20 : 10)) items.push({ lv: 'tip', t: `${refs.length} مراجع بس. ${review ? 'لمراجعة' : 'لمشروع تخرج'} هاد قليل — المعتاد ${review ? '30' : '15'} أو أكثر.` });
+  if (ay.length >= 3 && refs.length >= 3) {
+    const refsLow = refs.map((p) => p.text).join(' ').toLowerCase();
+    const lost = new Set();
+    ay.forEach((c) => { const n = (/\(([A-Z][A-Za-z'’-]+)/.exec(c) || [])[1]; if (n && !refsLow.includes(n.toLowerCase())) lost.add(c); });
+    if (lost.size) items.push({ lv: 'warn', t: `${lost.size} ${plural(lost.size, 'استشهاد', 'استشهادات')} بالنص ما إلهم مرجع بالقائمة: ${[...lost].slice(0, 3).map(ltr).join('، ')}.` });
+  }
+  const webRefs = refs.filter((p) => /https?:\/\/(?!doi\.org|dx\.doi)/i.test(p.text) && !/10\.\d{4,9}\//.test(p.text) && !/accessed|retrieved|available (?:from|at)|cited|تاريخ/i.test(p.text)).length;
+  if (webRefs >= 2) items.push({ lv: 'tip', t: `${webRefs} مراجع مواقع بدون تاريخ دخول. زيدوا «Accessed 5 Dec 2026» أو حسب النمط.` });
+
+  // statistics
+  const p0 = all.match(/\bp\s*[=]\s*0?\.000\b/gi) || [];
+  if (p0.length) items.push({ lv: 'warn', t: `«${ltr(p0[0])}» ${p0.length > 1 ? `(${p0.length} مرات) ` : ''}مش صح: الـ p ما بتكون صفر. اكتبوها «p < 0.001».` });
+  const pBad = all.match(/\bp\s*[=<>]\s*(?:1\.\d*[1-9]|[2-9](?:\.\d+)?)\b/gi) || [];
+  if (pBad.length) items.push({ lv: 'bad', t: `«${ltr(pBad[0])}»: الـ p-value ما بتطلع أكبر من 1.` });
+
+  // what the study type needs
+  if (experiment && !/ethic|\bIRB\b|institutional review|approved by|approval (?:no|number|was)|animal care|informed consent|أخلاقيات/i.test(all)) items.push({ lv: 'warn', t: 'ما لقيت موافقة لجنة الأخلاقيات (Ethical approval) بالـ Methods. التجارب على حيوانات أو ناس بدها جملة فيها رقم الموافقة.' });
+  const sys = st.type ? ['sr', 'ma', 'scr', 'rr', 'ur'].includes(st.type) : /\b(systematic|scoping|umbrella|rapid) review\b|meta-?analysis/i.test(titleText);
+  if (sys) {
+    if (!/PRISMA/i.test(all)) items.push({ lv: 'warn', t: 'مراجعة منهجية وما في ذكر لـ PRISMA ولا مخطط الفرز (flow diagram).' });
+    if (!/pubmed|medline|scopus|embase|web of science|cochrane|cinahl|google scholar|psycinfo/i.test(all)) items.push({ lv: 'warn', t: 'ما لقيت أسماء قواعد البيانات اللي بحثتوا فيها (PubMed، Scopus…).' });
+    if (!/(?:search(?:es)? (?:was|were) (?:conducted|performed|run|carried out)|searched|last search)[^.]{0,80}(?:19|20)\d\d|(?:19|20)\d\d[^.]{0,40}(?:search|inception)/i.test(all)) items.push({ lv: 'tip', t: 'اكتبوا تاريخ آخر بحث (date of last search) بالـ Methods.' });
+    if (['sr', 'ma'].includes(st.type) && !/PROSPERO|\bOSF\b|registered|registration/i.test(all)) items.push({ lv: 'tip', t: 'إذا البروتوكول مسجّل (PROSPERO أو OSF) اذكروا رقمه. وإذا لأ، اكتبوا إنه ما انسجّل.' });
+  }
+  if (seen.has('discussion') || seen.has('conclusion')) {
+    if (!/limitations?/i.test(all)) items.push({ lv: 'warn', t: 'ما في Limitations. أي مشروع لازم يحكي عن حدوده بآخر المناقشة.' });
+    if (!/recommend|future (?:studies|research|work)|further (?:studies|research)/i.test(all)) items.push({ lv: 'tip', t: 'ما في توصيات أو أبحاث مستقبلية (Recommendations / Future research).' });
+  }
+
+  // the abstract: length and keywords
+  const ai = ps.findIndex((p) => kindOf(p) === 'abstract');
+  if (ai >= 0) {
+    let aw = 0;
+    let kw = false;
+    for (let i = ai + 1; i < ps.length; i++) {
+      const t = ps[i].text;
+      if (/^key\s*-?words?\b/i.test(t)) { kw = true; break; }
+      if (kindOf(ps[i]) || isToc(t) || /^(acknowledg|dedication|table of contents|contents$|list of|الإهداء|الشكر|شكر)/i.test(t)) break;
+      aw += t.split(/\s+/).length;
+    }
+    if (aw > 350) items.push({ lv: 'warn', t: `الـ Abstract طويل: حوالي ${aw} كلمة. المعتاد 250–300 بالكثير.` });
+    else if (aw && aw < 100) items.push({ lv: 'tip', t: `الـ Abstract قصير (${aw} كلمة). لازم يحكي الهدف والطريقة والنتيجة والخلاصة.` });
+    if (aw && !kw && !/key\s*-?words?\s*:/i.test(all)) items.push({ lv: 'tip', t: 'ما في Keywords تحت الـ Abstract. حطّوا 4–6 كلمات.' });
+  }
+
+  // sections with a heading and nothing under it (Word headings only)
+  const lvl = (p) => +((/heading\s*(\d)/i.exec(p.style) || [])[1] || 0);
+  const empty = [];
+  ps.forEach((p, i) => {
+    const a = lvl(p);
+    if (!a || /^(chapter\b|الفصل)/i.test(p.text) || p.text.length <= 12 || isToc(p.text)) return;
+    const nx = ps[i + 1];
+    if (!nx || (lvl(nx) && lvl(nx) <= a)) empty.push(p.text);
+  });
+  if (empty.length) items.push({ lv: 'warn', t: `${plural(empty.length, 'عنوان', 'عناوين')} ما تحتها ولا إشي: «${empty.slice(0, 3).map(ltr).join('»، «')}».` });
+
+  // the same long sentence twice (copy and paste)
+  const sent = new Map();
+  prose.forEach((p) => p.text.split(/(?<=[.!?])\s+/).forEach((x) => { if (x.length < 90) return; const k = x.toLowerCase().replace(/[^a-z0-9]/g, ''); const v = sent.get(k) || { n: 0, x }; v.n += 1; sent.set(k, v); }));
+  const rep = [...sent.values()].filter((v) => v.n > 1);
+  if (rep.length) items.push({ lv: 'warn', t: `${rep.length === 1 ? 'في جملة مكررة' : `${rep.length} جمل مكررة`} حرفياً بأكثر من مكان. مثلاً: «${rep[0].x.slice(0, 90)}…»` });
+
+  // language
+  const SPELL = { recieve: 'receive', recieved: 'received', occured: 'occurred', occurence: 'occurrence', seperate: 'separate', seperately: 'separately', definately: 'definitely', acheive: 'achieve', acheived: 'achieved', untill: 'until', wich: 'which', teh: 'the', enviroment: 'environment', existance: 'existence', begining: 'beginning', sucessful: 'successful', successfull: 'successful', accomodate: 'accommodate', independant: 'independent', refered: 'referred', pateint: 'patient', pateints: 'patients', theraputic: 'therapeutic', pharmacuetical: 'pharmaceutical', pharmaceutial: 'pharmaceutical', perscription: 'prescription', inflamation: 'inflammation', inflamatory: 'inflammatory', hypertention: 'hypertension', diabeties: 'diabetes', efficasy: 'efficacy', prevelance: 'prevalence', prevalance: 'prevalence', signifcant: 'significant', significent: 'significant', resistence: 'resistance', concious: 'conscious', paracetemol: 'paracetamol', antibiotis: 'antibiotics', accross: 'across', arguement: 'argument', comparision: 'comparison', dependance: 'dependence', medecine: 'medicine', neccessary: 'necessary', necesary: 'necessary', occuring: 'occurring', publically: 'publicly', reccomend: 'recommend', recomend: 'recommend', reccommended: 'recommended', recomended: 'recommended', relevent: 'relevant', responce: 'response', similiar: 'similar', strenght: 'strength', toxicty: 'toxicity', thier: 'their', wether: 'whether' };
+  const typos = new Map();
+  for (const m of proseText.matchAll(/\b[a-z]{3,}\b/gi)) { const w = m[0].toLowerCase(); if (SPELL[w]) typos.set(w, SPELL[w]); }
+  if (typos.size) items.push({ lv: 'warn', t: `أغلاط إملائية: ${[...typos].slice(0, 6).map(([a, b]) => `${ltr(a)} ← ${ltr(b)}`).join('، ')}.` });
+  const dbl = proseText.match(/\b(the|a|an|of|to|in|and|is|was|were|for|with|on|by|that|this|are)\s+\1\b/gi) || [];
+  if (dbl.length) items.push({ lv: 'tip', t: `كلمة مكتوبة مرتين ورا بعض${dbl.length > 1 ? ` (${dbl.length} مرات)` : ''}، متل «${ltr(dbl[0])}».` });
+  const contr = proseText.match(/\b(?:do|does|did|can|wo|is|are|was|were|could|should|would|have|has|had)n[’']t\b|\b(?:it|that|there)[’']s\b/gi) || [];
+  if (contr.length >= 2) items.push({ lv: 'tip', t: `اختصارات عامية متل «${ltr(contr[0])}» (${contr.length} مرات). بالكتابة العلمية اكتبوها كاملة («do not»).` });
+  const longS = [];
+  prose.forEach((p) => p.text.split(/(?<=[.!?])\s+/).forEach((x) => { if (x.split(/\s+/).length > 60) longS.push(x); }));
+  if (longS.length >= 3) items.push({ lv: 'tip', t: `${longS.length} جمل أطول من 60 كلمة. قسّموها، أسهل للقارئ. أولها: «${longS[0].slice(0, 70)}…»` });
+  const unit = proseText.match(/\b\d+(?:\.\d+)?(?:mg|mcg|µg|kg|ml|mL|mmol|µM|mM|nm)\b/g) || [];
+  if (unit.length >= 3) items.push({ lv: 'tip', t: `حطّوا مسافة بين الرقم والوحدة: «${ltr(unit[0])}» ← «${ltr(unit[0].replace(/^([\d.]+)/, '$1 '))}» (${unit.length} مرات).` });
 
   if (/[\u0600-\u06FF\uFB50-\uFDFF\uFE70-\uFEFF]{3,}/.test(all)) items.push({ lv: 'tip', t: 'لما تحوّلوه PDF: من Word نفسه (Save as PDF)، عشان الملخص العربي ما تطلع حروفه مخربطة متل بمشاريع سابقة.' });
   if (!items.some((x) => x.lv !== 'tip')) items.unshift({ lv: 'ok', t: 'ما لقيت ولا مشكلة من اللي بفحصها. اقروه مرة أخيرة كأنكم المشرف.' });

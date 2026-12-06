@@ -288,10 +288,10 @@ export function PrecheckBox({ st }) {
               ? <div className="rg-verdict bad"><b>لقيت {n === 1 ? 'مشكلة وحدة' : n === 2 ? 'مشكلتين' : `${n} مشاكل`}</b><span>صلّحوها وافحصوا مرة تانية.</span></div>
               : <div className="rg-verdict ok"><b>✓ ما لقيت أغلاط</b><span>من اللي بفحصه ما في إشي. اقروه مرة أخيرة كأنكم المشرف.</span></div>;
           })()}
-          <Feedback items={chk.items.filter((x) => x.lv !== 'ok')} max={20} />
+          <Feedback items={chk.items.filter((x) => x.lv !== 'ok')} max={40} />
         </>
       )}
-      {!chk && <Unsure label="شو بيفحص؟"><ul><li>نفس الـ DOI لأكثر من مرجع، وروابط Google بدل مراجع</li><li>توثيق مخلوط (أرقام واسم وسنة)، ومراجع ما انذكرت بالنص</li><li>أقسام أو جداول من مشروع تاني</li><li>خاتمة بتحكي عن نتائج وما في Results</li><li>«significant» بدون p-value، و«will be» بالـ Methods</li><li>أرقام عناوين مكررة، وإقرار أو ملخص عربي ناقص</li></ul></Unsure>}
+      {!chk && <Unsure label="شو بيفحص؟"><ul><li>نفس الـ DOI لأكثر من مرجع، وروابط Google بدل مراجع</li><li>توثيق مخلوط (أرقام واسم وسنة)، ومراجع ما انذكرت بالنص</li><li>أقسام أو جداول من مشروع تاني</li><li>خاتمة بتحكي عن نتائج وما في Results</li><li>«significant» بدون p-value، و«will be» بالـ Methods</li><li>أرقام عناوين مكررة، وإقرار أو ملخص عربي أو فهرس ناقص</li><li>إحالات Word المكسورة (Error! Reference…) ونص قالب ما تعبّى</li><li>أرقام الأشكال والجداول، واختصارات ما انشرحت</li><li>سنين المراجع، واستشهادات ما إلها مرجع</li><li>p = 0.000، وموافقة الأخلاقيات، وPRISMA وقواعد البيانات للمراجعات</li><li>Limitations، طول الـ Abstract والـ Keywords، وعناوين فاضية</li><li>جمل مكررة، أغلاط إملائية، و«don't» والمسافة بين الرقم والوحدة</li></ul></Unsure>}
     </>
   );
 }
