@@ -84,7 +84,10 @@ export async function submitScores(charLabel, force = false) {
   if (now - lastSent < 20000 && !force) return;   // the server also ignores repeats within 15 s (scores; names update anyway)
   const md = megaStats(read('mega_duck_save_v1', null));
   const ph = pharmacistStats();
-  if ((!md || (!md.score && !md.stage)) && !ph.texts && !ph.clicks) return;   // never played: stay off the board
+  // «الصيدلية مزحومة» (2026-12-06): for «لوحة الأدمن» only; public/games/rush.js saves pd_rush, its notebook pd_rush_x
+  const rs = read('pd_rush', null), rx = read('pd_rush_x', null);
+  const rush = rs && (rs.day > 1 || rs.w) ? { day: rs.day || 1, w: rs.w || 0, best: rs.best || 0, notes: rx && Array.isArray(rx.notes) ? rx.notes.length : 0 } : undefined;
+  if ((!md || (!md.score && !md.stage)) && !ph.texts && !ph.clicks && !rush) return;   // never played: stay off the board
   const id = deviceId();
   if (!id) return;
   lastSent = now;
@@ -92,7 +95,7 @@ export async function submitScores(charLabel, force = false) {
   const body = {
     id, name: readRaw('pdx_name').trim(), gender: readRaw('pdx_gender'), token: token || undefined, hide: lbHidden(),
     md: md ? { score: md.score, stage: md.stage, char: charLabel ? charLabel(md.charId) : md.charId } : {},
-    ph,
+    ph, rush,
   };
   try {
     await fetch(`${URL_BASE}/lb/submit`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: true });

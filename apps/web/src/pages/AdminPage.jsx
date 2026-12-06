@@ -243,6 +243,7 @@ function Students() {
       </div>
       <div className="adm-meta">🦆 Mega Duck: {fmt(p.md)} نقطة{p.stage > 0 ? ` · ${getStageName(p.stage)}` : ''}</div>
       <div className="adm-meta">💊 أن تكون صيدلياً: {fmt(p.texts)} نص · {fmt(p.ach)} إنجاز</div>
+      {p.rush && <div className="adm-meta">🏪 الصيدلية مزحومة: يوم {fmt(p.rush.day)} · {fmt(p.rush.w)} ₪ · أحسن يوم {fmt(p.rush.best)} ₪ · {fmt(p.rush.notes)} بالدفتر</div>}
       <div className="adm-meta">آخر مرة لعب {ago(p.updated)}</div>
     </div>
   );

@@ -35,6 +35,10 @@ export async function ensureTw(env) {
     if (!cols.some((c) => c.name === 'hidden')) await env.DB.prepare('ALTER TABLE lb_players ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0').run();
     // (2026-12-05) hidden by the owner from «لوحة الأدمن»; the device can't undo it
     if (!cols.some((c) => c.name === 'banned')) await env.DB.prepare('ALTER TABLE lb_players ADD COLUMN banned INTEGER NOT NULL DEFAULT 0').run();
+    // (2026-12-06) «الصيدلية مزحومة» progress, for «لوحة الأدمن» only (not a board)
+    for (const c of ['rush_day', 'rush_w', 'rush_best', 'rush_notes']) {
+      if (!cols.some((x) => x.name === c)) await env.DB.prepare(`ALTER TABLE lb_players ADD COLUMN ${c} INTEGER NOT NULL DEFAULT 0`).run();
+    }
     twReady = true;
   } catch (e) { /* tried again next time */ }
 }
@@ -59,8 +63,10 @@ async function rowFor(env, body, now, id) {
     const dev = await env.DB.prepare('SELECT md_score, md_stage, ph_texts, ph_clicks, ph_ach FROM lb_players WHERE id = ?').bind(id).first();
     if (dev) {
       await env.DB.prepare(`UPDATE lb_players SET md_score = MAX(md_score, ?), md_stage = MAX(md_stage, ?), ph_texts = MAX(ph_texts, ?),
-          ph_clicks = MAX(ph_clicks, ?), ph_ach = MAX(ph_ach, ?) WHERE id = ?`)
-        .bind(dev.md_score, dev.md_stage, dev.ph_texts, dev.ph_clicks, dev.ph_ach, cid).run();
+          ph_clicks = MAX(ph_clicks, ?), ph_ach = MAX(ph_ach, ?), rush_day = MAX(rush_day, ?), rush_w = MAX(rush_w, ?),
+          rush_best = MAX(rush_best, ?), rush_notes = MAX(rush_notes, ?) WHERE id = ?`)
+        .bind(dev.md_score, dev.md_stage, dev.ph_texts, dev.ph_clicks, dev.ph_ach,
+          dev.rush_day || 0, dev.rush_w || 0, dev.rush_best || 0, dev.rush_notes || 0, cid).run();
       await env.DB.prepare('DELETE FROM lb_players WHERE id = ?').bind(id).run();
     }
     await env.DB.prepare('DELETE FROM lb_names WHERE id = ?').bind(id).run();
@@ -68,11 +74,20 @@ async function rowFor(env, body, now, id) {
   return cid;
 }
 
+// «الصيدلية مزحومة» (2026-12-06, owner): day reached, money, best day, mistakes notebook; only ever goes up
+async function saveRush(env, id, r) {
+  if (!r || typeof r !== 'object') return;
+  const day = int(r.day, 100000), w = int(r.w, 100000000), best = int(r.best, 1000000), notes = int(r.notes, 100000);
+  if (!day && !w) return;
+  await env.DB.prepare(`UPDATE lb_players SET rush_day = MAX(rush_day, ?), rush_w = MAX(rush_w, ?), rush_best = MAX(rush_best, ?),
+    rush_notes = ? WHERE id = ?`).bind(day, w, best, notes, id).run();
+}
+
 export async function lbSubmit(body, env, now) {
   let id = String((body && body.id) || '');
   if (!/^[a-z0-9]{16,40}$/.test(id)) return [400, { error: 'bad' }];
+  await ensureTw(env);   // before rowFor, whose merge uses the newer columns
   id = await rowFor(env, body, now, id);   // a signed-in account: its own row, name and picture
-  await ensureTw(env);
   const md = body.md || {}, ph = body.ph || {};
   const v = {
     name: cleanName(body.name), gender: body.gender === 'f' ? 'f' : (body.gender === 'm' ? 'm' : ''),
@@ -92,8 +107,10 @@ export async function lbSubmit(body, env, now) {
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
       .bind(id, v.name, v.gender, now, week, v.md_score, v.md_stage, v.md_char, v.md_score,
         v.ph_texts, v.ph_clicks, v.ph_ach, v.ph_rare, v.ph_texts, v.ph_clicks, v.ph_ach, tw, hide).run();
+    await saveRush(env, id, body.rush);
     return [200, { ok: true }];
   }
+  await saveRush(env, id, body.rush);
   if (now - row.updated < 15000 && row.week === week) return [200, { ok: true, wait: true }];   // too soon
   // all-time values only go up (starting the texts over must not drop a student down the board)
   const keep = (k) => Math.max(row[k] || 0, v[k]);
@@ -114,8 +131,8 @@ export async function lbTop(body, env, now) {
   if (!b) return [400, { error: 'bad' }];
   const week = weekOf(now);
   let id = String((body && body.id) || '');
-  if (/^[a-z0-9]{16,40}$/.test(id)) id = await rowFor(env, body, now, id);   // a signed-in account: its row
   await ensureTw(env);
+  if (/^[a-z0-9]{16,40}$/.test(id)) id = await rowFor(env, body, now, id);   // a signed-in account: its row
   const gain = body.board === 'texts' ? `MAX(${b.col} - ${b.base}, ph_tw)` : `${b.col} - ${b.base}`;
   const val = body.period === 'week' ? `(CASE WHEN week = ${week} THEN ${gain} ELSE 0 END)` : b.col;
   const extra = 'name, gender, md_stage, md_char, ph_rare';
