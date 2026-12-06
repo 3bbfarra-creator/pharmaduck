@@ -32,7 +32,7 @@ const EMPTY = { v: 1, step: 0, title: '', deadline: '', supervisor: '', team: 0,
 
 const fwOf = (st) => { const T = REVIEW_TYPES[st.type || 'sr']; return T.fw.includes(st.fw) ? st.fw : T.fw[0]; };
 const ALL_STEPS = [
-  { id: 'project', t: 'بحثك', C: StepProject, done: (s) => !!String(s.title || '').trim() && !!s.type },
+  { id: 'project', t: 'بحثك', noSkip: true, C: StepProject, done: (s) => !!String(s.title || '').trim() && !!s.type },
   { id: 'question', t: 'السؤال', C: StepQuestion, done: (s) => { const f = FRAMEWORKS[fwOf(s)]; const v = (s.q || {})[fwOf(s)] || {}; return f.parts.filter((p) => p.req).every((p) => String(v[p.k] || '').trim()); } },
   { id: 'criteria', t: 'المعايير والبروتوكول', tx: 'الأهداف والتصميم', C: StepCriteria, done: (s) => (isExp(s.type) ? !!String((s.obj || {}).gen || '').trim() : ((s.crit || {}).inc || []).length > 0) },
   { id: 'search', t: 'البحث', C: StepSearch, done: (s) => ((s.prisma || {}).dbs || []).length > 0 },
@@ -64,7 +64,7 @@ export default function ReviewGuidePage() {
   const exp = isExp(st.type);
   // 2026-12-06 (owner): a student who already did a step outside the tool can mark it done and move on without filling it in;
   // such a step counts as done everywhere (map, progress, next step) until they undo it
-  const STEPS = useMemo(() => ALL_STEPS.map((x) => ({ ...(exp && x.tx ? { ...x, t: x.tx } : x), filled: x.done, done: (s) => !!(s.skipped || {})[x.id] || x.done(s) })), [exp]);
+  const STEPS = useMemo(() => ALL_STEPS.map((x) => ({ ...(exp && x.tx ? { ...x, t: x.tx } : x), filled: x.done, done: (s) => (!x.noSkip && !!(s.skipped || {})[x.id]) || x.done(s) })), [exp]);
   const i = Math.min(Math.max(0, st.step || 0), STEPS.length - 1);
   const S = STEPS[i];
   const view = ['step', 'file', 'check'].includes(st.view) ? st.view : 'map';
@@ -87,7 +87,7 @@ export default function ReviewGuidePage() {
     // the last question of a step: back to the map, where the next step waits
     set({ view: 'map', part: 0, justDone: S.id }); up();
   };
-  const skipped = !!(st.skipped || {})[S.id] && !S.filled(st);
+  const skipped = !S.noSkip && !!(st.skipped || {})[S.id] && !S.filled(st);
   const skipStep = () => {
     const sk = { ...(st.skipped || {}), [S.id]: true };
     if (i < STEPS.length - 1) { set({ skipped: sk }); open(i + 1, 0); } else { set({ skipped: sk, view: 'map', part: 0, justDone: S.id }); up(); }
@@ -177,7 +177,7 @@ export default function ReviewGuidePage() {
             {S.opt && S.opt(T) && <div className="rg-dim">هالخطوة اختيارية لنوع مراجعتكم.</div>}
             {skipped
               ? <div className="rg-skip on"><span>✓ معلّمة إنها مخلّصة</span><button type="button" onClick={unskip}>رجّعها</button></div>
-              : !S.filled(st) && <button type="button" className="rg-skip" onClick={skipStep}>عاملها من قبل؟ تخطّاها <ArrowLeft size={16} aria-hidden="true" /></button>}
+              : !S.noSkip && !S.filled(st) && <button type="button" className="rg-skip" onClick={skipStep}>عاملها من قبل؟ تخطّاها <ArrowLeft size={16} aria-hidden="true" /></button>}
             {needType
               ? <div className="rg-need">لسا ما اخترت نوع المراجعة — كل الخطوات الجاية بتعتمد عليه. <button type="button" className="rg-go" onClick={() => open(0, 1)}>اختار النوع</button></div>
               : <PartCtx.Provider value={ctx}><S.C key={S.id} st={st} set={set} go={open} /></PartCtx.Provider>}
