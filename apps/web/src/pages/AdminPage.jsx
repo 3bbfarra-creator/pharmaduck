@@ -70,6 +70,9 @@ function useCall() {
 function Stats({ stats }) {
   if (!stats) return <div className="adm-empty">جاري التحميل…</div>;
   const items = [
+    // site visits (2026-12-06): a visit = one browser session; visitors = different devices
+    ['زيارات اليوم', stats.visitsToday, stats.visitorsToday != null ? `${fmt(stats.visitorsToday)} زائر` : ''],
+    ['زيارات 7 أيام', stats.visitsWeek, stats.visitorsWeek != null ? `${fmt(stats.visitorsWeek)} زائر` : ''],
     ['الحسابات', stats.accounts, 'كلها'],
     ['حسابات جديدة', stats.accountsWeek, 'آخر 7 أيام'],
     ['لاعبين اللوحة', stats.players, 'Mega Duck + أن تكون صيدلياً'],
@@ -241,11 +244,11 @@ function Students() {
         {p.banned && <span className="adm-tag">مخفي منك</span>}
         <button type="button" className={`adm-btn${p.banned ? '' : ' red'}`} disabled={busy === 'b' + p.id} onClick={() => ban(p)}>{p.banned ? 'رجّعه' : 'أخفيه'}</button>
       </div>
-      <div className="adm-meta">🦆 Mega Duck: {fmt(p.md)} نقطة{p.stage > 0 ? ` · ${getStageName(p.stage)}` : ''}</div>
-      <div className="adm-meta">💊 أن تكون صيدلياً: {fmt(p.texts)} نص · {fmt(p.ach)} إنجاز</div>
+      <div className="adm-meta">🦆 Mega Duck: {fmt(p.md)} نقطة{p.stage > 0 ? ` · ${getStageName(p.stage)}` : ''}{p.mdAt ? ` · لعب ${ago(p.mdAt)}` : ''}</div>
+      <div className="adm-meta">💊 أن تكون صيدلياً: {fmt(p.texts)} نص · {fmt(p.ach)} إنجاز{p.phAt ? ` · لعب ${ago(p.phAt)}` : ''}</div>
       {p.rush && p.rush.name && <div className="adm-meta">🏪 «<bdi>{p.rush.name}</bdi>»</div>}
-      {p.rush && <div className="adm-meta">{p.rush.name ? '' : '🏪 '}الصيدلية مزحومة: يوم {fmt(p.rush.day)} · {fmt(p.rush.w)} ₪ · أحسن يوم {fmt(p.rush.best)} ₪ · {fmt(p.rush.notes)} بالدفتر</div>}
-      <div className="adm-meta">آخر مرة لعب {ago(p.updated)}</div>
+      {p.rush && <div className="adm-meta">{p.rush.name ? '' : '🏪 '}الصيدلية مزحومة: يوم {fmt(p.rush.day)} · {fmt(p.rush.w)} ₪ · أحسن يوم {fmt(p.rush.best)} ₪ · {fmt(p.rush.notes)} بالدفتر{p.rush.at ? ` · لعب ${ago(p.rush.at)}` : ''}</div>}
+      <div className="adm-meta">آخر مرة فتح الموقع {ago(p.updated)}</div>
     </div>
   );
   const av = (a) => (photoUrl(a.avatar) ? <img src={photoUrl(a.avatar)} alt="" /> : <span data-fe-keep="">{a.avatar || a.name.slice(0, 1)}</span>);
@@ -287,7 +290,7 @@ function Students() {
 
       {!q.trim() && (
         <>
-          <div className="adm-h" style={{ marginTop: 14 }}>كل الطلاب{list && list.total != null ? ` (${fmt(list.total)})` : ''} · الأحدث أول</div>
+          <div className="adm-h" style={{ marginTop: 14 }}>كل الطلاب{list && list.total != null ? ` (${fmt(list.total)})` : ''} · آخر واحد لعب أول</div>
           {!list && <div className="adm-empty">جاري التحميل…</div>}
           {list && list.failed && <div className="adm-empty">ما زبط التحميل، جرّب كمان شوي.</div>}
           {list && list.players && !list.players.length && <div className="adm-empty">لسا ما حدا لعب.</div>}

@@ -16,6 +16,7 @@ import { account, accountPic, photoOff } from './account.js';
 import { group } from './group.js';
 import { rgAsk, rgAsks } from './asks.js';
 import { admin } from './admin.js';
+import { visitHit } from './visits.js';
 
 const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';   // no 0/O, 1/I/L: easy to read and type
 const TTL = 30 * 60 * 1000;
@@ -132,6 +133,10 @@ export default {
       } catch (e) {
         return json(503, { error: 'acct' });   // tables not created yet (schema.sql) or D1 busy
       }
+    }
+
+    if (path === '/v/hit') {   // site visits for «لوحة الأدمن» (2026-12-06) — src/visits.js
+      try { const [status, out] = await visitHit(body, env, now); return json(status, out); } catch (e) { return json(503, { error: 'visits' }); }
     }
 
     if (path.startsWith('/admin/')) {

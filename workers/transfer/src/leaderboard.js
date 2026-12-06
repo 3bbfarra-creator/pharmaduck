@@ -39,6 +39,10 @@ export async function ensureTw(env) {
     for (const c of ['rush_day', 'rush_w', 'rush_best', 'rush_notes']) {
       if (!cols.some((x) => x.name === c)) await env.DB.prepare(`ALTER TABLE lb_players ADD COLUMN ${c} INTEGER NOT NULL DEFAULT 0`).run();
     }
+    // (2026-12-06) when each game's progress last went up: `updated` is only the last visit to the site
+    for (const c of ['md_at', 'ph_at', 'rush_at']) {
+      if (!cols.some((x) => x.name === c)) await env.DB.prepare(`ALTER TABLE lb_players ADD COLUMN ${c} INTEGER NOT NULL DEFAULT 0`).run();
+    }
     if (!cols.some((x) => x.name === 'rush_name')) await env.DB.prepare("ALTER TABLE lb_players ADD COLUMN rush_name TEXT NOT NULL DEFAULT ''").run();
     twReady = true;
   } catch (e) { /* tried again next time */ }
@@ -65,9 +69,10 @@ async function rowFor(env, body, now, id) {
     if (dev) {
       await env.DB.prepare(`UPDATE lb_players SET md_score = MAX(md_score, ?), md_stage = MAX(md_stage, ?), ph_texts = MAX(ph_texts, ?),
           ph_clicks = MAX(ph_clicks, ?), ph_ach = MAX(ph_ach, ?), rush_day = MAX(rush_day, ?), rush_w = MAX(rush_w, ?),
-          rush_best = MAX(rush_best, ?), rush_notes = MAX(rush_notes, ?) WHERE id = ?`)
+          rush_best = MAX(rush_best, ?), rush_notes = MAX(rush_notes, ?), md_at = MAX(md_at, ?), ph_at = MAX(ph_at, ?),
+          rush_at = MAX(rush_at, ?) WHERE id = ?`)
         .bind(dev.md_score, dev.md_stage, dev.ph_texts, dev.ph_clicks, dev.ph_ach,
-          dev.rush_day || 0, dev.rush_w || 0, dev.rush_best || 0, dev.rush_notes || 0, cid).run();
+          dev.rush_day || 0, dev.rush_w || 0, dev.rush_best || 0, dev.rush_notes || 0, dev.md_at || 0, dev.ph_at || 0, dev.rush_at || 0, cid).run();
       await env.DB.prepare('DELETE FROM lb_players WHERE id = ?').bind(id).run();
     }
     await env.DB.prepare('DELETE FROM lb_names WHERE id = ?').bind(id).run();
@@ -77,13 +82,15 @@ async function rowFor(env, body, now, id) {
 
 // «الصيدلية مزحومة» (2026-12-06, owner): day reached, money, best day, mistakes notebook (only ever go up), and the
 // pharmacy's name the student typed on its sign (the latest one)
-async function saveRush(env, id, r) {
+async function saveRush(env, id, r, now) {
   if (!r || typeof r !== 'object') return;
   const day = int(r.day, 100000), w = int(r.w, 100000000), best = int(r.best, 1000000), notes = int(r.notes, 100000);
   if (!day && !w) return;
   const name = txt(r.name, 40);
-  await env.DB.prepare(`UPDATE lb_players SET rush_day = MAX(rush_day, ?), rush_w = MAX(rush_w, ?), rush_best = MAX(rush_best, ?),
-    rush_notes = ?, rush_name = CASE WHEN ? = '' THEN rush_name ELSE ? END WHERE id = ?`).bind(day, w, best, notes, name, name, id).run();
+  // the right-hand side reads the old values, so rush_at moves only when the day or the money went up
+  await env.DB.prepare(`UPDATE lb_players SET rush_at = CASE WHEN ? > rush_day OR ? > rush_w THEN ? ELSE rush_at END,
+    rush_day = MAX(rush_day, ?), rush_w = MAX(rush_w, ?), rush_best = MAX(rush_best, ?),
+    rush_notes = ?, rush_name = CASE WHEN ? = '' THEN rush_name ELSE ? END WHERE id = ?`).bind(day, w, now, day, w, best, notes, name, name, id).run();
 }
 
 export async function lbSubmit(body, env, now) {
@@ -110,22 +117,28 @@ export async function lbSubmit(body, env, now) {
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
       .bind(id, v.name, v.gender, now, week, v.md_score, v.md_stage, v.md_char, v.md_score,
         v.ph_texts, v.ph_clicks, v.ph_ach, v.ph_rare, v.ph_texts, v.ph_clicks, v.ph_ach, tw, hide).run();
-    await saveRush(env, id, body.rush);
+    if (v.md_score || v.md_stage || v.ph_texts || v.ph_clicks || v.ph_ach) {   // a new row: it was just played
+      await env.DB.prepare('UPDATE lb_players SET md_at = ?, ph_at = ? WHERE id = ?')
+        .bind(v.md_score || v.md_stage ? now : 0, v.ph_texts || v.ph_clicks || v.ph_ach ? now : 0, id).run();
+    }
+    await saveRush(env, id, body.rush, now);
     return [200, { ok: true }];
   }
-  await saveRush(env, id, body.rush);
+  await saveRush(env, id, body.rush, now);
   if (now - row.updated < 15000 && row.week === week) return [200, { ok: true, wait: true }];   // too soon
   // all-time values only go up (starting the texts over must not drop a student down the board)
   const keep = (k) => Math.max(row[k] || 0, v[k]);
   const n = { md_score: keep('md_score'), md_stage: keep('md_stage'), ph_texts: keep('ph_texts'), ph_clicks: keep('ph_clicks'), ph_ach: keep('ph_ach') };
   const newWeek = row.week !== week;   // a new week starts from last week's values
+  const up = (...ks) => ks.some((k) => n[k] > (row[k] || 0));
+  const mdAt = up('md_score', 'md_stage') ? now : (row.md_at || 0), phAt = up('ph_texts', 'ph_clicks', 'ph_ach') ? now : (row.ph_at || 0);
   await env.DB.prepare(`UPDATE lb_players SET name = ?, gender = ?, updated = ?, week = ?, md_score = ?, md_stage = ?, md_char = ?,
       ph_texts = ?, ph_clicks = ?, ph_ach = ?, ph_rare = ?,
-      md_base = ?, ph_texts_base = ?, ph_clicks_base = ?, ph_ach_base = ?, ph_tw = ? WHERE id = ?`)
+      md_base = ?, ph_texts_base = ?, ph_clicks_base = ?, ph_ach_base = ?, ph_tw = ?, md_at = ?, ph_at = ? WHERE id = ?`)
     .bind(v.name, v.gender, now, week, n.md_score, n.md_stage, v.md_char || row.md_char, n.ph_texts, n.ph_clicks, n.ph_ach, v.ph_rare || row.ph_rare,
       newWeek ? row.md_score : row.md_base, newWeek ? row.ph_texts : row.ph_texts_base,
       newWeek ? row.ph_clicks : row.ph_clicks_base, newWeek ? row.ph_ach : row.ph_ach_base,
-      newWeek ? tw : Math.max(row.ph_tw || 0, tw), id).run();
+      newWeek ? tw : Math.max(row.ph_tw || 0, tw), mdAt, phAt, id).run();
   return [200, { ok: true }];
 }
 

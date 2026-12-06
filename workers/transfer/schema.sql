@@ -31,7 +31,10 @@ CREATE TABLE IF NOT EXISTS lb_players (
   rush_w         INTEGER NOT NULL DEFAULT 0,   --   money (₪)
   rush_best      INTEGER NOT NULL DEFAULT 0,   --   best day (₪)
   rush_notes     INTEGER NOT NULL DEFAULT 0,   --   mistakes in «دفتر الأغلاط»
-  rush_name      TEXT NOT NULL DEFAULT ''      --   the pharmacy's name on its sign
+  rush_name      TEXT NOT NULL DEFAULT '',     --   the pharmacy's name on its sign
+  md_at          INTEGER NOT NULL DEFAULT 0,   -- (2026-12-06) when Mega Duck progress last went up (updated = last visit)
+  ph_at          INTEGER NOT NULL DEFAULT 0,   --   «أن تكون صيدلياً»
+  rush_at        INTEGER NOT NULL DEFAULT 0    --   «الصيدلية مزحومة»
 );
 CREATE INDEX IF NOT EXISTS lb_md ON lb_players (md_score);
 CREATE INDEX IF NOT EXISTS lb_texts ON lb_players (ph_texts);
@@ -118,6 +121,10 @@ CREATE TABLE IF NOT EXISTS acct_profile (
   avatar  TEXT NOT NULL DEFAULT ''
 );
 -- leaderboard rows that belong to a signed-in account: shown with the account's name (✓) and picture
+-- (2026-12-06) site visits for «لوحة الأدمن» (src/visits.js): per Palestine day, and which devices came (kept 8 days)
+CREATE TABLE IF NOT EXISTS visit_day (day TEXT PRIMARY KEY, visits INTEGER NOT NULL DEFAULT 0, uniq INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS visit_dev (day TEXT NOT NULL, dev TEXT NOT NULL, PRIMARY KEY (day, dev));
+
 CREATE TABLE IF NOT EXISTS lb_names (
   id      TEXT PRIMARY KEY,
   account TEXT NOT NULL,
