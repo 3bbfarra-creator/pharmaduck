@@ -197,7 +197,7 @@ export const translations = {
       /* 2026-12-06: علم الوراثة الجزيئي — شرح 12 شابتر مع مشاهد، مراحل، أسئلة الميد والفاينل، وألعاب */
       gen: {
         title: 'علم الوراثة الجزيئي', name: 'علم الوراثة الجزيئي', quiz: 'أسئلة سابقة',
-        sub: 'شرح 12 شابتر بمشاهد متحركة، 313 سؤال بـ 4 مراحل، 86 سؤال من الميد والفاينل، و9 ألعاب',
+        sub: 'شرح 12 شابتر بمشاهد متحركة، 399 سؤال (86 منهم من الميد والفاينل)، و9 ألعاب',
         loading: 'جاري تحميل علم الوراثة الجزيئي…'
       },
       /* 2026-12-05: تحدي الكيمياء الحيوية — جزئين: (1) سنة تانية، (2) سنة تالتة فصل أول؛ شرح، مراحل، أسئلة سابقة ومن المراجع، وألعاب */
@@ -478,7 +478,7 @@ export const translations = {
       },
       gen: {
         title: 'Molecular Genetics', name: 'Molecular Genetics', quiz: 'Past exams',
-        sub: 'Notes for 12 chapters with animated scenes, 313 questions in 4 stages, 86 mid and final questions, and 9 games',
+        sub: 'Notes for 12 chapters with animated scenes, 399 questions (86 from the mid and final), and 9 games',
         loading: 'Loading Molecular Genetics…'
       },
       bio: {

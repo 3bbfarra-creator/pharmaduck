@@ -558,10 +558,10 @@ const PhysPage = () => {
 };
 
 /* علم الوراثة الجزيئي (2026-12-06): نفس محرّك فسيولوجية الأمراض (genetics.js، window.pdGen). التبويبات: «الشرح»
-   (genetics-data.js، 12 شابتر مع مشاهد متحركة)، «الأسئلة» (genetics-qbank.js، 4 مراحل)، «أسئلة سابقة» (genetics-past.js، ميد
-   وفاينل 2026)، و«طبّق معلوماتك» (genetics-lab.js وبياناتها genetics-games.js). ?tab=learn|play|past|lab ، ?play=ch.level ،
+   (genetics-data.js، 12 شابتر مع مشاهد متحركة)، «أسئلة سابقة» (كل الأسئلة بتبويب واحد بلا مراحل: الميد
+   والفاينل 2026 genetics-past.js، وأسئلة كل شابتر genetics-qbank.js)، و«طبّق معلوماتك» (genetics-lab.js وبياناتها genetics-games.js). ?tab=learn|past|lab ، ?play=ch (أسئلة الشابتر) ،
    ?lesson=ch. على الموقع التجريبي بس لحد ما صاحب الموقع يقول «انشر» (SHOW_GEN). */
-const GEN_V = '20261206a';
+const GEN_V = '20261206b';
 const GEN_FILES = ['genetics-data', 'genetics-qbank', 'genetics-past', 'genetics-games', 'genetics-lab', 'genetics'];
 let genLoading = null;
 const loadGen = () => {

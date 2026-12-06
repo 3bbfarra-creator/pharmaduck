@@ -1,13 +1,14 @@
 /* PharmaDuck — علم الوراثة الجزيئي · Molecular Genetics — window.pdGen (2026-12-06)
    Same engine as the other subject challenges (a copy of pathophys.js), on the site theme (--pd-*, html.pd-light). Tabs:
      learn — «الشرح»: the twelve chapters (genetics-data.js, PD_GEN_LESSONS), with animated scenes (scenes.js)
-     play  — «الأسئلة»: 4 levels per chapter (الأساسيات ← الآليات ← التطبيق ← الزعيم) from genetics-qbank.js,
-             hearts, stars, XP, a 25-question mock exam, mistakes review, flags
-     past  — «أسئلة سابقة»: the mid and final exams of 2026 (genetics-past.js), one at a time with the explanation
+     past  — «أسئلة سابقة» (2026-12-06, owner: one questions tab, no levels): the mid and final exams of 2026
+             (genetics-past.js), every chapter's questions (genetics-qbank.js + that chapter's exam questions), a random
+             mix, a 25-question mock exam, mistakes review, stats. One question at a time with its explanation, no hearts.
+             (The level fields in genetics-qbank.js are kept but no longer shown.)
      lab   — «طبّق معلوماتك»: the games (genetics-lab.js mounts them; data in genetics-games.js)
-   pdGen.open({ tab: 'learn' | 'play' | 'past' | 'lab', play: [ch, level], lesson: ch }), pdGen.close(); host hook window.pdGenOnClose.
+   pdGen.open({ tab: 'learn' | 'past' | 'lab', play: [ch] (opens that chapter's questions), lesson: ch }), pdGen.close(); host hook window.pdGenOnClose.
    Progress: pdq_prog (keys "gen.ch.l"), pdq_stats, pdq_wrong, pdq_flags, pdq_sound (shared with the other challenges);
-   last tab: pdgn_tab; past-exam best scores: pdgn_past; summary for /challenges: pdgn_hub. */
+   last tab: pdgn_tab; best score per set: pdgn_past; answered right: pdgn_done; summary for /challenges: pdgn_hub. */
 (() => {
   if (window.pdGen) return;
   const PAST = window.PD_GEN_PAST || [];
@@ -422,10 +423,9 @@
   }
   function writeHub() {
     try {
-      const courses = {};
-      Object.keys(COURSES).forEach((c) => { const nx = hubNext(c); courses[c] = { s: courseStars(c), max: CH[c].length * 12, next: nx && nx.c === c ? nx : null }; });
+      S.set('pdgn_done', done);
       const { r } = rank();
-      S.set('pdgn_hub', { courses, next: hubNext(cur.c), xp: stats.xp, rank: r[1], ric: r[2], t: Date.now() });
+      S.set('pdgn_hub', { courses: { gen: { s: done.filter((id) => byId[id]).length, max: BANK.length, next: null } }, next: null, xp: stats.xp, rank: r[1], ric: r[2], t: Date.now() });
     } catch (e) { /* storage may be blocked */ }
   }
 
@@ -433,8 +433,7 @@
   /* ---------- views ---------- */
   const tabsHtml = () => `<div class="pdgn-tabs" role="tablist" aria-label="أقسام التحدي">
       <button type="button" role="tab" class="pdgn-tab" id="pdgnTabLearn" aria-selected="${tab === 'learn'}" aria-controls="pdgnPanel" data-tab="learn">📖 الشرح</button>
-      <button type="button" role="tab" class="pdgn-tab" id="pdgnTabPlay" aria-selected="${tab === 'play'}" aria-controls="pdgnPanel" data-tab="play">🎮 الأسئلة</button>
-      <button type="button" role="tab" class="pdgn-tab" id="pdgnTabPast" aria-selected="${tab === 'past'}" aria-controls="pdgnPanel" data-tab="past">📄 امتحانات</button>
+      <button type="button" role="tab" class="pdgn-tab" id="pdgnTabPast" aria-selected="${tab === 'past'}" aria-controls="pdgnPanel" data-tab="past">📄 أسئلة سابقة</button>
       <button type="button" role="tab" class="pdgn-tab" id="pdgnTabLab" aria-selected="${tab === 'lab'}" aria-controls="pdgnPanel" data-tab="lab">🧠 ألعاب</button></div>`;
 
   function chapterCards(c) {
@@ -471,21 +470,42 @@
   /* ---------- «أسئلة سابقة» tab: mid and final 2026 (genetics-past.js) ---------- */
   const SRC = { mid: ['ميد 2026', '📝'], final: ['فاينل 2026', '🎓'] };
   let pastBest = S.get('pdgn_past', {});
+  /* 2026-12-06 (owner): one tab «أسئلة سابقة» holds every question — no levels. The two exams, then each chapter's
+     questions (the reference bank and the exam questions of that chapter together), then the mixed modes. */
+  const chQs = (id) => BANK.filter((q) => q.ch === id);
+  let done = S.get('pdgn_done', []);           // ids answered right at least once (progress on /challenges)
   function pastPanel() {
+    const c = 'gen';
+    const best = (k) => (pastBest[k] != null ? `🏅 ${pastBest[k]}%` : 'ما جرّبته لسا');
     const card = (k, t, ic, n, d) => `<button type="button" class="pdgn-card" data-past="${k}"><span class="big" aria-hidden="true">${ic}</span><b>${t}</b>
-      <p>${d}</p><span class="meta"><span>${n} سؤال</span><span>${pastBest[k] != null ? `🏅 ${pastBest[k]}%` : 'ما جرّبته لسا'}</span></span></button>`;
+      <p>${d}</p><span class="meta"><span>${n} سؤال</span><span>${best(k)}</span></span></button>`;
     const n = (k) => PAST.filter((q) => q.src === k).length;
-    return `<p class="pdgn-lead">أسئلة الامتحانات زي ما إجت، بالترتيب. بعد كل سؤال التوضيح ورقم الشريحة، ووين الإجابة المعلّمة بصور الامتحان كانت غلط أو السؤال فيه مشكلة، التوضيح بيقول. ما في قلوب هون.</p>
-      <div class="pdgn-grid">
+    const nWrong = wrong.filter((id) => byId[id] && byId[id].c === c).length;
+    const acc = stats.ans ? Math.round((stats.ok / stats.ans) * 100) : 0;
+    const chCards = CH[c].map(([id, en, ar, ic]) => {
+      const qs = chQs(id), right = qs.filter((q) => done.includes(q.id)).length;
+      return `<button type="button" class="pdgn-card" data-past="ch:${id}"><span class="big" aria-hidden="true">${ic}</span><div><b>${ar}</b><span>${qs.length} سؤال · ✓ ${right}${pastBest['ch:' + id] != null ? ` · 🏅 ${pastBest['ch:' + id]}%` : ''}</span></div></button>`;
+    }).join('');
+    return `<p class="pdgn-lead">كل الأسئلة هون: امتحانات 2026 زي ما إجت، وأسئلة كل شابتر. بعد كل سؤال التوضيح ورقم الشريحة. ما في قلوب، وكل غلطة بتنحفظ لتراجعها.</p>
+      <section class="pdgn-sec" style="margin-top:0"><h3>امتحانات 2026</h3><div class="pdgn-grid">
         ${card('mid', 'امتحان الميد 2026', '📝', n('mid'), 'التركيب، الـ RNA، التضاعف والترجمة')}
         ${card('final', 'امتحان الفاينل 2026', '🎓', n('final'), 'كل المادة، ومعها microarrays وجينات السرطان والـ RNAi')}
-        ${card('mix', 'خلطة عشوائية', '🎲', Math.min(20, PAST.length), '20 سؤال من الامتحانين، بترتيب عشوائي')}
-      </div>`;
+      </div></section>
+      <section class="pdgn-sec"><h3>حسب الشابتر</h3><div class="pdgn-mini">${chCards}</div></section>
+      <section class="pdgn-sec"><h3>أوضاع أخرى</h3><div class="pdgn-mini">
+        <button type="button" class="pdgn-card" data-past="mix"><span class="big" aria-hidden="true">🎲</span><div><b>خلطة عشوائية</b><span>20 سؤال من كل المادة</span></div></button>
+        <button type="button" class="pdgn-card" data-go="examSetup"><span class="big" aria-hidden="true">📝</span><div><b>امتحان تجريبي</b><span>${EXAM_N} سؤال، بوقت، والنتيجة بالآخر</span></div></button>
+        <button type="button" class="pdgn-card" data-go="mistakes"><span class="big" aria-hidden="true">🔁</span><div><b>راجع أخطاءك</b><span>${nWrong ? `${nWrong} سؤال بانتظارك` : 'ما في أخطاء محفوظة لسا'}</span></div></button>
+        <button type="button" class="pdgn-card" data-go="stats"><span class="big" aria-hidden="true">📊</span><div><b>إحصائياتي</b><span>${stats.ans} إجابة · دقة ${acc}% · ✓ ${done.length}/${BANK.length}</span></div></button>
+      </div></section>`;
   }
   function startPast(k) {
-    const set = k === 'mix' ? shuffle(PAST).slice(0, 20) : PAST.filter((q) => q.src === k);
+    let set, title;
+    if (k === 'mix') { set = shuffle(BANK).slice(0, 20); title = '🎲 خلطة عشوائية'; }
+    else if (k.startsWith('ch:')) { const id = k.slice(3), info = chInfo('gen', id); if (!info) return; set = shuffle(chQs(id)); title = `${info[3]} ${info[2]}`; }
+    else { set = PAST.filter((q) => q.src === k); title = `📄 ${SRC[k][0]}`; }
     if (!set.length) return;
-    startBattle(null, null, 0, { practice: true, set, mode: 'past', key: k, title: k === 'mix' ? '🎲 خلطة من الامتحانات' : `📄 ${SRC[k][0]}` });
+    startBattle(null, null, 0, { practice: true, set, mode: 'past', key: k, title });
   }
 
   function renderHome(t) {
@@ -495,29 +515,23 @@
     const pct = nx ? Math.round(((stats.xp - r[0]) / (nx[0] - r[0])) * 100) : 100;
     const acc = stats.ans ? Math.round((stats.ok / stats.ans) * 100) : 0;
     const nWrong = wrong.filter((id) => byId[id] && byId[id].c === c).length;
-    const panel = tab === 'learn' ? learnPanel() : tab === 'lab' ? labPanel() : tab === 'past' ? pastPanel() : `<div class="pdgn-actions" style="margin-top:0;margin-bottom:16px"><span class="grow" style="color:var(--pd-muted);font-size:14px">نجمة واحدة على الأقل بتفتح المرحلة اللي بعدها بنفس المحاضرة. ⭐ ${courseStars(c)}/${CH[c].length * 12}</span></div>
-        <div class="pdgn-chs">${chapterCards(c)}</div>
-        <section class="pdgn-sec"><h3>أوضاع أخرى</h3><div class="pdgn-mini">
-          <button type="button" class="pdgn-card" data-go="examSetup"><span class="big" aria-hidden="true">📝</span><div><b>امتحان تجريبي</b><span>${EXAM_N} سؤال من كل المحاضرات، بوقت، والنتيجة بالآخر</span></div></button>
-          <button type="button" class="pdgn-card" data-go="mistakes"><span class="big" aria-hidden="true">🔁</span><div><b>راجع أخطاءك</b><span>${nWrong ? `${nWrong} سؤال بانتظارك` : 'ما في أخطاء محفوظة لسا'}</span></div></button>
-          <button type="button" class="pdgn-card" data-go="stats"><span class="big" aria-hidden="true">📊</span><div><b>إحصائياتي</b><span>${stats.ans} إجابة · دقة ${acc}% · أفضل سلسلة ${stats.best}</span></div></button>
-        </div></section>`;
+    const panel = tab === 'learn' ? learnPanel() : tab === 'lab' ? labPanel() : pastPanel();
     paint(`${top('🧬 علم الوراثة الجزيئي')}
     <div class="pdgn-wrap">
       <section class="pdgn-hero">
         <div><h2>من الـ DNA للبروتين، ومن الطفرة للمرض</h2>
-        <p>${CH[c].length} شابتر بشرح ومشاهد متحركة، أسئلة بـ 4 مراحل لحد الزعيم، ${PAST.length} سؤال من امتحانات سابقة، وألعاب.</p></div>
+        <p>${CH[c].length} شابتر بشرح ومشاهد متحركة، ${BANK.length} سؤال (منهم ${PAST.length} من الميد والفاينل)، وألعاب.</p></div>
         <div class="pdgn-rank"><span class="ic" aria-hidden="true">${r[2]}</span><div><b>${r[1]}</b>
           <small>${nx ? `${nx[0] - stats.xp} XP للرتبة التالية: ${nx[1]}` : 'وصلت لأعلى رتبة!'}</small>
           <div class="pdgn-xpbar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div></div></div>
       </section>
       ${tabsHtml()}
-      <section class="pdgn-sec" id="pdgnPanel" role="tabpanel" aria-labelledby="pdgnTab${tab === 'learn' ? 'Learn' : tab === 'lab' ? 'Lab' : tab === 'past' ? 'Past' : 'Play'}" style="margin-top:18px">${panel}</section>
-      <p class="pdgn-note">الشرح من شرائح المادة (320 صفحة)، والرقم جنب كل نقطة وكل توضيح هو رقم الصفحة بالملف. الشابتر الأخير «من خارج الشرائح» لمواضيع إجت بالفاينل وما إلها شرائح. أسئلة المراحل بأسلوب كتب الأسئلة المعروفة بس بصياغتنا، وأسئلة الميد والفاينل بتبويب «امتحانات». إذا شكّيت بسؤال اضغط 🚩.</p>
+      <section class="pdgn-sec" id="pdgnPanel" role="tabpanel" aria-labelledby="pdgnTab${tab === 'learn' ? 'Learn' : tab === 'lab' ? 'Lab' : 'Past'}" style="margin-top:18px">${panel}</section>
+      <p class="pdgn-note">الشرح من شرائح المادة (320 صفحة)، والرقم جنب كل نقطة وكل توضيح هو رقم الصفحة بالملف. الشابتر الأخير «من خارج الشرائح» لمواضيع إجت بالفاينل وما إلها شرائح. أسئلة الشابترات بأسلوب كتب الأسئلة المعروفة بس بصياغتنا، وأسئلة الميد والفاينل زي ما إجت. إذا شكّيت بسؤال اضغط 🚩.</p>
     </div>`);
     if (tab === 'lab') mountLab();
   }
-  const renderCourse = () => renderHome('play');
+  const renderCourse = () => renderHome('past');
 
   function renderLesson(c, ch, hit) {
     const L = lessonOf(c, ch); if (!L) return renderHome('learn');
@@ -533,7 +547,7 @@
       ${toc}
       ${secs}
       ${L.tip ? `<div class="pdgn-ltip"><b>💡 حيلة حفظ</b><span data-noi18n>${NB.tx(L.tip)}</span></div>` : ''}
-      <div class="pdgn-actions" style="justify-content:center"><button type="button" class="pdgn-btn pri" data-play="${c}|${ch}|${firstOpen}">ابدأ: ${LV[firstOpen].t} ←</button><button type="button" class="pdgn-btn" data-go="learnBack">كل المحاضرات</button></div>
+      <div class="pdgn-actions" style="justify-content:center"><button type="button" class="pdgn-btn pri" data-past="ch:${ch}">أسئلة الشابتر ←</button><button type="button" class="pdgn-btn" data-go="learnBack">كل المحاضرات</button></div>
     </article></div>`);
     if (hit) { const el = document.getElementById(`pdgnSec${hit}`); el && setTimeout(() => el.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60); }
   }
@@ -592,7 +606,7 @@
       <div class="pdgn-status"><span class="pdgn-chip">سؤال ${b.i + 1}/${n}</span><span class="pdgn-chip pdgn-combo" id="pdgnCombo">🔥 سلسلة ${b.combo}</span><span class="grow"></span><span class="pdgn-chip">✨ +${b.xp}</span></div>
       <div class="pdgn-prog"><i style="width:${(b.i / n) * 100}%"></i></div>
       <article class="pdgn-q" aria-live="polite">
-        <div class="tags"><span class="tag">${q.src ? SRC[q.src][1] + ' ' + SRC[q.src][0] : LV[q.l] ? LV[q.l].ic + ' ' + LV[q.l].t : ''}</span>${b.practice ? `<span class="tag">${COURSES[q.c].t} · ${chInfo(q.c, q.ch)[2]}</span>` : ''}</div>
+        <div class="tags"><span class="tag">${q.src ? SRC[q.src][1] + ' ' + SRC[q.src][0] : chInfo(q.c, q.ch)[3] + ' ' + chInfo(q.c, q.ch)[2]}</span></div>
         ${qfig(q)}<h4 lang="en">${esc(q.q)}</h4>
         <div class="pdgn-opts" lang="en">${opts}</div>
         <div id="pdgnFb"></div>
@@ -628,6 +642,7 @@
       const gain = Math.round((10 + 2 * (b.combo - 1)) * (b.l === 4 ? 1.5 : 1));
       b.xp += gain; stats.xp += gain;
       if (b.practice) wrong = wrong.filter((id) => id !== q.id);
+      if (!done.includes(q.id)) done.push(q.id);
       anim(me, 'lunge'); setTimeout(() => anim(boss, 'hit'), 180); anim(fl, 'green');
       floatText(boss, b.combo >= 3 ? `CRIT ×${b.combo}!` : `-${gain}`, b.combo >= 3 ? (isLight() ? '#C2410C' : '#FDBA74') : (isLight() ? '#4D7C0F' : '#A3E635'));
       const hp = document.getElementById('pdgnHp'); hp && (hp.style.width = `${Math.round(((b.items.length - b.ok) / b.items.length) * 100)}%`);
@@ -788,8 +803,8 @@
     view = 'stats';
     const acc = stats.ans ? Math.round((stats.ok / stats.ans) * 100) : 0;
     const rows = Object.entries(COURSES).map(([c, v]) => {
-      const max = CH[c].length * 12, s = courseStars(c);
-      return `<div class="pdgn-rv" style="direction:rtl;text-align:right"><b>${v.ic} ${v.t}</b> — ⭐ ${s}/${max}<div class="pdgn-xpbar"><i style="width:${(s / max) * 100}%"></i></div></div>`;
+      const max = BANK.length, s = done.filter((id) => byId[id]).length;
+      return `<div class="pdgn-rv" style="direction:rtl;text-align:right"><b>${v.ic} ${v.t}</b> — ✓ ${s}/${max} سؤال جاوبته صح<div class="pdgn-xpbar"><i style="width:${(s / max) * 100}%"></i></div></div>`;
     }).join('');
     const fl = flags.filter((id) => byId[id]).map((id) => byId[id]);
     paint(`${top('📊 إحصائياتي', 'home')}
@@ -890,7 +905,7 @@
     if (act === 'clearFlags') { flags = []; save(); return renderStats(); }
     if (act === 'reset') {
       if (!confirm('سيتم حذف النجوم والنقاط والأخطاء المحفوظة. متأكد؟')) return;
-      prog = {}; stats = { xp: 0, ans: 0, ok: 0, best: 0, wins: 0 }; wrong = []; save(); return renderStats();
+      prog = {}; stats = { xp: 0, ans: 0, ok: 0, best: 0, wins: 0 }; wrong = []; done = []; pastBest = {}; S.set('pdgn_past', pastBest); save(); return renderStats();
     }
   });
   function confirmQuit() { return confirm('الخروج سيلغي هذا الامتحان. متأكد؟'); }
@@ -947,9 +962,10 @@
   }
   function route(opts) {
     const c = 'gen';
-    if (opts.play && chInfo(c, opts.play[0])) { cur.c = c; return startBattle(c, opts.play[0], +opts.play[1] || 1); }
+    if (opts.play && chInfo(c, opts.play[0])) { tab = 'past'; return startPast('ch:' + opts.play[0]); }
     if (opts.lesson && lessonOf(c, opts.lesson)) { tab = 'learn'; return renderLesson(c, opts.lesson); }
-    const TABS = ['learn', 'play', 'past', 'lab'];
+    const TABS = ['learn', 'past', 'lab'];
+    if (opts.tab === 'play') opts.tab = 'past';
     return renderHome(TABS.includes(opts.tab) ? opts.tab : TABS.includes(S.get('pdgn_tab', '')) ? S.get('pdgn_tab', '') : 'learn');
   }
   window.pdGen = { open, close, isOpen: () => isOpen, exam: () => { open(); renderExamSetup(); } };
