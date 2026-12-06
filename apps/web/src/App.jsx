@@ -12,11 +12,10 @@ import { initExpandOpen } from './lib/expandOpen.js';
 import { LazyMotion, MotionConfig } from 'framer-motion';
 import { isLowPower, subscribeLowPower } from './lib/power.js';
 import { startLeaderboardSync } from './lib/leaderboard.js';
-import { PdAmbient, Words } from './components/PdUi.jsx';
+import { PdAmbient, Words, DuckSteps } from './components/PdUi.jsx';
 import Footer from './components/Footer.jsx';
 import { FavoritesPanel, NewFilesPanel } from './components/FileCard.jsx';
 import { LanguageProvider, useLanguage } from './hooks/useLanguage.jsx';
-import { Loader2 } from 'lucide-react';
 import ChallengeLoading, { afterIntro } from './components/ChallengeLoading.jsx';
 import { useOnline } from './lib/utils';
 import { isFresh } from '@/lib/fresh';
@@ -46,7 +45,7 @@ function DrugsToHome() {
 }
 const PageLoading = () => (
   <div className="min-h-[70vh] pt-28 pb-16 flex items-center justify-center">
-    <Loader2 className="w-10 h-10 text-primary animate-spin" />
+    <DuckSteps label="جاري التحميل" />
   </div>
 );
 
@@ -57,7 +56,10 @@ const PageLoading = () => (
 let loading = null;
 /* the shared look of every challenge's «شرح» (public/challenge/notes-blocks.js, 2026-12-04): loaded before a challenge's data */
 const NB_V = '20261206q';
-const loadNotes = () => loadScript(`/challenge/notes-blocks.js?v=${NB_V}`);
+// «ريش الاحتفال» (2026-12-06): cheer.js comes with the shared files of every challenge; it never holds a challenge up
+let cheerLoading = null;
+const loadCheer = () => { if (!cheerLoading && !window.pdCheer) cheerLoading = loadScript('/challenge/cheer.js?v=20261206a').catch(() => { cheerLoading = null; }); };
+const loadNotes = () => { loadCheer(); return loadScript(`/challenge/notes-blocks.js?v=${NB_V}`); };
 const loadScript = (src) => new Promise((resolve, reject) => {
   const s = document.createElement('script');
   s.src = src; s.async = false;
@@ -1166,7 +1168,7 @@ function useFluentEmoji() {
       if (!FE_KEEP_ROUTE.test(window.location.pathname) && !(host && host.closest('[data-fe-keep],#animated-chick'))) {
         const svg = lineIcon(e);
         const n = document.createElement('span');
-        n.className = 'pdi-w'; n.setAttribute('aria-hidden', 'true');
+        n.className = 'pdi-w'; n.setAttribute('aria-hidden', 'true'); n.dataset.e = e;   // which emoji it was (cheer.js finds 🏆 by it)
         if (svg) n.innerHTML = svg;
         mine.add(n);
         return n;
@@ -1551,7 +1553,7 @@ function App() {
               <Route path="/mega-duck/*" element={
                 <Suspense fallback={
                   <div className="min-h-screen pt-24 pb-12 flex items-center justify-center">
-                    <Loader2 className="w-12 h-12 text-primary animate-spin" />
+                    <DuckSteps label="جاري التحميل" />
                   </div>
                 }>
                   <MegaDuckPharmaPage />

@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useRef, useLayoutEffect } from 'react';
+import React, { useState, useMemo, useRef, useLayoutEffect, useEffect } from 'react';
 import { Search, X, MapPin } from 'lucide-react';
 import { m as motion, AnimatePresence } from 'framer-motion';   // m = motion without its features; LazyMotion in App.jsx loads them after the page shows
 import { useLanguage } from '@/hooks/useLanguage';
@@ -9,6 +9,7 @@ const SearchResults = ({ data = [], onClear, onFileAction, onNavigateToLocation 
   const [query, setQuery] = useState('');
   const { t, language } = useLanguage();
   const listRef = useRef(null);
+  const boxRef = useRef(null);
   const [maxH, setMaxH] = useState(null);
 
   // smart search (src/lib/search.js): any word order, Arabic spellings, nicknames and small typos
@@ -29,9 +30,24 @@ const SearchResults = ({ data = [], onClear, onFileAction, onNavigateToLocation 
     return () => window.removeEventListener('resize', fit);
   }, [results]);
 
+  // «بحث بيتوهّج» (2026-12-06): the box's edge fills with green as the query grows (--sp, 8 letters = full), and the
+  // box gives one gentle shake when a search starts finding nothing (not on every key; never under reduce motion)
+  const fill = Math.min(query.trim().length / 8, 1);
+  const none = query.trim().length >= 2 && results.length === 0;
+  useEffect(() => {
+    if (!none) return undefined;
+    const tm = setTimeout(() => {
+      const el = boxRef.current;
+      if (!el || !el.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      el.animate([{ transform: 'none' }, { transform: 'translateX(-4px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(-5px)' }, { transform: 'translateX(3px)' }, { transform: 'none' }],
+        { duration: 420, easing: 'cubic-bezier(.36,.07,.19,.97)' });
+    }, 450);
+    return () => clearTimeout(tm);
+  }, [none]);
+
   // one box (redesign 2026-11-18): the search field on top and the results growing out of it underneath
   return (
-    <div className={`pd-sbox${query.trim() ? ' open' : ''}`}>
+    <div ref={boxRef} className={`pd-sbox${query.trim() ? ' open' : ''}`} style={{ '--sp': fill }}>
       <label className="pd-sbox-row">
         <Search size={20} aria-hidden="true" />
         <input
