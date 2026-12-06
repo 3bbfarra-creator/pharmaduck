@@ -227,6 +227,41 @@
     later: setTimeoutSim,
     rnd: (a, b) => a + Math.random() * (b - a),
     base: (o) => Object.assign({ t: 0, cap: null, tags: {}, fired: 0 }, o),
+    /* richer look (2026-12-06): shaded cells, light, glow, camera — see the vitd scene for a full example */
+    // mix two #rrggbb colours (k 0..1)
+    mix: (a, b, k) => { k = Math.max(0, Math.min(1, k)); const h = (c, i) => parseInt(c.slice(1 + i * 2, 3 + i * 2), 16);
+      return `rgb(${[0, 1, 2].map((i) => Math.round(h(a, i) + (h(b, i) - h(a, i)) * k)).join(',')})`; },
+    // a vertical gradient in whole-pixel bands
+    grad: (g, x, y0, w, y1, a, b) => { const n = Math.max(1, y1 - y0); for (let y = y0; y < y1; y += 1) px(g, x, y, w, 1, P.mix(a, b, (y - y0) / n)); },
+    // a blob with a dark edge, a lit top-left and a shaded bottom-right, like a pixel-art sprite
+    blob: (g, cx, cy, rx, ry, fill, edge, hi) => {
+      ry = ry || rx; cx = Math.round(cx); cy = Math.round(cy);
+      for (let y = -ry; y <= ry; y += 1) { const w = Math.round(rx * Math.sqrt(Math.max(0, 1 - (y * y) / (ry * ry)))); px(g, cx - w, cy + y, w * 2 + 1, 1, edge || '#000'); }
+      for (let y = -ry + 1; y <= ry - 1; y += 1) { const w = Math.round((rx - 1) * Math.sqrt(Math.max(0, 1 - (y * y) / ((ry - 1) * (ry - 1) || 1)))); px(g, cx - w, cy + y, w * 2 + 1, 1, fill); }
+      if (rx > 2) { px(g, cx - Math.round(rx * 0.45), cy - Math.round(ry * 0.5), Math.max(1, Math.round(rx * 0.35)), 1, hi || 'rgba(255,255,255,.45)'); px(g, cx + Math.round(rx * 0.1), cy + Math.round(ry * 0.55), Math.max(1, Math.round(rx * 0.5)), 1, 'rgba(0,0,0,.22)'); }
+    },
+    // a rounded box cell with an edge, a light rim on top and an optional nucleus
+    cell: (g, x, y, w, h, fill, edge, nuc) => {
+      x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h);
+      px(g, x + 1, y, w - 2, h, edge); px(g, x, y + 1, w, h - 2, edge);
+      px(g, x + 1, y + 1, w - 2, h - 2, fill);
+      px(g, x + 2, y + 1, w - 4, 1, 'rgba(255,255,255,.35)'); px(g, x + 1, y + h - 2, w - 2, 1, 'rgba(0,0,0,.2)');
+      if (nuc) { const r = Math.max(1, Math.round(Math.min(w, h) * 0.22)); P.blob(g, x + w / 2, y + h / 2, r, r, nuc, 'rgba(0,0,0,.45)'); }
+    },
+    // soft light: a radial glow added on top
+    glow: (g, x, y, r, rgb, a) => { const o = g.globalCompositeOperation; g.globalCompositeOperation = 'lighter';
+      const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(${rgb},${a == null ? 0.6 : a})`); gr.addColorStop(1, `rgba(${rgb},0)`);
+      g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); g.globalCompositeOperation = o; },
+    // slanted light beams that shimmer (x0: where the first beam starts on the top edge)
+    rays: (g, t, o) => { o = o || {}; const n = o.n || 4, ang = o.ang == null ? 0.55 : o.ang, len = o.len || 220, w = o.w || 3, rgb = o.rgb || '255,240,180', x0 = o.x0 || 0, gap = o.gap || 22, y0 = o.y0 || 0;
+      const op = g.globalCompositeOperation; g.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < n; i += 1) { const a = (o.a || 0.22) * (0.65 + 0.35 * Math.sin(t * 2.3 + i * 1.7)); const sx = x0 + i * gap;
+        for (let k = 0; k < len; k += 1) { const fx = sx + Math.sin(ang) * k, fy = y0 + Math.cos(ang) * k; if (o.stop && fy > o.stop(fx)) break; px(g, fx, fy, w, 1, `rgba(${rgb},${a * (1 - k / len)})`); } }
+      g.globalCompositeOperation = op; },
+    // four corner brackets around a box (a focus frame)
+    brackets: (g, x, y, w, h, c, l) => { l = l || 4; [[x, y, 1, 1], [x + w, y, -1, 1], [x, y + h, 1, -1], [x + w, y + h, -1, -1]].forEach(([X, Y, dx, dy]) => { px(g, Math.min(X, X + dx * l), Y, l, 1, c); px(g, X, Math.min(Y, Y + dy * l), 1, l, c); }); },
+    // white flash over everything (k 0..1)
+    flash: (g, k, w, h) => { if (k > 0) px(g, 0, 0, w || 999, h || 999, `rgba(255,255,255,${Math.min(1, k)})`); },
   };
   const SELF = (document.currentScript && document.currentScript.src) || '';
   const VQ = (SELF.split('?')[1] || '');
@@ -248,7 +283,7 @@
 .pds-tag small{font-size:9.5px;opacity:.75;direction:ltr}
 .pds-line{position:absolute;height:1px;background:#eafff9cc;transform-origin:0 0;box-shadow:0 0 2px #000}
 .pds-dot{position:absolute;width:5px;height:5px;margin:-2px 0 0 -2px;border:1px solid #eafff9;border-radius:50%;background:#071417}
-.pds-badge{position:absolute;top:6px;left:8px;font:700 10px/1 ui-monospace,monospace;color:#eafff9;opacity:.85;letter-spacing:.5px;direction:ltr}
+.pds-badge{position:absolute;top:6px;left:8px;font:700 10px/1 ui-monospace,monospace;color:#eafff9;opacity:.85;letter-spacing:.5px;direction:ltr;text-shadow:0 1px 2px #000;white-space:pre}
 .pds-capbar{display:flex;align-items:center;gap:8px;padding:8px 10px;background:#0b1d20;border-top:1px solid rgba(255,255,255,.08)}
 .pds-cap{flex:1;color:#fff;text-align:start;font-size:13.5px;line-height:1.45;min-height:40px}
 .pds-cap small{display:block;font-size:11px;opacity:.72;direction:ltr;unicode-bidi:isolate}
@@ -289,14 +324,24 @@
     let capKey = '';
     // a label that always shows: always: true, or a list of the scenes it belongs to
     const on = (T) => T.always === true || (Array.isArray(T.always) && T.always.includes(cur));
+    let buf = null, camMap = null;
     const draw = () => {
-      D.paint(g, s);
+      // camera (2026-12-06): a scene can set s.cam = { x, y, z } to zoom into a point; drawn through a buffer
+      const cam = s.cam && s.cam.z > 1.001 ? s.cam : null;
+      if (cam) {
+        if (!buf) { buf = document.createElement('canvas'); buf.width = W; buf.height = H; buf.getContext('2d').imageSmoothingEnabled = false; }
+        const b = buf.getContext('2d'); b.clearRect(0, 0, W, H); D.paint(b, s);
+        const sw = W / cam.z, sh = H / cam.z, sx = Math.max(0, Math.min(W - sw, cam.x - sw / 2)), sy = Math.max(0, Math.min(H - sh, cam.y - sh / 2));
+        g.clearRect(0, 0, W, H); g.drawImage(buf, sx, sy, sw, sh, 0, 0, W, H);
+        camMap = (x, y) => [(x - sx) * cam.z, (y - sy) * cam.z];
+      } else { D.paint(g, s); camMap = null; }
       const k = s.cap ? s.cap[0] : '';
       if (k !== capKey) { capKey = k; capEl.innerHTML = s.cap ? `${esc(s.cap[0])}<small>${esc(s.cap[1])}</small>` : ''; }
       // labels with a leader line, in % of the picture so they follow its size
       const sc = SCENES[cur];
-      tagsEl.innerHTML = Object.keys(s.tags).filter((k2) => TAGS[k2] && (on(TAGS[k2]) || s.t - s.tags[k2] < 3.2 || ((D.keep || []).includes(k2) && s.t > sc.end - 3.5))).map((k2) => {
-        const T = TAGS[k2], x = T.x(s), y = T.y(s), X = (v) => (v / W) * 100, Y = (v) => (v / H) * 100;
+      tagsEl.innerHTML = (cam && s.cam.hideTags) ? '' : Object.keys(s.tags).filter((k2) => TAGS[k2] && (on(TAGS[k2]) || s.t - s.tags[k2] < 3.2 || ((D.keep || []).includes(k2) && s.t > sc.end - 3.5))).map((k2) => {
+        const T = TAGS[k2], p0 = [T.x(s), T.y(s)], [x, y] = camMap ? camMap(p0[0], p0[1]) : p0, X = (v) => (v / W) * 100, Y = (v) => (v / H) * 100;   // the anchor follows the camera, the label stays put
+        if (x < 0 || y < 0 || x > W || y > H) return '';
         const r = cv.getBoundingClientRect(), dx = (T.lx - x) / W * r.width, dy = (T.ly - y) / H * r.height;
         const len = Math.hypot(dx, dy), ang = Math.atan2(dy, dx) * 180 / Math.PI;
         if (T.lx == null) return `<span class="pds-tag sm" style="left:${X(x)}%;top:${Y(y)}%">${esc(T.ar)}<small>${esc(T.en)}</small></span>`;
