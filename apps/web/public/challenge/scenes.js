@@ -367,14 +367,24 @@
   /* ---------- the opening dive (2026-12-06): a real-world shot → focus brackets → zoom → flash → the scene ----------
      A scene file opts in with dive: 'body:liver' | 'dish' | 'flask' | 'pill' | 'inhaler' | 'plant:leaf' … ; it plays once when the
      player opens. The shots are drawn here so every scene shares them. */
-  const ORG = {   // organ → where it sits on the body figure (x, y) and what to highlight
-    brain: [96, 15], thyroid: [96, 31], lung: [80, 50], heart: [102, 54], liver: [82, 70], gall: [88, 76], stomach: [108, 70],
-    pancreas: [100, 80], kidney: [114, 84], gut: [96, 94], vessel: [52, 72], blood: [52, 72], skin: [138, 64], muscle: [140, 60],
-    nerve: [96, 60], leg: [84, 122], bone: [56, 64],
+  const ORG = {   // organ → where it sits on the body figure (x, y), matched to the drawn body sprite (scenes/body.png, 2026-12-06)
+    brain: [96, 10], thyroid: [96, 23], lung: [81, 47], heart: [101, 51], liver: [86, 68], gall: [88, 75], stomach: [108, 67],
+    pancreas: [100, 80], kidney: [114, 83], gut: [96, 94], vessel: [56, 84], blood: [56, 84], skin: [136, 76], muscle: [136, 76],
+    nerve: [96, 60], leg: [86, 126], bone: [55, 76],
   };
+  // the body itself is a hand-drawn pixel sprite (121×132, transparent background); the code-drawn figure below is the fallback
+  let BODY = null;
+  const bodySprite = () => { if (!BODY) { BODY = new Image(); BODY.src = `/challenge/scenes/body.png${VQ ? `?${VQ}` : ''}`; } return BODY.complete && BODY.naturalWidth ? BODY : null; };
   function drawBody(g, t, organ) {
     P.grad(g, 0, 0, W, H, '#0f3b46', '#0a2128');
     for (let i = 0; i < 40; i += 1) px(g, (i * 47) % W, (i * 31) % H, 1, 1, 'rgba(255,255,255,.08)');
+    const spr = bodySprite();
+    if (spr) {
+      g.drawImage(spr, 36, 0);
+      const [ox, oy] = ORG[organ] || [96, 60];
+      P.glow(g, ox, oy, 14, '255,255,255', 0.3 + 0.18 * Math.sin(t * 5));
+      return;
+    }
     const SK = '#f2c6a0', SE = '#8a5a3c', SD = 'rgba(120,60,30,.16)', SL = 'rgba(255,255,255,.2)';
     // a symmetric figure: half-width of the trunk at each row (shoulders → chest → waist → hips → two legs)
     const hw = (y) => (y < 38 ? 20 + (y - 32) * 1.9 : y < 70 ? 31 - (y - 38) * 0.09 : y < 88 ? 28 - (y - 70) * 0.17 : 25 + (y - 88) * 0.32);
@@ -553,6 +563,7 @@
     let buf = null, camMap = null;
     // the opening dive plays once per player, before the first scene starts
     let diveT = D.dive ? 0 : null, flashOut = 0, dbuf = null;
+    if (D.dive && String(D.dive).startsWith('body')) bodySprite();   // start loading the body picture right away
     const paintDiveFrame = () => {
       if (!dbuf) { dbuf = document.createElement('canvas'); dbuf.width = 192; dbuf.height = 132; dbuf.getContext('2d').imageSmoothingEnabled = false; }
       const b = dbuf.getContext('2d'); b.clearRect(0, 0, 192, 132); paintDive(b, D.dive, diveT);
