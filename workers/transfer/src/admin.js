@@ -6,7 +6,7 @@
 //   POST /admin/asks   {token, all?}                   → {items: [{id, q, step, part, type, at, done}]}
 //   POST /admin/ask-done {token, id, done}             → {ok}
 //   POST /admin/push   {token, title, body, url, after?, id?} → same as /push/send (40 at a time; call again with `next`)
-//   POST /admin/find   {token, q}                      → {accounts: [...], players: [...]}
+//   POST /admin/find   {token, q, offset?}             → {accounts: [...], players: [...], total?}  (no q: every player, latest first)
 //   POST /admin/photo-off {token, account}             → {ok}
 //   POST /admin/lb-ban {token, id, on}                 → {ok}
 //   POST /admin/codes  {token}                         → {items: [{code, clicks, used_name, used_at}]}
@@ -81,19 +81,28 @@ export async function admin(path, body, env, now) {
   if (path === '/admin/find') {
     await ensureTw(env);
     const q = String(body.q || '').trim().slice(0, 40);
-    if (q.length < 1) return [200, { accounts: [], players: [] }];
+    // (2026-12-06, owner) every student's progress, «إخفاء تقدمي» or not: hidden only keeps them off the public board
+    const PCOLS = `l.id, COALESCE(n.name, l.name) AS name, l.md_score, l.md_stage, l.ph_texts, l.ph_ach, l.ph_rare, l.updated, l.hidden, l.banned,
+        n.account IS NOT NULL AS acct`;
+    const player = (r) => ({ id: r.id, name: r.name, md: r.md_score, stage: r.md_stage, texts: r.ph_texts, ach: r.ph_ach, rare: r.ph_rare, updated: r.updated, hidden: !!r.hidden, banned: !!r.banned, acct: !!r.acct });
+    if (q.length < 1) {
+      const offset = Math.max(0, Math.min(100000, Number(body.offset) || 0));
+      const pl = await env.DB.prepare(`SELECT ${PCOLS} FROM lb_players l LEFT JOIN lb_names n ON n.id = l.id
+        WHERE l.md_score > 0 OR l.ph_texts > 0 OR l.ph_ach > 0 ORDER BY l.updated DESC, l.id LIMIT 30 OFFSET ?`).bind(offset).all();
+      const total = await count(env, 'SELECT COUNT(*) AS n FROM lb_players WHERE md_score > 0 OR ph_texts > 0 OR ph_ach > 0');
+      return [200, { accounts: [], players: (pl.results || []).map(player), total, offset }];
+    }
     const like = `%${q.replace(/[%_\\]/g, (c) => '\\' + c)}%`;
     const acc = await env.DB.prepare(`SELECT a.id, a.display, a.created, a.email_ok, p.avatar,
         (SELECT COUNT(*) FROM acct_photo f WHERE f.account = a.id) AS photo
       FROM accounts a LEFT JOIN acct_profile p ON p.account = a.id
       WHERE a.display LIKE ? ESCAPE '\\' OR a.uname LIKE ? ESCAPE '\\' ORDER BY a.created DESC LIMIT 20`).bind(like, like).all();
-    const pl = await env.DB.prepare(`SELECT l.id, COALESCE(n.name, l.name) AS name, l.md_score, l.ph_texts, l.updated, l.hidden, l.banned,
-        n.account IS NOT NULL AS acct
+    const pl = await env.DB.prepare(`SELECT ${PCOLS}
       FROM lb_players l LEFT JOIN lb_names n ON n.id = l.id
       WHERE COALESCE(n.name, l.name) LIKE ? ESCAPE '\\' ORDER BY l.updated DESC LIMIT 20`).bind(like).all();
     return [200, {
       accounts: (acc.results || []).map((r) => ({ id: r.id, name: r.display, created: r.created, avatar: r.avatar || '', photo: !!r.photo })),
-      players: (pl.results || []).map((r) => ({ id: r.id, name: r.name, md: r.md_score, texts: r.ph_texts, updated: r.updated, hidden: !!r.hidden, banned: !!r.banned, acct: !!r.acct })),
+      players: (pl.results || []).map(player),
     }];
   }
   if (path === '/admin/photo-off') {
