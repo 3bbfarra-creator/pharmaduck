@@ -62,7 +62,9 @@ export default function ReviewGuidePage() {
   const T = REVIEW_TYPES[st.type || 'sr'];
   // lab and animal projects name two steps differently (tx); everything below uses these
   const exp = isExp(st.type);
-  const STEPS = useMemo(() => ALL_STEPS.map((x) => (exp && x.tx ? { ...x, t: x.tx } : x)), [exp]);
+  // 2026-12-06 (owner): a student who already did a step outside the tool can mark it done and move on without filling it in;
+  // such a step counts as done everywhere (map, progress, next step) until they undo it
+  const STEPS = useMemo(() => ALL_STEPS.map((x) => ({ ...(exp && x.tx ? { ...x, t: x.tx } : x), filled: x.done, done: (s) => !!(s.skipped || {})[x.id] || x.done(s) })), [exp]);
   const i = Math.min(Math.max(0, st.step || 0), STEPS.length - 1);
   const S = STEPS[i];
   const view = ['step', 'file', 'check'].includes(st.view) ? st.view : 'map';
@@ -85,6 +87,12 @@ export default function ReviewGuidePage() {
     // the last question of a step: back to the map, where the next step waits
     set({ view: 'map', part: 0, justDone: S.id }); up();
   };
+  const skipped = !!(st.skipped || {})[S.id] && !S.filled(st);
+  const skipStep = () => {
+    const sk = { ...(st.skipped || {}), [S.id]: true };
+    if (i < STEPS.length - 1) { set({ skipped: sk }); open(i + 1, 0); } else { set({ skipped: sk, view: 'map', part: 0, justDone: S.id }); up(); }
+  };
+  const unskip = () => { const sk = { ...(st.skipped || {}) }; delete sk[S.id]; set({ skipped: sk }); };
   const prevPart = () => { if (part > 0) { set({ part: part - 1 }); up(); } else if (i > 0) { open(i - 1, 99); } };
   const ctx = useMemo(() => ({ at: part, report: (t) => setTitles(t) }), [part]);
   // «ودّيني» from the helper: open the step, then the question whose title starts with the given text
@@ -167,6 +175,9 @@ export default function ReviewGuidePage() {
               </div>
             )}
             {S.opt && S.opt(T) && <div className="rg-dim">هالخطوة اختيارية لنوع مراجعتكم.</div>}
+            {skipped
+              ? <div className="rg-skip on"><span>✓ معلّمة إنها مخلّصة</span><button type="button" onClick={unskip}>رجّعها</button></div>
+              : !S.filled(st) && <button type="button" className="rg-skip" onClick={skipStep}>خلصت هالخطوة؟ انتقل للي بعدها <ArrowLeft size={16} aria-hidden="true" /></button>}
             {needType
               ? <div className="rg-need">لسا ما اخترت نوع المراجعة — كل الخطوات الجاية بتعتمد عليه. <button type="button" className="rg-go" onClick={() => open(0, 1)}>اختار النوع</button></div>
               : <PartCtx.Provider value={ctx}><S.C key={S.id} st={st} set={set} go={open} /></PartCtx.Provider>}
@@ -407,6 +418,10 @@ html.pd-light .rg .rg-helper{background:#fff;border-color:#a7f3d0;color:#0B2A1C}
 .rg .rg-avs .rg-av{margin-inline-start:-6px;box-shadow:0 0 0 2px #0c1a13}
 .rg .rg-avs.sm .rg-av{margin-inline-start:-5px;box-shadow:0 0 0 2px #07120d}
 .rg .rg-av{flex:none;display:inline-grid;place-items:center;border-radius:50%;color:#04140c;font-weight:800;line-height:1}
+.rg .rg-skip{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;border:1px dashed rgba(52,211,153,.5);color:#6ee7b7;font-size:13.5px;font-weight:700;background:transparent}
+.rg .rg-skip.on{border-style:solid;background:rgba(52,211,153,.1);gap:10px}
+.rg .rg-skip.on button{font-size:13px;text-decoration:underline;color:inherit;opacity:.85}
+html.pd-light .rg .rg-skip{color:#047857;border-color:rgba(4,120,87,.45)}html.pd-light .rg .rg-skip.on{background:#ECFDF5}
 .rg .rg-next{padding:16px;border-radius:22px;background:#34d399;color:#04140c;display:flex;flex-direction:column;gap:6px}
 .rg .rg-next-k{font-size:12.5px;font-weight:700;opacity:.75}
 .rg .rg-next>b{font-size:21px}
