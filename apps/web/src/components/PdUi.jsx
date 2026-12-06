@@ -7,6 +7,17 @@ import { useLocation } from 'react-router-dom';
    - PdAmbient: the soft green light behind every page; it glides to a new place when the page changes.
    - icons used by the start screen, the top bar and the browse pages. */
 
+/* «آثار البطة» (2026-12-06): the loading sign. Five webbed footprints walk in the reading direction while something
+   loads, in place of a spinning circle. It fades in only after .3s, so a quick load shows nothing (index.css .pd-steps). */
+const FOOT = 'M17 38C15 38 14 36 13.5 34L3.5 11C2.8 9.3 4.6 8 6 9.2Q9.5 12.5 11 10L15.2 3.6C16 2.4 18 2.4 18.8 3.6L23 10Q24.5 12.5 28 9.2C29.4 8 31.2 9.3 30.5 11L20.5 34C20 36 19 38 17 38Z';
+export const DuckSteps = ({ label, className = '' }) => (
+  <span className={`pd-steps ${className}`} role="status" aria-label={label || undefined}>
+    {[0, 1, 2, 3, 4].map((i) => (
+      <svg key={i} viewBox="0 0 34 40" aria-hidden="true" style={{ '--i': i }}><path d={FOOT} /></svg>
+    ))}
+  </span>
+);
+
 export const BookLogo = ({ size = 18 }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d="M4 19.5V5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2" /><path d="M8 7h6" />

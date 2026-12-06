@@ -3,7 +3,7 @@ import { pauseOffscreen } from '@/lib/power.js';
 import { createPortal } from 'react-dom';
 import { Helmet } from 'react-helmet';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { Loader2, AlertCircle, RefreshCw, ChevronLeft, ChevronDown, Home, Star, Share2, BookOpen, Calculator, Map as MapIcon, GraduationCap, X } from 'lucide-react';
+import { AlertCircle, RefreshCw, ChevronLeft, ChevronDown, Home, Star, Share2, BookOpen, Calculator, Map as MapIcon, GraduationCap, X } from 'lucide-react';
 import { m as motion, AnimatePresence } from 'framer-motion';   // m = motion without its features; LazyMotion in App.jsx loads them after the page shows
 import { toast } from 'sonner';
 import { sheetsApi } from '@/services/sheetsApi';
@@ -26,7 +26,7 @@ import { useInstall, promptInstall, dismissInstall } from '@/lib/utils';
 import PushBell from '@/components/PushBell';
 import { readGender, saveGender, drTitle } from '@/lib/gender';
 import { findBySlug, slugPath } from '@/lib/shareSlugs';
-import { Words, BookLogo, ArrowFwd, ArrowBack } from '@/components/PdUi';
+import { Words, BookLogo, ArrowFwd, ArrowBack, DuckSteps } from '@/components/PdUi';
 import { accountsShown, currentAccount } from '@/lib/account';
 // home tabs (2026-11-27): the drug guide and the dose calculator load only when their tab opens
 const DrugsPage = React.lazy(() => import('@/pages/DrugsPage.jsx'));
@@ -1542,7 +1542,7 @@ const HomePage = () => {
       {homePanel === 'years' && (
         <div className="pd-home-map" role="tabpanel" id="pd-hpanel-years" aria-labelledby="pd-htab-years">
           {isLoading && !data.hierarchy.length ? (
-            <div className="pd-state"><Loader2 className="animate-spin" size={40} /><p><EditableText contentKey="home_loading_state" defaultText={safeString(t('common.loading'), 'Loading...')} /></p></div>
+            <div className="pd-state"><DuckSteps /><p><EditableText contentKey="home_loading_state" defaultText={safeString(t('common.loading'), 'Loading...')} /></p></div>
           ) : error ? (
             <div className="pd-state">
               <AlertCircle size={40} />
@@ -1556,12 +1556,12 @@ const HomePage = () => {
       )}
       {homePanel === 'drugs' && (
         <div className="pd-hpanel pd-hpanel-drugs" role="tabpanel" id="pd-hpanel-drugs" aria-labelledby="pd-htab-drugs">
-          <Suspense fallback={<div className="pd-state"><Loader2 className="animate-spin" size={36} /></div>}><DrugsPage embedded /></Suspense>
+          <Suspense fallback={<div className="pd-state"><DuckSteps label={safeString(t('common.loading'), 'Loading...')} /></div>}><DrugsPage embedded /></Suspense>
         </div>
       )}
       {homePanel === 'dose' && (
         <div className="pd-hpanel pd-hpanel-dose" role="tabpanel" id="pd-hpanel-dose" aria-labelledby="pd-htab-dose">
-          <Suspense fallback={<div className="pd-state"><Loader2 className="animate-spin" size={36} /></div>}><DoseCalculator /></Suspense>
+          <Suspense fallback={<div className="pd-state"><DuckSteps label={safeString(t('common.loading'), 'Loading...')} /></div>}><DoseCalculator /></Suspense>
         </div>
       )}
     </section>
