@@ -82,9 +82,9 @@ export async function admin(path, body, env, now) {
     await ensureTw(env);
     const q = String(body.q || '').trim().slice(0, 40);
     // (2026-12-06, owner) every student's progress, «إخفاء تقدمي» or not: hidden only keeps them off the public board
-    const PCOLS = `l.id, COALESCE(n.name, l.name) AS name, l.md_score, l.md_stage, l.ph_texts, l.ph_ach, l.ph_rare, l.rush_day, l.rush_w, l.rush_best, l.rush_notes, l.updated, l.hidden, l.banned,
+    const PCOLS = `l.id, COALESCE(n.name, l.name) AS name, l.md_score, l.md_stage, l.ph_texts, l.ph_ach, l.ph_rare, l.rush_day, l.rush_w, l.rush_best, l.rush_notes, l.rush_name, l.updated, l.hidden, l.banned,
         n.account IS NOT NULL AS acct`;
-    const player = (r) => ({ id: r.id, name: r.name, md: r.md_score, stage: r.md_stage, texts: r.ph_texts, ach: r.ph_ach, rare: r.ph_rare, rush: r.rush_day || r.rush_w ? { day: r.rush_day, w: r.rush_w, best: r.rush_best, notes: r.rush_notes } : null, updated: r.updated, hidden: !!r.hidden, banned: !!r.banned, acct: !!r.acct });
+    const player = (r) => ({ id: r.id, name: r.name, md: r.md_score, stage: r.md_stage, texts: r.ph_texts, ach: r.ph_ach, rare: r.ph_rare, rush: r.rush_day || r.rush_w ? { day: r.rush_day, w: r.rush_w, best: r.rush_best, notes: r.rush_notes, name: r.rush_name || '' } : null, updated: r.updated, hidden: !!r.hidden, banned: !!r.banned, acct: !!r.acct });
     if (q.length < 1) {
       const offset = Math.max(0, Math.min(100000, Number(body.offset) || 0));
       const pl = await env.DB.prepare(`SELECT ${PCOLS} FROM lb_players l LEFT JOIN lb_names n ON n.id = l.id
@@ -99,7 +99,7 @@ export async function admin(path, body, env, now) {
       WHERE a.display LIKE ? ESCAPE '\\' OR a.uname LIKE ? ESCAPE '\\' ORDER BY a.created DESC LIMIT 20`).bind(like, like).all();
     const pl = await env.DB.prepare(`SELECT ${PCOLS}
       FROM lb_players l LEFT JOIN lb_names n ON n.id = l.id
-      WHERE COALESCE(n.name, l.name) LIKE ? ESCAPE '\\' ORDER BY l.updated DESC LIMIT 20`).bind(like).all();
+      WHERE COALESCE(n.name, l.name) LIKE ? ESCAPE '\\' OR l.rush_name LIKE ? ESCAPE '\\' ORDER BY l.updated DESC LIMIT 20`).bind(like, like).all();
     return [200, {
       accounts: (acc.results || []).map((r) => ({ id: r.id, name: r.display, created: r.created, avatar: r.avatar || '', photo: !!r.photo })),
       players: (pl.results || []).map(player),

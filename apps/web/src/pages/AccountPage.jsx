@@ -4,7 +4,7 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Star, ShieldCheck } from 'lucide-react';
 import { useLanguage } from '@/hooks/useLanguage.jsx';
 import AccountPanel from '@/components/AccountPanel';
-import { useAccount, adminPost } from '@/lib/account';
+import { useAccount, useIsAdmin } from '@/lib/account';
 import { fetchBoard } from '@/lib/leaderboard';
 import { FavoritesList, useFavCount } from '@/components/FileCard';
 
@@ -36,16 +36,7 @@ function Ranks({ en }) {
 
 // «لوحة الأدمن» (2026-12-05): a row for the owner only, after the worker says this session is the admin's
 function AdminLink() {
-  const acct = useAccount();
-  const [on, setOn] = useState(() => { try { return sessionStorage.getItem('pd_admin') === (acct && acct.name); } catch { return false; } });
-  useEffect(() => {
-    if (!acct) return undefined;
-    let live = true;
-    adminPost('me', {}).then(() => { if (live) { setOn(true); try { sessionStorage.setItem('pd_admin', acct.name); } catch { /* private mode */ } } })
-      .catch((e) => { if (live && e && e.status === 404) { setOn(false); try { sessionStorage.removeItem('pd_admin'); } catch { /* private mode */ } } });
-    return () => { live = false; };
-  }, [acct && acct.token]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!on) return null;
+  if (!useIsAdmin()) return null;
   return (
     <div className="ac-favs">
       <Link to="/admin" className="ac-favs-btn" style={{ textDecoration: 'none' }}>

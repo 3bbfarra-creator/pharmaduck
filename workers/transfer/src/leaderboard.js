@@ -39,6 +39,7 @@ export async function ensureTw(env) {
     for (const c of ['rush_day', 'rush_w', 'rush_best', 'rush_notes']) {
       if (!cols.some((x) => x.name === c)) await env.DB.prepare(`ALTER TABLE lb_players ADD COLUMN ${c} INTEGER NOT NULL DEFAULT 0`).run();
     }
+    if (!cols.some((x) => x.name === 'rush_name')) await env.DB.prepare("ALTER TABLE lb_players ADD COLUMN rush_name TEXT NOT NULL DEFAULT ''").run();
     twReady = true;
   } catch (e) { /* tried again next time */ }
 }
@@ -74,13 +75,15 @@ async function rowFor(env, body, now, id) {
   return cid;
 }
 
-// «الصيدلية مزحومة» (2026-12-06, owner): day reached, money, best day, mistakes notebook; only ever goes up
+// «الصيدلية مزحومة» (2026-12-06, owner): day reached, money, best day, mistakes notebook (only ever go up), and the
+// pharmacy's name the student typed on its sign (the latest one)
 async function saveRush(env, id, r) {
   if (!r || typeof r !== 'object') return;
   const day = int(r.day, 100000), w = int(r.w, 100000000), best = int(r.best, 1000000), notes = int(r.notes, 100000);
   if (!day && !w) return;
+  const name = txt(r.name, 40);
   await env.DB.prepare(`UPDATE lb_players SET rush_day = MAX(rush_day, ?), rush_w = MAX(rush_w, ?), rush_best = MAX(rush_best, ?),
-    rush_notes = ? WHERE id = ?`).bind(day, w, best, notes, id).run();
+    rush_notes = ?, rush_name = CASE WHEN ? = '' THEN rush_name ELSE ? END WHERE id = ?`).bind(day, w, best, notes, name, name, id).run();
 }
 
 export async function lbSubmit(body, env, now) {

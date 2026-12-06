@@ -8,7 +8,7 @@
    - When the account has newer progress and this device has nothing new, the device takes it and reloads. When both
      changed, the student chooses (event 'pd:acct-choose', shown by components/AccountPanel.jsx).
    Keys used here contain "auth"/"session", so «نقل تقدمي» and the account pack never carry them. */
-import { useSyncExternalStore } from 'react';
+import { useSyncExternalStore, useState, useEffect } from 'react';
 import { snapshot, encode, decode, applyProgress, summary } from '@/lib/progressTransfer';
 
 const URL_BASE = (import.meta.env.VITE_TRANSFER_URL || '').trim().replace(/\/+$/, '');
@@ -359,6 +359,30 @@ export async function confirmEmail(code) {
 }
 // «لوحة الأدمن» (2026-12-05): the owner's page (pages/AdminPage.jsx). The worker answers only the owner's session.
 export const adminPost = (path, body) => post('/admin/' + path, { ...body, token: me && me.token });
+/* Is this session the owner's? Asked once per browser session; the answer is kept under keys with "session" in their
+   name, so «نقل تقدمي» never packs them. Shows «لوحة الأدمن» in the menu and on «حسابي». */
+export function useIsAdmin() {
+  const acct = useSyncExternalStore(subscribe, () => me, () => null);
+  const tag = acct && acct.token ? String(acct.token).slice(-10) : '';
+  const known = () => { try { return !!tag && localStorage.getItem('pd_admin_session') === tag; } catch { return false; } };
+  const [on, setOn] = useState(known);
+  useEffect(() => {
+    if (!tag) { setOn(false); return undefined; }
+    setOn(known());
+    try { if (sessionStorage.getItem('pd_admin_session_chk') === tag) return undefined; } catch { /* private mode */ }
+    let live = true;
+    const keep = (yes) => {
+      try {
+        if (yes) localStorage.setItem('pd_admin_session', tag); else localStorage.removeItem('pd_admin_session');
+        sessionStorage.setItem('pd_admin_session_chk', tag);
+      } catch { /* private mode */ }
+      if (live) setOn(yes);
+    };
+    adminPost('me', {}).then(() => keep(true)).catch((e) => { if (e && e.status === 404) keep(false); });
+    return () => { live = false; };
+  }, [tag]); // eslint-disable-line react-hooks/exhaustive-deps
+  return on;
+}
 export const newRecoveryCode = () => post('/acct/recovery', { token: me.token });
 export const changePassword = (old, password) => post('/acct/password', { token: me.token, old, password });
 export async function deleteAccount(password) {
