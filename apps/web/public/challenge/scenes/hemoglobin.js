@@ -43,9 +43,9 @@
     // the four subunits
     SITES.forEach(([dx, dy], j) => {
       const v = s.site[j], c = j < 2 ? '#dc2626' : '#b91c1c';
-      P.disc(g, HX + dx, HY + dy, 13, v ? (j < 2 ? '#ef4444' : '#dc2626') : '#7f1d1d');
-      P.disc(g, HX + dx, HY + dy, 4, '#fbbf24'); P.px(g, HX + dx - 1, HY + dy - 1, 2, 2, '#92400e');   // heme + iron
-      if (v === 'o2') { P.disc(g, HX + dx - 2, HY + dy - 6, 2, '#93c5fd'); P.disc(g, HX + dx + 2, HY + dy - 6, 2, '#93c5fd'); }
+      P.blob(g, HX + dx, HY + dy, 13, 13, v ? (j < 2 ? '#ef4444' : '#dc2626') : '#7f1d1d', '#450a0a', v ? '#fecaca' : '#b91c1c'); for (let i = 0; i < 4; i += 1) P.line(g, HX + dx - 8 + i * 4, HY + dy - 6, HX + dx - 6 + i * 4, HY + dy + 6, 'rgba(0,0,0,.18)');   // helices
+      P.blob(g, HX + dx, HY + dy, 4, 3, '#fbbf24', '#92400e', '#fef3c7'); P.px(g, HX + dx - 1, HY + dy - 1, 2, 2, '#92400e'); if (v) P.glow(g, HX + dx, HY + dy, 7, '251,191,36', 0.3);   // heme + iron
+      if (v === 'o2') P.mol(g, HX + dx - 2, HY + dy - 6, '#93c5fd', { pair: '#93c5fd' });
       if (v === 'co') { P.disc(g, HX + dx - 2, HY + dy - 6, 2, '#111827'); P.disc(g, HX + dx + 2, HY + dy - 6, 2, '#ef4444'); }
       void c;
     });

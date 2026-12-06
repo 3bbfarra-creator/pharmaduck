@@ -39,15 +39,15 @@
     P.stripes(g, 0, H, '#142a2e', '#173035', 6);
     s.enz.forEach((e) => {
       const bent = non && e.inh, c = bent ? '#64748b' : '#38bdf8', d = bent ? '#334155' : '#0369a1';
-      P.disc(g, e.x, EY + 8, 15, c); P.disc(g, e.x, EY + 8, 13, d); P.disc(g, e.x, EY + 8, 12, c);
+      P.blob(g, e.x, EY + 8, 15, 15, c, '#0f172a', 'rgba(255,255,255,.4)'); P.ring(g, e.x, EY + 8, 12, d); for (let i = 0; i < 6; i += 1) P.px(g, e.x - 8 + (i * 5) % 16, EY + 10 + (i * 3) % 8, 2, 1, d);   // folded chain
       // the active site: a notch on top (pinched shut when the shape changes)
       P.rect(g, e.x - (bent ? 2 : 5), EY - 8, bent ? 4 : 10, 9, '#142a2e');
       if (e.inh) { const m = e.inh; if (non) { P.rect(g, e.x + 10, EY + 12, 7, 6, '#ef4444'); } else { P.rect(g, e.x - 4, EY - 8, 8, 8, '#ef4444'); } m.x = non ? e.x + 13 : e.x; m.y = non ? EY + 15 : EY - 4; }
-      if (e.by) { P.rect(g, e.x - 4, EY - 8, 8, 8, '#facc15'); P.px(g, e.x - 1, EY - 8, 2, 8, '#a16207'); }
+      if (e.by) { P.glow(g, e.x, EY - 4, 10, '250,204,21', 0.35); P.cell(g, e.x - 4, EY - 8, 8, 8, '#facc15', '#a16207'); }
     });
-    s.sub.forEach((m) => { if (m.st === 'free') { P.rect(g, m.x - 3, m.y - 3, 6, 6, '#facc15'); P.px(g, m.x, m.y - 3, 1, 6, '#a16207'); } });
+    s.sub.forEach((m) => { if (m.st === 'free') P.cell(g, m.x - 3, m.y - 3, 7, 7, '#facc15', '#a16207'); });
     s.inh.forEach((m) => { if (m.st === 'free') { if (non) P.rect(g, m.x - 3, m.y - 3, 7, 6, '#ef4444'); else P.rect(g, m.x - 3, m.y - 3, 6, 6, '#ef4444'); } });
-    s.prod.forEach((p) => P.rect(g, p.x - 1, p.y - 1, 3, 3, '#fde68a'));
+    s.prod.forEach((p) => P.mol(g, p.x, p.y, '#fde68a'));
     // rate meter
     P.rect(g, W - 10, 8, 6, 50, 'rgba(0,0,0,.45)'); const h = Math.round(48 * Math.min(1, s.rate / 4)); P.rect(g, W - 9, 57 - h, 4, h, '#4ade80');
     P.rect(g, W - 12, 9, 10, 1, '#ffffff88');

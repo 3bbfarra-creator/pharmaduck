@@ -42,16 +42,16 @@
     // skin strip that turns yellow
     P.rect(g, 0, 0, W, 6, `rgb(${Math.round(242 - s.skin * 10)},${Math.round(198 + s.skin * 20)},${Math.round(160 - s.skin * 120)})`);
     // organs
-    P.disc(g, SPL[0], SPL[1], 10, '#7e22ce'); P.disc(g, LIV[0], LIV[1], 16, '#9a3412'); P.disc(g, LIV[0] + 14, LIV[1] + 4, 9, '#9a3412');
-    P.disc(g, 118, 50, 5, '#65a30d');   // gallbladder
-    for (let i = 0; i < 5; i += 1) P.disc(g, GUT[0] - 20 + i * 9, GUT[1] + (i % 2) * 6, 6, '#f9a8d4');
-    P.disc(g, KID[0], KID[1], 9, '#b91c1c'); P.rect(g, KID[0] - 2, KID[1] + 8, 4, 16, `rgb(${Math.round(250 - s.urineC * 120)},${Math.round(220 - s.urineC * 140)},${Math.round(90 - s.urineC * 70)})`);
+    P.blob(g, SPL[0], SPL[1], 10, 10, '#7e22ce', '#3b0764', '#c084fc'); P.blob(g, LIV[0], LIV[1], 16, 16, '#9a3412', '#431407', '#c2410c'); P.blob(g, LIV[0] + 14, LIV[1] + 4, 9, 9, '#9a3412', '#431407');
+    P.blob(g, 118, 50, 5, 5, '#65a30d', '#365314', '#bef264');   // gallbladder
+    for (let i = 0; i < 5; i += 1) P.blob(g, GUT[0] - 20 + i * 9, GUT[1] + (i % 2) * 6, 6, 6, '#f9a8d4', '#9d174d', '#fce7f3');
+    P.blob(g, KID[0], KID[1], 7, 10, '#b91c1c', '#450a0a', '#f87171'); P.rect(g, KID[0] - 2, KID[1] + 8, 4, 16, `rgb(${Math.round(250 - s.urineC * 120)},${Math.round(220 - s.urineC * 140)},${Math.round(90 - s.urineC * 70)})`);
     P.rect(g, 168, 116, 20, 12, `rgb(${Math.round(120 + (1 - s.stoolC) * 100)},${Math.round(70 + (1 - s.stoolC) * 140)},${Math.round(30 + (1 - s.stoolC) * 150)})`);   // stool colour
     if (s.key === 'obstructive') { P.disc(g, 124, 58, 3, '#e5e7eb'); P.px(g, 121, 56, 6, 1, '#9ca3af'); }   // a stone in the duct
     for (const r of ['blood', 'bile']) { const pts = ROUTE[r]; for (let i = 1; i < pts.length; i += 1) P.line(g, pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1], 'rgba(255,255,255,.12)', 2); }
     s.bits.forEach((b) => {
       let x, y; if (b.r === 'float') { x = b.x; y = b.y; } else [x, y] = along(ROUTE[b.r], Math.min(1, b.u));
-      P.rect(g, x - 1, y - 1, 3, 3, b.c === 'u' ? '#f59e0b' : b.c === 'c' ? '#22c55e' : '#a16207');
+      P.mol(g, x, y, b.c === 'u' ? '#f59e0b' : b.c === 'c' ? '#22c55e' : '#a16207');
     });
   }
   const tags = {

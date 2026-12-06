@@ -53,7 +53,7 @@
   function paint(g, s) {
     const k = s.key;
     P.stripes(g, 0, MT, '#13283a', '#163044', 6); P.stripes(g, MB, H, '#3a1630', '#44193a', 6);
-    for (let x = 0; x < W; x += 4) { P.disc(g, x + 1, MT + 1, 1, '#f2c6a0'); P.disc(g, x + 1, MB - 2, 1, '#d99c76'); P.px(g, x + 1, MT + 3, 1, MB - MT - 6, '#b46a5a'); }
+    P.membrane(g, MT - 1, 0, W, { gap: MB - MT - 1 });
     if (k !== 'simple') s.car.forEach((c) => {
       const open = k === 'facilitated' ? (c.ph > 0.9 ? 'down' : 'up') : (c.ph > 1.8 ? 'up' : 'down');
       const col = k === 'active' ? '#a78bfa' : '#34d399';
