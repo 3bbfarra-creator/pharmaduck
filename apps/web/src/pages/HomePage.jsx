@@ -3,7 +3,7 @@ import { pauseOffscreen } from '@/lib/power.js';
 import { createPortal } from 'react-dom';
 import { Helmet } from 'react-helmet';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { Loader2, AlertCircle, RefreshCw, ChevronLeft, ChevronDown, Home, Star, Share2, BookOpen, Calculator, Map as MapIcon, GraduationCap } from 'lucide-react';
+import { Loader2, AlertCircle, RefreshCw, ChevronLeft, ChevronDown, Home, Star, Share2, BookOpen, Calculator, Map as MapIcon, GraduationCap, X } from 'lucide-react';
 import { m as motion, AnimatePresence } from 'framer-motion';   // m = motion without its features; LazyMotion in App.jsx loads them after the page shows
 import { toast } from 'sonner';
 import { sheetsApi } from '@/services/sheetsApi';
@@ -664,6 +664,7 @@ const PdSplash = ({ onDone }) => {
   const [draft, setDraft] = useState('');
   const [leaving, setLeaving] = useState(false);
   const [pill, setPill] = useState(reducedMotion);
+  const [duck3d, setDuck3d] = useState(false); // until the 3D duck draws, a flat duck holds its place (slow or blocked 3D)
   const known = !!name;
   const navigate = useNavigate();
   // «عندك حساب؟ سجّل دخول» (2026-11-30): someone with an account skips the name and signs in on /account
@@ -682,6 +683,7 @@ const PdSplash = ({ onDone }) => {
       if (cancelled || !canvasRef.current || !boxRef.current) return;
       engine = createDuckEngine(THREE, { canvas: canvasRef.current, hero: boxRef.current, mode: 'hero', particles: false });
       engineRef.current = engine;
+      setDuck3d(true);
     }).catch(() => { /* no 3D: the screen still works */ });
     const tm = setTimeout(() => setPill(true), 1500); // the round button opens into the pill
     // دكتور/دكتورة is asked once: if the visitor leaves or reloads without choosing, دكتور is saved, so the buttons don't come back
@@ -734,6 +736,7 @@ const PdSplash = ({ onDone }) => {
       <div className="pd-splash-col">
         <div ref={boxRef} className="pd-splash-duck" onClick={() => window.pdDuck && window.pdDuck.jump && window.pdDuck.jump()}>
           <canvas ref={canvasRef} aria-hidden="true" />
+          <img className={`pd-splash-duck-ph${duck3d ? ' off' : ''}`} src="/icons/duck-walk.png" alt="" aria-hidden="true" width="132" height="126" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
         </div>
         <h1 ref={h1Ref} className="pd-h1 big"><Words parts={heroParts} start={0.35} step={0.14} /></h1>
         {known
@@ -1077,10 +1080,10 @@ const PdInstallPill = ({ mode }) => {
       <div className="pill glass fade-up pd-install-pill" style={{ animationDelay: '.1s', gap: 8, paddingInlineEnd: 10 }}>
         <button type="button" onClick={go} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'none', border: 0, padding: 0, color: 'inherit', font: 'inherit', cursor: 'pointer' }}>
           <img src="/icons/icon-192.png" alt="" width="26" height="26" style={{ width: 26, height: 26, borderRadius: '50%', boxShadow: '0 0 14px rgba(52,211,153,.45)' }} />
-          <span style={{ fontWeight: 700, color: '#fff' }}>{tx.cta}</span>
+          <span className="pd-install-cta">{tx.cta}</span>
           <span style={{ opacity: 0.6, fontSize: 12.5 }}>{tx.sub}</span>
         </button>
-        <button type="button" aria-label={tx.close} onClick={dismissInstall} style={{ background: 'none', border: 0, color: 'inherit', opacity: 0.55, fontSize: 13, padding: '0 2px', cursor: 'pointer' }}>✕</button>
+        <button type="button" aria-label={tx.close} onClick={dismissInstall} className="pd-install-x"><X size={16} strokeWidth={2.25} aria-hidden="true" /></button>
       </div>
       {steps && <PdInstallSteps tx={tx} onClose={() => setSteps(false)} />}
     </>
@@ -1092,7 +1095,8 @@ const HomePage = () => {
   const navigate = useNavigate();
   const { t, language } = useLanguage();
   const [splash, setSplash] = useState(() => {
-    try { const q = new URLSearchParams(window.location.search); return !sessionStorage.getItem('pdx_splash_seen') && window.location.pathname === '/' && !q.get('y') && !q.get('p'); } catch { return false; }
+    // 2026-12-06: a returning visitor (name already saved) goes straight to the page; the start screen is for first visits
+    try { const q = new URLSearchParams(window.location.search); return !getName() && !sessionStorage.getItem('pdx_splash_seen') && window.location.pathname === '/' && !q.get('y') && !q.get('p'); } catch { return false; }
   });
   
   const [data, setData] = useState({ hierarchy: [], flat: [] });
