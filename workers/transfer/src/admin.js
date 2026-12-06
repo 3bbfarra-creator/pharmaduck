@@ -82,14 +82,14 @@ export async function admin(path, body, env, now) {
     await ensureTw(env);
     const q = String(body.q || '').trim().slice(0, 40);
     // (2026-12-06, owner) every student's progress, «إخفاء تقدمي» or not: hidden only keeps them off the public board
-    const PCOLS = `l.id, COALESCE(n.name, l.name) AS name, l.md_score, l.md_stage, l.ph_texts, l.ph_ach, l.ph_rare, l.updated, l.hidden, l.banned,
+    const PCOLS = `l.id, COALESCE(n.name, l.name) AS name, l.md_score, l.md_stage, l.ph_texts, l.ph_ach, l.ph_rare, l.rush_day, l.rush_w, l.rush_best, l.rush_notes, l.updated, l.hidden, l.banned,
         n.account IS NOT NULL AS acct`;
-    const player = (r) => ({ id: r.id, name: r.name, md: r.md_score, stage: r.md_stage, texts: r.ph_texts, ach: r.ph_ach, rare: r.ph_rare, updated: r.updated, hidden: !!r.hidden, banned: !!r.banned, acct: !!r.acct });
+    const player = (r) => ({ id: r.id, name: r.name, md: r.md_score, stage: r.md_stage, texts: r.ph_texts, ach: r.ph_ach, rare: r.ph_rare, rush: r.rush_day || r.rush_w ? { day: r.rush_day, w: r.rush_w, best: r.rush_best, notes: r.rush_notes } : null, updated: r.updated, hidden: !!r.hidden, banned: !!r.banned, acct: !!r.acct });
     if (q.length < 1) {
       const offset = Math.max(0, Math.min(100000, Number(body.offset) || 0));
       const pl = await env.DB.prepare(`SELECT ${PCOLS} FROM lb_players l LEFT JOIN lb_names n ON n.id = l.id
-        WHERE l.md_score > 0 OR l.ph_texts > 0 OR l.ph_ach > 0 ORDER BY l.updated DESC, l.id LIMIT 30 OFFSET ?`).bind(offset).all();
-      const total = await count(env, 'SELECT COUNT(*) AS n FROM lb_players WHERE md_score > 0 OR ph_texts > 0 OR ph_ach > 0');
+        WHERE l.md_score > 0 OR l.ph_texts > 0 OR l.ph_ach > 0 OR l.rush_w > 0 OR l.rush_day > 1 ORDER BY l.updated DESC, l.id LIMIT 30 OFFSET ?`).bind(offset).all();
+      const total = await count(env, 'SELECT COUNT(*) AS n FROM lb_players WHERE md_score > 0 OR ph_texts > 0 OR ph_ach > 0 OR rush_w > 0 OR rush_day > 1');
       return [200, { accounts: [], players: (pl.results || []).map(player), total, offset }];
     }
     const like = `%${q.replace(/[%_\\]/g, (c) => '\\' + c)}%`;
