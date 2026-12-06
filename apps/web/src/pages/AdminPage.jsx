@@ -85,6 +85,12 @@ function Stats({ stats }) {
       {items.map(([l, v, s]) => (
         <div key={l} className="adm-stat"><small>{l}</small><b>{fmt(v)}</b><span>{s}</span></div>
       ))}
+      {/* (2026-12-06) Hostinger's numbers from before our counter, copied by hand from the owner's screenshot; fixed */}
+      <div className="adm-stat" style={{ gridColumn: '1 / -1', minHeight: 0, gap: 4 }}>
+        <small>من Hostinger · قبل العدّاد</small>
+        <b style={{ fontSize: 22 }}><bdi>2.2k</bdi> زائر · <bdi>39.5k</bdi> طلب</b>
+        <span style={{ color: 'hsl(var(--muted-foreground))', fontWeight: 600 }}>آخر 7 أيام لحد 6 Dec · رقم ثابت ما بيتحدّث</span>
+      </div>
     </div>
   );
 }
