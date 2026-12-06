@@ -313,7 +313,8 @@
     px(g, 95, 106, 2, H - 106, SE);                                       // between the legs
     // organs, faint, as in an anatomy drawing; the target one glows
     const on = (k) => (k === organ ? 1 : 0.32);
-    const o = (k, f) => { g.globalAlpha = on(k); f(); g.globalAlpha = 1; };
+    const LINES = ['vessel', 'blood', 'nerve', 'bone', 'leg', 'thyroid'];   // drawn only when they are the target, to keep the figure clean
+    const o = (k, f) => { if (LINES.includes(k) && k !== organ) return; g.globalAlpha = on(k); f(); g.globalAlpha = 1; };
     o('brain', () => { P.blob(g, 96, 13, 8, 7, '#f9a8d4', '#9d174d'); for (let i = 0; i < 4; i += 1) px(g, 90 + i * 3, 10 + (i % 2) * 3, 3, 1, '#be185d'); });
     o('thyroid', () => { P.blob(g, 93, 30, 3, 2, '#f87171', '#7f1d1d'); P.blob(g, 99, 30, 3, 2, '#f87171', '#7f1d1d'); });
     o('lung', () => { P.blob(g, 82, 50, 10, 15, '#fda4af', '#9f1239'); P.blob(g, 111, 50, 9, 14, '#fda4af', '#9f1239'); });
