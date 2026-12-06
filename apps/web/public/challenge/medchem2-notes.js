@@ -178,7 +178,7 @@ window.PD_MED2_NOTES = [
             'آثار الـ alfuzosin القلبية الوعائية أقل من terazosin وdoxazosin.',
             'الـ mirtazapine بينستخدم للاكتئاب والقلق والأرق والغثيان والقيء.'] }
         ] },
-      { h: 'حاصرات β: التطوّر والـ SAR', en: 'β-Blockers: development & SAR', sl: [54, 58], idea: 'نفس هيكل منبّهات ISO، بس الفراغية (S) والحلقة بتقرّر الانتقائية.',
+      { h: 'حاصرات β: التطوّر والـ SAR', scene: 'synapse@ne:neX', en: 'β-Blockers: development & SAR', sl: [54, 58], idea: 'نفس هيكل منبّهات ISO، بس الفراغية (S) والحلقة بتقرّر الانتقائية.',
         blocks: [
           { k: 'pts', i: ['من أكتر خافضات الضغط استعمالاً، و**الخط الأول للزَرَق** glaucoma؛ ومعظمها من صنف **aryloxypropanolamines**.'] },
           { k: 'steps', t: 'التطوّر', i: [
@@ -625,7 +625,7 @@ window.PD_MED2_NOTES = [
           { k: 'pts', i: ['وهي مضخّات طاردة بخلايا الحاجز الدموي الدماغي.'] },
           { k: 'pts', i: ['إشغال مستقبل H1 المركزي بيتراوح من **0% للـ fexofenadine لـ 30% للـ cetirizine**.'] }
         ] },
-      { h: 'مضادات H2', en: 'H2 antagonists', sl: [184, 189], idea: 'حلقة الـ imidazole هي سبب مشاكل cimetidine، فانستبدلت.',
+      { h: 'مضادات H2', scene: 'parietal', en: 'H2 antagonists', sl: [184, 189], idea: 'حلقة الـ imidazole هي سبب مشاكل cimetidine، فانستبدلت.',
         blocks: [
           { k: 'chips', t: 'الاستطبابات', i: ['الحرقة', 'الجزر المعدي المريئي · GERD', 'التهاب المريء التآكلي', 'قرحة المعدة والعفج', 'متلازمة Zollinger-Ellison'] },
           { k: 'pts', i: ['**Cimetidine**، أول عضو بالصنف، انطوّر **بدراسة SAR كلاسيكية**.',
@@ -650,7 +650,7 @@ window.PD_MED2_NOTES = [
             ['مع N-cyanimido-S,S-dimethyl dithiocarbonate بيعطي مشتق thiourea', ''],
             ['ومع methylamine بيتحوّل لـ cimetidine', '']] }
         ] },
-      { h: 'مثبطات مضخّة البروتون (PPIs)', en: 'Proton pump inhibitors', sl: [190, 196], idea: 'prodrugs بتتفعّل بحموضة الخلية الجدارية بس، فتأثيرها نوعي.',
+      { h: 'مثبطات مضخّة البروتون (PPIs)', scene: 'parietal:ppi', en: 'Proton pump inhibitors', sl: [190, 196], idea: 'prodrugs بتتفعّل بحموضة الخلية الجدارية بس، فتأثيرها نوعي.',
         blocks: [
           { k: 'steps', i: [
             ['benzimidazole PPI، prodrug', ''],
@@ -889,7 +889,7 @@ window.PD_MED2_NOTES = [
             ['2', 'تنافسية عكوسة على COX الاثنين'],
             ['3', 'تنافسية عكوسة انتقائية لـ COX-2']] }
         ] },
-      { h: 'Aspirin', en: 'Aspirin', sl: [247, 249], idea: 'الوحيد اللي بيأستل الإنزيم تساهمياً — ونصفه بيروح قبل الدوران.',
+      { h: 'Aspirin', scene: 'cox', en: 'Aspirin', sl: [247, 249], idea: 'الوحيد اللي بيأستل الإنزيم تساهمياً — ونصفه بيروح قبل الدوران.',
         blocks: [
           { k: 'key', b: 'الأسبرين **بيعدّل COX-1 وCOX-2 تساهمياً** بـ **أستلة مجموعة الـ OH لبقية الـ Serine**.' },
           { k: 'pts', i: [
@@ -1014,7 +1014,7 @@ window.PD_MED2_NOTES = [
             'شبيه بالـ acetaminophen.',
             'والمرضى اللي عندهم **مستويات غلوتاثيون منخفضة** أكتر عرضة لسمّيته ولازم يتجنّبوه.'] }
         ] },
-      { h: 'الـ Oxicams ومثبطات COX-2 الانتقائية', en: 'Oxicams & selective COX-2 inhibitors', sl: [267, 271], idea: 'حموضة إينولية بدل الكربوكسيل، وجرعة واحدة باليوم.',
+      { h: 'الـ Oxicams ومثبطات COX-2 الانتقائية', scene: 'cox:cox2', en: 'Oxicams & selective COX-2 inhibitors', sl: [267, 271], idea: 'حموضة إينولية بدل الكربوكسيل، وجرعة واحدة باليوم.',
         blocks: [
           { k: 'key', b: 'الـ **Oxicams** **ما فيها سلسلة حمض كربوكسيلي حرة**، بس حلقة **1,2-benzothiazine carboxamide إينولية حمضية**.' },
           { k: 'pts', i: ['وهي من الجيل الأول من الـ NSAIDs.'] },

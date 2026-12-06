@@ -56,7 +56,7 @@ window.PD_MED3_NOTES = [
           { k: 'key', b: 'النقطة 4 **بتنقلب غلط بالامتحانات كتير**: الأعلى ذوباناً بالدهن **مدتها أقصر**.' },
           { k: 'pts', i: ['لاختيار مضاد قلق بتفرق: سرعة ومدى الامتصاص، ووجود نواتج أيض فعّالة، ودرجة الذوبان بالدهن.'] }
         ] },
-      { h: 'مستقبل GABAA والبنزوديازيبينات', en: 'GABAA receptor', sl: [12, 15], idea: 'البنزو ما بيفتح القناة — بيزيد ألفة المستقبل لـ GABA.',
+      { h: 'مستقبل GABAA والبنزوديازيبينات', scene: 'gaba', en: 'GABAA receptor', sl: [12, 15], idea: 'البنزو ما بيفتح القناة — بيزيد ألفة المستقبل لـ GABA.',
         blocks: [
           { k: 'steps', i: [
             ['نقص نشاط GABA مهم بفيزيولوجيا القلق والأرق، وهو الناقل المثبّط الرئيسي بالدماغ', ''],
@@ -249,14 +249,14 @@ window.PD_MED3_NOTES = [
     go: [{ s: 'org2', ch: 'hetero', l: 'الحلقات غير المتجانسة' }, { s: 'org2', ch: 'arom', l: 'الحلقة العطرية وتعويضاتها' }],
     mols: ['chlorpromazine', 'promazine', 'triflupromazine', 'thioridazine', 'mesoridazine', 'prochlorperazine', 'fluphenazine', 'trifluoperazine', 'perphenazine', 'thiothixene', 'chlorprothixene', 'haloperidol', 'haloperidol-decanoate', 'droperidol', 'pimozide', 'clozapine', 'loxapine', 'amoxapine', 'olanzapine', 'quetiapine', 'risperidone', 'paliperidone', 'ziprasidone', 'aripiprazole', 'dopamine'],
     secs: [
-      { h: 'الذهان وفرضية الدوبامين', en: 'Psychosis & the dopamine hypothesis', sl: [52, 54], idea: 'فرضية الدوبامين هي أساس معظم المنطق العلاجي.',
+      { h: 'الذهان وفرضية الدوبامين', scene: 'dopamine', en: 'Psychosis & the dopamine hypothesis', sl: [52, 54], idea: 'فرضية الدوبامين هي أساس معظم المنطق العلاجي.',
         blocks: [
           { k: 'pts', i: [
             'الاضطرابات الذهانية بتشمل **الفصام · schizophrenia**، والطور الهوسي من الاضطراب ثنائي القطب، وغيرها.',
             'الأعراض **خارج الهرمية · EPS** لمضادات الذهان **بترتبط بتأثير تضادها على D2**.'] },
           { k: 'key', b: '**فرط برولاكتين الدم** بعد العلاج سببه حجب التأثير المثبّط التوتري للدوبامين على إفراز البرولاكتين من النخامية.' }
         ] },
-      { h: 'مضادات الذهان النمطية', en: 'Typical antipsychotics', sl: [55, 57], idea: 'عالية الفعالية = EPS أكتر؛ منخفضة الفعالية = آثار ذاتية أكتر.',
+      { h: 'مضادات الذهان النمطية', scene: 'dopamine:side', en: 'Typical antipsychotics', sl: [55, 57], idea: 'عالية الفعالية = EPS أكتر؛ منخفضة الفعالية = آثار ذاتية أكتر.',
         blocks: [
           { k: 'pts', i: [
             'بتنسمّى كمان **الجيل الأول** أو التقليدية.',
@@ -421,7 +421,7 @@ window.PD_MED3_NOTES = [
             'بتنصنّف حسب العلامات والأعراض الأولية وحسب نمط تخطيط الدماغ.',
             'مش غريب إنّ مضادات تشنّج زي **carbamazepine · CBZ** و**gabapentin** بتستعمل كمان لحالات تانية.'] }
         ] },
-      { h: 'الآليات: القنوات الأيونية', en: 'Mechanisms: ion channels', sl: [92, 95], idea: 'تلات آليات، وأولها القنوات المعتمدة على الجهد.',
+      { h: 'الآليات: القنوات الأيونية', scene: 'nachan', en: 'Mechanisms: ion channels', sl: [92, 95], idea: 'تلات آليات، وأولها القنوات المعتمدة على الجهد.',
         blocks: [
           { k: 'pts', i: ['في **تلات آليات أساسية** بيُعتقد إنها بتساهم بتأثير مضادات التشنّج، وأولها القنوات الأيونية المعتمدة على الجهد.'] },
           { k: 'vs', th: ['القناة', 'الآلية والأدوية'], rows: [
@@ -440,7 +440,7 @@ window.PD_MED3_NOTES = [
             'الـ **levetiracetam** مضاد صرع حديث للعلاج المساعد بالنوبات الجزئية المعنّدة عند البالغين.',
             'يُعتقد إنه **بيشتغل على تيارات البوتاسيوم من النمط A** كإحدى آلياته — يعني بيقوّيها، مش بيحجبها.'] }
         ] },
-      { h: 'الآليات: GABA', en: 'Mechanisms: GABA', sl: [96, 101], idea: 'أربع طرق: تصنيع، تحلّل، إعادة قبط، ومعقد GABAA.',
+      { h: 'الآليات: GABA', scene: 'gaba', en: 'Mechanisms: GABA', sl: [96, 101], idea: 'أربع طرق: تصنيع، تحلّل، إعادة قبط، ومعقد GABAA.',
         blocks: [
           { k: 'steps', t: 'تصنيع GABA', i: [
             ['حمض L-glutamic، وهو نفسه ناقل مثير', ''],
@@ -768,7 +768,7 @@ window.PD_MED3_NOTES = [
     go: [{ s: 'org2', ch: 'hetero', l: 'الحلقات غير المتجانسة' }, { s: 'org', ch: 'alcohols', l: 'الفينولات والكحولات' }],
     mols: ['amantadine', 'rimantadine', 'idoxuridine', 'cytarabine', 'trifluridine', 'vidarabine', 'adefovir', 'acyclovir', 'valacyclovir', 'ganciclovir', 'zidovudine', 'didanosine', 'zalcitabine', 'stavudine', 'lamivudine', 'nevirapine', 'etravirine', 'delavirdine', 'efavirenz', 'saquinavir', 'indinavir', 'ritonavir', 'amprenavir', 'nelfinavir'],
     secs: [
-      { h: 'مقدمة عن الفيروسات', en: 'Introduction to viruses', sl: [162, 164], idea: 'أصغر الكائنات القادرة على التكاثر الذاتي — بس جوّا خلية حيّة.',
+      { h: 'مقدمة عن الفيروسات', scene: 'virus', en: 'Introduction to viruses', sl: [162, 164], idea: 'أصغر الكائنات القادرة على التكاثر الذاتي — بس جوّا خلية حيّة.',
         blocks: [
           { k: 'key', b: '**الفيروسات لازم تتكاثر جوّا خلايا حيّة.**' },
           { k: 'pts', i: [

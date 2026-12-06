@@ -98,12 +98,12 @@ window.PD_ORG2_NOTES = [
             ['HO⁻', 'كحول'], ['RO⁻', 'إيثر'], ['HS⁻', 'ثيول'], ['acetylide', 'ألكاين'], ['CN⁻', 'nitrile'],
             ['I⁻', 'alkyl iodide'], ['NH₃', 'alkylammonium'], ['H₂O', 'كحول']] }
         ] },
-      { h: 'الاستبدال SN2', en: 'SN2', sl: [39, 42], idea: 'خطوة وحدة: الرابطة بتنكسر وبتتكوّن بنفس الوقت.',
+      { h: 'الاستبدال SN2', scene: 'sn', en: 'SN2', sl: [39, 42], idea: 'خطوة وحدة: الرابطة بتنكسر وبتتكوّن بنفس الوقت.',
         blocks: [
           { k: 'terms', i: [['Rate = k[RX][Nu]', 'درجة تانية: أولى بكل واحد'], ['Bimolecular', 'الاثنين موجودين بحالة الانتقال']] },
           { k: 'pts', i: ['كسر الرابطة وتكوينها **بنفس الوقت**، و**خطوة وحدة**.'] }
         ] },
-      { h: 'الاستبدال SN1', en: 'SN1', sl: [43, 47], idea: 'الرابطة بتنكسر أول، وبعدين الـ Nu بيهاجم الـ carbocation.',
+      { h: 'الاستبدال SN1', scene: 'sn:sn1', en: 'SN1', sl: [43, 47], idea: 'الرابطة بتنكسر أول، وبعدين الـ Nu بيهاجم الـ carbocation.',
         blocks: [
           { k: 'steps', i: [
             ['الرابطة C–Lv بتنكسر كلها، بالخطوة البطيئة', ''],
@@ -158,7 +158,7 @@ window.PD_ORG2_NOTES = [
           { k: 'key', b: 'SN2 = **inversion**، وSN1 = **racemization** غالباً.' },
           { k: 'pts', i: ['مثال: 2-chloro-3-phenylbutane بيعطي 2-methoxy-2-phenylbutane، بـ hydride shift لـ 3° benzylic.'] }
         ] },
-      { h: 'الإزالة β: E1 وE2', en: 'β-Elimination: E1 & E2', sl: [80, 91], idea: 'نزع HX أو H₂O من كربونين جنب بعض بيعطي ألكين.',
+      { h: 'الإزالة β: E1 وE2', scene: 'e1e2:e1', en: 'β-Elimination: E1 & E2', sl: [80, 91], idea: 'نزع HX أو H₂O من كربونين جنب بعض بيعطي ألكين.',
         blocks: [
           { k: 'vs', th: ['', 'E1', 'E2'], rows: [
             ['الخطوات', 'اثنتين، carbocation', 'وحدة'],

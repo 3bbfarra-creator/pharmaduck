@@ -57,7 +57,7 @@ window.PD_MED_NOTES = [
             ['Nalidixic acid · 1962', 'أول كينولون'],
             ['Ciprofloxacin · 1987', 'جيل ثاني']] }
         ] },
-      { h: 'آلية عمل السلفا', en: 'Mechanism of sulfonamides', sl: [40, 46], idea: 'السلفا شبه الـ PABA، فبتنافسه على إنزيم الفولات.',
+      { h: 'آلية عمل السلفا', scene: 'sulfa', en: 'Mechanism of sulfonamides', sl: [40, 46], idea: 'السلفا شبه الـ PABA، فبتنافسه على إنزيم الفولات.',
         blocks: [
           { k: 'steps', i: [['السلفا تركيبها بيشبه PABA', ''], ['بتثبّط تنافسياً', 'dihydropteroate synthetase'], ['ما في tetrahydrofolate', ''], ['ما في DNA', '']] },
           { k: 'key', b: 'السلفا **bacteriostatic**: بتوقف النمو وما بتقتل — عكس البنسلين bactericidal.' },
@@ -131,7 +131,7 @@ window.PD_MED_NOTES = [
             ['السلسلة الجانبية بتشارك بفتح الحلقة', 'self-destruct']] },
           { k: 'key', b: 'السببين 1 و2 ما بنقدر نغيّرهم؛ الحل بالسبب 3: **مجموعة ساحبة للإلكترونات** على السلسلة.' }
         ] },
-      { h: 'Benzylpenicillin والمقاومة للـ β-lactamase', en: 'Penicillin G & β-lactamase resistance', sl: [74, 80], idea: 'درع فراغي بيبعد الـ β-lactamase — بس إذا كبر كتير بيبعد الـ transpeptidase كمان.',
+      { h: 'Benzylpenicillin والمقاومة للـ β-lactamase', scene: 'betalactam', en: 'Penicillin G & β-lactamase resistance', sl: [74, 80], idea: 'درع فراغي بيبعد الـ β-lactamase — بس إذا كبر كتير بيبعد الـ transpeptidase كمان.',
         blocks: [
           { k: 'terms', i: [
             ['Penicillin G', 'Gram+ve، خصوصاً cocci اللي ما بتفرز β-lactamase؛ IV أو IM لأن الحمض بيكسره'],
@@ -168,7 +168,7 @@ window.PD_MED_NOTES = [
     id: 'bli', go: [{ s: 'org', ch: 'alkenes', l: 'E وZ (رابطة Z بالـ enol ether)' }, { s: 'org', ch: 'ethers', l: 'السلفون (sulbactam وtazobactam)' }], t: 'مثبطات β-lactamase', en: 'β-Lactamase inhibitors', sl: [93, 101],
     mols: ['clavulanic-acid', 'sulbactam', 'tazobactam'],
     secs: [
-      { h: 'Clavulanic acid', en: 'Clavulanic acid', sl: [95, 97], idea: 'مضاد ضعيف، بس بيقتل الـ β-lactamase بشكل غير عكسي.',
+      { h: 'Clavulanic acid', scene: 'betalactam:clav', en: 'Clavulanic acid', sl: [95, 97], idea: 'مضاد ضعيف، بس بيقتل الـ β-lactamase بشكل غير عكسي.',
         blocks: [
           { k: 'key', b: 'مثبّط قوي وغير عكسي لمعظم الـ β-lactamases: **suicide substrate**.' },
           { k: 'pts', i: [
@@ -322,7 +322,7 @@ window.PD_MED_NOTES = [
     id: 'synth', go: [{ s: 'org', ch: 'stereo', l: 'racemate وenantiomers (ofloxacin)' }, { s: 'org2', ch: 'carb2', l: 'methenamine وformaldehyde' }, { s: 'org2', ch: 'arom', l: 'nitrofurantoin والحلقات غير المتجانسة' }], t: 'المضادات الصناعية: كينولونات ونيترو', en: 'Quinolones, nitroimidazoles, nitrofurans, methenamine', sl: [183, 227],
     mols: ['nalidixic-acid', 'cinoxacin', 'oxolinic-acid', 'norfloxacin', 'enoxacin', 'ciprofloxacin', 'ofloxacin', 'levofloxacin', 'lomefloxacin', 'sparfloxacin', 'grepafloxacin', 'temafloxacin', 'gatifloxacin', 'gemifloxacin', 'moxifloxacin', 'trovafloxacin', 'metronidazole', 'tinidazole', 'nitrofurazone', 'furazolidone', 'nitrofurantoin', 'methenamine'],
     secs: [
-      { h: 'الكينولونات: الآلية', en: 'Quinolones: mechanism', sl: [185, 192], idea: 'بتثبّت المعقّد بين DNA والـ topoisomerases، فالخيط بيضل مقطوع.',
+      { h: 'الكينولونات: الآلية', scene: 'gyrase', en: 'Quinolones: mechanism', sl: [185, 192], idea: 'بتثبّت المعقّد بين DNA والـ topoisomerases، فالخيط بيضل مقطوع.',
         blocks: [
           { k: 'vs', th: ['البكتيريا', 'الهدف'], rows: [['Gram+ve', 'topoisomerase IV'], ['Gram-ve', 'topoisomerase II · DNA gyrase']] },
           { k: 'pts', i: [
@@ -410,7 +410,7 @@ window.PD_MED_NOTES = [
     id: 'prot', go: [{ s: 'org', ch: 'alcohols', l: 'الـ OH والكيتون (ketal بالماكروليدات)' }, { s: 'org', ch: 'stereo', l: 'الفراغية' }, { s: 'org2', ch: 'carb2', l: 'ketal الـ erythromycin (hemiacetal وacetal)' }, { s: 'org2', ch: 'deriv', l: 'استرات chloramphenicol' }], t: 'مثبطات تصنيع البروتين وvancomycin', en: 'Protein synthesis inhibitors', sl: [238, 293],
     mols: ['streptomycin', 'kanamycin', 'amikacin', 'gentamicin', 'sisomicin', 'netilmicin', 'tobramycin', 'neomycin', 'paromomycin', 'plazomicin', 'tetracycline', 'doxycycline', 'minocycline', 'chlortetracycline', 'oxytetracycline', 'demeclocycline', 'methacycline', 'tigecycline', 'erythromycin', 'clarithromycin', 'azithromycin', 'telithromycin', 'lincomycin', 'clindamycin', 'chloramphenicol', 'vancomycin', 'linezolid', 'radezolid', 'rifampicin'],
     secs: [
-      { h: 'Aminoglycosides', en: 'Aminoglycosides', sl: [240, 252], idea: 'polycations بترتبط بالـ 30S وبتخلّي الريبوسوم يقرأ غلط.',
+      { h: 'Aminoglycosides', scene: 'ribo', en: 'Aminoglycosides', sl: [240, 252], idea: 'polycations بترتبط بالـ 30S وبتخلّي الريبوسوم يقرأ غلط.',
         blocks: [
           { k: 'steps', i: [['بترتبط بـ 16S rRNA بالـ 30S', ''], ['قراءة غلط للشيفرة، والـ translocation بيوقف', ''], ['Bactericidal على Gram-ve الهوائية', '']] },
           { k: 'key', b: '**امتصاصها بالفم أقل من 1%**؛ والأعراض **ototoxicity وnephrotoxicity**.' },
@@ -426,7 +426,7 @@ window.PD_MED_NOTES = [
             ['Netilmicin', '1-N-ethylsisomicin: reductive ethylation'],
             ['Gentamicin', 'قوي على P. aeruginosa، وموضعي للحروق']] }
         ] },
-      { h: 'Tetracyclines', en: 'Tetracyclines', sl: [253, 263], idea: 'أوسع طيف، بس بتمسك المعادن — بالأمعاء وبالعظم والأسنان.',
+      { h: 'Tetracyclines', scene: 'ribo:tet', en: 'Tetracyclines', sl: [253, 263], idea: 'أوسع طيف، بس بتمسك المعادن — بالأمعاء وبالعظم والأسنان.',
         blocks: [
           { k: 'pts', i: ['**Bacteriostatic** و**أوسع طيف** بين المضادات، وكمان على الملاريا؛ بترتبط بالـ **30S** وبتمنع aminoacyl-tRNA.'] },
           { k: 'terms', i: [
@@ -441,7 +441,7 @@ window.PD_MED_NOTES = [
             'بتعبر المشيمة والحليب، وممكن تعمل Candida superinfection.',
             'أقل من 4 حلقات = غير فعّال.'] }
         ] },
-      { h: 'Macrolides وlincosamides', en: 'Macrolides & lincosamides', sl: [264, 277], idea: 'لاكتون كبير مع سكر أميني، بيرتبط بالـ 50S.',
+      { h: 'Macrolides وlincosamides', scene: 'ribo:mac', en: 'Macrolides & lincosamides', sl: [264, 277], idea: 'لاكتون كبير مع سكر أميني، بيرتبط بالـ 50S.',
         blocks: [
           { k: 'pts', i: [
             '**Bacteriostatic**، التركيب: **حلقة لاكتون كبيرة + كيتون + سكر أميني**، قاعدية ضعيفة pKa ~8.',
@@ -454,7 +454,7 @@ window.PD_MED_NOTES = [
           { k: 'key', b: 'الـ erythromycin بالـ **50S** — **ما بينعطى مع chloramphenicol**: نفس المكان.' },
           { k: 'terms', i: [['Clindamycin', '7-chloro-7-deoxylincomycin: زي الماكروليدات؛ ممكن يعمل pseudomembranous colitis وعلاجه vancomycin']] }
         ] },
-      { h: 'Chloramphenicol', en: 'Chloramphenicol', sl: [278, 281], idea: 'فعّال بالـ 50S، بس النيترو بتعطيه سمّية خطيرة.',
+      { h: 'Chloramphenicol', scene: 'ribo:chl', en: 'Chloramphenicol', sl: [278, 281], idea: 'فعّال بالـ 50S، بس النيترو بتعطيه سمّية خطيرة.',
         blocks: [
           { k: 'pts', i: [
             'بيرتبط بالـ **50S**، **bacteriostatic**، وما بينعطى مع الماكروليدات والـ lincosamides.',

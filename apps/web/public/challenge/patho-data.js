@@ -269,7 +269,7 @@ window.PD_PAT_LESSONS = {
   adapt: {
     sum: 'كيف الخلية بتتكيّف مع الضغط (**hypertrophy, hyperplasia, atrophy, metaplasia**)، أسباب الإصابة وآلياتها، والإصابة القابلة للرجوع (**cell swelling** و **fatty change**).',
     sec: [
-      { h: 'تكيّف الخلايا', en: 'Cellular adaptations', img: ['lvh', 'barrett'], idea: 'الخلية تحت الضغط بتكبر، بتتكاثر، بتصغر، أو بتتبدّل بنوع ثاني.',
+      { h: 'تكيّف الخلايا', en: 'Cellular adaptations', scene: 'adapt', img: ['lvh', 'barrett'], idea: 'الخلية تحت الضغط بتكبر، بتتكاثر، بتصغر، أو بتتبدّل بنوع ثاني.',
         blocks: [
           { k: 'vs', th: ['التكيّف', 'شو هو', 'أمثلة'], rows: [
             ['Hypertrophy', 'كِبَر حجم الخلايا', 'فسيولوجي: عضلات الرياضيين · مرضي: LVH من ارتفاع الضغط'],
@@ -316,7 +316,7 @@ window.PD_PAT_LESSONS = {
             ['heterolysis', 'هضمها بإنزيمات الـ leukocytes']] },
           { k: 'key', b: 'الـ necrosis دايماً بيرافقه **التهاب**.' }
         ] },
-      { h: 'أنواع النخر', en: 'Patterns of necrosis', img: ['coag', 'fatnec'], idea: 'ستة أنواع، وكل نوع إله أعضاؤه.',
+      { h: 'أنواع النخر', en: 'Patterns of necrosis', scene: 'death', img: ['coag', 'fatnec'], idea: 'ستة أنواع، وكل نوع إله أعضاؤه.',
         blocks: [
           { k: 'vs', th: ['النوع', 'شكله', 'وين'], rows: [
             ['Coagulative', 'شكل الخلية محفوظ بس بدون نواة', 'احتشاء الأعضاء الصلبة: القلب، الكلية، الطحال'],
@@ -327,7 +327,7 @@ window.PD_PAT_LESSONS = {
             ['Fibrinoid', 'بجدار الأوعية', 'أمراض المناعة (vasculitis) وارتفاع الضغط الخبيث']] },
           { k: 'key', b: 'الـ coagulative بكل الأعضاء الصلبة **إلا الدماغ**.' }
         ] },
-      { h: 'الموت المبرمج', en: 'Apoptosis', idea: 'موت منظّم ونظيف: الخلية بتنكمش وبتنبلع بدون التهاب.',
+      { h: 'الموت المبرمج', en: 'Apoptosis', scene: 'death:apo', idea: 'موت منظّم ونظيف: الخلية بتنكمش وبتنبلع بدون التهاب.',
         blocks: [
           { k: 'steps', i: [
             ['الخلية بتنكمش والكروماتين بيتكثّف', ''],
@@ -365,7 +365,7 @@ window.PD_PAT_LESSONS = {
             ['Tumor', 'انتفاخ، من الـ exudate'], ['Dolor', 'ألم، من bradykinin و PGE2'], ['Functio laesa', 'فقد الوظيفة']] },
           { k: 'flow', t: 'الـ 5 Rs', i: ['Recognition', 'Recruitment', 'Removal', 'Regulation', 'Resolution (repair)'] }
         ] },
-      { h: 'التغيّرات الوعائية', en: 'Vascular events', idea: 'الأوعية بتتوسّع وبتصير نفّاذة، فبيطلع سائل غني بالبروتين.',
+      { h: 'التغيّرات الوعائية', en: 'Vascular events', scene: 'inflam', idea: 'الأوعية بتتوسّع وبتصير نفّاذة، فبيطلع سائل غني بالبروتين.',
         blocks: [
           { k: 'steps', i: [
             ['انقباض قصير بالبداية', 'vasoconstriction'],
@@ -377,7 +377,7 @@ window.PD_PAT_LESSONS = {
           { k: 'vs', th: ['', 'Transudate', 'Exudate'], rows: [['السبب', 'ضغط هيدروستاتيكي ↑ أو أسموزي ↓', 'نفاذية ↑ (التهاب)'], ['البروتين', 'قليل', 'عالي'], ['الثقل النوعي', '< 1.012', '> 1.020'], ['الخلايا', 'قليلة', 'كثيرة']] },
           { k: 'pts', i: ['الـ **lymph flow** بيزيد وبيصرّف السائل والخلايا؛ ممكن يصير **lymphangitis** و **lymphadenitis**.'] }
         ] },
-      { h: 'تجنيد الخلايا البيضا', en: 'Leukocyte recruitment', img: ['appendix'], idea: 'الخلية البيضا بتتدحرج، بتلتصق، بتعبر الجدار، وبتلحق الإشارة.',
+      { h: 'تجنيد الخلايا البيضا', en: 'Leukocyte recruitment', scene: 'leuko', img: ['appendix'], idea: 'الخلية البيضا بتتدحرج، بتلتصق، بتعبر الجدار، وبتلحق الإشارة.',
         blocks: [
           { k: 'steps', i: [
             ['تتدحرج على البطانة', 'Margination & rolling · selectins'],
@@ -388,7 +388,7 @@ window.PD_PAT_LESSONS = {
           { k: 'chips', t: 'جواذب الـ chemotaxis', i: ['C5a', 'IL-8', 'LTB4', 'منتجات البكتيريا'] },
           { k: 'key', b: 'الـ **neutrophils** أول 6–24 ساعة، بعدها الـ **monocytes/macrophages** خلال 24–48 ساعة.' }
         ] },
-      { h: 'البلعمة والقتل', en: 'Phagocytosis & killing', idea: 'تعرّف، بلع، وقتل بالجذور الحرة.',
+      { h: 'البلعمة والقتل', en: 'Phagocytosis & killing', scene: 'leuko:phago', idea: 'تعرّف، بلع، وقتل بالجذور الحرة.',
         blocks: [
           { k: 'steps', t: '3 خطوات', i: [
             ['التعرّف والالتصاق بمساعدة الـ opsonins: IgG و C3b', 'recognition & attachment'],
@@ -547,7 +547,7 @@ window.PD_PAT_LESSONS = {
           { k: 'vs', t: 'حساسية النسيج', th: ['النسيج', 'بيتحمل'], rows: [['الأعصاب', '3–4 دقائق'], ['القلب', '20–30 دقيقة'], ['الـ fibroblasts', 'ساعات']] },
           { k: 'chips', t: 'عوامل ثانية', i: ['نوع التروية', 'سرعة الانسداد', 'مستوى الأكسجين'] }
         ] },
-      { h: 'الصدمة', en: 'Shock', idea: 'نقص تروية بكل الجسم، فبتجوع الخلايا للأكسجين وبتفشل الأعضاء.',
+      { h: 'الصدمة', scene: 'shock', en: 'Shock', idea: 'نقص تروية بكل الجسم، فبتجوع الخلايا للأكسجين وبتفشل الأعضاء.',
         blocks: [
           { k: 'flow', i: ['نقص تروية عام', 'نقص أكسجين الخلايا', 'فشل الأعضاء'] },
           { k: 'pts', i: ['الأعراض: **نبض سريع وضغط واطي**، وجلد بارد (إلا بالبداية بالـ septic).'] },
