@@ -298,22 +298,34 @@
   function drawBody(g, t, organ) {
     P.grad(g, 0, 0, W, H, '#0f3b46', '#0a2128');
     for (let i = 0; i < 40; i += 1) px(g, (i * 47) % W, (i * 31) % H, 1, 1, 'rgba(255,255,255,.08)');
-    const SK = '#f2c6a0', SE = '#9b6b4f';
-    // figure: head, neck, torso, arms, legs (cut at the bottom)
-    P.blob(g, 96, 15, 11, 12, SK, SE, '#fde4cf');
-    px(g, 91, 25, 10, 8, SE); px(g, 92, 25, 8, 8, SK);
-    for (let y = 32; y < H; y += 1) {                                      // torso narrows to the waist then hips
-      const w = y < 40 ? 30 + (y - 32) * 0.5 : y < 92 ? 34 - (y - 40) * 0.08 : 30 + (y - 92) * 0.25;
+    const SK = '#f2c6a0', SE = '#8a5a3c', SD = 'rgba(120,60,30,.16)', SL = 'rgba(255,255,255,.2)';
+    // a symmetric figure: half-width of the trunk at each row (shoulders → chest → waist → hips → two legs)
+    const hw = (y) => (y < 38 ? 20 + (y - 32) * 1.9 : y < 70 ? 31 - (y - 38) * 0.09 : y < 88 ? 28 - (y - 70) * 0.17 : 25 + (y - 88) * 0.32);
+    // arms first (the trunk overlaps their tops): taper from shoulder to wrist, a hand at the end
+    for (const sd of [-1, 1]) {
+      for (let y = 38; y < 106; y += 1) {
+        const cx = 96 + sd * (35 + (y - 38) * 0.11), w = 7 - (y - 38) * 0.035;
+        px(g, Math.round(cx - w) - 1, y, Math.round(w * 2) + 2, 1, SE); px(g, Math.round(cx - w), y, Math.round(w * 2), 1, SK);
+        px(g, Math.round(cx + sd * (w - 2)) - (sd > 0 ? 0 : 1), y, 2, 1, sd > 0 ? SD : SL);
+      }
+      P.blob(g, 96 + sd * 42.5, 108, 5, 6, SK, SE, '#fde4cf');
+      P.blob(g, 96 + sd * 31, 40, 8, 7, SK, SK);                          // round shoulder joint
+    }
+    for (let y = 32; y < H; y += 1) {
+      const w = Math.round(hw(y));
       px(g, 96 - w - 1, y, w * 2 + 2, 1, SE); px(g, 96 - w, y, w * 2, 1, SK);
+      px(g, 96 - w, y, 2, 1, SL); px(g, 96 + w - 5, y, 5, 1, SD);         // lit left edge, shaded right side
     }
-    for (const sd of [-1, 1]) for (let y = 34; y < 112; y += 1) {        // arms hanging down
-      const x = 96 + sd * (38 + (y - 34) * 0.12);
-      px(g, Math.round(x - 6), y, 13, 1, SE); px(g, Math.round(x - 5), y, 11, 1, SK);
-    }
-    px(g, 95, 106, 2, H - 106, SE);                                       // between the legs
+    for (let y = 104; y < H; y += 1) { const gap = Math.min(4, (y - 104) * 0.4); px(g, 96 - gap, y, gap * 2 + 1, 1, '#0d2e36'); px(g, 96 - gap - 1, y, 1, 1, SE); px(g, 96 + gap + 1, y, 1, 1, SE); }   // between the legs
+    // neck and head with hair and ears
+    px(g, 90, 24, 12, 10, SE); px(g, 91, 24, 10, 10, SK); px(g, 97, 24, 4, 10, SD);
+    P.blob(g, 85, 15, 2, 3, SK, SE); P.blob(g, 107, 15, 2, 3, SK, SE);
+    P.blob(g, 96, 14, 11, 12, SK, SE, '#fde4cf');
+    for (let y = 2; y < 9; y += 1) { const w = Math.round(11 * Math.sqrt(Math.max(0, 1 - ((y - 9) * (y - 9)) / 64))); px(g, 96 - w, y, w * 2 + 1, 1, '#4a2c1a'); }
+    px(g, 92, 16, 2, 2, '#3f2a1d'); px(g, 99, 16, 2, 2, '#3f2a1d'); px(g, 94, 21, 4, 1, '#b4705a');   // eyes, mouth
     // organs, faint, as in an anatomy drawing; the target one glows
     const on = (k) => (k === organ ? 1 : 0.32);
-    const LINES = ['vessel', 'blood', 'nerve', 'bone', 'leg', 'thyroid'];   // drawn only when they are the target, to keep the figure clean
+    const LINES = ['vessel', 'blood', 'nerve', 'bone', 'leg', 'thyroid', 'brain'];   // drawn only when they are the target, to keep the figure clean
     const o = (k, f) => { if (LINES.includes(k) && k !== organ) return; g.globalAlpha = on(k); f(); g.globalAlpha = 1; };
     o('brain', () => { P.blob(g, 96, 13, 8, 7, '#f9a8d4', '#9d174d'); for (let i = 0; i < 4; i += 1) px(g, 90 + i * 3, 10 + (i % 2) * 3, 3, 1, '#be185d'); });
     o('thyroid', () => { P.blob(g, 93, 30, 3, 2, '#f87171', '#7f1d1d'); P.blob(g, 99, 30, 3, 2, '#f87171', '#7f1d1d'); });
@@ -325,10 +337,10 @@
     o('pancreas', () => { P.blob(g, 100, 80, 10, 2, '#fde047', '#a16207'); });
     o('kidney', () => { P.blob(g, 79, 85, 4, 6, '#b91c1c', '#450a0a'); P.blob(g, 114, 85, 4, 6, '#b91c1c', '#450a0a'); });
     o('gut', () => { for (let i = 0; i < 4; i += 1) P.blob(g, 86 + (i % 2) * 18, 90 + Math.floor(i / 2) * 7, 8, 3, '#fda4af', '#9f1239'); });
-    o('vessel', () => { for (let y = 40; y < 108; y += 1) px(g, 96 - (38 + (y - 34) * 0.12) - 1, y, 2, 1, '#dc2626'); for (let y = 34; y < 104; y += 1) px(g, 95, y, 1, 1, '#dc2626'); });
-    o('blood', () => { for (let y = 40; y < 108; y += 1) px(g, 96 - (38 + (y - 34) * 0.12) - 1, y, 2, 1, '#dc2626'); });
+    o('vessel', () => { for (let y = 40; y < 108; y += 1) px(g, 96 - (35 + (y - 38) * 0.11) - 1, y, 2, 1, '#dc2626'); for (let y = 34; y < 104; y += 1) px(g, 95, y, 1, 1, '#dc2626'); });
+    o('blood', () => { for (let y = 40; y < 108; y += 1) px(g, 96 - (35 + (y - 38) * 0.11) - 1, y, 2, 1, '#dc2626'); });
     o('nerve', () => { for (let y = 24; y < 106; y += 1) px(g, 96, y, 1, 1, '#fde047'); for (let i = 0; i < 8; i += 1) { px(g, 88, 40 + i * 8, 8, 1, '#fde047'); px(g, 97, 40 + i * 8, 8, 1, '#fde047'); } });
-    o('bone', () => { for (let y = 38; y < 92; y += 1) px(g, 96 - (38 + (y - 34) * 0.12) - 1, y, 3, 1, '#f5f5f4'); });
+    o('bone', () => { for (let y = 38; y < 92; y += 1) px(g, 96 - (35 + (y - 38) * 0.11) - 1, y, 3, 1, '#f5f5f4'); });
     o('leg', () => { for (let y = 108; y < H; y += 1) px(g, 84, y, 2, 1, '#2563eb'); });
     if (organ === 'skin' || organ === 'muscle') { const [x, y] = ORG[organ]; px(g, x - 3, y - 6, 6, 12, organ === 'skin' ? '#fde4cf' : '#ef4444'); }
     const [ox, oy] = ORG[organ] || [96, 60];
