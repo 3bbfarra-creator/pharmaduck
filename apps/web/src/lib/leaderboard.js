@@ -111,6 +111,15 @@ export async function fetchBoard(board, period, offset = 0) {
   return r.json();
 }
 
+/* Site visits for «لوحة الأدمن» (2026-12-06, owner): one hit per browser session, with this device's random id
+   (workers/transfer/src/visits.js). Nothing else is sent. */
+function countVisit() {
+  try { if (sessionStorage.getItem('pd_visit_session')) return; sessionStorage.setItem('pd_visit_session', '1'); } catch { return; }
+  const id = deviceId();
+  if (!id) return;
+  fetch(`${URL_BASE}/v/hit`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }), keepalive: true }).catch(() => {});
+}
+
 /* App start: send what this device has (once a few seconds after load, then when the app goes to the background).
    The character label needs the Mega Duck data, which is loaded only then (it is not in the first download). */
 export function startLeaderboardSync() {
@@ -124,6 +133,7 @@ export function startLeaderboardSync() {
       .catch(() => submitScores(undefined, force));
   };
   setTimeout(send, 6000);
+  setTimeout(countVisit, 2500);
   document.addEventListener('visibilitychange', () => { if (document.hidden) send(); });
   window.addEventListener('pd:lb-send', () => send());   // a game just saved new progress
   window.addEventListener('pd:lb-name', () => send(true));   // signed in, or a new account picture: show it now

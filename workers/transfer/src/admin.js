@@ -2,7 +2,8 @@
 // session. Only accounts whose CONFIRMED email is in ADMIN_EMAILS (wrangler.toml [vars], comma-separated) get in; for anybody else
 // every route answers 404, the same as a route that doesn't exist.
 //   POST /admin/me     {token}                         → {ok, name}
-//   POST /admin/stats  {token}                         → {accounts, accountsWeek, players, playersWeek, subs, codesUsed, codes, asks}
+//   POST /admin/stats  {token}                         → {accounts, accountsWeek, players, playersWeek, subs, codesUsed, codes, asks,
+//                                                         visitsToday, visitorsToday, visitsWeek, visitorsWeek, days}
 //   POST /admin/asks   {token, all?}                   → {items: [{id, q, step, part, type, at, done}]}
 //   POST /admin/ask-done {token, id, done}             → {ok}
 //   POST /admin/push   {token, title, body, url, after?, id?} → same as /push/send (40 at a time; call again with `next`)
@@ -14,6 +15,7 @@
 import { accountOf, removePhoto } from './account.js';
 import { sendBatch } from './push.js';
 import { ensureTw } from './leaderboard.js';
+import { visitStats } from './visits.js';
 
 const DAY = 864e5;
 const NONE = [404, { error: 'route' }];
@@ -56,7 +58,8 @@ export async function admin(path, body, env, now) {
       count(env, 'SELECT COUNT(*) AS n FROM secret_codes'),
       count(env, 'SELECT COUNT(*) AS n FROM rg_ask WHERE done = 0'),
     ]);
-    return [200, { accounts, accountsWeek, players, playersWeek, subs, codesUsed, codes, asks }];
+    const visits = await visitStats(env, now).catch(() => ({}));
+    return [200, { accounts, accountsWeek, players, playersWeek, subs, codesUsed, codes, asks, ...visits }];
   }
 
   if (path === '/admin/asks') {
@@ -82,13 +85,15 @@ export async function admin(path, body, env, now) {
     await ensureTw(env);
     const q = String(body.q || '').trim().slice(0, 40);
     // (2026-12-06, owner) every student's progress, «إخفاء تقدمي» or not: hidden only keeps them off the public board
-    const PCOLS = `l.id, COALESCE(n.name, l.name) AS name, l.md_score, l.md_stage, l.ph_texts, l.ph_ach, l.ph_rare, l.rush_day, l.rush_w, l.rush_best, l.rush_notes, l.rush_name, l.updated, l.hidden, l.banned,
+    const PCOLS = `l.id, COALESCE(n.name, l.name) AS name, l.md_score, l.md_stage, l.ph_texts, l.ph_ach, l.ph_rare, l.rush_day, l.rush_w, l.rush_best, l.rush_notes, l.rush_name, l.md_at, l.ph_at, l.rush_at, l.updated, l.hidden, l.banned,
         n.account IS NOT NULL AS acct`;
-    const player = (r) => ({ id: r.id, name: r.name, md: r.md_score, stage: r.md_stage, texts: r.ph_texts, ach: r.ph_ach, rare: r.ph_rare, rush: r.rush_day || r.rush_w ? { day: r.rush_day, w: r.rush_w, best: r.rush_best, notes: r.rush_notes, name: r.rush_name || '' } : null, updated: r.updated, hidden: !!r.hidden, banned: !!r.banned, acct: !!r.acct });
+    const player = (r) => ({ id: r.id, name: r.name, md: r.md_score, stage: r.md_stage, texts: r.ph_texts, ach: r.ph_ach, rare: r.ph_rare, rush: r.rush_day || r.rush_w ? { day: r.rush_day, w: r.rush_w, best: r.rush_best, notes: r.rush_notes, name: r.rush_name || '', at: r.rush_at } : null,
+      mdAt: r.md_at, phAt: r.ph_at, updated: r.updated, hidden: !!r.hidden, banned: !!r.banned, acct: !!r.acct });
     if (q.length < 1) {
       const offset = Math.max(0, Math.min(100000, Number(body.offset) || 0));
       const pl = await env.DB.prepare(`SELECT ${PCOLS} FROM lb_players l LEFT JOIN lb_names n ON n.id = l.id
-        WHERE l.md_score > 0 OR l.ph_texts > 0 OR l.ph_ach > 0 OR l.rush_w > 0 OR l.rush_day > 1 ORDER BY l.updated DESC, l.id LIMIT 30 OFFSET ?`).bind(offset).all();
+        WHERE l.md_score > 0 OR l.ph_texts > 0 OR l.ph_ach > 0 OR l.rush_w > 0 OR l.rush_day > 1
+        ORDER BY MAX(l.md_at, l.ph_at, l.rush_at) DESC, l.updated DESC, l.id LIMIT 30 OFFSET ?`).bind(offset).all();
       const total = await count(env, 'SELECT COUNT(*) AS n FROM lb_players WHERE md_score > 0 OR ph_texts > 0 OR ph_ach > 0 OR rush_w > 0 OR rush_day > 1');
       return [200, { accounts: [], players: (pl.results || []).map(player), total, offset }];
     }
