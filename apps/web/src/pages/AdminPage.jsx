@@ -4,6 +4,7 @@ import { Navigate } from 'react-router-dom';
 import { BarChart3, MessageCircleQuestion, Bell, Users, Search } from 'lucide-react';
 import { useAccount, adminPost } from '@/lib/account.js';
 import { photoUrl } from '@/lib/leaderboard.js';
+import { getStageName } from '@/pages/game/data/gameData.js';
 
 /* «لوحة الأدمن» (2026-12-05, owner's request; layout he approved): the site numbers, the graduation helper's questions,
    sending a notification and managing students, in four tabs. Only the owner's «حسابي» session gets answers from the
@@ -202,6 +203,17 @@ function Students() {
   const [q, setQ] = useState('');
   const [res, setRes] = useState(null);
   const [codes, setCodes] = useState(null);
+  // (2026-12-06, owner) with no search: every student, latest first, with their progress, hidden or not
+  const [list, setList] = useState(null);   // {players, total} | {failed}
+  const [more, setMore] = useState(false);
+  const loadList = async (offset) => {
+    setMore(true);
+    try {
+      const r = await adminPost('find', { q: '', offset });
+      setList((l) => ({ total: r.total, players: offset && l && l.players ? [...l.players, ...r.players] : r.players }));
+    } catch { if (!offset) setList({ failed: true }); } finally { setMore(false); }
+  };
+  useEffect(() => { loadList(0); }, []);
   const [busy, run] = useCall();
   useEffect(() => { adminPost('codes', {}).then((r) => setCodes(r.items || [])).catch(() => setCodes([])); }, []);
   useEffect(() => {
@@ -215,8 +227,25 @@ function Students() {
     try { await run('p' + a.id, 'photo-off', { account: a.id }); setRes((r) => ({ ...r, accounts: r.accounts.map((x) => (x.id === a.id ? { ...x, photo: false, avatar: '' } : x)) })); } catch { /* stays */ }
   };
   const ban = async (p) => {
-    try { await run('b' + p.id, 'lb-ban', { id: p.id, on: !p.banned }); setRes((r) => ({ ...r, players: r.players.map((x) => (x.id === p.id ? { ...x, banned: !p.banned } : x)) })); } catch { /* stays */ }
+    try {
+      await run('b' + p.id, 'lb-ban', { id: p.id, on: !p.banned });
+      const flip = (r) => (r && r.players ? { ...r, players: r.players.map((x) => (x.id === p.id ? { ...x, banned: !p.banned } : x)) } : r);
+      setRes(flip); setList(flip);
+    } catch { /* stays */ }
   };
+  const playerCard = (p) => (
+    <div key={p.id} className="adm-card" style={{ opacity: p.banned ? 0.65 : 1 }}>
+      <div className="adm-row">
+        <div className="adm-name" dir="auto">{p.name || 'بلا اسم'}{p.acct ? ' ✓' : ''}</div>
+        {p.hidden && <span className="adm-tag">مخفي بإيده</span>}
+        {p.banned && <span className="adm-tag">مخفي منك</span>}
+        <button type="button" className={`adm-btn${p.banned ? '' : ' red'}`} disabled={busy === 'b' + p.id} onClick={() => ban(p)}>{p.banned ? 'رجّعه' : 'أخفيه'}</button>
+      </div>
+      <div className="adm-meta">🦆 Mega Duck: {fmt(p.md)} نقطة{p.stage > 0 ? ` · ${getStageName(p.stage)}` : ''}</div>
+      <div className="adm-meta">💊 أن تكون صيدلياً: {fmt(p.texts)} نص · {fmt(p.ach)} إنجاز</div>
+      <div className="adm-meta">آخر مرة لعب {ago(p.updated)}</div>
+    </div>
+  );
   const av = (a) => (photoUrl(a.avatar) ? <img src={photoUrl(a.avatar)} alt="" /> : <span data-fe-keep="">{a.avatar || a.name.slice(0, 1)}</span>);
   return (
     <>
@@ -239,18 +268,9 @@ function Students() {
         </div>
       ))}
       {res && !res.failed && res.players.length > 0 && <div className="adm-h">لاعبين المتصدرين</div>}
-      {res && !res.failed && res.players.map((p) => (
-        <div key={p.id} className="adm-card" style={{ opacity: p.banned ? 0.65 : 1 }}>
-          <div className="adm-row">
-            <div className="adm-name" dir="auto">{p.name || 'بلا اسم'}{p.acct ? ' ✓' : ''}</div>
-            {p.hidden && !p.banned && <span className="adm-tag">مخفي بإيده</span>}
-            <button type="button" className={`adm-btn${p.banned ? '' : ' red'}`} disabled={busy === 'b' + p.id} onClick={() => ban(p)}>{p.banned ? 'رجّعه' : 'أخفيه'}</button>
-          </div>
-          <div className="adm-meta">🦆 {fmt(p.md)} نقطة · 💊 {fmt(p.texts)} نص · آخر مرة {ago(p.updated)}</div>
-        </div>
-      ))}
+      {res && !res.failed && res.players.map(playerCard)}
 
-      <div className="adm-h" style={{ marginTop: 14 }}>الأكواد السرية</div>
+      <div className="adm-h" style={{ marginTop: 6 }}>الأكواد السرية</div>
       {!codes && <div className="adm-empty">جاري التحميل…</div>}
       {codes && !codes.length && <div className="adm-empty">ما في أكواد.</div>}
       {codes && codes.map((c) => (
@@ -262,6 +282,20 @@ function Students() {
           <div className="adm-meta">{c.used_at ? `استخدمه ${c.used_name || 'واحد بلا اسم'} · ${ago(c.used_at)}` : 'لسا ما حدا استخدمه'}</div>
         </div>
       ))}
+
+      {!q.trim() && (
+        <>
+          <div className="adm-h" style={{ marginTop: 14 }}>كل الطلاب{list && list.total != null ? ` (${fmt(list.total)})` : ''} · الأحدث أول</div>
+          {!list && <div className="adm-empty">جاري التحميل…</div>}
+          {list && list.failed && <div className="adm-empty">ما زبط التحميل، جرّب كمان شوي.</div>}
+          {list && list.players && !list.players.length && <div className="adm-empty">لسا ما حدا لعب.</div>}
+          {list && list.players && list.players.map(playerCard)}
+          {list && list.players && list.total > list.players.length && (
+            <button type="button" className="adm-btn" disabled={more} onClick={() => loadList(list.players.length)}>{more ? 'لحظة…' : 'اعرض 30 كمان'}</button>
+          )}
+        </>
+      )}
+
     </>
   );
 }
