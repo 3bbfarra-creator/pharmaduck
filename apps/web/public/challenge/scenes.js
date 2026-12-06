@@ -233,6 +233,7 @@
     s.cam = { x, y, z: 1 + 0.55 * k };
   }
   /* a small painter for the scene files: everything is whole pixels on the small canvas */
+  const TEX = new Map();
   const P = {
     px,
     rect: (g, x, y, w, h, c) => px(g, x, y, Math.round(w), Math.round(h), c),
@@ -244,7 +245,29 @@
     },
     ring: (g, cx, cy, r, c) => { for (let a = 0; a < 360; a += 4) { const t = a * Math.PI / 180; px(g, cx + Math.cos(t) * r, cy + Math.sin(t) * r, 1, 1, c); } },
     line: (g, x0, y0, x1, y1, c, w = 1) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1); for (let i = 0; i <= n; i += 1) px(g, x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, w, w, c); },
-    stripes: (g, y0, y1, a, b, step = 8) => { for (let y = y0; y < y1; y += 1) px(g, 0, y, 999, 1, (y % step) < step / 2 ? a : b); },
+    // a background band (2026-12-06): instead of flat stripes, a soft gradient with grain and faint floating specks, like a
+    // painted tissue/fluid backdrop. Built once per (band, colours) and reused every frame.
+    stripes: (g, y0, y1, a, b, step = 8) => {
+      const hex = /^#[0-9a-f]{6}$/i;
+      if (!hex.test(a) || !hex.test(b)) { for (let y = y0; y < y1; y += 1) px(g, 0, y, 999, 1, (y % step) < step / 2 ? a : b); return; }
+      const w = g.canvas.width, h = Math.max(1, Math.round(y1 - y0)), key = `${w}|${h}|${a}|${b}`;
+      let tx = TEX.get(key);
+      if (!tx) {
+        tx = document.createElement('canvas'); tx.width = w; tx.height = h; const c = tx.getContext('2d');
+        const mid = P.mix(a, b, 0.5);
+        for (let y = 0; y < h; y += 1) { c.fillStyle = mid; c.fillRect(0, y, w, 1); c.fillStyle = `rgba(${y / h < 0.5 ? '255,255,255' : '0,0,0'},${Math.abs(y / h - 0.5) * 0.14})`; c.fillRect(0, y, w, 1); }
+        let r = (w * 31 + h * 17) % 9973;
+        const rnd = () => { r = (r * 16807) % 2147483647; return (r % 10000) / 10000; };
+        for (let i = 0; i < (w * h) / 14; i += 1) { c.fillStyle = rnd() < 0.5 ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.09)'; c.fillRect(Math.floor(rnd() * w), Math.floor(rnd() * h), 1, 1); }
+        for (let i = 0; i < (w * h) / 900; i += 1) {   // soft round specks drifting in the medium
+          const x = rnd() * w, y = rnd() * h, rr = 2 + rnd() * 5, gr = c.createRadialGradient(x, y, 0, x, y, rr);
+          gr.addColorStop(0, 'rgba(255,255,255,.08)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = gr; c.fillRect(x - rr, y - rr, rr * 2, rr * 2);
+        }
+        if (TEX.size > 60) TEX.clear();
+        TEX.set(key, tx);
+      }
+      g.drawImage(tx, 0, Math.round(y0));
+    },
     specks: (g, t, n, y0, y1, c, w) => { for (let i = 0; i < n; i += 1) px(g, (i * 53 + t * (3 + (i % 3))) % (w || W), y0 + ((i * 29) % Math.max(1, y1 - y0)), 1, 1, c); },
     lerp: (a, b, k) => a + (b - a) * Math.max(0, Math.min(1, k)),
     ease: (k) => { k = Math.max(0, Math.min(1, k)); return k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; },
@@ -284,6 +307,60 @@
       g.globalCompositeOperation = op; },
     // four corner brackets around a box (a focus frame)
     brackets: (g, x, y, w, h, c, l) => { l = l || 4; [[x, y, 1, 1], [x + w, y, -1, 1], [x, y + h, 1, -1], [x + w, y + h, -1, -1]].forEach(([X, Y, dx, dy]) => { px(g, Math.min(X, X + dx * l), Y, l, 1, c); px(g, X, Math.min(Y, Y + dy * l), 1, l, c); }); },
+    /* sprite kit (2026-12-06) — the pieces most scenes are made of, drawn with edges, light and texture */
+    // a red blood cell: a disc with a pale dimple
+    rbc: (g, x, y, r = 3) => { P.blob(g, x, y, r, Math.max(2, r - 1), '#ef4444', '#7f1d1d', '#fca5a5'); px(g, Math.round(x) - 1, Math.round(y), 2, 1, '#b91c1c'); },
+    // a vessel running left→right between y0 and y1: wall, endothelium, a lumen gradient and red cells flowing at speed v
+    vessel: (g, y0, y1, t, o = {}) => {
+      const w = o.w || 999, x0 = o.x0 || 0, v = o.v == null ? 26 : o.v, n = o.n || 9, lum = o.lumen || ['#9f1239', '#7f1d1d'];
+      px(g, x0, y0, w, 3, o.wall || '#fda4af'); px(g, x0, y1 - 3, w, 3, o.wall || '#fda4af');
+      px(g, x0, y0 + 3, w, 1, '#be185d'); px(g, x0, y1 - 4, w, 1, '#be185d');
+      P.grad(g, x0, y0 + 4, Math.min(w, 999), y1 - 4, lum[0], lum[1]);
+      for (let x = x0; x < x0 + Math.min(w, 400); x += 10) px(g, x, y0 + 1, 4, 1, 'rgba(255,255,255,.35)');
+      const span = Math.min(w, g.canvas.width) + 20;
+      for (let i = 0; i < n; i += 1) P.rbc(g, x0 - 10 + ((i * 23 + t * v) % span), y0 + 6 + ((i * 7) % Math.max(1, y1 - y0 - 12)), 3);
+    },
+    // a phospholipid bilayer across the width at row y (two leaflets of heads, tails between)
+    membrane: (g, y, x0 = 0, x1 = 999, o = {}) => {
+      const head = o.head || '#f2c6a0', edge = o.edge || '#9a6b4f', tail = o.tail || '#e9c46a', gap = o.gap || 10;
+      x1 = Math.min(x1, g.canvas.width + 4);
+      for (let x = x0; x < x1; x += 4) {
+        px(g, x + 1, y + 2, 1, gap / 2 - 1, tail); px(g, x + 2, y + 2, 1, gap / 2 - 1, tail);
+        px(g, x + 1, y + gap / 2 + 1, 1, gap / 2 - 1, tail); px(g, x + 2, y + gap / 2 + 1, 1, gap / 2 - 1, tail);
+        P.blob(g, x + 2, y + 1, 2, 2, head, edge); P.blob(g, x + 2, y + gap + 1, 2, 2, head, edge);
+      }
+    },
+    // a rod bacterium (ang in radians), with a flagellum that wiggles with t
+    bacterium: (g, x, y, t, o = {}) => {
+      const L = o.len || 10, R = o.r || 2.5, a = o.ang || 0, c = o.c || '#84cc16', e = o.edge || '#365314';
+      const dx = Math.cos(a), dy = Math.sin(a);
+      for (const [rr, col] of [[R + 1, e], [R, c]]) for (let k = -L / 2; k <= L / 2; k += 1) P.disc(g, Math.round(x + dx * k), Math.round(y + dy * k), Math.round(rr), col);
+      px(g, Math.round(x - dx * L * 0.25 - dy), Math.round(y - dy * L * 0.25 - 1), Math.max(1, Math.round(L * 0.4)), 1, 'rgba(255,255,255,.4)');
+      if (o.flag !== false) for (let k = 0; k < 7; k += 1) { const fx = x - dx * (L / 2 + 2 + k), fy = y - dy * (L / 2 + 2 + k) + Math.sin(t * 9 + k) * 1.5; px(g, fx, fy, 1, 1, e); }
+    },
+    // a white cell: pale body, granules and a lobed purple nucleus
+    wbc: (g, x, y, r = 6, o = {}) => {
+      P.blob(g, x, y, r, r, o.c || '#e0f2fe', o.edge || '#64748b', '#ffffff');
+      for (let i = 0; i < 6; i += 1) px(g, Math.round(x + Math.cos(i * 1.1) * r * 0.6), Math.round(y + Math.sin(i * 1.1) * r * 0.6), 1, 1, '#c4b5fd');
+      const n = o.lobes || 3; for (let i = 0; i < n; i += 1) P.blob(g, x - r * 0.3 + i * r * 0.3, y + (i % 2 ? 1 : -1), Math.max(1, Math.round(r * 0.22)), Math.max(1, Math.round(r * 0.22)), o.nuc || '#7c3aed', '#4c1d95');
+    },
+    // a generic round cell with nucleus and a few organelles
+    body: (g, x, y, r, fill, edge, nuc) => {
+      P.blob(g, x, y, r, r, fill, edge);
+      for (let i = 0; i < 5; i += 1) px(g, Math.round(x + Math.cos(i * 1.7 + 0.4) * r * 0.62), Math.round(y + Math.sin(i * 1.7 + 0.4) * r * 0.62), 2, 1, 'rgba(0,0,0,.18)');
+      if (nuc) P.blob(g, x - r * 0.12, y - r * 0.05, Math.max(2, Math.round(r * 0.36)), Math.max(2, Math.round(r * 0.32)), nuc, 'rgba(0,0,0,.45)');
+    },
+    // a small molecule: an outlined ball with a highlight (and an optional bonded partner)
+    mol: (g, x, y, c, o = {}) => { const r = o.r || 2; P.blob(g, x, y, r, r, c, o.edge || 'rgba(0,0,0,.55)', 'rgba(255,255,255,.7)'); if (o.pair) { px(g, x + r, y, 2, 1, o.edge || '#000'); P.blob(g, x + r * 2 + 1, y, r, r, o.pair, o.edge || 'rgba(0,0,0,.55)', 'rgba(255,255,255,.7)'); } },
+    // a packed layer of cells (epithelium / tissue) inside a box, rows offset like bricks
+    tissue: (g, x0, y0, w, h, o = {}) => {
+      const cw = o.cw || 14, ch = o.ch || 10, fill = o.fill || '#f9c6d3', edge = o.edge || '#9d4b6a', nuc = o.nuc || '#a855f7';
+      px(g, x0, y0, w, h, edge);
+      for (let r = 0, y = y0; y < y0 + h - 2; r += 1, y += ch + 1) for (let x = x0 - (r % 2 ? cw / 2 : 0); x < x0 + w; x += cw + 1) {
+        const cx = Math.max(x0, x), cwid = Math.min(x + cw, x0 + w) - cx, chh = Math.min(ch, y0 + h - y);
+        if (cwid > 3 && chh > 3) P.cell(g, cx, y, cwid, chh, P.mix(fill, '#ffffff', ((x * 7 + r * 13) % 5) / 40), edge, cwid > 7 && chh > 6 ? nuc : null);
+      }
+    },
     // white flash over everything (k 0..1)
     flash: (g, k, w, h) => { if (k > 0) px(g, 0, 0, w || 999, h || 999, `rgba(255,255,255,${Math.min(1, k)})`); },
   };
