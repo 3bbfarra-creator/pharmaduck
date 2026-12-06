@@ -1,5 +1,5 @@
 // «لوحة الأدمن» (2026-12-05, owner's request): the owner's own page on the site (/admin), opened with his «حسابي»
-// session. Only accounts whose CONFIRMED email is in the ADMIN_EMAILS secret (comma-separated) get in; for anybody else
+// session. Only accounts whose CONFIRMED email is in ADMIN_EMAILS (wrangler.toml [vars], comma-separated) get in; for anybody else
 // every route answers 404, the same as a route that doesn't exist.
 //   POST /admin/me     {token}                         → {ok, name}
 //   POST /admin/stats  {token}                         → {accounts, accountsWeek, players, playersWeek, subs, codesUsed, codes, asks}
