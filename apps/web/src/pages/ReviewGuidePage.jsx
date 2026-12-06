@@ -177,7 +177,7 @@ export default function ReviewGuidePage() {
             {S.opt && S.opt(T) && <div className="rg-dim">هالخطوة اختيارية لنوع مراجعتكم.</div>}
             {skipped
               ? <div className="rg-skip on"><span>✓ معلّمة إنها مخلّصة</span><button type="button" onClick={unskip}>رجّعها</button></div>
-              : !S.filled(st) && <button type="button" className="rg-skip" onClick={skipStep}>خلصت هالخطوة؟ انتقل للي بعدها <ArrowLeft size={16} aria-hidden="true" /></button>}
+              : !S.filled(st) && <button type="button" className="rg-skip" onClick={skipStep}>عاملها من قبل؟ تخطّاها <ArrowLeft size={16} aria-hidden="true" /></button>}
             {needType
               ? <div className="rg-need">لسا ما اخترت نوع المراجعة — كل الخطوات الجاية بتعتمد عليه. <button type="button" className="rg-go" onClick={() => open(0, 1)}>اختار النوع</button></div>
               : <PartCtx.Provider value={ctx}><S.C key={S.id} st={st} set={set} go={open} /></PartCtx.Provider>}
