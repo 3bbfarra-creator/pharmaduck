@@ -322,7 +322,7 @@ window.PD_MED_NOTES = [
     id: 'synth', go: [{ s: 'org', ch: 'stereo', l: 'racemate وenantiomers (ofloxacin)' }, { s: 'org2', ch: 'carb2', l: 'methenamine وformaldehyde' }, { s: 'org2', ch: 'arom', l: 'nitrofurantoin والحلقات غير المتجانسة' }], t: 'المضادات الصناعية: كينولونات ونيترو', en: 'Quinolones, nitroimidazoles, nitrofurans, methenamine', sl: [183, 227],
     mols: ['nalidixic-acid', 'cinoxacin', 'oxolinic-acid', 'norfloxacin', 'enoxacin', 'ciprofloxacin', 'ofloxacin', 'levofloxacin', 'lomefloxacin', 'sparfloxacin', 'grepafloxacin', 'temafloxacin', 'gatifloxacin', 'gemifloxacin', 'moxifloxacin', 'trovafloxacin', 'metronidazole', 'tinidazole', 'nitrofurazone', 'furazolidone', 'nitrofurantoin', 'methenamine'],
     secs: [
-      { h: 'الكينولونات: الآلية', en: 'Quinolones: mechanism', sl: [185, 192], idea: 'بتثبّت المعقّد بين DNA والـ topoisomerases، فالخيط بيضل مقطوع.',
+      { h: 'الكينولونات: الآلية', scene: 'gyrase', en: 'Quinolones: mechanism', sl: [185, 192], idea: 'بتثبّت المعقّد بين DNA والـ topoisomerases، فالخيط بيضل مقطوع.',
         blocks: [
           { k: 'vs', th: ['البكتيريا', 'الهدف'], rows: [['Gram+ve', 'topoisomerase IV'], ['Gram-ve', 'topoisomerase II · DNA gyrase']] },
           { k: 'pts', i: [
@@ -410,7 +410,7 @@ window.PD_MED_NOTES = [
     id: 'prot', go: [{ s: 'org', ch: 'alcohols', l: 'الـ OH والكيتون (ketal بالماكروليدات)' }, { s: 'org', ch: 'stereo', l: 'الفراغية' }, { s: 'org2', ch: 'carb2', l: 'ketal الـ erythromycin (hemiacetal وacetal)' }, { s: 'org2', ch: 'deriv', l: 'استرات chloramphenicol' }], t: 'مثبطات تصنيع البروتين وvancomycin', en: 'Protein synthesis inhibitors', sl: [238, 293],
     mols: ['streptomycin', 'kanamycin', 'amikacin', 'gentamicin', 'sisomicin', 'netilmicin', 'tobramycin', 'neomycin', 'paromomycin', 'plazomicin', 'tetracycline', 'doxycycline', 'minocycline', 'chlortetracycline', 'oxytetracycline', 'demeclocycline', 'methacycline', 'tigecycline', 'erythromycin', 'clarithromycin', 'azithromycin', 'telithromycin', 'lincomycin', 'clindamycin', 'chloramphenicol', 'vancomycin', 'linezolid', 'radezolid', 'rifampicin'],
     secs: [
-      { h: 'Aminoglycosides', en: 'Aminoglycosides', sl: [240, 252], idea: 'polycations بترتبط بالـ 30S وبتخلّي الريبوسوم يقرأ غلط.',
+      { h: 'Aminoglycosides', scene: 'ribo', en: 'Aminoglycosides', sl: [240, 252], idea: 'polycations بترتبط بالـ 30S وبتخلّي الريبوسوم يقرأ غلط.',
         blocks: [
           { k: 'steps', i: [['بترتبط بـ 16S rRNA بالـ 30S', ''], ['قراءة غلط للشيفرة، والـ translocation بيوقف', ''], ['Bactericidal على Gram-ve الهوائية', '']] },
           { k: 'key', b: '**امتصاصها بالفم أقل من 1%**؛ والأعراض **ototoxicity وnephrotoxicity**.' },
@@ -426,7 +426,7 @@ window.PD_MED_NOTES = [
             ['Netilmicin', '1-N-ethylsisomicin: reductive ethylation'],
             ['Gentamicin', 'قوي على P. aeruginosa، وموضعي للحروق']] }
         ] },
-      { h: 'Tetracyclines', en: 'Tetracyclines', sl: [253, 263], idea: 'أوسع طيف، بس بتمسك المعادن — بالأمعاء وبالعظم والأسنان.',
+      { h: 'Tetracyclines', scene: 'ribo:tet', en: 'Tetracyclines', sl: [253, 263], idea: 'أوسع طيف، بس بتمسك المعادن — بالأمعاء وبالعظم والأسنان.',
         blocks: [
           { k: 'pts', i: ['**Bacteriostatic** و**أوسع طيف** بين المضادات، وكمان على الملاريا؛ بترتبط بالـ **30S** وبتمنع aminoacyl-tRNA.'] },
           { k: 'terms', i: [
@@ -441,7 +441,7 @@ window.PD_MED_NOTES = [
             'بتعبر المشيمة والحليب، وممكن تعمل Candida superinfection.',
             'أقل من 4 حلقات = غير فعّال.'] }
         ] },
-      { h: 'Macrolides وlincosamides', en: 'Macrolides & lincosamides', sl: [264, 277], idea: 'لاكتون كبير مع سكر أميني، بيرتبط بالـ 50S.',
+      { h: 'Macrolides وlincosamides', scene: 'ribo:mac', en: 'Macrolides & lincosamides', sl: [264, 277], idea: 'لاكتون كبير مع سكر أميني، بيرتبط بالـ 50S.',
         blocks: [
           { k: 'pts', i: [
             '**Bacteriostatic**، التركيب: **حلقة لاكتون كبيرة + كيتون + سكر أميني**، قاعدية ضعيفة pKa ~8.',
@@ -454,7 +454,7 @@ window.PD_MED_NOTES = [
           { k: 'key', b: 'الـ erythromycin بالـ **50S** — **ما بينعطى مع chloramphenicol**: نفس المكان.' },
           { k: 'terms', i: [['Clindamycin', '7-chloro-7-deoxylincomycin: زي الماكروليدات؛ ممكن يعمل pseudomembranous colitis وعلاجه vancomycin']] }
         ] },
-      { h: 'Chloramphenicol', en: 'Chloramphenicol', sl: [278, 281], idea: 'فعّال بالـ 50S، بس النيترو بتعطيه سمّية خطيرة.',
+      { h: 'Chloramphenicol', scene: 'ribo:chl', en: 'Chloramphenicol', sl: [278, 281], idea: 'فعّال بالـ 50S، بس النيترو بتعطيه سمّية خطيرة.',
         blocks: [
           { k: 'pts', i: [
             'بيرتبط بالـ **50S**، **bacteriostatic**، وما بينعطى مع الماكروليدات والـ lincosamides.',
