@@ -483,7 +483,7 @@
     <div class="pdph-wrap">
       <section class="pdph-hero">
         <div><h2>ليش المرض بيعمل هاد العرض بالذات؟</h2>
-        <p>${CH[c].length} محاضرات من شرائح د. عدلي سكيك. ابدأ بـ «الشرح»، وبعدين «الأسئلة»: لكل محاضرة 4 مراحل — الأساسيات ← الآليات ← الحالات ← الزعيم — وامتحان تجريبي من ${EXAM_N} سؤال. وبـ «طبّق معلوماتك» سبع ألعاب بتختبر سلسلة السبب والنتيجة.</p></div>
+        <p>${CH[c].length} محاضرات بشرح وأسئلة بـ 4 مراحل لحد الزعيم، ومعهم امتحان تجريبي وسبع ألعاب.</p></div>
         <div class="pdph-rank"><span class="ic" aria-hidden="true">${r[2]}</span><div><b>${r[1]}</b>
           <small>${nx ? `${nx[0] - stats.xp} XP للرتبة التالية: ${nx[1]}` : 'وصلت لأعلى رتبة!'}</small>
           <div class="pdph-xpbar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div></div></div>
