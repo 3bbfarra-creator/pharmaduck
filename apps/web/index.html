@@ -19,17 +19,34 @@
         var w = Math.min(screen.width, screen.height);
         if (matchMedia('(orientation: landscape)').matches) w = Math.max(screen.width, screen.height);
         var small = Math.min(screen.width, screen.height) < 520;
-        m.setAttribute('content', small && pct < 100 ? 'width=' + Math.round(w * 100 / pct) + ', viewport-fit=cover' : 'width=device-width, initial-scale=1.0, viewport-fit=cover');
+        var lw = Math.round(w * 100 / pct);
+        base = small && pct < 100 ? 'width=' + lw + ', viewport-fit=cover' : 'width=device-width, initial-scale=1.0, viewport-fit=cover';
+        fitScale = small && pct < 100 ? Math.floor(w / lw * 10000) / 10000 : 1;
+        m.setAttribute('content', locked ? base + lockTail() : base);
         // text you type must show at 16px or more on the real screen, or Chrome zooms into the box when it is tapped and
         // the page stays zoomed (owner's report 2026-12-06: searching on the phone left the page cut off). --pd-in is that size.
         scale = small && pct < 100 ? pct / 100 : 1;
         document.documentElement.style.setProperty('--pd-in', (Math.ceil(16 / scale * 10) / 10) + 'px');
       };
+      var base = '', fitScale = 1, locked = false, unlockT = 0;
+      var lockTail = function () { return ', initial-scale=' + fitScale + ', minimum-scale=' + fitScale + ', maximum-scale=' + fitScale; };
       var scale = 1, FIELD = 'input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=button]):not([type=submit]):not([type=reset]):not([type=color]):not([type=file]):not([type=image]),textarea,select,[contenteditable=""],[contenteditable="true"]';
+      // The bigger text alone was not enough (owner, 2026-12-06: «ضايلة المشكلة»): with a fixed-width viewport Chrome
+      // treats the page like a desktop page and zooms into any box that gets focus. So from the touch on a box until
+      // focus leaves it, the zoom is held at the page's own size (min = max = initial scale); then pinch zoom is free
+      // again, and the page is back at its own size if anything zoomed it.
+      var isField = function (t) { return !!(t && t.matches && t.matches(FIELD)); };
+      var lock = function () { clearTimeout(unlockT); if (fitScale >= 1 || locked) return; locked = true; m.setAttribute('content', base + lockTail()); };
+      var unlock = function () {
+        clearTimeout(unlockT);
+        unlockT = setTimeout(function () { if (!locked || isField(document.activeElement)) return; locked = false; m.setAttribute('content', base); }, 400);
+      };
+      document.addEventListener('pointerdown', function (e) { var t = e.target && e.target.closest ? e.target.closest('label') : null; if (isField(e.target) || (t && t.querySelector(FIELD))) lock(); }, true);
       // any other box (accounts, games, the drugs guide…): while it has focus its text is raised to that size if smaller
       document.addEventListener('focusin', function (e) {
         var t = e.target;
-        if (scale >= 1 || !t || !t.matches || !t.matches(FIELD)) return;
+        if (isField(t)) lock();
+        if (scale >= 1 || !isField(t)) return;
         var need = Math.ceil(16 / scale * 10) / 10;
         if (parseFloat(getComputedStyle(t).fontSize) >= need - 0.05) return;
         t.__pdFs = [t.style.getPropertyValue('font-size'), t.style.getPropertyPriority('font-size')];
@@ -37,6 +54,7 @@
       }, true);
       document.addEventListener('focusout', function (e) {
         var t = e.target;
+        if (isField(t)) unlock();
         if (!t || !t.__pdFs) return;
         if (t.__pdFs[0]) t.style.setProperty('font-size', t.__pdFs[0], t.__pdFs[1]); else t.style.removeProperty('font-size');
         t.__pdFs = null;
