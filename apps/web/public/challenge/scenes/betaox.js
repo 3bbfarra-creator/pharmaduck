@@ -48,7 +48,7 @@
     P.rect(g, OUT - 3, CY - 9, 9, 18, '#a78bfa'); P.rect(g, INN - 3, CY - 9, 9, 18, '#22d3ee'); P.rect(g, INN + 4, CY + 10, 9, 9, '#a78bfa');
     if (s.key === 'shuttle') {
       chain(g, Math.round(s.x), CY, 8, s.coa, s.car);
-      if (s.atp && s.t < 3.5) P.disc(g, 40, CY - 18 - (s.t - 1.5) * 4, 3, '#f87171');
+      if (s.atp && s.t < 3.5) P.blob(g, 40, CY - 18 - (s.t - 1.5) * 4, 3, 3, '#f87171', 'rgba(0,0,0,.5)');
       if (s.back) P.rect(g, Math.round(s.back.x), s.back.y, 7, 7, '#4ade80');
     } else {
       chain(g, s.x, CY, s.n, 1, 0);

@@ -47,7 +47,7 @@
           if (c > 0 && k < 0.05) continue;
           chain(g, c === 0 ? pts.map((p, i) => [P.lerp(p[0], quat(i, 0)[0], k), P.lerp(p[1], quat(i, 0)[1], k)]) : pts);
         }
-        if (k > 0.7) P.disc(g, 96, 66, 3, '#ef4444');                       // haem pocket hint
+        if (k > 0.7) P.blob(g, 96, 66, 3, 3, '#ef4444', 'rgba(0,0,0,.5)');                       // haem pocket hint
       }
       for (let i = 0; i < 4; i += 1) P.rect(g, 8 + i * 12, 122, 10, 4, i <= st ? '#4ade80' : 'rgba(255,255,255,.2)');
     } else {

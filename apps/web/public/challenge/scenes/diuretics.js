@@ -75,7 +75,7 @@
     P.line(g, 30, 8, 132, 8, C.blood, 3); P.line(g, 66, 60, 66, 112, C.blood, 3); P.line(g, 100, 58, 100, 112, C.blood, 3); P.line(g, 156, 40, 156, 124, C.blood, 3);
     for (let x = 30; x < 132; x += 7) P.px(g, x + ((s.t * 20) % 7), 8, 2, 2, C.blood2);
     // glomerulus (a knot of capillary in Bowman's capsule)
-    P.disc(g, 24, 26, 10, C.wall2); P.disc(g, 24, 26, 8, C.lumen);
+    P.blob(g, 24, 26, 10, 10, C.wall2, '#3f1d2b', '#ffffff'); P.disc(g, 24, 26, 8, C.lumen);
     [[21, 23], [26, 24], [23, 29], [28, 28], [20, 27]].forEach(([x, y]) => P.disc(g, x, y, 2, C.blood2));
     tube(g, C.wall2, 7); tube(g, C.wall, 5); tube(g, C.lumen, 3);
     // the blocked carrier: a red cross on its segment

@@ -32,11 +32,11 @@
   function paint(g, s) {
     P.stripes(g, 0, H, '#14232b', '#172830', 6);
     P.line(g, 18, 40, 160, 40, 'rgba(255,255,255,.15)', 2); P.line(g, 160, 40, 160, 96, 'rgba(255,255,255,.15)', 2);
-    [E1, E2].forEach(([x, y], i) => { const b = i ? s.tmp.some((q) => q.on) : s.sul.some((q) => q.on); P.disc(g, x, y, 8, b ? '#64748b' : '#38bdf8'); P.rect(g, x - 3, y - 8, 6, 5, '#14232b'); });
+    [E1, E2].forEach(([x, y], i) => { const b = i ? s.tmp.some((q) => q.on) : s.sul.some((q) => q.on); P.blob(g, x, y, 8, 8, b ? '#64748b' : '#38bdf8', '#0c4a6e', '#e0f2fe'); P.rect(g, x - 3, y - 8, 6, 5, '#14232b'); });
     const COL = ['#facc15', '#fb923c', '#4ade80', '#a78bfa'];
     s.m.forEach((q) => P.rect(g, q.x - 2, q.y - 2, 4, 4, COL[q.st]));
-    s.sul.forEach((q) => { P.rect(g, q.x - 2, q.y - 2, 4, 4, '#ef4444'); P.px(g, q.x + 2, q.y - 1, 3, 2, '#fca5a5'); });
-    s.tmp.forEach((q) => { P.disc(g, q.x, q.y, 2, '#f472b6'); });
+    s.sul.forEach((q) => P.mol(g, q.x, q.y, '#ef4444', { pair: '#fca5a5' }));
+    s.tmp.forEach((q) => P.mol(g, q.x, q.y, '#f472b6'));
     // DNA being built at the end
     const n = Math.min(14, Math.round(s.rate * 4));
     for (let i = 0; i < 14; i += 1) { P.rect(g, 150 + (i % 7) * 4, 104 + Math.floor(i / 7) * 8, 3, 6, i < n ? '#a78bfa' : 'rgba(255,255,255,.1)'); }

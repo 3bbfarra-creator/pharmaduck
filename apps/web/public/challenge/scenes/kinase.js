@@ -40,10 +40,10 @@
     for (let y = YT - 4; y < Y0; y += 4) P.px(g, x, y, 1, 2, 'rgba(255,255,255,.5)');
     P.disc(g, x, yv(hk(s.glc)), 4, '#38bdf8'); P.disc(g, x, yv(gk(s.glc)), 4, '#fbbf24');
     // liver storing glycogen while glucokinase runs
-    P.disc(g, 150, 120, 8, '#7c2d12');
+    P.blob(g, 150, 120, 8, 8, '#7c2d12', 'rgba(0,0,0,.5)');
     s.g.forEach((q) => P.px(g, 150 + Math.cos(q.k * 6) * q.k * 10, 120 - q.k * 8, 2, 2, '#fde68a'));
     // a little brain getting its share all along
-    P.disc(g, 40, 120, 7, '#c4b5fd'); P.px(g, 36, 118, 8, 2, '#7c3aed');
+    P.blob(g, 40, 120, 7, 7, '#c4b5fd', 'rgba(0,0,0,.5)'); P.px(g, 36, 118, 8, 2, '#7c3aed');
   }
 
   const tags = {

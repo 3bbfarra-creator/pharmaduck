@@ -32,14 +32,14 @@
     // a side view of the brain
     for (let y = -40; y <= 40; y += 1) { const w = Math.round(70 * Math.sqrt(1 - (y * y) / 1600)); P.px(g, 96 - w, 64 + y * 0.95, w * 2, 1, '#3b2a4a'); }
     P.rect(g, 84, 94, 14, 20, '#3b2a4a');                                               // brainstem
-    P.disc(g, SRC[0], SRC[1], 5, '#7c3aed');                                            // VTA / substantia nigra
+    P.blob(g, SRC[0], SRC[1], 5, 5, '#7c3aed', 'rgba(0,0,0,.5)');                                            // VTA / substantia nigra
     const show = s.key === 'psy' ? ['limbic'] : ['limbic', 'striat', 'pit'];
     Object.entries(PATHS).forEach(([k, p]) => {
       if (!show.includes(k)) return;
       for (let u = 0; u < 1; u += 0.04) { const [x, y] = along(p, u); P.px(g, x, y, 1, 1, 'rgba(167,139,250,.5)'); }
       const [ex, ey] = p[2];
       const col = k === 'limbic' ? '#f472b6' : k === 'striat' ? '#38bdf8' : '#fbbf24';
-      P.disc(g, ex, ey, 6, col);
+      P.blob(g, ex, ey, 6, 6, col, 'rgba(0,0,0,.5)');
       if (s.block > 0) P.rect(g, ex - 3, ey - 9 - Math.round((1 - s.block) * 14), 6, 4, '#f43f5e');   // D2 blocker landing on the receptor
     });
     // too much dopamine on the limbic path (psy tab, before the block)

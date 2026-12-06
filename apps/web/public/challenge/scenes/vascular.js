@@ -35,7 +35,7 @@
     P.stripes(g, 0, H, '#14281c', '#163020', 6);
     // leaf at the top, root at the bottom
     P.rect(g, 0, 0, W, XT - 2, '#166534');
-    for (let x = 6; x < W; x += 14) P.disc(g, x, 6, 5, '#22c55e');
+    for (let x = 6; x < W; x += 14) P.blob(g, x, 6, 5, 5, '#22c55e', 'rgba(0,0,0,.5)');
     P.rect(g, 0, XB + 2, W, H - XB - 2, '#78350f');
     for (let x = 8; x < W; x += 16) for (let y = XB + 6; y < H; y += 6) P.px(g, x + (y % 12), y, 3, 1, '#a16207');
 
@@ -65,12 +65,12 @@
       P.rect(g, ST - 9, XT + 2, 18, XB - XT - 4, '#dcfce7');
       for (let y = XT + 20; y < XB; y += 28) { P.rect(g, ST - 11, y, 22, 3, '#4d7c0f'); for (let d = -8; d <= 8; d += 4) P.px(g, ST + d, y, 2, 3, '#dcfce7'); }
       P.rect(g, CC - 8, XT + 10, 16, 70, '#86efac'); P.rect(g, CC - 6, XT + 12, 12, 66, '#bbf7d0');
-      P.disc(g, CC, 52, 6, '#15803d');                                  // the big nucleus
+      P.blob(g, CC, 52, 6, 6, '#15803d', 'rgba(0,0,0,.5)');                                  // the big nucleus
       for (let y = 30; y < 76; y += 10) P.rect(g, ST + 11, y, CC - 8 - (ST + 11), 2, '#4d7c0f');   // plasmodesmata
       // sugar being loaded in from the leaf, then carried down
       if (s.load > 0.2) for (let i = 0; i < 5; i += 1) P.px(g, 100 + i * 14, XT + 4 + ((s.t * 10 + i * 4) % 8), 2, 2, '#fbbf24');
       s.s.forEach((x2) => P.px(g, ST - 4 + ((x2.y * 7) % 9), x2.y, 3, 3, '#f59e0b'));
-      P.disc(g, 150, 104, 13, '#a16207'); P.disc(g, 150, 104, 10, '#ca8a04');
+      P.blob(g, 150, 104, 13, 13, '#a16207', 'rgba(0,0,0,.5)'); P.blob(g, 150, 104, 10, 10, '#ca8a04', 'rgba(0,0,0,.5)');
       for (let i = 0; i < Math.round(s.load * 6); i += 1) P.px(g, 144 + (i % 3) * 5, 100 + (i >> 1) * 5, 3, 3, '#fde68a');
     }
   }

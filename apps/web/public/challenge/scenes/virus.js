@@ -34,7 +34,7 @@
     P.stripes(g, 0, H, '#101826', '#121b2b', 6);
     P.rect(g, CL, CT, W - CL - 4, H - CT - 4, '#1f2e24'); for (let x = CL; x < W - 4; x += 3) P.rect(g, x, CT, 2, 2, '#86efac'); for (let y = CT; y < H - 4; y += 3) P.rect(g, CL, y, 2, 2, '#86efac');
     P.rect(g, CL - 3, CT + 16, 3, 8, '#facc15');                                                       // the receptor
-    P.disc(g, NX, NY, 20, '#3b2a4a'); P.ring(g, NX, NY, 20, '#c4b5fd');
+    P.blob(g, NX, NY, 20, 20, '#3b2a4a', '#c4b5fd', 'rgba(196,181,253,.4)'); for (let i = 0; i < 10; i += 1) P.px(g, NX - 12 + (i * 7) % 24, NY - 10 + (i * 11) % 20, 2, 1, '#6d28d9');   // chromatin
     for (let i = 0; i < 12; i += 1) P.px(g, 60 + (i * 17) % 50, 50 + (i * 23) % 60, 2, 2, '#64748b');   // ribosomes
     const v = s.v;
     if (s.t < 5.5 || s.key === 'acv') virion(g, v.x, v.y, v.cap, 0);

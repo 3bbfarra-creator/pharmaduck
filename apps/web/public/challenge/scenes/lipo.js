@@ -53,7 +53,7 @@
     if (k === 'ldl') P.rect(g, 6, 6, 50, 32, '#7f1d1d');
     P.rect(g, 140, 4, 46, 30, '#7f1d1d'); P.rect(g, 142, 6, 42, 26, '#991b1b');
     // tissue cells below; an LDL-receptor cell on the right in the ldl tab
-    for (let x = 8; x < (k === 'ldl' ? 150 : W); x += 34) { P.rect(g, x, VB + 10, 28, 24, '#fde68a33'); P.disc(g, x + 14, VB + 22, 7, '#fde68a66'); }
+    for (let x = 8; x < (k === 'ldl' ? 150 : W); x += 34) { P.rect(g, x, VB + 10, 28, 24, '#fde68a33'); P.blob(g, x + 14, VB + 22, 7, 7, '#fde68a66', 'rgba(0,0,0,.5)'); }
     if (k === 'ldl') { P.rect(g, 152, VB + 8, 38, 30, '#334155'); for (let x = 156; x < 188; x += 8) P.rect(g, x, VB + 8, 3, 4, '#a78bfa'); if (s.inCell) P.disc(g, 170, VB + 24, Math.round(2 + 3 * s.inCell), '#fb923c'); }
     if (k !== 'hdl') LPL.forEach((x) => { P.rect(g, x - 4, VB - 3, 9, 3, '#22d3ee'); P.px(g, x - 1, VB - 5, 3, 2, '#22d3ee'); });
     s.fa.forEach((f) => P.rect(g, f.x, f.y, 1, 3, '#fde047'));

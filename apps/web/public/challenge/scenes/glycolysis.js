@@ -45,7 +45,7 @@
     for (let i = 0; i < n; i += 1) {
       const y = cy + (bend ? Math.round(Math.sin((i / (n - 1)) * Math.PI) * -4) : 0);
       if (i) P.line(g, x0 + (i - 1) * 8, cy + (bend ? Math.round(Math.sin(((i - 1) / (n - 1)) * Math.PI) * -4) : 0), x0 + i * 8, y, '#94a3b8');
-      P.disc(g, x0 + i * 8, y, 3, c); P.px(g, x0 + i * 8 - 1, y - 1, 1, 1, '#ffffff99');
+      P.blob(g, x0 + i * 8, y, 3, 3, c, 'rgba(0,0,0,.5)'); P.px(g, x0 + i * 8 - 1, y - 1, 1, 1, '#ffffff99');
     }
     const ends = [x0 + (n - 1) * 8, x0];
     for (let j = 0; j < np; j += 1) { const x = ends[j % 2] + (j % 2 ? -6 : 6); P.rect(g, x - 2, cy - 9, 5, 5, '#fb923c'); P.line(g, ends[j % 2], cy - 3, x, cy - 5, '#fb923c'); }
@@ -70,7 +70,7 @@
     } else {
       // two pyruvates on the left; the mitochondrion (aerobic) or LDH (anaerobic) on the right
       const aer = s.key === 'aer', k = P.ease(s.k);
-      if (aer) { P.disc(g, 150, 46, 34, '#7c2d12'); P.disc(g, 150, 46, 31, '#9a3412'); for (let y = 24; y < 70; y += 8) P.line(g, 128, y, 172, y + 3, '#c2410c'); }
+      if (aer) { P.blob(g, 150, 46, 34, 34, '#7c2d12', 'rgba(0,0,0,.5)'); P.blob(g, 150, 46, 31, 31, '#9a3412', 'rgba(0,0,0,.5)'); for (let y = 24; y < 70; y += 8) P.line(g, 128, y, 172, y + 3, '#c2410c'); }
       else { P.rect(g, 120, 30, 44, 30, '#1e3a5f'); P.rect(g, 122, 32, 40, 26, '#274b7a'); }
       [0, 1].forEach((i) => {
         const y = 34 + i * 22, x = P.lerp(40, aer ? 150 : 100, k);

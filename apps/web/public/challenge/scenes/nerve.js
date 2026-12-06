@@ -29,7 +29,7 @@
       // channels: Na⁺ (orange) at 70, K⁺ (green) at 126, the pump at 30
       const ch = (x, c, open) => { P.rect(g, x - 5, MEM - 2, 4, 10, c); P.rect(g, x + 2, MEM - 2, 4, 10, c); if (!open) P.rect(g, x - 1, MEM - 2, 3, 10, c); };
       ch(70, '#fb923c', s.naOpen); ch(126, '#4ade80', s.kOpen);
-      P.disc(g, 30, MEM + 3, 5, '#a78bfa');
+      P.blob(g, 30, MEM + 3, 5, 5, '#a78bfa', 'rgba(0,0,0,.5)');
       s.na.forEach((n) => P.disc(g, n.x, n.y, 1, '#fdba74'));
       s.k.forEach((q) => P.disc(g, q.x, q.y, 1, '#86efac'));
       // graph
@@ -44,7 +44,7 @@
       P.rect(g, 10, y - 3, 176, 6, '#fde68a33');
       if (myel) for (let x = 14; x < 182; x += 28) P.rect(g, x, y - 7, 22, 14, '#e5e7eb');           // myelin, nodes between
       const head = 10 + 176 * k;
-      if (myel) { const node = Math.min(186, 10 + Math.floor((head - 10) / 28) * 28 + 2); P.disc(g, node, y, 4, '#facc15'); P.ring(g, node, y, 7, '#fde047'); }
+      if (myel) { const node = Math.min(186, 10 + Math.floor((head - 10) / 28) * 28 + 2); P.blob(g, node, y, 4, 4, '#facc15', 'rgba(0,0,0,.5)'); P.ring(g, node, y, 7, '#fde047'); }
       else { for (let x = Math.max(10, head - 16); x < head; x += 1) P.px(g, x, y - 2, 1, 4, `rgba(250,204,21,${((x - head + 16) / 16).toFixed(2)})`); }
     };
     axon(40, 0, s.u); axon(92, 1, s.m);

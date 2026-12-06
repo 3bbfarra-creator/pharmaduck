@@ -34,7 +34,7 @@
   }
 
   function enzyme(g, [x, y], col, off) {
-    P.disc(g, x, y, 20, col); P.rect(g, x - 3, y - 20, 6, 30, '#101d24');            // the channel
+    P.blob(g, x, y, 20, 20, col, 'rgba(0,0,0,.5)'); P.rect(g, x - 3, y - 20, 6, 30, '#101d24');            // the channel
     if (off) P.ring(g, x, y, 22, '#64748b');
   }
 

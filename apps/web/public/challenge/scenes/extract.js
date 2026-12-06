@@ -93,7 +93,7 @@
       for (let i = 0; i < Math.round(s.pres * 10); i += 1) P.px(g, 50 + (i * 9) % 40, 64 + (i * 7) % 34, 2, 2, '#fbbf24');
       s.co2.forEach((c) => P.px(g, c.x, c.y, 2, 2, s.t > 7 ? 'rgba(203,213,225,.55)' : '#a5f3fc'));
       // the pressure gauge
-      P.disc(g, 150, 40, 16, '#1e293b'); P.ring(g, 150, 40, 16, '#94a3b8'); P.ring(g, 150, 40, 15, '#94a3b8');
+      P.blob(g, 150, 40, 16, 16, '#1e293b', 'rgba(0,0,0,.5)'); P.ring(g, 150, 40, 16, '#94a3b8'); P.ring(g, 150, 40, 15, '#94a3b8');
       const a = -2.4 + s.pres * 1.9; P.line(g, 150, 40, 150 + Math.cos(a) * 12, 40 + Math.sin(a) * 12, '#f87171');
       P.px(g, 134, 24, 3, 3, '#4ade80'); P.px(g, 163, 24, 3, 3, '#f87171');
       if (s.out > 0) { glass(g, 128, 86, 44, 30); P.rect(g, 129, 102 - Math.round(s.out * 10), 42, 13 + Math.round(s.out * 10), '#f59e0b'); }

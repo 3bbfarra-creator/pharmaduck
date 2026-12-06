@@ -45,29 +45,29 @@
       // a loop: sensor (blood) → brain → pancreas → back to blood
       P.ring(g, 96, 66, 44, 'rgba(255,255,255,.18)');
       gauge(g, 22, 36, s.sug, 0.42, 0.6);
-      P.disc(g, 96, 22, 10, '#c4b5fd'); P.px(g, 92, 20, 8, 3, '#7c3aed');                       // brain
+      P.blob(g, 96, 22, 10, 10, '#c4b5fd', 'rgba(0,0,0,.5)'); P.px(g, 92, 20, 8, 3, '#7c3aed');                       // brain
       P.rect(g, 140, 50, 30, 12, '#fbbf24'); P.rect(g, 136, 54, 6, 6, '#fbbf24');               // pancreas
-      P.disc(g, 96, 110, 10, '#7f1d1d'); for (let i = 0; i < 3; i += 1) P.rbc(g, 90 + i * 6, 110, 3);   // blood
+      P.blob(g, 96, 110, 10, 10, '#7f1d1d', 'rgba(0,0,0,.5)'); for (let i = 0; i < 3; i += 1) P.rbc(g, 90 + i * 6, 110, 3);   // blood
       if (t > 0.8 && t < 4) for (let i = 0; i < 4; i += 1) P.rect(g, 52 + i * 6, 118 - ((t * 20 + i * 5) % 14), 3, 3, '#fde68a');   // the meal
       s.dots.forEach((d) => { const a = -0.3 + d.k * 1.9; P.px(g, 96 + Math.cos(a) * 44, 66 + Math.sin(a) * 44, 3, 3, '#38bdf8'); });
       const arrow = (a) => { const x = 96 + Math.cos(a) * 44, y = 66 + Math.sin(a) * 44; P.px(g, x - 1, y - 1, 3, 3, '#e2e8f0'); };
       [2.4, -1.0, 0.5].forEach(arrow);
     } else if (s.key === 'pos') {
       // the uterus with the baby pressing down on the cervix
-      P.disc(g, 110, 62, 40, '#f9a8a8'); P.disc(g, 110, 62, 35, '#fecdd3');
+      P.blob(g, 110, 62, 40, 40, '#f9a8a8', 'rgba(0,0,0,.5)'); P.blob(g, 110, 62, 35, 35, '#fecdd3', 'rgba(0,0,0,.5)');
       const by = 60 + s.push * 14 + s.born * 40;
-      P.disc(g, 110, by, 14, '#fde4cf'); P.disc(g, 110, by - 12, 9, '#fde4cf');
+      P.blob(g, 110, by, 14, 14, '#fde4cf', 'rgba(0,0,0,.5)'); P.blob(g, 110, by - 12, 9, 9, '#fde4cf', 'rgba(0,0,0,.5)');
       P.rect(g, 100, 100, 20, 4, s.born > 0.5 ? '#4ade80' : '#be185d');                        // cervix
       // contraction rings, stronger with more oxytocin
       const c = 0.5 + 0.5 * Math.sin(t * (2 + s.oxy * 6));
       P.ring(g, 110, 62, 40 + Math.round(c * s.oxy * 3), `rgba(244,63,94,${0.3 + s.oxy * 0.6})`);
-      P.disc(g, 40, 24, 9, '#c4b5fd');                                                          // pituitary
+      P.blob(g, 40, 24, 9, 9, '#c4b5fd', 'rgba(0,0,0,.5)');                                                          // pituitary
       s.dots.forEach((d) => P.px(g, P.lerp(48, 90, d.k), P.lerp(24, 50, d.k), 2, 2, '#f472b6'));
       gauge(g, 12, 50, s.oxy, 0, 2);
     } else {
       const rows = [['#c4b5fd', 30, 'trh'], ['#a5f3fc', 64, 'tsh'], ['#fbbf24', 98, 't4']];
-      P.disc(g, 50, 30, 10, '#a78bfa'); P.rect(g, 42, 58, 16, 12, '#22d3ee');                 // hypothalamus · pituitary
-      P.disc(g, 44, 98, 8, '#f59e0b'); P.disc(g, 58, 98, 8, '#f59e0b'); P.rect(g, 46, 96, 10, 4, '#f59e0b');   // thyroid
+      P.blob(g, 50, 30, 10, 10, '#a78bfa', 'rgba(0,0,0,.5)'); P.rect(g, 42, 58, 16, 12, '#22d3ee');                 // hypothalamus · pituitary
+      P.blob(g, 44, 98, 8, 8, '#f59e0b', 'rgba(0,0,0,.5)'); P.blob(g, 58, 98, 8, 8, '#f59e0b', 'rgba(0,0,0,.5)'); P.rect(g, 46, 96, 10, 4, '#f59e0b');   // thyroid
       P.line(g, 50, 40, 50, 58, '#94a3b8'); P.line(g, 50, 70, 50, 90, '#94a3b8');
       // the brake: T3/T4 back up to both
       const br = s.t4 > 0.5 ? (s.t4 - 0.5) * 2 : 0;

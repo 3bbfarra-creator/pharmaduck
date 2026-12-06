@@ -37,7 +37,7 @@
       if (a.z < -0.3) for (let i = 0; i <= 10; i += 2) P.px(g, P.lerp(CX, a.x, i / 10), P.lerp(CY, a.y, i / 10), 2, 2, '#64748b');   // dashed: behind
       else P.line(g, CX, CY, a.x, a.y, a.z > 0.3 ? '#e2e8f0' : '#94a3b8', a.z > 0.3 ? 3 : 2);                                  // wedge: in front
     });
-    P.disc(g, CX, CY, 6, '#334155');
+    P.blob(g, CX, CY, 6, 6, '#334155', 'rgba(0,0,0,.5)');
     atoms.forEach((a) => { const r = Math.round(RAD[a.n] * (1 + a.z * 0.15)); P.disc(g, a.x, a.y, r, a.z < -0.3 ? '#475569' : COL[a.n]); });
     // the arrow 1 → 2 → 3 drawn along the atoms
     if (s.arc > 0) {

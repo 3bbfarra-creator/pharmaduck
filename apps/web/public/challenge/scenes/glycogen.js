@@ -76,12 +76,12 @@
       P.rect(g, 0, 22, W, 4, '#fcd34d');
       const chainX = [96, 96, 96];
       P.rect(g, 90, 18, 12, 10, '#38bdf8');                                           // receptor
-      if (!ins) { P.disc(g, 96, 40, 5, '#f472b6'); P.disc(g, 96, 58, 6, '#a78bfa'); }   // cAMP, PKA
-      else P.disc(g, 96, 50, 6, '#4ade80');                                         // phosphatase
+      if (!ins) { P.blob(g, 96, 40, 5, 5, '#f472b6', 'rgba(0,0,0,.5)'); P.blob(g, 96, 58, 6, 6, '#a78bfa', 'rgba(0,0,0,.5)'); }   // cAMP, PKA
+      else P.blob(g, 96, 50, 6, 6, '#4ade80', 'rgba(0,0,0,.5)');                                         // phosphatase
       // phosphorylase (left) and synthase (right)
       const on1 = s.ph, on2 = 1 - s.ph;
       P.disc(g, 50, 96, 14, `rgba(56,189,248,${0.3 + on1 * 0.7})`); P.disc(g, 142, 96, 14, `rgba(251,191,36,${0.3 + on2 * 0.7})`);
-      if (s.ph > 0.5) { P.disc(g, 62, 86, 3, '#f87171'); P.disc(g, 154, 86, 3, '#f87171'); }   // the phosphate tags
+      if (s.ph > 0.5) { P.blob(g, 62, 86, 3, 3, '#f87171', 'rgba(0,0,0,.5)'); P.blob(g, 154, 86, 3, 3, '#f87171', 'rgba(0,0,0,.5)'); }   // the phosphate tags
       P.line(g, 96, 64, 56, 84, 'rgba(255,255,255,.3)'); P.line(g, 96, 64, 136, 84, 'rgba(255,255,255,.3)');
       s.fly.forEach((f) => { const x = P.lerp(f.x, 96, P.ease(f.k)), y = P.lerp(f.y, 20, P.ease(f.k)); P.disc(g, x, y, 2, f.kind === 'ins' ? '#4ade80' : '#f472b6'); });
       P.rect(g, 36, 116, 28, 4, on1 > 0.5 ? '#38bdf8' : '#334155'); P.rect(g, 128, 116, 28, 4, on2 > 0.5 ? '#fbbf24' : '#334155');

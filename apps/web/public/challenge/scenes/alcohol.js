@@ -34,10 +34,10 @@
     P.rect(g, 4, 20, 184, 104, 'rgba(124,45,18,.35)'); P.rect(g, 4, 20, 184, 2, '#7c2d12'); P.rect(g, 4, 122, 184, 2, '#7c2d12');
     if (s.key === 'path') {
       // ADH station
-      P.disc(g, 66, 70, 9, 'rgba(56,189,248,.35)'); P.ring(g, 66, 70, 9, '#38bdf8');
+      P.blob(g, 66, 70, 9, 9, 'rgba(56,189,248,.35)', 'rgba(0,0,0,.5)'); P.ring(g, 66, 70, 9, '#38bdf8');
       // mitochondrion with ALDH
-      P.disc(g, MITO[0], MITO[1], 22, '#9a3412'); P.disc(g, MITO[0], MITO[1], 19, '#c2410c'); for (let x = -12; x <= 12; x += 6) P.line(g, MITO[0] + x, MITO[1] - 12, MITO[0] + x, MITO[1] + 12, '#7c2d12');
-      P.disc(g, MITO[0] - 16, MITO[1], 5, 'rgba(74,222,128,.6)');
+      P.blob(g, MITO[0], MITO[1], 22, 22, '#9a3412', 'rgba(0,0,0,.5)'); P.blob(g, MITO[0], MITO[1], 19, 19, '#c2410c', 'rgba(0,0,0,.5)'); for (let x = -12; x <= 12; x += 6) P.line(g, MITO[0] + x, MITO[1] - 12, MITO[0] + x, MITO[1] + 12, '#7c2d12');
+      P.blob(g, MITO[0] - 16, MITO[1], 5, 5, 'rgba(74,222,128,.6)', 'rgba(0,0,0,.5)');
       // MEOS (ER) appearing with heavy drinking
       if (s.t > 7) { for (let i = 0; i < 4; i += 1) P.line(g, 40 + i * 8, 100, 46 + i * 8, 112, '#a78bfa'); }
       s.m.forEach((m) => { const c = m.st === 'eth' ? '#e0f2fe' : m.st === 'ald' ? '#f87171' : '#4ade80'; P.disc(g, m.x, m.y, 2, c); if (m.st === 'ald') P.ring(g, m.x, m.y, 4, 'rgba(248,113,113,.4)'); });
@@ -48,11 +48,11 @@
       // NADH flooding the cell, with four consequences
       for (let i = 0; i < 40; i += 1) P.px(g, 10 + (i * 37) % 170, 26 + (i * 23) % 90, 2, 2, 'rgba(250,204,21,.55)');
       // pyruvate → lactate
-      P.disc(g, 40, 50, 6, '#fb923c'); P.line(g, 46, 50, 70, 50, '#e2e8f0'); P.disc(g, 76, 50, 6 + Math.round(s.lac * 3), '#f472b6');
+      P.blob(g, 40, 50, 6, 6, '#fb923c', 'rgba(0,0,0,.5)'); P.line(g, 46, 50, 70, 50, '#e2e8f0'); P.disc(g, 76, 50, 6 + Math.round(s.lac * 3), '#f472b6');
       // Krebs slowed
-      P.ring(g, 136, 52, 14, '#4ade80'); const a = s.t * (1.2 - s.lac * 0.9); P.disc(g, 136 + Math.cos(a) * 14, 52 + Math.sin(a) * 14, 3, '#4ade80');
+      P.ring(g, 136, 52, 14, '#4ade80'); const a = s.t * (1.2 - s.lac * 0.9); P.blob(g, 136 + Math.cos(a) * 14, 52 + Math.sin(a) * 14, 3, 3, '#4ade80', 'rgba(0,0,0,.5)');
       // fat droplets building up
-      for (let i = 0; i < Math.round(s.fat * 8); i += 1) P.disc(g, 40 + (i % 4) * 14, 96 + Math.floor(i / 4) * 12, 5, '#fde68a');
+      for (let i = 0; i < Math.round(s.fat * 8); i += 1) P.blob(g, 40 + (i % 4) * 14, 96 + Math.floor(i / 4) * 12, 5, 5, '#fde68a', 'rgba(0,0,0,.5)');
       // uric acid
       if (s.t > 7) for (let i = 0; i < 5; i += 1) P.px(g, 130 + i * 7, 100 + (i % 2) * 6, 3, 3, '#e2e8f0');
     }

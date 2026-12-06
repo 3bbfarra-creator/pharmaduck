@@ -46,7 +46,7 @@
     P.rect(g, 0, 16, W, 3, '#38bdf8'); for (let x = 4; x < W; x += 12) P.rect(g, x, 12, 3, 4, '#38bdf8');   // SR
     const ax = -s.shift % 24;
     P.rect(g, 0, 40, W, 8, '#f87171');
-    for (let x = ax; x < W + 24; x += 24) { P.disc(g, x + 12, 44, 3, '#fecaca'); P.disc(g, x + 12, 44, 1, '#991b1b'); }   // binding sites
+    for (let x = ax; x < W + 24; x += 24) { P.blob(g, x + 12, 44, 3, 3, '#fecaca', 'rgba(0,0,0,.5)'); P.disc(g, x + 12, 44, 1, '#991b1b'); }   // binding sites
     P.rect(g, 0, Math.round(P.lerp(42, 34, s.tm)), W, 3, '#60a5fa');                                // tropomyosin
     P.disc(g, 100, Math.round(P.lerp(38, 30, s.tm)), 4, '#facc15');                                  // troponin
     s.ca.forEach((c) => P.disc(g, c.x, c.y, 1, '#e0f2fe'));

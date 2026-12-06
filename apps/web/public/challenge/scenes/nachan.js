@@ -35,8 +35,8 @@
     const open = s.st === 'open';
     const gap = open ? 4 : 0;
     P.rect(g, CH - 10 - gap, MY - 8, 8, 22, '#38bdf8'); P.rect(g, CH + 2 + gap, MY - 8, 8, 22, '#38bdf8');
-    if (s.st === 'inact') { P.disc(g, CH, MY + 16, 4, '#f472b6'); P.line(g, CH + 8, MY + 12, CH + 2, MY + 15, '#f472b6'); }
-    else { P.disc(g, CH + 14, MY + 20, 4, '#f472b6'); P.line(g, CH + 8, MY + 12, CH + 12, MY + 18, '#f472b6'); }
+    if (s.st === 'inact') { P.blob(g, CH, MY + 16, 4, 4, '#f472b6', 'rgba(0,0,0,.5)'); P.line(g, CH + 8, MY + 12, CH + 2, MY + 15, '#f472b6'); }
+    else { P.blob(g, CH + 14, MY + 20, 4, 4, '#f472b6', 'rgba(0,0,0,.5)'); P.line(g, CH + 8, MY + 12, CH + 12, MY + 18, '#f472b6'); }
     if (s.drug > 0) { const y = P.lerp(MY + 50, MY + 18, s.drug); if (s.st === 'inact' || s.drug < 1) P.rect(g, CH - 9, y - 3, 6, 6, '#f43f5e'); else P.rect(g, CH - 22, MY + 26, 6, 6, '#f43f5e'); }
     s.na.forEach((n) => P.px(g, n.x, n.y, 2, 2, '#fbbf24'));
     // trace

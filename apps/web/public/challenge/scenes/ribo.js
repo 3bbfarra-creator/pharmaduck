@@ -43,14 +43,14 @@
     // mRNA along the bottom of the small subunit
     for (let x = 0; x < W; x += 4) P.px(g, (x - s.mrna) % (W + 8) + 4, SMALL + 16, 3, 2, ['#38bdf8', '#4ade80', '#f87171', '#fbbf24'][Math.floor(x / 4) % 4]);
     // 50S and 30S
-    P.disc(g, RX, BIG, 30, '#3f6212'); P.disc(g, RX, BIG, 27, '#4d7c0f');
-    P.disc(g, RX, SMALL, 22, '#1e3a8a'); P.disc(g, RX, SMALL, 19, '#1d4ed8');
+    P.blob(g, RX, BIG, 30, 30, '#3f6212', 'rgba(0,0,0,.5)'); P.blob(g, RX, BIG, 27, 27, '#4d7c0f', 'rgba(0,0,0,.5)');
+    P.blob(g, RX, SMALL, 22, 22, '#1e3a8a', 'rgba(0,0,0,.5)'); P.blob(g, RX, SMALL, 19, 19, '#1d4ed8', 'rgba(0,0,0,.5)');
     P.rect(g, RX - 16, SMALL - 18, 32, 6, '#4d7c0f');
     // the exit tunnel and the growing chain coming out of the top
     P.rect(g, RX - 2, BIG - 30, 4, 22, '#365314');
-    s.aa.slice(-10).forEach((a, i, arr) => { const j = arr.length - 1 - i; P.disc(g, RX, BIG - 10 - j * 6, 3, COL[a.c]); if (a.odd) P.ring(g, RX, BIG - 10 - j * 6, 5, '#f87171'); });
+    s.aa.slice(-10).forEach((a, i, arr) => { const j = arr.length - 1 - i; P.blob(g, RX, BIG - 10 - j * 6, 3, 3, COL[a.c], 'rgba(0,0,0,.5)'); if (a.odd) P.ring(g, RX, BIG - 10 - j * 6, 5, '#f87171'); });
     // the tRNA arriving
-    if (s.trna) { const tr = s.trna; P.rect(g, tr.x - 2, tr.y, 4, 10, '#e2e8f0'); P.disc(g, tr.x, tr.y - 2, 3, COL[tr.c]); }
+    if (s.trna) { const tr = s.trna; P.rect(g, tr.x - 2, tr.y, 4, 10, '#e2e8f0'); P.blob(g, tr.x, tr.y - 2, 3, 3, COL[tr.c], 'rgba(0,0,0,.5)'); }
     // the drug
     if (s.drug > 0) {
       const site = { ami: [RX - 8, SMALL + 2], tet: [RX + 12, SMALL - 6], mac: [RX, BIG - 22], chl: [RX + 6, BIG + 8] }[s.key];

@@ -31,7 +31,7 @@
     P.stripes(g, 0, H, '#2a1418', '#30171c', 6);                     // blood side
     P.rect(g, 118, 0, W - 118, H, 'rgba(250,204,21,.08)');            // stomach lumen
     P.disc(g, CX, CY, R, '#fca5a5'); P.disc(g, CX, CY, R - 3, '#fecdd3');
-    P.disc(g, CX - 10, CY + 10, 9, '#7c3aed');                        // nucleus
+    P.blob(g, CX - 10, CY + 10, 9, 9, '#7c3aed', 'rgba(0,0,0,.5)');                        // nucleus
     DOORS.forEach(([x, y, c, k]) => {
       P.rect(g, x - 3, y - 4, 6, 8, c);
       if (k === 'his' && s.blockH2 > 0) P.rect(g, x - 8, y - 4, 5, 8, `rgba(244,63,94,${s.blockH2})`);

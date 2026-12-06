@@ -44,22 +44,22 @@
       LIP.forEach((x, i) => {
         const burnt = s.burnt.includes(i);
         const ve = i === VE;
-        P.disc(g, x, 56, 4, ve ? '#f97316' : burnt ? '#78716c' : '#38bdf8'); P.disc(g, x, 96, 4, '#38bdf8');
+        P.disc(g, x, 56, 4, ve ? '#f97316' : burnt ? '#78716c' : '#38bdf8'); P.blob(g, x, 96, 4, 4, '#38bdf8', 'rgba(0,0,0,.5)');
         P.line(g, x - 1, 60, x - 1, 76, burnt ? '#a8a29e' : '#fde68a'); P.line(g, x + 1, 60, x + 1, 76, burnt ? '#a8a29e' : '#fde68a');
         P.line(g, x - 1, 80, x - 1, 92, '#fde68a'); P.line(g, x + 1, 80, x + 1, 92, '#fde68a');
         if (burnt && i !== s.hit) P.px(g, x - 2, 66, 4, 2, '#ef4444');          // peroxidised
       });
-      if (s.hit < 0) { P.disc(g, s.rad.x, s.rad.y, 4, '#f43f5e'); spark(g, s.rad.x, s.rad.y, t); }
+      if (s.hit < 0) { P.blob(g, s.rad.x, s.rad.y, 4, 4, '#f43f5e', 'rgba(0,0,0,.5)'); spark(g, s.rad.x, s.rad.y, t); }
       else if (!s.stop) spark(g, LIP[s.hit], 56, t);
       else { P.ring(g, LIP[VE], 56, 7, '#4ade80'); if (t - s.stopAt < 1.5) spark(g, LIP[VE], 56, t); }
     } else {
       // three stations: SOD, catalase / GPx
       P.rect(g, 56, 14, 10, 104, 'rgba(56,189,248,.15)'); P.rect(g, 120, 14, 10, 52, 'rgba(74,222,128,.15)'); P.rect(g, 120, 70, 10, 48, t > 6.5 ? 'rgba(167,139,250,.25)' : 'rgba(255,255,255,.05)');
       s.mol.forEach((m) => {
-        if (m.k === 'o2') { P.disc(g, m.x, m.y, 3, '#f43f5e'); spark(g, m.x, m.y, t); }
+        if (m.k === 'o2') { P.blob(g, m.x, m.y, 3, 3, '#f43f5e', 'rgba(0,0,0,.5)'); spark(g, m.x, m.y, t); }
         else if (m.k === 'h2o2') { P.disc(g, m.x - 2, m.y, 2, '#fb923c'); P.disc(g, m.x + 2, m.y, 2, '#fb923c'); }
         else if (m.k === 'h2o') P.disc(g, m.x, m.y, 2, '#7dd3fc');
-        else { P.disc(g, m.x, m.y, 3, '#ef4444'); spark(g, m.x, m.y, t); }
+        else { P.blob(g, m.x, m.y, 3, 3, '#ef4444', 'rgba(0,0,0,.5)'); spark(g, m.x, m.y, t); }
       });
     }
   }

@@ -38,7 +38,7 @@
     for (let i = 0; i <= 60; i += 1) { const u = i / 60, [x, y] = at(u), w = width(u); P.disc(g, x, y, w + 2, '#e8a1a1'); }
     for (let i = 0; i <= 60; i += 1) { const u = i / 60, [x, y] = at(u), w = width(u); P.disc(g, x, y, w, '#4a0f1a'); }
     // alveoli bunch at the end
-    [[170, 104], [176, 110], [168, 114], [178, 102]].forEach(([x, y]) => { P.disc(g, x, y, 5, '#e8a1a1'); P.disc(g, x, y, 3, '#7f1d1d'); });
+    [[170, 104], [176, 110], [168, 114], [178, 102]].forEach(([x, y]) => { P.blob(g, x, y, 5, 5, '#e8a1a1', 'rgba(0,0,0,.5)'); P.blob(g, x, y, 3, 3, '#7f1d1d', 'rgba(0,0,0,.5)'); });
     // the inhaler at the mouth
     P.rect(g, 0, 10, 8, 16, '#94a3b8'); P.rect(g, 2, 2, 5, 9, '#64748b');
     s.p.forEach((q) => { const [x, y] = at(Math.min(1, q.u)), w = width(Math.min(1, q.u)); P.disc(g, x, y + q.off * (w - SIZE[q.k]) * 0.8, SIZE[q.k] > 2 ? SIZE[q.k] - 2 : 0, COL[q.k]); if (SIZE[q.k] <= 2) P.px(g, x, y + q.off * 3, SIZE[q.k], SIZE[q.k], COL[q.k]); });

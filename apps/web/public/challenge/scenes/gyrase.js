@@ -39,7 +39,7 @@
     // the quinolone wedged into the cut
     if (s.trap > 0) { const y = P.lerp(10, CY, P.ease(s.trap)); P.rect(g, cx - 4, y - 3, 8, 6, '#f43f5e'); P.px(g, cx - 1, y - 1, 2, 2, '#fecdd3'); }
     // the replication fork coming in from the left
-    if (s.fork > 0) { const fx = P.lerp(0, cx - gap - 12, s.fork); P.line(g, fx, CY - 4, fx - 10, CY - 14, '#e2e8f0'); P.line(g, fx, CY + 4, fx - 10, CY + 14, '#e2e8f0'); P.disc(g, fx, CY, 4, '#94a3b8'); }
+    if (s.fork > 0) { const fx = P.lerp(0, cx - gap - 12, s.fork); P.line(g, fx, CY - 4, fx - 10, CY - 14, '#e2e8f0'); P.line(g, fx, CY + 4, fx - 10, CY + 14, '#e2e8f0'); P.blob(g, fx, CY, 4, 4, '#94a3b8', 'rgba(0,0,0,.5)'); }
     s.breaks.forEach((b) => { P.line(g, b.x - 4, b.y - 4, b.x + 4, b.y + 4, '#f87171', 2); P.line(g, b.x + 4, b.y - 4, b.x - 4, b.y + 4, '#f87171', 2); });
   }
 

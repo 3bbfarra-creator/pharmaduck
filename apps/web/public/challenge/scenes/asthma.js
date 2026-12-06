@@ -52,8 +52,8 @@
     }
     if (s.sw > 0.25) for (let i = 0; i < 10; i += 1) P.px(g, X0 + 8 + i * 8, CY - rad(s, X0 + 8 + i * 8) - 4, 2, 2, '#a855f7');   // inflammatory cells
     s.air.forEach((a) => { const r = rad(s, a.x) - 2; P.px(g, a.x, CY + a.y * r, 2, 1, '#e0f2fe'); });
-    s.trig.forEach((d) => P.disc(g, d.x, CY + d.y, 1, '#a16207'));
-    s.drug.forEach((d) => P.disc(g, d.x, CY + d.y, 1, d.c));
+    s.trig.forEach((d) => P.mol(g, d.x, CY + d.y, '#a16207', { r: 1 }));
+    s.drug.forEach((d) => { P.glow(g, d.x, CY + d.y, 4, '255,255,255', 0.25); P.px(g, d.x - 1, CY + d.y - 1, 2, 2, d.c); });
     if (s.pef < 45 && Math.floor(s.t * 3) % 2) for (let i = 0; i < 3; i += 1) P.px(g, 150 + i * 6, 20 - i * 3, 4, 1, '#fde68a');   // wheeze
     P.rect(g, 6, 118, 100, 6, 'rgba(0,0,0,.45)'); P.rect(g, 6, 118, Math.round(s.pef), 6, s.pef > 70 ? '#4ade80' : s.pef > 40 ? '#facc15' : '#f87171');
   }

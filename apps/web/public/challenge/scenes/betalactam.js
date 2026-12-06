@@ -42,16 +42,16 @@
     P.stripes(g, 0, H, '#14232b', '#172830', 6);
     if (s.bla.length) P.rect(g, X0, 16, X1 - X0, 14, 'rgba(147,197,253,.08)');   // periplasm with the enzyme
     // glycan strands
-    ROWS.forEach((y, i) => { for (let x = X0; x < X1; x += 6) { P.rect(g, x, y, 4, 4, i % 2 ? '#fbbf24' : '#a3e635'); } });
+    ROWS.forEach((y, i) => { for (let x = X0; x < X1; x += 6) P.cell(g, x, y, 5, 5, i % 2 ? '#fbbf24' : '#a3e635', i % 2 ? '#92400e' : '#365314'); });   // NAG · NAM sugars
     // cross-links (between a row and the next)
     s.links.forEach((l) => P.rect(g, l.x, ROWS[l.row] + 4, 1, ROWS[l.row + 1] - ROWS[l.row] - 4, '#e2e8f0'));
     // the cell inside, swelling and bursting through a weak wall
     const bulge = Math.round(s.burst * 18);
     P.rect(g, X0, 96, X1 - X0, 30, '#365314');
     if (s.burst > 0) { P.disc(g, 96, 96 - bulge / 2, 10 + bulge, '#4d7c0f'); if (s.burst > 0.8) for (let i = 0; i < 12; i += 1) P.px(g, 96 + Math.cos(i) * (24 + s.t % 2 * 6), 70 + Math.sin(i) * 20, 2, 2, '#a3e635'); }
-    s.pbp.forEach((p) => { P.disc(g, p.x, ROWS[p.row] + 8, 4, p.dead ? '#64748b' : '#38bdf8'); });
-    s.bla.forEach((b) => { P.disc(g, b.x, b.y, 5, b.off ? '#64748b' : '#f472b6'); if (!b.off && Math.floor(s.t * 4) % 2) P.px(g, b.x + 2, b.y - 1, 4, 3, '#14232b'); });
-    s.cla.forEach((c) => { P.rect(g, c.x - 2, c.y - 2, 4, 4, '#a78bfa'); });
+    s.pbp.forEach((p) => P.blob(g, p.x, ROWS[p.row] + 8, 4, 4, p.dead ? '#64748b' : '#38bdf8', '#0c4a6e', '#e0f2fe'));
+    s.bla.forEach((b) => { P.blob(g, b.x, b.y, 5, 5, b.off ? '#64748b' : '#f472b6', '#831843', '#fce7f3'); if (!b.off && Math.floor(s.t * 4) % 2) P.px(g, b.x + 2, b.y - 1, 4, 3, '#14232b'); });
+    s.cla.forEach((c) => P.mol(g, c.x, c.y, '#a78bfa'));
     // penicillin: the 4-membered beta-lactam ring (a square), opened when cut
     s.pen.forEach((q) => {
       if (q.open) { P.rect(g, q.x - 3, q.y - 2, 2, 5, '#ef4444'); P.rect(g, q.x + 2, q.y - 2, 2, 5, '#ef4444'); }
