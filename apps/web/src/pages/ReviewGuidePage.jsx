@@ -1,7 +1,7 @@
 import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Helmet } from 'react-helmet';
-import { GraduationCap, ArrowLeft, ArrowRight, RotateCcw, CircleHelp, X, Send, FileText, Download, MoreHorizontal, Check, Copy, Loader2, FileCheck } from 'lucide-react';
+import { GraduationCap, ArrowLeft, ArrowRight, RotateCcw, CircleHelp, X, Send, FileText, Download, MoreHorizontal, Check, Copy, Loader2, FileCheck, Map as MapIcon } from 'lucide-react';
 import { ThemeToggle } from './HomePage.jsx';
 import { REVIEW_TYPES, FRAMEWORKS, methodOf, isExp } from '@/lib/reviewGuide/types.js';
 import { prismaMath } from '@/lib/reviewGuide/checks.js';
@@ -13,6 +13,7 @@ import { StepAppraise, StepSynth, StepWrite, projectFile, PrecheckBox } from './
 import { MapView, FileView, STAGES } from './reviewGuide/home.jsx';
 import { downloadDocx, warmDocx } from '@/lib/reviewGuide/lazy.js';
 import { PartCtx } from './reviewGuide/ui.jsx';
+import PageTour, { tourSeen, resetTour } from '@/components/PageTour.jsx';
 // «عندك سؤال؟» with its 80 questions loads only when it is opened (2026-12-05)
 const Helper = React.lazy(() => import('./reviewGuide/helperPanel.jsx'));
 
@@ -28,6 +29,26 @@ const Helper = React.lazy(() => import('./reviewGuide/helperPanel.jsx'));
    2026-12-05 (owner): no group option — no board, invite link or shared project; the work stays on the device. */
 
 const KEY = 'pd_rg_v1';
+/* «جولة تعريفية» (2026-12-06, owner): the first time the map opens, and the first time a step opens, a spotlight shows
+   each button in the order a student uses it (PageTour). «جولة تعريفية» in the «⋯» menu plays them again. */
+const TOUR_MAP = [
+  { sel: '.rg-title', t: 'أهلاً فيك', b: 'هاد مساعدك بمشروع التخرج: بيمشي معك من العنوان لحد المناقشة، سؤال بسؤال. خلّيني أفرجيك وين كل إشي.' },
+  { sel: '.rg-next', t: 'من هون بتبلّش', b: 'هاي دايماً خطوتك الجاية. بعد الجولة اضغط «يلا نبلش»، وأول خطوة اسم بحثك ونوع المراجعة.' },
+  { sel: '.rg-path', t: 'الطريق كامل', b: '8 خطوات بـ 5 مراحل، بالترتيب. اللي بتخلّصه بيصير عليه ✓، وبتقدر تفتح أي خطوة من هون.' },
+  { sel: '.rg-chk-cta', t: 'مخلّص بحثك؟', b: 'إذا كاتب البحث من قبل، اختار ملف Word أو PDF وبيفحصه من الأغلاط المشهورة قبل التسليم. الملف ما بيطلع من جهازك.' },
+  { sel: '.rg-top .rg-ic[aria-label="المزيد"]', t: 'المزيد', b: 'من هون ملف المشروع، وملف Word للمشرف، والجولة كمان مرة.' },
+  { sel: '.rg-top .rg-ic[aria-label="عندك سؤال؟"]', t: 'عندك سؤال؟', b: 'بأي وقت اضغط هون: في 80 سؤال جاهز عن المراجعات، وكل جواب بيوديك للمكان الصح.' },
+  { t: 'شغلك محفوظ', b: 'كل اللي بتكتبه بينحفظ لحاله على جهازك. يلا نبلش!', done: 'يلا' }
+];
+const TOUR_STEP = [
+  { sel: '.rg-tb-b', t: 'الخريطة', b: 'بترجعك للخريطة بأي وقت، وشغلك ما بيروح.' },
+  { sel: '.rg-pb', t: 'وين وصلت', b: 'كل خطوة مقسومة لأسئلة صغيرة، وهون بتشوف رقم السؤال.' },
+  { sel: '.rg-part', t: 'السؤال', b: 'اقرا الشرح والمثال، وعبّي الخانات. والتحقق تحتها بيرد عليك على اللي كتبته.' },
+  { sel: '.rg-unsure', t: 'مش متأكد؟', b: 'إذا احترت، افتحها: فيها شرح أطول وأمثلة.' },
+  { sel: '.rg-skip', t: 'عاملها من قبل؟', b: 'إذا عملت هالخطوة برّا الأداة، علّمها مخلّصة وكمّل. بترجّعها بأي وقت.' },
+  { sel: '.rg-act-n', t: 'الجاي', b: 'لما تخلّص السؤال اضغط هون، وآخر سؤال بيرجعك للخريطة على الخطوة الجاية.' },
+  { sel: '.rg-tb .rg-ic', t: 'عندك سؤال؟', b: 'نفس زر المساعدة، وبيعرف بأي خطوة إنت.', done: 'فهمت' }
+];
 const EMPTY = { v: 1, step: 0, title: '', deadline: '', supervisor: '', team: 0, chooser: {}, type: '', fw: '', q: {}, crit: { inc: [], exc: [] } };
 
 const fwOf = (st) => { const T = REVIEW_TYPES[st.type || 'sr']; return T.fw.includes(st.fw) ? st.fw : T.fw[0]; };
@@ -69,6 +90,14 @@ export default function ReviewGuidePage() {
   const S = STEPS[i];
   const view = ['step', 'file', 'check'].includes(st.view) ? st.view : 'map';
   const [menu, setMenu] = useState(false);
+  // the tour waits a moment so the view has drawn, and never opens over «عندك سؤال؟»
+  const [tour, setTour] = useState(null);
+  useEffect(() => {
+    const id = view === 'map' ? 'rg-map' : view === 'step' ? 'rg-step' : null;
+    if (!id || tourSeen(id)) return undefined;
+    const tm = setTimeout(() => setTour(id), 700);
+    return () => clearTimeout(tm);
+  }, [view]);
   const part = Math.max(0, st.part || 0);
   const up = () => requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'smooth' }));
   const open = (k, p = 0) => { set({ step: Math.min(Math.max(0, k), STEPS.length - 1), part: p, view: 'step' }); setAsk(false); up(); };
@@ -126,6 +155,7 @@ export default function ReviewGuidePage() {
             <div className="rg-menu" role="menu">
               <button type="button" role="menuitem" onClick={() => { setMenu(false); show('file'); }}><FileText size={17} aria-hidden="true" /> ملف المشروع</button>
               <button type="button" role="menuitem" onClick={() => { setMenu(false); downloadDocx(projectFile(st), 'graduation-project.docx'); }}><Download size={17} aria-hidden="true" /> نزّل ملف Word للمشرف</button>
+              <button type="button" role="menuitem" onClick={() => { setMenu(false); resetTour('rg-map', 'rg-step'); setTour('rg-map'); }}><MapIcon size={17} aria-hidden="true" /> جولة تعريفية</button>
               {!reset
                 ? <button type="button" role="menuitem" className="bad" onClick={() => setReset(true)}><RotateCcw size={17} aria-hidden="true" /> ابدأ مشروع جديد</button>
                 : <span className="rg-confirm">رح يمسح كل شغلك على هاد الجهاز. متأكد؟ <button type="button" className="rg-mini bad" onClick={() => { set(EMPTY, true); setReset(false); setMenu(false); }}>آه امسح</button><button type="button" className="rg-mini" onClick={() => setReset(false)}>لأ</button></span>}
@@ -189,6 +219,7 @@ export default function ReviewGuidePage() {
         )}
       </div>
 
+      <PageTour id={tour || 'rg-map'} open={!!tour && !ask} steps={tour === 'rg-step' ? TOUR_STEP : TOUR_MAP} onClose={() => setTour(null)} />
       {/* «عندك سؤال؟» floats over the page (portal to <body>, so the page's layout does not clip it) */}
       {ask && createPortal(<div className="pd rg rg-portal" dir="rtl"><Suspense fallback={<div className="rg-helper"><Loader2 size={18} className="rg-spin" aria-hidden="true" /></div>}><Helper st={st} step={view === 'step' ? S.id : view === 'check' ? 'write' : 'map'} stepTitle={view === 'step' ? S.t : view === 'file' ? 'ملف المشروع' : view === 'check' ? 'فحص قبل التسليم' : 'الخريطة'}
         partTitle={view === 'step' ? titles[part] : view === 'check' ? 'فحص قبل التسليم' : ''} onGo={goTo} onClose={() => setAsk(false)} /></Suspense></div>, document.body)}

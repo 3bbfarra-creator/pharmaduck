@@ -1008,8 +1008,8 @@ const ChallengesPage = () => {
      To move a challenge, move its key between the lists below. */
   const GROUPS = [
     // owner's grouping (2026-12-03): years 1–2 first, then years 3–4; tiles follow the order of each list
-    ['y12', t('pd.hub.gY12'), ['org', 'bio', 'gen', 'mic', 'res', 'ap1', 'ap2', 'bot']],
-    ['y34', t('pd.hub.gY34'), ['pharma', 'ceu', 'med', 'pat', 'phys']],
+    ['y12', t('pd.hub.gY12'), ['org', 'bio', 'mic', 'res', 'ap1', 'ap2', 'bot']],
+    ['y34', t('pd.hub.gY34'), ['pharma', 'ceu', 'med', 'pat', 'phys', 'gen']],
     ['more', t('pd.hub.gMore'), []]
   ];
   // a challenge missing from every list lands in «more» (GROUPS[2]); GROUPS[3] doesn't exist and would crash the whole hub
