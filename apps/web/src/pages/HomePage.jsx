@@ -318,6 +318,7 @@ function createDuckEngine(THREE, { canvas, hero, toast = () => {}, text = (k) =>
   // welcome screen: if a slow phone cannot keep up with 60 fps, draw at a slightly lower resolution instead of stuttering
   let perfSkip = 40, perfN = 0, perfSum = 0;
   function keepSmooth(rawDt) {
+    if (rawDt > 0.25) return;                            // a pause, not a slow frame
     if (perfSkip > 0) { perfSkip--; return; }            // the first frames compile shaders: ignore them
     perfSum += rawDt; perfN++;
     if (perfN < 45) return;
@@ -340,10 +341,14 @@ function createDuckEngine(THREE, { canvas, hero, toast = () => {}, text = (k) =>
     // paused while hidden, during the games, and while the side menu is open (the menu slides in smoothly)
     if (document.hidden || window.pdPause || document.body.classList.contains('menu-open') || (!miniOn && !jOn)) { clock.getDelta(); doze(); return; }
     frameAcc += clock.getDelta();
-    if (LOW_POWER && !HERO && frameAcc < 1 / 31) return; // phones: the small ducks draw at ~30 fps to save battery; the welcome screen draws every frame (60 fps or more)
-    if (!miniOn && window.pdJourney && window.pdJourney.mv < 0.05 && frameAcc < 1 / 31) return; // the map duck standing still: 30 fps is enough (leaves the computer free for scrolling)
+    // (2026-12-07, owner: «زود فريمات الانميشن، 90 او 120، خصوصاً البطة على خط رحلة السنين») every duck draws on every
+    // frame of the screen, phones too (they were held at ~30 fps): 60, 90 or 120 a second, whatever the screen shows.
+    // Only the map duck standing still stays at 60 (nothing moves enough to see more). A phone that can't keep up draws
+    // the duck at a lower resolution instead of stuttering (keepSmooth / keepSmoothJ).
+    if (!miniOn && window.pdJourney && window.pdJourney.mv < 0.05 && frameAcc < 1 / 61) return;
     const rawDt = frameAcc, dt = Math.min(rawDt, 0.05); frameAcc = 0;
-    if (HERO) keepSmooth(rawDt);
+    if (miniOn) keepSmooth(rawDt);
+    if (jOn) keepSmoothJ(rawDt);
     if (!miniOn) { journeyDuck(dt, jc); return; }       // only the journey duck is on screen
     tt += dt;
     // growth clock (real seconds, even on slow devices)
@@ -465,12 +470,22 @@ function createDuckEngine(THREE, { canvas, hero, toast = () => {}, text = (k) =>
   }
   // ---- the same 3D duck, drawn a second time into the walker on the journey map ----
   let jRenderer = null, jCanvas = null, jW = 0, jH = 0, jRun = 0, jFace = -1, jWarm = false;
+  // the map duck: same guard as keepSmooth, on its own renderer (fewer pixels before it ever stutters)
+  let jPerfSkip = 40, jPerfN = 0, jPerfSum = 0;
+  function keepSmoothJ(rawDt) {
+    if (!jRenderer || rawDt > 0.25) return;
+    if (jPerfSkip > 0) { jPerfSkip--; return; }
+    jPerfSum += rawDt; jPerfN++;
+    if (jPerfN < 45) return;
+    const avg = jPerfSum / jPerfN, pr = jRenderer.getPixelRatio(); jPerfN = 0; jPerfSum = 0;
+    if (avg > 1 / 52 && pr > 1) { jRenderer.setPixelRatio(Math.max(1, pr - 0.25)); jW = jH = 0; jPerfSkip = 10; }
+  }
   const jCam = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
   function journeyDuck(dt, jc) {
     if (jc !== jCanvas) {
       if (jRenderer) jRenderer.dispose();
       try { jRenderer = new THREE.WebGLRenderer({ canvas: jc, antialias: true, alpha: true }); } catch (e) { jRenderer = null; jCanvas = jc; return; }
-      jRenderer.setPixelRatio(Math.min(window.devicePixelRatio, LOW_POWER ? 1.5 : 2)); jRenderer.outputColorSpace = THREE.SRGBColorSpace; jCanvas = jc; jW = jH = 0;
+      jRenderer.setPixelRatio(Math.min(window.devicePixelRatio, LOW_POWER ? 1.5 : 2)); jRenderer.outputColorSpace = THREE.SRGBColorSpace; jCanvas = jc; jW = jH = 0; jPerfSkip = 40;
     }
     if (!jRenderer) return;
     const w = jc.clientWidth, h = jc.clientHeight; if (!w || !h) return;
