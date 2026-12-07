@@ -68,7 +68,7 @@ const loadScript = (src) => new Promise((resolve, reject) => {
 const loadChallenge = () => {
   if (window.pdGame) return Promise.resolve(window.pdGame);
   if (!loading) {
-    const v = '20261206q';
+    const v = '20261207i';
     // the shared notes format first, then all 3 download at the same time; async=false keeps them running in this order
     loading = loadNotes().then(() => Promise.all(['qbank', 'lessons', 'game'].map((f) => loadScript(`/challenge/${f}.js?v=${v}`))))
       .then(() => window.pdGame)
@@ -130,12 +130,20 @@ let anatLoading = null;
 const loadAnatomy = () => {
   if (window.pdAnat) return Promise.resolve(window.pdAnat);
   if (!anatLoading) {
-    anatLoading = loadNotes().then(() => loadScript('/challenge/anatomy.js?v=20261206q')).then(() => window.pdAnat).catch((e) => { anatLoading = null; throw e; });
+    anatLoading = loadNotes().then(() => loadScript('/challenge/anatomy.js?v=20261207i')).then(() => window.pdAnat).catch((e) => { anatLoading = null; throw e; });
   }
   return anatLoading;
 };
 
+/* 2026-12-07 (owner's request): one «تحدي الأناتومي» card; /anatomy alone is the chooser between the two parts (like
+   العضوية), and /anatomy?c=ap1 | ap2 opens a part. Closing a part comes back to the chooser. */
 const AnatomyPage = () => {
+  const location = useLocation();
+  const q0 = new URLSearchParams(location.search);
+  if (!q0.get('c') && !q0.get('play')) return <AnatomyHub />;
+  return <AnatomyPart />;
+};
+const AnatomyPart = () => {
   const { t } = useLanguage();
   const navigate = useNavigate();
   const location = useLocation();
@@ -144,7 +152,7 @@ const AnatomyPage = () => {
   const anatName = t(anatKind === 'ap2' ? 'pd.anat.name2' : 'pd.anat.name1');
   useEffect(() => {
     let alive = true;
-    window.pdAnatOnClose = () => { if (alive) navigate('/challenges'); };
+    window.pdAnatOnClose = () => { if (alive) navigate('/anatomy'); };
     const q = new URLSearchParams(location.search);
     const c = q.get('c');
     const play = (q.get('play') || '').split('.');
@@ -183,7 +191,7 @@ const loadBotany = () => {
   if (!botLoading) {
     botLoading = loadNotes().then(() => loadScript('/challenge/botany-data.js?v=20261206q'))
       .then(() => loadScript('/challenge/botany-dard.js?v=20261201a'))   // «امتحان دردونة» (2026-11-30)
-      .then(() => loadScript('/challenge/botany.js?v=20261206a'))
+      .then(() => loadScript('/challenge/botany.js?v=20261207i'))
       .then(() => window.pdBot)
       .catch((e) => { botLoading = null; throw e; });
   }
@@ -201,7 +209,7 @@ const BotanyPage = () => {
     const q = new URLSearchParams(location.search);
     const play = (q.get('play') || '').split('.');
     afterIntro(loadBotany()).then((b) => {
-      if (alive && b) b.open({ tab: ['quiz', 'dard'].includes(q.get('tab')) ? q.get('tab') : 'play', play: play.length === 2 ? play : undefined });
+      if (alive && b) b.open({ tab: q.get('tab') || '', play: play.length === 2 ? play : undefined });
     }).catch(() => { if (alive) setFailed(true); });
     return () => { alive = false; window.pdBotOnClose = null; if (window.pdBot) window.pdBot.close(); };
   }, [location.search]);
@@ -234,7 +242,7 @@ const loadResearch = () => {
   if (window.pdRes) return Promise.resolve(window.pdRes);
   if (!resLoading) {
     resLoading = loadNotes().then(() => loadScript('/challenge/research-data.js?v=20261204d'))
-      .then(() => loadScript('/challenge/research.js?v=20261206a'))
+      .then(() => loadScript('/challenge/research.js?v=20261207i'))
       .then(() => window.pdRes)
       .catch((e) => { resLoading = null; throw e; });
   }
@@ -252,7 +260,7 @@ const ResearchPage = () => {
     const q = new URLSearchParams(location.search);
     const play = (q.get('play') || '').split('.');
     afterIntro(loadResearch()).then((r) => {
-      if (alive && r) r.open({ tab: q.get('tab') === 'quiz' ? 'quiz' : 'play', play: play.length === 2 ? play : undefined });
+      if (alive && r) r.open({ tab: q.get('tab') || '', play: play.length === 2 ? play : undefined });
     }).catch(() => { if (alive) setFailed(true); });
     return () => { alive = false; window.pdResOnClose = null; if (window.pdRes) window.pdRes.close(); };
   }, [location.search]);
@@ -285,7 +293,7 @@ const loadMicro = () => {
   if (window.pdMic) return Promise.resolve(window.pdMic);
   if (!micLoading) {
     micLoading = loadNotes().then(() => loadScript('/challenge/micro-data.js?v=20261206q'))
-      .then(() => loadScript('/challenge/micro.js?v=20261206a'))
+      .then(() => loadScript('/challenge/micro.js?v=20261207i'))
       .then(() => window.pdMic)
       .catch((e) => { micLoading = null; throw e; });
   }
@@ -303,7 +311,7 @@ const MicroPage = () => {
     const q = new URLSearchParams(location.search);
     const play = (q.get('play') || '').split('.');
     afterIntro(loadMicro()).then((m) => {
-      if (alive && m) m.open({ tab: q.get('tab') === 'quiz' ? 'quiz' : 'play', play: play.length === 2 ? play : undefined });
+      if (alive && m) m.open({ tab: q.get('tab') || '', play: play.length === 2 ? play : undefined });
     }).catch(() => { if (alive) setFailed(true); });
     return () => { alive = false; window.pdMicOnClose = null; if (window.pdMic) window.pdMic.close(); };
   }, [location.search]);
@@ -336,7 +344,7 @@ const loadPatho = () => {
   if (window.pdPat) return Promise.resolve(window.pdPat);
   if (!patLoading) {
     patLoading = loadNotes().then(() => loadScript('/challenge/patho-data.js?v=20261206q'))
-      .then(() => loadScript('/challenge/patho.js?v=20261206a'))
+      .then(() => loadScript('/challenge/patho.js?v=20261207i'))
       .then(() => window.pdPat)
       .catch((e) => { patLoading = null; throw e; });
   }
@@ -354,7 +362,7 @@ const PathoPage = () => {
     const q = new URLSearchParams(location.search);
     const play = (q.get('play') || '').split('.');
     afterIntro(loadPatho()).then((m) => {
-      if (alive && m) m.open({ tab: q.get('tab') === 'quiz' ? 'quiz' : 'play', play: play.length === 2 ? play : undefined });
+      if (alive && m) m.open({ tab: q.get('tab') || '', play: play.length === 2 ? play : undefined });
     }).catch(() => { if (alive) setFailed(true); });
     return () => { alive = false; window.pdPatOnClose = null; if (window.pdPat) window.pdPat.close(); };
   }, [location.search]);
@@ -386,7 +394,7 @@ const PathoPage = () => {
    ceutics2-lab.js + ceutics2.js (window.pdCeu2), part 3 = ceutics3-data.js + ceutics3-lab.js + ceutics3.js (window.pdCeu3).
    /pharmaceutics is the chooser (ChemHub), /pharmaceutics/1, /2 and /3 the parts.
    Tabs: ?tab=play (stages), ?tab=quiz (past questions), ?tab=lab (games). Published 2026-12-04 (SHOW_CEU). */
-const CEU_V = '20261206q';
+const CEU_V = '20261207i';
 const CEU_PARTS = {
   1: { files: ['ceutics-data', 'ceutics-forms', 'ceutics-lab', 'ceutics'], g: 'pdCeu', hook: 'pdCeuOnClose', tk: 'pd.ceu.p1' },
   2: { files: ['ceutics2-data', 'ceutics-forms', 'ceutics2-lab', 'ceutics2'], g: 'pdCeu2', hook: 'pdCeu2OnClose', tk: 'pd.ceu.p2' },
@@ -417,7 +425,7 @@ const CeuticsPage = ({ part }) => {
     const play = (q.get('play') || '').split('.');
     const tab = q.get('tab');
     afterIntro(loadCeutics(part)).then((m) => {
-      if (alive && m) m.open({ tab: tab === 'quiz' || tab === 'lab' ? tab : 'play', play: play.length === 2 ? play : undefined });
+      if (alive && m) m.open({ tab: tab || '', play: play.length === 2 ? play : undefined });
     }).catch(() => { if (alive) setFailed(true); });
     return () => { alive = false; window[cfg.hook] = null; if (window[cfg.g]) window[cfg.g].close(); };
   }, [location.search, part]);
@@ -449,7 +457,7 @@ const CeuticsPage = ({ part }) => {
    of Biochemistry II: glucose, glycogen, minor pathways, cholesterol and lipoproteins, liver, kidney and MI tests),
    biochem2-lab.js and biochem2.js (window.pdBio2). /biochem is the chooser (ChemHub); old /biochem?tab=… links go to part 1.
    ?tab=play|quiz|lab, ?play=ch.level. Published on pharmaduck.com 2026-12-06 (SHOW_BIO). */
-const BIO_V = '20261206a';
+const BIO_V = '20261207i';
 const BIO_PARTS = {
   1: { files: ['biochem-data', 'biochem-figs', 'biochem-lab', 'biochem'], g: 'pdBio', hook: 'pdBioOnClose', tk: 'pd.bio.p1' },
   2: { files: ['biochem2-data', 'biochem2-lab', 'biochem2'], g: 'pdBio2', hook: 'pdBio2OnClose', tk: 'pd.bio.p2' }
@@ -479,7 +487,7 @@ const BiochemPage = ({ part }) => {
     const play = (q.get('play') || '').split('.');
     const tab = q.get('tab');
     afterIntro(loadBiochem(part)).then((m) => {
-      if (alive && m) m.open({ tab: tab === 'quiz' || tab === 'lab' ? tab : 'play', play: play.length === 2 ? play : undefined });
+      if (alive && m) m.open({ tab: tab || '', play: play.length === 2 ? play : undefined });
     }).catch(() => { if (alive) setFailed(true); });
     return () => { alive = false; window[cfg.hook] = null; if (window[cfg.g]) window[cfg.g].close(); };
   }, [location.search, part]);
@@ -733,18 +741,18 @@ const OrganicPage = () => <ChemPage subj="org" />;
 const Organic2Page = () => <ChemPage subj="org2" />;
 const Organic3Page = () => <ChemPage subj="org3" />;
 /* /organic and /medchem: choose part 1 or part 2. Old links (/organic?ch=… , /medchem?ch=…) belong to part 1, so they go there. */
-const ChemHub = ({ base, tk, n = 2 }) => {
+const ChemHub = ({ base, tk, n = 2, to }) => {   // to (2026-12-07): the parts' own links, when they are not base/1, base/2 (الأناتومي)
   const { t } = useLanguage();
   const navigate = useNavigate();
   const location = useLocation();
-  useEffect(() => { if (location.search) navigate(`${base}/1` + location.search, { replace: true }); }, [location.search, base]);
+  useEffect(() => { if (location.search && !to) navigate(`${base}/1` + location.search, { replace: true }); }, [location.search, base]);
   /* 2026-12-03: a third part (الكيمياء الطبية 3). With three parts the desktop grid is three columns
      so they stay on one row; the phone layout is rows under each other either way, so it does not change. */
   const parts = [
     { to: `${base}/1`, n: '1', name: t(tk + '.p1'), sub: t(tk + '.p1sub'), c: '#4f8df7' },
     { to: `${base}/2`, n: '2', name: t(tk + '.p2'), sub: t(tk + '.p2sub'), c: '#9b6bf2' },
     { to: `${base}/3`, n: '3', name: t(tk + '.p3'), sub: t(tk + '.p3sub'), c: '#f59e0b' }
-  ].slice(0, n);
+  ].slice(0, n).map((p, i) => (to && to[i] ? { ...p, to: to[i] } : p));
   return (
     <>
       <Helmet><title>{t(tk + '.title') + ' | ' + t('home.mainTitle')}</title></Helmet>
@@ -776,6 +784,7 @@ const ChemHub = ({ base, tk, n = 2 }) => {
   );
 };
 const OrganicHub = () => <ChemHub base="/organic" tk="pd.org" n={SHOW_ORG3 ? 3 : 2} />;
+const AnatomyHub = () => <ChemHub base="/anatomy" tk="pd.anat" to={['/anatomy?c=ap1', '/anatomy?c=ap2']} />;
 const MedchemHub = () => <ChemHub base="/medchem" tk="pd.med" n={3} />;
 const CeuticsHub = () => <ChemHub base="/pharmaceutics" tk="pd.ceu" n={3} />;
 const BiochemHub = () => <ChemHub base="/biochem" tk="pd.bio" />;
@@ -911,11 +920,14 @@ const ChallengesPage = () => {
   const [hubFold, setHubFold] = useState(() => { try { const f = JSON.parse(localStorage.getItem('pd_hub_fold') || '[]'); return Array.isArray(f) ? f : []; } catch (e) { return []; } });
   const [hubSheet, setHubSheet] = useState(null);
   const aHub = readHub('pdq_hub'), pHub = readHub('pdg_hub'), bHub = readHub('pdb_hub'), rHub = readHub('pdr_hub'), mHub = readHub('pdm_hub'), tHub = readHub('pdp_hub');
-  const anat = (c) => {
-    const co = aHub && aHub.courses && aHub.courses[c];
-    if (!co || !co.s) return null;
-    return { s: co.s, max: co.max, next: co.next, cont: co.next ? () => navigate(`/anatomy?c=${c}&play=${co.next.ch}.${co.next.l}`) : null, map: () => navigate(`/anatomy?c=${c}`), mapLabel: t('pd.hub.map') };
-  };
+  const anatomy = (() => {   // the two parts together; «كمّل» = the next level of the part played last (pdq_hub.next)
+    const cs = (aHub && aHub.courses) || {};
+    const s = ['ap1', 'ap2'].reduce((a, c) => a + ((cs[c] && cs[c].s) || 0), 0);
+    if (!s) return null;
+    const max = ['ap1', 'ap2'].reduce((a, c) => a + ((cs[c] && cs[c].max) || 0), 0) || 1;
+    const nx = aHub.next;
+    return { s, max, next: nx, cont: nx ? () => navigate(`/anatomy?c=${nx.c}&play=${nx.ch}.${nx.l}`) : null, map: () => navigate('/anatomy'), mapLabel: t('pd.hub.map') };
+  })();
   const pharma = (() => {
     if (pHub && pHub.courses) {
       const list = Object.values(pHub.courses);
@@ -928,12 +940,12 @@ const ChallengesPage = () => {
   const botany = (() => {
     const co = bHub && bHub.courses && bHub.courses.bot;
     if (!co || !co.s) return null;
-    return { s: co.s, max: co.max, next: co.next, cont: co.next ? () => navigate(`/botany?play=${co.next.ch}.${co.next.l}`) : null, map: () => navigate('/botany'), mapLabel: t('pd.hub.map') };
+    return { s: co.s, max: co.max, next: co.next, cont: co.next ? () => navigate(`/botany?play=${co.next.ch}.${co.next.l}`) : null, map: () => navigate('/botany?tab=play'), mapLabel: t('pd.hub.map') };
   })();
   const research = (() => {
     const co = rHub && rHub.courses && rHub.courses.res;
     if (!co || !co.s) return null;
-    return { s: co.s, max: co.max, next: co.next, cont: co.next ? () => navigate(`/research?play=${co.next.ch}.${co.next.l}`) : null, map: () => navigate('/research'), mapLabel: t('pd.hub.map') };
+    return { s: co.s, max: co.max, next: co.next, cont: co.next ? () => navigate(`/research?play=${co.next.ch}.${co.next.l}`) : null, map: () => navigate('/research?tab=play'), mapLabel: t('pd.hub.map') };
   })();
   const bRank = bHub && bHub.xp ? `${bHub.ric || ''} ${bHub.rank || ''} · ${bHub.xp} XP` : null;
   const aRank = aHub && aHub.xp ? `${aHub.ric || ''} ${aHub.rank || ''} · ${aHub.xp} XP` : null;
@@ -941,13 +953,13 @@ const ChallengesPage = () => {
   const micro = (() => {
     const co = mHub && mHub.courses && mHub.courses.mic;
     if (!co || !co.s) return null;
-    return { s: co.s, max: co.max, next: co.next, cont: co.next ? () => navigate(`/micro?play=${co.next.ch}.${co.next.l}`) : null, map: () => navigate('/micro'), mapLabel: t('pd.hub.map') };
+    return { s: co.s, max: co.max, next: co.next, cont: co.next ? () => navigate(`/micro?play=${co.next.ch}.${co.next.l}`) : null, map: () => navigate('/micro?tab=play'), mapLabel: t('pd.hub.map') };
   })();
   const mRank = mHub && mHub.xp ? `${mHub.ric || ''} ${mHub.rank || ''} · ${mHub.xp} XP` : null;
   const patho = (() => {
     const co = tHub && tHub.courses && tHub.courses.pat;
     if (!co || !co.s) return null;
-    return { s: co.s, max: co.max, next: co.next, cont: co.next ? () => navigate(`/pathology?play=${co.next.ch}.${co.next.l}`) : null, map: () => navigate('/pathology'), mapLabel: t('pd.hub.map') };
+    return { s: co.s, max: co.max, next: co.next, cont: co.next ? () => navigate(`/pathology?play=${co.next.ch}.${co.next.l}`) : null, map: () => navigate('/pathology?tab=play'), mapLabel: t('pd.hub.map') };
   })();
   const tRank = tHub && tHub.xp ? `${tHub.ric || ''} ${tHub.rank || ''} · ${tHub.xp} XP` : null;
   // الفيزيولوجيا المرضية (2026-12-03): نفس شكل بطاقة الباثولوجي، من pdph_hub
@@ -996,8 +1008,8 @@ const ChallengesPage = () => {
     // 2026-12-01: the two chemistry challenges right under تحدي الفارما (الطبية: test site only, see SHOW_MED)
     { k: 'org', icon: '⚗️', added: '2026-12-01', noRing: true, bg: 'linear-gradient(135deg,#2a2440,#141024)', title: t('pd.org.name'), sub: t(SHOW_ORG3 ? 'pd.org.sub3' : 'pd.org.sub'), go: () => navigate('/organic') },
     ...(SHOW_MED ? [{ k: 'med', icon: '🧪', added: '2026-12-01', noRing: true, bg: 'linear-gradient(135deg,#12303a,#0a1a20)', title: t('pd.med.name'), sub: t('pd.med.sub'), go: () => navigate('/medchem') }] : []),
-    { k: 'ap1', icon: '🦴', bg: 'linear-gradient(135deg,#3a2a12,#1f170b)', title: t('pd.anat.name1'), sub: t('pd.anat.sub1'), go: () => navigate('/anatomy?c=ap1'), p: anat('ap1'), rank: aRank },
-    { k: 'ap2', icon: '🫀', bg: 'linear-gradient(135deg,#3a1220,#200a12)', title: t('pd.anat.name2'), sub: t('pd.anat.sub2'), go: () => navigate('/anatomy?c=ap2'), p: anat('ap2'), rank: aRank },
+    // 2026-12-07 (owner's request): أناتومي 1 و2 بطاقة وحدة، والجزء بينختار بـ /anatomy
+    { k: 'anat', icon: '🫀', bg: 'linear-gradient(135deg,#3a1220,#200a12)', title: t('pd.anat.name'), sub: t('pd.anat.sub'), go: () => navigate('/anatomy'), p: anatomy, rank: aRank },
     { k: 'bot', icon: '🌿', bg: 'linear-gradient(135deg,#123a1c,#0a2010)', title: t('pd.bot.name'), sub: t('pd.bot.sub'), go: () => navigate('/botany'), quiz: () => navigate('/botany?tab=quiz'), quizLabel: t('pd.bot.quiz'), p: botany, rank: bRank },
     { k: 'res', icon: '📊', bg: 'linear-gradient(135deg,#1e1a3a,#100d20)', title: t('pd.res.name'), sub: t('pd.res.sub'), go: () => navigate('/research'), quiz: () => navigate('/research?tab=quiz'), quizLabel: t('pd.res.quiz'), p: research, rank: rRank },
     { k: 'mic', icon: '🦠', bg: 'linear-gradient(135deg,#123038,#0a1c20)', title: t('pd.mic.name'), sub: t('pd.mic.sub'), go: () => navigate('/micro'), quiz: () => navigate('/micro?tab=quiz'), quizLabel: t('pd.mic.quiz'), p: micro, rank: mRank },
@@ -1014,7 +1026,7 @@ const ChallengesPage = () => {
      To move a challenge, move its key between the lists below. */
   const GROUPS = [
     // owner's grouping (2026-12-03): years 1–2 first, then years 3–4; tiles follow the order of each list
-    ['y12', t('pd.hub.gY12'), ['org', 'bio', 'mic', 'res', 'ap1', 'ap2', 'bot']],
+    ['y12', t('pd.hub.gY12'), ['org', 'bio', 'mic', 'res', 'anat', 'bot']],
     ['y34', t('pd.hub.gY34'), ['pharma', 'ceu', 'med', 'pat', 'phys', 'gen']],
     ['more', t('pd.hub.gMore'), []]
   ];

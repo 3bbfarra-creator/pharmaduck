@@ -166,6 +166,13 @@
   .pdg-lv.boss{border-color:rgba(253,230,138,.28);background:rgba(253,230,138,.05)}
   .pdg-lv.locked{opacity:.38;pointer-events:none}
   .pdg-lv.locked .ic{filter:grayscale(1)}
+  .pdg-tabs{display:flex;gap:8px;margin:0 0 18px;padding:5px;border-radius:999px;border:1px solid var(--pd-line);background:var(--pd-glass)}
+  .pdg-tab{flex:1;min-width:0;height:46px;padding:0 6px;border-radius:999px;font-size:14.5px;font-weight:600;color:var(--pd-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:background .2s,color .2s}
+  .pdg-tab[aria-selected=true]{background:linear-gradient(135deg,var(--pd-accent),var(--pd-accent-2));color:#06110C}
+  .pdg-lead{color:var(--pd-muted);font-size:14.5px;line-height:1.8;margin:0 0 14px}
+  .pdg-learn{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+  .pdg-lcard .pdg-secs{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;line-height:1.7;font-size:12.5px;color:var(--pd-muted)}
+  .pdg-lcard .sc{color:var(--pd-accent);font-size:12.5px;font-weight:600}
   .pdg-chs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
   /* chapter lessons */
   .pdg-lbtn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:44px;margin:-4px 0 12px;border-radius:999px;border:1px solid rgba(52,211,153,.45);background:rgba(52,211,153,.10);color:#A7F3D0;font-size:13.5px;font-weight:600;transition:background .2s,transform .2s}
@@ -366,7 +373,7 @@
     const th = L.th || ['الدواء', 'النوع', 'أهم معلومة'];
     const table = L.tb && L.tb.length ? NB.section({ h: 'جدول الأدوية', en: 'Drug summary', blocks: [{ k: 'vs', th, rows: L.tb }] }, { n: (L.sec || []).length + 1, id: `pdgSec${(L.sec || []).length + 1}` }) : '';
     const toc = `<nav class="pdg-toc" aria-label="أقسام الفصل">${(L.sec || []).map((x, n) => `<button type="button" data-sec="${n + 1}"><b>${n + 1}</b> ${esc(x.h)}</button>`).join('')}${table ? `<button type="button" data-sec="${(L.sec || []).length + 1}"><b>${(L.sec || []).length + 1}</b> جدول الأدوية</button>` : ''}</nav>`;
-    paint(`${top(`📖 ${ar}`, 'courseBack')}
+    paint(`${top(`📖 ${ar}`, 'learnBack')}
     <div class="pdg-wrap"><article class="pdg-lesson" dir="rtl">
       <div><span class="pdg-chip pdg-lchip">${ic} ${COURSES[c].t} · <span dir="ltr">${en}</span></span></div>
       <p class="pdg-lsum" data-noi18n>${NB.tx(L.sum)}</p>
@@ -378,8 +385,24 @@
     if (hit && hit.length) { const el = document.getElementById(`pdgSec${hit[0].k}`); el && setTimeout(() => el.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60); }
   }
 
-  function renderCourse(c) {
+  /* 2026-12-07 (owner's request, like the newest challenges): each course opens on «📖 الشرح» (one card per chapter) and
+     «🎮 المراحل»; the «شرح الفصل» button on every chapter card is gone. Last tab: pdg_ctab. */
+  let ctab = S.get('pdg_ctab', 'learn') === 'play' ? 'play' : 'learn';
+  function learnPanel(c) {
+    return `<p class="pdg-lead">اقرأ الفصل وبعدين روح للمراحل. زر «▷ شوف كيف بيصير» بيورجيك العملية بالحركة.</p>
+      <div class="pdg-learn">${CH[c].map(([id, en, ar, ic]) => {
+        const L = lessonOf(c, id); if (!L || !L.sec) return '';
+        const pts = L.sec.reduce((a, x) => a + (NB.count ? NB.count(x) : 0), 0), st = chStars(c, id), sc = L.sec.filter((x) => x.scene).length;
+        return `<button type="button" class="pdg-card pdg-lcard" data-lesson="${c}|${id}">
+          <span class="big" aria-hidden="true">${ic}</span><b>${ar}</b><span class="en">${esc(en)}</span>
+          <p class="pdg-secs">${L.sec.map((x) => esc(x.h)).join(' · ')}</p>
+          ${sc ? `<span class="sc">▷ ${sc === 1 ? 'مشهد متحرك' : `${sc} مشاهد متحركة`}</span>` : ''}
+          <span class="meta"><span>${L.sec.length} أقسام${pts ? ` · ${pts} معلومة` : ''}</span><span>${st ? `⭐ ${st}/12` : `${pool(c, id).length} سؤال`}</span></span></button>`;
+      }).join('')}</div>`;
+  }
+  function renderCourse(c, t) {
     view = 'course'; cur.c = c;
+    if (t) { ctab = t; S.set('pdg_ctab', t); }
     const v = COURSES[c];
     const chs = CH[c].map(([id, en, ar, ic]) => {
       const lv = [1, 2, 3, 4].map((l) => {
@@ -387,14 +410,18 @@
         return `<button type="button" class="pdg-lv${l === 4 ? ' boss' : ''}${open ? '' : ' locked'}" data-play="${c}|${id}|${l}" ${open ? '' : 'disabled aria-disabled="true"'} aria-label="${LV[l].t}${open ? '' : ' (مقفلة)'}">
           <span class="ic" aria-hidden="true">${open ? LV[l].ic : '🔒'}</span>${LV[l].t}<span class="s" aria-label="${s} نجوم">${'★'.repeat(s)}${'☆'.repeat(3 - s)}</span><span class="sr-only">${n} أسئلة</span></button>`;
       }).join('');
-      const les = lessonOf(c, id) ? `<button type="button" class="pdg-lbtn" data-lesson="${c}|${id}"><span aria-hidden="true">📖</span>شرح الفصل <small>· دقيقتين</small></button>` : '';
+      const les = '';   // 2026-12-07: the lessons live in the «الشرح» tab
       return `<div class="pdg-ch"><div class="pdg-ch-head"><span class="big" aria-hidden="true">${ic}</span><div><b>${ar}</b><span>${en}</span></div><span class="st">⭐ ${chStars(c, id)}/12</span></div>${les}<div class="pdg-lvls">${lv}</div></div>`;
     }).join('');
+    const play = `<div class="pdg-actions" style="margin-top:0;margin-bottom:18px"><span class="grow" style="color:var(--pd-muted);font-size:14px">نجمة واحدة على الأقل تفتح المرحلة التالية في نفس الفصل.</span>
+        <button type="button" class="pdg-btn" data-exam-course="${c}">📝 امتحان ${v.t}</button></div>
+      <div class="pdg-chs">${chs}</div>`;
     paint(`${top(`${v.ic} ${v.t}`, 'home')}
     <div class="pdg-wrap">
-      <div class="pdg-actions" style="margin-top:0;margin-bottom:18px"><span class="grow" style="color:var(--pd-muted);font-size:14px">نجمة واحدة على الأقل تفتح المرحلة التالية في نفس الفصل.</span>
-        <button type="button" class="pdg-btn" data-exam-course="${c}">📝 امتحان ${v.t}</button></div>
-      <div class="pdg-chs">${chs}</div>
+      <div class="pdg-tabs" role="tablist" aria-label="أقسام المادة">
+        <button type="button" role="tab" class="pdg-tab" id="pdgTabLearn" aria-selected="${ctab === 'learn'}" aria-controls="pdgPanel" data-ctab="learn">📖 الشرح</button>
+        <button type="button" role="tab" class="pdg-tab" id="pdgTabPlay" aria-selected="${ctab === 'play'}" aria-controls="pdgPanel" data-ctab="play">🎮 المراحل</button></div>
+      <section id="pdgPanel" role="tabpanel" aria-labelledby="${ctab === 'learn' ? 'pdgTabLearn' : 'pdgTabPlay'}">${ctab === 'learn' ? learnPanel(c) : play}</section>
     </div>`);
   }
 
@@ -657,6 +684,7 @@
   root.addEventListener('click', (ev) => {
     const t = ev.target.closest('button'); if (!t || t.disabled) return;
     if (t.dataset.course) return renderCourse(t.dataset.course);
+    if (t.dataset.ctab) return renderCourse(cur.c || 'p1', t.dataset.ctab);
     if (t.dataset.play) { const [c, ch, l] = t.dataset.play.split('|'); cur.c = c; return startBattle(c, ch, +l); }
     if (t.dataset.sec) { const el = document.getElementById(`pdgSec${t.dataset.sec}`); el && el.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
     if (t.dataset.lesson) { const [c, ch] = t.dataset.lesson.split('|'); return renderLesson(c, ch); }
@@ -672,7 +700,8 @@
     const go = t.dataset.go;
     if (go) {
       if (go === 'home') return renderHome();
-      if (go === 'courseBack') return renderCourse(cur.c || 'p1');
+      if (go === 'courseBack') return renderCourse(cur.c || 'p1', 'play');
+      if (go === 'learnBack') return renderCourse(cur.c || 'p1', 'learn');
       if (go === 'examSetup') return renderExamSetup();
       if (go === 'examQuit') { if (confirmQuit()) renderHome(); return; }
       if (go === 'mistakes') return startMistakes();
@@ -743,6 +772,7 @@
       if (view === 'battle' && battle) return battle.practice ? renderHome() : renderCourse(cur.c);
       if (view === 'exam') { if (confirmQuit()) renderHome(); return; }
       if (view === 'course' || view === 'examSetup' || view === 'stats') return renderHome();
+      if (view === 'lesson') return renderCourse(cur.c, 'learn');
       return;
     }
     if (e.target.matches('input,textarea')) return;

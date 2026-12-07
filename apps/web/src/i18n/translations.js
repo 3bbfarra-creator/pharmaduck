@@ -135,7 +135,11 @@ export const translations = {
         src: 'أسئلة متنوعة من الكتاب والامتحانات السابقة والمراجع', book: 'من الكتاب', exams: 'امتحانات سابقة', refs: 'مراجع',
         go1: 'أناتومي 1 ←', go2: 'أناتومي 2 ←', all: 'كل التحديات', name1: 'تحدي الأناتومي 1', name2: 'تحدي الأناتومي 2',
         sub1: 'مقدمة، الخلية، الأنسجة، الجلد، العظام، العضلات، الجهاز العصبي', sub2: 'الغدد، الدم، القلب، الأوعية، الليمفاوي، المناعة، التنفس، الهضم',
-        loading: 'جاري تحميل تحدي الأناتومي…'
+        loading: 'جاري تحميل تحدي الأناتومي…',
+        name: 'تحدي الأناتومي', sub: 'جزئين: شرح بمشاهد متحركة لكل شابتر، وأسئلة بـ 4 مراحل لحد الزعيم',
+        pick: 'اختار الجزء',
+        p1: 'أناتومي 1', p1sub: 'مقدمة، الخلية، الأنسجة، الجلد، العظام، العضلات، الجهاز العصبي',
+        p2: 'أناتومي 2', p2sub: 'الغدد، الدم، القلب، الأوعية، الليمفاوي، المناعة، التنفس، الهضم'
       },
       bot: {
         title: 'تحدي الصيدلة النباتية', name: 'تحدي الصيدلة النباتية', quiz: 'اختبار 100 سؤال',
@@ -421,7 +425,11 @@ export const translations = {
         src: 'Varied questions from the book, past exams and references', book: 'From the book', exams: 'Past exams', refs: 'References',
         go1: 'Anatomy 1 →', go2: 'Anatomy 2 →', all: 'All challenges', name1: 'Anatomy Challenge 1', name2: 'Anatomy Challenge 2',
         sub1: 'Intro, cell, tissues, skin, bone, muscle, nervous system', sub2: 'Endocrine, blood, heart, vessels, lymph, immunity, respiration, digestion',
-        loading: 'Loading the Anatomy Challenge…'
+        loading: 'Loading the Anatomy Challenge…',
+        name: 'Anatomy Challenge', sub: 'Two parts: a lesson with animated scenes for every chapter, and 4-level questions up to the boss',
+        pick: 'Choose a part',
+        p1: 'Anatomy 1', p1sub: 'Intro, cell, tissues, skin, bone, muscle, nervous system',
+        p2: 'Anatomy 2', p2sub: 'Endocrine, blood, heart, vessels, lymph, immunity, respiration, digestion'
       },
       bot: {
         title: 'Pharmaceutical Botany Challenge', name: 'Botany Challenge', quiz: '100-question quiz',

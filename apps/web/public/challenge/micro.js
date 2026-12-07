@@ -6,6 +6,8 @@
    pdMic.open({ tab: 'play' | 'quiz', play: [ch, level] }), pdMic.close(); host hook window.pdMicOnClose.
    Progress: pdq_prog (keys "mic.ch.l"), pdq_stats, pdq_wrong, pdq_flags, pdq_sound (shared with the other challenges);
    quiz: pdm_quiz; summary for /challenges: pdm_hub. */
+/* 2026-12-07 (owner's request, like the newest challenges): a «📖 الشرح» tab first (one card per chapter; the
+   «شرح الشابتر» buttons on the chapter cards are gone), then the stages. The last tab is remembered: pdm_tab. */
 (() => {
   if (window.pdMic) return;
   const BANK = window.PD_MIC_QBANK || [];
@@ -55,7 +57,7 @@
   QZ.forEach((q) => { if (q.tf || q.o.some((x) => /^(Both|Not any|All|All of the above|None)$/.test(x))) q.fix = true; });
   const QG = [['all', `كل الأسئلة (${QZ.length})`], ['basics', 'المجاهر والخلية'], ['growth', 'التغذية والنمو والفلورا'], ['control', 'التعقيم والتطهير'], ['drugs', 'المضادات والمقاومة'], ['infect', 'العدوى والبكتيريا']];
   let qzStat = S.get('pdm_quiz', { best: 0, last: 0, n: 0 });
-  let quizCfg = { g: 'all', order: 'seq' }, quiz = null, tab = 'play';
+  let quizCfg = { g: 'all', order: 'seq' }, quiz = null, tab = S.get('pdm_tab', 'learn');   // the last tab (2026-12-07); route() checks it is one this challenge has
   /* ---------- chapter lessons (lessons.js) ---------- */
   const LES = window.PD_MIC_LESSONS || {};
   const lessonOf = (c, ch) => LES[ch] || null;
@@ -326,6 +328,13 @@
   .pdq-more summary{cursor:pointer;display:inline-flex;align-items:center;min-height:44px;color:var(--pd-accent-2);font-size:13.5px;font-weight:600}
   .pdq-tabs{display:flex;gap:8px;margin-top:22px;padding:5px;border-radius:999px;border:1px solid var(--pd-line);background:var(--pd-glass)}
   .pdq-tab{flex:1;height:46px;border-radius:999px;font-size:14.5px;font-weight:600;color:var(--pd-muted);transition:background .2s,color .2s}
+  .pdq-tab{min-width:0;padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pdq-tabs{flex-wrap:nowrap!important;gap:4px}
+  @media (max-width:420px){.pdq-tab{font-size:12.5px;padding:0 3px}}
+  .pdq-lead{color:var(--pd-muted);font-size:14.5px;line-height:1.8;margin:0 0 14px}
+  .pdq-learn{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+  .pdq-lcard .pdq-secs{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;line-height:1.7;font-size:12.5px;color:var(--pd-muted)}
+  .pdq-lcard .sc{color:var(--pd-accent);font-size:12.5px;font-weight:600}
   .pdq-tab[aria-selected=true]{background:linear-gradient(135deg,var(--pd-accent),var(--pd-accent-2));color:#06110C}
   .pdq-gal{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;direction:ltr}
   .pdq-im{margin:0;flex:1 1 140px;max-width:230px;display:flex;flex-direction:column;gap:5px}
@@ -387,8 +396,9 @@
 
   /* ---------- views ---------- */
   const tabsHtml = () => `<div class="pdq-tabs" role="tablist" aria-label="أقسام التحدي">
-      <button type="button" role="tab" class="pdq-tab" id="pdqTabPlay" aria-selected="${tab === 'play'}" aria-controls="pdqPanel" data-tab="play">🎮 التحدي بالمراحل</button>
-      <button type="button" role="tab" class="pdq-tab" id="pdqTabQuiz" aria-selected="${tab === 'quiz'}" aria-controls="pdqPanel" data-tab="quiz">📝 اختبار ${QZ.length} سؤال</button></div>`;
+      <button type="button" role="tab" class="pdq-tab" id="pdqTabLearn" aria-selected="${tab === 'learn'}" aria-controls="pdqPanel" data-tab="learn">📖 الشرح</button>
+      <button type="button" role="tab" class="pdq-tab" id="pdqTabPlay" aria-selected="${tab === 'play'}" aria-controls="pdqPanel" data-tab="play">🎮 المراحل</button>
+      <button type="button" role="tab" class="pdq-tab" id="pdqTabQuiz" aria-selected="${tab === 'quiz'}" aria-controls="pdqPanel" data-tab="quiz">📝 ${QZ.length} سؤال</button></div>`;
 
   function chapterCards(c) {
     return CH[c].map(([id, en, ar, ic]) => {
@@ -397,7 +407,7 @@
         return `<button type="button" class="pdq-lv${l === 4 ? ' boss' : ''}${open ? '' : ' locked'}" data-play="${c}|${id}|${l}" ${open ? '' : 'disabled aria-disabled="true"'} aria-label="${LV[l].t}${open ? '' : ' (مقفلة)'}">
           <span class="ic" aria-hidden="true">${open ? LV[l].ic : '🔒'}</span>${LV[l].t}<span class="s" aria-label="${s} نجوم">${'★'.repeat(s)}${'☆'.repeat(3 - s)}</span><span class="sr-only">${n} أسئلة</span></button>`;
       }).join('');
-      const les = lessonOf(c, id) ? `<button type="button" class="pdq-lbtn" data-lesson="${c}|${id}"><span aria-hidden="true">📖</span>شرح الشابتر <small>· ${pool(c, id).length} سؤال</small></button>` : '';
+      const les = '';   // 2026-12-07: the lessons live in the «الشرح» tab
       return `<div class="pdq-ch"><div class="pdq-ch-head"><span class="big" aria-hidden="true">${ic}</span><div><b>${ar}</b><span>${en}</span></div><span class="st">⭐ ${chStars(c, id)}/12</span></div>${les}<div class="pdq-lvls">${lv}</div></div>`;
     }).join('');
   }
@@ -414,13 +424,26 @@
     </div>`;
   }
 
+  /* «الشرح» tab (2026-12-07): one card per chapter, with its sections and how many animated scenes it has */
+  function learnPanel(c) {
+    return `<p class="pdq-lead">اقرأ الشابتر وبعدين روح للمراحل. زر «▷ شوف كيف بيصير» بيورجيك العملية بالحركة.</p>
+      <div class="pdq-learn">${CH[c].map(([id, en, ar, ic]) => {
+        const L = lessonOf(c, id); if (!L || !L.sec) return '';
+        const pts = L.sec.reduce((a, x) => a + (NB && NB.count ? NB.count(x) : 0), 0), st = chStars(c, id), sc = L.sec.filter((x) => x.scene).length;
+        return `<button type="button" class="pdq-card pdq-lcard" data-lesson="${c}|${id}">
+          <span class="big" aria-hidden="true">${ic}</span><b>${ar}</b><span class="en">${esc(en)}</span>
+          <p class="pdq-secs">${L.sec.map((x) => esc(x.h)).join(' · ')}</p>
+          ${sc ? `<span class="sc">▷ ${sc === 1 ? 'مشهد متحرك' : `${sc} مشاهد متحركة`}</span>` : ''}
+          <span class="meta"><span>${L.sec.length} أقسام${pts ? ` · ${pts} معلومة` : ''}</span><span>${st ? `⭐ ${st}/12` : `${pool(c, id).length} سؤال`}</span></span></button>`;
+      }).join('')}</div>`;
+  }
   function renderHome(t) {
-    view = 'home'; if (t) tab = t;
+    view = 'home'; if (t) { tab = t; S.set('pdm_tab', t); }
     const c = 'mic', v = COURSES[c];
     const { r, nx } = rank();
     const pct = nx ? Math.round(((stats.xp - r[0]) / (nx[0] - r[0])) * 100) : 100;
     const acc = stats.ans ? Math.round((stats.ok / stats.ans) * 100) : 0;
-    const panel = tab === 'quiz' ? quizPanel() : `<div class="pdq-actions" style="margin-top:0;margin-bottom:16px"><span class="grow" style="color:var(--pd-muted);font-size:14px">نجمة واحدة على الأقل تفتح المرحلة التالية في نفس الشابتر. ⭐ ${courseStars(c)}/${CH[c].length * 12}</span>
+    const panel = tab === 'learn' ? learnPanel(c) : tab === 'quiz' ? quizPanel() : `<div class="pdq-actions" style="margin-top:0;margin-bottom:16px"><span class="grow" style="color:var(--pd-muted);font-size:14px">نجمة واحدة على الأقل تفتح المرحلة التالية في نفس الشابتر. ⭐ ${courseStars(c)}/${CH[c].length * 12}</span>
         <button type="button" class="pdq-btn" data-exam-course="${c}">📝 وضع الامتحان</button></div><div class="pdq-chs">${chapterCards(c)}</div>`;
     paint(`${top('🦠 تحدي المايكرو')}
     <div class="pdq-wrap">
@@ -452,7 +475,7 @@
     const figOf = (s) => `${gallery(s.img)}${s.fig ? `<div class="pdq-fig">${s.fig}</div>` : ''}`;
     const toc = `<nav class="pdq-toc" aria-label="أقسام الشابتر">${L.sec.map((s, i) => `<button type="button" data-sec="${i + 1}"><b>${i + 1}</b> ${esc(s.h)}</button>`).join('')}</nav>`;
     const secs = (L.sec || []).map((s, i) => NB.section(s, { n: i + 1, id: `pdqSec${i + 1}`, hit: hit === i + 1, after: figOf(s) })).join('');
-    paint(`${top(`📖 ${ar}`, 'courseBack')}
+    paint(`${top(`📖 ${ar}`, 'learnBack')}
     <div class="pdq-wrap"><article class="pdq-lesson" dir="rtl">
       <div><span class="pdq-chip pdq-lchip">${ic} ${COURSES[c].t} · <span dir="ltr">${esc(en)}</span></span></div>
       <p class="pdq-lsum" data-noi18n>${NB.tx(L.sum)}</p>
@@ -804,6 +827,7 @@
     if (go) {
       if (go === 'home') return renderHome();
       if (go === 'courseBack') return renderHome('play');
+      if (go === 'learnBack') return renderHome('learn');
       if (go === 'quizQuit') return renderHome('quiz');
       if (go === 'examSetup') return renderExamSetup();
       if (go === 'examQuit') { if (confirmQuit()) renderHome(); return; }
@@ -924,7 +948,8 @@
   function route(opts) {
     const c = 'mic';
     if (opts.play && chInfo(c, opts.play[0])) { cur.c = c; return startBattle(c, opts.play[0], +opts.play[1] || 1); }
-    return renderHome(opts.tab === 'quiz' ? 'quiz' : 'play');
+    const okTab = (x) => x === 'learn' || x === 'play' || x === 'quiz' || (x === 'lab' && typeof labPanel === 'function') || (x === 'dard' && typeof DARD !== 'undefined' && DARD.length > 0);
+    return renderHome(okTab(opts.tab) ? opts.tab : okTab(tab) ? tab : 'learn');
   }
   window.pdMic = { open, close, isOpen: () => isOpen, exam: () => { open(); renderExamSetup(); } };
   writeHub();
