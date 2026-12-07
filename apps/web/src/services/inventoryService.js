@@ -515,12 +515,6 @@ export const inventoryService = {
   },
 
   getRandomText: () => {
-    // TEMPORARY (owner, 2026-12-07): the new «مميز» text comes first for anyone who does not have it yet; after that the normal
-    // odds again. Remove FIRST_TEXT when the owner says so, and it goes back to its 2.5% «مميز» chance.
-    const FIRST_TEXT = 'عليه العوض ومنه العوض';
-    if (TEXT_DATABASE.Epic.texts.includes(FIRST_TEXT) && inventoryService.getTextCount(FIRST_TEXT) === 0) {
-      return { text: FIRST_TEXT, rarity: 'Epic' };
-    }
     const availableTiers = Object.entries(TEXT_DATABASE).map(([rarity, data]) => {
       const availableTexts = data.texts.filter(t => inventoryService.canAcquireText(t));
       return { rarity, weight: data.weight, texts: availableTexts };
