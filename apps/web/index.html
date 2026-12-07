@@ -128,23 +128,30 @@
 			@keyframes pdbTilt{0%,100%{transform:rotate(0)}45%,60%{transform:rotate(-9deg)}}
 			@keyframes pdbBeak{0%,100%{transform:rotate(0)}25%,75%{transform:rotate(-18deg)}50%{transform:rotate(0)}}
 			@keyframes pdbNote{0%{opacity:0;transform:translate(0,0)}25%{opacity:1}100%{opacity:0;transform:translate(3px,-7px)}}
+			/* light theme (2026-12-07): same opening on the site's light background, when the site is light (html.pd-light) or ?boot=light */
+			#pd-boot.lt{background:#F3FAF6}
+			#pd-boot.lt .p{stroke:#047857}
+			#pd-boot.lt .note{fill:#047857}
 			@media (prefers-reduced-motion:reduce){#pd-boot *{animation:none!important;stroke-dashoffset:0!important}#pd-boot .eye{opacity:1!important}#pd-boot .note{display:none}}
 		</style>
 	</head>
 	<body>
 		<!-- the opening (2026-12-07): only when the installed app starts (display-mode standalone / iPhone home screen), once per
 		     launch (sessionStorage pd_boot); ?boot=1 shows it in a normal tab. A tap skips it. It leaves after the bird has undrawn
-		     (3.4 s, 0.6 s with reduced motion) and only once the site is on the screen (#root has content). -->
+		     (3.4 s, 0.6 s with reduced motion) and only once the site is on the screen (#root has content).
+		     Colours follow the site's theme (html.pd-light → light); ?boot=light / ?boot=dark preview one theme without changing it. -->
 		<div id="pd-boot" hidden aria-hidden="true"><svg viewBox="0 0 24 24"><g class="bird"><path class="p body" pathLength="1" d="M3.4 18H12a8 8 0 0 0 8-8V7a4 4 0 0 0-7.28-2.3L2 20"/><path class="p wing" pathLength="1" d="M7 18a6 6 0 0 0 3.84-10.61"/><path class="p l1" pathLength="1" d="M10 18v3"/><path class="p l2" pathLength="1" d="M14 17.75V21"/><path class="p beak" pathLength="1" d="m20 7 2 .5-2 .5"/><path class="p eye" d="M16 7h.01"/></g><g class="note"><circle cx="23" cy="4.2" r=".8"/><rect x="23.5" y="1.6" width=".35" height="2.7"/></g></svg></div>
 		<script>
 			(function () {
 				var b = document.getElementById('pd-boot');
 				try {
 					var app = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
-					var ask = /[?&]boot=1\b/.test(location.search);
+					var ask = /[?&]boot=(1|light|dark)\b/.exec(location.search);
 					if (!ask && (!app || sessionStorage.getItem('pd_boot'))) { b.remove(); return; }
 					sessionStorage.setItem('pd_boot', '1');
 				} catch (e) { b.remove(); return; }
+				var lt = ask && ask[1] !== '1' ? ask[1] === 'light' : document.documentElement.classList.contains('pd-light');
+				if (lt) b.classList.add('lt');
 				b.hidden = false;
 				var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 				// the clock starts when the drawing really starts (the first paint can wait for the fonts' stylesheet)
