@@ -239,8 +239,7 @@ export const TEXT_DATABASE = {
       '📸',
       '😶‍🌫️',
       'مخي أضيق من اني ارد عليك والله',
-      'حعتزل الدراسة واروح خطة B',
-      'بأن تكون صيدليا "عليه العوض ومنه العوض"'
+      'حعتزل الدراسة واروح خطة B'
     ] 
   },
   Unique: { 
@@ -333,7 +332,8 @@ export const TEXT_DATABASE = {
       'انتو معانا ولا معاهم',
       'Not normal',
       'وضعكو كرب',
-      'احزان'
+      'احزان',
+      'عليه العوض ومنه العوض'
     ] 
   },
   Legendary: { 
@@ -475,6 +475,12 @@ export const inventoryService = {
         legacyText.text = 'used ai in exam';
         localStorage.setItem('ownedTexts', JSON.stringify(owned));
       }
+      // 2026-12-07: the first wording of this text (out for a few minutes as «نادر») becomes the final one, «مميز»
+      const renamed = owned.filter(item => item.text === 'بأن تكون صيدليا "عليه العوض ومنه العوض"');
+      if (renamed.length) {
+        renamed.forEach((item) => { item.text = 'عليه العوض ومنه العوض'; item.rarity = 'Epic'; });
+        localStorage.setItem('ownedTexts', JSON.stringify(owned));
+      }
       return owned;
     } catch {
       return [];
@@ -509,11 +515,11 @@ export const inventoryService = {
   },
 
   getRandomText: () => {
-    // TEMPORARY (owner, 2026-12-07): the new rare text comes first for anyone who does not have it yet; after that the normal
-    // odds again. Remove FIRST_TEXT when the owner says so, and it goes back to its 10% «نادر» chance.
-    const FIRST_TEXT = 'بأن تكون صيدليا "عليه العوض ومنه العوض"';
-    if (TEXT_DATABASE.Rare.texts.includes(FIRST_TEXT) && inventoryService.getTextCount(FIRST_TEXT) === 0) {
-      return { text: FIRST_TEXT, rarity: 'Rare' };
+    // TEMPORARY (owner, 2026-12-07): the new «مميز» text comes first for anyone who does not have it yet; after that the normal
+    // odds again. Remove FIRST_TEXT when the owner says so, and it goes back to its 2.5% «مميز» chance.
+    const FIRST_TEXT = 'عليه العوض ومنه العوض';
+    if (TEXT_DATABASE.Epic.texts.includes(FIRST_TEXT) && inventoryService.getTextCount(FIRST_TEXT) === 0) {
+      return { text: FIRST_TEXT, rarity: 'Epic' };
     }
     const availableTiers = Object.entries(TEXT_DATABASE).map(([rarity, data]) => {
       const availableTexts = data.texts.filter(t => inventoryService.canAcquireText(t));
