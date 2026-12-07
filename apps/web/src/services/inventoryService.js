@@ -509,6 +509,12 @@ export const inventoryService = {
   },
 
   getRandomText: () => {
+    // TEMPORARY (owner, 2026-12-07): the new rare text comes first for anyone who does not have it yet; after that the normal
+    // odds again. Remove FIRST_TEXT when the owner says so, and it goes back to its 10% «نادر» chance.
+    const FIRST_TEXT = 'بأن تكون صيدليا "عليه العوض ومنه العوض"';
+    if (TEXT_DATABASE.Rare.texts.includes(FIRST_TEXT) && inventoryService.getTextCount(FIRST_TEXT) === 0) {
+      return { text: FIRST_TEXT, rarity: 'Rare' };
+    }
     const availableTiers = Object.entries(TEXT_DATABASE).map(([rarity, data]) => {
       const availableTexts = data.texts.filter(t => inventoryService.canAcquireText(t));
       return { rarity, weight: data.weight, texts: availableTexts };
