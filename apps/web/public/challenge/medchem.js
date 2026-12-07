@@ -1065,7 +1065,17 @@
     else if (a === 'reset') { viewers.forEach((v) => v.reset()); paintAtom(); }
     return undefined;
   });
-  document.addEventListener('keydown', (e) => { if (isOpen && e.key === 'Escape') close(); });
+  /* one level up (2026-12-07): Escape and the phone's back button. An exercise → its list, a chapter → the chapters, a round of
+     the 3D section → الورشة, a section → the sections page; false = already on the sections page, so close */
+  function up() {
+    if (!sec) return false;
+    if (sec === 'train' && T && T.up && T.up()) return true;
+    if (sec === 'notes' && noteCh && NOTES.length > 1) { noteCh = ''; renderNotes(); root.scrollTop = 0; return true; }
+    if (sec === 'past' && pq) { pq = null; setSec('past'); return true; }
+    if (sec === '3d' && mode !== 'explore') { setMode('explore'); return true; }
+    pq = null; setSec(''); return true;
+  }
+  document.addEventListener('keydown', (e) => { if (isOpen && e.key === 'Escape' && !up()) close(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) viewers.forEach((v) => v.kick()); });
 
   /* ---------- open / close ---------- */
@@ -1094,7 +1104,10 @@
     lastFocus && lastFocus.focus && lastFocus.focus();
     try { window[C.hook] && window[C.hook](); } catch (e) { /* host page hook */ }
   }
-  addEventListener('popstate', () => { if (location.hash !== C.hash) close(); });
+  addEventListener('popstate', () => {   // the phone's back button (2026-12-07): one level up, close only from the sections page
+    if (location.hash === C.hash || !isOpen) return;
+    if (up()) history.pushState(null, '', C.hash); else close();
+  });
   const api = { open, close, isOpen: () => isOpen };
   window[C.api] = api;
   return api;

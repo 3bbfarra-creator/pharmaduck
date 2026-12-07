@@ -807,15 +807,20 @@ window.PD_AP_LESSONS={"intro":{"sum":"المصطلحات الأساسية: anato
   });
   function confirmQuit() { return confirm('الخروج سيلغي هذا الامتحان. متأكد؟'); }
 
+  /* one level up (2026-12-07): Escape and the phone's back button both use it. false = already at the top, so close */
+  function up() {
+    if (view === 'home') return false;
+    if (view === 'battle' && battle) { battle.practice ? renderHome() : renderCourse(cur.c); return true; }
+    if (view === 'exam') { if (confirmQuit()) renderHome(); return true; }
+    if (view === 'lesson') { renderCourse(cur.c || 'ap1'); return true; }
+    if (view === 'course') return false;
+    if (view === 'examSetup' || view === 'stats') { renderHome(); return true; }
+    renderHome(); return true;
+  }
   root.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       e.stopPropagation();
-      if (view === 'home') return close();
-      if (view === 'battle' && battle) return battle.practice ? renderHome() : renderCourse(cur.c);
-      if (view === 'exam') { if (confirmQuit()) renderHome(); return; }
-      if (view === 'lesson') return renderCourse(cur.c || 'ap1');
-      if (view === 'course') return close();
-      if (view === 'examSetup' || view === 'stats') return renderHome();
+      if (!up()) close();
       return;
     }
     if (e.target.matches('input,textarea')) return;
@@ -861,5 +866,10 @@ window.PD_AP_LESSONS={"intro":{"sum":"المصطلحات الأساسية: anato
   }
   window.pdAnat = { open, close, isOpen: () => isOpen, exam: () => { open(); renderExamSetup(); } };
   writeHub();
-  addEventListener('popstate', () => { if (location.hash !== '#anat') close(); });
+  /* the phone's back button (2026-12-07): inside a chapter, a lesson or a game it goes one level up and the challenge stays
+     open (the hash is put back); only at the top it closes, as before */
+  addEventListener('popstate', () => {
+    if (location.hash === '#anat' || !isOpen) return;
+    if (up()) history.pushState(null, '', '#anat'); else close();
+  });
 })();

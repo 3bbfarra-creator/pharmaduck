@@ -529,6 +529,8 @@
       return true;
     }
     const count = () => (X.C.games && NM ? NM.count() : 2 + [rsList, BQ, ASK, NODES, EDGES, PROBS, MECHS, sarQs].filter((x) => x.length).length + (NM ? NM.count() : 0));   // أخطائي + امتحان + the cards that have data
-    return { count, has: () => X.PAST.length > 0 || rsList.length > 0 || BQ.length > 0 || NODES.length > 0 || MECHS.length > 0 || sarQs.length > 0 || !!(NM && NM.has()), render: draw, click, mark: (q, ok) => mark(q, ok, false), mechsFor };
+    // one level up (2026-12-07, the phone's back button): from any exercise back to the cards
+    const up = () => { if (!view && !run) return false; view = ''; run = null; cards(); X.root.scrollTop = 0; return true; };
+    return { up, count, has: () => X.PAST.length > 0 || rsList.length > 0 || BQ.length > 0 || NODES.length > 0 || MECHS.length > 0 || sarQs.length > 0 || !!(NM && NM.has()), render: draw, click, mark: (q, ok) => mark(q, ok, false), mechsFor };
   };
 })();

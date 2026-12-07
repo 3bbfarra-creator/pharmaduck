@@ -765,14 +765,19 @@
   });
   function confirmQuit() { return confirm('الخروج سيلغي هذا الامتحان. متأكد؟'); }
 
+  /* one level up (2026-12-07): Escape and the phone's back button both use it. false = already at the top, so close */
+  function up() {
+    if (view === 'home') return false;
+    if (view === 'battle' && battle) { battle.practice ? renderHome() : renderCourse(cur.c); return true; }
+    if (view === 'exam') { if (confirmQuit()) renderHome(); return true; }
+    if (view === 'course' || view === 'examSetup' || view === 'stats') { renderHome(); return true; }
+    if (view === 'lesson') { renderCourse(cur.c, 'learn'); return true; }
+    renderHome(); return true;
+  }
   root.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       e.stopPropagation();
-      if (view === 'home') return close();
-      if (view === 'battle' && battle) return battle.practice ? renderHome() : renderCourse(cur.c);
-      if (view === 'exam') { if (confirmQuit()) renderHome(); return; }
-      if (view === 'course' || view === 'examSetup' || view === 'stats') return renderHome();
-      if (view === 'lesson') return renderCourse(cur.c, 'learn');
+      if (!up()) close();
       return;
     }
     if (e.target.matches('input,textarea')) return;
@@ -817,7 +822,12 @@
   };
   writeHub();
   addEventListener('hashchange', () => { if (location.hash === '#game') open(); else close(); });
-  addEventListener('popstate', () => { if (location.hash !== '#game') close(); });
+  /* the phone's back button (2026-12-07): inside a chapter, a lesson or a game it goes one level up and the challenge stays
+     open (the hash is put back); only at the top it closes, as before */
+  addEventListener('popstate', () => {
+    if (location.hash === '#game' || !isOpen) return;
+    if (up()) history.pushState(null, '', '#game'); else close();
+  });
   document.querySelectorAll('.game-open').forEach((b) => b.addEventListener('click', open));
   if (location.hash === '#game') setTimeout(open, 300);
 })();

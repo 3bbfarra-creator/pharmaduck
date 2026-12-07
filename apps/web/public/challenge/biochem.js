@@ -935,16 +935,22 @@
   });
   function confirmQuit() { return confirm('الخروج سيلغي هذا الامتحان. متأكد؟'); }
 
+  /* one level up (2026-12-07): Escape and the phone's back button both use it. false = already at the top, so close */
+  function up() {
+    if (closeZoom()) return true;
+    if (view === 'home' && tab === 'lab' && LAB && LAB.back && LAB.back()) return true;
+    if (view === 'quiz') { renderHome('quiz'); return true; }
+    if (view === 'home') return false;
+    if (view === 'battle' && battle) { battle.practice ? renderHome() : renderCourse(cur.c); return true; }
+    if (view === 'exam') { if (confirmQuit()) renderHome(); return true; }
+    if (view === 'course' || view === 'examSetup' || view === 'stats') { renderHome(); return true; }
+    if (view === 'lesson') { renderHome('learn'); return true; }
+    renderHome(); return true;
+  }
   root.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       e.stopPropagation();
-      if (closeZoom()) return;
-      if (view === 'home' && tab === 'lab' && LAB && LAB.back && LAB.back()) return;
-      if (view === 'quiz') return renderHome('quiz');
-      if (view === 'home') return close();
-      if (view === 'battle' && battle) return battle.practice ? renderHome() : renderCourse(cur.c);
-      if (view === 'exam') { if (confirmQuit()) renderHome(); return; }
-      if (view === 'course' || view === 'examSetup' || view === 'stats') return renderHome();
+      if (!up()) close();
       return;
     }
     if (e.target.matches('input,textarea')) return;
@@ -996,5 +1002,10 @@
   }
   window.pdBio = { open, close, isOpen: () => isOpen, exam: () => { open(); renderExamSetup(); } };
   writeHub();
-  addEventListener('popstate', () => { if (location.hash !== '#bio1') close(); });
+  /* the phone's back button (2026-12-07): inside a chapter, a lesson or a game it goes one level up and the challenge stays
+     open (the hash is put back); only at the top it closes, as before */
+  addEventListener('popstate', () => {
+    if (location.hash === '#bio1' || !isOpen) return;
+    if (up()) history.pushState(null, '', '#bio1'); else close();
+  });
 })();

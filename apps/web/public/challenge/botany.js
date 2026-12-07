@@ -1058,17 +1058,23 @@
   });
   function confirmQuit() { return confirm('الخروج سيلغي هذا الامتحان. متأكد؟'); }
 
+  /* one level up (2026-12-07): Escape and the phone's back button both use it. false = already at the top, so close */
+  function up() {
+    if (closeZoom()) return true;
+    if (view === 'quiz') { renderHome('quiz'); return true; }
+    if (view === 'home') return false;
+    if (view === 'battle' && battle) { battle.practice ? renderHome() : renderCourse(cur.c); return true; }
+    if (view === 'exam') { if (confirmQuit()) renderHome(); return true; }
+    if (view === 'dard') { if (confirmQuit()) { clearInterval(dardTimer); dard = null; renderHome('dard'); } return true; }
+    if (view === 'dardResult') { renderHome('dard'); return true; }
+    if (view === 'course' || view === 'examSetup' || view === 'stats') { renderHome(); return true; }
+    if (view === 'lesson') { renderHome('learn'); return true; }
+    renderHome(); return true;
+  }
   root.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       e.stopPropagation();
-      if (closeZoom()) return;
-      if (view === 'quiz') return renderHome('quiz');
-      if (view === 'home') return close();
-      if (view === 'battle' && battle) return battle.practice ? renderHome() : renderCourse(cur.c);
-      if (view === 'exam') { if (confirmQuit()) renderHome(); return; }
-      if (view === 'dard') { if (confirmQuit()) { clearInterval(dardTimer); dard = null; renderHome('dard'); } return; }
-      if (view === 'dardResult') return renderHome('dard');
-      if (view === 'course' || view === 'examSetup' || view === 'stats') return renderHome();
+      if (!up()) close();
       return;
     }
     if (view === 'dard' && dard && e.key === 'Enter' && e.target.id === 'pdqDIn') { e.preventDefault(); if (dard.i + 1 < dard.items.length) dardGo(dard.i + 1); else finishDard(false); return; }
@@ -1120,5 +1126,10 @@
   }
   window.pdBot = { open, close, isOpen: () => isOpen, exam: () => { open(); renderExamSetup(); } };
   writeHub();
-  addEventListener('popstate', () => { if (location.hash !== '#bot') close(); });
+  /* the phone's back button (2026-12-07): inside a chapter, a lesson or a game it goes one level up and the challenge stays
+     open (the hash is put back); only at the top it closes, as before */
+  addEventListener('popstate', () => {
+    if (location.hash === '#bot' || !isOpen) return;
+    if (up()) history.pushState(null, '', '#bot'); else close();
+  });
 })();
