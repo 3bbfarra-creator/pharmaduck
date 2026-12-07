@@ -163,12 +163,12 @@ export const translations = {
         pick: 'اختار الجزء',
         p1: 'الجزء الأول', p1sub: 'ألكانات، ألكينات، ألكاينات، كحولات، هاليدات، إيثرات وفراغية · 60 جزيء 3D · 97 سؤال سابق',
         p2: 'الجزء الثاني', p2sub: 'أحماض كربوكسيلية ومشتقاتها، SN والإزالة، ألدهيدات وكيتونات، ألدول ومركبات عطرية · 61 جزيء 3D · 118 سؤال سابق',
-        sub3: 'جزئين وتدريب على التسمية: ملخص الشرائح، جزيئات 3D، وأسئلة سابقة محلولة',
-        p3: 'التسمية IUPAC', p3sub: 'سمّي المركّب، رقّم السلسلة، ولاقي الغلط بالاسم · 88 جزيء · 127 سؤال'
+        sub3: 'جزئين وتبويب تسمية IUPAC: ملخص الشرائح، جزيئات 3D، وأسئلة سابقة محلولة',
+        iupac: 'تسمية IUPAC', iupacSub: 'سمّي المركّب خطوة خطوة، المجموعات الوظيفية، و8 ألعاب'
       },
       org1: { title: 'الكيمياء العضوية (1)', loading: 'جاري تحميل الكيمياء العضوية (1)…' },
       org2: { title: 'الكيمياء العضوية (2)', loading: 'جاري تحميل الكيمياء العضوية (2)…' },
-      org3: { title: 'الكيمياء العضوية (3): التسمية', loading: 'جاري تحميل التسمية IUPAC…' },
+      org3: { title: 'تسمية IUPAC', loading: 'جاري تحميل تسمية IUPAC…' },
       med: {
         title: 'الكيمياء الطبية', name: 'الكيمياء الطبية',
         sub: 'تلات أجزاء: ملخص الشرائح، الأدوية بالـ 3D وأسئلة سابقة محلولة، ومربوطة بالكيمياء العضوية',
@@ -453,12 +453,12 @@ export const translations = {
         pick: 'Choose a part',
         p1: 'Part 1', p1sub: 'Alkanes, alkenes, alkynes, alcohols, alkyl halides, ethers and stereochemistry · 60 3D molecules · 97 past questions',
         p2: 'Part 2', p2sub: 'Carboxylic acids and derivatives, SN and elimination, aldehydes and ketones, aldol, aromatic compounds · 61 3D molecules · 118 past questions',
-        sub3: 'Two parts and naming practice: slide notes, 3D molecules and solved past questions',
-        p3: 'IUPAC naming', p3sub: 'Name the compound, number the chain, spot the mistake · 88 molecules · 127 questions'
+        sub3: 'Two parts and an IUPAC naming tab: slide notes, 3D molecules and solved past questions',
+        iupac: 'IUPAC naming', iupacSub: 'Name compounds step by step, functional groups and 8 games'
       },
       org1: { title: 'Organic Chemistry (1)', loading: 'Loading Organic Chemistry (1)…' },
       org2: { title: 'Organic Chemistry (2)', loading: 'Loading Organic Chemistry (2)…' },
-      org3: { title: 'Organic Chemistry (3): Naming', loading: 'Loading IUPAC naming…' },
+      org3: { title: 'IUPAC naming', loading: 'Loading IUPAC naming…' },
       med: {
         title: 'Medicinal Chemistry', name: 'Medicinal Chemistry',
         sub: 'Three parts: slide notes, drugs in 3D and solved past questions, linked to organic chemistry',

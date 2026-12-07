@@ -108,6 +108,10 @@
     function cards() {
       const all = mine(), due = all.filter(([, v]) => v[1] <= today()).length;
       const card = (k, small, b, txt, meta) => `<button type="button" class="pdmc-ch" data-tr="${k}"><small>${small}</small><b>${b}</b><small>${txt}</small>${meta ? `<span class="meta">${meta.map((x) => `<span>${x}</span>`).join('')}</span>` : ''}</button>`;
+      if (X.C.games && NM) {   // 2026-12-07, تسمية IUPAC: its eight naming games only
+        X.body().innerHTML = `<p class="pdmc-lead">${NM.lead}</p><div class="pdmc-chs">${NM.cards(card)}</div>`;
+        return;
+      }
       X.body().innerHTML = `<p class="pdmc-lead">تمارين على نفس أسئلة المادة وجزيئاتها. الأسئلة اللي بتغلط فيها هون أو بالأسئلة السابقة بتنضاف لـ «أخطائي» وبترجعلك بعد يوم، وبعدين 3 أيام، وبعدين أسبوع.</p>
         <div class="pdmc-chs">
           ${card('rev', 'مراجعة', 'أخطائي', all.length ? 'الأسئلة اللي غلطت فيها، بمواعيد مراجعة' : 'لسا ما في أخطاء. حلّ أسئلة وبتبين هون', all.length ? [`${due} مستحق اليوم`, `${all.length} بالقائمة`] : null)}
@@ -133,7 +137,7 @@
         <div class="pdmc-opts en ${q.o.length === 2 ? 'two' : ''}">${q.o.map((o, k) => `<button type="button" class="pdmc-opt" data-tropt="${k}">${q.o.length > 2 ? String.fromCharCode(97 + k) + '. ' : ''}${esc(o)}</button>`).join('')}</div>`;
     }
     const prog = (i, n, ok, extra) => `<div class="pdmc-prog"><span>سؤال ${i + 1} من ${n}</span><div class="trk"><i style="width:${(i / n) * 100}%"></i></div><span>✓ <bdi dir="ltr">${ok}</bdi></span>${extra || ''}</div>`;
-    const back = '<div class="pdmc-row"><button type="button" class="pdmc-tg" data-tract="cards">كل التمارين</button></div>';
+    const back = `<div class="pdmc-row"><button type="button" class="pdmc-tg" data-tract="cards">${X.C.games ? 'كل الألعاب' : 'كل التمارين'}</button></div>`;
     /* 2026-12-07: the naming games of التسمية (chem-names.js) */
     const NM = window.pdChemNames ? window.pdChemNames(X, { back, prog }) : null;
 
@@ -524,7 +528,7 @@
       else if (a === 'share') { try { navigator.share({ title: 'أسئلة بحاجة تأكيد', text: allAsk() }).catch(() => { /* closed */ }); } catch (e) { copy(allAsk()); } }
       return true;
     }
-    const count = () => 2 + [rsList, BQ, ASK, NODES, EDGES, PROBS, MECHS, sarQs].filter((x) => x.length).length + (NM ? NM.count() : 0);   // أخطائي + امتحان + the cards that have data
+    const count = () => (X.C.games && NM ? NM.count() : 2 + [rsList, BQ, ASK, NODES, EDGES, PROBS, MECHS, sarQs].filter((x) => x.length).length + (NM ? NM.count() : 0));   // أخطائي + امتحان + the cards that have data
     return { count, has: () => X.PAST.length > 0 || rsList.length > 0 || BQ.length > 0 || NODES.length > 0 || MECHS.length > 0 || sarQs.length > 0 || !!(NM && NM.has()), render: draw, click, mark: (q, ok) => mark(q, ok, false), mechsFor };
   };
 })();

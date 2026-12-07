@@ -23,25 +23,29 @@
     org: { title: 'الكيمياء العضوية (1)', P: 'PD_ORG_', hash: '#org', id: 'pdorg', best: 'pdorg_best', hook: 'pdOrgOnClose', api: 'pdOrg', extraCh: [['basics', 'أساسيات (مش بالشرائح)']] },
     /* 2026-12-01: organic chemistry part 2, a separate page (/organic/2) with its own notes, past questions and best scores */
     org2: { title: 'الكيمياء العضوية (2)', P: 'PD_ORG2_', hash: '#org2', id: 'pdorg2', best: 'pdorg2_best', hook: 'pdOrg2OnClose', api: 'pdOrg2', extraCh: [['basics', 'أساسيات (مش بالشرائح)']] },
-    /* 2026-12-07: organic chemistry part 3 = IUPAC naming (/organic/3), from the owner's «IUPAC MASTER» file, corrected and
-       cut to what the organic courses teach. Its notes are rules, not a summary of one slide deck, so it brings its own texts (txt). */
-    org3: { title: 'الكيمياء العضوية (3): التسمية', P: 'PD_ORG3_', hash: '#org3', id: 'pdorg3', best: 'pdorg3_best', hook: 'pdOrg3OnClose', api: 'pdOrg3', extraCh: [],
-      txt: { notes: 'الشرح', past: 'بنك الأسئلة', notesInfo: 'قواعد التسمية فصل فصل، بأمثلة', pastInfo: 'سمّي المركّب، أسئلة امتحانات، ومراجعة', qWord: 'سؤال',
-        notesLead: 'قواعد التسمية من شرائح العضوية (1) و(2)، فصل لكل نوع مركبات. كل قاعدة معها مثال بتقدر تفتحه بالـ 3D، والأرقام على الرسمة هي ترقيم السلسلة الأم.',
-        pastLead: (n) => `${n} سؤال: «سمّي المركّب» لكل جزيء بالـ 3D، أسئلة التسمية من امتحانات العضوية السابقة، وأسئلة مراجعة على القواعد. كل اسم انفحص بالكمبيوتر إنه بيطابق التركيب.`,
-        slNone: 'القاعدة بشرح الفصل، والأسماء انفحصت إنها بتطابق التركيب.' } }
+    /* 2026-12-07: «تسمية IUPAC», a tab of the organic card (not a third part), from the owner's «IUPAC MASTER» file, corrected and
+       cut to what the organic courses teach. Its own sections (secs): القواعد (one rules card; the chapters stay in العضوية 1 و2) ·
+       الورشة (the 3D section + the six naming steps of each molecule) · المجموعات الوظيفية and الحركات (iupac-extra.js) ·
+       الألعاب (the eight naming games of chem-names.js instead of the usual training cards). famCh: questions are filed by family. */
+    org3: { title: 'تسمية IUPAC', P: 'PD_ORG3_', hash: '#iupac', id: 'pdorg3', best: 'pdorg3_best', hook: 'pdOrg3OnClose', api: 'pdOrg3', extraCh: [], famCh: true, ext: true,
+      secs: ['notes', '3d', 'lib', 'anim', 'train'], games: true,
+      txt: { notes: 'القواعد', d3: 'الورشة', train: 'الألعاب', lib: 'المجموعات الوظيفية', anim: 'الحركات',
+        notesInfo: 'الخطوات والأولوية والترقيم بصفحة وحدة', d3Info: 'اختار مركّب وشوف تسميته خطوة خطوة', trainInfo: 'ألعاب تسمية وامتحان',
+        d3Lead: 'اختار مركّب، وامشي على خطوات تسميته تحت: كل خطوة بتضوّي جزءها على الرسمة. وبتقدر تلفّ الجزيء بالـ 3D.',
+        qWord: 'سؤال', slNone: 'القاعدة بالقواعد، والأسماء انفحصت إنها بتطابق التركيب.' } }
   };
-  const OTHER_NAME = { med: 'الطبية (1)', med2: 'الطبية (2)', med3: 'الطبية (3)', org: 'العضوية (1)', org2: 'العضوية (2)', org3: 'العضوية (3): التسمية' };
+  const OTHER_NAME = { med: 'الطبية (1)', med2: 'الطبية (2)', med3: 'الطبية (3)', org: 'العضوية (1)', org2: 'العضوية (2)', org3: 'تسمية IUPAC' };
   const made = {};
   window.pdChem = { get: (id) => made[id] || (SUBJ[id] ? (made[id] = make(id, SUBJ[id])) : null) };
   let cssDone = false;
 
   function make(SID, C) {
   const G = (k, d) => window[C.P + k] || d;
-  const TX = C.txt || {};   // 2026-12-07: a subject's own texts (organic 3)
+  const TX = C.txt || {};   // 2026-12-07: a subject's own texts (تسمية IUPAC)
   const MOLS = G('MOLS', []);
   const FEAT = G('FEAT', {}), OVR = G('OVR', {}), PAIRS = G('PAIRS', []), FAMS = G('FAMS', []);
   const NOTES = G('NOTES', []), PAST = G('PAST', []), SRC = G('PAST_SRC', {});
+  if (C.famCh) C.extraCh = FAMS.map(([k, l]) => [k, l]);   // questions filed by family (تسمية IUPAC has one rules card)
   const srcName = (q) => SRC[q.src || 'a'] || '';
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const byId = (id) => MOLS.find((x) => x.id === id);
@@ -650,16 +654,19 @@
   const X_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
   const FLASK = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>';
   const formulaHtml = (f) => `<bdi dir="ltr">${esc(f).replace(/(\d+)/g, '<sub>$1</sub>')}</bdi>`;
-  const SECS = [['notes', TX.notes || 'الشرائح'], ['3d', '3D'], ['past', TX.past || 'أسئلة سابقة'], ['train', 'تدريب']];
+  const SEC_NAME = { notes: TX.notes || 'الشرائح', '3d': TX.d3 || '3D', past: TX.past || 'أسئلة سابقة', train: TX.train || 'تدريب', lib: TX.lib || '', anim: TX.anim || '' };
+  const SECS = (C.secs || ['notes', '3d', 'past', 'train']).map((k) => [k, SEC_NAME[k]]);
   /* 2026-12-02: one icon and one colour per section, for the phone rows on the sections page */
   const SVG = (d, extra) => `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}${extra || ''}</svg>`;
   const SEC_ICON = {
     notes: SVG('<path d="M3 4h18M4 4v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V4M12 15v5M9 20h6"/>'),
     '3d': SVG('<path d="M12 2.8 20 7v10l-8 4.2L4 17V7zM4 7l8 4.2L20 7M12 11.2V21"/>'),
     past: SVG('<path d="M9 3h6a1 1 0 0 1 1 1v1H8V4a1 1 0 0 1 1-1ZM8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 13l2 2 4-4"/>'),
-    train: SVG('<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.4"/><path d="M12 2v2.4M12 19.6V22M2 12h2.4M19.6 12H22"/>')
+    train: SVG('<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.4"/><path d="M12 2v2.4M12 19.6V22M2 12h2.4M19.6 12H22"/>'),
+    lib: SVG('<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM17 14v6M14 17h6"/>'),
+    anim: SVG('<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/>')
   };
-  const SEC_COLOR = { notes: '#4f8df7', '3d': '#9b6bf2', past: '#e0a52b', train: '#17b877' };
+  const SEC_COLOR = { notes: '#4f8df7', '3d': '#9b6bf2', past: '#e0a52b', train: '#17b877', lib: '#e0a52b', anim: '#ef6f8f' };
   const CHEV = '<svg class="ar" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>';
   const MODES = [['explore', 'استكشف'], ['tap', 'اضغط على الجزء'], ['diff', 'فرق بالذرة'], ['pro', 'Prodrug؟']];
   const ROUND = { tap: 10, diff: 8, pro: 6 };
@@ -687,9 +694,11 @@
     const bar = $('#pdmcSecs'), nav = $('#pdmcModes');
     if (!sec) {   // the four sections, filling the screen
       bar.hidden = true; nav.hidden = true; nav.innerHTML = '';
-      const info = { notes: [TX.notesInfo || 'ملخص كل فصل من الشرائح', `${NOTES.length} فصول`], '3d': [SID.slice(0, 3) === 'med' ? 'الأدوية بالـ 3D والـ 2D' : 'الجزيئات بالـ 3D والـ 2D', `${MOLS.length} جزيء`],
-        past: [TX.pastInfo || 'أسئلة امتحانات سابقة مع الحل', `${PAST.length} سؤال`], train: ['أخطائي، امتحان تجريبي، وتمارين', T && T.count ? `${T.count()} تمارين` : ''] };
-      body().innerHTML = `<div class="pdmc-hub">${SECS.filter(([k]) => (k !== '3d' || MOLS.length) && (k !== 'train' || (T && T.has()))).map(([k, l]) => `<button type="button" data-sec="${k}" style="--c:${SEC_COLOR[k]}"><span class="ic">${SEC_ICON[k]}</span><span class="tx"><b>${l}</b><span class="ln">${info[k][1] ? `<span class="n">${info[k][1]}</span>` : ''}<small>${info[k][0]}</small></span></span>${CHEV}</button>`).join('')}</div>`;
+      const info = { notes: [TX.notesInfo || 'ملخص كل فصل من الشرائح', NOTES.length === 1 ? `${NOTES[0].secs.length} قواعد` : `${NOTES.length} فصول`], '3d': [SID.slice(0, 3) === 'med' ? 'الأدوية بالـ 3D والـ 2D' : 'الجزيئات بالـ 3D والـ 2D', `${MOLS.length} جزيء`],
+        past: [TX.pastInfo || 'أسئلة امتحانات سابقة مع الحل', `${PAST.length} سؤال`], train: [TX.trainInfo || 'أخطائي، امتحان تجريبي، وتمارين', T && T.count ? `${T.count()} ${C.games ? 'ألعاب' : 'تمارين'}` : ''] };
+      if (TX.d3Info) info['3d'] = [TX.d3Info, `${MOLS.length} مركّب`];
+      if (EXT) Object.assign(info, EXT.info());
+      body().innerHTML = `<div class="pdmc-hub">${SECS.filter(([k]) => (k !== '3d' || MOLS.length) && (k !== 'train' || (T && T.has())) && ((k !== 'lib' && k !== 'anim') || (EXT && EXT.has(k)))).map(([k, l]) => `<button type="button" data-sec="${k}" style="--c:${SEC_COLOR[k]}"><span class="ic">${SEC_ICON[k]}</span><span class="tx"><b>${l}</b><span class="ln">${info[k][1] ? `<span class="n">${info[k][1]}</span>` : ''}<small>${info[k][0]}</small></span></span>${CHEV}</button>`).join('')}</div>`;
       root.scrollTop = 0;
       return;
     }
@@ -704,7 +713,7 @@
       if (mode === 'explore') renderExplore(); else startRound(mode);
     } else {
       nav.hidden = true; nav.innerHTML = '';
-      if (sec === 'notes') renderNotes(); else if (sec === 'train' && T) T.render(); else renderPast();
+      if (sec === 'notes') renderNotes(); else if (sec === 'train' && T) T.render(); else if (EXT && EXT.has(sec)) EXT.render(sec); else renderPast();
     }
     root.scrollTop = 0;
   }
@@ -720,7 +729,7 @@
     if (byId(wantMol)) fam = byId(wantMol).fam; else if (!fam) fam = FAMS.length ? FAMS[0][0] : '';
     const fams = FAMS.length ? FAMS : [['', 'الكل']];
     body().innerHTML = `
-      <p class="pdmc-lead">لفّ الجزيء وكبّره، واضغط على أي ذرة. وإذا بدك تشوف جزء مهم، اضغط على اسمه تحت وبيضيء على الجزيء.</p>
+      <p class="pdmc-lead">${TX.d3Lead || 'لفّ الجزيء وكبّره، واضغط على أي ذرة. وإذا بدك تشوف جزء مهم، اضغط على اسمه تحت وبيضيء على الجزيء.'}</p>
       <div class="pdmc-fams" role="group" aria-label="العائلة">${fams.map(([k, l]) => `<button type="button" data-fam="${esc(k)}" aria-pressed="${k === fam}">${esc(l)}</button>`).join('')}</div>
       <div class="pdmc-picker" id="pdmcPick" role="group" aria-label="${SID.slice(0, 3) !== 'med' ? 'اختار الجزيء' : 'اختار الدواء'}"></div>
       <div class="pdmc-stage" id="pdmcStage"><div class="pdmc-hint">اسحب للتدوير · اقرص للتكبير · اضغط على ذرة</div></div>
@@ -774,6 +783,7 @@
       <div class="pdmc-facts"><div><small>الصيغة الجزيئية</small><b>${formulaHtml(m.f)}</b></div>
         <div><small>الكتلة المولية</small><b dir="ltr">${m.mw} g/mol</b></div>
         <div><small>عدد الذرات</small><b dir="ltr">${M.n}</b></div></div>
+      ${EXT && EXT.steps ? EXT.steps(m) : ''}
       ${pids.length ? '<div class="pdmc-atom" id="pdmcPart"></div>' : ''}
       <div class="pdmc-atom" id="pdmcAtom" aria-live="polite"></div>`;
     paintAtom(); paintPart();
@@ -920,6 +930,7 @@
     return subs.map((s) => `<section class="pdmc-sec pdmc-go"><h3>${head(s)}</h3><div class="pdmc-chips">${go.filter((g) => g.s === s).map((g) => `<button type="button" class="pdmc-chip" data-go="${esc(g.s)}:${esc(g.ch)}">${esc(g.l)} ←</button>`).join('')}</div><p class="pdmc-sl">بيفتح فصل الكيمياء ${esc(OTHER_NAME[s] || s)}</p></section>`).join('');
   }
   function renderNotes() {
+    if (NOTES.length === 1) noteCh = NOTES[0].id;   // one rules card (تسمية IUPAC): no list of chapters
     const C = NOTES.find((c) => c.id === noteCh);
     if (!C) {
       body().innerHTML = `<p class="pdmc-lead">${TX.notesLead || 'ملخص لكل فصل من شرائح المادة، بنفس الترتيب. رقم الشريحة جنب كل قسم عشان ترجع للأصل.'}</p>
@@ -929,7 +940,7 @@
     }
     const i = NOTES.indexOf(C), prev = NOTES[i - 1], nxt = NOTES[i + 1];
     const mols = C.mols.map(byId).filter(Boolean), nq = pastOf(C.id).length;
-    body().innerHTML = `<div class="pdmc-row"><button type="button" class="pdmc-tg" data-act="chs">كل الفصول</button></div>
+    body().innerHTML = `${NOTES.length > 1 ? '<div class="pdmc-row"><button type="button" class="pdmc-tg" data-act="chs">كل الفصول</button></div>' : ''}
       <div class="pdmc-note"><h2>${esc(C.t)}<small dir="ltr">${esc(C.en)}${C.sl ? ` · slides ${C.sl[0]}–${C.sl[1]}` : ''}</small></h2></div>
       ${C.secs.map((x, k) => (x.blocks && window.pdNotes
         ? window.pdNotes.section({ h: x.h, en: x.en || '', sl: slStr(x.sl), idea: x.idea, blocks: x.blocks, scene: x.scene }, { n: k + 1, id: `pdmcSec${k + 1}` })
@@ -937,7 +948,7 @@
       ${goBox(C.go)}
       ${T && T.mechsFor ? T.mechsFor(C.id) : ''}
       ${mols.length ? `<section class="pdmc-sec"><h3>شوفهم بالـ 3D</h3><div class="pdmc-chips">${mols.map((m) => `<button type="button" class="pdmc-chip" data-go3d="${esc(m.id)}">${nm(m)}</button>`).join('')}</div></section>` : ''}
-      <div class="pdmc-row">${nq ? `<button type="button" class="pdmc-btn main" data-pstart="${esc(C.id)}">حلّ أسئلة هالفصل (${nq})</button>` : ''}
+      <div class="pdmc-row">${nq && SECS.some(([k]) => k === 'past') ? `<button type="button" class="pdmc-btn main" data-pstart="${esc(C.id)}">حلّ أسئلة هالفصل (${nq})</button>` : ''}
         ${nxt ? `<button type="button" class="pdmc-btn" data-ch="${esc(nxt.id)}">الفصل التالي: ${esc(nxt.t)}</button>` : ''}
         ${prev ? `<button type="button" class="pdmc-tg" data-ch="${esc(prev.id)}">السابق</button>` : ''}</div>`;
   }
@@ -1006,6 +1017,9 @@
   }
 
   /* ---------- section 4: تدريب (chem-train.js: mistakes review, exam, R/S, bridge questions, …) ---------- */
+  /* 2026-12-07: extra sections of a subject (تسمية IUPAC: المجموعات الوظيفية, الحركات, and the naming steps in الورشة) */
+  const showHl = (hl, opt) => { if (!ex || !ex.V.M) return; activePart = ''; ex.V.setHl(hl); const d2 = $('#pdmc2d'); if (d2) d2.innerHTML = svg2d(ex.V.M, hl, null, opt || null); root.querySelectorAll('[data-part]').forEach((b) => b.setAttribute('aria-pressed', 'false')); };
+  const EXT = C.ext && window.pdChemExtra ? window.pdChemExtra({ SID, C, G, MOLS, esc, byId, prep, svg2d, shuffle, partAtoms, root, body, reduced, showHl, curMol: () => (ex && ex.V.M ? ex.V.M.m : null), to3d: (id) => setMode('explore', id), toSec: (k) => setSec(k) }) : null;
   const T = window.pdChemTrain ? window.pdChemTrain({
     SID, C, G, MOLS, NOTES, PAST, esc, md, byId, prep, svg2d, shuffle, srcName, okSet, slTxt, goBox, reduced, createViewer, killViewers,
     root, body, isOpen: () => isOpen, rerender: () => renderBody(), toNotes: (ch) => { noteCh = ch; setSec('notes'); }, toTrain: () => setSec('train'), to3d: (id) => setMode('explore', id)
@@ -1016,6 +1030,7 @@
     const t = e.target.closest('button'); if (!t) return;
     const d = t.dataset;
     if (T && T.click(t, d)) return undefined;
+    if (EXT && EXT.click(t, d)) return undefined;
     if (d.sec) { if (d.sec === 'notes') noteCh = ''; if (d.sec === 'past' && pq && pq.done) pq = null; return setSec(d.sec); }
     if (d.ch) { noteCh = d.ch; return setSec('notes'); }
     if (d.go3d) return setMode('explore', d.go3d);
@@ -1054,12 +1069,13 @@
   /* ---------- open / close ---------- */
   function open(opts) {
     opts = opts || {};
-    if (isOpen) { if (opts.mol) setMode('explore', opts.mol); else if (opts.ch) { noteCh = opts.ch; setSec('notes'); } else if (opts.sec) setSec(opts.sec); return; }
+    if (isOpen) { if (opts.mol) setMode('explore', opts.mol); else if (opts.ch && FAMS.some(([k]) => k === opts.ch) && !NOTES.some((c) => c.id === opts.ch)) setMode('explore', (MOLS.find((m) => m.fam === opts.ch) || {}).id); else if (opts.ch) { noteCh = opts.ch; setSec('notes'); } else if (opts.sec) setSec(opts.sec); return; }
     isOpen = true; clearTimeout(closeT);
     lastFocus = document.activeElement;
     P.auto = !reduced(); mode = 'explore'; game = null; activePart = ''; pq = null;
     noteCh = NOTES.some((c) => c.id === opts.ch) ? opts.ch : '';
-    sec = opts.mol && MOLS.length ? '3d' : noteCh ? 'notes' : ['notes', '3d', 'past', 'train'].includes(opts.sec) && (opts.sec !== '3d' || MOLS.length) && (opts.sec !== 'train' || (T && T.has())) ? opts.sec : '';   // '' = the four sections
+    if (!noteCh && opts.ch && !opts.mol && FAMS.some(([k]) => k === opts.ch)) opts.mol = (MOLS.find((m) => m.fam === opts.ch) || {}).id;   // a family (links from العضوية 1 و2): الورشة on it
+    sec = opts.mol && MOLS.length ? '3d' : noteCh ? 'notes' : SECS.some(([k]) => k === opts.sec) && (opts.sec !== '3d' || MOLS.length) && (opts.sec !== 'train' || (T && T.has())) ? opts.sec : '';   // '' = the four sections
     wantMol = opts.mol || ''; fam = '';
     root.hidden = false; document.body.classList.add('pdmc-lock'); window.pdPause = true;
     render();

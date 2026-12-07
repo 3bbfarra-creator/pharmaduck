@@ -1,4 +1,4 @@
-/* PharmaDuck — الكيمياء العضوية (3): التسمية IUPAC — texts of the key parts of the 3D section (2026-12-07).
+/* PharmaDuck — تسمية IUPAC — texts of the key parts of the 3D section (2026-12-07).
    Same format as organic-quiz.js. The parts come from scripts/pack-iupac.py (organic3-data.js): chain = the parent chain
    or ring, pcg = the group that gives the end of the name, subs = branches, mb = multiple bonds of the chain, chiral = R/S centres.
    PD_ORG3_FAMS = the chapters of organic3-notes.js that have molecules (ids = "fam" in apps/web/molecules/organic3/org3.py). */

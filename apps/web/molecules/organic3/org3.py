@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-الكيمياء العضوية (3): التسمية IUPAC (2026-12-07).
+تسمية IUPAC (2026-12-07).
 بتنقرا من scripts/pack-iupac.py وبتطلع organic3-data.js و organic3-past.js و organic3-train.js.
 
 المحتوى مأخود من ملف «IUPAC MASTER» اللي بعته صاحب الموقع، بعد:
@@ -339,7 +339,7 @@ M = [
          why='كيتون فيه ميثيل وفينيل. اسمه الشائع acetophenone، والنظامي 1-phenylethanone.',
          wrong=[['2-phenylethanone', 'num', 'الفينيل على كربون الكربونيل: 1.'],
                 ['phenylacetaldehyde', 'pcg', 'الكربونيل بين كربونين: كيتون مش ألدهيد.']]),
-    dict(id='p-anisaldehyde', fam='co', s='COc1ccc(cc1)[CH:1]=[O:90]', n='4-methoxybenzaldehyde', alt=['p-anisaldehyde', 'p-methoxybenzaldehyde', 'para-methoxybenzaldehyde', 'anisaldehyde'],
+    dict(id='p-anisaldehyde', fam='co', s='CO[c:4]1[cH:3][cH:2][c:1]([cH:6][cH:5]1)[CH:90]=[O:90]', n='4-methoxybenzaldehyde', alt=['p-anisaldehyde', 'p-methoxybenzaldehyde', 'para-methoxybenzaldehyde', 'anisaldehyde'],
          cls='مثال الشرائح · الألدهيد على البنزين',
          why='الـ CHO على البنزين: benzaldehyde، وكربون الحلقة اللي عليه الـ CHO هو 1. الـ OCH₃ مقابله: 4-methoxy.',
          wrong=[['1-formyl-4-methoxybenzene', 'pcg', 'الألدهيد هو المجموعة الرئيسية: benzaldehyde.'],
@@ -437,7 +437,7 @@ M = [
          why='الـ COOH هو 1، فالرابطة على 2 والكلور على 4. الرابطة بتدخل باسم السلسلة: pentenoic.',
          wrong=[['2-chloro-3-pentenoic acid', 'num', 'كربون الـ COOH هو 1، مش الطرف التاني.'],
                 ['4-chloro-2-pentanoic acid', 'form', 'في رابطة مزدوجة: pentenoic.']]),
-    dict(id='4-cyanobenzamide', fam='poly', s='N#Cc1ccc(cc1)[C:90](=[O:90])[NH2:90]', n='4-cyanobenzamide',
+    dict(id='4-cyanobenzamide', fam='poly', s='N#C[c:4]1[cH:3][cH:2][c:1]([cH:6][cH:5]1)[C:90](=[O:90])[NH2:90]', n='4-cyanobenzamide',
          cls='الأميد أعلى من النيتريل',
          why='الأميد أعلى من الـ nitrile، فهو آخر الاسم (benzamide) وكربون الحلقة اللي عليه هو 1. الـ CN بيصير فرع cyano.',
          wrong=[['4-carbamoylbenzonitrile', 'pcg', 'الأميد أعلى من الـ nitrile.']]),
@@ -556,3 +556,65 @@ PAST_FROM = [('org', 'a', 9), ('org2', 't', 7), ('org2', 'a', 7), ('org2', 'b', 
 
 # مدرّب «R أو S؟»
 RS = ['r-lactic-acid', 's-2-bromobutane', 'l-alanine', 'r-r-3-bromo-2-chloropentane', 'l-tartaric-acid', 'meso-tartaric-acid']
+
+# «المجموعات الوظيفية» (2026-12-07): the library tab, like the «Functional Group Library» of the IUPAC MASTER file but only the
+# groups of the organic courses. rank = place in the priority table (the group with the lowest rank takes the suffix);
+# 0 = never a suffix (always a prefix, or written in the root). ex = molecules of M that have the group (checked by the packer).
+FG_CATS = [('co', 'الكربونيل'), ('on', 'أكسجين وكبريت'), ('n', 'نيتروجين'), ('hc', 'هيدروكربونات'), ('x', 'هالوجين')]
+FG = [
+    dict(id='acid', cat='co', ar='حمض كربوكسيلي', en='Carboxylic acid', gen='R–COOH', suf='-oic acid', pre='carboxy', rank=1,
+         note='أعلى أولوية بالمنهج: إذا موجود هو آخر الاسم، وكربونه رقم 1.',
+         mistake='كربون الـ COOH من السلسلة: butanoic acid فيها 4 كربونات مع كربون الـ COOH.',
+         ex=['butanoic-acid', '2-chlorobutanoic-acid', '3-oxobutanoic-acid']),
+    dict(id='anhydride', cat='co', ar='أنهيدريد', en='Acid anhydride', gen='(RCO)₂O', suf='-oic anhydride', pre='', rank=2,
+         note='جزيئين حمض طلع منهم ماء: بنبدّل كلمة acid بـ anhydride.',
+         mistake='اسمه من الحمض: acetic anhydride، مش acetyl anhydride.', ex=['acetic-anhydride']),
+    dict(id='ester', cat='co', ar='إستر', en='Ester', gen='R–COO–R′', suf='-oate', pre='alkoxycarbonyl', rank=3,
+         note='كلمتين: الألكيل اللي على الأكسجين أول، وبعده الحمض بـ -oate.',
+         mistake='methyl butanoate مش butyl methanoate: الأخير مركّب تاني.', ex=['methyl-butanoate', 'isopentyl-acetate']),
+    dict(id='acylhal', cat='co', ar='هاليد الأسيل', en='Acyl halide', gen='R–COCl', suf='-oyl chloride', pre='', rank=4,
+         note='الـ -oic acid بتصير -oyl، وبعدها اسم الهالوجين.',
+         mistake='butanoyl chloride، مش butanoic chloride.', ex=['butanoyl-chloride']),
+    dict(id='amide', cat='co', ar='أميد', en='Amide', gen='R–CONH₂', suf='-amide', pre='carbamoyl', rank=5,
+         note='الفروع على النيتروجين بتاخد الحرف N بدل الرقم.',
+         mistake='N,N-dimethylacetamide: الميثيلين على N، مش 2,2-dimethyl.', ex=['nn-dimethylacetamide', '4-cyanobenzamide']),
+    dict(id='nitrile', cat='n', ar='نيتريل', en='Nitrile', gen='R–C≡N', suf='-nitrile', pre='cyano', rank=6,
+         note='كربون الـ C≡N من السلسلة؛ ولما في مجموعة أعلى بيصير cyano.',
+         mistake='CH₃CN فيه كربونين: ethanenitrile (acetonitrile)، مش methanenitrile.', ex=['acetonitrile', '4-cyanobenzamide']),
+    dict(id='aldehyde', cat='co', ar='ألدهيد', en='Aldehyde', gen='R–CHO', suf='-al', pre='oxo', rank=7,
+         note='بآخر السلسلة دايماً، فكربونه 1 وما بنكتب رقمه.',
+         mistake='butanal مش 1-butanal: الرقم 1 مفهوم.', ex=['butanal', '2-methylpropanal', '3-hydroxybutanal']),
+    dict(id='ketone', cat='co', ar='كيتون', en='Ketone', gen='R–CO–R′', suf='-one', pre='oxo', rank=8,
+         note='بنص السلسلة، فلازم رقمه؛ ولما في ألدهيد أو حمض بيصير oxo.',
+         mistake='2-pentanone و3-pentanone مركبين مختلفين، فالرقم ضروري.', ex=['2-butanone', '4-methyl-2-pentanone', 'cyclohexanone']),
+    dict(id='alcohol', cat='on', ar='كحول', en='Alcohol', gen='R–OH', suf='-ol', pre='hydroxy', rank=9,
+         note='أقل من الكربونيل: مع كيتون أو حمض بيصير hydroxy.',
+         mistake='4-hydroxy-2-pentanone مش 2-oxo-4-pentanol: الكيتون أعلى.', ex=['2-propanol', 'tert-butanol', '2-methylcyclohexanol']),
+    dict(id='phenol', cat='on', ar='فينول', en='Phenol', gen='Ar–OH', suf='phenol', pre='hydroxy', rank=9,
+         note='OH على البنزين: الاسم الأم phenol، وكربون الـ OH رقم 1.',
+         mistake='3,5-dichlorophenol: الأرقام بتبدأ من كربون الـ OH، مش من الكلور.', ex=['4-nitrophenol', '3,5-dichlorophenol', '2-bromo-5-chlorophenol']),
+    dict(id='thiol', cat='on', ar='ثيول', en='Thiol', gen='R–SH', suf='-thiol', pre='sulfanyl', rank=10,
+         note='زي الكحول بس بالكبريت، والـ e بتضل قبل thiol.',
+         mistake='ethanethiol مش ethanthiol.', ex=['ethanethiol']),
+    dict(id='amine', cat='n', ar='أمين', en='Amine', gen='R–NH₂', suf='-amine', pre='amino', rank=11,
+         note='أقل مجموعة بتاخد لاحقة؛ مع أي مجموعة أعلى بيصير amino.',
+         mistake='2-aminopropanoic acid: الحمض أعلى، فالـ NH₂ فرع.', ex=['l-alanine', '4-amino-3-hydroxybutanoic-acid']),
+    dict(id='alkene', cat='hc', ar='ألكين', en='Alkene', gen='C=C', suf='-ene', pre='vinyl', rank=0,
+         note='بتنكتب مع الجذر، وبتاخد أصغر رقم بعد المجموعة الرئيسية.',
+         mistake='2-pentene مش 3-pentene: الرقم لأول كربون بالرابطة من الطرف الأقرب.', ex=['2-pentene', '4-methyl-2-pentene', '1-methylcyclohexene']),
+    dict(id='alkyne', cat='hc', ar='ألكاين', en='Alkyne', gen='C≡C', suf='-yne', pre='', rank=0,
+         note='زي الألكين؛ وإذا تساوت الأرقام بالـ enyne المزدوجة بتاخد الأصغر.',
+         mistake='1-penten-4-yne مش 4-penten-1-yne: تعادل، فالمزدوجة بتاخد 1.', ex=['1-butyne', '4-hexen-1-yne', '1-penten-4-yne']),
+    dict(id='benzene', cat='hc', ar='بنزين', en='Benzene ring', gen='C₆H₅–', suf='benzene', pre='phenyl', rank=0,
+         note='أم إذا عليها فروع صغيرة؛ وفرع phenyl إذا على سلسلة فيها المجموعة الرئيسية.',
+         mistake='cinnamic acid: البنزين فرع على الحمض، فهو 3-phenyl.', ex=['m-xylene', '1-chloro-4-nitrobenzene', 'sec-butylbenzene']),
+    dict(id='ether', cat='on', ar='إيثر', en='Ether', gen='R–O–R′', suf='', pre='alkoxy', rank=0,
+         note='ما إله لاحقة: الجزء الأصغر مع الأكسجين بيصير alkoxy على الأكبر.',
+         mistake='2-methoxybutane مش 2-butoxymethane: الأم السلسلة الأطول.', ex=['2-methoxybutane', 'diethyl-ether', 'mtbe']),
+    dict(id='halide', cat='x', ar='هاليد الألكيل', en='Alkyl halide', gen='R–X', suf='', pre='fluoro · chloro · bromo · iodo', rank=0,
+         note='دايماً بادئة، بنفس مرتبة الألكيل بالترقيم والترتيب الأبجدي.',
+         mistake='2-bromo-4-chloropentane: تعادل بالأرقام، فـ bromo بياخد 2 بالأبجدية.', ex=['2-bromo-4-chloropentane', 'trichloromethane', 'halothane']),
+    dict(id='nitro', cat='n', ar='نيترو', en='Nitro', gen='R–NO₂', suf='', pre='nitro', rank=0,
+         note='ما إلها لاحقة أبداً، دايماً بادئة.',
+         mistake='2-nitropropane، مش propane-2-nitro.', ex=['2-nitropropane', '4-nitrophenol', '1-chloro-4-nitrobenzene']),
+]

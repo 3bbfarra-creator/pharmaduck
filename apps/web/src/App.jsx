@@ -624,7 +624,7 @@ const GenPage = () => {
    Each subject waits for its own files: medchem.js may already be there from the other page (it only builds once, see its guard).
    2026-12-01: organic chemistry is two pages, /organic/1 and /organic/2 (organic2-data.js 61 molecules + organic2-quiz.js + organic2-notes.js + organic2-past.js);
    /organic is the chooser between them (OrganicHub). */
-const CHEM_V = '20261207i';
+const CHEM_V = '20261207k';
 const CHEM_FILES = {
   med: ['medchem-data', 'medchem-quiz', 'medchem-notes', 'medchem-past', 'medchem-train'],
   /* 2026-12-02: الكيمياء الطبية (2). medchem2-data.js = 180 drugs with their PubChem 2D drawings (molecules/medchem2/2d) and R/S.
@@ -636,9 +636,10 @@ const CHEM_FILES = {
   med3: ['medchem3-data', 'medchem3-quiz', 'medchem3-notes', 'medchem3-past', 'medchem3-train'],
   org: ['organic-data', 'organic-quiz', 'organic-notes', 'organic-past', 'organic-train'],
   org2: ['organic2-data', 'organic2-quiz', 'organic2-notes', 'organic2-past', 'organic2-train'],
-  /* 2026-12-07: الكيمياء العضوية (3): التسمية IUPAC — from the owner's «IUPAC MASTER» file, corrected, in Arabic and cut to the
-     organic courses (scripts/pack-iupac.py; every name checked with OPSIN). chem-names.js = its two naming games in «تدريب». */
-  org3: ['organic3-data', 'organic3-quiz', 'organic3-notes', 'organic3-past', 'organic3-train', 'chem-names']
+  /* 2026-12-07: «تسمية IUPAC», a tab of the organic card (/organic/iupac), from the owner's «IUPAC MASTER» file, corrected, in
+     Arabic and cut to the organic courses (scripts/pack-iupac.py; every name checked with OPSIN). chem-names.js = its eight
+     games, iupac-extra.js = the naming steps of الورشة, المجموعات الوظيفية and الحركات. */
+  org3: ['organic3-data', 'organic3-quiz', 'organic3-notes', 'organic3-past', 'organic3-train', 'chem-names', 'iupac-extra']
 };
 const chemLoading = {};
 const loadChem = (id) => {
@@ -687,7 +688,7 @@ const CHEM_PAGES = {
   med3: { path: '/medchem/3', hook: 'pdMed3OnClose', tk: 'pd.med3', back: '/medchem' },
   org: { path: '/organic/1', hook: 'pdOrgOnClose', tk: 'pd.org1', back: '/organic' },
   org2: { path: '/organic/2', hook: 'pdOrg2OnClose', tk: 'pd.org2', back: '/organic' },
-  org3: { path: '/organic/3', hook: 'pdOrg3OnClose', tk: 'pd.org3', back: '/organic' }
+  org3: { path: '/organic/iupac', hook: 'pdOrg3OnClose', tk: 'pd.org3', back: '/organic' }
 };
 const ChemPage = ({ subj }) => {
   const { t } = useLanguage();
@@ -741,7 +742,7 @@ const OrganicPage = () => <ChemPage subj="org" />;
 const Organic2Page = () => <ChemPage subj="org2" />;
 const Organic3Page = () => <ChemPage subj="org3" />;
 /* /organic and /medchem: choose part 1 or part 2. Old links (/organic?ch=… , /medchem?ch=…) belong to part 1, so they go there. */
-const ChemHub = ({ base, tk, n = 2, to }) => {   // to (2026-12-07): the parts' own links, when they are not base/1, base/2 (الأناتومي)
+const ChemHub = ({ base, tk, n = 2, to, extra }) => {   // to (2026-12-07): the parts' own links, when they are not base/1, base/2 (الأناتومي)
   const { t } = useLanguage();
   const navigate = useNavigate();
   const location = useLocation();
@@ -778,12 +779,26 @@ const ChemHub = ({ base, tk, n = 2, to }) => {   // to (2026-12-07): the parts' 
             </button>
           ))}
         </div>
+        {extra && (
+          <button type="button" onClick={() => navigate(extra.to)}
+            className="flex w-full max-w-2xl items-center gap-[14px] rounded-[20px] border border-dashed border-border bg-card/40 p-4 text-start transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <span className="flex-none flex h-[52px] w-[52px] items-center justify-center rounded-[14px] text-[13px] font-black tracking-tight"
+              style={{ color: '#f59e0b', backgroundColor: 'color-mix(in srgb, #f59e0b 18%, transparent)' }} dir="ltr">IUPAC</span>
+            <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
+              <span className="text-[17px] font-bold">{t(extra.name)}</span>
+              <span className="truncate text-[13px] leading-relaxed text-muted-foreground sm:whitespace-normal">{t(extra.sub)}</span>
+            </span>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"
+              className="flex-none text-muted-foreground rtl:rotate-0 ltr:-scale-x-100"><path d="M15 6l-6 6 6 6" /></svg>
+          </button>
+        )}
         <button type="button" className="text-sm text-muted-foreground underline underline-offset-4" onClick={() => navigate('/challenges')}>{t('pd.anat.all')}</button>
       </div>
     </>
   );
 };
-const OrganicHub = () => <ChemHub base="/organic" tk="pd.org" n={SHOW_ORG3 ? 3 : 2} />;
+/* 2026-12-07: «تسمية IUPAC» is a tab under the two parts, not a third part */
+const OrganicHub = () => <ChemHub base="/organic" tk="pd.org" extra={SHOW_ORG3 ? { to: '/organic/iupac', name: 'pd.org.iupac', sub: 'pd.org.iupacSub' } : null} />;
 const AnatomyHub = () => <ChemHub base="/anatomy" tk="pd.anat" to={['/anatomy?c=ap1', '/anatomy?c=ap2']} />;
 const MedchemHub = () => <ChemHub base="/medchem" tk="pd.med" n={3} />;
 const CeuticsHub = () => <ChemHub base="/pharmaceutics" tk="pd.ceu" n={3} />;
@@ -1553,7 +1568,8 @@ function App() {
               <Route path="/organic" element={<OrganicHub />} />
               <Route path="/organic/1" element={<OrganicPage />} />
               <Route path="/organic/2" element={<Organic2Page />} />
-              <Route path="/organic/3" element={SHOW_ORG3 ? <Organic3Page /> : <Navigate to="/organic" replace />} />
+              <Route path="/organic/iupac" element={SHOW_ORG3 ? <Organic3Page /> : <Navigate to="/organic" replace />} />
+              <Route path="/organic/3" element={<Navigate to={SHOW_ORG3 ? '/organic/iupac' : '/organic'} replace />} />
               <Route path="/games" element={<GamesPage />} />
               <Route path="/drugs" element={<DrugsToHome />} />
               <Route path="/leaderboard" element={<Suspense fallback={<PageLoading />}><LeaderboardPage /></Suspense>} />
