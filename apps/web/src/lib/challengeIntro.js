@@ -1,7 +1,7 @@
 /* The challenge intro (2026-12-05, owner's design): the site's own crossed-swords line icon (Lucide «Swords», as on
    /challenges), its two swords swinging in and clashing, and under it the challenge's name with its own line icon
-   moving. One source for both places it shows: the loading screen of a challenge page (ChallengeLoading.jsx) and the
-   card that grows into the page when it is tapped (expandOpen.js), so the two look the same and hand over smoothly. */
+   moving. It shows on the loading screen of a challenge page (ChallengeLoading.jsx). 2026-12-07 (owner): the card no
+   longer grows into the page; the intro shows straight away. */
 import { lineIcon } from './lineIcons';
 
 // each challenge's icon (the same emoji → line icon the site uses for it) and how it moves

@@ -8,7 +8,6 @@ import ScrollToTop from './components/ScrollToTop.jsx';
 import HomePage, { ThemeToggle } from './pages/HomePage.jsx';
 import Header from './components/Header.jsx';
 import { initGlassTabs } from './lib/glassTabs.js';
-import { initExpandOpen } from './lib/expandOpen.js';
 import { LazyMotion, MotionConfig } from 'framer-motion';
 import { isLowPower, subscribeLowPower } from './lib/power.js';
 import { startLeaderboardSync } from './lib/leaderboard.js';
@@ -819,8 +818,8 @@ const MiniGamePage = ({ id }) => {
   useEffect(() => {
     let alive = true;
     // game-only mode (src/lib/power.js): while the game is open everything behind it stops and the page under it is hidden
-    // games open straight away behind «آثار البطة» (owner, 2026-12-07: the swords intro is for the challenges only)
-    loadMini(id).then((g) => {
+    // «آثار البطة» walks for a moment, then the game opens (owner, 2026-12-07: the swords intro is for the challenges only)
+    Promise.all([loadMini(id), new Promise((ok) => setTimeout(ok, 900))]).then(([g]) => {
       if (!alive || !g) return;
       setOpened(true);
       g.open({ onClose: () => navigate('/games') });
@@ -1398,7 +1397,7 @@ class ChunkGate extends React.Component {
 /* The side-rail lane (body.pd-rail-on) must follow the route, not only the first page load:
    going Home -> /mega-duck by link kept the lane, which left a blank strip beside the game hub. */
 function RailLane() {
-  useEffect(() => { initGlassTabs(); initExpandOpen(); }, []);
+  useEffect(() => { initGlassTabs(); }, []);
   const { pathname } = useLocation();
   useEffect(() => {
     document.body.classList.toggle('pd-rail-on', !pathname.startsWith('/mega-duck'));
