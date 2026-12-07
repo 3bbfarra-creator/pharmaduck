@@ -2025,3 +2025,15 @@ html.pd-light .pd .pd-chipbtn:active:not(:disabled) { box-shadow: inset 0 3px 8p
 @media (prefers-reduced-motion: reduce) { .pd .pd-chipbtn:active, .pd .pd-seg button:active, .pd .pd-gchip:active { transform: none; } }
 /* the home search box: its text is already --pd-in (set in index.html), so tapping it never zooms the page on phones */
 .pd-sbox-row input { font-size: max(16px, var(--pd-in, 16px)); }
+
+/* ===== icons without their square (2026-12-07, owner's request): every emoji/icon that sat in a coloured square tile now
+   stands alone on the page, transparent. The tile keeps its size so nothing moves; only its background, border and glow go.
+   Buttons (back, close, the theme switch) keep their circles. The challenges' own `.ic` tiles too, when they hold an icon. ===== */
+:is(.mm-ic, .pd-sheet-ic, .pd-anat-ic, .pd-off-ic, .dg-class-ic, .pdc-head-ic, .pd-logo, .brand-mark),
+.pd .pd-logo, html.pd-light .pd-logo, html.pd-light .pd-anat-ic,
+:not(button).ic:has(> .pdi-w, > img.fe, > svg) {
+  background: none !important; background-image: none !important; border-color: transparent !important; box-shadow: none !important;
+}
+/* the logo was a dark book on a green square: on its own it takes the green */
+.pd-logo { color: #34d399 !important; }
+html.pd-light .pd-logo { color: #047857 !important; }
