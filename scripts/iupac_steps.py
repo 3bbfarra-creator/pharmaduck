@@ -25,7 +25,7 @@ GROUPS = [
     ('aldehyde', '[CX3H1](=O)', 'ألدهيد', 'aldehyde', '-al', 'oxo'),
     ('ketone', '[#6][CX3](=O)[#6]', 'كيتون', 'ketone', '-one', 'oxo'),
     ('alcohol', '[#6;!$(C=O)][OX2H1]', 'كحول', 'alcohol', '-ol', 'hydroxy'),
-    ('thiol', '[#6][SX2H1]', 'ثيول', 'thiol', '-thiol', 'sulfanyl'),
+    ('thiol', '[#6][SX2H1]', 'ثيول', 'thiol', '-thiol', ''),   # the course has no prefix for SH
     ('amine', '[NX3;H2,H1,H0;!$(N[#6]=O);!$(N~O)]', 'أمين', 'amine', '-amine', 'amino'),
 ]
 PAT = {g[0]: Chem.MolFromSmarts(g[1]) for g in GROUPS}
@@ -252,12 +252,17 @@ def steps(e, m0, order, pcg):
             probs.append(f'{mid}: the other end of the chain gives lower locants ({crit}: {b_} < {a_})')
         TXT = {'pcg': 'رقّم من الطرف الأقرب للمجموعة الرئيسية', 'mb': 'رقّم من الطرف الأقرب للروابط المتعددة',
                'ene': 'الروابط المتعددة بتاخد نفس الأرقام من الطرفين، فالمزدوجة بتاخد الأصغر',
-               'subs': 'رقّم من الطرف اللي بيعطي الفروع أصغر أرقام عند أول اختلاف'}
+               'subs': 'رقّم من الطرف الأقرب لأول فرع'}
         if crit == 'same':
             s4 = 'الطرفين بيعطوا نفس الأرقام، فرقّم من أي طرف.'
         elif crit == 'abc':
             first = sorted(subs, key=lambda x: (abc_key(x[2]), pos[x[0]]))[0][2]
             s4 = f'الأرقام نفسها من الطرفين، فأول فرع بالأبجدية بياخد الأصغر: {F(first)} على {a_[0]} مش {b_[0]}.'
+        elif crit == 'subs' and a_[0] == b_[0]:
+            # the course rule after «nearest first branch»: the lowest sum; it must agree with the first point of difference
+            if sum(a_) > sum(b_):
+                probs.append(f'{mid}: the lowest sum ({sum(b_)}) and the first point of difference disagree')
+            s4 = f'أول فرع نفس الرقم من الطرفين، فخذ أقل مجموع: من هون {F(L(a_))} = {sum(a_)}، ومن الطرف التاني {F(L(b_))} = {sum(b_)}.'
         else:
             s4 = f'{TXT[crit]}: من هون {F(L(a_))}، ومن الطرف التاني {F(L(b_))}.'
     # ---- 5 branches

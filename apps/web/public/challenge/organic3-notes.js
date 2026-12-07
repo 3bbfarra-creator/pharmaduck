@@ -24,21 +24,21 @@ window.PD_ORG3_NOTES = [
           { k: 'vs', th: ['المجموعة', 'لاحقة', 'بادئة'], rows: [
             ['carboxylic acid', '-oic acid', 'carboxy'], ['anhydride', '-oic anhydride', '—'], ['ester', '-oate', 'alkoxycarbonyl'],
             ['acyl halide', '-oyl chloride', '—'], ['amide', '-amide', 'carbamoyl'], ['nitrile', '-nitrile', 'cyano'],
-            ['aldehyde', '-al', 'oxo'], ['ketone', '-one', 'oxo'], ['alcohol', '-ol', 'hydroxy'], ['thiol', '-thiol', 'sulfanyl'], ['amine', '-amine', 'amino']] },
+            ['aldehyde', '-al', 'oxo'], ['ketone', '-one', 'oxo'], ['alcohol', '-ol', 'hydroxy'], ['thiol', '-thiol', '—'], ['amine', '-amine', 'amino']] },
           { k: 'key', b: 'الإيثر والهالوجين والـ nitro **ما إلهم لاحقة**: دايماً بادئات (methoxy، chloro، nitro).' }
         ] },
       { h: 'السلسلة الأم', en: 'The parent chain', scene: 'iupac@alk:chain', idea: 'بالترتيب: اللي فيها المجموعة الرئيسية، بعدين الأطول.',
         blocks: [
-          { k: 'steps', i: [['لازم تحتوي المجموعة الرئيسية', 'principal group'], ['فيها أكبر عدد روابط متعددة', 'C=C, C≡C'],
+          { k: 'steps', i: [['لازم تحتوي المجموعة الرئيسية', 'principal group'], ['وتحتوي الرابطة المزدوجة أو الثلاثية', 'C=C, C≡C'],
             ['الأطول', 'longest chain'], ['تساوت؟ اللي عليها فروع أكتر', 'more branches']] },
           { k: 'key', b: 'كربون الـ **COOH والـ CHO والـ C≡N** من السلسلة، فبينعدّ مع الجذر.' }
         ] },
       { h: 'الترقيم', en: 'Lowest locants', scene: 'iupac@alk:num', idea: 'قارن الطرفين، والفرق الأول هو اللي بيقرر.',
         blocks: [
           { k: 'steps', i: [['المجموعة الرئيسية أصغر رقم', 'suffix'], ['بعدها الروابط المتعددة', 'ene / yne'],
-            ['تساوت؟ المزدوجة بتاخد الأصغر', 'ene before yne'], ['بعدها الفروع، عند أول اختلاف', 'first point of difference'],
-            ['ضلّ تعادل؟ أول فرع بالأبجدية', 'alphabetical']] },
-          { k: 'terms', i: [['2,2,4-trimethylpentane', 'مش 2,4,4: أول اختلاف 2 أصغر من 4'], ['1-penten-4-yne', 'تعادل 1,4: المزدوجة بتاخد 1'],
+            ['تساوت؟ المزدوجة بتاخد الأصغر', 'ene before yne'], ['بعدها الطرف الأقرب لأول فرع', 'nearest branch'],
+            ['تساووا؟ خذ أقل مجموع', '1,1,3 not 1,3,3'], ['ضلّ تعادل؟ أول فرع بالأبجدية', '1-bromo before 1-chloro']] },
+          { k: 'terms', i: [['2,2,4-trimethylpentane', 'مش 2,4,4: الفرع الأول على 2 من هالطرف'], ['1-penten-4-yne', 'تعادل 1,4: المزدوجة بتاخد 1'],
             ['2-bromo-4-chloropentane', 'تعادل 2,4: bromo قبل chloro']] }
         ] },
       { h: 'الفروع والأبجدية', en: 'Prefixes and alphabetical order', scene: 'iupac@alk:abc', idea: 'الفروع بتنكتب أبجدياً، والمتشابهة بتنجمع.',
