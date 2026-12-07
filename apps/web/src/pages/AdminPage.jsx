@@ -173,7 +173,7 @@ function Push({ subs }) {
 
       <div className="adm-lbl" style={{ marginTop: 6 }}>شكله على الموبايل</div>
       <div className="adm-prev">
-        <img src="/icons/icon-192.png" alt="" onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }} />
+        <img src="/icons/icon-maskable-192.png" alt="" onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }} />
         <div style={{ minWidth: 0 }} dir="auto"><b>{title || 'العنوان'}</b><p>{body || 'النص'}</p></div>
       </div>
 

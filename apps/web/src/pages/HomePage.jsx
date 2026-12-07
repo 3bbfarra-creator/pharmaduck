@@ -1068,7 +1068,7 @@ const PdInstallSteps = ({ tx, onClose }) => createPortal(
     <div role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()} style={{ width: '100%', maxWidth: 520, background: '#0d1f17', borderTop: '1px solid #1f4a37', borderRadius: '26px 26px 0 0', padding: '18px 18px calc(env(safe-area-inset-bottom) + 24px)', color: '#e8f5ee' }}>
       <div style={{ width: 44, height: 5, borderRadius: 9, background: '#2a4a3b', margin: '0 auto 14px' }} />
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
-        <img src="/icons/icon-192.png" alt="" width="48" height="48" style={{ borderRadius: 13 }} />
+        <img src="/icons/icon-maskable-192.png" alt="" width="48" height="48" style={{ borderRadius: 13 }} />
         <div><b style={{ fontSize: 17, fontWeight: 900, display: 'block' }}>{tx.iosTitle}</b><small style={{ color: '#9fb8ab' }}>{tx.iosSub}</small></div>
       </div>
       <div style={{ display: 'grid', gap: 9, fontSize: 14.5 }}>
@@ -1091,7 +1091,7 @@ const PdInstallPill = ({ mode }) => {
     <>
       <div className="pill glass fade-up pd-install-pill" style={{ animationDelay: '.1s', gap: 8, paddingInlineEnd: 10 }}>
         <button type="button" onClick={go} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'none', border: 0, padding: 0, color: 'inherit', font: 'inherit', cursor: 'pointer' }}>
-          <img src="/icons/icon-192.png" alt="" width="26" height="26" style={{ width: 26, height: 26, borderRadius: '50%', boxShadow: '0 0 14px rgba(52,211,153,.45)' }} />
+          <img src="/icons/icon-maskable-192.png" alt="" width="26" height="26" style={{ width: 26, height: 26, borderRadius: '50%', boxShadow: '0 0 14px rgba(52,211,153,.45)' }} />
           <span className="pd-install-cta">{tx.cta}</span>
           <span style={{ opacity: 0.6, fontSize: 12.5 }}>{tx.sub}</span>
         </button>

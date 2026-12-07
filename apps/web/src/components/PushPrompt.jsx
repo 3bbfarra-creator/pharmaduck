@@ -97,7 +97,7 @@ export default function PushPrompt({ auto }) {
         <h3 id="ppr-title">{t('pd.push.pTitle')}</h3>
         <p className="ppr-sub">{t('pd.push.pSub')}</p>
         <div className="ppr-card" aria-hidden="true">
-          <div className="ppr-card-h"><span><img src="/icons/icon-192.png" alt="" />PharmaDuck</span><span>{t('pd.push.pNow')}</span></div>
+          <div className="ppr-card-h"><span><img src="/icons/icon-maskable-192.png" alt="" />PharmaDuck</span><span>{t('pd.push.pNow')}</span></div>
           <b dir="auto">{tip.title}</b>
           {tip.body ? <p dir="auto">{tip.body}</p> : null}
         </div>
