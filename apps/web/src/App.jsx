@@ -819,8 +819,8 @@ const MiniGamePage = ({ id }) => {
   useEffect(() => {
     let alive = true;
     // game-only mode (src/lib/power.js): while the game is open everything behind it stops and the page under it is hidden
-    // the swords intro (challengeIntro.js) plays first, the same as the challenges
-    afterIntro(loadMini(id)).then((g) => {
+    // games open straight away behind «آثار البطة» (owner, 2026-12-07: the swords intro is for the challenges only)
+    loadMini(id).then((g) => {
       if (!alive || !g) return;
       setOpened(true);
       g.open({ onClose: () => navigate('/games') });
@@ -839,10 +839,7 @@ const MiniGamePage = ({ id }) => {
           <p style={{ marginTop: 10, fontSize: 12, opacity: 0.75, direction: 'ltr', wordBreak: 'break-word' }}>{id}: {failed}</p>
           <button type="button" onClick={() => window.location.reload()} style={{ marginTop: 12, padding: '8px 18px', borderRadius: 12, border: '1px solid rgba(110,231,183,.35)', background: 'rgba(52,211,153,.14)', color: 'inherit', cursor: 'pointer' }}>جرّب كمان مرة</button>
         </div>
-      ) : opened ? null : (() => {
-        const g = GAMES.find((x) => x.k === id) || {};
-        return <ChallengeLoading kind={id} name={(language === 'en' ? g.titleEn : g.title) || ''} icon={g.icon} />;
-      })()}
+      ) : opened ? null : <DuckSteps label={language === 'en' ? 'Loading' : 'جاري التحميل'} />}
     </div>
   );
 };
@@ -877,7 +874,7 @@ const GamesPage = () => {
         <p className="pd-sub fd" style={{ animationDelay: '.35s' }}>{en ? 'Quick pharmacy games, a few minutes a day.' : 'ألعاب صيدلة سريعة، كم دقيقة باليوم.'}</p>
         <div className="pd-hub-grid">
           {GAMES.map((g, i) => (
-            <article key={g.k} className="pd-hub-card cd" data-kind={g.k} data-name={en ? g.titleEn : g.title} data-icon={g.icon} style={{ animationDelay: `${0.45 + i * 0.1}s`, borderColor: HUB_LOOK.bd, background: HUB_LOOK.bg }}>
+            <article key={g.k} className="pd-hub-card cd" style={{ animationDelay: `${0.45 + i * 0.1}s`, borderColor: HUB_LOOK.bd, background: HUB_LOOK.bg }}>
               <div className="pd-hub-top">
                 <div className="pd-hub-tx">
                   <b>{en ? g.titleEn : g.title}{isFresh(g.added) && <span className="pd-hub-new">{t('pd.new')}</span>}</b>
