@@ -26,8 +26,9 @@
     /* 2026-12-07: «تسمية IUPAC», a tab of the organic card (not a third part), from the owner's «IUPAC MASTER» file, corrected and
        cut to what the organic courses teach. Its own sections (secs): القواعد (one rules card; the chapters stay in العضوية 1 و2) ·
        الورشة (the 3D section + the six naming steps of each molecule) · المجموعات الوظيفية and الحركات (iupac-extra.js) ·
-       الألعاب (the eight naming games of chem-names.js instead of the usual training cards). famCh: questions are filed by family. */
-    org3: { title: 'تسمية IUPAC', P: 'PD_ORG3_', hash: '#iupac', id: 'pdorg3', best: 'pdorg3_best', hook: 'pdOrg3OnClose', api: 'pdOrg3', extraCh: [], famCh: true, ext: true,
+       الألعاب (the eight naming games of chem-names.js instead of the usual training cards). famCh: questions are filed by family.
+       noParts (owner, 2026-12-07): no part buttons under the molecule and no «اضغط على الجزء» mode, since the naming steps light the parts. */
+    org3: { title: 'تسمية IUPAC', P: 'PD_ORG3_', hash: '#iupac', id: 'pdorg3', best: 'pdorg3_best', hook: 'pdOrg3OnClose', api: 'pdOrg3', extraCh: [], famCh: true, ext: true, noParts: true,
       secs: ['notes', '3d', 'lib', 'anim', 'train'], games: true,
       txt: { notes: 'القواعد', d3: 'الورشة', train: 'الألعاب', lib: 'المجموعات الوظيفية', anim: 'الحركات',
         notesInfo: 'الخطوات والأولوية والترقيم بصفحة وحدة', d3Info: 'اختار مركّب وشوف تسميته خطوة خطوة', trainInfo: 'ألعاب تسمية وامتحان',
@@ -610,6 +611,7 @@
   @media (min-width:701px){
     .pdmc-hub{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:10px;min-height:calc(100dvh - 120px)}
     .pdmc-hub button{flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:150px;padding:14px 10px;text-align:center}
+    .pdmc-hub button:last-child:nth-child(odd){grid-column:1 / -1}   /* an odd number of sections (تسمية IUPAC has 5): the last one takes the whole row */
     .pdmc-hub .tx{flex:none;align-items:center;text-align:center}
     .pdmc-hub .ln{flex-direction:column-reverse;align-items:center;gap:2px}
     .pdmc-hub .ln .n::after{content:none}
@@ -705,11 +707,11 @@
     bar.hidden = false;
     bar.innerHTML = `<button type="button" class="pdmc-tg" data-act="hub">الأقسام</button><b>${(SECS.find(([k]) => k === sec) || ['', ''])[1]}</b>`;
     if (sec === '3d') {
-      const has = { explore: true, tap: tapBank().length > 0, diff: PAIRS.some((q) => q.k === 'diff'), pro: PAIRS.some((q) => q.k === 'pro') };
+      const has = { explore: true, tap: !C.noParts && tapBank().length > 0, diff: PAIRS.some((q) => q.k === 'diff'), pro: PAIRS.some((q) => q.k === 'pro') };
       const modes = MODES.filter(([k]) => has[k]);   // 2026-12-01: only the modes that have questions (organic has no prodrug pairs)
       if (!has[mode]) mode = 'explore';
-      nav.hidden = false;
-      nav.innerHTML = modes.map(([k, l]) => `<button type="button" data-mode="${k}" aria-pressed="${k === mode}">${l}</button>`).join('');
+      nav.hidden = modes.length < 2;   // one mode: no bar
+      nav.innerHTML = modes.length < 2 ? '' : modes.map(([k, l]) => `<button type="button" data-mode="${k}" aria-pressed="${k === mode}">${l}</button>`).join('');
       if (mode === 'explore') renderExplore(); else startRound(mode);
     } else {
       nav.hidden = true; nav.innerHTML = '';
@@ -775,7 +777,7 @@
     const V = ex.V; V.setMol(m);
     const M = V.M;
     paintPick();
-    const pids = partIds(m).filter((pid) => featFor(m, pid));
+    const pids = C.noParts ? [] : partIds(m).filter((pid) => featFor(m, pid));
     $('#pdmcParts').innerHTML = pids.length ? `<h3>${SID.slice(0, 3) !== 'med' ? 'أجزاء مهمة بهالجزيء' : 'أجزاء مهمة بهالدواء'}</h3><div class="pdmc-chips">${pids.map((pid) => `<button type="button" class="pdmc-chip" data-part="${pid}" aria-pressed="false">${esc(featFor(m, pid).l)}</button>`).join('')}</div>` : '';
     $('#pdmcInfo').innerHTML = `<h2>${nm(m)}</h2>
       <p class="pdmc-cls" dir="auto">${esc(m.cls)}</p>
