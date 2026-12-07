@@ -679,7 +679,7 @@ const SHOW_BIO = true;
 /* 2026-12-06: علم الوراثة الجزيئي منشور على pharmaduck.com (طلب صاحب الموقع). */
 const SHOW_GEN = true;
 /* 2026-12-07: العضوية (3): التسمية — test site and dev only until the owner says «انشر»; then make it true. */
-const SHOW_ORG3 = !!(import.meta.env.DEV || import.meta.env.VITE_TEST_SITE);
+const SHOW_ORG3 = true;   // تسمية IUPAC: نشر 2026-12-07
 if (typeof window !== 'undefined') { window.pdChemNoMed = !SHOW_MED; window.pdChemNoOrg3 = !SHOW_ORG3; }
 const CHEM_PAGES = {
   /* 2026-12-02: الكيمياء الطبية is two pages as well, /medchem/1 and /medchem/2; /medchem is the chooser (MedchemHub) */
