@@ -679,7 +679,6 @@ const PdSplash = ({ onDone }) => {
   const [draft, setDraft] = useState('');
   const [leaving, setLeaving] = useState(false);
   const [pill, setPill] = useState(reducedMotion);
-  const [duck3d, setDuck3d] = useState(false); // until the 3D duck draws, a flat duck holds its place (slow or blocked 3D)
   const known = !!name;
   const navigate = useNavigate();
   // «عندك حساب؟ سجّل دخول» (2026-11-30): someone with an account skips the name and signs in on /account
@@ -698,7 +697,6 @@ const PdSplash = ({ onDone }) => {
       if (cancelled || !canvasRef.current || !boxRef.current) return;
       engine = createDuckEngine(THREE, { canvas: canvasRef.current, hero: boxRef.current, mode: 'hero', particles: false });
       engineRef.current = engine;
-      setDuck3d(true);
     }).catch(() => { /* no 3D: the screen still works */ });
     const tm = setTimeout(() => setPill(true), 1500); // the round button opens into the pill
     // دكتور/دكتورة is asked once: if the visitor leaves or reloads without choosing, دكتور is saved, so the buttons don't come back
@@ -751,7 +749,6 @@ const PdSplash = ({ onDone }) => {
       <div className="pd-splash-col">
         <div ref={boxRef} className="pd-splash-duck" onClick={() => window.pdDuck && window.pdDuck.jump && window.pdDuck.jump()}>
           <canvas ref={canvasRef} aria-hidden="true" />
-          <img className={`pd-splash-duck-ph${duck3d ? ' off' : ''}`} src="/icons/duck-walk.png" alt="" aria-hidden="true" width="132" height="126" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
         </div>
         <h1 ref={h1Ref} className="pd-h1 big"><Words parts={heroParts} start={0.35} step={0.14} /></h1>
         {known
@@ -1110,8 +1107,7 @@ const HomePage = () => {
   const navigate = useNavigate();
   const { t, language } = useLanguage();
   const [splash, setSplash] = useState(() => {
-    // 2026-12-06: a returning visitor (name already saved) goes straight to the page; the start screen is for first visits
-    try { const q = new URLSearchParams(window.location.search); return !getName() && !sessionStorage.getItem('pdx_splash_seen') && window.location.pathname === '/' && !q.get('y') && !q.get('p'); } catch { return false; }
+    try { const q = new URLSearchParams(window.location.search); return !sessionStorage.getItem('pdx_splash_seen') && window.location.pathname === '/' && !q.get('y') && !q.get('p'); } catch { return false; }
   });
   
   const [data, setData] = useState({ hierarchy: [], flat: [] });
