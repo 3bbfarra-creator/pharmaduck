@@ -1929,8 +1929,10 @@ html:not(.pd-light) .pd .pdc-mini { background: rgba(9,21,16,.92); }
 
 /* home fold (2026-11-27): «دليل الأدوية» / «حساب الجرعات» fold the search, chips and du'a away and the tabs rise under the lead line.
    Height: grid rows 1fr → 0fr (animates the real height, no fixed max-height). Content: fades, lifts and softens a little ahead of the fold. */
-.pd-home-fold { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .6s cubic-bezier(.65,0,.35,1), margin .6s cubic-bezier(.65,0,.35,1); }
-.pd-home-fold-in { min-height: 0; transform-origin: 50% 0; transition: opacity .38s ease .14s, transform .6s cubic-bezier(.65,0,.35,1), filter .45s ease .1s; }
+/* one column no wider than the page (2026-12-06): an auto column grew to the longest search result line («… · سنة ثانية (البائسة)»),
+   so on phones the search box spread past the screen */
+.pd-home-fold { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr; transition: grid-template-rows .6s cubic-bezier(.65,0,.35,1), margin .6s cubic-bezier(.65,0,.35,1); }
+.pd-home-fold-in { min-height: 0; min-width: 0; transform-origin: 50% 0; transition: opacity .38s ease .14s, transform .6s cubic-bezier(.65,0,.35,1), filter .45s ease .1s; }
 .pd-home-fold.clip > .pd-home-fold-in { overflow: hidden; }
 .pd-home-fold.folded { grid-template-rows: 0fr; margin-top: -22px; }
 .pd-home-fold.folded > .pd-home-fold-in { opacity: 0; transform: translateY(-14px) scale(.97); filter: blur(6px); pointer-events: none;
