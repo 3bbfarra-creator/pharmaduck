@@ -134,6 +134,27 @@ function prep(item) {
   return p;
 }
 
+/* Speed on phones (2026-12-06, owner: «لما تفتح البار تبع البحث بصير فيه لاق عالجوال»):
+   - one shared collator: String.localeCompare(…, 'ar') builds the Arabic rules again on every call, and a short query
+     sorts a thousand matches (that sort was most of each key press)
+   - warmSearch: the files are prepared (normalized words) in idle moments after the list arrives, so the first letter
+     typed doesn't prepare 2,000+ files at once */
+const COLL = typeof Intl !== 'undefined' && Intl.Collator ? new Intl.Collator('ar', { numeric: true }) : null;
+const byName = (a, b) => (COLL ? COLL.compare(a, b) : a.localeCompare(b, 'ar', { numeric: true }));
+export function warmSearch(data) {
+  if (!Array.isArray(data) || typeof window === 'undefined') return () => {};
+  let i = 0, stop = false;
+  const ric = window.requestIdleCallback ? (cb) => window.requestIdleCallback(cb, { timeout: 2000 }) : (cb) => setTimeout(() => cb({ timeRemaining: () => 8, didTimeout: false }), 60);
+  const step = (dl) => {
+    if (stop) return;
+    const end = performance.now() + Math.max(4, Math.min(12, dl.timeRemaining()));
+    while (i < data.length && performance.now() < end) { const it = data[i++]; if (it && it.name) prep(it); }
+    if (i < data.length) ric(step);
+  };
+  ric(step);
+  return () => { stop = true; };
+}
+
 /** Search the flat file list. Returns { results, total } with the best `limit` results first. */
 export function searchFiles(data, query, limit = 50) {
   const q = words(normalize(query));
@@ -153,6 +174,6 @@ export function searchFiles(data, query, limit = 50) {
     }
     if (ok) scored.push({ item, score: total });
   }
-  scored.sort((a, b) => b.score - a.score || String(a.item.name).localeCompare(String(b.item.name), 'ar', { numeric: true }));
+  scored.sort((a, b) => b.score - a.score || byName(String(a.item.name), String(b.item.name)));
   return { results: scored.slice(0, limit).map((x) => x.item), total: scored.length };
 }

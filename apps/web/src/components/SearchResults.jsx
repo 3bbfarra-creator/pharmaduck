@@ -1,9 +1,9 @@
-import React, { useState, useMemo, useRef, useLayoutEffect, useEffect } from 'react';
+import React, { useState, useMemo, useRef, useLayoutEffect, useEffect, useDeferredValue } from 'react';
 import { Search, X, MapPin } from 'lucide-react';
 import { m as motion, AnimatePresence } from 'framer-motion';   // m = motion without its features; LazyMotion in App.jsx loads them after the page shows
 import { useLanguage } from '@/hooks/useLanguage';
 import FileCard from './FileCard';
-import { searchFiles } from '@/lib/search';
+import { searchFiles, warmSearch } from '@/lib/search';
 
 const SearchResults = ({ data = [], onClear, onFileAction, onNavigateToLocation }) => {
   const [query, setQuery] = useState('');
@@ -12,8 +12,16 @@ const SearchResults = ({ data = [], onClear, onFileAction, onNavigateToLocation 
   const boxRef = useRef(null);
   const [maxH, setMaxH] = useState(null);
 
-  // smart search (src/lib/search.js): any word order, Arabic spellings, nicknames and small typos
-  const { results, total } = useMemo(() => searchFiles(data, query, 50), [query, data]);
+  // smart search (src/lib/search.js): any word order, Arabic spellings, nicknames and small typos.
+  // Speed on phones (2026-12-06): the letter you type shows at once and the results follow (useDeferredValue); the files
+  // are prepared for searching in idle time; and the list draws 10 cards at a time (two fit in view), more as you scroll.
+  const deferred = useDeferredValue(query);
+  const { results, total } = useMemo(() => searchFiles(data, deferred, 50), [deferred, data]);
+  useEffect(() => warmSearch(data), [data]);
+  const STEP = 10;
+  const [shown, setShown] = useState(STEP);
+  useEffect(() => { setShown(STEP); if (listRef.current) listRef.current.scrollTop = 0; }, [deferred]);
+  const more = (e) => { const el = e.currentTarget; if (shown < results.length && el.scrollTop + el.clientHeight > el.scrollHeight - 240) setShown((n) => n + STEP); };
   const pathOf = (f) => [f.subject, f.category, f.year].map((x) => (typeof x === 'string' ? x.trim() : '')).filter(Boolean).join(' · ');
 
   // the list is as tall as two results; the rest scroll inside it
@@ -33,7 +41,7 @@ const SearchResults = ({ data = [], onClear, onFileAction, onNavigateToLocation 
   // «بحث بيتوهّج» (2026-12-06): the box's edge fills with green as the query grows (--sp, 8 letters = full), and the
   // box gives one gentle shake when a search starts finding nothing (not on every key; never under reduce motion)
   const fill = Math.min(query.trim().length / 8, 1);
-  const none = query.trim().length >= 2 && results.length === 0;
+  const none = deferred.trim().length >= 2 && results.length === 0;
   useEffect(() => {
     if (!none) return undefined;
     const tm = setTimeout(() => {
@@ -86,8 +94,8 @@ const SearchResults = ({ data = [], onClear, onFileAction, onNavigateToLocation 
                 : `${total.toLocaleString('en')} نتيجة${total > results.length ? ` · نعرض أفضل ${results.length}` : ''}`}</p>
             )}
             {results.length > 0 ? (
-              <div ref={listRef} className="pd-results-list" style={maxH ? { maxHeight: maxH } : undefined}>
-                {results.map((file, idx) => (
+              <div ref={listRef} className="pd-results-list" style={maxH ? { maxHeight: maxH } : undefined} onScroll={more}>
+                {results.slice(0, shown).map((file, idx) => (
                   <div key={file.id || idx} className="pd-ritem">
                     <div className="pd-ritem-main">
                       {pathOf(file) && <p className="pd-rpath">{pathOf(file)}</p>}
