@@ -112,6 +112,7 @@
         <div class="pdmc-chs">
           ${card('rev', 'مراجعة', 'أخطائي', all.length ? 'الأسئلة اللي غلطت فيها، بمواعيد مراجعة' : 'لسا ما في أخطاء. حلّ أسئلة وبتبين هون', all.length ? [`${due} مستحق اليوم`, `${all.length} بالقائمة`] : null)}
           ${card('exam', 'امتحان', 'امتحان تجريبي', 'أسئلة عشوائية من كل الفصول، دقيقة لكل سؤال، والنتيجة بتطلع بالآخر', [X.PAST.length >= 40 ? '20 أو 40 سؤال' : '20 سؤال'])}
+          ${NM ? NM.cards(card) : ''}
           ${NODES.length ? card('map', 'خريطة', 'خريطة التفاعلات', 'كل جزيء: شو بيتحول لإله وبأي كاشف، ومن وين بيجي', [`${NODES.length} جزيء`, `${EDGES.length} تفاعل`]) : ''}
           ${EDGES.length ? card('rq', 'كواشف', 'شو الكاشف؟', 'بتشوف المادة الأولية والناتج، وبتختار الكاشف', ['8 أسئلة']) : ''}
           ${PROBS.length ? card('cv', 'تحضير', 'حوّل الجزيء', 'من جزيء لجزيء بأكثر من خطوة، كاشف لكل خطوة', [`${PROBS.length} مسألة`]) : ''}
@@ -128,11 +129,13 @@
       const m = q.mol && X.byId(q.mol);
       return `<div class="pdmc-q"><p>${q.bid ? 'سؤال جسر' : `سؤال ${q.n} · ${esc(X.srcName(q))}`} · ${esc(chName(q.ch))}${q.o.length === 2 ? ' · صح أو غلط' : ''}</p><div class="pdmc-qen">${esc(q.q)}</div></div>
         ${q.pic ? `<figure class="pdmc-pic"><img src="${esc(q.pic)}" alt="الرسمة من الامتحان" loading="lazy" decoding="async"></figure>` : ''}
-        ${m && m.g ? `<figure class="pdmc-2d" role="img" aria-label="التركيب">${X.svg2d(X.prep(m), null)}<small>${en(m.en)}</small></figure>` : ''}
+        ${m && m.g ? `<figure class="pdmc-2d" role="img" aria-label="التركيب">${X.svg2d(X.prep(m), null)}<small>${q.hide ? 'سمّي هالمركّب' : en(m.en)}</small></figure>` : ''}
         <div class="pdmc-opts en ${q.o.length === 2 ? 'two' : ''}">${q.o.map((o, k) => `<button type="button" class="pdmc-opt" data-tropt="${k}">${q.o.length > 2 ? String.fromCharCode(97 + k) + '. ' : ''}${esc(o)}</button>`).join('')}</div>`;
     }
     const prog = (i, n, ok, extra) => `<div class="pdmc-prog"><span>سؤال ${i + 1} من ${n}</span><div class="trk"><i style="width:${(i / n) * 100}%"></i></div><span>✓ <bdi dir="ltr">${ok}</bdi></span>${extra || ''}</div>`;
     const back = '<div class="pdmc-row"><button type="button" class="pdmc-tg" data-tract="cards">كل التمارين</button></div>';
+    /* 2026-12-07: the naming games of التسمية (chem-names.js) */
+    const NM = window.pdChemNames ? window.pdChemNames(X, { back, prog }) : null;
 
     function startRun(kind, qs) { run = { kind, qs, i: 0, ok: 0, wrong: [], answered: false }; view = kind; draw(); }
     function drawRun() {
@@ -472,12 +475,15 @@
       if (view === 'rq' && run && run.kind === 'rq') return run.answered ? (run.i++, drawRq()) : drawRq();
       if (view === 'cv') return run && run.kind === 'cv' ? drawCv() : drawCvMenu();
       if (view === 'mc') return run && run.kind === 'mc' ? drawMc() : drawMcMenu();
+      if (NM && NM.redraw(view)) return undefined;
       view = ''; run = null; return cards();
     }
     function nextRun() { run.i++; drawRun(); X.root.scrollTop = 0; }
     function click(t, d) {
+      if (NM && NM.click(t, d)) return true;
       if (d.tr) {
         const k = d.tr;
+        if (NM && NM.start(k)) { view = k; run = null; X.root.scrollTop = 0; return true; }
         if (k === 'rs') return startRS(), true;
         if (k === 'br') return startRun('br', shuffle(BQ)), true;
         if (k === 'rq') return startRq(), true;
@@ -518,7 +524,7 @@
       else if (a === 'share') { try { navigator.share({ title: 'أسئلة بحاجة تأكيد', text: allAsk() }).catch(() => { /* closed */ }); } catch (e) { copy(allAsk()); } }
       return true;
     }
-    const count = () => 2 + [rsList, BQ, ASK, NODES, EDGES, PROBS, MECHS, sarQs].filter((x) => x.length).length;   // أخطائي + امتحان + the cards that have data
-    return { count, has: () => X.PAST.length > 0 || rsList.length > 0 || BQ.length > 0 || NODES.length > 0 || MECHS.length > 0 || sarQs.length > 0, render: draw, click, mark: (q, ok) => mark(q, ok, false), mechsFor };
+    const count = () => 2 + [rsList, BQ, ASK, NODES, EDGES, PROBS, MECHS, sarQs].filter((x) => x.length).length + (NM ? NM.count() : 0);   // أخطائي + امتحان + the cards that have data
+    return { count, has: () => X.PAST.length > 0 || rsList.length > 0 || BQ.length > 0 || NODES.length > 0 || MECHS.length > 0 || sarQs.length > 0 || !!(NM && NM.has()), render: draw, click, mark: (q, ok) => mark(q, ok, false), mechsFor };
   };
 })();

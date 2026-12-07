@@ -8,7 +8,7 @@
 window.PD_ORG2_NOTES = [
   {
     id: 'acids', t: 'الأحماض الكربوكسيلية', en: 'Carboxylic acids', sl: [1, 34], mols: ['acetic-acid', 'formic-acid', 'benzoic-acid', 'salicylic-acid', 'cinnamic-acid', 'oxalic-acid', 'adipic-acid', 'phthalic-acid', 'stearic-acid', 'oleic-acid', 'p-nitrobenzoic-acid', 'benzonitrile', 'acetyl-chloride', 'ethyl-acetate'],
-    go: [{ s: 'med', ch: 'pen', l: 'الكربوكسيل الحر وأملاحه بالبنسلين' }, { s: 'med', ch: 'nsaid', l: 'حموضة الـ NSAIDs' }],
+    go: [{ s: 'org3', ch: 'acid', l: 'تسمية الأحماض' }, { s: 'med', ch: 'pen', l: 'الكربوكسيل الحر وأملاحه بالبنسلين' }, { s: 'med', ch: 'nsaid', l: 'حموضة الـ NSAIDs' }],
     secs: [
       { h: 'التعريف والتسمية', en: 'Definition & naming', sl: [2, 6], idea: 'كربونيل وOH على نفس الكربون، وكربون الـ COOH دايماً رقم 1.',
         blocks: [
@@ -183,7 +183,7 @@ window.PD_ORG2_NOTES = [
   },
   {
     id: 'deriv', t: 'مشتقات الأحماض الكربوكسيلية', en: 'Functional derivatives of carboxylic acids', sl: [96, 132], mols: ['acetyl-chloride', 'benzoyl-chloride', 'acetic-anhydride', 'phthalic-anhydride', 'succinic-anhydride', 'acetamide', 'benzamide', 'ethyl-acetate', 'ethyl-benzoate', 'isopentyl-acetate', 'ethyl-acetoacetate', 'acetonitrile', 'benzonitrile', 'aspirin', 'paracetamol'],
-    go: [{ s: 'med', ch: 'pen', l: 'استرات prodrug (pivampicillin وأخواتها)' }, { s: 'med', ch: 'ceph', l: 'تحلل 3-acetoxymethyl وcefuroxime axetil' },
+    go: [{ s: 'org3', ch: 'acid', l: 'تسمية المشتقات' }, { s: 'med', ch: 'pen', l: 'استرات prodrug (pivampicillin وأخواتها)' }, { s: 'med', ch: 'ceph', l: 'تحلل 3-acetoxymethyl وcefuroxime axetil' },
       { s: 'med', ch: 'sulfa', l: 'أميد N4 بيتحلل (succinylsulfathiazole)' }, { s: 'med', ch: 'tb', l: 'pyrazinamide: أميد بيصير حمض' },
       { s: 'med', ch: 'prot', l: 'chloramphenicol palmitate وsuccinate' }, { s: 'med2', ch: 'chol', l: 'ACh والـ carbamates وatropine' }, { s: 'med2', ch: 'opioid', l: 'heroin: الأستلة الثنائية' }, { s: 'med2', ch: 'nsaid', l: 'الأسبرين وsalsalate وparacetamol' }],
     secs: [
@@ -261,6 +261,7 @@ window.PD_ORG2_NOTES = [
   },
   {
     id: 'carb1', t: 'الألدهيدات والكيتونات: التسمية والتحضير', en: 'Aldehydes & ketones I', sl: [133, 158], mols: ['formaldehyde', 'acetaldehyde', 'benzaldehyde', 'acetone', '2-butanone', 'acetophenone', 'benzophenone', 'cyclohexanone', 'toluene'],
+    go: [{ s: 'org3', ch: 'co', l: 'تسمية الألدهيدات والكيتونات' }],
     secs: [
       { h: 'التسمية والخصائص', en: 'Naming & properties', sl: [134, 137], idea: 'الألدهيد آخره -al ورقمه 1 دايماً؛ الكيتون آخره -one وبدّه رقم.',
         blocks: [
@@ -436,7 +437,7 @@ window.PD_ORG2_NOTES = [
   },
   {
     id: 'arom', t: 'المركبات العطرية وتفاعلاتها', en: 'Aromatic compounds', sl: [241, 324], mols: ['benzene', 'toluene', 'aniline', 'anisole', 'nitrobenzene', 'benzenesulfonic-acid', 'bromobenzene', 'p-xylene', 'naphthalene', 'pyridine', 'pyrrole', 'furan', 'thiophene', 'p-nitrotoluene', 'nitrofurantoin', 'coumarin', 'benzoic-acid', 'acetophenone'],
-    go: [{ s: 'med', ch: 'sulfa', l: 'حلقة السلفا وحلقة pyrimidine' }, { s: 'med', ch: 'synth', l: 'nitrofurantoin (مثال بالشرائح)' }, { s: 'med', ch: 'tb', l: 'حلقة pyridine بالـ isoniazid' }, { s: 'med2', ch: 'hist', l: 'الهستامين والحلقات غير المتجانسة' }, { s: 'med2', ch: 'nsaid', l: 'الـ fenamates: ortho وmeta وpara' }],
+    go: [{ s: 'org3', ch: 'rings', l: 'تسمية البنزين' }, { s: 'med', ch: 'sulfa', l: 'حلقة السلفا وحلقة pyrimidine' }, { s: 'med', ch: 'synth', l: 'nitrofurantoin (مثال بالشرائح)' }, { s: 'med', ch: 'tb', l: 'حلقة pyridine بالـ isoniazid' }, { s: 'med2', ch: 'hist', l: 'الهستامين والحلقات غير المتجانسة' }, { s: 'med2', ch: 'nsaid', l: 'الـ fenamates: ortho وmeta وpara' }],
     secs: [
       { h: 'الاكتشاف والتسمية', en: 'Discovery & naming', sl: [242, 251], idea: 'بادئة + benzene، أو اسم شائع، ومع بديلين بنحكي ortho وmeta وpara.',
         blocks: [

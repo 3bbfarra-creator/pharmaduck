@@ -54,7 +54,7 @@ const PageLoading = () => (
 
 let loading = null;
 /* the shared look of every challenge's «شرح» (public/challenge/notes-blocks.js, 2026-12-04): loaded before a challenge's data */
-const NB_V = '20261206q';
+const NB_V = '20261207i';
 // «ريش الاحتفال» (2026-12-06): cheer.js comes with the shared files of every challenge; it never holds a challenge up
 let cheerLoading = null;
 const loadCheer = () => { if (!cheerLoading && !window.pdCheer) cheerLoading = loadScript('/challenge/cheer.js?v=20261206a').catch(() => { cheerLoading = null; }); };
@@ -616,7 +616,7 @@ const GenPage = () => {
    Each subject waits for its own files: medchem.js may already be there from the other page (it only builds once, see its guard).
    2026-12-01: organic chemistry is two pages, /organic/1 and /organic/2 (organic2-data.js 61 molecules + organic2-quiz.js + organic2-notes.js + organic2-past.js);
    /organic is the chooser between them (OrganicHub). */
-const CHEM_V = '20261206q';
+const CHEM_V = '20261207i';
 const CHEM_FILES = {
   med: ['medchem-data', 'medchem-quiz', 'medchem-notes', 'medchem-past', 'medchem-train'],
   /* 2026-12-02: الكيمياء الطبية (2). medchem2-data.js = 180 drugs with their PubChem 2D drawings (molecules/medchem2/2d) and R/S.
@@ -627,7 +627,10 @@ const CHEM_FILES = {
      الذهان، مضادات التشنّج، المنبّهات، مضادات الفيروسات، مضادات الأورام). */
   med3: ['medchem3-data', 'medchem3-quiz', 'medchem3-notes', 'medchem3-past', 'medchem3-train'],
   org: ['organic-data', 'organic-quiz', 'organic-notes', 'organic-past', 'organic-train'],
-  org2: ['organic2-data', 'organic2-quiz', 'organic2-notes', 'organic2-past', 'organic2-train']
+  org2: ['organic2-data', 'organic2-quiz', 'organic2-notes', 'organic2-past', 'organic2-train'],
+  /* 2026-12-07: الكيمياء العضوية (3): التسمية IUPAC — from the owner's «IUPAC MASTER» file, corrected, in Arabic and cut to the
+     organic courses (scripts/pack-iupac.py; every name checked with OPSIN). chem-names.js = its two naming games in «تدريب». */
+  org3: ['organic3-data', 'organic3-quiz', 'organic3-notes', 'organic3-past', 'organic3-train', 'chem-names']
 };
 const chemLoading = {};
 const loadChem = (id) => {
@@ -666,14 +669,17 @@ const SHOW_PHYS = true;
 const SHOW_BIO = true;
 /* 2026-12-06: علم الوراثة الجزيئي منشور على pharmaduck.com (طلب صاحب الموقع). */
 const SHOW_GEN = true;
-if (typeof window !== 'undefined') window.pdChemNoMed = !SHOW_MED;
+/* 2026-12-07: العضوية (3): التسمية — test site and dev only until the owner says «انشر»; then make it true. */
+const SHOW_ORG3 = !!(import.meta.env.DEV || import.meta.env.VITE_TEST_SITE);
+if (typeof window !== 'undefined') { window.pdChemNoMed = !SHOW_MED; window.pdChemNoOrg3 = !SHOW_ORG3; }
 const CHEM_PAGES = {
   /* 2026-12-02: الكيمياء الطبية is two pages as well, /medchem/1 and /medchem/2; /medchem is the chooser (MedchemHub) */
   med: { path: '/medchem/1', hook: 'pdMedOnClose', tk: 'pd.med1', back: '/medchem' },
   med2: { path: '/medchem/2', hook: 'pdMed2OnClose', tk: 'pd.med2', back: '/medchem' },
   med3: { path: '/medchem/3', hook: 'pdMed3OnClose', tk: 'pd.med3', back: '/medchem' },
   org: { path: '/organic/1', hook: 'pdOrgOnClose', tk: 'pd.org1', back: '/organic' },
-  org2: { path: '/organic/2', hook: 'pdOrg2OnClose', tk: 'pd.org2', back: '/organic' }
+  org2: { path: '/organic/2', hook: 'pdOrg2OnClose', tk: 'pd.org2', back: '/organic' },
+  org3: { path: '/organic/3', hook: 'pdOrg3OnClose', tk: 'pd.org3', back: '/organic' }
 };
 const ChemPage = ({ subj }) => {
   const { t } = useLanguage();
@@ -685,11 +691,12 @@ const ChemPage = ({ subj }) => {
     let alive = true;
     window[cfg.hook] = () => { if (alive) navigate(cfg.back); };
     // «ارجع لشرحها بالعضوية» / «شوف تطبيقها بالطبية»: switch page, open the chapter
-    window.pdChemGo = (s, ch) => { const c = CHEM_PAGES[s]; if (c && (s.slice(0, 3) !== 'med' || SHOW_MED)) navigate(`${c.path}?ch=${encodeURIComponent(ch || '')}`); };
+    window.pdChemGo = (s, ch) => { const c = CHEM_PAGES[s]; if (c && (s.slice(0, 3) !== 'med' || SHOW_MED) && (s !== 'org3' || SHOW_ORG3)) navigate(`${c.path}?ch=${encodeURIComponent(ch || '')}`); };
     const q = new URLSearchParams(location.search);
     afterIntro(loadChem(subj)).then((m) => {
       if (alive && m) m.open({ mol: q.get('mol') || undefined, sec: q.get('sec') || undefined, ch: q.get('ch') || undefined });
       if (subj === 'org2') warmPics('org2', () => window.PD_ORG2_PAST);
+      if (subj === 'org3') warmPics('org3', () => window.PD_ORG3_PAST);
       if (subj === 'med2') warmPics('med2', () => window.PD_MED2_PAST);
     }).catch(() => { if (alive) setFailed(true); });
     return () => {
@@ -724,6 +731,7 @@ const Medchem2Page = () => <ChemPage subj="med2" />;
 const Medchem3Page = () => <ChemPage subj="med3" />;
 const OrganicPage = () => <ChemPage subj="org" />;
 const Organic2Page = () => <ChemPage subj="org2" />;
+const Organic3Page = () => <ChemPage subj="org3" />;
 /* /organic and /medchem: choose part 1 or part 2. Old links (/organic?ch=… , /medchem?ch=…) belong to part 1, so they go there. */
 const ChemHub = ({ base, tk, n = 2 }) => {
   const { t } = useLanguage();
@@ -767,7 +775,7 @@ const ChemHub = ({ base, tk, n = 2 }) => {
     </>
   );
 };
-const OrganicHub = () => <ChemHub base="/organic" tk="pd.org" />;
+const OrganicHub = () => <ChemHub base="/organic" tk="pd.org" n={SHOW_ORG3 ? 3 : 2} />;
 const MedchemHub = () => <ChemHub base="/medchem" tk="pd.med" n={3} />;
 const CeuticsHub = () => <ChemHub base="/pharmaceutics" tk="pd.ceu" n={3} />;
 const BiochemHub = () => <ChemHub base="/biochem" tk="pd.bio" />;
@@ -986,7 +994,7 @@ const ChallengesPage = () => {
   const items = [
     { k: 'pharma', icon: '💊', bg: 'linear-gradient(135deg,#123a2b,#0a2018)', title: t('pd.menu.challenge'), sub: t('pd.hub.pharmaSub'), go: () => navigate('/challenge'), exam: () => navigate('/challenge?exam=1'), p: pharma && pharma.s ? { ...pharma, map: () => navigate('/challenge'), mapLabel: t('pd.hub.mapPharma') } : null, old: pharma && !pharma.s ? pharma : null },
     // 2026-12-01: the two chemistry challenges right under تحدي الفارما (الطبية: test site only, see SHOW_MED)
-    { k: 'org', icon: '⚗️', added: '2026-12-01', noRing: true, bg: 'linear-gradient(135deg,#2a2440,#141024)', title: t('pd.org.name'), sub: t('pd.org.sub'), go: () => navigate('/organic') },
+    { k: 'org', icon: '⚗️', added: '2026-12-01', noRing: true, bg: 'linear-gradient(135deg,#2a2440,#141024)', title: t('pd.org.name'), sub: t(SHOW_ORG3 ? 'pd.org.sub3' : 'pd.org.sub'), go: () => navigate('/organic') },
     ...(SHOW_MED ? [{ k: 'med', icon: '🧪', added: '2026-12-01', noRing: true, bg: 'linear-gradient(135deg,#12303a,#0a1a20)', title: t('pd.med.name'), sub: t('pd.med.sub'), go: () => navigate('/medchem') }] : []),
     { k: 'ap1', icon: '🦴', bg: 'linear-gradient(135deg,#3a2a12,#1f170b)', title: t('pd.anat.name1'), sub: t('pd.anat.sub1'), go: () => navigate('/anatomy?c=ap1'), p: anat('ap1'), rank: aRank },
     { k: 'ap2', icon: '🫀', bg: 'linear-gradient(135deg,#3a1220,#200a12)', title: t('pd.anat.name2'), sub: t('pd.anat.sub2'), go: () => navigate('/anatomy?c=ap2'), p: anat('ap2'), rank: aRank },
@@ -1533,6 +1541,7 @@ function App() {
               <Route path="/organic" element={<OrganicHub />} />
               <Route path="/organic/1" element={<OrganicPage />} />
               <Route path="/organic/2" element={<Organic2Page />} />
+              <Route path="/organic/3" element={SHOW_ORG3 ? <Organic3Page /> : <Navigate to="/organic" replace />} />
               <Route path="/games" element={<GamesPage />} />
               <Route path="/drugs" element={<DrugsToHome />} />
               <Route path="/leaderboard" element={<Suspense fallback={<PageLoading />}><LeaderboardPage /></Suspense>} />

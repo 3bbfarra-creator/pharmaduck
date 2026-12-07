@@ -9,6 +9,7 @@
 window.PD_ORG_NOTES = [
   {
     id: 'alkanes', t: 'الألكانات', en: 'Alkanes', sl: [3, 33], mols: ['methane', 'ethane', 'propane', 'butane', 'isobutane'],
+    go: [{ s: 'org3', ch: 'alkanes', l: 'تسمية الألكانات' }],
     secs: [
       { h: 'الخصائص', en: 'Properties', sl: [4], idea: 'سلاسل كربون مشبعة وكارهة للماء، وحالتها بتتغيّر مع طول السلسلة.',
         blocks: [
@@ -49,7 +50,7 @@ window.PD_ORG_NOTES = [
   },
   {
     id: 'cyclo', t: 'الألكانات الحلقية', en: 'Cycloalkanes', sl: [34, 50], mols: ['cyclopropane', 'cyclobutane', 'cyclopentane', 'cyclohexane', 'cholesterol'],
-    go: [{ s: 'med', ch: 'pen', l: 'شدّ حلقة β-لاكتام بالبنسلينات' }, { s: 'med', ch: 'ceph', l: 'حلقة السيفالوسبورين السداسية' }],
+    go: [{ s: 'org3', ch: 'rings', l: 'تسمية الحلقات' }, { s: 'med', ch: 'pen', l: 'شدّ حلقة β-لاكتام بالبنسلينات' }, { s: 'med', ch: 'ceph', l: 'حلقة السيفالوسبورين السداسية' }],
     secs: [
       { h: 'التعريف والتسمية', en: 'Definition & naming', sl: [34, 37], idea: 'ألكان على شكل حلقة: نفس التسمية، وقبلها cyclo.',
         blocks: [
@@ -77,7 +78,7 @@ window.PD_ORG_NOTES = [
   },
   {
     id: 'alkenes', t: 'الألكينات', en: 'Alkenes', sl: [51, 86], mols: ['ethylene', 'propene', '1-butene', 'isobutylene', 'cis-2-butene', 'trans-2-butene', 'cyclopentene', 'cyclohexene', 'aspirin', 'thc', 'cocaine', 'mdma'],
-    go: [{ s: 'med', ch: 'bli', l: 'رابطة Z بـ clavulanic acid' }],
+    go: [{ s: 'org3', ch: 'unsat', l: 'تسمية الألكينات وE/Z' }, { s: 'med', ch: 'bli', l: 'رابطة Z بـ clavulanic acid' }],
     secs: [
       { h: 'الخصائص ودرجة عدم التشبّع', en: 'Properties & degree of unsaturation', sl: [53, 56], idea: 'كل رابطة مزدوجة أو حلقة بتنحسب 1 بدرجة عدم التشبّع، والثلاثية 2.',
         blocks: [
@@ -139,12 +140,13 @@ window.PD_ORG_NOTES = [
   },
   {
     id: 'alkynes', t: 'الألكاينات', en: 'Alkynes', sl: [87, 113], mols: ['acetylene', 'propyne', 'propene', 'trans-2-butene', 'acetone'],
+    go: [{ s: 'org3', ch: 'unsat', l: 'تسمية الألكاينات والـ enynes' }],
     secs: [
       { h: 'الخصائص والتسمية', en: 'Properties & naming', sl: [88, 93], idea: 'رابطة ثلاثية بتاخد أصغر رقم — إلا إذا تعادلت مع مزدوجة.',
         blocks: [
           { k: 'terms', i: [['CnH2n−2', 'الصيغة؛ غير قطبية'], ['Terminal', 'طرفي، فيه C≡C–H'], ['Internal', 'داخلي'], ['diyne', 'رابطتين ثلاثيتين'], ['enyne', 'مزدوجة وثلاثية']] },
-          { k: 'key', b: 'المزدوجة والثلاثية بنفس البعد؟ **المزدوجة بتاخد الرقم الأصغر**: 5-bromo-3-penten-1-yne.' },
-          { k: 'pts', i: ['رقّم بحيث الرابطة الثلاثية تاخد أصغر رقم.'] }
+          { k: 'key', b: 'المزدوجة والثلاثية بنفس البعد؟ **المزدوجة بتاخد الرقم الأصغر**: 1-penten-4-yne.' },
+          { k: 'pts', i: ['رقّم بحيث الروابط المتعددة تاخد أصغر أرقام: مثال الشرائح 5-bromo-3-penten-1-yne، لأن 1,3 أصغر من 2,4.'] }
         ] },
       { h: 'التحضير والإضافة', en: 'Preparation & addition', sl: [94, 96], idea: 'بننزع HX مرتين لنعمل ألكاين، وبنضيف عليه زي الألكين.',
         blocks: [
@@ -184,7 +186,7 @@ window.PD_ORG_NOTES = [
   },
   {
     id: 'alcohols', t: 'الكحولات والفينولات', en: 'Alcohols & phenols', sl: [114, 159], mols: ['methanol', 'ethanol', 'isopropanol', 'tert-butanol', 'cyclohexanol', '1-methylcyclohexanol', 'phenol', '4-nitrophenol', 'p-cresol', 'glucose', 'cholesterol', 'acetone', 'acetic-acid'],
-    go: [{ s: 'med', ch: 'prot', l: 'الـ OH بالماكروليدات وchloramphenicol' }, { s: 'med2', ch: 'adren', l: 'الكاتيكولامينات: أكسدة الفينول والـ COMT' }, { s: 'med2', ch: 'nsaid', l: 'حموضة الفينول والساليسيلات' }],
+    go: [{ s: 'org3', ch: 'oh', l: 'تسمية الكحولات والفينولات' }, { s: 'med', ch: 'prot', l: 'الـ OH بالماكروليدات وchloramphenicol' }, { s: 'med2', ch: 'adren', l: 'الكاتيكولامينات: أكسدة الفينول والـ COMT' }, { s: 'med2', ch: 'nsaid', l: 'حموضة الفينول والساليسيلات' }],
     secs: [
       { h: 'التعريف والتصنيف', en: 'Definition & classification', sl: [116, 122], idea: 'الـ OH على كربون sp3 = كحول، وعلى حلقة عطرية = فينول.',
         blocks: [
@@ -242,7 +244,7 @@ window.PD_ORG_NOTES = [
   },
   {
     id: 'halides', t: 'هاليدات الألكيل', en: 'Alkyl halides', sl: [160, 188], mols: ['chloroform', 'ccl4', 'bromocyclohexane', 'cyclohexene', 'isobutylene'],
-    go: [{ s: 'med', ch: 'ceph', l: 'المجموعة المغادرة على C-3 بالسيفالوسبورينات' }, { s: 'med2', ch: 'chol', l: 'الرَبْعنة: ipratropium وmethylnaltrexone' }],
+    go: [{ s: 'org3', ch: 'alkanes', l: 'تسمية الهاليدات' }, { s: 'med', ch: 'ceph', l: 'المجموعة المغادرة على C-3 بالسيفالوسبورينات' }, { s: 'med2', ch: 'chol', l: 'الرَبْعنة: ipratropium وmethylnaltrexone' }],
     secs: [
       { h: 'التعريف والتسمية والتركيب', en: 'Definition, naming & structure', sl: [161, 165], idea: 'رابطة C–X، وكل ما نزلنا بالجدول الدوري بتصير أطول وأضعف.',
         blocks: [
@@ -291,7 +293,7 @@ window.PD_ORG_NOTES = [
   },
   {
     id: 'ethers', t: 'الإيثرات والإيبوكسيدات والثيولات والسلفيدات', en: 'Ethers, epoxides, thiols & sulfides', sl: [189, 211], mols: ['diethyl-ether', 'thf', 'ethylene-oxide', '18-crown-6', 'ethanethiol', 'dimethyl-sulfide', 'dmso', 'ethylene', 'glucose'],
-    go: [{ s: 'med', ch: 'bli', l: 'السلفون بـ sulbactam وtazobactam' }, { s: 'med', ch: 'sulfa', l: 'dapsone (سلفون)' }, { s: 'med2', ch: 'adren', l: 'حاصرات β: فتح الإيبوكسيد بأمين' }, { s: 'med2', ch: 'hist', l: 'الـ PPIs: أكسدة الكبريت وربط النصفين' }, { s: 'med2', ch: 'opioid', l: 'codeine: الفينول الممَثيَل' }],
+    go: [{ s: 'org3', ch: 'oh', l: 'تسمية الإيثرات والثيولات' }, { s: 'med', ch: 'bli', l: 'السلفون بـ sulbactam وtazobactam' }, { s: 'med', ch: 'sulfa', l: 'dapsone (سلفون)' }, { s: 'med2', ch: 'adren', l: 'حاصرات β: فتح الإيبوكسيد بأمين' }, { s: 'med2', ch: 'hist', l: 'الـ PPIs: أكسدة الكبريت وربط النصفين' }, { s: 'med2', ch: 'opioid', l: 'codeine: الفينول الممَثيَل' }],
     secs: [
       { h: 'الإيثرات', en: 'Ethers', sl: [189, 196], idea: 'بنعمله بطريقة Williamson، وما بينكسر إلا بـ HBr أو HI.',
         blocks: [
@@ -328,7 +330,7 @@ window.PD_ORG_NOTES = [
   },
   {
     id: 'stereo', t: 'الكيمياء الفراغية', en: 'Stereochemistry', sl: [212, 245], mols: ['s-carvone', 'r-carvone', 'epinephrine', 'thalidomide', 'ibuprofen', 's-ibuprofen', 'l-alanine', 'd-alanine', 'l-lactic-acid', 'd-lactic-acid', 'l-tartaric-acid', 'meso-tartaric-acid', 'glucose', 'tryptophan', 'cis-2-butene', 'trans-2-butene'],
-    go: [{ s: 'med', ch: 'pen', l: 'فراغية البنسلين 2S:5R:6R' }, { s: 'med', ch: 'synth', l: 'ofloxacin وlevofloxacin (racemate)' }, { s: 'med', ch: 'tb', l: 'ethambutol: dextro مقابل meso' }, { s: 'med2', ch: 'adren', l: 'حاصرات β: (S) هو الفعّال' }, { s: 'med2', ch: 'opioid', l: 'المورفين: 5 مراكز كايرالية' }, { s: 'med2', ch: 'nsaid', l: 'الـ profens: المتصاوغ S' }],
+    go: [{ s: 'org3', ch: 'stereo', l: 'R/S وE/Z بالاسم' }, { s: 'med', ch: 'pen', l: 'فراغية البنسلين 2S:5R:6R' }, { s: 'med', ch: 'synth', l: 'ofloxacin وlevofloxacin (racemate)' }, { s: 'med', ch: 'tb', l: 'ethambutol: dextro مقابل meso' }, { s: 'med2', ch: 'adren', l: 'حاصرات β: (S) هو الفعّال' }, { s: 'med2', ch: 'opioid', l: 'المورفين: 5 مراكز كايرالية' }, { s: 'med2', ch: 'nsaid', l: 'الـ profens: المتصاوغ S' }],
     secs: [
       { h: 'مقدمة وأهميتها بالأدوية', en: 'Introduction & drugs', sl: [213, 221], idea: 'نفس الصيغة ونفس الارتباط، بس اتجاه مختلف بالفراغ — والإنزيم بيفرّق.',
         blocks: [
