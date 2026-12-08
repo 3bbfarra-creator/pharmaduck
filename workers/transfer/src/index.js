@@ -9,11 +9,13 @@
 // And «حسابي» accounts (2026-11-29): /acct/* — see src/account.js. Graduation-project groups: /grp/* — src/group.js. Profile photos: GET /acct/pic/<id> (2026-11-30).
 // And the graduation helper's unanswered questions (2026-12-05): /rg/ask from the site, /rg/asks for the owner — src/asks.js.
 // And «لوحة الأدمن» (2026-12-05): /admin/* for the owner's «حسابي» session only — src/admin.js.
+// And «فريق التشخيص» (2026-12-08): /hx/* rooms of up to 3 students for the diagnosis ward of «مستشفى البطة» — src/hxteam.js.
 import { lbSubmit, lbTop } from './leaderboard.js';
 import { pushPublic, pushSend, pushCron } from './push.js';
 import { TIPS } from './tips.js';
 import { account, accountPic, photoOff } from './account.js';
 import { group } from './group.js';
+import { hxTeam } from './hxteam.js';
 import { rgAsk, rgAsks } from './asks.js';
 import { admin } from './admin.js';
 import { visitHit } from './visits.js';
@@ -123,6 +125,15 @@ export default {
         if (r) return json(r[0], r[1]);
       } catch (e) {
         return json(503, { error: 'grp' });   // tables not created yet (schema.sql) or D1 busy
+      }
+    }
+
+    if (path.startsWith('/hx/')) {   // «فريق التشخيص» of the «مستشفى البطة» game (src/hxteam.js, 2026-12-08)
+      try {
+        const r = await hxTeam(path, body, env, now, req.headers.get('CF-Connecting-IP') || 'x');
+        if (r) return json(r[0], r[1]);
+      } catch (e) {
+        return json(503, { error: 'hx' });   // tables not created yet (schema.sql) or D1 busy
       }
     }
 

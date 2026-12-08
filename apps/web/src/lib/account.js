@@ -359,6 +359,12 @@ export async function confirmEmail(code) {
 }
 // «لوحة الأدمن» (2026-12-05): the owner's page (pages/AdminPage.jsx). The worker answers only the owner's session.
 export const adminPost = (path, body) => post('/admin/' + path, { ...body, token: me && me.token });
+/* the plain-JS games that play together (2026-12-08: «فريق التشخيص» of «مستشفى البطة», /hx/* in the worker) get this:
+   they post with the signed-in account's token, and see only its name and picture, never the token itself */
+export const gameNet = {
+  post: (path, body) => post(path, { ...body, token: me && me.token }),
+  me: () => (me && me.token ? { name: me.name, avatar: me.avatar || '' } : null)
+};
 /* Is this session the owner's? Asked once per browser session; the answer is kept under keys with "session" in their
    name, so «نقل تقدمي» never packs them. Shows «لوحة الأدمن» in the menu and on «حسابي». */
 export function useIsAdmin() {

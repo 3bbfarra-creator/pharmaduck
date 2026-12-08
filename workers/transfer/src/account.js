@@ -21,6 +21,7 @@
 // codes / email codes as SHA-256. Wrong tries are counted per username and per network (auth_tries).
 
 import { groupForget } from './group.js';
+import { hxForget } from './hxteam.js';
 
 const ITER = 30000;               // PBKDF2 rounds; the Workers free plan allows ~10 ms CPU per request. Stored in each hash.
 const SESSION_IDLE = 180 * 864e5; // a session unused for 180 days ends
@@ -395,6 +396,7 @@ export async function account(path, body, env, now, ip) {
     await env.DB.prepare('DELETE FROM acct_photo WHERE account = ?').bind(a.id).run();
     await env.DB.prepare('DELETE FROM lb_names WHERE account = ?').bind(a.id).run();   // the scores stay, under the name the device had
     await groupForget(env, a.id).catch(() => null);   // leaves its graduation-project groups (src/group.js)
+    await hxForget(env, a.id).catch(() => null);   // and its «فريق التشخيص» rooms (src/hxteam.js)
     await env.DB.prepare('DELETE FROM accounts WHERE id = ?').bind(a.id).run();
     return [200, { ok: true }];
   }

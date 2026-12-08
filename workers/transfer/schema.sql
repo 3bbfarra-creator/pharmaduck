@@ -191,3 +191,20 @@ CREATE TABLE IF NOT EXISTS rg_ask_limit (
   at    INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS rg_ask_limit_hour ON rg_ask_limit (hour);
+
+-- (2026-12-08) «فريق التشخيص»: rooms of up to 3 students solving one case of the «مستشفى البطة» diagnosis ward (src/hxteam.js)
+CREATE TABLE IF NOT EXISTS hx_room (
+  id     TEXT PRIMARY KEY,
+  code   TEXT NOT NULL UNIQUE,
+  owner  TEXT NOT NULL,
+  data   TEXT NOT NULL,
+  ver    INTEGER NOT NULL DEFAULT 1,
+  at     INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS hx_member (
+  room    TEXT NOT NULL,
+  account TEXT NOT NULL,
+  joined  INTEGER NOT NULL,
+  PRIMARY KEY (room, account)
+);
+CREATE INDEX IF NOT EXISTS hx_member_account ON hx_member (account);

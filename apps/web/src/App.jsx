@@ -11,6 +11,7 @@ import { initGlassTabs } from './lib/glassTabs.js';
 import { LazyMotion, MotionConfig } from 'framer-motion';
 import { isLowPower, subscribeLowPower } from './lib/power.js';
 import { startLeaderboardSync } from './lib/leaderboard.js';
+import { accountsAvailable, gameNet } from '@/lib/account';   // «فريق التشخيص» in «مستشفى البطة» (already in the bundle through Header)
 import { PdAmbient, Words, DuckSteps } from './components/PdUi.jsx';
 import Footer from './components/Footer.jsx';
 import { FavoritesPanel, NewFilesPanel } from './components/FileCard.jsx';
@@ -867,7 +868,7 @@ const MINI_DATA = {
   dod: ['dod-data', 'dod-data-1b', 'dod-data-2'],
   ddi: ['ddi-data', 'ddi-data-2', 'ddi-cyp-data'],   // ddi-cyp-data (2026-11-28): «دليل CYP», only this game needs it
   /* «مستشفى البطة» (2026-12-08): the nine wards of العلاجيات الدوائية + «الطوارئ مزحومة» (moved here from the challenge) */
-  hospital: ['hospital-data', 'hospital-er-data'],
+  hospital: ['hospital-data', 'hospital-data-2', 'hospital-er-data', 'hospital-dx-data'],   // -2: more patients so rounds vary; -dx: قسم التشخيص
   rush: ['ddi-data', 'ddi-data-2', 'rush-data', 'rush-style', 'rush-shop', 'rush-sci-data', 'rush-pro-data', 'rush-pro-data-2', 'rush-guide-data', 'rush-dose-data', 'rush-pro', 'rush-intro', 'rush-extra-style', 'rush-extra'],   // the pharmacy uses the interaction pairs too; rush-guide-data (2026-11-28) = the drug guide's brands for «الصيدلي الجامد»
 };
 const miniFiles = {};   // a data file shared by two games loads once
@@ -878,7 +879,7 @@ const MINI_TIMEOUT = 20000;
 const loadMini = (id) => {
   if (window.pdMini && window.pdMini[id]) return Promise.resolve(window.pdMini[id]);
   if (!miniLoading[id]) {
-    const v = '20261208h';   // bumped 2026-12-08 (h: «مستشفى البطة») so every player gets fresh game files
+    const v = '20261208i';   // bumped 2026-12-08 (h: «مستشفى البطة», i: its diagnosis ward) so every player gets fresh game files
     const files = (MINI_DATA[id] || [`${id}-data`]).concat(id);   // the game's own file loads last
     const state = files.map((f) => ({ f, ok: false }));
     // every file downloads at the same time (not one after another); async=false still runs them in this order
@@ -911,7 +912,8 @@ const MiniGamePage = ({ id }) => {
     Promise.all([loadMini(id), new Promise((ok) => setTimeout(ok, 900))]).then(([g]) => {
       if (!alive || !g) return;
       setOpened(true);
-      g.open({ onClose: () => navigate('/games') });
+      // «مستشفى البطة» plays its diagnosis ward with a team: it gets «حسابي» (lib/account.js gameNet) and a way to sign in
+      g.open({ onClose: () => navigate('/games'), net: id === 'hospital' && accountsAvailable ? { ...gameNet, signIn: () => navigate('/account') } : null });
       window.pdPause = true; document.body.classList.add('pdm-lock');
     }).catch((e) => { if (alive) setFailed((e && e.message) || 'خطأ'); });
     return () => {
@@ -946,7 +948,7 @@ const GAMES = [
   { k: 'rush', icon: '🏪', to: '/busy-pharmacy', title: 'الصيدلية مزحومة', titleEn: 'Busy pharmacy', sub: 'اصرف الوصفات الصح وارفض الغلط · يوم شغل 5 دقايق ومتجر', subEn: 'Fill the right prescriptions, refuse the wrong ones · 5-minute day and a shop',
     c: '#7dd3fc', bd: 'rgba(125,211,252,.3)', bg: 'linear-gradient(160deg, rgba(56,189,248,.14), rgba(8,14,11,.6))', btn: 'linear-gradient(135deg, #38bdf8, #a3e635)' },
   /* «مستشفى البطة» (2026-12-08): on the test site with العلاجيات الدوائية until the owner says «انشر» (SHOW_RX) */
-  ...(SHOW_RX ? [{ k: 'hosp', icon: '🩺', to: '/duck-hospital', added: '2026-12-08', title: 'مستشفى البطة', titleEn: 'Duck Hospital', sub: 'أقسام العلاجيات والطوارئ: عالج وشوف المونيتور', subEn: 'The pharmacotherapy wards and the ER: treat and watch the monitor' }] : []),
+  ...(SHOW_RX ? [{ k: 'hosp', icon: '🩺', to: '/duck-hospital', added: '2026-12-08', title: 'مستشفى البطة', titleEn: 'Duck Hospital', sub: 'أقسام العلاجيات والطوارئ، وتشخيص زي House مع فريق', subEn: 'The pharmacotherapy wards, the ER, and House-style diagnosis with a team' }] : []),
 ];
 const GamesPage = () => {
   const { t, language } = useLanguage();

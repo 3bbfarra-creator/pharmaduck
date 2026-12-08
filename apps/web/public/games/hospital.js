@@ -36,6 +36,8 @@
       return core ? '<bdi dir="ltr">' + core + '</bdi>' + tail : m;
     });
   }
+  // slide numbers: «من المراجع» stays Arabic, the numbers keep their order
+  function slHtml(sl) { return hasAr(String(sl)) ? bi(sl) : en(sl); }
   function en(s) { return '<bdi dir="ltr">' + esc(s) + '</bdi>'; }
   var hasAr = function (s) { return /[؀-ۿ]/.test(s); };
   function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
@@ -49,16 +51,16 @@
 
   /* ---------------- save ---------------- */
   function blank() {
-    return { v: 1, best: {}, rnd: {}, fu: {}, n: 0, rep: 0, erBest: 0, stars: 0, streak: 0, lastFull: '', snd: 1, mon: 0, day: null };
+    return { v: 1, best: {}, rnd: {}, fu: {}, round: {}, seen: {}, dx: {}, n: 0, rep: 0, erBest: 0, stars: 0, streak: 0, lastFull: '', snd: 1, mon: 0, day: null, hx: null };
   }
   var st = null;
-  function load() { st = Object.assign(blank(), S.get(KEY, {}) || {}); ['best', 'rnd', 'fu'].forEach(function (k) { if (!st[k] || typeof st[k] !== 'object') st[k] = {}; }); }
+  function load() { st = Object.assign(blank(), S.get(KEY, {}) || {}); ['best', 'rnd', 'fu', 'round', 'seen', 'dx'].forEach(function (k) { if (!st[k] || typeof st[k] !== 'object') st[k] = {}; }); }
   function save() { st.stars = totalStars(); S.set(KEY, st); }
 
   /* ---------------- stars and unlocking ---------------- */
   function encounters(ch) {
     var out = [];
-    PTS.forEach(function (p) { if (p.ch === ch) { out.push(p.id); if (p.fu) out.push(p.id + '.fu'); } });
+    pool(ch).forEach(function (p) { out.push(p.id); if (p.fu) out.push(p.id + '.fu'); });
     return out;
   }
   function wardStars(ch) {
@@ -68,8 +70,8 @@
     return f >= 1 ? 3 : f >= 2 / 3 ? 2 : f >= 1 / 3 ? 1 : 0;
   }
   function erStars() { var b = st.erBest || 0; return b >= ER_STARS[2] ? 3 : b >= ER_STARS[1] ? 2 : b >= ER_STARS[0] ? 1 : 0; }
-  function totalStars() { return WARDS.reduce(function (a, w) { return a + wardStars(w.id); }, 0) + erStars(); }
-  var MAX_STARS = (WARDS.length + 1) * 3;
+  function totalStars() { return WARDS.reduce(function (a, w) { return a + wardStars(w.id); }, 0) + erStars() + dxStars(); }
+  var MAX_STARS = (WARDS.length + 2) * 3;   // the nine wards, the ER and the diagnosis ward
   function isOpenWard(ch) { return ch === 'er' || (BY[ch] && totalStars() >= BY[ch].stars); }
   function starRow(n) { var s = ''; for (var i = 0; i < 3; i++) s += '<i class="' + (i < n ? 'on' : '') + '">★</i>'; return '<span class="hm-stars" aria-label="' + n + ' من 3 نجوم">' + s + '</span>'; }
 
@@ -446,6 +448,22 @@
     '.hm-toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 18px);transform:translateX(-50%);z-index:210;padding:10px 16px;border-radius:14px;background:#0f766e;color:#ecfeff;font-weight:600;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.35);animation:hmFade .3s;max-width:92vw;text-align:center}',
     '.hm-lockmsg{font-size:13px;color:var(--muted);text-align:center;margin-top:2px}',
     '.hm-note{font-size:13px;color:var(--muted);line-height:1.6;text-align:center}',
+    /* the diagnosis ward */
+    '.hm-dxr{border-top-color:#e879f9;background:linear-gradient(90deg,rgba(232,121,249,.14),rgba(255,255,255,.03))}',
+    '.hm-code{font-size:38px;font-weight:800;letter-spacing:6px;margin:6px 0 10px;font-variant-numeric:tabular-nums}',
+    '.hm-join{display:flex;gap:8px;margin-top:10px}.hm-join input{flex:1;min-width:0;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--glass);color:inherit;font:inherit;font-size:17px;letter-spacing:3px;text-align:center;text-transform:uppercase}',
+    '.hm-mems{display:flex;flex-wrap:wrap;gap:6px}.hm-mem{padding:6px 10px;border-radius:99px;border:1px solid var(--line);background:var(--glass);font-size:13px}.hm-mem.me{border-color:var(--ok)}.hm-mem small{opacity:.8}',
+    '.hm-tests{display:flex;flex-direction:column;gap:6px}',
+    '.hm-test-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:12px;border:1px solid var(--line);font-size:13.5px}',
+    '.hm-test-row .r{font-size:18px}.hm-test-row b{flex:1;min-width:90px;font-weight:600}.hm-test-row small{font-size:11.5px;color:var(--muted)}',
+    '.hm-test-row.done{background:rgba(56,189,248,.08);border-color:rgba(56,189,248,.3)}.hm-test-row .res{flex-basis:100%;font-weight:700}',
+    '.hm-btn.sm{min-height:36px;padding:0 12px;font-size:13px}',
+    '.hm-board{display:flex;flex-direction:column;gap:6px}',
+    '.hm-dd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 10px;border-radius:14px;border:1px solid var(--line);background:var(--glass);font-size:14px}',
+    '.hm-dd .t{flex:1;min-width:120px;font-weight:600}.hm-dd .vs{font-size:12px;color:var(--muted)}.hm-dd .acts{display:flex;gap:6px}',
+    '.hm-dd.x .t{text-decoration:line-through;opacity:.5}.hm-dd.wrong{border-color:rgba(248,113,113,.5);background:rgba(248,113,113,.08)}.hm-dd.right{border-color:var(--ok);background:rgba(52,211,153,.12)}',
+    '.hm-wards{display:grid;grid-template-columns:1fr 1fr;gap:8px}.hm-wards .hm-opt{font-size:13.5px;padding:10px}',
+    'a.hm-btn{text-decoration:none;color:inherit}',
     '@media (max-width:360px){.hm-drugs,.hm-shelf{grid-template-columns:1fr}.hm-v b{font-size:19px}}',
     '@media (prefers-reduced-motion:reduce){.hm *{animation:none!important;transition:none!important}}'
   ].join('\n');
@@ -478,7 +496,27 @@
   /* ---------------- map ---------------- */
   // from the top (owner, 2026-12-08): the entrance and the ER first, then the wards in the order they open, the kidney ward last
   var FLOORS = [['rti', 'cns'], ['uti', 'asthma'], ['htn', 'chd'], ['pud', 'gerd'], ['arf']];
-  function wardPids(ch) { return PTS.filter(function (p) { return p.ch === ch; }); }
+  /* Rounds (2026-12-08, owner: «خليهم يتنوعوا»): each ward has a bigger pool than its beds. A round puts 4 patients in the
+     beds (3 in a small ward), first the ones never seen, then the ones never treated right, then the least seen. */
+  function pool(ch) { return PTS.filter(function (p) { return p.ch === ch; }); }
+  var roundSize = function (ch) { return pool(ch).length >= 7 ? 4 : 3; };
+  function pickRound(ch, avoid) {
+    var list = pool(ch), n = roundSize(ch);
+    var score = function (p) { return (st.seen[p.id] ? 100 : 0) + (st.best[p.id] === 1 ? 50 : 0) + (st.seen[p.id] || 0) + (avoid.indexOf(p.id) >= 0 ? 1000 : 0) + Math.random(); };
+    var ids = list.map(function (p) { return [score(p), p.id]; }).sort(function (a, b) { return a[0] - b[0]; }).slice(0, n).map(function (x) { return x[1]; });
+    ids.forEach(function (id) { st.seen[id] = (st.seen[id] || 0) + 1; });
+    return ids;
+  }
+  function wardPids(ch) {
+    var ids = st.round[ch];
+    if (!Array.isArray(ids) || !ids.length || ids.some(function (id) { var p = PTS.find(function (x) { return x.id === id; }); return !p || p.ch !== ch; })) {
+      // a save from before the rounds: the patients already started stay in the beds
+      var started = pool(ch).filter(function (p) { return st.rnd[p.id] != null; }).map(function (p) { return p.id; }).slice(0, roundSize(ch));
+      ids = started.concat(pickRound(ch, started).filter(function (id) { return started.indexOf(id) < 0; })).slice(0, roundSize(ch));
+      st.round[ch] = ids; save();
+    }
+    return ids.map(function (id) { return PTS.find(function (p) { return p.id === id; }); });
+  }
   function fuDue(p) { return p.fu && st.rnd[p.id] === 'ok' && st.rnd[p.id + '.fu'] == null && st.fu[p.id] != null && st.n >= st.fu[p.id]; }
   function waiting(ch) {
     var w = 0, f = 0;
@@ -525,11 +563,18 @@
       '<div class="hm-hud"><div><b>⭐ ' + ts + '<small>/' + MAX_STARS + '</small></b><small>نجوم</small></div><div><b>🏅 ' + st.rep + '</b><small>سمعة المستشفى</small></div><div><b>🔥 ' + (st.lastFull === day.d || st.lastFull === yesterday() ? st.streak : 0) + '</b><small>سلسلة المناوبات</small></div></div>' +
       '<section class="hm-card" aria-label="مناوبة اليوم"><h3>📋 مناوبة اليوم' + (day.full ? ' · كاملة ✅' : '') + '</h3>' + ev + ms + '</section>' +
       '<div class="hm-bld" id="hmBld"><div class="hm-sign"><span class="cross" aria-hidden="true">+</span>مستشفى البطة</div>' +
-      '<span class="hm-door" id="hmDoor" aria-hidden="true"></span>' + er + floors +
+      '<span class="hm-door" id="hmDoor" aria-hidden="true"></span>' + er + floors + dxRoom() +
       '<span class="hm-duck" id="hmDuck" aria-hidden="true"><span>🦆</span></span></div>');
     placeDuck(lastRoom, true);
   }
   var lastRoom = null;
+  function dxRoom() {
+    var open = isOpenWard('dx');
+    var b = !open ? '<span class="hm-b">🔒 بدّه ' + DXW.stars + ' ⭐</span>' : st.hx ? '<span class="hm-b fu">👥 فريقك مستنيك</span>' : '<span class="hm-b">🧩 حالة غامضة · لحالك أو مع فريق</span>';
+    return '<div class="hm-floor one"><button type="button" class="hm-room hm-dxr' + (open ? '' : ' lock') + '" data-room="dx" style="--c:' + DXW.c + '">' +
+      '<span class="win" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="ic" aria-hidden="true">' + DXW.ic + '</span><b>' + DXW.full + '</b>' + starRow(dxStars()) +
+      '<span class="hm-badges">' + b + '</span></button></div>';
+  }
   function placeDuck(ch, instant) {
     var bld = root && root.querySelector('#hmBld'), duck = root && root.querySelector('#hmDuck');
     if (!bld || !duck) return;
@@ -549,9 +594,10 @@
       return;
     }
     beep('pick');
-    if (reduced()) { lastRoom = ch; return ch === 'er' ? erStart() : drawWard(ch); }
+    var enter = function () { lastRoom = ch; if (ch === 'er') erStart(); else if (ch === 'dx') dxEnter(); else drawWard(ch); };
+    if (reduced()) return enter();
     placeDuck(ch, false);
-    var t = setTimeout(function () { lastRoom = ch; if (ch === 'er') erStart(); else drawWard(ch); }, 780);
+    var t = setTimeout(enter, 780);
     timers.push(t);
   }
 
@@ -769,7 +815,7 @@
     var m = mult(p.ch, cur.code);
     paint(topBar(w.ic + ' ' + bi(s.who || p.who), esc(w.full), 'ward') + monitorHtml(s.who || p.who, cur.vit) +
       '<section class="hm-res ' + r.kind + '" role="status"><h3>' + head + (r.gain ? '<span class="hm-plus">+' + pts(r.gain) + (m > 1 ? ' (×' + m + ')' : '') + '</span>' : '') + '</h3>' +
-      '<ul>' + items.join('') + '</ul>' + home + '<p class="hm-sl">من الشرائح: <bdi dir="ltr">' + esc(s.sl || p.sl) + '</bdi></p></section>' +
+      '<ul>' + items.join('') + '</ul>' + home + '<p class="hm-sl">من الشرائح: ' + slHtml(s.sl || p.sl) + '</p></section>' +
       '<div class="hm-row c">' + (nextP ? '<button type="button" class="hm-btn main" data-bed="' + nextP.id + '">🛏️ المريض الجاي</button>' : '') +
       '<button type="button" class="hm-btn' + (nextP ? '' : ' main') + '" data-act="ward">↩ ' + esc(w.full) + '</button><button type="button" class="hm-btn" data-act="map">🏥 الخريطة</button></div>');
     paintVitals(cur.vit, cur.age);
@@ -786,7 +832,7 @@
       '<section class="hm-res ' + (st.rnd[p.id + (s === p ? '' : '.fu')] === 'ok' ? 'ok' : 'no') + '"><h3>💡 ' + bi(s.ask) + '</h3><ul>' +
       right.map(function (c) { return '<li>✓ <b>' + drugLabel(c[0]) + '</b>: ' + bi(c[2]) + '</li>'; }).join('') +
       (s.dose ? '<li>✓ ' + bi(s.dose.o.find(function (o) { return o[1]; })[0]) + '</li>' : '') +
-      '</ul><p class="hm-sl">من الشرائح: <bdi dir="ltr">' + esc(s.sl || p.sl) + '</bdi></p></section>' +
+      '</ul><p class="hm-sl">من الشرائح: ' + slHtml(s.sl || p.sl) + '</p></section>' +
       '<p class="hm-note">بتقدر تعالجه كمان مرة بجولة جديدة.</p><div class="hm-row c"><button type="button" class="hm-btn main" data-act="ward">↩ ' + esc(w.full) + '</button></div>');
   }
 
@@ -919,11 +965,267 @@
       (q.need && q.need.length > 1 ? '<p class="hm-note" style="margin-top:8px">بدّه ' + count(q.need.length, 'دوا واحد', 'دواءين', 'أدوية') + ' مع بعض · جبت ' + s.got.length + '</p>' : '') +
       '<div class="hm-tbar" aria-hidden="true"><i id="hmErT" class="' + (pct > 50 ? '' : pct > 25 ? 'mid' : 'low') + '" style="width:' + pct + '%"></i></div><p class="hm-note" id="hmErS" aria-live="off" style="margin:4px 0 0">' + s.left + ' ث</p></section>' +
       (f ? '<section class="hm-res ' + (f.ok ? 'ok' : 'no') + '" role="status"><h3>' + esc(f.title) + (f.ok ? '<span class="hm-plus">+' + f.gain + '</span>' : ' <span class="hm-plus" style="color:var(--bad)">−1 ❤️</span>') + '</h3><p style="margin:0">' + bi(f.why) + '</p>' +
-        '<p class="hm-sl">من الشرائح: <bdi dir="ltr">' + esc(q.sl) + '</bdi></p><div class="hm-row"><button type="button" class="hm-btn main" data-act="ernext">' + (last ? 'شوف النتيجة' : 'المريض الجاي') + ' ←</button></div></section>'
+        '<p class="hm-sl">من الشرائح: ' + slHtml(q.sl) + '</p><div class="hm-row"><button type="button" class="hm-btn main" data-act="ernext">' + (last ? 'شوف النتيجة' : 'المريض الجاي') + ' ←</button></div></section>'
         : '<p class="hm-note" style="text-align:start;margin:2px 0">💊 رف الصيدلية</p><div class="hm-shelf">' + s.shelf.map(function (d) {
           return '<button type="button" class="hm-opt' + (s.got.indexOf(d) >= 0 ? ' ok' : '') + '" data-rx="' + esc(d) + '">' + en(d) + '</button>';
         }).join('') + '</div><div class="hm-acts"><button type="button" class="hm-btn ban" data-rx="__ban">⛔ ممنوع!</button><button type="button" class="hm-btn ref" data-rx="__refer">📋 حوّل</button></div>'));
     if (root && !arrive) root.scrollTop = y;
+  }
+
+  /* ---------------- قسم التشخيص (2026-12-08): like House, alone or a team of up to three ----------------
+     A case comes with a complaint only. The tests are split by role: 🗣️ القصة والفحص, 🔬 المختبر, 🩻 الأشعة والتخطيط;
+     alone you hold all three, in a team each member holds his own (two members: one of them holds two). A result shows on
+     everyone's board with who ordered it. Each test costs 2 points and the patient gets a little worse while you look.
+     Cross out what doesn't fit, then vote: when everyone votes the same diagnosis it is locked. Wrong: the patient gets
+     worse, that one is crossed out and 10 points go; a second wrong one and the case is lost. Right: send the patient
+     to the right ward (+5). The team plays through the worker's /hx/* rooms (workers/transfer/src/hxteam.js): the
+     shared state is the JSON below, saved with a version number and read every 2.5 s. Teams need «حسابي». */
+  var DXQ = window.PD_HOSP_DX || [];
+  var DXW = { id: 'dx', ar: 'التشخيص', full: 'قسم التشخيص', ic: '🔎', c: '#e879f9', stars: 18 };
+  BY.dx = DXW;
+  var DX_STARS = [3, 7, 12];
+  var ROLES = { hx: ['🗣️', 'القصة والفحص'], lab: ['🔬', 'المختبر'], img: ['🩻', 'الأشعة والتخطيط'] }, RK = ['hx', 'lab', 'img'];
+  var DX_BASE = 30, DX_TEST = 2, DX_WRONG = 10, DX_WARD = 5, POLL = 2500;
+  function dxStars() { var n = DXQ.filter(function (c) { return st.dx[c.id] === 1; }).length; return n >= DX_STARS[2] ? 3 : n >= DX_STARS[1] ? 2 : n >= DX_STARS[0] ? 1 : 0; }
+  var dx = null;   // { team, room: {id, code}, ver, members: [{name, av}], me, s (the shared state), poll, saving }
+  var net = function () { return opts && opts.net ? opts.net : null; };
+  var meName = function () { var n = net(), m = n && n.me && n.me(); return m && m.name ? m.name : ''; };
+  var dxCase = function (s) { return DXQ.find(function (c) { return c.id === s.cid; }); };
+  function freshCase(prev) {
+    prev = prev || {};
+    var used = prev.used || [];
+    var list = DXQ.slice().sort(function (a, b) {
+      var sa = (used.indexOf(a.id) >= 0 ? 100 : 0) + (st.dx[a.id] === 1 ? 10 : 0) + Math.random(), sb = (used.indexOf(b.id) >= 0 ? 100 : 0) + (st.dx[b.id] === 1 ? 10 : 0) + Math.random();
+      return sa - sb;
+    });
+    var c = list[0];
+    return { phase: 'case', cid: c.id, ord: shuffle([0, 1, 2, 3]), tests: {}, cross: [], votes: {}, wrong: [], ward: '', wardBy: '', n: (prev.n || 0) + 1, used: used.concat(c.id).slice(-30) };
+  }
+  function myRoles() {
+    if (!dx.team) return RK.slice();
+    var k = Math.max(1, dx.members.length), i = Math.max(0, dx.members.findIndex(function (m) { return m.name === dx.me; }));
+    return RK.filter(function (r, j) { return j % k === i; });
+  }
+  var holderOf = function (role) { var k = Math.max(1, dx.members.length); return dx.members[RK.indexOf(role) % k] || { name: '' }; };
+  function dxVit(c, s) {
+    var v = clone(c.vit), t = Object.keys(s.tests).length, w = s.wrong.length;
+    if (v.hr == null) v.hr = normOf('hr', c.age);
+    v.hr = Math.round(v.hr + t * 2 + w * 9);
+    if (v.spo2 != null) v.spo2 = Math.max(80, v.spo2 - t * 0.5 - w * 3);
+    if (v.rr != null) v.rr = v.rr + w * 3;
+    if (v.pain != null) v.pain = Math.min(10, v.pain + w);
+    if (v.bp != null && w) v.bp = [v.bp[0] - w * 8, v.bp[1] - w * 5];
+    return v;
+  }
+  /* the game's rules on the shared state: every move goes through here, alone or in a team */
+  function vote(s, who, k) {
+    var c = dxCase(s);
+    if (s.phase !== 'case' || s.cross.indexOf(k) >= 0 || s.wrong.indexOf(k) >= 0) return s;
+    s.votes[who] = k;
+    var names = dx.team ? dx.members.map(function (m) { return m.name; }) : [who];
+    var all = names.every(function (n) { return s.votes[n] === k; });
+    if (!all) return s;
+    s.votes = {};
+    if (k === c.c) { s.phase = 'route'; return s; }
+    s.wrong.push(k);
+    if (s.cross.indexOf(k) < 0) s.cross.push(k);
+    if (s.wrong.length >= 2) s.phase = 'done';
+    return s;
+  }
+  /* a move: alone it just happens; in a team it is saved on top of the version we know, and on 409 we take the
+     newer state, make the same move on it and save again */
+  function act(fn) {
+    if (!dx) return;
+    if (!dx.team) { dx.s = fn(clone(dx.s)) || dx.s; return dxDraw(); }
+    var tries = 0;
+    var go = function () {
+      var next = fn(clone(dx.s));
+      if (!next) return;
+      dx.s = next; dxDraw();
+      dx.saving = true;
+      net().post('/hx/save', { id: dx.room.id, data: JSON.stringify(next), base: dx.ver }).then(function (r) {
+        dx.saving = false; dx.ver = r.ver;
+      }).catch(function (e) {
+        dx.saving = false;
+        if (e && e.status === 409 && tries++ < 3) return dxFetch(true).then(go);
+        dxErr(e);
+      });
+    };
+    go();
+  }
+  function dxFetch(force) {
+    if (!dx || !dx.team) return Promise.resolve();
+    return net().post('/hx/get', { id: dx.room.id, ver: force ? -1 : dx.ver }).then(function (r) {
+      if (!dx) return;
+      var changed = false;
+      if (r.data) { try { dx.s = JSON.parse(r.data); dx.ver = r.ver; changed = true; } catch (e) { /* keep ours */ } }
+      var ms = JSON.stringify(r.members || []);
+      if (ms !== JSON.stringify(dx.members)) { dx.members = r.members || []; changed = true; }
+      if (changed && !dx.saving) dxDraw(true);
+    });
+  }
+  function startPoll() {
+    stopPoll();
+    dx.poll = setInterval(function () {
+      if (!dx || !root || view.v !== 'dx' || document.hidden || dx.saving) return;
+      dxFetch(false).catch(function (e) { if (e && (e.status === 403 || e.status === 404)) { stopPoll(); st.hx = null; save(); dx = null; toastQ.push('الغرفة سكّرت'); dxHome(); } });
+    }, POLL);
+  }
+  function stopPoll() { if (dx && dx.poll) { clearInterval(dx.poll); dx.poll = null; } }
+  function dxErr(e) {
+    var c = e && e.code;
+    toastQ.push(c === 'auth' ? 'لازم تسجّل دخول بـ«حسابي» من جديد' : c === 'code' ? 'الكود غلط' : c === 'full' ? 'الفريق مليان (3)' : c === 'slow' ? 'محاولات كتير، استنى شوي' : 'ما في اتصال، جرّب كمان شوي');
+    flushToasts();
+  }
+
+  function dxEnter() {
+    view = { v: 'dx' };
+    clearTimers();
+    var n = net();
+    if (st.hx && n && meName()) {
+      // back to the team room we were in
+      dx = { team: true, room: st.hx, ver: 0, members: [], me: meName(), s: { phase: 'lobby' } };
+      paint(topBar(DXW.ic + ' ' + DXW.full, 'جاري الرجوع للفريق…', 'map'));
+      return dxFetch(true).then(function () { startPoll(); dxDraw(); }).catch(function () { st.hx = null; save(); dx = null; dxHome(); });
+    }
+    dxHome();
+  }
+  function dxHome() {
+    view = { v: 'dx' };
+    stopPoll();
+    var n = net(), me = meName(), solved = DXQ.filter(function (c) { return st.dx[c.id] === 1; }).length;
+    var team = !n ? '<p class="hm-note">اللعب مع فريق مش متاح هون.</p>'
+      : !me ? '<p class="hm-note">الفريق بدّه «حسابي» لكل واحد فيه.</p><div class="hm-row c"><button type="button" class="hm-btn" data-act="signin">🔑 سجّل دخول</button></div>'
+        : '<div class="hm-row c"><button type="button" class="hm-btn" data-act="dxcreate">👥 افتح غرفة فريق</button></div>' +
+          '<div class="hm-join"><input id="hmCode" inputmode="latin" autocomplete="off" maxlength="8" placeholder="كود الفريق" dir="ltr" aria-label="كود الفريق"><button type="button" class="hm-btn" data-act="dxjoin">انضم</button></div>';
+    paint(topBar(DXW.ic + ' ' + DXW.full, starRow(dxStars()) + ' · حلّيت ' + solved + ' من ' + DXQ.length, 'map') +
+      '<section class="hm-card"><h3>🩺 حالة غامضة، زي House</h3><p class="hm-note" style="text-align:start">اطلبوا فحوصات، اشطبوا اللي ما بيركب، وصوّتوا على التشخيص. كل فحص بينقّص نقطتين.</p></section>' +
+      '<div class="hm-row c"><button type="button" class="hm-btn main" data-act="dxsolo">🧑‍⚕️ لحالي</button></div>' +
+      '<section class="hm-card"><h3>👥 مع فريق (لحد 3)</h3>' + team + '</section>');
+  }
+  function dxSolo() {
+    dx = { team: false, room: null, ver: 0, members: [{ name: meName() || 'إنت', av: '' }], me: meName() || 'إنت', s: freshCase(dx && !dx.team ? dx.s : null) };
+    view = { v: 'dx' };
+    dxDraw();
+  }
+  function dxCreate() {
+    var n = net(), me = meName();
+    if (!n || !me) return dxHome();
+    var s0 = { phase: 'lobby', n: 0, used: [] };
+    n.post('/hx/create', { data: JSON.stringify(s0) }).then(function (r) {
+      dx = { team: true, room: { id: r.id, code: r.code }, ver: r.ver, members: r.members || [{ name: me }], me: me, s: s0 };
+      st.hx = dx.room; save();
+      startPoll(); dxDraw();
+    }).catch(dxErr);
+  }
+  function dxJoin() {
+    var n = net(), me = meName(), inp = root.querySelector('#hmCode'), code = inp ? inp.value.trim() : '';
+    if (!n || !me || !code) return;
+    n.post('/hx/join', { code: code }).then(function (r) {
+      var s; try { s = JSON.parse(r.data); } catch (e) { s = { phase: 'lobby' }; }
+      dx = { team: true, room: { id: r.id, code: r.code }, ver: r.ver, members: r.members || [], me: me, s: s };
+      st.hx = dx.room; save();
+      startPoll(); beep('ok'); dxDraw();
+    }).catch(dxErr);
+  }
+  function dxLeave() {
+    var n = net();
+    stopPoll();
+    if (dx && dx.team && n) n.post('/hx/leave', { id: dx.room.id }).catch(function () { /* the room ages out anyway */ });
+    st.hx = null; save(); dx = null;
+    dxHome();
+  }
+  function membersHtml() {
+    return '<div class="hm-mems">' + dx.members.map(function (m, i) {
+      var k = Math.max(1, dx.members.length), roles = RK.filter(function (r, j) { return j % k === i; }).map(function (r) { return ROLES[r][0]; }).join('');
+      var voted = dx.s.votes && dx.s.votes[m.name] != null;
+      return '<span class="hm-mem' + (m.name === dx.me ? ' me' : '') + '">' + (m.av ? esc(m.av) + ' ' : '🧑‍⚕️ ') + esc(m.name) + ' <small>' + roles + '</small>' + (voted ? ' 🗳️' : '') + '</span>';
+    }).join('') + '</div>';
+  }
+  function dxDraw(keepScroll) {
+    if (!dx || !root) return;
+    view = { v: 'dx' };
+    var y = root.scrollTop, s = dx.s, sub = dx.team ? '👥 الفريق · الكود ' + en(dx.room.code) : '🧑‍⚕️ لحالك';
+    if (s.phase === 'lobby') {
+      var share = 'تعال نحلّ حالة غامضة بمستشفى البطة 🔎 الكود: ' + dx.room.code + ' · pharmaduck.com/duck-hospital';
+      paint(topBar(DXW.ic + ' ' + DXW.full, sub, 'map') +
+        '<section class="hm-card" style="text-align:center"><p class="hm-note">ابعت الكود لصحابك (لحد 3 بالفريق)</p><div class="hm-code" dir="ltr">' + esc(dx.room.code) + '</div>' +
+        '<div class="hm-row c"><a class="hm-btn" href="https://wa.me/?text=' + encodeURIComponent(share) + '" target="_blank" rel="noopener">📤 واتساب</a></div></section>' +
+        '<section class="hm-card"><h3>الفريق</h3>' + membersHtml() + '<p class="hm-note" style="margin-top:8px">كل واحد بيمسك فحوصات غير التاني، فلازم تحكوا مع بعض.</p></section>' +
+        '<div class="hm-row c"><button type="button" class="hm-btn main" data-act="dxnew">▶ ابدأ الحالة</button><button type="button" class="hm-btn" data-act="dxleave">اطلع من الفريق</button></div>');
+      if (keepScroll) root.scrollTop = y;
+      return;
+    }
+    var c = dxCase(s);
+    if (!c) { s.phase = 'lobby'; return dxDraw(); }
+    var v = dxVit(c, s), mine = myRoles();
+    var used = Object.keys(s.tests).length;
+    var testsHtml = c.tests.map(function (tt, i) {
+      var role = tt[0], done = s.tests[i] != null, can = mine.indexOf(role) >= 0 && s.phase === 'case';
+      var right = done ? '<span class="res">' + bi(tt[2]) + '</span>' + (dx.team ? '<small>طلبه ' + esc(s.tests[i]) + '</small>' : '')
+        : s.phase !== 'case' ? '<span class="res" style="opacity:.6">' + bi(tt[2]) + '</span><small>ما انطلب</small>'
+        : can ? '<button type="button" class="hm-btn sm" data-test="' + i + '">اطلب · −' + DX_TEST + '</button>'
+          : '<small>🔒 عند ' + esc(holderOf(role).name) + '</small>';
+      return '<div class="hm-test-row' + (done ? ' done' : '') + '"><span class="r" title="' + ROLES[role][1] + '">' + ROLES[role][0] + '</span><b>' + bi(tt[1]) + '</b>' + right + '</div>';
+    }).join('');
+    var names = dx.team ? dx.members.map(function (m) { return m.name; }) : [dx.me];
+    var board = s.ord.map(function (k) {
+      var crossed = s.cross.indexOf(k) >= 0, wrong = s.wrong.indexOf(k) >= 0, right = s.phase !== 'case' && k === c.c && s.wrong.length < 2;
+      var voters = names.filter(function (n) { return s.votes[n] === k; });
+      var mineV = s.votes[dx.me] === k;
+      var btns = s.phase === 'case' && !wrong ? '<span class="acts">' +
+        (crossed ? '<button type="button" class="hm-mini" data-uncross="' + k + '" aria-label="رجّعه">↩</button>'
+          : '<button type="button" class="hm-mini" data-cross="' + k + '" aria-label="اشطبه">✕</button><button type="button" class="hm-btn sm' + (mineV ? ' main' : '') + '" data-vote="' + k + '">' + (dx.team ? (mineV ? '🗳️ صوتك' : '🗳️ صوّت') : 'هاد هو') + '</button>') + '</span>' : '';
+      return '<div class="hm-dd' + (crossed ? ' x' : '') + (wrong ? ' wrong' : '') + (right ? ' right' : '') + '"><span class="t">' + (wrong ? '❌ ' : right ? '✅ ' : '') + bi(c.o[k]) + '</span>' +
+        (voters.length && s.phase === 'case' ? '<span class="vs">' + voters.map(function (n) { return '🧑‍⚕️' + esc(n.split(' ')[0]); }).join(' ') + '</span>' : '') + btns + '</div>';
+    }).join('');
+    var waitV = dx.team && s.phase === 'case' && Object.keys(s.votes).length ? '<p class="hm-note">صوّت ' + Object.keys(s.votes).length + ' من ' + names.length + '. لازم كلكم تتفقوا.</p>' : '';
+    var phaseHtml = '';
+    if (s.phase === 'route') {
+      phaseHtml = '<section class="hm-card"><h3>✅ التشخيص صح. حوّله على أي قسم؟</h3><div class="hm-wards">' + WARDS.map(function (w) {
+        return '<button type="button" class="hm-opt" data-route="' + w.id + '">' + w.ic + ' ' + esc(w.full) + '</button>';
+      }).join('') + '</div></section>';
+    }
+    if (s.phase === 'done') phaseHtml = dxResult(c, s);
+    paint(topBar(DXW.ic + ' الحالة الغامضة ' + s.n, sub, 'map') +
+      (dx.team ? membersHtml() : '') + monitorHtml(c.who, v) +
+      '<section class="hm-card"><div class="hm-pt"><span class="av" aria-hidden="true">' + c.av + '</span><div><b>' + bi(c.who) + '</b><p>' + bi(c.story) + '</p></div></div></section>' +
+      (s.phase === 'case' ? '<p class="hm-note">' + (dx.team ? 'إنت ماسك: ' + mine.map(function (r) { return ROLES[r][0] + ' ' + ROLES[r][1]; }).join('، ') + ' · ' : '') + 'الفحوصات: ' + used + ' · النقاط هلأ ' + dxPoints(s, c, false) + '</p>' : '') +
+      '<section class="hm-card"><h3>🧪 الفحوصات</h3><div class="hm-tests">' + testsHtml + '</div></section>' +
+      '<section class="hm-card"><h3>📋 لوح التشخيص التفريقي</h3><div class="hm-board">' + board + '</div>' + waitV + '</section>' + phaseHtml);
+    paintVitals(v, c.age);
+    startEcg(v.hr || 80);
+    if (keepScroll) root.scrollTop = y;
+    if (s.phase === 'done') dxAward(c, s);
+  }
+  function dxPoints(s, c, withWard) {
+    if (s.wrong.length >= 2) return 0;
+    var p = Math.max(5, DX_BASE - DX_TEST * Object.keys(s.tests).length - DX_WRONG * s.wrong.length);
+    return p + (withWard && s.ward === c.ch ? DX_WARD : 0);
+  }
+  function dxResult(c, s) {
+    var ok = s.wrong.length < 2, w = BY[c.ch], p = dxPoints(s, c, true);
+    var keys = c.tests.filter(function (tt) { return tt[3]; }).map(function (tt) { return bi(tt[1]) + ': ' + bi(tt[2]); });
+    return '<section class="hm-res ' + (ok ? 'ok' : 'no') + '" role="status"><h3>' + (ok ? (dx.team ? '🎉 حلّيتوها' : '🎉 حلّيتها') : '😵 المريض تحوّل لفريق تاني') + (p ? '<span class="hm-plus">+' + pts(p) + '</span>' : '') + '</h3>' +
+      '<ul><li>💡 التشخيص: <b>' + bi(c.o[c.c]) + '</b>. ' + bi(c.why) + '</li>' +
+      '<li>🔑 القرائن اللي بتفرق: ' + keys.join(' · ') + '</li>' +
+      (ok ? '<li>' + (s.ward === c.ch ? '✓ ' : '✗ ') + 'القسم: ' + (s.ward === c.ch ? esc(w.full) : 'الصح ' + esc(w.full)) + (dx.team && s.wardBy ? ' (حوّله ' + esc(s.wardBy) + ')' : '') + '</li>' : '') +
+      '</ul><p class="hm-sl">من الشرائح: ' + slHtml(c.sl) + '</p></section>' +
+      '<div class="hm-row c"><button type="button" class="hm-btn main" data-act="dxnew">🔎 حالة جديدة</button>' + (dx.team ? '<button type="button" class="hm-btn" data-act="dxleave">اطلع من الفريق</button>' : '') + '<button type="button" class="hm-btn" data-act="map">🏥 الخريطة</button></div>';
+  }
+  function dxAward(c, s) {
+    // every member's own phone keeps its own score, once per case
+    var key = (dx.team ? dx.room.id : 'solo') + ':' + s.n + ':' + c.id;
+    st.dxAw = Array.isArray(st.dxAw) ? st.dxAw : [];
+    if (st.dxAw.indexOf(key) >= 0) return;
+    st.dxAw.push(key); st.dxAw = st.dxAw.slice(-60);
+    var ok = s.wrong.length < 2, before = totalStars(), p = dxPoints(s, c, true);
+    st.rep += p; st.n++;
+    if (ok) { st.dx[c.id] = 1; mission('treat'); } else if (st.dx[c.id] == null) st.dx[c.id] = 0;
+    save();
+    beep(ok ? 'win' : 'bad');
+    if (totalStars() > before) WARDS.filter(function (w) { return w.stars > before && w.stars <= totalStars(); }).forEach(function (w) { toastQ.push('🔓 انفتح ' + w.full); });
+    flushToasts();
   }
 
   /* ---------------- events ---------------- */
@@ -936,11 +1238,27 @@
     if (t.dataset.un) return toggleDrug(t.dataset.un);
     if (t.dataset.dose != null) return pickDose(+t.dataset.dose);
     if (t.dataset.rx != null && er) return erTap(t.dataset.rx);
+    if (dx && t.dataset.test != null) { var ti = +t.dataset.test; return act(function (s) { if (s.phase !== 'case' || s.tests[ti] != null) return null; s.tests[ti] = dx.me; beep('pick'); return s; }); }
+    if (dx && t.dataset.cross != null) { var ci = +t.dataset.cross; return act(function (s) { if (s.cross.indexOf(ci) < 0) s.cross.push(ci); Object.keys(s.votes).forEach(function (n) { if (s.votes[n] === ci) delete s.votes[n]; }); return s; }); }
+    if (dx && t.dataset.uncross != null) { var ui = +t.dataset.uncross; return act(function (s) { s.cross = s.cross.filter(function (k) { return k !== ui; }); return s; }); }
+    if (dx && t.dataset.vote != null) {
+      var vi = +t.dataset.vote, before = dx.s.wrong.length;
+      act(function (s) { return vote(s, dx.me, vi); });
+      if (dx.s.wrong.length > before) { beep('alarm'); toastQ.push('❌ مش هاد. المريض تدهور'); flushToasts(); } else if (dx.s.phase === 'route') beep('ok');
+      return;
+    }
+    if (dx && t.dataset.route) { var rw = t.dataset.route; return act(function (s) { if (s.phase !== 'route') return null; s.ward = rw; s.wardBy = dx.me; s.phase = 'done'; return s; }); }
     var a = t.dataset.act;
     if (a === 'exit') return root._close();
     if (a === 'snd') { st.snd = st.snd ? 0 : 1; save(); t.textContent = st.snd ? '🔊' : '🔇'; t.setAttribute('aria-pressed', String(!!st.snd)); return; }
     if (a === 'monsnd') { st.mon = st.mon ? 0 : 1; save(); t.textContent = st.mon ? '🔔' : '🔕'; t.setAttribute('aria-pressed', String(!!st.mon)); return; }
-    if (a === 'map') { stopEr(); er = null; cur = null; return drawMap(); }
+    if (a === 'map') { stopEr(); stopPoll(); er = null; cur = null; return drawMap(); }
+    if (a === 'dxsolo') return dxSolo();
+    if (a === 'dxcreate') return dxCreate();
+    if (a === 'dxjoin') return dxJoin();
+    if (a === 'dxleave') return dxLeave();
+    if (a === 'dxnew') { var n0 = dx && dx.s ? dx.s.n || 0 : 0; return act(function (s) { return (s.n || 0) !== n0 ? null : freshCase(s); }); }
+    if (a === 'signin') { if (net() && net().signIn) net().signIn(); return; }
     if (a === 'ward') { cur = null; return drawWard(view.ch || lastRoom); }
     if (a === 'give') return give(false);
     if (a === 'er') return erStart();
@@ -950,7 +1268,9 @@
       save(); return drawWard(view.ch);
     }
     if (a === 'newround') {
+      var old = st.round[view.ch] || [];
       wardPids(view.ch).forEach(function (p) { delete st.rnd[p.id]; delete st.rnd[p.id + '.fu']; delete st.fu[p.id]; });
+      st.round[view.ch] = pickRound(view.ch, old);
       save(); beep('pick'); return drawWard(view.ch);
     }
   }
@@ -958,7 +1278,7 @@
   function up() {
     if (!view) return false;
     if (view.v === 'pt') { if (cur && cur.step === 'lapse') return true; cur = null; clearTimers(); drawWard(view.ch); return true; }
-    if (view.v === 'ward' || view.v === 'er') { stopEr(); er = null; drawMap(); return true; }
+    if (view.v === 'ward' || view.v === 'er' || view.v === 'dx') { stopEr(); stopPoll(); er = null; drawMap(); return true; }
     return false;
   }
   function onPop() {
@@ -990,7 +1310,7 @@
   }
   function close() {
     if (!root) return;
-    stopEcg(); stopEr(); clearTimers();
+    stopEcg(); stopEr(); stopPoll(); clearTimers();
     window.removeEventListener('keydown', onKeyFn);
     window.removeEventListener('popstate', onPop);
     if (location.hash === '#hosp') history.replaceState(null, '', location.pathname + location.search);
