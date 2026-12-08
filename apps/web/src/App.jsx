@@ -623,7 +623,7 @@ const GenPage = () => {
    (pharmacotherapy-lab.js وبياناتها pharmacotherapy-games.js: المناوبة، ممنوع!، السلالم، مُركّب المقالي، …)،
    و«الأسئلة» (فاينل أكتوبر 2026 pharmacotherapy-past.js، وبنك pharmacotherapy-qbank.js بأسلوب Lippincott وDiPiro).
    ?tab=learn|lab|past ، ?play=ch (أسئلة القسم) ، ?lesson=ch. على الموقع التجريبي وبالتطوير بس لحد ما صاحب الموقع يقول «انشر» (SHOW_RX). */
-const RX_V = '20261208c';   // b: «الطوارئ مزحومة» moved to the «مستشفى البطة» game (/duck-hospital); c: its card in the lab removed
+const RX_V = '20261208d';   // b: «الطوارئ مزحومة» moved to the «مستشفى البطة» game (/duck-hospital); c: its card in the lab removed; d: a lesson's «🏥 عالج مرضى القسم»
 const RX_FILES = ['pharmacotherapy-data', 'pharmacotherapy-qbank', 'pharmacotherapy-past', 'pharmacotherapy-games', 'pharmacotherapy-lab', 'pharmacotherapy'];
 let rxLoading = null;
 const loadRx = () => {
@@ -643,12 +643,17 @@ const RxPage = () => {
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     let alive = true;
-    window.pdRxOnClose = () => { if (alive) navigate('/challenges'); };
     const q = new URLSearchParams(location.search);
+    /* 2026-12-08: «مستشفى البطة» opens a lesson here (?lesson=chd&sec=3&from=hosp); closing it goes back to that ward.
+       pdRxGo/pdRxHosp let the lesson's «🏥 عالج مرضى القسم» open the game, only where the game is shown */
+    const fromHosp = SHOW_HOSP && q.get('from') === 'hosp';
+    window.pdRxOnClose = () => { if (alive) navigate(fromHosp ? `/duck-hospital?ward=${encodeURIComponent(q.get('lesson') || '')}` : '/challenges'); };
+    window.pdRxGo = (to) => navigate(to);
+    window.pdRxHosp = SHOW_HOSP;
     const play = (q.get('play') || '').split('.');
-    afterIntro(loadRx()).then((m) => { if (alive && m) m.open({ tab: q.get('tab') || '', play: play.length === 2 ? play : undefined, lesson: q.get('lesson') || '' }); })
+    afterIntro(loadRx()).then((m) => { if (alive && m) m.open({ tab: q.get('tab') || '', play: play.length === 2 ? play : undefined, lesson: q.get('lesson') || '', sec: q.get('sec') || '' }); })
       .catch(() => { if (alive) setFailed(true); });
-    return () => { alive = false; window.pdRxOnClose = null; if (window.pdRx) window.pdRx.close(); };
+    return () => { alive = false; window.pdRxOnClose = null; window.pdRxGo = null; if (window.pdRx) window.pdRx.close(); };
   }, [location.search]);
   return (
     <>
@@ -880,7 +885,7 @@ const MINI_TIMEOUT = 20000;
 const loadMini = (id) => {
   if (window.pdMini && window.pdMini[id]) return Promise.resolve(window.pdMini[id]);
   if (!miniLoading[id]) {
-    const v = '20261208i';   // bumped 2026-12-08 (h: «مستشفى البطة», i: its diagnosis ward) so every player gets fresh game files
+    const v = '20261208j';   // bumped 2026-12-08 (h: «مستشفى البطة», i: its diagnosis ward, j: lessons, second chances, more patients) so every player gets fresh game files
     const files = (MINI_DATA[id] || [`${id}-data`]).concat(id);   // the game's own file loads last
     const state = files.map((f) => ({ f, ok: false }));
     // every file downloads at the same time (not one after another); async=false still runs them in this order
@@ -915,7 +920,9 @@ const MiniGamePage = ({ id }) => {
       setOpened(true);
       // «مستشفى البطة» plays its diagnosis ward with a team: it gets «حسابي» (lib/account.js gameNet) and a way to sign in
       // test: on the test site the game shows a «🧪 افتح كل الأقسام» switch so the owner can try every ward without the stars
-      g.open({ onClose: () => navigate('/games'), net: id === 'hospital' && accountsAvailable ? { ...gameNet, signIn: () => navigate('/account') } : null, test: !!import.meta.env.VITE_TEST_SITE });
+      // go/nbv/rxv (2026-12-08): «مستشفى البطة» shows the challenge's lesson (its notes and data files, same versions) and can open the challenge
+      g.open({ onClose: () => navigate('/games'), net: id === 'hospital' && accountsAvailable ? { ...gameNet, signIn: () => navigate('/account') } : null, test: !!import.meta.env.VITE_TEST_SITE,
+        go: (to) => navigate(to), nbv: NB_V, rxv: RX_V });
       window.pdPause = true; document.body.classList.add('pdm-lock');
     }).catch((e) => { if (alive) setFailed((e && e.message) || 'خطأ'); });
     return () => {

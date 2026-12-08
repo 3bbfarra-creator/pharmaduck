@@ -10,6 +10,10 @@
      missions. All three done = a full shift, and full shifts on consecutive days make a streak.
    - The ER is «الطوارئ مزحومة» as it was in the challenge: patients one after another, 20 s each, a shelf, «⛔ ممنوع!»
      for a wrong prescription and «📋 حوّل» for what no drug fixes, three hearts.
+   2026-12-08 (owner: «بلش فيهم كلهم»): «📖 اقرأ الشرح» opens the patient's lesson section of the challenge on top of the game
+     (with its scene); every result has «ليش مش الباقي؟»; a wrong drug gets a second chance (st.re: the patient comes back
+     worse after one more patient, half the points, the answer shown only after it); a diagnosed patient sent to the right
+     ward is treated there (PD_HOSP_DX_TX, st.dxTx); /duck-hospital?ward=chd opens on that ward.
    Save: localStorage pd_hosp (one object; see blank()). Summary for /games: pd_hosp.rep and stars.
    API: window.pdMini.hospital = { open({ onClose }), close() }. The phone's back button goes one level up (hash #hosp). */
 (function () {
@@ -51,10 +55,10 @@
 
   /* ---------------- save ---------------- */
   function blank() {
-    return { v: 1, best: {}, rnd: {}, fu: {}, round: {}, seen: {}, dx: {}, n: 0, rep: 0, erBest: 0, stars: 0, streak: 0, lastFull: '', snd: 1, mon: 0, day: null, hx: null };
+    return { v: 1, best: {}, rnd: {}, fu: {}, round: {}, seen: {}, dx: {}, re: {}, dxTx: {}, n: 0, rep: 0, erBest: 0, stars: 0, streak: 0, lastFull: '', snd: 1, mon: 0, day: null, hx: null };
   }
   var st = null;
-  function load() { st = Object.assign(blank(), S.get(KEY, {}) || {}); ['best', 'rnd', 'fu', 'round', 'seen', 'dx'].forEach(function (k) { if (!st[k] || typeof st[k] !== 'object') st[k] = {}; }); }
+  function load() { st = Object.assign(blank(), S.get(KEY, {}) || {}); ['best', 'rnd', 'fu', 'round', 'seen', 'dx', 're', 'dxTx'].forEach(function (k) { if (!st[k] || typeof st[k] !== 'object') st[k] = {}; }); }
   function save() { st.stars = totalStars(); S.set(KEY, st); }
 
   /* ---------------- stars and unlocking ---------------- */
@@ -77,9 +81,10 @@
   function starRow(n) { var s = ''; for (var i = 0; i < 3; i++) s += '<i class="' + (i < n ? 'on' : '') + '">★</i>'; return '<span class="hm-stars" aria-label="' + n + ' من 3 نجوم">' + s + '</span>'; }
 
   /* ---------------- the daily shift ---------------- */
+  var STEP_T = 'جاوب سؤالين متابعة صح';   // the step after the right drug: a dose, a duration, or what to do first
   function ensureDay() {
     var d = today();
-    if (st.day && st.day.d === d) return st.day;
+    if (st.day && st.day.d === d) { st.day.m.forEach(function (m) { if (m.k === 'dose') m.t = STEP_T; }); return st.day; }
     var r = seeded('hosp' + d);
     var open = WARDS.filter(function (w) { return isOpenWard(w.id); }).map(function (w) { return w.id; });
     var pool = open.concat(['er']);
@@ -92,7 +97,7 @@
       { k: 'treat', n: 4, t: 'عالج 4 مرضى صح' },
       { k: 'ward', ch: wch, n: 2, t: 'عالج مريضين صح بـ' + BY[wch].full },
       { k: 'er', n: 1, t: 'خلّص مناوبة طوارئ للآخر' },
-      { k: 'dose', n: 2, t: 'اضبط جرعتين صح' },
+      { k: 'dose', n: 2, t: STEP_T },
       { k: 'fu', n: 1, t: 'تابع مريض رجعلك صح' },
       { k: 'code', n: 1, t: 'انقذ مريض الـ Code Blue' }
     ];
@@ -214,9 +219,18 @@
       '<div class="hm-mon-top"><span class="hm-rec">● LIVE</span><span class="hm-mon-name">' + bi(String(name).split('،')[0]) + '</span>' +
       '<button type="button" class="hm-mini" data-act="monsnd" aria-pressed="' + (st.mon ? 'true' : 'false') + '" aria-label="صوت المونيتور">' + (st.mon ? '🔔' : '🔕') + '</button></div>' +
       '<canvas class="hm-ecg" aria-hidden="true"></canvas>' +
-      '<div class="hm-vit">' + keys.map(function (k) {
-        return '<div class="hm-v" data-k="' + k + '" style="--c:' + VK[k].c + '"><small>' + bi(VK[k].l) + '</small><b dir="ltr">' + fmt(k, v[k]) + '</b><em dir="ltr">' + esc(VK[k].u) + '</em></div>';
+      '<div class="hm-vit">' + keys.map(function (k, i) {
+        return '<div class="hm-v" data-k="' + k + '" style="--c:' + VK[k].c + ';grid-column:span ' + spans(keys)[i] + '"><small>' + bi(VK[k].l) + '</small><b dir="ltr">' + fmt(k, v[k]) + '</b><em dir="ltr">' + esc(VK[k].u) + '</em></div>';
       }).join('') + '</div></section>';
+  }
+  /* the monitor is 6 columns: three tiles a row (the blood pressure counts as two), and a short last row stretches */
+  function spans(keys) {
+    var rows = [], row = [], used = 0;
+    keys.forEach(function (k) { var u = k === 'bp' ? 2 : 1; if (used + u > 3) { rows.push(row); row = []; used = 0; } row.push(u); used += u; });
+    if (row.length) rows.push(row);
+    var out = [];
+    rows.forEach(function (r) { var tot = r.reduce(function (a, b) { return a + b; }, 0); r.forEach(function (u) { out.push(Math.round(u * 6 / tot)); }); });
+    return out;
   }
   function paintVitals(v, age) {
     if (!root) return;
@@ -376,11 +390,11 @@
     '.hm-mon-top .hm-mini{width:32px;min-width:32px;height:32px;border-color:#374151;background:#0b1512;color:#e5e7eb}',
     '.hm-rec{color:#ef4444;font-weight:700;font-size:11px;animation:hmBlink 1.4s infinite}.hm-mon-name{flex:1;opacity:.8}',
     '.hm-ecg{display:block;width:100%;height:92px;border-radius:10px;background-image:linear-gradient(rgba(34,197,94,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(34,197,94,.07) 1px,transparent 1px);background-size:16px 16px}',
-    '.hm-vit{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));grid-auto-flow:row dense;gap:6px;margin-top:8px}',
+    '.hm-vit{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:8px}',
     '.hm-v{padding:6px 8px;border-radius:12px;background:#0b1512;border:1px solid #1f2937;display:flex;flex-direction:column}',
     '.hm-v small{font-size:11px;color:#9ca3af}.hm-v b{font-size:22px;color:var(--c);font-variant-numeric:tabular-nums;line-height:1.15;text-align:end}.hm-v em{font-style:normal;font-size:10px;color:#6b7280;text-align:end}',
     /* the blood pressure is two numbers (176/104): its tile takes two columns so it never spills out (2026-12-08) */
-    '.hm-v[data-k="bp"]{grid-column:span 2}.hm-v b{white-space:nowrap;overflow:hidden;text-overflow:clip}',
+    '.hm-v b{white-space:nowrap;overflow:hidden;text-overflow:clip}',
     '.hm-v.warn{border-color:#f59e0b}.hm-v.warn b{color:#fbbf24}',
     '.hm-v.crit{border-color:#ef4444;background:#1f0a0a;animation:hmBlink .9s infinite}.hm-v.crit b{color:#f87171}',
     /* chart */
@@ -429,6 +443,19 @@
     '.hm-res li{padding:7px 10px;border-radius:12px;background:rgba(255,255,255,.05)}',
     '.hm-sl{font-size:12px;color:var(--muted);margin-top:8px}',
     '.hm-plus{display:inline-block;padding:2px 9px;border-radius:99px;background:rgba(250,204,21,.18);color:var(--gold);font-size:13px;margin-inline-start:6px}',
+    '.hm-why{margin-top:8px;border-radius:12px;border:1px dashed var(--line);padding:2px 10px}',
+    '.hm-why summary{cursor:pointer;padding:7px 0;font-weight:700;font-size:13.5px;list-style:none}.hm-why summary::-webkit-details-marker{display:none}',
+    '.hm-why summary::after{content:" ▾";opacity:.6}.hm-why[open] summary::after{content:" ▴"}',
+    '.hm-why ul{margin:0 0 8px}.hm-why li.y{background:rgba(52,211,153,.08)}',
+    '.hm-back{padding:10px 12px;border-radius:14px;background:rgba(248,113,113,.1);border:1px solid rgba(248,113,113,.4);font-size:13.5px;line-height:1.7}',
+    '.hm-drug.was{opacity:.45;text-decoration:line-through;cursor:not-allowed}',
+    '.hm-learn{white-space:nowrap}',
+    '.hm-sheet{position:fixed;inset:0;z-index:5;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;animation:hmFade .2s}',
+    '.hm-sheet-in{width:100%;max-width:600px;max-height:88vh;overflow:auto;-webkit-overflow-scrolling:touch;border-radius:22px 22px 0 0;padding:12px 14px calc(env(safe-area-inset-bottom) + 18px);background:#0b1a16;border:1px solid var(--line);border-bottom:0;',
+    ' --pd-line:var(--line);--pd-line-2:var(--line);--pd-glass:var(--glass);--pd-muted:var(--muted);--pd-faint:var(--muted);--pd-accent:#34d399;--pd-bg:transparent}',
+    'html.pd-light .hm-sheet-in{background:#F2F9F6;--pd-accent:#0f766e}',
+    '.hm-sheet-top{position:sticky;top:-12px;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0 10px;background:inherit}',
+    '.hm-sheet-top b{font-size:16px}',
     '.hm-home{padding:9px 12px;border-radius:12px;background:rgba(129,140,248,.12);border:1px solid rgba(129,140,248,.35);margin-top:8px;font-size:13.5px}',
     '.hm-cbbar{position:sticky;top:8px;z-index:4;padding:8px 12px;border-radius:14px;background:#7f1d1d;color:#fee2e2;font-weight:700;font-size:13.5px;display:flex;align-items:center;gap:10px;animation:hmAl 1s infinite}',
     '.hm-cbbar .t{flex:1;height:7px;border-radius:7px;background:rgba(255,255,255,.2);overflow:hidden}.hm-cbbar .t i{display:block;height:100%;background:#fca5a5;transition:width 1s linear}',
@@ -477,7 +504,9 @@
   function paint(html) {
     if (!root) return;
     stopEcg();
+    var sheet = root.querySelector('.hm-sheet');   // an open lesson stays on top when the screen under it is redrawn (a team update)
     root.innerHTML = '<div class="hm-in">' + html + '</div>';
+    if (sheet) root.appendChild(sheet);
     root.scrollTop = 0;
     flushToasts();
   }
@@ -520,10 +549,18 @@
     }
     return ids.map(function (id) { return PTS.find(function (p) { return p.id === id; }); });
   }
+  /* a second chance (2026-12-08): a wrong drug the first time → the patient comes back worse after you treat one more
+     patient (or at once, when nobody else is waiting), for half the points. The answer is shown only after that try. */
+  function reKey(p) { return st.re[p.id] ? p.id : st.re[p.id + '.fu'] ? p.id + '.fu' : null; }
+  function reDue(p) {
+    var k = reKey(p); if (!k) return false;
+    if (st.n >= st.re[k].at) return true;
+    return !wardPids(p.ch).some(function (x) { return x.id !== p.id && !reKey(x) && (st.rnd[x.id] == null || fuDue(x)); });
+  }
   function fuDue(p) { return p.fu && st.rnd[p.id] === 'ok' && st.rnd[p.id + '.fu'] == null && st.fu[p.id] != null && st.n >= st.fu[p.id]; }
   function waiting(ch) {
     var w = 0, f = 0;
-    wardPids(ch).forEach(function (p) { if (st.rnd[p.id] == null) w++; else if (fuDue(p)) f++; });
+    wardPids(ch).forEach(function (p) { if (st.rnd[p.id] == null) w++; else if (fuDue(p) || reDue(p)) f++; });
     return { w: w, f: f };
   }
   function roomHtml(ch) {
@@ -614,6 +651,9 @@
       chip = '<span class="hm-chip new">🆕 جديد</span>';
       sub = p.story;
       if (day.cb.ch === p.ch && !day.cb.done) cls = ' call';
+    } else if (reKey(p)) {
+      if (reDue(p)) { cls = ' call'; chip = '<span class="hm-chip no">↩️ رجع، حالته أسوأ</span>'; sub = 'فرصة تانية بنص النقاط'; }
+      else { cls = ' empty'; chip = '<span class="hm-chip">⏳ بيرجع</span>'; sub = 'بيرجعلك بعد ما تعالج مريض تاني. راجع الشرح هلأ.'; }
     } else if (fuDue(p)) {
       chip = '<span class="hm-chip fu">📅 رجع للمتابعة</span>'; who = p.fu.who || p.who; av = p.fu.av || p.av; sub = p.fu.story;
     } else if (r === 'ok' && p.fu && st.rnd[p.id + '.fu'] == null) {
@@ -636,7 +676,7 @@
     clearTimers();
     var w = BY[ch], list = wardPids(ch), q = waiting(ch);
     var pending = list.filter(function (p) { return st.rnd[p.id] === 'ok' && p.fu && st.rnd[p.id + '.fu'] == null && !fuDue(p); });
-    var allDone = list.every(function (p) { return st.rnd[p.id] != null && (!p.fu || st.rnd[p.id] !== 'ok' || st.rnd[p.id + '.fu'] != null); });
+    var allDone = list.every(function (p) { return !reKey(p) && st.rnd[p.id] != null && (!p.fu || st.rnd[p.id] !== 'ok' || st.rnd[p.id + '.fu'] != null); });
     var foot = '';
     if (!q.w && !q.f && pending.length) foot = '<p class="hm-note">' + count(pending.length, 'مريض روّح', 'مريضين روّحوا', 'مرضى روّحوا') + ' وبيرجعوا للمتابعة. عالج مرضى بأقسام تانية، أو:</p><div class="hm-row c"><button type="button" class="hm-btn" data-act="skip">⏩ مرّت الأيام</button></div>';
     if (allDone) foot = '<p class="hm-note">خلصت جولة ' + esc(w.full) + '. ' + starRow(wardStars(ch)) + '</p><div class="hm-row c"><button type="button" class="hm-btn main" data-act="newround">🔄 جولة جديدة</button><button type="button" class="hm-btn" data-act="map">🏥 الخريطة</button></div>';
@@ -650,17 +690,18 @@
   function openBed(pid) {
     var p = PTS.find(function (x) { return x.id === pid; });
     if (!p) return;
-    var r = st.rnd[p.id];
-    if (r != null && !fuDue(p)) {
+    var r = st.rnd[p.id], rk = reKey(p);
+    if (rk && !reDue(p)) return drawWait(p, rk);
+    if (r != null && !rk && !fuDue(p)) {
       // already seen this round: show the chart again with the answer
       return drawDone(p);
     }
-    var isFu = r != null;
+    var isFu = rk ? rk !== p.id : r != null;
     var s = isFu ? p.fu : p;
-    var day = ensureDay(), code = !isFu && day.cb.ch === p.ch && !day.cb.done;
-    var age = s.age || p.age, vit = clone(s.vit);
+    var day = ensureDay(), code = !rk && !isFu && day.cb.ch === p.ch && !day.cb.done;
+    var age = s.age || p.age, vit = clone(rk ? st.re[rk].vit : s.vit);
     if (vit.hr == null) vit.hr = normOf('hr', age);   // the monitor always has a heart rate
-    cur = { p: p, s: s, fu: isFu, chosen: [], code: code, left: CB_T, step: 'pick', age: age, vit: vit, cart: shuffle(s.cart) };
+    cur = { p: p, s: s, fu: isFu, chosen: [], code: code, left: CB_T, step: 'pick', age: age, vit: vit, cart: shuffle(s.cart), retry: rk ? st.re[rk] : null };
     view = { v: 'pt', ch: p.ch };
     drawPatient();
     if (code) {
@@ -687,12 +728,15 @@
     var cb = cur.code ? '<div class="hm-cbbar" role="alert">🚨 Code Blue<span class="t"><i id="hmCbT" style="width:' + (cur.left / CB_T * 100) + '%"></i></span><span id="hmCbS">' + cur.left + ' ث</span></div>' : '';
     var need = s.need || 1;
     var slots = cur.chosen.length ? cur.chosen.map(function (n) { return '<button type="button" class="hm-given" data-un="' + esc(n) + '" aria-label="شيل ' + esc(n) + '">' + (hasAr(n) ? '📋' : '💊') + ' ' + drugLabel(n) + ' ✕</button>'; }).join('') : '<span class="ph">اسحب الدوا لهون، أو اضغط عليه</span>';
-    paint(topBar(w.ic + ' ' + bi(s.who || p.who), cur.fu ? '📅 متابعة ' + esc(s.wait) : esc(w.full), 'ward') + cb +
+    var was = cur.retry ? cur.retry.was || [] : [];
+    var back = cur.retry ? '<div class="hm-back" role="status">↩️ رجعلك وحالته أسوأ. المرة الماضية: ' + (was.length ? was.map(drugLabel).join(' + ') + ' ✗' : 'تأخرت عليه') + '. فرصة تانية بنص النقاط.</div>' : '';
+    paint(topBar(w.ic + ' ' + bi(s.who || p.who), cur.dxTx ? '🔎 من قسم التشخيص · ' + esc(w.full) : cur.retry ? '↩️ فرصة تانية' : cur.fu ? '📅 متابعة ' + esc(s.wait) : esc(w.full), cur.dxTx ? 'dxback' : 'ward') + cb + back +
       monitorHtml(s.who || p.who, cur.vit) + chartHtml(p, s) +
       '<p class="hm-q">' + bi(s.ask) + '</p>' +
       '<div class="hm-drop" id="hmDrop" aria-live="polite"><span class="iv" aria-hidden="true">💉</span><span class="sl">' + slots + '</span><span class="hm-cnt">' + cur.chosen.length + ' من ' + need + '</span></div>' +
       '<section class="hm-cart"><h4>🛒 عربة الأدوية</h4><div class="hm-drugs">' + cur.cart.map(function (c) {
-        var sel = cur.chosen.indexOf(c[0]) >= 0;
+        var sel = cur.chosen.indexOf(c[0]) >= 0, old = was.indexOf(c[0]) >= 0;
+        if (old) return '<button type="button" class="hm-drug was" disabled aria-label="' + esc(c[0]) + ': جرّبته وما نفع"><span class="pi" aria-hidden="true">✗</span><span>' + drugLabel(c[0]) + '</span></button>';
         return '<button type="button" class="hm-drug' + (sel ? ' sel' : '') + '" data-drug="' + esc(c[0]) + '" aria-pressed="' + sel + '"><span class="pi" aria-hidden="true">' + (hasAr(c[0]) ? '📋' : '💊') + '</span><span>' + drugLabel(c[0]) + '</span></button>';
       }).join('') + '</div></section>' +
       '<div class="hm-row c"><button type="button" class="hm-btn main" data-act="give"' + (cur.chosen.length === need ? '' : ' disabled') + '>▶ ' + (need > 1 ? 'أعطيه الأدوية' : hasAr(cur.chosen[0] || 'x') ? 'نفّذ' : 'أعطيه الدوا') + '</button></div>');
@@ -731,7 +775,7 @@
     var s = cur.s;
     cur.doseOpts = shuffle(s.dose.o.map(function (o, i) { return [o, i]; }));
     var y = root.scrollTop;
-    paint(topBar(BY[cur.p.ch].ic + ' ' + bi(s.who || cur.p.who), 'الدوا صح ✅ · ضل خطوة', 'ward') +
+    paint(topBar(BY[cur.p.ch].ic + ' ' + bi(s.who || cur.p.who), 'الدوا صح ✅ · ضل خطوة', cur.dxTx ? 'dxback' : 'ward') +
       monitorHtml(s.who || cur.p.who, cur.vit) +
       '<section class="hm-card hm-pump"><div class="syr" aria-hidden="true">💉<span class="bar"><i id="hmPump"></i></span></div>' +
       '<p class="hm-q" style="margin:0">' + bi(s.dose.q) + '</p>' +
@@ -757,20 +801,31 @@
     cur.step = 'lapse';
     var after = outcome(Object.assign({}, s, { vit: cur.vit, age: cur.age, after: s.after }), kind, fx);
     // the score
-    var m = mult(p.ch, cur.code), gain = 0;
+    var m = cur.dxTx ? 1 : mult(p.ch, cur.code), gain = 0;
     if (kind === 'ok') gain = (10 + (s.dose ? 5 : 0)) * m;
     else if (kind === 'half') gain = 5 * m;
-    st.rnd[key] = kind;
-    st.n++;
-    if (kind === 'ok') { st.best[key] = 1; if (!cur.fu && p.fu) st.fu[p.id] = st.n + 2; }
-    else if (st.best[key] == null) st.best[key] = 0;
+    var retry = !!cur.retry, again = false;
+    if (retry) gain = Math.round(gain / 2);   // the second try: half the points
+    if (cur.dxTx) {
+      // a patient from قسم التشخيص, treated in the ward it was sent to: its own record, not the ward's beds
+      if (kind === 'ok' && !st.dxTx[p.id]) mission('treat');
+      st.dxTx[p.id] = kind === 'ok' ? 1 : st.dxTx[p.id] || 0;
+      st.n++;
+    } else {
+      if (retry) delete st.re[key];
+      else if (kind === 'no') { again = true; st.re[key] = { at: st.n + 2, vit: clone(after), was: cur.chosen.slice() }; }
+      st.rnd[key] = retry && kind === 'ok' ? 'half' : kind;
+      st.n++;
+      if (kind === 'ok' && !retry) { st.best[key] = 1; if (!cur.fu && p.fu) st.fu[p.id] = st.n + 2; }
+      else if (st.best[key] == null) st.best[key] = 0;
+      if (kind === 'ok') { mission('treat'); mission('ward', p.ch); if (cur.fu) mission('fu'); if (cur.code) mission('code'); }
+      if (cur.code) ensureDay().cb.done = 1;
+    }
     st.rep += gain;
-    if (kind === 'ok') { mission('treat'); mission('ward', p.ch); if (cur.fu) mission('fu'); if (cur.code) mission('code'); }
     if (s.dose && info && info.dose && info.dose[1]) mission('dose');
-    if (cur.code) ensureDay().cb.done = 1;
     var before = totalStars();
     save();
-    cur.res = { kind: kind, gain: gain, info: info || {}, after: after, starUp: false };
+    cur.res = { kind: kind, gain: gain, info: info || {}, after: after, starUp: false, again: again, retry: retry };
     var unlocked = WARDS.filter(function (w) { return w.stars > before && w.stars <= totalStars(); });
     if (unlocked.length) toastQ.push('🔓 انفتح ' + unlocked.map(function (w) { return w.full; }).join(' و'));
     // time passes
@@ -790,9 +845,31 @@
     }, reduced() ? 200 : 1500);
     timers.push(t);
   }
+  /* the right answer, said once: «A + B», «A + B + C أو D», «A أو B» */
+  function answerOf(s) {
+    var right = s.cart.filter(function (c) { return c[1]; }).map(function (c) { return c[0]; });
+    var must = s.must || [], rest = right.filter(function (n) { return must.indexOf(n) < 0; });
+    if ((s.need || 1) > 1 && right.length === s.need) return names(right, ' + ');
+    if ((s.need || 1) > 1 && must.length) return names(must, ' + ') + ' + ' + rest.map(drugLabel).join(' أو ');
+    return right.map(drugLabel).join(' أو ');
+  }
+  /* «ليش مش الباقي؟»: every drug of the cart (and every dose) the player did not pick, with its reason */
+  function whyOthers(s, chosen, doseI) {
+    var rows = s.cart.filter(function (c) { return chosen.indexOf(c[0]) < 0; }).map(function (c) {
+      return '<li class="' + (c[1] ? 'y' : 'n') + '">' + (c[1] ? '✓ ' : '✗ ') + '<b>' + drugLabel(c[0]) + '</b>: ' + bi(c[2]) + '</li>';
+    });
+    if (s.dose) s.dose.o.forEach(function (o, i) { if (i !== doseI) rows.push('<li class="' + (o[1] ? 'y' : 'n') + '">' + (o[1] ? '✓ ' : '✗ ') + bi(o[0]) + ': ' + bi(o[2]) + '</li>'); });
+    if (!rows.length) return '';
+    return '<details class="hm-why"><summary>💊 ليش مش الباقي؟</summary><ul>' + rows.join('') + '</ul></details>';
+  }
+  function lessonBtn(ch, sl, s, main) {
+    var words = s ? s.cart.filter(function (c) { return c[1]; }).map(function (c) { return c[0].split(/[ +(]/)[0]; }) : [];
+    return '<button type="button" class="hm-btn' + (main ? ' main' : '') + ' hm-learn" data-act="lesson" data-ch="' + esc(ch) + '" data-sl="' + esc(sl || '') + '" data-w="' + esc(words.join('|')) + '">📖 اقرأ الشرح</button>';
+  }
   function drawResult() {
     var p = cur.p, s = cur.s, r = cur.res, w = BY[p.ch];
-    var head = r.kind === 'ok' ? '✅ ' + esc(s.good || p.good) : r.kind === 'half' ? '⚠️ الدوا صح، بس الجرعة لأ' : r.info.timeout ? '⏱ تأخرت على الـ Code Blue' : '❌ ما تحسّن، وتحوّل لطبيب تاني';
+    var head = r.again ? (r.info.timeout ? '⏱ تأخرت عليه، وحالته ساءت' : '❌ ما تحسّن، وحالته ساءت')
+      : r.kind === 'ok' ? '✅ ' + esc(s.good || p.good) : r.kind === 'half' ? '⚠️ الدوا صح، بس الجرعة لأ' : r.info.timeout ? '⏱ تأخرت على الـ Code Blue' : '❌ ما تحسّن، وتحوّل لطبيب تاني';
     // drugs that share one explanation (the three of the triple therapy) are listed on one line
     var groups = [];
     cur.chosen.forEach(function (n) {
@@ -800,28 +877,28 @@
       if (g) g.n.push(n); else groups.push({ why: why, ok: okI, n: [n] });
     });
     var items = groups.map(function (g) { return '<li>' + (g.ok ? '✓ ' : '✗ ') + '<b>' + names(g.n, ' + ') + '</b>: ' + bi(g.why) + '</li>'; });
-    if (r.info.missing && r.info.missing.length) items.push('<li>✗ ناقص <b>' + names(r.info.missing, '، ') + '</b>: ' + bi(itemOf(r.info.missing[0])[2]) + '</li>');
-    if (r.kind !== 'ok') {
-      var right = s.cart.filter(function (c) { return c[1]; }).map(function (c) { return c[0]; });
-      var must = s.must || [], rest = right.filter(function (n) { return must.indexOf(n) < 0; }), ans;
-      if ((s.need || 1) > 1 && right.length === s.need) ans = names(right, ' + ');
-      else if ((s.need || 1) > 1 && must.length) ans = names(must, ' + ') + ' + ' + rest.map(drugLabel).join(' أو ');
-      else ans = right.map(drugLabel).join(' أو ');
-      if (r.kind === 'no') items.push('<li>💡 الصح: ' + ans + '</li>');
-    }
+    if (r.info.missing && r.info.missing.length) items.push(r.again ? '<li>✗ في دوا لازم يكون معهم وما عطيته.</li>' : '<li>✗ ناقص <b>' + names(r.info.missing, '، ') + '</b>: ' + bi(itemOf(r.info.missing[0])[2]) + '</li>');
+    if (r.kind === 'no' && !r.again) items.push('<li>💡 الصح: ' + answerOf(s) + '</li>');
     if (s.dose && r.info.dose) {
       var d = r.info.dose, okD = s.dose.o.find(function (o) { return o[1]; });
       items.push('<li>' + (d[1] ? '✓ ' : '✗ ') + bi(d[0]) + ': ' + bi(d[2]) + '</li>');
       if (!d[1]) items.push('<li>💡 الصح: ' + bi(okD[0]) + '</li>');
     }
-    var home = r.kind === 'ok' && !cur.fu && p.fu ? '<div class="hm-home">🏠 روّح. بيرجعلك ' + esc(p.fu.wait) + ' للمتابعة، بعد ما تعالج مريضين كمان.</div>' : '';
-    var nextP = wardPids(p.ch).find(function (x) { return x.id !== p.id && (st.rnd[x.id] == null || fuDue(x)); });
-    var m = mult(p.ch, cur.code);
-    paint(topBar(w.ic + ' ' + bi(s.who || p.who), esc(w.full), 'ward') + monitorHtml(s.who || p.who, cur.vit) +
-      '<section class="hm-res ' + r.kind + '" role="status"><h3>' + head + (r.gain ? '<span class="hm-plus">+' + pts(r.gain) + (m > 1 ? ' (×' + m + ')' : '') + '</span>' : '') + '</h3>' +
-      '<ul>' + items.join('') + '</ul>' + home + '<p class="hm-sl">من الشرائح: ' + slHtml(s.sl || p.sl) + '</p></section>' +
-      '<div class="hm-row c">' + (nextP ? '<button type="button" class="hm-btn main" data-bed="' + nextP.id + '">🛏️ المريض الجاي</button>' : '') +
-      '<button type="button" class="hm-btn' + (nextP ? '' : ' main') + '" data-act="ward">↩ ' + esc(w.full) + '</button><button type="button" class="hm-btn" data-act="map">🏥 الخريطة</button></div>');
+    var doseI = s.dose && r.info.dose ? s.dose.o.indexOf(r.info.dose) : -1;
+    var home = r.again ? '<div class="hm-home">↩️ فرصة تانية: بيرجعلك بعد ما تعالج مريض تاني، بنص النقاط. اقرأ الشرح قبل ما يرجع.</div>'
+      : r.kind === 'ok' && !cur.fu && p.fu && !cur.retry && !cur.dxTx ? '<div class="hm-home">🏠 روّح. بيرجعلك ' + esc(p.fu.wait) + ' للمتابعة، بعد ما تعالج مريضين كمان.</div>' : '';
+    var nextP = cur.dxTx ? null : wardPids(p.ch).find(function (x) { return x.id !== p.id && (st.rnd[x.id] == null || fuDue(x) || reDue(x)); });
+    var m = cur.dxTx ? 1 : mult(p.ch, cur.code);
+    var btns = cur.dxTx
+      ? '<button type="button" class="hm-btn main" data-act="dxback">🔎 قسم التشخيص</button>' + lessonBtn(p.ch, s.sl || p.sl, s) + '<button type="button" class="hm-btn" data-act="map">🏥 الخريطة</button>'
+      : (r.again ? lessonBtn(p.ch, s.sl || p.sl, s, true) : '') +
+        (nextP ? '<button type="button" class="hm-btn' + (r.again ? '' : ' main') + '" data-bed="' + nextP.id + '">🛏️ المريض الجاي</button>' : '') +
+        '<button type="button" class="hm-btn' + (nextP || r.again ? '' : ' main') + '" data-act="ward">↩ ' + esc(w.full) + '</button>' +
+        (r.again ? '' : lessonBtn(p.ch, s.sl || p.sl, s)) + '<button type="button" class="hm-btn" data-act="map">🏥 الخريطة</button>';
+    paint(topBar(w.ic + ' ' + bi(s.who || p.who), cur.dxTx ? '🔎 من قسم التشخيص' : esc(w.full), cur.dxTx ? 'dxback' : 'ward') + monitorHtml(s.who || p.who, cur.vit) +
+      '<section class="hm-res ' + (r.again ? 'no' : r.kind) + '" role="status"><h3>' + head + (r.gain ? '<span class="hm-plus">+' + pts(r.gain) + (m > 1 ? ' (×' + m + ')' : '') + (r.retry ? ' · نص' : '') + '</span>' : '') + '</h3>' +
+      '<ul>' + items.join('') + '</ul>' + (r.again ? '' : whyOthers(s, cur.chosen, doseI)) + home + '<p class="hm-sl">من الشرائح: ' + slHtml(s.sl || p.sl) + '</p></section>' +
+      '<div class="hm-row c">' + btns + '</div>');
     paintVitals(cur.vit, cur.age);
     startEcg(cur.vit.hr || 80);
     cur.step = 'done';
@@ -836,8 +913,79 @@
       '<section class="hm-res ' + (st.rnd[p.id + (s === p ? '' : '.fu')] === 'ok' ? 'ok' : 'no') + '"><h3>💡 ' + bi(s.ask) + '</h3><ul>' +
       right.map(function (c) { return '<li>✓ <b>' + drugLabel(c[0]) + '</b>: ' + bi(c[2]) + '</li>'; }).join('') +
       (s.dose ? '<li>✓ ' + bi(s.dose.o.find(function (o) { return o[1]; })[0]) + '</li>' : '') +
-      '</ul><p class="hm-sl">من الشرائح: ' + slHtml(s.sl || p.sl) + '</p></section>' +
-      '<p class="hm-note">بتقدر تعالجه كمان مرة بجولة جديدة.</p><div class="hm-row c"><button type="button" class="hm-btn main" data-act="ward">↩ ' + esc(w.full) + '</button></div>');
+      '</ul>' + whyOthers({ cart: s.cart.filter(function (c) { return !c[1]; }), dose: s.dose ? { o: s.dose.o.filter(function (o) { return !o[1]; }) } : null }, [], -1) +
+      '<p class="hm-sl">من الشرائح: ' + slHtml(s.sl || p.sl) + '</p></section>' +
+      '<p class="hm-note">بتقدر تعالجه كمان مرة بجولة جديدة.</p><div class="hm-row c"><button type="button" class="hm-btn main" data-act="ward">↩ ' + esc(w.full) + '</button>' + lessonBtn(p.ch, s.sl || p.sl, s) + '</div>');
+  }
+  /* a patient who went home worse and is not back yet: the chart, what was given, and the lesson to read meanwhile */
+  function drawWait(p, rk) {
+    var s = rk === p.id ? p : p.fu, w = BY[p.ch], was = st.re[rk].was || [];
+    view = { v: 'pt', ch: p.ch };
+    cur = null;
+    paint(topBar(w.ic + ' ' + bi(s.who || p.who), esc(w.full) + ' · بيرجع', 'ward') + chartHtml(p, s) +
+      '<section class="hm-res no"><h3>⏳ بيرجعلك بعد ما تعالج مريض تاني</h3><ul><li>✗ المرة الماضية: ' + (was.length ? was.map(drugLabel).join(' + ') : 'تأخرت عليه') + '</li>' +
+      '<li>💡 ' + bi(s.ask) + '</li></ul></section>' +
+      '<div class="hm-row c">' + lessonBtn(p.ch, s.sl || p.sl, s, true) + '<button type="button" class="hm-btn" data-act="ward">↩ ' + esc(w.full) + '</button></div>');
+  }
+
+  /* ---------------- the lesson behind a patient (2026-12-08) ----------------
+     «📖 اقرأ الشرح» opens, on top of the game, the section of «العلاجيات الدوائية» the patient comes from (its slide
+     numbers, then the right drugs' names, pick the section), drawn by the challenge's own pdNotes with its «▶ شوف كيف بيصير»
+     scene. The files load on the first tap: /challenge/notes-blocks.js and /challenge/pharmacotherapy-data.js. */
+  var lessonP = null;
+  function loadJs(src) {
+    return new Promise(function (ok, no) { var el = document.createElement('script'); el.src = src; el.async = false; el.onload = ok; el.onerror = function () { no(new Error(src)); }; document.head.appendChild(el); });
+  }
+  function loadLessons() {
+    if (window.PD_RX_LESSONS && window.pdNotes) return Promise.resolve();
+    if (!lessonP) {
+      var nv = opts && opts.nbv ? '?v=' + opts.nbv : '', rv = opts && opts.rxv ? '?v=' + opts.rxv : '';
+      lessonP = Promise.all([window.pdNotes ? 0 : loadJs('/challenge/notes-blocks.js' + nv), window.PD_RX_LESSONS ? 0 : loadJs('/challenge/pharmacotherapy-data.js' + rv)])
+        .catch(function (e) { lessonP = null; throw e; });
+    }
+    return lessonP;
+  }
+  function pages(sl) {
+    var out = [];
+    (String(sl || '').match(/\d+(?:\s*[–-]\s*\d+)?/g) || []).forEach(function (m) {
+      var r = m.split(/\s*[–-]\s*/).map(Number), a = r[0], b = r[1] || r[0];
+      if (b < a) { var t = a; a = b; b = t; }
+      for (var i = a; i <= b && i - a < 60; i++) out.push(i);
+    });
+    return out;
+  }
+  function secFor(ch, sl, words) {
+    var L = window.PD_RX_LESSONS && window.PD_RX_LESSONS[ch];
+    if (!L) return null;
+    var want = pages(sl), best = null;
+    L.sec.forEach(function (sec, i) {
+      var have = pages(sec.sl), hit = want.filter(function (n) { return have.indexOf(n) >= 0; }).length, txt = 0;
+      if (words.length && window.pdNotes) { var T = window.pdNotes.text(sec).toLowerCase(); txt = words.filter(function (x) { return x.length > 2 && T.indexOf(x.toLowerCase()) >= 0; }).length; }
+      var score = hit * 10 + txt, span = have.length || 99;
+      if (score > 0 && (!best || score > best.score || (score === best.score && span < best.span))) best = { i: i, sec: sec, score: score, span: span };
+    });
+    return best;
+  }
+  function closeSheet() { var sh = root && root.querySelector('.hm-sheet'); if (!sh) return false; sh.remove(); return true; }
+  function openLesson(ch, sl, words) {
+    if (!root) return;
+    closeSheet();
+    var w = BY[ch] || { ic: '📖', full: '' };
+    var sh = document.createElement('div');
+    sh.className = 'hm-sheet'; sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-label', 'الشرح');
+    sh.innerHTML = '<div class="hm-sheet-in"><div class="hm-sheet-top"><b>📖 ' + esc(w.full) + '</b><button type="button" class="hm-mini" data-act="sheetclose" aria-label="سكّر الشرح">✕</button></div>' +
+      '<div class="hm-sheet-body"><p class="hm-note">⏳ جاري تحميل الشرح…</p></div></div>';
+    root.appendChild(sh);
+    var body = sh.querySelector('.hm-sheet-body');
+    loadLessons().then(function () {
+      if (!sh.isConnected) return;
+      var hit = secFor(ch, sl, words);
+      if (!hit) { body.innerHTML = '<p class="hm-note">ما لقيت القسم. من الشرائح: ' + slHtml(sl) + '</p>'; return; }
+      window.pdNotes.mountCss();
+      body.innerHTML = window.pdNotes.section(hit.sec, { n: hit.i + 1, open: true }) +
+        (opts && opts.go ? '<div class="hm-row c"><button type="button" class="hm-btn" data-act="lessonfull" data-ch="' + esc(ch) + '" data-n="' + (hit.i + 1) + '">📚 كل شرح ' + esc(w.full.replace(/^قسم /, '')) + ' بالتحدي</button></div>' : '');
+    }).catch(function () { if (sh.isConnected) body.innerHTML = '<p class="hm-note">ما قدرت أحمّل الشرح. تأكد من النت وجرّب كمان مرة.</p>'; });
+    beep('pick');
   }
 
   /* ---------------- drag and drop (pointer events; a tap works too) ---------------- */
@@ -974,7 +1122,7 @@
       (q.rx ? '<div class="hm-rx">📄 وصفة جاية معه: ' + en(q.rx) + '</div>' : '') +
       (q.need && q.need.length > 1 ? '<p class="hm-note" style="margin-top:8px">بدّه ' + count(q.need.length, 'دوا واحد', 'دواءين', 'أدوية') + ' مع بعض · جبت ' + s.got.length + '</p>' : '') +
       '<div class="hm-tbar" aria-hidden="true"><i id="hmErT" class="' + (pct > 50 ? '' : pct > 25 ? 'mid' : 'low') + '" style="width:' + pct + '%"></i></div><p class="hm-note" id="hmErS" aria-live="off" style="margin:4px 0 0">' + s.left + ' ث</p></section>' +
-      (f ? '<section class="hm-res ' + (f.ok ? 'ok' : 'no') + '" role="status"><h3>' + esc(f.title) + (f.ok ? '<span class="hm-plus">+' + f.gain + '</span>' : ' <span class="hm-plus" style="color:var(--bad)">−1 ❤️</span>') + '</h3><p style="margin:0">' + bi(f.why) + '</p>' + (f.ok ? '' : '<div class="hm-home">💡 الحل: ' + erSolution(q) + '</div>') +
+      (f ? '<section class="hm-res ' + (f.ok ? 'ok' : 'no') + '" role="status"><h3>' + esc(f.title) + (f.ok ? '<span class="hm-plus">+' + f.gain + '</span>' : ' <span class="hm-plus" style="color:var(--bad)">−1 ❤️</span>') + '</h3><p style="margin:0">' + bi(f.why) + '</p>' + (f.ok ? '' : '<div class="hm-home">💡 الحل: ' + erSolution(q) + '</div>') + (f.ok ? '' : '<div class="hm-row c" style="margin-top:8px">' + lessonBtn(q.ch, q.sl, null) + '</div>') +
         '<p class="hm-sl">من الشرائح: ' + slHtml(q.sl) + '</p><div class="hm-row"><button type="button" class="hm-btn main" data-act="ernext">' + (last ? 'شوف النتيجة' : 'المريض الجاي') + ' ←</button></div></section>'
         : '<p class="hm-note" style="text-align:start;margin:2px 0">💊 رف الصيدلية</p><div class="hm-shelf">' + s.shelf.map(function (d) {
           return '<button type="button" class="hm-opt' + (s.got.indexOf(d) >= 0 ? ' ok' : '') + '" data-rx="' + esc(d) + '">' + en(d) + '</button>';
@@ -990,7 +1138,7 @@
      worse, that one is crossed out and 10 points go; a second wrong one and the case is lost. Right: send the patient
      to the right ward (+5). The team plays through the worker's /hx/* rooms (workers/transfer/src/hxteam.js): the
      shared state is the JSON below, saved with a version number and read every 2.5 s. Teams need «حسابي». */
-  var DXQ = window.PD_HOSP_DX || [];
+  var DXQ = window.PD_HOSP_DX || [], DXTX = window.PD_HOSP_DX_TX || {};
   var DXW = { id: 'dx', ar: 'التشخيص', full: 'قسم التشخيص', ic: '🔎', c: '#e879f9', stars: 18 };
   BY.dx = DXW;
   var DX_STARS = [3, 7, 12];
@@ -1221,7 +1369,24 @@
       '<li>🔑 القرائن اللي بتفرق: ' + keys.join(' · ') + '</li>' +
       (ok ? '<li>' + (s.ward === c.ch ? '✓ ' : '✗ ') + 'القسم: ' + (s.ward === c.ch ? esc(w.full) : 'الصح ' + esc(w.full)) + (dx.team && s.wardBy ? ' (حوّله ' + esc(s.wardBy) + ')' : '') + '</li>' : '') +
       '</ul><p class="hm-sl">من الشرائح: ' + slHtml(c.sl) + '</p></section>' +
-      '<div class="hm-row c"><button type="button" class="hm-btn main" data-act="dxnew">🔎 حالة جديدة</button>' + (dx.team ? '<button type="button" class="hm-btn" data-act="dxleave">اطلع من الفريق</button>' : '') + '<button type="button" class="hm-btn" data-act="map">🏥 الخريطة</button></div>';
+      (ok && s.ward === c.ch && DXTX[c.id] ? '<div class="hm-home">🛏️ وصل على سرير بـ' + esc(w.full) + '. ' + (st.dxTx[c.id] === 1 ? 'عالجته قبل، وبتقدر تعيد.' : 'عالجه إنت (+10).') + '</div>' : '') +
+      '<div class="hm-row c">' + (ok && s.ward === c.ch && DXTX[c.id] ? '<button type="button" class="hm-btn main" data-act="dxtreat">🛏️ عالجه</button>' : '') +
+      '<button type="button" class="hm-btn' + (ok && s.ward === c.ch && DXTX[c.id] ? '' : ' main') + '" data-act="dxnew">🔎 حالة جديدة</button>' + lessonBtn(c.ch, c.sl, null) + (dx.team ? '<button type="button" class="hm-btn" data-act="dxleave">اطلع من الفريق</button>' : '') + '<button type="button" class="hm-btn" data-act="map">🏥 الخريطة</button></div>';
+  }
+  /* the diagnosed patient on a bed of the ward he was sent to (2026-12-08): the ward's own patient screen, alone on each phone */
+  function dxTreat() {
+    var c = dx && dxCase(dx.s), tx = c && DXTX[c.id];
+    if (!tx) return;
+    var w = BY[c.ch], v = dxVit(c, dx.s);
+    var p = { id: c.id, ch: c.ch, av: c.av, who: c.who, story: c.story, test: 'التشخيص: ' + c.o[c.c], vit: v, age: c.age,
+      ask: tx.ask, need: tx.need || 1, cart: tx.cart, dose: tx.dose, good: tx.good, sl: tx.sl, wait: tx.wait || 'بعد شوي' };
+    var vit = clone(v);
+    if (vit.hr == null) vit.hr = normOf('hr', c.age);
+    cur = { p: p, s: p, fu: false, chosen: [], code: false, left: CB_T, step: 'pick', age: c.age, vit: vit, cart: shuffle(tx.cart), retry: null, dxTx: true };
+    view = { v: 'pt', ch: c.ch, dx: 1 };
+    beep('pick');
+    drawPatient();
+    void w;
   }
   function dxAward(c, s) {
     // every member's own phone keeps its own score, once per case
@@ -1272,6 +1437,11 @@
     if (a === 'signin') { if (net() && net().signIn) net().signIn(); return; }
     if (a === 'ward') { cur = null; return drawWard(view.ch || lastRoom); }
     if (a === 'give') return give(false);
+    if (a === 'lesson') return openLesson(t.dataset.ch, t.dataset.sl, (t.dataset.w || '').split('|').filter(Boolean));
+    if (a === 'sheetclose') return closeSheet();
+    if (a === 'lessonfull') { if (opts && opts.go) opts.go('/pharmacotherapy?lesson=' + encodeURIComponent(t.dataset.ch) + '&sec=' + encodeURIComponent(t.dataset.n) + '&from=hosp'); return; }
+    if (a === 'dxtreat') return dxTreat();
+    if (a === 'dxback') { cur = null; clearTimers(); if (dx) { if (dx.team) startPoll(); return dxDraw(); } return dxHome(); }
     if (a === 'er') return erStart();
     if (a === 'ernext') return erNext();
     if (a === 'skip') {
@@ -1280,7 +1450,7 @@
     }
     if (a === 'newround') {
       var old = st.round[view.ch] || [];
-      wardPids(view.ch).forEach(function (p) { delete st.rnd[p.id]; delete st.rnd[p.id + '.fu']; delete st.fu[p.id]; });
+      wardPids(view.ch).forEach(function (p) { delete st.rnd[p.id]; delete st.rnd[p.id + '.fu']; delete st.fu[p.id]; delete st.re[p.id]; delete st.re[p.id + '.fu']; });
       st.round[view.ch] = pickRound(view.ch, old);
       save(); beep('pick'); return drawWard(view.ch);
     }
@@ -1288,6 +1458,8 @@
   /* one level up: patient → ward → map → close */
   function up() {
     if (!view) return false;
+    if (closeSheet()) return true;
+    if (view.v === 'pt' && view.dx) { if (cur && cur.step === 'lapse') return true; cur = null; clearTimers(); if (dx) dxDraw(); else dxHome(); return true; }
     if (view.v === 'pt') { if (cur && cur.step === 'lapse') return true; cur = null; clearTimers(); drawWard(view.ch); return true; }
     if (view.v === 'ward' || view.v === 'er' || view.v === 'dx') { stopEr(); stopPoll(); er = null; drawMap(); return true; }
     return false;
@@ -1316,7 +1488,10 @@
     window.addEventListener('keydown', onKeyFn);
     window.addEventListener('popstate', onPop);
     if (location.hash !== '#hosp') history.pushState(null, '', '#hosp');
-    drawMap();
+    var want = '';
+    try { want = new URLSearchParams(location.search).get('ward') || ''; } catch (e) { /* old browsers: the map */ }
+    if (want && BY[want] && want !== 'dx' && isOpenWard(want)) { lastRoom = want; drawWard(want); }
+    else { drawMap(); if (want && BY[want] && want !== 'dx') { toastQ.push('🔒 ' + BY[want].full + ' بيفتح لما يصير معك ' + BY[want].stars + ' ⭐ (معك ' + totalStars() + ')'); flushToasts(); } }
     root.focus({ preventScroll: true });
   }
   function close() {
