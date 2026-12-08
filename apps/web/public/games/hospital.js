@@ -376,9 +376,11 @@
     '.hm-mon-top .hm-mini{width:32px;min-width:32px;height:32px;border-color:#374151;background:#0b1512;color:#e5e7eb}',
     '.hm-rec{color:#ef4444;font-weight:700;font-size:11px;animation:hmBlink 1.4s infinite}.hm-mon-name{flex:1;opacity:.8}',
     '.hm-ecg{display:block;width:100%;height:92px;border-radius:10px;background-image:linear-gradient(rgba(34,197,94,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(34,197,94,.07) 1px,transparent 1px);background-size:16px 16px}',
-    '.hm-vit{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:6px;margin-top:8px}',
+    '.hm-vit{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));grid-auto-flow:row dense;gap:6px;margin-top:8px}',
     '.hm-v{padding:6px 8px;border-radius:12px;background:#0b1512;border:1px solid #1f2937;display:flex;flex-direction:column}',
     '.hm-v small{font-size:11px;color:#9ca3af}.hm-v b{font-size:22px;color:var(--c);font-variant-numeric:tabular-nums;line-height:1.15;text-align:end}.hm-v em{font-style:normal;font-size:10px;color:#6b7280;text-align:end}',
+    /* the blood pressure is two numbers (176/104): its tile takes two columns so it never spills out (2026-12-08) */
+    '.hm-v[data-k="bp"]{grid-column:span 2}.hm-v b{white-space:nowrap;overflow:hidden;text-overflow:clip}',
     '.hm-v.warn{border-color:#f59e0b}.hm-v.warn b{color:#fbbf24}',
     '.hm-v.crit{border-color:#ef4444;background:#1f0a0a;animation:hmBlink .9s infinite}.hm-v.crit b{color:#f87171}',
     /* chart */
