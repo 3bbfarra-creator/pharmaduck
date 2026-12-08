@@ -88,7 +88,11 @@ export async function submitScores(charLabel, force = false) {
   const rs = read('pd_rush', null), rx = read('pd_rush_x', null);
   const rush = rs && (rs.day > 1 || rs.w) ? { day: rs.day || 1, w: rs.w || 0, best: rs.best || 0, notes: rx && Array.isArray(rx.notes) ? rx.notes.length : 0,
     name: String((rs.look && (rs.look.name || rs.look.sign)) || '').slice(0, 40) } : undefined;
-  if ((!md || (!md.score && !md.stage)) && !ph.texts && !ph.clicks && !rush) return;   // never played: stay off the board
+  // «مستشفى البطة» (2026-12-08): for «لوحة الأدمن» only; public/games/hospital.js saves pd_hosp
+  const hs = read('pd_hosp', null);
+  const hosp = hs && (hs.n || hs.rep) ? { stars: hs.stars || 0, rep: hs.rep || 0, n: hs.n || 0, er: hs.erBest || 0,
+    dx: hs.dx && typeof hs.dx === 'object' ? Object.values(hs.dx).filter((v) => v === 1).length : 0 } : undefined;
+  if ((!md || (!md.score && !md.stage)) && !ph.texts && !ph.clicks && !rush && !hosp) return;   // never played: stay off the board
   const id = deviceId();
   if (!id) return;
   lastSent = now;
@@ -96,7 +100,7 @@ export async function submitScores(charLabel, force = false) {
   const body = {
     id, name: readRaw('pdx_name').trim(), gender: readRaw('pdx_gender'), token: token || undefined, hide: lbHidden(),
     md: md ? { score: md.score, stage: md.stage, char: charLabel ? charLabel(md.charId) : md.charId } : {},
-    ph, rush,
+    ph, rush, hosp,
   };
   try {
     await fetch(`${URL_BASE}/lb/submit`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: true });

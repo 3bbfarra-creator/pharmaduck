@@ -44,6 +44,10 @@ export async function ensureTw(env) {
       if (!cols.some((x) => x.name === c)) await env.DB.prepare(`ALTER TABLE lb_players ADD COLUMN ${c} INTEGER NOT NULL DEFAULT 0`).run();
     }
     if (!cols.some((x) => x.name === 'rush_name')) await env.DB.prepare("ALTER TABLE lb_players ADD COLUMN rush_name TEXT NOT NULL DEFAULT ''").run();
+    // (2026-12-08) «مستشفى البطة» progress, for «لوحة الأدمن» only: stars, reputation, patients seen, mystery cases solved, best ER shift
+    for (const c of ['hosp_stars', 'hosp_rep', 'hosp_n', 'hosp_dx', 'hosp_er', 'hosp_at']) {
+      if (!cols.some((x) => x.name === c)) await env.DB.prepare(`ALTER TABLE lb_players ADD COLUMN ${c} INTEGER NOT NULL DEFAULT 0`).run();
+    }
     twReady = true;
   } catch (e) { /* tried again next time */ }
 }
@@ -65,19 +69,32 @@ async function rowFor(env, body, now, id) {
   await env.DB.prepare('INSERT INTO lb_names (id, account, name, avatar) VALUES (?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET account = excluded.account, name = excluded.name, avatar = excluded.avatar')
     .bind(cid, a.id, a.display, a.avatar || '').run();
   if (cid !== id) {
-    const dev = await env.DB.prepare('SELECT md_score, md_stage, ph_texts, ph_clicks, ph_ach FROM lb_players WHERE id = ?').bind(id).first();
+    const dev = await env.DB.prepare('SELECT * FROM lb_players WHERE id = ?').bind(id).first();
     if (dev) {
       await env.DB.prepare(`UPDATE lb_players SET md_score = MAX(md_score, ?), md_stage = MAX(md_stage, ?), ph_texts = MAX(ph_texts, ?),
           ph_clicks = MAX(ph_clicks, ?), ph_ach = MAX(ph_ach, ?), rush_day = MAX(rush_day, ?), rush_w = MAX(rush_w, ?),
           rush_best = MAX(rush_best, ?), rush_notes = MAX(rush_notes, ?), md_at = MAX(md_at, ?), ph_at = MAX(ph_at, ?),
-          rush_at = MAX(rush_at, ?) WHERE id = ?`)
+          rush_at = MAX(rush_at, ?), hosp_stars = MAX(hosp_stars, ?), hosp_rep = MAX(hosp_rep, ?), hosp_n = MAX(hosp_n, ?),
+          hosp_dx = MAX(hosp_dx, ?), hosp_er = MAX(hosp_er, ?), hosp_at = MAX(hosp_at, ?) WHERE id = ?`)
         .bind(dev.md_score, dev.md_stage, dev.ph_texts, dev.ph_clicks, dev.ph_ach,
-          dev.rush_day || 0, dev.rush_w || 0, dev.rush_best || 0, dev.rush_notes || 0, dev.md_at || 0, dev.ph_at || 0, dev.rush_at || 0, cid).run();
+          dev.rush_day || 0, dev.rush_w || 0, dev.rush_best || 0, dev.rush_notes || 0, dev.md_at || 0, dev.ph_at || 0, dev.rush_at || 0,
+          dev.hosp_stars || 0, dev.hosp_rep || 0, dev.hosp_n || 0, dev.hosp_dx || 0, dev.hosp_er || 0, dev.hosp_at || 0, cid).run();
       await env.DB.prepare('DELETE FROM lb_players WHERE id = ?').bind(id).run();
     }
     await env.DB.prepare('DELETE FROM lb_names WHERE id = ?').bind(id).run();
   }
   return cid;
+}
+
+// «مستشفى البطة» (2026-12-08, owner): stars, reputation, patients seen, mystery cases solved, best ER shift (only ever go
+// up); hosp_at moves only when the patients seen went up, so a visit alone is never «لعب»
+async function saveHosp(env, id, h, now) {
+  if (!h || typeof h !== 'object') return;
+  const stars = int(h.stars, 100), rep = int(h.rep, 100000000), n = int(h.n, 1000000), dx = int(h.dx, 1000), er = int(h.er, 100000);
+  if (!n && !rep) return;
+  await env.DB.prepare(`UPDATE lb_players SET hosp_at = CASE WHEN ? > hosp_n THEN ? ELSE hosp_at END,
+    hosp_stars = MAX(hosp_stars, ?), hosp_rep = MAX(hosp_rep, ?), hosp_n = MAX(hosp_n, ?), hosp_dx = MAX(hosp_dx, ?), hosp_er = MAX(hosp_er, ?)
+    WHERE id = ?`).bind(n, now, stars, rep, n, dx, er, id).run();
 }
 
 // «الصيدلية مزحومة» (2026-12-06, owner): day reached, money, best day, mistakes notebook (only ever go up), and the
@@ -122,9 +139,11 @@ export async function lbSubmit(body, env, now) {
         .bind(v.md_score || v.md_stage ? now : 0, v.ph_texts || v.ph_clicks ? now : 0, id).run();
     }
     await saveRush(env, id, body.rush, now);
+    await saveHosp(env, id, body.hosp, now);
     return [200, { ok: true }];
   }
   await saveRush(env, id, body.rush, now);
+  await saveHosp(env, id, body.hosp, now);
   if (now - row.updated < 15000 && row.week === week) return [200, { ok: true, wait: true }];   // too soon
   // all-time values only go up (starting the texts over must not drop a student down the board)
   const keep = (k) => Math.max(row[k] || 0, v[k]);

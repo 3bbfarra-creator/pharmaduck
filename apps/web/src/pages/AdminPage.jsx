@@ -248,6 +248,7 @@ function Students() {
       <div className="adm-meta">💊 أن تكون صيدلياً: {fmt(p.texts)} نص · {fmt(p.ach)} إنجاز{p.phAt ? ` · لعب ${ago(p.phAt)}` : ''}</div>
       {p.rush && p.rush.name && <div className="adm-meta">🏪 «<bdi>{p.rush.name}</bdi>»</div>}
       {p.rush && <div className="adm-meta">{p.rush.name ? '' : '🏪 '}الصيدلية مزحومة: يوم {fmt(p.rush.day)} · {fmt(p.rush.w)} ₪ · أحسن يوم {fmt(p.rush.best)} ₪ · {fmt(p.rush.notes)} بالدفتر{p.rush.at ? ` · لعب ${ago(p.rush.at)}` : ''}</div>}
+      {p.hosp && <div className="adm-meta">🏥 مستشفى البطة: ⭐ {fmt(p.hosp.stars)}/33 · سمعة {fmt(p.hosp.rep)} · شاف {fmt(p.hosp.n)} مريض · حلّ {fmt(p.hosp.dx)} حالة غامضة{p.hosp.er ? ` · أحسن طوارئ ${fmt(p.hosp.er)}` : ''}{p.hosp.at ? ` · لعب ${ago(p.hosp.at)}` : ''}</div>}
       <div className="adm-meta">آخر مرة فتح الموقع {ago(p.updated)}</div>
     </div>
   );

@@ -85,16 +85,17 @@ export async function admin(path, body, env, now) {
     await ensureTw(env);
     const q = String(body.q || '').trim().slice(0, 40);
     // (2026-12-06, owner) every student's progress, «إخفاء تقدمي» or not: hidden only keeps them off the public board
-    const PCOLS = `l.id, COALESCE(n.name, l.name) AS name, l.md_score, l.md_stage, l.ph_texts, l.ph_ach, l.ph_rare, l.rush_day, l.rush_w, l.rush_best, l.rush_notes, l.rush_name, l.md_at, l.ph_at, l.rush_at, l.updated, l.hidden, l.banned,
+    const PCOLS = `l.id, COALESCE(n.name, l.name) AS name, l.md_score, l.md_stage, l.ph_texts, l.ph_ach, l.ph_rare, l.rush_day, l.rush_w, l.rush_best, l.rush_notes, l.rush_name, l.md_at, l.ph_at, l.rush_at, l.hosp_stars, l.hosp_rep, l.hosp_n, l.hosp_dx, l.hosp_er, l.hosp_at, l.updated, l.hidden, l.banned,
         n.account IS NOT NULL AS acct`;
     const player = (r) => ({ id: r.id, name: r.name, md: r.md_score, stage: r.md_stage, texts: r.ph_texts, ach: r.ph_ach, rare: r.ph_rare, rush: r.rush_day || r.rush_w ? { day: r.rush_day, w: r.rush_w, best: r.rush_best, notes: r.rush_notes, name: r.rush_name || '', at: r.rush_at } : null,
+      hosp: r.hosp_n || r.hosp_rep ? { stars: r.hosp_stars, rep: r.hosp_rep, n: r.hosp_n, dx: r.hosp_dx, er: r.hosp_er, at: r.hosp_at } : null,
       mdAt: r.md_at, phAt: r.ph_at, updated: r.updated, hidden: !!r.hidden, banned: !!r.banned, acct: !!r.acct });
     if (q.length < 1) {
       const offset = Math.max(0, Math.min(100000, Number(body.offset) || 0));
       const pl = await env.DB.prepare(`SELECT ${PCOLS} FROM lb_players l LEFT JOIN lb_names n ON n.id = l.id
-        WHERE l.md_score > 0 OR l.ph_texts > 0 OR l.ph_ach > 0 OR l.rush_w > 0 OR l.rush_day > 1
-        ORDER BY MAX(l.md_at, l.ph_at, l.rush_at) DESC, l.updated DESC, l.id LIMIT 30 OFFSET ?`).bind(offset).all();
-      const total = await count(env, 'SELECT COUNT(*) AS n FROM lb_players WHERE md_score > 0 OR ph_texts > 0 OR ph_ach > 0 OR rush_w > 0 OR rush_day > 1');
+        WHERE l.md_score > 0 OR l.ph_texts > 0 OR l.ph_ach > 0 OR l.rush_w > 0 OR l.rush_day > 1 OR l.hosp_n > 0
+        ORDER BY MAX(l.md_at, l.ph_at, l.rush_at, l.hosp_at) DESC, l.updated DESC, l.id LIMIT 30 OFFSET ?`).bind(offset).all();
+      const total = await count(env, 'SELECT COUNT(*) AS n FROM lb_players WHERE md_score > 0 OR ph_texts > 0 OR ph_ach > 0 OR rush_w > 0 OR rush_day > 1 OR hosp_n > 0');
       return [200, { accounts: [], players: (pl.results || []).map(player), total, offset }];
     }
     const like = `%${q.replace(/[%_\\]/g, (c) => '\\' + c)}%`;

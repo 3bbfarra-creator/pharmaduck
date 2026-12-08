@@ -1327,6 +1327,8 @@
     if (location.hash === '#hosp') history.replaceState(null, '', location.pathname + location.search);
     root.remove(); root = null; er = null; cur = null; view = null;
     document.body.style.overflow = '';
+    // leaving: «لوحة الأدمن» gets the new progress (src/lib/leaderboard.js reads pd_hosp)
+    try { window.dispatchEvent(new Event('pd:lb-send')); } catch (e) { /* old browsers */ }
   }
   window.pdMini = window.pdMini || {};
   window.pdMini.hospital = { open: open, close: close };
