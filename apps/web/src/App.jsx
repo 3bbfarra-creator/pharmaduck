@@ -1114,10 +1114,11 @@ const ChallengesPage = () => {
   const GROUPS = [
     // owner's grouping (2026-12-03): years 1–2 first, then years 3–4; tiles follow the order of each list
     ['y12', t('pd.hub.gY12'), ['org', 'bio', 'mic', 'res', 'anat', 'bot']],
-    ['y34', t('pd.hub.gY34'), ['pharma', 'ceu', 'med', 'pat', 'phys', 'gen', 'rx']],
+    ['y34', t('pd.hub.gY34'), ['pharma', 'ceu', 'med', 'pat', 'phys', 'gen']],
+    ['y5', t('pd.hub.gY5'), ['rx']],   // 2026-12-08 (owner): العلاجيات الدوائية in its own «السنة الخامسة» section
     ['more', t('pd.hub.gMore'), []]
   ];
-  // a challenge missing from every list lands in «more» (GROUPS[2]); GROUPS[3] doesn't exist and would crash the whole hub
+  // a challenge missing from every list lands in «more» (the last group)
   const groupOf = (k) => (GROUPS.find((g) => g[2].includes(k)) || GROUPS[GROUPS.length - 1])[0];
   const started = items.filter((it) => it.p && it.p.s);
   const pctOf = (it) => (it.p ? Math.round((it.p.s / Math.max(1, it.p.max)) * 100) : it.old ? it.old.pct || 0 : 0);

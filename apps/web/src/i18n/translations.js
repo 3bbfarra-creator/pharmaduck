@@ -222,7 +222,7 @@ export const translations = {
         p1: 'الكيمياء الحيوية (1)', p1sub: 'الأحماض الأمينية والبروتينات، الإنزيمات، الكربوهيدرات والدهون، فيتامين A وD، هرمونات الكظرية والجذور الحرة · 230 سؤال سابق ومن المراجع',
         p2: 'الكيمياء الحيوية (2)', p2sub: 'أيض الجلوكوز والجلايكوجين، HMP، الكوليسترول والدهون، الكبد والكلى والجلطة · 197 سؤال سابق ومن المراجع'
       },
-      hub: { gCont: 'كمّل من وين وقفت', gY12: 'السنة الأولى والثانية', gY34: 'السنة الثالثة والرابعة', gMore: 'مواد ثانية', notYet: 'ما بلّشت', close: 'سكّر', title: 'التحديات', sub: 'اختار التحدي اللي بدك تراجع فيه', pharmaSub: 'فارما 1 و2 و3 · زعماء ومراحل ووضع امتحان', play: 'ابدأ', exam: 'وضع الامتحان', cont: 'كمّل', map: 'خريطة الشابترات', mapPharma: 'خريطة الفصول', done: 'خلّصت[|ي] كل المراحل', progress: 'تقدمك' },
+      hub: { gCont: 'كمّل من وين وقفت', gY12: 'السنة الأولى والثانية', gY34: 'السنة الثالثة والرابعة', gY5: 'السنة الخامسة', gMore: 'مواد ثانية', notYet: 'ما بلّشت', close: 'سكّر', title: 'التحديات', sub: 'اختار التحدي اللي بدك تراجع فيه', pharmaSub: 'فارما 1 و2 و3 · زعماء ومراحل ووضع امتحان', play: 'ابدأ', exam: 'وضع الامتحان', cont: 'كمّل', map: 'خريطة الشابترات', mapPharma: 'خريطة الفصول', done: 'خلّصت[|ي] كل المراحل', progress: 'تقدمك' },
       journey: {
         title: 'خريطة الرحلة', subjects: 'مادة', subject1: 'مادة واحدة', subject2: 'مادتان', subjectsPl: 'مواد',
         files: 'ملف', file1: 'ملف واحد', file2: 'ملفان', filesPl: 'ملفات',
@@ -514,7 +514,7 @@ export const translations = {
         p1: 'Biochemistry I', p1sub: 'Amino acids and proteins, enzymes, carbohydrates and lipids, vitamins A and D, adrenal hormones and free radicals · 230 past and textbook questions',
         p2: 'Biochemistry II', p2sub: 'Glucose and glycogen, HMP shunt, cholesterol and lipids, liver, kidney and MI tests · 197 past and textbook questions'
       },
-      hub: { gCont: 'Pick up where you left off', gY12: 'Years 1 and 2', gY34: 'Years 3 and 4', gMore: 'Other subjects', notYet: 'Not started', close: 'Close', title: 'Challenges', sub: 'Pick a challenge to revise with', pharmaSub: 'Pharma 1, 2 and 3 · bosses, stages and exam mode', play: 'Start', exam: 'Exam mode', cont: 'Continue', map: 'Chapter map', mapPharma: 'Chapter map', done: 'All stages cleared', progress: 'Your progress' },
+      hub: { gCont: 'Pick up where you left off', gY12: 'Years 1 and 2', gY34: 'Years 3 and 4', gY5: 'Year 5', gMore: 'Other subjects', notYet: 'Not started', close: 'Close', title: 'Challenges', sub: 'Pick a challenge to revise with', pharmaSub: 'Pharma 1, 2 and 3 · bosses, stages and exam mode', play: 'Start', exam: 'Exam mode', cont: 'Continue', map: 'Chapter map', mapPharma: 'Chapter map', done: 'All stages cleared', progress: 'Your progress' },
       journey: {
         title: 'Journey map', subjects: 'subjects', subject1: '1 subject', subject2: '2 subjects', subjectsPl: 'subjects',
         files: 'files', file1: '1 file', file2: '2 files', filesPl: 'files',
