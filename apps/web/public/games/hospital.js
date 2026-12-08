@@ -1103,7 +1103,7 @@
         : '<div class="hm-row c"><button type="button" class="hm-btn" data-act="dxcreate">👥 افتح غرفة فريق</button></div>' +
           '<div class="hm-join"><input id="hmCode" inputmode="latin" autocomplete="off" maxlength="8" placeholder="كود الفريق" dir="ltr" aria-label="كود الفريق"><button type="button" class="hm-btn" data-act="dxjoin">انضم</button></div>';
     paint(topBar(DXW.ic + ' ' + DXW.full, starRow(dxStars()) + ' · حلّيت ' + solved + ' من ' + DXQ.length, 'map') +
-      '<section class="hm-card"><h3>🩺 حالة غامضة، زي House</h3><p class="hm-note" style="text-align:start">اطلبوا فحوصات، اشطبوا اللي ما بيركب، وصوّتوا على التشخيص. كل فحص بينقّص نقطتين.</p></section>' +
+      '<section class="hm-card"><h3>🩺 حالة غامضة</h3><p class="hm-note" style="text-align:start">اطلبوا فحوصات، اشطبوا اللي ما بيركب، وصوّتوا على التشخيص. كل فحص بينقّص نقطتين.</p></section>' +
       '<div class="hm-row c"><button type="button" class="hm-btn main" data-act="dxsolo">🧑‍⚕️ لحالي</button></div>' +
       '<section class="hm-card"><h3>👥 مع فريق (لحد 3)</h3>' + team + '</section>');
   }
