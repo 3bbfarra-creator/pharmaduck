@@ -951,6 +951,12 @@
       '<div class="hm-row c"><button type="button" class="hm-btn main" data-act="er">🚑 مناوبة جديدة</button><button type="button" class="hm-btn" data-act="map">🏥 الخريطة</button></div></div>');
     er = null;
   }
+  // what was right, said plainly when the player got it wrong (owner, 2026-12-08)
+  function erSolution(q) {
+    if (q.kind === 'ban') return '⛔ «ممنوع!»: ترفض وصفة ' + en(q.rx) + '.';
+    if (q.kind === 'refer') return '📋 «حوّل»: هاد مش علاج من الرف.';
+    return 'تصرف ' + names(q.need || [], ' + ') + ' من الرف. ' + bi(q.ok || '');   // and why it is the right one
+  }
   function erDraw() {
     var q = er.qs[er.i], s = er.st, f = s.fb, pct = s.left / ER_T * 100, w = BY[q.ch] || { ic: '•', full: '' };
     var hearts = [0, 1, 2].map(function (k) { return '<span class="' + (k < er.hearts ? '' : 'lost') + '">❤️</span>'; }).join('');
@@ -968,7 +974,7 @@
       (q.rx ? '<div class="hm-rx">📄 وصفة جاية معه: ' + en(q.rx) + '</div>' : '') +
       (q.need && q.need.length > 1 ? '<p class="hm-note" style="margin-top:8px">بدّه ' + count(q.need.length, 'دوا واحد', 'دواءين', 'أدوية') + ' مع بعض · جبت ' + s.got.length + '</p>' : '') +
       '<div class="hm-tbar" aria-hidden="true"><i id="hmErT" class="' + (pct > 50 ? '' : pct > 25 ? 'mid' : 'low') + '" style="width:' + pct + '%"></i></div><p class="hm-note" id="hmErS" aria-live="off" style="margin:4px 0 0">' + s.left + ' ث</p></section>' +
-      (f ? '<section class="hm-res ' + (f.ok ? 'ok' : 'no') + '" role="status"><h3>' + esc(f.title) + (f.ok ? '<span class="hm-plus">+' + f.gain + '</span>' : ' <span class="hm-plus" style="color:var(--bad)">−1 ❤️</span>') + '</h3><p style="margin:0">' + bi(f.why) + '</p>' +
+      (f ? '<section class="hm-res ' + (f.ok ? 'ok' : 'no') + '" role="status"><h3>' + esc(f.title) + (f.ok ? '<span class="hm-plus">+' + f.gain + '</span>' : ' <span class="hm-plus" style="color:var(--bad)">−1 ❤️</span>') + '</h3><p style="margin:0">' + bi(f.why) + '</p>' + (f.ok ? '' : '<div class="hm-home">💡 الحل: ' + erSolution(q) + '</div>') +
         '<p class="hm-sl">من الشرائح: ' + slHtml(q.sl) + '</p><div class="hm-row"><button type="button" class="hm-btn main" data-act="ernext">' + (last ? 'شوف النتيجة' : 'المريض الجاي') + ' ←</button></div></section>'
         : '<p class="hm-note" style="text-align:start;margin:2px 0">💊 رف الصيدلية</p><div class="hm-shelf">' + s.shelf.map(function (d) {
           return '<button type="button" class="hm-opt' + (s.got.indexOf(d) >= 0 ? ' ok' : '') + '" data-rx="' + esc(d) + '">' + en(d) + '</button>';
