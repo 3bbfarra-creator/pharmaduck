@@ -949,7 +949,7 @@ const GAMES = [
   { k: 'rush', icon: '🏪', to: '/busy-pharmacy', title: 'الصيدلية مزحومة', titleEn: 'Busy pharmacy', sub: 'اصرف الوصفات الصح وارفض الغلط · يوم شغل 5 دقايق ومتجر', subEn: 'Fill the right prescriptions, refuse the wrong ones · 5-minute day and a shop',
     c: '#7dd3fc', bd: 'rgba(125,211,252,.3)', bg: 'linear-gradient(160deg, rgba(56,189,248,.14), rgba(8,14,11,.6))', btn: 'linear-gradient(135deg, #38bdf8, #a3e635)' },
   /* «مستشفى البطة» (2026-12-08): on the test site with العلاجيات الدوائية until the owner says «انشر» (SHOW_RX) */
-  ...(SHOW_RX ? [{ k: 'hosp', icon: '🩺', to: '/duck-hospital', added: '2026-12-08', title: 'مستشفى البطة', titleEn: 'Duck Hospital', sub: 'أقسام العلاجيات والطوارئ، وتشخيص زي House مع فريق', subEn: 'The pharmacotherapy wards, the ER, and House-style diagnosis with a team' }] : []),
+  ...(SHOW_RX ? [{ k: 'hosp', icon: '🩺', to: '/duck-hospital', added: '2026-12-08', title: 'مستشفى البطة', titleEn: 'Duck Hospital', sub: 'أقسام العلاجيات والطوارئ، وتشخيص مع فريق', subEn: 'The pharmacotherapy wards, the ER, and diagnosis with a team' }] : []),
 ];
 const GamesPage = () => {
   const { t, language } = useLanguage();
