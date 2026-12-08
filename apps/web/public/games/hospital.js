@@ -1,7 +1,7 @@
 /* «مستشفى البطة» — PharmaDuck hospital game (2026-12-08), on /duck-hospital
    Data: /games/hospital-data.js (window.PD_HOSP: the nine wards of «العلاجيات الدوائية» and their patients) and
    /games/hospital-er-data.js (window.PD_HOSP_ER, PD_HOSP_SHELF: «الطوارئ مزحومة», moved here from the challenge).
-   - The map: a hospital building, one room per ward and the ER on the ground floor. The duck walks to the room you pick.
+   - The map: a hospital building, the entrance and the ER at the top, then one room per ward in the order they open. The duck walks to the room you pick.
      Wards open with stars (ward.stars = stars needed); the ER and the chest ward are open from the start.
    - A ward: beds. A patient: a live monitor (ECG, numbers that blink when abnormal), the chart, and a drug cart. Drag the
      drugs onto the patient (or tap them), give them, sometimes set the dose, then time passes and the monitor shows what
@@ -325,7 +325,6 @@
     '.hm-sign .cross{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:6px;background:#fff;color:#dc2626;font-weight:900;font-size:16px}',
     '.hm-floor{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;position:relative}',
     '.hm-floor.one .hm-room{grid-column:1/-1}',
-    '.hm-floor .fl{position:absolute;inset-inline-start:-6px;top:-7px;font-size:10px;color:var(--muted);z-index:1}',
     '.hm-room{position:relative;min-height:92px;padding:10px 10px 8px;border-radius:16px;border:1px solid var(--line);border-top:4px solid var(--c);background:var(--glass);text-align:start;display:flex;flex-direction:column;gap:3px;transition:transform .2s,border-color .2s}',
     '.hm-room:hover{transform:translateY(-2px)}.hm-room:active{transform:scale(.98)}',
     '.hm-room .ic{font-size:22px;line-height:1}.hm-room b{font-size:14px}',
@@ -340,7 +339,7 @@
     '.hm-amb{position:absolute;bottom:6px;font-size:22px;inset-inline-end:-40px;animation:hmAmb 7s linear infinite}',
     '@keyframes hmAmb{0%{inset-inline-end:-40px}45%{inset-inline-end:60%}55%{inset-inline-end:60%}100%{inset-inline-end:110%}}',
     '.hm-stars i{font-style:normal;color:rgba(148,163,184,.45);font-size:13px}.hm-stars i.on{color:#facc15;text-shadow:0 0 8px rgba(250,204,21,.5)}',
-    '.hm-door{display:block;margin:4px auto 0;width:84px;height:12px;border-radius:8px 8px 0 0;background:rgba(45,212,191,.35)}',
+    '.hm-door{display:block;margin:-4px auto 16px;width:84px;height:10px;border-radius:0 0 8px 8px;background:rgba(45,212,191,.35)}',
     '.hm-duck{position:absolute;left:0;top:0;font-size:30px;z-index:4;pointer-events:none;transition:transform .75s cubic-bezier(.4,0,.2,1);will-change:transform}',
     '.hm-duck span{display:inline-block}.hm-duck.walk span{animation:hmWad .22s ease-in-out infinite alternate}',
     '@keyframes hmWad{from{transform:rotate(-12deg) translateY(0)}to{transform:rotate(12deg) translateY(-3px)}}',
@@ -477,7 +476,8 @@
   }
 
   /* ---------------- map ---------------- */
-  var FLOORS = [['arf'], ['pud', 'gerd'], ['htn', 'chd'], ['uti', 'asthma'], ['rti', 'cns']];
+  // from the top (owner, 2026-12-08): the entrance and the ER first, then the wards in the order they open, the kidney ward last
+  var FLOORS = [['rti', 'cns'], ['uti', 'asthma'], ['htn', 'chd'], ['pud', 'gerd'], ['arf']];
   function wardPids(ch) { return PTS.filter(function (p) { return p.ch === ch; }); }
   function fuDue(p) { return p.fu && st.rnd[p.id] === 'ok' && st.rnd[p.id + '.fu'] == null && st.fu[p.id] != null && st.n >= st.fu[p.id]; }
   function waiting(ch) {
@@ -513,8 +513,8 @@
       var done = m.p >= m.n;
       return '<div class="hm-m' + (done ? ' ok' : '') + '"><span class="ck" aria-hidden="true">' + (done ? '✓' : '') + '</span><span>' + bi(m.t) + '</span><span class="pr">' + Math.min(m.p, m.n) + '/' + m.n + '</span></div>';
     }).join('') + '</div>';
-    var floors = FLOORS.map(function (row, i) {
-      return '<div class="hm-floor' + (row.length === 1 ? ' one' : '') + '"><span class="fl" aria-hidden="true">' + (FLOORS.length - i) + '</span>' + row.map(roomHtml).join('') + '</div>';
+    var floors = FLOORS.map(function (row) {
+      return '<div class="hm-floor' + (row.length === 1 ? ' one' : '') + '">' + row.map(roomHtml).join('') + '</div>';
     }).join('');
     var erDay = day.busy === 'er' ? '<span class="hm-b hot">🔥 ×2</span>' : '';
     var er = '<div class="hm-floor"><button type="button" class="hm-room hm-er" data-room="er" style="--c:#ef4444">' +
@@ -524,8 +524,9 @@
     paint(topBar('🏥 مستشفى البطة', 'الأقسام بتنفتح بالنجوم · عالج وتابع مرضاك', 'exit') +
       '<div class="hm-hud"><div><b>⭐ ' + ts + '<small>/' + MAX_STARS + '</small></b><small>نجوم</small></div><div><b>🏅 ' + st.rep + '</b><small>سمعة المستشفى</small></div><div><b>🔥 ' + (st.lastFull === day.d || st.lastFull === yesterday() ? st.streak : 0) + '</b><small>سلسلة المناوبات</small></div></div>' +
       '<section class="hm-card" aria-label="مناوبة اليوم"><h3>📋 مناوبة اليوم' + (day.full ? ' · كاملة ✅' : '') + '</h3>' + ev + ms + '</section>' +
-      '<div class="hm-bld" id="hmBld"><div class="hm-sign"><span class="cross" aria-hidden="true">+</span>مستشفى البطة</div>' + floors + er +
-      '<span class="hm-door" aria-hidden="true"></span><span class="hm-duck" id="hmDuck" aria-hidden="true"><span>🦆</span></span></div>');
+      '<div class="hm-bld" id="hmBld"><div class="hm-sign"><span class="cross" aria-hidden="true">+</span>مستشفى البطة</div>' +
+      '<span class="hm-door" id="hmDoor" aria-hidden="true"></span>' + er + floors +
+      '<span class="hm-duck" id="hmDuck" aria-hidden="true"><span>🦆</span></span></div>');
     placeDuck(lastRoom, true);
   }
   var lastRoom = null;
@@ -535,7 +536,7 @@
     var br = bld.getBoundingClientRect(), x, y;
     var room = ch && bld.querySelector('[data-room="' + ch + '"]');
     if (room) { var r = room.getBoundingClientRect(); x = r.left - br.left + r.width / 2 - 15; y = r.top - br.top + r.height - 34; }
-    else { x = br.width / 2 - 15; y = br.height - 40; }
+    else { var dr = bld.querySelector('#hmDoor').getBoundingClientRect(); x = dr.right - br.left + 8; y = dr.top - br.top - 18; }   // waits by the entrance
     if (instant) { duck.style.transition = 'none'; duck.style.transform = 'translate(' + x + 'px,' + y + 'px)'; void duck.offsetWidth; duck.style.transition = ''; return; }
     duck.classList.add('walk');
     duck.style.transform = 'translate(' + x + 'px,' + y + 'px)';
