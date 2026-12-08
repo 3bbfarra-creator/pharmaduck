@@ -913,7 +913,8 @@ const MiniGamePage = ({ id }) => {
       if (!alive || !g) return;
       setOpened(true);
       // «مستشفى البطة» plays its diagnosis ward with a team: it gets «حسابي» (lib/account.js gameNet) and a way to sign in
-      g.open({ onClose: () => navigate('/games'), net: id === 'hospital' && accountsAvailable ? { ...gameNet, signIn: () => navigate('/account') } : null });
+      // test: on the test site the game shows a «🧪 افتح كل الأقسام» switch so the owner can try every ward without the stars
+      g.open({ onClose: () => navigate('/games'), net: id === 'hospital' && accountsAvailable ? { ...gameNet, signIn: () => navigate('/account') } : null, test: !!import.meta.env.VITE_TEST_SITE });
       window.pdPause = true; document.body.classList.add('pdm-lock');
     }).catch((e) => { if (alive) setFailed((e && e.message) || 'خطأ'); });
     return () => {

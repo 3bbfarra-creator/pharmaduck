@@ -72,7 +72,8 @@
   function erStars() { var b = st.erBest || 0; return b >= ER_STARS[2] ? 3 : b >= ER_STARS[1] ? 2 : b >= ER_STARS[0] ? 1 : 0; }
   function totalStars() { return WARDS.reduce(function (a, w) { return a + wardStars(w.id); }, 0) + erStars() + dxStars(); }
   var MAX_STARS = (WARDS.length + 2) * 3;   // the nine wards, the ER and the diagnosis ward
-  function isOpenWard(ch) { return ch === 'er' || (BY[ch] && totalStars() >= BY[ch].stars); }
+  // on the test site the owner can open every ward to try them (st.testOpen, the «🧪» switch on the map)
+  function isOpenWard(ch) { return ch === 'er' || (opts && opts.test && st.testOpen) || (BY[ch] && totalStars() >= BY[ch].stars); }
   function starRow(n) { var s = ''; for (var i = 0; i < 3; i++) s += '<i class="' + (i < n ? 'on' : '') + '">★</i>'; return '<span class="hm-stars" aria-label="' + n + ' من 3 نجوم">' + s + '</span>'; }
 
   /* ---------------- the daily shift ---------------- */
@@ -564,6 +565,7 @@
       '<section class="hm-card" aria-label="مناوبة اليوم"><h3>📋 مناوبة اليوم' + (day.full ? ' · كاملة ✅' : '') + '</h3>' + ev + ms + '</section>' +
       '<div class="hm-bld" id="hmBld"><div class="hm-sign"><span class="cross" aria-hidden="true">+</span>مستشفى البطة</div>' +
       '<span class="hm-door" id="hmDoor" aria-hidden="true"></span>' + er + floors + dxRoom() +
+      (opts && opts.test ? '<div class="hm-row c" style="margin-top:10px"><button type="button" class="hm-btn sm" data-act="testopen">🧪 ' + (st.testOpen ? 'رجّع القفل بالنجوم' : 'افتح كل الأقسام (للتجريب بس)') + '</button></div>' : '') +
       '<span class="hm-duck" id="hmDuck" aria-hidden="true"><span>🦆</span></span></div>');
     placeDuck(lastRoom, true);
   }
@@ -1258,6 +1260,7 @@
     if (a === 'dxjoin') return dxJoin();
     if (a === 'dxleave') return dxLeave();
     if (a === 'dxnew') { var n0 = dx && dx.s ? dx.s.n || 0 : 0; return act(function (s) { return (s.n || 0) !== n0 ? null : freshCase(s); }); }
+    if (a === 'testopen') { st.testOpen = st.testOpen ? 0 : 1; save(); return drawMap(); }
     if (a === 'signin') { if (net() && net().signIn) net().signIn(); return; }
     if (a === 'ward') { cur = null; return drawWard(view.ch || lastRoom); }
     if (a === 'give') return give(false);
