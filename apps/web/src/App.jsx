@@ -1516,6 +1516,24 @@ function App() {
   useFluentEmoji();
   // leaderboard: this device sends its game progress (src/lib/leaderboard.js)
   useEffect(() => { startLeaderboardSync(); }, []);
+  /* Toasts leave on time (2026-12-08, owner: «تمام، الإشعارات شغّالة» stayed too long). Sonner pauses a toast while a
+     finger/mouse is on it (a phone tap leaves it "hovered" until the next tap elsewhere) and while the app is in the
+     background. This checks the clock each second and dismisses any toast that has been up 1.5 s past its time. */
+  useEffect(() => {
+    const born = new Map();
+    const id = setInterval(() => {
+      const now = Date.now(), live = toast.getToasts ? toast.getToasts() : [];
+      const ids = new Set();
+      live.forEach((x) => {
+        ids.add(x.id);
+        if (!born.has(x.id)) born.set(x.id, now);
+        const d = x.duration ?? 4000;
+        if (d !== Infinity && x.type !== 'loading' && now - born.get(x.id) > d + 1500) toast.dismiss(x.id);
+      });
+      born.forEach((_, k) => { if (!ids.has(k)) born.delete(k); });
+    }, 1000);
+    return () => clearInterval(id);
+  }, []);
   // (2026-11-26) the Horizons edit-mode check that ran every 0.5 s is gone: the site left Horizons
 
   return (
