@@ -129,6 +129,8 @@
 			@keyframes pdbBeak{0%,100%{transform:rotate(0)}25%,75%{transform:rotate(-18deg)}50%{transform:rotate(0)}}
 			@keyframes pdbNote{0%{opacity:0;transform:translate(0,0)}25%{opacity:1}100%{opacity:0;transform:translate(3px,-7px)}}
 			/* light theme (2026-12-07): same opening on the site's light background, when the site is light (html.pd-light) or ?boot=light */
+			/* held still until the script says go (2026-12-08): the drawing waits for the phone to be free, so it starts from the first stroke */
+			#pd-boot:not(.go) *{animation-play-state:paused!important}
 			#pd-boot.lt{background:#F3FAF6}
 			#pd-boot.lt .p{stroke:#047857}
 			#pd-boot.lt .note{fill:#047857}
@@ -137,7 +139,7 @@
 	</head>
 	<body>
 		<!-- the opening (2026-12-07): only when the installed app starts (display-mode standalone / iPhone home screen), once per
-		     launch (sessionStorage pd_boot); ?boot=1 shows it in a normal tab. A tap skips it. It leaves after the bird has undrawn
+		     launch (sessionStorage pd_boot); ?boot=1 shows it in a normal tab. A tap skips it. The bird waits for the site to be up and the phone free, then draws; it leaves after it has undrawn
 		     (3.4 s, 0.6 s with reduced motion) and only once the site is on the screen (#root has content).
 		     Colours follow the site's theme (html.pd-light → light); ?boot=light / ?boot=dark preview one theme without changing it. -->
 		<div id="pd-boot" hidden aria-hidden="true"><svg viewBox="0 0 24 24"><g class="bird"><path class="p body" pathLength="1" d="M3.4 18H12a8 8 0 0 0 8-8V7a4 4 0 0 0-7.28-2.3L2 20"/><path class="p wing" pathLength="1" d="M7 18a6 6 0 0 0 3.84-10.61"/><path class="p l1" pathLength="1" d="M10 18v3"/><path class="p l2" pathLength="1" d="M14 17.75V21"/><path class="p beak" pathLength="1" d="m20 7 2 .5-2 .5"/><path class="p eye" d="M16 7h.01"/></g><g class="note"><circle cx="23" cy="4.2" r=".8"/><rect x="23.5" y="1.6" width=".35" height="2.7"/></g></svg></div>
@@ -154,17 +156,44 @@
 				if (lt) b.classList.add('lt');
 				b.hidden = false;
 				var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-				// the clock starts when the drawing really starts (the first paint can wait for the fonts' stylesheet)
+				// The bird stays paused (no .go) while the phone is busy starting the site: if it drew then, its first strokes
+				// were skipped (2026-12-08). It starts once the site is on the screen and frames come smoothly (8 in a row
+				// under 34 ms apart), or after 2.5 s whatever happens. The clock starts with it.
 				var t0 = Date.now(), need = still ? 600 : 3400, gone = false, started = false;
-				var go = function () { if (started) return; started = true; t0 = Date.now(); setTimeout(tick, need); };
-				b.querySelector('.body').addEventListener('animationstart', go);
-				requestAnimationFrame(function () { requestAnimationFrame(function () { if (still) go(); }); });
 				var ready = function () { var r = document.getElementById('root'); return r && r.children.length > 0; };
+				// The bird's own clock: each frame moves it on by at most 34 ms, so when the phone stalls the drawing waits
+				// instead of jumping ahead, and no stroke is ever skipped. Without getAnimations (old browser) CSS runs it as is.
+				var v = -1, anims = null;
+				var drive = function (now, prev) {
+					if (gone) return;
+					v += Math.min(now - prev, 34);
+					for (var i = 0; i < anims.length; i++) anims[i].currentTime = v;
+					if (v < need + 200) requestAnimationFrame(function (n) { drive(n, now); });
+				};
+				var go = function () {
+					if (started) return; started = true; t0 = Date.now();
+					if (!still && b.getAnimations) {
+						try {
+							anims = b.getAnimations({ subtree: true });
+							for (var i = 0; i < anims.length; i++) { anims[i].pause(); anims[i].currentTime = 0; }
+							v = 0; requestAnimationFrame(function (n) { requestAnimationFrame(function (m) { drive(m, n); }); });
+						} catch (e) { anims = null; v = -1; }
+					}
+					if (v < 0) b.classList.add('go');
+					setTimeout(tick, need);
+				};
+				var t1 = Date.now(), last = 0, smooth = 0;
+				var watch = function (now) {
+					if (started) return;
+					smooth = last && now - last < 34 ? smooth + 1 : 0; last = now;
+					if ((ready() && smooth >= 8) || Date.now() - t1 > 2500) go(); else requestAnimationFrame(watch);
+				};
+				if (still) go(); else requestAnimationFrame(watch);
 				var leave = function () { if (gone) return; gone = true; b.classList.add('out'); setTimeout(function () { b.remove(); }, 400); };
-				var tick = function () { if (gone) return; if (Date.now() - t0 >= need && ready()) leave(); else setTimeout(tick, 100); };
+				var tick = function () { if (gone) return; if ((v < 0 ? Date.now() - t0 : v) >= need && ready()) leave(); else setTimeout(tick, 100); };
 				b.addEventListener('click', function () { need = 0; started = true; tick(); });
-				setTimeout(go, 2500);   // no animation event (an old browser): start the clock anyway
-				setTimeout(leave, 9000);
+				setTimeout(go, 3000);   // no frames at all (a hidden tab): start anyway
+				setTimeout(leave, 10000);
 			})();
 		</script>
 		<div id="root"></div>
