@@ -623,7 +623,7 @@ const GenPage = () => {
    (pharmacotherapy-lab.js وبياناتها pharmacotherapy-games.js: المناوبة، ممنوع!، السلالم، مُركّب المقالي، …)،
    و«الأسئلة» (فاينل أكتوبر 2026 pharmacotherapy-past.js، وبنك pharmacotherapy-qbank.js بأسلوب Lippincott وDiPiro).
    ?tab=learn|lab|past ، ?play=ch (أسئلة القسم) ، ?lesson=ch. على الموقع التجريبي وبالتطوير بس لحد ما صاحب الموقع يقول «انشر» (SHOW_RX). */
-const RX_V = '20261208b';   // b: «الطوارئ مزحومة» moved to the «مستشفى البطة» game (/duck-hospital)
+const RX_V = '20261208c';   // b: «الطوارئ مزحومة» moved to the «مستشفى البطة» game (/duck-hospital); c: its card in the lab removed
 const RX_FILES = ['pharmacotherapy-data', 'pharmacotherapy-qbank', 'pharmacotherapy-past', 'pharmacotherapy-games', 'pharmacotherapy-lab', 'pharmacotherapy'];
 let rxLoading = null;
 const loadRx = () => {
@@ -644,12 +644,11 @@ const RxPage = () => {
   useEffect(() => {
     let alive = true;
     window.pdRxOnClose = () => { if (alive) navigate('/challenges'); };
-    window.pdRxGo = (to) => { if (alive) navigate(to); };   // the lab's card to the «مستشفى البطة» game
     const q = new URLSearchParams(location.search);
     const play = (q.get('play') || '').split('.');
     afterIntro(loadRx()).then((m) => { if (alive && m) m.open({ tab: q.get('tab') || '', play: play.length === 2 ? play : undefined, lesson: q.get('lesson') || '' }); })
       .catch(() => { if (alive) setFailed(true); });
-    return () => { alive = false; window.pdRxOnClose = null; window.pdRxGo = null; if (window.pdRx) window.pdRx.close(); };
+    return () => { alive = false; window.pdRxOnClose = null; if (window.pdRx) window.pdRx.close(); };
   }, [location.search]);
   return (
     <>
@@ -732,8 +731,10 @@ const SHOW_PHYS = true;
 const SHOW_BIO = true;
 /* 2026-12-06: علم الوراثة الجزيئي منشور على pharmaduck.com (طلب صاحب الموقع). */
 const SHOW_GEN = true;
-/* 2026-12-08: العلاجيات الدوائية «مستشفى البطة» ولعبة المستشفى منشورين على pharmaduck.com (طلب صاحب الموقع). */
-const SHOW_RX = true;   // العلاجيات الدوائية ولعبة «مستشفى البطة»: نشر 2026-12-08 (طلب صاحب الموقع)
+/* 2026-12-08: العلاجيات الدوائية منشورة على pharmaduck.com (طلب صاحب الموقع). */
+const SHOW_RX = true;   // العلاجيات الدوائية: نشر 2026-12-08 (طلب صاحب الموقع)
+/* 2026-12-08: لعبة «مستشفى البطة» (/duck-hospital) — test site and dev only until the owner says «انشر» (he published the challenge, not the game); then make it true. */
+const SHOW_HOSP = !!(import.meta.env.VITE_TEST_SITE || import.meta.env.DEV);
 /* 2026-12-07: العضوية (3): التسمية — test site and dev only until the owner says «انشر»; then make it true. */
 const SHOW_ORG3 = true;   // تسمية IUPAC: نشر 2026-12-07
 if (typeof window !== 'undefined') { window.pdChemNoMed = !SHOW_MED; window.pdChemNoOrg3 = !SHOW_ORG3; }
@@ -948,8 +949,8 @@ const GAMES = [
     c: '#fdba74', bd: 'rgba(253,186,116,.3)', bg: 'linear-gradient(160deg, rgba(251,146,60,.14), rgba(8,14,11,.6))', btn: 'linear-gradient(135deg, #fb923c, #facc15)' },
   { k: 'rush', icon: '🏪', to: '/busy-pharmacy', title: 'الصيدلية مزحومة', titleEn: 'Busy pharmacy', sub: 'اصرف الوصفات الصح وارفض الغلط · يوم شغل 5 دقايق ومتجر', subEn: 'Fill the right prescriptions, refuse the wrong ones · 5-minute day and a shop',
     c: '#7dd3fc', bd: 'rgba(125,211,252,.3)', bg: 'linear-gradient(160deg, rgba(56,189,248,.14), rgba(8,14,11,.6))', btn: 'linear-gradient(135deg, #38bdf8, #a3e635)' },
-  /* «مستشفى البطة» (2026-12-08): on the test site with العلاجيات الدوائية until the owner says «انشر» (SHOW_RX) */
-  ...(SHOW_RX ? [{ k: 'hosp', icon: '🩺', to: '/duck-hospital', added: '2026-12-08', title: 'مستشفى البطة', titleEn: 'Duck Hospital', sub: 'أقسام العلاجيات والطوارئ، وتشخيص مع فريق', subEn: 'The pharmacotherapy wards, the ER, and diagnosis with a team' }] : []),
+  /* «مستشفى البطة» (2026-12-08): on the test site until the owner says «انشر» (SHOW_HOSP) */
+  ...(SHOW_HOSP ? [{ k: 'hosp', icon: '🩺', to: '/duck-hospital', added: '2026-12-08', title: 'مستشفى البطة', titleEn: 'Duck Hospital', sub: 'أقسام العلاجيات والطوارئ، وتشخيص مع فريق', subEn: 'The pharmacotherapy wards, the ER, and diagnosis with a team' }] : []),
 ];
 const GamesPage = () => {
   const { t, language } = useLanguage();
@@ -1673,7 +1674,7 @@ function App() {
               <Route path="/drug-of-the-day" element={<MiniGamePage id="dod" />} />
               <Route path="/interaction-or-safe" element={<MiniGamePage id="ddi" />} />
               <Route path="/busy-pharmacy" element={<MiniGamePage id="rush" />} />
-              <Route path="/duck-hospital" element={SHOW_RX ? <MiniGamePage id="hospital" /> : <Navigate to="/games" replace />} />
+              <Route path="/duck-hospital" element={SHOW_HOSP ? <MiniGamePage id="hospital" /> : <Navigate to="/games" replace />} />
               <Route path="/:share" element={<ShareLink />} />
               
               <Route path="/mega-duck/*" element={

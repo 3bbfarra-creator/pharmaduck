@@ -7,8 +7,7 @@
    والباقي من المحرّك: chain (رتّب السلّم والخطوات)، clinic (شو التشخيص؟)، lab (اقرأ التحليل)، twin (توأم)، arrow (↑ = ↓)، why (ليش؟).
    pharmacotherapy.js بيناديه: LAB.mount(el, { esc, lt, sound })، وLAB.back() مع Escape.
    التقدّم: pdrxl_best (أفضل نتيجة لكل لعبة)، pdrxl_wrong (الجولات الغلط).
-   2026-12-08: «الطوارئ مزحومة» انتقلت من هون للعبة «مستشفى البطة» بقسم الألعاب (/duck-hospital، public/games/hospital.js)،
-   وبالمستشفى هون بطاقة بتودّي عليها. */
+   2026-12-08: «الطوارئ مزحومة» انتقلت من هون للعبة «مستشفى البطة» (/duck-hospital، public/games/hospital.js). */
 (() => {
   const CH = window.PD_RXG_CH || [];
   const D = {
@@ -205,11 +204,6 @@ html.pd-light .pdpl-end{background:#fff}
             <span><b>${esc(t)}</b><small>${esc(d)}</small></span>
             <span class="sc">${b[g] != null ? `🏅 ${b[g]}%` : `${D[g].length} ${g === 'twin' ? 'مقارنة' : g === 'clinic' || g === 'shift' ? 'حالة' : g === 'ban' ? 'بطاقة' : g === 'essay' ? 'سؤال' : 'جولة'}`}</span>
           </button>`).join('')}
-        <button type="button" data-pl="hosp" style="--c:#ef4444">
-          <span class="ic" aria-hidden="true">🚑</span>
-          <span><b>الطوارئ مزحومة</b><small>صارت بلعبة «مستشفى البطة» بقسم الألعاب، مع الأقسام والمونيتور</small></span>
-          <span class="sc">🏥 ←</span>
-        </button>
       </div></div>`;
     keepFocus();
   }
@@ -479,7 +473,6 @@ html.pd-light .pdpl-end{background:#fff}
     if (!t || !host || !host.contains(t) || t.disabled) return;
     const act = t.dataset.pl;
     if (act === 'hub') { drawHub(); return toTop(); }
-    if (act === 'hosp') { if (window.pdRxGo) window.pdRxGo('/duck-hospital'); else location.assign('/duck-hospital'); return; }
     if (t.dataset.game) { startGame(t.dataset.game); return toTop(); }
     if (!run) return;
     if (act === 'next') { run.i++; run.state = null; run.answered = false; draw(); return toTop(); }
