@@ -732,8 +732,8 @@ const SHOW_PHYS = true;
 const SHOW_BIO = true;
 /* 2026-12-06: علم الوراثة الجزيئي منشور على pharmaduck.com (طلب صاحب الموقع). */
 const SHOW_GEN = true;
-/* 2026-12-08: العلاجيات الدوائية «مستشفى البطة» — test site and dev only until the owner says «انشر»; then make it true. */
-const SHOW_RX = !!(import.meta.env.VITE_TEST_SITE || import.meta.env.DEV);
+/* 2026-12-08: العلاجيات الدوائية «مستشفى البطة» ولعبة المستشفى منشورين على pharmaduck.com (طلب صاحب الموقع). */
+const SHOW_RX = true;   // العلاجيات الدوائية ولعبة «مستشفى البطة»: نشر 2026-12-08 (طلب صاحب الموقع)
 /* 2026-12-07: العضوية (3): التسمية — test site and dev only until the owner says «انشر»; then make it true. */
 const SHOW_ORG3 = true;   // تسمية IUPAC: نشر 2026-12-07
 if (typeof window !== 'undefined') { window.pdChemNoMed = !SHOW_MED; window.pdChemNoOrg3 = !SHOW_ORG3; }
