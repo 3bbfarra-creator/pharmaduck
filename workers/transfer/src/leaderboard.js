@@ -119,7 +119,7 @@ export async function lbSubmit(body, env, now) {
         v.ph_texts, v.ph_clicks, v.ph_ach, v.ph_rare, v.ph_texts, v.ph_clicks, v.ph_ach, tw, hide).run();
     if (v.md_score || v.md_stage || v.ph_texts || v.ph_clicks || v.ph_ach) {   // a new row: it was just played
       await env.DB.prepare('UPDATE lb_players SET md_at = ?, ph_at = ? WHERE id = ?')
-        .bind(v.md_score || v.md_stage ? now : 0, v.ph_texts || v.ph_clicks || v.ph_ach ? now : 0, id).run();
+        .bind(v.md_score || v.md_stage ? now : 0, v.ph_texts || v.ph_clicks ? now : 0, id).run();
     }
     await saveRush(env, id, body.rush, now);
     return [200, { ok: true }];
@@ -131,7 +131,10 @@ export async function lbSubmit(body, env, now) {
   const n = { md_score: keep('md_score'), md_stage: keep('md_stage'), ph_texts: keep('ph_texts'), ph_clicks: keep('ph_clicks'), ph_ach: keep('ph_ach') };
   const newWeek = row.week !== week;   // a new week starts from last week's values
   const up = (...ks) => ks.some((k) => n[k] > (row[k] || 0));
-  const mdAt = up('md_score', 'md_stage') ? now : (row.md_at || 0), phAt = up('ph_texts', 'ph_clicks', 'ph_ach') ? now : (row.ph_at || 0);
+  // (2026-12-08, owner: «الوقت مش حقيقي») «لعب» moves only when the game itself moved: texts or clicks. Achievements
+  // also unlock from the rest of the site (the chick, the dashboard, the language button…), so they used to make a
+  // plain visit look like play.
+  const mdAt = up('md_score', 'md_stage') ? now : (row.md_at || 0), phAt = up('ph_texts', 'ph_clicks') ? now : (row.ph_at || 0);
   await env.DB.prepare(`UPDATE lb_players SET name = ?, gender = ?, updated = ?, week = ?, md_score = ?, md_stage = ?, md_char = ?,
       ph_texts = ?, ph_clicks = ?, ph_ach = ?, ph_rare = ?,
       md_base = ?, ph_texts_base = ?, ph_clicks_base = ?, ph_ach_base = ?, ph_tw = ?, md_at = ?, ph_at = ? WHERE id = ?`)
