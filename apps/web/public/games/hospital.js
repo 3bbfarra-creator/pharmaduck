@@ -14,6 +14,10 @@
      (with its scene); every result has «ليش مش الباقي؟»; a wrong drug gets a second chance (st.re: the patient comes back
      worse after one more patient, half the points, the answer shown only after it); a diagnosed patient sent to the right
      ward is treated there (PD_HOSP_DX_TX, st.dxTx); /duck-hospital?ward=chd opens on that ward.
+   2026-12-08 (owner: «الاتنين، واتصل بالطبيب، وتقرير آخر المناوبة»): the ER card shows the complaint only; «🗣️ اسأل» reveals
+     for whom, how long, medicines, other diseases, allergy, pregnancy (2 s each); q.must unasked = half points. Some patients
+     come for someone else. «📞 اتصل بالطبيب»: say what's wrong, then what to give instead (the clock stops on the phone).
+     The shift ends with a report: each patient, what was asked and done, and what was missed.
    Save: localStorage pd_hosp (one object; see blank()). Summary for /games: pd_hosp.rep and stars.
    API: window.pdMini.hospital = { open({ onClose }), close() }. The phone's back button goes one level up (hash #hosp). */
 (function () {
@@ -24,7 +28,7 @@
   var WARDS = H.wards, BY = {};
   WARDS.forEach(function (w) { BY[w.id] = w; });
   var PTS = H.pts;
-  var ER_ROUND = 8, ER_T = 20, CB_T = 45, ER_STARS = [60, 120, 180];
+  var ER_ROUND = 8, ER_T = 30, CB_T = 45, ER_STARS = [60, 120, 180];
 
   /* ---------------- helpers ---------------- */
   var S = {
@@ -471,7 +475,19 @@
     '.hm-tbar i{display:block;height:100%;background:var(--ok);transition:width 1s linear}.hm-tbar i.mid{background:#e0a52b}.hm-tbar i.low{background:var(--bad)}',
     '.hm-shelf{display:grid;grid-template-columns:1fr 1fr;gap:8px}',
     '.hm-shelf .hm-opt{text-align:center;font-size:13.5px;padding:11px 6px}',
-    '.hm-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}',
+    '.hm-acts{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.hm-acts .hm-btn{padding-inline:6px;font-size:14px}',
+    '.hm-btn.call{border-color:#22c55e;background:rgba(34,197,94,.14)}',
+    '.hm-ask{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.hm-ask .hm-note{width:100%;text-align:start;margin:0}',
+    '.hm-qbtn{padding:7px 11px;border-radius:999px;border:1px dashed var(--line);background:var(--glass);font-size:13px}',
+    '.hm-known{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:4px}.hm-known li{display:flex;justify-content:space-between;gap:10px;padding:6px 10px;border-radius:10px;background:rgba(129,140,248,.1);font-size:13px}.hm-known li span{color:var(--muted)}',
+    '.hm-phone{border-color:rgba(34,197,94,.45)}.hm-chat{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}',
+    '.hm-chat p{margin:0;padding:8px 11px;border-radius:14px;font-size:13.5px;line-height:1.6;max-width:88%;display:flex;gap:6px}',
+    '.hm-chat p.ph{align-self:flex-start;background:rgba(56,189,248,.12)}.hm-chat p.dr{align-self:flex-end;background:rgba(34,197,94,.14)}',
+    '.hm-stat{padding:10px;border-radius:14px;border:1px solid var(--line);background:var(--glass);text-align:center}.hm-stat b{display:block;font-size:22px}.hm-stat small{color:var(--muted);font-size:12px}',
+    '.hm-tips{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:13.5px}.hm-tips li{padding:7px 10px;border-radius:12px;background:rgba(255,255,255,.05)}',
+    '.hm-rep{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}',
+    '.hm-rep-row{padding:9px 11px;border-radius:14px;border:1px solid var(--line);font-size:13.5px;line-height:1.65}.hm-rep-row.no{border-color:rgba(248,113,113,.45)}.hm-rep-row.half{border-color:rgba(250,204,21,.5)}.hm-rep-row.ok{border-color:rgba(52,211,153,.45)}',
+    '.hm-rep-row .h{display:flex;justify-content:space-between;gap:8px}.hm-rep-row .g{color:var(--gold);font-weight:700}.hm-rep-row .d,.hm-rep-row .m{color:var(--muted)}.hm-rep-row .s{margin-top:4px}',
     '.hm-btn.ban{background:#e0a52b;border:0;color:#1a150b}.hm-btn.ref{border-color:#4f8df7;background:rgba(79,141,247,.14)}',
     '.hm-rx{margin-top:8px;padding:8px 11px;border-radius:12px;border:1px solid rgba(224,165,43,.45);background:rgba(224,165,43,.1);font-size:13.5px}',
     '.hm-end{text-align:center;padding:22px 12px;border-radius:24px;border:1px solid var(--line);background:var(--glass)}',
@@ -1032,16 +1048,23 @@
   /* ---------------- ER: «الطوارئ مزحومة» (moved from the challenge, same rules) ---------------- */
   var er = null, erTimer = null;
   function stopEr() { if (erTimer) { clearInterval(erTimer); erTimer = null; } }
+  /* «اسأل قبل ما تصرف» (2026-12-08): the card shows the complaint only; what changes the decision comes out when asked.
+     Every question costs ER_ASK seconds. q.must are the questions that matter: a right decision without them is half. */
+  var ER_ASK = 2, ER_CALL_COST = 6;
+  var QK = { for: ['👤', 'لمين الدوا؟'], time: ['⏱', 'من قديش؟'], meds: ['💊', 'شو بتاخد أدوية؟'], hx: ['🩺', 'عندك أمراض تانية؟'], allergy: ['⚠️', 'عندك حساسية؟'], preg: ['🤰', 'في حمل أو رضاعة؟'] };
+  var QDEF = { for: 'إلي أنا', time: 'من كم يوم', meds: 'ما باخد شي', hx: 'ما عندي شي', allergy: 'ما في', preg: 'لا' };
+  var qKeys = function (q) { return Object.keys(QK).filter(function (k) { return k !== 'preg' || q.f; }); };
+  var ans = function (q, k) { return (q.a && q.a[k]) || QDEF[k]; };
   function erStart() {
     view = { v: 'er' };
     clearTimers();
-    er = { qs: shuffle(ERQ).slice(0, ER_ROUND), i: 0, ok: 0, hearts: 3, pts: 0, st: null, mult: mult('er') };
+    er = { qs: shuffle(ERQ).slice(0, ER_ROUND), i: 0, ok: 0, hearts: 3, pts: 0, st: null, mult: mult('er'), log: [] };
     erPatient();
   }
   function erPatient() {
     var q = er.qs[er.i], need = q.need || [];
     var extra = shuffle(SHELF.filter(function (d) { return need.indexOf(d) < 0 && d !== q.rx; })).slice(0, Math.max(0, 8 - need.length));
-    er.st = { got: [], left: ER_T, fb: null, shelf: shuffle(need.concat(extra)), arrive: 1 };
+    er.st = { got: [], left: ER_T, fb: null, shelf: shuffle(need.concat(extra)), arrive: 1, asked: [], calls: 0, idle: 0, call: null };
     stopEr();
     erTimer = setInterval(erTick, 1000);
     beep('siren');
@@ -1049,33 +1072,86 @@
   }
   function erTick() {
     if (!root || !er || view.v !== 'er') { stopEr(); return; }
-    var s = er.st; if (s.fb) return;
+    var s = er.st; if (s.fb || s.call) return;   // the clock stops while you're on the phone with the doctor
     s.left -= 1;
-    if (s.left <= 0) { erResult(false, 'المريض زهق ومشي ⏱️', 'خلص صبره وإنت بتفكّر. بالطوارئ الوقت جزء من العلاج.'); return; }
-    var bar = root.querySelector('#hmErT'), sec = root.querySelector('#hmErS'), pct = s.left / ER_T * 100;
-    if (bar) { bar.style.width = pct + '%'; bar.className = pct > 50 ? '' : pct > 25 ? 'mid' : 'low'; }
-    if (sec) sec.textContent = s.left + ' ث';
+    if (s.left <= 0) { erResult(false, 'المريض زهق ومشي ⏱️', 'خلص صبره وإنت بتفكّر. بالطوارئ الوقت جزء من العلاج.', '⏱ تأخرت'); return; }
+    erClock();
   }
-  function erResult(ok, title, why) {
+  function erClock() {
+    var s = er.st, bar = root.querySelector('#hmErT'), sec = root.querySelector('#hmErS'), pct = Math.max(0, s.left) / ER_T * 100;
+    if (bar) { bar.style.width = pct + '%'; bar.className = pct > 50 ? '' : pct > 25 ? 'mid' : 'low'; }
+    if (sec) sec.textContent = Math.max(0, s.left) + ' ث';
+  }
+  /* ok: right decision; half: right but not the best (a question that mattered was not asked, or ⛔ where a call fixes it) */
+  function erResult(ok, title, why, act, half, note) {
     var q = er.qs[er.i], s = er.st;
+    var missed = (q.must || []).filter(function (k) { return s.asked.indexOf(k) < 0; });
+    if (ok && missed.length) { half = true; note = (note ? note + ' ' : '') + 'قرّرت صح، بس بدون ما تسأل: ' + missed.map(function (k) { return QK[k][1]; }).join('، ') + ' — بالصيدلية الحقيقية هاد حظ.'; }
     var gain = ok ? (10 + Math.max(0, s.left)) * er.mult : 0;
+    if (half) gain = Math.round(gain / 2);
     if (ok) { er.ok++; er.pts += gain; } else er.hearts--;
     st.n++; save();
-    beep(ok ? 'ok' : 'bad');
-    s.fb = { ok: ok, title: title, why: why, gain: gain };
+    beep(ok ? (half ? 'pick' : 'ok') : 'bad');
+    s.fb = { ok: ok, half: !!half, title: title, why: why, note: note || '', gain: gain };
+    er.log.push({ q: q, ok: ok, half: !!half, act: act, missed: missed, asked: s.asked.slice(), calls: s.calls, idle: s.idle, gain: gain });
     erDraw();
+  }
+  function erAsk(k) {
+    var q = er.qs[er.i], s = er.st;
+    if (s.fb || s.call || s.asked.indexOf(k) >= 0 || !QK[k]) return;
+    s.asked.push(k);
+    s.left -= ER_ASK;
+    beep('pick');
+    if (s.left <= 0) { erResult(false, 'المريض زهق ومشي ⏱️', 'الأسئلة مهمة، بس كمان الوقت.', '⏱ تأخرت'); return; }
+    erDraw();
+  }
+  /* 📞 the doctor: for a prescription with a fixable problem you say what's wrong, then what to give instead */
+  function erCall() {
+    var q = er.qs[er.i], s = er.st;
+    if (s.fb || s.call) return;
+    s.calls++;
+    if (q.kind !== 'call') {
+      // nothing to fix: the doctor is busy and the call costs time
+      s.idle++;
+      s.left -= ER_CALL_COST;
+      toastQ.push(q.kind === 'ban' && !q.rx ? '📞 الطبيب: «ما في وصفة مني لهالمريض.» (−' + ER_CALL_COST + ' ث)' : '📞 الطبيب: «الحالة ما بدها اتصال، تصرّف.» (−' + ER_CALL_COST + ' ث)');
+      flushToasts(); beep('bad');
+      if (s.left <= 0) { erResult(false, 'المريض زهق ومشي ⏱️', 'الاتصال أخد وقت على الفاضي.', '⏱ تأخرت'); return; }
+      return erDraw();
+    }
+    s.call = { step: 'why', lines: [['ph', 'مرحبا دكتور، معك الصيدلية بخصوص وصفة ' + q.rx + ' لـ' + String(q.who).split('،')[0] + '.'], ['dr', 'أهلين، شو في؟']], opts: shuffle(q.call.why.map(function (o, i) { return i; })) };
+    beep('pick');
+    erDraw();
+  }
+  function erSay(i) {
+    var q = er.qs[er.i], s = er.st, c = s.call;
+    if (!c || s.fb) return;
+    var list = c.step === 'why' ? q.call.why : q.call.alt, o = list[i];
+    c.lines.push(['ph', o[0]]); c.lines.push(['dr', o[2]]);
+    if (!o[1]) {
+      c.done = 1;
+      return erResult(false, c.step === 'why' ? 'الطبيب ما اقتنع' : 'البديل مش مناسب', q.ok, '📞 اتصلت، بس ' + (c.step === 'why' ? 'السبب غلط' : 'البديل غلط'));
+    }
+    if (c.step === 'why') { c.step = 'alt'; c.opts = shuffle(q.call.alt.map(function (x, k) { return k; })); beep('ok'); return erDraw(); }
+    c.done = 1;
+    erResult(true, 'اتصلت وحلّيتها مع الطبيب 📞', q.ok, '📞 اتصلت واقترحت: ' + q.call.fix);
   }
   function erTap(v) {
     var q = er.qs[er.i], s = er.st;
-    if (s.fb) return;
-    if (v === '__ban') return q.kind === 'ban' ? erResult(true, 'صح، الوصفة غلط ✋', q.ok) : erResult(false, 'ما في سبب ترفض', q.kind === 'refer' ? q.ok : 'الوصفة سليمة والمريض بدّه دوا من الرف.');
-    if (v === '__refer') return q.kind === 'refer' ? erResult(true, 'صح، حوّلته 📋', q.ok) : erResult(false, 'مش لازم تحوّل', q.kind === 'ban' ? q.ok : 'بينعالج هون من الرف.');
-    if (q.kind === 'ban') return erResult(false, 'كان لازم ترفض الوصفة', q.ok);
-    if (q.kind === 'refer') return erResult(false, 'هاد مش شغل دوا', q.ok);
-    if (q.need.indexOf(v) < 0) return erResult(false, 'غلط', (q.wrong && q.wrong[v]) || v + ' مش علاج هالمريض.');
+    if (s.fb || s.call) return;
+    if (v === '__ban') {
+      if (q.kind === 'ban') return erResult(true, 'صح، ما بينصرف ✋', q.ok, '⛔ رفضت');
+      if (q.kind === 'call') return erResult(true, 'صح إنك ما صرفت', q.ok, '⛔ رفضت', true, 'بس الأحسن تتصل بالطبيب وتقترح بديل (' + q.call.fix + ')، بدل ما يروح المريض بلا علاج.');
+      return erResult(false, 'ما في سبب ترفض', q.kind === 'refer' ? q.ok : 'المريض بدّه دوا من الرف.', '⛔ رفضت');
+    }
+    if (v === '__refer') return q.kind === 'refer' ? erResult(true, 'صح، حوّلته 📋', q.ok, '📋 حوّلت') : erResult(false, 'مش لازم تحوّل', q.kind === 'rx' ? 'بينعالج هون من الرف.' : q.ok, '📋 حوّلت');
+    if (q.kind === 'ban') return erResult(false, 'هاد ما بينصرف', q.ok, '💊 صرفت ' + v);
+    if (q.kind === 'call') return erResult(false, 'الوصفة فيها مشكلة', q.ok, '💊 صرفت ' + v);
+    if (q.kind === 'refer') return erResult(false, 'هاد مش شغل دوا', q.ok, '💊 صرفت ' + v);
+    if (q.need.indexOf(v) < 0) return erResult(false, 'غلط', (q.wrong && q.wrong[v]) || v + ' مش علاج هالمريض.', '💊 صرفت ' + s.got.concat(v).join(' + '));
     if (s.got.indexOf(v) >= 0) return;
     s.got.push(v);
-    if (s.got.length === q.need.length) return erResult(true, 'أحسنت 👏', q.ok);
+    if (s.got.length === q.need.length) return erResult(true, 'أحسنت 👏', q.ok, '💊 صرفت ' + s.got.join(' + '));
     beep('pick');
     erDraw();
   }
@@ -1084,6 +1160,7 @@
     er.i++;
     erPatient();
   }
+  /* تقرير آخر المناوبة (2026-12-08): every patient, what you asked and did, and what you missed */
   function erEnd() {
     stopEr();
     var best = st.erBest || 0, rec = er.pts > best, before = totalStars();
@@ -1093,41 +1170,86 @@
     save();
     if (totalStars() > before) WARDS.filter(function (w) { return w.stars > before && w.stars <= totalStars(); }).forEach(function (w) { toastQ.push('🔓 انفتح ' + w.full); });
     beep(er.ok >= er.qs.length * 0.6 ? 'win' : 'bad');
-    paint(topBar('🚑 الطوارئ مزحومة', '', 'map') +
-      '<div class="hm-end"><p class="hm-note">' + (er.hearts <= 0 ? 'خلصت القلوب 💔' : 'خلصت المناوبة 🎉') + '</p><div class="big">' + er.pts + '</div>' +
-      '<p class="hm-note">نقطة · عالجت ' + er.ok + ' من ' + er.qs.length + (rec ? ' · رقم قياسي جديد! 🏆' : best ? ' · أعلى نقاطك ' + best : '') + '</p>' +
-      '<p>' + starRow(erStars()) + '</p><p class="hm-note">⭐ ' + ER_STARS[0] + ' · ⭐⭐ ' + ER_STARS[1] + ' · ⭐⭐⭐ ' + ER_STARS[2] + ' نقطة</p>' +
-      '<div class="hm-row c"><button type="button" class="hm-btn main" data-act="er">🚑 مناوبة جديدة</button><button type="button" class="hm-btn" data-act="map">🏥 الخريطة</button></div></div>');
+    var log = er.log, mustAll = 0, mustAsked = 0, miss = {}, callsOk = 0, callsIdle = 0, callsNeeded = 0;
+    log.forEach(function (e) {
+      var m = e.q.must || [];
+      mustAll += m.length; mustAsked += m.length - e.missed.length;
+      e.missed.forEach(function (k) { miss[k] = (miss[k] || 0) + 1; });
+      if (e.q.kind === 'call') { callsNeeded++; if (e.ok && /^📞/.test(e.act || '')) callsOk++; }
+      callsIdle += e.idle;
+    });
+    var full = log.filter(function (e) { return e.ok && !e.half; }).length, half = log.filter(function (e) { return e.half; }).length;
+    var tips = [];
+    if (Object.keys(miss).length) tips.push('🗣️ فوّتت: ' + Object.keys(miss).map(function (k) { return QK[k][0] + ' ' + QK[k][1] + (miss[k] > 1 ? ' ×' + miss[k] : ''); }).join(' · '));
+    if (callsNeeded && callsOk < callsNeeded) tips.push('📞 ' + count(callsNeeded - callsOk, 'وصفة وحدة كانت بدها', 'وصفتين كانوا بدهم', 'وصفات كانوا بدهم') + ' اتصال بالطبيب واقتراح بديل.');
+    if (callsIdle) tips.push('📵 ' + count(callsIdle, 'اتصال واحد', 'اتصالين', 'اتصالات') + ' على الفاضي.');
+    if (!tips.length) tips.push('👏 ولا غلطة بالأسئلة ولا بالاتصالات.');
+    var rows = log.map(function (e) {
+      var q = e.q, icon = !e.ok ? '❌' : e.half ? '⚠️' : '✅';
+      return '<li class="hm-rep-row ' + (!e.ok ? 'no' : e.half ? 'half' : 'ok') + '"><div class="h"><span>' + icon + ' <b>' + bi(String(q.who).split('،')[0]) + '</b> · ' + esc((BY[q.ch] || {}).ar || '') + '</span>' + (e.gain ? '<span class="g">+' + e.gain + '</span>' : '') + '</div>' +
+        '<div class="d">' + bi(e.act || '') + '</div>' +
+        (e.missed.length ? '<div class="m">🗣️ ما سألت: ' + e.missed.map(function (k) { return QK[k][1]; }).join('، ') + ' → ' + e.missed.map(function (k) { return bi(ans(q, k)); }).join('، ') + '</div>' : '') +
+        (!e.ok || e.half ? '<div class="s">💡 ' + erSolution(q) + '</div><div class="hm-row" style="margin-top:6px">' + lessonBtn(q.ch, q.sl, null) + '</div>' : '') + '</li>';
+    }).join('');
+    paint(topBar('🚑 تقرير المناوبة', er.hearts <= 0 ? 'خلصت القلوب 💔' : 'خلصت المناوبة 🎉', 'map') +
+      '<div class="hm-end"><div class="big">' + er.pts + '</div>' +
+      '<p class="hm-note">نقطة' + (rec ? ' · رقم قياسي جديد! 🏆' : best ? ' · أعلى نقاطك ' + best : '') + '</p>' +
+      '<p>' + starRow(erStars()) + '</p></div>' +
+      '<div class="hm-hud"><div class="hm-stat"><b>' + full + '</b><small>✅ صح كامل</small></div><div class="hm-stat"><b>' + half + '</b><small>⚠️ نص</small></div><div class="hm-stat"><b>' + (log.length - full - half) + '</b><small>❌ غلط</small></div></div>' +
+      '<section class="hm-card"><h3>📋 الخلاصة</h3><p class="hm-note" style="text-align:start;margin:0 0 6px">الأسئلة المهمة: سألت ' + mustAsked + ' من ' + mustAll + (callsNeeded ? ' · الاتصالات بمحلها: ' + callsOk + ' من ' + callsNeeded : '') + '</p>' +
+      '<ul class="hm-tips">' + tips.map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul></section>' +
+      '<section class="hm-card"><h3>🧾 المرضى</h3><ul class="hm-rep">' + rows + '</ul></section>' +
+      '<p class="hm-note">⭐ ' + ER_STARS[0] + ' · ⭐⭐ ' + ER_STARS[1] + ' · ⭐⭐⭐ ' + ER_STARS[2] + ' نقطة</p>' +
+      '<div class="hm-row c"><button type="button" class="hm-btn main" data-act="er">🚑 مناوبة جديدة</button><button type="button" class="hm-btn" data-act="map">🏥 الخريطة</button></div>');
     er = null;
   }
   // what was right, said plainly when the player got it wrong (owner, 2026-12-08)
-  function erSolution(q) {
-    if (q.kind === 'ban') return '⛔ «ممنوع!»: ترفض وصفة ' + en(q.rx) + '.';
-    if (q.kind === 'refer') return '📋 «حوّل»: هاد مش علاج من الرف.';
+  function erSolution(q, short) {   // short: the reason (q.ok) is already on the screen
+    var why = short ? '' : ' ' + bi(q.ok || '');
+    if (q.kind === 'ban') return '⛔ «ممنوع!»: ما بينصرف ' + en(q.rx) + '.' + why;
+    if (q.kind === 'refer') return '📋 «حوّل»' + (short ? '.' : ': ' + bi(q.ok || 'هاد مش علاج من الرف.'));
+    if (q.kind === 'call') return '📞 «اتصل بالطبيب»: ' + bi(q.call.fix) + '.' + why;
     return 'تصرف ' + names(q.need || [], ' + ') + ' من الرف. ' + bi(q.ok || '');   // and why it is the right one
   }
   function erDraw() {
-    var q = er.qs[er.i], s = er.st, f = s.fb, pct = s.left / ER_T * 100, w = BY[q.ch] || { ic: '•', full: '' };
+    var q = er.qs[er.i], s = er.st, f = s.fb, pct = Math.max(0, s.left) / ER_T * 100, w = BY[q.ch] || { ic: '•', full: '' };
     var hearts = [0, 1, 2].map(function (k) { return '<span class="' + (k < er.hearts ? '' : 'lost') + '">❤️</span>'; }).join('');
-    var queue = er.qs.slice(er.i + 1, er.i + 3).map(function (x) { return '<span class="hm-chip">🧍 ' + esc(String(x.who).split(' · ')[0]) + '</span>'; }).join('') || '<span class="hm-note">خلص الطابور</span>';
+    var queue = er.qs.slice(er.i + 1, er.i + 3).map(function (x) { return '<span class="hm-chip">🧍 ' + esc(String(x.who).split('،')[0]) + '</span>'; }).join('') || '<span class="hm-note">خلص الطابور</span>';
     var last = er.hearts <= 0 || er.i >= er.qs.length - 1;
     var arrive = s.arrive && !reduced() ? '<div class="hm-road" aria-hidden="true"><span>🚑</span></div>' : '';
     s.arrive = 0;
     var y = root ? root.scrollTop : 0;
-    paint(topBar('🚑 الطوارئ مزحومة', er.mult > 1 ? '🔥 النقاط دبل اليوم' : 'اصرف، ارفض الوصفة الغلط، أو حوّل', 'map') +
+    var known = s.asked.map(function (k) { return '<li><span>' + QK[k][0] + ' ' + QK[k][1] + '</span><b><span>' + bi(ans(q, k)) + '</span></b></li>'; }).join('');
+    var asks = f || s.call ? '' : '<div class="hm-ask"><span class="hm-note">🗣️ اسأل (كل سؤال ' + ER_ASK + ' ث):</span>' + qKeys(q).filter(function (k) { return s.asked.indexOf(k) < 0; }).map(function (k) {
+      return '<button type="button" class="hm-qbtn" data-askq="' + k + '">' + QK[k][0] + ' ' + QK[k][1] + '</button>';
+    }).join('') + '</div>';
+    var call = '';
+    if (s.call) {
+      var c = s.call, list = c.step === 'why' ? q.call.why : q.call.alt;
+      call = '<section class="hm-card hm-phone" aria-live="polite"><h3>📞 على الخط مع الطبيب</h3><div class="hm-chat">' + c.lines.map(function (l) {
+        return '<p class="' + l[0] + '"><span aria-hidden="true">' + (l[0] === 'dr' ? '👨‍⚕️' : '🧑‍⚕️') + '</span><span>' + bi(l[1]) + '</span></p>';   // one span: flex would reorder the bdi runs
+      }).join('') + '</div>' + (c.done ? '' : '<p class="hm-note" style="text-align:start">' + (c.step === 'why' ? 'شو بتحكيله؟' : 'شو بتقترح بدالها؟') + '</p>' + c.opts.map(function (i) {
+        return '<button type="button" class="hm-opt" data-say="' + i + '">' + bi(list[i][0]) + '</button>';
+      }).join('')) + '</section>';
+    }
+    paint(topBar('🚑 الطوارئ مزحومة', er.mult > 1 ? '🔥 النقاط دبل اليوم' : 'اسأل، اصرف، ارفض، اتصل، أو حوّل', 'map') +
       '<div class="hm-erbar"><span>مريض ' + (er.i + 1) + ' من ' + er.qs.length + '</span><span class="h" aria-label="القلوب: ' + er.hearts + '">' + hearts + '</span><span style="color:var(--gold)">✨ ' + er.pts + '</span></div>' +
       arrive + '<div class="hm-queue"><span class="hm-note">بالطابور:</span>' + queue + '</div>' +
       '<section class="hm-card"><p class="hm-note" style="text-align:start;margin:0 0 6px">' + w.ic + ' ' + esc(w.full) + '</p>' +
-      '<div class="hm-pt"><span class="av" aria-hidden="true">🤒</span><div><b>' + bi(q.who) + '</b><p>' + bi(q.story) + '</p></div></div>' +
+      '<div class="hm-pt"><span class="av" aria-hidden="true">' + (q.f ? '🙍‍♀️' : '🙍‍♂️') + '</span><div><b>' + bi(q.who) + '</b><p>' + bi(q.story) + '</p></div></div>' +
       (q.test ? '<div class="hm-test">🔬 ' + bi(q.test) + '</div>' : '') +
-      (q.rx ? '<div class="hm-rx">📄 وصفة جاية معه: ' + en(q.rx) + '</div>' : '') +
+      (q.rx ? '<div class="hm-rx">📄 ' + (q.kind === 'ban' && !/وصفة/.test(q.story) ? 'بدّه: ' : 'وصفة جاية معه: ') + en(q.rx) + '</div>' : '') +
+      (known ? '<ul class="hm-known">' + known + '</ul>' : '') +
       (q.need && q.need.length > 1 ? '<p class="hm-note" style="margin-top:8px">بدّه ' + count(q.need.length, 'دوا واحد', 'دواءين', 'أدوية') + ' مع بعض · جبت ' + s.got.length + '</p>' : '') +
-      '<div class="hm-tbar" aria-hidden="true"><i id="hmErT" class="' + (pct > 50 ? '' : pct > 25 ? 'mid' : 'low') + '" style="width:' + pct + '%"></i></div><p class="hm-note" id="hmErS" aria-live="off" style="margin:4px 0 0">' + s.left + ' ث</p></section>' +
-      (f ? '<section class="hm-res ' + (f.ok ? 'ok' : 'no') + '" role="status"><h3>' + esc(f.title) + (f.ok ? '<span class="hm-plus">+' + f.gain + '</span>' : ' <span class="hm-plus" style="color:var(--bad)">−1 ❤️</span>') + '</h3><p style="margin:0">' + bi(f.why) + '</p>' + (f.ok ? '' : '<div class="hm-home">💡 الحل: ' + erSolution(q) + '</div>') + (f.ok ? '' : '<div class="hm-row c" style="margin-top:8px">' + lessonBtn(q.ch, q.sl, null) + '</div>') +
-        '<p class="hm-sl">من الشرائح: ' + slHtml(q.sl) + '</p><div class="hm-row"><button type="button" class="hm-btn main" data-act="ernext">' + (last ? 'شوف النتيجة' : 'المريض الجاي') + ' ←</button></div></section>'
-        : '<p class="hm-note" style="text-align:start;margin:2px 0">💊 رف الصيدلية</p><div class="hm-shelf">' + s.shelf.map(function (d) {
+      '<div class="hm-tbar" aria-hidden="true"><i id="hmErT" class="' + (pct > 50 ? '' : pct > 25 ? 'mid' : 'low') + '" style="width:' + pct + '%"></i></div><p class="hm-note" id="hmErS" aria-live="off" style="margin:4px 0 0">' + (s.call ? '⏸ ' : '') + Math.max(0, s.left) + ' ث</p></section>' +
+      asks + call +
+      (f ? '<section class="hm-res ' + (f.ok ? (f.half ? 'half' : 'ok') : 'no') + '" role="status"><h3>' + esc(f.title) + (f.ok ? '<span class="hm-plus">+' + f.gain + (f.half ? ' · نص' : '') + '</span>' : ' <span class="hm-plus" style="color:var(--bad)">−1 ❤️</span>') + '</h3><p style="margin:0">' + bi(f.why) + '</p>' +
+        (f.note ? '<div class="hm-home">⚠️ ' + bi(f.note) + '</div>' : '') +
+        (f.ok ? '' : '<div class="hm-home">💡 الحل: ' + erSolution(q, true) + '</div>') + (f.ok && !f.half ? '' : '<div class="hm-row c" style="margin-top:8px">' + lessonBtn(q.ch, q.sl, null) + '</div>') +
+        '<p class="hm-sl">من الشرائح: ' + slHtml(q.sl) + '</p><div class="hm-row"><button type="button" class="hm-btn main" data-act="ernext">' + (last ? '🧾 تقرير المناوبة' : 'المريض الجاي') + ' ←</button></div></section>'
+        : s.call ? '' : '<p class="hm-note" style="text-align:start;margin:2px 0">💊 رف الصيدلية</p><div class="hm-shelf">' + s.shelf.map(function (d) {
           return '<button type="button" class="hm-opt' + (s.got.indexOf(d) >= 0 ? ' ok' : '') + '" data-rx="' + esc(d) + '">' + en(d) + '</button>';
-        }).join('') + '</div><div class="hm-acts"><button type="button" class="hm-btn ban" data-rx="__ban">⛔ ممنوع!</button><button type="button" class="hm-btn ref" data-rx="__refer">📋 حوّل</button></div>'));
+        }).join('') + '</div><div class="hm-acts"><button type="button" class="hm-btn ban" data-rx="__ban">⛔ ممنوع!</button><button type="button" class="hm-btn call" data-act="ercall">📞 اتصل بالطبيب</button><button type="button" class="hm-btn ref" data-rx="__refer">📋 حوّل</button></div>'));
     if (root && !arrive) root.scrollTop = y;
   }
 
@@ -1414,6 +1536,8 @@
     if (t.dataset.un) return toggleDrug(t.dataset.un);
     if (t.dataset.dose != null) return pickDose(+t.dataset.dose);
     if (t.dataset.rx != null && er) return erTap(t.dataset.rx);
+    if (t.dataset.askq && er) return erAsk(t.dataset.askq);
+    if (t.dataset.say != null && er) return erSay(+t.dataset.say);
     if (dx && t.dataset.test != null) { var ti = +t.dataset.test; return act(function (s) { if (s.phase !== 'case' || s.tests[ti] != null) return null; s.tests[ti] = dx.me; beep('pick'); return s; }); }
     if (dx && t.dataset.cross != null) { var ci = +t.dataset.cross; return act(function (s) { if (s.cross.indexOf(ci) < 0) s.cross.push(ci); Object.keys(s.votes).forEach(function (n) { if (s.votes[n] === ci) delete s.votes[n]; }); return s; }); }
     if (dx && t.dataset.uncross != null) { var ui = +t.dataset.uncross; return act(function (s) { s.cross = s.cross.filter(function (k) { return k !== ui; }); return s; }); }
@@ -1445,6 +1569,7 @@
     if (a === 'dxback') { cur = null; clearTimers(); if (dx) { if (dx.team) startPoll(); return dxDraw(); } return dxHome(); }
     if (a === 'er') return erStart();
     if (a === 'ernext') return erNext();
+    if (a === 'ercall' && er) return erCall();
     if (a === 'skip') {
       wardPids(view.ch).forEach(function (p) { if (st.fu[p.id] != null && st.fu[p.id] > st.n) st.fu[p.id] = st.n; });
       save(); return drawWard(view.ch);
