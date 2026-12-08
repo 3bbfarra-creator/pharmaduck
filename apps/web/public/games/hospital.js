@@ -1,0 +1,1001 @@
+/* «مستشفى البطة» — PharmaDuck hospital game (2026-12-08), on /duck-hospital
+   Data: /games/hospital-data.js (window.PD_HOSP: the nine wards of «العلاجيات الدوائية» and their patients) and
+   /games/hospital-er-data.js (window.PD_HOSP_ER, PD_HOSP_SHELF: «الطوارئ مزحومة», moved here from the challenge).
+   - The map: a hospital building, one room per ward and the ER on the ground floor. The duck walks to the room you pick.
+     Wards open with stars (ward.stars = stars needed); the ER and the chest ward are open from the start.
+   - A ward: beds. A patient: a live monitor (ECG, numbers that blink when abnormal), the chart, and a drug cart. Drag the
+     drugs onto the patient (or tap them), give them, sometimes set the dose, then time passes and the monitor shows what
+     your choice did. Some patients go home and come back for follow-up after you have treated two more patients.
+   - The daily shift: from the date, a busy ward (points ×2), a Code Blue (one patient against the clock, ×2) and three
+     missions. All three done = a full shift, and full shifts on consecutive days make a streak.
+   - The ER is «الطوارئ مزحومة» as it was in the challenge: patients one after another, 20 s each, a shelf, «⛔ ممنوع!»
+     for a wrong prescription and «📋 حوّل» for what no drug fixes, three hearts.
+   Save: localStorage pd_hosp (one object; see blank()). Summary for /games: pd_hosp.rep and stars.
+   API: window.pdMini.hospital = { open({ onClose }), close() }. The phone's back button goes one level up (hash #hosp). */
+(function () {
+  'use strict';
+  var H = window.PD_HOSP || { wards: [], pts: [] };
+  var ERQ = window.PD_HOSP_ER || [], SHELF = window.PD_HOSP_SHELF || [];
+  var KEY = 'pd_hosp';
+  var WARDS = H.wards, BY = {};
+  WARDS.forEach(function (w) { BY[w.id] = w; });
+  var PTS = H.pts;
+  var ER_ROUND = 8, ER_T = 20, CB_T = 45, ER_STARS = [60, 120, 180];
+
+  /* ---------------- helpers ---------------- */
+  var S = {
+    get: function (k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+    set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage blocked: progress just isn't kept */ } }
+  };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  /* English runs inside an Arabic line are isolated, so the line keeps its order (75 mg, CrCl 25, Kernig) */
+  function bi(s) {
+    return esc(s).replace(/(?:\d[\d.,–\-/:]*\s?)?[A-Za-zͰ-Ͽ][^؀-ۿ،؛]*/g, function (m) {
+      var t = m.match(/[\s.,:;–\-(·=]+$/), tail = t ? t[0] : '';
+      var core = tail ? m.slice(0, -tail.length) : m;
+      return core ? '<bdi dir="ltr">' + core + '</bdi>' + tail : m;
+    });
+  }
+  function en(s) { return '<bdi dir="ltr">' + esc(s) + '</bdi>'; }
+  var hasAr = function (s) { return /[؀-ۿ]/.test(s); };
+  function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function today(d) { d = d || new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function yesterday() { var d = new Date(); d.setDate(d.getDate() - 1); return today(d); }
+  function seeded(str) { var h = 2166136261; for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return function () { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; }; }
+  var count = function (n, one, two, many) { return n === 1 ? one : n === 2 ? two : n + ' ' + many; };
+  var pts = function (n) { return n > 10 ? n + ' نقطة' : count(n, 'نقطة وحدة', 'نقطتين', 'نقاط'); };   // 3–10 نقاط، 11 وفوق نقطة
+  var names = function (list, sep) { return list.every(function (n) { return !hasAr(n); }) ? en(list.join(sep)) : list.map(drugLabel).join(sep); };
+  var reduced = function () { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
+
+  /* ---------------- save ---------------- */
+  function blank() {
+    return { v: 1, best: {}, rnd: {}, fu: {}, n: 0, rep: 0, erBest: 0, stars: 0, streak: 0, lastFull: '', snd: 1, mon: 0, day: null };
+  }
+  var st = null;
+  function load() { st = Object.assign(blank(), S.get(KEY, {}) || {}); ['best', 'rnd', 'fu'].forEach(function (k) { if (!st[k] || typeof st[k] !== 'object') st[k] = {}; }); }
+  function save() { st.stars = totalStars(); S.set(KEY, st); }
+
+  /* ---------------- stars and unlocking ---------------- */
+  function encounters(ch) {
+    var out = [];
+    PTS.forEach(function (p) { if (p.ch === ch) { out.push(p.id); if (p.fu) out.push(p.id + '.fu'); } });
+    return out;
+  }
+  function wardStars(ch) {
+    var e = encounters(ch), ok = e.filter(function (k) { return st.best[k] === 1; }).length;
+    if (!e.length || !ok) return 0;
+    var f = ok / e.length;
+    return f >= 1 ? 3 : f >= 2 / 3 ? 2 : f >= 1 / 3 ? 1 : 0;
+  }
+  function erStars() { var b = st.erBest || 0; return b >= ER_STARS[2] ? 3 : b >= ER_STARS[1] ? 2 : b >= ER_STARS[0] ? 1 : 0; }
+  function totalStars() { return WARDS.reduce(function (a, w) { return a + wardStars(w.id); }, 0) + erStars(); }
+  var MAX_STARS = (WARDS.length + 1) * 3;
+  function isOpenWard(ch) { return ch === 'er' || (BY[ch] && totalStars() >= BY[ch].stars); }
+  function starRow(n) { var s = ''; for (var i = 0; i < 3; i++) s += '<i class="' + (i < n ? 'on' : '') + '">★</i>'; return '<span class="hm-stars" aria-label="' + n + ' من 3 نجوم">' + s + '</span>'; }
+
+  /* ---------------- the daily shift ---------------- */
+  function ensureDay() {
+    var d = today();
+    if (st.day && st.day.d === d) return st.day;
+    var r = seeded('hosp' + d);
+    var open = WARDS.filter(function (w) { return isOpenWard(w.id); }).map(function (w) { return w.id; });
+    var pool = open.concat(['er']);
+    var busy = pool[Math.floor(r() * pool.length)];
+    var cbPool = open.filter(function (c) { return c !== busy; });
+    if (!cbPool.length) cbPool = open;
+    var cb = cbPool[Math.floor(r() * cbPool.length)];
+    var wch = open[Math.floor(r() * open.length)];
+    var tpl = [
+      { k: 'treat', n: 4, t: 'عالج 4 مرضى صح' },
+      { k: 'ward', ch: wch, n: 2, t: 'عالج مريضين صح بـ' + BY[wch].full },
+      { k: 'er', n: 1, t: 'خلّص مناوبة طوارئ للآخر' },
+      { k: 'dose', n: 2, t: 'اضبط جرعتين صح' },
+      { k: 'fu', n: 1, t: 'تابع مريض رجعلك صح' },
+      { k: 'code', n: 1, t: 'انقذ مريض الـ Code Blue' }
+    ];
+    var picks = [];
+    while (picks.length < 3) { var m = tpl[Math.floor(r() * tpl.length)]; if (picks.indexOf(m) < 0) picks.push(m); }
+    st.day = { d: d, busy: busy, cb: { ch: cb, done: 0 }, m: picks.map(function (m) { return Object.assign({ p: 0 }, m); }), full: 0 };
+    save();
+    return st.day;
+  }
+  var toastQ = [];
+  function mission(k, ch) {
+    var day = ensureDay(), gained = 0;
+    day.m.forEach(function (m) {
+      if (m.p >= m.n || m.k !== k || (m.ch && m.ch !== ch)) return;
+      m.p++;
+      if (m.p >= m.n) { gained += 20; toastQ.push('✅ مهمة: ' + m.t + ' · +20'); }
+    });
+    if (gained) {
+      st.rep += gained;
+      if (!day.full && day.m.every(function (m) { return m.p >= m.n; })) {
+        day.full = 1; st.streak = st.lastFull === yesterday() ? (st.streak || 0) + 1 : 1; st.lastFull = day.d; st.rep += 30;
+        toastQ.push('🏆 مناوبة كاملة! +30 · سلسلة ' + st.streak + ' 🔥');
+        beep('win');
+      }
+    }
+  }
+  function mult(ch, code) { var d = ensureDay(); return (d.busy === ch ? 2 : 1) * (code ? 2 : 1); }
+
+  /* ---------------- sound ---------------- */
+  var ac = null;
+  function tone(f, t0, dur, type, vol) {
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      var o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + t0;
+      o.type = type || 'sine'; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.12, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + dur + 0.02);
+    } catch (e) { /* no audio */ }
+  }
+  function beep(k) {
+    if (!st || !st.snd) return;
+    if (k === 'ok') { tone(660, 0, 0.12); tone(990, 0.1, 0.16); }
+    else if (k === 'bad') { tone(220, 0, 0.25, 'triangle'); }
+    else if (k === 'alarm') { [0, 0.18, 0.36].forEach(function (t) { tone(880, t, 0.12, 'square', 0.05); }); }
+    else if (k === 'win') { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, i * 0.11, 0.18); }); }
+    else if (k === 'pick') { tone(520, 0, 0.06, 'sine', 0.06); }
+    else if (k === 'blip') { tone(1150, 0, 0.05, 'sine', 0.035); }
+    else if (k === 'siren') { [0, 0.3].forEach(function (t) { tone(760, t, 0.14, 'sawtooth', 0.03); tone(560, t + 0.15, 0.14, 'sawtooth', 0.03); }); }
+  }
+
+  /* ---------------- monitor ---------------- */
+  var VK = {
+    hr: { l: 'النبض', u: '/min', lo: 60, hi: 100, c: '#4ade80', d: 0 },
+    bp: { l: 'الضغط', u: 'mmHg', c: '#93c5fd' },
+    spo2: { l: 'SpO₂', u: '%', lo: 94, hi: 100, c: '#22d3ee', d: 0 },
+    t: { l: 'الحرارة', u: '°C', lo: 36, hi: 37.9, c: '#fbbf24', d: 1 },
+    rr: { l: 'التنفس', u: '/min', lo: 12, hi: 20, c: '#e5e7eb', d: 0 },
+    pef: { l: 'PEF', u: '%', lo: 80, hi: 999, c: '#a3e635', d: 0 },
+    k: { l: 'K⁺', u: 'mEq/L', lo: 3.5, hi: 5.0, c: '#c4b5fd', d: 1 },
+    cr: { l: 'Scr', u: 'mg/dL', lo: 0, hi: 1.2, c: '#fdba74', d: 1 },
+    uo: { l: 'البول', u: 'mL/h', lo: 30, hi: 9999, c: '#fde68a', d: 0 },
+    pain: { l: 'الألم', u: '/10', lo: 0, hi: 3, c: '#f9a8d4', d: 0 }
+  };
+  var ORDER = ['hr', 'bp', 'spo2', 't', 'rr', 'pef', 'k', 'cr', 'uo', 'pain'];
+  var NORM = { hr: 78, bp: [122, 78], spo2: 97, t: 36.9, rr: 16, pef: 86, k: 4.4, cr: 1.0, uo: 50, pain: 1 };
+  function range(k, age) {
+    var r = VK[k];
+    if (k === 'hr' && age === 'baby') return [100, 160];
+    if (k === 'hr' && age === 'kid') return [70, 120];
+    if (k === 'rr' && age === 'baby') return [30, 60];
+    if (k === 'rr' && age === 'kid') return [18, 30];
+    return [r.lo, r.hi];
+  }
+  function normOf(k, age) { if (k === 'hr') return age === 'baby' ? 140 : age === 'kid' ? 100 : 78; if (k === 'rr') return age === 'baby' ? 42 : age === 'kid' ? 22 : 16; return NORM[k]; }
+  function bad(k, v, age) {
+    if (v == null) return 0;
+    if (k === 'bp') return v[0] >= 140 || v[1] >= 90 || v[0] < 90 || v[1] < 50 ? (v[0] >= 180 || v[0] < 85 ? 2 : 1) : 0;
+    var r = range(k, age);
+    if (v >= r[0] && v <= r[1]) return 0;
+    var span = Math.max(1, r[1] - r[0]), off = v < r[0] ? (r[0] - v) / span : (v - r[1]) / span;
+    if (k === 'spo2') return v < 90 ? 2 : 1;
+    if (k === 'k') return v >= 6 || v < 3 ? 2 : 1;
+    return off > 0.35 ? 2 : 1;
+  }
+  function fmt(k, v) {
+    if (v == null) return '—';
+    if (k === 'bp') return Math.round(v[0]) + '/' + Math.round(v[1]);
+    var d = VK[k].d; return d ? (+v).toFixed(d) : String(Math.round(v));
+  }
+  function clone(v) { return JSON.parse(JSON.stringify(v)); }
+  /* what the monitor shows after the time passes */
+  function outcome(p, kind, fx) {
+    var v = clone(p.vit), age = p.age;
+    Object.keys(v).forEach(function (k) {
+      var b = bad(k, v[k], age);
+      if (kind === 'ok') { if (b) v[k] = clone(normOf(k, age)); }
+      else if (kind === 'half') { if (b) v[k] = k === 'bp' ? [(v[k][0] + NORM.bp[0]) / 2, (v[k][1] + NORM.bp[1]) / 2] : (v[k] + normOf(k, age)) / 2; }
+      else if (b) {
+        var hi = k === 'bp' ? v[k][0] >= 140 : v[k] > range(k, age)[1];
+        if (k === 'bp') v[k] = hi ? [v[k][0] + 8, v[k][1] + 5] : [v[k][0] - 6, v[k][1] - 4];
+        else if (k === 'hr') v[k] += hi ? 10 : -6;
+        else if (k === 'spo2') v[k] = Math.max(80, v[k] - 3);
+        else if (k === 't') v[k] = Math.min(41, v[k] + 0.4);
+        else if (k === 'rr') v[k] += 4;
+        else if (k === 'pef') v[k] = Math.max(20, v[k] - 10);
+        else if (k === 'pain') v[k] = Math.min(10, v[k] + 1);
+        else if (k === 'uo') v[k] = Math.max(0, v[k] - 8);
+        else if (k === 'k' || k === 'cr') v[k] = v[k] * 1.12;
+      }
+    });
+    if (kind === 'ok' && p.after) Object.keys(p.after).forEach(function (k) { v[k] = clone(p.after[k]); });
+    if (fx) Object.keys(fx).forEach(function (k) { v[k] = clone(fx[k]); });
+    return v;
+  }
+  var mon = { raf: 0, x: 0, last: 0, beat: 0, hr: 80, spo2: 97, alarm: 0, cv: null };
+  function monitorHtml(name, v) {
+    var keys = ORDER.filter(function (k) { return v[k] != null; });
+    return '<section class="hm-mon" aria-label="المونيتور">' +
+      '<div class="hm-mon-top"><span class="hm-rec">● LIVE</span><span class="hm-mon-name">' + bi(String(name).split('،')[0]) + '</span>' +
+      '<button type="button" class="hm-mini" data-act="monsnd" aria-pressed="' + (st.mon ? 'true' : 'false') + '" aria-label="صوت المونيتور">' + (st.mon ? '🔔' : '🔕') + '</button></div>' +
+      '<canvas class="hm-ecg" aria-hidden="true"></canvas>' +
+      '<div class="hm-vit">' + keys.map(function (k) {
+        return '<div class="hm-v" data-k="' + k + '" style="--c:' + VK[k].c + '"><small>' + bi(VK[k].l) + '</small><b dir="ltr">' + fmt(k, v[k]) + '</b><em dir="ltr">' + esc(VK[k].u) + '</em></div>';
+      }).join('') + '</div></section>';
+  }
+  function paintVitals(v, age) {
+    if (!root) return;
+    var any = 0;
+    Object.keys(v).forEach(function (k) {
+      var el = root.querySelector('.hm-v[data-k="' + k + '"]');
+      if (!el) return;
+      var b = bad(k, v[k], age); any = Math.max(any, b);
+      el.querySelector('b').textContent = fmt(k, v[k]);
+      el.classList.toggle('warn', b === 1); el.classList.toggle('crit', b === 2);
+    });
+    if (v.hr != null) mon.hr = v.hr;
+    if (v.spo2 != null) mon.spo2 = v.spo2;
+    mon.alarm = any;
+    var m = root.querySelector('.hm-mon'); if (m) m.classList.toggle('alarm', any === 2);
+  }
+  function startEcg(hr) {
+    stopEcg();
+    var cv = root && root.querySelector('.hm-ecg'); if (!cv) return;
+    var dpr = Math.min(2, window.devicePixelRatio || 1), w = cv.clientWidth || 320, h = cv.clientHeight || 90;
+    cv.width = w * dpr; cv.height = h * dpr;
+    var g = cv.getContext('2d'); g.scale(dpr, dpr);
+    mon.cv = cv; mon.x = 0; mon.last = performance.now(); mon.beat = 0; mon.hr = hr || 80;
+    var prevY = h * 0.42, prevP = h * 0.82, phase = 0;
+    function ecgAt(t) {   // t = 0..1 inside one beat: P, QRS, T
+      if (t < 0.1) return -Math.sin(t / 0.1 * Math.PI) * 0.08;
+      if (t > 0.16 && t < 0.19) return (t - 0.16) / 0.03 * 0.15;
+      if (t >= 0.19 && t < 0.22) return 0.15 - (t - 0.19) / 0.03 * 1.15;
+      if (t >= 0.22 && t < 0.25) return -1 + (t - 0.22) / 0.03 * 1.25;
+      if (t >= 0.25 && t < 0.28) return 0.25 - (t - 0.25) / 0.03 * 0.25;
+      if (t > 0.4 && t < 0.58) return -Math.sin((t - 0.4) / 0.18 * Math.PI) * 0.22;
+      return 0;
+    }
+    function frame(now) {
+      if (!mon.cv || !mon.cv.isConnected) { mon.raf = 0; return; }
+      var dt = Math.min(64, now - mon.last); mon.last = now;
+      var speed = 70;   // px per second
+      var steps = Math.max(1, Math.round(dt / 8));
+      for (var s = 0; s < steps; s++) {
+        var ddt = dt / steps / 1000, x0 = mon.x;
+        mon.x += speed * ddt;
+        var per = 60 / Math.max(25, mon.hr);
+        var before = phase; phase += ddt / per;
+        if (phase >= 1) { phase -= 1; if (st.mon && !document.hidden) beep('blip'); }
+        if (before < 0.2 && phase >= 0.2 && !st.mon) { /* silent beat */ }
+        if (mon.x > w) { mon.x = 0; x0 = 0; }
+        var y = h * 0.42 + ecgAt(phase) * h * 0.32;
+        var pp = h * 0.82 - Math.max(0, Math.sin(phase * Math.PI * 2 - 0.9)) * h * 0.1 * (mon.spo2 > 90 ? 1 : 0.5);
+        g.clearRect(mon.x, 0, 14, h);
+        g.lineWidth = 2; g.lineCap = 'round';
+        g.strokeStyle = mon.alarm === 2 ? '#f87171' : '#4ade80';
+        g.beginPath(); g.moveTo(x0, prevY); g.lineTo(mon.x, y); g.stroke();
+        g.strokeStyle = '#22d3ee'; g.lineWidth = 1.6;
+        g.beginPath(); g.moveTo(x0, prevP); g.lineTo(mon.x, pp); g.stroke();
+        prevY = y; prevP = pp;
+      }
+      mon.raf = requestAnimationFrame(frame);
+    }
+    if (reduced()) { g.strokeStyle = '#4ade80'; g.lineWidth = 2; g.beginPath(); for (var x = 0; x < w; x++) { var t = (x % 80) / 80; var y = h * 0.42 + ecgAt(t) * h * 0.32; x ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); return; }
+    mon.raf = requestAnimationFrame(frame);
+  }
+  function stopEcg() { if (mon.raf) cancelAnimationFrame(mon.raf); mon.raf = 0; mon.cv = null; }
+  function tween(a, b, age, ms, done) {
+    var t0 = performance.now();
+    if (reduced()) { paintVitals(b, age); done(); return; }
+    function lerp(x, y, f) { return x + (y - x) * f; }
+    (function step(now) {
+      if (!root) return;
+      var f = Math.min(1, (now - t0) / ms), e = f < 0.5 ? 2 * f * f : 1 - Math.pow(-2 * f + 2, 2) / 2, v = {};
+      Object.keys(b).forEach(function (k) {
+        var x = a[k] == null ? b[k] : a[k];
+        v[k] = k === 'bp' ? [lerp(x[0], b[k][0], e), lerp(x[1], b[k][1], e)] : lerp(x, b[k], e);
+      });
+      paintVitals(v, age);
+      if (f < 1) requestAnimationFrame(step); else done();
+    })(t0);
+  }
+
+  /* ---------------- CSS ---------------- */
+  var CSS = [
+    '.hm{position:fixed;inset:0;z-index:120;overflow:auto;-webkit-overflow-scrolling:touch;font-family:"Readex Pro",system-ui,sans-serif;direction:rtl;color:#E8F5EE;',
+    ' --line:rgba(255,255,255,.12);--glass:rgba(255,255,255,.05);--muted:rgba(232,245,238,.68);--ok:#34d399;--bad:#f87171;--gold:#fde68a;',
+    ' background:radial-gradient(900px 500px at 90% -10%,rgba(56,189,248,.16),transparent 60%),radial-gradient(700px 420px at -10% 110%,rgba(52,211,153,.14),transparent 60%),#06110f;',
+    ' padding:calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 18px);box-sizing:border-box}',
+    'html.pd-light .hm{color:#0B2A1C;--line:rgba(11,42,28,.13);--glass:#fff;--muted:rgba(11,42,28,.62);--gold:#a16207;background:radial-gradient(900px 500px at 90% -10%,rgba(125,211,252,.35),transparent 60%),radial-gradient(700px 420px at -10% 110%,rgba(167,243,208,.5),transparent 60%),#F2F9F6}',
+    '.hm *{box-sizing:border-box}.hm button{font-family:inherit;-webkit-tap-highlight-color:transparent;cursor:pointer;color:inherit}',
+    '.hm-in{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:12px}',
+    '.hm-top{display:flex;align-items:center;gap:10px;position:sticky;top:-12px;z-index:5;padding:6px 0;background:rgba(6,17,15,.9);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}',
+    'html.pd-light .hm-top{background:rgba(242,249,246,.92)}',
+    '.hm-x{width:42px;height:42px;flex:none;border-radius:50%;border:1px solid var(--line);background:var(--glass);display:grid;place-items:center;font-size:17px}',
+    '.hm-tt{flex:1;min-width:0}.hm-tt b{display:block;font-size:19px;line-height:1.3}.hm-tt small{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '.hm-mini{min-width:38px;height:38px;border-radius:12px;border:1px solid var(--line);background:var(--glass);font-size:16px;display:grid;place-items:center;padding:0 8px}',
+    '.hm-hud{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}',
+    '.hm-hud div{padding:9px 6px;border-radius:16px;border:1px solid var(--line);background:var(--glass);text-align:center}',
+    '.hm-hud b{display:block;font-size:17px}.hm-hud small{font-size:11.5px;color:var(--muted)}',
+    '.hm-card{padding:13px 14px;border-radius:20px;border:1px solid var(--line);background:var(--glass)}',
+    '.hm-card h3{margin:0 0 8px;font-size:15px}',
+    '.hm-ev{display:flex;flex-direction:column;gap:6px;font-size:13.5px;line-height:1.6;margin-bottom:8px}',
+    '.hm-ev span{padding:7px 10px;border-radius:12px;background:rgba(251,146,60,.12);border:1px solid rgba(251,146,60,.3)}',
+    '.hm-ev span.cb{background:rgba(248,113,113,.12);border-color:rgba(248,113,113,.35)}.hm-ev span.done{opacity:.55;text-decoration:line-through}',
+    '.hm-ms{display:flex;flex-direction:column;gap:6px}',
+    '.hm-m{display:flex;align-items:center;gap:8px;font-size:13.5px}.hm-m .ck{width:22px;height:22px;flex:none;border-radius:7px;border:1.5px solid var(--line);display:grid;place-items:center;font-size:13px}',
+    '.hm-m.ok .ck{background:var(--ok);border-color:var(--ok);color:#04140b}.hm-m.ok span{opacity:.6}',
+    '.hm-m .pr{margin-inline-start:auto;font-size:12px;color:var(--muted)}',
+    /* the building */
+    '.hm-bld{position:relative;padding:14px 10px 16px;border-radius:26px 26px 18px 18px;border:1px solid var(--line);background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.02));overflow:hidden}',
+    'html.pd-light .hm-bld{background:linear-gradient(180deg,#fff,#eef7f2)}',
+    '.hm-sign{display:flex;align-items:center;justify-content:center;gap:8px;margin:-2px auto 12px;padding:6px 16px;width:max-content;max-width:100%;border-radius:12px;background:#0f766e;color:#ecfeff;font-weight:700;font-size:15px;box-shadow:0 0 18px rgba(45,212,191,.35)}',
+    '.hm-sign .cross{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:6px;background:#fff;color:#dc2626;font-weight:900;font-size:16px}',
+    '.hm-floor{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;position:relative}',
+    '.hm-floor.one .hm-room{grid-column:1/-1}',
+    '.hm-floor .fl{position:absolute;inset-inline-start:-6px;top:-7px;font-size:10px;color:var(--muted);z-index:1}',
+    '.hm-room{position:relative;min-height:92px;padding:10px 10px 8px;border-radius:16px;border:1px solid var(--line);border-top:4px solid var(--c);background:var(--glass);text-align:start;display:flex;flex-direction:column;gap:3px;transition:transform .2s,border-color .2s}',
+    '.hm-room:hover{transform:translateY(-2px)}.hm-room:active{transform:scale(.98)}',
+    '.hm-room .ic{font-size:22px;line-height:1}.hm-room b{font-size:14px}',
+    '.hm-room .win{position:absolute;inset-inline-end:8px;top:8px;display:grid;grid-template-columns:repeat(2,9px);gap:3px}',
+    '.hm-room .win i{width:9px;height:9px;border-radius:2px;background:rgba(253,230,138,.55)}',
+    '.hm-room.lock{filter:saturate(.25);opacity:.72}.hm-room.lock .win i{background:rgba(148,163,184,.35)}',
+    '.hm-badges{display:flex;flex-wrap:wrap;gap:4px;margin-top:auto}',
+    '.hm-b{font-size:11px;padding:2px 7px;border-radius:99px;background:rgba(255,255,255,.08);border:1px solid var(--line);white-space:nowrap}',
+    '.hm-b.hot{background:rgba(251,146,60,.18);border-color:rgba(251,146,60,.4)}.hm-b.cb{background:rgba(248,113,113,.2);border-color:rgba(248,113,113,.45);animation:hmBlink 1s infinite}',
+    '.hm-b.fu{background:rgba(129,140,248,.2);border-color:rgba(129,140,248,.45)}',
+    '.hm-er{grid-column:1/-1;min-height:96px;border-top-color:#ef4444;background:linear-gradient(90deg,rgba(239,68,68,.14),rgba(255,255,255,.03))}',
+    '.hm-amb{position:absolute;bottom:6px;font-size:22px;inset-inline-end:-40px;animation:hmAmb 7s linear infinite}',
+    '@keyframes hmAmb{0%{inset-inline-end:-40px}45%{inset-inline-end:60%}55%{inset-inline-end:60%}100%{inset-inline-end:110%}}',
+    '.hm-stars i{font-style:normal;color:rgba(148,163,184,.45);font-size:13px}.hm-stars i.on{color:#facc15;text-shadow:0 0 8px rgba(250,204,21,.5)}',
+    '.hm-door{display:block;margin:4px auto 0;width:84px;height:12px;border-radius:8px 8px 0 0;background:rgba(45,212,191,.35)}',
+    '.hm-duck{position:absolute;left:0;top:0;font-size:30px;z-index:4;pointer-events:none;transition:transform .75s cubic-bezier(.4,0,.2,1);will-change:transform}',
+    '.hm-duck span{display:inline-block}.hm-duck.walk span{animation:hmWad .22s ease-in-out infinite alternate}',
+    '@keyframes hmWad{from{transform:rotate(-12deg) translateY(0)}to{transform:rotate(12deg) translateY(-3px)}}',
+    '@keyframes hmBlink{50%{opacity:.45}}',
+    /* ward */
+    '.hm-beds{display:grid;grid-template-columns:1fr 1fr;gap:10px}',
+    '.hm-bed{position:relative;padding:10px;border-radius:18px;border:1px solid var(--line);background:var(--glass);text-align:start;display:flex;flex-direction:column;gap:6px;min-height:150px}',
+    '.hm-bed .frame{position:relative;height:64px;border-radius:12px;background:rgba(255,255,255,.04);overflow:hidden}',
+    'html.pd-light .hm-bed .frame{background:#f1f5f3}',
+    '.hm-bed .head{position:absolute;inset-inline-start:6px;top:10px;width:9px;height:44px;border-radius:5px;background:#94a3b8}',
+    '.hm-bed .mat{position:absolute;inset-inline:16px 6px;top:30px;height:16px;border-radius:8px;background:#e2e8f0}',
+    '.hm-bed .blk{position:absolute;inset-inline:44px 8px;top:24px;height:22px;border-radius:10px;background:var(--c);opacity:.85}',
+    '.hm-bed .av{position:absolute;inset-inline-start:16px;top:8px;font-size:26px}',
+    '.hm-bed .leg{position:absolute;bottom:4px;width:4px;height:12px;background:#94a3b8;border-radius:2px}',
+    '.hm-bed .ln{position:absolute;inset-inline-end:6px;top:4px;width:58px;height:18px}',
+    '.hm-bed .ln path{fill:none;stroke:#4ade80;stroke-width:2;stroke-dasharray:90;animation:hmLn 1.6s linear infinite}',
+    '@keyframes hmLn{from{stroke-dashoffset:180}to{stroke-dashoffset:0}}',
+    '.hm-bed b{font-size:13.5px;line-height:1.4}.hm-bed small{font-size:12px;color:var(--muted);line-height:1.5}',
+    '.hm-bed.done-ok{border-color:rgba(52,211,153,.5)}.hm-bed.done-no{border-color:rgba(248,113,113,.45)}',
+    '.hm-bed.empty .av,.hm-bed.empty .ln{opacity:.25}',
+    '.hm-bed.call{border-color:rgba(248,113,113,.7);animation:hmPulse 1.2s infinite}',
+    '@keyframes hmPulse{50%{box-shadow:0 0 0 4px rgba(248,113,113,.25)}}',
+    '.hm-chip{display:inline-flex;align-items:center;gap:4px;width:max-content;font-size:11.5px;padding:3px 9px;border-radius:99px;border:1px solid var(--line)}',
+    '.hm-chip.ok{background:rgba(52,211,153,.15);border-color:rgba(52,211,153,.45)}.hm-chip.no{background:rgba(248,113,113,.14);border-color:rgba(248,113,113,.4)}',
+    '.hm-chip.new{background:rgba(253,230,138,.14);border-color:rgba(253,230,138,.4)}.hm-chip.fu{background:rgba(129,140,248,.18);border-color:rgba(129,140,248,.45)}',
+    /* monitor — always dark, like a real one */
+    '.hm-mon{border-radius:20px;background:#020807;border:2px solid #1f2937;padding:10px;color:#e5e7eb;box-shadow:inset 0 0 30px rgba(34,197,94,.06)}',
+    '.hm-mon.alarm{border-color:#ef4444;animation:hmAl 1s infinite}',
+    '@keyframes hmAl{50%{box-shadow:0 0 0 3px rgba(239,68,68,.35)}}',
+    '.hm-mon-top{display:flex;align-items:center;gap:8px;font-size:12px;margin-bottom:6px}',
+    '.hm-mon-top .hm-mini{width:32px;min-width:32px;height:32px;border-color:#374151;background:#0b1512;color:#e5e7eb}',
+    '.hm-rec{color:#ef4444;font-weight:700;font-size:11px;animation:hmBlink 1.4s infinite}.hm-mon-name{flex:1;opacity:.8}',
+    '.hm-ecg{display:block;width:100%;height:92px;border-radius:10px;background-image:linear-gradient(rgba(34,197,94,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(34,197,94,.07) 1px,transparent 1px);background-size:16px 16px}',
+    '.hm-vit{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:6px;margin-top:8px}',
+    '.hm-v{padding:6px 8px;border-radius:12px;background:#0b1512;border:1px solid #1f2937;display:flex;flex-direction:column}',
+    '.hm-v small{font-size:11px;color:#9ca3af}.hm-v b{font-size:22px;color:var(--c);font-variant-numeric:tabular-nums;line-height:1.15;text-align:end}.hm-v em{font-style:normal;font-size:10px;color:#6b7280;text-align:end}',
+    '.hm-v.warn{border-color:#f59e0b}.hm-v.warn b{color:#fbbf24}',
+    '.hm-v.crit{border-color:#ef4444;background:#1f0a0a;animation:hmBlink .9s infinite}.hm-v.crit b{color:#f87171}',
+    /* chart */
+    '.hm-pt{display:flex;gap:10px;align-items:flex-start}.hm-pt .av{font-size:34px;line-height:1}',
+    '.hm-pt b{font-size:15px}.hm-pt p{margin:3px 0 0;font-size:14px;line-height:1.7}',
+    '.hm-test{margin-top:8px;padding:8px 11px;border-radius:12px;background:rgba(56,189,248,.1);border:1px solid rgba(56,189,248,.28);font-size:13.5px;line-height:1.6}',
+    '.hm-q{margin:10px 0 0;font-size:16px;font-weight:700}',
+    /* drop zone + cart */
+    '.hm-drop{position:relative;display:flex;align-items:center;gap:10px;min-height:76px;padding:10px 12px;border-radius:18px;border:2px dashed rgba(52,211,153,.45);background:rgba(52,211,153,.06);transition:background .2s,border-color .2s}',
+    '.hm-drop.over{background:rgba(52,211,153,.2);border-color:var(--ok);border-style:solid}',
+    '.hm-drop .iv{font-size:30px;flex:none}',
+    '.hm-drop .sl{display:flex;flex-wrap:wrap;gap:6px;flex:1}',
+    '.hm-drop .ph{font-size:13px;color:var(--muted)}',
+    '.hm-given{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:12px;background:rgba(52,211,153,.16);border:1px solid rgba(52,211,153,.45);font-size:13px;font-weight:600}',
+    '.hm-cnt{font-size:12px;color:var(--muted);white-space:nowrap}',
+    '.hm-cart{padding:10px;border-radius:20px;border:1px solid var(--line);background:linear-gradient(180deg,rgba(148,163,184,.12),rgba(148,163,184,.04))}',
+    '.hm-cart h4{margin:0 0 8px;font-size:13px;color:var(--muted);font-weight:600}',
+    '.hm-drugs{display:grid;grid-template-columns:1fr 1fr;gap:8px}',
+    '.hm-drug{position:relative;display:flex;align-items:center;gap:8px;min-height:50px;padding:8px 10px;border-radius:14px;border:1px solid var(--line);background:var(--glass);font-size:13.5px;line-height:1.35;text-align:start;touch-action:none;user-select:none;-webkit-user-select:none}',
+    '.hm-drug .pi{flex:none;font-size:18px}.hm-drug.sel{border-color:var(--ok);background:rgba(52,211,153,.14);box-shadow:0 0 0 2px rgba(52,211,153,.25)}',
+    '.hm-drug.lift{opacity:.35}',
+    '.hm-ghost{position:fixed;z-index:200;pointer-events:none;padding:8px 12px;border-radius:14px;background:#0f766e;color:#ecfeff;font-weight:700;font-size:13.5px;box-shadow:0 10px 30px rgba(0,0,0,.4);transform:translate(-50%,-120%) rotate(-3deg)}',
+    '.hm-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--glass);font-size:14.5px;font-weight:600}',
+    '.hm-btn.main{background:linear-gradient(135deg,#34d399,#a3e635);border:0;color:#052e16}',
+    '.hm-btn[disabled]{opacity:.45;cursor:not-allowed}',
+    '.hm-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}',
+    '.hm-row.c{justify-content:center}',
+    /* dose pump */
+    '.hm-pump{display:flex;flex-direction:column;gap:8px}',
+    '.hm-pump .syr{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}',
+    '.hm-pump .bar{position:relative;flex:1;height:14px;border-radius:7px;border:1px solid var(--line);overflow:hidden}',
+    '.hm-pump .bar i{position:absolute;inset-block:0;inset-inline-start:0;width:0;background:linear-gradient(90deg,#22d3ee,#34d399);transition:width .6s}',
+    '.hm-opt{padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:var(--glass);font-size:14.5px;line-height:1.6;text-align:start}',
+    '.hm-opt:hover:not([disabled]){border-color:var(--ok)}.hm-opt.ok{border-color:var(--ok);background:rgba(52,211,153,.14)}.hm-opt.no{border-color:var(--bad);background:rgba(248,113,113,.12)}',
+    /* time-lapse + result */
+    '.hm-lapse{position:fixed;inset:0;z-index:150;display:grid;place-items:center;background:rgba(2,8,7,.55);backdrop-filter:blur(2px);animation:hmFade .25s}',
+    '.hm-lapse div{display:flex;flex-direction:column;align-items:center;gap:10px;color:#fff;font-weight:700;font-size:17px}',
+    '.hm-clock{position:relative;width:78px;height:78px;border-radius:50%;border:4px solid #e5e7eb;background:#0f172a}',
+    '.hm-clock i{position:absolute;left:50%;bottom:50%;width:3px;margin-left:-1.5px;background:#e5e7eb;border-radius:3px;transform-origin:50% 100%}',
+    '.hm-clock .h{height:22px;animation:hmSpin 1.5s linear}.hm-clock .m{height:31px;background:#34d399;animation:hmSpin .25s linear 6}',
+    '@keyframes hmSpin{to{transform:rotate(360deg)}}@keyframes hmFade{from{opacity:0}}',
+    '.hm-res{padding:14px;border-radius:20px;border:1px solid;line-height:1.75;animation:hmFade .3s}',
+    '.hm-res.ok{border-color:rgba(52,211,153,.55);background:rgba(52,211,153,.08)}.hm-res.no{border-color:rgba(248,113,113,.5);background:rgba(248,113,113,.07)}.hm-res.half{border-color:rgba(250,204,21,.55);background:rgba(250,204,21,.07)}',
+    '.hm-res h3{margin:0 0 4px;font-size:17px}',
+    '.hm-res ul{margin:8px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;font-size:13.5px}',
+    '.hm-res li{padding:7px 10px;border-radius:12px;background:rgba(255,255,255,.05)}',
+    '.hm-sl{font-size:12px;color:var(--muted);margin-top:8px}',
+    '.hm-plus{display:inline-block;padding:2px 9px;border-radius:99px;background:rgba(250,204,21,.18);color:var(--gold);font-size:13px;margin-inline-start:6px}',
+    '.hm-home{padding:9px 12px;border-radius:12px;background:rgba(129,140,248,.12);border:1px solid rgba(129,140,248,.35);margin-top:8px;font-size:13.5px}',
+    '.hm-cbbar{position:sticky;top:44px;z-index:4;padding:8px 12px;border-radius:14px;background:#7f1d1d;color:#fee2e2;font-weight:700;font-size:13.5px;display:flex;align-items:center;gap:10px;animation:hmAl 1s infinite}',
+    '.hm-cbbar .t{flex:1;height:7px;border-radius:7px;background:rgba(255,255,255,.2);overflow:hidden}.hm-cbbar .t i{display:block;height:100%;background:#fca5a5;transition:width 1s linear}',
+    /* ER */
+    '.hm-erbar{display:flex;align-items:center;gap:10px;font-weight:600;font-size:14px}',
+    '.hm-erbar .h{margin-inline-start:auto;letter-spacing:2px}.hm-erbar .h .lost{filter:grayscale(1);opacity:.35}',
+    '.hm-road{position:relative;height:34px;border-radius:10px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.08) 0 18px,transparent 18px 34px),rgba(255,255,255,.03);overflow:hidden}',
+    '.hm-road span{position:absolute;top:2px;font-size:24px;inset-inline-end:-40px;animation:hmIn 1s ease-out forwards}',
+    '@keyframes hmIn{to{inset-inline-end:calc(100% - 44px)}}',
+    '.hm-queue{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12.5px}',
+    '.hm-tbar{height:8px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:10px}',
+    '.hm-tbar i{display:block;height:100%;background:var(--ok);transition:width 1s linear}.hm-tbar i.mid{background:#e0a52b}.hm-tbar i.low{background:var(--bad)}',
+    '.hm-shelf{display:grid;grid-template-columns:1fr 1fr;gap:8px}',
+    '.hm-shelf .hm-opt{text-align:center;font-size:13.5px;padding:11px 6px}',
+    '.hm-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}',
+    '.hm-btn.ban{background:#e0a52b;border:0;color:#1a150b}.hm-btn.ref{border-color:#4f8df7;background:rgba(79,141,247,.14)}',
+    '.hm-rx{margin-top:8px;padding:8px 11px;border-radius:12px;border:1px solid rgba(224,165,43,.45);background:rgba(224,165,43,.1);font-size:13.5px}',
+    '.hm-end{text-align:center;padding:22px 12px;border-radius:24px;border:1px solid var(--line);background:var(--glass)}',
+    '.hm-end .big{font-size:46px;font-weight:800;line-height:1.1}',
+    '.hm-toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 18px);transform:translateX(-50%);z-index:210;padding:10px 16px;border-radius:14px;background:#0f766e;color:#ecfeff;font-weight:600;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.35);animation:hmFade .3s;max-width:92vw;text-align:center}',
+    '.hm-lockmsg{font-size:13px;color:var(--muted);text-align:center;margin-top:2px}',
+    '.hm-note{font-size:13px;color:var(--muted);line-height:1.6;text-align:center}',
+    '@media (max-width:360px){.hm-drugs,.hm-shelf{grid-template-columns:1fr}.hm-v b{font-size:19px}}',
+    '@media (prefers-reduced-motion:reduce){.hm *{animation:none!important;transition:none!important}}'
+  ].join('\n');
+
+  /* ---------------- shell ---------------- */
+  var root = null, opts = null, view = null, onKeyFn = null, timers = [];
+  function clearTimers() { timers.forEach(function (t) { clearInterval(t); clearTimeout(t); }); timers = []; }
+  function paint(html) {
+    if (!root) return;
+    stopEcg();
+    root.innerHTML = '<div class="hm-in">' + html + '</div>';
+    root.scrollTop = 0;
+    flushToasts();
+  }
+  function topBar(title, sub, back) {
+    return '<div class="hm-top"><button type="button" class="hm-x" data-act="' + back + '" aria-label="' + (back === 'exit' ? 'سكّر اللعبة' : 'رجوع') + '">' + (back === 'exit' ? '✕' : '→') + '</button>' +
+      '<div class="hm-tt"><b>' + title + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>' +
+      '<button type="button" class="hm-mini" data-act="snd" aria-pressed="' + (st.snd ? 'true' : 'false') + '" aria-label="الصوت">' + (st.snd ? '🔊' : '🔇') + '</button></div>';
+  }
+  var toastT = 0;
+  function flushToasts() {
+    if (!toastQ.length || !root) return;
+    var msg = toastQ.shift(), el = document.createElement('div');
+    el.className = 'hm-toast'; el.setAttribute('role', 'status'); el.textContent = msg;
+    root.appendChild(el);
+    clearTimeout(toastT);
+    toastT = setTimeout(function () { el.remove(); flushToasts(); }, 2600);
+  }
+
+  /* ---------------- map ---------------- */
+  var FLOORS = [['arf'], ['pud', 'gerd'], ['htn', 'chd'], ['uti', 'asthma'], ['rti', 'cns']];
+  function wardPids(ch) { return PTS.filter(function (p) { return p.ch === ch; }); }
+  function fuDue(p) { return p.fu && st.rnd[p.id] === 'ok' && st.rnd[p.id + '.fu'] == null && st.fu[p.id] != null && st.n >= st.fu[p.id]; }
+  function waiting(ch) {
+    var w = 0, f = 0;
+    wardPids(ch).forEach(function (p) { if (st.rnd[p.id] == null) w++; else if (fuDue(p)) f++; });
+    return { w: w, f: f };
+  }
+  function roomHtml(ch) {
+    var w = BY[ch], open = isOpenWard(ch), day = ensureDay(), q = waiting(ch);
+    var b = '';
+    if (!open) b += '<span class="hm-b">🔒 بدّه ' + w.stars + ' ⭐</span>';
+    else {
+      if (q.w) b += '<span class="hm-b">🛏️ ' + q.w + '</span>';
+      if (q.f) b += '<span class="hm-b fu">📅 ' + q.f + ' متابعة</span>';
+      if (!q.w && !q.f) b += '<span class="hm-b">✓ خلصت الجولة</span>';
+    }
+    if (day.busy === ch) b += '<span class="hm-b hot">🔥 ×2</span>';
+    if (open && day.cb.ch === ch && !day.cb.done) b += '<span class="hm-b cb">🚨 Code Blue</span>';
+    return '<button type="button" class="hm-room' + (open ? '' : ' lock') + '" data-room="' + ch + '" style="--c:' + w.c + '">' +
+      '<span class="win" aria-hidden="true"><i></i><i></i><i></i><i></i></span>' +
+      '<span class="ic" aria-hidden="true">' + w.ic + '</span><b>' + esc(w.full) + '</b>' + starRow(wardStars(ch)) +
+      '<span class="hm-badges">' + b + '</span></button>';
+  }
+  function drawMap() {
+    view = { v: 'map' };
+    clearTimers();
+    var day = ensureDay();
+    var ts = totalStars();
+    var ev = '<div class="hm-ev">' +
+      '<span>🔥 ' + (day.busy === 'er' ? 'الطوارئ: حادث سير والمرضى كتير 🚑' : esc(BY[day.busy].full) + ': ' + esc(BY[day.busy].busy)) + ' · النقاط دبل</span>' +
+      '<span class="cb' + (day.cb.done ? ' done' : '') + '">🚨 Code Blue بـ' + esc(BY[day.cb.ch].full) + ': أول مريض بتفتحه بدّه ينعالج بـ ' + CB_T + ' ثانية · ×2</span></div>';
+    var ms = '<div class="hm-ms">' + day.m.map(function (m) {
+      var done = m.p >= m.n;
+      return '<div class="hm-m' + (done ? ' ok' : '') + '"><span class="ck" aria-hidden="true">' + (done ? '✓' : '') + '</span><span>' + bi(m.t) + '</span><span class="pr">' + Math.min(m.p, m.n) + '/' + m.n + '</span></div>';
+    }).join('') + '</div>';
+    var floors = FLOORS.map(function (row, i) {
+      return '<div class="hm-floor' + (row.length === 1 ? ' one' : '') + '"><span class="fl" aria-hidden="true">' + (FLOORS.length - i) + '</span>' + row.map(roomHtml).join('') + '</div>';
+    }).join('');
+    var erDay = day.busy === 'er' ? '<span class="hm-b hot">🔥 ×2</span>' : '';
+    var er = '<div class="hm-floor"><button type="button" class="hm-room hm-er" data-room="er" style="--c:#ef4444">' +
+      '<span class="ic" aria-hidden="true">🚑</span><b>الطوارئ مزحومة</b>' + starRow(erStars()) +
+      '<span class="hm-badges"><span class="hm-b">' + (st.erBest ? '🏆 ' + st.erBest : ERQ.length + ' مريض') + '</span>' + erDay + '</span>' +
+      (reduced() ? '' : '<span class="hm-amb" aria-hidden="true">🚑</span>') + '</button></div>';
+    paint(topBar('🏥 مستشفى البطة', 'الأقسام بتنفتح بالنجوم · عالج وتابع مرضاك', 'exit') +
+      '<div class="hm-hud"><div><b>⭐ ' + ts + '<small>/' + MAX_STARS + '</small></b><small>نجوم</small></div><div><b>🏅 ' + st.rep + '</b><small>سمعة المستشفى</small></div><div><b>🔥 ' + (st.lastFull === day.d || st.lastFull === yesterday() ? st.streak : 0) + '</b><small>سلسلة المناوبات</small></div></div>' +
+      '<section class="hm-card" aria-label="مناوبة اليوم"><h3>📋 مناوبة اليوم' + (day.full ? ' · كاملة ✅' : '') + '</h3>' + ev + ms + '</section>' +
+      '<div class="hm-bld" id="hmBld"><div class="hm-sign"><span class="cross" aria-hidden="true">+</span>مستشفى البطة</div>' + floors + er +
+      '<span class="hm-door" aria-hidden="true"></span><span class="hm-duck" id="hmDuck" aria-hidden="true"><span>🦆</span></span></div>');
+    placeDuck(lastRoom, true);
+  }
+  var lastRoom = null;
+  function placeDuck(ch, instant) {
+    var bld = root && root.querySelector('#hmBld'), duck = root && root.querySelector('#hmDuck');
+    if (!bld || !duck) return;
+    var br = bld.getBoundingClientRect(), x, y;
+    var room = ch && bld.querySelector('[data-room="' + ch + '"]');
+    if (room) { var r = room.getBoundingClientRect(); x = r.left - br.left + r.width / 2 - 15; y = r.top - br.top + r.height - 34; }
+    else { x = br.width / 2 - 15; y = br.height - 40; }
+    if (instant) { duck.style.transition = 'none'; duck.style.transform = 'translate(' + x + 'px,' + y + 'px)'; void duck.offsetWidth; duck.style.transition = ''; return; }
+    duck.classList.add('walk');
+    duck.style.transform = 'translate(' + x + 'px,' + y + 'px)';
+  }
+  function goRoom(ch) {
+    if (!isOpenWard(ch)) {
+      beep('bad');
+      toastQ.push('🔒 ' + BY[ch].full + ' بيفتح لما يصير معك ' + BY[ch].stars + ' ⭐ (معك ' + totalStars() + ')');
+      flushToasts();
+      return;
+    }
+    beep('pick');
+    if (reduced()) { lastRoom = ch; return ch === 'er' ? erStart() : drawWard(ch); }
+    placeDuck(ch, false);
+    var t = setTimeout(function () { lastRoom = ch; if (ch === 'er') erStart(); else drawWard(ch); }, 780);
+    timers.push(t);
+  }
+
+  /* ---------------- ward ---------------- */
+  var AV_LINE = '<svg class="ln" viewBox="0 0 58 18" aria-hidden="true"><path d="M0 10h14l3-6 4 12 4-10 3 4h30"/></svg>';
+  function bedHtml(p) {
+    var r = st.rnd[p.id], w = BY[p.ch], day = ensureDay();
+    var cls = '', chip = '', who = p.who, av = p.av, sub = '';
+    if (r == null) {
+      chip = '<span class="hm-chip new">🆕 جديد</span>';
+      sub = p.story;
+      if (day.cb.ch === p.ch && !day.cb.done) cls = ' call';
+    } else if (fuDue(p)) {
+      chip = '<span class="hm-chip fu">📅 رجع للمتابعة</span>'; who = p.fu.who || p.who; av = p.fu.av || p.av; sub = p.fu.story;
+    } else if (r === 'ok' && p.fu && st.rnd[p.id + '.fu'] == null) {
+      var left = Math.max(0, (st.fu[p.id] || 0) - st.n);
+      cls = ' empty'; chip = '<span class="hm-chip">🏠 روّح</span>';
+      sub = 'بيرجع ' + p.fu.wait + (left ? '، بعد ما تعالج ' + count(left, 'مريض واحد', 'مريضين', 'مرضى') : '');
+    } else {
+      var fr = p.fu ? st.rnd[p.id + '.fu'] : null, okAll = r === 'ok' && (!p.fu || fr === 'ok');
+      cls = okAll ? ' done-ok' : ' done-no';
+      chip = okAll ? '<span class="hm-chip ok">✅ تعالج</span>' : '<span class="hm-chip no">' + (r === 'half' || fr === 'half' ? '⚠️ نص صح' : '❌ تحوّل') + '</span>';
+      sub = okAll ? (p.fu ? p.fu.good : p.good) : 'شوف الشرح وجرّب بجولة جديدة';
+    }
+    return '<button type="button" class="hm-bed' + cls + '" data-bed="' + p.id + '" style="--c:' + w.c + '">' +
+      '<span class="frame" aria-hidden="true"><span class="head"></span><span class="mat"></span><span class="blk"></span><span class="av">' + av + '</span>' + AV_LINE +
+      '<span class="leg" style="inset-inline-start:20px"></span><span class="leg" style="inset-inline-end:14px"></span></span>' +
+      chip + '<b>' + bi(who) + '</b><small>' + bi(sub) + '</small></button>';
+  }
+  function drawWard(ch) {
+    view = { v: 'ward', ch: ch };
+    clearTimers();
+    var w = BY[ch], list = wardPids(ch), q = waiting(ch);
+    var pending = list.filter(function (p) { return st.rnd[p.id] === 'ok' && p.fu && st.rnd[p.id + '.fu'] == null && !fuDue(p); });
+    var allDone = list.every(function (p) { return st.rnd[p.id] != null && (!p.fu || st.rnd[p.id] !== 'ok' || st.rnd[p.id + '.fu'] != null); });
+    var foot = '';
+    if (!q.w && !q.f && pending.length) foot = '<p class="hm-note">' + count(pending.length, 'مريض روّح', 'مريضين روّحوا', 'مرضى روّحوا') + ' وبيرجعوا للمتابعة. عالج مرضى بأقسام تانية، أو:</p><div class="hm-row c"><button type="button" class="hm-btn" data-act="skip">⏩ مرّت الأيام</button></div>';
+    if (allDone) foot = '<p class="hm-note">خلصت جولة ' + esc(w.full) + '. ' + starRow(wardStars(ch)) + '</p><div class="hm-row c"><button type="button" class="hm-btn main" data-act="newround">🔄 جولة جديدة</button><button type="button" class="hm-btn" data-act="map">🏥 الخريطة</button></div>';
+    paint(topBar(w.ic + ' ' + esc(w.full), starRow(wardStars(ch)) + (ensureDay().busy === ch ? ' · 🔥 النقاط دبل اليوم' : ''), 'map') +
+      '<p class="hm-note">اختار سرير. الأرقام الحمرا بالمونيتور هي اللي لازم تتصلّح.</p>' +
+      '<div class="hm-beds">' + list.map(bedHtml).join('') + '</div>' + foot);
+  }
+
+  /* ---------------- patient ---------------- */
+  var cur = null;   // { p, s (the stage: the patient or its fu), fu, chosen, code, left, step }
+  function openBed(pid) {
+    var p = PTS.find(function (x) { return x.id === pid; });
+    if (!p) return;
+    var r = st.rnd[p.id];
+    if (r != null && !fuDue(p)) {
+      // already seen this round: show the chart again with the answer
+      return drawDone(p);
+    }
+    var isFu = r != null;
+    var s = isFu ? p.fu : p;
+    var day = ensureDay(), code = !isFu && day.cb.ch === p.ch && !day.cb.done;
+    var age = s.age || p.age, vit = clone(s.vit);
+    if (vit.hr == null) vit.hr = normOf('hr', age);   // the monitor always has a heart rate
+    cur = { p: p, s: s, fu: isFu, chosen: [], code: code, left: CB_T, step: 'pick', age: age, vit: vit, cart: shuffle(s.cart) };
+    view = { v: 'pt', ch: p.ch };
+    drawPatient();
+    if (code) {
+      beep('alarm');
+      var t = setInterval(function () {
+        if (!root || !cur || cur.step !== 'pick') { clearInterval(t); return; }
+        cur.left--;
+        var bar = root.querySelector('#hmCbT'), sec = root.querySelector('#hmCbS');
+        if (bar) bar.style.width = (cur.left / CB_T * 100) + '%';
+        if (sec) sec.textContent = cur.left + ' ث';
+        if (cur.left <= 5 && cur.left > 0) beep('alarm');
+        if (cur.left <= 0) { clearInterval(t); give(true); }
+      }, 1000);
+      timers.push(t);
+    }
+  }
+  function chartHtml(p, s) {
+    return '<section class="hm-card"><div class="hm-pt"><span class="av" aria-hidden="true">' + (s.av || p.av) + '</span><div><b>' + bi(s.who || p.who) + '</b><p>' + bi(s.story) + '</p></div></div>' +
+      (s.test ? '<div class="hm-test">🔬 ' + bi(s.test) + '</div>' : '') + '</section>';
+  }
+  function drugLabel(n) { return hasAr(n) ? bi(n) : en(n); }
+  function drawPatient() {
+    var p = cur.p, s = cur.s, w = BY[p.ch];
+    var cb = cur.code ? '<div class="hm-cbbar" role="alert">🚨 Code Blue<span class="t"><i id="hmCbT" style="width:' + (cur.left / CB_T * 100) + '%"></i></span><span id="hmCbS">' + cur.left + ' ث</span></div>' : '';
+    var need = s.need || 1;
+    var slots = cur.chosen.length ? cur.chosen.map(function (n) { return '<button type="button" class="hm-given" data-un="' + esc(n) + '" aria-label="شيل ' + esc(n) + '">' + (hasAr(n) ? '📋' : '💊') + ' ' + drugLabel(n) + ' ✕</button>'; }).join('') : '<span class="ph">اسحب الدوا لهون، أو اضغط عليه</span>';
+    paint(topBar(w.ic + ' ' + bi(s.who || p.who), cur.fu ? '📅 متابعة ' + esc(s.wait) : esc(w.full), 'ward') + cb +
+      monitorHtml(s.who || p.who, cur.vit) + chartHtml(p, s) +
+      '<p class="hm-q">' + bi(s.ask) + '</p>' +
+      '<div class="hm-drop" id="hmDrop" aria-live="polite"><span class="iv" aria-hidden="true">💉</span><span class="sl">' + slots + '</span><span class="hm-cnt">' + cur.chosen.length + ' من ' + need + '</span></div>' +
+      '<section class="hm-cart"><h4>🛒 عربة الأدوية</h4><div class="hm-drugs">' + cur.cart.map(function (c) {
+        var sel = cur.chosen.indexOf(c[0]) >= 0;
+        return '<button type="button" class="hm-drug' + (sel ? ' sel' : '') + '" data-drug="' + esc(c[0]) + '" aria-pressed="' + sel + '"><span class="pi" aria-hidden="true">' + (hasAr(c[0]) ? '📋' : '💊') + '</span><span>' + drugLabel(c[0]) + '</span></button>';
+      }).join('') + '</div></section>' +
+      '<div class="hm-row c"><button type="button" class="hm-btn main" data-act="give"' + (cur.chosen.length === need ? '' : ' disabled') + '>▶ ' + (need > 1 ? 'أعطيه الأدوية' : hasAr(cur.chosen[0] || 'x') ? 'نفّذ' : 'أعطيه الدوا') + '</button></div>');
+    paintVitals(cur.vit, cur.age);
+    startEcg(cur.vit.hr || 80);
+  }
+  function toggleDrug(n) {
+    if (!cur || cur.step !== 'pick') return;
+    var i = cur.chosen.indexOf(n), need = cur.s.need || 1;
+    if (i >= 0) cur.chosen.splice(i, 1);
+    else {
+      if (need === 1) cur.chosen = [n];
+      else if (cur.chosen.length >= need) { toastQ.push('بدّه ' + count(need, 'دوا واحد', 'دواءين', 'أدوية') + ' بس · شيل واحد أول'); flushToasts(); return; }
+      else cur.chosen.push(n);
+    }
+    beep('pick');
+    var y = root.scrollTop;
+    drawPatient();
+    root.scrollTop = y;
+  }
+  function itemOf(n) { return cur.s.cart.find(function (c) { return c[0] === n; }); }
+  function give(timeout) {
+    if (!cur || cur.step !== 'pick') return;
+    var s = cur.s, need = s.need || 1;
+    if (!timeout && cur.chosen.length !== need) return;
+    var wrong = cur.chosen.filter(function (n) { var it = itemOf(n); return !it || !it[1]; });
+    var missing = (s.must || []).filter(function (m) { return cur.chosen.indexOf(m) < 0; });
+    var ok = !timeout && !wrong.length && !missing.length;
+    if (ok && s.dose) { cur.step = 'dose'; return drawDose(); }
+    var fx = null;
+    wrong.forEach(function (n) { var it = itemOf(n); if (!fx && it && it[3]) fx = it[3]; });
+    if (timeout) fx = { hr: (cur.vit.hr || 90) + 22, spo2: Math.max(82, (cur.vit.spo2 || 95) - 7) };
+    finish(ok ? 'ok' : 'no', fx, { wrong: wrong, missing: missing, timeout: !!timeout });
+  }
+  function drawDose() {
+    var s = cur.s;
+    cur.doseOpts = shuffle(s.dose.o.map(function (o, i) { return [o, i]; }));
+    var y = root.scrollTop;
+    paint(topBar(BY[cur.p.ch].ic + ' ' + bi(s.who || cur.p.who), 'الدوا صح ✅ · ضل خطوة', 'ward') +
+      monitorHtml(s.who || cur.p.who, cur.vit) +
+      '<section class="hm-card hm-pump"><div class="syr" aria-hidden="true">💉<span class="bar"><i id="hmPump"></i></span></div>' +
+      '<p class="hm-q" style="margin:0">' + bi(s.dose.q) + '</p>' +
+      cur.doseOpts.map(function (x) { return '<button type="button" class="hm-opt" data-dose="' + x[1] + '">' + bi(x[0][0]) + '</button>'; }).join('') + '</section>' +
+      '<p class="hm-note">' + cur.chosen.map(function (n) { return '💊 ' + drugLabel(n); }).join(' · ') + '</p>');
+    root.scrollTop = Math.min(y, 120);
+    paintVitals(cur.vit, cur.age);
+    startEcg(cur.vit.hr || 80);
+    beep('ok');
+  }
+  function pickDose(i) {
+    if (!cur || cur.step !== 'dose') return;
+    var o = cur.s.dose.o[i];
+    cur.step = 'lapse';
+    cur.doseAns = { i: i, ok: !!o[1] };
+    var bar = root.querySelector('#hmPump'); if (bar) bar.style.width = '100%';
+    root.querySelectorAll('[data-dose]').forEach(function (b) { b.disabled = true; var k = +b.dataset.dose; if (cur.s.dose.o[k][1]) b.classList.add('ok'); else if (k === i) b.classList.add('no'); });
+    var t = setTimeout(function () { finish(o[1] ? 'ok' : 'half', null, { dose: o }); }, 700);
+    timers.push(t);
+  }
+  function finish(kind, fx, info) {
+    var p = cur.p, s = cur.s, key = cur.fu ? p.id + '.fu' : p.id;
+    cur.step = 'lapse';
+    var after = outcome(Object.assign({}, s, { vit: cur.vit, age: cur.age, after: s.after }), kind, fx);
+    // the score
+    var m = mult(p.ch, cur.code), gain = 0;
+    if (kind === 'ok') gain = (10 + (s.dose ? 5 : 0)) * m;
+    else if (kind === 'half') gain = 5 * m;
+    st.rnd[key] = kind;
+    st.n++;
+    if (kind === 'ok') { st.best[key] = 1; if (!cur.fu && p.fu) st.fu[p.id] = st.n + 2; }
+    else if (st.best[key] == null) st.best[key] = 0;
+    st.rep += gain;
+    if (kind === 'ok') { mission('treat'); mission('ward', p.ch); if (cur.fu) mission('fu'); if (cur.code) mission('code'); }
+    if (s.dose && info && info.dose && info.dose[1]) mission('dose');
+    if (cur.code) ensureDay().cb.done = 1;
+    var before = totalStars();
+    save();
+    cur.res = { kind: kind, gain: gain, info: info || {}, after: after, starUp: false };
+    var unlocked = WARDS.filter(function (w) { return w.stars > before && w.stars <= totalStars(); });
+    if (unlocked.length) toastQ.push('🔓 انفتح ' + unlocked.map(function (w) { return w.full; }).join(' و'));
+    // time passes
+    var lap = document.createElement('div');
+    lap.className = 'hm-lapse'; lap.setAttribute('role', 'status');
+    lap.innerHTML = '<div><span class="hm-clock" aria-hidden="true"><i class="h"></i><i class="m"></i></span><span>⏩ ' + esc(info && info.timeout ? 'تأخرت…' : (s.wait || 'بعد شوي')) + '</span></div>';
+    root.appendChild(lap);
+    if (kind !== 'ok') beep(kind === 'half' ? 'pick' : 'alarm');
+    var from = cur.vit;
+    var t = setTimeout(function () {
+      lap.remove();
+      tween(from, after, cur.age, 1500, function () {
+        cur.vit = after;
+        beep(kind === 'ok' ? 'ok' : kind === 'half' ? 'pick' : 'bad');
+        drawResult();
+      });
+    }, reduced() ? 200 : 1500);
+    timers.push(t);
+  }
+  function drawResult() {
+    var p = cur.p, s = cur.s, r = cur.res, w = BY[p.ch];
+    var head = r.kind === 'ok' ? '✅ ' + esc(s.good || p.good) : r.kind === 'half' ? '⚠️ الدوا صح، بس الجرعة لأ' : r.info.timeout ? '⏱ تأخرت على الـ Code Blue' : '❌ ما تحسّن، وتحوّل لطبيب تاني';
+    // drugs that share one explanation (the three of the triple therapy) are listed on one line
+    var groups = [];
+    cur.chosen.forEach(function (n) {
+      var it = itemOf(n), why = it ? it[2] : '', okI = !!(it && it[1]), g = groups.find(function (x) { return x.why === why && x.ok === okI; });
+      if (g) g.n.push(n); else groups.push({ why: why, ok: okI, n: [n] });
+    });
+    var items = groups.map(function (g) { return '<li>' + (g.ok ? '✓ ' : '✗ ') + '<b>' + names(g.n, ' + ') + '</b>: ' + bi(g.why) + '</li>'; });
+    if (r.info.missing && r.info.missing.length) items.push('<li>✗ ناقص <b>' + names(r.info.missing, '، ') + '</b>: ' + bi(itemOf(r.info.missing[0])[2]) + '</li>');
+    if (r.kind !== 'ok') {
+      var right = s.cart.filter(function (c) { return c[1]; }).map(function (c) { return c[0]; });
+      var must = s.must || [], rest = right.filter(function (n) { return must.indexOf(n) < 0; }), ans;
+      if ((s.need || 1) > 1 && right.length === s.need) ans = names(right, ' + ');
+      else if ((s.need || 1) > 1 && must.length) ans = names(must, ' + ') + ' + ' + rest.map(drugLabel).join(' أو ');
+      else ans = right.map(drugLabel).join(' أو ');
+      if (r.kind === 'no') items.push('<li>💡 الصح: ' + ans + '</li>');
+    }
+    if (s.dose && r.info.dose) {
+      var d = r.info.dose, okD = s.dose.o.find(function (o) { return o[1]; });
+      items.push('<li>' + (d[1] ? '✓ ' : '✗ ') + bi(d[0]) + ': ' + bi(d[2]) + '</li>');
+      if (!d[1]) items.push('<li>💡 الصح: ' + bi(okD[0]) + '</li>');
+    }
+    var home = r.kind === 'ok' && !cur.fu && p.fu ? '<div class="hm-home">🏠 روّح. بيرجعلك ' + esc(p.fu.wait) + ' للمتابعة، بعد ما تعالج مريضين كمان.</div>' : '';
+    var nextP = wardPids(p.ch).find(function (x) { return x.id !== p.id && (st.rnd[x.id] == null || fuDue(x)); });
+    var m = mult(p.ch, cur.code);
+    paint(topBar(w.ic + ' ' + bi(s.who || p.who), esc(w.full), 'ward') + monitorHtml(s.who || p.who, cur.vit) +
+      '<section class="hm-res ' + r.kind + '" role="status"><h3>' + head + (r.gain ? '<span class="hm-plus">+' + pts(r.gain) + (m > 1 ? ' (×' + m + ')' : '') + '</span>' : '') + '</h3>' +
+      '<ul>' + items.join('') + '</ul>' + home + '<p class="hm-sl">من الشرائح: <bdi dir="ltr">' + esc(s.sl || p.sl) + '</bdi></p></section>' +
+      '<div class="hm-row c">' + (nextP ? '<button type="button" class="hm-btn main" data-bed="' + nextP.id + '">🛏️ المريض الجاي</button>' : '') +
+      '<button type="button" class="hm-btn' + (nextP ? '' : ' main') + '" data-act="ward">↩ ' + esc(w.full) + '</button><button type="button" class="hm-btn" data-act="map">🏥 الخريطة</button></div>');
+    paintVitals(cur.vit, cur.age);
+    startEcg(cur.vit.hr || 80);
+    cur.step = 'done';
+  }
+  function drawDone(p) {
+    // a bed already seen this round: its story and the right answer, without playing it again
+    var s = st.rnd[p.id + '.fu'] != null ? p.fu : p, w = BY[p.ch];
+    var right = s.cart.filter(function (c) { return c[1]; });
+    view = { v: 'pt', ch: p.ch };
+    cur = null;
+    paint(topBar(w.ic + ' ' + bi(s.who || p.who), esc(w.full) + ' · شفته بهالجولة', 'ward') + chartHtml(p, s) +
+      '<section class="hm-res ' + (st.rnd[p.id + (s === p ? '' : '.fu')] === 'ok' ? 'ok' : 'no') + '"><h3>💡 ' + bi(s.ask) + '</h3><ul>' +
+      right.map(function (c) { return '<li>✓ <b>' + drugLabel(c[0]) + '</b>: ' + bi(c[2]) + '</li>'; }).join('') +
+      (s.dose ? '<li>✓ ' + bi(s.dose.o.find(function (o) { return o[1]; })[0]) + '</li>' : '') +
+      '</ul><p class="hm-sl">من الشرائح: <bdi dir="ltr">' + esc(s.sl || p.sl) + '</bdi></p></section>' +
+      '<p class="hm-note">بتقدر تعالجه كمان مرة بجولة جديدة.</p><div class="hm-row c"><button type="button" class="hm-btn main" data-act="ward">↩ ' + esc(w.full) + '</button></div>');
+  }
+
+  /* ---------------- drag and drop (pointer events; a tap works too) ---------------- */
+  var drag = null, suppress = 0;
+  function onDown(e) {
+    var d = e.target.closest && e.target.closest('.hm-drug');
+    if (!d || !cur || cur.step !== 'pick' || (e.button != null && e.button > 0)) return;
+    drag = { el: d, n: d.dataset.drug, x: e.clientX, y: e.clientY, on: false, id: e.pointerId, ghost: null };
+  }
+  function onMove(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    if (!drag.on) {
+      if (Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) < 10) return;
+      drag.on = true;
+      drag.ghost = document.createElement('div'); drag.ghost.className = 'hm-ghost';
+      drag.ghost.innerHTML = (hasAr(drag.n) ? '📋 ' : '💊 ') + drugLabel(drag.n);
+      document.body.appendChild(drag.ghost);
+      drag.el.classList.add('lift');
+      try { drag.el.setPointerCapture(e.pointerId); } catch (err) { /* old browsers */ }
+    }
+    e.preventDefault();
+    drag.ghost.style.left = e.clientX + 'px'; drag.ghost.style.top = e.clientY + 'px';
+    var drop = root.querySelector('#hmDrop');
+    if (drop) { var r = drop.getBoundingClientRect(); drop.classList.toggle('over', e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top - 20 && e.clientY <= r.bottom + 20); }
+    // near the top or bottom edge, scroll the page so the drop zone can be reached
+    if (e.clientY < 80) root.scrollTop -= 12; else if (e.clientY > innerHeight - 60) root.scrollTop += 12;
+  }
+  function onUp(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    var d = drag; drag = null;
+    if (d.ghost) d.ghost.remove();
+    d.el.classList.remove('lift');
+    if (!d.on) return;   // a tap: the click handler adds it
+    suppress = Date.now();
+    var drop = root.querySelector('#hmDrop');
+    if (drop) {
+      var r = drop.getBoundingClientRect(), inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top - 20 && e.clientY <= r.bottom + 20;
+      drop.classList.remove('over');
+      if (inside && cur.chosen.indexOf(d.n) < 0) toggleDrug(d.n);
+    }
+  }
+
+  /* ---------------- ER: «الطوارئ مزحومة» (moved from the challenge, same rules) ---------------- */
+  var er = null, erTimer = null;
+  function stopEr() { if (erTimer) { clearInterval(erTimer); erTimer = null; } }
+  function erStart() {
+    view = { v: 'er' };
+    clearTimers();
+    er = { qs: shuffle(ERQ).slice(0, ER_ROUND), i: 0, ok: 0, hearts: 3, pts: 0, st: null, mult: mult('er') };
+    erPatient();
+  }
+  function erPatient() {
+    var q = er.qs[er.i], need = q.need || [];
+    var extra = shuffle(SHELF.filter(function (d) { return need.indexOf(d) < 0 && d !== q.rx; })).slice(0, Math.max(0, 8 - need.length));
+    er.st = { got: [], left: ER_T, fb: null, shelf: shuffle(need.concat(extra)), arrive: 1 };
+    stopEr();
+    erTimer = setInterval(erTick, 1000);
+    beep('siren');
+    erDraw();
+  }
+  function erTick() {
+    if (!root || !er || view.v !== 'er') { stopEr(); return; }
+    var s = er.st; if (s.fb) return;
+    s.left -= 1;
+    if (s.left <= 0) { erResult(false, 'المريض زهق ومشي ⏱️', 'خلص صبره وإنت بتفكّر. بالطوارئ الوقت جزء من العلاج.'); return; }
+    var bar = root.querySelector('#hmErT'), sec = root.querySelector('#hmErS'), pct = s.left / ER_T * 100;
+    if (bar) { bar.style.width = pct + '%'; bar.className = pct > 50 ? '' : pct > 25 ? 'mid' : 'low'; }
+    if (sec) sec.textContent = s.left + ' ث';
+  }
+  function erResult(ok, title, why) {
+    var q = er.qs[er.i], s = er.st;
+    var gain = ok ? (10 + Math.max(0, s.left)) * er.mult : 0;
+    if (ok) { er.ok++; er.pts += gain; } else er.hearts--;
+    st.n++; save();
+    beep(ok ? 'ok' : 'bad');
+    s.fb = { ok: ok, title: title, why: why, gain: gain };
+    erDraw();
+  }
+  function erTap(v) {
+    var q = er.qs[er.i], s = er.st;
+    if (s.fb) return;
+    if (v === '__ban') return q.kind === 'ban' ? erResult(true, 'صح، الوصفة غلط ✋', q.ok) : erResult(false, 'ما في سبب ترفض', q.kind === 'refer' ? q.ok : 'الوصفة سليمة والمريض بدّه دوا من الرف.');
+    if (v === '__refer') return q.kind === 'refer' ? erResult(true, 'صح، حوّلته 📋', q.ok) : erResult(false, 'مش لازم تحوّل', q.kind === 'ban' ? q.ok : 'بينعالج هون من الرف.');
+    if (q.kind === 'ban') return erResult(false, 'كان لازم ترفض الوصفة', q.ok);
+    if (q.kind === 'refer') return erResult(false, 'هاد مش شغل دوا', q.ok);
+    if (q.need.indexOf(v) < 0) return erResult(false, 'غلط', (q.wrong && q.wrong[v]) || v + ' مش علاج هالمريض.');
+    if (s.got.indexOf(v) >= 0) return;
+    s.got.push(v);
+    if (s.got.length === q.need.length) return erResult(true, 'أحسنت 👏', q.ok);
+    beep('pick');
+    erDraw();
+  }
+  function erNext() {
+    if (er.hearts <= 0 || er.i >= er.qs.length - 1) return erEnd();
+    er.i++;
+    erPatient();
+  }
+  function erEnd() {
+    stopEr();
+    var best = st.erBest || 0, rec = er.pts > best, before = totalStars();
+    if (rec) st.erBest = er.pts;
+    st.rep += er.pts;
+    if (er.hearts > 0) mission('er');
+    save();
+    if (totalStars() > before) WARDS.filter(function (w) { return w.stars > before && w.stars <= totalStars(); }).forEach(function (w) { toastQ.push('🔓 انفتح ' + w.full); });
+    beep(er.ok >= er.qs.length * 0.6 ? 'win' : 'bad');
+    paint(topBar('🚑 الطوارئ مزحومة', '', 'map') +
+      '<div class="hm-end"><p class="hm-note">' + (er.hearts <= 0 ? 'خلصت القلوب 💔' : 'خلصت المناوبة 🎉') + '</p><div class="big">' + er.pts + '</div>' +
+      '<p class="hm-note">نقطة · عالجت ' + er.ok + ' من ' + er.qs.length + (rec ? ' · رقم قياسي جديد! 🏆' : best ? ' · أعلى نقاطك ' + best : '') + '</p>' +
+      '<p>' + starRow(erStars()) + '</p><p class="hm-note">⭐ ' + ER_STARS[0] + ' · ⭐⭐ ' + ER_STARS[1] + ' · ⭐⭐⭐ ' + ER_STARS[2] + ' نقطة</p>' +
+      '<div class="hm-row c"><button type="button" class="hm-btn main" data-act="er">🚑 مناوبة جديدة</button><button type="button" class="hm-btn" data-act="map">🏥 الخريطة</button></div></div>');
+    er = null;
+  }
+  function erDraw() {
+    var q = er.qs[er.i], s = er.st, f = s.fb, pct = s.left / ER_T * 100, w = BY[q.ch] || { ic: '•', full: '' };
+    var hearts = [0, 1, 2].map(function (k) { return '<span class="' + (k < er.hearts ? '' : 'lost') + '">❤️</span>'; }).join('');
+    var queue = er.qs.slice(er.i + 1, er.i + 3).map(function (x) { return '<span class="hm-chip">🧍 ' + esc(String(x.who).split(' · ')[0]) + '</span>'; }).join('') || '<span class="hm-note">خلص الطابور</span>';
+    var last = er.hearts <= 0 || er.i >= er.qs.length - 1;
+    var arrive = s.arrive && !reduced() ? '<div class="hm-road" aria-hidden="true"><span>🚑</span></div>' : '';
+    s.arrive = 0;
+    var y = root ? root.scrollTop : 0;
+    paint(topBar('🚑 الطوارئ مزحومة', er.mult > 1 ? '🔥 النقاط دبل اليوم' : 'اصرف، ارفض الوصفة الغلط، أو حوّل', 'map') +
+      '<div class="hm-erbar"><span>مريض ' + (er.i + 1) + ' من ' + er.qs.length + '</span><span class="h" aria-label="القلوب: ' + er.hearts + '">' + hearts + '</span><span style="color:var(--gold)">✨ ' + er.pts + '</span></div>' +
+      arrive + '<div class="hm-queue"><span class="hm-note">بالطابور:</span>' + queue + '</div>' +
+      '<section class="hm-card"><p class="hm-note" style="text-align:start;margin:0 0 6px">' + w.ic + ' ' + esc(w.full) + '</p>' +
+      '<div class="hm-pt"><span class="av" aria-hidden="true">🤒</span><div><b>' + bi(q.who) + '</b><p>' + bi(q.story) + '</p></div></div>' +
+      (q.test ? '<div class="hm-test">🔬 ' + bi(q.test) + '</div>' : '') +
+      (q.rx ? '<div class="hm-rx">📄 وصفة جاية معه: ' + en(q.rx) + '</div>' : '') +
+      (q.need && q.need.length > 1 ? '<p class="hm-note" style="margin-top:8px">بدّه ' + count(q.need.length, 'دوا واحد', 'دواءين', 'أدوية') + ' مع بعض · جبت ' + s.got.length + '</p>' : '') +
+      '<div class="hm-tbar" aria-hidden="true"><i id="hmErT" class="' + (pct > 50 ? '' : pct > 25 ? 'mid' : 'low') + '" style="width:' + pct + '%"></i></div><p class="hm-note" id="hmErS" aria-live="off" style="margin:4px 0 0">' + s.left + ' ث</p></section>' +
+      (f ? '<section class="hm-res ' + (f.ok ? 'ok' : 'no') + '" role="status"><h3>' + esc(f.title) + (f.ok ? '<span class="hm-plus">+' + f.gain + '</span>' : ' <span class="hm-plus" style="color:var(--bad)">−1 ❤️</span>') + '</h3><p style="margin:0">' + bi(f.why) + '</p>' +
+        '<p class="hm-sl">من الشرائح: <bdi dir="ltr">' + esc(q.sl) + '</bdi></p><div class="hm-row"><button type="button" class="hm-btn main" data-act="ernext">' + (last ? 'شوف النتيجة' : 'المريض الجاي') + ' ←</button></div></section>'
+        : '<p class="hm-note" style="text-align:start;margin:2px 0">💊 رف الصيدلية</p><div class="hm-shelf">' + s.shelf.map(function (d) {
+          return '<button type="button" class="hm-opt' + (s.got.indexOf(d) >= 0 ? ' ok' : '') + '" data-rx="' + esc(d) + '">' + en(d) + '</button>';
+        }).join('') + '</div><div class="hm-acts"><button type="button" class="hm-btn ban" data-rx="__ban">⛔ ممنوع!</button><button type="button" class="hm-btn ref" data-rx="__refer">📋 حوّل</button></div>'));
+    if (root && !arrive) root.scrollTop = y;
+  }
+
+  /* ---------------- events ---------------- */
+  function onClick(e) {
+    var t = e.target.closest('button');
+    if (!t || !root || !root.contains(t) || t.disabled) return;
+    if (t.classList.contains('hm-drug')) { if (Date.now() - suppress < 450) return; return toggleDrug(t.dataset.drug); }
+    if (t.dataset.room) return goRoom(t.dataset.room);
+    if (t.dataset.bed) return openBed(t.dataset.bed);
+    if (t.dataset.un) return toggleDrug(t.dataset.un);
+    if (t.dataset.dose != null) return pickDose(+t.dataset.dose);
+    if (t.dataset.rx != null && er) return erTap(t.dataset.rx);
+    var a = t.dataset.act;
+    if (a === 'exit') return root._close();
+    if (a === 'snd') { st.snd = st.snd ? 0 : 1; save(); t.textContent = st.snd ? '🔊' : '🔇'; t.setAttribute('aria-pressed', String(!!st.snd)); return; }
+    if (a === 'monsnd') { st.mon = st.mon ? 0 : 1; save(); t.textContent = st.mon ? '🔔' : '🔕'; t.setAttribute('aria-pressed', String(!!st.mon)); return; }
+    if (a === 'map') { stopEr(); er = null; cur = null; return drawMap(); }
+    if (a === 'ward') { cur = null; return drawWard(view.ch || lastRoom); }
+    if (a === 'give') return give(false);
+    if (a === 'er') return erStart();
+    if (a === 'ernext') return erNext();
+    if (a === 'skip') {
+      wardPids(view.ch).forEach(function (p) { if (st.fu[p.id] != null && st.fu[p.id] > st.n) st.fu[p.id] = st.n; });
+      save(); return drawWard(view.ch);
+    }
+    if (a === 'newround') {
+      wardPids(view.ch).forEach(function (p) { delete st.rnd[p.id]; delete st.rnd[p.id + '.fu']; delete st.fu[p.id]; });
+      save(); beep('pick'); return drawWard(view.ch);
+    }
+  }
+  /* one level up: patient → ward → map → close */
+  function up() {
+    if (!view) return false;
+    if (view.v === 'pt') { if (cur && cur.step === 'lapse') return true; cur = null; clearTimers(); drawWard(view.ch); return true; }
+    if (view.v === 'ward' || view.v === 'er') { stopEr(); er = null; drawMap(); return true; }
+    return false;
+  }
+  function onPop() {
+    if (!root || location.hash === '#hosp') return;
+    if (up()) history.pushState(null, '', '#hosp'); else root._close();
+  }
+
+  function open(o) {
+    opts = o || {};
+    if (!document.getElementById('hm-css')) { var s = document.createElement('style'); s.id = 'hm-css'; s.textContent = CSS; document.head.appendChild(s); }
+    load();
+    ensureDay();
+    if (root) root.remove();
+    root = document.createElement('div');
+    root.className = 'hm'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'مستشفى البطة'); root.tabIndex = -1;
+    document.body.appendChild(root); document.body.style.overflow = 'hidden';
+    root._close = function () { close(); if (opts.onClose) opts.onClose(); };
+    root.addEventListener('click', onClick);
+    root.addEventListener('pointerdown', onDown);
+    root.addEventListener('pointermove', onMove, { passive: false });
+    root.addEventListener('pointerup', onUp);
+    root.addEventListener('pointercancel', onUp);
+    onKeyFn = function (e) { if (e.key === 'Escape') { if (!up()) root._close(); } };
+    window.addEventListener('keydown', onKeyFn);
+    window.addEventListener('popstate', onPop);
+    if (location.hash !== '#hosp') history.pushState(null, '', '#hosp');
+    drawMap();
+    root.focus({ preventScroll: true });
+  }
+  function close() {
+    if (!root) return;
+    stopEcg(); stopEr(); clearTimers();
+    window.removeEventListener('keydown', onKeyFn);
+    window.removeEventListener('popstate', onPop);
+    if (location.hash === '#hosp') history.replaceState(null, '', location.pathname + location.search);
+    root.remove(); root = null; er = null; cur = null; view = null;
+    document.body.style.overflow = '';
+  }
+  window.pdMini = window.pdMini || {};
+  window.pdMini.hospital = { open: open, close: close };
+})();

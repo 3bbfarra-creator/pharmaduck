@@ -4,8 +4,8 @@
      past  — «الأسئلة»: the final exam of October 2026 (pharmacotherapy-past.js), every ward's questions
              (pharmacotherapy-qbank.js, reference-style, + that ward's exam questions), a random mix, a 25-question mock exam,
              mistakes review, stats. One question at a time with its explanation, no hearts.
-     lab   — «المستشفى»: المناوبة، الطوارئ مزحومة، ممنوع!، السلالم، المقالي، والباقي (pharmacotherapy-lab.js; data in
-             pharmacotherapy-games.js)
+     lab   — «المستشفى»: المناوبة، ممنوع!، السلالم، المقالي، والباقي (pharmacotherapy-lab.js; data in
+             pharmacotherapy-games.js). «الطوارئ مزحومة» moved to the «مستشفى البطة» game, /duck-hospital (2026-12-08)
    pdRx.open({ tab: 'learn' | 'past' | 'lab', play: [ch], lesson: ch }), pdRx.close(); host hook window.pdRxOnClose.
    Progress: pdq_prog (keys "rx.ch.l"), pdq_stats, pdq_wrong, pdq_flags, pdq_sound (shared with the other challenges);
    last tab: pdrx_tab; best score per set: pdrx_past; answered right: pdrx_done; summary for /challenges: pdrx_hub. */

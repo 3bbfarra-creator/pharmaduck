@@ -619,10 +619,10 @@ const GenPage = () => {
 
 /* العلاجيات الدوائية «مستشفى البطة» (2026-12-08): نفس محرّك الوراثة (pharmacotherapy.js، window.pdRx). التبويبات: «الأقسام»
    (pharmacotherapy-data.js: 9 شابترات = 9 أقسام بالمستشفى، مع مشاهد متحركة جديدة بكل قسم)، «المناوبة»
-   (pharmacotherapy-lab.js وبياناتها pharmacotherapy-games.js: المناوبة، الطوارئ مزحومة، ممنوع!، السلالم، مُركّب المقالي، …)،
+   (pharmacotherapy-lab.js وبياناتها pharmacotherapy-games.js: المناوبة، ممنوع!، السلالم، مُركّب المقالي، …)،
    و«الأسئلة» (فاينل أكتوبر 2026 pharmacotherapy-past.js، وبنك pharmacotherapy-qbank.js بأسلوب Lippincott وDiPiro).
    ?tab=learn|lab|past ، ?play=ch (أسئلة القسم) ، ?lesson=ch. على الموقع التجريبي وبالتطوير بس لحد ما صاحب الموقع يقول «انشر» (SHOW_RX). */
-const RX_V = '20261208a';
+const RX_V = '20261208b';   // b: «الطوارئ مزحومة» moved to the «مستشفى البطة» game (/duck-hospital)
 const RX_FILES = ['pharmacotherapy-data', 'pharmacotherapy-qbank', 'pharmacotherapy-past', 'pharmacotherapy-games', 'pharmacotherapy-lab', 'pharmacotherapy'];
 let rxLoading = null;
 const loadRx = () => {
@@ -643,11 +643,12 @@ const RxPage = () => {
   useEffect(() => {
     let alive = true;
     window.pdRxOnClose = () => { if (alive) navigate('/challenges'); };
+    window.pdRxGo = (to) => { if (alive) navigate(to); };   // the lab's card to the «مستشفى البطة» game
     const q = new URLSearchParams(location.search);
     const play = (q.get('play') || '').split('.');
     afterIntro(loadRx()).then((m) => { if (alive && m) m.open({ tab: q.get('tab') || '', play: play.length === 2 ? play : undefined, lesson: q.get('lesson') || '' }); })
       .catch(() => { if (alive) setFailed(true); });
-    return () => { alive = false; window.pdRxOnClose = null; if (window.pdRx) window.pdRx.close(); };
+    return () => { alive = false; window.pdRxOnClose = null; window.pdRxGo = null; if (window.pdRx) window.pdRx.close(); };
   }, [location.search]);
   return (
     <>
@@ -865,6 +866,8 @@ const miniLoading = {};
 const MINI_DATA = {
   dod: ['dod-data', 'dod-data-1b', 'dod-data-2'],
   ddi: ['ddi-data', 'ddi-data-2', 'ddi-cyp-data'],   // ddi-cyp-data (2026-11-28): «دليل CYP», only this game needs it
+  /* «مستشفى البطة» (2026-12-08): the nine wards of العلاجيات الدوائية + «الطوارئ مزحومة» (moved here from the challenge) */
+  hospital: ['hospital-data', 'hospital-er-data'],
   rush: ['ddi-data', 'ddi-data-2', 'rush-data', 'rush-style', 'rush-shop', 'rush-sci-data', 'rush-pro-data', 'rush-pro-data-2', 'rush-guide-data', 'rush-dose-data', 'rush-pro', 'rush-intro', 'rush-extra-style', 'rush-extra'],   // the pharmacy uses the interaction pairs too; rush-guide-data (2026-11-28) = the drug guide's brands for «الصيدلي الجامد»
 };
 const miniFiles = {};   // a data file shared by two games loads once
@@ -875,7 +878,7 @@ const MINI_TIMEOUT = 20000;
 const loadMini = (id) => {
   if (window.pdMini && window.pdMini[id]) return Promise.resolve(window.pdMini[id]);
   if (!miniLoading[id]) {
-    const v = '20261203b';   // bumped 2026-12-03 (b: ddi.js class fix) so every player gets fresh game files
+    const v = '20261208h';   // bumped 2026-12-08 (h: «مستشفى البطة») so every player gets fresh game files
     const files = (MINI_DATA[id] || [`${id}-data`]).concat(id);   // the game's own file loads last
     const state = files.map((f) => ({ f, ok: false }));
     // every file downloads at the same time (not one after another); async=false still runs them in this order
@@ -942,6 +945,8 @@ const GAMES = [
     c: '#fdba74', bd: 'rgba(253,186,116,.3)', bg: 'linear-gradient(160deg, rgba(251,146,60,.14), rgba(8,14,11,.6))', btn: 'linear-gradient(135deg, #fb923c, #facc15)' },
   { k: 'rush', icon: '🏪', to: '/busy-pharmacy', title: 'الصيدلية مزحومة', titleEn: 'Busy pharmacy', sub: 'اصرف الوصفات الصح وارفض الغلط · يوم شغل 5 دقايق ومتجر', subEn: 'Fill the right prescriptions, refuse the wrong ones · 5-minute day and a shop',
     c: '#7dd3fc', bd: 'rgba(125,211,252,.3)', bg: 'linear-gradient(160deg, rgba(56,189,248,.14), rgba(8,14,11,.6))', btn: 'linear-gradient(135deg, #38bdf8, #a3e635)' },
+  /* «مستشفى البطة» (2026-12-08): on the test site with العلاجيات الدوائية until the owner says «انشر» (SHOW_RX) */
+  ...(SHOW_RX ? [{ k: 'hosp', icon: '🩺', to: '/duck-hospital', added: '2026-12-08', title: 'مستشفى البطة', titleEn: 'Duck Hospital', sub: 'أقسام العلاجيات والطوارئ: عالج وشوف المونيتور', subEn: 'The pharmacotherapy wards and the ER: treat and watch the monitor' }] : []),
 ];
 const GamesPage = () => {
   const { t, language } = useLanguage();
@@ -950,7 +955,8 @@ const GamesPage = () => {
   const dodDone = (() => { const s = readHub('pd_dod_stats'); return s && s.played ? (en ? `Played ${s.played} · streak ${s.streak || 0}` : `لعبت ${s.played} · سلسلة ${s.streak || 0}`) : null; })();
   const ddiBest = (() => { const s = readHub('pd_ddi'); return s && s.plays ? (en ? `Best ${s.best} points` : `أعلى نتيجة ${s.best} نقطة`) : null; })();
   const rushInfo = (() => { const s = readHub('pd_rush'); return s && s.best ? (en ? `Day ${s.day} · ${s.w} ₪` : `اليوم ${s.day} · معك ${s.w} ₪`) : null; })();
-  const line = (g) => (g.k === 'dod' && dodDone) || (g.k === 'ddi' && ddiBest) || (g.k === 'rush' && rushInfo) || (en ? g.subEn : g.sub)
+  const hospInfo = (() => { const s = readHub('pd_hosp'); return s && s.n ? (en ? `${s.stars || 0} stars · reputation ${s.rep || 0}` : `⭐ ${s.stars || 0} · سمعة المستشفى ${s.rep || 0}`) : null; })();
+  const line = (g) => (g.k === 'dod' && dodDone) || (g.k === 'ddi' && ddiBest) || (g.k === 'rush' && rushInfo) || (g.k === 'hosp' && hospInfo) || (en ? g.subEn : g.sub)
   return (
     <>
       <Helmet><title>{(en ? 'Games' : 'الألعاب') + ' | ' + t('home.mainTitle')}</title></Helmet>
@@ -1239,7 +1245,7 @@ const ChallengesPage = () => {
    (2026-12-01, owner's request) Everywhere else on the site the emoji became thin line icons (src/lib/lineIcons.js):
    the 3D images stay only on «أن تكون صيدلياً» (/fun), Mega Duck, the mini games and inside [data-fe-keep] (the
    students' avatar pictures, the duck that walks on the pages). An emoji with no line icon is simply left out; © ® ™ stay plain text. */
-const FE_KEEP_ROUTE = /^\/(fun|mega-duck|drug-of-the-day|interaction-or-safe|busy-pharmacy)(\/|$)/;
+const FE_KEEP_ROUTE = /^\/(fun|mega-duck|drug-of-the-day|interaction-or-safe|busy-pharmacy|duck-hospital)(\/|$)/;
 const FE_PLAIN = /^[©®™](?:️)?$/;
 const FE_BASE = 'https://cdn.jsdelivr.net/npm/@lobehub/fluent-emoji-3d@1.1.0/assets/';
 const FE_MAP = {"🍽":"1f37d-fe0f","✋":"270b","✨":"2728","⭐":"2b50","💫":"1f4ab","🌟":"1f31f","💖":"1f496","💥":"1f4a5","🐣":"1f423","❤":"2764-fe0f","💢":"1f4a2","🌀":"1f300","‼":"203c-fe0f","🥚":"1f95a","🦆":"1f986","💨":"1f4a8","🏠":"1f3e0","📚":"1f4da","⚔":"2694-fe0f","💊":"1f48a","🎛":"1f39b-fe0f","🪺":"1faba","🍗":"1f357","🥲":"1f972","📁":"1f4c1","🏆":"1f3c6","💾":"1f4be","©":"a9-fe0f","☀":"2600-fe0f","🌤":"1f324-fe0f","🌆":"1f306","🌙":"1f319","😴":"1f634","🍞":"1f35e","🎉":"1f389","🎓":"1f393","🗑":"1f5d1-fe0f","⚠":"26a0-fe0f","💦":"1f4a6","💧":"1f4a7","📖":"1f4d6","📝":"1f4dd","🩺":"1fa7a","🧪":"1f9ea","📘":"1f4d8","❓":"2753","👑":"1f451","🦠":"1f9a0","🪶":"1fab6","💎":"1f48e","🪙":"1fa99","🧲":"1f9f2","🔮":"1f52e","⚡":"26a1","🧊":"1f9ca","🐌":"1f40c","💉":"1f489","🔴":"1f534","🐥":"1f425","🛡":"1f6e1-fe0f","❄":"2744-fe0f","⚗":"2697-fe0f","🎯":"1f3af","⏸":"23f8-fe0f","🏇":"1f3c7","🍳":"1f373","🩸":"1fa78","☠":"2620-fe0f","🕸":"1f578-fe0f","☄":"2604-fe0f","💣":"1f4a3","🛢":"1f6e2-fe0f","🎁":"1f381","🕳":"1f573-fe0f","🔒":"1f512","🛠":"1f6e0-fe0f","🌊":"1f30a","🧬":"1f9ec","⏳":"23f3","💀":"1f480","💔":"1f494","♾":"267e-fe0f","📈":"1f4c8","🐤":"1f424","🦦":"1f9a6","⛄":"26c4","🥺":"1f97a","👨‍🔬":"1f468-200d-1f52c","👩‍🔬":"1f469-200d-1f52c","👲":"1f472","👨‍🎤":"1f468-200d-1f3a4","🐎":"1f40e","🥙":"1f959","🧛🏻‍♂":"1f9db-1f3fb-200d-2642-fe0f","🐉":"1f409","👉":"1f449","👈":"1f448","⏭":"23ed-fe0f","👮":"1f46e","📕":"1f4d5","🦋":"1f98b","⚽":"26bd","🐟":"1f41f","🌪":"1f32a-fe0f","🧱":"1f9f1","🫛":"1fadb","🐀":"1f400","🦇":"1f987","🧟":"1f9df","🐂":"1f402","🫧":"1fae7","👼":"1f47c","👻":"1f47b","🧙":"1f9d9","🌫":"1f32b-fe0f","🦴":"1f9b4","⚰":"26b0-fe0f","🍄":"1f344","🏹":"1f3f9","🌿":"1f33f","🌱":"1f331","🌸":"1f338","🪨":"1faa8","🔹":"1f539","👁":"1f441-fe0f","🔷":"1f537","🔸":"1f538","🪞":"1fa9e","🪲":"1fab2","⚙":"2699-fe0f","🚿":"1f6bf","🦾":"1f9be","🪦":"1faa6","⚱":"26b1-fe0f","🏺":"1f3fa","⛓":"26d3-fe0f","🦔":"1f994","🔺":"1f53a","🔵":"1f535","🧫":"1f9eb","🤢":"1f922","🐍":"1f40d","☁":"2601-fe0f","🌵":"1f335","🟢":"1f7e2","👹":"1f479","🔥":"1f525","🐲":"1f432","🌋":"1f30b","🦅":"1f985","🥾":"1f97e","🚀":"1f680","🔬":"1f52c","🧴":"1f9f4","♻":"267b-fe0f","🩹":"1fa79","⏱":"23f1-fe0f","💰":"1f4b0","🤤":"1f924","📸":"1f4f8","😶":"1f636","🐸":"1f438","👀":"1f440","😤":"1f624","🕊":"1f54a-fe0f","📍":"1f4cd","🎮":"1f3ae","⬆":"2b06-fe0f","📦":"1f4e6","▶":"25b6-fe0f","🫠":"1fae0","😶‍🌫":"1f636-200d-1f32b-fe0f","🫀":"1fac0","🧠":"1f9e0","💗":"1f497","🧈":"1f9c8","🚰":"1f6b0","🌧":"1f327-fe0f","🌺":"1f33a","🫁":"1fac1","☕":"2615","👾":"1f47e","🦀":"1f980","🍬":"1f36c","⛰":"26f0-fe0f","🗂":"1f5c2-fe0f","🎒":"1f392","🥼":"1f97c","🔊":"1f50a","🔇":"1f507","🔁":"1f501","📊":"1f4ca","🚩":"1f6a9","💡":"1f4a1","✂":"2702-fe0f","👏":"1f44f","✔":"2714-fe0f","😵":"1f635","🔄":"1f504","👍":"1f44d","📩":"1f4e9","📋":"1f4cb","💪":"1f4aa","😅":"1f605","🪄":"1fa84","🐙":"1f419","🪐":"1fa90","🤝":"1f91d","💯":"1f4af","🌹":"1f339","💙":"1f499","📞":"1f4de","🌻":"1f33b","⚕":"2695-fe0f","♥":"2665-fe0f","🧸":"1f9f8","✅":"2705","👩‍🌾":"1f469-200d-1f33e","🐫":"1f42b","♟":"265f-fe0f","🖊":"1f58a-fe0f","✖":"2716-fe0f","🖋":"1f58b-fe0f","✉":"2709-fe0f","🕯":"1f56f-fe0f","🗄":"1f5c4-fe0f","🖥":"1f5a5-fe0f","⚖":"2696-fe0f","🎞":"1f39e-fe0f","⌨":"2328-fe0f","🌡":"1f321-fe0f"};
@@ -1663,6 +1669,7 @@ function App() {
               <Route path="/drug-of-the-day" element={<MiniGamePage id="dod" />} />
               <Route path="/interaction-or-safe" element={<MiniGamePage id="ddi" />} />
               <Route path="/busy-pharmacy" element={<MiniGamePage id="rush" />} />
+              <Route path="/duck-hospital" element={SHOW_RX ? <MiniGamePage id="hospital" /> : <Navigate to="/games" replace />} />
               <Route path="/:share" element={<ShareLink />} />
               
               <Route path="/mega-duck/*" element={

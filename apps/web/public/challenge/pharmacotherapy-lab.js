@@ -1,24 +1,23 @@
 /* PharmaDuck — العلاجيات الدوائية — «المستشفى» (الألعاب) window.PD_RX_LAB (2026-12-08)
    نفس محرّك ألعاب الوراثة والفسيولوجيا المرضية (genetics-lab.js)، ببيانات pharmacotherapy-games.js (window.PD_RXG_*)
-   وأربع ألعاب جديدة:
+   وتلات ألعاب جديدة:
      shift  المناوبة          مريض بقصة وفحص ← بتكتب الوصفة ← بتشوف شو صار مع المريض (كل خيار إله نتيجة)
-     rush   الطوارئ مزحومة    مرضى ورا بعض بوقت: رف صيدلية، «ممنوع!» للوصفة الغلط، «حوّل» للي بدّه غسيل أو تنظير، وقلوب ونقاط
      ban    ممنوع!            مريض ودوا: مسموح ولا ممنوع؟
      essay  مُركّب المقالي    رتّب أجزاء جواب المقالي وطلّع الجزء الدخيل (بمحرّك «رتّب»)
    والباقي من المحرّك: chain (رتّب السلّم والخطوات)، clinic (شو التشخيص؟)، lab (اقرأ التحليل)، twin (توأم)، arrow (↑ = ↓)، why (ليش؟).
    pharmacotherapy.js بيناديه: LAB.mount(el, { esc, lt, sound })، وLAB.back() مع Escape.
-   التقدّم: pdrxl_best (أفضل نتيجة لكل لعبة)، pdrxl_wrong (الجولات الغلط)، pdrxl_rush (أعلى نقاط بالطوارئ). */
+   التقدّم: pdrxl_best (أفضل نتيجة لكل لعبة)، pdrxl_wrong (الجولات الغلط).
+   2026-12-08: «الطوارئ مزحومة» انتقلت من هون للعبة «مستشفى البطة» بقسم الألعاب (/duck-hospital، public/games/hospital.js)،
+   وبالمستشفى هون بطاقة بتودّي عليها. */
 (() => {
   const CH = window.PD_RXG_CH || [];
   const D = {
-    shift: window.PD_RXG_SHIFT || [], rush: window.PD_RXG_RUSH || [], ban: window.PD_RXG_BAN || [],
+    shift: window.PD_RXG_SHIFT || [], ban: window.PD_RXG_BAN || [],
     chain: window.PD_RXG_CHAIN || [], essay: window.PD_RXG_ESSAY || [], clinic: window.PD_RXG_CLINIC || [], lab: window.PD_RXG_LAB || [],
     twin: window.PD_RXG_TWIN || [], arrow: window.PD_RXG_ARROW || [], why: window.PD_RXG_WHY || []
   };
-  const SHELF = window.PD_RXG_RUSH_SHELF || [];
   const GAMES = [
     ['shift', '🩺', 'المناوبة', 'مريض قدامك: اقرأ القصة والفحص واكتب الوصفة، وشوف شو صار معه', '#17b877'],
-    ['rush', '⏱', 'الطوارئ مزحومة', 'مرضى ورا بعض والوقت عم يخلص: اصرف، ارفض الوصفة الغلط، أو حوّل', '#e2574c'],
     ['ban', '⛔', 'ممنوع!', 'مريض ودوا: مسموح ولا ممنوع؟ الحامل، الطفل، الربو، الكلى', '#e0a52b'],
     ['chain', '📈', 'رتّب السلّم والخطوات', 'سلّم الربو والارتجاع، علاج الجرثومة، الاحتشاء… رتّب وطلّع الكرت الدخيل', '#4f8df7'],
     ['essay', '📝', 'مُركّب المقالي', 'ابني جواب السؤال المقالي بالترتيب الصح (زي سؤال القرحة بالفاينل)', '#9b6bf2'],
@@ -28,7 +27,7 @@
     ['arrow', '⬆', '↑ = ↓', 'كل شي: بيرتفع، بيضل، ولا بينزل؟', '#f08a3c'],
     ['why', '💡', 'ليش بيصير هيك؟', 'أربع إجابات معقولة، وحدة بس صح', '#38bdf8']
   ];
-  const ROUND = { shift: 6, rush: 8, ban: 10, chain: 5, essay: 3, clinic: 6, lab: 6, twin: 3, arrow: 5, why: 8 };
+  const ROUND = { shift: 6, ban: 10, chain: 5, essay: 3, clinic: 6, lab: 6, twin: 3, arrow: 5, why: 8 };
 
   const S = {
     get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
@@ -168,20 +167,6 @@ html.pd-light .pdpl-end{background:#fff}
 .pdpl-pt b{display:block;font-size:15px}
 .pdpl-pt p{margin:4px 0 0;font-size:14.5px;color:inherit;line-height:1.75}
 .pdpl-test{margin-top:8px;padding:9px 12px;border-radius:12px;background:var(--okb);font-size:14px;line-height:1.6}
-.pdpl-rxl{margin-top:8px;padding:9px 12px;border-radius:12px;border:1px solid rgba(224,165,43,.45);background:rgba(224,165,43,.1);font-size:14px;line-height:1.6}
-.pdpl-tbar{height:7px;border-radius:9px;background:var(--pd-line);overflow:hidden;margin-top:12px}
-.pdpl-tbar i{display:block;height:100%;background:var(--ok);transition:width 1s linear}
-.pdpl-tbar i.mid{background:#e0a52b}.pdpl-tbar i.low{background:var(--bad)}
-.pdpl-rtop{display:flex;align-items:center;gap:12px;margin-bottom:10px;font-weight:600;font-size:14px}
-.pdpl-rtop .h{margin-inline-start:auto;letter-spacing:2px}.pdpl-rtop .h .lost{filter:grayscale(1);opacity:.35}
-.pdpl-rtop .p{color:#e0a52b}
-.pdpl-queue{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:10px}
-.pdpl-shelf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.pdpl-shelf .pdpl-opt{text-align:center;font-size:14px;padding:11px 8px}
-.pdpl-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
-.pdpl-btn.ban{background:#e0a52b;border:0;color:#1a150b}
-.pdpl-btn.ref{border-color:#4f8df7;background:rgba(79,141,247,.12)}
-.pdpl-pts.bad{background:var(--badb);color:var(--bad)}
 .pdpl-side.ok{border-color:var(--ok);background:var(--okb)}.pdpl-side.no{border-color:var(--bad);background:var(--badb)}
 .pdpl-drug{font-size:18px;font-weight:700}
 @media (prefers-reduced-motion:reduce){.pdpl *{animation:none!important;transition:none!important}}
@@ -209,7 +194,6 @@ html.pd-light .pdpl-end{background:#fff}
   // a redraw removes the button that had focus; keep focus inside the challenge so Escape still works
   const keepFocus = () => { const sc = host.closest('.pdrx'); if (sc && !sc.contains(document.activeElement)) sc.focus({ preventScroll: true }); };
   function drawHub() {
-    stopRush();
     run = null;
     const b = best();
     host.innerHTML = `<div class="pdpl">
@@ -219,8 +203,13 @@ html.pd-light .pdpl-end{background:#fff}
           <button type="button" data-game="${g}" style="--c:${c}">
             <span class="ic" aria-hidden="true">${ic}</span>
             <span><b>${esc(t)}</b><small>${esc(d)}</small></span>
-            <span class="sc">${g === 'rush' ? (rushBest() ? `🏆 ${rushBest()}` : `${D[g].length} مريض`) : b[g] != null ? `🏅 ${b[g]}%` : `${D[g].length} ${g === 'twin' ? 'مقارنة' : g === 'clinic' || g === 'shift' ? 'حالة' : g === 'ban' ? 'بطاقة' : g === 'essay' ? 'سؤال' : 'جولة'}`}</span>
+            <span class="sc">${b[g] != null ? `🏅 ${b[g]}%` : `${D[g].length} ${g === 'twin' ? 'مقارنة' : g === 'clinic' || g === 'shift' ? 'حالة' : g === 'ban' ? 'بطاقة' : g === 'essay' ? 'سؤال' : 'جولة'}`}</span>
           </button>`).join('')}
+        <button type="button" data-pl="hosp" style="--c:#ef4444">
+          <span class="ic" aria-hidden="true">🚑</span>
+          <span><b>الطوارئ مزحومة</b><small>صارت بلعبة «مستشفى البطة» بقسم الألعاب، مع الأقسام والمونيتور</small></span>
+          <span class="sc">🏥 ←</span>
+        </button>
       </div></div>`;
     keepFocus();
   }
@@ -234,8 +223,6 @@ html.pd-light .pdpl-end{background:#fff}
 
   function startGame(g) {
     const n = Math.min(ROUND[g] || 6, D[g].length);
-    stopRush();
-    if (g === 'rush') return startRush();
     const qs = shuffle(D[g]).slice(0, n);
     run = { g, qs, i: 0, ok: 0, answered: false, state: null };
     draw();
@@ -243,7 +230,6 @@ html.pd-light .pdpl-end{background:#fff}
   function draw() {
     if (!run) return drawHub();
     if (run.i >= run.qs.length) return drawEnd();
-    if (run.g === 'rush') return drawRush();
     ({ shift: drawShift, ban: drawBan, chain: drawChain, essay: drawChain, clinic: drawClinic, lab: drawLab, twin: drawTwin, arrow: drawArrow, why: drawWhy })[run.g]();
   }
   function drawEnd() {
@@ -487,101 +473,15 @@ html.pd-light .pdpl-end{background:#fff}
     const f = $('#pdplFb'); f && f.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
 
-  /* ---------------- الطوارئ مزحومة: مرضى ورا بعض بوقت ---------------- */
-  const RUSH_T = 20, RUSH_KEY = 'pdrxl_rush';
-  const rushBest = () => S.get(RUSH_KEY, 0);
-  let rushTimer = null;
-  function stopRush() { if (rushTimer) { clearInterval(rushTimer); rushTimer = null; } }
-  function startRush() {
-    run = { g: 'rush', qs: shuffle(D.rush).slice(0, ROUND.rush), i: 0, ok: 0, answered: false, state: null, hearts: 3, pts: 0 };
-    rushPatient();
-  }
-  function rushPatient() {
-    const q = run.qs[run.i], need = q.need || [];
-    const extra = shuffle(SHELF.filter((d) => need.indexOf(d) < 0 && d !== q.rx)).slice(0, Math.max(0, 8 - need.length));
-    run.state = { id: q.id, got: [], left: RUSH_T, fb: null, shelf: shuffle(need.concat(extra)) };
-    run.answered = false;
-    stopRush();
-    rushTimer = setInterval(rushTick, 1000);
-    drawRush();
-  }
-  function rushTick() {
-    if (!host || !host.isConnected || !run || run.g !== 'rush') { stopRush(); return; }
-    const st = run.state;
-    if (st.fb) return;
-    st.left -= 1;
-    if (st.left <= 0) { rushResult(false, 'المريض زهق ومشي ⏱️', 'خلص صبره وإنت بتفكّر. بالطوارئ الوقت جزء من العلاج.'); return; }
-    const bar = $('#pdrxT'), sec = $('#pdrxS'), pct = (st.left / RUSH_T) * 100;
-    if (bar) { bar.style.width = pct + '%'; bar.className = pct > 50 ? '' : pct > 25 ? 'mid' : 'low'; }
-    if (sec) sec.textContent = `${st.left} ث`;
-  }
-  function rushResult(ok, title, why) {
-    const q = run.qs[run.i], st = run.state;
-    const gain = ok ? 10 + Math.max(0, st.left) : 0;
-    if (ok) { run.ok++; run.pts += gain; clearWrong('rush', q.id); } else { run.hearts--; addWrong('rush', q.id); }
-    beep(ok ? 'ok' : 'bad');
-    st.fb = { ok, title, why, gain };
-    drawRush();
-  }
-  function rushTap(v) {
-    const q = run.qs[run.i], st = run.state;
-    if (st.fb) return;
-    if (v === '__ban') return q.kind === 'ban' ? rushResult(true, 'صح، الوصفة غلط ✋', q.ok) : rushResult(false, 'ما في سبب ترفض', q.kind === 'refer' ? q.ok : 'الوصفة سليمة والمريض بدّه دوا من الرف.');
-    if (v === '__refer') return q.kind === 'refer' ? rushResult(true, 'صح، حوّلته 📋', q.ok) : rushResult(false, 'مش لازم تحوّل', q.kind === 'ban' ? q.ok : 'بينعالج هون من الرف.');
-    if (q.kind === 'ban') return rushResult(false, 'كان لازم ترفض الوصفة', q.ok);
-    if (q.kind === 'refer') return rushResult(false, 'هاد مش شغل دوا', q.ok);
-    if (q.need.indexOf(v) < 0) return rushResult(false, 'غلط', (q.wrong && q.wrong[v]) || `${v} مش علاج هالمريض.`);
-    if (st.got.indexOf(v) >= 0) return;
-    st.got.push(v);
-    if (st.got.length === q.need.length) return rushResult(true, 'أحسنت 👏', q.ok);
-    beep('ok');
-    drawRush();
-  }
-  function rushNext() {
-    if (run.hearts <= 0 || run.i >= run.qs.length - 1) return rushEnd();
-    run.i++;
-    rushPatient();
-    toTop();
-  }
-  function rushEnd() {
-    stopRush();
-    const best = rushBest(), rec = run.pts > best;
-    if (rec) S.set(RUSH_KEY, run.pts);
-    saveBest('rush', Math.round((run.ok / run.qs.length) * 100));
-    beep(run.ok >= run.qs.length * 0.6 ? 'win' : 'lose');
-    view(`<div class="pdpl-end"><p class="pdpl-lead">${run.hearts <= 0 ? 'خلصت القلوب 💔' : 'خلصت المناوبة 🎉'}</p><div class="big">${run.pts}</div>
-      <p class="pdpl-lead" style="margin-top:8px">نقطة · عالجت ${run.ok} من ${run.qs.length}${rec ? ' · رقم قياسي جديد! 🏆' : best ? ` · أعلى نقاطك ${best}` : ''}</p>
-      <div class="pdpl-row" style="justify-content:center"><button type="button" class="pdpl-btn main" data-game="rush">مناوبة جديدة</button><button type="button" class="pdpl-btn" data-pl="hub">كل الألعاب</button></div></div>`);
-    run = null;
-    toTop();
-  }
-  function drawRush() {
-    const q = run.qs[run.i], st = run.state, f = st.fb, pct = (st.left / RUSH_T) * 100;
-    const hearts = [0, 1, 2].map((k) => `<span class="${k < run.hearts ? '' : 'lost'}">❤️</span>`).join('');
-    const queue = run.qs.slice(run.i + 1, run.i + 3).map((x) => `<span class="pdpl-chip">🧍 ${esc(String(x.who).split(' · ')[0])}</span>`).join('') || '<span class="pdpl-sl">خلص الطابور</span>';
-    const last = run.hearts <= 0 || run.i >= run.qs.length - 1;
-    view(`${backBar()}<div class="pdpl-rtop"><span>مريض ${run.i + 1} من ${run.qs.length}</span><span class="h" aria-label="القلوب: ${run.hearts}">${hearts}</span><span class="p">✨ ${run.pts}</span></div>
-      <div class="pdpl-queue"><span class="pdpl-sl">بالطابور:</span>${queue}</div>
-      <div class="pdpl-q"><p>${chIcon(q.ch)} ${esc(chName(q.ch))} · الطوارئ ⏱</p>${patient(q)}
-        ${q.rx ? `<div class="pdpl-rxl">📄 وصفة جاية معه: <bdi dir="ltr"><b>${esc(q.rx)}</b></bdi></div>` : ''}
-        ${q.need && q.need.length > 1 ? `<p class="pdpl-sl" style="margin-top:8px">بدّه ${q.need.length} أدوية مع بعض · جبت ${st.got.length}</p>` : ''}
-        <div class="pdpl-tbar" aria-hidden="true"><i id="pdrxT" class="${pct > 50 ? '' : pct > 25 ? 'mid' : 'low'}" style="width:${pct}%"></i></div><p class="pdpl-sl" id="pdrxS" aria-live="off">${st.left} ث</p></div>
-      ${f ? `<div class="pdpl-fb ${f.ok ? 'ok' : 'no'}" role="status"><h3>${esc(f.title)} ${f.ok ? `<span class="pdpl-pts">+${f.gain}</span>` : '<span class="pdpl-pts bad">−1 ❤️</span>'}</h3>
-          <p>${md(f.why)}</p>${slLine(q.sl)}<div class="pdpl-row"><button type="button" class="pdpl-btn main" data-pl="next">${last ? 'شوف النتيجة' : 'المريض الجاي'} ←</button></div></div>` : `
-      <p class="pdpl-sl" style="margin:4px 0 8px">💊 رف الصيدلية</p>
-      <div class="pdpl-shelf">${st.shelf.map((d) => `<button type="button" class="pdpl-opt${st.got.indexOf(d) >= 0 ? ' ok' : ''}" data-rx="${esc(d)}"><bdi dir="ltr">${esc(d)}</bdi></button>`).join('')}</div>
-      <div class="pdpl-acts"><button type="button" class="pdpl-btn ban" data-rx="__ban">⛔ ممنوع!</button><button type="button" class="pdpl-btn ref" data-rx="__refer">📋 حوّل</button></div>`}`);
-  }
-
   /* ---------------- events ---------------- */
   function onClick(e) {
-    const t = e.target.closest('[data-pl],[data-game],[data-card],[data-bin],[data-unplace],[data-clue],[data-dx],[data-side],[data-arr],[data-rx],[data-sh],[data-bn]');
+    const t = e.target.closest('[data-pl],[data-game],[data-card],[data-bin],[data-unplace],[data-clue],[data-dx],[data-side],[data-arr],[data-sh],[data-bn]');
     if (!t || !host || !host.contains(t) || t.disabled) return;
     const act = t.dataset.pl;
     if (act === 'hub') { drawHub(); return toTop(); }
+    if (act === 'hosp') { if (window.pdRxGo) window.pdRxGo('/duck-hospital'); else location.assign('/duck-hospital'); return; }
     if (t.dataset.game) { startGame(t.dataset.game); return toTop(); }
     if (!run) return;
-    if (run.g === 'rush') { if (act === 'next') return rushNext(); if (t.dataset.rx != null) return rushTap(t.dataset.rx); return; }
     if (act === 'next') { run.i++; run.state = null; run.answered = false; draw(); return toTop(); }
     if (t.dataset.sh != null) return shiftPick(+t.dataset.sh);
     if (t.dataset.bn != null) return banPick(+t.dataset.bn);
@@ -650,6 +550,6 @@ html.pd-light .pdpl-end{background:#fff}
       if (run) draw(); else drawHub();   // coming back to the tab keeps the game you were in
     },
     back() { if (run) { drawHub(); toTop(); return true; } return false; },
-    stop: () => stopRush()
+    stop: () => {}
   };
 })();
