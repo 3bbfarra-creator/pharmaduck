@@ -54,7 +54,7 @@ const PageLoading = () => (
 
 let loading = null;
 /* the shared look of every challenge's «شرح» (public/challenge/notes-blocks.js, 2026-12-04): loaded before a challenge's data */
-const NB_V = '20261207i';
+const NB_V = '20261208a';
 // «ريش الاحتفال» (2026-12-06): cheer.js comes with the shared files of every challenge; it never holds a challenge up
 let cheerLoading = null;
 const loadCheer = () => { if (!cheerLoading && !window.pdCheer) cheerLoading = loadScript('/challenge/cheer.js?v=20261206a').catch(() => { cheerLoading = null; }); };
@@ -617,6 +617,58 @@ const GenPage = () => {
   );
 };
 
+/* العلاجيات الدوائية «مستشفى البطة» (2026-12-08): نفس محرّك الوراثة (pharmacotherapy.js، window.pdRx). التبويبات: «الأقسام»
+   (pharmacotherapy-data.js: 9 شابترات = 9 أقسام بالمستشفى، مع مشاهد متحركة جديدة بكل قسم)، «المناوبة»
+   (pharmacotherapy-lab.js وبياناتها pharmacotherapy-games.js: المناوبة، الطوارئ مزحومة، ممنوع!، السلالم، مُركّب المقالي، …)،
+   و«الأسئلة» (فاينل أكتوبر 2026 pharmacotherapy-past.js، وبنك pharmacotherapy-qbank.js بأسلوب Lippincott وDiPiro).
+   ?tab=learn|lab|past ، ?play=ch (أسئلة القسم) ، ?lesson=ch. على الموقع التجريبي وبالتطوير بس لحد ما صاحب الموقع يقول «انشر» (SHOW_RX). */
+const RX_V = '20261208a';
+const RX_FILES = ['pharmacotherapy-data', 'pharmacotherapy-qbank', 'pharmacotherapy-past', 'pharmacotherapy-games', 'pharmacotherapy-lab', 'pharmacotherapy'];
+let rxLoading = null;
+const loadRx = () => {
+  if (window.pdRx) return Promise.resolve(window.pdRx);
+  if (!rxLoading) {
+    rxLoading = RX_FILES.reduce((pr, f) => pr.then(() => loadScript(`/challenge/${f}.js?v=${RX_V}`)), loadNotes())
+      .then(() => window.pdRx)
+      .catch((e) => { rxLoading = null; throw e; });
+  }
+  return rxLoading;
+};
+
+const RxPage = () => {
+  const { t } = useLanguage();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    window.pdRxOnClose = () => { if (alive) navigate('/challenges'); };
+    const q = new URLSearchParams(location.search);
+    const play = (q.get('play') || '').split('.');
+    afterIntro(loadRx()).then((m) => { if (alive && m) m.open({ tab: q.get('tab') || '', play: play.length === 2 ? play : undefined, lesson: q.get('lesson') || '' }); })
+      .catch(() => { if (alive) setFailed(true); });
+    return () => { alive = false; window.pdRxOnClose = null; if (window.pdRx) window.pdRx.close(); };
+  }, [location.search]);
+  return (
+    <>
+      <Helmet><title>{t('pd.rx.title') + ' | ' + t('home.mainTitle')}</title></Helmet>
+      <div className="min-h-[70vh] pt-28 pb-16 flex flex-col items-center justify-center gap-5 text-center px-4">
+        {failed ? (
+          <>
+            <p className="text-lg text-muted-foreground">{t('pd.challenge.failed')}</p>
+            <div className="flex gap-3">
+              <button className="px-5 py-2.5 rounded-full bg-primary text-primary-foreground font-bold" onClick={() => window.location.reload()}>{t('common.retry')}</button>
+              <button className="px-5 py-2.5 rounded-full border border-border" onClick={() => navigate('/challenges')}>{t('pd.anat.all')}</button>
+            </div>
+          </>
+        ) : (
+          <ChallengeLoading kind="rx" name={t('pd.rx.name')} text={t('pd.rx.loading')} />
+        )}
+      </div>
+    </>
+  );
+};
+
 /* الكيمياء الدوائية (2026-12-01): 3D molecule viewer on a plain canvas (public/challenge/medchem.js) with its data (medchem-data.js,
    made by scripts/pack-molecules.py from PubChem SDF files). */
 /* 2026-12-01: medchem.js is one engine for both chemistry pages (window.pdChem.get('med' | 'org')); each page loads its own
@@ -678,6 +730,8 @@ const SHOW_PHYS = true;
 const SHOW_BIO = true;
 /* 2026-12-06: علم الوراثة الجزيئي منشور على pharmaduck.com (طلب صاحب الموقع). */
 const SHOW_GEN = true;
+/* 2026-12-08: العلاجيات الدوائية «مستشفى البطة» — test site and dev only until the owner says «انشر»; then make it true. */
+const SHOW_RX = !!(import.meta.env.VITE_TEST_SITE || import.meta.env.DEV);
 /* 2026-12-07: العضوية (3): التسمية — test site and dev only until the owner says «انشر»; then make it true. */
 const SHOW_ORG3 = true;   // تسمية IUPAC: نشر 2026-12-07
 if (typeof window !== 'undefined') { window.pdChemNoMed = !SHOW_MED; window.pdChemNoOrg3 = !SHOW_ORG3; }
@@ -993,6 +1047,14 @@ const ChallengesPage = () => {
     return { s: co.s, max: co.max, next: co.next, cont: co.next ? () => navigate(`/genetics?play=${co.next.ch}.${co.next.l}`) : null, map: () => navigate('/genetics?tab=play'), mapLabel: t('pd.hub.map') };
   })();
   const gnRank = gnHub && gnHub.xp ? `${gnHub.ric || ''} ${gnHub.rank || ''} · ${gnHub.xp} XP` : null;
+  // العلاجيات الدوائية (2026-12-08): نفس شكل بطاقة الوراثة، من pdrx_hub
+  const rxHub = readHub('pdrx_hub');
+  const pharmacotherapy = (() => {
+    const co = rxHub && rxHub.courses && rxHub.courses.rx;
+    if (!co || !co.s) return null;
+    return { s: co.s, max: co.max, next: co.next, cont: null, map: () => navigate('/pharmacotherapy?tab=lab'), mapLabel: t('pd.rx.map') };
+  })();
+  const rxRank = rxHub && rxHub.xp ? `${rxHub.ric || ''} ${rxHub.rank || ''} · ${rxHub.xp} XP` : null;
   // تحدي الكيمياء الحيوية (2026-12-05): two parts, like الصيدلانيات — stars added together, «كمّل» opens the part played last
   const bcHubs = [[1, readHub('pdbc_hub'), 'bio1'], [2, readHub('pdbc2_hub'), 'bio2']].map(([n, h, c]) => ({ n, h, co: h && h.courses && h.courses[c] }));
   const biochem = (() => {
@@ -1033,6 +1095,7 @@ const ChallengesPage = () => {
     // 2026-12-03: الفيزيولوجيا المرضية — نسخة تجريبية لحد ما يخلص بنك الأسئلة والملخّصات (SHOW_PHYS)
     ...(SHOW_PHYS ? [{ k: 'phys', icon: '🩺', added: '2026-12-04', bg: 'linear-gradient(135deg,#0d3328,#071c16)', title: t('pd.phys.name'), sub: t('pd.phys.sub'), go: () => navigate('/pathophys'), quiz: () => navigate('/pathophys?tab=play'), quizLabel: t('pd.phys.quiz'), p: phys, rank: phRank }] : []),
     ...(SHOW_GEN ? [{ k: 'gen', icon: '🌀', added: '2026-12-06', bg: 'linear-gradient(135deg,#2b1f45,#140f24)', title: t('pd.gen.name'), sub: t('pd.gen.sub'), go: () => navigate('/genetics'), quiz: () => navigate('/genetics?tab=past'), quizLabel: t('pd.gen.quiz'), p: genetics, rank: gnRank }] : []),
+    ...(SHOW_RX ? [{ k: 'rx', icon: '💉', added: '2026-12-08', bg: 'linear-gradient(135deg,#0f3a3a,#071f1f)', title: t('pd.rx.name'), sub: t('pd.rx.sub'), go: () => navigate('/pharmacotherapy'), quiz: () => navigate('/pharmacotherapy?tab=past'), quizLabel: t('pd.rx.quiz'), p: pharmacotherapy, rank: rxRank }] : []),
     ...(SHOW_BIO ? [{ k: 'bio', icon: '🧬', added: '2026-12-05', bg: 'linear-gradient(135deg,#1c2f3a,#0d1a20)', title: t('pd.bio.name'), sub: t('pd.bio.sub'), go: () => navigate('/biochem'), p: biochem, rank: bcRank }] : []),
   ];
   /* 2026-12-03 (owner's choice, mockup «١ + ٢»): «كمّل من وين وقفت» strip on top with the challenges that have progress,
@@ -1042,7 +1105,7 @@ const ChallengesPage = () => {
   const GROUPS = [
     // owner's grouping (2026-12-03): years 1–2 first, then years 3–4; tiles follow the order of each list
     ['y12', t('pd.hub.gY12'), ['org', 'bio', 'mic', 'res', 'anat', 'bot']],
-    ['y34', t('pd.hub.gY34'), ['pharma', 'ceu', 'med', 'pat', 'phys', 'gen']],
+    ['y34', t('pd.hub.gY34'), ['pharma', 'ceu', 'med', 'pat', 'phys', 'gen', 'rx']],
     ['more', t('pd.hub.gMore'), []]
   ];
   // a challenge missing from every list lands in «more» (GROUPS[2]); GROUPS[3] doesn't exist and would crash the whole hub
@@ -1576,6 +1639,7 @@ function App() {
               <Route path="/pharmaceutics/3" element={SHOW_CEU ? <CeuticsPage part={3} /> : <Navigate to="/challenges" replace />} />
               {SHOW_PHYS && <Route path="/pathophys" element={<PhysPage />} />}
               {SHOW_GEN && <Route path="/genetics" element={<GenPage />} />}
+              {SHOW_RX && <Route path="/pharmacotherapy" element={<RxPage />} />}
               {SHOW_BIO && <Route path="/biochem" element={<BiochemHub />} />}
               {SHOW_BIO && <Route path="/biochem/1" element={<BiochemPage part={1} />} />}
               {SHOW_BIO && <Route path="/biochem/2" element={<BiochemPage part={2} />} />}

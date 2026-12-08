@@ -201,6 +201,12 @@ export const translations = {
         sub: 'شرح 8 محاضرات، 238 سؤال بـ 4 مراحل وامتحان تجريبي، و7 ألعاب «ليش بيصير هيك»',
         loading: 'جاري تحميل فسيولوجية الأمراض…'
       },
+      /* 2026-12-08: العلاجيات الدوائية «مستشفى البطة» — 9 أقسام بمشاهد، مناوبة وطوارئ، فاينل أكتوبر 2026 */
+      rx: {
+        title: 'العلاجيات الدوائية', name: 'العلاجيات الدوائية', quiz: 'الأسئلة', map: 'المناوبة',
+        sub: 'مستشفى البطة: 9 أقسام بشرح ومشاهد متحركة، 398 سؤال (60 من فاينل أكتوبر 2026)، مناوبة وطوارئ و10 ألعاب',
+        loading: 'جاري تجهيز مستشفى البطة…'
+      },
       /* 2026-12-06: علم الوراثة الجزيئي — شرح 12 شابتر مع مشاهد، مراحل، أسئلة الميد والفاينل، وألعاب */
       gen: {
         title: 'علم الوراثة الجزيئي', name: 'علم الوراثة الجزيئي', quiz: 'أسئلة سابقة',
@@ -489,6 +495,11 @@ export const translations = {
         title: 'Pathophysiology', name: 'Pathophysiology', quiz: 'Questions',
         sub: 'Notes for 8 lectures, 238 questions in 4 stages with a mock exam, and 7 cause-and-effect games',
         loading: 'Loading Pathophysiology…'
+      },
+      rx: {
+        title: 'Pharmacotherapy', name: 'Pharmacotherapy', quiz: 'Questions', map: 'Ward round',
+        sub: 'Duck Hospital: 9 wards with notes and animated scenes, 398 questions (60 from the October 2026 final), ward rounds, an ER rush and 10 games',
+        loading: 'Opening Duck Hospital…'
       },
       gen: {
         title: 'Molecular Genetics', name: 'Molecular Genetics', quiz: 'Past exams',
