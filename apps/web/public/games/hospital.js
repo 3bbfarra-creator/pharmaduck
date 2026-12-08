@@ -447,6 +447,7 @@
     '.hm-why summary{cursor:pointer;padding:7px 0;font-weight:700;font-size:13.5px;list-style:none}.hm-why summary::-webkit-details-marker{display:none}',
     '.hm-why summary::after{content:" ▾";opacity:.6}.hm-why[open] summary::after{content:" ▴"}',
     '.hm-why ul{margin:0 0 8px}.hm-why li.y{background:rgba(52,211,153,.08)}',
+    '.hm-def{margin-top:6px;background:rgba(129,140,248,.1);border-color:rgba(129,140,248,.35)}.hm-res li.hm-note-li{background:rgba(129,140,248,.1)}',
     '.hm-back{padding:10px 12px;border-radius:14px;background:rgba(248,113,113,.1);border:1px solid rgba(248,113,113,.4);font-size:13.5px;line-height:1.7}',
     '.hm-drug.was{opacity:.45;text-decoration:line-through;cursor:not-allowed}',
     '.hm-learn{white-space:nowrap}',
@@ -720,7 +721,7 @@
   }
   function chartHtml(p, s) {
     return '<section class="hm-card"><div class="hm-pt"><span class="av" aria-hidden="true">' + (s.av || p.av) + '</span><div><b>' + bi(s.who || p.who) + '</b><p>' + bi(s.story) + '</p></div></div>' +
-      (s.test ? '<div class="hm-test">🔬 ' + bi(s.test) + '</div>' : '') + '</section>';
+      (s.test ? '<div class="hm-test">🔬 ' + bi(s.test) + '</div>' : '') + (s.note ? '<div class="hm-test hm-def">📘 ' + bi(s.note) + '</div>' : '') + '</section>';
   }
   function drugLabel(n) { return hasAr(n) ? bi(n) : en(n); }
   function drawPatient() {
@@ -1365,7 +1366,7 @@
     var ok = s.wrong.length < 2, w = BY[c.ch], p = dxPoints(s, c, true);
     var keys = c.tests.filter(function (tt) { return tt[3]; }).map(function (tt) { return bi(tt[1]) + ': ' + bi(tt[2]); });
     return '<section class="hm-res ' + (ok ? 'ok' : 'no') + '" role="status"><h3>' + (ok ? (dx.team ? '🎉 حلّيتوها' : '🎉 حلّيتها') : '😵 المريض تحوّل لفريق تاني') + (p ? '<span class="hm-plus">+' + pts(p) + '</span>' : '') + '</h3>' +
-      '<ul><li>💡 التشخيص: <b>' + bi(c.o[c.c]) + '</b>. ' + bi(c.why) + '</li>' +
+      '<ul><li>💡 التشخيص: <b>' + bi(c.o[c.c]) + '</b>. ' + bi(c.why) + '</li>' + (c.note ? '<li class="hm-note-li">📘 ' + bi(c.note) + '</li>' : '') +
       '<li>🔑 القرائن اللي بتفرق: ' + keys.join(' · ') + '</li>' +
       (ok ? '<li>' + (s.ward === c.ch ? '✓ ' : '✗ ') + 'القسم: ' + (s.ward === c.ch ? esc(w.full) : 'الصح ' + esc(w.full)) + (dx.team && s.wardBy ? ' (حوّله ' + esc(s.wardBy) + ')' : '') + '</li>' : '') +
       '</ul><p class="hm-sl">من الشرائح: ' + slHtml(c.sl) + '</p></section>' +
@@ -1379,7 +1380,7 @@
     if (!tx) return;
     var w = BY[c.ch], v = dxVit(c, dx.s);
     var p = { id: c.id, ch: c.ch, av: c.av, who: c.who, story: c.story, test: 'التشخيص: ' + c.o[c.c], vit: v, age: c.age,
-      ask: tx.ask, need: tx.need || 1, cart: tx.cart, dose: tx.dose, good: tx.good, sl: tx.sl, wait: tx.wait || 'بعد شوي' };
+      ask: tx.ask, need: tx.need || 1, cart: tx.cart, dose: tx.dose, good: tx.good, sl: tx.sl, wait: tx.wait || 'بعد شوي', note: c.note };
     var vit = clone(v);
     if (vit.hr == null) vit.hr = normOf('hr', c.age);
     cur = { p: p, s: p, fu: false, chosen: [], code: false, left: CB_T, step: 'pick', age: c.age, vit: vit, cart: shuffle(tx.cart), retry: null, dxTx: true };
