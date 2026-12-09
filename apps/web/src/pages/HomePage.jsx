@@ -1647,21 +1647,28 @@ export default HomePage;
 
 /* ===================== light / dark mode (2026-11-18) ===================== */
 import { useLanguage as usePdLanguage } from '@/hooks/useLanguage';
+import { setDusk } from '@/lib/duskTheme.js';
 
 const PD_THEME_KEY = 'pdx_theme';
 const pdThemeMq = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
+/* «الغروب» (2026-12-09): a third theme between light and dark, and a three-stop switch ☀️ 🌅 🌙 (test site until «انشر») */
+const SHOW_DUSK = !!(import.meta.env.VITE_TEST_SITE || import.meta.env.DEV);
+const PD_THEMES = SHOW_DUSK ? ['light', 'dusk', 'dark'] : ['light', 'dark'];
+const PD_THEME_COLOR = { light: '#F3FAF6', dusk: '#150C22', dark: '#07120D' };
 
 function savedTheme() {
-  try { const v = localStorage.getItem(PD_THEME_KEY); return v === 'light' || v === 'dark' ? v : null; } catch (e) { return null; }
+  try { const v = localStorage.getItem(PD_THEME_KEY); return PD_THEMES.includes(v) ? v : null; } catch (e) { return null; }
 }
 function currentTheme() {
   return savedTheme() || (pdThemeMq && pdThemeMq.matches ? 'light' : 'dark');
 }
 function paintTheme() {
-  const light = currentTheme() === 'light';
-  document.documentElement.classList.toggle('pd-light', light);
+  const t = currentTheme();
+  document.documentElement.classList.toggle('pd-light', t === 'light');
+  document.documentElement.classList.toggle('pd-dusk', t === 'dusk');
+  setDusk(t === 'dusk');
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', light ? '#F3FAF6' : '#07120D');
+  if (meta) meta.setAttribute('content', PD_THEME_COLOR[t]);
   window.dispatchEvent(new Event('pd:theme'));
 }
 function setTheme(next, x, y) {
@@ -1685,7 +1692,7 @@ if (typeof window !== 'undefined') {
   }
 }
 
-export function ThemeToggle() {
+function DayNightToggle() {
   const { language } = usePdLanguage();
   const [theme, setT] = React.useState(currentTheme());
   React.useEffect(() => {
@@ -1710,5 +1717,63 @@ export function ThemeToggle() {
       </span>
       {label}
     </button>
+  );
+}
+
+export function ThemeToggle() {
+  return SHOW_DUSK ? <MoodToggle /> : <DayNightToggle />;
+}
+
+/* the three-stop switch (2026-12-09, from the owner's video): the knob slides to the stop you pick and its icon turns
+   into it; the track's colours fade into the mood. Arrow keys move it too (Home / End jump to the ends). No sound. */
+const MOOD_IC = {
+  light: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="4" /><path d="M12 2.8v2M12 19.2v2M5.5 5.5l1.4 1.4M17.1 17.1l1.4 1.4M2.8 12h2M19.2 12h2M5.5 18.5l1.4-1.4M17.1 6.9l1.4-1.4" /></svg>,
+  dusk: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M7 16.5a5 5 0 0 1 10 0" /><path d="M3 16.5h18M6 20h12M12 6.5v2.2M5.3 9.8l1.5 1.4M18.7 9.8l-1.5 1.4" /></svg>,
+  dark: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M19.5 14.6A7.8 7.8 0 0 1 9.4 4.5a7.8 7.8 0 1 0 10.1 10.1Z" /></svg>,
+};
+const MOOD_KNOB = {
+  light: <svg viewBox="0 0 32 32"><defs><radialGradient id="pdTgSun" cx="40%" cy="38%"><stop offset="0" stopColor="#FFE7A3" /><stop offset="1" stopColor="#F59E0B" /></radialGradient></defs><g stroke="#F8A93B" strokeWidth="1.8" strokeLinecap="round">{[0, 45, 90, 135, 180, 225, 270, 315].map((a) => <path key={a} d="M16 4.6v2.4" transform={`rotate(${a} 16 16)`} />)}</g><circle cx="16" cy="16" r="6.2" fill="url(#pdTgSun)" /></svg>,
+  dusk: <svg viewBox="0 0 32 32"><defs><linearGradient id="pdTgSet" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#FFD08A" /><stop offset="1" stopColor="#F2705C" /></linearGradient><clipPath id="pdTgHz"><rect x="0" y="0" width="32" height="18" /></clipPath></defs><circle cx="16" cy="18" r="7.6" fill="url(#pdTgSet)" clipPath="url(#pdTgHz)" /><path d="M6.5 18h19" stroke="#F7B37A" strokeWidth="1.6" strokeLinecap="round" /><path d="M10 21.3h12M13 24h6" stroke="#F7B37A" strokeOpacity=".55" strokeWidth="1.4" strokeLinecap="round" /></svg>,
+  dark: <svg viewBox="0 0 32 32"><path d="M21.6 19.4A7.6 7.6 0 0 1 12.2 9a7.6 7.6 0 1 0 9.4 10.4Z" fill="#E9E3FF" /><path d="M22.5 8.2l.5 1.2 1.2.5-1.2.5-.5 1.2-.5-1.2-1.2-.5 1.2-.5z" fill="#fff" /><circle cx="25" cy="14" r=".8" fill="#fff" fillOpacity=".8" /></svg>,
+};
+function MoodToggle() {
+  const { language } = usePdLanguage();
+  const en = language === 'en';
+  const [theme, setT] = React.useState(currentTheme());
+  const btns = React.useRef([]);
+  React.useEffect(() => {
+    const on = () => setT(currentTheme());
+    window.addEventListener('pd:theme', on);
+    return () => window.removeEventListener('pd:theme', on);
+  }, []);
+  const names = { light: en ? 'Light' : 'فاتح', dusk: en ? 'Sunset' : 'غروب', dark: en ? 'Dark' : 'داكن' };
+  const i = PD_THEMES.indexOf(theme);
+  const pick = (t, el) => {
+    if (t === theme) return;
+    const r = el.getBoundingClientRect();
+    setTheme(t, r.left + r.width / 2, r.top + r.height / 2);
+  };
+  const onKey = (e) => {
+    const rtl = getComputedStyle(e.currentTarget).direction === 'rtl';
+    const fwd = rtl ? -1 : 1;
+    const n = PD_THEMES.length;
+    const next = { ArrowRight: i + fwd, ArrowLeft: i - fwd, ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: n - 1 }[e.key];
+    if (next === undefined) return;
+    e.preventDefault();
+    const k = (next + n) % n;
+    const el = btns.current[k];
+    if (el) { pick(PD_THEMES[k], el); el.focus(); }
+  };
+  return (
+    <div className="pd-tg fd" data-m={theme} role="radiogroup" aria-label={en ? 'Theme' : 'الثيم'} style={{ animationDelay: '.15s', '--i': i }} onKeyDown={onKey}>
+      <span className="pd-tg-bg l" aria-hidden="true" /><span className="pd-tg-bg s" aria-hidden="true" /><span className="pd-tg-bg n" aria-hidden="true" />
+      <span className="pd-tg-knob" aria-hidden="true"><span className="pd-tg-kic" key={theme}>{MOOD_KNOB[theme]}</span></span>
+      {PD_THEMES.map((t, k) => (
+        <button key={t} type="button" role="radio" aria-checked={t === theme} aria-label={names[t]} title={names[t]} tabIndex={t === theme ? 0 : -1}
+          ref={(el) => { btns.current[k] = el; }} className={'pd-tg-stop' + (t === theme ? ' on' : '')} onClick={(e) => pick(t, e.currentTarget)}>
+          {MOOD_IC[t]}
+        </button>
+      ))}
+    </div>
   );
 }
