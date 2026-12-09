@@ -68,7 +68,7 @@
 		<meta name="description" content="ملخصات ومحاضرات وامتحانات الصيدلة لجامعة فلسطين، مرتبة حسب السنة والفصل، مع تحدي الفارما للمراجعة." />
 		<meta name="theme-color" content="#07120D" />
 <script>
-  try { var pdT = localStorage.getItem('pdx_theme'); if (pdT === 'light' || (!pdT && matchMedia('(prefers-color-scheme: light)').matches)) { document.documentElement.classList.add('pd-light'); document.querySelector('meta[name="theme-color"]').setAttribute('content', '#F3FAF6'); } } catch (e) {}
+  try { var pdT = localStorage.getItem('pdx_theme'); if (pdT === 'light' || (!pdT && matchMedia('(prefers-color-scheme: light)').matches)) { document.documentElement.classList.add('pd-light'); document.querySelector('meta[name="theme-color"]').setAttribute('content', '#F3FAF6'); } else if (pdT === 'dusk') { document.documentElement.classList.add('pd-dusk'); document.querySelector('meta[name="theme-color"]').setAttribute('content', '#150C22'); } } catch (e) {}
 </script>
 		<!-- phone app (PWA) -->
 		<link rel="preconnect" href="https://fonts.googleapis.com" />
