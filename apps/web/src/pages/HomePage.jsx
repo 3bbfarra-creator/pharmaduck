@@ -1651,8 +1651,8 @@ import { setDusk } from '@/lib/duskTheme.js';
 
 const PD_THEME_KEY = 'pdx_theme';
 const pdThemeMq = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
-/* «الغروب» (2026-12-09): a third theme between light and dark, and a three-stop switch ☀️ 🌅 🌙 (test site until «انشر») */
-const SHOW_DUSK = !!(import.meta.env.VITE_TEST_SITE || import.meta.env.DEV);
+/* «الغروب» (2026-12-09): a third theme between light and dark, and a three-stop switch ☀️ 🌅 🌙 (published 2026-12-09) */
+const SHOW_DUSK = true;
 const PD_THEMES = SHOW_DUSK ? ['light', 'dusk', 'dark'] : ['light', 'dark'];
 const PD_THEME_COLOR = { light: '#F3FAF6', dusk: '#150C22', dark: '#07120D' };
 
