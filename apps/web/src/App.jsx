@@ -55,7 +55,7 @@ const PageLoading = () => (
 
 let loading = null;
 /* the shared look of every challenge's «شرح» (public/challenge/notes-blocks.js, 2026-12-04): loaded before a challenge's data */
-const NB_V = '20261208a';
+const NB_V = '20261211a';
 // «ريش الاحتفال» (2026-12-06): cheer.js comes with the shared files of every challenge; it never holds a challenge up
 let cheerLoading = null;
 const loadCheer = () => { if (!cheerLoading && !window.pdCheer) cheerLoading = loadScript('/challenge/cheer.js?v=20261206a').catch(() => { cheerLoading = null; }); };
@@ -675,6 +675,58 @@ const RxPage = () => {
   );
 };
 
+/* علم السموم «مركز السموم» (2026-12-11): نفس محرّك العلاجيات (tox.js، window.pdTox). التبويبات: «الغرف»
+   (tox-data.js: 13 شابتر = 13 غرفة بمركز السموم، مع مشاهد متحركة)، «المركز» (tox-lab.js وبياناتها tox-games.js:
+   «مركز السموم» الجديدة، ممنوع!، رتّب الآلية، المقالي، …)، و«الأسئلة» (أربع امتحانات سابقة tox-past.js،
+   وبنك tox-qbank.js بأسلوب Casarett & Doull وGoldfrank).
+   ?tab=learn|lab|past ، ?play=ch ، ?lesson=ch. على الموقع التجريبي وبالتطوير بس لحد ما صاحب الموقع يقول «انشر» (SHOW_TOX). */
+const TOX_V = '20261211a';
+const TOX_FILES = ['tox-data', 'tox-qbank', 'tox-past', 'tox-games', 'tox-lab', 'tox'];
+let toxLoading = null;
+const loadTox = () => {
+  if (window.pdTox) return Promise.resolve(window.pdTox);
+  if (!toxLoading) {
+    toxLoading = TOX_FILES.reduce((pr, f) => pr.then(() => loadScript(`/challenge/${f}.js?v=${TOX_V}`)), loadNotes())
+      .then(() => window.pdTox)
+      .catch((e) => { toxLoading = null; throw e; });
+  }
+  return toxLoading;
+};
+
+const ToxPage = () => {
+  const { t } = useLanguage();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    window.pdToxOnClose = () => { if (alive) navigate('/challenges'); };
+    const q = new URLSearchParams(location.search);
+    const play = (q.get('play') || '').split('.');
+    afterIntro(loadTox()).then((m) => { if (alive && m) m.open({ tab: q.get('tab') || '', play: play.length === 2 ? play : undefined, lesson: q.get('lesson') || '' }); })
+      .catch(() => { if (alive) setFailed(true); });
+    return () => { alive = false; window.pdToxOnClose = null; if (window.pdTox) window.pdTox.close(); };
+  }, [location.search]);
+  return (
+    <>
+      <Helmet><title>{t('pd.tox.title') + ' | ' + t('home.mainTitle')}</title></Helmet>
+      <div className="min-h-[70vh] pt-28 pb-16 flex flex-col items-center justify-center gap-5 text-center px-4">
+        {failed ? (
+          <>
+            <p className="text-lg text-muted-foreground">{t('pd.challenge.failed')}</p>
+            <div className="flex gap-3">
+              <button className="px-5 py-2.5 rounded-full bg-primary text-primary-foreground font-bold" onClick={() => window.location.reload()}>{t('common.retry')}</button>
+              <button className="px-5 py-2.5 rounded-full border border-border" onClick={() => navigate('/challenges')}>{t('pd.anat.all')}</button>
+            </div>
+          </>
+        ) : (
+          <ChallengeLoading kind="tox" name={t('pd.tox.name')} text={t('pd.tox.loading')} />
+        )}
+      </div>
+    </>
+  );
+};
+
 /* الكيمياء الدوائية (2026-12-01): 3D molecule viewer on a plain canvas (public/challenge/medchem.js) with its data (medchem-data.js,
    made by scripts/pack-molecules.py from PubChem SDF files). */
 /* 2026-12-01: medchem.js is one engine for both chemistry pages (window.pdChem.get('med' | 'org')); each page loads its own
@@ -738,6 +790,8 @@ const SHOW_BIO = true;
 const SHOW_GEN = true;
 /* 2026-12-08: العلاجيات الدوائية منشورة على pharmaduck.com (طلب صاحب الموقع). */
 const SHOW_RX = true;   // العلاجيات الدوائية: نشر 2026-12-08 (طلب صاحب الموقع)
+/* 2026-12-11: علم السموم — على الموقع التجريبي وبالتطوير بس لحد ما صاحب الموقع يقول «انشر»؛ وقتها خلّيها true. */
+const SHOW_TOX = !!(import.meta.env.VITE_TEST_SITE || import.meta.env.DEV);
 /* 2026-12-08: لعبة «مستشفى البطة» (/duck-hospital) — test site and dev only until the owner says «انشر» (he published the challenge, not the game); then make it true. */
 const SHOW_HOSP = !!(import.meta.env.VITE_TEST_SITE || import.meta.env.DEV);
 /* 2026-12-07: العضوية (3): التسمية — test site and dev only until the owner says «انشر»; then make it true. */
@@ -1072,6 +1126,14 @@ const ChallengesPage = () => {
     return { s: co.s, max: co.max, next: co.next, cont: null, map: () => navigate('/pharmacotherapy?tab=lab'), mapLabel: t('pd.rx.map') };
   })();
   const rxRank = rxHub && rxHub.xp ? `${rxHub.ric || ''} ${rxHub.rank || ''} · ${rxHub.xp} XP` : null;
+  // علم السموم (2026-12-11): نفس شكل بطاقة العلاجيات، من pdtox_hub
+  const toxHub = readHub('pdtox_hub');
+  const toxicology = (() => {
+    const co = toxHub && toxHub.courses && toxHub.courses.tox;
+    if (!co || !co.s) return null;
+    return { s: co.s, max: co.max, next: co.next, cont: null, map: () => navigate('/toxicology?tab=lab'), mapLabel: t('pd.tox.map') };
+  })();
+  const toxRank = toxHub && toxHub.xp ? `${toxHub.ric || ''} ${toxHub.rank || ''} · ${toxHub.xp} XP` : null;
   // تحدي الكيمياء الحيوية (2026-12-05): two parts, like الصيدلانيات — stars added together, «كمّل» opens the part played last
   const bcHubs = [[1, readHub('pdbc_hub'), 'bio1'], [2, readHub('pdbc2_hub'), 'bio2']].map(([n, h, c]) => ({ n, h, co: h && h.courses && h.courses[c] }));
   const biochem = (() => {
@@ -1112,6 +1174,7 @@ const ChallengesPage = () => {
     // 2026-12-03: الفيزيولوجيا المرضية — نسخة تجريبية لحد ما يخلص بنك الأسئلة والملخّصات (SHOW_PHYS)
     ...(SHOW_PHYS ? [{ k: 'phys', icon: '🩺', added: '2026-12-04', bg: 'linear-gradient(135deg,#0d3328,#071c16)', title: t('pd.phys.name'), sub: t('pd.phys.sub'), go: () => navigate('/pathophys'), quiz: () => navigate('/pathophys?tab=play'), quizLabel: t('pd.phys.quiz'), p: phys, rank: phRank }] : []),
     ...(SHOW_GEN ? [{ k: 'gen', icon: '🌀', added: '2026-12-06', bg: 'linear-gradient(135deg,#2b1f45,#140f24)', title: t('pd.gen.name'), sub: t('pd.gen.sub'), go: () => navigate('/genetics'), quiz: () => navigate('/genetics?tab=past'), quizLabel: t('pd.gen.quiz'), p: genetics, rank: gnRank }] : []),
+    ...(SHOW_TOX ? [{ k: 'tox', icon: '💀', added: '2026-12-11', bg: 'linear-gradient(135deg,#3a1030,#1d0716)', title: t('pd.tox.name'), sub: t('pd.tox.sub'), go: () => navigate('/toxicology'), quiz: () => navigate('/toxicology?tab=past'), quizLabel: t('pd.tox.quiz'), p: toxicology, rank: toxRank }] : []),
     ...(SHOW_RX ? [{ k: 'rx', icon: '💉', added: '2026-12-08', bg: 'linear-gradient(135deg,#0f3a3a,#071f1f)', title: t('pd.rx.name'), sub: t('pd.rx.sub'), go: () => navigate('/pharmacotherapy'), quiz: () => navigate('/pharmacotherapy?tab=past'), quizLabel: t('pd.rx.quiz'), p: pharmacotherapy, rank: rxRank }] : []),
     ...(SHOW_BIO ? [{ k: 'bio', icon: '🧬', added: '2026-12-05', bg: 'linear-gradient(135deg,#1c2f3a,#0d1a20)', title: t('pd.bio.name'), sub: t('pd.bio.sub'), go: () => navigate('/biochem'), p: biochem, rank: bcRank }] : []),
   ];
@@ -1123,7 +1186,7 @@ const ChallengesPage = () => {
     // owner's grouping (2026-12-03): years 1–2 first, then years 3–4; tiles follow the order of each list
     ['y12', t('pd.hub.gY12'), ['org', 'bio', 'mic', 'res', 'anat', 'bot']],
     ['y34', t('pd.hub.gY34'), ['pharma', 'ceu', 'med', 'pat', 'phys', 'gen']],
-    ['y5', t('pd.hub.gY5'), ['rx']],   // 2026-12-08 (owner): العلاجيات الدوائية in its own «السنة الخامسة» section
+    ['y5', t('pd.hub.gY5'), ['rx', 'tox']],   // 2026-12-08 (owner): العلاجيات الدوائية in its own «السنة الخامسة» section; علم السموم معها 2026-12-11
     ['more', t('pd.hub.gMore'), []]
   ];
   // a challenge missing from every list lands in «more» (the last group)
@@ -1658,6 +1721,7 @@ function App() {
               {SHOW_PHYS && <Route path="/pathophys" element={<PhysPage />} />}
               {SHOW_GEN && <Route path="/genetics" element={<GenPage />} />}
               {SHOW_RX && <Route path="/pharmacotherapy" element={<RxPage />} />}
+            {SHOW_TOX && <Route path="/toxicology" element={<ToxPage />} />}
               {SHOW_BIO && <Route path="/biochem" element={<BiochemHub />} />}
               {SHOW_BIO && <Route path="/biochem/1" element={<BiochemPage part={1} />} />}
               {SHOW_BIO && <Route path="/biochem/2" element={<BiochemPage part={2} />} />}
