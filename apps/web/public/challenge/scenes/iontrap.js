@@ -1,7 +1,7 @@
 /* مشهد «اصطياد الأيون» (2026-12-11), for tox-data.js (tk chapter, section 8):
    iontrap — حجرتين بـ pH مختلف وبينهم غشاء. الشكل غير المتأيّن بيعبر بالاتجاهين، ولما يوصل للحجرة اللي
              بتأيّنه بيتحوّل لشكل متأيّن ما بيقدر يرجع، فبيتركّز هناك. أول مثال: قاعدة ضعيفة pKa 7.5 بتنحبس
-             باليزوزوم الحمضي pH 4.5 (شريحة 140). والتطبيق العلاجي: قلونة البول بتحبس الأسبرين بالبول
+             بالـ lysosome الحمضي pH 4.5 (شريحة 140). والتطبيق العلاجي: قلونة البول بتحبس الأسبرين بالبول
              فما ينعاد امتصاصه (شرائح 139، 272).
    كل الأرقام من شرائح 139–140 و272. */
 (function () {
@@ -72,7 +72,7 @@
     up: { ar: 'حجرة أولى', en: 'First compartment', x: () => 24, y: () => 12, lx: 34, ly: 12 },
     mem: { ar: 'غشاء دهني', en: 'Lipid membrane', x: () => 96, y: () => MEM + 5, lx: 96, ly: 52 },
     neut: { ar: 'غير متأيّن: بيعبر', en: 'Un-ionized: crosses', x: () => 60, y: () => 34, lx: 34, ly: 32 },
-    lyso: { ar: 'يزوزوم حمضي pH 4.5', en: 'Acidic lysosome', x: () => 24, y: () => H - 12, lx: 96, ly: 112 },
+    lyso: { ar: 'lysosome حمضي pH 4.5', en: 'Acidic lysosome', x: () => 24, y: () => H - 12, lx: 96, ly: 112 },
     ion: { ar: 'متأيّن: ما بيقدر يرجع', en: 'Ionized: cannot cross back', x: () => 120, y: () => 94, lx: 158, ly: 92 },
     trap: { ar: 'بيتركّز وبينحبس', en: 'Trapped and concentrated', x: () => 166, y: () => H - 12, lx: 158, ly: 72 },
     urine: { ar: 'بول حمضي', en: 'Acidic urine', x: () => 24, y: () => H - 12, lx: 34, ly: 112 },
@@ -81,13 +81,13 @@
   };
   const cap = (t, ar, en) => [t, 'cap', ar, en];
   const scenes = {
-    lyso: { tab: ['اليزوزوم', 'Lysosome'], end: 13, ev: [
+    lyso: { tab: ['الـ lysosome', 'Lysosome'], end: 13, ev: [
       cap(0, 'حجرتين بينهم غشاء دهني، وكل وحدة إلها pH مختلف.', 'Two compartments separated by a lipid membrane, each with its own pH.'), [0.5, 'tag', 'up'], [1.4, 'tag', 'mem'],
       cap(2.4, 'قاعدة ضعيفة pKa 7.5، وشكلها غير المتأيّن بيعبر بسهولة.', 'A weak base, pKa 7.5; its un-ionized form crosses easily.'), [2.6, 'tag', 'neut'],
-      cap(4.6, 'تحت في يزوزوم حمضي، الـ pH تبعه حوالي 4.5.', 'Below is an acidic lysosome, pH about 4.5.'), [4.8, 'tag', 'lyso'],
+      cap(4.6, 'تحت في lysosome حمضي، الـ pH تبعه حوالي 4.5.', 'Below is an acidic lysosome, pH about 4.5.'), [4.8, 'tag', 'lyso'],
       cap(6.6, 'الوسط الحمضي بيأيّنها، والمتأيّن ما بيعبر الغشاء.', 'The acid ionizes it, and the ionized form cannot cross back.'), [6.8, 'tag', 'ion'],
-      cap(9, 'فبتنحبس وبتتركّز جوّا اليزوزوم.', 'So it is trapped and concentrated inside the lysosome.'), [9.2, 'tag', 'trap'],
-      cap(11, 'وهاد بيعطّل وظيفة اليزوزوم وبيأذي الخلية.', 'That disrupts lysosomal function and injures the cell.')] },
+      cap(9, 'فبتنحبس وبتتركّز جوّا الـ lysosome.', 'So it is trapped and concentrated inside the lysosome.'), [9.2, 'tag', 'trap'],
+      cap(11, 'وهاد بيعطّل وظيفة الـ lysosome وبيأذي الخلية.', 'That disrupts lysosomal function and injures the cell.')] },
     urine: { tab: ['قلونة البول', 'Urine alkalinization'], end: 15, ev: [
       cap(0, 'نفس المبدأ، بس هالمرة بنستغلّه بالعلاج.', 'The same principle, but this time we use it as treatment.'), [0.6, 'tag', 'mem'],
       cap(2, 'الأسبرين حمض ضعيف، وشكله غير المتأيّن بينعاد امتصاصه من البول.', 'Aspirin is a weak acid; its un-ionized form is reabsorbed from the urine.'), [2.2, 'tag', 'urine'], [3.2, 'tag', 'neut'],

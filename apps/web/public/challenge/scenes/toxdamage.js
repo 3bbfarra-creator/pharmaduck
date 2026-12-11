@@ -127,7 +127,7 @@
       cap(7.6, 'وبرضه بيضلّ **حاد**: تعرّض واحد والأثر خلال 14 يوم.', 'It is still acute: one exposure, effect within 14 days.'), [7.8, 'tag', 'stillac'],
       cap(9.4, 'المزمن شكله تاني تماماً.', 'Chronic damage looks completely different.'), [9.8, 'tag', 'many'],
       cap(11.4, 'تعرّضات متكرّرة بجرعات واطية على شهور وسنين.', 'Repeated exposures at low doses over months and years.'),
-      cap(13.4, 'زي غبار الكوارتز: نسيج ندبي بالرئة وضرر دائم.', 'Like quartz dust: scar tissue in the lung and permanent damage.'), [13.6, 'tag', 'chron']] },
+      cap(13.4, 'زي غبار الـ quartz: نسيج ندبي بالرئة وضرر دائم.', 'Like quartz dust: scar tissue in the lung and permanent damage.'), [13.6, 'tag', 'chron']] },
     local: { tab: ['موضعي وجهازي', 'Local & systemic'], end: 16, ev: [
       cap(0, 'عامل بالمصنع، وهاد مقطع بجلد ساعده.', 'A factory worker; this is a section through his forearm.'), [0.5, 'tag', 'skin'],
       cap(1.8, 'انكب عليه حمض مركّز فانحرق الجلد بمكان التماس.', 'Concentrated acid spills on him and burns the skin where it touched.'), [2, 'tag', 'burn'],

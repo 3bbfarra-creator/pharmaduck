@@ -1,7 +1,7 @@
 /* مشهد «المبدئي والتأكيدي» (2026-12-11), for tox-data.js (forensic chapter, section 5):
    gcms — العيّنة بتمرّ بفحصين: الأول مقايسة مناعية بتعطي إشارة سريعة لصنف كامل، وممكن تعطي إيجابي كاذب
           لأن الأجسام المضادة بترتبط بمركّبات متشابهة. فالنتيجة الإيجابية مبدئية بأحسن الأحوال.
-          الثاني GC-MS: الكروماتوغرافيا بتفصل المركّبات بالزمن، والـ mass spectrometry بتعطي بصمة كتلة
+          الثاني GC-MS: الـ chromatography بتفصل المركّبات بالزمن، والـ mass spectrometry بتعطي بصمة كتلة
           لكل مركّب. النتيجة قاطعة لأن المبدأ التحليلي مختلف تماماً عن الأول.
    من شرائح 392–395. */
 (function () {
@@ -82,7 +82,7 @@
     pos: { ar: 'إشارة إيجابية لصنف كامل', en: 'A positive signal for a whole drug class', x: () => 76, y: () => 69, lx: 34, ly: 92 },
     cross: { ar: 'تفاعل متصالب: إيجابي كاذب', en: 'Cross-reaction: a false positive', x: () => 112, y: () => 69, lx: 158, ly: 12 },
     tent: { ar: 'النتيجة مبدئية بأحسن الأحوال', en: 'Tentative at best', x: () => 96, y: () => 103, lx: 96, ly: 92 },
-    col: { ar: 'الكروماتوغرافيا بتفصل بالزمن', en: 'Chromatography separates by time', x: () => 32, y: () => 60, lx: 34, ly: 112 },
+    col: { ar: 'الـ chromatography بتفصل بالزمن', en: 'Chromatography separates by time', x: () => 32, y: () => 60, lx: 34, ly: 112 },
     peaks: { ar: 'كل مركّب إله ذروة', en: 'Each compound gives its own peak', x: () => 96, y: () => 74, lx: 96, ly: 112 },
     ms: { ar: 'بصمة كتلة للمركّب', en: 'A mass fingerprint', x: () => 142, y: () => 30, lx: 96, ly: 12 },
     conf: { ar: 'نتيجة قاطعة', en: 'Conclusive and indisputable', x: () => 142, y: () => 30, lx: 158, ly: 52 },
@@ -96,7 +96,7 @@
       cap(4.6, 'بس الأجسام المضادة بترتبط بمركّبات متشابهة كمان.', 'But the antibodies also bind look-alike compounds.'), [4.8, 'tag', 'cross'],
       cap(6.4, 'فالنتيجة الإيجابية مبدئية بأحسن الأحوال.', 'So a positive result is tentative at best.'), [6.6, 'tag', 'tent'],
       cap(8.2, 'بنروح للفحص التأكيدي: GC-MS.', 'On to the confirmation test: GC-MS.'), [8.6, 'tag', 'col'],
-      cap(10.4, 'الكروماتوغرافيا بتفصل المركّبات حسب زمن خروجها.', 'Chromatography separates the compounds by their retention time.'), [10.8, 'tag', 'peaks'],
+      cap(10.4, 'الـ chromatography بتفصل المركّبات حسب زمن خروجها.', 'Chromatography separates the compounds by their retention time.'), [10.8, 'tag', 'peaks'],
       cap(13.2, 'وبعدين مطياف الكتلة بيعطي بصمة لكل مركّب لحاله.', 'Then the mass spectrometer gives each compound its own fingerprint.'), [13.4, 'tag', 'ms'],
       cap(15.6, 'النتيجة قاطعة وما بتنجادل لما يصير الفحص صح.', 'The result is conclusive and indisputable when done correctly.'), [15.8, 'tag', 'conf'],
       cap(17.4, 'والسبب إن المبدأ التحليلي مختلف تماماً عن الأول.', 'Because the analytical principle is completely different from the screen.'), [17.6, 'tag', 'diff']] },

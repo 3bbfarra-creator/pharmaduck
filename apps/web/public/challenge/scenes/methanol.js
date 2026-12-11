@@ -1,6 +1,6 @@
 /* مشهد «الميثانول والترياق» (2026-12-11), for tox-data.js (extra chapter, section 1):
-   methanol — إنزيم alcohol dehydrogenase بياخد الميثانول وبيحوّله لفورمالدهيد وبعدين حمض الفورميك.
-              حمض الفورميك بيثبّط السيتوكروم بالعصب البصري فبتصير رؤية مغبّشة وعمى، وبيعمل حماض بفجوة
+   methanol — إنزيم alcohol dehydrogenase بياخد الميثانول وبيحوّله لـ formaldehyde وبعدين حمض الفورميك.
+              حمض الفورميك بيثبّط الـ cytochrome بالعصب البصري فبتصير رؤية مغبّشة وعمى، وبيعمل حماض بفجوة
               أنيونية. الترياق: الـ fomepizole بيسكّر الإنزيم، والإيثانول بينافس الميثانول على نفس الإنزيم.
    شرح من مراجع عامة، مش من شرائح المادة. */
 (function () {
@@ -78,7 +78,7 @@
   const tags = {
     meoh: { ar: 'ميثانول', en: 'Methanol', x: () => 24, y: () => 50, lx: 34, ly: 32 },
     adh: { ar: 'alcohol dehydrogenase', en: 'The enzyme ADH', x: () => EX, y: () => EY, lx: 34, ly: 92 },
-    hcho: { ar: 'فورمالدهيد', en: 'Formaldehyde', x: () => 100, y: () => 50, lx: 96, ly: 32 },
+    hcho: { ar: 'formaldehyde', en: 'Formaldehyde', x: () => 100, y: () => 50, lx: 96, ly: 32 },
     acid: { ar: 'حمض الفورميك', en: 'Formic acid', x: () => 136, y: () => 54, lx: 96, ly: 72 },
     eye: { ar: 'العصب البصري والشبكية', en: 'Optic nerve and retina', x: () => 170, y: () => 36, lx: 158, ly: 32 },
     blind: { ar: 'تغبّش رؤية ثم عمى', en: 'Blurred vision, then blindness', x: () => 170, y: () => 36, lx: 158, ly: 52 },
@@ -92,9 +92,9 @@
     methanol: { tab: ['الميثانول', 'Methanol'], end: 17, ev: [
       cap(0, 'الميثانول لحاله سمّيته محدودة، المشكلة باللي بيصير إله.', 'Methanol itself is not very toxic; the problem is what is made from it.'), [0.5, 'tag', 'meoh'],
       cap(2, 'إنزيم alcohol dehydrogenase بياخده.', 'The enzyme alcohol dehydrogenase takes it up.'), [2.2, 'tag', 'adh'],
-      cap(3.6, 'بيحوّله لفورمالدهيد.', 'It converts it to formaldehyde.'), [3.8, 'tag', 'hcho'],
+      cap(3.6, 'بيحوّله لـ formaldehyde.', 'It converts it to formaldehyde.'), [3.8, 'tag', 'hcho'],
       cap(5.2, 'وبعدين لحمض الفورميك، وهاد هو السمّ الحقيقي.', 'Then to formic acid — the real poison.'), [5.4, 'tag', 'acid'],
-      cap(6.8, 'حمض الفورميك بيثبّط السيتوكروم بالعصب البصري.', 'Formic acid inhibits cytochrome oxidase in the optic nerve.'), [7, 'tag', 'eye'],
+      cap(6.8, 'حمض الفورميك بيثبّط الـ cytochrome بالعصب البصري.', 'Formic acid inhibits cytochrome oxidase in the optic nerve.'), [7, 'tag', 'eye'],
       cap(8.2, 'فبتصير رؤية مغبّشة وبعدها عمى، مع حماض بفجوة أنيونية.', 'Blurred vision, then blindness, with an anion-gap acidosis.'), [8.4, 'tag', 'blind'], [8.8, 'tag', 'gap'],
       cap(10, 'الترياق بيشتغل على نفس الإنزيم.', 'The antidote works at the same enzyme.'), [10.2, 'tag', 'fom'],
       cap(12, 'الـ fomepizole بيثبّطه، والإيثانول بينافس الميثانول عليه.', 'Fomepizole inhibits it; ethanol competes with methanol for it.'), [12.2, 'tag', 'eth'],

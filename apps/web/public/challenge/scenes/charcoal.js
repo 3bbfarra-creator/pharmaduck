@@ -1,7 +1,7 @@
 /* مشهد «الفحم المنشّط» (2026-12-11), for tox-data.js (clin chapter, section 11):
    charcoal — جوف الأمعاء: جزيئات السمّ عم تنمتصّ عبر الظهارة للدم. بيجي الفحم المنشّط بمساحة سطحه الهائلة
               (3000 متر مربّع للغرام) فبتلتصق عليه الجزيئات (امتزاز، adsorption مش absorption) وبتمشي معه
-              برّا بدل ما تنمتصّ. وبالآخر: في مواد ما بيمسكها الفحم — حديد ومعادن ثقيلة وليثيوم وكحولات.
+              برّا بدل ما تنمتصّ. وبالآخر: في مواد ما بيمسكها الفحم — حديد ومعادن ثقيلة وlithium وكحولات.
    من شرائح 260 و295 و345. */
 (function () {
   const S = window.pdScenes; if (!S) return;
@@ -80,7 +80,7 @@
       cap(7, 'الجزيئات بتلتصق على سطحه — امتزاز مش امتصاص.', 'The molecules stick to its surface — adsorption, not absorption.'), [7.2, 'tag', 'ads'],
       cap(9.2, 'فبتطلع مع الفحم بالبراز بدل ما تفوت للدم.', 'They leave with the charcoal in the stool instead of entering the blood.'), [9.4, 'tag', 'out'],
       cap(11.2, 'بس في مواد الفحم ما بيمسكها أبداً.', 'But there are substances charcoal simply does not bind.'), [11.6, 'tag', 'hard'],
-      cap(13.4, 'الحديد والمعادن الثقيلة والليثيوم والكحولات.', 'Iron, heavy metals, lithium and the alcohols.'),
+      cap(13.4, 'الحديد والمعادن الثقيلة والـ lithium والكحولات.', 'Iron, heavy metals, lithium and the alcohols.'),
       cap(15.4, 'هدول بدهم ري أمعاء كامل مش فحم.', 'Those need whole bowel irrigation, not charcoal.')] },
   };
   S.def('charcoal', { dive: 'body:gut', figure: true, title: 'الفحم المنشّط', W, H, order: ['charcoal'], scenes, tags, fresh, step, paint });

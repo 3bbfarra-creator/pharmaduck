@@ -1,9 +1,9 @@
-/* مشهد «السيانيد» (2026-12-11), for tox-data.js (cyanide chapter):
-   block — داخل الميتوكوندريا: سلسلة نقل الإلكترونات شغّالة والأكسجين آخر متلقٍّ، وبينتج ATP. بيجي السيانيد
+/* مشهد «الـ cyanide» (2026-12-11), for tox-data.js (cyanide chapter):
+   block — داخل الميتوكوندريا: سلسلة نقل الإلكترونات شغّالة والأكسجين آخر متلقٍّ، وبينتج ATP. بيجي الـ cyanide
            وبيرتبط بحديد الـ Fe³⁺ بـ cytochrome a/a3، فبتوقف الإلكترونات، بيوقف الـ ATP، الأكسجين بيضلّ
            بالدم (تشرين الدم الوريدي) والخلية بترجع للتنفّس اللاهوائي فبيتراكم حمض اللبن.
-   anti  — الترياق بثلاث خطوات: النتريت بتأكسد Hb-Fe²⁺ لميتهيموغلوبين، الميتهيموغلوبين بيسحب السيانيد من
-           السيتوكروم لأن ألفته أعلى، وبعدها الثيوسلفات مع إنزيم rhodanase بتحوّله لثيوسيانات بينطرح بالكلى.
+   anti  — الترياق بثلاث خطوات: الـ nitrite بتأكسد Hb-Fe²⁺ لـ methemoglobin، الـ methemoglobin بيسحب الـ cyanide من
+           الـ cytochrome لأن ألفته أعلى، وبعدها الـ thiosulfate مع إنزيم rhodanase بتحوّله لـ thiocyanate بينطرح بالكلى.
    كل التفاصيل من شرائح 405–413. */
 (function () {
   const S = window.pdScenes; if (!S) return;
@@ -112,37 +112,37 @@
     chain: { ar: 'سلسلة نقل الإلكترونات', en: 'Electron transport chain', x: () => 68, y: () => MY - 14, lx: 34, ly: 92 },
     cyt: { ar: 'cytochrome a/a3', en: 'Complex IV, Fe³⁺', x: () => CX[3], y: () => MY - 2, lx: 158, ly: 72 },
     atp: { ar: 'إنتاج ATP', en: 'ATP production', x: () => 32, y: () => 19, lx: 34, ly: 12 },
-    cn: { ar: 'السيانيد بيرتبط بالحديد', en: 'Cyanide binds the ferric iron', x: () => CX[3], y: () => MY - 2, lx: 158, ly: 52 },
+    cn: { ar: 'الـ cyanide بيرتبط بالحديد', en: 'Cyanide binds the ferric iron', x: () => CX[3], y: () => MY - 2, lx: 158, ly: 52 },
     stop: { ar: 'الإلكترونات وقفت', en: 'Electron transport halted', x: () => 100, y: () => MY - 20, lx: 96, ly: 12 },
     lact: { ar: 'حماض لبني', en: 'Lactic acidosis', x: () => 160, y: () => 19, lx: 158, ly: 12 },
     o2: { ar: 'أكسجين ما حدا استعمله', en: 'Oxygen left unused', x: () => 96, y: () => 114, lx: 96, ly: 112 },
     hb: { ar: 'هيموغلوبين Fe²⁺', en: 'Haemoglobin Fe²⁺', x: () => 46, y: () => 104, lx: 34, ly: 112 },
-    nit: { ar: 'النتريت بتأكسده', en: 'Nitrite oxidises it', x: () => 30, y: () => 94, lx: 34, ly: 72 },
-    met: { ar: 'ميتهيموغلوبين Fe³⁺', en: 'Methaemoglobin Fe³⁺', x: () => 90, y: () => 104, lx: 96, ly: 92 },
-    pull: { ar: 'ألفته أعلى فبيسحب السيانيد', en: 'Higher affinity pulls the cyanide', x: () => 84, y: () => 70, lx: 96, ly: 52 },
-    free: { ar: 'السيتوكروم تحرّر', en: 'Cytochrome freed', x: () => 98, y: () => 28, lx: 158, ly: 32 },
-    thio: { ar: 'ثيوسلفات + rhodanase', en: 'Thiosulfate + rhodanase', x: () => 147, y: () => 92, lx: 96, ly: 72 },
-    scn: { ar: 'ثيوسيانات بينطرح بالبول', en: 'Thiocyanate excreted in urine', x: () => 170, y: () => 118, lx: 158, ly: 112 },
+    nit: { ar: 'الـ nitrite بتأكسده', en: 'Nitrite oxidises it', x: () => 30, y: () => 94, lx: 34, ly: 72 },
+    met: { ar: 'methemoglobin Fe³⁺', en: 'Methaemoglobin Fe³⁺', x: () => 90, y: () => 104, lx: 96, ly: 92 },
+    pull: { ar: 'ألفته أعلى فبيسحب الـ cyanide', en: 'Higher affinity pulls the cyanide', x: () => 84, y: () => 70, lx: 96, ly: 52 },
+    free: { ar: 'الـ cytochrome تحرّر', en: 'Cytochrome freed', x: () => 98, y: () => 28, lx: 158, ly: 32 },
+    thio: { ar: 'thiosulfate + rhodanase', en: 'Thiosulfate + rhodanase', x: () => 147, y: () => 92, lx: 96, ly: 72 },
+    scn: { ar: 'thiocyanate بينطرح بالبول', en: 'Thiocyanate excreted in urine', x: () => 170, y: () => 118, lx: 158, ly: 112 },
   };
   const cap = (t, ar, en) => [t, 'cap', ar, en];
   const scenes = {
     block: { tab: ['الحجب', 'The block'], end: 15, ev: [
       cap(0, 'جوّا الميتوكوندريا: سلسلة نقل الإلكترونات شغّالة.', 'Inside the mitochondrion: the electron transport chain is running.'), [0.4, 'tag', 'mito'], [1.4, 'tag', 'chain'],
       cap(2.4, 'الأكسجين آخر متلقٍّ للإلكترونات، والنتيجة ATP.', 'Oxygen is the final electron acceptor — the result is ATP.'), [2.6, 'tag', 'atp'], [3.4, 'tag', 'cyt'],
-      cap(4.4, 'بيجي السيانيد وبينجذب لحديد الـ Fe³⁺ بـ cytochrome a/a3.', 'Cyanide arrives and is attracted to the ferric iron of cytochrome a/a3.'), [4.8, 'tag', 'cn'],
+      cap(4.4, 'بيجي الـ cyanide وبينجذب لحديد الـ Fe³⁺ بـ cytochrome a/a3.', 'Cyanide arrives and is attracted to the ferric iron of cytochrome a/a3.'), [4.8, 'tag', 'cn'],
       cap(6.8, 'بيرتبط، فبتوقف الإلكترونات وبيوقف إنتاج الـ ATP.', 'It binds: electron transport halts and ATP production stops.'), [7, 'tag', 'stop'],
       cap(9, 'الأكسجين موجود بالدم بس الخلية ما بتقدر تستعمله.', 'Oxygen is in the blood, but the cell cannot use it.'), [9.2, 'tag', 'o2'],
       cap(11, 'هاد اسمه histotoxic anoxia، والـ PO₂ الوريدي بيرتفع.', 'This is histotoxic anoxia; venous PO₂ rises.'),
       cap(12.8, 'الخلية بترجع للتنفّس اللاهوائي: حماض لبني شديد.', 'The cell reverts to anaerobic metabolism: severe lactic acidosis.'), [13, 'tag', 'lact']] },
     anti: { tab: ['الترياق', 'The antidote'], end: 16, ev: [
-      cap(0, 'السيتوكروم لسا محجوز بالسيانيد، ولازم نفكّه بسرعة.', 'The cytochrome is still blocked by cyanide; it must be freed fast.'), [0.4, 'tag', 'cyt'], [1.2, 'tag', 'hb'],
-      cap(2.2, 'الخطوة الأولى: نتريت الصوديوم أو استنشاق أميل نتريت.', 'Step one: sodium nitrite, or amyl nitrite by inhalation.'), [2.4, 'tag', 'nit'],
-      cap(4.2, 'النتريت بتأكسد Hb-Fe²⁺ لميتهيموغلوبين Fe³⁺.', 'Nitrite oxidises Hb-Fe²⁺ to methaemoglobin, Fe³⁺.'), [4.4, 'tag', 'met'],
-      cap(6.6, 'ألفة الميتهيموغلوبين للسيانيد أعلى من السيتوكروم.', 'Methaemoglobin has a higher affinity for cyanide than the cytochrome.'), [6.8, 'tag', 'pull'],
-      cap(8.4, 'فبينسحب السيانيد، والسيتوكروم بيرجع يشتغل.', 'The cyanide is pulled across and the cytochrome works again.'), [8.6, 'tag', 'free'],
+      cap(0, 'الـ cytochrome لسا محجوز بالـ cyanide، ولازم نفكّه بسرعة.', 'The cytochrome is still blocked by cyanide; it must be freed fast.'), [0.4, 'tag', 'cyt'], [1.2, 'tag', 'hb'],
+      cap(2.2, 'الخطوة الأولى: nitrite الصوديوم أو استنشاق أميل nitrite.', 'Step one: sodium nitrite, or amyl nitrite by inhalation.'), [2.4, 'tag', 'nit'],
+      cap(4.2, 'الـ nitrite بتأكسد Hb-Fe²⁺ لـ methemoglobin Fe³⁺.', 'Nitrite oxidises Hb-Fe²⁺ to methaemoglobin, Fe³⁺.'), [4.4, 'tag', 'met'],
+      cap(6.6, 'ألفة الـ methemoglobin للـ cyanide أعلى من الـ cytochrome.', 'Methaemoglobin has a higher affinity for cyanide than the cytochrome.'), [6.8, 'tag', 'pull'],
+      cap(8.4, 'فبينسحب الـ cyanide، والـ cytochrome بيرجع يشتغل.', 'The cyanide is pulled across and the cytochrome works again.'), [8.6, 'tag', 'free'],
       cap(10.6, 'بس الـ cyanomethemoglobin غير مستقر وعكوس.', 'But cyanomethaemoglobin is unstable and reversible.'), [10.8, 'tag', 'thio'],
-      cap(12.4, 'فبنعطي ثيوسلفات فوراً: الـ rhodanase بيحوّله لثيوسيانات.', 'So thiosulfate follows at once: rhodanase makes thiocyanate.'), [13.2, 'tag', 'scn'],
-      cap(14.4, 'والثيوسيانات غير سامّ وبينطرح بالكلى.', 'Thiocyanate is non-toxic and is excreted by the kidney.')] },
+      cap(12.4, 'فبنعطي thiosulfate فوراً: الـ rhodanase بيحوّله لـ thiocyanate.', 'So thiosulfate follows at once: rhodanase makes thiocyanate.'), [13.2, 'tag', 'scn'],
+      cap(14.4, 'والـ thiocyanate غير سامّ وبينطرح بالكلى.', 'Thiocyanate is non-toxic and is excreted by the kidney.')] },
   };
-  S.def('cyanide', { dive: 'body:heart', figure: true, title: 'السيانيد', W, H, order: ['block', 'anti'], scenes, tags, fresh, step, paint });
+  S.def('cyanide', { dive: 'body:heart', figure: true, title: 'الـ cyanide', W, H, order: ['block', 'anti'], scenes, tags, fresh, step, paint });
 })();
