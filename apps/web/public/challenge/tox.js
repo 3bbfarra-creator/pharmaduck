@@ -485,19 +485,15 @@
     const best = (k) => (pastBest[k] != null ? `🏅 ${pastBest[k]}%` : 'ما جرّبته لسا');
     const card = (k, t, ic, n, d) => `<button type="button" class="pdtox-card" data-past="${k}"><span class="big" aria-hidden="true">${ic}</span><b>${t}</b>
       <p>${d}</p><span class="meta"><span>${n} سؤال</span><span>${best(k)}</span></span></button>`;
-    const n = (k) => PAST.filter((q) => q.src === k).length;
     const nWrong = wrong.filter((id) => byId[id] && byId[id].c === c).length;
     const acc = stats.ans ? Math.round((stats.ok / stats.ans) * 100) : 0;
     const chCards = CH[c].map(([id, en, ar, ic]) => {
       const qs = chQs(id), right = qs.filter((q) => done.includes(q.id)).length;
       return `<button type="button" class="pdtox-card" data-past="ch:${id}"><span class="big" aria-hidden="true">${ic}</span><div><b>${ar}</b><span>${qs.length} سؤال · ✓ ${right}${pastBest['ch:' + id] != null ? ` · 🏅 ${pastBest['ch:' + id]}%` : ''}</span></div></button>`;
     }).join('');
-    return `<p class="pdtox-lead">أربع امتحانات سابقة زي ما إجت (وكل جواب مفحوص من الشرائح)، وأسئلة كل غرفة بأسلوب Casarett &amp; Doull وGoldfrank بصياغتنا. بعد كل سؤال التوضيح ورقم الشريحة. ما في قلوب، وكل غلطة بتنحفظ لتراجعها.</p>
-      <section class="pdtox-sec" style="margin-top:0"><h3>الامتحان النهائي</h3><div class="pdtox-grid">
-        ${card('final', 'الفاينل', '🎓', n('final'), 'كل الغرف، ومعها مواضيع ما إلها شرائح: كحولات وبنزو وحديد وليثيوم وديجوكسين')}
-        ${card('mid1', 'نصفي ديسمبر 2026', '📝', n('mid1'), 'المقدمة والتعاريف والتصنيف والحركية')}
-        ${card('mid2', 'نصفي نموذج 2', '📝', n('mid2'), 'الفروع ودراسات السمّية والحركية والتوزيع')}
-        ${card('mid3', 'نصفي BPHD 5347', '📝', n('mid3'), 'حركية وديناميك، وأسئلة صح وخطأ كتيرة')}
+    return `<p class="pdtox-lead">أسئلة أربع امتحانات سابقة زي ما إجت، كلها ورا بطاقة وحدة (وكل جواب مفحوص من الشرائح)، وأسئلة كل غرفة بأسلوب Casarett &amp; Doull وGoldfrank بصياغتنا. بعد كل سؤال التوضيح ورقم الشريحة. ما في قلوب، وكل غلطة بتنحفظ لتراجعها.</p>
+      <section class="pdtox-sec" style="margin-top:0"><h3>أسئلة الامتحانات</h3><div class="pdtox-grid">
+        ${card('exams', 'كل أسئلة الامتحانات', '🎓', PAST.length, 'الفاينل والنصفيات الثلاثة بمكان واحد، وكل سؤال مكتوب عليه من أي امتحان')}
       </div></section>
       <section class="pdtox-sec"><h3>حسب القسم</h3><div class="pdtox-mini">${chCards}</div></section>
       <section class="pdtox-sec"><h3>أوضاع أخرى</h3><div class="pdtox-mini">
@@ -511,6 +507,8 @@
     let set, title;
     if (k === 'mix') { set = shuffle(BANK).slice(0, 20); title = '🎲 خلطة عشوائية'; }
     else if (k.startsWith('ch:')) { const id = k.slice(3), info = chInfo('tox', id); if (!info) return; set = shuffle(chQs(id)); title = `${info[3]} ${info[2]}`; }
+    // 2026-12-11 (owner): every exam question sits behind one card, in exam order (final, then the three mids)
+    else if (k === 'exams') { set = ['final', 'mid1', 'mid2', 'mid3'].flatMap((x) => PAST.filter((q) => q.src === x)); title = '🎓 كل أسئلة الامتحانات'; }
     else { set = PAST.filter((q) => q.src === k); title = `📄 ${SRC[k][0]}`; }
     if (!set.length) return;
     startBattle(null, null, 0, { practice: true, set, mode: 'past', key: k, title });
