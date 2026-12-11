@@ -181,6 +181,8 @@ const Header = ({ onHomeClick }) => {
   const sp = new URLSearchParams(location.search);
   const atHome = path === '/' && !['p', 'y', 'sm', 's', 'c'].some((k) => sp.get(k));
   const goBack = () => {
+    // 2026-12-11 (owner): on «التحديات» the arrow goes to the home page, not back into the challenge just closed
+    if (path === '/challenges') { navigate('/'); return; }
     if ((window.history.state?.idx || 0) > 0) { navigate(-1); return; } // a step back inside the site
     const p = (sp.get('p') || '').split('.').filter(Boolean);   // opened straight from a link: go up one level
     navigate(path === '/' && p.length > 1 ? `/?p=${p.slice(0, -1).join('.')}` : '/');
