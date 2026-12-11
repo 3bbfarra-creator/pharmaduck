@@ -136,7 +136,7 @@
       cap(12.8, 'الخلية بترجع للتنفّس اللاهوائي: حماض لبني شديد.', 'The cell reverts to anaerobic metabolism: severe lactic acidosis.'), [13, 'tag', 'lact']] },
     anti: { tab: ['الترياق', 'The antidote'], end: 16, ev: [
       cap(0, 'الـ cytochrome لسا محجوز بالـ cyanide، ولازم نفكّه بسرعة.', 'The cytochrome is still blocked by cyanide; it must be freed fast.'), [0.4, 'tag', 'cyt'], [1.2, 'tag', 'hb'],
-      cap(2.2, 'الخطوة الأولى: nitrite الصوديوم أو استنشاق أميل nitrite.', 'Step one: sodium nitrite, or amyl nitrite by inhalation.'), [2.4, 'tag', 'nit'],
+      cap(2.2, 'الخطوة الأولى: sodium nitrite أو استنشاق أميل nitrite.', 'Step one: sodium nitrite, or amyl nitrite by inhalation.'), [2.4, 'tag', 'nit'],
       cap(4.2, 'الـ nitrite بتأكسد Hb-Fe²⁺ لـ methemoglobin Fe³⁺.', 'Nitrite oxidises Hb-Fe²⁺ to methaemoglobin, Fe³⁺.'), [4.4, 'tag', 'met'],
       cap(6.6, 'ألفة الـ methemoglobin للـ cyanide أعلى من الـ cytochrome.', 'Methaemoglobin has a higher affinity for cyanide than the cytochrome.'), [6.8, 'tag', 'pull'],
       cap(8.4, 'فبينسحب الـ cyanide، والـ cytochrome بيرجع يشتغل.', 'The cyanide is pulled across and the cytochrome works again.'), [8.6, 'tag', 'free'],

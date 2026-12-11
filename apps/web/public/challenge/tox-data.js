@@ -283,7 +283,7 @@ classes: {
           ['Hyoscyamine', 'قلويد البلادونا، من Atropa belladonna ومن jimsonweed أي Datura stramonium'],
           ['Strychnine', 'قلويد بلّوري مرّ عديم اللون، بينستخدم كمبيد للطيور والقوارض؛ من بذور Strychnos nux-vomica'],
           ['Cardiac glycosides', 'من نبتة **Digitalis purpurea**'],
-          ['Cyanogenic glycosides', 'بتطلق cyanide الهيدروجين لما تنمضغ أو تنهضم'],
+          ['Cyanogenic glycosides', 'بتطلق hydrogen cyanide لما تنمضغ أو تنهضم'],
           ['Ricin', 'بروتين سامّ ببذور الخروع، من نبتة Ricinus communis'],
           ['Resin', 'مادة عضوية لزجة غير ذوّابة بتفرزها النباتات؛ براتنج القنّب في cannabinoids وterpenes']] },
         { k: 'key', sl: '72–73', b: 'سؤالين متكرّرين: **Ricin** ببذور **الخروع** (castor beans)، و**الـ cyanogenic glycosides** ببذور التفاح والمشمش والكرز والخوخ.' },
@@ -1661,10 +1661,10 @@ cyanide: {
       blocks: [
         { k: 'terms', t: 'الأشكال', sl: '400', i: [
           ['Cyanic acid (HCNO)', 'المبدأ الكيميائي اللي بتنبني منه الأملاح'],
-          ['NaCN', 'cyanide الصوديوم'],
-          ['KCN', 'cyanide البوتاسيوم'],
-          ['CaCN', 'cyanide الكالسيوم'],
-          ['HCN', 'cyanide الهيدروجين، غاز بينحضّر من أملاح السيانات']] },
+          ['NaCN', 'sodium cyanide'],
+          ['KCN', 'potassium cyanide'],
+          ['CaCN', 'calcium cyanide'],
+          ['HCN', 'hydrogen cyanide، غاز بينحضّر من أملاح الـ cyanide']] },
         { k: 'key', sl: '401', b: 'تركيز الـ cyanogenic glycosides بالبذور من **0.01% لـ 14%**، وأعلى تركيز بـ **اللوز (2–14%)**.' },
         { k: 'chips', t: 'وين بتلاقيها', sl: '401', i: ['لوز|Almonds', 'كرز|Cherries', 'برقوق|Plums', 'تفاح|Apples', 'خوخ|Peaches', 'مشمش|Apricots', 'إجاص|Pears', 'براعم الخيزران|Bamboo sprouts', 'كسافا|Cassava'] },
         { k: 'key', sl: '404', b: 'المركّب اللي بالشرائح للحلمهة هو **amygdalin**: لما ينمضغ أو ينهضم بيتحلّل وبيطلق **hydrogen cyanide**.' }
@@ -1744,7 +1744,7 @@ extra: {
             ['Ethyl alcohol', 'بينافس الميثانول على نفس الإنزيم، فبيشتري وقت لحد ما ينطرح'],
             ['Hemodialysis', 'بتشيل الكحول الأصلي والمستقلب والحماض']] },
         { k: 'key', sl: 'مرجع', b: 'حالة الفاينل: نجّار عمره 39 شرب خمر مغشوش، وبعد ساعة صار عنده **تشوّش وقيء وتغبّش رؤية** ← بنعطيه **ethyl alcohol**.' },
-        { k: 'key', sl: 'مرجع', b: 'علامة الـ ethylene glycol: **بلّورات oxalate الكالسيوم بالرسابة البولية** — الجواب True.' }
+        { k: 'key', sl: 'مرجع', b: 'علامة الـ ethylene glycol: **بلّورات calcium oxalate بالرسابة البولية** — الجواب True.' }
       ] },
 
     { h: 'الإيثانول', en: 'Ethanol', sl: 'مرجع',

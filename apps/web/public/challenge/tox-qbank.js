@@ -134,7 +134,7 @@
       [2, 4, 'A toxidrome is best defined as:', ['A group of signs and symptoms associated with exposure to a particular substance or class', 'A laboratory confirmation test', 'A type of antidote', 'A dose–response curve'], 0, 'مجموعة علامات وأعراض مميّزة لمادة أو صنف مواد · شريحة 224.'],
       [3, 5, 'A patient\'s breath smells of bitter almonds. The most likely poison is:', ['Cyanide', 'Arsenic', 'Hydrogen sulfide', 'An organophosphate'], 0, 'اللوز المرّ للـ cyanide، والثوم للزرنيخ، والبيض الفاسد لكبريتيد الهيدروجين، والبنزين للفوسفور العضوي · شريحة 225.'],
       [3, 5, 'A garlic odor on the breath of a poisoned patient suggests:', ['Arsenic', 'Cyanide', 'Organophosphates', 'Hydrogen sulfide'], 0, 'رائحة الثوم مميّزة للزرنيخ · شريحة 225.'],
-      [3, 5, 'Bluish skin discoloration with chocolate-brown blood on collection suggests:', ['Methemoglobinemia', 'Carbon monoxide poisoning', 'Cyanide poisoning', 'Iron overdose'], 0, 'الزرقة مع الدم بلون الشوكولاتة = methemoglobin الدم، من dapsone أو chlorates أو aniline · شريحة 226.'],
+      [3, 5, 'Bluish skin discoloration with chocolate-brown blood on collection suggests:', ['Methemoglobinemia', 'Carbon monoxide poisoning', 'Cyanide poisoning', 'Iron overdose'], 0, 'الزرقة مع الدم بلون الشوكولاتة = methemoglobinemia، من dapsone أو chlorates أو aniline · شريحة 226.'],
       [2, 5, 'Red colored urine after poisoning or treatment is most typically seen with:', ['Rifampicin', 'Thallium', 'Colchicine', 'Arsenic'], 0, 'الريفامبيسين بيلوّن البول أحمر؛ البول البنّي الغامق بيشير لانحلال ربيدات · شريحة 227.'],
       [2, 5, 'Alopecia after poisoning can follow exposure to all of the following EXCEPT:', ['Rifampicin', 'Thallium', 'Colchicine', 'Arsenic'], 0, 'تساقط الشعر مع الإشعاع والكيماوي والكولشيسين والزرنيخ والثاليوم — مش الريفامبيسين · شريحة 227.'],
       [2, 6, 'Which preservative is recommended for toxicology samples when one is needed?', ['Sodium fluoride', 'Sodium chloride', 'Potassium chloride', 'Formalin'], 0, 'الـ sodium fluoride هي المادة الحافظة المستخدَمة · شريحة 229.'],
@@ -257,7 +257,7 @@
     ],
 
     cyanide: [
-      [2, 1, 'Hydrogen cyanide (HCN) is:', ['A gas prepared from the cyanate salts', 'A solid salt', 'A liquid metal', 'A protein toxin'], 0, 'الـ HCN غاز بينحضّر من أملاح السيانات · شريحة 400.'],
+      [2, 1, 'Hydrogen cyanide (HCN) is:', ['A gas prepared from the cyanate salts', 'A solid salt', 'A liquid metal', 'A protein toxin'], 0, 'الـ HCN غاز بينحضّر من أملاح الـ cyanide · شريحة 400.'],
       [2, 1, 'Which seeds contain the highest concentration of cyanogenic glycosides?', ['Almonds (2 to 14%)', 'Apples', 'Pears', 'Bamboo sprouts'], 0, 'اللوز أعلى تركيز من 2 لـ 14% · شريحة 401.'],
       [3, 2, 'Cyanide produces "histotoxic anoxia", which means:', ['Oxygen is present in the blood but the cell cannot use it', 'There is no oxygen in the blood', 'Hemoglobin cannot carry oxygen', 'The lungs cannot take up oxygen'], 0, 'نقص أكسجة نسيجي: الأكسجين موجود بس الخلية ما بتقدر تستخدمه · شريحة 405.'],
       [3, 2, 'Why does venous PO2 rise in cyanide poisoning?', ['Tissues cannot extract oxygen, so venous blood stays oxygenated', 'The patient hyperventilates', 'Hemoglobin affinity falls', 'Cardiac output drops'], 0, 'ما بتستهلك الخلايا الأكسجين، فبيصير «تشرين» الدم الوريدي · شريحة 405.'],
