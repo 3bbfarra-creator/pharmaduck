@@ -42,6 +42,14 @@ There is **no test framework or test script**. Don't invent one — verify with 
 
 The web lint includes a custom rule (`eslint.unicode-escapes-plugin.mjs`) that flags `\uXXXX` escapes in JSX text/attributes, since they render verbatim. Fix by replacing the escape in place with the literal character.
 
+## Branches and saving work (owner's rule, 2026-12-11)
+
+- `main` is pharmaduck.com and changes only when the owner says «انشر». `staging` is test.pharmaduck.com, and every push to it updates the test site.
+- Every Claude that works on this repo starts its own work branch from `staging` (for example `claude/<topic>`), never working directly on `staging` or `main`.
+- Commit and push that branch after each meaningful step (`git push -u origin <branch>`), so another Claude can pick the work up from GitHub if this session stops, for example at a usage limit. Work left only on a local branch is lost to everyone else.
+- When the work is finished, merge the branch into `staging` once, on top of what is there, and bump the `sw.js` `VERSION` if the change reaches the site.
+- To continue someone else's work, check GitHub for an open `claude/*` branch on that topic and carry on from it.
+
 ## Frontend architecture
 
 - `@/` aliases `apps/web/src` (`vite.config.js`, `jsconfig.json`).
