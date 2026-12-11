@@ -114,5 +114,5 @@
       cap(10.6, 'النتيجة اختلاجات صرعية عنيفة سريعة البدء.', 'The result is violent epileptiform convulsions of rapid onset.'), [10.8, 'tag', 'conv'],
       cap(12.4, 'وبعدها إما موت أو تعافي خلال 24 ساعة.', 'Followed by death or recovery within 24 hours.')] },
   };
-  S.def('ocaxon', { dive: 'body:nerve', title: 'الكلور العضوية والعصب', W, H, order: ['ddt', 'lindane'], scenes, tags, fresh, step, paint });
+  S.def('ocaxon', { dive: 'body:nerve', figure: true, title: 'الكلور العضوية والعصب', W, H, order: ['ddt', 'lindane'], scenes, tags, fresh, step, paint });
 })();

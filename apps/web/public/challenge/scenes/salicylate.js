@@ -88,5 +88,5 @@
       cap(12.6, 'بيتراكم حمض اللبن والكيتونات.', 'Lactic acid and ketoacids accumulate.'), [12.8, 'tag', 'lac'],
       cap(14.4, 'فالـ pH بينزل تحت الطبيعي: حماض استقلابي.', 'The pH falls below normal: metabolic acidosis.'), [14.6, 'tag', 'acid']] },
   };
-  S.def('salicylate', { dive: 'body:lung', title: 'الأسبرين: قلاء ثم حماض', W, H, order: ['salicylate'], scenes, tags, fresh, step, paint });
+  S.def('salicylate', { dive: 'body:lung', figure: true, title: 'الأسبرين: قلاء ثم حماض', W, H, order: ['salicylate'], scenes, tags, fresh, step, paint });
 })();

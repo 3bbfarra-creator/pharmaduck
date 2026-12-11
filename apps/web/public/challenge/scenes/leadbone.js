@@ -104,5 +104,5 @@
       cap(13.4, 'ووقت الامتصاص بينطلق الرصاص رجوع للدم.', 'During resorption, the lead is released back into the blood.'), [13.6, 'tag', 'out'],
       cap(16, 'ولهيك التسمّم المزمن بالرصاص بيضلّ يرجع بعد سنين.', 'That is why chronic lead poisoning keeps coming back years later.')] },
   };
-  S.def('leadbone', { dive: 'body:bone', title: 'الرصاص والعظم', W, H, order: ['leadbone'], scenes, tags, fresh, step, paint });
+  S.def('leadbone', { dive: 'body:bone', figure: true, title: 'الرصاص والعظم', W, H, order: ['leadbone'], scenes, tags, fresh, step, paint });
 })();

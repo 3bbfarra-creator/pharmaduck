@@ -83,5 +83,5 @@
       cap(13.4, 'الحديد والمعادن الثقيلة والليثيوم والكحولات.', 'Iron, heavy metals, lithium and the alcohols.'),
       cap(15.4, 'هدول بدهم ري أمعاء كامل مش فحم.', 'Those need whole bowel irrigation, not charcoal.')] },
   };
-  S.def('charcoal', { dive: 'body:gut', title: 'الفحم المنشّط', W, H, order: ['charcoal'], scenes, tags, fresh, step, paint });
+  S.def('charcoal', { dive: 'body:gut', figure: true, title: 'الفحم المنشّط', W, H, order: ['charcoal'], scenes, tags, fresh, step, paint });
 })();
