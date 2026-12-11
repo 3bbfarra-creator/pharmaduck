@@ -85,10 +85,12 @@
   function starRow(n) { var s = ''; for (var i = 0; i < 3; i++) s += '<i class="' + (i < n ? 'on' : '') + '">★</i>'; return '<span class="hm-stars" aria-label="' + n + ' من 3 نجوم">' + s + '</span>'; }
 
   /* ---------------- the daily shift ---------------- */
-  var STEP_T = 'جاوب سؤالين متابعة صح';   // the step after the right drug: a dose, a duration, or what to do first
+  var STEP_T = 'جاوب سؤالين متابعة صح';
+  // 2026-12-11 (owner): the player is the ward's clinical pharmacist: reviews treatment and suggests, the team orders and gives
+  var MT = { treat: 'راجع علاج 4 مرضى صح', er: 'خلّص مناوبة بصيدلية الطوارئ للآخر', fu: 'تابع مريض رجعلك صح', code: 'ساعد الفريق بالـ Code Blue' };   // the step after the right drug: a dose, a duration, or what to do first
   function ensureDay() {
     var d = today();
-    if (st.day && st.day.d === d) { st.day.m.forEach(function (m) { if (m.k === 'dose') m.t = STEP_T; }); return st.day; }
+    if (st.day && st.day.d === d) { st.day.m.forEach(function (m) { if (m.k === 'dose') m.t = STEP_T; else if (MT[m.k]) m.t = MT[m.k]; else if (m.k === 'ward' && BY[m.ch]) m.t = 'راجع علاج مريضين صح بـ' + BY[m.ch].full; }); return st.day; }
     var r = seeded('hosp' + d);
     var open = WARDS.filter(function (w) { return isOpenWard(w.id); }).map(function (w) { return w.id; });
     var pool = open.concat(['er']);
@@ -98,12 +100,12 @@
     var cb = cbPool[Math.floor(r() * cbPool.length)];
     var wch = open[Math.floor(r() * open.length)];
     var tpl = [
-      { k: 'treat', n: 4, t: 'عالج 4 مرضى صح' },
-      { k: 'ward', ch: wch, n: 2, t: 'عالج مريضين صح بـ' + BY[wch].full },
-      { k: 'er', n: 1, t: 'خلّص مناوبة طوارئ للآخر' },
+      { k: 'treat', n: 4, t: 'راجع علاج 4 مرضى صح' },
+      { k: 'ward', ch: wch, n: 2, t: 'راجع علاج مريضين صح بـ' + BY[wch].full },
+      { k: 'er', n: 1, t: 'خلّص مناوبة بصيدلية الطوارئ للآخر' },
       { k: 'dose', n: 2, t: STEP_T },
       { k: 'fu', n: 1, t: 'تابع مريض رجعلك صح' },
-      { k: 'code', n: 1, t: 'انقذ مريض الـ Code Blue' }
+      { k: 'code', n: 1, t: 'ساعد الفريق بالـ Code Blue' }
     ];
     var picks = [];
     while (picks.length < 3) { var m = tpl[Math.floor(r() * tpl.length)]; if (picks.indexOf(m) < 0) picks.push(m); }
@@ -613,10 +615,10 @@
     }).join('');
     var erDay = day.busy === 'er' ? '<span class="hm-b hot">🔥 ×2</span>' : '';
     var er = '<div class="hm-floor"><button type="button" class="hm-room hm-er" data-room="er" style="--c:#ef4444">' +
-      '<span class="ic" aria-hidden="true">🚑</span><b>الطوارئ مزحومة</b>' + starRow(erStars()) +
+      '<span class="ic" aria-hidden="true">🚑</span><b>صيدلية الطوارئ</b>' + starRow(erStars()) +
       '<span class="hm-badges"><span class="hm-b">' + (st.erBest ? '🏆 ' + st.erBest : ERQ.length + ' مريض') + '</span>' + erDay + '</span>' +
       (reduced() ? '' : '<span class="hm-amb" aria-hidden="true">🚑</span>') + '</button></div>';
-    paint(topBar('🏥 مستشفى البطة', 'الأقسام بتنفتح بالنجوم · عالج وتابع مرضاك', 'exit') +
+    paint(topBar('🏥 مستشفى البطة', 'الأقسام بتنفتح بالنجوم · راجع علاج مرضاك وتابعهم', 'exit') +
       '<div class="hm-hud"><div><b>⭐ ' + ts + '<small>/' + MAX_STARS + '</small></b><small>نجوم</small></div><div><b>🏅 ' + st.rep + '</b><small>سمعة المستشفى</small></div><div><b>🔥 ' + (st.lastFull === day.d || st.lastFull === yesterday() ? st.streak : 0) + '</b><small>سلسلة المناوبات</small></div></div>' +
       '<section class="hm-card" aria-label="مناوبة اليوم"><h3>📋 مناوبة اليوم' + (day.full ? ' · كاملة ✅' : '') + '</h3>' + ev + ms + '</section>' +
       '<div class="hm-bld" id="hmBld"><div class="hm-sign"><span class="cross" aria-hidden="true">+</span>مستشفى البطة</div>' +
@@ -670,13 +672,13 @@
       if (day.cb.ch === p.ch && !day.cb.done) cls = ' call';
     } else if (reKey(p)) {
       if (reDue(p)) { cls = ' call'; chip = '<span class="hm-chip no">↩️ رجع، حالته أسوأ</span>'; sub = 'فرصة تانية بنص النقاط'; }
-      else { cls = ' empty'; chip = '<span class="hm-chip">⏳ بيرجع</span>'; sub = 'بيرجعلك بعد ما تعالج مريض تاني. راجع الشرح هلأ.'; }
+      else { cls = ' empty'; chip = '<span class="hm-chip">⏳ بيرجع</span>'; sub = 'بيرجعلك بعد ما تراجع علاج مريض تاني. راجع الشرح هلأ.'; }
     } else if (fuDue(p)) {
       chip = '<span class="hm-chip fu">📅 رجع للمتابعة</span>'; who = p.fu.who || p.who; av = p.fu.av || p.av; sub = p.fu.story;
     } else if (r === 'ok' && p.fu && st.rnd[p.id + '.fu'] == null) {
       var left = Math.max(0, (st.fu[p.id] || 0) - st.n);
       cls = ' empty'; chip = '<span class="hm-chip">🏠 روّح</span>';
-      sub = 'بيرجع ' + p.fu.wait + (left ? '، بعد ما تعالج ' + count(left, 'مريض واحد', 'مريضين', 'مرضى') : '');
+      sub = 'بيرجع ' + p.fu.wait + (left ? '، بعد ما تراجع علاج ' + count(left, 'مريض واحد', 'مريضين', 'مرضى') : '');
     } else {
       var fr = p.fu ? st.rnd[p.id + '.fu'] : null, okAll = r === 'ok' && (!p.fu || fr === 'ok');
       cls = okAll ? ' done-ok' : ' done-no';
@@ -695,7 +697,7 @@
     var pending = list.filter(function (p) { return st.rnd[p.id] === 'ok' && p.fu && st.rnd[p.id + '.fu'] == null && !fuDue(p); });
     var allDone = list.every(function (p) { return !reKey(p) && st.rnd[p.id] != null && (!p.fu || st.rnd[p.id] !== 'ok' || st.rnd[p.id + '.fu'] != null); });
     var foot = '';
-    if (!q.w && !q.f && pending.length) foot = '<p class="hm-note">' + count(pending.length, 'مريض روّح', 'مريضين روّحوا', 'مرضى روّحوا') + ' وبيرجعوا للمتابعة. عالج مرضى بأقسام تانية، أو:</p><div class="hm-row c"><button type="button" class="hm-btn" data-act="skip">⏩ مرّت الأيام</button></div>';
+    if (!q.w && !q.f && pending.length) foot = '<p class="hm-note">' + count(pending.length, 'مريض روّح', 'مريضين روّحوا', 'مرضى روّحوا') + ' وبيرجعوا للمتابعة. راجع علاج مرضى بأقسام تانية، أو:</p><div class="hm-row c"><button type="button" class="hm-btn" data-act="skip">⏩ مرّت الأيام</button></div>';
     if (allDone) foot = '<p class="hm-note">خلصت جولة ' + esc(w.full) + '. ' + starRow(wardStars(ch)) + '</p><div class="hm-row c"><button type="button" class="hm-btn main" data-act="newround">🔄 جولة جديدة</button><button type="button" class="hm-btn" data-act="map">🏥 الخريطة</button></div>';
     paint(topBar(w.ic + ' ' + esc(w.full), starRow(wardStars(ch)) + (ensureDay().busy === ch ? ' · 🔥 النقاط دبل اليوم' : ''), 'map') +
       '<p class="hm-note">اختار سرير. الأرقام الحمرا بالمونيتور هي اللي لازم تتصلّح.</p>' +
@@ -747,16 +749,16 @@
     var slots = cur.chosen.length ? cur.chosen.map(function (n) { return '<button type="button" class="hm-given" data-un="' + esc(n) + '" aria-label="شيل ' + esc(n) + '">' + (hasAr(n) ? '📋' : '💊') + ' ' + drugLabel(n) + ' ✕</button>'; }).join('') : '<span class="ph">اسحب الدوا لهون، أو اضغط عليه</span>';
     var was = cur.retry ? cur.retry.was || [] : [];
     var back = cur.retry ? '<div class="hm-back" role="status">↩️ رجعلك وحالته أسوأ. المرة الماضية: ' + (was.length ? was.map(drugLabel).join(' + ') + ' ✗' : 'تأخرت عليه') + '. فرصة تانية بنص النقاط.</div>' : '';
-    paint(topBar(w.ic + ' ' + bi(s.who || p.who), cur.dxTx ? '🔎 من قسم التشخيص · ' + esc(w.full) : cur.retry ? '↩️ فرصة تانية' : cur.fu ? '📅 متابعة ' + esc(s.wait) : esc(w.full), cur.dxTx ? 'dxback' : 'ward') + cb + back +
+    paint(topBar(w.ic + ' ' + bi(s.who || p.who), cur.dxTx ? '🔎 من اجتماع الفريق · ' + esc(w.full) : cur.retry ? '↩️ فرصة تانية' : cur.fu ? '📅 متابعة ' + esc(s.wait) : esc(w.full), cur.dxTx ? 'dxback' : 'ward') + cb + back +
       monitorHtml(s.who || p.who, cur.vit) + chartHtml(p, s) +
       '<p class="hm-q">' + bi(s.ask) + '</p>' +
-      '<div class="hm-drop" id="hmDrop" aria-live="polite"><span class="iv" aria-hidden="true">💉</span><span class="sl">' + slots + '</span><span class="hm-cnt">' + cur.chosen.length + ' من ' + need + '</span></div>' +
+      '<div class="hm-drop" id="hmDrop" aria-live="polite"><span class="iv" aria-hidden="true">📋</span><span class="sl">' + slots + '</span><span class="hm-cnt">' + cur.chosen.length + ' من ' + need + '</span></div>' +
       '<section class="hm-cart"><h4>🛒 عربة الأدوية</h4><div class="hm-drugs">' + cur.cart.map(function (c) {
         var sel = cur.chosen.indexOf(c[0]) >= 0, old = was.indexOf(c[0]) >= 0;
         if (old) return '<button type="button" class="hm-drug was" disabled aria-label="' + esc(c[0]) + ': جرّبته وما نفع"><span class="pi" aria-hidden="true">✗</span><span>' + drugLabel(c[0]) + '</span></button>';
         return '<button type="button" class="hm-drug' + (sel ? ' sel' : '') + '" data-drug="' + esc(c[0]) + '" aria-pressed="' + sel + '"><span class="pi" aria-hidden="true">' + (hasAr(c[0]) ? '📋' : '💊') + '</span><span>' + drugLabel(c[0]) + '</span></button>';
       }).join('') + '</div></section>' +
-      '<div class="hm-row c"><button type="button" class="hm-btn main" data-act="give"' + (cur.chosen.length === need ? '' : ' disabled') + '>▶ ' + (need > 1 ? 'أعطيه الأدوية' : hasAr(cur.chosen[0] || 'x') ? 'نفّذ' : 'أعطيه الدوا') + '</button></div>');
+      '<div class="hm-row c"><button type="button" class="hm-btn main" data-act="give"' + (cur.chosen.length === need ? '' : ' disabled') + '>▶ ' + (need > 1 ? 'اقترحها على الفريق' : 'اقترحه على الفريق') + '</button></div>');
     paintVitals(cur.vit, cur.age);
     startEcg(cur.vit.hr || 80);
   }
@@ -794,7 +796,7 @@
     var y = root.scrollTop;
     paint(topBar(BY[cur.p.ch].ic + ' ' + bi(s.who || cur.p.who), 'الدوا صح ✅ · ضل خطوة', cur.dxTx ? 'dxback' : 'ward') +
       monitorHtml(s.who || cur.p.who, cur.vit) +
-      '<section class="hm-card hm-pump"><div class="syr" aria-hidden="true">💉<span class="bar"><i id="hmPump"></i></span></div>' +
+      '<section class="hm-card hm-pump"><div class="syr" aria-hidden="true">📋 مراجعة الجرعة<span class="bar"><i id="hmPump"></i></span></div>' +
       '<p class="hm-q" style="margin:0">' + bi(s.dose.q) + '</p>' +
       cur.doseOpts.map(function (x) { return '<button type="button" class="hm-opt" data-dose="' + x[1] + '">' + bi(x[0][0]) + '</button>'; }).join('') + '</section>' +
       '<p class="hm-note">' + cur.chosen.map(function (n) { return '💊 ' + drugLabel(n); }).join(' · ') + '</p>');
@@ -894,7 +896,8 @@
       if (g) g.n.push(n); else groups.push({ why: why, ok: okI, n: [n] });
     });
     var items = groups.map(function (g) { return '<li>' + (g.ok ? '✓ ' : '✗ ') + '<b>' + names(g.n, ' + ') + '</b>: ' + bi(g.why) + '</li>'; });
-    if (r.info.missing && r.info.missing.length) items.push(r.again ? '<li>✗ في دوا لازم يكون معهم وما عطيته.</li>' : '<li>✗ ناقص <b>' + names(r.info.missing, '، ') + '</b>: ' + bi(itemOf(r.info.missing[0])[2]) + '</li>');
+    if (r.info.missing && r.info.missing.length) items.push(r.again ? '<li>✗ في دوا لازم يكون معهم وما اقترحته.</li>' : '<li>✗ ناقص <b>' + names(r.info.missing, '، ') + '</b>: ' + bi(itemOf(r.info.missing[0])[2]) + '</li>');
+    if (r.kind === 'ok') items.unshift('<li>👨‍⚕️ الطبيب وافق على اقتراحك، والممرضة بلّشت فيه.</li>');   // the pharmacist suggests; the doctor orders, the nurse gives (owner, 2026-12-11)
     if (r.kind === 'no' && !r.again) items.push('<li>💡 الصح: ' + answerOf(s) + '</li>');
     if (s.dose && r.info.dose) {
       var d = r.info.dose, okD = s.dose.o.find(function (o) { return o[1]; });
@@ -902,17 +905,17 @@
       if (!d[1]) items.push('<li>💡 الصح: ' + bi(okD[0]) + '</li>');
     }
     var doseI = s.dose && r.info.dose ? s.dose.o.indexOf(r.info.dose) : -1;
-    var home = r.again ? '<div class="hm-home">↩️ فرصة تانية: بيرجعلك بعد ما تعالج مريض تاني، بنص النقاط. اقرأ الشرح قبل ما يرجع.</div>'
-      : r.kind === 'ok' && !cur.fu && p.fu && !cur.retry && !cur.dxTx ? '<div class="hm-home">🏠 روّح. بيرجعلك ' + esc(p.fu.wait) + ' للمتابعة، بعد ما تعالج مريضين كمان.</div>' : '';
+    var home = r.again ? '<div class="hm-home">↩️ فرصة تانية: بيرجعلك بعد ما تراجع علاج مريض تاني، بنص النقاط. اقرأ الشرح قبل ما يرجع.</div>'
+      : r.kind === 'ok' && !cur.fu && p.fu && !cur.retry && !cur.dxTx ? '<div class="hm-home">🏠 روّح. بيرجعلك ' + esc(p.fu.wait) + ' للمتابعة، بعد ما تراجع علاج مريضين كمان.</div>' : '';
     var nextP = cur.dxTx ? null : wardPids(p.ch).find(function (x) { return x.id !== p.id && (st.rnd[x.id] == null || fuDue(x) || reDue(x)); });
     var m = cur.dxTx ? 1 : mult(p.ch, cur.code);
     var btns = cur.dxTx
-      ? '<button type="button" class="hm-btn main" data-act="dxback">🔎 قسم التشخيص</button>' + lessonBtn(p.ch, s.sl || p.sl, s) + '<button type="button" class="hm-btn" data-act="map">🏥 الخريطة</button>'
+      ? '<button type="button" class="hm-btn main" data-act="dxback">🔎 اجتماع الفريق</button>' + lessonBtn(p.ch, s.sl || p.sl, s) + '<button type="button" class="hm-btn" data-act="map">🏥 الخريطة</button>'
       : (r.again ? lessonBtn(p.ch, s.sl || p.sl, s, true) : '') +
         (nextP ? '<button type="button" class="hm-btn' + (r.again ? '' : ' main') + '" data-bed="' + nextP.id + '">🛏️ المريض الجاي</button>' : '') +
         '<button type="button" class="hm-btn' + (nextP || r.again ? '' : ' main') + '" data-act="ward">↩ ' + esc(w.full) + '</button>' +
         (r.again ? '' : lessonBtn(p.ch, s.sl || p.sl, s)) + '<button type="button" class="hm-btn" data-act="map">🏥 الخريطة</button>';
-    paint(topBar(w.ic + ' ' + bi(s.who || p.who), cur.dxTx ? '🔎 من قسم التشخيص' : esc(w.full), cur.dxTx ? 'dxback' : 'ward') + monitorHtml(s.who || p.who, cur.vit) +
+    paint(topBar(w.ic + ' ' + bi(s.who || p.who), cur.dxTx ? '🔎 من اجتماع الفريق' : esc(w.full), cur.dxTx ? 'dxback' : 'ward') + monitorHtml(s.who || p.who, cur.vit) +
       '<section class="hm-res ' + (r.again ? 'no' : r.kind) + '" role="status"><h3>' + head + (r.gain ? '<span class="hm-plus">+' + pts(r.gain) + (m > 1 ? ' (×' + m + ')' : '') + (r.retry ? ' · نص' : '') + '</span>' : '') + '</h3>' +
       '<ul>' + items.join('') + '</ul>' + (r.again ? '' : whyOthers(s, cur.chosen, doseI)) + home + '<p class="hm-sl">من الشرائح: ' + slHtml(s.sl || p.sl) + '</p></section>' +
       '<div class="hm-row c">' + btns + '</div>');
@@ -932,7 +935,7 @@
       (s.dose ? '<li>✓ ' + bi(s.dose.o.find(function (o) { return o[1]; })[0]) + '</li>' : '') +
       '</ul>' + whyOthers({ cart: s.cart.filter(function (c) { return !c[1]; }), dose: s.dose ? { o: s.dose.o.filter(function (o) { return !o[1]; }) } : null }, [], -1) +
       '<p class="hm-sl">من الشرائح: ' + slHtml(s.sl || p.sl) + '</p></section>' +
-      '<p class="hm-note">بتقدر تعالجه كمان مرة بجولة جديدة.</p><div class="hm-row c"><button type="button" class="hm-btn main" data-act="ward">↩ ' + esc(w.full) + '</button>' + lessonBtn(p.ch, s.sl || p.sl, s) + '</div>');
+      '<p class="hm-note">بتقدر تراجع علاجه كمان مرة بجولة جديدة.</p><div class="hm-row c"><button type="button" class="hm-btn main" data-act="ward">↩ ' + esc(w.full) + '</button>' + lessonBtn(p.ch, s.sl || p.sl, s) + '</div>');
   }
   /* a patient who went home worse and is not back yet: the chart, what was given, and the lesson to read meanwhile */
   function drawWait(p, rk) {
@@ -940,7 +943,7 @@
     view = { v: 'pt', ch: p.ch };
     cur = null;
     paint(topBar(w.ic + ' ' + bi(s.who || p.who), esc(w.full) + ' · بيرجع', 'ward') + chartHtml(p, s) +
-      '<section class="hm-res no"><h3>⏳ بيرجعلك بعد ما تعالج مريض تاني</h3><ul><li>✗ المرة الماضية: ' + (was.length ? was.map(drugLabel).join(' + ') : 'تأخرت عليه') + '</li>' +
+      '<section class="hm-res no"><h3>⏳ بيرجعلك بعد ما تراجع علاج مريض تاني</h3><ul><li>✗ المرة الماضية: ' + (was.length ? was.map(drugLabel).join(' + ') : 'تأخرت عليه') + '</li>' +
       '<li>💡 ' + bi(s.ask) + '</li></ul></section>' +
       '<div class="hm-row c">' + lessonBtn(p.ch, s.sl || p.sl, s, true) + '<button type="button" class="hm-btn" data-act="ward">↩ ' + esc(w.full) + '</button></div>');
   }
@@ -1232,7 +1235,7 @@
         return '<button type="button" class="hm-opt" data-say="' + i + '">' + bi(list[i][0]) + '</button>';
       }).join('')) + '</section>';
     }
-    paint(topBar('🚑 الطوارئ مزحومة', er.mult > 1 ? '🔥 النقاط دبل اليوم' : 'اسأل، اصرف، ارفض، اتصل، أو حوّل', 'map') +
+    paint(topBar('🚑 صيدلية الطوارئ', er.mult > 1 ? '🔥 النقاط دبل اليوم' : 'اسأل، اصرف، ارفض، اتصل، أو حوّل', 'map') +
       '<div class="hm-erbar"><span>مريض ' + (er.i + 1) + ' من ' + er.qs.length + '</span><span class="h" aria-label="القلوب: ' + er.hearts + '">' + hearts + '</span><span style="color:var(--gold)">✨ ' + er.pts + '</span></div>' +
       arrive + '<div class="hm-queue"><span class="hm-note">بالطابور:</span>' + queue + '</div>' +
       '<section class="hm-card"><p class="hm-note" style="text-align:start;margin:0 0 6px">' + w.ic + ' ' + esc(w.full) + '</p>' +
@@ -1262,7 +1265,7 @@
      to the right ward (+5). The team plays through the worker's /hx/* rooms (workers/transfer/src/hxteam.js): the
      shared state is the JSON below, saved with a version number and read every 2.5 s. Teams need «حسابي». */
   var DXQ = window.PD_HOSP_DX || [], DXTX = window.PD_HOSP_DX_TX || {};
-  var DXW = { id: 'dx', ar: 'التشخيص', full: 'قسم التشخيص', ic: '🔎', c: '#e879f9', stars: 18 };
+  var DXW = { id: 'dx', ar: 'التشخيص', full: 'اجتماع الفريق الطبي', ic: '🔎', c: '#e879f9', stars: 18 };
   BY.dx = DXW;
   var DX_STARS = [3, 7, 12];
   var ROLES = { hx: ['🗣️', 'القصة والفحص'], lab: ['🔬', 'المختبر'], img: ['🩻', 'الأشعة والتخطيط'] }, RK = ['hx', 'lab', 'img'];
@@ -1463,7 +1466,7 @@
     var waitV = dx.team && s.phase === 'case' && Object.keys(s.votes).length ? '<p class="hm-note">صوّت ' + Object.keys(s.votes).length + ' من ' + names.length + '. لازم كلكم تتفقوا.</p>' : '';
     var phaseHtml = '';
     if (s.phase === 'route') {
-      phaseHtml = '<section class="hm-card"><h3>✅ التشخيص صح. حوّله على أي قسم؟</h3><div class="hm-wards">' + WARDS.map(function (w) {
+      phaseHtml = '<section class="hm-card"><h3>✅ التشخيص صح. على أي قسم بينحجز؟</h3><div class="hm-wards">' + WARDS.map(function (w) {
         return '<button type="button" class="hm-opt" data-route="' + w.id + '">' + w.ic + ' ' + esc(w.full) + '</button>';
       }).join('') + '</div></section>';
     }
@@ -1490,10 +1493,10 @@
     return '<section class="hm-res ' + (ok ? 'ok' : 'no') + '" role="status"><h3>' + (ok ? (dx.team ? '🎉 حلّيتوها' : '🎉 حلّيتها') : '😵 المريض تحوّل لفريق تاني') + (p ? '<span class="hm-plus">+' + pts(p) + '</span>' : '') + '</h3>' +
       '<ul><li>💡 التشخيص: <b>' + bi(c.o[c.c]) + '</b>. ' + bi(c.why) + '</li>' + (c.note ? '<li class="hm-note-li">📘 ' + bi(c.note) + '</li>' : '') +
       '<li>🔑 القرائن اللي بتفرق: ' + keys.join(' · ') + '</li>' +
-      (ok ? '<li>' + (s.ward === c.ch ? '✓ ' : '✗ ') + 'القسم: ' + (s.ward === c.ch ? esc(w.full) : 'الصح ' + esc(w.full)) + (dx.team && s.wardBy ? ' (حوّله ' + esc(s.wardBy) + ')' : '') + '</li>' : '') +
+      (ok ? '<li>' + (s.ward === c.ch ? '✓ ' : '✗ ') + 'القسم: ' + (s.ward === c.ch ? esc(w.full) : 'الصح ' + esc(w.full)) + (dx.team && s.wardBy ? ' (اختاره ' + esc(s.wardBy) + ')' : '') + '</li>' : '') +
       '</ul><p class="hm-sl">من الشرائح: ' + slHtml(c.sl) + '</p></section>' +
-      (ok && s.ward === c.ch && DXTX[c.id] ? '<div class="hm-home">🛏️ وصل على سرير بـ' + esc(w.full) + '. ' + (st.dxTx[c.id] === 1 ? 'عالجته قبل، وبتقدر تعيد.' : 'عالجه إنت (+10).') + '</div>' : '') +
-      '<div class="hm-row c">' + (ok && s.ward === c.ch && DXTX[c.id] ? '<button type="button" class="hm-btn main" data-act="dxtreat">🛏️ عالجه</button>' : '') +
+      (ok && s.ward === c.ch && DXTX[c.id] ? '<div class="hm-home">🛏️ وصل على سرير بـ' + esc(w.full) + '. ' + (st.dxTx[c.id] === 1 ? 'راجعت علاجه قبل، وبتقدر تعيد.' : 'راجع علاجه إنت (+10).') + '</div>' : '') +
+      '<div class="hm-row c">' + (ok && s.ward === c.ch && DXTX[c.id] ? '<button type="button" class="hm-btn main" data-act="dxtreat">🛏️ راجع علاجه</button>' : '') +
       '<button type="button" class="hm-btn' + (ok && s.ward === c.ch && DXTX[c.id] ? '' : ' main') + '" data-act="dxnew">🔎 حالة جديدة</button>' + lessonBtn(c.ch, c.sl, null) + (dx.team ? '<button type="button" class="hm-btn" data-act="dxleave">اطلع من الفريق</button>' : '') + '<button type="button" class="hm-btn" data-act="map">🏥 الخريطة</button></div>';
   }
   /* the diagnosed patient on a bed of the ward he was sent to (2026-12-08): the ward's own patient screen, alone on each phone */
