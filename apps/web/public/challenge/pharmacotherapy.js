@@ -548,7 +548,7 @@
       ${toc}
       ${secs}
       ${L.tip ? `<div class="pdrx-ltip"><b>💡 حيلة حفظ</b><span data-noi18n>${NB.tx(L.tip)}</span></div>` : ''}
-      <div class="pdrx-actions" style="justify-content:center"><button type="button" class="pdrx-btn pri" data-past="ch:${ch}">أسئلة القسم ←</button><button type="button" class="pdrx-btn" data-tab="lab">🩺 المناوبة</button>${window.pdRxGo && window.pdRxHosp ? `<button type="button" class="pdrx-btn" data-act="hosp" data-ch="${esc(ch)}">🏥 عالج مرضى القسم</button>` : ''}<button type="button" class="pdrx-btn" data-go="learnBack">كل الأقسام</button></div>
+      <div class="pdrx-actions" style="justify-content:center"><button type="button" class="pdrx-btn pri" data-past="ch:${ch}">أسئلة القسم ←</button><button type="button" class="pdrx-btn" data-tab="lab">🩺 المناوبة</button>${window.pdRxGo && window.pdRxHosp ? `<button type="button" class="pdrx-btn" data-act="hosp" data-ch="${esc(ch)}">🏥 راجع علاج مرضى القسم</button>` : ''}<button type="button" class="pdrx-btn" data-go="learnBack">كل الأقسام</button></div>
     </article></div>`);
     if (hit) { const el = document.getElementById(`pdrxSec${hit}`); el && setTimeout(() => el.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60); }
   }
