@@ -106,5 +106,5 @@
       cap(13.4, 'الـ NAC طليعة غلوتاثيون: بيرجع يبني المخزون.', 'NAC is a glutathione precursor — the stores are rebuilt.'), [13.6, 'tag', 'nac'],
       cap(16, 'ولهيك واقي للكبد تقريباً 100% خلال أول 8 ساعات.', 'That is why it is ~100% hepatoprotective within 8 hours.')] },
   };
-  S.def('napqi', { dive: 'body:liver', title: 'الباراسيتامول والكبد', W, H, order: ['napqi'], scenes, tags, fresh, step, paint });
+  S.def('napqi', { dive: 'body:liver', figure: true, title: 'الباراسيتامول والكبد', W, H, order: ['napqi'], scenes, tags, fresh, step, paint });
 })();

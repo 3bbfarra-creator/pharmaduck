@@ -101,5 +101,5 @@
       cap(14.2, 'وبالحالتين ما عاد يتكوّن حمض فورميك.', 'Either way, no more formic acid is formed.'), [14.4, 'tag', 'safe'],
       cap(15.8, 'والديلزة بتشيل الميثانول والمستقلب والحماض سوا.', 'Haemodialysis removes the methanol, the metabolite and the acidosis.')] },
   };
-  S.def('methanol', { dive: 'body:brain', title: 'الميثانول والترياق', W, H, order: ['methanol'], scenes, tags, fresh, step, paint });
+  S.def('methanol', { dive: 'body:brain', figure: true, title: 'الميثانول والترياق', W, H, order: ['methanol'], scenes, tags, fresh, step, paint });
 })();

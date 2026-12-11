@@ -97,5 +97,5 @@
       cap(11.6, 'بينحبس بالبول وبتطرحه الكلية أسرع.', 'It is trapped in the urine and the kidney clears it faster.'), [11.8, 'tag', 'out'],
       cap(13.4, 'نفس الشي بينفع مع الـ phenobarbital.', 'The same works for phenobarbital.')] },
   };
-  S.def('iontrap', { dive: 'body:kidney', title: 'اصطياد الأيون', W, H, order: ['lyso', 'urine'], scenes, tags, fresh, step, paint });
+  S.def('iontrap', { dive: 'body:kidney', figure: true, title: 'اصطياد الأيون', W, H, order: ['lyso', 'urine'], scenes, tags, fresh, step, paint });
 })();

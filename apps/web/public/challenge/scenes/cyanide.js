@@ -144,5 +144,5 @@
       cap(12.4, 'فبنعطي ثيوسلفات فوراً: الـ rhodanase بيحوّله لثيوسيانات.', 'So thiosulfate follows at once: rhodanase makes thiocyanate.'), [13.2, 'tag', 'scn'],
       cap(14.4, 'والثيوسيانات غير سامّ وبينطرح بالكلى.', 'Thiocyanate is non-toxic and is excreted by the kidney.')] },
   };
-  S.def('cyanide', { dive: 'body:heart', title: 'السيانيد', W, H, order: ['block', 'anti'], scenes, tags, fresh, step, paint });
+  S.def('cyanide', { dive: 'body:heart', figure: true, title: 'السيانيد', W, H, order: ['block', 'anti'], scenes, tags, fresh, step, paint });
 })();

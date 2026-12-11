@@ -375,6 +375,40 @@
   // the body itself is a hand-drawn pixel sprite (121×132, transparent background)
   let BODY = null;
   const bodySprite = () => { if (!BODY) { BODY = new Image(); BODY.src = `/challenge/scenes/body.png${VQ ? `?${VQ}` : ''}`; } return BODY.complete && BODY.naturalWidth ? BODY : null; };
+
+  /* ---------- the owner's own figure, for NEW scenes only (owner's rule, 2026-12-11) ----------
+     A scene opts in with figure: true. The engine then draws scenes/figure/body-base.png plus the one
+     organ layer that this explanation is about, instead of scenes/body.png. The 56 older scenes say
+     nothing and keep the old sprite exactly as before.
+     The layers are the owner's picture (646×1309, apps/web/tools/scene-figure) shipped at 2× the box
+     the engine draws, so the whole picture maps to FIG_W × FIG_H at FIG_X — that is the frame the
+     organ spots in FIG_ORG (and in the tool's README) are measured in. */
+  const FIG_X = 63, FIG_Y = 0, FIG_W = 65, FIG_H = 132;
+  const FIG_ORG = {        // organ → where it sits on the owner's figure, in scene units
+    brain: [97.2, 14.1], heart: [96.8, 54.5], lung: [96.7, 51.4], liver: [93.6, 67.4], gall: [91.1, 74.5],
+    kidney: [96.7, 75.6], gut: [96.7, 78.6], stomach: [100.6, 64.8], nerve: [96.7, 60.5], bone: [96.7, 86.5],
+  };
+  const FIG_LAYER = { brain: 1, heart: 1, liver: 1, kidney: 1, lung: 1, gut: 1, nerve: 1, bone: 1 };
+  const FIGS = {};
+  function figSprite(name) {
+    let im = FIGS[name];
+    if (!im) { im = FIGS[name] = new Image(); im.src = `/challenge/scenes/figure/body-${name}.png${VQ ? `?${VQ}` : ''}`; }
+    return im.complete && im.naturalWidth ? im : null;
+  }
+  // the figure is ready once the base is in; a missing organ layer just means the body with nothing inside
+  const figReady = (organ) => !!figSprite('base') && (!FIG_LAYER[organ] || !!figSprite(organ));
+  function drawFigure(g, t, organ) {
+    P.grad(g, 0, 0, W, H, '#0f3b46', '#0a2128');
+    for (let i = 0; i < 40; i += 1) px(g, (i * 47) % W, (i * 31) % H, 1, 1, 'rgba(255,255,255,.08)');
+    const base = figSprite('base');
+    if (!base) return;                               // the dive waits on the background until the picture is in
+    g.drawImage(base, FIG_X, FIG_Y, FIG_W, FIG_H);
+    const org = FIG_LAYER[organ] && figSprite(organ);
+    if (org) g.drawImage(org, FIG_X, FIG_Y, FIG_W, FIG_H);
+    const [ox, oy] = FIG_ORG[organ] || [96, 60];
+    P.glow(g, ox, oy, 14, '255,255,255', 0.3 + 0.18 * Math.sin(t * 5));
+  }
+
   function drawBody(g, t, organ) {
     P.grad(g, 0, 0, W, H, '#0f3b46', '#0a2128');
     for (let i = 0; i < 40; i += 1) px(g, (i * 47) % W, (i * 31) % H, 1, 1, 'rgba(255,255,255,.08)');
@@ -421,16 +455,16 @@
       P.blob(g, x, y, 5, 5, c, '#3f2a1d'); P.cell(g, x - 7, y + 6, 14, 14, ['#38bdf8', '#f472b6', '#4ade80', '#fbbf24'][(i * 3) % 4], '#0f172a'); }
   }
   const DIVE_AT = { dish: [70, 58], flask: [96, 92], pill: [96, 94], bottle: [96, 66], inhaler: [150, 90], plant: [96, 60], 'plant:leaf': [114, 42], 'plant:stem': [96, 70], 'plant:root': [96, 104], people: [106, 66] };
-  function diveTarget(kind) { const [k, o] = String(kind).split(':'); return k === 'body' ? (ORG[o] || [96, 60]) : (DIVE_AT[kind] || DIVE_AT[k] || [96, 66]); }
-  function drawPlace(g, kind, t) {
+  function diveTarget(kind, fig) { const [k, o] = String(kind).split(':'); return k === 'body' ? ((fig ? FIG_ORG[o] : ORG[o]) || [96, 60]) : (DIVE_AT[kind] || DIVE_AT[k] || [96, 66]); }
+  function drawPlace(g, kind, t, fig) {
     const [k, o] = String(kind).split(':');
-    if (k === 'body') drawBody(g, t, o); else if (k === 'dish') drawDish(g, t); else if (k === 'flask') drawFlask(g, t);
+    if (k === 'body') (fig ? drawFigure : drawBody)(g, t, o); else if (k === 'dish') drawDish(g, t); else if (k === 'flask') drawFlask(g, t);
     else if (k === 'pill' || k === 'bottle' || k === 'inhaler') drawPill(g, t, k); else if (k === 'plant') drawPlant(g, t); else drawPeople(g, t);
   }
   const DIVE_T = 3.2;            // brackets from 0.7 s, zoom 2.2–3.0 s, flash to white at 3.0 s
-  function paintDive(g, kind, t) {
-    const [x, y] = diveTarget(kind);
-    drawPlace(g, kind, t);
+  function paintDive(g, kind, t, fig) {
+    const [x, y] = diveTarget(kind, fig);
+    drawPlace(g, kind, t, fig);
     if (t > 0.7) { const k = P.ease((t - 0.7) / 1.3), w = P.lerp(48, 14, k), h = P.lerp(36, 10, k); P.brackets(g, x - w / 2, y - h / 2, w, h, '#ffffff', 4); }
   }
   // a gentle finishing pass on every frame: soft light from the top, darker corners
@@ -514,11 +548,13 @@
     let buf = null, camMap = null;
     // the opening dive plays once per player, before the first scene starts
     let diveT = D.dive ? 0 : null, flashOut = 0, dbuf = null;
-    if (D.dive && String(D.dive).startsWith('body')) bodySprite();   // start loading the body picture right away
+    const useFig = !!D.figure;                                       // opted in to the owner's figure (2026-12-11)
+    const diveOrgan = String(D.dive || '').split(':')[1] || '';
+    if (D.dive && String(D.dive).startsWith('body')) { if (useFig) { figSprite('base'); if (FIG_LAYER[diveOrgan]) figSprite(diveOrgan); } else bodySprite(); }
     const paintDiveFrame = () => {
       if (!dbuf) { dbuf = document.createElement('canvas'); dbuf.width = 192; dbuf.height = 132; dbuf.getContext('2d').imageSmoothingEnabled = false; }
-      const b = dbuf.getContext('2d'); b.clearRect(0, 0, 192, 132); paintDive(b, D.dive, diveT);
-      const [tx, ty] = diveTarget(D.dive), z = diveT < 2.2 ? 1 : 1 + 7 * P.ease((diveT - 2.2) / 0.8);
+      const b = dbuf.getContext('2d'); b.clearRect(0, 0, 192, 132); paintDive(b, D.dive, diveT, useFig);
+      const [tx, ty] = diveTarget(D.dive, useFig), z = diveT < 2.2 ? 1 : 1 + 7 * P.ease((diveT - 2.2) / 0.8);
       const sw = 192 / z, sh = 132 / z, sx = Math.max(0, Math.min(192 - sw, tx - sw / 2)), sy = Math.max(0, Math.min(132 - sh, ty - sh / 2));
       g.clearRect(0, 0, W, H); g.drawImage(dbuf, sx, sy, sw, sh, 0, 0, W, H);
       finish(g, W, H);
@@ -558,7 +594,7 @@
     const loop = (ts) => {
       if (!box.isConnected) { run = false; return; }
       const dt = Math.min(0.05, (ts - (last || ts)) / 1000); last = ts;
-      const waitBody = diveT != null && String(D.dive).startsWith('body') && !bodySprite();   // don't start the dive before the body picture has loaded
+      const waitBody = diveT != null && String(D.dive).startsWith('body') && !(useFig ? figReady(diveOrgan) : bodySprite());   // don't start the dive before the picture has loaded
       if (run && diveT != null) { if (!waitBody) diveT += dt * speed; if (diveT >= DIVE_T) { diveT = null; flashOut = 0.5; } }
       else if (run) { if (flashOut > 0) flashOut = Math.max(0, flashOut - dt); coreStep(D, s, SCENES[cur], dt * speed); if (s.t > SCENES[cur].end + 1.2 && !done) { done = true; setRun(false); } }
       draw();
