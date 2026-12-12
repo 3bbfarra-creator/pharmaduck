@@ -126,6 +126,8 @@ CREATE TABLE IF NOT EXISTS visit_day (day TEXT PRIMARY KEY, visits INTEGER NOT N
 CREATE TABLE IF NOT EXISTS visit_dev (day TEXT NOT NULL, dev TEXT NOT NULL, PRIMARY KEY (day, dev));
 -- (2026-12-12) «الزيارات الكلي»: one row (k = 1), never cleaned; src/visits.js seeds it once from visit_day, then +1 per visit
 CREATE TABLE IF NOT EXISTS visit_total (k INTEGER PRIMARY KEY, visits INTEGER NOT NULL DEFAULT 0, since TEXT NOT NULL);
+-- (2026-12-12) visitors of «الزيارات الكلي»: every device ever seen, never cleaned (filled from visit_dev by src/visits.js)
+CREATE TABLE IF NOT EXISTS visit_seen (dev TEXT PRIMARY KEY, first TEXT NOT NULL);
 
 CREATE TABLE IF NOT EXISTS lb_names (
   id      TEXT PRIMARY KEY,

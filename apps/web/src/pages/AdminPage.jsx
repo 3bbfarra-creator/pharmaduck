@@ -74,7 +74,7 @@ function Stats({ stats }) {
     ['زيارات اليوم', stats.visitsToday, stats.visitorsToday != null ? `${fmt(stats.visitorsToday)} زائر` : ''],
     ['زيارات 7 أيام', stats.visitsWeek, stats.visitorsWeek != null ? `${fmt(stats.visitorsWeek)} زائر` : ''],
     // (2026-12-12, owner) every visit since counting began; each new visit adds to it
-    ['الزيارات الكلي', stats.visitsTotal, stats.visitsSince ? `من ${stats.visitsSince.split('-').reverse().join('/')}` : 'من أول العدّ'],
+    ['الزيارات الكلي', stats.visitsTotal, [stats.visitorsTotal != null ? `${fmt(stats.visitorsTotal)} زائر` : '', stats.visitsSince ? `من ${stats.visitsSince.split('-').reverse().join('/')}` : 'من أول العدّ'].filter(Boolean).join(' · ')],
     ['الحسابات', stats.accounts, 'كلها'],
     ['حسابات جديدة', stats.accountsWeek, 'آخر 7 أيام'],
     ['لاعبين اللوحة', stats.players, 'Mega Duck + أن تكون صيدلياً'],
