@@ -2074,3 +2074,93 @@ html[dir="rtl"] .pd-tg-bg{transform: scaleX(-1)}
 @keyframes pdTgSpin{to{transform: rotate(360deg)}}
 @media (max-width: 640px){.pd .pd-tg{--s: 28px}.pd .pd-tg-stop svg{width: 14px;height: 14px}}
 @media (prefers-reduced-motion: reduce){.pd-tg-knob,.pd-tg-bg{transition: none}.pd-tg-kic,.pd-tg[data-m="light"] .pd-tg-kic svg g{animation: none}}
+
+/* ===================== calm look (owner, 2026-12-12: «بلّش» on the design review) =====================
+   Goal: read as designed by hand, not generated. One accent colour, solid buttons, no glows, no
+   gradient text, and no entrance effects on page content (the start screen keeps its intro).
+   Kept as one block at the end so it is easy to judge on the test site, and easy to drop. */
+:root { --pd-accent-2: #34D399; --pd-cta: #34D399; --pd-cta-ink: #06110C; }
+html.pd-light, html.pd-light.dark { --pd-accent-2: #059669; --pd-cta: #047857; --pd-cta-ink: #FFFFFF; }
+html.pd-dusk, html.pd-dusk.dark { --pd-accent-2: #FB9F6B; --pd-cta: #FB9F6B; --pd-cta-ink: #1A0F24; }
+
+/* no ambient light, glow blobs or shine */
+.pd-amb, .pd-splash-glow, .pd .gpromo::after { display: none !important; }
+html.pd-light .pdg, html.pd-light .pdq, .pdg, .pdq { background-image: none !important; }
+.pd footer, :where(.pd-light) .pd footer { background-image: none; }
+
+/* headings: one solid colour, the highlighted word in the accent; the orange «gold» titles match the rest */
+.pd-w, .pd-h1.gold .pd-w, .pd .hero h1 .w, .pd-splash-brand, .gold-gradient-text, .pdc-big {
+  background: none !important; -webkit-background-clip: border-box !important; background-clip: border-box !important;
+  color: var(--pd-text) !important; }
+.pd-w.hl, .pd .hero h1 .w.gold { color: var(--pd-accent) !important; }
+
+/* buttons and the active tab: solid, flat */
+.pd .pd-hub-go, .pd .ppr-go, .pd .pd-top-cta, .pd .pd-sheet-dl, .pd .pd-off-go, .pd .gp-go, .pd .sm-name button, .pd .pdc-copy,
+html.pd-light .pdg-btn.pri, html.pd-light .pdq-btn.pri, .pdg-btn.pri, .pdq-btn.pri {
+  background: var(--pd-cta) !important; color: var(--pd-cta-ink) !important; box-shadow: none !important; }
+.pd .pd-hub-go:hover, .pd .pd-sheet-dl:hover, .pd .gp-go:hover { filter: brightness(1.06); transform: none; }
+.pd-logo, html.pd-light .pd-logo { background: var(--pd-cta); color: var(--pd-cta-ink); }
+.pd-newchip, .pd .j-new, .pd .mm-badge, .pd .gp-new, .dg-guides button.on, .pd .dg-guides button.on {
+  background: var(--pd-accent); color: #06110C; }
+html.pd-light .pd-newchip, html.pd-light .pd .j-new, html.pd-light .pd .gp-new { color: #FFFFFF; }
+.pd-hubprog .bar i, .pd-off-bar i { background: var(--pd-accent); }
+.pd-sbox::after, html[dir="ltr"] .pd-sbox::after { background-image: linear-gradient(var(--pd-accent), var(--pd-accent)); }
+
+/* phone bottom bar: the home button is one colour with a quiet shadow, no split, no pulsing ring */
+.pd-bt .cap, .pd .pd-bcap { background: var(--pd-cta); box-shadow: none; color: var(--pd-cta-ink); }
+.pd .pd-bfab { background: var(--pd-cta); color: var(--pd-cta-ink); box-shadow: 0 6px 16px -8px rgba(0,0,0,.45); }
+.pd-bfab.on .ring { animation: none; opacity: 0; }
+
+/* theme switch: neutral track instead of purple */
+.pd-tg-bg.l { background: rgba(11,42,28,.06); }
+.pd-tg-bg.s { background: #4A3266; }
+.pd-tg-bg.n { background: #241C38; }
+.pd-tg[data-m="light"] { border-color: rgba(11,42,28,.12); box-shadow: none; }
+.pd-tg[data-m="light"] .pd-tg-stop { color: #4B6B5C; }
+.pd-tg[data-m="light"] .pd-tg-stop:not(.on):hover { color: #0B2A1C; }
+.pd-tg[data-m="light"] .pd-tg-knob { background: #FFFFFF; box-shadow: 0 1px 3px rgba(11,42,28,.25); }
+.pd-tg[data-m="light"] .pd-tg-kic svg g { animation: none; }
+
+/* motion: page content appears at once; motion stays for games, sheets, progress rings and the start screen */
+#root main .pd-w, #root main .cd, #root main .fd { animation: none !important; filter: none !important; }
+#root main .fade-up { animation: none; opacity: 1; transform: none; }
+.pd .brand-mark svg, .pd .j-st.open .j-node, .pd .j-node.has-new::after { animation: none; }
+
+/* cards, bars and chips: solid surfaces with a hairline border, no glass blur (nothing glows behind them now) */
+html .pd .pd-row, html .pd .pd-frow, html .pd-sbox, html .pd-anat, html .pd-hub-card, html .pd .pd-top.scrolled, html .pd .side-menu, html .pd-sheet, html .pd-seg, html .pd .pd-back, html .pd .pd-bar .pd-round, html .pd .pd-top-link, html .pd .pd-top-ic, html .pd-badge, html .pd .pd-chipbtn {
+  background-image: none !important; background-color: var(--pd-bg-2) !important; border: 1px solid rgba(255,255,255,.09) !important;
+  backdrop-filter: none !important; -webkit-backdrop-filter: none !important; box-shadow: none !important; }
+html.pd-light .pd .pd-row,html.pd-light .pd .pd-frow,html.pd-light .pd-sbox,html.pd-light .pd-anat,html.pd-light .pd-hub-card,html.pd-light .pd .pd-top.scrolled,html.pd-light .pd-sheet,html.pd-light .pd-seg,html.pd-light .pd .pd-back,html.pd-light .pd .pd-bar .pd-round,html.pd-light .pd .pd-top-link,html.pd-light .pd .pd-top-ic,html.pd-light .pd-badge,html.pd-light .pd .pd-chipbtn {
+  background-image: none !important; background-color: var(--pd-bg-2) !important; border: 1px solid rgba(11,42,28,.10) !important;
+  box-shadow: 0 1px 2px rgba(11,42,28,.05) !important; }
+
+/* ===================== shape and phone (owner, 2026-12-12: «كمل بالتغييرات، وخلي الموقع يكون مناسب للجوال اكتر») =====================
+   Shape: two corner sizes only. Cards 16px, buttons and fields 12px; full pills stay for small badges, chips,
+   the back button and round icons. Phone: no zoom when a field is tapped on iPhone, no 300ms tap delay, no
+   hover effects that stick after a tap, nothing wider than the screen, and fewer layers kept in memory. */
+:root { --pd-r-card: 16px; --pd-r-ctl: 12px; }
+html .pd .pd-row, html .pd .pd-frow, html .pd-hub-card, html .pd-anat, html .pd-sbox, html .pd .mm-tile { border-radius: var(--pd-r-card) !important; }
+html .pd .pd-hub-go, html .pd .pd-sheet-dl, html .pd .gp-go, html .pd .pd-off-go, html .pd .pd-top-cta, html .pd .ppr-go,
+html .pdg-btn.pri, html .pdq-btn.pri { border-radius: var(--pd-r-ctl) !important; }
+html .pd .pd-search input { border-radius: var(--pd-r-ctl) !important; }
+
+/* phone: every tap is a tap (no double-tap zoom wait), and no grey flash */
+a, button, [role="button"], label, summary, input, select, textarea { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+/* the old rule asked the browser to keep a layer for every link and button; on phones that costs memory and scroll smoothness */
+a, button, [role="button"], input, select, textarea, .interactive { will-change: auto; }
+/* nothing pushes the page sideways */
+#root { overflow-x: clip; }
+
+/* touch screens: hover lifts would stick after a tap */
+@media (hover: none) {
+  .pd .brand-chick:hover, .pd .brand-lang:hover, .pd .gp-go:hover { transform: none; }
+  .pd .j-node:hover { transform: translate(-50%, -50%); }
+}
+
+@media (max-width: 640px) {
+  /* iPhone zooms the page when a field under 16px is tapped */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select, textarea { font-size: 16px; }
+  /* small grey labels: a little bigger and clearer on a phone */
+  .pd .mm-tool small, .pd-hub-ttx small, .pd .pdc-lv button small, .pdc-tiles span { font-size: 12.5px; }
+  .pd-hub-ttx small { opacity: .8; }
+}

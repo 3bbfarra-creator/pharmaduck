@@ -674,7 +674,7 @@
       <section class="pdg-sec"><h3>🚩 الأسئلة المبلّغ عنها (${fl.length})</h3>
         ${fl.length ? `<div class="pdg-review">${fl.map((q) => `<div class="pdg-rv"><div class="q">${esc(q.q)}</div><div class="c">✓ ${esc(q.o[q.a])}</div></div>`).join('')}</div>
         <div class="pdg-actions"><button type="button" class="pdg-btn pri" data-act="mailFlags">📩 أرسلها بالإيميل</button><button type="button" class="pdg-btn" data-act="copyFlags">📋 نسخ</button><button type="button" class="pdg-btn" data-act="clearFlags">مسح القائمة</button></div>
-        <p class="pdg-note">بتوصل لفريق الموقع على PharmaDuck7@hotmail.com، وبنراجع السؤال ونصلحه.</p>` : '<p class="pdg-note">لم تبلّغ عن أي سؤال.</p>'}
+        <p class="pdg-note">بتوصل لفريق الموقع على team@pharmaduck.com، وبنراجع السؤال ونصلحه.</p>` : '<p class="pdg-note">لم تبلّغ عن أي سؤال.</p>'}
       </section>
       <section class="pdg-sec"><div class="pdg-actions"><button type="button" class="pdg-btn" data-act="reset">↺ إعادة ضبط تقدم اللعبة</button></div></section>
     </div>`);
@@ -749,7 +749,7 @@
         const all = list.map(line).join('\n\n');
         navigator.clipboard && navigator.clipboard.writeText(all).catch(() => {});
       }
-      location.href = 'mailto:PharmaDuck7@hotmail.com?subject=' + encodeURIComponent(`بلاغ أسئلة تحدي الفارما (${list.length})`) + '&body=' + encodeURIComponent(body);
+      location.href = 'mailto:team@pharmaduck.com?subject=' + encodeURIComponent(`بلاغ أسئلة تحدي الفارما (${list.length})`) + '&body=' + encodeURIComponent(body);
       return;
     }
     if (act === 'copyFlags') {
@@ -950,7 +950,7 @@
     '📩 أرسلها بالإيميل': '📩 Send by email', '📋 نسخ': '📋 Copy', 'مسح القائمة': 'Clear the list', 'لم تبلّغ عن أي سؤال.': "You haven't reported any questions.",
     '↺ إعادة ضبط تقدم اللعبة': '↺ Reset game progress', 'سيتم حذف النجوم والنقاط والأخطاء المحفوظة. متأكد؟': 'Your stars, points and saved mistakes will be deleted. Are you sure?',
     'نُسخت الأسئلة ✔': 'Questions copied ✔', 'تعذّر النسخ': "Couldn't copy", 'أُلغي البلاغ': 'Report cancelled', 'سجّلنا السؤال؛ ابعته لنا من «إحصائياتي» 📩': 'Question saved. Send it to us from "My stats" 📩',
-    'بتوصل لفريق الموقع على PharmaDuck7@hotmail.com، وبنراجع السؤال ونصلحه.': "It goes to the site team at PharmaDuck7@hotmail.com, and we'll check and fix the question.",
+    'بتوصل لفريق الموقع على team@pharmaduck.com، وبنراجع السؤال ونصلحه.': "It goes to the site team at team@pharmaduck.com, and we'll check and fix the question.",
     'إجابة': 'answers',
     // chapter lessons (the lesson text itself stays Arabic for now)
     'شرح الفصل': 'Chapter lesson', '· دقيقتين': '· 2 min', 'افهمها أكثر': 'Understand it better', '📖 راجع شرح الفصل': '📖 Review the chapter lesson',
