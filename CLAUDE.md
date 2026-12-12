@@ -40,6 +40,8 @@ The web `lint` and `build` scripts use POSIX shell syntax (`$?`, `|| true`), so 
 
 There is **no test framework or test script**. Don't invent one — verify with lint, build, and the running app.
 
+Emoji in «مستشفى البطة» (owner, 2026-12-12): line icons like the rest of the site, not Fluent 3D (`/duck-hospital` left `FE_KEEP_ROUTE`; only the walking duck keeps its picture with `data-fe-keep`). Every emoji the hospital files use needs an entry in `src/lib/lineIcons.js` (patients' faces map to `User`/`Baby`), otherwise it is simply left out; the icons are green (`--ico`) and a room's or bed's icon takes its ward colour.
+
 Fluent 3D emoji (2026-12-12): some image files in `@lobehub/fluent-emoji-3d` keep `fe0f` in their name (🛏️ = `1f6cf-fe0f`, 👨‍⚕️ ends in `-fe0f`). `FE_MAP` in `App.jsx` lists them, and a missing image retries those two spellings before falling back to text, so a new emoji usually needs nothing. Check a new batch with the package's asset list if in doubt.
 
 The web lint includes a custom rule (`eslint.unicode-escapes-plugin.mjs`) that flags `\uXXXX` escapes in JSX text/attributes, since they render verbatim. Fix by replacing the escape in place with the literal character.

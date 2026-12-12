@@ -516,6 +516,11 @@
     '.hm-dd.x .t{text-decoration:line-through;opacity:.5}.hm-dd.wrong{border-color:rgba(248,113,113,.5);background:rgba(248,113,113,.08)}.hm-dd.right{border-color:var(--ok);background:rgba(52,211,153,.12)}',
     '.hm-wards{display:grid;grid-template-columns:1fr 1fr;gap:8px}.hm-wards .hm-opt{font-size:13.5px;padding:10px}',
     'a.hm-btn{text-decoration:none;color:inherit}',
+    /* line icons instead of emoji (owner, 2026-12-12, like the rest of the site): green, and each room/bed in its ward's colour */
+    '.hm{--ico:#34d399}html.pd-light .hm{--ico:#0f766e}.hm .pdi-w{color:var(--ico)}',
+    '.hm-room .ic .pdi-w,.hm-bed .av .pdi-w{color:var(--c)}',
+    '.hm-btn.main .pdi-w,.hm-toast .pdi-w,.hm-sign .pdi-w,.hm-cbbar .pdi-w,.hm-ghost .pdi-w{color:inherit}',
+    '.hm-mon .pdi-w{color:#e5e7eb}.hm-res.no h3 .pdi-w,.hm-chip.no .pdi-w{color:var(--bad)}.hm-mv .pdi-w{color:inherit}',
     '@media (max-width:360px){.hm-drugs,.hm-shelf{grid-template-columns:1fr}.hm-v b{font-size:19px}}',
     '@media (prefers-reduced-motion:reduce){.hm *{animation:none!important;transition:none!important}}'
   ].join('\n');
@@ -628,7 +633,7 @@
       '<div class="hm-bld" id="hmBld"><div class="hm-sign"><span class="cross" aria-hidden="true">+</span>مستشفى البطة</div>' +
       '<span class="hm-door" id="hmDoor" aria-hidden="true"></span>' + er + floors + dxRoom() +
       (opts && opts.test ? '<div class="hm-row c" style="margin-top:10px"><button type="button" class="hm-btn sm" data-act="testopen">🧪 ' + (st.testOpen ? 'رجّع القفل بالنجوم' : 'افتح كل الأقسام (للتجريب بس)') + '</button></div>' : '') +
-      '<span class="hm-duck" id="hmDuck" aria-hidden="true"><span>🦆</span></span></div>');
+      '<span class="hm-duck" id="hmDuck" aria-hidden="true" data-fe-keep><span>🦆</span></span></div>');
     placeDuck(lastRoom, true);
   }
   var lastRoom = null;
