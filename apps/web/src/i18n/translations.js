@@ -88,7 +88,7 @@ export const translations = {
       decline: 'غير موافق'
     },
     footer: {
-      notice1: '© 2023 جميع الحقوق محفوظة',
+      notice1: '© 2026 جميع الحقوق محفوظة',
       notice2: 'صنع بحب لطلاب الصيدلة-شعبة الاحزان - جامعة فلسطين - غزة - فلسطين'
     },
     tutorial: {
@@ -390,7 +390,7 @@ export const translations = {
       decline: 'I Decline'
     },
     footer: {
-      notice1: '© 2023 All rights reserved',
+      notice1: '© 2026 All rights reserved',
       notice2: 'Made with love for pharmacy students - Sorrows Department - Palestine University - Gaza - Palestine'
     },
     tutorial: {

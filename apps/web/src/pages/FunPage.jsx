@@ -11,7 +11,6 @@ import { useUserProgress } from '@/hooks/useUserProgress.js';
 import { GameStateProvider, useGameState } from '@/context/GameStateContext.jsx';
 import { getRandomAppearanceEffect } from '@/utils/game/DuckAppearanceEffects.js';
 import { getRandomDisappearanceEffect } from '@/utils/game/DuckDisappearanceEffects.js';
-import FooterNotices from '@/components/FooterNotices.jsx';
 import AnimatedDuck from '@/components/AnimatedDuck.jsx';
 import { useGameMode } from '@/lib/power.js';
 import { megaIdForText } from '@/lib/megaTextUnlocks.js';
@@ -26,7 +25,6 @@ import { redeemSharedCode } from '@/lib/sharedCodes.js';
 const LazyTermsModal = React.lazy(() => import('@/components/TermsModal.jsx'));
 const LazyCertificateModal = React.lazy(() => import('@/components/CertificateModal.jsx'));
 const LazyAchievementsModal = React.lazy(() => import('@/components/AchievementsModal.jsx'));
-const MemoFooterNotices = React.memo(FooterNotices);
 const MemoInventoryStats = React.memo(InventoryStats);
 const MemoTutorialButton = React.memo(TutorialButton);
 const MemoAchievementUnlockedCard = React.memo(AchievementUnlockedCard);
@@ -817,10 +815,6 @@ const FunPageContent = React.memo(() => {
           </button>
         </div>
 
-        <div className="mt-8">
-          <MemoFooterNotices />
-        </div>
-
         {showCodeInput && <motion.div initial={{
         opacity: 0,
         y: 20
@@ -865,7 +859,7 @@ const FunPageContent = React.memo(() => {
           <p className="text-muted-foreground mb-6 text-sm md:text-base leading-relaxed">
             <EditableText contentKey="fun_contact_desc" defaultText={t('fun.contactDesc') || 'For support...'} />
           </p>
-          <a href="mailto:AsLongAsYou222@hotmail.com" className="inline-flex items-center gap-2 px-6 py-3 bg-primary/10 text-primary hover:bg-primary/20 transition-colors rounded-xl font-bold text-sm md:text-base">PharmaDuck7@hotmail.com</a>
+          <a href="mailto:PharmaDuck7@hotmail.com" className="inline-flex items-center gap-2 px-6 py-3 bg-primary/10 text-primary hover:bg-primary/20 transition-colors rounded-xl font-bold text-sm md:text-base">PharmaDuck7@hotmail.com</a>
         </motion.div>
 
       </div>
