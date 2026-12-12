@@ -1,5 +1,5 @@
 /* «الغروب» (2026-12-09): the third theme, between light and dark.
- * It is the dark theme with the site's greens turned into sunset colours: deep greens → plum, mint → peach-orange,
+ * It is the dark theme with the site's greens turned into sunset colours: deep greens → plum, mint → deep gold (peach-orange until 2026-12-12),
  * lime → rose, pale greens → lavender. The CSS variables are set in index.css (html.pd-dusk); this file does the
  * colours written straight into the stylesheets (index.css, Tailwind, and the <style> every challenge/game adds).
  * It rewrites those declarations in place, so the cascade stays exactly as it was, and puts them back when the theme
@@ -32,7 +32,7 @@ function duskRgb(r, g, b) {
   else if (l < 20) { H = 268; S = Math.max(20, Math.min(55, s * 0.8)); L = l * 1.15; } // deep green backgrounds → plum
   else if (l > 82) { H = 262; S = Math.min(s, 70); }                      // pale mint text → lavender white
   else if (h < 120) { H = 338; S = Math.min(100, s + 8); L = Math.min(l + 6, 80); }   // lime → rose
-  else { H = 24; S = Math.min(100, s + 18); L = Math.min(l + 6, 78); }    // mint / emerald → peach-orange
+  else { H = 40; S = Math.min(72, Math.max(55, s)); L = Math.min(Math.max(l, 42), 58); } // mint / emerald → deep gold (was peach-orange until 2026-12-12)
   return hslToRgb(H, S, L);
 }
 
