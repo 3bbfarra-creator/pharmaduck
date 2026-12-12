@@ -84,7 +84,7 @@
   function totalStars() { return WARDS.reduce(function (a, w) { return a + wardStars(w.id); }, 0) + erStars() + dxStars() + (TX ? TX.stars() : 0); }
   var MAX_STARS = (WARDS.length + 2 + (window.PD_HOSP_TOXW ? 1 : 0)) * 3;   // the nine wards, the ER, the diagnosis ward and قسم السموم
   // on the test site the owner can open every ward to try them (st.testOpen, the «🧪» switch on the map)
-  function isOpenWard(ch) { return ch === 'er' || (opts && opts.test && st.testOpen) || (BY[ch] && totalStars() >= BY[ch].stars); }
+  function isOpenWard(ch) { return ch === 'er' || (opts && opts.test && st.testOpen) || (ch === 'tox' && TX && TX.y5() === 1) || (BY[ch] && totalStars() >= BY[ch].stars); }   // قسم السموم: «أه، سنة خامسة» بيفتحه (2026-12-12)
   function starRow(n) { var s = ''; for (var i = 0; i < 3; i++) s += '<i class="' + (i < n ? 'on' : '') + '">★</i>'; return '<span class="hm-stars" aria-label="' + n + ' من 3 نجوم">' + s + '</span>'; }
 
   /* ---------------- the daily shift ---------------- */
@@ -651,6 +651,7 @@
     duck.style.transform = 'translate(' + x + 'px,' + y + 'px)';
   }
   function goRoom(ch) {
+    if (ch === 'tox' && TX && !isOpenWard(ch)) return TX.gate(totalStars());   // «هل انت سنة خامسة أو أكبر؟»
     if (!isOpenWard(ch)) {
       beep('bad');
       toastQ.push('🔒 ' + BY[ch].full + ' بيفتح لما يصير معك ' + BY[ch].stars + ' ⭐ (معك ' + totalStars() + ')');
@@ -1281,7 +1282,7 @@
     st: function () { return st; }, save: save, paint: paint, topBar: topBar, esc: esc, bi: bi, slHtml: slHtml, beep: beep, starRow: starRow,
     mission: mission, monitorHtml: monitorHtml, startEcg: startEcg, paintVitals: paintVitals, tween: tween, outcome: outcome, reduced: reduced,
     addTimer: function (t) { timers.push(t); }, clearTimers: clearTimers, root: function () { return root; }, opts: function () { return opts; },
-    setView: function (v) { view = v; }, drawMap: drawMap, totalStars: totalStars, unlockToast: unlockToast, closeSheet: closeSheet, loadJs: loadJs
+    setView: function (v) { view = v; }, drawMap: drawMap, goRoom: goRoom, toast: function (m) { toastQ.push(m); flushToasts(); }, totalStars: totalStars, unlockToast: unlockToast, closeSheet: closeSheet, loadJs: loadJs
   }) : null;
   if (TX) BY.tox = TX.W;
   var DX_STARS = [3, 7, 12];
@@ -1606,7 +1607,7 @@
   function up() {
     if (!view) return false;
     if (closeSheet()) return true;
-    if (TX && (view.v === 'tox' || view.v === 'txcase')) return TX.up(view.v);
+    if (TX && (view.v === 'tox' || view.v === 'txcase' || view.v === 'txmass')) return TX.up(view.v);
     if (view.v === 'pt' && view.dx) { if (cur && cur.step === 'lapse') return true; cur = null; clearTimers(); if (dx) dxDraw(); else dxHome(); return true; }
     if (view.v === 'pt') { if (cur && cur.step === 'lapse') return true; cur = null; clearTimers(); drawWard(view.ch); return true; }
     if (view.v === 'ward' || view.v === 'er' || view.v === 'dx') { stopEr(); stopPoll(); er = null; drawMap(); return true; }

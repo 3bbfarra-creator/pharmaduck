@@ -6,16 +6,20 @@
    النتيجة: كل البطاقات صح = ✅ (نجمة القسم بتنحسب)، البطاقات المهمة (key) صح وغيرها لأ = ⚠️، بطاقة مهمة غلط = ❌
    والمريض بيصير معه اللي بـ miss.
    هاد الملف بيعرّف window.PD_HOSP_TOXW(api) بس، وhospital.js بيناديه بأدواته (paint، المونيتور، النجوم، الحفظ…).
-   الحفظ جوّا pd_hosp: st.tx = { best, seen, rnd, round }. */
+   الحفظ جوّا pd_hosp: st.tx = { best, seen, rnd, round, y5, mass }.
+   2026-12-12 (صاحب الموقع): أول كبسة على القسم وهو مقفول بتسأل «هل انت سنة خامسة أو أكبر؟»: «أه» بيفتحه (y5 = 1)،
+   و«لا لسا» بيخلّيه يفتح بالنجوم (y5 = 0)، ومع زر «صرت سنة خامسة» لبعدين.
+   «🚨 تسمّم جماعي» (data mass): كذا مصاب مع بعض، بطاقات ترياق محدودة، ومهلة. بتكبس على بطاقة وبعدين على المصاب،
+   ولما تخلص (أو يخلص الوقت) «▶ قدّم الوقت» بيبيّن مين عدّاها ومين لأ وليش. الحدث كله صح = st.tx.mass[id] = 1. */
 (function () {
   'use strict';
   window.PD_HOSP_TOXW = function (A) {
     var D = window.PD_HOSP_TOX || { CARDS: {}, cases: [] };
-    var CARDS = D.CARDS || {}, CASES = D.cases || [], BYID = {};
+    var CARDS = D.CARDS || {}, CASES = D.cases || [], MASS = D.mass || [], BYID = {};
     CASES.forEach(function (c) { BYID[c.id] = c; });
     var W = { id: 'tox', ar: 'السموم', full: 'قسم السموم', ic: '☠️', c: '#84cc16', stars: 6 };
     var ROUND = 4, STEP_MS = 1000;
-    var cur = null;
+    var cur = null, mc = null;
 
     var CSS = [
       '.hm-txroom{border-top-color:#84cc16;background:linear-gradient(90deg,rgba(132,204,22,.12),rgba(255,255,255,.03))}',
@@ -45,14 +49,33 @@
       '.hm-txrev{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:13.5px;line-height:1.65}',
       '.hm-txrev li{padding:8px 10px;border-radius:12px;border:1px solid var(--line)}.hm-txrev li.ok{border-color:rgba(52,211,153,.45)}.hm-txrev li.no{border-color:rgba(248,113,113,.5);background:rgba(248,113,113,.06)}',
       '.hm-txrev .w{display:block;color:var(--muted);font-size:13px}',
-      '.hm-txrev .y{display:block;font-size:12.5px}'
+      '.hm-txrev .y{display:block;font-size:12.5px}',
+      '.hm-gate{text-align:center;padding:6px 4px 4px}.hm-gate .ic{font-size:44px;line-height:1}.hm-gate h3{margin:8px 0 4px;font-size:18px}.hm-gate p{margin:0 0 14px;font-size:14px;color:var(--muted);line-height:1.7}',
+      '.hm-mass{border-color:rgba(248,113,113,.45);background:linear-gradient(135deg,rgba(248,113,113,.12),rgba(255,255,255,.02))}',
+      '.hm-evs{display:flex;flex-direction:column;gap:8px}.hm-ev-b{display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 12px;border-radius:14px;border:1px solid var(--line);background:var(--glass);font-size:14px;font-weight:600;text-align:start}.hm-ev-b small{margin-inline-start:auto;font-weight:500;color:var(--muted);white-space:nowrap}',
+      '.hm-stock{position:sticky;top:6px;z-index:3;display:flex;flex-wrap:wrap;gap:8px;padding:10px;border-radius:18px;border:1px solid var(--line);background:rgba(6,17,15,.92);backdrop-filter:blur(4px)}',
+      'html.pd-light .hm-stock{background:rgba(242,249,246,.95)}',
+      '.hm-stock .hm-cbbar{position:static;flex-basis:100%;animation:none}',
+      '.hm-tok{display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:6px 11px;border-radius:12px;border:1px solid var(--line);background:var(--glass);font-size:13.5px;font-weight:600}',
+      'html.pd-light .hm-tok{background:#fff}',
+      '.hm-tok b{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 6px;border-radius:99px;background:rgba(132,204,22,.2);font-size:12.5px}',
+      '.hm-tok.sel{border-color:#84cc16;box-shadow:0 0 0 2px rgba(132,204,22,.35);background:rgba(132,204,22,.14)}.hm-tok[disabled]{opacity:.4}',
+      '.hm-mpts{display:grid;grid-template-columns:1fr;gap:10px}',
+      '.hm-mpt{padding:11px 12px;border-radius:18px;border:1px solid var(--line);background:var(--glass);display:flex;flex-direction:column;gap:8px}',
+      '.hm-mpt.ok{border-color:rgba(52,211,153,.55)}.hm-mpt.half{border-color:rgba(250,204,21,.6)}.hm-mpt.no{border-color:rgba(248,113,113,.55);background:rgba(248,113,113,.06)}',
+      '.hm-mpt .hd{display:flex;gap:10px;align-items:flex-start}.hm-mpt .hd .av{font-size:30px;line-height:1}.hm-mpt .hd b{font-size:14.5px}.hm-mpt .hd p{margin:2px 0 0;font-size:13.5px;line-height:1.6}',
+      '.hm-mv{display:flex;gap:6px;flex-wrap:wrap;font-size:12px}.hm-mv span{padding:2px 8px;border-radius:99px;background:#0b1512;color:#e5e7eb;border:1px solid #1f2937;font-variant-numeric:tabular-nums}.hm-mv span.w{border-color:#ef4444;color:#fca5a5}',
+      '.hm-mpt .got{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:40px;padding:6px;border-radius:12px;border:1.5px dashed var(--line)}',
+      '.hm-mpt .got .ph{font-size:12.5px;color:var(--muted)}',
+      '.hm-mpt .give{align-self:flex-start}',
+      '.hm-mpt .out{font-size:13.5px;line-height:1.65}.hm-mpt .out .w{display:block;color:var(--muted);font-size:13px}'
     ].join('\n');
 
     function S() {
       var st = A.st();
       if (!st.tx || typeof st.tx !== 'object') st.tx = {};
       var t = st.tx;
-      ['best', 'seen', 'rnd'].forEach(function (k) { if (!t[k] || typeof t[k] !== 'object') t[k] = {}; });
+      ['best', 'seen', 'rnd', 'mass'].forEach(function (k) { if (!t[k] || typeof t[k] !== 'object') t[k] = {}; });
       if (!Array.isArray(t.round)) t.round = [];
       return t;
     }
@@ -87,13 +110,15 @@
     /* ---------------- the room on the map ---------------- */
     function room(open) {
       var t = S(), b = '';
-      if (!open) b = '<span class="hm-b">🔒 بدّه ' + W.stars + ' ⭐</span>';
+      var ask = !open && S().y5 == null;
+      if (ask) b = '<span class="hm-b fu">❓ سنة خامسة؟</span>';
+      else if (!open) b = '<span class="hm-b">🔒 بدّه ' + W.stars + ' ⭐</span>';
       else {
         var left = round().filter(function (c) { return t.rnd[c.id] == null; }).length;
         b = left ? '<span class="hm-b">🛏️ ' + left + '</span>' : '<span class="hm-b">✓ خلصت الجولة</span>';
         b += '<span class="hm-b">⏳ شريط الوقت</span>';
       }
-      return '<button type="button" class="hm-room hm-txroom' + (open ? '' : ' lock') + '" data-room="tox" style="--c:' + W.c + '">' +
+      return '<button type="button" class="hm-room hm-txroom' + (open || ask ? '' : ' lock') + '" data-room="tox" style="--c:' + W.c + '">' +
         '<span class="win" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="ic" aria-hidden="true">' + W.ic + '</span><b>' + W.full + '</b>' + A.starRow(stars()) +
         '<span class="hm-badges">' + b + '</span></button>';
     }
@@ -111,14 +136,14 @@
         chip + '<b>' + A.bi(c.who) + '</b><small>' + A.bi(sub) + '</small></button>';
     }
     function drawWard() {
-      cur = null;
+      cur = null; mc = null;
       A.clearTimers();
       A.setView({ v: 'tox' });
       var t = S(), list = round(), done = list.every(function (c) { return t.rnd[c.id] != null; });
       var solved = CASES.filter(function (c) { return t.best[c.id] === 1; }).length;
       A.paint(A.topBar(W.ic + ' ' + W.full, A.starRow(stars()) + ' · خطط صح ' + solved + ' من ' + CASES.length, 'map') +
         '<section class="hm-card" aria-label="كيف بتلعب"><h3>⏳ الساعة بتمشي</h3><p class="hm-txh">كل مريض إله شريط وقت من لحظة البلع. انت صيدلي الفريق: حطّ كل بطاقة على الساعة اللي بتقترحها، أو بـ «🚫 مش لهالمريض». بعدين قدّم الوقت وشوف شو بيصير.</p></section>' +
-        '<div class="hm-beds">' + list.map(bedHtml).join('') + '</div>' +
+        '<div class="hm-beds">' + list.map(bedHtml).join('') + '</div>' + massCard() +
         (done ? '<p class="hm-note">خلصت الجولة. ' + A.starRow(stars()) + '</p><div class="hm-row c"><button type="button" class="hm-btn main" data-act="txround">🔄 جولة جديدة</button><button type="button" class="hm-btn" data-act="map">🏥 الخريطة</button></div>' : ''));
     }
 
@@ -256,6 +281,147 @@
       box.scrollIntoView({ block: 'start', behavior: A.reduced() ? 'auto' : 'smooth' });
     }
 
+
+    /* ---------------- «هل انت سنة خامسة أو أكبر؟» ---------------- */
+    function gate(have) {
+      var root = A.root(); if (!root) return;
+      A.closeSheet();
+      var t = S(), first = t.y5 == null;
+      var sh = document.createElement('div');
+      sh.className = 'hm-sheet'; sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-label', W.full);
+      sh.innerHTML = '<div class="hm-sheet-in"><div class="hm-sheet-top"><b>' + W.ic + ' ' + W.full + '</b><button type="button" class="hm-mini" data-act="sheetclose" aria-label="سكّر">✕</button></div>' +
+        '<div class="hm-gate"><div class="ic" aria-hidden="true">🎓</div>' +
+        (first ? '<h3>هل انت سنة خامسة أو أكبر؟</h3><p>قسم السموم من مادة علم السموم بالسنة الخامسة. إذا لسا ما وصلتها، بيفتحلك لما يصير معك ' + W.stars + ' ⭐.</p>' +
+          '<div class="hm-row c"><button type="button" class="hm-btn main" data-txy5="1">أه</button><button type="button" class="hm-btn" data-txy5="0">لا لسا</button></div>'
+          : '<h3>🔒 بيفتح بـ ' + W.stars + ' ⭐</h3><p>معك ' + have + ' ⭐. وإذا صرت سنة خامسة، بتقدر تفتحه هلأ.</p>' +
+          '<div class="hm-row c"><button type="button" class="hm-btn main" data-txy5="1">🎓 صرت سنة خامسة</button><button type="button" class="hm-btn" data-act="sheetclose">تمام</button></div>') +
+        '</div></div>';
+      root.appendChild(sh);
+      A.beep('pick');
+    }
+    function answer(y) {
+      var t = S();
+      t.y5 = y ? 1 : 0;
+      A.save();
+      A.closeSheet();
+      if (y) { A.beep('ok'); A.goRoom('tox'); }
+      else { A.toast('🔒 ' + W.full + ' بيفتح لما يصير معك ' + W.stars + ' ⭐'); A.drawMap(); }
+    }
+
+    /* ---------------- «🚨 تسمّم جماعي» ---------------- */
+    function massCard() {
+      if (!MASS.length) return '';
+      var t = S();
+      return '<section class="hm-card hm-mass" aria-label="تسمّم جماعي"><h3>🚨 تسمّم جماعي</h3>' +
+        '<p class="hm-txh" style="margin:0 0 8px">كذا مصاب من نفس المصدر بوقت واحد، والترياقات محدودة. مين بياخد شو؟</p><div class="hm-evs">' +
+        MASS.map(function (e) {
+          return '<button type="button" class="hm-ev-b" data-txmass="' + e.id + '"><span aria-hidden="true">🚑</span><span>' + A.esc(e.title) + '</span><small>' + (t.mass[e.id] === 1 ? '✅ نجحت' : t.mass[e.id] === 0 ? '↩️ جرّب كمان' : e.pts.length + ' مصابين') + '</small></button>';
+        }).join('') + '</div></section>';
+    }
+    function massLeft(k) {
+      var used = 0;
+      Object.keys(mc.as).forEach(function (pid) { mc.as[pid].forEach(function (x) { if (x === k) used++; }); });
+      return (mc.e.res[k] || 0) - used;
+    }
+    function openMass(id) {
+      var e = MASS.find(function (x) { return x.id === id; }); if (!e) return;
+      cur = null;
+      A.clearTimers();
+      mc = { e: e, as: {}, sel: null, phase: 'plan', end: Date.now() + e.t * 1000, res: null };
+      e.pts.forEach(function (p) { mc.as[p.id] = []; });
+      A.beep('siren');
+      drawMass();
+      A.addTimer(setInterval(tick, 1000));
+    }
+    function vitLine(v) {
+      var out = [];
+      if (v.hr != null) out.push('<span' + (v.hr < 60 || v.hr > 110 ? ' class="w"' : '') + '>❤️ ' + v.hr + '</span>');
+      if (v.rr != null) out.push('<span' + (v.rr > 24 || v.rr < 10 ? ' class="w"' : '') + '>🫁 ' + v.rr + '</span>');
+      if (v.spo2 != null) out.push('<span' + (v.spo2 < 94 ? ' class="w"' : '') + '>SpO₂ ' + v.spo2 + '%</span>');
+      return '<div class="hm-mv" dir="ltr">' + out.join('') + '</div>';
+    }
+    function massJudge() {
+      var e = mc.e, rows = {}, okN = 0;
+      e.pts.forEach(function (p) {
+        var got = mc.as[p.id], miss = p.need.filter(function (g) { return !g.some(function (k) { return got.indexOf(k) >= 0; }); });
+        var extra = got.filter(function (k) { return !p.need.some(function (g) { return g.indexOf(k) >= 0; }); });
+        var trap = extra.filter(function (k) { return e.trap && e.trap[k]; });
+        var kind = miss.length || trap.length ? 'no' : extra.length ? 'half' : 'ok';
+        if (kind === 'ok') okN++;
+        rows[p.id] = { kind: kind, miss: miss, extra: extra, trap: trap };
+      });
+      return { rows: rows, okN: okN, all: okN === e.pts.length };
+    }
+    function drawMass() {
+      var e = mc.e, plan = mc.phase === 'plan', res = mc.res;
+      A.setView({ v: 'txmass' });
+      var toks = Object.keys(e.res).map(function (k) {
+        var left = massLeft(k);
+        return '<button type="button" class="hm-tok' + (mc.sel === k ? ' sel' : '') + '" data-txtok="' + k + '"' + (!plan || left <= 0 ? ' disabled' : '') + '>' + A.bi(labelOf(k)) + ' <b>' + left + '</b></button>';
+      }).join('');
+      var secs = Math.max(0, Math.ceil((mc.end - Date.now()) / 1000));
+      var bar = plan ? '<div class="hm-cbbar" role="timer"><span>⏱ <span id="txSec">' + secs + '</span> ث</span><span class="t"><i id="txBar" style="width:' + Math.round(secs / e.t * 100) + '%"></i></span></div>' : '';
+      var pts = e.pts.map(function (p) {
+        var got = mc.as[p.id], r = res && res.rows[p.id];
+        var chips = got.map(function (k, i) { return '<button type="button" class="hm-tc" data-txun="' + p.id + '|' + i + '"' + (plan ? '' : ' disabled') + '>' + A.bi(labelOf(k)) + (plan ? ' ✕' : '') + '</button>'; }).join('');
+        var out = '';
+        if (r) {
+          var head = r.kind === 'ok' ? (p.need.length ? '✅ عدّاها' : '✅ صح، ما كان بدّه إشي') : r.kind === 'half' ? '⚠️ عدّاها، بس أخد إشي مش إله' : '❌ ' + (r.trap.length ? 'أخد إشي غلط' : 'ما أخد اللي بدّه');
+          var lines = [];
+          if (r.miss.length) lines.push('ناقصه: ' + r.miss.map(function (g) { return g.map(labelOf).join(' أو '); }).join('، ') + (p.bad ? '. ' + p.bad : ''));
+          r.trap.forEach(function (k) { lines.push(e.trap[k]); });
+          if (r.extra.length && !r.trap.length) lines.push('زيادة: ' + r.extra.map(labelOf).join('، ') + '. كانت بتنفع حدا تاني.');
+          out = '<div class="out"><b>' + head + '</b>' + lines.map(function (l) { return '<span class="w">' + A.bi(l) + '</span>'; }).join('') + '<span class="w">' + A.bi(p.why) + '</span></div>';
+        }
+        return '<div class="hm-mpt' + (r ? ' ' + r.kind : '') + '"><div class="hd"><span class="av" aria-hidden="true">' + p.av + '</span><div><b>' + A.bi(p.who) + '</b><p>' + A.bi(p.story) + '</p></div></div>' +
+          vitLine(p.vit) + '<div class="got">' + (chips || '<span class="ph">' + (plan ? 'لسا ما أخد إشي' : 'ما أخد إشي') + '</span>') + '</div>' +
+          (plan ? '<button type="button" class="hm-btn sm give" data-txpt="' + p.id + '"' + (mc.sel ? '' : ' disabled') + '>' + (mc.sel ? '＋ اقترح إله ' + A.bi(labelOf(mc.sel)) : 'اختار ترياق من فوق') + '</button>' : '') + out + '</div>';
+      }).join('');
+      var sum = '';
+      if (res) {
+        sum = '<div class="hm-res ' + (res.all ? 'ok' : res.okN >= e.pts.length / 2 ? 'half' : 'no') + '" role="status"><h3>' + (res.all ? '🏆 ما خسرنا حدا!' : '🚑 عدّاها صح ' + res.okN + ' من ' + e.pts.length) + (res.gain ? '<span class="hm-plus">+' + res.gain + ' 🏅</span>' : '') + '</h3>' +
+          '<p>' + (res.timeout ? '⏱ خلص الوقت قبل ما تخلص. ' : '') + (res.all ? 'وزّعت الترياقات المحدودة على اللي بحاجتها بالزبط.' : 'شوف كل مصاب تحت: شو كان ناقصه، وشو راح لحدا مش بحاجة.') + '</p>' +
+          '<p class="hm-sl">من الشرائح: ' + A.slHtml(e.sl) + '</p><div class="hm-row" style="margin-top:8px"><button type="button" class="hm-btn main" data-txmass="' + e.id + '">🔄 كمان مرة</button>' +
+          '<button type="button" class="hm-btn" data-txmlesson="1">📖 اقرأ الشرح</button><button type="button" class="hm-btn" data-act="txward">☠️ القسم</button></div></div>';
+      }
+      A.paint(A.topBar('🚨 ' + A.esc(e.title), 'تسمّم جماعي · ' + e.pts.length + ' مصابين مع بعض', 'txward') +
+        '<section class="hm-card"><p class="hm-txh" style="margin:0">' + A.bi(e.intro) + '</p></section>' +
+        (res ? sum : '') +
+        '<div class="hm-stock" aria-label="الترياقات اللي معك">' + bar + toks + '</div>' +
+        (plan ? '<p class="hm-txh" role="status">' + (mc.sel ? 'هلأ اختار مين بياخدها.' : 'انت صيدلي الفريق: كبسة على ترياق من فوق، وبعدين «＋ اقترح إله» عند المصاب. الترياقات بتكفي اللي بحاجة بس.') + '</p>' : '') +
+        '<div class="hm-mpts">' + pts + '</div>' +
+        (plan ? '<div class="hm-row c"><button type="button" class="hm-btn main" data-txmgo="1">▶ قدّم الوقت</button></div>' : ''));
+    }
+    function tick() {
+      if (!mc || mc.phase !== 'plan') return;
+      var secs = Math.max(0, Math.ceil((mc.end - Date.now()) / 1000)), root = A.root();
+      var s = root && root.querySelector('#txSec'), b = root && root.querySelector('#txBar');
+      if (s) s.textContent = secs;
+      if (b) b.style.width = Math.round(secs / mc.e.t * 100) + '%';
+      if (secs <= 10 && secs > 0) A.beep('blip');
+      if (secs <= 0) massGo(true);
+    }
+    function massKeep(fn) { var r = A.root(), y = r ? r.scrollTop : 0; fn(); if (r) r.scrollTop = y; }
+    function massGo(timeout) {
+      if (!mc || mc.phase !== 'plan') return;
+      A.clearTimers();
+      var res = massJudge(), t = S(), first = t.mass[mc.e.id] == null;
+      res.timeout = !!timeout;
+      res.gain = first ? res.okN * 5 + (res.all ? 10 : 0) : 0;
+      if (res.all) t.mass[mc.e.id] = 1; else if (t.mass[mc.e.id] == null) t.mass[mc.e.id] = 0;
+      A.st().rep += res.gain;
+      A.save();
+      mc.res = res; mc.phase = 'done';
+      A.beep(res.all ? 'win' : 'alarm');
+      drawMass();
+    }
+    function massLesson() {
+      if (!mc) return;
+      var e = mc.e;
+      cur = { c: { ch: e.ch, sec: e.sec, sl: e.sl } };
+      lesson();
+    }
+
     /* ---------------- 📖 the lesson behind the patient: the challenge's own section ---------------- */
     var lessonP = null;
     function loadLessons() {
@@ -295,17 +461,29 @@
       if (t.dataset.txslot != null) { putCard(+t.dataset.txslot); return true; }
       if (t.dataset.txgo) { go(); return true; }
       if (t.dataset.txlesson) { lesson(); return true; }
+      if (t.dataset.txy5 != null) { answer(t.dataset.txy5 === '1'); return true; }
+      if (t.dataset.txmass) { openMass(t.dataset.txmass); return true; }
+      if (t.dataset.txtok && mc && mc.phase === 'plan') { mc.sel = mc.sel === t.dataset.txtok ? null : t.dataset.txtok; A.beep('pick'); massKeep(drawMass); return true; }
+      if (t.dataset.txpt && mc && mc.phase === 'plan' && mc.sel) {
+        if (massLeft(mc.sel) > 0) { mc.as[t.dataset.txpt].push(mc.sel); A.beep('blip'); }
+        if (massLeft(mc.sel) <= 0) mc.sel = null;
+        massKeep(drawMass); return true;
+      }
+      if (t.dataset.txun && mc && mc.phase === 'plan') { var u = t.dataset.txun.split('|'); mc.as[u[0]].splice(+u[1], 1); massKeep(drawMass); return true; }
+      if (t.dataset.txmgo) { massGo(false); return true; }
+      if (t.dataset.txmlesson) { massLesson(); return true; }
       var a = t.dataset.act;
-      if (a === 'txward') { drawWard(); return true; }
+      if (a === 'txward') { mc = null; drawWard(); return true; }
       if (a === 'txround') { pickRound(S().round.slice()); A.beep('pick'); drawWard(); return true; }
       return false;
     }
     function up(v) {
       if (v === 'txcase') { if (cur && cur.phase === 'run') return true; drawWard(); return true; }
+      if (v === 'txmass') { mc = null; drawWard(); return true; }
       if (v === 'tox') { A.drawMap(); return true; }
       return false;
     }
     if (!document.getElementById('hm-tx-css')) { var s = document.createElement('style'); s.id = 'hm-tx-css'; s.textContent = CSS; document.head.appendChild(s); }
-    return { W: W, stars: stars, room: room, enter: drawWard, click: click, up: up };
+    return { W: W, stars: stars, room: room, enter: drawWard, click: click, up: up, gate: gate, y5: function () { return S().y5; } };
   };
 })();
