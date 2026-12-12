@@ -156,7 +156,7 @@
       var tray = cur.order.filter(function (k) { return cur.place[k] == null; });
       var hint = !plan ? '' : tray.length ? (cur.sel ? 'هلأ كبسة على «＋» جنب الساعة اللي بتقترحها، أو جنب «🚫».' : 'كبسة على بطاقة، وبعدين على «＋» جنب الساعة اللي بتقترحها. والبطاقة اللي حطّيتها بترجعها بكبسة.') : 'خلصت البطاقات. راجع الخطة وقدّم الوقت.';
       var slots = c.slots.map(function (_, i) { return rowHtml(i); }).join('');
-      A.paint(A.topBar(c.av + ' ' + A.bi(c.who), '☠️ ' + W.full + ' · وصل عالـ ' + A.esc(c.slots[c.arr]), 'txward') +
+      A.paint(A.topBar(c.av + ' ' + A.bi(c.who), '☠️ ' + W.full + ' · وصل: ' + A.esc(c.slots[c.arr]) + (c.arr ? ' من البلع' : ''), 'txward') +
         '<section class="hm-card"><div class="hm-pt"><span class="av" aria-hidden="true">' + c.av + '</span><div><b>' + A.bi(c.who) + '</b><p>' + A.bi(c.story) + '</p></div></div></section>' +
         A.monitorHtml(c.who, c.vit) +
         '<h3 class="hm-q">⏳ شو بتقترح على الفريق، وإيمتى؟</h3>' +
