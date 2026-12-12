@@ -795,7 +795,7 @@
       <section class="pdq-sec"><h3>🚩 الأسئلة المبلّغ عنها (${fl.length})</h3>
         ${fl.length ? `<div class="pdq-review">${fl.map((q) => `<div class="pdq-rv"><div class="q">${esc(q.q)}</div><div class="c">✓ ${esc(q.o[q.a])}</div></div>`).join('')}</div>
         <div class="pdq-actions"><button type="button" class="pdq-btn pri" data-act="mailFlags">📩 أرسلها بالإيميل</button><button type="button" class="pdq-btn" data-act="copyFlags">📋 نسخ</button><button type="button" class="pdq-btn" data-act="clearFlags">مسح القائمة</button></div>
-        <p class="pdq-note">بتوصل لفريق الموقع على PharmaDuck7@hotmail.com، وبنراجع السؤال ونصلحه.</p>` : '<p class="pdq-note">لم تبلّغ عن أي سؤال.</p>'}
+        <p class="pdq-note">بتوصل لفريق الموقع على team@pharmaduck.com، وبنراجع السؤال ونصلحه.</p>` : '<p class="pdq-note">لم تبلّغ عن أي سؤال.</p>'}
       </section>
       <section class="pdq-sec"><div class="pdq-actions"><button type="button" class="pdq-btn" data-act="reset">↺ إعادة ضبط تقدم اللعبة</button></div></section>
     </div>`);
@@ -878,7 +878,7 @@
         const all = list.map(line).join('\n\n');
         navigator.clipboard && navigator.clipboard.writeText(all).catch(() => {});
       }
-      location.href = 'mailto:PharmaDuck7@hotmail.com?subject=' + encodeURIComponent(`بلاغ أسئلة تحدي الأساليب والبحث العلمي (${list.length})`) + '&body=' + encodeURIComponent(body);
+      location.href = 'mailto:team@pharmaduck.com?subject=' + encodeURIComponent(`بلاغ أسئلة تحدي الأساليب والبحث العلمي (${list.length})`) + '&body=' + encodeURIComponent(body);
       return;
     }
     if (act === 'copyFlags') {
