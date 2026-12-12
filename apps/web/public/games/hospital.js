@@ -18,6 +18,9 @@
      for whom, how long, medicines, other diseases, allergy, pregnancy (2 s each); q.must unasked = half points. Some patients
      come for someone else. «📞 اتصل بالطبيب»: say what's wrong, then what to give instead (the clock stops on the phone).
      The shift ends with a report: each patient, what was asked and done, and what was missed.
+   2026-12-12 (owner: «بدي قسم جديد بيختلف عن تحدي السموم بس نفس المعلومات»): «☠️ قسم السموم» next to the kidney ward:
+     a timeline plan per patient («الساعة بتمشي»). Its engine is /games/hospital-tox.js (window.PD_HOSP_TOXW, made here as TX
+     with the tools it needs) and its patients /games/hospital-tox-data.js; save st.tx; its stars count like a ward's.
    Save: localStorage pd_hosp (one object; see blank()). Summary for /games: pd_hosp.rep and stars.
    API: window.pdMini.hospital = { open({ onClose }), close() }. The phone's back button goes one level up (hash #hosp). */
 (function () {
@@ -59,7 +62,7 @@
 
   /* ---------------- save ---------------- */
   function blank() {
-    return { v: 1, best: {}, rnd: {}, fu: {}, round: {}, seen: {}, dx: {}, re: {}, dxTx: {}, n: 0, rep: 0, erBest: 0, stars: 0, streak: 0, lastFull: '', snd: 1, mon: 0, day: null, hx: null };
+    return { v: 1, best: {}, rnd: {}, fu: {}, round: {}, seen: {}, dx: {}, re: {}, dxTx: {}, tx: {}, n: 0, rep: 0, erBest: 0, stars: 0, streak: 0, lastFull: '', snd: 1, mon: 0, day: null, hx: null };
   }
   var st = null;
   function load() { st = Object.assign(blank(), S.get(KEY, {}) || {}); ['best', 'rnd', 'fu', 'round', 'seen', 'dx', 're', 'dxTx'].forEach(function (k) { if (!st[k] || typeof st[k] !== 'object') st[k] = {}; }); }
@@ -78,8 +81,8 @@
     return f >= 1 ? 3 : f >= 2 / 3 ? 2 : f >= 1 / 3 ? 1 : 0;
   }
   function erStars() { var b = st.erBest || 0; return b >= ER_STARS[2] ? 3 : b >= ER_STARS[1] ? 2 : b >= ER_STARS[0] ? 1 : 0; }
-  function totalStars() { return WARDS.reduce(function (a, w) { return a + wardStars(w.id); }, 0) + erStars() + dxStars(); }
-  var MAX_STARS = (WARDS.length + 2) * 3;   // the nine wards, the ER and the diagnosis ward
+  function totalStars() { return WARDS.reduce(function (a, w) { return a + wardStars(w.id); }, 0) + erStars() + dxStars() + (TX ? TX.stars() : 0); }
+  var MAX_STARS = (WARDS.length + 2 + (window.PD_HOSP_TOXW ? 1 : 0)) * 3;   // the nine wards, the ER, the diagnosis ward and قسم السموم
   // on the test site the owner can open every ward to try them (st.testOpen, the «🧪» switch on the map)
   function isOpenWard(ch) { return ch === 'er' || (opts && opts.test && st.testOpen) || (BY[ch] && totalStars() >= BY[ch].stars); }
   function starRow(n) { var s = ''; for (var i = 0; i < 3; i++) s += '<i class="' + (i < n ? 'on' : '') + '">★</i>'; return '<span class="hm-stars" aria-label="' + n + ' من 3 نجوم">' + s + '</span>'; }
@@ -546,7 +549,7 @@
 
   /* ---------------- map ---------------- */
   // from the top (owner, 2026-12-08): the entrance and the ER first, then the wards in the order they open, the kidney ward last
-  var FLOORS = [['rti', 'cns'], ['uti', 'asthma'], ['htn', 'chd'], ['pud', 'gerd'], ['arf']];
+  var FLOORS = [['rti', 'cns'], ['uti', 'asthma'], ['htn', 'chd'], ['pud', 'gerd'], window.PD_HOSP_TOXW ? ['arf', 'tox'] : ['arf']];   // قسم السموم (2026-12-12) next to the kidney ward
   /* Rounds (2026-12-08, owner: «خليهم يتنوعوا»): each ward has a bigger pool than its beds. A round puts 4 patients in the
      beds (3 in a small ward), first the ones never seen, then the ones never treated right, then the least seen. */
   function pool(ch) { return PTS.filter(function (p) { return p.ch === ch; }); }
@@ -583,6 +586,7 @@
     return { w: w, f: f };
   }
   function roomHtml(ch) {
+    if (ch === 'tox') return TX ? TX.room(isOpenWard('tox')) : '';
     var w = BY[ch], open = isOpenWard(ch), day = ensureDay(), q = waiting(ch);
     var b = '';
     if (!open) b += '<span class="hm-b">🔒 بدّه ' + w.stars + ' ⭐</span>';
@@ -654,7 +658,7 @@
       return;
     }
     beep('pick');
-    var enter = function () { lastRoom = ch; if (ch === 'er') erStart(); else if (ch === 'dx') dxEnter(); else drawWard(ch); };
+    var enter = function () { lastRoom = ch; if (ch === 'er') erStart(); else if (ch === 'dx') dxEnter(); else if (ch === 'tox' && TX) TX.enter(); else drawWard(ch); };
     if (reduced()) return enter();
     placeDuck(ch, false);
     var t = setTimeout(enter, 780);
@@ -845,8 +849,7 @@
     var before = totalStars();
     save();
     cur.res = { kind: kind, gain: gain, info: info || {}, after: after, starUp: false, again: again, retry: retry };
-    var unlocked = WARDS.filter(function (w) { return w.stars > before && w.stars <= totalStars(); });
-    if (unlocked.length) toastQ.push('🔓 انفتح ' + unlocked.map(function (w) { return w.full; }).join(' و'));
+    unlockToast(before);
     // time passes
     var lap = document.createElement('div');
     lap.className = 'hm-lapse'; lap.setAttribute('role', 'status');
@@ -863,6 +866,12 @@
       });
     }, reduced() ? 200 : 1500);
     timers.push(t);
+  }
+  // a ward, قسم التشخيص or قسم السموم that the new stars just opened
+  function unlockToast(before) {
+    var now = totalStars(), all = WARDS.concat([DXW], TX ? [TX.W] : []);
+    var unlocked = all.filter(function (w) { return w.stars > before && w.stars <= now; });
+    if (unlocked.length) toastQ.push('🔓 انفتح ' + unlocked.map(function (w) { return w.full; }).join(' و'));
   }
   /* the right answer, said once: «A + B», «A + B + C أو D», «A أو B» */
   function answerOf(s) {
@@ -1267,6 +1276,14 @@
   var DXQ = window.PD_HOSP_DX || [], DXTX = window.PD_HOSP_DX_TX || {};
   var DXW = { id: 'dx', ar: 'التشخيص', full: 'اجتماع الفريق الطبي', ic: '🔎', c: '#e879f9', stars: 18 };
   BY.dx = DXW;
+  /* «☠️ قسم السموم» (2026-12-12): its own engine in hospital-tox.js, given the tools it needs from here */
+  var TX = window.PD_HOSP_TOXW ? window.PD_HOSP_TOXW({
+    st: function () { return st; }, save: save, paint: paint, topBar: topBar, esc: esc, bi: bi, slHtml: slHtml, beep: beep, starRow: starRow,
+    mission: mission, monitorHtml: monitorHtml, startEcg: startEcg, paintVitals: paintVitals, tween: tween, outcome: outcome, reduced: reduced,
+    addTimer: function (t) { timers.push(t); }, clearTimers: clearTimers, root: function () { return root; }, opts: function () { return opts; },
+    setView: function (v) { view = v; }, drawMap: drawMap, totalStars: totalStars, unlockToast: unlockToast, closeSheet: closeSheet, loadJs: loadJs
+  }) : null;
+  if (TX) BY.tox = TX.W;
   var DX_STARS = [3, 7, 12];
   var ROLES = { hx: ['🗣️', 'القصة والفحص'], lab: ['🔬', 'المختبر'], img: ['🩻', 'الأشعة والتخطيط'] }, RK = ['hx', 'lab', 'img'];
   var DX_BASE = 30, DX_TEST = 2, DX_WRONG = 10, DX_WARD = 5, POLL = 2500;
@@ -1533,6 +1550,7 @@
   function onClick(e) {
     var t = e.target.closest('button');
     if (!t || !root || !root.contains(t) || t.disabled) return;
+    if (TX && TX.click(t)) return;
     if (t.classList.contains('hm-drug')) { if (Date.now() - suppress < 450) return; return toggleDrug(t.dataset.drug); }
     if (t.dataset.room) return goRoom(t.dataset.room);
     if (t.dataset.bed) return openBed(t.dataset.bed);
@@ -1588,6 +1606,7 @@
   function up() {
     if (!view) return false;
     if (closeSheet()) return true;
+    if (TX && (view.v === 'tox' || view.v === 'txcase')) return TX.up(view.v);
     if (view.v === 'pt' && view.dx) { if (cur && cur.step === 'lapse') return true; cur = null; clearTimers(); if (dx) dxDraw(); else dxHome(); return true; }
     if (view.v === 'pt') { if (cur && cur.step === 'lapse') return true; cur = null; clearTimers(); drawWard(view.ch); return true; }
     if (view.v === 'ward' || view.v === 'er' || view.v === 'dx') { stopEr(); stopPoll(); er = null; drawMap(); return true; }
@@ -1619,7 +1638,8 @@
     if (location.hash !== '#hosp') history.pushState(null, '', '#hosp');
     var want = '';
     try { want = new URLSearchParams(location.search).get('ward') || ''; } catch (e) { /* old browsers: the map */ }
-    if (want && BY[want] && want !== 'dx' && isOpenWard(want)) { lastRoom = want; drawWard(want); }
+    if (want === 'tox' && TX && isOpenWard('tox')) { lastRoom = want; TX.enter(); }
+    else if (want && BY[want] && want !== 'dx' && want !== 'tox' && isOpenWard(want)) { lastRoom = want; drawWard(want); }
     else { drawMap(); if (want && BY[want] && want !== 'dx') { toastQ.push('🔒 ' + BY[want].full + ' بيفتح لما يصير معك ' + BY[want].stars + ' ⭐ (معك ' + totalStars() + ')'); flushToasts(); } }
     root.focus({ preventScroll: true });
   }

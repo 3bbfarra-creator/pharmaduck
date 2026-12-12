@@ -928,7 +928,7 @@ const MINI_DATA = {
   dod: ['dod-data', 'dod-data-1b', 'dod-data-2'],
   ddi: ['ddi-data', 'ddi-data-2', 'ddi-cyp-data'],   // ddi-cyp-data (2026-11-28): «دليل CYP», only this game needs it
   /* «مستشفى البطة» (2026-12-08): the nine wards of العلاجيات الدوائية + «الطوارئ مزحومة» (moved here from the challenge) */
-  hospital: ['hospital-data', 'hospital-data-2', 'hospital-er-data', 'hospital-dx-data'],   // -2: more patients so rounds vary; -dx: قسم التشخيص
+  hospital: ['hospital-data', 'hospital-data-2', 'hospital-er-data', 'hospital-dx-data', 'hospital-tox-data', 'hospital-tox'],   // -2: more patients so rounds vary; -dx: قسم التشخيص; -tox (2026-12-12): «☠️ قسم السموم» and its engine
   rush: ['ddi-data', 'ddi-data-2', 'rush-data', 'rush-style', 'rush-shop', 'rush-sci-data', 'rush-pro-data', 'rush-pro-data-2', 'rush-guide-data', 'rush-dose-data', 'rush-pro', 'rush-intro', 'rush-extra-style', 'rush-extra'],   // the pharmacy uses the interaction pairs too; rush-guide-data (2026-11-28) = the drug guide's brands for «الصيدلي الجامد»
 };
 const miniFiles = {};   // a data file shared by two games loads once
@@ -939,7 +939,7 @@ const MINI_TIMEOUT = 20000;
 const loadMini = (id) => {
   if (window.pdMini && window.pdMini[id]) return Promise.resolve(window.pdMini[id]);
   if (!miniLoading[id]) {
-    const v = '20261211a';   // bumped 2026-12-11 (a: «مستشفى البطة» roles: the pharmacist suggests to the team, صيدلية الطوارئ, اجتماع الفريق الطبي, real ward names); 2026-12-08 (h: «مستشفى البطة», i: its diagnosis ward, j: lessons, second chances, more patients, k: «📘 يعني شو؟», l: ER questions, doctor calls, shift report) so every player gets fresh game files
+    const v = '20261212a';   // bumped 2026-12-12 (a: «☠️ قسم السموم» بمستشفى البطة); 2026-12-11 (a: «مستشفى البطة» roles: the pharmacist suggests to the team, صيدلية الطوارئ, اجتماع الفريق الطبي, real ward names); 2026-12-08 (h: «مستشفى البطة», i: its diagnosis ward, j: lessons, second chances, more patients, k: «📘 يعني شو؟», l: ER questions, doctor calls, shift report) so every player gets fresh game files
     const files = (MINI_DATA[id] || [`${id}-data`]).concat(id);   // the game's own file loads last
     const state = files.map((f) => ({ f, ok: false }));
     // every file downloads at the same time (not one after another); async=false still runs them in this order
@@ -976,7 +976,7 @@ const MiniGamePage = ({ id }) => {
       // test: on the test site the game shows a «🧪 افتح كل الأقسام» switch so the owner can try every ward without the stars
       // go/nbv/rxv (2026-12-08): «مستشفى البطة» shows the challenge's lesson (its notes and data files, same versions) and can open the challenge
       g.open({ onClose: () => navigate('/games'), net: id === 'hospital' && accountsAvailable ? { ...gameNet, signIn: () => navigate('/account') } : null, test: !!import.meta.env.VITE_TEST_SITE,
-        go: (to) => navigate(to), nbv: NB_V, rxv: RX_V });
+        go: (to) => navigate(to), nbv: NB_V, rxv: RX_V, toxv: TOX_V });
       window.pdPause = true; document.body.classList.add('pdm-lock');
     }).catch((e) => { if (alive) setFailed((e && e.message) || 'خطأ'); });
     return () => {
