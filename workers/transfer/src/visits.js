@@ -24,17 +24,20 @@ export async function visitHit(body, env, now) {
   return [200, { ok: true }];
 }
 
-// for /admin/stats: today, the last 7 days (today included), and the last 14 days for the chart
+// for /admin/stats: today, the last 7 days (today included), the last 14 days for the chart, and every visit since
+// counting began (visit_day keeps every day, so the total is their sum and grows with each new hit; owner, 2026-12-12)
 export async function visitStats(env, now) {
   await ensure(env);
   const today = dayOf(now), from7 = dayOf(now - 6 * 864e5), from14 = dayOf(now - 13 * 864e5);
   const t = await env.DB.prepare('SELECT visits, uniq FROM visit_day WHERE day = ?').bind(today).first();
   const w = await env.DB.prepare('SELECT SUM(visits) AS v FROM visit_day WHERE day >= ?').bind(from7).first();
   const u = await env.DB.prepare('SELECT COUNT(DISTINCT dev) AS n FROM visit_dev WHERE day >= ?').bind(from7).first();
+  const all = await env.DB.prepare('SELECT SUM(visits) AS v, MIN(day) AS since FROM visit_day').first();
   const days = await env.DB.prepare('SELECT day, visits, uniq FROM visit_day WHERE day >= ? ORDER BY day').bind(from14).all();
   return {
     visitsToday: (t && t.visits) || 0, visitorsToday: (t && t.uniq) || 0,
     visitsWeek: (w && w.v) || 0, visitorsWeek: (u && u.n) || 0,
+    visitsTotal: (all && all.v) || 0, visitsSince: (all && all.since) || '',
     days: (days.results || []).map((d) => ({ day: d.day, v: d.visits, u: d.uniq })),
   };
 }
