@@ -2,8 +2,8 @@
    نفس محرّك ألعاب العلاجيات (pharmacotherapy-lab.js)، ببيانات tox-games.js (window.PD_TOXG_*) ولعبة جديدة:
      centre «مركز السموم»   حالة بالطوارئ ووقت (45 ثانية): اقرأ التوكسيدروم ← اطلب الفحص ← اختار الترياق.
                             الحالة بتنحسب صح بس إذا التلات خطوات صح، ولما يخلص الوقت بتنحسب غلط.
-   والباقي من المحرّك: ban (ممنوع!)، chain (رتّب الآلية والخطوات)، essay (مُركّب المقالي)، clinic (شو التشخيص؟)،
-   lab (اقرأ التحليل)، twin (توأم)، arrow (↑ = ↓)، why (ليش؟).
+   والباقي من المحرّك: ban (ممنوع!)، essay (مُركّب المقالي)، clinic (شو التشخيص؟)، lab (اقرأ التحليل)، why (ليش؟).
+   انشالت تلات ألعاب بطلب صاحب الموقع (2026-12-12): chain وtwin وarrow، لأن محتواها موجود بالشرح وبنك الأسئلة.
    tox.js بيناديه: LAB.mount(el, { esc, lt, sound })، وLAB.back() مع Escape.
    التقدّم: pdtoxl_best (أفضل نتيجة لكل لعبة)، pdtoxl_wrong (الجولات الغلط).
    جاي: «مركز السموم» بتنتقل لـ «مستشفى البطة» كقسم جديد (طلب صاحب الموقع 2026-12-11). */
@@ -12,21 +12,18 @@
   const D = {
     centre: window.PD_TOXG_CENTRE || [],
     shift: window.PD_TOXG_SHIFT || [], ban: window.PD_TOXG_BAN || [],
-    chain: window.PD_TOXG_CHAIN || [], essay: window.PD_TOXG_ESSAY || [], clinic: window.PD_TOXG_CLINIC || [], lab: window.PD_TOXG_LAB || [],
-    twin: window.PD_TOXG_TWIN || [], arrow: window.PD_TOXG_ARROW || [], why: window.PD_TOXG_WHY || []
+    essay: window.PD_TOXG_ESSAY || [], clinic: window.PD_TOXG_CLINIC || [], lab: window.PD_TOXG_LAB || [],
+    why: window.PD_TOXG_WHY || []
   };
   const GAMES = [
     ['centre', '🚨', 'مركز السموم', 'حالة بالطوارئ ووقت: اقرأ التوكسيدروم ← اطلب الفحص ← اختار الترياق', '#ef4444'],
     ['ban', '⛔', 'ممنوع!', 'مريض وإجراء: مسموح ولا ممنوع؟ الفحم، الغسيل، الخالبات، الترياقات', '#e0a52b'],
-    ['chain', '📈', 'رتّب الآلية والخطوات', 'مسار الـ NAPQI، ترياق الـ cyanide، الـ ABCDE، مراحل السرطنة… رتّب وطلّع الكرت الدخيل', '#4f8df7'],
     ['essay', '📝', 'مُركّب المقالي', 'ابني جواب السؤال المقالي بالترتيب الصح (سؤالي المقالي اللي إجوا بالامتحانات)', '#9b6bf2'],
     ['clinic', '🦆', 'شو التشخيص؟', 'السمّ بينكشف قرينة قرينة — خمّن بأقل قرائن', '#0ea5a5'],
     ['lab', '🔬', 'اقرأ التحليل', 'غازات الدم، الفجوة الأنيونية، مستوى الساليسيلات، الرصاص', '#d9638f'],
-    ['twin', '⚖️', 'توأم', 'شغلتين بيتشابهوا — وزّع الصفات صح', '#7c8cf5'],
-    ['arrow', '⬆', '↑ = ↓', 'كل شي: بيرتفع، بيضل، ولا بينزل؟', '#f08a3c'],
     ['why', '💡', 'ليش بيصير هيك؟', 'أربع إجابات معقولة، وحدة بس صح', '#38bdf8']
   ];
-  const ROUND = { centre: 5, ban: 10, chain: 5, essay: 2, clinic: 6, lab: 6, twin: 3, arrow: 5, why: 8 };
+  const ROUND = { centre: 5, ban: 10, essay: 2, clinic: 6, lab: 6, why: 8 };
   // عدّ عربي: 1 مفرد، 2 مثنّى، 3–10 جمع، 11 وأكتر مفرد
   const arN = (n, one, two, few) => (n === 1 ? one : n === 2 ? two : n >= 3 && n <= 10 ? `${n} ${few}` : `${n} ${one}`);
   const CENTRE_SECS = 45;   // seconds per case in «مركز السموم»
@@ -131,20 +128,13 @@ html.pd-light .pdpl-lab{background:#fff}
 .pdpl-lab .vl{font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate;color:var(--pd-muted)}
 .pdpl-lab .ar{width:22px;text-align:center;font-weight:900}
 .pdpl-lab .ar.up{color:var(--bad)}.pdpl-lab .ar.dn{color:#4f8df7}.pdpl-lab .ar.eq{color:var(--pd-faint)}
-/* توأم الأمراض */
+/* بطاقات «ممنوع!» */
 .pdpl-sides{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
 .pdpl-side{min-height:52px;padding:11px;border:1.5px solid;border-radius:14px;color:inherit;font:inherit;font-weight:700;font-size:14.5px;line-height:1.4;cursor:pointer}
 .pdpl-side.a{border-color:#4f8df7;background:rgba(79,141,247,.1)}
 .pdpl-side.b{border-color:#e0a52b;background:rgba(224,165,43,.1)}
 .pdpl-item{padding:14px;border:1px solid var(--pd-line-2);border-radius:16px;background:var(--pd-glass);text-align:center;line-height:1.7;font-size:15px;margin-bottom:10px}
 html.pd-light .pdpl-item{background:#fff}
-/* فوق ولا تحت */
-.pdpl-arr{display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid var(--pd-line);border-radius:14px;margin-bottom:8px;font-size:14.5px}
-.pdpl-arr .nm{flex:1;font-weight:600}
-.pdpl-arr button{width:44px;height:44px;border:1px solid var(--pd-line-2);border-radius:12px;background:transparent;color:inherit;font-size:17px;font-weight:900;cursor:pointer}
-.pdpl-arr button.sel{border-color:var(--pd-accent);background:var(--okb)}
-.pdpl-arr button.ok{border-color:var(--ok);background:var(--okb)}
-.pdpl-arr button.no{border-color:var(--bad);background:var(--badb)}
 .pdpl-seq{display:flex;flex-direction:column;gap:4px;padding:10px 12px;border:1px solid var(--pd-line);border-radius:14px;background:var(--pd-glass);margin-bottom:8px}
 html.pd-light .pdpl-seq{background:#fff}
 .pdpl-seq .l{font-size:12.5px;color:var(--pd-faint)}
@@ -224,7 +214,7 @@ html.pd-light .pdpl-end{background:#fff}
           <button type="button" data-game="${g}" style="--c:${c}">
             <span class="ic" aria-hidden="true">${ic}</span>
             <span><b>${esc(t)}</b><small>${esc(d)}</small></span>
-            <span class="sc">${b[g] != null ? `🏅 ${b[g]}%` : `${g === 'twin' ? arN(D[g].length, 'مقارنة', 'مقارنتين', 'مقارنات') : g === 'clinic' || g === 'shift' || g === 'centre' ? arN(D[g].length, 'حالة', 'حالتين', 'حالات') : g === 'ban' ? arN(D[g].length, 'بطاقة', 'بطاقتين', 'بطاقات') : g === 'essay' ? arN(D[g].length, 'سؤال', 'سؤالين', 'أسئلة') : arN(D[g].length, 'جولة', 'جولتين', 'جولات')}`}</span>
+            <span class="sc">${b[g] != null ? `🏅 ${b[g]}%` : `${g === 'clinic' || g === 'shift' || g === 'centre' ? arN(D[g].length, 'حالة', 'حالتين', 'حالات') : g === 'ban' ? arN(D[g].length, 'بطاقة', 'بطاقتين', 'بطاقات') : g === 'essay' ? arN(D[g].length, 'سؤال', 'سؤالين', 'أسئلة') : arN(D[g].length, 'جولة', 'جولتين', 'جولات')}`}</span>
           </button>`).join('')}
       </div></div>`;
     keepFocus();
@@ -246,7 +236,7 @@ html.pd-light .pdpl-end{background:#fff}
   function draw() {
     if (!run) return drawHub();
     if (run.i >= run.qs.length) return drawEnd();
-    ({ centre: drawCentre, shift: drawShift, ban: drawBan, chain: drawChain, essay: drawChain, clinic: drawClinic, lab: drawLab, twin: drawTwin, arrow: drawArrow, why: drawWhy })[run.g]();
+    ({ centre: drawCentre, shift: drawShift, ban: drawBan, essay: drawChain, clinic: drawClinic, lab: drawLab, why: drawWhy })[run.g]();
   }
   function drawEnd() {
     const pct = Math.round((run.ok / run.qs.length) * 100), g = run.g;
@@ -292,7 +282,7 @@ html.pd-light .pdpl-end{background:#fff}
   }
   const head = (q, label, h) => `<div class="pdpl-q"><p>${q.ch ? chIcon(q.ch) + ' ' + esc(chName(q.ch)) : ''}${label ? ' · ' + label : ''}</p><h2>${h}</h2></div>`;
 
-  /* ---------------- 1. سلسلة الدومينو ---------------- */
+  /* ---------------- 1. مُركّب المقالي (نفس واجهة الترتيب) ---------------- */
   function drawChain() {
     const q = run.qs[run.i];
     if (!run.state || run.state.id !== q.id) {
@@ -379,51 +369,6 @@ html.pd-light .pdpl-end{background:#fff}
       <div id="pdplFb"></div>`);
     if (run.answered) {
       $('#pdplFb').innerHTML = fb(st.pick === q.c, '', q.why, q.sl);
-    }
-  }
-
-  /* ---------------- 4. توأم الأمراض ---------------- */
-  function drawTwin() {
-    const q = run.qs[run.i];
-    if (!run.state || run.state.id !== q.id) { run.state = { id: q.id, j: 0, ok: 0, items: shuffle(q.items), last: null }; run.answered = false; }
-    const st = run.state, pass = Math.ceil(st.items.length * 0.75);
-    if (st.j >= st.items.length) {
-      if (!run.answered) mark(st.ok >= pass, q.id);
-      view(`${backBar()}${prog()}${head(q, '', `${md(q.a)} ⚖️ ${md(q.b)}`)}
-        <div class="pdpl-fb ${st.ok >= pass ? 'ok' : 'no'}"><h3>${st.ok} من ${st.items.length} صح</h3>
-          <p>راجع اللي غلط: كل ملمح تحت مكتوب جنبه المرض الصح.</p>${slLine(q.sl)}${nextBtn()}</div>
-        <div style="margin-top:12px">${q.items.map(([t, side]) => `<div class="pdpl-item" style="text-align:start"><b style="color:${side ? '#d4941c' : '#4f8df7'}">${md(side ? q.b : q.a)}</b> — ${md(t)}</div>`).join('')}</div>`);
-      return;
-    }
-    const [text] = st.items[st.j];
-    view(`${backBar()}${prog()}${head(q, `ملمح ${st.j + 1} من ${st.items.length} · ✓ ${st.ok}`, 'هاد الملمح لمين؟')}
-      <div class="pdpl-item">${md(text)}</div>
-      ${st.last ? `<div class="pdpl-fb ${st.last.ok ? 'ok' : 'no'}" style="margin:0 0 12px"><h3>${st.last.ok ? 'صح 👏' : 'مش هيك'}</h3><p>${md(st.last.txt)} — <b>${md(st.last.side ? q.b : q.a)}</b></p></div>` : ''}
-      <div class="pdpl-sides">
-        <button type="button" class="pdpl-side a" data-side="0">${md(q.a)}</button>
-        <button type="button" class="pdpl-side b" data-side="1">${md(q.b)}</button>
-      </div>`);
-  }
-
-  /* ---------------- 5. فوق ولا تحت؟ ---------------- */
-  function drawArrow() {
-    const q = run.qs[run.i];
-    if (!run.state || run.state.id !== q.id) { run.state = { id: q.id, pick: {} }; run.answered = false; }
-    const st = run.state, all = q.items.every((_, i) => st.pick[i] != null);
-    view(`${backBar()}${prog()}${head(q, '↑ = ↓', md(q.t))}
-      <div>${q.items.map(([nm, want], i) => {
-        const p = st.pick[i];
-        const cell = (v, lbl, sr) => {
-          const cls = run.answered ? (v === want ? 'ok' : p === v ? 'no' : '') : (p === v ? 'sel' : '');
-          return `<button type="button" class="${cls}" data-arr="${i}:${v}" ${run.answered ? 'disabled' : ''} aria-pressed="${p === v}" aria-label="${esc(plain(nm))}: ${sr}">${lbl}</button>`;
-        };
-        return `<div class="pdpl-arr"><span class="nm">${md(nm)}</span>${cell(1, '↑', 'مرتفع')}${cell(0, '=', 'طبيعي')}${cell(-1, '↓', 'منخفض')}</div>`;
-      }).join('')}</div>
-      ${!run.answered ? `<div class="pdpl-row"><button type="button" class="pdpl-btn main" data-pl="arrdone" ${all ? '' : 'disabled'}>${all ? 'تأكّد' : 'جاوب على الكل'}</button></div>` : ''}
-      <div id="pdplFb"></div>`);
-    if (run.answered) {
-      const good = q.items.filter(([, w], i) => st.pick[i] === w).length;
-      $('#pdplFb').innerHTML = fb(good === q.items.length, `${good} من ${q.items.length}`, q.why, q.sl);
     }
   }
 
@@ -575,13 +520,6 @@ html.pd-light .pdpl-end{background:#fff}
     if (t.dataset.ct != null) return centrePick(+t.dataset.ct);
     if (t.dataset.sh != null) return shiftPick(+t.dataset.sh);
     if (t.dataset.bn != null) return banPick(+t.dataset.bn);
-    if (act === 'arrdone') {
-      const q = run.qs[run.i], st = run.state;
-      mark(q.items.every(([, w], i) => st.pick[i] === w), q.id);
-      drawArrow();
-      const f = $('#pdplFb'); f && f.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-      return;
-    }
     if (t.dataset.card != null) return chainTap(+t.dataset.card);
     if (t.dataset.bin) return chainBin();
     if (t.dataset.unplace != null) {
@@ -598,25 +536,6 @@ html.pd-light .pdpl-end{background:#fff}
       mark(st.pick === q.c, q.id);
       ({ clinic: drawClinic, lab: drawLab })[run.g] ? ({ clinic: drawClinic, lab: drawLab })[run.g]() : drawWhy();
       const f = $('#pdplFb'); f && f.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-      return;
-    }
-    if (t.dataset.side != null) {
-      const st = run.state;
-      const [text, side] = st.items[st.j], ok = +t.dataset.side === side;
-      if (ok) st.ok++;
-      beep(ok ? 'ok' : 'bad');
-      st.last = { ok, txt: text, side };
-      st.j++;
-      return drawTwin();
-    }
-    if (t.dataset.arr) {
-      /* بس الصفّ المضغوط بيتحدّث، عشان ما يضيع مكان المستخدم بالصفحة */
-      const q = run.qs[run.i], st = run.state;
-      const [i, v] = t.dataset.arr.split(':');
-      st.pick[+i] = +v;
-      t.parentNode.querySelectorAll('button').forEach((x) => { x.classList.toggle('sel', x === t); x.setAttribute('aria-pressed', String(x === t)); });
-      const done = q.items.every((_, k) => st.pick[k] != null), go = $('[data-pl=arrdone]');
-      if (go) { go.disabled = !done; go.textContent = done ? 'تأكّد' : 'جاوب على الكل'; }
       return;
     }
   }
