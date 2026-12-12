@@ -249,7 +249,7 @@ function Students() {
       {p.rush && p.rush.name && <div className="adm-meta">🏪 «<bdi>{p.rush.name}</bdi>»</div>}
       {p.rush && <div className="adm-meta">{p.rush.name ? '' : '🏪 '}الصيدلية مزحومة: يوم {fmt(p.rush.day)} · {fmt(p.rush.w)} ₪ · أحسن يوم {fmt(p.rush.best)} ₪ · {fmt(p.rush.notes)} بالدفتر{p.rush.at ? ` · لعب ${ago(p.rush.at)}` : ''}</div>}
       {p.hosp && <div className="adm-meta">🏥 مستشفى البطة: ⭐ {fmt(p.hosp.stars)}/33 · سمعة {fmt(p.hosp.rep)} · شاف {fmt(p.hosp.n)} مريض · حلّ {fmt(p.hosp.dx)} حالة غامضة{p.hosp.er ? ` · أحسن طوارئ ${fmt(p.hosp.er)}` : ''}{p.hosp.at ? ` · لعب ${ago(p.hosp.at)}` : ''}</div>}
-      {/* 2026-12-12 (owner: «في تناقض بالوقت»): \`updated\` is not when the site was opened but the last time this device sent
+      {/* 2026-12-12 (owner: «في تناقض بالوقت»): `updated` is not when the site was opened but the last time this device sent
           its progress (a few seconds after the site opens, and when it goes to the background), and the games' «لعب» times
           can be a little newer than it. So this line is the latest of all of them, and says «آخر نشاط». */}
       <div className="adm-meta">آخر نشاط بالموقع {ago(Math.max(p.updated || 0, p.mdAt || 0, p.phAt || 0, (p.rush && p.rush.at) || 0, (p.hosp && p.hosp.at) || 0))}</div>
