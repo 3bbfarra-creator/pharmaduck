@@ -53,9 +53,11 @@
       '.hm-gate{text-align:center;padding:6px 4px 4px}.hm-gate .ic{font-size:44px;line-height:1}.hm-gate h3{margin:8px 0 4px;font-size:18px}.hm-gate p{margin:0 0 14px;font-size:14px;color:var(--muted);line-height:1.7}',
       '.hm-mass{border-color:rgba(248,113,113,.45);background:linear-gradient(135deg,rgba(248,113,113,.12),rgba(255,255,255,.02))}',
       '.hm-evs{display:flex;flex-direction:column;gap:8px}.hm-ev-b{display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 12px;border-radius:14px;border:1px solid var(--line);background:var(--glass);font-size:14px;font-weight:600;text-align:start}.hm-ev-b small{margin-inline-start:auto;font-weight:500;color:var(--muted);white-space:nowrap}',
-      '.hm-stock{position:sticky;top:6px;z-index:3;display:flex;flex-wrap:wrap;gap:8px;padding:10px;border-radius:18px;border:1px solid var(--line);background:rgba(6,17,15,.92);backdrop-filter:blur(4px)}',
+      '.hm-stock{position:sticky;top:6px;z-index:3;display:flex;flex-wrap:wrap;gap:8px;padding:8px;border-radius:18px;border:1px solid var(--line);background:rgba(6,17,15,.92);backdrop-filter:blur(4px)}',
       'html.pd-light .hm-stock{background:rgba(242,249,246,.95)}',
-      '.hm-stock .hm-cbbar{position:static;flex-basis:100%;animation:none}',
+      '.hm-stock .hm-cbbar{position:static;flex-basis:100%;animation:none;padding:6px 10px}',
+      '.hm-stock .toks{flex-basis:100%;display:flex;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:2px}',
+      '.hm-stock .hm-tok{flex:none;min-height:40px;font-size:13px}',
       '.hm-tok{display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:6px 11px;border-radius:12px;border:1px solid var(--line);background:var(--glass);font-size:13.5px;font-weight:600}',
       'html.pd-light .hm-tok{background:#fff}',
       '.hm-tok b{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 6px;border-radius:99px;background:rgba(132,204,22,.2);font-size:12.5px}',
@@ -387,7 +389,7 @@
       A.paint(A.topBar('🚨 ' + A.esc(e.title), 'تسمّم جماعي · ' + e.pts.length + ' مصابين مع بعض', 'txward') +
         '<section class="hm-card"><p class="hm-txh" style="margin:0">' + A.bi(e.intro) + '</p></section>' +
         (res ? sum : '') +
-        '<div class="hm-stock" aria-label="الترياقات اللي معك">' + bar + toks + '</div>' +
+        (plan ? '<div class="hm-stock" aria-label="الترياقات اللي معك">' + bar + '<div class="toks">' + toks + '</div></div>' : '') +
         (plan ? '<p class="hm-txh" role="status">' + (mc.sel ? 'هلأ اختار مين بياخدها.' : 'انت صيدلي الفريق: كبسة على ترياق من فوق، وبعدين «＋ اقترح إله» عند المصاب. الترياقات بتكفي اللي بحاجة بس.') + '</p>' : '') +
         '<div class="hm-mpts">' + pts + '</div>' +
         (plan ? '<div class="hm-row c"><button type="button" class="hm-btn main" data-txmgo="1">▶ قدّم الوقت</button></div>' : ''));
