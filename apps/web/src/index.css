@@ -2041,7 +2041,7 @@ html.pd-light .pd-logo { color: #047857 !important; }
 /* ===== «الغروب» (2026-12-09): the third theme. html.pd-dusk is the dark theme with sunset colours: plum backgrounds,
    peach-orange where the site is mint, rose where it is lime. Colours written straight into rules are turned by
    src/lib/duskTheme.js; these are the variables. ===== */
-html.pd-dusk,html.pd-dusk.dark{--background: 268 38% 7%;--foreground: 265 30% 96%;--card: 268 32% 10%;--card-foreground: 265 30% 96%;--popover: 268 32% 10%;--popover-foreground: 265 30% 96%;--primary: 24 92% 64%;--primary-foreground: 268 38% 7%;--secondary: 268 25% 14%;--secondary-foreground: 265 25% 92%;--muted: 268 20% 16%;--muted-foreground: 265 12% 70%;--accent: 300 30% 20%;--accent-foreground: 24 92% 70%;--border: 268 22% 20%;--input: 268 25% 14%;--ring: 24 92% 64%;--grid-cell-bg: 268 25% 12%;--grid-cell-border: 268 18% 28%;--grid-cell-hover-bg: 24 92% 64%;--pd-bg: #150C22;--pd-bg-2: #1F1331;--pd-accent: #FB9F6B;--pd-accent-2: #F48FB8;color-scheme: dark}
+html.pd-dusk,html.pd-dusk.dark{--background: 268 38% 7%;--foreground: 265 30% 96%;--card: 268 32% 10%;--card-foreground: 265 30% 96%;--popover: 268 32% 10%;--popover-foreground: 265 30% 96%;--primary: 40 66% 48%;--primary-foreground: 268 38% 7%;--secondary: 268 25% 14%;--secondary-foreground: 265 25% 92%;--muted: 268 20% 16%;--muted-foreground: 265 12% 70%;--accent: 300 30% 20%;--accent-foreground: 42 70% 60%;--border: 268 22% 20%;--input: 268 25% 14%;--ring: 40 66% 48%;--grid-cell-bg: 268 25% 12%;--grid-cell-border: 268 18% 28%;--grid-cell-hover-bg: 40 66% 48%;--pd-bg: #150C22;--pd-bg-2: #1F1331;--pd-accent: #D9A73E;--pd-accent-2: #F48FB8;color-scheme: dark}
 
 /* the three-stop switch ☀️ 🌅 🌙 (2026-12-09): knob slides to the picked stop, the track fades into that mood */
 .pd .pd-tg{--s: 30px;position: relative;flex: none;margin-inline-start: auto;height: calc(var(--s) + 6px);padding: 2px;display: inline-flex;align-items: center;border-radius: 999px;isolation: isolate;overflow: hidden;border: 1px solid rgba(255,255,255,.16);box-shadow: inset 0 1px 0 rgba(255,255,255,.2),0 10px 24px -16px rgba(0,0,0,.7);-webkit-tap-highlight-color: transparent}
@@ -2050,7 +2050,7 @@ html.pd-dusk,html.pd-dusk.dark{--background: 268 38% 7%;--foreground: 265 30% 96
 .pd-home-top > .pd-tg{flex: none}
 .pd-tg-bg{position: absolute;inset: 0;z-index: -1;border-radius: inherit;opacity: 0;transition: opacity .55s ease}
 .pd-tg-bg.l{background: linear-gradient(90deg,#FFFFFF,#E7E0FF 70%,#D9CCFF)}
-.pd-tg-bg.s{background: linear-gradient(90deg,#6B4AA6,#B76A9C 48%,#F29A72)}
+.pd-tg-bg.s{background: linear-gradient(90deg,#6B4AA6,#A86A8C 48%,#C9962B)}
 .pd-tg-bg.n{background: linear-gradient(90deg,#2B1F4A,#463574)}
 html[dir="rtl"] .pd-tg-bg{transform: scaleX(-1)}
 .pd-tg[data-m="light"] .pd-tg-bg.l,.pd-tg[data-m="dusk"] .pd-tg-bg.s,.pd-tg[data-m="dark"] .pd-tg-bg.n{opacity: 1}
@@ -2065,7 +2065,7 @@ html[dir="rtl"] .pd-tg-bg{transform: scaleX(-1)}
 .pd-tg[data-m="light"] .pd-tg-stop:not(.on):hover{color: #4C3A8A}
 .pd-tg-knob{position: absolute;top: 2px;inset-inline-start: calc(2px + var(--i,0) * var(--s));width: var(--s);height: var(--s);border-radius: 50%;display: grid;place-items: center;pointer-events: none;transition: inset-inline-start .5s cubic-bezier(.55,0,.2,1.3),background .45s,box-shadow .45s}
 .pd-tg[data-m="light"] .pd-tg-knob{background: radial-gradient(circle at 35% 30%,#FFFFFF,#FFF6E6);box-shadow: 0 2px 8px rgba(124,107,180,.45),0 0 0 3px rgba(255,255,255,.55)}
-.pd-tg[data-m="dusk"] .pd-tg-knob{background: radial-gradient(circle at 40% 30%,#3A2650,#1E1230);box-shadow: 0 2px 10px rgba(30,10,40,.55),0 0 0 2px rgba(255,214,170,.28),0 0 16px rgba(247,160,110,.35)}
+.pd-tg[data-m="dusk"] .pd-tg-knob{background: radial-gradient(circle at 40% 30%,#3A2650,#1E1230);box-shadow: 0 2px 10px rgba(30,10,40,.55),0 0 0 2px rgba(255,214,170,.28),0 0 16px rgba(214,167,62,.4)}
 .pd-tg[data-m="dark"] .pd-tg-knob{background: radial-gradient(circle at 40% 30%,#241A3D,#0E0919);box-shadow: 0 2px 10px rgba(0,0,0,.6),0 0 0 2px rgba(233,227,255,.16),0 0 14px rgba(196,181,253,.3)}
 .pd-tg-kic{display: grid;place-items: center;width: 100%;height: 100%;animation: pdTgKic .6s cubic-bezier(.2,.9,.25,1.25) both}
 .pd-tg-kic svg{width: 86%;height: 86%}
@@ -2081,7 +2081,7 @@ html[dir="rtl"] .pd-tg-bg{transform: scaleX(-1)}
    Kept as one block at the end so it is easy to judge on the test site, and easy to drop. */
 :root { --pd-accent-2: #34D399; --pd-cta: #34D399; --pd-cta-ink: #06110C; }
 html.pd-light, html.pd-light.dark { --pd-accent-2: #059669; --pd-cta: #047857; --pd-cta-ink: #FFFFFF; }
-html.pd-dusk, html.pd-dusk.dark { --pd-accent-2: #FB9F6B; --pd-cta: #FB9F6B; --pd-cta-ink: #1A0F24; }
+html.pd-dusk, html.pd-dusk.dark { --pd-accent-2: #C9962B; --pd-cta: #C9962B; --pd-cta-ink: #1A0F24; }
 
 /* no ambient light, glow blobs or shine */
 .pd-amb, .pd-splash-glow, .pd .gpromo::after { display: none !important; }
@@ -2166,3 +2166,39 @@ a, button, [role="button"], input, select, textarea, .interactive { will-change:
   .pd .mm-tool small, .pd-hub-ttx small, .pd .pdc-lv button small, .pdc-tiles span { font-size: 12.5px; }
   .pd-hub-ttx small { opacity: .8; }
 }
+
+/* ===== لمعة الأزرار بالثيمات الثلاثة (owner, 2026-12-12: «بدي ذهبي أغمق ويكون بيلمع»، «طبق اللمعة على زر بيتغير للذهبي»،
+   then «الاثنين» = the light and dark themes get the same shine in their own green)
+   Every button that takes the accent, the home button and the highlighted word in titles get a metallic gradient with a
+   pale glint across the middle: deep gold in «الغروب», emerald in «فاتح», mint in «داكن». Smaller marks (badges, bars,
+   the logo, links) keep the flat accent. `html:not(.pd-no-shine)` only keeps the specificity of the old html.pd-dusk
+   selectors; no element carries that class. ===== */
+:root { --pd-shine: linear-gradient(115deg, #0E8F66 0%, #34D399 28%, #D1FAE5 50%, #34D399 72%, #0E8F66 100%); --pd-shine-ink: #06110C;
+  --pd-shine-edge: rgba(220,255,240,.45); }
+html.pd-light, html.pd-light.dark { --pd-shine: linear-gradient(115deg, #035A41 0%, #047857 28%, #34B98A 50%, #047857 72%, #035A41 100%);
+  --pd-shine-ink: #FFFFFF; --pd-shine-edge: rgba(200,255,230,.35); }
+html.pd-dusk, html.pd-dusk.dark { --pd-shine: linear-gradient(115deg, #8A5F14 0%, #C9962B 28%, #F4D985 50%, #C9962B 72%, #8A5F14 100%);
+  --pd-shine-ink: #1A0F24; --pd-shine-edge: rgba(255,240,200,.45); }
+html.pd-dusk { --pd-gold-shine: var(--pd-shine); }
+html:not(.pd-no-shine) .pd .pd-hub-go,
+html:not(.pd-no-shine) .pd .ppr-go,
+html:not(.pd-no-shine) .pd .pd-top-cta,
+html:not(.pd-no-shine) .pd .pd-sheet-dl,
+html:not(.pd-no-shine) .pd .pd-off-go,
+html:not(.pd-no-shine) .pd .gp-go,
+html:not(.pd-no-shine) .pd .sm-name button,
+html:not(.pd-no-shine) .pd .pdc-copy,
+html:not(.pd-no-shine) .pdg-btn.pri,
+html:not(.pd-no-shine) .pdq-btn.pri,
+html:not(.pd-no-shine) .pd-bt .cap,
+html:not(.pd-no-shine) .pd .pd-bcap,
+html:not(.pd-no-shine) .pd .pd-bfab,
+html:not(.pd-no-shine) .pd .j-tab[aria-selected="true"],
+html:not(.pd-no-shine) .dg-guides button.on,
+html:not(.pd-no-shine) .pd .dg-guides button.on,
+html:not(.pd-no-shine) .bg-primary {
+  background: var(--pd-shine) !important; color: var(--pd-shine-ink) !important;
+  box-shadow: inset 0 1px 0 var(--pd-shine-edge), 0 6px 16px -10px rgba(0,0,0,.6) !important; }
+html:not(.pd-no-shine) .pd-w.hl, html:not(.pd-no-shine) .pd .hero h1 .w.gold {
+  background: var(--pd-shine) !important; -webkit-background-clip: text !important; background-clip: text !important;
+  color: transparent !important; -webkit-text-fill-color: transparent !important; }
