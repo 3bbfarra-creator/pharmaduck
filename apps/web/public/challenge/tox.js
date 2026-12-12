@@ -44,6 +44,8 @@
     { t: 'التطبيق', en: 'Applied', ic: '🧪' },
     { t: 'الزعيم', en: 'Boss', ic: '👑' }];
   const RANKS = [[0, 'طالب امتياز', '🥚'], [300, 'صيدلي مقيم', '🩺'], [1000, 'صيدلي سريري', '💊'], [2500, 'أخصائي علاجيات', '🧪'], [5000, 'رئيس قسم الصيدلة السريرية', '🎓']];
+  // عدّ عربي: 1 مفرد، 2 مثنّى، 3–10 جمع، 11 وأكتر مفرد
+  const arN = (n, one, two, few) => (n === 1 ? one : n === 2 ? two : n >= 3 && n <= 10 ? `${n} ${few}` : `${n} ${one}`);
   const chInfo = (c, id) => CH[c].find((x) => x[0] === id);
   const pool = (c, ch, l) => BANK.filter((q) => q.c === c && q.ch === ch && (l == null || q.l === l));
 
@@ -464,7 +466,7 @@
         return `<button type="button" class="pdtox-card pdtox-lcard" data-lesson="${c}|${id}">
           <span class="big" aria-hidden="true">${ic}</span><b>${esc(w.room || ar)}</b><span class="en">${esc(ar)} · ${esc(en)}</span>
           <p class="pdtox-secs">${L.sec.map((x) => esc(x.h)).join(' · ')}</p>
-          <span class="meta"><span>${L.sec.length} ${L.sec.length === 2 ? 'قسمين' : 'قسم'} · ${pts} معلومة${sc ? ` · ▶ ${sc}` : ''}</span><span>${st ? `⭐ ${st}/12` : `${pool(c, id).length === 2 ? 'سؤالين' : pool(c, id).length + ' سؤال'}`}</span></span></button>`;
+          <span class="meta"><span>${arN(L.sec.length, 'قسم', 'قسمين', 'أقسام')} · ${arN(pts, 'معلومة', 'معلومتين', 'معلومات')}${sc ? ` · ▶ ${sc}` : ''}</span><span>${st ? `⭐ ${st}/12` : `${arN(pool(c, id).length, 'سؤال', 'سؤالين', 'أسئلة')}`}</span></span></button>`;
       }).join('')}</div>`;
   }
 
