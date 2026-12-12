@@ -859,7 +859,7 @@ const FunPageContent = React.memo(() => {
           <p className="text-muted-foreground mb-6 text-sm md:text-base leading-relaxed">
             <EditableText contentKey="fun_contact_desc" defaultText={t('fun.contactDesc') || 'For support...'} />
           </p>
-          <a href="mailto:PharmaDuck7@hotmail.com" className="inline-flex items-center gap-2 px-6 py-3 bg-primary/10 text-primary hover:bg-primary/20 transition-colors rounded-xl font-bold text-sm md:text-base">PharmaDuck7@hotmail.com</a>
+          <a href="mailto:team@pharmaduck.com" className="inline-flex items-center gap-2 px-6 py-3 bg-primary/10 text-primary hover:bg-primary/20 transition-colors rounded-xl font-bold text-sm md:text-base">team@pharmaduck.com</a>
         </motion.div>
 
       </div>

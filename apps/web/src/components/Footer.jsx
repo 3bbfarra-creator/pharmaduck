@@ -12,7 +12,7 @@ const Footer = () => {
         </p>
         <p>
           {t('pd.footer.contact')}{' '}
-          <a className="mail" href="mailto:PharmaDuck7@hotmail.com" dir="ltr">PharmaDuck7@hotmail.com</a>
+          <a className="mail" href="mailto:team@pharmaduck.com" dir="ltr">team@pharmaduck.com</a>
         </p>
       </div>
     </footer>
