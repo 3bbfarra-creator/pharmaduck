@@ -578,7 +578,8 @@ html.pd-light .pdpl-ask{background:#fff}
       <span class="live${done ? ' off' : ''}"><i></i>${done ? 'خلصت المكالمة' : 'على الخط'}</span></div>`;
     let body = '';
     if (talking) {
-      const left = Object.keys(HQ).filter((k) => st.asked.indexOf(k) < 0);
+      // known: اللي المتصل حكاه بأول جملة ما بينسأل مرّة تانية (طلب صاحب الموقع 2026-12-12)
+      const left = Object.keys(HQ).filter((k) => st.asked.indexOf(k) < 0 && (q.known || []).indexOf(k) < 0);
       body = `<p class="pdpl-hint">${st.asked.length ? 'كمّل اسأل، أو انصح لما تفهم القصة.' : 'اسأل لتفهم شو صار بالزبط. المتصل خايف، وما رح يحكي إشي إلا إذا سألت.'}</p>
         <div class="pdpl-asks">${left.map((k) => `<button type="button" class="pdpl-ask" data-hq="${k}">${hAsk(k)}</button>`).join('')}</div>
         <div class="pdpl-row"><button type="button" class="pdpl-btn main" data-hgo="1">🗣️ فهمت القصة، بدّي أنصح</button></div>`;
