@@ -999,7 +999,7 @@ const MiniGamePage = ({ id }) => {
 
 /* One look for every card on «التحديات» and «الألعاب» (2026-12-01, owner's request): the site's green, the same as the
    «ابدأ الدراسة» button, instead of a colour per challenge or game. */
-const HUB_LOOK = { c: '#6ee7b7', bd: 'rgba(110,231,183,.3)', bg: 'linear-gradient(160deg, rgba(52,211,153,.16), rgba(8,14,11,.6))', btn: 'linear-gradient(135deg, #34d399, #a3e635)' };
+const HUB_LOOK = { c: '#6ee7b7', bd: 'rgba(110,231,183,.3)', bg: 'var(--pd-bg-2)', btn: 'var(--pd-cta)' };   // calm look (2026-12-12): solid, no gradients
 
 /* «الألعاب» (2026-11-19): the quick pharmacy games, apart from the long challenges. Same cards as the challenges hub.
    A new game = one more entry in GAMES (route + MINI_DATA + sw.js as for dod). */
