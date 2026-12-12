@@ -27,6 +27,8 @@
     ['why', '💡', 'ليش بيصير هيك؟', 'أربع إجابات معقولة، وحدة بس صح', '#38bdf8']
   ];
   const ROUND = { centre: 5, ban: 10, chain: 5, essay: 2, clinic: 6, lab: 6, twin: 3, arrow: 5, why: 8 };
+  // عدّ عربي: 1 مفرد، 2 مثنّى، 3–10 جمع، 11 وأكتر مفرد
+  const arN = (n, one, two, few) => (n === 1 ? one : n === 2 ? two : n >= 3 && n <= 10 ? `${n} ${few}` : `${n} ${one}`);
   const CENTRE_SECS = 45;   // seconds per case in «مركز السموم»
 
   const S = {
@@ -222,7 +224,7 @@ html.pd-light .pdpl-end{background:#fff}
           <button type="button" data-game="${g}" style="--c:${c}">
             <span class="ic" aria-hidden="true">${ic}</span>
             <span><b>${esc(t)}</b><small>${esc(d)}</small></span>
-            <span class="sc">${b[g] != null ? `🏅 ${b[g]}%` : `${D[g].length} ${g === 'twin' ? 'مقارنة' : g === 'clinic' || g === 'shift' || g === 'centre' ? 'حالة' : g === 'ban' ? 'بطاقة' : g === 'essay' ? 'سؤال' : 'جولة'}`}</span>
+            <span class="sc">${b[g] != null ? `🏅 ${b[g]}%` : `${g === 'twin' ? arN(D[g].length, 'مقارنة', 'مقارنتين', 'مقارنات') : g === 'clinic' || g === 'shift' || g === 'centre' ? arN(D[g].length, 'حالة', 'حالتين', 'حالات') : g === 'ban' ? arN(D[g].length, 'بطاقة', 'بطاقتين', 'بطاقات') : g === 'essay' ? arN(D[g].length, 'سؤال', 'سؤالين', 'أسئلة') : arN(D[g].length, 'جولة', 'جولتين', 'جولات')}`}</span>
           </button>`).join('')}
       </div></div>`;
     keepFocus();
