@@ -2095,7 +2095,7 @@ html.pd-light .pdg, html.pd-light .pdq, .pdg, .pdq { background-image: none !imp
 .pd-w.hl, .pd .hero h1 .w.gold { color: var(--pd-accent) !important; }
 
 /* buttons and the active tab: solid, flat */
-.pd .pd-hub-go, .pd .pd-sheet-dl, .pd .pd-off-go, .pd .gp-go, .pd .sm-name button, .pd .pdc-copy,
+.pd .pd-hub-go, .pd .ppr-go, .pd .pd-top-cta, .pd .pd-sheet-dl, .pd .pd-off-go, .pd .gp-go, .pd .sm-name button, .pd .pdc-copy,
 html.pd-light .pdg-btn.pri, html.pd-light .pdq-btn.pri, .pdg-btn.pri, .pdq-btn.pri {
   background: var(--pd-cta) !important; color: var(--pd-cta-ink) !important; box-shadow: none !important; }
 .pd .pd-hub-go:hover, .pd .pd-sheet-dl:hover, .pd .gp-go:hover { filter: brightness(1.06); transform: none; }
