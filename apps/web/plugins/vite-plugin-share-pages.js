@@ -14,7 +14,7 @@ import path from 'node:path';
 import process from 'node:process';
 
 // bump after redrawing the pictures (tools/make-og-images.py): WhatsApp keeps a picture per address
-const OG_V = '20261208c';   // c: مستشفى البطة بقسم التشخيص (duck-hospital.jpg)
+const OG_V = '20261212a';   // a: علم السموم (toxicology.jpg) · c: مستشفى البطة بقسم التشخيص (duck-hospital.jpg)
 const SITE = 'https://pharmaduck.com';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');

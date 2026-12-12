@@ -6,7 +6,7 @@
              mistakes review, stats. One question at a time with its explanation, no hearts.
      lab   — «المستشفى»: المناوبة، ممنوع!، السلالم، المقالي، والباقي (pharmacotherapy-lab.js; data in
              pharmacotherapy-games.js). «الطوارئ مزحومة» moved to the «مستشفى البطة» game, /duck-hospital (2026-12-08)
-   pdRx.open({ tab: 'learn' | 'past' | 'lab', play: [ch], lesson: ch }), pdRx.close(); host hook window.pdRxOnClose.
+   pdRx.open({ tab: 'learn' | 'past' | 'lab', play: [ch], lesson: ch, sec: n (opens that lesson on section n) }), pdRx.close(); host hook window.pdRxOnClose.
    Progress: pdq_prog (keys "rx.ch.l"), pdq_stats, pdq_wrong, pdq_flags, pdq_sound (shared with the other challenges);
    last tab: pdrx_tab; best score per set: pdrx_past; answered right: pdrx_done; summary for /challenges: pdrx_hub. */
 (() => {
@@ -39,7 +39,7 @@
     { t: 'الآليات', en: 'Mechanisms', ic: '🧩' },
     { t: 'التطبيق', en: 'Applied', ic: '🧪' },
     { t: 'الزعيم', en: 'Boss', ic: '👑' }];
-  const RANKS = [[0, 'طالب امتياز', '🥚'], [300, 'طبيب مقيم', '🩺'], [1000, 'صيدلي سريري', '💊'], [2500, 'أخصائي علاجيات', '🧪'], [5000, 'رئيس قسم الصيدلة السريرية', '🎓']];
+  const RANKS = [[0, 'طالب امتياز', '🥚'], [300, 'صيدلي مقيم', '🩺'], [1000, 'صيدلي سريري', '💊'], [2500, 'أخصائي علاجيات', '🧪'], [5000, 'رئيس قسم الصيدلة السريرية', '🎓']];
   const chInfo = (c, id) => CH[c].find((x) => x[0] === id);
   const pool = (c, ch, l) => BANK.filter((q) => q.c === c && q.ch === ch && (l == null || q.l === l));
 
@@ -548,7 +548,7 @@
       ${toc}
       ${secs}
       ${L.tip ? `<div class="pdrx-ltip"><b>💡 حيلة حفظ</b><span data-noi18n>${NB.tx(L.tip)}</span></div>` : ''}
-      <div class="pdrx-actions" style="justify-content:center"><button type="button" class="pdrx-btn pri" data-past="ch:${ch}">أسئلة القسم ←</button><button type="button" class="pdrx-btn" data-tab="lab">🩺 المناوبة</button><button type="button" class="pdrx-btn" data-go="learnBack">كل الأقسام</button></div>
+      <div class="pdrx-actions" style="justify-content:center"><button type="button" class="pdrx-btn pri" data-past="ch:${ch}">أسئلة القسم ←</button><button type="button" class="pdrx-btn" data-tab="lab">🩺 المناوبة</button>${window.pdRxGo && window.pdRxHosp ? `<button type="button" class="pdrx-btn" data-act="hosp" data-ch="${esc(ch)}">🏥 راجع علاج مرضى القسم</button>` : ''}<button type="button" class="pdrx-btn" data-go="learnBack">كل الأقسام</button></div>
     </article></div>`);
     if (hit) { const el = document.getElementById(`pdrxSec${hit}`); el && setTimeout(() => el.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60); }
   }
@@ -855,6 +855,8 @@
     }
     const act = t.dataset.act;
     if (act === 'close') return close();
+    /* «مستشفى البطة» (2026-12-08): the same ward's patients in the game; the page's own router goes there */
+    if (act === 'hosp') { const go = window.pdRxGo; if (go) go(`/duck-hospital?ward=${encodeURIComponent(t.dataset.ch || '')}`); return; }   // leaving the page closes the challenge
     if (act === 'zoomclose') return void closeZoom();
     if (act === 'sound') { sound = !sound; S.set('pdq_sound', sound); t.textContent = sound ? '🔊' : '🔇'; t.setAttribute('aria-label', sound ? 'كتم الصوت' : 'تشغيل الصوت'); return; }
     if (act === 'explain') {
@@ -969,7 +971,7 @@
   function route(opts) {
     const c = 'rx';
     if (opts.play && chInfo(c, opts.play[0])) { tab = 'past'; return startPast('ch:' + opts.play[0]); }
-    if (opts.lesson && lessonOf(c, opts.lesson)) { tab = 'learn'; return renderLesson(c, opts.lesson); }
+    if (opts.lesson && lessonOf(c, opts.lesson)) { tab = 'learn'; return renderLesson(c, opts.lesson, +opts.sec || undefined); }
     const TABS = ['learn', 'past', 'lab'];
     if (opts.tab === 'play') opts.tab = 'past';
     return renderHome(TABS.includes(opts.tab) ? opts.tab : TABS.includes(S.get('pdrx_tab', '')) ? S.get('pdrx_tab', '') : 'learn');

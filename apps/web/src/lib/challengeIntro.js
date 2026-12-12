@@ -8,6 +8,7 @@ import { lineIcon } from './lineIcons';
 export const KIND = {
   pharma: ['💊', 'mv-roll'], med: ['🧪', 'mv-slosh', 1], org: ['⚗️', 'mv-slosh', 1], ceu: ['🧴', 'mv-slosh', 1],
   ap1: ['🦴', 'mv-rock'], ap2: ['🫀', 'mv-beat'], anat: ['🫀', 'mv-beat'], phys: ['🩺', 'mv-swing'], bio: ['🧬', 'mv-flip'], gen: ['🌀', 'mv-wig'], rx: ['💉', 'mv-swing'],
+  tox: ['💀', 'mv-nod'],
   bot: ['🌿', 'mv-sway'], res: ['📊', 'mv-bob'], mic: ['🦠', 'mv-wig'], pat: ['🔬', 'mv-nod'],
 };
 // the intro stays at least this long, so the swords meet before the challenge opens
