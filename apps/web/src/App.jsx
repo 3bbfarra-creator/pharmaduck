@@ -679,7 +679,7 @@ const RxPage = () => {
    (tox-data.js: 13 شابتر = 13 غرفة بمركز السموم، مع مشاهد متحركة)، «المركز» (tox-lab.js وبياناتها tox-games.js:
    «مركز السموم» الجديدة، ممنوع!، رتّب الآلية، المقالي، …)، و«الأسئلة» (أربع امتحانات سابقة tox-past.js،
    وبنك tox-qbank.js بأسلوب Casarett & Doull وGoldfrank).
-   ?tab=learn|lab|past ، ?play=ch ، ?lesson=ch. على الموقع التجريبي وبالتطوير بس لحد ما صاحب الموقع يقول «انشر» (SHOW_TOX). */
+   ?tab=learn|lab|past ، ?play=ch ، ?lesson=ch. منشور على pharmaduck.com من 2026-12-12 (SHOW_TOX). */
 const TOX_V = '20261212c';   // 20261212a: مراجعة التحدي — أدوار الصيدلي بمركز السموم، ترتيب خيارات الامتحانات، وزيادات علمية
 const TOX_FILES = ['tox-data', 'tox-qbank', 'tox-past', 'tox-games', 'tox-lab', 'tox'];
 let toxLoading = null;
@@ -790,8 +790,8 @@ const SHOW_BIO = true;
 const SHOW_GEN = true;
 /* 2026-12-08: العلاجيات الدوائية منشورة على pharmaduck.com (طلب صاحب الموقع). */
 const SHOW_RX = true;   // العلاجيات الدوائية: نشر 2026-12-08 (طلب صاحب الموقع)
-/* 2026-12-11: علم السموم — على الموقع التجريبي وبالتطوير بس لحد ما صاحب الموقع يقول «انشر»؛ وقتها خلّيها true. */
-const SHOW_TOX = !!(import.meta.env.VITE_TEST_SITE || import.meta.env.DEV);
+/* 2026-12-12: علم السموم منشور على pharmaduck.com (طلب صاحب الموقع). */
+const SHOW_TOX = true;   // علم السموم: نشر 2026-12-12 (طلب صاحب الموقع)
 /* 2026-12-08: لعبة «مستشفى البطة» (/duck-hospital) — test site and dev only until the owner says «انشر» (he published the challenge, not the game); then make it true. */
 const SHOW_HOSP = !!(import.meta.env.VITE_TEST_SITE || import.meta.env.DEV);
 /* 2026-12-07: العضوية (3): التسمية — test site and dev only until the owner says «انشر»; then make it true. */
@@ -1721,7 +1721,7 @@ function App() {
               {SHOW_PHYS && <Route path="/pathophys" element={<PhysPage />} />}
               {SHOW_GEN && <Route path="/genetics" element={<GenPage />} />}
               {SHOW_RX && <Route path="/pharmacotherapy" element={<RxPage />} />}
-            {SHOW_TOX && <Route path="/toxicology" element={<ToxPage />} />}
+              {SHOW_TOX && <Route path="/toxicology" element={<ToxPage />} />}
               {SHOW_BIO && <Route path="/biochem" element={<BiochemHub />} />}
               {SHOW_BIO && <Route path="/biochem/1" element={<BiochemPage part={1} />} />}
               {SHOW_BIO && <Route path="/biochem/2" element={<BiochemPage part={2} />} />}
