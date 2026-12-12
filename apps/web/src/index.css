@@ -2167,18 +2167,38 @@ a, button, [role="button"], input, select, textarea, .interactive { will-change:
   .pd-hub-ttx small { opacity: .8; }
 }
 
-/* ===== «الغروب» ذهبي غامق لامع (owner, 2026-12-12: «بدي ذهبي أغمق ويكون بيلمع» ثم «طبق اللمعة على زر بيتغير للذهبي»)
-   The sunset theme's accent is a deep gold instead of peach-orange. Every button that takes the accent, the home button
-   and the highlighted word in titles get a metallic gold gradient (a pale glint across the middle); smaller marks
-   (badges, bars, the logo, links) keep the flat gold. Sunset theme only. ===== */
-html.pd-dusk { --pd-gold-shine: linear-gradient(115deg, #8A5F14 0%, #C9962B 28%, #F4D985 50%, #C9962B 72%, #8A5F14 100%); }
-html.pd-dusk .pd .pd-hub-go, html.pd-dusk .pd .ppr-go, html.pd-dusk .pd .pd-top-cta, html.pd-dusk .pd .pd-sheet-dl,
-html.pd-dusk .pd .pd-off-go, html.pd-dusk .pd .gp-go, html.pd-dusk .pd .sm-name button, html.pd-dusk .pd .pdc-copy,
-html.pd-dusk .pdg-btn.pri, html.pd-dusk .pdq-btn.pri, html.pd-dusk .pd-bt .cap, html.pd-dusk .pd .pd-bcap, html.pd-dusk .pd .pd-bfab,
-html.pd-dusk .pd .j-tab[aria-selected="true"], html.pd-dusk .dg-guides button.on, html.pd-dusk .pd .dg-guides button.on,
-html.pd-dusk .bg-primary {
-  background: var(--pd-gold-shine) !important; color: #1A0F24 !important;
-  box-shadow: inset 0 1px 0 rgba(255,240,200,.45), 0 6px 16px -10px rgba(0,0,0,.6) !important; }
-html.pd-dusk .pd-w.hl, html.pd-dusk .pd .hero h1 .w.gold {
-  background: var(--pd-gold-shine) !important; -webkit-background-clip: text !important; background-clip: text !important;
+/* ===== لمعة الأزرار بالثيمات الثلاثة (owner, 2026-12-12: «بدي ذهبي أغمق ويكون بيلمع»، «طبق اللمعة على زر بيتغير للذهبي»،
+   then «الاثنين» = the light and dark themes get the same shine in their own green)
+   Every button that takes the accent, the home button and the highlighted word in titles get a metallic gradient with a
+   pale glint across the middle: deep gold in «الغروب», emerald in «فاتح», mint in «داكن». Smaller marks (badges, bars,
+   the logo, links) keep the flat accent. `html:not(.pd-no-shine)` only keeps the specificity of the old html.pd-dusk
+   selectors; no element carries that class. ===== */
+:root { --pd-shine: linear-gradient(115deg, #0E8F66 0%, #34D399 28%, #D1FAE5 50%, #34D399 72%, #0E8F66 100%); --pd-shine-ink: #06110C;
+  --pd-shine-edge: rgba(220,255,240,.45); }
+html.pd-light, html.pd-light.dark { --pd-shine: linear-gradient(115deg, #035A41 0%, #047857 28%, #34B98A 50%, #047857 72%, #035A41 100%);
+  --pd-shine-ink: #FFFFFF; --pd-shine-edge: rgba(200,255,230,.35); }
+html.pd-dusk, html.pd-dusk.dark { --pd-shine: linear-gradient(115deg, #8A5F14 0%, #C9962B 28%, #F4D985 50%, #C9962B 72%, #8A5F14 100%);
+  --pd-shine-ink: #1A0F24; --pd-shine-edge: rgba(255,240,200,.45); }
+html.pd-dusk { --pd-gold-shine: var(--pd-shine); }
+html:not(.pd-no-shine) .pd .pd-hub-go,
+html:not(.pd-no-shine) .pd .ppr-go,
+html:not(.pd-no-shine) .pd .pd-top-cta,
+html:not(.pd-no-shine) .pd .pd-sheet-dl,
+html:not(.pd-no-shine) .pd .pd-off-go,
+html:not(.pd-no-shine) .pd .gp-go,
+html:not(.pd-no-shine) .pd .sm-name button,
+html:not(.pd-no-shine) .pd .pdc-copy,
+html:not(.pd-no-shine) .pdg-btn.pri,
+html:not(.pd-no-shine) .pdq-btn.pri,
+html:not(.pd-no-shine) .pd-bt .cap,
+html:not(.pd-no-shine) .pd .pd-bcap,
+html:not(.pd-no-shine) .pd .pd-bfab,
+html:not(.pd-no-shine) .pd .j-tab[aria-selected="true"],
+html:not(.pd-no-shine) .dg-guides button.on,
+html:not(.pd-no-shine) .pd .dg-guides button.on,
+html:not(.pd-no-shine) .bg-primary {
+  background: var(--pd-shine) !important; color: var(--pd-shine-ink) !important;
+  box-shadow: inset 0 1px 0 var(--pd-shine-edge), 0 6px 16px -10px rgba(0,0,0,.6) !important; }
+html:not(.pd-no-shine) .pd-w.hl, html:not(.pd-no-shine) .pd .hero h1 .w.gold {
+  background: var(--pd-shine) !important; -webkit-background-clip: text !important; background-clip: text !important;
   color: transparent !important; -webkit-text-fill-color: transparent !important; }
