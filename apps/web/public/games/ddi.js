@@ -33,7 +33,7 @@ html.pd-light .pdi-card{background:#fff;border-color:rgba(11,42,28,.1);box-shado
 html.pd-light .pdi-plus{background:#FFEDD5;color:#c2410c}
 .pdi-st{position:absolute;top:16px;padding:4px 12px;border-radius:10px;font-weight:700;font-size:15px;border:2px solid;opacity:0}
 .pdi-st.r{right:16px;color:#fb7185;transform:rotate(8deg)}.pdi-st.l{left:16px;color:#4ade80;transform:rotate(-8deg)}
-.pdi-acts{display:flex;gap:10px}
+.pdi-acts{display:flex;gap:10px;direction:ltr}.pdi-acts .pdi-a{direction:rtl}
 .pdi-a{flex:1;height:58px;border-radius:18px;font-size:16px;font-weight:700;border:1.5px solid}
 .pdi-a.s{color:#86efac;background:rgba(34,197,94,.1);border-color:rgba(34,197,94,.45)}.pdi-a.k{color:#fda4af;background:rgba(251,113,133,.1);border-color:rgba(251,113,133,.45)}
 html.pd-light .pdi-a.s{color:#15803d;background:#F0FDF4}html.pd-light .pdi-a.k{color:#be123c;background:#FFF1F2}
@@ -277,6 +277,7 @@ html.pd-light .pdi-ln{background:#fff;border-color:rgba(11,42,28,.08)}
       + '<div class="pdi-zone"><div class="pdi-card"><span class="pdi-st r">تداخل</span><span class="pdi-st l">آمن</span>'
       + '<div class="pdi-d">' + esc(p[0]) + '<small>' + esc(D.ar[p[0]] || '') + '</small></div><span class="pdi-plus">+</span>'
       + '<div class="pdi-d">' + esc(p[1]) + '<small>' + esc(D.ar[p[1]] || '') + '</small></div></div></div>'
+      // the buttons sit like the swipe (owner, 2026-12-12): «آمنين» on the left, «في تداخل» on the right, also in Arabic
       + '<div class="pdi-acts"><button class="pdi-a s" data-a="0">✓ آمنين</button><button class="pdi-a k" data-a="1">⚠ في تداخل</button></div>'
       + '<div class="pdi-why">' + w + '</div>'
       + '<div style="text-align:center;font-size:12.5px;opacity:.6">' + (streak >= 2 ? '🔥 ' + streak + ' ورا بعض' : '') + '</div></div>';
