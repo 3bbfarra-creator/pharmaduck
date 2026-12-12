@@ -3,7 +3,7 @@
 // every route answers 404, the same as a route that doesn't exist.
 //   POST /admin/me     {token}                         → {ok, name}
 //   POST /admin/stats  {token}                         → {accounts, accountsWeek, players, playersWeek, subs, codesUsed, codes, asks,
-//                                                         visitsToday, visitorsToday, visitsWeek, visitorsWeek, visitsTotal, visitsSince, days}
+//                                                         visitsToday, visitorsToday, visitsWeek, visitorsWeek, visitsTotal, visitorsTotal, visitsSince, days}
 //   POST /admin/asks   {token, all?}                   → {items: [{id, q, step, part, type, at, done}]}
 //   POST /admin/ask-done {token, id, done}             → {ok}
 //   POST /admin/push   {token, title, body, url, after?, id?} → same as /push/send (40 at a time; call again with `next`)
