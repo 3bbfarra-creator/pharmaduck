@@ -205,7 +205,7 @@ export const translations = {
       /* 2026-12-11: علم السموم — 13 غرفة بمركز السموم، أربع امتحانات سابقة، ولعبة «مركز السموم» */
       tox: {
         title: 'علم السموم', name: 'علم السموم', quiz: 'الأسئلة', map: 'مركز السموم',
-        sub: 'مركز السموم: 13 غرفة بشرح ومشاهد متحركة، 393 سؤال (150 من أربع امتحانات سابقة)، و6 ألعاب',
+        sub: 'مركز السموم: 13 غرفة بشرح ومشاهد متحركة، 393 سؤال (150 من أربع امتحانات سابقة)، و7 ألعاب',
         loading: 'جاري فتح مركز السموم…'
       },
       rx: {
@@ -504,7 +504,7 @@ export const translations = {
       },
       tox: {
         title: 'Toxicology', name: 'Toxicology', quiz: 'Questions', map: 'Poison centre',
-        sub: 'The poison centre: 13 rooms with notes and animated scenes, 393 questions (150 from four past papers), and 6 games',
+        sub: 'The poison centre: 13 rooms with notes and animated scenes, 393 questions (150 from four past papers), and 7 games',
         loading: 'Opening the poison centre…'
       },
       rx: {
