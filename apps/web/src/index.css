@@ -2093,6 +2093,8 @@ html.pd-light .pdg, html.pd-light .pdq, .pdg, .pdq { background-image: none !imp
   background: none !important; -webkit-background-clip: border-box !important; background-clip: border-box !important;
   color: var(--pd-text) !important; }
 .pd-w.hl, .pd .hero h1 .w.gold { color: var(--pd-accent) !important; }
+/* the welcome screen's «ابدأ» pill is dark in both themes, so its word stays light (2026-12-12: it went dark-on-dark and looked empty) */
+.pd-morph-tx .pd-w { color: #fff !important; }
 
 /* buttons and the active tab: solid, flat */
 .pd .pd-hub-go, .pd .ppr-go, .pd .pd-top-cta, .pd .pd-sheet-dl, .pd .pd-off-go, .pd .gp-go, .pd .sm-name button, .pd .pdc-copy,
