@@ -397,7 +397,7 @@
   /* ---------- root ---------- */
   const root = document.createElement('div');
   root.className = 'pdtox'; root.id = 'pdtoxys'; root.hidden = true; root.tabIndex = -1;
-  root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', 'العلاجيات الدوائية');
+  root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', 'علم السموم');
   document.body.append(root);
   let view = 'home', cur = {}, battle = null, exam = null, timerId = 0, lastFocus = null;
 
@@ -464,7 +464,7 @@
         return `<button type="button" class="pdtox-card pdtox-lcard" data-lesson="${c}|${id}">
           <span class="big" aria-hidden="true">${ic}</span><b>${esc(w.room || ar)}</b><span class="en">${esc(ar)} · ${esc(en)}</span>
           <p class="pdtox-secs">${L.sec.map((x) => esc(x.h)).join(' · ')}</p>
-          <span class="meta"><span>${L.sec.length} أقسام · ${pts} معلومة${sc ? ` · ▶ ${sc}` : ''}</span><span>${st ? `⭐ ${st}/12` : `${pool(c, id).length} سؤال`}</span></span></button>`;
+          <span class="meta"><span>${L.sec.length} ${L.sec.length === 2 ? 'قسمين' : 'قسم'} · ${pts} معلومة${sc ? ` · ▶ ${sc}` : ''}</span><span>${st ? `⭐ ${st}/12` : `${pool(c, id).length === 2 ? 'سؤالين' : pool(c, id).length + ' سؤال'}`}</span></span></button>`;
       }).join('')}</div>`;
   }
 
@@ -525,7 +525,7 @@
     paint(`${top('☠️ مركز السموم · علم السموم')}
     <div class="pdtox-wrap">
       <section class="pdtox-hero">
-        <div><h2>حالة تسمّم قدامك: شو بتعطيه؟</h2>
+        <div><h2>حالة تسمّم قدامك: شو بتوصي فيه؟</h2>
         <p>${CH[c].length} غرفة بشرح ومشاهد متحركة، ${BANK.length} سؤال (منهم ${PAST.length} من أربع امتحانات سابقة)، وحالات بمركز السموم.</p></div>
         <div class="pdtox-rank"><span class="ic" aria-hidden="true">${r[2]}</span><div><b>${r[1]}</b>
           <small>${nx ? `${nx[0] - stats.xp} XP للرتبة التالية: ${nx[1]}` : 'وصلت لأعلى رتبة!'}</small>
