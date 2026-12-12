@@ -680,7 +680,7 @@ const RxPage = () => {
    «مركز السموم» الجديدة، ممنوع!، رتّب الآلية، المقالي، …)، و«الأسئلة» (أربع امتحانات سابقة tox-past.js،
    وبنك tox-qbank.js بأسلوب Casarett & Doull وGoldfrank).
    ?tab=learn|lab|past ، ?play=ch ، ?lesson=ch. على الموقع التجريبي وبالتطوير بس لحد ما صاحب الموقع يقول «انشر» (SHOW_TOX). */
-const TOX_V = '20261212b';   // 20261212a: مراجعة التحدي — أدوار الصيدلي بمركز السموم، ترتيب خيارات الامتحانات، وزيادات علمية
+const TOX_V = '20261212c';   // 20261212a: مراجعة التحدي — أدوار الصيدلي بمركز السموم، ترتيب خيارات الامتحانات، وزيادات علمية
 const TOX_FILES = ['tox-data', 'tox-qbank', 'tox-past', 'tox-games', 'tox-lab', 'tox'];
 let toxLoading = null;
 const loadTox = () => {
