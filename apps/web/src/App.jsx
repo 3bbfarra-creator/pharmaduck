@@ -939,7 +939,7 @@ const MINI_TIMEOUT = 20000;
 const loadMini = (id) => {
   if (window.pdMini && window.pdMini[id]) return Promise.resolve(window.pdMini[id]);
   if (!miniLoading[id]) {
-    const v = '20261212e';   // bumped 2026-12-12 (e: أزرار تداخل ولا آمن زي السحب; d: line icons بدوا اليوم وتداخل ولا آمن، والصيدلية المزحومة بتضل 3D; c: line icons بدل الإيموجي بالمستشفى; b: «سنة خامسة؟» وتسمّم جماعي بقسم السموم; a: «☠️ قسم السموم» بمستشفى البطة); 2026-12-11 (a: «مستشفى البطة» roles: the pharmacist suggests to the team, صيدلية الطوارئ, اجتماع الفريق الطبي, real ward names); 2026-12-08 (h: «مستشفى البطة», i: its diagnosis ward, j: lessons, second chances, more patients, k: «📘 يعني شو؟», l: ER questions, doctor calls, shift report) so every player gets fresh game files
+    const v = '20261212f';   // bumped 2026-12-12 (f: الصيدلية المزحومة بتبعت تقدّمها لما تسكّر; e: أزرار تداخل ولا آمن زي السحب; d: line icons بدوا اليوم وتداخل ولا آمن، والصيدلية المزحومة بتضل 3D; c: line icons بدل الإيموجي بالمستشفى; b: «سنة خامسة؟» وتسمّم جماعي بقسم السموم; a: «☠️ قسم السموم» بمستشفى البطة); 2026-12-11 (a: «مستشفى البطة» roles: the pharmacist suggests to the team, صيدلية الطوارئ, اجتماع الفريق الطبي, real ward names); 2026-12-08 (h: «مستشفى البطة», i: its diagnosis ward, j: lessons, second chances, more patients, k: «📘 يعني شو؟», l: ER questions, doctor calls, shift report) so every player gets fresh game files
     const files = (MINI_DATA[id] || [`${id}-data`]).concat(id);   // the game's own file loads last
     const state = files.map((f) => ({ f, ok: false }));
     // every file downloads at the same time (not one after another); async=false still runs them in this order

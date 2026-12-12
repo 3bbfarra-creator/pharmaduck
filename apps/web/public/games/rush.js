@@ -60,7 +60,12 @@
     if (S.look.sign && !S.look.name) S.look.name = S.look.sign;   // old saves
     if (S.look.name) home(); else nameIt();
   }
-  function close() { clearInterval(tick); if (!root) return; root.remove(); root = null; document.body.style.overflow = ''; }
+  function close() {
+    clearInterval(tick); if (!root) return; root.remove(); root = null; document.body.style.overflow = '';
+    // leaving (2026-12-12, owner: «تناقض بالوقت»): «لوحة الأدمن» gets the new day and money now, not only when the app goes
+    // to the background, so its «لعب قبل…» is when the student stopped playing (src/lib/leaderboard.js reads pd_rush)
+    try { window.dispatchEvent(new Event('pd:lb-send')); } catch (e) { /* old browsers */ }
+  }
   function title() { return S.look.name ? 'صيدلية ' + S.look.name : 'الصيدلية مزحومة'; }
   function clean(v) { return v.replace(/^\s*صيدلية\s*/, '').trim().slice(0, 18); }
   // first visit: the student names the pharmacy
