@@ -2133,3 +2133,34 @@ html .pd .pd-row, html .pd .pd-frow, html .pd-sbox, html .pd-anat, html .pd-hub-
 html.pd-light .pd .pd-row,html.pd-light .pd .pd-frow,html.pd-light .pd-sbox,html.pd-light .pd-anat,html.pd-light .pd-hub-card,html.pd-light .pd .pd-top.scrolled,html.pd-light .pd-sheet,html.pd-light .pd-seg,html.pd-light .pd .pd-back,html.pd-light .pd .pd-bar .pd-round,html.pd-light .pd .pd-top-link,html.pd-light .pd .pd-top-ic,html.pd-light .pd-badge,html.pd-light .pd .pd-chipbtn {
   background-image: none !important; background-color: var(--pd-bg-2) !important; border: 1px solid rgba(11,42,28,.10) !important;
   box-shadow: 0 1px 2px rgba(11,42,28,.05) !important; }
+
+/* ===================== shape and phone (owner, 2026-12-12: «كمل بالتغييرات، وخلي الموقع يكون مناسب للجوال اكتر») =====================
+   Shape: two corner sizes only. Cards 16px, buttons and fields 12px; full pills stay for small badges, chips,
+   the back button and round icons. Phone: no zoom when a field is tapped on iPhone, no 300ms tap delay, no
+   hover effects that stick after a tap, nothing wider than the screen, and fewer layers kept in memory. */
+:root { --pd-r-card: 16px; --pd-r-ctl: 12px; }
+html .pd .pd-row, html .pd .pd-frow, html .pd-hub-card, html .pd-anat, html .pd-sbox, html .pd .mm-tile { border-radius: var(--pd-r-card) !important; }
+html .pd .pd-hub-go, html .pd .pd-sheet-dl, html .pd .gp-go, html .pd .pd-off-go, html .pd .pd-top-cta, html .pd .ppr-go,
+html .pdg-btn.pri, html .pdq-btn.pri { border-radius: var(--pd-r-ctl) !important; }
+html .pd .pd-search input { border-radius: var(--pd-r-ctl) !important; }
+
+/* phone: every tap is a tap (no double-tap zoom wait), and no grey flash */
+a, button, [role="button"], label, summary, input, select, textarea { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+/* the old rule asked the browser to keep a layer for every link and button; on phones that costs memory and scroll smoothness */
+a, button, [role="button"], input, select, textarea, .interactive { will-change: auto; }
+/* nothing pushes the page sideways */
+#root { overflow-x: clip; }
+
+/* touch screens: hover lifts would stick after a tap */
+@media (hover: none) {
+  .pd .brand-chick:hover, .pd .brand-lang:hover, .pd .gp-go:hover { transform: none; }
+  .pd .j-node:hover { transform: translate(-50%, -50%); }
+}
+
+@media (max-width: 640px) {
+  /* iPhone zooms the page when a field under 16px is tapped */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select, textarea { font-size: 16px; }
+  /* small grey labels: a little bigger and clearer on a phone */
+  .pd .mm-tool small, .pd-hub-ttx small, .pd .pdc-lv button small, .pdc-tiles span { font-size: 12.5px; }
+  .pd-hub-ttx small { opacity: .8; }
+}
