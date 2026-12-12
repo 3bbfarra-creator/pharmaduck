@@ -33,8 +33,8 @@ export const translations = {
       delete: 'حذف'
     },
     home: {
-      title: 'El Summrys Al Jamda - منصة الملخصات الطبية',
-      appName: 'El Summrys Al Jamda',
+      title: 'الملخصات الجامدة | ملخصات الصيدلة - جامعة فلسطين',
+      appName: 'الملخصات الجامدة',
       mainTitle: 'الملخصات الجامدة',
       heroTitle1: 'ابحث عن أي',
       heroTitleHighlight: 'ملخص',
@@ -42,7 +42,7 @@ export const translations = {
       heroSubtitle: 'ملخصات ومحاضرات وامتحانات الصيدلة لجامعة فلسطين، مرتبة حسب السنة والمادة، ببلاش',
     },
     dashboard: {
-      title: 'لوحة التحكم | El Summrys Al Jamda',
+      title: 'لوحة التحكم | الملخصات الجامدة',
       heading: 'لوحة التحكم',
       refreshData: 'تحديث البيانات',
       viewedFiles: 'ملفاتك المشاهدة',
@@ -58,7 +58,7 @@ export const translations = {
       deletedSuccess: 'تم حذف الملف من السجل'
     },
     fun: {
-      title: 'أن تكون صيدلياً | El Summrys Al Jamda',
+      title: 'أن تكون صيدلياً | الملخصات الجامدة',
       inventory: 'المخزون الشامل',
       totalClicks: 'إجمالي النقرات',
       currentHits: 'الضربات الحالية:',
@@ -335,8 +335,8 @@ export const translations = {
       delete: 'Delete'
     },
     home: {
-      title: 'El Summrys Al Jamda - Medical Summaries Platform',
-      appName: 'El Summrys Al Jamda',
+      title: 'PharmaDuck | Pharmacy summaries - University of Palestine',
+      appName: 'PharmaDuck',
       mainTitle: 'El-Summaries Al-Jamda',
       heroTitle1: 'Find any',
       heroTitleHighlight: 'summary',
@@ -344,7 +344,7 @@ export const translations = {
       heroSubtitle: 'Pharmacy summaries, lectures and past exams for the University of Palestine, sorted by year and subject, free',
     },
     dashboard: {
-      title: 'Dashboard | El Summrys Al Jamda',
+      title: 'Dashboard | PharmaDuck',
       heading: 'Dashboard',
       refreshData: 'Refresh Data',
       viewedFiles: 'Viewed Files',
@@ -360,7 +360,7 @@ export const translations = {
       deletedSuccess: 'File removed from history'
     },
     fun: {
-      title: 'Being a Pharmacist | El Summrys Al Jamda',
+      title: 'Being a Pharmacist | PharmaDuck',
       inventory: 'Full Inventory',
       totalClicks: 'Total Clicks',
       currentHits: 'Current Hits:',
