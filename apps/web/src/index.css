@@ -2508,3 +2508,13 @@ html.pd-light .pd-bd-msg.ok{color:#15803d}html.pd-light .pd-bd-msg.bad{color:#b9
 .pd-bd-view{border:1px dashed var(--pd-line-2);border-radius:20px}
 .pd-bd-view .pd-cc{padding-top:16px;padding-bottom:30px}
 .pd-bd-rules section ul{margin:0;padding-inline-start:20px;display:flex;flex-direction:column;gap:5px;font-size:13.5px;line-height:1.7}
+
+/* «عدّل أي إشي» (2026-12-13, lib/domtweaks.js): what the patcher adds to a page */
+.pd-twd-ic{display:inline-flex;width:1.05em;height:1.05em;vertical-align:-.15em;margin-inline-end:.35em;color:var(--pd-accent)}
+.pd-twd-ic svg{width:100%;height:100%}
+.pd-twd-add{display:inline-flex;align-items:center;gap:.3em;margin-inline-start:.4em;padding:.1em .55em;border-radius:999px;background:var(--pd-glass-2);border:1px solid var(--pd-line);color:var(--pd-text);font-size:.85em;font-weight:700;text-decoration:none;vertical-align:middle}
+a.pd-twd-add{color:var(--pd-accent)}
+.pd-twd-add .pd-twd-ic{margin:0}
+.pd-tw-check{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--pd-muted)}
+.pd-tw-check input{width:18px;height:18px;accent-color:var(--pd-accent)}
+.pd-tw-grid.sm{max-height:160px}

@@ -85,7 +85,7 @@ export async function tweaks(path, body, env, now) {
       await log(env, target, { reset: true, before: base ? shape(base) : null }, a.display, now);
       return [200, { ok: true, draft: await map(env, 'draft') }];
     }
-    const long = /^(txt|banner|q|note)$/.test(target.split(':')[0]);
+    const long = /^(txt|banner|q|note|dom)$/.test(target.split(':')[0]);
     const v = { icon: base && !base.gone ? base.icon : '', title: base && !base.gone ? base.title : '', sub: base && !base.gone ? base.sub : '',
       hidden: base && !base.gone ? base.hidden : 0, data: base && !base.gone ? base.data : '' };
     if (b.icon !== undefined) { const i = String(b.icon || ''); if (i && !ICON.test(i)) return [400, { error: 'icon' }]; v.icon = i; }

@@ -16,6 +16,7 @@ import { useTw, tweakCard, orderList, flagOn, twEdit, twNow, editProps, twText, 
 import DevLayer, { Banner } from './components/DevLayer.jsx';
 import QuestionFix from './components/QuestionFix.jsx';
 import { applyFixes } from './lib/fixes.js';
+import { setDomTweaks } from './lib/domtweaks.js';
 import { useLiveChallenges } from './lib/devchal.js';
 import { accountsAvailable, gameNet } from '@/lib/account';   // «فريق التشخيص» in «مستشفى البطة» (already in the bundle through Header)
 import { PdAmbient, Words, DuckSteps } from './components/PdUi.jsx';
@@ -836,6 +837,15 @@ function CustomChallengePage() {
 function FixesSync() {
   const { tw } = useTw();
   useEffect(() => { try { applyFixes(tw); } catch (e) { /* ignore */ } }, [tw]);
+  return null;
+}
+// «عدّل أي إشي» (2026-12-13): every visitor's page gets the published dom: changes, on every route
+function DomPatcher() {
+  const { tw } = useTw();
+  const location = useLocation();
+  const navigate = useNavigate();
+  useEffect(() => { window.pdNavigate = navigate; }, [navigate]);
+  useEffect(() => { try { setDomTweaks(tw); } catch (e) { /* never breaks a page */ } }, [tw, location.pathname]);
   return null;
 }
 // a page behind a section switch: while the switch is off (and the developer isn't looking at drafts) it goes to `to`
@@ -1780,6 +1790,7 @@ function App() {
           <Banner />
           <DevLayer QuestionFix={QuestionFix} />
           <FixesSync />
+          <DomPatcher />
           <Toaster 
             position="bottom-center"
             toastOptions={{
