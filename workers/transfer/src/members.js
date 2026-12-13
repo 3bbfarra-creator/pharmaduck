@@ -37,7 +37,12 @@ export async function members(path, body, env, now) {
     const acc = await env.DB.prepare(`SELECT a.uname, a.display, COALESCE(p.avatar, '') AS avatar FROM accounts a
       LEFT JOIN acct_profile p ON p.account = a.id ORDER BY a.created ASC`).all();
     const devs = [], accts = [];
-    for (const r of acc.results || []) (devKeys.has(r.uname) ? devs : accts).push({ name: r.display, avatar: r.avatar || '' });
+    for (const r of acc.results || []) (devKeys.has(r.uname) ? devs : accts).push({ name: r.display, avatar: r.avatar || '', k: r.uname });
+    // the developers in the owner's order; the first one wears the crown (owner, 2026-12-13)
+    const order = DEVS.map(nameKey);
+    devs.sort((x, y) => order.indexOf(x.k) - order.indexOf(y.k));
+    devs.forEach((d) => { d.crown = d.k === order[0]; delete d.k; });
+    accts.forEach((d) => { delete d.k; });
     // guests: newest first, one entry per name; devices that belong to an account (lb_names) are not guests
     let lbCols = [];
     try { lbCols = ((await env.DB.prepare('PRAGMA table_info(lb_players)').all()).results || []).map((c) => c.name); } catch (e) { /* no board yet */ }

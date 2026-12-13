@@ -239,7 +239,10 @@ const Header = ({ onHomeClick }) => {
   ];
 
   const plain = (x) => (typeof x === 'string' ? x : '');
+  // «لوحة الأدمن» stays out of «وضع التعديل» (owner, 2026-12-13): nobody can rename, hide or move the owner's way in
+  const LOCKED = ['admin'];
   const items = items0.map((it) => {
+    if (LOCKED.includes(it.key)) return it;
     const tv = tweakCard(tw['menu:' + it.key], { title: plain(it.tip), sub: plain(it.sub), icon: '' });
     if (!tv.tweaked) return it;
     return { ...it, hidden: tv.hidden, ...(tv.icon ? { twIcon: tv.icon } : {}), ...(tw['menu:' + it.key].title ? { label: tv.title, tip: tv.title } : {}), ...(tw['menu:' + it.key].sub ? { sub: tv.sub } : {}) };
@@ -265,8 +268,8 @@ const Header = ({ onHomeClick }) => {
       </>
     );
     return it.to
-      ? <Link key={it.key} to={it.to} onClick={(e) => { if (it.onClick) it.onClick(e); setOpen(false); }} {...common} {...editProps(twEditing, editMenu(it))} data-tw-off={it.hidden ? '' : undefined}>{inner}</Link>
-      : <button key={it.key} type="button" onClick={it.onClick} {...common} {...editProps(twEditing, editMenu(it))} data-tw-off={it.hidden ? '' : undefined}>{inner}</button>;
+      ? <Link key={it.key} to={it.to} onClick={(e) => { if (it.onClick) it.onClick(e); setOpen(false); }} {...common} {...editProps(twEditing && !LOCKED.includes(it.key), editMenu(it))} data-tw-off={it.hidden ? '' : undefined}>{inner}</Link>
+      : <button key={it.key} type="button" onClick={it.onClick} {...common} {...editProps(twEditing && !LOCKED.includes(it.key), editMenu(it))} data-tw-off={it.hidden ? '' : undefined}>{inner}</button>;
   };
 
   return (
@@ -334,7 +337,7 @@ const Header = ({ onHomeClick }) => {
         <nav className="sm-list" aria-label={t('pd.menu.pages')}>
           {orderList(tw, 'menu', [...MENU_FIRST.map((k) => items.find((it) => it.key === k)).filter(Boolean), ...items.filter((it) => !MENU_FIRST.includes(it.key))]
             .filter((it) => !MENU_HIDE.includes(it.key)), (it) => it.key).map(menuItem)}
-          {twEditing && <button type="button" className="pd-tw-order" onClick={() => twEdit({ kind: 'order', target: 'ord:menu', label: 'القائمة', items: items.filter((it) => !MENU_HIDE.includes(it.key)).map((it) => ({ key: it.key, title: plain(it.tip) })) })}>رتّب القائمة</button>}
+          {twEditing && <button type="button" className="pd-tw-order" onClick={() => twEdit({ kind: 'order', target: 'ord:menu', label: 'القائمة', items: items.filter((it) => !MENU_HIDE.includes(it.key) && !LOCKED.includes(it.key)).map((it) => ({ key: it.key, title: plain(it.tip) })) })}>رتّب القائمة</button>}
         </nav>
         <div className="mm-tools mm-in" style={{ '--i': items.length + 1 }}>
           <button type="button" className="mm-tool" onClick={toggleChick} aria-pressed={chickVisible}><span aria-hidden="true">🐣</span><small>{chickVisible ? t('pd.menu.chickOn') : t('pd.menu.chickOff')}</small></button>
