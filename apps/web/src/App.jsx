@@ -804,8 +804,8 @@ const SHOW_TOX = true;   // علم السموم: نشر 2026-12-12 (طلب صا�
 /* 2026-12-08: لعبة «مستشفى البطة» (/duck-hospital) — test site and dev only until the owner says «انشر» (he published the challenge, not the game); then make it true. */
 const SHOW_HOSP = !!(import.meta.env.VITE_TEST_SITE || import.meta.env.DEV);
 // «الأقسام» in «وضع التعديل» (2026-12-13): a developer can switch these on or off; these are the build's own values
-// «أعضاء الموقع» (2026-12-13): on the test site; on pharmaduck.com it waits for the owner's switch in «الأقسام»
-const SHOW_MEMBERS = !!(import.meta.env.VITE_TEST_SITE || import.meta.env.DEV);
+// «أعضاء الموقع» (2026-12-13): published on pharmaduck.com the same day (owner); «الأقسام» can still switch it off
+const SHOW_MEMBERS = true;
 Object.assign(SECTION_DEFAULTS, { hosp: SHOW_HOSP, members: SHOW_MEMBERS, grad: SHOW_GUIDE });
 // the corrections again whenever the published changes (or a developer's drafts) arrive or change
 function FixesSync() {
