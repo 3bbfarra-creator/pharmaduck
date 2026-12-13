@@ -66,7 +66,7 @@ const PageLoading = () => (
 
 let loading = null;
 /* the shared look of every challenge's «شرح» (public/challenge/notes-blocks.js, 2026-12-04): loaded before a challenge's data */
-const NB_V = '20261213a';
+const NB_V = '20261213b';
 // «ريش الاحتفال» (2026-12-06): cheer.js comes with the shared files of every challenge; it never holds a challenge up
 let cheerLoading = null;
 const loadCheer = () => { if (!cheerLoading && !window.pdCheer) cheerLoading = loadScript('/challenge/cheer.js?v=20261206a').catch(() => { cheerLoading = null; }); };

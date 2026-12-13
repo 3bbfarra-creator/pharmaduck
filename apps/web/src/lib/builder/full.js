@@ -8,7 +8,7 @@ import { buildSections, genQuestions, parsePast, autoFix, autoIcon, slugOf, norm
 import { loadGlossary, arTitle, ideaFor } from '@/lib/builder/arabic';
 import { drugQuestions } from '@/lib/builder/drugqs';
 import { checkAnswers, suggestAnswers } from '@/lib/builder/evidence';
-import { loadSceneIndex, pickScenes } from '@/lib/builder/scenes';
+import { loadSceneIndex, pickScenes, tplName } from '@/lib/builder/scenes';
 
 const latin = (s) => /[A-Za-z]/.test(s) && !/[؀-ۿ]/.test(s);
 
@@ -62,7 +62,7 @@ export async function buildFull({ title, en, grp, slides, exams, paste }, say, p
   // 6. scenes
   say('عم بختار المشاهد…');
   const picks = pickScenes(ch, await loadSceneIndex(), (x) => arTitle(x, g));
-  say(`✓ ${picks.filter((p) => p.kind === 'site').length} مشهد من مشاهد الموقع و${picks.filter((p) => p.kind === 'tpl').length} من قالب «الخطوات»`);
+  say(`✓ ${picks.filter((p) => p.kind === 'site').length} مشهد من مشاهد الموقع و${picks.filter((p) => p.kind === 'tpl').length} من القوالب (الخطوات، الدورة، المقارنة، العضو المتأثر)`);
   // 7. the rules the site fixes by itself
   ch = autoFix(ch);
   say('خلص ✓');
@@ -80,7 +80,7 @@ export function todoOf(ch) {
     else if (s.hSrc === 'words' && s.h === s.hAuto) add('look', s.id, `${n}: «${s.h}» مترجم كلمة كلمة من «${s.en}»، تأكد إنه مزبوط`, 'secs');
     if (!norm(s.idea)) add('err', s.id, `${n}: ما إله «فكرة»`, 'secs');
     else if (s.ideaAuto && s.idea === s.ideaAuto) add('look', s.id, `${n}: «الفكرة» من قالب، الأحسن تكتبها بجملة من عندك`, 'secs');
-    if (s.sceneSrc === 'tpl') add('look', s.id, `${n}: انعمله مشهد من قالب «الخطوات»، شوفه بالمعاينة`, 'view');
+    if (s.sceneSrc === 'tpl') add('look', s.id, `${n}: انعمله مشهد من قالب «${tplName(s)}»، شوفه بالمعاينة`, 'view');
     else if (s.sceneSrc === 'site') add('look', s.id, `${n}: اخترتله المشهد «${s.scene}» من مشاهد الموقع، تأكد إنه بيناسب`, 'view');
   });
   const past = ch.past.filter((q) => q.a < 0);

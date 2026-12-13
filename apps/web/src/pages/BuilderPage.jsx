@@ -11,6 +11,7 @@ import CustomChallenge from '@/components/CustomChallenge';
 import { checkAnswers } from '@/lib/builder/evidence';
 import { buildFull, todoOf } from '@/lib/builder/full';
 import { learn } from '@/lib/builder/arabic';
+import { tplName } from '@/lib/builder/scenes';
 
 /* «ابني تحدي» (owner, 2026-12-13): the developers' builder. The site follows its own rules (lib/builder/rules.js,
    shown in the «قوانين الموقع» tab) to turn slides and past exams into a challenge in the shared format, checks it, fixes
@@ -273,7 +274,7 @@ function Sections({ ch, setCh }) {
                 <input className="idea" value={s.idea} onChange={(e) => setSec(s.id, { idea: e.target.value })} placeholder="الفكرة: جملة وحدة بالعربي بتلخّص القسم" maxLength={160} />
                 <small dir="ltr">{s.en}{s.sl ? ` · slides ${s.sl}` : ''}</small>
                 {(s.hSrc === 'translit' || s.hSrc === 'words') && s.h === s.hAuto && <small className="pd-bd-hint">{s.hSrc === 'words' ? 'العنوان مترجم كلمة كلمة، تأكد إنه مزبوط.' : 'العنوان مكتوب بالحروف العربية. اكتب اسم عربي أحسن إذا في.'} أي تعديل الموقع بيتعلّمه للمرات الجاية.</small>}
-                {s.scene && <small className="pd-bd-hint"><Clapperboard size={13} /> المشهد: {s.sceneSrc === 'tpl' ? 'قالب «الخطوات»' : s.scene}<button type="button" className="pd-bd-link" onClick={() => setSec(s.id, { scene: '', tpl: undefined, sceneSrc: '' })}>شيله</button></small>}
+                {s.scene && <small className="pd-bd-hint"><Clapperboard size={13} /> المشهد: {s.sceneSrc === 'tpl' ? `قالب «${tplName(s)}»` : s.scene}<button type="button" className="pd-bd-link" onClick={() => setSec(s.id, { scene: '', tpl: undefined, sceneSrc: '' })}>شيله</button></small>}
               </div>
             </div>
             <div className="pd-bd-row">
