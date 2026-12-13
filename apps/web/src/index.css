@@ -2498,7 +2498,9 @@ html.pd-light .pd-cc-why.ok b{color:#15803d}html.pd-light .pd-cc-why.bad b{color
 .pd-bd-q input.e{font-size:13px}
 .pd-bd-iss{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}
 .pd-bd-iss li{display:flex;align-items:flex-start;gap:8px;padding:8px 10px;border-radius:10px;background:var(--pd-glass-2);font-size:13px;line-height:1.6}
-.pd-bd-iss li span{flex:1}
+.pd-bd-iss li span{flex:1;min-width:0;overflow-wrap:anywhere}
+.pd-bd-iss li > svg{flex:none;margin-top:3px}
+.pd-bd-iss .pd-bd-link{flex:none;white-space:nowrap;padding-inline-start:6px}
 .pd-bd-iss li.err svg{color:#f87171}.pd-bd-iss li.warn svg{color:#fbbf24}.pd-bd-iss li.fix svg{color:var(--pd-accent)}
 .pd-bd-msg{margin:0;font-size:13px;font-weight:700;display:inline-flex;align-items:center;gap:6px}
 .pd-bd-msg.ok{color:#22c55e}.pd-bd-msg.bad{color:#f87171}
@@ -2507,6 +2509,9 @@ html.pd-light .pd-bd-msg.ok{color:#15803d}html.pd-light .pd-bd-msg.bad{color:#b9
 .pd-bd-bar .pd-bd-go,.pd-bd-bar .pd-bd-ghost{align-self:center}
 .pd-bd-bar ~ *{}
 @media (min-width:1081px){.pd-bd-bar{bottom:16px}}
+/* the dev dock (pencil and ruler) sits above the builder's bar on phones, not over it (owner, 2026-12-13) */
+@media (max-width:1080px){body:has(.pd-bd-bar) .pd-dock{bottom:calc(230px + env(safe-area-inset-bottom))}}
+@media (min-width:1081px){body:has(.pd-bd-bar) .pd-dock{bottom:110px}}
 .pd-bd-view{border:1px dashed var(--pd-line-2);border-radius:20px}
 .pd-bd-view .pd-cc{padding-top:16px;padding-bottom:30px}
 .pd-bd-rules section ul{margin:0;padding-inline-start:20px;display:flex;flex-direction:column;gap:5px;font-size:13.5px;line-height:1.7}
@@ -2535,8 +2540,8 @@ a.pd-twd-add{color:var(--pd-accent)}
 .pd-bd-prog-top{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px}
 .pd-bd-prog-top b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pd-bd-prog-top span{font-weight:900;color:var(--pd-accent);flex:none}
-.pd-bd-bar{height:8px;border-radius:999px;background:var(--pd-glass);border:1px solid var(--pd-line);overflow:hidden}
-.pd-bd-bar i{display:block;height:100%;background:var(--pd-accent);border-radius:inherit;transition:width .3s}
+.pd-bd-pbar{height:8px;border-radius:999px;background:var(--pd-glass);border:1px solid var(--pd-line);overflow:hidden}
+.pd-bd-pbar i{display:block;height:100%;background:var(--pd-accent);border-radius:inherit;transition:width .3s}
 .pd-bd-prog-files{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px}
 .pd-bd-prog-files li{display:grid;grid-template-columns:20px minmax(0,1fr) auto;align-items:center;gap:8px;font-size:13px;padding:4px 6px;border-radius:9px}
 .pd-bd-prog-files li.read{background:var(--pd-glass)}

@@ -158,7 +158,7 @@ function BuildProgress({ run, f, prog }) {
   return (
     <div className="pd-bd-prog" role="status" aria-live="polite">
       <div className="pd-bd-prog-top"><b>{st ? `بعد الملفات: ${st.name}` : cur ? <>عم بقرا <bdi dir="ltr">{cur[2]}</bdi></> : 'عم بجهّز…'}</b><span dir="ltr">{pct}%</span></div>
-      <div className="pd-bd-bar"><i style={{ width: `${pct}%` }} /></div>
+      <div className="pd-bd-pbar"><i style={{ width: `${pct}%` }} /></div>
       <ul className="pd-bd-prog-files">
         {rows.map(([l, i, name]) => {
           const r = run[l][i];
@@ -249,8 +249,8 @@ function Files({ ch, setCh, next }) {
     setBusy(true); setLog([]);
     try {
       let pages = [];
-      for (const f of files) { const p = await readFile(f, setProg); say(`✓ ${f.name}: ${p.length} شريحة/صفحة`); pages = pages.concat(p.map((x) => ({ ...x, n: pages.length + x.n }))); }
-      const b = buildSections(pages);
+      for (const [fi, f] of [...files].entries()) { const p = await readFile(f, setProg); say(`✓ ${f.name}: ${p.length} شريحة/صفحة`); pages = pages.concat(p.map((x) => ({ ...x, n: pages.length + x.n, file: fi, fname: f.name }))); }
+      const b = buildSections(pages, { course: [ch.title, ch.en] });
       setCh((c) => {
         const n = { ...c, chapters: b.chapters, sections: b.sections };
         const auto = genQuestions(n);
