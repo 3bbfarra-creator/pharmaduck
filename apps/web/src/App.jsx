@@ -12,7 +12,7 @@ import { LazyMotion, MotionConfig } from 'framer-motion';
 import { isLowPower, subscribeLowPower } from './lib/power.js';
 import { startLeaderboardSync } from './lib/leaderboard.js';
 import { startMembersSync } from './lib/members.js';
-import { useTw, tweakCard, orderList, flagOn, twEdit, twNow, editProps } from './lib/tweaks.js';
+import { useTw, tweakCard, orderList, flagOn, twEdit, twNow, editProps, twText } from './lib/tweaks.js';
 import DevLayer, { Banner, SECTION_DEFAULTS } from './components/DevLayer.jsx';
 import { accountsAvailable, gameNet } from '@/lib/account';   // «فريق التشخيص» in «مستشفى البطة» (already in the bundle through Header)
 import { PdAmbient, Words, DuckSteps } from './components/PdUi.jsx';
@@ -882,25 +882,31 @@ const ChemHub = ({ base, tk, n = 2, to, extra }) => {   // to (2026-12-07): the 
     { to: `${base}/2`, n: '2', name: t(tk + '.p2'), sub: t(tk + '.p2sub'), c: '#9b6bf2' },
     { to: `${base}/3`, n: '3', name: t(tk + '.p3'), sub: t(tk + '.p3sub'), c: '#f59e0b' }
   ].slice(0, n).map((p, i) => (to && to[i] ? { ...p, to: to[i] } : p));
+  // «وضع التعديل» (2026-12-13): a part's name and line (part:<page>.<n>), hiding it, and the page's title (txt:)
+  const { tw, editing } = useTw();
+  const pk = (p) => `part:${base.replace(/\W/g, '')}.${p.n}`;
+  const shownParts = parts.map((p) => ({ ...tweakCard(tw[pk(p)], { title: p.name, sub: p.sub }), p })).filter((x) => editing || !x.hidden);
+  const tTitle = twText(tw, tk + '.title', t(tk + '.title')), tPick = twText(tw, tk + '.pick', t(tk + '.pick'));
   return (
     <>
       <Helmet><title>{t(tk + '.title') + ' | ' + t('home.mainTitle')}</title></Helmet>
       <div className="min-h-[70vh] pt-28 pb-16 px-4 flex flex-col items-center gap-6">
         <div className="text-center">
-          <h1 className="text-2xl md:text-3xl font-bold">{t(tk + '.title')}</h1>
-          <p className="mt-2 text-muted-foreground">{t(tk + '.pick')}</p>
+          <h1 className="text-2xl md:text-3xl font-bold" {...editProps(editing, { kind: 'text', target: 'txt:' + tk + '.title', label: 'عنوان الصفحة', orig: { title: t(tk + '.title') } })}>{tTitle}</h1>
+          <p className="mt-2 text-muted-foreground" {...editProps(editing, { kind: 'text', target: 'txt:' + tk + '.pick', label: 'السطر تحت العنوان', orig: { title: t(tk + '.pick') } })}>{tPick}</p>
         </div>
         {/* 2026-12-02: on a phone each part is a full-width row (number tile · name · one line · chevron); from sm up it is
             the two-column grid as before. One colour per part. */}
         <div className={`flex flex-col gap-3 w-full sm:grid sm:gap-4 ${n > 2 ? 'max-w-4xl sm:grid-cols-3' : 'max-w-2xl sm:grid-cols-2'}`}>
-          {parts.map((p) => (
-            <button key={p.to} type="button" onClick={() => navigate(p.to)} style={{ '--c': p.c }}
+          {shownParts.map(({ p, title: pName, sub: pSub, hidden: pOff }) => (
+            <button key={p.to} type="button" onClick={() => navigate(p.to)} style={{ '--c': p.c }} data-tw-off={pOff ? '' : undefined}
+              {...editProps(editing, { kind: 'card', target: pk(p), label: p.name, fields: ['title', 'sub', 'hidden'], orig: { title: p.name, sub: p.sub } })}
               className="flex items-center gap-[14px] min-h-[80px] rounded-[20px] border border-border bg-card/60 p-4 text-start transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:flex-col sm:items-start sm:gap-0 sm:min-h-0 sm:rounded-2xl sm:p-5">
               <span className="flex-none flex h-[52px] w-[52px] items-center justify-center rounded-[14px] text-2xl font-black sm:h-auto sm:w-auto sm:rounded-none sm:bg-transparent sm:text-4xl"
                 style={{ color: 'var(--c)', backgroundColor: 'color-mix(in srgb, var(--c) 18%, transparent)' }}>{p.n}</span>
               <span className="flex min-w-0 flex-1 flex-col gap-[3px] sm:mt-2 sm:gap-1">
-                <span className="text-[17px] font-bold sm:text-lg">{p.name}</span>
-                <span className="truncate text-[13px] leading-relaxed text-muted-foreground sm:whitespace-normal sm:text-sm">{p.sub}</span>
+                <span className="text-[17px] font-bold sm:text-lg">{pName}</span>
+                <span className="truncate text-[13px] leading-relaxed text-muted-foreground sm:whitespace-normal sm:text-sm">{pSub}</span>
               </span>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"
                 className="flex-none text-muted-foreground rtl:rotate-0 ltr:-scale-x-100 sm:hidden"><path d="M15 6l-6 6 6 6" /></svg>
@@ -1044,8 +1050,8 @@ const GamesPage = () => {
     <>
       <Helmet><title>{(en ? 'Games' : 'الألعاب') + ' | ' + t('home.mainTitle')}</title></Helmet>
       <div className="pd pd-page pd-hub2">
-        <h1 className="pd-h1 gold"><Words parts={[{ text: en ? 'Games' : 'الألعاب' }]} start={0.12} /></h1>
-        <p className="pd-sub fd" style={{ animationDelay: '.35s' }}>{en ? 'Quick pharmacy games, a few minutes a day.' : 'ألعاب صيدلة سريعة، كم دقيقة باليوم.'}</p>
+        <h1 className="pd-h1 gold" {...editProps(editing, { kind: 'text', target: 'txt:games.title', label: 'عنوان الألعاب', orig: { title: 'الألعاب' } })}><Words parts={[{ text: en ? 'Games' : twText(tw, 'games.title', 'الألعاب') }]} start={0.12} /></h1>
+        <p className="pd-sub fd" style={{ animationDelay: '.35s' }} {...editProps(editing, { kind: 'text', target: 'txt:games.sub', label: 'السطر تحت عنوان الألعاب', orig: { title: 'ألعاب صيدلة سريعة، كم دقيقة باليوم.' } })}>{en ? 'Quick pharmacy games, a few minutes a day.' : twText(tw, 'games.sub', 'ألعاب صيدلة سريعة، كم دقيقة باليوم.')}</p>
         {editing && <button type="button" className="pd-tw-order" onClick={() => twEdit({ kind: 'order', target: 'ord:game', label: 'الألعاب', items: games.map((g) => ({ key: g.k, title: g.title })) })}>رتّب الألعاب</button>}
         <div className="pd-hub-grid">
           {games.map((g, i) => (
@@ -1292,8 +1298,8 @@ const ChallengesPage = () => {
     <>
       <Helmet><title>{t('pd.hub.title') + ' | ' + t('home.mainTitle')}</title></Helmet>
       <div className="pd pd-page pd-hub2">
-        <h1 className="pd-h1 gold"><Words parts={[{ text: t('pd.hub.title') }]} start={0.12} /></h1>
-        <p className="pd-sub fd" style={{ animationDelay: '.35s' }}>{t('pd.r3.hubSub')}</p>
+        <h1 className="pd-h1 gold" {...editProps(editing, { kind: 'text', target: 'txt:pd.hub.title', label: 'عنوان التحديات', orig: { title: t('pd.hub.title') } })}><Words parts={[{ text: twText(tw, 'pd.hub.title', t('pd.hub.title')) }]} start={0.12} /></h1>
+        <p className="pd-sub fd" style={{ animationDelay: '.35s' }} {...editProps(editing, { kind: 'text', target: 'txt:pd.r3.hubSub', label: 'السطر تحت عنوان التحديات', orig: { title: t('pd.r3.hubSub') } })}>{twText(tw, 'pd.r3.hubSub', t('pd.r3.hubSub'))}</p>
         {editing && <button type="button" className="pd-tw-order" onClick={orderCh}>رتّب التحديات وانقلها بين السنوات</button>}
         {started.length > 0 && !editing && (
           <section className="pd-hub-sec fd" style={{ animationDelay: '.4s' }}>

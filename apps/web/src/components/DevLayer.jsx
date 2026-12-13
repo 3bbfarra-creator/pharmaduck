@@ -346,6 +346,7 @@ export default function DevLayer({ QuestionFix }) {
   if (!st.dev) return null;
   const n = Object.keys(st.draft || {}).length;
   const close = () => setOpen(null);
+  const pick = (k) => { setOpen({ kind: k }); setMenu(false); };
   const kind = open && open.kind;
   return (
     <>
@@ -353,19 +354,19 @@ export default function DevLayer({ QuestionFix }) {
         {menu && (
           <div className="pd-dock-menu" role="menu">
             <button type="button" role="menuitem" onClick={() => { setEditing(!st.editing); setMenu(false); }}><Pencil size={16} />{st.editing ? 'وقّف التعديل' : 'شغّل وضع التعديل'}</button>
-            <button type="button" role="menuitem" onClick={() => setOpen({ kind: 'drafts' })}><Upload size={16} />المسودات{n ? <b>{n}</b> : null}</button>
-            <button type="button" role="menuitem" onClick={() => setPreview(!st.preview)}>{st.preview ? <Eye size={16} /> : <EyeOff size={16} />}{st.preview ? 'بشوف المسودات' : 'بشوف الموقع متل الطلاب'}</button>
-            <button type="button" role="menuitem" onClick={() => setOpen({ kind: 'banner' })}><Megaphone size={16} />شريط الإعلان</button>
-            <button type="button" role="menuitem" onClick={() => setOpen({ kind: 'flags' })}><ToggleLeft size={16} />الأقسام</button>
-            {QuestionFix && <button type="button" role="menuitem" onClick={() => setOpen({ kind: 'qfix' })}><FileQuestion size={16} />صحّح سؤال أو شرح</button>}
-            <button type="button" role="menuitem" onClick={() => setOpen({ kind: 'log' })}><History size={16} />سجل التعديلات</button>
+            <button type="button" role="menuitem" onClick={() => pick('drafts')}><Upload size={16} />المسودات{n ? <b>{n}</b> : null}</button>
+            <button type="button" role="menuitem" onClick={() => { setPreview(!st.preview); setMenu(false); }}>{st.preview ? <Eye size={16} /> : <EyeOff size={16} />}{st.preview ? 'بشوف المسودات' : 'بشوف الموقع متل الطلاب'}</button>
+            <button type="button" role="menuitem" onClick={() => pick('banner')}><Megaphone size={16} />شريط الإعلان</button>
+            <button type="button" role="menuitem" onClick={() => pick('flags')}><ToggleLeft size={16} />الأقسام</button>
+            {QuestionFix && <button type="button" role="menuitem" onClick={() => pick('qfix')}><FileQuestion size={16} />صحّح سؤال أو شرح</button>}
+            <button type="button" role="menuitem" onClick={() => pick('log')}><History size={16} />سجل التعديلات</button>
           </div>
         )}
         <button type="button" className="pd-dock-btn" onClick={() => setMenu(!menu)} aria-expanded={menu} aria-label="أدوات المطورين">
           <PencilRuler size={20} aria-hidden="true" />{n ? <span className="n">{n}</span> : null}
         </button>
       </div>
-      {st.editing && <div className="pd-dock-tip" data-no-fe="">وضع التعديل شغّال: اضغط على أي إشي عليه إطار متقطّع</div>}
+      {st.editing && <div className="pd-dock-tip" data-no-fe="">اضغط على أي إشي عليه إطار متقطّع</div>}
       {kind === 'card' && <CardEditor spec={open} tw={st.tw} onClose={close} />}
       {kind === 'text' && <TextEditor spec={open} tw={st.tw} onClose={close} />}
       {kind === 'order' && <OrderEditor spec={open} onClose={close} />}

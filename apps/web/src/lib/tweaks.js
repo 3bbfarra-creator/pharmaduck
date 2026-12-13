@@ -16,7 +16,10 @@ const URL_BASE = (import.meta.env.VITE_TRANSFER_URL || '').trim().replace(/\/+$/
 const CACHE = 'pd_tweaks_cache';   // "cache": never packed by «نقل تقدمي»
 
 const readJ = (k, f) => { try { return JSON.parse(localStorage.getItem(k) || 'null') || f; } catch { return f; } };
-let S = { live: readJ(CACHE, {}), draft: {}, dev: false, admin: false, editing: false, preview: true };
+const ssGet = (k) => { try { return sessionStorage.getItem(k) === '1'; } catch { return false; } };
+const ssSet = (k, on) => { try { if (on) sessionStorage.setItem(k, '1'); else sessionStorage.removeItem(k); } catch { /* private mode */ } };
+// «وضع التعديل» and «بشوف الموقع متل الطلاب» last for the browser session (keys with "session": never packed)
+let S = { live: readJ(CACHE, {}), draft: {}, dev: false, admin: false, editing: ssGet('pd_tw_edit_session'), preview: !ssGet('pd_tw_nopreview_session') };
 let view = S.live;
 const listeners = new Set();
 const merge = () => {
@@ -63,8 +66,8 @@ export function useTw() {
 export const useTweaks = () => useTw().tw;
 export const twNow = () => view;   // outside React (plain-JS pages)
 export const useIsDev = () => useTw().dev;
-export const setEditing = (on) => set({ editing: !!on });
-export const setPreview = (on) => set({ preview: !!on });
+export const setEditing = (on) => { ssSet('pd_tw_edit_session', on); set({ editing: !!on }); };
+export const setPreview = (on) => { ssSet('pd_tw_nopreview_session', !on); set({ preview: !!on }); };
 
 // a card with its changes: icon/title/sub replaced when set; `hidden` and `tweaked` added
 export function tweakCard(t, card, fields = { title: 'title', sub: 'sub' }) {
@@ -84,6 +87,8 @@ export function orderList(tw, list, items, keyOf = (x) => x.k) {
   const pos = (it) => { const i = ord.indexOf(keyOf(it)); return i < 0 ? ord.length + items.indexOf(it) : i; };
   return items.slice().sort((a, b) => pos(a) - pos(b));
 }
+// a page text a developer rewrote (txt:<key>), else the site's own
+export const twText = (tw, key, dflt) => { const x = tw['txt:' + key]; return x && x.title && !x.gone ? x.title : dflt; };
 // a section switch (flag:<name>): the developers' choice, else the site's own default
 export const flagOn = (tw, name, dflt) => { const f = tw['flag:' + name]; return f && f.data && typeof f.data.on === 'boolean' ? f.data.on : !!dflt; };
 
