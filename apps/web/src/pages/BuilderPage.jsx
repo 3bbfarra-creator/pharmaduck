@@ -9,7 +9,7 @@ import { ICON_CHOICES, iconName } from '@/lib/lineIcons.js';
 import { listChallenges, getChallenge, saveChallenge, publishChallenge, discardChallenge } from '@/lib/devchal';
 import CustomChallenge from '@/components/CustomChallenge';
 import { checkAnswers } from '@/lib/builder/evidence';
-import { buildFull, todoOf } from '@/lib/builder/full';
+import { buildFull, todoOf, readWhy } from '@/lib/builder/full';
 import { learn } from '@/lib/builder/arabic';
 import { tplName } from '@/lib/builder/scenes';
 import GamesPicker from '@/components/GamesPicker';
@@ -26,8 +26,9 @@ const CACHE = 'pd_builder_cache';
 const notPage = (m) => !/^pg/.test(m.grp || '');   // pages made with «أضف شي جديد» open at /dev/new
 const STEPS = [['todo', 'اللي عليك'], ['info', 'المعلومات'], ['files', 'الملفات'], ['secs', 'الأقسام'], ['qs', 'الأسئلة'], ['games', 'الألعاب'], ['check', 'الفحص'], ['view', 'المعاينة'], ['rules', 'قوانين الموقع']];
 const KIND = { terms: 'مصطلحات', steps: 'خطوات', vs: 'مقارنة', key: '🔑 مهم', chips: 'شارات', flow: 'تسلسل', pts: 'نقاط' };
-const ERR = { empty: 'ما لقيت محتوى بالسلايدات. تأكد إنها مش فاضية أو صور بدون كلام.', ocr: 'ما قدرت أقرا الصورة. تأكد من النت (قارئ الصور بيتحمّل أول مرة) وإنها واضحة.', dev: 'هالحساب مش من المطورين.', admin: 'النشر لصاحب الموقع بس.', big: 'التحدي كبير كثير (أكثر من 1.8 MB).', bad: 'في معلومة ناقصة (الاسم الإنجليزي؟).', type: 'نوع الملف مش مدعوم: PowerPoint أو Word أو PDF أو نص.', net: 'ما زبط، تأكد من النت وجرّب كمان مرة.' };
-const errText = (e) => ERR[(e && (e.code || e.message)) || 'net'] || ERR.net;
+const ERR = { pdfpass: 'ملف الـ PDF مقفول بكلمة سر. افتحه وصدّره بدون كلمة سر وجرّب.', pdfbad: 'ملف الـ PDF خربان أو مش PDF حقيقي. افتحه واحفظه من جديد كـ PDF وجرّب.', ocrload: 'قارئ الصور ما تحمّل (بيجي من cdn.jsdelivr.net). تأكد من النت وجرّب، أو استعمل ملف فيه كلام مش صور.', chunk: 'الموقع تحدّث وإنت فاتح الصفحة. حدّث الصفحة (Ctrl+F5) وجرّب كمان مرة.', empty: 'ما لقيت محتوى بالسلايدات. تأكد إنها مش فاضية أو صور بدون كلام.', ocr: 'ما قدرت أقرا الصورة. تأكد من النت (قارئ الصور بيتحمّل أول مرة) وإنها واضحة.', dev: 'هالحساب مش من المطورين.', admin: 'النشر لصاحب الموقع بس.', big: 'التحدي كبير كثير (أكثر من 1.8 MB).', bad: 'في معلومة ناقصة (الاسم الإنجليزي؟).', type: 'نوع الملف مش مدعوم: PowerPoint أو Word أو PDF أو نص.', net: 'ما زبط، تأكد من النت وجرّب كمان مرة.' };
+// a known reason in words; anything else says what really happened (not «النت»), so it can be reported and fixed
+const errText = (e) => ERR[(e && (e.code || e.message)) || 'net'] || (e && (e.code || /fetch|network/i.test(String(e.message || ''))) ? ERR.net : readWhy(e));
 
 // one block as editable lines: terms «Term | meaning», vs «a | b | c» (first line = the header), steps/pts/chips/flow one per line
 const toLines = (b) => (b.k === 'terms' ? b.i.map((r) => r.join(' | ')) : b.k === 'vs' ? [b.th, ...b.rows].map((r) => r.join(' | ')) : b.k === 'steps' ? b.i.map((r) => r[0]) : b.k === 'key' ? [b.b] : b.i).join('\n');
@@ -156,7 +157,7 @@ function Full({ start, done }) {
   const pick = (k) => (e) => { const files = [...e.target.files]; e.target.value = ''; if (files.length) setF((x) => ({ ...x, [k]: [...x[k], ...files], ...(k === 'slides' && !x.en ? { en: files[0].name.replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ').trim() } : {}) })); };
   const go = async () => {
     setBusy(true); setErr(''); setLog([]);
-    try { done(await buildFull(f, say, setProg)); } catch (e) { setErr(errText(e)); }
+    try { done(await buildFull(f, say, setProg)); } catch (e) { console.error('[pd-build]', e); setErr(errText(e)); }
     setBusy(false); setProg('');
   };
   const ok = f.title.trim() && f.en.trim() && f.slides.length;

@@ -13,16 +13,34 @@ import { loadSceneIndex, pickScenes, tplName } from '@/lib/builder/scenes';
 import { molsFor } from '@/lib/builder/mols';
 import { allGames } from '@/lib/builder/games';
 
+// why a file couldn't be read, in a few words (BuilderPage shows the same for the whole build)
+export function readWhy(e) {
+  const c = e && (e.code || e.message);
+  return {
+    pdfpass: 'الملف مقفول بكلمة سر', pdfbad: 'الـ PDF خربان أو مش PDF حقيقي', type: 'نوع الملف مش مدعوم',
+    ocrload: 'قارئ الصور ما تحمّل (النت؟)', empty: 'ما فيه كلام', chunk: 'الموقع تحدّث، حدّث الصفحة',
+    'not-docx': 'ملف Word خربان',
+  }[c] || `خطأ: ${String((e && e.message) || e).slice(0, 120)}`;
+}
+const ocrNote = (n) => (!n ? '' : `${n.ocr ? `، ${n.ocr} صفحة بالـ OCR` : ''}${n.ocrBad ? `، ${n.ocrBad} صفحة ما قدرت أقراها كصورة${n.ocrOff ? ' (قارئ الصور ما تحمّل)' : ''}` : ''}`);
 const latin = (s) => /[A-Za-z]/.test(s) && !/[؀-ۿ]/.test(s);
 
 export async function buildFull({ title, en, grp, slides, exams, paste }, say, prog = () => {}) {
   // 1. the slides
   let pages = [];
+  let firstErr = null;
   for (const f of slides) {
-    const p = await readFile(f, prog);
-    say(`✓ ${f.name}: ${p.length} شريحة/صفحة`);
+    let p;
+    try { p = await readFile(f, prog); } catch (e) {   // one file that can't be read doesn't stop the others
+      if (e && (e.code === 'chunk')) throw e;
+      firstErr = firstErr || e;
+      say(`✗ ${f.name}: ${readWhy(e)} (كمّلت بدونه)`);
+      continue;
+    }
+    say(`✓ ${f.name}: ${p.length} شريحة/صفحة${ocrNote(p.note)}`);
     pages = pages.concat(p.map((x) => ({ ...x, n: pages.length + x.n })));
   }
+  if (!pages.length && firstErr) throw firstErr;
   const b = buildSections(pages);
   if (!b.sections.length) throw Object.assign(new Error('empty'), { code: 'empty' });
   say(`✓ ${b.chapters.length} شابتر و${b.sections.length} قسم`);
@@ -47,7 +65,9 @@ export async function buildFull({ title, en, grp, slides, exams, paste }, say, p
   say(dq.length ? `✓ ${dq.length} سؤال أدوية وحالات من RxClass وopenFDA` : 'ما لقيت أدوية بمراجع NIH وFDA (أو النت مقطوع)، كمّلت بدونها');
   // 4. old exams
   let t = paste || '';
-  for (const f of exams) { const p = await readFile(f, prog); t += '\n' + pagesText(p); say(`✓ ${f.name}`); }
+  for (const f of exams) {
+    try { const p = await readFile(f, prog); t += '\n' + pagesText(p); say(`✓ ${f.name}${ocrNote(p.note)}`); } catch (e) { say(`✗ ${f.name}: ${readWhy(e)} (كمّلت بدونه)`); }
+  }
   if (norm(t)) {
     ch.past = parsePast(t, ch.sections);
     const no = ch.past.filter((q) => q.a < 0).length;
