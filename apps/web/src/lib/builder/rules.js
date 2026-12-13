@@ -16,8 +16,11 @@ export const RULES = [
   { area: 'الملفات', items: [
     'بيقرا PowerPoint وWord وPDF ونص، على الجهاز نفسه وما بيرفع الملف لأي مكان.',
     'كل شريحة عنوانها بيصير قسم. الشرائح المتتالية بنفس العنوان (مع «cont.» أو رقم) بتنجمع بقسم واحد.',
-    'شريحة فيها عنوان بس (فاصل) بتبلّش شابتر جديد. إذا ما في فواصل، كل 6 أقسام شابتر.',
-    'شريحة الغلاف وشرائح «Thank you» و«Questions?» و«References» و«Outline/Contents» بتنشال لحالها.',
+    'كذا ملف: كل ملف (محاضرة) شابتر، اسمه من غلافه: أول سطر هو موضوع، مش اسم الدكتور ولا الجامعة ولا اسم المادة (سطر بيتكرر على غلافين أو أكثر هو اسم المادة)، وإلا من اسم الملف.',
+    'ملف واحد: شريحة فيها عنوان بس (فاصل) بتبلّش شابتر جديد. إذا ما في فواصل، كل 8 أقسام شابتر.',
+    'قسم فيه أقل من 3 نقاط بينضم للقسم اللي قبله (وعنوانه بيصير عنوان أول قائمة فيه)، والشابتر فيه 10 أقسام كحد أعلى: الزيادة بتنجمع مع جارتها الأصغر.',
+    'صفحة بدون عنوان، أو عنوانها اسم دكتور، بتكمّل القسم اللي قبلها. النجمة والنقطة قبل العنوان بينشالوا.',
+    'شريحة الغلاف وشرائح «Thank you» و«Questions?» و«References» و«Outline/Contents» و«Objectives» بتنشال لحالها.',
     'الرؤوس والتذييلات المكررة بكل صفحة وأرقام الصفحات بتنشال من الـ PDF.',
     'صفحة PDF ممسوحة (ما فيها نص حقيقي)، أو صفحة أو شريحة أو صفحة Word فيها صورة كبيرة، أو صورة مرفوعة لحالها، بتنقرا بالـ OCR (إنجليزي وعربي) وبتمشي على نفس القوانين. الكلام المكرر بين النص والصورة بينشال.',
     'خط الإيد وعلامات الصح المرسومة ما بتنقرا: السؤال اللي جوابه معلّم بس بعلامة بيطلع بدون جواب، والنشر بيوقف لحد ما يتعلّم.',
@@ -67,11 +70,11 @@ export const RULES = [
   { area: 'ابني التحدي كامل (زر وحدة)', items: [
     'بتعطيه الاسم والسنة وملفات المادة والامتحانات، وهو بيعمل كل الخطوات لحاله بالترتيب: الأقسام، العربي، الأسئلة، أسئلة الأدوية، الامتحانات، اقتراح الأجوبة، فحص الأجوبة، المشاهد، والتصليح التلقائي.',
     'العنوان العربي: أول إشي من القاموس — العناوين اللي الموقع بيستعملها بتحدياته ومشاهده (793 عنوان) واللي صحّحه المطورين قبل.',
-    'إذا مش بالقاموس وأغلب كلماته معروفة → بيترجمه كلمة كلمة بترتيب العربي («Hepatic metabolism» → «الأيض الكبدي»)، والكلمة المش معروفة بتنكتب بالحروف العربية.',
+    'إذا مش بالقاموس وثلث كلماته على الأقل معروفة (فيه كمان 250 كلمة شائعة بعناوين المحاضرات: factors، rate، administration، reactions…) → بيترجمه كلمة كلمة بترتيب العربي («Hepatic metabolism of drugs» → «الأيض الكبدي للأدوية»، «Factors affecting dissolution rate» → «العوامل المؤثرة على معدّل الذوبان»، «Phase II reactions» → «تفاعلات المرحلة الثانية»)، والكلمة المش معروفة بتنكتب بالحروف العربية. الرموز اللي قبل العنوان (* • -) بتنشال.',
     'غير هيك → المصطلح كله بينكتب بالحروف العربية («Hepatotoxicity» → «هيباتوتوكسيسيتي»).',
     'أي عنوان بيغيّره المطوّر وبيحفظ، القاموس بيتعلّمه لكل التحديات الجاية.',
     '«الفكرة» من قالب حسب محتوى القسم (مقارنة، خطوات، تسلسل، مصطلحات، 🔑، نقاط).',
-    'المشهد: قسم بيشارك 5 كلمات مميزة أو أكثر مع مشهد من مشاهد الموقع الـ101 بياخده (والتبويب اللي بيذكره). غير هيك بياخد قالب على صورة الجسم، بالعضو اللي كلماته بتذكره: تسلسل (3 لـ 6) كلامه عن دورة أو رجوع للبداية ← «الدورة»، أي تسلسل تاني ← «الخطوات»، جدول مقارنة بعمودين وصفّين أو أكثر ← «المقارنة»، وقسم عن ضرر على عضو (سمّية، تلف، تأثيرات جانبية) فيه قائمة قصيرة ← «العضو المتأثر». القوائم والتعريفات بدون مشهد.',
+    'المشهد: مشهدين لكل شابتر كحد أعلى، ومشهد الموقع ما بيتكرر بنفس التحدي. قسم بيشارك 6 كلمات مميزة أو أكثر مع مشهد من مشاهد الموقع الـ101 بياخده (والتبويب اللي بيذكره). غير هيك بياخد قالب على صورة الجسم، بالعضو اللي كلماته بتذكره: تسلسل (3 لـ 6) كلامه عن دورة أو رجوع للبداية ← «الدورة»، أي تسلسل تاني ← «الخطوات»، جدول مقارنة بعمودين وصفّين أو أكثر ← «المقارنة»، وقسم عن ضرر على عضو (سمّية، تلف، تأثيرات جانبية) فيه قائمة قصيرة ← «العضو المتأثر». القوائم والتعريفات بدون مشهد. لما يكون في أكثر من مشهدين بالشابتر، مشاهد الموقع أولاً (الأكثر كلمات مشتركة)، بعدين القوالب الأطول.',
     'سؤال سابق بدون جواب معلّم: كل خيار بينفحص كأنه الجواب (الشرائح، بنوك الموقع، RxClass وopenFDA). إذا خيار واحد بس إله دليل → «اقتراح جواب» (ثقة عالية من بنك الموقع أو مصدرين، متوسطة من مصدر واحد). ما في تصويت، والاقتراح ما بيتعلّم لحاله: المطوّر بيضغط «اعتمده».',
     'بالآخر قائمة «اللي عليك»: العناوين المكتوبة بالحروف أو المترجمة كلمة كلمة، «الفكرة» من قالب، المشاهد المختارة، الأسئلة السابقة، الأجوبة اللي الدليل بيخالفها، وأسئلة الحالات.',
   ] },
@@ -127,39 +130,126 @@ export function autoIcon(...names) {
 export const iconOk = (e) => !!e && ICON_CHOICES.some((x) => iconName(x) === iconName(e));
 
 /* ---------- 1. pages → chapters and sections ---------- */
-const SKIP_TITLE = /^(thank(s| you)|any questions\??|questions\??|q\s*&\s*a|references?|bibliography|outline|contents?|agenda|the end)$/i;
+const SKIP_TITLE = /^(thank(s| you)|any questions\??|questions\??|q\s*&\s*a|references?|bibliography|outline|contents?|agenda|the end|objectives|learning objectives|lecture objectives)$/i;
 const baseTitle = (t) => norm(t).replace(/\s*[(\[]?\s*(cont(inued|'?d)?\.?|\d+\s*\/\s*\d+|part\s*\d+|\d+)\s*[)\]]?\s*$/i, '').replace(/[:–—-]\s*$/, '').toLowerCase();
+// a bullet or a stray mark before a title («* Addition …», «• Factors …»)
+const BULLET = /^[\s*•▪●◦·\-–—>»✓✔■□◆◇○❖➢➤→]+/;
+export const cleanTitle = (t) => norm(String(t == null ? '' : t).replace(BULLET, '')).replace(/\s*[:–—-]+$/, '');
+// a line that names the lecturer, the place or the course, not a topic (owner, 2026-12-13: a lecturer's name became a chapter)
+const META = /^(dr|prof(essor)?|assoc\.?|assist\.?|mr|mrs|ms|miss|eng|pharm|lecturer|instructor|tutor|presented by|prepared by|done by|by|name|id)\b\.?|\b(university|faculty|college|department|dept\.?|school of|semester|academic year|first term|second term|lecture\s*(no\.?)?\s*\d+|week\s*\d+|e-?mail|@)\b|\b20\d\d\s*[/-]\s*(20)?\d\d\b/i;
+const COURSE = /\b(sciences?|pharmaceutics|pharmacology|pharmacy|pharmacognosy|toxicology|chemistry|therapeutics|biochemistry|physiology|anatomy|microbiology)\s+(\d{1,2}|i{1,3}|iv|v)\s*$/i;
+const topicOk = (t) => !!t && t.length >= 3 && /[A-Za-z؀-ۿ]{3}/.test(t) && words(t).length <= 10 && !META.test(t) && !COURSE.test(t) && !SKIP_TITLE.test(t);
+const fileTopic = (name) => cleanTitle(String(name || '').replace(/\.[a-z0-9]{2,5}$/i, '').replace(/[_]+/g, ' ')
+  .replace(/^(lec(ture)?|ch(apter)?|unit|part|session|week)\s*[-_.#]?\s*\d*\s*[-_.:]*\s*/i, '').replace(/^\d+\s*[-_.)]\s*/, '').replace(/\s*\(\d+\)\s*$/, ''));
+// how much a section holds (its blocks' items)
+export const weightOf = (s) => s.blocks.reduce((n, b) => n + (b.k === 'vs' ? b.rows.length + 1 : b.k === 'key' ? 1 : b.k === 'flow' ? 2 : (b.i || []).length), 0);
+const MIN_W = 3, MAX_SECS = 10;
 
-export function buildSections(pages) {
+/* pages carry `file` (its index) and `fname` when they come from more than one file.
+   Several files: one chapter per file (a lecture), named from its cover — the first line that is a topic, not the lecturer,
+   the university or the course (a line on two or more covers is the course) — else from the file's name.
+   One file: its divider slides start chapters; none → every 8 sections a chapter.
+   Then a section with little in it joins the one before it, and a chapter keeps 10 sections at most. */
+export function buildSections(pages, opt = {}) {
   seed = 7;
+  const fileOf = (p) => (p.file == null ? 0 : p.file);
+  const files = [...new Set(pages.map(fileOf))];
+  const multi = files.length > 1;
+  const course = new Set((opt.course || []).map((x) => norm(x).toLowerCase()).filter(Boolean));
+  const first = {};
+  pages.forEach((p) => { if (!(fileOf(p) in first)) first[fileOf(p)] = p; });
+  const coverLines = (p) => [p.title, ...p.lines.slice(0, 5).map((l) => l.t)].map(cleanTitle).filter(Boolean);
+  const onCovers = {};
+  Object.values(first).forEach((p) => new Set(coverLines(p).map((x) => x.toLowerCase())).forEach((k) => { onCovers[k] = (onCovers[k] || 0) + 1; }));
+  const topic = (t) => topicOk(t) && !course.has(t.toLowerCase()) && !(multi && onCovers[t.toLowerCase()] >= 2);
+  const isCover = (p) => { const c = p.lines.length + p.tables.length; return c <= 3 || p.lines.every((l) => !topicOk(cleanTitle(l.t)) || words(l.t).length <= 5); };
+
   const chapters = [], sections = [];
   let ch = null;
-  const newCh = (t) => { ch = { id: 'c' + (chapters.length + 1), t: norm(t) || `الشابتر ${chapters.length + 1}` }; chapters.push(ch); };
-  pages.forEach((p, i) => {
-    const title = norm(p.title);
-    const content = p.lines.length + p.tables.length;
-    if (i === 0 && content <= 2) { if (title) newCh(title); return; }   // the cover
-    if (!title && !content) return;
-    if (SKIP_TITLE.test(title)) return;
-    if (title && content <= 1 && !p.tables.length) { newCh(title); return; }   // a divider slide
-    if (!ch) newCh('');
-    const last = sections[sections.length - 1];
-    if (last && last.ch === ch.id && baseTitle(last.en) === baseTitle(title || last.en)) {
-      last.raw.push(p); last.sl = `${last.sl.split('–')[0]}–${p.n}`;
+  const newCh = (t, en) => {
+    const k = norm(t).toLowerCase();
+    const same = k && chapters.find((c) => norm(c.t).toLowerCase() === k);   // the same name twice → one chapter
+    if (same) { ch = same; return; }
+    ch = { id: 'c' + (chapters.length + 1), t: norm(t) || `الشابتر ${chapters.length + 1}`, ...(en ? { en } : {}) };
+    chapters.push(ch);
+  };
+  files.forEach((f, fi) => {
+    const P = pages.filter((p) => fileOf(p) === f);
+    const cover = P[0] && isCover(P[0]) ? P[0] : null;
+    if (multi) {
+      const name = (cover && coverLines(cover).find(topic)) || (topic(fileTopic(P[0] && P[0].fname)) ? fileTopic(P[0].fname) : '')
+        || (P.map((p) => cleanTitle(p.title)).find(topic)) || `المحاضرة ${fi + 1}`;
+      newCh(name);
     } else {
-      sections.push({ id: 's' + (sections.length + 1), ch: ch.id, h: hasAr(title) ? title : '', en: hasAr(title) ? '' : (title || `Slide ${p.n}`), sl: String(p.n), idea: '', raw: [p] });
+      ch = null;
+      if (cover) { const name = coverLines(cover).find(topic); if (name) newCh(name); }
+    }
+    P.forEach((p) => {
+      if (p === cover) return;
+      const title = cleanTitle(p.title);
+      const content = p.lines.length + p.tables.length;
+      if (!title && !content) return;
+      if (SKIP_TITLE.test(title)) return;
+      const metaTitle = title && !topicOk(title);
+      if (title && content <= 1 && !p.tables.length) {   // a divider slide
+        if (!multi && topic(title)) newCh(title);
+        return;
+      }
+      if (!ch) newCh('');
+      const last = sections[sections.length - 1];
+      // no title (or the lecturer's name as one): the page goes on the section before it
+      if (last && last.ch === ch.id && (!title || metaTitle || baseTitle(last.en || last.h) === baseTitle(title))) {
+        last.raw.push(p); last.sl = `${last.sl.split('–')[0]}–${p.n}`;
+        return;
+      }
+      const t = metaTitle ? '' : title;
+      sections.push({ id: 's' + (sections.length + 1), ch: ch.id, h: hasAr(t) ? t : '', en: hasAr(t) ? '' : (t || `Slide ${p.n}`), sl: String(p.n), idea: '', raw: [p] });
+    });
+  });
+  sections.forEach((s) => { s.blocks = blocksOf(s.raw); delete s.raw; });
+  let secs = sections.filter((s) => s.blocks.length);
+  // a section with little in it joins the one before it (or after it, when it is a chapter's first); its title heads its first list
+  const join = (a, b) => {
+    const bl = b.blocks.map((x, i) => (i === 0 && (x.k === 'pts' || x.k === 'chips') && !x.t && !/^Slide \d+$/.test(b.h || b.en) ? { ...x, t: b.h || b.en } : x));
+    a.blocks = a.blocks.concat(bl);
+    const lo = (x) => +String(x.sl).split('–')[0], hi = (x) => +String(x.sl).split('–').pop();
+    const from = Math.min(lo(a), lo(b)), to = Math.max(hi(a), hi(b));
+    a.sl = from === to ? String(from) : `${from}–${to}`;
+  };
+  const mergeSmall = (list) => {
+    for (let i = 0; i < list.length; i++) {
+      const s = list[i];
+      if (list.length <= 1 || weightOf(s) >= MIN_W) continue;
+      const prev = list[i - 1], next = list[i + 1];
+      if (prev && prev.ch === s.ch) { join(prev, s); list.splice(i, 1); i--; }
+      else if (next && next.ch === s.ch) { join(s, next); list.splice(i + 1, 1); i--; }
+    }
+    return list;
+  };
+  secs = mergeSmall(secs);
+  // a chapter keeps MAX_SECS sections: the two next to each other that hold the least become one
+  chapters.forEach((c) => {
+    for (;;) {
+      const mine = secs.filter((s) => s.ch === c.id);
+      if (mine.length <= MAX_SECS) break;
+      let best = 0, bw = Infinity;
+      for (let i = 0; i < mine.length - 1; i++) { const w = weightOf(mine[i]) + weightOf(mine[i + 1]); if (w < bw) { bw = w; best = i; } }
+      join(mine[best], mine[best + 1]);
+      secs = secs.filter((s) => s !== mine[best + 1]);
     }
   });
-  // no dividers at all: one chapter per 6 sections
-  if (chapters.length <= 1 && sections.length > 8) {
-    chapters.length = 0;
-    sections.forEach((s, i) => {
-      if (i % 6 === 0) chapters.push({ id: 'c' + (chapters.length + 1), t: `الشابتر ${chapters.length + 1}` });
-      s.ch = chapters[chapters.length - 1].id;
+  // one file with no dividers: one chapter per 8 sections
+  let chs = chapters.filter((c) => secs.some((s) => s.ch === c.id));
+  if (!multi && chs.length <= 1 && secs.length > 10) {
+    const named = chs[0] && !/^الشابتر/.test(chs[0].t) ? chs[0].t : '';
+    chs = [];
+    secs.forEach((s, i) => {
+      if (i % 8 === 0) chs.push({ id: 'c' + (chs.length + 1), t: named && !chs.length ? named : `الشابتر ${chs.length + 1}` });
+      s.ch = chs[chs.length - 1].id;
     });
   }
-  sections.forEach((s) => { s.blocks = blocksOf(s.raw); delete s.raw; });
-  return { chapters: chapters.filter((c) => sections.some((s) => s.ch === c.id)), sections: sections.filter((s) => s.blocks.length) };
+  secs.forEach((s, i) => { s.id = 's' + (i + 1); });
+  return { chapters: chs, sections: secs };
 }
 
 /* ---------- 2. lines → blocks ---------- */

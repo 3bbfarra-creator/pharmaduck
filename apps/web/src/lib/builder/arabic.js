@@ -9,7 +9,7 @@
 import { dictGet, dictLearn } from '@/lib/devchal';
 
 const norm = (s) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
-export const enKey = (en) => norm(en).toLowerCase()
+export const enKey = (en) => norm(String(en == null ? '' : en).replace(/^[\s*•▪●◦·\-–—>»✓✔■□◆◇○❖➢➤→]+/, '')).toLowerCase()
   .replace(/\s*[(\[]?\s*(cont(inued|'?d)?\.?|\d+\s*\/\s*\d+|part\s*\d+)\s*[)\]]?\s*$/i, '')
   .replace(/[:–—\-\s]+$/, '').trim();
 
@@ -50,7 +50,7 @@ export function arTitle(en, g = G) {
   if (sing !== k && look(g, sing)) return { h: look(g, sing), src: 'dict' };
   const w = byWords(k, g);
   if (w) return { h: w, src: 'words' };
-  return { h: translitPhrase(norm(en)), src: 'translit' };
+  return { h: translitPhrase(norm(String(en).replace(/^[\s*•▪●◦·\-–—>»✓✔■□◆◇○❖➢➤→]+/, ''))), src: 'translit' };
 }
 
 /* ---------- 2b. word by word, when most of the title's words are known ----------
@@ -73,22 +73,91 @@ const CORE = {
   general: '+العامة', basic: '+الأساسية', specific: '+المحددة', common: '+الشائعة', natural: '+الطبيعية', medicinal: '+الطبية', plant: 'النبات', plants: 'النباتات',
   source: 'المصدر', sources: 'المصادر', structure: 'التركيب', function: 'الوظيفة', functions: 'الوظائف', regulation: 'التنظيم', control: 'التحكم', test: 'الفحص', tests: 'الفحوصات',
   pregnancy: 'الحمل', children: 'الأطفال', elderly: 'كبار السن', patient: 'المريض', patients: 'المرضى', water: 'الماء', acid: 'الحمض', base: 'القاعدة', pressure: 'الضغط',
+  // everyday words of lecture titles (owner, 2026-12-13: «فاكتورس إنفلونسينغ»، «رات الدواء» were written in letters)
+  factor: 'العامل', factors: 'العوامل', influencing: '+المؤثرة', affecting: '+المؤثرة', rate: 'معدّل', rates: 'معدّلات', example: 'مثال', examples: 'أمثلة',
+  reaction: 'التفاعل', reactions: 'التفاعلات', administration: 'الإعطاء', route: 'الطريق', routes: 'طرق', intramuscular: '+العضلي', intravenous: '+الوريدي',
+  subcutaneous: '+تحت الجلد', topical: '+الموضعي', parenteral: '+الحقني', rectal: '+الشرجي', nasal: '+الأنفي', ocular: '+العيني', transdermal: '+عبر الجلد',
+  surface: 'السطح', active: '+الفعّالة', agent: 'المادة', agents: 'المواد', addition: 'الإضافة', additive: 'المادة المضافة', additives: 'المواد المضافة',
+  release: 'التحرّر', dissolution: 'الذوبان', solubility: 'الذوبانية', stability: 'الثباتية', formulation: 'التركيبة', formulations: 'التركيبات',
+  dosage: 'الجرعة', form: 'الشكل', forms: 'الأشكال', tablet: 'الأقراص', tablets: 'الأقراص', capsule: 'الكبسولات', capsules: 'الكبسولات',
+  solution: 'المحلول', solutions: 'المحاليل', suspension: 'المعلّق', suspensions: 'المعلّقات', emulsion: 'المستحلب', emulsions: 'المستحلبات',
+  ointment: 'المرهم', ointments: 'المراهم', cream: 'الكريم', creams: 'الكريمات', powder: 'المسحوق', powders: 'المساحيق', injection: 'الحقن', injections: 'الحقن',
+  preparation: 'التحضير', preparations: 'المستحضرات', method: 'الطريقة', methods: 'الطرق', property: 'الخاصية', properties: 'الخصائص', physical: '+الفيزيائية',
+  chemical: '+الكيميائية', biological: '+الحيوية', physiological: '+الفسيولوجية', size: 'الحجم', particle: 'الجسيم', particles: 'الجسيمات',
+  concentration: 'التركيز', level: 'المستوى', levels: 'المستويات', plasma: 'البلازما', protein: 'البروتين', proteins: 'البروتينات', binding: 'الارتباط',
+  bioavailability: 'التوافر الحيوي', clearance: 'التصفية', volume: 'الحجم', half: 'نصف', life: 'العمر', time: 'الزمن', onset: 'بداية المفعول', duration: 'المدة',
+  model: 'النموذج', models: 'النماذج', equation: 'المعادلة', equations: 'المعادلات', calculation: 'الحساب', calculations: 'الحسابات', unit: 'الوحدة', units: 'الوحدات',
+  role: 'الدور', importance: 'الأهمية', use: 'الاستعمال', uses: 'الاستعمالات', application: 'التطبيق', applications: 'التطبيقات', advantages: 'المزايا', advantage: 'الميزة',
+  disadvantages: 'العيوب', disadvantage: 'العيب', limitations: 'القيود', problems: 'المشاكل', problem: 'المشكلة', case: 'الحالة', cases: 'الحالات',
+  study: 'الدراسة', studies: 'الدراسات', review: 'مراجعة', revision: 'مراجعة', question: 'سؤال', questions: 'أسئلة', answer: 'الجواب', practice: 'تدريب',
+  history: 'التاريخ', background: 'خلفية', conclusion: 'الخلاصة', conclusions: 'الخلاصة', key: '+الأساسية', main: '+الرئيسية', major: '+الرئيسية', minor: '+الثانوية',
+  new: '+الجديدة', other: '+الأخرى', different: '+المختلفة', important: '+المهمة', special: '+الخاصة', change: 'التغيّر', changes: 'التغيّرات',
+  increase: 'الزيادة', decrease: 'النقص', loss: 'الفقدان', formation: 'التكوين', synthesis: 'التخليق', production: 'الإنتاج', storage: 'التخزين', packaging: 'التعبئة',
+  quality: 'الجودة', assurance: 'الضمان', analysis: 'التحليل', identification: 'التعرّف', extraction: 'الاستخلاص', isolation: 'العزل', purification: 'التنقية',
+  constituents: 'المكوّنات', constituent: 'المكوّن', compound: 'المركّب', compounds: 'المركّبات', glycosides: 'الغليكوسيدات', alkaloids: 'القلويدات', alkaloid: 'القلويد',
+  oils: 'الزيوت', oil: 'الزيت', volatile: '+الطيّارة', fixed: '+الثابتة', resins: 'الراتنجات', tannins: 'التانينات', flavonoids: 'الفلافونويدات', crude: '+الخام',
+  medicine: 'الدواء', medicines: 'الأدوية', medication: 'الدواء', medications: 'الأدوية', product: 'المنتج', products: 'المنتجات', insulin: 'الإنسولين',
+  hormone: 'الهرمون', hormones: 'الهرمونات', vitamin: 'الفيتامين', vitamins: 'الفيتامينات', antibiotic: 'المضاد الحيوي', antibiotics: 'المضادات الحيوية',
+  pain: 'الألم', fever: 'الحرارة', inflammation: 'الالتهاب', allergy: 'الحساسية', cancer: 'السرطان', diabetes: 'السكري', hypertension: 'ارتفاع الضغط',
+  body: 'الجسم', tissue: 'النسيج', tissues: 'الأنسجة', organ: 'العضو', organs: 'الأعضاء', system: 'الجهاز', systems: 'الأجهزة', nervous: '+العصبي', immune: '+المناعي',
+  central: '+المركزي', peripheral: '+الطرفي', autonomic: '+الذاتي', human: '+البشري', normal: '+الطبيعي', abnormal: '+غير الطبيعي', high: '+العالي', low: '+المنخفض',
+  first: '+الأول', second: '+الثاني', third: '+الثالث', final: '+النهائي', total: '+الكلي', free: '+الحر', direct: '+المباشر', indirect: '+غير المباشر',
+  enhancement: 'التحسين', permeation: 'النفاذ', penetration: 'الاختراق', delivery: 'التوصيل', targeting: 'الاستهداف', barrier: 'الحاجز', barriers: 'الحواجز',
+  pharmaceutical: '+الصيدلانية', pharmaceutics: 'الصيدلانيات', sciences: 'العلوم', science: 'العلم',
+  excipient: 'السواغ', excipients: 'السواغات', vehicle: 'الحامل', vehicles: 'الحوامل', ph: 'الـ pH', temperature: 'الحرارة', light: 'الضوء', oxygen: 'الأكسجين',
 };
-const STOPW = /^(the|a|an|in|on|for|to|with|and)$/;
-const lookW = (g, w) => CORE[w] || look(g, w) || (w.length > 4 && (CORE[w.replace(/s$/, '')] || look(g, w.replace(/s$/, '')))) || '';
+const STOPW = /^(the|a|an|and|its|their|some|will|be|is|are)$/;
+// «phase II», «type 1»: one word with its own Arabic
+const ORD = ['', 'الأولى', 'الثانية', 'الثالثة', 'الرابعة', 'الخامسة'];
+const ROMAN = { i: 1, ii: 2, iii: 3, iv: 4, v: 5 };
+const NUMBERED = { phase: 'المرحلة', stage: 'المرحلة', type: 'النوع', class: 'الصنف', part: 'الجزء', generation: 'الجيل', grade: 'الدرجة', lecture: 'المحاضرة', chapter: 'الشابتر' };
+const MASC = /^(type|class|part|generation|chapter)$/;
+const ORD_M = ['', 'الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس'];
+// words that join two parts of a title, with their Arabic (an empty one is «idafa»: «rate of release» → «معدّل التحرّر»)
+const JOIN = { of: '', to: 'إلى', usedin: 'المستعملة في', usedfor: 'المستعملة في', in: 'في', on: 'على', for: 'لـ', with: 'مع', during: 'خلال', after: 'بعد', before: 'قبل', by: 'عن طريق', through: 'عبر', influencing: 'المؤثرة على', affecting: 'المؤثرة على', vs: 'مقابل', versus: 'مقابل' };
+const lookW = (g, w) => {
+  if (/^#/.test(w)) return w.slice(1);
+  return CORE[w] || look(g, w) || (w.length > 4 && (CORE[w.replace(/s$/, '')] || look(g, w.replace(/s$/, '')))) || '';
+};
 function byWords(k, g) {
-  const segs = k.split(/\s+of\s+/).map((x) => x.split(/\s+/).filter((w) => w && !STOPW.test(w))).filter((x) => x.length);
+  // «phase ii» → one known word
+  const k2 = k.replace(/\bused\s+(in|for)\b/g, 'used$1').replace(/\bsurface[\s-]+active\s+agents?\b|\bsurfactants?\b/g, (m) => (/s$/.test(m) ? '#المواد_الفعّالة_سطحياً' : '#المادة_الفعّالة_سطحياً')).replace(/\b(phase|stage|type|class|part|generation|grade|lecture|chapter)\s+(i{1,3}|iv|v|[1-5])\b/g, (m, w, n) => {
+    const i = ROMAN[n] || +n;
+    return `#${NUMBERED[w]}_${(MASC.test(w) ? ORD_M : ORD)[i] || n}`;
+  });
+  const toks = k2.split(/\s+/).filter(Boolean);
+  const segs = [[]], joins = [];
+  toks.forEach((w) => {
+    if (w in JOIN && segs[segs.length - 1].length) { joins.push(JOIN[w]); segs.push([]); return; }
+    if (STOPW.test(w)) return;
+    segs[segs.length - 1].push(w);
+  });
+  // «factors influencing»: a joining word at the end is said after
+  let tail = '';
+  if (!segs[segs.length - 1].length) { segs.pop(); tail = (joins.pop() || '').replace(/ على$/, ''); }
   const all = segs.flat();
-  if (!all.length || all.length > 6) return '';
-  const known = all.filter((w) => lookW(g, w)).length;
-  if (known < Math.max(1, Math.ceil(all.length * 0.5))) return '';
+  if (!all.length || all.length > 8) return '';
+  const known = all.filter((w) => lookW(g, w) || /^[a-z]{1,2}\d*$/.test(w)).length;
+  if (known < Math.max(1, Math.ceil(all.length / 3))) return '';
   const seg = (ws) => {
-    const ar = ws.slice().reverse().map((w) => { const a = lookW(g, w); return a ? a : translit(w); });
+    const ar = ws.slice().reverse().map((w) => { const a = lookW(g, w); return (a ? a : /\d/.test(w) || w.length <= 3 ? w.toUpperCase() : translit(w)).replace(/_/g, ' '); });
+    // a number at the end stays at the end: «sciences 1» → «العلوم 1»
+    const num = [];
+    while (ar.length > 1 && /^([0-9]+|I{1,3}|IV|V)$/.test(ar[0])) num.unshift(ar.shift());
     const adjs = ar.slice(1).every((x) => x.startsWith('+'));
-    return ar.map((x, i) => { x = x.replace(/^\+/, ''); return !adjs && i < ar.length - 1 ? x.replace(/^ال/, '') : x; }).join(' ');
+    return [...ar.map((x, i) => { x = x.replace(/^\+/, ''); return !adjs && i < ar.length - 1 && !x.includes(' ') ? x.replace(/^ال/, '') : x; }), ...num].join(' ');
   };
-  return segs.map(seg).join(' ');
+  const out = segs.map(seg);
+  let res = out[0];
+  for (let i = 1; i < out.length; i += 1) {
+    const j = joins[i - 1];
+    if (j) { res = `${res} ${j === 'لـ' ? lam(out[i]) : `${j} ${out[i]}`}`; continue; }
+    // «A of B»: one word → «معدّل الذوبان»; more → «الأيض الكبدي للأدوية»
+    res = res.includes(' ') ? `${res} ${lam(out[i])}` : `${res.replace(/^ال/, '')} ${out[i]}`;
+  }
+  return `${res}${tail ? ` ${tail}` : ''}`.replace(/\s+/g, ' ').trim();
 }
+const lam = (x) => (/^ال/.test(x) ? `لل${x.slice(2)}` : `لـ${x}`);
 
 /* ---------- 3. English in Arabic letters, by rules ---------- */
 // longest first; each is [english letters, arabic]

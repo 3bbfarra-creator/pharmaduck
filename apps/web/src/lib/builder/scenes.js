@@ -66,31 +66,49 @@ function templateOf(s, ar) {
   return null;
 }
 
+// at most 2 scenes a chapter (owner, 2026-12-13: «56 مشهد، كل شي مخربط»): the site's own scenes first, by words shared, then templates
+export const MAX_SCENES = 2;
 export function pickScenes(ch, idx, arTitle) {
-  const out = [];
   const ar = (en) => { const a = arTitle ? arTitle(en) : null; return a && a.src !== 'translit' ? a.h : ''; };
+  const cands = [];
+  const taken = {};
   for (const s of ch.sections) {
-    if (s.scene) continue;
+    if (s.scene) { taken[s.ch || ''] = (taken[s.ch || ''] || 0) + 1; continue; }
     const mine = wordsOf(sectionText(s));
     let best = null, score = 0;
     for (const sc of idx || []) {
       const hits = sc.words.filter((w) => mine.has(w)).length;
       if (hits > score) { score = hits; best = sc; }
     }
-    if (best && score >= 5) {
-      const tab = best.tabs.find(([ar, en]) => mine.has(norm(en).split(' ')[0]) || norm(sectionText(s)).includes(norm(en)));
-      s.scene = tab ? `${best.name}:${tab[2]}` : best.name;
-      s.sceneSrc = 'site';
-      out.push({ sec: s.id, kind: 'site', scene: s.scene, title: best.title, why: `${score} كلمة مشتركة` });
-      continue;
-    }
+    if (best && score >= 6) { cands.push({ s, site: best, score: 100 + score, mine }); continue; }
     const tpl = templateOf(s, ar);
     if (!tpl) continue;
+    const n = (tpl.steps || tpl.rows || tpl.fx).length;
+    cands.push({ s, tpl, score: n + (tpl.kind === 'compare' ? 0 : 2) });
+  }
+  const out = [];
+  const used = new Set();
+  cands.sort((x, y) => y.score - x.score).forEach((c) => {
+    const k = c.s.ch || '';
+    if ((taken[k] || 0) >= MAX_SCENES) return;
+    if (c.site && used.has(c.site.name)) return;        // the same site scene once in a challenge
+    taken[k] = (taken[k] || 0) + 1;
+    const s = c.s;
+    if (c.site) {
+      used.add(c.site.name);
+      const tab = c.site.tabs.find(([, en]) => c.mine.has(norm(en).split(' ')[0]) || norm(sectionText(s)).includes(norm(en)));
+      s.scene = tab ? `${c.site.name}:${tab[2]}` : c.site.name;
+      s.sceneSrc = 'site';
+      out.push({ sec: s.id, kind: 'site', scene: s.scene, title: c.site.title, why: `${c.score - 100} كلمة مشتركة` });
+      return;
+    }
+    const tpl = c.tpl;
     s.scene = `tpl-${hash(`${ch.slug || ch.en || ''}|${s.id}`)}`;
     s.tpl = tpl;
     s.sceneSrc = 'tpl';
     const n = (tpl.steps || tpl.rows || tpl.fx).length;
     out.push({ sec: s.id, kind: 'tpl', tpl: tpl.kind, scene: s.scene, title: s.h || s.en, why: `${NAMES[tpl.kind]}، ${n} ${tpl.kind === 'compare' ? 'صفوف' : tpl.kind === 'organ' ? 'تأثيرات' : 'خطوات'}، ${tpl.organ}` });
-  }
-  return out;
+  });
+  const order = new Map(ch.sections.map((s, i) => [s.id, i]));
+  return out.sort((x, y) => order.get(x.sec) - order.get(y.sec));
 }

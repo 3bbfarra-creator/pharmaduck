@@ -44,10 +44,10 @@ export async function buildFull({ title, en, grp, slides, exams, paste }, say, p
     }
     step({ kind: 'file', list: 'slides', i, st: 'ok', pages: p.length });
     say(`✓ ${f.name}: ${p.length} شريحة/صفحة${ocrNote(p.note)}`);
-    pages = pages.concat(p.map((x) => ({ ...x, n: pages.length + x.n })));
+    pages = pages.concat(p.map((x) => ({ ...x, n: pages.length + x.n, file: i, fname: f.name })));
   }
   if (!pages.length && firstErr) throw firstErr;
-  const b = buildSections(pages);
+  const b = buildSections(pages, { course: [title, en] });
   if (!b.sections.length) throw Object.assign(new Error('empty'), { code: 'empty' });
   say(`✓ ${b.chapters.length} شابتر و${b.sections.length} قسم`);
   // 2. the Arabic: titles from the dictionary (or written in Arabic letters), «الفكرة» from a template
