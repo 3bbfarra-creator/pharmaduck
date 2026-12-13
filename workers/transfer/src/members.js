@@ -64,7 +64,8 @@ export async function members(path, body, env, now) {
     }
     // (owner, 2026-12-13) visitors whose device never gave a name: every device counted in «الزيارات الكلي» (visit_seen)
     // minus the devices that did (typed a name, or a leaderboard row with a name or an account)
-    let anon = 0;
+    let anon = 0, visitors = 0;
+    try { const v = await env.DB.prepare('SELECT COUNT(*) AS n FROM visit_seen').first(); visitors = (v && v.n) || 0; } catch (e) { /* not yet */ }
     try {
       const r = await env.DB.prepare(`SELECT
           (SELECT COUNT(*) FROM visit_seen) -
@@ -72,7 +73,7 @@ export async function members(path, body, env, now) {
              ${lbCols.length ? "OR v.dev IN (SELECT id FROM lb_players WHERE name != '') OR v.dev IN (SELECT id FROM lb_names)" : ''}) AS n`).first();
       anon = Math.max(0, (r && r.n) || 0);
     } catch (e) { /* visits not counted yet */ }
-    return [200, { devs, accts, guests, anon, n: { devs: devs.length, accts: accts.length, guests: guests.length } }];
+    return [200, { devs, accts, guests, anon, visitors, n: { devs: devs.length, accts: accts.length, guests: guests.length } }];
   }
   return null;
 }

@@ -2363,3 +2363,13 @@ html.pd-light .pd-tw-msg{color:#b91c1c}
 .pd-mem-dev .pd-mem-nm{white-space:normal;overflow-wrap:anywhere;line-height:1.35;font-size:clamp(12.5px,3.6vw,14.5px)}
 .pd-mem-anon{margin:2px 0 0;padding:8px 12px;border-radius:12px;border:1px dashed var(--pd-line-2);font-size:13px;color:var(--pd-muted);text-align:center}
 .pd-mem-anon b{color:var(--pd-text)}
+/* «إجمالي الزائرين · بدك تصير عضو؟» on /members (2026-12-13) */
+.pd-mem-join{margin:6px 0 0;display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--pd-muted)}
+.pd-mem-join b{color:var(--pd-text)}
+.pd-mem-join button,.pd-mem-join a{padding:0;border:0;background:none;font:inherit;font-weight:900;color:var(--pd-accent);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.pd-mem-name{display:flex;gap:6px;margin-top:8px}
+.pd-mem-name input{flex:1;min-width:0;height:42px;padding:0 12px;border-radius:12px;border:1px solid var(--pd-line-2);background:var(--pd-glass);color:var(--pd-text);font:inherit;font-size:14.5px}
+.pd-mem-name input:focus{outline:2px solid var(--pd-accent);outline-offset:1px}
+.pd-mem-name button{height:42px;padding:0 16px;border-radius:12px;border:0;background:var(--pd-accent);color:var(--pd-bg);font:inherit;font-weight:900;cursor:pointer}
+.pd-mem-name button:disabled{opacity:.5}
+.pd-mem-name button.x{width:42px;padding:0;background:transparent;border:1px solid var(--pd-line-2);color:var(--pd-muted)}
