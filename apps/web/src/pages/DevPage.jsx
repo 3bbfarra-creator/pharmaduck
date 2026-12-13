@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { Link, Navigate } from 'react-router-dom';
-import { PencilRuler, Pencil, Eye, EyeOff, Upload, Trash2, Hammer, Megaphone, ToggleLeft, History, FileQuestion, BookMarked, ChevronLeft, FilePlus2 } from 'lucide-react';
+import { PencilRuler, Pencil, Eye, EyeOff, Upload, Trash2, Hammer, Megaphone, ToggleLeft, History, FileQuestion, BookMarked, ChevronLeft, FilePlus2, KeyRound } from 'lucide-react';
 import { useTw, setEditing, setPreview, twEdit, discardTweaks, publishTweaks, TwIcon } from '@/lib/tweaks';
 import { listChallenges } from '@/lib/devchal';
 
@@ -56,7 +56,7 @@ export default function DevPage() {
               {drafts.map(([k, d]) => (
                 <li key={k}>
                   {d.icon ? <TwIcon e={d.icon} size={18} /> : null}
-                  <span className="tx"><b dir="auto">{d.title || (d.data && d.data.text) || k}</b><small dir="ltr">{k}{d.gone ? ' · رجوع للأصل' : d.hidden ? ' · مخفي' : ''}</small></span>
+                  <span className="tx"><b dir="auto">{k.startsWith('code:') ? `كود: ${d.title}` : k.startsWith('ftx:') ? `نص: ${(d.data && d.data.text) || ''}` : d.title || (d.data && d.data.text) || k}</b><small dir="ltr">{k}{d.gone ? ' · رجوع للأصل' : d.hidden ? ' · مخفي' : ''}</small></span>
                   <button type="button" className="pd-bd-ic" disabled={busy} onClick={() => run(() => discardTweaks(k), 'انشالت المسودة.')} aria-label="تجاهل"><Trash2 size={15} /></button>
                 </li>
               ))}
@@ -81,6 +81,11 @@ export default function DevPage() {
             <span className="ic"><TwIcon e={m.icon} size={20} /></span><span className="tx"><b>{m.title}</b><small>{/^pg/.test(m.grp || '') ? 'صفحة' : 'تحدي'} · {m.d ? 'مسودة' : 'منشور'} · {m.en}</small></span><ChevronLeft size={18} className="ch" />
           </Link>
         ))}
+      </section>
+
+      <section className="pd-dv-card">
+        <h2><KeyRound size={18} /> الألعاب</h2>
+        <Tool icon={KeyRound} title="الأكواد والنصوص" sub="اصنع كود لـ«أن تكون صيدلياً» أو Mega Duck وحدد شو بيعطي، وزيد نصوص جديدة" to="/dev/codes" />
       </section>
 
       <section className="pd-dv-card">

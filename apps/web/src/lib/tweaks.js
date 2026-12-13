@@ -35,6 +35,7 @@ const set = (p) => {
   listeners.forEach((fn) => fn());
 };
 const subscribe = (fn) => { listeners.add(fn); return () => listeners.delete(fn); };
+export const onTweaks = subscribe;   // outside React: called after every change of what this visitor sees
 
 const post = async (path, body) => {
   if (!URL_BASE) { const e = new Error('net'); e.code = 'net'; throw e; }
@@ -43,6 +44,7 @@ const post = async (path, body) => {
   if (!r.ok) { const e = new Error(j.error || 'net'); e.code = j.error || 'net'; throw e; }
   return j;
 };
+export const twPost = (path, body) => post(path, { token: token(), ...(body || {}) });
 const token = () => { const a = currentAccount(); return (a && a.token) || ''; };
 
 let loadedFor = null;

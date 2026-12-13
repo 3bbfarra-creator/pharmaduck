@@ -22,6 +22,8 @@ import AchievementUnlockedCard from '@/components/AchievementUnlockedCard.jsx';
 import DamageTextEffect from '@/components/DamageTextEffect.jsx';
 import EditableText from '@/components/EditableText.jsx';
 import { redeemSharedCode } from '@/lib/sharedCodes.js';
+import { redeemDevCode, applyFunActs, ERR_TEXT as DEV_CODE_ERR } from '@/lib/devCodes.js';
+import { useTweaks } from '@/lib/tweaks.js';
 const LazyTermsModal = React.lazy(() => import('@/components/TermsModal.jsx'));
 const LazyCertificateModal = React.lazy(() => import('@/components/CertificateModal.jsx'));
 const LazyAchievementsModal = React.lazy(() => import('@/components/AchievementsModal.jsx'));
@@ -51,6 +53,7 @@ const getRandomTextEffect = () => {
 };
 const FunPageContent = React.memo(() => {
   const navigate = useNavigate();
+  useTweaks();   // the developers' new texts (lib/devCodes.js) join the game: draw again when they change
   const {
     t
   } = useLanguage();
@@ -357,7 +360,18 @@ const FunPageContent = React.memo(() => {
         } else if (res.error === 'net') {
           toast.error('ما قدرت أتأكد من الكود — تأكد من النت وجرّب كمان مرة');
         } else {
-          toast.error(t('fun.invalidCode') || 'كود غير صحيح');
+          // not a one-time code either: maybe one a developer made (/dev/codes)
+          const wait2 = toast.loading('بتأكد من الكود…');
+          redeemDevCode(code, 'fun').then((d) => {
+            toast.dismiss(wait2);
+            if (d.acts) {
+              applyFunActs(d.acts);
+              setOwnedTexts(inventoryService.getOwnedTexts());
+              setTotalClicks(inventoryService.getTotalClicks());
+              if (!d.dev) inventoryService.activateCode(code);
+              toast.success((d.msg || t('fun.codeAccepted') || 'تم تفعيل الكود بنجاح!') + (d.dev ? ' (تجربة مطوّر: ما انحسب)' : ''));
+            } else toast.error(DEV_CODE_ERR[d.error] || t('fun.invalidCode') || 'كود غير صحيح');
+          });
         }
       });
       return;

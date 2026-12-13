@@ -570,6 +570,44 @@ export function useGameSave() {
     return result;
   }, []);
 
+  // a developer's code (lib/devCodes.js, made on /dev/codes): what it gives, added to this save
+  const applyDevActs = useCallback((acts) => {
+    const add = (list, ids) => [...new Set([...(list || []), ...ids])];
+    setSave(prev => {
+      let p = { ...prev, codexUnlocked: { ...prev.codexUnlocked } };
+      for (const a of acts || []) {
+        const n = Math.max(0, Math.min(1e9, Math.floor(Number(a.n) || 0)));
+        if (a.t === 'coins') p.coins = (p.coins || 0) + n;
+        else if (a.t === 'char' && CHARACTERS.some(c => c.id === a.id)) {
+          p.ownedCharacters = add(p.ownedCharacters, [a.id]);
+          p.codexUnlocked.characters = add(p.codexUnlocked.characters, [a.id]);
+        } else if (a.t === 'weapon' && WEAPONS.some(w => w.id === a.id)) {
+          p.ownedWeapons = add(p.ownedWeapons, [a.id]);
+          p.codexUnlocked.weapons = add(p.codexUnlocked.weapons, [a.id]);
+        } else if (a.t === 'stage') {
+          const id = Number(a.id);
+          if (STAGES.some(st => st.id === id)) p.unlockedStages = add(p.unlockedStages, [id]);
+        } else if (a.t === 'allstages') p.unlockedStages = add(p.unlockedStages, STAGES.map(st => st.id));
+        else if (a.t === 'allchars') {
+          const cs = CHARACTERS.filter(c => !c.locked).map(c => c.id), ws = WEAPONS.filter(w => !w.locked).map(w => w.id);
+          p.ownedCharacters = add(p.ownedCharacters, cs); p.ownedWeapons = add(p.ownedWeapons, ws);
+          p.codexUnlocked.characters = add(p.codexUnlocked.characters, cs); p.codexUnlocked.weapons = add(p.codexUnlocked.weapons, ws);
+        } else if (a.t === 'codex') {
+          const c = p.codexUnlocked;
+          p.encounteredModifiers = add(p.encounteredModifiers, WAVE_MODIFIERS.filter(m => !m.locked).map(m => m.id));
+          p.codexUnlocked = { ...c,
+            characters: add(c.characters, CHARACTERS.map(x => x.id)), weapons: add(c.weapons, WEAPONS.map(x => x.id)),
+            monsters: add(c.monsters, MONSTERS.map(x => x.id)), bosses: add(c.bosses, BOSSES.map(x => x.id)),
+            upgrades: add(c.upgrades, UPGRADE_DEFS.map(x => x.id)),
+            charactersPlayed: add(c.charactersPlayed, CHARACTERS.filter(x => !x.locked).map(x => x.id)),
+            weaponsUsed: add(c.weaponsUsed, WEAPONS.filter(x => !x.locked).map(x => x.id)),
+            itemsCollected: add(c.itemsCollected, ['boon', 'capsule', 'tube']) };
+        }
+      }
+      return p;
+    });
+  }, []);
+
   const resetGame = useCallback(() => {
     setSave(defaultSave());
   }, []);
@@ -651,7 +689,7 @@ export function useGameSave() {
     buyConsumable, buyCapsule, useConsumable,
     addTubes, crackTube, claimTube,
     addStress, isFallen, unlockStage, clearStage, unlockCodex,
-    useCheatCode, resetGame, applyStageResult,
+    useCheatCode, applyDevActs, resetGame, applyStageResult,
   };
 }
 
