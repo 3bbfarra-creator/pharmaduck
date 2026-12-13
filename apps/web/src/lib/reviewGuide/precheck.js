@@ -9,6 +9,7 @@
    reference years and missing references, p = 0.000, ethics approval, PRISMA/databases for systematic reviews,
    Limitations, abstract length and keywords, empty headings, repeated sentences, spelling, contractions, units. */
 import { unzipSync, strFromU8 } from 'fflate';
+import { openPdf } from '@/lib/pdfjs.js';
 
 // a DOI or a name in Latin letters inside an Arabic sentence: isolated, so it reads left to right
 const ltr = (x) => `\u2066${x}\u2069`;
@@ -63,11 +64,7 @@ const BAD_LINK = /share\.google|google\.[a-z.]+\/(search|url)|wikipedia\.org|sch
    bigger gap than usual, when it looks like a heading or a numbered reference, or after a sentence ended. Page
    numbers and lines repeated on most pages (headers, footers) are dropped. */
 async function readPdf(buf) {
-  const pdfjs = await import('pdfjs-dist');
-  // eslint-disable-next-line import/no-unresolved -- a Vite «?url» import: the worker file's address
-  const worker = (await import('pdfjs-dist/build/pdf.worker.min.mjs?url')).default;
-  pdfjs.GlobalWorkerOptions.workerSrc = worker;
-  const doc = await pdfjs.getDocument({ data: new Uint8Array(buf), isEvalSupported: false }).promise;
+  const doc = await openPdf(buf);   // lib/pdfjs.js (legacy build, .js worker)
   const pages = [];
   for (let n = 1; n <= doc.numPages; n++) {
     const page = await doc.getPage(n);
