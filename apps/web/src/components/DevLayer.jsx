@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { PencilRuler, Pencil, X, EyeOff, Eye, RotateCcw, History, Search, GripVertical, ChevronUp, ChevronDown, Megaphone, ToggleLeft, Upload, Trash2, FileQuestion } from 'lucide-react';
 import { ICON_CHOICES, iconName } from '@/lib/lineIcons.js';
+import { dataLoaded as hasData, norm } from '@/lib/fixes.js';
 import { useTw, setTweak, tweakLog, undoTweak, setEditing, setPreview, discardTweaks, publishTweaks, TwIcon, flagOn } from '@/lib/tweaks.js';
 
 /* «وضع التعديل» (owner, 2026-12-13): everything a developer sees, in one place (rendered once in App.jsx).
@@ -343,6 +344,22 @@ export default function DevLayer({ QuestionFix }) {
     window.addEventListener('pd:tw-edit', on);
     return () => window.removeEventListener('pd:tw-edit', on);
   }, []);
+  /* inside a challenge, «وضع التعديل» makes any text a way in: a tap opens «صحّح سؤال أو شرح» already searching for it */
+  useEffect(() => {
+    if (!st.dev || !st.editing || !QuestionFix) return undefined;
+    const HUBS = ['/', '/challenges', '/games', '/members', '/account', '/leaderboard', '/admin', '/dashboard'];
+    const on = (e) => {
+      const el = e.target && e.target.closest ? e.target : null;
+      if (!el || HUBS.includes(window.location.pathname) || !hasData()) return;
+      if (el.closest('.pd-dock,.pd-dock-tip,.pd-banner,.pd-tw-back,[data-tw-ed],.pd-top,.pd-bnav,.side-menu,input,textarea,select')) return;
+      const text = norm((el.closest('p,li,h1,h2,h3,h4,button,label,td,div') || el).innerText || '').slice(0, 80);
+      if (text.length < 3) return;
+      e.preventDefault(); e.stopPropagation();
+      setOpen({ kind: 'q', seed: text });
+    };
+    document.addEventListener('click', on, true);
+    return () => document.removeEventListener('click', on, true);
+  }, [st.dev, st.editing, QuestionFix]);
   if (!st.dev) return null;
   const n = Object.keys(st.draft || {}).length;
   const close = () => setOpen(null);

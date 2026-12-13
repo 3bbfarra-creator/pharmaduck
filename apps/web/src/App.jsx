@@ -14,6 +14,8 @@ import { startLeaderboardSync } from './lib/leaderboard.js';
 import { startMembersSync } from './lib/members.js';
 import { useTw, tweakCard, orderList, flagOn, twEdit, twNow, editProps, twText } from './lib/tweaks.js';
 import DevLayer, { Banner, SECTION_DEFAULTS } from './components/DevLayer.jsx';
+import QuestionFix from './components/QuestionFix.jsx';
+import { applyFixes } from './lib/fixes.js';
 import { accountsAvailable, gameNet } from '@/lib/account';   // «فريق التشخيص» in «مستشفى البطة» (already in the bundle through Header)
 import { PdAmbient, Words, DuckSteps } from './components/PdUi.jsx';
 import Footer from './components/Footer.jsx';
@@ -67,7 +69,9 @@ const loadNotes = () => { loadCheer(); return loadScript(`/challenge/notes-block
 const loadScript = (src) => new Promise((resolve, reject) => {
   const s = document.createElement('script');
   s.src = src; s.async = false;
-  s.onload = resolve; s.onerror = () => reject(new Error(`failed: ${src}`));
+  // «صحّح سؤال أو شرح» (2026-12-13): the developers' corrections reach a challenge's data before the challenge reads it
+  s.onload = () => { try { applyFixes(twNow()); } catch (e) { /* never holds a challenge up */ } resolve(); };
+  s.onerror = () => reject(new Error(`failed: ${src}`));
   document.head.appendChild(s);
 });
 const loadChallenge = () => {
@@ -801,6 +805,12 @@ const SHOW_TOX = true;   // علم السموم: نشر 2026-12-12 (طلب صا�
 const SHOW_HOSP = !!(import.meta.env.VITE_TEST_SITE || import.meta.env.DEV);
 // «الأقسام» in «وضع التعديل» (2026-12-13): a developer can switch these on or off; these are the build's own values
 Object.assign(SECTION_DEFAULTS, { hosp: SHOW_HOSP, members: true, grad: SHOW_GUIDE });
+// the corrections again whenever the published changes (or a developer's drafts) arrive or change
+function FixesSync() {
+  const { tw } = useTw();
+  useEffect(() => { try { applyFixes(tw); } catch (e) { /* ignore */ } }, [tw]);
+  return null;
+}
 // a page behind a section switch: while the switch is off (and the developer isn't looking at drafts) it goes to `to`
 function FlagGate({ name, dflt, to, children }) {
   const { tw } = useTw();
@@ -1737,7 +1747,8 @@ function App() {
           <PdAmbient />
           <Header />
           <Banner />
-          <DevLayer />
+          <DevLayer QuestionFix={QuestionFix} />
+          <FixesSync />
           <Toaster 
             position="bottom-center"
             toastOptions={{
