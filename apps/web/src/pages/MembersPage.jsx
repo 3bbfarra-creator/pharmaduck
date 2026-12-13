@@ -25,6 +25,21 @@ function Face({ m, big }) {
   );
 }
 
+// the first developer's name (owner, 2026-12-13): a small gold crown, tilted, sitting on its last letter
+function Crowned({ name }) {
+  const ch = [...String(name)];
+  const last = ch.pop() || '';
+  return (
+    <span dir="auto" className="pd-mem-crowned">{ch.join('')}<span className="pd-mem-cl">{last}
+      <svg className="pd-mem-crown" viewBox="0 0 30 22" aria-label="تاج" role="img">
+        <path d="M2 20 L4 6 L10.5 12 L15 2 L19.5 12 L26 6 L28 20 Z" fill="url(#pdCrownG)" stroke="#a16207" strokeWidth="1.2" strokeLinejoin="round" />
+        <circle cx="4" cy="6" r="1.8" fill="#fde68a" /><circle cx="15" cy="2.6" r="1.9" fill="#fde68a" /><circle cx="26" cy="6" r="1.8" fill="#fde68a" />
+        <defs><linearGradient id="pdCrownG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fde047" /><stop offset="1" stopColor="#ca8a04" /></linearGradient></defs>
+      </svg>
+    </span></span>
+  );
+}
+
 function Group({ id, Icon, title, count, note, children, more }) {
   return (
     <section className="pd-mem-g" data-g={id} aria-labelledby={`mem-${id}`}>
@@ -100,7 +115,7 @@ export default function MembersPage() {
               {f.devs.length ? (
                 <div className="pd-mem-devs">
                   {f.devs.map((m, i) => (
-                    <div key={i} className="pd-mem-dev"><Face m={m} big /><span className="pd-mem-nm">{m.name}</span><small>مطوّر</small></div>
+                    <div key={i} className="pd-mem-dev"><Face m={m} big /><span className="pd-mem-nm">{m.crown ? <Crowned name={m.name} /> : m.name}</span><small>مطوّر</small></div>
                   ))}
                 </div>
               ) : empty('قريباً')}
