@@ -64,6 +64,25 @@ export default function MembersPage() {
   const [q, setQ] = useState('');
   const [all, setAll] = useState({});
   const [reload, setReload] = useState(0);
+  // (owner, 2026-12-13) «بدك تصير عضو؟ اكتب اسمك»: the same name as the one in the menu (pdx_name); lib/members.js sends it
+  const readName = () => { try { return (localStorage.getItem('pdx_name') || '').trim(); } catch { return ''; } };
+  const [myName, setMyName] = useState(readName);
+  const [nameOpen, setNameOpen] = useState(false);
+  const [draft, setDraft] = useState('');
+  useEffect(() => {
+    const on = (e) => setMyName(String((e && e.detail) || readName()));
+    window.addEventListener('pd:name', on);
+    return () => window.removeEventListener('pd:name', on);
+  }, []);
+  const saveName = (e) => {
+    e.preventDefault();
+    const n = draft.trim().replace(/\s+/g, ' ').slice(0, 24);
+    if (!n) return;
+    try { localStorage.setItem('pdx_name', n); } catch { /* storage blocked */ }
+    setMyName(n); setNameOpen(false);
+    window.dispatchEvent(new CustomEvent('pd:name', { detail: n }));   // the menu greets with it, and it is sent (lib/members.js)
+    setTimeout(() => setReload((x) => x + 1), 1500);                    // then the list shows it
+  };
 
   useEffect(() => {
     let live = true;
@@ -95,6 +114,23 @@ export default function MembersPage() {
         <div className="pd-mem-top">
           <h1>أعضاء الموقع</h1>
           <p>{d ? `${fmt(total)} عضو بيدرسوا مع البطة` : 'كل اللي بيدرسوا مع البطة'}</p>
+          {d && (
+            <p className="pd-mem-join">
+              {d.visitors > 0 && <span>إجمالي الزائرين <b>{fmt(d.visitors)}</b></span>}
+              {!acct && !myName && (
+                <span>بدك تصير عضو؟{' '}
+                  <button type="button" onClick={() => { setDraft(''); setNameOpen(true); }}>اكتب اسمك</button> أو <Link to="/account?new=1">سوي حساب</Link>
+                </span>
+              )}
+            </p>
+          )}
+          {nameOpen && (
+            <form className="pd-mem-name" onSubmit={saveName}>
+              <input autoFocus value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={24} placeholder="اسمك" aria-label="اسمك" dir="auto" />
+              <button type="submit" disabled={!draft.trim()}>احفظ</button>
+              <button type="button" className="x" onClick={() => setNameOpen(false)} aria-label="إلغاء">✕</button>
+            </form>
+          )}
         </div>
 
         {d && total > 12 && (
