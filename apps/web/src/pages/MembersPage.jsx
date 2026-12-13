@@ -144,6 +144,8 @@ export default function MembersPage() {
                   {cut('gu', f.guests).map((n, i) => <li key={i}>{n}</li>)}
                 </ul>
               ) : empty('لسا ما في أسماء')}
+              {/* (owner, 2026-12-13) the visitors whose device never gave a name, so the whole count shows */}
+              {!k && d.anon > 0 && <p className="pd-mem-anon">وفي كمان <b>{fmt(d.anon)}</b> زائر لسا ما كتبوا اسمهم</p>}
             </Group>
 
             <p className="pd-mem-foot">باقي الأعضاء = اللي كاتبين اسمهم بالموقع بدون حساب</p>
