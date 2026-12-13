@@ -122,7 +122,7 @@ export async function tweaks(path, body, env, now) {
           ON CONFLICT(target, stage) DO UPDATE SET icon = '', title = '', sub = '', hidden = 0, data = '', gone = 1, by = excluded.by, at = excluded.at`).bind(target, a.display, now).run();
       } else await env.DB.prepare("DELETE FROM tw_items WHERE target = ? AND stage = 'draft'").bind(target).run();
       await log(env, target, { reset: true, before: base ? shape(base) : null }, a.display, now);
-      return [200, { ok: true, draft: await map(env, 'draft') }];
+      return [200, { ok: true, draft: await map(env, 'draft', true) }];
     }
     const long = /^(txt|banner|q|note|dom)$/.test(target.split(':')[0]);
     const v = { icon: base && !base.gone ? base.icon : '', title: base && !base.gone ? base.title : '', sub: base && !base.gone ? base.sub : '',
@@ -140,7 +140,7 @@ export async function tweaks(path, body, env, now) {
       ON CONFLICT(target, stage) DO UPDATE SET icon = excluded.icon, title = excluded.title, sub = excluded.sub, hidden = excluded.hidden,
       data = excluded.data, gone = 0, by = excluded.by, at = excluded.at`).bind(target, v.icon, v.title, v.sub, v.hidden, v.data, a.display, now).run();
     await log(env, target, { ...shape(v), before: base ? shape(base) : null }, a.display, now);
-    return [200, { ok: true, draft: await map(env, 'draft') }];
+    return [200, { ok: true, draft: await map(env, 'draft', true) }];
   }
 
   if (path === '/tw/discard') {
@@ -149,7 +149,7 @@ export async function tweaks(path, body, env, now) {
     if (target) await env.DB.prepare("DELETE FROM tw_items WHERE target = ? AND stage = 'draft'").bind(target).run();
     else await env.DB.prepare("DELETE FROM tw_items WHERE stage = 'draft'").run();
     await log(env, target || '*', { discard: true }, a.display, now);
-    return [200, { ok: true, draft: await map(env, 'draft') }];
+    return [200, { ok: true, draft: await map(env, 'draft', true) }];
   }
 
   if (path === '/tw/publish') {

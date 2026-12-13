@@ -73,3 +73,11 @@ absolute)`, which Mega Duck calls from `useGameSave.js` and `GameStage.jsx`.
 | `md_chill_pill`             | `mega_equip_pharma_otter`           | 1      | Equipping فارما أوتر |
 | `md_organic`                | `mega_equip_butterfly`              | 1      | Equipping الفراشة weapon |
 | `md_fight_science`          | `mega_equip_book`                   | 1      | Equipping الكتاب weapon |
+
+---
+
+## 4. Developers' codes (2026-12-13)
+
+Developers make more codes on the site at `/dev/codes` («الأكواد والنصوص»), for either game, choosing what each one
+gives. They are not listed here on purpose: the words live only on the server (`code:` tweaks, see `lib/devCodes.js`)
+and are checked after the codes above. The same page adds new texts to «أن تكون صيدلياً».

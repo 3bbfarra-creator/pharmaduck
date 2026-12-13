@@ -6,7 +6,7 @@
                                           counts who took it (each device once, `max` > 0 = only the first that many)
      ftx:<id>                             a new text of «أن تكون صيدلياً»: data = { text, rarity }, hidden = out of the game
    The game's own codes (FunPage.jsx, useGameSave.js) are checked first, so a developer's code can't have their words. */
-import { TEXT_DATABASE } from '@/services/inventoryService.js';
+import { TEXT_DATABASE, ACHIEVEMENTS_DB, inventoryService } from '@/services/inventoryService.js';
 import { twNow, onTweaks, twPost, setTweak } from '@/lib/tweaks.js';
 import { deviceId } from '@/lib/leaderboard.js';
 
@@ -97,3 +97,21 @@ export function startDevTexts() {
   onTweaks(() => applyDevTexts());
 }
 export const isBuiltInText = (text) => Object.values(TEXT_DATABASE).some((d) => d.texts.includes(text)) && !added.has(text);
+
+/* a developer's code (lib/devCodes.js, made on /dev/codes): do what it says, here in «أن تكون صيدلياً» */
+export function applyFunActs(acts) {
+  for (const a of acts || []) {
+    const n = Math.max(0, Math.min(1e9, Math.floor(Number(a.n) || 0)));
+    if (a.t === 'clicks' && n) inventoryService.addTotalClicks(n);
+    else if (a.t === 'text' && a.id) {
+      const r = inventoryService.getAchievementStats(String(a.id)).rarity;
+      if (inventoryService.canAcquireText(String(a.id))) inventoryService.addOwnedText(String(a.id), r);
+    } else if (a.t === 'randtext') {
+      for (let i = 0; i < Math.min(n, 100); i++) { const x = inventoryService.getRandomText(); if (!x) break; inventoryService.addOwnedText(x.text, x.rarity); }
+    } else if (a.t === 'alltexts') inventoryService.grantAllTexts();
+    else if (a.t === 'ach') {
+      const ach = ACHIEVEMENTS_DB.find((x) => x.id === a.id);
+      if (ach) inventoryService.trackAction(ach.type, Math.max(ach.target, Number(inventoryService.getTrackedStats()[ach.type]) || 0), true);
+    } else if (a.t === 'allach') inventoryService.grantAllAchievements();
+  }
+}
