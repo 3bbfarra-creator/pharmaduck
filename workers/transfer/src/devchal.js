@@ -8,6 +8,9 @@
 //   POST /dc/discard  {token, slug}                   → {ok}                                 drop the draft
 //   POST /dc/publish  {token, slug}                   → {ok}                                 the owner: the draft goes live
 //   POST /dc/unpublish {token, slug}                  → {ok}                                 the owner: off the site (the draft stays)
+//   POST /dc/dict     {token}                          → {dict: {en: ar}}                     «ابني التحدي كامل»: Arabic titles developers wrote
+//   POST /dc/learn    {token, pairs: [[en, ar]]}       → {ok}                                 learned at once for every challenge after it
+// The learned dictionary is one row (slug '_dict', stage 'dict'), so /dc/list (live/draft only) never shows it.
 import { devOf } from './tweaks.js';
 
 const SLUG = /^[a-z][a-z0-9-]{1,40}$/;
@@ -39,6 +42,26 @@ export async function devChal(path, body, env, now) {
     return [404, { error: 'none' }];
   }
   if (!a) return [403, { error: 'dev' }];
+  if (path === '/dc/dict' || path === '/dc/learn') {
+    const r = await env.DB.prepare("SELECT data FROM dev_chal WHERE slug = '_dict' AND stage = 'dict'").first();
+    let dict = {};
+    try { dict = r ? JSON.parse(r.data) || {} : {}; } catch (e) { dict = {}; }
+    if (path === '/dc/dict') return [200, { dict }];
+    const pairs = Array.isArray(b.pairs) ? b.pairs.slice(0, 200) : [];
+    let n = 0;
+    for (const p of pairs) {
+      const en = clean(Array.isArray(p) ? p[0] : '', 120).toLowerCase(), ar = clean(Array.isArray(p) ? p[1] : '', 120);
+      if (!en || !/[\u0600-\u06ff]/.test(ar)) continue;
+      dict[en] = ar; n++;
+    }
+    if (n) {
+      const data = JSON.stringify(dict);
+      if (data.length > MAX) return [400, { error: 'big' }];
+      await env.DB.prepare(`INSERT INTO dev_chal (slug, stage, title, en, grp, icon, data, by, at) VALUES ('_dict', 'dict', 'dict', '', '', '', ?, ?, ?)
+        ON CONFLICT(slug, stage) DO UPDATE SET data = excluded.data, by = excluded.by, at = excluded.at`).bind(data, a.display, now).run();
+    }
+    return [200, { ok: true, n }];
+  }
   if (!SLUG.test(slug)) return [400, { error: 'bad' }];
 
   if (path === '/dc/save') {
