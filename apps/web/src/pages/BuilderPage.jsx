@@ -1,13 +1,14 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { Link, Navigate } from 'react-router-dom';
-import { Upload, Trash2, ChevronUp, ChevronDown, Wand2, Check, AlertTriangle, CircleAlert, Wrench, Plus, BookMarked, Save, Send, Eye, FilePlus2 } from 'lucide-react';
+import { Upload, Trash2, ChevronUp, ChevronDown, Wand2, Check, AlertTriangle, CircleAlert, Wrench, Plus, BookMarked, Save, Send, Eye, FilePlus2, ShieldCheck, ShieldAlert, ShieldQuestion, ExternalLink } from 'lucide-react';
 import { useTw, TwIcon } from '@/lib/tweaks';
 import { readFile, pagesText } from '@/lib/builder/read';
 import { RULES, buildSections, genQuestions, parsePast, checkChallenge, autoFix, canPublish, autoIcon, slugOf, GROUPS, hash, norm } from '@/lib/builder/rules';
 import { ICON_CHOICES, iconName } from '@/lib/lineIcons.js';
 import { listChallenges, getChallenge, saveChallenge, publishChallenge, discardChallenge } from '@/lib/devchal';
 import CustomChallenge from '@/components/CustomChallenge';
+import { checkAnswers } from '@/lib/builder/evidence';
 
 /* «ابني تحدي» (owner, 2026-12-13): the developers' builder. The site follows its own rules (lib/builder/rules.js,
    shown in the «قوانين الموقع» tab) to turn slides and past exams into a challenge in the shared format, checks it, fixes
@@ -246,6 +247,17 @@ function Questions({ ch, setCh }) {
   const list = ch[key];
   const setQ = (id, p) => setCh((c) => ({ ...c, [key]: c[key].map((q) => (q.id === id ? { ...q, ...p, ...(q.src === 'auto' ? { src: 'dev' } : {}) } : q)) }));
   const shown = list.filter((q) => !only || q.sec === only).filter((q) => tab !== 'past' || true);
+  const [ev, setEv] = useState('');   // what «افحص الأجوبة» is doing
+  const runEv = async () => {
+    setEv('لحظة…');
+    try {
+      const res = await checkAnswers(ch, setEv);
+      const put = (q) => (res[q.id] ? { ...q, ev: res[q.id], ...(res[q.id].st === 'bad' ? {} : { sure: false }) } : q);
+      setCh((c) => ({ ...c, past: c.past.map(put), questions: c.questions.map(put) }));
+      const v = Object.values(res);
+      setEv(`خلص: ✓ ${v.filter((x) => x.st === 'ok').length} · ✗ ${v.filter((x) => x.st === 'bad').length} · ⚠ ${v.filter((x) => x.st === 'none').length}`);
+    } catch (e) { setEv('ما زبط الفحص، تأكد من النت وجرّب كمان مرة.'); }
+  };
   const regen = () => setCh((c) => ({ ...c, questions: [...genQuestions(c), ...c.questions.filter((q) => q.src === 'dev')] }));
   const add = () => setCh((c) => ({ ...c, [key]: [{ id: 'd' + hash(Date.now()), sec: only || (c.sections[0] || {}).id, l: tab === 'past' ? 0 : 1, q: '', o: ['', '', '', ''], a: 0, e: '', src: tab === 'past' ? 'past' : 'dev', kind: 'dev' }, ...c[key]] }));
   const secName = (id) => { const s = ch.sections.find((x) => x.id === id); return s ? (s.h || s.en) : '—'; };
@@ -259,7 +271,9 @@ function Questions({ ch, setCh }) {
         <select value={only} onChange={(e) => setOnly(e.target.value)} aria-label="القسم"><option value="">كل الأقسام</option>{ch.sections.map((s, i) => <option key={s.id} value={s.id}>{i + 1}. {s.h || s.en}</option>)}</select>
         {tab === 'auto' && <button type="button" className="pd-bd-ghost" onClick={regen}><Wand2 size={15} /> ولّد من جديد</button>}
         <button type="button" className="pd-bd-ghost" onClick={add}><Plus size={15} /> سؤال</button>
+        <button type="button" className="pd-bd-go" disabled={!!ev && !/^خلص|^ما زبط/.test(ev)} onClick={runEv}><ShieldCheck size={16} /> افحص الأجوبة</button>
       </div>
+      <p className="pd-bd-dim">«افحص الأجوبة» بيدوّر على دليل لجواب كل سؤال سابق وكل سؤال كتبته: بالشرائح، ببنوك أسئلة الموقع، وبمراجع الأدوية (RxClass من NIH ونشرات openFDA). {ev && <b>{ev}</b>}</p>
       {tab === 'auto' && <p className="pd-bd-dim">الأسئلة انعملت من المصطلحات والجداول والخطوات وجمل 🔑. أي سؤال بتعدّله بيصير «سؤالك» وما بيتمسح لما تولّد من جديد.</p>}
       {!shown.length && <p className="pd-bd-dim">ما في أسئلة هون.</p>}
       {shown.map((q) => (
@@ -269,6 +283,7 @@ function Questions({ ch, setCh }) {
             {tab === 'auto' && <select value={q.l} onChange={(e) => setQ(q.id, { l: Number(e.target.value) })} aria-label="المرحلة">{[1, 2, 3].map((l) => <option key={l} value={l}>مرحلة {l}</option>)}</select>}
             <button type="button" className="pd-bd-ic" onClick={() => setCh((c) => ({ ...c, [key]: c[key].filter((x) => x.id !== q.id) }))} aria-label="احذف السؤال"><Trash2 size={14} /></button>
           </div>
+          {q.ev && <Evidence q={q} onSure={(v) => setCh((c) => ({ ...c, [key]: c[key].map((x) => (x.id === q.id ? { ...x, sure: v } : x)) }))} />}
           <textarea dir="auto" rows={2} value={q.q} onChange={(e) => setQ(q.id, { q: e.target.value })} placeholder="السؤال" />
           {q.a < 0 && <p className="pd-bd-msg bad">ما في جواب معلّم — اضغط الدائرة جنب الجواب الصح.</p>}
           {q.o.map((o, k) => (
@@ -280,6 +295,22 @@ function Questions({ ch, setCh }) {
           <input dir="auto" className="e" value={q.e} onChange={(e) => setQ(q.id, { e: e.target.value })} placeholder="التوضيح (بيبيّن بعد الجواب)" />
         </div>
       ))}
+    </div>
+  );
+}
+
+function Evidence({ q, onSure }) {
+  const e = q.ev;
+  const I = e.st === 'ok' ? ShieldCheck : e.st === 'bad' ? ShieldAlert : ShieldQuestion;
+  return (
+    <div className={`pd-bd-ev ${e.st}`}>
+      <I size={16} aria-hidden="true" />
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <b>{e.st === 'ok' ? 'مدعوم' : e.st === 'bad' ? 'الدليل بيقول غير هيك' : 'ما في دليل'}{e.src ? ` · ${e.src}` : ''}</b>
+        <span dir="auto">{e.note}</span>
+        {e.link && <a href={e.link} target="_blank" rel="noopener noreferrer">المصدر <ExternalLink size={12} /></a>}
+        {e.st === 'bad' && <label className="pd-bd-sure"><input type="checkbox" checked={!!q.sure} onChange={(x) => onSure(x.target.checked)} /> راجعته، والجواب المعلّم صح</label>}
+      </div>
     </div>
   );
 }
