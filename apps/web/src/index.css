@@ -2354,6 +2354,10 @@ html.pd-light .pd-tw-msg{color:#b91c1c}
 .pd-tw-opt button.on{background:var(--pd-accent);border-color:var(--pd-accent)}
 /* the first developer's crown on /members (2026-12-13) */
 .pd-mem-dev .pd-mem-nm{overflow:visible}
-.pd-mem-crowned{white-space:nowrap}
+.pd-mem-crowned{white-space:normal}
+.pd-mem-cl{white-space:nowrap}
 .pd-mem-cl{position:relative;display:inline-block}
 .pd-mem-crown{position:absolute;width:15px;height:11px;top:-8px;inset-inline-start:-4px;transform:rotate(18deg);filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.35));pointer-events:none}
+/* (owner, 2026-12-13) a long developer name wraps inside its card instead of running out of it */
+.pd-mem-w{white-space:nowrap}
+.pd-mem-dev .pd-mem-nm{white-space:normal;overflow-wrap:anywhere;line-height:1.35;font-size:clamp(12.5px,3.6vw,14.5px)}
