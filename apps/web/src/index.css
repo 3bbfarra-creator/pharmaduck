@@ -2502,6 +2502,11 @@ html.pd-light .pd-cc-why.ok b{color:#15803d}html.pd-light .pd-cc-why.bad b{color
 .pd-bd-iss li > svg{flex:none;margin-top:3px}
 .pd-bd-iss .pd-bd-link{flex:none;white-space:nowrap;padding-inline-start:6px}
 .pd-bd-iss li.err svg{color:#f87171}.pd-bd-iss li.warn svg{color:#fbbf24}.pd-bd-iss li.fix svg{color:var(--pd-accent)}
+.pd-bd-soon{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:36px 20px;margin-top:20px}
+.pd-bd-soon svg{color:var(--pd-accent)}
+.pd-bd-soon h1{margin:0}
+.pd-bd-soon p{margin:0;color:var(--pd-muted);line-height:1.7}
+.pd-bd-soon a.pd-bd-ghost{align-self:center;margin-top:6px}
 .pd-bd-msg{margin:0;font-size:13px;font-weight:700;display:inline-flex;align-items:center;gap:6px}
 .pd-bd-msg.ok{color:#22c55e}.pd-bd-msg.bad{color:#f87171}
 html.pd-light .pd-bd-msg.ok{color:#15803d}html.pd-light .pd-bd-msg.bad{color:#b91c1c}

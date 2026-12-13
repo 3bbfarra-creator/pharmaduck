@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { Link, Navigate } from 'react-router-dom';
-import { Upload, Trash2, ChevronUp, ChevronDown, Wand2, Check, AlertTriangle, CircleAlert, Wrench, Plus, BookMarked, Save, Send, Eye, FilePlus2, ShieldCheck, ShieldAlert, ShieldQuestion, ExternalLink, Sparkles, ListChecks, Clapperboard, X, Gamepad2, Atom, RotateCcw } from 'lucide-react';
+import { Upload, Trash2, ChevronUp, ChevronDown, Wand2, Check, AlertTriangle, CircleAlert, Wrench, Plus, BookMarked, Save, Send, Eye, FilePlus2, ShieldCheck, ShieldAlert, ShieldQuestion, ExternalLink, Sparkles, ListChecks, Clapperboard, X, Gamepad2, Atom, RotateCcw, Hammer } from 'lucide-react';
 import { useTw, TwIcon } from '@/lib/tweaks';
 import { readFile, pagesText } from '@/lib/builder/read';
 import { RULES, buildSections, genQuestions, parsePast, checkChallenge, autoFix, canPublish, autoIcon, slugOf, GROUPS, hash, norm } from '@/lib/builder/rules';
@@ -55,6 +55,21 @@ export default function BuilderPage() {
   useEffect(() => { if (dev) listChallenges().then(setMine).catch(() => setMine({ live: [], draft: [] })); }, [dev]);
   const issues = useMemo(() => (ch ? checkChallenge(ch) : []), [ch]);
   if (!dev) return <Navigate to="/" replace />;
+  // still being built (owner, 2026-12-13: «لما حد من المطورين يدخله خليه يفتحله صفحة انه قيد التطوير لسا»): the owner
+  // (admin) keeps the builder; other developers see this page. «قوانين الموقع» (?rules=1) stays open to them.
+  if (!admin && !rulesOnly) {
+    return (
+      <div className="pd-bd" dir="rtl">
+        <Helmet><title>ابني تحدي | PharmaDuck</title></Helmet>
+        <div className="pd-bd-card pd-bd-soon">
+          <Hammer size={40} strokeWidth={1.6} />
+          <h1>ابني تحدي</h1>
+          <p>هالأداة لسا قيد التطوير. قريباً بتقدر تبني فيها تحدي كامل من السلايدات والامتحانات.</p>
+          <Link to="/dev" className="pd-bd-ghost">ارجع للوحة المطورين</Link>
+        </div>
+      </div>
+    );
+  }
   const up = (p) => setCh((c) => ({ ...c, ...p }));
   /* every Arabic title a developer wrote over the site's suggestion teaches the dictionary (lib/builder/arabic.js) */
   const teach = async () => {
