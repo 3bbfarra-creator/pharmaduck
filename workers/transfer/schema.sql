@@ -212,3 +212,6 @@ CREATE TABLE IF NOT EXISTS hx_member (
   PRIMARY KEY (room, account)
 );
 CREATE INDEX IF NOT EXISTS hx_member_account ON hx_member (account);
+
+-- «أعضاء الموقع» (2026-12-13, src/members.js): the name a device without an account typed on the site (pdx_name)
+CREATE TABLE IF NOT EXISTS guest_names (dev TEXT PRIMARY KEY, name TEXT NOT NULL, seen INTEGER NOT NULL);
