@@ -12,8 +12,7 @@ import { checkAnswers } from '@/lib/builder/evidence';
 import { buildFull, todoOf } from '@/lib/builder/full';
 import { learn } from '@/lib/builder/arabic';
 import { tplName } from '@/lib/builder/scenes';
-import { allGames, MOL3D } from '@/lib/builder/games';
-import { molsFor, molName } from '@/lib/builder/mols';
+import GamesPicker from '@/components/GamesPicker';
 
 /* «ابني تحدي» (owner, 2026-12-13): the developers' builder. The site follows its own rules (lib/builder/rules.js,
    shown in the «قوانين الموقع» tab) to turn slides and past exams into a challenge in the shared format, checks it, fixes
@@ -24,6 +23,7 @@ import { molsFor, molName } from '@/lib/builder/mols';
 
 const EMPTY = () => ({ slug: '', title: '', en: '', grp: 'y34', icon: '📘', sub: '', chapters: [], sections: [], questions: [], past: [] });
 const CACHE = 'pd_builder_cache';
+const notPage = (m) => !/^pg/.test(m.grp || '');   // pages made with «أضف شي جديد» open at /dev/new
 const STEPS = [['todo', 'اللي عليك'], ['info', 'المعلومات'], ['files', 'الملفات'], ['secs', 'الأقسام'], ['qs', 'الأسئلة'], ['games', 'الألعاب'], ['check', 'الفحص'], ['view', 'المعاينة'], ['rules', 'قوانين الموقع']];
 const KIND = { terms: 'مصطلحات', steps: 'خطوات', vs: 'مقارنة', key: '🔑 مهم', chips: 'شارات', flow: 'تسلسل', pts: 'نقاط' };
 const ERR = { empty: 'ما لقيت محتوى بالسلايدات. تأكد إنها مش فاضية أو صور بدون كلام.', ocr: 'ما قدرت أقرا الصورة. تأكد من النت (قارئ الصور بيتحمّل أول مرة) وإنها واضحة.', dev: 'هالحساب مش من المطورين.', admin: 'النشر لصاحب الموقع بس.', big: 'التحدي كبير كثير (أكثر من 1.8 MB).', bad: 'في معلومة ناقصة (الاسم الإنجليزي؟).', type: 'نوع الملف مش مدعوم: PowerPoint أو Word أو PDF أو نص.', net: 'ما زبط، تأكد من النت وجرّب كمان مرة.' };
@@ -76,8 +76,8 @@ export default function BuilderPage() {
         <p className="pd-bd-dim">بتعطيه ملفات المادة والامتحانات، وهو بيبني كل إشي لحاله: الأقسام، العناوين العربية، الأسئلة، أسئلة الأدوية، المشاهد، واقتراح جواب للأسئلة السابقة. وبعدين بيعطيك قائمة باللي عليك تراجعه.</p>
         <button type="button" className="pd-bd-ghost" onClick={() => { setCh(EMPTY()); setStep('info'); }}><FilePlus2 size={16} /> تحدي جديد خطوة خطوة</button>
         {mine === null && <p className="pd-bd-dim">لحظة…</p>}
-        {mine && (mine.draft || []).length > 0 && <><h2>مسودات</h2><ul className="pd-bd-list">{mine.draft.map((m) => <li key={'d' + m.slug}><button type="button" onClick={() => open(m.slug, true)}><TwIcon e={m.icon} size={20} /><span>{m.title}<small>{m.en} · {m.by}</small></span></button></li>)}</ul></>}
-        {mine && (mine.live || []).length > 0 && <><h2>منشورة</h2><ul className="pd-bd-list">{mine.live.map((m) => <li key={'l' + m.slug}><button type="button" onClick={() => open(m.slug, false)}><TwIcon e={m.icon} size={20} /><span>{m.title}<small>{m.en} · /c/{m.slug}</small></span></button></li>)}</ul></>}
+        {mine && (mine.draft || []).filter(notPage).length > 0 && <><h2>مسودات</h2><ul className="pd-bd-list">{mine.draft.filter(notPage).map((m) => <li key={'d' + m.slug}><button type="button" onClick={() => open(m.slug, true)}><TwIcon e={m.icon} size={20} /><span>{m.title}<small>{m.en} · {m.by}</small></span></button></li>)}</ul></>}
+        {mine && (mine.live || []).filter(notPage).length > 0 && <><h2>منشورة</h2><ul className="pd-bd-list">{mine.live.filter(notPage).map((m) => <li key={'l' + m.slug}><button type="button" onClick={() => open(m.slug, false)}><TwIcon e={m.icon} size={20} /><span>{m.title}<small>{m.en} · /c/{m.slug}</small></span></button></li>)}</ul></>}
         <button type="button" className="pd-bd-ghost" onClick={() => setStep('rules') || setCh({ ...EMPTY(), _rulesOnly: true })}><BookMarked size={16} /> قوانين الموقع</button>
         {msg && <p className={`pd-bd-msg ${msg[0]}`}>{msg[1]}</p>}
       </div>
@@ -108,7 +108,7 @@ export default function BuilderPage() {
       {step === 'files' && <Files ch={ch} setCh={setCh} next={() => setStep('secs')} />}
       {step === 'secs' && <Sections ch={ch} setCh={setCh} />}
       {step === 'qs' && <Questions ch={ch} setCh={setCh} />}
-      {step === 'games' && <Games ch={ch} setCh={setCh} go={setStep} />}
+      {step === 'games' && <GamesPicker ch={ch} setCh={setCh} onTry={() => setStep('view')} />}
       {step === 'check' && <Check2 issues={issues} fix={() => setCh(autoFix(ch))} go={setStep} />}
       {step === 'view' && (ch.sections.length ? <div className="pd-bd-view"><CustomChallenge ch={ch} preview loadNotes={window.pdLoadNotes} /></div> : <p className="pd-bd-dim">لسا ما في أقسام. ارفع الملفات أول.</p>)}
       {(step === 'rules' || ch._rulesOnly) && <Rules />}
@@ -197,68 +197,6 @@ function Todo({ ch, go }) {
 }
 
 /* ---------- the games: every recipe of lib/builder/games.js, what it found, and the developer's choice (ch.games) ---------- */
-const itemText = (id, x) => ({
-  match: () => `${x.a}: ${x.b}`, class: () => `${x.a} ← ${x.b}`, tf: () => x.q, chain: () => `${x.t}: ${x.i.join(' ← ')}${x.decoy ? ` (الدخيل: ${x.decoy})` : ''}`,
-  twin: () => `${x.t}: ${x.a} / ${x.b} (${x.items.length} خانة)`, arrow: () => `${x.t} (${x.a === 1 ? '↑' : '↓'} ${x.w})`,
-  clinic: () => `${x.o[x.a]}: ${x.clues.join('، ')}`, why: () => `${x.q} → ${x.o[x.a]}`, body: () => `${x.t}: ${x.yes.join('، ')}`,
-}[id] || (() => ''))();
-function Games({ ch, setCh, go }) {
-  const [open, setOpen] = useState(null);
-  const [busy, setBusy] = useState('');
-  const pick = ch.games || {}, off = pick.off || {}, drop = pick.drop || {};
-  const games = useMemo(() => allGames(ch), [ch]);
-  const set = (p) => setCh((c) => { const g = c.games || {}; return { ...c, games: { off: { ...(g.off || {}), ...(p.off || {}) }, drop: { ...(g.drop || {}), ...(p.drop || {}) } } }; });
-  const toggle = (id) => set({ off: { [id]: !off[id] } });
-  const flip = (id, key) => { const d = drop[id] || []; set({ drop: { [id]: d.includes(key) ? d.filter((k) => k !== key) : [...d, key] } }); };
-  const fetchMols = async () => { setBusy('…'); const m = await molsFor(ch, (t) => setBusy(t)).catch(() => []); setCh((c) => ({ ...c, mols: m })); setBusy(m.length ? `✓ ${m.length} جزيء` : 'ما لقيت جزيئات (لازم أسئلة أصناف أدوية من RxClass أول، أو النت مقطوع)'); };
-  const mols = ch.mols || [];
-  return (
-    <div className="pd-bd-card">
-      <h3><Gamepad2 size={17} /> الألعاب</h3>
-      <p className="pd-bd-dim">كل لعبة إلها وصفة من الشرائح. اللي إلها بيانات كفاية بتشتغل لحالها، وإنت بتطفي أي وحدة أو بتشيل منها أي عنصر. التحدي المنشور بيبيّن اللي خليته بس.</p>
-      <ul className="pd-bd-games">
-        {games.map((g) => {
-          const kept = g.items.filter((x) => !(drop[g.id] || []).includes(x.key)).length, enough = kept >= g.min, on = enough && !off[g.id];
-          return (
-            <li key={g.id} className={on ? 'on' : ''}>
-              <div className="pd-bd-grow">
-                <b>{g.name}</b> <small className="pd-bd-dim">{kept} {g.sub}{!enough ? ` · بدها ${g.min} على الأقل` : ''}</small>
-                <p className="pd-bd-dim">{g.from}</p>
-              </div>
-              {g.items.length > 0 && <button type="button" className="pd-bd-link" onClick={() => setOpen(open === g.id ? null : g.id)}>{open === g.id ? 'سكّر' : 'شوف'}</button>}
-              <button type="button" className={`pd-bd-switch ${on ? 'on' : ''}`} disabled={!enough} aria-pressed={on} onClick={() => toggle(g.id)}>{!enough ? 'ما في كفاية' : off[g.id] ? 'مطفية' : 'شغّالة'}</button>
-              {open === g.id && (
-                <ul className="pd-bd-gitems">
-                  {g.items.map((x) => { const gone = (drop[g.id] || []).includes(x.key); return (
-                    <li key={x.key} className={gone ? 'gone' : ''}><span dir="auto">{itemText(g.id, x)}</span><button type="button" className="pd-bd-link" onClick={() => flip(g.id, x.key)}>{gone ? <><RotateCcw size={13} /> رجّعه</> : <><X size={13} /> شيله</>}</button></li>
-                  ); })}
-                </ul>
-              )}
-            </li>
-          );
-        })}
-        <li className={mols.length && !off.mol3d ? 'on' : ''}>
-          <div className="pd-bd-grow">
-            <b><Atom size={15} /> {MOL3D.name}</b> <small className="pd-bd-dim">{mols.length} جزيء</small>
-            <p className="pd-bd-dim">{MOL3D.from}</p>
-            <button type="button" className="pd-bd-ghost" disabled={!!busy && busy !== '' && !/^✓|^ما/.test(busy)} onClick={fetchMols}>{mols.length ? 'جيبهم من جديد' : 'جيب الجزيئات من PubChem'}</button> {busy && <small className="pd-bd-dim">{busy}</small>}
-          </div>
-          {mols.length > 0 && <button type="button" className="pd-bd-link" onClick={() => setOpen(open === 'mol3d' ? null : 'mol3d')}>{open === 'mol3d' ? 'سكّر' : 'شوف'}</button>}
-          <button type="button" className={`pd-bd-switch ${mols.length && !off.mol3d ? 'on' : ''}`} disabled={!mols.length} onClick={() => toggle('mol3d')}>{!mols.length ? 'ما في' : off.mol3d ? 'مطفية' : 'شغّالة'}</button>
-          {open === 'mol3d' && (
-            <ul className="pd-bd-gitems">
-              {mols.map((m) => { const gone = (drop.mol3d || []).includes(m.d); return (
-                <li key={m.d} className={gone ? 'gone' : ''}><span dir="ltr">{molName(m)}: {m.p.map((x) => x[1]).join(', ') || '—'}</span><button type="button" className="pd-bd-link" onClick={() => flip('mol3d', m.d)}>{gone ? 'رجّعه' : 'شيله'}</button></li>
-              ); })}
-            </ul>
-          )}
-        </li>
-      </ul>
-      <button type="button" className="pd-bd-go" onClick={() => go('view')}><Eye size={16} /> جرّبهم بالمعاينة</button>
-    </div>
-  );
-}
-
 /* ---------- 2. files ---------- */
 function Files({ ch, setCh, next }) {
   const [log, setLog] = useState([]);

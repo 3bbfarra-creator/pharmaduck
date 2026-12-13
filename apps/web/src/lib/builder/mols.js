@@ -108,7 +108,7 @@ export function partsOf(m) {
   return [...by.values()].map(([ar, en, at]) => [ar, en, [...new Set(at)]]).slice(0, 10);
 }
 
-async function sdfOf(name) {
+export async function sdfOf(name) {
   for (const t of ['3d', '2d']) {
     try {
       const r = await fetch(`${PUG}/name/${encodeURIComponent(name)}/SDF?record_type=${t}`);

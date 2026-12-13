@@ -39,6 +39,8 @@ const DrugsPage = React.lazy(() => import('./pages/DrugsPage.jsx'));
 const LeaderboardPage = React.lazy(() => import('./pages/LeaderboardPage.jsx'));
 const MembersPage = React.lazy(() => import('./pages/MembersPage.jsx'));
 const BuilderPage = React.lazy(() => import('./pages/BuilderPage.jsx'));
+const NewPage = React.lazy(() => import('./pages/NewPage.jsx'));
+const CustomPage = React.lazy(() => import('./components/CustomPage.jsx'));
 const DevPage = React.lazy(() => import('./pages/DevPage.jsx'));   // «لوحة المطورين» (2026-12-13), from the side menu   // «ابني تحدي» (2026-12-13), developers only
 const CustomChallenge = React.lazy(() => import('./components/CustomChallenge.jsx'));   // «أعضاء الموقع» (2026-12-13)
 // «مساعد مشروع التخرج» (2026-12-03): step-by-step helper for review projects; published 2026-12-06 (SHOW_GUIDE)
@@ -813,7 +815,8 @@ const SHOW_HOSP = !!(import.meta.env.VITE_TEST_SITE || import.meta.env.DEV);
 // «أعضاء الموقع» (2026-12-13): published on pharmaduck.com the same day (owner); «الأقسام» can still switch it off
 const SHOW_MEMBERS = true;
 Object.assign(SECTION_DEFAULTS, { hosp: SHOW_HOSP, members: SHOW_MEMBERS, grad: SHOW_GUIDE });
-// «ابني تحدي» (2026-12-13): a challenge built on the site, run by the shared engine; ?draft=1 shows a developer's draft
+// «ابني تحدي» (2026-12-13): a challenge built on the site, run by the shared engine; ?draft=1 shows a developer's draft.
+// A page made with «أضف شي جديد» (ch.kind 'page', /dev/new) is drawn by components/CustomPage.jsx
 function CustomChallengePage() {
   const { slug } = useParams();
   const location = useLocation();
@@ -830,7 +833,7 @@ function CustomChallengePage() {
   return (
     <>
       <Helmet><title>{st.ch.title + ' | PharmaDuck'}</title></Helmet>
-      <Suspense fallback={<PageLoading />}><CustomChallenge ch={st.ch} loadNotes={loadNotes} /></Suspense>
+      <Suspense fallback={<PageLoading />}>{st.ch.kind === 'page' ? <CustomPage page={st.ch} loadNotes={loadNotes} /> : <CustomChallenge ch={st.ch} loadNotes={loadNotes} />}</Suspense>
     </>
   );
 }
@@ -1090,7 +1093,9 @@ const GamesPage = () => {
   // «وضع التعديل» (2026-12-13): a developer's icon/name/hide changes and order; a section switch can hide a game
   const { tw, editing } = useTw();
   const GF = { title: ['title', 'titleEn'], sub: ['sub', 'subEn'] };
-  const shownGames = GAMES.filter((g) => !g.flag || flagOn(tw, g.flag, g.flagDefault));
+  const built = useLiveChallenges();   // «أضف شي جديد» (2026-12-13): a developer's page set to show here ('pgg')
+  const shownGames = [...GAMES.filter((g) => !g.flag || flagOn(tw, g.flag, g.flagDefault)),
+    ...built.filter((m) => m.grp === 'pgg').map((m) => ({ k: 'pg-' + m.slug, icon: m.icon || '🎮', to: `/c/${m.slug}`, title: m.title, titleEn: m.en || m.title, sub: m.en || '', subEn: m.en || '', page: true }))];
   const games = orderList(tw, 'game', shownGames.map((g) => tweakCard(tw['game:' + g.k], g, GF))).filter((g) => editing || !g.hidden);
   const editGame = (g) => twEdit({ kind: 'card', target: 'game:' + g.k, label: g.title, orig: { icon: g.icon, title: g.title, sub: g.sub } });
   const line = (g) => (g.k === 'dod' && dodDone) || (g.k === 'ddi' && ddiBest) || (g.k === 'rush' && rushInfo) || (g.k === 'hosp' && hospInfo) || (en ? g.subEn : g.sub)
@@ -1113,7 +1118,7 @@ const GamesPage = () => {
               </div>
               <div className="pd-hub-btns">
                 {editing
-                  ? <button type="button" className="pd-hub-go" style={{ background: HUB_LOOK.btn }} onClick={() => editGame(GAMES.find((x) => x.k === g.k))}>عدّل البطاقة</button>
+                  ? <button type="button" className="pd-hub-go" style={{ background: HUB_LOOK.btn }} onClick={() => editGame(shownGames.find((x) => x.k === g.k))}>عدّل البطاقة</button>
                   : <button type="button" className="pd-hub-go" style={{ background: HUB_LOOK.btn }} onClick={() => navigate(g.to)}>▶ {t('pd.hub.play')}</button>}
               </div>
             </article>
@@ -1258,7 +1263,8 @@ const ChallengesPage = () => {
   ];
   // «ابني تحدي»: their cards, in the year the developer chose
   const ccGrp = {};
-  built.forEach((m) => { ccGrp['cc-' + m.slug] = m.grp; rawItems.push({ k: 'cc-' + m.slug, icon: m.icon || '📘', noRing: true, bg: '', title: m.title, sub: m.en, go: () => navigate(`/c/${m.slug}`) }); });
+  // «أضف شي جديد» pages: 'pgy12' / 'pgy34' / 'pgy5' show in that year; 'pgg' (the games page) and 'pgl' (link only) don't
+  built.filter((m) => !/^pg/.test(m.grp || '') || /^pgy/.test(m.grp)).forEach((m) => { ccGrp['cc-' + m.slug] = /^pgy/.test(m.grp) ? m.grp.slice(2) : m.grp; rawItems.push({ k: 'cc-' + m.slug, icon: m.icon || '📘', noRing: true, bg: '', title: m.title, sub: m.en, go: () => navigate(`/c/${m.slug}`) }); });
   // a hidden card stays out for students; in «وضع التعديل» it shows, faded, so it can be brought back
   const items = rawItems.map((it) => tweakCard(tw['ch:' + it.k], it)).filter((it) => editing || !it.hidden);
   const editCh = (k) => { const o = rawItems.find((it) => it.k === k); twEdit({ kind: 'card', target: 'ch:' + k, label: o.title, orig: { icon: o.icon, title: o.title, sub: o.sub } }); };
@@ -1843,6 +1849,7 @@ function App() {
               <Route path="/leaderboard" element={<Suspense fallback={<PageLoading />}><LeaderboardPage /></Suspense>} />
               <Route path="/dev" element={<Suspense fallback={<PageLoading />}><DevPage /></Suspense>} />
               <Route path="/dev/build" element={<Suspense fallback={<PageLoading />}><BuilderPage /></Suspense>} />
+              <Route path="/dev/new" element={<Suspense fallback={<PageLoading />}><NewPage /></Suspense>} />
               <Route path="/c/:slug" element={<CustomChallengePage />} />
               <Route path="/members" element={<FlagGate name="members" dflt={SHOW_MEMBERS} to="/"><Suspense fallback={<PageLoading />}><MembersPage /></Suspense></FlagGate>} />
               <Route path="/grad-project" element={<FlagGate name="grad" dflt={SHOW_GUIDE} to="/"><Suspense fallback={<PageLoading />}><ReviewGuidePage /></Suspense></FlagGate>} />

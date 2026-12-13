@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { Link, Navigate } from 'react-router-dom';
-import { PencilRuler, Pencil, Eye, EyeOff, Upload, Trash2, Hammer, Megaphone, ToggleLeft, History, FileQuestion, BookMarked, ChevronLeft } from 'lucide-react';
+import { PencilRuler, Pencil, Eye, EyeOff, Upload, Trash2, Hammer, Megaphone, ToggleLeft, History, FileQuestion, BookMarked, ChevronLeft, FilePlus2 } from 'lucide-react';
 import { useTw, setEditing, setPreview, twEdit, discardTweaks, publishTweaks, TwIcon } from '@/lib/tweaks';
 import { listChallenges } from '@/lib/devchal';
 
@@ -75,9 +75,10 @@ export default function DevPage() {
       <section className="pd-dv-card">
         <h2><Hammer size={18} /> التحديات المبنية بالموقع</h2>
         <Tool icon={Hammer} title="ابني تحدي" sub="من السلايدات والامتحانات السابقة، على قوانين الموقع" to="/dev/build" />
+        <Tool icon={FilePlus2} title="أضف شي جديد" sub="صفحة مش موجودة: من قالب أو فاضية، بالتحديات أو بالألعاب" to="/dev/new" />
         {built && [...(built.draft || []).map((m) => ({ ...m, d: 1 })), ...(built.live || [])].map((m) => (
           <Link key={m.slug + (m.d ? 'd' : 'l')} className="pd-dv-tool" to={`/c/${m.slug}${m.d ? '?draft=1' : ''}`}>
-            <span className="ic"><TwIcon e={m.icon} size={20} /></span><span className="tx"><b>{m.title}</b><small>{m.d ? 'مسودة' : 'منشور'} · {m.en}</small></span><ChevronLeft size={18} className="ch" />
+            <span className="ic"><TwIcon e={m.icon} size={20} /></span><span className="tx"><b>{m.title}</b><small>{/^pg/.test(m.grp || '') ? 'صفحة' : 'تحدي'} · {m.d ? 'مسودة' : 'منشور'} · {m.en}</small></span><ChevronLeft size={18} className="ch" />
           </Link>
         ))}
       </section>

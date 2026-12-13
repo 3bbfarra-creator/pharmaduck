@@ -46,7 +46,7 @@ function Notes({ ch, focus, onQuiz, loadNotes }) {
   );
 }
 
-function Quiz({ title, qs, onDone, onRead }) {
+export function Quiz({ title, qs, onDone, onRead }) {
   const [list] = useState(() => qs.map((q) => ({ ...q })));
   const [i, setI] = useState(0);
   const [pick, setPick] = useState(null);
