@@ -1,11 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Link } from 'react-router-dom';
-import { PencilRuler, Pencil, X, EyeOff, Eye, RotateCcw, History, Search, GripVertical, ChevronUp, ChevronDown, Megaphone, ToggleLeft, Upload, Trash2, FileQuestion } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { PencilRuler, Hammer, Pencil, X, EyeOff, Eye, RotateCcw, History, Search, GripVertical, ChevronUp, ChevronDown, Megaphone, ToggleLeft, Upload, Trash2, FileQuestion } from 'lucide-react';
 import { ICON_CHOICES, iconName } from '@/lib/lineIcons.js';
 import { dataLoaded as hasData, norm } from '@/lib/fixes.js';
-import { SECTION_DEFAULTS } from '@/lib/tweaks.js';
-import { useTw, setTweak, tweakLog, undoTweak, setEditing, setPreview, discardTweaks, publishTweaks, TwIcon, flagOn } from '@/lib/tweaks.js';
+import { SECTION_DEFAULTS, useTw, setTweak, tweakLog, undoTweak, setEditing, setPreview, discardTweaks, publishTweaks, TwIcon, flagOn } from '@/lib/tweaks.js';
 
 /* «وضع التعديل» (owner, 2026-12-13): everything a developer sees, in one place (rendered once in App.jsx).
    - the dock (bottom corner, developers only): «وضع التعديل» on/off, the drafts with «انشر» (owner) and «تجاهل», the log
@@ -337,6 +336,7 @@ function Log({ onClose }) {
 /* ---------- the layer: dock + whichever editor is open ---------- */
 export default function DevLayer({ QuestionFix }) {
   const st = useTw();
+  const navigate = useNavigate();
   const [open, setOpen] = useState(null);   // a spec, or {kind:'drafts'|'log'|'banner'|'flags'|'qfix'}
   const [menu, setMenu] = useState(false);
   useEffect(() => {
@@ -375,6 +375,7 @@ export default function DevLayer({ QuestionFix }) {
             <button type="button" role="menuitem" onClick={() => { setPreview(!st.preview); setMenu(false); }}>{st.preview ? <Eye size={16} /> : <EyeOff size={16} />}{st.preview ? 'بشوف المسودات' : 'بشوف الموقع متل الطلاب'}</button>
             <button type="button" role="menuitem" onClick={() => pick('banner')}><Megaphone size={16} />شريط الإعلان</button>
             <button type="button" role="menuitem" onClick={() => pick('flags')}><ToggleLeft size={16} />الأقسام</button>
+            <button type="button" role="menuitem" onClick={() => { setMenu(false); navigate('/dev/build'); }}><Hammer size={16} />ابني تحدي</button>
             {QuestionFix && <button type="button" role="menuitem" onClick={() => pick('qfix')}><FileQuestion size={16} />صحّح سؤال أو شرح</button>}
             <button type="button" role="menuitem" onClick={() => pick('log')}><History size={16} />سجل التعديلات</button>
           </div>

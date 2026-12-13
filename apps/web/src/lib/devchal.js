@@ -1,0 +1,31 @@
+/* «ابني تحدي» (owner, 2026-12-13): the site's side of workers/transfer/src/devchal.js — challenges built on the site.
+   The published list is kept on the device (pd_dc_list_cache) so their cards show at once on /challenges. */
+import { useEffect, useState } from 'react';
+import { currentAccount } from '@/lib/account';
+
+const URL_BASE = (import.meta.env.VITE_TRANSFER_URL || '').trim().replace(/\/+$/, '');
+const token = () => { const a = currentAccount(); return (a && a.token) || ''; };
+async function post(path, body) {
+  if (!URL_BASE) { const e = new Error('net'); e.code = 'net'; throw e; }
+  const r = await fetch(URL_BASE + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(j.error || 'net'); e.code = j.error || 'net'; throw e; }
+  return j;
+}
+const CACHE = 'pd_dc_list_cache';
+const cached = () => { try { return JSON.parse(localStorage.getItem(CACHE) || '[]') || []; } catch { return []; } };
+export const listChallenges = () => post('/dc/list', token() ? { token: token() } : {}).then((j) => {
+  try { localStorage.setItem(CACHE, JSON.stringify(j.live || [])); } catch { /* blocked */ }
+  return j;
+});
+export const getChallenge = (slug, draft) => post('/dc/get', { slug, ...(draft && token() ? { token: token(), draft: true } : {}) });
+export const saveChallenge = (ch) => post('/dc/save', { token: token(), slug: ch.slug, ch });
+export const publishChallenge = (slug) => post('/dc/publish', { token: token(), slug });
+export const discardChallenge = (slug) => post('/dc/discard', { token: token(), slug });
+export const unpublishChallenge = (slug) => post('/dc/unpublish', { token: token(), slug });
+// the published challenges (for the hub's cards)
+export function useLiveChallenges() {
+  const [list, setList] = useState(cached);
+  useEffect(() => { let live = true; listChallenges().then((j) => { if (live) setList(j.live || []); }).catch(() => {}); return () => { live = false; }; }, []);
+  return list;
+}

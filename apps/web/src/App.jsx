@@ -16,6 +16,7 @@ import { useTw, tweakCard, orderList, flagOn, twEdit, twNow, editProps, twText, 
 import DevLayer, { Banner } from './components/DevLayer.jsx';
 import QuestionFix from './components/QuestionFix.jsx';
 import { applyFixes } from './lib/fixes.js';
+import { useLiveChallenges } from './lib/devchal.js';
 import { accountsAvailable, gameNet } from '@/lib/account';   // «فريق التشخيص» in «مستشفى البطة» (already in the bundle through Header)
 import { PdAmbient, Words, DuckSteps } from './components/PdUi.jsx';
 import Footer from './components/Footer.jsx';
@@ -35,7 +36,9 @@ const FunPage = React.lazy(() => import('./pages/FunPage.jsx'));
 // «دليل الأدوية» (2026-11-25): the page and its data (src/data/drugs.json) load only when /drugs opens
 const DrugsPage = React.lazy(() => import('./pages/DrugsPage.jsx'));
 const LeaderboardPage = React.lazy(() => import('./pages/LeaderboardPage.jsx'));
-const MembersPage = React.lazy(() => import('./pages/MembersPage.jsx'));   // «أعضاء الموقع» (2026-12-13)
+const MembersPage = React.lazy(() => import('./pages/MembersPage.jsx'));
+const BuilderPage = React.lazy(() => import('./pages/BuilderPage.jsx'));   // «ابني تحدي» (2026-12-13), developers only
+const CustomChallenge = React.lazy(() => import('./components/CustomChallenge.jsx'));   // «أعضاء الموقع» (2026-12-13)
 // «مساعد مشروع التخرج» (2026-12-03): step-by-step helper for review projects; published 2026-12-06 (SHOW_GUIDE)
 const ReviewGuidePage = React.lazy(() => import('./pages/ReviewGuidePage.jsx'));
 const SHOW_GUIDE = true;   // published on pharmaduck.com 2026-12-06 (owner's request)
@@ -66,6 +69,7 @@ const NB_V = '20261211a';
 let cheerLoading = null;
 const loadCheer = () => { if (!cheerLoading && !window.pdCheer) cheerLoading = loadScript('/challenge/cheer.js?v=20261206a').catch(() => { cheerLoading = null; }); };
 const loadNotes = () => { loadCheer(); return loadScript(`/challenge/notes-blocks.js?v=${NB_V}`); };
+if (typeof window !== 'undefined') window.pdLoadNotes = loadNotes;   // «ابني تحدي»: the builder's preview shows the notes like the real page
 const loadScript = (src) => new Promise((resolve, reject) => {
   const s = document.createElement('script');
   s.src = src; s.async = false;
@@ -807,6 +811,27 @@ const SHOW_HOSP = !!(import.meta.env.VITE_TEST_SITE || import.meta.env.DEV);
 // «أعضاء الموقع» (2026-12-13): published on pharmaduck.com the same day (owner); «الأقسام» can still switch it off
 const SHOW_MEMBERS = true;
 Object.assign(SECTION_DEFAULTS, { hosp: SHOW_HOSP, members: SHOW_MEMBERS, grad: SHOW_GUIDE });
+// «ابني تحدي» (2026-12-13): a challenge built on the site, run by the shared engine; ?draft=1 shows a developer's draft
+function CustomChallengePage() {
+  const { slug } = useParams();
+  const location = useLocation();
+  const draft = new URLSearchParams(location.search).get('draft') === '1';
+  const [st, setSt] = useState({ loading: true });
+  useEffect(() => {
+    let live = true;
+    setSt({ loading: true });
+    import('./lib/devchal.js').then((m) => m.getChallenge(slug, draft)).then((j) => { if (live) setSt({ ch: j.ch }); }).catch(() => { if (live) setSt({ none: true }); });
+    return () => { live = false; };
+  }, [slug, draft]);
+  if (st.loading) return <PageLoading />;
+  if (st.none) return <Navigate to="/challenges" replace />;
+  return (
+    <>
+      <Helmet><title>{st.ch.title + ' | PharmaDuck'}</title></Helmet>
+      <Suspense fallback={<PageLoading />}><CustomChallenge ch={st.ch} loadNotes={loadNotes} /></Suspense>
+    </>
+  );
+}
 // the corrections again whenever the published changes (or a developer's drafts) arrive or change
 function FixesSync() {
   const { tw } = useTw();
@@ -1100,6 +1125,7 @@ const ChallengesPage = () => {
   const [hubSheet, setHubSheet] = useState(null);
   // «وضع التعديل» (2026-12-13): a developer's icon/name/hide changes, the order and which year a challenge sits in
   const { tw, editing } = useTw();
+  const built = useLiveChallenges();   // «ابني تحدي» (2026-12-13): challenges built on the site
   const aHub = readHub('pdq_hub'), pHub = readHub('pdg_hub'), bHub = readHub('pdb_hub'), rHub = readHub('pdr_hub'), mHub = readHub('pdm_hub'), tHub = readHub('pdp_hub');
   const anatomy = (() => {   // the two parts together; «كمّل» = the next level of the part played last (pdq_hub.next)
     const cs = (aHub && aHub.courses) || {};
@@ -1219,6 +1245,9 @@ const ChallengesPage = () => {
     ...(SHOW_RX ? [{ k: 'rx', icon: '💉', added: '2026-12-08', bg: 'linear-gradient(135deg,#0f3a3a,#071f1f)', title: t('pd.rx.name'), sub: t('pd.rx.sub'), go: () => navigate('/pharmacotherapy'), quiz: () => navigate('/pharmacotherapy?tab=past'), quizLabel: t('pd.rx.quiz'), p: pharmacotherapy, rank: rxRank }] : []),
     ...(SHOW_BIO ? [{ k: 'bio', icon: '🧬', added: '2026-12-05', bg: 'linear-gradient(135deg,#1c2f3a,#0d1a20)', title: t('pd.bio.name'), sub: t('pd.bio.sub'), go: () => navigate('/biochem'), p: biochem, rank: bcRank }] : []),
   ];
+  // «ابني تحدي»: their cards, in the year the developer chose
+  const ccGrp = {};
+  built.forEach((m) => { ccGrp['cc-' + m.slug] = m.grp; rawItems.push({ k: 'cc-' + m.slug, icon: m.icon || '📘', noRing: true, bg: '', title: m.title, sub: m.en, go: () => navigate(`/c/${m.slug}`) }); });
   // a hidden card stays out for students; in «وضع التعديل» it shows, faded, so it can be brought back
   const items = rawItems.map((it) => tweakCard(tw['ch:' + it.k], it)).filter((it) => editing || !it.hidden);
   const editCh = (k) => { const o = rawItems.find((it) => it.k === k); twEdit({ kind: 'card', target: 'ch:' + k, label: o.title, orig: { icon: o.icon, title: o.title, sub: o.sub } }); };
@@ -1235,7 +1264,7 @@ const ChallengesPage = () => {
   ];
   // a challenge missing from every list lands in «more» (the last group)
   const grpMap = (tw['grp:ch'] && tw['grp:ch'].data) || {};   // a developer moved a challenge to another year
-  const groupOf = (k) => (grpMap[k] && GROUPS.some((g) => g[0] === grpMap[k]) ? grpMap[k] : (GROUPS.find((g) => g[2].includes(k)) || GROUPS[GROUPS.length - 1])[0]);
+  const groupOf = (k) => (grpMap[k] && GROUPS.some((g) => g[0] === grpMap[k]) ? grpMap[k] : ccGrp[k] && GROUPS.some((g) => g[0] === ccGrp[k]) ? ccGrp[k] : (GROUPS.find((g) => g[2].includes(k)) || GROUPS[GROUPS.length - 1])[0]);
   const orderCh = () => twEdit({ kind: 'order', target: 'ord:ch', label: 'التحديات', items: GROUPS.flatMap(([g]) => listOf(g)).map((it) => ({ key: it.k, title: it.title })),
     groups: { target: 'grp:ch', list: GROUPS.map(([id, label]) => ({ id, label })), of: Object.fromEntries(items.map((it) => [it.k, groupOf(it.k)])) } });
   function listOf(g, keys = GROUPS.find((x) => x[0] === g)[2]) {
@@ -1800,6 +1829,8 @@ function App() {
               <Route path="/games" element={<GamesPage />} />
               <Route path="/drugs" element={<DrugsToHome />} />
               <Route path="/leaderboard" element={<Suspense fallback={<PageLoading />}><LeaderboardPage /></Suspense>} />
+              <Route path="/dev/build" element={<Suspense fallback={<PageLoading />}><BuilderPage /></Suspense>} />
+              <Route path="/c/:slug" element={<CustomChallengePage />} />
               <Route path="/members" element={<FlagGate name="members" dflt={SHOW_MEMBERS} to="/"><Suspense fallback={<PageLoading />}><MembersPage /></Suspense></FlagGate>} />
               <Route path="/grad-project" element={<FlagGate name="grad" dflt={SHOW_GUIDE} to="/"><Suspense fallback={<PageLoading />}><ReviewGuidePage /></Suspense></FlagGate>} />
               <Route path="/account" element={<Suspense fallback={<PageLoading />}><AccountPage /></Suspense>} />
