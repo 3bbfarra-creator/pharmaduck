@@ -12,8 +12,8 @@ import { LazyMotion, MotionConfig } from 'framer-motion';
 import { isLowPower, subscribeLowPower } from './lib/power.js';
 import { startLeaderboardSync } from './lib/leaderboard.js';
 import { startMembersSync } from './lib/members.js';
-import { useTweaks, useIsDev, tweakCard } from './lib/tweaks.js';
-import { DevBar, TweakSheet } from './components/TweakSheet.jsx';
+import { useTw, tweakCard, orderList, flagOn, twEdit, twNow, editProps } from './lib/tweaks.js';
+import DevLayer, { Banner, SECTION_DEFAULTS } from './components/DevLayer.jsx';
 import { accountsAvailable, gameNet } from '@/lib/account';   // «فريق التشخيص» in «مستشفى البطة» (already in the bundle through Header)
 import { PdAmbient, Words, DuckSteps } from './components/PdUi.jsx';
 import Footer from './components/Footer.jsx';
@@ -650,10 +650,11 @@ const RxPage = () => {
     const q = new URLSearchParams(location.search);
     /* 2026-12-08: «مستشفى البطة» opens a lesson here (?lesson=chd&sec=3&from=hosp); closing it goes back to that ward.
        pdRxGo/pdRxHosp let the lesson's «🏥 عالج مرضى القسم» open the game, only where the game is shown */
-    const fromHosp = SHOW_HOSP && q.get('from') === 'hosp';
+    const hospOn = flagOn(twNow(), 'hosp', SHOW_HOSP);   // «الأقسام» switch (2026-12-13)
+    const fromHosp = hospOn && q.get('from') === 'hosp';
     window.pdRxOnClose = () => { if (alive) navigate(fromHosp ? `/duck-hospital?ward=${encodeURIComponent(q.get('lesson') || '')}` : '/challenges'); };
     window.pdRxGo = (to) => navigate(to);
-    window.pdRxHosp = SHOW_HOSP;
+    window.pdRxHosp = hospOn;
     const play = (q.get('play') || '').split('.');
     afterIntro(loadRx()).then((m) => { if (alive && m) m.open({ tab: q.get('tab') || '', play: play.length === 2 ? play : undefined, lesson: q.get('lesson') || '', sec: q.get('sec') || '' }); })
       .catch(() => { if (alive) setFailed(true); });
@@ -798,6 +799,13 @@ const SHOW_RX = true;   // العلاجيات الدوائية: نشر 2026-12-0
 const SHOW_TOX = true;   // علم السموم: نشر 2026-12-12 (طلب صاحب الموقع)
 /* 2026-12-08: لعبة «مستشفى البطة» (/duck-hospital) — test site and dev only until the owner says «انشر» (he published the challenge, not the game); then make it true. */
 const SHOW_HOSP = !!(import.meta.env.VITE_TEST_SITE || import.meta.env.DEV);
+// «الأقسام» in «وضع التعديل» (2026-12-13): a developer can switch these on or off; these are the build's own values
+Object.assign(SECTION_DEFAULTS, { hosp: SHOW_HOSP, members: true, grad: SHOW_GUIDE });
+// a page behind a section switch: while the switch is off (and the developer isn't looking at drafts) it goes to `to`
+function FlagGate({ name, dflt, to, children }) {
+  const { tw } = useTw();
+  return flagOn(tw, name, dflt) ? children : <Navigate to={to} replace />;
+}
 /* 2026-12-07: العضوية (3): التسمية — test site and dev only until the owner says «انشر»; then make it true. */
 const SHOW_ORG3 = true;   // تسمية IUPAC: نشر 2026-12-07
 if (typeof window !== 'undefined') { window.pdChemNoMed = !SHOW_MED; window.pdChemNoOrg3 = !SHOW_ORG3; }
@@ -1015,7 +1023,7 @@ const GAMES = [
   { k: 'rush', icon: '🏪', to: '/busy-pharmacy', title: 'الصيدلية مزحومة', titleEn: 'Busy pharmacy', sub: 'اصرف الوصفات الصح وارفض الغلط · يوم شغل 5 دقايق ومتجر', subEn: 'Fill the right prescriptions, refuse the wrong ones · 5-minute day and a shop',
     c: '#7dd3fc', bd: 'rgba(125,211,252,.3)', bg: 'linear-gradient(160deg, rgba(56,189,248,.14), rgba(8,14,11,.6))', btn: 'linear-gradient(135deg, #38bdf8, #a3e635)' },
   /* «مستشفى البطة» (2026-12-08): on the test site until the owner says «انشر» (SHOW_HOSP) */
-  ...(SHOW_HOSP ? [{ k: 'hosp', icon: '🩺', to: '/duck-hospital', added: '2026-12-08', title: 'مستشفى البطة', titleEn: 'Duck Hospital', sub: 'أقسام العلاجيات والطوارئ، وتشخيص مع فريق', subEn: 'The pharmacotherapy wards, the ER, and diagnosis with a team' }] : []),
+  { flag: 'hosp', flagDefault: SHOW_HOSP, k: 'hosp', icon: '🩺', to: '/duck-hospital', added: '2026-12-08', title: 'مستشفى البطة', titleEn: 'Duck Hospital', sub: 'أقسام العلاجيات والطوارئ، وتشخيص مع فريق', subEn: 'The pharmacotherapy wards, the ER, and diagnosis with a team' },
 ];
 const GamesPage = () => {
   const { t, language } = useLanguage();
@@ -1025,13 +1033,12 @@ const GamesPage = () => {
   const ddiBest = (() => { const s = readHub('pd_ddi'); return s && s.plays ? (en ? `Best ${s.best} points` : `أعلى نتيجة ${s.best} نقطة`) : null; })();
   const rushInfo = (() => { const s = readHub('pd_rush'); return s && s.best ? (en ? `Day ${s.day} · ${s.w} ₪` : `اليوم ${s.day} · معك ${s.w} ₪`) : null; })();
   const hospInfo = (() => { const s = readHub('pd_hosp'); return s && s.n ? (en ? `${s.stars || 0} stars · reputation ${s.rep || 0}` : `⭐ ${s.stars || 0} · سمعة المستشفى ${s.rep || 0}`) : null; })();
-  // «تعديلات المطورين» (2026-12-13): same as the challenges page
-  const tw = useTweaks(), dev = useIsDev();
-  const [editOn, setEditOn] = useState(false), [twOpen, setTwOpen] = useState(null);
-  const editing = dev && editOn;
+  // «وضع التعديل» (2026-12-13): a developer's icon/name/hide changes and order; a section switch can hide a game
+  const { tw, editing } = useTw();
   const GF = { title: ['title', 'titleEn'], sub: ['sub', 'subEn'] };
-  const games = GAMES.map((g) => tweakCard(tw['game:' + g.k], g, GF)).filter((g) => editing || !g.hidden);
-  const twG = twOpen && GAMES.find((g) => g.k === twOpen);
+  const shownGames = GAMES.filter((g) => !g.flag || flagOn(tw, g.flag, g.flagDefault));
+  const games = orderList(tw, 'game', shownGames.map((g) => tweakCard(tw['game:' + g.k], g, GF))).filter((g) => editing || !g.hidden);
+  const editGame = (g) => twEdit({ kind: 'card', target: 'game:' + g.k, label: g.title, orig: { icon: g.icon, title: g.title, sub: g.sub } });
   const line = (g) => (g.k === 'dod' && dodDone) || (g.k === 'ddi' && ddiBest) || (g.k === 'rush' && rushInfo) || (g.k === 'hosp' && hospInfo) || (en ? g.subEn : g.sub)
   return (
     <>
@@ -1039,7 +1046,7 @@ const GamesPage = () => {
       <div className="pd pd-page pd-hub2">
         <h1 className="pd-h1 gold"><Words parts={[{ text: en ? 'Games' : 'الألعاب' }]} start={0.12} /></h1>
         <p className="pd-sub fd" style={{ animationDelay: '.35s' }}>{en ? 'Quick pharmacy games, a few minutes a day.' : 'ألعاب صيدلة سريعة، كم دقيقة باليوم.'}</p>
-        {dev && <DevBar on={editOn} setOn={setEditOn} />}
+        {editing && <button type="button" className="pd-tw-order" onClick={() => twEdit({ kind: 'order', target: 'ord:game', label: 'الألعاب', items: games.map((g) => ({ key: g.k, title: g.title })) })}>رتّب الألعاب</button>}
         <div className="pd-hub-grid">
           {games.map((g, i) => (
             <article key={g.k} className={`pd-hub-card cd${g.hidden ? ' pd-tw-off' : ''}`} style={{ animationDelay: `${0.45 + i * 0.1}s`, borderColor: HUB_LOOK.bd, background: HUB_LOOK.bg }}>
@@ -1052,17 +1059,13 @@ const GamesPage = () => {
               </div>
               <div className="pd-hub-btns">
                 {editing
-                  ? <button type="button" className="pd-hub-go" style={{ background: HUB_LOOK.btn }} onClick={() => setTwOpen(g.k)}>عدّل البطاقة</button>
+                  ? <button type="button" className="pd-hub-go" style={{ background: HUB_LOOK.btn }} onClick={() => editGame(GAMES.find((x) => x.k === g.k))}>عدّل البطاقة</button>
                   : <button type="button" className="pd-hub-go" style={{ background: HUB_LOOK.btn }} onClick={() => navigate(g.to)}>▶ {t('pd.hub.play')}</button>}
               </div>
             </article>
           ))}
         </div>
       </div>
-      {twG && createPortal(
-        <TweakSheet target={'game:' + twG.k} card={tweakCard(tw['game:' + twG.k], twG, GF)} orig={{ icon: twG.icon, title: twG.title, sub: twG.sub }} tw={tw['game:' + twG.k]} onClose={() => setTwOpen(null)} />,
-        document.body
-      )}
     </>
   );
 };
@@ -1077,10 +1080,8 @@ const ChallengesPage = () => {
   const en = language === 'en';
   const [hubFold, setHubFold] = useState(() => { try { const f = JSON.parse(localStorage.getItem('pd_hub_fold') || '[]'); return Array.isArray(f) ? f : []; } catch (e) { return []; } });
   const [hubSheet, setHubSheet] = useState(null);
-  // «تعديلات المطورين» (2026-12-13): a developer's icon/name/hide changes, and «وضع التعديل» for developers
-  const tw = useTweaks(), dev = useIsDev();
-  const [editOn, setEditOn] = useState(false), [twOpen, setTwOpen] = useState(null);
-  const editing = dev && editOn;
+  // «وضع التعديل» (2026-12-13): a developer's icon/name/hide changes, the order and which year a challenge sits in
+  const { tw, editing } = useTw();
   const aHub = readHub('pdq_hub'), pHub = readHub('pdg_hub'), bHub = readHub('pdb_hub'), rHub = readHub('pdr_hub'), mHub = readHub('pdm_hub'), tHub = readHub('pdp_hub');
   const anatomy = (() => {   // the two parts together; «كمّل» = the next level of the part played last (pdq_hub.next)
     const cs = (aHub && aHub.courses) || {};
@@ -1202,7 +1203,7 @@ const ChallengesPage = () => {
   ];
   // a hidden card stays out for students; in «وضع التعديل» it shows, faded, so it can be brought back
   const items = rawItems.map((it) => tweakCard(tw['ch:' + it.k], it)).filter((it) => editing || !it.hidden);
-  const twIt = twOpen && rawItems.find((it) => it.k === twOpen);
+  const editCh = (k) => { const o = rawItems.find((it) => it.k === k); twEdit({ kind: 'card', target: 'ch:' + k, label: o.title, orig: { icon: o.icon, title: o.title, sub: o.sub } }); };
   /* 2026-12-03 (owner's choice, mockup «١ + ٢»): «كمّل من وين وقفت» strip on top with the challenges that have progress,
      then one section per study year with small tiles (two per row on a phone). A tile opens a bottom sheet holding the
      full card (buttons, exam, map). Sections fold, and the folded ones are remembered (pd_hub_fold).
@@ -1215,7 +1216,13 @@ const ChallengesPage = () => {
     ['more', t('pd.hub.gMore'), []]
   ];
   // a challenge missing from every list lands in «more» (the last group)
-  const groupOf = (k) => (GROUPS.find((g) => g[2].includes(k)) || GROUPS[GROUPS.length - 1])[0];
+  const grpMap = (tw['grp:ch'] && tw['grp:ch'].data) || {};   // a developer moved a challenge to another year
+  const groupOf = (k) => (grpMap[k] && GROUPS.some((g) => g[0] === grpMap[k]) ? grpMap[k] : (GROUPS.find((g) => g[2].includes(k)) || GROUPS[GROUPS.length - 1])[0]);
+  const orderCh = () => twEdit({ kind: 'order', target: 'ord:ch', label: 'التحديات', items: GROUPS.flatMap(([g]) => listOf(g)).map((it) => ({ key: it.k, title: it.title })),
+    groups: { target: 'grp:ch', list: GROUPS.map(([id, label]) => ({ id, label })), of: Object.fromEntries(items.map((it) => [it.k, groupOf(it.k)])) } });
+  function listOf(g, keys = GROUPS.find((x) => x[0] === g)[2]) {
+    return orderList(tw, 'ch', items.filter((it) => groupOf(it.k) === g).sort((a, b) => keys.indexOf(a.k) - keys.indexOf(b.k)));
+  }
   const started = items.filter((it) => it.p && it.p.s);
   const pctOf = (it) => (it.p ? Math.round((it.p.s / Math.max(1, it.p.max)) * 100) : it.old ? it.old.pct || 0 : 0);
   const toggleFold = (g) => setHubFold((f) => {
@@ -1272,7 +1279,7 @@ const ChallengesPage = () => {
   const tile = (it, i) => {
     const pct = pctOf(it);
     return (
-      <button key={it.k} type="button" className={`pd-hub-card pd-hub-tile cd${it.hidden ? ' pd-tw-off' : ''}${editing ? ' pd-tw-ed' : ''}`} style={{ animationDelay: `${0.4 + i * 0.05}s`, borderColor: HUB_LOOK.bd, background: HUB_LOOK.bg }} onClick={() => (editing ? setTwOpen(it.k) : setHubSheet(it.k))} aria-haspopup="dialog">
+      <button key={it.k} type="button" className={`pd-hub-card pd-hub-tile cd${it.hidden ? ' pd-tw-off' : ''}${editing ? ' pd-tw-edc' : ''}`} style={{ animationDelay: `${0.4 + i * 0.05}s`, borderColor: HUB_LOOK.bd, background: HUB_LOOK.bg }} onClick={() => (editing ? editCh(it.k) : setHubSheet(it.k))} aria-haspopup="dialog">
         {it.noRing ? <span className="pd-hub-tic" aria-hidden="true">{it.icon}</span> : ring(pct, 42)}
         <span className="pd-hub-ttx">
           <b>{it.title}</b>
@@ -1287,7 +1294,7 @@ const ChallengesPage = () => {
       <div className="pd pd-page pd-hub2">
         <h1 className="pd-h1 gold"><Words parts={[{ text: t('pd.hub.title') }]} start={0.12} /></h1>
         <p className="pd-sub fd" style={{ animationDelay: '.35s' }}>{t('pd.r3.hubSub')}</p>
-        {dev && <DevBar on={editOn} setOn={setEditOn} />}
+        {editing && <button type="button" className="pd-tw-order" onClick={orderCh}>رتّب التحديات وانقلها بين السنوات</button>}
         {started.length > 0 && !editing && (
           <section className="pd-hub-sec fd" style={{ animationDelay: '.4s' }}>
             <h2 className="pd-hub-h">{t('pd.hub.gCont')}</h2>
@@ -1307,7 +1314,7 @@ const ChallengesPage = () => {
         )}
         {GROUPS.map(([g, label]) => {
           const keys = GROUPS.find((x) => x[0] === g)[2];
-          const list = items.filter((it) => groupOf(it.k) === g).sort((a, b) => keys.indexOf(a.k) - keys.indexOf(b.k));
+          const list = listOf(g, keys);
           if (!list.length) return null;
           const open = !hubFold.includes(g);
           return (
@@ -1323,10 +1330,6 @@ const ChallengesPage = () => {
         })}
       </div>
       {/* the sheet goes to <body> (portal): inside the page it sat under the footer, which painted over it */}
-      {twIt && createPortal(
-        <TweakSheet target={'ch:' + twIt.k} card={tweakCard(tw['ch:' + twIt.k], twIt)} orig={{ icon: twIt.icon, title: twIt.title, sub: twIt.sub }} tw={tw['ch:' + twIt.k]} onClose={() => setTwOpen(null)} />,
-        document.body
-      )}
       {sheetIt && createPortal(
         <div className="pd pd-sheet-root" dir={en ? 'ltr' : 'rtl'} role="dialog" aria-modal="true" aria-label={sheetIt.title}>
           <div className="pd-sheet-dim" onClick={() => setHubSheet(null)} />
@@ -1727,6 +1730,8 @@ function App() {
         <div className="min-h-[100dvh] flex flex-col">
           <PdAmbient />
           <Header />
+          <Banner />
+          <DevLayer />
           <Toaster 
             position="bottom-center"
             toastOptions={{
@@ -1776,8 +1781,8 @@ function App() {
               <Route path="/games" element={<GamesPage />} />
               <Route path="/drugs" element={<DrugsToHome />} />
               <Route path="/leaderboard" element={<Suspense fallback={<PageLoading />}><LeaderboardPage /></Suspense>} />
-              <Route path="/members" element={<Suspense fallback={<PageLoading />}><MembersPage /></Suspense>} />
-              <Route path="/grad-project" element={SHOW_GUIDE ? <Suspense fallback={<PageLoading />}><ReviewGuidePage /></Suspense> : <Navigate to="/" replace />} />
+              <Route path="/members" element={<FlagGate name="members" dflt to="/"><Suspense fallback={<PageLoading />}><MembersPage /></Suspense></FlagGate>} />
+              <Route path="/grad-project" element={<FlagGate name="grad" dflt={SHOW_GUIDE} to="/"><Suspense fallback={<PageLoading />}><ReviewGuidePage /></Suspense></FlagGate>} />
               <Route path="/account" element={<Suspense fallback={<PageLoading />}><AccountPage /></Suspense>} />
               <Route path="/admin" element={<Suspense fallback={<PageLoading />}><AdminPage /></Suspense>} />
               {/* «دليل الحامل» lives in the drug guide now (2026-11-28); the old address opens that tab */}
@@ -1785,7 +1790,7 @@ function App() {
               <Route path="/drug-of-the-day" element={<MiniGamePage id="dod" />} />
               <Route path="/interaction-or-safe" element={<MiniGamePage id="ddi" />} />
               <Route path="/busy-pharmacy" element={<MiniGamePage id="rush" />} />
-              <Route path="/duck-hospital" element={SHOW_HOSP ? <MiniGamePage id="hospital" /> : <Navigate to="/games" replace />} />
+              <Route path="/duck-hospital" element={<FlagGate name="hosp" dflt={SHOW_HOSP} to="/games"><MiniGamePage id="hospital" /></FlagGate>} />
               <Route path="/:share" element={<ShareLink />} />
               
               <Route path="/mega-duck/*" element={
