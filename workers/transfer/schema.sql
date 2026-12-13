@@ -212,3 +212,8 @@ CREATE TABLE IF NOT EXISTS hx_member (
   PRIMARY KEY (room, account)
 );
 CREATE INDEX IF NOT EXISTS hx_member_account ON hx_member (account);
+
+-- «تعديلات المطورين» (2026-12-13, src/tweaks.js): a card's icon/name/line/hidden set by a developer, and every change
+CREATE TABLE IF NOT EXISTS site_tweaks (target TEXT PRIMARY KEY, icon TEXT NOT NULL DEFAULT '', title TEXT NOT NULL DEFAULT '',
+  sub TEXT NOT NULL DEFAULT '', hidden INTEGER NOT NULL DEFAULT 0, by TEXT NOT NULL DEFAULT '', at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS tweak_log (id INTEGER PRIMARY KEY AUTOINCREMENT, target TEXT NOT NULL, what TEXT NOT NULL, by TEXT NOT NULL, at INTEGER NOT NULL);

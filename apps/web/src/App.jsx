@@ -11,6 +11,8 @@ import { initGlassTabs } from './lib/glassTabs.js';
 import { LazyMotion, MotionConfig } from 'framer-motion';
 import { isLowPower, subscribeLowPower } from './lib/power.js';
 import { startLeaderboardSync } from './lib/leaderboard.js';
+import { useTweaks, useIsDev, tweakCard } from './lib/tweaks.js';
+import { DevBar, TweakSheet } from './components/TweakSheet.jsx';
 import { accountsAvailable, gameNet } from '@/lib/account';   // «فريق التشخيص» in «مستشفى البطة» (already in the bundle through Header)
 import { PdAmbient, Words, DuckSteps } from './components/PdUi.jsx';
 import Footer from './components/Footer.jsx';
@@ -1021,6 +1023,13 @@ const GamesPage = () => {
   const ddiBest = (() => { const s = readHub('pd_ddi'); return s && s.plays ? (en ? `Best ${s.best} points` : `أعلى نتيجة ${s.best} نقطة`) : null; })();
   const rushInfo = (() => { const s = readHub('pd_rush'); return s && s.best ? (en ? `Day ${s.day} · ${s.w} ₪` : `اليوم ${s.day} · معك ${s.w} ₪`) : null; })();
   const hospInfo = (() => { const s = readHub('pd_hosp'); return s && s.n ? (en ? `${s.stars || 0} stars · reputation ${s.rep || 0}` : `⭐ ${s.stars || 0} · سمعة المستشفى ${s.rep || 0}`) : null; })();
+  // «تعديلات المطورين» (2026-12-13): same as the challenges page
+  const tw = useTweaks(), dev = useIsDev();
+  const [editOn, setEditOn] = useState(false), [twOpen, setTwOpen] = useState(null);
+  const editing = dev && editOn;
+  const GF = { title: ['title', 'titleEn'], sub: ['sub', 'subEn'] };
+  const games = GAMES.map((g) => tweakCard(tw['game:' + g.k], g, GF)).filter((g) => editing || !g.hidden);
+  const twG = twOpen && GAMES.find((g) => g.k === twOpen);
   const line = (g) => (g.k === 'dod' && dodDone) || (g.k === 'ddi' && ddiBest) || (g.k === 'rush' && rushInfo) || (g.k === 'hosp' && hospInfo) || (en ? g.subEn : g.sub)
   return (
     <>
@@ -1028,9 +1037,10 @@ const GamesPage = () => {
       <div className="pd pd-page pd-hub2">
         <h1 className="pd-h1 gold"><Words parts={[{ text: en ? 'Games' : 'الألعاب' }]} start={0.12} /></h1>
         <p className="pd-sub fd" style={{ animationDelay: '.35s' }}>{en ? 'Quick pharmacy games, a few minutes a day.' : 'ألعاب صيدلة سريعة، كم دقيقة باليوم.'}</p>
+        {dev && <DevBar on={editOn} setOn={setEditOn} />}
         <div className="pd-hub-grid">
-          {GAMES.map((g, i) => (
-            <article key={g.k} className="pd-hub-card cd" style={{ animationDelay: `${0.45 + i * 0.1}s`, borderColor: HUB_LOOK.bd, background: HUB_LOOK.bg }}>
+          {games.map((g, i) => (
+            <article key={g.k} className={`pd-hub-card cd${g.hidden ? ' pd-tw-off' : ''}`} style={{ animationDelay: `${0.45 + i * 0.1}s`, borderColor: HUB_LOOK.bd, background: HUB_LOOK.bg }}>
               <div className="pd-hub-top">
                 <div className="pd-hub-tx">
                   <b>{en ? g.titleEn : g.title}{isFresh(g.added) && <span className="pd-hub-new">{t('pd.new')}</span>}</b>
@@ -1039,12 +1049,18 @@ const GamesPage = () => {
                 <span className="pd-hub-ic" aria-hidden="true">{g.icon}</span>
               </div>
               <div className="pd-hub-btns">
-                <button type="button" className="pd-hub-go" style={{ background: HUB_LOOK.btn }} onClick={() => navigate(g.to)}>▶ {t('pd.hub.play')}</button>
+                {editing
+                  ? <button type="button" className="pd-hub-go" style={{ background: HUB_LOOK.btn }} onClick={() => setTwOpen(g.k)}>عدّل البطاقة</button>
+                  : <button type="button" className="pd-hub-go" style={{ background: HUB_LOOK.btn }} onClick={() => navigate(g.to)}>▶ {t('pd.hub.play')}</button>}
               </div>
             </article>
           ))}
         </div>
       </div>
+      {twG && createPortal(
+        <TweakSheet target={'game:' + twG.k} card={tweakCard(tw['game:' + twG.k], twG, GF)} orig={{ icon: twG.icon, title: twG.title, sub: twG.sub }} tw={tw['game:' + twG.k]} onClose={() => setTwOpen(null)} />,
+        document.body
+      )}
     </>
   );
 };
@@ -1059,6 +1075,10 @@ const ChallengesPage = () => {
   const en = language === 'en';
   const [hubFold, setHubFold] = useState(() => { try { const f = JSON.parse(localStorage.getItem('pd_hub_fold') || '[]'); return Array.isArray(f) ? f : []; } catch (e) { return []; } });
   const [hubSheet, setHubSheet] = useState(null);
+  // «تعديلات المطورين» (2026-12-13): a developer's icon/name/hide changes, and «وضع التعديل» for developers
+  const tw = useTweaks(), dev = useIsDev();
+  const [editOn, setEditOn] = useState(false), [twOpen, setTwOpen] = useState(null);
+  const editing = dev && editOn;
   const aHub = readHub('pdq_hub'), pHub = readHub('pdg_hub'), bHub = readHub('pdb_hub'), rHub = readHub('pdr_hub'), mHub = readHub('pdm_hub'), tHub = readHub('pdp_hub');
   const anatomy = (() => {   // the two parts together; «كمّل» = the next level of the part played last (pdq_hub.next)
     const cs = (aHub && aHub.courses) || {};
@@ -1159,7 +1179,7 @@ const ChallengesPage = () => {
   const uLast = uHubs.filter((x) => x.h && x.h.xp).sort((a, b) => (b.h.t || 0) - (a.h.t || 0))[0];
   const uRank = uLast ? `${uLast.h.ric || ''} ${uLast.h.rank || ''} · ${uLast.h.xp} XP` : null;
   // تحدي الفارما first (2026-11-26), then the chemistry pages (2026-12-01), then the others
-  const items = [
+  const rawItems = [
     { k: 'pharma', icon: '💊', bg: 'linear-gradient(135deg,#123a2b,#0a2018)', title: t('pd.menu.challenge'), sub: t('pd.hub.pharmaSub'), go: () => navigate('/challenge'), exam: () => navigate('/challenge?exam=1'), p: pharma && pharma.s ? { ...pharma, map: () => navigate('/challenge'), mapLabel: t('pd.hub.mapPharma') } : null, old: pharma && !pharma.s ? pharma : null },
     // 2026-12-01: the two chemistry challenges right under تحدي الفارما (الطبية: test site only, see SHOW_MED)
     { k: 'org', icon: '⚗️', added: '2026-12-01', noRing: true, bg: 'linear-gradient(135deg,#2a2440,#141024)', title: t('pd.org.name'), sub: t(SHOW_ORG3 ? 'pd.org.sub3' : 'pd.org.sub'), go: () => navigate('/organic') },
@@ -1178,6 +1198,9 @@ const ChallengesPage = () => {
     ...(SHOW_RX ? [{ k: 'rx', icon: '💉', added: '2026-12-08', bg: 'linear-gradient(135deg,#0f3a3a,#071f1f)', title: t('pd.rx.name'), sub: t('pd.rx.sub'), go: () => navigate('/pharmacotherapy'), quiz: () => navigate('/pharmacotherapy?tab=past'), quizLabel: t('pd.rx.quiz'), p: pharmacotherapy, rank: rxRank }] : []),
     ...(SHOW_BIO ? [{ k: 'bio', icon: '🧬', added: '2026-12-05', bg: 'linear-gradient(135deg,#1c2f3a,#0d1a20)', title: t('pd.bio.name'), sub: t('pd.bio.sub'), go: () => navigate('/biochem'), p: biochem, rank: bcRank }] : []),
   ];
+  // a hidden card stays out for students; in «وضع التعديل» it shows, faded, so it can be brought back
+  const items = rawItems.map((it) => tweakCard(tw['ch:' + it.k], it)).filter((it) => editing || !it.hidden);
+  const twIt = twOpen && rawItems.find((it) => it.k === twOpen);
   /* 2026-12-03 (owner's choice, mockup «١ + ٢»): «كمّل من وين وقفت» strip on top with the challenges that have progress,
      then one section per study year with small tiles (two per row on a phone). A tile opens a bottom sheet holding the
      full card (buttons, exam, map). Sections fold, and the folded ones are remembered (pd_hub_fold).
@@ -1247,7 +1270,7 @@ const ChallengesPage = () => {
   const tile = (it, i) => {
     const pct = pctOf(it);
     return (
-      <button key={it.k} type="button" className="pd-hub-card pd-hub-tile cd" style={{ animationDelay: `${0.4 + i * 0.05}s`, borderColor: HUB_LOOK.bd, background: HUB_LOOK.bg }} onClick={() => setHubSheet(it.k)} aria-haspopup="dialog">
+      <button key={it.k} type="button" className={`pd-hub-card pd-hub-tile cd${it.hidden ? ' pd-tw-off' : ''}${editing ? ' pd-tw-ed' : ''}`} style={{ animationDelay: `${0.4 + i * 0.05}s`, borderColor: HUB_LOOK.bd, background: HUB_LOOK.bg }} onClick={() => (editing ? setTwOpen(it.k) : setHubSheet(it.k))} aria-haspopup="dialog">
         {it.noRing ? <span className="pd-hub-tic" aria-hidden="true">{it.icon}</span> : ring(pct, 42)}
         <span className="pd-hub-ttx">
           <b>{it.title}</b>
@@ -1262,7 +1285,8 @@ const ChallengesPage = () => {
       <div className="pd pd-page pd-hub2">
         <h1 className="pd-h1 gold"><Words parts={[{ text: t('pd.hub.title') }]} start={0.12} /></h1>
         <p className="pd-sub fd" style={{ animationDelay: '.35s' }}>{t('pd.r3.hubSub')}</p>
-        {started.length > 0 && (
+        {dev && <DevBar on={editOn} setOn={setEditOn} />}
+        {started.length > 0 && !editing && (
           <section className="pd-hub-sec fd" style={{ animationDelay: '.4s' }}>
             <h2 className="pd-hub-h">{t('pd.hub.gCont')}</h2>
             <div className="pd-hub-strip">
@@ -1297,6 +1321,10 @@ const ChallengesPage = () => {
         })}
       </div>
       {/* the sheet goes to <body> (portal): inside the page it sat under the footer, which painted over it */}
+      {twIt && createPortal(
+        <TweakSheet target={'ch:' + twIt.k} card={tweakCard(tw['ch:' + twIt.k], twIt)} orig={{ icon: twIt.icon, title: twIt.title, sub: twIt.sub }} tw={tw['ch:' + twIt.k]} onClose={() => setTwOpen(null)} />,
+        document.body
+      )}
       {sheetIt && createPortal(
         <div className="pd pd-sheet-root" dir={en ? 'ltr' : 'rtl'} role="dialog" aria-modal="true" aria-label={sheetIt.title}>
           <div className="pd-sheet-dim" onClick={() => setHubSheet(null)} />
