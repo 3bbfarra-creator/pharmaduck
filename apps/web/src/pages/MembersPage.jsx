@@ -25,6 +25,9 @@ function Face({ m, big }) {
   );
 }
 
+// a developer's name breaks only between words (never at the - of «Al-Farra»)
+const Words = ({ name }) => String(name).split(' ').map((w, i) => <React.Fragment key={i}>{i ? ' ' : ''}<span className="pd-mem-w">{w}</span></React.Fragment>);
+
 // the first developer's name (owner, 2026-12-13): a small gold crown, tilted, sitting on its last letter
 function Crowned({ name }) {
   const ch = [...String(name)];
@@ -115,7 +118,7 @@ export default function MembersPage() {
               {f.devs.length ? (
                 <div className="pd-mem-devs">
                   {f.devs.map((m, i) => (
-                    <div key={i} className="pd-mem-dev"><Face m={m} big /><span className="pd-mem-nm">{m.crown ? <Crowned name={m.name} /> : m.name}</span><small>مطوّر</small></div>
+                    <div key={i} className="pd-mem-dev"><Face m={m} big /><span className="pd-mem-nm">{m.crown ? <Crowned name={m.name} /> : <Words name={m.name} />}</span><small>مطوّر</small></div>
                   ))}
                 </div>
               ) : empty('قريباً')}
