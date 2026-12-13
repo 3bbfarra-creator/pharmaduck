@@ -11,6 +11,7 @@
 // And «لوحة الأدمن» (2026-12-05): /admin/* for the owner's «حسابي» session only — src/admin.js.
 // And «أعضاء الموقع» (2026-12-13): /mem/hi and /mem/list for the members page — src/members.js.
 // And «تعديلات المطورين» (2026-12-13): /tw/* card icons, names and hiding — src/tweaks.js.
+// And «ابني تحدي» (2026-12-13): /dc/* challenges built by developers on the site — src/devchal.js.
 // And «فريق التشخيص» (2026-12-08): /hx/* rooms of up to 3 students for the diagnosis ward of «مستشفى البطة» — src/hxteam.js.
 import { lbSubmit, lbTop } from './leaderboard.js';
 import { pushPublic, pushSend, pushCron } from './push.js';
@@ -23,6 +24,7 @@ import { admin } from './admin.js';
 import { visitHit } from './visits.js';
 import { members } from './members.js';
 import { tweaks } from './tweaks.js';
+import { devChal } from './devchal.js';
 
 const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';   // no 0/O, 1/I/L: easy to read and type
 const TTL = 30 * 60 * 1000;
@@ -147,6 +149,15 @@ export default {
         if (r) return json(r[0], r[1]);
       } catch (e) {
         return json(503, { error: 'acct' });   // tables not created yet (schema.sql) or D1 busy
+      }
+    }
+
+    if (path.startsWith('/dc/')) {   // «ابني تحدي» (2026-12-13) — src/devchal.js
+      try {
+        const r = await devChal(path, body, env, now);
+        if (r) return json(r[0], r[1]);
+      } catch (e) {
+        return json(503, { error: 'dc' });
       }
     }
 

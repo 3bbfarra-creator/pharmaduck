@@ -1,11 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Link } from 'react-router-dom';
-import { PencilRuler, Pencil, X, EyeOff, Eye, RotateCcw, History, Search, GripVertical, ChevronUp, ChevronDown, Megaphone, ToggleLeft, Upload, Trash2, FileQuestion } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { PencilRuler, Hammer, Pencil, X, EyeOff, Eye, RotateCcw, History, Search, GripVertical, ChevronUp, ChevronDown, Megaphone, ToggleLeft, Upload, Trash2, FileQuestion } from 'lucide-react';
 import { ICON_CHOICES, iconName } from '@/lib/lineIcons.js';
-import { dataLoaded as hasData, norm } from '@/lib/fixes.js';
-import { SECTION_DEFAULTS } from '@/lib/tweaks.js';
-import { useTw, setTweak, tweakLog, undoTweak, setEditing, setPreview, discardTweaks, publishTweaks, TwIcon, flagOn } from '@/lib/tweaks.js';
+import { dataLoaded as hasData } from '@/lib/fixes.js';
+import { pickElement, ownText, patchOf, domTarget, norm, domRepass } from '@/lib/domtweaks.js';
+import { SECTION_DEFAULTS, useTw, setTweak, tweakLog, undoTweak, setEditing, setPreview, discardTweaks, publishTweaks, TwIcon, flagOn } from '@/lib/tweaks.js';
 
 /* «وضع التعديل» (owner, 2026-12-13): everything a developer sees, in one place (rendered once in App.jsx).
    - the dock (bottom corner, developers only): «وضع التعديل» on/off, the drafts with «انشر» (owner) and «تجاهل», the log
@@ -129,6 +129,72 @@ function Foot({ busy, msg, onSave, onReset, saveLabel = 'احفظ كمسودة' 
       </div>
       <p className="pd-tw-note">بيبيّن للمطورين بس لحد ما صاحب الموقع ينشره.</p>
     </>
+  );
+}
+
+/* ---------- anything on any page: its text, an icon, hiding it, something new next to it ---------- */
+function IconPick({ value, onPick }) {
+  const [q, setQ] = useState('');
+  const list = useMemo(() => { const k = q.trim().toLowerCase(); return k ? ICON_CHOICES.filter((e) => (iconName(e) || '').toLowerCase().includes(k)) : ICON_CHOICES; }, [q]);
+  return (
+    <>
+      <div className="pd-tw-search"><Search size={15} aria-hidden="true" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="دوّر بالإنجليزي: star, pill, heart…" dir="auto" aria-label="دوّر على أيقونة" /></div>
+      <div className="pd-tw-grid sm" role="radiogroup">
+        <button type="button" role="radio" aria-checked={!value} className={!value ? 'on' : ''} onClick={() => onPick('')}><X size={16} /></button>
+        {list.map((e) => <button key={e} type="button" role="radio" aria-checked={value === e} title={iconName(e)} className={value === e ? 'on' : ''} onClick={() => onPick(e)}><TwIcon e={e} size={20} /></button>)}
+      </div>
+    </>
+  );
+}
+function DomEditor({ spec, tw, onClose, onFix }) {
+  const [all, setAll] = useState(spec.route === '*');
+  const target = domTarget(all ? '*' : spec.route, spec.tag, spec.text);
+  const t = tw[target] || {};
+  const d = t.data || {};
+  const [text, setText] = useState(t.title || spec.text);
+  const [icon, setIcon] = useState(t.icon || '');
+  const [mode, setMode] = useState(d.mode || 'before');
+  const [hidden, setHidden] = useState(!!t.hidden);
+  const [add, setAdd] = useState(d.add || { icon: '', text: '', link: '' });
+  const [tab, setTab] = useState('text');
+  const { busy, msg, run, setMsg } = useRun(onClose);
+  const save = () => {
+    const l = (add.link || '').trim();
+    if (l && !/^(\/[^\s]*|https:\/\/[^\s]+)$/.test(l)) { setMsg('الرابط لازم يبدأ بـ / (صفحة بالموقع) أو https://'); return; }
+    run(async () => {
+      if (all !== (spec.route === '*') && tw[domTarget(spec.route, spec.tag, spec.text)]) await setTweak(domTarget(spec.route, spec.tag, spec.text), { reset: true });
+      await setTweak(target, { title: norm(text) === norm(spec.text) ? '' : text.trim(), icon, hidden,
+        data: { route: all ? '*' : spec.route, tag: spec.tag, text: spec.text, mode, add: add.text || add.icon ? { icon: add.icon, text: add.text.trim(), link: l } : null } });
+      domRepass();
+    });
+  };
+  labels.set(target, spec.text.slice(0, 40));
+  return (
+    <Sheet title="عدّل هالإشي" onClose={onClose}>
+      <p className="pd-tw-was"><small>النص الأصلي:</small> {spec.text}</p>
+      <div className="pd-tw-seg">{[['text', 'النص'], ['icon', 'أيقونة'], ['add', 'أضف جنبه']].map(([k, l]) => <button key={k} type="button" className={tab === k ? 'on' : ''} onMouseDown={(e) => e.preventDefault()} onClick={() => setTab(k)}>{l}</button>)}</div>
+      {tab === 'text' && <label className="pd-tw-f">النص الجديد<textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} dir="auto" /></label>}
+      {tab === 'icon' && (
+        <div className="pd-tw-f">
+          {spec.hasIcon && <div className="pd-tw-seg">{[['before', 'قبل النص'], ['replace', 'بدل الأيقونة اللي فيه']].map(([k, l]) => <button key={k} type="button" className={mode === k ? 'on' : ''} onClick={() => setMode(k)}>{l}</button>)}</div>}
+          <IconPick value={icon} onPick={setIcon} />
+        </div>
+      )}
+      {tab === 'add' && (
+        <div className="pd-tw-f">
+          <span>إشي جديد بيبيّن بعده مباشرة (أيقونة، كلمة، أو رابط)</span>
+          <input value={add.text} onChange={(e) => setAdd({ ...add, text: e.target.value })} placeholder="النص (اختياري)" dir="auto" maxLength={80} />
+          <input value={add.link} onChange={(e) => setAdd({ ...add, link: e.target.value })} placeholder="رابط (اختياري): /toxicology أو https://…" dir="ltr" />
+          <IconPick value={add.icon} onPick={(e) => setAdd({ ...add, icon: e })} />
+        </div>
+      )}
+      <button type="button" className={`pd-tw-hide${hidden ? ' on' : ''}`} aria-pressed={hidden} onClick={() => setHidden(!hidden)}>
+        {hidden ? <EyeOff size={17} aria-hidden="true" /> : <Eye size={17} aria-hidden="true" />}{hidden ? 'مخفي عن الطلاب' : 'ظاهر للطلاب'}
+      </button>
+      <label className="pd-tw-check"><input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} /> بكل صفحات الموقع (مش بس {spec.route === '*' ? 'هون' : spec.route})</label>
+      {spec.q && <button type="button" className="pd-tw-ghost" onClick={() => onFix(spec.q)}><FileQuestion size={15} /> هاد سؤال أو شرح؟ صحّحه بالبيانات</button>}
+      <Foot busy={busy} msg={msg} onSave={save} onReset={tw[target] ? () => run(async () => { await setTweak(target, { reset: true }); domRepass(); }) : null} />
+    </Sheet>
   );
 }
 
@@ -337,6 +403,7 @@ function Log({ onClose }) {
 /* ---------- the layer: dock + whichever editor is open ---------- */
 export default function DevLayer({ QuestionFix }) {
   const st = useTw();
+  const navigate = useNavigate();
   const [open, setOpen] = useState(null);   // a spec, or {kind:'drafts'|'log'|'banner'|'flags'|'qfix'}
   const [menu, setMenu] = useState(false);
   useEffect(() => {
@@ -344,18 +411,22 @@ export default function DevLayer({ QuestionFix }) {
     window.addEventListener('pd:tw-edit', on);
     return () => window.removeEventListener('pd:tw-edit', on);
   }, []);
-  /* inside a challenge, «وضع التعديل» makes any text a way in: a tap opens «صحّح سؤال أو شرح» already searching for it */
+  /* «عدّل أي إشي» (owner, 2026-12-13): in «وضع التعديل» a tap on any text of any page opens its editor (lib/domtweaks.js);
+     things with their own editor (a frame of their own, data-tw-ed) keep it. Inside a challenge the editor also offers
+     «صحّح سؤال أو شرح» for that text. */
   useEffect(() => {
-    if (!st.dev || !st.editing || !QuestionFix) return undefined;
-    const HUBS = ['/', '/challenges', '/games', '/members', '/account', '/leaderboard', '/admin', '/dashboard'];
+    if (!st.dev || !st.editing) return undefined;
     const on = (e) => {
-      const el = e.target && e.target.closest ? e.target : null;
-      if (!el || HUBS.includes(window.location.pathname) || !hasData()) return;
-      if (el.closest('.pd-dock,.pd-dock-tip,.pd-banner,.pd-tw-back,[data-tw-ed],.pd-top,.pd-bnav,.side-menu,input,textarea,select')) return;
-      const text = norm((el.closest('p,li,h1,h2,h3,h4,button,label,td,div') || el).innerText || '').slice(0, 80);
-      if (text.length < 3) return;
+      const t = e.target && e.target.closest ? e.target : null;
+      if (!t || t.closest('.pd-dock,.pd-dock-tip,.pd-tw-back,[data-tw-ed],input,textarea,select,.pd-bd-bar')) return;
+      const el = pickElement(t);
+      if (!el) return;
       e.preventDefault(); e.stopPropagation();
-      setOpen({ kind: 'q', seed: text });
+      const had = patchOf(el);
+      const p = had && had[1];
+      const text = p ? p.data.text : ownText(el);
+      setOpen({ kind: 'dom', tag: p ? p.data.tag : el.tagName.toLowerCase(), text, route: p ? p.data.route : window.location.pathname,
+        hasIcon: !!el.querySelector(':scope > svg, :scope > img, :scope > .pdi'), q: QuestionFix && hasData() ? text.slice(0, 80) : '' });
     };
     document.addEventListener('click', on, true);
     return () => document.removeEventListener('click', on, true);
@@ -375,6 +446,7 @@ export default function DevLayer({ QuestionFix }) {
             <button type="button" role="menuitem" onClick={() => { setPreview(!st.preview); setMenu(false); }}>{st.preview ? <Eye size={16} /> : <EyeOff size={16} />}{st.preview ? 'بشوف المسودات' : 'بشوف الموقع متل الطلاب'}</button>
             <button type="button" role="menuitem" onClick={() => pick('banner')}><Megaphone size={16} />شريط الإعلان</button>
             <button type="button" role="menuitem" onClick={() => pick('flags')}><ToggleLeft size={16} />الأقسام</button>
+            <button type="button" role="menuitem" onClick={() => { setMenu(false); navigate('/dev/build'); }}><Hammer size={16} />ابني تحدي</button>
             {QuestionFix && <button type="button" role="menuitem" onClick={() => pick('qfix')}><FileQuestion size={16} />صحّح سؤال أو شرح</button>}
             <button type="button" role="menuitem" onClick={() => pick('log')}><History size={16} />سجل التعديلات</button>
           </div>
@@ -385,6 +457,7 @@ export default function DevLayer({ QuestionFix }) {
       </div>
       {st.editing && <div className="pd-dock-tip" data-no-fe="">اضغط على أي إشي عليه إطار متقطّع</div>}
       {kind === 'card' && <CardEditor spec={open} tw={st.tw} onClose={close} />}
+      {kind === 'dom' && <DomEditor spec={open} tw={st.tw} onClose={close} onFix={(seed) => setOpen({ kind: 'q', seed })} />}
       {kind === 'text' && <TextEditor spec={open} tw={st.tw} onClose={close} />}
       {kind === 'order' && <OrderEditor spec={open} onClose={close} />}
       {kind === 'banner' && <BannerEditor tw={st.tw} onClose={close} />}
