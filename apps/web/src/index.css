@@ -2711,6 +2711,7 @@ a.pd-twd-add{color:var(--pd-accent)}
 .pd-ge-why.bad{background:color-mix(in srgb,#f87171 12%,transparent)}
 .pd-ge-why b{display:inline-flex;align-items:center;gap:6px}
 .pd-ge-why p{margin:0;font-size:14px;line-height:1.6}
+.pd-ge-why p svg{display:inline-block;vertical-align:-2px;margin-inline-end:4px}
 .pd-ge-sky{position:relative;height:300px;border-radius:18px;background:var(--pd-glass);border:1px solid var(--pd-line);overflow:hidden;transition:background .2s}
 .pd-ge-sky.ok{background:color-mix(in srgb,#34d399 14%,transparent)}
 .pd-ge-sky.bad{background:color-mix(in srgb,#f87171 14%,transparent)}

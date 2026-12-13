@@ -42,7 +42,7 @@ const Why = ({ ok, text, right, onNext }) => (
   <div className={`pd-ge-why ${ok ? 'ok' : 'bad'}`}>
     <b>{ok ? <><Check size={16} /> صح</> : <><X size={16} /> غلط</>}</b>
     {right && !ok && <p>الصح: {right}</p>}
-    {text && <p><Lightbulb size={14} /> {text}</p>}
+    {text && <p><Lightbulb size={14} /> <span dir="auto">{text}</span></p>}
     <button type="button" className="pd-ge-go" onClick={onNext}>التالي <ChevronLeft size={16} /></button>
   </div>
 );
@@ -122,7 +122,7 @@ function Detective({ g, rounds, end }) {
     <>
       <Hud score={score} lives={lives} maxLives={s.lives || 3} extra={<small>حالة {i + 1} / {q.length}</small>} />
       {!fb && <Bar left={left} of={s.time} />}
-      <ol className="pd-ge-clues">{r.clues.slice(0, fb ? r.clues.length : n).map((c, k) => <li key={k} className={k === n - 1 && !fb ? 'new' : ''}><Search size={14} /> {c}</li>)}</ol>
+      <ol className="pd-ge-clues">{r.clues.slice(0, fb ? r.clues.length : n).map((c, k) => <li key={k} className={k === n - 1 && !fb ? 'new' : ''}><Search size={14} /> <span dir="auto">{c}</span></li>)}</ol>
       {!fb && <><div className="pd-ge-opts">{opts.map((o) => <button key={o} type="button" dir="auto" onClick={() => pick(o)}>{o}</button>)}</div>
         {n < r.clues.length && <button type="button" className="pd-ge-ghost" onClick={more}>قرينة كمان (نقاط أقل)</button>}</>}
       {fb && <Why ok={fb.ok} right={r.a} onNext={next} />}
@@ -156,7 +156,7 @@ function Lab({ g, rounds, end }) {
       <Hud score={score} lives={lives} maxLives={s.lives || 3} extra={<small>{i + 1} / {q.length}</small>} />
       {!fb && <Bar left={left} of={s.time} />}
       <h3 className="pd-ge-task"><FlaskConical size={18} /> {r.t}</h3>
-      <ol className="pd-ge-done">{r.steps.slice(0, fb ? r.steps.length : got).map((t, k) => <li key={k}><Check size={14} /> {t}</li>)}</ol>
+      <ol className="pd-ge-done">{r.steps.slice(0, fb ? r.steps.length : got).map((t, k) => <li key={k}><Check size={14} /> <span dir="auto">{t}</span></li>)}</ol>
       {!fb && <div className="pd-ge-pool">{pool.filter((c) => c.k === -1 || c.k >= got).map((c) => <button key={c.t} type="button" dir="auto" className={shake === c.t ? 'shake' : ''} onClick={() => tap(c)}>{c.t}</button>)}</div>}
       {fb && <Why ok={fb.ok} onNext={next} />}
     </>
