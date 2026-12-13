@@ -2,9 +2,12 @@
    1. An existing scene: the site's 101 scenes are indexed by their own words (public/builder/scenes.json, made by
       scripts/pack-builder.py). A section that shares enough of a scene's distinctive words gets that scene, and the
       tab whose name it mentions.
-   2. The «الخطوات» template: a section that is a sequence (steps or a flow, 3 to 6 of them) and that no scene fits gets
-      scene 'tpl-<id>' with its own steps, played by public/challenge/scenes/steps.js on the owner's figure, diving into
-      the organ its words name.
+   2. Otherwise one of four templates, played by public/challenge/scenes/steps.js on the owner's figure, diving into the
+      organ its words name (scene 'tpl-<id>', its data in s.tpl):
+        cycle   «الدورة»        a sequence (3 to 6 steps or a flow) whose words say it comes round (cycle, loop, recycling)
+        steps   «الخطوات»       any other sequence
+        compare «المقارنة»      a comparison table with two columns and at least two rows
+        organ   «العضو المتأثر» a section about harm to one organ (toxicity, damage, adverse effects) with a short list of effects
    Pure lists and definitions get no scene (CLAUDE.md). Every pick is listed for the developer to look at. */
 const norm = (s) => String(s == null ? '' : s).toLowerCase();
 const wordsOf = (s) => new Set(norm(s).match(/[a-z][a-z-]{2,}/g) || []);
@@ -36,10 +39,36 @@ function stepsOf(s) {
   if (!b) return null;
   return b.k === 'steps' ? b.i.map(([t]) => t) : b.i;
 }
+const CYCLE = /\b(cycle|cyclic|loop|recycl|regenerat|turnover|round again|back to the start)/;
+const HARM = /\b(toxic|damage|injur|adverse|side[- ]effect|failure|necros|poison|harm|lesion)/;
+const organHits = (s) => { const t = norm(sectionText(s)); return ORGANS.reduce((n, [, re]) => n + (t.match(new RegExp(re.source, 'g')) || []).length, 0); };
+const shortList = (s) => s.blocks.find((b) => (b.k === 'pts' || b.k === 'chips') && b.i.length >= 3 && b.i.length <= 6 && b.i.every((x) => String(x).split(/\s+/).length <= 8));
+const NAMES = { steps: 'الخطوات', cycle: 'الدورة', compare: 'المقارنة', organ: 'العضو المتأثر' };
+export const tplName = (s) => NAMES[(s && s.tpl && s.tpl.kind) || 'steps'];
 
-/* the developer's Arabic for a step: the dictionary's title when it has one, else the English as it is */
+/* the template for a section, or null. ar(en) gives the developer's Arabic for a short English phrase ('' when unknown) */
+function templateOf(s, ar) {
+  const base = { title: s.h || s.en, titleEn: s.en || '', organ: organOf(s) };
+  const st = stepsOf(s);
+  if (st) {
+    const kind = CYCLE.test(norm(sectionText(s))) ? 'cycle' : 'steps';
+    return { ...base, kind, tab: [NAMES[kind], kind === 'cycle' ? 'The cycle' : 'The steps'], steps: st.slice(0, 6).map((en) => [ar(en), en]) };
+  }
+  const vs = s.blocks.find((b) => b.k === 'vs' && b.th.length >= 3 && b.rows.length >= 2);
+  if (vs) {
+    const rows = vs.rows.filter((r) => r[0] && (r[1] || r[2])).slice(0, 4).map((r) => [ar(r[0]) || r[0], r[1] || '—', r[2] || '—']);
+    if (rows.length >= 2) return { ...base, kind: 'compare', tab: [NAMES.compare, 'Side by side'], cols: [[ar(vs.th[1]), vs.th[1]], [ar(vs.th[2]), vs.th[2]]], rows };
+  }
+  const list = shortList(s);
+  if (list && organHits(s) >= 2 && HARM.test(norm(sectionText(s)))) {
+    return { ...base, kind: 'organ', tab: [NAMES.organ, 'The organ'], fx: list.i.slice(0, 5).map((en) => [ar(en), en]) };
+  }
+  return null;
+}
+
 export function pickScenes(ch, idx, arTitle) {
   const out = [];
+  const ar = (en) => { const a = arTitle ? arTitle(en) : null; return a && a.src !== 'translit' ? a.h : ''; };
   for (const s of ch.sections) {
     if (s.scene) continue;
     const mine = wordsOf(sectionText(s));
@@ -55,13 +84,13 @@ export function pickScenes(ch, idx, arTitle) {
       out.push({ sec: s.id, kind: 'site', scene: s.scene, title: best.title, why: `${score} كلمة مشتركة` });
       continue;
     }
-    const st = stepsOf(s);
-    if (!st) continue;
-    const steps = st.slice(0, 6).map((en) => { const a = arTitle ? arTitle(en) : null; return [a && a.src !== 'translit' ? a.h : '', en]; });
+    const tpl = templateOf(s, ar);
+    if (!tpl) continue;
     s.scene = `tpl-${hash(`${ch.slug || ch.en || ''}|${s.id}`)}`;
-    s.tpl = { title: s.h || s.en, titleEn: s.en || '', organ: organOf(s), tab: ['الخطوات', 'The steps'], steps };
+    s.tpl = tpl;
     s.sceneSrc = 'tpl';
-    out.push({ sec: s.id, kind: 'tpl', scene: s.scene, title: s.h || s.en, why: `${steps.length} خطوات، ${s.tpl.organ}` });
+    const n = (tpl.steps || tpl.rows || tpl.fx).length;
+    out.push({ sec: s.id, kind: 'tpl', tpl: tpl.kind, scene: s.scene, title: s.h || s.en, why: `${NAMES[tpl.kind]}، ${n} ${tpl.kind === 'compare' ? 'صفوف' : tpl.kind === 'organ' ? 'تأثيرات' : 'خطوات'}، ${tpl.organ}` });
   }
   return out;
 }

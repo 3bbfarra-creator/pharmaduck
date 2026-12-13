@@ -2564,3 +2564,33 @@ a.pd-twd-add{color:var(--pd-accent)}
 .pd-dv-tool b{display:block;font-size:14.5px}
 .pd-dv-tool small{display:block;font-size:12.5px;color:var(--pd-muted)}
 .pd-dv-tool .ch{color:var(--pd-faint);flex:none}
+/* built-challenge games (components/BuiltGames.jsx) and the builder's «الألعاب» panel (2026-12-13) */
+.pd-bg-two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pd-bg-two .pd-cc-go{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:52px;line-height:1.4;padding:8px 10px}
+.pd-bg-last{display:flex;align-items:center;gap:6px;margin:0;font-size:13.5px;color:var(--pd-muted)}
+.pd-bg-last.ok{color:#22c55e}.pd-bg-last.bad{color:#f87171}
+.pd-bg-clues{margin:0;padding-inline-start:22px;display:flex;flex-direction:column;gap:6px;font-size:15px;line-height:1.6}
+.pd-bg-organs{display:flex;flex-wrap:wrap;gap:8px}
+.pd-bg-organs button{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--pd-line-2);background:var(--pd-glass-2);color:var(--pd-text);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.pd-bg-organs button.on{border-color:var(--pd-accent);color:var(--pd-accent)}
+.pd-bg-organs button.ok{border-color:#16a34a;background:rgba(22,163,74,.18)}
+.pd-bg-organs button.bad{border-color:#dc2626;background:rgba(220,38,38,.16)}
+.pd-bg-organs button.dim{opacity:.5}
+.pd-bg-mol{width:100%;height:320px;border-radius:16px;background:radial-gradient(circle at 50% 40%,var(--pd-glass-2),transparent 70%);touch-action:none;cursor:grab}
+.pd-bg-on{border-color:var(--pd-accent)!important;color:var(--pd-accent)!important}
+.pd-bg-parts{display:flex;flex-wrap:wrap;gap:6px}
+.pd-bg-parts button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:6px 12px;border-radius:12px;border:1px solid var(--pd-line-2);background:var(--pd-glass-2);color:var(--pd-text);font:inherit;font-size:13px;cursor:pointer}
+.pd-bg-parts button small{color:var(--pd-muted);font-size:11.5px}
+.pd-bg-parts button.on{border-color:#facc15;box-shadow:0 0 0 2px rgba(250,204,21,.35)}
+.pd-bd-games{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.pd-bd-games > li{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px;border-radius:14px;border:1px solid var(--pd-line);opacity:.75}
+.pd-bd-games > li.on{opacity:1;border-color:var(--pd-line-2)}
+.pd-bd-games p{margin:4px 0 0;font-size:12.5px}
+.pd-bd-grow{flex:1;min-width:200px}
+.pd-bd-switch{min-height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--pd-line-2);background:transparent;color:var(--pd-muted);font:inherit;font-size:13px;font-weight:800;cursor:pointer}
+.pd-bd-switch.on{background:var(--pd-accent);border-color:var(--pd-accent);color:var(--pd-bg)}
+.pd-bd-switch:disabled{opacity:.5;cursor:default}
+.pd-bd-gitems{flex-basis:100%;list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;max-height:320px;overflow:auto}
+.pd-bd-gitems li{display:flex;justify-content:space-between;gap:10px;padding:6px 8px;border-radius:10px;background:var(--pd-glass-2);font-size:13px;line-height:1.5}
+.pd-bd-gitems li.gone{opacity:.45;text-decoration:line-through}
+.pd-bd-gitems .pd-bd-link{flex:none;display:inline-flex;align-items:center;gap:3px;text-decoration:none}

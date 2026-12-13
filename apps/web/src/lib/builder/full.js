@@ -2,13 +2,16 @@
    Files in, a full draft out: sections, Arabic titles, «الفكرة», questions (the site's templates, drug and case questions
    from RxClass and openFDA), past questions with a suggested answer where one can be found (never marked by itself:
    no member voting, the developer confirms), the evidence for every marked answer, and a scene where one fits.
-   Then todoOf() lists exactly what is left for the developer. */
+   Then the molecules of the 3D tab from PubChem (lib/builder/mols.js) and the games every recipe can make
+   (lib/builder/games.js). Then todoOf() lists exactly what is left for the developer. */
 import { readFile, pagesText } from '@/lib/builder/read';
 import { buildSections, genQuestions, parsePast, autoFix, autoIcon, slugOf, norm } from '@/lib/builder/rules';
 import { loadGlossary, arTitle, ideaFor } from '@/lib/builder/arabic';
 import { drugQuestions } from '@/lib/builder/drugqs';
 import { checkAnswers, suggestAnswers } from '@/lib/builder/evidence';
-import { loadSceneIndex, pickScenes } from '@/lib/builder/scenes';
+import { loadSceneIndex, pickScenes, tplName } from '@/lib/builder/scenes';
+import { molsFor } from '@/lib/builder/mols';
+import { allGames } from '@/lib/builder/games';
 
 const latin = (s) => /[A-Za-z]/.test(s) && !/[؀-ۿ]/.test(s);
 
@@ -62,8 +65,14 @@ export async function buildFull({ title, en, grp, slides, exams, paste }, say, p
   // 6. scenes
   say('عم بختار المشاهد…');
   const picks = pickScenes(ch, await loadSceneIndex(), (x) => arTitle(x, g));
-  say(`✓ ${picks.filter((p) => p.kind === 'site').length} مشهد من مشاهد الموقع و${picks.filter((p) => p.kind === 'tpl').length} من قالب «الخطوات»`);
-  // 7. the rules the site fixes by itself
+  say(`✓ ${picks.filter((p) => p.kind === 'site').length} مشهد من مشاهد الموقع و${picks.filter((p) => p.kind === 'tpl').length} من القوالب (الخطوات، الدورة، المقارنة، العضو المتأثر)`);
+  // 7. the molecules of the 3D tab (PubChem), for the drugs RxClass knew
+  ch.mols = await molsFor(ch, say).catch(() => []);
+  say(ch.mols.length ? `✓ ${ch.mols.length} جزيء 3D من PubChem` : 'ما في جزيئات 3D (ما في أدوية من RxClass، أو PubChem ما رد)');
+  // 8. the games: every recipe that has enough material
+  const on = allGames(ch).filter((x) => x.items.length >= x.min);
+  say(`✓ ${on.length} لعبة: ${on.map((x) => x.name).join('، ') || 'ولا وحدة'}`);
+  // 9. the rules the site fixes by itself
   ch = autoFix(ch);
   say('خلص ✓');
   return ch;
@@ -80,7 +89,7 @@ export function todoOf(ch) {
     else if (s.hSrc === 'words' && s.h === s.hAuto) add('look', s.id, `${n}: «${s.h}» مترجم كلمة كلمة من «${s.en}»، تأكد إنه مزبوط`, 'secs');
     if (!norm(s.idea)) add('err', s.id, `${n}: ما إله «فكرة»`, 'secs');
     else if (s.ideaAuto && s.idea === s.ideaAuto) add('look', s.id, `${n}: «الفكرة» من قالب، الأحسن تكتبها بجملة من عندك`, 'secs');
-    if (s.sceneSrc === 'tpl') add('look', s.id, `${n}: انعمله مشهد من قالب «الخطوات»، شوفه بالمعاينة`, 'view');
+    if (s.sceneSrc === 'tpl') add('look', s.id, `${n}: انعمله مشهد من قالب «${tplName(s)}»، شوفه بالمعاينة`, 'view');
     else if (s.sceneSrc === 'site') add('look', s.id, `${n}: اخترتله المشهد «${s.scene}» من مشاهد الموقع، تأكد إنه بيناسب`, 'view');
   });
   const past = ch.past.filter((q) => q.a < 0);
@@ -89,6 +98,8 @@ export function todoOf(ch) {
   if (past.length - withSug.length) add('err', '', `${past.length - withSug.length} سؤال سابق بدون جواب ولا اقتراح، علّم الجواب`, 'qs');
   const bad = [...ch.past, ...ch.questions].filter((q) => q.ev && q.ev.st === 'bad' && !q.sure);
   if (bad.length) add('err', '', `${bad.length} سؤال الدليل بيقول جوابه غير المعلّم، راجعهم`, 'qs');
+  const nGames = allGames(ch).filter((x) => x.items.length >= x.min && !((ch.games || {}).off || {})[x.id]).length;
+  if (nGames) add('look', '', `${nGames} لعبة انعملت من الشرائح${(ch.mols || []).length ? ` و${ch.mols.length} جزيء 3D` : ''}، جرّبهم وطفّي اللي ما بدك إياه`, 'games');
   const cases = ch.questions.filter((q) => q.kind === 'case');
   if (cases.length) add('look', '', `${cases.length} سؤال حالة من نشرات FDA، اقراهم وتأكد إنهم منطقيين للطلاب`, 'qs');
   return T;
