@@ -2242,6 +2242,8 @@ html:not(.pd-no-shine) .pd-w.hl, html:not(.pd-no-shine) .pd .hero h1 .w.gold {
 .pd-mem-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
 .pd-mem-list li{display:flex;align-items:center;gap:8px;padding:6px 10px 6px 8px;border-radius:12px;background:var(--pd-glass-2);border:1px solid var(--pd-line);font-size:13.5px;font-weight:700;min-width:0}
 .pd-mem-list .pd-mem-nm{flex:1}
+/* أسماء الأعضاء الطويلة بتنزل سطر تاني بدل ما تنقص بـ«...» (على الموبايل الكروت ضيقة) */
+.pd-mem-list .pd-mem-nm{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:1.3}
 .pd-mem-ok{flex:none;color:var(--pd-accent)}
 .pd-mem-pills{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
 .pd-mem-pills li{padding:5px 12px;border-radius:999px;background:var(--pd-glass-2);border:1px solid var(--pd-line);font-size:13px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
