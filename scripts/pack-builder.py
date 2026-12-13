@@ -91,6 +91,8 @@ def scenes():
     df = Counter()
     rows = []
     for f in sorted((CH / 'scenes').glob('*.js')):
+        if f.stem == 'steps':   # the «الخطوات» template, not a scene of its own
+            continue
         t = f.read_text(encoding='utf-8', errors='ignore')
         m = DEF.search(t)
         if not m:

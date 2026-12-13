@@ -33,7 +33,7 @@ export async function learn(pairs) {
 }
 
 const look = (g, k) => g.learned[k] || g.titles[k] || g.words[k] || '';
-// → { h, src: 'learned' | 'dict' | 'translit' }
+// → { h, src: 'learned' | 'dict' | 'words' | 'translit' }
 export function arTitle(en, g = G) {
   const k = enKey(en);
   if (!k || !g) return { h: '', src: '' };
@@ -48,7 +48,46 @@ export function arTitle(en, g = G) {
   }
   const sing = k.replace(/ies$/, 'y').replace(/s$/, '');
   if (sing !== k && look(g, sing)) return { h: look(g, sing), src: 'dict' };
+  const w = byWords(k, g);
+  if (w) return { h: w, src: 'words' };
   return { h: translitPhrase(norm(en)), src: 'translit' };
+}
+
+/* ---------- 2b. word by word, when most of the title's words are known ----------
+   English puts the modifier first, Arabic last: «hepatic metabolism» → «الأيض الكبدي», «drug metabolism» → «أيض الدواء»,
+   «A of B» keeps its order: «mechanism of action» → «آلية العمل». An unknown word is written in Arabic letters.
+   Such a title is marked 'words' and goes on the developer's list to look at. «+» marks an adjective. */
+const CORE = {
+  drug: 'الدواء', drugs: 'الأدوية', metabolism: 'الأيض', absorption: 'الامتصاص', distribution: 'التوزيع', excretion: 'الإخراج', elimination: 'الإطراح',
+  toxicity: 'السمّية', poisoning: 'التسمّم', antidote: 'الترياق', antidotes: 'الترياقات', mechanism: 'آلية', action: 'العمل', actions: 'الأعمال',
+  effect: 'التأثير', effects: 'التأثيرات', adverse: '+الجانبية', side: '+الجانبية', interaction: 'التداخل', interactions: 'التداخلات',
+  dose: 'الجرعة', dosing: 'الجرعات', treatment: 'العلاج', therapy: 'العلاج', management: 'التعامل', diagnosis: 'التشخيص', symptoms: 'الأعراض',
+  signs: 'العلامات', causes: 'الأسباب', cause: 'السبب', types: 'الأنواع', type: 'النوع', classification: 'التصنيف', introduction: 'مقدمة', overview: 'نظرة عامة',
+  summary: 'ملخص', definition: 'التعريف', definitions: 'التعريفات', steps: 'خطوات', step: 'خطوة', phase: 'المرحلة', phases: 'المراحل', stage: 'المرحلة', stages: 'المراحل',
+  transport: 'النقل', cell: 'الخلية', cells: 'الخلايا', membrane: 'الغشاء', blood: 'الدم', heart: 'القلب', liver: 'الكبد', kidney: 'الكلية', kidneys: 'الكلى',
+  lung: 'الرئة', lungs: 'الرئتين', brain: 'الدماغ', nerve: 'العصب', nerves: 'الأعصاب', muscle: 'العضلة', bone: 'العظم', stomach: 'المعدة', skin: 'الجلد',
+  acute: '+الحاد', chronic: '+المزمن', hepatic: '+الكبدي', renal: '+الكلوي', cardiac: '+القلبي', pulmonary: '+الرئوي', oral: '+الفموي', clinical: '+السريري',
+  receptor: 'المستقبل', receptors: 'المستقبلات', enzyme: 'الإنزيم', enzymes: 'الإنزيمات', inhibitor: 'مثبّط', inhibitors: 'مثبّطات', agonist: 'محفّز', agonists: 'المحفّزات',
+  antagonist: 'حاصر', antagonists: 'الحاصرات', blocker: 'حاصر', blockers: 'حاصرات', infection: 'العدوى', infections: 'العدوى', disease: 'المرض', diseases: 'الأمراض',
+  disorder: 'الاضطراب', disorders: 'الاضطرابات', pathophysiology: 'فسيولوجية المرض', pharmacology: 'علم الأدوية', principles: 'مبادئ', principle: 'مبدأ',
+  general: '+العامة', basic: '+الأساسية', specific: '+المحددة', common: '+الشائعة', natural: '+الطبيعية', medicinal: '+الطبية', plant: 'النبات', plants: 'النباتات',
+  source: 'المصدر', sources: 'المصادر', structure: 'التركيب', function: 'الوظيفة', functions: 'الوظائف', regulation: 'التنظيم', control: 'التحكم', test: 'الفحص', tests: 'الفحوصات',
+  pregnancy: 'الحمل', children: 'الأطفال', elderly: 'كبار السن', patient: 'المريض', patients: 'المرضى', water: 'الماء', acid: 'الحمض', base: 'القاعدة', pressure: 'الضغط',
+};
+const STOPW = /^(the|a|an|in|on|for|to|with|and)$/;
+const lookW = (g, w) => CORE[w] || look(g, w) || (w.length > 4 && (CORE[w.replace(/s$/, '')] || look(g, w.replace(/s$/, '')))) || '';
+function byWords(k, g) {
+  const segs = k.split(/\s+of\s+/).map((x) => x.split(/\s+/).filter((w) => w && !STOPW.test(w))).filter((x) => x.length);
+  const all = segs.flat();
+  if (!all.length || all.length > 6) return '';
+  const known = all.filter((w) => lookW(g, w)).length;
+  if (known < Math.max(1, Math.ceil(all.length * 0.5))) return '';
+  const seg = (ws) => {
+    const ar = ws.slice().reverse().map((w) => { const a = lookW(g, w); return a ? a : translit(w); });
+    const adjs = ar.slice(1).every((x) => x.startsWith('+'));
+    return ar.map((x, i) => { x = x.replace(/^\+/, ''); return !adjs && i < ar.length - 1 ? x.replace(/^ال/, '') : x; }).join(' ');
+  };
+  return segs.map(seg).join(' ');
 }
 
 /* ---------- 3. English in Arabic letters, by rules ---------- */
