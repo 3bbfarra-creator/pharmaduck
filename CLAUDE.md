@@ -56,6 +56,10 @@ The web lint includes a custom rule (`eslint.unicode-escapes-plugin.mjs`) that f
 - When the work is finished, merge the branch into `staging` once, on top of what is there, and bump the `sw.js` `VERSION` if the change reaches the site.
 - To continue someone else's work, check GitHub for an open `claude/*` branch on that topic and carry on from it.
 
+## «وضع التعديل» (owner, 2026-12-13)
+
+Developers (`workers/transfer/src/devs.js`) and the owner change the site from the site itself, with no build: the dock (`components/DevLayer.jsx`) and `lib/tweaks.js` (server `workers/transfer/src/tweaks.js`, table `tw_items`). Every change is a draft seen only by developers until the owner presses «انشر» in the dock. Targets: `ch:`/`game:` cards, `menu:`/`nav:` (side menu, bottom bar), `home:` chips, `part:` part cards, `txt:<contentKey>` (EditableText and a few page titles via `twText`), `ord:<list>`/`grp:ch` (order, challenge years), `flag:<name>` (sections in `SECTIONS` of DevLayer: hosp, members, grad — a page behind one uses `<FlagGate>` in App.jsx), `banner:main`, and corrections `q:`/`qa:` (`lib/fixes.js`: applied to `window.PD_*` after every `loadScript`, and on screen). When you add a list, card or page text, pass it through `tweakCard`/`orderList`/`editProps`/`twText` so it stays editable; don't hard-delete something a developer may have hidden — the hide is a tweak.
+
 ## Frontend architecture
 
 - `@/` aliases `apps/web/src` (`vite.config.js`, `jsconfig.json`).
