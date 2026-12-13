@@ -20,7 +20,7 @@ const EMPTY = () => ({ slug: '', title: '', en: '', grp: 'y34', icon: '📘', su
 const CACHE = 'pd_builder_cache';
 const STEPS = [['info', 'المعلومات'], ['files', 'الملفات'], ['secs', 'الأقسام'], ['qs', 'الأسئلة'], ['check', 'الفحص'], ['view', 'المعاينة'], ['rules', 'قوانين الموقع']];
 const KIND = { terms: 'مصطلحات', steps: 'خطوات', vs: 'مقارنة', key: '🔑 مهم', chips: 'شارات', flow: 'تسلسل', pts: 'نقاط' };
-const ERR = { dev: 'هالحساب مش من المطورين.', admin: 'النشر لصاحب الموقع بس.', big: 'التحدي كبير كثير (أكثر من 1.8 MB).', bad: 'في معلومة ناقصة (الاسم الإنجليزي؟).', type: 'نوع الملف مش مدعوم: PowerPoint أو Word أو PDF أو نص.', net: 'ما زبط، تأكد من النت وجرّب كمان مرة.' };
+const ERR = { ocr: 'ما قدرت أقرا الصورة. تأكد من النت (قارئ الصور بيتحمّل أول مرة) وإنها واضحة.', dev: 'هالحساب مش من المطورين.', admin: 'النشر لصاحب الموقع بس.', big: 'التحدي كبير كثير (أكثر من 1.8 MB).', bad: 'في معلومة ناقصة (الاسم الإنجليزي؟).', type: 'نوع الملف مش مدعوم: PowerPoint أو Word أو PDF أو نص.', net: 'ما زبط، تأكد من النت وجرّب كمان مرة.' };
 const errText = (e) => ERR[(e && (e.code || e.message)) || 'net'] || ERR.net;
 
 // one block as editable lines: terms «Term | meaning», vs «a | b | c» (first line = the header), steps/pts/chips/flow one per line
@@ -130,13 +130,14 @@ function Files({ ch, setCh, next }) {
   const [log, setLog] = useState([]);
   const [busy, setBusy] = useState(false);
   const [paste, setPaste] = useState('');
+  const [prog, setProg] = useState('');   // what the reader is doing now (OCR can take a while)
   const say = (x) => setLog((l) => [...l, x]);
   const slides = async (files) => {
     if (ch.sections.length && !window.confirm('الأقسام الحالية رح تتبدّل باللي بالملفات الجديدة. تكمّل؟')) return;
     setBusy(true); setLog([]);
     try {
       let pages = [];
-      for (const f of files) { const p = await readFile(f); say(`✓ ${f.name}: ${p.length} شريحة/صفحة`); pages = pages.concat(p.map((x) => ({ ...x, n: pages.length + x.n }))); }
+      for (const f of files) { const p = await readFile(f, setProg); say(`✓ ${f.name}: ${p.length} شريحة/صفحة`); pages = pages.concat(p.map((x) => ({ ...x, n: pages.length + x.n }))); }
       const b = buildSections(pages);
       setCh((c) => {
         const n = { ...c, chapters: b.chapters, sections: b.sections };
@@ -152,7 +153,7 @@ function Files({ ch, setCh, next }) {
     setBusy(true);
     try {
       let t = text || '';
-      for (const f of files || []) { const p = await readFile(f); t += '\n' + pagesText(p); say(`✓ ${f.name}`); }
+      for (const f of files || []) { const p = await readFile(f, setProg); t += '\n' + pagesText(p); say(`✓ ${f.name}`); }
       const qs = parsePast(t, ch.sections);
       setCh((c) => { const have = new Set(c.past.map((q) => q.id)); return { ...c, past: [...c.past, ...qs.filter((q) => !have.has(q.id))] }; });
       const no = qs.filter((q) => q.a < 0).length;
@@ -163,14 +164,14 @@ function Files({ ch, setCh, next }) {
   return (
     <div className="pd-bd-card">
       <h3>السلايدات</h3>
-      <p className="pd-bd-dim">PowerPoint (الأفضل) أو PDF أو Word. فيك ترفع أكثر من ملف، وبيترتبوا بترتيب اختيارهم.</p>
-      <label className="pd-bd-drop"><Upload size={20} /> اختار ملفات السلايدات<input type="file" multiple hidden accept=".pptx,.pdf,.docx,.txt,.md" disabled={busy} onChange={(e) => { const f = [...e.target.files]; e.target.value = ''; if (f.length) slides(f); }} /></label>
+      <p className="pd-bd-dim">PowerPoint (الأفضل) أو PDF أو Word أو صور. فيك ترفع أكثر من ملف، وبيترتبوا بترتيب اختيارهم. الصفحات الممسوحة والصور اللي فيها كلام بتنقرا بالـ OCR لحالها (أبطأ شوي).</p>
+      <label className="pd-bd-drop"><Upload size={20} /> اختار ملفات السلايدات<input type="file" multiple hidden accept=".pptx,.pdf,.docx,.txt,.md,image/*" disabled={busy} onChange={(e) => { const f = [...e.target.files]; e.target.value = ''; if (f.length) slides(f); }} /></label>
       <h3>امتحانات سابقة (اختياري)</h3>
-      <p className="pd-bd-dim">سؤال بيبلّش برقم، وخياراته a) b) c) أو A. B. — والجواب بنجمة * أو «Answer: B» أو جدول إجابات بالآخر.</p>
-      <label className="pd-bd-drop"><Upload size={20} /> اختار ملفات الامتحانات<input type="file" multiple hidden accept=".pdf,.docx,.txt,.md" disabled={busy} onChange={(e) => { const f = [...e.target.files]; e.target.value = ''; if (f.length) past(f); }} /></label>
+      <p className="pd-bd-dim">سؤال بيبلّش برقم، وخياراته a) b) c) أو A. B. — والجواب بنجمة * أو «Answer: B» أو جدول إجابات بالآخر. صور الامتحانات وصور الشاشة بتنقرا بالـ OCR، بس علامة الصح المرسومة ما بتنقرا، فعلّم الجواب بـ«الأسئلة».</p>
+      <label className="pd-bd-drop"><Upload size={20} /> اختار ملفات الامتحانات<input type="file" multiple hidden accept=".pdf,.docx,.txt,.md,image/*" disabled={busy} onChange={(e) => { const f = [...e.target.files]; e.target.value = ''; if (f.length) past(f); }} /></label>
       <textarea className="pd-bd-paste" dir="ltr" rows={5} value={paste} onChange={(e) => setPaste(e.target.value)} placeholder={'أو الصق الأسئلة هون:\n1. Which cell…?\na) … b) …* c) …'} />
       {paste.trim() && <button type="button" className="pd-bd-ghost" disabled={busy} onClick={() => { past([], paste); setPaste(''); }}>اقرأ الأسئلة الملصوقة</button>}
-      {busy && <p className="pd-bd-dim">عم بقرا…</p>}
+      {busy && <p className="pd-bd-dim">{prog || 'عم بقرا…'}</p>}
       {log.length > 0 && <ul className="pd-bd-log">{log.map((l, i) => <li key={i}>{l}</li>)}</ul>}
       {ch.sections.length > 0 && <button type="button" className="pd-bd-go" onClick={next}>كمّل للأقسام ←</button>}
     </div>

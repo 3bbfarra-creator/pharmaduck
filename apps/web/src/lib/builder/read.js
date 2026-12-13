@@ -5,8 +5,41 @@
    PowerPoint (.pptx): titles from the title placeholder, bullet levels from the slide, tables kept as tables.
    Word (.docx): Title/Heading styles start a new entry, list levels kept, tables kept.
    PDF: per page, the biggest text near the top is the title; indentation gives the levels.
+   Pictures (2026-12-13): scanned PDF pages, pictures inside PDF pages, slides and Word files, and photos given
+   directly are read with OCR (below) and go through the same rules.
    Text (.txt/.md): "# " lines are titles, "-"/"*"/"1." lines are bullets (two spaces = one level). */
 import { unzipSync, strFromU8 } from 'fflate';
+
+/* ---------- OCR (owner, 2026-12-13: «لو pdf فيه صور بدها مسح أو الملف كامل بده مسح») ----------
+   Tesseract.js reads pictures in the browser (English and Arabic), loaded only when a file needs it: a scanned PDF
+   page (almost no real text), a page or slide with a big picture on it, or a photo/screenshot given directly. Its
+   files come from jsDelivr, pinned. Handwriting and drawn tick marks are beyond it: a past question whose answer was
+   only ticked comes out without an answer, and the rules stop publishing until a developer marks it. */
+const workers = {};
+async function worker(langs, say) {
+  if (!workers[langs]) {
+    if (say) say('عم بحمّل قارئ الصور (أول مرة بس)…');
+    const { createWorker } = await import('tesseract.js');
+    workers[langs] = await createWorker(langs.split('+'), 1, {
+      workerPath: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js',
+      corePath: 'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1',   // the language data: tesseract's own jsDelivr default
+    });
+  }
+  return workers[langs];
+}
+// English first (most slides and exams; an Arabic model in the mix turns short English words like «IgD» into Arabic
+// letters). When English reads badly (confidence under 70), English + Arabic reads it again and the better one wins.
+async function ocr(img, say) {
+  const en = (await (await worker('eng', say)).recognize(img)).data;
+  let best = en;
+  if ((en.confidence || 0) < 70) {
+    const mix = (await (await worker('eng+ara', say)).recognize(img)).data;
+    if ((mix.confidence || 0) > (en.confidence || 0)) best = mix;
+  }
+  return String(best.text || '').split(/\n/).map((l) => l.trim()).filter((l) => l.length > 1 && /[A-Za-z\u0600-\u06FF0-9]/.test(l));
+}
+const blobOf = (bytes, name) => new Blob([bytes], { type: /\.png$/i.test(name) ? 'image/png' : /\.gif$/i.test(name) ? 'image/gif' : 'image/jpeg' });
+const seenIn = (lines, have) => { const h = have.map((x) => x.toLowerCase().replace(/\s+/g, ' ')); return (l) => !h.some((x) => x.includes(l.toLowerCase().replace(/\s+/g, ' ').slice(0, 40))); };
 
 const clean = (s) => String(s || '').replace(/ /g, ' ').replace(/[​-‏‪-‮]/g, '').replace(/\s+/g, ' ').trim();
 const BUL = /^\s*(?:[•●○◦▪▫■□➢➤►▶✓✔\-–—*·]|\(?[0-9]{1,2}[.)]|\(?[a-hA-H][.)](?=\s))\s+/;
@@ -20,10 +53,11 @@ function xml(s) { return new DOMParser().parseFromString(s, 'application/xml'); 
 const tags = (el, name) => Array.from(el.getElementsByTagName(name));
 
 /* ---------- PowerPoint ---------- */
-export function readPptx(buf) {
-  const files = unzipSync(new Uint8Array(buf), { filter: (f) => /^ppt\/slides\/slide\d+\.xml$/.test(f.name) });
+export async function readPptx(buf, say) {
+  const all = unzipSync(new Uint8Array(buf), { filter: (f) => /^ppt\/(slides\/(_rels\/)?slide\d+\.xml(\.rels)?|media\/)/.test(f.name) });
+  const files = Object.fromEntries(Object.entries(all).filter(([k]) => /^ppt\/slides\/slide\d+\.xml$/.test(k)));
   const names = Object.keys(files).sort((a, b) => Number(a.match(/(\d+)\.xml$/)[1]) - Number(b.match(/(\d+)\.xml$/)[1]));
-  return names.map((name, i) => {
+  const out = names.map((name, i) => {
     const doc = xml(strFromU8(files[name]));
     let title = '';
     const lines = [], tables = [];
@@ -47,13 +81,41 @@ export function readPptx(buf) {
       if (rows.length >= 2 && rows[0].length >= 2) tables.push(rows);
     }
     if (!title && lines.length) title = lines.shift().t;   // no title box: the first line
-    return { n: i + 1, title, lines, tables };
+    // pictures on the slide (ppt/media via the slide's .rels): big ones are read by OCR later
+    const rels = all[name.replace('slides/', 'slides/_rels/') + '.rels'];
+    const pics = [];
+    if (rels) {
+      const r = xml(strFromU8(rels));
+      const ids = new Set(tags(doc, 'a:blip').map((b) => b.getAttribute('r:embed')));
+      for (const rel of tags(r, 'Relationship')) {
+        const target = 'ppt/' + String(rel.getAttribute('Target') || '').replace(/^\.\.\//, '');
+        if (ids.has(rel.getAttribute('Id')) && all[target] && all[target].length > 25000 && /\.(png|jpe?g|gif)$/i.test(target)) pics.push(target);
+      }
+    }
+    return { n: i + 1, title, lines, tables, pics };
   });
+  const withPics = out.filter((p) => p.pics.length);
+  let k = 0;
+  for (const p of withPics) {
+    for (const t of p.pics) {
+      k++;
+      if (say) say(`عم بقرا الصور بالشرائح ${k}…`);
+      const got = await ocr(blobOf(all[t], t), say);
+      const fresh = got.filter(seenIn(got, [p.title, ...p.lines.map((l) => l.t)]));
+      if (!p.title && fresh.length) p.title = fresh.shift();
+      fresh.forEach((l) => { const x = line(l, 0); if (x) p.lines.push(x); });
+    }
+    delete p.pics;
+  }
+  out.forEach((p) => { delete p.pics; });
+  return out;
 }
 
 /* ---------- Word ---------- */
-export function readDocx(buf) {
-  const files = unzipSync(new Uint8Array(buf), { filter: (f) => f.name === 'word/document.xml' });
+export async function readDocx(buf, say) {
+  const files = unzipSync(new Uint8Array(buf), { filter: (f) => f.name === 'word/document.xml' || f.name === 'word/_rels/document.xml.rels' || f.name.startsWith('word/media/') });
+  const relMap = {};
+  if (files['word/_rels/document.xml.rels']) for (const r of tags(xml(strFromU8(files['word/_rels/document.xml.rels'])), 'Relationship')) relMap[r.getAttribute('Id')] = 'word/' + String(r.getAttribute('Target') || '').replace(/^\.\.\//, '');
   if (!files['word/document.xml']) throw new Error('not-docx');
   const doc = xml(strFromU8(files['word/document.xml']));
   const body = tags(doc, 'w:body')[0];
@@ -67,6 +129,14 @@ export function readDocx(buf) {
       continue;
     }
     if (el.nodeName !== 'w:p') continue;
+    // a picture in the paragraph (screenshots of questions, scanned pages): read by OCR into the current entry
+    for (const b of tags(el, 'a:blip')) {
+      const f = relMap[b.getAttribute('r:embed')];
+      if (f && files[f] && files[f].length > 25000 && /\.(png|jpe?g|gif)$/i.test(f)) {
+        if (say) say('عم بقرا صورة بالملف…');
+        (await ocr(blobOf(files[f], f), say)).forEach((l) => { const x = line(l, 0); if (x) cur.lines.push(x); });
+      }
+    }
     const t = tags(el, 'w:t').map((x) => x.textContent).join('');
     if (!clean(t)) continue;
     const st = tags(el, 'w:pStyle')[0];
@@ -86,16 +156,31 @@ export function readDocx(buf) {
 }
 
 /* ---------- PDF ---------- */
-export async function readPdf(buf) {
+export async function readPdf(buf, say) {
   const pdfjs = await import('pdfjs-dist');
   // eslint-disable-next-line import/no-unresolved -- a Vite «?url» import: the worker file's address
   const worker = (await import('pdfjs-dist/build/pdf.worker.min.mjs?url')).default;
   pdfjs.GlobalWorkerOptions.workerSrc = worker;
   const doc = await pdfjs.getDocument({ data: new Uint8Array(buf), isEvalSupported: false }).promise;
   const pages = [];
+  const scans = {};   // page number → OCR lines (a scanned page, or one with a picture on it)
   for (let n = 1; n <= doc.numPages; n++) {
     const page = await doc.getPage(n);
     const tc = await page.getTextContent();
+    const chars = tc.items.reduce((a, it) => a + String(it.str || '').trim().length, 0);
+    let pics = 0;
+    try {
+      const ops = await page.getOperatorList();
+      pics = ops.fnArray.filter((f) => f === pdfjs.OPS.paintImageXObject || f === pdfjs.OPS.paintJpegXObject || f === pdfjs.OPS.paintInlineImageXObject).length;
+    } catch (e) { /* no operator list */ }
+    if (chars < 40 || pics) {
+      if (say) say(`عم بقرا صفحة ${n} من ${doc.numPages} بالـ OCR…`);
+      const vp = page.getViewport({ scale: 2 });
+      const cv = document.createElement('canvas');
+      cv.width = vp.width; cv.height = vp.height;
+      await page.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
+      scans[n] = { lines: await ocr(cv, say), whole: chars < 40 };
+    }
     const rows = [];
     tc.items.forEach((it) => {
       if (!it.str || !it.str.trim()) return;
@@ -114,6 +199,12 @@ export async function readPdf(buf) {
   pages.forEach((ls) => new Set(ls.map((l) => l.text.replace(/\d+/g, '#'))).forEach((t) => { count[t] = (count[t] || 0) + 1; }));
   const repeated = (t) => pages.length > 4 && count[t.replace(/\d+/g, '#')] > pages.length * 0.6;
   return pages.map((rows, i) => {
+    const sc = scans[i + 1];
+    if (sc && sc.whole) {   // a scanned page: OCR only; a short first line is its title
+      const L = sc.lines.filter((l) => !/^\d{1,3}$/.test(l));
+      const title = L.length > 1 && L[0].length < 70 && !/^\(?\d{1,3}[.)]/.test(L[0]) ? L.shift() : '';
+      return { n: i + 1, title, lines: L.map((l) => line(l, 0)).filter(Boolean), tables: [] };
+    }
     const keep = rows.filter((r) => !/^\d{1,3}$/.test(r.text) && !repeated(r.text));
     if (!keep.length) return { n: i + 1, title: '', lines: [], tables: [] };
     const hs = keep.map((r) => r.h).sort((a, b) => a - b);
@@ -134,6 +225,7 @@ export async function readPdf(buf) {
       const l = line(r.text, lvl);
       if (l) lines.push(l);
     });
+    if (sc) sc.lines.filter(seenIn(sc.lines, [title, ...lines.map((l) => l.t)])).forEach((l) => { const x = line(l, 0); if (x) lines.push(x); });   // words inside its pictures
     return { n: i + 1, title: clean(title), lines, tables: [] };
   });
 }
@@ -155,13 +247,19 @@ export function readText(s) {
 }
 
 // any file the builder accepts → pages; also the plain text (for past exams)
-export async function readFile(file) {
+export async function readFile(file, say) {
   const buf = await file.arrayBuffer();
   const name = (file.name || '').toLowerCase();
   const head = String.fromCharCode(...new Uint8Array(buf.slice(0, 5)));
-  if (head === '%PDF-' || name.endsWith('.pdf')) return readPdf(buf);
-  if (name.endsWith('.pptx')) return readPptx(buf);
-  if (name.endsWith('.docx')) return readDocx(buf);
+  if (head === '%PDF-' || name.endsWith('.pdf')) return readPdf(buf, say);
+  if (name.endsWith('.pptx')) return readPptx(buf, say);
+  if (name.endsWith('.docx')) return readDocx(buf, say);
+  if (/^image\//.test(file.type || '') || /\.(png|jpe?g|webp|gif|bmp)$/.test(name)) {   // a photo or screenshot: OCR
+    if (say) say(`عم بقرا ${file.name} بالـ OCR…`);
+    const L = await ocr(file, say);
+    const title = L.length > 1 && L[0].length < 70 && !/^\(?\d{1,3}[.)]/.test(L[0]) ? L.shift() : '';   // a short first line is its title
+    return [{ n: 1, title, lines: L.map((l) => line(l, 0)).filter(Boolean), tables: [] }];
+  }
   if (/\.(txt|md|csv)$/.test(name)) return readText(new TextDecoder().decode(buf));
   throw new Error('type');
 }
