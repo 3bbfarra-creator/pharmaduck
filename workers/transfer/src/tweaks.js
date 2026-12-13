@@ -1,5 +1,5 @@
 // «تعديلات المطورين» (owner, 2026-12-13): quick changes to the site's cards without a new build — a card's icon,
-// name and line, or hiding it. Only the developers (DEVS in src/members.js) and the owner («لوحة الأدمن» emails) can
+// name and line, or hiding it. Only the developers (DEVS in src/devs.js) and the owner («لوحة الأدمن» emails) can
 // change them; everybody's site reads them on load (apps/web/src/lib/tweaks.js). Every change is logged and can be undone.
 //   POST /tw/all  {}                                                   → {tw: {target: {icon, title, sub, hidden}}}
 //   POST /tw/me   {token}                                              → {dev: true|false}
@@ -8,7 +8,7 @@
 // target = "ch:<key>" (a challenge card in /challenges) or "game:<key>" (a card in /games). An empty field = the
 // card's own value from the code; reset removes every change of that card.
 import { accountOf, nameKey } from './account.js';
-import { DEVS } from './members.js';
+import { DEVS } from './devs.js';
 
 const TARGET = /^(ch|game):[a-z0-9]{1,20}$/;
 const ICON = /^[\p{Extended_Pictographic}‍️]{1,8}$/u;

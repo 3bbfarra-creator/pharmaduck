@@ -9,8 +9,7 @@
 // A device the owner banned from the board, or one that hid its progress, is left out of «باقي الأعضاء».
 import { nameKey } from './account.js';
 
-// usernames (as typed at sign-up; compared with nameKey, so case and spaces don't matter)
-export const DEVS = [];
+import { DEVS } from './devs.js';   // the developers' usernames
 
 const GUEST_MAX = 600;
 const txt = (v, max) => String(v || '').replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, max);
