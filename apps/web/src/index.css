@@ -2594,3 +2594,22 @@ a.pd-twd-add{color:var(--pd-accent)}
 .pd-bd-gitems li{display:flex;justify-content:space-between;gap:10px;padding:6px 8px;border-radius:10px;background:var(--pd-glass-2);font-size:13px;line-height:1.5}
 .pd-bd-gitems li.gone{opacity:.45;text-decoration:line-through}
 .pd-bd-gitems .pd-bd-link{flex:none;display:inline-flex;align-items:center;gap:3px;text-decoration:none}
+/* «أضف شي جديد» (2026-12-13): /dev/new and components/CustomPage.jsx */
+.pd-np-tpls{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
+.pd-np-tpls button{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:12px 14px;border-radius:16px;border:1px solid var(--pd-line);background:var(--pd-glass);color:var(--pd-text);font:inherit;text-align:start;cursor:pointer}
+.pd-np-tpls b{font-size:14.5px}
+.pd-np-tpls small{color:var(--pd-muted);font-size:12px;font-weight:600}
+.pd-np-blk textarea,.pd-np-blk input{width:100%}
+.pd-np-blk .pd-bd-row input.t{min-width:120px}
+.pd-np-probs ul,.pd-np-gl{margin:0;padding-inline-start:18px;font-size:13px;display:flex;flex-direction:column;gap:4px}
+.pd-np-probs b{display:inline-flex;align-items:center;gap:6px;color:#f59e0b}
+.pd-np{display:flex;flex-direction:column;gap:14px}
+.pd-np-card{display:flex;align-items:center;gap:12px;width:100%;padding:14px 16px;border-radius:16px;border:1px solid var(--pd-line);background:var(--pd-glass);color:var(--pd-text);font:inherit;text-align:start;cursor:pointer}
+.pd-np-card svg:first-child{color:var(--pd-accent);flex:none}
+.pd-np-card span{flex:1;display:flex;flex-direction:column;gap:2px}
+.pd-np-card small{color:var(--pd-muted);font-size:12.5px;font-weight:600}
+.pd-np-img{margin:0;display:flex;flex-direction:column;gap:6px}
+.pd-np-img img{max-width:100%;border-radius:14px;border:1px solid var(--pd-line)}
+.pd-np-img figcaption{color:var(--pd-muted);font-size:13px}
+.pd-np-link{display:inline-flex;align-items:center;align-self:flex-start;text-decoration:none}
+.pd-np-auto h2{display:flex;align-items:center;gap:8px;font-size:17px;margin:4px 0 8px}
