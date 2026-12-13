@@ -40,6 +40,8 @@ export async function members(path, body, env, now) {
     for (const r of acc.results || []) (devKeys.has(r.uname) ? devs : accts).push({ name: r.display, avatar: r.avatar || '', k: r.uname });
     // the developers in the owner's order; the first one wears the crown (owner, 2026-12-13)
     const order = DEVS.map(nameKey);
+    // (owner, 2026-12-13) a developer with no account yet is still listed, under the name the owner gave
+    DEVS.forEach((n, i) => { if (!devs.some((d) => d.k === order[i])) devs.push({ name: n, avatar: '', k: order[i] }); });
     devs.sort((x, y) => order.indexOf(x.k) - order.indexOf(y.k));
     devs.forEach((d) => { d.crown = d.k === order[0]; delete d.k; });
     accts.forEach((d) => { delete d.k; });
