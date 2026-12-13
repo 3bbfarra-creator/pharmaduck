@@ -3,7 +3,7 @@ import { pauseOffscreen } from '@/lib/power.js';
 import { createPortal } from 'react-dom';
 import { Helmet } from 'react-helmet';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { AlertCircle, RefreshCw, ChevronLeft, ChevronDown, Home, Star, Share2, BookOpen, Calculator, Map as MapIcon, GraduationCap, X } from 'lucide-react';
+import { AlertCircle, RefreshCw, ChevronLeft, ChevronDown, Home, Users, Share2, BookOpen, Calculator, Map as MapIcon, GraduationCap, X } from 'lucide-react';
 import { m as motion, AnimatePresence } from 'framer-motion';   // m = motion without its features; LazyMotion in App.jsx loads them after the page shows
 import { toast } from 'sonner';
 import { sheetsApi } from '@/services/sheetsApi';
@@ -17,10 +17,8 @@ import SemesterGrid from '@/components/SemesterGrid';
 import SubjectGrid from '@/components/SubjectGrid';
 import CategoryGrid from '@/components/CategoryGrid';
 import FileGrid from '@/components/FileGrid';
-import { useFavCount } from '@/components/FileCard';
 import SearchResults from '@/components/SearchResults';
 import AnimatedChick from '@/components/AnimatedChick';
-import TutorialButton from '@/components/TutorialButton';
 import EditableText from '@/components/EditableText';
 import { useInstall, promptInstall, dismissInstall } from '@/lib/utils';
 import PushBell from '@/components/PushBell';
@@ -1203,21 +1201,6 @@ const HomePage = () => {
 
   const pageTitle = safeString(t('home.title'), 'Home');
 
-  const tutorialCards = [
-    {
-      gif: 'https://horizons-cdn.hostinger.com/3fdb4dc5-213f-41ab-aa79-16e2a087466c/36e21a8c2ce20d670d2f3f53ace9c5f7.gif',
-      text: safeString(t('tutorial.homePage.card1'))
-    },
-    {
-      gif: 'https://horizons-cdn.hostinger.com/3fdb4dc5-213f-41ab-aa79-16e2a087466c/42e613d7abf0e773c2c7dc90f0d2189f.gif',
-      text: safeString(t('tutorial.homePage.card2'))
-    },
-    {
-      gif: 'https://horizons-cdn.hostinger.com/3fdb4dc5-213f-41ab-aa79-16e2a087466c/5d5fddcabf15afcbc73b66309c0c2402.gif',
-      text: safeString(t('tutorial.homePage.card3'))
-    }
-  ];
-
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 50);
     window.addEventListener('scroll', handleScroll, { passive: true });
@@ -1352,7 +1335,6 @@ const HomePage = () => {
   const totalSubjects = data.hierarchy.reduce((a, y) => a + (y.semesters || []).reduce((b, sm) => b + (sm.subjects || []).length, 0), 0);
   const [qStats, setQStats] = useState({ q: 653, ch: 32 });
   const [promoOpen, setPromoOpen] = useState(false);
-  const favCount = useFavCount();
   const installMode = useInstall();
   useEffect(() => {
     // the challenge's real numbers once its bank has been loaded once (they're cached by the browser)
@@ -1516,13 +1498,13 @@ const HomePage = () => {
             />
           </div>
           <div className="pd-home-chips fd" style={{ animationDelay: '.8s' }}>
-            <TutorialButton tutorialCards={tutorialCards} className="pd-chipbtn" />
             <button onClick={handleRefresh} disabled={isRefreshing} className="pd-chipbtn">
               <RefreshCw size={15} className={isRefreshing ? 'animate-spin' : ''} />
               <EditableText contentKey="home_refresh_btn" defaultText={safeString(t('common.refresh'), 'Refresh')} />
             </button>
-            <button type="button" className="pd-chipbtn pd-favbtn" onClick={() => window.dispatchEvent(new Event('pd:favs'))}>
-              <Star size={15} className={favCount ? 'fill-current' : ''} />{t('pd.fav.title')}{favCount ? <b>{favCount}</b> : null}
+            {/* «أعضاء الموقع» (owner, 2026-12-13): in place of «المفضلة» (still in the menu and «حسابي»); the «؟» help button was removed the same day */}
+            <button type="button" className="pd-chipbtn" onClick={() => navigate('/members')}>
+              <Users size={15} aria-hidden="true" />{language === 'en' ? 'Members' : 'أعضاء الموقع'}
             </button>
             {/* «مساعد مشروع التخرج» (2026-12-05, owner's pick): next to «المفضلة»; same flag as its route (SHOW_GUIDE in App.jsx) */}
             {true && (
