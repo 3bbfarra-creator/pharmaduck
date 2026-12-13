@@ -12,7 +12,8 @@
 //   POST /admin/lb-ban {token, id, on}                 → {ok}
 //   POST /admin/codes  {token}                         → {items: [{code, clicks, used_name, used_at}]}
 
-import { accountOf, removePhoto } from './account.js';
+import { accountOf, removePhoto, nameKey } from './account.js';
+import { DEVS, addDev, delDev } from './devs.js';
 import { sendBatch } from './push.js';
 import { ensureTw } from './leaderboard.js';
 import { visitStats } from './visits.js';
@@ -45,6 +46,29 @@ export async function admin(path, body, env, now) {
   if (!a) return NONE;
 
   if (path === '/admin/me') return [200, { ok: true, name: a.display }];
+
+  // «أضف مطوّر» (owner, 2026-12-13, /members): a «حسابي» username or display name becomes a developer. An account that
+  // exists keeps its own display name; a name with no account yet is still listed (as with DEVS) and counts once it signs up.
+  if (path === '/admin/devs/add') {
+    const typed = String((body && body.name) || '').replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40);
+    const k = nameKey(typed);
+    if (k.length < 2) return [400, { error: 'bad' }];
+    let acc = await env.DB.prepare('SELECT uname, display FROM accounts WHERE uname = ?').bind(k).first();
+    if (!acc) {
+      const all = await env.DB.prepare('SELECT uname, display FROM accounts').all();
+      acc = (all.results || []).find((r) => nameKey(r.display) === k) || null;
+    }
+    const key = acc ? acc.uname : k;
+    if (DEVS.map(nameKey).includes(key)) return [200, { ok: true, already: true, acct: !!acc }];
+    await addDev(env, key, acc ? acc.display : typed, now);
+    return [200, { ok: true, acct: !!acc, name: acc ? acc.display : typed }];
+  }
+  if (path === '/admin/devs/del') {
+    const k = nameKey((body && body.k) || '');
+    if (!k || DEVS.map(nameKey).includes(k)) return [400, { error: 'fixed' }];
+    await delDev(env, k);
+    return [200, { ok: true }];
+  }
 
   if (path === '/admin/stats') {
     await ensureAsk(env).catch(() => null);

@@ -1,10 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { Link } from 'react-router-dom';
-import { Code2, BadgeCheck, Users, Search, UserPlus } from 'lucide-react';
+import { Code2, BadgeCheck, Users, Search, UserPlus, X } from 'lucide-react';
 import { fetchMembers, membersReady } from '@/lib/members.js';
 import { photoUrl } from '@/lib/leaderboard.js';
-import { useAccount } from '@/lib/account';
+import { useAccount, useIsAdmin, adminPost } from '@/lib/account';
 
 /* «أعضاء الموقع» (owner, 2026-12-13): three groups — المطورين (usernames listed in workers/transfer/src/members.js
    DEVS), الصيادلة الجامدين (every other «حسابي» account) and باقي الأعضاء (students without an account who typed a name).
@@ -64,6 +64,30 @@ export default function MembersPage() {
   const [q, setQ] = useState('');
   const [all, setAll] = useState({});
   const [reload, setReload] = useState(0);
+  // «أضف مطوّر» (owner, 2026-12-13): the owner types a «حسابي» username (or its shown name) and it joins «المطورين»:
+  // listed here, and «وضع التعديل» opens for it. One the owner added has a ✕ to take it off; the fixed ones don't.
+  const isAdmin = useIsAdmin();
+  const [devOpen, setDevOpen] = useState(false);
+  const [devName, setDevName] = useState('');
+  const [devMsg, setDevMsg] = useState('');
+  const [devBusy, setDevBusy] = useState(false);
+  const addDev = async (e) => {
+    e.preventDefault();
+    const n = devName.trim();
+    if (!n || devBusy) return;
+    setDevBusy(true); setDevMsg('');
+    try {
+      const r = await adminPost('devs/add', { name: n });
+      setDevMsg(r.already ? 'هاد مطوّر من قبل' : r.acct ? `صار ${r.name} مطوّر` : `انضاف «${r.name}». ما إله حساب لسا، بيصير مطوّر أول ما يسوي حساب بهالاسم`);
+      setDevName('');
+      setReload((x) => x + 1);
+    } catch { setDevMsg('ما زبطت، جرّب كمان مرة'); }
+    setDevBusy(false);
+  };
+  const delDev = async (m) => {
+    if (!window.confirm(`تشيل ${m.name} من المطورين؟`)) return;
+    try { await adminPost('devs/del', { k: m.added }); setReload((x) => x + 1); } catch { setDevMsg('ما زبطت، جرّب كمان مرة'); }
+  };
   // (owner, 2026-12-13) «بدك تصير عضو؟ اكتب اسمك»: the same name as the one in the menu (pdx_name); lib/members.js sends it
   const readName = () => { try { return (localStorage.getItem('pdx_name') || '').trim(); } catch { return ''; } };
   const [myName, setMyName] = useState(readName);
@@ -154,10 +178,22 @@ export default function MembersPage() {
               {f.devs.length ? (
                 <div className="pd-mem-devs">
                   {f.devs.map((m, i) => (
-                    <div key={i} className="pd-mem-dev"><Face m={m} big /><span className="pd-mem-nm">{m.crown ? <Crowned name={m.name} /> : <Words name={m.name} />}</span><small>مطوّر</small></div>
+                    <div key={i} className="pd-mem-dev"><Face m={m} big /><span className="pd-mem-nm">{m.crown ? <Crowned name={m.name} /> : <Words name={m.name} />}</span><small>مطوّر</small>
+                      {isAdmin && m.added && <button type="button" className="pd-mem-devx" onClick={() => delDev(m)} aria-label={`شيل ${m.name} من المطورين`}><X size={13} /></button>}
+                    </div>
                   ))}
                 </div>
               ) : empty('قريباً')}
+              {isAdmin && !k && (devOpen ? (
+                <form className="pd-mem-name pd-mem-adddev" onSubmit={addDev}>
+                  <input autoFocus value={devName} onChange={(e) => setDevName(e.target.value)} maxLength={40} placeholder="اسم المستخدم بـ«حسابي»" aria-label="اسم المستخدم" dir="auto" />
+                  <button type="submit" disabled={!devName.trim() || devBusy}>{devBusy ? '…' : 'أضف'}</button>
+                  <button type="button" className="x" onClick={() => { setDevOpen(false); setDevMsg(''); }} aria-label="إلغاء">✕</button>
+                </form>
+              ) : (
+                <button type="button" className="pd-mem-more pd-mem-adddev-btn" onClick={() => setDevOpen(true)}><UserPlus size={15} aria-hidden="true" /> أضف مطوّر</button>
+              ))}
+              {isAdmin && devMsg && <p className="pd-mem-devmsg" aria-live="polite">{devMsg}</p>}
             </Group>
 
             <Group id="ph" Icon={BadgeCheck} title="الصيادلة الجامدين" count={(d.accts || []).length}

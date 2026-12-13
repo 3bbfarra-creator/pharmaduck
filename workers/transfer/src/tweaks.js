@@ -22,7 +22,7 @@
 // q:<hash>, ord:ch, grp:ch, flag:hosp, banner:main. icon/title/sub/hidden are the common fields; `data` holds anything
 // else as JSON (an order, a question's corrected fields, the banner's link and end date). An empty field = the site's own.
 import { accountOf, nameKey } from './account.js';
-import { DEVS } from './devs.js';
+import { allDevs } from './devs.js';
 
 const TARGET = /^[a-z]{2,8}(:[A-Za-z0-9_.-]{1,64}){1,3}$/;
 const ICON = /^[\p{Extended_Pictographic}‍️]{1,8}$/u;
@@ -54,7 +54,8 @@ export async function devOf(env, token, now) {
   if (!a) return null;
   const admins = String(env.ADMIN_EMAILS || '').toLowerCase().split(',').map((s) => s.trim()).filter(Boolean);
   a.isAdmin = !!(a.email && a.email_ok && admins.includes(String(a.email).toLowerCase()));
-  return a.isAdmin || DEVS.map(nameKey).includes(a.uname) ? a : null;
+  if (a.isAdmin) return a;
+  return (await allDevs(env)).map(nameKey).includes(a.uname) ? a : null;
 }
 
 const parse = (s) => { if (!s) return null; try { return JSON.parse(s); } catch (e) { return null; } };
