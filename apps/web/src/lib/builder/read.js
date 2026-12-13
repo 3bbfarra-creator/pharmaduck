@@ -19,11 +19,13 @@ const workers = {};
 async function worker(langs, say) {
   if (!workers[langs]) {
     if (say) say('عم بحمّل قارئ الصور (أول مرة بس)…');
-    const { createWorker } = await import('tesseract.js');
-    workers[langs] = await createWorker(langs.split('+'), 1, {
-      workerPath: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js',
-      corePath: 'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1',   // the language data: tesseract's own jsDelivr default
-    });
+    workers[langs] = (async () => {
+      const { createWorker } = await import('tesseract.js');
+      return createWorker(langs.split('+'), 1, {
+        workerPath: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js',
+        corePath: 'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1',   // the language data: tesseract's own jsDelivr default
+      });
+    })().catch((e) => { delete workers[langs]; throw Object.assign(new Error('ocr-load'), { code: 'ocrload', cause: e }); });
   }
   return workers[langs];
 }
@@ -156,31 +158,55 @@ export async function readDocx(buf, say) {
 }
 
 /* ---------- PDF ---------- */
-export async function readPdf(buf, say) {
+export async function readPdf(buf, say, onPage) {
   const pdfjs = await import('pdfjs-dist');
   // eslint-disable-next-line import/no-unresolved -- a Vite «?url» import: the worker file's address
   const worker = (await import('pdfjs-dist/build/pdf.worker.min.mjs?url')).default;
   pdfjs.GlobalWorkerOptions.workerSrc = worker;
-  const doc = await pdfjs.getDocument({ data: new Uint8Array(buf), isEvalSupported: false }).promise;
+  let doc;
+  try {
+    doc = await pdfjs.getDocument({ data: new Uint8Array(buf), isEvalSupported: false }).promise;
+  } catch (e) {   // a PDF pdf.js can't open: locked with a password, or damaged
+    throw Object.assign(new Error('pdf'), { code: e && e.name === 'PasswordException' ? 'pdfpass' : 'pdfbad', cause: e });
+  }
   const pages = [];
-  const scans = {};   // page number → OCR lines (a scanned page, or one with a picture on it)
+  const scans = {};   // page number → OCR lines (a scanned page, or one with a big picture on it)
+  const note = { ocr: 0, ocrBad: 0, ocrOff: '' };
   for (let n = 1; n <= doc.numPages; n++) {
+    if (onPage) onPage(n, doc.numPages);
     const page = await doc.getPage(n);
-    const tc = await page.getTextContent();
+    const tc = await page.getTextContent().catch(() => ({ items: [] }));
     const chars = tc.items.reduce((a, it) => a + String(it.str || '').trim().length, 0);
-    let pics = 0;
+    // a picture big enough to hold text (not a logo or a background strip on every slide); w×h in the picture's own pixels
+    let bigPic = false;
     try {
       const ops = await page.getOperatorList();
-      pics = ops.fnArray.filter((f) => f === pdfjs.OPS.paintImageXObject || f === pdfjs.OPS.paintJpegXObject || f === pdfjs.OPS.paintInlineImageXObject).length;
+      ops.fnArray.forEach((f, i) => {
+        const a = ops.argsArray[i] || [];
+        const w = f === pdfjs.OPS.paintInlineImageXObject ? (a[0] && a[0].width) : a[1];
+        const h = f === pdfjs.OPS.paintInlineImageXObject ? (a[0] && a[0].height) : a[2];
+        if ((f === pdfjs.OPS.paintImageXObject || f === pdfjs.OPS.paintJpegXObject || f === pdfjs.OPS.paintInlineImageXObject) && (!w || !h || w * h >= 160000)) bigPic = true;
+      });
     } catch (e) { /* no operator list */ }
-    if (chars < 40 || pics) {
-      if (say) say(`عم بقرا صفحة ${n} من ${doc.numPages} بالـ OCR…`);
-      const vp = page.getViewport({ scale: 2 });
-      const cv = document.createElement('canvas');
-      cv.width = vp.width; cv.height = vp.height;
-      await page.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
-      scans[n] = { lines: await ocr(cv, say), whole: chars < 40 };
+    if ((chars < 40 || bigPic) && !note.ocrOff) {
+      if (say) say(`عم بقرا صفحة ${n} من ${doc.numPages} كصورة (OCR)…`);
+      if (onPage) onPage(n, doc.numPages, true);
+      try {
+        // at most ~2400 px on the long side: big scanned pages at ×2 are too much for the browser and the OCR
+        const v1 = page.getViewport({ scale: 1 });
+        const vp = page.getViewport({ scale: Math.max(0.5, Math.min(2, 2400 / Math.max(v1.width, v1.height))) });
+        const cv = document.createElement('canvas');
+        cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
+        await page.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
+        scans[n] = { lines: await ocr(cv, say), whole: chars < 40 };
+        note.ocr++;
+        cv.width = 0; cv.height = 0;   // free the picture now, not at the end of a long file
+      } catch (e) {
+        note.ocrBad++;
+        if (e && e.code === 'ocrload') note.ocrOff = 'load';   // the reader didn't load: don't try it on every page
+      }
     }
+    page.cleanup();
     const rows = [];
     tc.items.forEach((it) => {
       if (!it.str || !it.str.trim()) return;
@@ -198,7 +224,7 @@ export async function readPdf(buf, say) {
   const count = {};
   pages.forEach((ls) => new Set(ls.map((l) => l.text.replace(/\d+/g, '#'))).forEach((t) => { count[t] = (count[t] || 0) + 1; }));
   const repeated = (t) => pages.length > 4 && count[t.replace(/\d+/g, '#')] > pages.length * 0.6;
-  return pages.map((rows, i) => {
+  const out = pages.map((rows, i) => {
     const sc = scans[i + 1];
     if (sc && sc.whole) {   // a scanned page: OCR only; a short first line is its title
       const L = sc.lines.filter((l) => !/^\d{1,3}$/.test(l));
@@ -228,6 +254,8 @@ export async function readPdf(buf, say) {
     if (sc) sc.lines.filter(seenIn(sc.lines, [title, ...lines.map((l) => l.t)])).forEach((l) => { const x = line(l, 0); if (x) lines.push(x); });   // words inside its pictures
     return { n: i + 1, title: clean(title), lines, tables: [] };
   });
+  out.note = note;   // how the OCR went, for the builder's log
+  return out;
 }
 
 /* ---------- text / markdown ---------- */
@@ -246,12 +274,17 @@ export function readText(s) {
   return out;
 }
 
+// a part of the site that didn't load (the site was updated while the page was open, or the connection dropped)
+const chunkErr = (e) => {
+  if (e && !e.code && /dynamically imported module|Importing a module script failed|error loading dynamically|Failed to fetch/i.test(String(e.message || e))) throw Object.assign(new Error('chunk'), { code: 'chunk', cause: e });
+  throw e;
+};
 // any file the builder accepts → pages; also the plain text (for past exams)
-export async function readFile(file, say) {
+export async function readFile(file, say, onPage) {
   const buf = await file.arrayBuffer();
   const name = (file.name || '').toLowerCase();
   const head = String.fromCharCode(...new Uint8Array(buf.slice(0, 5)));
-  if (head === '%PDF-' || name.endsWith('.pdf')) return readPdf(buf, say);
+  if (head === '%PDF-' || name.endsWith('.pdf')) return readPdf(buf, say, onPage).catch(chunkErr);
   if (name.endsWith('.pptx')) return readPptx(buf, say);
   if (name.endsWith('.docx')) return readDocx(buf, say);
   if (/^image\//.test(file.type || '') || /\.(png|jpe?g|webp|gif|bmp)$/.test(name)) {   // a photo or screenshot: OCR

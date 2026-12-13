@@ -9,7 +9,7 @@ import { ICON_CHOICES, iconName } from '@/lib/lineIcons.js';
 import { listChallenges, getChallenge, saveChallenge, publishChallenge, discardChallenge } from '@/lib/devchal';
 import CustomChallenge from '@/components/CustomChallenge';
 import { checkAnswers } from '@/lib/builder/evidence';
-import { buildFull, todoOf } from '@/lib/builder/full';
+import { buildFull, todoOf, readWhy } from '@/lib/builder/full';
 import { learn } from '@/lib/builder/arabic';
 import { tplName } from '@/lib/builder/scenes';
 import GamesPicker from '@/components/GamesPicker';
@@ -26,8 +26,9 @@ const CACHE = 'pd_builder_cache';
 const notPage = (m) => !/^pg/.test(m.grp || '');   // pages made with «أضف شي جديد» open at /dev/new
 const STEPS = [['todo', 'اللي عليك'], ['info', 'المعلومات'], ['files', 'الملفات'], ['secs', 'الأقسام'], ['qs', 'الأسئلة'], ['games', 'الألعاب'], ['check', 'الفحص'], ['view', 'المعاينة'], ['rules', 'قوانين الموقع']];
 const KIND = { terms: 'مصطلحات', steps: 'خطوات', vs: 'مقارنة', key: '🔑 مهم', chips: 'شارات', flow: 'تسلسل', pts: 'نقاط' };
-const ERR = { empty: 'ما لقيت محتوى بالسلايدات. تأكد إنها مش فاضية أو صور بدون كلام.', ocr: 'ما قدرت أقرا الصورة. تأكد من النت (قارئ الصور بيتحمّل أول مرة) وإنها واضحة.', dev: 'هالحساب مش من المطورين.', admin: 'النشر لصاحب الموقع بس.', big: 'التحدي كبير كثير (أكثر من 1.8 MB).', bad: 'في معلومة ناقصة (الاسم الإنجليزي؟).', type: 'نوع الملف مش مدعوم: PowerPoint أو Word أو PDF أو نص.', net: 'ما زبط، تأكد من النت وجرّب كمان مرة.' };
-const errText = (e) => ERR[(e && (e.code || e.message)) || 'net'] || ERR.net;
+const ERR = { pdfpass: 'ملف الـ PDF مقفول بكلمة سر. افتحه وصدّره بدون كلمة سر وجرّب.', pdfbad: 'ملف الـ PDF خربان أو مش PDF حقيقي. افتحه واحفظه من جديد كـ PDF وجرّب.', ocrload: 'قارئ الصور ما تحمّل (بيجي من cdn.jsdelivr.net). تأكد من النت وجرّب، أو استعمل ملف فيه كلام مش صور.', chunk: 'الموقع تحدّث وإنت فاتح الصفحة. حدّث الصفحة (Ctrl+F5) وجرّب كمان مرة.', empty: 'ما لقيت محتوى بالسلايدات. تأكد إنها مش فاضية أو صور بدون كلام.', ocr: 'ما قدرت أقرا الصورة. تأكد من النت (قارئ الصور بيتحمّل أول مرة) وإنها واضحة.', dev: 'هالحساب مش من المطورين.', admin: 'النشر لصاحب الموقع بس.', big: 'التحدي كبير كثير (أكثر من 1.8 MB).', bad: 'في معلومة ناقصة (الاسم الإنجليزي؟).', type: 'نوع الملف مش مدعوم: PowerPoint أو Word أو PDF أو نص.', net: 'ما زبط، تأكد من النت وجرّب كمان مرة.' };
+// a known reason in words; anything else says what really happened (not «النت»), so it can be reported and fixed
+const errText = (e) => ERR[(e && (e.code || e.message)) || 'net'] || (e && (e.code || /fetch|network/i.test(String(e.message || ''))) ? ERR.net : readWhy(e));
 
 // one block as editable lines: terms «Term | meaning», vs «a | b | c» (first line = the header), steps/pts/chips/flow one per line
 const toLines = (b) => (b.k === 'terms' ? b.i.map((r) => r.join(' | ')) : b.k === 'vs' ? [b.th, ...b.rows].map((r) => r.join(' | ')) : b.k === 'steps' ? b.i.map((r) => r[0]) : b.k === 'key' ? [b.b] : b.i).join('\n');
@@ -145,6 +146,37 @@ function Info({ ch, up }) {
   );
 }
 
+/* the progress card while «ابنيه» works: every file with its state (waiting, reading page x of y, done, skipped), a bar
+   for the whole build (the files are most of the work), and the stage it is on after the files */
+function BuildProgress({ run, f, prog }) {
+  const rows = [...f.slides.map((x, i) => ['slides', i, x.name]), ...f.exams.map((x, i) => ['exams', i, x.name])];
+  const doneFiles = rows.filter(([l, i]) => run[l][i] && run[l][i].st !== 'read').length;
+  const cur = rows.find(([l, i]) => run[l][i] && run[l][i].st === 'read');
+  const curPart = cur && run[cur[0]][cur[1]].pages ? run[cur[0]][cur[1]].page / run[cur[0]][cur[1]].pages : 0;
+  const st = run.stage;
+  const pct = Math.round(st ? 70 + (st.n / st.of) * 30 : (rows.length ? ((doneFiles + curPart) / rows.length) * 70 : 0));
+  return (
+    <div className="pd-bd-prog" role="status" aria-live="polite">
+      <div className="pd-bd-prog-top"><b>{st ? `بعد الملفات: ${st.name}` : cur ? <>عم بقرا <bdi dir="ltr">{cur[2]}</bdi></> : 'عم بجهّز…'}</b><span dir="ltr">{pct}%</span></div>
+      <div className="pd-bd-bar"><i style={{ width: `${pct}%` }} /></div>
+      <ul className="pd-bd-prog-files">
+        {rows.map(([l, i, name]) => {
+          const r = run[l][i];
+          const state = !r ? 'wait' : r.st;
+          return (
+            <li key={l + i} className={state}>
+              <span className="ic" aria-hidden="true">{state === 'ok' ? <Check size={14} /> : state === 'bad' ? <X size={14} /> : state === 'read' ? <span className="pd-bd-spin" /> : <span className="dot" />}</span>
+              <span className="nm" dir="ltr">{name}</span>
+              <small>{l === 'exams' ? 'امتحان · ' : ''}{state === 'wait' ? 'بالدور' : state === 'ok' ? `${r.pages} صفحة` : state === 'bad' ? r.why : r.pages ? `صفحة ${r.page} من ${r.pages}${r.ocr ? ' (كصورة)' : ''}` : 'عم بفتحه…'}</small>
+            </li>
+          );
+        })}
+      </ul>
+      {prog && <p className="pd-bd-dim">{prog}</p>}
+    </div>
+  );
+}
+
 /* ---------- «ابني التحدي كامل»: the form, then the whole build in one press (lib/builder/full.js) ---------- */
 function Full({ start, done }) {
   const [f, setF] = useState({ title: start.title || '', en: start.en || '', grp: start.grp || 'y34', slides: [], exams: [], paste: '' });
@@ -154,9 +186,17 @@ function Full({ start, done }) {
   const [err, setErr] = useState('');
   const say = (x) => setLog((l) => (/^عم ب/.test(x) && l.length && /^عم ب/.test(l[l.length - 1]) ? [...l.slice(0, -1), x] : [...l, x]));
   const pick = (k) => (e) => { const files = [...e.target.files]; e.target.value = ''; if (files.length) setF((x) => ({ ...x, [k]: [...x[k], ...files], ...(k === 'slides' && !x.en ? { en: files[0].name.replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ').trim() } : {}) })); };
+  // what the build is doing now, for the progress card: each file's state, the page being read, then the stage
+  const [run, setRun] = useState(null);
+  const step = (x) => { if (x.kind === 'stage' || x.st !== 'read') setProg(''); setRun((r) => {
+    const n = { ...(r || { slides: {}, exams: {}, stage: null }) };
+    if (x.kind === 'stage') n.stage = x;
+    else n[x.list] = { ...n[x.list], [x.i]: { ...(n[x.list][x.i] || {}), ...x } };
+    return n;
+  }); };
   const go = async () => {
-    setBusy(true); setErr(''); setLog([]);
-    try { done(await buildFull(f, say, setProg)); } catch (e) { setErr(errText(e)); }
+    setBusy(true); setErr(''); setLog([]); setRun({ slides: {}, exams: {}, stage: null });
+    try { done(await buildFull(f, say, setProg, step)); } catch (e) { console.error('[pd-build]', e); setErr(errText(e)); }
     setBusy(false); setProg('');
   };
   const ok = f.title.trim() && f.en.trim() && f.slides.length;
@@ -173,7 +213,7 @@ function Full({ start, done }) {
       {f.exams.length > 0 && <ul className="pd-bd-files">{f.exams.map((x, i) => <li key={i}>{x.name}<button type="button" className="pd-bd-ic" disabled={busy} aria-label="شيله" onClick={() => setF({ ...f, exams: f.exams.filter((_, j) => j !== i) })}><X size={14} /></button></li>)}</ul>}
       <textarea className="pd-bd-paste" dir="ltr" rows={3} value={f.paste} disabled={busy} onChange={(e) => setF({ ...f, paste: e.target.value })} placeholder="أو الصق أسئلة امتحانات هون" />
       <button type="button" className="pd-bd-go big" disabled={!ok || busy} onClick={go}><Sparkles size={17} /> {busy ? 'عم ببني…' : 'ابنيه'}</button>
-      {busy && prog && <p className="pd-bd-dim">{prog}</p>}
+      {busy && run && <BuildProgress run={run} f={f} prog={prog} />}
       {err && <p className="pd-bd-msg bad">{err}</p>}
       {log.length > 0 && <ul className="pd-bd-log">{log.map((l, i) => <li key={i}>{l}</li>)}</ul>}
     </div>

@@ -2529,6 +2529,23 @@ a.pd-twd-add{color:var(--pd-accent)}
 .pd-bd-go.big{min-height:52px;font-size:16px;padding:0 22px}
 .pd-bd-go.sm{min-height:34px;padding:0 12px;font-size:13px;margin-top:4px}
 .pd-bd-ev.sug{border-color:var(--pd-accent);background:color-mix(in srgb,var(--pd-accent) 8%,transparent)}.pd-bd-ev.sug > svg{color:var(--pd-accent)}
+.pd-bd-prog{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:14px;border:1px solid var(--pd-line-2);background:var(--pd-glass-2)}
+.pd-bd-prog-top{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px}
+.pd-bd-prog-top b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pd-bd-prog-top span{font-weight:900;color:var(--pd-accent);flex:none}
+.pd-bd-bar{height:8px;border-radius:999px;background:var(--pd-glass);border:1px solid var(--pd-line);overflow:hidden}
+.pd-bd-bar i{display:block;height:100%;background:var(--pd-accent);border-radius:inherit;transition:width .3s}
+.pd-bd-prog-files{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px}
+.pd-bd-prog-files li{display:grid;grid-template-columns:20px minmax(0,1fr) auto;align-items:center;gap:8px;font-size:13px;padding:4px 6px;border-radius:9px}
+.pd-bd-prog-files li.read{background:var(--pd-glass)}
+.pd-bd-prog-files .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.pd-bd-prog-files small{color:var(--pd-muted);font-size:12px;white-space:nowrap}
+.pd-bd-prog-files li.ok .ic{color:#22c55e}.pd-bd-prog-files li.bad .ic{color:#f87171}.pd-bd-prog-files li.bad small{color:#f87171;white-space:normal}
+.pd-bd-prog-files li.wait{opacity:.55}
+.pd-bd-prog-files .ic{display:inline-flex;align-items:center;justify-content:center}
+.pd-bd-prog-files .dot{width:7px;height:7px;border-radius:50%;background:var(--pd-faint)}
+.pd-bd-spin{width:13px;height:13px;border-radius:50%;border:2px solid var(--pd-line-2);border-top-color:var(--pd-accent);animation:pd-bd-spin .8s linear infinite}
+@keyframes pd-bd-spin{to{transform:rotate(360deg)}}
 .pd-bd-files{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px;font-size:13px}
 .pd-bd-files li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 10px;border-radius:10px;border:1px solid var(--pd-line-2);direction:ltr}
 .pd-bd-hint{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;color:var(--pd-muted);margin-top:3px}
