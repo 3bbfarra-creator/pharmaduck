@@ -9,6 +9,7 @@
 // And «حسابي» accounts (2026-11-29): /acct/* — see src/account.js. Graduation-project groups: /grp/* — src/group.js. Profile photos: GET /acct/pic/<id> (2026-11-30).
 // And the graduation helper's unanswered questions (2026-12-05): /rg/ask from the site, /rg/asks for the owner — src/asks.js.
 // And «لوحة الأدمن» (2026-12-05): /admin/* for the owner's «حسابي» session only — src/admin.js.
+// And «أعضاء الموقع» (2026-12-13): /mem/hi and /mem/list for the members page — src/members.js.
 // And «تعديلات المطورين» (2026-12-13): /tw/* card icons, names and hiding — src/tweaks.js.
 // And «فريق التشخيص» (2026-12-08): /hx/* rooms of up to 3 students for the diagnosis ward of «مستشفى البطة» — src/hxteam.js.
 import { lbSubmit, lbTop } from './leaderboard.js';
@@ -20,6 +21,7 @@ import { hxTeam } from './hxteam.js';
 import { rgAsk, rgAsks } from './asks.js';
 import { admin } from './admin.js';
 import { visitHit } from './visits.js';
+import { members } from './members.js';
 import { tweaks } from './tweaks.js';
 
 const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';   // no 0/O, 1/I/L: easy to read and type
@@ -154,6 +156,15 @@ export default {
         if (r) return json(r[0], r[1]);
       } catch (e) {
         return json(503, { error: 'tw' });
+      }
+    }
+
+    if (path.startsWith('/mem/')) {   // «أعضاء الموقع» (2026-12-13) — src/members.js
+      try {
+        const r = await members(path, body, env, now);
+        if (r) return json(r[0], r[1]);
+      } catch (e) {
+        return json(503, { error: 'mem' });
       }
     }
 

@@ -1,0 +1,137 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { Helmet } from 'react-helmet';
+import { Link } from 'react-router-dom';
+import { Code2, BadgeCheck, Users, Search, UserPlus } from 'lucide-react';
+import { fetchMembers, membersReady } from '@/lib/members.js';
+import { photoUrl } from '@/lib/leaderboard.js';
+import { useAccount } from '@/lib/account';
+
+/* «أعضاء الموقع» (owner, 2026-12-13): three groups — المطورين (usernames listed in workers/transfer/src/members.js
+   DEVS), الصيادلة الجامدين (every other «حسابي» account) and باقي الأعضاء (students without an account who typed a name).
+   «سوي حساب» opens «حسابي» straight on «حساب جديد» (/account?new=1). Styles: .pd-mem in index.css. */
+
+const SHOW = 60;   // names shown per group before «اعرض الكل»
+const fmt = (n) => Number(n || 0).toLocaleString('en-US');
+const key = (s) => String(s || '').toLowerCase().replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/[\s_.\-]+/g, '');
+
+function Face({ m, big }) {
+  const pic = photoUrl(m.avatar);
+  return (
+    <span className={`pd-mem-face${big ? ' big' : ''}`} aria-hidden="true">
+      {pic ? <img src={pic} alt="" loading="lazy" />
+        : m.avatar ? <span data-fe-keep="">{m.avatar}</span>
+          : <b>{[...(m.name || '؟')][0]}</b>}
+    </span>
+  );
+}
+
+function Group({ id, Icon, title, count, note, children, more }) {
+  return (
+    <section className="pd-mem-g" data-g={id} aria-labelledby={`mem-${id}`}>
+      <header>
+        <span className="pd-mem-ic"><Icon size={19} strokeWidth={2.1} aria-hidden="true" /></span>
+        <h2 id={`mem-${id}`}>{title}</h2>
+        <span className="pd-mem-n">{fmt(count)}</span>
+      </header>
+      {note}
+      {children}
+      {more}
+    </section>
+  );
+}
+
+export default function MembersPage() {
+  const acct = useAccount();
+  const [st, setSt] = useState({ loading: true });
+  const [q, setQ] = useState('');
+  const [all, setAll] = useState({});
+  const [reload, setReload] = useState(0);
+
+  useEffect(() => {
+    let live = true;
+    setSt({ loading: true });
+    fetchMembers().then((d) => { if (live) setSt({ d }); }).catch(() => { if (live) setSt({ error: true }); });
+    return () => { live = false; };
+  }, [reload]);
+
+  const d = st.d;
+  const k = key(q);
+  const f = useMemo(() => {
+    const has = (n) => !k || key(n).includes(k);
+    return d ? {
+      devs: (d.devs || []).filter((m) => has(m.name)),
+      accts: (d.accts || []).filter((m) => has(m.name)),
+      guests: (d.guests || []).filter((n) => has(n)),
+    } : null;
+  }, [d, k]);
+  const total = d ? (d.devs || []).length + (d.accts || []).length + (d.guests || []).length : 0;
+  const cut = (g, list) => (all[g] || k ? list : list.slice(0, SHOW));
+  const moreBtn = (g, list) => (!all[g] && !k && list.length > SHOW
+    ? <button type="button" className="pd-mem-more" onClick={() => setAll((a) => ({ ...a, [g]: true }))}>اعرض الكل ({fmt(list.length)})</button> : null);
+  const empty = (txt) => <p className="pd-mem-empty">{k ? 'ما في حدا بهالاسم هون' : txt}</p>;
+
+  return (
+    <div dir="rtl" className="pd-mem">
+      <Helmet><title>أعضاء الموقع | PharmaDuck</title></Helmet>
+      <div className="pd-mem-in">
+        <div className="pd-mem-top">
+          <h1>أعضاء الموقع</h1>
+          <p>{d ? `${fmt(total)} عضو بيدرسوا مع البطة` : 'كل اللي بيدرسوا مع البطة'}</p>
+        </div>
+
+        {d && total > 12 && (
+          <label className="pd-mem-search">
+            <Search size={17} aria-hidden="true" />
+            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="دوّر على اسم" aria-label="دوّر على اسم" />
+          </label>
+        )}
+
+        {st.loading && <div className="pd-mem-load" aria-live="polite">لحظة…</div>}
+        {(st.error || !membersReady) && (
+          <div className="pd-mem-load">
+            ما قدرنا نجيب القائمة، تأكد من النت.
+            {membersReady && <button type="button" className="pd-mem-more" onClick={() => setReload((n) => n + 1)}>جرّب كمان مرة</button>}
+          </div>
+        )}
+
+        {f && (
+          <>
+            <Group id="dev" Icon={Code2} title="المطورين" count={(d.devs || []).length}>
+              {f.devs.length ? (
+                <div className="pd-mem-devs">
+                  {f.devs.map((m, i) => (
+                    <div key={i} className="pd-mem-dev"><Face m={m} big /><span className="pd-mem-nm">{m.name}</span><small>مطوّر</small></div>
+                  ))}
+                </div>
+              ) : empty('قريباً')}
+            </Group>
+
+            <Group id="ph" Icon={BadgeCheck} title="الصيادلة الجامدين" count={(d.accts || []).length}
+              note={acct
+                ? <p className="pd-mem-cta in"><BadgeCheck size={16} aria-hidden="true" /> إنت واحد منهم</p>
+                : <p className="pd-mem-cta">بدك تكون صيدلي جامد؟ <Link to="/account?new=1"><UserPlus size={15} aria-hidden="true" /> سوي حساب</Link></p>}
+              more={moreBtn('ph', f.accts)}>
+              {f.accts.length ? (
+                <ul className="pd-mem-list">
+                  {cut('ph', f.accts).map((m, i) => (
+                    <li key={i}><Face m={m} /><span className="pd-mem-nm">{m.name}</span><BadgeCheck className="pd-mem-ok" size={15} aria-label="حساب" /></li>
+                  ))}
+                </ul>
+              ) : empty('لسا ما في حدا، كون الأول')}
+            </Group>
+
+            <Group id="gu" Icon={Users} title="باقي الأعضاء" count={(d.guests || []).length} more={moreBtn('gu', f.guests)}>
+              {f.guests.length ? (
+                <ul className="pd-mem-pills">
+                  {cut('gu', f.guests).map((n, i) => <li key={i}>{n}</li>)}
+                </ul>
+              ) : empty('لسا ما في أسماء')}
+            </Group>
+
+            <p className="pd-mem-foot">باقي الأعضاء = اللي كاتبين اسمهم بالموقع بدون حساب</p>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

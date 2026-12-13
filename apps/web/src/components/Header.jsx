@@ -17,6 +17,7 @@ import { photoUrl } from '@/lib/leaderboard';
 import { isFresh } from '@/lib/fresh';
 import { useAccount, startAccountSync, accountsShown, useIsAdmin } from '@/lib/account';
 import MegaDuckGate, { megaDuckOpen } from './MegaDuckGate';
+import { useTw, tweakCard, orderList, flagOn, editProps, twEdit, TwIcon } from '@/lib/tweaks';
 
 // the «which progress do you keep?» sheet is rare, so its code (the whole account panel) loads only when asked (2026-12-05)
 const AccountChooserLazy = React.lazy(() => import('./AccountPanel').then((m) => ({ default: m.AccountChooser })));
@@ -62,6 +63,8 @@ const greeting = (t, language, name, gender) => {
 };
 const readName = () => { try { return (localStorage.getItem('pdx_name') || '').trim(); } catch { return ''; } };
 
+// the bottom bar's buttons as emoji of the line set, so «وضع التعديل» can show which drawing they have now
+const NAV_ICON = { challenges: '🏆', fun: '💊', games: '🎮' };
 const Header = ({ onHomeClick }) => {
   const location = useLocation();
   const navigate = useNavigate();
@@ -192,7 +195,10 @@ const Header = ({ onHomeClick }) => {
 
   // one list drives both the rail and the menu
   // «الألعاب» (2026-11-19): takes the place of المفضلة in the top links (desktop) and the bottom bar (phones); المفضلة stays in «المزيد»
-  const items = [
+  // «وضع التعديل» (2026-12-13): menu items (menu:<key>) and bottom-bar buttons (nav:<key>) take a developer's icon, name,
+  // line, hiding and order (ord:menu); in «وضع التعديل» a tap opens the editor instead
+  const { tw, editing: twEditing } = useTw();
+  const items0 = [
     { key: 'home', icon: '🏠', Icon: Home, label: <EditableText contentKey="header_nav_home" defaultText={t('common.home') || 'Home'} />, tip: t('common.home'), sub: t('pd.menu.homeSub'), to: '/', onClick: goHome, current: path === '/' && !['drugs', 'dose'].includes(sp.get('tab')) },
     // «دليل الأدوية» (2026-11-25): in the top links (desktop) and right under الرئيسية in the menu; on phones it is in «المزيد»
     { key: 'drugs', icon: '📖', Icon: BookOpen, label: t('pd.drugs.menu'), tip: t('pd.drugs.menu'), sub: t('pd.drugs.menuSub'), to: '/?tab=drugs', current: path === '/drugs' || (path === '/' && sp.get('tab') === 'drugs') },
@@ -202,7 +208,7 @@ const Header = ({ onHomeClick }) => {
     { key: 'favs', icon: '⭐', Icon: Star, label: t('pd.fav.title'), tip: t('pd.fav.title'), sub: favCount ? `${favCount} ${t('pd.fav.saved')}` : t('pd.fav.menuSub'), onClick: openFavs, count: favCount },
     { key: 'challenges', icon: '🏆', Icon: Trophy, label: t('pd.menu.challenges'), tip: t('pd.menu.challenges'), sub: t('pd.menu.challengesSub'), onClick: openChallenge, current: ['/challenges', '/challenge', '/anatomy', '/botany', '/research', '/micro', '/pathology', '/pharmaceutics', '/pharmaceutics/1', '/pharmaceutics/2'].includes(path) },
     // «مساعد مشروع التخرج» (2026-12-03): test site only for now
-    ...(true ? [{ key: 'grad', icon: '🎓', Icon: GraduationCap, label: language === 'en' ? 'Graduation project' : 'مشروع التخرج', tip: language === 'en' ? 'Graduation project helper' : 'مساعد مشروع التخرج', sub: language === 'en' ? 'Your review, step by step' : 'مراجعتك خطوة بخطوة', to: '/grad-project', current: path === '/grad-project' }] : []),
+    ...(flagOn(tw, 'grad', true) ? [{ key: 'grad', icon: '🎓', Icon: GraduationCap, label: language === 'en' ? 'Graduation project' : 'مشروع التخرج', tip: language === 'en' ? 'Graduation project helper' : 'مساعد مشروع التخرج', sub: language === 'en' ? 'Your review, step by step' : 'مراجعتك خطوة بخطوة', to: '/grad-project', current: path === '/grad-project' }] : []),
     { key: 'games', icon: '🎮', Icon: Gamepad2, label: language === 'en' ? 'Games' : 'الألعاب', tip: language === 'en' ? 'Games' : 'الألعاب', sub: language === 'en' ? 'Daily drug puzzle and more' : 'دواء اليوم وألعاب صيدلة جديدة', to: '/games', current: GAME_PATHS.includes(path) },
     { key: 'fun', icon: '💊', Icon: Pill, label: <EditableText contentKey="header_nav_fun" defaultText={t('common.fun') || 'Fun'} />, tip: t('common.fun'), sub: t('pd.menu.funSub'), to: '/fun', current: path === '/fun' },
     // 2026-11-26: Mega Duck (same conditions as the giant-duck button; the sheet explains them) and the leaderboard
@@ -232,6 +238,16 @@ const Header = ({ onHomeClick }) => {
     }]),
   ];
 
+  const plain = (x) => (typeof x === 'string' ? x : '');
+  const items = items0.map((it) => {
+    const tv = tweakCard(tw['menu:' + it.key], { title: plain(it.tip), sub: plain(it.sub), icon: '' });
+    if (!tv.tweaked) return it;
+    return { ...it, hidden: tv.hidden, ...(tv.icon ? { twIcon: tv.icon } : {}), ...(tw['menu:' + it.key].title ? { label: tv.title, tip: tv.title } : {}), ...(tw['menu:' + it.key].sub ? { sub: tv.sub } : {}) };
+  }).filter((it) => twEditing || !it.hidden);
+  const editMenu = (it) => () => {
+    const o = items0.find((x) => x.key === it.key) || it;
+    return { kind: 'card', target: 'menu:' + it.key, label: plain(o.tip), orig: { title: plain(o.tip), sub: plain(o.sub), icon: o.icon } };
+  };
   // already in the top bar (desktop) / bottom bar (phones)
   // (on tablets, 769-1080px, neither bar is visible, so those stay; CSS hides them elsewhere)
   const MENU_HIDE = ['browse'];
@@ -242,15 +258,15 @@ const Header = ({ onHomeClick }) => {
     const common = { className: `sm-item mm-in${MENU_DUP.includes(it.key) ? ' mm-dup' : ''}`, style: { '--i': i + 1 }, 'aria-current': it.current ? 'page' : undefined };
     const inner = (
       <>
-        <span className="mm-ic" aria-hidden="true">{it.Icon ? <it.Icon size={20} strokeWidth={2.1} /> : it.icon}</span>
+        <span className="mm-ic" aria-hidden="true">{it.twIcon ? <TwIcon e={it.twIcon} size={20} /> : it.Icon ? <it.Icon size={20} strokeWidth={2.1} /> : it.icon}</span>
         <span className="sm-tx"><b>{it.label}</b><small>{it.sub}</small></span>
         {isFresh(it.added) && <span className="mm-badge">{t('pd.new')}</span>}
         {it.count ? <span className="mm-count">{it.count}</span> : null}
       </>
     );
     return it.to
-      ? <Link key={it.key} to={it.to} onClick={(e) => { if (it.onClick) it.onClick(e); setOpen(false); }} {...common}>{inner}</Link>
-      : <button key={it.key} type="button" onClick={it.onClick} {...common}>{inner}</button>;
+      ? <Link key={it.key} to={it.to} onClick={(e) => { if (it.onClick) it.onClick(e); setOpen(false); }} {...common} {...editProps(twEditing, editMenu(it))} data-tw-off={it.hidden ? '' : undefined}>{inner}</Link>
+      : <button key={it.key} type="button" onClick={it.onClick} {...common} {...editProps(twEditing, editMenu(it))} data-tw-off={it.hidden ? '' : undefined}>{inner}</button>;
   };
 
   return (
@@ -264,7 +280,7 @@ const Header = ({ onHomeClick }) => {
           <nav className="pd-top-links" aria-label={t('pd.menu.pages')}>
             {['home', 'challenges', 'fun', 'games', 'drugs'].map((k) => items.find((it) => it.key === k)).filter(Boolean).map((it) => {
               const cls = `pd-top-link${it.current ? ' on' : ''}`;
-              const inner = <>{it.Icon ? <it.Icon size={16} strokeWidth={2} aria-hidden="true" /> : null}{it.tip}{it.count ? <b>{it.count}</b> : null}</>;
+              const inner = <>{it.twIcon ? <TwIcon e={it.twIcon} size={16} /> : it.Icon ? <it.Icon size={16} strokeWidth={2} aria-hidden="true" /> : null}{it.tip}{it.count ? <b>{it.count}</b> : null}</>;
               return it.to
                 ? <Link key={it.key} to={it.to} onClick={it.onClick} className={cls} aria-current={it.current ? 'page' : undefined}>{inner}</Link>
                 : <button key={it.key} type="button" onClick={it.onClick} className={cls} aria-current={it.current ? 'page' : undefined}>{inner}</button>;
@@ -316,8 +332,9 @@ const Header = ({ onHomeClick }) => {
           <button type="button" className="sm-close" onClick={() => setOpen(false)} aria-label={t('pd.menu.close')}><CloseIcon /></button>
         </div>
         <nav className="sm-list" aria-label={t('pd.menu.pages')}>
-          {[...MENU_FIRST.map((k) => items.find((it) => it.key === k)).filter(Boolean), ...items.filter((it) => !MENU_FIRST.includes(it.key))]
-            .filter((it) => !MENU_HIDE.includes(it.key)).map(menuItem)}
+          {orderList(tw, 'menu', [...MENU_FIRST.map((k) => items.find((it) => it.key === k)).filter(Boolean), ...items.filter((it) => !MENU_FIRST.includes(it.key))]
+            .filter((it) => !MENU_HIDE.includes(it.key)), (it) => it.key).map(menuItem)}
+          {twEditing && <button type="button" className="pd-tw-order" onClick={() => twEdit({ kind: 'order', target: 'ord:menu', label: 'القائمة', items: items.filter((it) => !MENU_HIDE.includes(it.key)).map((it) => ({ key: it.key, title: plain(it.tip) })) })}>رتّب القائمة</button>}
         </nav>
         <div className="mm-tools mm-in" style={{ '--i': items.length + 1 }}>
           <button type="button" className="mm-tool" onClick={toggleChick} aria-pressed={chickVisible}><span aria-hidden="true">🐣</span><small>{chickVisible ? t('pd.menu.chickOn') : t('pd.menu.chickOff')}</small></button>
@@ -341,10 +358,15 @@ const Header = ({ onHomeClick }) => {
               { k: 'gap' },
               { k: 'fun', dx: 0.55, label: language === 'en' ? 'Pharmacist' : 'صيدلي', icon: <Pill size={20} strokeWidth={2} />, on: path === '/fun' && !open, act: () => navigate('/fun') },
               { k: 'games', dx: 1.25, label: language === 'en' ? 'Games' : 'الألعاب', icon: <Gamepad2 size={20} strokeWidth={2} />, on: GAME_PATHS.includes(path) && !open, act: () => navigate('/games') },
-            ].map((b) => (b.k === 'gap'
+            ].map((b) => {
+              const tv = b.k === 'gap' ? null : tw['nav:' + b.k];
+              if (!tv) return b;
+              return { ...b, hidden: tv.hidden, label: tv.title || b.label, ...(tv.icon ? { icon: <TwIcon e={tv.icon} size={20} /> } : {}) };
+            }).filter((b) => twEditing || !b.hidden).map((b) => (b.k === 'gap'
               ? <span key="gap" className="pd-bt gap" aria-hidden="true" />
               : (
-                <button key={b.k} type="button" className={`pd-bt${b.on ? ' on' : ''}${b.k === 'more' && meAv ? ' me' : ''}`} style={{ '--k': b.dx }} onClick={b.act} aria-current={b.on ? 'page' : undefined} tabIndex={barMin ? -1 : undefined}>
+                <button key={b.k} type="button" className={`pd-bt${b.on ? ' on' : ''}${b.k === 'more' && meAv ? ' me' : ''}`} style={{ '--k': b.dx }} onClick={b.act} data-tw-off={b.hidden ? '' : undefined}
+                  {...editProps(twEditing && b.k !== 'more', { kind: 'card', target: 'nav:' + b.k, label: 'الشريط السفلي: ' + b.label, fields: ['icon', 'title', 'hidden'], orig: { title: b.label, icon: NAV_ICON[b.k] } })} aria-current={b.on ? 'page' : undefined} tabIndex={barMin ? -1 : undefined}>
                   <span className="ico"><span className="cap" /><span className="seam" />{b.icon}</span>
                   <span className="lb">{b.label}</span>
                   {b.count ? <span className="ct">{b.count}</span> : null}

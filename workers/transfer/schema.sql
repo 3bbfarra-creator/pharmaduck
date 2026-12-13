@@ -213,7 +213,14 @@ CREATE TABLE IF NOT EXISTS hx_member (
 );
 CREATE INDEX IF NOT EXISTS hx_member_account ON hx_member (account);
 
+-- «أعضاء الموقع» (2026-12-13, src/members.js): the name a device without an account typed on the site (pdx_name)
+CREATE TABLE IF NOT EXISTS guest_names (dev TEXT PRIMARY KEY, name TEXT NOT NULL, seen INTEGER NOT NULL);
+
 -- «تعديلات المطورين» (2026-12-13, src/tweaks.js): a card's icon/name/line/hidden set by a developer, and every change
 CREATE TABLE IF NOT EXISTS site_tweaks (target TEXT PRIMARY KEY, icon TEXT NOT NULL DEFAULT '', title TEXT NOT NULL DEFAULT '',
   sub TEXT NOT NULL DEFAULT '', hidden INTEGER NOT NULL DEFAULT 0, by TEXT NOT NULL DEFAULT '', at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS tweak_log (id INTEGER PRIMARY KEY AUTOINCREMENT, target TEXT NOT NULL, what TEXT NOT NULL, by TEXT NOT NULL, at INTEGER NOT NULL);
+-- «وضع التعديل» v2 (2026-12-13, src/tweaks.js): every change as a draft (seen by developers) or live (published by the owner)
+CREATE TABLE IF NOT EXISTS tw_items (target TEXT NOT NULL, stage TEXT NOT NULL, icon TEXT NOT NULL DEFAULT '', title TEXT NOT NULL DEFAULT '',
+  sub TEXT NOT NULL DEFAULT '', hidden INTEGER NOT NULL DEFAULT 0, data TEXT NOT NULL DEFAULT '', gone INTEGER NOT NULL DEFAULT 0,
+  by TEXT NOT NULL DEFAULT '', at INTEGER NOT NULL, PRIMARY KEY (target, stage));
