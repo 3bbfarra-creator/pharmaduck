@@ -2093,6 +2093,9 @@ html.pd-light .pdg, html.pd-light .pdq, .pdg, .pdq { background-image: none !imp
   background: none !important; -webkit-background-clip: border-box !important; background-clip: border-box !important;
   color: var(--pd-text) !important; }
 .pd-w.hl, .pd .hero h1 .w.gold { color: var(--pd-accent) !important; }
+/* .gold-gradient-text also sets the text fill to transparent, so with its gradient gone the text vanished
+   (2026-12-13: the «إجمالي النقرات» number on the Mega Duck page was invisible) */
+.gold-gradient-text { -webkit-text-fill-color: currentColor !important; }
 /* the welcome screen's «ابدأ» pill is dark in both themes, so its word stays light (2026-12-12: it went dark-on-dark and looked empty) */
 .pd-morph-tx .pd-w { color: #fff !important; }
 
@@ -2191,7 +2194,7 @@ html:not(.pd-no-shine) .pd .pdc-copy,
 html:not(.pd-no-shine) .pdg-btn.pri,
 html:not(.pd-no-shine) .pdq-btn.pri,
 html:not(.pd-no-shine) .pd-bt .cap,
-html:not(.pd-no-shine) .pd .pd-bcap,
+html:not(.pd-no-shine) .pd .pd-bnav:is(:not(.unfold), .min) .pd-bcap,
 html:not(.pd-no-shine) .pd .pd-bfab,
 html:not(.pd-no-shine) .pd .j-tab[aria-selected="true"],
 html:not(.pd-no-shine) .dg-guides button.on,
@@ -2199,6 +2202,13 @@ html:not(.pd-no-shine) .pd .dg-guides button.on,
 html:not(.pd-no-shine) .bg-primary {
   background: var(--pd-shine) !important; color: var(--pd-shine-ink) !important;
   box-shadow: inset 0 1px 0 var(--pd-shine-edge), 0 6px 16px -10px rgba(0,0,0,.6) !important; }
+/* while the bottom bar opens again the capsule must lose its colour after its wobble (pdCapBg), and an animation can't
+   beat !important, so there it gets the shine without it; its two halves take the capsule's own colours
+   (2026-12-13: the shiny capsule stayed on the bar, apart from the home button, until it faded) */
+html:not(.pd-no-shine) .pd .pd-bnav.unfold:not(.min) .pd-bcap { background: var(--pd-shine); color: var(--pd-shine-ink); box-shadow: none; }
+html:not(.pd-no-shine) .pd-bcap .lf, html:not(.pd-no-shine) .pd-bcap .rt { background: var(--pd-shine); background-size: 200% 100%; }
+html:not(.pd-no-shine) .pd-bcap .lf { background-position: 0 0; }
+html:not(.pd-no-shine) .pd-bcap .rt { background-position: 100% 0; }
 html:not(.pd-no-shine) .pd-w.hl, html:not(.pd-no-shine) .pd .hero h1 .w.gold {
   background: var(--pd-shine) !important; -webkit-background-clip: text !important; background-clip: text !important;
   color: transparent !important; -webkit-text-fill-color: transparent !important; }
