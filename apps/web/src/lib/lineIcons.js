@@ -11,3 +11,9 @@ export function lineIcon(e) {
   const n = iconName(e);
   return n && SVG[n] ? `<svg class="pdi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${SVG[n]}</svg>` : '';
 }
+// «تعديلات المطورين» (2026-12-13): the icons a developer can pick for a card, one emoji per drawing (the first one listed)
+export const ICON_CHOICES = (() => {
+  const seen = new Set(), out = [];
+  for (const [e, n] of Object.entries(EMOJI)) { if (SVG[n] && !seen.has(n)) { seen.add(n); out.push(e); } }
+  return out;
+})();
