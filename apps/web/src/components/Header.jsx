@@ -4,7 +4,7 @@ import { useLanguage } from '@/hooks/useLanguage';
 import { useChickState } from '@/hooks/useChickState';
 import { inventoryService } from '@/services/inventoryService';
 import EditableText from './EditableText';
-import { Home, Library, Trophy, Star, Pill, LayoutDashboard, Pencil, Gamepad2, BookOpen, Calculator, Bird, Medal, Smartphone, Bell, UserRound, GraduationCap, ShieldCheck } from 'lucide-react';
+import { Home, Library, Trophy, Star, Pill, LayoutDashboard, Pencil, Gamepad2, BookOpen, Calculator, Bird, Medal, Smartphone, Bell, UserRound, GraduationCap, ShieldCheck, Users } from 'lucide-react';
 import { useFavCount } from './FileCard';
 import { drTitle, saveGender } from '@/lib/gender';
 import { BookLogo, ArrowBack } from './PdUi';
@@ -208,6 +208,8 @@ const Header = ({ onHomeClick }) => {
     // 2026-11-26: Mega Duck (same conditions as the giant-duck button; the sheet explains them) and the leaderboard
     { key: 'mega', icon: '🦆', Icon: Bird, label: 'Mega Duck', tip: 'Mega Duck', sub: language === 'en' ? 'The big duck game' : 'لعبة البطة العملاقة', onClick: () => { setOpen(false); if (megaDuckOpen()) navigate('/mega-duck'); else setGateOpen(true); }, current: path.startsWith('/mega-duck') },
     { key: 'lb', icon: '🥇', Icon: Medal, label: language === 'en' ? 'Leaderboard' : 'المتصدرين', tip: language === 'en' ? 'Leaderboard' : 'المتصدرين', sub: language === 'en' ? 'Mega Duck and the pharmacist game' : 'Mega Duck وأن تكون صيدلياً', to: '/leaderboard', current: path === '/leaderboard' },
+    // «أعضاء الموقع» (2026-12-13): المطورين، الصيادلة الجامدين، باقي الأعضاء
+    { key: 'members', icon: '👥', Icon: Users, label: language === 'en' ? 'Members' : 'أعضاء الموقع', tip: language === 'en' ? 'Members' : 'أعضاء الموقع', sub: language === 'en' ? 'Developers, accounts and everyone else' : 'المطورين والصيادلة الجامدين وباقي الأعضاء', to: '/members', current: path === '/members', added: '2026-12-13' },
     { key: 'dash', icon: '🎛️', Icon: LayoutDashboard, label: <EditableText contentKey="header_nav_dashboard" defaultText={t('common.dashboard') || 'Dashboard'} />, tip: t('common.dashboard'), sub: t('pd.menu.dashSub'), to: '/dashboard', current: path === '/dashboard' },
     // «حسابي» (2026-11-29): the site's own accounts, progress saved on every device
     ...(!acctShown ? [] : [{

@@ -2202,3 +2202,39 @@ html:not(.pd-no-shine) .bg-primary {
 html:not(.pd-no-shine) .pd-w.hl, html:not(.pd-no-shine) .pd .hero h1 .w.gold {
   background: var(--pd-shine) !important; -webkit-background-clip: text !important; background-clip: text !important;
   color: transparent !important; -webkit-text-fill-color: transparent !important; }
+
+/* «أعضاء الموقع» /members (2026-12-13, pages/MembersPage.jsx): follows the theme through the --pd-* variables */
+.pd-mem{min-height:100dvh;color:var(--pd-text);padding:86px 0 32px}
+.pd-mem-in{max-width:520px;margin:0 auto;padding:0 16px;display:flex;flex-direction:column;gap:14px}
+.pd-mem-top h1{font-size:24px;font-weight:900;margin:0}
+.pd-mem-top p{margin:4px 0 0;color:var(--pd-muted);font-size:13.5px}
+.pd-mem-search{display:flex;align-items:center;gap:8px;padding:0 14px;min-height:44px;border-radius:14px;background:var(--pd-glass);border:1px solid var(--pd-line);color:var(--pd-muted)}
+.pd-mem-search input{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--pd-text);font:inherit;font-size:14.5px}
+.pd-mem-load{text-align:center;color:var(--pd-muted);padding:28px 0;display:flex;flex-direction:column;align-items:center;gap:10px}
+.pd-mem-g{padding:14px;border-radius:18px;background:var(--pd-glass);border:1px solid var(--pd-line);display:flex;flex-direction:column;gap:10px}
+.pd-mem-g header{display:flex;align-items:center;gap:9px}
+.pd-mem-g h2{flex:1;margin:0;font-size:16.5px;font-weight:900}
+.pd-mem-ic{width:34px;height:34px;flex:none;border-radius:11px;display:flex;align-items:center;justify-content:center;background:var(--pd-glass-2);color:var(--pd-accent)}
+.pd-mem-n{min-width:30px;padding:2px 10px;border-radius:999px;background:var(--pd-glass-2);border:1px solid var(--pd-line);font-size:13px;font-weight:800;text-align:center}
+.pd-mem-g[data-g="dev"]{border-color:color-mix(in srgb,var(--pd-accent) 45%,transparent);background:linear-gradient(160deg,color-mix(in srgb,var(--pd-accent) 12%,transparent),var(--pd-glass) 60%)}
+.pd-mem-devs{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.pd-mem-dev{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 8px 12px;border-radius:14px;background:var(--pd-glass-2);border:1px solid var(--pd-line);text-align:center;min-width:0}
+.pd-mem-dev .pd-mem-nm{font-weight:900;font-size:14.5px;max-width:100%}
+.pd-mem-dev small{font-size:11.5px;font-weight:800;color:var(--pd-accent);padding:1px 9px;border-radius:999px;border:1px solid color-mix(in srgb,var(--pd-accent) 40%,transparent)}
+.pd-mem-face{width:34px;height:34px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;overflow:hidden;background:var(--pd-glass-2);border:1px solid var(--pd-line-2);font-size:16px}
+.pd-mem-face.big{width:58px;height:58px;font-size:26px;border:2px solid var(--pd-accent)}
+.pd-mem-face img{width:100%;height:100%;object-fit:cover}
+.pd-mem-face b{font-weight:900;color:var(--pd-accent)}
+.pd-mem-nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.pd-mem-cta{margin:0;padding:9px 12px;border-radius:12px;background:var(--pd-glass-2);border:1px dashed var(--pd-line-2);font-size:13.5px;color:var(--pd-muted);display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.pd-mem-cta a{display:inline-flex;align-items:center;gap:5px;font-weight:900;color:var(--pd-accent);text-decoration:underline;text-underline-offset:3px}
+.pd-mem-cta.in{border-style:solid;color:var(--pd-accent);font-weight:800}
+.pd-mem-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.pd-mem-list li{display:flex;align-items:center;gap:8px;padding:6px 10px 6px 8px;border-radius:12px;background:var(--pd-glass-2);border:1px solid var(--pd-line);font-size:13.5px;font-weight:700;min-width:0}
+.pd-mem-list .pd-mem-nm{flex:1}
+.pd-mem-ok{flex:none;color:var(--pd-accent)}
+.pd-mem-pills{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.pd-mem-pills li{padding:5px 12px;border-radius:999px;background:var(--pd-glass-2);border:1px solid var(--pd-line);font-size:13px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pd-mem-more{align-self:center;min-height:40px;padding:0 18px;border-radius:12px;border:1px solid var(--pd-line-2);background:transparent;color:var(--pd-text);font:inherit;font-size:13.5px;font-weight:800;cursor:pointer}
+.pd-mem-empty{margin:0;color:var(--pd-faint);font-size:13px;text-align:center;padding:6px 0}
+.pd-mem-foot{text-align:center;font-size:11.5px;color:var(--pd-faint);margin:0}

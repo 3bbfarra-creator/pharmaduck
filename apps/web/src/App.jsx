@@ -11,6 +11,7 @@ import { initGlassTabs } from './lib/glassTabs.js';
 import { LazyMotion, MotionConfig } from 'framer-motion';
 import { isLowPower, subscribeLowPower } from './lib/power.js';
 import { startLeaderboardSync } from './lib/leaderboard.js';
+import { startMembersSync } from './lib/members.js';
 import { accountsAvailable, gameNet } from '@/lib/account';   // «فريق التشخيص» in «مستشفى البطة» (already in the bundle through Header)
 import { PdAmbient, Words, DuckSteps } from './components/PdUi.jsx';
 import Footer from './components/Footer.jsx';
@@ -30,6 +31,7 @@ const FunPage = React.lazy(() => import('./pages/FunPage.jsx'));
 // «دليل الأدوية» (2026-11-25): the page and its data (src/data/drugs.json) load only when /drugs opens
 const DrugsPage = React.lazy(() => import('./pages/DrugsPage.jsx'));
 const LeaderboardPage = React.lazy(() => import('./pages/LeaderboardPage.jsx'));
+const MembersPage = React.lazy(() => import('./pages/MembersPage.jsx'));   // «أعضاء الموقع» (2026-12-13)
 // «مساعد مشروع التخرج» (2026-12-03): step-by-step helper for review projects; published 2026-12-06 (SHOW_GUIDE)
 const ReviewGuidePage = React.lazy(() => import('./pages/ReviewGuidePage.jsx'));
 const SHOW_GUIDE = true;   // published on pharmaduck.com 2026-12-06 (owner's request)
@@ -1668,7 +1670,7 @@ const PowerMotion = ({ children }) => {
 function App() {
   useFluentEmoji();
   // leaderboard: this device sends its game progress (src/lib/leaderboard.js)
-  useEffect(() => { startLeaderboardSync(); }, []);
+  useEffect(() => { startLeaderboardSync(); startMembersSync(); }, []);
   /* Toasts leave on time (2026-12-08, owner: «تمام، الإشعارات شغّالة» stayed too long). Sonner pauses a toast while a
      finger/mouse is on it (a phone tap leaves it "hovered" until the next tap elsewhere) and while the app is in the
      background. This checks the clock each second and dismisses any toast that has been up 1.5 s past its time. */
@@ -1746,6 +1748,7 @@ function App() {
               <Route path="/games" element={<GamesPage />} />
               <Route path="/drugs" element={<DrugsToHome />} />
               <Route path="/leaderboard" element={<Suspense fallback={<PageLoading />}><LeaderboardPage /></Suspense>} />
+              <Route path="/members" element={<Suspense fallback={<PageLoading />}><MembersPage /></Suspense>} />
               <Route path="/grad-project" element={SHOW_GUIDE ? <Suspense fallback={<PageLoading />}><ReviewGuidePage /></Suspense> : <Navigate to="/" replace />} />
               <Route path="/account" element={<Suspense fallback={<PageLoading />}><AccountPage /></Suspense>} />
               <Route path="/admin" element={<Suspense fallback={<PageLoading />}><AdminPage /></Suspense>} />
