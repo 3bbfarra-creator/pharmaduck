@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { Link, Navigate } from 'react-router-dom';
-import { PencilRuler, Pencil, Eye, EyeOff, Upload, Trash2, Hammer, Megaphone, ToggleLeft, History, FileQuestion, BookMarked, ChevronLeft, FilePlus2, KeyRound } from 'lucide-react';
+import { PencilRuler, Pencil, Eye, EyeOff, Upload, Trash2, Hammer, Megaphone, ToggleLeft, History, FileQuestion, BookMarked, ChevronLeft, FilePlus2, KeyRound, Gamepad2 } from 'lucide-react';
 import { useTw, setEditing, setPreview, twEdit, discardTweaks, publishTweaks, TwIcon } from '@/lib/tweaks';
 import { listChallenges } from '@/lib/devchal';
 
@@ -78,13 +78,14 @@ export default function DevPage() {
         <Tool icon={FilePlus2} title="أضف شي جديد" sub="صفحة مش موجودة: من قالب أو فاضية، بالتحديات أو بالألعاب" to="/dev/new" />
         {built && [...(built.draft || []).map((m) => ({ ...m, d: 1 })), ...(built.live || [])].map((m) => (
           <Link key={m.slug + (m.d ? 'd' : 'l')} className="pd-dv-tool" to={`/c/${m.slug}${m.d ? '?draft=1' : ''}`}>
-            <span className="ic"><TwIcon e={m.icon} size={20} /></span><span className="tx"><b>{m.title}</b><small>{/^pg/.test(m.grp || '') ? 'صفحة' : 'تحدي'} · {m.d ? 'مسودة' : 'منشور'} · {m.en}</small></span><ChevronLeft size={18} className="ch" />
+            <span className="ic"><TwIcon e={m.icon} size={20} /></span><span className="tx"><b>{m.title}</b><small>{/^g-/.test(m.slug || '') ? 'لعبة' : /^pg/.test(m.grp || '') ? 'صفحة' : 'تحدي'} · {m.d ? 'مسودة' : 'منشور'} · {m.en}</small></span><ChevronLeft size={18} className="ch" />
           </Link>
         ))}
       </section>
 
       <section className="pd-dv-card">
         <h2><KeyRound size={18} /> الألعاب</h2>
+        <Tool icon={Gamepad2} title="صانع الألعاب" sub="لعبة جديدة لقسم الألعاب من 6 محرّكات جاهزة: كاونتر الصيدلية، ضد الوقت، المحقق، مختبر التحضير، رحلة الدواء، مواجهة" to="/dev/games" />
         <Tool icon={KeyRound} title="الأكواد والنصوص" sub="اصنع كود لـ«أن تكون صيدلياً» أو Mega Duck وحدد شو بيعطي، وزيد نصوص جديدة" to="/dev/codes" />
       </section>
 
