@@ -62,7 +62,17 @@ export async function members(path, body, env, now) {
       seen.add(k); guests.push(r.name);
       if (guests.length >= GUEST_MAX) break;
     }
-    return [200, { devs, accts, guests, n: { devs: devs.length, accts: accts.length, guests: guests.length } }];
+    // (owner, 2026-12-13) visitors whose device never gave a name: every device counted in «الزيارات الكلي» (visit_seen)
+    // minus the devices that did (typed a name, or a leaderboard row with a name or an account)
+    let anon = 0;
+    try {
+      const r = await env.DB.prepare(`SELECT
+          (SELECT COUNT(*) FROM visit_seen) -
+          (SELECT COUNT(*) FROM visit_seen v WHERE v.dev IN (SELECT dev FROM guest_names)
+             ${lbCols.length ? "OR v.dev IN (SELECT id FROM lb_players WHERE name != '') OR v.dev IN (SELECT id FROM lb_names)" : ''}) AS n`).first();
+      anon = Math.max(0, (r && r.n) || 0);
+    } catch (e) { /* visits not counted yet */ }
+    return [200, { devs, accts, guests, anon, n: { devs: devs.length, accts: accts.length, guests: guests.length } }];
   }
   return null;
 }

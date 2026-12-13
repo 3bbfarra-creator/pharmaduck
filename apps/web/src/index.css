@@ -2361,3 +2361,5 @@ html.pd-light .pd-tw-msg{color:#b91c1c}
 /* (owner, 2026-12-13) a long developer name wraps inside its card instead of running out of it */
 .pd-mem-w{white-space:nowrap}
 .pd-mem-dev .pd-mem-nm{white-space:normal;overflow-wrap:anywhere;line-height:1.35;font-size:clamp(12.5px,3.6vw,14.5px)}
+.pd-mem-anon{margin:2px 0 0;padding:8px 12px;border-radius:12px;border:1px dashed var(--pd-line-2);font-size:13px;color:var(--pd-muted);text-align:center}
+.pd-mem-anon b{color:var(--pd-text)}
