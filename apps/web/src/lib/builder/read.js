@@ -158,7 +158,7 @@ export async function readDocx(buf, say) {
 }
 
 /* ---------- PDF ---------- */
-export async function readPdf(buf, say) {
+export async function readPdf(buf, say, onPage) {
   const pdfjs = await import('pdfjs-dist');
   // eslint-disable-next-line import/no-unresolved -- a Vite «?url» import: the worker file's address
   const worker = (await import('pdfjs-dist/build/pdf.worker.min.mjs?url')).default;
@@ -173,6 +173,7 @@ export async function readPdf(buf, say) {
   const scans = {};   // page number → OCR lines (a scanned page, or one with a big picture on it)
   const note = { ocr: 0, ocrBad: 0, ocrOff: '' };
   for (let n = 1; n <= doc.numPages; n++) {
+    if (onPage) onPage(n, doc.numPages);
     const page = await doc.getPage(n);
     const tc = await page.getTextContent().catch(() => ({ items: [] }));
     const chars = tc.items.reduce((a, it) => a + String(it.str || '').trim().length, 0);
@@ -188,7 +189,8 @@ export async function readPdf(buf, say) {
       });
     } catch (e) { /* no operator list */ }
     if ((chars < 40 || bigPic) && !note.ocrOff) {
-      if (say) say(`عم بقرا صفحة ${n} من ${doc.numPages} بالـ OCR…`);
+      if (say) say(`عم بقرا صفحة ${n} من ${doc.numPages} كصورة (OCR)…`);
+      if (onPage) onPage(n, doc.numPages, true);
       try {
         // at most ~2400 px on the long side: big scanned pages at ×2 are too much for the browser and the OCR
         const v1 = page.getViewport({ scale: 1 });
@@ -278,11 +280,11 @@ const chunkErr = (e) => {
   throw e;
 };
 // any file the builder accepts → pages; also the plain text (for past exams)
-export async function readFile(file, say) {
+export async function readFile(file, say, onPage) {
   const buf = await file.arrayBuffer();
   const name = (file.name || '').toLowerCase();
   const head = String.fromCharCode(...new Uint8Array(buf.slice(0, 5)));
-  if (head === '%PDF-' || name.endsWith('.pdf')) return readPdf(buf, say).catch(chunkErr);
+  if (head === '%PDF-' || name.endsWith('.pdf')) return readPdf(buf, say, onPage).catch(chunkErr);
   if (name.endsWith('.pptx')) return readPptx(buf, say);
   if (name.endsWith('.docx')) return readDocx(buf, say);
   if (/^image\//.test(file.type || '') || /\.(png|jpe?g|webp|gif|bmp)$/.test(name)) {   // a photo or screenshot: OCR

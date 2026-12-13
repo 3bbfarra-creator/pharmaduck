@@ -25,18 +25,23 @@ export function readWhy(e) {
 const ocrNote = (n) => (!n ? '' : `${n.ocr ? `، ${n.ocr} صفحة بالـ OCR` : ''}${n.ocrBad ? `، ${n.ocrBad} صفحة ما قدرت أقراها كصورة${n.ocrOff ? ' (قارئ الصور ما تحمّل)' : ''}` : ''}`);
 const latin = (s) => /[A-Za-z]/.test(s) && !/[؀-ۿ]/.test(s);
 
-export async function buildFull({ title, en, grp, slides, exams, paste }, say, prog = () => {}) {
+// `step` (optional) follows the work for the screen: step({ kind: 'file', list, i, st, page, pages, ocr }) while files
+// are read (list = 'slides' | 'exams', st = 'read' | 'ok' | 'bad'), then step({ kind: 'stage', n, of, name }).
+export async function buildFull({ title, en, grp, slides, exams, paste }, say, prog = () => {}, step = () => {}) {
   // 1. the slides
   let pages = [];
   let firstErr = null;
-  for (const f of slides) {
+  for (const [i, f] of slides.entries()) {
     let p;
-    try { p = await readFile(f, prog); } catch (e) {   // one file that can't be read doesn't stop the others
+    step({ kind: 'file', list: 'slides', i, st: 'read' });
+    try { p = await readFile(f, prog, (page, pages, ocr) => step({ kind: 'file', list: 'slides', i, st: 'read', page, pages, ocr: !!ocr })); } catch (e) {   // one file that can't be read doesn't stop the others
       if (e && (e.code === 'chunk')) throw e;
       firstErr = firstErr || e;
+      step({ kind: 'file', list: 'slides', i, st: 'bad', why: readWhy(e) });
       say(`✗ ${f.name}: ${readWhy(e)} (كمّلت بدونه)`);
       continue;
     }
+    step({ kind: 'file', list: 'slides', i, st: 'ok', pages: p.length });
     say(`✓ ${f.name}: ${p.length} شريحة/صفحة${ocrNote(p.note)}`);
     pages = pages.concat(p.map((x) => ({ ...x, n: pages.length + x.n })));
   }
@@ -45,6 +50,7 @@ export async function buildFull({ title, en, grp, slides, exams, paste }, say, p
   if (!b.sections.length) throw Object.assign(new Error('empty'), { code: 'empty' });
   say(`✓ ${b.chapters.length} شابتر و${b.sections.length} قسم`);
   // 2. the Arabic: titles from the dictionary (or written in Arabic letters), «الفكرة» from a template
+  step({ kind: 'stage', n: 1, of: 7, name: 'العناوين العربية' });
   say('عم بكتب العناوين العربية…');
   const g = await loadGlossary();
   const chapters = b.chapters.map((c) => { if (!latin(c.t)) return c; const a = arTitle(c.t, g); return a.h ? { ...c, t: a.h, en: c.t } : c; });
@@ -58,15 +64,25 @@ export async function buildFull({ title, en, grp, slides, exams, paste }, say, p
   say(`✓ عناوين عربية: ${cnt(['dict', 'learned'])} من القاموس، ${cnt(['words'])} مترجمة كلمة كلمة، ${cnt(['translit'])} بالحروف العربية`);
   let ch = { slug: slugOf(en), title, en, grp, icon: autoIcon(title, en), sub: '', chapters, sections, questions: [], past: [], _built: Date.now() };
   // 3. questions
+  step({ kind: 'stage', n: 2, of: 7, name: 'الأسئلة وأسئلة الأدوية' });
   ch.questions = genQuestions(ch);
   say(`✓ ${ch.questions.length} سؤال من قوالب الموقع`);
   const dq = await drugQuestions(ch, say).catch(() => []);
   ch.questions = ch.questions.concat(dq);
   say(dq.length ? `✓ ${dq.length} سؤال أدوية وحالات من RxClass وopenFDA` : 'ما لقيت أدوية بمراجع NIH وFDA (أو النت مقطوع)، كمّلت بدونها');
   // 4. old exams
+  step({ kind: 'stage', n: 3, of: 7, name: 'الامتحانات السابقة' });
   let t = paste || '';
-  for (const f of exams) {
-    try { const p = await readFile(f, prog); t += '\n' + pagesText(p); say(`✓ ${f.name}${ocrNote(p.note)}`); } catch (e) { say(`✗ ${f.name}: ${readWhy(e)} (كمّلت بدونه)`); }
+  for (const [i, f] of exams.entries()) {
+    step({ kind: 'file', list: 'exams', i, st: 'read' });
+    try {
+      const p = await readFile(f, prog, (page, pages, ocr) => step({ kind: 'file', list: 'exams', i, st: 'read', page, pages, ocr: !!ocr }));
+      t += '\n' + pagesText(p); say(`✓ ${f.name}${ocrNote(p.note)}`);
+      step({ kind: 'file', list: 'exams', i, st: 'ok', pages: p.length });
+    } catch (e) {
+      say(`✗ ${f.name}: ${readWhy(e)} (كمّلت بدونه)`);
+      step({ kind: 'file', list: 'exams', i, st: 'bad', why: readWhy(e) });
+    }
   }
   if (norm(t)) {
     ch.past = parsePast(t, ch.sections);
@@ -79,17 +95,21 @@ export async function buildFull({ title, en, grp, slides, exams, paste }, say, p
     }
   }
   // 5. the evidence for every marked answer
+  step({ kind: 'stage', n: 4, of: 7, name: 'فحص الأجوبة' });
   const ev = await checkAnswers(ch, say).catch(() => ({}));
   const put = (q) => (ev[q.id] ? { ...q, ev: ev[q.id] } : q);
   ch.past = ch.past.map(put); ch.questions = ch.questions.map(put);
   // 6. scenes
+  step({ kind: 'stage', n: 5, of: 7, name: 'المشاهد' });
   say('عم بختار المشاهد…');
   const picks = pickScenes(ch, await loadSceneIndex(), (x) => arTitle(x, g));
   say(`✓ ${picks.filter((p) => p.kind === 'site').length} مشهد من مشاهد الموقع و${picks.filter((p) => p.kind === 'tpl').length} من القوالب (الخطوات، الدورة، المقارنة، العضو المتأثر)`);
   // 7. the molecules of the 3D tab (PubChem), for the drugs RxClass knew
+  step({ kind: 'stage', n: 6, of: 7, name: 'الجزيئات 3D' });
   ch.mols = await molsFor(ch, say).catch(() => []);
   say(ch.mols.length ? `✓ ${ch.mols.length} جزيء 3D من PubChem` : 'ما في جزيئات 3D (ما في أدوية من RxClass، أو PubChem ما رد)');
   // 8. the games: every recipe that has enough material
+  step({ kind: 'stage', n: 7, of: 7, name: 'الألعاب' });
   const on = allGames(ch).filter((x) => x.items.length >= x.min);
   say(`✓ ${on.length} لعبة: ${on.map((x) => x.name).join('، ') || 'ولا وحدة'}`);
   // 9. the rules the site fixes by itself
