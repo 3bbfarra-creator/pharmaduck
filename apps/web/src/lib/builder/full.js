@@ -18,6 +18,7 @@ export function readWhy(e) {
   const c = e && (e.code || e.message);
   return {
     pdfpass: 'الملف مقفول بكلمة سر', pdfbad: 'الـ PDF خربان أو مش PDF حقيقي', type: 'نوع الملف مش مدعوم',
+    pdfread: 'قارئ الـ PDF ما اشتغل بهالمتصفح. حدّث الصفحة وجرّب، أو جرّب من Chrome',
     ocrload: 'قارئ الصور ما تحمّل (النت؟)', empty: 'ما فيه كلام', chunk: 'الموقع تحدّث، حدّث الصفحة',
     'not-docx': 'ملف Word خربان',
   }[c] || `خطأ: ${String((e && e.message) || e).slice(0, 120)}`;

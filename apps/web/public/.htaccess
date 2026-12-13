@@ -2,6 +2,12 @@
 
 Options -Indexes
 
+# .mjs files are JavaScript modules (pdf.js, 2026-12-13): without this the server may call them text, and the browser
+# (with nosniff below) refuses to run them as a worker
+<IfModule mod_mime.c>
+	AddType text/javascript .mjs
+</IfModule>
+
 <IfModule mod_dir.c>
 	# /games and /challenge are both React pages and real folders.
 	# Without this the server answers /games with a redirect to /games/ and then 403.
@@ -35,7 +41,7 @@ Options -Indexes
 	Header always set Referrer-Policy "strict-origin-when-cross-origin"
 
 	# Build files, game scripts and images: cache for a week (link-preview pictures carry ?v=, so a new one is fetched)
-	<FilesMatch "\.(js|css|woff2?|png|jpe?g|webp|svg|ico)$">
+	<FilesMatch "\.(m?js|css|woff2?|png|jpe?g|webp|svg|ico)$">
 		Header set Cache-Control "public, max-age=604800"
 	</FilesMatch>
 

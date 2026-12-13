@@ -9,6 +9,7 @@
    directly are read with OCR (below) and go through the same rules.
    Text (.txt/.md): "# " lines are titles, "-"/"*"/"1." lines are bullets (two spaces = one level). */
 import { unzipSync, strFromU8 } from 'fflate';
+import { loadPdfjs, openPdf } from '@/lib/pdfjs.js';
 
 /* ---------- OCR (owner, 2026-12-13: «لو pdf فيه صور بدها مسح أو الملف كامل بده مسح») ----------
    Tesseract.js reads pictures in the browser (English and Arabic), loaded only when a file needs it: a scanned PDF
@@ -159,16 +160,8 @@ export async function readDocx(buf, say) {
 
 /* ---------- PDF ---------- */
 export async function readPdf(buf, say, onPage) {
-  const pdfjs = await import('pdfjs-dist');
-  // eslint-disable-next-line import/no-unresolved -- a Vite «?url» import: the worker file's address
-  const worker = (await import('pdfjs-dist/build/pdf.worker.min.mjs?url')).default;
-  pdfjs.GlobalWorkerOptions.workerSrc = worker;
-  let doc;
-  try {
-    doc = await pdfjs.getDocument({ data: new Uint8Array(buf), isEvalSupported: false }).promise;
-  } catch (e) {   // a PDF pdf.js can't open: locked with a password, or damaged
-    throw Object.assign(new Error('pdf'), { code: e && e.name === 'PasswordException' ? 'pdfpass' : 'pdfbad', cause: e });
-  }
+  const doc = await openPdf(buf);   // lib/pdfjs.js: the error carries pdfpass / pdfbad / pdfread
+  const pdfjs = await loadPdfjs();
   const pages = [];
   const scans = {};   // page number → OCR lines (a scanned page, or one with a big picture on it)
   const note = { ocr: 0, ocrBad: 0, ocrOff: '' };
@@ -254,6 +247,7 @@ export async function readPdf(buf, say, onPage) {
     if (sc) sc.lines.filter(seenIn(sc.lines, [title, ...lines.map((l) => l.t)])).forEach((l) => { const x = line(l, 0); if (x) lines.push(x); });   // words inside its pictures
     return { n: i + 1, title: clean(title), lines, tables: [] };
   });
+  doc.destroy().catch(() => {});   // the worker stays (shared, lib/pdfjs.js); this file's memory goes
   out.note = note;   // how the OCR went, for the builder's log
   return out;
 }
