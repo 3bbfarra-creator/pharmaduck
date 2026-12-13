@@ -9,7 +9,7 @@
 // A device the owner banned from the board, or one that hid its progress, is left out of «باقي الأعضاء».
 import { nameKey } from './account.js';
 
-import { DEVS } from './devs.js';   // the developers' usernames
+import { DEVS, allDevs } from './devs.js';   // the developers' usernames (fixed ones + the ones the owner added)
 
 const GUEST_MAX = 600;
 const txt = (v, max) => String(v || '').replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, max);
@@ -33,17 +33,20 @@ export async function members(path, body, env, now) {
     return [200, { ok: true }];
   }
   if (path === '/mem/list') {
-    const devKeys = new Set(DEVS.map(nameKey));
+    const devNames = await allDevs(env);
+    const fixed = new Set(DEVS.map(nameKey));
+    const devKeys = new Set(devNames.map(nameKey));
     const acc = await env.DB.prepare(`SELECT a.uname, a.display, COALESCE(p.avatar, '') AS avatar FROM accounts a
       LEFT JOIN acct_profile p ON p.account = a.id ORDER BY a.created ASC`).all();
     const devs = [], accts = [];
     for (const r of acc.results || []) (devKeys.has(r.uname) ? devs : accts).push({ name: r.display, avatar: r.avatar || '', k: r.uname });
     // the developers in the owner's order; the first one wears the crown (owner, 2026-12-13)
-    const order = DEVS.map(nameKey);
+    const order = devNames.map(nameKey);
     // (owner, 2026-12-13) a developer with no account yet is still listed, under the name the owner gave
-    DEVS.forEach((n, i) => { if (!devs.some((d) => d.k === order[i])) devs.push({ name: n, avatar: '', k: order[i] }); });
+    devNames.forEach((n, i) => { if (!devs.some((d) => d.k === order[i])) devs.push({ name: n, avatar: '', k: order[i] }); });
     devs.sort((x, y) => order.indexOf(x.k) - order.indexOf(y.k));
-    devs.forEach((d) => { d.crown = d.k === order[0]; delete d.k; });
+    // added = one the owner added from /members (it can be taken off there); its key is what «شيل» sends back
+    devs.forEach((d) => { d.crown = d.k === order[0]; if (!fixed.has(d.k)) d.added = d.k; delete d.k; });
     accts.forEach((d) => { delete d.k; });
     // guests: newest first, one entry per name; devices that belong to an account (lb_names) are not guests
     let lbCols = [];

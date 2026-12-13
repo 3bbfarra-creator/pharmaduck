@@ -126,3 +126,5 @@ Games in «المركز» (owner, 2026-12-12): the tab holds seven games — cen
 
 - `src/main.js` handles startup and env (`--env-file=.env`); `src/middleware/index.js` installs CORS, Helmet, rate limiting, logging, and the error handler; routes compose from `src/routes/index.js`.
 - Never interpolate request values into PocketBase filter strings. ESLint enforces bound params: `pocketbaseClient.filter('field = {:value}', { value })`.
+
+**القائمة وأضف مطوّر (2026-12-13، صاحب الموقع):** القائمة الجانبية (Header.jsx) ما فيها الإشعارات ولا دليل الأدوية ولا حساب الجرعات ولا مشروع التخرج (MENU_HIDE؛ صفحاتهم وتبويبات الرئيسية ضلّت). «حسابي» ثم «لوحة المطورين» ثم «لوحة الأدمن» دايماً فوق (MENU_PIN، ترتيب المطورين ما بيحرّكهم). بصفحة أعضاء الموقع صاحب الموقع بيشوف «أضف مطوّر» تحت المطورين: بيكتب اسم مستخدم بـ«حسابي» → /admin/devs/add (admin.js) → جدول dev_extra (devs.js: allDevs). المضافين بيبينوا بالمطورين وبيفتح إلهم وضع التعديل (devOf بـ tweaks.js)، وعليهم ✕ (/admin/devs/del). أسماء DEVS الثابتة ما بتنشال من الصفحة.
