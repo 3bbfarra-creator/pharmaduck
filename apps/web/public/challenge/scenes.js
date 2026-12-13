@@ -487,7 +487,15 @@
   const SELF = (document.currentScript && document.currentScript.src) || '';
   const VQ = (SELF.split('?')[1] || '');
   const loading = {};
-  const need = (name) => (DEFS[name] ? Promise.resolve(DEFS[name]) : loading[name] || (loading[name] = new Promise((ok, no) => {
+  /* «ابني التحدي كامل» (2026-12-13): a section of a built challenge whose steps no existing scene fits says scene: 'tpl-<id>'.
+     Its data is in window.PD_TPL['tpl-<id>'] (set by CustomChallenge), and scenes/steps.js makes the scene from it.
+     Every other name loads its own file exactly as before. */
+  const tpl = (name) => need('steps').then((T) => {
+    const d = window.PD_TPL && window.PD_TPL[name];
+    if (!d || !T.make) throw new Error(name);
+    return (DEFS[name] = T.make(d));
+  });
+  const need = (name) => (DEFS[name] ? Promise.resolve(DEFS[name]) : /^tpl-/.test(name) ? tpl(name) : loading[name] || (loading[name] = new Promise((ok, no) => {
     const sc = document.createElement('script'); sc.src = `/challenge/scenes/${name}.js${VQ ? `?${VQ}` : ''}`;
     sc.onload = () => (DEFS[name] ? ok(DEFS[name]) : no(new Error(name))); sc.onerror = () => { delete loading[name]; no(new Error(name)); };
     document.head.appendChild(sc);

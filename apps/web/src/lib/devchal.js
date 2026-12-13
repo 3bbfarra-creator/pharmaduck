@@ -22,6 +22,9 @@ export const getChallenge = (slug, draft) => post('/dc/get', { slug, ...(draft &
 export const saveChallenge = (ch) => post('/dc/save', { token: token(), slug: ch.slug, ch });
 export const publishChallenge = (slug) => post('/dc/publish', { token: token(), slug });
 export const discardChallenge = (slug) => post('/dc/discard', { token: token(), slug });
+// «ابني التحدي كامل»: the Arabic titles developers corrected, learned for every challenge after (the server's /dc/dict)
+export const dictGet = () => (token() ? post('/dc/dict', { token: token() }).then((j) => j.dict || {}) : Promise.resolve({}));
+export const dictLearn = (pairs) => (token() && pairs.length ? post('/dc/learn', { token: token(), pairs }) : Promise.resolve({ ok: true }));
 export const unpublishChallenge = (slug) => post('/dc/unpublish', { token: token(), slug });
 // the published challenges (for the hub's cards)
 export function useLiveChallenges() {

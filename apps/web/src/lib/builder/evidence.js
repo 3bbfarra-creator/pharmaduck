@@ -102,7 +102,7 @@ function fromBanks(q, idx) {
 
 /* ---------- 3. drug references: RxClass and openFDA ---------- */
 const cache = new Map();
-const getJ = async (url) => {
+export const getJ = async (url) => {
   if (cache.has(url)) return cache.get(url);
   const p = fetch(url).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   cache.set(url, p);
@@ -133,13 +133,13 @@ const SECTION = [
   [/indicat|used (to|for|in)|treat|drug of choice|management of/i, ['indications_and_usage'], 'الاستعمالات'],
   [/mechanism|acts by|works by|inhibit/i, ['mechanism_of_action', 'clinical_pharmacology'], 'آلية العمل'],
 ];
-async function label(drug) {
+export async function label(drug) {
   const d = n(drug);
   if (!/^[a-z][a-z -]{3,40}$/.test(d)) return null;
   const j = await getJ(`https://api.fda.gov/drug/label.json?search=openfda.generic_name:%22${encodeURIComponent(d)}%22&limit=1`);
   return j && j.results && j.results[0] ? j.results[0] : null;
 }
-const labelLink = (drug) => `https://api.fda.gov/drug/label.json?search=openfda.generic_name:%22${encodeURIComponent(n(drug))}%22&limit=1`;
+export const labelLink = (drug) => `https://api.fda.gov/drug/label.json?search=openfda.generic_name:%22${encodeURIComponent(n(drug))}%22&limit=1`;
 async function fromDrugs(q) {
   if (isTF(q)) return null;
   const qWords = kw(q.q);
@@ -214,6 +214,35 @@ export async function checkAnswers(ch, say) {
     const got = found.filter(Boolean);
     out[q.id] = got.find((x) => x.st === 'bad') || got.find((x) => x.st === 'ok') || { st: 'none', note: 'ما لقيت دليل بالشرائح ولا ببنوك الموقع ولا بمراجع الأدوية.' };
     out[q.id].at = Date.now();
+  }
+  return out;
+}
+
+/* ---------- a suggestion for an old exam question with no marked answer (owner, 2026-12-13: no member voting) ----------
+   Each option is tried as if it were the answer, against the same three sources. The option that comes out «ok» and no other
+   is the suggestion. It is never marked by itself: the developer presses «اعتمده» on it. A site bank, or two sources agreeing,
+   makes it «عالي»; one source «متوسط». */
+export async function suggestAnswers(ch, say) {
+  const lines = corpus(ch);
+  const idx = await banks(say);
+  const out = {};
+  const list = ch.past.filter((q) => q.a < 0 && q.o.length >= 2);
+  let k = 0;
+  for (const q of list) {
+    k++;
+    if (say) say(`عم بدوّر على جواب السؤال ${k} من ${list.length}…`);
+    const per = [];
+    for (let i = 0; i < q.o.length; i++) {
+      const t = { ...q, a: i };
+      const got = [fromBanks(t, idx), fromSlides(t, lines)];
+      if (!got.some(Boolean)) got.push(await fromDrugs(t).catch(() => null));
+      per.push(got.filter((x) => x && x.st === 'ok'));
+    }
+    const ok = per.map((x, i) => [i, x]).filter(([, x]) => x.length);
+    if (ok.length !== 1) continue;
+    const [i, ev] = ok[0];
+    const srcs = [...new Set(ev.map((x) => x.src))];
+    out[q.id] = { i, src: srcs.join(' + '), conf: srcs.includes('بنوك الموقع') || srcs.length > 1 ? 'عالي' : 'متوسط', note: ev[0].note, link: ev[0].link || '', at: Date.now() };
   }
   return out;
 }

@@ -2525,6 +2525,13 @@ a.pd-twd-add{color:var(--pd-accent)}
 .pd-bd-ev.ok{border-color:#16a34a}.pd-bd-ev.ok > svg{color:#22c55e}
 .pd-bd-ev.bad{border-color:#dc2626;background:rgba(220,38,38,.08)}.pd-bd-ev.bad > svg{color:#f87171}
 .pd-bd-ev.none > svg{color:#fbbf24}
+/* «ابني التحدي كامل» (2026-12-13) */
+.pd-bd-go.big{min-height:52px;font-size:16px;padding:0 22px}
+.pd-bd-go.sm{min-height:34px;padding:0 12px;font-size:13px;margin-top:4px}
+.pd-bd-ev.sug{border-color:var(--pd-accent);background:color-mix(in srgb,var(--pd-accent) 8%,transparent)}.pd-bd-ev.sug > svg{color:var(--pd-accent)}
+.pd-bd-files{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px;font-size:13px}
+.pd-bd-files li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 10px;border-radius:10px;border:1px solid var(--pd-line-2);direction:ltr}
+.pd-bd-hint{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;color:var(--pd-muted);margin-top:3px}
 .pd-bd-sure{display:flex!important;align-items:center;gap:6px;margin-top:4px;color:var(--pd-text)!important;font-weight:800}
 .pd-bd-sure input{width:18px!important;height:18px!important;min-height:0!important;accent-color:var(--pd-accent)}
 

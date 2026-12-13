@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { Link, Navigate } from 'react-router-dom';
-import { Upload, Trash2, ChevronUp, ChevronDown, Wand2, Check, AlertTriangle, CircleAlert, Wrench, Plus, BookMarked, Save, Send, Eye, FilePlus2, ShieldCheck, ShieldAlert, ShieldQuestion, ExternalLink } from 'lucide-react';
+import { Upload, Trash2, ChevronUp, ChevronDown, Wand2, Check, AlertTriangle, CircleAlert, Wrench, Plus, BookMarked, Save, Send, Eye, FilePlus2, ShieldCheck, ShieldAlert, ShieldQuestion, ExternalLink, Sparkles, ListChecks, Clapperboard, X } from 'lucide-react';
 import { useTw, TwIcon } from '@/lib/tweaks';
 import { readFile, pagesText } from '@/lib/builder/read';
 import { RULES, buildSections, genQuestions, parsePast, checkChallenge, autoFix, canPublish, autoIcon, slugOf, GROUPS, hash, norm } from '@/lib/builder/rules';
@@ -9,6 +9,8 @@ import { ICON_CHOICES, iconName } from '@/lib/lineIcons.js';
 import { listChallenges, getChallenge, saveChallenge, publishChallenge, discardChallenge } from '@/lib/devchal';
 import CustomChallenge from '@/components/CustomChallenge';
 import { checkAnswers } from '@/lib/builder/evidence';
+import { buildFull, todoOf } from '@/lib/builder/full';
+import { learn } from '@/lib/builder/arabic';
 
 /* «ابني تحدي» (owner, 2026-12-13): the developers' builder. The site follows its own rules (lib/builder/rules.js,
    shown in the «قوانين الموقع» tab) to turn slides and past exams into a challenge in the shared format, checks it, fixes
@@ -19,9 +21,9 @@ import { checkAnswers } from '@/lib/builder/evidence';
 
 const EMPTY = () => ({ slug: '', title: '', en: '', grp: 'y34', icon: '📘', sub: '', chapters: [], sections: [], questions: [], past: [] });
 const CACHE = 'pd_builder_cache';
-const STEPS = [['info', 'المعلومات'], ['files', 'الملفات'], ['secs', 'الأقسام'], ['qs', 'الأسئلة'], ['check', 'الفحص'], ['view', 'المعاينة'], ['rules', 'قوانين الموقع']];
+const STEPS = [['todo', 'اللي عليك'], ['info', 'المعلومات'], ['files', 'الملفات'], ['secs', 'الأقسام'], ['qs', 'الأسئلة'], ['check', 'الفحص'], ['view', 'المعاينة'], ['rules', 'قوانين الموقع']];
 const KIND = { terms: 'مصطلحات', steps: 'خطوات', vs: 'مقارنة', key: '🔑 مهم', chips: 'شارات', flow: 'تسلسل', pts: 'نقاط' };
-const ERR = { ocr: 'ما قدرت أقرا الصورة. تأكد من النت (قارئ الصور بيتحمّل أول مرة) وإنها واضحة.', dev: 'هالحساب مش من المطورين.', admin: 'النشر لصاحب الموقع بس.', big: 'التحدي كبير كثير (أكثر من 1.8 MB).', bad: 'في معلومة ناقصة (الاسم الإنجليزي؟).', type: 'نوع الملف مش مدعوم: PowerPoint أو Word أو PDF أو نص.', net: 'ما زبط، تأكد من النت وجرّب كمان مرة.' };
+const ERR = { empty: 'ما لقيت محتوى بالسلايدات. تأكد إنها مش فاضية أو صور بدون كلام.', ocr: 'ما قدرت أقرا الصورة. تأكد من النت (قارئ الصور بيتحمّل أول مرة) وإنها واضحة.', dev: 'هالحساب مش من المطورين.', admin: 'النشر لصاحب الموقع بس.', big: 'التحدي كبير كثير (أكثر من 1.8 MB).', bad: 'في معلومة ناقصة (الاسم الإنجليزي؟).', type: 'نوع الملف مش مدعوم: PowerPoint أو Word أو PDF أو نص.', net: 'ما زبط، تأكد من النت وجرّب كمان مرة.' };
 const errText = (e) => ERR[(e && (e.code || e.message)) || 'net'] || ERR.net;
 
 // one block as editable lines: terms «Term | meaning», vs «a | b | c» (first line = the header), steps/pts/chips/flow one per line
@@ -50,6 +52,13 @@ export default function BuilderPage() {
   const issues = useMemo(() => (ch ? checkChallenge(ch) : []), [ch]);
   if (!dev) return <Navigate to="/" replace />;
   const up = (p) => setCh((c) => ({ ...c, ...p }));
+  /* every Arabic title a developer wrote over the site's suggestion teaches the dictionary (lib/builder/arabic.js) */
+  const teach = async () => {
+    const pairs = ch.sections.filter((s) => s.en && norm(s.h) && s.hAuto !== undefined && norm(s.h) !== norm(s.hAuto)).map((s) => [s.en, s.h]);
+    if (!pairs.length) return;
+    await learn(pairs).catch(() => {});
+    setCh((c) => ({ ...c, sections: c.sections.map((s) => (pairs.some(([e]) => e === s.en) ? { ...s, hAuto: s.h, hSrc: 'learned' } : s)) }));
+  };
   const run = async (fn, ok) => { setBusy(true); setMsg(null); try { await fn(); if (ok) setMsg(['ok', ok]); } catch (e) { setMsg(['bad', errText(e)]); } setBusy(false); };
 
   /* ---------- the list of challenges ---------- */
@@ -60,7 +69,9 @@ export default function BuilderPage() {
         <Helmet><title>ابني تحدي | PharmaDuck</title></Helmet>
         <h1>ابني تحدي</h1>
         <p className="pd-bd-dim">الموقع بيقرا السلايدات والامتحانات السابقة، وبيبني منها الشرح والأسئلة والألعاب على قوانينه، وإنت بتراجع وبتكمّل.</p>
-        <button type="button" className="pd-bd-go" onClick={() => { setCh(EMPTY()); setStep('info'); }}><FilePlus2 size={17} /> تحدي جديد</button>
+        <button type="button" className="pd-bd-go big" onClick={() => { setCh({ ...EMPTY(), _full: true }); setStep('full'); }}><Sparkles size={18} /> ابني التحدي كامل</button>
+        <p className="pd-bd-dim">بتعطيه ملفات المادة والامتحانات، وهو بيبني كل إشي لحاله: الأقسام، العناوين العربية، الأسئلة، أسئلة الأدوية، المشاهد، واقتراح جواب للأسئلة السابقة. وبعدين بيعطيك قائمة باللي عليك تراجعه.</p>
+        <button type="button" className="pd-bd-ghost" onClick={() => { setCh(EMPTY()); setStep('info'); }}><FilePlus2 size={16} /> تحدي جديد خطوة خطوة</button>
         {mine === null && <p className="pd-bd-dim">لحظة…</p>}
         {mine && (mine.draft || []).length > 0 && <><h2>مسودات</h2><ul className="pd-bd-list">{mine.draft.map((m) => <li key={'d' + m.slug}><button type="button" onClick={() => open(m.slug, true)}><TwIcon e={m.icon} size={20} /><span>{m.title}<small>{m.en} · {m.by}</small></span></button></li>)}</ul></>}
         {mine && (mine.live || []).length > 0 && <><h2>منشورة</h2><ul className="pd-bd-list">{mine.live.map((m) => <li key={'l' + m.slug}><button type="button" onClick={() => open(m.slug, false)}><TwIcon e={m.icon} size={20} /><span>{m.title}<small>{m.en} · /c/{m.slug}</small></span></button></li>)}</ul></>}
@@ -78,9 +89,9 @@ export default function BuilderPage() {
         <button type="button" className="pd-bd-ghost" onClick={() => { if (ch._rulesOnly || window.confirm('ترجع لقائمة التحديات؟ الشغل محفوظ كمسودة بس إذا حفظته.')) setCh(null); }}>← التحديات</button>
         <b>{ch._rulesOnly ? 'قوانين الموقع' : ch.title || 'تحدي جديد'}</b>
       </div>
-      {!ch._rulesOnly && (
+      {!ch._rulesOnly && step !== 'full' && (
         <nav className="pd-bd-steps">
-          {STEPS.map(([k, l], i) => (
+          {STEPS.filter(([k]) => k !== 'todo' || ch._built).map(([k, l], i) => (
             <button key={k} type="button" className={step === k ? 'on' : ''} onClick={() => setStep(k)}>
               <span>{k === 'rules' ? <BookMarked size={14} /> : i + 1}</span>{l}{k === 'check' && errs ? <em>{errs}</em> : null}
             </button>
@@ -88,6 +99,8 @@ export default function BuilderPage() {
         </nav>
       )}
 
+      {step === 'full' && <Full start={ch} done={(c) => { setCh(c); setStep('todo'); }} />}
+      {step === 'todo' && <Todo ch={ch} go={setStep} />}
       {step === 'info' && <Info ch={ch} up={up} />}
       {step === 'files' && <Files ch={ch} setCh={setCh} next={() => setStep('secs')} />}
       {step === 'secs' && <Sections ch={ch} setCh={setCh} />}
@@ -96,11 +109,11 @@ export default function BuilderPage() {
       {step === 'view' && (ch.sections.length ? <div className="pd-bd-view"><CustomChallenge ch={ch} preview loadNotes={window.pdLoadNotes} /></div> : <p className="pd-bd-dim">لسا ما في أقسام. ارفع الملفات أول.</p>)}
       {(step === 'rules' || ch._rulesOnly) && <Rules />}
 
-      {!ch._rulesOnly && (
+      {!ch._rulesOnly && step !== 'full' && (
         <div className="pd-bd-bar">
-          <button type="button" className="pd-bd-go" disabled={busy || !ch.slug || !ch.title} onClick={() => run(() => saveChallenge(ch), 'انحفظت المسودة ✓ بيشوفها المطورين، وصاحب الموقع بينشرها.')}><Save size={16} /> احفظ مسودة</button>
+          <button type="button" className="pd-bd-go" disabled={busy || !ch.slug || !ch.title} onClick={() => run(async () => { await saveChallenge(ch); await teach(); }, 'انحفظت المسودة ✓ بيشوفها المطورين، وصاحب الموقع بينشرها.')}><Save size={16} /> احفظ مسودة</button>
           {admin && <button type="button" className="pd-bd-go pub" disabled={busy || !canPublish(issues)} title={canPublish(issues) ? '' : 'في أخطاء بالفحص لازم تتصلّح أول'}
-            onClick={() => run(async () => { await saveChallenge(ch); await publishChallenge(ch.slug); }, `انتشر ✓ بيبيّن بالتحديات وعلى /c/${ch.slug}`)}><Send size={16} /> انشر</button>}
+            onClick={() => run(async () => { await saveChallenge(ch); await teach(); await publishChallenge(ch.slug); }, `انتشر ✓ بيبيّن بالتحديات وعلى /c/${ch.slug}`)}><Send size={16} /> انشر</button>}
           {ch.slug && <Link className="pd-bd-ghost" to={`/c/${ch.slug}?draft=1`} target="_blank"><Eye size={16} /> افتحه</Link>}
           {ch.slug && <button type="button" className="pd-bd-ghost" disabled={busy} onClick={() => { if (window.confirm('تحذف المسودة من السيرفر؟')) run(() => discardChallenge(ch.slug), 'انحذفت المسودة.'); }}><Trash2 size={15} /></button>}
           {msg && <span className={`pd-bd-msg ${msg[0]}`}>{msg[1]}</span>}
@@ -124,6 +137,57 @@ function Info({ ch, up }) {
         <button type="button" className="pd-bd-icon" onClick={() => setPick(!pick)}><TwIcon e={ch.icon} size={26} /> غيّر</button>
         {pick && <div className="pd-bd-icons">{ICON_CHOICES.map((e) => <button key={e} type="button" title={iconName(e)} className={e === ch.icon ? 'on' : ''} onClick={() => { up({ icon: e, _iconTouched: true }); setPick(false); }}><TwIcon e={e} size={20} /></button>)}</div>}
       </div>
+    </div>
+  );
+}
+
+/* ---------- «ابني التحدي كامل»: the form, then the whole build in one press (lib/builder/full.js) ---------- */
+function Full({ start, done }) {
+  const [f, setF] = useState({ title: start.title || '', en: start.en || '', grp: start.grp || 'y34', slides: [], exams: [], paste: '' });
+  const [log, setLog] = useState([]);
+  const [prog, setProg] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const say = (x) => setLog((l) => (/^عم ب/.test(x) && l.length && /^عم ب/.test(l[l.length - 1]) ? [...l.slice(0, -1), x] : [...l, x]));
+  const pick = (k) => (e) => { const files = [...e.target.files]; e.target.value = ''; if (files.length) setF((x) => ({ ...x, [k]: [...x[k], ...files], ...(k === 'slides' && !x.en ? { en: files[0].name.replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ').trim() } : {}) })); };
+  const go = async () => {
+    setBusy(true); setErr(''); setLog([]);
+    try { done(await buildFull(f, say, setProg)); } catch (e) { setErr(errText(e)); }
+    setBusy(false); setProg('');
+  };
+  const ok = f.title.trim() && f.en.trim() && f.slides.length;
+  return (
+    <div className="pd-bd-card">
+      <h3><Sparkles size={17} /> ابني التحدي كامل</h3>
+      <p className="pd-bd-dim">الموقع بيمشي على قوانينه وبيبني كل إشي، بدون AI. اللي ما بيقدر يتأكد منه بيطلعلك بقائمة «اللي عليك» بالآخر.</p>
+      <label className="pd-bd-f">اسم المادة بالعربي<input value={f.title} disabled={busy} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="مثلاً: علم الأدوية" /></label>
+      <label className="pd-bd-f">الاسم بالإنجليزي<input dir="ltr" value={f.en} disabled={busy} onChange={(e) => setF({ ...f, en: e.target.value })} placeholder="Pharmacology" /></label>
+      <div className="pd-bd-f"><span>السنة</span><div className="pd-bd-seg">{GROUPS.map(([k, l]) => <button key={k} type="button" disabled={busy} className={f.grp === k ? 'on' : ''} onClick={() => setF({ ...f, grp: k })}>{l}</button>)}</div></div>
+      <label className="pd-bd-drop"><Upload size={20} /> ملفات المادة (السلايدات){f.slides.length ? ` · ${f.slides.length}` : ''}<input type="file" multiple hidden accept=".pptx,.pdf,.docx,.txt,.md,image/*" disabled={busy} onChange={pick('slides')} /></label>
+      {f.slides.length > 0 && <ul className="pd-bd-files">{f.slides.map((x, i) => <li key={i}>{x.name}<button type="button" className="pd-bd-ic" disabled={busy} aria-label="شيله" onClick={() => setF({ ...f, slides: f.slides.filter((_, j) => j !== i) })}><X size={14} /></button></li>)}</ul>}
+      <label className="pd-bd-drop"><Upload size={20} /> ملفات الامتحانات السابقة (اختياري){f.exams.length ? ` · ${f.exams.length}` : ''}<input type="file" multiple hidden accept=".pdf,.docx,.txt,.md,image/*" disabled={busy} onChange={pick('exams')} /></label>
+      {f.exams.length > 0 && <ul className="pd-bd-files">{f.exams.map((x, i) => <li key={i}>{x.name}<button type="button" className="pd-bd-ic" disabled={busy} aria-label="شيله" onClick={() => setF({ ...f, exams: f.exams.filter((_, j) => j !== i) })}><X size={14} /></button></li>)}</ul>}
+      <textarea className="pd-bd-paste" dir="ltr" rows={3} value={f.paste} disabled={busy} onChange={(e) => setF({ ...f, paste: e.target.value })} placeholder="أو الصق أسئلة امتحانات هون" />
+      <button type="button" className="pd-bd-go big" disabled={!ok || busy} onClick={go}><Sparkles size={17} /> {busy ? 'عم ببني…' : 'ابنيه'}</button>
+      {busy && prog && <p className="pd-bd-dim">{prog}</p>}
+      {err && <p className="pd-bd-msg bad">{err}</p>}
+      {log.length > 0 && <ul className="pd-bd-log">{log.map((l, i) => <li key={i}>{l}</li>)}</ul>}
+    </div>
+  );
+}
+
+/* ---------- «اللي عليك»: what the rules couldn't settle ---------- */
+function Todo({ ch, go }) {
+  const T = todoOf(ch);
+  const err = T.filter((x) => x.lv === 'err'), look = T.filter((x) => x.lv === 'look');
+  const row = (x, i) => <li key={i} className={x.lv === 'err' ? 'err' : 'warn'}>{x.lv === 'err' ? <CircleAlert size={16} /> : <Eye size={16} />}<span>{x.msg}</span><button type="button" className="pd-bd-link" onClick={() => go(x.go)}>روح</button></li>;
+  return (
+    <div className="pd-bd-card">
+      <h3><ListChecks size={17} /> اللي عليك</h3>
+      <p className="pd-bd-dim">التحدي انبنى: {ch.sections.length} قسم، {ch.questions.length} سؤال، {ch.past.length} سؤال سابق، و{ch.sections.filter((s) => s.scene).length} مشهد. هدول الشغلات اللي القوانين ما بتقدر تحسمها لحالها.</p>
+      {!T.length && <p className="pd-bd-msg ok"><Check size={16} /> ما ضل إشي عليك. شوف «الفحص» و«المعاينة» واحفظه.</p>}
+      {err.length > 0 && <><h3><CircleAlert size={16} /> لازم قبل النشر ({err.length})</h3><ul className="pd-bd-iss">{err.map(row)}</ul></>}
+      {look.length > 0 && <><h3><Eye size={16} /> راجعهم ({look.length})</h3><ul className="pd-bd-iss">{look.slice(0, 80).map(row)}</ul></>}
     </div>
   );
 }
@@ -208,6 +272,8 @@ function Sections({ ch, setCh }) {
                 <input className="h" value={s.h} onChange={(e) => setSec(s.id, { h: e.target.value })} placeholder={`عنوان عربي لـ «${s.en || '…'}»`} />
                 <input className="idea" value={s.idea} onChange={(e) => setSec(s.id, { idea: e.target.value })} placeholder="الفكرة: جملة وحدة بالعربي بتلخّص القسم" maxLength={160} />
                 <small dir="ltr">{s.en}{s.sl ? ` · slides ${s.sl}` : ''}</small>
+                {(s.hSrc === 'translit' || s.hSrc === 'words') && s.h === s.hAuto && <small className="pd-bd-hint">{s.hSrc === 'words' ? 'العنوان مترجم كلمة كلمة، تأكد إنه مزبوط.' : 'العنوان مكتوب بالحروف العربية. اكتب اسم عربي أحسن إذا في.'} أي تعديل الموقع بيتعلّمه للمرات الجاية.</small>}
+                {s.scene && <small className="pd-bd-hint"><Clapperboard size={13} /> المشهد: {s.sceneSrc === 'tpl' ? 'قالب «الخطوات»' : s.scene}<button type="button" className="pd-bd-link" onClick={() => setSec(s.id, { scene: '', tpl: undefined, sceneSrc: '' })}>شيله</button></small>}
               </div>
             </div>
             <div className="pd-bd-row">
@@ -280,14 +346,25 @@ function Questions({ ch, setCh }) {
       {!shown.length && <p className="pd-bd-dim">ما في أسئلة هون.</p>}
       {shown.map((q) => (
         <div key={q.id} className={`pd-bd-q${q.a < 0 ? ' need' : ''}`}>
-          <div className="pd-bd-row"><small className="pd-bd-tag">{q.src === 'past' ? 'سابق' : q.src === 'dev' ? 'سؤالك' : { term: 'مصطلح', def: 'تعريف', vs: 'مقارنة', step: 'خطوات', tf: 'صح/غلط' }[q.kind] || 'تلقائي'}</small>
+          <div className="pd-bd-row"><small className="pd-bd-tag">{q.src === 'past' ? 'سابق' : q.src === 'dev' ? 'سؤالك' : { term: 'مصطلح', def: 'تعريف', vs: 'مقارنة', step: 'خطوات', tf: 'صح/غلط', not: 'أي وحدة مش', cloze: 'فراغ', num: 'رقم', drug: 'دواء', case: 'حالة' }[q.kind] || 'تلقائي'}</small>
             <select value={q.sec} onChange={(e) => setQ(q.id, { sec: e.target.value })} aria-label="القسم">{ch.sections.map((s, i) => <option key={s.id} value={s.id}>{i + 1}. {secName(s.id)}</option>)}</select>
             {tab === 'auto' && <select value={q.l} onChange={(e) => setQ(q.id, { l: Number(e.target.value) })} aria-label="المرحلة">{[1, 2, 3].map((l) => <option key={l} value={l}>مرحلة {l}</option>)}</select>}
             <button type="button" className="pd-bd-ic" onClick={() => setCh((c) => ({ ...c, [key]: c[key].filter((x) => x.id !== q.id) }))} aria-label="احذف السؤال"><Trash2 size={14} /></button>
           </div>
           {q.ev && <Evidence q={q} onSure={(v) => setCh((c) => ({ ...c, [key]: c[key].map((x) => (x.id === q.id ? { ...x, sure: v } : x)) }))} />}
           <textarea dir="auto" rows={2} value={q.q} onChange={(e) => setQ(q.id, { q: e.target.value })} placeholder="السؤال" />
-          {q.a < 0 && <p className="pd-bd-msg bad">ما في جواب معلّم — اضغط الدائرة جنب الجواب الصح.</p>}
+          {q.a < 0 && !q.sug && <p className="pd-bd-msg bad">ما في جواب معلّم — اضغط الدائرة جنب الجواب الصح.</p>}
+          {q.a < 0 && q.sug && (
+            <div className="pd-bd-ev sug">
+              <Sparkles size={16} aria-hidden="true" />
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <b>اقتراح جواب: «{q.o[q.sug.i]}» · ثقة {q.sug.conf} · {q.sug.src}</b>
+                <span dir="auto">{q.sug.note}</span>
+                {q.sug.link && <a href={q.sug.link} target="_blank" rel="noopener noreferrer">المصدر <ExternalLink size={12} /></a>}
+                <button type="button" className="pd-bd-go sm" onClick={() => setQ(q.id, { a: q.sug.i, ev: { st: 'ok', src: q.sug.src, note: q.sug.note, link: q.sug.link, at: q.sug.at } })}><Check size={14} /> اعتمده</button>
+              </div>
+            </div>
+          )}
           {q.o.map((o, k) => (
             <div key={k} className="pd-bd-opt">
               <button type="button" className={q.a === k ? 'on' : ''} onClick={() => setQ(q.id, { a: k })} aria-label="الجواب الصح">{q.a === k ? <Check size={14} /> : null}</button>

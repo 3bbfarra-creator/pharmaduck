@@ -22,6 +22,8 @@ function Notes({ ch, focus, onQuiz, loadNotes }) {
   useEffect(() => { if (!ok && loadNotes) loadNotes().then(() => { if (window.pdNotes) { window.pdNotes.mountCss && window.pdNotes.mountCss(); setOk(true); } }).catch(() => {}); else if (ok && window.pdNotes.mountCss) window.pdNotes.mountCss(); }, [ok, loadNotes]);
   useEffect(() => { if (focus && box.current) { const el = box.current.querySelector('#cc-' + focus); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } }, [focus, ok, chap]);
   const list = ch.sections.filter((s) => s.ch === chap);
+  // a section built with the «الخطوات» template (scene 'tpl-<id>') hands its steps to scenes.js (scenes/steps.js)
+  ch.sections.forEach((s) => { if (s.tpl && /^tpl-/.test(s.scene || '')) (window.PD_TPL = window.PD_TPL || {})[s.scene] = s.tpl; });
   return (
     <>
       {ch.chapters.length > 1 && (
