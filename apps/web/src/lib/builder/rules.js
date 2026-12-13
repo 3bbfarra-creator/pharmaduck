@@ -39,9 +39,14 @@ export const RULES = [
     'من كل جدول مقارنة: «مين فيهم بيتصف بـ …؟».',
     'من كل خطوات (3 أو أكثر): «شو بيجي بعد …؟».',
     'صح ولا غلط من جمل 🔑 والنقاط: الغلط بيتعمل بقلب كلمة وحدة (increase↔decrease، agonist↔antagonist، always↔never …) أو تغيير رقم.',
+    'فراغات: جملة 🔑 أو نقطة فيها مصطلح من الشابتر → المصطلح بينشال، والخيارات الغلط مصطلحات ثانية من نفس الشابتر.',
+    '«أي وحدة مش …؟»: قائمة إلها عنوان (شارات أو نقاط قصيرة) → الجواب عنصر من قائمة ثانية أو مصطلح من قسم ثاني.',
+    'أرقام: جملة فيها رقم ووحدة (mg، %، ساعات، أيام …) → الرقم الصح وثلاث أرقام غلط بنفس الوحدة.',
+    'أسئلة الأدوية: كل اسم دواء بالشرائح بيعرفه RxClass → «لأي صنف بينتمي؟» و«شو آلية عمله؟»، والخيارات الغلط أصناف أدوية ثانية بالتحدي.',
+    'حالات من نشرات openFDA: «مريضة حامل»، «مريض عنده …»: الدواء اللي نشرته بتذكر المانع أو التحذير هو الصح، والباقي أدوية التحدي اللي نشراتها ما بتذكره.',
     'كل سؤال مربوط بقسمه (زر «اقرأ الشرح»)، وإله توضيح من نفس السطر اللي انعمل منه.',
     '4 خيارات للاختيار من متعدد، كلها مختلفة، وواحد بس صح. ترتيب الخيارات بيتخلط مرة وحدة وبيضل ثابت.',
-    'المستوى: 1 تعريفات، 2 مقارنات وخطوات، 3 صح ولا غلط المقلوبة.',
+    'المستوى: 1 تعريفات، 2 مقارنات وخطوات وفراغات و«مش» وأصناف الأدوية، 3 صح ولا غلط المقلوبة والأرقام والحالات.',
     'أسئلة مكررة (نفس النص) بتنشال.',
   ] },
   { area: 'أسئلة الامتحانات السابقة', items: [
@@ -258,7 +263,33 @@ export function genQuestions(ch) {
         const st = b.i.map((x) => x[0]);
         for (let i = 0; i < st.length - 1; i++) mine.push(mcq(s.id, 2, `What comes right after: “${st[i]}”?`, st[i + 1], pick(st.filter((_, j) => j !== i + 1 && j !== i), st[i + 1], 3), `${i + 1}. ${st[i]} → ${i + 2}. ${st[i + 1]}`, 'step'));
       }
-      const tfFrom = b.k === 'key' ? [b.b] : b.k === 'pts' ? b.i : [];
+      // «أي وحدة مش …» (2026-12-13): a list with a title (chips, or points of a few words) and an item from elsewhere
+      if ((b.k === 'chips' || b.k === 'pts') && b.t && b.i.length >= 3 && b.i.every((x) => words(x).length <= 6) && !hasAr(b.t)) {
+        const outside = [...ch.sections.filter((x) => x.id !== s.id).flatMap((x) => x.blocks.filter((y) => (y.k === 'chips' || y.k === 'pts') && y !== b).flatMap((y) => y.i)), ...pool.map((x) => x[0])]
+          .filter((x) => words(x).length <= 6 && !b.i.some((y) => norm(y).toLowerCase() === norm(x).toLowerCase()));
+        const right = pick(outside, '', 1)[0];
+        if (right) mine.push(mcq(s.id, 2, `Which of these is NOT one of “${b.t}”?`, right, pick(b.i, right, 3), `${b.t}: ${b.i.join('، ')}`, 'not'));
+      }
+      const lines = b.k === 'key' ? [b.b] : b.k === 'pts' ? b.i : [];
+      for (const line of lines) {
+        if (hasAr(line) || line.length < 30 || line.length > 200) continue;
+        // a blank (2026-12-13): a term of the chapter written in the line, the other terms as wrong options
+        const hit = pool.map((x) => x[0]).filter((x) => x.length >= 4 && words(x).length <= 4).sort((a, z) => z.length - a.length)
+          .find((x) => new RegExp(`\\b${x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(line));
+        if (hit) {
+          const blank = line.replace(new RegExp(`\\b${hit.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i'), '_____');
+          mine.push(mcq(s.id, 2, `Fill in the blank: “${blank}”`, hit, pick(pool.map((x) => x[0]).filter((x) => words(x).length <= 4), hit, 3), line, 'cloze'));
+        }
+        // a number (2026-12-13): the value the slide gives, and three wrong values of the same unit
+        const num = line.match(/\b(\d+(?:\.\d+)?)\s*(%|mg\/kg|mg|mcg|µg|g|ml|mL|mmol\/L|mmol|mEq|units?|hours?|hrs?|days?|years?|weeks?|minutes?|min)\b/i);
+        if (num) {
+          const v = Number(num[1]), u = num[2];
+          const fmt = (x) => `${Number.isInteger(x) ? x : Number(x.toFixed(2))}${u.length > 1 ? ' ' : ''}${u}`;
+          const wrong = [...new Set([v * 2, v / 2, v + (v >= 10 ? 10 : 1), v * 10].filter((x) => x > 0 && x !== v).map(fmt))].slice(0, 3);
+          if (wrong.length >= 2) mine.push(mcq(s.id, 3, `Complete: “${line.replace(num[0], '_____')}”`, fmt(v), wrong, line, 'num'));
+        }
+      }
+      const tfFrom = lines;
       for (const line of tfFrom) {
         if (hasAr(line) || line.length < 25 || line.length > 200) continue;
         const f = falsify(line);
@@ -269,7 +300,7 @@ export function genQuestions(ch) {
     }
     const seen = new Set();
     mine.filter(Boolean).filter((q) => { const k = norm(q.q).toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; })
-      .slice(0, 14).forEach((q) => qs.push(q));
+      .slice(0, 18).forEach((q) => qs.push(q));
   }
   return qs;
 }
