@@ -3,7 +3,7 @@ import { pauseOffscreen } from '@/lib/power.js';
 import { createPortal } from 'react-dom';
 import { Helmet } from 'react-helmet';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { AlertCircle, RefreshCw, ChevronLeft, ChevronDown, Home, Users, Share2, BookOpen, Calculator, Map as MapIcon, GraduationCap, X } from 'lucide-react';
+import { AlertCircle, RefreshCw, ChevronLeft, ChevronDown, Home, Users, Star, Share2, BookOpen, Calculator, Map as MapIcon, GraduationCap, X } from 'lucide-react';
 import { m as motion, AnimatePresence } from 'framer-motion';   // m = motion without its features; LazyMotion in App.jsx loads them after the page shows
 import { toast } from 'sonner';
 import { sheetsApi } from '@/services/sheetsApi';
@@ -19,6 +19,8 @@ import CategoryGrid from '@/components/CategoryGrid';
 import FileGrid from '@/components/FileGrid';
 import SearchResults from '@/components/SearchResults';
 import AnimatedChick from '@/components/AnimatedChick';
+import TutorialButton from '@/components/TutorialButton';
+import { useFavCount } from '@/components/FileCard';
 import EditableText from '@/components/EditableText';
 import { useInstall, promptInstall, dismissInstall } from '@/lib/utils';
 import PushBell from '@/components/PushBell';
@@ -26,7 +28,7 @@ import { readGender, saveGender, drTitle } from '@/lib/gender';
 import { findBySlug, slugPath } from '@/lib/shareSlugs';
 import { Words, BookLogo, ArrowFwd, ArrowBack, DuckSteps } from '@/components/PdUi';
 import { accountsShown, currentAccount } from '@/lib/account';
-import { useTw, tweakCard, orderList, flagOn, editProps, twEdit, TwIcon } from '@/lib/tweaks';
+import { useTw, tweakCard, orderList, flagOn, editProps, twEdit, TwIcon, SECTION_DEFAULTS } from '@/lib/tweaks';
 // home tabs (2026-11-27): the drug guide and the dose calculator load only when their tab opens
 const DrugsPage = React.lazy(() => import('@/pages/DrugsPage.jsx'));
 const DoseCalculator = React.lazy(() => import('@/components/DoseCalculator.jsx'));
@@ -1202,6 +1204,14 @@ const HomePage = () => {
   };
 
   const pageTitle = safeString(t('home.title'), 'Home');
+  // while «أعضاء الموقع» is off (pharmaduck.com until the owner switches it on) the home keeps «؟» and «المفضلة»
+  const memOn = flagOn(tw, 'members', SECTION_DEFAULTS.members);
+  const favCount = useFavCount();
+  const tutorialCards = [
+    { gif: 'https://horizons-cdn.hostinger.com/3fdb4dc5-213f-41ab-aa79-16e2a087466c/36e21a8c2ce20d670d2f3f53ace9c5f7.gif', text: safeString(t('tutorial.homePage.card1')) },
+    { gif: 'https://horizons-cdn.hostinger.com/3fdb4dc5-213f-41ab-aa79-16e2a087466c/42e613d7abf0e773c2c7dc90f0d2189f.gif', text: safeString(t('tutorial.homePage.card2')) },
+    { gif: 'https://horizons-cdn.hostinger.com/3fdb4dc5-213f-41ab-aa79-16e2a087466c/5d5fddcabf15afcbc73b66309c0c2402.gif', text: safeString(t('tutorial.homePage.card3')) },
+  ];
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 50);
@@ -1500,25 +1510,27 @@ const HomePage = () => {
             />
           </div>
           <div className="pd-home-chips fd" style={{ animationDelay: '.8s' }}>
+            {!memOn && <TutorialButton tutorialCards={tutorialCards} className="pd-chipbtn" />}
             {/* «وضع التعديل» (2026-12-13): each chip's icon, name and hiding (home:<key>), their order (ord:home), and the
                 sections' switches (members, grad) */}
             {orderList(tw, 'home', [
               { k: 'refresh', icon: '🔄', Icon: RefreshCw, spin: true, title: safeString(t('common.refresh'), 'Refresh'), go: handleRefresh },
               // «أعضاء الموقع» (owner, 2026-12-13): in place of «المفضلة» (still in the menu and «حسابي»); the «؟» help button was removed the same day
-              ...(flagOn(tw, 'members', true) ? [{ k: 'members', icon: '👥', Icon: Users, title: language === 'en' ? 'Members' : 'أعضاء الموقع', go: () => navigate('/members') }] : []),
+              ...(memOn ? [{ k: 'members', icon: '👥', Icon: Users, title: language === 'en' ? 'Members' : 'أعضاء الموقع', go: () => navigate('/members') }]
+                : [{ k: 'favs', icon: '⭐', Icon: Star, fill: favCount > 0, count: favCount, title: t('pd.fav.title'), go: () => window.dispatchEvent(new Event('pd:favs')) }]),
               // «مساعد مشروع التخرج» (2026-12-05, owner's pick)
-              ...(flagOn(tw, 'grad', true) ? [{ k: 'grad', icon: '🎓', Icon: GraduationCap, title: language === 'en' ? 'Graduation project' : 'مشروع التخرج', go: () => navigate('/grad-project') }] : []),
+              ...(flagOn(tw, 'grad', SECTION_DEFAULTS.grad) ? [{ k: 'grad', icon: '🎓', Icon: GraduationCap, title: language === 'en' ? 'Graduation project' : 'مشروع التخرج', go: () => navigate('/grad-project') }] : []),
             ]).map((c) => {
               const v = tweakCard(tw['home:' + c.k], c);
               if (v.hidden && !twEditing) return null;
               return (
-                <button key={c.k} type="button" className="pd-chipbtn" onClick={c.go} disabled={c.spin && isRefreshing} data-tw-off={v.hidden ? '' : undefined}
+                <button key={c.k} type="button" className={`pd-chipbtn${c.k === 'favs' ? ' pd-favbtn' : ''}`} onClick={c.go} disabled={c.spin && isRefreshing} data-tw-off={v.hidden ? '' : undefined}
                   {...editProps(twEditing, { kind: 'card', target: 'home:' + c.k, label: 'زر بالرئيسية: ' + c.title, fields: ['icon', 'title', 'hidden'], orig: { icon: c.icon, title: c.title } })}>
-                  {v.icon !== c.icon ? <TwIcon e={v.icon} size={15} /> : <c.Icon size={15} className={c.spin && isRefreshing ? 'animate-spin' : ''} aria-hidden="true" />}{v.title}
+                  {v.icon !== c.icon ? <TwIcon e={v.icon} size={15} /> : <c.Icon size={15} className={c.spin && isRefreshing ? 'animate-spin' : c.fill ? 'fill-current' : ''} aria-hidden="true" />}{v.title}{c.count ? <b>{c.count}</b> : null}
                 </button>
               );
             })}
-            {twEditing && <button type="button" className="pd-chipbtn" onClick={() => twEdit({ kind: 'order', target: 'ord:home', label: 'أزرار الرئيسية', items: [['refresh', 'تحديث'], ['members', 'أعضاء الموقع'], ['grad', 'مشروع التخرج']].map(([key, title]) => ({ key, title })) })}>رتّب الأزرار</button>}
+            {twEditing && <button type="button" className="pd-chipbtn" onClick={() => twEdit({ kind: 'order', target: 'ord:home', label: 'أزرار الرئيسية', items: [['refresh', 'تحديث'], memOn ? ['members', 'أعضاء الموقع'] : ['favs', 'المفضلة'], ['grad', 'مشروع التخرج']].map(([key, title]) => ({ key, title })) })}>رتّب الأزرار</button>}
           </div>
           <p className="pd-dua fd" dir="rtl" lang="ar" style={{ animationDelay: '.9s' }}>
             <EditableText contentKey="home_dua" defaultText="ٱللَّٰهُمَّ عَلِّمْنَا مَا يَنفَعُنَا، وَٱنفَعْنَا بِمَا عَلَّمْتَنَا، وَزِدْنَا عِلْمًا" />

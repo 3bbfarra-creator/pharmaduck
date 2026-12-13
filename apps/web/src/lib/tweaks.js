@@ -89,6 +89,8 @@ export function orderList(tw, list, items, keyOf = (x) => x.k) {
 }
 // a page text a developer rewrote (txt:<key>), else the site's own
 export const twText = (tw, key, dflt) => { const x = tw['txt:' + key]; return x && x.title && !x.gone ? x.title : dflt; };
+// the build's own value of each section switch (App.jsx fills it: SHOW_HOSP …), used when no developer changed it
+export const SECTION_DEFAULTS = {};
 // a section switch (flag:<name>): the developers' choice, else the site's own default
 export const flagOn = (tw, name, dflt) => { const f = tw['flag:' + name]; return f && f.data && typeof f.data.on === 'boolean' ? f.data.on : !!dflt; };
 

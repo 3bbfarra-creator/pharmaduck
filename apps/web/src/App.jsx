@@ -12,8 +12,8 @@ import { LazyMotion, MotionConfig } from 'framer-motion';
 import { isLowPower, subscribeLowPower } from './lib/power.js';
 import { startLeaderboardSync } from './lib/leaderboard.js';
 import { startMembersSync } from './lib/members.js';
-import { useTw, tweakCard, orderList, flagOn, twEdit, twNow, editProps, twText } from './lib/tweaks.js';
-import DevLayer, { Banner, SECTION_DEFAULTS } from './components/DevLayer.jsx';
+import { useTw, tweakCard, orderList, flagOn, twEdit, twNow, editProps, twText, SECTION_DEFAULTS } from './lib/tweaks.js';
+import DevLayer, { Banner } from './components/DevLayer.jsx';
 import QuestionFix from './components/QuestionFix.jsx';
 import { applyFixes } from './lib/fixes.js';
 import { accountsAvailable, gameNet } from '@/lib/account';   // «فريق التشخيص» in «مستشفى البطة» (already in the bundle through Header)
@@ -804,7 +804,9 @@ const SHOW_TOX = true;   // علم السموم: نشر 2026-12-12 (طلب صا�
 /* 2026-12-08: لعبة «مستشفى البطة» (/duck-hospital) — test site and dev only until the owner says «انشر» (he published the challenge, not the game); then make it true. */
 const SHOW_HOSP = !!(import.meta.env.VITE_TEST_SITE || import.meta.env.DEV);
 // «الأقسام» in «وضع التعديل» (2026-12-13): a developer can switch these on or off; these are the build's own values
-Object.assign(SECTION_DEFAULTS, { hosp: SHOW_HOSP, members: true, grad: SHOW_GUIDE });
+// «أعضاء الموقع» (2026-12-13): on the test site; on pharmaduck.com it waits for the owner's switch in «الأقسام»
+const SHOW_MEMBERS = !!(import.meta.env.VITE_TEST_SITE || import.meta.env.DEV);
+Object.assign(SECTION_DEFAULTS, { hosp: SHOW_HOSP, members: SHOW_MEMBERS, grad: SHOW_GUIDE });
 // the corrections again whenever the published changes (or a developer's drafts) arrive or change
 function FixesSync() {
   const { tw } = useTw();
@@ -1798,7 +1800,7 @@ function App() {
               <Route path="/games" element={<GamesPage />} />
               <Route path="/drugs" element={<DrugsToHome />} />
               <Route path="/leaderboard" element={<Suspense fallback={<PageLoading />}><LeaderboardPage /></Suspense>} />
-              <Route path="/members" element={<FlagGate name="members" dflt to="/"><Suspense fallback={<PageLoading />}><MembersPage /></Suspense></FlagGate>} />
+              <Route path="/members" element={<FlagGate name="members" dflt={SHOW_MEMBERS} to="/"><Suspense fallback={<PageLoading />}><MembersPage /></Suspense></FlagGate>} />
               <Route path="/grad-project" element={<FlagGate name="grad" dflt={SHOW_GUIDE} to="/"><Suspense fallback={<PageLoading />}><ReviewGuidePage /></Suspense></FlagGate>} />
               <Route path="/account" element={<Suspense fallback={<PageLoading />}><AccountPage /></Suspense>} />
               <Route path="/admin" element={<Suspense fallback={<PageLoading />}><AdminPage /></Suspense>} />

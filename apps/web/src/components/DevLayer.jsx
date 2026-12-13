@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { PencilRuler, Pencil, X, EyeOff, Eye, RotateCcw, History, Search, GripVertical, ChevronUp, ChevronDown, Megaphone, ToggleLeft, Upload, Trash2, FileQuestion } from 'lucide-react';
 import { ICON_CHOICES, iconName } from '@/lib/lineIcons.js';
 import { dataLoaded as hasData, norm } from '@/lib/fixes.js';
+import { SECTION_DEFAULTS } from '@/lib/tweaks.js';
 import { useTw, setTweak, tweakLog, undoTweak, setEditing, setPreview, discardTweaks, publishTweaks, TwIcon, flagOn } from '@/lib/tweaks.js';
 
 /* «وضع التعديل» (owner, 2026-12-13): everything a developer sees, in one place (rendered once in App.jsx).
@@ -21,7 +22,6 @@ export const SECTIONS = [   // «إظهار أقسام كاملة»: the section
   { name: 'members', label: 'أعضاء الموقع', note: 'الصفحة /members وزرها بالرئيسية' },
   { name: 'grad', label: 'مشروع التخرج', note: 'زر الرئيسية وعنصر القائمة' },
 ];
-export const SECTION_DEFAULTS = {};   // filled by App.jsx with the build's own values (SHOW_HOSP …)
 
 const ERR = { dev: 'هالحساب مش من المطورين.', admin: 'النشر لصاحب الموقع بس.', icon: 'الأيقونة مش من مجموعة الموقع.', big: 'التعديل كبير كثير.', session: 'انتهى دخولك، ادخل مرة ثانية.', net: 'ما زبط، تأكد من النت وجرّب كمان مرة.' };
 const errText = (e) => ERR[(e && e.code) || 'net'] || ERR.net;
