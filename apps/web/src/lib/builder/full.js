@@ -107,8 +107,11 @@ export async function buildFull({ title, en, grp, slides, exams, paste }, say, p
   say(`✓ ${picks.filter((p) => p.kind === 'site').length} مشهد من مشاهد الموقع و${picks.filter((p) => p.kind === 'tpl').length} من القوالب (الخطوات، الدورة، المقارنة، العضو المتأثر)`);
   // 7. the molecules of the 3D tab (PubChem), for the drugs RxClass knew
   step({ kind: 'stage', n: 6, of: 7, name: 'الجزيئات 3D' });
-  ch.mols = await molsFor(ch, say).catch(() => []);
-  say(ch.mols.length ? `✓ ${ch.mols.length} جزيء 3D من PubChem` : 'ما في جزيئات 3D (ما في أدوية من RxClass، أو PubChem ما رد)');
+  // off until the developer turns it on in «الألعاب» (not every subject needs molecules)
+  if (((ch.games || {}).on || {}).mol3d) {
+    ch.mols = await molsFor(ch, say).catch(() => []);
+    say(ch.mols.length ? `✓ ${ch.mols.length} جزيء 3D من PubChem` : 'ما في جزيئات 3D (ما في أدوية من RxClass، أو PubChem ما رد)');
+  } else say('الجزيئات 3D مطفية. شغّلها من «الألعاب» إذا المادة بدها.');
   // 8. the games: every recipe that has enough material
   step({ kind: 'stage', n: 7, of: 7, name: 'الألعاب' });
   const on = allGames(ch).filter((x) => x.items.length >= x.min);
@@ -140,7 +143,7 @@ export function todoOf(ch) {
   const bad = [...ch.past, ...ch.questions].filter((q) => q.ev && q.ev.st === 'bad' && !q.sure);
   if (bad.length) add('err', '', `${bad.length} سؤال الدليل بيقول جوابه غير المعلّم، راجعهم`, 'qs');
   const nGames = allGames(ch).filter((x) => x.items.length >= x.min && !((ch.games || {}).off || {})[x.id]).length;
-  if (nGames) add('look', '', `${nGames} لعبة انعملت من الشرائح${(ch.mols || []).length ? ` و${ch.mols.length} جزيء 3D` : ''}، جرّبهم وطفّي اللي ما بدك إياه`, 'games');
+  if (nGames) add('look', '', `${nGames} لعبة انعملت من الشرائح${(ch.mols || []).length && ((ch.games || {}).on || {}).mol3d ? ` و${ch.mols.length} جزيء 3D` : ''}، جرّبهم وطفّي اللي ما بدك إياه`, 'games');
   const cases = ch.questions.filter((q) => q.kind === 'case');
   if (cases.length) add('look', '', `${cases.length} سؤال حالة من نشرات FDA، اقراهم وتأكد إنهم منطقيين للطلاب`, 'qs');
   return T;
