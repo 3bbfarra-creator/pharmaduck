@@ -418,7 +418,7 @@ export default function DevLayer({ QuestionFix }) {
     if (!st.dev || !st.editing) return undefined;
     const on = (e) => {
       const t = e.target && e.target.closest ? e.target : null;
-      if (!t || t.closest('.pd-dock,.pd-dock-tip,.pd-tw-back,[data-tw-ed],input,textarea,select,.pd-bd-bar')) return;
+      if (!t || t.closest('.pd-dock,.pd-dock-tip,.pd-tw-back,[data-tw-ed],input,textarea,select,.pd-bd-bar,.pd-dv,.pd-bd')) return;   // the developers' own pages work as usual
       const el = pickElement(t);
       if (!el) return;
       e.preventDefault(); e.stopPropagation();
@@ -446,6 +446,7 @@ export default function DevLayer({ QuestionFix }) {
             <button type="button" role="menuitem" onClick={() => { setPreview(!st.preview); setMenu(false); }}>{st.preview ? <Eye size={16} /> : <EyeOff size={16} />}{st.preview ? 'بشوف المسودات' : 'بشوف الموقع متل الطلاب'}</button>
             <button type="button" role="menuitem" onClick={() => pick('banner')}><Megaphone size={16} />شريط الإعلان</button>
             <button type="button" role="menuitem" onClick={() => pick('flags')}><ToggleLeft size={16} />الأقسام</button>
+            <button type="button" role="menuitem" onClick={() => { setMenu(false); navigate('/dev'); }}><PencilRuler size={16} />لوحة المطورين</button>
             <button type="button" role="menuitem" onClick={() => { setMenu(false); navigate('/dev/build'); }}><Hammer size={16} />ابني تحدي</button>
             {QuestionFix && <button type="button" role="menuitem" onClick={() => pick('qfix')}><FileQuestion size={16} />صحّح سؤال أو شرح</button>}
             <button type="button" role="menuitem" onClick={() => pick('log')}><History size={16} />سجل التعديلات</button>

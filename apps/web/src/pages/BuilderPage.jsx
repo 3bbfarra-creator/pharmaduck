@@ -39,11 +39,13 @@ function fromLines(b, text) {
 export default function BuilderPage() {
   const { dev, admin } = useTw();
   const [step, setStep] = useState('info');
-  const [ch, setCh] = useState(() => { try { return JSON.parse(localStorage.getItem(CACHE) || 'null') || null; } catch { return null; } });
+  // /dev/build?rules=1 (from «لوحة المطورين»): straight to «قوانين الموقع»
+  const rulesOnly = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('rules') === '1';
+  const [ch, setCh] = useState(() => { if (rulesOnly) return { ...EMPTY(), _rulesOnly: true }; try { return JSON.parse(localStorage.getItem(CACHE) || 'null') || null; } catch { return null; } });
   const [mine, setMine] = useState(null);
   const [msg, setMsg] = useState(null);   // [ok|bad, text]
   const [busy, setBusy] = useState(false);
-  useEffect(() => { try { if (ch) localStorage.setItem(CACHE, JSON.stringify(ch)); else localStorage.removeItem(CACHE); } catch { /* full */ } }, [ch]);
+  useEffect(() => { if (ch && ch._rulesOnly) return; try { if (ch) localStorage.setItem(CACHE, JSON.stringify(ch)); else localStorage.removeItem(CACHE); } catch { /* full */ } }, [ch]);
   useEffect(() => { if (dev) listChallenges().then(setMine).catch(() => setMine({ live: [], draft: [] })); }, [dev]);
   const issues = useMemo(() => (ch ? checkChallenge(ch) : []), [ch]);
   if (!dev) return <Navigate to="/" replace />;

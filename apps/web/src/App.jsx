@@ -38,7 +38,8 @@ const FunPage = React.lazy(() => import('./pages/FunPage.jsx'));
 const DrugsPage = React.lazy(() => import('./pages/DrugsPage.jsx'));
 const LeaderboardPage = React.lazy(() => import('./pages/LeaderboardPage.jsx'));
 const MembersPage = React.lazy(() => import('./pages/MembersPage.jsx'));
-const BuilderPage = React.lazy(() => import('./pages/BuilderPage.jsx'));   // «ابني تحدي» (2026-12-13), developers only
+const BuilderPage = React.lazy(() => import('./pages/BuilderPage.jsx'));
+const DevPage = React.lazy(() => import('./pages/DevPage.jsx'));   // «لوحة المطورين» (2026-12-13), from the side menu   // «ابني تحدي» (2026-12-13), developers only
 const CustomChallenge = React.lazy(() => import('./components/CustomChallenge.jsx'));   // «أعضاء الموقع» (2026-12-13)
 // «مساعد مشروع التخرج» (2026-12-03): step-by-step helper for review projects; published 2026-12-06 (SHOW_GUIDE)
 const ReviewGuidePage = React.lazy(() => import('./pages/ReviewGuidePage.jsx'));
@@ -1840,6 +1841,7 @@ function App() {
               <Route path="/games" element={<GamesPage />} />
               <Route path="/drugs" element={<DrugsToHome />} />
               <Route path="/leaderboard" element={<Suspense fallback={<PageLoading />}><LeaderboardPage /></Suspense>} />
+              <Route path="/dev" element={<Suspense fallback={<PageLoading />}><DevPage /></Suspense>} />
               <Route path="/dev/build" element={<Suspense fallback={<PageLoading />}><BuilderPage /></Suspense>} />
               <Route path="/c/:slug" element={<CustomChallengePage />} />
               <Route path="/members" element={<FlagGate name="members" dflt={SHOW_MEMBERS} to="/"><Suspense fallback={<PageLoading />}><MembersPage /></Suspense></FlagGate>} />

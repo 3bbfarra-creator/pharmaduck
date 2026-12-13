@@ -4,7 +4,7 @@ import { useLanguage } from '@/hooks/useLanguage';
 import { useChickState } from '@/hooks/useChickState';
 import { inventoryService } from '@/services/inventoryService';
 import EditableText from './EditableText';
-import { Home, Library, Trophy, Star, Pill, LayoutDashboard, Pencil, Gamepad2, BookOpen, Calculator, Bird, Medal, Smartphone, Bell, UserRound, GraduationCap, ShieldCheck } from 'lucide-react';
+import { Home, Library, Trophy, Star, Pill, LayoutDashboard, Pencil, Gamepad2, BookOpen, Calculator, Bird, Medal, Smartphone, Bell, UserRound, GraduationCap, ShieldCheck, PencilRuler } from 'lucide-react';
 import { useFavCount } from './FileCard';
 import { drTitle, saveGender } from '@/lib/gender';
 import { BookLogo, ArrowBack } from './PdUi';
@@ -197,7 +197,7 @@ const Header = ({ onHomeClick }) => {
   // «الألعاب» (2026-11-19): takes the place of المفضلة in the top links (desktop) and the bottom bar (phones); المفضلة stays in «المزيد»
   // «وضع التعديل» (2026-12-13): menu items (menu:<key>) and bottom-bar buttons (nav:<key>) take a developer's icon, name,
   // line, hiding and order (ord:menu); in «وضع التعديل» a tap opens the editor instead
-  const { tw, editing: twEditing } = useTw();
+  const { tw, editing: twEditing, dev: isDev } = useTw();
   const items0 = [
     { key: 'home', icon: '🏠', Icon: Home, label: <EditableText contentKey="header_nav_home" defaultText={t('common.home') || 'Home'} />, tip: t('common.home'), sub: t('pd.menu.homeSub'), to: '/', onClick: goHome, current: path === '/' && !['drugs', 'dose'].includes(sp.get('tab')) },
     // «دليل الأدوية» (2026-11-25): in the top links (desktop) and right under الرئيسية in the menu; on phones it is in «المزيد»
@@ -222,6 +222,12 @@ const Header = ({ onHomeClick }) => {
       sub: acct ? (language === 'en' ? `Signed in as ${acct.name}` : `داخل باسم ${acct.name}`) : (language === 'en' ? 'Your progress on all your devices' : 'تقدمك محفوظ على كل أجهزتك'),
       added: '2026-11-30',   // «جديد» for 2 days (src/lib/fresh.js)
     }]),
+    // «لوحة المطورين» (owner, 2026-12-13): the developers and the owner only; a page of its own (/dev)
+    ...(!isDev ? [] : [{
+      key: 'dev', icon: '📐', Icon: PencilRuler, to: '/dev', current: path === '/dev' || path === '/dev/build',
+      label: language === 'en' ? 'Developers' : 'لوحة المطورين', tip: language === 'en' ? 'Developers' : 'لوحة المطورين',
+      sub: language === 'en' ? 'Edit mode, drafts, build a challenge' : 'وضع التعديل، المسودات، ابني تحدي',
+    }]),
     // «لوحة الأدمن» (2026-12-06): the owner's session only (useIsAdmin asks the worker)
     ...(!isAdmin ? [] : [{
       key: 'admin', icon: '🛡️', Icon: ShieldCheck, to: '/admin', current: path === '/admin',
@@ -240,7 +246,7 @@ const Header = ({ onHomeClick }) => {
 
   const plain = (x) => (typeof x === 'string' ? x : '');
   // «لوحة الأدمن» stays out of «وضع التعديل» (owner, 2026-12-13): nobody can rename, hide or move the owner's way in
-  const LOCKED = ['admin'];
+  const LOCKED = ['admin', 'dev'];
   const items = items0.map((it) => {
     if (LOCKED.includes(it.key)) return it;
     const tv = tweakCard(tw['menu:' + it.key], { title: plain(it.tip), sub: plain(it.sub), icon: '' });
