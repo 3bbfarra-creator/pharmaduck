@@ -17,7 +17,7 @@ import { allGames, gamesOf, ORGS } from './games';
 import { parseSdf, partsOf, sdfOf } from './mols';
 
 export const PG_GROUPS = [['pgy12', 'التحديات: سنة 1 و2'], ['pgy34', 'التحديات: سنة 3 و4'], ['pgy5', 'التحديات: سنة 5'], ['pgg', 'صفحة الألعاب'], ['pgl', 'رابط بس']];
-export const isPage = (m) => !!m && /^pg/.test(m.grp || '');
+export const isPage = (m) => !!m && /^pg/.test(m.grp || '') && !/^g-/.test(m.slug || '');   // «g-…» are games of «صانع الألعاب»
 export const pageYear = (grp) => (/^pgy/.test(grp || '') ? grp.slice(2) : null);   // 'pgy34' → 'y34'
 
 let seq = 0;

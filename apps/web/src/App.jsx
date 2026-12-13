@@ -43,6 +43,8 @@ const MembersPage = React.lazy(() => import('./pages/MembersPage.jsx'));
 const BuilderPage = React.lazy(() => import('./pages/BuilderPage.jsx'));
 const NewPage = React.lazy(() => import('./pages/NewPage.jsx'));
 const CustomPage = React.lazy(() => import('./components/CustomPage.jsx'));
+const GameEngine = React.lazy(() => import('./components/GameEngine.jsx'));   // «صانع الألعاب» (2026-12-13): a game made at /dev/games
+const GameMakerPage = React.lazy(() => import('./pages/GameMakerPage.jsx'));
 const DevPage = React.lazy(() => import('./pages/DevPage.jsx'));
 const DevCodesPage = React.lazy(() => import('./pages/DevCodesPage.jsx'));   // «الأكواد والنصوص» (2026-12-13), developers only   // «لوحة المطورين» (2026-12-13), from the side menu   // «ابني تحدي» (2026-12-13), developers only
 const CustomChallenge = React.lazy(() => import('./components/CustomChallenge.jsx'));   // «أعضاء الموقع» (2026-12-13)
@@ -836,9 +838,16 @@ function CustomChallengePage() {
   return (
     <>
       <Helmet><title>{st.ch.title + ' | PharmaDuck'}</title></Helmet>
-      <Suspense fallback={<PageLoading />}>{st.ch.kind === 'page' ? <CustomPage page={st.ch} loadNotes={loadNotes} /> : <CustomChallenge ch={st.ch} loadNotes={loadNotes} />}</Suspense>
+      <Suspense fallback={<PageLoading />}>{st.ch.kind === 'game' ? <GameEngine game={st.ch} /> : st.ch.kind === 'page' ? <CustomPage page={st.ch} loadNotes={loadNotes} /> : <CustomChallenge ch={st.ch} loadNotes={loadNotes} />}</Suspense>
     </>
   );
+}
+// «صانع الألعاب»: each engine with its own example, on the test site only (/ge-demo/<engine>), to try the players
+function GameDemo() {
+  const { engine } = useParams();
+  const [g, setG] = useState(null);
+  useEffect(() => { import('./lib/builder/engines.js').then((m) => { const x = m.newGame(engine); x.title = 'تجربة: ' + m.engineOf(engine).name; setG(x); }); }, [engine]);
+  return g ? <Suspense fallback={<PageLoading />}><GameEngine game={g} preview /></Suspense> : <PageLoading />;
 }
 // the corrections again whenever the published changes (or a developer's drafts) arrive or change
 function FixesSync() {
@@ -1853,6 +1862,8 @@ function App() {
               <Route path="/dev" element={<Suspense fallback={<PageLoading />}><DevPage /></Suspense>} />
               <Route path="/dev/build" element={<Suspense fallback={<PageLoading />}><BuilderPage /></Suspense>} />
               <Route path="/dev/new" element={<Suspense fallback={<PageLoading />}><NewPage /></Suspense>} />
+              <Route path="/dev/games" element={<Suspense fallback={<PageLoading />}><GameMakerPage /></Suspense>} />
+              {import.meta.env.VITE_TEST_SITE && <Route path="/ge-demo/:engine" element={<GameDemo />} />}
               <Route path="/dev/codes" element={<Suspense fallback={<PageLoading />}><DevCodesPage /></Suspense>} />
               <Route path="/c/:slug" element={<CustomChallengePage />} />
               <Route path="/members" element={<FlagGate name="members" dflt={SHOW_MEMBERS} to="/"><Suspense fallback={<PageLoading />}><MembersPage /></Suspense></FlagGate>} />
