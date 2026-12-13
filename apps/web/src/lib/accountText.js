@@ -25,6 +25,7 @@ export const TX = {
     onDevice: 'المحفوظ من هالجهاز:', nothing: 'لسا ما في تقدم بالألعاب.',
     emailNone: 'ما في إيميل بالحساب. ضيف واحد عشان لو نسيت كلمة السر:', emailAdd: 'ضيف الإيميل', emailOk: (e) => `✓ ${e}`, emailWait: (e) => `${e} · لسا مش مؤكّد`,
     newRec: 'رمز استرجاع جديد', newRecWarn: 'الرمز القديم رح يوقف يشتغل.',
+    changeName: 'غيّر اسم المستخدم', newName: 'الاسم الجديد', nameNote: 'هاد الاسم اللي بتدخل فيه كمان، وبيبيّن بلوحة المتصدرين وبقائمة الأعضاء.', renamed: (n) => `✓ صار اسمك ${n}. من هلأ بتدخل فيه.`,
     changePw: 'غيّر كلمة السر', changed: '✓ تغيّرت كلمة السر. الأجهزة الثانية لازم تدخل من جديد.',
     out: 'تسجيل الخروج', outNote: 'تقدمك بيضل على هالجهاز وعلى الحساب.',
     del: 'احذف الحساب', delWarn: 'الحساب وتقدمه على السيرفر بينحذفوا نهائياً. التقدم اللي على هالجهاز بيضل.', delDo: 'احذف نهائياً',
@@ -35,7 +36,7 @@ export const TX = {
     e: {
       name: 'اسم المستخدم لازم يكون حرفين أو أكثر (لحد 24)، حروف أو أرقام أو _ . -', short: 'اسم المستخدم لازم يكون حرفين أو أكثر.', long: 'اسم المستخدم أطول من 24 حرف.', chars: 'اسم المستخدم فيه رموز مش مسموحة. استعمل حروف وأرقام و _ . - بس.',
       password: 'كلمة السر لازم تكون 6 حروف أو أكثر.', email: 'الإيميل مش مكتوب صح.', taken: 'هاد الاسم مأخوذ. جرّب اسم ثاني.', emailTaken: 'هاد الإيميل مستعمل بحساب ثاني.',
-      wrong: 'الاسم أو كلمة السر غلط.', wrongpw: 'كلمة السر غلط. إذا نسيتها اضغط «نسيت كلمة السر؟».', nouser: 'ما في حساب بهالاسم. إذا أول مرة، اعمل حساب جديد.', wrongRec: 'الاسم أو رمز الاسترجاع غلط.', code: 'الكود غلط أو خلص. اطلب كود جديد.', slow: 'محاولات كثير. استنى ربع ساعة وجرّب.',
+      wrong: 'الاسم أو كلمة السر غلط.', wrongpw: 'كلمة السر غلط. إذا نسيتها اضغط «نسيت كلمة السر؟».', nouser: 'ما في حساب بهالاسم. إذا أول مرة، اعمل حساب جديد.', wrongRec: 'الاسم أو رمز الاسترجاع غلط.', code: 'الكود غلط أو خلص. اطلب كود جديد.', slow: 'محاولات كثير. استنى ربع ساعة وجرّب.', slowName: 'غيّرت اسمك كثير اليوم. جرّب بكرا.',
       photo: 'ما قدرنا نقرأ هالصورة. جرّب صورة ثانية (JPG أو PNG).', mail: 'إرسال الإيميلات مش شغّال هلأ. استعمل رمز الاسترجاع.', net: 'ما في نت أو السيرفر مش جاهز. جرّب كمان شوي.', session: 'انتهى دخولك. ادخل مرة ثانية.',
     },
     g: PT.ar.g,
@@ -59,6 +60,7 @@ export const TX = {
     onDevice: 'Saved from this device:', nothing: 'No game progress yet.',
     emailNone: 'No email on the account. Add one in case you forget your password:', emailAdd: 'Add email', emailOk: (e) => `✓ ${e}`, emailWait: (e) => `${e} · not confirmed yet`,
     newRec: 'New recovery code', newRecWarn: 'The old code stops working.',
+    changeName: 'Change username', newName: 'New username', nameNote: 'You also sign in with it, and it shows on the leaderboard and the members list.', renamed: (n) => `✓ You are now ${n}. Sign in with it from now on.`,
     changePw: 'Change password', changed: '✓ Password changed. Other devices need to sign in again.',
     out: 'Sign out', outNote: 'Your progress stays on this device and on the account.',
     del: 'Delete account', delWarn: 'The account and its saved progress are deleted for good. The progress on this device stays.', delDo: 'Delete for good',
@@ -67,7 +69,7 @@ export const TX = {
     e: {
       name: 'Usernames are 2 to 24 letters, numbers or _ . -', short: 'Usernames need 2 or more characters.', long: 'Usernames can have up to 24 characters.', chars: 'Use only letters, numbers and _ . - in usernames.',
       password: 'Passwords need 6 or more characters.', email: "That email doesn't look right.", taken: 'That username is taken. Try another.', emailTaken: 'That email is used by another account.',
-      wrong: 'Wrong username or password.', wrongpw: 'Wrong password. If you forgot it, tap «Forgot password?».', nouser: 'No account has this name. New here? Create an account.', wrongRec: 'Wrong username or recovery code.', code: 'Wrong or expired code. Ask for a new one.', slow: 'Too many tries. Wait 15 minutes and try again.',
+      wrong: 'Wrong username or password.', wrongpw: 'Wrong password. If you forgot it, tap «Forgot password?».', nouser: 'No account has this name. New here? Create an account.', wrongRec: 'Wrong username or recovery code.', code: 'Wrong or expired code. Ask for a new one.', slow: 'Too many tries. Wait 15 minutes and try again.', slowName: 'You changed your name many times today. Try tomorrow.',
       photo: "We couldn't read that picture. Try another (JPG or PNG).", mail: "Emails aren't working right now. Use your recovery code.", net: "No internet or the server isn't ready. Try again in a bit.", session: 'You were signed out. Sign in again.',
     },
     g: PT.en.g,
