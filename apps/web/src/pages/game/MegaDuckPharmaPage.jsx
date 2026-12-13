@@ -135,7 +135,7 @@ export default function MegaDuckPharmaPage() {
     case 'shop':
       return <ShopScreen save={game.save} buyCapsule={game.buyCapsule} buyConsumable={game.buyConsumable} openCapsule={game.openCapsule} onBack={back} />;
     case 'options':
-      return <OptionsScreen applyCheatCode={game.useCheatCode} resetGame={game.resetGame} onBack={back} coins={game.save.coins} />;
+      return <OptionsScreen applyCheatCode={game.useCheatCode} applyDevActs={game.applyDevActs} resetGame={game.resetGame} onBack={back} coins={game.save.coins} />;
     case 'stageSelect':
       return <StageSelect save={game.save} onPlay={launchStage} onBack={back} />;
     default:

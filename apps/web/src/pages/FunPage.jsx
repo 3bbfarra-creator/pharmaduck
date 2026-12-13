@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { m as motion, AnimatePresence, useScroll, useTransform } from 'framer-motion';   // m = motion without its features; LazyMotion in App.jsx loads them after the page shows
 import { Backpack, Crown, Mail, Trophy, AlertTriangle, CheckCircle, XCircle, MonitorPlay, X } from 'lucide-react';
 import { toast } from 'sonner';
-import { inventoryService, TEXT_DATABASE, DIFFICULTY_TRANSLATION, getCollectionStats } from '@/services/inventoryService.js';
+import { inventoryService, TEXT_DATABASE, DIFFICULTY_TRANSLATION, getCollectionStats, ACHIEVEMENTS_DB } from '@/services/inventoryService.js';
 import { useLanguage } from '@/hooks/useLanguage.jsx';
 import { useChickState } from '@/hooks/useChickState.js';
 import { useUserProgress } from '@/hooks/useUserProgress.js';
@@ -22,6 +22,8 @@ import AchievementUnlockedCard from '@/components/AchievementUnlockedCard.jsx';
 import DamageTextEffect from '@/components/DamageTextEffect.jsx';
 import EditableText from '@/components/EditableText.jsx';
 import { redeemSharedCode } from '@/lib/sharedCodes.js';
+import { redeemDevCode, ERR_TEXT as DEV_CODE_ERR } from '@/lib/devCodes.js';
+import { useTweaks } from '@/lib/tweaks.js';
 const LazyTermsModal = React.lazy(() => import('@/components/TermsModal.jsx'));
 const LazyCertificateModal = React.lazy(() => import('@/components/CertificateModal.jsx'));
 const LazyAchievementsModal = React.lazy(() => import('@/components/AchievementsModal.jsx'));
@@ -34,6 +36,23 @@ const isCollectionComplete = () => {
   const s = getCollectionStats(inventoryService.getOwnedTexts());
   return s.cert && s.allStandard;
 };
+/* a developer's code (lib/devCodes.js, made on /dev/codes): do what it says, here in «أن تكون صيدلياً» */
+function applyFunActs(acts) {
+  for (const a of acts || []) {
+    const n = Math.max(0, Math.min(1e9, Math.floor(Number(a.n) || 0)));
+    if (a.t === 'clicks' && n) inventoryService.addTotalClicks(n);
+    else if (a.t === 'text' && a.id) {
+      const r = inventoryService.getAchievementStats(String(a.id)).rarity;
+      if (inventoryService.canAcquireText(String(a.id))) inventoryService.addOwnedText(String(a.id), r);
+    } else if (a.t === 'randtext') {
+      for (let i = 0; i < Math.min(n, 100); i++) { const x = inventoryService.getRandomText(); if (!x) break; inventoryService.addOwnedText(x.text, x.rarity); }
+    } else if (a.t === 'alltexts') inventoryService.grantAllTexts();
+    else if (a.t === 'ach') {
+      const ach = ACHIEVEMENTS_DB.find((x) => x.id === a.id);
+      if (ach) inventoryService.trackAction(ach.type, Math.max(ach.target, Number(inventoryService.getTrackedStats()[ach.type]) || 0), true);
+    } else if (a.t === 'allach') inventoryService.grantAllAchievements();
+  }
+}
 const getRandomTextEffect = () => {
   const colorClasses = ['text-gold-glow', 'text-green-glow', 'text-blue-glow', 'text-pink-glow'];
   const animations = ['animate-custom-bounce', 'animate-custom-pulse', 'animate-custom-shimmer'];
@@ -51,6 +70,7 @@ const getRandomTextEffect = () => {
 };
 const FunPageContent = React.memo(() => {
   const navigate = useNavigate();
+  useTweaks();   // the developers' new texts (lib/devCodes.js) join the game: draw again when they change
   const {
     t
   } = useLanguage();
@@ -357,7 +377,18 @@ const FunPageContent = React.memo(() => {
         } else if (res.error === 'net') {
           toast.error('ما قدرت أتأكد من الكود — تأكد من النت وجرّب كمان مرة');
         } else {
-          toast.error(t('fun.invalidCode') || 'كود غير صحيح');
+          // not a one-time code either: maybe one a developer made (/dev/codes)
+          const wait2 = toast.loading('بتأكد من الكود…');
+          redeemDevCode(code, 'fun').then((d) => {
+            toast.dismiss(wait2);
+            if (d.acts) {
+              applyFunActs(d.acts);
+              setOwnedTexts(inventoryService.getOwnedTexts());
+              setTotalClicks(inventoryService.getTotalClicks());
+              if (!d.dev) inventoryService.activateCode(code);
+              toast.success((d.msg || t('fun.codeAccepted') || 'تم تفعيل الكود بنجاح!') + (d.dev ? ' (تجربة مطوّر: ما انحسب)' : ''));
+            } else toast.error(DEV_CODE_ERR[d.error] || t('fun.invalidCode') || 'كود غير صحيح');
+          });
         }
       });
       return;

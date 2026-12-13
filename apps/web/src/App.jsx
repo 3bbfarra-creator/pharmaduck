@@ -17,6 +17,8 @@ import DevLayer, { Banner } from './components/DevLayer.jsx';
 import QuestionFix from './components/QuestionFix.jsx';
 import { applyFixes } from './lib/fixes.js';
 import { setDomTweaks } from './lib/domtweaks.js';
+import { startDevTexts } from './lib/devCodes.js';
+startDevTexts();   // the developers' new texts of «أن تكون صيدلياً» (ftx: tweaks) join TEXT_DATABASE
 import { useLiveChallenges } from './lib/devchal.js';
 import { accountsAvailable, gameNet } from '@/lib/account';   // «فريق التشخيص» in «مستشفى البطة» (already in the bundle through Header)
 import { PdAmbient, Words, DuckSteps } from './components/PdUi.jsx';
@@ -41,7 +43,8 @@ const MembersPage = React.lazy(() => import('./pages/MembersPage.jsx'));
 const BuilderPage = React.lazy(() => import('./pages/BuilderPage.jsx'));
 const NewPage = React.lazy(() => import('./pages/NewPage.jsx'));
 const CustomPage = React.lazy(() => import('./components/CustomPage.jsx'));
-const DevPage = React.lazy(() => import('./pages/DevPage.jsx'));   // «لوحة المطورين» (2026-12-13), from the side menu   // «ابني تحدي» (2026-12-13), developers only
+const DevPage = React.lazy(() => import('./pages/DevPage.jsx'));
+const DevCodesPage = React.lazy(() => import('./pages/DevCodesPage.jsx'));   // «الأكواد والنصوص» (2026-12-13), developers only   // «لوحة المطورين» (2026-12-13), from the side menu   // «ابني تحدي» (2026-12-13), developers only
 const CustomChallenge = React.lazy(() => import('./components/CustomChallenge.jsx'));   // «أعضاء الموقع» (2026-12-13)
 // «مساعد مشروع التخرج» (2026-12-03): step-by-step helper for review projects; published 2026-12-06 (SHOW_GUIDE)
 const ReviewGuidePage = React.lazy(() => import('./pages/ReviewGuidePage.jsx'));
@@ -1850,6 +1853,7 @@ function App() {
               <Route path="/dev" element={<Suspense fallback={<PageLoading />}><DevPage /></Suspense>} />
               <Route path="/dev/build" element={<Suspense fallback={<PageLoading />}><BuilderPage /></Suspense>} />
               <Route path="/dev/new" element={<Suspense fallback={<PageLoading />}><NewPage /></Suspense>} />
+              <Route path="/dev/codes" element={<Suspense fallback={<PageLoading />}><DevCodesPage /></Suspense>} />
               <Route path="/c/:slug" element={<CustomChallengePage />} />
               <Route path="/members" element={<FlagGate name="members" dflt={SHOW_MEMBERS} to="/"><Suspense fallback={<PageLoading />}><MembersPage /></Suspense></FlagGate>} />
               <Route path="/grad-project" element={<FlagGate name="grad" dflt={SHOW_GUIDE} to="/"><Suspense fallback={<PageLoading />}><ReviewGuidePage /></Suspense></FlagGate>} />

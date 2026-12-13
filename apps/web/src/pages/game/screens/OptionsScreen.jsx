@@ -2,15 +2,30 @@ import React, { useState } from 'react';
 import { Settings, RotateCcw, KeyRound } from 'lucide-react';
 import { ScreenShell, PrimaryButton } from './shared.jsx';
 import { toast } from 'sonner';
+import { redeemDevCode, ERR_TEXT, RESERVED, codeNorm } from '@/lib/devCodes.js';
 
-export default function OptionsScreen({ applyCheatCode, resetGame, onBack, coins }) {
+export default function OptionsScreen({ applyCheatCode, applyDevActs, resetGame, onBack, coins }) {
   const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
 
-  const submitCode = (e) => {
+  const submitCode = async (e) => {
     e.preventDefault();
+    if (!code.trim() || busy) return;
     const r = applyCheatCode(code);
-    toast[r.ok ? 'success' : 'error'](r.msg);
-    if (r.ok) setCode('');
+    if (r.ok || r.msg !== 'كود غير صحيح' || !applyDevActs || RESERVED.mega.includes(codeNorm(code))) {
+      toast[r.ok ? 'success' : 'error'](r.msg);
+      if (r.ok) setCode('');
+      return;
+    }
+    // not one of the game's own codes: maybe one a developer made (/dev/codes)
+    setBusy(true);
+    const d = await redeemDevCode(code, 'mega');
+    setBusy(false);
+    if (d.acts) {
+      applyDevActs(d.acts);
+      toast.success((d.msg || 'تم تفعيل الكود!') + (d.dev ? ' (تجربة مطوّر: ما انحسب)' : ''));
+      setCode('');
+    } else toast.error(ERR_TEXT[d.error] || r.msg);
   };
 
   return (
@@ -23,7 +38,7 @@ export default function OptionsScreen({ applyCheatCode, resetGame, onBack, coins
           <form onSubmit={submitCode} className="flex gap-2">
             <input value={code} onChange={e => setCode(e.target.value)} placeholder="أدخل الكود..."
               className="flex-1 bg-background border border-border rounded-xl px-3 py-2 text-sm outline-none focus:border-primary" />
-            <button type="submit" className="px-4 py-2 bg-primary text-primary-foreground rounded-xl font-bold text-sm">تنفيذ</button>
+            <button type="submit" disabled={busy} className="px-4 py-2 bg-primary text-primary-foreground rounded-xl font-bold text-sm">تنفيذ</button>
           </form>
         </div>
 
