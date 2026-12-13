@@ -391,6 +391,13 @@ export function useIsAdmin() {
 }
 export const newRecoveryCode = () => post('/acct/recovery', { token: me.token });
 export const changePassword = (old, password) => post('/acct/password', { token: me.token, old, password });
+// a new username (owner, 2026-12-13): it is also the sign-in name; the site's greeting and the leaderboard follow it
+export async function renameAccount(name, password) {
+  const r = await post('/acct/rename', { token: me.token, name, password });
+  setMe({ ...me, name: r.name });
+  lbSend();
+  return r.name;
+}
 export async function deleteAccount(password) {
   await post('/acct/delete', { token: me.token, password });
   signedOut();

@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
 import { useLanguage } from '@/hooks/useLanguage.jsx';
 import {
   useAccount, useSyncState, syncNow, signUp, signIn, signOut, startReset, finishReset, recoverWithCode, setEmail, confirmEmail,
-  newRecoveryCode, changePassword, deleteAccount, nameProblem, accountSnapshot, resolveChoice, cancelChoice, AVATARS, setAvatar, uploadPhoto,
+  newRecoveryCode, changePassword, renameAccount, deleteAccount, nameProblem, accountSnapshot, resolveChoice, cancelChoice, AVATARS, setAvatar, uploadPhoto,
 } from '@/lib/account';
 import { summary } from '@/lib/progressTransfer';
 import { photoUrl } from '@/lib/leaderboard';
@@ -299,6 +299,15 @@ function AccountBody({ open, onClose, extra }) {
         <summary>{t.newRec}</summary>
         <p className="pt-help">{t.newRecWarn}</p>
         <button type="button" className="pt-gh" disabled={busy} onClick={() => run(async () => { const r = await newRecoveryCode(); setRecShown(r.recovery); setView('rec'); })}>🔑 {t.newRec}</button>
+      </details>
+      <details className="ac-sec">
+        <summary>{t.changeName}</summary>
+        <form className="ac-f" style={{ gap: 10 }} onSubmit={(e) => { e.preventDefault(); const p = nameProblem(f.nn); if (p) { setMsg(['bad', t.e[p] || t.e.name]); return; } run(async () => { const n = await renameAccount(f.nn, f.npw); setF({}); setMsg(['ok', t.renamed(n)]); }); }}>
+          <small>{t.nameNote}</small>
+          <Field t={t} label={t.newName} hint={t.nameHint} value={f.nn || ''} onChange={set('nn')} auto="username" />
+          <Field t={t} label={t.oldPassword} type="password" eye value={f.npw || ''} onChange={set('npw')} ltr auto="current-password" />
+          <button type="submit" className="pt-gh" disabled={busy || !(f.nn || '').trim() || !f.npw || (f.nn || '').trim() === acct.name}>{t.changeName}</button>
+        </form>
       </details>
       <details className="ac-sec">
         <summary>{t.changePw}</summary>

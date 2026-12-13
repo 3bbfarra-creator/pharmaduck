@@ -11,6 +11,7 @@
 //   POST /acct/email    {token, email}                   → {mail}           sets/changes the email and sends a code
 //   POST /acct/email/confirm {token, code}               → {emailOk: true}
 //   POST /acct/recovery {token}                          → {recovery}       a new recovery code (the old one stops working)
+//   POST /acct/rename   {token, name, password}         → {name}           a new username (2026-12-13)
 //   POST /acct/password {token, old, password}
 //   POST /acct/delete   {token, password}
 //   POST /acct/reset/start  {who}                        → {ok}             who = username or email; code sent if the email is confirmed
@@ -375,6 +376,24 @@ export async function account(path, body, env, now, ip) {
     const recovery = newRecovery();
     await env.DB.prepare('UPDATE accounts SET recovery = ? WHERE id = ?').bind(await sha(recKey(recovery)), a.id).run();
     return [200, { recovery }];
+  }
+
+  // (owner, 2026-12-13) a new username: it is also the name the account signs in with, so it must be free, and the
+  // current password is asked like for a new password. The leaderboard row takes the new name right away.
+  if (path === '/acct/rename') {
+    const name = cleanName(b.name);
+    if (!name) return [400, { error: 'name' }];
+    if (!(await allow(env, `login:${a.uname}`, 10, 15 * 60e3, now))) return [429, { error: 'slow' }];
+    if (!(await checkPassword(String(b.password || ''), a.pw))) return [401, { error: 'wrongpw' }];
+    if (!(await allow(env, `rename:${a.id}`, 5, 864e5, now))) return [429, { error: 'slowName' }];
+    const key = nameKey(name);
+    if (key !== a.uname && await env.DB.prepare('SELECT 1 FROM accounts WHERE uname = ? AND id != ?').bind(key, a.id).first()) return [409, { error: 'taken' }];
+    try {
+      await env.DB.prepare('UPDATE accounts SET uname = ?, display = ? WHERE id = ?').bind(key, name, a.id).run();
+    } catch (e) { return [409, { error: 'taken' }]; }   // someone took it at the same moment
+    await env.DB.prepare('UPDATE lb_names SET name = ? WHERE account = ?').bind(name, a.id).run();
+    await clearTries(env, `login:${a.uname}`);
+    return [200, { name }];
   }
 
   if (path === '/acct/password') {
