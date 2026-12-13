@@ -1,12 +1,14 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { BookOpen, Swords, FileText, Gamepad2, Star, Check, X, ChevronLeft, RotateCcw, Timer } from 'lucide-react';
+import { BookOpen, Swords, FileText, Gamepad2, Star, Check, X, ChevronLeft, RotateCcw, Atom } from 'lucide-react';
 import { TwIcon } from '@/lib/tweaks';
-import { gamesOf } from '@/lib/builder/rules';
+import { GAMES, gamesOf, molsOf } from '@/lib/builder/games';
+import { PLAYERS, Mol3D } from '@/components/BuiltGames';
 
 /* The one engine for every challenge built with «ابني تحدي» (owner, 2026-12-13): /c/<slug>, and the builder's preview.
    Tabs: «الشرح» (the shared notes format, window.pdNotes), «تحدّى نفسك» (each chapter in up to 3 stages: definitions,
-   comparisons and steps, true/false), «امتحانات سابقة», «ألعاب» (made from the data: match the terms, true or false
-   against the clock, put the steps in order — only those with enough material show). Stars per stage are kept on the
+   comparisons and steps, true/false), «امتحانات سابقة», «ألعاب» (the recipes of lib/builder/games.js, played by
+   components/BuiltGames.jsx: only the games the developer kept and that have enough material show), and «الجزيئات 3D»
+   (ch.mols from PubChem, lib/builder/mols.js). Stars per stage are kept on the
    device (pd_cc_<slug>), so «نقل تقدمي» and accounts carry them like the other challenges. Styles: .pd-cc-* in index.css. */
 
 const STAGES = [[1, 'المرحلة 1', 'تعريفات'], [2, 'المرحلة 2', 'مقارنات وخطوات'], [3, 'المرحلة 3', 'صح ولا غلط']];
@@ -90,67 +92,6 @@ function Quiz({ title, qs, onDone, onRead }) {
   );
 }
 
-function MatchGame({ pairs, onExit }) {
-  const [set, setSet] = useState(() => shuffle(pairs).slice(0, 5));
-  const [left] = useMemo(() => [set.map((p) => p[0])], [set]);
-  const right = useMemo(() => shuffle(set.map((p) => p[1])), [set]);
-  const [sel, setSel] = useState(null);
-  const [done, setDone] = useState([]);
-  const [miss, setMiss] = useState(0);
-  const tap = (d) => {
-    if (sel == null) return;
-    if ((set.find((p) => p[0] === sel) || [])[1] === d) { setDone((x) => [...x, sel]); setSel(null); } else setMiss((m) => m + 1);
-  };
-  const won = done.length === set.length;
-  return (
-    <div className="pd-cc-game">
-      <p className="pd-cc-dim">اختار المصطلح، وبعدين معناه.</p>
-      <div className="pd-cc-match">
-        <div>{left.map((t) => <button key={t} type="button" dir="ltr" disabled={done.includes(t)} className={sel === t ? 'on' : done.includes(t) ? 'ok' : ''} onClick={() => setSel(t)}>{t}</button>)}</div>
-        <div>{right.map((d) => <button key={d} type="button" dir="auto" disabled={set.some((p) => p[1] === d && done.includes(p[0]))} className={set.some((p) => p[1] === d && done.includes(p[0])) ? 'ok' : ''} onClick={() => tap(d)}>{d}</button>)}</div>
-      </div>
-      {won && <div className="pd-cc-end"><b>خلصت! {miss ? `${miss} غلطة` : 'بدون ولا غلطة'}</b><div className="pd-cc-row"><button type="button" className="pd-cc-go" onClick={() => { setSet(shuffle(pairs).slice(0, 5)); setDone([]); setMiss(0); }}>جولة كمان</button><button type="button" className="pd-cc-ghost" onClick={onExit}>رجوع</button></div></div>}
-    </div>
-  );
-}
-
-function TfGame({ qs, onExit }) {
-  const [list, setList] = useState(() => shuffle(qs));
-  const [i, setI] = useState(0);
-  const [score, setScore] = useState(0);
-  const [left, setLeft] = useState(60);
-  const [flash, setFlash] = useState(null);
-  useEffect(() => { if (left <= 0) return undefined; const t = setTimeout(() => setLeft((x) => x - 1), 1000); return () => clearTimeout(t); }, [left]);
-  const q = list[i % list.length];
-  const answer = (k) => { const good = k === q.a; setScore((s) => s + (good ? 1 : 0)); setFlash(good ? 'ok' : 'bad'); setTimeout(() => setFlash(null), 250); setI(i + 1); };
-  if (left <= 0) return <div className="pd-cc-end"><b>{score} صح بدقيقة</b><div className="pd-cc-row"><button type="button" className="pd-cc-go" onClick={() => { setList(shuffle(qs)); setI(0); setScore(0); setLeft(60); }}>كمان مرة</button><button type="button" className="pd-cc-ghost" onClick={onExit}>رجوع</button></div></div>;
-  return (
-    <div className={`pd-cc-game pd-cc-tf ${flash || ''}`}>
-      <div className="pd-cc-qhead"><span><Timer size={15} /> {left}</span><span>{score} صح</span></div>
-      <p className="pd-cc-q" dir="ltr">{q.q.replace(/^True or false:\s*/i, '')}</p>
-      <div className="pd-cc-row"><button type="button" className="pd-cc-go" onClick={() => answer(0)}>صح</button><button type="button" className="pd-cc-go bad" onClick={() => answer(1)}>غلط</button></div>
-    </div>
-  );
-}
-
-function OrderGame({ sets, onExit }) {
-  const [k, setK] = useState(() => Math.floor(Math.random() * sets.length));
-  const s = sets[k];
-  const [pool, setPool] = useState(() => shuffle(s.i));
-  const [got, setGot] = useState([]);
-  const [bad, setBad] = useState(null);
-  const tap = (t) => { if (t === s.i[got.length]) { setGot([...got, t]); setPool(pool.filter((x) => x !== t)); } else { setBad(t); setTimeout(() => setBad(null), 400); } };
-  const next = () => { const n = (k + 1) % sets.length; setK(n); setPool(shuffle(sets[n].i)); setGot([]); };
-  return (
-    <div className="pd-cc-game">
-      <p className="pd-cc-dim">رتّب: <b>{s.t}</b></p>
-      <ol className="pd-cc-got">{got.map((t) => <li key={t} dir="auto">{t}</li>)}</ol>
-      <div className="pd-cc-opts">{pool.map((t) => <button key={t} type="button" dir="auto" className={bad === t ? 'bad' : ''} onClick={() => tap(t)}><span>{t}</span></button>)}</div>
-      {!pool.length && <div className="pd-cc-end"><b>مرتبة صح!</b><div className="pd-cc-row">{sets.length > 1 && <button type="button" className="pd-cc-go" onClick={next}>اللي بعدها</button>}<button type="button" className="pd-cc-ghost" onClick={onExit}>رجوع</button></div></div>}
-    </div>
-  );
-}
-
 export default function CustomChallenge({ ch, loadNotes, preview }) {
   const [tab, setTab] = useState('notes');
   const [focus, setFocus] = useState(null);
@@ -158,6 +99,8 @@ export default function CustomChallenge({ ch, loadNotes, preview }) {
   const [game, setGame] = useState(null);
   const [save, setSave] = useState(() => readSave(ch.slug));
   const games = useMemo(() => gamesOf(ch), [ch]);
+  const mols = useMemo(() => molsOf(ch), [ch]);
+  const playable = GAMES.filter((g) => games[g.id]);
   const stageQs = (c, l) => ch.questions.filter((q) => q.l === l && ch.sections.some((s) => s.id === q.sec && s.ch === c));
   const total = ch.chapters.reduce((a, c) => a + STAGES.filter(([l]) => stageQs(c.id, l).length).length * 3, 0);
   const got = Object.values(save.stars || {}).reduce((a, b) => a + b, 0);
@@ -170,7 +113,7 @@ export default function CustomChallenge({ ch, loadNotes, preview }) {
     setPlay(null);
   };
   const read = (sec) => { setPlay(null); setGame(null); setFocus(sec); setTab('notes'); };
-  const TABS = [['notes', 'الشرح', BookOpen], ['play', 'تحدّى نفسك', Swords], ...(ch.past.length ? [['past', 'امتحانات سابقة', FileText]] : []), ...(games.match || games.tf || games.order ? [['games', 'ألعاب', Gamepad2]] : [])];
+  const TABS = [['notes', 'الشرح', BookOpen], ['play', 'تحدّى نفسك', Swords], ...(ch.past.length ? [['past', 'امتحانات سابقة', FileText]] : []), ...(playable.length ? [['games', 'ألعاب', Gamepad2]] : []), ...(mols.length ? [['mol', 'الجزيئات 3D', Atom]] : [])];
   return (
     <div className="pd-cc" dir="rtl">
       <header className="pd-cc-top">
@@ -216,14 +159,11 @@ export default function CustomChallenge({ ch, loadNotes, preview }) {
           )}
           {tab === 'games' && !game && (
             <div className="pd-cc-stages">
-              {games.match && <button type="button" onClick={() => setGame('match')}><b>وصّل المصطلح بمعناه</b><small>{games.match.length} مصطلح</small></button>}
-              {games.tf && <button type="button" onClick={() => setGame('tf')}><b>صح ولا غلط؟</b><small>دقيقة وحدة، قدّيش بتجاوب؟</small></button>}
-              {games.order && <button type="button" onClick={() => setGame('order')}><b>رتّب الخطوات</b><small>{games.order.length} تسلسل</small></button>}
+              {playable.map((g) => <button key={g.id} type="button" onClick={() => setGame(g.id)}><b>{g.name}</b><small>{games[g.id].length} {g.sub}</small></button>)}
             </div>
           )}
-          {tab === 'games' && game === 'match' && <MatchGame pairs={games.match} onExit={() => setGame(null)} />}
-          {tab === 'games' && game === 'tf' && <TfGame qs={games.tf} onExit={() => setGame(null)} />}
-          {tab === 'games' && game === 'order' && <OrderGame sets={games.order} onExit={() => setGame(null)} />}
+          {tab === 'games' && game && games[game] && <div key={game}>{PLAYERS[game]({ items: games[game], onExit: () => setGame(null), onRead: read })}</div>}
+          {tab === 'mol' && <Mol3D mols={mols} onRead={read} />}
         </>
       )}
       {play && <button type="button" className="pd-cc-ghost pd-cc-quit" onClick={() => setPlay(null)}><ChevronLeft size={15} /> اطلع من الأسئلة</button>}

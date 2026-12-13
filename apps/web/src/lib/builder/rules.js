@@ -10,6 +10,7 @@
    q: { id, sec (section id), l (1–3), q, o: [..], a (index, -1 = no marked answer), e, src: 'auto'|'past'|'dev', kind } */
 
 import { ICON_CHOICES, iconName } from '@/lib/lineIcons.js';
+import { GAMES, MOL3D } from '@/lib/builder/games';
 
 export const RULES = [
   { area: 'الملفات', items: [
@@ -75,9 +76,10 @@ export const RULES = [
     'بالآخر قائمة «اللي عليك»: العناوين المكتوبة بالحروف أو المترجمة كلمة كلمة، «الفكرة» من قالب، المشاهد المختارة، الأسئلة السابقة، الأجوبة اللي الدليل بيخالفها، وأسئلة الحالات.',
   ] },
   { area: 'الألعاب (بتنعمل لحالها من البيانات)', items: [
-    'وصّل المصطلح بمعناه — من قوالب المصطلحات.',
-    'صح ولا غلط على الوقت — من الجمل المقلوبة.',
-    'رتّب الخطوات — من قوالب الخطوات.',
+    ...GAMES.map((g) => `${g.name} — ${g.from}. بتبيّن إذا في ${g.min} ${g.sub} أو أكثر.`),
+    `${MOL3D.name} — ${MOL3D.from}. وفيها «استكشف» و«اضغط على الجزء».`,
+    'الخيارات الغلط من نفس التحدي، والشرح بعد الجواب هو سطر الشريحة نفسه.',
+    'المطوّر بيطفي أي لعبة أو بيشيل أي عنصر منها من «الألعاب» باللوحة، والتحدي المنشور بيبيّن اللي خلاه بس.',
     'لعبة ما إلها بيانات كفاية ما بتبيّن.',
   ] },
   { area: 'الشكل والكلمات', items: [
@@ -433,10 +435,4 @@ export function autoFix(ch) {
 export const canPublish = (issues) => !issues.some((x) => x.lv === 'err');
 export const GROUPS = [['y12', 'السنة الأولى والثانية'], ['y34', 'السنة الثالثة والرابعة'], ['y5', 'السنة الخامسة'], ['more', 'مواد ثانية']];
 
-// the games the engine can make from the data (CustomChallenge.jsx): only those with enough material
-export function gamesOf(ch) {
-  const terms = ch.sections.flatMap((s) => s.blocks.filter((b) => b.k === 'terms').flatMap((b) => b.i)).filter(([, d]) => d && d.length <= 140);
-  const steps = ch.sections.flatMap((s) => s.blocks.filter((b) => b.k === 'steps' && b.i.length >= 3 && b.i.length <= 8).map((b) => ({ sec: s.id, t: b.t || s.h || s.en, i: b.i.map((x) => x[0]) })));
-  const tf = ch.questions.filter((q) => q.kind === 'tf');
-  return { match: terms.length >= 4 ? terms : null, order: steps.length ? steps : null, tf: tf.length >= 6 ? tf : null };
-}
+// the games: lib/builder/games.js (recipes, gamesOf) and components/BuiltGames.jsx (players)

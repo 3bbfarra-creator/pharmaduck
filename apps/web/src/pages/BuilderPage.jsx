@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { Link, Navigate } from 'react-router-dom';
-import { Upload, Trash2, ChevronUp, ChevronDown, Wand2, Check, AlertTriangle, CircleAlert, Wrench, Plus, BookMarked, Save, Send, Eye, FilePlus2, ShieldCheck, ShieldAlert, ShieldQuestion, ExternalLink, Sparkles, ListChecks, Clapperboard, X } from 'lucide-react';
+import { Upload, Trash2, ChevronUp, ChevronDown, Wand2, Check, AlertTriangle, CircleAlert, Wrench, Plus, BookMarked, Save, Send, Eye, FilePlus2, ShieldCheck, ShieldAlert, ShieldQuestion, ExternalLink, Sparkles, ListChecks, Clapperboard, X, Gamepad2, Atom, RotateCcw } from 'lucide-react';
 import { useTw, TwIcon } from '@/lib/tweaks';
 import { readFile, pagesText } from '@/lib/builder/read';
 import { RULES, buildSections, genQuestions, parsePast, checkChallenge, autoFix, canPublish, autoIcon, slugOf, GROUPS, hash, norm } from '@/lib/builder/rules';
@@ -12,6 +12,8 @@ import { checkAnswers } from '@/lib/builder/evidence';
 import { buildFull, todoOf } from '@/lib/builder/full';
 import { learn } from '@/lib/builder/arabic';
 import { tplName } from '@/lib/builder/scenes';
+import { allGames, MOL3D } from '@/lib/builder/games';
+import { molsFor, molName } from '@/lib/builder/mols';
 
 /* «ابني تحدي» (owner, 2026-12-13): the developers' builder. The site follows its own rules (lib/builder/rules.js,
    shown in the «قوانين الموقع» tab) to turn slides and past exams into a challenge in the shared format, checks it, fixes
@@ -22,7 +24,7 @@ import { tplName } from '@/lib/builder/scenes';
 
 const EMPTY = () => ({ slug: '', title: '', en: '', grp: 'y34', icon: '📘', sub: '', chapters: [], sections: [], questions: [], past: [] });
 const CACHE = 'pd_builder_cache';
-const STEPS = [['todo', 'اللي عليك'], ['info', 'المعلومات'], ['files', 'الملفات'], ['secs', 'الأقسام'], ['qs', 'الأسئلة'], ['check', 'الفحص'], ['view', 'المعاينة'], ['rules', 'قوانين الموقع']];
+const STEPS = [['todo', 'اللي عليك'], ['info', 'المعلومات'], ['files', 'الملفات'], ['secs', 'الأقسام'], ['qs', 'الأسئلة'], ['games', 'الألعاب'], ['check', 'الفحص'], ['view', 'المعاينة'], ['rules', 'قوانين الموقع']];
 const KIND = { terms: 'مصطلحات', steps: 'خطوات', vs: 'مقارنة', key: '🔑 مهم', chips: 'شارات', flow: 'تسلسل', pts: 'نقاط' };
 const ERR = { empty: 'ما لقيت محتوى بالسلايدات. تأكد إنها مش فاضية أو صور بدون كلام.', ocr: 'ما قدرت أقرا الصورة. تأكد من النت (قارئ الصور بيتحمّل أول مرة) وإنها واضحة.', dev: 'هالحساب مش من المطورين.', admin: 'النشر لصاحب الموقع بس.', big: 'التحدي كبير كثير (أكثر من 1.8 MB).', bad: 'في معلومة ناقصة (الاسم الإنجليزي؟).', type: 'نوع الملف مش مدعوم: PowerPoint أو Word أو PDF أو نص.', net: 'ما زبط، تأكد من النت وجرّب كمان مرة.' };
 const errText = (e) => ERR[(e && (e.code || e.message)) || 'net'] || ERR.net;
@@ -106,6 +108,7 @@ export default function BuilderPage() {
       {step === 'files' && <Files ch={ch} setCh={setCh} next={() => setStep('secs')} />}
       {step === 'secs' && <Sections ch={ch} setCh={setCh} />}
       {step === 'qs' && <Questions ch={ch} setCh={setCh} />}
+      {step === 'games' && <Games ch={ch} setCh={setCh} go={setStep} />}
       {step === 'check' && <Check2 issues={issues} fix={() => setCh(autoFix(ch))} go={setStep} />}
       {step === 'view' && (ch.sections.length ? <div className="pd-bd-view"><CustomChallenge ch={ch} preview loadNotes={window.pdLoadNotes} /></div> : <p className="pd-bd-dim">لسا ما في أقسام. ارفع الملفات أول.</p>)}
       {(step === 'rules' || ch._rulesOnly) && <Rules />}
@@ -189,6 +192,69 @@ function Todo({ ch, go }) {
       {!T.length && <p className="pd-bd-msg ok"><Check size={16} /> ما ضل إشي عليك. شوف «الفحص» و«المعاينة» واحفظه.</p>}
       {err.length > 0 && <><h3><CircleAlert size={16} /> لازم قبل النشر ({err.length})</h3><ul className="pd-bd-iss">{err.map(row)}</ul></>}
       {look.length > 0 && <><h3><Eye size={16} /> راجعهم ({look.length})</h3><ul className="pd-bd-iss">{look.slice(0, 80).map(row)}</ul></>}
+    </div>
+  );
+}
+
+/* ---------- the games: every recipe of lib/builder/games.js, what it found, and the developer's choice (ch.games) ---------- */
+const itemText = (id, x) => ({
+  match: () => `${x.a}: ${x.b}`, class: () => `${x.a} ← ${x.b}`, tf: () => x.q, chain: () => `${x.t}: ${x.i.join(' ← ')}${x.decoy ? ` (الدخيل: ${x.decoy})` : ''}`,
+  twin: () => `${x.t}: ${x.a} / ${x.b} (${x.items.length} خانة)`, arrow: () => `${x.t} (${x.a === 1 ? '↑' : '↓'} ${x.w})`,
+  clinic: () => `${x.o[x.a]}: ${x.clues.join('، ')}`, why: () => `${x.q} → ${x.o[x.a]}`, body: () => `${x.t}: ${x.yes.join('، ')}`,
+}[id] || (() => ''))();
+function Games({ ch, setCh, go }) {
+  const [open, setOpen] = useState(null);
+  const [busy, setBusy] = useState('');
+  const pick = ch.games || {}, off = pick.off || {}, drop = pick.drop || {};
+  const games = useMemo(() => allGames(ch), [ch]);
+  const set = (p) => setCh((c) => { const g = c.games || {}; return { ...c, games: { off: { ...(g.off || {}), ...(p.off || {}) }, drop: { ...(g.drop || {}), ...(p.drop || {}) } } }; });
+  const toggle = (id) => set({ off: { [id]: !off[id] } });
+  const flip = (id, key) => { const d = drop[id] || []; set({ drop: { [id]: d.includes(key) ? d.filter((k) => k !== key) : [...d, key] } }); };
+  const fetchMols = async () => { setBusy('…'); const m = await molsFor(ch, (t) => setBusy(t)).catch(() => []); setCh((c) => ({ ...c, mols: m })); setBusy(m.length ? `✓ ${m.length} جزيء` : 'ما لقيت جزيئات (لازم أسئلة أصناف أدوية من RxClass أول، أو النت مقطوع)'); };
+  const mols = ch.mols || [];
+  return (
+    <div className="pd-bd-card">
+      <h3><Gamepad2 size={17} /> الألعاب</h3>
+      <p className="pd-bd-dim">كل لعبة إلها وصفة من الشرائح. اللي إلها بيانات كفاية بتشتغل لحالها، وإنت بتطفي أي وحدة أو بتشيل منها أي عنصر. التحدي المنشور بيبيّن اللي خليته بس.</p>
+      <ul className="pd-bd-games">
+        {games.map((g) => {
+          const kept = g.items.filter((x) => !(drop[g.id] || []).includes(x.key)).length, enough = kept >= g.min, on = enough && !off[g.id];
+          return (
+            <li key={g.id} className={on ? 'on' : ''}>
+              <div className="pd-bd-grow">
+                <b>{g.name}</b> <small className="pd-bd-dim">{kept} {g.sub}{!enough ? ` · بدها ${g.min} على الأقل` : ''}</small>
+                <p className="pd-bd-dim">{g.from}</p>
+              </div>
+              {g.items.length > 0 && <button type="button" className="pd-bd-link" onClick={() => setOpen(open === g.id ? null : g.id)}>{open === g.id ? 'سكّر' : 'شوف'}</button>}
+              <button type="button" className={`pd-bd-switch ${on ? 'on' : ''}`} disabled={!enough} aria-pressed={on} onClick={() => toggle(g.id)}>{!enough ? 'ما في كفاية' : off[g.id] ? 'مطفية' : 'شغّالة'}</button>
+              {open === g.id && (
+                <ul className="pd-bd-gitems">
+                  {g.items.map((x) => { const gone = (drop[g.id] || []).includes(x.key); return (
+                    <li key={x.key} className={gone ? 'gone' : ''}><span dir="auto">{itemText(g.id, x)}</span><button type="button" className="pd-bd-link" onClick={() => flip(g.id, x.key)}>{gone ? <><RotateCcw size={13} /> رجّعه</> : <><X size={13} /> شيله</>}</button></li>
+                  ); })}
+                </ul>
+              )}
+            </li>
+          );
+        })}
+        <li className={mols.length && !off.mol3d ? 'on' : ''}>
+          <div className="pd-bd-grow">
+            <b><Atom size={15} /> {MOL3D.name}</b> <small className="pd-bd-dim">{mols.length} جزيء</small>
+            <p className="pd-bd-dim">{MOL3D.from}</p>
+            <button type="button" className="pd-bd-ghost" disabled={!!busy && busy !== '' && !/^✓|^ما/.test(busy)} onClick={fetchMols}>{mols.length ? 'جيبهم من جديد' : 'جيب الجزيئات من PubChem'}</button> {busy && <small className="pd-bd-dim">{busy}</small>}
+          </div>
+          {mols.length > 0 && <button type="button" className="pd-bd-link" onClick={() => setOpen(open === 'mol3d' ? null : 'mol3d')}>{open === 'mol3d' ? 'سكّر' : 'شوف'}</button>}
+          <button type="button" className={`pd-bd-switch ${mols.length && !off.mol3d ? 'on' : ''}`} disabled={!mols.length} onClick={() => toggle('mol3d')}>{!mols.length ? 'ما في' : off.mol3d ? 'مطفية' : 'شغّالة'}</button>
+          {open === 'mol3d' && (
+            <ul className="pd-bd-gitems">
+              {mols.map((m) => { const gone = (drop.mol3d || []).includes(m.d); return (
+                <li key={m.d} className={gone ? 'gone' : ''}><span dir="ltr">{molName(m)}: {m.p.map((x) => x[1]).join(', ') || '—'}</span><button type="button" className="pd-bd-link" onClick={() => flip('mol3d', m.d)}>{gone ? 'رجّعه' : 'شيله'}</button></li>
+              ); })}
+            </ul>
+          )}
+        </li>
+      </ul>
+      <button type="button" className="pd-bd-go" onClick={() => go('view')}><Eye size={16} /> جرّبهم بالمعاينة</button>
     </div>
   );
 }
