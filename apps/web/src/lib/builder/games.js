@@ -2,7 +2,7 @@
    Every game is a recipe: what it takes from the slides' own blocks, and how much it needs before it shows. No AI: the
    wrong answers come from the same challenge, and every explanation is the slide's own line. The developer turns any game
    off, or drops one item from it, in the builder («الألعاب»); that choice is saved in the challenge as
-     ch.games = { off: { <game id>: true }, drop: { <game id>: [item key, ...] } }
+     ch.games = { off: { <game id>: true }, drop: { <game id>: [item key, ...] }, on: { mol3d: true } }  (3D is off until turned on)
    and gamesOf() applies it, so the published challenge shows exactly what the developer kept.
    The players are in components/BuiltGames.jsx; the molecules of the 3D tab come from lib/builder/mols.js.
    GAMES also makes the «الألعاب» part of «قوانين الموقع» (rules.js), so every rule a developer reads is one the code applies. */
@@ -177,7 +177,7 @@ export const GAMES = [
   { id: 'body', name: 'خريطة الجسم', sub: 'قسم', from: 'من الجمل اللي بتذكر ضرر (toxic، damage، failure …) واسم عضو: قسم بيأذي عضوين أو أكثر', min: 1, make: body },
   { id: 'class', name: 'شو صنفه؟', sub: 'دواء', from: 'من أصناف الأدوية اللي جابها RxClass (NIH)', min: 4, make: classes },
 ];
-export const MOL3D = { id: 'mol3d', name: 'الجزيئات 3D', from: 'كل دواء بالشرائح بيعرفه RxClass: بنيته الثلاثية من PubChem، وأجزاؤه المهمة (OH، COOH، أمين، حلقة عطرية …) بتنعرف من الروابط نفسها' };
+export const MOL3D = { id: 'mol3d', name: 'الجزيئات 3D', from: 'مطفية بالأساس لأنها مش لكل المواد، والمطوّر بيشغّلها للتحدي اللي بدها. كل دواء بالشرائح بيعرفه RxClass: بنيته الثلاثية من PubChem، وأجزاؤه المهمة (OH، COOH، أمين، حلقة عطرية …) بتنعرف من الروابط نفسها' };
 
 /* every game with its items, before the developer's choice (for the builder) */
 export function allGames(ch) {
@@ -195,4 +195,6 @@ export function gamesOf(ch) {
   return out;
 }
 
-export const molsOf = (ch) => ((ch.games || {}).off || {}).mol3d ? [] : (ch.mols || []).filter((m) => !(((ch.games || {}).drop || {}).mol3d || []).includes(m.d));
+// the 3D tab is off until the developer turns it on for this challenge (owner, 2026-12-13: «ال 3D مش لكل المواد»): ch.games.on.mol3d
+export const mol3dOn = (ch) => !!(((ch.games || {}).on || {}).mol3d);
+export const molsOf = (ch) => !mol3dOn(ch) ? [] : (ch.mols || []).filter((m) => !(((ch.games || {}).drop || {}).mol3d || []).includes(m.d));

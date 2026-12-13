@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { X, Gamepad2, Atom, RotateCcw, Eye } from 'lucide-react';
-import { allGames, MOL3D } from '@/lib/builder/games';
+import { allGames, MOL3D, mol3dOn } from '@/lib/builder/games';
 import { molsFor, molName } from '@/lib/builder/mols';
 
 /* The developer's choice of games (owner, 2026-12-13): every recipe of lib/builder/games.js with its items, a switch per
@@ -16,11 +16,14 @@ export default function GamesPicker({ ch, setCh, onTry, mol = true, intro }) {
   const [busy, setBusy] = useState('');
   const pick = ch.games || {}, off = pick.off || {}, drop = pick.drop || {};
   const games = useMemo(() => allGames(ch), [ch]);
-  const set = (p) => setCh((c) => { const g = c.games || {}; return { ...c, games: { off: { ...(g.off || {}), ...(p.off || {}) }, drop: { ...(g.drop || {}), ...(p.drop || {}) } } }; });
+  const set = (p) => setCh((c) => { const g = c.games || {}; return { ...c, games: { off: { ...(g.off || {}), ...(p.off || {}) }, drop: { ...(g.drop || {}), ...(p.drop || {}) }, on: { ...(g.on || {}), ...(p.on || {}) } } }; });
   const toggle = (id) => set({ off: { [id]: !off[id] } });
   const flip = (id, key) => { const d = drop[id] || []; set({ drop: { [id]: d.includes(key) ? d.filter((k) => k !== key) : [...d, key] } }); };
   const fetchMols = async () => { setBusy('…'); const m = await molsFor(ch, (t) => setBusy(t)).catch(() => []); setCh((c) => ({ ...c, mols: m })); setBusy(m.length ? `✓ ${m.length} جزيء` : 'ما لقيت جزيئات (لازم أسئلة أصناف أدوية من RxClass أول، أو النت مقطوع)'); };
   const mols = ch.mols || [];
+  const molOn = mol3dOn(ch);
+  // turning the 3D tab on fetches its molecules the first time
+  const toggleMol = () => { set({ on: { mol3d: !molOn } }); if (!molOn && !mols.length) fetchMols(); };
   return (
     <div className="pd-bd-card">
       <h3><Gamepad2 size={17} /> الألعاب</h3>
@@ -46,14 +49,14 @@ export default function GamesPicker({ ch, setCh, onTry, mol = true, intro }) {
             </li>
           );
         })}
-        {mol && <li className={mols.length && !off.mol3d ? 'on' : ''}>
+        {mol && <li className={molOn && mols.length ? 'on' : ''}>
           <div className="pd-bd-grow">
             <b><Atom size={15} /> {MOL3D.name}</b> <small className="pd-bd-dim">{mols.length} جزيء</small>
             <p className="pd-bd-dim">{MOL3D.from}</p>
             <button type="button" className="pd-bd-ghost" disabled={!!busy && busy !== '' && !/^✓|^ما/.test(busy)} onClick={fetchMols}>{mols.length ? 'جيبهم من جديد' : 'جيب الجزيئات من PubChem'}</button> {busy && <small className="pd-bd-dim">{busy}</small>}
           </div>
           {mols.length > 0 && <button type="button" className="pd-bd-link" onClick={() => setOpen(open === 'mol3d' ? null : 'mol3d')}>{open === 'mol3d' ? 'سكّر' : 'شوف'}</button>}
-          <button type="button" className={`pd-bd-switch ${mols.length && !off.mol3d ? 'on' : ''}`} disabled={!mols.length} onClick={() => toggle('mol3d')}>{!mols.length ? 'ما في' : off.mol3d ? 'مطفية' : 'شغّالة'}</button>
+          <button type="button" className={`pd-bd-switch ${molOn ? 'on' : ''}`} aria-pressed={molOn} onClick={toggleMol}>{molOn ? 'شغّالة' : 'مطفية'}</button>
           {open === 'mol3d' && (
             <ul className="pd-bd-gitems">
               {mols.map((m) => { const gone = (drop.mol3d || []).includes(m.d); return (
