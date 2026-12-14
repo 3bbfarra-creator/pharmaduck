@@ -79,7 +79,9 @@ export default function DevPage() {
         <Tool icon={Gamepad2} title="لعبة جوّا تحدي" sub="لعبة HTML لمادة معيّنة: بتطلع بزر «ألعاب +» بتبويبات هالتحدي" to="/dev/upload/game" />
         <Tool icon={PanelsTopLeft} title="صفحة من برّا" sub="صفحة عملتها برّا الموقع (مؤقت دراسة، قنوات يوتيوب، أي فكرة): الموقع بيلبّسها شكله وبيربطها بحساب الطالب" to="/dev/upload/page" />
         <Tool icon={FilePlus2} title="أضف شي جديد" sub="صفحة مش موجودة: من قالب أو فاضية، بالتحديات أو بالألعاب" to="/dev/new" />
-        {built && [...(built.draft || []).map((m) => ({ ...m, d: 1 })), ...(built.live || [])].map((m) => (
+        {/* only drafts here (owner, 2026-12-14: «أي شي نبنيه وننشره لا تخليه يبين كأيقونة باللوحة»): a published challenge, page or
+            game leaves the panel; it is still opened and changed from its own tool's list («منشورة») */}
+        {built && (built.draft || []).map((m) => ({ ...m, d: 1 })).map((m) => (
           <Link key={m.slug + (m.d ? 'd' : 'l')} className="pd-dv-tool" to={`/c/${m.slug}${m.d ? '?draft=1' : ''}`}>
             <span className="ic"><TwIcon e={m.icon} size={20} /></span><span className="tx"><b>{m.title}</b><small>{/^g-/.test(m.slug || '') ? 'لعبة' : /^pg/.test(m.grp || '') ? 'صفحة' : 'تحدي'} · {m.d ? 'مسودة' : 'منشور'} · {m.en}</small></span><ChevronLeft size={18} className="ch" />
           </Link>
