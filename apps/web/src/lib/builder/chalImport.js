@@ -69,10 +69,11 @@ function blocksFromLines(lines, extra = {}) {
 }
 function cleanBlocks(bs) {
   return arr(bs).filter((b) => b && BLOCK_KINDS.includes(b.k)).map((b) => {
-    if (b.k === 'key') return T(b.b) ? { k: 'key', b: T(b.b) } : null;
-    if (b.k === 'vs') return Array.isArray(b.th) && Array.isArray(b.rows) ? { k: 'vs', t: T(b.t), th: b.th.map(T), rows: b.rows.filter(Array.isArray).map((r) => r.map(T)) } : null;
+    const sl = T(b.sl) ? { sl: T(b.sl) } : {};   // a block's own slides, like the site's challenges
+    if (b.k === 'key') return T(b.b) ? { k: 'key', b: T(b.b), ...sl } : null;
+    if (b.k === 'vs') return Array.isArray(b.th) && Array.isArray(b.rows) ? { k: 'vs', t: T(b.t), th: b.th.map(T), rows: b.rows.filter(Array.isArray).map((r) => r.map(T)), ...sl } : null;
     const i = arr(b.i).map((x) => (Array.isArray(x) ? x.map(T) : T(x))).filter((x) => (Array.isArray(x) ? x[0] : x));
-    return i.length ? { k: b.k, ...(T(b.t) ? { t: T(b.t) } : {}), i } : null;
+    return i.length ? { k: b.k, ...(T(b.t) ? { t: T(b.t) } : {}), i, ...sl } : null;
   }).filter(Boolean);
 }
 export function readSection(o) {
