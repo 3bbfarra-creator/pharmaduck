@@ -2913,3 +2913,8 @@ a.pd-twd-add{color:var(--pd-accent)}
 .pd-ps-bar i{display:block;height:100%;background:var(--pd-accent,#34d399);transition:width .3s}
 .pd-ps-ok{display:flex;align-items:center;gap:8px;font-weight:600}
 .pd-ps a.pd-bd-go{display:inline-flex;text-decoration:none;margin-top:10px}
+.pd-ps-est{display:flex;align-items:center;gap:8px;font-size:20px;font-weight:700;margin:8px 0 4px}
+.pd-ps-warn{display:flex;align-items:flex-start;gap:8px;padding:10px 12px;border-radius:12px;background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.35);font-size:14px;line-height:1.6;margin:10px 0}
+.pd-ps-warn svg{flex:none;margin-top:3px;color:#f59e0b}
+.pd-ps-row{display:flex;gap:10px;align-items:center;margin-top:12px}
+.pd-ps-row .pd-bd-go{flex:1;justify-content:center}

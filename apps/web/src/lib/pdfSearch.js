@@ -8,24 +8,32 @@
 import { loadPdfjs, openPdf } from '@/lib/pdfjs.js';
 import { worker } from '@/lib/builder/read.js';
 
-export const PDF_MAX = 80 * 1024 * 1024;   // a phone runs out of memory well before that
+export const PDF_MAX = 100 * 1024 * 1024;   // owner, 2026-12-14: «خلي حد حجم الملف 100 ميجا»
+
+// seconds a scanned page takes (measured 2026-12-14: ~2 s on a 2-core computer; phones are about twice as slow),
+// plus the reader's first download; refined while it runs from the real speed
+const PHONE = typeof navigator !== 'undefined' && /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '');
+export const PHONE_NOTE = PHONE;
+export const SEC_PAGE = PHONE ? 5 : 2.5;
+export const SEC_START = 12;
+export const estimate = (n) => (n ? SEC_START + n * SEC_PAGE : 0);
+
 async function read(canvas, langs, say) {
   const w = await worker(langs, say);
   const r = await w.recognize(canvas, { pdfTextOnly: true, pdfTitle: 'PharmaDuck' }, { pdf: true, text: true });
   return r.data;
 }
-export async function makeSearchable(file, { say = () => {}, onPage = () => {}, all = false, langs = 'auto' } = {}) {
+
+// step 1, fast: open the file and list the pages that need reading (no text, or a big picture)
+export async function planPdf(file, { all = false, onPage = () => {} } = {}) {
   if (file.size > PDF_MAX) throw Object.assign(new Error('big'), { code: 'big' });
   const bytes = new Uint8Array(await file.arrayBuffer());
   const doc = await openPdf(bytes.slice().buffer);   // pdf.js keeps its copy; pdf-lib gets the original bytes
   const pdfjs = await loadPdfjs();
-  const { PDFDocument } = await import('pdf-lib');
-  let out;
-  try { out = await PDFDocument.load(bytes, { ignoreEncryption: true, updateMetadata: false }); }
-  catch (e) { throw Object.assign(new Error('pdfbad'), { code: 'pdfbad', cause: e }); }
-  const st = { pages: doc.numPages, ocr: 0, had: 0, bad: 0, words: 0 };
+  const need = [];
   for (let n = 1; n <= doc.numPages; n++) {
     onPage(n, doc.numPages);
+    if (all) { need.push(n); continue; }
     const page = await doc.getPage(n);
     const tc = await page.getTextContent().catch(() => ({ items: [] }));
     const chars = tc.items.reduce((a, it) => a + String(it.str || '').trim().length, 0);
@@ -39,9 +47,29 @@ export async function makeSearchable(file, { say = () => {}, onPage = () => {}, 
         if ((f === pdfjs.OPS.paintImageXObject || f === pdfjs.OPS.paintJpegXObject || f === pdfjs.OPS.paintInlineImageXObject) && (!w || !h || w * h >= 160000)) bigPic = true;
       });
     } catch (e) { /* no operator list: judge by the text alone */ }
-    if (!all && chars >= 40 && !bigPic) { st.had++; page.cleanup(); continue; }
+    if (chars < 40 || bigPic) need.push(n);
+    page.cleanup();
+  }
+  return { bytes, doc, need, pages: doc.numPages, secs: estimate(need.length) };
+}
+
+// step 2: read the listed pages and lay a hidden text layer over each. onPage(i, total, secsLeft)
+export async function runPlan(plan, { say = () => {}, onPage = () => {}, langs = 'auto', stop = () => false } = {}) {
+  const { doc, need } = plan;
+  const { PDFDocument } = await import('pdf-lib');
+  let out;
+  try { out = await PDFDocument.load(plan.bytes, { ignoreEncryption: true, updateMetadata: false }); }
+  catch (e) { throw Object.assign(new Error('pdfbad'), { code: 'pdfbad', cause: e }); }
+  const st = { pages: plan.pages, ocr: 0, had: plan.pages - need.length, empty: 0, bad: 0, words: 0 };
+  const t0 = Date.now(); let tFirst = 0;
+  for (let i = 0; i < need.length; i++) {
+    if (stop()) throw Object.assign(new Error('stopped'), { code: 'stopped' });
+    const n = need[i];
+    // after the first page the reader is loaded, so the real speed is (now − end of page 1) / pages since
+    const per = i >= 2 && tFirst ? (Date.now() - tFirst) / 1000 / (i - 1) : SEC_PAGE;
+    onPage(i + 1, need.length, Math.round((need.length - i) * per + (i ? 0 : SEC_START)), n);
+    const page = await doc.getPage(n);
     try {
-      say(`عم بقرا صفحة ${n} من ${doc.numPages}…`);
       // drawn without the page's /Rotate, so the text lands in the page's own coordinates
       const v1 = page.getViewport({ scale: 1, rotation: 0 });
       const vp = page.getViewport({ scale: Math.max(0.5, Math.min(3, 2400 / Math.max(v1.width, v1.height))), rotation: 0 });
@@ -60,15 +88,17 @@ export async function makeSearchable(file, { say = () => {}, onPage = () => {}, 
         const box = pg.getCropBox();
         pg.drawPage(emb, { x: box.x, y: box.y, width: box.width, height: box.height });
         st.ocr++; st.words += words;
-      }
+      } else st.empty++;   // nothing readable on it (a picture, a blank page): left as it was
     } catch (e) {
       st.bad++;
       if (e && e.code === 'ocrload') throw e;   // the reader itself didn't load: no use trying every page
     }
+    if (i === 0) tFirst = Date.now();
     page.cleanup();
   }
   doc.destroy().catch(() => {});
   say('عم بجهّز الملف…');
   const pdf = await out.save({ useObjectStreams: true });
+  st.secs = Math.round((Date.now() - t0) / 1000);
   return { pdf, st };
 }
