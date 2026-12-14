@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Upload, Download, CircleCheck, CircleX, TriangleAlert, RotateCcw, BookOpen, Info, Loader2, Link2 } from 'lucide-react';
-import { EXT_RULES, RULE_TEXT, SHAPES, MUST, packZip, staticChecks, verdict, hashOf, buildDoc, siteTheme, SANDBOX, EXT_TEMPLATE, EXT_CHAL_TEMPLATE, detectHooks, autoOf, linkState, okPath, END_WORDS, isChal, chalCheck } from '@/lib/builder/extgame';
+import { EXT_RULES, SHAPES, MUST, packZip, staticChecks, verdict, hashOf, buildDoc, siteTheme, SANDBOX, EXT_TEMPLATE, EXT_CHAL_TEMPLATE, detectHooks, autoOf, linkState, okPath, END_WORDS, isChal, chalCheck, ruleText } from '@/lib/builder/extgame';
 
 /* «لعبة من برّا الموقع» in «صانع الألعاب» (2026-12-14): the developers' rules page (ExtRules, also /dev/games?rules=1
    for every developer), and the maker's «الملف» tab (ExtFileTab): upload, pack, and check the game against EXT_RULES.
@@ -108,7 +108,7 @@ export function ExtFileTab({ g, setExt, shapeOf }) {
   const auto = x.auto || (x.html ? autoOf(x.html) : null);
   const hooks = useMemo(() => (x.html ? detectHooks(x.html) : null), [hash]); // eslint-disable-line react-hooks/exhaustive-deps
   const setAuto = (p) => setExt({ auto: { ...auto, ...p } });
-  const all = res ? { ...res.st, ...(res.run || {}), end: linkState(x.html, auto), ...(isChal(g) ? { chal: chalCheck(x.html) } : {}), name: (g.title || '').trim() && g.icon ? ['ok'] : ['bad', 'اكتب اسمها بتبويب «الاسم والشكل».'] } : null;
+  const all = res ? { ...res.st, ...(res.run || {}), end: linkState(x.html, auto), ...(isChal(g) ? { chal: chalCheck(x.html) } : {}), name: (g.title || '').trim() && g.icon ? ['ok'] : ['bad', chal ? 'اكتب اسمه بتبويب «الاسم والشكل».' : 'اكتب اسمها بتبويب «الاسم والشكل».'] } : null;
   const fileOk = all && res.run && MUST.filter((k) => k !== 'name').every((k) => all[k] && all[k][0] === 'ok');
   useEffect(() => { if (!res || !res.run) return; const want = fileOk ? hash : ''; if (x.checked !== want) setExt({ checked: want }); }, [res, fileOk]); // eslint-disable-line react-hooks/exhaustive-deps
   const ran = (got) => {
@@ -162,12 +162,12 @@ export function ExtFileTab({ g, setExt, shapeOf }) {
             {EXT_RULES.filter((r) => r[1] !== 'info' && (r[0] !== 'chal' || isChal(g))).map(([k, lv]) => { const r = all[k]; const st = r ? r[0] : 'wait'; return (
               <li key={k} className={st}>
                 {ICON[st] || <Loader2 size={16} className="spin" />}
-                <div><span>{RULE_TEXT[k]}</span>{r && r[1] && <small dir="auto">{r[1]}</small>}{lv === 'should' && <em>يفضّل</em>}</div>
+                <div><span>{ruleText(k, chal)}</span>{r && r[1] && <small dir="auto">{r[1]}</small>}{lv === 'should' && <em>يفضّل</em>}</div>
               </li>
             ); })}
           </ul>
         )}
-        {v && <p className={`pd-bd-msg ${v.ok ? 'ok' : 'bad'}`}>{v.ok ? (v.warn.length ? `جاهزة للنشر، ومعها ${v.warn.length} ملاحظة.` : 'جاهزة للنشر.') : `في ${v.bad.length} شغلة لازم تتصلّح قبل النشر.`}</p>}
+        {v && <p className={`pd-bd-msg ${v.ok ? 'ok' : 'bad'}`}>{v.ok ? (v.warn.length ? `${chal ? 'جاهز' : 'جاهزة'} للنشر، ومعها ${v.warn.length} ملاحظة.` : `${chal ? 'جاهز' : 'جاهزة'} للنشر.`) : `في ${v.bad.length} شغلة لازم تتصلّح قبل النشر.`}</p>}
         {res && res.run && <button type="button" className="pd-bd-ghost sm" onClick={() => setRunKey(runKey + 1)}><RotateCcw size={14} /> افحص كمان مرة</button>}
       </>}
     </div>
