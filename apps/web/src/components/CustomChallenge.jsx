@@ -1,8 +1,11 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { BookOpen, Swords, FileText, Gamepad2, Star, Check, X, ChevronLeft, RotateCcw, Atom } from 'lucide-react';
 import { TwIcon } from '@/lib/tweaks';
 import { GAMES, gamesOf, molsOf } from '@/lib/builder/games';
 import { PLAYERS, Mol3D } from '@/components/BuiltGames';
+
+// «ارفع تحدي من برّا الموقع» (2026-12-14): the uploaded page itself, kept as a game in «ألعاب» (ch.xgame), plays sandboxed
+const ExtGame = React.lazy(() => import('@/components/ExtGame'));
 
 /* The one engine for every challenge built with «ابني تحدي» (owner, 2026-12-13): /c/<slug>, and the builder's preview.
    Tabs: «الشرح» (the shared notes format, window.pdNotes), «تحدّى نفسك» (each chapter in up to 3 stages: definitions,
@@ -113,7 +116,7 @@ export default function CustomChallenge({ ch, loadNotes, preview }) {
     setPlay(null);
   };
   const read = (sec) => { setPlay(null); setGame(null); setFocus(sec); setTab('notes'); };
-  const TABS = [['notes', 'الشرح', BookOpen], ['play', 'تحدّى نفسك', Swords], ...(ch.past.length ? [['past', 'امتحانات سابقة', FileText]] : []), ...(playable.length ? [['games', 'ألعاب', Gamepad2]] : []), ...(mols.length ? [['mol', 'الجزيئات 3D', Atom]] : [])];
+  const TABS = [['notes', 'الشرح', BookOpen], ['play', 'تحدّى نفسك', Swords], ...(ch.past.length ? [['past', 'امتحانات سابقة', FileText]] : []), ...(playable.length || ch.xgame ? [['games', 'ألعاب', Gamepad2]] : []), ...(mols.length ? [['mol', 'الجزيئات 3D', Atom]] : [])];
   return (
     <div className="pd-cc" dir="rtl">
       <header className="pd-cc-top">
@@ -159,9 +162,11 @@ export default function CustomChallenge({ ch, loadNotes, preview }) {
           )}
           {tab === 'games' && !game && (
             <div className="pd-cc-stages">
+              {ch.xgame && <button type="button" onClick={() => setGame('__x')}><b>لعبة التحدي</b><small>اللعبة اللي جت مع التحدي</small></button>}
               {playable.map((g) => <button key={g.id} type="button" onClick={() => setGame(g.id)}><b>{g.name}</b><small>{games[g.id].length} {g.sub}</small></button>)}
             </div>
           )}
+          {tab === 'games' && game === '__x' && ch.xgame && <Suspense fallback={<p className="pd-cc-dim">لحظة…</p>}><ExtGame game={{ engine: 'html', slug: ch.slug, title: ch.title, icon: ch.icon, grp: 'pgx', add: { board: false }, ext: ch.xgame }} preview={preview} onBack={() => setGame(null)} /></Suspense>}
           {tab === 'games' && game && games[game] && <div key={game}>{PLAYERS[game]({ items: games[game], onExit: () => setGame(null), onRead: read })}</div>}
           {tab === 'mol' && <Mol3D mols={mols} onRead={read} />}
         </>

@@ -26,8 +26,7 @@ const CACHE = 'pd_gamemaker_cache';
    outside (a card in a year), /dev/upload/game a game uploaded into a challenge («ألعاب +»). Each lists only its own. */
 const MODES = {
   games: { title: 'صانع الألعاب', places: ['pgg'] },
-  chal: { title: 'ارفع تحدي من برّا الموقع', places: ['pgy12', 'pgy34', 'pgy5'], what: 'تحدي', chal: true,
-    intro: 'تحدي كامل عملته بـ HTML برّا الموقع (شرح وأسئلة): ارفعه ملف .html أو .zip، الموقع بيفحصه وبيشغّله معزول، وبيطلع كرت بالسنة اللي بتختارها بصفحة التحديات. ابدأ من «قالب التحدي» عشان يطلع بشكل الموقع.' },
+  // a whole challenge is not a game any more: /dev/upload/challenge is pages/ChalUploadPage.jsx (2026-12-14)
   xg: { title: 'لعبة جوّا تحدي', places: ['pgx'], what: 'لعبة',
     intro: 'لعبة عملتها بـ HTML برّا الموقع لمادة معيّنة: ارفعها، اختار التحدي، والموقع بيحطلها زر «ألعاب +» بتبويبات هالتحدي. الطالب بيلعبها فوق التحدي وبيرجع لمكانه.' },
 };
