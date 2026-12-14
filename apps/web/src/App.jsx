@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { Route, Routes, BrowserRouter as Router, useLocation, useNavigate, useParams, Navigate } from 'react-router-dom';
 import { isSlugPath } from '@/lib/shareSlugs';
 import { Toaster, toast } from 'sonner';
+import { watchReminders } from '@/lib/xpReminders';
 import { Helmet } from 'react-helmet';
 import ScrollToTop from './components/ScrollToTop.jsx';
 import HomePage, { ThemeToggle } from './pages/HomePage.jsx';
@@ -40,7 +41,6 @@ const FunPage = React.lazy(() => import('./pages/FunPage.jsx'));
 const DrugsPage = React.lazy(() => import('./pages/DrugsPage.jsx'));
 const LeaderboardPage = React.lazy(() => import('./pages/LeaderboardPage.jsx'));
 const MembersPage = React.lazy(() => import('./pages/MembersPage.jsx'));
-const NewPage = React.lazy(() => import('./pages/NewPage.jsx'));
 const CustomPage = React.lazy(() => import('./components/CustomPage.jsx'));
 const GameEngine = React.lazy(() => import('./components/GameEngine.jsx'));
 const ExtractPage = React.lazy(() => import('./pages/ExtractPage.jsx'));
@@ -93,6 +93,7 @@ const loadScript = (src) => new Promise((resolve, reject) => {
   s.onerror = () => reject(new Error(`failed: ${src}`));
   document.head.appendChild(s);
 });
+if (typeof window !== 'undefined') window.pdLoadScript = loadScript;   // «صفحة من برّا» (lib/xpDoors.js) loads the question banks the same way
 const loadChallenge = () => {
   if (window.pdGame) return Promise.resolve(window.pdGame);
   if (!loading) {
@@ -827,7 +828,7 @@ const SHOW_HOSP = !!(import.meta.env.VITE_TEST_SITE || import.meta.env.DEV);
 const SHOW_MEMBERS = true;
 Object.assign(SECTION_DEFAULTS, { hosp: SHOW_HOSP, members: SHOW_MEMBERS, grad: SHOW_GUIDE });
 // «ابني تحدي» (2026-12-13): a challenge built on the site, run by the shared engine; ?draft=1 shows a developer's draft.
-// A page made with «أضف شي جديد» (ch.kind 'page', /dev/new) is drawn by components/CustomPage.jsx
+// A page made with the old «أضف شي جديد» (ch.kind 'page'; its editor went on 2026-12-14) is still drawn by components/CustomPage.jsx
 function CustomChallengePage() {
   const { slug } = useParams();
   const location = useLocation();
@@ -1791,6 +1792,8 @@ function App() {
   useFluentEmoji();
   // leaderboard: this device sends its game progress (src/lib/leaderboard.js)
   useEffect(() => { startLeaderboardSync(); startMembersSync(); }, []);
+  // «صفحة من برّا»: the reminders a page set for this student (lib/xpDoors.js), due while the site is open
+  useEffect(() => watchReminders((r) => toast(r.text, { description: r.title || undefined, duration: 8000 })), []);
   /* Toasts leave on time (2026-12-08, owner: «تمام، الإشعارات شغّالة» stayed too long). Sonner pauses a toast while a
      finger/mouse is on it (a phone tap leaves it "hovered" until the next tap elsewhere) and while the app is in the
      background. This checks the clock each second and dismisses any toast that has been up 1.5 s past its time. */
@@ -1876,7 +1879,6 @@ function App() {
               <Route path="/dev" element={<Suspense fallback={<PageLoading />}><DevPage /></Suspense>} />
               {/* «ابني تحدي» was removed on the owner's request (2026-12-14); challenges now come from «صانع الألعاب» (uploaded) */}
               <Route path="/dev/build" element={<Navigate to="/dev/games" replace />} />
-              <Route path="/dev/new" element={<Suspense fallback={<PageLoading />}><NewPage /></Suspense>} />
               <Route path="/dev/games" element={<Suspense fallback={<PageLoading />}><GameMakerPage /></Suspense>} />
               {/* (owner, 2026-12-14) uploading a whole challenge, or a game into a challenge, each on its own page */}
               <Route path="/dev/upload/page" element={<Suspense fallback={<PageLoading />}><XPageUploadPage /></Suspense>} />

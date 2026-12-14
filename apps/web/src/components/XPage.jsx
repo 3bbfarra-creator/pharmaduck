@@ -6,7 +6,9 @@ import { TwIcon } from '@/lib/tweaks';
 import { buildDoc, siteTheme, SANDBOX } from '@/lib/builder/extgame';
 import { xpDoc, SUBJECTS, ytOf, ytEmbed } from '@/lib/builder/xpage';
 import { useAccount } from '@/lib/account';
-import { useLiveChallenges } from '@/lib/devchal';
+import { useLiveChallenges, getChallenge, gameScore, gameTop } from '@/lib/devchal';
+import { useLanguage } from '@/hooks/useLanguage';
+import { questionsFor, myProgress, drugOfDay, pharmacist, myFavs, rewardOf, rewardLeft, giveReward, myReminders, addReminder, dropReminder } from '@/lib/xpDoors';
 import { readStudy, startStudy, stopStudy, publicStudy, useStudy, tickStudy } from '@/lib/studyTimer';
 
 /* «صفحة من برّا» as a student sees it at /c/<slug> (lib/builder/xpage.js): the page in its sandbox, as tall as it is, with
@@ -23,6 +25,7 @@ export default function XPage({ ch, preview }) {
   const me = useAccount();
   const live = useLiveChallenges();
   const study = useStudy();
+  const { language } = useLanguage();
   const nav = useNavigate();
   const loc = useLocation();
   const frame = useRef(null);
@@ -32,6 +35,7 @@ export default function XPage({ ch, preview }) {
   const [earned, setEarned] = useState(() => (preview ? {} : (readJ(ACH, {})[slug] || {})));
   const [sheet, setSheet] = useState(false);
   const ach = useMemo(() => ch.ach || [], [ch.ach]);
+  const rw = useMemo(() => rewardOf(ch), [ch]);
   // the site's subjects and the built challenges published on it
   const subjects = useMemo(() => {
     const built = (live || []).filter((m) => /^pgy/.test(m.grp || '') || /^u-/.test(m.slug || '')).map((m) => ({ k: m.slug, name: m.title, en: m.en || '' }));
@@ -43,7 +47,8 @@ export default function XPage({ ch, preview }) {
   // built once per page: what the page saved, who the student is, the timer as it stands
   const doc = useMemo(() => xpDoc(buildDoc, ch.html, {
     theme: siteTheme(), save: preview ? {} : readJ(SAVE(slug), {}), user: me ? { name: me.name } : null, subjects,
-    ach, earned, timer: publicStudy(readStudy()), skin: ch.skin !== false, test: !!preview,
+    ach, earned, timer: publicStudy(readStudy()), skin: ch.skin !== false, test: !!preview, lang: language,
+    reward: rw ? { ...rw, left: preview ? rw.times : rewardLeft(slug, rw) } : null,
   }), [ch.html, ch.skin, slug, preview, me && me.name, subjects.length]); // eslint-disable-line react-hooks/exhaustive-deps
   // the study timer runs only while a tracker page is open: it ends a session that reached its length and gives the hour
   // achievements (also for the time since the student left, since the start time is kept)
@@ -64,8 +69,59 @@ export default function XPage({ ch, preview }) {
     const w = frame.current && frame.current.contentWindow;
     if (w) { try { w.postMessage({ pdT: 1, s: publicStudy(study) }, '*'); } catch { /* gone */ } }
   }, [study]);
+  // dark mode and language as the student changes them: the page's colours follow without reloading it
+  useEffect(() => {
+    const send = () => { const w = frame.current && frame.current.contentWindow; if (w) { try { w.postMessage({ pdTh: 1, t: siteTheme(), lang: language }, '*'); } catch { /* gone */ } } };
+    send();
+    const mo = new MutationObserver(send);
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'style'] });
+    return () => mo.disconnect();
+  }, [language]);
   useEffect(() => {
     let last = 0;
+    let asks = [];
+    const lim = {};   // asks per kind, so a page that loops can't flood the site or the boards
+    const slow = (k, ms) => { const n = Date.now(); if (lim[k] && n - lim[k] < ms) return true; lim[k] = n; return false; };
+    const answer = async (src, id, t, x) => {
+      const reply = (ok, data, err) => { try { src.postMessage({ pdR: 1, id, ok, data, err }, '*'); } catch { /* gone */ } };
+      try {
+        if (t === 'questions') { if (slow('q' + x, 300)) return reply(false, null, 'بسرعة كثير'); return reply(true, await questionsFor(x, getChallenge)); }
+        if (t === 'progress') return reply(true, myProgress());
+        if (t === 'dod') return reply(true, await drugOfDay());
+        if (t === 'fun') return reply(true, pharmacist());
+        if (t === 'favs') return reply(true, myFavs());
+        if (t === 'top') { if (preview) return reply(true, { top: [], test: true }); if (slow('top', 2000)) return reply(false, null, 'بسرعة كثير'); return reply(true, await gameTop(slug)); }
+        if (t === 'score') {
+          const n = Math.round(+x || 0);
+          if (n <= 0 || n > 1e6) return reply(false, null, 'النتيجة لازم تكون رقم من 1 لمليون');
+          if (preview) return reply(true, { ok: true, test: true });
+          if (slow('score', 3000)) return reply(false, null, 'بسرعة كثير');
+          if (!me) return reply(false, null, 'الطالب مش داخل بحسابه');
+          return reply(true, await gameScore(slug, n));
+        }
+        if (t === 'reminders') return reply(true, preview ? [] : myReminders(slug));
+        if (t === 'unremind') { if (!preview) dropReminder(slug, x); return reply(true, true); }
+        if (t === 'remind') {
+          if (slow('remind', 2000)) return reply(false, null, 'بسرعة كثير');
+          const o = x && typeof x === 'object' ? x : {};
+          if (preview) return reply(true, { id: 'test', text: String(o.text || ''), at: +o.at || 0, test: true });
+          const r = addReminder(slug, ch.title || 'PharmaDuck', o.text, o.at);
+          if (!r) return reply(false, null, 'ما انحفظ: لازم نص ووقت لقدّام خلال أسبوع، وأكثر إشي 5 تذكيرات للصفحة');
+          if (typeof Notification !== 'undefined' && Notification.permission === 'default') { try { Notification.requestPermission().catch(() => {}); } catch { /* old browsers */ } }
+          return reply(true, r);
+        }
+        if (t === 'reward') {
+          if (!rw) return reply(false, null, 'ما في جائزة لهالصفحة (صاحب الموقع بيحددها)');
+          if (preview) return reply(true, { coins: rw.coins, clicks: rw.clicks, left: rw.times, test: true });
+          if (slow('reward', 5000)) return reply(false, null, 'بسرعة كثير');
+          const g = giveReward(slug, rw);
+          if (!g) return reply(false, null, 'خلصت جوائز اليوم لهالصفحة');
+          toast(`جائزة: ${[g.coins ? `${g.coins} عملة MegaDuck` : '', g.clicks ? `${g.clicks} نقرة بأن تكون صيدلياً` : ''].filter(Boolean).join(' و')}`, { duration: 5000 });
+          return reply(true, g);
+        }
+        return reply(false, null, 'باب مش معروف');
+      } catch (e) { return reply(false, null, (e && e.message) || 'ما زبط'); }
+    };
     const on = (ev) => {
       if (!frame.current || ev.source !== frame.current.contentWindow) return;
       const m = ev.data;
@@ -97,11 +153,15 @@ export default function XPage({ ch, preview }) {
           const k = String(m.x.sub || ''), s = subjRef.current.find((x) => x.k === k);
           startStudy({ sub: k, name: s ? s.name : (k || ch.title || 'دراسة'), mins: m.x.mins, from: preview ? '' : loc.pathname });
         }
-      } else if (m.t === 'say') setSay(String(m.x || '').slice(0, 200));
+      } else if (m.t === 'ask' && m.x && typeof m.x === 'object') {
+        const n = Date.now(); asks = asks.filter((a) => n - a < 10000); if (asks.length >= 40) return; asks.push(n);
+        answer(ev.source, m.x.id, String(m.x.t || ''), m.x.x);
+      } else if (m.t === 'favs') { if (!preview) window.dispatchEvent(new Event('pd:favs')); }
+      else if (m.t === 'say') setSay(String(m.x || '').slice(0, 200));
     };
     window.addEventListener('message', on);
     return () => window.removeEventListener('message', on);
-  }, [slug, preview, ach, nav, loc.pathname, ch.title]);
+  }, [slug, preview, ach, nav, loc.pathname, ch.title, rw, me]);
   useEffect(() => { if (!say) return undefined; const id = setTimeout(() => setSay(''), 3500); return () => clearTimeout(id); }, [say]);
   const got = ach.filter((a) => earned[a.id]).length;
   return (
