@@ -81,10 +81,11 @@
     return f >= 1 ? 3 : f >= 2 / 3 ? 2 : f >= 1 / 3 ? 1 : 0;
   }
   function erStars() { var b = st.erBest || 0; return b >= ER_STARS[2] ? 3 : b >= ER_STARS[1] ? 2 : b >= ER_STARS[0] ? 1 : 0; }
-  function totalStars() { return WARDS.reduce(function (a, w) { return a + wardStars(w.id); }, 0) + erStars() + dxStars() + (TX ? TX.stars() : 0); }
-  var MAX_STARS = (WARDS.length + 2 + (window.PD_HOSP_TOXW ? 1 : 0)) * 3;   // the nine wards, the ER, the diagnosis ward and قسم السموم
+  function totalStars() { return WARDS.reduce(function (a, w) { return a + wardStars(w.id); }, 0) + erStars() + dxStars() + (TX ? TX.stars() : 0) + (Y5 ? Y5.stars() : 0); }
+  var MAX_STARS = (WARDS.length + 2 + (window.PD_HOSP_TOXW ? 1 : 0) + y5Count()) * 3;   // the nine wards, the ER, the diagnosis ward, قسم السموم and طابق السنة الخامسة
+  function y5Count() { var D = window.PD_HOSP_Y5; return window.PD_HOSP_Y5W && D && D.wards ? D.wards.filter(function (w) { return (D.cases || []).some(function (c) { return c.w === w.id; }); }).length : 0; }
   // on the test site the owner can open every ward to try them (st.testOpen, the «🧪» switch on the map)
-  function isOpenWard(ch) { return ch === 'er' || (opts && opts.test && st.testOpen) || (ch === 'tox' && TX && TX.y5() === 1) || (BY[ch] && totalStars() >= BY[ch].stars); }   // قسم السموم: «أه، سنة خامسة» بيفتحه (2026-12-12)
+  function isOpenWard(ch) { return ch === 'er' || (opts && opts.test && st.testOpen) || (ch === 'tox' && TX && TX.y5() === 1) || (Y5 && Y5.has(ch) && Y5.y5() === 1) || (BY[ch] && totalStars() >= BY[ch].stars); }   // قسم السموم: «أه، سنة خامسة» بيفتحه (2026-12-12)
   function starRow(n) { var s = ''; for (var i = 0; i < 3; i++) s += '<i class="' + (i < n ? 'on' : '') + '">★</i>'; return '<span class="hm-stars" aria-label="' + n + ' من 3 نجوم">' + s + '</span>'; }
 
   /* ---------------- the daily shift ---------------- */
@@ -555,6 +556,13 @@
   /* ---------------- map ---------------- */
   // from the top (owner, 2026-12-08): the entrance and the ER first, then the wards in the order they open, the kidney ward last
   var FLOORS = [['rti', 'cns'], ['uti', 'asthma'], ['htn', 'chd'], ['pud', 'gerd'], window.PD_HOSP_TOXW ? ['arf', 'tox'] : ['arf']];   // قسم السموم (2026-12-12) next to the kidney ward
+  // طابق السنة الخامسة (2026-12-14): a ward for each fifth-year therapeutics subject, two to a floor, under the kidney ward
+  function floorRows() {
+    if (!Y5 || !Y5.wards.length) return FLOORS;
+    var ids = Y5.wards.map(function (w) { return w.id; }), out = FLOORS.slice();
+    for (var i = 0; i < ids.length; i += 2) out.push(ids.slice(i, i + 2));
+    return out;
+  }
   /* Rounds (2026-12-08, owner: «خليهم يتنوعوا»): each ward has a bigger pool than its beds. A round puts 4 patients in the
      beds (3 in a small ward), first the ones never seen, then the ones never treated right, then the least seen. */
   function pool(ch) { return PTS.filter(function (p) { return p.ch === ch; }); }
@@ -592,6 +600,7 @@
   }
   function roomHtml(ch) {
     if (ch === 'tox') return TX ? TX.room(isOpenWard('tox')) : '';
+    if (Y5 && Y5.has(ch)) return Y5.room(ch, isOpenWard(ch));
     var w = BY[ch], open = isOpenWard(ch), day = ensureDay(), q = waiting(ch);
     var b = '';
     if (!open) b += '<span class="hm-b">🔒 بدّه ' + w.stars + ' ⭐</span>';
@@ -619,7 +628,7 @@
       var done = m.p >= m.n;
       return '<div class="hm-m' + (done ? ' ok' : '') + '"><span class="ck" aria-hidden="true">' + (done ? '✓' : '') + '</span><span>' + bi(m.t) + '</span><span class="pr">' + Math.min(m.p, m.n) + '/' + m.n + '</span></div>';
     }).join('') + '</div>';
-    var floors = FLOORS.map(function (row) {
+    var floors = floorRows().map(function (row) {
       return '<div class="hm-floor' + (row.length === 1 ? ' one' : '') + '">' + row.map(roomHtml).join('') + '</div>';
     }).join('');
     var erDay = day.busy === 'er' ? '<span class="hm-b hot">🔥 ×2</span>' : '';
@@ -657,6 +666,7 @@
   }
   function goRoom(ch) {
     if (ch === 'tox' && TX && !isOpenWard(ch)) return TX.gate(totalStars());   // «هل انت سنة خامسة أو أكبر؟»
+    if (Y5 && Y5.has(ch) && !isOpenWard(ch)) return Y5.gate(ch, totalStars());
     if (!isOpenWard(ch)) {
       beep('bad');
       toastQ.push('🔒 ' + BY[ch].full + ' بيفتح لما يصير معك ' + BY[ch].stars + ' ⭐ (معك ' + totalStars() + ')');
@@ -664,7 +674,7 @@
       return;
     }
     beep('pick');
-    var enter = function () { lastRoom = ch; if (ch === 'er') erStart(); else if (ch === 'dx') dxEnter(); else if (ch === 'tox' && TX) TX.enter(); else drawWard(ch); };
+    var enter = function () { lastRoom = ch; if (ch === 'er') erStart(); else if (ch === 'dx') dxEnter(); else if (ch === 'tox' && TX) TX.enter(); else if (Y5 && Y5.has(ch)) Y5.enter(ch); else drawWard(ch); };
     if (reduced()) return enter();
     placeDuck(ch, false);
     var t = setTimeout(enter, 780);
@@ -875,7 +885,7 @@
   }
   // a ward, قسم التشخيص or قسم السموم that the new stars just opened
   function unlockToast(before) {
-    var now = totalStars(), all = WARDS.concat([DXW], TX ? [TX.W] : []);
+    var now = totalStars(), all = WARDS.concat([DXW], TX ? [TX.W] : [], Y5 ? Y5.wards : []);
     var unlocked = all.filter(function (w) { return w.stars > before && w.stars <= now; });
     if (unlocked.length) toastQ.push('🔓 انفتح ' + unlocked.map(function (w) { return w.full; }).join(' و'));
   }
@@ -1290,6 +1300,14 @@
     setView: function (v) { view = v; }, drawMap: drawMap, goRoom: goRoom, toast: function (m) { toastQ.push(m); flushToasts(); }, totalStars: totalStars, unlockToast: unlockToast, closeSheet: closeSheet, loadJs: loadJs
   }) : null;
   if (TX) BY.tox = TX.W;
+  /* «طابق السنة الخامسة» (2026-12-14): its own engine in hospital-y5.js, the wards and patients in hospital-y5-*.js */
+  var Y5 = window.PD_HOSP_Y5W ? window.PD_HOSP_Y5W({
+    st: function () { return st; }, save: save, paint: paint, topBar: topBar, esc: esc, bi: bi, slHtml: slHtml, beep: beep, starRow: starRow,
+    mission: mission, monitorHtml: monitorHtml, startEcg: startEcg, paintVitals: paintVitals, tween: tween, outcome: outcome, reduced: reduced,
+    addTimer: function (t) { timers.push(t); }, clearTimers: clearTimers, root: function () { return root; }, opts: function () { return opts; },
+    setView: function (v) { view = v; }, view: function () { return view; }, drawMap: drawMap, goRoom: goRoom, toast: function (m) { toastQ.push(m); flushToasts(); }, totalStars: totalStars, unlockToast: unlockToast, closeSheet: closeSheet, loadJs: loadJs
+  }) : null;
+  if (Y5) Y5.wards.forEach(function (w) { BY[w.id] = w; });
   var DX_STARS = [3, 7, 12];
   var ROLES = { hx: ['🗣️', 'القصة والفحص'], lab: ['🔬', 'المختبر'], img: ['🩻', 'الأشعة والتخطيط'] }, RK = ['hx', 'lab', 'img'];
   var DX_BASE = 30, DX_TEST = 2, DX_WRONG = 10, DX_WARD = 5, POLL = 2500;
@@ -1557,6 +1575,7 @@
     var t = e.target.closest('button');
     if (!t || !root || !root.contains(t) || t.disabled) return;
     if (TX && TX.click(t)) return;
+    if (Y5 && Y5.click(t)) return;
     if (t.classList.contains('hm-drug')) { if (Date.now() - suppress < 450) return; return toggleDrug(t.dataset.drug); }
     if (t.dataset.room) return goRoom(t.dataset.room);
     if (t.dataset.bed) return openBed(t.dataset.bed);
@@ -1613,6 +1632,7 @@
     if (!view) return false;
     if (closeSheet()) return true;
     if (TX && (view.v === 'tox' || view.v === 'txcase' || view.v === 'txmass')) return TX.up(view.v);
+    if (Y5 && (view.v === 'y5' || view.v === 'y5case')) return Y5.up(view);
     if (view.v === 'pt' && view.dx) { if (cur && cur.step === 'lapse') return true; cur = null; clearTimers(); if (dx) dxDraw(); else dxHome(); return true; }
     if (view.v === 'pt') { if (cur && cur.step === 'lapse') return true; cur = null; clearTimers(); drawWard(view.ch); return true; }
     if (view.v === 'ward' || view.v === 'er' || view.v === 'dx') { stopEr(); stopPoll(); er = null; drawMap(); return true; }
@@ -1645,7 +1665,8 @@
     var want = '';
     try { want = new URLSearchParams(location.search).get('ward') || ''; } catch (e) { /* old browsers: the map */ }
     if (want === 'tox' && TX && isOpenWard('tox')) { lastRoom = want; TX.enter(); }
-    else if (want && BY[want] && want !== 'dx' && want !== 'tox' && isOpenWard(want)) { lastRoom = want; drawWard(want); }
+    else if (Y5 && Y5.has(want) && isOpenWard(want)) { lastRoom = want; Y5.enter(want); }
+    else if (want && BY[want] && want !== 'dx' && want !== 'tox' && !(Y5 && Y5.has(want)) && isOpenWard(want)) { lastRoom = want; drawWard(want); }
     else { drawMap(); if (want && BY[want] && want !== 'dx') { toastQ.push('🔒 ' + BY[want].full + ' بيفتح لما يصير معك ' + BY[want].stars + ' ⭐ (معك ' + totalStars() + ')'); flushToasts(); } }
     root.focus({ preventScroll: true });
   }
