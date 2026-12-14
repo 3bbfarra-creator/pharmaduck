@@ -2918,3 +2918,8 @@ a.pd-twd-add{color:var(--pd-accent)}
 .pd-ps-warn svg{flex:none;margin-top:3px;color:#f59e0b}
 .pd-ps-row{display:flex;gap:10px;align-items:center;margin-top:12px}
 .pd-ps-row .pd-bd-go{flex:1;justify-content:center}
+/* «الصق أجزاء» in /dev/upload/challenge (2026-12-14) */
+.pd-parts textarea{width:100%;min-height:180px;font:12.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;padding:10px 12px;border-radius:12px;border:1px solid var(--pd-line,rgba(255,255,255,.14));background:var(--pd-glass,rgba(255,255,255,.04));color:inherit;resize:vertical;margin:8px 0}
+.pd-parts .pd-bd-go{margin-top:10px}
+.pd-parts .pd-bd-go:disabled{opacity:.45;cursor:default}
+.pd-parts li.warn svg{color:#f59e0b;flex:none}

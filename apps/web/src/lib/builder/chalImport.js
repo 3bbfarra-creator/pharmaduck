@@ -386,3 +386,83 @@ export function importChallenge(html, probe, title) {
   return out;
 }
 export const HOW = { subject: 'من بلوك pd-challenge بصيغة فسيولوجية الأمراض', json: 'من بلوك pd-challenge', code: 'من بيانات الكود (الأقسام والأسئلة)', page: 'من الصفحة بعد ما اشتغلت', html: 'من الصفحة' };
+
+/* ---------- «الأجزاء» (owner, 2026-12-14: «بزيد بصفحة رفع التحدي خانة بتلزق فيها الأجزاء ورا بعض، والموقع بيجمعهم لملف واحد») ----------
+   An AI chat can't write a whole challenge in one reply (Gemini gave up with «أنا مجرد نموذج لغوي»), so the prompt lets it
+   answer in parts: each reply is its own pd-challenge block holding only some keys, and each game its own template.
+   mergeParts() takes everything the developer pasted (whole replies, code fences and all, or several files), merges the
+   blocks in order and gives back one page in the usual shape for importChallenge(). */
+const PART_RE = /<script[^>]*id\s*=\s*["']pd-challenge["'][^>]*>([\s\S]*?)<\/script>/gi;
+const FENCE_RE = /```(?:json)?\s*\n(\{[\s\S]*?\})\s*\n```/gi;
+const TPL_RE = /<template\b[^>]*\bid\s*=\s*["'](pd-game-[^"']+)["'][^>]*>[\s\S]*?<\/template>/gi;
+const KEYS = ['title', 'en', 'd', 'hero', 'ranks', 'chapters', 'lessons', 'qbank', 'past', 'exams', 'games'];
+export function mergeParts(text) {
+  const src = String(text || '');
+  const notes = [], parts = [];
+  let raw = [...src.matchAll(PART_RE)].map((m) => m[1]);
+  if (!raw.length) raw = [...src.matchAll(FENCE_RE)].map((m) => m[1]);   // a reply that gave the data without the <script> around it
+  raw.forEach((s, i) => {
+    try {
+      const j = JSON.parse(s.trim());
+      if (j && typeof j === 'object' && !Array.isArray(j) && KEYS.some((k) => k in j)) parts.push(j);
+      else notes.push(`الجزء ${i + 1} ما فيه ولا حقل من حقول التحدي.`);
+    } catch {
+      notes.push(`الجزء ${i + 1} مش JSON كامل (يمكن الرد انقطع بنصّه): اطلب من الذكاء يعيده.`);
+    }
+  });
+  // a reply cut in the middle leaves an opening tag with no end: say so instead of quietly dropping it
+  const open1 = (src.match(/<script[^>]*id\s*=\s*["']pd-challenge["']/gi) || []).length - [...src.matchAll(PART_RE)].length;
+  const open2 = (src.match(/<template\b[^>]*\bid\s*=\s*["']pd-game-/gi) || []).length - [...src.matchAll(TPL_RE)].length;
+  if (open1 > 0) notes.push(`${open1 === 1 ? 'جزء واحد' : `${open1} أجزاء`} مش مسكّر (الرد انقطع بنصّه): اطلب من الذكاء يعيده كامل.`);
+  if (open2 > 0) notes.push(`${open2 === 1 ? 'لعبة وحدة' : `${open2} ألعاب`} مش مسكّرة (الرد انقطع بنصّها): اطلب من الذكاء يعيدها كاملة.`);
+  const out = {};
+  const seenQ = new Set();
+  for (const p of parts) {
+    ['title', 'en', 'd', 'hero'].forEach((k) => { if (!out[k] && typeof p[k] === 'string' && p[k].trim()) out[k] = p[k]; });
+    if (!out.ranks && Array.isArray(p.ranks) && p.ranks.length) out.ranks = p.ranks;
+    if (Array.isArray(p.chapters)) {
+      out.chapters = out.chapters || [];
+      p.chapters.forEach((c) => {
+        const old = c && out.chapters.find((x) => x && x.id === c.id);
+        if (old) Object.assign(old, c); else out.chapters.push(c);
+      });
+    }
+    if (p.lessons && typeof p.lessons === 'object') {
+      out.lessons = out.lessons || {};
+      Object.entries(p.lessons).forEach(([id, l]) => {
+        const old = out.lessons[id];
+        if (old && Array.isArray(old.sec) && l && Array.isArray(l.sec)) out.lessons[id] = { ...old, ...l, sec: [...old.sec, ...l.sec] };
+        else out.lessons[id] = { ...(old || {}), ...l };
+      });
+    }
+    ['qbank', 'games'].forEach((k) => {
+      if (!p[k] || typeof p[k] !== 'object') return;
+      out[k] = out[k] || {};
+      Object.entries(p[k]).forEach(([id, rows]) => { if (Array.isArray(rows)) out[k][id] = [...(out[k][id] || []), ...rows]; });
+    });
+    if (Array.isArray(p.past)) {
+      out.past = out.past || [];
+      p.past.forEach((r) => { const key = JSON.stringify(Array.isArray(r) ? r[3] : r && r.q); if (!seenQ.has(key)) { seenQ.add(key); out.past.push(r); } });
+    }
+    if (p.exams && typeof p.exams === 'object') out.exams = { ...(out.exams || {}), ...p.exams };
+  }
+  const tpl = new Map();
+  for (const m of src.matchAll(TPL_RE)) tpl.set(m[1], m[0]);   // the same game pasted twice: the later one wins
+  const nQ = Object.values(out.qbank || {}).reduce((a, r) => a + r.length, 0);
+  const sum = { parts: parts.length, bad: raw.length - parts.length + Math.max(0, open1), chapters: (out.chapters || []).length, lessons: Object.keys(out.lessons || {}).length,
+    questions: nQ, past: (out.past || []).length, games: tpl.size };
+  if (parts.length && !out.chapters) notes.push('ما في ولا جزء فيه chapters: لازم أول جزء يكون فيه المحاضرات.');
+  (out.chapters || []).forEach((c) => {
+    if (!c || !c.id) return;
+    if (!out.lessons || !out.lessons[c.id]) notes.push(`المحاضرة «${c.t || c.id}» ما إلها شرح بعد (lessons).`);
+    if (!out.qbank || !out.qbank[c.id]) notes.push(`المحاضرة «${c.t || c.id}» ما إلها أسئلة بعد (qbank).`);
+  });
+  const esc = (s) => String(s || '').replace(/[<>&]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c]));
+  const html = parts.length ? `<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(out.title)}</title></head>
+<body><h1>${esc(out.title)}</h1>
+<script type="application/json" id="pd-challenge">${JSON.stringify(out).replace(/<\//g, '<\\/')}</script>
+${[...tpl.values()].join('\n')}
+</body></html>` : '';
+  return { html, sum, notes };
+}
