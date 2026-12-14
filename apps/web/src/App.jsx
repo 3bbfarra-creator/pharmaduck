@@ -1022,7 +1022,7 @@ const MINI_DATA = {
   dod: ['dod-data', 'dod-data-1b', 'dod-data-2'],
   ddi: ['ddi-data', 'ddi-data-2', 'ddi-cyp-data'],   // ddi-cyp-data (2026-11-28): «دليل CYP», only this game needs it
   /* «مستشفى البطة» (2026-12-08): the nine wards of العلاجيات الدوائية + «الطوارئ مزحومة» (moved here from the challenge) */
-  hospital: ['hospital-data', 'hospital-data-2', 'hospital-er-data', 'hospital-dx-data', 'hospital-tox-data', 'hospital-tox', 'hospital-y5-cp', 'hospital-y5-abx', 'hospital-y5-psy', 'hospital-y5-im2', 'hospital-y5-cs1', 'hospital-y5-cs2', 'hospital-y5'],   // -2: more patients so rounds vary; -dx: قسم التشخيص; -tox (2026-12-12): «☠️ قسم السموم» and its engine; -y5-* (2026-12-14): one ward per 5th-year subject (data files before hospital-y5, the engine)
+  hospital: ['hospital-data', 'hospital-data-2', 'hospital-er-data', 'hospital-dx-data', 'hospital-tox-data', 'hospital-tox', 'hospital-y5-cp', 'hospital-y5-abx', 'hospital-y5-psy', 'hospital-y5-im2', 'hospital-y5-cs1', 'hospital-y5-cs2', 'hospital-y5-derm', 'hospital-y5'],   // -2: more patients so rounds vary; -dx: قسم التشخيص; -tox (2026-12-12): «☠️ قسم السموم» and its engine; -y5-* (2026-12-14): one ward per 5th-year subject (data files before hospital-y5, the engine)
   rush: ['ddi-data', 'ddi-data-2', 'rush-data', 'rush-style', 'rush-shop', 'rush-sci-data', 'rush-pro-data', 'rush-pro-data-2', 'rush-guide-data', 'rush-dose-data', 'rush-pro', 'rush-intro', 'rush-extra-style', 'rush-extra'],   // the pharmacy uses the interaction pairs too; rush-guide-data (2026-11-28) = the drug guide's brands for «الصيدلي الجامد»
 };
 const miniFiles = {};   // a data file shared by two games loads once
