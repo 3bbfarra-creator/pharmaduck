@@ -133,7 +133,7 @@ export default function GameMakerPage({ mode = 'games' }) {
         <p className="pd-bd-dim">{M.intro}</p>
         <div className="pd-bd-row">
           <button type="button" className="pd-bd-go" onClick={() => { setG({ ...newGame('html'), grp: M.places[0], ...(M.chal ? { icon: '📘' } : {}) }); setTab('file'); }}><Upload size={16} /> {M.chal ? 'ارفع تحدي جديد' : 'ارفع لعبة جديدة'}</button>
-          <button type="button" className="pd-bd-ghost" onClick={() => downloadTemplate(!!M.chal)}><Download size={15} /> {M.chal ? 'قالب التحدي' : 'قالب اللعبة'}</button>
+          <button type="button" className="pd-bd-ghost" onClick={() => downloadTemplate(!!M.chal)}><Download size={15} /> {M.chal ? 'برومبت التحدي' : 'قالب اللعبة'}</button>
           <Link to="?rules=1" className="pd-bd-ghost"><BookOpen size={15} /> القوانين</Link>
         </div>
         {lists}
@@ -240,7 +240,7 @@ export default function GameMakerPage({ mode = 'games' }) {
                 {XG_TARGETS.map(([k, n]) => <option key={k} value={k}>{n}</option>)}
                 {builtChs.map((m) => <option key={m.slug} value={'cc-' + m.slug}>{m.title} (من المطورين)</option>)}
               </select></label>}
-            {/^pgy/.test(place) && <small>بيطلع كرت بهالسنة بصفحة التحديات. ابدأ من «قالب التحدي» بتبويب «الملف» عشان يطلع بشكل الموقع.</small>}
+            {/^pgy/.test(place) && <small>بيطلع كرت بهالسنة بصفحة التحديات. الأحسن تبني التحدي بـ«برومبت التحدي» وترفعه من «ارفع تحدي من برّا الموقع».</small>}
           </div>}
           {e.id === 'html' && <div className="pd-bd-f"><span>لوحة المتصدرين</span><small>{M.chal ? 'أحسن 10 بالتحدي، من النتيجة اللي بيبعتها التحدي بـ pd.end()' : 'أحسن 10 باللعبة، من النتيجة اللي بتبعتها اللعبة بـ pd.end()'}</small>
             <button type="button" className={`pd-bd-switch ${A.board ? 'on' : ''}`} aria-pressed={A.board} onClick={() => upAdd({ board: !A.board })}>{A.board ? 'شغّالة' : 'مطفية'}</button></div>}

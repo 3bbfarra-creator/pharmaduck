@@ -54,7 +54,7 @@ export const EXT_RULES = [
   ['modal', 'should', 'بدون alert وconfirm وprompt: رسالة جوّا الصفحة. (الموقع بيحوّل alert لرسالة صغيرة، وconfirm بيرجّع «أه» دايماً.)'],
   ['kit', 'should', 'ألوانها من ألوان الموقع: var(--pd-bg) وvar(--pd-text) وvar(--pd-c)، وأزرار .pd-btn و.pd-opt، عشان تتغيّر مع ثيم الطالب (فاتح، داكن، غروب).'],
   ['emoji', 'should', 'بدون إيموجي ملوّنة: أيقونات خطّية (SVG) زي باقي الموقع.'],
-  ['chal', 'should', 'التحدي الكامل (إذا اخترت إنه يطلع بالتحديات) فيه شرح بأقسام وأسئلة، زي «قالب التحدي»: كل قسم عنوانه عربي وتحته الإنجليزي، سطر «الفكرة»، ونقاط قصيرة، والأسئلة بشرح للجواب.'],
+  ['chal', 'should', 'التحدي الكامل (إذا اخترت إنه يطلع بالتحديات) فيه شرح بأقسام وأسئلة، زي اللي بيطلّعه «برومبت التحدي»: كل قسم عنوانه عربي وتحته الإنجليزي، سطر «الفكرة»، ونقاط قصيرة، والأسئلة بشرح للجواب.'],
   ['save', 'info', 'الحفظ: pd.save(كائن) وpd.load()، أو localStorage عادي. الموقع بيحفظه للطالب على جهازه.'],
   ['rtl', 'info', 'النص العربي من اليمين لليسار: إذا فيها عربي وما حطيت dir، الموقع بيحط dir="rtl" لحاله.'],
   ['safe', 'info', 'اللعبة بتشتغل معزولة: ما بتشوف حسابات الطلاب ولا تقدّمهم ولا أي إشي بالموقع، وما بتقدر تفتح صفحات أو نوافذ.'],
@@ -306,63 +306,8 @@ export function buildDoc(html, { theme, save, test, auto, probe } = {}) {
 export const SANDBOX = 'allow-scripts allow-forms allow-pointer-lock';
 export const isExt = (g) => !!g && g.engine === 'html';
 
-/* ---------- a whole challenge to start from («قالب التحدي»): the site's look — a «شرح» tab with sections (Arabic
-   title, English under it, «الفكرة», short points) and a «الأسئلة» tab with an explanation for each answer ---------- */
-export const EXT_CHAL_TEMPLATE = `<!doctype html>
-<html lang="ar" dir="rtl">
-<head>
-<meta charset="utf-8">
-<title>تحدي: مضادات التخثر</title>
-<!-- قالب تحدي PharmaDuck: «الشرح» أقسام (.pd-sec) بعنوان عربي وتحته الإنجليزي (.pd-en)، سطر «الفكرة» (.pd-idea) ونقاط (.pd-pts)،
-     و«الأسئلة» بخيارات (.pd-opt) وشرح للجواب (.pd-why). غيّر SECS وQS بمحتوى مادتك من السلايدات. -->
-</head>
-<body>
-<main class="pd-wrap">
-  <h1 class="pd-title">مضادات التخثر</h1>
-  <div class="pd-tabs"><button class="on" data-t="learn">الشرح</button><button data-t="quiz">الأسئلة</button></div>
-  <div id="view"></div>
-</main>
-<script>
-  window.pd = window.pd || { score: function () {}, end: function () {}, save: function () {}, load: function () { return null; }, ready: function () {} };
-  var SECS = [
-    { h: 'الوارفارين', en: 'Warfarin', idea: 'بيوقف تصنيع عوامل التخثر اللي بتعتمد على فيتامين K.', pts: ['العوامل: II و VII و IX و X', 'المراقبة بالـ INR، والهدف عادة 2 لـ 3', 'الترياق: فيتامين K'] },
-    { h: 'الهيبارين', en: 'Heparin', idea: 'بيقوّي عمل الـ antithrombin فبيوقف الثرومبين والعامل Xa.', pts: ['المراقبة بالـ aPTT', 'الترياق: protamine sulfate', 'آمن بالحمل لأنه ما بيعبر المشيمة'] }
-  ];
-  var QS = [
-    { q: 'شو الفحص اللي بنراقب فيه الوارفارين؟', o: ['INR', 'aPTT', 'Platelets'], a: 0, why: 'الوارفارين بيأثر على المسار الخارجي، فبنراقبه بالـ PT/INR.' },
-    { q: 'شو ترياق الهيبارين؟', o: ['Vitamin K', 'Protamine sulfate', 'Naloxone'], a: 1, why: 'الـ protamine بيرتبط بالهيبارين وبيوقف مفعوله.' },
-    { q: 'أي واحد آمن بالحمل؟', o: ['Warfarin', 'Heparin'], a: 1, why: 'الهيبارين ما بيعبر المشيمة، والوارفارين بيسبب تشوّهات.' }
-  ];
-  var view = document.getElementById('view'), tab = 'learn', i = 0, score = 0;
-  function learn() {
-    view.innerHTML = SECS.map(function (s) {
-      return '<section class="pd-sec"><h2>' + s.h + '</h2><div class="pd-en">' + s.en + '</div><div class="pd-idea">' + s.idea + '</div><ul class="pd-pts">'
-        + s.pts.map(function (p) { return '<li>' + p + '</li>'; }).join('') + '</ul></section>';
-    }).join('');
-  }
-  function quiz() {
-    if (i >= QS.length) { pd.end(score); view.innerHTML = '<div class="pd-card" style="text-align:center"><h2 class="pd-title">' + score + ' من ' + QS.length * 10 + '</h2><button class="pd-btn" id="again">كمان مرة</button></div>'; document.getElementById('again').onclick = function () { i = 0; score = 0; pd.score(0); quiz(); }; return; }
-    var r = QS[i];
-    view.innerHTML = '<div class="pd-hud"><span class="pd-chip">' + (i + 1) + ' / ' + QS.length + '</span></div><div class="pd-card"><b>' + r.q + '</b></div>'
-      + r.o.map(function (o, k) { return '<button class="pd-opt" dir="auto" data-k="' + k + '">' + o + '</button>'; }).join('') + '<div id="why"></div>';
-    view.querySelectorAll('.pd-opt').forEach(function (b) { b.onclick = function () {
-      var ok = +b.dataset.k === r.a; b.classList.add(ok ? 'ok' : 'bad'); view.querySelectorAll('.pd-opt')[r.a].classList.add('ok');
-      view.querySelectorAll('.pd-opt').forEach(function (x) { x.disabled = true; });
-      if (ok) { score += 10; pd.score(score); }
-      document.getElementById('why').innerHTML = '<p class="pd-why">' + r.why + '</p><button class="pd-btn" id="next">التالي</button>';
-      document.getElementById('next').onclick = function () { i++; quiz(); };
-    }; });
-  }
-  document.querySelectorAll('.pd-tabs button').forEach(function (b) { b.onclick = function () {
-    document.querySelectorAll('.pd-tabs button').forEach(function (x) { x.classList.toggle('on', x === b); });
-    tab = b.dataset.t; if (tab === 'learn') learn(); else quiz();
-  }; });
-  pd.ready();
-  learn();
-</script>
-</body>
-</html>
-`;
+/* «قالب التحدي» became «برومبت التحدي» (owner, 2026-12-14: «استبدل قالب التحدي الجاهز، وسوي برومبت كامل لكيف ينبني
+   التحدي بكل التفاصيل»): lib/builder/chalPrompt.md, given to an AI with the slides; see lib/builder/chalPrompt.js. */
 
 /* ---------- a ready game to start from (the «حمّل القالب» button) ---------- */
 export const EXT_TEMPLATE = `<!doctype html>

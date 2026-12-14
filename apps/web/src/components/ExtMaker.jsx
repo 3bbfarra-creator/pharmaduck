@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Upload, Download, CircleCheck, CircleX, TriangleAlert, RotateCcw, BookOpen, Info, Loader2, Link2 } from 'lucide-react';
-import { EXT_RULES, SHAPES, MUST, packZip, staticChecks, verdict, hashOf, buildDoc, siteTheme, SANDBOX, EXT_TEMPLATE, EXT_CHAL_TEMPLATE, detectHooks, autoOf, linkState, okPath, END_WORDS, isChal, chalCheck, ruleText } from '@/lib/builder/extgame';
+import { downloadChalPrompt } from '@/lib/builder/chalPrompt';
+import { EXT_RULES, SHAPES, MUST, packZip, staticChecks, verdict, hashOf, buildDoc, siteTheme, SANDBOX, EXT_TEMPLATE, detectHooks, autoOf, linkState, okPath, END_WORDS, isChal, chalCheck, ruleText } from '@/lib/builder/extgame';
 
 /* «لعبة من برّا الموقع» in «صانع الألعاب» (2026-12-14): the developers' rules page (ExtRules, also /dev/games?rules=1
    for every developer), and the maker's «الملف» tab (ExtFileTab): upload, pack, and check the game against EXT_RULES.
@@ -10,7 +11,8 @@ const ICON = { ok: <CircleCheck size={16} className="ok" />, bad: <CircleX size=
 const LEVEL = { must: 'لازم', should: 'يفضّل', info: 'كيف بتشتغل' };
 
 export function downloadTemplate(chal) {
-  const b = new Blob([chal ? EXT_CHAL_TEMPLATE : EXT_TEMPLATE], { type: 'text/html' }), u = URL.createObjectURL(b), a = document.createElement('a');
+  if (chal) { downloadChalPrompt(); return; }
+  const b = new Blob([EXT_TEMPLATE], { type: 'text/html' }), u = URL.createObjectURL(b), a = document.createElement('a');
   a.href = u; a.download = chal ? 'pharmaduck-challenge.html' : 'pharmaduck-game.html'; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(u), 2000);
 }
@@ -55,7 +57,7 @@ export function ExtRules() {
       </section>
       <div className="pd-bd-row">
         <button type="button" className="pd-bd-ghost" onClick={() => downloadTemplate(false)}><Download size={15} /> قالب اللعبة</button>
-        <button type="button" className="pd-bd-ghost" onClick={() => downloadTemplate(true)}><Download size={15} /> قالب التحدي</button>
+        <button type="button" className="pd-bd-ghost" onClick={() => downloadTemplate(true)}><Download size={15} /> برومبت التحدي</button>
       </div>
     </div>
   );
@@ -128,7 +130,7 @@ export function ExtFileTab({ g, setExt, shapeOf }) {
       <div className="pd-bd-row">
         <label className="pd-bd-go"><Upload size={16} /> {x.html ? 'غيّر الملف' : chal ? 'ارفع التحدي' : 'ارفع اللعبة'}<input type="file" accept=".html,.htm,.zip,text/html,application/zip" hidden onChange={(ev) => { const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; if (f) file(f); }} /></label>
         <button type="button" className="pd-bd-ghost" onClick={() => setRules(!rules)}><BookOpen size={15} /> {rules ? 'سكّر القوانين' : 'القوانين'}</button>
-        <button type="button" className="pd-bd-ghost" onClick={() => downloadTemplate(isChal(g))}><Download size={15} /> {isChal(g) ? 'قالب التحدي' : 'القالب'}</button>
+        <button type="button" className="pd-bd-ghost" onClick={() => downloadTemplate(isChal(g))}><Download size={15} /> {isChal(g) ? 'برومبت التحدي' : 'القالب'}</button>
       </div>
       {rules && <ExtRules />}
       {busy && <p className="pd-bd-dim"><Loader2 size={14} className="spin" /> عم نجمّع الملفات…</p>}

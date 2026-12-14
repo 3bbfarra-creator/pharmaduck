@@ -1,12 +1,13 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { Link, Navigate } from 'react-router-dom';
-import { Upload, Download, Eye, Palette, Save, Send, CircleAlert, ExternalLink, BookOpen, Loader2, Info, CircleCheck, Gamepad2, Code2 } from 'lucide-react';
+import { Upload, Download, Eye, Palette, Save, Send, CircleAlert, ExternalLink, BookOpen, Loader2, Info, CircleCheck, Gamepad2, Code2, Copy, Sparkles } from 'lucide-react';
 import { useTw, TwIcon } from '@/lib/tweaks';
 import { ICON_CHOICES, iconName } from '@/lib/lineIcons.js';
 import { listChallenges, getChallenge, saveChallenge, publishChallenge } from '@/lib/devchal';
 import { slugOf, hash } from '@/lib/builder/rules';
-import { packZip, buildDoc, siteTheme, SANDBOX, hashOf, staticChecks, EXT_CHAL_TEMPLATE } from '@/lib/builder/extgame';
+import { packZip, buildDoc, siteTheme, SANDBOX, hashOf, staticChecks } from '@/lib/builder/extgame';
+import { downloadChalPrompt, copyChalPrompt } from '@/lib/builder/chalPrompt';
 import { importChallenge, PROBE_NAMES, HOW } from '@/lib/builder/chalImport';
 import CustomChallenge from '@/components/CustomChallenge';
 
@@ -29,10 +30,17 @@ const slugFor = (c) => c.slug || ('u-' + (slugOf(c.en) || hash(c.title || String
 const named = (c) => ({ ...c, chapters: (c.chapters || []).map((x) => (x.one ? { ...x, t: (c.title || '').trim() || 'الشرح' } : x)) });
 const fresh = () => ({ slug: '', title: '', en: '', sub: '', icon: '📘', grp: 'y34', chapters: [], sections: [], questions: [], past: [], games: {}, src: 'upload', up: null });
 
-export function downloadChalTemplate() {
-  const b = new Blob([EXT_CHAL_TEMPLATE], { type: 'text/html' }), u = URL.createObjectURL(b), a = document.createElement('a');
-  a.href = u; a.download = 'pharmaduck-challenge.html'; document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(u), 2000);
+/* «برومبت التحدي» (owner, 2026-12-14): copy it for an AI, or keep it as a file */
+export function PromptBtns() {
+  const [done, setDone] = useState('');
+  const copy = async () => { const ok = await copyChalPrompt(); setDone(ok ? 'انتسخ البرومبت. الصقه للذكاء الاصطناعي مع السلايدات.' : 'ما زبط النسخ، حمّله ملف.'); setTimeout(() => setDone(''), 4000); };
+  return (
+    <>
+      <button type="button" className="pd-bd-ghost" onClick={copy}><Copy size={15} /> انسخ برومبت التحدي</button>
+      <button type="button" className="pd-bd-ghost" onClick={downloadChalPrompt}><Download size={15} /> حمّل البرومبت</button>
+      {done && <p className="pd-bd-msg ok" role="status">{done}</p>}
+    </>
+  );
 }
 
 /* runs the uploaded page hidden (sandboxed) and hands back the data it keeps and its page after its code ran */
@@ -53,18 +61,27 @@ function Probe({ html, onDone }) {
 export function ChalRules() {
   return (
     <div className="pd-ext-rules">
+      <section><h3><Sparkles size={15} /> أسهل طريقة: «برومبت التحدي»</h3>
+        <ol>
+          <li>انسخ «برومبت التحدي» أو حمّله.</li>
+          <li>اعطيه لذكاء اصطناعي (Claude، ChatGPT…) مع سلايدات المادة والامتحانات السابقة.</li>
+          <li>بيرجّعلك ملف HTML جاهز: شرح بشكل الموقع، فصول وأقسام، مشاهد متحركة، أسئلة بثلاث مراحل، والامتحانات السابقة بأجوبة متأكد منها.</li>
+          <li>ارفعه هون، وشوفه بـ«جرّب»، وصلّح اللي بدك إياه قبل ما يتنشر.</li>
+        </ol>
+        <div className="pd-bd-row"><PromptBtns /></div>
+      </section>
       <section><h3>كيف الموقع بيقرا تحديك</h3>
         <ul>
           <li>الموقع ما بيعرض صفحتك زي ما هي: بيقرا الشرح والأسئلة منها وبيبني تحدي بنظام الموقع وشكله (الشرح الموحّد، «تحدّى نفسك» بالمراحل والنجوم، الامتحانات السابقة، وألعاب من الشرح).</li>
           <li>أحسن طريقة: بلوك بيانات بالصفحة <code>{'<script type="application/json" id="pd-challenge">'}</code> فيه <code>sections</code> و<code>questions</code> و<code>past</code>.</li>
-          <li>أو بالكود: مصفوفة أقسام (SECS أو sections) ومصفوفة أسئلة (QS أو questions)، زي «قالب التحدي».</li>
+          <li>أو بالكود: مصفوفة أقسام (SECS أو sections) ومصفوفة أسئلة (QS أو questions).</li>
           <li>أو صفحة HTML عادية: كل قسم <code>.pd-sec</code> أو عنوان h2/h3، ونقاطه بـ li، وجداوله table. السؤال <code>.pd-q</code> بخيارات <code>.pd-opt</code> والصح عليه <code>.ok</code> أو <code>data-a</code>.</li>
         </ul>
       </section>
       <section><h3>شكل القسم والسؤال</h3>
         <ul className="pd-ext-api">
-          <li>قسم: <code>h</code> العنوان بالعربي، <code>en</code> بالإنجليزي، <code>idea</code> سطر «الفكرة»، <code>pts</code> نقاط قصيرة، <code>terms</code> مصطلحات [English، عربي]، <code>key</code> المعلومة المهمة، <code>ch</code> اسم الشابتر (اختياري).</li>
-          <li>سؤال: <code>q</code> السؤال، <code>o</code> الخيارات، <code>a</code> رقم الجواب الصح (من 0) أو نصّه، <code>why</code> الشرح، <code>sec</code> رقم القسم (اختياري)، <code>past: true</code> إذا من امتحان سابق.</li>
+          <li>قسم: <code>h</code> العنوان بالعربي، <code>en</code> بالإنجليزي، <code>idea</code> سطر «الفكرة»، <code>blocks</code> بلوكات الشرح الموحّد (pts، terms، steps، flow، vs، chips، key)، أو بدالها <code>pts</code> نقاط و<code>terms</code> مصطلحات و<code>key</code> المعلومة المهمة، <code>ch</code> اسم الشابتر، <code>sl</code> أرقام السلايدات.</li>
+          <li>سؤال: <code>q</code> السؤال، <code>o</code> الخيارات، <code>a</code> رقم الجواب الصح (من 0) أو نصّه، <code>why</code> الشرح، <code>sec</code> رقم القسم (من 0)، <code>l</code> المرحلة 1 أو 2 أو 3، <code>past: true</code> إذا من امتحان سابق.</li>
           <li>نقطة بشكل «English term: المعنى بالعربي» بتصير لحالها بالمصطلحات.</li>
           <li>مشهد متحرك «شوف كيف بيصير»: <code>scene</code> بالقسم. يا اسم مشهد من مشاهد الموقع مع تبويبه (مثلاً <code>pk:oral</code> أو <code>nephron:gfr</code>)، يا قالب من أربعة بيتعمل من القسم نفسه: <code>steps</code> أو <code>cycle</code> (بدو steps أو flow فيه 3 خطوات)، <code>compare</code> (جدول vs بثلاث أعمدة)، <code>organ</code> (pts فيه 3 نقاط). و<code>organ</code> العضو اللي بيفتح عليه: brain، heart، lung، liver، kidney، gut، stomach، nerve، bone، gall.</li>
         </ul>
@@ -76,7 +93,6 @@ export function ChalRules() {
           <li>المعلومات من سلايدات المادة، وصاحب الموقع بيراجعه قبل ما ينشره.</li>
         </ul>
       </section>
-      <button type="button" className="pd-bd-ghost" onClick={downloadChalTemplate}><Download size={15} /> قالب التحدي</button>
     </div>
   );
 }
@@ -169,7 +185,7 @@ export default function ChalUploadPage() {
         <p className="pd-bd-dim">ارفع التحدي اللي عملته برّا الموقع (.html أو .zip). الموقع بيقرا الشرح والأسئلة منه وبيبنيه تحدي بنظام الموقع وشكله: الشرح الموحّد، «تحدّى نفسك» بالمراحل والنجوم، الامتحانات السابقة، وألعاب من الشرح. وبيطلع كرت بالسنة اللي بتختارها.</p>
         <div className="pd-bd-row">
           <button type="button" className="pd-bd-go" onClick={() => { setC(fresh()); setTab('file'); }}><Upload size={16} /> ارفع تحدي جديد</button>
-          <button type="button" className="pd-bd-ghost" onClick={downloadChalTemplate}><Download size={15} /> قالب التحدي</button>
+          <PromptBtns />
           <button type="button" className="pd-bd-ghost" onClick={() => setRules(!rules)}><BookOpen size={15} /> {rules ? 'سكّر' : 'كيف بيقراه'}</button>
         </div>
         {rules && <div className="pd-bd-card"><ChalRules /></div>}
@@ -200,7 +216,7 @@ export default function ChalUploadPage() {
           <div className="pd-bd-row">
             <label className="pd-bd-go"><Upload size={16} /> {c.sections.length ? 'غيّر الملف' : 'ارفع التحدي'}<input type="file" accept=".html,.htm,.zip,text/html,application/zip" hidden onChange={(ev) => { const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; if (f) file(f); }} /></label>
             <button type="button" className="pd-bd-ghost" onClick={() => setRules(!rules)}><BookOpen size={15} /> {rules ? 'سكّر' : 'كيف بيقراه'}</button>
-            <button type="button" className="pd-bd-ghost" onClick={downloadChalTemplate}><Download size={15} /> قالب التحدي</button>
+            <PromptBtns />
           </div>
           {rules && <ChalRules />}
           {err && <p className="pd-bd-msg bad">{err}</p>}

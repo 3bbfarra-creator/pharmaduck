@@ -2863,6 +2863,10 @@ a.pd-twd-add{color:var(--pd-accent)}
 .pd-ext-rules{display:flex;flex-direction:column;gap:10px;margin-top:8px}
 .pd-ext-rules h3{margin:6px 0 4px;font-size:15px}
 .pd-ext-rules ul{margin:0;padding-inline-start:20px;display:flex;flex-direction:column;gap:5px;font-size:13.5px;line-height:1.65}
+.pd-ext-rules ol{margin:0;padding-inline-start:22px;display:flex;flex-direction:column;gap:5px;font-size:13.5px;line-height:1.65;list-style:decimal}
+.pd-ext-rules ol li::marker{font-weight:700;color:var(--pd-accent,#16a34a)}
+.pd-ext-rules h3 svg{display:inline;vertical-align:-2px;margin-inline-end:4px}
+.pd-ext-rules .pd-bd-row{flex-wrap:wrap}
 .pd-ext-api code{direction:ltr;unicode-bidi:isolate;display:inline-block;padding:0 6px;border-radius:6px;background:var(--pd-glass-2);font-size:12.5px}
 .spin{animation:pd-spin 1s linear infinite}
 @keyframes pd-spin{to{transform:rotate(360deg)}}
