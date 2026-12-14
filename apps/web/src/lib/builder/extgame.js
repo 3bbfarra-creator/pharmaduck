@@ -188,7 +188,12 @@ const attrs = (el) => Array.from(el.attributes).map((a) => `${a.name}="${a.value
 /* the game's own page, ready for <iframe srcdoc sandbox="allow-scripts …"> */
 export function buildDoc(html, { theme, save, test } = {}) {
   const doc = new DOMParser().parseFromString(String(html || ''), 'text/html');
-  doc.querySelectorAll('meta[http-equiv], base').forEach((n) => n.remove());
+  doc.querySelectorAll('meta[http-equiv], base, link[rel~="preconnect"], link[rel~="dns-prefetch"], link[rel~="prefetch"], link[rel~="preload"]').forEach((n) => n.remove());
+  // a file from outside never loads (CSP), and is taken out so the browser doesn't even ask for it ahead (preload scanner)
+  doc.querySelectorAll('[src],[href],[poster],[srcset],object[data]').forEach((el) => ['src', 'href', 'poster', 'srcset', 'data'].forEach((a) => {
+    const v = el.getAttribute(a);
+    if (v && /(^|[\s,])(https?:)?\/\//i.test(v) && !/fonts\.(googleapis|gstatic)\.com/i.test(v) && el.tagName !== 'A') { el.removeAttribute(a); el.setAttribute('data-pd-blocked', a); }
+  }));
   const own = doc.documentElement.getAttribute('dir');
   const dir = own || (/[؀-ۿ]/.test(doc.body ? doc.body.textContent : '') ? 'rtl' : 'ltr');
   const init = JSON.stringify({ theme: theme || siteTheme(), save: save || {}, test: !!test }).replace(/</g, '\\u003c');
