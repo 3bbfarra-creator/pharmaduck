@@ -2453,7 +2453,8 @@ html.pd-light .pd-cc-why.ok b{color:#15803d}html.pd-light .pd-cc-why.bad b{color
 .pd-bd-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
 .pd-bd-list button{width:100%;display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;border:1px solid var(--pd-line);background:var(--pd-glass);color:var(--pd-text);font:inherit;font-weight:800;text-align:start;cursor:pointer}
 .pd-bd-list small{display:block;color:var(--pd-muted);font-weight:600;font-size:12px}
-.pd-bd-steps{display:flex;gap:4px;overflow-x:auto;padding:4px;border-radius:16px;background:var(--pd-glass);border:1px solid var(--pd-line);position:sticky;top:64px;z-index:5;backdrop-filter:blur(8px)}
+.pd-bd-steps{display:flex;gap:4px;overflow-x:auto;padding:4px;border-radius:16px;background:var(--pd-bg-2);border:1px solid var(--pd-line-2);position:sticky;top:64px;z-index:5;box-shadow:0 8px 18px -10px rgba(0,0,0,.45);scrollbar-width:none}
+.pd-bd-steps::-webkit-scrollbar{display:none}
 .pd-bd-steps button{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border:0;border-radius:12px;background:transparent;color:var(--pd-muted);font:inherit;font-size:13px;font-weight:800;cursor:pointer}
 .pd-bd-steps button > span{width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--pd-glass-2);font-size:11.5px}
 .pd-bd-steps button.on{background:var(--pd-accent);color:var(--pd-bg)}
@@ -2510,12 +2511,18 @@ html.pd-light .pd-cc-why.ok b{color:#15803d}html.pd-light .pd-cc-why.bad b{color
 .pd-bd-msg{margin:0;font-size:13px;font-weight:700;display:inline-flex;align-items:center;gap:6px}
 .pd-bd-msg.ok{color:#22c55e}.pd-bd-msg.bad{color:#f87171}
 html.pd-light .pd-bd-msg.ok{color:#15803d}html.pd-light .pd-bd-msg.bad{color:#b91c1c}
-.pd-bd-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(100px + env(safe-area-inset-bottom));z-index:60;width:min(820px,calc(100% - 24px));display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px;border-radius:18px;background:var(--pd-bg-2);border:1px solid var(--pd-line-2);box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.pd-bd-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(100px + env(safe-area-inset-bottom));transition:bottom .25s ease;z-index:60;width:min(820px,calc(100% - 24px));display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px;border-radius:18px;background:var(--pd-bg-2);border:1px solid var(--pd-line-2);box-shadow:0 10px 30px rgba(0,0,0,.35)}
 .pd-bd-bar .pd-bd-go,.pd-bd-bar .pd-bd-ghost{align-self:center}
 .pd-bd-bar ~ *{}
 @media (min-width:1081px){.pd-bd-bar{bottom:16px}}
 /* the dev dock (pencil and ruler) sits above the builder's bar on phones, not over it (owner, 2026-12-13) */
 @media (max-width:1080px){body:has(.pd-bd-bar) .pd-dock{bottom:calc(230px + env(safe-area-inset-bottom))}}
+/* (2026-12-14, owner: «صلح هاي الازرار») when the bottom bar folds into its small pill, the save bar goes down with it
+   instead of floating over the page, and the tabs bar is solid so the text under it doesn't show through */
+@media (max-width:1080px){body:has(.pd-bnav.min) .pd-bd-bar{bottom:calc(58px + env(safe-area-inset-bottom))}
+  body:has(.pd-bnav.min):has(.pd-bd-bar) .pd-dock{bottom:calc(188px + env(safe-area-inset-bottom))}
+  body:not(:has(.pd-bnav)) .pd-bd-bar{bottom:calc(12px + env(safe-area-inset-bottom))}}
+.pd-bd-bar > .pd-bd-dim{flex:1 1 110px;min-width:0;font-size:12px;line-height:1.4}
 @media (min-width:1081px){body:has(.pd-bd-bar) .pd-dock{bottom:110px}}
 .pd-bd-view{border:1px dashed var(--pd-line-2);border-radius:20px}
 .pd-bd-view .pd-cc{padding-top:16px;padding-bottom:30px}
