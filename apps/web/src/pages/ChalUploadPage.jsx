@@ -159,7 +159,7 @@ export default function ChalUploadPage() {
   const [pick, setPick] = useState(false);
   const [tryKey, setTryKey] = useState(0);
   useEffect(() => { try { if (c) localStorage.setItem(CACHE, JSON.stringify(c)); else localStorage.removeItem(CACHE); } catch { /* full */ } }, [c]);
-  useEffect(() => { if (dev && admin) listChallenges().then(setList).catch(() => setList({ live: [], draft: [] })); }, [dev, admin]);
+  useEffect(() => { if (dev) listChallenges().then(setList).catch(() => setList({ live: [], draft: [] })); }, [dev]);
   const probs = useMemo(() => {
     if (!c) return [];
     const out = [];
@@ -170,15 +170,6 @@ export default function ChalUploadPage() {
     return out;
   }, [c]);
   if (!dev) return <Navigate to="/" replace />;
-  if (!admin) return (
-    <div className="pd-bd" dir="rtl">
-      <Helmet><title>ارفع تحدي من برّا الموقع | PharmaDuck</title></Helmet>
-      <div className="pd-bd-card pd-bd-soon"><Upload size={40} strokeWidth={1.6} /><h1>ارفع تحدي من برّا الموقع</h1>
-        <p>هالأداة لسا قيد التطوير. بتقدر تقرا كيف الموقع بيقرا التحدي وتجهّز ملفك من هلّق.</p>
-        <div className="pd-bd-card" style={{ textAlign: 'start' }}><ChalRules /></div>
-        <Link to="/dev" className="pd-bd-ghost">ارجع للوحة المطورين</Link></div>
-    </div>
-  );
   const up = (p) => setC((x) => ({ ...x, ...p }));
   const run = async (fn, ok) => { setBusy(true); setMsg(null); try { await fn(); if (ok) setMsg(['ok', ok]); } catch (e) { setMsg(['bad', errText(e)]); } setBusy(false); };
   const open = (slug, draft) => run(async () => { const j = await getChallenge(slug, draft); setC({ ...fresh(), ...j.ch }); setTab('file'); });
