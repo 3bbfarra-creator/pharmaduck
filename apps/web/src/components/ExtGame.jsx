@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Trophy, RotateCcw, Maximize2, Minimize2, Medal, MessageCircle } from 'lucide-react';
 import { TwIcon } from '@/lib/tweaks';
 import { colorOf, lookOf, addOf } from '@/lib/builder/engines';
-import { buildDoc, siteTheme, SANDBOX } from '@/lib/builder/extgame';
+import { buildDoc, siteTheme, SANDBOX, autoOf } from '@/lib/builder/extgame';
 import { gameScore, gameTop } from '@/lib/devchal';
 
 /* «لعبة من برّا الموقع» (2026-12-14): a developer's own HTML game, played in a sandboxed iframe (lib/builder/extgame.js)
@@ -49,7 +49,8 @@ export default function ExtGame({ game, preview }) {
   const frame = useRef(null), box = useRef(null);
   const best = preview ? 0 : bestOf(game.slug);
   // a new page for each play («كمان مرة»), with the colours the site has right now and this game's saves
-  const doc = useMemo(() => buildDoc(x.html, { theme: siteTheme(color), save: readSave(game.slug, preview) }), [x.html, run, color]); // eslint-disable-line react-hooks/exhaustive-deps
+  // «الربط التلقائي»: a game that doesn't call pd gets its score and end linked from x.auto (lib/builder/extgame.js)
+  const doc = useMemo(() => buildDoc(x.html, { theme: siteTheme(color), save: readSave(game.slug, preview), auto: x.auto || autoOf(x.html) }), [x.html, run, color, x.auto]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const on = (ev) => {
       if (!frame.current || ev.source !== frame.current.contentWindow) return;
