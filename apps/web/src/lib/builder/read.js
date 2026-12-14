@@ -17,7 +17,7 @@ import { loadPdfjs, openPdf } from '@/lib/pdfjs.js';
    files come from jsDelivr, pinned. Handwriting and drawn tick marks are beyond it: a past question whose answer was
    only ticked comes out without an answer, and the rules stop publishing until a developer marks it. */
 const workers = {};
-async function worker(langs, say) {
+export async function worker(langs, say) {   // also used by lib/pdfSearch.js
   if (!workers[langs]) {
     if (say) say('عم بحمّل قارئ الصور (أول مرة بس)…');
     workers[langs] = (async () => {

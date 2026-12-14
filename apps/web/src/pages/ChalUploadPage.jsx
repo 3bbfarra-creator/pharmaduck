@@ -1,14 +1,14 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { Link, Navigate } from 'react-router-dom';
-import { Upload, Download, Eye, Palette, Save, Send, CircleAlert, ExternalLink, BookOpen, Loader2, Info, CircleCheck, Gamepad2, Code2, Copy, Sparkles } from 'lucide-react';
+import { Upload, Download, Eye, Palette, Save, Send, CircleAlert, ExternalLink, BookOpen, Loader2, Info, CircleCheck, Gamepad2, Code2, Copy, Sparkles, Layers, FilePlus2 } from 'lucide-react';
 import { useTw, TwIcon } from '@/lib/tweaks';
 import { ICON_CHOICES, iconName } from '@/lib/lineIcons.js';
 import { listChallenges, getChallenge, saveChallenge, publishChallenge } from '@/lib/devchal';
 import { slugOf, hash } from '@/lib/builder/rules';
 import { packZip, buildDoc, siteTheme, SANDBOX, hashOf, staticChecks } from '@/lib/builder/extgame';
 import { downloadChalPrompt, copyChalPrompt } from '@/lib/builder/chalPrompt';
-import { importChallenge, PROBE_NAMES, HOW } from '@/lib/builder/chalImport';
+import { importChallenge, PROBE_NAMES, HOW, mergeParts } from '@/lib/builder/chalImport';
 import CustomChallenge from '@/components/CustomChallenge';
 import SubjectChallenge from '@/components/SubjectChallenge';
 import { SUBJ_NAMES } from '@/lib/builder/chalImport';
@@ -69,6 +69,7 @@ export function ChalRules() {
           <li>اعطيه لذكاء اصطناعي (Claude، ChatGPT…) مع سلايدات المادة والامتحانات السابقة. أو خلّي <Link to="/dev/extract">«استخرج النصوص»</Link> يطلّع النص من ملفاتك ويحطه مع البرومبت بملف واحد.</li>
           <li>بيرجّعلك ملف HTML جاهز: شرح بشكل الموقع، فصول وأقسام، مشاهد متحركة، أسئلة بثلاث مراحل، والامتحانات السابقة بأجوبة متأكد منها.</li>
           <li>ارفعه هون، وشوفه بـ«جرّب»، وصلّح اللي بدك إياه قبل ما يتنشر.</li>
+          <li>إذا طلّعه على كم رد (لأنه كبير)، اكتبله «كمّل» لحد ما يخلص، وبعدين الصق كل الردود ورا بعض بـ«الصق أجزاء»، والموقع بيجمعهم.</li>
         </ol>
         <div className="pd-bd-row"><PromptBtns /></div>
       </section>
@@ -106,6 +107,44 @@ export function ChalRules() {
   );
 }
 
+/* «الصق الأجزاء» (owner, 2026-12-14): an AI that answers the prompt in several replies. Everything is pasted here, one reply
+   after another (or added as files), and mergeParts() joins the pd-challenge blocks and the game templates into one page,
+   which then goes through the same reading as an uploaded file. */
+function PartsBox({ onBuild }) {
+  const [text, setText] = useState('');
+  const [bad, setBad] = useState('');
+  const m = useMemo(() => mergeParts(text), [text]);
+  const add = async (files) => {
+    const all = await Promise.all([...files].map((f) => f.text().catch(() => '')));
+    setText((t) => [t, ...all].filter(Boolean).join('\n\n'));
+  };
+  const s = m.sum;
+  return (
+    <div className="pd-bd-card pd-parts">
+      <p className="pd-bd-dim">إذا الذكاء الاصطناعي طلّع التحدي على كم رد، الصق كل الردود هون ورا بعض بالترتيب (الرد كامل، عادي إذا فيه كلام أو ```). الموقع بيلاقي الأجزاء وبيجمعهم لملف واحد.</p>
+      <textarea dir="ltr" rows={9} value={text} onChange={(ev) => { setText(ev.target.value); setBad(''); }} placeholder={'<script type="application/json" id="pd-challenge">{ "chapters": … }</script>\n\n<script type="application/json" id="pd-challenge">{ "qbank": … }</script>\n\n<template id="pd-game-…">…</template>'} />
+      <div className="pd-bd-row">
+        <label className="pd-bd-ghost"><FilePlus2 size={15} /> أضف ملفات<input type="file" multiple accept=".html,.htm,.txt,.md,.json,text/*" hidden onChange={(ev) => { const f = ev.target.files; if (f && f.length) add(f); ev.target.value = ''; }} /></label>
+        {text && <button type="button" className="pd-bd-ghost" onClick={() => setText('')}>امسح</button>}
+      </div>
+      {text && (
+        <ul className="pd-ext-checks">
+          <li className={s.parts ? 'ok' : 'bad'}>{s.parts ? <CircleCheck size={16} className="ok" /> : <CircleAlert size={16} />}<div>
+            <span>{s.parts ? `${s.parts === 1 ? 'جزء واحد' : s.parts === 2 ? 'جزئين' : `${s.parts} أجزاء`}${s.bad ? `، و${s.bad} مش كاملين` : ''}` : 'ما لقينا ولا جزء فيه بيانات التحدي'}</span>
+            {s.parts > 0 && <small>{s.chapters} محاضرة · شرح لـ{s.lessons} · {s.questions} سؤال · {s.past} سؤال سابق · {s.games} ألعاب</small>}
+          </div></li>
+          {m.notes.map((n, i) => <li key={i} className="warn"><Info size={16} /><div><span>{n}</span></div></li>)}
+        </ul>
+      )}
+      {bad && <p className="pd-bd-msg bad">{bad}</p>}
+      <button type="button" className="pd-bd-go" disabled={!s.parts} onClick={() => {
+        if (m.html.length > 1700000) { setBad('الأجزاء مع بعض أكبر من 1.7 MB.'); return; }
+        onBuild(m.html, s.parts);
+      }}><Layers size={16} /> جمّع وابني التحدي</button>
+    </div>
+  );
+}
+
 export default function ChalUploadPage() {
   const { dev, admin } = useTw();
   const [c, setC] = useState(() => { try { return JSON.parse(localStorage.getItem(CACHE) || 'null'); } catch { return null; } });
@@ -116,6 +155,7 @@ export default function ChalUploadPage() {
   const [reading, setReading] = useState(null);   // {html, name, files}
   const [err, setErr] = useState('');
   const [rules, setRules] = useState(false);
+  const [parts, setParts] = useState(false);
   const [pick, setPick] = useState(false);
   const [tryKey, setTryKey] = useState(0);
   useEffect(() => { try { if (c) localStorage.setItem(CACHE, JSON.stringify(c)); else localStorage.removeItem(CACHE); } catch { /* full */ } }, [c]);
@@ -237,9 +277,11 @@ export default function ChalUploadPage() {
           <p className="pd-bd-dim">ارفع ملف التحدي (.html أو .zip فيه index.html). الموقع بيشغّله مخفي مرة وحدة عشان يقرا الشرح والأسئلة، وبيبنيه بنظام التحديات تبع الموقع.</p>
           <div className="pd-bd-row">
             <label className="pd-bd-go"><Upload size={16} /> {c.sections.length ? 'غيّر الملف' : 'ارفع التحدي'}<input type="file" accept=".html,.htm,.zip,text/html,application/zip" hidden onChange={(ev) => { const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; if (f) file(f); }} /></label>
+            <button type="button" className={`pd-bd-ghost${parts ? ' on' : ''}`} onClick={() => setParts(!parts)}><Layers size={15} /> الصق أجزاء</button>
             <button type="button" className="pd-bd-ghost" onClick={() => setRules(!rules)}><BookOpen size={15} /> {rules ? 'سكّر' : 'كيف بيقراه'}</button>
             <PromptBtns />
           </div>
+          {parts && !reading && <PartsBox onBuild={(html, n) => { setErr(''); setParts(false); setReading({ html, name: `أجزاء ملزوقة (${n})`, files: n }); }} />}
           {rules && <ChalRules />}
           {err && <p className="pd-bd-msg bad">{err}</p>}
           {reading && <><p className="pd-bd-dim"><Loader2 size={14} className="spin" /> عم نقرا التحدي…</p><Probe key={reading.name + reading.html.length} html={reading.html} onDone={built} /></>}

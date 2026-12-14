@@ -2901,3 +2901,25 @@ a.pd-twd-add{color:var(--pd-accent)}
 .pd-xt-kind button{min-height:32px;padding:0 10px;font-size:12.5px}
 .pd-xt-x{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;border:1px solid var(--pd-line,rgba(255,255,255,.12));background:transparent;color:inherit;flex:none}
 .pd-xt-text{width:100%;min-height:320px;margin-top:10px;padding:12px;border-radius:14px;border:1px solid var(--pd-line,rgba(255,255,255,.12));background:var(--pd-glass,rgba(255,255,255,.04));color:inherit;font:13px/1.7 ui-monospace,Menlo,monospace;white-space:pre-wrap;resize:vertical}
+
+/* «خلّي الـ PDF بيبحث» (/pdf-search, 2026-12-14) */
+.pd-ps h1{display:flex;align-items:center;gap:10px}
+.pd-ps-pick{width:100%;justify-content:center;min-height:56px;font-size:16px}
+.pd-ps-pick.off{opacity:.5;pointer-events:none}
+.pd-ps-all{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px;cursor:pointer}
+.pd-ps-all input{width:18px;height:18px;accent-color:var(--pd-accent,#34d399)}
+.pd-ps-safe{display:flex;align-items:center;gap:6px;margin-top:10px}
+.pd-ps-bar{height:8px;border-radius:999px;background:var(--pd-glass,rgba(255,255,255,.06));overflow:hidden;margin:10px 0}
+.pd-ps-bar i{display:block;height:100%;background:var(--pd-accent,#34d399);transition:width .3s}
+.pd-ps-ok{display:flex;align-items:center;gap:8px;font-weight:600}
+.pd-ps a.pd-bd-go{display:inline-flex;text-decoration:none;margin-top:10px}
+.pd-ps-est{display:flex;align-items:center;gap:8px;font-size:20px;font-weight:700;margin:8px 0 4px}
+.pd-ps-warn{display:flex;align-items:flex-start;gap:8px;padding:10px 12px;border-radius:12px;background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.35);font-size:14px;line-height:1.6;margin:10px 0}
+.pd-ps-warn svg{flex:none;margin-top:3px;color:#f59e0b}
+.pd-ps-row{display:flex;gap:10px;align-items:center;margin-top:12px}
+.pd-ps-row .pd-bd-go{flex:1;justify-content:center}
+/* «الصق أجزاء» in /dev/upload/challenge (2026-12-14) */
+.pd-parts textarea{width:100%;min-height:180px;font:12.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;padding:10px 12px;border-radius:12px;border:1px solid var(--pd-line,rgba(255,255,255,.14));background:var(--pd-glass,rgba(255,255,255,.04));color:inherit;resize:vertical;margin:8px 0}
+.pd-parts .pd-bd-go{margin-top:10px}
+.pd-parts .pd-bd-go:disabled{opacity:.45;cursor:default}
+.pd-parts li.warn svg{color:#f59e0b;flex:none}
