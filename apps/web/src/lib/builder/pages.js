@@ -1,6 +1,6 @@
 /* «أضف شي جديد» (owner, 2026-12-13: «زر بالموقع انه يضيف حاجات جديدة مش موجودة… جواه يبدا المطور يبني شغلات معينة
    بباله + قسم الألعاب كيف هيتم شمله مع خيار المطور»، وجوابه «الاثنين»: قوالب جاهزة وصفحات حرّة).
-   A developer makes a page of their own at /dev/new: from a ready template, or an empty page, out of blocks:
+   A page of blocks (the editor at /dev/new went on 2026-12-14; published pages still show):
      sec   «قسم شرح»       the shared notes format (points, terms, comparison, steps, key line) and, if chosen, a moving
                             scene from the four templates of public/challenge/scenes/steps.js (steps, cycle, compare, organ)
      quiz  «أسئلة»          multiple choice, with the right answer and a line on why
@@ -83,21 +83,8 @@ export function emptyQ() { return { q: '', o: ['', '', '', ''], a: 0, e: '' }; }
 export const blockOf = (k) => BLOCKS.find((b) => b[0] === k)[3]();
 const noteOf = (k) => NOTE_KINDS.find((n) => n[0] === k)[2]();
 
-/* ---------- the ready templates ---------- */
-const sec = (h, kinds, scene) => ({ ...blockOf('sec'), h, blocks: kinds.map(noteOf), scene: scene || '' });
-const game = (g, n, t = '') => ({ ...blockOf('game'), g, t, rows: Array.from({ length: n }, () => emptyRow(g)) });
-export const TEMPLATES = [
-  { id: 'lesson', name: 'درس قصير', sub: 'قسم شرح، وبعده أسئلة', grp: 'pgy34', make: () => [sec('', ['pts', 'terms', 'key']), { ...blockOf('quiz'), t: 'اختبر حالك' }] },
-  { id: 'terms', name: 'بطاقات مصطلحات', sub: 'مصطلحات ولعبة «وصّل» بتنعمل منها لحالها', grp: 'pgy34', make: () => [{ ...sec('', ['terms']), blocks: [{ k: 'terms', i: Array.from({ length: 6 }, () => ['', '']) }] }] },
-  { id: 'compare', name: 'مقارنة بين شغلتين', sub: 'جدول ومشهد «المقارنة» ولعبة «فرّق بينهم»', grp: 'pgy34', make: () => [sec('', ['vs'], 'compare'), game('twin', 1)] },
-  { id: 'steps', name: 'آلية أو تسلسل', sub: 'خطوات ومشهد «الخطوات» ولعبة «رتّب»', grp: 'pgy34', make: () => [{ ...sec('', ['steps'], 'steps'), blocks: [{ k: 'steps', i: Array.from({ length: 4 }, () => ['', '']) }] }, game('chain', 1)] },
-  { id: 'case', name: 'حالة مريض', sub: 'لعبة «قرينة قرينة» وأسئلة على الحالة', grp: 'pgy5', make: () => [game('clinic', 2), { ...blockOf('quiz'), t: 'أسئلة على الحالة' }] },
-  { id: 'quiz', name: 'بنك أسئلة', sub: 'أسئلة اختيار من متعدد بس', grp: 'pgy34', make: () => [{ ...blockOf('quiz'), qs: Array.from({ length: 5 }, emptyQ) }] },
-  { id: 'game', name: 'لعبة جديدة', sub: 'لعبة لحالها بتبين بصفحة الألعاب', grp: 'pgg', make: () => [game('match', 5)] },
-  { id: 'mol', name: 'جزيئات 3D', sub: 'أدوية بتلفّها وبتعرف أجزاءها', grp: 'pgg', make: () => [blockOf('mol')] },
-];
-export const emptyPage = (grp = 'pgy34') => ({ kind: 'page', slug: '', title: '', en: '', icon: '📘', grp, sub: '', blocks: [], games: { off: {}, drop: {} } });
-export const fromTemplate = (id) => { const t = TEMPLATES.find((x) => x.id === id); return { ...emptyPage(t.grp), tpl: id, blocks: t.make() }; };
+/* the ready templates and the editor (pages/NewPage.jsx, /dev/new) went on 2026-12-14 (owner: «شيله وانسى القوالب»): «صفحة من برّا»
+   does this job. What stays draws the pages already published (components/CustomPage.jsx). */
 
 /* ---------- the page as a challenge, for the notes, the scenes and the games' recipes ---------- */
 const NAMES = { steps: ['الخطوات', 'The steps'], cycle: ['الدورة', 'The cycle'], compare: ['المقارنة', 'Side by side'], organ: ['العضو المتأثر', 'The organ'] };

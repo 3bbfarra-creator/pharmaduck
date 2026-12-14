@@ -7,7 +7,8 @@ import { ICON_CHOICES, iconName } from '@/lib/lineIcons.js';
 import { listChallenges, getChallenge, saveChallenge, publishChallenge } from '@/lib/devchal';
 import { slugOf, hash } from '@/lib/builder/rules';
 import { packZip, staticChecks, hashOf } from '@/lib/builder/extgame';
-import { pageChecks, readAch, XP_GROUPS, XP_RULES, XP_API, XP_TEMPLATE, XP_MAX, isXp } from '@/lib/builder/xpage';
+import { pageChecks, readAch, XP_GROUPS, XP_RULES, XP_API, XP_TEMPLATE, XP_MAX, isXp, XP_PLACES, isMenuGrp, placeOf } from '@/lib/builder/xpage';
+import { REWARD_CAP } from '@/lib/xpDoors';
 import XPage from '@/components/XPage';
 
 /* «صفحة من برّا» (/dev/upload/page, owner 2026-12-14): a developer uploads a page made outside the site (.html, or .zip with
@@ -147,7 +148,24 @@ export default function XPageUploadPage() {
             {pick && <div className="pd-bd-icons">{ICON_CHOICES.map((x) => <button key={x} type="button" title={iconName(x)} className={x === c.icon ? 'on' : ''} onClick={() => { up({ icon: x }); setPick(false); }}><TwIcon e={x} size={20} /></button>)}</div>}
           </div>
           <div className="pd-bd-f"><span><PanelsTopLeft size={14} /> وين بيطلع رابطها؟</span>
-            <div className="pd-bd-seg wrap">{XP_GROUPS.map(([k, l]) => <button key={k} type="button" className={c.grp === k ? 'on' : ''} onClick={() => up({ grp: k })}>{l}</button>)}</div></div>
+            <div className="pd-bd-seg wrap">{XP_GROUPS.map(([k, l]) => <button key={k} type="button" className={(k === 'pgm' ? isMenuGrp(c.grp) : c.grp === k) ? 'on' : ''} onClick={() => up({ grp: k === 'pgm' && isMenuGrp(c.grp) ? c.grp : k })}>{l}</button>)}</div></div>
+          {isMenuGrp(c.grp) && (
+            <label className="pd-bd-f">وين بالقائمة؟<small>فوق ولا تحت: السطر بيطلع بالمكان اللي بتختاره.</small>
+              <select value={placeOf(c.grp)[0]} onChange={(ev) => up({ grp: ev.target.value === 'games' ? 'pgm' : 'pgm:' + ev.target.value })}>
+                {XP_PLACES.map(([k, , l]) => <option key={k} value={k}>{l}</option>)}
+              </select></label>
+          )}
+          {admin && (
+            <div className="pd-bd-f"><span>جائزة MegaDuck (لصاحب الموقع)</span>
+              <small>{`لما الصفحة تنادي pd.reward() الطالب بياخد هالكمية، مش اللي الصفحة بتطلبه. أكثر إشي ${REWARD_CAP.coins} عملة و${REWARD_CAP.clicks} نقرة و${REWARD_CAP.times} مرات باليوم. صفر = ما في جائزة.`}</small>
+              <div className="pd-bd-row">
+                {[['coins', 'عملات MegaDuck', REWARD_CAP.coins], ['clicks', 'نقرات أن تكون صيدلياً', REWARD_CAP.clicks], ['times', 'كم مرة باليوم', REWARD_CAP.times]].map(([k, l, m]) => (
+                  <label key={k} className="pd-bd-f sm">{l}<input type="number" min="0" max={m} inputMode="numeric" value={(c.reward && c.reward[k]) || 0}
+                    onChange={(ev) => up({ reward: { ...(c.reward || {}), [k]: Math.max(0, Math.min(m, Math.floor(+ev.target.value || 0))) } })} /></label>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -160,7 +178,7 @@ export default function XPageUploadPage() {
       <div className="pd-bd-bar">
         <button type="button" className="pd-bd-go" disabled={busy || !(c.title || '').trim() || !c.html} onClick={() => run(save, 'انحفظت المسودة ✓')}><Save size={16} /> احفظ مسودة</button>
         {admin && <button type="button" className="pd-bd-go pub" disabled={busy || probs.length > 0} title={probs.length ? 'صلّح اللي تحت «قبل النشر» أول' : ''}
-          onClick={() => run(async () => { const x = await save(); await publishChallenge(x.slug); }, c.grp === 'pgm' ? 'انتشرت ✓ بتبين بالقائمة' : c.grp === 'pgg' ? 'انتشرت ✓ بتبين بصفحة الألعاب' : 'انتشرت ✓')}><Send size={16} /> انشر</button>}
+          onClick={() => run(async () => { const x = await save(); await publishChallenge(x.slug); }, isMenuGrp(c.grp) ? `انتشرت ✓ بتبين بالقائمة (${placeOf(c.grp)[2]})` : c.grp === 'pgg' ? 'انتشرت ✓ بتبين بصفحة الألعاب' : 'انتشرت ✓')}><Send size={16} /> انشر</button>}
         <span className="pd-bd-dim">{probs.length ? `${probs.length} شغلة قبل النشر` : 'جاهز'}</span>
       </div>
     </div>

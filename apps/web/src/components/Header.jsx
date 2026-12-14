@@ -19,6 +19,7 @@ import { useAccount, startAccountSync, accountsShown, useIsAdmin } from '@/lib/a
 import MegaDuckGate, { megaDuckOpen } from './MegaDuckGate';
 import { useTw, tweakCard, orderList, flagOn, editProps, twEdit, TwIcon } from '@/lib/tweaks';
 import { useLiveChallenges } from '@/lib/devchal';
+import { isMenuGrp, placeOf } from '@/lib/builder/xpPlace';
 
 // the «which progress do you keep?» sheet is rare, so its code (the whole account panel) loads only when asked (2026-12-05)
 const AccountChooserLazy = React.lazy(() => import('./AccountPanel').then((m) => ({ default: m.AccountChooser })));
@@ -200,7 +201,20 @@ const Header = ({ onHomeClick }) => {
   // line, hiding and order (ord:menu); in «وضع التعديل» a tap opens the editor instead
   const { tw, editing: twEditing, dev: isDev } = useTw();
   // «صفحة من برّا» (2026-12-14): a published outside page whose developer chose «بالقائمة» (grp 'pgm') gets its own line
-  const xpages = (useLiveChallenges() || []).filter((m) => m.grp === 'pgm' && /^x-/.test(m.slug || ''));
+  const xpages = (useLiveChallenges() || []).filter((m) => isMenuGrp(m.grp) && /^x-/.test(m.slug || ''));
+  // each goes where its developer put it (XP_PLACES in lib/builder/xpage.js: right after one of these lines, or first or last)
+  const xpItems = xpages.map((m) => ({ key: 'xp-' + m.slug, at: ((p) => (p[0] === 'top' ? 'top' : p[0] === 'end' ? 'bottom' : p[1]))(placeOf(m.grp)), icon: m.icon, twIcon: m.icon, label: m.title, tip: m.title, sub: m.en || '', to: '/c/' + m.slug, current: path === '/c/' + m.slug }));
+  const placeXp = (list) => {
+    const out = list.slice();
+    xpItems.forEach((x) => {
+      if (x.at === 'top') { let i = 0; while (i < out.length && out[i].at === 'top') i += 1; out.splice(i, 0, x); return; }
+      let i = out.findIndex((it) => it.key === x.at);
+      if (i < 0 || x.at === 'bottom') { out.push(x); return; }
+      i += 1; while (i < out.length && out[i].at === x.at) i += 1;
+      out.splice(i, 0, x);
+    });
+    return out;
+  };
   const items0 = [
     { key: 'home', icon: '🏠', Icon: Home, label: <EditableText contentKey="header_nav_home" defaultText={t('common.home') || 'Home'} />, tip: t('common.home'), sub: t('pd.menu.homeSub'), to: '/', onClick: goHome, current: path === '/' && !['drugs', 'dose'].includes(sp.get('tab')) },
     // «دليل الأدوية» (2026-11-25): in the top links (desktop) and right under الرئيسية in the menu; on phones it is in «المزيد»
@@ -215,7 +229,6 @@ const Header = ({ onHomeClick }) => {
     // «خلّي الـ PDF بيبحث» (owner, 2026-12-14: «هاي الاداة هتكون للكل»): a scanned PDF back with a hidden text layer
     { key: 'pdfsearch', icon: '🔎', Icon: FileSearch, label: language === 'en' ? 'Searchable PDF' : 'خلّي الـ PDF بيبحث', tip: language === 'en' ? 'Make a scanned PDF searchable' : 'خلّي الـ PDF الممسوح بيبحث', sub: language === 'en' ? 'Scanned file in, searchable file out' : 'ملف ممسوح بيرجعلك فيه بحث ونسخ', to: '/pdf-search', current: path === '/pdf-search', added: '2026-12-14' },
     { key: 'games', icon: '🎮', Icon: Gamepad2, label: language === 'en' ? 'Games' : 'الألعاب', tip: language === 'en' ? 'Games' : 'الألعاب', sub: language === 'en' ? 'Daily drug puzzle and more' : 'دواء اليوم وألعاب صيدلة جديدة', to: '/games', current: GAME_PATHS.includes(path) },
-    ...xpages.map((m) => ({ key: 'xp-' + m.slug, icon: m.icon, twIcon: m.icon, label: m.title, tip: m.title, sub: m.en || '', to: '/c/' + m.slug, current: path === '/c/' + m.slug })),
     { key: 'fun', icon: '💊', Icon: Pill, label: <EditableText contentKey="header_nav_fun" defaultText={t('common.fun') || 'Fun'} />, tip: t('common.fun'), sub: t('pd.menu.funSub'), to: '/fun', current: path === '/fun' },
     // 2026-11-26: Mega Duck (same conditions as the giant-duck button; the sheet explains them) and the leaderboard
     { key: 'mega', icon: '🦆', Icon: Bird, label: 'Mega Duck', tip: 'Mega Duck', sub: language === 'en' ? 'The big duck game' : 'لعبة البطة العملاقة', onClick: () => { setOpen(false); if (megaDuckOpen()) navigate('/mega-duck'); else setGateOpen(true); }, current: path.startsWith('/mega-duck') },
@@ -352,8 +365,8 @@ const Header = ({ onHomeClick }) => {
         </div>
         <nav className="sm-list" aria-label={t('pd.menu.pages')}>
           {[...MENU_PIN.map((k) => items.find((it) => it.key === k)).filter(Boolean),
-            ...orderList(tw, 'menu', [...MENU_FIRST.map((k) => items.find((it) => it.key === k)).filter(Boolean), ...items.filter((it) => !MENU_FIRST.includes(it.key) && !MENU_PIN.includes(it.key))]
-              .filter((it) => !MENU_HIDE.includes(it.key)), (it) => it.key)].map(menuItem)}
+            ...placeXp(orderList(tw, 'menu', [...MENU_FIRST.map((k) => items.find((it) => it.key === k)).filter(Boolean), ...items.filter((it) => !MENU_FIRST.includes(it.key) && !MENU_PIN.includes(it.key))]
+              .filter((it) => !MENU_HIDE.includes(it.key)), (it) => it.key))].map(menuItem)}
           {twEditing && <button type="button" className="pd-tw-order" onClick={() => twEdit({ kind: 'order', target: 'ord:menu', label: 'القائمة', items: items.filter((it) => !MENU_HIDE.includes(it.key) && !LOCKED.includes(it.key) && !MENU_PIN.includes(it.key)).map((it) => ({ key: it.key, title: plain(it.tip) })) })}>رتّب القائمة</button>}
         </nav>
         <div className="mm-tools mm-in" style={{ '--i': items.length + 1 }}>

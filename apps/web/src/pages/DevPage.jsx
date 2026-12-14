@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { Link, Navigate } from 'react-router-dom';
-import { PencilRuler, Pencil, Eye, EyeOff, Upload, Trash2, Hammer, Megaphone, ToggleLeft, History, FileQuestion, BookMarked, ChevronLeft, FilePlus2, KeyRound, Gamepad2, FileText, PanelsTopLeft } from 'lucide-react';
+import { PencilRuler, Pencil, Eye, EyeOff, Upload, Trash2, Hammer, Megaphone, ToggleLeft, History, FileQuestion, BookMarked, ChevronLeft, KeyRound, Gamepad2, FileText, PanelsTopLeft } from 'lucide-react';
 import { useTw, setEditing, setPreview, twEdit, discardTweaks, publishTweaks, TwIcon } from '@/lib/tweaks';
 import { listChallenges } from '@/lib/devchal';
 
@@ -78,7 +78,6 @@ export default function DevPage() {
         <Tool icon={FileText} title="استخرج النصوص" sub="سلايدات وامتحانات (PDF، PowerPoint، Word، صور) لنص مع رقم كل شريحة، ومعه «برومبت التحدي» بملف واحد" to="/dev/extract" />
         <Tool icon={Gamepad2} title="لعبة جوّا تحدي" sub="لعبة HTML لمادة معيّنة: بتطلع بزر «ألعاب +» بتبويبات هالتحدي" to="/dev/upload/game" />
         <Tool icon={PanelsTopLeft} title="صفحة من برّا" sub="صفحة عملتها برّا الموقع (مؤقت دراسة، قنوات يوتيوب، أي فكرة): الموقع بيلبّسها شكله وبيربطها بحساب الطالب" to="/dev/upload/page" />
-        <Tool icon={FilePlus2} title="أضف شي جديد" sub="صفحة مش موجودة: من قالب أو فاضية، بالتحديات أو بالألعاب" to="/dev/new" />
         {/* only drafts here (owner, 2026-12-14: «أي شي نبنيه وننشره لا تخليه يبين كأيقونة باللوحة»): a published challenge, page or
             game leaves the panel; it is still opened and changed from its own tool's list («منشورة») */}
         {built && (built.draft || []).map((m) => ({ ...m, d: 1 })).map((m) => (

@@ -22,6 +22,8 @@
 export const XP_MAX = 1700000;
 export const XP_GROUPS = [['pgm', 'بالقائمة'], ['pgg', 'بصفحة الألعاب'], ['pgl', 'رابط بس']];
 export const XP_ACH_MAX = 40;
+/* «بالقائمة» and where in the menu: lib/builder/xpPlace.js (small, since the header loads it on every page) */
+export { XP_PLACES, isMenuGrp, placeOf } from '@/lib/builder/xpPlace';
 export const isXp = (m) => /^x-/.test((m && m.slug) || '');
 
 // the site's own subjects, for pd.subjects (the built challenges published on the site are added by the viewer)
@@ -112,7 +114,24 @@ pd.go=function(p){post('go',String(p||'').slice(0,200))};
 var L=[];pd.timer={state:X.timer||{running:false,total:0,by:{},days:{},hours:0},
 start:function(o){o=o&&typeof o==='object'?o:{sub:o};post('timer',{'do':'start',sub:String(o.sub||''),mins:+o.mins||0})},
 stop:function(){post('timer',{'do':'stop'})},on:function(f){if(typeof f==='function')L.push(f)}};
-window.addEventListener('message',function(e){if(e.source!==P)return;var d=e.data;if(d&&d.pdT===1&&d.s){pd.timer.state=d.s;for(var i=0;i<L.length;i++){try{L[i](d.s)}catch(x){}}}});
+var Q={},qn=0,TL=[];
+function ask(t,x){return new Promise(function(ok,no){var id=++qn;Q[id]=[ok,no];post('ask',{id:id,t:t,x:x===undefined?null:x});setTimeout(function(){if(Q[id]){delete Q[id];no(new Error('ما وصل رد من الموقع'))}},25000)})}
+function vars(t){var r=document.documentElement.style,m={bg:'--pd-bg',text:'--pd-text',muted:'--pd-muted',card:'--pd-card',line:'--pd-line',c:'--pd-c'};for(var k in m)if(t[k])r.setProperty(m[k],t[k]);r.setProperty('color-scheme',t.dark?'dark':'light')}
+pd.lang=X.lang||pd.lang||'ar';pd.theme=pd.theme||{};pd.theme.dark=X.dark!==false;pd.onTheme=function(f){if(typeof f==='function')TL.push(f)};
+pd.say=function(m){post('say',String(m||'').slice(0,200))};
+pd.questions=function(sub){return ask('questions',String(sub||''))};
+pd.progress=function(){return ask('progress')};
+pd.board={submit:function(n){return ask('score',Math.round(+n||0))},top:function(){return ask('top')}};
+pd.remind=function(text,when){var at=when instanceof Date?when.getTime():+when||0;if(at>0&&at<1e11)at=Date.now()+at*60000;return ask('remind',{text:String(text||''),at:at})};
+pd.reminders=function(){return ask('reminders')};pd.remind.cancel=function(id){return ask('unremind',id==null?null:String(id))};
+pd.drugOfDay=function(){return ask('dod')};
+pd.pharmacist=function(){return ask('fun')};
+pd.fav={list:function(){return ask('favs')},open:function(){post('favs',1)}};
+pd.reward=function(){return ask('reward')};pd.rewardInfo=X.reward||null;
+window.addEventListener('message',function(e){if(e.source!==P)return;var d=e.data,i;if(!d)return;
+if(d.pdT===1&&d.s){pd.timer.state=d.s;for(i=0;i<L.length;i++){try{L[i](d.s)}catch(x){}}}
+else if(d.pdR===1&&Q[d.id]){var q=Q[d.id];delete Q[d.id];if(d.ok)q[0](d.data);else q[1](new Error(String(d.err||'ما زبط')))}
+else if(d.pdTh===1&&d.t){for(var k in d.t)pd.theme[k]=d.t[k];pd.lang=d.lang||pd.lang;vars(d.t);for(i=0;i<TL.length;i++){try{TL[i]({dark:pd.theme.dark,lang:pd.lang})}catch(x){}}}});
 var lastH=0;function fit(){var d=document.documentElement,b=document.body,h=Math.max(d.scrollHeight,b?b.scrollHeight:0);if(Math.abs(h-lastH)>4){lastH=h;post('height',h)}}
 window.addEventListener('load',function(){fit();try{new ResizeObserver(fit).observe(document.body)}catch(e){setInterval(fit,800)}});
 window.pd=pd})();`;
@@ -162,8 +181,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 window.addEventListener('load',function(){later(document.documentElement)})})();`;
 
 /* the page as its frame gets it: the games' page (buildDoc) with these doors, and the site's look over it */
-export function xpDoc(buildDoc, html, { theme, save, user, subjects, ach, earned, timer, skin = true, test } = {}) {
-  const x = JSON.stringify({ user: user || null, subjects: subjects || SUBJECTS, ach: ach || [], earned: earned || {}, timer: timer || null }).replace(/</g, '\\u003c');
+export function xpDoc(buildDoc, html, { theme, save, user, subjects, ach, earned, timer, lang, reward, skin = true, test } = {}) {
+  const x = JSON.stringify({ user: user || null, subjects: subjects || SUBJECTS, ach: ach || [], earned: earned || {}, timer: timer || null,
+    lang: lang || 'ar', dark: !theme || theme.dark !== false, reward: reward || null }).replace(/</g, '\\u003c');
   return buildDoc(html, {
     theme, save, test,
     keep: XP_KEEP,
@@ -183,6 +203,7 @@ export const XP_RULES = [
   ['should', 'لصفحات الـ Study Tracker استعمل pd.timer مش مؤقت خاص فيك: بينحفظ بحساب الطالب وبيكمّل لما يرجع، وكل ساعة دراسة بياخد إنجاز.'],
   ['info', 'الموقع بيلبّس الصفحة ألوانه وأزراره وخطّه لحاله، وبيتغيّر مع ثيم الطالب. إذا بدك شكلك إنت، اطفي «لبّسها شكل الموقع».'],
   ['info', 'الحفظ (pd.save أو localStorage) بيمشي مع حساب الطالب على كل أجهزته، وبنقل تقدمي.'],
+  ['info', 'الصفحة جزء من الموقع: بتاخد أسئلته وتقدّم الطالب ولوحة صدارة وتذكيرات ودواء اليوم والمفضلة وجوائز MegaDuck عن طريق pd (شوف القائمة تحت). ما بتشوف بيانات طلاب تانيين، والجوائز بحدود صاحب الموقع.'],
   ['info', 'المطوّر بيحفظ مسودة، وصاحب الموقع بيراجعها وبينشرها.'],
 ];
 export const XP_API = [
@@ -196,7 +217,16 @@ export const XP_API = [
   ['pd.timer.start({sub, mins})', 'شغّل مؤقت الدراسة (sub من pd.subjects، mins المدة، 0 بدون مدة). بينحفظ بحساب الطالب، فلما يرجع للصفحة بيلاقيه مكمّل.'],
   ['pd.timer.stop()', 'وقّف المؤقت وانحسب الوقت للطالب.'],
   ['pd.timer.state / pd.timer.on(fn)', 'حالة المؤقت: running، name، mins، start، left، total (دقايق)، by (لكل مادة)، days، hours. on بتنادي fn كل ما تتغيّر.'],
-  ['pd.theme', 'ألوان الموقع هلّق: bg، text، c، dark.'],
+  ['pd.theme / pd.lang / pd.onTheme(fn)', 'ألوان الموقع هلّق (bg، text، c، dark = الوضع الغامق) ولغة الطالب (ar أو en). onTheme بتنادي fn لما الطالب يغيّر الثيم أو اللغة، والألوان بتتغيّر بالصفحة لحالها.'],
+  ['await pd.questions("tox")', 'أسئلة المادة من بنك أسئلة الموقع وامتحاناته السابقة: [{q, o, a, e, ch, l, kind}]. a رقم الجواب الصح، kind = bank أو past. بتشتغل للمواد اللي إلها بنك (pharma، org، med، tox، gen، phys، rx)، أو لـ slug تحدي منشور.'],
+  ['await pd.progress()', 'تقدّم الطالب نفسه بس: xp، answered، right، lessons (لكل مادة: done وstars)، mega، pharmacist، games، study.'],
+  ['await pd.board.submit(n) / pd.board.top()', 'لوحة صدارة الصفحة: بتسجّل أحسن نتيجة للطالب، وtop بترجع أول 10 (الاسم والنتيجة) وترتيبه هو.'],
+  ['await pd.remind(نص, دقايق أو وقت)', 'تذكير للطالب نفسه (أكثر إشي 5 لكل صفحة، ولأسبوع لقدّام). بيطلع وهو فاتح الموقع، وكإشعار إذا مسموح. pd.reminders() وpd.remind.cancel(id).'],
+  ['await pd.drugOfDay()', 'دواء اليوم: today بيوصل بس بعد ما الطالب يخلّص لعبة اليوم (عشان ما تنحرق)، وyesterday دايماً. {name, ar, cls, moa, use, fact}.'],
+  ['await pd.pharmacist()', '«أن تكون صيدلياً»: النقرات والنصوص اللي جمعها الطالب.'],
+  ['await pd.fav.list() / pd.fav.open()', 'الملفات اللي الطالب عاملها مفضلة، وopen بتفتح نافذة المفضلة.'],
+  ['await pd.reward()', 'جائزة MegaDuck (عملات) و«أن تكون صيدلياً» (نقرات). الكمية وكم مرة باليوم بيحددها صاحب الموقع للصفحة، مش الصفحة. pd.rewardInfo بتحكي قديش.'],
+  ['pd.say(نص)', 'رسالة صغيرة للطالب فوق الصفحة.'],
 ];
 
 /* «حمّل القالب»: a small study tracker that uses every door, to start from */
