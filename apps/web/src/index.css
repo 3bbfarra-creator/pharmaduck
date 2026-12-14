@@ -2943,3 +2943,12 @@ a.pd-twd-add{color:var(--pd-accent)}
 .pd-parts .pd-bd-go{margin-top:10px}
 .pd-parts .pd-bd-go:disabled{opacity:.45;cursor:default}
 .pd-parts li.warn svg{color:#f59e0b;flex:none}
+
+/* «مستشفى البطة»: notice on «ابدأ» that the game is for 5th year and above (2026-12-14) */
+.pd-y5note { position: fixed; inset: 0; z-index: 130; display: grid; place-items: center; padding: 16px; }
+.pd-y5note-dim { position: absolute; inset: 0; background: rgba(2,6,4,.55); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); animation: pdDimIn .35s ease both; }
+.pd-y5note-box { position: relative; width: min(380px, 100%); box-sizing: border-box; padding: 20px 18px 16px; border-radius: 18px; background: var(--pd-bg-2); border: 1px solid rgba(110,231,183,.3); text-align: center; display: flex; flex-direction: column; gap: 10px; }
+.pd-y5note-box b { font-size: 17px; color: #6ee7b7; }
+.pd-y5note-box p { margin: 0; line-height: 1.7; font-size: 14.5px; }
+.pd-y5note-btns { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 4px; }
+.pd-y5note-back { padding: 8px 18px; border-radius: 12px; border: 1px solid rgba(255,255,255,.18); background: transparent; color: inherit; cursor: pointer; font: inherit; }
