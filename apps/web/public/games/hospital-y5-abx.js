@@ -4,7 +4,7 @@
 (function () {
   var D = window.PD_HOSP_Y5 = window.PD_HOSP_Y5 || { wards: [], cases: [] };
   var F = 'المضادات الحيوية السريرية · ص ';
-  D.wards.push({ id: 'abx', ar: 'المضادات', full: 'قسم المضادات الحيوية', ic: '🦠', c: '#22c55e', stars: 8, sub: 'المضادات الحيوية السريرية' });
+  D.wards.push({ id: 'abx', ar: 'المضادات', full: 'قسم المضادات الحيوية', ic: '🧫', c: '#22c55e', stars: 8, sub: ['المضادات الحيوية السريرية'] });
   D.cases.push(
     { id: 'ab1', w: 'abx', av: '👴', who: 'أبو فادي، 68 سنة، سكري', story: 'إجا بسخونة وسعال وهبوط ضغط. الـ WBC والـ lactate عاليين، وزراعة الدم لسا ما طلعت. بلّشوا piperacillin-tazobactam + vancomycin.',
       vit: { t: 38.9, hr: 118, bp: [86, 50], rr: 26, spo2: 91 },

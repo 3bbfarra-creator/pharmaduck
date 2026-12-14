@@ -1,12 +1,13 @@
 /* «طابق السنة الخامسة» بمستشفى البطة (2026-12-14، طلب صاحب الموقع: «قسم لكل المواد اللي وريتك اياهم بالصور»).
-   قسم لكل مادة علاج دوائي بالسنة الخامسة (الصيدلة السريرية، المضادات الحيوية السريرية، النفسية، الأورام، الجلدية،
-   طب الأطفال، حالات المداواة 1 و2، الباطنة 2). نفس معلومة المادة، بس اللعب غير التحدي: «جولة الصيدلي السريري».
+   أقسام حسب التخصص (رتّبناها 2026-12-14، صاحب الموقع: «رتبها اذا محتاجة»): الصيدلة السريرية، المضادات الحيوية، الباطنة،
+   الأعصاب، النفسية، الأطفال، الجلدية، الأورام. كل ملف hospital-y5-<المادة>.js لمادة وحدة، وكل حالة بتروح لقسم تخصصها
+   (w)، فقسم ممكن ياخد من أكتر من مادة، ومادة الحالة بتبين بالـ src. نفس معلومة المادة، بس اللعب غير التحدي: «جولة الصيدلي السريري».
    كل مريض إله ملف (القصة، المونيتور، سطور الملف: تحاليل، أدوية، تاريخ) وخطوات: انت صيدلي الفريق، بتقرا الملف
    وبتقرر خطوة خطوة: شو المشكلة، شو بتوصي إله، شو بتراقب. كل خطوة بتنكشف بعد ما تجاوب، مع ليش.
    كل الحقائق من ملفات المادة على الموقع نفسها (مش من الذاكرة)، ومكانها بـ src («اسم الملف · ص N»).
    هاد الملف بيعرّف window.PD_HOSP_Y5W(api) بس؛ الأقسام والمرضى بملفات hospital-y5-<المادة>.js اللي بتعبّي
    window.PD_HOSP_Y5 = { wards: [], cases: [] }.
-     ward: { id, ar, full, ic, c, stars, sub: اسم المادة }
+     ward: { id, ar, full, ic, c, stars, sub: [أسماء المواد اللي حالاته منها] }
      case: { id, w (القسم), av, who, story, age?: 'baby'|'kid', vit, chart: [[عنوان, قيمة]], steps: [{ q, many?: 1, k?: 1,
              o: [[الخيار, صح 1/0, ليش]] }], win: شو صار لما الخطة صح، miss: شو صار لما خطوة مهمة غلطت، src }
    النتيجة: كل الخطوات صح = ✅ (بتنحسب للنجوم)، خطوة مهمة (k، أو أول خطوة إذا ما في k) غلط = ❌، غير هيك ⚠️.
@@ -78,6 +79,11 @@
       A.save();
       return ids;
     }
+    // «مادة «X»» or «مادتين «X» و«Y»»: a ward can take its cases from more than one subject
+    function subTxt(w) {
+      var l = [].concat(w.sub || []).map(function (x) { return '«' + A.bi(x) + '»'; });
+      return (l.length > 1 ? 'مواد ' : 'مادة ') + l.join(' و');
+    }
     function round(w) {
       var t = S(), ids = t.round[w];
       if (!Array.isArray(ids) || !ids.length || ids.some(function (id) { return !BYID[id] || BYID[id].w !== w; })) ids = pickRound(w, []);
@@ -120,7 +126,7 @@
       var t = S(), list = round(id), all = pool(id), done = list.every(function (c) { return t.rnd[c.id] != null; });
       var solved = all.filter(function (c) { return t.best[c.id] === 1; }).length;
       A.paint(A.topBar(w.ic + ' ' + A.esc(w.full), A.starRow(wardStars(id)) + ' · خطط صح ' + solved + ' من ' + all.length, 'map') +
-        '<section class="hm-card" aria-label="كيف بتلعب"><h3>📋 جولة الصيدلي السريري</h3><p class="hm-txh">انت صيدلي الفريق. افتح ملف المريض، اقرا القصة والتحاليل والأدوية، وقرّر خطوة خطوة: شو المشكلة، وشو بتوصي إله. كل الحالات من ملفات مادة «' + A.bi(w.sub) + '».</p></section>' +
+        '<section class="hm-card" aria-label="كيف بتلعب"><h3>📋 جولة الصيدلي السريري</h3><p class="hm-txh">انت صيدلي الفريق. افتح ملف المريض، اقرا القصة والتحاليل والأدوية، وقرّر خطوة خطوة: شو المشكلة، وشو بتوصي إله. كل الحالات من ملفات ' + subTxt(w) + '.</p></section>' +
         '<div class="hm-beds">' + list.map(bedHtml).join('') + '</div>' +
         (done ? '<p class="hm-note">خلصت الجولة. ' + A.starRow(wardStars(id)) + '</p><div class="hm-row c"><button type="button" class="hm-btn main" data-y5round="' + id + '">🔄 جولة جديدة</button><button type="button" class="hm-btn" data-act="map">🏥 الخريطة</button></div>' : ''));
     }
@@ -252,7 +258,7 @@
       sh.className = 'hm-sheet'; sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-label', w.full);
       sh.innerHTML = '<div class="hm-sheet-in"><div class="hm-sheet-top"><b>' + w.ic + ' ' + A.esc(w.full) + '</b><button type="button" class="hm-mini" data-act="sheetclose" aria-label="سكّر">✕</button></div>' +
         '<div class="hm-gate"><div class="ic" aria-hidden="true">🎓</div>' +
-        (first ? '<h3>هل انت سنة خامسة أو أكبر؟</h3><p>هاد القسم من مادة «' + A.bi(w.sub) + '» بالسنة الخامسة. إذا لسا ما وصلتها، بيفتحلك لما يصير معك ' + w.stars + ' ⭐.</p>' +
+        (first ? '<h3>هل انت سنة خامسة أو أكبر؟</h3><p>هاد القسم من ' + subTxt(w) + ' بالسنة الخامسة. إذا لسا ما وصلتها، بيفتحلك لما يصير معك ' + w.stars + ' ⭐.</p>' +
           '<div class="hm-row c"><button type="button" class="hm-btn main" data-y5y5="1">أه</button><button type="button" class="hm-btn" data-y5y5="0">لا لسا</button></div>'
           : '<h3>🔒 بيفتح بـ ' + w.stars + ' ⭐</h3><p>معك ' + have + ' ⭐. وإذا صرت سنة خامسة، بتقدر تفتحه هلأ.</p>' +
           '<div class="hm-row c"><button type="button" class="hm-btn main" data-y5y5="1">🎓 صرت سنة خامسة</button><button type="button" class="hm-btn" data-act="sheetclose">تمام</button></div>') +

@@ -4,7 +4,7 @@
 (function () {
   var D = window.PD_HOSP_Y5 = window.PD_HOSP_Y5 || { wards: [], cases: [] };
   var F = 'علاج دوائي: الاضطرابات النفسية · ص ';
-  D.wards.push({ id: 'psy', ar: 'النفسية', full: 'قسم الأمراض النفسية', ic: '🧠', c: '#a78bfa', stars: 8, sub: 'علاج دوائي: الاضطرابات النفسية' });
+  D.wards.push({ id: 'psy', ar: 'النفسية', full: 'قسم الأمراض النفسية', ic: '🧩', c: '#c084fc', stars: 8, sub: ['علاج دوائي: الاضطرابات النفسية', 'حالات المداواة 1'] });
   D.cases.push(
     { id: 'ps1', w: 'psy', av: '👩', who: 'رهف، 32 سنة، اكتئاب', story: 'بلّشت SSRI من 10 أيام، ورجعت بتقول «ما في إشي تغيّر، بدي أوقفه».',
       vit: { hr: 78, bp: [116, 74] },

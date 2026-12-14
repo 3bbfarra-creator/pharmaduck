@@ -4,7 +4,7 @@
 (function () {
   var D = window.PD_HOSP_Y5 = window.PD_HOSP_Y5 || { wards: [], cases: [] };
   var F = 'علاج دوائي (أورام) · ص ';
-  D.wards.push({ id: 'onc', ar: 'الأورام', full: 'قسم الأورام', ic: '🧬', c: '#a78bfa', stars: 8, sub: 'علاج دوائي (أورام)' });
+  D.wards.push({ id: 'onc', ar: 'الأورام', full: 'قسم الأورام', ic: '🧬', c: '#e879f9', stars: 8, sub: ['علاج دوائي (أورام)'] });
   D.cases.push(
     { id: 'on1', w: 'onc', av: '👨', who: 'رجل، 47 سنة، colon cancer stage IIIB', story: 'عامل بناء. عمل استئصال جراحي للورم قبل 5 أسابيع (T4-N1-M0). الفريق بيسألك عن العلاج المساعد بعد العملية.',
       vit: {},

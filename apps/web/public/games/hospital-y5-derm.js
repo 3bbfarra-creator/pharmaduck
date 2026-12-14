@@ -4,7 +4,7 @@
 (function () {
   var D = window.PD_HOSP_Y5 = window.PD_HOSP_Y5 || { wards: [], cases: [] };
   var F = 'علاج دوائي (جلدية) · ص ';
-  D.wards.push({ id: 'derm', ar: 'الجلدية', full: 'قسم الجلدية', ic: '🧴', c: '#f472b6', stars: 8, sub: 'علاج دوائي (جلدية)' });
+  D.wards.push({ id: 'derm', ar: 'الجلدية', full: 'قسم الجلدية', ic: '🧴', c: '#f472b6', stars: 8, sub: ['علاج دوائي (جلدية)'] });
   D.cases.push(
     { id: 'dm1', w: 'derm', av: '👦', who: 'سند، 4 سنين، atopic dermatitis', story: 'جلده ناشف ومحمر بخدوده وثنيات إيديه. بيحك بالليل وما بينام. أهله بيحمّوه وبينشّفوه وبيتركوه شوي قبل الكريم.',
       age: 'kid', vit: {},
