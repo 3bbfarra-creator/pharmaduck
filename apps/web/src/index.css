@@ -2951,5 +2951,3 @@ a.pd-twd-add{color:var(--pd-accent)}
 .pd-y5note-box b { font-size: 17px; color: #6ee7b7; }
 .pd-y5note-box p { margin: 0; line-height: 1.7; font-size: 14.5px; }
 .pd-y5note-btns { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 4px; }
-.pd-y5note-go { min-width: 120px; height: 42px; padding: 0 22px; border: 0; border-radius: 999px; color: #06110C; font: inherit; font-weight: 700; cursor: pointer; }
-.pd-y5note-back { min-width: 90px; height: 42px; padding: 0 18px; border-radius: 999px; border: 1px solid rgba(255,255,255,.18); background: transparent; color: inherit; cursor: pointer; font: inherit; }
