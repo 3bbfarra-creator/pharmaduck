@@ -75,7 +75,8 @@ export function ChalRules() {
       <section><h3>صيغة «فسيولوجية الأمراض»</h3>
         <ul>
           <li>البرومبت بيطلّع التحدي بصيغة تحدي «فسيولوجية الأمراض»: <code>chapters</code> و<code>lessons</code> و<code>qbank</code> و<code>past</code> و<code>exams</code> و<code>games</code>.</li>
-          <li>هيك التحدي بيشتغل على نفس محرّكه: «الشرح» بالمحاضرات، «الأسئلة» بأربع مراحل (الأساسيات، الآليات، الحالات، الزعيم) مع البطة والقلوب، امتحان تجريبي، «أسئلة سابقة»، و«طبّق معلوماتك» بسبع ألعاب.</li>
+          <li>هيك التحدي بيشتغل على نفس محرّكه: «الشرح» بالمحاضرات، «الأسئلة» بأربع مراحل (الأساسيات، الآليات، الحالات، الزعيم) مع البطة والقلوب، امتحان تجريبي، «أسئلة سابقة»، و«طبّق معلوماتك» بألعاب الذكاء الاصطناعي بيصمّمها للمادة.</li>
+          <li>كل لعبة بلوك <code>{'<template id="pd-game-…" data-name data-ic data-d>'}</code> بآخر الملف، وبتنفحص زي ألعاب المطورين من برّا: ولا ملف ولا اتصال من برّا، وبتشتغل معزولة.</li>
         </ul>
       </section>
       <section><h3>كيف الموقع بيقرا تحديك</h3>
@@ -162,6 +163,14 @@ export default function ChalUploadPage() {
     const bad = st.ext[0] !== 'ok' || st.net[0] !== 'ok';
     const keep = c.xgame ? { xgame: { html: reading.html, shape: 'tall', hash: hashOf(reading.html) } } : {};
     // the pathophysiology format (ch.kind 'subject') brings its lectures' front page and seven games too
+    // the challenge's own games pass the same file checks as the developers' outside games (nothing from outside, no net)
+    if (r.kind === 'subject' && r.subj.xgames) {
+      r.subj.xgames = r.subj.xgames.filter((g) => {
+        const k = staticChecks(g.html), ok = k.ext[0] === 'ok' && k.net[0] === 'ok';
+        if (!ok) r.notes.push(`اللعبة «${g.name}» بتجيب ملفات أو بتتصل من برّا الموقع، فما انضافت: ${[k.ext[1], k.net[1]].filter(Boolean).join(' · ')}`);
+        return ok;
+      });
+    }
     const subj = r.kind === 'subject' ? { kind: 'subject', subj: r.subj, title: x0(c.title, r.title), en: x0(c.en, r.en) } : { kind: undefined, subj: undefined };
     setC((x) => ({ ...x, ...subj, chapters: r.chapters, sections: r.sections, questions: r.questions, past: r.past,
       up: { name: reading.name, files: reading.files, how: r.how, notes: r.notes, size: reading.html.length, html: reading.html, bad: !!x.xgame && bad, badWhy: bad ? [st.ext[1], st.net[1]].filter(Boolean).join(' · ') : '' }, ...keep }));
@@ -212,7 +221,8 @@ export default function ChalUploadPage() {
   const u = c.up || {};
   const nQ = c.questions.length, nP = c.past.length;
   const nS = c.sections.filter((s) => s.scene).length, nT = c.sections.filter((s) => s.tpl).length;
-  const nG = c.kind === 'subject' && c.subj ? Object.values(c.subj.games || {}).reduce((a, g) => a + g.length, 0) : 0;
+  const xG = (c.kind === 'subject' && c.subj && c.subj.xgames) || [];
+  const nG = c.kind === 'subject' && c.subj ? Object.values(c.subj.games || {}).reduce((a, g) => a + g.length, 0) + xG.length : 0;
   return (
     <div className="pd-bd" dir="rtl">
       <Helmet><title>{`${c.title || 'تحدي جديد'} | ارفع تحدي من برّا الموقع`}</title></Helmet>
@@ -241,7 +251,7 @@ export default function ChalUploadPage() {
                 {c.kind === 'subject'
                   ? <li className={nQ ? 'ok' : 'warn'}>{nQ ? <CircleCheck size={16} className="ok" /> : <Info size={16} className="warn" />}<div><span>{nQ} سؤال بـ«الأسئلة» (4 مراحل لكل محاضرة){nP ? ` و${nP} بـ«أسئلة سابقة»` : ''}</span><small>{[1, 2, 3, 4].map((l) => `${['الأساسيات', 'الآليات', 'الحالات', 'الزعيم'][l - 1]} ${c.questions.filter((q) => q.l === l).length}`).join(' · ')}</small></div></li>
                   : <li className={nQ ? 'ok' : 'warn'}>{nQ ? <CircleCheck size={16} className="ok" /> : <Info size={16} className="warn" />}<div><span>{nQ} سؤال لـ«تحدّى نفسك»{nP ? ` و${nP} من امتحانات سابقة` : ''}</span></div></li>}
-                {c.kind === 'subject' && <li className={nG ? 'ok' : 'warn'}>{nG ? <CircleCheck size={16} className="ok" /> : <Info size={16} className="warn" />}<div><span>{nG ? `«طبّق معلوماتك»: ${Object.keys(c.subj.games).length} ألعاب` : 'ما في ألعاب لـ«طبّق معلوماتك»'}</span>{nG > 0 && <small>{Object.keys(c.subj.games).map((g) => `${SUBJ_NAMES[g]} ${c.subj.games[g].length}`).join(' · ')}</small>}</div></li>}
+                {c.kind === 'subject' && <li className={nG ? 'ok' : 'warn'}>{nG ? <CircleCheck size={16} className="ok" /> : <Info size={16} className="warn" />}<div><span>{xG.length ? `«طبّق معلوماتك»: ${xG.length} ألعاب معمولة للمادة` : nG ? `«طبّق معلوماتك»: ${Object.keys(c.subj.games).length} ألعاب` : 'ما في ألعاب لـ«طبّق معلوماتك»'}</span>{nG > 0 && <small>{xG.length ? xG.map((g) => g.name).join(' · ') : Object.keys(c.subj.games).map((g) => `${SUBJ_NAMES[g]} ${c.subj.games[g].length}`).join(' · ')}</small>}</div></li>}
                 {nS > 0 && <li className="ok"><CircleCheck size={16} className="ok" /><div><span>{nS} مشهد متحرك «شوف كيف بيصير»</span><small>{nT ? `${nT} منهم من قوالب المشاهد` : 'من مشاهد الموقع'}</small></div></li>}
                 {u.how && <li className="ok"><Code2 size={16} className="ok" /><div><span>قريناه {HOW[u.how] || ''}</span>{u.name && <small dir="auto">{u.name}</small>}</div></li>}
                 {(u.notes || []).map((n) => <li key={n} className="warn"><Info size={16} className="warn" /><div><span>{n}</span></div></li>)}
