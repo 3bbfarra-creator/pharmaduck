@@ -121,7 +121,14 @@ function PartsBox({ onBuild, onGames }) {
     setText((t) => [t, ...all].filter(Boolean).join('\n\n'));
   };
   const s = m.sum;
-  const only = !s.parts && onGames ? readGames(text) : null;   // games pasted on their own
+  /* no pd-challenge part (owner, 2026-12-14, pasting Gemini's whole challenge page and its games file):
+     'page'  a whole page whose data is in its code (const DATA…): it is read as an uploaded file, with the games beside it
+     'games' game templates alone, added to the subject challenge already read
+     'nochal' the same with no subject challenge read yet: say so instead of «no part» */
+  const xg = useMemo(() => (s.parts ? null : readGames(text)), [text, s.parts]);
+  const page = !s.parts && /<script\b/i.test(text.replace(/<template\b[\s\S]*?<\/template>/gi, '')) && /<(html|body)\b/i.test(text);
+  const mode = s.parts ? 'parts' : page ? 'page' : xg && xg.games.length ? (onGames ? 'games' : 'nochal') : 'none';
+  const nG = xg ? xg.games.length : 0, gN = nG === 1 ? 'لعبة وحدة' : `${nG} ألعاب`;
   return (
     <div className="pd-bd-card pd-parts">
       <p className="pd-bd-dim">إذا الذكاء الاصطناعي طلّع التحدي على كم رد، الصق كل الردود هون ورا بعض بالترتيب (الرد كامل، عادي إذا فيه كلام أو ```). الموقع بيلاقي الأجزاء وبيجمعهم لملف واحد.</p>
@@ -130,13 +137,17 @@ function PartsBox({ onBuild, onGames }) {
         <label className="pd-bd-ghost"><FilePlus2 size={15} /> أضف ملفات<input type="file" multiple accept=".html,.htm,.txt,.md,.json,text/*" hidden onChange={(ev) => { const f = ev.target.files; if (f && f.length) add(f); ev.target.value = ''; }} /></label>
         {text && <button type="button" className="pd-bd-ghost" onClick={() => setText('')}>امسح</button>}
       </div>
-      {only && only.games.length > 0 ? (
+      {text && mode !== 'parts' && mode !== 'none' ? (
         <ul className="pd-ext-checks">
-          <li className="ok"><CircleCheck size={16} className="ok" /><div>
-            <span>{only.games.length === 1 ? 'لعبة وحدة' : `${only.games.length} ألعاب`} لـ«طبّق معلوماتك»</span>
-            <small>{only.games.map((g) => g.name).join(' · ')}</small>
-          </div></li>
-          {[...only.notes, ...m.notes.filter((n) => /لعب/.test(n))].map((n, i) => <li key={i} className="warn"><Info size={16} /><div><span>{n}</span></div></li>)}
+          {mode === 'page' && <li className="ok"><CircleCheck size={16} className="ok" /><div>
+            <span>صفحة تحدي كاملة، الموقع بيشغّلها مخفي وبيقرا بياناتها من الكود</span>
+            {nG > 0 && <small>ومعها {gN}: {xg.games.map((g) => g.name).join(' · ')}</small>}
+          </div></li>}
+          {mode !== 'page' && <li className={mode === 'games' ? 'ok' : 'warn'}>{mode === 'games' ? <CircleCheck size={16} className="ok" /> : <Info size={16} />}<div>
+            <span>{gN} لـ«طبّق معلوماتك»</span>
+            <small>{mode === 'games' ? xg.games.map((g) => g.name).join(' · ') : 'ارفع ملف التحدي أول (أو افتحه من المسودات)، وبعدين الصق الألعاب هون. أو الصق ملف التحدي والألعاب مع بعض.'}</small>
+          </div></li>}
+          {[...xg.notes, ...m.notes.filter((n) => /لعب/.test(n))].map((n, i) => <li key={i} className="warn"><Info size={16} /><div><span>{n}</span></div></li>)}
         </ul>
       ) : text && (
         <ul className="pd-ext-checks">
@@ -148,11 +159,12 @@ function PartsBox({ onBuild, onGames }) {
         </ul>
       )}
       {bad && <p className="pd-bd-msg bad">{bad}</p>}
-      {only && only.games.length > 0 ? (
-        <button type="button" className="pd-bd-go" onClick={() => onGames(only.games)}><Gamepad2 size={16} /> زيد الألعاب للتحدي</button>
-      ) : <button type="button" className="pd-bd-go" disabled={!s.parts} onClick={() => {
-        if (m.html.length > 1700000) { setBad('الأجزاء مع بعض أكبر من 1.7 MB.'); return; }
-        onBuild(m.html, s.parts);
+      {mode === 'games' ? (
+        <button type="button" className="pd-bd-go" onClick={() => onGames(xg.games)}><Gamepad2 size={16} /> زيد الألعاب للتحدي</button>
+      ) : <button type="button" className="pd-bd-go" disabled={mode !== 'parts' && mode !== 'page'} onClick={() => {
+        const h = mode === 'page' ? text : m.html;
+        if (h.length > 1700000) { setBad('الأجزاء مع بعض أكبر من 1.7 MB.'); return; }
+        onBuild(h, mode === 'page' ? 1 : s.parts);
       }}><Layers size={16} /> جمّع وابني التحدي</button>}
     </div>
   );
