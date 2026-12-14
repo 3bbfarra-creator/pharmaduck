@@ -9,7 +9,14 @@
    site's colours as --pd-* variables and ready classes), and the small «pd» SDK the game talks to.
 
    game: { kind: 'game', engine: 'html', slug: 'g-…', title, en, sub, icon, grp: 'pgg', look: { c, hex },
-           add: { board }, ext: { html, files (how many were packed), shape ('tall'|'wide'|'square'), hash, checked } } */
+           add: { board }, ext: { html, files (how many were packed), shape ('tall'|'wide'|'square'), hash, checked, auto } }
+
+   «الربط التلقائي» (owner, 2026-12-14: «الموقع لما يستقبل القالب، يحط pd حسب قوانينه»): a game that never calls pd still
+   gets its score and its end to the site. detectHooks() reads the code for the score variable (score, points, game.score…),
+   the function that ends the game (gameOver, endGame, showResult…, only ones the page can replace: function declarations,
+   var or window.x) and the words the game shows at its end («انتهت اللعبة», «Game Over»…). The developer can change
+   them in the maker (ext.auto = { on, score, end, words }); the SDK then reads the score every 0.4 s (pd.score), and on
+   the end function or the end words sends pd.end(score). A game that calls pd.score / pd.end itself turns this off. */
 
 import { unzipSync, strFromU8 } from 'fflate';
 
@@ -35,7 +42,7 @@ export const EXT_RULES = [
   ['run', 'must', 'بتفتح بدون أخطاء (الموقع بيشغّلها 5 ثواني وبيسجّل أي خطأ).'],
   ['fit', 'must', 'بتنعرض صح على الجوال بعرض 390px بدون ما الصفحة تتحرّك لليمين والشمال.'],
   ['name', 'must', 'إلها اسم عربي وأيقونة من الأيقونات الخطّية.'],
-  ['end', 'should', 'لما تخلص اللعبة بتنادي pd.end(النتيجة)، عشان تنحفظ أحسن نتيجة وتطلع لوحة المتصدرين. وخلال اللعب pd.score(النتيجة) (اختياري).'],
+  ['end', 'should', 'النتيجة بتوصل للموقع عشان تنحفظ أحسن نتيجة وتطلع لوحة المتصدرين: يا إما اللعبة بتنادي pd.end(النتيجة) لما تخلص، يا إما الموقع بيربطها لحاله إذا لقى متغير النتيجة (مثل score) ونهاية اللعبة (دالة مثل gameOver، أو كلمة بتطلع بالآخر مثل «انتهت اللعبة»).'],
   ['modal', 'should', 'بدون alert وconfirm وprompt: رسالة جوّا الصفحة. (الموقع بيحوّل alert لرسالة صغيرة، وconfirm بيرجّع «أه» دايماً.)'],
   ['kit', 'should', 'ألوانها من ألوان الموقع: var(--pd-bg) وvar(--pd-text) وvar(--pd-c)، وأزرار .pd-btn و.pd-opt، عشان تتغيّر مع ثيم الطالب (فاتح، داكن، غروب).'],
   ['emoji', 'should', 'بدون إيموجي ملوّنة: أيقونات خطّية (SVG) زي باقي الموقع.'],
@@ -104,8 +111,43 @@ export function packZip(buf) {
   return { html, files: used.size, unused: Object.keys(files).filter((p) => !used.has(p) && !/\.(md|txt|html?)$/i.test(p) && !/(^|\/)(license|readme)/i.test(p)) };
 }
 
-/* ---------- the checks that read the file (the running ones are in the maker) ---------- */
 const stripData = (h) => h.replace(/data:[a-z0-9+.\-/]+;base64,[A-Za-z0-9+/=]+/gi, 'data:');
+
+/* ---------- «الربط التلقائي»: where the game keeps its score and where it ends ---------- */
+const ID_PATH = /^[A-Za-z_$][\w$]*(\.[A-Za-z_$][\w$]*)*$/;
+const END_FN = /^(game_?over|end_?game|game_?end|finish(_?game)?|show_?results?|show_?final\w*|show_?score|on_?game_?over|on_?end|lose|win|end_?round|stop_?game)$/i;
+export const END_WORDS = ['انتهت اللعبة', 'خلصت اللعبة', 'النتيجة النهائية', 'نتيجتك', 'خسرت', 'فزت', 'game over', 'final score', 'your score', 'you win', 'you lose'];
+export const okPath = (v) => !v || ID_PATH.test(v);
+export function detectHooks(html) {
+  const h = stripData(html || '');
+  const code = Array.from(h.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)).map((m) => m[1]).join('\n');
+  const vars = [], fns = [];
+  const add = (a, v) => { if (v && !a.includes(v)) a.push(v); };
+  for (const m of code.matchAll(/\b(?:let|var|const)\s+([A-Za-z_$][\w$]*)\s*=\s*[-\d(]/g)) if (/score|point|^pts$|nuqat/i.test(m[1])) add(vars, m[1]);
+  for (const m of code.matchAll(/\b(?:window\.)?([A-Za-z_$][\w$]*)\.(score|points)\s*(?:[+\-*]?=|\+\+)/g)) if (m[1] !== 'this') add(vars, `${m[1]}.${m[2]}`);
+  vars.sort((a, b) => (/^score$/i.test(b) ? 1 : 0) - (/^score$/i.test(a) ? 1 : 0));
+  // only ends the page can wrap: function declarations, var, window.x
+  for (const m of code.matchAll(/\bfunction\s+([A-Za-z_$][\w$]*)\s*\(/g)) if (END_FN.test(m[1])) add(fns, m[1]);
+  for (const m of code.matchAll(/(?:\bvar\s+|\bwindow\.)([A-Za-z_$][\w$]*)\s*=\s*(?:function\b|\([^)]*\)\s*=>|[A-Za-z_$][\w$]*\s*=>)/g)) if (END_FN.test(m[1])) add(fns, m[1]);
+  const low = h.toLowerCase();
+  const words = END_WORDS.filter((w) => low.includes(w.toLowerCase()));
+  return { vars, fns, words, own: /\bpd\.(end|score)\s*\(/.test(code) };
+}
+// what the site links on its own when a game is uploaded
+export function autoOf(html) {
+  const d = detectHooks(html);
+  return { on: !d.own, score: d.vars[0] || '', end: d.fns[0] || '', words: d.words[0] || '' };
+}
+// does the game reach the site with its score: its own pd.end, or a link the site can follow
+export function linkState(html, auto) {
+  const d = detectHooks(html), a = auto || {};
+  if (d.own) return ['ok', 'اللعبة بتنادي pd بنفسها.'];
+  if (a.on && a.score && (a.end || a.words)) return ['ok', `الموقع ربطها لحاله: النتيجة من ${a.score}، والنهاية ${a.end ? `لما تشتغل ${a.end}()` : `لما تطلع «${a.words}»`}.`];
+  if (a.on && (a.end || a.words)) return ['warn', 'الموقع بيعرف إمتى بتخلص، بس ما لقى متغير النتيجة: اكتب اسمه تحت «ربط النتيجة».'];
+  return ['warn', 'ما لقينا pd.end ولا متغير نتيجة ونهاية يربطهم الموقع: ما رح تنحفظ نتيجة ولا تطلع لوحة المتصدرين.'];
+}
+
+/* ---------- the checks that read the file (the running ones are in the maker) ---------- */
 export function staticChecks(html) {
   const h = stripData(html || '');
   const out = {};
@@ -169,7 +211,7 @@ const PD_KIT = (t) => `:root{--pd-bg:${t.bg};--pd-text:${t.text};--pd-muted:${t.
 
 /* «pd»: what the game can call. Everything goes to the site by postMessage; storage lives in the page (the sandbox has
    none) and is handed back by the site the next time. Written as plain ES5 so any game can use it. */
-const SDK = `(function(){var P=window.parent,I=__INIT__,D=I.save||{},M={},tm;
+const SDK = `(function(){var P=window.parent,I=__INIT__,D=I.save||{},M={},tm,manual=0;
 function post(t,x){try{P.postMessage({pd:1,t:t,x:x},'*')}catch(e){}}
 function flush(){clearTimeout(tm);tm=setTimeout(function(){post('save',D)},150)}
 function mk(o,f){return{getItem:function(k){k=String(k);return Object.prototype.hasOwnProperty.call(o,k)?o[k]:null},setItem:function(k,v){o[String(k)]=String(v);f&&f()},removeItem:function(k){delete o[String(k)];f&&f()},clear:function(){for(var k in o)delete o[k];f&&f()},key:function(i){return Object.keys(o)[i]||null},get length(){return Object.keys(o).length}}}
@@ -179,14 +221,24 @@ window.alert=function(m){post('say',String(m).slice(0,200))};window.confirm=func
 window.addEventListener('error',function(e){post('error',String(e.message||'خطأ').slice(0,200)+(e.lineno?' (سطر '+e.lineno+')':''))});
 window.addEventListener('unhandledrejection',function(e){var r=e.reason;post('error',String((r&&r.message)||r).slice(0,200))});
 window.pd={theme:I.theme,lang:'ar',test:!!I.test,
-score:function(n){post('score',Math.round(+n||0))},end:function(n){post('end',Math.round(+n||0))},ready:function(){post('ready')},
+score:function(n){manual=1;post('score',Math.round(+n||0))},end:function(n){manual=1;post('end',Math.round(+n||0))},ready:function(){post('ready')},
 save:function(o){window.localStorage.setItem('__pd',JSON.stringify(o))},load:function(){try{return JSON.parse(window.localStorage.getItem('__pd')||'null')}catch(e){return null}}};
 window.addEventListener('load',function(){post('load');setTimeout(function(){var d=document.documentElement,b=document.body;post('fit',{w:Math.max(d.scrollWidth,b?b.scrollWidth:0),vw:window.innerWidth})},700)});
+var A=I.auto,RX=/^[A-Za-z_$][\\w$]*(\\.[A-Za-z_$][\\w$]*)*$/;
+if(A&&A.on){var last=null,done=0;
+var read=function(){if(!A.score||!RX.test(A.score))return NaN;try{var v=(0,eval)(A.score);return typeof v==='number'?v:parseFloat(v)}catch(e){return NaN}};
+var fin=function(n){if(manual||done)return;var s=read();if(!isFinite(s))s=n;if(!isFinite(s))s=0;done=1;post('end',Math.round(s))};
+setInterval(function(){if(manual)return;var s=read();if(isFinite(s)&&s!==last){if(done&&s<(last||0))done=0;last=s;post('score',Math.round(s))}},400);
+var wrap=function(){if(!A.end||!/^[A-Za-z_$][\\w$]*$/.test(A.end))return;var f=window[A.end];if(typeof f!=='function'||f.__pd)return;var g=function(){var r=f.apply(this,arguments);setTimeout(function(){fin(NaN)},0);return r};g.__pd=1;try{window[A.end]=g}catch(e){}};
+document.addEventListener('DOMContentLoaded',wrap);window.addEventListener('load',wrap);
+if(A.words){var W=String(A.words).toLowerCase(),seen=0;
+var look=function(){if(manual||!document.body)return;var t=(document.body.innerText||'').toLowerCase().replace(/[\u0660-\u0669]/g,function(c){return c.charCodeAt(0)-1632});var k=t.indexOf(W);if(k>=0&&!seen){seen=1;var m=t.slice(k+W.length).match(/-?\\d+(\\.\\d+)?/);fin(m?+m[0]:NaN)}else if(k<0&&seen){seen=0;done=0}};
+window.addEventListener('load',function(){try{new MutationObserver(look).observe(document.body,{childList:true,subtree:true,characterData:true})}catch(e){}look()})}}
 })();`;
 
 const attrs = (el) => Array.from(el.attributes).map((a) => `${a.name}="${a.value.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}"`).join(' ');
 /* the game's own page, ready for <iframe srcdoc sandbox="allow-scripts …"> */
-export function buildDoc(html, { theme, save, test } = {}) {
+export function buildDoc(html, { theme, save, test, auto } = {}) {
   const doc = new DOMParser().parseFromString(String(html || ''), 'text/html');
   doc.querySelectorAll('meta[http-equiv], base, link[rel~="preconnect"], link[rel~="dns-prefetch"], link[rel~="prefetch"], link[rel~="preload"]').forEach((n) => n.remove());
   // a file from outside never loads (CSP), and is taken out so the browser doesn't even ask for it ahead (preload scanner)
@@ -196,7 +248,8 @@ export function buildDoc(html, { theme, save, test } = {}) {
   }));
   const own = doc.documentElement.getAttribute('dir');
   const dir = own || (/[؀-ۿ]/.test(doc.body ? doc.body.textContent : '') ? 'rtl' : 'ltr');
-  const init = JSON.stringify({ theme: theme || siteTheme(), save: save || {}, test: !!test }).replace(/</g, '\\u003c');
+  const a = auto && auto.on ? { on: 1, score: okPath(auto.score) ? auto.score || '' : '', end: /^[A-Za-z_$][\w$]*$/.test(auto.end || '') ? auto.end : '', words: String(auto.words || '').slice(0, 60) } : null;
+  const init = JSON.stringify({ theme: theme || siteTheme(), save: save || {}, test: !!test, auto: a }).replace(/</g, '\\u003c');
   return `<!doctype html><html lang="${doc.documentElement.getAttribute('lang') || 'ar'}" dir="${dir}"><head><meta charset="utf-8">`
     + `<meta http-equiv="Content-Security-Policy" content="${CSP}">`
     + '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
@@ -224,6 +277,8 @@ export const EXT_TEMPLATE = `<!doctype html>
 <body>
 <main class="pd-wrap" id="app"></main>
 <script>
+  // برّا الموقع (على جهازك) ما في pd، فهاد السطر بيخلّي القالب يشتغل كمان. جوّا الموقع pd الحقيقية بتشتغل.
+  window.pd = window.pd || { score: function () {}, end: function () {}, ready: function () {}, save: function (o) { try { localStorage.setItem('pd', JSON.stringify(o)); } catch (e) {} }, load: function () { try { return JSON.parse(localStorage.getItem('pd') || 'null'); } catch (e) { return null; } } };
   var QS = [
     { q: 'Atorvastatin', o: ['Statin', 'ACE inhibitor', 'Beta blocker'], a: 0 },
     { q: 'Lisinopril', o: ['Statin', 'ACE inhibitor', 'PPI'], a: 1 },

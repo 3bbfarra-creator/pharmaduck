@@ -1,6 +1,6 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Upload, Download, CircleCheck, CircleX, TriangleAlert, RotateCcw, BookOpen, Info, Loader2 } from 'lucide-react';
-import { EXT_RULES, RULE_TEXT, SHAPES, MUST, packZip, staticChecks, verdict, hashOf, buildDoc, siteTheme, SANDBOX, EXT_TEMPLATE } from '@/lib/builder/extgame';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Upload, Download, CircleCheck, CircleX, TriangleAlert, RotateCcw, BookOpen, Info, Loader2, Link2 } from 'lucide-react';
+import { EXT_RULES, RULE_TEXT, SHAPES, MUST, packZip, staticChecks, verdict, hashOf, buildDoc, siteTheme, SANDBOX, EXT_TEMPLATE, detectHooks, autoOf, linkState, okPath, END_WORDS } from '@/lib/builder/extgame';
 
 /* «لعبة من برّا الموقع» in «صانع الألعاب» (2026-12-14): the developers' rules page (ExtRules, also /dev/games?rules=1
    for every developer), and the maker's «الملف» tab (ExtFileTab): upload, pack, and check the game against EXT_RULES.
@@ -32,6 +32,13 @@ export function ExtRules() {
           <li><code>pd.theme</code> ألوان الموقع هلّق: bg، text، c، dark.</li>
         </ul>
       </section>
+      <section><h3>إذا ما كتبت pd أبداً: الربط التلقائي</h3>
+        <ul>
+          <li>الموقع بيدوّر بكودك على متغير النتيجة (score أو points أو game.score…) وبيقراه كل نص ثانية، فبتبين النتيجة فوق اللعبة.</li>
+          <li>وبيدوّر على نهاية اللعبة: دالة اسمها مثل gameOver أو endGame أو showResult (مكتوبة function أو var)، أو كلمة بتطلع بالآخر مثل «انتهت اللعبة» أو «Game Over». لما تصير، بيحفظ النتيجة وبيطلّع لوحة المتصدرين.</li>
+          <li>اللي لقاه بيبين بعد الرفع، وبتقدر تغيّره إذا أسماءك غير.</li>
+        </ul>
+      </section>
       <section><h3>جاهز من الموقع جوّا كل لعبة</h3>
         <ul className="pd-ext-api">
           <li>الألوان: <code>var(--pd-bg)</code> <code>var(--pd-text)</code> <code>var(--pd-muted)</code> <code>var(--pd-card)</code> <code>var(--pd-line)</code> <code>var(--pd-c)</code></li>
@@ -45,9 +52,9 @@ export function ExtRules() {
 }
 
 /* runs the game hidden at phone width and reports: did it load, its errors, does it fit */
-function ExtCheck({ html, onDone }) {
+function ExtCheck({ html, auto, onDone }) {
   const frame = useRef(null);
-  const [doc] = useState(() => buildDoc(html, { theme: siteTheme(), test: true }));
+  const [doc] = useState(() => buildDoc(html, { theme: siteTheme(), test: true, auto }));
   useEffect(() => {
     const got = { errors: [], load: false, fit: null };
     const on = (ev) => {
@@ -80,14 +87,17 @@ export function ExtFileTab({ g, setExt, shapeOf }) {
       if (/\.zip$/i.test(f.name)) ({ html, files, unused } = packZip(await f.arrayBuffer()));
       else if (/\.html?$/i.test(f.name)) html = await f.text();
       else throw Object.assign(new Error('type'), { code: 'type' });
-      setExt({ html, files, unused, name: f.name, hash: hashOf(html), checked: '' });
+      setExt({ html, files, unused, name: f.name, hash: hashOf(html), checked: '', auto: autoOf(html) });
     } catch (e) {
       setErr({ zip: 'ما قدرنا نفتح الـ zip.', noindex: 'ما لقينا index.html جوّا الـ zip.', type: 'ارفع ملف .html أو .zip.' }[e.code] || 'ما قدرنا نقرا الملف.');
     }
     setBusy(false);
   };
   // the result of every rule, the running ones once the hidden play is over
-  const all = res ? { ...res.st, ...(res.run || {}), name: (g.title || '').trim() && g.icon ? ['ok'] : ['bad', 'اكتب اسمها بتبويب «الاسم والشكل».'] } : null;
+  const auto = x.auto || (x.html ? autoOf(x.html) : null);
+  const hooks = useMemo(() => (x.html ? detectHooks(x.html) : null), [hash]); // eslint-disable-line react-hooks/exhaustive-deps
+  const setAuto = (p) => setExt({ auto: { ...auto, ...p } });
+  const all = res ? { ...res.st, ...(res.run || {}), end: linkState(x.html, auto), name: (g.title || '').trim() && g.icon ? ['ok'] : ['bad', 'اكتب اسمها بتبويب «الاسم والشكل».'] } : null;
   const fileOk = all && res.run && MUST.filter((k) => k !== 'name').every((k) => all[k] && all[k][0] === 'ok');
   useEffect(() => { if (!res || !res.run) return; const want = fileOk ? hash : ''; if (x.checked !== want) setExt({ checked: want }); }, [res, fileOk]); // eslint-disable-line react-hooks/exhaustive-deps
   const ran = (got) => {
@@ -113,8 +123,26 @@ export function ExtFileTab({ g, setExt, shapeOf }) {
         <p className="pd-bd-dim">{x.name || 'اللعبة'} · {x.files || 1} ملف · {Math.round(x.html.length / 1000)} KB</p>
         {x.unused && x.unused.length > 0 && <p className="pd-bd-dim"><Info size={13} /> ملفات ما لقينا اللعبة بتستعملها (ما انضافت): {x.unused.slice(0, 5).join('، ')}{x.unused.length > 5 ? '…' : ''}</p>}
         <div className="pd-bd-f"><span>شكل مساحة اللعبة</span><div className="pd-bd-seg">{SHAPES.map(([k, l]) => <button key={k} type="button" className={(x.shape || 'tall') === k ? 'on' : ''} onClick={() => shapeOf(k)}>{l}</button>)}</div></div>
+        <h3 className="pd-ge-h"><Link2 size={16} /> ربط النتيجة بالموقع</h3>
+        {hooks && hooks.own ? <p className="pd-bd-msg ok">اللعبة بتنادي pd بنفسها، فما في داعي للربط التلقائي.</p> : auto && <>
+          <p className="pd-bd-dim">اللعبة ما بتنادي pd، فالموقع بيربط نتيجتها ونهايتها لحاله من الأسماء اللي تحت. هاد اللي لقاه بكودك، غيّره إذا غلط.</p>
+          <button type="button" className={`pd-bd-switch ${auto.on ? 'on' : ''}`} aria-pressed={!!auto.on} onClick={() => setAuto({ on: !auto.on })}>الربط التلقائي: {auto.on ? 'شغّال' : 'مطفي'}</button>
+          {auto.on && <>
+            <label className="pd-bd-f">متغير النتيجة<small>اسم المتغير اللي فيه نقاط اللاعب، مثل score أو game.score</small>
+              <input dir="ltr" list="pd-ext-vars" value={auto.score || ''} onChange={(ev) => setAuto({ score: ev.target.value.trim() })} placeholder="score" />
+              <datalist id="pd-ext-vars">{(hooks ? hooks.vars : []).map((v) => <option key={v} value={v} />)}</datalist>
+              {!okPath(auto.score) && <small className="pd-bd-msg bad">اكتب اسم متغير بس (حروف إنجليزي وأرقام ونقطة).</small>}</label>
+            <label className="pd-bd-f">دالة نهاية اللعبة<small>الدالة اللي بتشتغل لما اللعبة تخلص، مثل gameOver (لازم تكون function أو var)</small>
+              <input dir="ltr" list="pd-ext-fns" value={auto.end || ''} onChange={(ev) => setAuto({ end: ev.target.value.trim() })} placeholder="gameOver" />
+              <datalist id="pd-ext-fns">{(hooks ? hooks.fns : []).map((v) => <option key={v} value={v} />)}</datalist></label>
+            <label className="pd-bd-f">أو كلمة بتطلع بآخر اللعبة<small>لما تبين هالكلمة على الشاشة، الموقع بيعتبر اللعبة خلصت. وإذا جنبها رقم، بياخده النتيجة لو ما في متغير.</small>
+              <input dir="auto" list="pd-ext-words" value={auto.words || ''} onChange={(ev) => setAuto({ words: ev.target.value })} placeholder="انتهت اللعبة" maxLength={60} />
+              <datalist id="pd-ext-words">{[...new Set([...(hooks ? hooks.words : []), ...END_WORDS])].map((v) => <option key={v} value={v} />)}</datalist></label>
+            <p className="pd-bd-dim">جرّبها بتبويب «جرّب»: لازم تشوف النتيجة فوق اللعبة بتتغيّر وإنت بتلعب، وبالآخر كرت النتيجة.</p>
+          </>}
+        </>}
         <h3 className="pd-ge-h">الفحص</h3>
-        {res && !res.run && <><p className="pd-bd-dim"><Loader2 size={14} className="spin" /> عم نشغّلها 5 ثواني بعرض جوال…</p><ExtCheck key={`${hash}-${runKey}`} html={x.html} onDone={ran} /></>}
+        {res && !res.run && <><p className="pd-bd-dim"><Loader2 size={14} className="spin" /> عم نشغّلها 5 ثواني بعرض جوال…</p><ExtCheck key={`${hash}-${runKey}`} html={x.html} auto={auto} onDone={ran} /></>}
         {all && (
           <ul className="pd-ext-checks">
             {EXT_RULES.filter((r) => r[1] !== 'info').map(([k, lv]) => { const r = all[k]; const st = r ? r[0] : 'wait'; return (
