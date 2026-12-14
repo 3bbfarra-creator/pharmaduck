@@ -49,6 +49,7 @@ const GameMakerPage = React.lazy(() => import('./pages/GameMakerPage.jsx'));
 const DevPage = React.lazy(() => import('./pages/DevPage.jsx'));
 const DevCodesPage = React.lazy(() => import('./pages/DevCodesPage.jsx'));   // «الأكواد والنصوص» (2026-12-13), developers only   // «لوحة المطورين» (2026-12-13), from the side menu   // «ابني تحدي» (2026-12-13), developers only
 const CustomChallenge = React.lazy(() => import('./components/CustomChallenge.jsx'));   // «أعضاء الموقع» (2026-12-13)
+const SubjectChallenge = React.lazy(() => import('./components/SubjectChallenge.jsx'));   // an upload in the pathophysiology format (2026-12-14)
 // «مساعد مشروع التخرج» (2026-12-03): step-by-step helper for review projects; published 2026-12-06 (SHOW_GUIDE)
 const ReviewGuidePage = React.lazy(() => import('./pages/ReviewGuidePage.jsx'));
 const SHOW_GUIDE = true;   // published on pharmaduck.com 2026-12-06 (owner's request)
@@ -839,7 +840,7 @@ function CustomChallengePage() {
   return (
     <>
       <Helmet><title>{st.ch.title + ' | PharmaDuck'}</title></Helmet>
-      <Suspense fallback={<PageLoading />}>{st.ch.kind === 'game' ? <GameEngine game={st.ch} /> : st.ch.kind === 'page' ? <CustomPage page={st.ch} loadNotes={loadNotes} /> : <CustomChallenge ch={st.ch} loadNotes={loadNotes} />}</Suspense>
+      <Suspense fallback={<PageLoading />}>{st.ch.kind === 'game' ? <GameEngine game={st.ch} /> : st.ch.kind === 'page' ? <CustomPage page={st.ch} loadNotes={loadNotes} /> : st.ch.kind === 'subject' ? <SubjectChallenge ch={st.ch} loadNotes={loadNotes} /> : <CustomChallenge ch={st.ch} loadNotes={loadNotes} />}</Suspense>
     </>
   );
 }

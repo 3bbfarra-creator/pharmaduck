@@ -238,8 +238,118 @@ export function toChallenge(raw, title) {
 }
 
 /* the whole import: the JSON block, else what the probe found in the code, else the page as it ran, else as uploaded */
+/* ---------- the pathophysiology format (owner, 2026-12-14: «شايف تحدي الباثوفسيو؟ اكتب البرومبت منه بنفس التسميات ونفس شو
+   انعمل فيه»): the pd-challenge block holds what pathophys-data.js, pathophys-qbank.js and pathophys-games.js hold —
+     chapters [{ id, t: English, ar, ic, boss, guard }], lessons { id: { sum, sec: [sections], tip } },
+     qbank { id: [[level 1–4, section number from 1, q, options, right index, explanation], …] },
+     past [[src, chapter id, section number, q, options, right index, explanation], …], exams { src: [name, icon, line] },
+     games { chain, clinic, lab, twin, arrow, body, why } (the shapes in the header of pathophys-games.js),
+     and d, hero, ranks for the challenge's front page.
+   toSubject() checks every part and keeps what is right; the result is ch.kind 'subject', run by subject.js through
+   components/SubjectChallenge.jsx. ---------- */
+export const SUBJ_GAMES = ['chain', 'clinic', 'lab', 'twin', 'arrow', 'body', 'why'];
+export const BODY_ORGANS = ['brain', 'eye', 'pituitary', 'thyroid', 'esoph', 'lung', 'heart', 'liver', 'gall', 'stomach', 'pancreas', 'adrenal', 'kidney', 'intestine', 'colon', 'bladder', 'vessel', 'skin', 'bone', 'nerve', 'foot'];
+export const isSubject = (j) => !!j && Array.isArray(j.chapters) && !!(j.lessons || j.qbank);
+const idOf = (v, d) => (String(v == null ? '' : v).toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 24) || d);
+const strs = (v, min) => { const x = arr(v).map(T).filter(Boolean); return x.length >= (min || 1) ? x : null; };
+const slOf = (v) => T(Array.isArray(v) ? v.join('، ') : v);
+function oneQ(q, o, a, e) {
+  const opts = arr(o).map(T).filter(Boolean).slice(0, 6);
+  let k = typeof a === 'number' ? a : /^\d+$/.test(T(a)) ? +T(a) : opts.findIndex((x) => x.toLowerCase() === T(a).toLowerCase());
+  return T(q) && opts.length >= 2 && k >= 0 && k < opts.length ? { q: T(q), o: opts, a: k, e: T(e) } : null;
+}
+function gameItem(type, x, chs) {
+  if (!x || typeof x !== 'object' || !chs.has(x.ch)) return null;
+  const base = { ch: x.ch, sl: slOf(x.sl) };
+  const n = (v) => (typeof v === 'number' ? v : NaN);
+  switch (type) {
+    case 'chain': { const steps = strs(x.steps, 3); return steps && T(x.t) ? { ...base, t: T(x.t), steps: steps.slice(0, 8), decoy: T(x.decoy), why: T(x.why) } : null; }
+    case 'clinic': { const clues = strs(x.clues, 2), o = strs(x.o, 2); const c = n(x.c); return clues && o && c >= 0 && c < o.length ? { ...base, clues, dx: T(x.dx) || o[c], o, c, why: T(x.why) } : null; }
+    case 'lab': {
+      const labs = arr(x.labs).filter((r) => Array.isArray(r) && T(r[0]) && [1, 0, -1].includes(r[2])).map((r) => [T(r[0]), T(r[1]), r[2]]);
+      const o = strs(x.o, 2), c = n(x.c);
+      return labs.length >= 2 && o && c >= 0 && c < o.length ? { ...base, labs, q: T(x.q) || 'شو التشخيص؟', o, c, organ: BODY_ORGANS.includes(x.organ) ? x.organ : '', why: T(x.why) } : null;
+    }
+    case 'twin': { const items = arr(x.items).filter((r) => Array.isArray(r) && T(r[0]) && [0, 1].includes(r[1])).map((r) => [T(r[0]), r[1]]); return T(x.a) && T(x.b) && items.length >= 4 ? { ...base, a: T(x.a), b: T(x.b), items } : null; }
+    case 'arrow': { const items = arr(x.items).filter((r) => Array.isArray(r) && T(r[0]) && [1, 0, -1].includes(r[1])).map((r) => [T(r[0]), r[1]]); return T(x.t) && items.length >= 3 ? { ...base, t: T(x.t), items, why: T(x.why) } : null; }
+    case 'body': {
+      const then = arr(x.then).filter((o) => BODY_ORGANS.includes(o) && o !== x.start);
+      const why = {}; Object.keys(x.why || {}).forEach((k) => { if (BODY_ORGANS.includes(k) && T(x.why[k])) why[k] = T(x.why[k]); });
+      return T(x.t) && BODY_ORGANS.includes(x.start) && then.length >= 1 ? { ...base, t: T(x.t), start: x.start, then, why } : null;
+    }
+    case 'why': { const o = strs(x.o, 3), c = n(x.c); return T(x.q) && o && c >= 0 && c < o.length ? { ...base, q: T(x.q), o, c, why: T(x.why) } : null; }
+    default: return null;
+  }
+}
+export function toSubject(raw, title) {
+  const notes = [], chapters = [], sections = [], seen = new Set();
+  arr(raw.chapters).forEach((c, i) => {
+    if (!c || typeof c !== 'object') return;
+    let id = idOf(c.id, `c${i + 1}`); while (seen.has(id)) id += 'x';
+    const L = (raw.lessons || {})[c.id] || {};
+    const secs = arr(L.sec || L.sections).map(readSection).filter((s) => s && (s.h || s.en) && s.blocks.length);
+    if (!secs.length) { notes.push(`المحاضرة «${T(c.ar) || T(c.t) || id}» ما إلها شرح، فما انضافت.`); return; }
+    seen.add(id);
+    chapters.push({ id, src: c.id, t: T(c.ar) || T(c.t), en: T(c.t) || T(c.en), ic: T(c.ic) || '📘', boss: T(c.boss) || 'الزعيم', guard: T(c.guard) || T(c.ar) || T(c.t), sum: T(L.sum), tip: T(L.tip) });
+    secs.forEach((s, k) => {
+      let sc = {};
+      if (s.scene) {
+        if (SCENE_TPL.includes(s.scene)) { sc = tplOf(s, `${title || raw.title || ''}|${id}|${k}|${s.h}|${s.en}`) || {}; if (!sc.scene) notes.push(`مشهد «${s.h || s.en}» ما انعمل: قالب «${TPL_NAME[s.scene][0]}» بدو ${TPL_NEED[s.scene]} بنفس القسم.`); }
+        else if (SCENE_RE.test(s.scene) && !/^tpl-/.test(s.scene)) sc = { scene: s.scene };
+        else notes.push(`مشهد «${s.scene}» مش اسم مشهد صحيح، فانشال.`);
+      }
+      sections.push({ id: `s${sections.length + 1}`, ch: id, h: s.h, en: s.en, sl: s.sl, idea: s.idea || '', blocks: s.blocks, ...sc });
+    });
+  });
+  const chId = {}; chapters.forEach((c) => { chId[c.src] = c.id; chId[c.id] = c.id; });
+  const nSec = (id) => sections.filter((s) => s.ch === id).length;
+  const secIn = (id, v) => { const k = parseInt(v, 10); return k >= 1 && k <= nSec(id) ? k : 1; };
+  const questions = [];
+  let badQ = 0;
+  Object.keys(raw.qbank || {}).forEach((k) => {
+    const id = chId[k]; if (!id) { badQ += arr(raw.qbank[k]).length; return; }
+    arr(raw.qbank[k]).forEach((r) => {
+      const x = Array.isArray(r) ? { l: r[0], sec: r[1], q: r[2], o: r[3], a: r[4], e: r[5] } : r || {};
+      const one = oneQ(x.q, x.o, x.a, x.e || x.why); const l = +x.l;
+      if (one && [1, 2, 3, 4].includes(l)) questions.push({ ch: id, l, sec: secIn(id, x.sec), ...one }); else badQ++;
+    });
+  });
+  const past = [];
+  let badP = 0;
+  arr(raw.past).forEach((r) => {
+    const x = Array.isArray(r) ? { src: r[0], ch: r[1], sec: r[2], q: r[3], o: r[4], a: r[5], e: r[6] } : r || {};
+    const id = chId[x.ch] || (chapters[0] && chapters[0].id); const one = oneQ(x.q, x.o, x.a, x.e || x.why);
+    if (one && id) past.push({ src: idOf(x.src, 'past'), ch: id, sec: secIn(id, x.sec), ...one }); else badP++;
+  });
+  const exams = {};
+  [...new Set(past.map((q) => q.src))].forEach((k) => {
+    const e = (raw.exams || {})[k], d = { mid: 'الميد', final: 'الفاينل', quiz: 'كويز', first: 'الفيرست', second: 'السكند' }[k.replace(/\d+$/, '')];
+    exams[k] = Array.isArray(e) ? [T(e[0]) || k, T(e[1]) || '📄', T(e[2])] : e && typeof e === 'object' ? [T(e.name || e.t) || k, T(e.ic) || '📄', T(e.d)] : [d ? `امتحان ${d}` : k, '📄', ''];
+  });
+  const games = {}, chs = new Set(chapters.map((c) => c.id));
+  SUBJ_GAMES.forEach((g) => {
+    const list = arr((raw.games || {})[g]).map((x) => (x && typeof x === 'object' ? { ...x, ch: chId[x.ch] } : x));
+    const ok = list.map((x) => gameItem(g, x, chs)).filter(Boolean).map((x, i) => ({ id: `${g}${i + 1}`, ...x }));
+    if (list.length > ok.length) notes.push(`${list.length - ok.length} جولة من «${SUBJ_NAMES[g]}» ناقصة أو مش بشكلها، فما انضافت.`);
+    if (ok.length) games[g] = ok;
+  });
+  if (badQ) notes.push(`${badQ} سؤال مراحل ناقص (المرحلة، الخيارات، أو الجواب الصح) أو لمحاضرة مش موجودة، فما انضاف.`);
+  if (badP) notes.push(`${badP} سؤال سابق ناقص، فما انضاف.`);
+  if (!questions.length) notes.push('ما في أسئلة مراحل.');
+  chapters.forEach((c) => { const ls = [1, 2, 3, 4].filter((l) => !questions.some((q) => q.ch === c.id && q.l === l)); if (ls.length) notes.push(`«${c.t}» ناقصها أسئلة المرحلة ${ls.join(' و')}.`); });
+  const ranks = arr(raw.ranks).filter((r) => Array.isArray(r) && typeof r[0] === 'number' && T(r[1])).map((r) => [r[0], T(r[1]), T(r[2]) || '⭐']);
+  const scenes = [...new Set(sections.filter((s) => s.scene && !s.tpl).map((s) => s.scene.split(':')[0]))];
+  return {
+    kind: 'subject', chapters: chapters.map(({ src, ...c }) => c), sections, questions, past, notes, scenes,
+    subj: { d: T(raw.d), hero: T(raw.hero), ranks: ranks.length >= 2 ? ranks : null, exams, games },
+    title: T(raw.title), en: T(raw.en),
+  };
+}
+export const SUBJ_NAMES = { chain: 'سلسلة الدومينو', clinic: 'عيادة البطة', lab: 'المحقّق المخبري', twin: 'توأم الأمراض', arrow: 'فوق ولا تحت؟', body: 'خريطة الجسم', why: 'ليش بيصير هيك؟' };
+
 export function importChallenge(html, probe, title) {
   const j = fromJson(html);
+  if (j && !j.bad && isSubject(j)) return { ...toSubject(j, title), how: 'subject' };
   if (j && !j.bad && (j.sections || j.questions)) return { ...toChallenge(j, title), how: 'json' };
   const v = fromVars(probe && probe.vars);
   const ran = probe && probe.html ? fromDom(probe.html) : { sections: [], questions: [] };
@@ -251,4 +361,4 @@ export function importChallenge(html, probe, title) {
   if (j && j.bad) out.notes.unshift('بلوك pd-challenge مش JSON صحيح، فقرينا الصفحة بدله.');
   return out;
 }
-export const HOW = { json: 'من بلوك pd-challenge', code: 'من بيانات الكود (الأقسام والأسئلة)', page: 'من الصفحة بعد ما اشتغلت', html: 'من الصفحة' };
+export const HOW = { subject: 'من بلوك pd-challenge بصيغة فسيولوجية الأمراض', json: 'من بلوك pd-challenge', code: 'من بيانات الكود (الأقسام والأسئلة)', page: 'من الصفحة بعد ما اشتغلت', html: 'من الصفحة' };
