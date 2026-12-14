@@ -155,3 +155,5 @@ Games in «المركز» (owner, 2026-12-12): the tab holds seven games — cen
   - It lives only inside those pages, through pd.timer and components/XPage.jsx. There is no bar or timer elsewhere on the site.
   - It keeps a start time in pd_study, which syncs with the account, so a session carries on when the student comes back to the tracker.
   - Each full hour of study fires 'pd:study-hour' and shows an achievement card in the tracker.
+
+Year-5 wards in «مستشفى البطة» (owner, 2026-12-14: «قسم لكل المواد»): one data file per subject, `games/hospital-y5-<id>.js` (cp, abx, psy, im2, cs1, cs2, derm, onc, peds), each pushing to `window.PD_HOSP_Y5 = {wards, cases}`; the engine `games/hospital-y5.js` reads it, so every data file is listed before it in `App.jsx` and in `sw.js`'s cache list. Cases come only from the owner's course files on Drive and carry `src` (subject and page or section); vitals only where the file gives them. Self-care/OTC is left out on purpose (owner: «مش لازمة بالمستشفى»). باطنة 2 is its own ward (COPD, CKD, CF, pregnancy, IBD); asthma and AKI stay in the existing «الربو» and «الكلى» wards.
