@@ -10,11 +10,11 @@ import { worker } from '@/lib/builder/read.js';
 
 export const PDF_MAX = 100 * 1024 * 1024;   // owner, 2026-12-14: «خلي حد حجم الملف 100 ميجا»
 
-// seconds a scanned page takes (measured 2026-12-14: ~2 s on a 2-core computer; phones are about twice as slow),
+// seconds a scanned page takes (measured 2026-12-14: ~2 s a reading on a 2-core computer, often two readings; phones are about twice as slow),
 // plus the reader's first download; refined while it runs from the real speed
 const PHONE = typeof navigator !== 'undefined' && /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '');
 export const PHONE_NOTE = PHONE;
-export const SEC_PAGE = PHONE ? 5 : 2.5;
+export const SEC_PAGE = PHONE ? 7 : 3.5;   // many pages are read twice (English, then with Arabic)
 export const SEC_START = 12;
 export const estimate = (n) => (n ? SEC_START + n * SEC_PAGE : 0);
 
@@ -78,7 +78,10 @@ export async function runPlan(plan, { say = () => {}, onPage = () => {}, langs =
       const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height);
       await page.render({ canvasContext: g, viewport: vp }).promise;
       let d = await read(cv, langs === 'ara' ? 'eng+ara' : 'eng', say);
-      if (langs === 'auto' && (d.confidence || 0) < 70) { const m = await read(cv, 'eng+ara', say); if ((m.confidence || 0) > (d.confidence || 0)) d = m; }
+      // a page that is mostly English with a few Arabic lines still reads ~70–90 in English alone, with the Arabic turned
+      // into Latin junk that no search finds (owner, 2026-12-14: «اذا كان في كلام عربي بالملف، فما بتقدر تبحث عنه»),
+      // so anything under 92 is read again with Arabic and the better reading is kept
+      if (langs === 'auto' && (d.confidence || 0) < 92) { const m = await read(cv, 'eng+ara', say); if ((m.confidence || 0) > (d.confidence || 0)) d = m; }
       cv.width = 0; cv.height = 0;
       const words = String(d.text || '').split(/\s+/).filter((x) => x.length > 1).length;
       if (words && d.pdf) {
