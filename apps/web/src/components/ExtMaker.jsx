@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Upload, Download, CircleCheck, CircleX, TriangleAlert, RotateCcw, BookOpen, Info, Loader2, Link2 } from 'lucide-react';
-import { EXT_RULES, RULE_TEXT, SHAPES, MUST, packZip, staticChecks, verdict, hashOf, buildDoc, siteTheme, SANDBOX, EXT_TEMPLATE, detectHooks, autoOf, linkState, okPath, END_WORDS } from '@/lib/builder/extgame';
+import { EXT_RULES, RULE_TEXT, SHAPES, MUST, packZip, staticChecks, verdict, hashOf, buildDoc, siteTheme, SANDBOX, EXT_TEMPLATE, EXT_CHAL_TEMPLATE, detectHooks, autoOf, linkState, okPath, END_WORDS, isChal, chalCheck } from '@/lib/builder/extgame';
 
 /* «لعبة من برّا الموقع» in «صانع الألعاب» (2026-12-14): the developers' rules page (ExtRules, also /dev/games?rules=1
    for every developer), and the maker's «الملف» tab (ExtFileTab): upload, pack, and check the game against EXT_RULES.
@@ -9,9 +9,9 @@ import { EXT_RULES, RULE_TEXT, SHAPES, MUST, packZip, staticChecks, verdict, has
 const ICON = { ok: <CircleCheck size={16} className="ok" />, bad: <CircleX size={16} className="bad" />, warn: <TriangleAlert size={16} className="warn" /> };
 const LEVEL = { must: 'لازم', should: 'يفضّل', info: 'كيف بتشتغل' };
 
-export function downloadTemplate() {
-  const b = new Blob([EXT_TEMPLATE], { type: 'text/html' }), u = URL.createObjectURL(b), a = document.createElement('a');
-  a.href = u; a.download = 'pharmaduck-game.html'; document.body.appendChild(a); a.click(); a.remove();
+export function downloadTemplate(chal) {
+  const b = new Blob([chal ? EXT_CHAL_TEMPLATE : EXT_TEMPLATE], { type: 'text/html' }), u = URL.createObjectURL(b), a = document.createElement('a');
+  a.href = u; a.download = chal ? 'pharmaduck-challenge.html' : 'pharmaduck-game.html'; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(u), 2000);
 }
 
@@ -46,7 +46,17 @@ export function ExtRules() {
           <li>خط الموقع (Readex Pro)، وdir="rtl" لحاله إذا فيها عربي.</li>
         </ul>
       </section>
-      <button type="button" className="pd-bd-ghost" onClick={downloadTemplate}><Download size={15} /> حمّل القالب (لعبة جاهزة تبلّش منها)</button>
+      <section><h3>وين بتطلع</h3>
+        <ul>
+          <li>لعبة بقسم الألعاب: كرت بصفحة الألعاب.</li>
+          <li>لعبة جوّا تحدي: بتختار التحدي، فبيطلع بتبويباته زر «ألعاب إضافية» فيه لعبتك.</li>
+          <li>تحدي كامل: كرت بالسنة اللي بتختارها بصفحة التحديات. ابدأ من «قالب التحدي» عشان يطلع بشكل الموقع (شرح بأقسام، وأسئلة بشرح للجواب).</li>
+        </ul>
+      </section>
+      <div className="pd-bd-row">
+        <button type="button" className="pd-bd-ghost" onClick={() => downloadTemplate(false)}><Download size={15} /> قالب اللعبة</button>
+        <button type="button" className="pd-bd-ghost" onClick={() => downloadTemplate(true)}><Download size={15} /> قالب التحدي</button>
+      </div>
     </div>
   );
 }
@@ -97,7 +107,7 @@ export function ExtFileTab({ g, setExt, shapeOf }) {
   const auto = x.auto || (x.html ? autoOf(x.html) : null);
   const hooks = useMemo(() => (x.html ? detectHooks(x.html) : null), [hash]); // eslint-disable-line react-hooks/exhaustive-deps
   const setAuto = (p) => setExt({ auto: { ...auto, ...p } });
-  const all = res ? { ...res.st, ...(res.run || {}), end: linkState(x.html, auto), name: (g.title || '').trim() && g.icon ? ['ok'] : ['bad', 'اكتب اسمها بتبويب «الاسم والشكل».'] } : null;
+  const all = res ? { ...res.st, ...(res.run || {}), end: linkState(x.html, auto), ...(isChal(g) ? { chal: chalCheck(x.html) } : {}), name: (g.title || '').trim() && g.icon ? ['ok'] : ['bad', 'اكتب اسمها بتبويب «الاسم والشكل».'] } : null;
   const fileOk = all && res.run && MUST.filter((k) => k !== 'name').every((k) => all[k] && all[k][0] === 'ok');
   useEffect(() => { if (!res || !res.run) return; const want = fileOk ? hash : ''; if (x.checked !== want) setExt({ checked: want }); }, [res, fileOk]); // eslint-disable-line react-hooks/exhaustive-deps
   const ran = (got) => {
@@ -114,7 +124,7 @@ export function ExtFileTab({ g, setExt, shapeOf }) {
       <div className="pd-bd-row">
         <label className="pd-bd-go"><Upload size={16} /> {x.html ? 'غيّر الملف' : 'ارفع اللعبة'}<input type="file" accept=".html,.htm,.zip,text/html,application/zip" hidden onChange={(ev) => { const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; if (f) file(f); }} /></label>
         <button type="button" className="pd-bd-ghost" onClick={() => setRules(!rules)}><BookOpen size={15} /> {rules ? 'سكّر القوانين' : 'القوانين'}</button>
-        <button type="button" className="pd-bd-ghost" onClick={downloadTemplate}><Download size={15} /> القالب</button>
+        <button type="button" className="pd-bd-ghost" onClick={() => downloadTemplate(isChal(g))}><Download size={15} /> {isChal(g) ? 'قالب التحدي' : 'القالب'}</button>
       </div>
       {rules && <ExtRules />}
       {busy && <p className="pd-bd-dim"><Loader2 size={14} className="spin" /> عم نجمّع الملفات…</p>}
@@ -145,7 +155,7 @@ export function ExtFileTab({ g, setExt, shapeOf }) {
         {res && !res.run && <><p className="pd-bd-dim"><Loader2 size={14} className="spin" /> عم نشغّلها 5 ثواني بعرض جوال…</p><ExtCheck key={`${hash}-${runKey}`} html={x.html} auto={auto} onDone={ran} /></>}
         {all && (
           <ul className="pd-ext-checks">
-            {EXT_RULES.filter((r) => r[1] !== 'info').map(([k, lv]) => { const r = all[k]; const st = r ? r[0] : 'wait'; return (
+            {EXT_RULES.filter((r) => r[1] !== 'info' && (r[0] !== 'chal' || isChal(g))).map(([k, lv]) => { const r = all[k]; const st = r ? r[0] : 'wait'; return (
               <li key={k} className={st}>
                 {ICON[st] || <Loader2 size={16} className="spin" />}
                 <div><span>{RULE_TEXT[k]}</span>{r && r[1] && <small dir="auto">{r[1]}</small>}{lv === 'should' && <em>يفضّل</em>}</div>

@@ -2864,3 +2864,22 @@ a.pd-twd-add{color:var(--pd-accent)}
 @keyframes pd-spin{to{transform:rotate(360deg)}}
 .pd-ge-stars .on{color:#fbbf24}
 @media (max-width:520px){.pd-ge-acts{grid-template-columns:1fr}.pd-ge-opts{grid-template-columns:1fr}}
+/* «لعبة جوّا تحدي» (2026-12-14, components/AttachedGames.jsx): «ألعاب إضافية» in a challenge's tab bar (it takes its
+   neighbours' class), the floating button when a challenge has no tab bar, the sheet, and the game above the challenge */
+.pd-xg-tab{white-space:nowrap}
+.pd-xg-float{position:fixed;left:14px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:2147480000;display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:0 14px;border-radius:999px;border:1px solid var(--pd-line-2);background:var(--pd-bg-2);color:var(--pd-text);font:inherit;font-size:13px;font-weight:800;box-shadow:0 8px 22px rgba(0,0,0,.35);cursor:pointer}
+.pd-xg-back{position:fixed;inset:0;z-index:2147481000;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.5);animation:pd-ge-in .2s ease}
+.pd-xg-sheet{width:min(560px,100%);max-height:80vh;overflow:auto;padding:16px 16px calc(20px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;background:var(--pd-bg-2);color:var(--pd-text);border:1px solid var(--pd-line-2);border-bottom:0}
+.pd-xg-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pd-xg-head b{display:inline-flex;align-items:center;gap:6px;font-size:17px}
+.pd-xg-head button{width:36px;height:36px;border-radius:50%;border:1px solid var(--pd-line-2);background:transparent;color:var(--pd-text);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.pd-xg-dim{color:var(--pd-muted);font-size:13px;margin:6px 0 10px}
+.pd-xg-sheet ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.pd-xg-sheet li button{width:100%;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:16px;border:1px solid var(--pd-line);background:var(--pd-glass);color:var(--pd-text);font:inherit;text-align:start;cursor:pointer}
+.pd-xg-sheet li button:disabled{opacity:.6}
+.pd-xg-sheet .ic{width:40px;height:40px;flex:none;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;background:var(--pd-glass-2);color:var(--pd-accent)}
+.pd-xg-sheet .tx{flex:1;min-width:0;display:flex;flex-direction:column}
+.pd-xg-sheet .tx small{color:var(--pd-muted);font-size:12px}
+.pd-xg-play{position:fixed;inset:0;z-index:2147481000;overflow:auto;background:var(--pd-bg)}
+.pd-xg-play .pd-ge{padding:calc(12px + env(safe-area-inset-top)) 12px calc(24px + env(safe-area-inset-bottom))}
+.pd-bd-seg.wrap button{flex:1 1 auto}

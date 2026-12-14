@@ -7,6 +7,7 @@ import { ICON_CHOICES, iconName } from '@/lib/lineIcons.js';
 import { listChallenges, getChallenge, saveChallenge, publishChallenge } from '@/lib/devchal';
 import { slugOf, hash } from '@/lib/builder/rules';
 import { ENGINES, engineOf, newGame, problemsOf, roundsOf, badLines, isGame, COLORS, LEVELS, THEMES, BTNS, FONTS, WORDS, ADDONS, addFits, addOf, lookOf, picKeys, picFile, picOk, sizeOf, GAME_MAX, HEX_RE, EXT_ENGINE } from '@/lib/builder/engines';
+import { PLACES, XG_TARGETS } from '@/lib/builder/extgame';
 import { ExtFileTab, ExtRules } from '@/components/ExtMaker';
 import GameEngine from '@/components/GameEngine';
 
@@ -137,7 +138,10 @@ export default function GameMakerPage() {
   const sizeLine = <p className={`pd-bd-dim pd-ge-size ${size > GAME_MAX ? 'bad' : ''}`}>حجم اللعبة مع الصور: {kb(size)} KB من {kb(GAME_MAX)} KB</p>;
   // pictures of lines that are no longer in the content are left out, so they don't fill the game
   const keep = (pics) => { const ks = picKeys(g), o = {}; Object.entries(pics || {}).forEach(([k, u]) => { if (ks.includes(k) && picOk(u)) o[k] = u; }); return o; };
-  const save = async () => { const x = { ...g, slug: slugFor(g), grp: 'pgg', kind: 'game', pics: keep(g.pics) }; await saveChallenge(x); setG(x); return x; };
+  // «وين بتبين» (2026-12-14): an uploaded game can be on /games, inside a challenge ('pgx' + for) or a whole challenge ('pgy…')
+  const place = e.id === 'html' ? (PLACES.some(([k]) => k === g.grp) ? g.grp : 'pgg') : 'pgg';
+  const save = async () => { const x = { ...g, slug: slugFor(g), grp: place, kind: 'game', pics: keep(g.pics), ...(place === 'pgx' ? {} : { for: '' }) }; await saveChallenge(x); setG(x); return x; };
+  const builtChs = ((mine && mine.live) || []).filter((m) => !/^pg/.test(m.grp || '') || /^pgy/.test(m.grp)).filter((m) => m.slug !== g.slug);
   return (
     <div className="pd-bd" dir="rtl">
       <Helmet><title>{(g.title || e.name) + ' | صانع الألعاب'}</title></Helmet>
@@ -200,6 +204,16 @@ export default function GameMakerPage() {
             {COLORS.map(([k, c]) => <button key={k} type="button" aria-label={k} className={!L.hex && L.c === k ? 'on' : ''} style={{ background: c }} onClick={() => upLook({ c: k, hex: '' })} />)}
             <label className={`pd-ge-own ${L.hex ? 'on' : ''}`} title="لون من عندك" style={L.hex ? { background: L.hex } : undefined}>+<input type="color" value={L.hex || '#34d399'} onChange={(ev) => HEX_RE.test(ev.target.value) && upLook({ hex: ev.target.value })} /></label>
           </div></div>
+          {e.id === 'html' && <div className="pd-bd-f"><span>وين بتطلع؟</span>
+            <div className="pd-bd-seg wrap">{PLACES.map(([k, l]) => <button key={k} type="button" className={place === k ? 'on' : ''} onClick={() => up({ grp: k })}>{l}</button>)}</div>
+            {place === 'pgx' && <label className="pd-bd-f">أي تحدي؟<small>بيطلع بتبويباته زر «ألعاب إضافية» فيه هاللعبة</small>
+              <select value={g.for || ''} onChange={(ev) => up({ for: ev.target.value })}>
+                <option value="">اختار التحدي…</option>
+                {XG_TARGETS.map(([k, n]) => <option key={k} value={k}>{n}</option>)}
+                {builtChs.map((m) => <option key={m.slug} value={'cc-' + m.slug}>{m.title} (من المطورين)</option>)}
+              </select></label>}
+            {/^pgy/.test(place) && <small>بيطلع كرت بهالسنة بصفحة التحديات. ابدأ من «قالب التحدي» بتبويب «الملف» عشان يطلع بشكل الموقع.</small>}
+          </div>}
           {e.id === 'html' && <div className="pd-bd-f"><span>لوحة المتصدرين</span><small>أحسن 10 باللعبة، من النتيجة اللي بتبعتها اللعبة بـ pd.end()</small>
             <button type="button" className={`pd-bd-switch ${A.board ? 'on' : ''}`} aria-pressed={A.board} onClick={() => upAdd({ board: !A.board })}>{A.board ? 'شغّالة' : 'مطفية'}</button></div>}
           {e.id !== 'html' && <>
@@ -256,7 +270,7 @@ export default function GameMakerPage() {
       <div className="pd-bd-bar">
         <button type="button" className="pd-bd-go" disabled={busy || !g.title.trim()} onClick={() => run(save, 'انحفظت المسودة ✓')}><Save size={16} /> احفظ مسودة</button>
         {admin && <button type="button" className="pd-bd-go pub" disabled={busy || probs.length > 0} title={probs.length ? 'صلّح اللي تحت «قبل النشر» أول' : ''}
-          onClick={() => run(async () => { const x = await save(); await publishChallenge(x.slug); }, 'انتشرت ✓ بتبين كرت بقسم الألعاب')}><Send size={16} /> انشر</button>}
+          onClick={() => run(async () => { const x = await save(); await publishChallenge(x.slug); }, place === 'pgx' ? 'انتشرت ✓ بتبين بـ«ألعاب إضافية» جوّا التحدي' : /^pgy/.test(place) ? 'انتشر ✓ بيبين كرت بصفحة التحديات' : 'انتشرت ✓ بتبين كرت بقسم الألعاب')}><Send size={16} /> انشر</button>}
         <span className="pd-bd-dim">{probs.length ? `${probs.length} شغلة قبل النشر` : 'جاهزة'}</span>
       </div>
     </div>

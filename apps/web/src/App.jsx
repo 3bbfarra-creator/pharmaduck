@@ -43,7 +43,8 @@ const MembersPage = React.lazy(() => import('./pages/MembersPage.jsx'));
 const BuilderPage = React.lazy(() => import('./pages/BuilderPage.jsx'));
 const NewPage = React.lazy(() => import('./pages/NewPage.jsx'));
 const CustomPage = React.lazy(() => import('./components/CustomPage.jsx'));
-const GameEngine = React.lazy(() => import('./components/GameEngine.jsx'));   // «صانع الألعاب» (2026-12-13): a game made at /dev/games
+const GameEngine = React.lazy(() => import('./components/GameEngine.jsx'));
+import AttachedGames from './components/AttachedGames.jsx';   // «لعبة جوّا تحدي» (2026-12-14): «ألعاب إضافية» in a challenge's tab bar   // «صانع الألعاب» (2026-12-13): a game made at /dev/games
 const GameMakerPage = React.lazy(() => import('./pages/GameMakerPage.jsx'));
 const DevPage = React.lazy(() => import('./pages/DevPage.jsx'));
 const DevCodesPage = React.lazy(() => import('./pages/DevCodesPage.jsx'));   // «الأكواد والنصوص» (2026-12-13), developers only   // «لوحة المطورين» (2026-12-13), from the side menu   // «ابني تحدي» (2026-12-13), developers only
@@ -1817,6 +1818,7 @@ function App() {
           <DevLayer QuestionFix={QuestionFix} />
           <FixesSync />
           <DomPatcher />
+          <AttachedGames />
           <Toaster 
             position="bottom-center"
             toastOptions={{

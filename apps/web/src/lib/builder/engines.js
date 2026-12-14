@@ -226,6 +226,7 @@ export function problemsOf(g) {
     const x = g.ext || {};
     if (!T(g.title)) out.push('اكتب اسم اللعبة.');
     if (!x.html) out.push('ارفع ملف اللعبة (HTML أو zip).');
+    if (g.grp === 'pgx' && !g.for) out.push('اختار التحدي اللي اللعبة بتنحط جوّاه (تبويب «الاسم والشكل»).');
     else if (!x.checked || x.checked !== x.hash) out.push('استنى الفحص يخلص، أو صلّح اللي عليه ✗.');
     if (sizeOf(g) > GAME_MAX) out.push('اللعبة كبيرة كثير: صغّر الصور والأصوات.');
     return out;

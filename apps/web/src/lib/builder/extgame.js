@@ -20,6 +20,14 @@
 
 import { unzipSync, strFromU8 } from 'fflate';
 
+/* «وين بتبين» (owner, 2026-12-14: «نسوي هاد الاشي للتحديات برضو… 1 و 2»): an uploaded game can be a card on /games
+   ('pgg'), a whole challenge with its card in a year on /challenges ('pgy12' | 'pgy34' | 'pgy5', played at /c/<slug>),
+   or a game inside a challenge ('pgx' with `for` = that challenge's key; components/AttachedGames.jsx puts a
+   «ألعاب إضافية» button in that challenge's tab bar). XG_TARGETS are the site's own challenges and the routes they open on. */
+export const PLACES = [['pgg', 'لعبة بقسم الألعاب'], ['pgx', 'لعبة جوّا تحدي'], ['pgy12', 'تحدي كامل: السنة الأولى والثانية'], ['pgy34', 'تحدي كامل: السنة الثالثة والرابعة'], ['pgy5', 'تحدي كامل: السنة الخامسة']];
+export { XG_TARGETS, xgKeyOf } from '@/lib/builder/xgTargets';
+export const isChal = (g) => /^pgy/.test((g && g.grp) || '');
+
 export const EXT_MAX = 1700000;   // the whole game in the worker's 1.8 MB row, with room for its name and settings
 export const SHAPES = [['tall', 'طولية (جوال)'], ['wide', 'عرضية'], ['square', 'مربّعة']];
 const FONT = 'https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;600;700&family=Cairo:wght@400;700;900&display=swap';
@@ -46,6 +54,7 @@ export const EXT_RULES = [
   ['modal', 'should', 'بدون alert وconfirm وprompt: رسالة جوّا الصفحة. (الموقع بيحوّل alert لرسالة صغيرة، وconfirm بيرجّع «أه» دايماً.)'],
   ['kit', 'should', 'ألوانها من ألوان الموقع: var(--pd-bg) وvar(--pd-text) وvar(--pd-c)، وأزرار .pd-btn و.pd-opt، عشان تتغيّر مع ثيم الطالب (فاتح، داكن، غروب).'],
   ['emoji', 'should', 'بدون إيموجي ملوّنة: أيقونات خطّية (SVG) زي باقي الموقع.'],
+  ['chal', 'should', 'التحدي الكامل (إذا اخترت إنه يطلع بالتحديات) فيه شرح بأقسام وأسئلة، زي «قالب التحدي»: كل قسم عنوانه عربي وتحته الإنجليزي، سطر «الفكرة»، ونقاط قصيرة، والأسئلة بشرح للجواب.'],
   ['save', 'info', 'الحفظ: pd.save(كائن) وpd.load()، أو localStorage عادي. الموقع بيحفظه للطالب على جهازه.'],
   ['rtl', 'info', 'النص العربي من اليمين لليسار: إذا فيها عربي وما حطيت dir، الموقع بيحط dir="rtl" لحاله.'],
   ['safe', 'info', 'اللعبة بتشتغل معزولة: ما بتشوف حسابات الطلاب ولا تقدّمهم ولا أي إشي بالموقع، وما بتقدر تفتح صفحات أو نوافذ.'],
@@ -173,6 +182,13 @@ export function staticChecks(html) {
   out.emoji = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(h) ? ['warn', 'فيها إيموجي ملوّنة: الموقع بيستعمل أيقونات خطّية.'] : ['ok'];
   return out;
 }
+// «تحدي كامل»: at least two section headings and some questions (choices) in the page
+export function chalCheck(html) {
+  const h = stripData(html || '');
+  const heads = (h.match(/<h[23][\s>]/gi) || []).length + (h.match(/class\s*=\s*["'][^"']*\bpd-sec\b/gi) || []).length;
+  const qs = /\bpd-opt\b|<button[\s>]|type=["']radio/i.test(h);
+  return heads >= 2 && qs ? ['ok'] : ['warn', heads < 2 ? 'ما لقينا أقسام شرح (عناوين h2 أو h3، أو .pd-sec).' : 'ما لقينا أسئلة بخيارات.'];
+}
 // the checks that stop publishing, and the ones that are only warnings
 export const MUST = EXT_RULES.filter((r) => r[1] === 'must').map((r) => r[0]);
 export function verdict(res) {
@@ -207,7 +223,16 @@ const PD_KIT = (t) => `:root{--pd-bg:${t.bg};--pd-text:${t.text};--pd-muted:${t.
 :where(.pd-opt.bad){border-color:var(--pd-bad);background:color-mix(in srgb,var(--pd-bad) 16%,transparent)}
 :where(.pd-bar){height:6px;border-radius:999px;background:var(--pd-card);overflow:hidden}
 :where(.pd-bar > i){display:block;height:100%;background:var(--pd-c)}
-:where(.pd-ico){width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}`;
+:where(.pd-ico){width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+:where(.pd-sec){background:var(--pd-card);border:1px solid var(--pd-line);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:8px}
+:where(.pd-sec > h2,.pd-sec > h3){margin:0;font-size:18px;font-weight:800}
+:where(.pd-en){direction:ltr;text-align:end;color:var(--pd-muted);font-size:12.5px}
+:where(.pd-idea){padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--pd-c) 12%,transparent);border-inline-start:3px solid var(--pd-c);font-weight:700}
+:where(.pd-pts){margin:0;padding-inline-start:18px;display:flex;flex-direction:column;gap:4px;line-height:1.7}
+:where(.pd-why){padding:10px 12px;border-radius:12px;background:var(--pd-card);border:1px dashed var(--pd-line);font-size:14px;line-height:1.7}
+:where(.pd-tabs){display:flex;gap:6px;overflow-x:auto;padding:4px;border-radius:14px;background:var(--pd-card);border:1px solid var(--pd-line)}
+:where(.pd-tabs > button){flex:none;min-height:40px;padding:0 14px;border:0;border-radius:10px;background:transparent;color:var(--pd-muted);font:inherit;font-weight:800;cursor:pointer}
+:where(.pd-tabs > button.on){background:var(--pd-c);color:#06120c}`;
 
 /* «pd»: what the game can call. Everything goes to the site by postMessage; storage lives in the page (the sandbox has
    none) and is handed back by the site the next time. Written as plain ES5 so any game can use it. */
@@ -259,6 +284,64 @@ export function buildDoc(html, { theme, save, test, auto } = {}) {
 }
 export const SANDBOX = 'allow-scripts allow-forms allow-pointer-lock';
 export const isExt = (g) => !!g && g.engine === 'html';
+
+/* ---------- a whole challenge to start from («قالب التحدي»): the site's look — a «شرح» tab with sections (Arabic
+   title, English under it, «الفكرة», short points) and a «الأسئلة» tab with an explanation for each answer ---------- */
+export const EXT_CHAL_TEMPLATE = `<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>تحدي: مضادات التخثر</title>
+<!-- قالب تحدي PharmaDuck: «الشرح» أقسام (.pd-sec) بعنوان عربي وتحته الإنجليزي (.pd-en)، سطر «الفكرة» (.pd-idea) ونقاط (.pd-pts)،
+     و«الأسئلة» بخيارات (.pd-opt) وشرح للجواب (.pd-why). غيّر SECS وQS بمحتوى مادتك من السلايدات. -->
+</head>
+<body>
+<main class="pd-wrap">
+  <h1 class="pd-title">مضادات التخثر</h1>
+  <div class="pd-tabs"><button class="on" data-t="learn">الشرح</button><button data-t="quiz">الأسئلة</button></div>
+  <div id="view"></div>
+</main>
+<script>
+  window.pd = window.pd || { score: function () {}, end: function () {}, save: function () {}, load: function () { return null; }, ready: function () {} };
+  var SECS = [
+    { h: 'الوارفارين', en: 'Warfarin', idea: 'بيوقف تصنيع عوامل التخثر اللي بتعتمد على فيتامين K.', pts: ['العوامل: II و VII و IX و X', 'المراقبة بالـ INR، والهدف عادة 2 لـ 3', 'الترياق: فيتامين K'] },
+    { h: 'الهيبارين', en: 'Heparin', idea: 'بيقوّي عمل الـ antithrombin فبيوقف الثرومبين والعامل Xa.', pts: ['المراقبة بالـ aPTT', 'الترياق: protamine sulfate', 'آمن بالحمل لأنه ما بيعبر المشيمة'] }
+  ];
+  var QS = [
+    { q: 'شو الفحص اللي بنراقب فيه الوارفارين؟', o: ['INR', 'aPTT', 'Platelets'], a: 0, why: 'الوارفارين بيأثر على المسار الخارجي، فبنراقبه بالـ PT/INR.' },
+    { q: 'شو ترياق الهيبارين؟', o: ['Vitamin K', 'Protamine sulfate', 'Naloxone'], a: 1, why: 'الـ protamine بيرتبط بالهيبارين وبيوقف مفعوله.' },
+    { q: 'أي واحد آمن بالحمل؟', o: ['Warfarin', 'Heparin'], a: 1, why: 'الهيبارين ما بيعبر المشيمة، والوارفارين بيسبب تشوّهات.' }
+  ];
+  var view = document.getElementById('view'), tab = 'learn', i = 0, score = 0;
+  function learn() {
+    view.innerHTML = SECS.map(function (s) {
+      return '<section class="pd-sec"><h2>' + s.h + '</h2><div class="pd-en">' + s.en + '</div><div class="pd-idea">' + s.idea + '</div><ul class="pd-pts">'
+        + s.pts.map(function (p) { return '<li>' + p + '</li>'; }).join('') + '</ul></section>';
+    }).join('');
+  }
+  function quiz() {
+    if (i >= QS.length) { pd.end(score); view.innerHTML = '<div class="pd-card" style="text-align:center"><h2 class="pd-title">' + score + ' من ' + QS.length * 10 + '</h2><button class="pd-btn" id="again">كمان مرة</button></div>'; document.getElementById('again').onclick = function () { i = 0; score = 0; pd.score(0); quiz(); }; return; }
+    var r = QS[i];
+    view.innerHTML = '<div class="pd-hud"><span class="pd-chip">' + (i + 1) + ' / ' + QS.length + '</span></div><div class="pd-card"><b>' + r.q + '</b></div>'
+      + r.o.map(function (o, k) { return '<button class="pd-opt" dir="auto" data-k="' + k + '">' + o + '</button>'; }).join('') + '<div id="why"></div>';
+    view.querySelectorAll('.pd-opt').forEach(function (b) { b.onclick = function () {
+      var ok = +b.dataset.k === r.a; b.classList.add(ok ? 'ok' : 'bad'); view.querySelectorAll('.pd-opt')[r.a].classList.add('ok');
+      view.querySelectorAll('.pd-opt').forEach(function (x) { x.disabled = true; });
+      if (ok) { score += 10; pd.score(score); }
+      document.getElementById('why').innerHTML = '<p class="pd-why">' + r.why + '</p><button class="pd-btn" id="next">التالي</button>';
+      document.getElementById('next').onclick = function () { i++; quiz(); };
+    }; });
+  }
+  document.querySelectorAll('.pd-tabs button').forEach(function (b) { b.onclick = function () {
+    document.querySelectorAll('.pd-tabs button').forEach(function (x) { x.classList.toggle('on', x === b); });
+    tab = b.dataset.t; if (tab === 'learn') learn(); else quiz();
+  }; });
+  pd.ready();
+  learn();
+</script>
+</body>
+</html>
+`;
 
 /* ---------- a ready game to start from (the «حمّل القالب» button) ---------- */
 export const EXT_TEMPLATE = `<!doctype html>
