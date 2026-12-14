@@ -59,12 +59,12 @@ export const wordOf = (g, k) => { const v = T(((g && g.words) || {})[k]); return
 
 /* ---------- «الإضافات» ---------- */
 export const ADDONS = [
-  ['why', 'شرح بعد كل جواب', 'بيبين الشرح اللي كتبته لكل سطر بعد الجواب', []],
-  ['hint', 'تلميحات', 'عدد التلميحات باللعبة كلها، والجولة اللي بتاخد فيها تلميح نقاطها النص', ['sort']],
-  ['pic', 'صورة بالسؤال', 'صورة لكل سطر بترفعها من جهازك أو برابط', []],
-  ['levels', 'مستويات بتصعب', 'اللعبة بتنقسم لثلاث مستويات: كل مستوى وقته أقل ونقاطه أكثر', []],
-  ['boss', 'جولة الزعيم', 'آخر جولة: نص الوقت ونقاطها ×3', []],
-  ['streak', 'بونص السلسلة', '3 صح ورا بعض = نقاط ×1.5، و5 = ×2، وغلطة بترجّعها', ['duel']],
+  ['why', 'شرح بعد كل جواب', 'بيبين الشرح اللي كتبته لكل سطر بعد الجواب', ['html']],
+  ['hint', 'تلميحات', 'عدد التلميحات باللعبة كلها، والجولة اللي بتاخد فيها تلميح نقاطها النص', ['sort', 'html']],
+  ['pic', 'صورة بالسؤال', 'صورة لكل سطر بترفعها من جهازك أو برابط', ['html']],
+  ['levels', 'مستويات بتصعب', 'اللعبة بتنقسم لثلاث مستويات: كل مستوى وقته أقل ونقاطه أكثر', ['html']],
+  ['boss', 'جولة الزعيم', 'آخر جولة: نص الوقت ونقاطها ×3', ['html']],
+  ['streak', 'بونص السلسلة', '3 صح ورا بعض = نقاط ×1.5، و5 = ×2، وغلطة بترجّعها', ['duel', 'html']],
   ['board', 'لوحة المتصدرين', 'أحسن 10 باللعبة لكل الطلاب', []],
 ];
 export const addFits = (id, engine) => !((ADDONS.find((a) => a[0] === id) || [])[3] || []).includes(engine);
@@ -204,10 +204,15 @@ export const ENGINES = [
     },
   },
 ];
-export const engineOf = (id) => ENGINES.find((e) => e.id === id) || ENGINES[0];
+/* «لعبة من برّا الموقع» (2026-12-14): not an engine with fields but a game a developer made elsewhere and uploaded as
+   HTML (lib/builder/extgame.js); it has no rounds, and its checks are EXT_RULES */
+export const EXT_ENGINE = { id: 'html', name: 'لعبة من برّا الموقع', icon: 'Upload', sub: 'لعبة عملتها بـ HTML وJS برّا الموقع: ارفعها، والموقع بيفحصها وبيحطها بقسم الألعاب',
+  ideas: 'ملف HTML واحد · أو zip فيه index.html وملفاتها', fields: [], set: {}, min: 0, minName: '', make: () => [], example: {}, whyHelp: '', picHelp: '', hint: '' };
+export const engineOf = (id) => (id === 'html' ? EXT_ENGINE : ENGINES.find((e) => e.id === id) || ENGINES[0]);
 export const roundsOf = (g) => { try { return engineOf(g.engine).make(g); } catch { return []; } };
 
 export function newGame(engine) {
+  if (engine === 'html') return { kind: 'game', engine: 'html', slug: '', title: '', en: '', sub: '', icon: '🎮', grp: 'pgg', look: { c: 'green' }, set: {}, text: {}, add: { board: true }, ext: { html: '', shape: 'tall' } };
   const e = engineOf(engine);
   return { kind: 'game', engine: e.id, slug: '', title: '', en: '', sub: '', icon: '🎮', grp: 'pgg', look: { c: 'green' }, set: { ...e.set }, text: { ...e.example },
     words: {}, add: { why: true }, pics: {}, ...(e.acts ? { acts: [...e.acts] } : {}) };
@@ -217,6 +222,14 @@ export const isGame = (m) => !!m && (m.kind === 'game' || /^g-/.test(m.slug || '
 // what has to be fixed before the owner can publish
 export function problemsOf(g) {
   const e = engineOf(g.engine), out = [];
+  if (e.id === 'html') {   // the uploaded game passes EXT_RULES in the maker (ext.checked = the hash of the file it checked)
+    const x = g.ext || {};
+    if (!T(g.title)) out.push('اكتب اسم اللعبة.');
+    if (!x.html) out.push('ارفع ملف اللعبة (HTML أو zip).');
+    else if (!x.checked || x.checked !== x.hash) out.push('استنى الفحص يخلص، أو صلّح اللي عليه ✗.');
+    if (sizeOf(g) > GAME_MAX) out.push('اللعبة كبيرة كثير: صغّر الصور والأصوات.');
+    return out;
+  }
   if (!T(g.title)) out.push('اكتب اسم اللعبة.');
   if (e.id === 'sort' && e.binsOf(g).length < 2) out.push('ضد الوقت بدها سلّتين على الأقل.');
   if (e.id === 'counter' && (g.acts || []).some((a) => !T(a))) out.push('كل زر من أزرار الكاونتر بدو كلمة.');
@@ -230,6 +243,7 @@ export function problemsOf(g) {
 }
 // lines the developer wrote that the engine couldn't read (shown under the box)
 export function badLines(g) {
+  if (g.engine === 'html') return 0;
   const e = engineOf(g.engine), ok = roundsOf(g).length;
   const all = lines(g.text.items).length;
   if (e.id === 'journey') return 0;
