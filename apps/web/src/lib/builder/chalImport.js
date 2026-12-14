@@ -375,6 +375,15 @@ export function importChallenge(html, probe, title) {
     return { ...r, how: 'subject' };
   }
   if (j && !j.bad && (j.sections || j.questions)) return { ...toChallenge(j, title), how: 'json' };
+  /* the same data kept in the page's code (owner, 2026-12-14: Gemini built the whole app around «const DATA = { chapters,
+     lessons, qbank, past… }» instead of the pd-challenge block): the probe hands it back, and it is read the same way */
+  const sv = probe && probe.vars ? Object.values(probe.vars).find((x) => x && !Array.isArray(x) && isSubject(x)) : null;
+  if (sv) {
+    const r = toSubject(sv, title), xg = readGames(html);
+    r.subj.xgames = xg.games; r.notes.push(...xg.notes);
+    if (j && j.bad) r.notes.unshift('بلوك pd-challenge مش JSON صحيح، فقرينا البيانات من كود الصفحة.');
+    return { ...r, how: 'subjcode' };
+  }
   const v = fromVars(probe && probe.vars);
   const ran = probe && probe.html ? fromDom(probe.html) : { sections: [], questions: [] };
   const raw = fromDom(html);
@@ -385,7 +394,7 @@ export function importChallenge(html, probe, title) {
   if (j && j.bad) out.notes.unshift('بلوك pd-challenge مش JSON صحيح، فقرينا الصفحة بدله.');
   return out;
 }
-export const HOW = { subject: 'من بلوك pd-challenge بصيغة فسيولوجية الأمراض', json: 'من بلوك pd-challenge', code: 'من بيانات الكود (الأقسام والأسئلة)', page: 'من الصفحة بعد ما اشتغلت', html: 'من الصفحة' };
+export const HOW = { subject: 'من بلوك pd-challenge بصيغة فسيولوجية الأمراض', subjcode: 'من بيانات كود الصفحة بصيغة فسيولوجية الأمراض', json: 'من بلوك pd-challenge', code: 'من بيانات الكود (الأقسام والأسئلة)', page: 'من الصفحة بعد ما اشتغلت', html: 'من الصفحة' };
 
 /* ---------- «الأجزاء» (owner, 2026-12-14: «بزيد بصفحة رفع التحدي خانة بتلزق فيها الأجزاء ورا بعض، والموقع بيجمعهم لملف واحد») ----------
    An AI chat can't write a whole challenge in one reply (Gemini gave up with «أنا مجرد نموذج لغوي»), so the prompt lets it
