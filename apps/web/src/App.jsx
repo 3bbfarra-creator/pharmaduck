@@ -1872,6 +1872,9 @@ function App() {
               <Route path="/dev/build" element={<Navigate to="/dev/games" replace />} />
               <Route path="/dev/new" element={<Suspense fallback={<PageLoading />}><NewPage /></Suspense>} />
               <Route path="/dev/games" element={<Suspense fallback={<PageLoading />}><GameMakerPage /></Suspense>} />
+              {/* (owner, 2026-12-14) uploading a whole challenge, or a game into a challenge, each on its own page */}
+              <Route path="/dev/upload/challenge" element={<Suspense fallback={<PageLoading />}><GameMakerPage key="chal" mode="chal" /></Suspense>} />
+              <Route path="/dev/upload/game" element={<Suspense fallback={<PageLoading />}><GameMakerPage key="xg" mode="xg" /></Suspense>} />
               {import.meta.env.VITE_TEST_SITE && <Route path="/ge-demo/:engine" element={<GameDemo />} />}
               <Route path="/dev/codes" element={<Suspense fallback={<PageLoading />}><DevCodesPage /></Suspense>} />
               <Route path="/c/:slug" element={<CustomChallengePage />} />
