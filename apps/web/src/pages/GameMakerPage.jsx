@@ -145,14 +145,15 @@ export default function GameMakerPage({ mode = 'games' }) {
         <h1>صانع الألعاب</h1>
         <p className="pd-bd-dim">اختار محرّك، اكتب المحتوى، وحدد الوقت والصعوبة والنقاط والشكل. كل محرّك بيطلع منه ألعاب كثير بس بتغيير المحتوى. اللعبة المنشورة بتطلع كرت بقسم الألعاب.</p>
         <div className="pd-ge-engines">
+          {/* the owner, 2026-12-14: «ارفع زر لعبة من برا الموقع … وخليه أول واحد» */}
+          <button type="button" className="ext" onClick={() => { setG(newGame('html')); setTab('file'); }}>
+            <span className="ic"><Upload size={22} /></span><b>{EXT_ENGINE.name}</b><small>{EXT_ENGINE.sub}</small><em>{EXT_ENGINE.ideas}</em>
+          </button>
           {ENGINES.map((e) => { const Ic = ICONS[e.icon]; return (
             <button key={e.id} type="button" onClick={() => { setG(newGame(e.id)); setTab('content'); }}>
               <span className="ic"><Ic size={22} /></span><b>{e.name}</b><small>{e.sub}</small><em>{e.ideas}</em>
             </button>
           ); })}
-          <button type="button" className="ext" onClick={() => { setG(newGame('html')); setTab('file'); }}>
-            <span className="ic"><Upload size={22} /></span><b>{EXT_ENGINE.name}</b><small>{EXT_ENGINE.sub}</small><em>{EXT_ENGINE.ideas}</em>
-          </button>
         </div>
         <p className="pd-bd-dim"><Link to="/dev/games?rules=1"><BookOpen size={13} /> قوانين الألعاب من برّا الموقع</Link> · تحدي كامل من برّا: <Link to="/dev/upload/challenge">صفحته</Link> · لعبة جوّا تحدي: <Link to="/dev/upload/game">صفحتها</Link></p>
         {lists}
