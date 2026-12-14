@@ -1106,7 +1106,7 @@ const GAMES = [
   { k: 'rush', icon: '🏪', to: '/busy-pharmacy', title: 'الصيدلية مزحومة', titleEn: 'Busy pharmacy', sub: 'اصرف الوصفات الصح وارفض الغلط · يوم شغل 5 دقايق ومتجر', subEn: 'Fill the right prescriptions, refuse the wrong ones · 5-minute day and a shop',
     c: '#7dd3fc', bd: 'rgba(125,211,252,.3)', bg: 'linear-gradient(160deg, rgba(56,189,248,.14), rgba(8,14,11,.6))', btn: 'linear-gradient(135deg, #38bdf8, #a3e635)' },
   /* «مستشفى البطة» (2026-12-08): on the test site until the owner says «انشر» (SHOW_HOSP) */
-  { flag: 'hosp', flagDefault: SHOW_HOSP, k: 'hosp', icon: '🩺', to: '/duck-hospital', added: '2026-12-08', title: 'مستشفى البطة', titleEn: 'Duck Hospital', sub: 'أقسام العلاجيات والطوارئ، وتشخيص مع فريق', subEn: 'The pharmacotherapy wards, the ER, and diagnosis with a team' },
+  { flag: 'hosp', flagDefault: SHOW_HOSP, k: 'hosp', icon: '🩺', to: '/duck-hospital', added: '2026-12-08', y5note: true, title: 'مستشفى البطة', titleEn: 'Duck Hospital', sub: 'أقسام العلاجيات والطوارئ، وتشخيص مع فريق', subEn: 'The pharmacotherapy wards, the ER, and diagnosis with a team' },
 ];
 const GamesPage = () => {
   const { t, language } = useLanguage();
@@ -1124,6 +1124,15 @@ const GamesPage = () => {
     ...built.filter((m) => m.grp === 'pgg').map((m) => ({ k: 'pg-' + m.slug, icon: m.icon || '🎮', to: `/c/${m.slug}`, title: m.title, titleEn: m.en || m.title, sub: m.en || '', subEn: m.en || '', page: true }))];
   const games = orderList(tw, 'game', shownGames.map((g) => tweakCard(tw['game:' + g.k], g, GF))).filter((g) => editing || !g.hidden);
   const editGame = (g) => twEdit({ kind: 'card', target: 'game:' + g.k, label: g.title, orig: { icon: g.icon, title: g.title, sub: g.sub } });
+  // «ابدأ» on «مستشفى البطة» (owner, 2026-12-14): a notice first that the game is for 5th year and above
+  const [y5Note, setY5Note] = useState(null);
+  useEffect(() => {
+    if (!y5Note) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') setY5Note(null); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [y5Note]);
+  const start = (g) => (g.y5note ? setY5Note(g) : navigate(g.to));
   const line = (g) => (g.k === 'dod' && dodDone) || (g.k === 'ddi' && ddiBest) || (g.k === 'rush' && rushInfo) || (g.k === 'hosp' && hospInfo) || (en ? g.subEn : g.sub)
   return (
     <>
@@ -1145,12 +1154,25 @@ const GamesPage = () => {
               <div className="pd-hub-btns">
                 {editing
                   ? <button type="button" className="pd-hub-go" style={{ background: HUB_LOOK.btn }} onClick={() => editGame(shownGames.find((x) => x.k === g.k))}>عدّل البطاقة</button>
-                  : <button type="button" className="pd-hub-go" style={{ background: HUB_LOOK.btn }} onClick={() => navigate(g.to)}>▶ {t('pd.hub.play')}</button>}
+                  : <button type="button" className="pd-hub-go" style={{ background: HUB_LOOK.btn }} onClick={() => start(shownGames.find((x) => x.k === g.k) || g)}>▶ {t('pd.hub.play')}</button>}
               </div>
             </article>
           ))}
         </div>
       </div>
+      {y5Note && (
+        <div className="pd-y5note" role="dialog" aria-modal="true" aria-labelledby="pd-y5note-t">
+          <div className="pd-y5note-dim" onClick={() => setY5Note(null)} />
+          <div className="pd-y5note-box">
+            <b id="pd-y5note-t">{en ? 'Heads-up' : 'تنويه'}</b>
+            <p>{en ? 'Duck Hospital is for 5th-year students and above: its cases come from the 5th-year courses.' : 'لعبة مستشفى البطة لطلاب السنة الخامسة فما فوق، لأن حالاتها من مواد السنة الخامسة.'}</p>
+            <div className="pd-y5note-btns">
+              <button type="button" className="pd-hub-go" style={{ background: HUB_LOOK.btn }} autoFocus onClick={() => { const to = y5Note.to; setY5Note(null); navigate(to); }}>{en ? 'Continue' : 'كمّل للعبة'}</button>
+              <button type="button" className="pd-y5note-back" onClick={() => setY5Note(null)}>{en ? 'Back' : 'رجوع'}</button>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 };
