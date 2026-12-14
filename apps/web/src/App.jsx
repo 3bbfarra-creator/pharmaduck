@@ -846,7 +846,14 @@ function CustomChallengePage() {
 function GameDemo() {
   const { engine } = useParams();
   const [g, setG] = useState(null);
-  useEffect(() => { import('./lib/builder/engines.js').then((m) => { const x = m.newGame(engine); x.title = 'تجربة: ' + m.engineOf(engine).name; setG(x); }); }, [engine]);
+  // «الشكل» و«الإضافات» (2026-12-14) can be tried here too: ?theme=night&btn=pill&font=lg&add=levels,boss,streak,hint,board
+  useEffect(() => { import('./lib/builder/engines.js').then((m) => {
+    const x = m.newGame(engine), q = new URLSearchParams(window.location.search);
+    x.title = 'تجربة: ' + m.engineOf(engine).name;
+    x.look = { ...x.look, ...['theme', 'btn', 'font', 'hex', 'heroName', 'bg', 'hero', 'dim'].reduce((o, k) => (q.get(k) ? { ...o, [k]: q.get(k) } : o), {}), ...(q.get('sound') ? { sound: true } : {}) };
+    (q.get('add') || '').split(',').filter(Boolean).forEach((k) => { x.add[k] = k === 'hint' ? 3 : true; });
+    setG(x);
+  }); }, [engine]);
   return g ? <Suspense fallback={<PageLoading />}><GameEngine game={g} preview /></Suspense> : <PageLoading />;
 }
 // the corrections again whenever the published changes (or a developer's drafts) arrive or change
