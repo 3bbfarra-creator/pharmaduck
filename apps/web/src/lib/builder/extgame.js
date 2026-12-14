@@ -62,6 +62,21 @@ export const EXT_RULES = [
   ['touch', 'info', 'أزرار كبيرة كفاية للمس (44px وأكثر)، واللعبة بتشتغل باللمس مش بالكيبورد بس.'],
 ];
 export const RULE_TEXT = Object.fromEntries(EXT_RULES.map(([k, , t]) => [k, t]));
+// the same rules said about a whole challenge (/dev/upload/challenge)
+const CHAL_TEXT = {
+  file: 'ملف HTML واحد، أو ملف zip فيه index.html وكل ملفات التحدي (صور، أصوات، CSS، JS).',
+  size: 'حجم التحدي كله أقل من 1.7 MB بعد ما الموقع يجمّعه (الصور والأصوات جوّاه). صغّر الصور وخلّي الأصوات قصيرة.',
+  ext: 'كل ملفاته جوّاه: ولا مكتبة ولا صورة ولا خط من رابط برّا (CDN، صور من النت). اللي من برّا ما رح ينفتح.',
+  net: 'ما بيتصل بالنت: لا fetch لمواقع، لا WebSocket، لا إعلانات ولا تتبّع.',
+  run: 'بيفتح بدون أخطاء (الموقع بيشغّله 5 ثواني وبيسجّل أي خطأ).',
+  fit: 'بينعرض صح على الجوال بعرض 390px بدون ما الصفحة تتحرّك لليمين والشمال.',
+  name: 'إله اسم عربي وأيقونة من الأيقونات الخطّية.',
+  end: 'نتيجة الأسئلة بتوصل للموقع: يا إما بينادي pd.end(النتيجة) لما يخلص الطالب الأسئلة (زي القالب)، يا إما الموقع بيربطها لحاله من متغير النتيجة ونهاية الأسئلة.',
+  modal: 'بدون alert وconfirm وprompt: رسالة جوّا الصفحة.',
+  kit: 'ألوانه من ألوان الموقع: var(--pd-bg) وvar(--pd-text) وvar(--pd-c)، وأزرار .pd-btn و.pd-opt، عشان يتغيّر مع ثيم الطالب.',
+  emoji: 'بدون إيموجي ملوّنة: أيقونات خطّية (SVG) زي باقي الموقع.',
+};
+export const ruleText = (k, chal) => (chal && CHAL_TEXT[k]) || RULE_TEXT[k];
 
 /* ---------- packing a .zip into one page ---------- */
 const MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml', ico: 'image/x-icon',
@@ -249,6 +264,11 @@ window.pd={theme:I.theme,lang:'ar',test:!!I.test,
 score:function(n){manual=1;post('score',Math.round(+n||0))},end:function(n){manual=1;post('end',Math.round(+n||0))},ready:function(){post('ready')},
 save:function(o){window.localStorage.setItem('__pd',JSON.stringify(o))},load:function(){try{return JSON.parse(window.localStorage.getItem('__pd')||'null')}catch(e){return null}}};
 window.addEventListener('load',function(){post('load');setTimeout(function(){var d=document.documentElement,b=document.body;post('fit',{w:Math.max(d.scrollWidth,b?b.scrollWidth:0),vw:window.innerWidth})},700)});
+if(I.probe){window.addEventListener('load',function(){setTimeout(function(){var N=I.probe,F={},O={},k;
+for(var i=0;i<N.length;i++){try{var v=(0,eval)('typeof '+N[i]+'!=="undefined"?'+N[i]+':undefined');if(v&&typeof v==='object')F[N[i]]=v}catch(e){}}
+try{Object.keys(window).forEach(function(k){if(F[k])return;try{var v=window[k];if(Array.isArray(v)&&v.length&&v.length<3000&&v[0]&&typeof v[0]==='object')F[k]=v}catch(e){}})}catch(e){}
+for(k in F){try{O[k]=JSON.parse(JSON.stringify(F[k]))}catch(e){}}
+post('probe',{vars:O,html:(document.body?document.body.innerHTML:'').slice(0,800000)})},600)})}
 var A=I.auto,RX=/^[A-Za-z_$][\\w$]*(\\.[A-Za-z_$][\\w$]*)*$/;
 if(A&&A.on){var last=null,done=0;
 var read=function(){if(!A.score||!RX.test(A.score))return NaN;try{var v=(0,eval)(A.score);return typeof v==='number'?v:parseFloat(v)}catch(e){return NaN}};
@@ -263,7 +283,8 @@ window.addEventListener('load',function(){try{new MutationObserver(look).observe
 
 const attrs = (el) => Array.from(el.attributes).map((a) => `${a.name}="${a.value.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}"`).join(' ');
 /* the game's own page, ready for <iframe srcdoc sandbox="allow-scripts …"> */
-export function buildDoc(html, { theme, save, test, auto } = {}) {
+// probe (2026-12-14, «ارفع تحدي من برّا الموقع»): a list of variable names; the page posts back the data it keeps and its body
+export function buildDoc(html, { theme, save, test, auto, probe } = {}) {
   const doc = new DOMParser().parseFromString(String(html || ''), 'text/html');
   doc.querySelectorAll('meta[http-equiv], base, link[rel~="preconnect"], link[rel~="dns-prefetch"], link[rel~="prefetch"], link[rel~="preload"]').forEach((n) => n.remove());
   // a file from outside never loads (CSP), and is taken out so the browser doesn't even ask for it ahead (preload scanner)
@@ -274,7 +295,7 @@ export function buildDoc(html, { theme, save, test, auto } = {}) {
   const own = doc.documentElement.getAttribute('dir');
   const dir = own || (/[؀-ۿ]/.test(doc.body ? doc.body.textContent : '') ? 'rtl' : 'ltr');
   const a = auto && auto.on ? { on: 1, score: okPath(auto.score) ? auto.score || '' : '', end: /^[A-Za-z_$][\w$]*$/.test(auto.end || '') ? auto.end : '', words: String(auto.words || '').slice(0, 60) } : null;
-  const init = JSON.stringify({ theme: theme || siteTheme(), save: save || {}, test: !!test, auto: a }).replace(/</g, '\\u003c');
+  const init = JSON.stringify({ theme: theme || siteTheme(), save: save || {}, test: !!test, auto: a, probe: Array.isArray(probe) ? probe.filter((n) => /^[A-Za-z_$][\w$]*$/.test(n)) : null }).replace(/</g, '\\u003c');
   return `<!doctype html><html lang="${doc.documentElement.getAttribute('lang') || 'ar'}" dir="${dir}"><head><meta charset="utf-8">`
     + `<meta http-equiv="Content-Security-Policy" content="${CSP}">`
     + '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'

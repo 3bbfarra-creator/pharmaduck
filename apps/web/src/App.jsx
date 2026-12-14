@@ -43,6 +43,7 @@ const MembersPage = React.lazy(() => import('./pages/MembersPage.jsx'));
 const NewPage = React.lazy(() => import('./pages/NewPage.jsx'));
 const CustomPage = React.lazy(() => import('./components/CustomPage.jsx'));
 const GameEngine = React.lazy(() => import('./components/GameEngine.jsx'));
+const ChalUploadPage = React.lazy(() => import('./pages/ChalUploadPage.jsx'));   // «ارفع تحدي من برّا الموقع» (2026-12-14): built in the site's challenge format
 import AttachedGames from './components/AttachedGames.jsx';   // «لعبة جوّا تحدي» (2026-12-14): «ألعاب إضافية» in a challenge's tab bar   // «صانع الألعاب» (2026-12-13): a game made at /dev/games
 const GameMakerPage = React.lazy(() => import('./pages/GameMakerPage.jsx'));
 const DevPage = React.lazy(() => import('./pages/DevPage.jsx'));
@@ -1873,7 +1874,7 @@ function App() {
               <Route path="/dev/new" element={<Suspense fallback={<PageLoading />}><NewPage /></Suspense>} />
               <Route path="/dev/games" element={<Suspense fallback={<PageLoading />}><GameMakerPage /></Suspense>} />
               {/* (owner, 2026-12-14) uploading a whole challenge, or a game into a challenge, each on its own page */}
-              <Route path="/dev/upload/challenge" element={<Suspense fallback={<PageLoading />}><GameMakerPage key="chal" mode="chal" /></Suspense>} />
+              <Route path="/dev/upload/challenge" element={<Suspense fallback={<PageLoading />}><ChalUploadPage /></Suspense>} />
               <Route path="/dev/upload/game" element={<Suspense fallback={<PageLoading />}><GameMakerPage key="xg" mode="xg" /></Suspense>} />
               {import.meta.env.VITE_TEST_SITE && <Route path="/ge-demo/:engine" element={<GameDemo />} />}
               <Route path="/dev/codes" element={<Suspense fallback={<PageLoading />}><DevCodesPage /></Suspense>} />
