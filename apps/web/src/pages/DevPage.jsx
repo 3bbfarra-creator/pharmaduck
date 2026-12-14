@@ -74,7 +74,8 @@ export default function DevPage() {
 
       <section className="pd-dv-card">
         <h2><Hammer size={18} /> التحديات والصفحات</h2>
-        <Tool icon={Hammer} title="ارفع تحدي من برّا الموقع" sub="تحدي كامل عملته بـ HTML (شرح وأسئلة): الموقع بيفحصه وبيحطه كرت بالسنة اللي بتختارها. من صانع الألعاب ← «لعبة من برّا الموقع»" to="/dev/games" />
+        <Tool icon={Hammer} title="ارفع تحدي من برّا الموقع" sub="تحدي كامل عملته بـ HTML (شرح وأسئلة): الموقع بيفحصه وبيحطه كرت بالسنة اللي بتختارها" to="/dev/upload/challenge" />
+        <Tool icon={Gamepad2} title="لعبة جوّا تحدي" sub="لعبة HTML لمادة معيّنة: بتطلع بزر «ألعاب +» بتبويبات هالتحدي" to="/dev/upload/game" />
         <Tool icon={FilePlus2} title="أضف شي جديد" sub="صفحة مش موجودة: من قالب أو فاضية، بالتحديات أو بالألعاب" to="/dev/new" />
         {built && [...(built.draft || []).map((m) => ({ ...m, d: 1 })), ...(built.live || [])].map((m) => (
           <Link key={m.slug + (m.d ? 'd' : 'l')} className="pd-dv-tool" to={`/c/${m.slug}${m.d ? '?draft=1' : ''}`}>
