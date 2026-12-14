@@ -345,11 +345,35 @@ export function toSubject(raw, title) {
     title: T(raw.title), en: T(raw.en),
   };
 }
+/* the challenge's own games (owner, 2026-12-14: «لا تخليه يسوي نفسها، خلي اداة الذكاء تسوي العاب حسب المادة وشو بتحتاج
+   المادة»): each one a small page in its own <template id="pd-game-<id>" data-name data-ic data-d data-ch> block of the
+   uploaded file — a template keeps its scripts asleep, and any </script> inside it stays its own. They play in
+   «طبّق معلوماتك» through components/ExtGame.jsx, in the same sandbox as the developers' outside games. */
+export const XGAME_MAX = 8, XGAME_SIZE = 400000;
+const attrOf = (a, k) => { const m = new RegExp(`\\b${k}\\s*=\\s*("([^"]*)"|'([^']*)')`, 'i').exec(a || ''); return m ? T(m[2] != null ? m[2] : m[3]) : ''; };
+export function readGames(html) {
+  const games = [], notes = [], seen = new Set();
+  const re = /<template\b([^>]*\bid\s*=\s*["']pd-game-([\w-]+)["'][^>]*)>([\s\S]*?)<\/template>/gi;
+  let m;
+  while ((m = re.exec(String(html || '')))) {
+    const id = idOf(m[2], `g${games.length + 1}`), body = m[3].trim(), name = attrOf(m[1], 'data-name');
+    if (seen.has(id)) continue; seen.add(id);
+    if (!name || body.length < 80) { notes.push(`اللعبة «${name || id}» ناقصها اسم أو كود، فما انضافت.`); continue; }
+    if (body.length > XGAME_SIZE) { notes.push(`اللعبة «${name}» كبيرة كثير (أكثر من 400 KB)، فما انضافت.`); continue; }
+    if (games.length >= XGAME_MAX) { notes.push(`أكثر من ${XGAME_MAX} ألعاب: «${name}» وما بعدها ما انضافوا.`); break; }
+    games.push({ id, name, ic: attrOf(m[1], 'data-ic') || '🎮', d: attrOf(m[1], 'data-d'), ch: attrOf(m[1], 'data-ch'), html: body });
+  }
+  return { games, notes };
+}
 export const SUBJ_NAMES = { chain: 'سلسلة الدومينو', clinic: 'عيادة البطة', lab: 'المحقّق المخبري', twin: 'توأم الأمراض', arrow: 'فوق ولا تحت؟', body: 'خريطة الجسم', why: 'ليش بيصير هيك؟' };
 
 export function importChallenge(html, probe, title) {
   const j = fromJson(html);
-  if (j && !j.bad && isSubject(j)) return { ...toSubject(j, title), how: 'subject' };
+  if (j && !j.bad && isSubject(j)) {
+    const r = toSubject(j, title), xg = readGames(html);
+    r.subj.xgames = xg.games; r.notes.push(...xg.notes);
+    return { ...r, how: 'subject' };
+  }
   if (j && !j.bad && (j.sections || j.questions)) return { ...toChallenge(j, title), how: 'json' };
   const v = fromVars(probe && probe.vars);
   const ran = probe && probe.html ? fromDom(probe.html) : { sections: [], questions: [] };

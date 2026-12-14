@@ -1,6 +1,11 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import { createRoot } from 'react-dom/client';
 import { useNavigate } from 'react-router-dom';
 import { Play, Loader2 } from 'lucide-react';
+import { autoOf } from '@/lib/builder/extgame';
+import { TwIcon } from '@/lib/tweaks';
+
+const ExtGame = lazy(() => import('./ExtGame.jsx'));
 
 /* An uploaded challenge in the pathophysiology format (ch.kind 'subject', owner 2026-12-14: «شايف تحدي الباثوفسيو؟ اكتب
    البرومبت منه بنفس التسميات ونفس شو انعمل فيه»). It runs on public/challenge/subject.js — a copy of pathophys.js — with the
@@ -10,7 +15,41 @@ import { Play, Loader2 } from 'lucide-react';
      sections  [{ id, ch, h, en, sl, idea, blocks, scene?, tpl? }]  in lecture order
      questions [{ ch, l: 1–4, sec: section number in its lecture (from 1), q, o, a, e }]
      past      [{ src, ch, sec, q, o, a, e }]
-     subj      { d, hero, ranks, exams: { src: [name, icon, line] }, games: { chain, clinic, lab, twin, arrow, body, why } } */
+     subj      { d, hero, ranks, exams: { src: [name, icon, line] }, xgames: [{ id, name, ic, d, ch, html }],
+                 games: { chain, … } (the seven pathophys games: older uploads only) }
+   «طبّق معلوماتك» (owner, 2026-12-14: «خلي اداة الذكاء تسوي العاب حسب المادة»): the challenge's own games (subj.xgames),
+   each played by ExtGame in its sandbox; XLab is the list, mounted by subject.js into its tab like pathophys-lab.js. */
+
+function XLab({ ch, games, open, onOpen, onBack }) {
+  const g = open && games.find((x) => x.id === open);
+  if (g) {
+    const game = { engine: 'html', slug: `${ch.slug || 'preview'}-${g.id}`, title: g.name, icon: g.ic, grp: 'pgx', add: { board: false }, ext: { html: g.html, shape: 'tall', auto: autoOf(g.html) } };
+    return <Suspense fallback={<p className="pdsu-note">لحظة…</p>}><div className="pd-su-xg"><ExtGame game={game} onBack={onBack} /></div></Suspense>;
+  }
+  const chName = (id) => { const c = (ch.chapters || []).find((x) => x.id === id); return c ? c.t : ''; };
+  return (
+    <div dir="rtl">
+      <p className="pdsu-lead">ألعاب معمولة لهالمادة بالذات، من شرائحها. كل لعبة بتختبر طريقة تفكير المادة، مش الحفظ بس.</p>
+      <div className="pdsu-mini">
+        {games.map((x) => (
+          <button key={x.id} type="button" className="pdsu-card" onClick={() => onOpen(x.id)}>
+            <span className="big" aria-hidden="true"><TwIcon e={x.ic} size={28} /></span>
+            <div><b>{x.name}</b><span>{[x.d, chName(x.ch)].filter(Boolean).join(' · ')}</span></div>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+// the lab object subject.js expects: mount(el) when the tab opens (a new element every time), back() with Escape
+function xLab(ch, games) {
+  let root = null, open = null;
+  const draw = () => root && root.render(<XLab ch={ch} games={games} open={open} onOpen={(id) => { open = id; draw(); }} onBack={() => { open = null; draw(); }} />);
+  return {
+    mount(el) { if (root) { const r = root; setTimeout(() => r.unmount(), 0); } root = createRoot(el); draw(); },
+    back() { if (open) { open = null; draw(); return true; } return false; },
+  };
+}
 
 export const SUBJ_V = '20261214s';
 const loaded = {};
@@ -36,10 +75,11 @@ export function subjectCfg(ch, onClose) {
     if (sec.length) lessons[c.id] = { sum: c.sum || '', sec, tip: c.tip || '' };
   });
   (ch.sections || []).forEach((s) => { if (s.tpl && /^tpl-/.test(s.scene || '')) (window.PD_TPL = window.PD_TPL || {})[s.scene] = s.tpl; });
-  const g = sj.games || {};
-  const lab = window.pdSubjectLab && ['chain', 'clinic', 'lab', 'twin', 'arrow', 'body', 'why'].some((k) => (g[k] || []).length)
-    ? window.pdSubjectLab({ key: ch.slug, ch: (ch.chapters || []).map((c) => ({ id: c.id, ar: c.t, en: c.en, ic: c.ic })), ...g })
-    : null;
+  const g = sj.games || {}, xg = sj.xgames || [];
+  const lab = xg.length ? xLab(ch, xg)
+    : window.pdSubjectLab && ['chain', 'clinic', 'lab', 'twin', 'arrow', 'body', 'why'].some((k) => (g[k] || []).length)
+      ? window.pdSubjectLab({ key: ch.slug, ch: (ch.chapters || []).map((c) => ({ id: c.id, ar: c.t, en: c.en, ic: c.ic })), ...g })
+      : null;
   return {
     c: 'u-' + String(ch.slug || 'preview').replace(/^u-/, '').replace(/[^a-z0-9-]/gi, ''),
     title: ch.title || 'تحدي', en: ch.en || '', d: sj.d || ch.sub || '', ic: ch.icon || '📘', hero: sj.hero || '',
