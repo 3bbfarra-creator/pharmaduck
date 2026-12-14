@@ -14,7 +14,7 @@ import GameEngine from '@/components/GameEngine';
 /* «صانع الألعاب» (owner, 2026-12-13): /dev/games. A developer picks one of the six engines (lib/builder/engines.js),
    writes its content, sets time, level, points and look, tries it, and saves a draft; the owner publishes it as a card
    on /games (grp 'pgg', played at /c/<slug> by components/GameEngine.jsx). No code is uploaded. While it is still being
-   built, only the owner opens it; other developers see «قيد التطوير». The work in progress stays on this device.
+   Open to every developer (owner, 2026-12-14: «شوف اذا في قيود عالمطورين زي رسالة لسا قيد التطوير وارفعها»); only publishing stays with the owner. The work in progress stays on this device.
    «الشكل» and «الإضافات» (owner, 2026-12-14): the look tab sets the theme, colour, background, character, buttons,
    text size, motion, sounds and every text the player reads; the add-ons tab turns on what every engine can add
    (explanations, hints, a picture per item, levels, a boss round, streaks, a leaderboard). Pictures are made small on
@@ -63,21 +63,6 @@ function PicField({ value, onChange, max, label }) {
   );
 }
 
-function Soon({ title = 'صانع الألعاب' }) {
-  return (
-    <div className="pd-bd" dir="rtl">
-      <Helmet><title>{title} | PharmaDuck</title></Helmet>
-      <div className="pd-bd-card pd-bd-soon">
-        <Gamepad2 size={40} strokeWidth={1.6} />
-        <h1>{title}</h1>
-        <p>هالأداة لسا قيد التطوير. قريباً بتقدر تعمل فيها ألعاب جديدة لقسم الألعاب من محرّكات جاهزة، أو ترفع لعبة عملتها بـ HTML برّا الموقع.</p>
-        <Link to="/dev/games?rules=1" className="pd-bd-ghost"><BookOpen size={15} /> قوانين الألعاب من برّا الموقع</Link>
-        <Link to="/dev" className="pd-bd-ghost">ارجع للوحة المطورين</Link>
-      </div>
-    </div>
-  );
-}
-
 export default function GameMakerPage({ mode = 'games' }) {
   const M = MODES[mode] || MODES.games;
   const KEY = mode === 'games' ? CACHE : `${CACHE}_${mode}`;
@@ -90,7 +75,7 @@ export default function GameMakerPage({ mode = 'games' }) {
   const [pick, setPick] = useState(false);
   const [tryKey, setTryKey] = useState(0);
   useEffect(() => { try { if (g) localStorage.setItem(KEY, JSON.stringify(g)); else localStorage.removeItem(KEY); } catch { /* full */ } }, [g]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (dev && admin) listChallenges().then(setMine).catch(() => setMine({ live: [], draft: [] })); }, [dev, admin]);
+  useEffect(() => { if (dev) listChallenges().then(setMine).catch(() => setMine({ live: [], draft: [] })); }, [dev]);
   const probs = useMemo(() => (g ? problemsOf(g) : []), [g]);
   const [qs] = useSearchParams();
   if (!dev) return <Navigate to="/" replace />;
@@ -104,7 +89,6 @@ export default function GameMakerPage({ mode = 'games' }) {
       <Link to="/dev" className="pd-bd-ghost">ارجع للوحة المطورين</Link>
     </div>
   );
-  if (!admin) return <Soon title={M.title} />;
   const run = async (fn, ok) => { setBusy(true); setMsg(null); try { await fn(); if (ok) setMsg(['ok', ok]); } catch (e) { setMsg(['bad', errText(e)]); } setBusy(false); };
   const open = (slug, draft) => run(async () => { const j = await getChallenge(slug, draft); setG({ ...newGame(j.ch.engine), ...j.ch }); setTab(firstTab(j.ch.engine)); });
   const up = (p) => setG((x) => ({ ...x, ...p }));
