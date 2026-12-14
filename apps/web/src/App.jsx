@@ -28,6 +28,7 @@ import { LanguageProvider, useLanguage } from './hooks/useLanguage.jsx';
 import ChallengeLoading, { afterIntro } from './components/ChallengeLoading.jsx';
 import { useOnline } from './lib/utils';
 import { isFresh } from '@/lib/fresh';
+import StudyTimer from '@/components/StudyTimer';   // «مؤقت الدراسة» on every page (lib/studyTimer.js)
 import { lineIcon } from '@/lib/lineIcons';   // emoji -> thin line icons (2026-12-01)   // «جديد» badges: 2 days after `added`
 // framer-motion's features load after the first paint (LazyMotion in PowerMotion below)
 const loadMotion = () => import('./lib/motionFeatures.js').then((r) => r.default);
@@ -46,6 +47,8 @@ const GameEngine = React.lazy(() => import('./components/GameEngine.jsx'));
 const ExtractPage = React.lazy(() => import('./pages/ExtractPage.jsx'));
 const PdfSearchPage = React.lazy(() => import('./pages/PdfSearchPage.jsx'));   // «خلّي الـ PDF بيبحث» (2026-12-14): for everyone   // «استخرج النصوص» (2026-12-14): slides and exams to text
 const ChalUploadPage = React.lazy(() => import('./pages/ChalUploadPage.jsx'));   // «ارفع تحدي من برّا الموقع» (2026-12-14): built in the site's challenge format
+const XPageUploadPage = React.lazy(() => import('./pages/XPageUploadPage.jsx'));   // «صفحة من برّا» (2026-12-14): a page made outside the site, linked to the student's account
+const XPage = React.lazy(() => import('./components/XPage.jsx'));
 import AttachedGames from './components/AttachedGames.jsx';   // «لعبة جوّا تحدي» (2026-12-14): «ألعاب إضافية» in a challenge's tab bar   // «صانع الألعاب» (2026-12-13): a game made at /dev/games
 const GameMakerPage = React.lazy(() => import('./pages/GameMakerPage.jsx'));
 const DevPage = React.lazy(() => import('./pages/DevPage.jsx'));
@@ -842,7 +845,7 @@ function CustomChallengePage() {
   return (
     <>
       <Helmet><title>{st.ch.title + ' | PharmaDuck'}</title></Helmet>
-      <Suspense fallback={<PageLoading />}>{st.ch.kind === 'game' ? <GameEngine game={st.ch} /> : st.ch.kind === 'page' ? <CustomPage page={st.ch} loadNotes={loadNotes} /> : st.ch.kind === 'subject' ? <SubjectChallenge ch={st.ch} loadNotes={loadNotes} /> : <CustomChallenge ch={st.ch} loadNotes={loadNotes} />}</Suspense>
+      <Suspense fallback={<PageLoading />}>{st.ch.kind === 'game' ? <GameEngine game={st.ch} /> : st.ch.kind === 'xpage' ? <XPage ch={st.ch} /> : st.ch.kind === 'page' ? <CustomPage page={st.ch} loadNotes={loadNotes} /> : st.ch.kind === 'subject' ? <SubjectChallenge ch={st.ch} loadNotes={loadNotes} /> : <CustomChallenge ch={st.ch} loadNotes={loadNotes} />}</Suspense>
     </>
   );
 }
@@ -1822,6 +1825,7 @@ function App() {
           <FixesSync />
           <DomPatcher />
           <AttachedGames />
+          <StudyTimer />
           <Toaster 
             position="bottom-center"
             toastOptions={{
@@ -1877,6 +1881,7 @@ function App() {
               <Route path="/dev/new" element={<Suspense fallback={<PageLoading />}><NewPage /></Suspense>} />
               <Route path="/dev/games" element={<Suspense fallback={<PageLoading />}><GameMakerPage /></Suspense>} />
               {/* (owner, 2026-12-14) uploading a whole challenge, or a game into a challenge, each on its own page */}
+              <Route path="/dev/upload/page" element={<Suspense fallback={<PageLoading />}><XPageUploadPage /></Suspense>} />
               <Route path="/dev/upload/challenge" element={<Suspense fallback={<PageLoading />}><ChalUploadPage /></Suspense>} />
               <Route path="/dev/extract" element={<Suspense fallback={<PageLoading />}><ExtractPage /></Suspense>} />
               <Route path="/pdf-search" element={<Suspense fallback={<PageLoading />}><PdfSearchPage /></Suspense>} />

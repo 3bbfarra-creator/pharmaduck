@@ -140,3 +140,18 @@ Games in «المركز» (owner, 2026-12-12): the tab holds seven games — cen
 **القائمة وأضف مطوّر (2026-12-13، صاحب الموقع):** القائمة الجانبية (Header.jsx) ما فيها الإشعارات ولا دليل الأدوية ولا حساب الجرعات ولا مشروع التخرج (MENU_HIDE؛ صفحاتهم وتبويبات الرئيسية ضلّت). «حسابي» ثم «لوحة المطورين» ثم «لوحة الأدمن» دايماً فوق (MENU_PIN، ترتيب المطورين ما بيحرّكهم). بصفحة أعضاء الموقع صاحب الموقع بيشوف «أضف مطوّر» تحت المطورين: بيكتب اسم مستخدم بـ«حسابي» → /admin/devs/add (admin.js) → جدول dev_extra (devs.js: allDevs). المضافين بيبينوا بالمطورين وبيفتح إلهم وضع التعديل (devOf بـ tweaks.js)، وعليهم ✕ (/admin/devs/del). أسماء DEVS الثابتة ما بتنشال من الصفحة.
 
 **قارئ الـ PDF (2026-12-13):** كل قراءة PDF تمر بـ lib/pdfjs.js (loadPdfjs/openPdf): النسخة legacy من pdfjs-dist، والـ worker بييجي بـ `?worker` (Vite بيطلعه ملف .js كلاسيكي) مش رابط .mjs، لأن Hostinger كان بيرفض الـ .mjs (nosniff بدون MIME) فكل ملف كان يطلع «PDF خربان». openPdf بيرجّع pdfpass/pdfbad/pdfread حسب السبب الحقيقي. .htaccess فيه AddType text/javascript .mjs احتياط.
+
+## «صفحة من برّا» and the study timer (2026-12-14)
+- A developer uploads a page made outside the site at /dev/upload/page (pages/XPageUploadPage.jsx). Checks, doors and the template are in lib/builder/xpage.js. It is saved in dev_chal as slug «x-…» with ch.kind 'xpage', and the owner publishes it. /c/<slug> shows it with components/XPage.jsx.
+- Where it shows, from grp: 'pgm' gives it a line in the menu (Header.jsx), 'pgg' a card on /games, 'pgl' its link only.
+- It runs in the outside-game sandbox (buildDoc in extgame.js, with the new options keep/csp/extra/tail). It can't reach the internet; YouTube thumbnails are the only outside files allowed. Everything goes through pd:
+  - saves go in pd_xp_<slug> and achievements in pd_xp_ach, both with the account;
+  - pd.subjects gives the subject list;
+  - pd.video(url) opens a YouTube player (youtube-nocookie) above the page;
+  - pd.go(path) opens a page of the site;
+  - pd.timer is the site's study timer.
+- «لبّسها شكل الموقع» (ch.skin, on by default) runs SKIN_CSS/SKIN_JS inside the page, mapping its colours, buttons, fields and font to the site's theme.
+- The study timer (lib/studyTimer.js, components/StudyTimer.jsx) is site-wide, as the owner asked («خلي المؤقت يشتغل بكل الصفحات»). It keeps a start time in pd_study, which syncs with the account, so it keeps running on every page, after a reload and on other devices.
+  - A bar at the bottom shows it on every page.
+  - Each full hour of study fires 'pd:study-hour' and shows an achievement card.
+

@@ -284,24 +284,26 @@ window.addEventListener('load',function(){try{new MutationObserver(look).observe
 const attrs = (el) => Array.from(el.attributes).map((a) => `${a.name}="${a.value.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}"`).join(' ');
 /* the game's own page, ready for <iframe srcdoc sandbox="allow-scripts …"> */
 // probe (2026-12-14, «ارفع تحدي من برّا الموقع»): a list of variable names; the page posts back the data it keeps and its body
-export function buildDoc(html, { theme, save, test, auto, probe } = {}) {
+// keep / csp / extra / tail (2026-12-14, «صفحة من برّا», lib/builder/xpage.js): outside addresses to keep (a RegExp), CSP parts
+// to swap ({img}), a script after pd, and HTML at the end of the body (the site's look, after the page's own styles)
+export function buildDoc(html, { theme, save, test, auto, probe, keep, csp, extra, tail } = {}) {
   const doc = new DOMParser().parseFromString(String(html || ''), 'text/html');
   doc.querySelectorAll('meta[http-equiv], base, link[rel~="preconnect"], link[rel~="dns-prefetch"], link[rel~="prefetch"], link[rel~="preload"]').forEach((n) => n.remove());
   // a file from outside never loads (CSP), and is taken out so the browser doesn't even ask for it ahead (preload scanner)
   doc.querySelectorAll('[src],[href],[poster],[srcset],object[data]').forEach((el) => ['src', 'href', 'poster', 'srcset', 'data'].forEach((a) => {
     const v = el.getAttribute(a);
-    if (v && /(^|[\s,])(https?:)?\/\//i.test(v) && !/fonts\.(googleapis|gstatic)\.com/i.test(v) && el.tagName !== 'A') { el.removeAttribute(a); el.setAttribute('data-pd-blocked', a); }
+    if (v && /(^|[\s,])(https?:)?\/\//i.test(v) && !/fonts\.(googleapis|gstatic)\.com/i.test(v) && !(keep && keep.test(v.trim())) && el.tagName !== 'A') { el.removeAttribute(a); el.setAttribute('data-pd-blocked', a); }
   }));
   const own = doc.documentElement.getAttribute('dir');
   const dir = own || (/[؀-ۿ]/.test(doc.body ? doc.body.textContent : '') ? 'rtl' : 'ltr');
   const a = auto && auto.on ? { on: 1, score: okPath(auto.score) ? auto.score || '' : '', end: /^[A-Za-z_$][\w$]*$/.test(auto.end || '') ? auto.end : '', words: String(auto.words || '').slice(0, 60) } : null;
   const init = JSON.stringify({ theme: theme || siteTheme(), save: save || {}, test: !!test, auto: a, probe: Array.isArray(probe) ? probe.filter((n) => /^[A-Za-z_$][\w$]*$/.test(n)) : null }).replace(/</g, '\\u003c');
   return `<!doctype html><html lang="${doc.documentElement.getAttribute('lang') || 'ar'}" dir="${dir}"><head><meta charset="utf-8">`
-    + `<meta http-equiv="Content-Security-Policy" content="${CSP}">`
+    + `<meta http-equiv="Content-Security-Policy" content="${csp && csp.img ? CSP.replace('img-src data: blob:', csp.img) : CSP}">`
     + '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
     + `<link rel="stylesheet" href="${FONT}"><style id="pd-kit">${PD_KIT(theme || siteTheme())}</style>`
-    + `<script>${SDK.replace('__INIT__', init)}</script>${doc.head ? doc.head.innerHTML : ''}</head>`
-    + `<body ${doc.body ? attrs(doc.body) : ''}>${doc.body ? doc.body.innerHTML : ''}</body></html>`;
+    + `<script>${SDK.replace('__INIT__', init)}</script>${extra ? `<script>${extra}</script>` : ''}${doc.head ? doc.head.innerHTML : ''}</head>`
+    + `<body ${doc.body ? attrs(doc.body) : ''}>${doc.body ? doc.body.innerHTML : ''}${tail || ''}</body></html>`;
 }
 export const SANDBOX = 'allow-scripts allow-forms allow-pointer-lock';
 export const isExt = (g) => !!g && g.engine === 'html';
