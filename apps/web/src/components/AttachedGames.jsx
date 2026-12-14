@@ -41,7 +41,7 @@ export default function AttachedGames() {
         const b = document.createElement('button');
         b.type = 'button'; b.setAttribute('data-pd-xg', '1');
         b.className = `${sib ? sib.className : ''} pd-xg-tab`.trim();
-        b.innerHTML = `${ICON}<span>ألعاب إضافية</span>`;
+        b.innerHTML = `${ICON}<span>ألعاب +</span>`; b.title = 'ألعاب إضافية'; b.setAttribute('aria-label', 'ألعاب إضافية');
         b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); open.current(); });
         tl.appendChild(b);
       }
