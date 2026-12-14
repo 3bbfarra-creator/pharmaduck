@@ -40,7 +40,6 @@ const FunPage = React.lazy(() => import('./pages/FunPage.jsx'));
 const DrugsPage = React.lazy(() => import('./pages/DrugsPage.jsx'));
 const LeaderboardPage = React.lazy(() => import('./pages/LeaderboardPage.jsx'));
 const MembersPage = React.lazy(() => import('./pages/MembersPage.jsx'));
-const BuilderPage = React.lazy(() => import('./pages/BuilderPage.jsx'));
 const NewPage = React.lazy(() => import('./pages/NewPage.jsx'));
 const CustomPage = React.lazy(() => import('./components/CustomPage.jsx'));
 const GameEngine = React.lazy(() => import('./components/GameEngine.jsx'));
@@ -1869,7 +1868,8 @@ function App() {
               <Route path="/drugs" element={<DrugsToHome />} />
               <Route path="/leaderboard" element={<Suspense fallback={<PageLoading />}><LeaderboardPage /></Suspense>} />
               <Route path="/dev" element={<Suspense fallback={<PageLoading />}><DevPage /></Suspense>} />
-              <Route path="/dev/build" element={<Suspense fallback={<PageLoading />}><BuilderPage /></Suspense>} />
+              {/* «ابني تحدي» was removed on the owner's request (2026-12-14); challenges now come from «صانع الألعاب» (uploaded) */}
+              <Route path="/dev/build" element={<Navigate to="/dev/games" replace />} />
               <Route path="/dev/new" element={<Suspense fallback={<PageLoading />}><NewPage /></Suspense>} />
               <Route path="/dev/games" element={<Suspense fallback={<PageLoading />}><GameMakerPage /></Suspense>} />
               {import.meta.env.VITE_TEST_SITE && <Route path="/ge-demo/:engine" element={<GameDemo />} />}
