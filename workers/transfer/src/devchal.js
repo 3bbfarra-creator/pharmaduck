@@ -2,7 +2,8 @@
 // rules in apps/web/src/lib/builder/rules.js), with no AI and no new build. Kept here as JSON; the site runs them with
 // one shared engine (/c/<slug>, CustomChallenge.jsx) and shows their cards on /challenges.
 // Like «وضع التعديل»: a developer saves drafts (seen by developers only), the owner publishes.
-//   POST /dc/list     {token?}                       → {live: [meta], draft?: [meta]}      meta = {slug, title, en, grp, icon, by, at}
+//   POST /dc/list     {token?}                       → {live: [meta], draft?: [meta]}      meta = {slug, title, en, grp, icon, by, at, for}
+//   (2026-12-14) `for`: the challenge a game sits inside (grp 'pgx', «لعبة جوّا تحدي»), column tgt
 //   POST /dc/get      {slug, token?, draft?}          → {ch}                                 the published one (or the draft, developers)
 //   POST /dc/save     {token, slug, ch}               → {ok}                                 a developer's draft
 //   POST /dc/discard  {token, slug}                   → {ok}                                 drop the draft
@@ -26,7 +27,8 @@ let ready = false;
 async function ensure(env) {
   if (ready) return;
   await env.DB.prepare(`CREATE TABLE IF NOT EXISTS dev_chal (slug TEXT NOT NULL, stage TEXT NOT NULL, title TEXT NOT NULL, en TEXT NOT NULL DEFAULT '',
-    grp TEXT NOT NULL DEFAULT '', icon TEXT NOT NULL DEFAULT '', data TEXT NOT NULL, by TEXT NOT NULL DEFAULT '', at INTEGER NOT NULL, PRIMARY KEY (slug, stage))`).run();
+    grp TEXT NOT NULL DEFAULT '', icon TEXT NOT NULL DEFAULT '', data TEXT NOT NULL, by TEXT NOT NULL DEFAULT '', at INTEGER NOT NULL, tgt TEXT NOT NULL DEFAULT '', PRIMARY KEY (slug, stage))`).run();
+  try { await env.DB.prepare("ALTER TABLE dev_chal ADD COLUMN tgt TEXT NOT NULL DEFAULT ''").run(); } catch (e) { /* already there */ }
   await env.DB.prepare(`CREATE TABLE IF NOT EXISTS ge_board (slug TEXT NOT NULL, id TEXT NOT NULL, name TEXT NOT NULL DEFAULT '', score INTEGER NOT NULL,
     at INTEGER NOT NULL, PRIMARY KEY (slug, id))`).run();
   ready = true;
@@ -66,7 +68,8 @@ async function gameBoard(path, b, env, now) {
   }
   return [200, { rows, ...(mine ? { me: mine } : {}) }];
 }
-const metas = async (env, stage) => ((await env.DB.prepare('SELECT slug, title, en, grp, icon, by, at FROM dev_chal WHERE stage = ? ORDER BY at').bind(stage).all()).results || []);
+const metas = async (env, stage) => ((await env.DB.prepare('SELECT slug, title, en, grp, icon, by, at, tgt FROM dev_chal WHERE stage = ? ORDER BY at').bind(stage).all()).results || [])
+  .map(({ tgt, ...m }) => (tgt ? { ...m, for: tgt } : m));
 
 export async function devChal(path, body, env, now) {
   await ensure(env);
@@ -112,9 +115,9 @@ export async function devChal(path, body, env, now) {
     if (!ch || typeof ch !== 'object' || !ch.title) return [400, { error: 'bad' }];
     const data = JSON.stringify(ch);
     if (data.length > MAX) return [400, { error: 'big' }];
-    await env.DB.prepare(`INSERT INTO dev_chal (slug, stage, title, en, grp, icon, data, by, at) VALUES (?, 'draft', ?, ?, ?, ?, ?, ?, ?)
-      ON CONFLICT(slug, stage) DO UPDATE SET title = excluded.title, en = excluded.en, grp = excluded.grp, icon = excluded.icon, data = excluded.data, by = excluded.by, at = excluded.at`)
-      .bind(slug, clean(ch.title, 60), clean(ch.en, 80), clean(ch.grp, 10), clean(ch.icon, 12), data, a.display, now).run();
+    await env.DB.prepare(`INSERT INTO dev_chal (slug, stage, title, en, grp, icon, data, by, at, tgt) VALUES (?, 'draft', ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(slug, stage) DO UPDATE SET title = excluded.title, en = excluded.en, grp = excluded.grp, icon = excluded.icon, data = excluded.data, by = excluded.by, at = excluded.at, tgt = excluded.tgt`)
+      .bind(slug, clean(ch.title, 60), clean(ch.en, 80), clean(ch.grp, 10), clean(ch.icon, 12), data, a.display, now, ch.grp === 'pgx' ? clean(ch.for, 60).replace(/[^a-z0-9-]/g, '') : '').run();
     return [200, { ok: true }];
   }
   if (path === '/dc/discard') {
@@ -125,17 +128,17 @@ export async function devChal(path, body, env, now) {
   if (path === '/dc/publish') {
     const r = await env.DB.prepare("SELECT * FROM dev_chal WHERE slug = ? AND stage = 'draft'").bind(slug).first();
     if (!r) return [404, { error: 'none' }];
-    await env.DB.prepare(`INSERT INTO dev_chal (slug, stage, title, en, grp, icon, data, by, at) VALUES (?, 'live', ?, ?, ?, ?, ?, ?, ?)
-      ON CONFLICT(slug, stage) DO UPDATE SET title = excluded.title, en = excluded.en, grp = excluded.grp, icon = excluded.icon, data = excluded.data, by = excluded.by, at = excluded.at`)
-      .bind(slug, r.title, r.en, r.grp, r.icon, r.data, r.by, now).run();
+    await env.DB.prepare(`INSERT INTO dev_chal (slug, stage, title, en, grp, icon, data, by, at, tgt) VALUES (?, 'live', ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(slug, stage) DO UPDATE SET title = excluded.title, en = excluded.en, grp = excluded.grp, icon = excluded.icon, data = excluded.data, by = excluded.by, at = excluded.at, tgt = excluded.tgt`)
+      .bind(slug, r.title, r.en, r.grp, r.icon, r.data, r.by, now, r.tgt || '').run();
     await env.DB.prepare("DELETE FROM dev_chal WHERE slug = ? AND stage = 'draft'").bind(slug).run();
     return [200, { ok: true }];
   }
   if (path === '/dc/unpublish') {
     const r = await env.DB.prepare("SELECT * FROM dev_chal WHERE slug = ? AND stage = 'live'").bind(slug).first();
     if (r) {
-      await env.DB.prepare(`INSERT OR IGNORE INTO dev_chal (slug, stage, title, en, grp, icon, data, by, at) VALUES (?, 'draft', ?, ?, ?, ?, ?, ?, ?)`)
-        .bind(slug, r.title, r.en, r.grp, r.icon, r.data, r.by, now).run();
+      await env.DB.prepare(`INSERT OR IGNORE INTO dev_chal (slug, stage, title, en, grp, icon, data, by, at, tgt) VALUES (?, 'draft', ?, ?, ?, ?, ?, ?, ?, ?)`)
+        .bind(slug, r.title, r.en, r.grp, r.icon, r.data, r.by, now, r.tgt || '').run();
       await env.DB.prepare("DELETE FROM dev_chal WHERE slug = ? AND stage = 'live'").bind(slug).run();
     }
     return [200, { ok: true }];
