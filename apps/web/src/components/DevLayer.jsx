@@ -447,7 +447,7 @@ export default function DevLayer({ QuestionFix }) {
             <button type="button" role="menuitem" onClick={() => pick('banner')}><Megaphone size={16} />شريط الإعلان</button>
             <button type="button" role="menuitem" onClick={() => pick('flags')}><ToggleLeft size={16} />الأقسام</button>
             <button type="button" role="menuitem" onClick={() => { setMenu(false); navigate('/dev'); }}><PencilRuler size={16} />لوحة المطورين</button>
-            <button type="button" role="menuitem" onClick={() => { setMenu(false); navigate('/dev/build'); }}><Hammer size={16} />ابني تحدي</button>
+            <button type="button" role="menuitem" onClick={() => { setMenu(false); navigate('/dev/games'); }}><Hammer size={16} />صانع الألعاب والتحديات</button>
             <button type="button" role="menuitem" onClick={() => { setMenu(false); navigate('/dev/codes'); }}><KeyRound size={16} />الأكواد والنصوص</button>
             {QuestionFix && <button type="button" role="menuitem" onClick={() => pick('qfix')}><FileQuestion size={16} />صحّح سؤال أو شرح</button>}
             <button type="button" role="menuitem" onClick={() => pick('log')}><History size={16} />سجل التعديلات</button>

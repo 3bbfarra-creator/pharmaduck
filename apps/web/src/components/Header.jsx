@@ -224,7 +224,7 @@ const Header = ({ onHomeClick }) => {
     }]),
     // «لوحة المطورين» (owner, 2026-12-13): the developers and the owner only; a page of its own (/dev)
     ...(!isDev ? [] : [{
-      key: 'dev', icon: '📐', Icon: PencilRuler, to: '/dev', current: path === '/dev' || path === '/dev/build',
+      key: 'dev', icon: '📐', Icon: PencilRuler, to: '/dev', current: path === '/dev',
       label: language === 'en' ? 'Developers' : 'لوحة المطورين', tip: language === 'en' ? 'Developers' : 'لوحة المطورين',
       sub: language === 'en' ? 'Edit mode, drafts, build a challenge' : 'وضع التعديل، المسودات، ابني تحدي',
     }]),
