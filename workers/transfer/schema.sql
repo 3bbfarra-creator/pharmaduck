@@ -226,4 +226,5 @@ CREATE TABLE IF NOT EXISTS tw_items (target TEXT NOT NULL, stage TEXT NOT NULL, 
   by TEXT NOT NULL DEFAULT '', at INTEGER NOT NULL, PRIMARY KEY (target, stage));
 -- «ابني تحدي» (2026-12-13, src/devchal.js): challenges built on the site by developers (draft) and published by the owner (live)
 CREATE TABLE IF NOT EXISTS dev_chal (slug TEXT NOT NULL, stage TEXT NOT NULL, title TEXT NOT NULL, en TEXT NOT NULL DEFAULT '',
-  grp TEXT NOT NULL DEFAULT '', icon TEXT NOT NULL DEFAULT '', data TEXT NOT NULL, by TEXT NOT NULL DEFAULT '', at INTEGER NOT NULL, PRIMARY KEY (slug, stage));
+  grp TEXT NOT NULL DEFAULT '', icon TEXT NOT NULL DEFAULT '', data TEXT NOT NULL, by TEXT NOT NULL DEFAULT '', at INTEGER NOT NULL, tgt TEXT NOT NULL DEFAULT '', PRIMARY KEY (slug, stage));
+-- (2026-12-14) tgt: the challenge a «لعبة جوّا تحدي» sits in; older databases get it from devchal.js ensure() (ALTER)

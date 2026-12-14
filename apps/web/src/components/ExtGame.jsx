@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Trophy, RotateCcw, Maximize2, Minimize2, Medal, MessageCircle } from 'lucide-react';
+import { Trophy, RotateCcw, Maximize2, Minimize2, Medal, MessageCircle, X } from 'lucide-react';
 import { TwIcon } from '@/lib/tweaks';
 import { colorOf, lookOf, addOf } from '@/lib/builder/engines';
 import { buildDoc, siteTheme, SANDBOX, autoOf } from '@/lib/builder/extgame';
@@ -38,7 +38,8 @@ function Board({ slug, score }) {
   );
 }
 
-export default function ExtGame({ game, preview }) {
+// onBack: played above a challenge («لعبة جوّا تحدي», components/AttachedGames.jsx) — a close button instead of «ارجع للألعاب»
+export default function ExtGame({ game, preview, onBack }) {
   const x = game.ext || {}, L = lookOf(game), add = addOf(game);
   const color = L.hex || colorOf(game);
   const [run, setRun] = useState(0);
@@ -76,6 +77,7 @@ export default function ExtGame({ game, preview }) {
         <div className="pd-ext-t"><b>{game.title || 'لعبة'}</b>{game.sub && <small>{game.sub}</small>}</div>
         {score != null && <span className="pd-ge-chip"><Trophy size={13} /> {score}</span>}
         <button type="button" className="pd-ge-ghost sm" onClick={toggleFull} aria-label={full ? 'صغّر' : 'ملء الشاشة'}>{full ? <Minimize2 size={16} /> : <Maximize2 size={16} />}</button>
+        {onBack && <button type="button" className="pd-ge-ghost sm" onClick={onBack} aria-label="ارجع للتحدي"><X size={16} /></button>}
       </div>
       <div ref={box} className={`pd-ext-box shape-${x.shape || 'tall'} ${full ? 'full' : ''}`}>
         <iframe ref={frame} key={run} title={game.title || 'لعبة'} srcDoc={doc} sandbox={SANDBOX} allow="autoplay; fullscreen" referrerPolicy="no-referrer" />
@@ -96,7 +98,7 @@ export default function ExtGame({ game, preview }) {
           </div>
         )}
       </div>
-      {!preview && <Link to="/games" className="pd-ge-ghost">ارجع للألعاب</Link>}
+      {onBack ? <button type="button" className="pd-ge-ghost" onClick={onBack}>ارجع للتحدي</button> : !preview && <Link to="/games" className="pd-ge-ghost">ارجع للألعاب</Link>}
     </div>
   );
 }
