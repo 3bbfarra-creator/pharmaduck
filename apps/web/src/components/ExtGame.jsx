@@ -74,7 +74,7 @@ export default function ExtGame({ game, preview, onBack }) {
     <div className="pd-ge pd-ext" dir="rtl" style={{ '--ge-c': color }}>
       <div className="pd-ext-head">
         <span className="pd-ge-badge sm"><TwIcon e={game.icon} size={20} /></span>
-        <div className="pd-ext-t"><b>{game.title || 'لعبة'}</b>{game.sub && <small>{game.sub}</small>}</div>
+        <div className="pd-ext-t"><b>{game.title || (/^pgy/.test(game.grp || '') ? 'تحدي' : 'لعبة')}</b>{game.sub && <small>{game.sub}</small>}</div>
         {score != null && <span className="pd-ge-chip"><Trophy size={13} /> {score}</span>}
         <button type="button" className="pd-ge-ghost sm" onClick={toggleFull} aria-label={full ? 'صغّر' : 'ملء الشاشة'}>{full ? <Minimize2 size={16} /> : <Maximize2 size={16} />}</button>
         {onBack && <button type="button" className="pd-ge-ghost sm" onClick={onBack} aria-label="ارجع للتحدي"><X size={16} /></button>}
@@ -91,14 +91,15 @@ export default function ExtGame({ game, preview, onBack }) {
               {!preview && <small className="pd-ge-dim"><Trophy size={13} /> أحسن نتيجة: {Math.max(best, end.score)}</small>}
               <div className="pd-ge-row">
                 <button type="button" className="pd-ge-go big" onClick={again}><RotateCcw size={17} /> كمان مرة</button>
-                <button type="button" className="pd-ge-ghost" onClick={() => setEnd(null)}>ارجع للعبة</button>
+                <button type="button" className="pd-ge-ghost" onClick={() => setEnd(null)}>{/^pgy/.test(game.grp || '') ? 'ارجع للتحدي' : 'ارجع للعبة'}</button>
               </div>
               {add.board && (preview ? <p className="pd-ge-dim"><Medal size={13} /> لوحة المتصدرين بتبين هون لما اللعبة تنتشر.</p> : game.slug && <Board key={end.at} slug={game.slug} score={end.score} />)}
             </div>
           </div>
         )}
       </div>
-      {onBack ? <button type="button" className="pd-ge-ghost" onClick={onBack}>ارجع للتحدي</button> : !preview && <Link to="/games" className="pd-ge-ghost">ارجع للألعاب</Link>}
+      {onBack ? <button type="button" className="pd-ge-ghost" onClick={onBack}>ارجع للتحدي</button>
+        : !preview && (/^pgy/.test(game.grp || '') ? <Link to="/challenges" className="pd-ge-ghost">ارجع للتحديات</Link> : <Link to="/games" className="pd-ge-ghost">ارجع للألعاب</Link>)}
     </div>
   );
 }

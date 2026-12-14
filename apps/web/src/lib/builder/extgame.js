@@ -62,6 +62,21 @@ export const EXT_RULES = [
   ['touch', 'info', 'أزرار كبيرة كفاية للمس (44px وأكثر)، واللعبة بتشتغل باللمس مش بالكيبورد بس.'],
 ];
 export const RULE_TEXT = Object.fromEntries(EXT_RULES.map(([k, , t]) => [k, t]));
+// the same rules said about a whole challenge (/dev/upload/challenge)
+const CHAL_TEXT = {
+  file: 'ملف HTML واحد، أو ملف zip فيه index.html وكل ملفات التحدي (صور، أصوات، CSS، JS).',
+  size: 'حجم التحدي كله أقل من 1.7 MB بعد ما الموقع يجمّعه (الصور والأصوات جوّاه). صغّر الصور وخلّي الأصوات قصيرة.',
+  ext: 'كل ملفاته جوّاه: ولا مكتبة ولا صورة ولا خط من رابط برّا (CDN، صور من النت). اللي من برّا ما رح ينفتح.',
+  net: 'ما بيتصل بالنت: لا fetch لمواقع، لا WebSocket، لا إعلانات ولا تتبّع.',
+  run: 'بيفتح بدون أخطاء (الموقع بيشغّله 5 ثواني وبيسجّل أي خطأ).',
+  fit: 'بينعرض صح على الجوال بعرض 390px بدون ما الصفحة تتحرّك لليمين والشمال.',
+  name: 'إله اسم عربي وأيقونة من الأيقونات الخطّية.',
+  end: 'نتيجة الأسئلة بتوصل للموقع: يا إما بينادي pd.end(النتيجة) لما يخلص الطالب الأسئلة (زي القالب)، يا إما الموقع بيربطها لحاله من متغير النتيجة ونهاية الأسئلة.',
+  modal: 'بدون alert وconfirm وprompt: رسالة جوّا الصفحة.',
+  kit: 'ألوانه من ألوان الموقع: var(--pd-bg) وvar(--pd-text) وvar(--pd-c)، وأزرار .pd-btn و.pd-opt، عشان يتغيّر مع ثيم الطالب.',
+  emoji: 'بدون إيموجي ملوّنة: أيقونات خطّية (SVG) زي باقي الموقع.',
+};
+export const ruleText = (k, chal) => (chal && CHAL_TEXT[k]) || RULE_TEXT[k];
 
 /* ---------- packing a .zip into one page ---------- */
 const MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml', ico: 'image/x-icon',

@@ -133,7 +133,7 @@ export default function GameMakerPage({ mode = 'games' }) {
         <h1>{M.title}</h1>
         <p className="pd-bd-dim">{M.intro}</p>
         <div className="pd-bd-row">
-          <button type="button" className="pd-bd-go" onClick={() => { setG({ ...newGame('html'), grp: M.places[0] }); setTab('file'); }}><Upload size={16} /> {M.chal ? 'ارفع تحدي جديد' : 'ارفع لعبة جديدة'}</button>
+          <button type="button" className="pd-bd-go" onClick={() => { setG({ ...newGame('html'), grp: M.places[0], ...(M.chal ? { icon: '📘' } : {}) }); setTab('file'); }}><Upload size={16} /> {M.chal ? 'ارفع تحدي جديد' : 'ارفع لعبة جديدة'}</button>
           <button type="button" className="pd-bd-ghost" onClick={() => downloadTemplate(!!M.chal)}><Download size={15} /> {M.chal ? 'قالب التحدي' : 'قالب اللعبة'}</button>
           <Link to="?rules=1" className="pd-bd-ghost"><BookOpen size={15} /> القوانين</Link>
         </div>
@@ -164,7 +164,7 @@ export default function GameMakerPage({ mode = 'games' }) {
   const e = engineOf(g.engine), Ic = ICONS[e.icon];
   const n = roundsOf(g).length, bad = badLines(g);
   const L = lookOf(g), A = addOf(g), size = sizeOf(g);
-  const sizeLine = <p className={`pd-bd-dim pd-ge-size ${size > GAME_MAX ? 'bad' : ''}`}>حجم اللعبة مع الصور: {kb(size)} KB من {kb(GAME_MAX)} KB</p>;
+  const sizeLine = <p className={`pd-bd-dim pd-ge-size ${size > GAME_MAX ? 'bad' : ''}`}>{M.chal ? 'حجم التحدي' : 'حجم اللعبة'} مع الصور: {kb(size)} KB من {kb(GAME_MAX)} KB</p>;
   // pictures of lines that are no longer in the content are left out, so they don't fill the game
   const keep = (pics) => { const ks = picKeys(g), o = {}; Object.entries(pics || {}).forEach(([k, u]) => { if (ks.includes(k) && picOk(u)) o[k] = u; }); return o; };
   // «وين بتبين» (2026-12-14): an uploaded game can be on /games, inside a challenge ('pgx' + for) or a whole challenge ('pgy…')
@@ -222,9 +222,9 @@ export default function GameMakerPage({ mode = 'games' }) {
 
       {tab === 'look' && (
         <div className="pd-bd-card">
-          <label className="pd-bd-f">{M.chal ? 'اسم التحدي' : 'اسم اللعبة'}<input value={g.title} onChange={(ev) => up({ title: ev.target.value })} placeholder={e.ideas.split(' · ')[0]} /></label>
-          <label className="pd-bd-f">بالإنجليزي<input dir="ltr" value={g.en} onChange={(ev) => up({ en: ev.target.value })} placeholder="Game name" /></label>
-          <label className="pd-bd-f">سطر تحت الاسم بالكرت<input value={g.sub} onChange={(ev) => up({ sub: ev.target.value })} placeholder={e.sub} /></label>
+          <label className="pd-bd-f">{M.chal ? 'اسم التحدي' : 'اسم اللعبة'}<input value={g.title} onChange={(ev) => up({ title: ev.target.value })} placeholder={M.chal ? 'مثلاً: مضادات التخثر' : mode === 'xg' ? 'مثلاً: رتّب مراحل التسمم' : e.ideas.split(' · ')[0]} /></label>
+          <label className="pd-bd-f">بالإنجليزي<input dir="ltr" value={g.en} onChange={(ev) => up({ en: ev.target.value })} placeholder={M.chal ? 'Challenge name' : 'Game name'} /></label>
+          <label className="pd-bd-f">سطر تحت الاسم بالكرت<input value={g.sub} onChange={(ev) => up({ sub: ev.target.value })} placeholder={M.chal ? 'مثلاً: الوارفارين والهيبارين، شرح وأسئلة' : e.id === 'html' ? 'سطر قصير عن اللعبة' : e.sub} /></label>
           <div className="pd-bd-f"><span>الأيقونة</span>
             <button type="button" className="pd-bd-icon" onClick={() => setPick(!pick)}><TwIcon e={g.icon} size={24} /><small>{iconName(g.icon) || ''}</small></button>
             {pick && <div className="pd-bd-icons">{ICON_CHOICES.map((x) => <button key={x} type="button" title={iconName(x)} className={x === g.icon ? 'on' : ''} onClick={() => { up({ icon: x }); setPick(false); }}><TwIcon e={x} size={20} /></button>)}</div>}
@@ -235,7 +235,7 @@ export default function GameMakerPage({ mode = 'games' }) {
           </div></div>
           {e.id === 'html' && mode !== 'games' && <div className="pd-bd-f"><span>{M.chal ? 'بأي سنة بيطلع كرته؟' : 'وين بتطلع؟'}</span>
             {M.places.length > 1 && <div className="pd-bd-seg wrap">{PLACES.filter(([k]) => M.places.includes(k)).map(([k, l]) => <button key={k} type="button" className={place === k ? 'on' : ''} onClick={() => up({ grp: k })}>{l.replace('تحدي كامل: ', '')}</button>)}</div>}
-            {place === 'pgx' && <label className="pd-bd-f">أي تحدي؟<small>بيطلع بتبويباته زر «ألعاب إضافية» فيه هاللعبة</small>
+            {place === 'pgx' && <label className="pd-bd-f">أي تحدي؟<small>بيطلع بتبويباته زر «ألعاب +» فيه هاللعبة</small>
               <select value={g.for || ''} onChange={(ev) => up({ for: ev.target.value })}>
                 <option value="">اختار التحدي…</option>
                 {XG_TARGETS.map(([k, n]) => <option key={k} value={k}>{n}</option>)}
@@ -243,7 +243,7 @@ export default function GameMakerPage({ mode = 'games' }) {
               </select></label>}
             {/^pgy/.test(place) && <small>بيطلع كرت بهالسنة بصفحة التحديات. ابدأ من «قالب التحدي» بتبويب «الملف» عشان يطلع بشكل الموقع.</small>}
           </div>}
-          {e.id === 'html' && <div className="pd-bd-f"><span>لوحة المتصدرين</span><small>أحسن 10 باللعبة، من النتيجة اللي بتبعتها اللعبة بـ pd.end()</small>
+          {e.id === 'html' && <div className="pd-bd-f"><span>لوحة المتصدرين</span><small>{M.chal ? 'أحسن 10 بالتحدي، من النتيجة اللي بيبعتها التحدي بـ pd.end()' : 'أحسن 10 باللعبة، من النتيجة اللي بتبعتها اللعبة بـ pd.end()'}</small>
             <button type="button" className={`pd-bd-switch ${A.board ? 'on' : ''}`} aria-pressed={A.board} onClick={() => upAdd({ board: !A.board })}>{A.board ? 'شغّالة' : 'مطفية'}</button></div>}
           {e.id !== 'html' && <>
           <div className="pd-bd-f"><span>الثيم</span><div className="pd-ge-themes">
@@ -292,15 +292,17 @@ export default function GameMakerPage({ mode = 'games' }) {
         </div>
       )}
 
-      {tab === 'try' && <div className="pd-bd-view"><GameEngine key={tryKey} game={g} preview /></div>}
+      {tab === 'try' && (e.id === 'html' && !(g.ext && g.ext.html)
+        ? <div className="pd-bd-card"><p className="pd-bd-dim">{M.chal ? 'ارفع ملف التحدي بتبويب «الملف» أول، وبعدين جرّبه هون.' : 'ارفع ملف اللعبة بتبويب «الملف» أول، وبعدين جرّبها هون.'}</p></div>
+        : <div className="pd-bd-view"><GameEngine key={tryKey} game={g} preview /></div>)}
 
       {probs.length > 0 && tab !== 'try' && <div className="pd-bd-card pd-np-probs"><b><CircleAlert size={15} /> قبل النشر</b><ul>{probs.map((p) => <li key={p}>{p}</li>)}</ul></div>}
       {msg && <p className={`pd-bd-msg ${msg[0]}`}>{msg[1]}{msg[0] === 'ok' && g.slug && <> <Link to={`/c/${g.slug}`}>/c/{g.slug} <ExternalLink size={12} /></Link></>}</p>}
       <div className="pd-bd-bar">
         <button type="button" className="pd-bd-go" disabled={busy || !g.title.trim()} onClick={() => run(save, 'انحفظت المسودة ✓')}><Save size={16} /> احفظ مسودة</button>
         {admin && <button type="button" className="pd-bd-go pub" disabled={busy || probs.length > 0} title={probs.length ? 'صلّح اللي تحت «قبل النشر» أول' : ''}
-          onClick={() => run(async () => { const x = await save(); await publishChallenge(x.slug); }, place === 'pgx' ? 'انتشرت ✓ بتبين بـ«ألعاب إضافية» جوّا التحدي' : /^pgy/.test(place) ? 'انتشر ✓ بيبين كرت بصفحة التحديات' : 'انتشرت ✓ بتبين كرت بقسم الألعاب')}><Send size={16} /> انشر</button>}
-        <span className="pd-bd-dim">{probs.length ? `${probs.length} شغلة قبل النشر` : 'جاهزة'}</span>
+          onClick={() => run(async () => { const x = await save(); await publishChallenge(x.slug); }, place === 'pgx' ? 'انتشرت ✓ بتبين بزر «ألعاب +» جوّا التحدي' : /^pgy/.test(place) ? 'انتشر ✓ بيبين كرت بصفحة التحديات' : 'انتشرت ✓ بتبين كرت بقسم الألعاب')}><Send size={16} /> انشر</button>}
+        <span className="pd-bd-dim">{probs.length ? `${probs.length} شغلة قبل النشر` : M.chal ? 'جاهز' : 'جاهزة'}</span>
       </div>
     </div>
   );
