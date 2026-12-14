@@ -176,7 +176,7 @@ export default function GameMakerPage({ mode = 'games' }) {
       <Helmet><title>{`${g.title || e.name} | ${M.title}`}</title></Helmet>
       <div className="pd-bd-head">
         <button type="button" className="pd-bd-ghost" onClick={() => window.confirm('ترجع للقائمة؟ الشغل بيضل محفوظ بس إذا حفظته مسودة.') && setG(null)}>← رجوع</button>
-        <b><Ic size={16} /> {g.title || e.name}</b>
+        <b><Ic size={16} /> {g.title || (mode === 'chal' ? 'تحدي جديد من برّا الموقع' : mode === 'xg' ? 'لعبة جديدة جوّا تحدي' : e.name)}</b>
       </div>
       <nav className="pd-bd-steps">{(e.id === 'html' ? EXT_TABS : TABS).map(([k, l, I]) => <button key={k} type="button" className={tab === k ? 'on' : ''} onClick={() => { setTab(k); if (k === 'try') setTryKey(tryKey + 1); }}><span><I size={14} /></span>{l}</button>)}</nav>
 
@@ -222,7 +222,7 @@ export default function GameMakerPage({ mode = 'games' }) {
 
       {tab === 'look' && (
         <div className="pd-bd-card">
-          <label className="pd-bd-f">اسم اللعبة<input value={g.title} onChange={(ev) => up({ title: ev.target.value })} placeholder={e.ideas.split(' · ')[0]} /></label>
+          <label className="pd-bd-f">{M.chal ? 'اسم التحدي' : 'اسم اللعبة'}<input value={g.title} onChange={(ev) => up({ title: ev.target.value })} placeholder={e.ideas.split(' · ')[0]} /></label>
           <label className="pd-bd-f">بالإنجليزي<input dir="ltr" value={g.en} onChange={(ev) => up({ en: ev.target.value })} placeholder="Game name" /></label>
           <label className="pd-bd-f">سطر تحت الاسم بالكرت<input value={g.sub} onChange={(ev) => up({ sub: ev.target.value })} placeholder={e.sub} /></label>
           <div className="pd-bd-f"><span>الأيقونة</span>
