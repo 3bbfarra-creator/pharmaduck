@@ -4,7 +4,7 @@
    الحمل والرضاعة ص 427–458. */
 (function () {
   var D = window.PD_HOSP_Y5 = window.PD_HOSP_Y5 || { wards: [], cases: [] };
-  D.wards.push({ id: 'cp', ar: 'السريرية', full: 'قسم الصيدلة السريرية', ic: '📋', c: '#2dd4bf', stars: 8, sub: 'الصيدلة السريرية' });
+  D.wards.push({ id: 'cp', ar: 'السريرية', full: 'قسم الصيدلة السريرية', ic: '📋', c: '#2dd4bf', stars: 8, sub: ['الصيدلة السريرية'] });
   D.cases.push(
     { id: 'cp1', w: 'cp', av: '👨', who: 'أبو سامي، 60 سنة، بغرفة العمليات', story: 'جاي يركّب ركبة كاملة، وأخد cefazolin 1 g IV وقاية قبل العملية. فجأة نزل ضغطه وصار يصفّر وطلع عليه طفح.',
       vit: { hr: 128, bp: [78, 45], spo2: 88, rr: 28, t: 36.9 },

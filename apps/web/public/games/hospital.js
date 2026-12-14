@@ -352,6 +352,7 @@
     '.hm-sign .cross{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:6px;background:#fff;color:#dc2626;font-weight:900;font-size:16px}',
     '.hm-floor{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;position:relative}',
     '.hm-floor.one .hm-room{grid-column:1/-1}',
+    '.hm-flabel{margin:14px 0 8px;padding:6px 10px;border-radius:10px;border:1px dashed rgba(148,163,184,.4);color:#cbd5e1;font-size:13px;font-weight:600;text-align:center}',
     '.hm-room{position:relative;min-height:92px;padding:10px 10px 8px;border-radius:16px;border:1px solid var(--line);border-top:4px solid var(--c);background:var(--glass);text-align:start;display:flex;flex-direction:column;gap:3px;transition:transform .2s,border-color .2s}',
     '.hm-room:hover{transform:translateY(-2px)}.hm-room:active{transform:scale(.98)}',
     '.hm-room .ic{font-size:22px;line-height:1}.hm-room b{font-size:14px}',
@@ -560,6 +561,7 @@
   function floorRows() {
     if (!Y5 || !Y5.wards.length) return FLOORS;
     var ids = Y5.wards.map(function (w) { return w.id; }), out = FLOORS.slice();
+    out.push('y5');   // a sign over the fifth-year floor (2026-12-14): its wards go by specialty, unlike the floors above
     for (var i = 0; i < ids.length; i += 2) out.push(ids.slice(i, i + 2));
     return out;
   }
@@ -629,6 +631,7 @@
       return '<div class="hm-m' + (done ? ' ok' : '') + '"><span class="ck" aria-hidden="true">' + (done ? '✓' : '') + '</span><span>' + bi(m.t) + '</span><span class="pr">' + Math.min(m.p, m.n) + '/' + m.n + '</span></div>';
     }).join('') + '</div>';
     var floors = floorRows().map(function (row) {
+      if (row === 'y5') return '<div class="hm-flabel">🎓 طابق السنة الخامسة · كل قسم بيجمع حالات تخصصه من مواد السنة الخامسة</div>';
       return '<div class="hm-floor' + (row.length === 1 ? ' one' : '') + '">' + row.map(roomHtml).join('') + '</div>';
     }).join('');
     var erDay = day.busy === 'er' ? '<span class="hm-b hot">🔥 ×2</span>' : '';

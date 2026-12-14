@@ -7,7 +7,7 @@
   var D = window.PD_HOSP_Y5 = window.PD_HOSP_Y5 || { wards: [], cases: [] };
   var F = 'باطنة 2 · ص ';
   var G = 'باطنة 2 (INTERNAL MEDICINE 2) · IBD';
-  D.wards.push({ id: 'im2', ar: 'باطنة 2', full: 'قسم الباطنة 2', ic: '🩺', c: '#f59e0b', stars: 8, sub: 'علاج دوائي - باطنة 2' });
+  D.wards.push({ id: 'im2', ar: 'الباطنة', full: 'قسم الباطنة', ic: '🩺', c: '#f59e0b', stars: 8, sub: ['علاج دوائي - باطنة 2', 'حالات المداواة 1'] });
   D.cases.push(
     { id: 'im1', w: 'im2', av: '👴', who: 'أبو نضال، 66 سنة، COPD', story: 'على tiotropium يومياً، وطبيب كتبله ipratropium للإنقاذ وقت الضيق. وكمان على inhaled corticosteroid، وبيشتكي من بحة وبقع بيضا بتمّه.',
       vit: { hr: 88, spo2: 92, rr: 20 },

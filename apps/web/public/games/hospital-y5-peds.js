@@ -5,7 +5,7 @@
 (function () {
   var D = window.PD_HOSP_Y5 = window.PD_HOSP_Y5 || { wards: [], cases: [] };
   var F = 'علاج دوائي (طب الأطفال) · Peds Slides · ';
-  D.wards.push({ id: 'peds', ar: 'الأطفال', full: 'قسم الأطفال', ic: '👶', c: '#34d399', stars: 8, sub: 'علاج دوائي (طب الأطفال)' });
+  D.wards.push({ id: 'peds', ar: 'الأطفال', full: 'قسم الأطفال', ic: '👶', c: '#34d399', stars: 8, sub: ['علاج دوائي (طب الأطفال)', 'حالات مداواة (2)'] });
   D.cases.push(
     { id: 'pd1', w: 'peds', av: '👶', who: 'MM، مولود اليوم، 36 أسبوع', story: 'ولد مولود بعمر حمل 36 أسبوع، وزنه 2,650 غرام وطوله 47 سم. بحتاج سوائل maintenance بالوريد لحد ما يقيّموه للتغذية الوريدية.',
       age: 'baby', vit: {},
