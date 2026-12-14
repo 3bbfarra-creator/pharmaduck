@@ -66,6 +66,7 @@ export function ChalRules() {
           <li>قسم: <code>h</code> العنوان بالعربي، <code>en</code> بالإنجليزي، <code>idea</code> سطر «الفكرة»، <code>pts</code> نقاط قصيرة، <code>terms</code> مصطلحات [English، عربي]، <code>key</code> المعلومة المهمة، <code>ch</code> اسم الشابتر (اختياري).</li>
           <li>سؤال: <code>q</code> السؤال، <code>o</code> الخيارات، <code>a</code> رقم الجواب الصح (من 0) أو نصّه، <code>why</code> الشرح، <code>sec</code> رقم القسم (اختياري)، <code>past: true</code> إذا من امتحان سابق.</li>
           <li>نقطة بشكل «English term: المعنى بالعربي» بتصير لحالها بالمصطلحات.</li>
+          <li>مشهد متحرك «شوف كيف بيصير»: <code>scene</code> بالقسم. يا اسم مشهد من مشاهد الموقع مع تبويبه (مثلاً <code>pk:oral</code> أو <code>nephron:gfr</code>)، يا قالب من أربعة بيتعمل من القسم نفسه: <code>steps</code> أو <code>cycle</code> (بدو steps أو flow فيه 3 خطوات)، <code>compare</code> (جدول vs بثلاث أعمدة)، <code>organ</code> (pts فيه 3 نقاط). و<code>organ</code> العضو اللي بيفتح عليه: brain، heart، lung، liver، kidney، gut، stomach، nerve، bone، gall.</li>
         </ul>
       </section>
       <section><h3>القوانين</h3>
@@ -138,6 +139,17 @@ export default function ChalUploadPage() {
     setC((x) => ({ ...x, chapters: r.chapters, sections: r.sections, questions: r.questions, past: r.past,
       up: { name: reading.name, files: reading.files, how: r.how, notes: r.notes, size: reading.html.length, html: reading.html, bad: !!x.xgame && bad, badWhy: bad ? [st.ext[1], st.net[1]].filter(Boolean).join(' · ') : '' }, ...keep }));
     setReading(null);
+    // the site's own scenes it names: the file has to be there (a missing one comes back as the site's page, not a script)
+    if (r.scenes && r.scenes.length) {
+      Promise.all(r.scenes.map((n) => fetch(`/challenge/scenes/${n}.js`).then((x) => (x.ok && /javascript/.test(x.headers.get('content-type') || '') ? null : n)).catch(() => n)))
+        .then((miss) => {
+          const gone = new Set(miss.filter(Boolean));
+          if (!gone.size) return;
+          setC((x) => ({ ...x,
+            sections: x.sections.map((s) => (s.scene && !s.tpl && gone.has(s.scene.split(':')[0]) ? (({ scene, ...rest }) => rest)(s) : s)),
+            up: x.up ? { ...x.up, notes: [...(x.up.notes || []), `ما في مشهد بالموقع اسمه: ${[...gone].join('، ')}، فانشال من القسم.`] } : x.up }));
+        });
+    }
   };
   const toggleGame = () => setC((x) => {
     if (x.xgame) { const { xgame, ...rest } = x; return { ...rest, up: x.up ? { ...x.up, bad: false } : x.up }; }
@@ -172,6 +184,7 @@ export default function ChalUploadPage() {
 
   const u = c.up || {};
   const nQ = c.questions.length, nP = c.past.length;
+  const nS = c.sections.filter((s) => s.scene).length, nT = c.sections.filter((s) => s.tpl).length;
   return (
     <div className="pd-bd" dir="rtl">
       <Helmet><title>{`${c.title || 'تحدي جديد'} | ارفع تحدي من برّا الموقع`}</title></Helmet>
@@ -198,6 +211,7 @@ export default function ChalUploadPage() {
               <ul className="pd-ext-checks">
                 <li className="ok"><CircleCheck size={16} className="ok" /><div><span>{c.chapters.length} شابتر، {c.sections.length} قسم شرح</span><small>{named(c).chapters.map((x) => x.t).join(' · ')}</small></div></li>
                 <li className={nQ ? 'ok' : 'warn'}>{nQ ? <CircleCheck size={16} className="ok" /> : <Info size={16} className="warn" />}<div><span>{nQ} سؤال لـ«تحدّى نفسك»{nP ? ` و${nP} من امتحانات سابقة` : ''}</span></div></li>
+                {nS > 0 && <li className="ok"><CircleCheck size={16} className="ok" /><div><span>{nS} مشهد متحرك «شوف كيف بيصير»</span><small>{nT ? `${nT} منهم من قوالب المشاهد` : 'من مشاهد الموقع'}</small></div></li>}
                 {u.how && <li className="ok"><Code2 size={16} className="ok" /><div><span>قريناه {HOW[u.how] || ''}</span>{u.name && <small dir="auto">{u.name}</small>}</div></li>}
                 {(u.notes || []).map((n) => <li key={n} className="warn"><Info size={16} className="warn" /><div><span>{n}</span></div></li>)}
               </ul>
