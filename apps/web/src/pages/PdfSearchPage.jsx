@@ -124,7 +124,7 @@ export default function PdfSearchPage() {
           <p className="pd-bd-dim">{a.need === a.pages
             ? L(`الملف ${pages(a.pages)}، وكلهم بدهم قراءة.`, `The file has ${a.pages} page${a.pages === 1 ? '' : 's'}, all of them need reading.`)
             : L(`الملف ${pages(a.pages)}: ${pages(a.need)} بدها قراءة، والباقي فيه نص من الأول.`, `The file has ${a.pages} pages: ${a.need} need reading, the rest already have text.`)}</p>
-          {a.secs >= 180 && <p className="pd-ps-warn"><CircleAlert size={16} /> {L('وقت طويل: خلّي هاي الصفحة مفتوحة والشاشة شغّالة، والجوال على الشاحن. إذا سكّرتها بيروح الشغل.', 'That’s a long time: keep this page open and the screen on, with your phone charging. Closing it loses the work.')}</p>}
+          {a.secs >= 180 && <p className="pd-ps-warn"><CircleAlert size={16} /> {L('وقت طويل: خلّي هاي الصفحة مفتوحة والشاشة شغّالة. إذا سكّرتها بيروح الشغل.', 'That’s a long time: keep this page open and the screen on. Closing it loses the work.')}</p>}
           {PHONE_NOTE && a.secs >= 60 && <p className="pd-bd-dim">{L('عالكمبيوتر بيخلص أسرع بمرتين تقريباً.', 'On a computer it finishes about twice as fast.')}</p>}
           <div className="pd-ps-row">
             <button type="button" className="pd-bd-go" onClick={go}><Play size={17} /> {L('ابدأ', 'Start')}</button>
