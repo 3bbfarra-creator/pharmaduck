@@ -223,12 +223,12 @@ export const isGame = (m) => !!m && (m.kind === 'game' || /^g-/.test(m.slug || '
 export function problemsOf(g) {
   const e = engineOf(g.engine), out = [];
   if (e.id === 'html') {   // the uploaded game passes EXT_RULES in the maker (ext.checked = the hash of the file it checked)
-    const x = g.ext || {};
-    if (!T(g.title)) out.push('اكتب اسم اللعبة.');
-    if (!x.html) out.push('ارفع ملف اللعبة (HTML أو zip).');
+    const x = g.ext || {}, w = /^pgy/.test(g.grp || '') ? 'التحدي' : 'اللعبة';
+    if (!T(g.title)) out.push(`اكتب اسم ${w}.`);
+    if (!x.html) out.push(`ارفع ملف ${w} (HTML أو zip).`);
     if (g.grp === 'pgx' && !g.for) out.push('اختار التحدي اللي اللعبة بتنحط جوّاه (تبويب «الاسم والشكل»).');
     else if (!x.checked || x.checked !== x.hash) out.push('استنى الفحص يخلص، أو صلّح اللي عليه ✗.');
-    if (sizeOf(g) > GAME_MAX) out.push('اللعبة كبيرة كثير: صغّر الصور والأصوات.');
+    if (sizeOf(g) > GAME_MAX) out.push(`${w === 'التحدي' ? 'التحدي كبير' : 'اللعبة كبيرة'} كثير: صغّر الصور والأصوات.`);
     return out;
   }
   if (!T(g.title)) out.push('اكتب اسم اللعبة.');

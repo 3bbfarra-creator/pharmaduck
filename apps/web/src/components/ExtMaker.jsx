@@ -83,6 +83,7 @@ function ExtCheck({ html, auto, onDone }) {
 
 export function ExtFileTab({ g, setExt, shapeOf }) {
   const x = g.ext || {};
+  const chal = isChal(g);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [res, setRes] = useState(null);      // {static, run}
@@ -120,9 +121,12 @@ export function ExtFileTab({ g, setExt, shapeOf }) {
   const v = all && res.run ? verdict(all) : null;
   return (
     <div className="pd-bd-card">
-      <p className="pd-bd-dim">ارفع لعبة عملتها بـ HTML وJS برّا الموقع: ملف .html واحد، أو .zip فيه index.html وكل ملفاتها. الموقع بيجمّعها بصفحة وحدة، بيفحصها، وبيشغّلها معزولة جوّا إطار الموقع.</p>
+      {/* the words follow the page: a whole challenge (/dev/upload/challenge) or a game (2026-12-14, owner: «ليه لما اضغط ارفع بياخدني ع صفحة ارفع لعبة») */}
+      <p className="pd-bd-dim">{chal
+        ? 'ارفع التحدي اللي عملته بـ HTML وJS برّا الموقع (شرح وأسئلة): ملف .html واحد، أو .zip فيه index.html وكل ملفاته. الموقع بيجمّعه بصفحة وحدة، بيفحصه، وبيشغّله معزول جوّا إطار الموقع، وبيطلع كرت بالسنة اللي بتختارها.'
+        : 'ارفع لعبة عملتها بـ HTML وJS برّا الموقع: ملف .html واحد، أو .zip فيه index.html وكل ملفاتها. الموقع بيجمّعها بصفحة وحدة، بيفحصها، وبيشغّلها معزولة جوّا إطار الموقع.'}</p>
       <div className="pd-bd-row">
-        <label className="pd-bd-go"><Upload size={16} /> {x.html ? 'غيّر الملف' : 'ارفع اللعبة'}<input type="file" accept=".html,.htm,.zip,text/html,application/zip" hidden onChange={(ev) => { const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; if (f) file(f); }} /></label>
+        <label className="pd-bd-go"><Upload size={16} /> {x.html ? 'غيّر الملف' : chal ? 'ارفع التحدي' : 'ارفع اللعبة'}<input type="file" accept=".html,.htm,.zip,text/html,application/zip" hidden onChange={(ev) => { const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; if (f) file(f); }} /></label>
         <button type="button" className="pd-bd-ghost" onClick={() => setRules(!rules)}><BookOpen size={15} /> {rules ? 'سكّر القوانين' : 'القوانين'}</button>
         <button type="button" className="pd-bd-ghost" onClick={() => downloadTemplate(isChal(g))}><Download size={15} /> {isChal(g) ? 'قالب التحدي' : 'القالب'}</button>
       </div>
@@ -132,7 +136,7 @@ export function ExtFileTab({ g, setExt, shapeOf }) {
       {x.html && <>
         <p className="pd-bd-dim">{x.name || 'اللعبة'} · {x.files || 1} ملف · {Math.round(x.html.length / 1000)} KB</p>
         {x.unused && x.unused.length > 0 && <p className="pd-bd-dim"><Info size={13} /> ملفات ما لقينا اللعبة بتستعملها (ما انضافت): {x.unused.slice(0, 5).join('، ')}{x.unused.length > 5 ? '…' : ''}</p>}
-        <div className="pd-bd-f"><span>شكل مساحة اللعبة</span><div className="pd-bd-seg">{SHAPES.map(([k, l]) => <button key={k} type="button" className={(x.shape || 'tall') === k ? 'on' : ''} onClick={() => shapeOf(k)}>{l}</button>)}</div></div>
+        <div className="pd-bd-f"><span>{chal ? 'شكل مساحة التحدي' : 'شكل مساحة اللعبة'}</span><div className="pd-bd-seg">{SHAPES.map(([k, l]) => <button key={k} type="button" className={(x.shape || 'tall') === k ? 'on' : ''} onClick={() => shapeOf(k)}>{l}</button>)}</div></div>
         <h3 className="pd-ge-h"><Link2 size={16} /> ربط النتيجة بالموقع</h3>
         {hooks && hooks.own ? <p className="pd-bd-msg ok">اللعبة بتنادي pd بنفسها، فما في داعي للربط التلقائي.</p> : auto && <>
           <p className="pd-bd-dim">اللعبة ما بتنادي pd، فالموقع بيربط نتيجتها ونهايتها لحاله من الأسماء اللي تحت. هاد اللي لقاه بكودك، غيّره إذا غلط.</p>
