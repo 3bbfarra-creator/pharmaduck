@@ -1167,7 +1167,7 @@ const GamesPage = () => {
             <b id="pd-y5note-t">{en ? 'Heads-up' : 'تنويه'}</b>
             <p>{en ? 'Duck Hospital is for 5th-year students and above: its cases come from the 5th-year courses.' : 'لعبة مستشفى البطة لطلاب السنة الخامسة فما فوق، لأن حالاتها من مواد السنة الخامسة.'}</p>
             <div className="pd-y5note-btns">
-              <button type="button" className="pd-hub-go" style={{ background: HUB_LOOK.btn }} autoFocus onClick={() => { const to = y5Note.to; setY5Note(null); navigate(to); }}>{en ? 'Continue' : 'كمّل للعبة'}</button>
+              <button type="button" className="pd-y5note-go" style={{ background: HUB_LOOK.btn }} autoFocus onClick={() => { const to = y5Note.to; setY5Note(null); navigate(to); }}>{en ? 'Continue' : 'كمّل للعبة'}</button>
               <button type="button" className="pd-y5note-back" onClick={() => setY5Note(null)}>{en ? 'Back' : 'رجوع'}</button>
             </div>
           </div>
