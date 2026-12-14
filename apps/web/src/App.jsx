@@ -28,7 +28,6 @@ import { LanguageProvider, useLanguage } from './hooks/useLanguage.jsx';
 import ChallengeLoading, { afterIntro } from './components/ChallengeLoading.jsx';
 import { useOnline } from './lib/utils';
 import { isFresh } from '@/lib/fresh';
-import StudyTimer from '@/components/StudyTimer';   // «مؤقت الدراسة» on every page (lib/studyTimer.js)
 import { lineIcon } from '@/lib/lineIcons';   // emoji -> thin line icons (2026-12-01)   // «جديد» badges: 2 days after `added`
 // framer-motion's features load after the first paint (LazyMotion in PowerMotion below)
 const loadMotion = () => import('./lib/motionFeatures.js').then((r) => r.default);
@@ -1825,7 +1824,6 @@ function App() {
           <FixesSync />
           <DomPatcher />
           <AttachedGames />
-          <StudyTimer />
           <Toaster 
             position="bottom-center"
             toastOptions={{

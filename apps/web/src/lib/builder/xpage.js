@@ -13,8 +13,8 @@
                                               account in pd_xp_ach; the site shows a card when one is earned
      pd.video(url)                            a YouTube video or playlist, played by the site above the page (youtube-nocookie)
      pd.go(path)                              opens a page of the site («/c/…», «/toxicology»…)
-     pd.timer.start({sub, mins}) / .stop() / .state / .on(fn)  the site's study timer (lib/studyTimer.js): it keeps running on
-                                              every page of the site and on the student's account; a full hour is an achievement
+     pd.timer.start({sub, mins}) / .stop() / .state / .on(fn)  the study timer for Study Tracker pages (lib/studyTimer.js): kept
+                                              on the student's account, so it carries on when they come back; a full hour is an achievement
    «لبّسها شكل الموقع» (ch.skin, on unless switched off): SKIN_CSS and SKIN_JS turn the page's own colours into the site's
    (backgrounds into --pd-bg / --pd-card, coloured ones into --pd-c, green and red into --pd-ok / --pd-bad, text into
    --pd-text / --pd-muted), and its buttons, fields and font into the site's, following the student's theme. */
@@ -180,7 +180,7 @@ export const XP_RULES = [
   ['must', 'ما في fetch ولا أي اتصال بالنت. الصفحة بتشتغل معزولة، وكل إشي بتحتاجه من الموقع بتطلبه عن طريق pd.'],
   ['must', 'إذا فيها إنجازات: بلوك JSON واحد <script type="application/json" id="pd-achievements"> فيه قائمة [{"id","name","d","ic"}].'],
   ['should', 'على الجوال بعرض 390px، والأزرار 44px أو أكثر، وعربي من اليمين لليسار.'],
-  ['should', 'للدراسة استعمل pd.timer مش مؤقت خاص فيك: مؤقت الموقع بيضل شغّال لما الطالب يتنقّل بين الصفحات، وكل ساعة بياخد إنجاز.'],
+  ['should', 'لصفحات الـ Study Tracker استعمل pd.timer مش مؤقت خاص فيك: بينحفظ بحساب الطالب وبيكمّل لما يرجع، وكل ساعة دراسة بياخد إنجاز.'],
   ['info', 'الموقع بيلبّس الصفحة ألوانه وأزراره وخطّه لحاله، وبيتغيّر مع ثيم الطالب. إذا بدك شكلك إنت، اطفي «لبّسها شكل الموقع».'],
   ['info', 'الحفظ (pd.save أو localStorage) بيمشي مع حساب الطالب على كل أجهزته، وبنقل تقدمي.'],
   ['info', 'المطوّر بيحفظ مسودة، وصاحب الموقع بيراجعها وبينشرها.'],
@@ -193,7 +193,7 @@ export const XP_API = [
   ['pd.achievements / pd.earned', 'كل إنجازات الصفحة، واللي أخدهم الطالب {id: وقت}.'],
   ['pd.video(رابط)', 'شغّل فيديو أو قائمة تشغيل يوتيوب. الموقع بيفتح المشغّل فوق الصفحة.'],
   ['pd.go("/toxicology")', 'افتح صفحة من الموقع.'],
-  ['pd.timer.start({sub, mins})', 'شغّل مؤقت الدراسة تبع الموقع (sub من pd.subjects، mins المدة، 0 بدون مدة). بيضل شغّال بكل صفحات الموقع وبينحفظ بحساب الطالب.'],
+  ['pd.timer.start({sub, mins})', 'شغّل مؤقت الدراسة (sub من pd.subjects، mins المدة، 0 بدون مدة). بينحفظ بحساب الطالب، فلما يرجع للصفحة بيلاقيه مكمّل.'],
   ['pd.timer.stop()', 'وقّف المؤقت وانحسب الوقت للطالب.'],
   ['pd.timer.state / pd.timer.on(fn)', 'حالة المؤقت: running، name، mins، start، left، total (دقايق)، by (لكل مادة)، days، hours. on بتنادي fn كل ما تتغيّر.'],
   ['pd.theme', 'ألوان الموقع هلّق: bg، text، c، dark.'],
@@ -206,7 +206,7 @@ export const XP_TEMPLATE = `<!doctype html>
 <meta charset="utf-8">
 <title>جلسة دراسة</title>
 <!-- قالب «صفحة من برّا» تبع PharmaDuck. الموقع بيلبّسها ألوانه وأزراره لحاله.
-     pd.subjects مواد الموقع · pd.timer مؤقت الدراسة (بيضل شغّال بكل الموقع) · pd.save/pd.load بتنحفظ بحساب الطالب
+     pd.subjects مواد الموقع · pd.timer مؤقت الدراسة (محفوظ بحساب الطالب) · pd.save/pd.load بتنحفظ بحساب الطالب
      pd.achieve(id) إنجاز من البلوك تحت · pd.video(رابط) يوتيوب -->
 <script type="application/json" id="pd-achievements">[
   {"id": "h10", "name": "عشر ساعات", "d": "مجموع دراستك وصل 10 ساعات", "ic": "🏆"}
@@ -232,7 +232,7 @@ export const XP_TEMPLATE = `<!doctype html>
     </div>
     <div class="time" id="time">25:00</div>
     <div class="row"><button class="go" id="go">ابدأ</button><button id="stop">إنهاء</button></div>
-    <p class="muted">المؤقت بيضل شغّال لو رحت على صفحة تانية بالموقع.</p>
+    <p class="muted">المؤقت محفوظ بحسابك: لو طلعت ورجعت بتلاقيه مكمّل.</p>
   </div>
   <div class="card"><b>دراستك</b><p class="muted" id="sum"></p></div>
   <button id="vid">فيديو عن طريقة الدراسة</button>

@@ -149,9 +149,9 @@ Games in «المركز» (owner, 2026-12-12): the tab holds seven games — cen
   - pd.subjects gives the subject list;
   - pd.video(url) opens a YouTube player (youtube-nocookie) above the page;
   - pd.go(path) opens a page of the site;
-  - pd.timer is the site's study timer.
+  - pd.timer is the study timer, for Study Tracker pages.
 - «لبّسها شكل الموقع» (ch.skin, on by default) runs SKIN_CSS/SKIN_JS inside the page, mapping its colours, buttons, fields and font to the site's theme.
-- The study timer (lib/studyTimer.js, components/StudyTimer.jsx) is site-wide, as the owner asked («خلي المؤقت يشتغل بكل الصفحات»). It keeps a start time in pd_study, which syncs with the account, so it keeps running on every page, after a reload and on other devices.
-  - A bar at the bottom shows it on every page.
-  - Each full hour of study fires 'pd:study-hour' and shows an achievement card.
-
+- The study timer (lib/studyTimer.js) is only for Study Tracker pages made as «صفحة من برّا» (owner, 2026-12-14: «فكرة المؤقت هو بس لللفكرة اللي حكيتلك عنها study tracker مش لكل شي بالموقع»).
+  - It lives only inside those pages, through pd.timer and components/XPage.jsx. There is no bar or timer elsewhere on the site.
+  - It keeps a start time in pd_study, which syncs with the account, so a session carries on when the student comes back to the tracker.
+  - Each full hour of study fires 'pd:study-hour' and shows an achievement card in the tracker.

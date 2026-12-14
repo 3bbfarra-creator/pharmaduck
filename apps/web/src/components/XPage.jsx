@@ -7,11 +7,11 @@ import { buildDoc, siteTheme, SANDBOX } from '@/lib/builder/extgame';
 import { xpDoc, SUBJECTS, ytOf, ytEmbed } from '@/lib/builder/xpage';
 import { useAccount } from '@/lib/account';
 import { useLiveChallenges } from '@/lib/devchal';
-import { readStudy, startStudy, stopStudy, publicStudy, useStudy } from '@/lib/studyTimer';
+import { readStudy, startStudy, stopStudy, publicStudy, useStudy, tickStudy } from '@/lib/studyTimer';
 
 /* «صفحة من برّا» as a student sees it at /c/<slug> (lib/builder/xpage.js): the page in its sandbox, as tall as it is, with
    the doors the site opens for it. Its saves go in pd_xp_<slug> and its achievements in pd_xp_ach, both with the student's
-   account; videos play above it; the study timer is the site's own (lib/studyTimer.js). Messages are taken only from its
+   account; videos play above it; the study timer (lib/studyTimer.js) runs only here, in Study Tracker pages. Messages are taken only from its
    own frame. preview: the upload page's «جرّب», which keeps nothing (the timer and the video still work, to try them). */
 
 const SAVE = (slug) => `pd_xp_${slug}`;
@@ -45,7 +45,21 @@ export default function XPage({ ch, preview }) {
     theme: siteTheme(), save: preview ? {} : readJ(SAVE(slug), {}), user: me ? { name: me.name } : null, subjects,
     ach, earned, timer: publicStudy(readStudy()), skin: ch.skin !== false, test: !!preview,
   }), [ch.html, ch.skin, slug, preview, me && me.name, subjects.length]); // eslint-disable-line react-hooks/exhaustive-deps
-  // the timer as it changes (started here, stopped from the bar at the bottom, or on another device)
+  // the study timer runs only while a tracker page is open: it ends a session that reached its length and gives the hour
+  // achievements (also for the time since the student left, since the start time is kept)
+  useEffect(() => {
+    const hour = (e) => toast(`إنجاز جديد: ${e.detail.hours} ${e.detail.hours === 1 ? 'ساعة' : e.detail.hours === 2 ? 'ساعتين' : 'ساعات'} دراسة`, { duration: 5000 });
+    window.addEventListener('pd:study-hour', hour);
+    return () => window.removeEventListener('pd:study-hour', hour);
+  }, []);
+  useEffect(() => {
+    if (!study.run) return undefined;
+    const t = () => { const r = tickStudy(); if (r.done) toast(`خلصت جلسة ${r.done.name}: ${r.done.mins} دقيقة`, { duration: 6000 }); };
+    t();
+    const id = setInterval(t, 1000);
+    return () => clearInterval(id);
+  }, [study.run]);
+  // the timer as it changes (started or stopped here, or on another device)
   useEffect(() => {
     const w = frame.current && frame.current.contentWindow;
     if (w) { try { w.postMessage({ pdT: 1, s: publicStudy(study) }, '*'); } catch { /* gone */ } }

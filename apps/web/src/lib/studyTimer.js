@@ -1,11 +1,11 @@
-/* «مؤقت الدراسة» (owner, 2026-12-14: «خلي المؤقت يشتغل بكل الصفحات، لان هاي هي الفكرة من اني قلتلك اربطها بالحسابات»):
-   one study timer for the whole site. A page from outside («صفحة من برّا», lib/builder/xpage.js) starts it with
-   pd.timer.start(…); it keeps running on every page of the site (components/StudyTimer.jsx shows it at the bottom), after a
-   reload and on the student's other devices, because it is a start time kept in pd_study, which goes with the account
-   (lib/account.js syncs every saved item) and «نقل تقدمي».
+/* «مؤقت الدراسة» for the Study Tracker pages that developers make as «صفحة من برّا» (owner, 2026-12-14: «فكرة المؤقت هو بس
+   لللفكرة اللي حكيتلك عنها study tracker مش لكل شي بالموقع»). It lives only inside those pages (pd.timer, components/XPage.jsx):
+   no bar or timer anywhere else on the site. It is a start time kept in pd_study, which goes with the student's account
+   (lib/account.js syncs every saved item) and «نقل تقدمي», so the session carries on when the student comes back to the
+   tracker, on any device; a session with a length is counted up to its length.
    pd_study = { run: {sub, name, start, mins, from} | null, total: minutes studied, by: {sub: minutes}, days: {YYYY-MM-DD: minutes},
                 hours: whole hours already given as an achievement }
-   Every full hour of study (finished sessions and the running one) is an achievement: a card and pd_study.hours. */
+   Every full hour of study (finished sessions and the running one) is an achievement: 'pd:study-hour', a card in the tracker. */
 import { useSyncExternalStore } from 'react';
 
 export const STUDY_KEY = 'pd_study';
@@ -68,7 +68,7 @@ export function stopStudy() {
   write(n);
   return n;
 }
-// once a second from components/StudyTimer.jsx: ends a session that reached its length, gives the hour achievements
+// once a second while a tracker page is open (components/XPage.jsx), and when it opens: ends a session that reached its length, gives the hour achievements
 export function tickStudy() {
   const s = readStudy(), now = Date.now();
   if (!s.run) return { s, done: false };
