@@ -8,7 +8,7 @@
   D.wards.push({ id: 'cs1', ar: 'المداواة 1', full: 'قسم حالات المداواة 1', ic: '📒', c: '#38bdf8', stars: 8, sub: 'حالات المداواة 1' });
   D.cases.push(
     { id: 'cs1a', w: 'cs1', av: '👦', who: 'كرم، 8 سنين، تشنج بالبيت', story: 'وقع وصار يرجف بإيديه ورجليه 2–3 دقايق، صحي بدون ما يتذكر، ورجع تشنج. الإسعاف وصلت وهو لسا بيتشنج.',
-      age: 'kid', vit: { hr: 132, spo2: 92, rr: 26 },
+      age: 'kid', vit: {},
       chart: [['الحالة', 'تشنجات متكررة بدون ما يصحى بينها'], ['المكان', 'البيت، الإسعاف عنده']],
       steps: [
         { k: 1, q: 'شو بتوصي الإسعاف يعطوه؟', o: [
@@ -22,7 +22,7 @@
       win: 'وقف التشنج بالطريق.', miss: 'تأخر العلاج وطوّل التشنج.', src: F + '51–52' },
 
     { id: 'cs1b', w: 'cs1', av: '👨', who: 'أبو مالك، 32 سنة، status epilepticus', story: 'أخد lorazepam 0.1 mg/kg بالطوارئ ولسا بيتشنج. صارلها 15 دقيقة.',
-      vit: { hr: 128, spo2: 90, rr: 24 },
+      vit: {},
       chart: [['المدة', '15 دقيقة'], ['أخد', 'Lorazepam 0.1 mg/kg × 1']],
       steps: [
         { k: 1, q: 'شو بتوصي هلأ؟', o: [
@@ -40,7 +40,7 @@
       win: 'وقف التشنج بالـ ICU.', miss: 'طوّل التشنج وزاد الخطر.', src: F + '53–56، 61–62' },
 
     { id: 'cs1c', w: 'cs1', av: '👨', who: 'أبو حسن، 57 سنة، صرع', story: 'جاب نوبة طويلة بالبيت، وأخد lorazepam ووقفت. هو على Carbatrol 600 mg مرتين باليوم، وكل فحوصاته طبيعية.',
-      vit: { hr: 90, bp: [134, 82] },
+      vit: {},
       chart: [['الدوا', 'Carbamazepine (Carbatrol) 600 mg BID'], ['النوبات', '2 بالشهر عادةً'], ['الفحوصات', 'LFT وCBC طبيعية']],
       steps: [
         { k: 1, q: 'شو أهم فحص بتقترحه؟', o: [
@@ -54,7 +54,7 @@
       win: 'طلع المستوى قليل لأنه بينسى، وانحلّت.', miss: 'انعمله صور كتير ورجعت النوبة.', src: F + '57–58' },
 
     { id: 'cs1d', w: 'cs1', av: '👶', who: 'تيم، سنتين، أول تشنج', story: 'تشنج tonic-clonic. أهله بيقولوا ما عنده صرع، بس بياخد fluticasone spray وmontelukast وtheophylline وalbuterol وقت اللزوم. ما عنده حرارة.',
-      age: 'baby', vit: { hr: 140, t: 37 },
+      age: 'baby', vit: { t: 37 },
       chart: [['الأدوية', 'Fluticasone · Montelukast · Theophylline · Albuterol PRN'], ['حرارة', 'لا']],
       steps: [
         { k: 1, q: 'شو أفيد فحص؟', o: [
@@ -65,7 +65,7 @@
       win: 'طلع المستوى عالي وانعدلت الجرعة.', miss: 'ما انفحص المستوى ورجع التشنج.', src: F + '59–60' },
 
     { id: 'cs1e', w: 'cs1', av: '👨', who: 'هاني، partial seizures', story: 'عنده تاريخ حصى كلى calcium phosphate، وعنده حساسية sulfa. الطبيب بيختار دوا صرع.',
-      vit: { hr: 80, bp: [124, 78] },
+      vit: {},
       chart: [['حساسية', 'Sulfa'], ['تاريخ', 'حصى كلى calcium phosphate']],
       steps: [
         { k: 1, q: 'أي دوا أسوأ خيار إله؟', o: [
@@ -77,7 +77,7 @@
       win: 'اختاروا دوا تاني بأمان.', miss: 'أخد zonisamide.', src: F + '63–64' },
 
     { id: 'cs1f', w: 'cs1', av: '👩', who: 'ريم، 35 سنة، schizophrenia', story: 'على olanzapine 15 mg من 6 شهور. تعبانة وعطشانة وبتبول كتير، والسكر الصايم 180. وكمان زاد وزنها.',
-      vit: { hr: 88, bp: [130, 84] },
+      vit: {},
       chart: [['الدوا', 'Olanzapine 15 mg'], ['FBG', '180 mg/dL'], ['الوزن', 'زاد']],
       steps: [
         { k: 1, q: 'لو بدنا نبعد عن رفع السكر، شو أحسن بديل؟', o: [
@@ -92,7 +92,7 @@
       win: 'تحوّلت ونزل السكر.', miss: 'ضلت على olanzapine والسكر طلع.', src: F + '75–78' },
 
     { id: 'cs1g', w: 'cs1', av: '👨', who: 'أبو زياد، 51 سنة، schizophrenia', story: 'نوبة حادة. جرّب risperidone 6 mg/day لـ 6 شهور وolanzapine 20 mg لـ 9 شهور وما نفعوا، والتزامه كان ممتاز.',
-      vit: { hr: 92, bp: [128, 80] },
+      vit: {},
       chart: [['جرّب', 'Risperidone 6 mg × 6 شهور · Olanzapine 20 mg × 9 شهور'], ['الالتزام', 'ممتاز']],
       steps: [
         { k: 1, q: 'شو بتوصي؟', o: [
@@ -103,7 +103,7 @@
       win: 'تحسّن على clozapine.', miss: 'جرّب تالت عادي وما نفع.', src: F + '73–74' },
 
     { id: 'cs1h', w: 'cs1', av: '👩', who: 'سهى، bipolar', story: 'الطبيب بيسأل: إيمتى بنفكّر بـ antidepressant لمريضة bipolar؟',
-      vit: { hr: 78 },
+      vit: {},
       chart: [['التشخيص', 'Bipolar disorder']],
       steps: [
         { k: 1, q: 'إيمتى؟', o: [
@@ -114,7 +114,7 @@
       win: 'انعطى بس بفترة الاكتئاب.', miss: 'انقلبت mania.', src: F + '79–80' },
 
     { id: 'cs1i', w: 'cs1', av: '👴', who: 'أبو فريد، 70 سنة، Parkinson\'s', story: 'على carbidopa/levodopa 25/100 تلات مرات باليوم بس، والتزامه ممتاز. قبل الجرعة الجاية بساعتين بيصير بطيء.',
-      vit: { hr: 74, bp: [130, 80] },
+      vit: {},
       chart: [['الدوا', 'Carbidopa/levodopa 25/100 TID'], ['الشكوى', 'بطء قبل الجرعة الجاية']],
       steps: [
         { q: 'شو هاد؟', o: [
@@ -129,7 +129,7 @@
       win: 'صار يتحرك أحسن طول اليوم.', miss: 'انزاد دوا تاني بدون داعي.', src: F + '114–117' },
 
     { id: 'cs1j', w: 'cs1', av: '👴', who: 'أبو نبيل، 71 سنة، Parkinson\'s من 8 سنين', story: 'على pramipexole 1.5 mg تلات مرات وcarbidopa/levodopa 4 مرات. مرته بتقول صار يشوف عناكب وولاد بالبيت مش موجودين.',
-      vit: { hr: 76, bp: [128, 78] },
+      vit: {},
       chart: [['الأدوية', 'Pramipexole 1.5 mg TID · Carbidopa/levodopa QID'], ['التشخيص', 'PD psychosis']],
       steps: [
         { k: 1, q: 'شو أول خطوة؟', o: [
@@ -144,7 +144,7 @@
       win: 'خفّت الهلاوس والحركة ضلت منيحة.', miss: 'انعطى haloperidol وتيبّس.', src: F + '118–119، 122–123' },
 
     { id: 'cs1k', w: 'cs1', av: '👨', who: 'أبو صالح، 63 سنة، Parkinson\'s', story: 'على rasagiline 1 mg وropinirole 4 mg تلات مرات. الجرعات الأعلى من ropinirole نيّمته. ما عنده wearing off ولا dyskinesia، بس بطيء ومتيبّس وبدّه تحسين.',
-      vit: { hr: 72, bp: [126, 78] },
+      vit: {},
       chart: [['الأدوية', 'Rasagiline 1 mg · Ropinirole 4 mg TID'], ['الشكوى', 'بطء وتيبّس']],
       steps: [
         { k: 1, q: 'شو بتوصي؟', o: [
@@ -156,7 +156,7 @@
       win: 'تحسّنت حركته.', miss: 'ضل بطيء.', src: F + '120–121' },
 
     { id: 'cs1l', w: 'cs1', av: '👵', who: 'الحاجة أم يوسف، 87 سنة، Alzheimer\'s', story: 'على donepezil 5 mg من سنتين بدون أعراض جانبية، بس ذاكرتها نزلت كتير آخر شهور. كمان على warfarin وmetoprolol (AF) وlisinopril. بنتها بدها تعطيها ginkgo biloba.',
-      vit: { hr: 64, bp: [138, 80] },
+      vit: {},
       chart: [['الأدوية', 'Donepezil 5 mg · Warfarin · Metoprolol · Lisinopril'], ['المقترح', 'Ginkgo biloba']],
       steps: [
         { k: 1, q: 'شو بتقول عن الـ donepezil؟', o: [
@@ -173,7 +173,7 @@
       win: 'رفعوا الـ donepezil، وما أخدت ginkgo.', miss: 'نزفت من ginkgo مع warfarin.', src: F + '125–131' },
 
     { id: 'cs1m', w: 'cs1', av: '👴', who: 'أبو منير، 84 سنة، Alzheimer\'s شديد', story: 'الـ MMSE صار 8، ما بيقدر يعمل أغلب شغلاته، وأحياناً ما بيعرف أهله.',
-      vit: { hr: 70, bp: [130, 76] },
+      vit: {},
       chart: [['MMSE', '8'], ['المرحلة', 'شديد']],
       steps: [
         { k: 1, q: 'أحسن علاج؟', o: [
@@ -187,7 +187,7 @@
       win: 'العيلة فاهمة الخطة.', miss: 'توقّعوا شفاء.', src: F + '132–134، 137–138' },
 
     { id: 'cs1n', w: 'cs1', av: '👵', who: 'أم عماد، 77 سنة، Alzheimer\'s جديد', story: 'تشخّصت من شهرين بـ MMSE 22، وبلّشت donepezil 5 mg. ابنها بيسأل: نضيف memantine؟',
-      vit: { hr: 72, bp: [132, 80] },
+      vit: {},
       chart: [['MMSE', '22 (خفيف)'], ['الدوا', 'Donepezil 5 mg من شهرين']],
       steps: [
         { k: 1, q: 'شو جوابك؟', o: [
@@ -198,7 +198,7 @@
       win: 'رفعوا الـ donepezil بس.', miss: 'انضاف دوا بدون داعي.', src: F + '135–136' },
 
     { id: 'cs1o', w: 'cs1', av: '👨', who: 'شادي، 31 سنة، سكري نوع 1', story: 'من يوم ما بياكل عشان الاستفراغ، فوقّف الـ insulin. خمول وتلبّك ونفس سريع وريحة نفسه فواكه. البول فيه glucose وketones.',
-      vit: { hr: 120, rr: 30, bp: [104, 66] },
+      vit: {},
       chart: [['ABG', 'pH 7.26 · PCO2 23 · HCO3 10'], ['Na / Cl', '140 / 100'], ['Glucose', '793 mg/dL']],
       steps: [
         { k: 1, q: 'شو اضطراب الـ acid-base؟', o: [
@@ -212,7 +212,7 @@
       win: 'انعالج من الـ DKA، وفهم ما يوقف الـ insulin.', miss: 'رجع وقّف الـ insulin.', src: F + '36–37' },
 
     { id: 'cs1p', w: 'cs1', av: '👩', who: 'أم رائد، 44 سنة، إسهال شديد', story: 'جفاف متوسط وإسهال شديد من يومين. الكرياتينين صار 1.5 (كان 0.7).',
-      vit: { hr: 112, bp: [98, 60] },
+      vit: {},
       chart: [['ABG', 'pH 7.31 · PCO2 28 · HCO3 16'], ['K', '3.1'], ['Na / Cl', '134 / 108']],
       steps: [
         { k: 1, q: 'عندها normal anion gap metabolic acidosis. شو العلاج؟', o: [
@@ -223,7 +223,7 @@
       win: 'رجعت الأرقام بالسوائل.', miss: 'أخدت bicarbonate بدون داعي.', src: F + '34–35' },
 
     { id: 'cs1q', w: 'cs1', av: '👵', who: 'أم شريف، 77 سنة، heart failure', story: 'وقت كورونا صارت تاكل معلبات وأكل جاهز. رجليها منفخة وتعبانة. من 5 أيام ضاعفت الـ furosemide لمرتين باليوم. وكمان على metoprolol وlisinopril.',
-      vit: { hr: 88, bp: [142, 84], k: 3 },
+      vit: { k: 3 },
       chart: [['ABG', 'pH 7.51 · PCO2 48 · HCO3 40'], ['K / Cl', '3 / 91'], ['Urine Cl', '<10']],
       steps: [
         { k: 1, q: 'شو الاضطراب؟', o: [
@@ -237,7 +237,7 @@
       win: 'انعدّل الـ furosemide.', miss: 'ضلت تاخد الجرعة المضاعفة.', src: F + '38–41' },
 
     { id: 'cs1r', w: 'cs1', av: '👨', who: 'أبو كمال (KL)، 68 سنة، سكري', story: 'سكري غير مضبوط من زمان، ودخل بـ pneumonia. ضغطه 170/92، والمقيم بيسأل عن دوا ضغط لازم نتجنبه.',
-      vit: { hr: 94, bp: [170, 92], k: 5.4 },
+      vit: { bp: [170, 92], k: 5.4 },
       chart: [['ABG', 'pH 7.30 · PCO2 34 · HCO3 15'], ['Na / Cl', '135 / 116'], ['K', '5.4']],
       steps: [
         { q: 'شو الاضطراب؟', o: [
@@ -251,7 +251,7 @@
       win: 'اختاروا دوا ضغط ما بيرفع البوتاسيوم.', miss: 'أخد enalapril وطلع البوتاسيوم.', src: F + '30–33' },
 
     { id: 'cs1s', w: 'cs1', av: '👩', who: 'أم باسل، سرطان رئة', story: 'كالسيوم 12.2 بدون أعراض، والكلية سليمة (GFR >60). الطبيب بدّه دوا بيمنع ارتشاف العظم.',
-      vit: { hr: 84, bp: [124, 76] },
+      vit: {},
       chart: [['Ca', '12.2 mg/dL'], ['SCr', '0.9'], ['eGFR', '>60']],
       steps: [
         { k: 1, q: 'شو بتوصي؟', o: [
@@ -263,7 +263,7 @@
       win: 'نزل الكالسيوم.', miss: 'أخدت calcitonin وما ضل مفعوله.', src: F + '18–19' },
 
     { id: 'cs1t', w: 'cs1', av: '👨', who: 'أبو وائل، 52 سنة، sepsis بالـ ICU', story: 'الكرياتينين طلع من 0.9 لـ 1.9 بـ 24 ساعة، والبول 100 mL/hr آخر 6 ساعات (80 kg). الصيدلي بيسأل كمان عن السوائل لمنع AKI عند مريض تاني.',
-      vit: { hr: 110, bp: [96, 58], cr: 1.9 },
+      vit: { cr: 1.9 },
       chart: [['SCr', '0.9 → 1.9'], ['UOP', '100 mL/hr (1.25 mL/kg/hr)'], ['Urinalysis', 'Epithelial cells · granular casts · WBC']],
       steps: [
         { k: 1, q: 'أي KDIGO stage؟', o: [
