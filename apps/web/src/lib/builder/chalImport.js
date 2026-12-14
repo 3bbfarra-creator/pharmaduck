@@ -9,7 +9,13 @@
      3. the page itself, after its code ran (and then as uploaded): each .pd-sec / <section> / h2–h3 heading is a section
         (.pd-en English, .pd-idea «الفكرة», lists → نقاط, «English: عربي» lines → مصطلحات, tables → مقارنة, .pd-key → 🔑);
         each .pd-q / [data-q] is a question (options .pd-opt or li, the right one data-a or .ok/.right/[data-right], .pd-why)
-   The result: { chapters, sections, questions, past, how, notes: [what to look at] }. */
+   The result: { chapters, sections, questions, past, how, notes: [what to look at], scenes: [site scenes to check] }.
+   Moving scenes (owner, 2026-12-14: «بدي الأول»): a section may say `scene` — either a scene of the site by its name
+   (public/challenge/scenes/<name>.js, with its tab after «:», e.g. 'pk:oral'; the upload page checks the file is there) or
+   one of the four templates of scenes/steps.js ('steps' | 'cycle' | 'compare' | 'organ', with `organ` from TPL_ORGANS),
+   whose data comes from the section's own blocks here (tplOf), stored in the section as `tpl` like pages.js sceneOf. */
+
+import { hash } from './rules';
 
 const T = (s) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
 const LATIN = /^[\x20-\x7EÀ-ɏͰ-Ͽ‐-‧⁰-₟±×→←↑↓≥≤°µ]+$/;
@@ -17,6 +23,27 @@ const isLatin = (s) => !!T(s) && LATIN.test(T(s));
 const hasAr = (s) => /[؀-ۿ]/.test(String(s || ''));
 const arr = (v) => (Array.isArray(v) ? v : []);
 const BLOCK_KINDS = ['steps', 'terms', 'vs', 'key', 'chips', 'flow', 'pts'];
+export const SCENE_TPL = ['steps', 'cycle', 'compare', 'organ'];
+export const TPL_ORGANS = ['brain', 'heart', 'lung', 'liver', 'kidney', 'gut', 'stomach', 'nerve', 'bone', 'gall'];
+const SCENE_RE = /^[a-z][a-z0-9]*(?::[a-z0-9-]+)?$/;
+const TPL_NAME = { steps: ['الخطوات', 'The steps'], cycle: ['الدورة', 'The cycle'], compare: ['المقارنة', 'Side by side'], organ: ['العضو المتأثر', 'The organ'] };
+const biPair = (x) => (Array.isArray(x) ? [T(x[0]), T(x[1])] : (() => { const v = T(x), k = v.indexOf('|'); return k < 0 ? [v, ''] : [T(v.slice(0, k)), T(v.slice(k + 1))]; })());
+/* a template scene's data from the section's own blocks (the same shapes scenes/steps.js reads); null when there is not enough */
+function tplOf(s, salt) {
+  const kind = s.scene, base = { kind, title: s.h || s.en, titleEn: s.en, organ: TPL_ORGANS.includes(s.organ) ? s.organ : 'liver', tab: TPL_NAME[kind] };
+  let tpl = null;
+  if (kind === 'steps' || kind === 'cycle') {
+    const b = s.blocks.find((x) => (x.k === 'steps' || x.k === 'flow') && x.i.length >= 3);
+    if (b) tpl = { ...base, steps: b.i.slice(0, 6).map(biPair).map(([a, e]) => [a || e, a ? e : '']) };
+  }
+  if (kind === 'compare') {
+    const b = s.blocks.find((x) => x.k === 'vs' && x.th.length >= 3 && x.rows.length >= 2);
+    if (b) tpl = { ...base, cols: [biPair(b.th[1]), biPair(b.th[2])], rows: b.rows.slice(0, 4).map((r) => [biPair(r[0])[0], biPair(r[1] || '—')[0], biPair(r[2] || '—')[0]]) };
+  }
+  if (kind === 'organ') { const b = s.blocks.find((x) => x.k === 'pts' && x.i.length >= 3); if (b) tpl = { ...base, fx: b.i.slice(0, 5).map(biPair) }; }
+  return tpl ? { scene: `tpl-${hash(`up|${salt}`)}`, tpl } : null;
+}
+const TPL_NEED = { steps: 'خطوات أو تسلسل (3 على الأقل)', cycle: 'خطوات أو تسلسل (3 على الأقل)', compare: 'جدول مقارنة بثلاث أعمدة وصفّين على الأقل', organ: 'نقاط (3 على الأقل)' };
 
 export const PROBE_NAMES = ['PD_CHALLENGE', 'pdChallenge', 'CHALLENGE', 'challenge', 'DATA', 'data',
   'SECS', 'SECTIONS', 'sections', 'secs', 'NOTES', 'notes', 'LESSONS', 'lessons', 'CHAPTERS', 'chapters',
@@ -66,7 +93,7 @@ export function readSection(o) {
   if (!h && !en) return null;
   if (!blocks.length && !idea) return null;
   const chap = pickStr(o, ['ch', 'chapter', 'part', 'unit']) || (typeof o.ch === 'number' ? String(o.ch) : '');
-  return { h, en, idea, blocks, chap, sl: pickStr(o, ['sl', 'slides']) };
+  return { h, en, idea, blocks, chap, sl: pickStr(o, ['sl', 'slides']), scene: pickStr(o, ['scene']).toLowerCase(), organ: pickStr(o, ['organ']).toLowerCase() };
 }
 export function readQuestion(o) {
   if (!o || typeof o !== 'object') return null;
@@ -182,7 +209,13 @@ export function toChallenge(raw, title) {
     if (named) { const key = s.chap || (chapters[chapters.length - 1] || {}).key || '1'; let c = chapters.find((x) => x.key === key); if (!c) { c = { id: `c${chapters.length + 1}`, key, t: /^\d+$/.test(key) ? '' : key }; chapters.push(c); } cid = c.id; }
     else if (secs.length <= 8) { if (!chapters.length) chapters.push({ id: 'c1', t: '', one: true }); cid = 'c1'; }   // named after the challenge when it is saved
     else { const n = Math.floor(i / 6); if (!chapters[n]) chapters.push({ id: `c${n + 1}`, t: '' }); cid = chapters[n].id; }
-    sections.push({ id: `s${i + 1}`, ch: cid, h: s.h, en: s.en, sl: s.sl, idea: s.idea || (s.blocks[0] && s.blocks[0].k === 'pts' ? s.blocks[0].i[0] : ''), blocks: s.blocks });
+    let sc = {};
+    if (s.scene) {
+      if (SCENE_TPL.includes(s.scene)) { sc = tplOf(s, `${title || ''}|${i}|${s.h}|${s.en}`) || {}; if (!sc.scene) notes.push(`مشهد «${s.h || s.en}» ما انعمل: قالب «${TPL_NAME[s.scene][0]}» بدو ${TPL_NEED[s.scene]} بنفس القسم.`); }
+      else if (SCENE_RE.test(s.scene) && !/^tpl-/.test(s.scene)) sc = { scene: s.scene };
+      else notes.push(`مشهد «${s.scene}» مش اسم مشهد صحيح، فانشال.`);
+    }
+    sections.push({ id: `s${i + 1}`, ch: cid, h: s.h, en: s.en, sl: s.sl, idea: s.idea || (s.blocks[0] && s.blocks[0].k === 'pts' ? s.blocks[0].i[0] : ''), blocks: s.blocks, ...sc });
   });
   chapters.forEach((c, n) => { if (!c.t && !c.one) { const first = sections.find((s) => s.ch === c.id); c.t = (first && (first.h || first.en)) || `الجزء ${n + 1}`; } delete c.key; });
   const secOf = (q) => (sections.length ? sections[q.sec != null && q.sec >= 0 && q.sec < sections.length ? q.sec : q.sec != null && q.sec >= 1 && q.sec <= sections.length ? q.sec - 1 : bestSection(q, sections)].id : '');
@@ -199,7 +232,8 @@ export function toChallenge(raw, title) {
   if (sections.length && !questions.length && !pastQs.length) notes.push('ما لقينا أسئلة: التحدي بيطلع بالشرح وألعابه بس.');
   const thin = sections.filter((s) => !s.idea).length;
   if (thin) notes.push(`${thin} قسم بدون سطر «الفكرة».`);
-  return { chapters, sections, questions, past: pastQs, notes };
+  const scenes = [...new Set(sections.filter((s) => s.scene && !s.tpl).map((s) => s.scene.split(':')[0]))];
+  return { chapters, sections, questions, past: pastQs, notes, scenes };
 }
 
 /* the whole import: the JSON block, else what the probe found in the code, else the page as it ran, else as uploaded */

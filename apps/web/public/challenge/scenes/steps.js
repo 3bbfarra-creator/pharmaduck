@@ -22,6 +22,7 @@
   const NAME = { steps: ['الخطوات', 'The steps'], cycle: ['الدورة', 'The cycle'], compare: ['المقارنة', 'Side by side'], organ: ['العضو المتأثر', 'The organ'] };
   const cut = (t, n) => { t = String(t || '').trim(); return t.length > n ? `${t.slice(0, n - 1)}…` : t; };
   const arOf = (x) => (x ? x[0] || x[1] || '' : '');
+  const AR = /[\u0600-\u06ff]/;
 
   function look(d) { const organ = LOOK[d.organ] ? d.organ : 'nerve'; return [organ, ...LOOK[organ]]; }
   function backdrop(g, s, ba, bb) { P.stripes(g, 0, H, ba, bb, 6); P.specks(g, s.t * 4, 24, 0, H, 'rgba(255,255,255,.12)'); }
@@ -109,15 +110,15 @@
   function compare(d) {
     const cols = (d.cols || []).slice(0, 2), rows = (d.rows || []).slice(0, 4).filter((r) => r && r[0]);
     const N = rows.length, [organ, ba, bb, fill, edge] = look(d);
-    const CW = 62, CX = [W - 14 - CW, 14], Y0 = 34, RH = 20, MIDX = W / 2;   // column A on the right (read first in Arabic)
+    const CW = 62, CX = [W - 14 - CW, 14], HY = 20, Y0 = 42, RH = 20, MIDX = W / 2;   // the header row sits low enough for its two-line labels   // column A on the right (read first in Arabic)
     const T0 = 2.4, DT = 3.4, END = T0 + N * DT + 2.6;
     const fresh = (key) => P.base({ key, lit: -1 });
     const step = (s) => { s.lit = Math.min(N - 1, Math.floor((s.t - T0) / DT)); };
     function paint(g, s) {
       backdrop(g, s, ba, bb);
       [0, 1].forEach((c) => {
-        P.cell(g, CX[c], 12, CW, 14, c ? 'rgba(255,255,255,.16)' : fill, c ? 'rgba(255,255,255,.5)' : edge);
-        P.rect(g, CX[c] + CW / 2 - 1, 26, 2, 4, 'rgba(255,255,255,.35)');
+        P.cell(g, CX[c], HY, CW, 14, c ? 'rgba(255,255,255,.16)' : fill, c ? 'rgba(255,255,255,.5)' : edge);
+        P.rect(g, CX[c] + CW / 2 - 1, HY + 14, 2, 4, 'rgba(255,255,255,.35)');
       });
       rows.forEach((r, i) => {
         const y = Y0 + i * RH, on = i <= s.lit, now = i === s.lit;
@@ -130,16 +131,17 @@
       });
     }
     const tags = {
-      c0: { ar: cut(arOf(cols[0]), 18), en: cut(cols[0] && cols[0][1], 20), x: () => CX[0] + CW / 2, y: () => 19, lx: CX[0] + CW / 2, ly: 8 },
-      c1: { ar: cut(arOf(cols[1]), 18), en: cut(cols[1] && cols[1][1], 20), x: () => CX[1] + CW / 2, y: () => 19, lx: CX[1] + CW / 2, ly: 8 },
+      c0: { ar: cut(arOf(cols[0]), 18), en: cut(cols[0] && cols[0][1], 20), x: () => CX[0] + CW / 2, y: () => HY + 7, lx: CX[0] + CW / 2, ly: HY - 4 },
+      c1: { ar: cut(arOf(cols[1]), 18), en: cut(cols[1] && cols[1][1], 20), x: () => CX[1] + CW / 2, y: () => HY + 7, lx: CX[1] + CW / 2, ly: HY - 4 },
     };
-    rows.forEach((r, i) => { const y = Y0 + i * RH + RH / 2 - 2; tags[`r${i}`] = { ar: cut(r[0], 11), en: cut(r[0], 11), x: () => MIDX, y: () => y, lx: MIDX, ly: y - 6 }; });
+    rows.forEach((r, i) => { const y = Y0 + i * RH + RH / 2 - 2; tags[`r${i}`] = { ar: cut(r[0], 11), en: AR.test(r[0]) ? '' : cut(r[0], 11), x: () => MIDX, y: () => y, lx: MIDX, ly: y - 6 }; });
     const A = arOf(cols[0]) || 'الأول', B = arOf(cols[1]) || 'التاني';
     const ev = [[0, 'cap', cut(d.title, 70), cut(d.titleEn || '', 70)], [1.2, 'tag', 'c0'], [1.6, 'tag', 'c1']];
     rows.forEach((r, i) => {
       const t = T0 + i * DT;
-      ev.push([t, 'tag', `r${i}`], [t + 0.1, 'cap', `${cut(r[0], 30)}: ${cut(A, 20)}: ${cut(r[1], 40)} · ${cut(B, 20)}: ${cut(r[2], 40)}`,
-        `${cut(r[0], 30)}: ${cut(cols[0] && cols[0][1], 20)}: ${cut(r[1], 40)} · ${cut(cols[1] && cols[1][1], 20)}: ${cut(r[2], 40)}`]);
+      // the English line only when the row itself is English; an Arabic row gets the two columns' English names
+      const en = AR.test(`${r[0]}${r[1]}${r[2]}`) ? `${cut(cols[0] && cols[0][1], 24)} vs ${cut(cols[1] && cols[1][1], 24)}` : `${cut(r[0], 30)}: ${cut(cols[0] && cols[0][1], 20)}: ${cut(r[1], 40)} · ${cut(cols[1] && cols[1][1], 20)}: ${cut(r[2], 40)}`;
+      ev.push([t, 'tag', `r${i}`], [t + 0.1, 'cap', `${cut(r[0], 30)}: ${cut(A, 20)}: ${cut(r[1], 40)} · ${cut(B, 20)}: ${cut(r[2], 40)}`, en]);
     });
     ev.push([T0 + N * DT, 'cap', 'هيك بيفرقوا عن بعض.', 'That is how they differ.']);
     return wrap(d, 'compare', ev, END, { organ, tags, fresh, step, paint });
