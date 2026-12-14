@@ -1,26 +1,53 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { Link, Navigate } from 'react-router-dom';
-import { Save, Send, Eye, Pencil, SlidersHorizontal, Palette, Gamepad2, CircleAlert, ExternalLink, Store, Timer, Search, FlaskConical, Route, Swords, RotateCcw } from 'lucide-react';
+import { Save, Send, Eye, Pencil, SlidersHorizontal, Palette, Gamepad2, CircleAlert, ExternalLink, Store, Timer, Search, FlaskConical, Route, Swords, RotateCcw, Sparkles, ImagePlus, Trash2, Type } from 'lucide-react';
 import { useTw, TwIcon } from '@/lib/tweaks';
 import { ICON_CHOICES, iconName } from '@/lib/lineIcons.js';
 import { listChallenges, getChallenge, saveChallenge, publishChallenge } from '@/lib/devchal';
 import { slugOf, hash } from '@/lib/builder/rules';
-import { ENGINES, engineOf, newGame, problemsOf, roundsOf, badLines, isGame, COLORS, LEVELS } from '@/lib/builder/engines';
+import { ENGINES, engineOf, newGame, problemsOf, roundsOf, badLines, isGame, COLORS, LEVELS, THEMES, BTNS, FONTS, WORDS, ADDONS, addFits, addOf, lookOf, picKeys, picFile, picOk, sizeOf, GAME_MAX, HEX_RE } from '@/lib/builder/engines';
 import GameEngine from '@/components/GameEngine';
 
 /* «صانع الألعاب» (owner, 2026-12-13): /dev/games. A developer picks one of the six engines (lib/builder/engines.js),
    writes its content, sets time, level, points and look, tries it, and saves a draft; the owner publishes it as a card
    on /games (grp 'pgg', played at /c/<slug> by components/GameEngine.jsx). No code is uploaded. While it is still being
-   built, only the owner opens it; other developers see «قيد التطوير». The work in progress stays on this device. */
+   built, only the owner opens it; other developers see «قيد التطوير». The work in progress stays on this device.
+   «الشكل» and «الإضافات» (owner, 2026-12-14): the look tab sets the theme, colour, background, character, buttons,
+   text size, motion, sounds and every text the player reads; the add-ons tab turns on what every engine can add
+   (explanations, hints, a picture per item, levels, a boss round, streaks, a leaderboard). Pictures are made small on
+   the device (picFile) and live inside the game, so the size line shows how much of the 1.75 MB is used. */
 
 const CACHE = 'pd_gamemaker_cache';
 const ICONS = { Store, Timer, Search, FlaskConical, Route, Swords };
 const ERR = { dev: 'هالحساب مش من المطورين.', admin: 'النشر لصاحب الموقع بس.', big: 'اللعبة كبيرة كثير (أكثر من 1.8 MB).', bad: 'في معلومة ناقصة (الاسم؟).' };
 const errText = (e) => ERR[(e && (e.code || e.message)) || ''] || 'ما زبط، تأكد من النت وجرّب كمان مرة.';
-const TABS = [['content', 'المحتوى', Pencil], ['set', 'الإعدادات', SlidersHorizontal], ['look', 'الشكل', Palette], ['try', 'جرّب', Eye]];
+const TABS = [['content', 'المحتوى', Pencil], ['set', 'الإعدادات', SlidersHorizontal], ['look', 'الشكل', Palette], ['add', 'الإضافات', Sparkles], ['try', 'جرّب', Eye]];
+const kb = (n) => Math.max(1, Math.round(n / 1000));
 const slugFor = (g) => g.slug || ('g-' + (slugOf(g.en) || hash(g.title || String(Date.now())).toLowerCase().replace(/[^a-z0-9]/g, ''))).slice(0, 40).replace(/-+$/, '');
 const num = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(+v || 0)));
+
+/* one picture: upload from the device (made small), or an https link; ✕ takes it away */
+function PicField({ value, onChange, max, label }) {
+  const [link, setLink] = useState('');
+  const [err, setErr] = useState('');
+  const file = async (f) => { setErr(''); try { onChange(await picFile(f, max)); } catch { setErr('ما قدرنا نقرأ هالصورة. جرّب صورة PNG أو JPG.'); } };
+  return (
+    <div className="pd-ge-picf">
+      {value ? <img src={value} alt="" /> : <span className="none"><ImagePlus size={20} /></span>}
+      <div className="pd-bd-grow">
+        {label && <b dir="auto">{label}</b>}
+        <div className="pd-bd-row">
+          <label className="pd-bd-ghost sm"><ImagePlus size={14} /> {value ? 'غيّرها' : 'ارفع صورة'}<input type="file" accept="image/*" hidden onChange={(ev) => { const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; if (f) file(f); }} /></label>
+          {value && <button type="button" className="pd-bd-ghost sm" onClick={() => onChange('')}><Trash2 size={14} /> شيلها</button>}
+        </div>
+        {!value && <div className="pd-bd-row"><input dir="ltr" className="t" value={link} placeholder="أو حط رابط https://…" onChange={(ev) => setLink(ev.target.value)} />
+          <button type="button" className="pd-bd-ghost sm" disabled={!picOk(link.trim())} onClick={() => { onChange(link.trim()); setLink(''); }}>حط الرابط</button></div>}
+        {err && <small className="pd-bd-msg bad">{err}</small>}
+      </div>
+    </div>
+  );
+}
 
 function Soon() {
   return (
@@ -55,6 +82,10 @@ export default function GameMakerPage() {
   const up = (p) => setG((x) => ({ ...x, ...p }));
   const upSet = (p) => setG((x) => ({ ...x, set: { ...x.set, ...p } }));
   const upText = (k, v) => setG((x) => ({ ...x, text: { ...x.text, [k]: v } }));
+  const upLook = (p) => setG((x) => ({ ...x, look: { ...(x.look || {}), ...p } }));
+  const upWord = (k, v) => setG((x) => ({ ...x, words: { ...(x.words || {}), [k]: v } }));
+  const upAdd = (p) => setG((x) => ({ ...x, add: { ...(x.add || {}), ...p } }));
+  const setPic = (k, u) => setG((x) => { const pics = { ...(x.pics || {}) }; if (u) pics[k] = u; else delete pics[k]; return { ...x, pics }; });
 
   /* ---------- start: pick an engine, or open a game already made ---------- */
   if (!g) {
@@ -81,7 +112,11 @@ export default function GameMakerPage() {
 
   const e = engineOf(g.engine), Ic = ICONS[e.icon];
   const n = roundsOf(g).length, bad = badLines(g);
-  const save = async () => { const x = { ...g, slug: slugFor(g), grp: 'pgg', kind: 'game' }; await saveChallenge(x); setG(x); return x; };
+  const L = lookOf(g), A = addOf(g), size = sizeOf(g);
+  const sizeLine = <p className={`pd-bd-dim pd-ge-size ${size > GAME_MAX ? 'bad' : ''}`}>حجم اللعبة مع الصور: {kb(size)} KB من {kb(GAME_MAX)} KB</p>;
+  // pictures of lines that are no longer in the content are left out, so they don't fill the game
+  const keep = (pics) => { const ks = picKeys(g), o = {}; Object.entries(pics || {}).forEach(([k, u]) => { if (ks.includes(k) && picOk(u)) o[k] = u; }); return o; };
+  const save = async () => { const x = { ...g, slug: slugFor(g), grp: 'pgg', kind: 'game', pics: keep(g.pics) }; await saveChallenge(x); setG(x); return x; };
   return (
     <div className="pd-bd" dir="rtl">
       <Helmet><title>{(g.title || e.name) + ' | صانع الألعاب'}</title></Helmet>
@@ -100,12 +135,18 @@ export default function GameMakerPage() {
             </div>
           )}
           {e.fields.map(([k, label, help, rows]) => (
-            <label key={k} className="pd-bd-f">{label}<small>{help}</small>
+            <label key={k} className="pd-bd-f">{label}<small>{help}{k === 'items' && A.why ? `. الشرح: ${e.whyHelp}` : ''}</small>
               {rows > 1 ? <textarea rows={rows} dir="auto" value={g.text[k] || ''} onChange={(ev) => upText(k, ev.target.value)} /> : <input dir="auto" value={g.text[k] || ''} onChange={(ev) => upText(k, ev.target.value)} />}
             </label>
           ))}
           <p className={`pd-bd-msg ${n >= e.min ? 'ok' : 'bad'}`}>{n} {e.minName} جاهزين{bad > 0 ? ` · ${bad} سطر مش مقروء (شيك على «|» والأرقام)` : ''}</p>
           <button type="button" className="pd-bd-ghost sm" onClick={() => window.confirm('ترجّع المثال وتمسح اللي كتبته؟') && up({ text: { ...e.example } })}><RotateCcw size={14} /> رجّع المثال</button>
+          {A.pic && <>
+            <h3 className="pd-ge-h"><ImagePlus size={16} /> صورة لكل سطر</h3>
+            <p className="pd-bd-dim">{e.picHelp}. الصورة بتنربط بأول كلمة بالسطر، فإذا غيّرتها بتنشال صورتها.</p>
+            {picKeys(g).map((k) => <PicField key={k} label={k} value={(g.pics || {})[k] || ''} max={360} onChange={(u) => setPic(k, u)} />)}
+            {sizeLine}
+          </>}
         </div>
       )}
 
@@ -132,7 +173,52 @@ export default function GameMakerPage() {
             <button type="button" className="pd-bd-icon" onClick={() => setPick(!pick)}><TwIcon e={g.icon} size={24} /><small>{iconName(g.icon) || ''}</small></button>
             {pick && <div className="pd-bd-icons">{ICON_CHOICES.map((x) => <button key={x} type="button" title={iconName(x)} className={x === g.icon ? 'on' : ''} onClick={() => { up({ icon: x }); setPick(false); }}><TwIcon e={x} size={20} /></button>)}</div>}
           </div>
-          <div className="pd-bd-f"><span>اللون</span><div className="pd-ge-colors">{COLORS.map(([k, c]) => <button key={k} type="button" aria-label={k} className={(g.look || {}).c === k ? 'on' : ''} style={{ background: c }} onClick={() => up({ look: { ...(g.look || {}), c: k } })} />)}</div></div>
+          <div className="pd-bd-f"><span>اللون</span><div className="pd-ge-colors">
+            {COLORS.map(([k, c]) => <button key={k} type="button" aria-label={k} className={!L.hex && L.c === k ? 'on' : ''} style={{ background: c }} onClick={() => upLook({ c: k, hex: '' })} />)}
+            <label className={`pd-ge-own ${L.hex ? 'on' : ''}`} title="لون من عندك" style={L.hex ? { background: L.hex } : undefined}>+<input type="color" value={L.hex || '#34d399'} onChange={(ev) => HEX_RE.test(ev.target.value) && upLook({ hex: ev.target.value })} /></label>
+          </div></div>
+          <div className="pd-bd-f"><span>الثيم</span><div className="pd-ge-themes">
+            {THEMES.map(([k, l]) => <button key={k} type="button" className={`th-${k} ${L.theme === k ? 'on' : ''}`} onClick={() => upLook({ theme: k })}><i /><span>{l}</span></button>)}
+          </div></div>
+          <div className="pd-bd-f"><span>صورة الخلفية</span><PicField value={L.bg} max={1100} onChange={(u) => upLook({ bg: u })} />
+            {L.bg && <label className="pd-bd-f">قديش الثيم بيغطّي الصورة ({L.dim}%)<input type="range" min="0" max="90" step="5" value={L.dim} onChange={(ev) => upLook({ dim: +ev.target.value })} /></label>}</div>
+          <div className="pd-bd-f"><span>الشخصية</span><small>صورة بتبين بأول اللعبة وآخرها وجنب الشرح، وبـ«مواجهة» بتاخد مكان البطة</small>
+            <PicField value={L.hero} max={320} onChange={(u) => upLook({ hero: u })} />
+            <input value={(g.look || {}).heroName || ''} onChange={(ev) => upLook({ heroName: ev.target.value })} placeholder="اسمها (مثلاً د. سمر)" maxLength={24} /></div>
+          <div className="pd-bd-f"><span>شكل الأزرار</span><div className="pd-bd-seg">{BTNS.map(([k, l]) => <button key={k} type="button" className={L.btn === k ? 'on' : ''} onClick={() => upLook({ btn: k })}>{l}</button>)}</div></div>
+          <div className="pd-bd-f"><span>حجم الخط</span><div className="pd-bd-seg">{FONTS.map(([k, l]) => <button key={k} type="button" className={L.font === k ? 'on' : ''} onClick={() => upLook({ font: k })}>{l}</button>)}</div></div>
+          <div className="pd-bd-row">
+            <button type="button" className={`pd-bd-switch ${!L.still ? 'on' : ''}`} aria-pressed={!L.still} onClick={() => upLook({ still: !L.still })}>حركة: {L.still ? 'مطفية' : 'شغّالة'}</button>
+            <button type="button" className={`pd-bd-switch ${L.sound ? 'on' : ''}`} aria-pressed={L.sound} onClick={() => upLook({ sound: !L.sound })}>أصوات: {L.sound ? 'شغّالة' : 'مطفية'}</button>
+          </div>
+          <h3 className="pd-ge-h"><Type size={16} /> النصوص</h3>
+          <p className="pd-bd-dim">كل نص بيقراه اللاعب. اللي بتتركه فاضي بيضل متل ما هو.</p>
+          {WORDS.filter(([k]) => e.id === 'duel' || !/^p[12]$/.test(k)).map(([k, l, d]) => (
+            <label key={k} className="pd-bd-f">{l}{k === 'intro' ? <textarea rows={2} dir="auto" value={(g.words || {})[k] || ''} placeholder="مثلاً: إنت صيدلي المناوبة الليلة…" onChange={(ev) => upWord(k, ev.target.value)} maxLength={240} />
+              : <input dir="auto" value={(g.words || {})[k] || ''} placeholder={d} onChange={(ev) => upWord(k, ev.target.value)} maxLength={60} />}</label>
+          ))}
+          {sizeLine}
+        </div>
+      )}
+
+      {tab === 'add' && (
+        <div className="pd-bd-card">
+          <p className="pd-bd-dim">إضافات بتشتغل على كل المحركات. شغّل اللي بدك ياه وجرّبه بتبويب «جرّب».</p>
+          <ul className="pd-bd-games">
+            {ADDONS.map(([k, name, help]) => {
+              const fits = addFits(k, e.id), on = k === 'hint' ? A.hint > 0 : !!A[k];
+              return (
+                <li key={k} className={on ? 'on' : ''}>
+                  <div className="pd-bd-grow"><b>{name}</b>
+                    <p className="pd-bd-dim">{fits ? help : `ما بتمشي مع ${e.name}`}{fits && k === 'hint' && e.hint ? ` (${e.hint})` : ''}{fits && k === 'why' ? `. ${e.whyHelp}` : ''}{fits && k === 'pic' ? `. ${e.picHelp}` : ''}</p></div>
+                  {k === 'hint' && fits
+                    ? <label className="pd-ge-num">كم؟<input type="number" min="0" max="5" value={A.hint} onChange={(ev) => upAdd({ hint: num(ev.target.value, 0, 5) })} /></label>
+                    : <button type="button" className={`pd-bd-switch ${on ? 'on' : ''}`} disabled={!fits} aria-pressed={on} onClick={() => upAdd({ [k]: !on })}>{!fits ? 'ما بتمشي' : on ? 'شغّالة' : 'مطفية'}</button>}
+                </li>
+              );
+            })}
+          </ul>
+          {A.pic && <p className="pd-bd-dim">الصور بتنحط تحت المحتوى بتبويب «المحتوى».</p>}
         </div>
       )}
 

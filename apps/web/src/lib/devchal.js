@@ -2,6 +2,7 @@
    The published list is kept on the device (pd_dc_list_cache) so their cards show at once on /challenges. */
 import { useEffect, useState } from 'react';
 import { currentAccount } from '@/lib/account';
+import { deviceId } from '@/lib/leaderboard';
 
 const URL_BASE = (import.meta.env.VITE_TRANSFER_URL || '').trim().replace(/\/+$/, '');
 const token = () => { const a = currentAccount(); return (a && a.token) || ''; };
@@ -26,6 +27,12 @@ export const discardChallenge = (slug) => post('/dc/discard', { token: token(), 
 export const dictGet = () => (token() ? post('/dc/dict', { token: token() }).then((j) => j.dict || {}) : Promise.resolve({}));
 export const dictLearn = (pairs) => (token() && pairs.length ? post('/dc/learn', { token: token(), pairs }) : Promise.resolve({ ok: true }));
 export const unpublishChallenge = (slug) => post('/dc/unpublish', { token: token(), slug });
+/* «لوحة المتصدرين» of a game made in «صانع الألعاب» (2026-12-14): the server keeps each device's (or account's) best
+   score per game and gives the top 10. The name is the account's, else the name typed for «أعضاء الموقع» (pdx_name). */
+const devId = () => deviceId();
+const typedName = () => { try { return (localStorage.getItem('pdx_name') || '').trim(); } catch { return ''; } };
+export const gameScore = (slug, score) => (devId() ? post('/dc/score', { slug, id: devId(), name: typedName(), score: Math.round(score), ...(token() ? { token: token() } : {}) }) : Promise.resolve({}));
+export const gameTop = (slug) => post('/dc/top', { slug, id: devId(), ...(token() ? { token: token() } : {}) });
 // the published challenges (for the hub's cards)
 export function useLiveChallenges() {
   const [list, setList] = useState(cached);

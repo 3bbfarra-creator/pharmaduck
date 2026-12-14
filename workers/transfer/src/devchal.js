@@ -11,7 +11,12 @@
 //   POST /dc/dict     {token}                          → {dict: {en: ar}}                     «ابني التحدي كامل»: Arabic titles developers wrote
 //   POST /dc/learn    {token, pairs: [[en, ar]]}       → {ok}                                 learned at once for every challenge after it
 // The learned dictionary is one row (slug '_dict', stage 'dict'), so /dc/list (live/draft only) never shows it.
+// «لوحة المتصدرين» of a game made in «صانع الألعاب» (2026-12-14), open to every visitor of a published game:
+//   POST /dc/score    {slug, id, name?, token?, score}   → {ok}            keeps the best score of this device (or account)
+//   POST /dc/top      {slug, id, token?}                 → {rows: [{name, score, me?}], me?: {rank, score}}   the top 10
+// One row per account when signed in (its name with ✓), else per device with the typed name. Table ge_board.
 import { devOf } from './tweaks.js';
+import { accountOf } from './account.js';
 
 const SLUG = /^[a-z][a-z0-9-]{1,40}$/;
 const MAX = 1800000;   // D1 keeps up to 2 MB in a row
@@ -22,7 +27,44 @@ async function ensure(env) {
   if (ready) return;
   await env.DB.prepare(`CREATE TABLE IF NOT EXISTS dev_chal (slug TEXT NOT NULL, stage TEXT NOT NULL, title TEXT NOT NULL, en TEXT NOT NULL DEFAULT '',
     grp TEXT NOT NULL DEFAULT '', icon TEXT NOT NULL DEFAULT '', data TEXT NOT NULL, by TEXT NOT NULL DEFAULT '', at INTEGER NOT NULL, PRIMARY KEY (slug, stage))`).run();
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS ge_board (slug TEXT NOT NULL, id TEXT NOT NULL, name TEXT NOT NULL DEFAULT '', score INTEGER NOT NULL,
+    at INTEGER NOT NULL, PRIMARY KEY (slug, id))`).run();
   ready = true;
+}
+const ID = /^[a-z0-9]{8,40}$/;
+const boardName = (v) => clean(v, 18).replace(/https?:\/\/\S+|www\.\S+/gi, '').replace(/[✓✔☑✅]/g, '').trim();
+// the row a score belongs to: the account's when signed in (a.id), else the device's
+async function boardRow(env, b, now) {
+  let a = null;
+  if (b.token) { try { a = await accountOf(env, b.token, now); } catch (e) { a = null; } }
+  if (a) return { id: 'a' + String(a.id).toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 30), name: `${clean(a.display, 18)} ✓` };
+  const id = String(b.id || '');
+  return ID.test(id) ? { id: 'd' + id, name: boardName(b.name) || 'زائر' } : null;
+}
+async function gameBoard(path, b, env, now) {
+  const slug = String(b.slug || '');
+  if (!/^g-[a-z0-9-]{1,40}$/.test(slug)) return [400, { error: 'bad' }];
+  if (!(await env.DB.prepare("SELECT 1 FROM dev_chal WHERE slug = ? AND stage = 'live'").bind(slug).first())) return [404, { error: 'none' }];
+  const me = await boardRow(env, b, now);
+  if (path === '/dc/score') {
+    const score = Math.floor(Number(b.score) || 0);
+    if (!me || score <= 0 || score > 1e6) return [400, { error: 'bad' }];
+    await env.DB.prepare(`INSERT INTO ge_board (slug, id, name, score, at) VALUES (?, ?, ?, ?, ?)
+      ON CONFLICT(slug, id) DO UPDATE SET name = excluded.name, score = MAX(ge_board.score, excluded.score), at = CASE WHEN excluded.score > ge_board.score THEN excluded.at ELSE ge_board.at END`)
+      .bind(slug, me.id, me.name, score, now).run();
+    return [200, { ok: true }];
+  }
+  const rows = ((await env.DB.prepare('SELECT id, name, score FROM ge_board WHERE slug = ? ORDER BY score DESC, at ASC LIMIT 10').bind(slug).all()).results || [])
+    .map((r) => ({ name: r.name, score: r.score, ...(me && r.id === me.id ? { me: true } : {}) }));
+  let mine = null;
+  if (me) {
+    const r = await env.DB.prepare('SELECT score, at FROM ge_board WHERE slug = ? AND id = ?').bind(slug, me.id).first();
+    if (r) {
+      const above = await env.DB.prepare('SELECT COUNT(*) AS n FROM ge_board WHERE slug = ? AND (score > ? OR (score = ? AND at < ?))').bind(slug, r.score, r.score, r.at).first();
+      mine = { rank: ((above && above.n) || 0) + 1, score: r.score };
+    }
+  }
+  return [200, { rows, ...(mine ? { me: mine } : {}) }];
 }
 const metas = async (env, stage) => ((await env.DB.prepare('SELECT slug, title, en, grp, icon, by, at FROM dev_chal WHERE stage = ? ORDER BY at').bind(stage).all()).results || []);
 
@@ -30,6 +72,7 @@ export async function devChal(path, body, env, now) {
   await ensure(env);
   const b = body || {};
   const a = b.token ? await devOf(env, b.token, now) : null;
+  if (path === '/dc/score' || path === '/dc/top') return gameBoard(path, b, env, now);
   const slug = String(b.slug || '');
   if (path === '/dc/list') return [200, { live: await metas(env, 'live'), ...(a ? { draft: await metas(env, 'draft'), admin: !!a.isAdmin } : {}) }];
   if (path === '/dc/get') {
