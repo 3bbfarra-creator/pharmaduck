@@ -2820,5 +2820,40 @@ a.pd-twd-add{color:var(--pd-accent)}
 .pd-ge-size.bad{color:#f87171}
 .pd-ge-num{display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:13px}
 .pd-ge-num input{width:64px}
+/* «لعبة من برّا الموقع» (2026-12-14): the developer's own HTML game in a sandboxed frame, inside the site's frame */
+.pd-ext{gap:10px}
+.pd-ext-head{display:flex;align-items:center;gap:10px}
+.pd-ext-t{flex:1;min-width:0;display:flex;flex-direction:column}
+.pd-ext-t b{font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pd-ext-t small{color:var(--pd-muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pd-ge-badge.sm{width:40px;height:40px;border-radius:12px;flex:none}
+.pd-ge-ghost.sm{min-height:36px;padding:0 10px}
+.pd-ext-box{position:relative;width:100%;border-radius:22px;overflow:hidden;border:1px solid var(--pd-line);background:var(--pd-bg)}
+.pd-ext-box.shape-tall{height:min(78vh,760px)}
+.pd-ext-box.shape-wide{aspect-ratio:16/9}
+.pd-ext-box.shape-square{aspect-ratio:1/1;max-height:80vh}
+.pd-ext-box.full{border-radius:0;border:0;height:100vh;aspect-ratio:auto;max-height:none}
+.pd-ext-box iframe{display:block;width:100%;height:100%;border:0;background:var(--pd-bg)}
+.pd-ext-say{position:absolute;top:10px;inset-inline:10px;display:flex;align-items:center;gap:6px;padding:8px 12px;border-radius:12px;background:var(--pd-bg-2,#0c1a13);border:1px solid var(--pd-line-2);font-size:13px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.25);animation:pd-ge-in .3s ease}
+.pd-ext-end{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto;background:color-mix(in srgb,var(--pd-bg) 80%,transparent);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.pd-ext-end .pd-ge-intro{width:100%;max-width:420px;background:var(--pd-bg)}
+.pd-ge-engines button.ext{border-style:dashed}
+.pd-ext-probe{position:fixed;left:-10000px;top:0;width:390px;height:700px;border:0;visibility:hidden;pointer-events:none}
+.pd-ext-checks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.pd-ext-checks li{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border-radius:12px;background:var(--pd-glass);border:1px solid var(--pd-line);font-size:13px;line-height:1.55}
+.pd-ext-checks li > svg{flex:none;margin-top:2px}
+.pd-ext-checks li div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.pd-ext-checks small{color:var(--pd-muted);word-break:break-word}
+.pd-ext-checks em{font-style:normal;font-size:11px;color:var(--pd-muted)}
+.pd-ext-checks .ok{color:#34d399}
+.pd-ext-checks .bad{color:#f87171}
+.pd-ext-checks .warn{color:#fbbf24}
+.pd-ext-checks li.bad{border-color:rgba(248,113,113,.45)}
+.pd-ext-rules{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+.pd-ext-rules h3{margin:6px 0 4px;font-size:15px}
+.pd-ext-rules ul{margin:0;padding-inline-start:20px;display:flex;flex-direction:column;gap:5px;font-size:13.5px;line-height:1.65}
+.pd-ext-api code{direction:ltr;unicode-bidi:isolate;display:inline-block;padding:0 6px;border-radius:6px;background:var(--pd-glass-2);font-size:12.5px}
+.spin{animation:pd-spin 1s linear infinite}
+@keyframes pd-spin{to{transform:rotate(360deg)}}
 .pd-ge-stars .on{color:#fbbf24}
 @media (max-width:520px){.pd-ge-acts{grid-template-columns:1fr}.pd-ge-opts{grid-template-columns:1fr}}

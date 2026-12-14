@@ -11,6 +11,7 @@
 
 import { ICON_CHOICES, iconName } from '@/lib/lineIcons.js';
 import { GAMES, MOL3D } from '@/lib/builder/games';
+import { EXT_RULES } from '@/lib/builder/extgame';
 
 export const RULES = [
   { area: 'الملفات', items: [
@@ -95,6 +96,8 @@ export const RULES = [
     'كل قسم إله 3 أسئلة على الأقل (تنبيه)، وكل سؤال سابق إله جواب (لازم).',
     'المطوّر بيحفظ مسودة، وصاحب الموقع بينشر. بعد النشر التحدي بيبيّن بالتحديات بالسنة اللي انختارت.',
   ] },
+  // «لعبة من برّا الموقع» بصانع الألعاب (2026-12-14): نفس القوانين اللي بيفحصها الموقع (lib/builder/extgame.js)
+  { area: 'ألعاب من برّا الموقع (صانع الألعاب)', items: EXT_RULES.map(([, lv, t]) => `${{ must: 'لازم', should: 'يفضّل', info: 'كيف بتشتغل' }[lv]}: ${t}`) },
 ];
 
 /* ---------- helpers ---------- */
