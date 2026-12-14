@@ -1,0 +1,272 @@
+/* «صفحة من برّا» (owner, 2026-12-14: «سوي صفحة من برا، واربطها بحسابات الطلاب وخلي الموقع يعدل عالتنسيق ليتناسب مع الوان
+   وازرار باقي الموقع»): a whole page a developer makes outside the site (YouTube channels, a study tracker, anything new),
+   uploaded at /dev/upload/page, checked, saved as a draft in dev_chal (slug «x-…», ch.kind 'xpage'), published by the owner,
+   and shown at /c/<slug> by components/XPage.jsx. Its card goes where the developer chose: the site's menu ('pgm'), the games
+   page ('pgg') or its link only ('pgl').
+   It runs like an outside game (lib/builder/extgame.js buildDoc: sandboxed, no internet) with a few doors more, all through
+   the site (postMessage), never from the page itself:
+     pd.save(obj) / pd.load() / localStorage  kept in pd_xp_<slug>, which goes with the student's account (lib/account.js syncs
+                                              every saved item) and «نقل تقدمي»
+     pd.user                                  {name} of the signed-in student, or null
+     pd.subjects                              the site's subjects [{k, name, en}] (and the published built challenges)
+     pd.achievements / pd.earned / pd.achieve(id)  the page's own achievements, declared in the file (see readAch), kept per
+                                              account in pd_xp_ach; the site shows a card when one is earned
+     pd.video(url)                            a YouTube video or playlist, played by the site above the page (youtube-nocookie)
+     pd.go(path)                              opens a page of the site («/c/…», «/toxicology»…)
+     pd.timer.start({sub, mins}) / .stop() / .state / .on(fn)  the study timer for Study Tracker pages (lib/studyTimer.js): kept
+                                              on the student's account, so it carries on when they come back; a full hour is an achievement
+   «لبّسها شكل الموقع» (ch.skin, on unless switched off): SKIN_CSS and SKIN_JS turn the page's own colours into the site's
+   (backgrounds into --pd-bg / --pd-card, coloured ones into --pd-c, green and red into --pd-ok / --pd-bad, text into
+   --pd-text / --pd-muted), and its buttons, fields and font into the site's, following the student's theme. */
+
+export const XP_MAX = 1700000;
+export const XP_GROUPS = [['pgm', 'بالقائمة'], ['pgg', 'بصفحة الألعاب'], ['pgl', 'رابط بس']];
+export const XP_ACH_MAX = 40;
+export const isXp = (m) => /^x-/.test((m && m.slug) || '');
+
+// the site's own subjects, for pd.subjects (the built challenges published on the site are added by the viewer)
+export const SUBJECTS = [
+  ['pharma', 'تحدي الفارما', 'Pharmacology'], ['org', 'الكيمياء العضوية', 'Organic Chemistry'], ['med', 'الكيمياء الطبية', 'Medicinal Chemistry'],
+  ['bio', 'الكيمياء الحيوية', 'Biochemistry'], ['anat', 'الأناتومي', 'Anatomy'], ['bot', 'الصيدلة النباتية', 'Pharmacognosy'],
+  ['res', 'الأساليب والبحث العلمي', 'Research Methodology'], ['mic', 'المايكرو', 'Microbiology'], ['ceu', 'الصيدلانيات', 'Pharmaceutics'],
+  ['pat', 'الباثو', 'Pathology'], ['phys', 'فسيولوجية الأمراض', 'Pathophysiology'], ['gen', 'علم الوراثة الجزيئي', 'Molecular Genetics'],
+  ['tox', 'علم السموم', 'Toxicology'], ['rx', 'العلاجيات الدوائية', 'Pharmacotherapy'],
+].map(([k, name, en]) => ({ k, name, en }));
+
+/* the achievements a page declares, in its own file:
+   <script type="application/json" id="pd-achievements">[{"id":"h1","name":"أول ساعة","d":"ادرس ساعة كاملة","ic":"⏱️"}]</script> */
+export function readAch(html) {
+  const m = /<script\b[^>]*\bid\s*=\s*["']pd-achievements["'][^>]*>([\s\S]*?)<\/script>/i.exec(String(html || ''));
+  if (!m) return { list: [], bad: false, found: false };
+  let j;
+  try { j = JSON.parse(m[1].trim()); } catch { return { list: [], bad: true, found: true }; }
+  if (!Array.isArray(j)) return { list: [], bad: true, found: true };
+  const seen = new Set(), list = [];
+  j.forEach((a) => {
+    if (!a || typeof a !== 'object') return;
+    const id = String(a.id || '').trim().slice(0, 40), name = String(a.name || '').trim().slice(0, 60);
+    if (!/^[\w-]+$/.test(id) || !name || seen.has(id) || list.length >= XP_ACH_MAX) return;
+    seen.add(id);
+    list.push({ id, name, d: String(a.d || '').trim().slice(0, 140), ic: String(a.ic || '🏅').trim().slice(0, 8) });
+  });
+  return { list, bad: false, found: true };
+}
+
+/* a YouTube link → what the site's player opens (a video, a playlist, or a video in a playlist); null when it is not YouTube */
+export function ytOf(url) {
+  const u = String(url || '').trim();
+  if (/^[\w-]{11}$/.test(u)) return { v: u };
+  if (/^(PL|UU|OL|FL|RD)[\w-]{10,}$/.test(u)) return { list: u };
+  let x;
+  try { x = new URL(/^https?:\/\//i.test(u) ? u : 'https://' + u); } catch { return null; }
+  const h = x.hostname.replace(/^(www\.|m\.|music\.)/, '');
+  if (!/^(youtube\.com|youtube-nocookie\.com|youtu\.be)$/.test(h)) return null;
+  const list = (x.searchParams.get('list') || '').match(/^[\w-]{10,}$/) ? x.searchParams.get('list') : '';
+  let v = '';
+  if (h === 'youtu.be') v = x.pathname.slice(1, 12);
+  else if (x.pathname === '/watch') v = x.searchParams.get('v') || '';
+  else { const p = x.pathname.match(/^\/(embed|shorts|live|v)\/([\w-]{11})/); if (p) v = p[2]; }
+  if (!/^[\w-]{11}$/.test(v)) v = '';
+  if (!v && !list) return null;
+  return { ...(v ? { v } : {}), ...(list ? { list } : {}) };
+}
+export const ytEmbed = (y) => (y.v
+  ? `https://www.youtube-nocookie.com/embed/${y.v}?autoplay=1&rel=0${y.list ? `&list=${y.list}` : ''}`
+  : `https://www.youtube-nocookie.com/embed/videoseries?list=${y.list}&autoplay=1&rel=0`);
+
+// the page may show YouTube thumbnails (i.ytimg.com); everything else from outside stays out
+export const XP_KEEP = /^https:\/\/(i\d?\.ytimg\.com|img\.youtube\.com)\//i;
+export const XP_CSP_IMG = 'img-src data: blob: https://i.ytimg.com https://i1.ytimg.com https://i2.ytimg.com https://i3.ytimg.com https://i4.ytimg.com https://img.youtube.com';
+
+/* the checks before saving: what has to pass (bad), and what the developer should know (warn) */
+export function pageChecks(html, statics) {
+  const h = String(html || '');
+  const st = statics(h.replace(/<script\b[^>]*\bid\s*=\s*["']pd-achievements["'][^>]*>[\s\S]*?<\/script>/i, ''));
+  // outside files: YouTube thumbnails are fine, the rest stays out
+  let ext = st.ext;
+  if (ext[0] === 'bad') {
+    const rest = (ext[1] || '').replace(/^من برّا: /, '').split('، ').filter((u) => u && !/ytimg\.com|img\.youtube\.com/i.test(u) && !/^و\d+ كمان$/.test(u));
+    ext = rest.length ? ['bad', `من برّا: ${rest.join('، ')}`] : ['ok'];
+  }
+  const a = readAch(h);
+  const ytLinks = /<iframe\b[^>]*youtube/i.test(h);
+  return [
+    ['file', 'صفحة HTML', st.file],
+    ['size', 'الحجم', h.length <= XP_MAX ? ['ok', `${Math.round(h.length / 1000)} KB`] : ['bad', `${Math.round(h.length / 1000)} KB، والحد 1700 KB.`]],
+    ['ext', 'كل الملفات جوّا الصفحة', ext],
+    ['net', 'ما بتتصل بالنت', st.net],
+    ['yt', 'فيديوهات يوتيوب', ytLinks ? ['warn', 'فيها iframe ليوتيوب: ما رح يشتغل. استعمل pd.video(رابط) والموقع بيشغّله.'] : /\bpd\.video\s*\(/.test(h) ? ['ok', 'بتشغّلها عن طريق pd.video'] : ['ok', 'ما فيها فيديوهات']],
+    ['ach', 'الإنجازات', a.bad ? ['bad', 'بلوك pd-achievements مش JSON صحيح (لازم قائمة [ … ]).'] : a.list.length ? ['ok', `${a.list.length} إنجاز: ${a.list.slice(0, 4).map((x) => x.name).join('، ')}${a.list.length > 4 ? '…' : ''}`] : /\bpd\.achieve\s*\(/.test(h) ? ['warn', 'بتنادي pd.achieve بس ما في بلوك pd-achievements: ما رح ينعطى ولا إنجاز.'] : ['ok', 'ما فيها إنجازات']],
+    ['save', 'الحفظ بحساب الطالب', /\bpd\.(save|load)\s*\(|localStorage/.test(h) ? ['ok', 'بتحفظ، والحفظ بيمشي مع حساب الطالب'] : ['ok', 'ما بتحفظ إشي']],
+    ['modal', 'بدون alert و confirm', st.modal],
+  ];
+}
+
+/* the extra doors (after the games' pd in extgame.js); plain ES5 */
+export const XSDK = `(function(){var X=__X__,P=window.parent,pd=window.pd||{},E=X.earned||{};
+function post(t,x){try{P.postMessage({pd:1,t:t,x:x},'*')}catch(e){}}
+pd.page=true;pd.user=X.user||null;pd.subjects=X.subjects||[];pd.achievements=X.ach||[];pd.earned=E;
+pd.achieve=function(id){id=String(id||'');var ok=false;for(var i=0;i<pd.achievements.length;i++)if(pd.achievements[i].id===id)ok=true;if(!ok||E[id])return false;E[id]=Date.now();post('achieve',id);return true};
+pd.video=function(u){post('video',String(u||'').slice(0,400))};
+pd.go=function(p){post('go',String(p||'').slice(0,200))};
+var L=[];pd.timer={state:X.timer||{running:false,total:0,by:{},days:{},hours:0},
+start:function(o){o=o&&typeof o==='object'?o:{sub:o};post('timer',{'do':'start',sub:String(o.sub||''),mins:+o.mins||0})},
+stop:function(){post('timer',{'do':'stop'})},on:function(f){if(typeof f==='function')L.push(f)}};
+window.addEventListener('message',function(e){if(e.source!==P)return;var d=e.data;if(d&&d.pdT===1&&d.s){pd.timer.state=d.s;for(var i=0;i<L.length;i++){try{L[i](d.s)}catch(x){}}}});
+var lastH=0;function fit(){var d=document.documentElement,b=document.body,h=Math.max(d.scrollHeight,b?b.scrollHeight:0);if(Math.abs(h-lastH)>4){lastH=h;post('height',h)}}
+window.addEventListener('load',function(){fit();try{new ResizeObserver(fit).observe(document.body)}catch(e){setInterval(fit,800)}});
+window.pd=pd})();`;
+
+/* «لبّسها شكل الموقع»: the site's font, buttons and fields over the page's own (after its styles, so these win) */
+export const SKIN_CSS = `html,body{background:var(--pd-bg)!important;color:var(--pd-text)!important}
+body,button,input,select,textarea{font-family:'Readex Pro','Cairo',system-ui,sans-serif!important}
+button,[type=button],[type=submit],[role=button]{border-radius:12px!important;font-weight:800!important;min-height:40px;border-width:1px!important;cursor:pointer}
+input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{background:var(--pd-card)!important;color:var(--pd-text)!important;border:1px solid var(--pd-line)!important;border-radius:10px!important;min-height:40px}
+input[type=checkbox],input[type=radio],input[type=range],progress{accent-color:var(--pd-c)}
+a{color:var(--pd-c)}
+hr{border-color:var(--pd-line)!important}
+::selection{background:color-mix(in srgb,var(--pd-c) 35%,transparent)}`;
+
+/* … and its colours: each element's own colour (not the one it inherits) is matched to the site's by how colourful and how
+   light it is; green and red keep their meaning. Runs on load and on every change the page makes. */
+export const SKIN_JS = `(function(){var SET=new WeakMap(),busy=false,q=[],SKIP={SCRIPT:1,STYLE:1,CANVAS:1,VIDEO:1,IMG:1,IFRAME:1,svg:1,path:1,TEMPLATE:1,NOSCRIPT:1,BR:1};
+function rgb(c){var m=/rgba?\\(([^)]+)\\)/.exec(c||'');if(!m)return null;var p=m[1].split(/[\\s,\\/]+/).filter(Boolean).map(parseFloat);return{r:p[0],g:p[1],b:p[2],a:p.length>3?p[3]:1}}
+function hsl(c){var r=c.r/255,g=c.g/255,b=c.b/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,d=mx-mn,s=d?d/(1-Math.abs(2*l-1)):0,h=0;
+if(d){if(mx===r)h=((g-b)/d)%6;else if(mx===g)h=(b-r)/d+2;else h=(r-g)/d+4;h*=60;if(h<0)h+=360}return{h:h,s:s,l:l}}
+function bright(x){return x.s>0.32&&x.l>0.14&&x.l<0.88}
+function tone(x){if(x.h>=85&&x.h<=165)return'var(--pd-ok)';if(x.h<=18||x.h>=340)return'var(--pd-bad)';return'var(--pd-c)'}
+function put(el,k,v){var m=SET.get(el);if(!m){m={};SET.set(el,m)}m[k]=v;el.style.setProperty(k,v,'important')}
+function clear(el){var m=SET.get(el);if(!m)return;for(var k in m)if(el.style.getPropertyValue(k)===m[k])el.style.removeProperty(k);SET.delete(el)}
+function fix(el){if(!el||el.nodeType!==1||SKIP[el.tagName]||el.closest&&el.closest('svg'))return;
+var cs=getComputedStyle(el),root=el===document.body||el===document.documentElement,solid=false,img=cs.backgroundImage||'';
+if(img.indexOf('gradient')>=0){var cols=(img.match(/rgba?\\([^)]+\\)/g)||[]).map(rgb).filter(Boolean).map(hsl),hot=cols.filter(bright);
+put(el,'background-image','none');if(root)put(el,'background-color','var(--pd-bg)');else if(hot.length){put(el,'background-color',tone(hot[0]));solid=true}else put(el,'background-color','var(--pd-card)')}
+else{var bg=rgb(cs.backgroundColor);if(bg&&bg.a>0.04){var x=hsl(bg);
+if(root)put(el,'background-color','var(--pd-bg)');
+else if(bright(x)){if(bg.a<0.5||x.l>0.8)put(el,'background-color','color-mix(in srgb,'+tone(x)+' 16%,transparent)');else{put(el,'background-color',tone(x));solid=true}}
+else put(el,'background-color','var(--pd-card)')}}
+var fg=rgb(cs.color),pc=el.parentElement?getComputedStyle(el.parentElement).color:'';
+if(solid)put(el,'color','#06120c');
+else if(fg&&(root||cs.color!==pc)){var y=hsl(fg);
+if(bright(y)&&y.s>0.4)put(el,'color',tone(y));else put(el,'color',y.l>0.3&&y.l<0.7&&y.s<0.25?'var(--pd-muted)':'var(--pd-text)')}
+if(parseFloat(cs.borderTopWidth)>0&&cs.borderTopStyle!=='none'){var bc=rgb(cs.borderTopColor);if(bc&&bc.a>0.04){var z=hsl(bc);put(el,'border-color',bright(z)?tone(z):'var(--pd-line)')}}
+var sh=cs.boxShadow;if(sh&&sh!=='none'&&/rgba?\\(/.test(sh)&&!/inset/.test(sh))put(el,'box-shadow','0 6px 20px rgba(0,0,0,.14)')}
+function walk(el){fix(el);var k=el.children||[];for(var i=0;i<k.length;i++)walk(k[i])}
+function run(){busy=true;var list=q;q=[];for(var i=0;i<list.length;i++)if(list[i].isConnected)walk(list[i]);busy=false;sched=0}
+var sched=0;function later(el){q.push(el);if(!sched){sched=1;(window.requestAnimationFrame||setTimeout)(run)}}
+function start(){later(document.documentElement);try{new MutationObserver(function(ms){if(busy)return;ms.forEach(function(m){
+if(m.type==='childList')m.addedNodes.forEach(function(n){if(n.nodeType===1)later(n)});
+else if(m.type==='attributes'&&m.target.nodeType===1){if(m.attributeName==='style'){var s=SET.get(m.target);if(s){var same=true;for(var k in s)if(m.target.style.getPropertyValue(k)!==s[k])same=false;if(same)return}}
+clear(m.target);var d=m.target.querySelectorAll('*');for(var i=0;i<d.length;i++)clear(d[i]);later(m.target)}})}).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['class','style']})}catch(e){}}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
+window.addEventListener('load',function(){later(document.documentElement)})})();`;
+
+/* the page as its frame gets it: the games' page (buildDoc) with these doors, and the site's look over it */
+export function xpDoc(buildDoc, html, { theme, save, user, subjects, ach, earned, timer, skin = true, test } = {}) {
+  const x = JSON.stringify({ user: user || null, subjects: subjects || SUBJECTS, ach: ach || [], earned: earned || {}, timer: timer || null }).replace(/</g, '\\u003c');
+  return buildDoc(html, {
+    theme, save, test,
+    keep: XP_KEEP,
+    csp: { img: XP_CSP_IMG },
+    extra: XSDK.replace('__X__', x),
+    tail: skin ? `<style id="pd-skin">${SKIN_CSS}</style><script>${SKIN_JS}</script>` : '',
+  });
+}
+
+/* what a developer reads on /dev/upload/page */
+export const XP_RULES = [
+  ['must', 'ملف HTML واحد، أو zip فيه index.html وكل ملفات الصفحة (صور، CSS، JS)، أقل من 1.7 MB.'],
+  ['must', 'ما في ملفات من برّا (مكتبات، خطوط، صور) غير صور يوتيوب المصغّرة (i.ytimg.com). اللي من برّا ما بيفتح.'],
+  ['must', 'ما في fetch ولا أي اتصال بالنت. الصفحة بتشتغل معزولة، وكل إشي بتحتاجه من الموقع بتطلبه عن طريق pd.'],
+  ['must', 'إذا فيها إنجازات: بلوك JSON واحد <script type="application/json" id="pd-achievements"> فيه قائمة [{"id","name","d","ic"}].'],
+  ['should', 'على الجوال بعرض 390px، والأزرار 44px أو أكثر، وعربي من اليمين لليسار.'],
+  ['should', 'لصفحات الـ Study Tracker استعمل pd.timer مش مؤقت خاص فيك: بينحفظ بحساب الطالب وبيكمّل لما يرجع، وكل ساعة دراسة بياخد إنجاز.'],
+  ['info', 'الموقع بيلبّس الصفحة ألوانه وأزراره وخطّه لحاله، وبيتغيّر مع ثيم الطالب. إذا بدك شكلك إنت، اطفي «لبّسها شكل الموقع».'],
+  ['info', 'الحفظ (pd.save أو localStorage) بيمشي مع حساب الطالب على كل أجهزته، وبنقل تقدمي.'],
+  ['info', 'المطوّر بيحفظ مسودة، وصاحب الموقع بيراجعها وبينشرها.'],
+];
+export const XP_API = [
+  ['pd.save(obj) / pd.load()', 'حفظ بيانات الطالب بهالصفحة، وبتمشي مع حسابه. localStorage كمان بيمشي.'],
+  ['pd.user', 'اسم الطالب إذا داخل بحسابه: {name}، أو null.'],
+  ['pd.subjects', 'مواد الموقع: [{k, name, en}].'],
+  ['pd.achieve(id)', 'أعطي الطالب إنجاز من بلوك pd-achievements. الموقع بيحفظه وبيطلّع كرت.'],
+  ['pd.achievements / pd.earned', 'كل إنجازات الصفحة، واللي أخدهم الطالب {id: وقت}.'],
+  ['pd.video(رابط)', 'شغّل فيديو أو قائمة تشغيل يوتيوب. الموقع بيفتح المشغّل فوق الصفحة.'],
+  ['pd.go("/toxicology")', 'افتح صفحة من الموقع.'],
+  ['pd.timer.start({sub, mins})', 'شغّل مؤقت الدراسة (sub من pd.subjects، mins المدة، 0 بدون مدة). بينحفظ بحساب الطالب، فلما يرجع للصفحة بيلاقيه مكمّل.'],
+  ['pd.timer.stop()', 'وقّف المؤقت وانحسب الوقت للطالب.'],
+  ['pd.timer.state / pd.timer.on(fn)', 'حالة المؤقت: running، name، mins، start، left، total (دقايق)، by (لكل مادة)، days، hours. on بتنادي fn كل ما تتغيّر.'],
+  ['pd.theme', 'ألوان الموقع هلّق: bg، text، c، dark.'],
+];
+
+/* «حمّل القالب»: a small study tracker that uses every door, to start from */
+export const XP_TEMPLATE = `<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>جلسة دراسة</title>
+<!-- قالب «صفحة من برّا» تبع PharmaDuck. الموقع بيلبّسها ألوانه وأزراره لحاله.
+     pd.subjects مواد الموقع · pd.timer مؤقت الدراسة (محفوظ بحساب الطالب) · pd.save/pd.load بتنحفظ بحساب الطالب
+     pd.achieve(id) إنجاز من البلوك تحت · pd.video(رابط) يوتيوب -->
+<script type="application/json" id="pd-achievements">[
+  {"id": "h10", "name": "عشر ساعات", "d": "مجموع دراستك وصل 10 ساعات", "ic": "🏆"}
+]</script>
+<style>
+  .wrap { max-width: 520px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 12px }
+  .card { padding: 16px; border-radius: 18px; background: #fff; border: 1px solid #ddd }
+  .time { font-size: 48px; font-weight: 900; text-align: center; direction: ltr }
+  .row { display: flex; gap: 8px; flex-wrap: wrap }
+  .row > * { flex: 1 }
+  .go { background: #16a34a; color: #fff; border: 0; padding: 12px }
+  .on { background: #16a34a; color: #fff }
+  .muted { color: #666; font-size: 14px }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h2>جلسة دراسة</h2>
+  <div class="card">
+    <select id="sub"></select>
+    <div class="row" style="margin-top:8px">
+      <button data-m="25">25 دقيقة</button><button data-m="50">50 دقيقة</button><button data-m="90">90 دقيقة</button>
+    </div>
+    <div class="time" id="time">25:00</div>
+    <div class="row"><button class="go" id="go">ابدأ</button><button id="stop">إنهاء</button></div>
+    <p class="muted">المؤقت محفوظ بحسابك: لو طلعت ورجعت بتلاقيه مكمّل.</p>
+  </div>
+  <div class="card"><b>دراستك</b><p class="muted" id="sum"></p></div>
+  <button id="vid">فيديو عن طريقة الدراسة</button>
+</div>
+<script>
+  // برّا الموقع ما في pd: هاد بيخلي القالب يفتح على جهازك كمان (المؤقت هون بسيط)
+  if (!window.pd) {
+    var T = { running: false, total: 0, by: {}, hours: 0 }, F = [];
+    window.pd = { subjects: [{ k: 'tox', name: 'علم السموم' }], achieve: function () {}, video: function () {},
+      timer: { state: T, on: function (f) { F.push(f); },
+        start: function (o) { T.running = true; T.start = Date.now(); T.mins = o.mins; T.name = 'علم السموم'; F.forEach(function (f) { f(T); }); },
+        stop: function () { T.running = false; F.forEach(function (f) { f(T); }); } } };
+  }
+  var mins = 25;
+  var sub = document.getElementById('sub');
+  pd.subjects.forEach(function (s) { var o = document.createElement('option'); o.value = s.k; o.textContent = s.name; sub.appendChild(o); });
+  function two(n) { return String(n).padStart(2, '0'); }
+  function draw() {
+    var t = pd.timer.state, l;
+    if (t.running) l = t.mins ? Math.max(0, t.mins * 60 - Math.floor((Date.now() - t.start) / 1000)) : Math.floor((Date.now() - t.start) / 1000);
+    else l = mins * 60;
+    document.getElementById('time').textContent = two(Math.floor(l / 60)) + ':' + two(l % 60);
+    document.getElementById('go').textContent = t.running ? 'شغّال: ' + t.name : 'ابدأ';
+    document.getElementById('sum').textContent = 'المجموع: ' + ((t.total || 0) / 60).toFixed(1) + ' ساعة، وأخدت ' + (t.hours || 0) + ' إنجاز ساعة';
+    document.querySelectorAll('[data-m]').forEach(function (b) { b.className = +b.dataset.m === mins ? 'on' : ''; });
+    if ((t.total || 0) >= 600) pd.achieve('h10');
+  }
+  document.querySelectorAll('[data-m]').forEach(function (b) { b.onclick = function () { mins = +b.dataset.m; draw(); }; });
+  document.getElementById('go').onclick = function () { if (!pd.timer.state.running) pd.timer.start({ sub: sub.value, mins: mins }); };
+  document.getElementById('stop').onclick = function () { pd.timer.stop(); };
+  document.getElementById('vid').onclick = function () { pd.video('https://www.youtube.com/watch?v=IlU-zDU6aQ0'); };
+  pd.timer.on(draw);
+  setInterval(draw, 1000); draw();
+</script>
+</body>
+</html>
+`;

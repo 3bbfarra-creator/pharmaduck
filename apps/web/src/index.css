@@ -2846,6 +2846,26 @@ a.pd-twd-add{color:var(--pd-accent)}
 .pd-ext-box.full{border-radius:0;border:0;height:100vh;aspect-ratio:auto;max-height:none}
 .pd-ext-box iframe{display:block;width:100%;height:100%;border:0;background:var(--pd-bg)}
 .pd-ext-say{position:absolute;top:10px;inset-inline:10px;display:flex;align-items:center;gap:6px;padding:8px 12px;border-radius:12px;background:var(--pd-bg-2,#0c1a13);border:1px solid var(--pd-line-2);font-size:13px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.25);animation:pd-ge-in .3s ease}
+/* «صفحة من برّا» (components/XPage.jsx), 2026-12-14 */
+.pd-xp{width:min(760px,100%);margin:0 auto;padding:86px 12px 140px;color:var(--pd-text);display:flex;flex-direction:column;gap:12px}
+.pd-bd-view .pd-xp{padding-top:0}
+.pd-xp .pd-ge-chip{cursor:pointer;border:0;font:inherit}
+.pd-xp-box{position:relative;border-radius:22px;overflow:hidden;border:1px solid var(--pd-line);background:var(--pd-bg)}
+.pd-xp-box iframe{display:block;width:100%;border:0;background:var(--pd-bg)}
+.pd-xp-ach{list-style:none;margin:0;padding:10px;display:flex;flex-direction:column;gap:6px;border-radius:18px;background:var(--pd-glass);border:1px solid var(--pd-line)}
+.pd-xp-ach li{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;opacity:.55}
+.pd-xp-ach li.on{opacity:1;background:color-mix(in srgb,var(--pd-accent) 12%,transparent);color:var(--pd-text)}
+.pd-xp-ach li .ic{font-size:22px;width:28px;text-align:center}
+.pd-xp-ach li div{flex:1;display:flex;flex-direction:column}
+.pd-xp-ach li small{color:var(--pd-muted);font-size:12.5px}
+.pd-xp-video{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.78);display:grid;place-items:center;padding:16px}
+.pd-xp-video > div{position:relative;width:min(960px,100%);aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:#000}
+.pd-xp-video iframe{width:100%;height:100%;border:0;display:block}
+.pd-xp-video button{position:absolute;top:8px;inset-inline-end:8px;z-index:2}
+.pd-xp-api{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.pd-xp-api li{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-radius:12px;background:var(--pd-glass);border:1px solid var(--pd-line)}
+.pd-xp-api code{font-size:13px;color:var(--pd-accent);text-align:start}
+.pd-xp-api span{font-size:13.5px;color:var(--pd-muted)}
 .pd-ext-end{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto;background:color-mix(in srgb,var(--pd-bg) 80%,transparent);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
 .pd-ext-end .pd-ge-intro{width:100%;max-width:420px;background:var(--pd-bg)}
 .pd-ge-engines button.ext{border-style:dashed}
