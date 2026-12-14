@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { Link, Navigate } from 'react-router-dom';
-import { PencilRuler, Pencil, Eye, EyeOff, Upload, Trash2, Hammer, Megaphone, ToggleLeft, History, FileQuestion, BookMarked, ChevronLeft, FilePlus2, KeyRound, Gamepad2 } from 'lucide-react';
+import { PencilRuler, Pencil, Eye, EyeOff, Upload, Trash2, Hammer, Megaphone, ToggleLeft, History, FileQuestion, BookMarked, ChevronLeft, FilePlus2, KeyRound, Gamepad2, FileText } from 'lucide-react';
 import { useTw, setEditing, setPreview, twEdit, discardTweaks, publishTweaks, TwIcon } from '@/lib/tweaks';
 import { listChallenges } from '@/lib/devchal';
 
@@ -75,6 +75,7 @@ export default function DevPage() {
       <section className="pd-dv-card">
         <h2><Hammer size={18} /> التحديات والصفحات</h2>
         <Tool icon={Hammer} title="ارفع تحدي من برّا الموقع" sub="تحدي كامل عملته بـ HTML (شرح وأسئلة): الموقع بيفحصه وبيحطه كرت بالسنة اللي بتختارها" to="/dev/upload/challenge" />
+        <Tool icon={FileText} title="استخرج النصوص" sub="سلايدات وامتحانات (PDF، PowerPoint، Word، صور) لنص مع رقم كل شريحة، ومعه «برومبت التحدي» بملف واحد" to="/dev/extract" />
         <Tool icon={Gamepad2} title="لعبة جوّا تحدي" sub="لعبة HTML لمادة معيّنة: بتطلع بزر «ألعاب +» بتبويبات هالتحدي" to="/dev/upload/game" />
         <Tool icon={FilePlus2} title="أضف شي جديد" sub="صفحة مش موجودة: من قالب أو فاضية، بالتحديات أو بالألعاب" to="/dev/new" />
         {built && [...(built.draft || []).map((m) => ({ ...m, d: 1 })), ...(built.live || [])].map((m) => (

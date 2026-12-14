@@ -2891,3 +2891,13 @@ a.pd-twd-add{color:var(--pd-accent)}
 .pd-xg-play{position:fixed;inset:0;z-index:2147481000;overflow:auto;background:var(--pd-bg)}
 .pd-xg-play .pd-ge{padding:calc(12px + env(safe-area-inset-top)) 12px calc(24px + env(safe-area-inset-bottom))}
 .pd-bd-seg.wrap button{flex:1 1 auto}
+
+/* «استخرج النصوص» (/dev/extract, 2026-12-14) */
+.pd-xt-list li{align-items:flex-start}
+.pd-xt-list li > div{flex:1;min-width:0}
+.pd-xt-list li span{overflow-wrap:anywhere}
+.pd-bd-seg.pd-xt-kind{margin-top:6px;display:flex;flex-direction:row;flex-wrap:nowrap;gap:6px}
+.pd-bd-seg.pd-xt-kind button{flex:1;width:auto}
+.pd-xt-kind button{min-height:32px;padding:0 10px;font-size:12.5px}
+.pd-xt-x{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;border:1px solid var(--pd-line,rgba(255,255,255,.12));background:transparent;color:inherit;flex:none}
+.pd-xt-text{width:100%;min-height:320px;margin-top:10px;padding:12px;border-radius:14px;border:1px solid var(--pd-line,rgba(255,255,255,.12));background:var(--pd-glass,rgba(255,255,255,.04));color:inherit;font:13px/1.7 ui-monospace,Menlo,monospace;white-space:pre-wrap;resize:vertical}
