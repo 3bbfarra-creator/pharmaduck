@@ -2523,6 +2523,9 @@ html.pd-light .pd-bd-msg.ok{color:#15803d}html.pd-light .pd-bd-msg.bad{color:#b9
   body:has(.pd-bnav.min):has(.pd-bd-bar) .pd-dock{bottom:calc(188px + env(safe-area-inset-bottom))}
   body:not(:has(.pd-bnav)) .pd-bd-bar{bottom:calc(12px + env(safe-area-inset-bottom))}}
 .pd-bd-bar > .pd-bd-dim{flex:1 1 110px;min-width:0;font-size:12px;line-height:1.4}
+/* (owner, 2026-12-14: «صلح التداخل هنا») the page's footer comes after <main> and painted over the save bar; the main that
+   holds the bar now sits above it */
+body #root main.flex-1:has(.pd-bd-bar),main:has(.pd-bd-bar){position:relative;z-index:3}
 @media (min-width:1081px){body:has(.pd-bd-bar) .pd-dock{bottom:110px}}
 .pd-bd-view{border:1px dashed var(--pd-line-2);border-radius:20px}
 .pd-bd-view .pd-cc{padding-top:16px;padding-bottom:30px}
