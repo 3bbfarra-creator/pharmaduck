@@ -5,6 +5,7 @@ import { BookLogo } from '@/components/PdUi';
 import { TwIcon } from '@/lib/tweaks';
 import { engineOf, roundsOf, colorOf, shuffle, SPEED, DUCK, lookOf, addOf, wordOf, picFor, LV_TIME, LV_PTS } from '@/lib/builder/engines';
 import { gameScore, gameTop } from '@/lib/devchal';
+import ExtGame from '@/components/ExtGame';
 
 /* The six engines of «صانع الألعاب» (lib/builder/engines.js): a game made by a developer, played at /c/<slug> (kind 'game')
    and in the maker's preview. Everything comes from the game's own content; nothing is saved but the best score on this
@@ -389,7 +390,12 @@ function Board({ slug, score }) {
   );
 }
 
+// «لعبة من برّا الموقع» (2026-12-14) plays in its own sandboxed frame (components/ExtGame.jsx)
 export default function GameEngine({ game, preview }) {
+  return game && game.engine === 'html' ? <ExtGame game={game} preview={preview} /> : <NativeGame game={game} preview={preview} />;
+}
+
+function NativeGame({ game, preview }) {
   const e = engineOf(game.engine), Ic = ICONS[e.icon] || Swords;
   const rounds = useMemo(() => roundsOf(game), [game]);
   const L = lookOf(game), add = addOf(game);

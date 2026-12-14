@@ -1,12 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Helmet } from 'react-helmet';
-import { Link, Navigate } from 'react-router-dom';
-import { Save, Send, Eye, Pencil, SlidersHorizontal, Palette, Gamepad2, CircleAlert, ExternalLink, Store, Timer, Search, FlaskConical, Route, Swords, RotateCcw, Sparkles, ImagePlus, Trash2, Type } from 'lucide-react';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
+import { Save, Send, Eye, Pencil, SlidersHorizontal, Palette, Gamepad2, CircleAlert, ExternalLink, Store, Timer, Search, FlaskConical, Route, Swords, RotateCcw, Sparkles, ImagePlus, Trash2, Type, Upload, BookOpen } from 'lucide-react';
 import { useTw, TwIcon } from '@/lib/tweaks';
 import { ICON_CHOICES, iconName } from '@/lib/lineIcons.js';
 import { listChallenges, getChallenge, saveChallenge, publishChallenge } from '@/lib/devchal';
 import { slugOf, hash } from '@/lib/builder/rules';
-import { ENGINES, engineOf, newGame, problemsOf, roundsOf, badLines, isGame, COLORS, LEVELS, THEMES, BTNS, FONTS, WORDS, ADDONS, addFits, addOf, lookOf, picKeys, picFile, picOk, sizeOf, GAME_MAX, HEX_RE } from '@/lib/builder/engines';
+import { ENGINES, engineOf, newGame, problemsOf, roundsOf, badLines, isGame, COLORS, LEVELS, THEMES, BTNS, FONTS, WORDS, ADDONS, addFits, addOf, lookOf, picKeys, picFile, picOk, sizeOf, GAME_MAX, HEX_RE, EXT_ENGINE } from '@/lib/builder/engines';
+import { ExtFileTab, ExtRules } from '@/components/ExtMaker';
 import GameEngine from '@/components/GameEngine';
 
 /* «صانع الألعاب» (owner, 2026-12-13): /dev/games. A developer picks one of the six engines (lib/builder/engines.js),
@@ -19,11 +20,14 @@ import GameEngine from '@/components/GameEngine';
    the device (picFile) and live inside the game, so the size line shows how much of the 1.75 MB is used. */
 
 const CACHE = 'pd_gamemaker_cache';
-const ICONS = { Store, Timer, Search, FlaskConical, Route, Swords };
+const ICONS = { Store, Timer, Search, FlaskConical, Route, Swords, Upload };
 const ERR = { dev: 'هالحساب مش من المطورين.', admin: 'النشر لصاحب الموقع بس.', big: 'اللعبة كبيرة كثير (أكثر من 1.8 MB).', bad: 'في معلومة ناقصة (الاسم؟).' };
 const errText = (e) => ERR[(e && (e.code || e.message)) || ''] || 'ما زبط، تأكد من النت وجرّب كمان مرة.';
 const TABS = [['content', 'المحتوى', Pencil], ['set', 'الإعدادات', SlidersHorizontal], ['look', 'الشكل', Palette], ['add', 'الإضافات', Sparkles], ['try', 'جرّب', Eye]];
 const kb = (n) => Math.max(1, Math.round(n / 1000));
+// «لعبة من برّا الموقع» (2026-12-14): its file, its name and look, and trying it
+const EXT_TABS = [['file', 'الملف', Upload], ['look', 'الاسم والشكل', Palette], ['try', 'جرّب', Eye]];
+const firstTab = (engine) => (engine === 'html' ? 'file' : 'content');
 const slugFor = (g) => g.slug || ('g-' + (slugOf(g.en) || hash(g.title || String(Date.now())).toLowerCase().replace(/[^a-z0-9]/g, ''))).slice(0, 40).replace(/-+$/, '');
 const num = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(+v || 0)));
 
@@ -56,7 +60,8 @@ function Soon() {
       <div className="pd-bd-card pd-bd-soon">
         <Gamepad2 size={40} strokeWidth={1.6} />
         <h1>صانع الألعاب</h1>
-        <p>هالأداة لسا قيد التطوير. قريباً بتقدر تعمل فيها ألعاب جديدة لقسم الألعاب من محرّكات جاهزة.</p>
+        <p>هالأداة لسا قيد التطوير. قريباً بتقدر تعمل فيها ألعاب جديدة لقسم الألعاب من محرّكات جاهزة، أو ترفع لعبة عملتها بـ HTML برّا الموقع.</p>
+        <Link to="/dev/games?rules=1" className="pd-bd-ghost"><BookOpen size={15} /> قوانين الألعاب من برّا الموقع</Link>
         <Link to="/dev" className="pd-bd-ghost">ارجع للوحة المطورين</Link>
       </div>
     </div>
@@ -75,16 +80,28 @@ export default function GameMakerPage() {
   useEffect(() => { try { if (g) localStorage.setItem(CACHE, JSON.stringify(g)); else localStorage.removeItem(CACHE); } catch { /* full */ } }, [g]);
   useEffect(() => { if (dev && admin) listChallenges().then(setMine).catch(() => setMine({ live: [], draft: [] })); }, [dev, admin]);
   const probs = useMemo(() => (g ? problemsOf(g) : []), [g]);
+  const [qs] = useSearchParams();
   if (!dev) return <Navigate to="/" replace />;
+  // the rules of games made outside the site: open to every developer, so they can get a game ready
+  if (qs.get('rules')) return (
+    <div className="pd-bd" dir="rtl">
+      <Helmet><title>قوانين الألعاب من برّا الموقع | PharmaDuck</title></Helmet>
+      <h1>قوانين الألعاب من برّا الموقع</h1>
+      <p className="pd-bd-dim">لعبة عملتها بـ HTML وJS برّا الموقع بتنضاف لقسم الألعاب إذا مشيت على هالقوانين. الموقع بيفحص كل «لازم» لحاله وما بيخلّي اللعبة تنتشر لحد ما تزبط، و«يفضّل» بتطلع ملاحظات لصاحب الموقع.</p>
+      <div className="pd-bd-card"><ExtRules /></div>
+      <Link to="/dev" className="pd-bd-ghost">ارجع للوحة المطورين</Link>
+    </div>
+  );
   if (!admin) return <Soon />;
   const run = async (fn, ok) => { setBusy(true); setMsg(null); try { await fn(); if (ok) setMsg(['ok', ok]); } catch (e) { setMsg(['bad', errText(e)]); } setBusy(false); };
-  const open = (slug, draft) => run(async () => { const j = await getChallenge(slug, draft); setG({ ...newGame(j.ch.engine), ...j.ch }); setTab('content'); });
+  const open = (slug, draft) => run(async () => { const j = await getChallenge(slug, draft); setG({ ...newGame(j.ch.engine), ...j.ch }); setTab(firstTab(j.ch.engine)); });
   const up = (p) => setG((x) => ({ ...x, ...p }));
   const upSet = (p) => setG((x) => ({ ...x, set: { ...x.set, ...p } }));
   const upText = (k, v) => setG((x) => ({ ...x, text: { ...x.text, [k]: v } }));
   const upLook = (p) => setG((x) => ({ ...x, look: { ...(x.look || {}), ...p } }));
   const upWord = (k, v) => setG((x) => ({ ...x, words: { ...(x.words || {}), [k]: v } }));
   const upAdd = (p) => setG((x) => ({ ...x, add: { ...(x.add || {}), ...p } }));
+  const setExt = (p) => setG((x) => ({ ...x, ext: { ...(x.ext || {}), ...p } }));
   const setPic = (k, u) => setG((x) => { const pics = { ...(x.pics || {}) }; if (u) pics[k] = u; else delete pics[k]; return { ...x, pics }; });
 
   /* ---------- start: pick an engine, or open a game already made ---------- */
@@ -101,7 +118,11 @@ export default function GameMakerPage() {
               <span className="ic"><Ic size={22} /></span><b>{e.name}</b><small>{e.sub}</small><em>{e.ideas}</em>
             </button>
           ); })}
+          <button type="button" className="ext" onClick={() => { setG(newGame('html')); setTab('file'); }}>
+            <span className="ic"><Upload size={22} /></span><b>{EXT_ENGINE.name}</b><small>{EXT_ENGINE.sub}</small><em>{EXT_ENGINE.ideas}</em>
+          </button>
         </div>
+        <p className="pd-bd-dim"><Link to="/dev/games?rules=1"><BookOpen size={13} /> قوانين الألعاب من برّا الموقع</Link></p>
         {mine === null && <p className="pd-bd-dim">لحظة…</p>}
         {mine && games(mine.draft).length > 0 && <><h2>مسودات</h2><ul className="pd-bd-list">{games(mine.draft).map((m) => <li key={'d' + m.slug}><button type="button" onClick={() => open(m.slug, true)}><TwIcon e={m.icon} size={20} /><span>{m.title}<small>{m.en} · {m.by}</small></span></button></li>)}</ul></>}
         {mine && games(mine.live).length > 0 && <><h2>منشورة</h2><ul className="pd-bd-list">{games(mine.live).map((m) => <li key={'l' + m.slug}><button type="button" onClick={() => open(m.slug, false)}><TwIcon e={m.icon} size={20} /><span>{m.title}<small>{m.en} · /c/{m.slug}</small></span></button></li>)}</ul></>}
@@ -124,9 +145,11 @@ export default function GameMakerPage() {
         <button type="button" className="pd-bd-ghost" onClick={() => window.confirm('ترجع للقائمة؟ الشغل بيضل محفوظ بس إذا حفظته مسودة.') && setG(null)}>← رجوع</button>
         <b><Ic size={16} /> {g.title || e.name}</b>
       </div>
-      <nav className="pd-bd-steps">{TABS.map(([k, l, I]) => <button key={k} type="button" className={tab === k ? 'on' : ''} onClick={() => { setTab(k); if (k === 'try') setTryKey(tryKey + 1); }}><span><I size={14} /></span>{l}</button>)}</nav>
+      <nav className="pd-bd-steps">{(e.id === 'html' ? EXT_TABS : TABS).map(([k, l, I]) => <button key={k} type="button" className={tab === k ? 'on' : ''} onClick={() => { setTab(k); if (k === 'try') setTryKey(tryKey + 1); }}><span><I size={14} /></span>{l}</button>)}</nav>
 
-      {tab === 'content' && (
+      {tab === 'file' && e.id === 'html' && <ExtFileTab g={g} setExt={setExt} shapeOf={(k) => setExt({ shape: k })} />}
+
+      {tab === 'content' && e.id !== 'html' && (
         <div className="pd-bd-card">
           <p className="pd-bd-dim"><b>{e.name}:</b> {e.sub}. أفكار: {e.ideas}. المثال اللي تحت بيشتغل، غيّره لمحتواك.</p>
           {e.acts && (
@@ -177,6 +200,9 @@ export default function GameMakerPage() {
             {COLORS.map(([k, c]) => <button key={k} type="button" aria-label={k} className={!L.hex && L.c === k ? 'on' : ''} style={{ background: c }} onClick={() => upLook({ c: k, hex: '' })} />)}
             <label className={`pd-ge-own ${L.hex ? 'on' : ''}`} title="لون من عندك" style={L.hex ? { background: L.hex } : undefined}>+<input type="color" value={L.hex || '#34d399'} onChange={(ev) => HEX_RE.test(ev.target.value) && upLook({ hex: ev.target.value })} /></label>
           </div></div>
+          {e.id === 'html' && <div className="pd-bd-f"><span>لوحة المتصدرين</span><small>أحسن 10 باللعبة، من النتيجة اللي بتبعتها اللعبة بـ pd.end()</small>
+            <button type="button" className={`pd-bd-switch ${A.board ? 'on' : ''}`} aria-pressed={A.board} onClick={() => upAdd({ board: !A.board })}>{A.board ? 'شغّالة' : 'مطفية'}</button></div>}
+          {e.id !== 'html' && <>
           <div className="pd-bd-f"><span>الثيم</span><div className="pd-ge-themes">
             {THEMES.map(([k, l]) => <button key={k} type="button" className={`th-${k} ${L.theme === k ? 'on' : ''}`} onClick={() => upLook({ theme: k })}><i /><span>{l}</span></button>)}
           </div></div>
@@ -197,6 +223,7 @@ export default function GameMakerPage() {
             <label key={k} className="pd-bd-f">{l}{k === 'intro' ? <textarea rows={2} dir="auto" value={(g.words || {})[k] || ''} placeholder="مثلاً: إنت صيدلي المناوبة الليلة…" onChange={(ev) => upWord(k, ev.target.value)} maxLength={240} />
               : <input dir="auto" value={(g.words || {})[k] || ''} placeholder={d} onChange={(ev) => upWord(k, ev.target.value)} maxLength={60} />}</label>
           ))}
+          </>}
           {sizeLine}
         </div>
       )}
