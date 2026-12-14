@@ -1,14 +1,17 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { Link, Navigate } from 'react-router-dom';
-import { Upload, Download, Eye, Palette, Save, Send, CircleAlert, ExternalLink, BookOpen, Loader2, Info, CircleCheck, Gamepad2, Code2 } from 'lucide-react';
+import { Upload, Download, Eye, Palette, Save, Send, CircleAlert, ExternalLink, BookOpen, Loader2, Info, CircleCheck, Gamepad2, Code2, Copy, Sparkles } from 'lucide-react';
 import { useTw, TwIcon } from '@/lib/tweaks';
 import { ICON_CHOICES, iconName } from '@/lib/lineIcons.js';
 import { listChallenges, getChallenge, saveChallenge, publishChallenge } from '@/lib/devchal';
 import { slugOf, hash } from '@/lib/builder/rules';
-import { packZip, buildDoc, siteTheme, SANDBOX, hashOf, staticChecks, EXT_CHAL_TEMPLATE } from '@/lib/builder/extgame';
+import { packZip, buildDoc, siteTheme, SANDBOX, hashOf, staticChecks } from '@/lib/builder/extgame';
+import { downloadChalPrompt, copyChalPrompt } from '@/lib/builder/chalPrompt';
 import { importChallenge, PROBE_NAMES, HOW } from '@/lib/builder/chalImport';
 import CustomChallenge from '@/components/CustomChallenge';
+import SubjectChallenge from '@/components/SubjectChallenge';
+import { SUBJ_NAMES } from '@/lib/builder/chalImport';
 
 /* «ارفع تحدي من برّا الموقع» (owner, 2026-12-14: «خلي الموقع يبني التحدي من الرابط بنفس نظام التحديات الموجود، مش كأنها
    لعبة… بس انه الشكل يكون زي الباقي»): /dev/upload/challenge. A developer uploads the challenge they made outside the
@@ -29,10 +32,17 @@ const slugFor = (c) => c.slug || ('u-' + (slugOf(c.en) || hash(c.title || String
 const named = (c) => ({ ...c, chapters: (c.chapters || []).map((x) => (x.one ? { ...x, t: (c.title || '').trim() || 'الشرح' } : x)) });
 const fresh = () => ({ slug: '', title: '', en: '', sub: '', icon: '📘', grp: 'y34', chapters: [], sections: [], questions: [], past: [], games: {}, src: 'upload', up: null });
 
-export function downloadChalTemplate() {
-  const b = new Blob([EXT_CHAL_TEMPLATE], { type: 'text/html' }), u = URL.createObjectURL(b), a = document.createElement('a');
-  a.href = u; a.download = 'pharmaduck-challenge.html'; document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(u), 2000);
+/* «برومبت التحدي» (owner, 2026-12-14): copy it for an AI, or keep it as a file */
+export function PromptBtns() {
+  const [done, setDone] = useState('');
+  const copy = async () => { const ok = await copyChalPrompt(); setDone(ok ? 'انتسخ البرومبت. الصقه للذكاء الاصطناعي مع السلايدات.' : 'ما زبط النسخ، حمّله ملف.'); setTimeout(() => setDone(''), 4000); };
+  return (
+    <>
+      <button type="button" className="pd-bd-ghost" onClick={copy}><Copy size={15} /> انسخ برومبت التحدي</button>
+      <button type="button" className="pd-bd-ghost" onClick={downloadChalPrompt}><Download size={15} /> حمّل البرومبت</button>
+      {done && <p className="pd-bd-msg ok" role="status">{done}</p>}
+    </>
+  );
 }
 
 /* runs the uploaded page hidden (sandboxed) and hands back the data it keeps and its page after its code ran */
@@ -53,18 +63,34 @@ function Probe({ html, onDone }) {
 export function ChalRules() {
   return (
     <div className="pd-ext-rules">
+      <section><h3><Sparkles size={15} /> أسهل طريقة: «برومبت التحدي»</h3>
+        <ol>
+          <li>انسخ «برومبت التحدي» أو حمّله.</li>
+          <li>اعطيه لذكاء اصطناعي (Claude، ChatGPT…) مع سلايدات المادة والامتحانات السابقة.</li>
+          <li>بيرجّعلك ملف HTML جاهز: شرح بشكل الموقع، فصول وأقسام، مشاهد متحركة، أسئلة بثلاث مراحل، والامتحانات السابقة بأجوبة متأكد منها.</li>
+          <li>ارفعه هون، وشوفه بـ«جرّب»، وصلّح اللي بدك إياه قبل ما يتنشر.</li>
+        </ol>
+        <div className="pd-bd-row"><PromptBtns /></div>
+      </section>
+      <section><h3>صيغة «فسيولوجية الأمراض»</h3>
+        <ul>
+          <li>البرومبت بيطلّع التحدي بصيغة تحدي «فسيولوجية الأمراض»: <code>chapters</code> و<code>lessons</code> و<code>qbank</code> و<code>past</code> و<code>exams</code> و<code>games</code>.</li>
+          <li>هيك التحدي بيشتغل على نفس محرّكه: «الشرح» بالمحاضرات، «الأسئلة» بأربع مراحل (الأساسيات، الآليات، الحالات، الزعيم) مع البطة والقلوب، امتحان تجريبي، «أسئلة سابقة»، و«طبّق معلوماتك» بألعاب الذكاء الاصطناعي بيصمّمها للمادة.</li>
+          <li>كل لعبة بلوك <code>{'<template id="pd-game-…" data-name data-ic data-d>'}</code> بآخر الملف، وبتنفحص زي ألعاب المطورين من برّا: ولا ملف ولا اتصال من برّا، وبتشتغل معزولة.</li>
+        </ul>
+      </section>
       <section><h3>كيف الموقع بيقرا تحديك</h3>
         <ul>
           <li>الموقع ما بيعرض صفحتك زي ما هي: بيقرا الشرح والأسئلة منها وبيبني تحدي بنظام الموقع وشكله (الشرح الموحّد، «تحدّى نفسك» بالمراحل والنجوم، الامتحانات السابقة، وألعاب من الشرح).</li>
           <li>أحسن طريقة: بلوك بيانات بالصفحة <code>{'<script type="application/json" id="pd-challenge">'}</code> فيه <code>sections</code> و<code>questions</code> و<code>past</code>.</li>
-          <li>أو بالكود: مصفوفة أقسام (SECS أو sections) ومصفوفة أسئلة (QS أو questions)، زي «قالب التحدي».</li>
+          <li>أو بالكود: مصفوفة أقسام (SECS أو sections) ومصفوفة أسئلة (QS أو questions).</li>
           <li>أو صفحة HTML عادية: كل قسم <code>.pd-sec</code> أو عنوان h2/h3، ونقاطه بـ li، وجداوله table. السؤال <code>.pd-q</code> بخيارات <code>.pd-opt</code> والصح عليه <code>.ok</code> أو <code>data-a</code>.</li>
         </ul>
       </section>
       <section><h3>شكل القسم والسؤال</h3>
         <ul className="pd-ext-api">
-          <li>قسم: <code>h</code> العنوان بالعربي، <code>en</code> بالإنجليزي، <code>idea</code> سطر «الفكرة»، <code>pts</code> نقاط قصيرة، <code>terms</code> مصطلحات [English، عربي]، <code>key</code> المعلومة المهمة، <code>ch</code> اسم الشابتر (اختياري).</li>
-          <li>سؤال: <code>q</code> السؤال، <code>o</code> الخيارات، <code>a</code> رقم الجواب الصح (من 0) أو نصّه، <code>why</code> الشرح، <code>sec</code> رقم القسم (اختياري)، <code>past: true</code> إذا من امتحان سابق.</li>
+          <li>قسم: <code>h</code> العنوان بالعربي، <code>en</code> بالإنجليزي، <code>idea</code> سطر «الفكرة»، <code>blocks</code> بلوكات الشرح الموحّد (pts، terms، steps، flow، vs، chips، key)، أو بدالها <code>pts</code> نقاط و<code>terms</code> مصطلحات و<code>key</code> المعلومة المهمة، <code>ch</code> اسم الشابتر، <code>sl</code> أرقام السلايدات.</li>
+          <li>سؤال: <code>q</code> السؤال، <code>o</code> الخيارات، <code>a</code> رقم الجواب الصح (من 0) أو نصّه، <code>why</code> الشرح، <code>sec</code> رقم القسم (من 0)، <code>l</code> المرحلة 1 أو 2 أو 3، <code>past: true</code> إذا من امتحان سابق.</li>
           <li>نقطة بشكل «English term: المعنى بالعربي» بتصير لحالها بالمصطلحات.</li>
           <li>مشهد متحرك «شوف كيف بيصير»: <code>scene</code> بالقسم. يا اسم مشهد من مشاهد الموقع مع تبويبه (مثلاً <code>pk:oral</code> أو <code>nephron:gfr</code>)، يا قالب من أربعة بيتعمل من القسم نفسه: <code>steps</code> أو <code>cycle</code> (بدو steps أو flow فيه 3 خطوات)، <code>compare</code> (جدول vs بثلاث أعمدة)، <code>organ</code> (pts فيه 3 نقاط). و<code>organ</code> العضو اللي بيفتح عليه: brain، heart، lung، liver، kidney، gut، stomach، nerve، bone، gall.</li>
         </ul>
@@ -76,7 +102,6 @@ export function ChalRules() {
           <li>المعلومات من سلايدات المادة، وصاحب الموقع بيراجعه قبل ما ينشره.</li>
         </ul>
       </section>
-      <button type="button" className="pd-bd-ghost" onClick={downloadChalTemplate}><Download size={15} /> قالب التحدي</button>
     </div>
   );
 }
@@ -131,12 +156,23 @@ export default function ChalUploadPage() {
     }
   };
   // the probe is back: build the challenge in the site's format, keep the name/year/icon the developer already set
+  const x0 = (a, b) => ((a || '').trim() ? a : b || '');
   const built = (probe) => {
     const r = importChallenge(reading.html, probe, c.title);
     const st = staticChecks(reading.html);
     const bad = st.ext[0] !== 'ok' || st.net[0] !== 'ok';
     const keep = c.xgame ? { xgame: { html: reading.html, shape: 'tall', hash: hashOf(reading.html) } } : {};
-    setC((x) => ({ ...x, chapters: r.chapters, sections: r.sections, questions: r.questions, past: r.past,
+    // the pathophysiology format (ch.kind 'subject') brings its lectures' front page and seven games too
+    // the challenge's own games pass the same file checks as the developers' outside games (nothing from outside, no net)
+    if (r.kind === 'subject' && r.subj.xgames) {
+      r.subj.xgames = r.subj.xgames.filter((g) => {
+        const k = staticChecks(g.html), ok = k.ext[0] === 'ok' && k.net[0] === 'ok';
+        if (!ok) r.notes.push(`اللعبة «${g.name}» بتجيب ملفات أو بتتصل من برّا الموقع، فما انضافت: ${[k.ext[1], k.net[1]].filter(Boolean).join(' · ')}`);
+        return ok;
+      });
+    }
+    const subj = r.kind === 'subject' ? { kind: 'subject', subj: r.subj, title: x0(c.title, r.title), en: x0(c.en, r.en) } : { kind: undefined, subj: undefined };
+    setC((x) => ({ ...x, ...subj, chapters: r.chapters, sections: r.sections, questions: r.questions, past: r.past,
       up: { name: reading.name, files: reading.files, how: r.how, notes: r.notes, size: reading.html.length, html: reading.html, bad: !!x.xgame && bad, badWhy: bad ? [st.ext[1], st.net[1]].filter(Boolean).join(' · ') : '' }, ...keep }));
     setReading(null);
     // the site's own scenes it names: the file has to be there (a missing one comes back as the site's page, not a script)
@@ -157,7 +193,7 @@ export default function ChalUploadPage() {
     return { ...x, xgame: { html: x.up.html, shape: 'tall', hash: hashOf(x.up.html) }, up: { ...x.up, bad: !!x.up.badWhy } };
   });
   // what is stored: the challenge itself; the uploaded page only when it is kept as a game
-  const save = async () => { const { up: u, ...rest } = named(c); const x = { ...rest, slug: slugFor(c), kind: undefined, up: u ? { name: u.name, how: u.how, notes: u.notes } : null }; await saveChallenge(x); setC({ ...c, slug: x.slug }); return x; };
+  const save = async () => { const { up: u, ...rest } = named(c); const x = { ...rest, slug: slugFor(c), kind: c.kind === 'subject' ? 'subject' : undefined, up: u ? { name: u.name, how: u.how, notes: u.notes } : null }; await saveChallenge(x); setC({ ...c, slug: x.slug }); return x; };
 
   /* ---------- the list ---------- */
   if (!c) {
@@ -169,7 +205,7 @@ export default function ChalUploadPage() {
         <p className="pd-bd-dim">ارفع التحدي اللي عملته برّا الموقع (.html أو .zip). الموقع بيقرا الشرح والأسئلة منه وبيبنيه تحدي بنظام الموقع وشكله: الشرح الموحّد، «تحدّى نفسك» بالمراحل والنجوم، الامتحانات السابقة، وألعاب من الشرح. وبيطلع كرت بالسنة اللي بتختارها.</p>
         <div className="pd-bd-row">
           <button type="button" className="pd-bd-go" onClick={() => { setC(fresh()); setTab('file'); }}><Upload size={16} /> ارفع تحدي جديد</button>
-          <button type="button" className="pd-bd-ghost" onClick={downloadChalTemplate}><Download size={15} /> قالب التحدي</button>
+          <PromptBtns />
           <button type="button" className="pd-bd-ghost" onClick={() => setRules(!rules)}><BookOpen size={15} /> {rules ? 'سكّر' : 'كيف بيقراه'}</button>
         </div>
         {rules && <div className="pd-bd-card"><ChalRules /></div>}
@@ -185,6 +221,8 @@ export default function ChalUploadPage() {
   const u = c.up || {};
   const nQ = c.questions.length, nP = c.past.length;
   const nS = c.sections.filter((s) => s.scene).length, nT = c.sections.filter((s) => s.tpl).length;
+  const xG = (c.kind === 'subject' && c.subj && c.subj.xgames) || [];
+  const nG = c.kind === 'subject' && c.subj ? Object.values(c.subj.games || {}).reduce((a, g) => a + g.length, 0) + xG.length : 0;
   return (
     <div className="pd-bd" dir="rtl">
       <Helmet><title>{`${c.title || 'تحدي جديد'} | ارفع تحدي من برّا الموقع`}</title></Helmet>
@@ -200,7 +238,7 @@ export default function ChalUploadPage() {
           <div className="pd-bd-row">
             <label className="pd-bd-go"><Upload size={16} /> {c.sections.length ? 'غيّر الملف' : 'ارفع التحدي'}<input type="file" accept=".html,.htm,.zip,text/html,application/zip" hidden onChange={(ev) => { const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; if (f) file(f); }} /></label>
             <button type="button" className="pd-bd-ghost" onClick={() => setRules(!rules)}><BookOpen size={15} /> {rules ? 'سكّر' : 'كيف بيقراه'}</button>
-            <button type="button" className="pd-bd-ghost" onClick={downloadChalTemplate}><Download size={15} /> قالب التحدي</button>
+            <PromptBtns />
           </div>
           {rules && <ChalRules />}
           {err && <p className="pd-bd-msg bad">{err}</p>}
@@ -209,16 +247,19 @@ export default function ChalUploadPage() {
             <>
               <h3 className="pd-ge-h"><CircleCheck size={16} /> اللي بناه الموقع</h3>
               <ul className="pd-ext-checks">
-                <li className="ok"><CircleCheck size={16} className="ok" /><div><span>{c.chapters.length} شابتر، {c.sections.length} قسم شرح</span><small>{named(c).chapters.map((x) => x.t).join(' · ')}</small></div></li>
-                <li className={nQ ? 'ok' : 'warn'}>{nQ ? <CircleCheck size={16} className="ok" /> : <Info size={16} className="warn" />}<div><span>{nQ} سؤال لـ«تحدّى نفسك»{nP ? ` و${nP} من امتحانات سابقة` : ''}</span></div></li>
+                <li className="ok"><CircleCheck size={16} className="ok" /><div><span>{c.chapters.length} {c.kind === 'subject' ? 'محاضرة' : 'شابتر'}، {c.sections.length} قسم شرح</span><small>{named(c).chapters.map((x) => x.t).join(' · ')}</small></div></li>
+                {c.kind === 'subject'
+                  ? <li className={nQ ? 'ok' : 'warn'}>{nQ ? <CircleCheck size={16} className="ok" /> : <Info size={16} className="warn" />}<div><span>{nQ} سؤال بـ«الأسئلة» (4 مراحل لكل محاضرة){nP ? ` و${nP} بـ«أسئلة سابقة»` : ''}</span><small>{[1, 2, 3, 4].map((l) => `${['الأساسيات', 'الآليات', 'الحالات', 'الزعيم'][l - 1]} ${c.questions.filter((q) => q.l === l).length}`).join(' · ')}</small></div></li>
+                  : <li className={nQ ? 'ok' : 'warn'}>{nQ ? <CircleCheck size={16} className="ok" /> : <Info size={16} className="warn" />}<div><span>{nQ} سؤال لـ«تحدّى نفسك»{nP ? ` و${nP} من امتحانات سابقة` : ''}</span></div></li>}
+                {c.kind === 'subject' && <li className={nG ? 'ok' : 'warn'}>{nG ? <CircleCheck size={16} className="ok" /> : <Info size={16} className="warn" />}<div><span>{xG.length ? `«طبّق معلوماتك»: ${xG.length} ألعاب معمولة للمادة` : nG ? `«طبّق معلوماتك»: ${Object.keys(c.subj.games).length} ألعاب` : 'ما في ألعاب لـ«طبّق معلوماتك»'}</span>{nG > 0 && <small>{xG.length ? xG.map((g) => g.name).join(' · ') : Object.keys(c.subj.games).map((g) => `${SUBJ_NAMES[g]} ${c.subj.games[g].length}`).join(' · ')}</small>}</div></li>}
                 {nS > 0 && <li className="ok"><CircleCheck size={16} className="ok" /><div><span>{nS} مشهد متحرك «شوف كيف بيصير»</span><small>{nT ? `${nT} منهم من قوالب المشاهد` : 'من مشاهد الموقع'}</small></div></li>}
                 {u.how && <li className="ok"><Code2 size={16} className="ok" /><div><span>قريناه {HOW[u.how] || ''}</span>{u.name && <small dir="auto">{u.name}</small>}</div></li>}
                 {(u.notes || []).map((n) => <li key={n} className="warn"><Info size={16} className="warn" /><div><span>{n}</span></div></li>)}
               </ul>
-              <div className="pd-bd-f"><span>اللعبة الأصلية</span><small>إذا ملفك فيه لعبة أو إشي تفاعلي، خلّيه يطلع كمان بتبويب «ألعاب» بالتحدي (بيشتغل معزول زي ألعاب المطورين).</small>
+              {c.kind !== 'subject' && <div className="pd-bd-f"><span>اللعبة الأصلية</span><small>إذا ملفك فيه لعبة أو إشي تفاعلي، خلّيه يطلع كمان بتبويب «ألعاب» بالتحدي (بيشتغل معزول زي ألعاب المطورين).</small>
                 <button type="button" className={`pd-bd-switch ${c.xgame ? 'on' : ''}`} aria-pressed={!!c.xgame} disabled={!u.html && !c.xgame} onClick={toggleGame}><Gamepad2 size={14} /> خلّي الملف الأصلي لعبة: {c.xgame ? 'شغّال' : 'مطفي'}</button>
                 {c.xgame && u.badWhy && <small className="pd-bd-msg bad">{u.badWhy}</small>}
-              </div>
+              </div>}
               <p className="pd-bd-dim">شوفه بتبويب «جرّب»: نفس شكل باقي التحديات.</p>
             </>
           )}
@@ -240,7 +281,9 @@ export default function ChalUploadPage() {
       )}
 
       {tab === 'try' && (c.sections.length
-        ? <div className="pd-bd-view"><CustomChallenge key={tryKey} ch={{ ...named(c), slug: c.slug || 'preview' }} preview loadNotes={window.pdLoadNotes} /></div>
+        ? <div className="pd-bd-view">{c.kind === 'subject'
+          ? <SubjectChallenge key={tryKey} ch={{ ...c, slug: c.slug || 'preview' }} preview loadNotes={window.pdLoadNotes} />
+          : <CustomChallenge key={tryKey} ch={{ ...named(c), slug: c.slug || 'preview' }} preview loadNotes={window.pdLoadNotes} />}</div>
         : <div className="pd-bd-card"><p className="pd-bd-dim">ارفع ملف التحدي بتبويب «الملف» أول، وبعدين جرّبه هون.</p></div>)}
 
       {probs.length > 0 && tab !== 'try' && <div className="pd-bd-card pd-np-probs"><b><CircleAlert size={15} /> قبل النشر</b><ul>{probs.map((p) => <li key={p}>{p}</li>)}</ul></div>}
