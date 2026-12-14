@@ -155,3 +155,4 @@ Games in «المركز» (owner, 2026-12-12): the tab holds seven games — cen
   - It lives only inside those pages, through pd.timer and components/XPage.jsx. There is no bar or timer elsewhere on the site.
   - It keeps a start time in pd_study, which syncs with the account, so a session carries on when the student comes back to the tracker.
   - Each full hour of study fires 'pd:study-hour' and shows an achievement card in the tracker.
+- The developer panel (/dev, DevPage.jsx) lists only drafts under «التحديات والصفحات» (owner, 2026-12-14: «أي شي نبنيه وننشره لا تخليه يبين كأيقونة باللوحة»). Anything published (a challenge, page or game) leaves the panel. Each tool's own list still has its «منشورة» part.
