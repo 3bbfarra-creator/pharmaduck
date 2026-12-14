@@ -8,7 +8,7 @@ import { listChallenges, getChallenge, saveChallenge, publishChallenge } from '@
 import { slugOf, hash } from '@/lib/builder/rules';
 import { packZip, buildDoc, siteTheme, SANDBOX, hashOf, staticChecks } from '@/lib/builder/extgame';
 import { downloadChalPrompt, copyChalPrompt } from '@/lib/builder/chalPrompt';
-import { importChallenge, PROBE_NAMES, HOW, mergeParts } from '@/lib/builder/chalImport';
+import { importChallenge, PROBE_NAMES, HOW, mergeParts, readGames, XGAME_MAX } from '@/lib/builder/chalImport';
 import CustomChallenge from '@/components/CustomChallenge';
 import SubjectChallenge from '@/components/SubjectChallenge';
 import { SUBJ_NAMES } from '@/lib/builder/chalImport';
@@ -109,8 +109,10 @@ export function ChalRules() {
 
 /* «الصق الأجزاء» (owner, 2026-12-14): an AI that answers the prompt in several replies. Everything is pasted here, one reply
    after another (or added as files), and mergeParts() joins the pd-challenge blocks and the game templates into one page,
-   which then goes through the same reading as an uploaded file. */
-function PartsBox({ onBuild }) {
+   which then goes through the same reading as an uploaded file.
+   Games alone (owner, 2026-12-14: «برومبت ابعته لجيميني عشان يسوي الالعاب جزء لحاله»): text with game templates and no
+   pd-challenge part is added to the subject challenge already read, instead of building a new one. */
+function PartsBox({ onBuild, onGames }) {
   const [text, setText] = useState('');
   const [bad, setBad] = useState('');
   const m = useMemo(() => mergeParts(text), [text]);
@@ -119,6 +121,7 @@ function PartsBox({ onBuild }) {
     setText((t) => [t, ...all].filter(Boolean).join('\n\n'));
   };
   const s = m.sum;
+  const only = !s.parts && onGames ? readGames(text) : null;   // games pasted on their own
   return (
     <div className="pd-bd-card pd-parts">
       <p className="pd-bd-dim">إذا الذكاء الاصطناعي طلّع التحدي على كم رد، الصق كل الردود هون ورا بعض بالترتيب (الرد كامل، عادي إذا فيه كلام أو ```). الموقع بيلاقي الأجزاء وبيجمعهم لملف واحد.</p>
@@ -127,7 +130,15 @@ function PartsBox({ onBuild }) {
         <label className="pd-bd-ghost"><FilePlus2 size={15} /> أضف ملفات<input type="file" multiple accept=".html,.htm,.txt,.md,.json,text/*" hidden onChange={(ev) => { const f = ev.target.files; if (f && f.length) add(f); ev.target.value = ''; }} /></label>
         {text && <button type="button" className="pd-bd-ghost" onClick={() => setText('')}>امسح</button>}
       </div>
-      {text && (
+      {only && only.games.length > 0 ? (
+        <ul className="pd-ext-checks">
+          <li className="ok"><CircleCheck size={16} className="ok" /><div>
+            <span>{only.games.length === 1 ? 'لعبة وحدة' : `${only.games.length} ألعاب`} لـ«طبّق معلوماتك»</span>
+            <small>{only.games.map((g) => g.name).join(' · ')}</small>
+          </div></li>
+          {[...only.notes, ...m.notes.filter((n) => /لعب/.test(n))].map((n, i) => <li key={i} className="warn"><Info size={16} /><div><span>{n}</span></div></li>)}
+        </ul>
+      ) : text && (
         <ul className="pd-ext-checks">
           <li className={s.parts ? 'ok' : 'bad'}>{s.parts ? <CircleCheck size={16} className="ok" /> : <CircleAlert size={16} />}<div>
             <span>{s.parts ? `${s.parts === 1 ? 'جزء واحد' : s.parts === 2 ? 'جزئين' : `${s.parts} أجزاء`}${s.bad ? `، و${s.bad} مش كاملين` : ''}` : 'ما لقينا ولا جزء فيه بيانات التحدي'}</span>
@@ -137,10 +148,12 @@ function PartsBox({ onBuild }) {
         </ul>
       )}
       {bad && <p className="pd-bd-msg bad">{bad}</p>}
-      <button type="button" className="pd-bd-go" disabled={!s.parts} onClick={() => {
+      {only && only.games.length > 0 ? (
+        <button type="button" className="pd-bd-go" onClick={() => onGames(only.games)}><Gamepad2 size={16} /> زيد الألعاب للتحدي</button>
+      ) : <button type="button" className="pd-bd-go" disabled={!s.parts} onClick={() => {
         if (m.html.length > 1700000) { setBad('الأجزاء مع بعض أكبر من 1.7 MB.'); return; }
         onBuild(m.html, s.parts);
-      }}><Layers size={16} /> جمّع وابني التحدي</button>
+      }}><Layers size={16} /> جمّع وابني التحدي</button>}
     </div>
   );
 }
@@ -218,6 +231,23 @@ export default function ChalUploadPage() {
         });
     }
   };
+  // games pasted on their own join the subject challenge already read: same checks as a file's games, a game with the same id is replaced
+  const addGames = (gs) => {
+    const notes = [];
+    const ok = gs.filter((g) => {
+      const k = staticChecks(g.html), good = k.ext[0] === 'ok' && k.net[0] === 'ok';
+      if (!good) notes.push(`اللعبة «${g.name}» بتجيب ملفات أو بتتصل من برّا الموقع، فما انضافت: ${[k.ext[1], k.net[1]].filter(Boolean).join(' · ')}`);
+      return good;
+    });
+    setParts(false);
+    setC((x) => {
+      const ids = new Set(ok.map((g) => g.id));
+      const all = [...((x.subj && x.subj.xgames) || []).filter((g) => !ids.has(g.id)), ...ok];
+      if (all.length > XGAME_MAX) notes.push(`أكثر من ${XGAME_MAX} ألعاب: آخر ${all.length - XGAME_MAX} ما انضافوا.`);
+      return { ...x, subj: { ...x.subj, xgames: all.slice(0, XGAME_MAX) },
+        up: x.up ? { ...x.up, notes: [...(x.up.notes || []).filter((n) => !/ما في ألعاب/.test(n)), `انضاف ${ok.length === 1 ? 'لعبة وحدة' : `${ok.length} ألعاب`} لـ«طبّق معلوماتك».`, ...notes] } : x.up };
+    });
+  };
   const toggleGame = () => setC((x) => {
     if (x.xgame) { const { xgame, ...rest } = x; return { ...rest, up: x.up ? { ...x.up, bad: false } : x.up }; }
     if (!x.up || !x.up.html) return x;
@@ -272,7 +302,7 @@ export default function ChalUploadPage() {
             <button type="button" className="pd-bd-ghost" onClick={() => setRules(!rules)}><BookOpen size={15} /> {rules ? 'سكّر' : 'كيف بيقراه'}</button>
             <PromptBtns />
           </div>
-          {parts && !reading && <PartsBox onBuild={(html, n) => { setErr(''); setParts(false); setReading({ html, name: `أجزاء ملزوقة (${n})`, files: n }); }} />}
+          {parts && !reading && <PartsBox onGames={c.kind === 'subject' && c.subj ? addGames : null} onBuild={(html, n) => { setErr(''); setParts(false); setReading({ html, name: `أجزاء ملزوقة (${n})`, files: n }); }} />}
           {rules && <ChalRules />}
           {err && <p className="pd-bd-msg bad">{err}</p>}
           {reading && <><p className="pd-bd-dim"><Loader2 size={14} className="spin" /> عم نقرا التحدي…</p><Probe key={reading.name + reading.html.length} html={reading.html} onDone={built} /></>}
