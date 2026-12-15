@@ -1097,7 +1097,7 @@
   }
   /* «اسأل قبل ما تصرف» (2026-12-08): the card shows the complaint only; what changes the decision comes out when asked.
      Every question costs ER_ASK seconds. q.must are the questions that matter: a right decision without them is half. */
-  var ER_ASK = 2, ER_CALL_COST = 6;
+  var ER_ASK = 1, ER_CALL_COST = 6;   // 2026-12-15: كل سؤال للمريض ثانية وحدة (كان 2)
   var QK = { for: ['👤', 'لمين الدوا؟'], time: ['⏱', 'من قديش؟'], meds: ['💊', 'شو بتاخد أدوية؟'], hx: ['🩺', 'عندك أمراض تانية؟'], allergy: ['⚠️', 'عندك حساسية؟'], preg: ['🤰', 'في حمل أو رضاعة؟'] };
   var QDEF = { for: 'إلي أنا', time: 'من كم يوم', meds: 'ما باخد شي', hx: 'ما عندي شي', allergy: 'ما في', preg: 'لا' };
   var qKeys = function (q) { return Object.keys(QK).filter(function (k) { return k !== 'preg' || q.f; }); };
