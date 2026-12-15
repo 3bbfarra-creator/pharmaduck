@@ -57,7 +57,6 @@ export function ExtRules() {
       </section>
       <div className="pd-bd-row">
         <button type="button" className="pd-bd-ghost" onClick={() => downloadTemplate(false)}><Download size={15} /> قالب اللعبة</button>
-        <button type="button" className="pd-bd-ghost" onClick={() => downloadTemplate(true)}><Download size={15} /> برومبت التحدي</button>
       </div>
     </div>
   );
