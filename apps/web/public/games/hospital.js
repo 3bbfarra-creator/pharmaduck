@@ -1118,13 +1118,31 @@
      Plays on arrival when the game's sound is on; 🔊 replays it. A missing file just stays silent. */
   var SAY = window.PD_HOSP_ER_SAY || {}, erVoice = null;
   function erVoiceStop() { if (erVoice) { try { erVoice.pause(); } catch (e) { /* gone */ } erVoice = null; } }
+  /* 2026-12-15: on pharmaduck.com (Hostinger, no CDN) a clip asked for only when it should play started late or not at all,
+     so the patient's clips (opening line and answers) and the next patient's are loaded when the patient arrives. */
+  var erPre = {};
+  function erClip(id, k) {
+    var u = '/audio/er/' + (k ? 'ans/' + id + '-' + k : id) + '.mp3';   // k: the patient's answer to a question
+    var a = erPre[u];
+    if (!a) {
+      a = erPre[u] = new Audio(u);
+      a.preload = 'auto';
+      a.onerror = function () { if (erPre[u] === a) delete erPre[u]; if (erVoice === a) erVoice = null; };
+      try { a.load(); } catch (e) { /* no audio */ }
+    }
+    return a;
+  }
+  function erPreload(q) {
+    if (!q || !SAY[q.id]) return;
+    try { erClip(q.id); qKeys(q).forEach(function (k) { erClip(q.id, k); }); } catch (e) { /* no audio */ }
+  }
   function erVoicePlay(id, k) {
     erVoiceStop();
     if (!SAY[id]) return;
     try {
-      var a = new Audio('/audio/er/' + (k ? 'ans/' + id + '-' + k : id) + '.mp3');   // k: the patient's answer to a question
+      var a = erClip(id, k);
       erVoice = a;
-      a.onerror = function () { if (erVoice === a) erVoice = null; };
+      try { a.currentTime = 0; } catch (e) { /* not loaded yet */ }
       var p = a.play();
       if (p && p.catch) p.catch(function () { /* blocked or missing */ });
     } catch (e) { /* no audio */ }
@@ -1149,6 +1167,7 @@
     stopEr();
     erTimer = setInterval(erTick, 1000);
     beep('siren');
+    if (st.snd) { erPreload(q); erPreload(er.qs[er.i + 1]); }
     erDraw();
     if (st.snd) setTimeout(function () { if (root && er && view.v === 'er' && er.qs[er.i] === q && !er.st.fb) erVoicePlay(q.id); }, 700);   // after the siren
   }
