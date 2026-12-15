@@ -1,6 +1,6 @@
 /* «مستشفى البطة» — الطوارئ مزحومة (2026-12-08) · window.PD_HOSP_ER وwindow.PD_HOSP_SHELF
    انتقلت من تحدي العلاجيات الدوائية (كانت بـ pharmacotherapy-games.js) لقسم الطوارئ بلعبة «مستشفى البطة» (/games/hospital.js).
-     PD_HOSP_ER     مرضى ورا بعض: { id, ch, who, f, story, test, kind, need: [...], rx, ok, wrong: { دوا: ليش }, sl, a, must, call }
+     PD_HOSP_ER     مرضى ورا بعض: { id, ch, who, f, story, test, kind, need: [...], alt: [بدائل صح بتنشال من الرف], rx, ok, wrong: { دوا: ليش }, sl, a, must, call }
                     rx = اصرف الأدوية من الرف · ban = ⛔ ممنوع! (ما بينصرف أبداً) · refer = مش شغل دوا، 📋 حوّل
                     call = الوصفة فيها مشكلة إلها حل: 📞 اتصل بالطبيب (⛔ ممنوع! بيقبل بنص النقاط)
      2026-12-08 (owner: «الاتنين، واتصل بالطبيب، وتقرير آخر المناوبة»):
@@ -12,7 +12,7 @@
    كل المعلومات من الشرائح، واللي مكتوب جنبه «من المراجع» من Lippincott وDiPiro وJNC. */
 window.PD_HOSP_SHELF = ['Cefalexin', 'Nitrofurantoin', 'Ciprofloxacin', 'Trimethoprim', 'Omeprazole', 'Clarithromycin', 'Amoxicillin', 'Metronidazole', 'Aspirin', 'Clopidogrel', 'Oseltamivir', 'Salbutamol', 'Budesonide', 'Prednisone', 'Ceftriaxone', 'Vancomycin', 'Ampicillin', 'Rifampin', 'Nitroglycerin', 'Metoprolol', 'Doxazosin', 'Methyldopa', 'Hydrochlorothiazide', 'Nifedipine', 'Diltiazem', 'Amlodipine', 'Doxycycline', 'Acetylcysteine', 'Furosemide', 'Linezolid', 'Montelukast', 'Misoprostol', 'Domperidone'];
 window.PD_HOSP_ER = [
-  { id: 'r1', ch: 'uti', who: 'رنا، 30 سنة', f: 1, story: 'حرقة بالبول وتكرار من يومين.', test: 'بكتيريا بالبول مع أعراض', kind: 'rx', need: ['Cefalexin'], ok: 'حامل: الـ cefalexin من أدوية الاختيار بالحمل.', wrong: { Nitrofurantoin: 'قرب الولادة: خطر تكسّر دم المولود.', Ciprofloxacin: 'ممنوع بالحمل: المفاصل.', Trimethoprim: 'ممنوع بالحمل: مضاد فولات.' }, sl: '119',
+  { id: 'r1', ch: 'uti', who: 'رنا، 30 سنة', f: 1, story: 'حرقة بالبول وتكرار من يومين.', test: 'بكتيريا بالبول مع أعراض', kind: 'rx', need: ['Cefalexin'], ok: 'حامل: الـ cefalexin من أدوية الاختيار بالحمل.', wrong: { Nitrofurantoin: 'قرب الولادة: خطر تكسّر دم المولود.', Ciprofloxacin: 'ممنوع بالحمل: المفاصل.', Trimethoprim: 'ممنوع بالحمل: مضاد فولات.', Amoxicillin: 'آمن بالحمل، بس مقاومة E. coli فوق 50%: مش تجريبي.' }, sl: '119',
     a: { preg: 'حامل بالأسبوع 38' }, must: ['preg'] },
   { id: 'r2', ch: 'rti', who: 'سمير، 34 سنة', story: 'إنفلونزا من يوم، والطبيب كاتبله بخاخ.', test: 'إنفلونزا A مؤكدة', kind: 'call', rx: 'Zanamivir inhaler', ok: 'الـ zanamivir بيعمل تضيّق قصبي: مش لمرضى الربو والـ COPD؛ البديل oseltamivir.', sl: '36–37',
     a: { hx: 'عندي ربو', time: 'من أقل من 48 ساعة' }, must: ['hx'],
@@ -23,7 +23,7 @@ window.PD_HOSP_ER = [
       alt: [['Oseltamivir 75 mg مرتين باليوم، 5 أيام', 1, 'تمام، بدّلها لـ oseltamivir، وسجّل التعديل على الوصفة إنه بموافقتي. شكراً.'],
         ['Amantadine', 0, 'ما عاد ننصح فيه: المقاومة عالية.'],
         ['Amoxicillin', 0, 'مضاد بكتيري ما بيفيد بالإنفلونزا.']] } },
-  { id: 'r3', ch: 'pud', who: 'أبو خالد، 45 سنة', story: 'قرحة اثني عشر والجرثومة إيجابية.', test: 'فحص النفس إيجابي', kind: 'rx', need: ['Omeprazole', 'Clarithromycin', 'Amoxicillin'], ok: 'التلاثي 14 يوم، وبعده PPI 4–6 أسابيع.', sl: '267' },
+  { id: 'r3', ch: 'pud', who: 'أبو خالد، 45 سنة', story: 'قرحة اثني عشر والجرثومة إيجابية.', test: 'فحص النفس إيجابي', kind: 'rx', need: ['Omeprazole', 'Clarithromycin', 'Amoxicillin'], ok: 'التلاثي 14 يوم، وبعده PPI 4–6 أسابيع.', wrong: { Metronidazole: 'بديل الـ amoxicillin، بس الأفضل مع حساسية البنسلين، وهو ما عنده.' }, sl: '267' },
   { id: 'r4', ch: 'arf', who: 'حج محمود، 70 سنة', story: 'بوله قليل كتير، وبيتنفس بسرعة وعميق.', test: 'فشل حاد مع حموضة شديدة وبوتاسيوم عالي', kind: 'refer', ok: 'غسيل كلى: مش دوا من الرف.', sl: '342' },
   { id: 'r5', ch: 'chd', who: 'فادي، 58 سنة', story: 'طالع من المستشفى بعد جلطة، وبدّه يحمي حاله من جلطة تانية.', test: 'الهدف: TXA2 أقل', kind: 'rx', need: ['Aspirin'], ok: 'الأسبرين بيثبّط COX-1 فبيقلّ الـ TXA2.', sl: '393' },
   { id: 'r6', ch: 'gerd', who: 'ليلى، 40 سنة', f: 1, story: 'حرقة بعد الأكل، وحاصرات H2 ما نفعت.', test: 'ما في أعراض إنذار', kind: 'rx', need: ['Omeprazole'], ok: 'ما نفع الـ H2RA: PPI.', sl: '303' },
@@ -48,7 +48,7 @@ window.PD_HOSP_ER = [
       alt: [['Cefalexin', 1, 'تمام، بدّلها لـ cefalexin، وسجّل التعديل على الوصفة إنه بموافقتي.'],
         ['Ciprofloxacin', 0, 'ممنوع بالحمل كمان.'],
         ['ما بدها علاج', 0, 'الحامل بتتعالج حتى لو ما في أعراض.']] } },
-  { id: 'r11', ch: 'cns', who: 'خالد، 24 سنة', story: 'أخوه عنده التهاب سحايا بالمكوّرات السحائية، وساكنين بنفس البيت.', test: 'مخالط', kind: 'rx', need: ['Rifampin'], ok: 'وقاية: rifampin 600 كل 12 ساعة × 4 (أو cipro 500 مرة، أو ceftriaxone IM).', sl: '79' },
+  { id: 'r11', ch: 'cns', who: 'خالد، 24 سنة', story: 'أخوه عنده التهاب سحايا بالمكوّرات السحائية، وساكنين بنفس البيت.', test: 'مخالط', kind: 'rx', need: ['Rifampin'], alt: ['Ciprofloxacin', 'Ceftriaxone'], ok: 'وقاية: rifampin 600 كل 12 ساعة × 4 (أو cipro 500 مرة، أو ceftriaxone IM).', sl: '79' },
   { id: 'r12', ch: 'cns', who: 'شاب، 25 سنة', story: 'صداع، رقبة متيبّسة، حرارة، طفح.', test: 'CSF بكتيري', kind: 'rx', need: ['Ceftriaxone', 'Vancomycin'], ok: '2–50 سنة: جيل تالت + vancomycin.', sl: '71' },
   { id: 'r13', ch: 'cns', who: 'جدّو، 75 سنة', story: 'تشوّش وحرارة ورقبة متيبّسة.', test: 'CSF بكتيري', kind: 'rx', need: ['Ceftriaxone', 'Vancomycin', 'Ampicillin'], ok: 'فوق 50: بنضيف ampicillin عشان Listeria.', sl: '71' },
   { id: 'r14', ch: 'chd', who: 'عادل، 62 سنة', story: 'ألم صدر مع المجهود هلأ.', test: 'نوبة ذبحة مستقرة', kind: 'rx', need: ['Nitroglycerin'], ok: 'نتروغليسرين تحت اللسان للنوبة الحادة.', sl: '375',
@@ -57,7 +57,7 @@ window.PD_HOSP_ER = [
     a: { meds: 'isosorbide كل يوم للذبحة', hx: 'ذبحة' }, must: ['meds'] },
   { id: 'r16', ch: 'htn', who: 'سامي، 66 سنة', story: 'ضغطه عالي، وبدّه دوا للضغط.', test: 'كلى طبيعية', kind: 'rx', need: ['Doxazosin'], ok: 'ضغط مع تضخّم بروستات: حاجب α1 للاتنين، وأول جرعة بالليل.', sl: 'من المراجع',
     a: { hx: 'تضخّم بروستات وصعوبة تبوّل' }, must: ['hx'] },
-  { id: 'r17', ch: 'htn', who: 'ريم، 29 سنة', f: 1, story: 'ضغطها 150/100.', test: 'ما في بروتين بالبول', kind: 'rx', need: ['Methyldopa'], ok: 'حامل: الـ methyldopa آمن بالحمل.', sl: 'من المراجع',
+  { id: 'r17', ch: 'htn', who: 'ريم، 29 سنة', f: 1, story: 'ضغطها 150/100.', test: 'ما في بروتين بالبول', kind: 'rx', need: ['Methyldopa'], alt: ['Nifedipine'], ok: 'حامل: الـ methyldopa آمن بالحمل.', sl: 'من المراجع',
     a: { preg: 'حامل بالأسبوع 26' }, must: ['preg'] },
   { id: 'r18', ch: 'htn', who: 'منال، 31 سنة', f: 1, story: 'ضغطها عالي، والوصفة enalapril.', test: 'ضغط 148/96', kind: 'call', rx: 'Enalapril', ok: 'حامل: الـ ACEI ممنوع بالحمل؛ البديل methyldopa.', sl: 'من المراجع',
     a: { preg: 'حامل بالأسبوع 20' }, must: ['preg'],
@@ -79,11 +79,11 @@ window.PD_HOSP_ER = [
       alt: [['مسكّن مش NSAID (paracetamol)', 1, 'تمام، بدّلها لـ paracetamol، وسجّل التعديل على الوصفة إنه بموافقتي.'],
         ['Diclofenac', 0, 'كمان NSAID.'],
         ['Ibuprofen بجرعة أقل', 0, 'أي NSAID بيأذي الكلية هلأ.']] } },
-  { id: 'r21', ch: 'rti', who: 'منى، 26 سنة', f: 1, story: 'ذات رئة بسيطة، صحتها منيحة.', test: 'CURB-65 = 0', kind: 'rx', need: ['Amoxicillin'], ok: 'صحّتها منيحة: amoxicillin 1 g tid أو doxycycline أو ماكروليد.', sl: '16' },
-  { id: 'r22', ch: 'rti', who: 'وليد، بالعناية', story: 'ذات رئة بعد 8 أيام بالمستشفى، والزراعة MRSA.', test: 'MRSA', kind: 'rx', need: ['Linezolid'], ok: 'مع MRSA: vancomycin أو linezolid.', sl: '24' },
+  { id: 'r21', ch: 'rti', who: 'منى، 26 سنة', f: 1, story: 'ذات رئة بسيطة، صحتها منيحة.', test: 'CURB-65 = 0', kind: 'rx', need: ['Amoxicillin'], alt: ['Doxycycline', 'Clarithromycin'], ok: 'صحّتها منيحة: amoxicillin 1 g tid أو doxycycline أو ماكروليد.', sl: '16' },
+  { id: 'r22', ch: 'rti', who: 'وليد، بالعناية', story: 'ذات رئة بعد 8 أيام بالمستشفى، والزراعة MRSA.', test: 'MRSA', kind: 'rx', need: ['Linezolid'], alt: ['Vancomycin'], ok: 'مع MRSA: vancomycin أو linezolid.', sl: '24' },
   { id: 'r23', ch: 'rti', who: 'صبا، 26 سنة', f: 1, story: 'حرارة وألم عضلات من يوم.', test: 'إنفلونزا مؤكدة', kind: 'rx', need: ['Oseltamivir'], ok: 'حامل: خطرها عالي، والـ oseltamivir مفضّل لأن مفعوله جهازي.', sl: '36',
     a: { preg: 'حامل بالشهر السادس', time: 'من يوم' }, must: ['preg'] },
-  { id: 'r24', ch: 'pud', who: 'حنان، 67 سنة', f: 1, story: 'عندها قصة قرحة، وبدها شي يحمي معدتها.', test: 'H. pylori سلبي', kind: 'rx', need: ['Omeprazole'], ok: 'لازم تكمّل NSAIDs: PPI للحماية.', sl: 'من المراجع',
+  { id: 'r24', ch: 'pud', who: 'حنان، 67 سنة', f: 1, story: 'عندها قصة قرحة، وبدها شي يحمي معدتها.', test: 'H. pylori سلبي', kind: 'rx', need: ['Omeprazole'], ok: 'لازم تكمّل NSAIDs: PPI للحماية.', wrong: { Misoprostol: 'بيحمي كمان، بس 4 مرات باليوم وبيعمل إسهال؛ الـ PPI أسهل.' }, sl: 'من المراجع',
     a: { meds: 'ibuprofen كل يوم للروماتيزم', hx: 'روماتيزم' }, must: ['meds'] },
   { id: 'r25', ch: 'pud', who: 'دعاء، 28 سنة', f: 1, story: 'قرحة، والوصفة misoprostol.', test: 'قرحة معدة', kind: 'call', rx: 'Misoprostol', ok: 'حامل: الـ misoprostol بيعمل انقباضات رحم؛ البديل PPI.', sl: 'من المراجع',
     a: { preg: 'حامل بالشهر الرابع' }, must: ['preg'],
@@ -106,7 +106,7 @@ window.PD_HOSP_ER = [
         ['Diltiazem', 0, 'كمان حاصر كالسيوم.']] } },
   { id: 'r28', ch: 'asthma', who: 'هدى، 30 سنة', f: 1, story: 'عندها ربو مستمر، وبدها متحكّم يومي.', test: 'ربو مستمر', kind: 'rx', need: ['Budesonide'], ok: 'حامل: الـ budesonide هو الـ ICS المفضّل بالحمل.', sl: '211',
     a: { preg: 'حامل' }, must: ['preg'] },
-  { id: 'r29', ch: 'asthma', who: 'شادي، 35 سنة', story: 'نوبة ربو بعد ما أخد دوا للصداع.', test: 'ربو', kind: 'rx', need: ['Montelukast'], ok: 'ربو الأسبرين: مضادات اللوكوترين.', sl: '195',
+  { id: 'r29', ch: 'asthma', who: 'شادي، 35 سنة', story: 'كل ما ياخد دوا للصداع بتجيه نوبة ربو، وبدّه دوا يحميه.', test: 'ربو', kind: 'rx', need: ['Montelukast'], ok: 'ربو الأسبرين: مضادات اللوكوترين.', wrong: { Salbutamol: 'إسعاف للنوبة بس، مش وقاية.' }, sl: '195',
     a: { meds: 'أسبرين للصداع' }, must: ['meds'] },
   { id: 'r30', ch: 'uti', who: 'وائل، 40 سنة', story: 'حرارة ورجفة وألم خاصرة واستفراغ.', test: 'التهاب كلية حاد شديد', kind: 'refer', ok: 'بدّه دخول مستشفى ومضاد وريدي.', sl: '121' },
   { id: 'r31', ch: 'chd', who: 'سعاد، 52 سنة', f: 1, story: 'ألم صدر بالراحة من التشنّج، والوصفة metoprolol.', test: 'ذبحة متغيّرة', kind: 'call', rx: 'Metoprolol', ok: 'حاصرات بيتا ممنوعة بذبحة Prinzmetal؛ البديل حاصر كالسيوم.', sl: '380, 383',
@@ -124,13 +124,13 @@ window.PD_HOSP_ER = [
     a: { for: 'لبنتي، عمرها شهرين، حرارتها 39.4', preg: 'لا، مرضعة' }, must: ['for'] },
   { id: 'b2', ch: 'cns', who: 'مازن، 28 سنة', story: 'أخته ساكنة مع شاب عنده التهاب سحايا بالمكوّرات السحائية، وبدّه وقاية.', test: 'مخالطة', kind: 'rx', need: ['Ceftriaxone'], ok: 'الوقاية لأخته الحامل: ceftriaxone IM؛ الـ rifampin والـ cipro مش للحامل.', wrong: { Rifampin: 'مش للحامل.', Ciprofloxacin: 'ممنوع بالحمل.' }, sl: '79 · من المراجع',
     a: { for: 'لأختي، حامل بالشهر الرابع' }, must: ['for'] },
-  { id: 'b3', ch: 'asthma', who: 'أم أحمد، 35 سنة', f: 1, story: 'الصفير بيرجع كل ليلة، وبدها دوا يومي.', test: 'ربو مستمر', kind: 'rx', need: ['Budesonide'], ok: 'طفل عنده ربو مستمر: الـ ICS أول خط.', wrong: { Salbutamol: 'إسعاف بس، مش تحكّم يومي.', Prednisone: 'للنوبة الشديدة، مش يومي.' }, sl: '173',
+  { id: 'b3', ch: 'asthma', who: 'أم أحمد، 35 سنة', f: 1, story: 'الصفير بيرجع كل ليلة، وبدها دوا يومي.', test: 'ربو مستمر', kind: 'rx', need: ['Budesonide'], ok: 'طفل عنده ربو مستمر: الـ ICS أول خط.', wrong: { Salbutamol: 'إسعاف بس، مش تحكّم يومي.', Prednisone: 'للنوبة الشديدة، مش يومي.', Montelukast: 'بديل أضعف؛ الـ ICS أول خط.' }, sl: '173',
     a: { for: 'لابني، عمره 8 سنين', preg: 'لا' }, must: ['for'] },
-  { id: 'b4', ch: 'uti', who: 'ديما، 38 سنة', f: 1, story: 'بدها دوا لالتهاب مثانة.', test: 'زراعة: E. coli', kind: 'rx', need: ['Cefalexin'], ok: 'لأمها الكبيرة وكلاها ضعيفة: الـ nitrofurantoin ممنوع بالفشل الكلوي.', wrong: { Nitrofurantoin: 'ممنوع بالفشل الكلوي.', Ciprofloxacin: 'للحالات الصعبة.' }, sl: '117',
+  { id: 'b4', ch: 'uti', who: 'ديما، 38 سنة', f: 1, story: 'بدها دوا لالتهاب مثانة.', test: 'زراعة: E. coli', kind: 'rx', need: ['Cefalexin'], alt: ['Trimethoprim'], ok: 'لأمها الكبيرة وكلاها ضعيفة: الـ nitrofurantoin ممنوع بالفشل الكلوي.', wrong: { Nitrofurantoin: 'ممنوع بالفشل الكلوي.', Ciprofloxacin: 'للحالات الصعبة.' }, sl: '117',
     a: { for: 'لأمي، 72 سنة، كلاها ضعيفة', preg: 'لا' }, must: ['for'] },
-  { id: 'b5', ch: 'uti', who: 'علاء، 33 سنة', story: 'مرته عندها حرقة بالبول وتكرار من يومين.', test: 'بكتيريا بالبول مع أعراض', kind: 'rx', need: ['Cefalexin'], ok: 'مرته حامل بأول 3 شهور: cefalexin.', wrong: { Trimethoprim: 'ممنوع بالحمل، خصوصاً أول 3 شهور.', Ciprofloxacin: 'ممنوع بالحمل.', Nitrofurantoin: 'مش الأول هون.' }, sl: '119',
+  { id: 'b5', ch: 'uti', who: 'علاء، 33 سنة', story: 'مرته عندها حرقة بالبول وتكرار من يومين.', test: 'بكتيريا بالبول مع أعراض', kind: 'rx', need: ['Cefalexin'], ok: 'مرته حامل بأول 3 شهور: cefalexin.', wrong: { Trimethoprim: 'ممنوع بالحمل، خصوصاً أول 3 شهور.', Ciprofloxacin: 'ممنوع بالحمل.', Nitrofurantoin: 'مش الأول هون.', Amoxicillin: 'آمن بالحمل، بس مقاومة E. coli فوق 50%: مش تجريبي.' }, sl: '119',
     a: { for: 'لمرتي، حامل بالأسبوع 8' }, must: ['for'] },
-  { id: 'b6', ch: 'rti', who: 'أبو سامر، 45 سنة', story: 'ابنه عنده سعال وحرارة، والطبيب قال ذات رئة بسيطة.', test: 'CURB-65 = 0', kind: 'rx', need: ['Amoxicillin'], ok: 'لابنه 14 سنة: amoxicillin؛ الكينولونات نسبياً ممنوعة بالأطفال.', wrong: { Ciprofloxacin: 'الكينولونات نسبياً ممنوعة بالأطفال: الغضروف.' }, sl: '16',
+  { id: 'b6', ch: 'rti', who: 'أبو سامر، 45 سنة', story: 'ابنه عنده سعال وحرارة، والطبيب قال ذات رئة بسيطة.', test: 'CURB-65 = 0', kind: 'rx', need: ['Amoxicillin'], alt: ['Doxycycline', 'Clarithromycin'], ok: 'لابنه 14 سنة: amoxicillin؛ الكينولونات نسبياً ممنوعة بالأطفال.', wrong: { Ciprofloxacin: 'الكينولونات نسبياً ممنوعة بالأطفال: الغضروف.' }, sl: '16',
     a: { for: 'لابني، 14 سنة، صحته منيحة' }, must: ['for'] },
 
   /* ---- 📞 اتصل بالطبيب: الوصفة إلها حل ---- */
