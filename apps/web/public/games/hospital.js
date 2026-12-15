@@ -1094,7 +1094,7 @@
   }
   function erPatient() {
     var q = er.qs[er.i], need = q.need || [];
-    var extra = shuffle(SHELF.filter(function (d) { return need.indexOf(d) < 0 && d !== q.rx; })).slice(0, Math.max(0, 8 - need.length));
+    var extra = shuffle(SHELF.filter(function (d) { return need.indexOf(d) < 0 && d !== q.rx && (q.alt || []).indexOf(d) < 0; })).slice(0, Math.max(0, 8 - need.length));   // alt (2026-12-15): an equally right drug stays off the shelf, so a right pick is never marked wrong
     er.st = { got: [], left: ER_T, fb: null, shelf: shuffle(need.concat(extra)), arrive: 1, asked: [], calls: 0, idle: 0, call: null };
     stopEr();
     erTimer = setInterval(erTick, 1000);
