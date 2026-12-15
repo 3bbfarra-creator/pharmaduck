@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useNavigate } from 'react-router-dom';
 import { PencilRuler, Hammer, Pencil, X, EyeOff, Eye, RotateCcw, History, Search, GripVertical, ChevronUp, ChevronDown, Megaphone, ToggleLeft, Upload, Trash2, FileQuestion, KeyRound } from 'lucide-react';
+import { ArrowFwd } from '@/components/PdUi';
 import { ICON_CHOICES, iconName } from '@/lib/lineIcons.js';
 import { dataLoaded as hasData } from '@/lib/fixes.js';
 import { pickElement, ownText, patchOf, domTarget, norm, domRepass } from '@/lib/domtweaks.js';
@@ -283,23 +284,20 @@ function BannerEditor({ tw, onClose }) {
   const [text, setText] = useState((t && t.title) || '');
   const [link, setLink] = useState(d.link || '');
   const [until, setUntil] = useState(d.until || '');
-  const [tone, setTone] = useState(d.tone || 'info');
+  const [sub, setSub] = useState(d.sub || '');
   const { busy, msg, run, setMsg } = useRun(onClose);
   const save = () => {
     const l = link.trim();
     if (l && !/^(\/[^\s]*|https:\/\/[^\s]+)$/.test(l)) { setMsg('الرابط لازم يبدأ بـ / (صفحة بالموقع) أو https://'); return; }
-    run(() => setTweak('banner:main', { title: text.trim(), hidden: !text.trim(), data: { link: l, until, tone, v: Date.now() } }));
+    run(() => setTweak('banner:main', { title: text.trim(), hidden: !text.trim(), data: { sub: sub.trim(), link: l, until, v: Date.now() } }));
   };
   return (
     <Sheet title="شريط الإعلان" onClose={onClose}>
-      <label className="pd-tw-f">نص الإعلان<textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} dir="auto" maxLength={300} placeholder="مثلاً: نزل تحدي علم السموم 🎉" /></label>
+      <p className="pd-tw-help">بيطلع بالصفحة الرئيسية تحت الآية، بنفس شكل شريط الإعلانات القديم.</p>
+      <label className="pd-tw-f">نص الإعلان<textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} dir="auto" maxLength={120} placeholder="مثلاً: نزل تحدي علم السموم" /></label>
+      <label className="pd-tw-f">سطر صغير تحته (اختياري)<input value={sub} onChange={(e) => setSub(e.target.value)} dir="auto" maxLength={160} placeholder="حلّ أسئلة السنوات وشوف الشرح" /></label>
       <label className="pd-tw-f">رابط (اختياري)<input value={link} onChange={(e) => setLink(e.target.value)} dir="ltr" placeholder="/toxicology" /></label>
       <label className="pd-tw-f">بيختفي بعد (اختياري)<input type="date" value={until} onChange={(e) => setUntil(e.target.value)} dir="ltr" /></label>
-      <div className="pd-tw-f"><span>اللون</span>
-        <div className="pd-tw-seg">{[['info', 'عادي'], ['good', 'خبر حلو'], ['warn', 'تنبيه']].map(([k, l]) => (
-          <button key={k} type="button" className={tone === k ? 'on' : ''} aria-pressed={tone === k} onClick={() => setTone(k)}>{l}</button>
-        ))}</div>
-      </div>
       <Foot busy={busy} msg={msg} onSave={save} onReset={t ? () => run(() => setTweak('banner:main', { reset: true })) : null} />
     </Sheet>
   );
@@ -471,21 +469,24 @@ export default function DevLayer({ QuestionFix }) {
   );
 }
 
-/* the announcement bar for everybody (under the top bar); a student can close it, until its text changes */
-export function Banner() {
+/* the announcement bar (owner, 2026-12-15): the old home-page bar under the du'a (.pd-anat, the look of the 2026-11-25
+   drug-guide bar): an icon, the text in bold, an optional line under it, «جديد», and an arrow when it has a link.
+   Rendered by HomePage only; it goes away by itself after «بيختفي بعد». */
+export function Banner({ newLabel = 'جديد' }) {
   const { tw } = useTw();
   const t = tw['banner:main'];
   const d = (t && t.data) || {};
-  const id = t ? String(d.v || t.title) : '';
-  const [shut, setShut] = useState(() => { try { return localStorage.getItem('pd_banner_closed') || ''; } catch { return ''; } });
-  if (!t || t.hidden || !t.title || shut === id) return null;
+  if (!t || t.hidden || !t.title) return null;
   if (d.until && new Date(d.until + 'T23:59:59') < new Date()) return null;
-  const close = () => { try { localStorage.setItem('pd_banner_closed', id); } catch { /* blocked */ } setShut(id); };
-  const inner = <span className="tx" dir="auto">{t.title}</span>;
-  return (
-    <div className={`pd-banner ${d.tone || 'info'}`} role="status">
-      {d.link ? (d.link.startsWith('/') ? <Link to={d.link}>{inner}<span className="go" aria-hidden="true">‹</span></Link> : <a href={d.link} target="_blank" rel="noopener noreferrer">{inner}<span className="go" aria-hidden="true">‹</span></a>) : inner}
-      <button type="button" onClick={close} aria-label="سكّر الإعلان"><X size={16} /></button>
-    </div>
+  const inner = (
+    <>
+      <span className="pd-anat-ic" aria-hidden="true"><Megaphone size={24} /></span>
+      <span className="pd-anat-tx" dir="auto"><b>{t.title}</b>{d.sub ? <small>{d.sub}</small> : null}</span>
+      <span className="pd-anat-new">{newLabel}</span>
+      {d.link ? <ArrowFwd /> : null}
+    </>
   );
+  const props = { className: 'pd-anat cd', style: { animationDelay: '.55s' }, role: 'status' };
+  if (!d.link) return <div {...props}>{inner}</div>;
+  return d.link.startsWith('/') ? <Link to={d.link} {...props}>{inner}</Link> : <a href={d.link} target="_blank" rel="noopener noreferrer" {...props}>{inner}</a>;
 }
