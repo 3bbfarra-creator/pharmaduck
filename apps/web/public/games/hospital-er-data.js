@@ -8,6 +8,7 @@
        meds شو بياخد، hx أمراض تانية، allergy حساسية، preg حمل أو رضاعة (بيبيّن بس إذا f = 1، أي اللي قدامك امرأة).
        اللي مش مكتوب بـ a جوابه عادي (إلي أنا، ولا شي، ما في). must = الأسئلة اللي لازم تنسأل قبل القرار.
        call = { why: [[شو بتحكي للطبيب، صح، ردّه]], alt: [[شو بتقترح، صح، ردّه]], fix: الحل بكلمتين }
+     les (2026-12-15): «الفصل:جزء من عنوان القسم» (أو أكتر بـ |) للقسم اللي بيفتحه «📖 اقرأ الشرح» لما رقم الشريحة ما بيكفي
      PD_HOSP_SHELF  رف الصيدلية (الأدوية اللي بتطلع كخيارات غلط)
    كل المعلومات من الشرائح، واللي مكتوب جنبه «من المراجع» من Lippincott وDiPiro وJNC. */
 window.PD_HOSP_SHELF = ['Cefalexin', 'Nitrofurantoin', 'Ciprofloxacin', 'Trimethoprim', 'Omeprazole', 'Clarithromycin', 'Amoxicillin', 'Metronidazole', 'Aspirin', 'Clopidogrel', 'Oseltamivir', 'Salbutamol', 'Budesonide', 'Prednisone', 'Ceftriaxone', 'Vancomycin', 'Ampicillin', 'Rifampin', 'Nitroglycerin', 'Metoprolol', 'Doxazosin', 'Methyldopa', 'Hydrochlorothiazide', 'Nifedipine', 'Diltiazem', 'Amlodipine', 'Doxycycline', 'Acetylcysteine', 'Furosemide', 'Linezolid', 'Montelukast', 'Misoprostol', 'Domperidone'];
@@ -55,11 +56,11 @@ window.PD_HOSP_ER = [
     a: { meds: 'aspirin وatorvastatin' } },
   { id: 'r15', ch: 'chd', who: 'زياد، 58 سنة', story: 'جاي يشتري sildenafil.', test: 'بدون وصفة', kind: 'ban', rx: 'Sildenafil', ok: 'بياخد نترات: مع الـ sildenafil هبوط ضغط شديد.', sl: '373',
     a: { meds: 'isosorbide كل يوم للذبحة', hx: 'ذبحة' }, must: ['meds'] },
-  { id: 'r16', ch: 'htn', who: 'سامي، 66 سنة', story: 'ضغطه عالي، وبدّه دوا للضغط.', test: 'كلى طبيعية', kind: 'rx', need: ['Doxazosin'], ok: 'ضغط مع تضخّم بروستات: حاجب α1 للاتنين، وأول جرعة بالليل.', sl: 'من المراجع',
+  { id: 'r16', ch: 'htn', who: 'سامي، 66 سنة', story: 'ضغطه عالي، وبدّه دوا للضغط.', test: 'كلى طبيعية', kind: 'rx', need: ['Doxazosin'], ok: 'ضغط مع تضخّم بروستات: حاجب α1 للاتنين، وأول جرعة بالليل.', sl: 'من المراجع', les: 'htn:مين بياخد شو',
     a: { hx: 'تضخّم بروستات وصعوبة تبوّل' }, must: ['hx'] },
-  { id: 'r17', ch: 'htn', who: 'ريم، 29 سنة', f: 1, story: 'ضغطها 150/100.', test: 'ما في بروتين بالبول', kind: 'rx', need: ['Methyldopa'], alt: ['Nifedipine'], ok: 'حامل: الـ methyldopa آمن بالحمل.', sl: 'من المراجع',
+  { id: 'r17', ch: 'htn', who: 'ريم، 29 سنة', f: 1, story: 'ضغطها 150/100.', test: 'ما في بروتين بالبول', kind: 'rx', need: ['Methyldopa'], alt: ['Nifedipine'], ok: 'حامل: الـ methyldopa آمن بالحمل.', sl: 'من المراجع', les: 'htn:مين بياخد شو',
     a: { preg: 'حامل بالأسبوع 26' }, must: ['preg'] },
-  { id: 'r18', ch: 'htn', who: 'منال، 31 سنة', f: 1, story: 'ضغطها عالي، والوصفة enalapril.', test: 'ضغط 148/96', kind: 'call', rx: 'Enalapril', ok: 'حامل: الـ ACEI ممنوع بالحمل؛ البديل methyldopa.', sl: 'من المراجع',
+  { id: 'r18', ch: 'htn', who: 'منال، 31 سنة', f: 1, story: 'ضغطها عالي، والوصفة enalapril.', test: 'ضغط 148/96', kind: 'call', rx: 'Enalapril', ok: 'حامل: الـ ACEI ممنوع بالحمل؛ البديل methyldopa.', sl: 'من المراجع', les: 'htn:مين بياخد شو',
     a: { preg: 'حامل بالأسبوع 20' }, must: ['preg'],
     call: { fix: 'نبدّله لـ methyldopa',
       why: [['حامل، والـ ACEI ممنوع بالحمل.', 1, 'معك حق. شو بتقترح؟'],
@@ -83,9 +84,9 @@ window.PD_HOSP_ER = [
   { id: 'r22', ch: 'rti', who: 'وليد، بالعناية', story: 'ذات رئة بعد 8 أيام بالمستشفى، والزراعة MRSA.', test: 'MRSA', kind: 'rx', need: ['Linezolid'], alt: ['Vancomycin'], ok: 'مع MRSA: vancomycin أو linezolid.', sl: '24' },
   { id: 'r23', ch: 'rti', who: 'صبا، 26 سنة', f: 1, story: 'حرارة وألم عضلات من يوم.', test: 'إنفلونزا مؤكدة', kind: 'rx', need: ['Oseltamivir'], ok: 'حامل: خطرها عالي، والـ oseltamivir مفضّل لأن مفعوله جهازي.', sl: '36',
     a: { preg: 'حامل بالشهر السادس', time: 'من يوم' }, must: ['preg'] },
-  { id: 'r24', ch: 'pud', who: 'حنان، 67 سنة', f: 1, story: 'عندها قصة قرحة، وبدها شي يحمي معدتها.', test: 'H. pylori سلبي', kind: 'rx', need: ['Omeprazole'], ok: 'لازم تكمّل NSAIDs: PPI للحماية.', wrong: { Misoprostol: 'بيحمي كمان، بس 4 مرات باليوم وبيعمل إسهال؛ الـ PPI أسهل.' }, sl: 'من المراجع',
+  { id: 'r24', ch: 'pud', who: 'حنان، 67 سنة', f: 1, story: 'عندها قصة قرحة، وبدها شي يحمي معدتها.', test: 'H. pylori سلبي', kind: 'rx', need: ['Omeprazole'], ok: 'لازم تكمّل NSAIDs: PPI للحماية.', wrong: { Misoprostol: 'بيحمي كمان، بس 4 مرات باليوم وبيعمل إسهال؛ الـ PPI أسهل.' }, sl: 'من المراجع', les: 'pud:الـ NSAIDs|حماية البطانة',
     a: { meds: 'ibuprofen كل يوم للروماتيزم', hx: 'روماتيزم' }, must: ['meds'] },
-  { id: 'r25', ch: 'pud', who: 'دعاء، 28 سنة', f: 1, story: 'قرحة، والوصفة misoprostol.', test: 'قرحة معدة', kind: 'call', rx: 'Misoprostol', ok: 'حامل: الـ misoprostol بيعمل انقباضات رحم؛ البديل PPI.', sl: 'من المراجع',
+  { id: 'r25', ch: 'pud', who: 'دعاء، 28 سنة', f: 1, story: 'قرحة، والوصفة misoprostol.', test: 'قرحة معدة', kind: 'call', rx: 'Misoprostol', ok: 'حامل: الـ misoprostol بيعمل انقباضات رحم؛ البديل PPI.', sl: 'من المراجع', les: 'pud:حماية البطانة',
     a: { preg: 'حامل بالشهر الرابع' }, must: ['preg'],
     call: { fix: 'نبدّله لـ PPI',
       why: [['حامل، والـ misoprostol بيعمل انقباضات رحم.', 1, 'خطير، منيح إنك سألت. شو بتقترح؟'],
@@ -134,7 +135,7 @@ window.PD_HOSP_ER = [
     a: { for: 'لابني، 14 سنة، صحته منيحة' }, must: ['for'] },
 
   /* ---- 📞 اتصل بالطبيب: الوصفة إلها حل ---- */
-  { id: 'c1', ch: 'uti', who: 'سلوى، 62 سنة', f: 1, story: 'التهاب مثانة، والوصفة ciprofloxacin.', test: 'زراعة: E. coli', kind: 'call', rx: 'Ciprofloxacin', ok: 'بتاخد theophylline: الـ cipro بيرفع مستواه؛ البديل nitrofurantoin.', sl: '197 · من المراجع',
+  { id: 'c1', ch: 'uti', who: 'سلوى، 62 سنة', f: 1, story: 'التهاب مثانة، والوصفة ciprofloxacin.', test: 'زراعة: E. coli', kind: 'call', rx: 'Ciprofloxacin', ok: 'بتاخد theophylline: الـ cipro بيرفع مستواه؛ البديل nitrofurantoin.', sl: '197 · من المراجع', les: 'asthma:مضادات اللوكوترين والثيوفيلين',
     a: { meds: 'theophylline للربو', hx: 'ربو' }, must: ['meds'],
     call: { fix: 'نبدّله لـ nitrofurantoin',
       why: [['بتاخد theophylline، والـ cipro بيرفع مستواه: خطر سمّية.', 1, 'ما كنت عارف إنها عليه. شو بتقترح؟'],
@@ -152,7 +153,7 @@ window.PD_HOSP_ER = [
       alt: [['75 mg مرة باليوم', 1, 'تمام، عدّلها.'],
         ['150 mg مرتين باليوم', 0, 'أعلى، والكلية ضعيفة.'],
         ['وقّف العلاج', 0, 'هو بخطر عالي ولازم يتعالج.']] } },
-  { id: 'c3', ch: 'chd', who: 'وسام، 50 سنة', story: 'ذبحة مستقرة، والوصفة propranolol.', test: 'ذبحة مع المجهود', kind: 'call', rx: 'Propranolol', ok: 'عنده ربو: حاصر بيتا غير انتقائي بيعمل تضيّق قصبي؛ البديل حاصر كالسيوم.', sl: '390 · من المراجع',
+  { id: 'c3', ch: 'chd', who: 'وسام، 50 سنة', story: 'ذبحة مستقرة، والوصفة propranolol.', test: 'ذبحة مع المجهود', kind: 'call', rx: 'Propranolol', ok: 'عنده ربو: حاصر بيتا غير انتقائي بيعمل تضيّق قصبي؛ البديل حاصر كالسيوم.', sl: '390 · من المراجع', les: 'chd:مين بياخد شو بالذبحة|حاصرات بيتا',
     a: { hx: 'ربو' }, must: ['hx'],
     call: { fix: 'حاصر كالسيوم بدل propranolol',
       why: [['عنده ربو، والـ propranolol غير انتقائي: تضيّق قصبي.', 1, 'معك حق. شو بتقترح؟'],
@@ -179,7 +180,7 @@ window.PD_HOSP_ER = [
       alt: [['Cefalexin', 1, 'تمام، بدّلها لـ cefalexin، وسجّل التعديل على الوصفة إنه بموافقتي.'],
         ['Nitrofurantoin بجرعة أقل', 0, 'ممنوع بالفشل الكلوي.'],
         ['Ibuprofen للألم', 0, 'بيأذي الكلية.']] } },
-  { id: 'c6', ch: 'htn', who: 'أبو حسن، 60 سنة', story: 'ضغط عالي، والوصفة enalapril.', test: 'ضغط 160/98', kind: 'call', rx: 'Enalapril', ok: 'تضيّق بشرايين الكليتين: الـ ACEI والـ ARB ممنوعين؛ ثيازايد + حاصر كالسيوم.', sl: 'من المراجع',
+  { id: 'c6', ch: 'htn', who: 'أبو حسن، 60 سنة', story: 'ضغط عالي، والوصفة enalapril.', test: 'ضغط 160/98', kind: 'call', rx: 'Enalapril', ok: 'تضيّق بشرايين الكليتين: الـ ACEI والـ ARB ممنوعين؛ ثيازايد + حاصر كالسيوم.', sl: 'من المراجع', les: 'htn:مين بياخد شو',
     a: { hx: 'تضيّق بشرايين الكليتين التنتين' }, must: ['hx'],
     call: { fix: 'ثيازايد + حاصر كالسيوم',
       why: [['عنده تضيّق بشرايين الكليتين التنتين: الـ ACEI ممنوع.', 1, 'صح. شو بتقترح؟'],

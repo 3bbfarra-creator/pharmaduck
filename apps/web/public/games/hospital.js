@@ -469,6 +469,7 @@
     'html.pd-light .hm-sheet-in{background:#F2F9F6;--pd-accent:#0f766e}',
     '.hm-sheet-top{position:sticky;top:-12px;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0 10px;background:inherit}',
     '.hm-sheet-top b{font-size:16px}',
+    '.hm-also{margin:16px 0 6px;font-size:14px;font-weight:600;color:var(--muted);text-align:center}',
     '.hm-home{padding:9px 12px;border-radius:12px;background:rgba(129,140,248,.12);border:1px solid rgba(129,140,248,.35);margin-top:8px;font-size:13.5px}',
     '.hm-cbbar{position:sticky;top:8px;z-index:4;padding:8px 12px;border-radius:14px;background:#7f1d1d;color:#fee2e2;font-weight:700;font-size:13.5px;display:flex;align-items:center;gap:10px;animation:hmAl 1s infinite}',
     '.hm-cbbar .t{flex:1;height:7px;border-radius:7px;background:rgba(255,255,255,.2);overflow:hidden}.hm-cbbar .t i{display:block;height:100%;background:#fca5a5;transition:width 1s linear}',
@@ -910,9 +911,14 @@
     if (!rows.length) return '';
     return '<details class="hm-why"><summary>💊 ليش مش الباقي؟</summary><ul>' + rows.join('') + '</ul></details>';
   }
-  function lessonBtn(ch, sl, s, main) {
-    var words = s ? s.cart.filter(function (c) { return c[1]; }).map(function (c) { return c[0].split(/[ +(]/)[0]; }) : [];
-    return '<button type="button" class="hm-btn' + (main ? ' main' : '') + ' hm-learn" data-act="lesson" data-ch="' + esc(ch) + '" data-sl="' + esc(sl || '') + '" data-w="' + esc(words.join('|')) + '">📖 اقرأ الشرح</button>';
+  /* s: a ward patient (its right drugs are the words to look for); q: an ER patient (need, rx, alt and the doctor's
+     right alternative). les: «chapter:part of a section title» when the section is known (2026-12-15) */
+  function lessonBtn(ch, sl, s, main, q) {
+    var words = s ? s.cart.filter(function (c) { return c[1]; }).map(function (c) { return c[0]; }) : [];
+    if (q) words = [].concat(q.need || [], q.rx ? [q.rx] : [], q.alt || [], q.call && q.call.alt ? q.call.alt.filter(function (a) { return a[1]; }).map(function (a) { return a[0]; }) : []);
+    words = words.map(function (x) { return String(x).split(/[ +(]/)[0]; });
+    var les = (s && s.les) || (q && q.les) || '';
+    return '<button type="button" class="hm-btn' + (main ? ' main' : '') + ' hm-learn" data-act="lesson" data-ch="' + esc(ch) + '" data-sl="' + esc(sl || '') + '" data-w="' + esc(words.join('|')) + '"' + (les ? ' data-les="' + esc(les) + '"' : '') + '>📖 اقرأ الشرح</button>';
   }
   function drawResult() {
     var p = cur.p, s = cur.s, r = cur.res, w = BY[p.ch];
@@ -1003,20 +1009,46 @@
     });
     return out;
   }
-  function secFor(ch, sl, words) {
-    var L = window.PD_RX_LESSONS && window.PD_RX_LESSONS[ch];
-    if (!L) return null;
-    var want = pages(sl), best = null;
-    L.sec.forEach(function (sec, i) {
-      var have = pages(sec.sl), hit = want.filter(function (n) { return have.indexOf(n) >= 0; }).length, txt = 0;
-      if (words.length && window.pdNotes) { var T = window.pdNotes.text(sec).toLowerCase(); txt = words.filter(function (x) { return x.length > 2 && T.indexOf(x.toLowerCase()) >= 0; }).length; }
-      var score = hit * 10 + txt, span = have.length || 99;
-      if (score > 0 && (!best || score > best.score || (score === best.score && span < best.span))) best = { i: i, sec: sec, score: score, span: span };
-    });
-    return best;
+  /* 2026-12-15 (owner: «في اجزاء … بيظهر انه ما لقى شرح بالسلايدات»): the lookup used to give up when the patient's
+     sl had no page number («من المراجع») and the button passed no drug names (the ER), and showed one section only.
+     Now: a known section (les) first; then every section of the chapter that holds the patient's slides, best first;
+     with none of these, the section that names the patient's drugs (a «من المراجع» one first); slides from another chapter (a
+     theophylline page under a UTI patient) are looked for in every chapter. At most 3 sections, the first one open. */
+  function secFor(ch, sl, words, les) {
+    var ALL = window.PD_RX_LESSONS || {}, out = [], seen = {};
+    function add(c, i, why) { var k = c + ':' + i; if (seen[k] || !ALL[c] || !ALL[c].sec[i]) return; seen[k] = 1; out.push({ ch: c, i: i, sec: ALL[c].sec[i], why: why }); }
+    if (les) {
+      var lc = les.indexOf(':') > 0 ? les.slice(0, les.indexOf(':')) : ch, lt = les.slice(les.indexOf(':') + 1);
+      (lt.split('|')).forEach(function (t) { var L = ALL[lc]; if (L) L.sec.some(function (x, i) { if (x.h.indexOf(t) >= 0) { add(lc, i, 'les'); return true; } return false; }); });
+    }
+    var want = pages(sl);
+    function scan(c, useWords) {
+      var L = ALL[c], list = [];
+      if (!L) return list;
+      L.sec.forEach(function (x, i) {
+        var have = pages(x.sl), hit = want.filter(function (n) { return have.indexOf(n) >= 0; }).length, txt = 0;
+        if (useWords && words.length && window.pdNotes) { var T = window.pdNotes.text(x).toLowerCase(); txt = words.filter(function (w) { return w.length > 2 && T.indexOf(w.toLowerCase()) >= 0; }).length; }
+        if (hit || txt) list.push({ i: i, hit: hit, txt: txt, ref: /^من المراجع/.test(x.h), span: have.length || 99 });
+      });
+      return list;
+    }
+    var mine = scan(ch, true);
+    // the sections the slides point to, most pages first (then the drugs' names, then the shortest)
+    mine.filter(function (x) { return x.hit; }).sort(function (a, b) { return b.hit - a.hit || b.txt - a.txt || a.span - b.span; })
+      .forEach(function (x) { add(ch, x.i, 'sl'); });
+    // nothing yet («من المراجع» or no page at all): the section that names the patient's drugs, a reference section first
+    if (!out.length) {
+      mine.filter(function (x) { return !x.hit && x.txt; }).sort(function (a, b) { return b.txt - a.txt || (b.ref - a.ref) || a.span - b.span; })
+        .slice(0, 1).forEach(function (x) { add(ch, x.i, 'ref'); });
+    }
+    // slides that sit in another chapter
+    if (want.length && !mine.some(function (x) { return x.hit; })) {
+      Object.keys(ALL).forEach(function (c) { if (c !== ch) scan(c, false).forEach(function (x) { if (x.hit) add(c, x.i, 'sl'); }); });
+    }
+    return out.slice(0, 3);
   }
   function closeSheet() { var sh = root && root.querySelector('.hm-sheet'); if (!sh) return false; sh.remove(); return true; }
-  function openLesson(ch, sl, words) {
+  function openLesson(ch, sl, words, les) {
     if (!root) return;
     closeSheet();
     var w = BY[ch] || { ic: '📖', full: '' };
@@ -1028,11 +1060,13 @@
     var body = sh.querySelector('.hm-sheet-body');
     loadLessons().then(function () {
       if (!sh.isConnected) return;
-      var hit = secFor(ch, sl, words);
+      var hits = secFor(ch, sl, words, les), hit = hits[0];
       if (!hit) { body.innerHTML = '<p class="hm-note">ما لقيت القسم. من الشرائح: ' + slHtml(sl) + '</p>'; return; }
       window.pdNotes.mountCss();
+      var wf = BY[hit.ch] || w;
       body.innerHTML = window.pdNotes.section(hit.sec, { n: hit.i + 1, open: true }) +
-        (opts && opts.go ? '<div class="hm-row c"><button type="button" class="hm-btn" data-act="lessonfull" data-ch="' + esc(ch) + '" data-n="' + (hit.i + 1) + '">📚 كل شرح ' + esc(w.full.replace(/^قسم /, '')) + ' بالتحدي</button></div>' : '');
+        (hits.length > 1 ? '<p class="hm-also">كمان عن نفس المريض</p>' + hits.slice(1).map(function (h) { return window.pdNotes.section(h.sec, { n: h.i + 1 }); }).join('') : '') +
+        (opts && opts.go ? '<div class="hm-row c"><button type="button" class="hm-btn" data-act="lessonfull" data-ch="' + esc(hit.ch) + '" data-n="' + (hit.i + 1) + '">📚 كل شرح ' + esc((wf.full || '').replace(/^قسم /, '')) + ' بالتحدي</button></div>' : '');
     }).catch(function () { if (sh.isConnected) body.innerHTML = '<p class="hm-note">ما قدرت أحمّل الشرح. تأكد من النت وجرّب كمان مرة.</p>'; });
     beep('pick');
   }
@@ -1238,7 +1272,7 @@
       return '<li class="hm-rep-row ' + (!e.ok ? 'no' : e.half ? 'half' : 'ok') + '"><div class="h"><span>' + icon + ' <b>' + bi(String(q.who).split('،')[0]) + '</b> · ' + esc((BY[q.ch] || {}).ar || '') + '</span>' + (e.gain ? '<span class="g">+' + e.gain + '</span>' : '') + '</div>' +
         '<div class="d">' + bi(e.act || '') + '</div>' +
         (e.missed.length ? '<div class="m">🗣️ ما سألت: ' + e.missed.map(function (k) { return QK[k][1]; }).join('، ') + ' → ' + e.missed.map(function (k) { return bi(ans(q, k)); }).join('، ') + '</div>' : '') +
-        (!e.ok || e.half ? '<div class="s">💡 ' + erSolution(q) + '</div><div class="hm-row" style="margin-top:6px">' + lessonBtn(q.ch, q.sl, null) + '</div>' : '') + '</li>';
+        (!e.ok || e.half ? '<div class="s">💡 ' + erSolution(q) + '</div><div class="hm-row" style="margin-top:6px">' + lessonBtn(q.ch, q.sl, null, false, q) + '</div>' : '') + '</li>';
     }).join('');
     paint(topBar('🚑 تقرير المناوبة', er.hearts <= 0 ? 'خلصت القلوب 💔' : 'خلصت المناوبة 🎉', 'map') +
       '<div class="hm-end"><div class="big">' + er.pts + '</div>' +
@@ -1295,7 +1329,7 @@
       asks + call +
       (f ? '<section class="hm-res ' + (f.ok ? (f.half ? 'half' : 'ok') : 'no') + '" role="status"><h3>' + esc(f.title) + (f.ok ? '<span class="hm-plus">+' + f.gain + (f.half ? ' · نص' : '') + '</span>' : ' <span class="hm-plus" style="color:var(--bad)">−1 ❤️</span>') + '</h3><p style="margin:0">' + bi(f.why) + '</p>' +
         (f.note ? '<div class="hm-home">⚠️ ' + bi(f.note) + '</div>' : '') +
-        (f.ok ? '' : '<div class="hm-home">💡 الحل: ' + erSolution(q, true) + '</div>') + (f.ok && !f.half ? '' : '<div class="hm-row c" style="margin-top:8px">' + lessonBtn(q.ch, q.sl, null) + '</div>') +
+        (f.ok ? '' : '<div class="hm-home">💡 الحل: ' + erSolution(q, true) + '</div>') + (f.ok && !f.half ? '' : '<div class="hm-row c" style="margin-top:8px">' + lessonBtn(q.ch, q.sl, null, false, q) + '</div>') +
         '<p class="hm-sl">من الشرائح: ' + slHtml(q.sl) + '</p><div class="hm-row"><button type="button" class="hm-btn main" data-act="ernext">' + (last ? '🧾 تقرير المناوبة' : 'المريض الجاي') + ' ←</button></div></section>'
         : s.call ? '' : '<p class="hm-note" style="text-align:start;margin:2px 0">💊 رف الصيدلية</p><div class="hm-shelf">' + s.shelf.map(function (d) {
           return '<button type="button" class="hm-opt' + (s.got.indexOf(d) >= 0 ? ' ok' : '') + '" data-rx="' + esc(d) + '">' + en(d) + '</button>';
@@ -1630,7 +1664,7 @@
     if (a === 'signin') { if (net() && net().signIn) net().signIn(); return; }
     if (a === 'ward') { cur = null; return drawWard(view.ch || lastRoom); }
     if (a === 'give') return give(false);
-    if (a === 'lesson') return openLesson(t.dataset.ch, t.dataset.sl, (t.dataset.w || '').split('|').filter(Boolean));
+    if (a === 'lesson') return openLesson(t.dataset.ch, t.dataset.sl, (t.dataset.w || '').split('|').filter(Boolean), t.dataset.les || '');
     if (a === 'sheetclose') return closeSheet();
     if (a === 'lessonfull') { if (opts && opts.go) opts.go('/pharmacotherapy?lesson=' + encodeURIComponent(t.dataset.ch) + '&sec=' + encodeURIComponent(t.dataset.n) + '&from=hosp'); return; }
     if (a === 'dxtreat') return dxTreat();
