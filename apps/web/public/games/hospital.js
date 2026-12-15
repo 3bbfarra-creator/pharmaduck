@@ -1084,11 +1084,11 @@
      Plays on arrival when the game's sound is on; 🔊 replays it. A missing file just stays silent. */
   var SAY = window.PD_HOSP_ER_SAY || {}, erVoice = null;
   function erVoiceStop() { if (erVoice) { try { erVoice.pause(); } catch (e) { /* gone */ } erVoice = null; } }
-  function erVoicePlay(id) {
+  function erVoicePlay(id, k) {
     erVoiceStop();
     if (!SAY[id]) return;
     try {
-      var a = new Audio('/audio/er/' + id + '.mp3');
+      var a = new Audio('/audio/er/' + (k ? 'ans/' + id + '-' + k : id) + '.mp3');   // k: the patient's answer to a question
       erVoice = a;
       a.onerror = function () { if (erVoice === a) erVoice = null; };
       var p = a.play();
@@ -1152,6 +1152,7 @@
     beep('pick');
     if (s.left <= 0) { erResult(false, 'المريض زهق ومشي ⏱️', 'الأسئلة مهمة، بس كمان الوقت.', '⏱ تأخرت'); return; }
     erDraw();
+    if (st.snd) erVoicePlay(q.id, k);   // the patient answers out loud, in their own voice
   }
   /* 📞 the doctor: for a prescription with a fixable problem you say what's wrong, then what to give instead */
   function erCall() {
