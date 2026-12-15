@@ -410,6 +410,7 @@
     '.hm-v.crit{border-color:#ef4444;background:#1f0a0a;animation:hmBlink .9s infinite}.hm-v.crit b{color:#f87171}',
     /* chart */
     '.hm-pt{display:flex;gap:10px;align-items:flex-start}.hm-pt .av{font-size:34px;line-height:1}',
+    '.hm-pt>div{flex:1;min-width:0}.hm-say{flex:none;border:1px solid var(--line);background:var(--glass);color:inherit;border-radius:12px;padding:6px 9px;font-size:17px;line-height:1;cursor:pointer}',
     '.hm-pt b{font-size:15px}.hm-pt p{margin:3px 0 0;font-size:14px;line-height:1.7}',
     '.hm-test{margin-top:8px;padding:8px 11px;border-radius:12px;background:rgba(56,189,248,.1);border:1px solid rgba(56,189,248,.28);font-size:13.5px;line-height:1.6}',
     '.hm-q{margin:10px 0 0;font-size:16px;font-weight:700}',
@@ -1078,7 +1079,22 @@
 
   /* ---------------- ER: «الطوارئ مزحومة» (moved from the challenge, same rules) ---------------- */
   var er = null, erTimer = null;
-  function stopEr() { if (erTimer) { clearInterval(erTimer); erTimer = null; } }
+  function stopEr() { if (erTimer) { clearInterval(erTimer); erTimer = null; } erVoiceStop(); }
+  /* أصوات المرضى (2026-12-15): each patient says their line out loud (/audio/er/<id>.mp3, kept in the repo, not ElevenLabs links).
+     Plays on arrival when the game's sound is on; 🔊 replays it. A missing file just stays silent. */
+  var SAY = window.PD_HOSP_ER_SAY || {}, erVoice = null;
+  function erVoiceStop() { if (erVoice) { try { erVoice.pause(); } catch (e) { /* gone */ } erVoice = null; } }
+  function erVoicePlay(id) {
+    erVoiceStop();
+    if (!SAY[id]) return;
+    try {
+      var a = new Audio('/audio/er/' + id + '.mp3');
+      erVoice = a;
+      a.onerror = function () { if (erVoice === a) erVoice = null; };
+      var p = a.play();
+      if (p && p.catch) p.catch(function () { /* blocked or missing */ });
+    } catch (e) { /* no audio */ }
+  }
   /* «اسأل قبل ما تصرف» (2026-12-08): the card shows the complaint only; what changes the decision comes out when asked.
      Every question costs ER_ASK seconds. q.must are the questions that matter: a right decision without them is half. */
   var ER_ASK = 2, ER_CALL_COST = 6;
@@ -1100,6 +1116,7 @@
     erTimer = setInterval(erTick, 1000);
     beep('siren');
     erDraw();
+    if (st.snd) setTimeout(function () { if (root && er && view.v === 'er' && er.qs[er.i] === q && !er.st.fb) erVoicePlay(q.id); }, 700);   // after the siren
   }
   function erTick() {
     if (!root || !er || view.v !== 'er') { stopEr(); return; }
@@ -1267,7 +1284,8 @@
       '<div class="hm-erbar"><span>مريض ' + (er.i + 1) + ' من ' + er.qs.length + '</span><span class="h" aria-label="القلوب: ' + er.hearts + '">' + hearts + '</span><span style="color:var(--gold)">✨ ' + er.pts + '</span></div>' +
       arrive + '<div class="hm-queue"><span class="hm-note">بالطابور:</span>' + queue + '</div>' +
       '<section class="hm-card"><p class="hm-note" style="text-align:start;margin:0 0 6px">' + w.ic + ' ' + esc(w.full) + '</p>' +
-      '<div class="hm-pt"><span class="av" aria-hidden="true">' + (q.f ? '🙍‍♀️' : '🙍‍♂️') + '</span><div><b>' + bi(q.who) + '</b><p>' + bi(q.story) + '</p></div></div>' +
+      '<div class="hm-pt"><span class="av" aria-hidden="true">' + (q.f ? '🙍‍♀️' : '🙍‍♂️') + '</span><div><b>' + bi(q.who) + '</b>' +
+      (SAY[q.id] ? '<p>«' + bi(SAY[q.id]) + '»</p></div><button type="button" class="hm-say" data-act="ersay" aria-label="اسمع المريض">🔊</button></div>' : '<p>' + bi(q.story) + '</p></div></div>') +
       (q.test ? '<div class="hm-test">🔬 ' + bi(q.test) + '</div>' : '') +
       (q.rx ? '<div class="hm-rx">📄 ' + (q.kind === 'ban' && !/وصفة/.test(q.story) ? 'بدّه: ' : 'وصفة جاية معه: ') + en(q.rx) + '</div>' : '') +
       (known ? '<ul class="hm-known">' + known + '</ul>' : '') +
@@ -1619,6 +1637,7 @@
     if (a === 'er') return erStart();
     if (a === 'ernext') return erNext();
     if (a === 'ercall' && er) return erCall();
+    if (a === 'ersay' && er) return erVoicePlay(er.qs[er.i].id);
     if (a === 'skip') {
       wardPids(view.ch).forEach(function (p) { if (st.fu[p.id] != null && st.fu[p.id] > st.n) st.fu[p.id] = st.n; });
       save(); return drawWard(view.ch);
