@@ -26,6 +26,7 @@ import { useInstall, promptInstall, dismissInstall } from '@/lib/utils';
 import PushBell from '@/components/PushBell';
 import { readGender, saveGender, drTitle } from '@/lib/gender';
 import { findBySlug, slugPath } from '@/lib/shareSlugs';
+import { Banner } from '@/components/DevLayer.jsx';
 import { Words, BookLogo, ArrowFwd, ArrowBack, DuckSteps } from '@/components/PdUi';
 import { accountsShown, currentAccount } from '@/lib/account';
 import { useTw, tweakCard, orderList, flagOn, editProps, twEdit, TwIcon, SECTION_DEFAULTS } from '@/lib/tweaks';
@@ -1535,6 +1536,8 @@ const HomePage = () => {
           <p className="pd-dua fd" dir="rtl" lang="ar" style={{ animationDelay: '.9s' }}>
             <EditableText contentKey="home_dua" defaultText="ٱللَّٰهُمَّ عَلِّمْنَا مَا يَنفَعُنَا، وَٱنفَعْنَا بِمَا عَلَّمْتَنَا، وَزِدْنَا عِلْمًا" />
           </p>
+          {/* the developers' announcement (2026-12-15): the old home bar, under the du'a (components/DevLayer.jsx Banner) */}
+          <Banner newLabel={t('pd.new')} />
           </div>
         </div>
         {/* (2026-11-27) three tabs (the banner above them was removed the same day); switching never leaves the home page (?tab=drugs|dose, replaced in place) */}

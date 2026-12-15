@@ -14,7 +14,7 @@ import { isLowPower, subscribeLowPower } from './lib/power.js';
 import { startLeaderboardSync } from './lib/leaderboard.js';
 import { startMembersSync } from './lib/members.js';
 import { useTw, tweakCard, orderList, flagOn, twEdit, twNow, editProps, twText, SECTION_DEFAULTS } from './lib/tweaks.js';
-import DevLayer, { Banner } from './components/DevLayer.jsx';
+import DevLayer from './components/DevLayer.jsx';
 import QuestionFix from './components/QuestionFix.jsx';
 import { applyFixes } from './lib/fixes.js';
 import { setDomTweaks } from './lib/domtweaks.js';
@@ -1844,7 +1844,6 @@ function App() {
         <div className="min-h-[100dvh] flex flex-col">
           <PdAmbient />
           <Header />
-          <Banner />
           <DevLayer QuestionFix={QuestionFix} />
           <FixesSync />
           <DomPatcher />
