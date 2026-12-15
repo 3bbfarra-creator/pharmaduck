@@ -81,10 +81,11 @@
     return f >= 1 ? 3 : f >= 2 / 3 ? 2 : f >= 1 / 3 ? 1 : 0;
   }
   function erStars() { var b = st.erBest || 0; return b >= ER_STARS[2] ? 3 : b >= ER_STARS[1] ? 2 : b >= ER_STARS[0] ? 1 : 0; }
-  function totalStars() { return WARDS.reduce(function (a, w) { return a + wardStars(w.id); }, 0) + erStars() + dxStars() + (TX ? TX.stars() : 0); }
-  var MAX_STARS = (WARDS.length + 2 + (window.PD_HOSP_TOXW ? 1 : 0)) * 3;   // the nine wards, the ER, the diagnosis ward and قسم السموم
+  function totalStars() { return WARDS.reduce(function (a, w) { return a + wardStars(w.id); }, 0) + erStars() + dxStars() + (TX ? TX.stars() : 0) + (Y5 ? Y5.stars() : 0); }
+  var MAX_STARS = (WARDS.length + 2 + (window.PD_HOSP_TOXW ? 1 : 0) + y5Count()) * 3;   // the nine wards, the ER, the diagnosis ward, قسم السموم and طابق السنة الخامسة
+  function y5Count() { var D = window.PD_HOSP_Y5; return window.PD_HOSP_Y5W && D && D.wards ? D.wards.filter(function (w) { return (D.cases || []).some(function (c) { return c.w === w.id; }); }).length : 0; }
   // on the test site the owner can open every ward to try them (st.testOpen, the «🧪» switch on the map)
-  function isOpenWard(ch) { return ch === 'er' || (opts && opts.test && st.testOpen) || (ch === 'tox' && TX && TX.y5() === 1) || (BY[ch] && totalStars() >= BY[ch].stars); }   // قسم السموم: «أه، سنة خامسة» بيفتحه (2026-12-12)
+  function isOpenWard(ch) { return ch === 'er' || (opts && opts.test && st.testOpen) || (ch === 'tox' && TX && TX.y5() === 1) || (Y5 && Y5.has(ch) && Y5.y5() === 1) || (BY[ch] && totalStars() >= BY[ch].stars); }   // قسم السموم: «أه، سنة خامسة» بيفتحه (2026-12-12)
   function starRow(n) { var s = ''; for (var i = 0; i < 3; i++) s += '<i class="' + (i < n ? 'on' : '') + '">★</i>'; return '<span class="hm-stars" aria-label="' + n + ' من 3 نجوم">' + s + '</span>'; }
 
   /* ---------------- the daily shift ---------------- */
@@ -351,6 +352,7 @@
     '.hm-sign .cross{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:6px;background:#fff;color:#dc2626;font-weight:900;font-size:16px}',
     '.hm-floor{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;position:relative}',
     '.hm-floor.one .hm-room{grid-column:1/-1}',
+    '.hm-flabel{margin:14px 0 8px;padding:6px 10px;border-radius:10px;border:1px dashed rgba(148,163,184,.4);color:#cbd5e1;font-size:13px;font-weight:600;text-align:center}',
     '.hm-room{position:relative;min-height:92px;padding:10px 10px 8px;border-radius:16px;border:1px solid var(--line);border-top:4px solid var(--c);background:var(--glass);text-align:start;display:flex;flex-direction:column;gap:3px;transition:transform .2s,border-color .2s}',
     '.hm-room:hover{transform:translateY(-2px)}.hm-room:active{transform:scale(.98)}',
     '.hm-room .ic{font-size:22px;line-height:1}.hm-room b{font-size:14px}',
@@ -408,6 +410,7 @@
     '.hm-v.crit{border-color:#ef4444;background:#1f0a0a;animation:hmBlink .9s infinite}.hm-v.crit b{color:#f87171}',
     /* chart */
     '.hm-pt{display:flex;gap:10px;align-items:flex-start}.hm-pt .av{font-size:34px;line-height:1}',
+    '.hm-pt>div{flex:1;min-width:0}.hm-say{flex:none;border:1px solid var(--line);background:var(--glass);color:inherit;border-radius:12px;padding:6px 9px;font-size:17px;line-height:1;cursor:pointer}',
     '.hm-pt b{font-size:15px}.hm-pt p{margin:3px 0 0;font-size:14px;line-height:1.7}',
     '.hm-test{margin-top:8px;padding:8px 11px;border-radius:12px;background:rgba(56,189,248,.1);border:1px solid rgba(56,189,248,.28);font-size:13.5px;line-height:1.6}',
     '.hm-q{margin:10px 0 0;font-size:16px;font-weight:700}',
@@ -466,6 +469,7 @@
     'html.pd-light .hm-sheet-in{background:#F2F9F6;--pd-accent:#0f766e}',
     '.hm-sheet-top{position:sticky;top:-12px;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0 10px;background:inherit}',
     '.hm-sheet-top b{font-size:16px}',
+    '.hm-also{margin:16px 0 6px;font-size:14px;font-weight:600;color:var(--muted);text-align:center}',
     '.hm-home{padding:9px 12px;border-radius:12px;background:rgba(129,140,248,.12);border:1px solid rgba(129,140,248,.35);margin-top:8px;font-size:13.5px}',
     '.hm-cbbar{position:sticky;top:8px;z-index:4;padding:8px 12px;border-radius:14px;background:#7f1d1d;color:#fee2e2;font-weight:700;font-size:13.5px;display:flex;align-items:center;gap:10px;animation:hmAl 1s infinite}',
     '.hm-cbbar .t{flex:1;height:7px;border-radius:7px;background:rgba(255,255,255,.2);overflow:hidden}.hm-cbbar .t i{display:block;height:100%;background:#fca5a5;transition:width 1s linear}',
@@ -555,6 +559,14 @@
   /* ---------------- map ---------------- */
   // from the top (owner, 2026-12-08): the entrance and the ER first, then the wards in the order they open, the kidney ward last
   var FLOORS = [['rti', 'cns'], ['uti', 'asthma'], ['htn', 'chd'], ['pud', 'gerd'], window.PD_HOSP_TOXW ? ['arf', 'tox'] : ['arf']];   // قسم السموم (2026-12-12) next to the kidney ward
+  // طابق السنة الخامسة (2026-12-14): a ward for each fifth-year therapeutics subject, two to a floor, under the kidney ward
+  function floorRows() {
+    if (!Y5 || !Y5.wards.length) return FLOORS;
+    var ids = Y5.wards.map(function (w) { return w.id; }), out = FLOORS.slice();
+    out.push('y5');   // a sign over the fifth-year floor (2026-12-14): its wards go by specialty, unlike the floors above
+    for (var i = 0; i < ids.length; i += 2) out.push(ids.slice(i, i + 2));
+    return out;
+  }
   /* Rounds (2026-12-08, owner: «خليهم يتنوعوا»): each ward has a bigger pool than its beds. A round puts 4 patients in the
      beds (3 in a small ward), first the ones never seen, then the ones never treated right, then the least seen. */
   function pool(ch) { return PTS.filter(function (p) { return p.ch === ch; }); }
@@ -592,6 +604,7 @@
   }
   function roomHtml(ch) {
     if (ch === 'tox') return TX ? TX.room(isOpenWard('tox')) : '';
+    if (Y5 && Y5.has(ch)) return Y5.room(ch, isOpenWard(ch));
     var w = BY[ch], open = isOpenWard(ch), day = ensureDay(), q = waiting(ch);
     var b = '';
     if (!open) b += '<span class="hm-b">🔒 بدّه ' + w.stars + ' ⭐</span>';
@@ -619,7 +632,8 @@
       var done = m.p >= m.n;
       return '<div class="hm-m' + (done ? ' ok' : '') + '"><span class="ck" aria-hidden="true">' + (done ? '✓' : '') + '</span><span>' + bi(m.t) + '</span><span class="pr">' + Math.min(m.p, m.n) + '/' + m.n + '</span></div>';
     }).join('') + '</div>';
-    var floors = FLOORS.map(function (row) {
+    var floors = floorRows().map(function (row) {
+      if (row === 'y5') return '<div class="hm-flabel">🎓 طابق السنة الخامسة · كل قسم بيجمع حالات تخصصه من مواد السنة الخامسة</div>';
       return '<div class="hm-floor' + (row.length === 1 ? ' one' : '') + '">' + row.map(roomHtml).join('') + '</div>';
     }).join('');
     var erDay = day.busy === 'er' ? '<span class="hm-b hot">🔥 ×2</span>' : '';
@@ -657,6 +671,7 @@
   }
   function goRoom(ch) {
     if (ch === 'tox' && TX && !isOpenWard(ch)) return TX.gate(totalStars());   // «هل انت سنة خامسة أو أكبر؟»
+    if (Y5 && Y5.has(ch) && !isOpenWard(ch)) return Y5.gate(ch, totalStars());
     if (!isOpenWard(ch)) {
       beep('bad');
       toastQ.push('🔒 ' + BY[ch].full + ' بيفتح لما يصير معك ' + BY[ch].stars + ' ⭐ (معك ' + totalStars() + ')');
@@ -664,7 +679,7 @@
       return;
     }
     beep('pick');
-    var enter = function () { lastRoom = ch; if (ch === 'er') erStart(); else if (ch === 'dx') dxEnter(); else if (ch === 'tox' && TX) TX.enter(); else drawWard(ch); };
+    var enter = function () { lastRoom = ch; if (ch === 'er') erStart(); else if (ch === 'dx') dxEnter(); else if (ch === 'tox' && TX) TX.enter(); else if (Y5 && Y5.has(ch)) Y5.enter(ch); else drawWard(ch); };
     if (reduced()) return enter();
     placeDuck(ch, false);
     var t = setTimeout(enter, 780);
@@ -875,7 +890,7 @@
   }
   // a ward, قسم التشخيص or قسم السموم that the new stars just opened
   function unlockToast(before) {
-    var now = totalStars(), all = WARDS.concat([DXW], TX ? [TX.W] : []);
+    var now = totalStars(), all = WARDS.concat([DXW], TX ? [TX.W] : [], Y5 ? Y5.wards : []);
     var unlocked = all.filter(function (w) { return w.stars > before && w.stars <= now; });
     if (unlocked.length) toastQ.push('🔓 انفتح ' + unlocked.map(function (w) { return w.full; }).join(' و'));
   }
@@ -896,9 +911,14 @@
     if (!rows.length) return '';
     return '<details class="hm-why"><summary>💊 ليش مش الباقي؟</summary><ul>' + rows.join('') + '</ul></details>';
   }
-  function lessonBtn(ch, sl, s, main) {
-    var words = s ? s.cart.filter(function (c) { return c[1]; }).map(function (c) { return c[0].split(/[ +(]/)[0]; }) : [];
-    return '<button type="button" class="hm-btn' + (main ? ' main' : '') + ' hm-learn" data-act="lesson" data-ch="' + esc(ch) + '" data-sl="' + esc(sl || '') + '" data-w="' + esc(words.join('|')) + '">📖 اقرأ الشرح</button>';
+  /* s: a ward patient (its right drugs are the words to look for); q: an ER patient (need, rx, alt and the doctor's
+     right alternative). les: «chapter:part of a section title» when the section is known (2026-12-15) */
+  function lessonBtn(ch, sl, s, main, q) {
+    var words = s ? s.cart.filter(function (c) { return c[1]; }).map(function (c) { return c[0]; }) : [];
+    if (q) words = [].concat(q.need || [], q.rx ? [q.rx] : [], q.alt || [], q.call && q.call.alt ? q.call.alt.filter(function (a) { return a[1]; }).map(function (a) { return a[0]; }) : []);
+    words = words.map(function (x) { return String(x).split(/[ +(]/)[0]; });
+    var les = (s && s.les) || (q && q.les) || '';
+    return '<button type="button" class="hm-btn' + (main ? ' main' : '') + ' hm-learn" data-act="lesson" data-ch="' + esc(ch) + '" data-sl="' + esc(sl || '') + '" data-w="' + esc(words.join('|')) + '"' + (les ? ' data-les="' + esc(les) + '"' : '') + '>📖 اقرأ الشرح</button>';
   }
   function drawResult() {
     var p = cur.p, s = cur.s, r = cur.res, w = BY[p.ch];
@@ -989,20 +1009,46 @@
     });
     return out;
   }
-  function secFor(ch, sl, words) {
-    var L = window.PD_RX_LESSONS && window.PD_RX_LESSONS[ch];
-    if (!L) return null;
-    var want = pages(sl), best = null;
-    L.sec.forEach(function (sec, i) {
-      var have = pages(sec.sl), hit = want.filter(function (n) { return have.indexOf(n) >= 0; }).length, txt = 0;
-      if (words.length && window.pdNotes) { var T = window.pdNotes.text(sec).toLowerCase(); txt = words.filter(function (x) { return x.length > 2 && T.indexOf(x.toLowerCase()) >= 0; }).length; }
-      var score = hit * 10 + txt, span = have.length || 99;
-      if (score > 0 && (!best || score > best.score || (score === best.score && span < best.span))) best = { i: i, sec: sec, score: score, span: span };
-    });
-    return best;
+  /* 2026-12-15 (owner: «في اجزاء … بيظهر انه ما لقى شرح بالسلايدات»): the lookup used to give up when the patient's
+     sl had no page number («من المراجع») and the button passed no drug names (the ER), and showed one section only.
+     Now: a known section (les) first; then every section of the chapter that holds the patient's slides, best first;
+     with none of these, the section that names the patient's drugs (a «من المراجع» one first); slides from another chapter (a
+     theophylline page under a UTI patient) are looked for in every chapter. At most 3 sections, the first one open. */
+  function secFor(ch, sl, words, les) {
+    var ALL = window.PD_RX_LESSONS || {}, out = [], seen = {};
+    function add(c, i, why) { var k = c + ':' + i; if (seen[k] || !ALL[c] || !ALL[c].sec[i]) return; seen[k] = 1; out.push({ ch: c, i: i, sec: ALL[c].sec[i], why: why }); }
+    if (les) {
+      var lc = les.indexOf(':') > 0 ? les.slice(0, les.indexOf(':')) : ch, lt = les.slice(les.indexOf(':') + 1);
+      (lt.split('|')).forEach(function (t) { var L = ALL[lc]; if (L) L.sec.some(function (x, i) { if (x.h.indexOf(t) >= 0) { add(lc, i, 'les'); return true; } return false; }); });
+    }
+    var want = pages(sl);
+    function scan(c, useWords) {
+      var L = ALL[c], list = [];
+      if (!L) return list;
+      L.sec.forEach(function (x, i) {
+        var have = pages(x.sl), hit = want.filter(function (n) { return have.indexOf(n) >= 0; }).length, txt = 0;
+        if (useWords && words.length && window.pdNotes) { var T = window.pdNotes.text(x).toLowerCase(); txt = words.filter(function (w) { return w.length > 2 && T.indexOf(w.toLowerCase()) >= 0; }).length; }
+        if (hit || txt) list.push({ i: i, hit: hit, txt: txt, ref: /^من المراجع/.test(x.h), span: have.length || 99 });
+      });
+      return list;
+    }
+    var mine = scan(ch, true);
+    // the sections the slides point to, most pages first (then the drugs' names, then the shortest)
+    mine.filter(function (x) { return x.hit; }).sort(function (a, b) { return b.hit - a.hit || b.txt - a.txt || a.span - b.span; })
+      .forEach(function (x) { add(ch, x.i, 'sl'); });
+    // nothing yet («من المراجع» or no page at all): the section that names the patient's drugs, a reference section first
+    if (!out.length) {
+      mine.filter(function (x) { return !x.hit && x.txt; }).sort(function (a, b) { return b.txt - a.txt || (b.ref - a.ref) || a.span - b.span; })
+        .slice(0, 1).forEach(function (x) { add(ch, x.i, 'ref'); });
+    }
+    // slides that sit in another chapter
+    if (want.length && !mine.some(function (x) { return x.hit; })) {
+      Object.keys(ALL).forEach(function (c) { if (c !== ch) scan(c, false).forEach(function (x) { if (x.hit) add(c, x.i, 'sl'); }); });
+    }
+    return out.slice(0, 3);
   }
   function closeSheet() { var sh = root && root.querySelector('.hm-sheet'); if (!sh) return false; sh.remove(); return true; }
-  function openLesson(ch, sl, words) {
+  function openLesson(ch, sl, words, les) {
     if (!root) return;
     closeSheet();
     var w = BY[ch] || { ic: '📖', full: '' };
@@ -1014,11 +1060,13 @@
     var body = sh.querySelector('.hm-sheet-body');
     loadLessons().then(function () {
       if (!sh.isConnected) return;
-      var hit = secFor(ch, sl, words);
+      var hits = secFor(ch, sl, words, les), hit = hits[0];
       if (!hit) { body.innerHTML = '<p class="hm-note">ما لقيت القسم. من الشرائح: ' + slHtml(sl) + '</p>'; return; }
       window.pdNotes.mountCss();
+      var wf = BY[hit.ch] || w;
       body.innerHTML = window.pdNotes.section(hit.sec, { n: hit.i + 1, open: true }) +
-        (opts && opts.go ? '<div class="hm-row c"><button type="button" class="hm-btn" data-act="lessonfull" data-ch="' + esc(ch) + '" data-n="' + (hit.i + 1) + '">📚 كل شرح ' + esc(w.full.replace(/^قسم /, '')) + ' بالتحدي</button></div>' : '');
+        (hits.length > 1 ? '<p class="hm-also">كمان عن نفس المريض</p>' + hits.slice(1).map(function (h) { return window.pdNotes.section(h.sec, { n: h.i + 1 }); }).join('') : '') +
+        (opts && opts.go ? '<div class="hm-row c"><button type="button" class="hm-btn" data-act="lessonfull" data-ch="' + esc(hit.ch) + '" data-n="' + (hit.i + 1) + '">📚 كل شرح ' + esc((wf.full || '').replace(/^قسم /, '')) + ' بالتحدي</button></div>' : '');
     }).catch(function () { if (sh.isConnected) body.innerHTML = '<p class="hm-note">ما قدرت أحمّل الشرح. تأكد من النت وجرّب كمان مرة.</p>'; });
     beep('pick');
   }
@@ -1065,10 +1113,25 @@
 
   /* ---------------- ER: «الطوارئ مزحومة» (moved from the challenge, same rules) ---------------- */
   var er = null, erTimer = null;
-  function stopEr() { if (erTimer) { clearInterval(erTimer); erTimer = null; } }
+  function stopEr() { if (erTimer) { clearInterval(erTimer); erTimer = null; } erVoiceStop(); }
+  /* أصوات المرضى (2026-12-15): each patient says their line out loud (/audio/er/<id>.mp3, kept in the repo, not ElevenLabs links).
+     Plays on arrival when the game's sound is on; 🔊 replays it. A missing file just stays silent. */
+  var SAY = window.PD_HOSP_ER_SAY || {}, erVoice = null;
+  function erVoiceStop() { if (erVoice) { try { erVoice.pause(); } catch (e) { /* gone */ } erVoice = null; } }
+  function erVoicePlay(id, k) {
+    erVoiceStop();
+    if (!SAY[id]) return;
+    try {
+      var a = new Audio('/audio/er/' + (k ? 'ans/' + id + '-' + k : id) + '.mp3');   // k: the patient's answer to a question
+      erVoice = a;
+      a.onerror = function () { if (erVoice === a) erVoice = null; };
+      var p = a.play();
+      if (p && p.catch) p.catch(function () { /* blocked or missing */ });
+    } catch (e) { /* no audio */ }
+  }
   /* «اسأل قبل ما تصرف» (2026-12-08): the card shows the complaint only; what changes the decision comes out when asked.
      Every question costs ER_ASK seconds. q.must are the questions that matter: a right decision without them is half. */
-  var ER_ASK = 2, ER_CALL_COST = 6;
+  var ER_ASK = 1, ER_CALL_COST = 6;   // 2026-12-15: كل سؤال للمريض ثانية وحدة (كان 2)
   var QK = { for: ['👤', 'لمين الدوا؟'], time: ['⏱', 'من قديش؟'], meds: ['💊', 'شو بتاخد أدوية؟'], hx: ['🩺', 'عندك أمراض تانية؟'], allergy: ['⚠️', 'عندك حساسية؟'], preg: ['🤰', 'في حمل أو رضاعة؟'] };
   var QDEF = { for: 'إلي أنا', time: 'من كم يوم', meds: 'ما باخد شي', hx: 'ما عندي شي', allergy: 'ما في', preg: 'لا' };
   var qKeys = function (q) { return Object.keys(QK).filter(function (k) { return k !== 'preg' || q.f; }); };
@@ -1081,12 +1144,13 @@
   }
   function erPatient() {
     var q = er.qs[er.i], need = q.need || [];
-    var extra = shuffle(SHELF.filter(function (d) { return need.indexOf(d) < 0 && d !== q.rx; })).slice(0, Math.max(0, 8 - need.length));
+    var extra = shuffle(SHELF.filter(function (d) { return need.indexOf(d) < 0 && d !== q.rx && (q.alt || []).indexOf(d) < 0; })).slice(0, Math.max(0, 8 - need.length));   // alt (2026-12-15): an equally right drug stays off the shelf, so a right pick is never marked wrong
     er.st = { got: [], left: ER_T, fb: null, shelf: shuffle(need.concat(extra)), arrive: 1, asked: [], calls: 0, idle: 0, call: null };
     stopEr();
     erTimer = setInterval(erTick, 1000);
     beep('siren');
     erDraw();
+    if (st.snd) setTimeout(function () { if (root && er && view.v === 'er' && er.qs[er.i] === q && !er.st.fb) erVoicePlay(q.id); }, 700);   // after the siren
   }
   function erTick() {
     if (!root || !er || view.v !== 'er') { stopEr(); return; }
@@ -1122,6 +1186,7 @@
     beep('pick');
     if (s.left <= 0) { erResult(false, 'المريض زهق ومشي ⏱️', 'الأسئلة مهمة، بس كمان الوقت.', '⏱ تأخرت'); return; }
     erDraw();
+    if (st.snd) erVoicePlay(q.id, k);   // the patient answers out loud, in their own voice
   }
   /* 📞 the doctor: for a prescription with a fixable problem you say what's wrong, then what to give instead */
   function erCall() {
@@ -1207,7 +1272,7 @@
       return '<li class="hm-rep-row ' + (!e.ok ? 'no' : e.half ? 'half' : 'ok') + '"><div class="h"><span>' + icon + ' <b>' + bi(String(q.who).split('،')[0]) + '</b> · ' + esc((BY[q.ch] || {}).ar || '') + '</span>' + (e.gain ? '<span class="g">+' + e.gain + '</span>' : '') + '</div>' +
         '<div class="d">' + bi(e.act || '') + '</div>' +
         (e.missed.length ? '<div class="m">🗣️ ما سألت: ' + e.missed.map(function (k) { return QK[k][1]; }).join('، ') + ' → ' + e.missed.map(function (k) { return bi(ans(q, k)); }).join('، ') + '</div>' : '') +
-        (!e.ok || e.half ? '<div class="s">💡 ' + erSolution(q) + '</div><div class="hm-row" style="margin-top:6px">' + lessonBtn(q.ch, q.sl, null) + '</div>' : '') + '</li>';
+        (!e.ok || e.half ? '<div class="s">💡 ' + erSolution(q) + '</div><div class="hm-row" style="margin-top:6px">' + lessonBtn(q.ch, q.sl, null, false, q) + '</div>' : '') + '</li>';
     }).join('');
     paint(topBar('🚑 تقرير المناوبة', er.hearts <= 0 ? 'خلصت القلوب 💔' : 'خلصت المناوبة 🎉', 'map') +
       '<div class="hm-end"><div class="big">' + er.pts + '</div>' +
@@ -1254,7 +1319,8 @@
       '<div class="hm-erbar"><span>مريض ' + (er.i + 1) + ' من ' + er.qs.length + '</span><span class="h" aria-label="القلوب: ' + er.hearts + '">' + hearts + '</span><span style="color:var(--gold)">✨ ' + er.pts + '</span></div>' +
       arrive + '<div class="hm-queue"><span class="hm-note">بالطابور:</span>' + queue + '</div>' +
       '<section class="hm-card"><p class="hm-note" style="text-align:start;margin:0 0 6px">' + w.ic + ' ' + esc(w.full) + '</p>' +
-      '<div class="hm-pt"><span class="av" aria-hidden="true">' + (q.f ? '🙍‍♀️' : '🙍‍♂️') + '</span><div><b>' + bi(q.who) + '</b><p>' + bi(q.story) + '</p></div></div>' +
+      '<div class="hm-pt"><span class="av" aria-hidden="true">' + (q.f ? '🙍‍♀️' : '🙍‍♂️') + '</span><div><b>' + bi(q.who) + '</b>' +
+      (SAY[q.id] ? '<p>«' + bi(SAY[q.id]) + '»</p></div><button type="button" class="hm-say" data-act="ersay" aria-label="اسمع المريض">🔊</button></div>' : '<p>' + bi(q.story) + '</p></div></div>') +
       (q.test ? '<div class="hm-test">🔬 ' + bi(q.test) + '</div>' : '') +
       (q.rx ? '<div class="hm-rx">📄 ' + (q.kind === 'ban' && !/وصفة/.test(q.story) ? 'بدّه: ' : 'وصفة جاية معه: ') + en(q.rx) + '</div>' : '') +
       (known ? '<ul class="hm-known">' + known + '</ul>' : '') +
@@ -1263,7 +1329,7 @@
       asks + call +
       (f ? '<section class="hm-res ' + (f.ok ? (f.half ? 'half' : 'ok') : 'no') + '" role="status"><h3>' + esc(f.title) + (f.ok ? '<span class="hm-plus">+' + f.gain + (f.half ? ' · نص' : '') + '</span>' : ' <span class="hm-plus" style="color:var(--bad)">−1 ❤️</span>') + '</h3><p style="margin:0">' + bi(f.why) + '</p>' +
         (f.note ? '<div class="hm-home">⚠️ ' + bi(f.note) + '</div>' : '') +
-        (f.ok ? '' : '<div class="hm-home">💡 الحل: ' + erSolution(q, true) + '</div>') + (f.ok && !f.half ? '' : '<div class="hm-row c" style="margin-top:8px">' + lessonBtn(q.ch, q.sl, null) + '</div>') +
+        (f.ok ? '' : '<div class="hm-home">💡 الحل: ' + erSolution(q, true) + '</div>') + (f.ok && !f.half ? '' : '<div class="hm-row c" style="margin-top:8px">' + lessonBtn(q.ch, q.sl, null, false, q) + '</div>') +
         '<p class="hm-sl">من الشرائح: ' + slHtml(q.sl) + '</p><div class="hm-row"><button type="button" class="hm-btn main" data-act="ernext">' + (last ? '🧾 تقرير المناوبة' : 'المريض الجاي') + ' ←</button></div></section>'
         : s.call ? '' : '<p class="hm-note" style="text-align:start;margin:2px 0">💊 رف الصيدلية</p><div class="hm-shelf">' + s.shelf.map(function (d) {
           return '<button type="button" class="hm-opt' + (s.got.indexOf(d) >= 0 ? ' ok' : '') + '" data-rx="' + esc(d) + '">' + en(d) + '</button>';
@@ -1290,6 +1356,14 @@
     setView: function (v) { view = v; }, drawMap: drawMap, goRoom: goRoom, toast: function (m) { toastQ.push(m); flushToasts(); }, totalStars: totalStars, unlockToast: unlockToast, closeSheet: closeSheet, loadJs: loadJs
   }) : null;
   if (TX) BY.tox = TX.W;
+  /* «طابق السنة الخامسة» (2026-12-14): its own engine in hospital-y5.js, the wards and patients in hospital-y5-*.js */
+  var Y5 = window.PD_HOSP_Y5W ? window.PD_HOSP_Y5W({
+    st: function () { return st; }, save: save, paint: paint, topBar: topBar, esc: esc, bi: bi, slHtml: slHtml, beep: beep, starRow: starRow,
+    mission: mission, monitorHtml: monitorHtml, startEcg: startEcg, paintVitals: paintVitals, tween: tween, outcome: outcome, reduced: reduced,
+    addTimer: function (t) { timers.push(t); }, clearTimers: clearTimers, root: function () { return root; }, opts: function () { return opts; },
+    setView: function (v) { view = v; }, view: function () { return view; }, drawMap: drawMap, goRoom: goRoom, toast: function (m) { toastQ.push(m); flushToasts(); }, totalStars: totalStars, unlockToast: unlockToast, closeSheet: closeSheet, loadJs: loadJs
+  }) : null;
+  if (Y5) Y5.wards.forEach(function (w) { BY[w.id] = w; });
   var DX_STARS = [3, 7, 12];
   var ROLES = { hx: ['🗣️', 'القصة والفحص'], lab: ['🔬', 'المختبر'], img: ['🩻', 'الأشعة والتخطيط'] }, RK = ['hx', 'lab', 'img'];
   var DX_BASE = 30, DX_TEST = 2, DX_WRONG = 10, DX_WARD = 5, POLL = 2500;
@@ -1557,6 +1631,7 @@
     var t = e.target.closest('button');
     if (!t || !root || !root.contains(t) || t.disabled) return;
     if (TX && TX.click(t)) return;
+    if (Y5 && Y5.click(t)) return;
     if (t.classList.contains('hm-drug')) { if (Date.now() - suppress < 450) return; return toggleDrug(t.dataset.drug); }
     if (t.dataset.room) return goRoom(t.dataset.room);
     if (t.dataset.bed) return openBed(t.dataset.bed);
@@ -1589,7 +1664,7 @@
     if (a === 'signin') { if (net() && net().signIn) net().signIn(); return; }
     if (a === 'ward') { cur = null; return drawWard(view.ch || lastRoom); }
     if (a === 'give') return give(false);
-    if (a === 'lesson') return openLesson(t.dataset.ch, t.dataset.sl, (t.dataset.w || '').split('|').filter(Boolean));
+    if (a === 'lesson') return openLesson(t.dataset.ch, t.dataset.sl, (t.dataset.w || '').split('|').filter(Boolean), t.dataset.les || '');
     if (a === 'sheetclose') return closeSheet();
     if (a === 'lessonfull') { if (opts && opts.go) opts.go('/pharmacotherapy?lesson=' + encodeURIComponent(t.dataset.ch) + '&sec=' + encodeURIComponent(t.dataset.n) + '&from=hosp'); return; }
     if (a === 'dxtreat') return dxTreat();
@@ -1597,6 +1672,7 @@
     if (a === 'er') return erStart();
     if (a === 'ernext') return erNext();
     if (a === 'ercall' && er) return erCall();
+    if (a === 'ersay' && er) return erVoicePlay(er.qs[er.i].id);
     if (a === 'skip') {
       wardPids(view.ch).forEach(function (p) { if (st.fu[p.id] != null && st.fu[p.id] > st.n) st.fu[p.id] = st.n; });
       save(); return drawWard(view.ch);
@@ -1613,6 +1689,7 @@
     if (!view) return false;
     if (closeSheet()) return true;
     if (TX && (view.v === 'tox' || view.v === 'txcase' || view.v === 'txmass')) return TX.up(view.v);
+    if (Y5 && (view.v === 'y5' || view.v === 'y5case')) return Y5.up(view);
     if (view.v === 'pt' && view.dx) { if (cur && cur.step === 'lapse') return true; cur = null; clearTimers(); if (dx) dxDraw(); else dxHome(); return true; }
     if (view.v === 'pt') { if (cur && cur.step === 'lapse') return true; cur = null; clearTimers(); drawWard(view.ch); return true; }
     if (view.v === 'ward' || view.v === 'er' || view.v === 'dx') { stopEr(); stopPoll(); er = null; drawMap(); return true; }
@@ -1645,7 +1722,8 @@
     var want = '';
     try { want = new URLSearchParams(location.search).get('ward') || ''; } catch (e) { /* old browsers: the map */ }
     if (want === 'tox' && TX && isOpenWard('tox')) { lastRoom = want; TX.enter(); }
-    else if (want && BY[want] && want !== 'dx' && want !== 'tox' && isOpenWard(want)) { lastRoom = want; drawWard(want); }
+    else if (Y5 && Y5.has(want) && isOpenWard(want)) { lastRoom = want; Y5.enter(want); }
+    else if (want && BY[want] && want !== 'dx' && want !== 'tox' && !(Y5 && Y5.has(want)) && isOpenWard(want)) { lastRoom = want; drawWard(want); }
     else { drawMap(); if (want && BY[want] && want !== 'dx') { toastQ.push('🔒 ' + BY[want].full + ' بيفتح لما يصير معك ' + BY[want].stars + ' ⭐ (معك ' + totalStars() + ')'); flushToasts(); } }
     root.focus({ preventScroll: true });
   }
