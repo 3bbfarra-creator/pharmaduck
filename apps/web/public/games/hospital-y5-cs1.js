@@ -199,10 +199,10 @@
 
     { id: 'cs1o', w: 'im2', av: '👨', who: 'شادي، 31 سنة، سكري نوع 1', story: 'من يوم ما بياكل عشان الاستفراغ، فوقّف الـ insulin. خمول وتلبّك ونفس سريع وريحة نفسه فواكه. البول فيه glucose وketones.',
       vit: {},
-      chart: [['ABG', 'pH 7.26 · PCO2 23 · HCO3 10'], ['Na / Cl', '140 / 100'], ['Glucose', '793 mg/dL']],
+      chart: [['ABG', 'pH 7.26 · PCO2 23 · HCO3 10'], ['Na / Cl / TCO2', '140 / 100 / 11'], ['Glucose', '793 mg/dL']],
       steps: [
         { k: 1, q: 'شو اضطراب الـ acid-base؟', o: [
-          ['Metabolic acidosis مع anion gap عالي (DKA)', 1, 'AG = 140 − (100 + 11) = 29.'],
+          ['Metabolic acidosis مع anion gap عالي (DKA)', 1, 'AG = Na − (Cl + TCO2) = 140 − (100 + 11) = 29.'],
           ['Metabolic acidosis بـ anion gap طبيعي', 0, 'الـ AG عالي.'],
           ['Metabolic alkalosis', 0, 'الـ pH أقل من 7.35.']] },
         { q: 'شو غلط بقراره؟', o: [
