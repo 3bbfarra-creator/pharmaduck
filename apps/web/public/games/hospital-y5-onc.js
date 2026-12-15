@@ -124,7 +124,7 @@
       chart: [['النظام', 'Dose-dense AC'], ['الوزن والطول', '59 كغ، 165 سم']],
       steps: [
         { k: 1, q: 'شو الجرعات بعد حساب الـ BSA بـ Mosteller؟', o: [
-          ['Doxorubicin 99 mg وcyclophosphamide 987 mg', 1, 'BSA ≈ 1.64 m²، يعني 60 × 1.64 و600 × 1.64.'],
+          ['Doxorubicin 99 mg وcyclophosphamide 987 mg', 1, 'BSA ≈ 1.644 m²، يعني 60 × 1.644 و600 × 1.644.'],
           ['Doxorubicin 74 mg وcyclophosphamide 987 mg', 0, 'الـ doxorubicin غلط.'],
           ['Doxorubicin 99 mg وcyclophosphamide 493 mg', 0, 'الـ cyclophosphamide غلط.']] },
         { q: 'شو درجة إثارة الترجيع للنظام؟', o: [
