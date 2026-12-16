@@ -1519,14 +1519,15 @@ body::after{content:"";position:fixed;top:0;left:0;right:0;height:calc(env(safe-
 html.pd-light body::after{background:linear-gradient(#F3FAF6,rgba(243,250,246,0))}
 /* phones (owner, 2026-12-16: «هاد الفاصل بين نهاية الشاشة وشريط الحالة، مافي كل اله؟»): once the page scrolls, the top bar was grey glass
    right under the status bar, which keeps the theme colour (theme-color), so its top read as an empty band. On phones the bar now takes
-   the status bar's own colour, solid, so the two read as one strip; computers keep the glass. */
+   the status bar's own colour (the theme's --pd-bg, same as theme-color), solid, so the two read as one strip; computers keep
+   the glass. Its selector has an extra class so it beats the later "html .pd .pd-top.scrolled" card rule. */
 @media (max-width:768px){
-.pd .pd-top.scrolled{background-image:none !important;background-color:#07120D !important;box-shadow:none !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;border-width:0 0 1px !important;border-color:transparent transparent rgba(255,255,255,.07) !important}
-html.pd-dusk .pd .pd-top.scrolled{background-color:#150C22 !important}
-html.pd-light .pd .pd-top.scrolled{background-color:#F3FAF6 !important;border-color:transparent transparent rgba(11,42,28,.08) !important}
+html .pd .pd-top.scrolled.scrolled{background-image:none !important;background-color:var(--pd-bg) !important;box-shadow:none !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;border-width:0 0 1px !important;border-style:solid !important;border-color:transparent transparent rgba(255,255,255,.07) !important}
+html.pd-light .pd .pd-top.scrolled.scrolled{background-color:var(--pd-bg) !important;border-color:transparent transparent rgba(11,42,28,.08) !important}
 }
-/* the chick's show/hide button in the top bar, across from the site's name (owner, 2026-12-16) */
-.pd .pd-top-chick{border-color:transparent !important;background:none !important;background-image:none !important;box-shadow:none !important}
+/* the chick's show/hide button in the top bar, across from the site's name (owner, 2026-12-16); the later card rule
+   ("html .pd .pd-top-ic") gives every top icon a box, so this one needs the extra class to stay a bare icon */
+html .pd .pd-top-ic.pd-top-chick,html.pd-light .pd .pd-top-ic.pd-top-chick{border-color:transparent !important;background:none !important;background-image:none !important;box-shadow:none !important}
 .pd .pd-top-chick.off{opacity:.45}
 .pd .pd-top-chick.off svg{stroke-dasharray:3 2.2}
 /* ===== bottom bar folds into a small capsule while scrolling down; a tap on the capsule opens it again (2026-11-19) ===== */
