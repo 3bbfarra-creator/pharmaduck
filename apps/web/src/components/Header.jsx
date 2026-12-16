@@ -320,6 +320,10 @@ const Header = ({ onHomeClick }) => {
           </nav>
         )}
         <span className="pd-top-sp" />
+        {/* the chick's show/hide button, across from the site's name (owner, 2026-12-16); the menu keeps its own */}
+        <button type="button" className={`pd-top-ic pd-top-chick${chickVisible ? '' : ' off'}`} onClick={toggleChick} aria-pressed={chickVisible} aria-label={chickVisible ? (language === 'en' ? 'Hide the chick' : 'خبّي الكتكوت') : (language === 'en' ? 'Show the chick' : 'رجّع الكتكوت')} title={chickVisible ? (language === 'en' ? 'Hide the chick' : 'خبّي الكتكوت') : (language === 'en' ? 'Show the chick' : 'رجّع الكتكوت')}>
+          <Bird size={22} strokeWidth={2} aria-hidden="true" />
+        </button>
         {installMode === 'prompt' && <button type="button" className="pd-top-cta" onClick={promptInstall}>{t('pd.installApp')}</button>}
         {!atHome && (
           <button type="button" className="pd-top-ic pd-top-back" onClick={goBack} aria-label={language === 'en' ? 'Back' : 'رجوع'}>
