@@ -1118,33 +1118,53 @@
      Plays on arrival when the game's sound is on; 🔊 replays it. A missing file just stays silent. */
   var SAY = window.PD_HOSP_ER_SAY || {}, erVoice = null;
   function erVoiceStop() { if (erVoice) { try { erVoice.pause(); } catch (e) { /* gone */ } erVoice = null; } }
-  /* 2026-12-15: on pharmaduck.com (Hostinger, no CDN) a clip asked for only when it should play started late or not at all,
-     so the patient's clips (opening line and answers) and the next patient's are loaded when the patient arrives. */
-  var erPre = {};
-  function erClip(id, k) {
-    var u = '/audio/er/' + (k ? 'ans/' + id + '-' + k : id) + '.mp3';   // k: the patient's answer to a question
-    var a = erPre[u];
-    if (!a) {
-      a = erPre[u] = new Audio(u);
-      a.preload = 'auto';
-      a.onerror = function () { if (erPre[u] === a) delete erPre[u]; if (erVoice === a) erVoice = null; };
-      try { a.load(); } catch (e) { /* no audio */ }
-    }
-    return a;
+  /* 2026-12-16: on pharmaduck.com (Hostinger, no CDN) the clips still came late with <audio preload> (phones often ignore it),
+     so the whole shift's clips (8 patients: their line and their answers, about 2 MB) are downloaded when the shift starts,
+     kept in the browser (Cache Storage «hosp-er-voice-1», so the next shift is instant) and played from memory.
+     The first patient comes in once their clips are here (5 s at most). One <audio> plays everything, and the first tap
+     in the game unlocks it, so a clip that starts after the siren isn't blocked. */
+  var ER_CACHE = 'hosp-er-voice-1', erP = {}, erURL = {}, erAud = null, erUnlocked = 0;
+  var ER_SILENT = 'data:audio/wav;base64,UklGRrQBAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YZABAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA';
+  function erUrl(id, k) { return '/audio/er/' + (k ? 'ans/' + id + '-' + k : id) + '.mp3'; }   // k: the patient's answer to a question
+  function erGet(u) {
+    if (erP[u]) return erP[u];
+    var net = function () { return fetch(u).then(function (r) { if (!r.ok) throw new Error(r.status); return r; }); };
+    var got = window.caches && caches.open ? caches.open(ER_CACHE).then(function (c) {
+      return c.match(u).then(function (hit) {
+        return hit || net().then(function (r) { c.put(u, r.clone()).catch(function () { /* storage full */ }); return r; });
+      });
+    }, net) : net();
+    erP[u] = got.then(function (r) { return r.blob(); }).then(function (b) { erURL[u] = URL.createObjectURL(b); return erURL[u]; });
+    erP[u].catch(function () { delete erP[u]; });   // tried again next time
+    return erP[u];
   }
-  function erPreload(q) {
-    if (!q || !SAY[q.id]) return;
-    try { erClip(q.id); qKeys(q).forEach(function (k) { erClip(q.id, k); }); } catch (e) { /* no audio */ }
+  function erLoad(q) {
+    if (!q || !SAY[q.id]) return Promise.resolve();
+    var all = [erGet(erUrl(q.id))].concat(qKeys(q).map(function (k) { return erGet(erUrl(q.id, k)); }));
+    return Promise.all(all.map(function (p) { return p.catch(function () { /* missing clip: silent */ }); }));
+  }
+  function erAudio() { if (!erAud) { erAud = new Audio(); erAud.preload = 'auto'; } return erAud; }
+  function erUnlock() {
+    if (erUnlocked || !st || !st.snd) return;
+    erUnlocked = 1;
+    try {
+      var a = erAudio();
+      a.muted = true; a.src = ER_SILENT;
+      var p = a.play();
+      if (p && p.then) p.then(function () { if (a.src === ER_SILENT) a.pause(); }, function () { erUnlocked = 0; });
+    } catch (e) { erUnlocked = 0; }
   }
   function erVoicePlay(id, k) {
     erVoiceStop();
     if (!SAY[id]) return;
     try {
-      var a = erClip(id, k);
+      var u = erUrl(id, k), a = erAudio();
+      a.muted = false;
+      a.src = erURL[u] || u;   // from memory when it's here, from the site otherwise
       erVoice = a;
-      try { a.currentTime = 0; } catch (e) { /* not loaded yet */ }
       var p = a.play();
       if (p && p.catch) p.catch(function () { /* blocked or missing */ });
+      if (!erURL[u]) erGet(u);
     } catch (e) { /* no audio */ }
   }
   /* «اسأل قبل ما تصرف» (2026-12-08): the card shows the complaint only; what changes the decision comes out when asked.
@@ -1158,7 +1178,14 @@
     view = { v: 'er' };
     clearTimers();
     er = { qs: shuffle(ERQ).slice(0, ER_ROUND), i: 0, ok: 0, hearts: 3, pts: 0, st: null, mult: mult('er'), log: [] };
-    erPatient();
+    if (!st.snd) return erPatient();
+    var me = er, go = function () { if (me.st || er !== me || !root || view.v !== 'er') return; erPatient(); };
+    erLoad(me.qs[0]).then(function () {
+      go();
+      me.qs.slice(1).reduce(function (p, q) { return p.then(function () { return erLoad(q); }); }, Promise.resolve());   // the rest of the shift, one patient at a time
+    });
+    setTimeout(go, 5000);
+    if (!me.st) paint(topBar('🚑 صيدلية الطوارئ', 'اسأل، اصرف، ارفض، اتصل، أو حوّل', 'map') + '<section class="hm-card"><p class="hm-note">🔊 بتحمّل أصوات المرضى…</p></section>');
   }
   function erPatient() {
     var q = er.qs[er.i], need = q.need || [];
@@ -1167,9 +1194,13 @@
     stopEr();
     erTimer = setInterval(erTick, 1000);
     beep('siren');
-    if (st.snd) { erPreload(q); erPreload(er.qs[er.i + 1]); }
     erDraw();
-    if (st.snd) setTimeout(function () { if (root && er && view.v === 'er' && er.qs[er.i] === q && !er.st.fb) erVoicePlay(q.id); }, 700);   // after the siren
+    if (st.snd) setTimeout(function () {   // after the siren; a clip still downloading gets up to 3 s more
+      var say = function () { if (root && er && view.v === 'er' && er.qs[er.i] === q && !er.st.fb && !er.st.said) { er.st.said = 1; erVoicePlay(q.id); } };
+      if (erURL[erUrl(q.id)]) return say();
+      erLoad(q).then(say);
+      setTimeout(say, 3000);
+    }, 700);
   }
   function erTick() {
     if (!root || !er || view.v !== 'er') { stopEr(); return; }
@@ -1205,6 +1236,7 @@
     beep('pick');
     if (s.left <= 0) { erResult(false, 'المريض زهق ومشي ⏱️', 'الأسئلة مهمة، بس كمان الوقت.', '⏱ تأخرت'); return; }
     erDraw();
+    s.said = 1;   // the opening line doesn't cut in over the answer
     if (st.snd) erVoicePlay(q.id, k);   // the patient answers out loud, in their own voice
   }
   /* 📞 the doctor: for a prescription with a fixable problem you say what's wrong, then what to give instead */
@@ -1649,6 +1681,7 @@
   function onClick(e) {
     var t = e.target.closest('button');
     if (!t || !root || !root.contains(t) || t.disabled) return;
+    erUnlock();   // a tap: from now on the ER voices may start by themselves
     if (TX && TX.click(t)) return;
     if (Y5 && Y5.click(t)) return;
     if (t.classList.contains('hm-drug')) { if (Date.now() - suppress < 450) return; return toggleDrug(t.dataset.drug); }
