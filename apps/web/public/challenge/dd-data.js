@@ -26,7 +26,7 @@ window.PD_DD_LESSONS = {
 intro: {
   sum: 'شو يعني تصميم دواء، كيف انكشفت أدوية زمان بدون تصميم، شو الهدف الدوائي، وكل المراحل من الـ lead للصيدلية.',
   sec: [
-    { h: 'شو يعني تصميم الدواء؟', en: 'Overview', sl: '3–4', scene: 'ddpipe:1',
+    { h: 'شو يعني تصميم الدواء؟', en: 'Overview', sl: '3–4', scene: 'ddpipe:funnel',
       idea: 'الدواء نادراً ما بينكشف جاهز؛ اللي بينكشف هو lead، وبعدين بنعدّله لحد ما يصير دواء.',
       blocks: [
         { k: 'terms', t: 'التعاريف', sl: '3–4', i: [
@@ -115,7 +115,7 @@ intro: {
         { k: 'key', sl: '26', b: 'جمع بيانات **ADME بالبشر** مش جزء من الـ preclinical؛ هاد بيصير بالـ **Phase 0** وما بعدها.' }
       ] },
 
-    { h: 'المراحل السريرية', en: 'Clinical trials: Phase 0 to IV', sl: '25–30', scene: 'ddpipe:2',
+    { h: 'المراحل السريرية', en: 'Clinical trials: Phase 0 to IV', sl: '25–30', scene: 'ddpipe:trials',
       idea: 'كل مرحلة أكبر من اللي قبلها، ولكل وحدة سؤال: Phase I أمان، Phase II فعالية أولية، Phase III إثبات فعالية.',
       blocks: [
         { k: 'vs', t: 'المراحل جنب بعض', sl: '25–30', th: ['المرحلة|Phase', 'مين وقديش|Who', 'الهدف|Aim'], rows: [
@@ -168,7 +168,7 @@ leads: {
           ['High-throughput screens', 'فحوصات بتقيس الارتباط بسرعة، مستعملة من أوائل التسعينات']] }
       ] },
 
-    { h: 'الليغاند الطبيعي: نواقل عصبية وهرمونات', en: 'Endogenous ligands for receptors', sl: '13، 36–39', scene: 'ddlead:1',
+    { h: 'الليغاند الطبيعي: نواقل عصبية وهرمونات', en: 'Endogenous ligands for receptors', sl: '13، 36–39', scene: 'ddlead:ligand',
       idea: 'أول خطوة نعرف سبب المرض؛ بعدها الليغاند الطبيعي للمستقبل بيصير أول lead.',
       blocks: [
         { k: 'pts', t: 'المنطق', sl: '36', i: [
@@ -224,7 +224,7 @@ leads: {
           ['Duloxetine', 'مضاد اكتئاب', 'ألم أسفل الظهر المزمن']] }
       ] },
 
-    { h: 'من الاستقلاب والعيادة', en: 'Leads from metabolism and clinical trials', sl: '6–7، 46–47', scene: 'ddlead:2',
+    { h: 'من الاستقلاب والعيادة', en: 'Leads from metabolism and clinical trials', sl: '6–7، 46–47', scene: 'ddlead:clinic',
       idea: 'مستقلب أو أثر جانبي ممكن يصير lead لاستطباب جديد.',
       blocks: [
         { k: 'steps', t: 'قصة الـ sildenafil', sl: '46–47', i: [
@@ -260,7 +260,7 @@ screen: {
           'فالـ screening بيحتاج دراسات **PK** بعد ما نثبت الـ PD'] }
       ] },
 
-    { h: 'تقنيات الفحص والـ HTS', en: 'Screening techniques and HTS', sl: '51', scene: 'ddhts:1',
+    { h: 'تقنيات الفحص والـ HTS', en: 'Screening techniques and HTS', sl: '51', scene: 'ddhts:hts',
       idea: 'الفحص صار سريع لدرجة إنه ما عاد الخطوة البطيئة.',
       blocks: [
         { k: 'chips', t: 'التقنيات', sl: '51', i: ['ESI mass spectrometry|MS', 'NMR spectrometry|NMR', 'High-throughput screening|HTS'] },
@@ -289,7 +289,7 @@ screen: {
           'ومصدر تاني: مختبرات أكاديمية وغير دوائية'] }
       ] },
 
-    { h: 'الـ combinatorial على الطور الصلب', en: 'HTOS: solid-phase library synthesis', sl: '55–58', scene: 'ddhts:2',
+    { h: 'الـ combinatorial على الطور الصلب', en: 'HTOS: solid-phase library synthesis', sl: '55–58', scene: 'ddhts:split',
       idea: 'كل building block مع كل building block تاني على polymer support: مركّبات كتير، بس مش نقية ومش متنوعة.',
       blocks: [
         { k: 'terms', t: 'التعاريف', sl: '55', i: [
@@ -331,7 +331,7 @@ screen: {
 druglike: {
   sum: 'قاعدة الخمسة لليبينسكي، حدود الـ BBB، معايير فيبر والـ PSA، ومجموعات السمّية اللي بنشيلها من المكتبات.',
   sec: [
-    { h: 'قاعدة الخمسة لليبينسكي', en: 'Lipinski Rule of 5', sl: '61–62', scene: 'ddlip:1',
+    { h: 'قاعدة الخمسة لليبينسكي', en: 'Lipinski Rule of 5', sl: '61–62', scene: 'ddlip',
       idea: 'إذا المركّب خالف قاعدتين أو أكتر، احتمال كبير إنه امتصاصه الفموي ضعيف.',
       blocks: [
         { k: 'vs', t: 'القواعد الأربع', sl: '62', th: ['الخاصية|Property', 'الحدّ', 'كيف بنعدّ'], rows: [
@@ -407,7 +407,7 @@ hit: {
         { k: 'key', sl: '67', b: 'الـ random screening هو الأشيع لما ما في أدوية معروفة ولا معلومات عن **بنية الهدف**.' }
       ] },
 
-    { h: 'الموجّه والـ virtual screening', en: 'Targeted screening and virtual screening', sl: '68–72', scene: 'ddhit:1',
+    { h: 'الموجّه والـ virtual screening', en: 'Targeted screening and virtual screening', sl: '68–72', scene: 'ddhit:virtual',
       idea: 'بنستعمل معرفة عن الليغاند أو الهدف لنصغّر المكتبة، وأشيع طريقة بالحاسوب هي الـ virtual screening.',
       blocks: [
         { k: 'terms', t: 'التعاريف', sl: '15، 68', i: [
@@ -444,7 +444,7 @@ hit: {
         { k: 'chips', t: 'مش جزء من hit-to-lead', sl: 'من الامتحانات', i: ['NOAEL|من دراسات السمّية'] }
       ] },
 
-    { h: 'الكفاءة لكل ذرّة', en: 'Ligand efficiency (LE)', sl: '77', scene: 'ddhit:2',
+    { h: 'الكفاءة لكل ذرّة', en: 'Ligand efficiency (LE)', sl: '77', scene: 'ddhit:le',
       idea: 'جزيء صغير بقوة متوسطة ممكن يكون أكفأ من جزيء كبير أقوى منه.',
       blocks: [
         { k: 'flow', t: 'المعادلة', sl: '77', i: ['LE = ΔG / N', 'ΔG = −RT ln Kd', 'N = non-hydrogen atoms'] },
@@ -453,7 +453,7 @@ hit: {
         { k: 'key', sl: '77', b: 'الـ LE بيعادل بين **القوة** (PD) و**الحجم** (بيأثّر عالـ PK)، فمفيد لمقارنة مركّبات بقوى وأوزان مختلفة.' }
       ] },
 
-    { h: 'الاكتشاف من الشظايا', en: 'Fragment-based lead discovery', sl: '16، 78–80', scene: 'ddfrag:1',
+    { h: 'الاكتشاف من الشظايا', en: 'Fragment-based lead discovery', sl: '16، 78–80', scene: 'ddfrag',
       idea: 'بنفحص قطع صغيرة ضعيفة الارتباط، وبعدين بنكبّرها أو بنوصلها ببعض لـ lead قوي.',
       blocks: [
         { k: 'pts', t: 'الفكرة', sl: '78', i: [
@@ -477,7 +477,7 @@ hit: {
 mod: {
   sum: 'كيف بنعرف الجزء الفعّال بالـ lead، تعديل المجموعات الوظيفية والـ SAR، قصة المورفين، والـ homologation والتفرّع والـ bioisosteres والتقييد.',
   sec: [
-    { h: 'الـ pharmacophore والـ auxophore', en: 'Identification of the active part', sl: '84–88', scene: 'ddmod:1',
+    { h: 'الـ pharmacophore والـ auxophore', en: 'Identification of the active part', sl: '84–88', scene: 'ddmod:parts',
       idea: 'جزء صغير بس من الـ lead هو اللي بيتفاعل مع المستقبل؛ الباقي إمّا ضروري للهيكل، أو معيق، أو متدلّي بدون فايدة.',
       blocks: [
         { k: 'terms', t: 'التعاريف', sl: '84–86', i: [
@@ -521,7 +521,7 @@ mod: {
         { k: 'key', sl: '93', b: 'بالواقع **سهولة التصنيع** كتير مرّات هي اللي بتقرّر أي نظير نصنع، وهاد ممكن يكون مش منتج.' }
       ] },
 
-    { h: 'المورفين: تنويع وتمديد', en: 'Opioid SAR: variation and drug extension', sl: '94–98', scene: 'ddmod:2',
+    { h: 'المورفين: تنويع وتمديد', en: 'Opioid SAR: variation and drug extension', sl: '94–98', scene: 'ddmod:morphine',
       idea: 'قاعدة المورفين بتعرّف الـ pharmacophore، وبعدها كل تعديل بيعلّمنا شو مهم.',
       blocks: [
         { k: 'flow', t: 'قاعدة المورفين', sl: '94', i: ['Benzene ring', 'Quaternary carbon', 'Two-carbon spacer', 'Tertiary amine'] },
@@ -643,7 +643,7 @@ comp: {
         { k: 'key', sl: '131', b: 'كل ما كان الـ model **أصدق وأدقّ بالتنبؤ**، كل ما أخد وزن أكبر بترتيب الأولويات.' }
       ] },
 
-    { h: 'التشابه الثنائي الأبعاد', en: '2D similarity and the Tanimoto coefficient', sl: '135–138', scene: 'ddcomp:1',
+    { h: 'التشابه الثنائي الأبعاد', en: '2D similarity and the Tanimoto coefficient', sl: '135–138', scene: 'ddcomp:tanimoto',
       idea: 'كل جزيء بيصير بصمة من أصفار وواحدات، وبنقارن البصمات.',
       blocks: [
         { k: 'steps', t: 'كيف بنعمل البصمة', sl: '135–136', i: [
@@ -658,7 +658,7 @@ comp: {
         { k: 'key', sl: '138', b: 'بس **30%** من المركّبات اللي تشابهها **85% أو أكتر** (T ≥ 0.85) مع مركّب نشط إلها نفس النشاط؛ ومع هيك أحسن بكتير من الاختيار العشوائي.' }
       ] },
 
-    { h: 'الـ QSAR والـ CoMFA', en: '3D-QSAR: CoMFA, CoMSIA and COMBINE', sl: '139–145', scene: 'ddcomp:2',
+    { h: 'الـ QSAR والـ CoMFA', en: '3D-QSAR: CoMFA, CoMSIA and COMBINE', sl: '139–145', scene: 'ddcomp:comfa',
       idea: 'معادلة بتربط النشاط بخواص الجزيء، فبنتنبأ بنشاط مركّب قبل ما نصنعه.',
       blocks: [
         { k: 'terms', t: 'التعريف', sl: '139', i: [
@@ -768,7 +768,7 @@ comp: {
 prodrug: {
   sum: 'شو الـ prodrug وليش بنستعمله، أنواعه (carrier-linked وbioprecursor)، أمثلة كل غرض، الـ double ester، والتنشيط بالبروتون والأكسدة والاختزال والفسفرة.',
   sec: [
-    { h: 'شو الـ prodrug؟', en: 'Overview', sl: '181–183', scene: 'ddpro:1',
+    { h: 'شو الـ prodrug؟', en: 'Overview', sl: '181–183', scene: 'ddpro:activate',
       idea: 'مركّب غير فعّال بيتحوّل بالجسم للدواء الفعّال؛ بنستعمله لنصلّح عيب بمرشّح جيد.',
       blocks: [
         { k: 'terms', t: 'التعاريف', sl: '181–182', i: [
@@ -835,7 +835,7 @@ prodrug: {
           ['Carbonyls', 'Schiff bases، oximes، acetals، oxazolidines، thiazolidines']] }
       ] },
 
-    { h: 'أمثلة الـ bipartite حسب الغرض', en: 'Carrier-linked bipartite prodrugs', sl: '202–212', scene: 'ddpro:2',
+    { h: 'أمثلة الـ bipartite حسب الغرض', en: 'Carrier-linked bipartite prodrugs', sl: '202–212', scene: 'ddpro:carrier',
       idea: 'كل مشكلة إلها prodrug مشهور بالامتحان.',
       blocks: [
         { k: 'vs', t: 'الغرض والمثال', sl: '202–212', th: ['الغرض', 'المثال', 'الفكرة'], rows: [
