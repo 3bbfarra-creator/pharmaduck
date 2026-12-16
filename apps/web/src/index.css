@@ -1514,7 +1514,9 @@ html.pd-light .pd .pd-bt.on,html.pd-light .pd-bfab.on .lb{color:#047857}
 body{padding-top:env(safe-area-inset-top)}
 .pd .pd-top{padding-top:env(safe-area-inset-top);height:calc(72px + env(safe-area-inset-top))}
 @media (max-width:640px){.pd .pd-top{height:calc(62px + env(safe-area-inset-top))}}
-.pd-splash{border-top:env(safe-area-inset-top) solid transparent}
+/* 2026-12-16: padding, not a transparent border: the dark layer (.pd-splash-bgfx, inset:0) fills the padding box but not
+   the border, so the notch strip stayed see-through and showed a lighter band above the start screen. */
+.pd-splash{padding-top:env(safe-area-inset-top)}
 body::after{content:"";position:fixed;top:0;left:0;right:0;height:calc(env(safe-area-inset-top) + 64px);z-index:0;pointer-events:none;background:linear-gradient(#07120D,rgba(7,18,13,0))}
 html.pd-light body::after{background:linear-gradient(#F3FAF6,rgba(243,250,246,0))}
 /* phones (owner, 2026-12-16: «هاد الفاصل بين نهاية الشاشة وشريط الحالة، مافي كل اله؟»): once the page scrolls, the top bar was grey glass

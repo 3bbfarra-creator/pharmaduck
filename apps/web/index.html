@@ -89,7 +89,19 @@
 					return;
 				}
 				var live = /(^|\.)pharmaduck\.com$/.test(location.hostname) || location.hostname === 'localhost';
-				if (live && window.self === window.top) navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' });
+				if (!live || window.self !== window.top) return;
+				var sw = navigator.serviceWorker, had = !!sw.controller, fresh = false;
+				sw.register('/sw.js', { updateViaCache: 'none' }).then(function (reg) {
+					// 2026-12-16: an installed app that is only brought back from the background never reloads, so it kept an
+					// old version for days. Look for a new version each time the app comes back, and if one has taken over,
+					// reload then (as if the app was opened fresh), never in the middle of use.
+					document.addEventListener('visibilitychange', function () {
+						if (document.visibilityState !== 'visible') return;
+						if (fresh) { location.reload(); return; }
+						reg.update().catch(function () {});
+					});
+				});
+				sw.addEventListener('controllerchange', function () { if (had) fresh = true; had = true; });
 			});
 		</script>
 		<!-- link preview (WhatsApp, Facebook, Telegram, X) -->

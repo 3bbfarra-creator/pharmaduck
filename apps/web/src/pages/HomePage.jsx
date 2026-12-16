@@ -720,7 +720,7 @@ const PdSplash = ({ onDone }) => {
   useEffect(() => {
     if (leaving) { restoreThemeColor(); return undefined; }
     const paint = () => {
-      const el = bgRef.current && bgRef.current.parentElement;
+      const el = bgRef.current; // the dark layer itself: the screen's own box is transparent
       const meta = document.querySelector('meta[name="theme-color"]');
       if (!el || !meta) return;
       const c = getComputedStyle(el).backgroundColor;
