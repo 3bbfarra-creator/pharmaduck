@@ -98,8 +98,10 @@ let deferredInstall = null;
 let installMode = 'none';            // 'prompt' | 'ios' | 'none'
 const installListeners = new Set();
 
+// the installed app opens full screen since 2026-12-16 (owner: «ما بنقدر نشيل مسافة النوتش ونخلي الموقع شاشة كاملة»),
+// so 'fullscreen' counts as installed too, or the install banner would show inside the app
 export const isStandalone = () => typeof window !== 'undefined'
-  && ((window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true);
+  && ((window.matchMedia && (window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches)) || window.navigator.standalone === true);
 
 export function isIosSafari() {
   if (typeof navigator === 'undefined') return false;
