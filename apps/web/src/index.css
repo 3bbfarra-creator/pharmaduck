@@ -1528,8 +1528,8 @@ html.pd-light .pd .pd-top.scrolled.scrolled{background-color:var(--pd-bg) !impor
 /* the chick's show/hide button in the top bar, across from the site's name (owner, 2026-12-16); the later card rule
    ("html .pd .pd-top-ic") gives every top icon a box, so this one needs the extra class to stay a bare icon */
 html .pd .pd-top-ic.pd-top-chick,html.pd-light .pd .pd-top-ic.pd-top-chick{border-color:transparent !important;background:none !important;background-image:none !important;box-shadow:none !important}
-.pd .pd-top-chick.off{opacity:.45}
-.pd .pd-top-chick.off svg{stroke-dasharray:3 2.2}
+.pd .pd-top-chick-img{width:28px;height:28px;display:block;object-fit:contain;pointer-events:none;transition:filter .2s,opacity .2s}
+.pd .pd-top-chick.off .pd-top-chick-img{opacity:.45;filter:grayscale(1)}
 /* ===== bottom bar folds into a small capsule while scrolling down; a tap on the capsule opens it again (2026-11-19) ===== */
 .pd-bcap{display:none}
 @media (max-width:768px){
