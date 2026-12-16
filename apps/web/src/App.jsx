@@ -759,7 +759,7 @@ const ToxPage = () => {
 /* تصميم الدواء «مختبر الاكتشاف» (2026-12-16): نفس محرّك السموم (dd.js، window.pdDd). التبويبات: «المحطات» (dd-data.js:
    8 محطات من سلايدات المادة، مع مشاهد متحركة scenes/dd*.js)، «المختبر» (dd-lab.js وبياناتها dd-games.js: ورشة ليبينسكي،
    بيزبط ولا لأ؟، المقالي، …)، و«الأسئلة» (أسئلة سنوات dd-past.js، وبنك dd-qbank.js).
-   ?tab=learn|lab|past ، ?play=ch ، ?lesson=ch. على الموقع التجريبي وبالتطوير بس لحد ما صاحب الموقع يقول «انشر» (SHOW_DD). */
+   ?tab=learn|lab|past ، ?play=ch ، ?lesson=ch. منشور على pharmaduck.com من 2026-12-16 (SHOW_DD). */
 const DD_V = '20261216a';   // 20261216a: أول نسخة
 const DD_FILES = ['dd-data', 'dd-qbank', 'dd-past', 'dd-games', 'dd-lab', 'dd'];
 let ddLoading = null;
@@ -872,8 +872,7 @@ const SHOW_GEN = true;
 const SHOW_RX = true;   // العلاجيات الدوائية: نشر 2026-12-08 (طلب صاحب الموقع)
 /* 2026-12-12: علم السموم منشور على pharmaduck.com (طلب صاحب الموقع). */
 const SHOW_TOX = true;   // علم السموم: نشر 2026-12-12 (طلب صاحب الموقع)
-/* 2026-12-16: تصميم الدواء — على الموقع التجريبي وبالتطوير بس لحد ما صاحب الموقع يقول «انشر»؛ بعدها خلّيها true. */
-const SHOW_DD = !!(import.meta.env.VITE_TEST_SITE || import.meta.env.DEV);
+const SHOW_DD = true;   // تصميم الدواء: نشر 2026-12-16 (طلب صاحب الموقع)
 /* 2026-12-08: لعبة «مستشفى البطة» (/duck-hospital) — test site and dev only until the owner says «انشر» (he published the challenge, not the game); then make it true. */
 const SHOW_HOSP = !!(import.meta.env.VITE_TEST_SITE || import.meta.env.DEV);
 // «الأقسام» in «وضع التعديل» (2026-12-13): a developer can switch these on or off; these are the build's own values
