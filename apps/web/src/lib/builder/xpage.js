@@ -32,7 +32,7 @@ export const SUBJECTS = [
   ['bio', 'الكيمياء الحيوية', 'Biochemistry'], ['anat', 'الأناتومي', 'Anatomy'], ['bot', 'الصيدلة النباتية', 'Pharmacognosy'],
   ['res', 'الأساليب والبحث العلمي', 'Research Methodology'], ['mic', 'المايكرو', 'Microbiology'], ['ceu', 'الصيدلانيات', 'Pharmaceutics'],
   ['pat', 'الباثو', 'Pathology'], ['phys', 'فسيولوجية الأمراض', 'Pathophysiology'], ['gen', 'علم الوراثة الجزيئي', 'Molecular Genetics'],
-  ['tox', 'علم السموم', 'Toxicology'], ['rx', 'العلاجيات الدوائية', 'Pharmacotherapy'],
+  ['tox', 'علم السموم', 'Toxicology'], ['dd', 'تصميم الدواء', 'Drug Design'], ['rx', 'العلاجيات الدوائية', 'Pharmacotherapy'],
 ].map(([k, name, en]) => ({ k, name, en }));
 
 /* the achievements a page declares, in its own file:
