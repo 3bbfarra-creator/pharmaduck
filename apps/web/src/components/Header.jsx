@@ -320,6 +320,11 @@ const Header = ({ onHomeClick }) => {
           </nav>
         )}
         <span className="pd-top-sp" />
+        {/* the chick's show/hide button, across from the site's name (owner, 2026-12-16); the menu keeps its own */}
+        <button type="button" className={`pd-top-ic pd-top-chick${chickVisible ? '' : ' off'}`} data-no-fe onClick={toggleChick} aria-pressed={chickVisible} aria-label={chickVisible ? (language === 'en' ? 'Hide the chick' : 'خبّي الكتكوت') : (language === 'en' ? 'Show the chick' : 'رجّع الكتكوت')} title={chickVisible ? (language === 'en' ? 'Hide the chick' : 'خبّي الكتكوت') : (language === 'en' ? 'Show the chick' : 'رجّع الكتكوت')}>
+          {/* the 3D hatching chick, as in the owner's picture (2026-12-16); same image as the floating chick */}
+          <img className="pd-top-chick-img" src="https://cdn.jsdelivr.net/npm/@lobehub/fluent-emoji-3d@1.1.0/assets/1f423.webp" alt="" aria-hidden="true" width={28} height={28} draggable={false} />
+        </button>
         {installMode === 'prompt' && <button type="button" className="pd-top-cta" onClick={promptInstall}>{t('pd.installApp')}</button>}
         {!atHome && (
           <button type="button" className="pd-top-ic pd-top-back" onClick={goBack} aria-label={language === 'en' ? 'Back' : 'رجوع'}>
