@@ -34,6 +34,7 @@ export const QBANKS = {
   org: [['organic-past', 'PD_ORG_PAST', 'past'], ['organic2-past', 'PD_ORG2_PAST', 'past'], ['organic3-past', 'PD_ORG3_PAST', 'past']],
   med: [['medchem-past', 'PD_MED_PAST', 'past'], ['medchem2-past', 'PD_MED2_PAST', 'past'], ['medchem3-past', 'PD_MED3_PAST', 'past']],
   tox: [['tox-qbank', 'PD_TOX_QBANK', 'bank'], ['tox-past', 'PD_TOX_PAST', 'past']],
+  dd: [['dd-qbank', 'PD_DD_QBANK', 'bank'], ['dd-past', 'PD_DD_PAST', 'past']],
   gen: [['genetics-qbank', 'PD_GEN_QBANK', 'bank'], ['genetics-past', 'PD_GEN_PAST', 'past']],
   phys: [['pathophys-qbank', 'PD_PHYS_QBANK', 'bank']],
   rx: [['pharmacotherapy-qbank', 'PD_RX_QBANK', 'bank'], ['pharmacotherapy-past', 'PD_RX_PAST', 'past']],
@@ -93,7 +94,7 @@ export function myProgress() {
   return {
     xp: (+sg.xp || 0) + (+sq.xp || 0), answered: (+sg.ans || 0) + (+sq.ans || 0), right: (+sg.ok || 0) + (+sq.ok || 0),
     wins: (+sg.wins || 0) + (+sq.wins || 0), lessons,
-    done: { tox: len('pdtox_done'), gen: len('pdgn_done'), rx: len('pdrx_done') },
+    done: { tox: len('pdtox_done'), dd: len('pddd_done'), gen: len('pdgn_done'), rx: len('pdrx_done') },
     mega: { coins: +mega.coins || 0, stages: Array.isArray(mega.unlockedStages) ? mega.unlockedStages.length : 0 },
     pharmacist: { clicks: inventoryService.getTotalClicks(), texts: col.owned, of: col.total },
     games: { dod: +dod.played || 0, dodStreak: +dod.streak || 0, ddi: +ddi.best || 0, rush: +rush.day || 0 },

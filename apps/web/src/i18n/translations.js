@@ -203,6 +203,12 @@ export const translations = {
       },
       /* 2026-12-08: العلاجيات الدوائية «مستشفى البطة» — 9 أقسام بمشاهد، مناوبة، فاينل أكتوبر 2026 (الطوارئ صارت بلعبة /duck-hospital) */
       /* 2026-12-11: علم السموم — 13 غرفة بمركز السموم، أربع امتحانات سابقة، ولعبة «مركز السموم» */
+      /* 2026-12-16: تصميم الدواء «مختبر الاكتشاف» — 8 محطات بمشاهد، 317 سؤال، و6 ألعاب (منها ورشة ليبينسكي) */
+      dd: {
+        title: 'تصميم الدواء', name: 'تصميم الدواء', quiz: 'الأسئلة', map: 'المختبر',
+        sub: 'مختبر الاكتشاف: 8 محطات بشرح ومشاهد متحركة، 317 سؤال (111 من امتحانات سابقة)، و6 ألعاب منها ورشة ليبينسكي',
+        loading: 'جاري فتح مختبر الاكتشاف…'
+      },
       tox: {
         title: 'علم السموم', name: 'علم السموم', quiz: 'الأسئلة', map: 'مركز السموم',
         sub: 'مركز السموم: 13 غرفة بشرح ومشاهد متحركة، 393 سؤال (150 من أربع امتحانات سابقة)، و7 ألعاب',
@@ -501,6 +507,11 @@ export const translations = {
         title: 'Pathophysiology', name: 'Pathophysiology', quiz: 'Questions',
         sub: 'Notes for 8 lectures, 238 questions in 4 stages with a mock exam, and 7 cause-and-effect games',
         loading: 'Loading Pathophysiology…'
+      },
+      dd: {
+        title: 'Drug Design', name: 'Drug Design', quiz: 'Questions', map: 'The lab',
+        sub: 'The discovery lab: 8 stations with notes and animated scenes, 317 questions (111 from past papers), and 6 games including a Lipinski workshop',
+        loading: 'Opening the discovery lab…'
       },
       tox: {
         title: 'Toxicology', name: 'Toxicology', quiz: 'Questions', map: 'Poison centre',

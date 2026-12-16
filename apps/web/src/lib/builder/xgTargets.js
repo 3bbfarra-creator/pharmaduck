@@ -4,7 +4,7 @@ export const XG_TARGETS = [
   ['pharma', 'تحدي الفارما', '/challenge'], ['org', 'الكيمياء العضوية', '/organic'], ['med', 'الكيمياء الطبية', '/medchem'],
   ['anat', 'تحدي الأناتومي', '/anatomy'], ['bot', 'تحدي الصيدلة النباتية', '/botany'], ['res', 'تحدي الأساليب والبحث العلمي', '/research'],
   ['mic', 'تحدي المايكرو', '/micro'], ['ceu', 'تحدي الصيدلانيات', '/pharmaceutics'], ['pat', 'تحدي الباثو', '/pathology'],
-  ['phys', 'فسيولوجية الأمراض', '/pathophys'], ['gen', 'علم الوراثة الجزيئي', '/genetics'], ['tox', 'علم السموم', '/toxicology'],
+  ['phys', 'فسيولوجية الأمراض', '/pathophys'], ['gen', 'علم الوراثة الجزيئي', '/genetics'], ['tox', 'علم السموم', '/toxicology'], ['dd', 'تصميم الدواء', '/drug-design'],
   ['rx', 'العلاجيات الدوائية', '/pharmacotherapy'], ['bio', 'تحدي الكيمياء الحيوية', '/biochem'],
 ];
 // the challenge a page belongs to: a site challenge by its route, or a built one (/c/<slug> → 'cc-<slug>')
