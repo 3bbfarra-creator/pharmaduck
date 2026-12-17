@@ -85,7 +85,9 @@
   var MAX_STARS = (WARDS.length + 2 + (window.PD_HOSP_TOXW ? 1 : 0) + y5Count()) * 3;   // the nine wards, the ER, the diagnosis ward, قسم السموم and طابق السنة الخامسة
   function y5Count() { var D = window.PD_HOSP_Y5; return window.PD_HOSP_Y5W && D && D.wards ? D.wards.filter(function (w) { return (D.cases || []).some(function (c) { return c.w === w.id; }); }).length : 0; }
   // on the test site the owner can open every ward to try them (st.testOpen, the «🧪» switch on the map)
-  function isOpenWard(ch) { return ch === 'er' || (opts && opts.test && st.testOpen) || (ch === 'tox' && TX && TX.y5() === 1) || (Y5 && Y5.has(ch) && Y5.y5() === 1) || (BY[ch] && totalStars() >= BY[ch].stars); }   // قسم السموم: «أه، سنة خامسة» بيفتحه (2026-12-12)
+  /* 2026-12-17 (owner: «شيل تنويه سنة خامسة لان اصلا كل الاقسام والمواد من سنة خامسة، التنويه بس يضل اول ما تفتح المستشفى»):
+     قسم السموم وأقسام مواد السنة الخامسة مفتوحين من الأول، بدون سؤال «سنة خامسة؟» على كل قسم (التنويه بيطلع مرة لما تفتح اللعبة) */
+  function isOpenWard(ch) { return ch === 'er' || (opts && opts.test && st.testOpen) || (ch === 'tox' && !!TX) || (Y5 && Y5.has(ch)) || (BY[ch] && totalStars() >= BY[ch].stars); }   // قسم السموم: «أه، سنة خامسة» بيفتحه (2026-12-12)
   function starRow(n) { var s = ''; for (var i = 0; i < 3; i++) s += '<i class="' + (i < n ? 'on' : '') + '">★</i>'; return '<span class="hm-stars" aria-label="' + n + ' من 3 نجوم">' + s + '</span>'; }
 
   /* ---------------- the daily shift ---------------- */
@@ -563,7 +565,7 @@
   function floorRows() {
     if (!Y5 || !Y5.wards.length) return FLOORS;
     var ids = Y5.wards.map(function (w) { return w.id; }), out = FLOORS.slice();
-    out.push('y5');   // a sign over the fifth-year floor (2026-12-14): its wards go by specialty, unlike the floors above
+    // 2026-12-17 (owner: «خلي الاقسام كلهم سوا»): no sign over them, they carry on the same grid
     for (var i = 0; i < ids.length; i += 2) out.push(ids.slice(i, i + 2));
     return out;
   }
@@ -623,6 +625,7 @@
   function drawMap() {
     view = { v: 'map' };
     clearTimers();
+    erPrime();   // the next ER shift's first patient downloads while you're here
     var day = ensureDay();
     var ts = totalStars();
     var ev = '<div class="hm-ev">' +
@@ -633,7 +636,6 @@
       return '<div class="hm-m' + (done ? ' ok' : '') + '"><span class="ck" aria-hidden="true">' + (done ? '✓' : '') + '</span><span>' + bi(m.t) + '</span><span class="pr">' + Math.min(m.p, m.n) + '/' + m.n + '</span></div>';
     }).join('') + '</div>';
     var floors = floorRows().map(function (row) {
-      if (row === 'y5') return '<div class="hm-flabel">🎓 طابق السنة الخامسة · كل قسم بيجمع حالات تخصصه من مواد السنة الخامسة</div>';
       return '<div class="hm-floor' + (row.length === 1 ? ' one' : '') + '">' + row.map(roomHtml).join('') + '</div>';
     }).join('');
     var erDay = day.busy === 'er' ? '<span class="hm-b hot">🔥 ×2</span>' : '';
@@ -1123,11 +1125,16 @@
      kept in the browser (Cache Storage «hosp-er-voice-1», so the next shift is instant) and played from memory.
      The first patient comes in once their clips are here (5 s at most). One <audio> plays everything, and the first tap
      in the game unlocks it, so a clip that starts after the siren isn't blocked. */
-  var ER_CACHE = 'hosp-er-voice-1', erP = {}, erURL = {}, erAud = null, erUnlocked = 0;
+  /* 2026-12-17: on a weak connection the clips still came late, so: the clips are 32 kb/s mono (about a third of the size,
+     ?v=2 and cache «hosp-er-voice-2»); each patient's opening line downloads before their answers, and one patient at a time;
+     the next shift is picked and its first patient downloaded while you're on the hospital map; a clip that isn't here yet is
+     never streamed a second time from the site, it plays once its download finishes, if that patient is still in front of you. */
+  var ER_CACHE = 'hosp-er-voice-2', erP = {}, erURL = {}, erAud = null, erUnlocked = 0, erTok = 0, erNextQs = null, erOld = 0;
   var ER_SILENT = 'data:audio/wav;base64,UklGRrQBAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YZABAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA';
-  function erUrl(id, k) { return '/audio/er/' + (k ? 'ans/' + id + '-' + k : id) + '.mp3'; }   // k: the patient's answer to a question
+  function erUrl(id, k) { return '/audio/er/' + (k ? 'ans/' + id + '-' + k : id) + '.mp3?v=2'; }   // k: the patient's answer to a question
   function erGet(u) {
     if (erP[u]) return erP[u];
+    if (!erOld && window.caches && caches.delete) { erOld = 1; caches.delete('hosp-er-voice-1').catch(function () { /* none */ }); }   // the 128 kb/s clips
     var net = function () { return fetch(u).then(function (r) { if (!r.ok) throw new Error(r.status); return r; }); };
     var got = window.caches && caches.open ? caches.open(ER_CACHE).then(function (c) {
       return c.match(u).then(function (hit) {
@@ -1138,10 +1145,17 @@
     erP[u].catch(function () { delete erP[u]; });   // tried again next time
     return erP[u];
   }
-  function erLoad(q) {
+  var erQuiet = function (p) { return p.catch(function () { /* missing clip: silent */ }); };
+  function erLine(q) { return q && SAY[q.id] ? erQuiet(erGet(erUrl(q.id))) : Promise.resolve(); }
+  function erLoad(q) {   // the opening line first, then the answers (they share the line's bandwidth only once it's here)
     if (!q || !SAY[q.id]) return Promise.resolve();
-    var all = [erGet(erUrl(q.id))].concat(qKeys(q).map(function (k) { return erGet(erUrl(q.id, k)); }));
-    return Promise.all(all.map(function (p) { return p.catch(function () { /* missing clip: silent */ }); }));
+    return erLine(q).then(function () { return Promise.all(qKeys(q).map(function (k) { return erQuiet(erGet(erUrl(q.id, k))); })); });
+  }
+  function erShift(qs) { return qs.reduce(function (p, q) { return p.then(function () { return erLoad(q); }); }, Promise.resolve()); }   // one patient at a time, in order
+  function erPrime() {   // on the hospital map: pick the next shift and download its first patient
+    if (!st || !st.snd || !ERQ.length) return;
+    if (!erNextQs) erNextQs = shuffle(ERQ).slice(0, ER_ROUND);
+    erLoad(erNextQs[0]);
   }
   function erAudio() { if (!erAud) { erAud = new Audio(); erAud.preload = 'auto'; } return erAud; }
   function erUnlock() {
@@ -1156,35 +1170,48 @@
   }
   function erVoicePlay(id, k) {
     erVoiceStop();
+    var tok = ++erTok;
     if (!SAY[id]) return;
-    try {
-      var u = erUrl(id, k), a = erAudio();
-      a.muted = false;
-      a.src = erURL[u] || u;   // from memory when it's here, from the site otherwise
-      erVoice = a;
-      var p = a.play();
-      if (p && p.catch) p.catch(function () { /* blocked or missing */ });
-      if (!erURL[u]) erGet(u);
-    } catch (e) { /* no audio */ }
+    var u = erUrl(id, k), play = function () {
+      if (tok !== erTok || !erURL[u]) return;   // something newer was asked for meanwhile
+      try {
+        var a = erAudio();
+        a.muted = false;
+        a.src = erURL[u];
+        erVoice = a;
+        var p = a.play();
+        if (p && p.catch) p.catch(function () { /* blocked */ });
+      } catch (e) { /* no audio */ }
+    };
+    if (erURL[u]) return play();
+    erGet(u).then(play, function () { /* missing clip */ });   // plays when its one download finishes
   }
   /* «اسأل قبل ما تصرف» (2026-12-08): the card shows the complaint only; what changes the decision comes out when asked.
      Every question costs ER_ASK seconds. q.must are the questions that matter: a right decision without them is half. */
   var ER_ASK = 1, ER_CALL_COST = 6;   // 2026-12-15: كل سؤال للمريض ثانية وحدة (كان 2)
   var QK = { for: ['👤', 'لمين الدوا؟'], time: ['⏱', 'من قديش؟'], meds: ['💊', 'شو بتاخد أدوية؟'], hx: ['🩺', 'عندك أمراض تانية؟'], allergy: ['⚠️', 'عندك حساسية؟'], preg: ['🤰', 'في حمل أو رضاعة؟'] };
   var QDEF = { for: 'إلي أنا', time: 'من كم يوم', meds: 'ما باخد شي', hx: 'ما عندي شي', allergy: 'ما في', preg: 'لا' };
-  var qKeys = function (q) { return Object.keys(QK).filter(function (k) { return k !== 'preg' || q.f; }); };
+  var qKeys = function (q) { return Object.keys(QK).filter(function (k) { return k !== 'preg' || (q.p ? q.p.preg : q.f); }); };
+  /* 2026-12-17 (owner: «الأسئلة المفروض تكون موجهة للمريض حتى ولو هو مش موجود»): when the drug is for someone else (q.p),
+     the questions are about them: «عند أمك حساسية؟»، «ابنك شو بياخد أدوية؟» */
+  function qLab(q, k) {
+    var p = q && q.p;
+    if (!p) return QK[k][1];
+    var n = p.n, f = p.g === 'f';
+    return { meds: n + ' شو ' + (f ? 'بتاخد' : 'بياخد') + ' أدوية؟', hx: 'عند ' + n + ' أمراض تانية؟', allergy: 'عند ' + n + ' حساسية؟', preg: n + ' حامل أو مرضعة؟' }[k] || QK[k][1];
+  }
   var ans = function (q, k) { return (q.a && q.a[k]) || QDEF[k]; };
   function erStart() {
     view = { v: 'er' };
     clearTimers();
-    er = { qs: shuffle(ERQ).slice(0, ER_ROUND), i: 0, ok: 0, hearts: 3, pts: 0, st: null, mult: mult('er'), log: [] };
+    var qs = erNextQs || shuffle(ERQ).slice(0, ER_ROUND);
+    erNextQs = null;
+    er = { qs: qs, i: 0, ok: 0, hearts: 3, pts: 0, st: null, mult: mult('er'), log: [] };
     if (!st.snd) return erPatient();
     var me = er, go = function () { if (me.st || er !== me || !root || view.v !== 'er') return; erPatient(); };
-    erLoad(me.qs[0]).then(function () {
-      go();
-      me.qs.slice(1).reduce(function (p, q) { return p.then(function () { return erLoad(q); }); }, Promise.resolve());   // the rest of the shift, one patient at a time
-    });
-    setTimeout(go, 5000);
+    erLine(qs[0]).then(go);   // the first patient comes in with their voice, or after 3 s anyway
+    erShift(qs);
+    setTimeout(go, 3000);
     if (!me.st) paint(topBar('🚑 صيدلية الطوارئ', 'اسأل، اصرف، ارفض، اتصل، أو حوّل', 'map') + '<section class="hm-card"><p class="hm-note">🔊 بتحمّل أصوات المرضى…</p></section>');
   }
   function erPatient() {
@@ -1198,8 +1225,7 @@
     if (st.snd) setTimeout(function () {   // after the siren; a clip still downloading gets up to 3 s more
       var say = function () { if (root && er && view.v === 'er' && er.qs[er.i] === q && !er.st.fb && !er.st.said) { er.st.said = 1; erVoicePlay(q.id); } };
       if (erURL[erUrl(q.id)]) return say();
-      erLoad(q).then(say);
-      setTimeout(say, 3000);
+      erLoad(q); erLine(q).then(say);   // the line plays when it lands, unless you've already asked, picked or moved on
     }, 700);
   }
   function erTick() {
@@ -1218,7 +1244,7 @@
   function erResult(ok, title, why, act, half, note) {
     var q = er.qs[er.i], s = er.st;
     var missed = (q.must || []).filter(function (k) { return s.asked.indexOf(k) < 0; });
-    if (ok && missed.length) { half = true; note = (note ? note + ' ' : '') + 'قرّرت صح، بس بدون ما تسأل: ' + missed.map(function (k) { return QK[k][1]; }).join('، ') + ' — بالصيدلية الحقيقية هاد حظ.'; }
+    if (ok && missed.length) { half = true; note = (note ? note + ' ' : '') + 'قرّرت صح، بس بدون ما تسأل: ' + missed.map(function (k) { return qLab(q, k); }).join('، ') + ' — بالصيدلية الحقيقية هاد حظ.'; }
     var gain = ok ? (10 + Math.max(0, s.left)) * er.mult : 0;
     if (half) gain = Math.round(gain / 2);
     if (ok) { er.ok++; er.pts += gain; } else er.hearts--;
@@ -1322,7 +1348,7 @@
       var q = e.q, icon = !e.ok ? '❌' : e.half ? '⚠️' : '✅';
       return '<li class="hm-rep-row ' + (!e.ok ? 'no' : e.half ? 'half' : 'ok') + '"><div class="h"><span>' + icon + ' <b>' + bi(String(q.who).split('،')[0]) + '</b> · ' + esc((BY[q.ch] || {}).ar || '') + '</span>' + (e.gain ? '<span class="g">+' + e.gain + '</span>' : '') + '</div>' +
         '<div class="d">' + bi(e.act || '') + '</div>' +
-        (e.missed.length ? '<div class="m">🗣️ ما سألت: ' + e.missed.map(function (k) { return QK[k][1]; }).join('، ') + ' → ' + e.missed.map(function (k) { return bi(ans(q, k)); }).join('، ') + '</div>' : '') +
+        (e.missed.length ? '<div class="m">🗣️ ما سألت: ' + e.missed.map(function (k) { return qLab(q, k); }).join('، ') + ' → ' + e.missed.map(function (k) { return bi(ans(q, k)); }).join('، ') + '</div>' : '') +
         (!e.ok || e.half ? '<div class="s">💡 ' + erSolution(q) + '</div><div class="hm-row" style="margin-top:6px">' + lessonBtn(q.ch, q.sl, null, false, q) + '</div>' : '') + '</li>';
     }).join('');
     paint(topBar('🚑 تقرير المناوبة', er.hearts <= 0 ? 'خلصت القلوب 💔' : 'خلصت المناوبة 🎉', 'map') +
@@ -1353,9 +1379,9 @@
     var arrive = s.arrive && !reduced() ? '<div class="hm-road" aria-hidden="true"><span>🚑</span></div>' : '';
     s.arrive = 0;
     var y = root ? root.scrollTop : 0;
-    var known = s.asked.map(function (k) { return '<li><span>' + QK[k][0] + ' ' + QK[k][1] + '</span><b><span>' + bi(ans(q, k)) + '</span></b></li>'; }).join('');
+    var known = s.asked.map(function (k) { return '<li><span>' + QK[k][0] + ' ' + qLab(q, k) + '</span><b><span>' + bi(ans(q, k)) + '</span></b></li>'; }).join('');
     var asks = f || s.call ? '' : '<div class="hm-ask"><span class="hm-note">🗣️ اسأل (كل سؤال ' + ER_ASK + ' ث):</span>' + qKeys(q).filter(function (k) { return s.asked.indexOf(k) < 0; }).map(function (k) {
-      return '<button type="button" class="hm-qbtn" data-askq="' + k + '">' + QK[k][0] + ' ' + QK[k][1] + '</button>';
+      return '<button type="button" class="hm-qbtn" data-askq="' + k + '">' + QK[k][0] + ' ' + qLab(q, k) + '</button>';
     }).join('') + '</div>';
     var call = '';
     if (s.call) {
