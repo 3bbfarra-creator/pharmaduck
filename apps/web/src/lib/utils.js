@@ -18,8 +18,20 @@ const PROBE_TIMEOUT = 8000;
 const RECHECK_OFFLINE = [10000, 30000, 120000];
 const RECHECK_ONLINE = 45000;    // while online, check now and then
 
+/* test site only (2026-12-17): ?offline=1 shows the offline screens while connected, for checking them on a phone;
+   it lasts for the tab (sessionStorage), and ?offline=0 ends it. pharmaduck.com never reads it. */
+const FORCE_OFF = (() => {
+  if (!import.meta.env.VITE_TEST_SITE || typeof window === 'undefined') return false;
+  try {
+    const q = new URLSearchParams(window.location.search).get('offline');
+    if (q === '1') sessionStorage.setItem('pdx_force_off', '1');
+    else if (q === '0') sessionStorage.removeItem('pdx_force_off');
+    return sessionStorage.getItem('pdx_force_off') === '1';
+  } catch (e) { return false; }
+})();
+
 const listeners = new Set();
-let online = typeof navigator === 'undefined' || navigator.onLine !== false;
+let online = !FORCE_OFF && (typeof navigator === 'undefined' || navigator.onLine !== false);
 let checking = null;
 let timer = null;
 let offTries = 0;
@@ -46,7 +58,7 @@ function schedule() {
 export function checkNow() {
   if (typeof window === 'undefined') return Promise.resolve(true);
   if (checking) return checking;
-  if (navigator.onLine === false) { set(false); return Promise.resolve(false); }
+  if (FORCE_OFF || navigator.onLine === false) { set(false); return Promise.resolve(false); }
   // one slow or lost answer is not "no internet": ask twice before showing the offline screen
   checking = probe()
     .then((ok) => (ok ? true : new Promise((r) => setTimeout(r, 1500)).then(probe)))
