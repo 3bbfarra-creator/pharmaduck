@@ -146,24 +146,28 @@ a{color:var(--pd-c)}
 hr{border-color:var(--pd-line)!important}
 ::selection{background:color-mix(in srgb,var(--pd-c) 35%,transparent)}`;
 
-/* … and its colours: each element's own colour (not the one it inherits) is matched to the site's by how colourful and how
+/* … and its colours (owner, 2026-12-17: «لما تضغط عرض المادة بتظهر خربان»: a solid background stays solid, so a screen drawn over
+   another one hides it: a full-screen layer takes the page colour, any other solid box an opaque card colour; only see-through
+   ones take the see-through card) — each element's own colour (not the one it inherits) is matched to the site's by how colourful and how
    light it is; green and red keep their meaning. Runs on load and on every change the page makes. */
 export const SKIN_JS = `(function(){var SET=new WeakMap(),busy=false,q=[],SKIP={SCRIPT:1,STYLE:1,CANVAS:1,VIDEO:1,IMG:1,IFRAME:1,svg:1,path:1,TEMPLATE:1,NOSCRIPT:1,BR:1};
 function rgb(c){var m=/rgba?\\(([^)]+)\\)/.exec(c||'');if(!m)return null;var p=m[1].split(/[\\s,\\/]+/).filter(Boolean).map(parseFloat);return{r:p[0],g:p[1],b:p[2],a:p.length>3?p[3]:1}}
 function hsl(c){var r=c.r/255,g=c.g/255,b=c.b/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,d=mx-mn,s=d?d/(1-Math.abs(2*l-1)):0,h=0;
 if(d){if(mx===r)h=((g-b)/d)%6;else if(mx===g)h=(b-r)/d+2;else h=(r-g)/d+4;h*=60;if(h<0)h+=360}return{h:h,s:s,l:l}}
 function bright(x){return x.s>0.32&&x.l>0.14&&x.l<0.88}
+function cover(el,cs){if(cs.position!=='fixed'&&cs.position!=='absolute')return false;var r=el.getBoundingClientRect();return r.width>=innerWidth*0.8&&r.height>=innerHeight*0.6}
+function card(el,cs,a){return a<0.85?'var(--pd-card)':cover(el,cs)?'var(--pd-bg)':'color-mix(in srgb,var(--pd-text) 7%,var(--pd-bg))'}
 function tone(x){if(x.h>=85&&x.h<=165)return'var(--pd-ok)';if(x.h<=18||x.h>=340)return'var(--pd-bad)';return'var(--pd-c)'}
 function put(el,k,v){var m=SET.get(el);if(!m){m={};SET.set(el,m)}m[k]=v;el.style.setProperty(k,v,'important')}
 function clear(el){var m=SET.get(el);if(!m)return;for(var k in m)if(el.style.getPropertyValue(k)===m[k])el.style.removeProperty(k);SET.delete(el)}
 function fix(el){if(!el||el.nodeType!==1||SKIP[el.tagName]||el.closest&&el.closest('svg'))return;
 var cs=getComputedStyle(el),root=el===document.body||el===document.documentElement,solid=false,img=cs.backgroundImage||'';
 if(img.indexOf('gradient')>=0){var cols=(img.match(/rgba?\\([^)]+\\)/g)||[]).map(rgb).filter(Boolean).map(hsl),hot=cols.filter(bright);
-put(el,'background-image','none');if(root)put(el,'background-color','var(--pd-bg)');else if(hot.length){put(el,'background-color',tone(hot[0]));solid=true}else put(el,'background-color','var(--pd-card)')}
+put(el,'background-image','none');if(root)put(el,'background-color','var(--pd-bg)');else if(hot.length){put(el,'background-color',tone(hot[0]));solid=true}else put(el,'background-color',card(el,cs,cols.length?1:0))}
 else{var bg=rgb(cs.backgroundColor);if(bg&&bg.a>0.04){var x=hsl(bg);
 if(root)put(el,'background-color','var(--pd-bg)');
 else if(bright(x)){if(bg.a<0.5||x.l>0.8)put(el,'background-color','color-mix(in srgb,'+tone(x)+' 16%,transparent)');else{put(el,'background-color',tone(x));solid=true}}
-else put(el,'background-color','var(--pd-card)')}}
+else put(el,'background-color',card(el,cs,bg.a))}}
 var fg=rgb(cs.color),pc=el.parentElement?getComputedStyle(el.parentElement).color:'';
 if(solid)put(el,'color','#06120c');
 else if(fg&&(root||cs.color!==pc)){var y=hsl(fg);
