@@ -19,6 +19,7 @@
    the end function or the end words sends pd.end(score). A game that calls pd.score / pd.end itself turns this off. */
 
 import { unzipSync, strFromU8 } from 'fflate';
+import { lineIcon } from '../lineIcons.js';
 
 /* «وين بتبين» (owner, 2026-12-14: «نسوي هاد الاشي للتحديات برضو… 1 و 2»): an uploaded game can be a card on /games
    ('pgg'), a whole challenge with its card in a year on /challenges ('pgy12' | 'pgy34' | 'pgy5', played at /c/<slug>),
@@ -212,6 +213,40 @@ export function verdict(res) {
   return { ok: bad.length === 0, bad, warn };
 }
 export function hashOf(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + ':' + s.length; }
+
+/* ---------- the site's line icons inside the frame (owner, 2026-12-17: «المفروض الموقع يلبسها ثيماته والايموجيات؟») ----------
+   Every emoji in the page's code (its HTML and its scripts) that has a line icon in lib/lineIcons.js is drawn as that
+   icon, in the text colour, like the rest of the site; one with no icon stays as it is. The emoji itself stays in the
+   page, visually hidden inside the icon (.pdi-t), so a game that compares textContent or innerText still finds it.
+   Runs on load and on every change the page makes (MutationObserver). Not inside canvas, inputs or editable text. */
+const ICON_RE = /(?:\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier})?(?:\u200D\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier})?)*)/gu;
+const ICON_CSS = '.pdi-w{position:relative;display:inline-flex;align-items:center;justify-content:center;vertical-align:-.16em;line-height:1}'
+  + '.pdi-w>svg{width:1.15em;height:1.15em;flex:none}.pdi-t{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}';
+const ICON_JS = `(function(){var M=__M__,K=Object.keys(M);if(!K.length)return;K.sort(function(a,b){return b.length-a.length});
+function esc(k){return Array.from(k).map(function(c){return c.replace(/[.*+?^\${}()|[\\]\\\\]/g,'\\\\$&')+'\\\\uFE0F?'}).join('')}
+var RE=new RegExp(K.map(esc).join('|'),'g'),SKIP={SCRIPT:1,STYLE:1,TEXTAREA:1,INPUT:1,OPTION:1,SELECT:1,TITLE:1,NOSCRIPT:1,CANVAS:1};
+function txt(t){var p=t.parentNode;if(!p||p.nodeType!==1||SKIP[p.nodeName]||(p.closest&&p.closest('svg,.pdi-w,[contenteditable=""],[contenteditable="true"]')))return;
+var v=t.nodeValue;RE.lastIndex=0;if(!v||!RE.test(v))return;RE.lastIndex=0;var f=document.createDocumentFragment(),last=0,m;
+while((m=RE.exec(v))){if(m.index>last)f.appendChild(document.createTextNode(v.slice(last,m.index)));
+var w=document.createElement('span'),h=document.createElement('span');w.className='pdi-w';h.className='pdi-t';h.textContent=m[0];w.appendChild(h);
+w.insertAdjacentHTML('beforeend',M[m[0].replace(/\\uFE0F/g,'')]||'');f.appendChild(w);last=m.index+m[0].length}
+if(last<v.length)f.appendChild(document.createTextNode(v.slice(last)));p.replaceChild(f,t)}
+function walk(n){if(!n)return;if(n.nodeType===3){txt(n);return}if(n.nodeType!==1||SKIP[n.nodeName])return;
+var w=document.createTreeWalker(n,4,null),l=[],t;while((t=w.nextNode()))l.push(t);for(var i=0;i<l.length;i++)txt(l[i])}
+function start(){walk(document.body);try{new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){var x=ms[i];
+if(x.type==='characterData')txt(x.target);else for(var j=0;j<x.addedNodes.length;j++)walk(x.addedNodes[j])}})
+.observe(document.body,{childList:true,subtree:true,characterData:true})}catch(e){}}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start()})();`;
+// the icons the page's own code uses, and the script that draws them (empty when it uses none)
+export function iconTail(html) {
+  const map = {};
+  for (const m of String(html || '').matchAll(ICON_RE)) {
+    const k = m[0].replace(/\uFE0F/g, '');
+    if (!(k in map)) { const svg = lineIcon(m[0]); if (svg) map[k] = svg; }
+  }
+  if (!Object.keys(map).length) return '';
+  return `<style id="pd-icons">${ICON_CSS}</style><script>${ICON_JS.replace('__M__', () => JSON.stringify(map).replace(/</g, '\\u003c'))}</script>`;
+}
 
 /* ---------- the page the game plays in ---------- */
 // the site's colours as variables, read from the site at this moment (light, dark or «غروب»), plus the game's colour

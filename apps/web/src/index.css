@@ -2625,6 +2625,8 @@ a.pd-twd-add{color:var(--pd-accent)}
 .pd-dv-list .tx{flex:1;min-width:0}
 .pd-dv-list b{display:block;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pd-dv-list small{display:block;font-size:11.5px;color:var(--pd-faint)}
+.pd-dv-list a.tx{color:inherit;text-decoration:none}
+.pd-dv-list + .pd-dv-list{margin-top:6px}
 .pd-dv-tool{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:var(--pd-glass-2);border:1px solid var(--pd-line);color:var(--pd-text);font:inherit;text-align:start;text-decoration:none;cursor:pointer;width:100%}
 .pd-dv-tool .ic{width:40px;height:40px;flex:none;border-radius:12px;display:flex;align-items:center;justify-content:center;background:var(--pd-glass);color:var(--pd-accent)}
 .pd-dv-tool .tx{flex:1;min-width:0}
