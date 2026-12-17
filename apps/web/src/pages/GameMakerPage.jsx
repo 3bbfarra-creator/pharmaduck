@@ -4,7 +4,7 @@ import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { Save, Send, Eye, Pencil, SlidersHorizontal, Palette, Gamepad2, CircleAlert, ExternalLink, Store, Timer, Search, FlaskConical, Route, Swords, RotateCcw, Sparkles, ImagePlus, Trash2, Type, Upload, BookOpen, Download } from 'lucide-react';
 import { useTw, TwIcon } from '@/lib/tweaks';
 import { ICON_CHOICES, iconName } from '@/lib/lineIcons.js';
-import { listChallenges, getChallenge, saveChallenge, publishChallenge } from '@/lib/devchal';
+import { listChallenges, getChallenge, saveChallenge, publishChallenge, unpublishChallenge, discardChallenge } from '@/lib/devchal';
 import { slugOf, hash } from '@/lib/builder/rules';
 import { ENGINES, engineOf, newGame, problemsOf, roundsOf, badLines, isGame, COLORS, LEVELS, THEMES, BTNS, FONTS, WORDS, ADDONS, addFits, addOf, lookOf, picKeys, picFile, picOk, sizeOf, GAME_MAX, HEX_RE, EXT_ENGINE } from '@/lib/builder/engines';
 import { PLACES, XG_TARGETS } from '@/lib/builder/extgame';
@@ -99,6 +99,9 @@ export default function GameMakerPage({ mode = 'games' }) {
   );
   const run = async (fn, ok) => { setBusy(true); setMsg(null); try { await fn(); if (ok) setMsg(['ok', ok]); } catch (e) { setMsg(['bad', errText(e)]); } setBusy(false); };
   const open = (slug, draft) => run(async () => { const j = await getChallenge(slug, draft); setG({ ...newGame(j.ch.engine), ...j.ch }); setTab(firstTab(j.ch.engine)); });
+  // «احذفها» (owner, 2026-12-17: «بتسوي زر اذا بدي احذف شي»): off the site and gone, draft included. The owner only.
+  const drop = (m) => { if (!window.confirm(`تحذف «${m.title || m.slug}» من الموقع؟ بتختفي عن الطلاب وما بترجع (حتى المسودة بتنمسح).`)) return;
+    run(async () => { await unpublishChallenge(m.slug); await discardChallenge(m.slug).catch(() => {}); if (g && g.slug === m.slug) setG(null); setMine(await listChallenges()); }, `انحذفت «${m.title || m.slug}».`); };
   const up = (p) => setG((x) => ({ ...x, ...p }));
   const upSet = (p) => setG((x) => ({ ...x, set: { ...x.set, ...p } }));
   const upText = (k, v) => setG((x) => ({ ...x, text: { ...x.text, [k]: v } }));
@@ -114,7 +117,7 @@ export default function GameMakerPage({ mode = 'games' }) {
     const lists = <>
       {mine === null && <p className="pd-bd-dim">لحظة…</p>}
       {mine && games(mine.draft).length > 0 && <><h2>مسودات</h2><ul className="pd-bd-list">{games(mine.draft).map((m) => <li key={'d' + m.slug}><button type="button" onClick={() => open(m.slug, true)}><TwIcon e={m.icon} size={20} /><span>{m.title}<small>{m.en} · {m.by}</small></span></button></li>)}</ul></>}
-      {mine && games(mine.live).length > 0 && <><h2>منشورة</h2><ul className="pd-bd-list">{games(mine.live).map((m) => <li key={'l' + m.slug}><button type="button" onClick={() => open(m.slug, false)}><TwIcon e={m.icon} size={20} /><span>{m.title}<small>{m.en} · /c/{m.slug}</small></span></button></li>)}</ul></>}
+      {mine && games(mine.live).length > 0 && <><h2>منشورة</h2><ul className="pd-bd-list">{games(mine.live).map((m) => <li key={'l' + m.slug}><button type="button" onClick={() => open(m.slug, false)}><TwIcon e={m.icon} size={20} /><span>{m.title}<small>{m.en} · /c/{m.slug}</small></span></button>{admin && <button type="button" className="pd-bd-ic" disabled={busy} aria-label="احذفها" title="احذفها من الموقع" onClick={() => drop(m)}><Trash2 size={15} /></button>}</li>)}</ul></>}
       {mine && !games(mine.draft).length && !games(mine.live).length && mode !== 'games' && <p className="pd-bd-dim">لسا ما في إشي هون.</p>}
       {msg && <p className={`pd-bd-msg ${msg[0]}`}>{msg[1]}</p>}
     </>;
