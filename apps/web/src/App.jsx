@@ -22,12 +22,13 @@ import { startDevTexts } from './lib/devCodes.js';
 startDevTexts();   // the developers' new texts of «أن تكون صيدلياً» (ftx: tweaks) join TEXT_DATABASE
 import { useLiveChallenges } from './lib/devchal.js';
 import { accountsAvailable, gameNet } from '@/lib/account';   // «فريق التشخيص» in «مستشفى البطة» (already in the bundle through Header)
-import { PdAmbient, Words, DuckSteps } from './components/PdUi.jsx';
+import { PdAmbient, Words, DuckSteps, BookLogo } from './components/PdUi.jsx';
 import Footer from './components/Footer.jsx';
 import { FavoritesPanel, NewFilesPanel } from './components/FileCard.jsx';
 import { LanguageProvider, useLanguage } from './hooks/useLanguage.jsx';
 import ChallengeLoading, { afterIntro } from './components/ChallengeLoading.jsx';
 import { useOnline } from './lib/utils';
+import { WifiOff, Lock, Trophy, Gamepad2, Bird, FlaskConical, FileText, Check, X } from 'lucide-react';
 import { isFresh } from '@/lib/fresh';
 import { lineIcon } from '@/lib/lineIcons';   // emoji -> thin line icons (2026-12-01)   // «جديد» badges: 2 days after `added`
 // framer-motion's features load after the first paint (LazyMotion in PowerMotion below)
@@ -1637,44 +1638,44 @@ try { if (!window.location.pathname.startsWith('/mega-duck')) document.body.clas
                       and a small "internet is back" notice. Rendered once in App. */
 const TXT = {
   ar: {
-    chip: '📴 بدون إنترنت',
+    chip: 'بدون إنترنت',
     title: (n) => `النت فاصل؟ ولا يهمك يا ${(() => { try { return localStorage.getItem('pdx_gender') === 'f' ? 'دكتورة' : 'دكتور'; } catch (e) { return 'دكتور'; } })()}${n ? ` ${n}` : ''}`,
     sub: 'هاي الأشياء شغالة معك بدون نت',
-    challenge: 'تحدي الفارما', challengeNew: 'ابدأ أول فصل',
+    challenges: 'التحديات', challengesSub: 'كل التحديات المنشورة شغالة بدون نت، مع الشرح والصور',
+    resume: (n) => `كمّل: ${n}`, resumeSub: (s, m) => `${s} من ${m} نجمة`, resumeNo: 'كمّل من وين وقفت', cont: 'كمّل',
     games: 'الألعاب', gamesSub: 'دواء اليوم · تداخل ولا آمن؟ · الصيدلية مزحومة',
-    anat: 'تحدي الأناتومي 1 و 2', anatSub: 'أسئلة وشرح لكل فصل',
-    mega: 'Mega Duck', megaNew: 'ابدأ المغامرة', megaProg: (s, c) => `فاتح ${s} من 10 مراحل · 🪙 ${c}`,
+    mega: 'Mega Duck', megaNew: 'ابدأ المغامرة', megaProg: (s, c) => `فاتح ${s} من 10 مراحل · ${c} عملة`,
     fun: 'أن تكون صيدلياً', funSub: 'كل شي شغال إلا العداد المشترك',
     tabs: 'شو بدك تفتح؟', tabDrugs: 'دليل الأدوية', tabDose: 'حساب الجرعات', tabPlay: 'الألعاب والتحديات',
     doseNeed: 'حاسبة الجرعات بتشتغل بدون نت بس إذا فتحتها مرة وإنت متصل.',
     drugsNeed: 'دليل الأدوية بيشتغل بدون نت بس إذا فتحته مرة وإنت متصل. ارجع إله لما يرجع النت.',
     play: 'العب', open: 'افتح',
-    later: '🔒 بترجع لما يرجع النت', laterItems: ['الملخصات وملفات PDF', 'المفضلة', 'البحث'],
-    banner: '📴 بدون إنترنت، شغال من النسخة المحفوظة',
+    later: 'بترجع لما يرجع النت', laterItems: ['الملخصات وملفات PDF', 'المفضلة', 'البحث'],
+    banner: 'بدون إنترنت، شغال من النسخة المحفوظة',
     needTitle: 'هاد الملف بده إنترنت',
     needText: 'ملفات الـ PDF محفوظة على Google Drive، فبتفتح بس لما يرجع النت.',
-    needPlay: 'العب تحدي الفارما لحد ما يرجع', ok: 'تمام',
-    back: '✓ رجع النت، الملخصات رجعت', close: 'إغلاق',
+    needPlay: 'كمّل بالتحديات لحد ما يرجع', ok: 'تمام',
+    back: 'رجع النت، الملخصات رجعت', close: 'إغلاق',
   },
   en: {
-    chip: '📴 Offline',
+    chip: 'Offline',
     title: (n) => `No internet? No problem, Dr${n ? ` ${n}` : ''}`,
     sub: 'These work without internet',
-    challenge: 'Pharma Challenge', challengeNew: 'Start your first chapter',
+    challenges: 'Challenges', challengesSub: 'Every published challenge works offline, with its lessons and pictures',
+    resume: (n) => `Continue: ${n}`, resumeSub: (s, m) => `${s} of ${m} stars`, resumeNo: 'Continue where you left off', cont: 'Continue',
     games: 'Games', gamesSub: 'Drug of the day · Interaction or safe? · Busy pharmacy',
-    anat: 'Anatomy Challenge 1 & 2', anatSub: 'Questions and a lesson for every chapter',
-    mega: 'Mega Duck', megaNew: 'Start the adventure', megaProg: (s, c) => `${s} of 10 stages unlocked · 🪙 ${c}`,
+    mega: 'Mega Duck', megaNew: 'Start the adventure', megaProg: (s, c) => `${s} of 10 stages unlocked · ${c} coins`,
     fun: 'Being a Pharmacist', funSub: 'Everything works except the shared counter',
     tabs: 'What do you want to open?', tabDrugs: 'Drug guide', tabDose: 'Dose calculator', tabPlay: 'Games & challenges',
     doseNeed: 'The dose calculator works offline only after it has been opened once while online.',
     drugsNeed: 'The drug guide works offline only after it has been opened once while online. Come back to it when the internet is back.',
     play: 'Play', open: 'Open',
-    later: '🔒 Back when the internet is back', laterItems: ['Summaries and PDF files', 'Favorites', 'Search'],
-    banner: '📴 Offline, running from the saved copy',
+    later: 'Back when the internet is back', laterItems: ['Summaries and PDF files', 'Favorites', 'Search'],
+    banner: 'Offline, running from the saved copy',
     needTitle: 'This file needs internet',
     needText: 'PDF files are kept on Google Drive, so they open only when the internet is back.',
-    needPlay: 'Play Pharma Challenge until then', ok: 'OK',
-    back: '✓ Internet is back, summaries are back', close: 'Close',
+    needPlay: 'Play the challenges until then', ok: 'OK',
+    back: 'Internet is back, summaries are back', close: 'Close',
   },
 };
 const useTxt = () => { const { language } = useLanguage(); return TXT[language === 'en' ? 'en' : 'ar']; };
@@ -1699,12 +1700,44 @@ function megaInfo() {
   if (!s) return null;
   return { stages: Array.isArray(s.unlockedStages) ? s.unlockedStages.length : 1, coins: s.coins || 0 };
 }
+/* «كمّل من وين وقفت» (2026-12-17, owner's pick): the challenge played last, from the summary each challenge saves for
+   /challenges (pd…_hub, with its time `t`). [page, name key, emoji, [hub, courses (null = all)]…]. A new challenge with
+   a hub goes here too. */
+const LAST_CH = [
+  ['/challenge', 'pd.menu.challenge', '💊', [['pdg_hub', null]]],
+  ['/anatomy', 'pd.anat.name', '🫀', [['pdq_hub', ['ap1', 'ap2']]]],
+  ['/botany', 'pd.bot.name', '🌿', [['pdb_hub', ['bot']]]],
+  ['/research', 'pd.res.name', '📊', [['pdr_hub', ['res']]]],
+  ['/micro', 'pd.mic.name', '🦠', [['pdm_hub', ['mic']]]],
+  ['/pathology', 'pd.pat.name', '🔬', [['pdp_hub', ['pat']]]],
+  ['/pathophys', 'pd.phys.name', '🩺', [['pdph_hub', ['phys']]]],
+  ['/genetics', 'pd.gen.name', '🌀', [['pdgn_hub', ['gen']]]],
+  ['/toxicology', 'pd.tox.name', '💀', [['pdtox_hub', ['tox']]]],
+  ['/drug-design', 'pd.dd.name', '🎯', [['pddd_hub', ['dd']]]],
+  ['/pharmacotherapy', 'pd.rx.name', '💉', [['pdrx_hub', ['rx']]]],
+  ['/biochem', 'pd.bio.name', '🧬', [['pdbc_hub', ['bio1']], ['pdbc2_hub', ['bio2']]]],
+  ['/pharmaceutics', 'pd.ceu.name', '🧴', [['pdu_hub', ['ceu']], ['pdu2_hub', ['ceu2']], ['pdu3_hub', ['ceu3']]]],
+];
+function lastChallenge() {
+  let best = null;
+  LAST_CH.forEach(([path, name, icon, hubs]) => {
+    let t = 0, s = 0, max = 0;
+    hubs.forEach(([k, cs]) => {
+      const h = read(k, null);
+      if (!h || !h.courses) return;
+      Object.entries(h.courses).forEach(([c, v]) => { if (v && (!cs || cs.includes(c))) { s += v.s || 0; max += v.max || 0; } });
+      t = Math.max(t, h.t || 0);
+    });
+    if (s && (!best || t > best.t)) best = { path, name, icon, s, max: Math.max(max, s), t };
+  });
+  return best;
+}
 
 // a glass row like the subject rows (redesign 2026-11-18); `i` staggers it in
-function Card({ icon, bg, title, sub, pct, action, onClick, i = 0 }) {
+function Card({ icon, title, sub, pct, action, onClick, i = 0 }) {
   return (
     <div className="pd-row pd-off-card cd" style={{ animationDelay: `${(0.5 + i * 0.08).toFixed(2)}s` }}>
-      <span className="pd-off-ic" style={{ background: bg }} aria-hidden="true">{icon}</span>
+      <span className="pd-off-ic" aria-hidden="true">{icon}</span>
       <div className="pd-off-tx">
         <b>{title}</b>
         <small>{sub}</small>
@@ -1717,12 +1750,13 @@ function Card({ icon, bg, title, sub, pct, action, onClick, i = 0 }) {
 
 function OfflineHome() {
   const tx = useTxt();
-  const { language } = useLanguage();
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const [name] = useState(readName);
-  const ch = challengeInfo(language === 'en');
+  const last = lastChallenge();
   const mg = megaInfo();
-  const [tab, setTab] = useState('drugs');
+  // 2026-12-17 (owner's pick): the games and challenges open first; they are the part that is always saved
+  const [tab, setTab] = useState('play');
   // if the internet comes back later this visit, do not pop the welcome screen in the middle of it
   useEffect(() => { try { sessionStorage.setItem('pdx_splash_seen', '1'); } catch (e) { /* storage may be blocked */ } }, []);
 
@@ -1733,16 +1767,17 @@ function OfflineHome() {
       <div className="pd-off-wrap">
         <div className="pd-off-head">
           <div className="pd-off-top">
-            <span className="pd-off-chip fd" style={{ animationDelay: '.05s' }}>{tx.chip}</span>
+            <span className="pd-off-chip fd" style={{ animationDelay: '.05s' }}><WifiOff size={14} aria-hidden="true" />{tx.chip}</span>
             <ThemeToggle />
           </div>
-          <img className="pd-off-duck fd" style={{ animationDelay: '.15s' }} src="/icons/duck-walk.png" alt="" width="132" height="126" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
+          {/* the site's bird (2026-12-17), in the theme's colour, in place of the duck picture */}
+          <span className="pd-off-logo fd" style={{ animationDelay: '.15s' }} aria-hidden="true"><BookLogo size={56} /></span>
           <h1 className="pd-h1 pd-off-title"><Words parts={[{ text: tx.title(name) }]} start={0.2} step={0.08} /></h1>
           <p className="pd-sub fd" style={{ animationDelay: '.45s' }}>{tx.sub}</p>
         </div>
-        {/* tabs (2026-11-25): the drug guide (open by default) and what already worked offline · (2026-11-27) + the dose calculator */}
+        {/* tabs (2026-11-25): the drug guide and what already worked offline · (2026-11-27) + the dose calculator · (2026-12-17) games first */}
         <div className="pd-off-tabs fd" role="tablist" aria-label={tx.tabs} style={{ animationDelay: '.5s' }}>
-          {[['drugs', tx.tabDrugs], ['dose', tx.tabDose], ['play', tx.tabPlay]].map(([k, label]) => (
+          {[['play', tx.tabPlay], ['drugs', tx.tabDrugs], ['dose', tx.tabDose]].map(([k, label]) => (
             <button key={k} type="button" role="tab" id={`pd-off-tab-${k}`} aria-selected={tab === k} aria-controls={`pd-off-panel-${k}`}
               className={`pd-top-link${tab === k ? ' on' : ''}`} onClick={() => setTab(k)}>{label}</button>
           ))}
@@ -1763,15 +1798,17 @@ function OfflineHome() {
       ) : (
       <div role="tabpanel" id="pd-off-panel-play" aria-labelledby="pd-off-tab-play" className="pd-off-wrap pd-off-panel">
         <div className="pd-rows">
-          <Card i={0} icon="💊" bg="rgba(52,211,153,.16)" title={tx.challenge} sub={ch ? ch.line : tx.challengeNew} pct={ch ? ch.pct : null} action={tx.play} onClick={() => navigate('/challenge')} />
+          {/* 2026-12-17 (owner's pick): the challenge played last, then ONE card for all the challenges (it opens /challenges,
+              which is saved for offline with every challenge), then the games */}
+          {last && <Card i={0} icon={last.icon} title={tx.resume(t(last.name))} sub={tx.resumeSub(last.s, last.max)} pct={Math.round((last.s / last.max) * 100)} action={tx.cont} onClick={() => navigate(last.path)} />}
+          <Card i={1} icon={<Trophy />} title={tx.challenges} sub={tx.challengesSub} action={tx.open} onClick={() => navigate('/challenges')} />
           {/* the games list (/games) works offline too (2026-11-20) */}
-          <Card i={1} icon="🎮" bg="rgba(167,139,250,.18)" title={tx.games} sub={tx.gamesSub} action={tx.open} onClick={() => navigate('/games')} />
-          <Card i={2} icon="🫀" bg="rgba(244,63,94,.16)" title={tx.anat} sub={tx.anatSub} action={tx.play} onClick={() => navigate('/anatomy')} />
-          <Card i={3} icon="🦆" bg="rgba(250,204,21,.16)" title={tx.mega} sub={mg ? tx.megaProg(mg.stages, mg.coins) : tx.megaNew} action={tx.play} onClick={() => navigate('/mega-duck')} />
-          <Card i={4} icon="🧪" bg="rgba(96,165,250,.16)" title={tx.fun} sub={tx.funSub} action={tx.open} onClick={() => navigate('/fun')} />
+          <Card i={2} icon={<Gamepad2 />} title={tx.games} sub={tx.gamesSub} action={tx.open} onClick={() => navigate('/games')} />
+          <Card i={3} icon={<Bird />} title={tx.mega} sub={mg ? tx.megaProg(mg.stages, mg.coins) : tx.megaNew} action={tx.play} onClick={() => navigate('/mega-duck')} />
+          <Card i={4} icon={<FlaskConical />} title={tx.fun} sub={tx.funSub} action={tx.open} onClick={() => navigate('/fun')} />
         </div>
         <div className="pd-off-later cd" style={{ animationDelay: '.9s' }}>
-          <b>{tx.later}</b>
+          <b><Lock size={14} aria-hidden="true" />{tx.later}</b>
           <div>{tx.laterItems.map((x) => <span key={x}>{x}</span>)}</div>
         </div>
       </div>
@@ -1836,25 +1873,26 @@ function OfflineLayer() {
 
   return (
     <>
+      {/* 2026-12-17: the banner, the window and the notice take the theme's colours (pd-offx-* in index.css) */}
       {showBanner && (
-        <div className="pd-over" role="status" style={{ position: 'fixed', zIndex: 2147483000, top: 'calc(env(safe-area-inset-top) + 8px)', insetInline: 10, maxWidth: 560, margin: '0 auto', background: '#3a2f0b', border: '1px solid #6b5514', color: '#fde68a', borderRadius: 14, padding: '8px 12px', fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, boxShadow: '0 8px 20px rgba(0,0,0,.35)' }}>
-          <span>{tx.banner}</span>
-          <button type="button" aria-label={tx.close} onClick={closeBanner} style={{ background: 'none', border: 0, color: '#fde68a', fontSize: 18, lineHeight: 1, cursor: 'pointer', padding: '0 4px' }}>✕</button>
+        <div className="pd-over pd-offx-banner" role="status">
+          <span><WifiOff size={15} aria-hidden="true" />{tx.banner}</span>
+          <button type="button" aria-label={tx.close} onClick={closeBanner}><X size={16} aria-hidden="true" /></button>
         </div>
       )}
       {need && !online && (
-        <div className="pd-over" onClick={() => setNeed(false)} style={{ position: 'fixed', inset: 0, zIndex: 2147483001, background: 'rgba(0,0,0,.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
-          <div role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()} style={{ width: 'min(330px, 100%)', background: '#0d1f17', border: '1px solid #1d3a2d', borderRadius: 22, padding: 20, textAlign: 'center', color: '#e8f5ee' }}>
-            <div style={{ fontSize: 42 }}>📄</div>
-            <h3 style={{ fontWeight: 900, fontSize: 19, margin: '8px 0 4px' }}>{tx.needTitle}</h3>
-            <p style={{ color: '#9fb8ab', fontSize: 14, lineHeight: 1.6, margin: 0 }}>{tx.needText}</p>
-            <button type="button" onClick={() => { setNeed(false); navigate('/challenge'); }} style={{ width: '100%', marginTop: 14, background: '#34d399', color: '#07120D', fontWeight: 900, borderRadius: 14, padding: 10, border: 0, cursor: 'pointer' }}>{tx.needPlay}</button>
-            <button type="button" onClick={() => setNeed(false)} style={{ width: '100%', marginTop: 8, background: 'none', border: '1px solid #2a4a3b', borderRadius: 14, padding: 9, color: '#cfe', cursor: 'pointer' }}>{tx.ok}</button>
+        <div className="pd-over pd-offx-dim" onClick={() => setNeed(false)}>
+          <div role="dialog" aria-modal="true" className="pd-offx-dlg" onClick={(e) => e.stopPropagation()}>
+            <span className="pd-offx-dlg-ic" aria-hidden="true"><FileText size={34} /></span>
+            <h3>{tx.needTitle}</h3>
+            <p>{tx.needText}</p>
+            <button type="button" className="pd-offx-pri" onClick={() => { setNeed(false); navigate('/challenges'); }}>{tx.needPlay}</button>
+            <button type="button" className="pd-offx-sec" onClick={() => setNeed(false)}>{tx.ok}</button>
           </div>
         </div>
       )}
       {back && (
-        <div className="pd-over" role="status" style={{ position: 'fixed', zIndex: 2147483000, bottom: 'calc(env(safe-area-inset-bottom) + 24px)', left: '50%', transform: 'translateX(-50%)', background: '#34d399', color: '#07120D', fontWeight: 900, borderRadius: 999, padding: '9px 18px', fontSize: 15, whiteSpace: 'nowrap', boxShadow: '0 8px 20px rgba(0,0,0,.4)' }}>{tx.back}</div>
+        <div className="pd-over pd-offx-back" role="status"><Check size={16} aria-hidden="true" />{tx.back}</div>
       )}
     </>
   );
