@@ -3,7 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { Trophy, X, MessageCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { TwIcon } from '@/lib/tweaks';
-import { buildDoc, siteTheme, SANDBOX } from '@/lib/builder/extgame';
+import { buildDoc, siteTheme, SANDBOX, iconTail } from '@/lib/builder/extgame';
 import { xpDoc, SUBJECTS, ytOf, ytEmbed } from '@/lib/builder/xpage';
 import { useAccount } from '@/lib/account';
 import { useLiveChallenges, getChallenge, gameScore, gameTop } from '@/lib/devchal';
@@ -47,7 +47,7 @@ export default function XPage({ ch, preview }) {
   // built once per page: what the page saved, who the student is, the timer as it stands
   const doc = useMemo(() => xpDoc(buildDoc, ch.html, {
     theme: siteTheme(), save: preview ? {} : readJ(SAVE(slug), {}), user: me ? { name: me.name } : null, subjects,
-    ach, earned, timer: publicStudy(readStudy()), skin: ch.skin !== false, test: !!preview, lang: language,
+    ach, earned, timer: publicStudy(readStudy()), skin: ch.skin !== false, icons: iconTail(ch.html), test: !!preview, lang: language,
     reward: rw ? { ...rw, left: preview ? rw.times : rewardLeft(slug, rw) } : null,
   }), [ch.html, ch.skin, slug, preview, me && me.name, subjects.length]); // eslint-disable-line react-hooks/exhaustive-deps
   // the study timer runs only while a tracker page is open: it ends a session that reached its length and gives the hour

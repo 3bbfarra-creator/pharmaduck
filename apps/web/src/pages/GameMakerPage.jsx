@@ -75,9 +75,17 @@ export default function GameMakerPage({ mode = 'games' }) {
   const [pick, setPick] = useState(false);
   const [tryKey, setTryKey] = useState(0);
   useEffect(() => { try { if (g) localStorage.setItem(KEY, JSON.stringify(g)); else localStorage.removeItem(KEY); } catch { /* full */ } }, [g]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (dev) listChallenges().then(setMine).catch(() => setMine({ live: [], draft: [] })); }, [dev]);
+  // the list is read again every time it shows, so a game just saved as a draft is in «مسودات» (owner, 2026-12-17)
+  useEffect(() => { if (dev && !g) listChallenges().then(setMine).catch(() => setMine({ live: [], draft: [] })); }, [dev, !g]); // eslint-disable-line react-hooks/exhaustive-deps
   const probs = useMemo(() => (g ? problemsOf(g) : []), [g]);
   const [qs] = useSearchParams();
+  // /dev/games?open=<slug>: a draft opened from «المسودات» in the panel
+  const want = qs.get('open');
+  useEffect(() => {
+    if (!dev || !want || (g && g.slug === want)) return;
+    if (g && !window.confirm('عندك لعبة مفتوحة. تفتح المسودة مكانها؟ اللي ما حفظته منها بيروح.')) return;
+    getChallenge(want, true).then((j) => { setG({ ...newGame(j.ch.engine), ...j.ch }); setTab(firstTab(j.ch.engine)); }).catch(() => setMsg(['bad', 'ما لقينا هالمسودة.']));
+  }, [dev, want]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!dev) return <Navigate to="/" replace />;
   // the rules of games made outside the site: open to every developer, so they can get a game ready
   if (qs.get('rules')) return (

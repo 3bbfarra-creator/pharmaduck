@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom';
 import { Trophy, RotateCcw, Maximize2, Minimize2, Medal, MessageCircle, X } from 'lucide-react';
 import { TwIcon } from '@/lib/tweaks';
 import { colorOf, lookOf, addOf } from '@/lib/builder/engines';
-import { buildDoc, siteTheme, SANDBOX, autoOf } from '@/lib/builder/extgame';
+import { buildDoc, siteTheme, SANDBOX, autoOf, iconTail } from '@/lib/builder/extgame';
+import { SKIN_CSS, SKIN_JS } from '@/lib/builder/xpage';
 import { gameScore, gameTop } from '@/lib/devchal';
 
 /* «لعبة من برّا الموقع» (2026-12-14): a developer's own HTML game, played in a sandboxed iframe (lib/builder/extgame.js)
@@ -11,6 +12,8 @@ import { gameScore, gameTop } from '@/lib/devchal';
    best score on this device and «لوحة المتصدرين». The game's own saves (localStorage / pd.save) live here, per game, in
    pd_ext_<slug>, because the sandbox has no storage of its own. Messages are taken only from this game's frame. */
 
+// a game's buttons keep their own shape and size (round buttons, small board cells): only the page, the text and the inputs
+const GAME_SKIN_CSS = SKIN_CSS.split('\n').filter((l) => !/^button,/.test(l)).join('\n');
 const BEST = 'pd_ge_best';
 const bestOf = (slug) => { try { return (JSON.parse(localStorage.getItem(BEST) || '{}') || {})[slug] || 0; } catch { return 0; } };
 const keepBest = (slug, n) => { try { const b = JSON.parse(localStorage.getItem(BEST) || '{}') || {}; if (n > (b[slug] || 0)) { b[slug] = n; localStorage.setItem(BEST, JSON.stringify(b)); } } catch { /* blocked */ } };
@@ -51,7 +54,12 @@ export default function ExtGame({ game, preview, onBack }) {
   const best = preview ? 0 : bestOf(game.slug);
   // a new page for each play («كمان مرة»), with the colours the site has right now and this game's saves
   // «الربط التلقائي»: a game that doesn't call pd gets its score and end linked from x.auto (lib/builder/extgame.js)
-  const doc = useMemo(() => buildDoc(x.html, { theme: siteTheme(color), save: readSave(game.slug, preview), auto: x.auto || autoOf(x.html) }), [x.html, run, color, x.auto]); // eslint-disable-line react-hooks/exhaustive-deps
+  // «لبّسها شكل الموقع» (owner, 2026-12-17: «المفروض الموقع يلبسها ثيماته والايموجيات؟»): on unless the developer switched it
+  // off (ext.skin === false): the game's own colours become the site's theme (SKIN_*, as «صفحة من برّا») and its emoji the
+  // site's line icons (iconTail); the same in «جرّب» and on the site
+  const skin = x.skin !== false;
+  const doc = useMemo(() => buildDoc(x.html, { theme: siteTheme(color), save: readSave(game.slug, preview), auto: x.auto || autoOf(x.html),
+    tail: skin ? `<style id="pd-skin">${GAME_SKIN_CSS}</style><script>${SKIN_JS}</script>${iconTail(x.html)}` : '' }), [x.html, run, color, x.auto, skin]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const on = (ev) => {
       if (!frame.current || ev.source !== frame.current.contentWindow) return;

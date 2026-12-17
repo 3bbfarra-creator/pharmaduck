@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Helmet } from 'react-helmet';
-import { Link, Navigate } from 'react-router-dom';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { Upload, Download, Eye, Palette, Save, Send, CircleAlert, ExternalLink, BookOpen, Info, CircleCheck, CircleX, PanelsTopLeft, Paintbrush } from 'lucide-react';
 import { useTw, TwIcon } from '@/lib/tweaks';
 import { ICON_CHOICES, iconName } from '@/lib/lineIcons.js';
@@ -53,7 +53,16 @@ export default function XPageUploadPage() {
   const [pick, setPick] = useState(false);
   const [tryKey, setTryKey] = useState(0);
   useEffect(() => { try { if (c) localStorage.setItem(CACHE, JSON.stringify(c)); else localStorage.removeItem(CACHE); } catch { /* full */ } }, [c]);
-  useEffect(() => { if (dev) listChallenges().then(setList).catch(() => setList({ live: [], draft: [] })); }, [dev]);
+  // the list is read again every time it shows, so a page just saved as a draft is in «مسودات» (owner, 2026-12-17)
+  useEffect(() => { if (dev && !c) listChallenges().then(setList).catch(() => setList({ live: [], draft: [] })); }, [dev, !c]); // eslint-disable-line react-hooks/exhaustive-deps
+  // ?open=<slug>: a draft opened from «المسودات» in the panel
+  const [qs] = useSearchParams();
+  const want = qs.get('open');
+  useEffect(() => {
+    if (!dev || !want || (c && c.slug === want)) return;
+    if (c && !window.confirm('عندك صفحة مفتوحة. تفتح المسودة مكانها؟ اللي ما حفظته منها بيروح.')) return;
+    getChallenge(want, true).then((j) => { setC({ ...fresh(), ...j.ch }); setTab('file'); }).catch(() => setMsg(['bad', 'ما لقينا هالمسودة.']));
+  }, [dev, want]); // eslint-disable-line react-hooks/exhaustive-deps
   const checks = useMemo(() => (c && c.html ? pageChecks(c.html, staticChecks) : []), [c && c.html]); // eslint-disable-line react-hooks/exhaustive-deps
   const probs = useMemo(() => {
     if (!c) return [];
@@ -130,7 +139,7 @@ export default function XPageUploadPage() {
             <>
               <h3 className="pd-ge-h"><CircleCheck size={16} /> الفحص{c.up && c.up.name ? <small dir="auto"> · {c.up.name}</small> : null}</h3>
               <ul className="pd-ext-checks">{checks.map(([k, l, [st, why]]) => { const I = ICO[st] || Info; return <li key={k} className={st}><I size={16} className={st} /><div><span>{l}</span>{why && <small>{why}</small>}</div></li>; })}</ul>
-              <div className="pd-bd-f"><span>شكل الموقع</span><small>الموقع بيغيّر ألوان الصفحة وأزرارها وخطّها لألوان الموقع، وبتتغيّر مع ثيم الطالب.</small>
+              <div className="pd-bd-f"><span>شكل الموقع</span><small>الموقع بيغيّر ألوان الصفحة وأزرارها وخطّها لألوان الموقع، وبيبدّل الإيموجي بأيقونات الموقع، وبتتغيّر مع ثيم الطالب.</small>
                 <button type="button" className={`pd-bd-switch ${c.skin !== false ? 'on' : ''}`} aria-pressed={c.skin !== false} onClick={() => up({ skin: c.skin === false })}><Paintbrush size={14} /> لبّسها شكل الموقع: {c.skin !== false ? 'شغّال' : 'مطفي'}</button>
               </div>
             </>

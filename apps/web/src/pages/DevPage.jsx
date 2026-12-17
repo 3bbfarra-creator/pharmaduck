@@ -3,7 +3,7 @@ import { Helmet } from 'react-helmet';
 import { Link, Navigate } from 'react-router-dom';
 import { PencilRuler, Pencil, Eye, EyeOff, Upload, Trash2, Hammer, Megaphone, ToggleLeft, History, FileQuestion, BookMarked, ChevronLeft, KeyRound, Gamepad2, FileText, PanelsTopLeft } from 'lucide-react';
 import { useTw, setEditing, setPreview, twEdit, discardTweaks, publishTweaks, TwIcon } from '@/lib/tweaks';
-import { listChallenges } from '@/lib/devchal';
+import { listChallenges, discardChallenge } from '@/lib/devchal';
 
 /* «لوحة المطورين» (owner, 2026-12-13: «اللوحة خليها تبين بالقائمة ولما تنفتح تنفتح صفحة جديدة، وخلي الزر اللي تحت مكانه»).
    The same tools as the dock (components/DevLayer.jsx), on a page of their own at /dev, opened from the side menu:
@@ -19,9 +19,21 @@ export default function DevPage() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState(null);
   const [built, setBuilt] = useState(null);
-  useEffect(() => { if (st.dev) listChallenges().then(setBuilt).catch(() => setBuilt({ live: [], draft: [] })); }, [st.dev]);
+  const loadBuilt = () => listChallenges().then(setBuilt).catch(() => setBuilt({ live: [], draft: [] }));
+  useEffect(() => { if (st.dev) loadBuilt(); }, [st.dev]);
   if (!st.dev) return <Navigate to="/" replace />;
   const drafts = Object.entries(st.draft || {});
+  /* games, outside pages and challenges saved as drafts are listed here too (owner, 2026-12-17: «حفظتها كمسودة، مش المفروض
+     تظهر بالمسودات؟»): each opens in the tool it was made in, where it is changed and published */
+  const chDrafts = (built && built.draft) || [];
+  const chKind = (m) => {
+    const slug = m.slug || '';
+    if (/^x-/.test(slug)) return ['صفحة من برّا', `/dev/upload/page?open=${slug}`];
+    if (/^g-/.test(slug)) return m.grp === 'pgx' ? ['لعبة جوّا تحدي', `/dev/upload/game?open=${slug}`] : ['لعبة', `/dev/games?open=${slug}`];
+    if (/^u-/.test(slug)) return ['تحدي من برّا', `/dev/upload/challenge?open=${slug}`];
+    return [/^pg/.test(m.grp || '') ? 'صفحة' : 'تحدي', `/c/${slug}?draft=1`];
+  };
+  const nDrafts = drafts.length + chDrafts.length;
   const run = async (fn, ok) => { setBusy(true); setMsg(null); try { const r = await fn(); setMsg(['ok', typeof ok === 'function' ? ok(r) : ok]); } catch (e) { setMsg(['bad', errText(e)]); } setBusy(false); };
   const Tool = ({ icon: I, title, sub, onClick, to }) => {
     const inner = <><span className="ic"><I size={20} /></span><span className="tx"><b>{title}</b><small>{sub}</small></span><ChevronLeft size={18} className="ch" /></>;
@@ -48,8 +60,19 @@ export default function DevPage() {
       </section>
 
       <section className="pd-dv-card">
-        <h2><Upload size={18} /> المسودات <span className="n">{drafts.length}</span></h2>
-        {!drafts.length && <p className="pd-dv-dim">ما في مسودات. كل إشي منشور.</p>}
+        <h2><Upload size={18} /> المسودات <span className="n">{nDrafts}</span></h2>
+        {!nDrafts && <p className="pd-dv-dim">{built ? 'ما في مسودات. كل إشي منشور.' : 'عم نجيب المسودات…'}</p>}
+        {chDrafts.length > 0 && (
+          <ul className="pd-dv-list">
+            {chDrafts.map((m) => { const [kind, to] = chKind(m); return (
+              <li key={m.slug}>
+                {m.icon ? <TwIcon e={m.icon} size={18} /> : null}
+                <Link className="tx" to={to}><b dir="auto">{m.title || m.slug}</b><small>{kind} · مسودة{m.en ? ` · ${m.en}` : ''} · افتحها {st.admin ? 'لتعدّلها أو تنشرها' : 'لتعدّلها'}</small></Link>
+                <button type="button" className="pd-bd-ic" disabled={busy} onClick={() => { if (window.confirm(`تمسح مسودة «${m.title || m.slug}»؟`)) run(() => discardChallenge(m.slug).then(loadBuilt), 'انشالت المسودة.'); }} aria-label="امسح المسودة"><Trash2 size={15} /></button>
+              </li>
+            ); })}
+          </ul>
+        )}
         {drafts.length > 0 && (
           <>
             <ul className="pd-dv-list">
@@ -78,13 +101,8 @@ export default function DevPage() {
         <Tool icon={FileText} title="استخرج النصوص" sub="سلايدات وامتحانات (PDF، PowerPoint، Word، صور) لنص مع رقم كل شريحة، ومعه «برومبت التحدي» بملف واحد" to="/dev/extract" />
         <Tool icon={Gamepad2} title="لعبة جوّا تحدي" sub="لعبة HTML لمادة معيّنة: بتطلع بزر «ألعاب +» بتبويبات هالتحدي" to="/dev/upload/game" />
         <Tool icon={PanelsTopLeft} title="صفحة من برّا" sub="صفحة عملتها برّا الموقع (مؤقت دراسة، قنوات يوتيوب، أي فكرة): الموقع بيلبّسها شكله وبيربطها بحساب الطالب" to="/dev/upload/page" />
-        {/* only drafts here (owner, 2026-12-14: «أي شي نبنيه وننشره لا تخليه يبين كأيقونة باللوحة»): a published challenge, page or
-            game leaves the panel; it is still opened and changed from its own tool's list («منشورة») */}
-        {built && (built.draft || []).map((m) => ({ ...m, d: 1 })).map((m) => (
-          <Link key={m.slug + (m.d ? 'd' : 'l')} className="pd-dv-tool" to={`/c/${m.slug}${m.d ? '?draft=1' : ''}`}>
-            <span className="ic"><TwIcon e={m.icon} size={20} /></span><span className="tx"><b>{m.title}</b><small>{/^g-/.test(m.slug || '') ? 'لعبة' : /^pg/.test(m.grp || '') ? 'صفحة' : 'تحدي'} · {m.d ? 'مسودة' : 'منشور'} · {m.en}</small></span><ChevronLeft size={18} className="ch" />
-          </Link>
-        ))}
+        {/* drafts built here (games, pages, challenges) are listed under «المسودات» above (owner, 2026-12-17); published ones leave
+            the panel (owner, 2026-12-14) and are opened from their own tool's list («منشورة») */}
       </section>
 
       <section className="pd-dv-card">
