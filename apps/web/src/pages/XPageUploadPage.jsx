@@ -1,10 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
-import { Upload, Download, Eye, Palette, Save, Send, CircleAlert, ExternalLink, BookOpen, Info, CircleCheck, CircleX, PanelsTopLeft, Paintbrush } from 'lucide-react';
+import { Upload, Download, Eye, Palette, Save, Send, CircleAlert, ExternalLink, BookOpen, Info, CircleCheck, CircleX, PanelsTopLeft, Paintbrush, Trash2 } from 'lucide-react';
 import { useTw, TwIcon } from '@/lib/tweaks';
 import { ICON_CHOICES, iconName } from '@/lib/lineIcons.js';
-import { listChallenges, getChallenge, saveChallenge, publishChallenge } from '@/lib/devchal';
+import { listChallenges, getChallenge, saveChallenge, publishChallenge, unpublishChallenge, discardChallenge } from '@/lib/devchal';
 import { slugOf, hash } from '@/lib/builder/rules';
 import { packZip, staticChecks, hashOf } from '@/lib/builder/extgame';
 import { pageChecks, readAch, XP_GROUPS, XP_RULES, XP_API, XP_TEMPLATE, XP_MAX, isXp, XP_PLACES, isMenuGrp, placeOf } from '@/lib/builder/xpage';
@@ -76,6 +76,9 @@ export default function XPageUploadPage() {
   const up = (p) => setC((x) => ({ ...x, ...p }));
   const run = async (fn, ok) => { setBusy(true); setMsg(null); try { await fn(); if (ok) setMsg(['ok', ok]); } catch (e) { setMsg(['bad', errText(e)]); } setBusy(false); };
   const open = (slug, draft) => run(async () => { const j = await getChallenge(slug, draft); setC({ ...fresh(), ...j.ch }); setTab('file'); });
+  // «احذفها» (owner, 2026-12-17: «بتسوي زر اذا بدي احذف شي»): off the site and gone, draft included. The owner only.
+  const drop = (m) => { if (!window.confirm(`تحذف «${m.title || m.slug}» من الموقع؟ بتختفي عن الطلاب وما بترجع (حتى المسودة بتنمسح).`)) return;
+    run(async () => { await unpublishChallenge(m.slug); await discardChallenge(m.slug).catch(() => {}); if (c && c.slug === m.slug) setC(null); setList(await listChallenges()); }, `انحذفت «${m.title || m.slug}».`); };
   const file = async (f) => {
     setErr('');
     try {
@@ -109,7 +112,7 @@ export default function XPageUploadPage() {
         {rules && <div className="pd-bd-card"><Rules /></div>}
         {list === null && <p className="pd-bd-dim">لحظة…</p>}
         {list && items(list.draft).length > 0 && <><h2>مسودات</h2><ul className="pd-bd-list">{items(list.draft).map((m) => <li key={'d' + m.slug}><button type="button" onClick={() => open(m.slug, true)}><TwIcon e={m.icon} size={20} /><span>{m.title}<small>{m.en} · {m.by}</small></span></button></li>)}</ul></>}
-        {list && items(list.live).length > 0 && <><h2>منشورة</h2><ul className="pd-bd-list">{items(list.live).map((m) => <li key={'l' + m.slug}><button type="button" onClick={() => open(m.slug, false)}><TwIcon e={m.icon} size={20} /><span>{m.title}<small>{m.en} · /c/{m.slug}</small></span></button></li>)}</ul></>}
+        {list && items(list.live).length > 0 && <><h2>منشورة</h2><ul className="pd-bd-list">{items(list.live).map((m) => <li key={'l' + m.slug}><button type="button" onClick={() => open(m.slug, false)}><TwIcon e={m.icon} size={20} /><span>{m.title}<small>{m.en} · /c/{m.slug}</small></span></button>{admin && <button type="button" className="pd-bd-ic" disabled={busy} aria-label="احذفها" title="احذفها من الموقع" onClick={() => drop(m)}><Trash2 size={15} /></button>}</li>)}</ul></>}
         {list && !items(list.draft).length && !items(list.live).length && <p className="pd-bd-dim">لسا ما في صفحات مرفوعة.</p>}
         {msg && <p className={`pd-bd-msg ${msg[0]}`}>{msg[1]}</p>}
       </div>
