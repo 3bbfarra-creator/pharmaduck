@@ -220,7 +220,7 @@ const loadBotany = () => {
   if (!botLoading) {
     botLoading = loadNotes().then(() => loadScript('/challenge/botany-data.js?v=20261206q'))
       .then(() => loadScript('/challenge/botany-dard.js?v=20261201a'))   // «امتحان دردونة» (2026-11-30)
-      .then(() => loadScript('/challenge/botany.js?v=20261207p'))
+      .then(() => loadScript('/challenge/botany.js?v=20261217a'))
       .then(() => window.pdBot)
       .catch((e) => { botLoading = null; throw e; });
   }
@@ -372,8 +372,8 @@ let patLoading = null;
 const loadPatho = () => {
   if (window.pdPat) return Promise.resolve(window.pdPat);
   if (!patLoading) {
-    patLoading = loadNotes().then(() => loadScript('/challenge/patho-data.js?v=20261206q'))
-      .then(() => loadScript('/challenge/patho.js?v=20261207p'))
+    patLoading = loadNotes().then(() => loadScript('/challenge/patho-data.js?v=20261217a'))
+      .then(() => loadScript('/challenge/patho.js?v=20261217a'))
       .then(() => window.pdPat)
       .catch((e) => { patLoading = null; throw e; });
   }

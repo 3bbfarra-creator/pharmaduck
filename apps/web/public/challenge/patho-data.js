@@ -6,11 +6,11 @@
    Read by public/challenge/patho.js.
    PD_PAT_CHAPTERS: chapters · PD_PAT_QBANK: stage questions {c, ch, l (1–4), sec (lesson section, 1-based), q, o, a, e}
    PD_PAT_LESSONS: chapter notes (with pictures) · PD_PAT_QUIZ: past-exam questions {g (group), q, o, a, e}
-   PD_PAT_IMG: pictures [w, h, Arabic caption, English name, address]; they load from Wikimedia Commons (free licences). */
+   PD_PAT_IMG: pictures [w, h, Arabic caption, English name, credit]. The files come from Wikimedia Commons (free licences)
+   and are kept on the site as /challenge/patho/<key>.webp (2026-12-17), so they also show with no connection. */
 (() => {
 const Q = (ch, l, sec, q, o, a, e) => ({ c: 'pat', ch, l, sec, q, o, a, e });
 const Z = (g, q, o, a, e) => ({ g, q, o, a, e });
-const W = (f) => 'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(f) + '?width=800';
 
 window.PD_PAT_CHAPTERS = [
   { id: 'intro', t: 'Introduction, Cell & Techniques', ar: 'مقدمة: الخلية وتقنيات الباثولوجي', c: 'pat' },
@@ -24,27 +24,27 @@ window.PD_PAT_CHAPTERS = [
   { id: 'neo2', t: 'Carcinogenesis, Tumor Immunity & Diagnosis', ar: 'مسببات السرطان والمناعة والتشخيص', c: 'pat' }
 ];
 
-// pictures for the notes, from Wikimedia Commons (CC / public domain); shown with their caption
+// pictures for the notes, from Wikimedia Commons (CC / public domain), kept on the site; shown with their caption and credit (author · licence)
 window.PD_PAT_IMG = {
-  lvh: [800, 600, 'تضخم البطين الأيسر (hypertrophy) بسبب ارتفاع الضغط', 'Left ventricular hypertrophy', W('Gross_pathology_of_left_ventricular_hypertrophy.jpg')],
-  barrett: [800, 600, 'Barrett: طلائية عمودية فيها goblet cells مكان الحرشفية (metaplasia)', "Barrett's esophagus", W("Histopathology_of_Barrett's_esophagus,_annotated.jpg")],
-  coag: [800, 600, 'نخر تخثري بالكلية: شكل الخلايا ظاهر بس بدون أنوية', 'Coagulative necrosis, kidney', W('Renal_cortical_infarction_showing_coagulative_necrosis_40X.jpg')],
-  fatnec: [800, 600, 'نخر دهني بالتهاب البنكرياس الحاد', 'Fat necrosis in pancreatitis', W('Tryptic_fat_tissue_necrosis_in_severe_pancreatitis,_HE_1.JPG')],
-  amyloid: [800, 600, 'أميلويد مصبوغ بالـ Congo red', 'Amyloid, Congo red stain', W('Amyloid_Liver_Congo_Red_Bar=100um.jpg')],
-  appendix: [800, 600, 'التهاب حاد: الـ neutrophils مالية جدار الزائدة', 'Acute appendicitis, neutrophils', W('Acute_Appendicitis,_HE_1.jpg')],
-  abscess: [800, 600, 'خراج (abscess): صديد من neutrophils ميتة', 'Abscess', W('Histopathology_of_abscess.jpg')],
-  langhans: [800, 600, 'خلية Langhans العملاقة: أنوية على شكل حدوة حصان (السل)', 'Langhans giant cell', W('Langhans_Giant_Cell_(10189844503).jpg')],
-  pitting: [800, 600, 'وذمة انطباعية (pitting edema): الإصبع بيترك حفرة', 'Pitting edema', W('Pitting_Edema2008.jpg')],
-  nutmeg: [800, 600, 'كبد جوزة الطيب (nutmeg liver): احتقان مزمن', 'Nutmeg liver', W('Nutmeg_liver.jpg')],
-  petechiae: [800, 600, 'نزيف نقطي (petechiae) 1–2 ملم', 'Petechiae', W('Petechial_rash.JPG')],
-  ecchymosis: [800, 600, 'كدمة (ecchymosis) أكبر من 1–2 سم', 'Ecchymosis', W('Echymosis.jpg')],
-  zahn: [800, 600, 'خطوط Zahn: طبقات صفائح وفيبرين بالتناوب مع كريات حمراء', 'Lines of Zahn', W('Histopathology_showing_lines_of_Zahn_in_a_thrombus.jpg')],
-  organize: [800, 600, 'خثرة بتتنظّم (organization) وبتنفتح فيها قنوات', 'Organizing thrombus', W('Histopathology_of_organizing_thrombus.jpg')],
-  scc: [800, 600, 'سرطان حرشفي جيد التمايز فيه keratin pearls', 'Well-differentiated SCC', W('Squamous_cell_carcinoma_skin,_Well_differentiated_10X.jpg')],
-  teratoma: [800, 600, 'ورم مسخي ناضج بالمبيض (dermoid cyst) فيه شعر', 'Mature cystic teratoma', W('Mature_cystic_teratoma_of_ovary.jpg')],
-  cin3: [800, 600, 'CIN 3 / carcinoma in situ: الخلايا الشاذة مالية السماكة والغشاء القاعدي سليم', 'CIN 3 (carcinoma in situ)', W('Histopathology_of_CIN_3.jpg')],
-  livermets: [800, 600, 'نقائل كثيرة بالكبد من سرطان البنكرياس', 'Liver metastases', W('Secondary_tumor_deposits_in_the_liver_from_a_primary_cancer_of_the_pancreas.jpg')],
-  metsites: [800, 600, 'أشهر أماكن النقائل للسرطانات الشائعة', 'Metastasis sites', W('Metastasis_sites_for_common_cancers.svg')]
+  lvh: [800, 1172, 'تضخم البطين الأيسر (hypertrophy) بسبب ارتفاع الضغط', 'Left ventricular hypertrophy', 'Mikael Häggström, M.D. · CC0'],
+  barrett: [800, 704, 'Barrett: طلائية عمودية فيها goblet cells مكان الحرشفية (metaplasia)', "Barrett's esophagus", 'Mikael Häggström, M.D. · CC0'],
+  coag: [800, 602, 'نخر تخثري بالكلية: شكل الخلايا ظاهر بس بدون أنوية', 'Coagulative necrosis, kidney', 'Department of Pathology, Calicut Medical College · CC BY-SA 4.0'],
+  fatnec: [800, 534, 'نخر دهني بالتهاب البنكرياس الحاد', 'Fat necrosis in pancreatitis', 'Patho · CC BY-SA 3.0'],
+  amyloid: [800, 800, 'أميلويد مصبوغ بالـ Congo red', 'Amyloid, Congo red stain', 'Tulemo · CC BY-SA 4.0'],
+  appendix: [800, 534, 'التهاب حاد: الـ neutrophils مالية جدار الزائدة', 'Acute appendicitis, neutrophils', 'Patho · CC BY-SA 3.0'],
+  abscess: [800, 600, 'خراج (abscess): صديد من neutrophils ميتة', 'Abscess', 'Department of Pathology, Calicut Medical College · CC BY-SA 4.0'],
+  langhans: [800, 600, 'خلية Langhans العملاقة: أنوية على شكل حدوة حصان (السل)', 'Langhans giant cell', 'Ed Uthman · CC BY 2.0'],
+  pitting: [800, 1067, 'وذمة انطباعية (pitting edema): الإصبع بيترك حفرة', 'Pitting edema', 'James Heilman, MD · CC BY-SA 3.0'],
+  nutmeg: [800, 510, 'كبد جوزة الطيب (nutmeg liver): احتقان مزمن', 'Nutmeg liver', 'Fortea et al. · CC BY 3.0'],
+  petechiae: [800, 1071, 'نزيف نقطي (petechiae) 1–2 ملم', 'Petechiae', 'DrFO.Jr.Tn · CC BY-SA 3.0'],
+  ecchymosis: [800, 1040, 'كدمة (ecchymosis) أكبر من 1–2 سم', 'Ecchymosis', 'James Heilman, MD · CC BY-SA 4.0'],
+  zahn: [800, 655, 'خطوط Zahn: طبقات صفائح وفيبرين بالتناوب مع كريات حمراء', 'Lines of Zahn', 'Tobouti et al. · CC BY 2.5'],
+  organize: [800, 800, 'خثرة بتتنظّم (organization) وبتنفتح فيها قنوات', 'Organizing thrombus', 'Liron Pantanowitz · CC BY 2.5'],
+  scc: [800, 602, 'سرطان حرشفي جيد التمايز فيه keratin pearls', 'Well-differentiated SCC', 'Department of Pathology, Calicut Medical College · CC BY-SA 4.0'],
+  teratoma: [800, 690, 'ورم مسخي ناضج بالمبيض (dermoid cyst) فيه شعر', 'Mature cystic teratoma', 'Ed Uthman, MD · Public domain'],
+  cin3: [800, 536, 'CIN 3 / carcinoma in situ: الخلايا الشاذة مالية السماكة والغشاء القاعدي سليم', 'CIN 3 (carcinoma in situ)', 'Mikael Häggström, M.D. · CC0'],
+  livermets: [800, 542, 'نقائل كثيرة بالكبد من سرطان البنكرياس', 'Liver metastases', 'Haymanj · Public domain'],
+  metsites: [800, 1283, 'أشهر أماكن النقائل للسرطانات الشائعة', 'Metastasis sites', 'Mikael Häggström · CC0']
 };
 
 window.PD_PAT_QBANK = [
