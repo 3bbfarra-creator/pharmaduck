@@ -181,7 +181,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 window.addEventListener('load',function(){later(document.documentElement)})})();`;
 
 /* the page as its frame gets it: the games' page (buildDoc) with these doors, and the site's look over it */
-export function xpDoc(buildDoc, html, { theme, save, user, subjects, ach, earned, timer, lang, reward, skin = true, test } = {}) {
+// icons (2026-12-17): the emoji → line icons script (extgame.js iconTail), with the site's look
+export function xpDoc(buildDoc, html, { theme, save, user, subjects, ach, earned, timer, lang, reward, skin = true, test, icons = '' } = {}) {
   const x = JSON.stringify({ user: user || null, subjects: subjects || SUBJECTS, ach: ach || [], earned: earned || {}, timer: timer || null,
     lang: lang || 'ar', dark: !theme || theme.dark !== false, reward: reward || null }).replace(/</g, '\\u003c');
   return buildDoc(html, {
@@ -189,7 +190,7 @@ export function xpDoc(buildDoc, html, { theme, save, user, subjects, ach, earned
     keep: XP_KEEP,
     csp: { img: XP_CSP_IMG },
     extra: XSDK.replace('__X__', x),
-    tail: skin ? `<style id="pd-skin">${SKIN_CSS}</style><script>${SKIN_JS}</script>` : '',
+    tail: skin ? `<style id="pd-skin">${SKIN_CSS}</style><script>${SKIN_JS}</script>${icons}` : '',
   });
 }
 

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Helmet } from 'react-helmet';
-import { Link, Navigate } from 'react-router-dom';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { Upload, Download, Eye, Palette, Save, Send, CircleAlert, ExternalLink, BookOpen, Loader2, Info, CircleCheck, Gamepad2, Code2, Copy, Sparkles, Layers, FilePlus2 } from 'lucide-react';
 import { useTw, TwIcon } from '@/lib/tweaks';
 import { ICON_CHOICES, iconName } from '@/lib/lineIcons.js';
@@ -184,7 +184,16 @@ export default function ChalUploadPage() {
   const [pick, setPick] = useState(false);
   const [tryKey, setTryKey] = useState(0);
   useEffect(() => { try { if (c) localStorage.setItem(CACHE, JSON.stringify(c)); else localStorage.removeItem(CACHE); } catch { /* full */ } }, [c]);
-  useEffect(() => { if (dev) listChallenges().then(setList).catch(() => setList({ live: [], draft: [] })); }, [dev]);
+  // the list is read again every time it shows, so a challenge just saved as a draft is in «مسودات» (owner, 2026-12-17)
+  useEffect(() => { if (dev && !c) listChallenges().then(setList).catch(() => setList({ live: [], draft: [] })); }, [dev, !c]); // eslint-disable-line react-hooks/exhaustive-deps
+  // ?open=<slug>: a draft opened from «المسودات» in the panel
+  const [qs] = useSearchParams();
+  const want = qs.get('open');
+  useEffect(() => {
+    if (!dev || !want || (c && c.slug === want)) return;
+    if (c && !window.confirm('عندك تحدي مفتوح. تفتح المسودة مكانه؟ اللي ما حفظته منه بيروح.')) return;
+    getChallenge(want, true).then((j) => { setC({ ...fresh(), ...j.ch }); setTab('file'); }).catch(() => setMsg(['bad', 'ما لقينا هالمسودة.']));
+  }, [dev, want]); // eslint-disable-line react-hooks/exhaustive-deps
   const probs = useMemo(() => {
     if (!c) return [];
     const out = [];
