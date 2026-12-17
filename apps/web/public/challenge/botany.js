@@ -347,8 +347,6 @@
   .pdq-learn{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
   .pdq-lcard .pdq-secs{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;line-height:1.7;font-size:12.5px;color:var(--pd-muted)}
   .pdq-lcard .sc{color:var(--pd-accent);font-size:12.5px;font-weight:600}
-  .pdq-tabs3{flex-wrap:wrap;border-radius:26px}   /* the third tab («دردونة اديشن») takes its own row */
-  .pdq-tabs3 .pdq-tab:last-child{flex-basis:100%}
   .pdq-tab[aria-selected=true]{background:linear-gradient(135deg,var(--pd-accent),var(--pd-accent-2));color:#06110C}
   .pdq-gal{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;direction:ltr}
   .pdq-im{margin:0;flex:1 1 140px;max-width:230px;display:flex;flex-direction:column;gap:5px}
