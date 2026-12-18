@@ -257,8 +257,12 @@ export function siteTheme(color) {
   return { bg: v('--pd-bg', '#07120D'), text: v('--pd-text', '#ffffff'), muted: v('--pd-muted', 'rgba(255,255,255,.68)'), card: v('--pd-glass-2', 'rgba(255,255,255,.08)'),
     line: v('--pd-line-2', 'rgba(255,255,255,.16)'), c: color || v('--pd-accent', '#34D399'), dark: !light };
 }
+/* text-size-adjust (owner, 2026-12-18: «ليه بالمعاينة الخط كبير اكبر من الموقع»): the site is laid out wider than a phone and scaled
+   down (index.html), and on such pages Chrome on Android enlarges long text by itself (font boosting) — inside these frames too.
+   100% keeps every frame's text at the size its CSS asks for, like the rest of the site. */
 const PD_KIT = (t) => `:root{--pd-bg:${t.bg};--pd-text:${t.text};--pd-muted:${t.muted};--pd-card:${t.card};--pd-line:${t.line};--pd-c:${t.c};--pd-ok:#34d399;--pd-bad:#f87171;--pd-r:14px;color-scheme:${t.dark ? 'dark' : 'light'}}
 :where(*,*::before,*::after){box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 :where(html,body){margin:0;min-height:100%;background:var(--pd-bg);color:var(--pd-text);font-family:'Readex Pro','Cairo',system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
 :where(.pd-wrap){max-width:560px;margin:0 auto;padding:16px;display:flex;flex-direction:column;gap:12px}
 :where(.pd-title){margin:0;font-size:22px;font-weight:800}
