@@ -27,6 +27,7 @@ import PushBell from '@/components/PushBell';
 import { readGender, saveGender, drTitle } from '@/lib/gender';
 import { findBySlug, slugPath } from '@/lib/shareSlugs';
 import { Banner } from '@/components/DevLayer.jsx';
+import { useLiveChallenges } from '@/lib/devchal';
 import { Words, BookLogo, ArrowFwd, ArrowBack, DuckSteps } from '@/components/PdUi';
 import { accountsShown, currentAccount } from '@/lib/account';
 import { useTw, tweakCard, orderList, flagOn, editProps, twEdit, TwIcon, SECTION_DEFAULTS } from '@/lib/tweaks';
@@ -1106,6 +1107,7 @@ const PdInstallPill = ({ mode }) => {
 
 const HomePage = () => {
   const { tw, editing: twEditing } = useTw();   // «وضع التعديل» (2026-12-13)
+  const homePages = (useLiveChallenges() || []).filter((m) => m.grp === 'pgh' && /^x-/.test(m.slug || ''));   // «صفحة من برّا» set to «بالرئيسية»
   const location = useLocation();
   const navigate = useNavigate();
   const { t, language } = useLanguage();
@@ -1520,6 +1522,8 @@ const HomePage = () => {
               ...(memOn ? [{ k: 'members', icon: '👥', Icon: Users, title: language === 'en' ? 'Members' : 'أعضاء الموقع', go: () => navigate('/members') }]
                 : [{ k: 'favs', icon: '⭐', Icon: Star, fill: favCount > 0, count: favCount, title: t('pd.fav.title'), go: () => window.dispatchEvent(new Event('pd:favs')) }]),
               // «مساعد مشروع التخرج» (2026-12-05, owner's pick)
+              // pages from outside set to «بالرئيسية» (owner, 2026-12-18: «اذا بدي اياها تظهر بالرئيسية»); «رتّب الأزرار» moves them
+              ...homePages.map((m) => ({ k: 'pg-' + m.slug, icon: m.icon || '📘', title: language === 'en' ? (m.en || m.title) : m.title, go: () => navigate('/c/' + m.slug) })),
               ...(flagOn(tw, 'grad', SECTION_DEFAULTS.grad) ? [{ k: 'grad', icon: '🎓', Icon: GraduationCap, title: language === 'en' ? 'Graduation project' : 'مشروع التخرج', go: () => navigate('/grad-project') }] : []),
             ]).map((c) => {
               const v = tweakCard(tw['home:' + c.k], c);
@@ -1527,11 +1531,11 @@ const HomePage = () => {
               return (
                 <button key={c.k} type="button" className={`pd-chipbtn${c.k === 'favs' ? ' pd-favbtn' : ''}`} onClick={c.go} disabled={c.spin && isRefreshing} data-tw-off={v.hidden ? '' : undefined}
                   {...editProps(twEditing, { kind: 'card', target: 'home:' + c.k, label: 'زر بالرئيسية: ' + c.title, fields: ['icon', 'title', 'hidden'], orig: { icon: c.icon, title: c.title } })}>
-                  {v.icon !== c.icon ? <TwIcon e={v.icon} size={15} /> : <c.Icon size={15} className={c.spin && isRefreshing ? 'animate-spin' : c.fill ? 'fill-current' : ''} aria-hidden="true" />}{v.title}{c.count ? <b>{c.count}</b> : null}
+                  {v.icon !== c.icon || !c.Icon ? <TwIcon e={v.icon} size={15} /> : <c.Icon size={15} className={c.spin && isRefreshing ? 'animate-spin' : c.fill ? 'fill-current' : ''} aria-hidden="true" />}{v.title}{c.count ? <b>{c.count}</b> : null}
                 </button>
               );
             })}
-            {twEditing && <button type="button" className="pd-chipbtn" onClick={() => twEdit({ kind: 'order', target: 'ord:home', label: 'أزرار الرئيسية', items: [['refresh', 'تحديث'], memOn ? ['members', 'أعضاء الموقع'] : ['favs', 'المفضلة'], ['grad', 'مشروع التخرج']].map(([key, title]) => ({ key, title })) })}>رتّب الأزرار</button>}
+            {twEditing && <button type="button" className="pd-chipbtn" onClick={() => twEdit({ kind: 'order', target: 'ord:home', label: 'أزرار الرئيسية', items: [['refresh', 'تحديث'], memOn ? ['members', 'أعضاء الموقع'] : ['favs', 'المفضلة'], ['grad', 'مشروع التخرج'], ...homePages.map((m) => ['pg-' + m.slug, m.title])].map(([key, title]) => ({ key, title })) })}>رتّب الأزرار</button>}
           </div>
           <p className="pd-dua fd" dir="rtl" lang="ar" style={{ animationDelay: '.9s' }}>
             <EditableText contentKey="home_dua" defaultText="ٱللَّٰهُمَّ عَلِّمْنَا مَا يَنفَعُنَا، وَٱنفَعْنَا بِمَا عَلَّمْتَنَا، وَزِدْنَا عِلْمًا" />

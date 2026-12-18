@@ -296,7 +296,9 @@ export default function GameMakerPage({ mode = 'games' }) {
       <div className="pd-bd-bar">
         <button type="button" className="pd-bd-go" disabled={busy || !g.title.trim()} onClick={() => run(save, 'انحفظت المسودة ✓')}><Save size={16} /> احفظ مسودة</button>
         {admin && <button type="button" className="pd-bd-go pub" disabled={busy || probs.length > 0} title={probs.length ? 'صلّح اللي تحت «قبل النشر» أول' : ''}
-          onClick={() => run(async () => { const x = await save(); await publishChallenge(x.slug); }, place === 'pgx' ? 'انتشرت ✓ بتبين بزر «ألعاب +» جوّا التحدي' : /^pgy/.test(place) ? 'انتشر ✓ بيبين كرت بصفحة التحديات' : 'انتشرت ✓ بتبين كرت بقسم الألعاب')}><Send size={16} /> انشر</button>}
+          onClick={() => run(async () => { const x = await save(); await publishChallenge(x.slug); setMine(await listChallenges()); }, place === 'pgx' ? 'انتشرت ✓ بتبين بزر «ألعاب +» جوّا التحدي' : /^pgy/.test(place) ? 'انتشر ✓ بيبين كرت بصفحة التحديات' : 'انتشرت ✓ بتبين كرت بقسم الألعاب')}><Send size={16} /> انشر</button>}
+        {/* «احذفها من الموقع» inside the editor too (owner, 2026-12-18: «ضايل تسوي خيار ازالة للصفحة بعد النشر، أو تحدي بعد النشر»): published ones only */}
+        {admin && g.slug && mine && mine.live.some((m) => m.slug === g.slug) && <button type="button" className="pd-bd-ghost pd-bd-del" disabled={busy} onClick={() => drop(g)}><Trash2 size={15} /> احذفها من الموقع</button>}
         <span className="pd-bd-dim">{probs.length ? `${probs.length} شغلة قبل النشر` : M.chal ? 'جاهز' : 'جاهزة'}</span>
       </div>
     </div>
