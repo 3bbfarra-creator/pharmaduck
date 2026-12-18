@@ -2957,3 +2957,6 @@ a.pd-twd-add{color:var(--pd-accent)}
 .pd-y5note-box b { font-size: 17px; color: #6ee7b7; }
 .pd-y5note-box p { margin: 0; line-height: 1.7; font-size: 14.5px; }
 .pd-y5note-btns { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 4px; }
+
+/* «احذفها من الموقع» in the builders' bar (2026-12-18) */
+.pd-bd-bar .pd-bd-del{color:var(--pd-bad);border-color:color-mix(in srgb,var(--pd-bad) 45%,transparent)}
