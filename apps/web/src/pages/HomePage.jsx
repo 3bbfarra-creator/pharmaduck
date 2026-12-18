@@ -714,23 +714,6 @@ const PdSplash = ({ onDone }) => {
     };
   }, []);
 
-  // 2026-12-16: on a phone the status bar takes the theme colour (theme-color), but this start screen is darker (or white in the
-  // light theme), so a lighter strip showed above it. While the screen is up, the status bar takes the screen's own colour;
-  // when it starts to leave (or closes), the theme colour comes back.
-  useEffect(() => {
-    if (leaving) { restoreThemeColor(); return undefined; }
-    const paint = () => {
-      const el = bgRef.current; // the dark layer itself: the screen's own box is transparent
-      const meta = document.querySelector('meta[name="theme-color"]');
-      if (!el || !meta) return;
-      const c = getComputedStyle(el).backgroundColor;
-      if (c && c !== 'transparent' && !/rgba\([^)]*,\s*0\)$/.test(c)) meta.setAttribute('content', c);
-    };
-    paint();
-    window.addEventListener('pd:theme', paint);
-    return () => { window.removeEventListener('pd:theme', paint); restoreThemeColor(); };
-  }, [leaving]);
-
   const start = (e) => {
     if (e) e.preventDefault();
     if (!known) {
@@ -1679,10 +1662,6 @@ const PD_THEME_COLOR = { light: '#F3FAF6', dusk: '#150C22', dark: '#07120D' };
 
 function savedTheme() {
   try { const v = localStorage.getItem(PD_THEME_KEY); return PD_THEMES.includes(v) ? v : null; } catch (e) { return null; }
-}
-function restoreThemeColor() {
-  const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', PD_THEME_COLOR[currentTheme()] || PD_THEME_COLOR.dark);
 }
 function currentTheme() {
   return savedTheme() || (pdThemeMq && pdThemeMq.matches ? 'light' : 'dark');
