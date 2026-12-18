@@ -20,7 +20,8 @@
    --pd-text / --pd-muted), and its buttons, fields and font into the site's, following the student's theme. */
 
 export const XP_MAX = 1700000;
-export const XP_GROUPS = [['pgm', 'بالقائمة'], ['pgg', 'بصفحة الألعاب'], ['pgl', 'رابط بس']];
+// 'pgh' (owner, 2026-12-18: «زر تخليني اختار مكان الصفحة اذا بدي اياها تظهر بالرئيسية»): a button among the home page's buttons
+export const XP_GROUPS = [['pgm', 'بالقائمة'], ['pgh', 'بالرئيسية'], ['pgg', 'بصفحة الألعاب'], ['pgl', 'رابط بس']];
 export const XP_ACH_MAX = 40;
 /* «بالقائمة» and where in the menu: lib/builder/xpPlace.js (small, since the header loads it on every page) */
 export { XP_PLACES, isMenuGrp, placeOf } from '@/lib/builder/xpPlace';

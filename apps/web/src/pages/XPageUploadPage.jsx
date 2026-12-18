@@ -190,7 +190,9 @@ export default function XPageUploadPage() {
       <div className="pd-bd-bar">
         <button type="button" className="pd-bd-go" disabled={busy || !(c.title || '').trim() || !c.html} onClick={() => run(save, 'انحفظت المسودة ✓')}><Save size={16} /> احفظ مسودة</button>
         {admin && <button type="button" className="pd-bd-go pub" disabled={busy || probs.length > 0} title={probs.length ? 'صلّح اللي تحت «قبل النشر» أول' : ''}
-          onClick={() => run(async () => { const x = await save(); await publishChallenge(x.slug); }, isMenuGrp(c.grp) ? `انتشرت ✓ بتبين بالقائمة (${placeOf(c.grp)[2]})` : c.grp === 'pgg' ? 'انتشرت ✓ بتبين بصفحة الألعاب' : 'انتشرت ✓')}><Send size={16} /> انشر</button>}
+          onClick={() => run(async () => { const x = await save(); await publishChallenge(x.slug); setList(await listChallenges()); }, isMenuGrp(c.grp) ? `انتشرت ✓ بتبين بالقائمة (${placeOf(c.grp)[2]})` : c.grp === 'pgg' ? 'انتشرت ✓ بتبين بصفحة الألعاب' : c.grp === 'pgh' ? 'انتشرت ✓ بتبين بالرئيسية' : 'انتشرت ✓')}><Send size={16} /> انشر</button>}
+        {/* «احذفها من الموقع» inside the editor too (owner, 2026-12-18: «ضايل تسوي خيار ازالة للصفحة بعد النشر، أو تحدي بعد النشر»): published ones only */}
+        {admin && c.slug && list && list.live.some((m) => m.slug === c.slug) && <button type="button" className="pd-bd-ghost pd-bd-del" disabled={busy} onClick={() => drop(c)}><Trash2 size={15} /> احذفها من الموقع</button>}
         <span className="pd-bd-dim">{probs.length ? `${probs.length} شغلة قبل النشر` : 'جاهز'}</span>
       </div>
     </div>
