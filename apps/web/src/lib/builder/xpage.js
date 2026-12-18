@@ -152,9 +152,12 @@ hr{border-color:var(--pd-line)!important}
    light it is; green and red keep their meaning. Runs on load and on every change the page makes.
    (owner, 2026-12-17: «ما بتتلبس الثيم بيضل نفس اللون والكلام ممكن يخرب»: colours in any format are read (hex, rgb, oklch… through a
    canvas), the page's own colour variables are matched too, dark navy is no longer taken for a bright colour, gradient text keeps
-   showing, one bad element can't stop the rest, and text that would not read on what is under it takes a colour that reads.) */
+   showing, one bad element can't stop the rest, and text that would not read on what is under it takes a colour that reads.)
+   (owner, 2026-12-18: «الموقع نفسه ما يقدر يعدل عالخط ليتناسب مع الباقي؟ … ابنيه»: in outside pages only (PD_FIT, set by xpDoc;
+   games keep their sizes), each text's size is brought to the site's own: 13 small, 15 any plain text, and for headings and bold
+   text 15, 17 card and section titles, 20 headings, 26 and 30 page titles; a line height in px shrinks with it.) */
 export const SKIN_JS = `(function(){var SET=new WeakMap(),busy=false,q=[],sched=0,SITE=[],BG=null,CC={},cx=null,
-SKIP={SCRIPT:1,STYLE:1,CANVAS:1,VIDEO:1,IMG:1,IFRAME:1,svg:1,path:1,TEMPLATE:1,NOSCRIPT:1,BR:1,LINK:1,META:1,HEAD:1,TITLE:1};
+FORM={INPUT:1,TEXTAREA:1,SELECT:1,OPTION:1},SKIP={SCRIPT:1,STYLE:1,CANVAS:1,VIDEO:1,IMG:1,IFRAME:1,svg:1,path:1,TEMPLATE:1,NOSCRIPT:1,BR:1,LINK:1,META:1,HEAD:1,TITLE:1};
 function col(c){if(!c||c==='transparent'||c==='none')return null;if(CC.hasOwnProperty(c))return CC[c];var m=/^rgba?\\(([^)]+)\\)$/.exec(String(c).trim()),v=null;
 var hx=/^#([0-9a-f]{3,8})$/i.exec(String(c).trim());if(hx){var h=hx[1];if(h.length<5)h=h.split('').map(function(x){return x+x}).join('');v={r:parseInt(h.slice(0,2),16),g:parseInt(h.slice(2,4),16),b:parseInt(h.slice(4,6),16),a:h.length>6?parseInt(h.slice(6,8),16)/255:1}}else if(m){var p=m[1].split(/[\\s,\\/]+/).filter(Boolean).map(function(s){return /%$/.test(s)?parseFloat(s)/100:parseFloat(s)});v={r:p[0],g:p[1],b:p[2],a:p.length>3?p[3]:1}}
 else{try{if(!cx){var cv=document.createElement('canvas');cv.width=cv.height=1;cx=cv.getContext('2d',{willReadFrequently:true})}cx.fillStyle='#010203';cx.fillStyle=c;
@@ -206,8 +209,12 @@ else if(!clip&&fg&&!site(fg)&&(root||cs.color!==pc)){var y=hsl(fg);
 if(bright(y)&&y.s>0.4)put(el,'color',tone(y));else put(el,'color',y.l>0.3&&y.l<0.7&&y.s<0.25?'var(--pd-muted)':'var(--pd-text)')}
 if(parseFloat(cs.borderTopWidth)>0&&cs.borderTopStyle!=='none'){var bc=col(cs.borderTopColor);if(bc&&bc.a>0.04&&!site(bc)){var z=hsl(bc);put(el,'border-color',bright(z)?tone(z):'var(--pd-line)')}}
 var sh=cs.boxShadow;if(sh&&sh!=='none'&&/(rgba?|#)/.test(sh)&&!/inset/.test(sh))put(el,'box-shadow','0 6px 20px rgba(0,0,0,.14)');
+if(hasText(el)||el===document.body)size(el,cs);
 if(!clip&&hasText(el)){var now=col(getComputedStyle(el).color),u=under(el);if(now&&u&&now.a>0.3&&ratio(now,u)<3.2){var tx=SITE[4];
 if(tx&&ratio(tx,u)>=4.5)put(el,'color','var(--pd-text)');else put(el,'color',lum(u)>0.35?'#0b1712':'#ffffff')}}}
+function size(el,cs){if(!window.PD_FIT||FORM[el.tagName]||/icon|awesome|material|symbol/i.test(cs.fontFamily||''))return;var fs=parseFloat(cs.fontSize);if(!fs)return;
+var head=/^H[1-6]$/.test(el.tagName)||parseInt(cs.fontWeight,10)>=600||fs>22,t=fs<=12.5?fs:fs<=13.6?13:!head||fs<=16.6?15:fs<=19.5?17:fs<=24.5?20:fs<=34?26:30;if(Math.abs(t-fs)<0.6)return;put(el,'font-size',t+'px');
+var lh=cs.lineHeight;if(/px$/.test(lh))put(el,'line-height',(parseFloat(lh)*t/fs).toFixed(1)+'px')}
 function walk(el){try{fix(el)}catch(e){}var k=el.children||[];for(var i=0;i<k.length;i++)walk(k[i])}
 function run(){busy=true;try{readSite();var list=q;q=[];for(var i=0;i<list.length;i++)if(list[i].isConnected)walk(list[i])}finally{busy=false;sched=0}}
 function later(el){q.push(el);if(!sched){sched=1;(window.requestAnimationFrame||setTimeout)(run)}}
@@ -230,7 +237,7 @@ export function xpDoc(buildDoc, html, { theme, save, user, subjects, ach, earned
     keep: XP_KEEP,
     csp: { img: XP_CSP_IMG },
     extra: XSDK.replace('__X__', x),
-    tail: skin ? `<style id="pd-skin">${SKIN_CSS}</style><script>${SKIN_JS}</script>${icons}` : '',
+    tail: skin ? `<style id="pd-skin">${SKIN_CSS}</style><script>window.PD_FIT=1</script><script>${SKIN_JS}</script>${icons}` : '',
   });
 }
 
