@@ -155,7 +155,10 @@ hr{border-color:var(--pd-line)!important}
    showing, one bad element can't stop the rest, and text that would not read on what is under it takes a colour that reads.)
    (owner, 2026-12-18: «الموقع نفسه ما يقدر يعدل عالخط ليتناسب مع الباقي؟ … ابنيه»: in outside pages only (PD_FIT, set by xpDoc;
    games keep their sizes), each text's size is brought to the site's own: 13 small, 15 any plain text, and for headings and bold
-   text 15, 17 card and section titles, 20 headings, 26 and 30 page titles; a line height in px shrinks with it.) */
+   text 15, 17 card and section titles, 20 headings, 26 and 30 page titles; a line height in px shrinks with it.)
+   (owner, 2026-12-18: «لما يكون فيه بطاقة هيك ملونة وشفافة تضلها شفافة مش تصير البطاقة كلها بنفس اللون غامق … خلي التعديل لكل شي من برا»:
+   a see-through tinted background (a colour, a gradient or a colour variable, pale ones too) stays see-through and tinted, in the
+   site's matching colour, in pages, games and challenges alike.) */
 export const SKIN_JS = `(function(){var SET=new WeakMap(),busy=false,q=[],sched=0,SITE=[],BG=null,CC={},cx=null,
 FORM={INPUT:1,TEXTAREA:1,SELECT:1,OPTION:1},SKIP={SCRIPT:1,STYLE:1,CANVAS:1,VIDEO:1,IMG:1,IFRAME:1,svg:1,path:1,TEMPLATE:1,NOSCRIPT:1,BR:1,LINK:1,META:1,HEAD:1,TITLE:1};
 function col(c){if(!c||c==='transparent'||c==='none')return null;if(CC.hasOwnProperty(c))return CC[c];var m=/^rgba?\\(([^)]+)\\)$/.exec(String(c).trim()),v=null;
@@ -166,6 +169,8 @@ CC[c]=v;return v}
 function hsl(c){var r=c.r/255,g=c.g/255,b=c.b/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,d=mx-mn,s=d?d/(1-Math.abs(2*l-1)):0,h=0;
 if(d){if(mx===r)h=((g-b)/d)%6;else if(mx===g)h=(b-r)/d+2;else h=(r-g)/d+4;h*=60;if(h<0)h+=360}return{h:h,s:s,l:l}}
 function bright(x){return x.s>0.35&&x.l>0.22&&x.l<0.86}
+function tint(x){return x.s>0.25&&x.l>0.1&&x.l<0.97}
+function see(x,a){return'color-mix(in srgb,'+tone(x)+' '+Math.max(12,Math.min(35,Math.round(a*100)))+'%,transparent)'}
 function tone(x){if(x.h>=85&&x.h<=165)return'var(--pd-ok)';if(x.h<=18||x.h>=340)return'var(--pd-bad)';return'var(--pd-c)'}
 function lum(c){function f(v){v/=255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4)}return 0.2126*f(c.r)+0.7152*f(c.g)+0.0722*f(c.b)}
 function ratio(a,b){var x=lum(a),y=lum(b);return (Math.max(x,y)+0.05)/(Math.min(x,y)+0.05)}
@@ -185,6 +190,7 @@ var sel=r.selectorText,tgt=/(^|,)\\s*(:root|html)(?![\\w-])/.test(sel)?document.
 for(var j=0;j<r.style.length;j++){var n=r.style[j];if(n.indexOf('--')!==0||n.indexOf('--pd-')===0)continue;var val=r.style.getPropertyValue(n).trim();
 if(!val||/var\\(|gradient|url\\(|^\\d/.test(val))continue;var c=col(val);if(!c||c.a<0.04)continue;var x=hsl(c),to;
 if(/border|line|divider|stroke|outline|separator/i.test(n)&&!bright(x))to='var(--pd-line)';
+else if(c.a<0.6&&tint(x))to=see(x,c.a)
 else if(!bright(x)&&c.a<0.3)to='var(--pd-card)';else if(bright(x))to=c.a<0.6?'color-mix(in srgb,'+tone(x)+' '+Math.max(10,Math.round(c.a*100))+'%,transparent)':tone(x);
 else if((x.l<0.5)===dark)to=c.a<0.85?'var(--pd-card)':Math.abs(x.l-bg.l)<0.035?'var(--pd-bg)':'color-mix(in srgb,var(--pd-text) 7%,var(--pd-bg))';
 else to=x.s<0.3&&x.l>0.3&&x.l<0.75?'var(--pd-muted)':'var(--pd-text)';
@@ -195,12 +201,14 @@ function under(el){for(var p=el;p&&p.nodeType===1;p=p.parentElement){var c=col(g
 function hasText(el){for(var n=el.firstChild;n;n=n.nextSibling)if(n.nodeType===3&&/\\S/.test(n.nodeValue))return true;return false}
 function fix(el){if(!el||el.nodeType!==1||SKIP[el.tagName]||el.closest&&el.closest('svg'))return;
 var cs=getComputedStyle(el),root=el===document.body||el===document.documentElement,solid=false,img=cs.backgroundImage||'',clip=/text/.test(cs.webkitBackgroundClip||cs.backgroundClip||'');
-if(img.indexOf('gradient')>=0){var cols=(img.match(/(rgba?|color|oklch|oklab|hsla?|lab|lch)\\([^()]*(\\([^()]*\\)[^()]*)*\\)|#[0-9a-f]{3,8}/gi)||[]).map(col).filter(Boolean),hot=cols.map(hsl).filter(bright);
+if(img.indexOf('gradient')>=0){var cols=(img.match(/(rgba?|color|oklch|oklab|hsla?|lab|lch)\\([^()]*(\\([^()]*\\)[^()]*)*\\)|#[0-9a-f]{3,8}/gi)||[]).map(col).filter(Boolean),hot=cols.map(hsl).filter(bright),mA=cols.length?Math.max.apply(null,cols.map(function(c){return c.a})):0,tn=cols.filter(function(c){return c.a>0.04&&tint(hsl(c))}).map(hsl);
 put(el,'background-image','none');
 if(clip){put(el,'-webkit-text-fill-color',hot.length?tone(hot[0]):'var(--pd-text)');put(el,'color',hot.length?tone(hot[0]):'var(--pd-text)')}
-else if(root)put(el,'background-color','var(--pd-bg)');else if(hot.length){put(el,'background-color',tone(hot[0]));solid=true}else put(el,'background-color',card(el,cs,cols.length?Math.max.apply(null,cols.map(function(c){return c.a})):0))}
+else if(root)put(el,'background-color','var(--pd-bg)');else if(mA<0.6&&tn.length)put(el,'background-color',see(tn[0],mA))
+else if(hot.length){put(el,'background-color',tone(hot[0]));solid=true}else put(el,'background-color',card(el,cs,cols.length?Math.max.apply(null,cols.map(function(c){return c.a})):0))}
 else{var bg=col(cs.backgroundColor),si=bg&&bg.a>0.85?site(bg):0;if(si>=2&&si<=4&&!root)solid=true;if(bg&&bg.a>0.04&&!site(bg)){var x=hsl(bg);
 if(root)put(el,'background-color','var(--pd-bg)');
+else if(bg.a<0.6&&tint(x))put(el,'background-color',see(x,bg.a))
 else if(bright(x)){if(bg.a<0.5||x.l>0.8)put(el,'background-color','color-mix(in srgb,'+tone(x)+' 16%,transparent)');else{put(el,'background-color',tone(x));solid=true}}
 else put(el,'background-color',card(el,cs,bg.a))}}
 var fg=col(cs.color),pc=el.parentElement?getComputedStyle(el.parentElement).color:'';
