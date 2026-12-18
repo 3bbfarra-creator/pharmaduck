@@ -104,38 +104,6 @@
 				sw.addEventListener('controllerchange', function () { if (had) fresh = true; had = true; });
 			});
 		</script>
-		<script>
-			/* 2026-12-18 (owner: «كان قصدي كله ما يبين حتى الخط الأسود اللي مكانه»): the installed app on Android opens
-			   full screen (manifest), but Chrome still keeps the camera strip at the top for itself and paints it in the app's
-			   dark colour. Only the browser's real full screen lets the page run under the camera (viewport-fit=cover), and it
-			   needs a tap, so the installed app enters it on the first tap and again after it was left (a reload, coming back
-			   to the app). Android's back gesture leaves full screen instead of going back, so leaving it that way counts as
-			   one step back. Not in a normal tab, not on iPhone. */
-			(function () {
-				try {
-					var mm = window.matchMedia, de = document.documentElement;
-					var app = mm && (mm('(display-mode: fullscreen)').matches || mm('(display-mode: standalone)').matches);
-					if (!app || !/Android/i.test(navigator.userAgent) || !document.fullscreenEnabled || !de.requestFullscreen) return;
-					var mine = false, byCode = false, leaving = false, last = null, ex = document.exitFullscreen && document.exitFullscreen.bind(document);
-					if (ex) document.exitFullscreen = function () { byCode = true; return ex(); };
-					var enter = function () {
-						if (document.fullscreenElement || document.visibilityState !== 'visible') return;
-						de.requestFullscreen({ navigationUI: 'hide' }).then(function () { mine = true; last = de; }).catch(function () {});
-					};
-					addEventListener('pointerup', enter, true);
-					addEventListener('keyup', enter, true);
-					addEventListener('pagehide', function () { leaving = true; });
-					addEventListener('beforeunload', function () { leaving = true; });
-					document.addEventListener('fullscreenchange', function () {
-						if (document.fullscreenElement) { last = document.fullscreenElement; return; }
-						// only a step back when the whole page (ours) was full screen, not a game's own full screen
-						var back = mine && last === de && !byCode && !leaving && document.visibilityState === 'visible';
-						mine = false; byCode = false; last = null;
-						if (back) history.back();
-					});
-				} catch (e) {}
-			})();
-		</script>
 		<!-- link preview (WhatsApp, Facebook, Telegram, X) -->
 		<meta property="og:type" content="website" />
 		<meta property="og:site_name" content="الملخصات الجامدة" />
