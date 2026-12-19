@@ -228,7 +228,8 @@ out.push([tgt,n,to])}}}
 var ss=document.styleSheets;for(var k=0;k<ss.length;k++){var o=ss[k].ownerNode;if(o&&/^pd-/.test(o.id||''))continue;try{scan(ss[k].cssRules)}catch(e){}}
 for(var i=0;i<out.length;i++)out[i][0].style.setProperty(out[i][1],out[i][2],'important')}
 function under(el){for(var p=el;p&&p.nodeType===1;p=p.parentElement){var c=col(getComputedStyle(p).backgroundColor);if(c&&c.a>0.5)return c}return SITE[0]||{r:255,g:255,b:255,a:1}}
-function bare(el){for(var p=el.parentElement;p&&p!==document.body&&p!==document.documentElement;p=p.parentElement){var c=col(getComputedStyle(p).backgroundColor);if(c&&c.a>0.5)return false}return true}
+/* a layer drawn over another screen (fixed, absolute or sticky, it or a box above it: «عرض المادة» over the library, a top bar) keeps a solid background, or the screen under it shows through */
+function bare(el){for(var p=el.parentElement;p&&p!==document.body&&p!==document.documentElement;p=p.parentElement){var cs=getComputedStyle(p),c=col(cs.backgroundColor);if(c&&c.a>0.5||/fixed|absolute|sticky/.test(cs.position))return false}return true}
 /* (owner, 2026-12-19: «فيه فراغ بين بداية الصفحة وبين الشريط… يبداها بعد الشريط عطول»): in outside pages the first thing drawn sits at
    the frame's top: the empty space the page keeps above it (body padding, a hero's padding, a heading's margin) is taken off */
 function top0(){if(!window.PD_FIT||!document.body)return;var b=document.body,cur=parseFloat(b.style.marginTop)||0,t=1e9,all=b.querySelectorAll('*');
@@ -249,7 +250,7 @@ else{var bg=col(cs.backgroundColor),si=bg&&bg.a>0.85?site(bg):0;if(si===5)si=0;
 /* (owner, 2026-12-19: «لون الخلفية بالصفحة بيضل زي ما هو… خلي الصفحات تصير شفافة»): a box in the page's own background colour (or the
    site's) that sits straight on the page is the page's background: see-through, the site's own shows; a dark box the colour of the
    light theme's text is not a «site colour» and is matched like any other */
-if(!root&&!clip&&bg&&bg.a>0.85&&(near(bg,BG)||si===1)&&bare(el)){put(el,'background-color','transparent');bg=null;si=0}if(si>=2&&si<=4&&!root)solid=si===2?'var(--pd-c)':true;
+if(!root&&!clip&&bg&&bg.a>0.85&&(near(bg,BG)||si===1)&&!/fixed|absolute|sticky/.test(cs.position)&&bare(el)){put(el,'background-color','transparent');bg=null;si=0}if(si>=2&&si<=4&&!root)solid=si===2?'var(--pd-c)':true;
 /* the page's green can be the site's «right» green to the digit (#34d399): it is still the main colour unless the page says it means «right» */
 if(si===3&&!root&&!ok){put(el,'background-color','var(--pd-c)');solid='var(--pd-c)'}
 if(bg&&bg.a>0.04&&!(site(bg)&&site(bg)<5)){var x=hsl(bg);
