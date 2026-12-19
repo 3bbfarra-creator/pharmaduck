@@ -5,6 +5,7 @@
  */
 
 import { MEGA_TEXT_UNLOCKS } from '@/lib/megaTextUnlocks.js';
+import { NEW_MONSTERS, NEW_BOSSES, NEW_STAGES } from './stagesNew.js';
 
 // ---------------- Rarity metadata ----------------
 export const RARITY_ORDER = ['common', 'uncommon', 'rare', 'unique', 'legendary'];
@@ -613,6 +614,10 @@ export const STAGES = [
     desc: 'كل الموجات مختلطة، وكل موجة إلها مفاجأة من المراحل اللي قبل.',
   },
 ];
+// stages 21–68 (2026-12-19): eight worlds, data in ./stagesNew.js, rules in ../stageRules.js
+MONSTERS.push(...NEW_MONSTERS);
+BOSSES.push(...NEW_BOSSES);
+STAGES.push(...NEW_STAGES);
 
 // ---------------- Level-up upgrades (rarity-scaled) ----------------
 // Each upgrade rolls a rarity (common→legendary); rarer = stronger effect/amount.
@@ -1110,7 +1115,8 @@ export const getStage = (id) => STAGES.find(s => s.id === id);
 export function stageDamageMultiplier(stageId) {
   if (stageId <= 1) return 1;
   // stages 11–20 (2026-11-26) climb half as fast: stage 10 = ×2.0, stage 20 = ×2.5
-  return 1 + Math.min(stageId, 10) * 0.10 + Math.max(0, stageId - 10) * 0.05;
+  // stages 21–68 (2026-12-19): +0.03 a stage, so stage 68 = ×3.94
+  return 1 + Math.min(stageId, 10) * 0.10 + Math.max(0, Math.min(stageId, 20) - 10) * 0.05 + Math.max(0, stageId - 20) * 0.03;
 }
 export const getModifier = (id) => WAVE_MODIFIERS.find(m => m.id === id);
 
