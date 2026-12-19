@@ -214,8 +214,11 @@ function lum(c){function f(v){v/=255;return v<=0.03928?v/12.92:Math.pow((v+0.055
 function ratio(a,b){var x=lum(a),y=lum(b);return (Math.max(x,y)+0.05)/(Math.min(x,y)+0.05)}
 function near(a,b){return a&&b&&Math.abs(a.r-b.r)+Math.abs(a.g-b.g)+Math.abs(a.b-b.b)<10}
 function site(c){for(var i=0;i<SITE.length;i++)if(near(c,SITE[i]))return i+1;return 0}
-function put(el,k,v){var m=SET.get(el);if(!m){m={};SET.set(el,m)}el.style.setProperty(k,v,'important');m[k]=el.style.getPropertyValue(k)}
-function clear(el){var m=SET.get(el);if(!m)return;for(var k in m)if(el.style.getPropertyValue(k)===m[k])el.style.removeProperty(k);SET.delete(el)}
+/* (2026-12-19) an element's own inline value is kept (O) and put back on a redo (theme change): removing ours used to drop a colour the
+   page wrote inline (style="background:#1a7f5a"), so its buttons lost their colour after the theme changed */
+var O=new WeakMap();
+function put(el,k,v){var m=SET.get(el);if(!m){m={};SET.set(el,m)}var o=O.get(el);if(!o){o={};O.set(el,o)}if(!(k in o))o[k]=[el.style.getPropertyValue(k),el.style.getPropertyPriority(k)];el.style.setProperty(k,v,'important');m[k]=el.style.getPropertyValue(k)}
+function clear(el){var m=SET.get(el);if(!m)return;var o=O.get(el)||{};for(var k in m)if(el.style.getPropertyValue(k)===m[k]){var w=o[k];if(w&&w[0])el.style.setProperty(k,w[0],w[1]);else el.style.removeProperty(k)}SET.delete(el);O.delete(el)}
 function cover(el,cs){if(cs.position!=='fixed'&&cs.position!=='absolute')return false;var r=el.getBoundingClientRect();return r.width>=innerWidth*0.8&&r.height>=innerHeight*0.6}
 function card(el,cs,a){return a<0.85?'var(--pd-card)':cover(el,cs)?'var(--pd-bg)':'color-mix(in srgb,var(--pd-text) 7%,var(--pd-bg))'}
 function readSite(){var cs=getComputedStyle(document.documentElement);SITE=['--pd-bg','--pd-c','--pd-ok','--pd-bad','--pd-text'].map(function(n){return col(cs.getPropertyValue(n).trim())}).filter(Boolean)}
@@ -298,7 +301,7 @@ window.addEventListener('message',function(e){if(e.data&&e.data.pdTh===1)setTime
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 window.addEventListener('load',function(){later(document.documentElement)})})();`;
 
-const HIDE_JS = "(function(){try{var s=document.createElement('style');s.id='pd-hide';s.textContent='html{visibility:hidden!important}';(document.head||document.documentElement).appendChild(s);setTimeout(function(){if(s.parentNode)s.parentNode.removeChild(s)},3000)}catch(e){}})();";
+export const HIDE_JS = "(function(){try{var s=document.createElement('style');s.id='pd-hide';s.textContent='html{visibility:hidden!important}';(document.head||document.documentElement).appendChild(s);setTimeout(function(){if(s.parentNode)s.parentNode.removeChild(s)},3000)}catch(e){}})();";
 /* the page as its frame gets it: the games' page (buildDoc) with these doors, and the site's look over it */
 // icons (2026-12-17): the emoji → line icons script (extgame.js iconTail), with the site's look
 export function xpDoc(buildDoc, html, { theme, save, user, subjects, ach, earned, timer, lang, reward, skin = true, test, icons = '' } = {}) {
