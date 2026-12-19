@@ -232,12 +232,17 @@ function under(el){for(var p=el;p&&p.nodeType===1;p=p.parentElement){var c=col(g
 function bare(el){for(var p=el.parentElement;p&&p!==document.body&&p!==document.documentElement;p=p.parentElement){var cs=getComputedStyle(p),c=col(cs.backgroundColor);if(c&&c.a>0.5||/fixed|absolute|sticky/.test(cs.position))return false}return true}
 /* (owner, 2026-12-19: «فيه فراغ بين بداية الصفحة وبين الشريط… يبداها بعد الشريط عطول»): in outside pages the first thing drawn sits at
    the frame's top: the empty space the page keeps above it (body padding, a hero's padding, a heading's margin) is taken off */
-function top0(){if(!window.PD_FIT||!document.body)return;var b=document.body,cur=parseFloat(b.style.marginTop)||0,t=1e9,all=b.querySelectorAll('*');
+function top0(){if(!window.PD_FIT||!document.body)return;var b=document.body,all=b.querySelectorAll('*'),fx=[],t=1e9;
+/* (owner, 2026-12-19: «خربت قص الصفحة التلقائي»): a fixed layer («عرض المادة») doesn't move with the body, so it is left out, and the
+   pull is worked out from the body's own top every time (never added to the last one), so it can't keep growing */
+var b0=b.getBoundingClientRect().top+scrollY;
 for(var i=0;i<all.length&&i<4000;i++){var el=all[i];if(SKIP[el.tagName]&&!/^(IMG|CANVAS|VIDEO|IFRAME|svg)$/.test(el.tagName))continue;if(el.closest('svg')&&el.tagName!=='svg')continue;
-var cs=getComputedStyle(el);if(cs.position==='fixed'||cs.display==='none'||cs.visibility==='hidden')continue;
+var inFx=false;for(var j=0;j<fx.length;j++)if(fx[j].contains(el)){inFx=true;break}if(inFx)continue;
+var cs=getComputedStyle(el);if(cs.position==='fixed'){fx.push(el);continue}if(cs.display==='none'||cs.visibility==='hidden')continue;
 var drawn=/^(IMG|CANVAS|VIDEO|IFRAME|svg|INPUT|BUTTON|SELECT|TEXTAREA)$/.test(el.tagName)||hasText(el);if(!drawn){var c=col(cs.backgroundColor);drawn=c&&c.a>0.1||parseFloat(cs.borderTopWidth)>0&&cs.borderTopStyle!=='none'||(cs.backgroundImage||'none')!=='none'}
-if(!drawn)continue;var r=el.getBoundingClientRect();if(r.width<1||r.height<1)continue;var y=r.top+scrollY;if(y<t)t=y}
-if(t>=1e9)return;var m=Math.min(0,cur-(t-4));if(Math.abs(m-cur)>1)b.style.setProperty('margin-top',m+'px','important')}
+if(!drawn)continue;var r=el.getBoundingClientRect();if(r.width<1||r.height<1)continue;var y=r.top+scrollY-b0;if(y<t)t=y}
+var cur=parseFloat(b.style.marginTop)||0;if(t>=1e9){if(cur)b.style.removeProperty('margin-top');return}
+var m=-Math.max(0,Math.min(t-4,400));if(Math.abs(m-cur)>1)b.style.setProperty('margin-top',m+'px','important')}
 function hasText(el){for(var n=el.firstChild;n;n=n.nextSibling)if(n.nodeType===3&&/\\S/.test(n.nodeValue))return true;return false}
 function fix(el){if(!el||el.nodeType!==1||SKIP[el.tagName]||el.closest&&el.closest('svg'))return;
 var cs=getComputedStyle(el),root=el===document.body||el===document.documentElement,solid=false,ok=mean(el),img=cs.backgroundImage||'',clip=/text/.test(cs.webkitBackgroundClip||cs.backgroundClip||'');
