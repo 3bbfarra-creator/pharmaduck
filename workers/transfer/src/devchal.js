@@ -2,7 +2,7 @@
 // rules in apps/web/src/lib/builder/rules.js), with no AI and no new build. Kept here as JSON; the site runs them with
 // one shared engine (/c/<slug>, CustomChallenge.jsx) and shows their cards on /challenges.
 // Like «وضع التعديل»: a developer saves drafts (seen by developers only), the owner publishes.
-//   POST /dc/list     {token?}                       → {live: [meta], draft?: [meta]}      meta = {slug, title, en, grp, icon, by, at, for}
+//   POST /dc/list     {token?}                       → {live: [meta], draft?: [meta]}      meta = {slug, title, en, grp, icon, by, at, for, sub}
 //   (2026-12-14) `for`: the challenge a game sits inside (grp 'pgx', «لعبة جوّا تحدي»), column tgt
 //   POST /dc/get      {slug, token?, draft?}          → {ch}                                 the published one (or the draft, developers)
 //   POST /dc/save     {token, slug, ch}               → {ok}                                 a developer's draft
@@ -91,8 +91,9 @@ async function gameBoard(path, b, env, now) {
   }
   return [200, { rows, ...(mine ? { me: mine } : {}) }];
 }
-const metas = async (env, stage) => ((await env.DB.prepare('SELECT slug, title, en, grp, icon, by, at, tgt FROM dev_chal WHERE stage = ? ORDER BY at').bind(stage).all()).results || [])
-  .map(({ tgt, ...m }) => (tgt ? { ...m, for: tgt } : m));
+// sub: an outside page's «سطر تحت الاسم», shown under its name in the menu (owner, 2026-12-19)
+const metas = async (env, stage) => ((await env.DB.prepare("SELECT slug, title, en, grp, icon, by, at, tgt, CASE WHEN json_valid(data) THEN json_extract(data, '$.sub') END AS sub FROM dev_chal WHERE stage = ? ORDER BY at").bind(stage).all()).results || [])
+  .map(({ tgt, sub, ...m }) => ({ ...m, ...(tgt ? { for: tgt } : {}), ...(typeof sub === 'string' && sub.trim() ? { sub: sub.trim().slice(0, 80) } : {}) }));
 
 export async function devChal(path, body, env, now) {
   await ensure(env);

@@ -149,7 +149,7 @@ Games in «المركز» (owner, 2026-12-12): the tab holds seven games — cen
 
 ## «صفحة من برّا» and the study timer (2026-12-14)
 - A developer uploads a page made outside the site at /dev/upload/page (pages/XPageUploadPage.jsx). Checks, doors and the template are in lib/builder/xpage.js. It is saved in dev_chal as slug «x-…» with ch.kind 'xpage', and the owner publishes it. /c/<slug> shows it with components/XPage.jsx.
-- Where it shows, from grp: 'pgm' or 'pgm:<code>' gives it a line in the menu (Header.jsx), placed where the developer chose (lib/builder/xpPlace.js XP_PLACES: first, last, or right after a named line, after the owner's own menu order; owner: «خلي المطور يحدد وين فوق ولا تحت»). 'pgg' a card on /games, 'pgl' its link only. grp keeps 10 letters in the worker, so keep codes short.
+- Where it shows, from grp: 'pgm' or 'pgm:<code>' gives it a line in the menu (Header.jsx), placed where the developer chose (lib/builder/xpPlace.js XP_PLACES: first, last, or right after a named line, after the owner's own menu order; owner: «خلي المطور يحدد وين فوق ولا تحت»). 'pgg' a card on /games, 'pgl' its link only. Its menu line shows the upload page's «سطر تحت الاسم» (`sub`, which `/dc/list` reads out of the row's data) under the name, or its English name when there is none (owner, 2026-12-19). grp keeps 10 letters in the worker, so keep codes short.
 - It runs in the outside-game sandbox (buildDoc in extgame.js, with the new options keep/csp/extra/tail). It can't reach the internet; YouTube thumbnails are the only outside files allowed. Everything goes through pd:
   - saves go in pd_xp_<slug> and achievements in pd_xp_ach, both with the account;
   - pd.subjects gives the subject list;

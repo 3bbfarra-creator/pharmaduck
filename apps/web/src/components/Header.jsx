@@ -203,7 +203,7 @@ const Header = ({ onHomeClick }) => {
   // «صفحة من برّا» (2026-12-14): a published outside page whose developer chose «بالقائمة» (grp 'pgm') gets its own line
   const xpages = (useLiveChallenges() || []).filter((m) => isMenuGrp(m.grp) && /^x-/.test(m.slug || ''));
   // each goes where its developer put it (XP_PLACES in lib/builder/xpage.js: right after one of these lines, or first or last)
-  const xpItems = xpages.map((m) => ({ key: 'xp-' + m.slug, at: ((p) => (p[0] === 'top' ? 'top' : p[0] === 'end' ? 'bottom' : p[1]))(placeOf(m.grp)), icon: m.icon, twIcon: m.icon, label: m.title, tip: m.title, sub: m.en || '', to: '/c/' + m.slug, current: path === '/c/' + m.slug }));
+  const xpItems = xpages.map((m) => ({ key: 'xp-' + m.slug, at: ((p) => (p[0] === 'top' ? 'top' : p[0] === 'end' ? 'bottom' : p[1]))(placeOf(m.grp)), icon: m.icon, twIcon: m.icon, label: m.title, tip: m.title, sub: m.sub || m.en || '', to: '/c/' + m.slug, current: path === '/c/' + m.slug }));
   const placeXp = (list) => {
     const out = list.slice();
     xpItems.forEach((x) => {
