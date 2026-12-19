@@ -2960,3 +2960,8 @@ a.pd-twd-add{color:var(--pd-accent)}
 
 /* «احذفها من الموقع» in the builders' bar (2026-12-18) */
 .pd-bd-bar .pd-bd-del{color:var(--pd-bad);border-color:color-mix(in srgb,var(--pd-bad) 45%,transparent)}
+
+/* Mega Duck home in light mode (owner, 2026-12-19): the hub was drawn black while its cards and title took the light
+   colours, so the title and the character's name were dark on dark. In light mode the hub is light like the rest. */
+html.pd-light .md-hub .md-hub-bg{background:linear-gradient(160deg,#FFFBEB 0%,#FEF3C7 45%,#F3FAF6 100%) !important}
+html.pd-light .md-hub .md-hub-lb{background:linear-gradient(90deg,#FEF3C7,#FDE68A) !important;color:#854D0E !important;border-color:#CA8A04 !important}
