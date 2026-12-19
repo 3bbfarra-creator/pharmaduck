@@ -6,12 +6,23 @@ import { WORLD_NAMES } from '../data/stagesNew.js';
 import { ScreenShell } from './shared.jsx';
 
 export default function StageSelect({ save, onPlay, onPlayMode, onBack }) {
-  const maxUnlocked = Math.max(...save.unlockedStages);
-  // Show unlocked stages + the next locked one as a teaser (hides how many remain)
-  const visibleStages = STAGES.filter(s => s.id <= maxUnlocked + 1);
+  // every stage shows, the ones not reached yet locked (owner, 2026-12-19: «خلي المراحل ظاهرة للكل بس مقفلة لحد ما يوصلوها»)
+  const visibleStages = STAGES;
+  // «كمّل من وين وصلت»: the furthest stage opened, on top, so nobody scrolls down to it (owner, 2026-12-19)
+  const here = STAGES.filter(st => save.unlockedStages.includes(st.id)).pop() || STAGES[0];
+  const hereDone = save.unlockedStages.includes(here.id + 1) || (here.id === STAGES.length && save.endless?.open);
   return (
     <ScreenShell title="اختر المرحلة" icon={<Play size={24} />} onBack={onBack} coins={save.coins}>
-      <p className="text-xs text-muted-foreground mb-4">كل مرحلة تفتح التي تليها فقط. لا تعرف كم تبقّى!</p>
+      <p className="text-xs text-muted-foreground mb-3">كل مرحلة بتفتح اللي بعدها. {STAGES.length} مرحلة.</p>
+      <button onClick={() => onPlay(here.id)} className="w-full text-right mb-4 rounded-2xl border-2 border-primary bg-primary/15 p-3 flex items-center gap-3 hover:bg-primary/25 transition-colors" style={{ boxShadow: `inset 0 0 30px ${here.accent || '#eab308'}33` }}>
+        <span className="w-12 h-12 shrink-0 rounded-xl bg-primary text-primary-foreground flex items-center justify-center font-black text-lg">{here.id}</span>
+        <span className="flex-1 min-w-0">
+          <span className="block text-[11px] font-bold text-primary">{hereDone ? '🏁 خلّصت كل المراحل! العبها كمان مرة' : '▶ كمّل من وين وصلت'}</span>
+          <span className="block font-black text-foreground truncate">{here.name}</span>
+          {(save.farthestWave?.[here.id] || 0) > 0 && <span className="block text-[10px] text-sky-400">أبعد موجة: {save.farthestWave[here.id]}/{stageWaves(here.id)}</span>}
+        </span>
+        <Play className="text-primary shrink-0" size={22} />
+      </button>
       {/* «تحدي اليوم» after stage 20, «بلا نهاية» after stage 70 (2026-12-19) */}
       {(save.unlockedStages.includes(21) || endlessOpen(save)) && onPlayMode && (() => {
         const d = dailyOf();
@@ -78,15 +89,18 @@ export default function StageSelect({ save, onPlay, onPlayMode, onBack }) {
                     <span className="text-red-400">الزعيم: {boss.emoji} {boss.name}</span>
                   </div>
                   <div className="mt-3">
-                    <span className="text-[10px] text-primary/70">{stage.monsters.length} أنواع أعداء • 10 موجات</span>
+                    <span className="text-[10px] text-primary/70">{stage.monsters.length} أنواع أعداء • {stageWaves(stage.id)} موجات</span>
                   </div>
                   <div className="mt-3 text-center py-2 bg-primary text-primary-foreground rounded-xl font-bold text-sm">▶ ابدأ</div>
                 </>
               ) : (
-                <div className="flex flex-col items-center justify-center min-h-[120px] gap-2">
-                  <Lock className="text-muted-foreground" size={28} />
-                  <span className="text-sm text-muted-foreground font-bold">مقفلة</span>
-                  <span className="text-[10px] text-muted-foreground">أكمل المرحلة السابقة لفتحها</span>
+                <div className="flex items-center gap-3 min-h-[64px]">
+                  <Lock className="text-muted-foreground shrink-0" size={24} />
+                  <div className="min-w-0">
+                    <span className="block text-xs font-bold text-muted-foreground">مرحلة {stage.id} · مقفلة</span>
+                    <span className="block font-black text-foreground/70 truncate">{stage.name}</span>
+                    <span className="block text-[10px] text-muted-foreground">خلّص المرحلة {stage.id - 1} لتفتحها</span>
+                  </div>
                 </div>
               )}
             </div>
