@@ -125,8 +125,8 @@ export default function MegaDuckPharmaPage() {
               <button onClick={copy} className="w-full font-mono text-2xl font-black tracking-widest text-stone-100 bg-stone-700 rounded-xl py-3 mb-3" dir="ltr">{code}</button>
             </>
           )}
-          <p className="text-xs text-white/70 text-center mb-3">اكتبه بـ«الإعدادات» ← الأكواد</p>
-          <button onClick={() => { setCodeReveal(null); setScreen('options'); }} className="w-full rounded-xl py-2.5 font-bold bg-primary text-primary-foreground">روح عالإعدادات</button>
+          <p className="text-xs text-white/70 text-center mb-3">اكتبه بـ«الخيارات» (⚙️ فوق بالشاشة الرئيسية)</p>
+          <button onClick={() => { setCodeReveal(null); setScreen('options'); }} className="w-full rounded-xl py-2.5 font-bold bg-primary text-primary-foreground">افتح الخيارات</button>
         </div>
       </div>
     );

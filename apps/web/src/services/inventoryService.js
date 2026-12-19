@@ -99,7 +99,7 @@ export const ACHIEVEMENTS_DB = [
   { id: 'md_first_pass', name: 'هربت من الكبد', condition: 'خلّص موجة بمرحلة First pass بلا ما يضيع شي', message: 'تحت اللسان دايماً', target: 1, type: 'mega_firstpass_clean' },
   { id: 'md_excreted', name: 'Half-life صفر', condition: 'خلّص مرحلة نصف العمر بلا ما تجمع ولا قوة', message: 'الكلية بتشكرك', target: 1, type: 'mega_excreted' },
   { id: 'md_right_rx', name: 'الوصفة كانت صح!', condition: 'اقتل 10 وحوش ✅ بمرحلة جولات الصيدلي', message: 'رجّع الوصفة يا دكتور', target: 10, type: 'mega_right_rx_killed' },
-  { id: 'md_baby_safe', name: 'الجرعة على قد الوزن', condition: 'خلّص مرحلة الأطفال بلا ولا جرعة زايدة', message: 'mg/kg يا معلم', target: 1, type: 'mega_baby_safe' },
+  { id: 'md_baby_safe', name: 'الجرعة على قد الوزن', condition: 'خلّص مرحلة عيادة الحوامل بلا ما ينضرب الصغير', message: 'Category A بس 🤰', target: 1, type: 'mega_baby_safe' },
   { id: 'md_falls', name: 'كبار السن بيوقعوا', condition: 'وقعت 50 مرة بمرحلة السقوط', message: 'Beers criteria بتحكي', target: 50, type: 'mega_falls' },
   { id: 'md_hba1c', name: 'HbA1c مثالي', condition: 'خلّص مرحلة السكري والسكر بالنص', message: 'أقل من 7 🎯', target: 1, type: 'mega_hba1c' },
   { id: 'md_exam_ten', name: 'حافظ السلايدات', condition: 'جاوب 10 أسئلة صح بقاعة الامتحان', message: 'الدكتور حط نفس أسئلة السنة الماضية', target: 10, type: 'mega_exam_correct' },
