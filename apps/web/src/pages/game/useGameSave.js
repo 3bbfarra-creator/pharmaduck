@@ -3,6 +3,7 @@ import { CHARACTERS, WEAPONS, STAGES, MONSTERS, BOSSES, WAVE_MODIFIERS, UPGRADE_
 import { ownedPharmacistTexts } from '@/lib/megaTextUnlocks.js';
 import { inventoryService } from '@/services/inventoryService.js';
 import { DAILY_COINS } from './daily.js';
+import { twIsDev } from '@/lib/tweaks';
 
 // Map character id -> Fun-page achievement track type
 const CHAR_EQUIP_TRACK = {
@@ -597,9 +598,10 @@ export function useGameSave() {
           },
         };
       }
-      // developers' test code (owner, 2026-12-19: «اعملي كود مطورين بيفتح كل شي»): test site and dev only, as often as you like.
+      // developers' test code (owner, 2026-12-19: «اعملي كود مطورين بيفتح كل شي»), as often as you like: on the test site and
+      // in dev for anyone, on pharmaduck.com only for a signed-in developer or the owner (owner: «DEVDUCK70 مش راضي يزبط عالاساسي»).
       // Opens every character and weapon (the two secret-code ones and فارما ليجند too), all 68 stages, the whole codex, and gives 50000 coins.
-      if ((upper === 'DEVDUCK68' || upper === 'DEVDUCK70') && (import.meta.env.VITE_TEST_SITE || import.meta.env.DEV)) {
+      if ((upper === 'DEVDUCK68' || upper === 'DEVDUCK70') && (import.meta.env.VITE_TEST_SITE || import.meta.env.DEV || twIsDev())) {
         result = { ok: true, msg: '🛠 كود المطورين: انفتح كل شي (+50000 عملة)' };
         const allChars = CHARACTERS.filter(c => !c.locked).map(c => c.id);
         const allWeapons = WEAPONS.filter(w => !w.locked).map(w => w.id);
