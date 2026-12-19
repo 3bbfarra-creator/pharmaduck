@@ -146,8 +146,7 @@ export default function XPageUploadPage() {
             <>
               <h3 className="pd-ge-h"><CircleCheck size={16} /> الفحص{c.up && c.up.name ? <small dir="auto"> · {c.up.name}</small> : null}</h3>
               <ul className="pd-ext-checks">{checks.map(([k, l, [st, why]]) => { const I = ICO[st] || Info; return <li key={k} className={st}><I size={16} className={st} /><div><span>{l}</span>{why && <small>{why}</small>}</div></li>; })}</ul>
-              <div className="pd-bd-f"><span>شكل الموقع</span><small>الموقع بيغيّر ألوان الصفحة وأزرارها وخطّها لألوان الموقع، وبيبدّل الإيموجي بأيقونات الموقع، وبتتغيّر مع ثيم الطالب.</small>
-                <button type="button" className={`pd-bd-switch ${c.skin !== false ? 'on' : ''}`} aria-pressed={c.skin !== false} onClick={() => up({ skin: c.skin === false })}><Paintbrush size={14} /> لبّسها شكل الموقع: {c.skin !== false ? 'شغّال' : 'مطفي'}</button>
+              <div className="pd-bd-f"><span>شكل الموقع</span><small><Paintbrush size={13} /> تلقائي: الموقع بيغيّر ألوان الصفحة وأزرارها وخطّها لألوان الموقع، وبيبدّل الإيموجي بأيقونات الموقع، وبتتغيّر مع ثيم الطالب.</small>
               </div>
               <TextEditFrame html={c.html} what="الصفحة" onChange={(html) => setC((x) => ({ ...x, html, hash: hashOf(html) }))} />
             </>

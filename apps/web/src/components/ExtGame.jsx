@@ -57,7 +57,8 @@ export default function ExtGame({ game, preview, onBack }) {
   // «لبّسها شكل الموقع» (owner, 2026-12-17: «المفروض الموقع يلبسها ثيماته والايموجيات؟»): on unless the developer switched it
   // off (ext.skin === false): the game's own colours become the site's theme (SKIN_*, as «صفحة من برّا») and its emoji the
   // site's line icons (iconTail); the same in «جرّب» and on the site
-  const skin = x.skin !== false;
+  // (owner, 2026-12-19: «لبسها شكل الموقع خليه تلقائي»): always on; an old ext.skin === false is ignored
+  const skin = true;
   const doc = useMemo(() => buildDoc(x.html, { theme: siteTheme(color), save: readSave(game.slug, preview), auto: x.auto || autoOf(x.html),
     tail: skin ? `<style id="pd-skin">${GAME_SKIN_CSS}</style><script>${SKIN_JS}</script>${iconTail(x.html)}` : '' }), [x.html, run, color, x.auto, skin]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
