@@ -136,7 +136,15 @@ else if(d.pdTh===1&&d.t){for(var k in d.t)pd.theme[k]=d.t[k];pd.lang=d.lang||pd.
 /* the page's height (owner, 2026-12-19: «بعد ما تفتح عرض المادة، بتبين باقي الصفحة فاضية وطويلة كثير لتحت»): scrollHeight inside a frame
    is never less than the frame itself, so a page could only grow. Measured instead as the lowest bottom of what is drawn, leaving
    out boxes as tall as the frame (a min-height:100vh wrapper) and fixed bars, so it shrinks when a screen gets shorter. */
-var lastH=0,fq=0;function measure(){var b=document.body;if(!b)return 0;var vh=innerHeight,sy=window.scrollY||0,m=0,all=b.getElementsByTagName('*');
+/* (owner, 2026-12-19: «لسا الفراغ ضايل»): while a screen covers the frame (fixed or absolute, frame-wide and frame-tall: «عرض المادة» over the
+   library), the height is that screen's own content, not the page under it, which made it stretch over empty space */
+var lastH=0,fq=0;function coverOf(all,vh){var top=null;for(var i=0;i<all.length;i++){var el=all[i];if(!el.children.length)continue;var r=el.getBoundingClientRect();
+if(r.height<vh-2||r.width<innerWidth*0.8||r.top>2)continue;var cs=getComputedStyle(el);if((cs.position==='fixed'||cs.position==='absolute')&&cs.display!=='none'&&cs.visibility!=='hidden'&&cs.opacity!=='0')top=el}return top}
+function measure(){var b=document.body;if(!b)return 0;var vh=innerHeight,all0=b.getElementsByTagName('*'),ov=coverOf(all0,vh);
+if(ov){var o=ov.getBoundingClientRect(),mo=0,in_=ov.getElementsByTagName('*');for(var j=0;j<in_.length;j++){var e=in_[j],tg=e.tagName;if(tg==='SCRIPT'||tg==='STYLE'||tg==='TEMPLATE'||tg==='BR')continue;var q=e.getBoundingClientRect();if(!q.width&&!q.height)continue;
+if(q.height>=vh-2&&e.children.length)continue;var ps=getComputedStyle(e).position;if(ps==='fixed'||ps==='sticky'&&q.bottom>=vh-2)continue;var y=q.bottom-o.top+ov.scrollTop;if(y>mo)mo=y}
+if(mo>0)return Math.ceil(mo+(parseFloat(getComputedStyle(ov).paddingBottom)||0)+2)}
+var sy=window.scrollY||0,m=0,all=all0;
 for(var i=0;i<all.length;i++){var el=all[i],t=el.tagName;if(t==='SCRIPT'||t==='STYLE'||t==='TEMPLATE'||t==='BR')continue;var r=el.getBoundingClientRect();if(!r.width&&!r.height)continue;
 if(r.height>=vh-2&&el.children.length)continue;if(r.bottom>=vh-2){var p=getComputedStyle(el).position;if(p==='fixed'||p==='sticky')continue}if(r.bottom+sy>m)m=r.bottom+sy}
 var bs=getComputedStyle(b);return Math.ceil(m+(parseFloat(bs.paddingBottom)||0)+(parseFloat(bs.marginBottom)||0)+2)}

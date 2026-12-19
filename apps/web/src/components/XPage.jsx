@@ -126,7 +126,13 @@ export default function XPage({ ch, preview }) {
       if (!frame.current || ev.source !== frame.current.contentWindow) return;
       const m = ev.data;
       if (!m || m.pd !== 1) return;
-      if (m.t === 'height') setH(Math.max(320, Math.min(20000, Math.round(+m.x || 0))));
+      if (m.t === 'height') {
+        const nh = Math.max(320, Math.min(20000, Math.round(+m.x || 0)));
+        // the page got much shorter (a screen opened over it, «عرض المادة»): back to its top, or the site stays scrolled past it
+        const f = frame.current;
+        if (f) { const r = f.getBoundingClientRect(); if (r.top < 0 && r.top + nh < window.innerHeight * 0.5) window.scrollTo({ top: Math.max(0, window.scrollY + r.top - 70), behavior: 'smooth' }); }
+        setH(nh);
+      }
       else if (m.t === 'load') { try { ev.source.postMessage({ pdT: 1, s: publicStudy(readStudy()) }, '*'); } catch { /* gone */ } }
       else if (m.t === 'save' && !preview && m.x && typeof m.x === 'object') {
         try { const s = JSON.stringify(m.x); if (s.length < 400000) localStorage.setItem(SAVE(slug), s); } catch { /* full */ }
@@ -167,9 +173,10 @@ export default function XPage({ ch, preview }) {
   const ownTitle = useMemo(() => /<h1[\s>]/i.test(ch.html || ''), [ch.html]);
   const dark = !document.documentElement.classList.contains('pd-light');
   return (
-    <div className={`pd-xp${ownTitle && !(ach.length > 0) ? ' bare' : ''}`} dir="rtl">
+    <div className={`pd-xp${ownTitle ? ' bare' : ''}`} dir="rtl">
       {/* a page with its own title shows only that (owner, 2026-12-19: «مش مبينة كإنها صفحة أساسية بالموقع»): no second title bar above it */}
-      {ownTitle ? (ach.length > 0 && <div className="pd-ext-head only"><button type="button" className="pd-ge-chip" onClick={() => setSheet(!sheet)}><Trophy size={13} /> {got}/{ach.length}</button></div>) : (
+      {/* (owner, 2026-12-19: «شو علامة الجوائز اللي تظهر قبل العنوان، شيلها»): nothing above a page with its own title, not even the achievements count */}
+      {ownTitle ? null : (
         <div className="pd-ext-head">
           <span className="pd-ge-badge sm"><TwIcon e={ch.icon} size={20} /></span>
           <div className="pd-ext-t"><b>{ch.title || 'صفحة'}</b>{ch.sub && <small>{ch.sub}</small>}</div>
