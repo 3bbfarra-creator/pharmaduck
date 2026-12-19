@@ -1203,6 +1203,9 @@ export const WAVE_CONFIG = {
   strongEliteChance: 0.25, // elite chance inside a strong burst
   expiredWaveSpeedBoost: 0.30, // +30% monster move speed if wave time expires while monsters remain
 };
+// stages 21–70 are 7 waves (6 + the boss; 2026-12-19, shorter runs on a phone), 1–20 keep 10
+export const stageWaves = (id) => (id > 20 ? 7 : WAVE_CONFIG.totalWaves);
+
 
 // ---------------- Wave modifiers (wave-exclusive, cleared next wave) ----------------
 // 12 defined + 10 locked placeholders for future updates.

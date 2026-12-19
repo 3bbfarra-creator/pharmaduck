@@ -1,7 +1,8 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
-import { CHARACTERS, WEAPONS, STAGES, MONSTERS, BOSSES, WAVE_MODIFIERS, UPGRADE_DEFS, RARITY_ORDER, BOON_NAMES, STRESS_PER_ROUND, generateBoonEffects, TUBE_CONFIG, BOON_SLOT_COSTS, MAX_BOON_SLOTS } from './data/gameData.js';
+import { CHARACTERS, WEAPONS, STAGES, MONSTERS, BOSSES, WAVE_MODIFIERS, UPGRADE_DEFS, RARITY_ORDER, BOON_NAMES, STRESS_PER_ROUND, generateBoonEffects, TUBE_CONFIG, BOON_SLOT_COSTS, MAX_BOON_SLOTS, stageWaves } from './data/gameData.js';
 import { ownedPharmacistTexts } from '@/lib/megaTextUnlocks.js';
 import { inventoryService } from '@/services/inventoryService.js';
+import { DAILY_COINS } from './daily.js';
 
 // Map character id -> Fun-page achievement track type
 const CHAR_EQUIP_TRACK = {
@@ -502,7 +503,27 @@ export function useGameSave() {
           weapons: [...new Set([...(prev.codexUnlocked.weapons || []), ...newWeapons])],
         },
         stats: { ...prev.stats, stagesCleared: (prev.stats.stagesCleared || 0) + 1 },
+        ...(stageId >= STAGES.length ? { endless: { ...(prev.endless || {}), open: true } } : {}),   // «بلا نهاية» opens after the last stage
       };
+    });
+  }, []);
+
+  // «تحدي اليوم» / «بلا نهاية» (2026-12-19): no stage unlock; the day's reward once, the best endless wave.
+  // New fields of the same save object (daily: {key, won}, endless: {open, best}); the save key stays.
+  const applyModeResult = useCallback(({ mode, key, wave, cleared }) => {
+    setSave(prev => {
+      if (mode === 'daily') {
+        const d = prev.daily || {};
+        if (!cleared || (d.key === key && d.won)) return { ...prev, daily: { key, won: d.key === key ? !!d.won : false } };
+        inventoryService.trackAction('mega_daily_won', 1);
+        return { ...prev, coins: prev.coins + DAILY_COINS, daily: { key, won: true } };
+      }
+      if (mode === 'endless') {
+        const best = Math.max(prev.endless?.best || 0, wave || 0);
+        inventoryService.trackAction('mega_endless_best', best, true);
+        return { ...prev, endless: { ...(prev.endless || {}), open: true, best } };
+      }
+      return prev;
     });
   }, []);
 
@@ -590,6 +611,7 @@ export function useGameSave() {
           ownedCharacters: plus(prev.ownedCharacters, allChars),
           ownedWeapons: plus(prev.ownedWeapons, allWeapons),
           unlockedStages: plus(prev.unlockedStages, [...STAGES.map(st => st.id), STAGES.length + 1]),
+          endless: { ...(prev.endless || {}), open: true },
           encounteredModifiers: plus(prev.encounteredModifiers, WAVE_MODIFIERS.filter(m => !m.locked).map(m => m.id)),
           codexUnlocked: {
             ...cx,
@@ -675,7 +697,7 @@ export function useGameSave() {
     if (cleared && stageId === 5) inventoryService.trackAction('mega_stage_5_cleared', 1, true);
     if (cleared && stageId === 8) inventoryService.trackAction('mega_stage_8_cleared', 1, true);
     if (cleared && stageId > 20) inventoryService.trackAction(`mega_stage_${stageId}_cleared`, 1, true);
-    if (!cleared && farthestWave >= 10) inventoryService.trackAction('mega_boss_losses', 1);
+    if (!cleared && stageId != null && farthestWave >= stageWaves(stageId)) inventoryService.trackAction('mega_boss_losses', 1);
     setSave(prev => {
       const next = { ...prev };
       next.coins = prev.coins + coinsEarned;
@@ -745,7 +767,7 @@ export function useGameSave() {
     buyConsumable, buyCapsule, useConsumable,
     addTubes, crackTube, claimTube,
     addStress, isFallen, unlockStage, clearStage, unlockCodex,
-    useCheatCode, applyDevActs, resetGame, applyStageResult,
+    useCheatCode, applyDevActs, resetGame, applyStageResult, applyModeResult,
   };
 }
 

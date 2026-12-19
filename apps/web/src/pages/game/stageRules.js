@@ -936,3 +936,33 @@ export function makeRule(twist, api) {
   return f ? f(api) : null;
 }
 export const RULE_IDS = Object.keys(RULES);
+
+// ---- «تحدي اليوم» (2026-12-19): one stage of 21–70 with a second rule on top, the same for everyone that day ----
+// The second rule comes from this list: rules with no button, no question and no movement of their own, so the two
+// never fight over the same control. Hooks of both run; numbers multiply; the HUD bar takes turns every 4 s.
+export const DAILY_EXTRA = ['dry', 'adrenaline', 'anesthesia', 'seizure', 'volatile', 'albumin', 'halflife', 'steady', 'interaction', 'rounds', 'weight', 'beat'];
+const ALL = ['wave', 'prep', 'clear', 'update', 'spawned', 'kill', 'shot', 'onHit', 'draw', 'drawTop', 'overlay'];
+const MUL = ['hitMult', 'espeed', 'edmg', 'pspeed', 'aspd', 'dmg', 'alpha'];
+const ANY = ['spare', 'frozen', 'noFire', 'blockShot'];
+export function combineRules(a, b) {
+  if (!a) return b; if (!b) return a;
+  const o = {};
+  for (const k of ALL) if (a[k] || b[k]) o[k] = (...x) => { a[k]?.(...x); b[k]?.(...x); };
+  for (const k of MUL) if (a[k] || b[k]) o[k] = (...x) => (a[k] ? a[k](...x) : 1) * (b[k] ? b[k](...x) : 1);
+  for (const k of ANY) if (a[k] || b[k]) o[k] = (...x) => !!(a[k]?.(...x) || b[k]?.(...x));
+  if (a.canHit || b.canHit) o.canHit = (e) => (!a.canHit || a.canHit(e)) && (!b.canHit || b.canHit(e));
+  if (a.target || b.target) o.target = (e) => Math.min(a.target ? a.target(e) : 1, b.target ? b.target(e) : 1);
+  if (a.hurt || b.hurt) o.hurt = (d, s) => { const x = a.hurt ? a.hurt(d, s) : d; return b.hurt ? b.hurt(x, s) : x; };
+  if (a.heal || b.heal) o.heal = (n) => { const x = a.heal ? a.heal(n) : n; return b.heal ? b.heal(x) : x; };
+  if (a.input || b.input) o.input = (ix, iy) => { const x = a.input ? a.input(ix, iy) : [ix, iy]; return b.input ? b.input(x[0], x[1]) : x; };
+  if (a.move || b.move) o.move = (...x) => !!(a.move?.(...x) || b.move?.(...x));
+  if (a.pickup || b.pickup) o.pickup = (gm) => { const x = a.pickup?.(gm), y = b.pickup?.(gm); return x === false || y === false ? false : (x ?? y); };
+  if (a.spawnPos || b.spawnPos) o.spawnPos = () => a.spawnPos?.() || b.spawnPos?.() || null;
+  if (a.extraTarget || b.extraTarget) o.extraTarget = () => a.extraTarget?.() || b.extraTarget?.() || null;
+  if (a.noRegen || b.noRegen) o.noRegen = true;
+  if (a.gemLife || b.gemLife) o.gemLife = Math.min(a.gemLife || 99, b.gemLife || 99);
+  if (a.bar || b.bar) o.bar = () => { const both = a.bar && b.bar; return (both ? (Math.floor(Date.now() / 4000) % 2 ? b : a) : (a.bar ? a : b)).bar(); };
+  if (a.button || b.button) o.button = () => (a.button || b.button)();
+  if (a.press || b.press) o.press = () => (a.press || b.press)();
+  return o;
+}

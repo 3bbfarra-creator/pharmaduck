@@ -16,6 +16,7 @@ import { useGameSave, takeTextUnlocks } from './useGameSave.js';
 import { getCharacter, getWeapon } from './data/gameData.js';
 import { toast } from 'sonner';
 import { sendMegaRun } from '@/lib/leaderboard.js';
+import { dailyOf, ENDLESS_STAGE } from './daily.js';
 
 export default function MegaDuckPharmaPage() {
   useGameMode();   // battery: only the game runs (src/lib/power.js)
@@ -28,6 +29,7 @@ export default function MegaDuckPharmaPage() {
   }, []);
   const [screen, setScreen] = useState('hub'); // hub | stageSelect | playing | characters | weapons | codex | gear | shop | options | tutorial
   const [activeStage, setActiveStage] = useState(null);
+  const [playMode, setPlayMode] = useState(null);   // null | { mode: 'daily', twist2, key } | { mode: 'endless' } (2026-12-19)
   const [codeReveal, setCodeReveal] = useState(null);   // 40 | 60: the secret code shows after that stage (2026-12-19)
 
   const exitToSite = useCallback(() => navigate('/'), [navigate]);
@@ -43,7 +45,13 @@ export default function MegaDuckPharmaPage() {
   }, [game.save]);
 
   const launchStage = useCallback((stageId) => {
+    setPlayMode(null);
     setActiveStage(stageId);
+    setScreen('playing');
+  }, []);
+  const launchMode = useCallback((mode) => {
+    if (mode === 'daily') { const d = dailyOf(); setPlayMode({ mode, twist2: d.twist2, key: d.key }); setActiveStage(d.stageId); }
+    else { setPlayMode({ mode: 'endless' }); setActiveStage(ENDLESS_STAGE); }
     setScreen('playing');
   }, []);
 
@@ -55,6 +63,14 @@ export default function MegaDuckPharmaPage() {
     // capsules collected -> convert to boons immediately (already rolled as boons in stage)
     // apply coins, codex, stress, stage unlock, farthest wave & encountered modifiers
     setTimeout(() => window.dispatchEvent(new Event('pd:lb-send')), 1500);   // leaderboard: send the new progress
+    if (result.mode) {   // «تحدي اليوم» / «بلا نهاية»: codex and coins as usual, no stage unlock, no per-stage records
+      game.applyStageResult({ ...result, stageId: null, cleared: false, coinsEarned: result.coinsEarned || 0 });
+      game.applyModeResult({ mode: result.mode, key: result.dailyKey, wave: result.farthestWave, cleared: result.cleared });
+      if (result.mode === 'daily' && result.cleared) toast.success(game.save.daily?.key === result.dailyKey && game.save.daily?.won ? 'فزت بتحدي اليوم مرة ثانية 💪' : '📅 فزت بتحدي اليوم! +600 🪙');
+      else if (result.mode === 'endless') toast.success(`♾️ وصلت للموجة ${result.farthestWave}${result.farthestWave > (game.save.endless?.best || 0) ? ' — رقم قياسي جديد!' : ''}`);
+      setActiveStage(null); setPlayMode(null); setScreen('hub');
+      return;
+    }
     sendMegaRun({ stage: result.stageId ?? activeStage, wave: result.farthestWave, won: result.cleared });   // difficulty, per stage
     game.applyStageResult({
       coinsEarned: result.coinsEarned || 0,
@@ -98,6 +114,9 @@ export default function MegaDuckPharmaPage() {
         masteryLevel={Math.min(100, game.save.mastery || 0)}
         onResult={handleResult}
         onExit={exitToSite}
+        mode={playMode?.mode || null}
+        twist2={playMode?.twist2 || null}
+        dailyKey={playMode?.key || null}
       />
     );
   }
@@ -174,7 +193,7 @@ export default function MegaDuckPharmaPage() {
     case 'options':
       return <OptionsScreen applyCheatCode={game.useCheatCode} applyDevActs={game.applyDevActs} resetGame={game.resetGame} onBack={back} coins={game.save.coins} />;
     case 'stageSelect':
-      return <StageSelect save={game.save} onPlay={launchStage} onBack={back} />;
+      return <StageSelect save={game.save} onPlay={launchStage} onPlayMode={launchMode} onBack={back} />;
     default:
       return (
         <>

@@ -1,14 +1,17 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
-import { Pause, Play, Volume2, VolumeX, Trophy, Maximize, Minimize, Map as MapIcon } from 'lucide-react';
+import { Pause, Play, Volume2, VolumeX, Trophy, Maximize, Minimize, Map as MapIcon, HelpCircle } from 'lucide-react';
 import { Helmet } from 'react-helmet';
 import {
   rollUpgrades, WAVE_REWARD_WEIGHTS, boostedUpgradeWeights, getMonster, getBoss, getStage, RARITY_INFO, RARITY_ORDER,
   CAPSULE_DROP_RATES, BOON_NAMES, getCharacter, getWeapon,
-  WAVE_CONFIG, NORMAL_WAVE_MODIFIER_POOL, BOSS_WAVE_MODIFIER_POOL, getModifier,
+  WAVE_CONFIG, STAGES, stageWaves, NORMAL_WAVE_MODIFIER_POOL, BOSS_WAVE_MODIFIER_POOL, getModifier,
   applyBoonEffects, TUBE_CONFIG, stageDamageMultiplier,
 } from './data/gameData.js';
 import { inventoryService } from '@/services/inventoryService.js';
-import { makeRule } from './stageRules.js';
+import { makeRule, combineRules } from './stageRules.js';
+import { comboOf, applyCombo } from './data/combos.js';
+import { ENDLESS_POOL } from './daily.js';
+import { STAGE_FACTS, readOf } from './data/stageFacts.js';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = arr => arr[Math.floor(Math.random() * arr.length)];
@@ -139,8 +142,16 @@ function makeBoonFromRarity(rarity) {
   return { name: list[Math.floor(Math.random() * list.length)], rarity };
 }
 
-export default function GameStage({ stageId, characterId, weaponId, equippedBoons, activeBuffs, onResult, onExit, masteryLevel = 0 }) {
-  const stage = getStage(stageId);
+export default function GameStage({ stageId, characterId, weaponId, equippedBoons, activeBuffs, onResult, onExit, masteryLevel = 0, mode = null, twist2 = null, dailyKey = null }) {
+  // «بلا نهاية» (2026-12-19): stage 70's place with no rule, waves that never end, a boss every 5th wave
+  const endless = mode === 'endless';
+  const stage0 = getStage(stageId);
+  const stage = endless ? { ...stage0, twist: 'none', name: 'بلا نهاية', desc: 'موجات ما بتخلص، وكل 5 موجات زعيم من مرحلة عشوائية. لحد وين بتوصل؟' } : stage0;
+  const TOTAL = endless ? Infinity : stageWaves(stage.id);   // stages 21–70: 7 waves
+  const totalTxt = endless ? '∞' : TOTAL;
+  const midW = TOTAL >= 10 ? 5 : 4;                          // the mid-stage reward wave
+  const isBossW = (w) => (endless ? w % 5 === 0 : w === TOTAL);
+  const extraStage = twist2 ? STAGES.find(s => s.twist === twist2) : null;
   const char = getCharacter(characterId);
   const weapon = getWeapon(weaponId);
 
@@ -153,7 +164,10 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
   onResultRef.current = onResult;
 
   const [phase, setPhase] = useState('playing');
-  const [ruleIntro, setRuleIntro] = useState(() => (stage?.id > 20 ? 7 : 0));   // stages 21–68: the rule card for the first seconds
+  const [ruleIntro, setRuleIntro] = useState(() => (stage?.id > 20 || mode ? 7 : 0));   // stages 21–70, daily, endless: the rule card for the first seconds (❓ shows it again)
+  const [fast, setFast] = useState(() => { try { return localStorage.getItem('md_fast_v1') === '1'; } catch { return false; } });
+  const fastRef = useRef(fast);
+  const toggleFast = () => setFast(v => { const n = !v; fastRef.current = n; try { localStorage.setItem('md_fast_v1', n ? '1' : '0'); } catch { /* private mode */ } return n; });
   useEffect(() => { if (!ruleIntro) return undefined; const t = setTimeout(() => setRuleIntro(0), ruleIntro * 1000); return () => clearTimeout(t); }, [ruleIntro]);
   const [soundOn, setSoundOn] = useState(true);
   const [choices, setChoices] = useState([]);
@@ -303,7 +317,7 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
     const addDmg = (x, y, amount, color, opts = {}) => addText(x, y, String(amount), color, { size: opts.size || 16, glow: opts.glow || false, pop: opts.pop != null ? opts.pop : 0.2, life: 0.9 });
 
     // ---- wave stat scaling: +5% all monster stats per wave (wave 1 = 1.0x) ----
-    const waveMult = () => 1 + (g.wave - 1) * WAVE_CONFIG.statBoostPerWave;
+    const waveMult = () => 1 + (endless ? g.wave - 1 : (g.wave - 1) * (9 / (TOTAL - 1))) * WAVE_CONFIG.statBoostPerWave;
 
     const spawnEnemy = (isBoss = false, forceElite = false) => {
       if (g.mod === 'copycat_age' && !isBoss) return; // 1v1 duel wave: no other spawns
@@ -313,12 +327,12 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
       const px = g.player.x, py = g.player.y;
       let type;
       if (isBoss) {
-        type = { ...getBoss(stage.bossId) };
+        type = { ...getBoss((g.endStage || stage).bossId) };
         if (Math.random() < BOSS_ELITE_CHANCE || forceElite) {
           type = { ...type, hp: type.hp * 1.6, dmg: type.dmg * 1.6, r: type.r * 1.3, xp: type.xp * 1.6, elite: true, isBossElite: true };
         }
       } else {
-        const base = getMonster(pick(stage.monsters));
+        const base = getMonster(pick((g.endStage || stage).monsters));
         if (!base) return;
         type = { ...base };
         if (Math.random() < ELITE_CHANCE || forceElite) {
@@ -625,7 +639,7 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
 
     const rollModifier = (wave) => {
       if (Math.random() > WAVE_CONFIG.modifierChance) return null;
-      const pool = wave === WAVE_CONFIG.totalWaves ? BOSS_WAVE_MODIFIER_POOL : NORMAL_WAVE_MODIFIER_POOL;
+      const pool = isBossW(wave) ? BOSS_WAVE_MODIFIER_POOL : NORMAL_WAVE_MODIFIER_POOL;
       if (!pool.length) return null;
       return pick(pool);
     };
@@ -644,7 +658,11 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
       if (twistNow() === 'vines') {
         for (let i = 0; i < 4; i++) { const a = Math.random() * Math.PI * 2, r = rand(160, 460); g.vines.push({ x: g.player.x + Math.cos(a) * r, y: g.player.y + Math.sin(a) * r, r: rand(70, 100) }); }
       }
-      if (stage.id >= 11 && (w === 5 || w === WAVE_CONFIG.totalWaves)) g.pendingReward = w;
+      if (endless && (w - 1) % 5 === 0) {   // every 5 waves the monsters and the next boss come from another stage
+        g.endStage = pick(ENDLESS_POOL());
+        if (w > 1) addText(g.player.x, g.player.y - 80, `🌀 ${g.endStage.name}`, g.endStage.accent || '#fbbf24', { size: 18, life: 2 });
+      }
+      if (stage.id >= 11 && (w === midW || isBossW(w))) g.pendingReward = w;
       if (stage.twist && stage.twist !== 'none' && (stage.twist === 'chaos' || w === 1)) addText(g.player.x, g.player.y - 60, TWIST_TEXT[twistNow()] || '', stage.accent);
       R?.wave?.(w);
       const pw = g.player;
@@ -673,7 +691,7 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
       }
       if (snd()) audio.wave();
       // wave 10: the boss arrives with the accumulated wave boosts (+ its own modifier)
-      if (w === WAVE_CONFIG.totalWaves) {
+      if (isBossW(w)) {
         g.bossSpawned = true;
         g.enemies = g.enemies.filter(e => e.isBoss);
         spawnEnemy(true, modActive('elate_age'));
@@ -715,7 +733,7 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
 
     const spawnBossWave = () => {
       // wave 10 is now spawned inside startWave(10); kept as a no-op alias for safety
-      startWave(WAVE_CONFIG.totalWaves);
+      startWave(endless ? g.wave + 1 : TOTAL);
     };
 
     const finishStage = (cleared) => {
@@ -740,6 +758,7 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
         charId: characterId,
         weaponId,
         stageId,
+        mode, dailyKey,
         farthestWave: collected.farthestWave,
         encounteredModifiers: collected.encounteredModifiers,
         gainedUpgrades: g.gainedUpgrades.map(u => u.id),
@@ -774,7 +793,7 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
     // snap camera to the player so the character is centered from the very first frame
     g.cam.x = g.player.x; g.cam.y = g.player.y;
     g.collected = collected;
-    R = makeRule(stage.twist, {
+    const ruleApi = {
       g, stage, addText, addDmg, particles: spawnParticles, temp: (...a) => addTempEffect(...a),
       kill: (e) => { const i = g.enemies.indexOf(e); if (i >= 0) handleEnemyDeath(e, i); },
       spawnMonster,
@@ -789,7 +808,16 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
       },
       ask: (title, sub, options) => { g.pendingAsk = { title, sub, options }; },
       track: (t, n = 1, abs = false) => inventoryService.trackAction(t, n, abs),
-    });
+    };
+    R = makeRule(stage.twist, ruleApi);
+    if (twist2) R = combineRules(R, makeRule(twist2, ruleApi));   // «تحدي اليوم»: a second rule on top
+    // «تركيبة» (2026-12-19): the character with its own weapon
+    const combo = comboOf(characterId, weaponId);
+    if (combo) {
+      applyCombo(g.player, combo);
+      addText(g.player.x, g.player.y - 70, `تركيبة! ${combo.name} (${combo.desc})`, '#fbbf24', { size: 17, life: 3 });
+      inventoryService.trackAction('mega_combo_played', 1);
+    }
     if (window.__mdTest) window.__mdG = g;   // test hook (scripts only)
     if (activeBuffs?.adrenaline) g.tempEffects.push({ icon: '⚡', name: 'أدرينالين', color: '#ef4444', time: 999, maxTime: 999, permanent: true });
     if (activeBuffs?.sedative) g.tempEffects.push({ icon: '🧊', name: 'مسكّن', color: '#06b6d4', time: 999, maxTime: 999, permanent: true });
@@ -1038,7 +1066,7 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
           if (g.waveTime <= 0) {
             // unclaimed pending tubes are discarded once the next wave begins
             if (collected.pendingTubes.length) collected.pendingTubes = [];
-            if (g.wave + 1 > WAVE_CONFIG.totalWaves) {
+            if (g.wave + 1 > TOTAL) {
               spawnBossWave(); // wave 10: boss with accumulated boosts
             } else {
               startWave(g.wave + 1);
@@ -1766,14 +1794,14 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
         setPhaseBoth('levelup');
       } else if (g.pendingReward) {
         const w = g.pendingReward; g.pendingReward = 0;
-        setChoiceTitle({ title: w === WAVE_CONFIG.totalWaves ? 'مكافأة موجة الزعيم!' : 'مكافأة الموجة 5!', sub: 'اختر ترقية نادرة' });
+        setChoiceTitle({ title: isBossW(w) ? 'مكافأة موجة الزعيم!' : `مكافأة الموجة ${w}!`, sub: 'اختر ترقية نادرة' });
         setChoices(rollUpgrades(3, WAVE_REWARD_WEIGHTS));
         setPhaseBoth('levelup');
       } else if (g.pendingLevel) {
         // level up (upgrades persist across all waves of the stage)
         g.pendingLevel = false;
         let weights;
-        if (stage.id >= 11 && g.wave >= 5) {   // from wave 5 on, each full bar rolls rarer upgrades
+        if (stage.id >= 11 && g.wave >= midW) {   // from the mid wave on, each full bar rolls rarer upgrades
           g.boostStep = (g.boostStep || 0) + 1;
           weights = boostedUpgradeWeights(g.boostStep);
           setChoiceTitle({ title: 'ترقية المستوى!', sub: 'الندرة بتزيد مع كل مستوى ⬆️' + '×' + Math.min(g.boostStep, 5) });
@@ -1791,7 +1819,13 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
           g.bossSpawnTimer = 15;
         }
         const boss = g.enemies.find(e => e.isBoss);
-        if (!boss) {
+        if (!boss && endless) {   // endless: the boss falls, the waves go on
+          g.bossSpawned = false;
+          collected.coins += 100;
+          addText(p.x, p.y - 70, `👑 زعيم الموجة ${g.wave} طاح! +100 🪙`, '#fbbf24', { size: 18, life: 2 });
+          if (snd()) audio.win();
+          startPrep();
+        } else if (!boss) {
           g.bossDead = true; g.roamTimer = ROAM_TIME;
           if (snd()) audio.win();
           setPhaseBoth('victory');
@@ -1869,12 +1903,14 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
         for (const o of arr) { const dd = dist2(p.x, p.y, o.x, o.y); if (dd < d && dd <= R2) { d = dd; b = o; } }
         return b;
       };
-      if (g.chests.length) { const t = nearest(g.chests); if (t) return t; }
-      if (g.barrels.length) { const t = nearest(g.barrels); if (t) return t; }
       // a stage rule can make some monsters bad targets (0 = never, 0.5 = only when nothing better)
       const live = g.enemies.filter(e => !e.dead && !e.ghost && hittable(e));
       const pool = R?.target ? live.filter(e => R.target(e) > 0) : live;
       const top = R?.target ? pool.filter(e => R.target(e) >= 1) : pool;
+      // chests and barrels only while no monster is close (2026-12-19: the duck used to shoot a barrel with a monster on it)
+      const near = top.some(e => dist2(p.x, p.y, e.x, e.y) < 260 * 260);
+      if (!near && g.chests.length) { const t = nearest(g.chests); if (t) return t; }
+      if (!near && g.barrels.length) { const t = nearest(g.barrels); if (t) return t; }
       const bosses = top.filter(e => e.isBoss);
       if (bosses.length) { const t = nearest(bosses); if (t) return t; }
       const xt = R?.extraTarget?.();
@@ -2050,7 +2086,7 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
         g.enemies = g.enemies.filter(e => e.isBoss);
         if (!g.bossSpawned) {
           const next = g.wave + 1;
-          if (next > WAVE_CONFIG.totalWaves) { spawnBossWave(); }
+          if (next > TOTAL) { spawnBossWave(); }
           else { startWave(next); }
         }
         addText(p.x, p.y - 30, 'ينهي الموجة!', '#fbbf24');
@@ -2542,6 +2578,7 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
       if (!g.last) g.last = ts;
       let dt = (ts - g.last) / 1000; g.last = ts;
       if (dt > 0.05) dt = 0.05;
+      if (fastRef.current) dt *= 1.5;   // «×1.5» (2026-12-19)
       if ((phaseRef.current === 'playing' || phaseRef.current === 'victory') && !g.over && !g.finished) {
         try { update(dt); } catch (err) { console.error('[MegaDuck] update error:', err); }
       }
@@ -2732,13 +2769,13 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
     g.finished = true;
     onResultRef.current({
       cleared: false, coinsEarned: 0, capsules: [], boons: [], killedMonsters: [], killedBoss: null,
-      charId: characterId, stageId,
+      charId: characterId, stageId, mode, dailyKey,
       farthestWave: g.collected?.farthestWave || 1,
       encounteredModifiers: g.collected?.encounteredModifiers || [],
       killCounts: g.collected?.killCounts || {},
       masteryGained: g.masteryLevels || 0,
     });
-  }, [characterId, stageId]);
+  }, [characterId, stageId, mode, dailyKey]);
 
   const joy = gameRef.current?.joy;
   const abilityInfo = char?.ability || { name: '—', icon: '🔒' };
@@ -2768,6 +2805,10 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
         <button onClick={cycleMap} title="الخريطة (N)" aria-label="الخريطة" className={`game-ui-btn self-center bg-card/80 backdrop-blur border border-border rounded-lg p-2 hover:bg-primary/20 ${mapMode ? 'text-primary' : 'text-foreground/60'}`}>
           <MapIcon size={18} />
         </button>
+        <button onClick={toggleFast} title="سرعة اللعب" aria-label="سرعة اللعب ×1.5" className={`game-ui-btn self-center bg-card/80 backdrop-blur border border-border rounded-lg px-1.5 py-2 text-[11px] font-black hover:bg-primary/20 ${fast ? 'text-primary' : 'text-foreground/60'}`}>×1.5</button>
+        {(stage.id > 20 || mode) && (
+          <button onClick={() => setRuleIntro(r => (r ? 0 : 8))} title="قانون المرحلة" aria-label="قانون المرحلة" className="game-ui-btn self-center bg-card/80 backdrop-blur border border-border rounded-lg p-2 text-foreground hover:bg-primary/20"><HelpCircle size={18} /></button>
+        )}
       </div>
 
       {/* Ability icon (side) with cooldown */}
@@ -2793,7 +2834,7 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
       <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-1 w-[94%] max-w-md" dir="rtl">
         <div className="flex items-center gap-2">
           <div className="bg-black/55 rounded px-2 py-0.5 text-xs font-bold text-white">❤️ {hud.hp}/{hud.maxHp}</div>
-          <div className="text-[10px] text-white/80 font-bold">Lv {hud.level} • موجة {hud.wave}/10</div>
+          <div className="text-[10px] text-white/80 font-bold">Lv {hud.level} • موجة {hud.wave}/{totalTxt}</div>
         </div>
         <div className="w-56 max-w-[80%] h-2.5 bg-black/55 rounded overflow-hidden">
           <div className="h-full bg-red-500" style={{ width: `${(hud.hp / hud.maxHp) * 100}%` }} />
@@ -2830,25 +2871,29 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
 
       {ruleIntro > 0 && phase === 'playing' && (
         <div onClick={() => setRuleIntro(0)} className="absolute top-24 left-1/2 -translate-x-1/2 z-20 w-[92%] max-w-sm rounded-2xl border-2 bg-black/75 backdrop-blur p-3 text-center cursor-pointer" style={{ borderColor: stage.accent }} dir="rtl">
-          <div className="text-[11px] font-bold opacity-80" style={{ color: stage.accent }}>المرحلة {stage.id}</div>
+          <div className="text-[11px] font-bold opacity-80" style={{ color: stage.accent }}>{endless ? '♾️ بلا نهاية' : mode === 'daily' ? `📅 تحدي اليوم · المرحلة ${stage.id}` : `المرحلة ${stage.id}`}</div>
           <div className="text-base font-black text-white mb-1">{stage.name}</div>
           <div className="text-xs text-white/85 leading-relaxed">{stage.desc}</div>
+          {extraStage && (<>
+            <div className="text-[11px] font-bold mt-2 text-amber-300">+ قانون «{extraStage.name}» فوقه</div>
+            <div className="text-xs text-white/85 leading-relaxed">{extraStage.desc}</div>
+          </>)}
         </div>
       )}
 
       {/* Wave counter + modifier + coins top-center */}
       <div className="absolute top-2 left-1/2 -translate-x-1/2 z-10 flex flex-col items-center gap-0.5">
         {hud.bossSpawned ? (
-          <div className="bg-red-900/70 rounded px-2 sm:px-3 py-1 text-xs sm:text-sm font-black text-red-300 animate-pulse">⚠ موجة 10 — معركة الزعيم</div>
+          <div className="bg-red-900/70 rounded px-2 sm:px-3 py-1 text-xs sm:text-sm font-black text-red-300 animate-pulse">⚠ موجة {hud.wave} — معركة الزعيم</div>
         ) : hud.wavePhase === 'prep' ? (
           <button onClick={skipPrep} className="bg-sky-900/70 hover:bg-sky-800 rounded px-2 sm:px-3 py-1 text-xs sm:text-sm font-black text-sky-300 transition-colors animate-pulse">
-            🛠 استعد! الموجة {Math.min(hud.wave + 1, 10)} خلال {Math.ceil(hud.time)}ث <span className="block sm:inline text-[10px] sm:text-sm font-bold opacity-80">(اضغط للتخطي)</span>
+            🛠 استعد! الموجة {Math.min(hud.wave + 1, TOTAL)} خلال {Math.ceil(hud.time)}ث <span className="block sm:inline text-[10px] sm:text-sm font-bold opacity-80">(اضغط للتخطي)</span>
           </button>
         ) : hud.wavePhase === 'burst' ? (
           <div className="bg-red-900/70 rounded px-2 sm:px-3 py-1 text-xs sm:text-sm font-black text-red-300 animate-pulse">⚔ موجة قوية! اقضِ عليها</div>
         ) : (
           <div className="bg-black/50 rounded px-2 sm:px-3 py-1 text-xs sm:text-sm font-black text-primary">
-            🌊 موجة {hud.wave}/10 — {Math.ceil(hud.time)}ث
+            🌊 موجة {hud.wave}/{totalTxt} — {Math.ceil(hud.time)}ث
           </div>
         )}
         {modInfo && (
@@ -2941,7 +2986,7 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
         <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/70 backdrop-blur-sm">
           <div className="bg-card border border-border rounded-2xl p-6 w-72 max-w-[90%] flex flex-col gap-3">
             <h2 className="text-2xl font-bold text-center text-primary">إيقاف مؤقت</h2>
-            <div className="text-center text-xs text-muted-foreground">الموجة {hud.wave}/10 {modInfo ? `• ${modInfo.icon} ${modInfo.name}` : ''}</div>
+            <div className="text-center text-xs text-muted-foreground">الموجة {hud.wave}/{totalTxt} {modInfo ? `• ${modInfo.icon} ${modInfo.name}` : ''}</div>
             <button onClick={togglePause} className="w-full py-3 bg-primary text-primary-foreground rounded-xl font-bold">استئناف</button>
             <button onClick={giveUp} className="w-full py-3 bg-destructive text-destructive-foreground rounded-xl font-bold">استسلام (تفقد كل الغنائم)</button>
             <button onClick={onExit} className="w-full py-3 bg-secondary text-secondary-foreground rounded-xl font-bold">خروج للموقع</button>
@@ -2980,6 +3025,12 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
               <Trophy className="text-yellow-400 mx-auto mb-2" size={40} />
               <h2 className="text-2xl font-black gold-gradient-text mb-1">هزمت الزعيم!</h2>
               <p className="text-sm text-muted-foreground">اجمع غنائمك! تنتهي الجولة خلال <span className="text-primary font-black">{Math.ceil(hud.roamTimer)}ث</span></p>
+              {STAGE_FACTS[stage.id] && !endless && (
+                <div className="mt-2 max-w-xs mx-auto text-right rounded-xl bg-white/5 border border-white/10 p-2" dir="rtl">
+                  <div className="text-[11px] font-black text-sky-300">💡 شو تعلمت</div>
+                  <div className="text-xs text-white/90 leading-relaxed">{STAGE_FACTS[stage.id]}</div>
+                </div>
+              )}
               <button onClick={skipRoam} className="mt-3 px-4 py-2 bg-primary text-primary-foreground rounded-xl font-bold text-sm hover:bg-primary/90 transition-colors pointer-events-auto">
                 تخطّي وإنهاء الجولة
               </button>
@@ -3046,11 +3097,18 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
             <div className="text-5xl">💀</div>
             <h2 className="text-3xl font-black text-destructive">انتهت اللعبة</h2>
             <div className="text-sm text-muted-foreground space-y-1">
-              <div>وصلت للموجة: <b className="text-foreground">{hud.wave}/10</b></div>
+              <div>وصلت للموجة: <b className="text-foreground">{hud.wave}/{totalTxt}</b></div>
               <div>المستوى: <b className="text-foreground">{hud.level}</b></div>
               <div>القتلات: <b className="text-foreground">{hud.kills}</b></div>
               <div>العملات المكتسبة: <b className="text-yellow-400">{gameRef.current?.collected?.coins || 0} 🪙</b></div>
             </div>
+            {STAGE_FACTS[stage.id] && !endless && (
+              <div className="w-full text-right rounded-xl bg-muted/40 border border-border p-2" dir="rtl">
+                <div className="text-[11px] font-black text-sky-400">💡 فكرة المرحلة</div>
+                <div className="text-xs text-foreground/90 leading-relaxed">{STAGE_FACTS[stage.id]}</div>
+                {readOf(stage.id) && <a href={readOf(stage.id).to} target="_blank" rel="noreferrer" className="inline-block mt-1 text-xs font-bold text-primary underline">📖 اقرأ عن الموضوع بـ«{readOf(stage.id).name}»</a>}
+              </div>
+            )}
             {(() => {
               const c = gameRef.current?.collected || {};
               const items = [
@@ -3076,7 +3134,7 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
                 tubes: c.tubes || [],
                 killedMonsters: c.killedMonsters || [], killedBoss: c.killedBoss || null,
                 charId: characterId, weaponId,
-                stageId,
+                stageId, mode, dailyKey,
                 farthestWave: c.farthestWave || 1,
                 encounteredModifiers: c.encounteredModifiers || [],
                 gainedUpgrades: (g?.gainedUpgrades || []).map(u => u.id),
