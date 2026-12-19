@@ -1,6 +1,7 @@
 import React from 'react';
 import { Play, Lock, Check } from 'lucide-react';
 import { STAGES, getBoss } from '../data/gameData.js';
+import { WORLD_NAMES } from '../data/stagesNew.js';
 import { ScreenShell } from './shared.jsx';
 
 export default function StageSelect({ save, onPlay, onBack }) {
@@ -15,8 +16,18 @@ export default function StageSelect({ save, onPlay, onBack }) {
           const unlocked = save.unlockedStages.includes(stage.id);
           const cleared = save.unlockedStages.includes(stage.id + 1);
           const boss = getBoss(stage.bossId);
+          // stages 21–68 come in worlds of six (2026-12-19): a heading before each world's first stage
+          const worldHead = stage.world != null && (stage.id - 21) % 6 === 0;
           return (
-            <div key={stage.id}
+            <React.Fragment key={stage.id}>
+            {worldHead && (
+              <div className="sm:col-span-2 mt-3 flex items-center gap-2 text-sm font-black" style={{ color: stage.accent }}>
+                <span className="h-px flex-1 opacity-40" style={{ background: stage.accent }} />
+                العالم {stage.world}: {WORLD_NAMES[stage.world - 1]}
+                <span className="h-px flex-1 opacity-40" style={{ background: stage.accent }} />
+              </div>
+            )}
+            <div
               className={`relative rounded-2xl border-2 p-4 overflow-hidden transition-all ${unlocked ? 'border-primary/50 bg-card/70 cursor-pointer hover:border-primary hover:scale-[1.01]' : 'border-border bg-card/30 opacity-70'}`}
               style={unlocked ? { boxShadow: `inset 0 0 30px ${stage.accent}22` } : {}}
               onClick={() => unlocked && onPlay(stage.id)}>
@@ -49,6 +60,7 @@ export default function StageSelect({ save, onPlay, onBack }) {
                 </div>
               )}
             </div>
+            </React.Fragment>
           );
         })}
       </div>

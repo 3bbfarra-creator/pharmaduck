@@ -107,7 +107,7 @@ export default function CharactersScreen({ save, buyCharacter, equipCharacter, o
             ) : c.unlockStage ? (
               <PrimaryButton disabled>أكمل المرحلة {c.unlockStage} لفتحها</PrimaryButton>
             ) : c.secretCode ? (
-              <PrimaryButton disabled>متاح عبر كود سري</PrimaryButton>
+              <PrimaryButton disabled>{c.codeAfter ? `كود سري — بيبين بعد المرحلة ${c.codeAfter}` : 'متاح عبر كود سري'}</PrimaryButton>
             ) : (
               <PrimaryButton disabled={fallen && false} onClick={() => {
                 const r = buyCharacter(c.id);
