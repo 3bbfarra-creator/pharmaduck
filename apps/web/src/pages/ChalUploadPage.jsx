@@ -205,7 +205,7 @@ export default function ChalUploadPage() {
   }, [c]);
   if (!dev) return <Navigate to="/" replace />;
   const up = (p) => setC((x) => ({ ...x, ...p }));
-  const run = async (fn, ok) => { setBusy(true); setMsg(null); try { await fn(); if (ok) setMsg(['ok', ok]); } catch (e) { setMsg(['bad', errText(e)]); } setBusy(false); };
+  const run = async (fn, ok) => { setBusy(true); setMsg(null); try { const r = await fn(); if (ok) setMsg(['ok', typeof ok === 'function' ? ok(r) : ok]); } catch (e) { setMsg(['bad', errText(e)]); } setBusy(false); };
   const open = (slug, draft) => run(async () => { const j = await getChallenge(slug, draft); setC({ ...fresh(), ...j.ch }); setTab('file'); });
   // «احذفها» (owner, 2026-12-17: «بتسوي زر اذا بدي احذف شي»): off the site and gone, draft included. The owner only.
   const drop = (m) => { if (!window.confirm(`تحذف «${m.title || m.slug}» من الموقع؟ بتختفي عن الطلاب وما بترجع (حتى المسودة بتنمسح).`)) return;
@@ -278,7 +278,7 @@ export default function ChalUploadPage() {
     return { ...x, xgame: { html: x.up.html, shape: 'tall', hash: hashOf(x.up.html) }, up: { ...x.up, bad: !!x.up.badWhy } };
   });
   // what is stored: the challenge itself; the uploaded page only when it is kept as a game
-  const save = async () => { const { up: u, ...rest } = named(c); const x = { ...rest, slug: slugFor(c), kind: c.kind === 'subject' ? 'subject' : undefined, up: u ? { name: u.name, how: u.how, notes: u.notes } : null }; await saveChallenge(x); setC({ ...c, slug: x.slug }); return x; };
+  const save = async () => { const { up: u, ...rest } = named(c); const x = { ...rest, slug: slugFor(c), kind: c.kind === 'subject' ? 'subject' : undefined, up: u ? { name: u.name, how: u.how, notes: u.notes } : null }; const sr = await saveChallenge(x); setC({ ...c, slug: x.slug }); return Object.defineProperty(x, 'onTrial', { value: !!(sr && sr.trial) }); };
 
   /* ---------- the list ---------- */
   if (!c) {
@@ -378,7 +378,7 @@ export default function ChalUploadPage() {
       {probs.length > 0 && tab !== 'try' && <div className="pd-bd-card pd-np-probs"><b><CircleAlert size={15} /> قبل النشر</b><ul>{probs.map((p) => <li key={p}>{p}</li>)}</ul></div>}
       {msg && <p className={`pd-bd-msg ${msg[0]}`}>{msg[1]}{msg[0] === 'ok' && c.slug && <> <Link to={`/c/${c.slug}`}>/c/{c.slug} <ExternalLink size={12} /></Link></>}</p>}
       <div className="pd-bd-bar">
-        <button type="button" className="pd-bd-go" disabled={busy || !(c.title || '').trim() || !c.sections.length} onClick={() => run(save, 'انحفظت المسودة ✓')}><Save size={16} /> احفظ مسودة</button>
+        <button type="button" className="pd-bd-go" disabled={busy || !(c.title || '').trim() || !c.sections.length} onClick={() => run(save, (x) => (x && x.onTrial ? 'انحفظت المسودة ✓ وتحدّث التجريب على الموقع' : 'انحفظت المسودة ✓'))}><Save size={16} /> احفظ مسودة</button>
         {admin && <button type="button" className="pd-bd-go pub" disabled={busy || probs.length > 0} title={probs.length ? 'صلّح اللي تحت «قبل النشر» أول' : ''}
           onClick={() => run(async () => { const x = await save(); await publishChallenge(x.slug); setList(await listChallenges()); }, 'انتشر ✓ بيبين كرت بصفحة التحديات')}><Send size={16} /> انشر</button>}
         {/* «جرّب على الموقع» (owner, 2026-12-19): any developer, the draft in its real place for developers only */}

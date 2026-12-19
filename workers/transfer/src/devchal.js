@@ -14,6 +14,7 @@
 //   before the live one. Publishing or deleting the challenge drops its trial copy.
 //   POST /dc/trial    {token, slug}                   → {ok}                                 the draft, for developers only
 //   POST /dc/untrial  {token, slug}                   → {ok}                                 off the trial
+//   /dc/save of a slug on trial updates the trial copy too (answers {ok, trial: true})
 //   POST /dc/dict     {token}                          → {dict: {en: ar}}                     «ابني التحدي كامل»: Arabic titles developers wrote
 //   POST /dc/learn    {token, pairs: [[en, ar]]}       → {ok}                                 learned at once for every challenge after it
 // The learned dictionary is one row (slug '_dict', stage 'dict'), so /dc/list (live/draft only) never shows it.
@@ -123,7 +124,11 @@ export async function devChal(path, body, env, now) {
     await env.DB.prepare(`INSERT INTO dev_chal (slug, stage, title, en, grp, icon, data, by, at, tgt) VALUES (?, 'draft', ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(slug, stage) DO UPDATE SET title = excluded.title, en = excluded.en, grp = excluded.grp, icon = excluded.icon, data = excluded.data, by = excluded.by, at = excluded.at, tgt = excluded.tgt`)
       .bind(slug, clean(ch.title, 60), clean(ch.en, 80), clean(ch.grp, 10), clean(ch.icon, 12), data, a.display, now, ch.grp === 'pgx' ? clean(ch.for, 60).replace(/[^a-z0-9-]/g, '') : '').run();
-    return [200, { ok: true }];
+    // (owner, 2026-12-19: «خلي احفظ مسودة تحدّث التجريب لحالها») a draft that is on trial updates its trial copy too
+    const t = await env.DB.prepare(`UPDATE dev_chal SET title = (SELECT title FROM dev_chal WHERE slug = ?1 AND stage = 'draft'), en = (SELECT en FROM dev_chal WHERE slug = ?1 AND stage = 'draft'),
+      grp = (SELECT grp FROM dev_chal WHERE slug = ?1 AND stage = 'draft'), icon = (SELECT icon FROM dev_chal WHERE slug = ?1 AND stage = 'draft'), data = ?2, by = ?3, at = ?4,
+      tgt = (SELECT tgt FROM dev_chal WHERE slug = ?1 AND stage = 'draft') WHERE slug = ?1 AND stage = 'trial'`).bind(slug, data, a.display, now).run();
+    return [200, { ok: true, ...(t && t.meta && t.meta.changes ? { trial: true } : {}) }];
   }
   if (path === '/dc/trial') {
     const r = await env.DB.prepare("SELECT * FROM dev_chal WHERE slug = ? AND stage = 'draft'").bind(slug).first();

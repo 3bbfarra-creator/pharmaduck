@@ -97,7 +97,7 @@ export default function GameMakerPage({ mode = 'games' }) {
       <Link to="/dev" className="pd-bd-ghost">ارجع للوحة المطورين</Link>
     </div>
   );
-  const run = async (fn, ok) => { setBusy(true); setMsg(null); try { await fn(); if (ok) setMsg(['ok', ok]); } catch (e) { setMsg(['bad', errText(e)]); } setBusy(false); };
+  const run = async (fn, ok) => { setBusy(true); setMsg(null); try { const r = await fn(); if (ok) setMsg(['ok', typeof ok === 'function' ? ok(r) : ok]); } catch (e) { setMsg(['bad', errText(e)]); } setBusy(false); };
   const open = (slug, draft) => run(async () => { const j = await getChallenge(slug, draft); setG({ ...newGame(j.ch.engine), ...j.ch }); setTab(firstTab(j.ch.engine)); });
   // «احذفها» (owner, 2026-12-17: «بتسوي زر اذا بدي احذف شي»): off the site and gone, draft included. The owner only.
   const drop = (m) => { if (!window.confirm(`تحذف «${m.title || m.slug}» من الموقع؟ بتختفي عن الطلاب وما بترجع (حتى المسودة بتنمسح).`)) return;
@@ -166,7 +166,7 @@ export default function GameMakerPage({ mode = 'games' }) {
   const keep = (pics) => { const ks = picKeys(g), o = {}; Object.entries(pics || {}).forEach(([k, u]) => { if (ks.includes(k) && picOk(u)) o[k] = u; }); return o; };
   // «وين بتبين» (2026-12-14): an uploaded game can be on /games, inside a challenge ('pgx' + for) or a whole challenge ('pgy…')
   const place = e.id === 'html' ? (M.places.includes(g.grp) ? g.grp : M.places[0]) : 'pgg';
-  const save = async () => { const x = { ...g, slug: slugFor(g), grp: place, kind: 'game', pics: keep(g.pics), ...(place === 'pgx' ? {} : { for: '' }) }; await saveChallenge(x); setG(x); return x; };
+  const save = async () => { const x = { ...g, slug: slugFor(g), grp: place, kind: 'game', pics: keep(g.pics), ...(place === 'pgx' ? {} : { for: '' }) }; const sr = await saveChallenge(x); setG(x); return Object.defineProperty(x, 'onTrial', { value: !!(sr && sr.trial) }); };
   const builtChs = ((mine && mine.live) || []).filter((m) => !/^pg/.test(m.grp || '') || /^pgy/.test(m.grp)).filter((m) => m.slug !== g.slug);
   return (
     <div className="pd-bd" dir="rtl">
@@ -296,7 +296,7 @@ export default function GameMakerPage({ mode = 'games' }) {
       {probs.length > 0 && tab !== 'try' && <div className="pd-bd-card pd-np-probs"><b><CircleAlert size={15} /> قبل النشر</b><ul>{probs.map((p) => <li key={p}>{p}</li>)}</ul></div>}
       {msg && <p className={`pd-bd-msg ${msg[0]}`}>{msg[1]}{msg[0] === 'ok' && g.slug && <> <Link to={`/c/${g.slug}`}>/c/{g.slug} <ExternalLink size={12} /></Link></>}</p>}
       <div className="pd-bd-bar">
-        <button type="button" className="pd-bd-go" disabled={busy || !g.title.trim()} onClick={() => run(save, 'انحفظت المسودة ✓')}><Save size={16} /> احفظ مسودة</button>
+        <button type="button" className="pd-bd-go" disabled={busy || !g.title.trim()} onClick={() => run(save, (x) => (x && x.onTrial ? 'انحفظت المسودة ✓ وتحدّث التجريب على الموقع' : 'انحفظت المسودة ✓'))}><Save size={16} /> احفظ مسودة</button>
         {admin && <button type="button" className="pd-bd-go pub" disabled={busy || probs.length > 0} title={probs.length ? 'صلّح اللي تحت «قبل النشر» أول' : ''}
           onClick={() => run(async () => { const x = await save(); await publishChallenge(x.slug); setMine(await listChallenges()); }, place === 'pgx' ? 'انتشرت ✓ بتبين بزر «ألعاب +» جوّا التحدي' : /^pgy/.test(place) ? 'انتشر ✓ بيبين كرت بصفحة التحديات' : 'انتشرت ✓ بتبين كرت بقسم الألعاب')}><Send size={16} /> انشر</button>}
         {/* «جرّب على الموقع» (owner, 2026-12-19): any developer, the draft in its real place for developers only */}
