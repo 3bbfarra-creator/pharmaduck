@@ -68,6 +68,7 @@ export function useTw() {
 export const useTweaks = () => useTw().tw;
 export const twNow = () => view;   // outside React (plain-JS pages)
 export const useIsDev = () => useTw().dev;
+export const twIsAdmin = () => !!S.admin;   // outside React: this account is the site's owner (the server said so in /tw/all)
 export const setEditing = (on) => { ssSet('pd_tw_edit_session', on); set({ editing: !!on }); };
 export const setPreview = (on) => { ssSet('pd_tw_nopreview_session', !on); set({ preview: !!on }); };
 
