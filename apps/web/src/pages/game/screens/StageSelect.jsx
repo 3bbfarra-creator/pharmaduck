@@ -25,7 +25,7 @@ export default function StageSelect({ save, onPlay, onPlayMode, onBack }) {
                   <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${won ? 'text-green-400 bg-green-500/10' : 'text-yellow-300 bg-yellow-500/10'}`}>{won ? '✓ أخذت مكافأة اليوم' : `+${DAILY_COINS} 🪙`}</span>
                 </div>
                 <div className="text-sm font-bold text-foreground mt-1">{d.stage.name}{d.from ? ` + قانون «${d.from.name}»` : ''}</div>
-                <div className="text-[11px] text-muted-foreground">مرحلتين بقانونين، نفس التحدي لكل الطلاب اليوم.</div>
+                <div className="text-[11px] text-muted-foreground">مرحلة بقانونين، ونفس التحدي لكل الطلاب اليوم.</div>
               </button>
             )}
             {endlessOpen(save) && (

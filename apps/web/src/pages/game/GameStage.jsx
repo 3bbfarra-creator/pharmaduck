@@ -2809,7 +2809,7 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
         <button onClick={cycleMap} title="الخريطة (N)" aria-label="الخريطة" className={`game-ui-btn self-center bg-card/80 backdrop-blur border border-border rounded-lg p-2 hover:bg-primary/20 ${mapMode ? 'text-primary' : 'text-foreground/60'}`}>
           <MapIcon size={18} />
         </button>
-        <button onClick={toggleFast} title="سرعة اللعب" aria-label="سرعة اللعب ×1.5" className={`game-ui-btn self-center bg-card/80 backdrop-blur border border-border rounded-lg px-1.5 py-2 text-[11px] font-black hover:bg-primary/20 ${fast ? 'text-primary' : 'text-foreground/60'}`}>×1.5</button>
+        <button onClick={toggleFast} dir="ltr" title="سرعة اللعب" aria-label="سرعة اللعب ×1.5" className={`game-ui-btn self-center bg-card/80 backdrop-blur border border-border rounded-lg px-1.5 py-2 text-[11px] font-black hover:bg-primary/20 ${fast ? 'text-primary' : 'text-foreground/60'}`}>×1.5</button>
         {(stage.id > 20 || mode) && (
           <button onClick={() => setRuleIntro(r => (r ? 0 : 8))} title="قانون المرحلة" aria-label="قانون المرحلة" className="game-ui-btn self-center bg-card/80 backdrop-blur border border-border rounded-lg p-2 text-foreground hover:bg-primary/20"><HelpCircle size={18} /></button>
         )}

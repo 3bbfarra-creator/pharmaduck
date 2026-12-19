@@ -113,6 +113,9 @@ absolute)`, which Mega Duck calls from `useGameSave.js` and `GameStage.jsx`.
 | `md_lasa`           | `mega_lasa_right`          | 30     | Right drug dispensed in stage 69 |
 | `md_customers`      | `mega_customers_served`    | 50     | Customers walked to the counter in stage 70 |
 | `md_no_customer_lost` | `mega_no_customer_lost`  | 1      | Stage 70 cleared, 5+ served and none lost |
+| `md_daily`          | `mega_daily_won`           | 7      | «تحدي اليوم» won 7 times (the 600 🪙 comes once a day) |
+| `md_endless`        | `mega_endless_best`        | 30     | Wave 30 in «بلا نهاية» (absolute: best wave) |
+| `md_combo`          | `mega_combo_played`        | 10     | A run with a character and its own weapon (`data/combos.js`) |
 
 ---
 
