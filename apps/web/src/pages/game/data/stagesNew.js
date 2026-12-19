@@ -257,12 +257,14 @@ const B = [
   [70, '🔎', 'Dr. Google', 'all', 'summon', 'all', 'قريت عالنت إنه...!', '#f59e0b', '📱'],
 ];
 const FINAL = 70;   // the last boss of the game: tougher than a world boss
+// boss artwork (owner, 2026-12-19): drawn in place of the emoji in the arena, /game/boss/b<stage>.webp, trimmed, 360px tall, transparent
+export const BOSS_ART = [26, 32, 38, 44, 50, 56, 62, 68, 69, 70];
 
 export const NEW_BOSSES = B.map(([stage, emoji, name, ability, behavior, skill, skillName, color, projEmoji]) => {
   const worldBoss = (stage - 20) % 6 === 0 || stage === FINAL;
   const k = stage - 21;
   const b = {
-    id: 'b' + stage, emoji, name, ability, behavior, skill, skillName,
+    id: 'b' + stage, emoji, name, ability, behavior, skill, skillName, img: BOSS_ART.includes(stage) ? `/game/boss/b${stage}.webp` : undefined,
     hp: Math.round((8600 + k * 450) * (stage === FINAL ? 1.6 : worldBoss ? 1.25 : 1)), speed: 44 + (k % 4) * 3, dmg: 55 + Math.floor(k / 2),
     r: stage === FINAL ? 62 : worldBoss ? 56 : 50, xp: 620 + k * 15, color: color || W.find(w => w[0] === stage)[1],
   };

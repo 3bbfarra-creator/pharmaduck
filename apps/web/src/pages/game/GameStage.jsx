@@ -222,6 +222,15 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
 
     const weaponIcon = weapon?.icon || '🪶';
 
+    // boss artwork (2026-12-19): a boss with `img` is drawn from its picture instead of its emoji; until it loads, the emoji
+    const spriteImgs = new Map();
+    const spriteImg = (src) => {
+      let im = spriteImgs.get(src);
+      if (!im) { im = new Image(); im.decoding = 'async'; im.onerror = () => { im.bad = true; }; im.src = src; spriteImgs.set(src, im); }
+      return (!im.bad && im.complete && im.naturalWidth) ? im : null;
+    };
+    { const sb = getBoss(stage.bossId); if (sb?.img) spriteImg(sb.img); }
+
     // static AI-generated background artwork — one distinct image per stage,
     // loaded once and reused every run (no procedural/per-run generation)
     const stageBgImg = new Image();
@@ -2375,7 +2384,11 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
         if (e.hitFlash > 0) { ctx.shadowColor = '#ffffff'; ctx.shadowBlur = 16; }
         else { ctx.shadowColor = e.color; ctx.shadowBlur = 10; }
         ctx.font = (e.r * 2) + 'px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(e.burrowed ? '🕳️' : e.emoji, e.x, e.y);
+        const art = !e.burrowed && e.img ? spriteImg(e.img) : null;
+        if (art) {   // picture stands a little taller than the hit circle, feet near its bottom edge
+          const h = e.r * 2.7, w = h * art.naturalWidth / art.naturalHeight;
+          ctx.drawImage(art, e.x - w / 2, e.y - h * 0.58, w, h);
+        } else ctx.fillText(e.burrowed ? '🕳️' : e.emoji, e.x, e.y);
         ctx.restore();
         if (e.hitFlash > 0) {
           ctx.save();
