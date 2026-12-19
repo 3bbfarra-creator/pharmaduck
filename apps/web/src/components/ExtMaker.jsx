@@ -11,6 +11,12 @@ import { EXT_RULES, SHAPES, MUST, packZip, staticChecks, verdict, hashOf, buildD
 const ICON = { ok: <CircleCheck size={16} className="ok" />, bad: <CircleX size={16} className="bad" />, warn: <TriangleAlert size={16} className="warn" /> };
 const LEVEL = { must: 'لازم', should: 'يفضّل', info: 'كيف بتشتغل' };
 
+// the uploaded file as it is saved now (owner, 2026-12-19), for a game or a challenge's original page
+function downloadFile(name, text) {
+  const u = URL.createObjectURL(new Blob([text], { type: 'text/html;charset=utf-8' }));
+  const a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(u), 4000);
+}
 export function downloadTemplate(chal) {
   if (chal) { downloadChalPrompt(); return; }
   const b = new Blob([EXT_TEMPLATE], { type: 'text/html' }), u = URL.createObjectURL(b), a = document.createElement('a');
@@ -131,6 +137,7 @@ export function ExtFileTab({ g, setExt, shapeOf }) {
         <label className="pd-bd-go"><Upload size={16} /> {x.html ? 'غيّر الملف' : chal ? 'ارفع التحدي' : 'ارفع اللعبة'}<input type="file" accept=".html,.htm,.zip,text/html,application/zip" hidden onChange={(ev) => { const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; if (f) file(f); }} /></label>
         <button type="button" className="pd-bd-ghost" onClick={() => setRules(!rules)}><BookOpen size={15} /> {rules ? 'سكّر القوانين' : 'القوانين'}</button>
         <button type="button" className="pd-bd-ghost" onClick={() => downloadTemplate(isChal(g))}><Download size={15} /> {isChal(g) ? 'برومبت التحدي' : 'القالب'}</button>
+        {x.html && <button type="button" className="pd-bd-ghost" onClick={() => downloadFile(`${(g.title || g.slug || 'page').replace(/[\\/:*?"<>|]+/g, ' ').trim()}.html`, x.html)}><Download size={15} /> حمّل الملف</button>}
       </div>
       {rules && <ExtRules />}
       {busy && <p className="pd-bd-dim"><Loader2 size={14} className="spin" /> عم نجمّع الملفات…</p>}

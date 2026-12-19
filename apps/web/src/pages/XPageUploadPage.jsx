@@ -138,6 +138,8 @@ export default function XPageUploadPage() {
           <div className="pd-bd-row">
             <label className="pd-bd-go"><Upload size={16} /> {c.html ? 'غيّر الملف' : 'ارفع الصفحة'}<input type="file" accept=".html,.htm,.zip,text/html,application/zip" hidden onChange={(ev) => { const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; if (f) file(f); }} /></label>
             <button type="button" className="pd-bd-ghost" onClick={() => download('pharmaduck-page.html', XP_TEMPLATE)}><Download size={15} /> حمّل القالب</button>
+            {/* (owner, 2026-12-19: «ما بتقدر تظهر الملف المرفوع بصفحة من برا بلوحة المطورين؟»): the page's own file as it is saved now */}
+            {c.html && <button type="button" className="pd-bd-ghost" onClick={() => download(`${(c.title || c.slug || 'page').replace(/[\\/:*?"<>|]+/g, ' ').trim()}.html`, c.html)}><Download size={15} /> حمّل الملف</button>}
             <button type="button" className="pd-bd-ghost" onClick={() => setRules(!rules)}><BookOpen size={15} /> {rules ? 'سكّر' : 'القوانين'}</button>
           </div>
           {rules && <Rules />}
