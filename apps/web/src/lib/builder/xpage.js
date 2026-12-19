@@ -286,7 +286,8 @@ function size(el,cs){if(!window.PD_FIT||FORM[el.tagName]||/icon|awesome|material
 var head=/^H[1-6]$/.test(el.tagName)||parseInt(cs.fontWeight,10)>=600||fs>22,t=fs<=12.5?fs:fs<=13.6?13:!head||fs<=16.6?15:fs<=19.5?17:fs<=24.5?20:fs<=34?26:30;if(Math.abs(t-fs)<0.6)return;put(el,'font-size',t+'px');
 var lh=cs.lineHeight;if(/px$/.test(lh))put(el,'line-height',(parseFloat(lh)*t/fs).toFixed(1)+'px')}
 function walk(el){try{fix(el)}catch(e){}var k=el.children||[];for(var i=0;i<k.length;i++)walk(k[i])}
-function run(){busy=true;try{readSite();var list=q;q=[];for(var i=0;i<list.length;i++)if(list[i].isConnected)walk(list[i]);try{top0()}catch(e){}}finally{busy=false;sched=0}}
+function run(){busy=true;try{readSite();var list=q;q=[];for(var i=0;i<list.length;i++)if(list[i].isConnected)walk(list[i]);try{top0()}catch(e){}}finally{busy=false;sched=0;show()}}
+function show(){var h=document.getElementById('pd-hide');if(h)h.parentNode.removeChild(h)}
 function later(el){q.push(el);if(!sched){sched=1;(window.requestAnimationFrame||setTimeout)(run)}}
 function redo(){var d=document.querySelectorAll('*');for(var i=0;i<d.length;i++)clear(d[i]);later(document.documentElement)}
 function start(){try{BG=pageBg();readSite();vars()}catch(e){}later(document.documentElement);try{new MutationObserver(function(ms){if(busy)return;ms.forEach(function(m){
@@ -297,6 +298,7 @@ window.addEventListener('message',function(e){if(e.data&&e.data.pdTh===1)setTime
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 window.addEventListener('load',function(){later(document.documentElement)})})();`;
 
+const HIDE_JS = "(function(){try{var s=document.createElement('style');s.id='pd-hide';s.textContent='html{visibility:hidden!important}';(document.head||document.documentElement).appendChild(s);setTimeout(function(){if(s.parentNode)s.parentNode.removeChild(s)},3000)}catch(e){}})();";
 /* the page as its frame gets it: the games' page (buildDoc) with these doors, and the site's look over it */
 // icons (2026-12-17): the emoji → line icons script (extgame.js iconTail), with the site's look
 export function xpDoc(buildDoc, html, { theme, save, user, subjects, ach, earned, timer, lang, reward, skin = true, test, icons = '' } = {}) {
@@ -306,7 +308,9 @@ export function xpDoc(buildDoc, html, { theme, save, user, subjects, ach, earned
     theme, save, test,
     keep: XP_KEEP,
     csp: { img: XP_CSP_IMG },
-    extra: XSDK.replace('__X__', x),
+    // (owner, 2026-12-19: «اول ما افتح الصفحة، شكلها الاصلي بيظهر لمدة ثواني وبعدها بتظهر تلبيسة الموقع»): with the skin on, the page stays
+    // hidden from its first line until SKIN_JS has dressed it (show() after the first pass), or 3 s at most if something goes wrong
+    extra: (skin ? HIDE_JS : '') + XSDK.replace('__X__', x),
     tail: skin ? `<style id="pd-skin">${SKIN_CSS}</style><script>window.PD_FIT=1</script><script>${SKIN_JS}</script>${icons}` : '',
   });
 }
