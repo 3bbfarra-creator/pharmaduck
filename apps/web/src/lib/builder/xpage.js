@@ -69,7 +69,7 @@ export function ytOf(url) {
   if (h === 'youtu.be') v = x.pathname.slice(1, 12);
   else if (x.pathname === '/watch') v = x.searchParams.get('v') || '';
   else { const p = x.pathname.match(/^\/(embed|shorts|live|v)\/([\w-]{11})/); if (p) v = p[2]; }
-  if (!/^[\w-]{11}$/.test(v)) v = '';
+  if (!/^[\w-]{11}$/.test(v) || v === 'videoseries') v = '';   // embed/videoseries?list= is a playlist, not a video
   if (!v && !list) return null;
   return { ...(v ? { v } : {}), ...(list ? { list } : {}) };
 }
@@ -117,7 +117,7 @@ start:function(o){o=o&&typeof o==='object'?o:{sub:o};post('timer',{'do':'start',
 stop:function(){post('timer',{'do':'stop'})},on:function(f){if(typeof f==='function')L.push(f)}};
 var Q={},qn=0,TL=[];
 function ask(t,x){return new Promise(function(ok,no){var id=++qn;Q[id]=[ok,no];post('ask',{id:id,t:t,x:x===undefined?null:x});setTimeout(function(){if(Q[id]){delete Q[id];no(new Error('ما وصل رد من الموقع'))}},25000)})}
-function vars(t){var r=document.documentElement.style,m={bg:'--pd-bg',text:'--pd-text',muted:'--pd-muted',card:'--pd-card',line:'--pd-line',c:'--pd-c'};for(var k in m)if(t[k])r.setProperty(m[k],t[k]);r.setProperty('color-scheme',t.dark?'dark':'light')}
+function vars(t){var r=document.documentElement.style,m={bg:'--pd-bg',text:'--pd-text',muted:'--pd-muted',card:'--pd-card',line:'--pd-line',c:'--pd-c',shine:'--pd-shine',ink:'--pd-shine-ink',edge:'--pd-shine-edge'};for(var k in m)if(t[k])r.setProperty(m[k],t[k]);r.setProperty('color-scheme',t.dark?'dark':'light')}
 pd.lang=X.lang||pd.lang||'ar';pd.theme=pd.theme||{};pd.theme.dark=X.dark!==false;pd.onTheme=function(f){if(typeof f==='function')TL.push(f)};
 pd.say=function(m){post('say',String(m||'').slice(0,200))};
 pd.questions=function(sub){return ask('questions',String(sub||''))};
@@ -133,13 +133,38 @@ window.addEventListener('message',function(e){if(e.source!==P)return;var d=e.dat
 if(d.pdT===1&&d.s){pd.timer.state=d.s;for(i=0;i<L.length;i++){try{L[i](d.s)}catch(x){}}}
 else if(d.pdR===1&&Q[d.id]){var q=Q[d.id];delete Q[d.id];if(d.ok)q[0](d.data);else q[1](new Error(String(d.err||'ما زبط')))}
 else if(d.pdTh===1&&d.t){for(var k in d.t)pd.theme[k]=d.t[k];pd.lang=d.lang||pd.lang;vars(d.t);for(i=0;i<TL.length;i++){try{TL[i]({dark:pd.theme.dark,lang:pd.lang})}catch(x){}}}});
-var lastH=0;function fit(){var d=document.documentElement,b=document.body,h=Math.max(d.scrollHeight,b?b.scrollHeight:0);if(Math.abs(h-lastH)>4){lastH=h;post('height',h)}}
-window.addEventListener('load',function(){fit();try{new ResizeObserver(fit).observe(document.body)}catch(e){setInterval(fit,800)}});
+/* the page's height (owner, 2026-12-19: «بعد ما تفتح عرض المادة، بتبين باقي الصفحة فاضية وطويلة كثير لتحت»): scrollHeight inside a frame
+   is never less than the frame itself, so a page could only grow. Measured instead as the lowest bottom of what is drawn, leaving
+   out boxes as tall as the frame (a min-height:100vh wrapper) and fixed bars, so it shrinks when a screen gets shorter. */
+var lastH=0,fq=0;function measure(){var b=document.body;if(!b)return 0;var vh=innerHeight,sy=window.scrollY||0,m=0,all=b.getElementsByTagName('*');
+for(var i=0;i<all.length;i++){var el=all[i],t=el.tagName;if(t==='SCRIPT'||t==='STYLE'||t==='TEMPLATE'||t==='BR')continue;var r=el.getBoundingClientRect();if(!r.width&&!r.height)continue;
+if(r.height>=vh-2&&el.children.length)continue;if(r.bottom>=vh-2){var p=getComputedStyle(el).position;if(p==='fixed'||p==='sticky')continue}if(r.bottom+sy>m)m=r.bottom+sy}
+var bs=getComputedStyle(b);return Math.ceil(m+(parseFloat(bs.paddingBottom)||0)+(parseFloat(bs.marginBottom)||0)+2)}
+function fit(){fq=0;var h=measure();if(h>0&&Math.abs(h-lastH)>4){lastH=h;post('height',h)}}
+function refit(){if(!fq){fq=1;(window.requestAnimationFrame||setTimeout)(fit)}}
+window.addEventListener('load',function(){fit();try{var ro=new ResizeObserver(refit);ro.observe(document.body);ro.observe(document.documentElement)}catch(e){}
+try{new MutationObserver(refit).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','style','hidden','open']})}catch(e){}setInterval(refit,2000)});
+/* videos (owner, 2026-12-19: «الفيديو ما بيشتغل»): the frame can't open YouTube itself (no new tabs, no outside frames), so a YouTube
+   link, window.open of one, and a YouTube <iframe> (its blocked address kept by buildDoc in data-pd-src) open the site's player, pd.video */
+var YT=/^(https?:)?\\/\\/([\\w-]+\\.)?(youtube\\.com|youtube-nocookie\\.com|youtu\\.be)\\//i;
+document.addEventListener('click',function(e){var a=e.target&&e.target.closest?e.target.closest('a[href]'):null;if(!a)return;var h=a.getAttribute('href')||'';if(YT.test(h)){e.preventDefault();e.stopPropagation();pd.video(h)}},true);
+var wo=window.open;window.open=function(u){if(YT.test(String(u||''))){pd.video(String(u));return null}try{return wo.apply(window,arguments)}catch(x){return null}};
+function ytFrame(f){var u=f.getAttribute('data-pd-src')||f.getAttribute('src')||'';if(!YT.test(u)||f.getAttribute('data-pd-yt'))return;f.setAttribute('data-pd-yt','1');
+var id=(/(?:embed\\/|[?&]v=|youtu\\.be\\/|shorts\\/)([\\w-]{11})/.exec(u)||[])[1],cs=getComputedStyle(f),w=f.offsetWidth||parseInt(f.getAttribute('width'),10)||0,hh=f.offsetHeight||parseInt(f.getAttribute('height'),10)||0;
+var bt=document.createElement('button');bt.type='button';bt.className='pd-yt';bt.setAttribute('aria-label','شغّل الفيديو');
+bt.style.cssText='display:'+(cs.display==='inline'?'inline-block':cs.display||'block')+';width:'+(w?w+'px':'100%')+';max-width:100%;aspect-ratio:16/9;'+(hh&&w?'height:'+hh+'px;':'')+'border:0;border-radius:'+(cs.borderRadius||'12px')+';cursor:pointer;background:#000 center/cover no-repeat'+(id?' url(https://i.ytimg.com/vi/'+id+'/hqdefault.jpg)':'')+';position:relative';
+bt.innerHTML='<svg viewBox="0 0 68 48" width="68" height="48" style="position:absolute;inset:0;margin:auto"><path d="M66.5 7.7a8.5 8.5 0 0 0-6-6C55.3.3 34 .3 34 .3s-21.3 0-26.5 1.4a8.5 8.5 0 0 0-6 6C.1 12.9.1 24 .1 24s0 11.1 1.4 16.3a8.5 8.5 0 0 0 6 6C12.7 47.7 34 47.7 34 47.7s21.3 0 26.5-1.4a8.5 8.5 0 0 0 6-6c1.4-5.2 1.4-16.3 1.4-16.3s0-11.1-1.4-16.3z" fill="red"/><path d="M45 24 27 14v20z" fill="#fff"/></svg>';
+bt.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();pd.video(u)});if(f.parentNode)f.parentNode.replaceChild(bt,f)}
+function ytAll(root){if(!root||!root.querySelectorAll)return;if(root.tagName==='IFRAME')ytFrame(root);var l=root.querySelectorAll('iframe');for(var i=0;i<l.length;i++)ytFrame(l[i])}
+function ytStart(){ytAll(document.body);try{new MutationObserver(function(ms){ms.forEach(function(m){if(m.type==='attributes')ytFrame(m.target);else m.addedNodes.forEach(function(n){if(n.nodeType===1)ytAll(n)})})}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['src']})}catch(e){}}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ytStart);else ytStart();
 window.pd=pd})();`;
 
 /* «لبّسها شكل الموقع»: the site's font, buttons and fields over the page's own (after its styles, so these win) */
-export const SKIN_CSS = `html,body{background:var(--pd-bg)!important;color:var(--pd-text)!important}
-body,button,input,select,textarea{font-family:'Readex Pro','Cairo',system-ui,sans-serif!important}
+/* (owner, 2026-12-19: «مش مبينة كإنها صفحة أساسية بالموقع… حتى الخط مش زي باقي الموقع»): the page is see-through over the site's own
+   background (components/XPage.jsx gives the frame no box), and every text takes the site's font, icon fonts left alone */
+export const SKIN_CSS = `html,body{background:transparent!important;color:var(--pd-text)!important}
+body,body :not(svg):not(svg *):not(i):not([class*=icon]):not([class*=Icon]):not([class^=fa]):not([class*=" fa"]):not([class*=material]):not([class*=symbol]):not(code):not(pre):not(kbd){font-family:'Readex Pro','Cairo',system-ui,sans-serif!important}
 button,[type=button],[type=submit],[role=button]{border-radius:12px!important;font-weight:800!important;min-height:40px;border-width:1px!important;cursor:pointer}
 input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{background:var(--pd-card)!important;color:var(--pd-text)!important;border:1px solid var(--pd-line)!important;border-radius:10px!important;min-height:40px}
 input[type=checkbox],input[type=radio],input[type=range],progress{accent-color:var(--pd-c)}
@@ -171,8 +196,12 @@ function hsl(c){var r=c.r/255,g=c.g/255,b=c.b/255,mx=Math.max(r,g,b),mn=Math.min
 if(d){if(mx===r)h=((g-b)/d)%6;else if(mx===g)h=(b-r)/d+2;else h=(r-g)/d+4;h*=60;if(h<0)h+=360}return{h:h,s:s,l:l}}
 function bright(x){return x.s>0.35&&x.l>0.22&&x.l<0.86}
 function tint(x){return x.s>0.25&&x.l>0.1&&x.l<0.97}
-function see(x,a){return'color-mix(in srgb,'+tone(x)+' '+Math.max(12,Math.min(35,Math.round(a*100)))+'%,transparent)'}
-function tone(x){if(x.h>=85&&x.h<=165)return'var(--pd-ok)';if(x.h<=18||x.h>=340)return'var(--pd-bad)';return'var(--pd-c)'}
+function see(x,a,ok){return'color-mix(in srgb,'+tone(x,ok)+' '+Math.max(12,Math.min(35,Math.round(a*100)))+'%,transparent)'}
+/* (owner, 2026-12-19: «الازرار ما بتتبع الثيم»): green stays the site's «right» green only where the page says so (ok, correct, success… in a
+   class, id or variable name, the element's or up to two above it); any other green is the page's main colour and takes the theme's */
+function okish(v){return /(^|[^a-z])(ok|success|correct|right|good|true|done|pass|valid|win)([^a-z]|$)/i.test(String(v||''))}
+function mean(el){for(var p=el,i=0;p&&p.nodeType===1&&i<3;p=p.parentElement,i++){var c=p.className;if(okish(c&&c.baseVal!==undefined?c.baseVal:c)||okish(p.id))return true}return false}
+function tone(x,ok){if(x.h>=85&&x.h<=165)return ok?'var(--pd-ok)':'var(--pd-c)';if(x.h<=18||x.h>=340)return'var(--pd-bad)';return'var(--pd-c)'}
 function lum(c){function f(v){v/=255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4)}return 0.2126*f(c.r)+0.7152*f(c.g)+0.0722*f(c.b)}
 function ratio(a,b){var x=lum(a),y=lum(b);return (Math.max(x,y)+0.05)/(Math.min(x,y)+0.05)}
 function near(a,b){return a&&b&&Math.abs(a.r-b.r)+Math.abs(a.g-b.g)+Math.abs(a.b-b.b)<10}
@@ -191,8 +220,8 @@ var sel=r.selectorText,tgt=/(^|,)\\s*(:root|html)(?![\\w-])/.test(sel)?document.
 for(var j=0;j<r.style.length;j++){var n=r.style[j];if(n.indexOf('--')!==0||n.indexOf('--pd-')===0)continue;var val=r.style.getPropertyValue(n).trim();
 if(!val||/var\\(|gradient|url\\(|^\\d/.test(val))continue;var c=col(val);if(!c||c.a<0.04)continue;var x=hsl(c),to;
 if(/border|line|divider|stroke|outline|separator/i.test(n)&&!bright(x))to='var(--pd-line)';
-else if(c.a<0.6&&tint(x))to=see(x,c.a)
-else if(!bright(x)&&c.a<0.3)to='var(--pd-card)';else if(bright(x))to=c.a<0.6?'color-mix(in srgb,'+tone(x)+' '+Math.max(10,Math.round(c.a*100))+'%,transparent)':tone(x);
+else if(c.a<0.6&&tint(x))to=see(x,c.a,okish(n))
+else if(!bright(x)&&c.a<0.3)to='var(--pd-card)';else if(bright(x))to=c.a<0.6?'color-mix(in srgb,'+tone(x,okish(n))+' '+Math.max(10,Math.round(c.a*100))+'%,transparent)':tone(x,okish(n));
 else if((x.l<0.5)===dark)to=c.a<0.85?'var(--pd-card)':Math.abs(x.l-bg.l)<0.035?'var(--pd-bg)':'color-mix(in srgb,var(--pd-text) 7%,var(--pd-bg))';
 else to=x.s<0.3&&x.l>0.3&&x.l<0.75?'var(--pd-muted)':'var(--pd-text)';
 out.push([tgt,n,to])}}}
@@ -201,23 +230,28 @@ for(var i=0;i<out.length;i++)out[i][0].style.setProperty(out[i][1],out[i][2],'im
 function under(el){for(var p=el;p&&p.nodeType===1;p=p.parentElement){var c=col(getComputedStyle(p).backgroundColor);if(c&&c.a>0.5)return c}return SITE[0]||{r:255,g:255,b:255,a:1}}
 function hasText(el){for(var n=el.firstChild;n;n=n.nextSibling)if(n.nodeType===3&&/\\S/.test(n.nodeValue))return true;return false}
 function fix(el){if(!el||el.nodeType!==1||SKIP[el.tagName]||el.closest&&el.closest('svg'))return;
-var cs=getComputedStyle(el),root=el===document.body||el===document.documentElement,solid=false,img=cs.backgroundImage||'',clip=/text/.test(cs.webkitBackgroundClip||cs.backgroundClip||'');
+var cs=getComputedStyle(el),root=el===document.body||el===document.documentElement,solid=false,ok=mean(el),img=cs.backgroundImage||'',clip=/text/.test(cs.webkitBackgroundClip||cs.backgroundClip||'');
 if(img.indexOf('gradient')>=0){var cols=(img.match(/(rgba?|color|oklch|oklab|hsla?|lab|lch)\\([^()]*(\\([^()]*\\)[^()]*)*\\)|#[0-9a-f]{3,8}/gi)||[]).map(col).filter(Boolean),hot=cols.map(hsl).filter(bright),mA=cols.length?Math.max.apply(null,cols.map(function(c){return c.a})):0,tn=cols.filter(function(c){return c.a>0.04&&tint(hsl(c))}).map(hsl);
 put(el,'background-image','none');
-if(clip){put(el,'-webkit-text-fill-color',hot.length?tone(hot[0]):'var(--pd-text)');put(el,'color',hot.length?tone(hot[0]):'var(--pd-text)')}
-else if(root)put(el,'background-color','var(--pd-bg)');else if(mA<0.6&&tn.length)put(el,'background-color',see(tn[0],mA))
-else if(hot.length){put(el,'background-color',tone(hot[0]));solid=true}else put(el,'background-color',card(el,cs,cols.length?Math.max.apply(null,cols.map(function(c){return c.a})):0))}
-else{var bg=col(cs.backgroundColor),si=bg&&bg.a>0.85?site(bg):0;if(si>=2&&si<=4&&!root)solid=true;if(bg&&bg.a>0.04&&!site(bg)){var x=hsl(bg);
-if(root)put(el,'background-color','var(--pd-bg)');
-else if(bg.a<0.6&&tint(x))put(el,'background-color',see(x,bg.a))
-else if(bright(x)){if(bg.a<0.5||x.l>0.8)put(el,'background-color','color-mix(in srgb,'+tone(x)+' 16%,transparent)');else{put(el,'background-color',tone(x));solid=true}}
+if(clip){put(el,'-webkit-text-fill-color',hot.length?tone(hot[0],ok):'var(--pd-text)');put(el,'color',hot.length?tone(hot[0],ok):'var(--pd-text)')}
+else if(root)put(el,'background-color','transparent');else if(mA<0.6&&tn.length)put(el,'background-color',see(tn[0],mA,ok))
+else if(hot.length){put(el,'background-color',tone(hot[0],ok));solid=tone(hot[0],ok)}else put(el,'background-color',card(el,cs,cols.length?Math.max.apply(null,cols.map(function(c){return c.a})):0))}
+else{var bg=col(cs.backgroundColor),si=bg&&bg.a>0.85?site(bg):0;if(si>=2&&si<=4&&!root)solid=si===2?'var(--pd-c)':true;
+/* the page's green can be the site's «right» green to the digit (#34d399): it is still the main colour unless the page says it means «right» */
+if(si===3&&!root&&!ok){put(el,'background-color','var(--pd-c)');solid='var(--pd-c)'}
+if(bg&&bg.a>0.04&&!site(bg)){var x=hsl(bg);
+if(root)put(el,'background-color','transparent');
+else if(bg.a<0.6&&tint(x))put(el,'background-color',see(x,bg.a,ok))
+else if(bright(x)){if(bg.a<0.5||x.l>0.8)put(el,'background-color','color-mix(in srgb,'+tone(x,ok)+' 16%,transparent)');else{put(el,'background-color',tone(x,ok));solid=tone(x,ok)}}
 else put(el,'background-color',card(el,cs,bg.a))}}
-var fg=col(cs.color),pc=el.parentElement?getComputedStyle(el.parentElement).color:'';
-if(solid)put(el,'color','#06120c');
+var fg=col(cs.color),pc=el.parentElement?getComputedStyle(el.parentElement).color:'';if(!solid&&!clip&&fg&&site(fg)===3&&!ok&&(root||cs.color!==pc))put(el,'color','var(--pd-c)');
+/* a solid box in the main colour gets the site's shine, like its buttons (gold in «غروب»); «right»/«wrong» boxes keep their flat colour */
+if(solid==='var(--pd-c)'){put(el,'background-image','var(--pd-shine)');put(el,'color','var(--pd-shine-ink)');put(el,'box-shadow','inset 0 1px 0 var(--pd-shine-edge),0 6px 16px -10px rgba(0,0,0,.6)')}
+else if(solid)put(el,'color','#06120c');
 else if(!clip&&fg&&!site(fg)&&(root||cs.color!==pc)){var y=hsl(fg);
-if(bright(y)&&y.s>0.4)put(el,'color',tone(y));else put(el,'color',y.l>0.3&&y.l<0.7&&y.s<0.25?'var(--pd-muted)':'var(--pd-text)')}
-if(parseFloat(cs.borderTopWidth)>0&&cs.borderTopStyle!=='none'){var bc=col(cs.borderTopColor);if(bc&&bc.a>0.04&&!site(bc)){var z=hsl(bc);put(el,'border-color',bright(z)?tone(z):'var(--pd-line)')}}
-var sh=cs.boxShadow;if(sh&&sh!=='none'&&/(rgba?|#)/.test(sh)&&!/inset/.test(sh))put(el,'box-shadow','0 6px 20px rgba(0,0,0,.14)');
+if(bright(y)&&y.s>0.4)put(el,'color',tone(y,ok));else put(el,'color',y.l>0.3&&y.l<0.7&&y.s<0.25?'var(--pd-muted)':'var(--pd-text)')}
+if(parseFloat(cs.borderTopWidth)>0&&cs.borderTopStyle!=='none'){var bc=col(cs.borderTopColor);if(bc&&bc.a>0.04&&!site(bc)){var z=hsl(bc);put(el,'border-color',bright(z)?tone(z,ok):'var(--pd-line)')}}
+var sh=cs.boxShadow;if(solid!=='var(--pd-c)'&&sh&&sh!=='none'&&/(rgba?|#)/.test(sh)&&!/inset/.test(sh))put(el,'box-shadow','0 6px 20px rgba(0,0,0,.14)');
 if(hasText(el)||el===document.body)size(el,cs);
 if(!clip&&hasText(el)){var now=col(getComputedStyle(el).color),u=under(el);if(now&&u&&now.a>0.3&&ratio(now,u)<3.2){var tx=SITE[4];
 if(tx&&ratio(tx,u)>=4.5)put(el,'color','var(--pd-text)');else put(el,'color',lum(u)>0.35?'#0b1712':'#ffffff')}}}

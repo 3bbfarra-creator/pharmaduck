@@ -71,12 +71,12 @@ export default function XPage({ ch, preview }) {
   }, [study]);
   // dark mode and language as the student changes them: the page's colours follow without reloading it
   useEffect(() => {
-    const send = () => { const w = frame.current && frame.current.contentWindow; if (w) { try { w.postMessage({ pdTh: 1, t: siteTheme(), lang: language }, '*'); } catch { /* gone */ } } };
+    const send = () => { const w = frame.current && frame.current.contentWindow; if (frame.current && ch.skin !== false) frame.current.style.colorScheme = document.documentElement.classList.contains('pd-light') ? 'light' : 'dark'; if (w) { try { w.postMessage({ pdTh: 1, t: siteTheme(), lang: language }, '*'); } catch { /* gone */ } } };
     send();
     const mo = new MutationObserver(send);
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'style'] });
     return () => mo.disconnect();
-  }, [language]);
+  }, [language, ch.skin]);
   useEffect(() => {
     let last = 0;
     let asks = [];
@@ -164,20 +164,25 @@ export default function XPage({ ch, preview }) {
   }, [slug, preview, ach, nav, loc.pathname, ch.title, rw, me]);
   useEffect(() => { if (!say) return undefined; const id = setTimeout(() => setSay(''), 3500); return () => clearTimeout(id); }, [say]);
   const got = ach.filter((a) => earned[a.id]).length;
+  const ownTitle = useMemo(() => /<h1[\s>]/i.test(ch.html || ''), [ch.html]);
+  const dark = !document.documentElement.classList.contains('pd-light');
   return (
     <div className="pd-xp" dir="rtl">
-      <div className="pd-ext-head">
-        <span className="pd-ge-badge sm"><TwIcon e={ch.icon} size={20} /></span>
-        <div className="pd-ext-t"><b>{ch.title || 'صفحة'}</b>{ch.sub && <small>{ch.sub}</small>}</div>
-        {ach.length > 0 && <button type="button" className="pd-ge-chip" onClick={() => setSheet(!sheet)}><Trophy size={13} /> {got}/{ach.length}</button>}
-      </div>
+      {/* a page with its own title shows only that (owner, 2026-12-19: «مش مبينة كإنها صفحة أساسية بالموقع»): no second title bar above it */}
+      {ownTitle ? (ach.length > 0 && <div className="pd-ext-head only"><button type="button" className="pd-ge-chip" onClick={() => setSheet(!sheet)}><Trophy size={13} /> {got}/{ach.length}</button></div>) : (
+        <div className="pd-ext-head">
+          <span className="pd-ge-badge sm"><TwIcon e={ch.icon} size={20} /></span>
+          <div className="pd-ext-t"><b>{ch.title || 'صفحة'}</b>{ch.sub && <small>{ch.sub}</small>}</div>
+          {ach.length > 0 && <button type="button" className="pd-ge-chip" onClick={() => setSheet(!sheet)}><Trophy size={13} /> {got}/{ach.length}</button>}
+        </div>
+      )}
       {sheet && (
         <ul className="pd-xp-ach">
           {ach.map((a) => <li key={a.id} className={earned[a.id] ? 'on' : ''}><span className="ic">{a.ic}</span><div><b>{a.name}</b>{a.d && <small>{a.d}</small>}</div>{earned[a.id] && <Trophy size={15} />}</li>)}
         </ul>
       )}
-      <div className="pd-xp-box">
-        <iframe ref={frame} title={ch.title || 'صفحة'} srcDoc={doc} sandbox={SANDBOX} style={{ height: h }} referrerPolicy="no-referrer" />
+      <div className={`pd-xp-box${ch.skin === false ? '' : ' flat'}`}>
+        <iframe ref={frame} title={ch.title || 'صفحة'} srcDoc={doc} sandbox={SANDBOX} style={{ height: h, colorScheme: ch.skin === false ? undefined : dark ? 'dark' : 'light' }} referrerPolicy="no-referrer" />
         {say && <div className="pd-ext-say" role="status"><MessageCircle size={14} /> <span dir="auto">{say}</span></div>}
       </div>
       {video && (

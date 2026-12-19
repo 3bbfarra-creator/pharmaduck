@@ -2902,6 +2902,10 @@ a.pd-dv-link{align-self:flex-start;background:transparent;color:var(--pd-accent)
 .pd-bd-view .pd-xp{padding-top:0}
 .pd-xp .pd-ge-chip{cursor:pointer;border:0;font:inherit}
 .pd-xp-box{position:relative;border-radius:22px;overflow:hidden;border:1px solid var(--pd-line);background:var(--pd-bg)}
+/* (owner, 2026-12-19: «مش مبينة كإنها صفحة أساسية بالموقع»): a page in the site's look has no box around it; it is see-through over the site's background */
+.pd-xp-box.flat{border:0;border-radius:0;background:transparent;overflow:visible}
+.pd-xp-box.flat iframe{background:transparent}
+.pd-ext-head.only{justify-content:flex-end}
 .pd-xp-box iframe{display:block;width:100%;border:0;background:var(--pd-bg)}
 .pd-xp-ach{list-style:none;margin:0;padding:10px;display:flex;flex-direction:column;gap:6px;border-radius:18px;background:var(--pd-glass);border:1px solid var(--pd-line)}
 .pd-xp-ach li{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;opacity:.55}
