@@ -153,6 +153,8 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
   onResultRef.current = onResult;
 
   const [phase, setPhase] = useState('playing');
+  const [ruleIntro, setRuleIntro] = useState(() => (stage?.id > 20 ? 7 : 0));   // stages 21–68: the rule card for the first seconds
+  useEffect(() => { if (!ruleIntro) return undefined; const t = setTimeout(() => setRuleIntro(0), ruleIntro * 1000); return () => clearTimeout(t); }, [ruleIntro]);
   const [soundOn, setSoundOn] = useState(true);
   const [choices, setChoices] = useState([]);
   const [choiceTitle, setChoiceTitle] = useState(null);   // { title, sub } for the stage 11–20 rewards
@@ -395,6 +397,7 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
       if (e.ghost) { e.dead = true; spawnParticles(e.x, e.y, '#c084fc', 8, 120); if (idx >= 0 && g.enemies[idx] === e) g.enemies.splice(idx, 1); return; }
       g.kills++;
       R?.kill?.(e);
+      if (e.isBoss && g.player.weaponEffect === 'man_up') inventoryService.trackAction('mega_manup_boss', 1, true);
       if (g.player.weaponEffect === 'respect') { const pl = g.player; pl.hp = Math.min(pl.maxHp, pl.hp + pl.maxHp * 0.01); }
       if (g.dealT > 0) for (let k = 0; k < 2; k++) g.gems.push({ x: e.x + rand(-10, 10), y: e.y + rand(-10, 10), value: rand(2, 5) | 0, r: 8, type: 'coin', emoji: '🪙', color: '#fbbf24' });
       if (!collected.killedMonsters.includes(e.id)) collected.killedMonsters.push(e.id);
@@ -2822,6 +2825,14 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
           </div>
         )}
       </div>
+
+      {ruleIntro > 0 && phase === 'playing' && (
+        <div onClick={() => setRuleIntro(0)} className="absolute top-24 left-1/2 -translate-x-1/2 z-20 w-[92%] max-w-sm rounded-2xl border-2 bg-black/75 backdrop-blur p-3 text-center cursor-pointer" style={{ borderColor: stage.accent }} dir="rtl">
+          <div className="text-[11px] font-bold opacity-80" style={{ color: stage.accent }}>المرحلة {stage.id}</div>
+          <div className="text-base font-black text-white mb-1">{stage.name}</div>
+          <div className="text-xs text-white/85 leading-relaxed">{stage.desc}</div>
+        </div>
+      )}
 
       {/* Wave counter + modifier + coins top-center */}
       <div className="absolute top-2 left-1/2 -translate-x-1/2 z-10 flex flex-col items-center gap-0.5">
