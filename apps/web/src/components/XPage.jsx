@@ -167,7 +167,7 @@ export default function XPage({ ch, preview }) {
   const ownTitle = useMemo(() => /<h1[\s>]/i.test(ch.html || ''), [ch.html]);
   const dark = !document.documentElement.classList.contains('pd-light');
   return (
-    <div className="pd-xp" dir="rtl">
+    <div className={`pd-xp${ownTitle && ch.skin !== false && !(ach.length > 0) ? ' bare' : ''}`} dir="rtl">
       {/* a page with its own title shows only that (owner, 2026-12-19: «مش مبينة كإنها صفحة أساسية بالموقع»): no second title bar above it */}
       {ownTitle ? (ach.length > 0 && <div className="pd-ext-head only"><button type="button" className="pd-ge-chip" onClick={() => setSheet(!sheet)}><Trophy size={13} /> {got}/{ach.length}</button></div>) : (
         <div className="pd-ext-head">
