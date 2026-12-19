@@ -576,6 +576,31 @@ export function useGameSave() {
           },
         };
       }
+      // developers' test code (owner, 2026-12-19: «اعملي كود مطورين بيفتح كل شي»): test site and dev only, as often as you like.
+      // Opens every character and weapon (the two secret-code ones and فارما ليجند too), all 68 stages, the whole codex, and gives 50000 coins.
+      if (upper === 'DEVDUCK68' && (import.meta.env.VITE_TEST_SITE || import.meta.env.DEV)) {
+        result = { ok: true, msg: '🛠 كود المطورين: انفتح كل شي (+50000 عملة)' };
+        const allChars = CHARACTERS.filter(c => !c.locked).map(c => c.id);
+        const allWeapons = WEAPONS.filter(w => !w.locked).map(w => w.id);
+        const cx = prev.codexUnlocked || {};
+        const plus = (a, b) => [...new Set([...(a || []), ...b])];
+        return {
+          ...prev,
+          coins: prev.coins + 50000,
+          ownedCharacters: plus(prev.ownedCharacters, allChars),
+          ownedWeapons: plus(prev.ownedWeapons, allWeapons),
+          unlockedStages: plus(prev.unlockedStages, [...STAGES.map(st => st.id), STAGES.length + 1]),
+          encounteredModifiers: plus(prev.encounteredModifiers, WAVE_MODIFIERS.filter(m => !m.locked).map(m => m.id)),
+          codexUnlocked: {
+            ...cx,
+            characters: plus(cx.characters, allChars),
+            weapons: plus(cx.weapons, allWeapons),
+            monsters: plus(cx.monsters, MONSTERS.map(m => m.id)),
+            bosses: plus(cx.bosses, BOSSES.map(b => b.id)),
+            upgrades: plus(cx.upgrades, UPGRADE_DEFS.map(u => u.id)),
+          },
+        };
+      }
       if (upper === 'GIVEMEALL7772') {
         if (prev.cheatCodesUsed.includes('GIVEMEALL7772')) { result = { ok: false, msg: 'تم استخدام هذا الكود مسبقاً' }; return prev; }
         result = { ok: true, msg: 'تم فتح كل الشخصيات والأسلحة والمراحل!' };
