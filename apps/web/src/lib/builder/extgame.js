@@ -257,12 +257,14 @@ export function siteTheme(color) {
   const v = (k, d) => ((cs && cs.getPropertyValue(k)) || '').trim() || d;
   const light = typeof document !== 'undefined' && document.documentElement.classList.contains('pd-light');
   return { bg: v('--pd-bg', '#07120D'), text: v('--pd-text', '#ffffff'), muted: v('--pd-muted', 'rgba(255,255,255,.68)'), card: v('--pd-glass-2', 'rgba(255,255,255,.08)'),
-    line: v('--pd-line-2', 'rgba(255,255,255,.16)'), c: color || v('--pd-accent', '#34D399'), dark: !light };
+    line: v('--pd-line-2', 'rgba(255,255,255,.16)'), c: color || v('--pd-accent', '#34D399'), dark: !light,
+    // the site's button shine (owner, 2026-12-19: «الوان الازرار لازم تكون بلمعة زي باقي الموقع»): gold in «غروب», green in the other two
+    shine: v('--pd-shine', ''), ink: v('--pd-shine-ink', ''), edge: v('--pd-shine-edge', '') };
 }
 /* text-size-adjust (owner, 2026-12-18: «ليه بالمعاينة الخط كبير اكبر من الموقع»): the site is laid out wider than a phone and scaled
    down (index.html), and on such pages Chrome on Android enlarges long text by itself (font boosting) — inside these frames too.
    100% keeps every frame's text at the size its CSS asks for, like the rest of the site. */
-const PD_KIT = (t) => `:root{--pd-bg:${t.bg};--pd-text:${t.text};--pd-muted:${t.muted};--pd-card:${t.card};--pd-line:${t.line};--pd-c:${t.c};--pd-ok:#34d399;--pd-bad:#f87171;--pd-r:14px;color-scheme:${t.dark ? 'dark' : 'light'}}
+const PD_KIT = (t) => `:root{--pd-bg:${t.bg};--pd-text:${t.text};--pd-muted:${t.muted};--pd-card:${t.card};--pd-line:${t.line};--pd-c:${t.c};--pd-shine:${t.shine || t.c};--pd-shine-ink:${t.ink || '#06120c'};--pd-shine-edge:${t.edge || 'transparent'};--pd-ok:#34d399;--pd-bad:#f87171;--pd-r:14px;color-scheme:${t.dark ? 'dark' : 'light'}}
 :where(*,*::before,*::after){box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 :where(html,body){margin:0;min-height:100%;background:var(--pd-bg);color:var(--pd-text);font-family:'Readex Pro','Cairo',system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
@@ -272,7 +274,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 :where(.pd-card){background:var(--pd-card);border:1px solid var(--pd-line);border-radius:18px;padding:16px}
 :where(.pd-hud){display:flex;align-items:center;gap:10px;font-weight:800}
 :where(.pd-chip){display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:999px;background:color-mix(in srgb,var(--pd-c) 18%,transparent);color:var(--pd-c);font-size:12px;font-weight:800}
-:where(.pd-btn){display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:48px;padding:0 20px;border:0;border-radius:var(--pd-r);background:var(--pd-c);color:#06120c;font:inherit;font-weight:800;cursor:pointer}
+:where(.pd-btn){display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:48px;padding:0 20px;border:0;border-radius:var(--pd-r);background:var(--pd-shine);color:var(--pd-shine-ink);box-shadow:inset 0 1px 0 var(--pd-shine-edge),0 6px 16px -10px rgba(0,0,0,.6);font:inherit;font-weight:800;cursor:pointer}
 :where(.pd-btn.ghost){background:transparent;color:var(--pd-text);border:1px solid var(--pd-line)}
 :where(.pd-opt){display:block;width:100%;min-height:52px;padding:10px 14px;border-radius:var(--pd-r);border:1px solid var(--pd-line);background:var(--pd-card);color:var(--pd-text);font:inherit;font-weight:700;text-align:start;cursor:pointer}
 :where(.pd-opt.ok){border-color:var(--pd-ok);background:color-mix(in srgb,var(--pd-ok) 16%,transparent)}
@@ -333,7 +335,7 @@ export function buildDoc(html, { theme, save, test, auto, probe, keep, csp, extr
   // a file from outside never loads (CSP), and is taken out so the browser doesn't even ask for it ahead (preload scanner)
   doc.querySelectorAll('[src],[href],[poster],[srcset],object[data]').forEach((el) => ['src', 'href', 'poster', 'srcset', 'data'].forEach((a) => {
     const v = el.getAttribute(a);
-    if (v && /(^|[\s,])(https?:)?\/\//i.test(v) && !/fonts\.(googleapis|gstatic)\.com/i.test(v) && !(keep && keep.test(v.trim())) && el.tagName !== 'A') { el.removeAttribute(a); el.setAttribute('data-pd-blocked', a); }
+    if (v && /(^|[\s,])(https?:)?\/\//i.test(v) && !/fonts\.(googleapis|gstatic)\.com/i.test(v) && !(keep && keep.test(v.trim())) && el.tagName !== 'A') { el.removeAttribute(a); el.setAttribute('data-pd-blocked', a); if (el.tagName === 'IFRAME' && a === 'src') el.setAttribute('data-pd-src', v.slice(0, 400)); }
   }));
   const own = doc.documentElement.getAttribute('dir');
   const dir = own || (/[؀-ۿ]/.test(doc.body ? doc.body.textContent : '') ? 'rtl' : 'ltr');
