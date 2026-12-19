@@ -3,8 +3,8 @@ import { Link } from 'react-router-dom';
 import { Trophy, RotateCcw, Maximize2, Minimize2, Medal, MessageCircle, X } from 'lucide-react';
 import { TwIcon } from '@/lib/tweaks';
 import { colorOf, lookOf, addOf } from '@/lib/builder/engines';
-import { buildDoc, siteTheme, SANDBOX, autoOf, iconTail } from '@/lib/builder/extgame';
-import { SKIN_CSS, SKIN_JS } from '@/lib/builder/xpage';
+import { buildDoc, siteTheme, SANDBOX, autoOf, iconTail, PD_KIT } from '@/lib/builder/extgame';
+import { SKIN_CSS, SKIN_JS, HIDE_JS } from '@/lib/builder/xpage';
 import { gameScore, gameTop } from '@/lib/devchal';
 
 /* «لعبة من برّا الموقع» (2026-12-14): a developer's own HTML game, played in a sandboxed iframe (lib/builder/extgame.js)
@@ -14,6 +14,11 @@ import { gameScore, gameTop } from '@/lib/devchal';
 
 // a game's buttons keep their own shape and size (round buttons, small board cells): only the page, the text and the inputs
 const GAME_SKIN_CSS = SKIN_CSS.split('\n').filter((l) => !/^button,/.test(l)).join('\n');
+/* what «صفحة من برّا» got on 2026-12-19, as fits a game (owner: «طبقها على لعبة من برا بما يتناسب معها»): hidden until the skin has
+   dressed it (HIDE_JS, no flash of its own look), and the site's colours swapped in live when the student changes theme (THEME_JS takes
+   the kit from this frame's parent only; SKIN_JS redoes its colours on the same message). The gap and height rules stay with pages:
+   a game keeps its fixed play area. */
+const THEME_JS = "window.addEventListener('message',function(e){if(e.source!==parent)return;var d=e.data;if(!d||d.pdTh!==1||typeof d.kit!=='string')return;var k=document.getElementById('pd-kit');if(k)k.textContent=d.kit;if(d.t&&window.pd&&pd.theme)for(var x in d.t)pd.theme[x]=d.t[x]});";
 const BEST = 'pd_ge_best';
 const bestOf = (slug) => { try { return (JSON.parse(localStorage.getItem(BEST) || '{}') || {})[slug] || 0; } catch { return 0; } };
 const keepBest = (slug, n) => { try { const b = JSON.parse(localStorage.getItem(BEST) || '{}') || {}; if (n > (b[slug] || 0)) { b[slug] = n; localStorage.setItem(BEST, JSON.stringify(b)); } } catch { /* blocked */ } };
@@ -59,7 +64,7 @@ export default function ExtGame({ game, preview, onBack }) {
   // site's line icons (iconTail); the same in «جرّب» and on the site
   // (owner, 2026-12-19: «لبسها شكل الموقع خليه تلقائي»): always on; an old ext.skin === false is ignored
   const skin = true;
-  const doc = useMemo(() => buildDoc(x.html, { theme: siteTheme(color), save: readSave(game.slug, preview), auto: x.auto || autoOf(x.html),
+  const doc = useMemo(() => buildDoc(x.html, { theme: siteTheme(color), save: readSave(game.slug, preview), auto: x.auto || autoOf(x.html), extra: HIDE_JS + THEME_JS,
     tail: skin ? `<style id="pd-skin">${GAME_SKIN_CSS}</style><script>${SKIN_JS}</script>${iconTail(x.html)}` : '' }), [x.html, run, color, x.auto, skin]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const on = (ev) => {
@@ -75,6 +80,19 @@ export default function ExtGame({ game, preview, onBack }) {
     window.addEventListener('message', on);
     return () => window.removeEventListener('message', on);
   }, [game.slug, preview]);
+  // the student changes theme while playing: the game's colours follow without restarting it
+  useEffect(() => {
+    const send = () => {
+      const f = frame.current; if (!f) return;
+      f.style.colorScheme = document.documentElement.classList.contains('pd-light') ? 'light' : 'dark';
+      const t = siteTheme(color);
+      try { f.contentWindow.postMessage({ pdTh: 1, t, kit: PD_KIT(t) }, '*'); } catch { /* gone */ }
+    };
+    send();
+    const mo = new MutationObserver(send);
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'style'] });
+    return () => mo.disconnect();
+  }, [color, run]);
   useEffect(() => { if (!say) return undefined; const id = setTimeout(() => setSay(''), 3500); return () => clearTimeout(id); }, [say]);
   useEffect(() => { const f = () => setFull(!!document.fullscreenElement); document.addEventListener('fullscreenchange', f); return () => document.removeEventListener('fullscreenchange', f); }, []);
   const toggleFull = () => { try { if (document.fullscreenElement) document.exitFullscreen(); else if (box.current && box.current.requestFullscreen) box.current.requestFullscreen(); } catch { /* not allowed */ } };
@@ -89,7 +107,7 @@ export default function ExtGame({ game, preview, onBack }) {
         {onBack && <button type="button" className="pd-ge-ghost sm" onClick={onBack} aria-label="ارجع للتحدي"><X size={16} /></button>}
       </div>
       <div ref={box} className={`pd-ext-box shape-${x.shape || 'tall'} ${full ? 'full' : ''}`}>
-        <iframe ref={frame} key={run} title={game.title || 'لعبة'} srcDoc={doc} sandbox={SANDBOX} allow="autoplay; fullscreen" referrerPolicy="no-referrer" />
+        <iframe ref={frame} key={run} title={game.title || 'لعبة'} srcDoc={doc} style={{ colorScheme: document.documentElement.classList.contains('pd-light') ? 'light' : 'dark' }} sandbox={SANDBOX} allow="autoplay; fullscreen" referrerPolicy="no-referrer" />
         {say && <div className="pd-ext-say" role="status"><MessageCircle size={14} /> <span dir="auto">{say}</span></div>}
         {end && (
           <div className="pd-ext-end">
