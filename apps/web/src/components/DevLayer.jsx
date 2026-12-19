@@ -5,6 +5,7 @@ import { PencilRuler, Hammer, Pencil, X, EyeOff, Eye, RotateCcw, History, Search
 import { ArrowFwd } from '@/components/PdUi';
 import { ICON_CHOICES, iconName } from '@/lib/lineIcons.js';
 import { dataLoaded as hasData } from '@/lib/fixes.js';
+import { openBuilt } from '@/lib/builtFix.js';
 import { pickElement, ownText, patchOf, domTarget, norm, domRepass } from '@/lib/domtweaks.js';
 import { SECTION_DEFAULTS, useTw, setTweak, tweakLog, undoTweak, setEditing, setPreview, discardTweaks, publishTweaks, TwIcon, flagOn } from '@/lib/tweaks.js';
 
@@ -424,7 +425,7 @@ export default function DevLayer({ QuestionFix }) {
       const p = had && had[1];
       const text = p ? p.data.text : ownText(el);
       setOpen({ kind: 'dom', tag: p ? p.data.tag : el.tagName.toLowerCase(), text, route: p ? p.data.route : window.location.pathname,
-        hasIcon: !!el.querySelector(':scope > svg, :scope > img, :scope > .pdi'), q: QuestionFix && hasData() ? text.slice(0, 80) : '' });
+        hasIcon: !!el.querySelector(':scope > svg, :scope > img, :scope > .pdi'), q: QuestionFix && (hasData() || openBuilt()) ? text.slice(0, 80) : '' });
     };
     document.addEventListener('click', on, true);
     return () => document.removeEventListener('click', on, true);
