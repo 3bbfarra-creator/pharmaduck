@@ -228,3 +228,7 @@ CREATE TABLE IF NOT EXISTS tw_items (target TEXT NOT NULL, stage TEXT NOT NULL, 
 CREATE TABLE IF NOT EXISTS dev_chal (slug TEXT NOT NULL, stage TEXT NOT NULL, title TEXT NOT NULL, en TEXT NOT NULL DEFAULT '',
   grp TEXT NOT NULL DEFAULT '', icon TEXT NOT NULL DEFAULT '', data TEXT NOT NULL, by TEXT NOT NULL DEFAULT '', at INTEGER NOT NULL, tgt TEXT NOT NULL DEFAULT '', PRIMARY KEY (slug, stage));
 -- (2026-12-14) tgt: the challenge a «لعبة جوّا تحدي» sits in; older databases get it from devchal.js ensure() (ALTER)
+-- «نسخ سابقة» (2026-12-19, src/devchal.js): the versions saves replaced, the last 15 per slug; stage 'trial' in dev_chal is the copy developers try on the site
+CREATE TABLE IF NOT EXISTS dev_chal_hist (id INTEGER PRIMARY KEY AUTOINCREMENT, slug TEXT NOT NULL, title TEXT NOT NULL DEFAULT '',
+  data TEXT NOT NULL, by TEXT NOT NULL DEFAULT '', at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS dev_chal_hist_slug ON dev_chal_hist (slug, id);

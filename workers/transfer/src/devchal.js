@@ -9,6 +9,15 @@
 //   POST /dc/discard  {token, slug}                   → {ok}                                 drop the draft
 //   POST /dc/publish  {token, slug}                   → {ok}                                 the owner: the draft goes live
 //   POST /dc/unpublish {token, slug}                  → {ok}                                 the owner: off the site (the draft stays)
+//   (2026-12-19, owner: «ينشر هالصفحة للتجريب بس… بتظهر بس للمطورين») a third stage 'trial': any developer copies his draft
+//   there and sees it in its real place on the site; /dc/list gives developers `trial`, /dc/get serves it to developers
+//   before the live one. Publishing or deleting the challenge drops its trial copy.
+//   POST /dc/trial    {token, slug}                   → {ok}                                 the draft, for developers only
+//   POST /dc/untrial  {token, slug}                   → {ok}                                 off the trial
+//   /dc/save of a slug on trial updates the trial copy too (answers {ok, trial: true})
+// «نسخ سابقة» (owner, 2026-12-19): every save keeps the version it replaces in dev_chal_hist (the last HIST_KEEP per slug)
+//   POST /dc/hist     {token, slug}                   → {rows: [{id, at, by, title, size}]}  newest first
+//   POST /dc/histget  {token, slug, id}               → {ch}                                 that version, to load in the tool (saved only when the developer saves)
 //   POST /dc/dict     {token}                          → {dict: {en: ar}}                     «ابني التحدي كامل»: Arabic titles developers wrote
 //   POST /dc/learn    {token, pairs: [[en, ar]]}       → {ok}                                 learned at once for every challenge after it
 // The learned dictionary is one row (slug '_dict', stage 'dict'), so /dc/list (live/draft only) never shows it.
@@ -31,7 +40,21 @@ async function ensure(env) {
   try { await env.DB.prepare("ALTER TABLE dev_chal ADD COLUMN tgt TEXT NOT NULL DEFAULT ''").run(); } catch (e) { /* already there */ }
   await env.DB.prepare(`CREATE TABLE IF NOT EXISTS ge_board (slug TEXT NOT NULL, id TEXT NOT NULL, name TEXT NOT NULL DEFAULT '', score INTEGER NOT NULL,
     at INTEGER NOT NULL, PRIMARY KEY (slug, id))`).run();
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS dev_chal_hist (id INTEGER PRIMARY KEY AUTOINCREMENT, slug TEXT NOT NULL, title TEXT NOT NULL DEFAULT '',
+    data TEXT NOT NULL, by TEXT NOT NULL DEFAULT '', at INTEGER NOT NULL)`).run();
+  await env.DB.prepare('CREATE INDEX IF NOT EXISTS dev_chal_hist_slug ON dev_chal_hist (slug, id)').run();
   ready = true;
+}
+const HIST_KEEP = 15;
+// the version a save replaces: the draft, else the published one (its first edit after publishing)
+async function keepOld(env, slug) {
+  const old = (await env.DB.prepare("SELECT title, data, by, at FROM dev_chal WHERE slug = ? AND stage = 'draft'").bind(slug).first())
+    || (await env.DB.prepare("SELECT title, data, by, at FROM dev_chal WHERE slug = ? AND stage = 'live'").bind(slug).first());
+  if (!old) return;
+  const last = await env.DB.prepare('SELECT data FROM dev_chal_hist WHERE slug = ? ORDER BY id DESC LIMIT 1').bind(slug).first();
+  if (last && last.data === old.data) return;
+  await env.DB.prepare('INSERT INTO dev_chal_hist (slug, title, data, by, at) VALUES (?, ?, ?, ?, ?)').bind(slug, old.title, old.data, old.by, old.at).run();
+  await env.DB.prepare('DELETE FROM dev_chal_hist WHERE slug = ? AND id NOT IN (SELECT id FROM dev_chal_hist WHERE slug = ? ORDER BY id DESC LIMIT ?)').bind(slug, slug, HIST_KEEP).run();
 }
 const ID = /^[a-z0-9]{8,40}$/;
 const boardName = (v) => clean(v, 18).replace(/https?:\/\/\S+|www\.\S+/gi, '').replace(/[✓✔☑✅]/g, '').trim();
@@ -77,10 +100,10 @@ export async function devChal(path, body, env, now) {
   const a = b.token ? await devOf(env, b.token, now) : null;
   if (path === '/dc/score' || path === '/dc/top') return gameBoard(path, b, env, now);
   const slug = String(b.slug || '');
-  if (path === '/dc/list') return [200, { live: await metas(env, 'live'), ...(a ? { draft: await metas(env, 'draft'), admin: !!a.isAdmin } : {}) }];
+  if (path === '/dc/list') return [200, { live: await metas(env, 'live'), ...(a ? { draft: await metas(env, 'draft'), trial: await metas(env, 'trial'), admin: !!a.isAdmin } : {}) }];
   if (path === '/dc/get') {
     if (!SLUG.test(slug)) return [400, { error: 'bad' }];
-    const want = a && b.draft ? ['draft', 'live'] : ['live'];
+    const want = a ? (b.draft ? ['draft', 'trial', 'live'] : ['trial', 'live']) : ['live'];
     for (const st of want) {
       const r = await env.DB.prepare('SELECT data FROM dev_chal WHERE slug = ? AND stage = ?').bind(slug, st).first();
       if (r) { try { return [200, { ch: JSON.parse(r.data), stage: st }]; } catch (e) { return [500, { error: 'data' }]; } }
@@ -115,9 +138,36 @@ export async function devChal(path, body, env, now) {
     if (!ch || typeof ch !== 'object' || !ch.title) return [400, { error: 'bad' }];
     const data = JSON.stringify(ch);
     if (data.length > MAX) return [400, { error: 'big' }];
+    const same = await env.DB.prepare("SELECT 1 FROM dev_chal WHERE slug = ? AND stage = 'draft' AND data = ?").bind(slug, data).first();
+    if (!same) await keepOld(env, slug);
     await env.DB.prepare(`INSERT INTO dev_chal (slug, stage, title, en, grp, icon, data, by, at, tgt) VALUES (?, 'draft', ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(slug, stage) DO UPDATE SET title = excluded.title, en = excluded.en, grp = excluded.grp, icon = excluded.icon, data = excluded.data, by = excluded.by, at = excluded.at, tgt = excluded.tgt`)
       .bind(slug, clean(ch.title, 60), clean(ch.en, 80), clean(ch.grp, 10), clean(ch.icon, 12), data, a.display, now, ch.grp === 'pgx' ? clean(ch.for, 60).replace(/[^a-z0-9-]/g, '') : '').run();
+    // (owner, 2026-12-19: «خلي احفظ مسودة تحدّث التجريب لحالها») a draft that is on trial updates its trial copy too
+    const t = await env.DB.prepare(`UPDATE dev_chal SET title = (SELECT title FROM dev_chal WHERE slug = ?1 AND stage = 'draft'), en = (SELECT en FROM dev_chal WHERE slug = ?1 AND stage = 'draft'),
+      grp = (SELECT grp FROM dev_chal WHERE slug = ?1 AND stage = 'draft'), icon = (SELECT icon FROM dev_chal WHERE slug = ?1 AND stage = 'draft'), data = ?2, by = ?3, at = ?4,
+      tgt = (SELECT tgt FROM dev_chal WHERE slug = ?1 AND stage = 'draft') WHERE slug = ?1 AND stage = 'trial'`).bind(slug, data, a.display, now).run();
+    return [200, { ok: true, ...(t && t.meta && t.meta.changes ? { trial: true } : {}) }];
+  }
+  if (path === '/dc/hist') {
+    const rows = ((await env.DB.prepare('SELECT id, at, by, title, length(data) AS size FROM dev_chal_hist WHERE slug = ? ORDER BY id DESC LIMIT ?').bind(slug, HIST_KEEP).all()).results || []);
+    return [200, { rows }];
+  }
+  if (path === '/dc/histget') {
+    const r = await env.DB.prepare('SELECT data FROM dev_chal_hist WHERE slug = ? AND id = ?').bind(slug, Math.floor(Number(b.id) || 0)).first();
+    if (!r) return [404, { error: 'none' }];
+    try { return [200, { ch: JSON.parse(r.data) }]; } catch (e) { return [500, { error: 'data' }]; }
+  }
+  if (path === '/dc/trial') {
+    const r = await env.DB.prepare("SELECT * FROM dev_chal WHERE slug = ? AND stage = 'draft'").bind(slug).first();
+    if (!r) return [404, { error: 'none' }];
+    await env.DB.prepare(`INSERT INTO dev_chal (slug, stage, title, en, grp, icon, data, by, at, tgt) VALUES (?, 'trial', ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(slug, stage) DO UPDATE SET title = excluded.title, en = excluded.en, grp = excluded.grp, icon = excluded.icon, data = excluded.data, by = excluded.by, at = excluded.at, tgt = excluded.tgt`)
+      .bind(slug, r.title, r.en, r.grp, r.icon, r.data, a.display, now, r.tgt || '').run();
+    return [200, { ok: true }];
+  }
+  if (path === '/dc/untrial') {
+    await env.DB.prepare("DELETE FROM dev_chal WHERE slug = ? AND stage = 'trial'").bind(slug).run();
     return [200, { ok: true }];
   }
   if (path === '/dc/discard') {
@@ -131,7 +181,7 @@ export async function devChal(path, body, env, now) {
     await env.DB.prepare(`INSERT INTO dev_chal (slug, stage, title, en, grp, icon, data, by, at, tgt) VALUES (?, 'live', ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(slug, stage) DO UPDATE SET title = excluded.title, en = excluded.en, grp = excluded.grp, icon = excluded.icon, data = excluded.data, by = excluded.by, at = excluded.at, tgt = excluded.tgt`)
       .bind(slug, r.title, r.en, r.grp, r.icon, r.data, r.by, now, r.tgt || '').run();
-    await env.DB.prepare("DELETE FROM dev_chal WHERE slug = ? AND stage = 'draft'").bind(slug).run();
+    await env.DB.prepare("DELETE FROM dev_chal WHERE slug = ? AND stage IN ('draft', 'trial')").bind(slug).run();
     return [200, { ok: true }];
   }
   if (path === '/dc/unpublish') {

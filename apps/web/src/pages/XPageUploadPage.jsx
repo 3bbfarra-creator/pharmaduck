@@ -1,10 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
-import { Upload, Download, Eye, Palette, Save, Send, CircleAlert, ExternalLink, BookOpen, Info, CircleCheck, CircleX, PanelsTopLeft, Paintbrush, Trash2 } from 'lucide-react';
+import { Upload, Download, Eye, Palette, Save, Send, CircleAlert, ExternalLink, BookOpen, Info, CircleCheck, CircleX, PanelsTopLeft, Paintbrush, Trash2, FlaskConical, EyeOff } from 'lucide-react';
 import { useTw, TwIcon } from '@/lib/tweaks';
 import { ICON_CHOICES, iconName } from '@/lib/lineIcons.js';
-import { listChallenges, getChallenge, saveChallenge, publishChallenge, unpublishChallenge, discardChallenge } from '@/lib/devchal';
+import { listChallenges, getChallenge, saveChallenge, publishChallenge, unpublishChallenge, discardChallenge, trialChallenge, untrialChallenge } from '@/lib/devchal';
+import DraftHistory from '@/components/DraftHistory';
+import TextEditFrame from '@/components/TextEditFrame';
 import { slugOf, hash } from '@/lib/builder/rules';
 import { packZip, staticChecks, hashOf } from '@/lib/builder/extgame';
 import { pageChecks, readAch, XP_GROUPS, XP_RULES, XP_API, XP_TEMPLATE, XP_MAX, isXp, XP_PLACES, isMenuGrp, placeOf } from '@/lib/builder/xpage';
@@ -74,11 +76,11 @@ export default function XPageUploadPage() {
   }, [c, checks]);
   if (!dev) return <Navigate to="/" replace />;
   const up = (p) => setC((x) => ({ ...x, ...p }));
-  const run = async (fn, ok) => { setBusy(true); setMsg(null); try { await fn(); if (ok) setMsg(['ok', ok]); } catch (e) { setMsg(['bad', errText(e)]); } setBusy(false); };
+  const run = async (fn, ok) => { setBusy(true); setMsg(null); try { const r = await fn(); if (ok) setMsg(['ok', typeof ok === 'function' ? ok(r) : ok]); } catch (e) { setMsg(['bad', errText(e)]); } setBusy(false); };
   const open = (slug, draft) => run(async () => { const j = await getChallenge(slug, draft); setC({ ...fresh(), ...j.ch }); setTab('file'); });
   // «احذفها» (owner, 2026-12-17: «بتسوي زر اذا بدي احذف شي»): off the site and gone, draft included. The owner only.
   const drop = (m) => { if (!window.confirm(`تحذف «${m.title || m.slug}» من الموقع؟ بتختفي عن الطلاب وما بترجع (حتى المسودة بتنمسح).`)) return;
-    run(async () => { await unpublishChallenge(m.slug); await discardChallenge(m.slug).catch(() => {}); if (c && c.slug === m.slug) setC(null); setList(await listChallenges()); }, `انحذفت «${m.title || m.slug}».`); };
+    run(async () => { await unpublishChallenge(m.slug).catch(() => {}); await discardChallenge(m.slug).catch(() => {}); await untrialChallenge(m.slug).catch(() => {}); if (c && c.slug === m.slug) setC(null); setList(await listChallenges()); }, `انحذفت «${m.title || m.slug}».`); };
   const file = async (f) => {
     setErr('');
     try {
@@ -94,7 +96,7 @@ export default function XPageUploadPage() {
       setErr({ zip: 'ما قدرنا نفتح الـ zip.', noindex: 'ما لقينا index.html جوّا الـ zip.', type: 'ارفع ملف .html أو .zip.', big: 'الملف أكبر من 1.7 MB.' }[e.code] || 'ما قدرنا نقرا الملف.');
     }
   };
-  const save = async () => { const { up: u, ...rest } = c; const x = { ...rest, kind: 'xpage', slug: slugFor(c), up: u ? { name: u.name } : null }; await saveChallenge(x); setC({ ...c, slug: x.slug }); return x; };
+  const save = async () => { const { up: u, ...rest } = c; const x = { ...rest, kind: 'xpage', slug: slugFor(c), up: u ? { name: u.name } : null }; const sr = await saveChallenge(x); setC({ ...c, slug: x.slug }); return Object.defineProperty(x, 'onTrial', { value: !!(sr && sr.trial) }); };
 
   /* ---------- the list ---------- */
   if (!c) {
@@ -112,6 +114,8 @@ export default function XPageUploadPage() {
         {rules && <div className="pd-bd-card"><Rules /></div>}
         {list === null && <p className="pd-bd-dim">لحظة…</p>}
         {list && items(list.draft).length > 0 && <><h2>مسودات</h2><ul className="pd-bd-list">{items(list.draft).map((m) => <li key={'d' + m.slug}><button type="button" onClick={() => open(m.slug, true)}><TwIcon e={m.icon} size={20} /><span>{m.title}<small>{m.en} · {m.by}</small></span></button></li>)}</ul></>}
+        {/* «للتجريب» (owner, 2026-12-19): on the site for developers only */}
+        {list && items(list.trial || []).length > 0 && <><h2>للتجريب <small className="pd-bd-dim">بتبين للمطورين بس</small></h2><ul className="pd-bd-list">{items(list.trial || []).map((m) => <li key={'t' + m.slug}><button type="button" onClick={() => open(m.slug, true)}><TwIcon e={m.icon} size={20} /><span>{m.title}<small>{m.en} · /c/{m.slug} · {m.by}</small></span></button><button type="button" className="pd-bd-ic" disabled={busy} aria-label="اسحبها من التجريب" title="اسحبها من التجريب" onClick={() => run(async () => { await untrialChallenge(m.slug); setList(await listChallenges()); }, 'انسحبت من التجريب.')}><EyeOff size={15} /></button></li>)}</ul></>}
         {list && items(list.live).length > 0 && <><h2>منشورة</h2><ul className="pd-bd-list">{items(list.live).map((m) => <li key={'l' + m.slug}><button type="button" onClick={() => open(m.slug, false)}><TwIcon e={m.icon} size={20} /><span>{m.title}<small>{m.en} · /c/{m.slug}</small></span></button>{admin && <button type="button" className="pd-bd-ic" disabled={busy} aria-label="احذفها" title="احذفها من الموقع" onClick={() => drop(m)}><Trash2 size={15} /></button>}</li>)}</ul></>}
         {list && !items(list.draft).length && !items(list.live).length && <p className="pd-bd-dim">لسا ما في صفحات مرفوعة.</p>}
         {msg && <p className={`pd-bd-msg ${msg[0]}`}>{msg[1]}</p>}
@@ -145,6 +149,7 @@ export default function XPageUploadPage() {
               <div className="pd-bd-f"><span>شكل الموقع</span><small>الموقع بيغيّر ألوان الصفحة وأزرارها وخطّها لألوان الموقع، وبيبدّل الإيموجي بأيقونات الموقع، وبتتغيّر مع ثيم الطالب.</small>
                 <button type="button" className={`pd-bd-switch ${c.skin !== false ? 'on' : ''}`} aria-pressed={c.skin !== false} onClick={() => up({ skin: c.skin === false })}><Paintbrush size={14} /> لبّسها شكل الموقع: {c.skin !== false ? 'شغّال' : 'مطفي'}</button>
               </div>
+              <TextEditFrame html={c.html} what="الصفحة" onChange={(html) => setC((x) => ({ ...x, html, hash: hashOf(html) }))} />
             </>
           )}
         </div>
@@ -188,9 +193,14 @@ export default function XPageUploadPage() {
       {probs.length > 0 && tab !== 'try' && <div className="pd-bd-card pd-np-probs"><b><CircleAlert size={15} /> قبل النشر</b><ul>{probs.map((p) => <li key={p}>{p}</li>)}</ul></div>}
       {msg && <p className={`pd-bd-msg ${msg[0]}`}>{msg[1]}{msg[0] === 'ok' && c.slug && <> <Link to={`/c/${c.slug}`}>/c/{c.slug} <ExternalLink size={12} /></Link></>}</p>}
       <div className="pd-bd-bar">
-        <button type="button" className="pd-bd-go" disabled={busy || !(c.title || '').trim() || !c.html} onClick={() => run(save, 'انحفظت المسودة ✓')}><Save size={16} /> احفظ مسودة</button>
+        <button type="button" className="pd-bd-go" disabled={busy || !(c.title || '').trim() || !c.html} onClick={() => run(save, (x) => (x && x.onTrial ? 'انحفظت المسودة ✓ وتحدّث التجريب على الموقع' : 'انحفظت المسودة ✓'))}><Save size={16} /> احفظ مسودة</button>
         {admin && <button type="button" className="pd-bd-go pub" disabled={busy || probs.length > 0} title={probs.length ? 'صلّح اللي تحت «قبل النشر» أول' : ''}
           onClick={() => run(async () => { const x = await save(); await publishChallenge(x.slug); setList(await listChallenges()); }, isMenuGrp(c.grp) ? `انتشرت ✓ بتبين بالقائمة (${placeOf(c.grp)[2]})` : c.grp === 'pgg' ? 'انتشرت ✓ بتبين بصفحة الألعاب' : c.grp === 'pgh' ? 'انتشرت ✓ بتبين بالرئيسية' : 'انتشرت ✓')}><Send size={16} /> انشر</button>}
+        <DraftHistory slug={c.slug} disabled={busy} onPick={(ch, r) => { setC({ ...fresh(), ...ch }); setMsg(['ok', `رجعت نسخة ${new Date(r.at).toLocaleString('ar-EG', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })}. جرّبها، وإذا عجبتك اكبس «احفظ مسودة».`]); }} />
+        {/* «جرّب على الموقع» (owner, 2026-12-19): any developer, the draft in its real place for developers only */}
+        <button type="button" className="pd-bd-ghost" disabled={busy || probs.length > 0} title={probs.length ? 'صلّح اللي تحت «قبل النشر» أول' : 'بتبين بمكانها بالموقع للمطورين بس'}
+          onClick={() => run(async () => { const x = await save(); await trialChallenge(x.slug); setList(await listChallenges()); }, 'انحطّت للتجريب ✓ بتبين بمكانها للمطورين بس، والطلاب ما بيشوفوها')}><FlaskConical size={16} /> {c.slug && list && (list.trial || []).some((m) => m.slug === c.slug) ? 'حدّث التجريب' : 'جرّب على الموقع'}</button>
+        {c.slug && list && (list.trial || []).some((m) => m.slug === c.slug) && <button type="button" className="pd-bd-ghost" disabled={busy} onClick={() => run(async () => { await untrialChallenge(c.slug); setList(await listChallenges()); }, 'انسحبت من التجريب.')}><EyeOff size={15} /> اسحبها من التجريب</button>}
         {/* «احذفها من الموقع» inside the editor too (owner, 2026-12-18: «ضايل تسوي خيار ازالة للصفحة بعد النشر، أو تحدي بعد النشر»): published ones only */}
         {admin && c.slug && list && list.live.some((m) => m.slug === c.slug) && <button type="button" className="pd-bd-ghost pd-bd-del" disabled={busy} onClick={() => drop(c)}><Trash2 size={15} /> احذفها من الموقع</button>}
         <span className="pd-bd-dim">{probs.length ? `${probs.length} شغلة قبل النشر` : 'جاهز'}</span>

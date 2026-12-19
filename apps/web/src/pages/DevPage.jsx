@@ -1,17 +1,20 @@
 import React, { useEffect, useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { Link, Navigate } from 'react-router-dom';
-import { PencilRuler, Pencil, Eye, EyeOff, Upload, Trash2, Hammer, Megaphone, ToggleLeft, History, FileQuestion, BookMarked, ChevronLeft, KeyRound, Gamepad2, FileText, PanelsTopLeft, BarChart3 } from 'lucide-react';
+import { PencilRuler, Pencil, Eye, EyeOff, Upload, Trash2, Hammer, Megaphone, ToggleLeft, History, FileQuestion, BookMarked, ChevronLeft, KeyRound, Gamepad2, FileText, PanelsTopLeft, BarChart3, Copy, Download, Sparkles, UserPlus, Users, FlaskConical } from 'lucide-react';
 import { useTw, setEditing, setPreview, twEdit, discardTweaks, publishTweaks, TwIcon } from '@/lib/tweaks';
-import { listChallenges, discardChallenge } from '@/lib/devchal';
+import { listChallenges, discardChallenge, untrialChallenge } from '@/lib/devchal';
+import { adminPost } from '@/lib/account';
 
 /* «لوحة المطورين» (owner, 2026-12-13: «اللوحة خليها تبين بالقائمة ولما تنفتح تنفتح صفحة جديدة، وخلي الزر اللي تحت مكانه»).
    The same tools as the dock (components/DevLayer.jsx), on a page of their own at /dev, opened from the side menu:
    «وضع التعديل» and the drafts view, the drafts with «انشر» (owner) and «تجاهل», «ابني تحدي» and the challenges built,
-   the banner, the sections, the log, the question corrections and the site's rules. The sheets are the dock's own
-   (opened with twEdit). Developers and the owner only. Styles: .pd-dv-* in index.css. */
+   the drafts built in the upload tools and the ones «للتجريب» (on the site for developers only, 2026-12-19), the tools,
+   «برومبت التحدي» to copy or download, «أضف مطوّر» for the owner (the same /admin/devs/add as the members page), the
+   banner, the sections, the log and the question corrections. The sheets are the dock's own (opened with twEdit).
+   Developers and the owner only. Styles: .pd-dv-* in index.css. */
 
-const ERR = { admin: 'النشر لصاحب الموقع بس.', net: 'ما زبط، تأكد من النت وجرّب كمان مرة.' };
+const ERR = { admin: 'النشر لصاحب الموقع بس.', copy: 'ما زبط النسخ، حمّله ملف.', net: 'ما زبط، تأكد من النت وجرّب كمان مرة.' };
 const errText = (e) => ERR[(e && e.code) || 'net'] || ERR.net;
 
 export default function DevPage() {
@@ -19,6 +22,7 @@ export default function DevPage() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState(null);
   const [built, setBuilt] = useState(null);
+  const [devName, setDevName] = useState('');
   const loadBuilt = () => listChallenges().then(setBuilt).catch(() => setBuilt({ live: [], draft: [] }));
   useEffect(() => { if (st.dev) loadBuilt(); }, [st.dev]);
   if (!st.dev) return <Navigate to="/" replace />;
@@ -34,6 +38,21 @@ export default function DevPage() {
     return [/^pg/.test(m.grp || '') ? 'صفحة' : 'تحدي', `/c/${slug}?draft=1`];
   };
   const nDrafts = drafts.length + chDrafts.length;
+  const trials = (built && built.trial) || [];
+  // «برومبت التحدي» (2026-12-19): copied or downloaded from here too; loaded on the tap, it is a long file
+  const prompt = (how) => run(async () => {
+    const m = await import('@/lib/builder/chalPrompt');
+    if (how === 'dl') { m.downloadChalPrompt(); return 'dl'; }
+    if (!(await m.copyChalPrompt())) { const e = new Error('copy'); e.code = 'copy'; throw e; }
+    return 'copy';
+  }, (r) => (r === 'dl' ? 'نزل ملف البرومبت.' : 'انتسخ البرومبت. الصقه للذكاء الاصطناعي مع السلايدات (أو مع «استخرج النصوص»).'));
+  const addDev = (e) => {
+    e.preventDefault();
+    const n = devName.trim();
+    if (!n || busy) return;
+    run(async () => { const r = await adminPost('devs/add', { name: n }); setDevName(''); return r; },
+      (r) => (r.already ? 'هاد مطوّر من قبل.' : r.acct ? `صار ${r.name} مطوّر ✓` : `انضاف «${r.name}». ما إله حساب لسا، بيصير مطوّر أول ما يسوي حساب بهالاسم.`));
+  };
   const run = async (fn, ok) => { setBusy(true); setMsg(null); try { const r = await fn(); setMsg(['ok', typeof ok === 'function' ? ok(r) : ok]); } catch (e) { setMsg(['bad', errText(e)]); } setBusy(false); };
   const Tool = ({ icon: I, title, sub, onClick, to }) => {
     const inner = <><span className="ic"><I size={20} /></span><span className="tx"><b>{title}</b><small>{sub}</small></span><ChevronLeft size={18} className="ch" /></>;
@@ -46,6 +65,7 @@ export default function DevPage() {
         <span className="pd-dv-logo"><PencilRuler size={24} /></span>
         <div><h1>لوحة المطورين</h1><p>{st.admin ? 'إنت صاحب الموقع: بتعدّل وبتنشر.' : 'بتعدّل كمسودات، وصاحب الموقع بينشر.'}</p></div>
       </header>
+      {msg && <p className={`pd-bd-msg ${msg[0]}`} role="status">{msg[1]}</p>}
 
       <section className="pd-dv-card">
         <div className="pd-dv-sw">
@@ -92,12 +112,36 @@ export default function DevPage() {
             </div>
           </>
         )}
-        {msg && <p className={`pd-bd-msg ${msg[0]}`}>{msg[1]}</p>}
       </section>
+
+      {trials.length > 0 && (
+        <section className="pd-dv-card">
+          <h2><FlaskConical size={18} /> للتجريب <span className="n">{trials.length}</span></h2>
+          <p className="pd-dv-dim">بتبين بمكانها بالموقع للمطورين بس، مكتوب جنبها «تجريب». الطلاب ما بيشوفوها لحتى صاحب الموقع ينشرها.</p>
+          <ul className="pd-dv-list">
+            {trials.map((m) => { const [kind, to] = chKind(m); return (
+              <li key={'t' + m.slug}>
+                {m.icon ? <TwIcon e={m.icon} size={18} /> : null}
+                <Link className="tx" to={`/c/${m.slug}`}><b dir="auto">{m.title || m.slug}</b><small>{kind} · تجريب · {m.by}</small></Link>
+                <Link className="pd-bd-ic" to={to} aria-label="افتحها بالأداة" title="افتحها بالأداة"><Pencil size={15} /></Link>
+                <button type="button" className="pd-bd-ic" disabled={busy} onClick={() => run(() => untrialChallenge(m.slug).then(loadBuilt), 'انسحبت من التجريب.')} aria-label="اسحبها من التجريب" title="اسحبها من التجريب"><EyeOff size={15} /></button>
+              </li>
+            ); })}
+          </ul>
+        </section>
+      )}
 
       <section className="pd-dv-card">
         <h2><Hammer size={18} /> التحديات والصفحات</h2>
         <Tool icon={Hammer} title="ارفع تحدي من برّا الموقع" sub="تحدي كامل عملته بـ HTML (شرح وأسئلة): الموقع بيفحصه وبيحطه كرت بالسنة اللي بتختارها" to="/dev/upload/challenge" />
+        <div className="pd-dv-tool pd-dv-prompt">
+          <span className="ic"><Sparkles size={20} /></span>
+          <span className="tx"><b>برومبت التحدي</b><small>اللي بتعطيه للذكاء الاصطناعي مع السلايدات والامتحانات عشان يطلّعلك تحدي الموقع بيقبله</small></span>
+          <span className="pd-dv-row">
+            <button type="button" className="pd-dv-ghost" disabled={busy} onClick={() => prompt('copy')}><Copy size={15} /> انسخ</button>
+            <button type="button" className="pd-dv-ghost" disabled={busy} onClick={() => prompt('dl')}><Download size={15} /> حمّل</button>
+          </span>
+        </div>
         <Tool icon={FileText} title="استخرج النصوص" sub="سلايدات وامتحانات (PDF، PowerPoint، Word، صور) لنص مع رقم كل شريحة، ومعه «برومبت التحدي» بملف واحد" to="/dev/extract" />
         <Tool icon={Gamepad2} title="لعبة جوّا تحدي" sub="لعبة HTML لمادة معيّنة: بتطلع بزر «ألعاب +» بتبويبات هالتحدي" to="/dev/upload/game" />
         <Tool icon={PanelsTopLeft} title="صفحة من برّا" sub="صفحة عملتها برّا الموقع (مؤقت دراسة، قنوات يوتيوب، أي فكرة): الموقع بيلبّسها شكله وبيربطها بحساب الطالب" to="/dev/upload/page" />
@@ -106,12 +150,24 @@ export default function DevPage() {
       </section>
 
       <section className="pd-dv-card">
-        <h2><KeyRound size={18} /> الألعاب</h2>
+        <h2><Gamepad2 size={18} /> الألعاب</h2>
         <Tool icon={Gamepad2} title="صانع الألعاب" sub="لعبة جديدة لقسم الألعاب من 6 محرّكات جاهزة (كاونتر الصيدلية، ضد الوقت، المحقق، مختبر التحضير، رحلة الدواء، مواجهة)، أو لعبة عملتها بـ HTML برّا الموقع" to="/dev/games" />
         <Tool icon={BookMarked} title="قوانين الألعاب من برّا الموقع" sub="لعبة عملتها بـ HTML برّا الموقع: شو لازم تمشي عليه عشان الموقع يقبلها، والقالب" to="/dev/games?rules=1" />
         <Tool icon={BarChart3} title="صعوبة Mega Duck" sub="كل مرحلة: كم انلعبت، كم فازوا، ووين خسروا" to="/dev/megaduck" />
         <Tool icon={KeyRound} title="الأكواد والنصوص" sub="اصنع كود لـ«أن تكون صيدلياً» أو Mega Duck وحدد شو بيعطي، وزيد نصوص جديدة" to="/dev/codes" />
       </section>
+
+      {st.admin && (
+        <section className="pd-dv-card">
+          <h2><UserPlus size={18} /> أضف مطوّر</h2>
+          <p className="pd-dv-dim">اكتب اسم المستخدم تبعه بـ«حسابي». بيفتحله وضع التعديل وكل أدوات هاللوحة، والنشر بيضل إلك.</p>
+          <form className="pd-dv-row pd-dv-add" onSubmit={addDev}>
+            <input value={devName} onChange={(e) => setDevName(e.target.value)} placeholder="اسم المستخدم" aria-label="اسم المستخدم" dir="auto" maxLength={40} />
+            <button type="submit" className="pd-dv-go" disabled={busy || !devName.trim()}><UserPlus size={16} /> أضف</button>
+          </form>
+          <Link className="pd-dv-go pd-dv-link" to="/members"><Users size={15} /> شوف المطورين أو شيل حدا ←</Link>
+        </section>
+      )}
 
       <section className="pd-dv-card">
         <h2>أدوات</h2>

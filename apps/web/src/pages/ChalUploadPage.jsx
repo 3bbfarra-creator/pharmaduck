@@ -1,10 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
-import { Upload, Download, Eye, Palette, Save, Send, CircleAlert, ExternalLink, BookOpen, Loader2, Info, CircleCheck, Gamepad2, Code2, Copy, Sparkles, Layers, FilePlus2, Trash2 } from 'lucide-react';
+import { Upload, Download, Eye, Palette, Save, Send, CircleAlert, ExternalLink, BookOpen, Loader2, Info, CircleCheck, Gamepad2, Code2, Copy, Sparkles, Layers, FilePlus2, Trash2, FlaskConical, EyeOff, ListChecks } from 'lucide-react';
 import { useTw, TwIcon } from '@/lib/tweaks';
 import { ICON_CHOICES, iconName } from '@/lib/lineIcons.js';
-import { listChallenges, getChallenge, saveChallenge, publishChallenge, unpublishChallenge, discardChallenge } from '@/lib/devchal';
+import { listChallenges, getChallenge, saveChallenge, publishChallenge, unpublishChallenge, discardChallenge, trialChallenge, untrialChallenge } from '@/lib/devchal';
+import DraftHistory from '@/components/DraftHistory';
+import ChalContentEditor from '@/components/ChalContentEditor';
 import { slugOf, hash } from '@/lib/builder/rules';
 import { packZip, buildDoc, siteTheme, SANDBOX, hashOf, staticChecks } from '@/lib/builder/extgame';
 import { downloadChalPrompt, copyChalPrompt } from '@/lib/builder/chalPrompt';
@@ -23,7 +25,7 @@ import { SUBJ_NAMES } from '@/lib/builder/chalImport';
 
 const CACHE = 'pd_chalup_cache';
 const YEARS = [['y12', 'السنة الأولى والثانية'], ['y34', 'السنة الثالثة والرابعة'], ['y5', 'السنة الخامسة']];
-const TABS = [['file', 'الملف', Upload], ['look', 'الاسم والسنة', Palette], ['try', 'جرّب', Eye]];
+const TABS = [['file', 'الملف', Upload], ['edit', 'المحتوى', ListChecks], ['look', 'الاسم والسنة', Palette], ['try', 'جرّب', Eye]];   // «المحتوى» (2026-12-19): components/ChalContentEditor.jsx
 const ERR = { dev: 'هالحساب مش من المطورين.', admin: 'النشر لصاحب الموقع بس.', big: 'التحدي كبير كثير (أكثر من 1.8 MB).', bad: 'في معلومة ناقصة (الاسم؟).' };
 const errText = (e) => ERR[(e && (e.code || e.message)) || ''] || 'ما زبط، تأكد من النت وجرّب كمان مرة.';
 const mine = (m) => /^u-/.test(m.slug || '');
@@ -205,11 +207,11 @@ export default function ChalUploadPage() {
   }, [c]);
   if (!dev) return <Navigate to="/" replace />;
   const up = (p) => setC((x) => ({ ...x, ...p }));
-  const run = async (fn, ok) => { setBusy(true); setMsg(null); try { await fn(); if (ok) setMsg(['ok', ok]); } catch (e) { setMsg(['bad', errText(e)]); } setBusy(false); };
+  const run = async (fn, ok) => { setBusy(true); setMsg(null); try { const r = await fn(); if (ok) setMsg(['ok', typeof ok === 'function' ? ok(r) : ok]); } catch (e) { setMsg(['bad', errText(e)]); } setBusy(false); };
   const open = (slug, draft) => run(async () => { const j = await getChallenge(slug, draft); setC({ ...fresh(), ...j.ch }); setTab('file'); });
   // «احذفها» (owner, 2026-12-17: «بتسوي زر اذا بدي احذف شي»): off the site and gone, draft included. The owner only.
   const drop = (m) => { if (!window.confirm(`تحذف «${m.title || m.slug}» من الموقع؟ بتختفي عن الطلاب وما بترجع (حتى المسودة بتنمسح).`)) return;
-    run(async () => { await unpublishChallenge(m.slug); await discardChallenge(m.slug).catch(() => {}); if (c && c.slug === m.slug) setC(null); setList(await listChallenges()); }, `انحذفت «${m.title || m.slug}».`); };
+    run(async () => { await unpublishChallenge(m.slug).catch(() => {}); await discardChallenge(m.slug).catch(() => {}); await untrialChallenge(m.slug).catch(() => {}); if (c && c.slug === m.slug) setC(null); setList(await listChallenges()); }, `انحذفت «${m.title || m.slug}».`); };
   const file = async (f) => {
     setErr('');
     try {
@@ -278,7 +280,7 @@ export default function ChalUploadPage() {
     return { ...x, xgame: { html: x.up.html, shape: 'tall', hash: hashOf(x.up.html) }, up: { ...x.up, bad: !!x.up.badWhy } };
   });
   // what is stored: the challenge itself; the uploaded page only when it is kept as a game
-  const save = async () => { const { up: u, ...rest } = named(c); const x = { ...rest, slug: slugFor(c), kind: c.kind === 'subject' ? 'subject' : undefined, up: u ? { name: u.name, how: u.how, notes: u.notes } : null }; await saveChallenge(x); setC({ ...c, slug: x.slug }); return x; };
+  const save = async () => { const { up: u, ...rest } = named(c); const x = { ...rest, slug: slugFor(c), kind: c.kind === 'subject' ? 'subject' : undefined, up: u ? { name: u.name, how: u.how, notes: u.notes } : null }; const sr = await saveChallenge(x); setC({ ...c, slug: x.slug }); return Object.defineProperty(x, 'onTrial', { value: !!(sr && sr.trial) }); };
 
   /* ---------- the list ---------- */
   if (!c) {
@@ -296,6 +298,8 @@ export default function ChalUploadPage() {
         {rules && <div className="pd-bd-card"><ChalRules /></div>}
         {list === null && <p className="pd-bd-dim">لحظة…</p>}
         {list && items(list.draft).length > 0 && <><h2>مسودات</h2><ul className="pd-bd-list">{items(list.draft).map((m) => <li key={'d' + m.slug}><button type="button" onClick={() => open(m.slug, true)}><TwIcon e={m.icon} size={20} /><span>{m.title}<small>{m.en} · {m.by}</small></span></button></li>)}</ul></>}
+        {/* «للتجريب» (owner, 2026-12-19): on the site for developers only */}
+        {list && items(list.trial || []).length > 0 && <><h2>للتجريب <small className="pd-bd-dim">بتبين للمطورين بس</small></h2><ul className="pd-bd-list">{items(list.trial || []).map((m) => <li key={'t' + m.slug}><button type="button" onClick={() => open(m.slug, true)}><TwIcon e={m.icon} size={20} /><span>{m.title}<small>{m.en} · /c/{m.slug} · {m.by}</small></span></button><button type="button" className="pd-bd-ic" disabled={busy} aria-label="اسحبها من التجريب" title="اسحبها من التجريب" onClick={() => run(async () => { await untrialChallenge(m.slug); setList(await listChallenges()); }, 'انسحبت من التجريب.')}><EyeOff size={15} /></button></li>)}</ul></>}
         {list && items(list.live).length > 0 && <><h2>منشورة</h2><ul className="pd-bd-list">{items(list.live).map((m) => <li key={'l' + m.slug}><button type="button" onClick={() => open(m.slug, false)}><TwIcon e={m.icon} size={20} /><span>{m.title}<small>{m.en} · /c/{m.slug}</small></span></button>{admin && <button type="button" className="pd-bd-ic" disabled={busy} aria-label="احذفها" title="احذفها من الموقع" onClick={() => drop(m)}><Trash2 size={15} /></button>}</li>)}</ul></>}
         {list && !items(list.draft).length && !items(list.live).length && <p className="pd-bd-dim">لسا ما في تحديات مرفوعة.</p>}
         {msg && <p className={`pd-bd-msg ${msg[0]}`}>{msg[1]}</p>}
@@ -315,7 +319,7 @@ export default function ChalUploadPage() {
         <button type="button" className="pd-bd-ghost" onClick={() => window.confirm('ترجع للقائمة؟ الشغل بيضل محفوظ بس إذا حفظته مسودة.') && setC(null)}>← رجوع</button>
         <b><TwIcon e={c.icon} size={16} /> {c.title || 'تحدي جديد من برّا الموقع'}</b>
       </div>
-      <nav className="pd-bd-steps">{TABS.map(([k, l, I]) => <button key={k} type="button" className={tab === k ? 'on' : ''} onClick={() => { setTab(k); if (k === 'try') setTryKey(tryKey + 1); }}><span><I size={14} /></span>{l}</button>)}</nav>
+      <nav className="pd-bd-steps">{TABS.filter(([k]) => k !== 'edit' || c.sections.length).map(([k, l, I]) => <button key={k} type="button" className={tab === k ? 'on' : ''} onClick={() => { setTab(k); if (k === 'try') setTryKey(tryKey + 1); }}><span><I size={14} /></span>{l}</button>)}</nav>
 
       {tab === 'file' && (
         <div className="pd-bd-card">
@@ -353,6 +357,8 @@ export default function ChalUploadPage() {
         </div>
       )}
 
+      {tab === 'edit' && <ChalContentEditor c={c} setC={setC} />}
+
       {tab === 'look' && (
         <div className="pd-bd-card">
           <label className="pd-bd-f">اسم التحدي<input value={c.title} onChange={(ev) => up({ title: ev.target.value })} placeholder="مثلاً: مضادات التخثر" /></label>
@@ -376,9 +382,14 @@ export default function ChalUploadPage() {
       {probs.length > 0 && tab !== 'try' && <div className="pd-bd-card pd-np-probs"><b><CircleAlert size={15} /> قبل النشر</b><ul>{probs.map((p) => <li key={p}>{p}</li>)}</ul></div>}
       {msg && <p className={`pd-bd-msg ${msg[0]}`}>{msg[1]}{msg[0] === 'ok' && c.slug && <> <Link to={`/c/${c.slug}`}>/c/{c.slug} <ExternalLink size={12} /></Link></>}</p>}
       <div className="pd-bd-bar">
-        <button type="button" className="pd-bd-go" disabled={busy || !(c.title || '').trim() || !c.sections.length} onClick={() => run(save, 'انحفظت المسودة ✓')}><Save size={16} /> احفظ مسودة</button>
+        <button type="button" className="pd-bd-go" disabled={busy || !(c.title || '').trim() || !c.sections.length} onClick={() => run(save, (x) => (x && x.onTrial ? 'انحفظت المسودة ✓ وتحدّث التجريب على الموقع' : 'انحفظت المسودة ✓'))}><Save size={16} /> احفظ مسودة</button>
         {admin && <button type="button" className="pd-bd-go pub" disabled={busy || probs.length > 0} title={probs.length ? 'صلّح اللي تحت «قبل النشر» أول' : ''}
           onClick={() => run(async () => { const x = await save(); await publishChallenge(x.slug); setList(await listChallenges()); }, 'انتشر ✓ بيبين كرت بصفحة التحديات')}><Send size={16} /> انشر</button>}
+        <DraftHistory slug={c.slug} disabled={busy} onPick={(ch, r) => { setC({ ...fresh(), ...ch }); setMsg(['ok', `رجعت نسخة ${new Date(r.at).toLocaleString('ar-EG', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })}. جرّبها، وإذا عجبتك اكبس «احفظ مسودة».`]); }} />
+        {/* «جرّب على الموقع» (owner, 2026-12-19): any developer, the draft in its real place for developers only */}
+        <button type="button" className="pd-bd-ghost" disabled={busy || probs.length > 0} title={probs.length ? 'صلّح اللي تحت «قبل النشر» أول' : 'بتبين بمكانها بالموقع للمطورين بس'}
+          onClick={() => run(async () => { const x = await save(); await trialChallenge(x.slug); setList(await listChallenges()); }, 'انحطّت للتجريب ✓ بتبين بمكانها للمطورين بس، والطلاب ما بيشوفوها')}><FlaskConical size={16} /> {c.slug && list && (list.trial || []).some((m) => m.slug === c.slug) ? 'حدّث التجريب' : 'جرّب على الموقع'}</button>
+        {c.slug && list && (list.trial || []).some((m) => m.slug === c.slug) && <button type="button" className="pd-bd-ghost" disabled={busy} onClick={() => run(async () => { await untrialChallenge(c.slug); setList(await listChallenges()); }, 'انسحبت من التجريب.')}><EyeOff size={15} /> اسحبها من التجريب</button>}
         {/* «احذفها من الموقع» inside the editor too (owner, 2026-12-18: «ضايل تسوي خيار ازالة للصفحة بعد النشر، أو تحدي بعد النشر»): published ones only */}
         {admin && c.slug && list && list.live.some((m) => m.slug === c.slug) && <button type="button" className="pd-bd-ghost pd-bd-del" disabled={busy} onClick={() => drop(c)}><Trash2 size={15} /> احذفها من الموقع</button>}
         <span className="pd-bd-dim">{probs.length ? `${probs.length} شغلة قبل النشر` : 'جاهز'}</span>

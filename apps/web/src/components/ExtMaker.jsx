@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Upload, Download, CircleCheck, CircleX, TriangleAlert, RotateCcw, BookOpen, Info, Loader2, Link2, Paintbrush } from 'lucide-react';
 import { downloadChalPrompt } from '@/lib/builder/chalPrompt';
+import TextEditFrame from '@/components/TextEditFrame';
 import { EXT_RULES, SHAPES, MUST, packZip, staticChecks, verdict, hashOf, buildDoc, siteTheme, SANDBOX, EXT_TEMPLATE, detectHooks, autoOf, linkState, okPath, END_WORDS, isChal, chalCheck, ruleText } from '@/lib/builder/extgame';
 
 /* «لعبة من برّا الموقع» in «صانع الألعاب» (2026-12-14): the developers' rules page (ExtRules, also /dev/games?rules=1
@@ -141,6 +142,7 @@ export function ExtFileTab({ g, setExt, shapeOf }) {
         <div className="pd-bd-f"><span>شكل الموقع</span><small>الموقع بيلبّس {chal ? 'التحدي' : 'اللعبة'} ألوانه وخطّه وبيبدّل الإيموجي بأيقونات الموقع، وبيتغيّر مع ثيم الطالب. اطفيه إذا بدّك شكلها الأصلي.</small>
           <button type="button" className={`pd-bd-switch ${x.skin !== false ? 'on' : ''}`} aria-pressed={x.skin !== false} onClick={() => setExt({ skin: x.skin === false })}><Paintbrush size={14} /> لبّسها شكل الموقع: {x.skin !== false ? 'شغّال' : 'مطفي'}</button>
         </div>
+        <TextEditFrame html={x.html} what={chal ? 'التحدي' : 'اللعبة'} onChange={(html) => setExt({ html, hash: hashOf(html), checked: '' })} />
         <h3 className="pd-ge-h"><Link2 size={16} /> ربط النتيجة بالموقع</h3>
         {hooks && hooks.own ? <p className="pd-bd-msg ok">اللعبة بتنادي pd بنفسها، فما في داعي للربط التلقائي.</p> : auto && <>
           <p className="pd-bd-dim">اللعبة ما بتنادي pd، فالموقع بيربط نتيجتها ونهايتها لحاله من الأسماء اللي تحت. هاد اللي لقاه بكودك، غيّره إذا غلط.</p>

@@ -894,6 +894,17 @@ function CustomChallengePage() {
     import('./lib/devchal.js').then((m) => m.getChallenge(slug, draft)).then((j) => { if (live) setSt({ ch: j.ch }); }).catch(() => { if (live) setSt({ none: true }); });
     return () => { live = false; };
   }, [slug, draft]);
+  /* «صحّح سؤال» on an uploaded challenge (2026-12-19): the open one is registered for components/QuestionFix.jsx (lib/builtFix.js),
+     and a fix saved there reloads it (the trial copy changes; a draft-only fix shows with ?draft=1) */
+  const shown = st.ch;
+  useEffect(() => {
+    if (!shown || shown.kind === 'game' || shown.kind === 'xpage' || shown.kind === 'page') return undefined;
+    let off = false;
+    import('./lib/builtFix.js').then((m) => { if (!off) m.setOpenBuilt(slug, shown); });
+    const again = (e) => { if (e.detail && e.detail.slug === slug) import('./lib/devchal.js').then((m) => m.getChallenge(slug, draft)).then((j) => setSt({ ch: j.ch })).catch(() => {}); };
+    window.addEventListener('pd:built-saved', again);
+    return () => { off = true; window.removeEventListener('pd:built-saved', again); import('./lib/builtFix.js').then((m) => m.setOpenBuilt(null)); };
+  }, [shown, slug, draft]);
   if (st.loading) return <PageLoading />;
   if (st.none) return <Navigate to="/challenges" replace />;
   return (
