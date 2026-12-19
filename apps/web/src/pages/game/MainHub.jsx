@@ -189,10 +189,10 @@ export default function MainHub({
     label: 'الصيدلية',
     icon: ShoppingBag
   }];
-  return <div className="min-h-[100dvh] pt-14 sm:pt-16 pb-10 sm:pb-12 px-4 flex flex-col items-center relative overflow-hidden" dir="rtl">
+  return <div className="md-hub min-h-[100dvh] pt-14 sm:pt-16 pb-10 sm:pb-12 px-4 flex flex-col items-center relative overflow-hidden" dir="rtl">
       {/* Lively animated background */}
       <div className="absolute inset-0 -z-10 overflow-hidden">
-        <motion.div className="absolute inset-0" style={{
+        <motion.div className="md-hub-bg absolute inset-0" style={{
         background: 'linear-gradient(135deg, #0a0a0a 0%, #050505 35%, #080808 65%, #0c0c0c 100%)'
       }} animate={{
         backgroundPosition: ['0% 0%', '100% 100%', '0% 0%']
@@ -446,7 +446,7 @@ export default function MainHub({
       </div>
 
       {/* leaderboard (2026-11-26) */}
-      <button onClick={() => navigate('/leaderboard?game=mega')} className="w-full max-w-md z-10 mt-2 sm:mt-3 flex items-center justify-center gap-2 py-2.5 sm:py-3 rounded-2xl border-2 font-black text-sm transition-all hover:scale-[1.01]" style={{ borderColor: '#A16207', background: 'linear-gradient(90deg, #1F1A07, #2A2208)', color: '#FACC15' }}>
+      <button onClick={() => navigate('/leaderboard?game=mega')} className="md-hub-lb w-full max-w-md z-10 mt-2 sm:mt-3 flex items-center justify-center gap-2 py-2.5 sm:py-3 rounded-2xl border-2 font-black text-sm transition-all hover:scale-[1.01]" style={{ borderColor: '#A16207', background: 'linear-gradient(90deg, #1F1A07, #2A2208)', color: '#FACC15' }}>
         <span aria-hidden="true">🏆</span><span>المتصدرين</span>
       </button>
 
