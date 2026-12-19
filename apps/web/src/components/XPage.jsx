@@ -126,7 +126,13 @@ export default function XPage({ ch, preview }) {
       if (!frame.current || ev.source !== frame.current.contentWindow) return;
       const m = ev.data;
       if (!m || m.pd !== 1) return;
-      if (m.t === 'height') setH(Math.max(320, Math.min(20000, Math.round(+m.x || 0))));
+      if (m.t === 'height') {
+        const nh = Math.max(320, Math.min(20000, Math.round(+m.x || 0)));
+        // the page got much shorter (a screen opened over it, «عرض المادة»): back to its top, or the site stays scrolled past it
+        const f = frame.current;
+        if (f) { const r = f.getBoundingClientRect(); if (r.top < 0 && r.top + nh < window.innerHeight * 0.5) window.scrollTo({ top: Math.max(0, window.scrollY + r.top - 70), behavior: 'smooth' }); }
+        setH(nh);
+      }
       else if (m.t === 'load') { try { ev.source.postMessage({ pdT: 1, s: publicStudy(readStudy()) }, '*'); } catch { /* gone */ } }
       else if (m.t === 'save' && !preview && m.x && typeof m.x === 'object') {
         try { const s = JSON.stringify(m.x); if (s.length < 400000) localStorage.setItem(SAVE(slug), s); } catch { /* full */ }
