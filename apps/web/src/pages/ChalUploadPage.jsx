@@ -1,11 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
-import { Upload, Download, Eye, Palette, Save, Send, CircleAlert, ExternalLink, BookOpen, Loader2, Info, CircleCheck, Gamepad2, Code2, Copy, Sparkles, Layers, FilePlus2, Trash2, FlaskConical, EyeOff } from 'lucide-react';
+import { Upload, Download, Eye, Palette, Save, Send, CircleAlert, ExternalLink, BookOpen, Loader2, Info, CircleCheck, Gamepad2, Code2, Copy, Sparkles, Layers, FilePlus2, Trash2, FlaskConical, EyeOff, ListChecks } from 'lucide-react';
 import { useTw, TwIcon } from '@/lib/tweaks';
 import { ICON_CHOICES, iconName } from '@/lib/lineIcons.js';
 import { listChallenges, getChallenge, saveChallenge, publishChallenge, unpublishChallenge, discardChallenge, trialChallenge, untrialChallenge } from '@/lib/devchal';
 import DraftHistory from '@/components/DraftHistory';
+import ChalContentEditor from '@/components/ChalContentEditor';
 import { slugOf, hash } from '@/lib/builder/rules';
 import { packZip, buildDoc, siteTheme, SANDBOX, hashOf, staticChecks } from '@/lib/builder/extgame';
 import { downloadChalPrompt, copyChalPrompt } from '@/lib/builder/chalPrompt';
@@ -24,7 +25,7 @@ import { SUBJ_NAMES } from '@/lib/builder/chalImport';
 
 const CACHE = 'pd_chalup_cache';
 const YEARS = [['y12', 'السنة الأولى والثانية'], ['y34', 'السنة الثالثة والرابعة'], ['y5', 'السنة الخامسة']];
-const TABS = [['file', 'الملف', Upload], ['look', 'الاسم والسنة', Palette], ['try', 'جرّب', Eye]];
+const TABS = [['file', 'الملف', Upload], ['edit', 'المحتوى', ListChecks], ['look', 'الاسم والسنة', Palette], ['try', 'جرّب', Eye]];   // «المحتوى» (2026-12-19): components/ChalContentEditor.jsx
 const ERR = { dev: 'هالحساب مش من المطورين.', admin: 'النشر لصاحب الموقع بس.', big: 'التحدي كبير كثير (أكثر من 1.8 MB).', bad: 'في معلومة ناقصة (الاسم؟).' };
 const errText = (e) => ERR[(e && (e.code || e.message)) || ''] || 'ما زبط، تأكد من النت وجرّب كمان مرة.';
 const mine = (m) => /^u-/.test(m.slug || '');
@@ -318,7 +319,7 @@ export default function ChalUploadPage() {
         <button type="button" className="pd-bd-ghost" onClick={() => window.confirm('ترجع للقائمة؟ الشغل بيضل محفوظ بس إذا حفظته مسودة.') && setC(null)}>← رجوع</button>
         <b><TwIcon e={c.icon} size={16} /> {c.title || 'تحدي جديد من برّا الموقع'}</b>
       </div>
-      <nav className="pd-bd-steps">{TABS.map(([k, l, I]) => <button key={k} type="button" className={tab === k ? 'on' : ''} onClick={() => { setTab(k); if (k === 'try') setTryKey(tryKey + 1); }}><span><I size={14} /></span>{l}</button>)}</nav>
+      <nav className="pd-bd-steps">{TABS.filter(([k]) => k !== 'edit' || c.sections.length).map(([k, l, I]) => <button key={k} type="button" className={tab === k ? 'on' : ''} onClick={() => { setTab(k); if (k === 'try') setTryKey(tryKey + 1); }}><span><I size={14} /></span>{l}</button>)}</nav>
 
       {tab === 'file' && (
         <div className="pd-bd-card">
@@ -355,6 +356,8 @@ export default function ChalUploadPage() {
           )}
         </div>
       )}
+
+      {tab === 'edit' && <ChalContentEditor c={c} setC={setC} />}
 
       {tab === 'look' && (
         <div className="pd-bd-card">
