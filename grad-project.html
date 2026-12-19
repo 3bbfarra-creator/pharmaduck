@@ -1,0 +1,631 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+	<head>
+		<meta charset="UTF-8" />
+		<link rel="icon" type="image/png" href="https://horizons-cdn.hostinger.com/3fdb4dc5-213f-41ab-aa79-16e2a087466c/2c88abd237d3f7abd0f398a2437ce613.png" />
+		<meta name="generator" content="Hostinger Horizons" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<script>
+  /* Phones (2026-12-04, owner: «الموقع عالجوال كبير كتير»): the whole site is shown a little smaller, as if the screen
+     were wider. The layout gets a wider viewport and the browser scales it to fit, so everything (text, buttons,
+     full-screen pages, games and their taps) keeps its proportions; pinch zoom still works.
+     (default 85 since 2026-12-05) ?ui=100 / ?ui=90 / ?ui=85 tries another size on this device (remembered); ?ui=reset goes back to the default. */
+  (function () {
+    try {
+      var DEF = 85, q = (location.search.match(/[?&]ui=(\w+)/) || [])[1], k = 'pdx_ui_scale';
+      if (q === 'reset') localStorage.removeItem(k); else if (q && +q >= 70 && +q <= 100) localStorage.setItem(k, q);
+      var pct = +(localStorage.getItem(k) || DEF), m = document.querySelector('meta[name="viewport"]');
+      var fit = function () {
+        var w = Math.min(screen.width, screen.height);
+        if (matchMedia('(orientation: landscape)').matches) w = Math.max(screen.width, screen.height);
+        var small = Math.min(screen.width, screen.height) < 520;
+        var lw = Math.round(w * 100 / pct);
+        base = small && pct < 100 ? 'width=' + lw + ', viewport-fit=cover' : 'width=device-width, initial-scale=1.0, viewport-fit=cover';
+        fitScale = small && pct < 100 ? Math.floor(w / lw * 10000) / 10000 : 1;
+        m.setAttribute('content', locked ? base + lockTail() : base);
+        // text you type must show at 16px or more on the real screen, or Chrome zooms into the box when it is tapped and
+        // the page stays zoomed (owner's report 2026-12-06: searching on the phone left the page cut off). --pd-in is that size.
+        scale = small && pct < 100 ? pct / 100 : 1;
+        document.documentElement.style.setProperty('--pd-in', (Math.ceil(16 / scale * 10) / 10) + 'px');
+      };
+      var base = '', fitScale = 1, locked = false, unlockT = 0;
+      var lockTail = function () { return ', initial-scale=' + fitScale + ', minimum-scale=' + fitScale + ', maximum-scale=' + fitScale; };
+      var scale = 1, FIELD = 'input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=button]):not([type=submit]):not([type=reset]):not([type=color]):not([type=file]):not([type=image]),textarea,select,[contenteditable=""],[contenteditable="true"]';
+      // The bigger text alone was not enough (owner, 2026-12-06: «ضايلة المشكلة»): with a fixed-width viewport Chrome
+      // treats the page like a desktop page and zooms into any box that gets focus. So from the touch on a box until
+      // focus leaves it, the zoom is held at the page's own size (min = max = initial scale); then pinch zoom is free
+      // again, and the page is back at its own size if anything zoomed it.
+      var isField = function (t) { return !!(t && t.matches && t.matches(FIELD)); };
+      var lock = function () { clearTimeout(unlockT); if (fitScale >= 1 || locked) return; locked = true; m.setAttribute('content', base + lockTail()); };
+      var unlock = function () {
+        clearTimeout(unlockT);
+        unlockT = setTimeout(function () { if (!locked || isField(document.activeElement)) return; locked = false; m.setAttribute('content', base); }, 400);
+      };
+      document.addEventListener('pointerdown', function (e) { var t = e.target && e.target.closest ? e.target.closest('label') : null; if (isField(e.target) || (t && t.querySelector(FIELD))) lock(); }, true);
+      // any other box (accounts, games, the drugs guide…): while it has focus its text is raised to that size if smaller
+      document.addEventListener('focusin', function (e) {
+        var t = e.target;
+        if (isField(t)) lock();
+        if (scale >= 1 || !isField(t)) return;
+        var need = Math.ceil(16 / scale * 10) / 10;
+        if (parseFloat(getComputedStyle(t).fontSize) >= need - 0.05) return;
+        t.__pdFs = [t.style.getPropertyValue('font-size'), t.style.getPropertyPriority('font-size')];
+        t.style.setProperty('font-size', need + 'px', 'important');
+      }, true);
+      document.addEventListener('focusout', function (e) {
+        var t = e.target;
+        if (isField(t)) unlock();
+        if (!t || !t.__pdFs) return;
+        if (t.__pdFs[0]) t.style.setProperty('font-size', t.__pdFs[0], t.__pdFs[1]); else t.style.removeProperty('font-size');
+        t.__pdFs = null;
+      }, true);
+      fit();
+      addEventListener('orientationchange', function () { setTimeout(fit, 50); });
+    } catch (e) {}
+  })();
+</script>
+		<title>مساعد مشروع التخرج | الملخصات الجامدة</title>
+		<meta name="description" content="من العنوان لحد المناقشة، سؤال بسؤال: للمراجعات المنهجية والاستكشافية وكل أنواعها." />
+		<meta name="theme-color" content="#07120D" />
+<script>
+  try { var pdT = localStorage.getItem('pdx_theme'); if (pdT === 'light' || (!pdT && matchMedia('(prefers-color-scheme: light)').matches)) { document.documentElement.classList.add('pd-light'); document.querySelector('meta[name="theme-color"]').setAttribute('content', '#F3FAF6'); } else if (pdT === 'dusk') { document.documentElement.classList.add('pd-dusk'); document.querySelector('meta[name="theme-color"]').setAttribute('content', '#150C22'); } } catch (e) {}
+</script>
+		<!-- phone app (PWA) -->
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+		<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+		<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700&family=Cairo:wght@400;600;700;900&family=Press+Start+2P&display=swap" />
+		<link rel="manifest" href="/manifest.webmanifest" />
+		<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=bird" />
+		<meta name="mobile-web-app-capable" content="yes" />
+		<meta name="apple-mobile-web-app-capable" content="yes" />
+		<meta name="apple-mobile-web-app-title" content="PharmaDuck" />
+		<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+		<script>
+			if ('serviceWorker' in navigator) addEventListener('load', function () {
+				if (/[?&]nosw\b/.test(location.search)) {
+					navigator.serviceWorker.getRegistrations().then(function (rs) { rs.forEach(function (r) { r.unregister(); }); });
+					if (window.caches) caches.keys().then(function (ks) { ks.forEach(function (k) { if (k.indexOf('pd-') === 0) caches.delete(k); }); });
+					return;
+				}
+				var live = /(^|\.)pharmaduck\.com$/.test(location.hostname) || location.hostname === 'localhost';
+				if (!live || window.self !== window.top) return;
+				var sw = navigator.serviceWorker, had = !!sw.controller, fresh = false;
+				sw.register('/sw.js', { updateViaCache: 'none' }).then(function (reg) {
+					// 2026-12-16: an installed app that is only brought back from the background never reloads, so it kept an
+					// old version for days. Look for a new version each time the app comes back, and if one has taken over,
+					// reload then (as if the app was opened fresh), never in the middle of use.
+					document.addEventListener('visibilitychange', function () {
+						if (document.visibilityState !== 'visible') return;
+						if (fresh) { location.reload(); return; }
+						reg.update().catch(function () {});
+					});
+				});
+				sw.addEventListener('controllerchange', function () { if (had) fresh = true; had = true; });
+			});
+		</script>
+		<!-- link preview (WhatsApp, Facebook, Telegram, X) -->
+		<meta property="og:type" content="website" />
+		<meta property="og:site_name" content="الملخصات الجامدة" />
+		<meta property="og:locale" content="ar_AR" />
+		<meta property="og:title" content="مساعد مشروع التخرج | الملخصات الجامدة" />
+		<meta property="og:description" content="من العنوان لحد المناقشة، سؤال بسؤال: للمراجعات المنهجية والاستكشافية وكل أنواعها." />
+		<meta property="og:url" content="https://pharmaduck.com/grad-project" />
+		<meta property="og:image" content="https://pharmaduck.com/og/grad-project.jpg?v=20261216a" />
+		<meta property="og:image:width" content="1200" />
+		<meta property="og:image:height" content="630" />
+		<meta name="twitter:card" content="summary_large_image" />
+		<meta name="twitter:image" content="https://pharmaduck.com/og/grad-project.jpg?v=20261216a" />
+		<!-- opening of the phone app (2026-12-07): the bird of the app icon draws itself, chirps, and undraws, then the site -->
+		<style>#pd-boot{z-index:2147483000;background:#07120d;justify-content:center;align-items:center;transition:opacity .35s;display:flex;position:fixed;inset:0}#pd-boot[hidden]{display:none}#pd-boot.out{opacity:0;pointer-events:none}#pd-boot svg{width:120px;height:120px;overflow:visible}#pd-boot .p{fill:none;stroke:#6ee7b7;stroke-width:2px;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 1.1;stroke-dashoffset:1.05px;transform-box:fill-box}#pd-boot .eye{stroke-dasharray:none;stroke-dashoffset:0;opacity:0;transform-origin:50%}#pd-boot .bird{transform-box:fill-box;transform-origin:50% 80%;animation:.8s ease-in-out 1.6s pdbTilt}#pd-boot .body{animation:.6s ease-out forwards pdbIn,.5s ease-in 2.95s forwards pdbOut}#pd-boot .wing{animation:.45s ease-out .45s forwards pdbIn,.4s ease-in 2.85s forwards pdbOut}#pd-boot .l1{animation:.4s ease-out .7s forwards pdbIn,.35s ease-in 2.75s forwards pdbOut}#pd-boot .l2{animation:.4s ease-out .8s forwards pdbIn,.35s ease-in 2.7s forwards pdbOut}#pd-boot .beak{transform-origin:0%;animation:.35s ease-out .9s forwards pdbIn,.5s ease-in-out 1.75s pdbBeak,.3s ease-in 2.6s forwards pdbOut}#pd-boot .eye{animation:.35s cubic-bezier(.3,1.8,.5,1) 1.15s forwards pdbEye,.2s step-end 1.65s pdbBlink,.2s ease-in 2.5s forwards pdbEyeOut}#pd-boot .note{fill:#6ee7b7;opacity:0;animation:.8s ease-out 1.8s pdbNote}@keyframes pdbIn{to{stroke-dashoffset:0}}@keyframes pdbOut{0%{stroke-dashoffset:0}to{stroke-dashoffset:1.05px}}@keyframes pdbEye{0%{opacity:0;transform:scale(0)}to{opacity:1;transform:scale(1)}}@keyframes pdbEyeOut{0%{opacity:1;transform:scale(1)}to{opacity:0;transform:scale(0)}}@keyframes pdbBlink{0%{opacity:0}to{opacity:1}}@keyframes pdbTilt{0%,to{transform:rotate(0)}45%,60%{transform:rotate(-9deg)}}@keyframes pdbBeak{0%,to{transform:rotate(0)}25%,75%{transform:rotate(-18deg)}50%{transform:rotate(0)}}@keyframes pdbNote{0%{opacity:0;transform:translate(0)}25%{opacity:1}to{opacity:0;transform:translate(3px,-7px)}}#pd-boot:not(.go) *{animation-play-state:paused!important}#pd-boot.lt{background:#f3faf6}#pd-boot.lt .p{stroke:#047857}#pd-boot.lt .note{fill:#047857}@media (prefers-reduced-motion:reduce){#pd-boot *{stroke-dashoffset:0!important;animation:none!important}#pd-boot .eye{opacity:1!important}#pd-boot .note{display:none}}</style>
+		<script type="module" crossorigin src="/assets/index-nW2h_wmM.js"></script>
+		<link rel="modulepreload" crossorigin href="/assets/rolldown-runtime-BCiCTKAo.js">
+		<link rel="modulepreload" crossorigin href="/assets/react-BcdEFcws.js">
+		<link rel="modulepreload" crossorigin href="/assets/react-dom-Dlw-Hk_P.js">
+		<link rel="modulepreload" crossorigin href="/assets/createLucideIcon-DigwU7hI.js">
+		<link rel="modulepreload" crossorigin href="/assets/jsx-runtime-DKU1u6-r.js">
+		<link rel="modulepreload" crossorigin href="/assets/is-svg-tag-D2510oyM.js">
+		<link rel="modulepreload" crossorigin href="/assets/proxy-XOwQMW4H.js">
+		<link rel="modulepreload" crossorigin href="/assets/errors-DYH0d3S4.js">
+		<link rel="modulepreload" crossorigin href="/assets/inventoryService-pu-AX_rZ.js">
+		<link rel="modulepreload" crossorigin href="/assets/preload-helper-7y9sWmk5.js">
+		<link rel="modulepreload" crossorigin href="/assets/account-By313fXS.js">
+		<link rel="modulepreload" crossorigin href="/assets/leaderboard-CXHBsDk4.js">
+		<link rel="stylesheet" crossorigin href="/assets/index-UjoeKXwa.css">
+		<script type="module">
+
+const EDITOR_ORIGINS = ["https://horizons.hostinger.com","https://horizons.hostinger.dev","https://ai-builder.hostinger.com","https://ai-builder.hostinger.dev","https://hpanel.hostinger.com","https://hpanel.hostinger.dev","https://chatbot-local.hostinger.dev","https://horizons-frontend-local.hostinger.dev","http://localhost:4000"];
+
+let editorOrigin;
+
+function readParentOrigin() {
+	const ancestorOrigin = window.location.ancestorOrigins?.[0];
+
+	if (ancestorOrigin) {
+		return ancestorOrigin;
+	}
+
+	try {
+		return document.referrer ? new URL(document.referrer).origin : null;
+	} catch {
+		return null;
+	}
+}
+
+function resolveEditorOrigin() {
+	if (window.parent === window) {
+		return null;
+	}
+
+	const parentOrigin = readParentOrigin();
+
+	return parentOrigin && EDITOR_ORIGINS.includes(parentOrigin) ? parentOrigin : null;
+}
+
+function postToEditor(message) {
+	if (editorOrigin === undefined) {
+		editorOrigin = resolveEditorOrigin();
+	}
+
+	if (editorOrigin) {
+		window.parent.postMessage(message, editorOrigin);
+	}
+}
+
+window.onerror = (message, source, lineno, colno, errorObj) => {
+	const errorDetails = errorObj ? JSON.stringify({
+		name: errorObj.name,
+		message: errorObj.message,
+		stack: errorObj.stack,
+		source,
+		lineno,
+		colno,
+	}) : null;
+
+	postToEditor({
+		type: 'horizons-runtime-error',
+		message,
+		error: errorDetails
+	});
+};
+</script>
+		<script type="module">
+
+const EDITOR_ORIGINS = ["https://horizons.hostinger.com","https://horizons.hostinger.dev","https://ai-builder.hostinger.com","https://ai-builder.hostinger.dev","https://hpanel.hostinger.com","https://hpanel.hostinger.dev","https://chatbot-local.hostinger.dev","https://horizons-frontend-local.hostinger.dev","http://localhost:4000"];
+
+let editorOrigin;
+
+function readParentOrigin() {
+	const ancestorOrigin = window.location.ancestorOrigins?.[0];
+
+	if (ancestorOrigin) {
+		return ancestorOrigin;
+	}
+
+	try {
+		return document.referrer ? new URL(document.referrer).origin : null;
+	} catch {
+		return null;
+	}
+}
+
+function resolveEditorOrigin() {
+	if (window.parent === window) {
+		return null;
+	}
+
+	const parentOrigin = readParentOrigin();
+
+	return parentOrigin && EDITOR_ORIGINS.includes(parentOrigin) ? parentOrigin : null;
+}
+
+function postToEditor(message) {
+	if (editorOrigin === undefined) {
+		editorOrigin = resolveEditorOrigin();
+	}
+
+	if (editorOrigin) {
+		window.parent.postMessage(message, editorOrigin);
+	}
+}
+
+const observer = new MutationObserver((mutations) => {
+	for (const mutation of mutations) {
+		for (const addedNode of mutation.addedNodes) {
+			if (
+				addedNode.nodeType === Node.ELEMENT_NODE &&
+				(
+					addedNode.tagName?.toLowerCase() === 'vite-error-overlay' ||
+					addedNode.classList?.contains('backdrop')
+				)
+			) {
+				handleViteOverlay(addedNode);
+			}
+		}
+	}
+});
+
+observer.observe(document.documentElement, {
+	childList: true,
+	subtree: true
+});
+
+function handleViteOverlay(node) {
+	if (!node.shadowRoot) {
+		return;
+	}
+
+	const backdrop = node.shadowRoot.querySelector('.backdrop');
+
+	if (backdrop) {
+		const overlayHtml = backdrop.outerHTML;
+		const parser = new DOMParser();
+		const doc = parser.parseFromString(overlayHtml, 'text/html');
+		const messageBodyElement = doc.querySelector('.message-body');
+		const fileElement = doc.querySelector('.file');
+		const messageText = messageBodyElement ? messageBodyElement.textContent.trim() : '';
+		const fileText = fileElement ? fileElement.textContent.trim() : '';
+		const error = messageText + (fileText ? ' File:' + fileText : '');
+
+		postToEditor({
+			type: 'horizons-vite-error',
+			error,
+		});
+	}
+}
+</script>
+		<script type="module">
+
+const EDITOR_ORIGINS = ["https://horizons.hostinger.com","https://horizons.hostinger.dev","https://ai-builder.hostinger.com","https://ai-builder.hostinger.dev","https://hpanel.hostinger.com","https://hpanel.hostinger.dev","https://chatbot-local.hostinger.dev","https://horizons-frontend-local.hostinger.dev","http://localhost:4000"];
+
+let editorOrigin;
+
+function readParentOrigin() {
+	const ancestorOrigin = window.location.ancestorOrigins?.[0];
+
+	if (ancestorOrigin) {
+		return ancestorOrigin;
+	}
+
+	try {
+		return document.referrer ? new URL(document.referrer).origin : null;
+	} catch {
+		return null;
+	}
+}
+
+function resolveEditorOrigin() {
+	if (window.parent === window) {
+		return null;
+	}
+
+	const parentOrigin = readParentOrigin();
+
+	return parentOrigin && EDITOR_ORIGINS.includes(parentOrigin) ? parentOrigin : null;
+}
+
+function postToEditor(message) {
+	if (editorOrigin === undefined) {
+		editorOrigin = resolveEditorOrigin();
+	}
+
+	if (editorOrigin) {
+		window.parent.postMessage(message, editorOrigin);
+	}
+}
+
+const originalConsoleError = console.error;
+const MATCH_LINE_COL_REGEX = /:(\d+):(\d+)\)?\s*$/; // regex to match the :lineNum:colNum
+const MATCH_AT_REGEX = /^\s*at\s+(?:async\s+)?(?:.*?\s+)?\(?/; // regex to remove the 'at' keyword and any 'async' or function name
+const MATCH_PATH_REGEX = /^\//; // regex to remove the leading slash
+
+function parseStackFrameLine(line) {
+	const lineColMatch = line.match(MATCH_LINE_COL_REGEX);
+	if (!lineColMatch) return null;
+	const [, lineNum, colNum] = lineColMatch;
+	const suffix = `:${lineNum}:${colNum}`;
+	const idx = line.lastIndexOf(suffix);
+	if (idx === -1) return null;
+	const before = line.substring(0, idx);
+	const path = before.replace(MATCH_AT_REGEX, '').trim();
+	
+	if (!path) return null;
+
+	try {
+		const pathname = new URL(path).pathname;
+		const filePath = pathname.replace(MATCH_PATH_REGEX, '') || pathname;
+		return `${filePath}:${lineNum}:${colNum}`;
+	} catch (e) {
+		const filePath = path.replace(MATCH_PATH_REGEX, '') || path;
+		return `${filePath}:${lineNum}:${colNum}`;
+	}
+}
+
+function getFilePathFromStack(stack, skipFrames = 0) {
+	if (!stack || typeof stack !== 'string') return null;
+	const lines = stack.split('\n').slice(1);
+
+	const frames = lines.map(line => parseStackFrameLine(line.replace(/\r$/, ''))).filter(Boolean);
+
+	return frames[skipFrames] ?? null;
+}
+
+function formatConsoleMessage(args, skipStackFrames = 1) {
+	let messageString = '';
+	let filePath = null;
+
+	for (let i = 0; i < args.length; i++) {
+		const arg = args[i];
+		if (arg instanceof Error) {
+			filePath = getFilePathFromStack(arg.stack, 0);
+			messageString = `${arg.name}: ${arg.message}`;
+			if (filePath) {
+				messageString = `${messageString} at ${filePath}`;
+			}
+			break;
+		}
+	}
+
+	if (!messageString) {
+		messageString = args.map(arg => typeof arg === 'object' ? JSON.stringify(arg) : String(arg)).join(' ');
+		const stack = new Error().stack;
+		filePath = getFilePathFromStack(stack, skipStackFrames);
+		if (filePath) {
+			messageString = `${messageString} at ${filePath}`;
+		}
+	}
+
+	return messageString;
+}
+
+console.error = function(...args) {
+	originalConsoleError.apply(console, args);
+
+	postToEditor({
+		type: 'horizons-console-error',
+		error: formatConsoleMessage(args, 1)
+	});
+};
+
+const originalConsoleWarn = console.warn;
+
+console.warn = function(...args) {
+	originalConsoleWarn.apply(console, args);
+
+	postToEditor({
+		type: 'horizons-console-warn',
+		warning: formatConsoleMessage(args, 1)
+	});
+};
+</script>
+		<script type="module">
+// Prevents authentication failures (PB returns 400) from crashing the app — use console.info, not console.error/PM2.
+// [urlPattern, bodyPattern] tuples; align with sandboxErrorUtils ERROR_BLACKLIST.
+const BENIGN_FETCH_ERRORS = [
+	[/hcgi\/platform\/api\/collections\/.*auth-with-password.*/i, /Failed to authenticate/i],
+	[/hcgi\/api\//i, /Insufficient credits/i],
+	// A user-supplied integration secret (Stripe/PayPal/Twilio/...) is not set yet — an expected setup state, not a bug to fix.
+	[/hcgi\/api\//i, /INTEGRATION_NOT_CONFIGURED/i],
+	// The store answers 403 while the merchant has reviews off; getProductReviews turns it into null.
+	[/\/v2\/channels\/[^/]+\/products\/[^/]+\/reviews/i, /Product reviews are not available/i],
+];
+
+function isBenignFetchError(url, body) {
+	return BENIGN_FETCH_ERRORS.some(([urlPattern, bodyPattern]) =>
+		urlPattern.test(url) && (!bodyPattern || bodyPattern.test(body)));
+}
+
+const PLATFORM_URL_PATTERN = /hcgi\/platform\//i;
+const VALIDATION_CODE_TEXT_PATTERN = /validation_/;
+
+function hasValidationCode(value) {
+	if (value == null) {
+		return false;
+	}
+	if (typeof value === 'string') {
+		return value.startsWith('validation_');
+	}
+	if (Array.isArray(value)) {
+		return value.some(hasValidationCode);
+	}
+	if (typeof value === 'object') {
+		return Object.values(value).some(hasValidationCode);
+	}
+	return false;
+}
+
+function isValidationFetchWarning(url, body) {
+	if (!PLATFORM_URL_PATTERN.test(url)) {
+		return false;
+	}
+	try {
+		return hasValidationCode(JSON.parse(body));
+	} catch {
+		return VALIDATION_CODE_TEXT_PATTERN.test(body);
+	}
+}
+
+const originalFetch = window.fetch;
+
+window.fetch = function(...args) {
+	const url = args[0] instanceof Request ? args[0].url : args[0];
+
+	// Skip WebSocket URLs
+	if (url.startsWith('ws:') || url.startsWith('wss:')) {
+		return originalFetch.apply(this, args);
+	}
+
+	return originalFetch.apply(this, args)
+		.then(async response => {
+			const contentType = response.headers.get('Content-Type') || '';
+
+			// Exclude HTML document responses
+			const isDocumentResponse =
+				contentType.includes('text/html') ||
+				contentType.includes('application/xhtml+xml');
+
+			// no-cors requests (e.g. Google Analytics/Ads beacons) always return an opaque
+			const isOpaqueResponse = response.type === 'opaque';
+
+			if (!response.ok && !isDocumentResponse && !isOpaqueResponse) {
+					const responseClone = response.clone();
+					const errorFromRes = await responseClone.text();
+					const requestUrl = response.url;
+					const errorMessage = `Fetch error from ${requestUrl}: ${errorFromRes}`;
+
+					if (isBenignFetchError(requestUrl, errorFromRes)) {
+						console.info(errorMessage);
+					} else if (isValidationFetchWarning(requestUrl, errorFromRes)) {
+						console.warn(errorMessage);
+					} else {
+						console.error(errorMessage);
+					}
+			}
+
+			return response;
+		})
+		.catch(error => {
+			if (!url.match(/.html?$/i)) {
+				// Cancelled in-flight fetch (e.g. preview reload) — not a server failure.
+				if (error?.name === 'AbortError') {
+					console.info(error);
+				} else {
+					console.error(error);
+				}
+			}
+
+			throw error;
+		});
+};
+</script>
+		<script type="module">
+
+const EDITOR_ORIGINS = ["https://horizons.hostinger.com","https://horizons.hostinger.dev","https://ai-builder.hostinger.com","https://ai-builder.hostinger.dev","https://hpanel.hostinger.com","https://hpanel.hostinger.dev","https://chatbot-local.hostinger.dev","https://horizons-frontend-local.hostinger.dev","http://localhost:4000"];
+
+let editorOrigin;
+
+function readParentOrigin() {
+	const ancestorOrigin = window.location.ancestorOrigins?.[0];
+
+	if (ancestorOrigin) {
+		return ancestorOrigin;
+	}
+
+	try {
+		return document.referrer ? new URL(document.referrer).origin : null;
+	} catch {
+		return null;
+	}
+}
+
+function resolveEditorOrigin() {
+	if (window.parent === window) {
+		return null;
+	}
+
+	const parentOrigin = readParentOrigin();
+
+	return parentOrigin && EDITOR_ORIGINS.includes(parentOrigin) ? parentOrigin : null;
+}
+
+function postToEditor(message) {
+	if (editorOrigin === undefined) {
+		editorOrigin = resolveEditorOrigin();
+	}
+
+	if (editorOrigin) {
+		window.parent.postMessage(message, editorOrigin);
+	}
+}
+
+if (window.navigation && window.self !== window.top) {
+	window.navigation.addEventListener('navigate', (event) => {
+		const url = event.destination.url;
+
+		try {
+			const destinationUrl = new URL(url);
+			const destinationOrigin = destinationUrl.origin;
+			const currentOrigin = window.location.origin;
+
+			if (destinationOrigin === currentOrigin) {
+				return;
+			}
+		} catch (error) {
+			return;
+		}
+
+		postToEditor({
+			type: 'horizons-navigation-error',
+			url,
+		});
+	});
+}
+</script>
+		<meta property="og:image:type" content="image/jpeg" />
+		<meta name="twitter:title" content="مساعد مشروع التخرج | الملخصات الجامدة" />
+		<meta name="twitter:description" content="من العنوان لحد المناقشة، سؤال بسؤال: للمراجعات المنهجية والاستكشافية وكل أنواعها." />
+	</head>
+	<body>
+		<!-- the opening (2026-12-07): only when the installed app starts (display-mode standalone / iPhone home screen), once per
+		     launch (sessionStorage pd_boot); ?boot=1 shows it in a normal tab. A tap skips it. The bird waits for the site to be up and the phone free, then draws; it leaves after it has undrawn
+		     (3.4 s, 0.6 s with reduced motion) and only once the site is on the screen (#root has content).
+		     Colours follow the site's theme (html.pd-light → light); ?boot=light / ?boot=dark preview one theme without changing it. -->
+		<div id="pd-boot" hidden aria-hidden="true"><svg viewBox="0 0 24 24"><g class="bird"><path class="p body" pathLength="1" d="M3.4 18H12a8 8 0 0 0 8-8V7a4 4 0 0 0-7.28-2.3L2 20"/><path class="p wing" pathLength="1" d="M7 18a6 6 0 0 0 3.84-10.61"/><path class="p l1" pathLength="1" d="M10 18v3"/><path class="p l2" pathLength="1" d="M14 17.75V21"/><path class="p beak" pathLength="1" d="m20 7 2 .5-2 .5"/><path class="p eye" d="M16 7h.01"/></g><g class="note"><circle cx="23" cy="4.2" r=".8"/><rect x="23.5" y="1.6" width=".35" height="2.7"/></g></svg></div>
+		<script>
+			(function () {
+				var b = document.getElementById('pd-boot');
+				try {
+					// fullscreen too (2026-12-19): from 16 to 18 December the manifest said fullscreen, and an app installed then keeps
+					// that mode until Chrome refreshes it, so the opening was skipped there
+					var app = (window.matchMedia && (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || matchMedia('(display-mode: minimal-ui)').matches)) || navigator.standalone === true;
+					var ask = /[?&]boot=(1|light|dark)\b/.exec(location.search);
+					if (!ask && (!app || sessionStorage.getItem('pd_boot'))) { b.remove(); return; }
+					sessionStorage.setItem('pd_boot', '1');
+				} catch (e) { b.remove(); return; }
+				var lt = ask && ask[1] !== '1' ? ask[1] === 'light' : document.documentElement.classList.contains('pd-light');
+				if (lt) b.classList.add('lt');
+				b.hidden = false;
+				var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+				// The bird stays paused (no .go) while the phone is busy starting the site: if it drew then, its first strokes
+				// were skipped (2026-12-08). It starts once the site is on the screen and frames come smoothly (8 in a row
+				// under 34 ms apart), or after 2.5 s whatever happens. The clock starts with it.
+				var t0 = Date.now(), need = still ? 600 : 3400, gone = false, started = false;
+				var ready = function () { var r = document.getElementById('root'); return r && r.children.length > 0; };
+				// The bird's own clock: each frame moves it on by at most 34 ms, so when the phone stalls the drawing waits
+				// instead of jumping ahead, and no stroke is ever skipped. Without getAnimations (old browser) CSS runs it as is.
+				var v = -1, anims = null;
+				var drive = function (now, prev) {
+					if (gone) return;
+					v += Math.min(now - prev, 34);
+					for (var i = 0; i < anims.length; i++) anims[i].currentTime = v;
+					if (v < need + 200) requestAnimationFrame(function (n) { drive(n, now); });
+				};
+				var go = function () {
+					if (started) return; started = true; t0 = Date.now();
+					if (!still && b.getAnimations) {
+						try {
+							anims = b.getAnimations({ subtree: true });
+							for (var i = 0; i < anims.length; i++) { anims[i].pause(); anims[i].currentTime = 0; }
+							v = 0; requestAnimationFrame(function (n) { requestAnimationFrame(function (m) { drive(m, n); }); });
+						} catch (e) { anims = null; v = -1; }
+					}
+					if (v < 0) b.classList.add('go');
+					setTimeout(tick, need);
+				};
+				var t1 = Date.now(), last = 0, smooth = 0;
+				var watch = function (now) {
+					if (started) return;
+					smooth = last && now - last < 34 ? smooth + 1 : 0; last = now;
+					if ((ready() && smooth >= 8) || Date.now() - t1 > 2500) go(); else requestAnimationFrame(watch);
+				};
+				if (still) go(); else requestAnimationFrame(watch);
+				var leave = function () { if (gone) return; gone = true; b.classList.add('out'); setTimeout(function () { b.remove(); }, 400); };
+				var tick = function () { if (gone) return; if ((v < 0 ? Date.now() - t0 : v) >= need && ready()) leave(); else setTimeout(tick, 100); };
+				b.addEventListener('click', function () { need = 0; started = true; tick(); });
+				setTimeout(go, 3000);   // no frames at all (a hidden tab): start anyway
+				setTimeout(leave, 10000);
+			})();
+		</script>
+		<div id="root"></div>
+	</body>
+</html>
