@@ -15,6 +15,8 @@ import OptionsScreen from './screens/OptionsScreen.jsx';
 import { useGameSave, takeTextUnlocks } from './useGameSave.js';
 import { getCharacter, getWeapon } from './data/gameData.js';
 import { toast } from 'sonner';
+import { sendMegaRun } from '@/lib/leaderboard.js';
+import { dailyOf, ENDLESS_STAGE } from './daily.js';
 
 export default function MegaDuckPharmaPage() {
   useGameMode();   // battery: only the game runs (src/lib/power.js)
@@ -27,6 +29,8 @@ export default function MegaDuckPharmaPage() {
   }, []);
   const [screen, setScreen] = useState('hub'); // hub | stageSelect | playing | characters | weapons | codex | gear | shop | options | tutorial
   const [activeStage, setActiveStage] = useState(null);
+  const [playMode, setPlayMode] = useState(null);   // null | { mode: 'daily', twist2, key } | { mode: 'endless' } (2026-12-19)
+  const [codeReveal, setCodeReveal] = useState(null);   // 40 | 60: the secret code shows after that stage (2026-12-19)
 
   const exitToSite = useCallback(() => navigate('/'), [navigate]);
 
@@ -41,7 +45,13 @@ export default function MegaDuckPharmaPage() {
   }, [game.save]);
 
   const launchStage = useCallback((stageId) => {
+    setPlayMode(null);
     setActiveStage(stageId);
+    setScreen('playing');
+  }, []);
+  const launchMode = useCallback((mode) => {
+    if (mode === 'daily') { const d = dailyOf(); setPlayMode({ mode, twist2: d.twist2, key: d.key }); setActiveStage(d.stageId); }
+    else { setPlayMode({ mode: 'endless' }); setActiveStage(ENDLESS_STAGE); }
     setScreen('playing');
   }, []);
 
@@ -53,6 +63,15 @@ export default function MegaDuckPharmaPage() {
     // capsules collected -> convert to boons immediately (already rolled as boons in stage)
     // apply coins, codex, stress, stage unlock, farthest wave & encountered modifiers
     setTimeout(() => window.dispatchEvent(new Event('pd:lb-send')), 1500);   // leaderboard: send the new progress
+    if (result.mode) {   // «تحدي اليوم» / «بلا نهاية»: codex and coins as usual, no stage unlock, no per-stage records
+      game.applyStageResult({ ...result, stageId: null, cleared: false, coinsEarned: result.coinsEarned || 0 });
+      game.applyModeResult({ mode: result.mode, key: result.dailyKey, wave: result.farthestWave, cleared: result.cleared });
+      if (result.mode === 'daily' && result.cleared) toast.success(game.save.daily?.key === result.dailyKey && game.save.daily?.won ? 'فزت بتحدي اليوم مرة ثانية 💪' : '📅 فزت بتحدي اليوم! +600 🪙');
+      else if (result.mode === 'endless') toast.success(`♾️ وصلت للموجة ${result.farthestWave}${result.farthestWave > (game.save.endless?.best || 0) ? ' — رقم قياسي جديد!' : ''}`);
+      setActiveStage(null); setPlayMode(null); setScreen('hub');
+      return;
+    }
+    sendMegaRun({ stage: result.stageId ?? activeStage, wave: result.farthestWave, won: result.cleared });   // difficulty, per stage
     game.applyStageResult({
       coinsEarned: result.coinsEarned || 0,
       killedMonsters: result.killedMonsters || [],
@@ -71,6 +90,8 @@ export default function MegaDuckPharmaPage() {
     if (result.cleared) {
       game.clearStage(activeStage);
       toast.success(`تمت إضافة ${result.coinsEarned} عملة! تم فتح المرحلة التالية!`);
+      if (activeStage === 40 && !game.save.ownedWeapons.includes('golden_whats')) setCodeReveal(40);
+      if (activeStage === 60 && !game.save.ownedCharacters.includes('jamed')) setCodeReveal(60);
     } else if (result.coinsEarned > 0) {
       toast.success(`تمت إضافة ${result.coinsEarned} عملة.`);
     }
@@ -93,7 +114,42 @@ export default function MegaDuckPharmaPage() {
         masteryLevel={Math.min(100, game.save.mastery || 0)}
         onResult={handleResult}
         onExit={exitToSite}
+        mode={playMode?.mode || null}
+        twist2={playMode?.twist2 || null}
+        dailyKey={playMode?.key || null}
       />
+    );
+  }
+
+  // ---- the secret code after stage 40 / 60 ----
+  if (codeReveal && screen !== 'playing') {
+    const whats = codeReveal === 40;
+    const code = whats ? 'GOLDENWHATS40' : 'JAMED60';
+    const copy = () => { try { navigator.clipboard?.writeText(code); toast.success('انسخ الكود ✓'); } catch { /* the code is on screen anyway */ } };
+    return (
+      <div className="fixed inset-0 z-[200] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" dir="rtl">
+        <div className={`max-w-sm w-full rounded-3xl p-6 relative border-2 ${whats ? 'bg-[#0b2a1f] border-amber-400' : 'bg-stone-900 border-stone-400'}`}>
+          <button onClick={() => setCodeReveal(null)} className="absolute top-3 left-3 p-1 text-white/60 hover:text-white" aria-label="إغلاق"><X size={18} /></button>
+          {whats ? (
+            <>
+              <div className="text-xs text-amber-200/80 mb-2 text-center">📲 رسالة من رقم مش محفوظ</div>
+              <div className="bg-[#005c4b] text-white rounded-2xl rounded-tl-sm p-4 shadow-lg mb-3">
+                <p className="text-sm leading-relaxed">مبروك المرحلة 40 🎉 هاد كود «الواتس الذهبي»، لا تبعته للقروب:</p>
+                <button onClick={copy} className="mt-3 w-full font-mono text-xl font-black tracking-widest text-amber-300 bg-black/30 rounded-xl py-2" dir="ltr">{code}</button>
+                <div className="text-[10px] text-white/60 text-left mt-1" dir="ltr">✓✓ 23:59</div>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="text-6xl text-center mb-2">🗿</div>
+              <p className="text-sm text-stone-200 text-center leading-relaxed mb-3">خلّصت المرحلة 60. الصيدلي الجامد طالع فيك وما رمش. حكالك كلمة وحدة:</p>
+              <button onClick={copy} className="w-full font-mono text-2xl font-black tracking-widest text-stone-100 bg-stone-700 rounded-xl py-3 mb-3" dir="ltr">{code}</button>
+            </>
+          )}
+          <p className="text-xs text-white/70 text-center mb-3">اكتبه بـ«الخيارات» (⚙️ فوق بالشاشة الرئيسية)</p>
+          <button onClick={() => { setCodeReveal(null); setScreen('options'); }} className="w-full rounded-xl py-2.5 font-bold bg-primary text-primary-foreground">افتح الخيارات</button>
+        </div>
+      </div>
     );
   }
 
@@ -137,7 +193,7 @@ export default function MegaDuckPharmaPage() {
     case 'options':
       return <OptionsScreen applyCheatCode={game.useCheatCode} applyDevActs={game.applyDevActs} resetGame={game.resetGame} onBack={back} coins={game.save.coins} />;
     case 'stageSelect':
-      return <StageSelect save={game.save} onPlay={launchStage} onBack={back} />;
+      return <StageSelect save={game.save} onPlay={launchStage} onPlayMode={launchMode} onBack={back} />;
     default:
       return (
         <>

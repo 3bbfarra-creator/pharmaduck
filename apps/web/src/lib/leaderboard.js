@@ -142,3 +142,14 @@ export function startLeaderboardSync() {
   window.addEventListener('pd:lb-send', () => send());   // a game just saved new progress
   window.addEventListener('pd:lb-name', () => send(true));   // signed in, or a new account picture: show it now
 }
+
+// Mega Duck difficulty (2026-12-19): one line per finished stage, counts only (worker src/megastats.js, page /dev/megaduck).
+export function sendMegaRun({ stage, wave, won }) {
+  if (!URL_BASE || !(stage > 0)) return;
+  const id = deviceId();
+  if (!id) return;
+  try {
+    fetch(URL_BASE + '/md/run', { method: 'POST', headers: { 'content-type': 'application/json' }, keepalive: true,
+      body: JSON.stringify({ id, stage, wave: wave || 0, won: !!won }) }).catch(() => {});
+  } catch { /* offline: this run simply isn't counted */ }
+}

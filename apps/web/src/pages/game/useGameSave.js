@@ -1,7 +1,8 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
-import { CHARACTERS, WEAPONS, STAGES, MONSTERS, BOSSES, WAVE_MODIFIERS, UPGRADE_DEFS, RARITY_ORDER, BOON_NAMES, STRESS_PER_ROUND, generateBoonEffects, TUBE_CONFIG, BOON_SLOT_COSTS, MAX_BOON_SLOTS } from './data/gameData.js';
+import { CHARACTERS, WEAPONS, STAGES, MONSTERS, BOSSES, WAVE_MODIFIERS, UPGRADE_DEFS, RARITY_ORDER, BOON_NAMES, STRESS_PER_ROUND, generateBoonEffects, TUBE_CONFIG, BOON_SLOT_COSTS, MAX_BOON_SLOTS, stageWaves } from './data/gameData.js';
 import { ownedPharmacistTexts } from '@/lib/megaTextUnlocks.js';
 import { inventoryService } from '@/services/inventoryService.js';
+import { DAILY_COINS } from './daily.js';
 
 // Map character id -> Fun-page achievement track type
 const CHAR_EQUIP_TRACK = {
@@ -11,11 +12,19 @@ const CHAR_EQUIP_TRACK = {
   pharma_horse: 'mega_equip_pharma_horse',
   pharma_crybaby: 'mega_equip_pharma_crybaby',
   pharma_otter: 'mega_equip_pharma_otter',
+  back_row: 'mega_equip_back_row',
 };
 // Map weapon id -> Fun-page achievement track type
 const WEAPON_EQUIP_TRACK = {
   butterfly: 'mega_equip_butterfly',
   book: 'mega_equip_book',
+  coffee_diet: 'mega_equip_coffee_diet',
+  shush: 'mega_equip_shush',
+};
+// the two secret codes of stages 21–68 (2026-12-19): each opens one item, and only after its stage is cleared
+const STAGE_CODES = {
+  GOLDENWHATS40: { kind: 'weapon', id: 'golden_whats', after: 40, track: 'mega_code_whats', msg: 'وصلتك رسالة ذهبية! 📲 «الواتس الذهبي» صار إلك' },
+  JAMED60: { kind: 'character', id: 'jamed', after: 60, track: 'mega_code_jamed', msg: '🗿 «الصيدلي الجامد» انضم. ما رمش.' },
 };
 
 // Recompute how many characters are currently fallen (stress >= 1)
@@ -173,6 +182,11 @@ export function useGameSave() {
     };
   }, []);
 
+  // «المخزن مليان»: every weapon owned
+  useEffect(() => {
+    if (WEAPONS.filter(w => !w.locked).every(w => save.ownedWeapons.includes(w.id))) inventoryService.trackAction('mega_all_weapons', 1, true);
+  }, [save.ownedWeapons]);
+
   // daily stress reset
   useEffect(() => {
     const today = todayKey();
@@ -229,6 +243,7 @@ export function useGameSave() {
     const w = WEAPONS.find(w => w.id === weaponId);
     if (!w || w.locked) return { ok: false, msg: 'غير متاح' };
     if (w.unlockStage) return { ok: false, msg: 'يُفتح بإنهاء المرحلة ' + w.unlockStage };
+    if (w.secretCode) return { ok: false, msg: 'بيفتح بكود سري' };
     const prev = saveRef.current;
     if (prev.ownedWeapons.includes(weaponId)) return { ok: false, msg: 'تمتلكه بالفعل' };
     if (prev.coins < w.price) return { ok: false, msg: 'عملات غير كافية' };
@@ -488,7 +503,27 @@ export function useGameSave() {
           weapons: [...new Set([...(prev.codexUnlocked.weapons || []), ...newWeapons])],
         },
         stats: { ...prev.stats, stagesCleared: (prev.stats.stagesCleared || 0) + 1 },
+        ...(stageId >= STAGES.length ? { endless: { ...(prev.endless || {}), open: true } } : {}),   // «بلا نهاية» opens after the last stage
       };
+    });
+  }, []);
+
+  // «تحدي اليوم» / «بلا نهاية» (2026-12-19): no stage unlock; the day's reward once, the best endless wave.
+  // New fields of the same save object (daily: {key, won}, endless: {open, best}); the save key stays.
+  const applyModeResult = useCallback(({ mode, key, wave, cleared }) => {
+    setSave(prev => {
+      if (mode === 'daily') {
+        const d = prev.daily || {};
+        if (!cleared || (d.key === key && d.won)) return { ...prev, daily: { key, won: d.key === key ? !!d.won : false } };
+        inventoryService.trackAction('mega_daily_won', 1);
+        return { ...prev, coins: prev.coins + DAILY_COINS, daily: { key, won: true } };
+      }
+      if (mode === 'endless') {
+        const best = Math.max(prev.endless?.best || 0, wave || 0);
+        inventoryService.trackAction('mega_endless_best', best, true);
+        return { ...prev, endless: { ...(prev.endless || {}), open: true, best } };
+      }
+      return prev;
     });
   }, []);
 
@@ -519,6 +554,21 @@ export function useGameSave() {
         result = { ok: true, msg: 'تمت إضافة 6000 عملة!' };
         return { ...prev, cheatCodesUsed: [...prev.cheatCodesUsed, 'PASSINGMARK60'], coins: prev.coins + 6000 };
       }
+      const sc = STAGE_CODES[upper];
+      if (sc) {
+        const list = sc.kind === 'weapon' ? 'ownedWeapons' : 'ownedCharacters';
+        const codex = sc.kind === 'weapon' ? 'weapons' : 'characters';
+        if (prev[list].includes(sc.id)) { result = { ok: false, msg: 'تمتلكه بالفعل' }; return prev; }
+        if (!(prev.unlockedStages || []).includes(sc.after + 1)) { result = { ok: false, msg: `هالكود بيشتغل بعد ما تخلّص المرحلة ${sc.after}` }; return prev; }
+        inventoryService.trackAction(sc.track, 1, true);
+        result = { ok: true, msg: sc.msg };
+        return {
+          ...prev,
+          cheatCodesUsed: [...new Set([...prev.cheatCodesUsed, upper])],
+          [list]: [...prev[list], sc.id],
+          codexUnlocked: { ...prev.codexUnlocked, [codex]: [...new Set([...(prev.codexUnlocked[codex] || []), sc.id])] },
+        };
+      }
       if (upper === 'DAPHARMADUCK772') {
         if (prev.ownedCharacters.includes('pharma_legend')) { result = { ok: false, msg: 'تمتلك هذه الشخصية بالفعل' }; return prev; }
         result = { ok: true, msg: 'تم فتح فارما ليجند الأسطوري! 🐉' };
@@ -544,6 +594,32 @@ export function useGameSave() {
             charactersPlayed: [...new Set([...(prev.codexUnlocked.charactersPlayed || []), ...CHARACTERS.filter(c => !c.locked).map(c => c.id)])],
             weaponsUsed: [...new Set([...(prev.codexUnlocked.weaponsUsed || []), ...WEAPONS.filter(w => !w.locked).map(w => w.id)])],
             itemsCollected: [...new Set([...(prev.codexUnlocked.itemsCollected || []), 'boon', 'capsule', 'tube'])],
+          },
+        };
+      }
+      // developers' test code (owner, 2026-12-19: «اعملي كود مطورين بيفتح كل شي»): test site and dev only, as often as you like.
+      // Opens every character and weapon (the two secret-code ones and فارما ليجند too), all 68 stages, the whole codex, and gives 50000 coins.
+      if ((upper === 'DEVDUCK68' || upper === 'DEVDUCK70') && (import.meta.env.VITE_TEST_SITE || import.meta.env.DEV)) {
+        result = { ok: true, msg: '🛠 كود المطورين: انفتح كل شي (+50000 عملة)' };
+        const allChars = CHARACTERS.filter(c => !c.locked).map(c => c.id);
+        const allWeapons = WEAPONS.filter(w => !w.locked).map(w => w.id);
+        const cx = prev.codexUnlocked || {};
+        const plus = (a, b) => [...new Set([...(a || []), ...b])];
+        return {
+          ...prev,
+          coins: prev.coins + 50000,
+          ownedCharacters: plus(prev.ownedCharacters, allChars),
+          ownedWeapons: plus(prev.ownedWeapons, allWeapons),
+          unlockedStages: plus(prev.unlockedStages, [...STAGES.map(st => st.id), STAGES.length + 1]),
+          endless: { ...(prev.endless || {}), open: true },
+          encounteredModifiers: plus(prev.encounteredModifiers, WAVE_MODIFIERS.filter(m => !m.locked).map(m => m.id)),
+          codexUnlocked: {
+            ...cx,
+            characters: plus(cx.characters, allChars),
+            weapons: plus(cx.weapons, allWeapons),
+            monsters: plus(cx.monsters, MONSTERS.map(m => m.id)),
+            bosses: plus(cx.bosses, BOSSES.map(b => b.id)),
+            upgrades: plus(cx.upgrades, UPGRADE_DEFS.map(u => u.id)),
           },
         };
       }
@@ -620,6 +696,8 @@ export function useGameSave() {
     // Stage-clear achievements
     if (cleared && stageId === 5) inventoryService.trackAction('mega_stage_5_cleared', 1, true);
     if (cleared && stageId === 8) inventoryService.trackAction('mega_stage_8_cleared', 1, true);
+    if (cleared && stageId > 20) inventoryService.trackAction(`mega_stage_${stageId}_cleared`, 1, true);
+    if (!cleared && stageId != null && farthestWave >= stageWaves(stageId)) inventoryService.trackAction('mega_boss_losses', 1);
     setSave(prev => {
       const next = { ...prev };
       next.coins = prev.coins + coinsEarned;
@@ -689,7 +767,7 @@ export function useGameSave() {
     buyConsumable, buyCapsule, useConsumable,
     addTubes, crackTube, claimTube,
     addStress, isFallen, unlockStage, clearStage, unlockCodex,
-    useCheatCode, applyDevActs, resetGame, applyStageResult,
+    useCheatCode, applyDevActs, resetGame, applyStageResult, applyModeResult,
   };
 }
 

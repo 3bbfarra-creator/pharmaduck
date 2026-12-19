@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { Link, Navigate } from 'react-router-dom';
-import { PencilRuler, Pencil, Eye, EyeOff, Upload, Trash2, Hammer, Megaphone, ToggleLeft, History, FileQuestion, BookMarked, ChevronLeft, KeyRound, Gamepad2, FileText, PanelsTopLeft } from 'lucide-react';
+import { PencilRuler, Pencil, Eye, EyeOff, Upload, Trash2, Hammer, Megaphone, ToggleLeft, History, FileQuestion, BookMarked, ChevronLeft, KeyRound, Gamepad2, FileText, PanelsTopLeft, BarChart3 } from 'lucide-react';
 import { useTw, setEditing, setPreview, twEdit, discardTweaks, publishTweaks, TwIcon } from '@/lib/tweaks';
 import { listChallenges, discardChallenge } from '@/lib/devchal';
 
@@ -109,6 +109,7 @@ export default function DevPage() {
         <h2><KeyRound size={18} /> الألعاب</h2>
         <Tool icon={Gamepad2} title="صانع الألعاب" sub="لعبة جديدة لقسم الألعاب من 6 محرّكات جاهزة (كاونتر الصيدلية، ضد الوقت، المحقق، مختبر التحضير، رحلة الدواء، مواجهة)، أو لعبة عملتها بـ HTML برّا الموقع" to="/dev/games" />
         <Tool icon={BookMarked} title="قوانين الألعاب من برّا الموقع" sub="لعبة عملتها بـ HTML برّا الموقع: شو لازم تمشي عليه عشان الموقع يقبلها، والقالب" to="/dev/games?rules=1" />
+        <Tool icon={BarChart3} title="صعوبة Mega Duck" sub="كل مرحلة: كم انلعبت، كم فازوا، ووين خسروا" to="/dev/megaduck" />
         <Tool icon={KeyRound} title="الأكواد والنصوص" sub="اصنع كود لـ«أن تكون صيدلياً» أو Mega Duck وحدد شو بيعطي، وزيد نصوص جديدة" to="/dev/codes" />
       </section>
 

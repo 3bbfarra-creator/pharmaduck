@@ -32,6 +32,10 @@ export default function WeaponsScreen({ save, buyWeapon, equipWeapon, onBack }) 
                   <span className="absolute bottom-2 left-2 text-[10px] font-bold bg-muted text-muted-foreground px-2 py-0.5 rounded-full">
                     مرحلة {w.unlockStage}
                   </span>
+                ) : w.secretCode ? (
+                  <span className="absolute bottom-2 left-2 text-[10px] font-bold bg-purple-600 text-white px-2 py-0.5 rounded-full">
+                    كود سري
+                  </span>
                 ) : (
                   <span className="absolute bottom-2 left-2 text-[10px] font-bold bg-primary text-primary-foreground px-2 py-0.5 rounded-full shadow">
                     {w.price} 🪙
@@ -65,6 +69,8 @@ export default function WeaponsScreen({ save, buyWeapon, equipWeapon, onBack }) 
               : <PrimaryButton onClick={() => { equipWeapon(w.id); toast.success('تم تجهيز ' + w.name); }}>تجهيز</PrimaryButton>
             ) : w.unlockStage ? (
               <PrimaryButton disabled>أكمل المرحلة {w.unlockStage} لفتحه</PrimaryButton>
+            ) : w.secretCode ? (
+              <PrimaryButton disabled>{w.codeAfter ? `كود سري — بيبين بعد المرحلة ${w.codeAfter}` : 'متاح عبر كود سري'}</PrimaryButton>
             ) : (
               <PrimaryButton onClick={() => { const r = buyWeapon(w.id); toast[r.ok ? 'success' : 'error'](r.msg); }}>
                 شراء ({w.price} 🪙)

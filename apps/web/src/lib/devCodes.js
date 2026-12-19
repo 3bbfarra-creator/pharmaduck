@@ -12,7 +12,7 @@ import { deviceId } from '@/lib/leaderboard.js';
 
 export const RESERVED = {
   fun: ['PAPERPLANE', 'GIMMEALL 1', 'SCRAPE DOON 2', 'I JUST WANT TO PLAY MAN', 'ABFEVLIVD77', 'SHRTNMR77', 'FARAJ'],
-  mega: ['TEST3001', 'PASSINGMARK60', 'REVEALALLMOD', 'GIVEMEALL7772', 'DAPHARMADUCK772'],
+  mega: ['TEST3001', 'PASSINGMARK60', 'REVEALALLMOD', 'GIVEMEALL7772', 'DAPHARMADUCK772', 'GOLDENWHATS40', 'JAMED60', 'DEVDUCK68', 'DEVDUCK70'],
 };
 export const codeNorm = (c) => String(c || '').toUpperCase().replace(/\s+/g, ' ').trim().slice(0, 40);
 export async function codeKey(c) {
