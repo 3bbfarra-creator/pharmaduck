@@ -33,6 +33,9 @@ export const unpublishChallenge = (slug) => post('/dc/unpublish', { token: token
    developers only; the owner's «انشر» or the delete takes it off the trial. */
 export const trialChallenge = (slug) => post('/dc/trial', { token: token(), slug });
 export const untrialChallenge = (slug) => post('/dc/untrial', { token: token(), slug });
+// «نسخ سابقة» (owner, 2026-12-19): the versions each save replaced (the last 15), newest first
+export const histList = (slug) => post('/dc/hist', { token: token(), slug }).then((j) => j.rows || []);
+export const histGet = (slug, id) => post('/dc/histget', { token: token(), slug, id }).then((j) => j.ch);
 export const TRIAL_TAG = 'تجريب';
 // the live list with developers' trial copies in it (marked trial, «· تجريب» after the name; a trial replaces its live one)
 export const withTrial = (live, trial) => {

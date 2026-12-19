@@ -2457,6 +2457,14 @@ html.pd-light .pd-cc-why.ok b{color:#15803d}html.pd-light .pd-cc-why.bad b{color
 .pd-bd-list li{display:flex;gap:6px;align-items:stretch}
 .pd-bd-list li>button:first-child{flex:1;min-width:0}
 .pd-bd-list li>button.pd-bd-ic{width:auto;flex:none;padding:0 12px;justify-content:center;color:var(--pd-bad)}
+/* «نسخ سابقة» (2026-12-19, components/DraftHistory.jsx): opens above the tool's bottom bar, inside it */
+.pd-hist{flex:1 1 100%;order:-1;max-height:min(52vh,420px);overflow:auto;margin:0;padding:12px}
+.pd-hist-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.pd-hist-top b{display:flex;align-items:center;gap:6px}
+.pd-hist .pd-bd-list li{align-items:center;padding:8px 10px;border-radius:12px;border:1px solid var(--pd-line);background:var(--pd-glass)}
+.pd-hist-tx{flex:1;min-width:0}
+.pd-hist-tx b{display:block;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pd-hist .pd-bd-list button.pd-bd-ghost{width:auto;flex:none;min-height:38px;padding:0 12px}
 /* (owner, 2026-12-14: «خليه يضل ثابت فوق وما ينزل لما تنزل مع الصفحة») the tabs stay at the top of the page, not floating */
 .pd-bd-steps{display:flex;gap:4px;overflow-x:auto;padding:4px;border-radius:16px;background:var(--pd-bg-2);border:1px solid var(--pd-line-2);position:relative;z-index:1;scrollbar-width:none}
 .pd-bd-steps::-webkit-scrollbar{display:none}

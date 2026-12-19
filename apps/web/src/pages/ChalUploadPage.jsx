@@ -5,6 +5,7 @@ import { Upload, Download, Eye, Palette, Save, Send, CircleAlert, ExternalLink, 
 import { useTw, TwIcon } from '@/lib/tweaks';
 import { ICON_CHOICES, iconName } from '@/lib/lineIcons.js';
 import { listChallenges, getChallenge, saveChallenge, publishChallenge, unpublishChallenge, discardChallenge, trialChallenge, untrialChallenge } from '@/lib/devchal';
+import DraftHistory from '@/components/DraftHistory';
 import { slugOf, hash } from '@/lib/builder/rules';
 import { packZip, buildDoc, siteTheme, SANDBOX, hashOf, staticChecks } from '@/lib/builder/extgame';
 import { downloadChalPrompt, copyChalPrompt } from '@/lib/builder/chalPrompt';
@@ -381,6 +382,7 @@ export default function ChalUploadPage() {
         <button type="button" className="pd-bd-go" disabled={busy || !(c.title || '').trim() || !c.sections.length} onClick={() => run(save, (x) => (x && x.onTrial ? 'انحفظت المسودة ✓ وتحدّث التجريب على الموقع' : 'انحفظت المسودة ✓'))}><Save size={16} /> احفظ مسودة</button>
         {admin && <button type="button" className="pd-bd-go pub" disabled={busy || probs.length > 0} title={probs.length ? 'صلّح اللي تحت «قبل النشر» أول' : ''}
           onClick={() => run(async () => { const x = await save(); await publishChallenge(x.slug); setList(await listChallenges()); }, 'انتشر ✓ بيبين كرت بصفحة التحديات')}><Send size={16} /> انشر</button>}
+        <DraftHistory slug={c.slug} disabled={busy} onPick={(ch, r) => { setC({ ...fresh(), ...ch }); setMsg(['ok', `رجعت نسخة ${new Date(r.at).toLocaleString('ar-EG', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })}. جرّبها، وإذا عجبتك اكبس «احفظ مسودة».`]); }} />
         {/* «جرّب على الموقع» (owner, 2026-12-19): any developer, the draft in its real place for developers only */}
         <button type="button" className="pd-bd-ghost" disabled={busy || probs.length > 0} title={probs.length ? 'صلّح اللي تحت «قبل النشر» أول' : 'بتبين بمكانها بالموقع للمطورين بس'}
           onClick={() => run(async () => { const x = await save(); await trialChallenge(x.slug); setList(await listChallenges()); }, 'انحطّت للتجريب ✓ بتبين بمكانها للمطورين بس، والطلاب ما بيشوفوها')}><FlaskConical size={16} /> {c.slug && list && (list.trial || []).some((m) => m.slug === c.slug) ? 'حدّث التجريب' : 'جرّب على الموقع'}</button>
