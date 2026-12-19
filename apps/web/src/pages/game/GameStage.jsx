@@ -196,8 +196,12 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
         let im = feImgs.get(text);
         if (!im) {
           im = new Image(); im.decoding = 'async';
-          im.onerror = () => { im.bad = true; };
-          im.src = window.__feSrc(text);
+          // some files keep fe0f in their name (2026-12-19, same retries as App.jsx): try those before giving up
+          const u0 = window.__feSrc(text), f0 = u0.slice(u0.lastIndexOf('/') + 1, -5), base = u0.slice(0, u0.lastIndexOf('/') + 1);
+          const tries = f0.includes('fe0f') ? [f0] : [f0, f0.replace(/^([0-9a-f]+)/, '$1-fe0f'), f0 + '-fe0f'].filter((x, i, a) => a.indexOf(x) === i);
+          let k = 0;
+          im.onerror = () => { if (++k < tries.length) im.src = `${base}${tries[k]}.webp`; else im.bad = true; };
+          im.src = u0;
           feImgs.set(text, im);
         }
         if (!im.bad && im.complete && im.naturalWidth) {

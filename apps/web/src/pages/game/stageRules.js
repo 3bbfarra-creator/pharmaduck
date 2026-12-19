@@ -822,12 +822,22 @@ const RULES = {
     };
   },
   exam: (A) => {
-    const st = { buff: 0, mon: 0, asked: 0, pool: shuffle(EXAM_QUESTIONS) };
+    const st = { buff: 0, mon: 0, asked: 0, pool: shuffle(EXAM_QUESTIONS), site: [] };
+    // every other question comes from the site's own banks (pharmacology, toxicology, pharmacotherapy; 2026-12-19),
+    // short ones only so they fit the card; until they load (or offline) the game's own list is used
+    import('@/lib/xpDoors.js').then(async ({ questionsFor }) => {
+      for (const key of ['pharma', 'tox', 'rx']) {
+        const qs = await questionsFor(key).catch(() => []);
+        for (const x of qs) if (x.q.length <= 170 && x.o.length >= 3 && x.o.length <= 4 && x.o.every(o => o && o.length <= 70)) st.site.push([x.q, x.o[x.a], ...x.o.filter((_, i) => i !== x.a)]);
+      }
+      st.site = shuffle(st.site);
+    }).catch(() => {});
     return {
       wave() {
-        const q = st.pool[st.asked % st.pool.length], first = st.asked === 0; st.asked++;
+        const fromSite = st.asked % 2 === 1 && st.site.length;
+        const q = fromSite ? st.site[(st.asked >> 1) % st.site.length] : st.pool[(st.asked >> 1) % st.pool.length], first = st.asked === 0; st.asked++;
         const opts = shuffle(q.slice(1).map((t, i) => ({ t, ok: i === 0 })));
-        A.ask('سؤال قبل الموجة 📝', q[0], opts.map(o => ({
+        A.ask(fromSite ? 'سؤال قبل الموجة 📝 (من بنك أسئلة الموقع)' : 'سؤال قبل الموجة 📝', q[0], opts.map(o => ({
           icon: '❔', name: o.t, desc: '',
           pick: () => {
             const p = A.g.player;

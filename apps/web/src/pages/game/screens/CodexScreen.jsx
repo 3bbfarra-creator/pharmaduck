@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { BookOpen, Lock } from 'lucide-react';
-import { CHARACTERS, WEAPONS, MONSTERS, BOSSES, WAVE_MODIFIERS, UPGRADE_DEFS, RARITY_INFO, RARITY_ORDER, getMonsterStage, getStageName } from '../data/gameData.js';
+import { CHARACTERS, WEAPONS, MONSTERS, BOSSES, WAVE_MODIFIERS, UPGRADE_DEFS, RARITY_INFO, RARITY_ORDER, getMonsterStage, getStageName, STAGES, getCharacter, getWeapon } from '../data/gameData.js';
 import { ScreenShell } from './shared.jsx';
+import { COMBOS } from '../data/combos.js';
+import { STAGE_FACTS } from '../data/stageFacts.js';
 
 const TABS = [
   { id: 'characters', label: 'الشخصيات', items: CHARACTERS, unlockedKey: 'characters' },
@@ -10,6 +12,7 @@ const TABS = [
   { id: 'bosses', label: 'الزعماء', items: BOSSES, unlockedKey: 'bosses' },
   { id: 'modifiers', label: 'المعدِّلات', items: WAVE_MODIFIERS, unlockedKey: 'modifiers' },
   { id: 'upgrades', label: 'الترقيات', items: UPGRADE_DEFS, unlockedKey: 'upgrades' },
+  { id: 'rules', label: 'قوانين المراحل' },
   { id: 'activity', label: 'النشاط' },
 ];
 
@@ -54,6 +57,8 @@ export default function CodexScreen({ save, onBack }) {
 
       {tab === 'activity' ? (
         <ActivityTab save={save} />
+      ) : tab === 'rules' ? (
+        <RulesTab save={save} />
       ) : tab === 'modifiers' ? (
         <ModifiersGrid save={save} />
       ) : tab === 'upgrades' ? (
@@ -197,4 +202,36 @@ function ActivityTab({ save }) {
 
 function behaviorLabel(b) {
   return ({ melee: 'اشتباك', ranged: 'بعيد المدى', charge: 'اقتحام', split: 'انقسام', heal: 'شفاء', explode: 'انفجار', zigzag: 'حركة متعرّجة', phase: 'تلاشٍ', teleport: 'انتقال فوري', summon: 'استدعاء', leech: 'امتصاص حياة', web: 'نشر الشِباك', tank: 'دبّابة', mimic: 'تمويه', shield: 'درع أمامي', stomp: 'دوسّ', pull: 'جذب', clone: 'استنساخ', burrow: 'حفر', sniper: 'قنّاص', spread: 'انتشار', orbit: 'مدار', laser: 'ليزر' })[b] || b;
+}
+
+// «قوانين المراحل» (2026-12-19): every stage you opened from 21 on, with its rule and its idea, then the combos
+function RulesTab({ save }) {
+  const open = STAGES.filter(st => st.id > 20 && save.unlockedStages.includes(st.id));
+  return (
+    <div className="space-y-2" dir="rtl">
+      {!open.length && <p className="text-sm text-muted-foreground text-center py-6">القوانين بتبين هون من المرحلة 21. كمّل!</p>}
+      {open.map(st => (
+        <div key={st.id} className="rounded-xl border border-border bg-card/60 p-3">
+          <div className="font-black text-sm" style={{ color: st.accent }}>{st.id}. {st.name}</div>
+          <div className="text-xs text-foreground/90 leading-relaxed mt-0.5">{st.desc}</div>
+          {STAGE_FACTS[st.id] && save.unlockedStages.includes(st.id + 1) && <div className="text-[11px] text-sky-400 leading-relaxed mt-1">💡 {STAGE_FACTS[st.id]}</div>}
+        </div>
+      ))}
+      <h3 className="font-black text-primary pt-3">🤝 التركيبات</h3>
+      <p className="text-[11px] text-muted-foreground">شخصية مع سلاحها بتاخد زيادة صغيرة من أول المرحلة.</p>
+      {COMBOS.map(cb => {
+        const c = getCharacter(cb.c), w = getWeapon(cb.w);
+        const known = (save.ownedCharacters || []).includes(cb.c) && (save.ownedWeapons || []).includes(cb.w);
+        return (
+          <div key={cb.c + cb.w} className={`rounded-xl border border-border bg-card/60 p-2 flex items-center gap-2 ${known ? '' : 'opacity-50'}`}>
+            <span className="text-xl">{known ? c?.emoji : '❔'}</span><span className="text-xl">{known ? w?.icon : '❔'}</span>
+            <div className="flex-1 min-w-0">
+              <div className="text-sm font-bold">{known ? cb.name : '؟؟؟'}</div>
+              <div className="text-[11px] text-muted-foreground">{known ? `${c?.name} + ${w?.name} · ${cb.desc}` : 'افتح الشخصية وسلاحها لتعرفها'}</div>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
 }
