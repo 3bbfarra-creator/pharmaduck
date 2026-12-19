@@ -40,7 +40,7 @@ list also lives in `apps/web/src/pages/game/data/gameData.js` under `CHEAT_CODES
 | `REVEALALLMOD`     | Unlocks every Codex entry (characters, weapons, monsters, bosses, upgrades, modifiers, activity). One time only.             | No         |
 | `GIVEMEALL7772`    | Unlocks all non-locked characters, weapons, and stages. One time only.                                                       | No         |
 | `DAPHARMADUCK772`  | Unlocks the secret legendary character **فارما ليجند** (Pharma Legend). One time only.                                       | No         |
-| `DEVDUCK68`        | **Test site and dev only.** Opens every character and weapon (secret ones too), all 68 stages and the whole codex, +50000 coins. Works every time. | Yes        |
+| `DEVDUCK68` / `DEVDUCK70` | **Test site and dev only.** Opens every character and weapon (secret ones too), all 70 stages and the whole codex, +50000 coins. Works every time. | Yes        |
 | `GOLDENWHATS40`    | Opens the weapon **الواتس الذهبي** — only once stage 40 is cleared (shown in a pop-up then). Tracks `mega_code_whats`.         | No         |
 | `JAMED60`          | Opens the character **الصيدلي الجامد** — only once stage 60 is cleared (shown in a pop-up then). Tracks `mega_code_jamed`.     | No         |
 
@@ -77,9 +77,9 @@ absolute)`, which Mega Duck calls from `useGameSave.js` and `GameStage.jsx`.
 | `md_organic`                | `mega_equip_butterfly`              | 1      | Equipping الفراشة weapon |
 | `md_fight_science`          | `mega_equip_book`                   | 1      | Equipping الكتاب weapon |
 
-### Stages 21–68 (2026-12-19)
+### Stages 21–70 (2026-12-19)
 
-25 more `md_` entries. Stage clears use the generic `mega_stage_<id>_cleared` (any stage above 20, from
+29 more `md_` entries. Stage clears use the generic `mega_stage_<id>_cleared` (any stage above 20, from
 `applyStageResult`); the rest come from the stage rules in `stageRules.js` (`A.track`) or from `useGameSave.js`.
 
 | Achievement id      | Track type                 | Target | Triggered by |
@@ -109,6 +109,10 @@ absolute)`, which Mega Duck calls from `useGameSave.js` and `GameStage.jsx`.
 | `md_man_up`         | `mega_manup_boss`          | 1      | Killing a boss with خليك زلمي |
 | `md_all_weapons`    | `mega_all_weapons`         | 1      | Owning every weapon |
 | `md_boss_losses`    | `mega_boss_losses`         | 20     | Losing in the boss wave |
+| `md_career`         | `mega_stage_70_cleared`    | 1      | Clearing stage 70, the last one |
+| `md_lasa`           | `mega_lasa_right`          | 30     | Right drug dispensed in stage 69 |
+| `md_customers`      | `mega_customers_served`    | 50     | Customers walked to the counter in stage 70 |
+| `md_no_customer_lost` | `mega_no_customer_lost`  | 1      | Stage 70 cleared, 5+ served and none lost |
 
 ---
 

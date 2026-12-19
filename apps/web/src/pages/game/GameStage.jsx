@@ -267,6 +267,8 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
       } else if (t === 'pk') {           // concentration–time curves on a grid
         x.lineWidth = 1; x.globalAlpha = 0.04; for (let xx = 0; xx < W; xx += 50) { x.beginPath(); x.moveTo(xx, 0); x.lineTo(xx, H); x.stroke(); } for (let y = 0; y < H; y += 50) { x.beginPath(); x.moveTo(0, y); x.lineTo(W, y); x.stroke(); }
         x.lineWidth = 3; x.globalAlpha = 0.1; for (let k = 0; k < 3; k++) { const by = H * (0.35 + k * 0.25); x.beginPath(); for (let xx = 0; xx < W; xx += 6) { const tt = xx / W * 8; x.lineTo(xx, by - 120 * (Math.exp(-0.4 * tt) - Math.exp(-2.2 * tt))); } x.stroke(); }
+      } else if (t === 'career') {       // pharmacy shelves full of boxes
+        for (let yy = 60; yy < H; yy += 110) { x.globalAlpha = 0.08; x.fillRect(0, yy, W, 5); for (let xx = 10; xx < W; xx += 22 + rnd() * 16) { x.globalAlpha = 0.04 + rnd() * 0.06; x.fillRect(xx, yy - 18 - rnd() * 22, 14 + rnd() * 6, 40); } }
       } else if (t === 'clinical') {     // ward floor and bed outlines
         x.lineWidth = 2;
         for (let i = 0; i < 10; i++) { const bx = rnd() * W, by = rnd() * H; x.globalAlpha = 0.06; x.strokeRect(bx, by, 90, 44); x.fillRect(bx + 4, by + 6, 20, 32); }
