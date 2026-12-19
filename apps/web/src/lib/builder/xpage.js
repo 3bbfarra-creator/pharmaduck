@@ -178,7 +178,10 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 input[type=checkbox],input[type=radio],input[type=range],progress{accent-color:var(--pd-c)}
 a{color:var(--pd-c)}
 hr{border-color:var(--pd-line)!important}
-::selection{background:color-mix(in srgb,var(--pd-c) 35%,transparent)}`;
+::selection{background:color-mix(in srgb,var(--pd-c) 35%,transparent)}
+[data-pd-under],[data-pd-under] *{visibility:hidden!important}
+html.pd-fit,html.pd-fit *{scrollbar-width:none!important}
+html.pd-fit ::-webkit-scrollbar{display:none!important}`;
 
 /* … and its colours (owner, 2026-12-17: «لما تضغط عرض المادة بتظهر خربان»: a solid background stays solid, so a screen drawn over
    another one hides it: a full-screen layer takes the page colour, any other solid box an opaque card colour; only see-through
@@ -240,7 +243,7 @@ var ss=document.styleSheets;for(var k=0;k<ss.length;k++){var o=ss[k].ownerNode;i
 for(var i=0;i<out.length;i++)out[i][0].style.setProperty(out[i][1],out[i][2],'important')}
 function under(el){for(var p=el;p&&p.nodeType===1;p=p.parentElement){var c=col(getComputedStyle(p).backgroundColor);if(c&&c.a>0.5)return c}return SITE[0]||{r:255,g:255,b:255,a:1}}
 /* a layer drawn over another screen (fixed, absolute or sticky, it or a box above it: «عرض المادة» over the library, a top bar) keeps a solid background, or the screen under it shows through */
-function bare(el){for(var p=el.parentElement;p&&p!==document.body&&p!==document.documentElement;p=p.parentElement){var cs=getComputedStyle(p),c=col(cs.backgroundColor);if(c&&c.a>0.5||/fixed|absolute|sticky/.test(cs.position))return false}return true}
+function bare(el){for(var p=el.parentElement;p&&p!==document.body&&p!==document.documentElement;p=p.parentElement){if(p.getAttribute('data-pd-layer')==='on')return true;var cs=getComputedStyle(p),c=col(cs.backgroundColor);if(c&&c.a>0.5||/fixed|absolute|sticky/.test(cs.position))return false}return true}
 /* (owner, 2026-12-19: «فيه فراغ بين بداية الصفحة وبين الشريط… يبداها بعد الشريط عطول»): in outside pages the first thing drawn sits at
    the frame's top: the empty space the page keeps above it (body padding, a hero's padding, a heading's margin) is taken off */
 function top0(){if(!window.PD_FIT||!document.body)return;var b=document.body,all=b.querySelectorAll('*'),fx=[],t=1e9;
@@ -266,7 +269,11 @@ else{var bg=col(cs.backgroundColor),si=bg&&bg.a>0.85?site(bg):0;if(si===5)si=0;
 /* (owner, 2026-12-19: «لون الخلفية بالصفحة بيضل زي ما هو… خلي الصفحات تصير شفافة»): a box in the page's own background colour (or the
    site's) that sits straight on the page is the page's background: see-through, the site's own shows; a dark box the colour of the
    light theme's text is not a «site colour» and is matched like any other */
-if(!root&&!clip&&bg&&bg.a>0.85&&(near(bg,BG)||si===1)&&!/fixed|absolute|sticky/.test(cs.position)&&bare(el)){put(el,'background-color','transparent');bg=null;si=0}if(si>=2&&si<=4&&!root)solid=si===2?'var(--pd-c)':true;
+/* (owner, 2026-12-19: «الصفحة ما بتبين كإنها مدموجة بالموقع… مبينة كإنه شي معروض جوا الموقع»): in pages, a solid screen over the whole
+   frame («عرض المادة») is see-through too, and what is under it is hidden while it is open (layers()), so it sits on the site's background */
+var lay=window.PD_FIT&&!root&&!clip&&bg&&bg.a>0.85&&/fixed|absolute/.test(cs.position);if(lay)el.setAttribute('data-pd-layer',cover(el,cs)?'on':'');
+if(lay&&cover(el,cs)){put(el,'background-color','transparent');bg=null;si=0}
+else if(!root&&!clip&&bg&&bg.a>0.85&&(near(bg,BG)||si===1)&&!/fixed|absolute|sticky/.test(cs.position)&&bare(el)){put(el,'background-color','transparent');bg=null;si=0}if(si>=2&&si<=4&&!root)solid=si===2?'var(--pd-c)':true;
 /* the page's green can be the site's «right» green to the digit (#34d399): it is still the main colour unless the page says it means «right» */
 if(si===3&&!root&&!ok){put(el,'background-color','var(--pd-c)');solid='var(--pd-c)'}
 if(bg&&bg.a>0.04&&!(site(bg)&&site(bg)<5)){var x=hsl(bg);
@@ -289,13 +296,20 @@ function size(el,cs){if(!window.PD_FIT||FORM[el.tagName]||/icon|awesome|material
 var head=/^H[1-6]$/.test(el.tagName)||parseInt(cs.fontWeight,10)>=600||fs>22,t=fs<=12.5?fs:fs<=13.6?13:!head||fs<=16.6?15:fs<=19.5?17:fs<=24.5?20:fs<=34?26:30;if(Math.abs(t-fs)<0.6)return;put(el,'font-size',t+'px');
 var lh=cs.lineHeight;if(/px$/.test(lh))put(el,'line-height',(parseFloat(lh)*t/fs).toFixed(1)+'px')}
 function walk(el){try{fix(el)}catch(e){}var k=el.children||[];for(var i=0;i<k.length;i++)walk(k[i])}
-function run(){busy=true;try{readSite();var list=q;q=[];for(var i=0;i<list.length;i++)if(list[i].isConnected)walk(list[i]);try{top0()}catch(e){}}finally{busy=false;sched=0;show()}}
+function run(){busy=true;try{readSite();var list=q;q=[];for(var i=0;i<list.length;i++)if(list[i].isConnected)walk(list[i]);try{layers()}catch(e){}try{top0()}catch(e){}}finally{busy=false;sched=0;show()}}
+var VIS=new WeakMap();function vis(el){var c=getComputedStyle(el);return c.display+'|'+c.visibility+'|'+c.opacity}
+function layers(){if(!window.PD_FIT)return;var on=null,ls=document.querySelectorAll('[data-pd-layer]');
+for(var i=0;i<ls.length;i++){var el=ls[i],cs=getComputedStyle(el),is=!(cs.display==='none'||cs.visibility==='hidden'||cs.opacity==='0')&&cover(el,cs);
+if(is&&el.getAttribute('data-pd-layer')!=='on'){el.setAttribute('data-pd-layer','on');var dd=el.querySelectorAll('*');for(var j=0;j<dd.length;j++)clear(dd[j]);put(el,'background-color','transparent');walk(el)}VIS.set(el,vis(el));if(is)on=el}
+var was=document.querySelectorAll('[data-pd-under]'),keep=[];
+if(on)for(var p=on;p&&p!==document.body&&p.parentElement;p=p.parentElement)for(var k=p.parentElement.firstElementChild;k;k=k.nextElementSibling)if(k!==p&&!SKIP[k.tagName])keep.push(k);
+for(i=0;i<was.length;i++)if(keep.indexOf(was[i])<0)was[i].removeAttribute('data-pd-under');for(i=0;i<keep.length;i++)if(!keep[i].hasAttribute('data-pd-under'))keep[i].setAttribute('data-pd-under','')}
 function show(){var h=document.getElementById('pd-hide');if(h)h.parentNode.removeChild(h)}
 function later(el){q.push(el);if(!sched){sched=1;(window.requestAnimationFrame||setTimeout)(run)}}
 function redo(){var d=document.querySelectorAll('*');for(var i=0;i<d.length;i++)clear(d[i]);later(document.documentElement)}
-function start(){try{BG=pageBg();readSite();vars()}catch(e){}later(document.documentElement);try{new MutationObserver(function(ms){if(busy)return;ms.forEach(function(m){
+function start(){if(window.PD_FIT)document.documentElement.classList.add('pd-fit');try{BG=pageBg();readSite();vars()}catch(e){}later(document.documentElement);try{new MutationObserver(function(ms){if(busy)return;ms.forEach(function(m){
 if(m.type==='childList')m.addedNodes.forEach(function(n){if(n.nodeType===1)later(n)});
-else if(m.type==='attributes'&&m.target.nodeType===1){if(m.attributeName==='style'){var s=SET.get(m.target);if(s){var same=true;for(var k in s)if(m.target.style.getPropertyValue(k)!==s[k])same=false;if(same)return}else if(m.target===document.documentElement||m.target===document.body)return}
+else if(m.type==='attributes'&&m.target.nodeType===1){if(m.attributeName==='style'){var s=SET.get(m.target);if(s){var same=true;for(var k in s)if(m.target.style.getPropertyValue(k)!==s[k])same=false;if(same){if(!m.target.hasAttribute('data-pd-layer'))return;var vs=vis(m.target);if(VIS.get(m.target)===vs)return;VIS.set(m.target,vs)}}else if(m.target===document.documentElement||m.target===document.body)return}
 clear(m.target);var d=m.target.querySelectorAll('*');for(var i=0;i<d.length;i++)clear(d[i]);later(m.target)}})}).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['class','style']})}catch(e){}}
 window.addEventListener('message',function(e){if(e.data&&e.data.pdTh===1)setTimeout(redo,40)});
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
