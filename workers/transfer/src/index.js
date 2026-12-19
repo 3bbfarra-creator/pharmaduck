@@ -22,6 +22,7 @@ import { hxTeam } from './hxteam.js';
 import { rgAsk, rgAsks } from './asks.js';
 import { admin } from './admin.js';
 import { visitHit } from './visits.js';
+import { megaStats } from './megastats.js';
 import { members } from './members.js';
 import { tweaks } from './tweaks.js';
 import { devChal } from './devchal.js';
@@ -179,6 +180,9 @@ export default {
       }
     }
 
+    if (path.startsWith('/md/')) {   // Mega Duck difficulty: where students lose, per stage (src/megastats.js, 2026-12-19)
+      try { const r = await megaStats(path, body, env, now); if (r) return json(r[0], r[1]); } catch (e) { return json(503, { error: 'md' }); }
+    }
     if (path === '/v/hit') {   // site visits for «لوحة الأدمن» (2026-12-06) — src/visits.js
       try { const [status, out] = await visitHit(body, env, now); return json(status, out); } catch (e) { return json(503, { error: 'visits' }); }
     }

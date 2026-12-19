@@ -15,6 +15,7 @@ import OptionsScreen from './screens/OptionsScreen.jsx';
 import { useGameSave, takeTextUnlocks } from './useGameSave.js';
 import { getCharacter, getWeapon } from './data/gameData.js';
 import { toast } from 'sonner';
+import { sendMegaRun } from '@/lib/leaderboard.js';
 
 export default function MegaDuckPharmaPage() {
   useGameMode();   // battery: only the game runs (src/lib/power.js)
@@ -54,6 +55,7 @@ export default function MegaDuckPharmaPage() {
     // capsules collected -> convert to boons immediately (already rolled as boons in stage)
     // apply coins, codex, stress, stage unlock, farthest wave & encountered modifiers
     setTimeout(() => window.dispatchEvent(new Event('pd:lb-send')), 1500);   // leaderboard: send the new progress
+    sendMegaRun({ stage: result.stageId ?? activeStage, wave: result.farthestWave, won: result.cleared });   // difficulty, per stage
     game.applyStageResult({
       coinsEarned: result.coinsEarned || 0,
       killedMonsters: result.killedMonsters || [],

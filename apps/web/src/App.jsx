@@ -52,6 +52,7 @@ const XPage = React.lazy(() => import('./components/XPage.jsx'));
 import AttachedGames from './components/AttachedGames.jsx';   // «لعبة جوّا تحدي» (2026-12-14): «ألعاب إضافية» in a challenge's tab bar   // «صانع الألعاب» (2026-12-13): a game made at /dev/games
 const GameMakerPage = React.lazy(() => import('./pages/GameMakerPage.jsx'));
 const DevPage = React.lazy(() => import('./pages/DevPage.jsx'));
+const MegaStatsPage = React.lazy(() => import('./pages/MegaStatsPage.jsx'));   // «صعوبة Mega Duck» (2026-12-19), developers only
 const DevCodesPage = React.lazy(() => import('./pages/DevCodesPage.jsx'));   // «الأكواد والنصوص» (2026-12-13), developers only   // «لوحة المطورين» (2026-12-13), from the side menu   // «ابني تحدي» (2026-12-13), developers only
 const CustomChallenge = React.lazy(() => import('./components/CustomChallenge.jsx'));   // «أعضاء الموقع» (2026-12-13)
 const SubjectChallenge = React.lazy(() => import('./components/SubjectChallenge.jsx'));   // an upload in the pathophysiology format (2026-12-14)
@@ -2009,6 +2010,7 @@ function App() {
               <Route path="/dev/upload/game" element={<Suspense fallback={<PageLoading />}><GameMakerPage key="xg" mode="xg" /></Suspense>} />
               {import.meta.env.VITE_TEST_SITE && <Route path="/ge-demo/:engine" element={<GameDemo />} />}
               <Route path="/dev/codes" element={<Suspense fallback={<PageLoading />}><DevCodesPage /></Suspense>} />
+              <Route path="/dev/megaduck" element={<Suspense fallback={<PageLoading />}><MegaStatsPage /></Suspense>} />
               <Route path="/c/:slug" element={<CustomChallengePage />} />
               <Route path="/members" element={<FlagGate name="members" dflt={SHOW_MEMBERS} to="/"><Suspense fallback={<PageLoading />}><MembersPage /></Suspense></FlagGate>} />
               <Route path="/grad-project" element={<FlagGate name="grad" dflt={SHOW_GUIDE} to="/"><Suspense fallback={<PageLoading />}><ReviewGuidePage /></Suspense></FlagGate>} />
