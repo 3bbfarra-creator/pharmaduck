@@ -332,7 +332,7 @@ const BG = {
 
 // world artwork (ElevenLabs, 2026-12-19): one picture per world, /game/bg/worldN.webp, 1344×768.
 // Worlds not listed here keep the drawn background from BG until their picture is added.
-export const WORLD_BG_READY = [1, 2, 3];
+export const WORLD_BG_READY = [1, 2, 3, 4, 5, 6, 7, 8, 9];   // 1–3 ElevenLabs (Claude), 4–9 made by the owner from the same prompts (2026-12-19)
 
 export const NEW_STAGES = S.map(([id, name, theme, twist, desc]) => {
   const w = W.find(x => x[0] === id);
