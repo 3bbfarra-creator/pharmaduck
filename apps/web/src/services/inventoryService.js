@@ -111,6 +111,10 @@ export const ACHIEVEMENTS_DB = [
   { id: 'md_man_up', name: 'خليك زلمي', condition: 'اقتل زعيم بسلاح خليك زلمي', message: 'وقفت ثابت وما رمشت', target: 1, type: 'mega_manup_boss' },
   { id: 'md_all_weapons', name: 'المخزن مليان', condition: 'امتلك كل أسلحة Mega Duck', message: 'بدك رف ثاني', target: 1, type: 'mega_all_weapons' },
   { id: 'md_boss_losses', name: 'قربت… كمان مرة', condition: 'اخسر بموجة الزعيم 20 مرة', message: 'الزعيم بيعرفك بالاسم', target: 20, type: 'mega_boss_losses' },
+  { id: 'md_career', name: 'صيدلاني رسمي', condition: 'أكمل المرحلة 70 (آخر مرحلة) في Mega Duck', message: 'Dr. Google انهزم. أخيراً.', target: 1, type: 'mega_stage_70_cleared' },
+  { id: 'md_lasa', name: 'عين ما بتغلط', condition: 'اصرف 30 دوا صح بمرحلة صيدلية الامتياز', message: 'Lamictal مش Lamisil', target: 30, type: 'mega_lasa_right' },
+  { id: 'md_customers', name: 'زباين دايمين', condition: 'وصّل 50 زبون للكاونتر بمرحلة صيدليتك الأولى', message: 'الحي كله بيعرفك', target: 50, type: 'mega_customers_served' },
+  { id: 'md_no_customer_lost', name: 'ولا زبون راح', condition: 'خلّص مرحلة صيدليتك الأولى بلا ما تخسر ولا زبون', message: 'خدمة خمس نجوم ⭐⭐⭐⭐⭐', target: 1, type: 'mega_no_customer_lost' },
   { id: 'md_master_duck', name: 'master duck', condition: 'صل إلى مستوى الإتقان 10 في Mega Duck', message: 'لسا بنبدا', target: 10, type: 'mega_mastery_level' },
   { id: 'md_master_pharmaduck', name: 'master pharmaduck', condition: 'صل إلى مستوى الإتقان 50 في Mega Duck', message: 'من الواضح انه مفيش حياة', target: 50, type: 'mega_mastery_level' },
   { id: 'md_just_a_crazy_duck', name: 'just a crazy duck', condition: 'صل إلى مستوى الإتقان 100 في Mega Duck', message: 'NO MERCY', target: 100, type: 'mega_mastery_level' }

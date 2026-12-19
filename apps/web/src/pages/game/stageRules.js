@@ -843,6 +843,94 @@ const RULES = {
   },
 };
 
+// ===================== World 9: the working life (69–70) =====================
+// look-alike / sound-alike pairs (LASA): the first is on the prescription, the second is the dispensing error
+const LASA = [
+  ['Lamictal', 'Lamisil'], ['Celebrex', 'Celexa'], ['Hydroxyzine', 'Hydralazine'], ['Xanax', 'Zantac'], ['Clonidine', 'Klonopin'],
+  ['Losec', 'Lasix'], ['Tramadol', 'Trazodone'], ['Novolog', 'Novolin'], ['Prednisone', 'Prednisolone'], ['Metformin', 'Metronidazole'],
+];
+RULES.lasa = (A) => {
+  const st = { pair: null, right: 0, wrong: 0, streak: 0, buff: 0 };
+  return {
+    wave() {
+      const pr = pick(LASA); st.pair = Math.random() < 0.5 ? pr : [pr[1], pr[0]];
+      st.streak = 0;
+      const p = A.g.player; A.addText(p.x, p.y - 70, `📝 الوصفة: ${st.pair[0]}`, '#38bdf8', { size: 20, life: 2.5 });
+      for (const e of A.g.enemies) if (!e.isBoss) e.rxName = Math.random() < 0.5 ? 0 : 1;
+    },
+    spawned(e) { if (!e.isBoss) { const r = Math.random(); e.rxName = r < 0.45 ? 0 : r < 0.85 ? 1 : null; } },
+    kill(e) {
+      if (e.rxName == null || !st.pair) return;
+      const p = A.g.player;
+      if (e.rxName === 0) {
+        st.right++; st.streak++; A.track('mega_lasa_right', 1);
+        if (st.streak % 6 === 0 && st.buff < 5) { st.buff++; healP(p, 0.05); A.addText(p.x, p.y - 56, `صرف صح ×6 ✅ ضرر +${st.buff * 8}%`, '#22c55e', { size: 17 }); }
+      } else {
+        st.wrong++; st.streak = 0;
+        A.hazard(p.maxHp * 0.05);
+        A.addText(e.x, e.y - 34, `خطأ صرف! ${st.pair[1]} مش ${st.pair[0]} ❌`, '#ef4444', { size: 15, life: 1.6 });
+      }
+    },
+    target: (e) => (e.rxName === 1 ? 0.5 : 1),
+    dmg: () => 1 + st.buff * 0.08,
+    drawTop(ctx) { if (!st.pair) return; for (const e of A.g.enemies) if (e.rxName != null) label(ctx, st.pair[e.rxName], e.x, e.y - e.r - 10, '#e0f2fe', 10); },
+    bar: () => ({ label: st.pair ? `📝 الوصفة: ${st.pair[0]} · ✓ ${st.right} · ✗ ${st.wrong}` : 'استنى الوصفة…', v: st.buff / 5, color: '#38bdf8' }),
+  };
+};
+RULES.pharmacy = (A) => {
+  const st = { c: null, cust: [], rep: 0.6, served: 0, lost: 0, t: 3 };
+  const DRUGS = ['💊', '🧴', '💉', '🩹', '🍼', '🌡️'];
+  return {
+    wave() { if (!st.c) { const p = A.g.player; st.c = { x: p.x, y: p.y }; } },
+    update(dt) {
+      const g = A.g, p = g.player, c = st.c; if (!c) return;
+      st.t -= dt;
+      if (st.t <= 0 && combat(g) && st.cust.length < 3) {
+        st.t = 7;
+        const a = Math.random() * Math.PI * 2, r = rand(420, 620);
+        st.cust.push({ x: c.x + Math.cos(a) * r, y: c.y + Math.sin(a) * r, hp: 60, inv: 0, ic: pick(DRUGS) });
+      }
+      for (let i = st.cust.length - 1; i >= 0; i--) {
+        const k = st.cust[i], dx = c.x - k.x, dy = c.y - k.y, d = Math.hypot(dx, dy) || 1;
+        const sp = d2(p.x, p.y, k.x, k.y) < 80 * 80 ? 75 : 42;   // walking with the pharmacist is faster
+        k.x += dx / d * sp * dt; k.y += dy / d * sp * dt; k.inv -= dt;
+        if (k.inv <= 0) for (const e of g.enemies) {
+          if (e.dead || d2(e.x, e.y, k.x, k.y) > (e.r + 14) ** 2) continue;
+          k.hp -= Math.min(20, e.dmg * 0.35); k.inv = 0.6; A.addDmg(k.x, k.y - 20, '😣', '#fca5a5', { size: 14 }); break;
+        }
+        if (d < 40) {
+          st.cust.splice(i, 1); st.served++; st.rep = Math.min(1, st.rep + 0.08);
+          g.collected.coins += 40; healP(p, 0.04); A.track('mega_customers_served', 1);
+          A.addText(c.x, c.y - 44, `${k.ic} انصرف! +40 🪙 ⭐`, '#fbbf24', { size: 16 });
+        } else if (k.hp <= 0) {
+          st.cust.splice(i, 1); st.lost++; st.rep = Math.max(0, st.rep - 0.2);
+          A.particles(k.x, k.y, '#fca5a5', 10, 140); A.addText(k.x, k.y - 30, 'الزبون راح لصيدلية ثانية 😞', '#fca5a5', { size: 15 });
+        }
+      }
+    },
+    clear() { if (!st.lost && st.served >= 5) A.track('mega_no_customer_lost', 1, true); },
+    dmg: () => 0.75 + 0.5 * st.rep,
+    edmg: () => (st.rep <= 0 ? 1.3 : 1),
+    draw(ctx) {
+      const c = st.c; if (!c) return;
+      circle(ctx, c.x, c.y, 46, '#f59e0b', 0.14, '#f59e0b', [6, 5]);
+    },
+    drawTop(ctx) {
+      const c = st.c; if (!c) return;
+      emo(ctx, '🏪', c.x, c.y, 34);
+      for (const k of st.cust) {
+        emo(ctx, '🧑', k.x, k.y, 24); emo(ctx, k.ic, k.x + 13, k.y - 12, 12);
+        ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(k.x - 15, k.y - 24, 30, 4); ctx.fillStyle = '#4ade80'; ctx.fillRect(k.x - 15, k.y - 24, 30 * Math.max(0, k.hp) / 60, 4);
+      }
+    },
+    overlay(ctx, W, H, toScreen) {
+      if (st.c) edgeArrow(ctx, W, H, toScreen, st.c.x, st.c.y, '#f59e0b', '🏪');
+      for (const k of st.cust) edgeArrow(ctx, W, H, toScreen, k.x, k.y, '#4ade80', '🧑');
+    },
+    bar: () => ({ label: `سمعة صيدليتك ⭐ ${Math.round(st.rep * 100)}% · خدمت ${st.served} · راح ${st.lost}`, v: st.rep, color: st.rep < 0.3 ? '#ef4444' : '#f59e0b' }),
+  };
+};
+
 export function makeRule(twist, api) {
   const f = RULES[twist];
   return f ? f(api) : null;

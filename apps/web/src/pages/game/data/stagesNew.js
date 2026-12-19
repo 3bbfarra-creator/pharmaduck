@@ -1,6 +1,6 @@
 /**
  * Mega Duck — stages 21–68 (2026-12-19, from the owner's doc «مراحل جديدة مقترحة لـ Mega Duck»).
- * Eight worlds of six stages, one per pharmacy subject; the sixth stage of each world is its boss stage.
+ * Eight worlds of six stages, then «الحياة المهنية» with stages 69–70 (70 is the final boss), one per pharmacy subject; the sixth stage of each world is its boss stage.
  * Every stage has its own rule (`twist`), run by `../stageRules.js`; monsters use the 23 existing behaviours and
  * bosses the six existing skills, so only the rules are new engine code.
  * Monster stats come from a template per behaviour, scaled by the stage (hp +2.5% a stage after 20).
@@ -179,6 +179,13 @@ const W = [
   [68, '#fde68a', [
     ['exam_q', '❓', 'سؤال', 'zigzag'], ['negative_mark', '➖', 'علامة سالبة', 'sniper', null, '➖'], ['case_study', '📋', 'Case Study', 'shield'],
     ['calc_q', '🧮', 'سؤال حسابي', 'split'], ['trick_q', '🃏', 'سؤال خدعة', 'mimic'], ['proctor2', '👀', 'مراقب', 'laser', null, '⟶'], ['time_bar', '⏳', 'آخر 5 دقايق', 'charge']]],
+  // ===== World 9: the working life (69–70, owner 2026-12-19: «كمان مرحلتين وتوصلهم ل 70») =====
+  [69, '#0ea5e9', [
+    ['lasa_scrawl', '✍️', 'وصفة مش مقروءة', 'zigzag'], ['lasa_twin', '👯', 'دوا شبيه', 'clone'], ['lasa_phone', '📞', 'الدكتور عالتلفون', 'ranged', null, '📞'],
+    ['lasa_rush', '⏰', 'ساعة الذروة', 'charge'], ['lasa_insure', '🧾', 'التأمين رفض', 'shield'], ['lasa_out', '📦', 'مقطوع من السوق', 'tank'], ['lasa_generic', '💊', 'بديل جنريك', 'split']]],
+  [70, '#f59e0b', [
+    ['shop_hurry', '😤', 'زبون مستعجل', 'charge'], ['shop_google', '📱', 'قريت عالنت', 'ranged', null, '📱'], ['shop_norx', '🚫', 'بدون وصفة', 'zigzag'],
+    ['shop_haggle', '💸', 'بدو خصم', 'leech'], ['shop_expired', '📅', 'دوا منتهي', 'explode'], ['shop_rep', '🧑‍💼', 'مندوب شركة', 'orbit', null, '🎁'], ['shop_inspect', '🕵️', 'تفتيش الوزارة', 'sniper', null, '🔍']]],
 ];
 
 const hpScale = (stage) => 1 + 0.025 * (stage - 20);
@@ -246,15 +253,18 @@ const B = [
   [66, '📜', 'Beers List', 'kick', 'tank', 'kick', 'Potentially Inappropriate!'],
   [67, '🩸', 'HbA1c', 'spawn', 'tank', 'gang', '9%!'],
   [68, '🎓', 'مزاولة المهنة', 'all', 'charge', 'all', 'الامتحان الحقيقي!'],
+  [69, '✍️', 'خط الدكتور', 'teleport', 'zigzag', 'kick', 'مين بيقدر يقرأ هاد؟'],
+  [70, '🔎', 'Dr. Google', 'all', 'summon', 'all', 'قريت عالنت إنه...!', '#f59e0b', '📱'],
 ];
+const FINAL = 70;   // the last boss of the game: tougher than a world boss
 
 export const NEW_BOSSES = B.map(([stage, emoji, name, ability, behavior, skill, skillName, color, projEmoji]) => {
-  const worldBoss = (stage - 20) % 6 === 0;
+  const worldBoss = (stage - 20) % 6 === 0 || stage === FINAL;
   const k = stage - 21;
   const b = {
     id: 'b' + stage, emoji, name, ability, behavior, skill, skillName,
-    hp: Math.round((8600 + k * 450) * (worldBoss ? 1.25 : 1)), speed: 44 + (k % 4) * 3, dmg: 55 + Math.floor(k / 2),
-    r: worldBoss ? 56 : 50, xp: 620 + k * 15, color: color || W.find(w => w[0] === stage)[1],
+    hp: Math.round((8600 + k * 450) * (stage === FINAL ? 1.6 : worldBoss ? 1.25 : 1)), speed: 44 + (k % 4) * 3, dmg: 55 + Math.floor(k / 2),
+    r: stage === FINAL ? 62 : worldBoss ? 56 : 50, xp: 620 + k * 15, color: color || W.find(w => w[0] === stage)[1],
   };
   if (projEmoji) { b.projEmoji = projEmoji; b.projColor = b.color; }
   return b;
@@ -310,12 +320,14 @@ const S = [
   [66, 'جناح كبار السن', 'clinical', 'fall', 'إذا انضربت من ورا بتوقع. العكازة بتحميك.'],
   [67, 'عيادة السكري', 'clinical', 'sugar', 'خلّي السكر بالنص: القتل بيرفعه والـ Insulin بينزّله.'],
   [68, 'امتحان المزاولة', 'clinical', 'exam', 'قبل كل موجة سؤال: الصح بيقوّيك والغلط بيقوّي الوحوش.'],
+  [69, 'صيدلية الامتياز', 'career', 'lasa', 'أسماء شبيهة: اصرف الدوا اللي بالوصفة بس. الاسم الشبيه خطأ صرف بيوجعك.'],
+  [70, 'صيدليتك الأولى', 'career', 'pharmacy', 'الزباين ماشيين عالكاونتر 🏪. وصّلهم سالمين، سمعتك هي قوتك.'],
 ];
 
 const BG = {
   neuro: ['#0c0718', '#120a22', '#080512'], cardio: ['#170608', '#1f080b', '#100405'], abx: ['#061409', '#081a0c', '#040e06'],
   antidote: ['#0a0f14', '#0d141b', '#06090d'], pharmaceutics: ['#12100c', '#181510', '#0c0a07'], pharmacog: ['#0a1208', '#0e170b', '#070c05'],
-  pk: ['#081218', '#0b1820', '#050c10'], clinical: ['#0c1110', '#101715', '#080c0b'],
+  pk: ['#081218', '#0b1820', '#050c10'], clinical: ['#0c1110', '#101715', '#080c0b'], career: ['#0d0f14', '#13161d', '#08090d'],
 };
 
 // world artwork (ElevenLabs, 2026-12-19): one picture per world, /game/bg/worldN.webp, 1344×768.
@@ -329,4 +341,4 @@ export const NEW_STAGES = S.map(([id, name, theme, twist, desc]) => {
   return { id, name, theme, twist, bossId: 'b' + id, monsters: w[2].map(m => m[0]), bg: BG[theme], bgImage, accent: w[1], desc, world };
 });
 
-export const WORLD_NAMES = ['الأعصاب', 'القلب والدم', 'المضادات الحيوية', 'الترياق', 'الصيدلانيات', 'الكيمياء الدوائية والعقاقير', 'الحرائك الدوائية', 'الصيدلة السريرية'];
+export const WORLD_NAMES = ['الأعصاب', 'القلب والدم', 'المضادات الحيوية', 'الترياق', 'الصيدلانيات', 'الكيمياء الدوائية والعقاقير', 'الحرائك الدوائية', 'الصيدلة السريرية', 'الحياة المهنية'];
