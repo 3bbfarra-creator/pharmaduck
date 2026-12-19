@@ -159,7 +159,9 @@
 			(function () {
 				var b = document.getElementById('pd-boot');
 				try {
-					var app = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+					// fullscreen too (2026-12-19): from 16 to 18 December the manifest said fullscreen, and an app installed then keeps
+					// that mode until Chrome refreshes it, so the opening was skipped there
+					var app = (window.matchMedia && (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || matchMedia('(display-mode: minimal-ui)').matches)) || navigator.standalone === true;
 					var ask = /[?&]boot=(1|light|dark)\b/.exec(location.search);
 					if (!ask && (!app || sessionStorage.getItem('pd_boot'))) { b.remove(); return; }
 					sessionStorage.setItem('pd_boot', '1');
