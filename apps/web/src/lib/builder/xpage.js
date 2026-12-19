@@ -122,6 +122,7 @@ pd.lang=X.lang||pd.lang||'ar';pd.theme=pd.theme||{};pd.theme.dark=X.dark!==false
 pd.say=function(m){post('say',String(m||'').slice(0,200))};
 pd.questions=function(sub){return ask('questions',String(sub||''))};
 pd.progress=function(){return ask('progress')};
+pd.saves=function(){return ask('saves')};
 pd.board={submit:function(n){return ask('score',Math.round(+n||0))},top:function(){return ask('top')}};
 pd.remind=function(text,when){var at=when instanceof Date?when.getTime():+when||0;if(at>0&&at<1e11)at=Date.now()+at*60000;return ask('remind',{text:String(text||''),at:at})};
 pd.reminders=function(){return ask('reminders')};pd.remind.cancel=function(id){return ask('unremind',id==null?null:String(id))};
@@ -142,7 +143,7 @@ var lastH=0,fq=0;function coverOf(all,vh){var top=null;for(var i=0;i<all.length;
 if(r.height<vh-2||r.width<innerWidth*0.8||r.top>2)continue;var cs=getComputedStyle(el);if((cs.position==='fixed'||cs.position==='absolute')&&cs.display!=='none'&&cs.visibility!=='hidden'&&cs.opacity!=='0')top=el}return top}
 function measure(){var b=document.body;if(!b)return 0;var vh=innerHeight,all0=b.getElementsByTagName('*'),ov=coverOf(all0,vh);
 if(ov){var o=ov.getBoundingClientRect(),mo=0,in_=ov.getElementsByTagName('*');for(var j=0;j<in_.length;j++){var e=in_[j],tg=e.tagName;if(tg==='SCRIPT'||tg==='STYLE'||tg==='TEMPLATE'||tg==='BR')continue;var q=e.getBoundingClientRect();if(!q.width&&!q.height)continue;
-if(q.height>=vh-2&&e.children.length)continue;var ps=getComputedStyle(e).position;if(ps==='fixed'||ps==='sticky'&&q.bottom>=vh-2)continue;var y=q.bottom-o.top+ov.scrollTop;if(y>mo)mo=y}
+if(q.height>=vh-2&&e.children.length)continue;var ps=getComputedStyle(e).position;if(ps==='fixed'||ps==='sticky'&&q.bottom>=vh-2)continue;var y=q.bottom-o.top+ov.scrollTop+(parseFloat(getComputedStyle(e).marginBottom)||0);if(y>mo)mo=y}
 if(mo>0)return Math.ceil(mo+(parseFloat(getComputedStyle(ov).paddingBottom)||0)+2)}
 var sy=window.scrollY||0,m=0,all=all0;
 for(var i=0;i<all.length;i++){var el=all[i],t=el.tagName;if(t==='SCRIPT'||t==='STYLE'||t==='TEMPLATE'||t==='BR')continue;var r=el.getBoundingClientRect();if(!r.width&&!r.height)continue;
@@ -180,6 +181,7 @@ a{color:var(--pd-c)}
 hr{border-color:var(--pd-line)!important}
 ::selection{background:color-mix(in srgb,var(--pd-c) 35%,transparent)}
 [data-pd-under],[data-pd-under] *{visibility:hidden!important}
+[data-pd-layer=on]{overflow:visible!important}
 html.pd-fit,html.pd-fit *{scrollbar-width:none!important}
 html.pd-fit ::-webkit-scrollbar{display:none!important}`;
 
@@ -310,7 +312,7 @@ function redo(){var d=document.querySelectorAll('*');for(var i=0;i<d.length;i++)
 function start(){if(window.PD_FIT)document.documentElement.classList.add('pd-fit');try{BG=pageBg();readSite();vars()}catch(e){}later(document.documentElement);try{new MutationObserver(function(ms){if(busy)return;ms.forEach(function(m){
 if(m.type==='childList')m.addedNodes.forEach(function(n){if(n.nodeType===1)later(n)});
 else if(m.type==='attributes'&&m.target.nodeType===1){if(m.attributeName==='style'){var s=SET.get(m.target);if(s){var same=true;for(var k in s)if(m.target.style.getPropertyValue(k)!==s[k])same=false;if(same){if(!m.target.hasAttribute('data-pd-layer'))return;var vs=vis(m.target);if(VIS.get(m.target)===vs)return;VIS.set(m.target,vs)}}else if(m.target===document.documentElement||m.target===document.body)return}
-clear(m.target);var d=m.target.querySelectorAll('*');for(var i=0;i<d.length;i++)clear(d[i]);later(m.target)}})}).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['class','style']})}catch(e){}}
+clear(m.target);var d=m.target.querySelectorAll('*');for(var i=0;i<d.length;i++)clear(d[i]);later(m.target)}})}).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['class','style','aria-selected','aria-pressed','aria-checked','aria-current','data-state']})}catch(e){}}
 window.addEventListener('message',function(e){if(e.data&&e.data.pdTh===1)setTimeout(redo,40)});
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 window.addEventListener('load',function(){later(document.documentElement)})})();`;
@@ -363,6 +365,7 @@ export const XP_API = [
   ['await pd.progress()', 'تقدّم الطالب نفسه بس: xp، answered، right، lessons (لكل مادة: done وstars)، mega، pharmacist، games، study.'],
   ['await pd.board.submit(n) / pd.board.top()', 'لوحة صدارة الصفحة: بتسجّل أحسن نتيجة للطالب، وtop بترجع أول 10 (الاسم والنتيجة) وترتيبه هو.'],
   ['await pd.remind(نص, دقايق أو وقت)', 'تذكير للطالب نفسه (أكثر إشي 5 لكل صفحة، ولأسبوع لقدّام). بيطلع وهو فاتح الموقع، وكإشعار إذا مسموح. pd.reminders() وpd.remind.cancel(id).'],
+  ['await pd.saves()', 'حفظات الطالب نفسه بصفحات «من برّا» التانية: { "x-…": اللي بيرجّعه pd.load() هناك }. للصفحة اللي اندمجت فيها صفحتين، عشان تنقل اللي انحفظ بعنوان الصفحة القديمة مرة وحدة.'],
   ['await pd.drugOfDay()', 'دواء اليوم: today بيوصل بس بعد ما الطالب يخلّص لعبة اليوم (عشان ما تنحرق)، وyesterday دايماً. {name, ar, cls, moa, use, fact}.'],
   ['await pd.pharmacist()', '«أن تكون صيدلياً»: النقرات والنصوص اللي جمعها الطالب.'],
   ['await pd.fav.list() / pd.fav.open()', 'الملفات اللي الطالب عاملها مفضلة، وopen بتفتح نافذة المفضلة.'],

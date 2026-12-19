@@ -87,6 +87,19 @@ export default function XPage({ ch, preview }) {
       try {
         if (t === 'questions') { if (slow('q' + x, 300)) return reply(false, null, 'بسرعة كثير'); return reply(true, await questionsFor(x, getChallenge)); }
         if (t === 'progress') return reply(true, myProgress());
+        // (owner, 2026-12-19: two outside pages merged into one): the student's own saves of their other outside pages, so the merged page
+        // can bring over what was kept under the old page's address (own data only, nothing from other students)
+        if (t === 'saves') {
+          if (preview) return reply(true, {});
+          const out = {};
+          for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (!k || !/^pd_xp_x-/.test(k) || k === SAVE(slug)) continue;
+            // what that page's pd.load() gives: pd.save lives in its storage under __pd
+            try { const v = JSON.parse(localStorage.getItem(k)); const d = v && typeof v.__pd === 'string' ? JSON.parse(v.__pd) : null; if (d && typeof d === 'object') out[k.slice(6)] = d; } catch { /* broken */ }
+          }
+          return reply(true, out);
+        }
         if (t === 'dod') return reply(true, await drugOfDay());
         if (t === 'fun') return reply(true, pharmacist());
         if (t === 'favs') return reply(true, myFavs());
