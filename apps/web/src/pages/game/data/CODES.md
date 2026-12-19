@@ -40,7 +40,7 @@ list also lives in `apps/web/src/pages/game/data/gameData.js` under `CHEAT_CODES
 | `REVEALALLMOD`     | Unlocks every Codex entry (characters, weapons, monsters, bosses, upgrades, modifiers, activity). One time only.             | No         |
 | `GIVEMEALL7772`    | Unlocks all non-locked characters, weapons, and stages. One time only.                                                       | No         |
 | `DAPHARMADUCK772`  | Unlocks the secret legendary character **فارما ليجند** (Pharma Legend). One time only.                                       | No         |
-| `DEVDUCK68` / `DEVDUCK70` | **Anyone on the test site and in dev; on pharmaduck.com only a signed-in developer or the owner.** Opens every character and weapon (secret ones too), all 70 stages and the whole codex, +50000 coins. Works every time. | Yes        |
+| `DEVDUCK68` / `DEVDUCK70` | **Only the owner's signed-in account** (test site and pharmaduck.com; anyone in local dev). Opens every character and weapon (secret ones too), all 70 stages and the whole codex, +50000 coins. Works every time. | Yes        |
 | `GOLDENWHATS40`    | Opens the weapon **الواتس الذهبي** — only once stage 40 is cleared (shown in a pop-up then). Tracks `mega_code_whats`.         | No         |
 | `JAMED60`          | Opens the character **الصيدلي الجامد** — only once stage 60 is cleared (shown in a pop-up then). Tracks `mega_code_jamed`.     | No         |
 
