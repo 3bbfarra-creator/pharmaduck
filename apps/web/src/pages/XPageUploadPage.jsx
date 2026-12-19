@@ -6,6 +6,7 @@ import { useTw, TwIcon } from '@/lib/tweaks';
 import { ICON_CHOICES, iconName } from '@/lib/lineIcons.js';
 import { listChallenges, getChallenge, saveChallenge, publishChallenge, unpublishChallenge, discardChallenge, trialChallenge, untrialChallenge } from '@/lib/devchal';
 import DraftHistory from '@/components/DraftHistory';
+import TextEditFrame from '@/components/TextEditFrame';
 import { slugOf, hash } from '@/lib/builder/rules';
 import { packZip, staticChecks, hashOf } from '@/lib/builder/extgame';
 import { pageChecks, readAch, XP_GROUPS, XP_RULES, XP_API, XP_TEMPLATE, XP_MAX, isXp, XP_PLACES, isMenuGrp, placeOf } from '@/lib/builder/xpage';
@@ -148,6 +149,7 @@ export default function XPageUploadPage() {
               <div className="pd-bd-f"><span>شكل الموقع</span><small>الموقع بيغيّر ألوان الصفحة وأزرارها وخطّها لألوان الموقع، وبيبدّل الإيموجي بأيقونات الموقع، وبتتغيّر مع ثيم الطالب.</small>
                 <button type="button" className={`pd-bd-switch ${c.skin !== false ? 'on' : ''}`} aria-pressed={c.skin !== false} onClick={() => up({ skin: c.skin === false })}><Paintbrush size={14} /> لبّسها شكل الموقع: {c.skin !== false ? 'شغّال' : 'مطفي'}</button>
               </div>
+              <TextEditFrame html={c.html} what="الصفحة" onChange={(html) => setC((x) => ({ ...x, html, hash: hashOf(html) }))} />
             </>
           )}
         </div>
