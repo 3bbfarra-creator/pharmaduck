@@ -9,6 +9,11 @@
 //   POST /dc/discard  {token, slug}                   → {ok}                                 drop the draft
 //   POST /dc/publish  {token, slug}                   → {ok}                                 the owner: the draft goes live
 //   POST /dc/unpublish {token, slug}                  → {ok}                                 the owner: off the site (the draft stays)
+//   (2026-12-19, owner: «ينشر هالصفحة للتجريب بس… بتظهر بس للمطورين») a third stage 'trial': any developer copies his draft
+//   there and sees it in its real place on the site; /dc/list gives developers `trial`, /dc/get serves it to developers
+//   before the live one. Publishing or deleting the challenge drops its trial copy.
+//   POST /dc/trial    {token, slug}                   → {ok}                                 the draft, for developers only
+//   POST /dc/untrial  {token, slug}                   → {ok}                                 off the trial
 //   POST /dc/dict     {token}                          → {dict: {en: ar}}                     «ابني التحدي كامل»: Arabic titles developers wrote
 //   POST /dc/learn    {token, pairs: [[en, ar]]}       → {ok}                                 learned at once for every challenge after it
 // The learned dictionary is one row (slug '_dict', stage 'dict'), so /dc/list (live/draft only) never shows it.
@@ -77,10 +82,10 @@ export async function devChal(path, body, env, now) {
   const a = b.token ? await devOf(env, b.token, now) : null;
   if (path === '/dc/score' || path === '/dc/top') return gameBoard(path, b, env, now);
   const slug = String(b.slug || '');
-  if (path === '/dc/list') return [200, { live: await metas(env, 'live'), ...(a ? { draft: await metas(env, 'draft'), admin: !!a.isAdmin } : {}) }];
+  if (path === '/dc/list') return [200, { live: await metas(env, 'live'), ...(a ? { draft: await metas(env, 'draft'), trial: await metas(env, 'trial'), admin: !!a.isAdmin } : {}) }];
   if (path === '/dc/get') {
     if (!SLUG.test(slug)) return [400, { error: 'bad' }];
-    const want = a && b.draft ? ['draft', 'live'] : ['live'];
+    const want = a ? (b.draft ? ['draft', 'trial', 'live'] : ['trial', 'live']) : ['live'];
     for (const st of want) {
       const r = await env.DB.prepare('SELECT data FROM dev_chal WHERE slug = ? AND stage = ?').bind(slug, st).first();
       if (r) { try { return [200, { ch: JSON.parse(r.data), stage: st }]; } catch (e) { return [500, { error: 'data' }]; } }
@@ -120,6 +125,18 @@ export async function devChal(path, body, env, now) {
       .bind(slug, clean(ch.title, 60), clean(ch.en, 80), clean(ch.grp, 10), clean(ch.icon, 12), data, a.display, now, ch.grp === 'pgx' ? clean(ch.for, 60).replace(/[^a-z0-9-]/g, '') : '').run();
     return [200, { ok: true }];
   }
+  if (path === '/dc/trial') {
+    const r = await env.DB.prepare("SELECT * FROM dev_chal WHERE slug = ? AND stage = 'draft'").bind(slug).first();
+    if (!r) return [404, { error: 'none' }];
+    await env.DB.prepare(`INSERT INTO dev_chal (slug, stage, title, en, grp, icon, data, by, at, tgt) VALUES (?, 'trial', ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(slug, stage) DO UPDATE SET title = excluded.title, en = excluded.en, grp = excluded.grp, icon = excluded.icon, data = excluded.data, by = excluded.by, at = excluded.at, tgt = excluded.tgt`)
+      .bind(slug, r.title, r.en, r.grp, r.icon, r.data, a.display, now, r.tgt || '').run();
+    return [200, { ok: true }];
+  }
+  if (path === '/dc/untrial') {
+    await env.DB.prepare("DELETE FROM dev_chal WHERE slug = ? AND stage = 'trial'").bind(slug).run();
+    return [200, { ok: true }];
+  }
   if (path === '/dc/discard') {
     await env.DB.prepare("DELETE FROM dev_chal WHERE slug = ? AND stage = 'draft'").bind(slug).run();
     return [200, { ok: true }];
@@ -131,7 +148,7 @@ export async function devChal(path, body, env, now) {
     await env.DB.prepare(`INSERT INTO dev_chal (slug, stage, title, en, grp, icon, data, by, at, tgt) VALUES (?, 'live', ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(slug, stage) DO UPDATE SET title = excluded.title, en = excluded.en, grp = excluded.grp, icon = excluded.icon, data = excluded.data, by = excluded.by, at = excluded.at, tgt = excluded.tgt`)
       .bind(slug, r.title, r.en, r.grp, r.icon, r.data, r.by, now, r.tgt || '').run();
-    await env.DB.prepare("DELETE FROM dev_chal WHERE slug = ? AND stage = 'draft'").bind(slug).run();
+    await env.DB.prepare("DELETE FROM dev_chal WHERE slug = ? AND stage IN ('draft', 'trial')").bind(slug).run();
     return [200, { ok: true }];
   }
   if (path === '/dc/unpublish') {

@@ -19,7 +19,8 @@ export const listChallenges = () => post('/dc/list', token() ? { token: token() 
   try { localStorage.setItem(CACHE, JSON.stringify(j.live || [])); } catch { /* blocked */ }
   return j;
 });
-export const getChallenge = (slug, draft) => post('/dc/get', { slug, ...(draft && token() ? { token: token(), draft: true } : {}) });
+// a developer's token goes with every read, so he gets the trial copy (below) where students get the published one
+export const getChallenge = (slug, draft) => post('/dc/get', { slug, ...(token() ? { token: token(), ...(draft ? { draft: true } : {}) } : {}) });
 export const saveChallenge = (ch) => post('/dc/save', { token: token(), slug: ch.slug, ch });
 export const publishChallenge = (slug) => post('/dc/publish', { token: token(), slug });
 export const discardChallenge = (slug) => post('/dc/discard', { token: token(), slug });
@@ -27,15 +28,28 @@ export const discardChallenge = (slug) => post('/dc/discard', { token: token(), 
 export const dictGet = () => (token() ? post('/dc/dict', { token: token() }).then((j) => j.dict || {}) : Promise.resolve({}));
 export const dictLearn = (pairs) => (token() && pairs.length ? post('/dc/learn', { token: token(), pairs }) : Promise.resolve({ ok: true }));
 export const unpublishChallenge = (slug) => post('/dc/unpublish', { token: token(), slug });
+/* «انشر للتجريب» (owner, 2026-12-19: «ينشر هالصفحة للتجريب بس، يعني بتظهر بس للمطورين عشان يشوف كيف المعاينة بالموقع
+   مباشرة»): any developer puts his draft in its real place (menu, /games, /challenges, a challenge's «ألعاب +») for
+   developers only; the owner's «انشر» or the delete takes it off the trial. */
+export const trialChallenge = (slug) => post('/dc/trial', { token: token(), slug });
+export const untrialChallenge = (slug) => post('/dc/untrial', { token: token(), slug });
+export const TRIAL_TAG = 'تجريب';
+// the live list with developers' trial copies in it (marked trial, «· تجريب» after the name; a trial replaces its live one)
+export const withTrial = (live, trial) => {
+  if (!trial || !trial.length) return live || [];
+  const t = trial.map((m) => ({ ...m, trial: true, title: `${m.title} · ${TRIAL_TAG}` }));
+  const has = new Set(t.map((m) => m.slug));
+  return [...(live || []).filter((m) => !has.has(m.slug)), ...t];
+};
 /* «لوحة المتصدرين» of a game made in «صانع الألعاب» (2026-12-14): the server keeps each device's (or account's) best
    score per game and gives the top 10. The name is the account's, else the name typed for «أعضاء الموقع» (pdx_name). */
 const devId = () => deviceId();
 const typedName = () => { try { return (localStorage.getItem('pdx_name') || '').trim(); } catch { return ''; } };
 export const gameScore = (slug, score) => (devId() ? post('/dc/score', { slug, id: devId(), name: typedName(), score: Math.round(score), ...(token() ? { token: token() } : {}) }) : Promise.resolve({}));
 export const gameTop = (slug) => post('/dc/top', { slug, id: devId(), ...(token() ? { token: token() } : {}) });
-// the published challenges (for the hub's cards)
+// the published challenges (for the hub's cards), with the trial ones for developers
 export function useLiveChallenges() {
   const [list, setList] = useState(cached);
-  useEffect(() => { let live = true; listChallenges().then((j) => { if (live) setList(j.live || []); }).catch(() => {}); return () => { live = false; }; }, []);
+  useEffect(() => { let live = true; listChallenges().then((j) => { if (live) setList(withTrial(j.live, j.trial)); }).catch(() => {}); return () => { live = false; }; }, []);
   return list;
 }

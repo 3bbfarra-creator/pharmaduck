@@ -2626,6 +2626,17 @@ a.pd-twd-add{color:var(--pd-accent)}
 .pd-dv-tool b{display:block;font-size:14.5px}
 .pd-dv-tool small{display:block;font-size:12.5px;color:var(--pd-muted)}
 .pd-dv-tool .ch{color:var(--pd-faint);flex:none}
+.pd-dv-ghost{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.pd-dv-ghost:disabled{opacity:.55}
+/* «برومبت التحدي» on /dev (2026-12-19): its buttons drop under the text on phones */
+.pd-dv-prompt{flex-wrap:wrap;cursor:default}
+.pd-dv-prompt .tx{flex:1 1 200px}
+.pd-dv-prompt .pd-dv-row{flex:none}
+.pd-dv-prompt .pd-dv-ghost{min-height:40px;padding:0 12px;font-size:13.5px}
+/* «أضف مطوّر» on /dev (owner only) */
+.pd-dv-add input{flex:1 1 160px;min-width:0;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--pd-line-2);background:var(--pd-glass-2);color:var(--pd-text);font:inherit;font-size:15px}
+.pd-dv-add input:focus{outline:2px solid var(--pd-accent);outline-offset:1px}
+a.pd-dv-link{align-self:flex-start;background:transparent;color:var(--pd-accent);padding:0 4px;text-decoration:none}
 /* built-challenge games (components/BuiltGames.jsx) and the builder's «الألعاب» panel (2026-12-13) */
 .pd-bg-two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .pd-bg-two .pd-cc-go{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:52px;line-height:1.4;padding:8px 10px}

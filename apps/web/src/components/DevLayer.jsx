@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useNavigate } from 'react-router-dom';
-import { PencilRuler, Hammer, Pencil, X, EyeOff, Eye, RotateCcw, History, Search, GripVertical, ChevronUp, ChevronDown, Megaphone, ToggleLeft, Upload, Trash2, FileQuestion, KeyRound } from 'lucide-react';
+import { PencilRuler, Hammer, Pencil, X, EyeOff, Eye, RotateCcw, History, Search, GripVertical, ChevronUp, ChevronDown, Megaphone, ToggleLeft, Upload, Trash2, FileQuestion, KeyRound, PanelsTopLeft, Gamepad2, FileText } from 'lucide-react';
 import { ArrowFwd } from '@/components/PdUi';
 import { ICON_CHOICES, iconName } from '@/lib/lineIcons.js';
 import { dataLoaded as hasData } from '@/lib/fixes.js';
@@ -445,7 +445,10 @@ export default function DevLayer({ QuestionFix }) {
             <button type="button" role="menuitem" onClick={() => pick('banner')}><Megaphone size={16} />شريط الإعلان</button>
             <button type="button" role="menuitem" onClick={() => pick('flags')}><ToggleLeft size={16} />الأقسام</button>
             <button type="button" role="menuitem" onClick={() => { setMenu(false); navigate('/dev'); }}><PencilRuler size={16} />لوحة المطورين</button>
-            <button type="button" role="menuitem" onClick={() => { setMenu(false); navigate('/dev/games'); }}><Hammer size={16} />صانع الألعاب والتحديات</button>
+            <button type="button" role="menuitem" onClick={() => { setMenu(false); navigate('/dev/upload/challenge'); }}><Hammer size={16} />ارفع تحدي</button>
+            <button type="button" role="menuitem" onClick={() => { setMenu(false); navigate('/dev/upload/page'); }}><PanelsTopLeft size={16} />صفحة من برّا</button>
+            <button type="button" role="menuitem" onClick={() => { setMenu(false); navigate('/dev/games'); }}><Gamepad2 size={16} />صانع الألعاب</button>
+            <button type="button" role="menuitem" onClick={() => { setMenu(false); navigate('/dev/extract'); }}><FileText size={16} />استخرج النصوص</button>
             <button type="button" role="menuitem" onClick={() => { setMenu(false); navigate('/dev/codes'); }}><KeyRound size={16} />الأكواد والنصوص</button>
             {QuestionFix && <button type="button" role="menuitem" onClick={() => pick('qfix')}><FileQuestion size={16} />صحّح سؤال أو شرح</button>}
             <button type="button" role="menuitem" onClick={() => pick('log')}><History size={16} />سجل التعديلات</button>
