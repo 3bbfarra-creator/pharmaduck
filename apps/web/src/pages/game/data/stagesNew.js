@@ -318,9 +318,15 @@ const BG = {
   pk: ['#081218', '#0b1820', '#050c10'], clinical: ['#0c1110', '#101715', '#080c0b'],
 };
 
+// world artwork (ElevenLabs, 2026-12-19): one picture per world, /game/bg/worldN.webp, 1344×768.
+// Worlds not listed here keep the drawn background from BG until their picture is added.
+export const WORLD_BG_READY = [1, 2, 3];
+
 export const NEW_STAGES = S.map(([id, name, theme, twist, desc]) => {
   const w = W.find(x => x[0] === id);
-  return { id, name, theme, twist, bossId: 'b' + id, monsters: w[2].map(m => m[0]), bg: BG[theme], accent: w[1], desc, world: Math.floor((id - 21) / 6) + 1 };
+  const world = Math.floor((id - 21) / 6) + 1;
+  const bgImage = WORLD_BG_READY.includes(world) ? `/game/bg/world${world}.webp` : undefined;
+  return { id, name, theme, twist, bossId: 'b' + id, monsters: w[2].map(m => m[0]), bg: BG[theme], bgImage, accent: w[1], desc, world };
 });
 
 export const WORLD_NAMES = ['الأعصاب', 'القلب والدم', 'المضادات الحيوية', 'الترياق', 'الصيدلانيات', 'الكيمياء الدوائية والعقاقير', 'الحرائك الدوائية', 'الصيدلة السريرية'];
