@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Upload, Download, CircleCheck, CircleX, TriangleAlert, RotateCcw, BookOpen, Info, Loader2, Link2, Paintbrush } from 'lucide-react';
+import { Upload, Download, CircleCheck, CircleX, TriangleAlert, RotateCcw, BookOpen, Info, Loader2, Link2 } from 'lucide-react';
 import { downloadChalPrompt } from '@/lib/builder/chalPrompt';
 import TextEditFrame from '@/components/TextEditFrame';
 import { EXT_RULES, SHAPES, MUST, packZip, staticChecks, verdict, hashOf, buildDoc, siteTheme, SANDBOX, EXT_TEMPLATE, detectHooks, autoOf, linkState, okPath, END_WORDS, isChal, chalCheck, ruleText } from '@/lib/builder/extgame';
@@ -139,8 +139,7 @@ export function ExtFileTab({ g, setExt, shapeOf }) {
         <p className="pd-bd-dim">{x.name || 'اللعبة'} · {x.files || 1} ملف · {Math.round(x.html.length / 1000)} KB</p>
         {x.unused && x.unused.length > 0 && <p className="pd-bd-dim"><Info size={13} /> ملفات ما لقينا اللعبة بتستعملها (ما انضافت): {x.unused.slice(0, 5).join('، ')}{x.unused.length > 5 ? '…' : ''}</p>}
         <div className="pd-bd-f"><span>{chal ? 'شكل مساحة التحدي' : 'شكل مساحة اللعبة'}</span><div className="pd-bd-seg">{SHAPES.map(([k, l]) => <button key={k} type="button" className={(x.shape || 'tall') === k ? 'on' : ''} onClick={() => shapeOf(k)}>{l}</button>)}</div></div>
-        <div className="pd-bd-f"><span>شكل الموقع</span><small>الموقع بيلبّس {chal ? 'التحدي' : 'اللعبة'} ألوانه وخطّه وبيبدّل الإيموجي بأيقونات الموقع، وبيتغيّر مع ثيم الطالب. اطفيه إذا بدّك شكلها الأصلي.</small>
-          <button type="button" className={`pd-bd-switch ${x.skin !== false ? 'on' : ''}`} aria-pressed={x.skin !== false} onClick={() => setExt({ skin: x.skin === false })}><Paintbrush size={14} /> لبّسها شكل الموقع: {x.skin !== false ? 'شغّال' : 'مطفي'}</button>
+        <div className="pd-bd-f"><span>شكل الموقع</span><small>الموقع بيلبّس {chal ? 'التحدي' : 'اللعبة'} ألوانه وخطّه وبيبدّل الإيموجي بأيقونات الموقع، وبيتغيّر مع ثيم الطالب. هاد تلقائي.</small>
         </div>
         <TextEditFrame html={x.html} what={chal ? 'التحدي' : 'اللعبة'} onChange={(html) => setExt({ html, hash: hashOf(html), checked: '' })} />
         <h3 className="pd-ge-h"><Link2 size={16} /> ربط النتيجة بالموقع</h3>

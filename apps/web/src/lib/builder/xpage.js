@@ -15,7 +15,7 @@
      pd.go(path)                              opens a page of the site («/c/…», «/toxicology»…)
      pd.timer.start({sub, mins}) / .stop() / .state / .on(fn)  the study timer for Study Tracker pages (lib/studyTimer.js): kept
                                               on the student's account, so it carries on when they come back; a full hour is an achievement
-   «لبّسها شكل الموقع» (ch.skin, on unless switched off): SKIN_CSS and SKIN_JS turn the page's own colours into the site's
+   «لبّسها شكل الموقع» (always on since 2026-12-19, owner: «خليه تلقائي»; an old ch.skin false is ignored): SKIN_CSS and SKIN_JS turn the page's own colours into the site's
    (backgrounds into --pd-bg / --pd-card, coloured ones into --pd-c, green and red into --pd-ok / --pd-bad, text into
    --pd-text / --pd-muted), and its buttons, fields and font into the site's, following the student's theme. */
 
@@ -313,7 +313,7 @@ export const XP_RULES = [
   // owner: «بتقدر تحط تعديل الخط بالبرومبت تبع صفحة أول لعبة من برا او حتى تحدي من برا»
   ['should', 'حجم الخط زي الموقع: النص العادي 15px، الصغير 13px، عناوين الكروت والأقسام 17px، العناوين 20px، وعنوان الصفحة 26px. بلاش خطوط أكبر من هيك. الموقع بيقرّب الأحجام لهدول لحاله، بس الأحسن تكون هيك من الأول.'],
   ['should', 'لصفحات الـ Study Tracker استعمل pd.timer مش مؤقت خاص فيك: بينحفظ بحساب الطالب وبيكمّل لما يرجع، وكل ساعة دراسة بياخد إنجاز.'],
-  ['info', 'الموقع بيلبّس الصفحة ألوانه وأزراره وخطّه لحاله، وبيتغيّر مع ثيم الطالب. إذا بدك شكلك إنت، اطفي «لبّسها شكل الموقع».'],
+  ['info', 'الموقع بيلبّس الصفحة ألوانه وأزراره وخطّه لحاله، وبيتغيّر مع ثيم الطالب. هاد تلقائي لكل صفحة.'],
   ['info', 'الحفظ (pd.save أو localStorage) بيمشي مع حساب الطالب على كل أجهزته، وبنقل تقدمي.'],
   ['info', 'الصفحة جزء من الموقع: بتاخد أسئلته وتقدّم الطالب ولوحة صدارة وتذكيرات ودواء اليوم والمفضلة وجوائز MegaDuck عن طريق pd (شوف القائمة تحت). ما بتشوف بيانات طلاب تانيين، والجوائز بحدود صاحب الموقع.'],
   ['info', 'المطوّر بيحفظ مسودة، وصاحب الموقع بيراجعها وبينشرها.'],

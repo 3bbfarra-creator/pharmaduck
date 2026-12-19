@@ -47,9 +47,9 @@ export default function XPage({ ch, preview }) {
   // built once per page: what the page saved, who the student is, the timer as it stands
   const doc = useMemo(() => xpDoc(buildDoc, ch.html, {
     theme: siteTheme(), save: preview ? {} : readJ(SAVE(slug), {}), user: me ? { name: me.name } : null, subjects,
-    ach, earned, timer: publicStudy(readStudy()), skin: ch.skin !== false, icons: iconTail(ch.html), test: !!preview, lang: language,
+    ach, earned, timer: publicStudy(readStudy()), skin: true, icons: iconTail(ch.html), test: !!preview, lang: language,
     reward: rw ? { ...rw, left: preview ? rw.times : rewardLeft(slug, rw) } : null,
-  }), [ch.html, ch.skin, slug, preview, me && me.name, subjects.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  }), [ch.html, slug, preview, me && me.name, subjects.length]); // eslint-disable-line react-hooks/exhaustive-deps
   // the study timer runs only while a tracker page is open: it ends a session that reached its length and gives the hour
   // achievements (also for the time since the student left, since the start time is kept)
   useEffect(() => {
@@ -71,12 +71,12 @@ export default function XPage({ ch, preview }) {
   }, [study]);
   // dark mode and language as the student changes them: the page's colours follow without reloading it
   useEffect(() => {
-    const send = () => { const w = frame.current && frame.current.contentWindow; if (frame.current && ch.skin !== false) frame.current.style.colorScheme = document.documentElement.classList.contains('pd-light') ? 'light' : 'dark'; if (w) { try { w.postMessage({ pdTh: 1, t: siteTheme(), lang: language }, '*'); } catch { /* gone */ } } };
+    const send = () => { const w = frame.current && frame.current.contentWindow; if (frame.current) frame.current.style.colorScheme = document.documentElement.classList.contains('pd-light') ? 'light' : 'dark'; if (w) { try { w.postMessage({ pdTh: 1, t: siteTheme(), lang: language }, '*'); } catch { /* gone */ } } };
     send();
     const mo = new MutationObserver(send);
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'style'] });
     return () => mo.disconnect();
-  }, [language, ch.skin]);
+  }, [language]);
   useEffect(() => {
     let last = 0;
     let asks = [];
@@ -167,7 +167,7 @@ export default function XPage({ ch, preview }) {
   const ownTitle = useMemo(() => /<h1[\s>]/i.test(ch.html || ''), [ch.html]);
   const dark = !document.documentElement.classList.contains('pd-light');
   return (
-    <div className={`pd-xp${ownTitle && ch.skin !== false && !(ach.length > 0) ? ' bare' : ''}`} dir="rtl">
+    <div className={`pd-xp${ownTitle && !(ach.length > 0) ? ' bare' : ''}`} dir="rtl">
       {/* a page with its own title shows only that (owner, 2026-12-19: «مش مبينة كإنها صفحة أساسية بالموقع»): no second title bar above it */}
       {ownTitle ? (ach.length > 0 && <div className="pd-ext-head only"><button type="button" className="pd-ge-chip" onClick={() => setSheet(!sheet)}><Trophy size={13} /> {got}/{ach.length}</button></div>) : (
         <div className="pd-ext-head">
@@ -181,8 +181,8 @@ export default function XPage({ ch, preview }) {
           {ach.map((a) => <li key={a.id} className={earned[a.id] ? 'on' : ''}><span className="ic">{a.ic}</span><div><b>{a.name}</b>{a.d && <small>{a.d}</small>}</div>{earned[a.id] && <Trophy size={15} />}</li>)}
         </ul>
       )}
-      <div className={`pd-xp-box${ch.skin === false ? '' : ' flat'}`}>
-        <iframe ref={frame} title={ch.title || 'صفحة'} srcDoc={doc} sandbox={SANDBOX} style={{ height: h, colorScheme: ch.skin === false ? undefined : dark ? 'dark' : 'light' }} referrerPolicy="no-referrer" />
+      <div className={"pd-xp-box flat"}>
+        <iframe ref={frame} title={ch.title || 'صفحة'} srcDoc={doc} sandbox={SANDBOX} style={{ height: h, colorScheme: dark ? 'dark' : 'light' }} referrerPolicy="no-referrer" />
         {say && <div className="pd-ext-say" role="status"><MessageCircle size={14} /> <span dir="auto">{say}</span></div>}
       </div>
       {video && (
