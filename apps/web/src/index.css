@@ -2899,6 +2899,7 @@ a.pd-dv-link{align-self:flex-start;background:transparent;color:var(--pd-accent)
 .pd-ext-say{position:absolute;top:10px;inset-inline:10px;display:flex;align-items:center;gap:6px;padding:8px 12px;border-radius:12px;background:var(--pd-bg-2,#0c1a13);border:1px solid var(--pd-line-2);font-size:13px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.25);animation:pd-ge-in .3s ease}
 /* «صفحة من برّا» (components/XPage.jsx), 2026-12-14 */
 .pd-xp{width:min(760px,100%);margin:0 auto;padding:86px 12px 140px;color:var(--pd-text);display:flex;flex-direction:column;gap:12px}
+.pd-xp.bare{padding-top:68px}
 .pd-bd-view .pd-xp{padding-top:0}
 .pd-xp .pd-ge-chip{cursor:pointer;border:0;font:inherit}
 .pd-xp-box{position:relative;border-radius:22px;overflow:hidden;border:1px solid var(--pd-line);background:var(--pd-bg)}
