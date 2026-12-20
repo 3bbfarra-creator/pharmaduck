@@ -6,7 +6,7 @@ import { twPost } from '@/lib/tweaks';
    one tiny question to every provider of the duck's chain (workers/transfer/src/duck.js CHAIN) and returns whether it
    answered, how fast, and today's use against its cap. One check costs one request per provider. */
 
-const NAME = { gemini: 'Gemini Flash-Lite', mistral: 'Mistral Saba', gemini2: 'Gemini Flash', cerebras: 'Cerebras', groq: 'Groq', groq2: 'Groq (2)', github: 'GitHub Models', cf: 'Cloudflare' };
+const NAME = { gemini: 'Gemini Flash-Lite', mistral: 'Mistral Saba', gemini2: 'Gemini Flash', cerebras: 'Cerebras', groq: 'Groq', groq2: 'Groq (2)', github: 'GitHub · GPT-4o-mini', ghdeep: 'GitHub · DeepSeek V3', gh41: 'GitHub · GPT-4.1-mini', qwen: 'Groq · Qwen 3', llama4: 'Groq · Llama 4', cf: 'Cloudflare' };
 const STATE = {
   ok: ['شغّال', CircleCheck, 'ok'],
   nokey: ['ما في مفتاح', CircleMinus, 'off'],

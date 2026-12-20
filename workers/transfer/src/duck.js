@@ -181,7 +181,8 @@ async function askOpenAi(url, key, model, prompt) {
   });
   if (!r.ok) { const e = new Error(url + ' ' + r.status); e.status = r.status; throw e; }
   const j = await r.json();
-  return String((((j.choices || [])[0] || {}).message || {}).content || '').trim();
+  // Qwen 3 and other thinking models may put their reasoning first in <think>…</think>: the student gets only the answer
+  return String((((j.choices || [])[0] || {}).message || {}).content || '').replace(/<think>[\s\S]*?(<\/think>|$)/g, '').trim();
 }
 async function askCf(env, prompt) {
   const out = await env.AI.run(env.DUCK_CF_MODEL || '@cf/meta/llama-3.3-70b-instruct-fp8-fast', {
@@ -195,10 +196,14 @@ const CHAIN = [  // model: the name shown by /duck/check
   { id: 'gemini', key: 'GEMINI_API_KEY', day: 450, model: (e) => e.GEMINI_MODEL || 'gemini-flash-lite-latest', run: (env, p) => askGemini(env, env.GEMINI_MODEL || 'gemini-flash-lite-latest', p) },
   { id: 'mistral', key: 'MISTRAL_API_KEY', day: 400, model: (e) => e.MISTRAL_MODEL || 'mistral-saba-latest', run: (env, p) => askOpenAi('https://api.mistral.ai/v1/chat/completions', env.MISTRAL_API_KEY, env.MISTRAL_MODEL || 'mistral-saba-latest', p) },
   { id: 'gemini2', key: 'GEMINI_API_KEY', day: 200, model: (e) => e.GEMINI_MODEL_2 || 'gemini-flash-latest', run: (env, p) => askGemini(env, env.GEMINI_MODEL_2 || 'gemini-flash-latest', p) },
+  { id: 'ghdeep', key: 'GH_MODELS_TOKEN', day: 45, model: (e) => e.GH_MODEL_DEEP || 'deepseek/DeepSeek-V3-0324', run: (env, p) => askOpenAi('https://models.github.ai/inference/chat/completions', env.GH_MODELS_TOKEN, env.GH_MODEL_DEEP || 'deepseek/DeepSeek-V3-0324', p) },
+  { id: 'qwen', key: 'GROQ_API_KEY', day: 45, model: (e) => e.GROQ_MODEL_QWEN || 'qwen/qwen3-32b', run: (env, p) => askOpenAi('https://api.groq.com/openai/v1/chat/completions', env.GROQ_API_KEY, env.GROQ_MODEL_QWEN || 'qwen/qwen3-32b', p) },
   { id: 'cerebras', key: 'CEREBRAS_API_KEY', day: 200, model: (e) => e.CEREBRAS_MODEL || 'llama-3.3-70b', run: (env, p) => askOpenAi('https://api.cerebras.ai/v1/chat/completions', env.CEREBRAS_API_KEY, env.CEREBRAS_MODEL || 'llama-3.3-70b', p) },
   { id: 'groq', key: 'GROQ_API_KEY', day: 45, model: (e) => e.GROQ_MODEL || 'llama-3.3-70b-versatile', run: (env, p) => askOpenAi('https://api.groq.com/openai/v1/chat/completions', env.GROQ_API_KEY, env.GROQ_MODEL || 'llama-3.3-70b-versatile', p) },
   { id: 'groq2', key: 'GROQ_API_KEY', day: 45, model: (e) => e.GROQ_MODEL_2 || 'openai/gpt-oss-120b', run: (env, p) => askOpenAi('https://api.groq.com/openai/v1/chat/completions', env.GROQ_API_KEY, env.GROQ_MODEL_2 || 'openai/gpt-oss-120b', p) },
+  { id: 'llama4', key: 'GROQ_API_KEY', day: 45, model: (e) => e.GROQ_MODEL_L4 || 'meta-llama/llama-4-maverick-17b-128e-instruct', run: (env, p) => askOpenAi('https://api.groq.com/openai/v1/chat/completions', env.GROQ_API_KEY, env.GROQ_MODEL_L4 || 'meta-llama/llama-4-maverick-17b-128e-instruct', p) },
   { id: 'github', key: 'GH_MODELS_TOKEN', day: 140, model: (e) => e.GH_MODEL || 'openai/gpt-4o-mini', run: (env, p) => askOpenAi('https://models.github.ai/inference/chat/completions', env.GH_MODELS_TOKEN, env.GH_MODEL || 'openai/gpt-4o-mini', p) },
+  { id: 'gh41', key: 'GH_MODELS_TOKEN', day: 140, model: (e) => e.GH_MODEL_41 || 'openai/gpt-4.1-mini', run: (env, p) => askOpenAi('https://models.github.ai/inference/chat/completions', env.GH_MODELS_TOKEN, env.GH_MODEL_41 || 'openai/gpt-4.1-mini', p) },
   { id: 'cf', key: 'AI', day: 60, model: (e) => e.DUCK_CF_MODEL || '@cf/meta/llama-3.3-70b-instruct-fp8-fast', run: (env, p) => askCf(env, p) },
 ];
 // «افحص الموديلات» on /dev: one short question to every provider, not counted in its day (it costs one request each)
