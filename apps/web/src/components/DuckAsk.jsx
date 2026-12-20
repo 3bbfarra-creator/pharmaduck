@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { MessageCircleQuestion, X, Send, BookOpen, LoaderCircle } from 'lucide-react';
+import { MessageCircleQuestion, X, Send, BookOpen, FileText, LoaderCircle } from 'lucide-react';
 import { useLanguage } from '@/hooks/useLanguage.jsx';
 import { askDuck } from '@/lib/duck';
 
@@ -52,7 +52,11 @@ export default function DuckAsk() {
     try { setRes({ q: text, ...(await askDuck(text, loc.pathname)) }); } catch (x) { setErr(x.code || 'busy'); }
     setBusy(false);
   };
-  const go = (r) => { setOpen(false); navigate(r); };
+  // a library piece opens its file in Drive; a challenge section opens its challenge
+  const go = (s) => {
+    if (s.k === 'lib') { if (/^https:\/\/(drive|docs)\.google\.com\//.test(s.r || '')) window.open(s.r, '_blank', 'noopener'); return; }
+    setOpen(false); navigate(s.r);
+  };
 
   return createPortal(
     <>
@@ -87,9 +91,12 @@ export default function DuckAsk() {
                   <div className="pd-dk-src">
                     <span>{t('duck.sources')}</span>
                     {res.src.map((s) => (
-                      <button type="button" key={s.i} onClick={() => go(s.r)}>
-                        <sup className="pd-dk-n">{s.n}</sup><BookOpen size={14} aria-hidden="true" />
-                        <span><b>{s.h}</b><small>{s.s}{s.c ? ' · ' + s.c : ''}</small></span>
+                      <button type="button" key={s.i} onClick={() => go(s)}>
+                        <sup className="pd-dk-n">{s.n}</sup>{s.k === 'lib' ? <FileText size={14} aria-hidden="true" /> : <BookOpen size={14} aria-hidden="true" />}
+                        <span>
+                          <b>{s.k === 'lib' ? s.c : s.h}</b>
+                          <small>{s.k === 'lib' ? `${t('duck.slides')} · ${s.s}${s.h ? ' · ' + s.h : ''}` : `${s.s}${s.c ? ' · ' + s.c : ''}`}</small>
+                        </span>
                       </button>
                     ))}
                   </div>

@@ -69,6 +69,8 @@ jobs:
           VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
           PUSH_ADMIN_TOKEN: ${{ secrets.PUSH_ADMIN_TOKEN }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GOOGLE_SHEET_ID: ${{ secrets.VITE_GOOGLE_SHEET_ID }}   # «اسأل البطة»: the Drive library's text (duck-lib.mjs)
+          GOOGLE_API_KEY: ${{ secrets.VITE_GOOGLE_API_KEY }}
         run: |
           set -eo pipefail
           W="npx --yes wrangler@4"
@@ -80,6 +82,12 @@ jobs:
               -e 's/database_name = "pharmaduck-transfer"/database_name = "pharmaduck-test"/' \
               -e "s/^database_id = .*/database_id = \"$id\"/" -e 's/^crons = .*/crons = []/' wrangler.toml > wrangler.test.toml
           $W d1 execute pharmaduck-test --remote --file=schema.sql -c wrangler.test.toml
+          # «اسأل البطة» (2026-12-20): the library's text into duck_lib, only when it changed (D1 writes are limited)
+          h=$(node duck-lib.mjs || echo none)
+          if [ "$h" != none ]; then
+            cur=$($W d1 execute pharmaduck-test --remote --json -c wrangler.test.toml --command "SELECT v FROM duck_meta WHERE k='lib'" 2>/dev/null | jq -r '.[0].results[0].v // empty' || true)
+            if [ "$cur" != "$h" ]; then $W d1 execute pharmaduck-test --remote --yes --file=duck-lib.sql -c wrangler.test.toml || echo "::warning::«اسأل البطة»: the library was not loaded"; fi
+          fi
           # first deploy tells the workers.dev address; the site's address follows from it
           out=$($W deploy -c wrangler.test.toml 2>&1); echo "$out"
           url=$(echo "$out" | grep -oE 'https://pharmaduck-transfer-test\.[a-z0-9-]+\.workers\.dev' | head -1)

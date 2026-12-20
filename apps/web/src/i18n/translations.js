@@ -107,12 +107,13 @@ export const translations = {
     },
     duck: {
       title: 'اسأل البطة',
-      intro: 'اسأل عن أي إشي بشرح الموقع، والبطة بتجاوبك منه وبتدلّك وين تقرأه.',
+      intro: 'اسأل عن أي مادة، والبطة بتجاوبك من شرح الموقع وسلايدات المكتبة وبتدلّك وين تقرأ.',
       placeholder: 'مثلاً: شو الفرق بين potency و efficacy؟',
       ask: 'اسأل',
       close: 'سكّر',
       thinking: 'البطة بتدوّر بالشرح…',
-      sources: 'من شرح الموقع',
+      sources: 'المصادر',
+      slides: 'من سلايدات المادة',
       backup: 'هاد جواب احتياطي، ممكن يكون عربيه أضعف شوي.',
       note: 'للدراسة بس، مش لعلاج مرضى. ممكن تغلط، فارجع للشرح.',
       err: {
@@ -432,12 +433,13 @@ export const translations = {
     },
     duck: {
       title: 'Ask the Duck',
-      intro: "Ask about anything in the site's notes; the duck answers from them and shows where to read more.",
+      intro: "Ask about any subject; the duck answers from the site's notes and the library's slides, and shows where to read.",
       placeholder: 'e.g. What is the difference between potency and efficacy?',
       ask: 'Ask',
       close: 'Close',
       thinking: 'The duck is searching the notes…',
-      sources: "From the site's notes",
+      sources: 'Sources',
+      slides: 'From the course slides',
       backup: 'This is a backup answer; its Arabic may be weaker.',
       note: 'For studying only, not for treating patients. It can be wrong, so check the notes.',
       err: {

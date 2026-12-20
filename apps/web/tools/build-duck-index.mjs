@@ -10,6 +10,7 @@ import vm from 'node:vm';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { clean, sectionText } from '../../../workers/transfer/src/duckText.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = path.join(ROOT, 'public/challenge');
@@ -55,27 +56,6 @@ const sandbox = () => {
   return { win, ctx };
 };
 
-const clean = (s) => String(s).replace(/\*\*/g, '').replace(/\|/g, ' / ').replace(/\s+/g, ' ').trim();
-// every string inside a block, in reading order
-function textOf(x, out = []) {
-  if (x == null) return out;
-  if (typeof x === 'string') { if (x.trim()) out.push(clean(x)); return out; }
-  if (typeof x === 'number') return out;
-  if (Array.isArray(x)) { x.forEach((y) => textOf(y, out)); return out; }
-  if (typeof x === 'object') {
-    for (const k of Object.keys(x)) { if (k === 'k' || k === 'sl' || k === 'scene' || k === 'tpl' || k === 'img') continue; textOf(x[k], out); }
-  }
-  return out;
-}
-const lineOf = (b) => {
-  if (!b || typeof b !== 'object') return '';
-  const head = b.t ? clean(b.t) + ': ' : '';
-  if (b.k === 'terms' || b.k === 'steps') return head + (b.i || []).map((p) => (Array.isArray(p) ? p.filter(Boolean).map(clean).join(' = ') : clean(p))).join('؛ ');
-  if (b.k === 'vs') return head + [b.th, ...(b.rows || [])].filter(Boolean).map((r) => r.map(clean).join(' | ')).join(' ؛ ');
-  if (b.k === 'key') return '🔑 ' + clean(b.b || '');
-  return head + textOf(b.i || b.b || '').join('، ');
-};
-
 const docs = [];
 for (const [file, route, subject] of FILES) {
   const p = path.join(SRC, file);
@@ -92,9 +72,7 @@ for (const [file, route, subject] of FILES) {
     if (!x || typeof x !== 'object' || depth > 9 || seen.has(x)) return;
     seen.add(x);
     if (!Array.isArray(x) && (Array.isArray(x.blocks) || typeof x.idea === 'string') && (x.h || x.en || x.idea)) {
-      const parts = [x.idea && clean(x.idea), ...(x.blocks || []).map(lineOf)].filter(Boolean);
-      let t = parts.join('\n');
-      if (t.length > MAX_T) t = t.slice(0, MAX_T) + '…';
+      const t = sectionText(x, MAX_T);
       docs.push({ s: subject, r: route, c: chap || '', h: clean(x.h || x.en || ''), en: x.h && x.en ? clean(x.en) : '', t });
       return;
     }

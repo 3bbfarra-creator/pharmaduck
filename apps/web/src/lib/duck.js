@@ -2,7 +2,9 @@
    student's question and sends the ids of the best sections with it to the worker (workers/transfer/src/duck.js), which
    reads those sections from the site's files and has the AI answer from them only. BM25 over Arabic + English words:
    Arabic is folded (no tashkeel, أإآ→ا، ة→ه، ى→ي, «ال» and a leading و/ب/ل/ف dropped) so «المستقبلات» finds «مستقبلات»;
-   English is lower-cased and loses a plural s. A section of the challenge the student is on counts a little more. */
+   English is lower-cased and loses a plural s (the same as workers/transfer/src/duckText.js: keep them alike). A section of
+   the challenge the student is on counts a little more. Uploaded challenges come from the worker's /duck/extra (ids
+   'u:<slug>:<n>'); the Drive library is searched by the worker itself. */
 import { deviceId } from '@/lib/leaderboard';
 
 const URL_BASE = (import.meta.env.VITE_TRANSFER_URL || '').trim().replace(/\/+$/, '');
@@ -30,7 +32,12 @@ let loading = null;
 async function load() {
   if (idx) return idx;
   if (!loading) {
-    loading = fetch('/duck/search.json').then((r) => { if (!r.ok) throw new Error('index'); return r.json(); }).then((docs) => {
+    const extra = URL_BASE
+      ? fetch(URL_BASE + '/duck/extra', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+        .then((r) => (r.ok ? r.json() : { docs: [] })).then((j) => (Array.isArray(j.docs) ? j.docs : [])).catch(() => [])
+      : Promise.resolve([]);
+    loading = Promise.all([fetch('/duck/search.json').then((r) => { if (!r.ok) throw new Error('index'); return r.json(); }), extra]).then(([base, more]) => {
+      const docs = [...base, ...more];
       const df = new Map();
       const toks = docs.map((d) => {
         // title words count twice: a section named after the thing asked is usually the right one

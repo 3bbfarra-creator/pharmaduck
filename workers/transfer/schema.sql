@@ -232,3 +232,8 @@ CREATE TABLE IF NOT EXISTS dev_chal (slug TEXT NOT NULL, stage TEXT NOT NULL, ti
 CREATE TABLE IF NOT EXISTS dev_chal_hist (id INTEGER PRIMARY KEY AUTOINCREMENT, slug TEXT NOT NULL, title TEXT NOT NULL DEFAULT '',
   data TEXT NOT NULL, by TEXT NOT NULL DEFAULT '', at INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS dev_chal_hist_slug ON dev_chal_hist (slug, id);
+-- «اسأل البطة» (2026-12-20, src/duck.js): questions a day per device/network, and the Drive library's text for search
+-- (filled by duck-lib.mjs from the sheet's "duck" tab; w = the folded words of src/duckText.js)
+CREATE TABLE IF NOT EXISTS duck_use (who TEXT NOT NULL, day TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (who, day));
+CREATE VIRTUAL TABLE IF NOT EXISTS duck_lib USING fts5(w, s UNINDEXED, c UNINDEXED, h UNINDEXED, r UNINDEXED, t UNINDEXED);
+CREATE TABLE IF NOT EXISTS duck_meta (k TEXT PRIMARY KEY, v TEXT NOT NULL);
