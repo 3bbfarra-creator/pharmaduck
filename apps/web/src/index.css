@@ -3035,7 +3035,7 @@ html.pd-light .md-hub .md-hub-lb{background:linear-gradient(90deg,#FEF3C7,#FDE68
 .pd-dk-src button small{font-size:11px;color:var(--pd-muted)}
 .pd-dk-note{margin:12px 0 0;font-size:11px;color:var(--pd-muted);text-align:center}
 /* «اسأل البطة» as a chat page (/ask-duck, 2026-12-20) */
-.pd-dkc{max-width:720px;margin:0 auto;min-height:calc(100vh - 140px);display:flex;flex-direction:column;padding:8px 12px 0;color:var(--pd-text)}
+.pd-dkc{max-width:720px;margin:0 auto;min-height:calc(100vh - 140px);display:flex;flex-direction:column;padding:calc(66px + env(safe-area-inset-top)) 12px 0;color:var(--pd-text)}
 .pd-dkc-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;background:var(--pd-bg);border-bottom:1px solid var(--pd-line-2)}
 .pd-dkc-head b{display:inline-flex;align-items:center;gap:6px;font-size:17px}
 .pd-dkc-head b svg{color:var(--ico,currentColor)}
@@ -3063,6 +3063,22 @@ html.pd-light .pd-dkc-bad{color:#b91c1c}
 .pd-dkc-bar button{width:48px;height:48px;flex:none;border-radius:50%;border:0;background:var(--pd-accent,#34d399);color:#062016;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
 .pd-dkc-bar button:disabled{opacity:.45;cursor:default}
 .pd-dkc .pd-dk-note{margin:0 0 10px}
+.pd-dkc-tools{display:inline-flex;gap:6px}
+.pd-dkc-head button.on{background:var(--pd-bg-2);border-color:var(--pd-accent,#34d399);color:var(--ico,var(--pd-accent,#34d399))}
+.pd-dkc-hist{margin:8px 0 0;padding:10px;border:1px solid var(--pd-line-2);border-radius:16px;background:var(--pd-bg-2);box-shadow:0 12px 30px rgba(0,0,0,.3);max-height:min(70vh,520px);overflow:auto}
+.pd-dkc-hist-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.pd-dkc-hist-top b{font-size:15px}
+.pd-dkc-hist-top button,.pd-dkc-hist li>button:not(.pd-dkc-hist-go){width:34px;height:34px;flex:none;border-radius:10px;border:0;background:transparent;color:var(--pd-muted);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.pd-dkc-hist li>button:not(.pd-dkc-hist-go):hover{color:var(--pd-text);background:var(--pd-line-2)}
+.pd-dkc-find{display:flex;align-items:center;gap:6px;margin-bottom:8px;padding:0 10px;border:1px solid var(--pd-line-2);border-radius:12px;color:var(--pd-muted)}
+.pd-dkc-find input{flex:1;min-width:0;height:38px;border:0;background:transparent;color:var(--pd-text);font:inherit;font-size:14px;outline:none}
+.pd-dkc-hist ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.pd-dkc-hist li{display:flex;align-items:center;gap:2px;border-radius:12px;border:1px solid transparent}
+.pd-dkc-hist li.on{border-color:var(--pd-accent,#34d399);background:var(--pd-bg)}
+.pd-dkc-hist-go{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 10px;border:0;background:transparent;color:var(--pd-text);font:inherit;text-align:start;cursor:pointer}
+.pd-dkc-hist-go span{width:100%;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pd-dkc-hist-go small{display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--pd-muted)}
+.pd-dkc-hist-go small svg{color:var(--ico,var(--pd-accent,#34d399))}
 @media (max-width:768px){body.pd-bnav-on .pd-dkc-bar{bottom:calc(70px + env(safe-area-inset-bottom))}}
 /* «موديلات البطة» on /dev (components/DuckCheck.jsx) */
 .pd-dkm{display:flex;flex-direction:column;gap:6px;margin-top:8px}
