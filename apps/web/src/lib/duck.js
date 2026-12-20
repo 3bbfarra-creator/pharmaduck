@@ -86,23 +86,32 @@ export async function searchNotes(q, route = '', n = 4) {
 }
 
 // hist: the chat's earlier turns [{ q, a }]; a short follow-up («وليش؟») is searched together with the question before it
+async function post(path, body) {
+  if (!URL_BASE) { const e = new Error('net'); e.code = 'net'; throw e; }
+  let r;
+  try { r = await fetch(URL_BASE + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); }
+  catch { const e = new Error('net'); e.code = 'net'; throw e; }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(j.error || 'busy'); e.code = j.error || 'busy'; throw e; }
+  return j;
+}
+// what a student's picture says: { text, fig } (the worker's /duck/see)
+export const seePic = (img) => post('/duck/see', { img, id: deviceId() });
+
 // opt.ids: these sections instead of a search (a chapter's step) · opt.mode: 'teach' | 'quiz'
+// opt.img: a picture (data: URL) · opt.doc/docName/docCut: a file's text · opt.seen: what seePic read
+// (searched together with the question, so a picture or a file finds its notes too)
 export async function askDuck(q, route, hist = [], opt = {}) {
   const h = hist.slice(-2).map((x) => ({ q: String(x.q).slice(0, 600), a: String(x.a).slice(0, 900) }));
   if (!URL_BASE) { const e = new Error('net'); e.code = 'net'; throw e; }
   let found = [];
+  const extra = [opt.seen, opt.doc && opt.doc.slice(0, 1500)].filter(Boolean).join(' ');
   if (opt.ids) found = opt.ids.map((i) => ({ i }));
-  else try { found = await searchNotes(q.length < 40 && h.length ? h[h.length - 1].q + ' ' + q : q, route); } catch { /* no index: the duck still says it found nothing */ }
-  let r;
-  try {
-    r = await fetch(URL_BASE + '/duck/ask', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ q, ids: found.map((d) => d.i), route, id: deviceId(), h, mode: opt.mode || undefined, token: (currentAccount() || {}).token || undefined }),
-    });
-  } catch { const e = new Error('net'); e.code = 'net'; throw e; }
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) { const e = new Error(j.error || 'busy'); e.code = j.error || 'busy'; throw e; }
-  return j;
+  else try { found = await searchNotes(extra ? q + ' ' + extra : q.length < 40 && h.length ? h[h.length - 1].q + ' ' + q : q, route); } catch { /* no index: the duck still says it found nothing */ }
+  return post('/duck/ask', {
+    q, ids: found.map((d) => d.i), route, id: deviceId(), h, mode: opt.mode || undefined, token: (currentAccount() || {}).token || undefined,
+    img: opt.img || undefined, seen: opt.seen || undefined, doc: opt.doc || undefined, docName: opt.docName || undefined, docCut: opt.docCut || undefined,
+  });
 }
 
 /* «اشرحلي شابتر» (owner, 2026-12-20: «شرح شابتر معين بيطلبه الطالب»): a chapter is every section of the index with the

@@ -1,6 +1,8 @@
 // «اسأل البطة» (2026-12-20): a study duck that answers from the site's own «شرح».
 //   POST /duck/ask   { q, ids: [section ids], route, id: device, h: [{ q, a }] the chat's last turns, context only,
-//                      mode: 'teach' | 'quiz' (a chapter's step, MODES) } → { a, by: 'gemini' | 'cf', src: [{ n, i, k, h, s, c, r }], cached }
+//                      mode: 'teach' | 'quiz' (a chapter's step, MODES), img: a picture (data: URL) the question is about,
+//                      doc + docName + docCut: a file's text, seen: what /duck/see read in a picture }
+//   POST /duck/see   { img, id } → { text, fig } what a student's picture says (fig: it has a drawing that matters) → { a, by: 'gemini' | 'cf', src: [{ n, i, k, h, s, c, r }], cached }
 //   POST /duck/check {token} → developers only: each provider of CHAIN asked one tiny question now, and today's use
 //   POST /duck/extra {}  → { docs: [{ i: 'u:<slug>:<n>', s, r, c, h, en, t }] }  the published uploaded challenges' sections,
 //                          which the browser searches beside /duck/search.json (ids 'u:…' are read back from dev_chal)
@@ -151,11 +153,16 @@ const MODES = {
   teach: 'الطالب بيدرس شابتر خطوة خطوة، وهاي خطوة منه. اشرح المقاطع اللي تحت كاملة وبترتيبها، زي مدرّس خصوصي: الفكرة أول، بعدين التفاصيل المهمة كلها (الأرقام والأسماء والأمثلة)، ومثال أو تشبيه بسيط إذا بيساعد. هون مسموح لحد 25 سطر. ما تختصر معلومة موجودة بالمقاطع. بالآخر سطر «الخلاصة:» بجملة وحدة. ما تسأله إذا بدو يكمّل.',
   quiz: 'اختبر الطالب على المقاطع اللي تحت بس: اكتب 3 أسئلة اختيار من متعدد مرقّمة، لكل سؤال 4 خيارات (a, b, c, d) بأسطر لحالها، بلغة المصطلحات زي الامتحان. بعدهم سطر «الأجوبة:» وتحته لكل سؤال حرف الجواب الصح وليش بنص سطر. ما تحط أرقام المقاطع.',
 };
-function promptOf(q, secs, hist = [], mode = '') {
+function promptOf(q, secs, hist = [], mode = '', att = {}) {
   const how = MODES[mode] ? `طلب خاص (أهم من قاعدة الطول):\n${MODES[mode]}\n\n` : '';
+  const mine = [
+    att.file ? `ملف بعته الطالب «${att.file.n}»${att.file.cut ? ' (أول جزء منه بس)' : ''}، اعتمد عليه بالجواب وقول «من ملفك» لما تاخد منه:\n${att.file.t}` : '',
+    att.seen ? `نص صورة بعتها الطالب (السؤال غالباً فيها):\n${att.seen}` : '',
+    att.img ? 'الصورة نفسها مرفقة: اقرأها وجاوب على اللي فيها.' : '',
+  ].filter(Boolean).join('\n\n');
   const past = hist.length ? `المحادثة السابقة (للسياق بس، جاوب على السؤال الجديد):\n${hist.map((x) => `الطالب: ${x.q}\nالبطة: ${x.a}`).join('\n\n')}\n\n` : '';
   const ctx = secs.map((d, k) => `[${k + 1}] ${d.k === 'lib' ? '(من سلايدات المادة) ' : ''}${d.s} · ${d.c ? d.c + ' · ' : ''}${d.h}${d.en ? ' (' + d.en + ')' : ''}\n${d.t}`).join('\n\n');
-  return `${how}${past}مقاطع الشرح:\n${ctx || '(ما في مقاطع)'}\n\nسؤال الطالب:\n${q}`;
+  return `${how}${past}مقاطع الشرح:\n${ctx || '(ما في مقاطع)'}\n\n${mine ? mine + '\n\n' : ''}سؤال الطالب:\n${q}`;
 }
 
 // Who writes the answer (owner, 2026-12-20: «ضيف موديلات كمان جنب جيميني»): the first provider in CHAIN that has its key,
@@ -163,13 +170,13 @@ function promptOf(q, secs, hist = [], mode = '') {
 // out for the rest of the day. One without its key is skipped, so a key added later starts working on the next deploy.
 // Each model is a var (GEMINI_MODEL…); the keys are secrets copied from GitHub by the workflows.
 const TIMEOUT = 25000;
-async function askGemini(env, model, prompt) {
+async function askGemini(env, model, prompt, img, sys = SYSTEM) {
   const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
     body: JSON.stringify({
-      systemInstruction: { parts: [{ text: SYSTEM }] },
-      contents: [{ role: 'user', parts: [{ text: prompt }] }],
+      systemInstruction: { parts: [{ text: sys }] },
+      contents: [{ role: 'user', parts: img ? [{ inline_data: { mime_type: img.mime, data: img.b64 } }, { text: prompt }] : [{ text: prompt }] }],
       generationConfig: { temperature: 0.2, maxOutputTokens: 1800 },
     }),
     signal: AbortSignal.timeout(TIMEOUT),
@@ -180,11 +187,11 @@ async function askGemini(env, model, prompt) {
   return parts.map((p) => p.text || '').join('').trim();
 }
 // Mistral, Cerebras, Groq and GitHub Models all speak the OpenAI chat format
-async function askOpenAi(url, key, model, prompt) {
+async function askOpenAi(url, key, model, prompt, img, sys = SYSTEM) {
   const r = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
-    body: JSON.stringify({ model, messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: prompt }], temperature: 0.2, max_tokens: 1800 }),
+    body: JSON.stringify({ model, messages: [{ role: 'system', content: sys }, { role: 'user', content: img ? [{ type: 'text', text: prompt }, { type: 'image_url', image_url: { url: img.url } }] : prompt }], temperature: 0.2, max_tokens: 1800 }),
     signal: AbortSignal.timeout(TIMEOUT),
   });
   if (!r.ok) { const e = new Error(url + ' ' + r.status); e.status = r.status; throw e; }
@@ -192,27 +199,28 @@ async function askOpenAi(url, key, model, prompt) {
   // Qwen 3 and other thinking models may put their reasoning first in <think>…</think>: the student gets only the answer
   return String((((j.choices || [])[0] || {}).message || {}).content || '').replace(/<think>[\s\S]*?(<\/think>|$)/g, '').trim();
 }
-async function askCf(env, prompt) {
+async function askCf(env, prompt, sys = SYSTEM) {
   const out = await env.AI.run(env.DUCK_CF_MODEL || '@cf/meta/llama-3.3-70b-instruct-fp8-fast', {
-    messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: prompt }],
+    messages: [{ role: 'system', content: sys }, { role: 'user', content: prompt }],
     max_tokens: 1800, temperature: 0.2,
   });
   return String((out && (out.response || out.result)) || '').trim();
 }
 // id: the answer's `by` and its counter · key: needs this secret · day: its default daily cap
+// see: reads pictures (owner, 2026-12-20: «امكانية ارسال صور»), the only ones asked when a picture goes with the question
 const CHAIN = [  // model: the name shown by /duck/check
-  { id: 'gemini', key: 'GEMINI_API_KEY', day: 450, model: (e) => e.GEMINI_MODEL || 'gemini-flash-lite-latest', run: (env, p) => askGemini(env, env.GEMINI_MODEL || 'gemini-flash-lite-latest', p) },
-  { id: 'mistral', key: 'MISTRAL_API_KEY', day: 400, model: (e) => e.MISTRAL_MODEL || 'mistral-saba-latest', run: (env, p) => askOpenAi('https://api.mistral.ai/v1/chat/completions', env.MISTRAL_API_KEY, env.MISTRAL_MODEL || 'mistral-saba-latest', p) },
-  { id: 'gemini2', key: 'GEMINI_API_KEY', day: 200, model: (e) => e.GEMINI_MODEL_2 || 'gemini-flash-latest', run: (env, p) => askGemini(env, env.GEMINI_MODEL_2 || 'gemini-flash-latest', p) },
-  { id: 'ghdeep', key: 'GH_MODELS_TOKEN', day: 45, model: (e) => e.GH_MODEL_DEEP || 'deepseek/DeepSeek-V3-0324', run: (env, p) => askOpenAi('https://models.github.ai/inference/chat/completions', env.GH_MODELS_TOKEN, env.GH_MODEL_DEEP || 'deepseek/DeepSeek-V3-0324', p) },
-  { id: 'qwen', key: 'GROQ_API_KEY', day: 45, model: (e) => e.GROQ_MODEL_QWEN || 'qwen/qwen3-32b', run: (env, p) => askOpenAi('https://api.groq.com/openai/v1/chat/completions', env.GROQ_API_KEY, env.GROQ_MODEL_QWEN || 'qwen/qwen3-32b', p) },
-  { id: 'cerebras', key: 'CEREBRAS_API_KEY', day: 200, model: (e) => e.CEREBRAS_MODEL || 'llama-3.3-70b', run: (env, p) => askOpenAi('https://api.cerebras.ai/v1/chat/completions', env.CEREBRAS_API_KEY, env.CEREBRAS_MODEL || 'llama-3.3-70b', p) },
-  { id: 'groq', key: 'GROQ_API_KEY', day: 45, model: (e) => e.GROQ_MODEL || 'llama-3.3-70b-versatile', run: (env, p) => askOpenAi('https://api.groq.com/openai/v1/chat/completions', env.GROQ_API_KEY, env.GROQ_MODEL || 'llama-3.3-70b-versatile', p) },
-  { id: 'groq2', key: 'GROQ_API_KEY', day: 45, model: (e) => e.GROQ_MODEL_2 || 'openai/gpt-oss-120b', run: (env, p) => askOpenAi('https://api.groq.com/openai/v1/chat/completions', env.GROQ_API_KEY, env.GROQ_MODEL_2 || 'openai/gpt-oss-120b', p) },
-  { id: 'llama4', key: 'GROQ_API_KEY', day: 45, model: (e) => e.GROQ_MODEL_L4 || 'meta-llama/llama-4-maverick-17b-128e-instruct', run: (env, p) => askOpenAi('https://api.groq.com/openai/v1/chat/completions', env.GROQ_API_KEY, env.GROQ_MODEL_L4 || 'meta-llama/llama-4-maverick-17b-128e-instruct', p) },
-  { id: 'github', key: 'GH_MODELS_TOKEN', day: 140, model: (e) => e.GH_MODEL || 'openai/gpt-4o-mini', run: (env, p) => askOpenAi('https://models.github.ai/inference/chat/completions', env.GH_MODELS_TOKEN, env.GH_MODEL || 'openai/gpt-4o-mini', p) },
-  { id: 'gh41', key: 'GH_MODELS_TOKEN', day: 140, model: (e) => e.GH_MODEL_41 || 'openai/gpt-4.1-mini', run: (env, p) => askOpenAi('https://models.github.ai/inference/chat/completions', env.GH_MODELS_TOKEN, env.GH_MODEL_41 || 'openai/gpt-4.1-mini', p) },
-  { id: 'cf', key: 'AI', day: 60, model: (e) => e.DUCK_CF_MODEL || '@cf/meta/llama-3.3-70b-instruct-fp8-fast', run: (env, p) => askCf(env, p) },
+  { see: 1, id: 'gemini', key: 'GEMINI_API_KEY', day: 450, model: (e) => e.GEMINI_MODEL || 'gemini-flash-lite-latest', run: (env, p, img, sys) => askGemini(env, env.GEMINI_MODEL || 'gemini-flash-lite-latest', p, img, sys) },
+  { id: 'mistral', key: 'MISTRAL_API_KEY', day: 400, model: (e) => e.MISTRAL_MODEL || 'mistral-saba-latest', run: (env, p, img, sys) => askOpenAi('https://api.mistral.ai/v1/chat/completions', env.MISTRAL_API_KEY, env.MISTRAL_MODEL || 'mistral-saba-latest', p, img, sys) },
+  { see: 1, id: 'gemini2', key: 'GEMINI_API_KEY', day: 200, model: (e) => e.GEMINI_MODEL_2 || 'gemini-flash-latest', run: (env, p, img, sys) => askGemini(env, env.GEMINI_MODEL_2 || 'gemini-flash-latest', p, img, sys) },
+  { id: 'ghdeep', key: 'GH_MODELS_TOKEN', day: 45, model: (e) => e.GH_MODEL_DEEP || 'deepseek/DeepSeek-V3-0324', run: (env, p, img, sys) => askOpenAi('https://models.github.ai/inference/chat/completions', env.GH_MODELS_TOKEN, env.GH_MODEL_DEEP || 'deepseek/DeepSeek-V3-0324', p, img, sys) },
+  { id: 'qwen', key: 'GROQ_API_KEY', day: 45, model: (e) => e.GROQ_MODEL_QWEN || 'qwen/qwen3-32b', run: (env, p, img, sys) => askOpenAi('https://api.groq.com/openai/v1/chat/completions', env.GROQ_API_KEY, env.GROQ_MODEL_QWEN || 'qwen/qwen3-32b', p, img, sys) },
+  { id: 'cerebras', key: 'CEREBRAS_API_KEY', day: 200, model: (e) => e.CEREBRAS_MODEL || 'llama-3.3-70b', run: (env, p, img, sys) => askOpenAi('https://api.cerebras.ai/v1/chat/completions', env.CEREBRAS_API_KEY, env.CEREBRAS_MODEL || 'llama-3.3-70b', p, img, sys) },
+  { id: 'groq', key: 'GROQ_API_KEY', day: 45, model: (e) => e.GROQ_MODEL || 'llama-3.3-70b-versatile', run: (env, p, img, sys) => askOpenAi('https://api.groq.com/openai/v1/chat/completions', env.GROQ_API_KEY, env.GROQ_MODEL || 'llama-3.3-70b-versatile', p, img, sys) },
+  { id: 'groq2', key: 'GROQ_API_KEY', day: 45, model: (e) => e.GROQ_MODEL_2 || 'openai/gpt-oss-120b', run: (env, p, img, sys) => askOpenAi('https://api.groq.com/openai/v1/chat/completions', env.GROQ_API_KEY, env.GROQ_MODEL_2 || 'openai/gpt-oss-120b', p, img, sys) },
+  { see: 1, id: 'llama4', key: 'GROQ_API_KEY', day: 45, model: (e) => e.GROQ_MODEL_L4 || 'meta-llama/llama-4-maverick-17b-128e-instruct', run: (env, p, img, sys) => askOpenAi('https://api.groq.com/openai/v1/chat/completions', env.GROQ_API_KEY, env.GROQ_MODEL_L4 || 'meta-llama/llama-4-maverick-17b-128e-instruct', p, img, sys) },
+  { see: 1, id: 'github', key: 'GH_MODELS_TOKEN', day: 140, model: (e) => e.GH_MODEL || 'openai/gpt-4o-mini', run: (env, p, img, sys) => askOpenAi('https://models.github.ai/inference/chat/completions', env.GH_MODELS_TOKEN, env.GH_MODEL || 'openai/gpt-4o-mini', p, img, sys) },
+  { see: 1, id: 'gh41', key: 'GH_MODELS_TOKEN', day: 140, model: (e) => e.GH_MODEL_41 || 'openai/gpt-4.1-mini', run: (env, p, img, sys) => askOpenAi('https://models.github.ai/inference/chat/completions', env.GH_MODELS_TOKEN, env.GH_MODEL_41 || 'openai/gpt-4.1-mini', p, img, sys) },
+  { id: 'cf', key: 'AI', day: 60, model: (e) => e.DUCK_CF_MODEL || '@cf/meta/llama-3.3-70b-instruct-fp8-fast', run: (env, p, img, sys) => askCf(env, p, sys) },
 ];
 // «افحص الموديلات» on /dev: one short question to every provider, not counted in its day (it costs one request each)
 async function check(env, day) {
@@ -234,13 +242,13 @@ async function check(env, day) {
   }));
 }
 
-async function answer(env, day, prompt) {
+async function answer(env, day, prompt, img, sys) {
   for (const m of CHAIN) {
-    if (!env[m.key]) continue;
+    if (!env[m.key] || (img && !m.see)) continue;
     const cap = +env['DUCK_' + m.id.toUpperCase() + '_DAY'] || m.day;
     if ((await bump(env, '*' + m.id, day, cap)) < 0) continue;
     try {
-      const a = await m.run(env, prompt);
+      const a = await m.run(env, prompt, img, sys);
       if (a) return { a, by: m.id };
     } catch (e) {
       // its free allowance is used up: skip it for the rest of the day
@@ -250,9 +258,47 @@ async function answer(env, day, prompt) {
   return null;
 }
 
+// a student's picture and file (owner, 2026-12-20: «امكانية ارسال صور أو ملفات ويقرأها عشان يجاوب»). The browser makes
+// the picture small (a JPEG data: URL) and reads files itself (lib/builder/read.js), so a file arrives as its text.
+// A picture goes first to /duck/see, which writes out what is in it; the browser searches the notes with that text, and
+// sends the picture with the question only when it holds a drawing that matters (fig), else just its text, so any
+// provider can answer it.
+const IMG_RE = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/;
+const IMG_MAX = 1600000;
+const DOC_MAX = 9000;
+const SEEN_MAX = 3000;
+const imgOf = (x) => { const v = String(x || ''); if (v.length > IMG_MAX) return null; const m = v.match(IMG_RE); return m ? { mime: 'image/' + m[1], b64: m[2], url: v } : null; };
+const SEE = [
+  'إنت بتقرأ صورة بعتها طالب صيدلة لمساعد دراسة. ما تحل ولا تشرح إشي.',
+  'انسخ كل النص المكتوب بالصورة زي ما هو وبلغته (السؤال، الخيارات، الجدول سطر سطر)، بدون أي إضافة.',
+  'إذا فيها رسمة أو تركيب كيميائي أو منحنى أو صورة مجهر أو شكل تشريحي مهم للسؤال، اكتب بآخر سطر لحاله: [رسمة] ووصفها بجملة.',
+  'إذا ما فيها نص، اكتب [رسمة] ووصفها بجملتين.',
+].join('\n');
+
 async function sha(s) {
   const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
   return Array.from(new Uint8Array(b)).map((x) => x.toString(16).padStart(2, '0')).join('').slice(0, 40);
+}
+
+// POST /duck/see { img, id } → { text, fig }: what a student's picture says (counted apart from questions: DUCK_SEE_DAY)
+async function see(body, env, now, ip) {
+  const img = imgOf(body && body.img);
+  const dev = String((body && body.id) || '').replace(/[^a-z0-9]/gi, '').slice(0, 40);
+  if (!img) return [400, { error: 'img' }];
+  if (!dev) return [400, { error: 'bad' }];
+  const key = new Request(`https://duck.cache/see/${await sha(img.b64)}`);
+  const hit = await caches.default.match(key);
+  if (hit) return [200, await hit.json()];
+  await ensure(env);
+  const day = new Date(now).toISOString().slice(0, 10);
+  if ((await bump(env, 'see:' + dev, day, +env.DUCK_SEE_DAY || 40)) < 0) return [429, { error: 'limit' }];
+  if ((await bump(env, 'ip:' + ip, day, +env.DUCK_IP_DAY || 400)) < 0) return [429, { error: 'limit' }];
+  const got = await answer(env, day, 'شو مكتوب بهالصورة؟', img, SEE);
+  if (!got) return [503, { error: 'busy' }];
+  const text = got.a.replace(/<think>[\s\S]*?<\/think>/g, '').trim().slice(0, SEEN_MAX);
+  const out = { text, fig: /\[رسمة\]/.test(text) };
+  await caches.default.put(key, new Response(JSON.stringify(out), { headers: { 'Content-Type': 'application/json', 'Cache-Control': `max-age=${CACHE_S}` } }));
+  return [200, out];
 }
 
 export async function duck(path, body, env, now, ip, origin) {
@@ -263,6 +309,7 @@ export async function duck(path, body, env, now, ip, origin) {
     if (!(await devOf(env, body && body.token, now))) return [403, { error: 'dev' }];
     return [200, { day: new Date(now).toISOString().slice(0, 10), rows: await check(env, new Date(now).toISOString().slice(0, 10)) }];
   }
+  if (path === '/duck/see') return see(body, env, now, ip);
   if (path !== '/duck/ask') return null;
   const q = norm(body && body.q).slice(0, MAX_Q);
   const ids = Array.from(new Set((Array.isArray(body && body.ids) ? body.ids : [])
@@ -273,7 +320,11 @@ export async function duck(path, body, env, now, ip, origin) {
   if (!dev) return [400, { error: 'bad' }];
   const hist = histOf(body && body.h);
   const mode = MODES[body && body.mode] ? body.mode : '';
-  const chat = mode ? '' : smallTalk(q);
+  const img = imgOf(body && body.img);
+  const file = body && typeof body.doc === 'string' && body.doc.trim()
+    ? { n: norm(body.docName).slice(0, 120) || 'file', t: String(body.doc).slice(0, DOC_MAX), cut: !!body.docCut } : null;
+  const seen = body && typeof body.seen === 'string' ? String(body.seen).slice(0, SEEN_MAX).trim() : '';
+  const chat = mode || img || file || seen ? '' : smallTalk(q);
   if (chat) return [200, { a: chat, by: 'duck', src: [], cached: false }];
 
   const secs = [...(await sectionsOf(env, origin, ids)), ...(await library(env, q.length < 40 && hist.length ? hist[hist.length - 1].q + ' ' + q : q))];
@@ -281,7 +332,8 @@ export async function duck(path, body, env, now, ip, origin) {
 
   // the same question on the same sections: last week's answer, without counting it
   const cache = caches.default;
-  const key = new Request(`https://duck.cache/${await sha(q.toLowerCase() + '|' + mode + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'))}`);
+  const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
+  const key = new Request(`https://duck.cache/${await sha(q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'))}`);
   const hit = await cache.match(key);
   if (hit) { const j = await hit.json(); return [200, { ...j, src, cached: true }]; }
 
@@ -293,7 +345,7 @@ export async function duck(path, body, env, now, ip, origin) {
   if (left < 0) return [429, { error: acct ? 'limit' : 'guest' }];
   if ((await bump(env, 'ip:' + ip, day, +env.DUCK_IP_DAY || 400)) < 0) return [429, { error: 'limit' }];
 
-  const got = await answer(env, day, promptOf(q, secs, hist, mode));
+  const got = await answer(env, day, promptOf(q, secs, hist, mode, { img: !!img, file, seen }), img);
   if (!got) return [503, { error: 'busy' }];
 
   const out = { a: got.a.slice(0, 4000), by: got.by };

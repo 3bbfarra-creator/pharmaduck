@@ -1,9 +1,9 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { MessageCircleQuestion, Send, BookOpen, FileText, LoaderCircle, ArrowRight, ArrowLeft, SquarePen, RotateCcw, LogIn, ListOrdered, Play, GraduationCap, ExternalLink, History, Pin, PinOff, Trash2, X, Search } from 'lucide-react';
+import { MessageCircleQuestion, Send, BookOpen, FileText, LoaderCircle, ArrowRight, ArrowLeft, SquarePen, RotateCcw, LogIn, ListOrdered, Play, GraduationCap, ExternalLink, Paperclip, ImageIcon, History, Pin, PinOff, Trash2, X, Search } from 'lucide-react';
 import { useLanguage } from '@/hooks/useLanguage.jsx';
-import { askDuck, chapterAsk, chapters, stepsOf } from '@/lib/duck';
+import { askDuck, chapterAsk, chapters, stepsOf, seePic } from '@/lib/duck';
 
 /* «اسأل البطة» as a chat (owner, 2026-12-20: «يفتح صفحة جديدة بالموقع زي الشات… الرسالة بتنبعت وما بتنعدل وخانة الكتابة بتفضى
    للسؤال اللي بعده»). /ask-duck, opened by the floating button (components/DuckAsk.jsx), which passes the page it came from
@@ -76,6 +76,27 @@ const TRY = {
   ar: ['شو الفرق بين potency و efficacy؟', 'ليش بنعطي NAC بتسمم الباراسيتامول؟', 'اشرحلي الـ First-pass effect', 'اشرحلي شابتر حركية السموم'],
   en: ['Potency vs efficacy?', 'Why is NAC given in paracetamol poisoning?', 'Explain the first-pass effect', 'Explain a chapter to me'],
 };
+/* A picture or a file with the question (owner, 2026-12-20: «امكانية ارسال صور أو ملفات ويقرأها عشان يجاوب»).
+   A picture is made small here (PIC_SIDE, JPEG) and read by the worker's /duck/see first; the chat keeps only a tiny copy.
+   A file (.pdf .pptx .docx .txt .md) is read here by lib/builder/read.js (text, OCR for scanned pages), its first
+   DOC_PAGES pages and DOC_MAX characters, and goes as text; the chat keeps its name only. */
+const PIC_SIDE = 1600;
+const FILE_MAX = 30 * 1024 * 1024;
+const DOC_MAX = 9000;
+const DOC_PAGES = 25;
+const ACCEPT = 'image/*,.pdf,.pptx,.docx,.txt,.md';
+async function shrink(file, side, q) {
+  const bm = await createImageBitmap(file);
+  const k = Math.min(1, side / Math.max(bm.width, bm.height));
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(bm.width * k)); c.height = Math.max(1, Math.round(bm.height * k));
+  const g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);   // a transparent PNG on white, not black
+  g.drawImage(bm, 0, 0, c.width, c.height);
+  if (bm.close) bm.close();
+  return c.toDataURL('image/jpeg', q);
+}
+const isPic = (f) => /^image\//.test(f.type || '') || /\.(png|jpe?g|webp|gif|bmp|heic)$/i.test(f.name || '');
 // a chapter as the chat keeps it: its place and its steps (lib/duck.js stepsOf)
 const planOf = (ch) => ({ s: ch.s, r: ch.r, c: ch.c, steps: stepsOf(ch) });
 const findChap = async (r, c) => (await chapters()).find((x) => x.r === r && x.c === c);
@@ -96,6 +117,8 @@ export default function DuckChatPage() {
   const [msgs, setMsgs] = useState([]);
   const [hist, setHist] = useState(false);        // the chats list is open
   const [find, setFind] = useState('');
+  const [att, setAtt] = useState(null);           // { k: 'img', n, img, th } | { k: 'doc', n, doc, cut, np, all } | { wait, say } | { bad }
+  const pickRef = useRef(null);
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState(false);
   const box = useRef(null);
@@ -124,17 +147,52 @@ export default function DuckChatPage() {
     setBusy(true);
     let reply;
     try {
-      const r = await askDuck(text, from.split('?')[0], opt.ids ? [] : turns(base), { ids: opt.ids, mode: opt.mode });
+      const r = await askDuck(text, from.split('?')[0], opt.ids || opt.doc || opt.img || opt.seen ? [] : turns(base),
+        { ids: opt.ids, mode: opt.mode, img: opt.img, seen: opt.seen, doc: opt.doc, docName: opt.docName, docCut: opt.docCut });
       reply = { a: r.a, by: r.by, src: r.src || [], left: r.left, ...(opt.step ? { step: opt.step } : {}) };
     } catch (x) { reply = { err: ['limit', 'guest', 'net', 'short'].includes(x.code) ? x.code : 'busy', q: text, opt }; }
     setMsgs((m) => [...m, reply]);
     setBusy(false);
   };
+  const attach = async (file) => {
+    if (!file || busy || (att && att.wait)) return;
+    if (file.size > FILE_MAX) { setAtt({ bad: 'big' }); return; }
+    try {
+      if (isPic(file)) {
+        setAtt({ wait: 1, say: t('duck.att.pic') });
+        let img = await shrink(file, PIC_SIDE, 0.85);
+        if (img.length > 1400000) img = await shrink(file, 1100, 0.7);
+        setAtt({ k: 'img', n: file.name || 'image', img, th: await shrink(file, 160, 0.6) });
+        return;
+      }
+      if (!/\.(pdf|pptx|docx|txt|md)$/i.test(file.name || '')) { setAtt({ bad: 'type' }); return; }
+      setAtt({ wait: 1, say: t('duck.att.reading') });
+      const { readFile, pagesText } = await import('@/lib/builder/read');
+      let total = 0;
+      const pages = await readFile(file, (x) => setAtt({ wait: 1, say: x }), (n, all) => { total = all; setAtt({ wait: 1, say: t('duck.att.page').replace('{n}', n).replace('{all}', Math.min(all, DOC_PAGES)) }); }, DOC_PAGES);
+      let doc = '', np = 0;
+      for (const pg of pages) {
+        const add = pagesText([pg]).trim();
+        if (doc.length + add.length > DOC_MAX && np) break;
+        doc += (doc ? '\n\n' : '') + add; np++;
+      }
+      doc = doc.slice(0, DOC_MAX);
+      if (doc.trim().length < 20) { setAtt({ bad: 'empty' }); return; }
+      const all = Math.max(total, pages.length);
+      setAtt({ k: 'doc', n: file.name, doc, np, all, cut: np < all });
+    } catch (x) {
+      setAtt({ bad: x && /pdfpass/.test(String(x.code || x.message)) ? 'pass' : 'read' });
+    }
+  };
   const send = async (raw) => {
-    const text = String(raw).trim();
-    if (busy || text.length < 2) return;
-    setMsgs((m) => [...m, { me: 1, t: text }]);
+    const typed = String(raw).trim();
+    const a = att && (att.k === 'img' || att.k === 'doc') ? att : null;
+    if (busy || (att && att.wait) || (!a && typed.length < 2)) return;
+    const text = typed.length >= 2 ? typed : t(a.k === 'img' ? 'duck.att.askPic' : 'duck.att.askDoc');
+    setMsgs((m) => [...m, { me: 1, t: typed, att: a ? { k: a.k, n: a.n, th: a.th, np: a.np, all: a.all } : undefined }]);
     setQ('');
+    setAtt(null);
+    if (a) { withAtt(text, msgs, a); return; }
     // «اشرحلي شابتر …»: the chapter's plan (or a choice) comes from the index, free and at once
     let c = null;
     try { c = await chapterAsk(text, from); } catch { /* no index */ }
@@ -142,6 +200,18 @@ export default function DuckChatPage() {
     if (c && c.list) { setMsgs((m) => [...m, { pick: c.list.map(({ s: sj, r, c: cn }) => ({ s: sj, r, c: cn })) }]); return; }
     if (c && c.subjects) { setMsgs((m) => [...m, { subj: c.subjects }]); return; }
     ask(text, msgs);
+  };
+  // a picture: read it first (/duck/see), then the question goes with its text, or with the picture itself when it has a drawing
+  const withAtt = async (text, base, a) => {
+    if (a.k === 'doc') { ask(text, base, { doc: a.doc, docName: a.n, docCut: a.cut }); return; }
+    setBusy(true);
+    let seen = null;
+    try { seen = await seePic(a.img); } catch (x) {
+      setMsgs((m) => [...m, { err: ['limit', 'net'].includes(x.code) ? x.code : 'busy', q: text, opt: { img: a.img } }]);
+      setBusy(false);
+      return;
+    }
+    ask(text, base, { seen: seen.text, img: seen.fig || !seen.text ? a.img : undefined });
   };
   // the chapter chosen from a list, or a subject's chapters
   const choose = async (x) => {
@@ -171,7 +241,9 @@ export default function DuckChatPage() {
     if (busy) return;
     const base = msgs.slice(0, i);
     setMsgs(base);
-    ask(msgs[i].q, base.slice(0, -1), msgs[i].opt || {});
+    const o = msgs[i].opt || {};
+    if (o.img && !o.seen) withAtt(msgs[i].q, base.slice(0, -1), { k: 'img', img: o.img });
+    else ask(msgs[i].q, base.slice(0, -1), o);
   };
   const fresh = () => { if (!busy) { setMsgs([]); setCur(null); setQ(''); setHist(false); } };
   const open = (c) => { if (busy) return; setCur(c.id); setMsgs(c.m); setHist(false); };
@@ -244,7 +316,15 @@ export default function DuckChatPage() {
           </div>
         )}
         {msgs.map((m, i) => {
-          if (m.me) return <div key={i} className="pd-dkc-me" dir="auto">{m.t}</div>;
+          if (m.me) {
+            return (
+              <div key={i} className="pd-dkc-me" dir="auto">
+                {m.att && m.att.k === 'img' && (m.att.th ? <img src={m.att.th} alt={m.att.n} className="pd-dkc-th" /> : <span className="pd-dkc-file"><ImageIcon size={15} aria-hidden="true" />{m.att.n}</span>)}
+                {m.att && m.att.k === 'doc' && <span className="pd-dkc-file"><FileText size={15} aria-hidden="true" /><span dir="auto">{m.att.n}</span>{m.att.all ? <small>{t('duck.att.pages').replace('{n}', m.att.np).replace('{all}', m.att.all)}</small> : null}</span>}
+                {m.t}
+              </div>
+            );
+          }
           if (m.plan) {
             const p = m.plan;
             return (
@@ -314,11 +394,23 @@ export default function DuckChatPage() {
         <div ref={end} className="pd-dkc-end" />
       </div>
 
+      {att && (
+        <div className={'pd-dkc-att' + (att.bad ? ' bad' : '')}>
+          {att.wait && <><LoaderCircle size={15} className="pd-dk-spin" aria-hidden="true" /><span>{att.say}</span></>}
+          {att.bad && <span>{t('duck.att.bad.' + att.bad)}</span>}
+          {att.k === 'img' && <><img src={att.th} alt="" /><span dir="auto">{att.n}</span></>}
+          {att.k === 'doc' && <><FileText size={16} aria-hidden="true" /><span><b dir="auto">{att.n}</b><small>{t(att.cut ? 'duck.att.cut' : 'duck.att.pages').replace('{n}', att.np).replace('{all}', att.all)}</small></span></>}
+          {!att.wait && <button type="button" onClick={() => setAtt(null)} aria-label={t('duck.att.remove')}><X size={15} /></button>}
+        </div>
+      )}
       <form className="pd-dkc-bar" onSubmit={(e) => { e.preventDefault(); send(q); }}>
-        <textarea ref={box} value={q} maxLength={2000} rows={1} placeholder={t('duck.box')} dir="auto"
+        <input ref={pickRef} type="file" accept={ACCEPT} hidden onChange={(e) => { attach(e.target.files && e.target.files[0]); e.target.value = ''; }} />
+        <button type="button" className="pd-dkc-clip" onClick={() => pickRef.current && pickRef.current.click()} disabled={busy || !!(att && att.wait)} aria-label={t('duck.att.add')} title={t('duck.att.add')}><Paperclip size={18} /></button>
+        <textarea ref={box} value={q} maxLength={2000} rows={1} placeholder={t(att && att.k ? 'duck.att.box' : 'duck.box')} dir="auto"
           onChange={(e) => setQ(e.target.value)}
+          onPaste={(e) => { const f = Array.from((e.clipboardData && e.clipboardData.files) || []).find(isPic); if (f) { e.preventDefault(); attach(f); } }}
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(q); } }} />
-        <button type="submit" disabled={busy || q.trim().length < 2} aria-label={t('duck.ask')}>
+        <button type="submit" disabled={busy || !!(att && att.wait) || (q.trim().length < 2 && !(att && att.k))} aria-label={t('duck.ask')}>
           {busy ? <LoaderCircle size={18} className="pd-dk-spin" /> : <Send size={18} />}
         </button>
       </form>

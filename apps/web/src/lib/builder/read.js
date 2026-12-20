@@ -159,13 +159,15 @@ export async function readDocx(buf, say) {
 }
 
 /* ---------- PDF ---------- */
-export async function readPdf(buf, say, onPage) {
+// max: read only the first pages («اسأل البطة» reads a student's file up to its own limit)
+export async function readPdf(buf, say, onPage, max) {
   const doc = await openPdf(buf);   // lib/pdfjs.js: the error carries pdfpass / pdfbad / pdfread
   const pdfjs = await loadPdfjs();
   const pages = [];
   const scans = {};   // page number → OCR lines (a scanned page, or one with a big picture on it)
   const note = { ocr: 0, ocrBad: 0, ocrOff: '' };
-  for (let n = 1; n <= doc.numPages; n++) {
+  const last = Math.min(doc.numPages, max || Infinity);
+  for (let n = 1; n <= last; n++) {
     if (onPage) onPage(n, doc.numPages);
     const page = await doc.getPage(n);
     const tc = await page.getTextContent().catch(() => ({ items: [] }));
@@ -274,11 +276,11 @@ const chunkErr = (e) => {
   throw e;
 };
 // any file the builder accepts → pages; also the plain text (for past exams)
-export async function readFile(file, say, onPage) {
+export async function readFile(file, say, onPage, max) {
   const buf = await file.arrayBuffer();
   const name = (file.name || '').toLowerCase();
   const head = String.fromCharCode(...new Uint8Array(buf.slice(0, 5)));
-  if (head === '%PDF-' || name.endsWith('.pdf')) return readPdf(buf, say, onPage).catch(chunkErr);
+  if (head === '%PDF-' || name.endsWith('.pdf')) return readPdf(buf, say, onPage, max).catch(chunkErr);
   if (name.endsWith('.pptx')) return readPptx(buf, say);
   if (name.endsWith('.docx')) return readDocx(buf, say);
   if (/^image\//.test(file.type || '') || /\.(png|jpe?g|webp|gif|bmp)$/.test(name)) {   // a photo or screenshot: OCR

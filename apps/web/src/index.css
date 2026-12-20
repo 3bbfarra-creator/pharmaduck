@@ -3081,6 +3081,18 @@ html.pd-light .pd-dkc-bad{color:#b91c1c}
 .pd-dkc-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .pd-dkc-chips button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:7px 11px;border-radius:12px;border:1px solid var(--pd-line-2);background:var(--pd-bg);color:var(--pd-text);font:inherit;font-size:13px;font-weight:700;text-align:start;cursor:pointer}
 .pd-dkc-chips button small{font-size:10.5px;font-weight:500;color:var(--pd-muted)}
+.pd-dkc-th{display:block;max-width:180px;max-height:180px;border-radius:12px;margin-bottom:6px;background:#fff}
+.pd-dkc-file{display:flex;align-items:center;gap:6px;margin-bottom:6px;padding:6px 10px;border-radius:10px;background:rgba(0,0,0,.12);font-size:13px;font-weight:700}
+.pd-dkc-file small{font-weight:500;opacity:.8}
+.pd-dkc-att{display:flex;align-items:center;gap:8px;margin-top:8px;padding:8px 10px;border:1px dashed var(--pd-line-2);border-radius:14px;background:var(--pd-bg-2);font-size:13px}
+.pd-dkc-att.bad{color:#fca5a5;border-color:rgba(239,68,68,.4)}
+html.pd-light .pd-dkc-att.bad{color:#b91c1c}
+.pd-dkc-att img{width:44px;height:44px;object-fit:cover;border-radius:8px;background:#fff}
+.pd-dkc-att>span{flex:1;min-width:0;display:flex;flex-direction:column;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pd-dkc-att small{color:var(--pd-muted);font-size:11.5px}
+.pd-dkc-att>svg{flex:none;color:var(--ico,currentColor)}
+.pd-dkc-att button{width:32px;height:32px;flex:none;border-radius:50%;border:0;background:transparent;color:var(--pd-muted);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.pd-dkc-bar .pd-dkc-clip{background:transparent;border:1px solid var(--pd-line-2);color:var(--ico,var(--pd-text))}
 .pd-dkc-hist{margin:8px 0 0;padding:10px;border:1px solid var(--pd-line-2);border-radius:16px;background:var(--pd-bg-2);box-shadow:0 12px 30px rgba(0,0,0,.3);max-height:min(70vh,520px);overflow:auto}
 .pd-dkc-hist-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
 .pd-dkc-hist-top b{font-size:15px}
