@@ -13,6 +13,7 @@ const STATE = {
   full: ['خلص يومه', CircleAlert, 'warn'],
   empty: ['رد فاضي', CircleAlert, 'warn'],
   error: ['ما زبط', CircleX, 'bad'],
+  nomodel: ['الموديل مش متوفر', CircleX, 'bad'],
 };
 
 export default function DuckCheck() {
@@ -43,11 +44,16 @@ export default function DuckCheck() {
               return (
                 <div key={r.id} className={'pd-dkm-row ' + tone}>
                   <Icon size={18} aria-hidden="true" />
-                  <span className="pd-dkm-name"><b>{NAME[r.id] || r.id}</b><small dir="ltr">{r.model}</small></span>
+                  <span className="pd-dkm-name">
+                    <b>{NAME[r.id] || r.id}</b>
+                    <small dir="ltr">{r.instead || r.model}</small>
+                    {r.instead && <small>بدل {r.model} (مش متوفر)</small>}
+                  </span>
                   <span className="pd-dkm-st">
                     <b>{label}{r.ms ? ` · ${(r.ms / 1000).toFixed(1)} ث` : ''}</b>
-                    <small>{r.used} من {r.cap} اليوم{r.state === 'error' && r.code ? ` · ${r.code}` : ''}</small>
+                    <small>{r.used} من {r.cap} اليوم</small>
                   </span>
+                  {r.code && r.state !== 'ok' && <code className="pd-dkm-err" dir="ltr">{r.code}</code>}
                 </div>
               );
             })}

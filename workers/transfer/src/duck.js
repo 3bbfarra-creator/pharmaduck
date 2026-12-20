@@ -154,33 +154,38 @@ function promptOf(q, secs, hist = []) {
 // has not reached its own day (DUCK_<ID>_DAY, counted in duck_use as '*<id>') and answers. A provider that says 429 is
 // out for the rest of the day. One without its key is skipped, so a key added later starts working on the next deploy.
 // Each model is a var (GEMINI_MODEL…); the keys are secrets copied from GitHub by the workflows.
-const TIMEOUT = 25000;
-async function askGemini(env, model, prompt) {
+const TIMEOUT = 30000;
+const UA = 'pharmaduck-duck';
+// reads a reply as JSON, or throws with its status and the start of what came back
+async function jsonOf(r, who) {
+  const t = await r.text();
+  if (!r.ok) { const e = new Error(`${who} ${r.status} ${t.slice(0, 80)}`); e.status = r.status; throw e; }
+  try { return JSON.parse(t); } catch (x) { const e = new Error(`${who}: ${t.slice(0, 60)}`); e.status = r.status; throw e; }
+}
+async function askGemini(env, model, prompt, think = true) {
+  const gen = { temperature: 0.2, maxOutputTokens: 1800 };
+  if (!think) gen.thinkingConfig = { thinkingBudget: 0 };   // a thinking model (Flash) answers in seconds instead of timing out
   const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: SYSTEM }] },
-      contents: [{ role: 'user', parts: [{ text: prompt }] }],
-      generationConfig: { temperature: 0.2, maxOutputTokens: 1800 },
-    }),
+    body: JSON.stringify({ systemInstruction: { parts: [{ text: SYSTEM }] }, contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: gen }),
     signal: AbortSignal.timeout(TIMEOUT),
   });
-  if (!r.ok) { const e = new Error('gemini ' + r.status); e.status = r.status; throw e; }
-  const j = await r.json();
+  // a model that refuses the thinking setting: once more without it
+  if (r.status === 400 && !think) return askGemini(env, model, prompt, true);
+  const j = await jsonOf(r, 'gemini');
   const parts = (((j.candidates || [])[0] || {}).content || {}).parts || [];
-  return parts.map((p) => p.text || '').join('').trim();
+  return parts.filter((x) => !x.thought).map((x) => x.text || '').join('').trim();
 }
 // Mistral, Cerebras, Groq and GitHub Models all speak the OpenAI chat format
-async function askOpenAi(url, key, model, prompt) {
-  const r = await fetch(url, {
+async function askOpenAi(P, key, model, prompt) {
+  const r = await fetch(P.chat, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}`, 'User-Agent': UA, ...(P.headers || {}) },
     body: JSON.stringify({ model, messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: prompt }], temperature: 0.2, max_tokens: 1800 }),
     signal: AbortSignal.timeout(TIMEOUT),
   });
-  if (!r.ok) { const e = new Error(url + ' ' + r.status); e.status = r.status; throw e; }
-  const j = await r.json();
+  const j = await jsonOf(r, P.name);
   // Qwen 3 and other thinking models may put their reasoning first in <think>…</think>: the student gets only the answer
   return String((((j.choices || [])[0] || {}).message || {}).content || '').replace(/<think>[\s\S]*?(<\/think>|$)/g, '').trim();
 }
@@ -191,48 +196,97 @@ async function askCf(env, prompt) {
   });
   return String((out && (out.response || out.result)) || '').trim();
 }
-// id: the answer's `by` and its counter · key: needs this secret · day: its default daily cap
-const CHAIN = [  // model: the name shown by /duck/check
-  { id: 'gemini', key: 'GEMINI_API_KEY', day: 450, model: (e) => e.GEMINI_MODEL || 'gemini-flash-lite-latest', run: (env, p) => askGemini(env, env.GEMINI_MODEL || 'gemini-flash-lite-latest', p) },
-  { id: 'mistral', key: 'MISTRAL_API_KEY', day: 400, model: (e) => e.MISTRAL_MODEL || 'mistral-saba-latest', run: (env, p) => askOpenAi('https://api.mistral.ai/v1/chat/completions', env.MISTRAL_API_KEY, env.MISTRAL_MODEL || 'mistral-saba-latest', p) },
-  { id: 'gemini2', key: 'GEMINI_API_KEY', day: 200, model: (e) => e.GEMINI_MODEL_2 || 'gemini-flash-latest', run: (env, p) => askGemini(env, env.GEMINI_MODEL_2 || 'gemini-flash-latest', p) },
-  { id: 'ghdeep', key: 'GH_MODELS_TOKEN', day: 45, model: (e) => e.GH_MODEL_DEEP || 'deepseek/DeepSeek-V3-0324', run: (env, p) => askOpenAi('https://models.github.ai/inference/chat/completions', env.GH_MODELS_TOKEN, env.GH_MODEL_DEEP || 'deepseek/DeepSeek-V3-0324', p) },
-  { id: 'qwen', key: 'GROQ_API_KEY', day: 45, model: (e) => e.GROQ_MODEL_QWEN || 'qwen/qwen3-32b', run: (env, p) => askOpenAi('https://api.groq.com/openai/v1/chat/completions', env.GROQ_API_KEY, env.GROQ_MODEL_QWEN || 'qwen/qwen3-32b', p) },
-  { id: 'cerebras', key: 'CEREBRAS_API_KEY', day: 200, model: (e) => e.CEREBRAS_MODEL || 'llama-3.3-70b', run: (env, p) => askOpenAi('https://api.cerebras.ai/v1/chat/completions', env.CEREBRAS_API_KEY, env.CEREBRAS_MODEL || 'llama-3.3-70b', p) },
-  { id: 'groq', key: 'GROQ_API_KEY', day: 45, model: (e) => e.GROQ_MODEL || 'llama-3.3-70b-versatile', run: (env, p) => askOpenAi('https://api.groq.com/openai/v1/chat/completions', env.GROQ_API_KEY, env.GROQ_MODEL || 'llama-3.3-70b-versatile', p) },
-  { id: 'groq2', key: 'GROQ_API_KEY', day: 45, model: (e) => e.GROQ_MODEL_2 || 'openai/gpt-oss-120b', run: (env, p) => askOpenAi('https://api.groq.com/openai/v1/chat/completions', env.GROQ_API_KEY, env.GROQ_MODEL_2 || 'openai/gpt-oss-120b', p) },
-  { id: 'llama4', key: 'GROQ_API_KEY', day: 45, model: (e) => e.GROQ_MODEL_L4 || 'meta-llama/llama-4-maverick-17b-128e-instruct', run: (env, p) => askOpenAi('https://api.groq.com/openai/v1/chat/completions', env.GROQ_API_KEY, env.GROQ_MODEL_L4 || 'meta-llama/llama-4-maverick-17b-128e-instruct', p) },
-  { id: 'github', key: 'GH_MODELS_TOKEN', day: 140, model: (e) => e.GH_MODEL || 'openai/gpt-4o-mini', run: (env, p) => askOpenAi('https://models.github.ai/inference/chat/completions', env.GH_MODELS_TOKEN, env.GH_MODEL || 'openai/gpt-4o-mini', p) },
-  { id: 'gh41', key: 'GH_MODELS_TOKEN', day: 140, model: (e) => e.GH_MODEL_41 || 'openai/gpt-4.1-mini', run: (env, p) => askOpenAi('https://models.github.ai/inference/chat/completions', env.GH_MODELS_TOKEN, env.GH_MODEL_41 || 'openai/gpt-4.1-mini', p) },
-  { id: 'cf', key: 'AI', day: 60, model: (e) => e.DUCK_CF_MODEL || '@cf/meta/llama-3.3-70b-instruct-fp8-fast', run: (env, p) => askCf(env, p) },
+
+// The providers. `list` gives the model names the account can use today, so a retired or misspelt name is replaced by
+// the closest one there (CHAIN's `like`) instead of failing every time (owner, 2026-12-20, after the first check).
+const GH_HEAD = { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
+const PROV = {
+  gemini: { name: 'gemini', key: 'GEMINI_API_KEY',
+    list: async (env) => (await jsonOf(await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', { headers: { 'x-goog-api-key': env.GEMINI_API_KEY }, signal: AbortSignal.timeout(10000) }), 'gemini list'))
+      .models.filter((m) => (m.supportedGenerationMethods || []).includes('generateContent')).map((m) => String(m.name).replace(/^models\//, '')) },
+  mistral: { name: 'mistral', key: 'MISTRAL_API_KEY', chat: 'https://api.mistral.ai/v1/chat/completions', models: 'https://api.mistral.ai/v1/models' },
+  cerebras: { name: 'cerebras', key: 'CEREBRAS_API_KEY', chat: 'https://api.cerebras.ai/v1/chat/completions', models: 'https://api.cerebras.ai/v1/models' },
+  groq: { name: 'groq', key: 'GROQ_API_KEY', chat: 'https://api.groq.com/openai/v1/chat/completions', models: 'https://api.groq.com/openai/v1/models' },
+  github: { name: 'github', key: 'GH_MODELS_TOKEN', chat: 'https://models.github.ai/inference/chat/completions', headers: GH_HEAD,
+    list: async (env) => { const j = await jsonOf(await fetch('https://models.github.ai/catalog/models', { headers: { Authorization: `Bearer ${env.GH_MODELS_TOKEN}`, 'User-Agent': UA, ...GH_HEAD }, signal: AbortSignal.timeout(10000) }), 'github list'); return (Array.isArray(j) ? j : j.data || []).map((m) => m.id); } },
+};
+const lists = {};   // provider → { at, ids }, kept LIST_TTL in this worker
+const LIST_TTL = 6 * 3600 * 1000;
+async function modelsOf(env, pid) {
+  const P = PROV[pid];
+  const c = lists[pid];
+  if (c && Date.now() - c.at < LIST_TTL) return c.ids;
+  let ids = null;
+  try {
+    ids = P.list ? await P.list(env)
+      : ((await jsonOf(await fetch(P.models, { headers: { Authorization: `Bearer ${env[P.key]}`, 'User-Agent': UA }, signal: AbortSignal.timeout(10000) }), P.name + ' list')).data || []).map((m) => m.id);
+  } catch (e) { ids = null; }   // no list: use the name as it is
+  lists[pid] = { at: Date.now() - (ids ? 0 : LIST_TTL - 600000), ids };   // a failed list is tried again in 10 minutes
+  return ids;
+}
+// the model a CHAIN entry uses today: its own name when the provider has it, else the first of the list that fits `like`
+async function pick(env, m) {
+  const want = env[m.v] || m.want;
+  const ids = await modelsOf(env, m.p);
+  if (!ids || !ids.length || ids.includes(want)) return want;
+  return ids.find((x) => m.like.test(x) && !/guard|embed|whisper|tts|audio|vision|image|moderation|prompt-guard|aqa|imagen|veo|live/i.test(x)) || null;
+}
+// id: the answer's `by` and its counter · p: provider · v: its wrangler var · want: default name · like: a stand-in
+// when that name is gone · day: its default daily cap
+const CHAIN = [
+  { id: 'gemini', p: 'gemini', v: 'GEMINI_MODEL', want: 'gemini-flash-lite-latest', like: /^gemini-[\d.]+-flash-lite$/, day: 450 },
+  { id: 'mistral', p: 'mistral', v: 'MISTRAL_MODEL', want: 'mistral-saba-latest', like: /saba|^mistral-small-latest$/, day: 400 },
+  { id: 'gemini2', p: 'gemini', v: 'GEMINI_MODEL_2', want: 'gemini-flash-latest', like: /^gemini-[\d.]+-flash$/, day: 200, think: false },
+  { id: 'ghdeep', p: 'github', v: 'GH_MODEL_DEEP', want: 'deepseek/DeepSeek-V3-0324', like: /deepseek-v3/i, day: 45 },
+  { id: 'qwen', p: 'groq', v: 'GROQ_MODEL_QWEN', want: 'qwen/qwen3-32b', like: /qwen/i, day: 45 },
+  { id: 'cerebras', p: 'cerebras', v: 'CEREBRAS_MODEL', want: 'llama-3.3-70b', like: /llama|qwen|gpt-oss/i, day: 200 },
+  { id: 'groq', p: 'groq', v: 'GROQ_MODEL', want: 'llama-3.3-70b-versatile', like: /llama-3/i, day: 45 },
+  { id: 'groq2', p: 'groq', v: 'GROQ_MODEL_2', want: 'openai/gpt-oss-120b', like: /gpt-oss-120b/, day: 45 },
+  { id: 'llama4', p: 'groq', v: 'GROQ_MODEL_L4', want: 'meta-llama/llama-4-maverick-17b-128e-instruct', like: /llama-4/i, day: 45 },
+  { id: 'github', p: 'github', v: 'GH_MODEL', want: 'openai/gpt-4o-mini', like: /gpt-4o-mini/i, day: 140 },
+  { id: 'gh41', p: 'github', v: 'GH_MODEL_41', want: 'openai/gpt-4.1-mini', like: /gpt-4\.1-mini/i, day: 140 },
+  { id: 'cf', p: 'cf', day: 60 },
 ];
+const keyOf = (m) => (m.p === 'cf' ? 'AI' : PROV[m.p].key);
+const capOf = (env, m) => +env['DUCK_' + m.id.toUpperCase() + '_DAY'] || m.day;
+async function run(env, m, model, prompt) {
+  if (m.p === 'cf') return askCf(env, prompt);
+  if (m.p === 'gemini') return askGemini(env, model, prompt, m.think !== false);
+  return askOpenAi(PROV[m.p], env[PROV[m.p].key], model, prompt);
+}
+
 // «افحص الموديلات» on /dev: one short question to every provider, not counted in its day (it costs one request each)
 async function check(env, day) {
   await ensure(env);
   const used = {};
   const r = await env.DB.prepare("SELECT who, n FROM duck_use WHERE day = ? AND who LIKE '*%'").bind(day).all();
   for (const x of r.results || []) used[x.who.slice(1)] = x.n;
+  Object.keys(lists).forEach((k) => delete lists[k]);   // a check reads the lists afresh
   return Promise.all(CHAIN.map(async (m) => {
-    const cap = +env['DUCK_' + m.id.toUpperCase() + '_DAY'] || m.day;
-    const row = { id: m.id, model: m.model(env), cap, used: Math.min(used[m.id] || 0, cap) };
-    if (!env[m.key]) return { ...row, state: 'nokey' };
+    const cap = capOf(env, m);
+    const row = { id: m.id, model: m.p === 'cf' ? env.DUCK_CF_MODEL || '@cf/meta/llama-3.3-70b-instruct-fp8-fast' : env[m.v] || m.want, cap, used: Math.min(used[m.id] || 0, cap) };
+    if (!env[keyOf(m)]) return { ...row, state: 'nokey' };
+    const model = m.p === 'cf' ? row.model : await pick(env, m);
+    if (!model) return { ...row, state: 'nomodel' };
+    if (model !== row.model) row.instead = model;
     const t0 = Date.now();
     try {
-      const a = await m.run(env, 'رد بكلمة وحدة بس: تمام');
+      const a = await run(env, m, model, 'رد بكلمة وحدة بس: تمام');
       return { ...row, state: a ? 'ok' : 'empty', ms: Date.now() - t0, say: String(a).slice(0, 40) };
     } catch (e) {
-      return { ...row, state: e && e.status === 429 ? 'full' : 'error', ms: Date.now() - t0, code: (e && e.status) || String((e && e.message) || e).slice(0, 60) };
+      return { ...row, state: e && e.status === 429 ? 'full' : 'error', ms: Date.now() - t0, code: String((e && e.message) || e).slice(0, 120) };
     }
   }));
 }
 
 async function answer(env, day, prompt) {
   for (const m of CHAIN) {
-    if (!env[m.key]) continue;
-    const cap = +env['DUCK_' + m.id.toUpperCase() + '_DAY'] || m.day;
-    if ((await bump(env, '*' + m.id, day, cap)) < 0) continue;
+    if (!env[keyOf(m)]) continue;
+    if ((await bump(env, '*' + m.id, day, capOf(env, m))) < 0) continue;
     try {
-      const a = await m.run(env, prompt);
+      const model = m.p === 'cf' ? '' : await pick(env, m);
+      if (m.p !== 'cf' && !model) continue;
+      const a = await run(env, m, model, prompt);
       if (a) return { a, by: m.id };
     } catch (e) {
       // its free allowance is used up: skip it for the rest of the day
