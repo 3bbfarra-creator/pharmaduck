@@ -6,13 +6,14 @@ import { twPost } from '@/lib/tweaks';
    one tiny question to every provider of the duck's chain (workers/transfer/src/duck.js CHAIN) and returns whether it
    answered, how fast, and today's use against its cap. One check costs one request per provider. */
 
-const NAME = { gemini: 'Gemini Flash-Lite', mistral: 'Mistral Saba', gemini2: 'Gemini Flash', cerebras: 'Cerebras', groq: 'Groq', groq2: 'Groq (2)', github: 'GitHub · GPT-4o-mini', ghdeep: 'GitHub · DeepSeek V3', gh41: 'GitHub · GPT-4.1-mini', qwen: 'Groq · Qwen 3', llama4: 'Groq · Llama 4', cf: 'Cloudflare' };
+const NAME = { gemini: 'Gemini Flash-Lite', mistral: 'Mistral Saba', gemini2: 'Gemini Flash', gemma: 'Gemma (Google)', cerebras: 'Cerebras', groq: 'Groq (3)', groq2: 'Groq (2)', qwen: 'Groq · Qwen 3', llama4: 'Groq (4)', cf: 'Cloudflare' };
 const STATE = {
   ok: ['شغّال', CircleCheck, 'ok'],
   nokey: ['ما في مفتاح', CircleMinus, 'off'],
   full: ['خلص يومه', CircleAlert, 'warn'],
   empty: ['رد فاضي', CircleAlert, 'warn'],
   error: ['ما زبط', CircleX, 'bad'],
+  nomodel: ['الموديل مش متوفر', CircleX, 'bad'],
 };
 
 export default function DuckCheck() {
@@ -43,11 +44,16 @@ export default function DuckCheck() {
               return (
                 <div key={r.id} className={'pd-dkm-row ' + tone}>
                   <Icon size={18} aria-hidden="true" />
-                  <span className="pd-dkm-name"><b>{NAME[r.id] || r.id}</b><small dir="ltr">{r.model}</small></span>
+                  <span className="pd-dkm-name">
+                    <b>{NAME[r.id] || r.id}</b>
+                    <small dir="ltr">{r.instead || r.model}</small>
+                    {r.instead && <small>بدل {r.model} (مش متوفر)</small>}
+                  </span>
                   <span className="pd-dkm-st">
                     <b>{label}{r.ms ? ` · ${(r.ms / 1000).toFixed(1)} ث` : ''}</b>
-                    <small>{r.used} من {r.cap} اليوم{r.state === 'error' && r.code ? ` · ${r.code}` : ''}</small>
+                    <small>{r.used} من {r.cap} اليوم</small>
                   </span>
+                  {r.code && r.state !== 'ok' && <code className="pd-dkm-err" dir="ltr">{r.code}</code>}
                 </div>
               );
             })}
