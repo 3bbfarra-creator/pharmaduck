@@ -1,5 +1,5 @@
 // «اسأل البطة» (2026-12-20): a study duck that answers from the site's own «شرح».
-//   POST /duck/ask   { q, ids: [section ids], route, id: device } → { a, by: 'gemini' | 'cf', src: [{ n, i, k, h, s, c, r }], cached }
+//   POST /duck/ask   { q, ids: [section ids], route, id: device, h: [{ q, a }] the chat's last turns, context only } → { a, by: 'gemini' | 'cf', src: [{ n, i, k, h, s, c, r }], cached }
 //   POST /duck/extra {}  → { docs: [{ i: 'u:<slug>:<n>', s, r, c, h, en, t }] }  the published uploaded challenges' sections,
 //                          which the browser searches beside /duck/search.json (ids 'u:…' are read back from dev_chal)
 // Three kinds of knowledge (src k): '' the built-in challenges' notes, 'up' uploaded challenges, 'lib' the Drive library
@@ -132,19 +132,28 @@ async function sectionsOf(env, origin, all) {
   return all.map((i) => out.find((d) => d.i === i) || upDocs.find((d) => d.i === i)).filter(Boolean);
 }
 
-function promptOf(q, secs) {
-  const ctx = secs.map((d, k) => `[${k + 1}] ${d.k === 'lib' ? '(من سلايدات المادة) ' : ''}${d.s} · ${d.c ? d.c + ' · ' : ''}${d.h}${d.en ? ' (' + d.en + ')' : ''}\n${d.t}`).join('\n\n');
-  return `مقاطع الشرح:\n${ctx || '(ما في مقاطع)'}\n\nسؤال الطالب:\n${q}`;
+// the chat page (2026-12-20) sends its last turns, so «وليش؟» or «اشرحها أكتر» knows what it is about
+const H_MAX = 2;
+function histOf(h) {
+  return (Array.isArray(h) ? h : []).slice(-H_MAX)
+    .map((x) => ({ q: norm(x && x.q).slice(0, 600), a: norm(x && x.a).slice(0, 900) }))
+    .filter((x) => x.q && x.a);
 }
 
-async function askGemini(env, q, secs) {
+function promptOf(q, secs, hist = []) {
+  const past = hist.length ? `المحادثة السابقة (للسياق بس، جاوب على السؤال الجديد):\n${hist.map((x) => `الطالب: ${x.q}\nالبطة: ${x.a}`).join('\n\n')}\n\n` : '';
+  const ctx = secs.map((d, k) => `[${k + 1}] ${d.k === 'lib' ? '(من سلايدات المادة) ' : ''}${d.s} · ${d.c ? d.c + ' · ' : ''}${d.h}${d.en ? ' (' + d.en + ')' : ''}\n${d.t}`).join('\n\n');
+  return `${past}مقاطع الشرح:\n${ctx || '(ما في مقاطع)'}\n\nسؤال الطالب:\n${q}`;
+}
+
+async function askGemini(env, q, secs, hist) {
   const model = env.GEMINI_MODEL || 'gemini-flash-lite-latest';
   const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: SYSTEM }] },
-      contents: [{ role: 'user', parts: [{ text: promptOf(q, secs) }] }],
+      contents: [{ role: 'user', parts: [{ text: promptOf(q, secs, hist) }] }],
       generationConfig: { temperature: 0.2, maxOutputTokens: 1800 },
     }),
   });
@@ -156,10 +165,10 @@ async function askGemini(env, q, secs) {
   return a;
 }
 
-async function askCf(env, q, secs) {
+async function askCf(env, q, secs, hist) {
   if (!env.AI) throw new Error('no ai');
   const out = await env.AI.run(env.DUCK_CF_MODEL || '@cf/meta/llama-3.3-70b-instruct-fp8-fast', {
-    messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: promptOf(q, secs) }],
+    messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: promptOf(q, secs, hist) }],
     max_tokens: 1800, temperature: 0.2,
   });
   const a = String((out && (out.response || out.result)) || '').trim();
@@ -184,15 +193,16 @@ export async function duck(path, body, env, now, ip, origin) {
   const dev = String((body && body.id) || '').replace(/[^a-z0-9]/gi, '').slice(0, 40);
   if (q.length < 2) return [400, { error: 'short' }];
   if (!dev) return [400, { error: 'bad' }];
+  const hist = histOf(body && body.h);
   const chat = smallTalk(q);
   if (chat) return [200, { a: chat, by: 'duck', src: [], cached: false }];
 
-  const secs = [...(await sectionsOf(env, origin, ids)), ...(await library(env, q))];
+  const secs = [...(await sectionsOf(env, origin, ids)), ...(await library(env, q.length < 40 && hist.length ? hist[hist.length - 1].q + ' ' + q : q))];
   const src = secs.map((d, k) => ({ n: k + 1, i: d.i, k: d.k || '', h: d.h, s: d.s, r: d.r, c: d.c }));
 
   // the same question on the same sections: last week's answer, without counting it
   const cache = caches.default;
-  const key = new Request(`https://duck.cache/${await sha(q.toLowerCase() + '|' + secs.map((d) => d.i).join(','))}`);
+  const key = new Request(`https://duck.cache/${await sha(q.toLowerCase() + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'))}`);
   const hit = await cache.match(key);
   if (hit) { const j = await hit.json(); return [200, { ...j, src, cached: true }]; }
 
@@ -203,8 +213,8 @@ export async function duck(path, body, env, now, ip, origin) {
 
   let a = '', by = '';
   const geminiOk = env.GEMINI_API_KEY && (await bump(env, '*gemini', day, +env.DUCK_GEMINI_DAY || 450));
-  if (geminiOk) { try { a = await askGemini(env, q, secs); by = 'gemini'; } catch (e) { a = ''; } }
-  if (!a) { try { a = await askCf(env, q, secs); by = 'cf'; } catch (e) { a = ''; } }
+  if (geminiOk) { try { a = await askGemini(env, q, secs, hist); by = 'gemini'; } catch (e) { a = ''; } }
+  if (!a) { try { a = await askCf(env, q, secs, hist); by = 'cf'; } catch (e) { a = ''; } }
   if (!a) return [503, { error: 'busy' }];
 
   const out = { a: a.slice(0, 4000), by };

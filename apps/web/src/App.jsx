@@ -51,6 +51,7 @@ const XPageUploadPage = React.lazy(() => import('./pages/XPageUploadPage.jsx'));
 const XPage = React.lazy(() => import('./components/XPage.jsx'));
 import AttachedGames from './components/AttachedGames.jsx';   // «لعبة جوّا تحدي» (2026-12-14): «ألعاب إضافية» in a challenge's tab bar   // «صانع الألعاب» (2026-12-13): a game made at /dev/games
 const DuckAsk = React.lazy(() => import('./components/DuckAsk.jsx'));   // «اسأل البطة» (2026-12-20)
+const DuckChatPage = React.lazy(() => import('./pages/DuckChatPage.jsx'));   // «اسأل البطة» as a chat page (/ask-duck)
 const GameMakerPage = React.lazy(() => import('./pages/GameMakerPage.jsx'));
 const DevPage = React.lazy(() => import('./pages/DevPage.jsx'));
 const MegaStatsPage = React.lazy(() => import('./pages/MegaStatsPage.jsx'));   // «صعوبة Mega Duck» (2026-12-19), developers only
@@ -2036,6 +2037,7 @@ function App() {
               <Route path="/drug-of-the-day" element={<MiniGamePage id="dod" />} />
               <Route path="/interaction-or-safe" element={<MiniGamePage id="ddi" />} />
               <Route path="/busy-pharmacy" element={<MiniGamePage id="rush" />} />
+              {SHOW_DUCK && <Route path="/ask-duck" element={<Suspense fallback={<PageLoading />}><DuckChatPage /></Suspense>} />}
               <Route path="/duck-hospital" element={<FlagGate name="hosp" dflt={SHOW_HOSP} to="/games"><MiniGamePage id="hospital" /></FlagGate>} />
               <Route path="/:share" element={<ShareLink />} />
               

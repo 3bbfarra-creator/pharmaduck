@@ -82,15 +82,17 @@ export async function searchNotes(q, route = '', n = 4) {
   return scored.filter(([s]) => s >= top * 0.35).slice(0, n).map(([, i]) => docs[i]);
 }
 
-export async function askDuck(q, route) {
+// hist: the chat's earlier turns [{ q, a }]; a short follow-up («وليش؟») is searched together with the question before it
+export async function askDuck(q, route, hist = []) {
+  const h = hist.slice(-2).map((x) => ({ q: String(x.q).slice(0, 600), a: String(x.a).slice(0, 900) }));
   if (!URL_BASE) { const e = new Error('net'); e.code = 'net'; throw e; }
   let found = [];
-  try { found = await searchNotes(q, route); } catch { /* no index: the duck still says it found nothing */ }
+  try { found = await searchNotes(q.length < 40 && h.length ? h[h.length - 1].q + ' ' + q : q, route); } catch { /* no index: the duck still says it found nothing */ }
   let r;
   try {
     r = await fetch(URL_BASE + '/duck/ask', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ q, ids: found.map((d) => d.i), route, id: deviceId() }),
+      body: JSON.stringify({ q, ids: found.map((d) => d.i), route, id: deviceId(), h }),
     });
   } catch { const e = new Error('net'); e.code = 'net'; throw e; }
   const j = await r.json().catch(() => ({}));
