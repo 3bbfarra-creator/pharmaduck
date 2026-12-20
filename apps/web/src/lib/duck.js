@@ -86,19 +86,93 @@ export async function searchNotes(q, route = '', n = 4) {
 }
 
 // hist: the chat's earlier turns [{ q, a }]; a short follow-up («وليش؟») is searched together with the question before it
-export async function askDuck(q, route, hist = []) {
+// opt.ids: these sections instead of a search (a chapter's step) · opt.mode: 'teach' | 'quiz'
+export async function askDuck(q, route, hist = [], opt = {}) {
   const h = hist.slice(-2).map((x) => ({ q: String(x.q).slice(0, 600), a: String(x.a).slice(0, 900) }));
   if (!URL_BASE) { const e = new Error('net'); e.code = 'net'; throw e; }
   let found = [];
-  try { found = await searchNotes(q.length < 40 && h.length ? h[h.length - 1].q + ' ' + q : q, route); } catch { /* no index: the duck still says it found nothing */ }
+  if (opt.ids) found = opt.ids.map((i) => ({ i }));
+  else try { found = await searchNotes(q.length < 40 && h.length ? h[h.length - 1].q + ' ' + q : q, route); } catch { /* no index: the duck still says it found nothing */ }
   let r;
   try {
     r = await fetch(URL_BASE + '/duck/ask', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ q, ids: found.map((d) => d.i), route, id: deviceId(), h, token: (currentAccount() || {}).token || undefined }),
+      body: JSON.stringify({ q, ids: found.map((d) => d.i), route, id: deviceId(), h, mode: opt.mode || undefined, token: (currentAccount() || {}).token || undefined }),
     });
   } catch { const e = new Error('net'); e.code = 'net'; throw e; }
   const j = await r.json().catch(() => ({}));
   if (!r.ok) { const e = new Error(j.error || 'busy'); e.code = j.error || 'busy'; throw e; }
   return j;
+}
+
+/* «اشرحلي شابتر» (owner, 2026-12-20: «شرح شابتر معين بيطلبه الطالب»): a chapter is every section of the index with the
+   same route and chapter title, in the file's order. chapterAsk() says whether a message asks for a whole chapter and
+   which one: { pick: chapter } when it is clear, { list: [chapters] } to choose from, { subjects: [names] } when even the
+   subject is unknown. The chat then teaches it in steps (stepsOf: one or two sections each), each step an ordinary
+   /duck/ask with those sections' ids and mode 'teach' (or 'quiz' for «اختبرني»). */
+const CHAP_RE = /(اشرح|إشرح|شرح|لخص|لخّص|ملخص|علمني|علّمني|درسني|درّسني|فهمني|فهّمني|ذاكر|راجع|explain|summari[sz]e|teach|walk me through|go through|revise)[\s\S]{0,40}(شابتر|شباتر|تشابتر|فصل|الفصل|محاضر[ةه]|lecture|chapter|\bch\b|\bch\.|unit|وحد[ةه])/i;
+const ORD = { الاول: 1, الأول: 1, اول: 1, التاني: 2, الثاني: 2, التالت: 3, الثالث: 3, الرابع: 4, الخامس: 5, السادس: 6, السابع: 7, التامن: 8, الثامن: 8, التاسع: 9, العاشر: 10,
+  first: 1, second: 2, third: 3, fourth: 4, fifth: 5, sixth: 6, seventh: 7, eighth: 8, ninth: 9, tenth: 10 };
+const CHAP_STOP = new Set(['اشرح', 'اشرحلي', 'شرح', 'لخص', 'لخصلي', 'ملخص', 'علمني', 'درسني', 'فهمني', 'ذاكر', 'راجع', 'شابتر', 'شباتر', 'تشابتر', 'فصل', 'محاضره',
+  'رقم', 'كامل', 'كله', 'كلها', 'مادة', 'ماده', 'explain', 'summarize', 'summarise', 'teach', 'me', 'chapter', 'ch', 'lecture', 'unit', 'whole', 'walk', 'through', 'go', 'revise',
+  ...Object.keys(ORD)].map(fold));
+
+export async function chapters() {
+  const { docs } = await load();
+  const out = [], at = new Map();
+  docs.forEach((d) => {
+    if (!d.c) return;
+    const k = d.r + '|' + d.c;
+    if (!at.has(k)) { at.set(k, out.length); out.push({ s: d.s, r: d.r, c: d.c, ce: d.ce || '', ids: [], hs: [], ls: [], en: [] }); }
+    const ch = out[at.get(k)];
+    ch.ids.push(d.i); ch.hs.push(d.h); ch.ls.push((d.t || '').length); if (d.en) ch.en.push(d.en);
+  });
+  return out;
+}
+
+export async function chapterAsk(q, route = '') {
+  if (!CHAP_RE.test(q)) return null;
+  const all = await chapters();
+  const qw = new Set(words(q.replace(/[٠-٩]/g, (x) => '٠١٢٣٤٥٦٧٨٩'.indexOf(x))));
+  const subjects = Array.from(new Set(all.map((c) => c.s)));
+  // the subject: named in the message (all its words), else the challenge the student came from
+  const named = subjects.filter((s) => { const w = words(s); return w.length && w.every((x) => qw.has(x)); });
+  const here = route.split('?')[0];
+  const onRoute = all.filter((c) => here && here !== '/' && (here === c.r || here.startsWith(c.r + '/')));
+  let pool = named.length ? all.filter((c) => named.includes(c.s)) : onRoute.length ? onRoute : all;
+  const oneSubj = new Set(pool.map((c) => c.s)).size === 1;
+  // «شابتر 3», «الفصل التالت», «chapter 2»
+  const num = (() => {
+    const m = q.replace(/[٠-٩]/g, (x) => '٠١٢٣٤٥٦٧٨٩'.indexOf(x)).match(/(?:شابتر|فصل|الفصل|محاضر[ةه]|chapter|ch\.?|lecture|unit)\s*(?:رقم\s*)?#?\s*(\d{1,2}|[^\s\d]+)/i);
+    if (!m) return 0;
+    return /^\d+$/.test(m[1]) ? +m[1] : (ORD[m[1].toLowerCase()] || 0);
+  })();
+  if (num && oneSubj && pool[num - 1]) return { pick: pool[num - 1] };
+  // the chapter's name: the most of the message's own words in its title (and its sections' titles, counting less)
+  const ask = Array.from(qw).filter((w) => !CHAP_STOP.has(w) && !named.some((s) => words(s).includes(w)));
+  if (ask.length) {
+    const scored = pool.map((c) => {
+      const tw = new Set(words(c.c + ' ' + c.ce)), hw = new Set(words(c.hs.join(' ') + ' ' + c.en.join(' ')));
+      return [ask.reduce((a, w) => a + (tw.has(w) ? 2 : hw.has(w) ? 0.5 : 0), 0), c];
+    }).filter(([s]) => s > 0).sort((a, z) => z[0] - a[0]);
+    if (scored.length) {
+      const top = scored[0][0];
+      const best = scored.filter(([s]) => s === top);
+      if (best.length === 1 && top >= 2) return { pick: best[0][1] };
+      return { list: scored.filter(([s]) => s >= top * 0.6).slice(0, 8).map(([, c]) => c) };
+    }
+  }
+  if (oneSubj) return { list: pool };
+  return { subjects };
+}
+
+// a chapter in steps: one section, or two short ones together
+export function stepsOf(ch, max = 1800) {
+  const out = [];
+  ch.ids.forEach((id, k) => {
+    const last = out[out.length - 1];
+    if (last && last.ids.length < 2 && last.len + ch.ls[k] <= max) { last.ids.push(id); last.hs.push(ch.hs[k]); last.len += ch.ls[k]; }
+    else out.push({ ids: [id], hs: [ch.hs[k]], len: ch.ls[k] });
+  });
+  return out.map(({ ids, hs }) => ({ ids, hs }));
 }

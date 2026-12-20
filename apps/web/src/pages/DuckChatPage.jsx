@@ -1,9 +1,9 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { MessageCircleQuestion, Send, BookOpen, FileText, LoaderCircle, ArrowRight, ArrowLeft, SquarePen, RotateCcw, LogIn, History, Pin, PinOff, Trash2, X, Search } from 'lucide-react';
+import { MessageCircleQuestion, Send, BookOpen, FileText, LoaderCircle, ArrowRight, ArrowLeft, SquarePen, RotateCcw, LogIn, ListOrdered, Play, GraduationCap, ExternalLink, History, Pin, PinOff, Trash2, X, Search } from 'lucide-react';
 import { useLanguage } from '@/hooks/useLanguage.jsx';
-import { askDuck } from '@/lib/duck';
+import { askDuck, chapterAsk, chapters, stepsOf } from '@/lib/duck';
 
 /* «اسأل البطة» as a chat (owner, 2026-12-20: «يفتح صفحة جديدة بالموقع زي الشات… الرسالة بتنبعت وما بتنعدل وخانة الكتابة بتفضى
    للسؤال اللي بعده»). /ask-duck, opened by the floating button (components/DuckAsk.jsx), which passes the page it came from
@@ -69,13 +69,21 @@ const when = (at, en) => {
 // the earlier turns as [{ q, a }] for the worker
 const turns = (m) => {
   const out = [];
-  m.forEach((x, i) => { if (x.me && m[i + 1] && !m[i + 1].me && !m[i + 1].err) out.push({ q: x.t, a: m[i + 1].a }); });
+  m.forEach((x, i) => { if (x.me && m[i + 1] && m[i + 1].a && !m[i + 1].err) out.push({ q: x.t, a: m[i + 1].a }); });
   return out.slice(-2);
 };
 const TRY = {
-  ar: ['شو الفرق بين potency و efficacy؟', 'ليش بنعطي NAC بتسمم الباراسيتامول؟', 'اشرحلي الـ First-pass effect'],
-  en: ['Potency vs efficacy?', 'Why is NAC given in paracetamol poisoning?', 'Explain the first-pass effect'],
+  ar: ['شو الفرق بين potency و efficacy؟', 'ليش بنعطي NAC بتسمم الباراسيتامول؟', 'اشرحلي الـ First-pass effect', 'اشرحلي شابتر حركية السموم'],
+  en: ['Potency vs efficacy?', 'Why is NAC given in paracetamol poisoning?', 'Explain the first-pass effect', 'Explain a chapter to me'],
 };
+// a chapter as the chat keeps it: its place and its steps (lib/duck.js stepsOf)
+const planOf = (ch) => ({ s: ch.s, r: ch.r, c: ch.c, steps: stepsOf(ch) });
+const findChap = async (r, c) => (await chapters()).find((x) => x.r === r && x.c === c);
+// what the worker is asked for a step, and for «اختبرني»
+const teachQ = (p, k) => `اشرحلي «${p.steps[k].hs.join('» و«')}» من شابتر «${p.c}» (${p.s})، الخطوة ${k + 1} من ${p.steps.length}.`;
+const quizQ = (p, k) => (k < 0 ? `اختبرني على شابتر «${p.c}» (${p.s}) كله.` : `اختبرني على «${p.steps[k].hs.join('» و«')}» من شابتر «${p.c}».`);
+// up to 4 sections spread over the chapter, for a quiz on all of it
+const spread = (p) => { const ids = p.steps.flatMap((x) => x.ids); const n = Math.min(4, ids.length); return Array.from({ length: n }, (_, j) => ids[Math.floor((j * ids.length) / n)]); };
 
 export default function DuckChatPage() {
   const { t, language } = useLanguage();
@@ -111,28 +119,59 @@ export default function DuckChatPage() {
   // the box grows with what is typed, up to its max height
   useLayoutEffect(() => { const b = box.current; if (b) { b.style.height = 'auto'; b.style.height = b.scrollHeight + 'px'; } }, [q]);
 
-  const ask = async (text, base) => {
+  // opt: { ids, mode, step } for a chapter's step or quiz (step goes back with the answer for its buttons)
+  const ask = async (text, base, opt = {}) => {
     setBusy(true);
     let reply;
-    try { const r = await askDuck(text, from.split('?')[0], turns(base)); reply = { a: r.a, by: r.by, src: r.src || [], left: r.left }; }
-    catch (x) { reply = { err: ['limit', 'guest', 'net', 'short'].includes(x.code) ? x.code : 'busy', q: text }; }
+    try {
+      const r = await askDuck(text, from.split('?')[0], opt.ids ? [] : turns(base), { ids: opt.ids, mode: opt.mode });
+      reply = { a: r.a, by: r.by, src: r.src || [], left: r.left, ...(opt.step ? { step: opt.step } : {}) };
+    } catch (x) { reply = { err: ['limit', 'guest', 'net', 'short'].includes(x.code) ? x.code : 'busy', q: text, opt }; }
     setMsgs((m) => [...m, reply]);
     setBusy(false);
   };
-  const send = (raw) => {
+  const send = async (raw) => {
     const text = String(raw).trim();
     if (busy || text.length < 2) return;
-    const next = [...msgs, { me: 1, t: text }];
-    setMsgs(next);
+    setMsgs((m) => [...m, { me: 1, t: text }]);
     setQ('');
+    // «اشرحلي شابتر …»: the chapter's plan (or a choice) comes from the index, free and at once
+    let c = null;
+    try { c = await chapterAsk(text, from); } catch { /* no index */ }
+    if (c && c.pick) { setMsgs((m) => [...m, { plan: planOf(c.pick) }]); return; }
+    if (c && c.list) { setMsgs((m) => [...m, { pick: c.list.map(({ s: sj, r, c: cn }) => ({ s: sj, r, c: cn })) }]); return; }
+    if (c && c.subjects) { setMsgs((m) => [...m, { subj: c.subjects }]); return; }
     ask(text, msgs);
+  };
+  // the chapter chosen from a list, or a subject's chapters
+  const choose = async (x) => {
+    if (busy) return;
+    const ch = await findChap(x.r, x.c);
+    if (ch) setMsgs((m) => [...m, { me: 1, t: `${x.c} · ${x.s}` }, { plan: planOf(ch) }]);
+  };
+  const chooseSubj = async (name) => {
+    if (busy) return;
+    const list = (await chapters()).filter((x) => x.s === name).map(({ s: sj, r, c: cn }) => ({ s: sj, r, c: cn }));
+    setMsgs((m) => [...m, { me: 1, t: name }, { pick: list }]);
+  };
+  const teach = (p, k) => {
+    if (busy || !p.steps[k]) return;
+    const base = msgs;
+    setMsgs((m) => [...m, { me: 1, t: `${t('duck.step')} ${k + 1}/${p.steps.length}: ${p.steps[k].hs.join(' · ')}` }]);
+    ask(teachQ(p, k), base, { ids: p.steps[k].ids, mode: 'teach', step: { ...p, k } });
+  };
+  const quiz = (p, k) => {
+    if (busy) return;
+    const base = msgs;
+    setMsgs((m) => [...m, { me: 1, t: k < 0 ? `${t('duck.quizAll')}: ${p.c}` : `${t('duck.quiz')}: ${p.steps[k].hs.join(' · ')}` }]);
+    ask(quizQ(p, k), base, { ids: k < 0 ? spread(p) : p.steps[k].ids, mode: 'quiz', step: { ...p, k, quiz: 1 } });
   };
   // an error is replaced by a new try of the same question
   const retry = (i) => {
     if (busy) return;
     const base = msgs.slice(0, i);
     setMsgs(base);
-    ask(msgs[i].q, base.slice(0, -1));
+    ask(msgs[i].q, base.slice(0, -1), msgs[i].opt || {});
   };
   const fresh = () => { if (!busy) { setMsgs([]); setCur(null); setQ(''); setHist(false); } };
   const open = (c) => { if (busy) return; setCur(c.id); setMsgs(c.m); setHist(false); };
@@ -206,6 +245,31 @@ export default function DuckChatPage() {
         )}
         {msgs.map((m, i) => {
           if (m.me) return <div key={i} className="pd-dkc-me" dir="auto">{m.t}</div>;
+          if (m.plan) {
+            const p = m.plan;
+            return (
+              <div key={i} className="pd-dkc-duck pd-dkc-plan">
+                <p className="pd-dkc-plan-h"><GraduationCap size={18} aria-hidden="true" /><span><b dir="auto">{p.c}</b><small>{p.s}</small></span></p>
+                <p className="pd-dk-dim">{t('duck.planSay').replace('{n}', p.steps.length)}</p>
+                <ol>{p.steps.map((x, k) => <li key={k} dir="auto">{x.hs.join(' · ')}</li>)}</ol>
+                <div className="pd-dkc-acts">
+                  <button type="button" className="go" onClick={() => teach(p, 0)} disabled={busy}><Play size={14} />{t('duck.start')}</button>
+                  <button type="button" onClick={() => navigate(p.r)}><ExternalLink size={14} />{t('duck.openNotes')}</button>
+                </div>
+              </div>
+            );
+          }
+          if (m.pick || m.subj) {
+            return (
+              <div key={i} className="pd-dkc-duck pd-dkc-plan">
+                <p className="pd-dkc-plan-h"><ListOrdered size={18} aria-hidden="true" /><span><b>{t(m.pick ? 'duck.whichChap' : 'duck.whichSubj')}</b></span></p>
+                <div className="pd-dkc-chips">
+                  {m.pick ? m.pick.map((x) => <button type="button" key={x.r + x.c} onClick={() => choose(x)} disabled={busy}><span dir="auto">{x.c}</span>{m.pick.some((y) => y.s !== x.s) && <small>{x.s}</small>}</button>)
+                    : m.subj.map((x) => <button type="button" key={x} onClick={() => chooseSubj(x)} disabled={busy}><span>{x}</span></button>)}
+                </div>
+              </div>
+            );
+          }
           if (m.err) {
             return (
               <div key={i} className="pd-dkc-duck pd-dkc-bad">
@@ -219,6 +283,15 @@ export default function DuckChatPage() {
             <div key={i} className="pd-dkc-duck">
               <div className="pd-dk-txt" dir="auto" dangerouslySetInnerHTML={{ __html: html(m.a) }} />
               {m.by === 'cf' && <p className="pd-dk-dim">{t('duck.backup')}</p>}
+              {m.step && i === msgs.length - 1 && (
+                <div className="pd-dkc-acts">
+                  {!m.step.quiz && m.step.k + 1 < m.step.steps.length && <button type="button" className="go" onClick={() => teach(m.step, m.step.k + 1)} disabled={busy}><Play size={14} />{t('duck.next')} ({m.step.k + 2}/{m.step.steps.length})</button>}
+                  {m.step.quiz && m.step.k >= 0 && m.step.k + 1 < m.step.steps.length && <button type="button" className="go" onClick={() => teach(m.step, m.step.k + 1)} disabled={busy}><Play size={14} />{t('duck.next')} ({m.step.k + 2}/{m.step.steps.length})</button>}
+                  {!m.step.quiz && <button type="button" onClick={() => quiz(m.step, m.step.k)} disabled={busy}><GraduationCap size={14} />{t('duck.quiz')}</button>}
+                  {m.step.k + 1 >= m.step.steps.length && !(m.step.quiz && m.step.k < 0) && <button type="button" onClick={() => quiz(m.step, -1)} disabled={busy}><GraduationCap size={14} />{t('duck.quizAll')}</button>}
+                </div>
+              )}
+              {m.step && !m.step.quiz && m.step.k + 1 >= m.step.steps.length && i === msgs.length - 1 && <p className="pd-dk-dim">{t('duck.done')}</p>}
               {i === msgs.length - 1 && typeof m.left === 'number' && m.left <= 10 && <p className="pd-dk-dim">{t('duck.left').replace('{n}', m.left)}</p>}
               {m.src && m.src.length > 0 && (
                 <div className="pd-dk-src">

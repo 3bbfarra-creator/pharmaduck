@@ -1,5 +1,6 @@
 // «اسأل البطة» (2026-12-20): a study duck that answers from the site's own «شرح».
-//   POST /duck/ask   { q, ids: [section ids], route, id: device, h: [{ q, a }] the chat's last turns, context only } → { a, by: 'gemini' | 'cf', src: [{ n, i, k, h, s, c, r }], cached }
+//   POST /duck/ask   { q, ids: [section ids], route, id: device, h: [{ q, a }] the chat's last turns, context only,
+//                      mode: 'teach' | 'quiz' (a chapter's step, MODES) } → { a, by: 'gemini' | 'cf', src: [{ n, i, k, h, s, c, r }], cached }
 //   POST /duck/check {token} → developers only: each provider of CHAIN asked one tiny question now, and today's use
 //   POST /duck/extra {}  → { docs: [{ i: 'u:<slug>:<n>', s, r, c, h, en, t }] }  the published uploaded challenges' sections,
 //                          which the browser searches beside /duck/search.json (ids 'u:…' are read back from dev_chal)
@@ -144,10 +145,17 @@ function histOf(h) {
     .filter((x) => x.q && x.a);
 }
 
-function promptOf(q, secs, hist = []) {
+// a chapter taught in steps (owner, 2026-12-20: «شرح شابتر معين بيطلبه الطالب»): the chat sends a step's sections with
+// mode 'teach', and 'quiz' for «اختبرني»; these lines go before the question and outrank the length rule of SYSTEM
+const MODES = {
+  teach: 'الطالب بيدرس شابتر خطوة خطوة، وهاي خطوة منه. اشرح المقاطع اللي تحت كاملة وبترتيبها، زي مدرّس خصوصي: الفكرة أول، بعدين التفاصيل المهمة كلها (الأرقام والأسماء والأمثلة)، ومثال أو تشبيه بسيط إذا بيساعد. هون مسموح لحد 25 سطر. ما تختصر معلومة موجودة بالمقاطع. بالآخر سطر «الخلاصة:» بجملة وحدة. ما تسأله إذا بدو يكمّل.',
+  quiz: 'اختبر الطالب على المقاطع اللي تحت بس: اكتب 3 أسئلة اختيار من متعدد مرقّمة، لكل سؤال 4 خيارات (a, b, c, d) بأسطر لحالها، بلغة المصطلحات زي الامتحان. بعدهم سطر «الأجوبة:» وتحته لكل سؤال حرف الجواب الصح وليش بنص سطر. ما تحط أرقام المقاطع.',
+};
+function promptOf(q, secs, hist = [], mode = '') {
+  const how = MODES[mode] ? `طلب خاص (أهم من قاعدة الطول):\n${MODES[mode]}\n\n` : '';
   const past = hist.length ? `المحادثة السابقة (للسياق بس، جاوب على السؤال الجديد):\n${hist.map((x) => `الطالب: ${x.q}\nالبطة: ${x.a}`).join('\n\n')}\n\n` : '';
   const ctx = secs.map((d, k) => `[${k + 1}] ${d.k === 'lib' ? '(من سلايدات المادة) ' : ''}${d.s} · ${d.c ? d.c + ' · ' : ''}${d.h}${d.en ? ' (' + d.en + ')' : ''}\n${d.t}`).join('\n\n');
-  return `${past}مقاطع الشرح:\n${ctx || '(ما في مقاطع)'}\n\nسؤال الطالب:\n${q}`;
+  return `${how}${past}مقاطع الشرح:\n${ctx || '(ما في مقاطع)'}\n\nسؤال الطالب:\n${q}`;
 }
 
 // Who writes the answer (owner, 2026-12-20: «ضيف موديلات كمان جنب جيميني»): the first provider in CHAIN that has its key,
@@ -264,7 +272,8 @@ export async function duck(path, body, env, now, ip, origin) {
   if (q.length < 2) return [400, { error: 'short' }];
   if (!dev) return [400, { error: 'bad' }];
   const hist = histOf(body && body.h);
-  const chat = smallTalk(q);
+  const mode = MODES[body && body.mode] ? body.mode : '';
+  const chat = mode ? '' : smallTalk(q);
   if (chat) return [200, { a: chat, by: 'duck', src: [], cached: false }];
 
   const secs = [...(await sectionsOf(env, origin, ids)), ...(await library(env, q.length < 40 && hist.length ? hist[hist.length - 1].q + ' ' + q : q))];
@@ -272,7 +281,7 @@ export async function duck(path, body, env, now, ip, origin) {
 
   // the same question on the same sections: last week's answer, without counting it
   const cache = caches.default;
-  const key = new Request(`https://duck.cache/${await sha(q.toLowerCase() + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'))}`);
+  const key = new Request(`https://duck.cache/${await sha(q.toLowerCase() + '|' + mode + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'))}`);
   const hit = await cache.match(key);
   if (hit) { const j = await hit.json(); return [200, { ...j, src, cached: true }]; }
 
@@ -284,7 +293,7 @@ export async function duck(path, body, env, now, ip, origin) {
   if (left < 0) return [429, { error: acct ? 'limit' : 'guest' }];
   if ((await bump(env, 'ip:' + ip, day, +env.DUCK_IP_DAY || 400)) < 0) return [429, { error: 'limit' }];
 
-  const got = await answer(env, day, promptOf(q, secs, hist));
+  const got = await answer(env, day, promptOf(q, secs, hist, mode));
   if (!got) return [503, { error: 'busy' }];
 
   const out = { a: got.a.slice(0, 4000), by: got.by };

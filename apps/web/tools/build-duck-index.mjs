@@ -1,7 +1,7 @@
 /* «اسأل البطة» (2026-12-20): the duck's knowledge = the «شرح» of every challenge, in the shared notes format
    (public/challenge/notes-blocks.js: a section is { h, en, idea, blocks }). Run before every build
    (package.json "build"); writes, under public/duck/ (generated, not in git):
-     search.json        what the browser searches (lib/duck.js): [{ i, s, r, c, h, en, t }] per section
+     search.json        what the browser searches (lib/duck.js): [{ i, s, r, c, ce, h, en, t }] per section (ce: the chapter's English title)
      s/<n>.json         the same sections in shards of SHARD, which the worker reads by id (workers/transfer/src/duck.js),
                         so the text the AI is given always comes from the site's own files, never from the browser
    Each data file runs in a sandbox with a bare `window`; every object with `blocks` or `idea` is a section, and its
@@ -43,6 +43,9 @@ const FILES = [
   ['tox-data.js', '/toxicology', 'السموم'],
 ];
 
+// a file whose chapter titles are kept in another file (chapter id → title)
+const NAMES = { 'lessons.js': 'game.js' };
+
 const noop = () => {};
 const stubEl = () => ({ style: {}, appendChild: noop, append: noop, setAttribute: noop, addEventListener: noop, classList: { add: noop } });
 const sandbox = () => {
@@ -65,19 +68,28 @@ for (const [file, route, subject] of FILES) {
   const seen = new Set();
   // chapter ids → their titles, from the *_CHAPTERS lists (lessons are often keyed by chapter id)
   const chapName = {};
+  const chapEn = {};   // a chapter's Arabic title → its English one, so «explain the cholinergic chapter» finds it
+  const enOf = (c, ar) => { const e = c.ar && c.t ? c.t : c.en; if (ar && typeof e === 'string' && e.length < 120) chapEn[ar] = clean(e); };
   for (const k of Object.keys(win)) {
-    if (Array.isArray(win[k])) win[k].forEach((c) => { if (c && typeof c.id === 'string' && (c.ar || c.t)) chapName[c.id] = clean(c.ar || c.t); });
+    if (Array.isArray(win[k])) win[k].forEach((c) => { if (c && typeof c.id === 'string' && (c.ar || c.t)) { chapName[c.id] = clean(c.ar || c.t); enOf(c, chapName[c.id]); } });
+  }
+  // the pharma lessons are keyed by chapter id; their titles are in game.js: ['cholin', 'Cholinergic Drugs', 'الأدوية الكولينية', '💧']
+  if (NAMES[file] && fs.existsSync(path.join(SRC, NAMES[file]))) {
+    for (const m of fs.readFileSync(path.join(SRC, NAMES[file]), 'utf8').matchAll(/\['([a-z0-9_-]+)', '([^']+)', '([^']+)', '[^']*'\]/g)) {
+      if (!chapName[m[1]]) { chapName[m[1]] = clean(m[3]); chapEn[chapName[m[1]]] = clean(m[2]); }
+    }
   }
   const walk = (x, chap, depth) => {
     if (!x || typeof x !== 'object' || depth > 9 || seen.has(x)) return;
     seen.add(x);
     if (!Array.isArray(x) && (Array.isArray(x.blocks) || typeof x.idea === 'string') && (x.h || x.en || x.idea)) {
       const t = sectionText(x, MAX_T);
-      docs.push({ s: subject, r: route, c: chap || '', h: clean(x.h || x.en || ''), en: x.h && x.en ? clean(x.en) : '', t });
+      docs.push({ s: subject, r: route, c: chap || '', ce: chapEn[chap] || '', h: clean(x.h || x.en || ''), en: x.h && x.en ? clean(x.en) : '', t });
       return;
     }
     // a chapter: has a title and something below it
     const title = !Array.isArray(x) && typeof x.t === 'string' && x.t.length < 120 ? clean(x.ar || x.t) : '';
+    if (title) enOf(x, title);
     const own = title || (!Array.isArray(x) && typeof x.id === 'string' && chapName[x.id]) || chap;
     for (const k of Object.keys(x)) walk(x[k], (!Array.isArray(x) && !title && chapName[k]) || (!Array.isArray(x) && !own && /^[a-z][a-z0-9_-]{2,}$/i.test(k) && x[k] && x[k].sec ? k : own), depth + 1);
   };
@@ -87,7 +99,7 @@ docs.forEach((d, i) => { d.i = i; });
 
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(path.join(OUT, 's'), { recursive: true });
-fs.writeFileSync(path.join(OUT, 'search.json'), JSON.stringify(docs.map(({ i, s, r, c, h, en, t }) => ({ i, s, r, c, h, en, t }))));
+fs.writeFileSync(path.join(OUT, 'search.json'), JSON.stringify(docs.map(({ i, s, r, c, ce, h, en, t }) => ({ i, s, r, c, ...(ce ? { ce } : {}), h, en, t }))));
 for (let n = 0; n * SHARD < docs.length; n++) {
   fs.writeFileSync(path.join(OUT, 's', `${n}.json`), JSON.stringify(docs.slice(n * SHARD, (n + 1) * SHARD)));
 }
