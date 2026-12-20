@@ -2,7 +2,7 @@
    (public/challenge/notes-blocks.js: a section is { h, en, idea, blocks }). Run before every build
    (package.json "build"); writes, under public/duck/ (generated, not in git):
      search.json        what the browser searches (lib/duck.js): [{ i, s, r, c, ce, h, en, t }] per section (ce: the chapter's English title)
-     s/<n>.json         the same sections in shards of SHARD, which the worker reads by id (workers/transfer/src/duck.js),
+     s/<n>.json         the same sections in shards of SHARD (plus sc: the section's scene, im: its pictures [[url, ar, en]]), which the worker reads by id (workers/transfer/src/duck.js),
                         so the text the AI is given always comes from the site's own files, never from the browser
    Each data file runs in a sandbox with a bare `window`; every object with `blocks` or `idea` is a section, and its
    chapter is the nearest object above it with a title. Add a new challenge's notes file to FILES with its route. */
@@ -43,6 +43,10 @@ const FILES = [
   ['tox-data.js', '/toxicology', 'السموم'],
 ];
 
+// pictures of a section (img: [key]) are kept on the site: file → [its map of key → [w, h, ar, en, credit], folder]
+// (owner, 2026-12-20: «امكانية البطة من ارفاق صور في ردها»: the duck shows its sources' pictures and scenes)
+const PICS = { 'botany-data.js': ['PD_BOT_IMG', 'botany'], 'patho-data.js': ['PD_PAT_IMG', 'patho'] };
+const PIC_MAX = 3;
 // a file whose chapter titles are kept in another file (chapter id → title)
 const NAMES = { 'lessons.js': 'game.js' };
 
@@ -84,7 +88,15 @@ for (const [file, route, subject] of FILES) {
     seen.add(x);
     if (!Array.isArray(x) && (Array.isArray(x.blocks) || typeof x.idea === 'string') && (x.h || x.en || x.idea)) {
       const t = sectionText(x, MAX_T);
-      docs.push({ s: subject, r: route, c: chap || '', ce: chapEn[chap] || '', h: clean(x.h || x.en || ''), en: x.h && x.en ? clean(x.en) : '', t });
+      const d = { s: subject, r: route, c: chap || '', ce: chapEn[chap] || '', h: clean(x.h || x.en || ''), en: x.h && x.en ? clean(x.en) : '', t };
+      if (typeof x.scene === 'string' && /^[a-z0-9_-]+([:@][a-z0-9_-]+)*$/i.test(x.scene)) d.sc = x.scene;
+      const pm = PICS[file] && win[PICS[file][0]];
+      if (pm && Array.isArray(x.img)) {
+        const im = x.img.filter((k) => typeof k === 'string' && pm[k] && fs.existsSync(path.join(SRC, PICS[file][1], k + '.webp')))
+          .slice(0, PIC_MAX).map((k) => [`/challenge/${PICS[file][1]}/${k}.webp`, clean(pm[k][2] || ''), clean(pm[k][3] || '')]);
+        if (im.length) d.im = im;
+      }
+      docs.push(d);
       return;
     }
     // a chapter: has a title and something below it

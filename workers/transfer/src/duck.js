@@ -1,4 +1,5 @@
 // «اسأل البطة» (2026-12-20): a study duck that answers from the site's own «شرح».
+//   (src also carries sc: the section's scene and im: its pictures [[url, ar, en]], shown under the answer)
 //   POST /duck/ask   { q, ids: [section ids], route, id: device, h: [{ q, a }] the chat's last turns, context only,
 //                      mode: 'teach' | 'quiz' (a chapter's step, MODES), img: a picture (data: URL) the question is about,
 //                      doc + docName + docCut: a file's text, seen: what /duck/see read in a picture }
@@ -76,7 +77,8 @@ async function uploads(env) {
     ch.sections.slice(0, 400).forEach((x, n) => {
       if (!x || (!x.blocks && !x.idea)) return;
       docs.push({ i: `u:${row.slug}:${n}`, k: 'up', s: clean(row.title || ch.title || ''), r: '/c/' + row.slug, c: chap[x.ch] || '',
-        h: clean(x.h || x.en || ''), en: x.h && x.en ? clean(x.en) : '', t: sectionText(x) });
+        h: clean(x.h || x.en || ''), en: x.h && x.en ? clean(x.en) : '', t: sectionText(x),
+        ...(typeof x.scene === 'string' && /^[a-z0-9_-]+([:@][a-z0-9_-]+)*$/i.test(x.scene) ? { sc: x.scene } : {}) });
     });
   }
   up = docs; upAt = Date.now();
@@ -303,7 +305,7 @@ async function see(body, env, now, ip) {
 
 export async function duck(path, body, env, now, ip, origin) {
   if (path === '/duck/extra') {
-    try { return [200, { docs: (await uploads(env)).map(({ k, ...d }) => d) }]; } catch (e) { return [200, { docs: [] }]; }
+    try { return [200, { docs: (await uploads(env)).map(({ k, sc, ...d }) => d) }]; } catch (e) { return [200, { docs: [] }]; }
   }
   if (path === '/duck/check') {
     if (!(await devOf(env, body && body.token, now))) return [403, { error: 'dev' }];
@@ -328,7 +330,8 @@ export async function duck(path, body, env, now, ip, origin) {
   if (chat) return [200, { a: chat, by: 'duck', src: [], cached: false }];
 
   const secs = [...(await sectionsOf(env, origin, ids)), ...(await library(env, q.length < 40 && hist.length ? hist[hist.length - 1].q + ' ' + q : q))];
-  const src = secs.map((d, k) => ({ n: k + 1, i: d.i, k: d.k || '', h: d.h, s: d.s, r: d.r, c: d.c }));
+  // sc / im: the section's scene and pictures, which the chat shows under the answer (build-duck-index.mjs)
+  const src = secs.map((d, k) => ({ n: k + 1, i: d.i, k: d.k || '', h: d.h, s: d.s, r: d.r, c: d.c, ...(d.sc ? { sc: d.sc } : {}), ...(d.im ? { im: d.im } : {}) }));
 
   // the same question on the same sections: last week's answer, without counting it
   const cache = caches.default;

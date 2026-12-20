@@ -130,6 +130,8 @@ export const translations = {
       done: 'خلصنا الشابتر، برافو عليك.',
       whichChap: 'أي شابتر قصدك؟',
       whichSubj: 'من أي مادة؟',
+      watch: 'شوف كيف بيصير',
+      sceneBad: 'ما قدرنا نفتح المشهد، جرّب كمان شوي.',
       att: {
         add: 'ارفق صورة أو ملف',
         remove: 'شيل المرفق',
@@ -500,6 +502,8 @@ export const translations = {
       done: 'Chapter done. Well done.',
       whichChap: 'Which chapter?',
       whichSubj: 'Which subject?',
+      watch: 'Watch it happen',
+      sceneBad: "Couldn't open the scene. Try again in a bit.",
       att: {
         add: 'Attach a picture or a file',
         remove: 'Remove the attachment',

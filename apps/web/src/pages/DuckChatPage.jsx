@@ -1,4 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Helmet } from 'react-helmet';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { MessageCircleQuestion, Send, BookOpen, FileText, LoaderCircle, ArrowRight, ArrowLeft, SquarePen, RotateCcw, LogIn, ListOrdered, Play, GraduationCap, ExternalLink, Paperclip, ImageIcon, History, Pin, PinOff, Trash2, X, Search } from 'lucide-react';
@@ -96,6 +97,51 @@ async function shrink(file, side, q) {
   if (bm.close) bm.close();
   return c.toDataURL('image/jpeg', q);
 }
+/* The duck's pictures (owner, 2026-12-20: «امكانية البطة من ارفاق صور في ردها»): under an answer, the scenes («شوف كيف
+   بيصير», public/challenge/scenes.js) and the pictures kept on the site of the sections it answered from: those it cites
+   ([n]) when it cites any. Drawn pictures are not made up: only the site's own, which are checked. */
+const SCENE_MAX = 2;
+const PICS_MAX = 4;
+function mediaOf(m) {
+  const src = (m.src || []).filter((x) => x.sc || (x.im && x.im.length));
+  const cited = new Set(Array.from(String(m.a || '').matchAll(/\[(\d)\]/g), (x) => +x[1]));
+  const use = cited.size ? src.filter((x) => cited.has(x.n)) : src;
+  const scenes = [], pics = [];
+  use.forEach((x) => {
+    if (x.sc && scenes.length < SCENE_MAX && !scenes.some((y) => y.sc === x.sc)) scenes.push(x);
+    (x.im || []).forEach((p) => { if (pics.length < PICS_MAX && !pics.some((y) => y[0] === p[0])) pics.push(p); });
+  });
+  return { scenes, pics };
+}
+let scenesP = null;
+const loadScenes = () => scenesP || (scenesP = new Promise((ok, no) => {
+  if (window.pdScenes) { ok(window.pdScenes); return; }
+  const sc = document.createElement('script');
+  sc.src = '/challenge/scenes.js';
+  sc.onload = () => ok(window.pdScenes);
+  sc.onerror = () => { scenesP = null; no(new Error('scenes')); };
+  document.head.appendChild(sc);
+}));
+function Scene({ x, t }) {
+  const host = useRef(null);
+  const [st, setSt] = useState('');   // '' | 'wait' | 'on' | 'bad'
+  const play = () => {
+    setSt('wait');
+    loadScenes().then((S) => S.mount(host.current, x.sc)).then(() => setSt('on')).catch(() => setSt('bad'));
+  };
+  return (
+    <div className="pd-dkc-scene">
+      {st !== 'on' && (
+        <button type="button" onClick={play} disabled={st === 'wait'}>
+          {st === 'wait' ? <LoaderCircle size={16} className="pd-dk-spin" aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}
+          <span><b>{t('duck.watch')}</b><small dir="auto">{x.h}</small></span>
+        </button>
+      )}
+      {st === 'bad' && <p className="pd-dk-dim">{t('duck.sceneBad')}</p>}
+      <div ref={host} />
+    </div>
+  );
+}
 const isPic = (f) => /^image\//.test(f.type || '') || /\.(png|jpe?g|webp|gif|bmp|heic)$/i.test(f.name || '');
 // a chapter as the chat keeps it: its place and its steps (lib/duck.js stepsOf)
 const planOf = (ch) => ({ s: ch.s, r: ch.r, c: ch.c, steps: stepsOf(ch) });
@@ -119,6 +165,7 @@ export default function DuckChatPage() {
   const [find, setFind] = useState('');
   const [att, setAtt] = useState(null);           // { k: 'img', n, img, th } | { k: 'doc', n, doc, cut, np, all } | { wait, say } | { bad }
   const pickRef = useRef(null);
+  const [zoom, setZoom] = useState(null);         // a picture of an answer, shown big
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState(false);
   const box = useRef(null);
@@ -363,6 +410,25 @@ export default function DuckChatPage() {
             <div key={i} className="pd-dkc-duck">
               <div className="pd-dk-txt" dir="auto" dangerouslySetInnerHTML={{ __html: html(m.a) }} />
               {m.by === 'cf' && <p className="pd-dk-dim">{t('duck.backup')}</p>}
+              {(() => {
+                const { scenes, pics } = mediaOf(m);
+                if (!scenes.length && !pics.length) return null;
+                return (
+                  <div className="pd-dkc-media">
+                    {pics.length > 0 && (
+                      <div className="pd-dkc-pics">
+                        {pics.map((p) => (
+                          <button type="button" key={p[0]} onClick={() => setZoom(p)} aria-label={p[1] || p[2]}>
+                            <img src={p[0]} alt={p[1] || p[2]} loading="lazy" />
+                            <small dir="auto">{p[1] || p[2]}</small>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    {scenes.map((x) => <Scene key={x.sc} x={x} t={t} />)}
+                  </div>
+                );
+              })()}
               {m.step && i === msgs.length - 1 && (
                 <div className="pd-dkc-acts">
                   {!m.step.quiz && m.step.k + 1 < m.step.steps.length && <button type="button" className="go" onClick={() => teach(m.step, m.step.k + 1)} disabled={busy}><Play size={14} />{t('duck.next')} ({m.step.k + 2}/{m.step.steps.length})</button>}
@@ -415,6 +481,16 @@ export default function DuckChatPage() {
         </button>
       </form>
       <p className="pd-dk-note">{t('duck.note')}</p>
+      {zoom && createPortal(
+        <div className="pd-dkc-zoom" role="dialog" aria-label={zoom[1] || zoom[2]} onClick={() => setZoom(null)}>
+          <figure onClick={(e) => e.stopPropagation()}>
+            <img src={zoom[0]} alt={zoom[1] || zoom[2]} />
+            <figcaption><span dir="auto">{zoom[1]}</span>{zoom[2] && <small dir="ltr">{zoom[2]}</small>}</figcaption>
+            <button type="button" onClick={() => setZoom(null)} aria-label={t('duck.close')}><X size={18} /></button>
+          </figure>
+        </div>,
+        document.body,
+      )}
     </div>
   );
 }
