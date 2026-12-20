@@ -29,7 +29,8 @@ export function sectionText(x, max = 1400) {
 }
 
 const STOP = new Set(('شو ما هو هي هاد هاي هدا هذا هذه في من على عن الى إلى او أو و ثم لما ليش كيف وين ايش إيش يعني بين مع كل بس اذا إذا ' +
-  'لو انو إنو انه إنه شي اشي كان بيكون بدي the a an of in on to and or is are was what why how which does do for with by vs between').split(' '));
+  'لو انو إنو انه إنه شي اشي كان بيكون بدي صح غلط خطا صحيح العبارات التاليه اختر الجواب ' +
+  'the a an of in on to and or is are was what why how which does do for with by vs between true false correct incorrect following all none above except statement choose answer').split(' ').map(fold));
 // Arabic: no tashkeel, أإآ→ا، ة→ه، ى→ي, «ال» and a leading و/ب/ل/ف/ك+ال dropped, a plural ات/ين/ون dropped;
 // English: lower case, a plural s dropped
 export function fold(w) {

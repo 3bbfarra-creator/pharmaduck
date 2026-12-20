@@ -108,7 +108,7 @@ export const translations = {
     duck: {
       title: 'اسأل البطة',
       intro: 'اسأل عن أي مادة، والبطة بتجاوبك من شرح الموقع وسلايدات المكتبة وبتدلّك وين تقرأ.',
-      placeholder: 'مثلاً: شو الفرق بين potency و efficacy؟',
+      placeholder: 'اكتب سؤالك، أو الصق سؤال صح وغلط أو اختيار من متعدد مع خياراته',
       ask: 'اسأل',
       close: 'سكّر',
       thinking: 'البطة بتدوّر بالشرح…',
@@ -434,7 +434,7 @@ export const translations = {
     duck: {
       title: 'Ask the Duck',
       intro: "Ask about any subject; the duck answers from the site's notes and the library's slides, and shows where to read.",
-      placeholder: 'e.g. What is the difference between potency and efficacy?',
+      placeholder: 'Type a question, or paste a True/False or MCQ with its options',
       ask: 'Ask',
       close: 'Close',
       thinking: 'The duck is searching the notes…',

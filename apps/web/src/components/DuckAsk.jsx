@@ -74,7 +74,7 @@ export default function DuckAsk() {
             </div>
             <p className="pd-dk-dim">{t('duck.intro')}</p>
             <form className="pd-dk-form" onSubmit={send}>
-              <textarea ref={box} value={q} maxLength={500} rows={2} placeholder={t('duck.placeholder')}
+              <textarea ref={box} value={q} maxLength={2000} rows={3} placeholder={t('duck.placeholder')}
                 onChange={(e) => setQ(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) send(e); }} />
               <button type="submit" disabled={busy} aria-label={t('duck.ask')}>

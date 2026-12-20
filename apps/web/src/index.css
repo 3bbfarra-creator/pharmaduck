@@ -3027,7 +3027,7 @@ html.pd-light .md-hub .md-hub-lb{background:linear-gradient(90deg,#FEF3C7,#FDE68
 .pd-dk-head button{width:36px;height:36px;border-radius:50%;border:1px solid var(--pd-line-2);background:transparent;color:var(--pd-text);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
 .pd-dk-dim{color:var(--pd-muted);font-size:13px;margin:6px 0 10px}
 .pd-dk-form{display:flex;gap:8px;align-items:flex-end}
-.pd-dk-form textarea{flex:1;resize:none;min-height:48px;max-height:140px;padding:10px 12px;border-radius:14px;border:1px solid var(--pd-line-2);background:var(--pd-bg);color:var(--pd-text);font:inherit;font-size:15px}
+.pd-dk-form textarea{flex:1;resize:none;min-height:48px;max-height:220px;padding:10px 12px;border-radius:14px;border:1px solid var(--pd-line-2);background:var(--pd-bg);color:var(--pd-text);font:inherit;font-size:15px}
 .pd-dk-form button{width:48px;height:48px;flex:none;border-radius:14px;border:0;background:var(--pd-accent,#34d399);color:#062016;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
 .pd-dk-form button:disabled{opacity:.6;cursor:default}
 .pd-dk-spin{animation:pd-dk-spin 1s linear infinite}
