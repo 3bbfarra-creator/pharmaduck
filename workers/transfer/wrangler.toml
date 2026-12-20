@@ -23,6 +23,7 @@ MAIL_FROM = "PharmaDuck <team@pharmaduck.com>"   # not "noreply" (Gmail trusts t
 # Workers AI (the AI binding below) is last.
 GEMINI_MODEL = "gemini-flash-lite-latest"
 GEMINI_MODEL_2 = "gemini-flash-latest"
+GEMMA_MODEL = "gemma-3-27b-it"            # Google's open model, same key, its own allowance
 MISTRAL_MODEL = "mistral-saba-latest"       # Mistral's model made for Arabic
 CEREBRAS_MODEL = "llama-3.3-70b"
 GROQ_MODEL = "llama-3.3-70b-versatile"

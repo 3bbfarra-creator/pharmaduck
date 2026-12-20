@@ -160,15 +160,24 @@ const UA = 'pharmaduck-duck';
 async function jsonOf(r, who) {
   const t = await r.text();
   if (!r.ok) { const e = new Error(`${who} ${r.status} ${t.slice(0, 80)}`); e.status = r.status; throw e; }
-  try { return JSON.parse(t); } catch (x) { const e = new Error(`${who}: ${t.slice(0, 60)}`); e.status = r.status; throw e; }
+  try { return JSON.parse(t); } catch (x) {
+    // not JSON (GitHub answered «OK»): say where the request ended up, which shows a redirect
+    const e = new Error(`${who} ${r.status}: ${t.slice(0, 60)}${r.redirected ? ' → ' + r.url : ''}`); e.status = r.status; throw e;
+  }
 }
 async function askGemini(env, model, prompt, think = true) {
   const gen = { temperature: 0.2, maxOutputTokens: 1800 };
-  if (!think) gen.thinkingConfig = { thinkingBudget: 0 };   // a thinking model (Flash) answers in seconds instead of timing out
+  // a thinking model (Flash) answers in seconds instead of timing out: 2.x takes a budget, newer ones a level
+  if (!think) gen.thinkingConfig = /^gemini-2\./.test(model) ? { thinkingBudget: 0 } : { thinkingLevel: 'minimal' };
+  // Gemma takes no system instruction: the rules go first in the message
+  const gemma = /^gemma/.test(model);
+  const body = gemma
+    ? { contents: [{ role: 'user', parts: [{ text: SYSTEM + '\n\n' + prompt }] }], generationConfig: gen }
+    : { systemInstruction: { parts: [{ text: SYSTEM }] }, contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: gen };
   const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
-    body: JSON.stringify({ systemInstruction: { parts: [{ text: SYSTEM }] }, contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: gen }),
+    body: JSON.stringify(body),
     signal: AbortSignal.timeout(TIMEOUT),
   });
   // a model that refuses the thinking setting: once more without it
@@ -225,11 +234,18 @@ async function modelsOf(env, pid) {
   return ids;
 }
 // the model a CHAIN entry uses today: its own name when the provider has it, else the first of the list that fits `like`
+const NOT_CHAT = /guard|embed|whisper|tts|audio|vision|image|moderation|aqa|imagen|veo|live|transcri|safety|orpheus|compound|ocr/i;
 async function pick(env, m) {
   const want = env[m.v] || m.want;
   const ids = await modelsOf(env, m.p);
   if (!ids || !ids.length || ids.includes(want)) return want;
-  return ids.find((x) => m.like.test(x) && !/guard|embed|whisper|tts|audio|vision|image|moderation|prompt-guard|aqa|imagen|veo|live/i.test(x)) || null;
+  const fit = ids.find((x) => m.like.test(x) && !NOT_CHAT.test(x));
+  if (fit || !m.spare) return fit || null;
+  // `spare`: the provider no longer has this family at all, so take a chat model none of its other entries uses
+  const taken = new Set();
+  const at = CHAIN.indexOf(m);
+  for (const [i, o] of CHAIN.entries()) if (o.p === m.p && o !== m && (!o.spare || i < at)) taken.add(await pick(env, o));
+  return ids.find((x) => !taken.has(x) && !NOT_CHAT.test(x) && x !== want) || null;
 }
 // id: the answer's `by` and its counter · p: provider · v: its wrangler var · want: default name · like: a stand-in
 // when that name is gone · day: its default daily cap
@@ -237,12 +253,13 @@ const CHAIN = [
   { id: 'gemini', p: 'gemini', v: 'GEMINI_MODEL', want: 'gemini-flash-lite-latest', like: /^gemini-[\d.]+-flash-lite$/, day: 450 },
   { id: 'mistral', p: 'mistral', v: 'MISTRAL_MODEL', want: 'mistral-saba-latest', like: /saba|^mistral-small-latest$/, day: 400 },
   { id: 'gemini2', p: 'gemini', v: 'GEMINI_MODEL_2', want: 'gemini-flash-latest', like: /^gemini-[\d.]+-flash$/, day: 200, think: false },
+  { id: 'gemma', p: 'gemini', v: 'GEMMA_MODEL', want: 'gemma-3-27b-it', like: /^gemma-[\d.n]+-27b-it$|^gemma-.*-it$/, day: 300 },
   { id: 'ghdeep', p: 'github', v: 'GH_MODEL_DEEP', want: 'deepseek/DeepSeek-V3-0324', like: /deepseek-v3/i, day: 45 },
   { id: 'qwen', p: 'groq', v: 'GROQ_MODEL_QWEN', want: 'qwen/qwen3-32b', like: /qwen/i, day: 45 },
   { id: 'cerebras', p: 'cerebras', v: 'CEREBRAS_MODEL', want: 'llama-3.3-70b', like: /llama|qwen|gpt-oss/i, day: 200 },
-  { id: 'groq', p: 'groq', v: 'GROQ_MODEL', want: 'llama-3.3-70b-versatile', like: /llama-3/i, day: 45 },
+  { id: 'groq', p: 'groq', v: 'GROQ_MODEL', want: 'llama-3.3-70b-versatile', like: /llama-3|kimi/i, day: 45, spare: true },
   { id: 'groq2', p: 'groq', v: 'GROQ_MODEL_2', want: 'openai/gpt-oss-120b', like: /gpt-oss-120b/, day: 45 },
-  { id: 'llama4', p: 'groq', v: 'GROQ_MODEL_L4', want: 'meta-llama/llama-4-maverick-17b-128e-instruct', like: /llama-4/i, day: 45 },
+  { id: 'llama4', p: 'groq', v: 'GROQ_MODEL_L4', want: 'meta-llama/llama-4-maverick-17b-128e-instruct', like: /llama-4|deepseek|mistral/i, day: 45, spare: true },
   { id: 'github', p: 'github', v: 'GH_MODEL', want: 'openai/gpt-4o-mini', like: /gpt-4o-mini/i, day: 140 },
   { id: 'gh41', p: 'github', v: 'GH_MODEL_41', want: 'openai/gpt-4.1-mini', like: /gpt-4\.1-mini/i, day: 140 },
   { id: 'cf', p: 'cf', day: 60 },
