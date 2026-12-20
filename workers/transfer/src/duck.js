@@ -8,8 +8,7 @@
 // The browser searches the notes (apps/web/src/lib/duck.js over /duck/search.json) and sends only the ids of the best
 // sections; the worker reads those sections from the site's own files (/duck/s/<n>.json, made by
 // apps/web/tools/build-duck-index.mjs), so the AI is only ever given the site's text plus the student's question.
-// Who writes the answer: Gemini (GEMINI_API_KEY secret, model GEMINI_MODEL) while the day's count is under
-// DUCK_GEMINI_DAY; past that, or when Gemini refuses (limit, error), Workers AI (the AI binding, model DUCK_CF_MODEL).
+// Who writes the answer: the first free provider of CHAIN (below) that still has some of its day left.
 // Limits (owner, 2026-12-20): a guest DUCK_DEVICE_DAY questions a day per device, a student signed in with «حسابي»
 // (body.token) DUCK_ACCOUNT_DAY per account, and DUCK_IP_DAY per network (table duck_use). The answer carries `left`. Answers are kept for a
 // week in the Cache API, so a question asked again costs nothing.
@@ -149,34 +148,71 @@ function promptOf(q, secs, hist = []) {
   return `${past}مقاطع الشرح:\n${ctx || '(ما في مقاطع)'}\n\nسؤال الطالب:\n${q}`;
 }
 
-async function askGemini(env, q, secs, hist) {
-  const model = env.GEMINI_MODEL || 'gemini-flash-lite-latest';
+// Who writes the answer (owner, 2026-12-20: «ضيف موديلات كمان جنب جيميني»): the first provider in CHAIN that has its key,
+// has not reached its own day (DUCK_<ID>_DAY, counted in duck_use as '*<id>') and answers. A provider that says 429 is
+// out for the rest of the day. One without its key is skipped, so a key added later starts working on the next deploy.
+// Each model is a var (GEMINI_MODEL…); the keys are secrets copied from GitHub by the workflows.
+const TIMEOUT = 25000;
+async function askGemini(env, model, prompt) {
   const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: SYSTEM }] },
-      contents: [{ role: 'user', parts: [{ text: promptOf(q, secs, hist) }] }],
+      contents: [{ role: 'user', parts: [{ text: prompt }] }],
       generationConfig: { temperature: 0.2, maxOutputTokens: 1800 },
     }),
+    signal: AbortSignal.timeout(TIMEOUT),
   });
-  if (!r.ok) throw new Error('gemini ' + r.status);
+  if (!r.ok) { const e = new Error('gemini ' + r.status); e.status = r.status; throw e; }
   const j = await r.json();
   const parts = (((j.candidates || [])[0] || {}).content || {}).parts || [];
-  const a = parts.map((p) => p.text || '').join('').trim();
-  if (!a) throw new Error('gemini empty');
-  return a;
+  return parts.map((p) => p.text || '').join('').trim();
 }
-
-async function askCf(env, q, secs, hist) {
-  if (!env.AI) throw new Error('no ai');
+// Mistral, Cerebras, Groq and GitHub Models all speak the OpenAI chat format
+async function askOpenAi(url, key, model, prompt) {
+  const r = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
+    body: JSON.stringify({ model, messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: prompt }], temperature: 0.2, max_tokens: 1800 }),
+    signal: AbortSignal.timeout(TIMEOUT),
+  });
+  if (!r.ok) { const e = new Error(url + ' ' + r.status); e.status = r.status; throw e; }
+  const j = await r.json();
+  return String((((j.choices || [])[0] || {}).message || {}).content || '').trim();
+}
+async function askCf(env, prompt) {
   const out = await env.AI.run(env.DUCK_CF_MODEL || '@cf/meta/llama-3.3-70b-instruct-fp8-fast', {
-    messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: promptOf(q, secs, hist) }],
+    messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: prompt }],
     max_tokens: 1800, temperature: 0.2,
   });
-  const a = String((out && (out.response || out.result)) || '').trim();
-  if (!a) throw new Error('cf empty');
-  return a;
+  return String((out && (out.response || out.result)) || '').trim();
+}
+// id: the answer's `by` and its counter · key: needs this secret · day: its default daily cap
+const CHAIN = [
+  { id: 'gemini', key: 'GEMINI_API_KEY', day: 450, run: (env, p) => askGemini(env, env.GEMINI_MODEL || 'gemini-flash-lite-latest', p) },
+  { id: 'mistral', key: 'MISTRAL_API_KEY', day: 400, run: (env, p) => askOpenAi('https://api.mistral.ai/v1/chat/completions', env.MISTRAL_API_KEY, env.MISTRAL_MODEL || 'mistral-saba-latest', p) },
+  { id: 'gemini2', key: 'GEMINI_API_KEY', day: 200, run: (env, p) => askGemini(env, env.GEMINI_MODEL_2 || 'gemini-flash-latest', p) },
+  { id: 'cerebras', key: 'CEREBRAS_API_KEY', day: 200, run: (env, p) => askOpenAi('https://api.cerebras.ai/v1/chat/completions', env.CEREBRAS_API_KEY, env.CEREBRAS_MODEL || 'llama-3.3-70b', p) },
+  { id: 'groq', key: 'GROQ_API_KEY', day: 45, run: (env, p) => askOpenAi('https://api.groq.com/openai/v1/chat/completions', env.GROQ_API_KEY, env.GROQ_MODEL || 'llama-3.3-70b-versatile', p) },
+  { id: 'groq2', key: 'GROQ_API_KEY', day: 45, run: (env, p) => askOpenAi('https://api.groq.com/openai/v1/chat/completions', env.GROQ_API_KEY, env.GROQ_MODEL_2 || 'openai/gpt-oss-120b', p) },
+  { id: 'github', key: 'GH_MODELS_TOKEN', day: 140, run: (env, p) => askOpenAi('https://models.github.ai/inference/chat/completions', env.GH_MODELS_TOKEN, env.GH_MODEL || 'openai/gpt-4o-mini', p) },
+  { id: 'cf', key: 'AI', day: 60, run: (env, p) => askCf(env, p) },
+];
+async function answer(env, day, prompt) {
+  for (const m of CHAIN) {
+    if (!env[m.key]) continue;
+    const cap = +env['DUCK_' + m.id.toUpperCase() + '_DAY'] || m.day;
+    if ((await bump(env, '*' + m.id, day, cap)) < 0) continue;
+    try {
+      const a = await m.run(env, prompt);
+      if (a) return { a, by: m.id };
+    } catch (e) {
+      // its free allowance is used up: skip it for the rest of the day
+      if (e && e.status === 429) await env.DB.prepare('INSERT OR REPLACE INTO duck_use (who, day, n) VALUES (?, ?, ?)').bind('*' + m.id, day, 1e6).run();
+    }
+  }
+  return null;
 }
 
 async function sha(s) {
@@ -217,13 +253,10 @@ export async function duck(path, body, env, now, ip, origin) {
   if (left < 0) return [429, { error: acct ? 'limit' : 'guest' }];
   if ((await bump(env, 'ip:' + ip, day, +env.DUCK_IP_DAY || 400)) < 0) return [429, { error: 'limit' }];
 
-  let a = '', by = '';
-  const geminiOk = env.GEMINI_API_KEY && (await bump(env, '*gemini', day, +env.DUCK_GEMINI_DAY || 450)) >= 0;
-  if (geminiOk) { try { a = await askGemini(env, q, secs, hist); by = 'gemini'; } catch (e) { a = ''; } }
-  if (!a) { try { a = await askCf(env, q, secs, hist); by = 'cf'; } catch (e) { a = ''; } }
-  if (!a) return [503, { error: 'busy' }];
+  const got = await answer(env, day, promptOf(q, secs, hist));
+  if (!got) return [503, { error: 'busy' }];
 
-  const out = { a: a.slice(0, 4000), by };
+  const out = { a: got.a.slice(0, 4000), by: got.by };
   await cache.put(key, new Response(JSON.stringify(out), { headers: { 'Content-Type': 'application/json', 'Cache-Control': `max-age=${CACHE_S}` } }));
   return [200, { ...out, src, cached: false, left }];
 }
