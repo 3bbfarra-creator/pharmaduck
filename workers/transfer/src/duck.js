@@ -306,8 +306,9 @@ async function answer(env, day, prompt) {
       const a = await run(env, m, model, prompt);
       if (a) return { a, by: m.id };
     } catch (e) {
-      // its free allowance is used up: skip it for the rest of the day
-      if (e && e.status === 429) await env.DB.prepare('INSERT OR REPLACE INTO duck_use (who, day, n) VALUES (?, ?, ?)').bind('*' + m.id, day, 1e6).run();
+      // its free allowance is used up (429), or the account can't use it (401/402/403: Mistral's free plan has no API):
+      // skip it for the rest of the day
+      if (e && [401, 402, 403, 429].includes(e.status)) await env.DB.prepare('INSERT OR REPLACE INTO duck_use (who, day, n) VALUES (?, ?, ?)').bind('*' + m.id, day, 1e6).run();
     }
   }
   return null;
