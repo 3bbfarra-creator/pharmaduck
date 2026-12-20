@@ -6,6 +6,7 @@
    the challenge the student is on counts a little more. Uploaded challenges come from the worker's /duck/extra (ids
    'u:<slug>:<n>'); the Drive library is searched by the worker itself. */
 import { deviceId } from '@/lib/leaderboard';
+import { currentAccount } from '@/lib/account';
 
 const URL_BASE = (import.meta.env.VITE_TRANSFER_URL || '').trim().replace(/\/+$/, '');
 export const duckAvailable = !!URL_BASE;
@@ -94,7 +95,7 @@ export async function askDuck(q, route, hist = []) {
   try {
     r = await fetch(URL_BASE + '/duck/ask', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ q, ids: found.map((d) => d.i), route, id: deviceId(), h }),
+      body: JSON.stringify({ q, ids: found.map((d) => d.i), route, id: deviceId(), h, token: (currentAccount() || {}).token || undefined }),
     });
   } catch { const e = new Error('net'); e.code = 'net'; throw e; }
   const j = await r.json().catch(() => ({}));

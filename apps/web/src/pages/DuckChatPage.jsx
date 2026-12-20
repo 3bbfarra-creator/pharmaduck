@@ -1,7 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { MessageCircleQuestion, Send, BookOpen, FileText, LoaderCircle, ArrowRight, ArrowLeft, SquarePen, RotateCcw } from 'lucide-react';
+import { MessageCircleQuestion, Send, BookOpen, FileText, LoaderCircle, ArrowRight, ArrowLeft, SquarePen, RotateCcw, LogIn } from 'lucide-react';
 import { useLanguage } from '@/hooks/useLanguage.jsx';
 import { askDuck } from '@/lib/duck';
 
@@ -60,8 +60,8 @@ export default function DuckChatPage() {
   const ask = async (text, base) => {
     setBusy(true);
     let reply;
-    try { const r = await askDuck(text, from.split('?')[0], turns(base)); reply = { a: r.a, by: r.by, src: r.src || [] }; }
-    catch (x) { reply = { err: ['limit', 'net', 'short'].includes(x.code) ? x.code : 'busy', q: text }; }
+    try { const r = await askDuck(text, from.split('?')[0], turns(base)); reply = { a: r.a, by: r.by, src: r.src || [], left: r.left }; }
+    catch (x) { reply = { err: ['limit', 'guest', 'net', 'short'].includes(x.code) ? x.code : 'busy', q: text }; }
     setMsgs((m) => [...m, reply]);
     setBusy(false);
   };
@@ -114,7 +114,8 @@ export default function DuckChatPage() {
             return (
               <div key={i} className="pd-dkc-duck pd-dkc-bad">
                 <p>{t('duck.err.' + m.err)}</p>
-                {m.err !== 'limit' && <button type="button" onClick={() => retry(i)} disabled={busy}><RotateCcw size={14} />{t('duck.retry')}</button>}
+                {m.err === 'guest' && <button type="button" onClick={() => navigate('/account')}><LogIn size={14} />{t('duck.signin')}</button>}
+                {m.err !== 'limit' && m.err !== 'guest' && <button type="button" onClick={() => retry(i)} disabled={busy}><RotateCcw size={14} />{t('duck.retry')}</button>}
               </div>
             );
           }
@@ -122,6 +123,7 @@ export default function DuckChatPage() {
             <div key={i} className="pd-dkc-duck">
               <div className="pd-dk-txt" dir="auto" dangerouslySetInnerHTML={{ __html: html(m.a) }} />
               {m.by === 'cf' && <p className="pd-dk-dim">{t('duck.backup')}</p>}
+              {i === msgs.length - 1 && typeof m.left === 'number' && m.left <= 10 && <p className="pd-dk-dim">{t('duck.left').replace('{n}', m.left)}</p>}
               {m.src && m.src.length > 0 && (
                 <div className="pd-dk-src">
                   <span>{t('duck.sources')}</span>

@@ -22,8 +22,9 @@ MAIL_FROM = "PharmaDuck <team@pharmaduck.com>"   # not "noreply" (Gmail trusts t
 GEMINI_MODEL = "gemini-flash-lite-latest"
 DUCK_CF_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
 DUCK_GEMINI_DAY = "450"     # under the free tier's daily requests for the model above
-DUCK_DEVICE_DAY = "25"      # questions per device a day
-DUCK_IP_DAY = "80"          # questions per network a day
+DUCK_DEVICE_DAY = "25"      # questions a day for a guest (per device)
+DUCK_ACCOUNT_DAY = "60"     # questions a day for a student signed in with «حسابي» (per account, every device together)
+DUCK_IP_DAY = "400"         # questions per network a day (a university's Wi-Fi is one network)
 
 [ai]
 binding = "AI"

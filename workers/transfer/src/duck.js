@@ -10,9 +10,11 @@
 // apps/web/tools/build-duck-index.mjs), so the AI is only ever given the site's text plus the student's question.
 // Who writes the answer: Gemini (GEMINI_API_KEY secret, model GEMINI_MODEL) while the day's count is under
 // DUCK_GEMINI_DAY; past that, or when Gemini refuses (limit, error), Workers AI (the AI binding, model DUCK_CF_MODEL).
-// Limits: DUCK_DEVICE_DAY questions per device and DUCK_IP_DAY per network a day (table duck_use). Answers are kept for a
+// Limits (owner, 2026-12-20): a guest DUCK_DEVICE_DAY questions a day per device, a student signed in with «حسابي»
+// (body.token) DUCK_ACCOUNT_DAY per account, and DUCK_IP_DAY per network (table duck_use). The answer carries `left`. Answers are kept for a
 // week in the Cache API, so a question asked again costs nothing.
 import { words, sectionText, clean } from './duckText.js';
+import { accountOf } from './account.js';
 
 const SHARD = 50;          // same as build-duck-index.mjs
 const MAX_IDS = 4;
@@ -32,7 +34,7 @@ async function ensure(env) {
 async function bump(env, who, day, max) {
   const r = await env.DB.prepare('INSERT INTO duck_use (who, day, n) VALUES (?, ?, 1) ON CONFLICT (who, day) DO UPDATE SET n = n + 1 RETURNING n')
     .bind(who, day).first();
-  return (r ? r.n : 1) <= max;
+  return (r ? r.n : 1) <= max ? max - (r ? r.n : 1) : -1;
 }
 
 const SYSTEM = [
@@ -209,16 +211,19 @@ export async function duck(path, body, env, now, ip, origin) {
 
   await ensure(env);
   const day = new Date(now).toISOString().slice(0, 10);
-  if (!(await bump(env, 'd:' + dev, day, +env.DUCK_DEVICE_DAY || 25))) return [429, { error: 'limit' }];
-  if (!(await bump(env, 'ip:' + ip, day, +env.DUCK_IP_DAY || 80))) return [429, { error: 'limit' }];
+  let acct = null;
+  if (body && body.token) { try { acct = await accountOf(env, body.token, now); } catch (e) { acct = null; } }
+  const left = acct ? await bump(env, 'a:' + acct.id, day, +env.DUCK_ACCOUNT_DAY || 60) : await bump(env, 'd:' + dev, day, +env.DUCK_DEVICE_DAY || 25);
+  if (left < 0) return [429, { error: acct ? 'limit' : 'guest' }];
+  if ((await bump(env, 'ip:' + ip, day, +env.DUCK_IP_DAY || 400)) < 0) return [429, { error: 'limit' }];
 
   let a = '', by = '';
-  const geminiOk = env.GEMINI_API_KEY && (await bump(env, '*gemini', day, +env.DUCK_GEMINI_DAY || 450));
+  const geminiOk = env.GEMINI_API_KEY && (await bump(env, '*gemini', day, +env.DUCK_GEMINI_DAY || 450)) >= 0;
   if (geminiOk) { try { a = await askGemini(env, q, secs, hist); by = 'gemini'; } catch (e) { a = ''; } }
   if (!a) { try { a = await askCf(env, q, secs, hist); by = 'cf'; } catch (e) { a = ''; } }
   if (!a) return [503, { error: 'busy' }];
 
   const out = { a: a.slice(0, 4000), by };
   await cache.put(key, new Response(JSON.stringify(out), { headers: { 'Content-Type': 'application/json', 'Cache-Control': `max-age=${CACHE_S}` } }));
-  return [200, { ...out, src, cached: false }];
+  return [200, { ...out, src, cached: false, left }];
 }

@@ -114,6 +114,8 @@ export const translations = {
       box: 'اكتب سؤالك…',
       paste: 'بتقدر تلصق سؤال صح وغلط أو اختيار من متعدد مع خياراته، أو تحكيلها كيف بدك الجواب.',
       retry: 'جرّب كمان مرة',
+      signin: 'سجّل دخول',
+      left: 'باقيلك {n} أسئلة اليوم',
       thinking: 'البطة بتدوّر بالشرح…',
       sources: 'المصادر',
       slides: 'من سلايدات المادة',
@@ -121,6 +123,7 @@ export const translations = {
       note: 'للدراسة بس، مش لعلاج مرضى. ممكن تغلط، فارجع للشرح.',
       err: {
         limit: 'خلصت أسئلة اليوم، ارجع بكرة.',
+        guest: 'خلصت أسئلتك الـ 25 لليوم. سجّل دخول بـ«حسابي» وبيصير إلك 60 سؤال باليوم.',
         net: 'ما قدرنا نوصل للبطة، تأكد من الإنترنت.',
         short: 'اكتب سؤالك أوضح شوي.',
         busy: 'البطة مشغولة هلأ، جرّب كمان شوي.',
@@ -443,6 +446,8 @@ export const translations = {
       box: 'Ask something…',
       paste: 'You can paste a True/False or an MCQ with its options, or tell it how you want the answer.',
       retry: 'Try again',
+      signin: 'Sign in',
+      left: '{n} questions left today',
       thinking: 'The duck is searching the notes…',
       sources: 'Sources',
       slides: 'From the course slides',
@@ -450,6 +455,7 @@ export const translations = {
       note: 'For studying only, not for treating patients. It can be wrong, so check the notes.',
       err: {
         limit: "You've used today's questions. Come back tomorrow.",
+        guest: "You've used your 25 questions for today. Sign in to get 60 a day.",
         net: "Couldn't reach the duck. Check your connection.",
         short: 'Write your question a bit more clearly.',
         busy: 'The duck is busy right now. Try again in a bit.',
