@@ -161,7 +161,7 @@ async function jsonOf(r, who) {
   const t = await r.text();
   if (!r.ok) { const e = new Error(`${who} ${r.status} ${t.slice(0, 80)}`); e.status = r.status; throw e; }
   try { return JSON.parse(t); } catch (x) {
-    // not JSON (GitHub answered «OK»): say where the request ended up, which shows a redirect
+    // not JSON: say where the request ended up, which shows a redirect
     const e = new Error(`${who} ${r.status}: ${t.slice(0, 60)}${r.redirected ? ' → ' + r.url : ''}`); e.status = r.status; throw e;
   }
 }
@@ -186,7 +186,7 @@ async function askGemini(env, model, prompt, think = true) {
   const parts = (((j.candidates || [])[0] || {}).content || {}).parts || [];
   return parts.filter((x) => !x.thought).map((x) => x.text || '').join('').trim();
 }
-// Mistral, Cerebras, Groq and GitHub Models all speak the OpenAI chat format
+// Mistral, Cerebras and Groq speak the OpenAI chat format (GitHub Models was retired by GitHub on 2026-07-30: its address answers «OK» to everything)
 async function askOpenAi(P, key, model, prompt) {
   const r = await fetch(P.chat, {
     method: 'POST',
@@ -208,7 +208,6 @@ async function askCf(env, prompt) {
 
 // The providers. `list` gives the model names the account can use today, so a retired or misspelt name is replaced by
 // the closest one there (CHAIN's `like`) instead of failing every time (owner, 2026-12-20, after the first check).
-const GH_HEAD = { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
 const PROV = {
   gemini: { name: 'gemini', key: 'GEMINI_API_KEY',
     list: async (env) => (await jsonOf(await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', { headers: { 'x-goog-api-key': env.GEMINI_API_KEY }, signal: AbortSignal.timeout(10000) }), 'gemini list'))
@@ -216,8 +215,6 @@ const PROV = {
   mistral: { name: 'mistral', key: 'MISTRAL_API_KEY', chat: 'https://api.mistral.ai/v1/chat/completions', models: 'https://api.mistral.ai/v1/models' },
   cerebras: { name: 'cerebras', key: 'CEREBRAS_API_KEY', chat: 'https://api.cerebras.ai/v1/chat/completions', models: 'https://api.cerebras.ai/v1/models' },
   groq: { name: 'groq', key: 'GROQ_API_KEY', chat: 'https://api.groq.com/openai/v1/chat/completions', models: 'https://api.groq.com/openai/v1/models' },
-  github: { name: 'github', key: 'GH_MODELS_TOKEN', chat: 'https://models.github.ai/inference/chat/completions', headers: GH_HEAD,
-    list: async (env) => { const j = await jsonOf(await fetch('https://models.github.ai/catalog/models', { headers: { Authorization: `Bearer ${env.GH_MODELS_TOKEN}`, 'User-Agent': UA, ...GH_HEAD }, signal: AbortSignal.timeout(10000) }), 'github list'); return (Array.isArray(j) ? j : j.data || []).map((m) => m.id); } },
 };
 const lists = {};   // provider → { at, ids }, kept LIST_TTL in this worker
 const LIST_TTL = 6 * 3600 * 1000;
@@ -254,14 +251,11 @@ const CHAIN = [
   { id: 'mistral', p: 'mistral', v: 'MISTRAL_MODEL', want: 'mistral-saba-latest', like: /saba|^mistral-small-latest$/, day: 400 },
   { id: 'gemini2', p: 'gemini', v: 'GEMINI_MODEL_2', want: 'gemini-flash-latest', like: /^gemini-[\d.]+-flash$/, day: 200, think: false },
   { id: 'gemma', p: 'gemini', v: 'GEMMA_MODEL', want: 'gemma-3-27b-it', like: /^gemma-[\d.n]+-27b-it$|^gemma-.*-it$/, day: 300 },
-  { id: 'ghdeep', p: 'github', v: 'GH_MODEL_DEEP', want: 'deepseek/DeepSeek-V3-0324', like: /deepseek-v3/i, day: 45 },
   { id: 'qwen', p: 'groq', v: 'GROQ_MODEL_QWEN', want: 'qwen/qwen3-32b', like: /qwen/i, day: 45 },
   { id: 'cerebras', p: 'cerebras', v: 'CEREBRAS_MODEL', want: 'llama-3.3-70b', like: /llama|qwen|gpt-oss/i, day: 200 },
   { id: 'groq', p: 'groq', v: 'GROQ_MODEL', want: 'llama-3.3-70b-versatile', like: /llama-3|kimi/i, day: 45, spare: true },
   { id: 'groq2', p: 'groq', v: 'GROQ_MODEL_2', want: 'openai/gpt-oss-120b', like: /gpt-oss-120b/, day: 45 },
   { id: 'llama4', p: 'groq', v: 'GROQ_MODEL_L4', want: 'meta-llama/llama-4-maverick-17b-128e-instruct', like: /llama-4|deepseek|mistral/i, day: 45, spare: true },
-  { id: 'github', p: 'github', v: 'GH_MODEL', want: 'openai/gpt-4o-mini', like: /gpt-4o-mini/i, day: 140 },
-  { id: 'gh41', p: 'github', v: 'GH_MODEL_41', want: 'openai/gpt-4.1-mini', like: /gpt-4\.1-mini/i, day: 140 },
   { id: 'cf', p: 'cf', day: 60 },
 ];
 const keyOf = (m) => (m.p === 'cf' ? 'AI' : PROV[m.p].key);

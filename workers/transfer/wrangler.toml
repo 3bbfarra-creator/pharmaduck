@@ -19,8 +19,7 @@ MAIL_FROM = "PharmaDuck <team@pharmaduck.com>"   # not "noreply" (Gmail trusts t
 
 # «اسأل البطة» (2026-12-20, src/duck.js): free AI providers tried in order (CHAIN in duck.js), each with its own day
 # (DUCK_<ID>_DAY overrides the default there). Keys are secrets copied from GitHub by the workflows: GEMINI_API_KEY,
-# MISTRAL_API_KEY, CEREBRAS_API_KEY, GROQ_API_KEY, GH_MODELS_TOKEN; a provider without its key is skipped.
-# Workers AI (the AI binding below) is last.
+# MISTRAL_API_KEY, CEREBRAS_API_KEY, GROQ_API_KEY, # Workers AI (the AI binding below) is last.
 GEMINI_MODEL = "gemini-flash-lite-latest"
 GEMINI_MODEL_2 = "gemini-flash-latest"
 GEMMA_MODEL = "gemma-3-27b-it"            # Google's open model, same key, its own allowance
@@ -28,9 +27,6 @@ MISTRAL_MODEL = "mistral-saba-latest"       # Mistral's model made for Arabic
 CEREBRAS_MODEL = "llama-3.3-70b"
 GROQ_MODEL = "llama-3.3-70b-versatile"
 GROQ_MODEL_2 = "openai/gpt-oss-120b"
-GH_MODEL = "openai/gpt-4o-mini"
-GH_MODEL_DEEP = "deepseek/DeepSeek-V3-0324"
-GH_MODEL_41 = "openai/gpt-4.1-mini"
 GROQ_MODEL_QWEN = "qwen/qwen3-32b"
 GROQ_MODEL_L4 = "meta-llama/llama-4-maverick-17b-128e-instruct"
 DUCK_CF_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
