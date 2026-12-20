@@ -1,5 +1,6 @@
 // «اسأل البطة» (2026-12-20): a study duck that answers from the site's own «شرح».
 //   POST /duck/ask   { q, ids: [section ids], route, id: device, h: [{ q, a }] the chat's last turns, context only } → { a, by: 'gemini' | 'cf', src: [{ n, i, k, h, s, c, r }], cached }
+//   POST /duck/check {token} → developers only: each provider of CHAIN asked one tiny question now, and today's use
 //   POST /duck/extra {}  → { docs: [{ i: 'u:<slug>:<n>', s, r, c, h, en, t }] }  the published uploaded challenges' sections,
 //                          which the browser searches beside /duck/search.json (ids 'u:…' are read back from dev_chal)
 // Three kinds of knowledge (src k): '' the built-in challenges' notes, 'up' uploaded challenges, 'lib' the Drive library
@@ -14,6 +15,7 @@
 // week in the Cache API, so a question asked again costs nothing.
 import { words, sectionText, clean } from './duckText.js';
 import { accountOf } from './account.js';
+import { devOf } from './tweaks.js';
 
 const SHARD = 50;          // same as build-duck-index.mjs
 const MAX_IDS = 4;
@@ -189,16 +191,36 @@ async function askCf(env, prompt) {
   return String((out && (out.response || out.result)) || '').trim();
 }
 // id: the answer's `by` and its counter · key: needs this secret · day: its default daily cap
-const CHAIN = [
-  { id: 'gemini', key: 'GEMINI_API_KEY', day: 450, run: (env, p) => askGemini(env, env.GEMINI_MODEL || 'gemini-flash-lite-latest', p) },
-  { id: 'mistral', key: 'MISTRAL_API_KEY', day: 400, run: (env, p) => askOpenAi('https://api.mistral.ai/v1/chat/completions', env.MISTRAL_API_KEY, env.MISTRAL_MODEL || 'mistral-saba-latest', p) },
-  { id: 'gemini2', key: 'GEMINI_API_KEY', day: 200, run: (env, p) => askGemini(env, env.GEMINI_MODEL_2 || 'gemini-flash-latest', p) },
-  { id: 'cerebras', key: 'CEREBRAS_API_KEY', day: 200, run: (env, p) => askOpenAi('https://api.cerebras.ai/v1/chat/completions', env.CEREBRAS_API_KEY, env.CEREBRAS_MODEL || 'llama-3.3-70b', p) },
-  { id: 'groq', key: 'GROQ_API_KEY', day: 45, run: (env, p) => askOpenAi('https://api.groq.com/openai/v1/chat/completions', env.GROQ_API_KEY, env.GROQ_MODEL || 'llama-3.3-70b-versatile', p) },
-  { id: 'groq2', key: 'GROQ_API_KEY', day: 45, run: (env, p) => askOpenAi('https://api.groq.com/openai/v1/chat/completions', env.GROQ_API_KEY, env.GROQ_MODEL_2 || 'openai/gpt-oss-120b', p) },
-  { id: 'github', key: 'GH_MODELS_TOKEN', day: 140, run: (env, p) => askOpenAi('https://models.github.ai/inference/chat/completions', env.GH_MODELS_TOKEN, env.GH_MODEL || 'openai/gpt-4o-mini', p) },
-  { id: 'cf', key: 'AI', day: 60, run: (env, p) => askCf(env, p) },
+const CHAIN = [  // model: the name shown by /duck/check
+  { id: 'gemini', key: 'GEMINI_API_KEY', day: 450, model: (e) => e.GEMINI_MODEL || 'gemini-flash-lite-latest', run: (env, p) => askGemini(env, env.GEMINI_MODEL || 'gemini-flash-lite-latest', p) },
+  { id: 'mistral', key: 'MISTRAL_API_KEY', day: 400, model: (e) => e.MISTRAL_MODEL || 'mistral-saba-latest', run: (env, p) => askOpenAi('https://api.mistral.ai/v1/chat/completions', env.MISTRAL_API_KEY, env.MISTRAL_MODEL || 'mistral-saba-latest', p) },
+  { id: 'gemini2', key: 'GEMINI_API_KEY', day: 200, model: (e) => e.GEMINI_MODEL_2 || 'gemini-flash-latest', run: (env, p) => askGemini(env, env.GEMINI_MODEL_2 || 'gemini-flash-latest', p) },
+  { id: 'cerebras', key: 'CEREBRAS_API_KEY', day: 200, model: (e) => e.CEREBRAS_MODEL || 'llama-3.3-70b', run: (env, p) => askOpenAi('https://api.cerebras.ai/v1/chat/completions', env.CEREBRAS_API_KEY, env.CEREBRAS_MODEL || 'llama-3.3-70b', p) },
+  { id: 'groq', key: 'GROQ_API_KEY', day: 45, model: (e) => e.GROQ_MODEL || 'llama-3.3-70b-versatile', run: (env, p) => askOpenAi('https://api.groq.com/openai/v1/chat/completions', env.GROQ_API_KEY, env.GROQ_MODEL || 'llama-3.3-70b-versatile', p) },
+  { id: 'groq2', key: 'GROQ_API_KEY', day: 45, model: (e) => e.GROQ_MODEL_2 || 'openai/gpt-oss-120b', run: (env, p) => askOpenAi('https://api.groq.com/openai/v1/chat/completions', env.GROQ_API_KEY, env.GROQ_MODEL_2 || 'openai/gpt-oss-120b', p) },
+  { id: 'github', key: 'GH_MODELS_TOKEN', day: 140, model: (e) => e.GH_MODEL || 'openai/gpt-4o-mini', run: (env, p) => askOpenAi('https://models.github.ai/inference/chat/completions', env.GH_MODELS_TOKEN, env.GH_MODEL || 'openai/gpt-4o-mini', p) },
+  { id: 'cf', key: 'AI', day: 60, model: (e) => e.DUCK_CF_MODEL || '@cf/meta/llama-3.3-70b-instruct-fp8-fast', run: (env, p) => askCf(env, p) },
 ];
+// «افحص الموديلات» on /dev: one short question to every provider, not counted in its day (it costs one request each)
+async function check(env, day) {
+  await ensure(env);
+  const used = {};
+  const r = await env.DB.prepare("SELECT who, n FROM duck_use WHERE day = ? AND who LIKE '*%'").bind(day).all();
+  for (const x of r.results || []) used[x.who.slice(1)] = x.n;
+  return Promise.all(CHAIN.map(async (m) => {
+    const cap = +env['DUCK_' + m.id.toUpperCase() + '_DAY'] || m.day;
+    const row = { id: m.id, model: m.model(env), cap, used: Math.min(used[m.id] || 0, cap) };
+    if (!env[m.key]) return { ...row, state: 'nokey' };
+    const t0 = Date.now();
+    try {
+      const a = await m.run(env, 'رد بكلمة وحدة بس: تمام');
+      return { ...row, state: a ? 'ok' : 'empty', ms: Date.now() - t0, say: String(a).slice(0, 40) };
+    } catch (e) {
+      return { ...row, state: e && e.status === 429 ? 'full' : 'error', ms: Date.now() - t0, code: (e && e.status) || String((e && e.message) || e).slice(0, 60) };
+    }
+  }));
+}
+
 async function answer(env, day, prompt) {
   for (const m of CHAIN) {
     if (!env[m.key]) continue;
@@ -223,6 +245,10 @@ async function sha(s) {
 export async function duck(path, body, env, now, ip, origin) {
   if (path === '/duck/extra') {
     try { return [200, { docs: (await uploads(env)).map(({ k, ...d }) => d) }]; } catch (e) { return [200, { docs: [] }]; }
+  }
+  if (path === '/duck/check') {
+    if (!(await devOf(env, body && body.token, now))) return [403, { error: 'dev' }];
+    return [200, { day: new Date(now).toISOString().slice(0, 10), rows: await check(env, new Date(now).toISOString().slice(0, 10)) }];
   }
   if (path !== '/duck/ask') return null;
   const q = norm(body && body.q).slice(0, MAX_Q);

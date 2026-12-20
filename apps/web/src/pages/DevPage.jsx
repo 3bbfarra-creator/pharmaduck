@@ -5,6 +5,9 @@ import { PencilRuler, Pencil, Eye, EyeOff, Upload, Trash2, Hammer, Megaphone, To
 import { useTw, setEditing, setPreview, twEdit, discardTweaks, publishTweaks, TwIcon } from '@/lib/tweaks';
 import { listChallenges, discardChallenge, untrialChallenge } from '@/lib/devchal';
 import { adminPost } from '@/lib/account';
+import DuckCheck from '@/components/DuckCheck';
+
+const SHOW_DUCK = !!(import.meta.env.VITE_TEST_SITE || import.meta.env.DEV);   // «اسأل البطة» is on the test site only (App.jsx)
 
 /* «لوحة المطورين» (owner, 2026-12-13: «اللوحة خليها تبين بالقائمة ولما تنفتح تنفتح صفحة جديدة، وخلي الزر اللي تحت مكانه»).
    The same tools as the dock (components/DevLayer.jsx), on a page of their own at /dev, opened from the side menu:
@@ -156,6 +159,8 @@ export default function DevPage() {
         <Tool icon={BarChart3} title="صعوبة Mega Duck" sub="كل مرحلة: كم انلعبت، كم فازوا، ووين خسروا" to="/dev/megaduck" />
         <Tool icon={KeyRound} title="الأكواد والنصوص" sub="اصنع كود لـ«أن تكون صيدلياً» أو Mega Duck وحدد شو بيعطي، وزيد نصوص جديدة" to="/dev/codes" />
       </section>
+
+      {SHOW_DUCK && <DuckCheck />}
 
       {st.admin && (
         <section className="pd-dv-card">
