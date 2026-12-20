@@ -50,6 +50,7 @@ const ChalUploadPage = React.lazy(() => import('./pages/ChalUploadPage.jsx'));  
 const XPageUploadPage = React.lazy(() => import('./pages/XPageUploadPage.jsx'));   // «صفحة من برّا» (2026-12-14): a page made outside the site, linked to the student's account
 const XPage = React.lazy(() => import('./components/XPage.jsx'));
 import AttachedGames from './components/AttachedGames.jsx';   // «لعبة جوّا تحدي» (2026-12-14): «ألعاب إضافية» in a challenge's tab bar   // «صانع الألعاب» (2026-12-13): a game made at /dev/games
+const DuckAsk = React.lazy(() => import('./components/DuckAsk.jsx'));   // «اسأل البطة» (2026-12-20)
 const GameMakerPage = React.lazy(() => import('./pages/GameMakerPage.jsx'));
 const DevPage = React.lazy(() => import('./pages/DevPage.jsx'));
 const MegaStatsPage = React.lazy(() => import('./pages/MegaStatsPage.jsx'));   // «صعوبة Mega Duck» (2026-12-19), developers only
@@ -877,6 +878,8 @@ const SHOW_TOX = true;   // علم السموم: نشر 2026-12-12 (طلب صا�
 const SHOW_DD = true;   // تصميم الدواء: نشر 2026-12-16 (طلب صاحب الموقع)
 /* 2026-12-08: لعبة «مستشفى البطة» (/duck-hospital) — test site and dev only until the owner says «انشر» (he published the challenge, not the game); then make it true. */
 const SHOW_HOSP = !!(import.meta.env.VITE_TEST_SITE || import.meta.env.DEV);
+// «اسأل البطة» (2026-12-20): only on the test site and in local dev while it is tried out
+const SHOW_DUCK = !!(import.meta.env.VITE_TEST_SITE || import.meta.env.DEV);
 // «الأقسام» in «وضع التعديل» (2026-12-13): a developer can switch these on or off; these are the build's own values
 // «أعضاء الموقع» (2026-12-13): published on pharmaduck.com the same day (owner); «الأقسام» can still switch it off
 const SHOW_MEMBERS = true;
@@ -1959,6 +1962,7 @@ function App() {
           <FixesSync />
           <DomPatcher />
           <AttachedGames />
+          {SHOW_DUCK && <Suspense fallback={null}><DuckAsk /></Suspense>}
           <Toaster 
             position="bottom-center"
             toastOptions={{

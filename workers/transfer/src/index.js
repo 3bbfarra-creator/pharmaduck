@@ -12,6 +12,7 @@
 // And «أعضاء الموقع» (2026-12-13): /mem/hi and /mem/list for the members page — src/members.js.
 // And «تعديلات المطورين» (2026-12-13): /tw/* card icons, names and hiding — src/tweaks.js.
 // And «ابني تحدي» (2026-12-13): /dc/* challenges built by developers on the site — src/devchal.js.
+// And «اسأل البطة» (2026-12-20): /duck/ask, the study duck answering from the site's notes — src/duck.js.
 // And «فريق التشخيص» (2026-12-08): /hx/* rooms of up to 3 students for the diagnosis ward of «مستشفى البطة» — src/hxteam.js.
 import { lbSubmit, lbTop } from './leaderboard.js';
 import { pushPublic, pushSend, pushCron } from './push.js';
@@ -26,6 +27,7 @@ import { megaStats } from './megastats.js';
 import { members } from './members.js';
 import { tweaks } from './tweaks.js';
 import { devChal } from './devchal.js';
+import { duck } from './duck.js';
 
 const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';   // no 0/O, 1/I/L: easy to read and type
 const TTL = 30 * 60 * 1000;
@@ -178,6 +180,10 @@ export default {
       } catch (e) {
         return json(503, { error: 'mem' });
       }
+    }
+
+    if (path.startsWith('/duck/')) {   // «اسأل البطة» (2026-12-20) — src/duck.js
+      try { const r = await duck(path, body, env, now, req.headers.get('CF-Connecting-IP') || 'x', origin); if (r) return json(r[0], r[1]); } catch (e) { return json(503, { error: 'duck' }); }
     }
 
     if (path.startsWith('/md/')) {   // Mega Duck difficulty: where students lose, per stage (src/megastats.js, 2026-12-19)

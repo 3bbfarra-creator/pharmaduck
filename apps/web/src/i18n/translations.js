@@ -105,6 +105,23 @@ export const translations = {
         card2: 'يمكنك التواصل معنا لأي اقتراحات او اضافات عن طريق البريد الإلكتروني او ممثلي شعبة الاحزان'
       }
     },
+    duck: {
+      title: 'اسأل البطة',
+      intro: 'اسأل عن أي إشي بشرح الموقع، والبطة بتجاوبك منه وبتدلّك وين تقرأه.',
+      placeholder: 'مثلاً: شو الفرق بين potency و efficacy؟',
+      ask: 'اسأل',
+      close: 'سكّر',
+      thinking: 'البطة بتدوّر بالشرح…',
+      sources: 'من شرح الموقع',
+      backup: 'هاد جواب احتياطي، ممكن يكون عربيه أضعف شوي.',
+      note: 'للدراسة بس، مش لعلاج مرضى. ممكن تغلط، فارجع للشرح.',
+      err: {
+        limit: 'خلصت أسئلة اليوم، ارجع بكرة.',
+        net: 'ما قدرنا نوصل للبطة، تأكد من الإنترنت.',
+        short: 'اكتب سؤالك أوضح شوي.',
+        busy: 'البطة مشغولة هلأ، جرّب كمان شوي.',
+      },
+    },
     pd: {
       new: 'جديد',
       share: 'شارك',
@@ -412,6 +429,23 @@ export const translations = {
         card1: 'You can defeat the duck to get titles that vary in damage to the sad duck according to their rarity. You cannot be a real pharmacist without getting all titles (specialization requirement)',
         card2: 'You can contact us for any suggestions or additions via email or representatives of the Sorrows Department'
       }
+    },
+    duck: {
+      title: 'Ask the Duck',
+      intro: "Ask about anything in the site's notes; the duck answers from them and shows where to read more.",
+      placeholder: 'e.g. What is the difference between potency and efficacy?',
+      ask: 'Ask',
+      close: 'Close',
+      thinking: 'The duck is searching the notes…',
+      sources: "From the site's notes",
+      backup: 'This is a backup answer; its Arabic may be weaker.',
+      note: 'For studying only, not for treating patients. It can be wrong, so check the notes.',
+      err: {
+        limit: "You've used today's questions. Come back tomorrow.",
+        net: "Couldn't reach the duck. Check your connection.",
+        short: 'Write your question a bit more clearly.',
+        busy: 'The duck is busy right now. Try again in a bit.',
+      },
     },
     pd: {
       new: 'New',

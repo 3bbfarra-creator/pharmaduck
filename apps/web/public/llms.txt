@@ -1,7 +1,16 @@
 ## Pages
+- [| PharmaDuck](/pdfsearch): No description available
 - [Untitled Page](/account): No description available
 - [Untitled Page](/drugs): No description available
 - [Untitled Page](/fun): No description available
 - [Untitled Page](/home): No description available
 - [Untitled Page](/pregnancysafe): No description available
+- [أعضاء الموقع | PharmaDuck](/members): No description available
+- [استخرج النصوص | PharmaDuck](/extract): No description available
+- [الأكواد والنصوص | PharmaDuck](/devcodes): No description available
 - [المتصدرين | PharmaDuck](/leaderboard): No description available
+- [صعوبة Mega Duck | PharmaDuck](/megastats): No description available
+- [صفحة من برّا | PharmaDuck](/xpageupload): No description available
+- [لوحة الأدمن | PharmaDuck](/admin): No description available
+- [لوحة المطورين | PharmaDuck](/dev): No description available
+- [مساعد مشروع التخرج | PharmaDuck](/reviewguide): No description available

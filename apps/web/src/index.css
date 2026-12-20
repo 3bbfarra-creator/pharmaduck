@@ -3015,3 +3015,35 @@ a.pd-dv-link{align-self:flex-start;background:transparent;color:var(--pd-accent)
    colours, so the title and the character's name were dark on dark. In light mode the hub is light like the rest. */
 html.pd-light .md-hub .md-hub-bg{background:linear-gradient(160deg,#FFFBEB 0%,#FEF3C7 45%,#F3FAF6 100%) !important}
 html.pd-light .md-hub .md-hub-lb{background:linear-gradient(90deg,#FEF3C7,#FDE68A) !important;color:#854D0E !important;border-color:#CA8A04 !important}
+
+/* «اسأل البطة» (2026-12-20, components/DuckAsk.jsx) */
+.pd-dk-fab{position:fixed;left:14px;bottom:calc(150px + env(safe-area-inset-bottom));z-index:2147479000;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--pd-line-2);background:var(--pd-bg-2);color:var(--ico,var(--pd-text));font:inherit;font-size:13px;font-weight:800;box-shadow:0 8px 22px rgba(0,0,0,.35);cursor:pointer}
+.pd-dk-fab span{color:var(--pd-text)}
+.pd-dk-back{position:fixed;inset:0;z-index:2147481000;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.5);animation:pd-ge-in .2s ease}
+.pd-dk-sheet{width:min(600px,100%);max-height:86vh;overflow:auto;padding:16px 16px calc(18px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;background:var(--pd-bg-2);color:var(--pd-text);border:1px solid var(--pd-line-2);border-bottom:0}
+.pd-dk-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pd-dk-head b{display:inline-flex;align-items:center;gap:6px;font-size:17px}
+.pd-dk-head b svg{color:var(--ico,currentColor)}
+.pd-dk-head button{width:36px;height:36px;border-radius:50%;border:1px solid var(--pd-line-2);background:transparent;color:var(--pd-text);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.pd-dk-dim{color:var(--pd-muted);font-size:13px;margin:6px 0 10px}
+.pd-dk-form{display:flex;gap:8px;align-items:flex-end}
+.pd-dk-form textarea{flex:1;resize:none;min-height:48px;max-height:140px;padding:10px 12px;border-radius:14px;border:1px solid var(--pd-line-2);background:var(--pd-bg);color:var(--pd-text);font:inherit;font-size:15px}
+.pd-dk-form button{width:48px;height:48px;flex:none;border-radius:14px;border:0;background:var(--pd-accent,#34d399);color:#062016;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.pd-dk-form button:disabled{opacity:.6;cursor:default}
+.pd-dk-spin{animation:pd-dk-spin 1s linear infinite}
+@keyframes pd-dk-spin{to{transform:rotate(360deg)}}
+.pd-dk-err{margin:10px 0 0;padding:8px 12px;border-radius:12px;background:rgba(239,68,68,.12);color:#fca5a5;font-size:13px}
+.pd-dk-ans{margin-top:12px;padding:12px 14px;border-radius:16px;border:1px solid var(--pd-line-2);background:var(--pd-bg)}
+.pd-dk-txt{font-size:15px;line-height:1.8}
+.pd-dk-txt p{margin:0 0 6px}
+.pd-dk-txt ul{margin:0 0 6px;padding-inline-start:20px;list-style:disc}
+.pd-dk-n{display:inline-block;min-width:16px;padding:0 4px;margin-inline-start:2px;border-radius:6px;background:var(--pd-line-2);font-size:10px;font-weight:800;line-height:16px;text-align:center;vertical-align:super}
+.pd-dk-src{display:flex;flex-direction:column;gap:6px;margin-top:10px;padding-top:10px;border-top:1px dashed var(--pd-line-2)}
+.pd-dk-src>span{font-size:12px;color:var(--pd-muted);font-weight:700}
+.pd-dk-src button{display:flex;align-items:center;gap:8px;text-align:start;padding:8px 10px;border-radius:12px;border:1px solid var(--pd-line-2);background:transparent;color:var(--pd-text);font:inherit;cursor:pointer}
+.pd-dk-src button svg{flex:none;color:var(--ico,currentColor)}
+.pd-dk-src button span{display:flex;flex-direction:column;min-width:0}
+.pd-dk-src button b{font-size:13px}
+.pd-dk-src button small{font-size:11px;color:var(--pd-muted)}
+.pd-dk-note{margin:12px 0 0;font-size:11px;color:var(--pd-muted);text-align:center}
+html.pd-light .pd-dk-err{color:#b91c1c}

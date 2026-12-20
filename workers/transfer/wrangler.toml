@@ -17,6 +17,17 @@ ADMIN_EMAILS = "abdulrahman.elfarra@gmail.com"
 # and every new account gets a recovery code instead.
 MAIL_FROM = "PharmaDuck <team@pharmaduck.com>"   # not "noreply" (Gmail trusts those less); optional MAIL_REPLY_TO = a real inbox for replies
 
+# «اسأل البطة» (2026-12-20, src/duck.js): Gemini writes the answers (secret GEMINI_API_KEY, a GitHub secret copied onto
+# the worker by the workflows), Workers AI (the AI binding below) answers when Gemini's day is used up or it fails.
+GEMINI_MODEL = "gemini-flash-lite-latest"
+DUCK_CF_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+DUCK_GEMINI_DAY = "450"     # under the free tier's daily requests for the model above
+DUCK_DEVICE_DAY = "25"      # questions per device a day
+DUCK_IP_DAY = "80"          # questions per network a day
+
+[ai]
+binding = "AI"
+
 [[d1_databases]]
 binding = "DB"
 database_name = "pharmaduck-transfer"
