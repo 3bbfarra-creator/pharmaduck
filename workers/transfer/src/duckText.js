@@ -34,8 +34,10 @@ const STOP = new Set(('شو ما هو هي هاد هاي هدا هذا هذه ف
 // Arabic: no tashkeel, أإآ→ا، ة→ه، ى→ي, «ال» and a leading و/ب/ل/ف/ك+ال dropped, a plural ات/ين/ون dropped;
 // English: lower case, a plural s dropped
 export function fold(w) {
-  w = w.replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
-  if (/[\u0600-\u06FF]/.test(w)) {
+  w = w.replace(/[\u064B-\u0652\u0640]/g, '');
+  const aa = /^آ/.test(w);   // «آلية» starts with آ, not with the article «ال»
+  w = w.replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
+  if (/[\u0600-\u06FF]/.test(w) && !aa) {
     if (w.length > 4 && /^[وبلفك]ال/.test(w)) w = w.slice(3);
     else if (w.length > 3 && w.startsWith('ال')) w = w.slice(2);
     if (w.length > 4 && /(ات|ين|ون)$/.test(w)) w = w.slice(0, -2);
