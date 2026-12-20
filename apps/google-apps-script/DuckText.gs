@@ -15,6 +15,7 @@
  */
 
 var DUCK_ROOT = '1XDo2pOfeayyAw05k_JWa_jiBzc3sT4Zq';   // مجلد المكتبة
+var DUCK_SS = '';   // رقم الـ Sheet (من رابطه)، لو السكريبت مش معمول من جوّا الـ Sheet نفسه
 var DUCK_SHEET = 'duck';
 var DUCK_HEADERS = ['fileId', 'year', 'subject', 'name', 'part', 'text', 'webViewLink', 'lastModified'];
 var DUCK_CHUNK = 1200;             // حروف كل قطعة
@@ -30,8 +31,15 @@ function setupDuck() {
   extractDuckText();
 }
 
-function duckSheet_() {
+function duckSS_() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (ss) return ss;
+  if (!DUCK_SS) throw new Error('اكتب رقم الـ Sheet بـ DUCK_SS، أو اعمل السكريبت من Extensions → Apps Script جوّا الـ Sheet');
+  return SpreadsheetApp.openById(DUCK_SS);
+}
+
+function duckSheet_() {
+  var ss = duckSS_();
   var sh = ss.getSheetByName(DUCK_SHEET) || ss.insertSheet(DUCK_SHEET);
   sh.getRange(1, 1, 1, DUCK_HEADERS.length).setValues([DUCK_HEADERS]);
   sh.setFrozenRows(1);
@@ -39,7 +47,7 @@ function duckSheet_() {
 }
 
 function duckLog_(msg) {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var ss = duckSS_();
   var sh = ss.getSheetByName('duck-log') || ss.insertSheet('duck-log');
   sh.appendRow([new Date(), msg]);
 }
