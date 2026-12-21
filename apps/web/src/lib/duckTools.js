@@ -27,7 +27,7 @@ const T = [
   ['mnemo', /(طريق[ةه] (أ|ا)حفظ|كيف (أ|ا)حفظ|بدي (أ|ا)حفظ|سهل(لي)? (ال)?حفظ|حيل[ةه] (لل)?حفظ|\bmnemonics?\b|how (to|can i|do i) (memori[sz]e|remember))/i],
   ['calc', /(احسب(لي)?|حساب (ال)?جرع|كم (ال)?جرع[ةه]|\bcalculate\b|\bCrCl\b|creatinine clearance|dose calculation|\bBSA\b|infusion rate)/i],
   ['ddi', /(تداخل|تداخلات|تفاعل(ات)? (بين )?(ال)?(أ|ا)دوي[ةه]|بتتفاعل|interactions?|\binteract\b)/i],
-  ['report', /(ريبورت|(اكتب|كتاب[ةه]|هيكل|ساعدني ب|اعمل|سو[ّ]?ي|حضر|جهز)(ي|لي)? ?(ال)?(تقرير|بحث)|lab report|write (a |my )?(report|paper)|reference (list|style)|\bvancouver\b|\bAPA\b|citations?|\bcite\b)/i],
+  ['report', /(ريبورت|(اكتب|كتاب[ةه]|هيكل|ساعدني ب|اعمل|سو[ّ]?ي|حضر|جهز|بدي|بدنا|بد[ّ]?ي ياك|اريد|أريد|ابغى|بغيت|عايز|محتاج|ممكن|اعطيني|عطيني)(ي|لي)? ?(ال)?(تقرير|بحث|ريسيرش)|(بحث|تقرير|ريسيرش) (عن|حول|بعنوان|بخصوص|ع)\s|research (paper|on|about)|(a |my )?(term |research )?paper (on|about)|essay (on|about)|lab report|write (a |my )?(report|paper)|reference (list|style)|\bvancouver\b|\bAPA\b|citations?|\bcite\b)/i],
 ];
 export const TEXT = new Set(['hot', 'mnemo', 'calc', 'ddi', 'report', 'soap']);
 export function toolAsk(q) {
