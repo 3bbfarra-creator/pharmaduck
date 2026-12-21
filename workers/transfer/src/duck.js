@@ -225,7 +225,7 @@ const cfOf = (env, m) => [env[m.v] || m.want, ...(m.alt || [])].find((x) => !cfD
 async function askCfOf(env, m, prompt, sys) {
   for (let model = cfOf(env, m); model; model = cfOf(env, m)) {
     try { return { model, a: await askCf(env, model, prompt, sys) }; } catch (e) {
-      if (!/deprecat|5028|5007|no such model|not found/i.test(String((e && e.message) || e))) throw e;
+      if (!/deprecat|5028|5007|no such model|not found|not allowed|5018/i.test(String((e && e.message) || e))) throw e;
       cfDead.add(model);
     }
   }
@@ -269,12 +269,19 @@ async function modelsOf(env, pid) {
 }
 // the model a CHAIN entry uses today: its own name when the provider has it, else the first of the list that fits `like`
 const NOT_CHAT = /guard|embed|whisper|tts|audio|vision|image|moderation|aqa|imagen|veo|live|transcri|safety|orpheus|compound|ocr/i;
+// a model that answers «no capacity», 404 or an upstream 429 (OpenRouter's «Provider returned error») is left for SICK ms
+// and the entry tries its next stand-in (owner's check, 2026-12-21: SambaNova GLM-5.3 503, OpenRouter's Gemma 429)
+const SICK = 15 * 60000;
+const sick = new Map();
+const isSick = (p, x) => (sick.get(p + ':' + x) || 0) > Date.now();
+const modelErr = (e) => !!e && (e.status === 503 || e.status === 404 || (e.status === 429 && /provider returned error/i.test(String(e.message)))
+  || /no serving capacity|not available|does not exist|no endpoints/i.test(String(e.message)));
 const SMALL = /(^|[-_/:])([1-9]|1[0-4])(\.\d)?b\b|mini|nano|tiny|\bsmall/i;
 async function pick(env, m) {
   const want = env[m.v] || m.want;
   const ids = await modelsOf(env, m.p);
-  if (!ids || !ids.length || ids.includes(want)) return want;
-  const ok = (x) => !NOT_CHAT.test(x) && (!m.only || m.only.test(x));
+  if (!ids || !ids.length || (ids.includes(want) && !isSick(m.p, want))) return want;
+  const ok = (x) => !NOT_CHAT.test(x) && (!m.only || m.only.test(x)) && !isSick(m.p, x);
   if (!m.spare) return ids.find((x) => m.like.test(x) && ok(x)) || null;
   // `spare`: never the model another entry of this provider uses; the family it likes first, else any big chat model
   const taken = new Set();
@@ -292,10 +299,10 @@ const CHAIN = [
   { id: 'gemini2', p: 'gemini', v: 'GEMINI_MODEL_2', want: 'gemini-flash-latest', like: /^gemini-[\d.]+-flash$/, day: 200, think: false },
   { id: 'gemma', p: 'gemini', v: 'GEMMA_MODEL', want: 'gemma-3-27b-it', like: /^gemma-[\d.n]+-27b-it$|^gemma-.*-it$/, day: 300 },
   { id: 'sambanova', p: 'sambanova', v: 'SAMBANOVA_MODEL', want: 'DeepSeek-V3-0324', like: /deepseek-v3|deepseek-r1/i, day: 100, spare: true },
-  { id: 'openrouter', p: 'openrouter', v: 'OPENROUTER_MODEL', want: 'deepseek/deepseek-chat-v3-0324:free', like: /deepseek/i, only: /:free$/, day: 25, spare: true },
+  { id: 'openrouter', p: 'openrouter', v: 'OPENROUTER_MODEL', want: 'deepseek/deepseek-chat-v3-0324:free', like: /deepseek/i, only: /^(?!google\/).*:free$/, day: 25, spare: true },
   { id: 'qwen', p: 'groq', v: 'GROQ_MODEL_QWEN', want: 'qwen/qwen3-32b', like: /qwen/i, day: 45 },
   { id: 'sambanova2', p: 'sambanova', v: 'SAMBANOVA_MODEL_2', want: 'Qwen3-32B', like: /qwen|llama-4|maverick|llama-3\.3/i, day: 100, spare: true },
-  { id: 'openrouter2', p: 'openrouter', v: 'OPENROUTER_MODEL_2', want: 'qwen/qwen3-235b-a22b:free', like: /qwen|llama|gemma|mistral/i, only: /:free$/, day: 25, spare: true },
+  { id: 'openrouter2', p: 'openrouter', v: 'OPENROUTER_MODEL_2', want: 'qwen/qwen3-235b-a22b:free', like: /qwen|llama|mistral|deepseek/i, only: /^(?!google\/).*:free$/, day: 25, spare: true },
   { id: 'cerebras', p: 'cerebras', v: 'CEREBRAS_MODEL', want: 'llama-3.3-70b', like: /llama|qwen|gpt-oss/i, day: 200 },
   { id: 'groq', p: 'groq', v: 'GROQ_MODEL', want: 'llama-3.3-70b-versatile', like: /llama-3|kimi/i, day: 45, spare: true },
   { id: 'groq2', p: 'groq', v: 'GROQ_MODEL_2', want: 'openai/gpt-oss-120b', like: /gpt-oss-120b/, day: 45 },
@@ -327,14 +334,24 @@ async function check(env, day) {
     const cap = capOf(env, m);
     const row = { id: m.id, model: env[m.v] || m.want, cap, used: Math.min(used[m.id] || 0, cap) };
     if (!env[keyOf(m)]) return { ...row, state: 'nokey' };
-    const model = m.p === 'cf' ? cfOf(env, m) : await pick(env, m);
+    let model = m.p === 'cf' ? cfOf(env, m) : await pick(env, m);
     if (!model) return { ...row, state: 'nomodel', has: ((lists[m.p] || {}).ids || []).filter((x) => !NOT_CHAT.test(x)).slice(0, 6).join(' · ') };
     if (model !== row.model) row.instead = model;
     const t0 = Date.now();
     try {
       let a;
       if (m.p === 'cf') { const o = await askCfOf(env, m, 'رد بكلمة وحدة بس: تمام'); a = o.a; if (o.model !== row.model) row.instead = o.model; }
-      else a = await run(env, m, model, 'رد بكلمة وحدة بس: تمام');
+      else {
+        for (let k = 0; ; k++) {
+          try { a = await run(env, m, model, 'رد بكلمة وحدة بس: تمام'); break; } catch (e) {
+            if (k >= 2 || !modelErr(e)) throw e;
+            sick.set(m.p + ':' + model, Date.now() + SICK);
+            const next = await pick(env, m);
+            if (!next || next === model) throw e;
+            model = row.instead = next;
+          }
+        }
+      }
       return { ...row, state: a ? 'ok' : 'empty', ms: Date.now() - t0, say: String(a).slice(0, 40) };
     } catch (e) {
       return { ...row, state: e && e.status === 429 ? 'full' : 'error', ms: Date.now() - t0, code: String((e && e.message) || e).slice(0, 120) };
@@ -345,17 +362,25 @@ async function check(env, day) {
 async function answer(env, day, prompt, img, sys) {
   for (const m of CHAIN) {
     if (!env[keyOf(m)] || (img && m.p === 'cf')) continue;
-    const model = m.p === 'cf' ? cfOf(env, m) : await pick(env, m);
+    let model = m.p === 'cf' ? cfOf(env, m) : await pick(env, m);
     if (!model) continue;
     if (img && !SEES.test(model)) continue;
     if ((await bump(env, '*' + m.id, day, capOf(env, m))) < 0) continue;
     try {
-      const a = await run(env, m, model, prompt, img, sys);
+      let a;
+      try { a = await run(env, m, model, prompt, img, sys); } catch (e) {
+        // this model is down, not the provider: one more try on its next stand-in
+        if (m.p === 'cf' || !modelErr(e)) throw e;
+        sick.set(m.p + ':' + model, Date.now() + SICK);
+        model = await pick(env, m);
+        if (!model || (img && !SEES.test(model))) continue;
+        a = await run(env, m, model, prompt, img, sys);
+      }
       if (a) return { a, by: m.id };
     } catch (e) {
       // its free allowance is used up (429), or the account can't use it (401/402/403: Mistral's free plan has no API):
       // skip it for the rest of the day
-      if (e && [401, 402, 403, 429].includes(e.status)) await env.DB.prepare('INSERT OR REPLACE INTO duck_use (who, day, n) VALUES (?, ?, ?)').bind('*' + m.id, day, 1e6).run();
+      if (e && [401, 402, 403, 429].includes(e.status) && !modelErr(e)) await env.DB.prepare('INSERT OR REPLACE INTO duck_use (who, day, n) VALUES (?, ?, ?)').bind('*' + m.id, day, 1e6).run();
     }
   }
   return null;
