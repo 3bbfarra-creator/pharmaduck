@@ -126,7 +126,7 @@ function lines(ctx, L, x, y, w, { color, weight = 400, side = 'start', rtl, grad
   ctx.textBaseline = 'alphabetic';
   L.ls.forEach((ln, k) => {
     const own = AR.test(ln) ? 'rtl' : 'ltr';
-    ctx.direction = side === 'center' ? own : rtl ? 'rtl' : 'ltr';
+    ctx.direction = side === 'center' || rtl ? own : 'ltr';   // a line with no Arabic in an Arabic deck keeps its full stop at its end
     const yy = y + L.s * (0.95 + k * L.lh);
     if (side === 'center') { ctx.textAlign = 'center'; ctx.fillText(ln, x + w / 2, yy); return; }
     const right = (side === 'start') === rtl;
@@ -156,7 +156,7 @@ function glass(ctx, T, x, y, w, h, r = 26, strong) {
   ctx.strokeStyle = T.line;
   ctx.stroke();
 }
-function bg(ctx, T, cover) {
+function bg(ctx, T, cover, W = 1920, H = 1080) {
   const g = ctx.createLinearGradient(0, 0, W, H);
   g.addColorStop(0, T.bg[0]); g.addColorStop(1, T.bg[1]);
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
@@ -165,8 +165,9 @@ function bg(ctx, T, cover) {
     q.addColorStop(0, `rgba(${rgb},${a})`); q.addColorStop(1, `rgba(${rgb},0)`);
     ctx.fillStyle = q; ctx.fillRect(0, 0, W, H);
   };
-  glow(W * 0.92, -60, cover ? 900 : 700, T.glow, cover ? 0.26 : 0.16);
-  glow(-80, H + 40, cover ? 760 : 560, T.glow2, cover ? 0.16 : 0.08);
+  const k = Math.max(W, H) / 1920;
+  glow(W * 0.92, -60, (cover ? 900 : 700) * k, T.glow, cover ? 0.26 : 0.16);
+  glow(-80, H + 40, (cover ? 760 : 560) * k, T.glow2, cover ? 0.16 : 0.08);
   // a faint dot grid, like the site's hero
   ctx.fillStyle = T.line;
   for (let x = 40; x < W; x += 48) for (let y = 40; y < H; y += 48) { ctx.globalAlpha = 0.35; ctx.fillRect(x, y, 2, 2); }
@@ -218,7 +219,7 @@ async function cover(ctx, T, d, rtl) {
   }
   rr(ctx, X(rtl, M, 220), y + 6, 220, 8, 4); ctx.fillStyle = shine(ctx, T, X(rtl, M, 220), y, 220, 8); ctx.fill();
   const date = new Date().toLocaleDateString(rtl ? 'ar' : 'en-GB', { year: 'numeric', month: 'long' });
-  const by = [d.who, date].filter(Boolean).join('  ·  ');
+  const by = [d.who, date].filter(Boolean).map((x) => `\u2068${x}\u2069`).join('  ·  ');   // isolated, so a Latin name and an Arabic date keep their order
   pill(ctx, T, by, rtl ? W - M : M, H - M - 50, { size: 26, fill: T.glass2, color: T.muted, side: rtl ? 'end' : 'start' });
 }
 
@@ -490,3 +491,6 @@ export async function downloadPptxPics(d) {
   });
   await p.writeFile({ fileName: fileName(d) });
 }
+
+// the drawing kit, for the other papers drawn in the same look (lib/docDraw.js: the summary, the poster, a report)
+export const KIT = { FONT, AR, f, words, fit, lines, heightOf, rr, shine, glass, bg, icon, tile, pill, picImg, save, blobOf };

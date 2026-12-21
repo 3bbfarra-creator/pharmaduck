@@ -2,7 +2,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Helmet } from 'react-helmet';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { MessageCircleQuestion, BookOpen, FileText, LoaderCircle, ArrowRight, ArrowLeft, SquarePen, RotateCcw, LogIn, ListOrdered, Play, GraduationCap, ExternalLink, Plus, ArrowUp, ImageIcon, History, Pin, PinOff, Trash2, X, Search } from 'lucide-react';
+import { MessageCircleQuestion, BookOpen, FileText, LoaderCircle, ArrowRight, ArrowLeft, SquarePen, RotateCcw, LogIn, ListOrdered, Play, GraduationCap, ExternalLink, Plus, ArrowUp, ImageIcon, History, Pin, PinOff, Trash2, X, Search, FileDown } from 'lucide-react';
 import { useLanguage } from '@/hooks/useLanguage.jsx';
 import { askDuck, chapterAsk, chapters, stepsOf, seePic, words } from '@/lib/duck';
 import { deckAsk, newDeck } from '@/lib/duckDeck';
@@ -236,7 +236,7 @@ export default function DuckChatPage() {
     try {
       const r = await askDuck(text, from.split('?')[0], opt.ids || opt.doc || opt.img || opt.seen ? [] : turns(base),
         { ids: opt.ids, mode: opt.mode, find: opt.find, img: opt.img, seen: opt.seen, doc: opt.doc, docName: opt.docName, docCut: opt.docCut });
-      reply = { a: r.a, by: r.by, src: r.src || [], left: r.left, ...(opt.step ? { step: opt.step } : {}) };
+      reply = { a: r.a, by: r.by, src: r.src || [], left: r.left, ...(opt.step ? { step: opt.step } : {}), ...(TEXT.has(opt.mode) ? { mode: opt.mode } : {}) };
     } catch (x) { reply = { err: ['limit', 'guest', 'net', 'short'].includes(x.code) ? x.code : 'busy', q: text, opt }; }
     setMsgs((m) => [...m, reply]);
     setBusy(false);
@@ -483,6 +483,7 @@ export default function DuckChatPage() {
             <div key={i} className="pd-dkc-duck">
               <div className="pd-dk-txt" dir="auto" dangerouslySetInnerHTML={{ __html: html(m.a) }} />
               {m.by === 'cf' && <p className="pd-dk-dim">{t('duck.backup')}</p>}
+              {m.mode && <PaperBtn m={m} q={(msgs[i - 1] && msgs[i - 1].t) || ''} t={t} />}
               {(() => {
                 const { scenes, pics } = mediaOf(m);
                 if (!scenes.length && !pics.length) return null;
@@ -573,6 +574,29 @@ export default function DuckChatPage() {
         </div>,
         document.body,
       )}
+    </div>
+  );
+}
+
+/* An answer of the report tool or the other answer tools as a PDF in the site's look (owner, 2026-12-21: «والبحث اذا
+   بيطلع ملفات»): lib/docDraw.js drawAnswer reads its headings, points, numbered steps and tables. */
+function PaperBtn({ m, q, t }) {
+  const [st, setSt] = useState('');
+  const go = async () => {
+    setSt('wait');
+    try {
+      const k = await import('@/lib/docDraw');
+      const title = (toolTopic(q, m.mode) || q.replace(/\s+/g, ' ').trim() || t('duck.title')).slice(0, 90);
+      const rtl = /[\u0600-\u06FF]/.test(m.a.slice(0, 400));
+      const pages = await k.drawAnswer({ title, text: m.a, rtl, theme: k.siteLook() }, 1);
+      await k.savePdf(pages, title.replace(/[\\/:*?"<>|]+/g, '').slice(0, 60) + '.pdf');
+      setSt('');
+    } catch { setSt('bad'); }
+  };
+  return (
+    <div className="pd-dkc-acts">
+      <button type="button" onClick={go} disabled={st === 'wait'}>{st === 'wait' ? <LoaderCircle size={14} className="pd-dk-spin" /> : <FileDown size={14} />}{t('duck.paper')}</button>
+      {st === 'bad' && <small className="pd-dk-dim">{t('duck.deck.dlBad')}</small>}
     </div>
   );
 }

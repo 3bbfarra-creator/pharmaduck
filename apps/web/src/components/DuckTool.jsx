@@ -1,7 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ClipboardCheck, FileText, Layers, Table2, Workflow, Stethoscope, MessagesSquare, LayoutTemplate, CalendarDays, LoaderCircle, Play, X, Eye, EyeOff, RotateCcw, Download, Check, LogIn, Timer, Send, ExternalLink, Copy } from 'lucide-react';
 import { askDuck, chapters as allChapters } from '@/lib/duck';
-import { Q, READ, jsonOf, sectionGroups, siteQuestions, nameOf, makePlan, printPage, downloadCsv, downloadIcs, downloadSvg, safeName } from '@/lib/duckTools';
+import DrawPreview from '@/components/DrawPreview';
+import { THEME_KEYS } from '@/lib/duckDeck';
+import { Q, READ, jsonOf, sectionGroups, siteQuestions, nameOf, makePlan, downloadCsv, downloadIcs, downloadSvg, safeName } from '@/lib/duckTools';
 
 /* One card for every Quack tool (lib/duckTools.js tells them). `d` is the tool as the chat keeps it ({ tool } message),
    `set(fn)` changes it there. Setup is free; each request to the worker is one question of the day. «لو ما بده تفاصيل
@@ -73,6 +75,7 @@ const Flow = React.forwardRef(function Flow({ f }, ref) {
 export default function DuckTool({ d, set, busy, setBusy, route, docFor, t, onSignIn, onSend, onOpen }) {
   const [say, setSay] = useState('');
   const [err, setErr] = useState('');
+  const [dl, setDl] = useState('');   // the drawn PDF being made: 'sum' | 'poster' | 'bad'
   const [chs, setChs] = useState([]);
   const T = (k) => t('duck.tool.' + k);
   const up = (o) => set((x) => ({ ...x, ...(typeof o === 'function' ? o(x) : o) }));
@@ -242,6 +245,24 @@ export default function DuckTool({ d, set, busy, setBusy, route, docFor, t, onSi
   }
 
   const again = <button type="button" onClick={() => up({ st: 'setup' })} disabled={busy}><RotateCcw size={14} />{T('again')}</button>;
+  // the summary and the poster are drawn in the site's look (lib/docDraw.js), like the presentations
+  const look = d.theme || (typeof document !== 'undefined' ? (document.documentElement.classList.contains('pd-light') ? 'light' : document.documentElement.classList.contains('pd-dusk') ? 'dusk' : 'duck') : 'duck');
+  const looks = (
+    <div className="pd-dkd-f"><span>{t('duck.deck.theme')}</span>
+      <div className="pd-dkd-chips">
+        {THEME_KEYS.map((k) => <button type="button" key={k} className={look === k ? 'on' : ''} aria-pressed={look === k} onClick={() => up({ theme: k })}>{t('duck.deck.theme_' + k)}</button>)}
+      </div>
+    </div>
+  );
+  const savePaper = async (which, paper, name) => {
+    setDl(which);
+    try {
+      const m = await import('@/lib/docDraw');
+      const pages = which === 'poster' ? await m.drawPoster(paper, 1) : await m.drawSummary(paper, 1);
+      await m.savePdf(pages, name, which === 'poster' ? m.A3 : m.A4);
+      setDl('');
+    } catch { setDl('bad'); }
+  };
   const box = (body) => <div className="pd-dkc-duck pd-dkc-plan pd-dkd">{head}{body}{errBox}{wait}</div>;
   const rtlOf = (lang) => lang !== 'en';
 
@@ -252,17 +273,15 @@ export default function DuckTool({ d, set, busy, setBusy, route, docFor, t, onSi
   if (d.kind === 'sum') {
     const secs = d.secs || [];
     const kept = secs.map((s, k) => ({ ...s, k })).filter((s) => !hid.has(`s${s.k}`));
-    const pdf = () => {
-      const body = `<h1>${esc(nameOf(d))}</h1>` + kept.map((s) => [
-        `<h2>${esc(s.h)}${s.en && s.en !== s.h ? ` <span class="en">${esc(s.en)}</span>` : ''}</h2>`,
-        s.idea ? `<p class="idea">${esc(s.idea)}</p>` : '',
-        `<ul>${s.pts.map((p, j) => (hid.has(`p${s.k}.${j}`) ? '' : `<li>${esc(p)}</li>`)).join('')}</ul>`,
-        s.table && !hid.has(`t${s.k}`) ? `<table><tr>${s.table.head.map((h) => `<th>${esc(h)}</th>`).join('')}</tr>${s.table.rows.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table>` : '',
-        s.key && !hid.has(`k${s.k}`) ? `<p class="key">⚠ ${esc(s.key)}</p>` : '',
-      ].join('')).join('');
-      if (!printPage(nameOf(d), body, { rtl: rtlOf(d.lang) })) setErr('pop');
+    const paper = {
+      title: nameOf(d), rtl: rtlOf(d.lang), theme: look, who: d.who || '',
+      secs: kept.map((s) => ({ ...s, pts: s.pts.filter((_, j) => !hid.has(`p${s.k}.${j}`)), table: hid.has(`t${s.k}`) ? null : s.table, key: hid.has(`k${s.k}`) ? '' : s.key })),
     };
+    const pdf = () => savePaper('sum', paper, safeName(nameOf(d), '.pdf'));
+    const drawIt = async () => (await import('@/lib/docDraw')).drawSummary(paper, 0.5);
     return box(<>
+      {d.st === 'done' && kept.length > 0 && <DrawPreview draw={drawIt} dep={JSON.stringify(paper)} tall label={T('k_sum')} />}
+      {d.st === 'done' && looks}
       <p className="pd-dk-dim">{d.st === 'done' ? T('hideSay') : ''}</p>
       <div className="pd-dkd-slides">
         {secs.map((s, k) => (hid.has(`s${k}`)
@@ -280,11 +299,11 @@ export default function DuckTool({ d, set, busy, setBusy, route, docFor, t, onSi
           )))}
       </div>
       {d.st === 'done' && <div className="pd-dkc-acts">
-        <button type="button" className="go" onClick={pdf} disabled={!kept.length}><Download size={14} />{T('pdf')}</button>
+        <button type="button" className="go" onClick={pdf} disabled={!kept.length || dl === 'sum'}>{dl === 'sum' ? <LoaderCircle size={14} className="pd-dk-spin" /> : <Download size={14} />}{T('pdf')}</button>
         <button type="button" onClick={() => onSend(`اعملي بطاقات حفظ عن ${nameOf(d)}`)} disabled={busy}><Layers size={14} />{T('toCards')}</button>
         {again}
       </div>}
-      {err === 'pop' && <p className="pd-dkd-err"><span>{T('popup')}</span></p>}
+      {dl === 'bad' && <p className="pd-dkd-err"><span>{t('duck.deck.dlBad')}</span></p>}
     </>);
   }
 
@@ -330,18 +349,15 @@ export default function DuckTool({ d, set, busy, setBusy, route, docFor, t, onSi
     const po = d.po;
     const secs = po.secs.map((s, k) => ({ ...s, k })).filter((s) => !hid.has(`s${s.k}`));
     const rtl = rtlOf(d.lang);
-    const print = () => {
-      const body = `<header><h1>${esc(po.title)}</h1>${po.sub ? `<p class="sub">${esc(po.sub)}</p>` : ''}${d.who ? `<p class="who">${esc(d.who)}</p>` : ''}</header>
-<main>${secs.map((s) => `<section><h2>${esc(s.h)}</h2><ul>${s.pts.map((p) => `<li>${esc(p)}</li>`).join('')}</ul></section>`).join('')}
-${po.key.length && !hid.has('key') ? `<section class="keys"><h2>${rtl ? 'الرسائل الأساسية' : 'Key messages'}</h2><ul>${po.key.map((p) => `<li>${esc(p)}</li>`).join('')}</ul></section>` : ''}
-${po.refs.length && !hid.has('refs') ? `<section class="refs"><h2>${rtl ? 'المراجع' : 'References'}</h2><ol>${po.refs.map((p) => `<li>${esc(p)}</li>`).join('')}</ol></section>` : ''}</main>`;
-      const css = `@page{size:A3 portrait;margin:12mm}body{padding:0;font-size:14px}header{background:#065f46;color:#fff;padding:22px 26px;border-radius:14px;text-align:center}header h1{color:#fff;font-size:34px;margin:0}
-header .sub{margin:6px 0 0;font-size:17px;opacity:.9}header .who{margin:8px 0 0;font-size:14px;opacity:.85}main{columns:2;column-gap:18px;margin-top:16px}
-section{break-inside:avoid;background:#f0fdf4;border:2px solid #a7f3d0;border-radius:12px;padding:10px 14px;margin:0 0 14px}section h2{margin:0 0 6px;border:0}
-.keys{background:#fef3c7;border-color:#fcd34d}.refs{font-size:11.5px;background:#f8fafc;border-color:#e2e8f0}`;
-      if (!printPage(po.title, body, { rtl, css })) setErr('pop');
+    const paper = {
+      title: po.title, sub: po.sub, who: d.who || '', rtl, theme: look,
+      secs, key: hid.has('key') ? [] : po.key, refs: hid.has('refs') ? [] : po.refs,
     };
+    const print = () => savePaper('poster', paper, safeName(po.title, '.pdf'));
+    const drawIt = async () => (await import('@/lib/docDraw')).drawPoster(paper, 0.4);
     return box(<>
+      {secs.length > 0 && <DrawPreview draw={drawIt} dep={JSON.stringify(paper)} tall label={T('k_poster')} />}
+      {looks}
       <div className="pd-dkt-poster">
         <div className="pd-dkt-ph"><b dir="auto">{po.title}</b>{po.sub && <span dir="auto">{po.sub}</span>}{d.who && <small dir="auto">{d.who}</small>}</div>
         {po.secs.map((s, k) => (hid.has(`s${k}`)
@@ -350,8 +366,8 @@ section{break-inside:avoid;background:#f0fdf4;border:2px solid #a7f3d0;border-ra
         {po.key.length > 0 && <label className="pd-dkt-check"><input type="checkbox" checked={!hid.has('key')} onChange={() => toggle('key')} />{T('keyMsgs')}</label>}
         {po.refs.length > 0 && <label className="pd-dkt-check"><input type="checkbox" checked={!hid.has('refs')} onChange={() => toggle('refs')} />{T('refs')}</label>}
       </div>
-      <div className="pd-dkc-acts"><button type="button" className="go" onClick={print} disabled={!secs.length}><Download size={14} />{T('posterPdf')}</button>{again}</div>
-      {err === 'pop' && <p className="pd-dkd-err"><span>{T('popup')}</span></p>}
+      <div className="pd-dkc-acts"><button type="button" className="go" onClick={print} disabled={!secs.length || dl === 'poster'}>{dl === 'poster' ? <LoaderCircle size={14} className="pd-dk-spin" /> : <Download size={14} />}{T('posterPdf')}</button>{again}</div>
+      {dl === 'bad' && <p className="pd-dkd-err"><span>{t('duck.deck.dlBad')}</span></p>}
     </>);
   }
 
