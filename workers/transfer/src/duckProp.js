@@ -2,7 +2,8 @@
 // the title and the studies, from real databases, so nothing in the proposal is made up.
 //   POST /duck/pcheck { titles: [en], token } → { rows: [{ v: 'free' | 'near' | 'same', hit: { t, y, url } }] }
 //        each title searched in OpenAlex and Crossref; a published title that matches it (word overlap) marks it taken
-//   POST /duck/pfind  { keys: [queries], page, token } → { list: [study] }  PubMed (with abstracts) and OpenAlex (has_abstract)
+//   POST /duck/pfind  { keys: [queries], page, token } → { list: [study], src: { pubmed: n | 'err 429', europepmc, openalex } }
+//        PubMed (one search after another, then one efetch), Europe PMC, and OpenAlex only with OPENALEX_API_KEY
 //   POST /duck/pget   { ref: DOI or PMID, token } → { s: study }  one study the student adds
 // A study: { k, t, au: ['Smith JA'], y, j, v, i, pg, doi, pmid, ab }. Only a signed-in student (owner: «اه لكلهم»), and
 // these searches cost no question of the day: they are counted apart (P_DAY a day per account). Results are kept a day.
@@ -74,27 +75,68 @@ export function openalexOf(w) {
 }
 const OA_SEL = 'id,doi,title,display_name,publication_year,authorships,primary_location,biblio,ids,abstract_inverted_index';
 
-async function getJson(url) {
-  const r = await fetch(url, { headers: { ...UA, Accept: 'application/json' }, cf: { cacheTtl: DAY_S } });
-  if (!r.ok) throw new Error('http ' + r.status);
-  return r.json();
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// a 429 or 5xx is tried once more after a short wait; the error keeps its status, so the student is told which source failed
+async function fetchOk(url, headers) {
+  for (let k = 0; ; k++) {
+    const r = await fetch(url, { headers: { ...UA, ...headers }, cf: { cacheTtl: DAY_S } });
+    if (r.ok) return r;
+    if (k < 1 && (r.status === 429 || r.status >= 500)) { await sleep(1200); continue; }
+    const e = new Error('http ' + r.status); e.status = r.status; throw e;
+  }
 }
-async function getText(url) {
-  const r = await fetch(url, { headers: UA, cf: { cacheTtl: DAY_S } });
-  if (!r.ok) throw new Error('http ' + r.status);
-  return r.text();
-}
+const getJson = async (url, h) => (await fetchOk(url, { Accept: 'application/json', ...h })).json();
+const getText = async (url) => (await fetchOk(url)).text();
+
+// what the AI gives as search words, made plain: no quotes, field tags, brackets or AND/OR
+export const plainQ = (q) => String(q || '').replace(/\[[a-z ]+\]/gi, ' ').replace(/["“”()[\]{}*]/g, ' ').replace(/\b(AND|OR|NOT)\b/g, ' ').replace(/\s+/g, ' ').trim();
+
+/* PubMed: 3 requests a second without a key (10 with NCBI_API_KEY), so the searches go one after another,
+   then a single efetch for all of them. Firing them all at once was what failed silently. */
 const EU = 'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/';
-async function pubmedIds(term, n, start = 0) {
-  const j = await getJson(`${EU}esearch.fcgi?db=pubmed&retmode=json&sort=relevance&retmax=${n}&retstart=${start}&term=${encodeURIComponent(term)}`);
+const euKey = (env) => `&tool=pharmaduck${env && env.NCBI_API_KEY ? '&api_key=' + env.NCBI_API_KEY : ''}`;
+async function pubmedIds(env, term, n, start = 0) {
+  const j = await getJson(`${EU}esearch.fcgi?db=pubmed&retmode=json&sort=relevance&retmax=${n}&retstart=${start}&term=${encodeURIComponent(term + ' AND hasabstract')}${euKey(env)}`);
   return (j.esearchresult && j.esearchresult.idlist) || [];
 }
-async function pubmedGet(ids) {
+async function pubmedGet(env, ids) {
   if (!ids.length) return [];
-  return pubmedOf(await getText(`${EU}efetch.fcgi?db=pubmed&retmode=xml&rettype=abstract&id=${ids.join(',')}`));
+  return pubmedOf(await getText(`${EU}efetch.fcgi?db=pubmed&retmode=xml&rettype=abstract&id=${ids.join(',')}${euKey(env)}`));
 }
-async function openalexFind(q, n, page) {
-  const j = await getJson(`https://api.openalex.org/works?search=${encodeURIComponent(q)}&filter=has_abstract:true,type:article&per-page=${n}&page=${page}&select=${OA_SEL}`);
+async function pubmedFind(env, keys, per, page) {
+  const lists = [];
+  for (const q of keys) { lists.push(await pubmedIds(env, q, per, (page - 1) * per)); await sleep(env && env.NCBI_API_KEY ? 120 : 380); }
+  const ids = [];
+  for (let k = 0; lists.some((l) => l[k]); k++) lists.forEach((l) => { if (l[k] && !ids.includes(l[k])) ids.push(l[k]); });
+  const out = [];
+  for (let i = 0; i < ids.length; i += 40) out.push(...await pubmedGet(env, ids.slice(i, i + 40)));
+  return out;
+}
+
+/* Europe PMC: no key, generous, abstracts included (PubMed and more). The main second source now. */
+const EPMC = 'https://www.ebi.ac.uk/europepmc/webservices/rest/search';
+export function epmcOf(r) {
+  const j = (r.journalInfo || {}), jj = j.journal || {};
+  const au = ((r.authorList && r.authorList.author) || []).map((a) => (a.lastName ? `${a.lastName} ${String(a.initials || '').replace(/\W/g, '')}`.trim() : /^\S+(?: \S+)? [A-Z]{1,3}$/.test(a.fullName || '') ? a.fullName : vanName(a.fullName || a.collectiveName))).filter(Boolean);
+  const pmid = String(r.pmid || '').replace(/\D/g, ''), doi = String(r.doi || '').toLowerCase();
+  return {
+    k: pmid ? 'pm:' + pmid : doi ? 'doi:' + doi : 'ep:' + r.id, pmid, doi,
+    t: unxml(r.title || '').replace(/\.$/, ''), au, y: +r.pubYear || +j.yearOfPublication || 0,
+    j: unxml(jj.isoabbreviation || jj.title || (r.bookOrReportDetails && r.bookOrReportDetails.publisher) || ''),
+    v: j.volume || '', i: j.issue || '', pg: r.pageInfo || '', ab: cut(unxml(String(r.abstractText || '').replace(/<\/?(h\d|p|br|div)[^>]*>/gi, ' ')), AB_MAX),
+  };
+}
+async function epmcFind(q, per, page) {
+  // Europe PMC pages by cursor; the page asked for is the last `per` of the first page×per
+  const j = await getJson(`${EPMC}?query=${encodeURIComponent(`(${q}) AND HAS_ABSTRACT:y AND SRC:MED`)}&resultType=core&format=json&pageSize=${Math.min(1000, per * page)}`);
+  return ((j.resultList && j.resultList.result) || []).slice((page - 1) * per).map(epmcOf).filter((s) => s.t && s.ab);
+}
+
+/* OpenAlex wants a free key since 2026-02-13 (100 credits a day without one, shared by every Cloudflare worker):
+   used only when OPENALEX_API_KEY is set. */
+const oaKey = (env) => (env && env.OPENALEX_API_KEY ? '&api_key=' + env.OPENALEX_API_KEY : '');
+async function openalexFind(env, q, n, page) {
+  const j = await getJson(`https://api.openalex.org/works?search=${encodeURIComponent(q)}&filter=has_abstract:true,type:article&per-page=${n}&page=${page}&select=${OA_SEL}${oaKey(env)}`);
   return (j.results || []).map(openalexOf).filter((s) => s.t && s.ab);
 }
 
@@ -109,12 +151,13 @@ export function dedupe(list) {
   return out;
 }
 
-async function cached(key, make) {
+// kept a day only when it is worth keeping (`keep`), so one bad moment of a database is not served all day
+async function cached(key, make, keep = () => true) {
   const req = new Request('https://duck.cache/prop/' + encodeURIComponent(key).slice(0, 900));
   const hit = await caches.default.match(req);
   if (hit) return hit.json();
   const v = await make();
-  await caches.default.put(req, new Response(JSON.stringify(v), { headers: { 'Content-Type': 'application/json', 'Cache-Control': `max-age=${DAY_S}` } }));
+  if (keep(v)) await caches.default.put(req, new Response(JSON.stringify(v), { headers: { 'Content-Type': 'application/json', 'Cache-Control': `max-age=${DAY_S}` } }));
   return v;
 }
 const str = (x, n) => String(x == null ? '' : x).replace(/\s+/g, ' ').trim().slice(0, n);
@@ -137,44 +180,63 @@ export async function prop(path, body, env, now) {
       if (!titles.length) return [400, { error: 'short' }];
       const rows = await Promise.all(titles.map((t) => cached('c|' + t.toLowerCase(), async () => {
         const hits = [];
-        const [oa, cr] = await Promise.allSettled([
-          getJson(`https://api.openalex.org/works?filter=title.search:${encodeURIComponent(t.replace(/[,:|]/g, ' '))}&per-page=5&select=title,publication_year,doi,id`),
+        const no = Promise.reject(new Error('no key'));
+        no.catch(() => {});
+        const [oa, cr, ep] = await Promise.allSettled([
+          env.OPENALEX_API_KEY ? getJson(`https://api.openalex.org/works?filter=title.search:${encodeURIComponent(t.replace(/[,:|]/g, ' '))}&per-page=5&select=title,publication_year,doi,id${oaKey(env)}`) : no,
           getJson(`https://api.crossref.org/works?query.title=${encodeURIComponent(t)}&rows=5&select=DOI,title,issued`),
+          getJson(`${EPMC}?query=${encodeURIComponent('TITLE:(' + plainQ(t) + ')')}&format=json&pageSize=5`),
         ]);
         if (oa.status === 'fulfilled') (oa.value.results || []).forEach((w) => hits.push({ t: unxml(w.title || ''), y: w.publication_year || 0, url: w.doi || w.id || '' }));
         if (cr.status === 'fulfilled') ((cr.value.message && cr.value.message.items) || []).forEach((w) => hits.push({ t: unxml((w.title || [])[0] || ''), y: ((w.issued && w.issued['date-parts']) || [[0]])[0][0] || 0, url: w.DOI ? 'https://doi.org/' + w.DOI : '' }));
-        if (oa.status !== 'fulfilled' && cr.status !== 'fulfilled') return { v: 'err' };
+        if (ep.status === 'fulfilled') ((ep.value.resultList && ep.value.resultList.result) || []).forEach((w) => hits.push({ t: unxml(w.title || ''), y: +w.pubYear || 0, url: w.doi ? 'https://doi.org/' + w.doi : w.pmid ? `https://pubmed.ncbi.nlm.nih.gov/${w.pmid}/` : '' }));
+        if (oa.status !== 'fulfilled' && cr.status !== 'fulfilled' && ep.status !== 'fulfilled') return { v: 'err' };
         let best = null, s = 0;
         hits.forEach((h) => { const o = overlap(t, h.t); if (o > s) { s = o; best = h; } });
         return { v: verdict(s), s: Math.round(s * 100), ...(best && s >= 0.6 ? { hit: best } : {}) };
-      })));
+      }, (r) => r.v !== 'err')));
       return [200, { rows }];
     }
     if (path === '/duck/pfind') {
       const keys = (Array.isArray(body.keys) ? body.keys : []).map((x) => str(x, 160)).filter((x) => x.length > 2).slice(0, 4);
       const page = Math.max(1, Math.min(5, Math.floor(+body.page) || 1));
       if (!keys.length) return [400, { error: 'short' }];
-      const list = await cached(`f|${page}|${keys.join('|').toLowerCase()}`, async () => {
-        const per = Math.ceil(24 / keys.length);
-        const got = await Promise.allSettled(keys.flatMap((q) => [
-          pubmedIds(q, per, (page - 1) * per).then(pubmedGet),
-          openalexFind(q, per, page),
-        ]));
+      const got = await cached(`f2|${page}|${keys.join('|').toLowerCase()}`, async () => {
+        const qs = keys.map(plainQ).filter(Boolean);
+        const per = Math.max(6, Math.ceil(30 / qs.length));
+        const src = {};
+        const one = async (name, fn) => {
+          try { const l = await fn(); src[name] = l.length; return l; } catch (e) { src[name] = 'err' + (e.status ? ' ' + e.status : ''); return []; }
+        };
+        const lists = await Promise.all([
+          one('pubmed', () => pubmedFind(env, qs, per, page)),
+          one('europepmc', async () => { const ls = await Promise.all(qs.map((q) => epmcFind(q, per, page))); const o = []; for (let k = 0; ls.some((l) => l[k]); k++) ls.forEach((l) => { if (l[k]) o.push(l[k]); }); return o; }),
+          env.OPENALEX_API_KEY ? one('openalex', async () => (await Promise.all(qs.map((q) => openalexFind(env, q, per, page)))).flat()) : Promise.resolve([]),
+        ]);
         // interleave the sources, so the most relevant of each come first
-        const lists = got.filter((g) => g.status === 'fulfilled').map((g) => g.value);
         const mixed = [];
         for (let k = 0; lists.some((l) => l[k]); k++) lists.forEach((l) => { if (l[k]) mixed.push(l[k]); });
-        return dedupe(mixed).slice(0, 40);
-      });
-      return [200, { list }];
+        let list = dedupe(mixed);
+        // too few: the broad words of the first query, once
+        if (list.length < 12 && page === 1 && qs[0] && qs[0].split(' ').length > 2) {
+          const wide = qs[0].split(' ').slice(0, 2).join(' ');
+          list = dedupe([...list, ...await one('wide', () => epmcFind(wide, 25, 1))]);
+        }
+        return { list: list.slice(0, 50), src };
+      }, (v) => v.list.length >= 10 && !Object.values(v.src).some((x) => String(x).startsWith('err')));
+      return [200, got];
     }
     // /duck/pget
     const ref = str(body.ref, 200).replace(/^https?:\/\/(dx\.)?doi\.org\//i, '').replace(/^doi:\s*/i, '');
     let s = null;
-    if (/^\d{5,9}$/.test(ref)) s = (await pubmedGet([ref]))[0] || null;
+    if (/^\d{5,9}$/.test(ref)) s = (await pubmedGet(env, [ref]))[0] || null;
     else if (/^10\.\d{4,9}\/\S+$/.test(ref)) {
-      try { s = openalexOf(await getJson(`https://api.openalex.org/works/https://doi.org/${encodeURIComponent(ref)}?select=${OA_SEL}`)); } catch (e) { s = null; }
-      if (s && !s.ab && s.pmid) s = (await pubmedGet([s.pmid]))[0] || s;
+      try {
+        const r = (await getJson(`${EPMC}?query=${encodeURIComponent('DOI:"' + ref + '"')}&resultType=core&format=json&pageSize=1`)).resultList.result[0];
+        s = r ? epmcOf(r) : null;
+      } catch (e) { s = null; }
+      if (!s && env.OPENALEX_API_KEY) { try { s = openalexOf(await getJson(`https://api.openalex.org/works/https://doi.org/${encodeURIComponent(ref)}?select=${OA_SEL}${oaKey(env)}`)); } catch (e) { s = null; } }
+      if (s && !s.ab && s.pmid) s = (await pubmedGet(env, [s.pmid]))[0] || s;
     } else return [400, { error: 'ref' }];
     if (!s || !s.t) return [404, { error: 'none' }];
     return [200, { s }];

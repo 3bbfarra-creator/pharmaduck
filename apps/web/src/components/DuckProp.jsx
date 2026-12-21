@@ -15,6 +15,7 @@ function Chips({ v, opts, on, dis }) {
     </div>
   );
 }
+const SRC = { pubmed: 'PubMed', europepmc: 'Europe PMC', openalex: 'OpenAlex', wide: 'Europe PMC' };
 const MARK = { free: ShieldCheck, near: ShieldAlert, same: ShieldX, err: ShieldAlert };
 
 export default function DuckProp({ d, set, busy, setBusy, route, t, onSignIn }) {
@@ -22,7 +23,8 @@ export default function DuckProp({ d, set, busy, setBusy, route, t, onSignIn }) 
   const [err, setErr] = useState('');
   const [open, setOpen] = useState('');       // the study whose abstract shows
   const [ref, setRef] = useState('');
-  const [mine, setMine] = useState('');        // a title the student writes
+  const [mine, setMine] = useState('');
+  const [note, setNote] = useState('');      // a database that did not answer this time        // a title the student writes
   const T = (k) => t('duck.prop.' + k);
   const up = (o) => set((x) => ({ ...x, ...(typeof o === 'function' ? o(x) : o) }));
   const fail = (x) => setErr(x && ERRS.includes(x.code) ? x.code : x && ['bad', 'ref', 'none'].includes(x.code) ? x.code : 'busy');
@@ -58,6 +60,8 @@ export default function DuckProp({ d, set, busy, setBusy, route, t, onSignIn }) 
   };
   const find = (page) => run(T('finding'), async () => {
     const r = await findStudies(d.keys, page);
+    const bad = Object.entries(r.src || {}).filter(([, v]) => String(v).startsWith('err')).map(([k]) => SRC[k] || k);
+    setNote(bad.length ? T('srcErr').replace('{s}', bad.join('، ')) : !r.list.length ? T('noneFound') : '');
     up((x) => {
       const have = new Set(x.found.map((s) => s.k));
       return { st: 'studies', page, found: [...x.found, ...r.list.filter((s) => !have.has(s.k))] };
@@ -311,6 +315,7 @@ export default function DuckProp({ d, set, busy, setBusy, route, t, onSignIn }) 
           );
         })}
       </ul>
+      {note && <p className="pd-dkd-err"><span>{note}</span></p>}
       {errBox}{wait}
       <div className="pd-dkc-acts">
         <button type="button" onClick={() => find(d.page + 1)} disabled={busy || d.page >= 5}><Plus size={14} />{T('more')}</button>
