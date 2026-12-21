@@ -2,7 +2,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Helmet } from 'react-helmet';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { MessageCircleQuestion, Send, BookOpen, FileText, LoaderCircle, ArrowRight, ArrowLeft, SquarePen, RotateCcw, LogIn, ListOrdered, Play, GraduationCap, ExternalLink, Paperclip, ImageIcon, History, Pin, PinOff, Trash2, X, Search } from 'lucide-react';
+import { MessageCircleQuestion, BookOpen, FileText, LoaderCircle, ArrowRight, ArrowLeft, SquarePen, RotateCcw, LogIn, ListOrdered, Play, GraduationCap, ExternalLink, Plus, ArrowUp, ImageIcon, History, Pin, PinOff, Trash2, X, Search } from 'lucide-react';
 import { useLanguage } from '@/hooks/useLanguage.jsx';
 import { askDuck, chapterAsk, chapters, stepsOf, seePic } from '@/lib/duck';
 
@@ -165,6 +165,21 @@ export default function DuckChatPage() {
   const [find, setFind] = useState('');
   const [att, setAtt] = useState(null);           // { k: 'img', n, img, th } | { k: 'doc', n, doc, cut, np, all } | { wait, say } | { bad }
   const pickRef = useRef(null);
+  const bar = useRef(null);
+  // the developers' dock (DevLayer) sits right above the box, not on it: the page tells the site how high the box reaches
+  useEffect(() => {
+    const el = bar.current;
+    if (!el) return undefined;
+    const B = document.body;
+    const put = () => { const r = el.getBoundingClientRect(); B.style.setProperty('--pd-dkc-top', Math.max(0, window.innerHeight - r.top) + 'px'); };
+    B.classList.add('pd-dkc-on');
+    put();
+    const ro = new ResizeObserver(put);
+    ro.observe(el);
+    window.addEventListener('resize', put);
+    window.addEventListener('scroll', put, { passive: true });
+    return () => { ro.disconnect(); window.removeEventListener('resize', put); window.removeEventListener('scroll', put); B.classList.remove('pd-dkc-on'); B.style.removeProperty('--pd-dkc-top'); };
+  }, []);
   const [zoom, setZoom] = useState(null);         // a picture of an answer, shown big
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState(false);
@@ -460,25 +475,34 @@ export default function DuckChatPage() {
         <div ref={end} className="pd-dkc-end" />
       </div>
 
-      {att && (
-        <div className={'pd-dkc-att' + (att.bad ? ' bad' : '')}>
-          {att.wait && <><LoaderCircle size={15} className="pd-dk-spin" aria-hidden="true" /><span>{att.say}</span></>}
-          {att.bad && <span>{t('duck.att.bad.' + att.bad)}</span>}
-          {att.k === 'img' && <><img src={att.th} alt="" /><span dir="auto">{att.n}</span></>}
-          {att.k === 'doc' && <><FileText size={16} aria-hidden="true" /><span><b dir="auto">{att.n}</b><small>{t(att.cut ? 'duck.att.cut' : 'duck.att.pages').replace('{n}', att.np).replace('{all}', att.all)}</small></span></>}
-          {!att.wait && <button type="button" onClick={() => setAtt(null)} aria-label={t('duck.att.remove')}><X size={15} /></button>}
+      {/* the box to write in, like Claude's (owner, 2026-12-21: «make the typing bar just like yours»): one rounded card
+          with the attachment on top, the text, and a row under it: «+» to attach at the start, send at the end */}
+      <form ref={bar} className="pd-dkc-bar" onSubmit={(e) => { e.preventDefault(); send(q); }}>
+        <div className={'pd-dkc-box' + (busy ? ' busy' : '')} onClick={(e) => { if (e.target === e.currentTarget && box.current) box.current.focus(); }}>
+          {att && (
+            <div className={'pd-dkc-att' + (att.bad ? ' bad' : '')}>
+              {att.wait && <><LoaderCircle size={15} className="pd-dk-spin" aria-hidden="true" /><span>{att.say}</span></>}
+              {att.bad && <span>{t('duck.att.bad.' + att.bad)}</span>}
+              {att.k === 'img' && <><img src={att.th} alt="" /><span dir="auto">{att.n}</span></>}
+              {att.k === 'doc' && <><FileText size={16} aria-hidden="true" /><span><b dir="auto">{att.n}</b><small>{t(att.cut ? 'duck.att.cut' : 'duck.att.pages').replace('{n}', att.np).replace('{all}', att.all)}</small></span></>}
+              {!att.wait && <button type="button" onClick={() => setAtt(null)} aria-label={t('duck.att.remove')}><X size={15} /></button>}
+            </div>
+          )}
+          <textarea ref={box} value={q} maxLength={2000} rows={1} placeholder={t(att && att.k ? 'duck.att.box' : 'duck.box')} dir="auto"
+            onChange={(e) => setQ(e.target.value)}
+            onPaste={(e) => { const f = Array.from((e.clipboardData && e.clipboardData.files) || []).find(isPic); if (f) { e.preventDefault(); attach(f); } }}
+            onKeyDown={(e) => {
+              // a computer sends on Enter (Shift+Enter is a new line); a phone's Enter is a new line and the button sends
+              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && window.matchMedia('(pointer: fine)').matches) { e.preventDefault(); send(q); }
+            }} />
+          <div className="pd-dkc-row">
+            <input ref={pickRef} type="file" accept={ACCEPT} hidden onChange={(e) => { attach(e.target.files && e.target.files[0]); e.target.value = ''; }} />
+            <button type="button" className="pd-dkc-add" onClick={() => pickRef.current && pickRef.current.click()} disabled={busy || !!(att && att.wait)} aria-label={t('duck.att.add')} title={t('duck.att.add')}><Plus size={20} /></button>
+            <button type="submit" className="pd-dkc-send" disabled={busy || !!(att && att.wait) || (q.trim().length < 2 && !(att && att.k))} aria-label={t('duck.ask')}>
+              {busy ? <LoaderCircle size={18} className="pd-dk-spin" /> : <ArrowUp size={18} strokeWidth={2.5} />}
+            </button>
+          </div>
         </div>
-      )}
-      <form className="pd-dkc-bar" onSubmit={(e) => { e.preventDefault(); send(q); }}>
-        <input ref={pickRef} type="file" accept={ACCEPT} hidden onChange={(e) => { attach(e.target.files && e.target.files[0]); e.target.value = ''; }} />
-        <button type="button" className="pd-dkc-clip" onClick={() => pickRef.current && pickRef.current.click()} disabled={busy || !!(att && att.wait)} aria-label={t('duck.att.add')} title={t('duck.att.add')}><Paperclip size={18} /></button>
-        <textarea ref={box} value={q} maxLength={2000} rows={1} placeholder={t(att && att.k ? 'duck.att.box' : 'duck.box')} dir="auto"
-          onChange={(e) => setQ(e.target.value)}
-          onPaste={(e) => { const f = Array.from((e.clipboardData && e.clipboardData.files) || []).find(isPic); if (f) { e.preventDefault(); attach(f); } }}
-          onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(q); } }} />
-        <button type="submit" disabled={busy || !!(att && att.wait) || (q.trim().length < 2 && !(att && att.k))} aria-label={t('duck.ask')}>
-          {busy ? <LoaderCircle size={18} className="pd-dk-spin" /> : <Send size={18} />}
-        </button>
       </form>
       <p className="pd-dk-note">{t('duck.note')}</p>
       {zoom && createPortal(
