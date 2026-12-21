@@ -29,7 +29,7 @@ export default function DuckCheck() {
   const ok = rows ? rows.filter((r) => r.state === 'ok') : [];
   return (
     <section className="pd-dv-card">
-      <h2><Bot size={18} /> موديلات «اسأل البطة»</h2>
+      <h2><Bot size={18} /> موديلات «Quack»</h2>
       <p className="pd-dv-dim">بيسأل كل موديل سؤال صغير هلأ وبيحكيلك مين شغّال، وكم انستخدم من يومه. الترتيب هو ترتيب البطة: لما واحد يخلص بتنتقل للي بعده.</p>
       <button type="button" className="pd-dv-go" disabled={busy} onClick={run}>
         {busy ? <LoaderCircle size={16} className="pd-dk-spin" /> : <Bot size={16} />} افحص الموديلات

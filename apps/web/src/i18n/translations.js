@@ -106,7 +106,7 @@ export const translations = {
       }
     },
     duck: {
-      title: 'اسأل البطة',
+      title: 'Quack',
       intro: 'اسأل عن أي مادة، والبطة بتجاوبك من شرح الموقع وسلايدات المكتبة وبتدلّك وين تقرأ.',
       ask: 'اسأل',
       close: 'رجوع',
@@ -478,7 +478,7 @@ export const translations = {
       }
     },
     duck: {
-      title: 'Ask the Duck',
+      title: 'Quack',
       intro: "Ask about any subject; the duck answers from the site's notes and the library's slides, and shows where to read.",
       ask: 'Ask',
       close: 'Back',
