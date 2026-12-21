@@ -165,7 +165,7 @@ async function jsonOf(r, who) {
     const e = new Error(`${who} ${r.status}: ${t.slice(0, 60)}${r.redirected ? ' → ' + r.url : ''}`); e.status = r.status; throw e;
   }
 }
-async function askGemini(env, model, prompt, think = true) {
+async function askGemini(env, model, prompt, think = true, again = true) {
   const gen = { temperature: 0.2, maxOutputTokens: 1800 };
   // a thinking model (Flash) answers in seconds instead of timing out: 2.x takes a budget, newer ones a level
   if (!think) gen.thinkingConfig = /^gemini-2\./.test(model) ? { thinkingBudget: 0 } : { thinkingLevel: 'minimal' };
@@ -181,12 +181,14 @@ async function askGemini(env, model, prompt, think = true) {
     signal: AbortSignal.timeout(TIMEOUT),
   });
   // a model that refuses the thinking setting: once more without it
-  if (r.status === 400 && !think) return askGemini(env, model, prompt, true);
+  if (r.status === 400 && !think) return askGemini(env, model, prompt, true, again);
+  // «overloaded» (503) usually passes in seconds: wait 2 s and try once more before the next provider
+  if (r.status === 503 && again) { await new Promise((ok) => setTimeout(ok, 2000)); return askGemini(env, model, prompt, think, false); }
   const j = await jsonOf(r, 'gemini');
   const parts = (((j.candidates || [])[0] || {}).content || {}).parts || [];
   return parts.filter((x) => !x.thought).map((x) => x.text || '').join('').trim();
 }
-// Mistral, Cerebras and Groq speak the OpenAI chat format (GitHub Models was retired by GitHub on 2026-07-30: its address answers «OK» to everything)
+// Mistral, Cerebras, Groq, OpenRouter and SambaNova speak the OpenAI chat format (GitHub Models was retired by GitHub on 2026-07-30: its address answers «OK» to everything)
 async function askOpenAi(P, key, model, prompt) {
   const r = await fetch(P.chat, {
     method: 'POST',
@@ -198,12 +200,14 @@ async function askOpenAi(P, key, model, prompt) {
   // Qwen 3 and other thinking models may put their reasoning first in <think>…</think>: the student gets only the answer
   return String((((j.choices || [])[0] || {}).message || {}).content || '').replace(/<think>[\s\S]*?(<\/think>|$)/g, '').trim();
 }
-async function askCf(env, prompt) {
-  const out = await env.AI.run(env.DUCK_CF_MODEL || '@cf/meta/llama-3.3-70b-instruct-fp8-fast', {
+async function askCf(env, model, prompt) {
+  const out = await env.AI.run(model, {
     messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: prompt }],
     max_tokens: 1800, temperature: 0.2,
   });
-  return String((out && (out.response || out.result)) || '').trim();
+  // most models answer in `response`; some in the OpenAI shape
+  const a = (out && (out.response || out.result || (((out.choices || [])[0] || {}).message || {}).content)) || '';
+  return String(typeof a === 'string' ? a : JSON.stringify(a)).replace(/<think>[\s\S]*?(<\/think>|$)/g, '').trim();
 }
 
 // The providers. `list` gives the model names the account can use today, so a retired or misspelt name is replaced by
@@ -214,6 +218,8 @@ const PROV = {
       .models.filter((m) => (m.supportedGenerationMethods || []).includes('generateContent')).map((m) => String(m.name).replace(/^models\//, '')) },
   mistral: { name: 'mistral', key: 'MISTRAL_API_KEY', chat: 'https://api.mistral.ai/v1/chat/completions', models: 'https://api.mistral.ai/v1/models' },
   cerebras: { name: 'cerebras', key: 'CEREBRAS_API_KEY', chat: 'https://api.cerebras.ai/v1/chat/completions', models: 'https://api.cerebras.ai/v1/models' },
+  openrouter: { name: 'openrouter', key: 'OPENROUTER_API_KEY', chat: 'https://openrouter.ai/api/v1/chat/completions', models: 'https://openrouter.ai/api/v1/models', headers: { 'X-Title': 'PharmaDuck' } },
+  sambanova: { name: 'sambanova', key: 'SAMBANOVA_API_KEY', chat: 'https://api.sambanova.ai/v1/chat/completions', models: 'https://api.sambanova.ai/v1/models' },
   groq: { name: 'groq', key: 'GROQ_API_KEY', chat: 'https://api.groq.com/openai/v1/chat/completions', models: 'https://api.groq.com/openai/v1/models' },
 };
 const lists = {};   // provider → { at, ids }, kept LIST_TTL in this worker
@@ -251,17 +257,24 @@ const CHAIN = [
   { id: 'mistral', p: 'mistral', v: 'MISTRAL_MODEL', want: 'mistral-saba-latest', like: /saba|^mistral-small-latest$/, day: 400 },
   { id: 'gemini2', p: 'gemini', v: 'GEMINI_MODEL_2', want: 'gemini-flash-latest', like: /^gemini-[\d.]+-flash$/, day: 200, think: false },
   { id: 'gemma', p: 'gemini', v: 'GEMMA_MODEL', want: 'gemma-3-27b-it', like: /^gemma-[\d.n]+-27b-it$|^gemma-.*-it$/, day: 300 },
+  { id: 'sambanova', p: 'sambanova', v: 'SAMBANOVA_MODEL', want: 'DeepSeek-V3-0324', like: /deepseek-v3/i, day: 100 },
+  { id: 'openrouter', p: 'openrouter', v: 'OPENROUTER_MODEL', want: 'deepseek/deepseek-chat-v3-0324:free', like: /deepseek.*:free$/, day: 25 },
   { id: 'qwen', p: 'groq', v: 'GROQ_MODEL_QWEN', want: 'qwen/qwen3-32b', like: /qwen/i, day: 45 },
+  { id: 'sambanova2', p: 'sambanova', v: 'SAMBANOVA_MODEL_2', want: 'Qwen3-32B', like: /qwen/i, day: 100 },
+  { id: 'openrouter2', p: 'openrouter', v: 'OPENROUTER_MODEL_2', want: 'qwen/qwen3-235b-a22b:free', like: /qwen.*:free$/, day: 25 },
   { id: 'cerebras', p: 'cerebras', v: 'CEREBRAS_MODEL', want: 'llama-3.3-70b', like: /llama|qwen|gpt-oss/i, day: 200 },
   { id: 'groq', p: 'groq', v: 'GROQ_MODEL', want: 'llama-3.3-70b-versatile', like: /llama-3|kimi/i, day: 45, spare: true },
   { id: 'groq2', p: 'groq', v: 'GROQ_MODEL_2', want: 'openai/gpt-oss-120b', like: /gpt-oss-120b/, day: 45 },
   { id: 'llama4', p: 'groq', v: 'GROQ_MODEL_L4', want: 'meta-llama/llama-4-maverick-17b-128e-instruct', like: /llama-4|deepseek|mistral/i, day: 45, spare: true },
-  { id: 'cf', p: 'cf', day: 60 },
+  // Cloudflare's models share one free daily allowance, so each has a small day
+  { id: 'cf', p: 'cf', v: 'DUCK_CF_MODEL', want: '@cf/meta/llama-3.3-70b-instruct-fp8-fast', day: 40 },
+  { id: 'cf2', p: 'cf', v: 'DUCK_CF_MODEL_2', want: '@cf/qwen/qwen3-30b-a3b-fp8', day: 30 },
+  { id: 'cf3', p: 'cf', v: 'DUCK_CF_MODEL_3', want: '@cf/meta/llama-4-scout-17b-16e-instruct', day: 30 },
 ];
 const keyOf = (m) => (m.p === 'cf' ? 'AI' : PROV[m.p].key);
 const capOf = (env, m) => +env['DUCK_' + m.id.toUpperCase() + '_DAY'] || m.day;
 async function run(env, m, model, prompt) {
-  if (m.p === 'cf') return askCf(env, prompt);
+  if (m.p === 'cf') return askCf(env, model, prompt);
   if (m.p === 'gemini') return askGemini(env, model, prompt, m.think !== false);
   return askOpenAi(PROV[m.p], env[PROV[m.p].key], model, prompt);
 }
@@ -275,7 +288,7 @@ async function check(env, day) {
   Object.keys(lists).forEach((k) => delete lists[k]);   // a check reads the lists afresh
   return Promise.all(CHAIN.map(async (m) => {
     const cap = capOf(env, m);
-    const row = { id: m.id, model: m.p === 'cf' ? env.DUCK_CF_MODEL || '@cf/meta/llama-3.3-70b-instruct-fp8-fast' : env[m.v] || m.want, cap, used: Math.min(used[m.id] || 0, cap) };
+    const row = { id: m.id, model: env[m.v] || m.want, cap, used: Math.min(used[m.id] || 0, cap) };
     if (!env[keyOf(m)]) return { ...row, state: 'nokey' };
     const model = m.p === 'cf' ? row.model : await pick(env, m);
     if (!model) return { ...row, state: 'nomodel' };
@@ -295,7 +308,7 @@ async function answer(env, day, prompt) {
     if (!env[keyOf(m)]) continue;
     if ((await bump(env, '*' + m.id, day, capOf(env, m))) < 0) continue;
     try {
-      const model = m.p === 'cf' ? '' : await pick(env, m);
+      const model = m.p === 'cf' ? env[m.v] || m.want : await pick(env, m);
       if (m.p !== 'cf' && !model) continue;
       const a = await run(env, m, model, prompt);
       if (a) return { a, by: m.id };
