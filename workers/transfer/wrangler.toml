@@ -22,13 +22,12 @@ MAIL_FROM = "PharmaDuck <team@pharmaduck.com>"   # not "noreply" (Gmail trusts t
 # MISTRAL_API_KEY, CEREBRAS_API_KEY, GROQ_API_KEY, # Workers AI (the AI binding below) is last.
 GEMINI_MODEL = "gemini-flash-lite-latest"
 GEMINI_MODEL_2 = "gemini-flash-latest"
-GEMMA_MODEL = "gemma-3-27b-it"            # Google's open model, same key, its own allowance
+GEMMA_MODEL = "gemma-4-26b-a4b-it"        # Gemma 4 (fast MoE), same key; Gemma 3 is gone
 GEMMA4_MODEL = "gemma-4-31b-it"           # the rest of Google's free tier, same key, each with its own allowance (2026-12-21)
 GEMINI_MODEL_H = "gemini-4-hydrogen"
 GEMINI_MODEL_36 = "gemini-3.6-flash"
 GEMINI_MODEL_3P = "gemini-3-flash-preview"
 GEMINI_MODEL_31 = "gemini-3.1-flash-lite"
-GEMINI_MODEL_25 = "gemini-2.5-flash-lite"
 ZAI_MODEL = "glm-4.7-flash"                # Z.ai, free (ZAI_API_KEY)
 MISTRAL_MODEL = "mistral-saba-latest"       # Mistral's model made for Arabic
 CEREBRAS_MODEL = "llama-3.3-70b"

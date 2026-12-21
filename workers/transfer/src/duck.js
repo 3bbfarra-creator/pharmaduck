@@ -378,6 +378,8 @@ const SMALL = /(^|[-_/:])([1-9]|1[0-4])(\.\d)?b\b|mini|nano|tiny|\bsmall/i;
 async function pick(env, m) {
   const want = env[m.v] || m.want;
   const ids = await modelsOf(env, m.p);
+  // `unlisted`: the provider's model list leaves out its free models (Z.ai lists only the paid GLMs), so ask by name
+  if (m.unlisted) return [want, ...(m.alt || [])].find((x) => !isSick(m.p, x)) || null;
   if (!ids || !ids.length || (ids.includes(want) && !isSick(m.p, want))) return want;
   const ok = (x) => !NOT_CHAT.test(x) && (!m.only || m.only.test(x)) && !isSick(m.p, x);
   if (!m.spare) return prefOf(m, ids.filter((x) => m.like.test(x) && ok(x)))[0] || null;
@@ -398,23 +400,23 @@ async function pick(env, m) {
 const CHAIN = [
   { id: 'gemini', p: 'gemini', v: 'GEMINI_MODEL', want: 'gemini-flash-lite-latest', like: /^gemini-[\d.]+-flash-lite$/, day: 450 },
   { id: 'gemini2', p: 'gemini', v: 'GEMINI_MODEL_2', want: 'gemini-flash-latest', like: /^gemini-[\d.]+-flash$/, day: 200, think: false },
-  { id: 'gemma', p: 'gemini', v: 'GEMMA_MODEL', want: 'gemma-3-27b-it', like: /^gemma-3-27b-it$/, day: 300 },
+  // Gemma 3 left Google's list (2026-12-21, /dev check): this entry is now Gemma 4's fast MoE model
+  { id: 'gemma', p: 'gemini', v: 'GEMMA_MODEL', want: 'gemma-4-26b-a4b-it', like: /^gemma-4-26b/, day: 300 },
   // More of Google's free tier on the same key (owner, 2026-12-21: «Search the web for more free model variants»; the
   // free list in freellmapihub.com's dataset, checked 11 Dec 2026): every model has its own free quota, so each is an
   // entry. `like` names only its own model: one Google no longer lists shows «مش متوفر» instead of taking another's.
-  { id: 'gemma4', p: 'gemini', v: 'GEMMA4_MODEL', want: 'gemma-4-31b-it', like: /^gemma-4-.*-it$/, day: 300 },
+  { id: 'gemma4', p: 'gemini', v: 'GEMMA4_MODEL', want: 'gemma-4-31b-it', like: /^gemma-4-31b/, day: 300 },
   { id: 'hydrogen', p: 'gemini', v: 'GEMINI_MODEL_H', want: 'gemini-4-hydrogen', like: /^gemini-4-hydrogen/, day: 50, think: false },
   { id: 'gemini36', p: 'gemini', v: 'GEMINI_MODEL_36', want: 'gemini-3.6-flash', like: /^gemini-3\.6-flash$/, day: 200, think: false },
   { id: 'gemini3p', p: 'gemini', v: 'GEMINI_MODEL_3P', want: 'gemini-3-flash-preview', like: /^gemini-3-flash-preview$/, day: 100, think: false },
   { id: 'gemini31', p: 'gemini', v: 'GEMINI_MODEL_31', want: 'gemini-3.1-flash-lite', like: /^gemini-3\.1-flash-lite/, day: 300 },
-  { id: 'gemini25', p: 'gemini', v: 'GEMINI_MODEL_25', want: 'gemini-2.5-flash-lite', like: /^gemini-2\.5-flash-lite$/, day: 300 },
   { id: 'openrouter', p: 'openrouter', v: 'OPENROUTER_MODEL', want: 'deepseek/deepseek-chat-v3-0324:free', like: /deepseek|qwen|llama-(3\.3|4)|gpt-oss|glm|kimi/i, prefer: [/deepseek/i, /qwen/i, /llama/i, /gpt-oss/i, /kimi/i], only: /^(?!google\/).*:free$/, day: 25, spare: true, strict: true },
   { id: 'qwen', p: 'groq', v: 'GROQ_MODEL_QWEN', want: 'qwen/qwen3-32b', like: /qwen/i, day: 45 },
   { id: 'openrouter2', p: 'openrouter', v: 'OPENROUTER_MODEL_2', want: 'qwen/qwen3-235b-a22b:free', like: /qwen|deepseek|llama-(3\.3|4)|gpt-oss|glm|kimi/i, prefer: [/qwen/i, /deepseek/i, /llama/i, /gpt-oss/i, /kimi/i], only: /^(?!google\/).*:free$/, day: 25, spare: true, strict: true },
   { id: 'groq', p: 'groq', v: 'GROQ_MODEL', want: 'llama-3.3-70b-versatile', like: /llama-3|kimi/i, day: 45, spare: true },
   { id: 'groq2', p: 'groq', v: 'GROQ_MODEL_2', want: 'openai/gpt-oss-120b', like: /gpt-oss-120b/, day: 45 },
   { id: 'llama4', p: 'groq', v: 'GROQ_MODEL_L4', want: 'meta-llama/llama-4-maverick-17b-128e-instruct', like: /llama-4|deepseek|mistral/i, day: 45, spare: true },
-  { id: 'zai', p: 'zai', v: 'ZAI_MODEL', want: 'glm-4.7-flash', like: /^glm-4\.[57]-flash$/i, prefer: [/4\.7/, /4\.5/], tries: 2, day: 300 },
+  { id: 'zai', p: 'zai', v: 'ZAI_MODEL', want: 'glm-4.7-flash', like: /^glm-4\.[57]-flash$/i, unlisted: true, alt: ['glm-4.5-flash'], tries: 2, day: 300 },
   // Cloudflare's models share one free daily allowance, so each has a small day
   { id: 'cf', p: 'cf', v: 'DUCK_CF_MODEL', want: '@cf/meta/llama-3.3-70b-instruct-fp8-fast', alt: ['@cf/openai/gpt-oss-120b'], day: 40 },
   { id: 'cf2', p: 'cf', v: 'DUCK_CF_MODEL_2', want: '@cf/openai/gpt-oss-120b', alt: ['@cf/google/gemma-3-12b-it', '@cf/mistralai/mistral-small-3.1-24b-instruct', '@cf/qwen/qwq-32b'], day: 30 },
