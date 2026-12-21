@@ -139,8 +139,8 @@ export const translations = {
         pic: 'عم بجهّز الصورة…',
         reading: 'عم بقرا الملف…',
         page: 'عم بقرا صفحة {n} من {all}…',
-        pages: '{n} من {all} صفحات',
-        cut: 'قريت أول {n} صفحات من {all}',
+        pages: 'قريت الملف كله · {all} صفحة',
+        long: 'قريت الملف كله · {all} صفحة. طويل، فالبطة بتاخد منه الصفحات الأقرب لسؤالك.',
         askPic: 'جاوبني على اللي بالصورة.',
         askDoc: 'لخّصلي هالملف بأهم النقاط.',
         bad: {
@@ -511,8 +511,8 @@ export const translations = {
         pic: 'Getting the picture ready…',
         reading: 'Reading the file…',
         page: 'Reading page {n} of {all}…',
-        pages: '{n} of {all} pages',
-        cut: 'Read the first {n} of {all} pages',
+        pages: 'Read the whole file · {all} pages',
+        long: 'Read the whole file · {all} pages. It is long, so the duck takes the pages closest to your question.',
         askPic: "Answer what's in the picture.",
         askDoc: 'Summarize this file in its main points.',
         bad: {

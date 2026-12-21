@@ -158,7 +158,7 @@ const MODES = {
 function promptOf(q, secs, hist = [], mode = '', att = {}) {
   const how = MODES[mode] ? `طلب خاص (أهم من قاعدة الطول):\n${MODES[mode]}\n\n` : '';
   const mine = [
-    att.file ? `ملف بعته الطالب «${att.file.n}»${att.file.cut ? ' (أول جزء منه بس)' : ''}، اعتمد عليه بالجواب وقول «من ملفك» لما تاخد منه:\n${att.file.t}` : '',
+    att.file ? `ملف بعته الطالب «${att.file.n}»${att.file.cut ? ' (الملف أطول، هاي صفحاته الأقرب للسؤال)' : ''}، اعتمد عليه بالجواب وقول «من ملفك» لما تاخد منه:\n${att.file.t}` : '',
     att.seen ? `نص صورة بعتها الطالب (السؤال غالباً فيها):\n${att.seen}` : '',
     att.img ? 'الصورة نفسها مرفقة: اقرأها وجاوب على اللي فيها.' : '',
   ].filter(Boolean).join('\n\n');
@@ -342,12 +342,13 @@ async function check(env, day) {
   }));
 }
 
-async function answer(env, day, prompt, img, sys) {
+async function answer(env, day, prompt, img, sys, big) {
   for (const m of CHAIN) {
-    if (!env[keyOf(m)] || (img && m.p === 'cf')) continue;
+    if (!env[keyOf(m)] || ((img || big) && m.p === 'cf')) continue;
     const model = m.p === 'cf' ? cfOf(env, m) : await pick(env, m);
     if (!model) continue;
     if (img && !SEES.test(model)) continue;
+    if (big && !LONG.test(model)) continue;
     if ((await bump(env, '*' + m.id, day, capOf(env, m))) < 0) continue;
     try {
       const a = await run(env, m, model, prompt, img, sys);
@@ -368,7 +369,10 @@ async function answer(env, day, prompt, img, sys) {
 // provider can answer it.
 const IMG_RE = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/;
 const IMG_MAX = 1600000;
-const DOC_MAX = 9000;
+const DOC_MAX = 60000;
+// a file longer than this goes only to models with a big window (Gemini: a million tokens); the others take ~8–30k
+const DOC_BIG = 9000;
+const LONG = /gemini/i;
 const SEEN_MAX = 3000;
 const imgOf = (x) => { const v = String(x || ''); if (v.length > IMG_MAX) return null; const m = v.match(IMG_RE); return m ? { mime: 'image/' + m[1], b64: m[2], url: v } : null; };
 const SEE = [
@@ -449,7 +453,10 @@ export async function duck(path, body, env, now, ip, origin) {
   if (left < 0) return [429, { error: acct ? 'limit' : 'guest' }];
   if ((await bump(env, 'ip:' + ip, day, +env.DUCK_IP_DAY || 400)) < 0) return [429, { error: 'limit' }];
 
-  const got = await answer(env, day, promptOf(q, secs, hist, mode, { img: !!img, file, seen }), img);
+  const big = !!file && file.t.length > DOC_BIG;
+  let got = await answer(env, day, promptOf(q, secs, hist, mode, { img: !!img, file, seen }), img, undefined, big);
+  // no Gemini left today: the file's first part goes to any model rather than no answer
+  if (!got && big) got = await answer(env, day, promptOf(q, secs, hist, mode, { img: !!img, file: { ...file, t: file.t.slice(0, DOC_BIG), cut: true }, seen }), img);
   if (!got) return [503, { error: 'busy' }];
 
   const out = { a: got.a.slice(0, 4000), by: got.by };

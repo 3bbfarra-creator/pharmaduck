@@ -4,7 +4,7 @@ import { Helmet } from 'react-helmet';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { MessageCircleQuestion, BookOpen, FileText, LoaderCircle, ArrowRight, ArrowLeft, SquarePen, RotateCcw, LogIn, ListOrdered, Play, GraduationCap, ExternalLink, Plus, ArrowUp, ImageIcon, History, Pin, PinOff, Trash2, X, Search } from 'lucide-react';
 import { useLanguage } from '@/hooks/useLanguage.jsx';
-import { askDuck, chapterAsk, chapters, stepsOf, seePic } from '@/lib/duck';
+import { askDuck, chapterAsk, chapters, stepsOf, seePic, words } from '@/lib/duck';
 
 /* «اسأل البطة» as a chat (owner, 2026-12-20: «يفتح صفحة جديدة بالموقع زي الشات… الرسالة بتنبعت وما بتنعدل وخانة الكتابة بتفضى
    للسؤال اللي بعده»). /ask-duck, opened by the floating button (components/DuckAsk.jsx), which passes the page it came from
@@ -79,12 +79,31 @@ const TRY = {
 };
 /* A picture or a file with the question (owner, 2026-12-20: «امكانية ارسال صور أو ملفات ويقرأها عشان يجاوب»).
    A picture is made small here (PIC_SIDE, JPEG) and read by the worker's /duck/see first; the chat keeps only a tiny copy.
-   A file (.pdf .pptx .docx .txt .md) is read here by lib/builder/read.js (text, OCR for scanned pages), its first
-   DOC_PAGES pages and DOC_MAX characters, and goes as text; the chat keeps its name only. */
+   A file (.pdf .pptx .docx .txt .md) is read here by lib/builder/read.js (text, OCR for scanned pages), the
+   whole file, and goes as text (docOf, below); the chat keeps its name only. */
 const PIC_SIDE = 1600;
 const FILE_MAX = 30 * 1024 * 1024;
-const DOC_MAX = 9000;
-const DOC_PAGES = 25;
+// the whole file is read (owner, 2026-12-21: «خلي الملف يقرأ كله مش بس 25 صفحة»); up to DOC_MAX characters of it go
+// with a question: all of it when it fits, else the pages closest to the question (docOf), in their order
+const DOC_MAX = 60000;
+function docOf(pages, q) {
+  const all = pages.join('\n\n');
+  if (all.length <= DOC_MAX) return { doc: all, cut: false };
+  const qw = new Set(words(q));
+  const score = pages.map((p, i) => {
+    const pw = words(p);
+    return [qw.size ? pw.filter((w) => qw.has(w)).length / Math.sqrt(pw.length + 1) : 0, i];
+  });
+  // nothing in the question to go by (a summary): the pages in order, as many as fit
+  const order = score.some(([v]) => v > 0) ? score.sort((a, z) => z[0] - a[0]).map(([, i]) => i) : pages.map((_, i) => i);
+  const keep = new Set();
+  let len = 0;
+  for (const i of order) {
+    if (len + pages[i].length > DOC_MAX) continue;
+    keep.add(i); len += pages[i].length + 2;
+  }
+  return { doc: pages.filter((_, i) => keep.has(i)).join('\n\n'), cut: true };
+}
 const ACCEPT = 'image/*,.pdf,.pptx,.docx,.txt,.md';
 async function shrink(file, side, q) {
   const bm = await createImageBitmap(file);
@@ -230,18 +249,11 @@ export default function DuckChatPage() {
       if (!/\.(pdf|pptx|docx|txt|md)$/i.test(file.name || '')) { setAtt({ bad: 'type' }); return; }
       setAtt({ wait: 1, say: t('duck.att.reading') });
       const { readFile, pagesText } = await import('@/lib/builder/read');
-      let total = 0;
-      const pages = await readFile(file, (x) => setAtt({ wait: 1, say: x }), (n, all) => { total = all; setAtt({ wait: 1, say: t('duck.att.page').replace('{n}', n).replace('{all}', Math.min(all, DOC_PAGES)) }); }, DOC_PAGES);
-      let doc = '', np = 0;
-      for (const pg of pages) {
-        const add = pagesText([pg]).trim();
-        if (doc.length + add.length > DOC_MAX && np) break;
-        doc += (doc ? '\n\n' : '') + add; np++;
-      }
-      doc = doc.slice(0, DOC_MAX);
-      if (doc.trim().length < 20) { setAtt({ bad: 'empty' }); return; }
-      const all = Math.max(total, pages.length);
-      setAtt({ k: 'doc', n: file.name, doc, np, all, cut: np < all });
+      const pages = await readFile(file, (x) => setAtt({ wait: 1, say: x }), (n, all) => setAtt({ wait: 1, say: t('duck.att.page').replace('{n}', n).replace('{all}', all) }));
+      const texts = pages.map((pg) => pagesText([pg]).trim()).filter(Boolean);
+      const chars = texts.reduce((n, x) => n + x.length, 0);
+      if (chars < 20) { setAtt({ bad: 'empty' }); return; }
+      setAtt({ k: 'doc', n: file.name, pages: texts, all: pages.length, long: chars > DOC_MAX });
     } catch (x) {
       setAtt({ bad: x && /pdfpass/.test(String(x.code || x.message)) ? 'pass' : 'read' });
     }
@@ -251,7 +263,7 @@ export default function DuckChatPage() {
     const a = att && (att.k === 'img' || att.k === 'doc') ? att : null;
     if (busy || (att && att.wait) || (!a && typed.length < 2)) return;
     const text = typed.length >= 2 ? typed : t(a.k === 'img' ? 'duck.att.askPic' : 'duck.att.askDoc');
-    setMsgs((m) => [...m, { me: 1, t: typed, att: a ? { k: a.k, n: a.n, th: a.th, np: a.np, all: a.all } : undefined }]);
+    setMsgs((m) => [...m, { me: 1, t: typed, att: a ? { k: a.k, n: a.n, th: a.th, all: a.all } : undefined }]);
     setQ('');
     setAtt(null);
     if (a) { withAtt(text, msgs, a); return; }
@@ -265,7 +277,7 @@ export default function DuckChatPage() {
   };
   // a picture: read it first (/duck/see), then the question goes with its text, or with the picture itself when it has a drawing
   const withAtt = async (text, base, a) => {
-    if (a.k === 'doc') { ask(text, base, { doc: a.doc, docName: a.n, docCut: a.cut }); return; }
+    if (a.k === 'doc') { const d = docOf(a.pages, text); ask(text, base, { doc: d.doc, docName: a.n, docCut: d.cut }); return; }
     setBusy(true);
     let seen = null;
     try { seen = await seePic(a.img); } catch (x) {
@@ -382,7 +394,7 @@ export default function DuckChatPage() {
             return (
               <div key={i} className="pd-dkc-me" dir="auto">
                 {m.att && m.att.k === 'img' && (m.att.th ? <img src={m.att.th} alt={m.att.n} className="pd-dkc-th" /> : <span className="pd-dkc-file"><ImageIcon size={15} aria-hidden="true" />{m.att.n}</span>)}
-                {m.att && m.att.k === 'doc' && <span className="pd-dkc-file"><FileText size={15} aria-hidden="true" /><span dir="auto">{m.att.n}</span>{m.att.all ? <small>{t('duck.att.pages').replace('{n}', m.att.np).replace('{all}', m.att.all)}</small> : null}</span>}
+                {m.att && m.att.k === 'doc' && <span className="pd-dkc-file"><FileText size={15} aria-hidden="true" /><span dir="auto">{m.att.n}</span>{m.att.all ? <small>{t('duck.att.pages').replace('{all}', m.att.all)}</small> : null}</span>}
                 {m.t}
               </div>
             );
@@ -484,7 +496,7 @@ export default function DuckChatPage() {
               {att.wait && <><LoaderCircle size={15} className="pd-dk-spin" aria-hidden="true" /><span>{att.say}</span></>}
               {att.bad && <span>{t('duck.att.bad.' + att.bad)}</span>}
               {att.k === 'img' && <><img src={att.th} alt="" /><span dir="auto">{att.n}</span></>}
-              {att.k === 'doc' && <><FileText size={16} aria-hidden="true" /><span><b dir="auto">{att.n}</b><small>{t(att.cut ? 'duck.att.cut' : 'duck.att.pages').replace('{n}', att.np).replace('{all}', att.all)}</small></span></>}
+              {att.k === 'doc' && <><FileText size={16} aria-hidden="true" /><span><b dir="auto">{att.n}</b><small>{t(att.long ? 'duck.att.long' : 'duck.att.pages').replace('{all}', att.all)}</small></span></>}
               {!att.wait && <button type="button" onClick={() => setAtt(null)} aria-label={t('duck.att.remove')}><X size={15} /></button>}
             </div>
           )}
