@@ -303,6 +303,9 @@ const PROV = {
   openrouter: { name: 'openrouter', key: 'OPENROUTER_API_KEY', chat: 'https://openrouter.ai/api/v1/chat/completions', models: 'https://openrouter.ai/api/v1/models', headers: { 'X-Title': 'PharmaDuck' } },
   sambanova: { name: 'sambanova', key: 'SAMBANOVA_API_KEY', chat: 'https://api.sambanova.ai/v1/chat/completions', models: 'https://api.sambanova.ai/v1/models' },
   groq: { name: 'groq', key: 'GROQ_API_KEY', chat: 'https://api.groq.com/openai/v1/chat/completions', models: 'https://api.groq.com/openai/v1/models' },
+  // Ollama Cloud (owner, 2026-12-21: «افحصهم وضيف المناسبين», after freellmapi): free plan, OpenAI format, keeps no
+  // prompts (zero data retention). A model outside the free plan answers 402, so the entry moves to its next stand-in.
+  ollama: { name: 'ollama', key: 'OLLAMA_API_KEY', chat: 'https://ollama.com/v1/chat/completions', models: 'https://ollama.com/v1/models' },
 };
 const lists = {};   // provider → { at, ids }, kept LIST_TTL in this worker
 const LIST_TTL = 6 * 3600 * 1000;
@@ -325,7 +328,7 @@ const NOT_CHAT = /guard|embed|whisper|tts|audio|vision|image|moderation|aqa|imag
 const SICK = 15 * 60000;
 const sick = new Map();
 const isSick = (p, x) => (sick.get(p + ':' + x) || 0) > Date.now();
-const modelErr = (e) => !!e && (e.status === 503 || e.status === 404 || (e.status === 429 && /provider returned error/i.test(String(e.message)))
+const modelErr = (e) => !!e && (e.status === 503 || e.status === 404 || (e.status === 402 && /^ollama /.test(String(e.message))) || (e.status === 429 && /provider returned error/i.test(String(e.message)))
   || /no serving capacity|not available|does not exist|no endpoints/i.test(String(e.message)));
 const SMALL = /(^|[-_/:])([1-9]|1[0-4])(\.\d)?b\b|mini|nano|tiny|\bsmall/i;
 async function pick(env, m) {
@@ -358,6 +361,7 @@ const CHAIN = [
   { id: 'groq', p: 'groq', v: 'GROQ_MODEL', want: 'llama-3.3-70b-versatile', like: /llama-3|kimi/i, day: 45, spare: true },
   { id: 'groq2', p: 'groq', v: 'GROQ_MODEL_2', want: 'openai/gpt-oss-120b', like: /gpt-oss-120b/, day: 45 },
   { id: 'llama4', p: 'groq', v: 'GROQ_MODEL_L4', want: 'meta-llama/llama-4-maverick-17b-128e-instruct', like: /llama-4|deepseek|mistral/i, day: 45, spare: true },
+  { id: 'ollama', p: 'ollama', v: 'OLLAMA_MODEL', want: 'gpt-oss:120b', like: /gpt-oss|qwen3|deepseek|glm|kimi|gemma|llama/i, day: 60 },
   // Cloudflare's models share one free daily allowance, so each has a small day
   { id: 'cf', p: 'cf', v: 'DUCK_CF_MODEL', want: '@cf/meta/llama-3.3-70b-instruct-fp8-fast', alt: ['@cf/openai/gpt-oss-120b'], day: 40 },
   { id: 'cf2', p: 'cf', v: 'DUCK_CF_MODEL_2', want: '@cf/openai/gpt-oss-120b', alt: ['@cf/google/gemma-3-12b-it', '@cf/mistralai/mistral-small-3.1-24b-instruct', '@cf/qwen/qwq-32b'], day: 30 },

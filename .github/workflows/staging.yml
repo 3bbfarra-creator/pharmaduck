@@ -74,6 +74,7 @@ jobs:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           SAMBANOVA_API_KEY: ${{ secrets.SAMBANOVA_API_KEY }}
+          OLLAMA_API_KEY: ${{ secrets.OLLAMA_API_KEY }}       # Ollama Cloud (2026-12-21)
           DUCK_SHEET_ID: ${{ secrets.DUCK_SHEET_ID }}   # «اسأل البطة»: the sheet with the Drive library's text (duck-lib.mjs)
         run: |
           set -eo pipefail
@@ -104,7 +105,7 @@ jobs:
           if [ -n "$VAPID_PRIVATE_KEY" ]; then printf %s "$VAPID_PRIVATE_KEY" | $W secret put VAPID_PRIVATE_KEY -c wrangler.test.toml; fi
           if [ -n "$PUSH_ADMIN_TOKEN" ]; then printf %s "$PUSH_ADMIN_TOKEN" | $W secret put PUSH_ADMIN_TOKEN -c wrangler.test.toml; fi
           # «اسأل البطة»: each AI provider's key, when it is set in GitHub
-          for k in GEMINI_API_KEY MISTRAL_API_KEY CEREBRAS_API_KEY GROQ_API_KEY OPENROUTER_API_KEY SAMBANOVA_API_KEY; do
+          for k in GEMINI_API_KEY MISTRAL_API_KEY CEREBRAS_API_KEY GROQ_API_KEY OPENROUTER_API_KEY SAMBANOVA_API_KEY OLLAMA_API_KEY; do
             if [ -n "${!k}" ]; then printf %s "${!k}" | $W secret put "$k" -c wrangler.test.toml; fi
           done
           echo "WORKER_URL=$url" >> "$GITHUB_ENV"

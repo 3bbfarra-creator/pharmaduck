@@ -36,6 +36,7 @@ SAMBANOVA_MODEL = "DeepSeek-V3-0324"
 SAMBANOVA_MODEL_2 = "Qwen3-32B"
 OPENROUTER_MODEL = "deepseek/deepseek-chat-v3-0324:free"
 OPENROUTER_MODEL_2 = "qwen/qwen3-235b-a22b:free"
+OLLAMA_MODEL = "gpt-oss:120b"              # Ollama Cloud (OLLAMA_API_KEY); a model outside the free plan is swapped for a stand-in
 DUCK_DEVICE_DAY = "25"      # questions a day for a guest (per device)
 DUCK_ACCOUNT_DAY = "60"     # questions a day for a student signed in with «حسابي» (per account, every device together)
 DUCK_IP_DAY = "400"         # questions per network a day (a university's Wi-Fi is one network)
