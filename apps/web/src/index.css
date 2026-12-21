@@ -3280,3 +3280,11 @@ html.pd-light .pd-dkc-att.bad{color:#b91c1c}
 .pd-dkm-err{flex-basis:100%;font-size:11px;color:var(--pd-muted);overflow-wrap:anywhere;padding:4px 8px;border-radius:8px;background:rgba(0,0,0,.18)}
 .pd-dkm-st small{font-size:11px;color:var(--pd-muted)}
 
+
+/* Quack's drawn presentation preview (lib/deckDraw.js) */
+.pd-dkd-pv{margin:10px 0 4px;border-radius:14px;overflow:hidden;border:1px solid var(--pd-line,rgba(255,255,255,.1));background:#000}
+.pd-dkd-pv img{display:block;width:100%;aspect-ratio:16/9;object-fit:contain}
+.pd-dkd-pvbar{display:flex;align-items:center;justify-content:center;gap:14px;padding:6px;background:var(--pd-glass-2,rgba(255,255,255,.06));font-size:13px;color:var(--pd-muted)}
+.pd-dkd-pvbar button{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;border:1px solid var(--pd-line,rgba(255,255,255,.12));background:transparent;color:inherit}
+.pd-dkd-pvbar button:disabled{opacity:.35}
+.pd-dkd-slide li b{color:var(--pd-accent);font-weight:600}

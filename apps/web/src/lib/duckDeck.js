@@ -18,8 +18,19 @@ export const DETAIL = { s: 3, m: 5, l: 7 };
 export const THEMES = {
   duck: { bg: '0B1A13', title: '34D399', text: 'E8F5EE', accent: '34D399', muted: '9FB8AA', band: '12291D' },
   light: { bg: 'FFFFFF', title: '0F5132', text: '1F2937', accent: '10B981', muted: '6B7280', band: 'ECFDF5' },
-  navy: { bg: '0F1E3A', title: 'FDE68A', text: 'F1F5F9', accent: 'F59E0B', muted: '94A3B8', band: '172A4F' },
+  dusk: { bg: '150C22', title: 'F4D985', text: 'FFFFFF', accent: 'D9A73E', muted: 'B9AEC8', band: '1F1331' },
 };
+THEMES.navy = THEMES.dusk;   // decks saved before «غروب» replaced «كحلي»
+export const THEME_KEYS = ['duck', 'light', 'dusk'];
+// a slide's shape (lib/deckDraw.js draws each one): points, cards, steps in order, two things side by side, a big fact
+export const LAYS = ['list', 'cards', 'steps', 'compare', 'key'];
+// the icons a slide or a card may name (lib/deckDraw.js ICONS)
+export const ICON_NAMES = ['pill', 'flask', 'heart', 'brain', 'bone', 'drop', 'micro', 'steth', 'syringe', 'shield', 'alert', 'pulse', 'dna', 'leaf',
+  'baby', 'user', 'users', 'target', 'idea', 'book', 'list', 'search', 'atom', 'temp', 'lungs', 'food', 'factory', 'smoke', 'scale', 'clock',
+  'check', 'no', 'up', 'down', 'zap', 'eye', 'spark', 'bug', 'hosp', 'test', 'chart', 'tox', 'hazard', 'gauge', 'layers', 'sun', 'hand'];
+// a point: { h: its term or short heading, t: its line, c: its column in a comparison }; older decks kept plain strings
+export const pOf = (x) => (x && typeof x === 'object' ? x : { h: '', t: String(x || ''), c: 0 });
+export const ptText = (x) => { const p = pOf(x); return p.h && p.t ? `${p.h}: ${p.t}` : p.h || p.t; };
 // what the student can hide; all shown at first
 export const SHOW = ['cover', 'num', 'notes', 'src', 'pics', 'sum', 'refs'];
 
@@ -59,8 +70,8 @@ export const costOf = (n) => 1 + Math.ceil(n / FILL_N);
 
 const LANG_SAY = {
   en: 'English (titles, points and notes all in English)',
-  ar: 'العربي الفصيح البسيط، مع المصطلحات العلمية بالإنجليزي',
-  mix: 'العناوين والمصطلحات بالإنجليزي، والنقاط بالعربي البسيط مع المصطلحات بالإنجليزي',
+  ar: 'العربي الفصيح البسيط؛ المصطلح العلمي بالإنجليزي بيروح بـ h، و t جملة عربية',
+  mix: 'العناوين بالإنجليزي؛ h المصطلح بالإنجليزي، و t جملة عربية بسيطة',
 };
 const AUD_SAY = {
   doc: 'عرض قدام الدكتور بالمحاضرة أو السمينار: علمي ومرتب',
@@ -81,7 +92,8 @@ export const outlineQ = (d) => [
   'رتّب السلايدات زي عرض حقيقي: مقدمة أو تعريف، بعدين المحتوى بترتيب منطقي (مثلاً: Pathophysiology, Diagnosis, Treatment…)، وآخر سلايد «Summary» أو «الخلاصة».',
   'k لكل سلايد: "intro" أو "body" أو "case" أو "sum" (الأخير بس).',
   'الصيغة بالضبط:',
-  '{"title":"عنوان العرض","sub":"سطر تحت العنوان","slides":[{"t":"عنوان السلايد","k":"intro"}]}',
+  `ic: أيقونة للعرض كله من هدول بس: ${ICON_NAMES.join(' ')}`,
+  '{"title":"عنوان العرض","sub":"سطر تحت العنوان","ic":"pill","slides":[{"t":"عنوان السلايد","k":"intro"}]}',
 ].join('\n');
 
 export const fillQ = (d, pos) => [
@@ -91,8 +103,18 @@ export const fillQ = (d, pos) => [
   d.plan.slides.map((s, k) => `${k + 1}. ${s.t}`).join('\n'),
   `اكتب هلأ السلايدات رقم ${pos.map((k) => k + 1).join('، ')} بس (n = رقمها بالخطة)، كل واحد بعنوانه من الخطة، وما تكرر معلومة بسلايد تاني من الخطة.`,
   'سلايد «sum» نقاطه أهم الرسائل من العرض كله.',
+  [
+    'كل سلايد إله شكل lay، اختاره حسب محتواه ونوّع (ما يكون أكتر من سلايدين ورا بعض بنفس الشكل):',
+    '- "cards": 3–6 أفكار متوازية (أنواع، أسباب، مصادر، آثار، أعراض).',
+    '- "steps": خطوات أو آلية بترتيب، 3–5 خطوات.',
+    '- "compare": مقارنة بين شيئين: cols فيها اسمهم ["A","B"]، وكل نقطة فيها c = 0 للأول أو 1 للتاني، 2–4 نقاط لكل واحد.',
+    '- "key": رقم أو حقيقة كبيرة: big (رقم أو كلمتين، ≤ 14 حرف، مثلاً "10–30 years") و bigT (سطر بيشرحها) و 2–3 نقاط.',
+    '- "list": نقاط عادية لما ما بيزبط غيرها.',
+  ].join('\n'),
+  'كل نقطة {"h","t"}: h عنوانها أو مصطلحها (1–4 كلمات، ممكن فاضي بـ list)، و t سطر واحد قصير (≤ 14 كلمة). ما تخلط عربي وإنجليزي بنفس السطر: المصطلح الإنجليزي مكانه h.',
+  `ic: أيقونة للسلايد من هدول بس: ${ICON_NAMES.join(' ')}. ونقطة بـ cards ممكن يكون إلها ic كمان.`,
   'الصيغة بالضبط:',
-  '{"slides":[{"n":1,"t":"عنوان السلايد","pts":["نقطة","نقطة"],"notes":"ملاحظات المتكلم","src":[1]}]}',
+  '{"slides":[{"n":1,"t":"عنوان السلايد","lay":"cards","ic":"flask","pts":[{"h":"Metallothionein","t":"بروتين بيخزّن الكادميوم بالكبد والكلى","ic":"drop"}],"notes":"ملاحظات المتكلم","src":[1]},{"n":2,"t":"…","lay":"compare","cols":["Acute","Chronic"],"pts":[{"h":"","t":"…","c":0},{"h":"","t":"…","c":1}],"notes":"…","src":[]}]}',
 ].join('\n\n');
 
 // the sections a deck reads: its topic (and the plan's titles), searched like a question
@@ -117,7 +139,7 @@ export function planOf(j, d) {
   const slides = j.slides.map((s) => ({ i: sid(), t: str(s && (s.t || s.title), 120), k: ['intro', 'body', 'case', 'sum'].includes(s && s.k) ? s.k : 'body' }))
     .filter((s) => s.t).slice(0, 20);
   if (slides.length < 2) return null;
-  return { title: str(j.title, 140) || d.topic, sub: str(j.sub, 160), slides };
+  return { title: str(j.title, 140) || d.topic, sub: str(j.sub, 160), ic: ICON_NAMES.includes(j.ic) ? j.ic : '', slides };
 }
 // the plan's slides still to write, FILL_N at a time: [[position…]…]
 export function chunksOf(d) {
@@ -135,11 +157,25 @@ export function fillOf(j, pos, plan, src) {
     let n = Math.floor(+s.n) - 1;
     if (!pos.includes(n)) n = pos[k];
     if (n == null || !plan.slides[n] || out[plan.slides[n].i]) return;
-    const pts = (Array.isArray(s.pts) ? s.pts : Array.isArray(s.points) ? s.points : []).map((x) => str(x, 260).replace(/^[-•*\d.)\s]+/, '')).filter(Boolean).slice(0, 9);
+    const pts = (Array.isArray(s.pts) ? s.pts : Array.isArray(s.points) ? s.points : []).map((x) => {
+      const o = x && typeof x === 'object' ? x : { t: x };
+      const t = str(o.t || o.text || o.d || '', 260).replace(/^[-•*\d.)\s]+/, '');
+      const h = str(o.h || o.term || o.title || '', 70).replace(/[:：]\s*$/, '');
+      const c = [1, '1', 'b', 'B'].includes(o.c) ? 1 : 0;
+      return { h, t, c, ...(ICON_NAMES.includes(o.ic) ? { ic: o.ic } : {}) };
+    }).filter((p) => p.t || p.h).slice(0, 9);
     if (!pts.length) return;
+    let lay = LAYS.includes(s.lay) ? s.lay : 'list';
+    const cols = Array.isArray(s.cols) ? s.cols.slice(0, 2).map((c) => str(c, 50)) : null;
+    if (lay === 'compare' && !(cols && cols.length === 2 && pts.some((p) => p.c === 0) && pts.some((p) => p.c === 1))) lay = 'list';
+    if (lay === 'key' && !str(s.big, 20)) lay = 'list';
+    if ((lay === 'cards' || lay === 'steps') && pts.length < 2) lay = 'list';
+    const shape = { lay, ic: ICON_NAMES.includes(s.ic) ? s.ic : '' };
+    if (lay === 'compare') shape.cols = cols;
+    if (lay === 'key') { shape.big = str(s.big, 20); shape.bigT = str(s.bigT, 140); }
     const refs = (Array.isArray(s.src) ? s.src : []).map((x) => (src || []).find((y) => y.n === +x)).filter(Boolean)
       .map((y) => ({ h: y.h, s: y.s, c: y.c || '', k: y.k || '', im: (y.im || [])[0] || null }));
-    out[plan.slides[n].i] = { t: str(s.t, 120) || plan.slides[n].t, pts, notes: str(s.notes, 900), refs };
+    out[plan.slides[n].i] = { t: str(s.t, 120) || plan.slides[n].t, pts, notes: str(s.notes, 900), refs, ...shape };
   });
   return out;
 }
@@ -176,6 +212,7 @@ export function refsOf(d, kept) {
   return Array.from(seen.keys());
 }
 
+// the editable PowerPoint (text boxes, the device's own fonts); the drawn one is lib/deckDraw.js
 export async function buildPptx(d) {
   const { default: Pptx } = await import('pptxgenjs');
   const T = THEMES[d.theme] || THEMES.duck;
@@ -220,7 +257,7 @@ export async function buildPptx(d) {
     const bx = pic && rtl ? W - 0.6 - bw : 0.65;
     const big = x.pts.length <= 4 ? 22 : x.pts.length <= 6 ? 19 : 17;
     if (x.pts.length) {
-      s.addText(x.pts.map((t) => ({ text: t, options: { bullet: rtl ? { characterCode: '25CF', indent: 18 } : { indent: 18 }, breakLine: true } })),
+      s.addText(x.pts.map((t) => ({ text: ptText(t), options: { bullet: rtl ? { characterCode: '25CF', indent: 18 } : { indent: 18 }, breakLine: true } })),
         txt({ x: bx, y: 1.55, w: bw, h: H - 2.45, fontSize: big, valign: 'top', paraSpaceAfter: 10, fit: 'shrink' }));
     }
     if (pic) {

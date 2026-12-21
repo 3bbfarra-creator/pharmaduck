@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
-import { Presentation, LoaderCircle, ArrowUp, ArrowDown, X, Plus, Download, RotateCcw, Check, Eye, EyeOff, ListOrdered, Settings2, FileText, LogIn } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Presentation, LoaderCircle, ArrowUp, ArrowDown, X, Plus, Download, RotateCcw, Check, Eye, EyeOff, ListOrdered, Settings2, FileText, LogIn, ChevronLeft, ChevronRight, FileDown, Pencil } from 'lucide-react';
 import { askDuck } from '@/lib/duck';
-import { N_OPTS, LANGS, AUDS, DETAIL, THEMES, SHOW, costOf, outlineQ, fillQ, idsOf, jsonOf, planOf, chunksOf, fillOf, sid, buildPptx, keptOf } from '@/lib/duckDeck';
+import { N_OPTS, LANGS, AUDS, DETAIL, THEMES, THEME_KEYS, SHOW, pOf, costOf, outlineQ, fillQ, idsOf, jsonOf, planOf, chunksOf, fillOf, sid, buildPptx, keptOf } from '@/lib/duckDeck';
 
 /* «برزنتيشن» card in «Quack» (lib/duckDeck.js tells the steps). `d` is the deck as the chat keeps it (a message
    { deck }), `set(fn)` changes it there, so it is saved with the chat. `docFor(q)` gives the file sent with the request,
@@ -74,10 +74,32 @@ export default function DuckDeck({ d, set, busy, setBusy, route, docFor, t, onSi
     setSay(''); setBusy(false);
   };
 
-  const download = async () => {
-    setDl('wait');
-    try { await buildPptx(d); setDl(''); } catch { setDl('bad'); }
+  // the downloads: 'pdf' and 'pics' are the slides drawn in the site's look (lib/deckDraw.js), 'edit' the editable one
+  const download = async (kind) => {
+    setDl(kind);
+    try {
+      if (kind === 'edit') await buildPptx(d);
+      else { const m = await import('@/lib/deckDraw'); await (kind === 'pdf' ? m.downloadPdf(d) : m.downloadPptxPics(d)); }
+      setDl('');
+    } catch { setDl('bad'); }
   };
+  // the preview: the same drawing, small, redrawn a moment after each change
+  const [pv, setPv] = useState([]);
+  const [at, setAt] = useState(0);
+  const look = JSON.stringify([d.st, d.plan, d.slides, d.hid, d.show, d.theme, d.lang, d.who]);
+  useEffect(() => {
+    if (d.st !== 'done' || !d.plan) return undefined;
+    let live = true;
+    const k = setTimeout(async () => {
+      try {
+        const { drawDeck } = await import('@/lib/deckDraw');
+        const pages = await drawDeck(d, 0.5);
+        if (live) setPv(pages.map((p) => p.canvas.toDataURL('image/jpeg', 0.82)));
+      } catch { /* the list below still shows everything */ }
+    }, 350);
+    return () => { live = false; clearTimeout(k); };
+  }, [look]); // eslint-disable-line react-hooks/exhaustive-deps
+  const cur = Math.min(at, Math.max(0, pv.length - 1));
 
   // the plan's edits
   const ed = (fn) => up((x) => { const slides = fn(x.plan.slides.slice()); return { plan: { ...x.plan, slides } }; });
@@ -188,6 +210,17 @@ export default function DuckDeck({ d, set, busy, setBusy, route, docFor, t, onSi
           ))}
         </div>
       </div>
+      {d.st === 'done' && pv.length > 0 && (
+        <div className="pd-dkd-pv">
+          <img src={pv[cur]} alt={T('pvAlt').replace('{k}', cur + 1).replace('{n}', pv.length)} />
+          <div className="pd-dkd-pvbar" dir="ltr">
+            <button type="button" onClick={() => setAt(Math.max(0, cur - 1))} disabled={cur === 0} aria-label={T('prev')}><ChevronLeft size={16} /></button>
+            <span>{cur + 1} / {pv.length}</span>
+            <button type="button" onClick={() => setAt(Math.min(pv.length - 1, cur + 1))} disabled={cur >= pv.length - 1} aria-label={T('next')}><ChevronRight size={16} /></button>
+          </div>
+        </div>
+      )}
+      {d.st === 'done' && <p className="pd-dk-dim">{T('editSay')}</p>}
       <div className="pd-dkd-slides">
         {d.show.cover && (
           <div className="pd-dkd-slide cover">
@@ -220,7 +253,7 @@ export default function DuckDeck({ d, set, busy, setBusy, route, docFor, t, onSi
               <div className="pd-dkd-body">
                 <ul>
                   {s.pts.map((x, j) => (hid.has(`p${p.i}.${j}`) ? null : (
-                    <li key={j}><span dir="auto">{x}</span><button type="button" onClick={() => toggle(`p${p.i}.${j}`)} aria-label={T('hidePt')} title={T('hidePt')}><X size={13} /></button></li>
+                    <li key={j}><span dir="auto">{pOf(x).h && <b dir="auto">{pOf(x).h}</b>}{pOf(x).h && pOf(x).t ? ' ' : ''}{pOf(x).t}</span><button type="button" onClick={() => toggle(`p${p.i}.${j}`)} aria-label={T('hidePt')} title={T('hidePt')}><X size={13} /></button></li>
                   )))}
                 </ul>
                 {pic && <img src={pic[0]} alt={pic[1] || pic[2] || ''} loading="lazy" />}
@@ -238,21 +271,28 @@ export default function DuckDeck({ d, set, busy, setBusy, route, docFor, t, onSi
         <>
           <div className="pd-dkd-f"><span>{T('theme')}</span>
             <div className="pd-dkd-chips">
-              {Object.keys(THEMES).map((k) => (
-                <button type="button" key={k} className={d.theme === k ? 'on' : ''} aria-pressed={d.theme === k} onClick={() => up({ theme: k })}>
+              {THEME_KEYS.map((k) => (
+                <button type="button" key={k} className={(d.theme === 'navy' ? 'dusk' : d.theme) === k ? 'on' : ''} aria-pressed={d.theme === k} onClick={() => up({ theme: k })}>
                   <i style={{ background: '#' + THEMES[k].bg, borderColor: '#' + THEMES[k].accent }} aria-hidden="true" />{T('theme_' + k)}
                 </button>
               ))}
             </div>
           </div>
           <div className="pd-dkc-acts">
-            <button type="button" className="go" onClick={download} disabled={dl === 'wait' || !kept.length}>
-              {dl === 'wait' ? <LoaderCircle size={14} className="pd-dk-spin" /> : <Download size={14} />}{T('download')}
+            <button type="button" className="go" onClick={() => download('pdf')} disabled={!!dl && dl !== 'bad' || !kept.length}>
+              {dl === 'pdf' ? <LoaderCircle size={14} className="pd-dk-spin" /> : <FileDown size={14} />}{T('dlPdf')}
+            </button>
+            <button type="button" className="go" onClick={() => download('pics')} disabled={!!dl && dl !== 'bad' || !kept.length}>
+              {dl === 'pics' ? <LoaderCircle size={14} className="pd-dk-spin" /> : <Download size={14} />}{T('dlPics')}
+            </button>
+            <button type="button" onClick={() => download('edit')} disabled={!!dl && dl !== 'bad' || !kept.length}>
+              {dl === 'edit' ? <LoaderCircle size={14} className="pd-dk-spin" /> : <Pencil size={14} />}{T('dlEdit')}
             </button>
             <button type="button" onClick={() => up({ st: 'plan' })} disabled={busy}><ListOrdered size={14} />{T('editPlan')}</button>
             {missing > 0 && <button type="button" onClick={build} disabled={busy}><RotateCcw size={14} />{T('goOn')}</button>}
           </div>
           {dl === 'bad' && <p className="pd-dkd-err"><span>{T('dlBad')}</span></p>}
+          <p className="pd-dk-dim">{T('dlSay')}</p>
           <p className="pd-dk-dim">{T('kept').replace('{n}', kept.length + (d.show.cover ? 1 : 0) + (d.show.refs && kept.some((x) => x.s.refs.length) ? 1 : 0))}</p>
         </>
       )}
