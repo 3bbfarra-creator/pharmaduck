@@ -131,9 +131,11 @@ let vh = null, vhAt = 0;
 let mem = null;   // hash → Int8Array
 async function hashes(origin) {
   if (vh && Date.now() - vhAt < VH_TTL) return vh;
-  const r = await fetch(`${origin}/duck/vh.json`, { cf: { cacheTtl: 600, cacheEverything: true } });
-  if (!r.ok) return vh || [];
-  vh = await r.json(); vhAt = Date.now();
+  // no edge cache: right after a deploy the site may still answer with its page, which must not be kept
+  const r = await fetch(`${origin}/duck/vh.json?t=${Math.floor(Date.now() / VH_TTL)}`);
+  const j = r.ok && /json/.test(r.headers.get('content-type') || '') ? await r.json().catch(() => null) : null;
+  if (!Array.isArray(j)) return vh || [];
+  vh = j; vhAt = Date.now();
   return vh;
 }
 const b64 = (u8) => { let s = ''; for (let k = 0; k < u8.length; k += 0x8000) s += String.fromCharCode(...u8.subarray(k, k + 0x8000)); return btoa(s); };
