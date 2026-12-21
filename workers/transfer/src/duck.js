@@ -21,7 +21,7 @@
 import { words, sectionText, clean } from './duckText.js';
 import { accountOf } from './account.js';
 import { devOf } from './tweaks.js';
-import { lineCheck, numCheck, riskyOf, VERIFY_SYS, verifyPrompt, verifyOf, semantic, mergeIds, embedMissing, ensureTrust, fixKey, fixOf, tidyRefs } from './duckTrust.js';
+import { applyVer, lineCheck, numCheck, riskyOf, VERIFY_SYS, verifyPrompt, verifyOf, semantic, mergeIds, embedMissing, ensureTrust, fixKey, fixOf, tidyRefs } from './duckTrust.js';
 
 const SHARD = 50;          // same as build-duck-index.mjs
 const MAX_IDS = 4;
@@ -548,16 +548,19 @@ async function evalOne(env, day, id, prompt) {
 
 // the checks of src/duckTrust.js on an answer in words: what backs each line (1), numbers no source says (2), and for a
 // risky question a second model from another provider (8)
-async function trust(env, day, { q, a, secs, file, seen, hist, by, p, verify }) {
-  const lc = lineCheck(a, secs);
+async function trust(env, day, { q, a, secs, file, seen, hist, p, verify }) {
+  let lc = lineCheck(a, secs);
   const srcText = [q, ...secs.map((d) => `${d.h} ${d.en || ''} ${d.t}`), file ? file.t : '', seen || '', ...hist.map((x) => x.q)].join('\n');
+  let ver = null;
+  if (verify) {
+    const got = await answer(env, day, verifyPrompt(q, lc.a, secs, file ? `ملف الطالب:\n${file.t.slice(0, 6000)}` : ''), null, VERIFY_SYS, false, 1200, { skip: new Set([p]) });
+    const bad = got ? verifyOf(got.a, lc.a) : null;
+    // the notes decide (duckTrust.js applyVer): a correction quoted from them replaces the line, anything else is «مش أكيدة»
+    if (bad) { const v = applyVer(lc.a, bad, srcText); ver = { by: got.by, fixed: v.fixed, doubt: v.doubt }; if (v.fixed.length) lc = lineCheck(v.a, secs); }
+  }
   const chk = { lines: lc.lines, v: lc.v, nums: numCheck(lc.a, srcText) };
   if (lc.cut) chk.cut = lc.cut;
-  if (verify) {
-    const got = await answer(env, day, verifyPrompt(q, lc.a, secs, file ? `ملف الطالب:\n${file.t.slice(0, 6000)}` : ''), null, VERIFY_SYS, false, 900, { skip: new Set([p]) });
-    const bad = got ? verifyOf(got.a, lc.a) : null;
-    if (bad) chk.ver = { by: got.by, bad };
-  }
+  if (ver) chk.ver = ver;
   return { a: lc.a, chk };
 }
 
@@ -638,10 +641,14 @@ export async function duck(path, body, env, now, ip, origin) {
     if (left < 0) return [429, { error: acct ? 'limit' : 'guest' }];
     const secs = [...(await sectionsOf(env, origin, ids)), ...(await library(env, q))];
     const p = (CHAIN.find((m) => m.id === body.by) || {}).p || '';
-    const got = await answer(env, day, verifyPrompt(q, a, secs), null, VERIFY_SYS, false, 900, { skip: new Set([p]), strong: true });
+    const got = await answer(env, day, verifyPrompt(q, a, secs), null, VERIFY_SYS, false, 1200, { skip: new Set([p]), strong: true });
     const bad = got ? verifyOf(got.a, a) : null;
     if (!bad) return [503, { error: 'busy' }];
-    return [200, { ver: { by: got.by, bad }, left }];
+    // the same rule as a risky answer: the corrected answer comes back whole, with its checks done again
+    const srcText = [q, ...secs.map((d) => `${d.h} ${d.en || ''} ${d.t}`)].join('\n');
+    const v = applyVer(a, bad, srcText);
+    const lc = lineCheck(v.a, secs);
+    return [200, { a: lc.a, chk: { lines: lc.lines, v: lc.v, nums: numCheck(lc.a, srcText), ver: { by: got.by, fixed: v.fixed, doubt: v.doubt } }, left }];
   }
   if (path !== '/duck/ask') return null;
   const deck = isDeck(body && body.mode);

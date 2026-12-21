@@ -99,7 +99,8 @@ export const riskyOf = (mode, q) => RISKY_MODES.has(mode) || (!mode && RISKY_RE.
 /* ---------- 8. a second model reads the answer against the sources ---------- */
 export const VERIFY_SYS = [
   'إنت مراجع علمي صارم لأجوبة مساعد دراسة لطلاب الصيدلة. ما تكتب جواب جديد.',
-  'ردّك JSON بس، كائن واحد بالشكل: {"bad":[{"n":رقم السطر,"why":"السبب بجملة قصيرة بالعربي"}]} بدون أي كلام قبله أو بعده وبدون ```.',
+  'ردّك JSON بس، كائن واحد بالشكل: {"bad":[{"n":رقم السطر,"why":"السبب بجملة قصيرة","fix":"السطر نفسه مصحّح كامل، بنفس لغته وشكله وأرقام مقاطعه","quote":"جملة منسوخة حرفياً من المصادر بتثبت التصحيح"}]} بدون أي كلام قبله أو بعده وبدون ```.',
+  'quote لازم يكون نسخ حرفي من نص المصادر (مش ترجمة ولا إعادة صياغة). إذا التصحيح مش من المصادر، خلي quote فاضي "".',
   'حط بـ bad بس السطر اللي فيه غلط علمي أكيد: معلومة بتناقض المصادر، رقم أو جرعة أو وحدة غلط، دواء غلط، أو استنتاج غلط.',
   'سطر صح، أو مش متأكد منه، أو ناقص بس مش غلط: ما تحطه. إذا كله صح: {"bad":[]}.',
   'المصادر هي المرجع الأول؛ إذا السطر من برّا المصادر احكم عليه من المعلومات الثابتة بكتب الصيدلة.',
@@ -116,7 +117,8 @@ export function verifyOf(txt, a) {
   if (!m) return null;
   let j; try { j = JSON.parse(m[0]); } catch (e) { return null; }
   const n = String(a).split('\n').length;
-  return (Array.isArray(j.bad) ? j.bad : []).map((x) => ({ k: Math.floor(+x.n) - 1, why: String(x.why || '').replace(/\s+/g, ' ').slice(0, 200) }))
+  return (Array.isArray(j.bad) ? j.bad : []).map((x) => ({ k: Math.floor(+x.n) - 1, why: String(x.why || '').replace(/\s+/g, ' ').slice(0, 200),
+    fix: String(x.fix || '').replace(/\s+/g, ' ').trim().slice(0, 600), quote: String(x.quote || '').replace(/\s+/g, ' ').trim().slice(0, 400) }))
     .filter((x) => x.k >= 0 && x.k < n).slice(0, 12);
 }
 
@@ -225,4 +227,27 @@ export async function fixOf(env, q, mode) {
     if (!fixReady) { await ensureTrust(env); fixReady = true; }
     return await env.DB.prepare('SELECT a, at FROM duck_fix WHERE k = ?').bind(await fixKey(q, mode)).first();
   } catch (e) { return null; }
+}
+
+/* The student gets one answer, not two models arguing (owner, 2026-12-21: «والطالب شو هيعتمد؟ صح هيك بصير خربطة»).
+   The site's notes decide: a line the second model calls wrong is replaced by its correction only when the model quotes the
+   sources word for word and code finds that quote there (fixed: the chat shows the corrected line and, folded, what it
+   said before). With no quote that checks out, neither model is believed: the line is kept but marked «مش أكيدة» (doubt)
+   with the section to read, and the second model's claim is not shown. */
+const flat = (s) => digits(s).toLowerCase().replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[^\p{L}\p{N}.%/]+/gu, ' ').trim();
+export function applyVer(a, bad, srcText) {
+  const src = flat(srcText);
+  const lines = String(a).split('\n');
+  const fixed = [], doubt = [];
+  bad.forEach((b) => {
+    const was = lines[b.k];
+    if (was === undefined) return;
+    const q = flat(b.quote);
+    if (b.fix && q.length >= 12 && src.includes(q)) {
+      const lead = (was.match(/^\s*[-•*]\s+/) || [''])[0];
+      lines[b.k] = lead && !/^\s*[-•*]\s+/.test(b.fix) ? lead + b.fix : b.fix;
+      fixed.push({ k: b.k, was: was.replace(/^\s*[-•*]\s+/, '').slice(0, 400) });
+    } else doubt.push({ k: b.k });
+  });
+  return { a: lines.join('\n'), fixed, doubt };
 }

@@ -533,7 +533,7 @@ export default function DuckChatPage() {
                   ))}
                 </div>
               )}
-              {m.by !== 'duck' && !m.step && <TrustActs m={m} q={(msgs[i - 1] && msgs[i - 1].t) || ''} t={t} onVer={(ver) => setMsgs((ms) => ms.map((x, j) => (j === i ? { ...x, chk: { ...(x.chk || {}), ver } } : x)))} />}
+              {m.by !== 'duck' && !m.step && <TrustActs m={m} q={(msgs[i - 1] && msgs[i - 1].t) || ''} t={t} onVer={(r) => setMsgs((ms) => ms.map((x, j) => (j === i ? { ...x, a: r.a || x.a, chk: r.chk || x.chk } : x)))} />}
             </div>
           );
         })}
