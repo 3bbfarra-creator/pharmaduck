@@ -3346,3 +3346,36 @@ html.pd-light .pd-dkc-att.bad{color:#b91c1c}
 .pd-dkd-pv.tall img{aspect-ratio:auto;max-height:70vh;margin:auto}
 .pd-dkd-pv.tall{background:transparent}
 .pd-dk-numw{margin:4px 0 8px;padding:6px 10px;border-radius:10px;background:rgba(245,158,11,.12)}
+
+/* «بروبوزال» in Quack (components/DuckProp.jsx) */
+.pd-dkp-titles{display:flex;flex-direction:column;gap:8px;margin:12px 0 0}
+.pd-dkp-t{border:1px solid var(--pd-line-2);border-radius:14px;padding:10px 12px}
+.pd-dkp-t.on{border-color:var(--pd-accent,#34d399);background:color-mix(in srgb,var(--pd-accent,#34d399) 10%,transparent)}
+.pd-dkp-t.same{opacity:.6}
+.pd-dkp-t>button{display:flex;flex-direction:column;gap:3px;width:100%;border:0;background:none;padding:0;text-align:start;color:var(--pd-text);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.pd-dkp-t>button small{font-weight:400;font-size:12px;color:var(--pd-muted)}
+.pd-dkp-chk{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:6px 0 0;font-size:12.5px;color:var(--pd-muted)}
+.pd-dkp-t.free .pd-dkp-chk{color:var(--pd-ok,#22c55e)}
+.pd-dkp-t.near .pd-dkp-chk{color:#f59e0b}
+.pd-dkp-t.same .pd-dkp-chk{color:#ef4444}
+.pd-dkp-chk a{color:inherit;text-decoration:underline;font-size:12px}
+.pd-dkp-links{display:flex;gap:12px;margin:4px 0 0;font-size:12px}
+.pd-dkp-links a,.pd-dkp-acts a{display:inline-flex;align-items:center;gap:4px;color:var(--pd-muted);text-decoration:none}
+.pd-dkp-row{display:flex;gap:6px}
+.pd-dkp-row button{flex:none;width:40px;border-radius:12px;border:1px solid var(--pd-line-2);background:transparent;color:var(--pd-text);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.pd-dkp-row button:disabled{opacity:.4;cursor:default}
+.pd-dkp-rq{margin:10px 0 0;font-size:13px}
+.pd-dkp-rq p{margin:2px 0 0}
+.pd-dkp-count{display:flex;align-items:center;gap:6px;margin:10px 0 0;font-weight:700;font-size:14px}
+.pd-dkp-count.ok{color:var(--ico,var(--pd-accent,#34d399))}
+.pd-dkp-list{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:8px;max-height:60vh;overflow-y:auto}
+.pd-dkp-list li{display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border-radius:12px;border:1px solid var(--pd-line-2)}
+.pd-dkp-list li.on{border-color:var(--pd-accent,#34d399)}
+.pd-dkp-list li>div{min-width:0;flex:1;display:flex;flex-direction:column;gap:3px;text-align:left}
+.pd-dkp-list b{font-size:13px;line-height:1.45}
+.pd-dkp-list small{font-size:11.5px;color:var(--pd-muted)}
+.pd-dkp-box{flex:none;width:24px;height:24px;margin-top:2px;border-radius:7px;border:2px solid var(--pd-line-2);background:transparent;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;color:#062016}
+.pd-dkp-list li.on .pd-dkp-box{background:var(--pd-accent,#34d399);border-color:var(--pd-accent,#34d399)}
+.pd-dkp-acts{display:flex;gap:12px;font-size:12px}
+.pd-dkp-acts button{display:inline-flex;align-items:center;gap:3px;border:0;background:none;padding:0;color:var(--pd-muted);font:inherit;cursor:pointer}
+.pd-dkp-ab{margin:4px 0 0;font-size:12px;line-height:1.6;color:var(--pd-muted)}

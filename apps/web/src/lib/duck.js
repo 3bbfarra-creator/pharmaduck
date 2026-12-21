@@ -86,7 +86,7 @@ export async function searchNotes(q, route = '', n = 4) {
 }
 
 // hist: the chat's earlier turns [{ q, a }]; a short follow-up («وليش؟») is searched together with the question before it
-async function post(path, body) {
+export async function post(path, body) {
   if (!URL_BASE) { const e = new Error('net'); e.code = 'net'; throw e; }
   let r;
   try { r = await fetch(URL_BASE + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); }

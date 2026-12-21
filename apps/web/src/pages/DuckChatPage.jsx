@@ -7,6 +7,8 @@ import { useLanguage } from '@/hooks/useLanguage.jsx';
 import { askDuck, chapterAsk, chapters, stepsOf, seePic, words } from '@/lib/duck';
 import { deckAsk, newDeck } from '@/lib/duckDeck';
 import DuckDeck from '@/components/DuckDeck.jsx';
+import DuckProp from '@/components/DuckProp.jsx';
+import { propAsk, newProp } from '@/lib/duckProp';
 import { toolAsk, TEXT, newTool, hotExtra, paperTopic, topicOf as toolTopic } from '@/lib/duckTools';
 import DuckTool from '@/components/DuckTool.jsx';
 import { answerHtml, TrustChip, TrustKey, TrustActs, CalcCard } from '@/components/DuckTrust.jsx';
@@ -266,6 +268,8 @@ export default function DuckChatPage() {
     setMsgs((m) => [...m, { me: 1, t: typed, att: a ? { k: a.k, n: a.n, th: a.th, all: a.all } : undefined }]);
     setQ('');
     setAtt(null);
+    // «بروبوزال»: its own card (lib/duckProp.js), before the presentation and the report tools
+    if (typed.length >= 2 && propAsk(typed)) { setMsgs((m) => [...m, { prop: newProp(typed) }]); return; }
     // «اعملي برزنتيشن …»: a card to set it up, free (lib/duckDeck.js); a file sent with it is what it is about
     if (typed.length >= 2 && deckAsk(typed)) {
       const dk = newDeck(typed, a && a.k === 'doc' ? a.n : '');
@@ -468,6 +472,14 @@ export default function DuckChatPage() {
                   </>
                 )}
               </div>
+            );
+          }
+          if (m.prop) {
+            const id = m.prop.id;
+            return (
+              <DuckProp key={id} d={m.prop} t={t} busy={busy} route={from.split('?')[0]} onSignIn={() => navigate('/account')}
+                setBusy={(v) => { setBusy(v); setDeckRun(v); }}
+                set={(fn) => setMsgs((ms) => ms.map((x) => (x.prop && x.prop.id === id ? { prop: fn(x.prop) } : x)))} />
             );
           }
           if (m.deck) {

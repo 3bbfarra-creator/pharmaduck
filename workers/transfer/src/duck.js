@@ -21,6 +21,7 @@
 import { words, sectionText, clean } from './duckText.js';
 import { accountOf } from './account.js';
 import { devOf } from './tweaks.js';
+import { prop } from './duckProp.js';
 import { applyVer, lineCheck, numCheck, riskyOf, VERIFY_SYS, verifyPrompt, verifyOf, semantic, mergeIds, embedMissing, ensureTrust, fixKey, fixOf, tidyRefs } from './duckTrust.js';
 
 const SHARD = 50;          // same as build-duck-index.mjs
@@ -195,6 +196,8 @@ const MODES = {
   pcase: 'اكتب الحالة بصيغة JSON زي ما هو مطلوب تحت.',
   viva: 'اكتب أسئلة المناقشة وأجوبتها بصيغة JSON زي ما هو مطلوب تحت.',
   poster: 'اكتب محتوى البوستر بصيغة JSON زي ما هو مطلوب تحت.',
+  // «بروبوزال» (apps/web/src/lib/duckProp.js titleQ): the titles, the search words and the research question
+  ptitle: 'اكتب عناوين البروبوزال وكلمات البحث بصيغة JSON زي ما هو مطلوب تحت.',
   hot: 'الطالب بدو أهم النقاط اللي بتنسأل بالامتحان بهالموضوع. رتّبها من الأهم: لكل نقطة سطر فيه المعلومة نفسها (مش بس عنوانها) وليش مهمة. إذا تحت في «أسئلة سابقة من الموقع»، اعتمد عليها أول إشي واحكي شو المواضيع اللي بتتكرر فيها. لحد 20 سطر.',
   mnemo: 'الطالب بدو طريقة يحفظ فيها. اعطيه 2–3 طرق حفظ (mnemonic بالحروف الأولى، قصة أو تشبيه، أو تقسيم لمجموعات)، كل وحدة مع شرحها حرف حرف، والقائمة الأصلية كاملة وصحيحة تحتها. ما تخترع عناصر مش بالقائمة. لحد 20 سطر.',
   // the dose calculation done in code (owner's step 3): the AI only picks the formula and copies the values from the
@@ -230,7 +233,7 @@ const TOOL_SYS = [
   'المصطلحات العلمية وأسماء الأدوية بالإنجليزي زي ما هي دايماً. الكلام بلغة الطلب.',
   'الأرقام والجرعات والقيم بالضبط زي المصادر. ما تخترع مراجع ولا أرقام.',
 ].join('\n');
-const JSON_MODES = new Set(['exam', 'sum', 'cards', 'table', 'flow', 'pcase', 'viva', 'poster', 'calcx']);
+const JSON_MODES = new Set(['ptitle', 'exam', 'sum', 'cards', 'table', 'flow', 'pcase', 'viva', 'poster', 'calcx']);
 // every tool's request carries its own shape and context, so it is longer and reads more sections
 const TOOL_MODES = new Set([...JSON_MODES, 'hot', 'mnemo', 'calc', 'ddi', 'report', 'soap', 'patient', 'pgrade']);
 const isDeck = (mode) => mode === 'deck' || mode === 'deckfill' || TOOL_MODES.has(mode);
@@ -621,6 +624,8 @@ export async function duck(path, body, env, now, ip, origin) {
     return [200, { day, rows: await check(env, day) }];
   }
   if (path === '/duck/see') return see(body, env, now, ip);
+  // «بروبوزال»: the title check and the studies from PubMed, OpenAlex and Crossref (duckProp.js)
+  { const pr = await prop(path, body, env, now); if (pr) return pr; }
   // step 4: the deploy calls this until left is 0; it only embeds sections that have no vector yet, so it is safe to leave open
   if (path === '/duck/embed') {
     try { return [200, await embedMissing(env, origin, SHARD)]; } catch (e) { return [200, { error: String((e && e.message) || e).slice(0, 200) }]; }
