@@ -2,14 +2,14 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Helmet } from 'react-helmet';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { MessageCircleQuestion, BookOpen, FileText, LoaderCircle, ArrowRight, ArrowLeft, SquarePen, RotateCcw, LogIn, ListOrdered, Play, GraduationCap, ExternalLink, Plus, ArrowUp, ImageIcon, History, Pin, PinOff, Trash2, X, Search, FileDown } from 'lucide-react';
+import { MessageCircleQuestion, BookOpen, FileText, LoaderCircle, ArrowRight, ArrowLeft, SquarePen, RotateCcw, LogIn, ListOrdered, Play, GraduationCap, ExternalLink, Plus, ArrowUp, ImageIcon, History, Pin, PinOff, Trash2, X, Search, FileDown, Globe } from 'lucide-react';
 import { useLanguage } from '@/hooks/useLanguage.jsx';
 import { askDuck, chapterAsk, chapters, stepsOf, seePic, words } from '@/lib/duck';
 import { deckAsk, newDeck } from '@/lib/duckDeck';
 import DuckDeck from '@/components/DuckDeck.jsx';
 import DuckProp from '@/components/DuckProp.jsx';
 import { propAsk, newProp } from '@/lib/duckProp';
-import { toolAsk, TEXT, newTool, hotExtra, paperTopic, topicOf as toolTopic } from '@/lib/duckTools';
+import { toolAsk, TEXT, newTool, hotExtra, paperTopic, topicOf as toolTopic, webAsk } from '@/lib/duckTools';
 import DuckTool from '@/components/DuckTool.jsx';
 import { answerHtml, TrustChip, TrustKey, TrustActs, CalcCard } from '@/components/DuckTrust.jsx';
 import { parseCalc } from '@/lib/duckCalc';
@@ -232,7 +232,7 @@ export default function DuckChatPage() {
         if (c && !c.none) { setMsgs((m) => [...m, { calc: c, q: text, by: r.by, left: r.left }]); setBusy(false); return; }
         const r2 = await askDuck(text, from.split('?')[0], [], { mode: 'calc' });
         reply = { a: r2.a, by: r2.by, src: r2.src || [], left: r2.left, chk: r2.chk, mode: 'calc', calcNone: 1 };
-      } else reply = { a: r.a, by: r.by, src: r.src || [], left: r.left, ...(r.chk ? { chk: r.chk } : {}), ...(opt.step ? { step: opt.step } : {}), ...(TEXT.has(opt.mode) ? { mode: opt.mode } : {}), ...(opt.look ? { look: opt.look } : {}), ...(opt.file ? { file: opt.file } : {}) };
+      } else reply = { a: r.a, by: r.by, src: r.src || [], left: r.left, ...(r.chk ? { chk: r.chk } : {}), ...(opt.step ? { step: opt.step } : {}), ...(TEXT.has(opt.mode) || opt.mode === 'web' ? { mode: opt.mode } : {}), ...(opt.look ? { look: opt.look } : {}), ...(opt.file ? { file: opt.file } : {}) };
     } catch (x) { reply = { err: ['limit', 'guest', 'net', 'short'].includes(x.code) ? x.code : 'busy', q: text, opt }; }
     setMsgs((m) => [...m, reply]);
     setBusy(false);
@@ -277,6 +277,8 @@ export default function DuckChatPage() {
       setMsgs((m) => [...m, { deck: dk }]);
       return;
     }
+    // «دوّر عالنت …»: the answer from web results, its sources linked
+    if (!a && typed.length >= 2 && webAsk(typed)) { ask(text, msgs, { mode: 'web' }); return; }
     // Quack's tools (lib/duckTools.js): a card for the ones that make something, a shaped answer for the rest
     const kind = typed.length >= 2 ? toolAsk(typed) : null;
     if (kind && !TEXT.has(kind)) {
@@ -386,6 +388,7 @@ export default function DuckChatPage() {
   })();
   // a library piece opens its file in Drive; a challenge section opens its challenge
   const go = (s) => {
+    if (s.k === 'web') { if (/^https?:\/\//.test(s.url || '')) window.open(s.url, '_blank', 'noopener'); return; }
     if (s.k === 'lib') { if (/^https:\/\/(drive|docs)\.google\.com\//.test(s.r || '')) window.open(s.r, '_blank', 'noopener'); return; }
     navigate(s.r);
   };
@@ -563,7 +566,7 @@ export default function DuckChatPage() {
               <div className="pd-dk-txt" dir="auto" dangerouslySetInnerHTML={{ __html: answerHtml(m.a, m.chk, t) }} />
               <TrustKey chk={m.chk} t={t} />
               {m.by === 'cf' && <p className="pd-dk-dim">{t('duck.backup')}</p>}
-              {m.mode && <PaperBtn m={m} q={(msgs[i - 1] && msgs[i - 1].t) || ''} t={t} />}
+              {m.mode && m.mode !== 'web' && <PaperBtn m={m} q={(msgs[i - 1] && msgs[i - 1].t) || ''} t={t} />}
               {(() => {
                 const { scenes, pics } = mediaOf(m);
                 if (!scenes.length && !pics.length) return null;
@@ -598,14 +601,17 @@ export default function DuckChatPage() {
                   <span>{t('duck.sources')}</span>
                   {m.src.map((s) => (
                     <button type="button" key={s.i} onClick={() => go(s)}>
-                      <sup className="pd-dk-n">{s.n}</sup>{s.k === 'lib' ? <FileText size={14} aria-hidden="true" /> : <BookOpen size={14} aria-hidden="true" />}
+                      <sup className="pd-dk-n">{s.n}</sup>{s.k === 'web' ? <Globe size={14} aria-hidden="true" /> : s.k === 'lib' ? <FileText size={14} aria-hidden="true" /> : <BookOpen size={14} aria-hidden="true" />}
                       <span>
-                        <b>{s.k === 'lib' ? s.c : s.h}</b>
-                        <small>{s.k === 'lib' ? `${t('duck.slides')} · ${s.s}${s.h ? ' · ' + s.h : ''}` : `${s.s}${s.c ? ' · ' + s.c : ''}`}</small>
+                        <b dir="auto">{s.k === 'lib' ? s.c : s.h}</b>
+                        <small dir="auto">{s.k === 'web' ? s.s : s.k === 'lib' ? `${t('duck.slides')} · ${s.s}${s.h ? ' · ' + s.h : ''}` : `${s.s}${s.c ? ' · ' + s.c : ''}`}</small>
                       </span>
                     </button>
                   ))}
                 </div>
+              )}
+              {m.chk && ['none', 'out', 'mixed'].includes(m.chk.v) && m.mode !== 'web' && !m.step && i === msgs.length - 1 && msgs[i - 1] && msgs[i - 1].me && (
+                <div className="pd-dkc-acts"><button type="button" onClick={() => { const pq = msgs[i - 1].t; setMsgs((ms) => [...ms, { me: 1, t: t('duck.webGo') + ' · ' + pq }]); ask(pq, msgs.slice(0, i - 1), { mode: 'web' }); }} disabled={busy}><Globe size={14} />{t('duck.webGo')}</button></div>
               )}
               {m.by !== 'duck' && !m.step && <TrustActs m={m} q={(msgs[i - 1] && msgs[i - 1].t) || ''} t={t} onVer={(r) => setMsgs((ms) => ms.map((x, j) => (j === i ? { ...x, a: r.a || x.a, chk: r.chk || x.chk } : x)))} />}
             </div>

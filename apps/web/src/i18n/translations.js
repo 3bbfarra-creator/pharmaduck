@@ -177,7 +177,7 @@ export const translations = {
       paste: 'بتقدر تلصق سؤال صح وغلط أو اختيار من متعدد مع خياراته، أو تحكيلها كيف بدك الجواب.',
       retry: 'جرّب كمان مرة',
       paper: 'حمّل PDF بشكل الموقع',
-      paperPro: 'حمّل البحث PDF',
+      webGo: 'دوّر عالإنترنت', paperPro: 'حمّل البحث PDF',
       prop: {
         title: 'بروبوزال بحث', needAcct: 'البروبوزال بس للي عامل حساب، لأنه بيدوّر بقواعد بيانات الأبحاث وبياخد كذا سؤال. سجّل دخول وارجع اكبس عليه.',
         setupSay: 'احكيلي عن بحثك، وأنا بقترح عناوين فريدة وبجيبلك دراسات حقيقية من PubMed وEurope PMC.',
@@ -205,7 +205,7 @@ export const translations = {
       },
       rq: { title: 'قبل ما أكتب البحث', lang: 'لغة البحث', look: 'شكل البحث', ar: 'عربي', en: 'English', site: 'بستايل الموقع', pro: 'بحث بروفشينال', form: 'نوع البحث', formal: 'بحث رسمي', qa: 'سؤال وجواب', formalSay: 'عنوان، ملخص، مقدمة، أقسام وخلاصة، والمراجع اللي من برّا الموقع كاملة.', qaSay: 'الموضوع بأول الملف وبعده الجواب مرتب، بدون مقدمة ولا مراجع.', siteSay: 'بألوان الموقع وخطّه.', proSay: 'صفحات بيضا بخط رسمي، جاهز تسلّمه.', go: 'اكتب البحث', chose: '{lang} · {form} · {look}', ready: 'البحث جاهز' },
       trust: {
-        site: 'من شرح الموقع',
+        site: 'من شرح الموقع', web: 'من الإنترنت (المصادر تحت)',
         mixed: 'جزء منه من برّا الشرح',
         out: 'من برّا شرح الموقع',
         none: 'مش موجود بشرح الموقع',
@@ -633,7 +633,7 @@ export const translations = {
       paste: 'You can paste a True/False or an MCQ with its options, or tell it how you want the answer.',
       retry: 'Try again',
       paper: 'Download PDF in the site\'s look',
-      paperPro: 'Download the paper as PDF',
+      webGo: 'Search the web', paperPro: 'Download the paper as PDF',
       prop: {
         title: 'Research proposal', needAcct: 'Proposals are for signed-in students, since they search research databases and take several questions. Sign in and come back.',
         setupSay: 'Tell me about your research; I will suggest unique titles and bring real studies from PubMed and Europe PMC.',
@@ -661,7 +661,7 @@ export const translations = {
       },
       rq: { title: 'Before I write the research', lang: 'Language', look: 'Look', ar: 'عربي', en: 'English', site: 'Site style', pro: 'Professional paper', form: 'Kind', formal: 'Formal research', qa: 'Question and answer', formalSay: 'Title, abstract, introduction, sections and conclusion, with full references for sources outside the site.', qaSay: 'The topic at the top, then the answer, no introduction or references.', siteSay: 'In the site\'s colours and font.', proSay: 'White pages in a formal serif, ready to hand in.', go: 'Write the research', chose: '{lang} · {form} · {look}', ready: 'Your research is ready' },
       trust: {
-        site: 'From the site\'s notes',
+        site: 'From the site\'s notes', web: 'From the web (sources below)',
         mixed: 'Partly from outside the notes',
         out: 'From outside the site\'s notes',
         none: 'Not in the site\'s notes',

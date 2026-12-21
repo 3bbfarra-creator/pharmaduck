@@ -314,3 +314,8 @@ ul{margin:4px 0;padding-inline-start:20px}li{margin:2px 0}table{border-collapse:
   if (w.document.fonts && w.document.fonts.ready) w.document.fonts.ready.then(() => setTimeout(go, 300)); else setTimeout(go, 900);
   return true;
 }
+
+/* «البحث بالإنترنت» (owner, 2026-12-21): the student asks for the web by name; the answer comes from web results
+   (mode 'web' in the worker, workers/transfer/src/duckWeb.js), each source a link */
+const WEB_RE = /((دو?ّ?ر|ابحث|إبحث|فتّ?ش|شوف|جيب)[^\n]{0,30}(النت|الانترنت|الإنترنت|انترنت|إنترنت|جوجل|غوغل|google|المواقع)|عالنت|عالانترنت|عالإنترنت|بالانترنت|بالإنترنت|من النت|\bsearch (the )?(web|internet|online)|\bgoogle it|\bfrom the (web|internet)|\bonline sources?)/i;
+export const webAsk = (q) => WEB_RE.test(String(q));

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ShieldCheck, ShieldAlert, ShieldQuestion, BadgeCheck, Flag, LoaderCircle, Send, Calculator, CircleAlert } from 'lucide-react';
+import { ShieldCheck, ShieldAlert, ShieldQuestion, BadgeCheck, Flag, LoaderCircle, Send, Calculator, CircleAlert, Globe } from 'lucide-react';
 import { verifyDuck, reportDuck } from '@/lib/duck';
 import { FORMULAS, compute, inQuestion, round } from '@/lib/duckCalc';
 
@@ -39,7 +39,7 @@ export function answerHtml(a, chk, t) {
 }
 
 const CHIP = {
-  site: [ShieldCheck, 'ok'], fixed: [BadgeCheck, 'ok'], mixed: [ShieldAlert, 'mid'], out: [ShieldQuestion, 'warn'], none: [ShieldQuestion, 'warn'],
+  site: [ShieldCheck, 'ok'], fixed: [BadgeCheck, 'ok'], mixed: [ShieldAlert, 'mid'], out: [ShieldQuestion, 'warn'], none: [ShieldQuestion, 'warn'], web: [Globe, 'mid'],
 };
 export function TrustChip({ chk, t }) {
   if (!chk || !CHIP[chk.v]) return null;

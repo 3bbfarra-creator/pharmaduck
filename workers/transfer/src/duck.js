@@ -22,6 +22,7 @@ import { words, sectionText, clean } from './duckText.js';
 import { accountOf } from './account.js';
 import { devOf } from './tweaks.js';
 import { prop } from './duckProp.js';
+import { webFind, webHost } from './duckWeb.js';
 import { applyVer, lineCheck, numCheck, riskyOf, VERIFY_SYS, verifyPrompt, verifyOf, semantic, mergeIds, embedMissing, ensureTrust, fixKey, fixOf, tidyRefs } from './duckTrust.js';
 
 const SHARD = 50;          // same as build-duck-index.mjs
@@ -181,6 +182,8 @@ const CALCX = [
   'note: ملاحظة سريرية مهمة إذا في (مثلاً أقصى جرعة)، وإلا "". إذا ولا قانون بيناسب: {"steps":[],"none":true}',
 ].join('\n');
 const MODES = {
+  // «البحث بالإنترنت» (owner, 2026-12-21; duckWeb.js): the «مقاطع» are web results, not the site's notes
+  web: 'المقاطع تحت هي نتائج بحث بالإنترنت، مش شرح الموقع. جاوب منها: كل جملة حط بآخرها رقم نتيجتها [n]. ابدأ بسطر «من الإنترنت:»، وما تكتب «مش موجود بشرح الموقع» ولا «من برّا شرح الموقع». إذا النتائج ما بتجاوب السؤال احكي هيك بصراحة. الأرقام والجرعات انسخها زي ما هي.',
   teach: 'الطالب بيدرس شابتر خطوة خطوة، وهاي خطوة منه. اشرح المقاطع اللي تحت كاملة وبترتيبها، زي مدرّس خصوصي: الفكرة أول، بعدين التفاصيل المهمة كلها (الأرقام والأسماء والأمثلة)، ومثال أو تشبيه بسيط إذا بيساعد. هون مسموح لحد 25 سطر. ما تختصر معلومة موجودة بالمقاطع. بالآخر سطر «الخلاصة:» بجملة وحدة. ما تسأله إذا بدو يكمّل.',
   // «برزنتيشن» (owner, 2026-12-21: «ابنيها»): the chat asks for the plan (deck), then fills the slides a few at a time
   // (deckfill); both answer JSON only, under DECK_SYS instead of SYSTEM, with a bigger budget (DECK_MAX)
@@ -248,7 +251,7 @@ function promptOf(q, secs, hist = [], mode = '', att = {}) {
     att.img ? 'الصورة نفسها مرفقة: اقرأها وجاوب على اللي فيها.' : '',
   ].filter(Boolean).join('\n\n');
   const past = hist.length ? `المحادثة السابقة (للسياق بس، جاوب على السؤال الجديد):\n${hist.map((x) => `الطالب: ${x.q}\nالبطة: ${x.a}`).join('\n\n')}\n\n` : '';
-  const ctx = secs.map((d, k) => `[${k + 1}] ${d.k === 'lib' ? '(من سلايدات المادة) ' : ''}${d.s} · ${d.c ? d.c + ' · ' : ''}${d.h}${d.en ? ' (' + d.en + ')' : ''}\n${d.t}`).join('\n\n');
+  const ctx = secs.map((d, k) => (d.k === 'web' ? `[${k + 1}] (من الإنترنت · ${d.s}) ${d.h}\n${d.t}` : `[${k + 1}] ${d.k === 'lib' ? '(من سلايدات المادة) ' : ''}${d.s} · ${d.c ? d.c + ' · ' : ''}${d.h}${d.en ? ' (' + d.en + ')' : ''}\n${d.t}`)).join('\n\n');
   return `${how}${past}مقاطع الشرح:\n${ctx || '(ما في مقاطع)'}\n\n${mine ? mine + '\n\n' : ''}${isDeck(mode) ? 'طلب الطالب' : 'سؤال الطالب'}:\n${q}`;
 }
 
@@ -615,6 +618,16 @@ let embAt = 0, embDone = false;
 const devCall = async (env, body, now) => !!(await devOf(env, body && body.token, now));
 const REP_DAY = 20;
 
+// one web search a day per question, so asking again costs no search
+async function cachedWeb(cache, q, make) {
+  const req = new Request('https://duck.cache/web/' + (await sha(q.toLowerCase())));
+  const hit = await cache.match(req);
+  if (hit) return hit.json();
+  const v = await make();
+  if (v.hits.length) await cache.put(req, new Response(JSON.stringify(v), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'max-age=86400' } }));
+  return v;
+}
+
 export async function duck(path, body, env, now, ip, origin) {
   const day = new Date(now).toISOString().slice(0, 10);
   if (path === '/duck/extra') {
@@ -735,14 +748,26 @@ export async function duck(path, body, env, now, ip, origin) {
     } catch (e) { /* the word search alone */ }
   }
 
+  const cache = caches.default;
   // a deck searches the library by its topic (body.find), not by the long request
   const lq = deck ? (norm(body && body.find) || (isJson(body && body.mode) ? '' : q)).slice(0, 300) : '';
-  const secs = [...(await sectionsOf(env, origin, ids)), ...(await library(env, deck ? lq : q.length < 40 && hist.length ? hist[hist.length - 1].q + ' ' + q : q))];
+  const web = mode === 'web';
+  let secs;
+  if (web) {
+    // counted apart too (WEB_DAY), before the search itself; a short follow-up searches with the question before it
+    const wq = q.length < 40 && hist.length ? hist[hist.length - 1].q + ' — ' + q : q;
+    if (!(await cache.match(new Request('https://duck.cache/web/' + (await sha(wq.toLowerCase())))))) {
+      await ensure(env);
+      if ((await bump(env, 'w:' + dev, day, +env.DUCK_WEB_DAY || 20)) < 0) return [429, { error: 'limit' }];
+    }
+    const wf = await cachedWeb(cache, wq, () => webFind(env, wq));
+    if (!wf.hits.length) return [503, { error: 'busy' }];
+    secs = wf.hits.map((h, k) => ({ i: 'w' + k, k: 'web', h: h.t, s: webHost(h.url), t: h.s, url: h.url }));
+  } else secs = [...(await sectionsOf(env, origin, ids)), ...(await library(env, deck ? lq : q.length < 40 && hist.length ? hist[hist.length - 1].q + ' ' + q : q))];
   // sc / im: the section's scene and pictures, which the chat shows under the answer (build-duck-index.mjs)
-  const src = secs.map((d, k) => ({ n: k + 1, i: d.i, k: d.k || '', h: d.h, s: d.s, r: d.r, c: d.c, ...(d.sc ? { sc: d.sc } : {}), ...(d.im ? { im: d.im } : {}) }));
+  const src = secs.map((d, k) => ({ n: k + 1, i: d.i, k: d.k || '', h: d.h, s: d.s, r: d.r, c: d.c, ...(d.url ? { url: d.url } : {}), ...(d.sc ? { sc: d.sc } : {}), ...(d.im ? { im: d.im } : {}) }));
 
   // the same question on the same sections: last week's answer, without counting it
-  const cache = caches.default;
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
   const ck = await sha('v2|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
@@ -776,9 +801,10 @@ export async function duck(path, body, env, now, ip, origin) {
     out = { a: raw, by: got.by };
   } else {
     const tr = await trust(env, day, { q, a: tidyRefs(raw), secs, file, seen, hist, by: got.by, p: got.p, verify: risky });
-    out = { a: tr.a, by: got.by, chk: tr.chk };
+    out = { a: tr.a, by: got.by, chk: web && tr.chk ? { ...tr.chk, v: 'web' } : tr.chk };
   }
   out.ck = ck;
-  await cache.put(key, new Response(JSON.stringify(out), { headers: { 'Content-Type': 'application/json', 'Cache-Control': `max-age=${CACHE_S}` } }));
+  // the web changes: its answers are kept a day, not a week
+  await cache.put(key, new Response(JSON.stringify(out), { headers: { 'Content-Type': 'application/json', 'Cache-Control': `max-age=${web ? 86400 : CACHE_S}` } }));
   return [200, { ...out, src, cached: false, left }];
 }
