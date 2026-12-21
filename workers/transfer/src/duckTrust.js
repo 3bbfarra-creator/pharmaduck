@@ -128,7 +128,7 @@ export const EMB = '@cf/baai/bge-m3';
 const EMB_BATCH = 40;
 const VH_TTL = 10 * 60 * 1000;
 let vh = null, vhAt = 0;
-let mem = null;   // hash → Int8Array
+let mem = null, memAt = 0;   // hash → Int8Array, read from duck_vec (again after a minute while some are missing)
 async function hashes(origin) {
   if (vh && Date.now() - vhAt < VH_TTL) return vh;
   // no edge cache: right after a deploy the site may still answer with its page, which must not be kept
@@ -144,14 +144,14 @@ function quant(v) {
   const norm = Math.sqrt(v.reduce((a, x) => a + x * x, 0)) || 1;
   return Int8Array.from(v, (x) => Math.max(-127, Math.min(127, Math.round((x / norm) * 127))));
 }
-async function vectors(env) {
-  if (mem) return mem;
+async function vectors(env, all = 0) {
+  if (mem && (mem.size >= all || Date.now() - memAt < 60000)) return mem;
   const m = new Map();
   try {
     const r = await env.DB.prepare('SELECT h, v FROM duck_vec').all();
     (r.results || []).forEach((x) => m.set(x.h, unb64(x.v)));
   } catch (e) { /* no table yet */ }
-  mem = m;
+  mem = m; memAt = Date.now();
   return m;
 }
 async function embed(env, texts) {
@@ -162,8 +162,10 @@ export async function embedMissing(env, origin, SHARD) {
   if (!env.AI) return { left: -1 };
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS duck_vec (h TEXT PRIMARY KEY, v TEXT NOT NULL)').run();
   const hs = await hashes(origin);
-  const have = await vectors(env);
-  const miss = hs.map((h, i) => [h, i]).filter(([h]) => h && !have.has(h));
+  // which are stored is read from the table each time: another isolate may have stored some since
+  const stored = new Set(((await env.DB.prepare('SELECT h FROM duck_vec').all()).results || []).map((x) => x.h));
+  const have = mem || new Map();
+  const miss = hs.map((h, i) => [h, i]).filter(([h]) => h && !stored.has(h));
   const take = miss.slice(0, EMB_BATCH);
   if (take.length) {
     const shards = {};
@@ -180,7 +182,8 @@ export async function embedMissing(env, origin, SHARD) {
 // → [{ i, s }] the best sections by meaning, s the cosine
 export async function semantic(env, origin, q, n = 6) {
   if (!env.AI) return [];
-  const [hs, have] = await Promise.all([hashes(origin), vectors(env)]);
+  const hs = await hashes(origin);
+  const have = await vectors(env, hs.length);
   if (!have.size) return [];
   const [v] = await embed(env, [q.slice(0, 1500)]);
   if (!v) return [];
