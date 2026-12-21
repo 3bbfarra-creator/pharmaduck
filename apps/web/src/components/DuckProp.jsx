@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { FlaskConical, LoaderCircle, LogIn, Search, ShieldCheck, ShieldAlert, ShieldX, ExternalLink, Check, Plus, Settings2, BookOpen, ChevronDown, ChevronUp, Sparkles, RotateCcw } from 'lucide-react';
+import { FlaskConical, LoaderCircle, LogIn, Search, ShieldCheck, ShieldAlert, ShieldX, ExternalLink, Check, Plus, Settings2, BookOpen, ChevronDown, ChevronUp, Sparkles, RotateCcw, PenLine, FileDown, FileText, Eye, EyeOff, Calculator } from 'lucide-react';
 import { askDuck } from '@/lib/duck';
-import { DESIGNS, MIN_STUDIES, titleQ, titlesOf, jsonOf, signedIn, checkTitles, findStudies, getStudy, scholarUrl, googleUrl, studyUrl, byline } from '@/lib/duckProp';
+import { DESIGNS, MIN_STUDIES, titleQ, titlesOf, jsonOf, signedIn, checkTitles, findStudies, getStudy, scholarUrl, googleUrl, studyUrl, byline,
+  writeSetup, jobsOf, writeCost, jobQ, jobOf, jobDone, sampleOf, timelineOf, assemble, coverOf, headsOf } from '@/lib/duckProp';
 
 /* «بروبوزال» card (lib/duckProp.js tells the steps). `d` is the proposal as the chat keeps it ({ prop }), `set(fn)`
    changes it there. Only the title suggestions cost a question; the database searches are counted apart. */
@@ -164,6 +165,126 @@ export default function DuckProp({ d, set, busy, setBusy, route, t, onSignIn }) 
     );
   }
 
+  /* ---- stage two: the writing ---- */
+  const w = writeSetup(d);
+  const upW = (o) => up((x) => ({ w: { ...writeSetup(x), ...o } }));
+  const upSS = (o) => upW({ ss: { ...w.ss, ...o } });
+  // the requests one after another; each answer is kept at once, so a stop keeps what was written
+  const build = (only, again) => run(T('writing'), async () => {
+    let cur = d;
+    const jobs = only ? [only] : jobsOf(d).filter((j) => !jobDone(d, j));
+    up({ st: 'build' });
+    for (let k = 0; k < jobs.length; k++) {
+      const job = jobs[k];
+      setSay(T('writingN').replace('{k}', k + 1).replace('{n}', jobs.length).replace('{what}', T('job_' + job.replace(/\d+$/, ''))));
+      let got = null;
+      for (let tr = 0; tr < 2 && !got; tr++) {
+        const r = await askDuck(jobQ(cur, job, (again || 0) + tr * 7) + (tr ? '\n\nJSON only.' : ''), route, [], { mode: 'pwrite', ids: [] });
+        got = jobOf(job, jsonOf(r.a), cur);
+      }
+      if (!got) { up({ st: cur.secs && Object.keys(cur.secs).length ? 'done' : 'write' }); const e = new Error('bad'); e.code = 'bad'; throw e; }
+      cur = { ...cur, secs: { ...(cur.secs || {}), ...got.secs }, ex: { ...(cur.ex || {}), ...(got.ex || {}) } };
+      const c = cur;
+      up(() => ({ secs: c.secs, ex: c.ex }));
+    }
+    up({ st: 'done' });
+  });
+  const dl = (kind) => run(T('making'), async () => {
+    const a = assemble(d), rtl = d.lang === 'ar', name = String(a.title || 'proposal').replace(/[\\/:*?"<>|]+/g, '').slice(0, 60);
+    if (kind === 'docx') { await (await import('@/lib/docxOut')).saveDocx({ title: a.title, cover: coverOf(d), text: a.body, rtl, name: name + '.docx' }); return; }
+    const k = await import('@/lib/docDraw');
+    const pages = w.look === 'pro'
+      ? await (await import('@/lib/paperDraw')).drawPaper({ title: a.title, text: a.body, rtl, cover: coverOf(d) }, 1)
+      : await k.drawAnswer({ title: a.title, text: [coverOf(d).join('\n\n'), a.body].filter(Boolean).join('\n\n'), rtl, theme: k.siteLook() }, 1);
+    await k.savePdf(pages, name + '.pdf');
+  });
+
+  if (d.st === 'write') {
+    const ss = sampleOf(d);
+    return (
+      <div className="pd-dkc-duck pd-dkc-plan pd-dkd">
+        {head}
+        <p className="pd-dk-dim">{T('writeSay')}</p>
+        <label className="pd-dkd-f"><span>{T('who')}</span><input value={w.who} onChange={(e) => upW({ who: e.target.value.slice(0, 160) })} dir="auto" disabled={busy} /></label>
+        <label className="pd-dkd-f"><span>{T('sup')}</span><input value={w.sup} onChange={(e) => upW({ sup: e.target.value.slice(0, 120) })} dir="auto" disabled={busy} /></label>
+        <label className="pd-dkd-f"><span>{T('uni')}</span><input value={w.uni} onChange={(e) => upW({ uni: e.target.value.slice(0, 160) })} dir="auto" disabled={busy} /></label>
+        <div className="pd-dkp-two">
+          <label className="pd-dkd-f"><span>{T('start')}</span><input type="month" value={w.start} onChange={(e) => upW({ start: e.target.value })} disabled={busy} /></label>
+          <label className="pd-dkd-f"><span>{T('months')}</span><input type="number" min="3" max="12" value={w.months} onChange={(e) => upW({ months: e.target.value })} disabled={busy} /></label>
+        </div>
+        {ss && (
+          <div className="pd-dkp-ss">
+            <b><Calculator size={14} aria-hidden="true" />{T('ss')}</b>
+            <div className="pd-dkp-two">
+              <label className="pd-dkd-f"><span>{T('ssN')}</span><input type="number" min="0" value={w.ss.N} placeholder={T('ssNPh')} onChange={(e) => upSS({ N: e.target.value })} disabled={busy} /></label>
+              <label className="pd-dkd-f"><span>{T('ssP')}</span><input type="number" min="1" max="99" value={w.ss.p} onChange={(e) => upSS({ p: e.target.value })} disabled={busy} /></label>
+              <label className="pd-dkd-f"><span>{T('ssE')}</span><input type="number" min="1" max="20" value={w.ss.e} onChange={(e) => upSS({ e: e.target.value })} disabled={busy} /></label>
+              <label className="pd-dkd-f"><span>{T('ssNr')}</span><input type="number" min="0" max="50" value={w.ss.nr} onChange={(e) => upSS({ nr: e.target.value })} disabled={busy} /></label>
+            </div>
+            <div className="pd-dkd-f"><span>{T('ssC')}</span><Chips v={+w.ss.c} opts={[[90, '90%'], [95, '95%'], [99, '99%']]} on={(c) => upSS({ c })} dis={busy} /></div>
+            <p className="pd-dkp-n" dir="ltr">n = {ss.n}</p>
+          </div>
+        )}
+        <div className="pd-dkd-f"><span>{T('look')}</span><Chips v={w.look} opts={[['pro', T('lookPro')], ['site', T('lookSite')]]} on={(look) => upW({ look })} dis={busy} /></div>
+        {errBox}{wait}
+        <div className="pd-dkc-acts">
+          <button type="button" className="go" onClick={() => build()} disabled={busy}><PenLine size={14} />{T('write')}</button>
+          <button type="button" onClick={() => up({ st: 'studies' })} disabled={busy}><Settings2 size={14} />{T('backStudies')}</button>
+        </div>
+        <p className="pd-dk-dim">{T('writeCost').replace('{n}', writeCost(d))}</p>
+      </div>
+    );
+  }
+
+  if (d.st === 'build' || d.st === 'done') {
+    const h = headsOf(d), s = d.secs || {}, hid = new Set(d.hid || []);
+    const jobs = jobsOf(d), left = jobs.filter((j) => !jobDone(d, j));
+    const a = assemble(d);
+    const parts = [
+      ['intro', 'front', s.intro], ['problem', 'front', s.problem], ['obj', 'front', s.obj],
+      ['rev', null, jobs.filter((j) => j.startsWith('rev')).map((j) => s[j]).filter(Boolean).join('\n\n')],
+      ['meth', 'meth', s.design && [s.design, s.setting, s.sample, s.collect, s.analysis, s.ethics].filter(Boolean).join('\n\n')],
+      ['time', null, timelineOf(d).split('\n').slice(2).map((r) => r.split('|')[1].trim()).join(' · ')],
+    ];
+    const hide = (k) => up((x) => { const H2 = new Set(x.hid || []); if (H2.has(k)) H2.delete(k); else H2.add(k); return { hid: [...H2] }; });
+    return (
+      <div className="pd-dkc-duck pd-dkc-plan pd-dkd">
+        {head}
+        {d.st === 'build' && !busy && left.length > 0 && <p className="pd-dk-dim">{T('stopped')}</p>}
+        <div className="pd-dkp-secs">
+          {parts.map(([k, job, md]) => (
+            <div key={k} className={'pd-dkp-sec' + (hid.has(k) ? ' off' : '') + (md ? '' : ' wait')}>
+              <p className="pd-dkp-sec-h">
+                <b dir="auto">{h[k]}</b>
+                {md && <button type="button" onClick={() => hide(k)} disabled={busy} aria-label={hid.has(k) ? T('show') : T('hide')}>{hid.has(k) ? <EyeOff size={14} /> : <Eye size={14} />}</button>}
+                {md && job && d.st === 'done' && <button type="button" onClick={() => { const n = (d.again || 0) + 1; up({ again: n }); build(job, n); }} disabled={busy} aria-label={T('rewrite')}><RotateCcw size={14} /></button>}
+              </p>
+              {md ? <p className="pd-dkp-sec-t" dir="auto">{md.replace(/\s*\[\s*S[\dS\s,،;–-]+\]/g, '').replace(/[|■-]{3,}/g, ' ').slice(0, 260)}…</p>
+                : <p className="pd-dk-dim">{busy ? <LoaderCircle size={13} className="pd-dk-spin" aria-hidden="true" /> : null}{T('notYet')}</p>}
+            </div>
+          ))}
+        </div>
+        {errBox}{wait}
+        {d.st === 'done' && left.length === 0 ? (
+          <>
+            <p className="pd-dkp-count ok"><BookOpen size={15} aria-hidden="true" />{T('cited').replace('{n}', a.cited)}</p>
+            <div className="pd-dkc-acts">
+              <button type="button" className="go" onClick={() => dl('pdf')} disabled={busy}><FileDown size={14} />PDF</button>
+              <button type="button" onClick={() => dl('docx')} disabled={busy}><FileText size={14} />Word</button>
+              <button type="button" onClick={() => up({ st: 'write' })} disabled={busy}><Settings2 size={14} />{T('backWrite')}</button>
+            </div>
+            <p className="pd-dk-dim">{T('doneNote')}</p>
+          </>
+        ) : !busy && (
+          <div className="pd-dkc-acts">
+            <button type="button" className="go" onClick={() => build()}><PenLine size={14} />{T('goOn')}</button>
+            <button type="button" onClick={() => up({ st: 'write' })}><Settings2 size={14} />{T('backWrite')}</button>
+          </div>
+        )}
+      </div>
+    );
+  }
+
   // 'studies'
   const n = d.pick.length;
   return (
@@ -201,7 +322,9 @@ export default function DuckProp({ d, set, busy, setBusy, route, t, onSignIn }) 
           <button type="button" onClick={addRef} disabled={busy || ref.trim().length < 5}><Plus size={14} /></button>
         </span>
       </label>
-      <p className="pd-dk-dim">{n >= MIN_STUDIES ? T('next') : T('need').replace('{n}', MIN_STUDIES - n)}</p>
+      {n >= MIN_STUDIES
+        ? <div className="pd-dkc-acts"><button type="button" className="go" onClick={() => up({ st: 'write' })} disabled={busy}><PenLine size={14} />{T('toWrite')}</button></div>
+        : <p className="pd-dk-dim">{T('need').replace('{n}', MIN_STUDIES - n)}</p>}
     </div>
   );
 }

@@ -120,7 +120,10 @@ export async function drawPaper(a, scale = 1) {
     const tL = fit(m, title, w - 60, big, { max: 46, min: 46, weight: 700, lh: 1.3 });
     const date = new Date().toLocaleDateString(rtl ? 'ar' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
     const dL = fit(m, date, w, big, { max: 23, min: 23, lh: 1.3, rows: 1 });
-    const headH = heightOf(tL) + heightOf(dL) + 70;
+    // the cover lines (a proposal: who wrote it, the supervisor, the university), each centred under the title
+    const cL = (a.cover || []).map((x) => fit(m, x, w, big, { max: 25, min: 25, lh: 1.4, rows: 2 }));
+    const coverH = cL.reduce((h, L) => h + heightOf(L) + 6, cL.length ? 12 : 0);
+    const headH = heightOf(tL) + coverH + heightOf(dL) + 70;
     const bottom = P.H - P.MB;
     const pages = [[]];
     let y = P.MT + headH, start = true;
@@ -145,7 +148,9 @@ export async function drawPaper(a, scale = 1) {
       ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, P.W, P.H);
       if (k === 0) {
         lines(ctx, tL, P.MX + 30, P.MT, w - 60, { color: INK, weight: 700, side: 'center' });
-        lines(ctx, dL, P.MX, P.MT + heightOf(tL) + 18, w, { color: SOFT, side: 'center' });
+        let cy = P.MT + heightOf(tL) + 18;
+        cL.forEach((L) => { lines(ctx, L, P.MX, cy, w, { color: INK, side: 'center' }); cy += heightOf(L) + 6; });
+        lines(ctx, dL, P.MX, cy + (cL.length ? 6 : 0), w, { color: SOFT, side: 'center' });
         ctx.fillStyle = RULE; ctx.fillRect(P.MX, P.MT + headH - 26, w, 1.5);
       } else {
         // the running head

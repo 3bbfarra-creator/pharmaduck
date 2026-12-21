@@ -197,6 +197,7 @@ const MODES = {
   viva: 'اكتب أسئلة المناقشة وأجوبتها بصيغة JSON زي ما هو مطلوب تحت.',
   poster: 'اكتب محتوى البوستر بصيغة JSON زي ما هو مطلوب تحت.',
   // «بروبوزال» (apps/web/src/lib/duckProp.js titleQ): the titles, the search words and the research question
+  pwrite: 'اكتب أقسام البروبوزال المطلوبة بصيغة JSON زي ما هو مطلوب تحت، من ملخصات الدراسات المعطاة بس.',
   ptitle: 'اكتب عناوين البروبوزال وكلمات البحث بصيغة JSON زي ما هو مطلوب تحت.',
   hot: 'الطالب بدو أهم النقاط اللي بتنسأل بالامتحان بهالموضوع. رتّبها من الأهم: لكل نقطة سطر فيه المعلومة نفسها (مش بس عنوانها) وليش مهمة. إذا تحت في «أسئلة سابقة من الموقع»، اعتمد عليها أول إشي واحكي شو المواضيع اللي بتتكرر فيها. لحد 20 سطر.',
   mnemo: 'الطالب بدو طريقة يحفظ فيها. اعطيه 2–3 طرق حفظ (mnemonic بالحروف الأولى، قصة أو تشبيه، أو تقسيم لمجموعات)، كل وحدة مع شرحها حرف حرف، والقائمة الأصلية كاملة وصحيحة تحتها. ما تخترع عناصر مش بالقائمة. لحد 20 سطر.',
@@ -233,7 +234,7 @@ const TOOL_SYS = [
   'المصطلحات العلمية وأسماء الأدوية بالإنجليزي زي ما هي دايماً. الكلام بلغة الطلب.',
   'الأرقام والجرعات والقيم بالضبط زي المصادر. ما تخترع مراجع ولا أرقام.',
 ].join('\n');
-const JSON_MODES = new Set(['ptitle', 'exam', 'sum', 'cards', 'table', 'flow', 'pcase', 'viva', 'poster', 'calcx']);
+const JSON_MODES = new Set(['ptitle', 'pwrite', 'exam', 'sum', 'cards', 'table', 'flow', 'pcase', 'viva', 'poster', 'calcx']);
 // every tool's request carries its own shape and context, so it is longer and reads more sections
 const TOOL_MODES = new Set([...JSON_MODES, 'hot', 'mnemo', 'calc', 'ddi', 'report', 'soap', 'patient', 'pgrade']);
 const isDeck = (mode) => mode === 'deck' || mode === 'deckfill' || TOOL_MODES.has(mode);

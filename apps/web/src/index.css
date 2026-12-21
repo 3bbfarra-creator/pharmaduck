@@ -3379,3 +3379,16 @@ html.pd-light .pd-dkc-att.bad{color:#b91c1c}
 .pd-dkp-acts{display:flex;gap:12px;font-size:12px}
 .pd-dkp-acts button{display:inline-flex;align-items:center;gap:3px;border:0;background:none;padding:0;color:var(--pd-muted);font:inherit;cursor:pointer}
 .pd-dkp-ab{margin:4px 0 0;font-size:12px;line-height:1.6;color:var(--pd-muted)}
+.pd-dkp-two{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.pd-dkp-ss{margin:10px 0 0;padding:10px 12px;border:1px solid var(--pd-border,rgba(255,255,255,.12));border-radius:12px}
+.pd-dkp-ss>b{display:flex;align-items:center;gap:6px;font-size:13px}
+.pd-dkp-n{margin:6px 0 0;font-weight:800;font-size:15px;color:var(--ico,var(--pd-accent,#34d399))}
+.pd-dkp-secs{display:flex;flex-direction:column;gap:8px;margin:10px 0 0}
+.pd-dkp-sec{padding:8px 12px;border:1px solid var(--pd-border,rgba(255,255,255,.12));border-radius:12px}
+.pd-dkp-sec.off{opacity:.45}
+.pd-dkp-sec.wait{border-style:dashed}
+.pd-dkp-sec-h{display:flex;align-items:center;gap:8px;margin:0}
+.pd-dkp-sec-h b{flex:1;font-size:14px}
+.pd-dkp-sec-h button{border:0;background:none;padding:2px;color:var(--pd-muted);cursor:pointer;display:inline-flex}
+.pd-dkp-sec-t{margin:4px 0 0;font-size:12px;line-height:1.7;color:var(--pd-muted);overflow-wrap:anywhere}
+.pd-dkp-sec .pd-dk-dim{display:flex;align-items:center;gap:5px;margin:4px 0 0}
