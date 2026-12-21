@@ -298,13 +298,15 @@ async function askGemini(env, model, prompt, think = true, img = null, sys = SYS
   return parts.filter((x) => !x.thought).map((x) => x.text || '').join('').trim();
 }
 // Mistral, Cerebras, Groq, OpenRouter and SambaNova speak the OpenAI chat format (GitHub Models was retired by GitHub on 2026-07-30: its address answers «OK» to everything)
-async function askOpenAi(P, key, model, prompt, img = null, sys = SYSTEM, max = 1800) {
+async function askOpenAi(P, key, model, prompt, img = null, sys = SYSTEM, max = 1800, extra = P.extra) {
   const r = await fetch(P.chat, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}`, 'User-Agent': UA, ...(P.headers || {}) },
-    body: JSON.stringify({ model, messages: [{ role: 'system', content: sys }, { role: 'user', content: img ? [{ type: 'text', text: prompt }, { type: 'image_url', image_url: { url: img.url } }] : prompt }], temperature: 0.2, max_tokens: max }),
+    body: JSON.stringify({ model, messages: [{ role: 'system', content: sys }, { role: 'user', content: img ? [{ type: 'text', text: prompt }, { type: 'image_url', image_url: { url: img.url } }] : prompt }], temperature: 0.2, max_tokens: max, ...(extra || {}) }),
     signal: AbortSignal.timeout(TIMEOUT),
   });
+  // a model that refuses the provider's extra setting: once more without it
+  if (r.status === 400 && extra) return askOpenAi(P, key, model, prompt, img, sys, max, null);
   const j = await jsonOf(r, P.name);
   // Qwen 3 and other thinking models may put their reasoning first in <think>…</think>: the student gets only the answer
   return String((((j.choices || [])[0] || {}).message || {}).content || '').replace(/<think>[\s\S]*?(<\/think>|$)/g, '').trim();
@@ -349,6 +351,11 @@ const PROV = {
   // Ollama Cloud (owner, 2026-12-21: «افحصهم وضيف المناسبين», after freellmapi): free plan, OpenAI format, keeps no
   // prompts (zero data retention). A model outside the free plan answers 402, so the entry moves to its next stand-in.
   ollama: { name: 'ollama', key: 'OLLAMA_API_KEY', chat: 'https://ollama.com/v1/chat/completions', models: 'https://ollama.com/v1/models' },
+  // Experiential Labs (owner, 2026-12-21): a gateway whose Free plan has GPT-6 Luna and DeepSeek V4.1 Flash, 10 requests
+  // a minute each and 1M tokens a day for both; its other models are paid, so its entries never take a stand-in. A 429 is
+  // that minute, not its day (modelErr). Its Free plan keeps what it is sent and may train on it or license it, so
+  // `open`: a student's own file or picture never goes to it (answer()'s `mine`). No thinking, or it eats max_tokens.
+  xpl: { name: 'xpl', key: 'EXPERIENTIAL_API_KEY', chat: 'https://api.experientiallabs.ai/v1/chat/completions', models: 'https://api.experientiallabs.ai/v1/models', extra: { reasoning_effort: 'none' }, open: true },
 };
 const lists = {};   // provider → { at, ids }, kept LIST_TTL in this worker
 const LIST_TTL = 6 * 3600 * 1000;
@@ -371,7 +378,7 @@ const NOT_CHAT = /guard|embed|whisper|tts|audio|vision|image|moderation|aqa|imag
 const SICK = 15 * 60000;
 const sick = new Map();
 const isSick = (p, x) => (sick.get(p + ':' + x) || 0) > Date.now();
-const modelErr = (e) => !!e && (e.status === 503 || e.status === 404 || (e.status === 402 && /^ollama /.test(String(e.message))) || (e.status === 429 && /^zai /.test(String(e.message))) || (e.status === 429 && /provider returned error/i.test(String(e.message)))
+const modelErr = (e) => !!e && (e.status === 503 || e.status === 404 || (e.status === 402 && /^ollama /.test(String(e.message))) || (e.status === 429 && /^(zai|xpl) /.test(String(e.message))) || (e.status === 429 && /provider returned error/i.test(String(e.message)))
   || /no serving capacity|not available|does not exist|no endpoints/i.test(String(e.message)));
 // `prefer`: the families an entry tries first, in this order (owner's check, 2026-12-21: OpenRouter's free list is mostly
 // Z.ai's GLM, busy upstream all day, and Ollama's big models are paid); ids no `prefer` names keep their order after them
@@ -435,6 +442,9 @@ const CHAIN = [
   { id: 'gemini36', p: 'gemini', v: 'GEMINI_MODEL_36', want: 'gemini-3.6-flash', like: /^gemini-3\.6-flash$/, day: 200, think: false },
   { id: 'gemini3p', p: 'gemini', v: 'GEMINI_MODEL_3P', want: 'gemini-3-flash-preview', like: /^gemini-3-flash-preview$/, day: 100, think: false },
   { id: 'gemini31', p: 'gemini', v: 'GEMINI_MODEL_31', want: 'gemini-3.1-flash-lite', like: /^gemini-3\.1-flash-lite/, day: 300 },
+  // Experiential's free models only: `like` names just the model itself, anything else there costs money
+  { id: 'luna', p: 'xpl', v: 'XPL_MODEL', want: 'gpt-6-luna', like: /^([a-z]+\/)?gpt-6-luna$/, day: 60 },
+  { id: 'dsflash', p: 'xpl', v: 'XPL_MODEL_2', want: 'deepseek-v4.1-flash', like: /^([a-z]+\/)?deepseek-v4\.1-flash(-1017)?$/, day: 50 },
   { id: 'openrouter', p: 'openrouter', v: 'OPENROUTER_MODEL', want: 'deepseek/deepseek-chat-v3-0324:free', like: /deepseek|qwen|llama-(3\.3|4)|gpt-oss|glm|kimi/i, prefer: [/deepseek/i, /qwen/i, /llama/i, /gpt-oss/i, /kimi/i], only: /^(?!google\/).*:free$/, day: 25, spare: true, strict: true },
   { id: 'qwen', p: 'groq', v: 'GROQ_MODEL_QWEN', want: 'qwen/qwen3-32b', like: /qwen/i, day: 45 },
   { id: 'openrouter2', p: 'openrouter', v: 'OPENROUTER_MODEL_2', want: 'qwen/qwen3-235b-a22b:free', like: /qwen|deepseek|llama-(3\.3|4)|gpt-oss|glm|kimi/i, prefer: [/qwen/i, /deepseek/i, /llama/i, /gpt-oss/i, /kimi/i], only: /^(?!google\/).*:free$/, day: 25, spare: true, strict: true },
@@ -496,12 +506,13 @@ async function check(env, day) {
 }
 
 // opt.strong (owner's step 5): a dose, a calculation, an interaction or a patient goes first to the stronger models, Gemini Flash
-// thinking, then the big open ones · opt.skip: providers not to ask (the verifier is never the answer's own provider)
+// thinking, then the big open ones · opt.mine: it carries a student's file or picture, so no `open` provider · opt.skip: providers not to ask (the verifier is never the answer's own provider)
 const STRONG = ['gemini2', 'openrouter', 'groq2', 'gemini', 'openrouter2'];
 const orderOf = (strong) => (strong ? [...STRONG.map((id) => ({ ...CHAIN.find((m) => m.id === id), think: 'low' })).filter((m) => m.p), ...CHAIN.filter((m) => !STRONG.includes(m.id))] : CHAIN);
 async function answer(env, day, prompt, img, sys, big, max = 1800, opt = {}) {
   for (const m of orderOf(opt.strong)) {
     if (opt.skip && opt.skip.has(m.p)) continue;
+    if ((opt.mine || img) && (PROV[m.p] || {}).open) continue;
     if (!env[keyOf(m)] || ((img || big) && m.p === 'cf')) continue;
     let model = m.p === 'cf' ? cfOf(env, m) : await pick(env, m);
     if (!model) continue;
@@ -604,7 +615,7 @@ async function trust(env, day, { q, a, secs, file, seen, hist, p, verify }) {
   const srcText = [q, ...secs.map((d) => `${d.h} ${d.en || ''} ${d.t}`), file ? file.t : '', seen || '', ...hist.map((x) => x.q)].join('\n');
   let ver = null;
   if (verify) {
-    const got = await answer(env, day, verifyPrompt(q, lc.a, secs, file ? `ملف الطالب:\n${file.t.slice(0, 6000)}` : ''), null, VERIFY_SYS, false, 1200, { skip: new Set([p]) });
+    const got = await answer(env, day, verifyPrompt(q, lc.a, secs, file ? `ملف الطالب:\n${file.t.slice(0, 6000)}` : ''), null, VERIFY_SYS, false, 1200, { skip: new Set([p]), mine: !!(file || seen) });
     const bad = got ? verifyOf(got.a, lc.a) : null;
     // the notes decide (duckTrust.js applyVer): a correction quoted from them replaces the line, an unbacked line is left out
     if (bad) { const v = applyVer(lc.a, bad, srcText); ver = { by: got.by, n: v.fixed.length + v.doubt.length }; if (ver.n) lc = lineCheck(v.a, secs); }
@@ -711,7 +722,7 @@ export async function duck(path, body, env, now, ip, origin) {
     if (left < 0) return [429, { error: acct ? 'limit' : 'guest' }];
     const secs = [...(await sectionsOf(env, origin, ids)), ...(await library(env, q))];
     const p = (CHAIN.find((m) => m.id === body.by) || {}).p || '';
-    const got = await answer(env, day, verifyPrompt(q, a, secs), null, VERIFY_SYS, false, 1200, { skip: new Set([p]), strong: true });
+    const got = await answer(env, day, verifyPrompt(q, a, secs), null, VERIFY_SYS, false, 1200, { skip: new Set([p]), strong: true, mine: true });
     const bad = got ? verifyOf(got.a, a) : null;
     if (!bad) return [503, { error: 'busy' }];
     // the same rule as a risky answer: the corrected answer comes back whole, with its checks done again
@@ -794,9 +805,9 @@ export async function duck(path, body, env, now, ip, origin) {
   const sys = mode0 === 'deck' || mode0 === 'deckfill' ? DECK_SYS : isJson(mode0) ? TOOL_SYS : undefined;
   const max = isJson(mode0) ? DECK_MAX : deck ? 2600 : 1800;
   const risky = riskyOf(mode, q);
-  let got = await answer(env, day, promptOf(q, secs, hist, mode, { img: !!img, file, seen }), img, sys, big, max, { strong: risky });
+  let got = await answer(env, day, promptOf(q, secs, hist, mode, { img: !!img, file, seen }), img, sys, big, max, { strong: risky, mine: !!(file || seen) });
   // no Gemini left today: the file's first part goes to any model rather than no answer
-  if (!got && big) got = await answer(env, day, promptOf(q, secs, hist, mode, { img: !!img, file: { ...file, t: file.t.slice(0, DOC_BIG), cut: true }, seen }), img, sys, false, max, { strong: risky });
+  if (!got && big) got = await answer(env, day, promptOf(q, secs, hist, mode, { img: !!img, file: { ...file, t: file.t.slice(0, DOC_BIG), cut: true }, seen }), img, sys, false, max, { strong: risky, mine: true });
   if (!got) return [503, { error: 'busy' }];
 
   let out;
