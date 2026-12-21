@@ -48,7 +48,11 @@ export const lookOf = (k) => LOOKS[k === 'navy' ? 'dusk' : k] || LOOKS.duck;
 const W = 1920, H = 1080, M = 110;
 const FONT = '"Readex Pro", "Cairo", "Tajawal", system-ui, sans-serif';
 const AR = /[\u0600-\u06FF]/;
-const f = (w, s) => `${w} ${Math.round(s)}px ${FONT}`;
+// the family fit()/lines() draw with: Readex Pro, or a paper's own (lib/paperDraw.js sets Amiri while it draws, then
+// puts it back)
+let face = FONT;
+export const setFace = (fam) => { face = fam || FONT; };
+const f = (w, s) => `${w} ${Math.round(s)}px ${face}`;
 
 /* ---- fonts, icons, pictures ---- */
 let fontsOk = null;

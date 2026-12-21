@@ -177,6 +177,8 @@ export const translations = {
       paste: 'بتقدر تلصق سؤال صح وغلط أو اختيار من متعدد مع خياراته، أو تحكيلها كيف بدك الجواب.',
       retry: 'جرّب كمان مرة',
       paper: 'حمّل PDF بشكل الموقع',
+      paperPro: 'حمّل البحث PDF',
+      rq: { title: 'قبل ما أكتب البحث', lang: 'لغة البحث', look: 'شكل البحث', ar: 'عربي', en: 'English', site: 'بستايل الموقع', pro: 'بحث بروفشينال', siteSay: 'ألوان الموقع وخطّه، أيقونات ونقاط مرتبة، سهل تذاكر منه.', proSay: 'صفحات بيضا بخط رسمي، ملخص وكلمات مفتاحية، أقسام مرقّمة ومراجع، جاهز تسلّمه.', go: 'اكتب البحث', chose: '{lang} · {look}' },
       trust: {
         site: 'من شرح الموقع',
         mixed: 'جزء منه من برّا الشرح',
@@ -606,6 +608,8 @@ export const translations = {
       paste: 'You can paste a True/False or an MCQ with its options, or tell it how you want the answer.',
       retry: 'Try again',
       paper: 'Download PDF in the site\'s look',
+      paperPro: 'Download the paper as PDF',
+      rq: { title: 'Before I write the research', lang: 'Language', look: 'Look', ar: 'عربي', en: 'English', site: 'Site style', pro: 'Professional paper', siteSay: 'The site\'s colours and font, icons and tidy points, easy to study from.', proSay: 'White pages in a formal serif, abstract and keywords, numbered sections and references, ready to hand in.', go: 'Write the research', chose: '{lang} · {look}' },
       trust: {
         site: 'From the site\'s notes',
         mixed: 'Partly from outside the notes',

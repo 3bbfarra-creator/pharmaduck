@@ -3076,6 +3076,8 @@ html.pd-light .pd-dkc-bad{color:#b91c1c}
 .pd-dkc-acts button svg{color:var(--ico,currentColor)}
 .pd-dkc-acts button.go{border-color:transparent;background:var(--pd-accent,#34d399);color:#062016}
 .pd-dkc-acts button.go svg{color:inherit}
+.pd-dkc-rq>p:first-child{display:flex;align-items:center;gap:6px;margin:0}
+.pd-dkc-rq>p:first-child svg{color:var(--ico,var(--pd-accent,#34d399))}
 /* «برزنتيشن» in Quack (components/DuckDeck.jsx, 2026-12-21) */
 .pd-dkd{width:100%;max-width:100%}
 .pd-dkd-f{display:flex;flex-direction:column;gap:6px;margin:10px 0 0;font-size:13px}

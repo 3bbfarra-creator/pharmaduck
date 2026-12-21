@@ -45,6 +45,12 @@ export function topicOf(q, kind) {
   for (let k = 0; k < 3; k++) t = t.replace(ASKW, ' ');
   return t.replace(/\s+/g, ' ').trim().slice(0, 140);
 }
+// a report request about a real topic (the research itself) and not about how to write one: its topic, or ''
+const META = new Set('كيف شو كيفية كيفيه بكتب نكتب يكتب اكتب المراجع مراجع صيغة صيغه بصيغة توثيق هيكل شكل طريقة طريقه تقرير بحث ريبورت reference references style format structure how to write paper report cite citation citations vancouver apa lab'.split(' '));
+export function paperTopic(q) {
+  const t = topicOf(q, 'report');
+  return t.split(' ').filter((w) => w && !META.has(w.toLowerCase().replace(/^ال(?=مراجع)/, ''))).join(' ').length >= 3 ? t : '';
+}
 export const numOf = (q, re) => { const m = String(q).replace(/[٠-٩]/g, (x) => '٠١٢٣٤٥٦٧٨٩'.indexOf(x)).match(re); return m ? +m[1] : 0; };
 
 const sid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 5);

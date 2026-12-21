@@ -7,7 +7,7 @@ import { useLanguage } from '@/hooks/useLanguage.jsx';
 import { askDuck, chapterAsk, chapters, stepsOf, seePic, words } from '@/lib/duck';
 import { deckAsk, newDeck } from '@/lib/duckDeck';
 import DuckDeck from '@/components/DuckDeck.jsx';
-import { toolAsk, TEXT, newTool, hotExtra, topicOf as toolTopic } from '@/lib/duckTools';
+import { toolAsk, TEXT, newTool, hotExtra, paperTopic, topicOf as toolTopic } from '@/lib/duckTools';
 import DuckTool from '@/components/DuckTool.jsx';
 import { answerHtml, TrustChip, TrustKey, TrustActs, CalcCard } from '@/components/DuckTrust.jsx';
 import { parseCalc } from '@/lib/duckCalc';
@@ -230,7 +230,7 @@ export default function DuckChatPage() {
         if (c && !c.none) { setMsgs((m) => [...m, { calc: c, q: text, by: r.by, left: r.left }]); setBusy(false); return; }
         const r2 = await askDuck(text, from.split('?')[0], [], { mode: 'calc' });
         reply = { a: r2.a, by: r2.by, src: r2.src || [], left: r2.left, chk: r2.chk, mode: 'calc', calcNone: 1 };
-      } else reply = { a: r.a, by: r.by, src: r.src || [], left: r.left, ...(r.chk ? { chk: r.chk } : {}), ...(opt.step ? { step: opt.step } : {}), ...(TEXT.has(opt.mode) ? { mode: opt.mode } : {}) };
+      } else reply = { a: r.a, by: r.by, src: r.src || [], left: r.left, ...(r.chk ? { chk: r.chk } : {}), ...(opt.step ? { step: opt.step } : {}), ...(TEXT.has(opt.mode) ? { mode: opt.mode } : {}), ...(opt.look ? { look: opt.look } : {}) };
     } catch (x) { reply = { err: ['limit', 'guest', 'net', 'short'].includes(x.code) ? x.code : 'busy', q: text, opt }; }
     setMsgs((m) => [...m, reply]);
     setBusy(false);
@@ -281,6 +281,14 @@ export default function DuckChatPage() {
       setMsgs((m) => [...m, { tool: tl }]);
       return;
     }
+    // «اعملي بحث عن …» (owner, 2026-12-21: «خلي الطالب يختار شو لغة البحث وهل بده يكون بستايل الموقع، ولا شكل بحث
+    // بروفشينال»): a card asks both first, free; «اكتب البحث» sends it (writeReport)
+    if (kind === 'report' && paperTopic(typed)) {
+      const id = Date.now().toString(36);
+      if (a) deckDocs.current['rq' + id] = a;
+      setMsgs((m) => [...m, { rq: { id, text, lang: en ? 'en' : 'ar', look: 'site', att: !!a } }]);
+      return;
+    }
     if (a) { withAtt(text, msgs, a, kind || undefined); return; }
     if (kind === 'calc') { ask(text, msgs, { mode: 'calcx' }); return; }
     if (kind) {
@@ -298,8 +306,8 @@ export default function DuckChatPage() {
     ask(text, msgs);
   };
   // a picture: read it first (/duck/see), then the question goes with its text, or with the picture itself when it has a drawing
-  const withAtt = async (text, base, a, mode) => {
-    if (a.k === 'doc') { const d = docOf(a.pages, text); ask(text, base, { doc: d.doc, docName: a.n, docCut: d.cut, mode }); return; }
+  const withAtt = async (text, base, a, mode, more = {}) => {
+    if (a.k === 'doc') { const d = docOf(a.pages, text); ask(text, base, { doc: d.doc, docName: a.n, docCut: d.cut, mode, ...more }); return; }
     setBusy(true);
     let seen = null;
     try { seen = await seePic(a.img); } catch (x) {
@@ -307,7 +315,7 @@ export default function DuckChatPage() {
       setBusy(false);
       return;
     }
-    ask(text, base, { seen: seen.text, img: seen.fig || !seen.text ? a.img : undefined, mode });
+    ask(text, base, { seen: seen.text, img: seen.fig || !seen.text ? a.img : undefined, mode, ...more });
   };
   // the chapter chosen from a list, or a subject's chapters
   const choose = async (x) => {
@@ -333,6 +341,22 @@ export default function DuckChatPage() {
     ask(quizQ(p, k), base, { ids: k < 0 ? spread(p) : p.steps[k].ids, mode: 'quiz', step: { ...p, k, quiz: 1 } });
   };
   // an error is replaced by a new try of the same question
+  const writeReport = (i) => {
+    const r = msgs[i] && msgs[i].rq;
+    if (busy || !r || r.done) return;
+    const done = msgs.map((x, k) => (k === i ? { rq: { ...r, done: 1 } } : x));
+    setMsgs(done);
+    const how = [
+      r.lang === 'en' ? 'اكتب البحث كله بالإنجليزي.' : 'اكتب البحث بالعربي، والمصطلحات العلمية وأسماء الأدوية بالإنجليزي.',
+      r.look === 'pro' ? 'شكله بحث أكاديمي رسمي: لغة علمية فصحى بدون عامية ولا إيموجي، فقرات كاملة مش بس نقاط. أول سطر «# عنوان البحث»، بعده قسم الملخص (Abstract) بفقرة وسطر الكلمات المفتاحية (Keywords)، بعدين المقدمة والأقسام والخلاصة والمراجع.' : '',
+    ].filter(Boolean).join(' ');
+    const text = `${r.text}\n\n(${how})`;
+    const base = msgs.slice(0, Math.max(0, i - 1));
+    const a = deckDocs.current['rq' + r.id];
+    const more = { look: r.look, find: toolTopic(r.text, 'report') };
+    if (a) withAtt(text, base, a, 'report', more);
+    else ask(text, base, { mode: 'report', ...more });
+  };
   const retry = (i) => {
     if (busy) return;
     const base = msgs.slice(0, i);
@@ -418,6 +442,28 @@ export default function DuckChatPage() {
                 {m.att && m.att.k === 'img' && (m.att.th ? <img src={m.att.th} alt={m.att.n} className="pd-dkc-th" /> : <span className="pd-dkc-file"><ImageIcon size={15} aria-hidden="true" />{m.att.n}</span>)}
                 {m.att && m.att.k === 'doc' && <span className="pd-dkc-file"><FileText size={15} aria-hidden="true" /><span dir="auto">{m.att.n}</span>{m.att.all ? <small>{t('duck.att.pages').replace('{all}', m.att.all)}</small> : null}</span>}
                 {m.t}
+              </div>
+            );
+          }
+          if (m.rq) {
+            const r = m.rq;
+            const setR = (k, v) => setMsgs((ms) => ms.map((x, j) => (j === i ? { rq: { ...r, [k]: v } } : x)));
+            const chips = (k, opts) => (
+              <div className="pd-dkd-chips" role="radiogroup">
+                {opts.map(([v, txt]) => <button type="button" key={v} role="radio" aria-checked={r[k] === v} className={r[k] === v ? 'on' : ''} disabled={!!r.done} onClick={() => setR(k, v)}>{txt}</button>)}
+              </div>
+            );
+            return (
+              <div key={i} className="pd-dkc-duck pd-dkc-rq">
+                <p><FileText size={16} aria-hidden="true" /> <b>{t('duck.rq.title')}</b></p>
+                {r.done ? <p className="pd-dk-dim">{t('duck.rq.chose').replace('{lang}', t('duck.rq.' + r.lang)).replace('{look}', t('duck.rq.' + r.look))}</p> : (
+                  <>
+                    <div className="pd-dkd-f"><span>{t('duck.rq.lang')}</span>{chips('lang', [['ar', t('duck.rq.ar')], ['en', t('duck.rq.en')]])}</div>
+                    <div className="pd-dkd-f"><span>{t('duck.rq.look')}</span>{chips('look', [['site', t('duck.rq.site')], ['pro', t('duck.rq.pro')]])}</div>
+                    <p className="pd-dk-dim">{t(r.look === 'pro' ? 'duck.rq.proSay' : 'duck.rq.siteSay')}</p>
+                    <div className="pd-dkc-acts"><button type="button" className="go" disabled={busy} onClick={() => writeReport(i)}><Play size={14} />{t('duck.rq.go')}</button></div>
+                  </>
+                )}
               </div>
             );
           }
@@ -595,14 +641,16 @@ function PaperBtn({ m, q, t }) {
       const k = await import('@/lib/docDraw');
       const title = (toolTopic(q, m.mode) || q.replace(/\s+/g, ' ').trim() || t('duck.title')).slice(0, 90);
       const rtl = /[\u0600-\u06FF]/.test(m.a.slice(0, 400));
-      const pages = await k.drawAnswer({ title, text: m.a, rtl, theme: k.siteLook() }, 1);
+      const pages = m.look === 'pro'
+        ? await (await import('@/lib/paperDraw')).drawPaper({ title, text: m.a, rtl }, 1)
+        : await k.drawAnswer({ title, text: m.a, rtl, theme: k.siteLook() }, 1);
       await k.savePdf(pages, title.replace(/[\\/:*?"<>|]+/g, '').slice(0, 60) + '.pdf');
       setSt('');
     } catch { setSt('bad'); }
   };
   return (
     <div className="pd-dkc-acts">
-      <button type="button" onClick={go} disabled={st === 'wait'}>{st === 'wait' ? <LoaderCircle size={14} className="pd-dk-spin" /> : <FileDown size={14} />}{t('duck.paper')}</button>
+      <button type="button" onClick={go} disabled={st === 'wait'}>{st === 'wait' ? <LoaderCircle size={14} className="pd-dk-spin" /> : <FileDown size={14} />}{t(m.look === 'pro' ? 'duck.paperPro' : 'duck.paper')}</button>
       {st === 'bad' && <small className="pd-dk-dim">{t('duck.deck.dlBad')}</small>}
     </div>
   );
