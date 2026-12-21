@@ -7,6 +7,7 @@ import { twPost } from '@/lib/tweaks';
    answered, how fast, and today's use against its cap. One check costs one request per provider. */
 
 const NAME = { gemini: 'Gemini Flash-Lite', mistral: 'Mistral Saba', gemini2: 'Gemini Flash', gemma: 'Gemma 4 26B (Google)', gemma4: 'Gemma 4 31B (Google)', hydrogen: 'Gemini 4 Hydrogen', gemini36: 'Gemini 3.6 Flash', gemini3p: 'Gemini 3 Flash Preview', gemini31: 'Gemini 3.1 Flash-Lite', zai: 'Z.ai · GLM Flash', cerebras: 'Cerebras', groq: 'Groq (3)', groq2: 'Groq (2)', qwen: 'Groq · Qwen 3', llama4: 'Groq (4)', sambanova: 'SambaNova · DeepSeek', sambanova2: 'SambaNova · Qwen', ollama: 'Ollama Cloud', openrouter: 'OpenRouter · DeepSeek', openrouter2: 'OpenRouter · Qwen', cf: 'Cloudflare · Llama 3.3', cf2: 'Cloudflare · Qwen', cf3: 'Cloudflare · Llama 4' };
+const SVC = { route: 'الموجّه الذكي', 'web-google': 'بحث الإنترنت · Google', 'web-tavily': 'بحث الإنترنت · Tavily (اختياري)', 'web-free': 'بحث الإنترنت · Wikipedia وEurope PMC', pubmed: 'الدراسات · PubMed', europepmc: 'الدراسات · Europe PMC', crossref: 'فحص العناوين · Crossref', openalex: 'الدراسات · OpenAlex (اختياري)' };
 const STATE = {
   ok: ['شغّال', CircleCheck, 'ok'],
   nokey: ['ما في مفتاح', CircleMinus, 'off'],
@@ -20,10 +21,11 @@ const STATE = {
 export default function DuckCheck() {
   const [busy, setBusy] = useState(false);
   const [rows, setRows] = useState(null);
+  const [svc, setSvc] = useState([]);
   const [err, setErr] = useState('');
   const run = () => {
     setBusy(true); setErr('');
-    twPost('/duck/check').then((j) => setRows(j.rows || []))
+    twPost('/duck/check').then((j) => { setRows(j.rows || []); setSvc(j.svc || []); })
       .catch((e) => setErr(e.code === 'dev' ? 'هالحساب مش من المطورين.' : 'ما زبط، تأكد من النت.'))
       .finally(() => setBusy(false));
   };
@@ -56,6 +58,20 @@ export default function DuckCheck() {
                   </span>
                   {r.code && r.state !== 'ok' && <code className="pd-dkm-err" dir="ltr">{r.code}</code>}
                   {r.has && <code className="pd-dkm-err" dir="ltr">{'عنده: ' + r.has}</code>}
+                </div>
+              );
+            })}
+          </div>
+          {svc.length > 0 && <p className="pd-dv-dim">خدمات «Quack»: الموجّه، البحث بالإنترنت، وقواعد بيانات الأبحاث</p>}
+          <div className="pd-dkm">
+            {svc.map((r) => {
+              const [label, Icon, tone] = STATE[r.state] || STATE.error;
+              return (
+                <div key={r.id} className={'pd-dkm-row ' + tone}>
+                  <Icon size={18} aria-hidden="true" />
+                  <span className="pd-dkm-name"><b>{SVC[r.id] || r.id}</b>{r.model && <small dir="ltr">{r.model}</small>}</span>
+                  <span className="pd-dkm-st"><b>{label}{r.ms ? ` · ${(r.ms / 1000).toFixed(1)} ث` : ''}</b>{r.n ? <small>{r.n} نتائج</small> : null}</span>
+                  {r.code && <code className="pd-dkm-err" dir="ltr">{r.code}</code>}
                 </div>
               );
             })}

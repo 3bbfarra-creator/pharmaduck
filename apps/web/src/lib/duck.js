@@ -198,3 +198,16 @@ export function stepsOf(ch, max = 1800) {
    developers (/dev «أخطاء Quack»), whose correction then answers the same question for everyone. */
 export const verifyDuck = (q, a, ids, by) => post('/duck/verify', { q, a, ids, by, id: deviceId(), token: (currentAccount() || {}).token || undefined });
 export const reportDuck = (r) => post('/duck/report', { ...r, id: deviceId() });
+
+/* The smart router (owner, 2026-12-21; worker src/duckRoute.js): what to do with a message — { steps } or { ask, opts } —
+   from a small model that also reads the last turns. Free; null on any failure or after ROUTE_MS, and the chat then
+   falls back to its keyword rules. */
+const ROUTE_MS = 4500;
+export async function routeMsg(q, hist = []) {
+  if (!URL_BASE) return null;
+  const h = hist.slice(-2).map((x) => ({ q: String(x.q).slice(0, 300), a: String(x.a).slice(0, 300) }));
+  try {
+    const r = await Promise.race([post('/duck/route', { q, h, id: deviceId() }), new Promise((ok) => setTimeout(() => ok(null), ROUTE_MS))]);
+    return r && (r.steps || r.ask) ? r : null;
+  } catch { return null; }
+}

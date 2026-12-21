@@ -21,8 +21,9 @@
 import { words, sectionText, clean } from './duckText.js';
 import { accountOf } from './account.js';
 import { devOf } from './tweaks.js';
-import { prop } from './duckProp.js';
-import { webFind, webHost } from './duckWeb.js';
+import { prop, propCheck } from './duckProp.js';
+import { webFind, webHost, webCheck } from './duckWeb.js';
+import { route, think } from './duckRoute.js';
 import { applyVer, lineCheck, numCheck, riskyOf, VERIFY_SYS, verifyPrompt, verifyOf, semantic, mergeIds, embedMissing, ensureTrust, fixKey, fixOf, tidyRefs } from './duckTrust.js';
 
 const SHARD = 50;          // same as build-duck-index.mjs
@@ -635,9 +636,16 @@ export async function duck(path, body, env, now, ip, origin) {
   }
   if (path === '/duck/check') {
     if (!(await devCall(env, body, now))) return [403, { error: 'dev' }];
-    return [200, { day, rows: await check(env, day) }];
+    const rt = async () => {
+      const t0 = Date.now();
+      try { const r = await think(env, 'New message: اعملي كويز 10 اسئلة عن beta blockers'); return { id: 'route', state: 'ok', ms: Date.now() - t0, model: r.model, say: JSON.stringify(r.out).slice(0, 120) }; } catch (e) { return { id: 'route', state: 'error', ms: Date.now() - t0, code: String((e && e.message) || e).slice(0, 120) }; }
+    };
+    const [rows, r1, web, dbs] = await Promise.all([check(env, day), rt(), webCheck(env), propCheck(env)]);
+    return [200, { day, rows, svc: [r1, ...web, ...dbs] }];
   }
   if (path === '/duck/see') return see(body, env, now, ip);
+  // the smart router (duckRoute.js): what to do with a message, free
+  if (path === '/duck/route') { await ensure(env); return route(body, env, now, bump); }
   // «بروبوزال»: the title check and the studies from PubMed, OpenAlex and Crossref (duckProp.js)
   { const pr = await prop(path, body, env, now); if (pr) return pr; }
   // step 4: the deploy calls this until left is 0; it only embeds sections that have no vector yet, so it is safe to leave open

@@ -16,16 +16,26 @@ async function getJson(url, init = {}) {
 
 /* 1. Gemini + Google Search: the model searches and writes notes; the sources are its grounding chunks.
    The links Google gives are redirects (vertexaisearch…), kept as they are: they open the page. */
+// Not every model has the search tool on the free plan, so a few are tried; the one that worked stays first.
+const G_MODELS = ['gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-2.5-flash'];
+let gOk = '';
 async function gemini(env, q) {
   if (!env.GEMINI_API_KEY) return null;
-  const model = env.DUCK_WEB_MODEL || 'gemini-flash-latest';
+  let err = null;
+  for (const m of Array.from(new Set([gOk, env.DUCK_WEB_MODEL, ...G_MODELS].filter(Boolean)))) {
+    try { const h = await geminiOf(env, m, q); if (h) { gOk = m; return h; } } catch (e) { err = e; }
+  }
+  if (err) throw err;
+  return null;
+}
+async function geminiOf(env, model, q) {
   const j = await getJson(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
     body: JSON.stringify({
       contents: [{ role: 'user', parts: [{ text: `Search the web for this pharmacy student's question and write the facts that answer it, in English, as short notes. Prefer official and medical sources (FDA, EMA, WHO, NICE, PubMed, drug labels). Question: ${q}` }] }],
       tools: [{ google_search: {} }],
-      generationConfig: { temperature: 0.1, maxOutputTokens: 1400 },
+      generationConfig: { temperature: 0.1, maxOutputTokens: 4000 },
     }),
   });
   const c = (j.candidates || [])[0] || {};
@@ -82,3 +92,12 @@ export async function webFind(env, q) {
   return { via: '', hits: [] };
 }
 export const webHost = host;
+// for «افحص الموديلات» on /dev: each source of the web search on its own, with its error
+export async function webCheck(env) {
+  const q = 'semaglutide indications';
+  return Promise.all([['web-google', !env.GEMINI_API_KEY, () => gemini(env, q)], ['web-tavily', !env.TAVILY_API_KEY, () => tavily(env, q)], ['web-free', false, () => free(q)]].map(async ([id, no, fn]) => {
+    if (no) return { id, state: 'nokey' };
+    const t0 = Date.now();
+    try { const h = await fn(); return { id, state: h && h.length ? 'ok' : 'empty', n: h ? h.length : 0, ms: Date.now() - t0 }; } catch (e) { return { id, state: 'error', ms: Date.now() - t0, code: String((e && e.message) || e).slice(0, 120) }; }
+  }));
+}

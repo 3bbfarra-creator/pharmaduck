@@ -244,3 +244,19 @@ export async function prop(path, body, env, now) {
     return [503, { error: 'busy' }];
   }
 }
+
+// for «افحص الموديلات» on /dev: each research database on its own, with its error
+export async function propCheck(env) {
+  const q = 'antibiotic self-medication students';
+  const src = [
+    ['pubmed', false, () => pubmedFind(env, [q], 3, 1)],
+    ['europepmc', false, () => epmcFind(q, 3, 1)],
+    ['crossref', false, async () => (await getJson(`https://api.crossref.org/works?query.title=${encodeURIComponent(q)}&rows=3&select=DOI,title,issued`)).message.items],
+    ['openalex', !env.OPENALEX_API_KEY, () => openalexFind(env, q, 3, 1)],
+  ];
+  return Promise.all(src.map(async ([id, no, fn]) => {
+    if (no) return { id, state: 'nokey' };
+    const t0 = Date.now();
+    try { const l = await fn(); return { id, state: l.length ? 'ok' : 'empty', n: l.length, ms: Date.now() - t0 }; } catch (e) { return { id, state: 'error', ms: Date.now() - t0, code: String((e && e.message) || e).slice(0, 120) }; }
+  }));
+}

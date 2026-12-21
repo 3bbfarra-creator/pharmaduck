@@ -4,7 +4,7 @@ import { Helmet } from 'react-helmet';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { MessageCircleQuestion, BookOpen, FileText, LoaderCircle, ArrowRight, ArrowLeft, SquarePen, RotateCcw, LogIn, ListOrdered, Play, GraduationCap, ExternalLink, Plus, ArrowUp, ImageIcon, History, Pin, PinOff, Trash2, X, Search, FileDown, Globe } from 'lucide-react';
 import { useLanguage } from '@/hooks/useLanguage.jsx';
-import { askDuck, chapterAsk, chapters, stepsOf, seePic, words } from '@/lib/duck';
+import { askDuck, chapterAsk, chapters, stepsOf, seePic, words, routeMsg } from '@/lib/duck';
 import { deckAsk, newDeck } from '@/lib/duckDeck';
 import DuckDeck from '@/components/DuckDeck.jsx';
 import DuckProp from '@/components/DuckProp.jsx';
@@ -65,6 +65,23 @@ const when = (at, en) => {
 const turns = (m) => {
   const out = [];
   m.forEach((x, i) => { if (x.me && m[i + 1] && m[i + 1].a && !m[i + 1].err) out.push({ q: x.t, a: m[i + 1].a }); });
+  return out.slice(-2);
+};
+// the same for the router, with the cards too: after a summary of beta blockers, «اعملي عليه كويز» is about them
+const turnsR = (m) => {
+  const out = [];
+  m.forEach((x, i) => {
+    if (!x.me) return;
+    const got = [];
+    for (let k = i + 1; k < m.length && !m[k].me; k++) {
+      const y = m[k], c = y.tool || y.deck || y.prop;
+      if (y.a && !y.err) got.push(y.a.slice(0, 200));
+      else if (c) got.push(`[${y.tool ? c.kind : y.deck ? 'deck' : 'prop'}] ${c.title || (c.ch && c.ch.c) || c.topic || ''}`);
+      else if (y.rq) got.push(`[report] ${y.rq.text}`);
+      else if (y.plan) got.push(`[chapter] ${y.plan.c || ''}`);
+    }
+    if (got.length) out.push({ q: x.t, a: got.join(' ') });
+  });
   return out.slice(-2);
 };
 const TRY = {
@@ -268,6 +285,22 @@ export default function DuckChatPage() {
     setMsgs((m) => [...m, { me: 1, t: typed, att: a ? { k: a.k, n: a.n, th: a.th, all: a.all } : undefined }]);
     setQ('');
     setAtt(null);
+    // the smart router reads the message with the conversation (lib/duck.js routeMsg); the keyword rules are its fallback
+    if (!a && typed.length >= 2) {
+      setBusy(true);
+      const r = await routeMsg(typed, turnsR(msgs));
+      setBusy(false);
+      if (r && r.ask) { setMsgs((m) => [...m, { clar: { ask: r.ask, opts: r.opts, text } }]); return; }
+      // a plain «answer» goes through the keyword rules, which answer it unless they are sure of a tool or a chapter;
+      // «كيف أكتب بحث؟» (a report with no subject) is theirs too
+      const s1 = r && r.steps && r.steps.length === 1 ? r.steps[0] : null;
+      const plain = s1 && (['answer', 'chat'].includes(s1.do) || (s1.do === 'report' && !s1.topic));
+      if (r && r.steps && !plain) { await runSteps(r.steps, text); return; }
+    }
+    await legacy(typed, text, a);
+  };
+  // the keyword rules (before the router, and still its fallback)
+  const legacy = async (typed, text, a) => {
     // «بروبوزال»: its own card (lib/duckProp.js), before the presentation and the report tools
     if (typed.length >= 2 && propAsk(typed)) { setMsgs((m) => [...m, { prop: newProp(typed) }]); return; }
     // «اعملي برزنتيشن …»: a card to set it up, free (lib/duckDeck.js); a file sent with it is what it is about
@@ -310,6 +343,44 @@ export default function DuckChatPage() {
     if (c && c.list) { setMsgs((m) => [...m, { pick: c.list.map(({ s: sj, r, c: cn }) => ({ s: sj, r, c: cn })) }]); return; }
     if (c && c.subjects) { setMsgs((m) => [...m, { subj: c.subjects }]); return; }
     ask(text, msgs);
+  };
+  // the router's steps, one after another (owner: «أكتر من أداة ورا بعض»); a lone step keeps the student's own words
+  const runSteps = async (steps, text) => {
+    const one = steps.length === 1;
+    for (const st of steps) {
+      const topic = st.topic || '';
+      const say = one ? text : topic || text;
+      const k = st.do;
+      if (k === 'prop') { const c = newProp(text); setMsgs((m) => [...m, { prop: { ...c, topic: topic || c.topic } }]); }
+      else if (k === 'deck') { const c = newDeck(text); setMsgs((m) => [...m, { deck: { ...c, topic: topic || c.topic } }]); }
+      else if (k === 'report') {
+        const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+        setMsgs((m) => [...m, { rq: { id, text: topic ? (en ? 'Research on ' : 'بحث عن ') + topic : text, lang: en ? 'en' : 'ar', look: 'site', form: 'formal', att: false } }]);
+      } else if (['exam', 'cards', 'sum', 'table', 'flow', 'poster', 'plan', 'patient', 'viva'].includes(k)) {
+        const tl = await newTool(k, topic && !(k === 'plan' && one) ? topic + (st.n ? ` ${st.n} ${k === 'cards' ? 'cards' : 'questions'}` : '') : text, from, '');
+        setMsgs((m) => [...m, { tool: tl }]);
+      } else if (k === 'chapter') {
+        let c = null;
+        try { c = await chapterAsk(one ? text : topic, from); } catch { /* no index */ }
+        if (c && c.pick) setMsgs((m) => [...m, { plan: planOf(c.pick) }]);
+        else if (c && c.list) setMsgs((m) => [...m, { pick: c.list.map(({ s: sj, r, c: cn }) => ({ s: sj, r, c: cn })) }]);
+        else if (c && c.subjects) setMsgs((m) => [...m, { subj: c.subjects }]);
+        else await ask(say, msgs);
+      } else if (k === 'web') await ask(say, msgs, { mode: 'web' });
+      else if (k === 'calc') await ask(one ? text : say, msgs, { mode: 'calcx' });
+      else if (TEXT.has(k)) {
+        let more = '';
+        if (k === 'hot') { try { more = await hotExtra(say, from); } catch { /* none */ } }
+        await ask(say + more, msgs, { mode: k, find: topic || toolTopic(say, k) });
+      } else await ask(one ? text : say, msgs);
+    }
+  };
+  // a question back from the router: the chosen option runs like a step
+  const clarify = async (i, o) => {
+    if (busy) return;
+    const c = msgs[i] && msgs[i].clar;
+    setMsgs((m) => [...m.map((x, j) => (j === i ? { clar: { ...x.clar, chose: o.t } } : x)), { me: 1, t: o.t }]);
+    await runSteps([o], c ? c.text : o.topic);
   };
   // a picture: read it first (/duck/see), then the question goes with its text, or with the picture itself when it has a drawing
   const withAtt = async (text, base, a, mode, more = {}) => {
@@ -514,6 +585,16 @@ export default function DuckChatPage() {
                 <div className="pd-dkc-acts">
                   <button type="button" className="go" onClick={() => teach(p, 0)} disabled={busy}><Play size={14} />{t('duck.start')}</button>
                   <button type="button" onClick={() => navigate(p.r)}><ExternalLink size={14} />{t('duck.openNotes')}</button>
+                </div>
+              </div>
+            );
+          }
+          if (m.clar) {
+            return (
+              <div key={i} className="pd-dkc-duck pd-dkc-plan">
+                <p className="pd-dkc-plan-h"><MessageCircleQuestion size={18} aria-hidden="true" /><span><b dir="auto">{m.clar.ask}</b></span></p>
+                <div className="pd-dkc-chips">
+                  {m.clar.opts.map((o) => <button type="button" key={o.t} className={m.clar.chose === o.t ? 'on' : ''} onClick={() => clarify(i, o)} disabled={busy || !!m.clar.chose}><span dir="auto">{o.t}</span></button>)}
                 </div>
               </div>
             );
