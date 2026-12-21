@@ -23,14 +23,34 @@ function pickSome(all, n, seed = 7) {
   return a.slice(0, n);
 }
 const textOf = (q) => `${q.q}\n${q.o.map((o, k) => `${L[k]}) ${o}`).join('\n')}`;
-// the letter Quack chose: «الجواب: b» / «Answer: (c)», else the option whose text the first lines say
+// the letter Quack chose (owner, 2026-12-21: too many «ما حسم»): «الجواب: b», «الجواب الصحيح هو (ب)», «Correct answer: C»;
+// for True/False «✅ صح» / «❌ غلط»; else the option whose text the first line (then the first three) names, the longest
+// one when one option's text holds another's ("Propranolol" in "Propranolol and atenolol")
+const AR = 'أبجدهوزح';
+const TF = { t: /^(true|t|صح|صحيح|correct)$/i, f: /^(false|f|غلط|خطأ|خطا|wrong|incorrect)$/i };
 export function letterOf(a, q) {
-  const s = String(a || '');
-  const m = s.match(/(?:الجواب|الإجابة|answer)\s*[:：]?\s*\**\s*\(?([a-h])\)?(?:[).\s:]|$)/i);
-  if (m) return L.indexOf(m[1].toLowerCase());
-  const head = s.split('\n').slice(0, 3).join(' ').toLowerCase();
-  const hits = q.o.map((o, k) => [k, String(o).toLowerCase().trim()]).filter(([, o]) => o.length > 2 && head.includes(o));
-  return hits.length === 1 ? hits[0][0] : -1;
+  const s = String(a || '').replace(/<think>[\s\S]*?(<\/think>|$)/g, '').replace(/\*\*/g, '').trim();
+  const m = s.match(/(?:الجواب|الإجابة|الاجابة|answer)(?:\s+(?:الصح|الصحيح|الصحيحة|الصحيحه|النهائي|هو|هي|is|correct|final))*\s*[:：-]?\s*(?:هو|هي|is)?\s*[(\[]?([a-h]|[أبجدهوزح])(?=[)\].:،,\s]|$)/i);
+  if (m) { const x = m[1].toLowerCase(); return L.includes(x) ? L.indexOf(x) : AR.indexOf(x); }
+  const first = s.split('\n').find((x) => x.trim()) || '';
+  const tf = [q.o.findIndex((o) => TF.t.test(String(o).trim())), q.o.findIndex((o) => TF.f.test(String(o).trim()))];
+  if (q.o.length === 2 && tf[0] >= 0 && tf[1] >= 0) {
+    if (/✅|^\s*(?:الجواب\s*[:：]?\s*)?(صح|صحيح|true)\b/i.test(first)) return tf[0];
+    if (/❌|^\s*(?:الجواب\s*[:：]?\s*)?(غلط|خطأ|خطا|false)\b/i.test(first)) return tf[1];
+  }
+  const lead = first.match(/^\s*[(\[]?([a-h])[)\].]\s/i);
+  if (lead) return L.indexOf(lead[1].toLowerCase());
+  const named = (text) => {
+    const t = text.toLowerCase();
+    const hits = q.o.map((o, k) => [k, String(o).toLowerCase().trim()]).filter(([, o]) => o.length > 2 && t.includes(o));
+    if (!hits.length) return -1;
+    const top = Math.max(...hits.map(([, o]) => o.length));
+    const best = hits.filter(([, o]) => o.length === top);
+    // the longest named option wins only when every shorter hit is a part of it
+    return best.length === 1 && hits.every(([, o]) => best[0][1].includes(o)) ? best[0][0] : -1;
+  };
+  const one = named(first);
+  return one >= 0 ? one : named(s.split('\n').slice(0, 3).join(' '));
 }
 
 export default function DuckEval() {
@@ -62,7 +82,7 @@ export default function DuckEval() {
         setBusy(`${(MODELS.find((m) => m[0] === id) || [id, id])[1]}: ${k + 1} من ${qs.length}`);
         let r = null;
         try { r = await twPost('/duck/eval', { q: textOf(qs[k]), ids: ids[k].filter((x) => typeof x === 'number'), m: id }); } catch (e) { r = { err: e.code || 'net' }; }
-        if (r.err) { row.err++; if (r.err === 'full' || r.err === 'nokey' || r.err === 'nomodel') { row.stop = r.err; break; } continue; }
+        if (r.err) { row.err++; if (r.err === 'full' || r.err === 'nokey' || r.err === 'nomodel' || r.err === 'busy') { row.stop = r.err; break; } continue; }
         row.ms += r.ms || 0;
         const got = letterOf(r.a, qs[k]);
         if (got === qs[k].a) row.ok++;
@@ -94,7 +114,7 @@ export default function DuckEval() {
           <p className="pd-dv-dim">{new Date(run.at).toLocaleString('ar')} · {run.n} سؤال</p>
           {rows.map((r) => (
             <div key={r.id} className={'pd-dkm-row ' + (r.done && r.ok / r.done >= 0.8 ? 'ok' : r.done && r.ok / r.done >= 0.6 ? 'warn' : 'bad')}>
-              <span className="pd-dkm-name"><b>{(MODELS.find((m) => m[0] === r.id) || [r.id, r.id])[1]}</b><small>{r.stop ? { full: 'خلص يومه', nokey: 'ما في مفتاح', nomodel: 'الموديل مش متوفر' }[r.stop] : `${r.done ? Math.round((r.done ? r.ms / r.done : 0) / 100) / 10 : 0} ث للسؤال`}</small></span>
+              <span className="pd-dkm-name"><b>{(MODELS.find((m) => m[0] === r.id) || [r.id, r.id])[1]}</b><small>{r.stop ? { full: 'خلص يومه', nokey: 'ما في مفتاح', nomodel: 'الموديل مش متوفر', busy: 'مزحوم عندهم، جرّب بعد ربع ساعة' }[r.stop] : `${r.done ? Math.round((r.done ? r.ms / r.done : 0) / 100) / 10 : 0} ث للسؤال`}</small></span>
               <span className="pd-dkm-st"><b>{r.done ? Math.round((100 * r.ok) / r.done) : 0}%</b><small>صح {r.ok} · غلط {r.bad} · ما حسم {r.none}{r.err ? ` · ما رد ${r.err}` : ''}</small></span>
               {r.wrong.length > 0 && <button type="button" className="pd-dke-more" onClick={() => setOpen(open === r.id ? '' : r.id)}>{open === r.id ? 'سكّر' : 'شوف الغلط'}</button>}
               {open === r.id && (

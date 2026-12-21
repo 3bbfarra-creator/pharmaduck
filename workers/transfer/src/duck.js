@@ -393,6 +393,21 @@ async function pick(env, m) {
   if (m.strict) return free.find((x) => m.like.test(x) && !SMALL.test(x)) || free.find((x) => m.like.test(x)) || null;
   return free.find((x) => m.like.test(x) && !SMALL.test(x)) || free.find((x) => !SMALL.test(x)) || free.find((x) => m.like.test(x)) || free[0] || null;
 }
+// why pick() found nothing: 'busy' when the models it could take are only left for a while (SICK: a 503, a 404 or an
+// upstream 429 a moment ago), so /dev says «مزحوم» and not «مش متوفر» (owner's eval, 2026-12-21: OpenRouter DeepSeek)
+function whyNone(env, m) {
+  const ids = (lists[m.p] || {}).ids || [];
+  const want = env[m.v] || m.want;
+  const fits = (x) => !NOT_CHAT.test(x) && (!m.only || m.only.test(x)) && (x === want || !m.like || m.like.test(x));
+  return [want, ...(m.alt || []), ...ids].some((x) => fits(x) && isSick(m.p, x)) ? 'busy' : 'nomodel';
+}
+// what a provider has of an entry's family (its wanted name's first word: gemma, deepseek…), for a «مش متوفر» row
+const famOf = (env, m) => {
+  const w = (String(env[m.v] || m.want).replace(/^@cf\//, '').match(/[a-z]+/i) || [''])[0].toLowerCase();
+  const ids = ((lists[m.p] || {}).ids || []).filter((x) => !NOT_CHAT.test(x));
+  const own = ids.filter((x) => x.toLowerCase().includes(w));
+  return (own.length ? own : ids).slice(0, 8).join(' · ');
+};
 // id: the answer's `by` and its counter · p: provider · v: its wrangler var · want: default name · like: a stand-in
 // when that name is gone · day: its default daily cap
 // Left out (owner, 2026-12-21: «delete mistral saba and cerbrals its already not working»): Mistral Saba and Cerebras
@@ -445,7 +460,7 @@ async function check(env, day) {
     const row = { id: m.id, model: env[m.v] || m.want, cap, used: Math.min(used[m.id] || 0, cap) };
     if (!env[keyOf(m)]) return { ...row, state: 'nokey' };
     let model = m.p === 'cf' ? cfOf(env, m) : await pick(env, m);
-    if (!model) return { ...row, state: 'nomodel', has: ((lists[m.p] || {}).ids || []).filter((x) => !NOT_CHAT.test(x)).slice(0, 6).join(' · ') };
+    if (!model) return { ...row, state: whyNone(env, m), has: famOf(env, m) };
     if (model !== row.model) row.instead = model;
     const t0 = Date.now();
     try {
@@ -554,11 +569,22 @@ async function see(body, env, now, ip) {
 async function evalOne(env, day, id, prompt) {
   const m = CHAIN.find((x) => x.id === id);
   if (!m || !env[keyOf(m)]) return { err: 'nokey' };
-  const model = m.p === 'cf' ? cfOf(env, m) : await pick(env, m);
-  if (!model) return { err: 'nomodel' };
+  let model = m.p === 'cf' ? cfOf(env, m) : await pick(env, m);
+  if (!model) return { err: whyNone(env, m) };
   if ((await bump(env, '*' + m.id, day, capOf(env, m))) < 0) return { err: 'full' };
   const t0 = Date.now();
-  try { return { a: await run(env, m, model, prompt, null, SYSTEM), ms: Date.now() - t0, model }; } catch (e) { return { err: e && e.status === 429 ? 'full' : 'error', ms: Date.now() - t0 }; }
+  // a model that is gone or busy at its source moves to the entry's next stand-in, as in the chat and /duck/check
+  for (let k = 0; ; k++) {
+    try { return { a: await run(env, m, model, prompt, null, SYSTEM), ms: Date.now() - t0, model }; } catch (e) {
+      if (m.p !== 'cf' && modelErr(e) && k < Math.max(1, triesOf(m))) {
+        sick.set(m.p + ':' + model, Date.now() + sickFor(e));
+        const next = await pick(env, m);
+        if (next && next !== model) { model = next; continue; }
+        return { err: whyNone(env, m), ms: Date.now() - t0 };
+      }
+      return { err: e && e.status === 429 ? (modelErr(e) ? 'busy' : 'full') : 'error', ms: Date.now() - t0 };
+    }
+  }
 }
 
 // the checks of src/duckTrust.js on an answer in words: what backs each line (1), numbers no source says (2), and for a
