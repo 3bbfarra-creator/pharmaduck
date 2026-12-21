@@ -111,6 +111,7 @@ export async function askDuck(q, route, hist = [], opt = {}) {
   else try { found = await searchNotes(extra ? q + ' ' + extra : q.length < 40 && h.length ? h[h.length - 1].q + ' ' + q : q, route); } catch { /* no index: the duck still says it found nothing */ }
   return post('/duck/ask', {
     q, ids: found.map((d) => d.i), route, id: deviceId(), h, mode: opt.mode || undefined, token: (currentAccount() || {}).token || undefined,
+    pin: opt.ids ? 1 : undefined,   // chosen sections (a chapter's step, a tool): the worker adds no search by meaning
     find: opt.find || undefined, img: opt.img || undefined, seen: opt.seen || undefined, doc: opt.doc || undefined, docName: opt.docName || undefined, docCut: opt.docCut || undefined,
   });
 }
@@ -191,3 +192,9 @@ export function stepsOf(ch, max = 1800) {
   });
   return out.map(({ ids, hs }) => ({ ids, hs }));
 }
+
+/* Trust (owner, 2026-12-21: «كيف ممكن نخليه مضمون لحد عالي»): a second model reads an answer against its sections
+   («تحقق من الجواب», one question of the day) → { ver: { by, bad: [{ k: line, why }] } }; and «بلّغ عن غلط» goes to the
+   developers (/dev «أخطاء Quack»), whose correction then answers the same question for everyone. */
+export const verifyDuck = (q, a, ids, by) => post('/duck/verify', { q, a, ids, by, id: deviceId(), token: (currentAccount() || {}).token || undefined });
+export const reportDuck = (r) => post('/duck/report', { ...r, id: deviceId() });

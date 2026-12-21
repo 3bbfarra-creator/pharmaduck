@@ -237,3 +237,8 @@ CREATE INDEX IF NOT EXISTS dev_chal_hist_slug ON dev_chal_hist (slug, id);
 CREATE TABLE IF NOT EXISTS duck_use (who TEXT NOT NULL, day TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (who, day));
 CREATE VIRTUAL TABLE IF NOT EXISTS duck_lib USING fts5(w, s UNINDEXED, c UNINDEXED, h UNINDEXED, r UNINDEXED, t UNINDEXED);
 CREATE TABLE IF NOT EXISTS duck_meta (k TEXT PRIMARY KEY, v TEXT NOT NULL);
+-- Quack's trust (owner, 2026-12-21, src/duckTrust.js): each notes section's vector by its text hash (search by meaning),
+-- the students' «بلّغ عن غلط», and the developers' corrections (k = the question's folded words + mode)
+CREATE TABLE IF NOT EXISTS duck_vec (h TEXT PRIMARY KEY, v TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS duck_report (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, k TEXT NOT NULL, q TEXT NOT NULL, a TEXT NOT NULL, by TEXT, mode TEXT, note TEXT, who TEXT, state TEXT NOT NULL DEFAULT 'new');
+CREATE TABLE IF NOT EXISTS duck_fix (k TEXT PRIMARY KEY, q TEXT NOT NULL, mode TEXT, a TEXT NOT NULL, at INTEGER NOT NULL, who TEXT);

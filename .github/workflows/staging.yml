@@ -109,6 +109,12 @@ jobs:
             if [ -n "${!k}" ]; then printf %s "${!k}" | $W secret put "$k" -c wrangler.test.toml; fi
           done
           echo "WORKER_URL=$url" >> "$GITHUB_ENV"
+          # «اسأل البطة» search by meaning (src/duckTrust.js): embed the notes sections that have no vector yet, 40 a call
+          for k in $(seq 1 40); do
+            r=$(curl -s -X POST "$url/duck/embed" -H 'Content-Type: application/json' -H 'Origin: https://test.pharmaduck.com' -d '{}' || true)
+            echo "duck embed: $r"
+            echo "$r" | grep -qE '"left":(0|-1)\b|"error"' && break
+          done
           echo "SITE_URL=$site" >> "$GITHUB_ENV"
 
       - name: Install

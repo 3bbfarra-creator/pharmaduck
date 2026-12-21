@@ -6,6 +6,8 @@ import { useTw, setEditing, setPreview, twEdit, discardTweaks, publishTweaks, Tw
 import { listChallenges, discardChallenge, untrialChallenge } from '@/lib/devchal';
 import { adminPost } from '@/lib/account';
 import DuckCheck from '@/components/DuckCheck';
+import DuckEval from '@/components/DuckEval';
+import DuckReports from '@/components/DuckReports';
 
 const SHOW_DUCK = !!(import.meta.env.VITE_TEST_SITE || import.meta.env.DEV);   // «اسأل البطة» is on the test site only (App.jsx)
 
@@ -161,6 +163,8 @@ export default function DevPage() {
       </section>
 
       {SHOW_DUCK && <DuckCheck />}
+      {SHOW_DUCK && <DuckReports />}
+      {SHOW_DUCK && <DuckEval />}
 
       {st.admin && (
         <section className="pd-dv-card">

@@ -4,11 +4,14 @@
      search.json        what the browser searches (lib/duck.js): [{ i, s, r, c, ce, h, en, t }] per section (ce: the chapter's English title)
      s/<n>.json         the same sections in shards of SHARD (plus sc: the section's scene, im: its pictures [[url, ar, en]]), which the worker reads by id (workers/transfer/src/duck.js),
                         so the text the AI is given always comes from the site's own files, never from the browser
+     vh.json            a short hash of each section's text, by id: the worker keeps each section's vector (search by meaning,
+                        workers/transfer/src/duckTrust.js) under its hash, so only changed sections are embedded again
    Each data file runs in a sandbox with a bare `window`; every object with `blocks` or `idea` is a section, and its
    chapter is the nearest object above it with a title. Add a new challenge's notes file to FILES with its route. */
 import vm from 'node:vm';
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { clean, sectionText } from '../../../workers/transfer/src/duckText.js';
 
@@ -115,5 +118,6 @@ fs.writeFileSync(path.join(OUT, 'search.json'), JSON.stringify(docs.map(({ i, s,
 for (let n = 0; n * SHARD < docs.length; n++) {
   fs.writeFileSync(path.join(OUT, 's', `${n}.json`), JSON.stringify(docs.slice(n * SHARD, (n + 1) * SHARD)));
 }
+fs.writeFileSync(path.join(OUT, 'vh.json'), JSON.stringify(docs.map((d) => crypto.createHash('sha256').update(`${d.s}|${d.c}|${d.h}|${d.en}|${d.t}`).digest('hex').slice(0, 16))));
 const kb = Math.round(fs.statSync(path.join(OUT, 'search.json')).size / 1024);
 console.log(`duck index: ${docs.length} sections from ${FILES.length} challenges, search.json ${kb} KB`);
