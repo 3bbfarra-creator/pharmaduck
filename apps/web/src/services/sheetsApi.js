@@ -25,6 +25,27 @@ function parseCSV(csvText) {
 // المجلدات الرئيسية فقط بدون الملفات الداخلية سابقاً).
 const FALLBACK_LABEL = 'عام';
 
+/* (2026-12-21, owner: «حاول تخفيهم») DuckText.gs makes a temporary Google Doc copy named «duck-tmp-…» next to
+   each file it reads and trashes it after; when a run stops first, the copy got into the "tree" tab and showed in
+   the library as a new file. Those copies are never library files, so they are skipped wherever the list is read,
+   the saved copy on the device included. */
+const isTempCopy = (name) => /^duck-tmp-/i.test(String(name || '').trim());
+function dropTempCopies(data) {
+  if (!data || !Array.isArray(data.hierarchy)) return data;
+  const flat = Array.isArray(data.flat) ? data.flat.filter((f) => !(f && isTempCopy(f.name))) : data.flat;
+  const hierarchy = data.hierarchy.map((y) => ({
+    ...y,
+    semesters: (y.semesters || []).map((sm) => ({
+      ...sm,
+      subjects: (sm.subjects || []).map((sub) => ({
+        ...sub,
+        categories: (sub.categories || []).map((c) => ({ ...c, files: (c.files || []).filter((f) => !(f && isTempCopy(f.name))) })),
+      })),
+    })),
+  }));
+  return { ...data, hierarchy, flat };
+}
+
 function organizeDataByHierarchy(flatData) {
   const hierarchy = {};
 
@@ -64,7 +85,7 @@ function organizeDataByHierarchy(flatData) {
       hierarchy[year].semesters[semester].subjects[subject].categories[category] = { id: category, name: category, files: [] };
     }
 
-    if (name) {
+    if (name && !isTempCopy(name)) {
       hierarchy[year].semesters[semester].subjects[subject].categories[category].files.push({
         id: fileId || Math.random().toString(36).substr(2, 9),
         name,
@@ -160,6 +181,7 @@ async function loadFromNetwork() {
   }
 
   if (!Array.isArray(flatData) || !flatData.length) throw new Error('Empty file list');
+  flatData = flatData.filter((r) => !(r && isTempCopy(r.name)));
   const organizedData = organizeDataByHierarchy(flatData);
   return { hierarchy: organizedData, flat: flatData };
 }
@@ -180,9 +202,9 @@ export const sheetsApi = {
       };
       if (data.hierarchy.length > 1 && data.hierarchy.some(phantom)) {
         const clean = { ...data, hierarchy: data.hierarchy.filter((y) => !phantom(y)), flat: (data.flat || []).filter((f) => !(f && f.isOrphaned)) };
-        if (clean.hierarchy.length) return { data: clean, fresh: false };
+        if (clean.hierarchy.length) return { data: dropTempCopies(clean), fresh: false };
       }
-      return { data, fresh: Date.now() - timestamp <= CACHE_TTL };
+      return { data: dropTempCopies(data), fresh: Date.now() - timestamp <= CACHE_TTL };
     } catch (e) {
       return null;
     }
