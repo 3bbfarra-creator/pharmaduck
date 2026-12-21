@@ -262,11 +262,15 @@ var m=-Math.max(0,Math.min(t-4,400));if(Math.abs(m-cur)>1)b.style.setProperty('m
 function hasText(el){for(var n=el.firstChild;n;n=n.nextSibling)if(n.nodeType===3&&/\\S/.test(n.nodeValue))return true;return false}
 function fix(el){if(!el||el.nodeType!==1||SKIP[el.tagName]||el.closest&&el.closest('svg'))return;
 var cs=getComputedStyle(el),root=el===document.body||el===document.documentElement,solid=false,ok=mean(el),img=cs.backgroundImage||'',clip=/text/.test(cs.webkitBackgroundClip||cs.backgroundClip||'');
-if(img.indexOf('gradient')>=0){var cols=(img.match(/(rgba?|color|oklch|oklab|hsla?|lab|lch)\\([^()]*(\\([^()]*\\)[^()]*)*\\)|#[0-9a-f]{3,8}/gi)||[]).map(col).filter(Boolean),hot=cols.map(hsl).filter(bright),mA=cols.length?Math.max.apply(null,cols.map(function(c){return c.a})):0,tn=cols.filter(function(c){return c.a>0.04&&tint(hsl(c))}).map(hsl);
+if(img.indexOf('gradient')>=0){var RX=/(rgba?|color|oklch|oklab|hsla?|lab|lch)\\([^()]*(\\([^()]*\\)[^()]*)*\\)|#[0-9a-f]{3,8}/gi,cols=(img.match(RX)||[]).map(col).filter(Boolean),hot=cols.map(hsl).filter(bright),mA=cols.length?Math.max.apply(null,cols.map(function(c){return c.a})):0,tn=cols.filter(function(c){return c.a>0.04&&tint(hsl(c))}).map(hsl);
+/* (owner, 2026-12-21: «زر المكتبة ليه طالع هيك»): a gradient with see-through stops (a highlighter under a title, a fade) is a shape,
+   not a box: keep it and only take the site's colours, or it turned into a solid button with the shine */
+var part=!clip&&!root&&hot.length&&cols.some(function(c){return c.a<0.04});
+if(part){put(el,'background-image',img.replace(RX,function(m){var c=col(m);if(!c||c.a<0.04)return m;var x=hsl(c);return bright(x)?'color-mix(in srgb,'+tone(x,ok)+' '+Math.round(c.a*100)+'%,transparent)':m}))}else{
 put(el,'background-image','none');
 if(clip){put(el,'-webkit-text-fill-color',hot.length?tone(hot[0],ok):'var(--pd-text)');put(el,'color',hot.length?tone(hot[0],ok):'var(--pd-text)')}
 else if(root)put(el,'background-color','transparent');else if(mA<0.6&&tn.length)put(el,'background-color',see(tn[0],mA,ok))
-else if(hot.length){put(el,'background-color',tone(hot[0],ok));solid=tone(hot[0],ok)}else put(el,'background-color',card(el,cs,cols.length?Math.max.apply(null,cols.map(function(c){return c.a})):0))}
+else if(hot.length){put(el,'background-color',tone(hot[0],ok));solid=tone(hot[0],ok)}else put(el,'background-color',card(el,cs,cols.length?Math.max.apply(null,cols.map(function(c){return c.a})):0))}}
 else{var bg=col(cs.backgroundColor),si=bg&&bg.a>0.85?site(bg):0;if(si===5)si=0;
 /* (owner, 2026-12-19: «لون الخلفية بالصفحة بيضل زي ما هو… خلي الصفحات تصير شفافة»): a box in the page's own background colour (or the
    site's) that sits straight on the page is the page's background: see-through, the site's own shows; a dark box the colour of the
