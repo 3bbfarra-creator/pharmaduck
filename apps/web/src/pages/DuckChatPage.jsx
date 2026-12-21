@@ -5,6 +5,8 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { MessageCircleQuestion, BookOpen, FileText, LoaderCircle, ArrowRight, ArrowLeft, SquarePen, RotateCcw, LogIn, ListOrdered, Play, GraduationCap, ExternalLink, Plus, ArrowUp, ImageIcon, History, Pin, PinOff, Trash2, X, Search } from 'lucide-react';
 import { useLanguage } from '@/hooks/useLanguage.jsx';
 import { askDuck, chapterAsk, chapters, stepsOf, seePic, words } from '@/lib/duck';
+import { deckAsk, newDeck } from '@/lib/duckDeck';
+import DuckDeck from '@/components/DuckDeck.jsx';
 
 /* «اسأل البطة» as a chat (owner, 2026-12-20: «يفتح صفحة جديدة بالموقع زي الشات… الرسالة بتنبعت وما بتنعدل وخانة الكتابة بتفضى
    للسؤال اللي بعده»). /ask-duck, opened by the floating button (components/DuckAsk.jsx), which passes the page it came from
@@ -74,8 +76,8 @@ const turns = (m) => {
   return out.slice(-2);
 };
 const TRY = {
-  ar: ['شو الفرق بين potency و efficacy؟', 'ليش بنعطي NAC بتسمم الباراسيتامول؟', 'اشرحلي الـ First-pass effect', 'اشرحلي شابتر حركية السموم'],
-  en: ['Potency vs efficacy?', 'Why is NAC given in paracetamol poisoning?', 'Explain the first-pass effect', 'Explain a chapter to me'],
+  ar: ['شو الفرق بين potency و efficacy؟', 'ليش بنعطي NAC بتسمم الباراسيتامول؟', 'اشرحلي الـ First-pass effect', 'اشرحلي شابتر حركية السموم', 'اعملي برزنتيشن عن الـ Heart failure'],
+  en: ['Potency vs efficacy?', 'Why is NAC given in paracetamol poisoning?', 'Explain the first-pass effect', 'Explain a chapter to me', 'Make me a presentation on heart failure'],
 };
 /* A picture or a file with the question (owner, 2026-12-20: «امكانية ارسال صور أو ملفات ويقرأها عشان يجاوب»).
    A picture is made small here (PIC_SIDE, JPEG) and read by the worker's /duck/see first; the chat keeps only a tiny copy.
@@ -202,6 +204,8 @@ export default function DuckChatPage() {
   const [zoom, setZoom] = useState(null);         // a picture of an answer, shown big
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState(false);
+  const [deckRun, setDeckRun] = useState(false);  // a presentation is being written: its card says so, not «بفكر»
+  const deckDocs = useRef({});                    // a presentation's file, while the page is open: deck id → { n, pages }
   const box = useRef(null);
   const end = useRef(null);
 
@@ -266,6 +270,13 @@ export default function DuckChatPage() {
     setMsgs((m) => [...m, { me: 1, t: typed, att: a ? { k: a.k, n: a.n, th: a.th, all: a.all } : undefined }]);
     setQ('');
     setAtt(null);
+    // «اعملي برزنتيشن …»: a card to set it up, free (lib/duckDeck.js); a file sent with it is what it is about
+    if (typed.length >= 2 && deckAsk(typed)) {
+      const dk = newDeck(typed, a && a.k === 'doc' ? a.n : '');
+      if (a && a.k === 'doc') deckDocs.current[dk.id] = a;
+      setMsgs((m) => [...m, { deck: dk }]);
+      return;
+    }
     if (a) { withAtt(text, msgs, a); return; }
     // «اشرحلي شابتر …»: the chapter's plan (or a choice) comes from the index, free and at once
     let c = null;
@@ -399,6 +410,15 @@ export default function DuckChatPage() {
               </div>
             );
           }
+          if (m.deck) {
+            const id = m.deck.id;
+            const docFor = (qq) => { const f = deckDocs.current[id]; if (!f) return null; const x = docOf(f.pages, qq); return { doc: x.doc, docName: f.n, docCut: x.cut }; };
+            return (
+              <DuckDeck key={id} d={m.deck} t={t} busy={busy} route={from.split('?')[0]} docFor={docFor} onSignIn={() => navigate('/account')}
+                setBusy={(v) => { setBusy(v); setDeckRun(v); }}
+                set={(fn) => setMsgs((ms) => ms.map((x) => (x.deck && x.deck.id === id ? { deck: fn(x.deck) } : x)))} />
+            );
+          }
           if (m.plan) {
             const p = m.plan;
             return (
@@ -483,7 +503,7 @@ export default function DuckChatPage() {
             </div>
           );
         })}
-        {busy && <div className="pd-dkc-duck pd-dkc-wait"><LoaderCircle size={16} className="pd-dk-spin" aria-hidden="true" />{t('duck.thinking')}</div>}
+        {busy && !deckRun && <div className="pd-dkc-duck pd-dkc-wait"><LoaderCircle size={16} className="pd-dk-spin" aria-hidden="true" />{t('duck.thinking')}</div>}
         <div ref={end} className="pd-dkc-end" />
       </div>
 

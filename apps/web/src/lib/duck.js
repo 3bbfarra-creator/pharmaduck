@@ -98,7 +98,8 @@ async function post(path, body) {
 // what a student's picture says: { text, fig } (the worker's /duck/see)
 export const seePic = (img) => post('/duck/see', { img, id: deviceId() });
 
-// opt.ids: these sections instead of a search (a chapter's step) · opt.mode: 'teach' | 'quiz'
+// opt.ids: these sections instead of a search (a chapter's step) · opt.mode: 'teach' | 'quiz' | 'deck' | 'deckfill'
+// opt.find: a presentation's topic, for the worker's library search
 // opt.img: a picture (data: URL) · opt.doc/docName/docCut: a file's text · opt.seen: what seePic read
 // (searched together with the question, so a picture or a file finds its notes too)
 export async function askDuck(q, route, hist = [], opt = {}) {
@@ -110,7 +111,7 @@ export async function askDuck(q, route, hist = [], opt = {}) {
   else try { found = await searchNotes(extra ? q + ' ' + extra : q.length < 40 && h.length ? h[h.length - 1].q + ' ' + q : q, route); } catch { /* no index: the duck still says it found nothing */ }
   return post('/duck/ask', {
     q, ids: found.map((d) => d.i), route, id: deviceId(), h, mode: opt.mode || undefined, token: (currentAccount() || {}).token || undefined,
-    img: opt.img || undefined, seen: opt.seen || undefined, doc: opt.doc || undefined, docName: opt.docName || undefined, docCut: opt.docCut || undefined,
+    find: opt.find || undefined, img: opt.img || undefined, seen: opt.seen || undefined, doc: opt.doc || undefined, docName: opt.docName || undefined, docCut: opt.docCut || undefined,
   });
 }
 

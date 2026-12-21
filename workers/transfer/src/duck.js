@@ -1,7 +1,8 @@
 // «اسأل البطة» (2026-12-20): a study duck that answers from the site's own «شرح».
 //   (src also carries sc: the section's scene and im: its pictures [[url, ar, en]], shown under the answer)
 //   POST /duck/ask   { q, ids: [section ids], route, id: device, h: [{ q, a }] the chat's last turns, context only,
-//                      mode: 'teach' | 'quiz' (a chapter's step, MODES), img: a picture (data: URL) the question is about,
+//                      mode: 'teach' | 'quiz' (a chapter's step, MODES) | 'deck' | 'deckfill' (a presentation, JSON; find: its topic
+//                      for the library search), img: a picture (data: URL) the question is about,
 //                      doc + docName + docCut: a file's text, seen: what /duck/see read in a picture }
 //   POST /duck/see   { img, id } → { text, fig } what a student's picture says (fig: it has a drawing that matters) → { a, by: 'gemini' | 'cf', src: [{ n, i, k, h, s, c, r }], cached }
 //   POST /duck/check {token} → developers only: each provider of CHAIN asked one tiny question now, and today's use
@@ -24,6 +25,8 @@ import { devOf } from './tweaks.js';
 const SHARD = 50;          // same as build-duck-index.mjs
 const MAX_IDS = 4;
 const MAX_Q = 2000;   // a whole MCQ with its options fits
+const DECK_Q = 5000;  // a presentation's request with its plan
+const DECK_IDS = 6;
 const CACHE_S = 7 * 24 * 3600;
 const LIB_MAX = 2;
 const UP_TTL = 10 * 60 * 1000;
@@ -153,10 +156,27 @@ function histOf(h) {
 // mode 'teach', and 'quiz' for «اختبرني»; these lines go before the question and outrank the length rule of SYSTEM
 const MODES = {
   teach: 'الطالب بيدرس شابتر خطوة خطوة، وهاي خطوة منه. اشرح المقاطع اللي تحت كاملة وبترتيبها، زي مدرّس خصوصي: الفكرة أول، بعدين التفاصيل المهمة كلها (الأرقام والأسماء والأمثلة)، ومثال أو تشبيه بسيط إذا بيساعد. هون مسموح لحد 25 سطر. ما تختصر معلومة موجودة بالمقاطع. بالآخر سطر «الخلاصة:» بجملة وحدة. ما تسأله إذا بدو يكمّل.',
+  // «برزنتيشن» (owner, 2026-12-21: «ابنيها»): the chat asks for the plan (deck), then fills the slides a few at a time
+  // (deckfill); both answer JSON only, under DECK_SYS instead of SYSTEM, with a bigger budget (DECK_MAX)
+  deck: 'اكتب خطة العرض بس (عناوين السلايدات) بصيغة JSON زي ما هو مطلوب تحت.',
+  deckfill: 'اكتب محتوى السلايدات المطلوبة بس بصيغة JSON زي ما هو مطلوب تحت.',
   quiz: 'اختبر الطالب على المقاطع اللي تحت بس: اكتب 3 أسئلة اختيار من متعدد مرقّمة، لكل سؤال 4 خيارات (a, b, c, d) بأسطر لحالها، بلغة المصطلحات زي الامتحان. بعدهم سطر «الأجوبة:» وتحته لكل سؤال حرف الجواب الصح وليش بنص سطر. ما تحط أرقام المقاطع.',
 };
+const DECK_SYS = [
+  'إنت «البطة»، مساعد دراسة لطلاب الصيدلة على موقع PharmaDuck، وهلأ بتحضّر برزنتيشن (عرض تقديمي) للطالب.',
+  'ردّك JSON بس، كائن واحد صالح، بدون أي كلام قبله أو بعده وبدون ```.',
+  'اعتمد أول إشي على «مقاطع الشرح» وعلى ملف الطالب إذا موجود، وكمّل الناقص من المعلومات الأساسية الثابتة بكتب الصيدلة. معلومة مش متأكد منها ما تكتبها.',
+  'النقاط قصيرة زي السلايدات الحقيقية: جملة أو نص جملة، مش فقرات، بدون ترقيم وبدون رموز بأولها.',
+  'المصطلحات العلمية وأسماء الأدوية بالإنجليزي زي ما هي دايماً، حتى لو العرض بالعربي.',
+  'ملاحظات المتكلم (notes): اللي بيحكيه الطالب وهو بيعرض السلايد، 2–4 جمل بلغة العرض.',
+  'src: أرقام مقاطع الشرح اللي أخدت منها (مثلاً [1,3])، أو [] إذا من برّا الشرح.',
+  'نفّذ اللغة وعدد السلايدات والجمهور ومستوى التفصيل المطلوبين بالضبط.',
+].join('\n');
+const DECK_MAX = 4000;
+const isDeck = (mode) => mode === 'deck' || mode === 'deckfill';
+
 function promptOf(q, secs, hist = [], mode = '', att = {}) {
-  const how = MODES[mode] ? `طلب خاص (أهم من قاعدة الطول):\n${MODES[mode]}\n\n` : '';
+  const how = isDeck(mode) ? `${MODES[mode]}\n\n` : MODES[mode] ? `طلب خاص (أهم من قاعدة الطول):\n${MODES[mode]}\n\n` : '';
   const mine = [
     att.file ? `ملف بعته الطالب «${att.file.n}»${att.file.cut ? ' (الملف أطول، هاي صفحاته الأقرب للسؤال)' : ''}، اعتمد عليه بالجواب وقول «من ملفك» لما تاخد منه:\n${att.file.t}` : '',
     att.seen ? `نص صورة بعتها الطالب (السؤال غالباً فيها):\n${att.seen}` : '',
@@ -164,7 +184,7 @@ function promptOf(q, secs, hist = [], mode = '', att = {}) {
   ].filter(Boolean).join('\n\n');
   const past = hist.length ? `المحادثة السابقة (للسياق بس، جاوب على السؤال الجديد):\n${hist.map((x) => `الطالب: ${x.q}\nالبطة: ${x.a}`).join('\n\n')}\n\n` : '';
   const ctx = secs.map((d, k) => `[${k + 1}] ${d.k === 'lib' ? '(من سلايدات المادة) ' : ''}${d.s} · ${d.c ? d.c + ' · ' : ''}${d.h}${d.en ? ' (' + d.en + ')' : ''}\n${d.t}`).join('\n\n');
-  return `${how}${past}مقاطع الشرح:\n${ctx || '(ما في مقاطع)'}\n\n${mine ? mine + '\n\n' : ''}سؤال الطالب:\n${q}`;
+  return `${how}${past}مقاطع الشرح:\n${ctx || '(ما في مقاطع)'}\n\n${mine ? mine + '\n\n' : ''}${isDeck(mode) ? 'طلب الطالب' : 'سؤال الطالب'}:\n${q}`;
 }
 
 // Who writes the answer (owner, 2026-12-20: «ضيف موديلات كمان جنب جيميني»): the first provider in CHAIN that has its key,
@@ -182,8 +202,8 @@ async function jsonOf(r, who) {
     const e = new Error(`${who} ${r.status}: ${t.slice(0, 60)}${r.redirected ? ' → ' + r.url : ''}`); e.status = r.status; throw e;
   }
 }
-async function askGemini(env, model, prompt, think = true, img = null, sys = SYSTEM, again = true) {
-  const gen = { temperature: 0.2, maxOutputTokens: 1800 };
+async function askGemini(env, model, prompt, think = true, img = null, sys = SYSTEM, again = true, max = 1800) {
+  const gen = { temperature: 0.2, maxOutputTokens: max };
   // a thinking model (Flash) answers in seconds instead of timing out: 2.x takes a budget, newer ones a level
   if (!think) gen.thinkingConfig = /^gemini-2\./.test(model) ? { thinkingBudget: 0 } : { thinkingLevel: 'minimal' };
   // Gemma takes no system instruction: the rules go first in the message
@@ -199,19 +219,19 @@ async function askGemini(env, model, prompt, think = true, img = null, sys = SYS
     signal: AbortSignal.timeout(TIMEOUT),
   });
   // a model that refuses the thinking setting: once more without it
-  if (r.status === 400 && !think) return askGemini(env, model, prompt, true, img, sys, again);
+  if (r.status === 400 && !think) return askGemini(env, model, prompt, true, img, sys, again, max);
   // «overloaded» (503) usually passes in seconds: wait 2 s and try once more before the next provider
-  if (r.status === 503 && again) { await new Promise((ok) => setTimeout(ok, 2000)); return askGemini(env, model, prompt, think, img, sys, false); }
+  if (r.status === 503 && again) { await new Promise((ok) => setTimeout(ok, 2000)); return askGemini(env, model, prompt, think, img, sys, false, max); }
   const j = await jsonOf(r, 'gemini');
   const parts = (((j.candidates || [])[0] || {}).content || {}).parts || [];
   return parts.filter((x) => !x.thought).map((x) => x.text || '').join('').trim();
 }
 // Mistral, Cerebras, Groq, OpenRouter and SambaNova speak the OpenAI chat format (GitHub Models was retired by GitHub on 2026-07-30: its address answers «OK» to everything)
-async function askOpenAi(P, key, model, prompt, img = null, sys = SYSTEM) {
+async function askOpenAi(P, key, model, prompt, img = null, sys = SYSTEM, max = 1800) {
   const r = await fetch(P.chat, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}`, 'User-Agent': UA, ...(P.headers || {}) },
-    body: JSON.stringify({ model, messages: [{ role: 'system', content: sys }, { role: 'user', content: img ? [{ type: 'text', text: prompt }, { type: 'image_url', image_url: { url: img.url } }] : prompt }], temperature: 0.2, max_tokens: 1800 }),
+    body: JSON.stringify({ model, messages: [{ role: 'system', content: sys }, { role: 'user', content: img ? [{ type: 'text', text: prompt }, { type: 'image_url', image_url: { url: img.url } }] : prompt }], temperature: 0.2, max_tokens: max }),
     signal: AbortSignal.timeout(TIMEOUT),
   });
   const j = await jsonOf(r, P.name);
@@ -222,19 +242,19 @@ async function askOpenAi(P, key, model, prompt, img = null, sys = SYSTEM) {
 // a retired one is skipped for the rest of this worker's life
 const cfDead = new Set();
 const cfOf = (env, m) => [env[m.v] || m.want, ...(m.alt || [])].find((x) => !cfDead.has(x)) || null;
-async function askCfOf(env, m, prompt, sys) {
+async function askCfOf(env, m, prompt, sys, max) {
   for (let model = cfOf(env, m); model; model = cfOf(env, m)) {
-    try { return { model, a: await askCf(env, model, prompt, sys) }; } catch (e) {
+    try { return { model, a: await askCf(env, model, prompt, sys, max) }; } catch (e) {
       if (!/deprecat|5028|5007|no such model|not found|not allowed|5018/i.test(String((e && e.message) || e))) throw e;
       cfDead.add(model);
     }
   }
   throw new Error('cf: every model of this entry is retired');
 }
-async function askCf(env, model, prompt, sys = SYSTEM) {
+async function askCf(env, model, prompt, sys = SYSTEM, max = 1800) {
   const out = await env.AI.run(model, {
     messages: [{ role: 'system', content: sys }, { role: 'user', content: prompt }],
-    max_tokens: 1800, temperature: 0.2,
+    max_tokens: max, temperature: 0.2,
   });
   // most models answer in `response`; some in the OpenAI shape
   const a = (out && (out.response || out.result || (((out.choices || [])[0] || {}).message || {}).content)) || '';
@@ -314,10 +334,10 @@ const CHAIN = [
 ];
 const keyOf = (m) => (m.p === 'cf' ? 'AI' : PROV[m.p].key);
 const capOf = (env, m) => +env['DUCK_' + m.id.toUpperCase() + '_DAY'] || m.day;
-async function run(env, m, model, prompt, img, sys) {
-  if (m.p === 'cf') return (await askCfOf(env, m, prompt, sys)).a;
-  if (m.p === 'gemini') return askGemini(env, model, prompt, m.think !== false, img, sys);
-  return askOpenAi(PROV[m.p], env[PROV[m.p].key], model, prompt, img, sys);
+async function run(env, m, model, prompt, img, sys, max = 1800) {
+  if (m.p === 'cf') return (await askCfOf(env, m, prompt, sys, max)).a;
+  if (m.p === 'gemini') return askGemini(env, model, prompt, m.think !== false, img, sys, true, max);
+  return askOpenAi(PROV[m.p], env[PROV[m.p].key], model, prompt, img, sys, max);
 }
 // the models that read pictures (owner, 2026-12-20: «امكانية ارسال صور»): only they are asked when a picture goes with the
 // question; by the model picked today, so a stand-in that can't see is skipped
@@ -359,7 +379,7 @@ async function check(env, day) {
   }));
 }
 
-async function answer(env, day, prompt, img, sys, big) {
+async function answer(env, day, prompt, img, sys, big, max = 1800) {
   for (const m of CHAIN) {
     if (!env[keyOf(m)] || ((img || big) && m.p === 'cf')) continue;
     let model = m.p === 'cf' ? cfOf(env, m) : await pick(env, m);
@@ -369,13 +389,13 @@ async function answer(env, day, prompt, img, sys, big) {
     if ((await bump(env, '*' + m.id, day, capOf(env, m))) < 0) continue;
     try {
       let a;
-      try { a = await run(env, m, model, prompt, img, sys); } catch (e) {
+      try { a = await run(env, m, model, prompt, img, sys, max); } catch (e) {
         // this model is down, not the provider: one more try on its next stand-in
         if (m.p === 'cf' || !modelErr(e)) throw e;
         sick.set(m.p + ':' + model, Date.now() + SICK);
         model = await pick(env, m);
         if (!model || (img && !SEES.test(model)) || (big && !LONG.test(model))) continue;
-        a = await run(env, m, model, prompt, img, sys);
+        a = await run(env, m, model, prompt, img, sys, max);
       }
       if (a) return { a, by: m.id };
     } catch (e) {
@@ -443,10 +463,12 @@ export async function duck(path, body, env, now, ip, origin) {
   }
   if (path === '/duck/see') return see(body, env, now, ip);
   if (path !== '/duck/ask') return null;
-  const q = norm(body && body.q).slice(0, MAX_Q);
+  const deck = isDeck(body && body.mode);
+  // a deck's request carries its whole plan, so it may be longer, and it reads more sections
+  const q = (deck ? String((body && body.q) || '').replace(/[ \t]+/g, ' ').trim() : norm(body && body.q)).slice(0, deck ? DECK_Q : MAX_Q);
   const ids = Array.from(new Set((Array.isArray(body && body.ids) ? body.ids : [])
     .map((x) => (typeof x === 'string' && UP_ID.test(x) ? x : Math.floor(+x)))
-    .filter((x) => typeof x === 'string' || (Number.isFinite(x) && x >= 0 && x < 100000)))).slice(0, MAX_IDS);
+    .filter((x) => typeof x === 'string' || (Number.isFinite(x) && x >= 0 && x < 100000)))).slice(0, deck ? DECK_IDS : MAX_IDS);
   const dev = String((body && body.id) || '').replace(/[^a-z0-9]/gi, '').slice(0, 40);
   if (q.length < 2) return [400, { error: 'short' }];
   if (!dev) return [400, { error: 'bad' }];
@@ -459,7 +481,9 @@ export async function duck(path, body, env, now, ip, origin) {
   const chat = mode || img || file || seen ? '' : smallTalk(q);
   if (chat) return [200, { a: chat, by: 'duck', src: [], cached: false }];
 
-  const secs = [...(await sectionsOf(env, origin, ids)), ...(await library(env, q.length < 40 && hist.length ? hist[hist.length - 1].q + ' ' + q : q))];
+  // a deck searches the library by its topic (body.find), not by the long request
+  const lq = deck ? norm(body && body.find).slice(0, 300) : '';
+  const secs = [...(await sectionsOf(env, origin, ids)), ...(await library(env, deck ? lq : q.length < 40 && hist.length ? hist[hist.length - 1].q + ' ' + q : q))];
   // sc / im: the section's scene and pictures, which the chat shows under the answer (build-duck-index.mjs)
   const src = secs.map((d, k) => ({ n: k + 1, i: d.i, k: d.k || '', h: d.h, s: d.s, r: d.r, c: d.c, ...(d.sc ? { sc: d.sc } : {}), ...(d.im ? { im: d.im } : {}) }));
 
@@ -479,12 +503,14 @@ export async function duck(path, body, env, now, ip, origin) {
   if ((await bump(env, 'ip:' + ip, day, +env.DUCK_IP_DAY || 400)) < 0) return [429, { error: 'limit' }];
 
   const big = !!file && file.t.length > DOC_BIG;
-  let got = await answer(env, day, promptOf(q, secs, hist, mode, { img: !!img, file, seen }), img, undefined, big);
+  const sys = deck ? DECK_SYS : undefined;
+  const max = deck ? DECK_MAX : 1800;
+  let got = await answer(env, day, promptOf(q, secs, hist, mode, { img: !!img, file, seen }), img, sys, big, max);
   // no Gemini left today: the file's first part goes to any model rather than no answer
-  if (!got && big) got = await answer(env, day, promptOf(q, secs, hist, mode, { img: !!img, file: { ...file, t: file.t.slice(0, DOC_BIG), cut: true }, seen }), img);
+  if (!got && big) got = await answer(env, day, promptOf(q, secs, hist, mode, { img: !!img, file: { ...file, t: file.t.slice(0, DOC_BIG), cut: true }, seen }), img, sys, false, max);
   if (!got) return [503, { error: 'busy' }];
 
-  const out = { a: got.a.slice(0, 4000), by: got.by };
+  const out = { a: got.a.slice(0, deck ? 16000 : 4000), by: got.by };
   await cache.put(key, new Response(JSON.stringify(out), { headers: { 'Content-Type': 'application/json', 'Cache-Control': `max-age=${CACHE_S}` } }));
   return [200, { ...out, src, cached: false, left }];
 }
