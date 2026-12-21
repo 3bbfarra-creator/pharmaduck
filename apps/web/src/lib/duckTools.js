@@ -27,7 +27,7 @@ const T = [
   ['mnemo', /(طريق[ةه] (أ|ا)حفظ|كيف (أ|ا)حفظ|بدي (أ|ا)حفظ|سهل(لي)? (ال)?حفظ|حيل[ةه] (لل)?حفظ|\bmnemonics?\b|how (to|can i|do i) (memori[sz]e|remember))/i],
   ['calc', /(احسب(لي)?|حساب (ال)?جرع|كم (ال)?جرع[ةه]|\bcalculate\b|\bCrCl\b|creatinine clearance|dose calculation|\bBSA\b|infusion rate)/i],
   ['ddi', /(تداخل|تداخلات|تفاعل(ات)? (بين )?(ال)?(أ|ا)دوي[ةه]|بتتفاعل|interactions?|\binteract\b)/i],
-  ['report', /(ريبورت|(اكتب|كتاب[ةه]|هيكل|ساعدني ب)(لي)? ?(ال)?(تقرير|بحث)|lab report|write (a |my )?(report|paper)|reference (list|style)|\bvancouver\b|\bAPA\b|citations?|\bcite\b)/i],
+  ['report', /(ريبورت|(اكتب|كتاب[ةه]|هيكل|ساعدني ب|اعمل|سو[ّ]?ي|حضر|جهز)(ي|لي)? ?(ال)?(تقرير|بحث)|lab report|write (a |my )?(report|paper)|reference (list|style)|\bvancouver\b|\bAPA\b|citations?|\bcite\b)/i],
 ];
 export const TEXT = new Set(['hot', 'mnemo', 'calc', 'ddi', 'report', 'soap']);
 export function toolAsk(q) {
@@ -36,13 +36,14 @@ export function toolAsk(q) {
 }
 
 /* ---------- the topic and the chapter ---------- */
-const ASKW = /(^|\s)[وبلف]?(اعمل(ي|لي)?|سو[ّ]?ي(لي)?|ابني(لي)?|حضر(لي)?|جهز(لي)?|بدي|ساعدني|اكتب(لي)?|ممكن|لو سمحت|please|pls|make|create|build|prepare|give me|i need|i want|me|a|an|the|عن|على|حول|بخصوص|موضوع|لموضوع|ل|لي|في|من|بين|about|on|of|for|with|between)(?=\s|$)/gi;
+const ASKW = /(^|\s)[وبلف]?(اعمل(ي|لي)?|سو[ّ]?ي(لي)?|ابني(لي)?|حضر(لي)?|جهز(لي)?|بدي|ساعدني|اكتب(لي)?|ممكن|لو سمحت|please|pls|make|create|build|prepare|give me|i need|i want|me|a|an|the|عن|على|حول|بخصوص|موضوع|لموضوع|ل|لي|في|من|بين|about|on|of|for|with|between|هاد|هاي|هذا|هذه|هدول|هيك|this|these|that)(?=\s|$)/gi;
 export function topicOf(q, kind) {
   const [, re] = T.find(([k]) => k === kind) || [0, /$^/];
   let t = String(q).replace(/[٠-٩\d]{1,3}\s*(سؤال|أسئل[ةه]|اسئل[ةه]|بطاق[ةه]|بطاقات|questions?|cards?|يوم|أيام|ايام|days?)/gi, ' ');
   t = t.replace(re, ' ').replace(/(امتحان|اختبار|كويز|تجريبي[ةه]?|بطاقات|جدول|مقارن[ةه]|سؤال|أسئل[ةه]|اسئل[ةه]|النقاط|questions?|cards?|exam|quiz|test|شابتر|chapter)/gi, ' ');
+  t = t.replace(/[؟?!.،,:]+/g, ' ');
   for (let k = 0; k < 3; k++) t = t.replace(ASKW, ' ');
-  return t.replace(/[؟?!.،,:]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 140);
+  return t.replace(/\s+/g, ' ').trim().slice(0, 140);
 }
 export const numOf = (q, re) => { const m = String(q).replace(/[٠-٩]/g, (x) => '٠١٢٣٤٥٦٧٨٩'.indexOf(x)).match(re); return m ? +m[1] : 0; };
 
