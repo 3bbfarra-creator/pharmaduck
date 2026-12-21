@@ -360,19 +360,18 @@ async function pick(env, m) {
 }
 // id: the answer's `by` and its counter · p: provider · v: its wrangler var · want: default name · like: a stand-in
 // when that name is gone · day: its default daily cap
+// Left out (owner, 2026-12-21: «delete mistral saba and cerbrals its already not working»): Mistral Saba and Cerebras
+// stopped answering; Ollama Cloud's free plan answers 402 for every model over the API. Their PROV entries stay.
 const CHAIN = [
   { id: 'gemini', p: 'gemini', v: 'GEMINI_MODEL', want: 'gemini-flash-lite-latest', like: /^gemini-[\d.]+-flash-lite$/, day: 450 },
-  { id: 'mistral', p: 'mistral', v: 'MISTRAL_MODEL', want: 'mistral-saba-latest', like: /saba|^mistral-small-latest$/, day: 400 },
   { id: 'gemini2', p: 'gemini', v: 'GEMINI_MODEL_2', want: 'gemini-flash-latest', like: /^gemini-[\d.]+-flash$/, day: 200, think: false },
   { id: 'gemma', p: 'gemini', v: 'GEMMA_MODEL', want: 'gemma-3-27b-it', like: /^gemma-[\d.n]+-27b-it$|^gemma-.*-it$/, day: 300 },
   { id: 'openrouter', p: 'openrouter', v: 'OPENROUTER_MODEL', want: 'deepseek/deepseek-chat-v3-0324:free', like: /deepseek|qwen|llama-(3\.3|4)|gpt-oss|glm|kimi/i, prefer: [/deepseek/i, /qwen/i, /llama/i, /gpt-oss/i, /kimi/i], only: /^(?!google\/).*:free$/, day: 25, spare: true, strict: true },
   { id: 'qwen', p: 'groq', v: 'GROQ_MODEL_QWEN', want: 'qwen/qwen3-32b', like: /qwen/i, day: 45 },
   { id: 'openrouter2', p: 'openrouter', v: 'OPENROUTER_MODEL_2', want: 'qwen/qwen3-235b-a22b:free', like: /qwen|deepseek|llama-(3\.3|4)|gpt-oss|glm|kimi/i, prefer: [/qwen/i, /deepseek/i, /llama/i, /gpt-oss/i, /kimi/i], only: /^(?!google\/).*:free$/, day: 25, spare: true, strict: true },
-  { id: 'cerebras', p: 'cerebras', v: 'CEREBRAS_MODEL', want: 'llama-3.3-70b', like: /llama|qwen|gpt-oss/i, day: 200 },
   { id: 'groq', p: 'groq', v: 'GROQ_MODEL', want: 'llama-3.3-70b-versatile', like: /llama-3|kimi/i, day: 45, spare: true },
   { id: 'groq2', p: 'groq', v: 'GROQ_MODEL_2', want: 'openai/gpt-oss-120b', like: /gpt-oss-120b/, day: 45 },
   { id: 'llama4', p: 'groq', v: 'GROQ_MODEL_L4', want: 'meta-llama/llama-4-maverick-17b-128e-instruct', like: /llama-4|deepseek|mistral/i, day: 45, spare: true },
-  { id: 'ollama', p: 'ollama', v: 'OLLAMA_MODEL', want: 'gemma4:31b', like: /gemma|gpt-oss|qwen|mistral|ministral|llama|deepseek|glm|kimi/i, prefer: [/^gemma4?:/i, /gpt-oss:20b/i, /gemma/i, /gpt-oss/i, /qwen/i, /mistral|ministral/i], tries: 6, day: 60 },
   // Cloudflare's models share one free daily allowance, so each has a small day
   { id: 'cf', p: 'cf', v: 'DUCK_CF_MODEL', want: '@cf/meta/llama-3.3-70b-instruct-fp8-fast', alt: ['@cf/openai/gpt-oss-120b'], day: 40 },
   { id: 'cf2', p: 'cf', v: 'DUCK_CF_MODEL_2', want: '@cf/openai/gpt-oss-120b', alt: ['@cf/google/gemma-3-12b-it', '@cf/mistralai/mistral-small-3.1-24b-instruct', '@cf/qwen/qwq-32b'], day: 30 },
