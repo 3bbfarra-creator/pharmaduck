@@ -7,6 +7,8 @@ import { useLanguage } from '@/hooks/useLanguage.jsx';
 import { askDuck, chapterAsk, chapters, stepsOf, seePic, words } from '@/lib/duck';
 import { deckAsk, newDeck } from '@/lib/duckDeck';
 import DuckDeck from '@/components/DuckDeck.jsx';
+import { toolAsk, TEXT, newTool, hotExtra, topicOf as toolTopic } from '@/lib/duckTools';
+import DuckTool from '@/components/DuckTool.jsx';
 
 /* «اسأل البطة» as a chat (owner, 2026-12-20: «يفتح صفحة جديدة بالموقع زي الشات… الرسالة بتنبعت وما بتنعدل وخانة الكتابة بتفضى
    للسؤال اللي بعده»). /ask-duck, opened by the floating button (components/DuckAsk.jsx), which passes the page it came from
@@ -233,7 +235,7 @@ export default function DuckChatPage() {
     let reply;
     try {
       const r = await askDuck(text, from.split('?')[0], opt.ids || opt.doc || opt.img || opt.seen ? [] : turns(base),
-        { ids: opt.ids, mode: opt.mode, img: opt.img, seen: opt.seen, doc: opt.doc, docName: opt.docName, docCut: opt.docCut });
+        { ids: opt.ids, mode: opt.mode, find: opt.find, img: opt.img, seen: opt.seen, doc: opt.doc, docName: opt.docName, docCut: opt.docCut });
       reply = { a: r.a, by: r.by, src: r.src || [], left: r.left, ...(opt.step ? { step: opt.step } : {}) };
     } catch (x) { reply = { err: ['limit', 'guest', 'net', 'short'].includes(x.code) ? x.code : 'busy', q: text, opt }; }
     setMsgs((m) => [...m, reply]);
@@ -277,7 +279,21 @@ export default function DuckChatPage() {
       setMsgs((m) => [...m, { deck: dk }]);
       return;
     }
-    if (a) { withAtt(text, msgs, a); return; }
+    // Quack's tools (lib/duckTools.js): a card for the ones that make something, a shaped answer for the rest
+    const kind = typed.length >= 2 ? toolAsk(typed) : null;
+    if (kind && !TEXT.has(kind)) {
+      const tl = await newTool(kind, typed, from, a && a.k === 'doc' ? a.n : '');
+      if (a && a.k === 'doc') deckDocs.current[tl.id] = a;
+      setMsgs((m) => [...m, { tool: tl }]);
+      return;
+    }
+    if (a) { withAtt(text, msgs, a, kind || undefined); return; }
+    if (kind) {
+      let more = '';
+      if (kind === 'hot') { setBusy(true); try { more = await hotExtra(text, from); } catch { /* none */ } }
+      ask(text + more, msgs, { mode: kind, find: toolTopic(text, kind) });
+      return;
+    }
     // «اشرحلي شابتر …»: the chapter's plan (or a choice) comes from the index, free and at once
     let c = null;
     try { c = await chapterAsk(text, from); } catch { /* no index */ }
@@ -287,8 +303,8 @@ export default function DuckChatPage() {
     ask(text, msgs);
   };
   // a picture: read it first (/duck/see), then the question goes with its text, or with the picture itself when it has a drawing
-  const withAtt = async (text, base, a) => {
-    if (a.k === 'doc') { const d = docOf(a.pages, text); ask(text, base, { doc: d.doc, docName: a.n, docCut: d.cut }); return; }
+  const withAtt = async (text, base, a, mode) => {
+    if (a.k === 'doc') { const d = docOf(a.pages, text); ask(text, base, { doc: d.doc, docName: a.n, docCut: d.cut, mode }); return; }
     setBusy(true);
     let seen = null;
     try { seen = await seePic(a.img); } catch (x) {
@@ -296,7 +312,7 @@ export default function DuckChatPage() {
       setBusy(false);
       return;
     }
-    ask(text, base, { seen: seen.text, img: seen.fig || !seen.text ? a.img : undefined });
+    ask(text, base, { seen: seen.text, img: seen.fig || !seen.text ? a.img : undefined, mode });
   };
   // the chapter chosen from a list, or a subject's chapters
   const choose = async (x) => {
@@ -417,6 +433,16 @@ export default function DuckChatPage() {
               <DuckDeck key={id} d={m.deck} t={t} busy={busy} route={from.split('?')[0]} docFor={docFor} onSignIn={() => navigate('/account')}
                 setBusy={(v) => { setBusy(v); setDeckRun(v); }}
                 set={(fn) => setMsgs((ms) => ms.map((x) => (x.deck && x.deck.id === id ? { deck: fn(x.deck) } : x)))} />
+            );
+          }
+          if (m.tool) {
+            const id = m.tool.id;
+            const docFor = (qq) => { const f = deckDocs.current[id]; if (!f) return null; const x = docOf(f.pages, qq); return { doc: x.doc, docName: f.n, docCut: x.cut }; };
+            return (
+              <DuckTool key={id} d={m.tool} t={t} busy={busy} route={from.split('?')[0]} docFor={docFor} onSignIn={() => navigate('/account')}
+                onSend={(x) => send(x)} onOpen={(r) => navigate(r)}
+                setBusy={(v) => { setBusy(v); setDeckRun(v); }}
+                set={(fn) => setMsgs((ms) => ms.map((x) => (x.tool && x.tool.id === id ? { tool: fn(x.tool) } : x)))} />
             );
           }
           if (m.plan) {

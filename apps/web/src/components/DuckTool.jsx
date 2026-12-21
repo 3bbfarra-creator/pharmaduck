@@ -1,0 +1,568 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ClipboardCheck, FileText, Layers, Table2, Workflow, Stethoscope, MessagesSquare, LayoutTemplate, CalendarDays, LoaderCircle, Play, X, Eye, EyeOff, RotateCcw, Download, Check, LogIn, Timer, Send, ExternalLink, Copy } from 'lucide-react';
+import { askDuck, chapters as allChapters } from '@/lib/duck';
+import { Q, READ, jsonOf, sectionGroups, siteQuestions, nameOf, makePlan, printPage, downloadCsv, downloadIcs, downloadSvg, safeName } from '@/lib/duckTools';
+
+/* One card for every Quack tool (lib/duckTools.js tells them). `d` is the tool as the chat keeps it ({ tool } message),
+   `set(fn)` changes it there. Setup is free; each request to the worker is one question of the day. «لو ما بده تفاصيل
+   معينة تبين يقدر يشيلها» (owner, 2026-12-21) holds here too: parts can be hidden (d.hid) and brought back. */
+const ICON = { exam: ClipboardCheck, sum: FileText, cards: Layers, table: Table2, flow: Workflow, patient: Stethoscope, viva: MessagesSquare, poster: LayoutTemplate, plan: CalendarDays };
+const ERRS = ['limit', 'guest', 'net'];
+const DAY = 864e5;
+const BOX_DAYS = [0, 1, 3, 7, 14, 30];
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+function Chips({ v, opts, on, dis }) {
+  return (
+    <div className="pd-dkd-chips" role="radiogroup">
+      {opts.map(([k, txt]) => <button type="button" key={k} role="radio" aria-checked={v === k} className={v === k ? 'on' : ''} onClick={() => on(k)} disabled={dis}>{txt}</button>)}
+    </div>
+  );
+}
+const Field = ({ label, children }) => <div className="pd-dkd-f"><span>{label}</span>{children}</div>;
+
+/* ---------- the diagram: layers by the longest path, boxes and arrows ---------- */
+const BW = 210, BH = 58, GX = 26, GY = 46;
+const wrap = (s, n) => { const out = []; let line = ''; String(s).split(' ').forEach((w) => { if ((line + ' ' + w).trim().length > n && line) { out.push(line); line = w; } else line = (line + ' ' + w).trim(); }); if (line) out.push(line); return out.slice(0, 3); };
+function layout(f) {
+  const lvl = {}; f.nodes.forEach((n) => { lvl[n.id] = 0; });
+  for (let k = 0; k < f.nodes.length; k++) f.edges.forEach(([a, b]) => { if (lvl[b] < lvl[a] + 1 && lvl[a] + 1 < f.nodes.length) lvl[b] = lvl[a] + 1; });
+  const rows = [];
+  f.nodes.forEach((n) => { (rows[lvl[n.id]] = rows[lvl[n.id]] || []).push(n); });
+  const full = rows.filter(Boolean);
+  const cols = Math.max(...full.map((r) => r.length));
+  const W = Math.max(cols * (BW + GX) + GX, BW + 2 * GX);
+  const pos = {};
+  full.forEach((r, y) => r.forEach((n, x) => { pos[n.id] = { x: (W - r.length * (BW + GX) + GX) / 2 + x * (BW + GX), y: 56 + y * (BH + GY) }; }));
+  return { W, H: 56 + full.length * (BH + GY), pos };
+}
+const Flow = React.forwardRef(function Flow({ f }, ref) {
+  const { W, H, pos } = useMemo(() => layout(f), [f]);
+  return (
+    <svg ref={ref} viewBox={`0 0 ${W} ${H}`} width="100%" xmlns="http://www.w3.org/2000/svg" className="pd-dkt-flow" fontFamily="Readex Pro, Arial, sans-serif">
+      <defs><marker id="pdA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#059669" /></marker></defs>
+      <rect width={W} height={H} fill="#ffffff" />
+      <text x={W / 2} y="32" textAnchor="middle" fontSize="17" fontWeight="700" fill="#065f46">{f.title}</text>
+      {f.edges.map(([a, b, l], k) => {
+        const p = pos[a], q = pos[b];
+        const x1 = p.x + BW / 2, y1 = p.y + BH, x2 = q.x + BW / 2, y2 = q.y;
+        const back = y2 <= y1;
+        const d = back ? `M${p.x + BW} ${p.y + BH / 2} C ${p.x + BW + 40} ${p.y + BH / 2}, ${q.x + BW + 40} ${q.y + BH / 2}, ${q.x + BW} ${q.y + BH / 2}` : `M${x1} ${y1} C ${x1} ${y1 + GY / 2}, ${x2} ${y2 - GY / 2}, ${x2} ${y2 - 2}`;
+        return (
+          <g key={k}>
+            <path d={d} fill="none" stroke="#059669" strokeWidth="2" markerEnd="url(#pdA)" />
+            {l && <text x={(x1 + x2) / 2 + 6} y={(y1 + y2) / 2 + 4} fontSize="11" fill="#047857">{l}</text>}
+          </g>
+        );
+      })}
+      {f.nodes.map((n) => {
+        const p = pos[n.id];
+        const lines = wrap(n.t, 24);
+        return (
+          <g key={n.id}>
+            <rect x={p.x} y={p.y} width={BW} height={BH} rx="12" fill="#ecfdf5" stroke="#10b981" strokeWidth="2" />
+            {lines.map((l, k) => <text key={k} x={p.x + BW / 2} y={p.y + (n.s ? 20 : 26) + k * 15 - (lines.length - 1) * 6} textAnchor="middle" fontSize="13" fontWeight="700" fill="#064e3b">{l}</text>)}
+            {n.s && <text x={p.x + BW / 2} y={p.y + BH - 9} textAnchor="middle" fontSize="10.5" fill="#4b5563">{n.s.slice(0, 34)}</text>}
+          </g>
+        );
+      })}
+    </svg>
+  );
+});
+
+export default function DuckTool({ d, set, busy, setBusy, route, docFor, t, onSignIn, onSend, onOpen }) {
+  const [say, setSay] = useState('');
+  const [err, setErr] = useState('');
+  const [chs, setChs] = useState([]);
+  const T = (k) => t('duck.tool.' + k);
+  const up = (o) => set((x) => ({ ...x, ...(typeof o === 'function' ? o(x) : o) }));
+  const fail = (x) => setErr(x && ERRS.includes(x.code) ? x.code : x && x.code === 'bad' ? 'bad' : 'busy');
+  const hid = new Set(d.hid || []);
+  const toggle = (key) => up((x) => { const h = new Set(x.hid || []); if (h.has(key)) h.delete(key); else h.add(key); return { hid: Array.from(h) }; });
+  const bring = (pre) => up((x) => ({ hid: (x.hid || []).filter((k) => !k.startsWith(pre)) }));
+  useEffect(() => { allChapters().then(setChs).catch(() => {}); }, []);
+  const Icon = ICON[d.kind] || FileText;
+
+  // one request; JSON tools read it with READ[mode] and are asked once more when it came in the wrong shape
+  const call = async (mode, q, ids) => {
+    const doc = docFor(d.topic) || {};
+    const r = await askDuck(q, route, [], { mode, ids, find: d.topic || (d.ch && d.ch.c) || '', ...doc });
+    if (typeof r.left === 'number') up({ left: r.left });
+    return r;
+  };
+  const json = async (mode, q, ids) => {
+    for (let k = 0; k < 2; k++) {
+      const r = await call(mode, q + (k ? '\n\nJSON فقط.' : ''), ids);
+      const v = READ[mode](jsonOf(r.a));
+      if (v && (!Array.isArray(v) || v.length)) return v;
+    }
+    const e = new Error('bad'); e.code = 'bad'; throw e;
+  };
+  const work = async (fn) => {
+    if (busy) return;
+    setBusy(true); setErr('');
+    try { await fn(); } catch (x) { fail(x); }
+    setSay(''); setBusy(false);
+  };
+
+  /* ---------- running each tool ---------- */
+  const RUN = {
+    exam: () => work(async () => {
+      setSay(T('examSite'));
+      const site = d.src === 'ai' ? [] : await siteQuestions(d, route, d.src === 'site' ? d.n : Math.ceil(d.n / 2));
+      const qs = site.map((x) => ({ q: x.q, o: x.o, a: x.a, e: x.e, by: x.kind }));
+      const groups = await sectionGroups(d, route, 6);
+      for (let b = 0; qs.length < d.n && b < 4; b++) {
+        setSay(T('examAi').replace('{k}', qs.length + 1).replace('{n}', d.n));
+        const got = await json('exam', Q.exam(d, Math.min(10, d.n - qs.length), qs.slice(-15).map((x) => x.q.slice(0, 80))), groups[b % groups.length].ids);
+        qs.push(...got.slice(0, d.n - qs.length));
+      }
+      up({ st: 'done', qs: qs.sort(() => Math.random() - 0.5), ans: {}, fin: 0, at: Date.now() });
+    }),
+    sum: () => work(async () => {
+      const groups = await sectionGroups(d, route, 5);
+      const secs = [];
+      for (let k = 0; k < groups.length; k++) {
+        setSay(T('sumPart').replace('{k}', k + 1).replace('{n}', groups.length));
+        secs.push(...(await json('sum', Q.sum(d, groups[k]), groups[k].ids)));
+        const done = secs.slice();
+        up({ secs: done });
+      }
+      up({ st: 'done', secs });
+    }),
+    cards: () => work(async () => {
+      const groups = await sectionGroups(d, route, 6);
+      const cards = [];
+      for (let b = 0; cards.length < d.n && b < 4; b++) {
+        setSay(T('cardsAi').replace('{k}', cards.length).replace('{n}', d.n));
+        const got = await json('cards', Q.cards(d, Math.min(20, d.n - cards.length), cards.slice(-20).map((x) => x.f)), groups[b % groups.length].ids);
+        cards.push(...got.slice(0, d.n - cards.length));
+      }
+      up({ st: 'done', cards, pos: 0, flip: 0 });
+    }),
+    table: () => work(async () => { setSay(T('making')); const g = await sectionGroups(d, route, 6); up({ st: 'done', tb: await json('table', Q.table(d), g[0].ids) }); }),
+    flow: () => work(async () => { setSay(T('making')); const g = await sectionGroups(d, route, 6); up({ st: 'done', fl: await json('flow', Q.flow(d), g[0].ids) }); }),
+    viva: () => work(async () => { setSay(T('making')); const g = await sectionGroups(d, route, 6); up({ st: 'done', vq: await json('viva', Q.viva(d), g[0].ids), open: [] }); }),
+    poster: () => work(async () => { setSay(T('making')); const g = await sectionGroups(d, route, 6); up({ st: 'done', po: await json('poster', Q.poster(d), g[0].ids) }); }),
+    patient: () => work(async () => { setSay(T('making')); const g = await sectionGroups(d, route, 6); up({ st: 'done', cs: await json('pcase', Q.pcase(d), g[0].ids), log: [], grade: '' }); }),
+    plan: async () => {
+      const list = chs.filter((c) => c.s === d.subj && (!d.pick.length || d.pick.includes(c.c)));
+      if (!list.length) return;
+      up({ st: 'done', days: makePlan(list, d.days, d.mins) });
+    },
+  };
+  const cost = {
+    exam: Math.ceil(d.n / 10), sum: 0, cards: Math.ceil((d.n || 20) / 20), table: 1, flow: 1, viva: 1, poster: 1, patient: 1, plan: 0,
+  }[d.kind];
+
+  const head = <p className="pd-dkc-plan-h"><Icon size={18} aria-hidden="true" /><span><b dir="auto">{(d.kind === 'plan' ? d.subj : nameOf(d)) || T('k_' + d.kind)}</b><small>{T('k_' + d.kind)}</small></span></p>;
+  const errBox = err && (
+    <div className="pd-dkd-err">
+      <span>{err === 'bad' ? T('bad') : t('duck.err.' + err)}</span>
+      {err === 'guest' && <button type="button" onClick={onSignIn}><LogIn size={14} />{t('duck.signin')}</button>}
+    </div>
+  );
+  const wait = say && <p className="pd-dkd-say"><LoaderCircle size={15} className="pd-dk-spin" aria-hidden="true" />{say}</p>;
+  const docGone = d.doc && !docFor('');
+
+  /* ---------- setup ---------- */
+  if (d.st === 'setup') {
+    const subjects = Array.from(new Set(chs.map((c) => c.s)));
+    const scope = d.kind !== 'plan' && (
+      <>
+        <label className="pd-dkd-f"><span>{T(d.kind === 'table' ? 'whatCompare' : d.kind === 'flow' ? 'whatDraw' : 'topic')}</span>
+          <input value={d.topic} onChange={(e) => up({ topic: e.target.value.slice(0, 160) })} placeholder={T('ph_' + d.kind)} dir="auto" disabled={busy} />
+        </label>
+        {!['table', 'flow'].includes(d.kind) && chs.length > 0 && (
+          <label className="pd-dkd-f"><span>{T('chapter')}</span>
+            <select value={d.ch ? d.ch.r + '|' + d.ch.c : ''} disabled={busy}
+              onChange={(e) => { const c = chs.find((x) => x.r + '|' + x.c === e.target.value); up({ ch: c ? { s: c.s, r: c.r, c: c.c } : null }); }}>
+              <option value="">{T('noChapter')}</option>
+              {subjects.map((s) => <optgroup key={s} label={s}>{chs.filter((c) => c.s === s).map((c) => <option key={c.r + c.c} value={c.r + '|' + c.c}>{c.c}</option>)}</optgroup>)}
+            </select>
+          </label>
+        )}
+        {d.doc && <p className="pd-dkd-doc"><FileText size={14} aria-hidden="true" /><span dir="auto">{docGone ? t('duck.deck.docGone') : t('duck.deck.fromDoc').replace('{n}', d.doc)}</span></p>}
+      </>
+    );
+    const ready = d.kind === 'plan' ? !!d.subj : (d.topic.trim().length >= 2 || !!d.ch || (d.doc && !docGone));
+    const fields = {
+      exam: <>
+        <Field label={T('nQ')}><Chips v={d.n} opts={[10, 20, 30].map((n) => [n, String(n)])} on={(n) => up({ n })} dis={busy} /></Field>
+        <Field label={T('src')}><Chips v={d.src} opts={['mix', 'site', 'ai'].map((k) => [k, T('src_' + k)])} on={(src) => up({ src })} dis={busy} /></Field>
+        <Field label={T('time')}><Chips v={d.time} opts={[0, 10, 20, 30, 45].map((k) => [k, k ? T('min').replace('{n}', k) : T('noTime')])} on={(time) => up({ time })} dis={busy} /></Field>
+      </>,
+      sum: <>
+        <Field label={T('len')}><Chips v={d.len} opts={['s', 'l'].map((k) => [k, T('len_' + k)])} on={(len) => up({ len })} dis={busy} /></Field>
+        <Field label={t('duck.deck.lang')}><Chips v={d.lang} opts={['en', 'ar', 'mix'].map((k) => [k, t('duck.deck.lang_' + k)])} on={(lang) => up({ lang })} dis={busy} /></Field>
+      </>,
+      cards: <Field label={T('nC')}><Chips v={d.n} opts={[20, 40].map((n) => [n, String(n)])} on={(n) => up({ n })} dis={busy} /></Field>,
+      table: <label className="pd-dkd-f"><span>{T('aspects')}</span><input value={d.aspects} onChange={(e) => up({ aspects: e.target.value.slice(0, 200) })} placeholder={T('aspectsPh')} dir="auto" disabled={busy} /></label>,
+      viva: <>
+        <Field label={T('nQ')}><Chips v={d.n} opts={[10, 15, 20].map((n) => [n, String(n)])} on={(n) => up({ n })} dis={busy} /></Field>
+        <Field label={T('aud')}><Chips v={d.aud} opts={['grad', 'doc'].map((k) => [k, T('aud_' + k)])} on={(aud) => up({ aud })} dis={busy} /></Field>
+      </>,
+      poster: <>
+        <label className="pd-dkd-f"><span>{T('authors')}</span><input value={d.who} onChange={(e) => up({ who: e.target.value.slice(0, 160) })} placeholder={t('duck.deck.whoPh')} dir="auto" disabled={busy} /></label>
+        <Field label={t('duck.deck.lang')}><Chips v={d.lang} opts={['en', 'ar'].map((k) => [k, t('duck.deck.lang_' + k)])} on={(lang) => up({ lang })} dis={busy} /></Field>
+      </>,
+      patient: <Field label={T('lvl')}><Chips v={d.lvl} opts={['m', 'h'].map((k) => [k, T('lvl_' + k)])} on={(lvl) => up({ lvl })} dis={busy} /></Field>,
+      plan: <>
+        <label className="pd-dkd-f"><span>{T('subject')}</span>
+          <select value={d.subj} onChange={(e) => up({ subj: e.target.value, pick: [] })}>
+            <option value="">{T('pickSubject')}</option>
+            {subjects.map((s) => <option key={s} value={s}>{s}</option>)}
+          </select>
+        </label>
+        {d.subj && (
+          <Field label={T('chapters')}>
+            <div className="pd-dkd-chips">
+              {chs.filter((c) => c.s === d.subj).map((c) => {
+                const on = !d.pick.length || d.pick.includes(c.c);
+                const all = chs.filter((x) => x.s === d.subj).map((x) => x.c);
+                return <button type="button" key={c.c} className={on ? 'on' : ''} aria-pressed={on} onClick={() => up((x) => { const cur = x.pick.length ? x.pick : all; const nx = cur.includes(c.c) ? cur.filter((y) => y !== c.c) : [...cur, c.c]; return { pick: nx.length === all.length ? [] : nx.length ? nx : cur }; })}>{on ? <Check size={13} /> : null}<span dir="auto">{c.c}</span></button>;
+              })}
+            </div>
+          </Field>
+        )}
+        <Field label={T('days')}><Chips v={d.days} opts={[3, 5, 7, 10, 14, 21, 30].map((n) => [n, String(n)])} on={(days) => up({ days })} /></Field>
+        <Field label={T('perDay')}><Chips v={d.mins} opts={[60, 120, 180, 240].map((n) => [n, T('hours').replace('{n}', n / 60)])} on={(mins) => up({ mins })} /></Field>
+      </>,
+    }[d.kind];
+    return (
+      <div className="pd-dkc-duck pd-dkc-plan pd-dkd">
+        {head}
+        <p className="pd-dk-dim">{T('say_' + d.kind)}</p>
+        {scope}{fields}
+        {errBox}{wait}
+        <div className="pd-dkc-acts"><button type="button" className="go" onClick={() => RUN[d.kind]()} disabled={busy || !ready}><Play size={14} />{T('go_' + d.kind)}</button></div>
+        <p className="pd-dk-dim">{d.kind === 'plan' ? T('free') : d.kind === 'patient' ? T('costPatient') : d.kind === 'sum' ? T('costSum') : T('cost').replace('{n}', cost)}</p>
+      </div>
+    );
+  }
+
+  const again = <button type="button" onClick={() => up({ st: 'setup' })} disabled={busy}><RotateCcw size={14} />{T('again')}</button>;
+  const box = (body) => <div className="pd-dkc-duck pd-dkc-plan pd-dkd">{head}{body}{errBox}{wait}</div>;
+  const rtlOf = (lang) => lang !== 'en';
+
+  /* ---------- the mock exam ---------- */
+  if (d.kind === 'exam') return box(<Exam d={d} up={up} T={T} again={again} onSend={onSend} />);
+
+  /* ---------- the summary ---------- */
+  if (d.kind === 'sum') {
+    const secs = d.secs || [];
+    const kept = secs.map((s, k) => ({ ...s, k })).filter((s) => !hid.has(`s${s.k}`));
+    const pdf = () => {
+      const body = `<h1>${esc(nameOf(d))}</h1>` + kept.map((s) => [
+        `<h2>${esc(s.h)}${s.en && s.en !== s.h ? ` <span class="en">${esc(s.en)}</span>` : ''}</h2>`,
+        s.idea ? `<p class="idea">${esc(s.idea)}</p>` : '',
+        `<ul>${s.pts.map((p, j) => (hid.has(`p${s.k}.${j}`) ? '' : `<li>${esc(p)}</li>`)).join('')}</ul>`,
+        s.table && !hid.has(`t${s.k}`) ? `<table><tr>${s.table.head.map((h) => `<th>${esc(h)}</th>`).join('')}</tr>${s.table.rows.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table>` : '',
+        s.key && !hid.has(`k${s.k}`) ? `<p class="key">⚠ ${esc(s.key)}</p>` : '',
+      ].join('')).join('');
+      if (!printPage(nameOf(d), body, { rtl: rtlOf(d.lang) })) setErr('pop');
+    };
+    return box(<>
+      <p className="pd-dk-dim">{d.st === 'done' ? T('hideSay') : ''}</p>
+      <div className="pd-dkd-slides">
+        {secs.map((s, k) => (hid.has(`s${k}`)
+          ? <div key={k} className="pd-dkd-slide gone"><b dir="auto">{s.h}</b><button type="button" onClick={() => bring(`s${k}`)}><RotateCcw size={13} />{t('duck.deck.bring')}</button></div>
+          : (
+            <div key={k} className="pd-dkd-slide">
+              <div className="pd-dkd-top"><b dir="auto">{s.h}</b><button type="button" onClick={() => toggle(`s${k}`)} aria-label={T('hide')}><EyeOff size={15} /></button></div>
+              {s.en && s.en !== s.h && <small className="pd-dkd-src" dir="ltr">{s.en}</small>}
+              {s.idea && <p className="pd-dkt-idea" dir="auto">{s.idea}</p>}
+              <div className="pd-dkd-body"><ul>{s.pts.map((p, j) => (hid.has(`p${k}.${j}`) ? null : <li key={j}><span dir="auto">{p}</span><button type="button" onClick={() => toggle(`p${k}.${j}`)} aria-label={T('hide')}><X size={13} /></button></li>))}</ul></div>
+              {s.table && !hid.has(`t${k}`) && <div className="pd-dkt-tw"><table className="pd-dkt-table"><thead><tr>{s.table.head.map((h, j) => <th key={j} dir="auto">{h}</th>)}</tr></thead><tbody>{s.table.rows.map((r, j) => <tr key={j}>{r.map((c, i) => <td key={i} dir="auto">{c}</td>)}</tr>)}</tbody></table><button type="button" className="pd-dkd-back" onClick={() => toggle(`t${k}`)}><EyeOff size={13} />{T('hideTable')}</button></div>}
+              {s.key && !hid.has(`k${k}`) && <p className="pd-dkt-key" dir="auto">{s.key}<button type="button" onClick={() => toggle(`k${k}`)} aria-label={T('hide')}><X size={13} /></button></p>}
+              {[...hid].some((h) => h.startsWith(`p${k}.`) || h === `t${k}` || h === `k${k}`) && <button type="button" className="pd-dkd-back" onClick={() => up((x) => ({ hid: x.hid.filter((h) => !(h.startsWith(`p${k}.`) || h === `t${k}` || h === `k${k}`)) }))}><RotateCcw size={13} />{T('bringAll')}</button>}
+            </div>
+          )))}
+      </div>
+      {d.st === 'done' && <div className="pd-dkc-acts">
+        <button type="button" className="go" onClick={pdf} disabled={!kept.length}><Download size={14} />{T('pdf')}</button>
+        <button type="button" onClick={() => onSend(`اعملي بطاقات حفظ عن ${nameOf(d)}`)} disabled={busy}><Layers size={14} />{T('toCards')}</button>
+        {again}
+      </div>}
+      {err === 'pop' && <p className="pd-dkd-err"><span>{T('popup')}</span></p>}
+    </>);
+  }
+
+  /* ---------- flashcards ---------- */
+  if (d.kind === 'cards' || d.kind === 'viva') {
+    const list = d.kind === 'cards' ? (d.cards || []) : (d.vq || []).map((x) => ({ f: x.q, b: x.a + (x.tip ? `\n${T('tip')}: ${x.tip}` : ''), box: 0, due: 0 }));
+    return box(<Cards d={d} up={up} list={list} T={T} again={again} hid={hid} toggle={toggle} bring={bring} />);
+  }
+
+  /* ---------- comparison table ---------- */
+  if (d.kind === 'table') {
+    const tb = d.tb;
+    const cols = tb.head.map((_, k) => k).filter((k) => k === 0 || !hid.has(`c${k}`));
+    const rows = tb.rows.map((r, k) => ({ r, k })).filter((x) => !hid.has(`r${x.k}`));
+    const csv = () => downloadCsv([cols.map((k) => tb.head[k]), ...rows.map((x) => cols.map((k) => x.r[k]))], safeName(tb.title || d.topic, '.csv'));
+    const copy = () => { try { navigator.clipboard.writeText([cols.map((k) => tb.head[k]), ...rows.map((x) => cols.map((k) => x.r[k]))].map((r) => r.join('\t')).join('\n')); up({ copied: Date.now() }); } catch { /* no clipboard */ } };
+    return box(<>
+      {tb.title && <p className="pd-dkt-title" dir="auto">{tb.title}</p>}
+      <div className="pd-dkt-tw">
+        <table className="pd-dkt-table">
+          <thead><tr>{cols.map((k) => <th key={k} dir="auto">{tb.head[k]}{k > 0 && <button type="button" onClick={() => toggle(`c${k}`)} aria-label={T('hide')}><X size={12} /></button>}</th>)}</tr></thead>
+          <tbody>{rows.map((x) => <tr key={x.k}>{cols.map((k) => <td key={k} dir="auto">{x.r[k]}{k === 0 && <button type="button" onClick={() => toggle(`r${x.k}`)} aria-label={T('hide')}><X size={12} /></button>}</td>)}</tr>)}</tbody>
+        </table>
+      </div>
+      {tb.note && <p className="pd-dkt-key" dir="auto">{tb.note}</p>}
+      {hid.size > 0 && <button type="button" className="pd-dkd-back" onClick={() => up({ hid: [] })}><RotateCcw size={13} />{T('bringAll')}</button>}
+      <div className="pd-dkc-acts">
+        <button type="button" className="go" onClick={csv}><Download size={14} />{T('excel')}</button>
+        <button type="button" onClick={copy}><Copy size={14} />{d.copied && Date.now() - d.copied < 4000 ? T('copied') : T('copy')}</button>
+        {again}
+      </div>
+    </>);
+  }
+
+  /* ---------- diagram ---------- */
+  if (d.kind === 'flow') return box(<FlowView d={d} T={T} again={again} />);
+
+  /* ---------- patient ---------- */
+  if (d.kind === 'patient') return box(<Patient d={d} up={up} T={T} again={again} busy={busy} work={work} call={call} />);
+
+  /* ---------- poster ---------- */
+  if (d.kind === 'poster') {
+    const po = d.po;
+    const secs = po.secs.map((s, k) => ({ ...s, k })).filter((s) => !hid.has(`s${s.k}`));
+    const rtl = rtlOf(d.lang);
+    const print = () => {
+      const body = `<header><h1>${esc(po.title)}</h1>${po.sub ? `<p class="sub">${esc(po.sub)}</p>` : ''}${d.who ? `<p class="who">${esc(d.who)}</p>` : ''}</header>
+<main>${secs.map((s) => `<section><h2>${esc(s.h)}</h2><ul>${s.pts.map((p) => `<li>${esc(p)}</li>`).join('')}</ul></section>`).join('')}
+${po.key.length && !hid.has('key') ? `<section class="keys"><h2>${rtl ? 'الرسائل الأساسية' : 'Key messages'}</h2><ul>${po.key.map((p) => `<li>${esc(p)}</li>`).join('')}</ul></section>` : ''}
+${po.refs.length && !hid.has('refs') ? `<section class="refs"><h2>${rtl ? 'المراجع' : 'References'}</h2><ol>${po.refs.map((p) => `<li>${esc(p)}</li>`).join('')}</ol></section>` : ''}</main>`;
+      const css = `@page{size:A3 portrait;margin:12mm}body{padding:0;font-size:14px}header{background:#065f46;color:#fff;padding:22px 26px;border-radius:14px;text-align:center}header h1{color:#fff;font-size:34px;margin:0}
+header .sub{margin:6px 0 0;font-size:17px;opacity:.9}header .who{margin:8px 0 0;font-size:14px;opacity:.85}main{columns:2;column-gap:18px;margin-top:16px}
+section{break-inside:avoid;background:#f0fdf4;border:2px solid #a7f3d0;border-radius:12px;padding:10px 14px;margin:0 0 14px}section h2{margin:0 0 6px;border:0}
+.keys{background:#fef3c7;border-color:#fcd34d}.refs{font-size:11.5px;background:#f8fafc;border-color:#e2e8f0}`;
+      if (!printPage(po.title, body, { rtl, css })) setErr('pop');
+    };
+    return box(<>
+      <div className="pd-dkt-poster">
+        <div className="pd-dkt-ph"><b dir="auto">{po.title}</b>{po.sub && <span dir="auto">{po.sub}</span>}{d.who && <small dir="auto">{d.who}</small>}</div>
+        {po.secs.map((s, k) => (hid.has(`s${k}`)
+          ? <div key={k} className="pd-dkd-slide gone"><b dir="auto">{s.h}</b><button type="button" onClick={() => bring(`s${k}`)}><RotateCcw size={13} />{t('duck.deck.bring')}</button></div>
+          : <div key={k} className="pd-dkd-slide"><div className="pd-dkd-top"><b dir="auto">{s.h}</b><button type="button" onClick={() => toggle(`s${k}`)} aria-label={T('hide')}><EyeOff size={15} /></button></div><div className="pd-dkd-body"><ul>{s.pts.map((p, j) => <li key={j}><span dir="auto">{p}</span></li>)}</ul></div></div>))}
+        {po.key.length > 0 && <label className="pd-dkt-check"><input type="checkbox" checked={!hid.has('key')} onChange={() => toggle('key')} />{T('keyMsgs')}</label>}
+        {po.refs.length > 0 && <label className="pd-dkt-check"><input type="checkbox" checked={!hid.has('refs')} onChange={() => toggle('refs')} />{T('refs')}</label>}
+      </div>
+      <div className="pd-dkc-acts"><button type="button" className="go" onClick={print} disabled={!secs.length}><Download size={14} />{T('posterPdf')}</button>{again}</div>
+      {err === 'pop' && <p className="pd-dkd-err"><span>{T('popup')}</span></p>}
+    </>);
+  }
+
+  /* ---------- the study plan ---------- */
+  if (d.kind === 'plan') {
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const name = (x) => (x.k === 'mock' ? T('mockDay') : x.k === 'review' ? T('reviewDay') : `${x.c}${x.part ? ' · ' + T('part').replace('{p}', x.part) : ''}`);
+    const fmt = (at) => new Date(at).toLocaleDateString(t('duck.tool.locale'), { weekday: 'long', day: 'numeric', month: 'short' });
+    const all = d.days.reduce((a, x) => a + x.tasks.length, 0);
+    const done = d.days.reduce((a, x) => a + x.done.length, 0);
+    const tick = (i, j) => up((x) => ({ days: x.days.map((y, k) => (k !== i ? y : { ...y, done: y.done.includes(j) ? y.done.filter((z) => z !== j) : [...y.done, j] })) }));
+    return box(<>
+      <p className="pd-dk-dim">{T('planSay').replace('{n}', d.days.length).replace('{h}', d.mins / 60).replace('{d}', done).replace('{a}', all)}</p>
+      <div className="pd-dkt-bar"><i style={{ width: `${all ? Math.round((done / all) * 100) : 0}%` }} /></div>
+      <ol className="pd-dkt-days">
+        {d.days.map((y, i) => (
+          <li key={i} className={y.at === today.getTime() ? 'now' : y.at < today.getTime() ? 'past' : ''}>
+            <b>{T('day').replace('{n}', i + 1)} · <span>{fmt(y.at)}</span></b>
+            {y.tasks.map((x, j) => (
+              <div key={j} className={'pd-dkt-task' + (y.done.includes(j) ? ' ok' : '')}>
+                <label><input type="checkbox" checked={y.done.includes(j)} onChange={() => tick(i, j)} /><span dir="auto">{name(x)}</span></label>
+                {x.k === 'ch' && <span className="pd-dkt-tacts">
+                  <button type="button" onClick={() => onOpen(x.r)} title={T('openCh')} aria-label={T('openCh')}><ExternalLink size={13} /></button>
+                  <button type="button" onClick={() => onSend(`اختبرني: امتحان تجريبي على شابتر ${x.c}`)} title={T('testCh')} aria-label={T('testCh')}><ClipboardCheck size={13} /></button>
+                </span>}
+              </div>
+            ))}
+          </li>
+        ))}
+      </ol>
+      <div className="pd-dkc-acts">
+        <button type="button" className="go" onClick={() => downloadIcs(d.days, (y) => `${d.subj}: ${y.tasks.map(name).join(' · ')}`, safeName(d.subj, '.ics'))}><CalendarDays size={14} />{T('calendar')}</button>
+        {again}
+      </div>
+    </>);
+  }
+  return null;
+}
+
+/* ---------- the exam itself ---------- */
+function Exam({ d, up, T, again, onSend }) {
+  const [now, setNow] = useState(Date.now());
+  const left = d.time ? d.at + d.time * 60000 - now : 0;
+  useEffect(() => {
+    if (!d.time || d.fin) return undefined;
+    const iv = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(iv);
+  }, [d.time, d.fin]);
+  useEffect(() => { if (d.time && !d.fin && left <= 0) up({ fin: 1 }); }, [left]);  // eslint-disable-line react-hooks/exhaustive-deps
+  const qs = d.qs || [];
+  const score = qs.filter((q, k) => d.ans[k] === q.a).length;
+  const wrong = qs.filter((q, k) => d.ans[k] !== q.a);
+  const pick = (k, o) => { if (!d.fin) up((x) => ({ ans: { ...x.ans, [k]: o } })); };
+  const mm = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+  const answered = Object.keys(d.ans).length;
+  return (
+    <>
+      <div className="pd-dkt-exh">
+        <span>{d.fin ? T('score').replace('{s}', score).replace('{n}', qs.length) : T('answered').replace('{k}', answered).replace('{n}', qs.length)}</span>
+        {d.time > 0 && !d.fin && <span className={'pd-dkt-time' + (left < 60000 ? ' low' : '')}><Timer size={14} />{mm(left)}</span>}
+      </div>
+      {d.fin && <div className="pd-dkt-bar"><i style={{ width: `${qs.length ? Math.round((score / qs.length) * 100) : 0}%` }} /></div>}
+      <ol className="pd-dkt-qs">
+        {qs.map((q, k) => (
+          <li key={k} className={d.fin ? (d.ans[k] === q.a ? 'ok' : 'no') : ''}>
+            <p dir="auto"><b>{k + 1}.</b> {q.q}{q.by !== 'ai' && <small className="pd-dkt-tag">{T(q.by === 'past' ? 'tagPast' : 'tagBank')}</small>}</p>
+            <div className="pd-dkt-opts">
+              {q.o.map((o, j) => {
+                const cls = d.fin ? (j === q.a ? 'right' : d.ans[k] === j ? 'wrong' : '') : d.ans[k] === j ? 'on' : '';
+                return <button type="button" key={j} className={cls} onClick={() => pick(k, j)} disabled={!!d.fin} dir="auto"><i>{'abcdef'[j]}</i>{o}</button>;
+              })}
+            </div>
+            {d.fin && q.e && <p className="pd-dkt-why" dir="auto">{q.e}</p>}
+          </li>
+        ))}
+      </ol>
+      <div className="pd-dkc-acts">
+        {!d.fin && <button type="button" className="go" onClick={() => up({ fin: 1 })}><Check size={14} />{T('submit')}</button>}
+        {d.fin && wrong.length > 0 && <button type="button" className="go" onClick={() => up({ qs: wrong, ans: {}, fin: 0, at: Date.now() })}><RotateCcw size={14} />{T('redoWrong').replace('{n}', wrong.length)}</button>}
+        {d.fin && <button type="button" onClick={() => onSend(`لخصلي ${nameOf(d)}`)}><FileText size={14} />{T('toSum')}</button>}
+        {again}
+      </div>
+    </>
+  );
+}
+
+/* ---------- flashcards and the discussion questions: a card to flip, «عرفتها / ما عرفتها», a box each (Leitner) ---------- */
+function Cards({ d, up, list, T, again, hid, toggle, bring }) {
+  const [mode, setMode] = useState('study');   // 'study' | 'all'
+  const [flip, setFlip] = useState(false);
+  const live = list.map((c, k) => ({ ...c, k })).filter((c) => !hid.has(`c${c.k}`));
+  const now = Date.now();
+  const later = d.later || [];
+  const due = d.kind === 'viva'
+    ? live.filter((c) => !(d.seen || []).includes(c.k)).sort((a, z) => later.indexOf(a.k) - later.indexOf(z.k))
+    : live.filter((c) => (c.due || 0) <= now).sort((a, z) => (a.due || 0) - (z.due || 0));
+  const cur = due[0];
+  const mark = (ok) => {
+    setFlip(false);
+    // viva: «لسا» puts the question last; cards: «لسا» brings it back after the others, «عرفتها» moves it a box up
+    if (d.kind === 'viva') { up((x) => (ok ? { seen: [...(x.seen || []), cur.k] } : { later: [...(x.later || []).filter((k) => k !== cur.k), cur.k] })); return; }
+    up((x) => ({ cards: x.cards.map((c, j) => {
+      if (j !== cur.k) return c;
+      const box = ok ? Math.min(BOX_DAYS.length - 1, (c.box || 0) + 1) : 0;
+      return { ...c, box, due: ok ? Date.now() + BOX_DAYS[box] * DAY : Date.now() };
+    }) }));
+  };
+  const csv = () => downloadCsv(live.map((c) => [c.f, c.b]), safeName(nameOf(d), '.csv'));
+  return (
+    <>
+      <div className="pd-dkd-chips">
+        <button type="button" className={mode === 'study' ? 'on' : ''} onClick={() => setMode('study')}>{T('study')} ({due.length})</button>
+        <button type="button" className={mode === 'all' ? 'on' : ''} onClick={() => setMode('all')}>{T('allCards')} ({live.length})</button>
+      </div>
+      {mode === 'study' && (cur ? (
+        <div className="pd-dkt-card-w">
+          <button type="button" className={'pd-dkt-card' + (flip ? ' flip' : '')} onClick={() => setFlip((v) => !v)}>
+            <span className="f" dir="auto">{cur.f}</span>
+            {flip ? <span className="b" dir="auto">{cur.b}</span> : <small>{T('tapFlip')}</small>}
+          </button>
+          {flip && <div className="pd-dkc-acts"><button type="button" onClick={() => mark(false)}><X size={14} />{T('notYet')}</button><button type="button" className="go" onClick={() => mark(true)}><Check size={14} />{T('gotIt')}</button></div>}
+        </div>
+      ) : <p className="pd-dkt-empty">{T(d.kind === 'viva' ? 'vivaDone' : 'noDue')}</p>)}
+      {mode === 'all' && (
+        <ul className="pd-dkt-clist">
+          {list.map((c, k) => (hid.has(`c${k}`)
+            ? <li key={k} className="gone"><span dir="auto">{c.f}</span><button type="button" onClick={() => bring(`c${k}`)}><RotateCcw size={12} /></button></li>
+            : <li key={k}><b dir="auto">{c.f}</b><span dir="auto">{c.b}</span><button type="button" onClick={() => toggle(`c${k}`)} aria-label={T('hide')}><X size={12} /></button></li>))}
+        </ul>
+      )}
+      <div className="pd-dkc-acts">
+        {d.kind === 'cards' && <button type="button" onClick={csv}><Download size={14} />{T('anki')}</button>}
+        {d.kind === 'viva' && <button type="button" onClick={() => up({ seen: [], later: [] })}><RotateCcw size={14} />{T('restart')}</button>}
+        {again}
+      </div>
+      {d.kind === 'cards' && <p className="pd-dk-dim">{T('cardsSay')}</p>}
+    </>
+  );
+}
+
+function FlowView({ d, T, again }) {
+  const ref = useRef(null);
+  const [st, setSt] = useState('');
+  const png = () => { setSt('wait'); downloadSvg(ref.current, safeName(d.fl.title || d.topic, '.png')).then(() => setSt('')).catch(() => setSt('bad')); };
+  return (
+    <>
+      <div className="pd-dkt-fw"><Flow ref={ref} f={d.fl} /></div>
+      <div className="pd-dkc-acts">
+        <button type="button" className="go" onClick={png} disabled={st === 'wait'}>{st === 'wait' ? <LoaderCircle size={14} className="pd-dk-spin" /> : <Download size={14} />}{T('png')}</button>
+        {again}
+      </div>
+      {st === 'bad' && <p className="pd-dkd-err"><span>{T('pngBad')}</span></p>}
+      <p className="pd-dk-dim">{T('flowSay')}</p>
+    </>
+  );
+}
+
+/* ---------- a patient to talk to: the case stays hidden until the student hands in what they think ---------- */
+const caseText = (cs) => JSON.stringify(cs);
+function Patient({ d, up, T, again, busy, work, call }) {
+  const [q, setQ] = useState('');
+  const [mine, setMine] = useState('');
+  const cs = d.cs;
+  const talk = (d.log || []).map((x) => `${x.me ? 'الصيدلي' : 'المريض'}: ${x.t}`).slice(-14).join('\n');
+  const ask = () => {
+    const text = q.trim();
+    if (text.length < 2 || busy || d.grade) return;
+    setQ('');
+    up((x) => ({ log: [...(x.log || []), { me: 1, t: text }] }));
+    work(async () => {
+      const r = await call('patient', `الحالة (سرّية):\n${caseText(cs)}\n\nالمحادثة لهلأ:\nالمريض: ${cs.say}\n${talk}\n\nسؤال الصيدلي هلأ:\n${text}`, []);
+      up((x) => ({ log: [...(x.log || []), { t: r.a }] }));
+    });
+  };
+  const hand = () => {
+    if (mine.trim().length < 5 || busy) return;
+    work(async () => {
+      const r = await call('pgrade', `الحالة:\n${caseText(cs)}\n\nأسئلة الطالب للمريض:\n${(d.log || []).filter((x) => x.me).map((x) => '- ' + x.t).join('\n') || '(ما سأل)'}\n\nتقييم الطالب وخطته:\n${mine.trim()}`, []);
+      up({ grade: r.a, mine: mine.trim() });
+    });
+  };
+  return (
+    <>
+      <p className="pd-dkt-who"><Stethoscope size={14} aria-hidden="true" /><span dir="auto">{cs.who}</span></p>
+      <div className="pd-dkt-talk">
+        <p className="pt" dir="auto">{cs.say}</p>
+        {(d.log || []).map((x, k) => <p key={k} className={x.me ? 'me' : 'pt'} dir="auto">{x.t}</p>)}
+      </div>
+      {!d.grade && (
+        <>
+          <form className="pd-dkt-ask" onSubmit={(e) => { e.preventDefault(); ask(); }}>
+            <input value={q} onChange={(e) => setQ(e.target.value.slice(0, 300))} placeholder={T('askPatient')} dir="auto" disabled={busy} />
+            <button type="submit" disabled={busy || q.trim().length < 2} aria-label={T('send')}><Send size={16} /></button>
+          </form>
+          <label className="pd-dkd-f"><span>{T('yourDx')}</span>
+            <textarea value={mine} onChange={(e) => setMine(e.target.value.slice(0, 1500))} rows={3} placeholder={T('yourDxPh')} dir="auto" disabled={busy} />
+          </label>
+          <div className="pd-dkc-acts"><button type="button" className="go" onClick={hand} disabled={busy || mine.trim().length < 5}><Check size={14} />{T('handIn')}</button></div>
+          <p className="pd-dk-dim">{T('patientSay')}</p>
+        </>
+      )}
+      {d.grade && (
+        <>
+          <div className="pd-dk-txt pd-dkt-grade" dir="auto">{d.grade.split('\n').filter(Boolean).map((l, k) => <p key={k}>{l}</p>)}</div>
+          <details className="pd-dkt-case"><summary>{T('theCase')}</summary>
+            <dl>{['dx', 'hx', 'meds', 'allergy', 'vitals', 'labs', 'plan'].filter((k) => cs[k]).map((k) => <React.Fragment key={k}><dt>{T('c_' + k)}</dt><dd dir="auto">{cs[k]}</dd></React.Fragment>)}</dl>
+          </details>
+          <div className="pd-dkc-acts">{again}</div>
+        </>
+      )}
+    </>
+  );
+}
+

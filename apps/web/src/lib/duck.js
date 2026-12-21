@@ -120,11 +120,12 @@ export async function askDuck(q, route, hist = [], opt = {}) {
    which one: { pick: chapter } when it is clear, { list: [chapters] } to choose from, { subjects: [names] } when even the
    subject is unknown. The chat then teaches it in steps (stepsOf: one or two sections each), each step an ordinary
    /duck/ask with those sections' ids and mode 'teach' (or 'quiz' for «اختبرني»). */
-const CHAP_RE = /(اشرح|إشرح|شرح|لخص|لخّص|ملخص|علمني|علّمني|درسني|درّسني|فهمني|فهّمني|ذاكر|راجع|explain|summari[sz]e|teach|walk me through|go through|revise)[\s\S]{0,40}(شابتر|شباتر|تشابتر|فصل|الفصل|محاضر[ةه]|lecture|chapter|\bch\b|\bch\.|unit|وحد[ةه])/i;
+const CHAP_RE = /(اشرح|إشرح|شرح|علمني|علّمني|درسني|درّسني|فهمني|فهّمني|ذاكر|راجع|explain|teach|walk me through|go through|revise)[\s\S]{0,40}(شابتر|شباتر|تشابتر|فصل|الفصل|محاضر[ةه]|lecture|chapter|\bch\b|\bch\.|unit|وحد[ةه])/i;
 const ORD = { الاول: 1, الأول: 1, اول: 1, التاني: 2, الثاني: 2, التالت: 3, الثالث: 3, الرابع: 4, الخامس: 5, السادس: 6, السابع: 7, التامن: 8, الثامن: 8, التاسع: 9, العاشر: 10,
   first: 1, second: 2, third: 3, fourth: 4, fifth: 5, sixth: 6, seventh: 7, eighth: 8, ninth: 9, tenth: 10 };
 const CHAP_STOP = new Set(['اشرح', 'اشرحلي', 'شرح', 'لخص', 'لخصلي', 'ملخص', 'علمني', 'درسني', 'فهمني', 'ذاكر', 'راجع', 'شابتر', 'شباتر', 'تشابتر', 'فصل', 'محاضره',
-  'رقم', 'كامل', 'كله', 'كلها', 'مادة', 'ماده', 'explain', 'summarize', 'summarise', 'teach', 'me', 'chapter', 'ch', 'lecture', 'unit', 'whole', 'walk', 'through', 'go', 'revise',
+  'رقم', 'كامل', 'كله', 'كلها', 'مادة', 'ماده', 'امتحان', 'اختبار', 'اختبرني', 'تجريبي', 'كويز', 'بطاقات', 'فلاش', 'كاردز', 'جدول', 'مقارنه', 'مخطط', 'بوستر', 'مناقشه',
+  'exam', 'quiz', 'test', 'mock', 'flashcards', 'cards', 'summary', 'table', 'poster', 'diagram', 'flowchart', 'explain', 'summarize', 'summarise', 'teach', 'me', 'chapter', 'ch', 'lecture', 'unit', 'whole', 'walk', 'through', 'go', 'revise',
   ...Object.keys(ORD)].map(fold));
 
 export async function chapters() {
@@ -142,6 +143,10 @@ export async function chapters() {
 
 export async function chapterAsk(q, route = '') {
   if (!CHAP_RE.test(q)) return null;
+  return findChapter(q, route);
+}
+// which chapter a message names (Quack's tools use it without the «explain» words; «لخص» is the summary tool now)
+export async function findChapter(q, route = '') {
   const all = await chapters();
   const qw = new Set(words(q.replace(/[٠-٩]/g, (x) => '٠١٢٣٤٥٦٧٨٩'.indexOf(x))));
   const subjects = Array.from(new Set(all.map((c) => c.s)));

@@ -25,8 +25,8 @@ import { devOf } from './tweaks.js';
 const SHARD = 50;          // same as build-duck-index.mjs
 const MAX_IDS = 4;
 const MAX_Q = 2000;   // a whole MCQ with its options fits
-const DECK_Q = 5000;  // a presentation's request with its plan
-const DECK_IDS = 6;
+const DECK_Q = 7000;  // a presentation's or a tool's request with its plan or context
+const DECK_IDS = 8;
 const CACHE_S = 7 * 24 * 3600;
 const LIB_MAX = 2;
 const UP_TTL = 10 * 60 * 1000;
@@ -160,6 +160,24 @@ const MODES = {
   // (deckfill); both answer JSON only, under DECK_SYS instead of SYSTEM, with a bigger budget (DECK_MAX)
   deck: 'اكتب خطة العرض بس (عناوين السلايدات) بصيغة JSON زي ما هو مطلوب تحت.',
   deckfill: 'اكتب محتوى السلايدات المطلوبة بس بصيغة JSON زي ما هو مطلوب تحت.',
+  // Quack's tools (owner, 2026-12-21: «ابدا فيهم كلهم بالترتيب»; apps/web/src/lib/duckTools.js): the ones that answer
+  // JSON for a card use TOOL_SYS (JSON_MODES); the rest are answers in words with their own shape, here
+  exam: 'اكتب أسئلة الامتحان التجريبي بصيغة JSON زي ما هو مطلوب تحت.',
+  sum: 'اكتب الملخص بصيغة JSON زي ما هو مطلوب تحت.',
+  cards: 'اكتب البطاقات بصيغة JSON زي ما هو مطلوب تحت.',
+  table: 'اكتب جدول المقارنة بصيغة JSON زي ما هو مطلوب تحت.',
+  flow: 'اكتب المخطط بصيغة JSON زي ما هو مطلوب تحت.',
+  pcase: 'اكتب الحالة بصيغة JSON زي ما هو مطلوب تحت.',
+  viva: 'اكتب أسئلة المناقشة وأجوبتها بصيغة JSON زي ما هو مطلوب تحت.',
+  poster: 'اكتب محتوى البوستر بصيغة JSON زي ما هو مطلوب تحت.',
+  hot: 'الطالب بدو أهم النقاط اللي بتنسأل بالامتحان بهالموضوع. رتّبها من الأهم: لكل نقطة سطر فيه المعلومة نفسها (مش بس عنوانها) وليش مهمة. إذا تحت في «أسئلة سابقة من الموقع»، اعتمد عليها أول إشي واحكي شو المواضيع اللي بتتكرر فيها. لحد 20 سطر.',
+  mnemo: 'الطالب بدو طريقة يحفظ فيها. اعطيه 2–3 طرق حفظ (mnemonic بالحروف الأولى، قصة أو تشبيه، أو تقسيم لمجموعات)، كل وحدة مع شرحها حرف حرف، والقائمة الأصلية كاملة وصحيحة تحتها. ما تخترع عناصر مش بالقائمة. لحد 20 سطر.',
+  calc: 'الطالب بدو حساب. اكتب: القانون، القيم من السؤال بوحداتها، الخطوات وحدة وحدة مع الوحدات، والجواب النهائي بسطر لحاله بيبدأ بـ «الجواب:». إذا ناقصة قيمة احكي شو ناقص وما تفترضها. نبّه إنه للدراسة ويتأكد من الأرقام. لحد 20 سطر.',
+  ddi: 'الطالب بدو التداخلات الدوائية. لكل تداخل مهم: الدوائين، شدته (major / moderate / minor)، الآلية بجملة، النتيجة، وشو بنعمل (monitoring, dose change, avoid). ابدأ بالأخطر، وإذا ما في تداخل مهم احكيها. ذكّر إنه للدراسة بس. لحد 20 سطر.',
+  report: 'الطالب بدو مساعدة بكتابة تقرير أو بحث. اعطيه هيكل واضح بعناوين أقسامه وشو بينكتب بكل قسم بجملة، وإذا طلب مراجع اكتب صيغتها الصحيحة (Vancouver أو APA حسب طلبه) مع مثال، وما تخترع مراجع مش موجودة: المراجع من سلايدات المكتبة أو كتب معروفة بس. لحد 25 سطر.',
+  soap: 'الطالب بدو تحليل حالة بنظام SOAP: اكتب S (subjective) و O (objective) و A (assessment: المشكلة الأساسية والمشاكل الدوائية) و P (plan: العلاج المقترح، monitoring، وتثقيف المريض)، كل قسم بنقاط. للدراسة بس. لحد 25 سطر.',
+  patient: 'إنت مريض بالحالة المكتوبة تحت، والطالب صيدلي بيسألك. جاوب بصوت المريض بالعامية، جملة أو جملتين، على اللي سأله بس، من معلومات الحالة؛ اللي مش بالحالة جاوبه بشكل طبيعي ما بيغيّر التشخيص. ما تحكي التشخيص ولا اسم المرض أبداً. إذا سأل عن فحص أو قياس، أعطيه القيمة من الحالة.',
+  pgrade: 'الطالب قدّم تقييمه وخطته للحالة اللي تحت. قيّمه زي مدرّب: الصح، الغلط، والناقص (الأسئلة المهمة اللي ما سألها من keys)، والتشخيص والخطة الصحيحين، وعلامة من 10 بسطر لحاله بيبدأ بـ «العلامة:». لحد 20 سطر.',
   quiz: 'اختبر الطالب على المقاطع اللي تحت بس: اكتب 3 أسئلة اختيار من متعدد مرقّمة، لكل سؤال 4 خيارات (a, b, c, d) بأسطر لحالها، بلغة المصطلحات زي الامتحان. بعدهم سطر «الأجوبة:» وتحته لكل سؤال حرف الجواب الصح وليش بنص سطر. ما تحط أرقام المقاطع.',
 };
 const DECK_SYS = [
@@ -173,10 +191,21 @@ const DECK_SYS = [
   'نفّذ اللغة وعدد السلايدات والجمهور ومستوى التفصيل المطلوبين بالضبط.',
 ].join('\n');
 const DECK_MAX = 4000;
-const isDeck = (mode) => mode === 'deck' || mode === 'deckfill';
+const TOOL_SYS = [
+  'إنت «البطة»، مساعد دراسة لطلاب الصيدلة على موقع PharmaDuck، وهلأ بتحضّر للطالب أداة دراسة (امتحان، ملخص، بطاقات، جدول، مخطط، حالة، بوستر).',
+  'ردّك JSON بس، كائن واحد صالح بالشكل المطلوب بالضبط، بدون أي كلام قبله أو بعده وبدون ```.',
+  'اعتمد أول إشي على «مقاطع الشرح» وعلى ملف الطالب إذا موجود، وكمّل الناقص من المعلومات الأساسية الثابتة بكتب الصيدلة. معلومة مش متأكد منها ما تكتبها.',
+  'المصطلحات العلمية وأسماء الأدوية بالإنجليزي زي ما هي دايماً. الكلام بلغة الطلب.',
+  'الأرقام والجرعات والقيم بالضبط زي المصادر. ما تخترع مراجع ولا أرقام.',
+].join('\n');
+const JSON_MODES = new Set(['exam', 'sum', 'cards', 'table', 'flow', 'pcase', 'viva', 'poster']);
+// every tool's request carries its own shape and context, so it is longer and reads more sections
+const TOOL_MODES = new Set([...JSON_MODES, 'hot', 'mnemo', 'calc', 'ddi', 'report', 'soap', 'patient', 'pgrade']);
+const isDeck = (mode) => mode === 'deck' || mode === 'deckfill' || TOOL_MODES.has(mode);
+const isJson = (mode) => mode === 'deck' || mode === 'deckfill' || JSON_MODES.has(mode);
 
 function promptOf(q, secs, hist = [], mode = '', att = {}) {
-  const how = isDeck(mode) ? `${MODES[mode]}\n\n` : MODES[mode] ? `طلب خاص (أهم من قاعدة الطول):\n${MODES[mode]}\n\n` : '';
+  const how = isJson(mode) ? `${MODES[mode]}\n\n` : MODES[mode] ? `طلب خاص (أهم من قاعدة الطول):\n${MODES[mode]}\n\n` : '';
   const mine = [
     att.file ? `ملف بعته الطالب «${att.file.n}»${att.file.cut ? ' (الملف أطول، هاي صفحاته الأقرب للسؤال)' : ''}، اعتمد عليه بالجواب وقول «من ملفك» لما تاخد منه:\n${att.file.t}` : '',
     att.seen ? `نص صورة بعتها الطالب (السؤال غالباً فيها):\n${att.seen}` : '',
@@ -482,7 +511,7 @@ export async function duck(path, body, env, now, ip, origin) {
   if (chat) return [200, { a: chat, by: 'duck', src: [], cached: false }];
 
   // a deck searches the library by its topic (body.find), not by the long request
-  const lq = deck ? norm(body && body.find).slice(0, 300) : '';
+  const lq = deck ? (norm(body && body.find) || (isJson(body && body.mode) ? '' : q)).slice(0, 300) : '';
   const secs = [...(await sectionsOf(env, origin, ids)), ...(await library(env, deck ? lq : q.length < 40 && hist.length ? hist[hist.length - 1].q + ' ' + q : q))];
   // sc / im: the section's scene and pictures, which the chat shows under the answer (build-duck-index.mjs)
   const src = secs.map((d, k) => ({ n: k + 1, i: d.i, k: d.k || '', h: d.h, s: d.s, r: d.r, c: d.c, ...(d.sc ? { sc: d.sc } : {}), ...(d.im ? { im: d.im } : {}) }));
@@ -503,8 +532,9 @@ export async function duck(path, body, env, now, ip, origin) {
   if ((await bump(env, 'ip:' + ip, day, +env.DUCK_IP_DAY || 400)) < 0) return [429, { error: 'limit' }];
 
   const big = !!file && file.t.length > DOC_BIG;
-  const sys = deck ? DECK_SYS : undefined;
-  const max = deck ? DECK_MAX : 1800;
+  const mode0 = body && body.mode;
+  const sys = mode0 === 'deck' || mode0 === 'deckfill' ? DECK_SYS : isJson(mode0) ? TOOL_SYS : undefined;
+  const max = isJson(mode0) ? DECK_MAX : deck ? 2600 : 1800;
   let got = await answer(env, day, promptOf(q, secs, hist, mode, { img: !!img, file, seen }), img, sys, big, max);
   // no Gemini left today: the file's first part goes to any model rather than no answer
   if (!got && big) got = await answer(env, day, promptOf(q, secs, hist, mode, { img: !!img, file: { ...file, t: file.t.slice(0, DOC_BIG), cut: true }, seen }), img, sys, false, max);

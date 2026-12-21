@@ -1,0 +1,309 @@
+/* Quack's tools (owner, 2026-12-21: «شو كمان ممكن يطلب المستخدم غير البرزنتيشن» → «ابدا فيهم كلهم بالترتيب»).
+   toolAsk() reads what a message asks for. Two kinds:
+   - TEXT tools are an answer in words with its own shape: the chat sends the question with mode = the tool's id, and the
+     worker's MODES line for it (workers/transfer/src/duck.js) says how to answer (hot, mnemo, calc, ddi, report, soap).
+   - CARD tools open a card in the chat (components/DuckTool.jsx), kept as { tool } with the chat: a setup (free), then
+     requests with mode = the tool's id answered as JSON under the worker's TOOL_SYS, then the result to use, hide parts
+     of, and download: exam (mock exam, with the site's own past questions), sum (summary → PDF), cards (flashcards with
+     spaced review), table (comparison → Excel), flow (diagram → PNG), patient (a patient to talk to, then a grade),
+     viva (discussion questions), poster (→ PDF), plan (a study plan made here, without the AI, → calendar).
+   Every request to the worker counts as one question of the day; each card says how many before it starts.
+   Pictures and drawings are never made up: a diagram is drawn here from the AI's steps, as boxes and arrows. */
+import { searchNotes, findChapter, chapters, words } from '@/lib/duck';
+
+/* ---------- what a message asks for ---------- */
+const T = [
+  ['plan', /(خط[ةه] (دراس[ةه]|مذاكر[ةه]|مراجع[ةه])|جدول (دراس[ةه]|مذاكر[ةه]|مراجع[ةه])|study (plan|schedule)|revision (plan|timetable)|نظ[ّ]?م(لي)? (دراستي|وقتي)|عندي امتحان .{0,30}(بعد|كمان|خلال) )/i],
+  ['patient', /(جر[ّ]?بني بحال[ةه]|العب دور (ال)?مريض|كأنك مريض|كإنك مريض|مريض افتراضي|role ?-?play|simulate (a )?patient|be (the|a) patient|patient simulation)/i],
+  ['soap', /(\bSOAP\b|حل[ّ]?ل(ي|لي)? (هاي |هالـ? ?)?(ال)?حال[ةه]|case analysis|analy[sz]e (this|the|a|my) case)/i],
+  ['viva', /(مناقش[ةه] (ال)?مشروع|(أسئل[ةه]|اسئل[ةه]) (ال)?(دكتور|لجن[ةه]|مناقش[ةه])|شو (ممكن|بدو|رح) يسألني|حضر(لي|ني)? (لل)?مناقش[ةه]|\bviva\b|defen[cs]e questions|oral exam|prepare me for (the|my) (defen[cs]e|discussion))/i],
+  ['poster', /(بوستر|ملصق علمي|\bposter\b)/i],
+  ['cards', /(فلاش ?كاردز?|فلاشكاردز?|flash ?-?cards?|بطاقات (حفظ|مراجع[ةه]|مذاكر[ةه])|\bcards\b|كروت (حفظ|مراجع[ةه]))/i],
+  ['exam', /(امتحان تجريبي|امتحن[ّ]?ي?ني|اختبرني|اختبار تجريبي|اعمل(ي|لي)? (لي )?(امتحان|اختبار|كويز)|سو[ّ]?ي?(لي)? (امتحان|اختبار|كويز)|بدي (امتحان|اختبار|كويز)|mock (exam|test)|practice (exam|test)|quiz me|test me|make (me )?(a )?(quiz|exam|test))/i],
+  ['sum', /(لخ[ّ]?ص|ملخص|تلخيص|summar(y|i[sz]e))/i],
+  ['table', /(جدول (مقارن[ةه]|بين|يقارن|بقارن)|قارن.{0,60}(بجدول|ب جدول|كجدول|table)|comparison table|compare .{0,60}(in|as) a table)/i],
+  ['flow', /(مخطط|فلو ?تشارت|flow ?-?chart|\bdiagram\b|خريط[ةه] ذهني[ةه]|mind ?-?map|ارسم(لي)? (ال)?(آلي[ةه]|مسار|خطوات|مخطط))/i],
+  ['hot', /(شو (ال)?مهم|شو (أ|ا)هم|(أ|ا)هم (ال)?(نقاط|اشي|إشي|اشياء|أشياء|معلومات)|بي?(جي|يجي|تيجي) بالامتحان|بي?نسأل|بتنسأل|high[ -]?yield|what'?s important|most (important|tested))/i],
+  ['mnemo', /(طريق[ةه] (أ|ا)حفظ|كيف (أ|ا)حفظ|بدي (أ|ا)حفظ|سهل(لي)? (ال)?حفظ|حيل[ةه] (لل)?حفظ|\bmnemonics?\b|how (to|can i|do i) (memori[sz]e|remember))/i],
+  ['calc', /(احسب(لي)?|حساب (ال)?جرع|كم (ال)?جرع[ةه]|\bcalculate\b|\bCrCl\b|creatinine clearance|dose calculation|\bBSA\b|infusion rate)/i],
+  ['ddi', /(تداخل|تداخلات|تفاعل(ات)? (بين )?(ال)?(أ|ا)دوي[ةه]|بتتفاعل|interactions?|\binteract\b)/i],
+  ['report', /(ريبورت|(اكتب|كتاب[ةه]|هيكل|ساعدني ب)(لي)? ?(ال)?(تقرير|بحث)|lab report|write (a |my )?(report|paper)|reference (list|style)|\bvancouver\b|\bAPA\b|citations?|\bcite\b)/i],
+];
+export const TEXT = new Set(['hot', 'mnemo', 'calc', 'ddi', 'report', 'soap']);
+export function toolAsk(q) {
+  for (const [k, re] of T) if (re.test(q)) return k;
+  return null;
+}
+
+/* ---------- the topic and the chapter ---------- */
+const ASKW = /(^|\s)[وبلف]?(اعمل(ي|لي)?|سو[ّ]?ي(لي)?|ابني(لي)?|حضر(لي)?|جهز(لي)?|بدي|ساعدني|اكتب(لي)?|ممكن|لو سمحت|please|pls|make|create|build|prepare|give me|i need|i want|me|a|an|the|عن|على|حول|بخصوص|موضوع|لموضوع|ل|لي|في|من|بين|about|on|of|for|with|between)(?=\s|$)/gi;
+export function topicOf(q, kind) {
+  const [, re] = T.find(([k]) => k === kind) || [0, /$^/];
+  let t = String(q).replace(/[٠-٩\d]{1,3}\s*(سؤال|أسئل[ةه]|اسئل[ةه]|بطاق[ةه]|بطاقات|questions?|cards?|يوم|أيام|ايام|days?)/gi, ' ');
+  t = t.replace(re, ' ').replace(/(امتحان|اختبار|كويز|تجريبي[ةه]?|بطاقات|جدول|مقارن[ةه]|سؤال|أسئل[ةه]|اسئل[ةه]|النقاط|questions?|cards?|exam|quiz|test|شابتر|chapter)/gi, ' ');
+  for (let k = 0; k < 3; k++) t = t.replace(ASKW, ' ');
+  return t.replace(/[؟?!.،,:]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 140);
+}
+export const numOf = (q, re) => { const m = String(q).replace(/[٠-٩]/g, (x) => '٠١٢٣٤٥٦٧٨٩'.indexOf(x)).match(re); return m ? +m[1] : 0; };
+
+const sid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+export async function newTool(kind, q, route, docName) {
+  let ch = null;
+  const topic = topicOf(q, kind);
+  try {
+    const f = await findChapter(q, route);
+    // a chapter only when it is clearly the one asked for: most of the topic's words are in its title («beta blockers» is
+    // not «beta oxidation»)
+    if (f && f.pick) {
+      const tw = words(topic), cw = new Set(words(`${f.pick.c} ${f.pick.ce || ''}`));
+      if (!tw.length || tw.filter((w) => cw.has(w)).length / tw.length >= 0.6 || /شابتر|فصل|chapter/i.test(q)) ch = { s: f.pick.s, r: f.pick.r, c: f.pick.c };
+    }
+  } catch { /* no index */ }
+  const n = numOf(q, /(\d{1,2})\s*(سؤال|أسئل|اسئل|بطاق|question|card|q\b)/i);
+  const base = { id: sid(), kind, st: 'setup', topic, ch, doc: docName || '', hid: [], lang: 'en' };
+  const more = {
+    exam: { n: [10, 20, 30].includes(n) ? n : 10, src: 'mix', time: 0 },
+    sum: { len: 'l', lang: 'mix' },
+    cards: { n: [20, 40].includes(n) ? n : 20 },
+    table: { aspects: '' },
+    flow: {},
+    viva: { n: [10, 15, 20].includes(n) ? n : 10, aud: 'grad' },
+    poster: { who: '' },
+    patient: { lvl: 'm' },
+    plan: { days: numOf(q, /(\d{1,2})\s*(يوم|أيام|ايام|day)/i) || 7, mins: 120, subj: ch ? ch.s : '', pick: [] },
+  }[kind] || {};
+  return { ...base, ...more };
+}
+
+/* ---------- sections, chunks and the site's past questions ---------- */
+export async function chapterOf(ch) {
+  if (!ch) return null;
+  return (await chapters()).find((x) => x.r === ch.r && x.c === ch.c) || null;
+}
+// the sections a tool reads, in groups of `size` for one request each
+export async function sectionGroups(t, route, size = 6) {
+  const ch = await chapterOf(t.ch);
+  if (ch) {
+    const out = [];
+    for (let k = 0; k < ch.ids.length; k += size) out.push({ ids: ch.ids.slice(k, k + size), hs: ch.hs.slice(k, k + size) });
+    return out;
+  }
+  let found = [];
+  try { found = await searchNotes(t.topic || (t.ch && t.ch.c) || '', route, size); } catch { /* none */ }
+  return [{ ids: found.map((x) => x.i), hs: found.map((x) => x.h) }];
+}
+export const nameOf = (t) => (t.ch ? `${t.ch.c} (${t.ch.s})` : '') || t.topic || t.doc || '';
+
+// route of a challenge → its bank in lib/xpDoors.js QBANKS
+const BANK = [['/challenge', 'pharma'], ['/organic', 'org'], ['/medchem', 'med'], ['/toxicology', 'tox'], ['/drug-design', 'dd'], ['/genetics', 'gen'], ['/pathophys', 'phys'], ['/pharmacotherapy', 'rx']];
+const bankOf = (r) => (BANK.find(([p]) => r === p || String(r).startsWith(p + '/')) || [])[1] || '';
+/* the site's questions on a topic or chapter: its subject's bank and past exams, the ones sharing the most words with it */
+export async function siteQuestions(t, route, n) {
+  let r = t.ch ? t.ch.r : '';
+  let look = `${t.topic} ${t.ch ? t.ch.c : ''}`;
+  const ch = await chapterOf(t.ch);
+  if (ch) look += ' ' + ch.hs.join(' ') + ' ' + ch.en.join(' ');
+  if (!r) { try { const f = await searchNotes(t.topic, route, 3); if (f[0]) { r = f[0].r; look += ' ' + f.map((x) => x.h).join(' '); } } catch { /* none */ } }
+  const key = bankOf(r);
+  if (!key) return [];
+  let all = [];
+  try { const { questionsFor } = await import('@/lib/xpDoors'); all = await questionsFor(key); } catch { return []; }
+  const want = new Set(words(look));
+  if (!want.size) return [];
+  const scored = all.map((x) => {
+    const w = new Set(words(x.q + ' ' + x.o.join(' ')));
+    let s = 0; want.forEach((y) => { if (w.has(y)) s++; });
+    return [s + (x.kind === 'past' ? 0.5 : 0), x];
+  }).filter(([s]) => s >= 2).sort((a, z) => z[0] - a[0]);
+  return scored.slice(0, n).map(([, x]) => x);
+}
+// «شو المهم» (a TEXT tool): the question goes with the stems of the site's past questions on it
+export async function hotExtra(q, route) {
+  const t = { topic: topicOf(q, 'hot'), ch: null };
+  try { const f = await findChapter(q, route); if (f && f.pick) t.ch = { s: f.pick.s, r: f.pick.r, c: f.pick.c }; } catch { /* none */ }
+  const qs = await siteQuestions(t, route, 15);
+  if (!qs.length) return '';
+  return '\n\nأسئلة سابقة من الموقع عن الموضوع:\n' + qs.map((x, k) => `${k + 1}. ${x.q.replace(/\s+/g, ' ').slice(0, 220)}${x.kind === 'past' ? ' (امتحان سابق)' : ''}`).join('\n');
+}
+
+/* ---------- the requests (JSON shapes the worker's TOOL_SYS answers) ---------- */
+const LANG = { en: 'بالإنجليزي كله', ar: 'بالعربي البسيط والمصطلحات بالإنجليزي', mix: 'العناوين والمصطلحات بالإنجليزي، والشرح بالعربي البسيط' };
+const doc = (t) => (t.doc ? `\nملف الطالب «${t.doc}» هو الأساس.` : '');
+export const Q = {
+  exam: (t, n, avoid) => [
+    `اكتب ${n} أسئلة اختيار من متعدد (MCQ) عن ${nameOf(t)}، بمستوى امتحان صيدلة جامعي، بالإنجليزي زي الامتحانات.${doc(t)}`,
+    'لكل سؤال 4 خيارات، واحد بس صح، ووزّع مكان الجواب الصح. نوّع: تعريفات، آليات، أدوية، حالات قصيرة، أرقام.',
+    'e: ليش الجواب صح بجملة، وإذا بيساعد ليش أقرب خيار غلط غلط.',
+    avoid.length ? `ما تكرر هاي الأسئلة:\n${avoid.map((x) => '- ' + x).join('\n')}` : '',
+    'الصيغة بالضبط:\n{"qs":[{"q":"...","o":["...","...","...","..."],"a":0,"e":"..."}]}',
+  ].filter(Boolean).join('\n\n'),
+  sum: (t, g) => [
+    `لخّص ${nameOf(t)}${g.hs.length ? `، الأجزاء: ${g.hs.join('، ')}` : ''}، ${LANG[t.lang] || LANG.mix}.${doc(t)}`,
+    t.len === 's' ? 'ملخص قصير للمراجعة السريعة: 3–4 نقاط لكل قسم.' : 'ملخص كامل للدراسة: كل المعلومات المهمة والأرقام والأمثلة، 4–8 نقاط لكل قسم.',
+    'لكل قسم: h عنوانه، en عنوانه بالإنجليزي، idea الفكرة بجملة، pts النقاط، وإذا فيه مقارنة حطها بـ table (head و rows)، و key جملة «انتبه» إذا فيه فخ امتحان. خلي table و key فاضيين إذا ما في.',
+    'الصيغة بالضبط:\n{"secs":[{"h":"...","en":"...","idea":"...","pts":["..."],"table":{"head":[],"rows":[]},"key":""}]}',
+  ].join('\n\n'),
+  cards: (t, n, avoid) => [
+    `اكتب ${n} بطاقة حفظ (flashcards) عن ${nameOf(t)}.${doc(t)}`,
+    'f وجه البطاقة: مصطلح أو اسم دواء أو سؤال قصير. b ظهرها: الجواب بسطر أو سطرين (التعريف، الآلية، الاستخدام، الأثر الجانبي المهم، أو الرقم). بالإنجليزي مع كلمة عربي إذا بتوضّح.',
+    avoid.length ? `ما تكرر هدول:\n${avoid.map((x) => '- ' + x).join('\n')}` : '',
+    'الصيغة بالضبط:\n{"cards":[{"f":"...","b":"..."}]}',
+  ].filter(Boolean).join('\n\n'),
+  table: (t) => [
+    `اعمل جدول مقارنة: ${t.topic}.${doc(t)}`,
+    t.aspects ? `قارن من ناحية: ${t.aspects}.` : 'اختار أهم نواحي المقارنة للامتحان (الآلية، الاستخدام، الآثار الجانبية، الجرعة، الميزات… حسب الموضوع)، 5–9 صفوف.',
+    'head: أول خانة «وجه المقارنة» وبعدها أسماء اللي بنقارنهم. rows: كل صف أول خانة اسم الناحية وبعدها قيمة لكل واحد، قصيرة. note: أهم فرق بجملة.',
+    'الصيغة بالضبط:\n{"title":"...","head":["","A","B"],"rows":[["...","...","..."]],"note":"..."}',
+  ].join('\n\n'),
+  flow: (t) => [
+    `ارسم مخطط (خطوات أو آلية أو مسار) لـ: ${t.topic}.${doc(t)}`,
+    'nodes: 4–12 مربع، t كلام قصير (لحد 6 كلمات)، s سطر صغير تحته إذا بيلزم. edges: [من، لـ، كلمة على السهم أو ""]. الترتيب علمي صح، والتفرعات بس إذا حقيقية.',
+    'الصيغة بالضبط:\n{"title":"...","nodes":[{"id":"a","t":"...","s":""}],"edges":[["a","b",""]]}',
+  ].join('\n\n'),
+  pcase: (t) => [
+    `اعمل حالة مريض واقعية للتدريب عن ${nameOf(t) || 'موضوع من العلاج الدوائي'}، ${t.lvl === 'h' ? 'صعبة فيها مشكلة دوائية مخفية' : 'متوسطة'}.${doc(t)}`,
+    'who: العمر والجنس. say: أول جملة بيقولها المريض للصيدلي بالعامية. hx, meds, allergy, vitals, labs: المعلومات المخفية اللي بتطلع بس لما يسأل. dx: التشخيص. plan: الخطة الصحيحة. keys: 4–6 أسئلة لازم الطالب يسألها.',
+    'الصيغة بالضبط:\n{"title":"...","who":"...","say":"...","hx":"...","meds":"...","allergy":"...","vitals":"...","labs":"...","dx":"...","plan":"...","keys":["..."]}',
+  ].join('\n\n'),
+  viva: (t) => [
+    `اكتب ${t.n} سؤال ممكن ${t.aud === 'doc' ? 'الدكتور يسألها بالامتحان الشفوي' : 'لجنة المناقشة تسألها للطالب'} عن ${nameOf(t)}، مع جواب نموذجي قصير لكل سؤال.${doc(t)}`,
+    'نوّع: أسئلة أساسية، ليش ومش كيف، نقاط ضعف وحدود، وأسئلة «شو لو». a جواب 2–3 جمل. tip نصيحة قصيرة لكيف يجاوب.',
+    'الصيغة بالضبط:\n{"qs":[{"q":"...","a":"...","tip":"..."}]}',
+  ].join('\n\n'),
+  poster: (t) => [
+    `اكتب محتوى بوستر علمي عن ${nameOf(t)}، ${t.lang === 'ar' ? 'بالعربي والمصطلحات بالإنجليزي' : 'بالإنجليزي'}.${doc(t)}`,
+    'الأقسام: Introduction، Objectives، ثم 2–4 أقسام المحتوى (Mechanism / Methods / Results / Management… حسب الموضوع)، Conclusion. كل قسم 3–5 نقاط قصيرة. key: 3 رسائل أساسية. refs: مراجع حقيقية بس (كتب معروفة أو سلايدات المادة).',
+    'الصيغة بالضبط:\n{"title":"...","sub":"...","secs":[{"h":"...","pts":["..."]}],"key":["..."],"refs":["..."]}',
+  ].join('\n\n'),
+};
+
+/* ---------- reading the answers ---------- */
+export function jsonOf(a) {
+  let t = String(a || '').replace(/```(?:json)?/gi, '').trim();
+  const i = t.indexOf('{'), j = t.lastIndexOf('}');
+  if (i < 0 || j <= i) return null;
+  t = t.slice(i, j + 1);
+  try { return JSON.parse(t); } catch { /* again */ }
+  try { return JSON.parse(t.replace(/,\s*([}\]])/g, '$1').replace(/[\u201C\u201D]/g, '"')); } catch { return null; }
+}
+const str = (x, n) => String(x == null ? '' : x).replace(/\s+/g, ' ').trim().slice(0, n);
+const arr = (x) => (Array.isArray(x) ? x : []);
+const shuffle = (a) => { const o = a.slice(); for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } return o; };
+export const READ = {
+  // AI questions get their options shuffled (a model tends to put the answer first)
+  exam: (j) => arr(j && j.qs).map((x) => {
+    const o = arr(x && x.o).map((y) => str(y, 300)).filter(Boolean);
+    const a = Math.floor(+(x && x.a));
+    if (!x || !str(x.q, 10) || o.length < 2 || !(a >= 0 && a < o.length)) return null;
+    const order = shuffle(o.map((_, k) => k));
+    return { q: str(x.q, 900), o: order.map((k) => o[k]), a: order.indexOf(a), e: str(x.e, 600), by: 'ai' };
+  }).filter(Boolean),
+  sum: (j) => arr(j && j.secs).map((x) => ({
+    h: str(x && x.h, 120), en: str(x && x.en, 120), idea: str(x && x.idea, 300), pts: arr(x && x.pts).map((y) => str(y, 400)).filter(Boolean).slice(0, 12),
+    table: x && x.table && arr(x.table.head).length > 1 && arr(x.table.rows).length ? { head: x.table.head.map((y) => str(y, 80)), rows: x.table.rows.slice(0, 12).map((r) => arr(r).map((y) => str(y, 200))) } : null,
+    key: str(x && x.key, 300),
+  })).filter((x) => x.h && (x.pts.length || x.table)),
+  cards: (j) => arr(j && j.cards).map((x) => ({ f: str(x && x.f, 200), b: str(x && x.b, 500), box: 0, due: 0 })).filter((x) => x.f && x.b),
+  table: (j) => {
+    const head = arr(j && j.head).map((y) => str(y, 80));
+    const rows = arr(j && j.rows).map((r) => arr(r).map((y) => str(y, 300))).filter((r) => r.length >= 2).slice(0, 20);
+    return head.length >= 3 && rows.length ? { title: str(j.title, 140), head, rows: rows.map((r) => head.map((_, k) => r[k] || '')), note: str(j.note, 300) } : null;
+  },
+  flow: (j) => {
+    const nodes = arr(j && j.nodes).map((x) => ({ id: str(x && x.id, 20), t: str(x && x.t, 60), s: str(x && x.s, 80) })).filter((x) => x.id && x.t).slice(0, 16);
+    const ids = new Set(nodes.map((x) => x.id));
+    const edges = arr(j && j.edges).map((e) => [str(arr(e)[0], 20), str(arr(e)[1], 20), str(arr(e)[2], 30)]).filter(([a, b]) => ids.has(a) && ids.has(b) && a !== b);
+    return nodes.length >= 2 ? { title: str(j.title, 120), nodes, edges } : null;
+  },
+  pcase: (j) => (j && str(j.say, 10) && str(j.dx, 3) ? {
+    title: str(j.title, 120), who: str(j.who, 80), say: str(j.say, 400), hx: str(j.hx, 800), meds: str(j.meds, 500), allergy: str(j.allergy, 200),
+    vitals: str(j.vitals, 300), labs: str(j.labs, 600), dx: str(j.dx, 200), plan: str(j.plan, 800), keys: arr(j.keys).map((y) => str(y, 160)).filter(Boolean).slice(0, 8),
+  } : null),
+  viva: (j) => arr(j && j.qs).map((x) => ({ q: str(x && x.q, 400), a: str(x && x.a, 800), tip: str(x && x.tip, 300) })).filter((x) => x.q && x.a),
+  poster: (j) => (j && str(j.title, 3) && arr(j.secs).length ? {
+    title: str(j.title, 160), sub: str(j.sub, 200), secs: arr(j.secs).map((x) => ({ h: str(x && x.h, 80), pts: arr(x && x.pts).map((y) => str(y, 300)).filter(Boolean).slice(0, 7) })).filter((x) => x.h && x.pts.length).slice(0, 8),
+    key: arr(j.key).map((y) => str(y, 200)).filter(Boolean).slice(0, 4), refs: arr(j.refs).map((y) => str(y, 240)).filter(Boolean).slice(0, 8),
+  } : null),
+};
+
+/* ---------- the study plan (made here, no AI) ---------- */
+const DAY = 864e5;
+export function makePlan(chs, days, mins) {
+  const n = Math.max(1, Math.min(60, days));
+  const review = n >= 3 ? 1 : 0;
+  const mock = n >= 6 ? 1 : 0;
+  const study = Math.max(1, n - review - mock);
+  const weights = chs.map((c) => Math.max(1, c.ls.reduce((a, x) => a + x, 0)));
+  const total = weights.reduce((a, x) => a + x, 0);
+  const per = total / study;
+  const out = [];
+  let day = [], load = 0;
+  chs.forEach((c, k) => {
+    // a chapter bigger than a day takes several days, in parts
+    const parts = Math.max(1, Math.round(weights[k] / per));
+    for (let p = 0; p < parts; p++) {
+      day.push({ c: c.c, r: c.r, s: c.s, part: parts > 1 ? `${p + 1}/${parts}` : '' });
+      load += weights[k] / parts;
+      if (load >= per * 0.95 && out.length < study - 1) { out.push(day); day = []; load = 0; }
+    }
+  });
+  if (day.length) out.push(day);
+  const start = new Date(); start.setHours(0, 0, 0, 0);
+  const plan = out.map((tasks) => ({ tasks: tasks.map((x) => ({ ...x, k: 'ch' })) }));
+  if (mock) plan.push({ tasks: [{ k: 'mock' }] });
+  if (review) plan.push({ tasks: [{ k: 'review' }] });
+  return plan.map((d, i) => ({ ...d, at: start.getTime() + i * DAY, mins, done: [] }));
+}
+
+/* ---------- files ---------- */
+const save = (blob, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
+export const safeName = (s, ext) => (String(s || 'quack').replace(/[\\/:*?"<>|]+/g, '').trim().slice(0, 60) || 'quack') + ext;
+export function downloadCsv(rows, name) {
+  const q = (x) => `"${String(x == null ? '' : x).replace(/"/g, '""')}"`;
+  save(new Blob(['\ufeff' + rows.map((r) => r.map(q).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' }), name);
+}
+export function downloadIcs(plan, title, name) {
+  const d8 = (ms) => new Date(ms).toISOString().slice(0, 10).replace(/-/g, '');
+  const esc = (s) => String(s).replace(/[\\;,]/g, (c) => '\\' + c).replace(/\n/g, '\\n');
+  const ev = plan.map((d, i) => [
+    'BEGIN:VEVENT', `UID:quack-${d.at}-${i}@pharmaduck.com`, `DTSTAMP:${d8(Date.now())}T000000Z`,
+    `DTSTART;VALUE=DATE:${d8(d.at + 12 * 36e5)}`, `DTEND;VALUE=DATE:${d8(d.at + 36 * 36e5)}`,
+    `SUMMARY:${esc(title(d, i))}`, 'END:VEVENT',
+  ].join('\r\n'));
+  save(new Blob([['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//PharmaDuck//Quack//AR', ...ev, 'END:VCALENDAR'].join('\r\n')], { type: 'text/calendar' }), name);
+}
+export function downloadSvg(svg, name) {
+  const xml = new XMLSerializer().serializeToString(svg);
+  const img = new Image();
+  const w = svg.viewBox.baseVal.width, h = svg.viewBox.baseVal.height;
+  return new Promise((ok, no) => {
+    img.onload = () => {
+      const c = document.createElement('canvas'); c.width = w * 2; c.height = h * 2;
+      const g = c.getContext('2d'); g.fillStyle = '#ffffff'; g.fillRect(0, 0, c.width, c.height); g.scale(2, 2); g.drawImage(img, 0, 0, w, h);
+      c.toBlob((b) => { if (b) { save(b, name); ok(); } else no(new Error('png')); }, 'image/png');
+    };
+    img.onerror = () => no(new Error('svg'));
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml);
+  });
+}
+/* a page to print or save as PDF: a new window with the site's font, opened from the student's tap */
+export function printPage(title, body, { rtl = true, css = '' } = {}) {
+  const w = window.open('', '_blank');
+  if (!w) return false;
+  const e = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  w.document.write(`<!DOCTYPE html><html lang="${rtl ? 'ar' : 'en'}" dir="${rtl ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><title>${e(title)}</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;600;700&display=swap" rel="stylesheet">
+<style>*{box-sizing:border-box}body{font-family:'Readex Pro',Arial,sans-serif;color:#10231a;margin:0;padding:24px;line-height:1.65;font-size:13.5px}
+h1{font-size:24px;color:#065f46;margin:0 0 4px}h2{font-size:17px;color:#065f46;margin:18px 0 4px;border-bottom:2px solid #a7f3d0;padding-bottom:3px}
+.en{font-size:12px;color:#6b7280;direction:ltr;unicode-bidi:isolate}.idea{background:#ecfdf5;border-inline-start:4px solid #10b981;padding:6px 10px;border-radius:6px;margin:6px 0}
+ul{margin:4px 0;padding-inline-start:20px}li{margin:2px 0}table{border-collapse:collapse;width:100%;margin:8px 0;font-size:12.5px}th,td{border:1px solid #cbd5e1;padding:5px 7px;text-align:start;vertical-align:top}th{background:#d1fae5}
+.key{background:#fef3c7;border-radius:6px;padding:6px 10px;margin:6px 0}.foot{margin-top:24px;font-size:11px;color:#6b7280;text-align:center}
+@media print{body{padding:0}h2{break-after:avoid}table,li{break-inside:avoid}}${css}</style></head><body>${body}
+<p class="foot">Quack · PharmaDuck</p></body></html>`);
+  w.document.close();
+  // printed from here, once the font is in (a «Save as PDF» on phones and computers alike)
+  const go = () => { try { w.focus(); w.print(); } catch { /* closed */ } };
+  if (w.document.fonts && w.document.fonts.ready) w.document.fonts.ready.then(() => setTimeout(go, 300)); else setTimeout(go, 900);
+  return true;
+}
