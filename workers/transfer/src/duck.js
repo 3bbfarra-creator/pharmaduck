@@ -289,6 +289,8 @@ async function pick(env, m) {
   for (const [i, o] of CHAIN.entries()) if (o.p === m.p && o !== m && (!o.spare || i < at)) taken.add(await pick(env, o));
   const free = ids.filter((x) => !taken.has(x) && ok(x) && x !== want);
   // a big model first (allam-2-7b was picked once): its family, any family, then small ones
+  // `strict`: only the families it names (OpenRouter's free list has tool-only and odd models: toolcall-fast was picked)
+  if (m.strict) return free.find((x) => m.like.test(x) && !SMALL.test(x)) || free.find((x) => m.like.test(x)) || null;
   return free.find((x) => m.like.test(x) && !SMALL.test(x)) || free.find((x) => !SMALL.test(x)) || free.find((x) => m.like.test(x)) || free[0] || null;
 }
 // id: the answer's `by` and its counter · p: provider · v: its wrangler var · want: default name · like: a stand-in
@@ -298,11 +300,9 @@ const CHAIN = [
   { id: 'mistral', p: 'mistral', v: 'MISTRAL_MODEL', want: 'mistral-saba-latest', like: /saba|^mistral-small-latest$/, day: 400 },
   { id: 'gemini2', p: 'gemini', v: 'GEMINI_MODEL_2', want: 'gemini-flash-latest', like: /^gemini-[\d.]+-flash$/, day: 200, think: false },
   { id: 'gemma', p: 'gemini', v: 'GEMMA_MODEL', want: 'gemma-3-27b-it', like: /^gemma-[\d.n]+-27b-it$|^gemma-.*-it$/, day: 300 },
-  { id: 'sambanova', p: 'sambanova', v: 'SAMBANOVA_MODEL', want: 'DeepSeek-V3-0324', like: /deepseek-v3|deepseek-r1/i, day: 100, spare: true },
-  { id: 'openrouter', p: 'openrouter', v: 'OPENROUTER_MODEL', want: 'deepseek/deepseek-chat-v3-0324:free', like: /deepseek/i, only: /^(?!google\/).*:free$/, day: 25, spare: true },
+  { id: 'openrouter', p: 'openrouter', v: 'OPENROUTER_MODEL', want: 'deepseek/deepseek-chat-v3-0324:free', like: /deepseek|qwen|llama-(3\.3|4)|gpt-oss|glm|kimi/i, only: /^(?!google\/).*:free$/, day: 25, spare: true, strict: true },
   { id: 'qwen', p: 'groq', v: 'GROQ_MODEL_QWEN', want: 'qwen/qwen3-32b', like: /qwen/i, day: 45 },
-  { id: 'sambanova2', p: 'sambanova', v: 'SAMBANOVA_MODEL_2', want: 'Qwen3-32B', like: /qwen|llama-4|maverick|llama-3\.3/i, day: 100, spare: true },
-  { id: 'openrouter2', p: 'openrouter', v: 'OPENROUTER_MODEL_2', want: 'qwen/qwen3-235b-a22b:free', like: /qwen|llama|mistral|deepseek/i, only: /^(?!google\/).*:free$/, day: 25, spare: true },
+  { id: 'openrouter2', p: 'openrouter', v: 'OPENROUTER_MODEL_2', want: 'qwen/qwen3-235b-a22b:free', like: /qwen|deepseek|llama-(3\.3|4)|gpt-oss|glm|kimi/i, only: /^(?!google\/).*:free$/, day: 25, spare: true, strict: true },
   { id: 'cerebras', p: 'cerebras', v: 'CEREBRAS_MODEL', want: 'llama-3.3-70b', like: /llama|qwen|gpt-oss/i, day: 200 },
   { id: 'groq', p: 'groq', v: 'GROQ_MODEL', want: 'llama-3.3-70b-versatile', like: /llama-3|kimi/i, day: 45, spare: true },
   { id: 'groq2', p: 'groq', v: 'GROQ_MODEL_2', want: 'openai/gpt-oss-120b', like: /gpt-oss-120b/, day: 45 },
