@@ -1,39 +1,26 @@
 import React, { useMemo, useState } from 'react';
-import { ShieldCheck, ShieldAlert, ShieldQuestion, BadgeCheck, TriangleAlert, Flag, LoaderCircle, Send, Calculator, CircleAlert } from 'lucide-react';
+import { ShieldCheck, ShieldAlert, ShieldQuestion, BadgeCheck, Flag, LoaderCircle, Send, Calculator, CircleAlert } from 'lucide-react';
 import { verifyDuck, reportDuck } from '@/lib/duck';
 import { FORMULAS, compute, inQuestion, round } from '@/lib/duckCalc';
 
 /* How far a Quack answer can be trusted (owner, 2026-12-21: «كيف ممكن نخليه مضمون لحد عالي» → the 8 steps). The worker's
    checks (workers/transfer/src/duckTrust.js) come with the answer as chk: { v, lines, nums, ver }; here they are shown:
    a label on top (from the notes, partly outside, outside, not in the notes, corrected by the team), each line by what
-   backs it (a dotted line: no source; muted: outside the notes; red: the second model thinks it is wrong), numbers no
-   source says, «تحقق من الجواب» (a second model, on demand) and «بلّغ عن غلط». */
+   backs it (a dotted line: no source; muted: outside the notes), numbers no source says, «تحقق من الجواب» and «بلّغ عن
+   غلط». The second model's review leaves no mark: its corrections are already in the answer and unbacked lines are gone. */
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // lucide «triangle-alert», drawn inline (the answer is html)
-// lucide «check»
-const CHECK = '<svg class="pd-dk-wi" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
-const WARN = '<svg class="pd-dk-wi" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>';
-
 // the answer: plain text with **bold**, «- » points and [n] marks → safe html, each line marked by chk
 export function answerHtml(a, chk, t) {
   const st = (chk && chk.lines) || [];
   const nums = {}; ((chk && chk.nums) || []).forEach((x) => { if (typeof x.k === 'number') (nums[x.k] = nums[x.k] || []).push(x.n); });
-  // the second model's check (duckTrust.js applyVer): a line corrected from the notes, folded with what it said; a line
-  // neither model could back from the notes, «مش أكيدة»
-  const ver = (chk && chk.ver) || {};
-  const fixed = {}; (ver.fixed || []).forEach((x) => { fixed[x.k] = x.was; });
-  const doubt = new Set((ver.doubt || []).map((x) => x.k));
   const inline = (l, k) => {
     let h = esc(l);
     (nums[k] || []).forEach((n) => { const e = esc(n); const at = h.indexOf(e); if (at >= 0) h = h.slice(0, at) + `<mark class="pd-dk-num" title="${esc(t('duck.trust.num'))}">${e}</mark>` + h.slice(at + e.length); });
     return h.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\[(\d{1,2})\]/g, '<sup class="pd-dk-n">$1</sup>');
   };
   const wrap = (h, k) => {
-    if (fixed[k] !== undefined) {
-      return `<span class="pd-dk-fixed">${h}</span> <details class="pd-dk-was"><summary>${CHECK}${esc(t('duck.trust.fixedL'))}</summary>${esc(t('duck.trust.was'))}: ${esc(fixed[k])}</details>`;
-    }
-    if (doubt.has(k)) return `<span class="pd-dk-doubt">${h}</span> <span class="pd-dk-why">${WARN}${esc(t('duck.trust.doubtL'))}</span>`;
     const s = st[k];
     const cls = { none: 'pd-dk-un', weak: 'pd-dk-weak', out: 'pd-dk-out' }[s];
     if (!cls) return h;
@@ -57,13 +44,9 @@ const CHIP = {
 export function TrustChip({ chk, t }) {
   if (!chk || !CHIP[chk.v]) return null;
   const [Ico, cls] = CHIP[chk.v];
-  const ver = chk.ver;
   return (
     <div className="pd-dk-trust">
       <span className={'pd-dk-chip ' + cls}><Ico size={14} aria-hidden="true" />{t('duck.trust.' + chk.v)}</span>
-      {ver && !(ver.fixed || []).length && !(ver.doubt || []).length && <span className="pd-dk-chip ok"><BadgeCheck size={14} aria-hidden="true" />{t('duck.trust.verOk')}</span>}
-      {ver && (ver.fixed || []).length > 0 && <span className="pd-dk-chip ok"><BadgeCheck size={14} aria-hidden="true" />{t('duck.trust.verFixed').replace('{n}', ver.fixed.length)}</span>}
-      {ver && (ver.doubt || []).length > 0 && <span className="pd-dk-chip bad"><TriangleAlert size={14} aria-hidden="true" />{t('duck.trust.verDoubt').replace('{n}', ver.doubt.length)}</span>}
     </div>
   );
 }
@@ -75,7 +58,6 @@ export function TrustKey({ chk, t }) {
   const keys = [
     (st.includes('none') || st.includes('weak')) && 'keyUn',
     chk.nums && chk.nums.some((x) => typeof x.k === 'number') && 'keyNum',
-    chk.ver && (chk.ver.doubt || []).length > 0 && 'keyDoubt',
   ].filter(Boolean);
   if (!keys.length) return null;
   return <p className="pd-dk-dim pd-dk-key">{keys.map((k) => t('duck.trust.' + k)).join(' · ')}</p>;

@@ -3221,14 +3221,6 @@ html.pd-light .pd-dkd-err{color:#b91c1c}
 .pd-dk-chip.bad{color:#e11d48;background:rgba(225,29,72,.1)}
 .pd-dk-un,.pd-dk-weak{text-decoration:underline dotted rgba(234,88,12,.8);text-decoration-thickness:2px;text-underline-offset:4px}
 .pd-dk-out{color:var(--pd-muted)}
-.pd-dk-fixed{background:rgba(16,185,129,.12);border-radius:4px;padding:0 2px}
-.pd-dk-doubt{opacity:.55}
-.pd-dk-was{display:inline-block;margin-inline-start:4px;font-size:12px;color:var(--pd-muted);vertical-align:middle}
-.pd-dk-was summary{display:inline-flex;align-items:center;gap:4px;cursor:pointer;color:#10b981;font-weight:700;list-style:none}
-.pd-dk-was summary::-webkit-details-marker{display:none}
-.pd-dk-was[open]{display:block;margin:4px 0 0;padding:4px 8px;border-radius:8px;background:var(--pd-line-2)}
-.pd-dk-why{display:inline-flex;align-items:center;gap:4px;margin-inline-start:6px;padding:1px 8px;border-radius:8px;background:rgba(234,88,12,.12);color:#ea580c;font-size:12px;font-weight:700}
-.pd-dk-wi{flex:none}
 mark.pd-dk-num{background:rgba(245,158,11,.22);color:inherit;border-radius:4px;padding:0 3px;box-shadow:inset 0 -2px 0 rgba(245,158,11,.8)}
 .pd-dk-key{font-size:12px;margin-top:2px}
 .pd-dk-tacts button{min-height:32px;font-size:12px;padding:0 10px}

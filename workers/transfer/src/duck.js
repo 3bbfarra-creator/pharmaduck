@@ -568,8 +568,8 @@ async function trust(env, day, { q, a, secs, file, seen, hist, p, verify }) {
   if (verify) {
     const got = await answer(env, day, verifyPrompt(q, lc.a, secs, file ? `ملف الطالب:\n${file.t.slice(0, 6000)}` : ''), null, VERIFY_SYS, false, 1200, { skip: new Set([p]) });
     const bad = got ? verifyOf(got.a, lc.a) : null;
-    // the notes decide (duckTrust.js applyVer): a correction quoted from them replaces the line, anything else is «مش أكيدة»
-    if (bad) { const v = applyVer(lc.a, bad, srcText); ver = { by: got.by, fixed: v.fixed, doubt: v.doubt }; if (v.fixed.length) lc = lineCheck(v.a, secs); }
+    // the notes decide (duckTrust.js applyVer): a correction quoted from them replaces the line, an unbacked line is left out
+    if (bad) { const v = applyVer(lc.a, bad, srcText); ver = { by: got.by, n: v.fixed.length + v.doubt.length }; if (ver.n) lc = lineCheck(v.a, secs); }
   }
   const chk = { lines: lc.lines, v: lc.v, nums: numCheck(lc.a, srcText) };
   if (lc.cut) chk.cut = lc.cut;
@@ -661,7 +661,7 @@ export async function duck(path, body, env, now, ip, origin) {
     const srcText = [q, ...secs.map((d) => `${d.h} ${d.en || ''} ${d.t}`)].join('\n');
     const v = applyVer(a, bad, srcText);
     const lc = lineCheck(v.a, secs);
-    return [200, { a: lc.a, chk: { lines: lc.lines, v: lc.v, nums: numCheck(lc.a, srcText), ver: { by: got.by, fixed: v.fixed, doubt: v.doubt } }, left }];
+    return [200, { a: lc.a, chk: { lines: lc.lines, v: lc.v, nums: numCheck(lc.a, srcText), ver: { by: got.by, n: v.fixed.length + v.doubt.length } }, left }];
   }
   if (path !== '/duck/ask') return null;
   const deck = isDeck(body && body.mode);

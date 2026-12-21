@@ -231,9 +231,9 @@ export async function fixOf(env, q, mode) {
 
 /* The student gets one answer, not two models arguing (owner, 2026-12-21: «والطالب شو هيعتمد؟ صح هيك بصير خربطة»).
    The site's notes decide: a line the second model calls wrong is replaced by its correction only when the model quotes the
-   sources word for word and code finds that quote there (fixed: the chat shows the corrected line and, folded, what it
-   said before). With no quote that checks out, neither model is believed: the line is kept but marked «مش أكيدة» (doubt)
-   with the section to read, and the second model's claim is not shown. */
+   sources word for word and code finds that quote there (fixed). With no quote that checks out, neither model is believed
+   and the line is left out (doubt). The student sees only the final answer, with no mark of the review (owner,
+   2026-12-21: «The student doesn't have to see the marked ones… only give the correct explanation or answer»). */
 const flat = (s) => digits(s).toLowerCase().replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[^\p{L}\p{N}.%/]+/gu, ' ').trim();
 export function applyVer(a, bad, srcText) {
   const src = flat(srcText);
@@ -249,5 +249,6 @@ export function applyVer(a, bad, srcText) {
       fixed.push({ k: b.k, was: was.replace(/^\s*[-•*]\s+/, '').slice(0, 400) });
     } else doubt.push({ k: b.k });
   });
-  return { a: lines.join('\n'), fixed, doubt };
+  const drop = new Set(doubt.map((x) => x.k));
+  return { a: lines.filter((_, k) => !drop.has(k)).join('\n'), fixed, doubt };
 }
