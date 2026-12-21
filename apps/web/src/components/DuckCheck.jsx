@@ -11,6 +11,7 @@ const STATE = {
   ok: ['شغّال', CircleCheck, 'ok'],
   nokey: ['ما في مفتاح', CircleMinus, 'off'],
   full: ['خلص يومه', CircleAlert, 'warn'],
+  busy: ['مزحوم عندهم، بيجرّب غيره', CircleAlert, 'warn'],
   empty: ['رد فاضي', CircleAlert, 'warn'],
   error: ['ما زبط', CircleX, 'bad'],
   nomodel: ['الموديل مش متوفر', CircleX, 'bad'],

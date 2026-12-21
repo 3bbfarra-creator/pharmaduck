@@ -330,18 +330,29 @@ const sick = new Map();
 const isSick = (p, x) => (sick.get(p + ':' + x) || 0) > Date.now();
 const modelErr = (e) => !!e && (e.status === 503 || e.status === 404 || (e.status === 402 && /^ollama /.test(String(e.message))) || (e.status === 429 && /provider returned error/i.test(String(e.message)))
   || /no serving capacity|not available|does not exist|no endpoints/i.test(String(e.message)));
+// `prefer`: the families an entry tries first, in this order (owner's check, 2026-12-21: OpenRouter's free list is mostly
+// Z.ai's GLM, busy upstream all day, and Ollama's big models are paid); ids no `prefer` names keep their order after them
+const prefOf = (m, ids) => {
+  if (!m.prefer) return ids;
+  const at = (x) => { const i = m.prefer.findIndex((r) => r.test(x)); return i < 0 ? m.prefer.length : i; };
+  return ids.map((x, i) => [x, at(x), i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map((x) => x[0]);
+};
+// a model outside a free plan (Ollama's 402) will not join it today: left for a day, not SICK
+const sickFor = (e) => (e && e.status === 402 ? 24 * 3600000 : SICK);
+// how many stand-ins one question may try after the first (Ollama: until a free-plan model answers)
+const triesOf = (m) => m.tries || 1;
 const SMALL = /(^|[-_/:])([1-9]|1[0-4])(\.\d)?b\b|mini|nano|tiny|\bsmall/i;
 async function pick(env, m) {
   const want = env[m.v] || m.want;
   const ids = await modelsOf(env, m.p);
   if (!ids || !ids.length || (ids.includes(want) && !isSick(m.p, want))) return want;
   const ok = (x) => !NOT_CHAT.test(x) && (!m.only || m.only.test(x)) && !isSick(m.p, x);
-  if (!m.spare) return ids.find((x) => m.like.test(x) && ok(x)) || null;
+  if (!m.spare) return prefOf(m, ids.filter((x) => m.like.test(x) && ok(x)))[0] || null;
   // `spare`: never the model another entry of this provider uses; the family it likes first, else any big chat model
   const taken = new Set();
   const at = CHAIN.indexOf(m);
   for (const [i, o] of CHAIN.entries()) if (o.p === m.p && o !== m && (!o.spare || i < at)) taken.add(await pick(env, o));
-  const free = ids.filter((x) => !taken.has(x) && ok(x) && x !== want);
+  const free = prefOf(m, ids.filter((x) => !taken.has(x) && ok(x) && x !== want));
   // a big model first (allam-2-7b was picked once): its family, any family, then small ones
   // `strict`: only the families it names (OpenRouter's free list has tool-only and odd models: toolcall-fast was picked)
   if (m.strict) return free.find((x) => m.like.test(x) && !SMALL.test(x)) || free.find((x) => m.like.test(x)) || null;
@@ -354,14 +365,14 @@ const CHAIN = [
   { id: 'mistral', p: 'mistral', v: 'MISTRAL_MODEL', want: 'mistral-saba-latest', like: /saba|^mistral-small-latest$/, day: 400 },
   { id: 'gemini2', p: 'gemini', v: 'GEMINI_MODEL_2', want: 'gemini-flash-latest', like: /^gemini-[\d.]+-flash$/, day: 200, think: false },
   { id: 'gemma', p: 'gemini', v: 'GEMMA_MODEL', want: 'gemma-3-27b-it', like: /^gemma-[\d.n]+-27b-it$|^gemma-.*-it$/, day: 300 },
-  { id: 'openrouter', p: 'openrouter', v: 'OPENROUTER_MODEL', want: 'deepseek/deepseek-chat-v3-0324:free', like: /deepseek|qwen|llama-(3\.3|4)|gpt-oss|glm|kimi/i, only: /^(?!google\/).*:free$/, day: 25, spare: true, strict: true },
+  { id: 'openrouter', p: 'openrouter', v: 'OPENROUTER_MODEL', want: 'deepseek/deepseek-chat-v3-0324:free', like: /deepseek|qwen|llama-(3\.3|4)|gpt-oss|glm|kimi/i, prefer: [/deepseek/i, /qwen/i, /llama/i, /gpt-oss/i, /kimi/i], only: /^(?!google\/).*:free$/, day: 25, spare: true, strict: true },
   { id: 'qwen', p: 'groq', v: 'GROQ_MODEL_QWEN', want: 'qwen/qwen3-32b', like: /qwen/i, day: 45 },
-  { id: 'openrouter2', p: 'openrouter', v: 'OPENROUTER_MODEL_2', want: 'qwen/qwen3-235b-a22b:free', like: /qwen|deepseek|llama-(3\.3|4)|gpt-oss|glm|kimi/i, only: /^(?!google\/).*:free$/, day: 25, spare: true, strict: true },
+  { id: 'openrouter2', p: 'openrouter', v: 'OPENROUTER_MODEL_2', want: 'qwen/qwen3-235b-a22b:free', like: /qwen|deepseek|llama-(3\.3|4)|gpt-oss|glm|kimi/i, prefer: [/qwen/i, /deepseek/i, /llama/i, /gpt-oss/i, /kimi/i], only: /^(?!google\/).*:free$/, day: 25, spare: true, strict: true },
   { id: 'cerebras', p: 'cerebras', v: 'CEREBRAS_MODEL', want: 'llama-3.3-70b', like: /llama|qwen|gpt-oss/i, day: 200 },
   { id: 'groq', p: 'groq', v: 'GROQ_MODEL', want: 'llama-3.3-70b-versatile', like: /llama-3|kimi/i, day: 45, spare: true },
   { id: 'groq2', p: 'groq', v: 'GROQ_MODEL_2', want: 'openai/gpt-oss-120b', like: /gpt-oss-120b/, day: 45 },
   { id: 'llama4', p: 'groq', v: 'GROQ_MODEL_L4', want: 'meta-llama/llama-4-maverick-17b-128e-instruct', like: /llama-4|deepseek|mistral/i, day: 45, spare: true },
-  { id: 'ollama', p: 'ollama', v: 'OLLAMA_MODEL', want: 'gpt-oss:120b', like: /gpt-oss|qwen3|deepseek|glm|kimi|gemma|llama/i, day: 60 },
+  { id: 'ollama', p: 'ollama', v: 'OLLAMA_MODEL', want: 'gemma4:31b', like: /gemma|gpt-oss|qwen|mistral|ministral|llama|deepseek|glm|kimi/i, prefer: [/^gemma4?:/i, /gpt-oss:20b/i, /gemma/i, /gpt-oss/i, /qwen/i, /mistral|ministral/i], tries: 6, day: 60 },
   // Cloudflare's models share one free daily allowance, so each has a small day
   { id: 'cf', p: 'cf', v: 'DUCK_CF_MODEL', want: '@cf/meta/llama-3.3-70b-instruct-fp8-fast', alt: ['@cf/openai/gpt-oss-120b'], day: 40 },
   { id: 'cf2', p: 'cf', v: 'DUCK_CF_MODEL_2', want: '@cf/openai/gpt-oss-120b', alt: ['@cf/google/gemma-3-12b-it', '@cf/mistralai/mistral-small-3.1-24b-instruct', '@cf/qwen/qwq-32b'], day: 30 },
@@ -399,8 +410,8 @@ async function check(env, day) {
       else {
         for (let k = 0; ; k++) {
           try { a = await run(env, m, model, 'رد بكلمة وحدة بس: تمام'); break; } catch (e) {
-            if (k >= 2 || !modelErr(e)) throw e;
-            sick.set(m.p + ':' + model, Date.now() + SICK);
+            if (k >= Math.max(2, triesOf(m)) || !modelErr(e)) throw e;
+            sick.set(m.p + ':' + model, Date.now() + sickFor(e));
             const next = await pick(env, m);
             if (!next || next === model) throw e;
             model = row.instead = next;
@@ -409,7 +420,8 @@ async function check(env, day) {
       }
       return { ...row, state: a ? 'ok' : 'empty', ms: Date.now() - t0, say: String(a).slice(0, 40) };
     } catch (e) {
-      return { ...row, state: e && e.status === 429 ? 'full' : 'error', ms: Date.now() - t0, code: String((e && e.message) || e).slice(0, 120) };
+      // an upstream 429 (OpenRouter's «Provider returned error») is that model busy at its source, not this entry's day
+      return { ...row, state: e && e.status === 429 ? (modelErr(e) ? 'busy' : 'full') : 'error', ms: Date.now() - t0, code: String((e && e.message) || e).slice(0, 120) };
     }
   }));
 }
@@ -424,13 +436,14 @@ async function answer(env, day, prompt, img, sys, big, max = 1800) {
     if ((await bump(env, '*' + m.id, day, capOf(env, m))) < 0) continue;
     try {
       let a;
-      try { a = await run(env, m, model, prompt, img, sys, max); } catch (e) {
-        // this model is down, not the provider: one more try on its next stand-in
-        if (m.p === 'cf' || !modelErr(e)) throw e;
-        sick.set(m.p + ':' + model, Date.now() + SICK);
-        model = await pick(env, m);
-        if (!model || (img && !SEES.test(model)) || (big && !LONG.test(model))) continue;
-        a = await run(env, m, model, prompt, img, sys, max);
+      // this model is down, not the provider: its next stand-ins (one, or `tries`)
+      for (let k = 0; ; k++) {
+        try { a = await run(env, m, model, prompt, img, sys, max); break; } catch (e) {
+          if (m.p === 'cf' || !modelErr(e) || k >= triesOf(m)) throw e;
+          sick.set(m.p + ':' + model, Date.now() + sickFor(e));
+          model = await pick(env, m);
+          if (!model || (img && !SEES.test(model)) || (big && !LONG.test(model))) break;
+        }
       }
       if (a) return { a, by: m.id };
     } catch (e) {
