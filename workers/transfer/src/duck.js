@@ -218,6 +218,19 @@ async function askOpenAi(P, key, model, prompt, img = null, sys = SYSTEM) {
   // Qwen 3 and other thinking models may put their reasoning first in <think>…</think>: the student gets only the answer
   return String((((j.choices || [])[0] || {}).message || {}).content || '').replace(/<think>[\s\S]*?(<\/think>|$)/g, '').trim();
 }
+// Cloudflare retires models (owner's check, 2026-12-21: qwen3-30b «deprecated»): an entry's `alt` are tried in order and
+// a retired one is skipped for the rest of this worker's life
+const cfDead = new Set();
+const cfOf = (env, m) => [env[m.v] || m.want, ...(m.alt || [])].find((x) => !cfDead.has(x)) || null;
+async function askCfOf(env, m, prompt, sys) {
+  for (let model = cfOf(env, m); model; model = cfOf(env, m)) {
+    try { return { model, a: await askCf(env, model, prompt, sys) }; } catch (e) {
+      if (!/deprecat|5028|5007|no such model|not found/i.test(String((e && e.message) || e))) throw e;
+      cfDead.add(model);
+    }
+  }
+  throw new Error('cf: every model of this entry is retired');
+}
 async function askCf(env, model, prompt, sys = SYSTEM) {
   const out = await env.AI.run(model, {
     messages: [{ role: 'system', content: sys }, { role: 'user', content: prompt }],
@@ -256,17 +269,20 @@ async function modelsOf(env, pid) {
 }
 // the model a CHAIN entry uses today: its own name when the provider has it, else the first of the list that fits `like`
 const NOT_CHAT = /guard|embed|whisper|tts|audio|vision|image|moderation|aqa|imagen|veo|live|transcri|safety|orpheus|compound|ocr/i;
+const SMALL = /(^|[-_/:])([1-9]|1[0-4])(\.\d)?b\b|mini|nano|tiny|\bsmall/i;
 async function pick(env, m) {
   const want = env[m.v] || m.want;
   const ids = await modelsOf(env, m.p);
   if (!ids || !ids.length || ids.includes(want)) return want;
-  const fit = ids.find((x) => m.like.test(x) && !NOT_CHAT.test(x));
-  if (fit || !m.spare) return fit || null;
-  // `spare`: the provider no longer has this family at all, so take a chat model none of its other entries uses
+  const ok = (x) => !NOT_CHAT.test(x) && (!m.only || m.only.test(x));
+  if (!m.spare) return ids.find((x) => m.like.test(x) && ok(x)) || null;
+  // `spare`: never the model another entry of this provider uses; the family it likes first, else any big chat model
   const taken = new Set();
   const at = CHAIN.indexOf(m);
   for (const [i, o] of CHAIN.entries()) if (o.p === m.p && o !== m && (!o.spare || i < at)) taken.add(await pick(env, o));
-  return ids.find((x) => !taken.has(x) && !NOT_CHAT.test(x) && x !== want) || null;
+  const free = ids.filter((x) => !taken.has(x) && ok(x) && x !== want);
+  // a big model first (allam-2-7b was picked once): its family, any family, then small ones
+  return free.find((x) => m.like.test(x) && !SMALL.test(x)) || free.find((x) => !SMALL.test(x)) || free.find((x) => m.like.test(x)) || free[0] || null;
 }
 // id: the answer's `by` and its counter · p: provider · v: its wrangler var · want: default name · like: a stand-in
 // when that name is gone · day: its default daily cap
@@ -275,24 +291,24 @@ const CHAIN = [
   { id: 'mistral', p: 'mistral', v: 'MISTRAL_MODEL', want: 'mistral-saba-latest', like: /saba|^mistral-small-latest$/, day: 400 },
   { id: 'gemini2', p: 'gemini', v: 'GEMINI_MODEL_2', want: 'gemini-flash-latest', like: /^gemini-[\d.]+-flash$/, day: 200, think: false },
   { id: 'gemma', p: 'gemini', v: 'GEMMA_MODEL', want: 'gemma-3-27b-it', like: /^gemma-[\d.n]+-27b-it$|^gemma-.*-it$/, day: 300 },
-  { id: 'sambanova', p: 'sambanova', v: 'SAMBANOVA_MODEL', want: 'DeepSeek-V3-0324', like: /deepseek-v3/i, day: 100 },
-  { id: 'openrouter', p: 'openrouter', v: 'OPENROUTER_MODEL', want: 'deepseek/deepseek-chat-v3-0324:free', like: /deepseek.*:free$/, day: 25 },
+  { id: 'sambanova', p: 'sambanova', v: 'SAMBANOVA_MODEL', want: 'DeepSeek-V3-0324', like: /deepseek-v3|deepseek-r1/i, day: 100, spare: true },
+  { id: 'openrouter', p: 'openrouter', v: 'OPENROUTER_MODEL', want: 'deepseek/deepseek-chat-v3-0324:free', like: /deepseek/i, only: /:free$/, day: 25, spare: true },
   { id: 'qwen', p: 'groq', v: 'GROQ_MODEL_QWEN', want: 'qwen/qwen3-32b', like: /qwen/i, day: 45 },
-  { id: 'sambanova2', p: 'sambanova', v: 'SAMBANOVA_MODEL_2', want: 'Qwen3-32B', like: /qwen/i, day: 100 },
-  { id: 'openrouter2', p: 'openrouter', v: 'OPENROUTER_MODEL_2', want: 'qwen/qwen3-235b-a22b:free', like: /qwen.*:free$/, day: 25 },
+  { id: 'sambanova2', p: 'sambanova', v: 'SAMBANOVA_MODEL_2', want: 'Qwen3-32B', like: /qwen|llama-4|maverick|llama-3\.3/i, day: 100, spare: true },
+  { id: 'openrouter2', p: 'openrouter', v: 'OPENROUTER_MODEL_2', want: 'qwen/qwen3-235b-a22b:free', like: /qwen|llama|gemma|mistral/i, only: /:free$/, day: 25, spare: true },
   { id: 'cerebras', p: 'cerebras', v: 'CEREBRAS_MODEL', want: 'llama-3.3-70b', like: /llama|qwen|gpt-oss/i, day: 200 },
   { id: 'groq', p: 'groq', v: 'GROQ_MODEL', want: 'llama-3.3-70b-versatile', like: /llama-3|kimi/i, day: 45, spare: true },
   { id: 'groq2', p: 'groq', v: 'GROQ_MODEL_2', want: 'openai/gpt-oss-120b', like: /gpt-oss-120b/, day: 45 },
   { id: 'llama4', p: 'groq', v: 'GROQ_MODEL_L4', want: 'meta-llama/llama-4-maverick-17b-128e-instruct', like: /llama-4|deepseek|mistral/i, day: 45, spare: true },
   // Cloudflare's models share one free daily allowance, so each has a small day
-  { id: 'cf', p: 'cf', v: 'DUCK_CF_MODEL', want: '@cf/meta/llama-3.3-70b-instruct-fp8-fast', day: 40 },
-  { id: 'cf2', p: 'cf', v: 'DUCK_CF_MODEL_2', want: '@cf/qwen/qwen3-30b-a3b-fp8', day: 30 },
-  { id: 'cf3', p: 'cf', v: 'DUCK_CF_MODEL_3', want: '@cf/meta/llama-4-scout-17b-16e-instruct', day: 30 },
+  { id: 'cf', p: 'cf', v: 'DUCK_CF_MODEL', want: '@cf/meta/llama-3.3-70b-instruct-fp8-fast', alt: ['@cf/openai/gpt-oss-120b'], day: 40 },
+  { id: 'cf2', p: 'cf', v: 'DUCK_CF_MODEL_2', want: '@cf/openai/gpt-oss-120b', alt: ['@cf/google/gemma-3-12b-it', '@cf/mistralai/mistral-small-3.1-24b-instruct', '@cf/qwen/qwq-32b'], day: 30 },
+  { id: 'cf3', p: 'cf', v: 'DUCK_CF_MODEL_3', want: '@cf/meta/llama-4-scout-17b-16e-instruct', alt: ['@cf/google/gemma-3-12b-it', '@cf/mistralai/mistral-small-3.1-24b-instruct'], day: 30 },
 ];
 const keyOf = (m) => (m.p === 'cf' ? 'AI' : PROV[m.p].key);
 const capOf = (env, m) => +env['DUCK_' + m.id.toUpperCase() + '_DAY'] || m.day;
 async function run(env, m, model, prompt, img, sys) {
-  if (m.p === 'cf') return askCf(env, model, prompt, sys);
+  if (m.p === 'cf') return (await askCfOf(env, m, prompt, sys)).a;
   if (m.p === 'gemini') return askGemini(env, model, prompt, m.think !== false, img, sys);
   return askOpenAi(PROV[m.p], env[PROV[m.p].key], model, prompt, img, sys);
 }
@@ -311,12 +327,14 @@ async function check(env, day) {
     const cap = capOf(env, m);
     const row = { id: m.id, model: env[m.v] || m.want, cap, used: Math.min(used[m.id] || 0, cap) };
     if (!env[keyOf(m)]) return { ...row, state: 'nokey' };
-    const model = m.p === 'cf' ? row.model : await pick(env, m);
-    if (!model) return { ...row, state: 'nomodel' };
+    const model = m.p === 'cf' ? cfOf(env, m) : await pick(env, m);
+    if (!model) return { ...row, state: 'nomodel', has: ((lists[m.p] || {}).ids || []).filter((x) => !NOT_CHAT.test(x)).slice(0, 6).join(' · ') };
     if (model !== row.model) row.instead = model;
     const t0 = Date.now();
     try {
-      const a = await run(env, m, model, 'رد بكلمة وحدة بس: تمام');
+      let a;
+      if (m.p === 'cf') { const o = await askCfOf(env, m, 'رد بكلمة وحدة بس: تمام'); a = o.a; if (o.model !== row.model) row.instead = o.model; }
+      else a = await run(env, m, model, 'رد بكلمة وحدة بس: تمام');
       return { ...row, state: a ? 'ok' : 'empty', ms: Date.now() - t0, say: String(a).slice(0, 40) };
     } catch (e) {
       return { ...row, state: e && e.status === 429 ? 'full' : 'error', ms: Date.now() - t0, code: String((e && e.message) || e).slice(0, 120) };
@@ -327,8 +345,8 @@ async function check(env, day) {
 async function answer(env, day, prompt, img, sys) {
   for (const m of CHAIN) {
     if (!env[keyOf(m)] || (img && m.p === 'cf')) continue;
-    const model = m.p === 'cf' ? env[m.v] || m.want : await pick(env, m);
-    if (m.p !== 'cf' && !model) continue;
+    const model = m.p === 'cf' ? cfOf(env, m) : await pick(env, m);
+    if (!model) continue;
     if (img && !SEES.test(model)) continue;
     if ((await bump(env, '*' + m.id, day, capOf(env, m))) < 0) continue;
     try {

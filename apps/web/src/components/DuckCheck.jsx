@@ -54,6 +54,7 @@ export default function DuckCheck() {
                     <small>{r.used} من {r.cap} اليوم</small>
                   </span>
                   {r.code && r.state !== 'ok' && <code className="pd-dkm-err" dir="ltr">{r.code}</code>}
+                  {r.has && <code className="pd-dkm-err" dir="ltr">{'عنده: ' + r.has}</code>}
                 </div>
               );
             })}
