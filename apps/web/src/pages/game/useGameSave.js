@@ -3,7 +3,7 @@ import { CHARACTERS, WEAPONS, STAGES, MONSTERS, BOSSES, WAVE_MODIFIERS, UPGRADE_
 import { ownedPharmacistTexts } from '@/lib/megaTextUnlocks.js';
 import { inventoryService } from '@/services/inventoryService.js';
 import { DAILY_COINS } from './daily.js';
-import { twIsAdmin } from '@/lib/tweaks';
+import { twIsDev } from '@/lib/tweaks';
 
 // Map character id -> Fun-page achievement track type
 const CHAR_EQUIP_TRACK = {
@@ -598,11 +598,13 @@ export function useGameSave() {
           },
         };
       }
-      // the owner's test code (2026-12-19: «اعملي كود مطورين بيفتح كل شي»، then «خليه يشتغل بس الي»), as often as you like:
-      // only for the owner's account, signed in, on the test site and on pharmaduck.com (and in local dev).
-      // Opens every character and weapon (the two secret-code ones and فارما ليجند too), all 68 stages, the whole codex, and gives 50000 coins.
-      if ((upper === 'DEVDUCK68' || upper === 'DEVDUCK70') && (import.meta.env.DEV || twIsAdmin())) {
-        result = { ok: true, msg: '🛠 كود المطورين: انفتح كل شي (+50000 عملة)' };
+      // the developers' code (owner, 2026-12-19: «اعملي كود مطورين بيفتح كل شي»; 2026-12-21: «خليه يفتح كل شي ما عدا المراحل، وخليه
+      // متاح للمطورين بس»), as often as you like: any developer's or the owner's signed-in account (and local dev).
+      // Opens every character and weapon (the two secret-code ones and فارما ليجند too), the whole codex, and gives 50000 coins;
+      // stages and «بلا نهاية» stay as the player reached them.
+      if (upper === 'DEVDUCK68' || upper === 'DEVDUCK70') {
+        if (!(import.meta.env.DEV || twIsDev())) { result = { ok: false, msg: 'هاد الكود للمطورين بس — سجّل دخول بحساب مطوّر' }; return prev; }
+        result = { ok: true, msg: '🛠 كود المطورين: انفتح كل شي ما عدا المراحل (+50000 عملة)' };
         const allChars = CHARACTERS.filter(c => !c.locked).map(c => c.id);
         const allWeapons = WEAPONS.filter(w => !w.locked).map(w => w.id);
         const cx = prev.codexUnlocked || {};
@@ -612,8 +614,6 @@ export function useGameSave() {
           coins: prev.coins + 50000,
           ownedCharacters: plus(prev.ownedCharacters, allChars),
           ownedWeapons: plus(prev.ownedWeapons, allWeapons),
-          unlockedStages: plus(prev.unlockedStages, [...STAGES.map(st => st.id), STAGES.length + 1]),
-          endless: { ...(prev.endless || {}), open: true },
           encounteredModifiers: plus(prev.encounteredModifiers, WAVE_MODIFIERS.filter(m => !m.locked).map(m => m.id)),
           codexUnlocked: {
             ...cx,
