@@ -150,7 +150,7 @@ function footer(c, T, rtl, P, k, n, title) {
   c.fillText(`${k} / ${n}`, rtl ? P.M : P.W - P.M, P.H - 50);
   c.direction = AR.test(title) ? 'rtl' : 'ltr'; c.textAlign = rtl ? 'right' : 'left';
   const t = title.length > 70 ? title.slice(0, 68) + '…' : title;
-  c.fillText(t + '  ·  Quack', rtl ? P.W - P.M : P.M, P.H - 50);
+  c.fillText(t, rtl ? P.W - P.M : P.M, P.H - 50);
 }
 
 /* A paper of flowing units on A4 pages: [{ canvas }] */

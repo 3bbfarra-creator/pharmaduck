@@ -516,7 +516,7 @@ export async function pdfOf(pages, pt, meta = {}) {
   const pdf = await L.PDFDocument.create();
   if (meta.title) pdf.setTitle(meta.title);
   if (meta.who) pdf.setAuthor(meta.who);
-  pdf.setCreator('Quack · PharmaDuck');
+  pdf.setCreator('PharmaDuck');
   let font = null;
   try {
     const { default: fontkit } = await import('@pdf-lib/fontkit');

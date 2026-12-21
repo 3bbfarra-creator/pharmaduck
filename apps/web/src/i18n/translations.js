@@ -178,7 +178,7 @@ export const translations = {
       retry: 'جرّب كمان مرة',
       paper: 'حمّل PDF بشكل الموقع',
       paperPro: 'حمّل البحث PDF',
-      rq: { title: 'قبل ما أكتب البحث', lang: 'لغة البحث', look: 'شكل البحث', ar: 'عربي', en: 'English', site: 'بستايل الموقع', pro: 'بحث بروفشينال', siteSay: 'ألوان الموقع وخطّه، أيقونات ونقاط مرتبة، سهل تذاكر منه.', proSay: 'صفحات بيضا بخط رسمي، ملخص وكلمات مفتاحية، أقسام مرقّمة ومراجع، جاهز تسلّمه.', go: 'اكتب البحث', chose: '{lang} · {look}' },
+      rq: { title: 'قبل ما أكتب البحث', lang: 'لغة البحث', look: 'شكل البحث', ar: 'عربي', en: 'English', site: 'بستايل الموقع', pro: 'بحث بروفشينال', form: 'نوع البحث', formal: 'بحث رسمي', qa: 'سؤال وجواب', formalSay: 'عنوان، ملخص، مقدمة، أقسام وخلاصة، والمراجع اللي من برّا الموقع كاملة.', qaSay: 'الموضوع بأول الملف وبعده الجواب مرتب، بدون مقدمة ولا مراجع.', siteSay: 'بألوان الموقع وخطّه.', proSay: 'صفحات بيضا بخط رسمي، جاهز تسلّمه.', go: 'اكتب البحث', chose: '{lang} · {form} · {look}', ready: 'البحث جاهز' },
       trust: {
         site: 'من شرح الموقع',
         mixed: 'جزء منه من برّا الشرح',
@@ -609,7 +609,7 @@ export const translations = {
       retry: 'Try again',
       paper: 'Download PDF in the site\'s look',
       paperPro: 'Download the paper as PDF',
-      rq: { title: 'Before I write the research', lang: 'Language', look: 'Look', ar: 'عربي', en: 'English', site: 'Site style', pro: 'Professional paper', siteSay: 'The site\'s colours and font, icons and tidy points, easy to study from.', proSay: 'White pages in a formal serif, abstract and keywords, numbered sections and references, ready to hand in.', go: 'Write the research', chose: '{lang} · {look}' },
+      rq: { title: 'Before I write the research', lang: 'Language', look: 'Look', ar: 'عربي', en: 'English', site: 'Site style', pro: 'Professional paper', form: 'Kind', formal: 'Formal research', qa: 'Question and answer', formalSay: 'Title, abstract, introduction, sections and conclusion, with full references for sources outside the site.', qaSay: 'The topic at the top, then the answer, no introduction or references.', siteSay: 'In the site\'s colours and font.', proSay: 'White pages in a formal serif, ready to hand in.', go: 'Write the research', chose: '{lang} · {form} · {look}', ready: 'Your research is ready' },
       trust: {
         site: 'From the site\'s notes',
         mixed: 'Partly from outside the notes',
