@@ -3,7 +3,7 @@
    report tool and the other answer tools (A4 pages from its markdown), drawn on canvases with lib/deckDraw.js's kit
    (Readex Pro, the three site looks, «لمعة», lucide icons) and saved as a PDF by pdf-lib. A paper is a list of units
    (a heading, a box, one point, one table row…) measured first, then laid on pages, so a page breaks between them. */
-import { KIT, lookOf, loadFonts } from '@/lib/deckDraw';
+import { KIT, lookOf, loadFonts, pdfOf } from '@/lib/deckDraw';
 import { pOf } from '@/lib/duckDeck';
 
 const { AR, f, fit, lines, heightOf, rr, shine, glass, bg, icon, tile, pill, save, blobOf } = KIT;
@@ -184,11 +184,12 @@ async function flow(doc, make, scale = 1) {
     c.width = Math.round(P.W * scale); c.height = Math.round(P.H * scale);
     const ctx = c.getContext('2d');
     ctx.scale(scale, scale);
+    ctx.__rec = [];
     bg(ctx, T, k === 0, P.W, P.H);
     if (k === 0) await top0.draw(ctx);
     for (const { u, y: yy } of pages[k]) await u.draw(ctx, P.M, yy, w);
     footer(ctx, T, rtl, P, k + 1, pages.length, doc.title);
-    out.push({ canvas: c });
+    out.push({ canvas: c, text: ctx.__rec, W: P.W, H: P.H });
   }
   return out;
 }
@@ -257,6 +258,7 @@ export async function drawPoster(po, scale = 1) {
   c.width = Math.round(P.W * scale); c.height = Math.round(P.H * scale);
   const ctx = c.getContext('2d');
   ctx.scale(scale, scale);
+  ctx.__rec = [];
   const w = P.W - 2 * P.M, gap = 40, colW = (w - gap) / 2;
   const plan = (s) => {
     const m = measureCtx();
@@ -330,18 +332,13 @@ export async function drawPoster(po, scale = 1) {
     let ty = ry + 70;
     L.rLs.forEach((rl) => { ty += lines(ctx, rl, P.M + 30, ty, w - 60, { color: T.muted, rtl: rtl && AR.test(rl.ls[0] || '') }) + 6; });
   }
-  return [{ canvas: c }];
+  return [{ canvas: c, text: ctx.__rec, W: P.W, H: P.H }];
 }
 
-/* the pages as one PDF */
+/* the pages as one PDF, with its text layer (deckDraw.js pdfOf) */
 export async function savePdf(pages, name, size = A4) {
-  const { PDFDocument } = await import('pdf-lib');
-  const pdf = await PDFDocument.create();
-  for (const p of pages) {
-    const jpg = await pdf.embedJpg(await (await blobOf(p.canvas)).arrayBuffer());
-    pdf.addPage(size.pt).drawImage(jpg, { x: 0, y: 0, width: size.pt[0], height: size.pt[1] });
-  }
-  save(new Blob([await pdf.save()], { type: 'application/pdf' }), name);
+  const bytes = await pdfOf(pages, size.pt, { title: name.replace(/\.pdf$/, '') });
+  save(new Blob([bytes], { type: 'application/pdf' }), name);
 }
 
 // the site theme the student uses now, the paper's look until they choose another

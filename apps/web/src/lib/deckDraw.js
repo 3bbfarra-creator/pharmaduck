@@ -120,6 +120,39 @@ function fit(ctx, text, w, h, { max, min = 18, weight = 400, lh = 1.4, rows = 99
   return { s: min, ls, lh };
 }
 // lines drawn from (x, y) top; `side` 'start' | 'center' | 'end' in the deck's direction
+/* The text layer (owner, 2026-12-21: «خلي الـ PDF ينسخ منه الكلام ويبحث فيه»): while a page is drawn for a download,
+   ctx.__rec collects every line drawn with its box (canvas units), and pdfOf() lays it as invisible text over the
+   picture, so the PDF can be searched, selected and copied. Kept in logical order: PDFium, pdf.js and poppler all read
+   it back right that way. */
+// a line is kept as its runs of one direction, each at its place in the picture: a reader that meets English inside
+// an Arabic line in one piece turns the English around (PDFium did: «nienoihtollateM»)
+const LAT = /[A-Za-z0-9\u00C0-\u024F]/;
+function rec(ctx, t0, left, base, w, s) {
+  if (!ctx.__rec || !t0 || !(w > 0)) return;
+  const t = String(t0).replace(/[\u2066-\u2069]/g, '');
+  if (!(AR.test(t) && LAT.test(t))) { ctx.__rec.push({ t, x: left, y: base, w, s }); return; }
+  const runs = [];
+  for (const ch of t) {
+    const d = AR.test(ch) ? 'R' : LAT.test(ch) ? 'L' : '';
+    const last = runs[runs.length - 1];
+    if (last && (!d || last.d === d || !last.d)) { last.t += ch; if (!last.d) last.d = d; } else runs.push({ d, t: ch });
+  }
+  const rtl = AR.test(t.match(/[A-Za-z\u0600-\u06FF]/) ? t.match(/[A-Za-z\u0600-\u06FF]/)[0] : '') || ctx.direction === 'rtl';
+  const all = ctx.measureText(t).width || w;
+  const k = w / all;
+  let cur = rtl ? left + w : left;
+  runs.forEach((r) => {
+    const rw = ctx.measureText(r.t).width * k;
+    const x = rtl ? cur - rw : cur;
+    cur = rtl ? cur - rw : cur + rw;
+    const txt = r.t.trim();
+    if (!txt) return;
+    // the run's own spaces left out of its box
+    const lead = ctx.measureText(r.t.slice(0, r.t.length - r.t.trimStart().length)).width * k;
+    const tw = ctx.measureText(txt).width * k;
+    ctx.__rec.push({ t: txt, x: rtl ? x + rw - lead - tw : x + lead, y: base, w: tw, s });
+  });
+}
 function lines(ctx, L, x, y, w, { color, weight = 400, side = 'start', rtl, grad }) {
   ctx.font = f(weight, L.s);
   ctx.fillStyle = grad || color;
@@ -128,10 +161,12 @@ function lines(ctx, L, x, y, w, { color, weight = 400, side = 'start', rtl, grad
     const own = AR.test(ln) ? 'rtl' : 'ltr';
     ctx.direction = side === 'center' || rtl ? own : 'ltr';   // a line with no Arabic in an Arabic deck keeps its full stop at its end
     const yy = y + L.s * (0.95 + k * L.lh);
-    if (side === 'center') { ctx.textAlign = 'center'; ctx.fillText(ln, x + w / 2, yy); return; }
+    const mw = ctx.__rec ? ctx.measureText(ln).width : 0;
+    if (side === 'center') { ctx.textAlign = 'center'; ctx.fillText(ln, x + w / 2, yy); rec(ctx, ln, x + w / 2 - mw / 2, yy, mw, L.s); return; }
     const right = (side === 'start') === rtl;
     ctx.textAlign = right ? 'right' : 'left';
     ctx.fillText(ln, right ? x + w : x, yy);
+    rec(ctx, ln, right ? x + w - mw : x, yy, mw, L.s);
   });
   return L.ls.length * L.s * L.lh;
 }
@@ -193,6 +228,7 @@ function pill(ctx, T, text, x, y, { size = 26, fill, color, side, rtl }) {
   ctx.fillStyle = fill; ctx.fill();
   ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText(text, xx + w / 2, y + h / 2 + 1);
+  rec(ctx, text, xx + size * 0.65, y + h / 2 + size * 0.36, w - size * 1.3, size);
   ctx.textBaseline = 'alphabetic';
   return { w, h, x: xx, rtl };
 }
@@ -445,8 +481,9 @@ export async function drawDeck(d, scale = 1) {
     c.width = Math.round(W * scale); c.height = Math.round(H * scale);
     const ctx = c.getContext('2d');
     ctx.scale(scale, scale);
+    ctx.__rec = [];
     await fn(ctx);
-    out.push({ canvas: c, notes });
+    out.push({ canvas: c, notes, text: ctx.__rec, W, H });
   };
   if (d.show.cover) await page((ctx) => cover(ctx, T, d, rtl));
   for (let k = 0; k < kept.length; k++) {
@@ -466,16 +503,46 @@ function save(blob, name) {
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
-export async function downloadPdf(d) {
-  const [{ PDFDocument }, pages] = await Promise.all([import('pdf-lib'), drawDeck(d, 1)]);
-  const pdf = await PDFDocument.create();
-  pdf.setTitle(d.plan.title);
-  if (d.who) pdf.setAuthor(d.who);
+/* Drawn pages ([{ canvas, text, W, H }]) as one PDF of `pt` [w, h] points: the picture, and the text over it,
+   invisible (text render mode 3), each line squeezed (Tz) to the width it has in the picture. The font is the site's
+   Readex Pro (public/fonts, OFL), fetched only now; without it the PDF still comes, as pictures only. */
+let fontBytes = null;
+export async function pdfOf(pages, pt, meta = {}) {
+  const L = await import('pdf-lib');
+  const pdf = await L.PDFDocument.create();
+  if (meta.title) pdf.setTitle(meta.title);
+  if (meta.who) pdf.setAuthor(meta.who);
+  pdf.setCreator('Quack · PharmaDuck');
+  let font = null;
+  try {
+    const { default: fontkit } = await import('@pdf-lib/fontkit');
+    pdf.registerFontkit(fontkit);
+    if (!fontBytes) fontBytes = fetch('/fonts/ReadexPro.ttf').then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error('font'))));
+    font = await pdf.embedFont(await fontBytes, { subset: true, features: { liga: false, rlig: false, dlig: false, clig: false } });   // no lam-alef ligature: it gave its letters back swapped
+  } catch { fontBytes = null; font = null; }
   for (const p of pages) {
     const jpg = await pdf.embedJpg(await (await blobOf(p.canvas)).arrayBuffer());
-    pdf.addPage([960, 540]).drawImage(jpg, { x: 0, y: 0, width: 960, height: 540 });
+    const pg = pdf.addPage(pt);
+    pg.drawImage(jpg, { x: 0, y: 0, width: pt[0], height: pt[1] });
+    if (!font || !p.text) continue;
+    const k = pt[0] / p.W;
+    for (const r of p.text) {
+      try {
+        const size = r.s * k;
+        const nat = font.widthOfTextAtSize(r.t, size);
+        if (!(nat > 0)) continue;
+        pg.pushOperators(L.pushGraphicsState(), L.setTextRenderingMode(L.TextRenderingMode.Invisible), L.setCharacterSqueeze(Math.max(20, Math.min(400, (r.w * k / nat) * 100))));
+        pg.drawText(r.t, { x: r.x * k, y: pt[1] - r.y * k, size, font });
+        pg.pushOperators(L.popGraphicsState());
+      } catch { /* a line the font can't write stays picture only */ }
+    }
   }
-  save(new Blob([await pdf.save()], { type: 'application/pdf' }), fileName(d).replace(/\.pptx$/, '.pdf'));
+  return pdf.save();
+}
+export async function downloadPdf(d) {
+  const pages = await drawDeck(d, 1);
+  const bytes = await pdfOf(pages, [960, 540], { title: d.plan.title, who: d.who });
+  save(new Blob([bytes], { type: 'application/pdf' }), fileName(d).replace(/\.pptx$/, '.pdf'));
 }
 // a PowerPoint of the drawn slides: the same look everywhere, the speaker notes kept
 export async function downloadPptxPics(d) {
@@ -487,6 +554,11 @@ export async function downloadPptxPics(d) {
   pages.forEach((pg) => {
     const s = p.addSlide();
     s.addImage({ data: pg.canvas.toDataURL('image/jpeg', 0.92).replace(/^data:/, ''), x: 0, y: 0, w: 13.333, h: 7.5 });
+    // the same text, see-through over the picture, so PowerPoint can find and copy it too (144 canvas px = 1 inch)
+    (pg.text || []).forEach((r) => s.addText(r.t, {
+      x: r.x / 144, y: (r.y - r.s * 0.95) / 144, w: r.w / 144 + 0.05, h: (r.s * 1.3) / 144, fontSize: Math.max(4, r.s / 2), fontFace: 'Arial',
+      color: '000000', transparency: 100, margin: 0, valign: 'top', wrap: false, rtlMode: AR.test(r.t), align: AR.test(r.t) ? 'right' : 'left',
+    }));
     if (pg.notes) s.addNotes(pg.notes);
   });
   await p.writeFile({ fileName: fileName(d) });
