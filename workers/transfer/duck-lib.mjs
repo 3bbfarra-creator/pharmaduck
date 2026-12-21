@@ -1,11 +1,12 @@
 // «اسأل البطة» (2026-12-20): the Drive library's text (sheet tab "duck", written by apps/google-apps-script/DuckText.gs,
 // which runs on its own in any Google Sheet) → duck-lib.sql for the D1 full-text table duck_lib (schema.sql), read by src/duck.js.
 //   node duck-lib.mjs            needs DUCK_SHEET_ID (secret): the sheet, shared «Anyone with the link: Viewer»
+// Not used once DUCK_SA_KEY is set: then duck-read.mjs (workflow duck-read.yml) reads Drive itself.
 // Prints the content hash; the workflow loads the file only when that hash differs from duck_meta 'lib', so an
 // unchanged library costs no D1 writes. With no sheet or no tab yet it writes nothing and prints "none".
 import fs from 'node:fs';
 import crypto from 'node:crypto';
-import { words } from './src/duckText.js';
+import { rowSql, q } from './duckRows.mjs';
 
 const ID = process.env.DUCK_SHEET_ID;
 const OUT = new URL('./duck-lib.sql', import.meta.url);
@@ -30,18 +31,11 @@ function csv(text) {   // RFC 4180: quoted cells may hold commas, quotes ("") an
   if (cell || row.length) { row.push(cell); out.push(row); }
   return out;
 }
-const q = (s) => "'" + String(s == null ? '' : s).replace(/'/g, "''") + "'";
-const DRIVE = /^https:\/\/(drive|docs)\.google\.com\//;
-
 const lines = ['DELETE FROM duck_lib;'];
 let n = 0;
 for (const [fileId, year, subject, name, part, text, link] of rows) {
-  const t = String(text || '').trim();
-  if (!fileId || t.length < 40) continue;
-  const w = words(`${subject} ${name} ${subject} ${t}`).join(' ');
-  const s = [year, subject].filter(Boolean).join(' · ');
-  lines.push(`INSERT INTO duck_lib (w, s, c, h, r, t) VALUES (${q(w)}, ${q(s)}, ${q(name)}, ${q(part)}, ${q(DRIVE.test(link || '') ? link : '')}, ${q(t.slice(0, 2400))});`);
-  n++;
+  const sql = fileId ? rowSql({ year, subject, name, part, text, link }) : '';
+  if (sql) { lines.push(sql); n++; }
 }
 if (!n) none('the "duck" tab is empty');
 const hash = crypto.createHash('sha256').update(lines.join('\n')).digest('hex').slice(0, 16);

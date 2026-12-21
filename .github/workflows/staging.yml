@@ -77,6 +77,7 @@ jobs:
           OLLAMA_API_KEY: ${{ secrets.OLLAMA_API_KEY }}       # Ollama Cloud (2026-12-21)
           ZAI_API_KEY: ${{ secrets.ZAI_API_KEY }}             # Z.ai GLM Flash (2026-12-21)
           DUCK_SHEET_ID: ${{ secrets.DUCK_SHEET_ID }}   # «اسأل البطة»: the sheet with the Drive library's text (duck-lib.mjs)
+          DUCK_SA_KEY: ${{ secrets.DUCK_SA_KEY }}       # set: duck-read.yml reads Drive and loads the library instead
         run: |
           set -eo pipefail
           W="npx --yes wrangler@4"
@@ -88,8 +89,9 @@ jobs:
               -e 's/database_name = "pharmaduck-transfer"/database_name = "pharmaduck-test"/' \
               -e "s/^database_id = .*/database_id = \"$id\"/" -e 's/^crons = .*/crons = []/' wrangler.toml > wrangler.test.toml
           $W d1 execute pharmaduck-test --remote --file=schema.sql -c wrangler.test.toml
-          # «اسأل البطة» (2026-12-20): the library's text into duck_lib, only when it changed (D1 writes are limited)
-          h=$(node duck-lib.mjs || echo none)
+          # «اسأل البطة» (2026-12-20): the library's text into duck_lib, only when it changed (D1 writes are limited).
+          # Once DUCK_SA_KEY is set, duck-read.yml loads it from Drive and the sheet is left alone.
+          h=none; [ -z "$DUCK_SA_KEY" ] && h=$(node duck-lib.mjs || echo none)
           if [ "$h" != none ]; then
             cur=$($W d1 execute pharmaduck-test --remote --json -c wrangler.test.toml --command "SELECT v FROM duck_meta WHERE k='lib'" 2>/dev/null | jq -r '.[0].results[0].v // empty' || true)
             if [ "$cur" != "$h" ]; then $W d1 execute pharmaduck-test --remote --yes --file=duck-lib.sql -c wrangler.test.toml || echo "::warning::«اسأل البطة»: the library was not loaded"; fi

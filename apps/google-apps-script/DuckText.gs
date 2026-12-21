@@ -12,6 +12,8 @@
  *   3. شغّل setupDuck (بيطلب إذن أول مرة) — بيعمل التبويب وبيشغّل القراءة كل ساعة لحد ما تخلص، وبعدين كل يوم.
  *   4. Share → General access: Anyone with the link → Viewer، وابعت رابط الـ Sheet للي بيدير الموقع.
  * الموقع: workers/transfer/duck-lib.mjs بيقرأ التبويب وقت النشر (secret DUCK_SHEET_ID).
+ * (2026-12-21) لما يكون في secret DUCK_SA_KEY، القراءة بتصير على GitHub Actions (workers/transfer/duck-read.mjs و
+ * .github/workflows/duck-read.yml) وهالسكريبت ما عاد إله لزمة: احذف الـ trigger تبعه من Triggers بالـ Apps Script.
  */
 
 var DUCK_ROOT = '1XDo2pOfeayyAw05k_JWa_jiBzc3sT4Zq';   // مجلد المكتبة

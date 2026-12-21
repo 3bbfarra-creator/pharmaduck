@@ -1,0 +1,94 @@
+# «اسأل البطة» (2026-12-21, owner: «اعمل 2»): Quack's library read by GitHub Actions in place of the Apps Script
+# (apps/google-apps-script/DuckText.gs, ~90 minutes a day from Google, ~3 days for the whole library).
+# workers/transfer/duck-read.mjs walks the Drive library with a service account, reads new and changed files (PDF
+# scans through Tesseract), keeps what it read in the Actions cache, and loads only the changes into the test
+# site's D1 (duck_lib), so Quack knows them without waiting for a deploy.
+# Needs secret DUCK_SA_KEY: the JSON key of a Google Cloud service account (Drive API on) that is shared as Viewer on
+# the library folder. Without it the run does nothing and staging.yml keeps loading the sheet as before.
+# Runs every 6 hours (once this file is on main), on every push to staging, and by hand.
+name: Quack library
+
+on:
+  schedule:
+    - cron: '23 */6 * * *'
+  push:
+    branches: [staging]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: duck-read
+  cancel-in-progress: false
+
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      DUCK_SA_KEY: ${{ secrets.DUCK_SA_KEY }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      DUCK_RUN_MIN: '300'   # stop reading after this, so the load and the cache still fit in the job's time
+    defaults:
+      run:
+        working-directory: workers/transfer
+    steps:
+      - name: Secret check
+        id: on
+        run: |
+          if [ -n "$DUCK_SA_KEY" ]; then echo "on=1" >> "$GITHUB_OUTPUT"; else
+            echo "Quack library: add the \`DUCK_SA_KEY\` secret (a service account's JSON key) to read Drive here." >> "$GITHUB_STEP_SUMMARY"; fi
+        working-directory: .
+
+      - uses: actions/checkout@v4
+        if: steps.on.outputs.on
+
+      - uses: actions/setup-node@v4
+        if: steps.on.outputs.on
+        with:
+          node-version-file: .nvmrc
+
+      - name: Readers (poppler, Tesseract, LibreOffice for old .doc/.ppt)
+        if: steps.on.outputs.on
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends poppler-utils tesseract-ocr tesseract-ocr-eng unzip
+          sudo apt-get install -y -qq --no-install-recommends libreoffice-writer libreoffice-impress || echo "::warning::No LibreOffice: old .doc/.ppt files are skipped"
+
+      - name: What was read before
+        if: steps.on.outputs.on
+        uses: actions/cache/restore@v4
+        with:
+          path: workers/transfer/.duck-cache
+          key: duck-lib-${{ github.run_id }}
+          restore-keys: duck-lib-
+
+      - name: Read the library
+        if: steps.on.outputs.on
+        run: node duck-read.mjs read
+
+      - name: Into Quack (test site's D1)
+        if: steps.on.outputs.on && env.CLOUDFLARE_API_TOKEN != ''
+        run: |
+          set -eo pipefail
+          W="npx --yes wrangler@4"
+          id=$($W d1 list --json | jq -r '.[] | select(.name=="pharmaduck-test") | .uuid' | head -1)
+          [ -n "$id" ] || { echo "::warning::No pharmaduck-test database yet (staging.yml makes it)"; exit 0; }
+          sed -e 's/^name = "pharmaduck-transfer"/name = "pharmaduck-transfer-test"/' \
+              -e 's/database_name = "pharmaduck-transfer"/database_name = "pharmaduck-test"/' \
+              -e "s/^database_id = .*/database_id = \"$id\"/" -e 's/^crons = .*/crons = []/' wrangler.toml > wrangler.test.toml
+          cur=$($W d1 execute pharmaduck-test --remote --json -c wrangler.test.toml --command "SELECT v FROM duck_meta WHERE k='lib'" 2>/dev/null | jq -r '.[0].results[0].v // empty' || true)
+          n=$(node duck-read.mjs sql "$cur")
+          if [ "$n" != none ]; then
+            $W d1 execute pharmaduck-test --remote --yes --file=duck-lib.sql -c wrangler.test.toml
+            node duck-read.mjs loaded
+          fi
+
+      - name: Keep what was read
+        if: always() && steps.on.outputs.on
+        uses: actions/cache/save@v4
+        with:
+          path: workers/transfer/.duck-cache
+          key: duck-lib-${{ github.run_id }}
