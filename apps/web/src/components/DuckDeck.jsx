@@ -63,11 +63,13 @@ export default function DuckDeck({ d, set, busy, setBusy, route, docFor, t, onSi
           const r = await askDuck(fillQ(cur, pos) + (tries ? '\n\nJSON فقط.' : ''), route, [], { mode: 'deckfill', ids, find: cur.topic, ...doc });
           got = fillOf(jsonOf(r.a), pos, cur.plan, r.src);
           if (typeof r.left === 'number') cur = { ...cur, left: r.left };
+          // numbers the sources never say (workers/transfer/src/duckTrust.js numCheck): listed on the card to check
+          if (r.chk && r.chk.nums && r.chk.nums.length) cur = { ...cur, nums: Array.from(new Set([...(cur.nums || []), ...r.chk.nums.map((x) => x.n)])).slice(0, 20) };
         }
         if (!Object.keys(got).length) { const e = new Error('bad'); e.code = 'bad'; throw e; }
         cur = { ...cur, slides: { ...cur.slides, ...got } };
-        const add = got, left = cur.left;
-        up((x) => ({ slides: { ...x.slides, ...add }, left }));
+        const add = got, left = cur.left, nums = cur.nums;
+        up((x) => ({ slides: { ...x.slides, ...add }, left, ...(nums ? { nums } : {}) }));
       }
       up({ st: 'done' });
     } catch (x) { fail(x); up({ st: Object.keys(cur.slides).length ? 'done' : 'plan' }); }
@@ -122,6 +124,7 @@ export default function DuckDeck({ d, set, busy, setBusy, route, docFor, t, onSi
   const head = (
     <p className="pd-dkc-plan-h"><Presentation size={18} aria-hidden="true" /><span><b dir="auto">{(d.plan && d.plan.title) || d.topic || T('title')}</b><small>{T('title')}</small></span></p>
   );
+  const numsBox = d.nums && d.nums.length > 0 && <p className="pd-dk-dim pd-dk-numw" dir="auto">{t('duck.trust.numsTool').replace('{x}', d.nums.join('، '))}</p>;
   const errBox = err && (
     <div className="pd-dkd-err">
       <span>{err === 'bad' ? T('bad') : t('duck.err.' + err)}</span>
@@ -198,7 +201,7 @@ export default function DuckDeck({ d, set, busy, setBusy, route, docFor, t, onSi
   const missing = d.plan ? chunksOf(d).length : 0;
   return (
     <div className="pd-dkc-duck pd-dkc-plan pd-dkd">
-      {head}
+      {head}{numsBox}
       {d.st === 'done' && <p className="pd-dk-dim">{T('doneSay')}</p>}
       <div className="pd-dkd-show">
         <span>{T('showH')}</span>

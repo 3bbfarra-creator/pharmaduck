@@ -91,6 +91,8 @@ export default function DuckTool({ d, set, busy, setBusy, route, docFor, t, onSi
     const doc = docFor(d.topic) || {};
     const r = await askDuck(q, route, [], { mode, ids, find: d.topic || (d.ch && d.ch.c) || '', ...doc });
     if (typeof r.left === 'number') up({ left: r.left });
+    // numbers the sources never say (workers/transfer/src/duckTrust.js numCheck): listed on the card to check
+    if (r.chk && r.chk.nums && r.chk.nums.length) up((x) => ({ nums: Array.from(new Set([...(x.nums || []), ...r.chk.nums.map((n) => n.n)])).slice(0, 20) }));
     return r;
   };
   const json = async (mode, q, ids) => {
@@ -263,7 +265,8 @@ export default function DuckTool({ d, set, busy, setBusy, route, docFor, t, onSi
       setDl('');
     } catch { setDl('bad'); }
   };
-  const box = (body) => <div className="pd-dkc-duck pd-dkc-plan pd-dkd">{head}{body}{errBox}{wait}</div>;
+  const numsBox = d.nums && d.nums.length > 0 && <p className="pd-dk-dim pd-dk-numw" dir="auto">{t('duck.trust.numsTool').replace('{x}', d.nums.join('، '))}</p>;
+  const box = (body) => <div className="pd-dkc-duck pd-dkc-plan pd-dkd">{head}{numsBox}{body}{errBox}{wait}</div>;
   const rtlOf = (lang) => lang !== 'en';
 
   /* ---------- the mock exam ---------- */

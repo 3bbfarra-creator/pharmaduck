@@ -9,6 +9,8 @@ import { deckAsk, newDeck } from '@/lib/duckDeck';
 import DuckDeck from '@/components/DuckDeck.jsx';
 import { toolAsk, TEXT, newTool, hotExtra, topicOf as toolTopic } from '@/lib/duckTools';
 import DuckTool from '@/components/DuckTool.jsx';
+import { answerHtml, TrustChip, TrustKey, TrustActs, CalcCard } from '@/components/DuckTrust.jsx';
+import { parseCalc } from '@/lib/duckCalc';
 
 /* «اسأل البطة» as a chat (owner, 2026-12-20: «يفتح صفحة جديدة بالموقع زي الشات… الرسالة بتنبعت وما بتنعدل وخانة الكتابة بتفضى
    للسؤال اللي بعده»). /ask-duck, opened by the floating button (components/DuckAsk.jsx), which passes the page it came from
@@ -47,20 +49,6 @@ function storeChats(list) {
     raw = JSON.stringify(out);
   }
   try { localStorage.setItem(KEY, raw); } catch { /* full */ }
-}
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-// the answer: plain text with **bold**, «- » points and [n] marks → safe html
-function html(a) {
-  const inline = (l) => esc(l).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\[(\d)\]/g, '<sup class="pd-dk-n">$1</sup>');
-  let out = '', list = false;
-  String(a).split('\n').forEach((l) => {
-    const m = l.match(/^\s*[-•*]\s+(.*)$/);
-    if (m && !list) { out += '<ul>'; list = true; }
-    if (!m && list) { out += '</ul>'; list = false; }
-    if (m) out += `<li>${inline(m[1])}</li>`;
-    else if (l.trim()) out += `<p>${inline(l)}</p>`;
-  });
-  return out + (list ? '</ul>' : '');
 }
 // «اليوم», «مبارح», then the date
 const when = (at, en) => {
@@ -236,7 +224,13 @@ export default function DuckChatPage() {
     try {
       const r = await askDuck(text, from.split('?')[0], opt.ids || opt.doc || opt.img || opt.seen ? [] : turns(base),
         { ids: opt.ids, mode: opt.mode, find: opt.find, img: opt.img, seen: opt.seen, doc: opt.doc, docName: opt.docName, docCut: opt.docCut });
-      reply = { a: r.a, by: r.by, src: r.src || [], left: r.left, ...(opt.step ? { step: opt.step } : {}), ...(TEXT.has(opt.mode) ? { mode: opt.mode } : {}) };
+      // «احسبلي»: the values come back as JSON and the site computes (lib/duckCalc.js); no formula fits → a written answer
+      if (opt.mode === 'calcx') {
+        const c = parseCalc(r.a);
+        if (c && !c.none) { setMsgs((m) => [...m, { calc: c, q: text, by: r.by, left: r.left }]); setBusy(false); return; }
+        const r2 = await askDuck(text, from.split('?')[0], [], { mode: 'calc' });
+        reply = { a: r2.a, by: r2.by, src: r2.src || [], left: r2.left, chk: r2.chk, mode: 'calc', calcNone: 1 };
+      } else reply = { a: r.a, by: r.by, src: r.src || [], left: r.left, ...(r.chk ? { chk: r.chk } : {}), ...(opt.step ? { step: opt.step } : {}), ...(TEXT.has(opt.mode) ? { mode: opt.mode } : {}) };
     } catch (x) { reply = { err: ['limit', 'guest', 'net', 'short'].includes(x.code) ? x.code : 'busy', q: text, opt }; }
     setMsgs((m) => [...m, reply]);
     setBusy(false);
@@ -288,6 +282,7 @@ export default function DuckChatPage() {
       return;
     }
     if (a) { withAtt(text, msgs, a, kind || undefined); return; }
+    if (kind === 'calc') { ask(text, msgs, { mode: 'calcx' }); return; }
     if (kind) {
       let more = '';
       if (kind === 'hot') { setBusy(true); try { more = await hotExtra(text, from); } catch { /* none */ } }
@@ -470,6 +465,14 @@ export default function DuckChatPage() {
               </div>
             );
           }
+          if (m.calc) {
+            return (
+              <div key={i} className="pd-dkc-duck">
+                <CalcCard c={m.calc} q={m.q} t={t} en={en} />
+                {i === msgs.length - 1 && typeof m.left === 'number' && m.left <= 10 && <p className="pd-dk-dim">{t('duck.left').replace('{n}', m.left)}</p>}
+              </div>
+            );
+          }
           if (m.err) {
             return (
               <div key={i} className="pd-dkc-duck pd-dkc-bad">
@@ -481,7 +484,10 @@ export default function DuckChatPage() {
           }
           return (
             <div key={i} className="pd-dkc-duck">
-              <div className="pd-dk-txt" dir="auto" dangerouslySetInnerHTML={{ __html: html(m.a) }} />
+              <TrustChip chk={m.chk} t={t} />
+              {m.calcNone && <p className="pd-dk-dim">{t('duck.calc.none')}</p>}
+              <div className="pd-dk-txt" dir="auto" dangerouslySetInnerHTML={{ __html: answerHtml(m.a, m.chk, t) }} />
+              <TrustKey chk={m.chk} t={t} />
               {m.by === 'cf' && <p className="pd-dk-dim">{t('duck.backup')}</p>}
               {m.mode && <PaperBtn m={m} q={(msgs[i - 1] && msgs[i - 1].t) || ''} t={t} />}
               {(() => {
@@ -527,6 +533,7 @@ export default function DuckChatPage() {
                   ))}
                 </div>
               )}
+              {m.by !== 'duck' && !m.step && <TrustActs m={m} q={(msgs[i - 1] && msgs[i - 1].t) || ''} t={t} onVer={(ver) => setMsgs((ms) => ms.map((x, j) => (j === i ? { ...x, chk: { ...(x.chk || {}), ver } } : x)))} />}
             </div>
           );
         })}
