@@ -107,7 +107,7 @@ export const translations = {
     },
     duck: {
       title: 'Quack',
-      intro: 'اسأل عن أي مادة، والبطة بتجاوبك من شرح الموقع وسلايدات المكتبة وبتدلّك وين تقرأ.',
+      intro: 'اسأل عن أي مادة جامعية: الصيدلة من شرح الموقع وسلايدات المكتبة، وباقي المواد كمان. وأي شي بعمللك ياه بتقدر تعدّله بالكلام: «خليهم 20 سؤال»، «احذف آخر سلايد».',
       ask: 'اسأل',
       close: 'رجوع',
       fresh: 'محادثة جديدة',
@@ -202,6 +202,13 @@ export const translations = {
         cited: 'البروبوزال جاهز، وفيه {n} مرجع حقيقي.', making: 'عم بجهّز الملف…',
         doneNote: 'المراجع مكتوبة من بيانات الدراسات نفسها، مش من الذكاء. اقرأ البروبوزال وعدّل عليه قبل ما تسلّمه.',
         err_bad: 'ما زبط الاقتراح، جرّب مرة تانية.', err_ref: 'اكتب DOI (بيبلش بـ 10.) أو رقم PMID.', err_none: 'ما لقيت هالدراسة.',
+      },
+      edit: {
+        did: 'عدّلتها: {x}.', tap: 'اكبس الزر بالبطاقة عشان أكتب الجديد.', undo: 'رجّعها زي ما كانت', no: 'ما عرفت شو أغيّر بالبطاقة. احكيلي أوضح، مثلاً «خليهم 20 سؤال» أو «احذف آخر سلايد».',
+        note: 'طلبك: {x}', noteOff: 'شيل الطلب', kept: '{n} مكتوبين وبيضلوا زي ما هم، بكتب الناقص بس.',
+        w_theme: 'الشكل', w_look: 'شكل الملف', w_form: 'نوع البحث', w_who: 'الأسماء', w_lang: 'اللغة', w_aud: 'لمين العرض', w_topic: 'الموضوع', w_n: 'العدد', w_det: 'التفصيل', w_hide: 'شلت اللي طلبته', w_back: 'رجّعت المخفي',
+        w_rename: 'العنوان', w_title: 'العنوان الرئيسي', w_move: 'الترتيب', w_redo: 'بكتبه من جديد', w_add: 'الإضافة', w_off: 'أخفيت اللي طلبته', w_on: 'رجّعت المخفي', w_note: 'أخدت طلبك', w_pop: 'العينة', w_place: 'المكان', w_months: 'مدة البحث',
+        w_src: 'مصدر الأسئلة', w_len: 'الطول', w_lvl: 'الصعوبة', w_aspects: 'أوجه المقارنة', w_time: 'الوقت', w_days: 'عدد الأيام', w_mins: 'ساعات اليوم',
       },
       rq: { title: 'قبل ما أكتب البحث', lang: 'لغة البحث', look: 'شكل البحث', ar: 'عربي', en: 'English', site: 'بستايل الموقع', pro: 'بحث بروفشينال', form: 'نوع البحث', formal: 'بحث رسمي', qa: 'سؤال وجواب', formalSay: 'عنوان، ملخص، مقدمة، أقسام وخلاصة، والمراجع اللي من برّا الموقع كاملة.', qaSay: 'الموضوع بأول الملف وبعده الجواب مرتب، بدون مقدمة ولا مراجع.', siteSay: 'بألوان الموقع وخطّه.', proSay: 'صفحات بيضا بخط رسمي، جاهز تسلّمه.', go: 'اكتب البحث', chose: '{lang} · {form} · {look}', ready: 'البحث جاهز' },
       trust: {
@@ -563,7 +570,7 @@ export const translations = {
     },
     duck: {
       title: 'Quack',
-      intro: "Ask about any subject; the duck answers from the site's notes and the library's slides, and shows where to read.",
+      intro: 'Ask about any university subject: pharmacy from the site\'s notes and the library\'s slides, and other subjects too. You can also change what I make by telling me: "make it 20 questions", "remove the last slide".',
       ask: 'Ask',
       close: 'Back',
       fresh: 'New chat',
@@ -658,6 +665,13 @@ export const translations = {
         cited: 'The proposal is ready, with {n} real references.', making: 'Making the file…',
         doneNote: 'The references are written from the studies\' own data, not by the AI. Read and edit the proposal before you hand it in.',
         err_bad: 'The suggestion did not work, try again.', err_ref: 'Write a DOI (starting 10.) or a PMID.', err_none: 'That study was not found.',
+      },
+      edit: {
+        did: 'Changed: {x}.', tap: 'Press the button on the card and I will write it.', undo: 'Undo', no: 'I could not tell what to change on the card. Say it more exactly, like "make it 20 questions" or "remove the last slide".',
+        note: 'You asked: {x}', noteOff: 'Remove this request', kept: '{n} are written and stay as they are. I only write the missing ones.',
+        w_theme: 'look', w_look: 'file look', w_form: 'type of research', w_who: 'names', w_lang: 'language', w_aud: 'audience', w_topic: 'topic', w_n: 'number', w_det: 'detail', w_hide: 'removed what you asked', w_back: 'brought back',
+        w_rename: 'title', w_title: 'main title', w_move: 'order', w_redo: 'to be rewritten', w_add: 'addition', w_off: 'hidden', w_on: 'shown again', w_note: 'your request', w_pop: 'population', w_place: 'place', w_months: 'duration',
+        w_src: 'question source', w_len: 'length', w_lvl: 'difficulty', w_aspects: 'comparison points', w_time: 'time', w_days: 'days', w_mins: 'hours a day',
       },
       rq: { title: 'Before I write the research', lang: 'Language', look: 'Look', ar: 'عربي', en: 'English', site: 'Site style', pro: 'Professional paper', form: 'Kind', formal: 'Formal research', qa: 'Question and answer', formalSay: 'Title, abstract, introduction, sections and conclusion, with full references for sources outside the site.', qaSay: 'The topic at the top, then the answer, no introduction or references.', siteSay: 'In the site\'s colours and font.', proSay: 'White pages in a formal serif, ready to hand in.', go: 'Write the research', chose: '{lang} · {form} · {look}', ready: 'Your research is ready' },
       trust: {

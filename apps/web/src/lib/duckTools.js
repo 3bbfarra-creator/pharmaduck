@@ -69,12 +69,12 @@ export async function newTool(kind, q, route, docName) {
   const n = numOf(q, /(\d{1,2})\s*(سؤال|أسئل|اسئل|بطاق|question|card|q\b)/i);
   const base = { id: sid(), kind, st: 'setup', topic, ch, doc: docName || '', hid: [], lang: 'en' };
   const more = {
-    exam: { n: [10, 20, 30].includes(n) ? n : 10, src: 'mix', time: 0 },
+    exam: { n: n ? Math.max(5, Math.min(30, n)) : 10, src: 'mix', time: 0 },
     sum: { len: 'l', lang: 'mix' },
-    cards: { n: [20, 40].includes(n) ? n : 20 },
+    cards: { n: n ? Math.max(5, Math.min(60, n)) : 20 },
     table: { aspects: '' },
     flow: {},
-    viva: { n: [10, 15, 20].includes(n) ? n : 10, aud: 'grad' },
+    viva: { n: n ? Math.max(5, Math.min(20, n)) : 10, aud: 'grad' },
     poster: { who: '' },
     patient: { lvl: 'm' },
     plan: { days: numOf(q, /(\d{1,2})\s*(يوم|أيام|ايام|day)/i) || 7, mins: 120, subj: ch ? ch.s : '', pick: [] },
@@ -138,8 +138,8 @@ const LANG = { en: 'بالإنجليزي كله', ar: 'بالعربي البسي
 const doc = (t) => (t.doc ? `\nملف الطالب «${t.doc}» هو الأساس.` : '');
 export const Q = {
   exam: (t, n, avoid) => [
-    `اكتب ${n} أسئلة اختيار من متعدد (MCQ) عن ${nameOf(t)}، بمستوى امتحان صيدلة جامعي، بالإنجليزي زي الامتحانات.${doc(t)}`,
-    'لكل سؤال 4 خيارات، واحد بس صح، ووزّع مكان الجواب الصح. نوّع: تعريفات، آليات، أدوية، حالات قصيرة، أرقام.',
+    `اكتب ${n} أسئلة اختيار من متعدد (MCQ) عن ${nameOf(t)}، بمستوى امتحان جامعي، بالإنجليزي زي الامتحانات.${doc(t)}`,
+    'لكل سؤال 4 خيارات، واحد بس صح، ووزّع مكان الجواب الصح. نوّع حسب المادة: تعريفات، آليات، أدوية وحالات قصيرة، مسائل، أرقام.',
     'e: ليش الجواب صح بجملة، وإذا بيساعد ليش أقرب خيار غلط غلط.',
     avoid.length ? `ما تكرر هاي الأسئلة:\n${avoid.map((x) => '- ' + x).join('\n')}` : '',
     'الصيغة بالضبط:\n{"qs":[{"q":"...","o":["...","...","...","..."],"a":0,"e":"..."}]}',
@@ -183,6 +183,9 @@ export const Q = {
     'الصيغة بالضبط:\n{"title":"...","sub":"...","secs":[{"h":"...","pts":["..."]}],"key":["..."],"refs":["..."]}',
   ].join('\n\n'),
 };
+
+// what the student asked to change on a card (lib/duckEdit.js), after the request itself
+export const noteQ = (d) => (d.note ? `\n\nطلب الطالب على هالنسخة (أهم من اللي فوق إذا اختلفوا، بس الصيغة بتضل نفسها): ${d.note}` : '');
 
 /* ---------- reading the answers ---------- */
 export function jsonOf(a) {

@@ -2,9 +2,10 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Helmet } from 'react-helmet';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { MessageCircleQuestion, BookOpen, FileText, LoaderCircle, ArrowRight, ArrowLeft, SquarePen, RotateCcw, LogIn, ListOrdered, Play, GraduationCap, ExternalLink, Plus, ArrowUp, ImageIcon, History, Pin, PinOff, Trash2, X, Search, FileDown, Globe } from 'lucide-react';
+import { MessageCircleQuestion, BookOpen, FileText, LoaderCircle, ArrowRight, ArrowLeft, SquarePen, RotateCcw, LogIn, ListOrdered, Play, GraduationCap, ExternalLink, Plus, ArrowUp, ImageIcon, History, Pin, PinOff, Trash2, X, Search, FileDown, Globe, Check, Undo2 } from 'lucide-react';
 import { useLanguage } from '@/hooks/useLanguage.jsx';
 import { askDuck, chapterAsk, chapters, stepsOf, seePic, words, routeMsg } from '@/lib/duck';
+import { cardsOf, cardOf, applyEdit } from '@/lib/duckEdit';
 import { deckAsk, newDeck } from '@/lib/duckDeck';
 import DuckDeck from '@/components/DuckDeck.jsx';
 import DuckProp from '@/components/DuckProp.jsx';
@@ -78,6 +79,7 @@ const turnsR = (m) => {
       if (y.a && !y.err) got.push(y.a.slice(0, 200));
       else if (c) got.push(`[${y.tool ? c.kind : y.deck ? 'deck' : 'prop'}] ${c.title || (c.ch && c.ch.c) || c.topic || ''}`);
       else if (y.rq) got.push(`[report] ${y.rq.text}`);
+      else if (y.ed && !y.ed.no) got.push('[changed the card]');
       else if (y.plan) got.push(`[chapter] ${y.plan.c || ''}`);
     }
     if (got.length) out.push({ q: x.t, a: got.join(' ') });
@@ -215,6 +217,7 @@ export default function DuckChatPage() {
   const [busy, setBusy] = useState(false);
   const [deckRun, setDeckRun] = useState(false);  // a presentation is being written: its card says so, not «بفكر»
   const deckDocs = useRef({});                    // a presentation's file, while the page is open: deck id → { n, pages }
+  const undoRef = useRef({});                     // a card before its last change, while the page is open
   const box = useRef(null);
   const end = useRef(null);
 
@@ -288,14 +291,15 @@ export default function DuckChatPage() {
     // the smart router reads the message with the conversation (lib/duck.js routeMsg); the keyword rules are its fallback
     if (!a && typed.length >= 2) {
       setBusy(true);
-      const r = await routeMsg(typed, turnsR(msgs));
+      const cards = cardsOf(msgs);
+      const r = await routeMsg(typed, turnsR(msgs), cards);
       setBusy(false);
       if (r && r.ask) { setMsgs((m) => [...m, { clar: { ask: r.ask, opts: r.opts, text } }]); return; }
       // a plain «answer» goes through the keyword rules, which answer it unless they are sure of a tool or a chapter;
       // «كيف أكتب بحث؟» (a report with no subject) is theirs too
       const s1 = r && r.steps && r.steps.length === 1 ? r.steps[0] : null;
       const plain = s1 && (['answer', 'chat'].includes(s1.do) || (s1.do === 'report' && !s1.topic));
-      if (r && r.steps && !plain) { await runSteps(r.steps, text); return; }
+      if (r && r.steps && !plain) { await runSteps(r.steps, text, cards); return; }
     }
     await legacy(typed, text, a);
   };
@@ -344,14 +348,39 @@ export default function DuckChatPage() {
     if (c && c.subjects) { setMsgs((m) => [...m, { subj: c.subjects }]); return; }
     ask(text, msgs);
   };
+  // «خليهم 20 سؤال»، «احذف آخر سلايد» (lib/duckEdit.js): the card changes, and comes down under a line that says what
+  // changed, with an undo while it is the last thing in the chat
+  const editCard = (id, e) => {
+    const ed = newId();
+    setMsgs((ms) => {
+      const i = ms.findIndex((x) => { const c = cardOf(x); return c && c[1].id === id; });
+      const c = i >= 0 ? cardOf(ms[i]) : null;
+      const r = c && applyEdit(c[0], c[1], e);
+      if (!r) return [...ms, { ed: { id: ed, no: 1 } }];
+      undoRef.current[ed] = { [c[0]]: c[1] };
+      const say = { ed: { id: ed, did: r.did, tap: r.tap } };
+      // only the look of a written research changed: its file takes it
+      const f = r.look ? ms.findIndex((x, k) => k > i && x.file) : -1;
+      if (f >= 0) { delete undoRef.current[ed]; return [...ms.map((x, k) => (k === i ? { rq: r.d } : x)).filter((_, k) => k !== f), say, { ...ms[f], look: r.look }]; }
+      return [...ms.filter((_, k) => k !== i), say, { [c[0]]: r.d }];
+    });
+  };
+  const undoEdit = (i) => {
+    const old = undoRef.current[msgs[i].ed.id];
+    if (busy || !old) return;
+    setMsgs((ms) => ms.filter((_, k) => k !== i).map((x, k) => (k === i ? old : x)));
+  };
   // the router's steps, one after another (owner: «أكتر من أداة ورا بعض»); a lone step keeps the student's own words
-  const runSteps = async (steps, text) => {
+  const runSteps = async (steps, text, cards = []) => {
     const one = steps.length === 1;
+    // the cards an edit may change, by their ids: a first edit moves its card
+    const ids = Object.fromEntries(cards.map((c) => [c.ref, cardOf(msgs[c.i])[1].id]));
     for (const st of steps) {
       const topic = st.topic || '';
       const say = one ? text : topic || text;
       const k = st.do;
-      if (k === 'prop') { const c = newProp(text); setMsgs((m) => [...m, { prop: { ...c, topic: topic || c.topic } }]); }
+      if (k === 'edit') editCard(ids[st.card], st);
+      else if (k === 'prop') { const c = newProp(text); setMsgs((m) => [...m, { prop: { ...c, topic: topic || c.topic } }]); }
       else if (k === 'deck') { const c = newDeck(text); setMsgs((m) => [...m, { deck: { ...c, topic: topic || c.topic } }]); }
       else if (k === 'report') {
         const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
@@ -380,7 +409,7 @@ export default function DuckChatPage() {
     if (busy) return;
     const c = msgs[i] && msgs[i].clar;
     setMsgs((m) => [...m.map((x, j) => (j === i ? { clar: { ...x.clar, chose: o.t } } : x)), { me: 1, t: o.t }]);
-    await runSteps([o], c ? c.text : o.topic);
+    await runSteps([o], c ? c.text : o.topic, cardsOf(msgs));
   };
   // a picture: read it first (/duck/see), then the question goes with its text, or with the picture itself when it has a drawing
   const withAtt = async (text, base, a, mode, more = {}) => {
@@ -586,6 +615,16 @@ export default function DuckChatPage() {
                   <button type="button" className="go" onClick={() => teach(p, 0)} disabled={busy}><Play size={14} />{t('duck.start')}</button>
                   <button type="button" onClick={() => navigate(p.r)}><ExternalLink size={14} />{t('duck.openNotes')}</button>
                 </div>
+              </div>
+            );
+          }
+          if (m.ed) {
+            return (
+              <div key={i} className="pd-dkc-duck pd-dkc-ed">
+                <p>{m.ed.no ? t('duck.edit.no') : <>
+                  <Check size={15} aria-hidden="true" /> <span>{t('duck.edit.did').replace('{x}', m.ed.did.map((k) => t('duck.edit.w_' + k)).join(en ? ', ' : '، '))}{m.ed.tap ? ' ' + t('duck.edit.tap') : ''}</span>
+                </>}</p>
+                {!m.ed.no && i === msgs.length - 2 && undoRef.current[m.ed.id] && <div className="pd-dkc-acts"><button type="button" onClick={() => undoEdit(i)} disabled={busy}><Undo2 size={14} />{t('duck.edit.undo')}</button></div>}
               </div>
             );
           }

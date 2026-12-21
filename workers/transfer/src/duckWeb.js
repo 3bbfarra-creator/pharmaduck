@@ -33,7 +33,7 @@ async function geminiOf(env, model, q) {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
     body: JSON.stringify({
-      contents: [{ role: 'user', parts: [{ text: `Search the web for this pharmacy student's question and write the facts that answer it, in English, as short notes. Prefer official and medical sources (FDA, EMA, WHO, NICE, PubMed, drug labels). Question: ${q}` }] }],
+      contents: [{ role: 'user', parts: [{ text: `Search the web for this university student's question and write the facts that answer it, in English, as short notes. Prefer official and academic sources (for health: FDA, EMA, WHO, NICE, PubMed, drug labels). Question: ${q}` }] }],
       tools: [{ google_search: {} }],
       generationConfig: { temperature: 0.1, maxOutputTokens: 4000 },
     }),

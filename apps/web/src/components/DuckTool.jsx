@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ClipboardCheck, FileText, Layers, Table2, Workflow, Stethoscope, MessagesSquare, LayoutTemplate, CalendarDays, LoaderCircle, Play, X, Eye, EyeOff, RotateCcw, Download, Check, LogIn, Timer, Send, ExternalLink, Copy } from 'lucide-react';
 import { askDuck, chapters as allChapters } from '@/lib/duck';
+import NoteLine from '@/components/DuckNote';
 import DrawPreview from '@/components/DrawPreview';
 import { THEME_KEYS } from '@/lib/duckDeck';
-import { Q, READ, jsonOf, sectionGroups, siteQuestions, nameOf, makePlan, downloadCsv, downloadIcs, downloadSvg, safeName } from '@/lib/duckTools';
+import { Q, noteQ, READ, jsonOf, sectionGroups, siteQuestions, nameOf, makePlan, downloadCsv, downloadIcs, downloadSvg, safeName } from '@/lib/duckTools';
 
 /* One card for every Quack tool (lib/duckTools.js tells them). `d` is the tool as the chat keeps it ({ tool } message),
    `set(fn)` changes it there. Setup is free; each request to the worker is one question of the day. «لو ما بده تفاصيل
@@ -21,6 +22,8 @@ function Chips({ v, opts, on, dis }) {
     </div>
   );
 }
+// the usual choices, and the student's own number when he asked for one (lib/duckEdit.js)
+const withV = (a, v) => (typeof v !== 'number' || a.includes(v) ? a : [...a, v].sort((x, y) => x - y));
 const Field = ({ label, children }) => <div className="pd-dkd-f"><span>{label}</span>{children}</div>;
 
 /* ---------- the diagram: layers by the longest path, boxes and arrows ---------- */
@@ -97,7 +100,7 @@ export default function DuckTool({ d, set, busy, setBusy, route, docFor, t, onSi
   };
   const json = async (mode, q, ids) => {
     for (let k = 0; k < 2; k++) {
-      const r = await call(mode, q + (k ? '\n\nJSON فقط.' : ''), ids);
+      const r = await call(mode, q + noteQ(d) + (k ? '\n\nJSON فقط.' : ''), ids);
       const v = READ[mode](jsonOf(r.a));
       if (v && (!Array.isArray(v) || v.length)) return v;
     }
@@ -114,15 +117,17 @@ export default function DuckTool({ d, set, busy, setBusy, route, docFor, t, onSi
   const RUN = {
     exam: () => work(async () => {
       setSay(T('examSite'));
-      const site = d.src === 'ai' ? [] : await siteQuestions(d, route, d.src === 'site' ? d.n : Math.ceil(d.n / 2));
-      const qs = site.map((x) => ({ q: x.q, o: x.o, a: x.a, e: x.e, by: x.kind }));
+      // «خليهم 20 سؤال» (lib/duckEdit.js): the questions already there and their answers stay, only the missing are written
+      const had = d.keep && d.qs ? d.qs : [];
+      const site = had.length || d.src === 'ai' ? [] : await siteQuestions(d, route, d.src === 'site' ? d.n : Math.ceil(d.n / 2));
+      const qs = had.length ? had.slice() : site.map((x) => ({ q: x.q, o: x.o, a: x.a, e: x.e, by: x.kind }));
       const groups = await sectionGroups(d, route, 6);
       for (let b = 0; qs.length < d.n && b < 4; b++) {
         setSay(T('examAi').replace('{k}', qs.length + 1).replace('{n}', d.n));
         const got = await json('exam', Q.exam(d, Math.min(10, d.n - qs.length), qs.slice(-15).map((x) => x.q.slice(0, 80))), groups[b % groups.length].ids);
         qs.push(...got.slice(0, d.n - qs.length));
       }
-      up({ st: 'done', qs: qs.sort(() => Math.random() - 0.5), ans: {}, fin: 0, at: Date.now() });
+      up({ st: 'done', qs: had.length ? qs : qs.sort(() => Math.random() - 0.5), ans: had.length ? d.ans || {} : {}, fin: 0, keep: 0, at: Date.now() });
     }),
     sum: () => work(async () => {
       const groups = await sectionGroups(d, route, 5);
@@ -137,17 +142,23 @@ export default function DuckTool({ d, set, busy, setBusy, route, docFor, t, onSi
     }),
     cards: () => work(async () => {
       const groups = await sectionGroups(d, route, 6);
-      const cards = [];
+      const cards = d.keep && d.cards ? d.cards.slice() : [];
       for (let b = 0; cards.length < d.n && b < 4; b++) {
         setSay(T('cardsAi').replace('{k}', cards.length).replace('{n}', d.n));
         const got = await json('cards', Q.cards(d, Math.min(20, d.n - cards.length), cards.slice(-20).map((x) => x.f)), groups[b % groups.length].ids);
         cards.push(...got.slice(0, d.n - cards.length));
       }
-      up({ st: 'done', cards, pos: 0, flip: 0 });
+      up({ st: 'done', cards, pos: 0, flip: 0, keep: 0 });
     }),
     table: () => work(async () => { setSay(T('making')); const g = await sectionGroups(d, route, 6); up({ st: 'done', tb: await json('table', Q.table(d), g[0].ids) }); }),
     flow: () => work(async () => { setSay(T('making')); const g = await sectionGroups(d, route, 6); up({ st: 'done', fl: await json('flow', Q.flow(d), g[0].ids) }); }),
-    viva: () => work(async () => { setSay(T('making')); const g = await sectionGroups(d, route, 6); up({ st: 'done', vq: await json('viva', Q.viva(d), g[0].ids), open: [] }); }),
+    viva: () => work(async () => {
+      setSay(T('making'));
+      const g = await sectionGroups(d, route, 6);
+      const had = d.keep && d.vq ? d.vq : [];
+      const got = await json('viva', Q.viva({ ...d, n: d.n - had.length }) + (had.length ? `\n\nما تكرر هاي الأسئلة:\n${had.map((x) => '- ' + x.q.slice(0, 100)).join('\n')}` : ''), g[0].ids);
+      up((x) => ({ st: 'done', vq: [...had, ...got].slice(0, Math.max(d.n, had.length)), open: [], keep: 0, ...(had.length ? {} : { seen: [], later: [] }), hid: had.length ? x.hid : [] }));
+    }),
     poster: () => work(async () => { setSay(T('making')); const g = await sectionGroups(d, route, 6); up({ st: 'done', po: await json('poster', Q.poster(d), g[0].ids) }); }),
     patient: () => work(async () => { setSay(T('making')); const g = await sectionGroups(d, route, 6); up({ st: 'done', cs: await json('pcase', Q.pcase(d), g[0].ids), log: [], grade: '' }); }),
     plan: async () => {
@@ -156,8 +167,9 @@ export default function DuckTool({ d, set, busy, setBusy, route, docFor, t, onSi
       up({ st: 'done', days: makePlan(list, d.days, d.mins) });
     },
   };
+  const kept = d.keep ? (d.qs || d.cards || d.vq || []).length : 0;   // already written and staying
   const cost = {
-    exam: Math.ceil(d.n / 10), sum: 0, cards: Math.ceil((d.n || 20) / 20), table: 1, flow: 1, viva: 1, poster: 1, patient: 1, plan: 0,
+    exam: Math.ceil((d.n - kept) / 10), sum: 0, cards: Math.ceil(((d.n || 20) - kept) / 20), table: 1, flow: 1, viva: 1, poster: 1, patient: 1, plan: 0,
   }[d.kind];
 
   const head = <p className="pd-dkc-plan-h"><Icon size={18} aria-hidden="true" /><span><b dir="auto">{(d.kind === 'plan' ? d.subj : nameOf(d)) || T('k_' + d.kind)}</b><small>{T('k_' + d.kind)}</small></span></p>;
@@ -193,18 +205,18 @@ export default function DuckTool({ d, set, busy, setBusy, route, docFor, t, onSi
     const ready = d.kind === 'plan' ? !!d.subj : (d.topic.trim().length >= 2 || !!d.ch || (d.doc && !docGone));
     const fields = {
       exam: <>
-        <Field label={T('nQ')}><Chips v={d.n} opts={[10, 20, 30].map((n) => [n, String(n)])} on={(n) => up({ n })} dis={busy} /></Field>
+        <Field label={T('nQ')}><Chips v={d.n} opts={withV([10, 20, 30], d.n).map((n) => [n, String(n)])} on={(n) => up({ n })} dis={busy} /></Field>
         <Field label={T('src')}><Chips v={d.src} opts={['mix', 'site', 'ai'].map((k) => [k, T('src_' + k)])} on={(src) => up({ src })} dis={busy} /></Field>
-        <Field label={T('time')}><Chips v={d.time} opts={[0, 10, 20, 30, 45].map((k) => [k, k ? T('min').replace('{n}', k) : T('noTime')])} on={(time) => up({ time })} dis={busy} /></Field>
+        <Field label={T('time')}><Chips v={d.time} opts={withV([0, 10, 20, 30, 45], d.time).map((k) => [k, k ? T('min').replace('{n}', k) : T('noTime')])} on={(time) => up({ time })} dis={busy} /></Field>
       </>,
       sum: <>
         <Field label={T('len')}><Chips v={d.len} opts={['s', 'l'].map((k) => [k, T('len_' + k)])} on={(len) => up({ len })} dis={busy} /></Field>
         <Field label={t('duck.deck.lang')}><Chips v={d.lang} opts={['en', 'ar', 'mix'].map((k) => [k, t('duck.deck.lang_' + k)])} on={(lang) => up({ lang })} dis={busy} /></Field>
       </>,
-      cards: <Field label={T('nC')}><Chips v={d.n} opts={[20, 40].map((n) => [n, String(n)])} on={(n) => up({ n })} dis={busy} /></Field>,
+      cards: <Field label={T('nC')}><Chips v={d.n} opts={withV([20, 40], d.n).map((n) => [n, String(n)])} on={(n) => up({ n })} dis={busy} /></Field>,
       table: <label className="pd-dkd-f"><span>{T('aspects')}</span><input value={d.aspects} onChange={(e) => up({ aspects: e.target.value.slice(0, 200) })} placeholder={T('aspectsPh')} dir="auto" disabled={busy} /></label>,
       viva: <>
-        <Field label={T('nQ')}><Chips v={d.n} opts={[10, 15, 20].map((n) => [n, String(n)])} on={(n) => up({ n })} dis={busy} /></Field>
+        <Field label={T('nQ')}><Chips v={d.n} opts={withV([10, 15, 20], d.n).map((n) => [n, String(n)])} on={(n) => up({ n })} dis={busy} /></Field>
         <Field label={T('aud')}><Chips v={d.aud} opts={['grad', 'doc'].map((k) => [k, T('aud_' + k)])} on={(aud) => up({ aud })} dis={busy} /></Field>
       </>,
       poster: <>
@@ -230,8 +242,8 @@ export default function DuckTool({ d, set, busy, setBusy, route, docFor, t, onSi
             </div>
           </Field>
         )}
-        <Field label={T('days')}><Chips v={d.days} opts={[3, 5, 7, 10, 14, 21, 30].map((n) => [n, String(n)])} on={(days) => up({ days })} /></Field>
-        <Field label={T('perDay')}><Chips v={d.mins} opts={[60, 120, 180, 240].map((n) => [n, T('hours').replace('{n}', n / 60)])} on={(mins) => up({ mins })} /></Field>
+        <Field label={T('days')}><Chips v={d.days} opts={withV([3, 5, 7, 10, 14, 21, 30], d.days).map((n) => [n, String(n)])} on={(days) => up({ days })} /></Field>
+        <Field label={T('perDay')}><Chips v={d.mins} opts={withV([60, 120, 180, 240], d.mins).map((n) => [n, T('hours').replace('{n}', n / 60)])} on={(mins) => up({ mins })} /></Field>
       </>,
     }[d.kind];
     return (
@@ -239,6 +251,8 @@ export default function DuckTool({ d, set, busy, setBusy, route, docFor, t, onSi
         {head}
         <p className="pd-dk-dim">{T('say_' + d.kind)}</p>
         {scope}{fields}
+        <NoteLine d={d} up={up} t={t} busy={busy} />
+        {kept > 0 && <p className="pd-dk-dim">{t('duck.edit.kept').replace('{n}', kept)}</p>}
         {errBox}{wait}
         <div className="pd-dkc-acts"><button type="button" className="go" onClick={() => RUN[d.kind]()} disabled={busy || !ready}><Play size={14} />{T('go_' + d.kind)}</button></div>
         <p className="pd-dk-dim">{d.kind === 'plan' ? T('free') : d.kind === 'patient' ? T('costPatient') : d.kind === 'sum' ? T('costSum') : T('cost').replace('{n}', cost)}</p>
@@ -246,7 +260,7 @@ export default function DuckTool({ d, set, busy, setBusy, route, docFor, t, onSi
     );
   }
 
-  const again = <button type="button" onClick={() => up({ st: 'setup' })} disabled={busy}><RotateCcw size={14} />{T('again')}</button>;
+  const again = <button type="button" onClick={() => up((x) => ({ st: 'setup', keep: 0, ...(Array.isArray(x.days) ? { days: x.days.length } : {}) }))} disabled={busy}><RotateCcw size={14} />{T('again')}</button>;
   // the summary and the poster are drawn in the site's look (lib/docDraw.js), like the presentations
   const look = d.theme || (typeof document !== 'undefined' ? (document.documentElement.classList.contains('pd-light') ? 'light' : document.documentElement.classList.contains('pd-dusk') ? 'dusk' : 'duck') : 'duck');
   const looks = (

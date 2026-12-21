@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Presentation, LoaderCircle, ArrowUp, ArrowDown, X, Plus, Download, RotateCcw, Check, Eye, EyeOff, ListOrdered, Settings2, FileText, LogIn, ChevronLeft, ChevronRight, FileDown, Pencil } from 'lucide-react';
 import { askDuck } from '@/lib/duck';
+import NoteLine from '@/components/DuckNote';
 import { N_OPTS, LANGS, AUDS, DETAIL, THEMES, THEME_KEYS, SHOW, pOf, costOf, outlineQ, fillQ, idsOf, jsonOf, planOf, chunksOf, fillOf, sid, buildPptx, keptOf } from '@/lib/duckDeck';
 
 /* «برزنتيشن» card in «Quack» (lib/duckDeck.js tells the steps). `d` is the deck as the chat keeps it (a message
@@ -141,6 +142,7 @@ export default function DuckDeck({ d, set, busy, setBusy, route, docFor, t, onSi
         <label className="pd-dkd-f"><span>{T('topic')}</span>
           <input value={d.topic} onChange={(e) => up({ topic: e.target.value.slice(0, 140) })} placeholder={T('topicPh')} dir="auto" disabled={busy} />
         </label>
+        <NoteLine d={d} up={up} t={t} busy={busy} />
         {d.doc && <p className="pd-dkd-doc"><FileText size={14} aria-hidden="true" /><span dir="auto">{docGone ? T('docGone') : T('fromDoc').replace('{n}', d.doc)}</span></p>}
         <div className="pd-dkd-f"><span>{T('n')}</span><Chips v={d.n} opts={(N_OPTS.includes(d.n) ? N_OPTS : [...N_OPTS, d.n].sort((a, z) => a - z)).map((n) => [n, String(n)])} on={(n) => up({ n })} dis={busy} /></div>
         <div className="pd-dkd-f"><span>{T('lang')}</span><Chips v={d.lang} opts={LANGS.map((k) => [k, T('lang_' + k)])} on={(lang) => up({ lang })} dis={busy} /></div>
@@ -165,6 +167,7 @@ export default function DuckDeck({ d, set, busy, setBusy, route, docFor, t, onSi
       <div className="pd-dkc-duck pd-dkc-plan pd-dkd">
         {head}
         <p className="pd-dk-dim">{T('planSay')}</p>
+        <NoteLine d={d} up={up} t={t} busy={busy} />
         <label className="pd-dkd-f"><span>{T('dTitle')}</span>
           <input value={p.title} onChange={(e) => up((x) => ({ plan: { ...x.plan, title: e.target.value.slice(0, 140) } }))} dir="auto" disabled={busy} />
         </label>

@@ -3093,6 +3093,8 @@ html.pd-light .pd-dkc-bad{color:#b91c1c}
 .pd-dkd-chips button:disabled{opacity:.5;cursor:default}
 .pd-dkd-doc{display:flex;align-items:center;gap:6px;margin:8px 0 0;font-size:12.5px;color:var(--pd-muted)}
 .pd-dkd-doc svg{flex:none;color:var(--ico,currentColor)}
+.pd-dkd-nox{display:inline-flex;align-items:center;justify-content:center;min-width:32px;min-height:32px;border:0;background:none;color:inherit;cursor:pointer}
+.pd-dkc-ed p{margin:0}.pd-dkc-ed svg{display:inline;vertical-align:-3px;color:var(--ico,currentColor)}
 .pd-dkd-err{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 0;padding:8px 10px;border-radius:12px;font-size:13px;color:#fca5a5;background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3)}
 html.pd-light .pd-dkd-err{color:#b91c1c}
 .pd-dkd-err button{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:10px;border:1px solid currentColor;background:transparent;color:inherit;font:inherit;font-size:12px;cursor:pointer}
