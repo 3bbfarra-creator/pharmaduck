@@ -2,7 +2,7 @@
 // general that never speaks of pregnancy). When the question is about a pregnant or breastfeeding woman, a child, the kidneys or
 // the liver, a drug the answer suggests must be in a source that speaks of the same group and does not forbid it there. What is
 // not goes out, with one line that says so. A warning («ممنوع للحامل») stays: it points the safe way.
-import { drugsOf, one, SAME, subsOf } from './duckNames.js';
+import { drugsOf, one, SAME, subsOf, meet } from './duckNames.js';
 import { MINE } from './duckTrust.js';
 import { mend, CLAUSE } from './duckDose.js';
 
@@ -65,13 +65,18 @@ function backer(groups, secs, own) {
   return (d) => res.every((_, k) => rows.some((r) => r.g[k] && !r.ban && (r.ids.includes(d.id) || (d.cls ? r.s.toLowerCase().includes(d.cls.toLowerCase().replace(/s$/, '')) : CLASS.some(([re, c]) => re.test(d.w.toLowerCase()) && c.test(r.s))))));
 }
 
+// the groups the question names and the answer never speaks of
+export const missed = (a, q) => groupsOf(q).filter((k) => !GROUPS[k][0].test(ar(a)));
+export const groupEn = (k) => GROUPS[k][2];
+export const groupAr = (k) => GROUPS[k][1];
 const NOTE = /^(?:في دوا ما لقينا مصدر بيحكي عنه ل.+، فما كتبناه\.|A drug with no source that speaks of .+ was left out\.)$/;
 export const isGroupNote = (l) => NOTE.test(String(l).trim());
 const FOLLOWS = /^\s*(?:[-•*]\s+)?\**(?:و)?(?:ال)?(?:جرعه|مده|لان|ليش|السبب|بياخد|بتاخد|لمده|dose|duration|because|for \d)/i;
 // → { a, cut, left: how many suggested drugs stay }
 export function groupGuard(a, groups, secs, own, asked) {
   if (!groups.length) return { a, cut: 0, left: 0 };
-  const ok = backer(groups, secs, own), mine = new Set(found(`${asked}\n${own}`).map((d) => d.id));
+  const ok = backer(groups, secs, own), mine = new Set(found(`${asked}\n${own}`).map((d) => d.id)), said = subsOf(`${asked}\n${own}`);   // «باراسيتامول» too
+  const isMine = (d) => mine.has(d.id) || meet(subsOf(d.w), said);
   const askBan = bans(asked);
   let cut = 0, left = 0, ban = false, gone = false;
   const out = [];
@@ -92,8 +97,8 @@ export function groupGuard(a, groups, secs, own, asked) {
       open = false;
       if (ban || bans(c)) return c;
       const safe = SAFE.test(ar(c)) || GROUPS[groups[0]][0].test(ar(c));
-      const bad = ds.filter((d) => !(mine.has(d.id) ? !safe : askBan && !safe) && !ok(d));
-      left += ds.length - bad.length - ds.filter((d) => mine.has(d.id) && !safe).length;
+      const bad = ds.filter((d) => !(isMine(d) ? !safe : askBan && !safe) && !ok(d));
+      left += ds.length - bad.length - ds.filter((d) => isMine(d) && !safe).length;
       if (!bad.length) return c;
       cut++; lost = true;
       if (bad.length === ds.length) { open = !/[.؛;]\s*(?:\[\d+\]\s*)*$/.test(c); return null; }
