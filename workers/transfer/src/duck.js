@@ -615,8 +615,12 @@ const STRONG = ['gemini2', 'openrouter', 'groq2', 'gemini', 'openrouter2'];
 // a hard question with no risk in it (a case, a comparison, a tricky MCQ; owner, 2026-12-22) goes to strong models too, but Gemini
 // Flash (gemini2, some 20 free requests a day) comes late in its order, so the risky ones find it
 const HARD = ['gemini36', 'gemini3p', 'groq2', 'openrouter', 'gemini2', 'openrouter2'];
+// reading a picture (/duck/see) starts with Gemma 4 (owner, 2026-12-22: «خلي الصور تبدأ بـ Gemma»): its free day is far bigger, and
+// Flash-Lite is kept for the answers and the router
+const READ = ['gemma4', 'gemma'];
 const orderOf = (strong) => {
   if (!strong) return CHAIN;
+  if (strong === 'read') return [...READ.map((id) => CHAIN.find((m) => m.id === id)).filter(Boolean), ...CHAIN.filter((m) => !READ.includes(m.id))];
   const top = strong === 'hard' ? HARD : STRONG;
   return [...top.map((id) => ({ ...CHAIN.find((m) => m.id === id), think: 'low' })).filter((m) => m.p), ...CHAIN.filter((m) => !top.includes(m.id))];
 };
@@ -690,7 +694,7 @@ async function see(body, env, now, ip) {
   const day = new Date(now).toISOString().slice(0, 10);
   if ((await bump(env, 'see:' + dev, day, +env.DUCK_SEE_DAY || 40)) < 0) return [429, { error: 'limit' }];
   if ((await bump(env, 'ip:' + ip, day, +env.DUCK_IP_DAY || 400)) < 0) return [429, { error: 'limit' }];
-  const got = await answer(env, day, 'شو مكتوب بهالصورة؟', img, SEE);
+  const got = await answer(env, day, 'شو مكتوب بهالصورة؟', img, SEE, false, 1800, { strong: 'read' });
   if (!got) return [503, { error: 'busy' }];
   const text = got.a.replace(/<think>[\s\S]*?<\/think>/g, '').trim().slice(0, SEEN_MAX);
   const out = { text, fig: /\[رسمة\]/.test(text) };
