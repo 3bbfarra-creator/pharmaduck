@@ -11,7 +11,7 @@ import { QBANKS, questionsFor } from '@/lib/xpDoors';
    and a change to the prompt or the search can be measured. Every model gets the same questions (a fixed shuffle). */
 
 const SUBJ = { pharma: 'الفارما', tox: 'السموم', rx: 'المداواة', phys: 'الباثوفسيو', gen: 'الجينات', dd: 'تصميم الأدوية', med: 'الكيمياء الدوائية', org: 'العضوية' };
-const MODELS = [['gemini', 'Gemini Flash-Lite'], ['gemini2', 'Gemini Flash'], ['gemma', 'Gemma'], ['qwen', 'Groq · Qwen 3'], ['openrouter', 'OpenRouter · DeepSeek'], ['groq', 'Groq · Llama'], ['groq2', 'Groq · GPT-OSS'], ['llama4', 'Groq · Llama 4'], ['cf', 'Cloudflare · Llama'], ['cf2', 'Cloudflare (2)']];
+const MODELS = [['gemini', 'Gemini Flash-Lite'], ['gemini2', 'Gemini Flash'], ['gemma', 'Gemma 4 26B'], ['gemma4', 'Gemma 4 31B'], ['qwen', 'Groq · Qwen 3'], ['openrouter', 'OpenRouter · DeepSeek'], ['groq', 'Groq · Llama'], ['groq2', 'Groq · GPT-OSS'], ['llama4', 'Groq · Llama 4'], ['cf', 'Cloudflare · Llama'], ['cf2', 'Cloudflare (2)'], ['gemini35l', 'Gemini 3.5 Flash-Lite'], ['gemini38', 'Gemini 3.8 Flash'], ['ovh', 'OVHcloud · GPT-OSS']];
 const KEY = 'pd_duck_eval';
 const L = 'abcdefgh';
 

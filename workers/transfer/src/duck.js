@@ -320,10 +320,12 @@ async function jsonOf(r, who) {
     const e = new Error(`${who} ${r.status}: ${t.slice(0, 60)}${r.redirected ? ' → ' + r.url : ''}`); e.status = r.status; throw e;
   }
 }
+const NO_MINIMAL = /^gemini-(flash-latest|3\.8-flash$)/;
 async function askGemini(env, model, prompt, think = true, img = null, sys = SYSTEM, again = true, max = 1800) {
   const gen = { temperature: 0.2, maxOutputTokens: max };
   // a thinking model (Flash) answers in seconds instead of timing out: 2.x takes a budget, newer ones a level
-  if (!think) gen.thinkingConfig = /^gemini-2\./.test(model) ? { thinkingBudget: 0 } : { thinkingLevel: 'minimal' };
+  // (Gemini 3.8 Flash, and `flash-latest` once it points there, refuse «minimal»: «low» is their least)
+  if (!think) gen.thinkingConfig = /^gemini-2\./.test(model) ? { thinkingBudget: 0 } : { thinkingLevel: NO_MINIMAL.test(model) ? 'low' : 'minimal' };
   // 'low': a little thinking for the risky questions (STRONG), still well inside TIMEOUT
   else if (think === 'low') gen.thinkingConfig = /^gemini-2\./.test(model) ? { thinkingBudget: 1024 } : { thinkingLevel: 'low' };
   // Gemma takes no system instruction: the rules go first in the message
@@ -338,8 +340,8 @@ async function askGemini(env, model, prompt, think = true, img = null, sys = SYS
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(waitOf(max)),
   });
-  // a model that refuses the thinking setting: once more without it
-  if (r.status === 400 && think !== true) return askGemini(env, model, prompt, true, img, sys, again, max);
+  // a model that refuses the thinking setting: «low» instead of «minimal», then without any
+  if (r.status === 400 && think !== true) return askGemini(env, model, prompt, !think && (gen.thinkingConfig || {}).thinkingLevel === 'minimal' ? 'low' : true, img, sys, again, max);
   // «overloaded» (503) usually passes in seconds: wait 2 s and try once more before the next provider
   if (r.status === 503 && again) { await new Promise((ok) => setTimeout(ok, 2000)); return askGemini(env, model, prompt, think, img, sys, false, max); }
   const j = await jsonOf(r, 'gemini');
@@ -350,7 +352,7 @@ async function askGemini(env, model, prompt, think = true, img = null, sys = SYS
 async function askOpenAi(P, key, model, prompt, img = null, sys = SYSTEM, max = 1800, extra = P.extra) {
   const r = await fetch(P.chat, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}`, 'User-Agent': UA, ...(P.headers || {}) },
+    headers: { 'Content-Type': 'application/json', ...(P.nokey ? {} : { Authorization: `Bearer ${key}` }), 'User-Agent': UA, ...(P.headers || {}) },
     body: JSON.stringify({ model, messages: [{ role: 'system', content: sys }, { role: 'user', content: img ? [{ type: 'text', text: prompt }, { type: 'image_url', image_url: { url: img.url } }] : prompt }], temperature: 0.2, max_tokens: max, ...(extra || {}) }),
     signal: AbortSignal.timeout(TIMEOUT),
   });
@@ -397,6 +399,10 @@ const PROV = {
   // Z.ai (owner, 2026-12-21): GLM-4.7-Flash and GLM-4.5-Flash are free with no trial clock, commercial use allowed.
   // Its free plan allows few requests at once: a 429 from it is that moment, not its day (modelErr).
   zai: { name: 'zai', key: 'ZAI_API_KEY', chat: 'https://api.z.ai/api/paas/v4/chat/completions', models: 'https://api.z.ai/api/paas/v4/models' },
+  // OVHcloud AI Endpoints (owner, 2026-12-22: «خلي يكون مجاني»): asked with no key on purpose, which is free at 2 requests a
+  // minute per model and IP address (Cloudflare's addresses are shared, so it may be busy); with a key it is paid. A 429 is
+  // that minute, not its day (modelErr). Its data terms were not read, so `open`: no student's file or picture goes to it.
+  ovh: { name: 'ovh', nokey: true, open: true, chat: 'https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions', models: 'https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/models' },
   // Ollama Cloud (owner, 2026-12-21: «افحصهم وضيف المناسبين», after freellmapi): free plan, OpenAI format, keeps no
   // prompts (zero data retention). A model outside the free plan answers 402, so the entry moves to its next stand-in.
   ollama: { name: 'ollama', key: 'OLLAMA_API_KEY', chat: 'https://ollama.com/v1/chat/completions', models: 'https://ollama.com/v1/models' },
@@ -417,7 +423,7 @@ async function modelsOf(env, pid) {
   let ids = null;
   try {
     ids = P.list ? await P.list(env)
-      : ((await jsonOf(await fetch(P.models, { headers: { Authorization: `Bearer ${env[P.key]}`, 'User-Agent': UA }, signal: AbortSignal.timeout(10000) }), P.name + ' list')).data || []).map((m) => m.id);
+      : ((await jsonOf(await fetch(P.models, { headers: { ...(P.nokey ? {} : { Authorization: `Bearer ${env[P.key]}` }), 'User-Agent': UA }, signal: AbortSignal.timeout(10000) }), P.name + ' list')).data || []).map((m) => m.id);
   } catch (e) { ids = null; }   // no list: use the name as it is
   lists[pid] = { at: Date.now() - (ids ? 0 : LIST_TTL - 600000), ids };   // a failed list is tried again in 10 minutes
   return ids;
@@ -429,7 +435,7 @@ const NOT_CHAT = /guard|embed|whisper|tts|audio|vision|image|moderation|aqa|imag
 const SICK = 15 * 60000;
 const sick = new Map();
 const isSick = (p, x) => (sick.get(p + ':' + x) || 0) > Date.now();
-const modelErr = (e) => !!e && ((e.quota && e.quota.per === 'min') || e.status === 503 || e.status === 404 || (e.status === 402 && /^ollama /.test(String(e.message))) || (e.status === 429 && /^(zai|xpl) /.test(String(e.message))) || (e.status === 429 && /provider returned error/i.test(String(e.message)))
+const modelErr = (e) => !!e && ((e.quota && e.quota.per === 'min') || e.status === 503 || e.status === 404 || (e.status === 402 && /^ollama /.test(String(e.message))) || (e.status === 429 && /^(zai|xpl|ovh) /.test(String(e.message))) || (e.status === 429 && /provider returned error/i.test(String(e.message)))
   || /no serving capacity|not available|does not exist|no endpoints/i.test(String(e.message)));
 // `prefer`: the families an entry tries first, in this order (owner's check, 2026-12-21: OpenRouter's free list is mostly
 // Z.ai's GLM, busy upstream all day, and Ollama's big models are paid); ids no `prefer` names keep their order after them
@@ -439,7 +445,7 @@ const prefOf = (m, ids) => {
   return ids.map((x, i) => [x, at(x), i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map((x) => x[0]);
 };
 // a model outside a free plan (Ollama's 402) will not join it today: left for a day, not SICK
-const sickFor = (e) => (e && e.quota && e.quota.per === 'min' ? Math.max(20, Math.min(120, e.quota.wait || 60)) * 1000 : e && e.status === 402 ? 24 * 3600000 : SICK);
+const sickFor = (e) => (e && e.quota && e.quota.per === 'min' ? Math.max(20, Math.min(120, e.quota.wait || 60)) * 1000 : e && e.status === 402 ? 24 * 3600000 : e && e.status === 429 && /^ovh /.test(String(e.message)) ? 60000 : SICK);
 // how many stand-ins one question may try after the first (Ollama: until a free-plan model answers)
 const triesOf = (m) => m.tries || 1;
 const SMALL = /(^|[-_/:])([1-9]|1[0-4])(\.\d)?b\b|mini|nano|tiny|\bsmall/i;
@@ -483,16 +489,21 @@ const famOf = (env, m) => {
 const CHAIN = [
   { id: 'gemini', p: 'gemini', v: 'GEMINI_MODEL', want: 'gemini-flash-lite-latest', like: /^gemini-[\d.]+-flash-lite$/, day: 450 },
   { id: 'gemini2', p: 'gemini', v: 'GEMINI_MODEL_2', want: 'gemini-flash-latest', like: /^gemini-[\d.]+-flash$/, day: 200, think: false },
-  // Gemma 3 left Google's list (2026-12-21, /dev check): this entry is now Gemma 4's fast MoE model
-  { id: 'gemma', p: 'gemini', v: 'GEMMA_MODEL', want: 'gemma-4-26b-a4b-it', like: /^gemma-4-26b/, day: 300 },
+  // Gemma 3 left Google's list (2026-12-21, /dev check): this entry is now Gemma 4's fast MoE model. Gemma 4's free day is
+  // far bigger than Flash's (31B: 30 a minute and 14,400 a day by one report), so both carry most of the day (owner, 2026-12-22)
+  { id: 'gemma', p: 'gemini', v: 'GEMMA_MODEL', want: 'gemma-4-26b-a4b-it', like: /^gemma-4-26b/, day: 3000 },
   // More of Google's free tier on the same key (owner, 2026-12-21: «Search the web for more free model variants»; the
   // free list in freellmapihub.com's dataset, checked 11 Dec 2026): every model has its own free quota, so each is an
   // entry. `like` names only its own model: one Google no longer lists shows «مش متوفر» instead of taking another's.
-  { id: 'gemma4', p: 'gemini', v: 'GEMMA4_MODEL', want: 'gemma-4-31b-it', like: /^gemma-4-31b/, day: 300 },
+  { id: 'gemma4', p: 'gemini', v: 'GEMMA4_MODEL', want: 'gemma-4-31b-it', like: /^gemma-4-31b/, day: 3000 },
   { id: 'hydrogen', p: 'gemini', v: 'GEMINI_MODEL_H', want: 'gemini-4-hydrogen', like: /^gemini-4-hydrogen/, day: 50, think: false },
   { id: 'gemini36', p: 'gemini', v: 'GEMINI_MODEL_36', want: 'gemini-3.6-flash', like: /^gemini-3\.6-flash$/, day: 200, think: false },
   { id: 'gemini3p', p: 'gemini', v: 'GEMINI_MODEL_3P', want: 'gemini-3-flash-preview', like: /^gemini-3-flash-preview$/, day: 100, think: false },
   { id: 'gemini31', p: 'gemini', v: 'GEMINI_MODEL_31', want: 'gemini-3.1-flash-lite', like: /^gemini-3\.1-flash-lite/, day: 300 },
+  // (owner, 2026-12-22) one of these may be what a `-latest` name above points to; then they share that model's allowance.
+  // Gemini 3.5 Flash is left out: Google now sends it to 3.6 Flash, which is here already.
+  { id: 'gemini35l', p: 'gemini', v: 'GEMINI_MODEL_35L', want: 'gemini-3.5-flash-lite', like: /^gemini-3\.5-flash-lite/, day: 300 },
+  { id: 'gemini38', p: 'gemini', v: 'GEMINI_MODEL_38', want: 'gemini-3.8-flash', like: /^gemini-3\.8-flash$/, day: 200, think: false },
   { id: 'openrouter', p: 'openrouter', v: 'OPENROUTER_MODEL', want: 'deepseek/deepseek-chat-v3-0324:free', like: /deepseek|qwen|llama-(3\.3|4)|gpt-oss|glm|kimi/i, prefer: [/deepseek/i, /qwen/i, /llama/i, /gpt-oss/i, /kimi/i], only: /^(?!google\/).*:free$/, day: 25, spare: true, strict: true },
   { id: 'qwen', p: 'groq', v: 'GROQ_MODEL_QWEN', want: 'qwen/qwen3-32b', like: /qwen/i, day: 45 },
   { id: 'openrouter2', p: 'openrouter', v: 'OPENROUTER_MODEL_2', want: 'qwen/qwen3-235b-a22b:free', like: /qwen|deepseek|llama-(3\.3|4)|gpt-oss|glm|kimi/i, prefer: [/qwen/i, /deepseek/i, /llama/i, /gpt-oss/i, /kimi/i], only: /^(?!google\/).*:free$/, day: 25, spare: true, strict: true },
@@ -504,8 +515,13 @@ const CHAIN = [
   { id: 'cf', p: 'cf', v: 'DUCK_CF_MODEL', want: '@cf/meta/llama-3.3-70b-instruct-fp8-fast', alt: ['@cf/openai/gpt-oss-120b'], day: 40 },
   { id: 'cf2', p: 'cf', v: 'DUCK_CF_MODEL_2', want: '@cf/openai/gpt-oss-120b', alt: ['@cf/google/gemma-3-12b-it', '@cf/mistralai/mistral-small-3.1-24b-instruct', '@cf/qwen/qwq-32b'], day: 30 },
   { id: 'cf3', p: 'cf', v: 'DUCK_CF_MODEL_3', want: '@cf/meta/llama-4-scout-17b-16e-instruct', alt: ['@cf/google/gemma-3-12b-it', '@cf/mistralai/mistral-small-3.1-24b-instruct'], day: 30 },
+  // the last resort: no key, 2 requests a minute for each model
+  { id: 'ovh', p: 'ovh', v: 'OVH_MODEL', want: 'gpt-oss-120b', like: /gpt-oss-120b/i, day: 200 },
+  { id: 'ovh2', p: 'ovh', v: 'OVH_MODEL_2', want: 'Meta-Llama-3_3-70B-Instruct', like: /llama-3[._]3-70b/i, day: 200 },
+  { id: 'ovh3', p: 'ovh', v: 'OVH_MODEL_3', want: 'Qwen3-32B', like: /^qwen3([._]\d+)?-\d{2,}b/i, day: 200 },
 ];
 const keyOf = (m) => (m.p === 'cf' ? 'AI' : PROV[m.p].key);
+const hasKey = (env, m) => !!((PROV[m.p] || {}).nokey || env[keyOf(m)]);
 const capOf = (env, m) => +env['DUCK_' + m.id.toUpperCase() + '_DAY'] || m.day;
 async function run(env, m, model, prompt, img, sys, max = 1800) {
   if (m.p === 'cf') return (await askCfOf(env, m, prompt, sys, max)).a;
@@ -527,7 +543,7 @@ async function checkAll(env, day) {
   return Promise.all(CHAIN.map(async (m) => {
     const cap = capOf(env, m);
     const row = { id: m.id, model: env[m.v] || m.want, cap, used: Math.min(used[m.id] || 0, cap) };
-    if (!env[keyOf(m)]) return { ...row, state: 'nokey' };
+    if (!hasKey(env, m)) return { ...row, state: 'nokey' };
     let model = m.p === 'cf' ? cfOf(env, m) : await pick(env, m);
     if (!model) return { ...row, state: whyNone(env, m), has: famOf(env, m) };
     if (model !== row.model) row.instead = model;
@@ -586,7 +602,7 @@ const routeSmart = (env, day, why = [], pre = 'rs:') => async (sys, text) => {
 
 // opt.strong (owner's step 5): a dose, a calculation, an interaction or a patient goes first to the stronger models, Gemini Flash
 // thinking, then the big open ones · opt.mine: it carries a student's file or picture, so no `open` provider · opt.skip: providers not to ask (the verifier is never the answer's own provider)
-const STRONG = ['gemini2', 'openrouter', 'groq2', 'gemini', 'openrouter2'];
+const STRONG = ['gemini2', 'gemini38', 'openrouter', 'groq2', 'gemini', 'openrouter2'];
 // a hard question with no risk in it (a case, a comparison, a tricky MCQ; owner, 2026-12-22) goes to strong models too, but Gemini
 // Flash (gemini2, some 20 free requests a day) comes late in its order, so the risky ones find it
 const HARD = ['gemini36', 'gemini3p', 'groq2', 'openrouter', 'gemini2', 'openrouter2'];
@@ -600,7 +616,7 @@ async function answer(env, day, prompt, img, sys, big, max = 1800, opt = {}) {
     if (opt.until && Date.now() > opt.until) return null;
     if (opt.skip && opt.skip.has(m.p)) continue;
     if ((opt.mine || img) && (PROV[m.p] || {}).open) continue;
-    if (!env[keyOf(m)] || ((img || big) && m.p === 'cf')) continue;
+    if (!hasKey(env, m) || ((img || big) && m.p === 'cf')) continue;
     let model = m.p === 'cf' ? cfOf(env, m) : await pick(env, m);
     if (!model) continue;
     if (img && !SEES.test(model)) continue;
@@ -674,7 +690,7 @@ async function see(body, env, now, ip) {
 // one chain entry, asked directly: «امتحن Quack» on /dev (owner's step 6) measures each model on the site's own questions
 async function evalOne(env, day, id, prompt) {
   const m = CHAIN.find((x) => x.id === id);
-  if (!m || !env[keyOf(m)]) return { err: 'nokey' };
+  if (!m || !hasKey(env, m)) return { err: 'nokey' };
   let model = m.p === 'cf' ? cfOf(env, m) : await pick(env, m);
   if (!model) return { err: whyNone(env, m) };
   if ((await bump(env, '*' + m.id, dayOf(m, day), capOf(env, m))) < 0) return { err: 'full' };
