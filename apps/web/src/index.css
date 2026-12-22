@@ -3277,6 +3277,14 @@ mark.pd-dk-num{background:rgba(245,158,11,.22);color:inherit;border-radius:4px;p
 .pd-dkc-file{display:flex;align-items:center;gap:6px;margin-bottom:6px;padding:6px 10px;border-radius:10px;background:rgba(0,0,0,.12);font-size:13px;font-weight:700}
 .pd-dkc-file small{font-weight:500;opacity:.8}
 .pd-dkc-box{display:flex;flex-direction:column;gap:2px;padding:10px 10px 8px;border-radius:24px;border:1px solid var(--pd-line-2);background:var(--pd-bg-2);box-shadow:0 4px 20px rgba(0,0,0,.18);cursor:text;transition:border-color .15s,box-shadow .15s}
+.pd-dkc-box{position:relative}
+.pd-dkc-cmds{position:absolute;inset-inline:0;bottom:calc(100% + 8px);z-index:5;margin:0;padding:6px;list-style:none;max-height:min(380px,46vh);overflow:auto;overscroll-behavior:contain;border:1px solid var(--pd-line-2);border-radius:18px;background:var(--pd-bg-2);box-shadow:0 12px 30px rgba(0,0,0,.3);color:var(--pd-text);font-size:14px;cursor:default}
+.pd-dkc-cmds li{display:flex;align-items:baseline;gap:12px;min-height:44px;padding:10px 12px;border-radius:12px;cursor:pointer}
+.pd-dkc-cmds li.on,.pd-dkc-cmds li:hover{background:var(--pd-line-2)}
+.pd-dkc-cmds li b{flex:none;min-width:92px;color:var(--pd-accent,#34d399)}
+.pd-dkc-cmds span{color:var(--pd-muted);font-size:13px}
+body:has(.pd-dkc-cmds) .pd-dock{visibility:hidden}
+.pd-dkc-cmds.hint{display:flex;flex-wrap:wrap;gap:2px 10px;padding:10px 14px}
 .pd-dkc-box:focus-within{border-color:color-mix(in srgb,var(--pd-accent,#34d399) 55%,var(--pd-line-2));box-shadow:0 6px 26px rgba(0,0,0,.24)}
 .pd-dkc-box textarea{width:100%;resize:none;min-height:28px;max-height:200px;padding:4px 6px;border:0;outline:none;background:transparent;color:var(--pd-text);font:inherit;font-size:16px;line-height:1.55}
 .pd-dkc-box textarea::placeholder{color:var(--pd-muted)}

@@ -22,6 +22,7 @@ import { freshDes } from '@/lib/duckDesigns';
 import { hintOf } from '@/lib/duckHint';
 import DuckGot, { pickOf } from '@/components/DuckGot.jsx';
 import DuckConvert from '@/components/DuckConvert.jsx';
+import { matchCommands, readCommand } from '@/lib/duckCommands';
 import { convAsk, kindOf, targetsOf, cardText } from '@/lib/duckConvert';
 
 /* «اسأل البطة» as a chat (owner, 2026-12-20: «يفتح صفحة جديدة بالموقع زي الشات… الرسالة بتنبعت وما بتنعدل وخانة الكتابة بتفضى
@@ -395,17 +396,34 @@ export default function DuckChatPage() {
   // one letter is enough when a question of Quack's waits for its answer
   const waits = msgs.length && msgs[msgs.length - 1].ask;
   const least = waits && typeof waits.pick !== 'number' ? 1 : 2;
+  // «/» lists what Quack can do (lib/duckCommands.js); a tap writes the command, and the student says what about
+  const [sel, setSel] = useState(0);
+  const [shut, setShut] = useState(false);        // Escape closed the list, until the text changes
+  const menu = busy || shut ? [] : matchCommands(q);
+  const at = Math.min(sel, menu.length - 1);
+  const typing = (v) => { setQ(v); setSel(0); setShut(false); };
+  const pickCmd = (x) => { typing(`/${x.name[en ? 'en' : 'ar']} `); if (box.current) box.current.focus(); };
+  const cmdNow = readCommand(q);
+  const submit = () => { if (menu.length) pickCmd(menu[at]); else send(q); };
   const send = async (raw) => {
-    const typed = String(raw).trim();
+    const slash = readCommand(raw);
+    const typed = slash ? slash.text : String(raw).trim();
     const a = att && (att.k === 'img' || att.k === 'doc') ? att : null;
     if (busy || (att && att.wait) || (!a && typed.length < least)) return;
+    if (slash && slash.cmd.need && !slash.rest && !a) return;
     const text = typed.length >= 2 || !a ? typed : t(a.k === 'img' ? 'duck.att.askPic' : 'duck.att.askDoc');
     const fid = a && a.f ? newId() : '';
     if (fid) files.current[fid] = [a.f];
-    setMsgs((m) => [...m, { me: 1, t: typed, att: a ? { id: fid, k: a.k, n: a.n, th: a.th, all: a.all } : undefined }]);
+    setMsgs((m) => [...m, { me: 1, t: typed, ...(slash ? { raw: String(raw).trim() } : {}), att: a ? { id: fid, k: a.k, n: a.n, th: a.th, all: a.all } : undefined }]);
     setQ('');
     setAtt(null);
     wantRef.current = null;
+    if (slash) {
+      if (slash.cmd.do === 'convert') await startConv(slash.to, a);
+      else if (a) await legacy(typed, text, a);
+      else await runSteps([{ do: slash.cmd.do }], text);
+      return;
+    }
     // the answer to the small question after an explanation, typed instead of tapped
     const lm = msgs[msgs.length - 1];
     const pk = !a && lm && lm.ask && typeof lm.ask.pick !== 'number' ? pickOf(lm.ask, typed) : -1;
@@ -708,7 +726,7 @@ export default function DuckChatPage() {
               <div key={i} className="pd-dkc-me" dir="auto">
                 {m.att && m.att.k === 'img' && (m.att.th ? <img src={m.att.th} alt={m.att.n} className="pd-dkc-th" /> : <span className="pd-dkc-file"><ImageIcon size={15} aria-hidden="true" />{m.att.n}</span>)}
                 {m.att && m.att.k === 'doc' && <span className="pd-dkc-file"><FileText size={15} aria-hidden="true" /><span dir="auto">{m.att.n}</span>{m.att.all ? <small>{t('duck.att.pages').replace('{all}', m.att.all)}</small> : null}</span>}
-                {m.t}
+                {m.raw || m.t}
               </div>
             );
           }
@@ -915,8 +933,22 @@ export default function DuckChatPage() {
 
       {/* the box to write in, like Claude's (owner, 2026-12-21: «make the typing bar just like yours»): one rounded card
           with the attachment on top, the text, and a row under it: «+» to attach at the start, send at the end */}
-      <form ref={bar} className="pd-dkc-bar" onSubmit={(e) => { e.preventDefault(); send(q); }}>
+      <form ref={bar} className="pd-dkc-bar" onSubmit={(e) => { e.preventDefault(); submit(); }}>
         <div className={'pd-dkc-box' + (busy ? ' busy' : '')} onClick={(e) => { if (e.target === e.currentTarget && box.current) box.current.focus(); }}>
+          {menu.length > 0 && (
+            <ul className="pd-dkc-cmds" id="pd-dkc-cmds" role="listbox" aria-label={t('duck.cmds')}>
+              {menu.map((x, k) => (
+                <li key={x.do} id={'pd-dkc-cmd-' + k} role="option" aria-selected={k === at} className={k === at ? 'on' : ''}
+                  ref={k === at ? (el) => { if (el) el.scrollIntoView({ block: 'nearest' }); } : undefined}
+                  onMouseDown={(e) => e.preventDefault()} onClick={() => pickCmd(x)}>
+                  <b><bdi>/{x.name[en ? 'en' : 'ar']}</bdi></b><span>{x.desc[en ? 'en' : 'ar']}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {!menu.length && cmdNow && !cmdNow.rest && (
+            <p className="pd-dkc-cmds hint" role="status"><b>{cmdNow.cmd.desc[en ? 'en' : 'ar']}</b><span>{t('duck.cmdEx')} <bdi>{cmdNow.cmd.ex[en ? 'en' : 'ar']}</bdi></span></p>
+          )}
           {att && (
             <div className={'pd-dkc-att' + (att.bad ? ' bad' : '')}>
               {att.wait && <><LoaderCircle size={15} className="pd-dk-spin" aria-hidden="true" /><span>{att.say}</span></>}
@@ -927,17 +959,24 @@ export default function DuckChatPage() {
               {!att.wait && <button type="button" onClick={() => setAtt(null)} aria-label={t('duck.att.remove')}><X size={15} /></button>}
             </div>
           )}
-          <textarea ref={box} value={q} maxLength={2000} rows={1} placeholder={t(att && att.k ? 'duck.att.box' : 'duck.box')} dir="auto"
-            onChange={(e) => setQ(e.target.value)}
+          <textarea ref={box} value={q} maxLength={2000} rows={1} placeholder={t(att && att.k ? 'duck.att.box' : 'duck.box')} dir={q === '/' ? (en ? 'ltr' : 'rtl') : 'auto'}
+            aria-autocomplete="list" aria-controls={menu.length ? 'pd-dkc-cmds' : undefined} aria-activedescendant={menu.length ? 'pd-dkc-cmd-' + at : undefined}
+            onChange={(e) => typing(e.target.value)}
             onPaste={(e) => { const f = Array.from((e.clipboardData && e.clipboardData.files) || []).find(isPic); if (f) { e.preventDefault(); attach(f); } }}
             onKeyDown={(e) => {
+              if (menu.length && !e.nativeEvent.isComposing) {
+                const mv = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+                if (mv) { e.preventDefault(); setSel((at + mv + menu.length) % menu.length); return; }
+                if (e.key === 'Escape') { e.preventDefault(); setShut(true); return; }
+                if ((e.key === 'Enter' || e.key === 'Tab') && !e.shiftKey) { e.preventDefault(); pickCmd(menu[at]); return; }
+              }
               // a computer sends on Enter (Shift+Enter is a new line); a phone's Enter is a new line and the button sends
               if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && window.matchMedia('(pointer: fine)').matches) { e.preventDefault(); send(q); }
             }} />
           <div className="pd-dkc-row">
             <input ref={pickRef} type="file" accept={ACCEPT} hidden onChange={(e) => { attach(e.target.files && e.target.files[0]); e.target.value = ''; }} />
             <button type="button" className="pd-dkc-add" onClick={() => { addTo.current = null; if (pickRef.current) pickRef.current.click(); }} disabled={busy || !!(att && att.wait)} aria-label={t('duck.att.add')} title={t('duck.att.add')}><Plus size={20} /></button>
-            <button type="submit" className="pd-dkc-send" disabled={busy || !!(att && att.wait) || (q.trim().length < least && !(att && att.k))} aria-label={t('duck.ask')}>
+            <button type="submit" className="pd-dkc-send" disabled={busy || !!(att && att.wait) || ((q.trim().length < least || (cmdNow && cmdNow.cmd.need && !cmdNow.rest && !menu.length)) && !(att && att.k))} aria-label={t('duck.ask')}>
               {busy ? <LoaderCircle size={18} className="pd-dk-spin" /> : <ArrowUp size={18} strokeWidth={2.5} />}
             </button>
           </div>
