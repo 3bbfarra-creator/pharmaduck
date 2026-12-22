@@ -287,7 +287,7 @@ export default function DuckChatPage() {
     let reply;
     try {
       const r = await askDuck(text, from.split('?')[0], opt.ids || opt.doc || opt.img || opt.seen ? [] : opt.mode === 'talk' ? recent(allTurns(base, 4000)) : turns(base),
-        { how: ['calcx', 'teach', 'quiz', 'again', 'report'].includes(opt.mode) ? '' : howRef.current, mem: !opt.mode || opt.mode === 'talk' || TEXT.has(opt.mode) ? memOf(base) : '', parts: opt.parts, hard: opt.hard, study: opt.study, check: opt.check, mean: opt.mean, ids: opt.ids, mode: opt.mode, find: opt.find, size: opt.size, img: opt.img, seen: opt.seen, doc: opt.doc, docName: opt.docName, docCut: opt.docCut });
+        { how: ['calcx', 'teach', 'quiz', 'again', 'report'].includes(opt.mode) ? '' : howRef.current, mem: !opt.mode || opt.mode === 'talk' || TEXT.has(opt.mode) ? memOf(base) : '', parts: opt.parts, hard: opt.hard, study: opt.study, check: opt.check, mean: opt.mean, ids: opt.ids, mode: opt.mode, find: opt.find, lang: opt.plang, form: opt.file && opt.file.form, size: opt.size, img: opt.img, seen: opt.seen, doc: opt.doc, docName: opt.docName, docCut: opt.docCut });
       // «احسبلي»: the values come back as JSON and the site computes (lib/duckCalc.js); no formula fits → a written answer
       if (opt.mode === 'calcx') {
         const c = parseCalc(r.a);
@@ -296,7 +296,7 @@ export default function DuckChatPage() {
         const md = /[0-9٠-٩]/.test(text) ? { mode: 'calc', calcNone: 1 } : {};
         const r2 = await askDuck(text, from.split('?')[0], md.mode ? [] : turns(base), { mode: md.mode, mean: opt.mean, mem: memOf(base), how: howRef.current });
         reply = { a: r2.a, by: r2.by, src: r2.src || [], left: r2.left, chk: r2.chk, ...md };
-      } else reply = { a: r.a, by: r.by, src: r.src || [], left: r.left, ...(r.chk ? { chk: r.chk } : {}), ...(opt.seen && r.chk ? { seen: opt.seen } : {}), ...(r.ms && twIsDev() ? { ms: { ...(opt.waited ? { see: opt.waited } : {}), ...r.ms } } : {}), ...(r.ask ? { ask: { ...r.ask, again: opt.mode === 'again' ? 1 : 0 } } : {}), ...(opt.mode === 'talk' ? { talk: 1 } : {}), ...(opt.step ? { step: opt.step } : {}), ...(TEXT.has(opt.mode) || opt.mode === 'web' ? { mode: opt.mode } : {}), ...(opt.look ? { look: opt.look, des: opt.des || '', info: opt.info || {} } : {}), ...(opt.file ? { file: { ...opt.file, ...(r.size ? { got: r.size } : {}) } } : {}) };
+      } else reply = { a: r.a, by: r.by, src: r.src || [], left: r.left, ...(r.chk ? { chk: r.chk } : {}), ...(opt.seen && r.chk ? { seen: opt.seen } : {}), ...(r.ms && twIsDev() ? { ms: { ...(opt.waited ? { see: opt.waited } : {}), ...r.ms } } : {}), ...(r.ask ? { ask: { ...r.ask, again: opt.mode === 'again' ? 1 : 0 } } : {}), ...(opt.mode === 'talk' ? { talk: 1 } : {}), ...(opt.step ? { step: opt.step } : {}), ...(TEXT.has(opt.mode) || opt.mode === 'web' ? { mode: opt.mode } : {}), ...(opt.look ? { look: opt.look, des: opt.des || '', info: opt.info || {} } : {}), ...(opt.file && !r.none ? { file: { ...opt.file, ...(r.size ? { got: r.size } : {}), ...(r.refs ? { refs: r.refs, tell: r.tell || [] } : {}) } } : {}) };
       // an answer with nothing in it is never shown as one (owner, 2026-12-22)
       if (!/[\p{L}\p{N}]/u.test(String(reply.a || '').replace(/\[\d{1,2}\]/g, ''))) reply = { a: t('duck.noAnswer'), by: 'duck', src: [], left: reply.left, chk: { v: 'none', no: 1, lines: ['out'], nums: [] } };
     } catch (x) {
@@ -613,12 +613,12 @@ export default function DuckChatPage() {
       r.lang === 'en' ? 'اكتب البحث كله بالإنجليزي.' : 'اكتب البحث بالعربي، والمصطلحات العلمية وأسماء الأدوية بالإنجليزي.',
       r.form === 'qa'
         ? 'مش بحث رسمي: أول سطر «# » فيه السؤال أو الموضوع زي ما طلبه الطالب، بعده الجواب مرتب بعناوين (##) ونقاط وجدول إذا بيلزم. بدون مقدمة ولا خلاصة ولا مراجع.'
-        : `بحث رسمي: أول سطر «# عنوان البحث»، بعده Abstract بفقرة وسطر Keywords، بعدين Introduction والأقسام وConclusion. آخر قسم «## References» فيه بس المراجع اللي من برّا شرح الموقع، كل مرجع كامل بصيغة Vancouver (المؤلفين، العنوان، الطبعة، الناشر، السنة)؛ شرح الموقع وسلايداته ما بينكتبوا كمراجع، وإذا ما في مرجع من برّا ما تكتب القسم.${r.look === 'pro' ? ' لغة علمية فصحى بدون عامية ولا إيموجي، فقرات كاملة مش بس نقاط.' : ''}`,
+        : `بحث رسمي: أول سطر «# عنوان البحث»، بعده Abstract بفقرة وسطر Keywords، بعدين Introduction والأقسام وConclusion.${r.look === 'pro' ? ' لغة علمية فصحى بدون عامية ولا إيموجي، فقرات كاملة مش بس نقاط.' : ''}`,
     ].join(' ');
     const text = `${r.text}\n\n(${how}${r.note ? ` ${r.note}` : ''})`;
     const base = msgs.slice(0, Math.max(0, i - 1));
     const a = deckDocs.current['rq' + r.id];
-    const more = { size: r.size || 'm', look: r.look, des: r.des, info: r.info, find: toolTopic(r.text, 'report'), file: { form: r.form, size: r.size || 'm', lang: r.lang, q: String(r.text).slice(0, 300), topic: toolTopic(r.text, 'report') } };
+    const more = { size: r.size || 'm', plang: r.lang, look: r.look, des: r.des, info: r.info, find: toolTopic(r.text, 'report'), file: { form: r.form, size: r.size || 'm', lang: r.lang, q: String(r.text).slice(0, 300), topic: toolTopic(r.text, 'report') } };
     if (a) withAtt(text, base, a, 'report', more);
     else ask(text, base, { mode: 'report', ...more });
   };

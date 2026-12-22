@@ -460,6 +460,36 @@ await item(25, 'only the style changes: flagged, rewritten free, and put back wh
     arabic: Hz.styleFlags(['تجدر الإشارة إلى أن التخزين كان سيئاً لدى 62% من المرضى في الدراسة [S1]، ويلعب الصيدلي دوراً محورياً في ذلك.']).length === 1, notice: /Siqi Chen/.test(fs.readFileSync(path.join(ROOT, 'workers/transfer/licenses/humanizer-LICENSE.txt'), 'utf8')) });
 });
 
+// a research (owner's 12 rules, duckPaper.js)
+const AN = (tx) => ['Iron deficiency anemia', 'Pernicious anemia'].map((n) => `## ${n}\n### التعريف\nنقص في الهيموغلوبين سببه واضح ومحدد في هذا النوع من فقر الدم [1].\n### السبب\nسبب هذا النوع معروف وموصوف بالتفصيل في المصدر [2].\n### المواضع\nيصيب الدم ونخاع العظم وقد يمتد إلى الجهاز العصبي [2].\n### الأعراض\nتعب وشحوب وضيق نفس عند الجهد لدى معظم المرضى [1].\n### العلاج\n${tx}`).join('\n');
+const PAPER = `# أنواع فقر الدم\n## Abstract\nملخص قصير عن النوعين.\n${AN('الخط الأول ferrous sulfate بالفم، والبديل iron sucrose بالوريد [2].\nفقرة عن العلاج مكتوبة من الذاكرة وما إلها أي مصدر في كل البحث أبداً.\nنسبة الاستجابة 87% عند المرضى [1]. الدواء معروف [1].')}\n## مقارنة\n| الوجه | Iron deficiency | Pernicious |\n|---|---|---|\n| السبب | نقص | مناعي |\n## الخاتمة\nالنوعان مختلفان.\n## References\n1. Smith J. Made-up Hematology Book. 9th ed. 2018.\n===للطالب===\n- الجرعة مختلف عليها بين المصدرين، ارجع لدكتور المادة.`;
+const ANW = (l) => l.map(([url, content]) => ({ url, title: content.split(':')[0], content }));
+const PLAN = JSON.stringify({ en: 'types of anemia', kind: 'diseases', items: ['Iron deficiency anemia', 'Pernicious anemia'], pubmed: [], web: '' });
+const paper = (o = {}, b = {}) => ask({ q: 'اكتب بحث عن أنواع فقر الدم', mode: 'report', size: 'm', lang: 'ar', form: 'formal', find: 'أنواع فقر الدم', ids: [], ...b }, { main: (us, sys) => (/plan the sources/.test(sys) ? PLAN : o.main ?? PAPER), pick: o.pick ?? '{"use":[]}', tavily: o.tavily ?? ANW([['https://www.nhlbi.nih.gov/anemia', 'Anemia: iron deficiency anemia is treated with ferrous sulfate, or iron sucrose by vein.'], ['https://medlineplus.gov/pernicious', 'Pernicious anemia affects blood and nerves; fatigue, pallor.']]), epmc: [], web0: 1, verify: o.verify ?? '{"fix":[],"add":[],"drop":[],"tell":[]}' }, { TAVILY_API_KEY: 'x' });
+await item(29, 'the references are the sources that were read, never the ones the model wrote', async () => {
+  const r = await paper(), refs = r.a.split('## References')[1] || '';
+  return all({ made: !/Made-up/.test(r.a), real: /nhlbi\.nih\.gov/.test(refs) && /medlineplus/.test(refs), nd: /n\.d\./.test(refs), order: (r.a.match(/\[(\d+)\]/) || [])[1] === '1', src: r.src.length === r.refs, told: r.tell.some((x) => /مختلف عليها/.test(x)), inFile: !/للطالب/.test(r.a) });
+});
+await item(29, 'what has no source leaves the paper and is told to the student; so is a table without the treatment', async () => {
+  const r = await paper(); if (process.env.SHOW) console.log(r.a, r.tell);
+  return all({ para: !/من الذاكرة/.test(r.a), number: !/87/.test(r.a), rest: /الدواء معروف/.test(r.a), told: r.tell.some((x) => /من الذاكرة/.test(x)) && r.tell.some((x) => /87/.test(x)), table: r.tell.some((x) => /العلاج بالجدول/.test(x)) });
+});
+await item(29, 'a section that is missing is asked for, and a correction with an unknown source or number is refused', async () => {
+  const cut = PAPER.replace('### الأعراض\nتعب وشحوب وضيق نفس عند الجهد لدى معظم المرضى [1].\n', ''), at = cut.split('## References')[0].trim().split('\n').findIndex((l) => /يصيب الدم/.test(l)) + 1;
+  let asked = '';
+  const r = await paper({ main: cut, verify: (us) => { asked = asked || us; return JSON.stringify({ fix: [{ n: at, text: 'يصيب 45% من الناس [9].' }], add: [{ after: at, text: '### الأعراض\nتعب وشحوب عند المرضى حسب المصدر المتاح [2].' }] }); } });
+  return all({ asked: /Iron deficiency anemia: ناقص قسم «الأعراض»/.test(asked), added: /الأعراض\nتعب وشحوب عند المرضى حسب/.test(r.a), refused: !/45%/.test(r.a) && /يصيب الدم/.test(r.a) });
+});
+await item(29, 'no source: no paper, and not counted', async () => {
+  const r = await paper({ tavily: [] });
+  return all({ says: /ما لقيت ولا مصدر/.test(r.a), none: r.none === 1, free: r.used === 0, kept: r.kept === 0 });
+});
+await item(29, 'the rules are in the writing and in the review, and hold no disease of their own', async () => {
+  await paper(); const w = seen.find((c) => /بتكتب للطالب بحث/.test(c.sys)), v = seen.find((c) => /مراجع علمي صارم لبحث/.test(c.sys));
+  const own = /arthrit|gout|diabet|methotrexate|glucosamine|allopurinol|مفاصل|سكري|نقرس/i;
+  return all({ write: /ملفات المساق/.test(w.sys) && /الانسحاب/.test(w.sys), review: /ملفات المساق/.test(v.sys), general: !own.test(w.sys) && !own.test(v.sys), course: /الأنواع اللي لازم/.test(w.us) });
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);

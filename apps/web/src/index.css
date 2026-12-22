@@ -3409,6 +3409,8 @@ html.pd-light .pd-dkc-att.bad{color:#b91c1c}
 .pd-dkp-warn{display:flex;align-items:flex-start;gap:7px;margin:10px 0 0;padding:8px 12px;border-radius:12px;background:rgba(245,158,11,.12);font-size:12.5px;line-height:1.7}
 .pd-dkp-warn svg{flex:none;margin-top:3px;color:#f59e0b}
 .pd-dkp-two{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.pd-dkp-tell{margin:8px 0;font-size:.86rem;line-height:1.7}
+.pd-dkp-tell ul{margin:4px 0 0;padding-inline-start:18px;list-style:disc}
 .pd-dkp-ss{margin:10px 0 0;padding:10px 12px;border:1px solid var(--pd-border,rgba(255,255,255,.12));border-radius:12px}
 .pd-dkp-ss>b{display:flex;align-items:center;gap:6px;font-size:13px}
 .pd-dkp-n{margin:6px 0 0;font-weight:800;font-size:15px;color:var(--ico,var(--pd-accent,#34d399))}

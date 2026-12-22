@@ -73,6 +73,8 @@ export default function DuckPaper({ m, t, onChange }) {
     <>
       <p dir="auto">{doc.title}</p>
       {m.file && m.file.got && <p className="pd-dk-dim">{t('duck.rq.gotM')}</p>}
+      {m.file && m.file.refs > 0 && m.file.form !== 'qa' && <p className="pd-dk-dim">{t('duck.rq.refs').replace('{n}', m.file.refs)}</p>}
+      {m.file && m.file.tell && m.file.tell.length > 0 && <div className="pd-dkp-tell"><b>{t('duck.rq.tell')}</b><ul>{m.file.tell.map((x) => <li key={x} dir="auto">{x}</li>)}</ul></div>}
       <PaperBtn m={m} q="" t={t} />
       <button type="button" className="pd-dkx-more" aria-expanded={open} onClick={() => setOpen(!open)}><Palette size={14} />{t('duck.des.open')}<ChevronDown size={14} className={open ? 'up' : ''} /></button>
       {open && (

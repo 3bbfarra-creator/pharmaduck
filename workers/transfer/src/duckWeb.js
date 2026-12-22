@@ -18,12 +18,14 @@ const DROP = ('facebook.com fb.com instagram.com threads.net threads.com tiktok.
 const OFFICIAL = 'who.int europa.eu nice.org.uk nhs.uk fda.gov nih.gov cdc.gov medlineplus.gov mhra.gov.uk cochrane.org cochranelibrary.com ich.org usp.org bnf.org diabetes.org heart.org escardio.org acc.org idsociety.org ginasthma.org goldcopd.org kdigo.org nccn.org asco.org esmo.org acog.org aap.org ashp.org un.org unicef.org worldbank.org'.split(' ');
 const JOURNAL = 'europepmc.org doi.org nejm.org thelancet.com bmj.com jamanetwork.com nature.com science.org cell.com sciencedirect.com springer.com biomedcentral.com wiley.com tandfonline.com sagepub.com mdpi.com frontiersin.org plos.org oup.com cambridge.org ahajournals.org aafp.org acpjournals.org karger.com lww.com acs.org rsc.org pubs.acs.org jstor.org ieee.org medrxiv.org biorxiv.org arxiv.org'.split(' ');
 const REFERENCE = 'wikipedia.org medscape.com drugs.com rxlist.com uptodate.com msdmanuals.com merckmanuals.com merckvetmanual.com drugbank.com mayoclinic.org clevelandclinic.org hopkinsmedicine.org statpearls.com pharmgkb.org guidelinecentral.com healthline.com webmd.com britannica.com libretexts.org khanacademy.org openstax.org goodrx.com pharmacytimes.com reuters.com apnews.com bbc.com bbc.co.uk'.split(' ');
-// 4 official and PubMed · 3 journals and universities · 2 references · 0 anything else · -1 never
+// a company's own news: only for a research, and only named as one (duckPaper.js)
+const PRESS = 'businesswire.com prnewswire.com globenewswire.com newswire.com'.split(' ');
+// 4 official and PubMed · 3 journals and universities · 2 references · 1 press releases · 0 anything else · -1 never
 export function rankOf(h) {
   if (!h || under(h, DROP)) return -1;
   if (under(h, OFFICIAL) || /(^|\.)(gov|gob|gouv|mil)(\.[a-z]{2})?$/.test(h)) return 4;
   if (under(h, JOURNAL) || /(^|\.)(edu|ac)(\.[a-z]{2})?$/.test(h)) return 3;
-  return under(h, REFERENCE) ? 2 : 0;
+  return under(h, REFERENCE) ? 2 : under(h, PRESS) || /^(?:investors?|ir|news|press)\./.test(h) ? 1 : 0;
 }
 // Google's links are redirects: the site is in the title («fda.gov»)
 const siteOf = (x) => { const h = host(x.url); if (!/vertexaisearch|googleusercontent|google\.com$/.test(h)) return h; const m = String(x.t || '').trim().toLowerCase().match(/^(?:www\.)?([a-z0-9-]+(?:\.[a-z0-9-]+)+)$/); return m ? m[1] : ''; };
@@ -32,9 +34,9 @@ const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', '#39'
 const unent = (s) => s.replace(/&(amp|lt|gt|quot|apos|nbsp|#39);/g, (_, k) => ENT[k]);
 export const bareText = (s) => unent(unent(String(s || ''))).replace(/<\/?[a-z][a-z0-9:-]*(?:\s[^<>]*)?\/?>/gi, (m) => (/^<\/?(?:p|br|div|li|h\d|tr|td)\b/i.test(m) ? ' ' : '')).replace(/\s+/g, ' ').trim();
 // only what can be relied on, the best first; null when nothing here can
-export function trusted(hits) {
+export function trusted(hits, min = 2) {
   const seen = new Set();
-  const l = (hits || []).map((x, k) => ({ x: { ...x, t: bareText(x.t), s: bareText(x.s) }, k, r: rankOf(siteOf(x)) })).filter((y) => y.r > 0 && y.x.s && !seen.has(y.x.url) && seen.add(y.x.url));
+  const l = (hits || []).map((x, k) => ({ x: { ...x, t: bareText(x.t), s: bareText(x.s) }, k, r: rankOf(siteOf(x)) })).filter((y) => y.r >= min && y.x.s && !seen.has(y.x.url) && seen.add(y.x.url));
   return l.sort((a, b) => b.r - a.r || a.k - b.k).slice(0, 6).map((y) => y.x);
 }
 async function getJson(url, init = {}) {
@@ -99,7 +101,7 @@ async function geminiOf(env, model, q) {
   if (hits.length) return hits;
   // the notes with no sentence tied to a source: only when every source of them can be relied on
   const all = chunks.map((w) => ({ t: w.title || '', url: w.uri }));
-  return all.every((x) => rankOf(siteOf(x)) > 0) ? [{ ...all[0], s: cut(text, S_MAX * 2) }] : all.slice(0, 1).map((x) => ({ ...x, t: '', url: 'https://x.invalid', s: '-' }));
+  return all.every((x) => rankOf(siteOf(x)) > 1) ? [{ ...all[0], s: cut(text, S_MAX * 2) }] : all.slice(0, 1).map((x) => ({ ...x, t: '', url: 'https://x.invalid', s: '-' }));
 }
 
 /* 2. Tavily: a search API made for this, 1000 free a month */
@@ -152,6 +154,13 @@ export async function webFind(env, q) {
     try { const all = await fn(), hits = trusted(all); if (hits.length) return { via, hits }; if (all && all.length) weak = true; } catch (e) { /* the next one */ }
   }
   return { via: '', hits: [], weak };
+}
+// the pages a research may cite: whole addresses (Google's are redirects, so it is not asked), and no encyclopedia anyone can edit
+export async function webRefs(env, q, press = false) {
+  for (const fn of [() => tavily(env, q), () => free(q)]) {
+    try { const hits = trusted(await fn(), press ? 1 : 2).filter((h) => !under(host(h.url), ['wikipedia.org'])); if (hits.length) return { hits: hits.map((h) => ({ ...h, host: host(h.url), press: rankOf(host(h.url)) === 1 })) }; } catch (e) { /* the next one */ }
+  }
+  return { hits: [] };
 }
 export const webHost = host;
 // for «افحص الموديلات» on /dev: each source of the web search on its own, with its error
