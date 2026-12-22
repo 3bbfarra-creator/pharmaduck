@@ -4,7 +4,7 @@ import { TriangleAlert, FlaskConical, LoaderCircle, LogIn, Search, ShieldCheck, 
 import { askDuck } from '@/lib/duck';
 import { DESIGNS, MIN_STUDIES, titleQ, titlesOf, jsonOf, signedIn, checkTitles, findStudies, getStudy, scholarUrl, googleUrl, studyUrl, byline,
   writeSetup, jobsOf, writeCost, jobQ, jobOf, jobOpt, jobDone, sampleOf, timelineOf, assemble, coverOf, headsOf,
-  rqOf, gradeOf, byGrade, picksOk, wideOf, TRIAL, trialGaps, HOLD, sdHints, timeWarn } from '@/lib/duckProp';
+  rqOf, gradeOf, byGrade, sortFound, picksOk, wideOf, TRIAL, trialGaps, HOLD, sdHints, timeWarn } from '@/lib/duckProp';
 import { freshDes } from '@/lib/duckDesigns';
 import { DesignChips } from '@/components/DuckPaper.jsx';
 import DrawPreview from '@/components/DrawPreview.jsx';
@@ -29,7 +29,6 @@ export default function DuckProp({ d, set, busy, setBusy, route, t, en, onSignIn
   const [open, setOpen] = useState('');       // the study whose abstract shows
   const [ref, setRef] = useState('');
   const [mine, setMine] = useState('');
-  const [far, setFar] = useState(false);     // the studies far from the topic show
   const [note, setNote] = useState('');      // a database that did not answer this time        // a title the student writes
   const T = (k) => t('duck.prop.' + k);
   const up = (o) => set((x) => ({ ...x, ...(typeof o === 'function' ? o(x) : o) }));
@@ -65,9 +64,9 @@ export default function DuckProp({ d, set, busy, setBusy, route, t, en, onSignIn
     checkOne(v);
   };
   const find = (page) => run(T('finding'), async () => {
-    let all = d.found, wide = d.wided || 0;
-    const add = (l) => { const have = new Set(all.map((s) => s.k)); all = byGrade([...all, ...l.filter((s) => !have.has(s.k))]); };
-    const near = () => all.filter((s) => gradeOf(s) > 0).length;
+    let got = [], wide = d.wided || 0;
+    const add = (l) => { got = [...got, ...l]; };
+    const near = () => sortFound(d, got).found.length;
     const r = await findStudies(d, d.keys, page);
     add(r.list);
     // too few of them are about this: the neighbouring words too, by itself
@@ -78,14 +77,15 @@ export default function DuckProp({ d, set, busy, setBusy, route, t, en, onSignIn
       wide++;
     }
     const bad = Object.entries(r.src || {}).filter(([, v]) => String(v).startsWith('err')).map(([k]) => SRC[k] || k);
-    setNote([bad.length ? T('srcErr').replace('{s}', bad.join('، ')) : '', !all.length ? T('noneFound') : ''].filter(Boolean).join(' '));
-    up({ st: 'studies', page, wided: wide, found: all });
+    setNote([bad.length ? T('srcErr').replace('{s}', bad.join('، ')) : '', !near() ? T('noneFound') : ''].filter(Boolean).join(' '));
+    up((x) => ({ st: 'studies', page, wided: wide, ...sortFound(x, got) }));
   });
   const addRef = () => run(T('adding'), async () => {
     const r = await getStudy(d, ref.trim());
-    up((x) => (x.found.some((s) => s.k === r.s.k) ? { pick: Array.from(new Set([...x.pick, r.s.k])) } : { found: byGrade([r.s, ...x.found]), pick: [...x.pick, r.s.k] }));
-    if (gradeOf(r.s) === 0) setNote(T('farPicked'));
     setRef('');
+    if (gradeOf(r.s) === 0) { setNote(T('refFar')); return; }
+    setNote('');
+    up((x) => (x.found.some((s) => s.k === r.s.k) ? { pick: Array.from(new Set([...x.pick, r.s.k])) } : { found: byGrade([r.s, ...x.found]), pick: [...x.pick, r.s.k] }));
   });
   const toggle = (k) => up((x) => ({ pick: x.pick.includes(k) ? x.pick.filter((y) => y !== k) : [...x.pick, k] }));
 
@@ -365,13 +365,15 @@ export default function DuckProp({ d, set, busy, setBusy, route, t, en, onSignIn
   }
 
   // 'studies'
-  const n = picksOk(d), fars = d.found.filter((s) => gradeOf(s) === 0), nears = d.found.length - fars.length;
-  const farOn = fars.some((s) => d.pick.includes(s.k)), list = d.found.filter((s) => gradeOf(s) > 0 || far || d.pick.includes(s.k));
+  const n = picksOk(d), good = d.found.filter((s) => gradeOf(s) > 0), nears = good.length;
+  const outs = (d.out || []).length, groups = [['use', good.filter((s) => d.pick.includes(s.k))], ['rest', good.filter((s) => !d.pick.includes(s.k))]].filter((x) => x[1].length);
   return (
     <div className="pd-dkc-duck pd-dkc-plan pd-dkd">
       {head}
       <p className={'pd-dkp-count' + (n >= MIN_STUDIES ? ' ok' : '')}><BookOpen size={15} aria-hidden="true" />{T('count').replace('{n}', n).replace('{m}', MIN_STUDIES)}</p>
       <p className="pd-dk-dim">{T('studySay')}</p>
+      {groups.map(([name, list]) => <React.Fragment key={name}>
+      <p className="pd-dkp-gh"><b>{T(name).replace('{n}', list.length)}</b> {T(name + 'Say')}</p>
       <ul className="pd-dkp-list">
         {list.map((s) => {
           const g = s.g, on = d.pick.includes(s.k), show = open === s.k;
@@ -392,8 +394,8 @@ export default function DuckProp({ d, set, busy, setBusy, route, t, en, onSignIn
           );
         })}
       </ul>
-      {fars.length > 0 && <button type="button" className="pd-dkp-far" onClick={() => setFar(!far)} aria-expanded={far}>{far ? <EyeOff size={14} /> : <Eye size={14} />}{T(far ? 'farHide' : 'farShow').replace('{n}', fars.length)}</button>}
-      {farOn && <p className="pd-dkp-warn"><TriangleAlert size={15} aria-hidden="true" /><span>{T('farPicked')}</span></p>}
+      </React.Fragment>)}
+      {outs > 0 && <p className="pd-dk-dim">{T('out').replace('{n}', outs)}</p>}
       {nears < MIN_STUDIES && <p className="pd-dkp-warn"><TriangleAlert size={15} aria-hidden="true" /><span>{T('few').replace('{n}', nears).replace('{m}', MIN_STUDIES)}</span></p>}
       {note && <p className="pd-dkd-err"><span>{note}</span></p>}
       {errBox}{wait}
@@ -408,7 +410,7 @@ export default function DuckProp({ d, set, busy, setBusy, route, t, en, onSignIn
         </span>
       </label>
       {n >= MIN_STUDIES
-        ? <div className="pd-dkc-acts"><button type="button" className="go" onClick={() => up({ st: 'write' })} disabled={busy}><PenLine size={14} />{T('toWrite')}</button></div>
+        ? <div className="pd-dkc-acts"><button type="button" className="go" onClick={() => up({ st: 'write', found: good, pick: d.pick.filter((k) => good.some((s) => s.k === k)) })} disabled={busy}><PenLine size={14} />{T('toWrite')}</button></div>
         : <p className="pd-dk-dim">{T('need').replace('{n}', MIN_STUDIES - n)}</p>}
     </div>
   );

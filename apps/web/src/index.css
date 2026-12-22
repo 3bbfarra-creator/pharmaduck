@@ -3404,7 +3404,8 @@ html.pd-light .pd-dkc-att.bad{color:#b91c1c}
 .pd-dkp-g{align-self:flex-start;font-style:normal;font-size:11px;font-weight:700;padding:1px 8px;border-radius:99px;border:1px solid var(--pd-line-2);color:var(--pd-muted)}
 .pd-dkp-g.g2{border-color:var(--pd-ok,#22c55e);color:var(--pd-ok,#22c55e)}
 .pd-dkp-g.g0{border-color:#f59e0b;color:#f59e0b}
-.pd-dkp-far{display:inline-flex;align-items:center;gap:6px;margin:8px 0 0;border:0;background:none;padding:4px 0;color:var(--pd-muted);font:inherit;font-size:12.5px;cursor:pointer}
+.pd-dkp-gh{margin:12px 0 0;font-size:12.5px;line-height:1.7;color:var(--pd-muted)}
+.pd-dkp-gh b{display:block;font-size:14px;color:var(--pd-text,inherit)}
 .pd-dkp-warn{display:flex;align-items:flex-start;gap:7px;margin:10px 0 0;padding:8px 12px;border-radius:12px;background:rgba(245,158,11,.12);font-size:12.5px;line-height:1.7}
 .pd-dkp-warn svg{flex:none;margin-top:3px;color:#f59e0b}
 .pd-dkp-two{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}

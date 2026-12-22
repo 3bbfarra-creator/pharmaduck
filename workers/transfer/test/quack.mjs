@@ -364,6 +364,11 @@ await item(18, 'studies graded and ordered; a model cannot let in rats or insipi
   return all({ code: a.rat === 0 && a.di === 0 && a.mp === 0 && a.near === 1 && a.top === 2, order: none.list[0].k === 'top' && none.list[1].k === 'near', by: none.by === 'code' && all2.by === 'ai', ai: b.rat === 0 && b.di === 0 && b.mp === 0 && b.near === 1 && b.top === 2,
     gate: PP.picksOk({ pick: ['a', 'b', 'c'], found: [{ k: 'a', g: 2 }, { k: 'b', g: 0 }, { k: 'c' }] }) === 2 });
 });
+await item('18b', 'unneeded studies are thrown away, the best are ticked, and one taken off stays off', () => {
+  const L = (p, n, g) => Array.from({ length: n }, (_, i) => ({ k: p + i, t: p, g })), one = PP.sortFound({ found: [], pick: [] }, [...L('far', 9, 0), ...L('near', 30, 1), ...L('top', 5, 2), ...L('far', 9, 0)]);
+  const two = PP.sortFound({ ...one, pick: one.pick.slice(1) }, [...L('far', 9, 0), ...L('near', 30, 1), ...L('new', 3, 1)]);
+  return all({ thrown: one.out.length === 9 && !one.found.some((s) => s.g === 0), ticked: one.pick.length === 25 && one.pick.slice(0, 5).every((k) => /^top/.test(k)), off: !two.pick.includes(one.pick[0]) && two.pick.includes('new0') && two.pick.length === 25, once: two.out.length === 9, old: PP.sortFound({ found: L('far', 1, 0), pick: ['far0'] }, []).pick.length === 0 });
+});
 const TR = (w = {}, more = {}) => ({ topic: 'x', title: 'x', design: 'trial', lang: 'en', pick: ['a'], found: [{ k: 'a', t: 'T', ab: 'HbA1c 7.8 ± 1.2.' }], w, secs: { obj: 'General objective: x.\n1. To a.\n2. To b.', design: 'd', sample: 's' }, ...more });
 await item(19, 'two groups are computed, a missing value is never made up, and no «established standards»', () => {
   const m = PP.sampleOf(TR({ tt: { sd: '1.2', dl: '0.5', dr: '10', src: 'a' } })), p = PP.sampleOf(TR({ tt: { kind: 'prop', p1: 40, p2: 60, dr: 0 } })), no = PP.sampleOf(TR());
