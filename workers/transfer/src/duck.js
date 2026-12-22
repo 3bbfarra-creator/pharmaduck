@@ -66,7 +66,7 @@ const isEn = (q) => !/[\u0600-\u06FF]/.test(q);
 const NO_ANSWER = (q, web) => (isEn(q)
   ? (web ? 'I found no reliable source for this on the web (social media and AI-written pages are left out).' : 'I could not find a reliable answer to this question.')
   : (web ? 'ما لقيت مصدر موثوق لهالسؤال عالإنترنت (مواقع التواصل وأجوبة الذكاء الاصطناعي ما بعتمد عليها).' : 'ما لقيت جواب موثوق لهالسؤال.'));
-const none = (q, web) => ({ a: NO_ANSWER(q, web), by: 'duck', src: [], cached: false, none: 1, chk: { v: 'none', lines: ['out'], nums: [] } });
+const none = (q, web) => ({ a: NO_ANSWER(q, web), by: 'duck', src: [], cached: false, none: 1, chk: { v: 'none', no: 1, lines: ['out'], nums: [] } });   // no: nothing was found out about the notes, so no label
 
 const SYSTEM = [
   'إنت «البطة»، مساعد دراسة لطلاب الجامعة على موقع PharmaDuck: الصيدلة أول إشي، وأي مادة جامعية تانية كمان.',

@@ -42,7 +42,7 @@ const CHIP = {
   site: [ShieldCheck, 'ok'], fixed: [BadgeCheck, 'ok'], mixed: [ShieldAlert, 'mid'], out: [ShieldQuestion, 'warn'], none: [ShieldQuestion, 'warn'], web: [Globe, 'mid'], mine: [Paperclip, 'ok'], mineOut: [Paperclip, 'mid'],
 };
 export function TrustChip({ chk, t }) {
-  if (!chk || !CHIP[chk.v]) return null;
+  if (!chk || chk.no || !CHIP[chk.v]) return null;
   const [Ico, cls] = CHIP[chk.v];
   return (
     <div className="pd-dk-trust">
