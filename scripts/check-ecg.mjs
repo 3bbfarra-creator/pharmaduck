@@ -81,17 +81,22 @@ if (D.cases) {
   for (const c of D.cases) {
     if (!D.P[c.id]) bad(c.id, 'بلا أرقام رسم');
     if (!Array.isArray(c.src) || !c.src.length) bad(c.id, 'بلا مرجع');
-    for (const k of ['group', 'en', 'ar', 'what', 'why', 'look', 'say']) if (!c[k]) bad(c.id, `ناقص ${k}`);
+    for (const k of ['group', 'en', 'ar', 'what', 'why', 'look']) if (!c[k]) bad(c.id, `ناقص ${k}`);
     for (const k of ['causes', 'monitor', 'first']) if (!c.rx || !c.rx[k]) bad(c.id, `ناقص rx.${k}`);
     if (!D.groups.some((g) => g[0] === c.group)) bad(c.id, `مجموعة ${c.group} مش موجودة`);
-    if (!c.twins || !c.twins.length) bad(c.id, 'بلا twins');
-    (c.twins || []).forEach((t) => { if (!ids.has(t)) bad(c.id, `twin ${t} مش موجود`); });
+    const tw = (D.P[c.id] || {}).twins || [];
+    if (!tw.length) bad(c.id, 'بلا twins');
+    tw.forEach((t) => { if (!ids.has(t)) bad(c.id, `twin ${t} مش موجود`); });
     const marks = E.wave(D.P[c.id].params, 10, 1, D.P[c.id].lead).marks;
     if (c.id !== 'normal' && !(c.focus || []).length) bad(c.id, 'بلا focus');
     (c.focus || []).forEach((f) => { if (!E.bands(marks, f.key).length) bad(c.id, `focus ${f.key} ما إله مكان عالشريط`); });
     (c.src || []).forEach((s) => { if (!D.SRC[s]) bad(c.id, `مرجع ${s} مش معرّف`); });
   }
-  (D.lessons || []).forEach((l) => { if (!l.sec || !l.qs || l.qs.length !== 2) bad('درس ' + l.id, 'ناقص شرح أو سؤالين'); });
+  (D.lessons || []).forEach((l) => { if (!l.sec || !l.qs || l.qs.length !== 2) bad('درس ' + l.id, 'ناقص شرح أو سؤالين'); (l.src || []).forEach((s) => { if (!D.SRC[s]) bad('درس ' + l.id, `مرجع ${s}`); }); });
+  (D.culprits || []).forEach((q) => { if (!ids.has(q.id) || q.o.filter((x) => x === q.a).length !== 1 || new Set(q.o).size !== 4) bad('مين السبب ' + q.id, 'خيارات غلط'); });
+  [...D.pairs.flatMap((q) => [q.a, q.b]), ...D.rulers.map((r) => r[0])].forEach((id) => { if (!ids.has(id)) bad(id, 'مستعملة بلعبة ومش موجودة'); });
+  const dose = /\d+(\.\d+)?\s?(mg|mcg|g|units?|mL)\b(?!\/dL)/i; D.cases.forEach((c) => { if (dose.test(JSON.stringify([c.what, c.why, c.rx, c.triWhy, c.sites]))) bad(c.id, 'فيها جرعة'); });
+  const used = new Set([...D.cases, ...D.lessons].flatMap((x) => x.src)); Object.keys(D.SRC).forEach((k) => { if (!used.has(k)) bad(k, 'مرجع مش مستعمل'); });
 }
 console.log(fails.length ? fails.join('\n') : `✓ ${Object.keys(D.P).length} حالة × ${SEEDS} seed، علاقات الـ leads، والنصوص`);
 process.exit(fails.length ? 1 : 0);
