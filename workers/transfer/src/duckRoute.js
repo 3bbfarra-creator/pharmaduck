@@ -57,7 +57,7 @@ export const DOS = {
   ddi: 'drug-drug interactions',
   hot: 'what is most important / likely in the exam for a topic',
   mnemo: 'a mnemonic, trick or easy way to memorise or remember something',
-  convert: 'the same file in another format, nothing written again: a file the student sends, or the paper, summary or slides already made in this chat ("as Word", "I want it PDF", "turn my PDF into Word"). Needs "to": docx, pdf, pptx, jpg, png or txt',
+  convert: 'the same file in another format, nothing written again: a file the student sends, or the paper, summary or slides already made in this chat ("as Word", "I want it PDF", "turn my PDF into Word"). Needs "to": docx, pdf, pptx, jpg, png or txt. Only when the message itself asks to change the format: an attached file is no such request, and wanting to know what is in it is "answer"',
 };
 const SYS = `You route messages of a university student (pharmacy first, any other university subject too) to the study assistant's tools. The student writes Palestinian Arabic, English or both, often with typos. First work out the nature of the message from its meaning and the conversation, never from single words: what does this student want to happen next, and do you already have what is needed for it? Reply with JSON only.
 Tools ("do"):
@@ -206,7 +206,7 @@ export async function route(body, env, now, bump, smart, miss, opt = {}) {
   const cards = (Array.isArray(body.cards) ? body.cards : []).slice(0, 3).map((x) => ({ ref: str(x && x.ref, 3), say: str(x && x.say, 1200) })).filter((x) => /^c\d$/.test(x.ref) && x.say);
   const refs = cards.map((x) => x.ref);
   const mem = str(body.mem, 1500), how = str(body.how, 160), hint = str(body.hint, 20), file = str(body.file, 5).replace(/[^a-z]/g, '');
-  const key = new Request('https://duck.cache/route/' + (await sha('v15|' + mem + '|' + file + '|' + how + '|' + hint + '|' + q.toLowerCase() + '|' + h.map((x) => x.q + '>' + x.a).join('|') + '|' + cards.map((x) => x.ref + x.say).join('|'))));
+  const key = new Request('https://duck.cache/route/' + (await sha('v16|' + mem + '|' + file + '|' + how + '|' + hint + '|' + q.toLowerCase() + '|' + h.map((x) => x.q + '>' + x.a).join('|') + '|' + cards.map((x) => x.ref + x.say).join('|'))));
   const hit = opt.exam ? null : await store.match(key);
   if (hit) return [200, await hit.json()];
   const day = new Date(now).toISOString().slice(0, 10);
@@ -234,6 +234,12 @@ export async function route(body, env, now, bump, smart, miss, opt = {}) {
       // both found no question in it: answered from the conversation, which still turns to the notes when a fact is needed
       if (b.blank && b.steps.length === 1) out.steps = [{ do: 'talk', topic: b.steps[0].topic, n: 0, ...(b.steps[0].mean ? { mean: b.steps[0].mean } : {}) }];
     }
+  }
+  // «عن شو بيحكي الملف» opened the conversion card (owner, 2026-12-22): the small model alone takes an attached file for a
+  // request to convert it. A message that names a format is read in the browser before this (convAsk), so nothing is lost
+  if (out && out.steps && out.sure !== 2 && out.steps.some((x) => x.do === 'convert')) {
+    const rest = out.steps.filter((x) => x.do !== 'convert');
+    out.steps = rest.length ? rest : [{ do: 'answer', topic: out.steps[0].topic, n: 0 }];
   }
   // a calculation needs a number to work with
   const nums = /[0-9٠-٩]/.test(q + h.map((x) => x.q).join(' ')) || hint === 'calc';
