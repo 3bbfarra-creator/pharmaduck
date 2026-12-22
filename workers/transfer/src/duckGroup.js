@@ -175,7 +175,7 @@ const FOLLOWS = /^\s*(?:[-•*]\s+)?\**(?:و)?(?:ال)?(?:جرعه|مده|لان
 // is about something else («(ممنوع لو عنده فشل كلوي)»), so it is read around the drug: what follows it, else the last such word before it
 const OUT_M = new RegExp(`${HARD.source}|${BAN.source}|بدل(?:ا)?(?![\\p{L}])|instead of|rather than|(?<![\\p{L}])(?:مش|not)(?=\\s+(?:الـ?)?\\s*$)`, 'giu');
 const IN_M = new RegExp(`${OFFER.source}|${SAFE.source}|ستخد|بناخد|ياخد|نختار|خيار|(?<![a-z])(?:use[ds]?|using|give|choose|take|options?)(?![a-z])`, 'giu');
-const JOINS = /(?:^|[\s،,/+(])(?:و|او|or|and|زي|مثل|like|such as|[،,/+:])\s*(?:الـ?\s*|ال)?$|^\s*(?:و|او|or|and)?\s*$/iu;
+const JOINS = /(?:^|[\s،,/+(])(?:و|او|or|and|زي|مثل|و?(?:اهمها|منها|خصوصا|خاصه)|including|especially|like|such as|[،,/+:])\s*(?:الـ?\s*|ال)?$|^\s*(?:و|او|or|and)?\s*$/iu;
 export function rolesOf(l, ds) {
   const x = ar(l).length === l.length ? ar(l) : l, y = x.replace(/\([^()]*\)/g, (m) => ' '.repeat(m.length)), edge = (t) => t.search(/[،,.؛;](?:\s|$)|\n/);
   const last = (t, re) => { let m = null; for (const k of t.matchAll(re)) m = k; return m; };
@@ -185,7 +185,7 @@ export function rolesOf(l, ds) {
     const rest = y.slice(ds[k].end, ds[k + 1] ? ds[k + 1].at : y.length), e = edge(rest), after = e < 0 ? rest : rest.slice(0, e);
     // the word before the next drug is the next drug's: «A بس نتجنب B»
     const own = ds[k + 1] && e < 0 ? after.replace(/\s(?:و(?=\S)|بس|لكن|ولكن|but|and|or|او)[\s\S]*$/iu, '') : after;
-    if (bans(own)) return 'ban';
+    if (bans(own) || HARM.test(own)) return 'ban';
     // back over a list, not into another sentence
     for (let j = i; ; j--) {
       const start = j > 0 ? ds[j - 1].end : 0, gap = y.slice(start, ds[j].at);
@@ -239,6 +239,8 @@ export function groupGuard(a, groups, secs, own, asked) {
       const x = ar(c), dosed = hasAmount(c);
       // «حساسية الأسبرين» in the answer names the allergy, and so does the family of it
       const named = (d) => (al.ids.has(d.id) || d.cls || isMine(d)) && !dosed && (role(d) !== 'offer' || ALLERGIC.test(x.slice(Math.max(0, d.at - 25), d.end + 14)));
+      // «لكنه بيضل خطر على اللي عندهم حساسية NSAIDs»: the rest of what was said of the drug that went
+      if (was && /^(?:لكن|بس |كون|لان|حيث|but |because )/i.test(x.trim()) && ds.every((d) => named(d) && role(d) !== 'ban')) { open = !/[.؛;]\s*(?:\[\d+\]\s*)*$/.test(c); return null; }
       const sick = ds.filter((d) => allergen(d) && role(d) !== 'ban' && !named(d));
       if (!sick.length && bans(c) && !ds.some((d) => role(d) === 'offer')) return c;
       const safe = SAFE.test(ar(c)) || (groups.length > 0 && GROUPS[groups[0]][0].test(ar(c)));
@@ -252,7 +254,7 @@ export function groupGuard(a, groups, secs, own, asked) {
       if (no.length) cutNo++;
       if (rest.length > no.length) cut++;
       lost = true;
-      if (bad.length === ds.length) { open = !/[.؛;]\s*(?:\[\d+\]\s*)*$/.test(c); return null; }
+      if (ds.every((d) => bad.includes(d) || (role(d) === '' && named(d)))) { open = !/[.؛;]\s*(?:\[\d+\]\s*)*$/.test(c); return null; }
       // «Nitrofurantoin أو TMP-SMX»: only the one with no source
       return bad.sort((x, y) => y.at - x.at).reduce((s, d) => {
         const pre = s.slice(0, d.at).replace(/(?:\s*(?:أو|او|or|and|و|\/|\+)\s*)?(?:الـ?\s*)?$/iu, ''), post = s.slice(d.end).replace(/^\s*\([^)]*\)/, '').replace(ITS_DOSE, '');

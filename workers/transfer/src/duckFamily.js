@@ -9,19 +9,19 @@ export const FAMS = {
   pen: [/penicillins?|بنس[يل]*ين(?:ات)?/i, /cillin|clavulan|amoxiclav|augmentin|tazobactam|sulbactam/i, 'البنسلين', 'penicillin'],
   ceph: [/cephalosporins?|سيفالوسبورين|سيفالوسبورينات/i, /^cef|^ceph/i, 'الـ cephalosporins', 'cephalosporin'],
   penem: [/carbapenems?|كاربابينيم/i, /penem/i, 'الـ carbapenems', 'carbapenem'],
-  sulfa: [/sulfa(?![a-z])|sulfonamides?|sulpha(?![a-z])|sulphonamides?|سلفا|سولفا|سلفوناميد/i, /^sul(?:f|ph)(?!at|it|on[iy]l|hyd|ur)|trimoxazole/i, 'السلفا', 'sulfa'],
+  sulfa: [/sulfa(?![a-z])|sulfonamides?|sulpha(?![a-z])|sulphonamides?|سلفا|سولفا|سلفوناميد/i, /^sul(?:f|ph)(?:a(?!nilic|mate|te|zecin)|isox|onamide)|trimoxazole/i, 'السلفا', 'sulfa'],
   quin: [/quinolones?|كينولون|كوينولون/i, /floxacin|nalidixic|quinolone/i, 'الـ quinolones', 'quinolone'],
   macro: [/macrolides?|ماكروليد|ماكرولايد/i, /ithromycin|erythromycin|spiramycin|macrolide/i, 'الـ macrolides', 'macrolide'],
   tetra: [/tetracyclines?|تتراسيكلين|تتراسايكلين/i, /cycline/i, 'الـ tetracyclines', 'tetracycline'],
-  amino: [/aminoglycosides?|امينوغليكوزيد|امينوجليكوسيد/i, /gentam|amikac|tobram|neomyc|streptomyc|aminoglyc/i, 'الـ aminoglycosides', 'aminoglycoside'],
+  amino: [/aminoglycosides?|امينوغليكوزيد|امينوجليكوسيد/i, /^(?:gentam|amikac|tobram|neomyc|streptomycin|netilmic|plazomic|aminoglyc)/i, 'الـ aminoglycosides', 'aminoglycoside'],
   nsaid: [/nsaids?|مضادات الالتهاب|non-?steroidal/i, /profen|fenac$|oxicam$|napro[xk]|indomet|coxib$|ketorolac|aspirin|acetylsalicylic|salicylate|mefenamic|etodolac|nabumetone|sulindac|diflunisal|nsaid/i, 'الـ aspirin والـ NSAIDs', 'aspirin/NSAID'],
   acei: [/ace\s*-?(?:inhibitors?|i)(?![a-z])|مثبطات ace/i, /[a-z]pril$|ace inhib/i, 'الـ ACE inhibitors', 'ACE inhibitor'],
   arb: [/(?<![a-z])arbs?(?![a-z])/i, /sartan$|^arbs?$/i, 'الـ ARBs', 'ARB'],
-  statin: [/(?<![a-z])statins?(?![a-z])|ستاتين/i, /statin$|^statins$/i, 'الـ statins', 'statin'],
+  statin: [/(?<![a-z])statins?(?![a-z])|ستاتين/i, /(?<!ny|cila|somato|pento)statin$|^statins$/i, 'الـ statins', 'statin'],
   opioid: [/opioids?|opiates?|افيون/i, /morphin|codeine|codone|tramadol|fentanyl|meperidine|pethidine|methadone|^opi/i, 'الـ opioids', 'opioid'],
 };
 const LACTAM = /β-?\s?lactam|beta-?\s?lactam|بيتا لاكتام/i;
-export const inFam = (k, w) => FAMS[k][1].test(w) && !(k === 'sulfa' && /sulindac|sulfon[iy]lurea/i.test(w));
+export const inFam = (k, w) => FAMS[k][1].test(w) && !/ases?$/i.test(w) && !(k === 'sulfa' && /sulindac|sulfon[iy]lurea/i.test(w));
 // a drug or a family is named here
 export const names = (s) => found(s).length > 0 || Object.values(FAMS).some(([re]) => re.test(ar(s)));
 export const famsOf = (w) => Object.keys(FAMS).filter((k) => inFam(k, w));
@@ -48,9 +48,12 @@ const ALIAS = [
 const ALIAS_RE = new RegExp(`(?<![\\p{L}\\d])(?:ال|وال|بال|لل|و)?(?:${ALIAS.map(([re], i) => `(?<a${i}>${re})`).join('|')})(?![\\p{L}\\d])`, 'giu');
 const CLASS_RE = /(?<![\p{L}\d-])(?:fluoroquinolones?|quinolones?|tetracyclines|macrolides?|sul(?:f|ph)onamides?|sulfa (?:drugs?|antibiotics?)|aminoglycosides?|cephalosporins?|carbapenems?|penicillins|statins|NSAIDs?|ACE inhibitors?|ARBs|(?:ال)?(?:سلفا|سيفالوسبورين(?:ات)?|كينولون(?:ات)?|ماكروليد(?:ات)?|بنسلينات))(?![\p{L}\d])/giu;
 export const idOf = (w) => { const l = w.toLowerCase(), g = SAME.find((x) => x.includes(l)); return one(g ? g[0] : l); };
+const NO_FAM = /^(?:nystatin|april|(?:penicillin|cephalosporin|carbapenem|sulfonamide|sulphonamide|sulfa|quinolone|fluoroquinolone|macrolide|tetracycline|aminoglycoside|statin|opioid|opiate|opium|nsaid)s?)$/i;
 export const found = (s) => [
   ...Array.from(s.matchAll(ALIAS_RE)).map((m) => { const w = ALIAS[+Object.keys(m.groups).find((k) => m.groups[k] !== undefined).slice(1)][1]; return { w, id: idOf(w), at: m.index, end: m.index + m[0].length }; }),
   ...Array.from(s.matchAll(CLASS_RE)).map((m) => { const k = Object.keys(FAMS).find((x) => FAMS[x][0].test(ar(m[0]))), w = k ? FAMS[k][3] + 's' : m[0]; return { w, id: 'class ' + (k || one(m[0])), cls: m[0], at: m.index, end: m.index + m[0].length }; }),
+  // a member of a family the drug list does not know (celecoxib)
+  ...Array.from(s.matchAll(/(?<![A-Za-z\d-])[A-Za-z]{5,}(?![A-Za-z\d])/g)).filter((m) => !NO_FAM.test(m[0]) && famsOf(m[0]).length).map((m) => ({ w: m[0], id: idOf(m[0]), at: m.index, end: m.index + m[0].length })),
   ...drugsOf(s).filter((d) => subsOf(d.w).size).map((d) => ({ ...d, id: idOf(d.w) })),
 ].sort((a, b) => a.at - b.at).filter((d, i, l) => !l.some((x, k) => k !== i && x.at <= d.at && x.end >= d.end && (x.end - x.at > d.end - d.at || k < i)));
 // a combination is each of its parts

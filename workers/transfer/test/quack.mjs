@@ -292,6 +292,11 @@ await item(29, 'with no alternative anywhere, the warnings stay and it is said; 
   const r = await ask({ q, ids: near(/G6PD/).slice(0, 3), study: 1 }, web([], '', { first: 'لازم نتجنب الـ Sulfonamides لأنها بتسبب hemolytic anemia [1].\nالخيار الأنسب Amoxicillin [1].' }), TV);
   return all({ warned: /نتجنب الـ Sulfonamides/.test(r.a), out: !/Amoxicillin/.test(r.a), said: /ما لقينا بديل لنقص G6PD/.test(r.a), harm: !/TMP/.test(gg(q, 'الخيار الأنسب هو الـ TMP-SMX [1].', 'Sulfonamides مع G6PD deficiency = hemolytic anemia')) });
 });
+await item(29, 'a family member outside the drug list is seen, and a harm said of a drug is a warning', async () => {
+  const a = gg('مريض عنده حساسية أسبرين، شو المسكن البديل؟', 'البديل الـ Paracetamol [1]. وإذا بدو مضاد التهاب، فالـ Celecoxib قد يُستخدم ببعض الحالات كبديل [1].', 'x');
+  const b = gg('مريض عنده نقص G6PD ومعه UTI', 'لازم نتجنب الأدوية اللي بتسبب hemolytic anemia، وأهمها الـ Sulfonamides لأنها بتعمل تكسر بالدم [1].\nالـ Nitrofurantoin بيسبب hemolytic anemia [1].', 'x');
+  return all({ coxib: /Paracetamol/.test(a) && !/Celecoxib/.test(a), sulfa: /وأهمها الـ Sulfonamides/.test(b), nitro: /Nitrofurantoin بيسبب/.test(b) });
+});
 // how old a source is (duckWeb.js)
 await item(30, 'an old source: a newer one is searched for and goes first, else its year is beside it', async () => {
   const old = { title: 'Urinary Tract Infections During Pregnancy', url: 'https://www.aafp.org/pubs/afp/issues/2000/0201/p713.html', content: 'In pregnancy nitrofurantoin is used, avoid at term.' }, now = { title: 'UTI in pregnancy', url: 'https://cks.nice.org.uk/x', content: 'In pregnancy nitrofurantoin is the first choice, avoid at term. Last revised 2025.' };
