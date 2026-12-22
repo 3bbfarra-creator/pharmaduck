@@ -147,7 +147,7 @@
     function chartHtml(c) {
       if (!c.chart || !c.chart.length) return '';
       return '<section class="hm-card" aria-label="الملف"><h3>📋 الملف</h3><ul class="hm-chart">' +
-        c.chart.map(function (r) { return '<li><b>' + A.bi(r[0]) + '</b><span>' + A.bi(r[1]) + '</span></li>'; }).join('') + '</ul></section>';
+        c.chart.map(function (r) { return '<li><b>' + A.bi(r[0]) + '</b><span' + (r[2] ? ' style="flex:1;min-width:0"' : '') + '>' + (A.ecgHtml(r[2], r[1]) || A.bi(r[1])) + '</span></li>'; }).join('') + '</ul></section>';
     }
     function stepHtml() {
       var c = cur.c, s = c.steps[cur.i], open = cur.phase === 'ask', ok = !open && cur.ans[cur.i];

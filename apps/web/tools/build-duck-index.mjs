@@ -46,6 +46,7 @@ const FILES = [
   ['pharmacotherapy-data.js', '/pharmacotherapy', 'العلاج الدوائي'],
   ['research-data.js', '/research', 'البحث العلمي'],
   ['tox-data.js', '/toxicology', 'السموم'],
+  ['ecg-data.js', '/ecg', 'مختبر تخطيط القلب'],
 ];
 
 // pictures of a section (img: [key]) are kept on the site: file → [its map of key → [w, h, ar, en, credit], folder]
@@ -140,6 +141,14 @@ let ddi = null;
     if (!ps.length) continue;
     const names = ps.map(([a, b]) => `${a} مع ${b} (${ddi.ar[a] || a} و${ddi.ar[b] || b})`).join('، ');
     docs.push({ s: 'تداخل ولا آمن؟', r: '/interaction-or-safe', c: '', ce: '', h: `${ps[0][0]} + ${ps[0][1]}${ps.length > 1 ? ' …' : ''}`, en: 'Drug interaction', t: clean(`الشدة: ${SEV[sev]}\nالسبب: ${why}\nالأدوية: ${names}`).slice(0, MAX_T) });
+  }
+}
+// the ECG lab's cases: one section each, with no chapter like the interactions
+{
+  const { win, ctx } = sandbox();
+  vm.runInNewContext(fs.readFileSync(path.join(SRC, 'ecg-data.js'), 'utf8'), ctx, { timeout: 5000, filename: 'ecg-data.js' });
+  for (const c of win.PD_ECG.cases) {
+    docs.push({ s: 'مختبر تخطيط القلب', r: `/ecg?case=${c.id}`, c: '', ce: '', h: c.ar, en: c.en, t: clean(`عالتخطيط: ${c.what}\nالسبب: ${c.why}\n${c.rx.causes.length ? `${c.rx.ct || 'أدوية بتسببها'}: ${c.rx.causes.join('، ')}\n` : ''}شو نراقب: ${c.rx.monitor}\n${c.rx.ft || 'أول علاج'}: ${c.rx.first}`).slice(0, MAX_T) });
   }
 }
 docs.forEach((d, i) => { d.i = i; });

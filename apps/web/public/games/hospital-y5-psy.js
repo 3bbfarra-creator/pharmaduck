@@ -77,7 +77,7 @@
 
     { id: 'ps5', w: 'psy', av: '👵', who: 'الحجة أم فراس، 70 سنة', story: 'على citalopram 60 mg باليوم من عيادة تانية.',
       vit: { hr: 64, bp: [132, 80] },
-      chart: [['الدوا', 'Citalopram 60 mg/day'], ['ECG', 'QT مطوّل']],
+      chart: [['الدوا', 'Citalopram 60 mg/day'], ['ECG', 'QT مطوّل', ['longqt', { hr: 64 }]]],
       steps: [
         { k: 1, q: 'شو المشكلة؟', o: [
           ['الجرعة فوق الحد: الـ citalopram بيطوّل الـ QT وأقصى جرعة 40 mg باليوم', 1, 'بالملف.'],
