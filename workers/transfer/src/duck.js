@@ -941,6 +941,10 @@ async function cachedWeb(cache, q, make) {
   return v;
 }
 
+// the router found the question; some models still answered «شكلك نسيت تكتب السؤال»
+const CLEAR = 'السؤال فوق كامل وواضح: جاوب عليه مباشرة، وما تحكي إنه ناقص ولا تطلب من الطالب يبعته.';
+// «The student is asking for …» is not what to search for
+const bareQ = (m) => m.replace(/^the student (?:is asking|asks|wants|needs|is looking)(?: to know)?(?: for| about| whether| if)?\s+/i, '');
 // the question is how much; the writer says it does not know; a drug is asked for as well
 const DOSE_Q = /جرع|القصوى|أقصى|الحد ال[أا]على|(?:قديش|كم)\s+(?:ب?[نتيا]?عطي|ب?[تي]?[اأ]خد|لازم)|\bdos(?:e|es|age|ing)\b|\bmax(?:imum)?\b/i;
 const UNSURE = /مش مت[أا]كد|مش موجود[ةه]? (?:ب|في)|مش مذكور|ما بقدر [أا]حدد|not sure|not (?:stated|mentioned|specified)/i;
@@ -1199,7 +1203,7 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
   let secs;
   if (web) {
     // counted apart too (WEB_DAY), before the search itself; a short follow-up searches with the question before it
-    const wq = mean ? mean : q.length < 40 && hist.length ? hist[hist.length - 1].q + ' — ' + q : q;
+    const wq = mean ? bareQ(mean) : q.length < 40 && hist.length ? hist[hist.length - 1].q + ' — ' + q : q;
     if (!(await cache.match(new Request('https://duck.cache/web2/' + (await sha(wq.toLowerCase())))))) {
       await ensure(env);
       if ((await bump(env, 'w:' + dev, day, +env.DUCK_WEB_DAY || 20)) < 0 && !(await boss(env, body, now))) return [429, { error: 'limit' }];
@@ -1218,7 +1222,7 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
   const check = !!body.check && !hway && (!mode || mode === 'again');
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
-  const ck = await sha('vdbg|' + dev + '|' + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + size + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v16|' + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + size + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = await cache.match(key);
   if (hit) { const j = await hit.json(); return [200, { src, ...j, cached: true }]; }
@@ -1241,7 +1245,7 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
   const strong = risky || (!mode && (!!body.hard || !!img || parts.length > 2) ? 'hard' : false);
   let pic = img;
   const t0 = Date.now();
-  const ask = (o, bg, mx, op) => answer(env, day, promptOf(q, secs, hist, mode, { how: hway, mean, img: !!pic, file, seen, size, mem, parts, check, more: [which ? whichAsk(which) : '', pairs.length && mode === 'ddi' && !hints ? ddiAsk(q, pairs) : ''].filter(Boolean).join('\n'), ...o }), pic, sys, bg, mx, op);
+  const ask = (o, bg, mx, op) => answer(env, day, promptOf(q, secs, hist, mode, { how: hway, mean, img: !!pic, file, seen, size, mem, parts, check, more: [study && !hints ? CLEAR : '', which ? whichAsk(which) : '', pairs.length && mode === 'ddi' && !hints ? ddiAsk(q, pairs) : ''].filter(Boolean).join('\n'), ...o }), pic, sys, bg, mx, op);
   // a detailed research needs a model that writes that much in one go (`big`: LONG), and gives up after 80 s
   let got = await ask({}, big || long, max, { strong: strong || long, mine: !!(file || seen), hedge: long || big || max > 1800 ? 0 : HEDGE_ASK, ...(long ? { until: Date.now() + 80000 } : {}) });
   let less = false;
@@ -1323,26 +1327,25 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
     const qx = mean && q.length < 40 ? `${q} ${mean}` : q;   // «ارجع جاوبني عادي»: the question is in the router's reading
     // The dose asked for is in no source, or no drug it gave has a source for this patient: what is left of the answer is not one
     // (owner, 2026-12-22). Trusted sites are searched at once, and it is answered from them with their links
-    const dbg = [{ raw }];
     const viaWeb = async () => {
-      if (!(await cache.match(new Request('https://duck.cache/web2/' + (await sha((mean || q).toLowerCase())))))) {
+      if (!(await cache.match(new Request('https://duck.cache/web2/' + (await sha((bareQ(mean) || q).toLowerCase())))))) {
         await ensure(env);
         if ((await bump(env, 'w:' + dev, day, +env.DUCK_WEB_DAY || 20)) < 0 && !(await boss(env, body, now))) return null;
       }
       // each part of the question is searched too («للبالغ، ولمريض الكبد»)
       const what = Array.from(subsOf(`${q} ${mean}`)).join(' '), forGroup = asksDose && what ? groupsOf(qx).slice(0, 2).map((g) => `${what} maximum daily dose in ${groupEn(g)}`) : [];
-      const fs = await Promise.all([mean || q, ...forGroup, ...(!forGroup.length && parts.length > 1 ? parts.slice(0, 2) : [])].map((x) => cachedWeb(cache, x, () => webFind(env, x)).catch(() => ({ hits: [] }))));
+      const fs = await Promise.all([bareQ(mean) || q, ...forGroup, ...(!forGroup.length && parts.length > 1 ? parts.slice(0, 2) : [])].map((x) => cachedWeb(cache, x, () => webFind(env, x)).catch(() => ({ hits: [] }))));
       const hits = fs[0].hits.map((_, i) => fs.map((f) => f.hits[i])).concat([fs.slice(1).map((f) => f.hits[0])]).flat().filter((h, i, l) => h && l.findIndex((y) => y && y.url === h.url) === i).slice(0, 8);
-      dbg.push('hits ' + fs.map((f) => f.via + f.hits.length).join() );
       if (!hits.length) return null;
       const ws = hits.map((h, k) => ({ i: 'w' + k, k: 'web', h: h.t, s: webHost(h.url), t: h.s, url: h.url }));
-      const g = await answer(env, day, promptOf(q, ws, hist, 'web', { how: hway, mean, mem, parts, more: 'جاوب عن كل حالة أو فئة بالسؤال بسطر لحالها، والجرعة مع وحدتها زي ما هي بالنتيجة. اللي مش بالنتائج احكي إنه مش موجود فيها.' }), null, undefined, false, 1800, { strong: true, hedge: HEDGE_ASK, until: Date.now() + 25000 });
-      if (!g) { dbg.push('nog'); return null; }
+      const write = (skip) => answer(env, day, promptOf(q, ws, hist, 'web', { how: hway, mean, mem, parts, more: CLEAR + '\nجاوب عن كل حالة أو فئة بالسؤال بسطر لحالها، والجرعة مع وحدتها زي ما هي بالنتيجة. اللي مش بالنتائج احكي إنه مش موجود فيها.' }), null, undefined, false, 1800, { strong: true, skip, hedge: HEDGE_ASK, until: Date.now() + 20000 });
+      let g = await write();
+      if (g && asksBack(clean(g))) g = await write(new Set([g.p]));
+      if (!g || asksBack(clean(g))) return null;
       let r2 = clean(g);
       r2 = dropWords(r2, strayWords(r2, q + ws.map((d) => d.t).join(' ')));
       const t2 = await trust(env, day, { q: mean ? `${q}\n(المقصود: ${mean})` : q, a: tidyRefs(r2), secs: ws, hist, p: g.p, verify: true, dose: 'web', asked: q, how: hway });
-      dbg.push({ r2, t2, ws: ws.map((d) => d.s + ' ' + d.t.slice(0, 700)) });
-      if (t2.off || t2.noDrug || hollow(t2.a, r2, q, isDoseNote) || (asksDose && !hasAmount(t2.a))) return null;
+      if (t2.off || t2.noDrug || hollow(t2.a, r2, q, isDoseNote) || (asksDose ? !hasAmount(t2.a) : !subsOf(t2.a).size)) return null;
       // a patient he asked about and nothing here speaks of: said, not passed over
       let no = asksDose ? unsaid(t2.a, qx) : [];
       if (no.length) {
@@ -1368,7 +1371,7 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
       if (r) { got = r.g; tr = r.t; src2 = r.ws; web2 = done = true; return null; }
       // nothing there either: one sentence, not counted. An answer that lost nothing stays, and so does the drug when it was asked for too
       if (why !== 'drug' && (why !== 'dose' || DRUG_Q.test(q))) return null;
-      const n = none(q); return [200, { ...n, dbg, a: asksDose ? NO_DOSE(q) : n.a, left: await back() }];
+      const n = none(q); return [200, { ...n, a: asksDose ? NO_DOSE(q) : n.a, left: await back() }];
     };
     if (canWeb) { const r = await seek(lost(raw, guarded(tidyRefs(raw), { secs, asked: q, full: `${q}\n${mean}`, hist, own: '' }))); if (r) return r; }
     if (!done) tr = await trust(env, day, { q: mean ? `${q}\n(المقصود: ${mean})` : q, a: tidyRefs(raw), secs, file, seen, hist, by: got.by, p: got.p, verify: risky, dose, asked: q, how: hway });
@@ -1400,7 +1403,7 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
       const lc = lineCheck(ddiAnswer(q, pairs, tr.a), secs, own, isDoseNote);
       tr = { a: lc.a, chk: { ...tr.chk, v: lc.v, lines: lc.lines, nums: numCheck(lc.a, [q, ...secs.map((d) => `${d.h} ${d.t}`), own].join('\n')) } };
     }
-    out = { dbg, ...(src2 ? { src: srcOf(src2) } : {}), a: tr.a, by: got.by, chk: web && tr.chk ? { ...tr.chk, v: 'web' } : tr.chk };
+    out = { ...(src2 ? { src: srcOf(src2) } : {}), a: tr.a, by: got.by, chk: web && tr.chk ? { ...tr.chk, v: 'web' } : tr.chk };
     // a question about a dose that was left out goes with it
     const ask1 = check && !src2 && !(tr.chk && tr.chk.dose) ? checkOf(cut.raw, out.a, words) : null;
     if (ask1) out.ask = ask1;

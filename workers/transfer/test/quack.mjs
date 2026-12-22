@@ -201,6 +201,12 @@ await item(27, 'the question asked for again is no answer: trusted sites are', a
   const r = await ask({ q: UQ, ids: [GEN.i, PREG.i], study: 1 }, web(site, 'الـ nitrofurantoin هو الخيار الأول للحامل، ونتجنبه قرب الولادة [1].', { first: 'عطيني السؤال كامل لو سمحت عشان أقدر أساعدك.' }), TV);
   return all({ answers: /nitrofurantoin/.test(r.a), notBack: !/عطيني/.test(r.a), link: !!(r.src[0] || {}).url });
 });
+await item(26, 'a writer who says the question is missing is asked again, elsewhere', async () => {
+  const site = [{ title: 'Acetaminophen', url: 'https://www.ncbi.nlm.nih.gov/books/NBK1', content: 'Acetaminophen maximum daily dose for adults is 4 g/day; with liver disease 3 g/day.' }];
+  let n = 0;
+  const r = await ask({ q: PQ, ids: PIDS, study: 1 }, { tavily: site, web0: 1, main: (us) => (!/نتائج بحث بالإنترنت/.test(us) ? 'الـ paracetamol للبالغ 7 g باليوم [1].' : n++ ? 'البالغ: 4 g/day [1].\nمريض الكبد: 3 g/day [1].' : 'شكلك نسيت تكتب السؤال، ابعته وجاهز أساعدك!') }, TV);
+  return all({ both: /4 g/.test(r.a) && /3 g/.test(r.a), told: seen.some((c) => /السؤال فوق كامل/.test(c.us)) });
+});
 await item(28, 'the replies that only set the way of helping are the site\'s own; the rest is spelled right', async () => {
   const a = await rt({ q: 'من هلأ تلميحات بس بدون الجواب' }, { say: 'ولا يمهك، ابعتلي السؤل', quick: ['السؤل'], how: 'تلميحات بس بدون الجواب', sure: true });
   const n = await rt({ q: 'ارجع جاوبني عادي', how: 'تلميحات بس' }, { say: 'ماشي يا بطل السؤل', how: 'normal', sure: true });
