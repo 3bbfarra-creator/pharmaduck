@@ -327,6 +327,11 @@ await item(23, 'the question follows the language, and a drug name is the abstra
   const r = await ask(REV, { main: JSON.stringify({ md: 'A survey found that 62% stored insulin above 30 degrees [S1].\nPatients trained on metformn had knowledge improved by 15% [S2]. Those on warfarin improved by 15% too [S2].' }) });
   return all({ en: PP.rqOf(d) === 'What?', ar: PP.rqOf({ ...d, lang: 'ar' }) === 'ما الأثر؟' && /ما الأثر؟/.test(PP.jobQ({ ...d, lang: 'ar' }, 'front')), voice: !/what is known/i.test(PP.VOICE.flat().join(' ')), spelt: /metformin/.test(JSON.parse(r.a).md), foreign: !!(r.chk.warn && r.chk.warn.name.includes('warfarin')) });
 });
+await item('23b', 'no LaTeX, no stray script, and no empty «established procedures» in a proposal', async () => {
+  const r = await ask({ ...REV, lang: 'ar' }, { main: '{"md":"خزن $62\\%$ من المرضى الإنسولين المقמים فوق 30 درجة ($\\text{n} = 200$) [S1].\\nتحسنت المعرفة بنسبة $15$% بعد شهرين [S2]."}' });
+  const md = JSON.parse(r.a).md, j = PP.jobOf('meth', { design: 'd', sample: 's', random: 'تتم العشوائية وفق الآليات المعتمدة في الدراسات. يهم التوازن.' }, TR());
+  return all({ tex: /62%/.test(md) && /n = 200/.test(md) && !/[$\\\t]/.test(md), stray: !/\p{Script=Hebrew}/u.test(md), blank: j.secs.random === 'يهم التوازن.' });
+});
 await item(24, 'a name in the other direction is isolated, and a timetable is kept whole', () => {
   const f = (x) => fs.readFileSync(path.join(WEB, 'lib', x), 'utf8');
   return all({ name: /\\u2068\$\{v\}\\u2069/.test(f('duckPaper.js')), cover: /coverLines\(writeSetup/.test(f('duckProp.js')), pdf: /keep: whole/.test(f('paperDraw.js')) && /keep: whole/.test(f('docDraw.js')), word: /keepNext: whole/.test(f('docxOut.js')) });

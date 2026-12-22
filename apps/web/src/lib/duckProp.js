@@ -198,7 +198,7 @@ export function jobQ(d, job, again = 0) {
       head(d),
       `Write part ${b + 1} of ${K} of the review of previous studies. It covers exactly these ${part.length} studies, every one of them, each cited [S#].`,
       noInvent,
-      'For each study say what it did (design, sample, place when the abstract says) and what it found: the result itself, with its main number when the abstract gives one, never only its aim or its method. When an abstract gives no result, say only what the study did; never write that a study "did not report" something. Compare it with the others, and note limits or gaps. One paragraph per one or two studies.',
+      'For each study say what it did (design, sample, place when the abstract says) and what it found: the result itself, with its main number when the abstract gives one, never only its aim or its method. When an abstract gives no result, say only what the study did; never write that a study "did not report" something. Write numbers as plain text, never LaTeX or $ signs. Compare it with the others, and note limits or gaps. One paragraph per one or two studies.',
       b === 0 ? 'Start with one sentence that opens the review.' : `The review so far ends with: «${cut(String(prev || '').slice(-300), 300)}». Continue from there without repeating.`,
       b === K - 1 ? 'End with a short paragraph on the gap that this proposal fills.' : 'Do not conclude the review yet.',
       'Studies:', part.map((s) => line(s, all.indexOf(s) + 1, 2000)).join('\n'),
@@ -257,9 +257,12 @@ const QTY = new RegExp(`(?:\\d+|(?<!\\p{L})(?:${NW})\\p{L}*)[\\s-]*(?:\\p{L}+[\\
 const HOW = /computer|software|envelope|block|coin|sequence generat|حاسوب|برنامج إحصائي|مظاريف|مغلفات|ظروف مغلقة|كتل/i;
 // a choice that belongs to one field, written as if it were made
 const CHOICE = [['ctrl', /(?:usual|standard|routine|conventional) (?:care|counsel\p{L}*|treatment)|waiting list|no intervention|الرعاية (?:المعتادة|الروتينية|القياسية|الاعتيادية)|قائمة انتظار/iu], ['tool', /questionnaire|checklist|\bscale\b|interview|استبيان|استبان[ةه]|قائمة (?:تحقق|ملاحظة)|مقابل[ةه]/iu]];
+// «by the established procedures» says nothing
+const BLANK = /(?:آليات|معايير|إجراءات|طرق|أساليب|بروتوكولات) (?:ال)?(?:معتمدة|متبعة|متعارف|قياسية)|(?:established|standard|accepted) (?:standards?|procedures?|practices?|methods?|protocols?|mechanisms?)/i;
 function onlySaid(md, w) {
   const mine = Object.values(w.tr).join(' ') + ' ' + w.months;
   return String(md).split('\n').map((l) => sents(l).filter((s) => {
+    if (BLANK.test(s)) return false;
     if (CITED.test(s)) return true;
     const q = s.match(QTY);
     if (q && !((q[0].match(/\d+/) || [])[0] && new RegExp(`(?<!\\d)${q[0].match(/\d+/)[0]}(?!\\d)`).test(mine))) return false;

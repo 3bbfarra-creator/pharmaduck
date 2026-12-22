@@ -141,7 +141,8 @@ export function readJson(a) {
   let t = String(a || '').replace(/<think>[\s\S]*?(<\/think>|$)/g, '').replace(/```(?:json)?/gi, '').trim();
   const i = t.indexOf('{'), j = t.lastIndexOf('}');
   if (i < 0 || j <= i) return null;
-  t = t.slice(i, j + 1);
+  // LaTeX inside JSON: «\text» would be read as a tab and «ext», and «\%» breaks the whole answer
+  t = t.slice(i, j + 1).replace(/(?<!\\)\\(?=(?:text|times|theta|tau|to|beta|bar|frac|rho|right|rightarrow|uparrow)(?![a-z])|text[a-z]+\{|[^"\\/bfnrtu])/g, '\\\\');
   try { return JSON.parse(t); } catch (e) { /* again */ }
   try { return JSON.parse(t.replace(/,\s*([}\]])/g, '$1').replace(/[\u201C\u201D]/g, '"')); } catch (e) { return null; }
 }

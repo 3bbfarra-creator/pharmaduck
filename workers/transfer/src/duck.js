@@ -1200,7 +1200,7 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
   const check = !!body.check && !hway && (!mode || mode === 'again');
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
-  const ck = await sha('v10|' + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + size + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v11|' + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + size + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = await cache.match(key);
   if (hit) { const j = await hit.json(); return [200, { src, ...j, cached: true }]; }
@@ -1259,7 +1259,9 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
       const j = readJson(raw);
       if (j) {
         const at = proseOf(mode0, j);
-        let t = at.map(([o, k]) => o[k]);
+        // a title's «translate it» in the prompt is not the student asking for another script
+        const given = q.replace(/translat\w*|ترجم/gi, '');
+        let t = at.map(([o, k]) => { const x = tidyText(o[k]); return dropWords(x, strayWords(x, given)); });
         if (mode0 === 'pwrite') { const c = await checkWriting(t, { q, job: /^(front|rev|meth)/.test(body.job) ? body.job.replace(/\d+$/, '') : '', ask: freeAsk(env, day, 20000) }); t = c.t; warn = c.warn; }
         t = await redoStyle(t);
         at.forEach(([o, k], i) => { o[k] = t[i]; });

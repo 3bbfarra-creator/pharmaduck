@@ -47,7 +47,7 @@ export function tidyText(a) {
   return String(a)
     .replace(/\$\$([^$]+)\$\$/g, (_, x) => untex(x)).replace(/\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)/g, (_, x, y) => untex(x || y))
     // «$5 to $10» is money: a formula has a letter command, a sub/superscript, or stands tight between its signs
-    .replace(/\$([^$\n]{1,200}?)\$/g, (m, x) => (/[\\_^{}=]/.test(x) || /^[A-Za-z][A-Za-z0-9+\-]*$/.test(x) ? untex(x) : m))
+    .replace(/\$([^$\n]{1,200}?)\$/g, (m, x) => (/[\\_^{}=]/.test(x) || /^[A-Za-z][A-Za-z0-9+\-]*$/.test(x) || /^\d(?:[\d.,\s]*\d)?$/.test(x) ? untex(x) : m))
     .replace(/\\(?:text|mathrm|frac)\s*\{[^\n]*?\}(?:\s*\{[^\n]*?\})?/g, (m) => untex(m))
     .split('\n').map((l) => l.replace(/(^|[\s(«:،.])\*(?![\s*])([^*\n]+?)\*(?=$|[\s).،:»!?؟])/g, '$1$2').replace(/^\s*#{1,6}\s+(.+)$/, '**$1**').replace(/\*{4}/g, '**')).join('\n');
 }
