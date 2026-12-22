@@ -487,23 +487,19 @@ const famOf = (env, m) => {
 // Left out (owner, 2026-12-21: «delete mistral saba and cerbrals its already not working»): Mistral Saba and Cerebras
 // stopped answering; Ollama Cloud's free plan answers 402 for every model over the API. Their PROV entries stay.
 const CHAIN = [
-  { id: 'gemini', p: 'gemini', v: 'GEMINI_MODEL', want: 'gemini-flash-lite-latest', like: /^gemini-[\d.]+-flash-lite$/, day: 450 },
-  { id: 'gemini2', p: 'gemini', v: 'GEMINI_MODEL_2', want: 'gemini-flash-latest', like: /^gemini-[\d.]+-flash$/, day: 200, think: false },
-  // Gemma 3 left Google's list (2026-12-21, /dev check): this entry is now Gemma 4's fast MoE model. Gemma 4's free day is
-  // far bigger than Flash's (31B: 30 a minute and 14,400 a day by one report), so both carry most of the day (owner, 2026-12-22)
-  { id: 'gemma', p: 'gemini', v: 'GEMMA_MODEL', want: 'gemma-4-26b-a4b-it', like: /^gemma-4-26b/, day: 3000 },
-  // More of Google's free tier on the same key (owner, 2026-12-21: «Search the web for more free model variants»; the
-  // free list in freellmapihub.com's dataset, checked 11 Dec 2026): every model has its own free quota, so each is an
-  // entry. `like` names only its own model: one Google no longer lists shows «مش متوفر» instead of taking another's.
-  { id: 'gemma4', p: 'gemini', v: 'GEMMA4_MODEL', want: 'gemma-4-31b-it', like: /^gemma-4-31b/, day: 3000 },
-  { id: 'hydrogen', p: 'gemini', v: 'GEMINI_MODEL_H', want: 'gemini-4-hydrogen', like: /^gemini-4-hydrogen/, day: 50, think: false },
-  { id: 'gemini36', p: 'gemini', v: 'GEMINI_MODEL_36', want: 'gemini-3.6-flash', like: /^gemini-3\.6-flash$/, day: 200, think: false },
-  { id: 'gemini3p', p: 'gemini', v: 'GEMINI_MODEL_3P', want: 'gemini-3-flash-preview', like: /^gemini-3-flash-preview$/, day: 100, think: false },
-  { id: 'gemini31', p: 'gemini', v: 'GEMINI_MODEL_31', want: 'gemini-3.1-flash-lite', like: /^gemini-3\.1-flash-lite/, day: 300 },
-  // (owner, 2026-12-22) one of these may be what a `-latest` name above points to; then they share that model's allowance.
-  // Gemini 3.5 Flash is left out: Google now sends it to 3.6 Flash, which is here already.
-  { id: 'gemini35l', p: 'gemini', v: 'GEMINI_MODEL_35L', want: 'gemini-3.5-flash-lite', like: /^gemini-3\.5-flash-lite/, day: 300 },
-  { id: 'gemini38', p: 'gemini', v: 'GEMINI_MODEL_38', want: 'gemini-3.8-flash', like: /^gemini-3\.8-flash$/, day: 200, think: false },
+  // Google's free tier, one key, each model with its own allowance. Caps from the owner's AI Studio page (2026-12-22):
+  // Flash-Lite 500 a day and 15 a minute; Gemma 4 14,400 a day but only 16K tokens a minute (about 5 answers); the Flash
+  // models and Hydrogen 20 a day and 5 a minute, so they come after Gemma and are left for STRONG and HARD.
+  // `flash-lite-latest` is 3.5 Flash-Lite and `flash-latest` is 3.8 Flash today: an entry for either adds nothing.
+  // `like` names only its own model: one Google no longer lists shows «مش متوفر» instead of taking another's.
+  { id: 'gemini', p: 'gemini', v: 'GEMINI_MODEL', want: 'gemini-flash-lite-latest', like: /^gemini-[\d.]+-flash-lite$/, day: 480 },
+  { id: 'gemini31', p: 'gemini', v: 'GEMINI_MODEL_31', want: 'gemini-3.1-flash-lite', like: /^gemini-3\.1-flash-lite/, day: 480 },
+  { id: 'gemma', p: 'gemini', v: 'GEMMA_MODEL', want: 'gemma-4-26b-a4b-it', like: /^gemma-4-26b/, day: 7000 },
+  { id: 'gemma4', p: 'gemini', v: 'GEMMA4_MODEL', want: 'gemma-4-31b-it', like: /^gemma-4-31b/, day: 7000 },
+  { id: 'gemini2', p: 'gemini', v: 'GEMINI_MODEL_2', want: 'gemini-flash-latest', like: /^gemini-[\d.]+-flash$/, day: 20, think: false },
+  { id: 'gemini36', p: 'gemini', v: 'GEMINI_MODEL_36', want: 'gemini-3.6-flash', like: /^gemini-3\.6-flash$/, day: 20, think: false },
+  { id: 'gemini3p', p: 'gemini', v: 'GEMINI_MODEL_3P', want: 'gemini-3-flash-preview', like: /^gemini-3-flash-preview$/, day: 20, think: false },
+  { id: 'hydrogen', p: 'gemini', v: 'GEMINI_MODEL_H', want: 'gemini-4-hydrogen', like: /^gemini-4-hydrogen/, day: 20, think: false },
   { id: 'openrouter', p: 'openrouter', v: 'OPENROUTER_MODEL', want: 'deepseek/deepseek-chat-v3-0324:free', like: /deepseek|qwen|llama-(3\.3|4)|gpt-oss|glm|kimi/i, prefer: [/deepseek/i, /qwen/i, /llama/i, /gpt-oss/i, /kimi/i], only: /^(?!google\/).*:free$/, day: 25, spare: true, strict: true },
   { id: 'qwen', p: 'groq', v: 'GROQ_MODEL_QWEN', want: 'qwen/qwen3-32b', like: /qwen/i, day: 45 },
   { id: 'openrouter2', p: 'openrouter', v: 'OPENROUTER_MODEL_2', want: 'qwen/qwen3-235b-a22b:free', like: /qwen|deepseek|llama-(3\.3|4)|gpt-oss|glm|kimi/i, prefer: [/qwen/i, /deepseek/i, /llama/i, /gpt-oss/i, /kimi/i], only: /^(?!google\/).*:free$/, day: 25, spare: true, strict: true },
@@ -602,7 +598,7 @@ const routeSmart = (env, day, why = [], pre = 'rs:') => async (sys, text) => {
 
 // opt.strong (owner's step 5): a dose, a calculation, an interaction or a patient goes first to the stronger models, Gemini Flash
 // thinking, then the big open ones · opt.mine: it carries a student's file or picture, so no `open` provider · opt.skip: providers not to ask (the verifier is never the answer's own provider)
-const STRONG = ['gemini2', 'gemini38', 'openrouter', 'groq2', 'gemini', 'openrouter2'];
+const STRONG = ['gemini2', 'openrouter', 'groq2', 'gemini', 'openrouter2'];
 // a hard question with no risk in it (a case, a comparison, a tricky MCQ; owner, 2026-12-22) goes to strong models too, but Gemini
 // Flash (gemini2, some 20 free requests a day) comes late in its order, so the risky ones find it
 const HARD = ['gemini36', 'gemini3p', 'groq2', 'openrouter', 'gemini2', 'openrouter2'];
