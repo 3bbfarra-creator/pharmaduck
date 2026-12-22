@@ -26,6 +26,7 @@ import { webFind, webHost, webCheck } from './duckWeb.js';
 import { route, think, thinkSmart, DOS } from './duckRoute.js';
 import { memory, MEM_MAX, best, fuse, CHECK_ASK, cutCheck, checkOf, missed, missList } from './duckMind.js';
 import { applyVer, lineCheck, numCheck, riskyOf, VERIFY_SYS, verifyPrompt, verifyOf, semantic, embedMissing, ensureTrust, fixKey, fixOf, tidyRefs, tidyText, strayWords, dropWords, MINE, noRefs, hasRefs, plainSay, manyAsked, tagged, noTag, hollow, dropWeak } from './duckTrust.js';
+import { spell } from './duckSay.js';
 import { doseGuard, isDoseNote as isDose1, isCutNote, hasAmount } from './duckDose.js';
 import { groupGuard, groupsOf, isGroupNote, missed as unsaid, groupEn, groupAr, cautions, speaksOf } from './duckGroup.js';
 import { prove, needsProof, PROOF_SYS, readJson } from './duckProof.js';
@@ -1156,7 +1157,7 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
       if (r[0] !== 200) await c.back();
       return r;
     }
-    let a = noRefs(noTag(got.a.replace(/<think>[\s\S]*?<\/think>/g, ''))).trim().slice(0, 6000);
+    let a = spell(noRefs(noTag(got.a.replace(/<think>[\s\S]*?<\/think>/g, ''))).trim().slice(0, 6000), q);
     if (!a) { await c.back(); return [503, { error: 'busy' }]; }
     // a dose may only be one the conversation already has
     const g = riskyOf('', q) ? doseGuard(a, [{ t: [q, mem, ...hist.flatMap((x) => [x.q, x.a])].join('\n'), own: 1 }]) : null;
@@ -1225,7 +1226,7 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
   const check = !!body.check && !hway && (!mode || mode === 'again');
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
-  const ck = await sha('v19|' + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + size + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v20|' + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + size + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = await cache.match(key);
   if (hit) { const j = await hit.json(); return [200, { src, ...j, cached: true }]; }
@@ -1344,7 +1345,7 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
       // what the notes say of this group comes too: a warning may be only there
       const gs = asksDose ? [] : groupsOf(qx);
       if (gs.length) ws.push(...secs.filter((d) => speaksOf(`${d.h} ${d.en || ''} ${d.t}`, gs) && subsOf(d.t).size).slice(0, 2));
-      const write = (skip) => answer(env, day, promptOf(q, ws, hist, 'web', { how: hway, mean, mem, parts, more: CLEAR + '\nجاوب عن كل حالة أو فئة بالسؤال بسطر لحالها، والجرعة مع وحدتها زي ما هي بالنتيجة. اللي مش بالنتائج احكي إنه مش موجود فيها.' }), null, undefined, false, 1800, { strong: true, skip, hedge: HEDGE_ASK, until: Date.now() + 20000 });
+      const write = (skip) => answer(env, day, promptOf(q, ws, hist, 'web', { how: hway, mean, mem, parts, more: CLEAR + '\nجاوب عن كل حالة أو فئة بالسؤال بسطر لحالها، والجرعة مع وحدتها زي ما هي بالنتيجة، وعدد المرات بالعربي («4 مرات باليوم»)، وما تكتب كلام إنجليزي بحروف عربية. اللي مش بالنتائج احكي إنه مش موجود فيها.' }), null, undefined, false, 1800, { strong: true, skip, hedge: HEDGE_ASK, until: Date.now() + 20000 });
       const check1 = async (g) => {
         if (!g || asksBack(clean(g))) return null;
         let r2 = clean(g);

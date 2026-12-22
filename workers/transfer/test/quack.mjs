@@ -234,6 +234,10 @@ await item(28, 'the replies that only set the way of helping are the site\'s own
   const b = await rt({ q: 'مش فاهم اشي وبكرا عندي امتحان' }, { say: 'ولا يمهك، ابعتلي السؤل وبنبلش سوا', quick: ['هي السؤل'], sure: true });
   return all({ hints: /^تمام، من هلأ تلميحات بس/.test(a.say) && a.how && !a.quick.length, normal: /العادية/.test(n.say), spelled: b.say === 'ولا يهمك، ابعتلي السؤال وبنبلش سوا', quick: b.quick[0] === 'هي السؤال' });
 });
+await item(28, 'a chat reply is spelled right too', async () => {
+  const r = await ask({ q: 'ارجع جاوبني عادي', mode: 'talk' }, { main: 'ولا يمهك يا صاحبي، ابعت السؤل.' });
+  return all({ spelled: r.a === 'ولا يهمك يا صاحبي، ابعت السؤال.' });
+});
 await item(12, 'a question asked back is not an answer', async () => {
   const r = await ask({ q: 'شو جرعة الـ colistin لمريض الكلى؟', ids: [1, 2], study: 1 }, { main: 'شو قصدك بالضبط؟ وضّحلي سؤالك عشان أساعدك.' });
   return all({ says: /ما لقيت جواب موثوق/.test(r.a), free: r.used === 0 });
