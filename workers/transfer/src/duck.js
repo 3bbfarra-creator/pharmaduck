@@ -353,7 +353,9 @@ const PROV = {
   // Ollama Cloud (owner, 2026-12-21: «افحصهم وضيف المناسبين», after freellmapi): free plan, OpenAI format, keeps no
   // prompts (zero data retention). A model outside the free plan answers 402, so the entry moves to its next stand-in.
   ollama: { name: 'ollama', key: 'OLLAMA_API_KEY', chat: 'https://ollama.com/v1/chat/completions', models: 'https://ollama.com/v1/models' },
-  // Experiential Labs (owner, 2026-12-21): a gateway whose Free plan has GPT-6 Luna and DeepSeek V4.1 Flash, 10 requests
+  // Out of CHAIN (owner, 2026-12-22: «شيلهم وخلص»): on his account these two are free only with Pro ($20 a month), and
+  // the Free plan pays for them from its credits. Don't put them back without asking him.
+  // Experiential Labs (owner, 2026-12-21): a gateway whose Free plan was said to have GPT-6 Luna and DeepSeek V4.1 Flash, 10 requests
   // a minute each and 1M tokens a day for both; its other models are paid, so its entries never take a stand-in. A 429 is
   // that minute, not its day (modelErr). Its Free plan keeps what it is sent and may train on it or license it, so
   // `open`: a student's own file or picture never goes to it (answer()'s `mine`). No thinking, or it eats max_tokens.
@@ -444,9 +446,6 @@ const CHAIN = [
   { id: 'gemini36', p: 'gemini', v: 'GEMINI_MODEL_36', want: 'gemini-3.6-flash', like: /^gemini-3\.6-flash$/, day: 200, think: false },
   { id: 'gemini3p', p: 'gemini', v: 'GEMINI_MODEL_3P', want: 'gemini-3-flash-preview', like: /^gemini-3-flash-preview$/, day: 100, think: false },
   { id: 'gemini31', p: 'gemini', v: 'GEMINI_MODEL_31', want: 'gemini-3.1-flash-lite', like: /^gemini-3\.1-flash-lite/, day: 300 },
-  // Experiential's free models only: `like` names just the model itself, anything else there costs money
-  { id: 'luna', p: 'xpl', v: 'XPL_MODEL', want: 'gpt-6-luna', like: /^([a-z]+\/)?gpt-6-luna$/, day: 60 },
-  { id: 'dsflash', p: 'xpl', v: 'XPL_MODEL_2', want: 'deepseek-v4.1-flash', like: /^([a-z]+\/)?deepseek-v4\.1-flash(-1017)?$/, day: 50 },
   { id: 'openrouter', p: 'openrouter', v: 'OPENROUTER_MODEL', want: 'deepseek/deepseek-chat-v3-0324:free', like: /deepseek|qwen|llama-(3\.3|4)|gpt-oss|glm|kimi/i, prefer: [/deepseek/i, /qwen/i, /llama/i, /gpt-oss/i, /kimi/i], only: /^(?!google\/).*:free$/, day: 25, spare: true, strict: true },
   { id: 'qwen', p: 'groq', v: 'GROQ_MODEL_QWEN', want: 'qwen/qwen3-32b', like: /qwen/i, day: 45 },
   { id: 'openrouter2', p: 'openrouter', v: 'OPENROUTER_MODEL_2', want: 'qwen/qwen3-235b-a22b:free', like: /qwen|deepseek|llama-(3\.3|4)|gpt-oss|glm|kimi/i, prefer: [/qwen/i, /deepseek/i, /llama/i, /gpt-oss/i, /kimi/i], only: /^(?!google\/).*:free$/, day: 25, spare: true, strict: true },
