@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { countQ } from '@/lib/duckTools';
 import { FlaskConical, LoaderCircle, LogIn, Search, ShieldCheck, ShieldAlert, ShieldX, ExternalLink, Check, Plus, Settings2, BookOpen, ChevronDown, ChevronUp, Sparkles, RotateCcw, PenLine, FileDown, FileText, Eye, EyeOff, Calculator } from 'lucide-react';
 import { askDuck } from '@/lib/duck';
 import { DESIGNS, MIN_STUDIES, titleQ, titlesOf, jsonOf, signedIn, checkTitles, findStudies, getStudy, scholarUrl, googleUrl, studyUrl, byline,
@@ -21,7 +22,7 @@ function Chips({ v, opts, on, dis }) {
 const SRC = { pubmed: 'PubMed', europepmc: 'Europe PMC', openalex: 'OpenAlex', wide: 'Europe PMC' };
 const MARK = { free: ShieldCheck, near: ShieldAlert, same: ShieldX, err: ShieldAlert };
 
-export default function DuckProp({ d, set, busy, setBusy, route, t, onSignIn }) {
+export default function DuckProp({ d, set, busy, setBusy, route, t, en, onSignIn }) {
   const [say, setSay] = useState('');
   const [err, setErr] = useState('');
   const [open, setOpen] = useState('');       // the study whose abstract shows
@@ -240,7 +241,7 @@ export default function DuckProp({ d, set, busy, setBusy, route, t, onSignIn }) 
           <button type="button" className="go" onClick={() => build()} disabled={busy}><PenLine size={14} />{T('write')}</button>
           <button type="button" onClick={() => up({ st: 'studies' })} disabled={busy}><Settings2 size={14} />{T('backStudies')}</button>
         </div>
-        <p className="pd-dk-dim">{T('writeCost').replace('{n}', writeCost(d))}</p>
+        <p className="pd-dk-dim">{T('writeCost').replace('{q}', countQ(writeCost(d), en))}</p>
       </div>
     );
   }

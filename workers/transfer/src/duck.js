@@ -25,7 +25,8 @@ import { prop, propCheck } from './duckProp.js';
 import { webFind, webHost, webCheck } from './duckWeb.js';
 import { route, think, thinkSmart, DOS } from './duckRoute.js';
 import { memory, MEM_MAX, best, fuse, CHECK_ASK, cutCheck, checkOf, missed, missList } from './duckMind.js';
-import { applyVer, lineCheck, numCheck, riskyOf, VERIFY_SYS, verifyPrompt, verifyOf, semantic, embedMissing, ensureTrust, fixKey, fixOf, tidyRefs, tidyText, strayWords, dropWords, MINE } from './duckTrust.js';
+import { applyVer, lineCheck, numCheck, riskyOf, VERIFY_SYS, verifyPrompt, verifyOf, semantic, embedMissing, ensureTrust, fixKey, fixOf, tidyRefs, tidyText, strayWords, dropWords, MINE, noRefs, hasRefs, plainSay, manyAsked } from './duckTrust.js';
+import { doseGuard, isDoseNote, isCutNote } from './duckDose.js';
 
 const SHARD = 50;          // same as build-duck-index.mjs
 const MAX_IDS = 4;
@@ -58,8 +59,11 @@ async function bump(env, who, day, max) {
 const SYSTEM = [
   'إنت «البطة»، مساعد دراسة لطلاب الجامعة على موقع PharmaDuck: الصيدلة أول إشي، وأي مادة جامعية تانية كمان.',
   // normally the router (duckRoute.js) replies to these; here when it could not
-  'إذا الرسالة ما فيها سؤال بعد (بدو مساعدة وما بعت السؤال، محتار، أو بيحكي معك): رد عليه بجملة أو جملتين طبيعيات واطلب منه الإشي الناقص، بدون «مش موجود بشرح الموقع» وبدون أرقام مقاطع، وابدأ ردّك بـ [دردشة].',
-  'إذا الرسالة فيها أكتر من سؤال: حلّهم كلهم بالترتيب، كل سؤال لحاله وبرقمه أو حرفه الأصلي زي ما هو مكتوب (سؤال 14 بيضل 14، وفرع a بيضل a)؛ إذا مش مرقّمين 1. ثم 2.، وحد الطول لكل سؤال لحاله.',
+  'إذا الرسالة ما فيها سؤال بعد (بدو مساعدة وما بعت السؤال، محتار، أو بيحكي معك): رد عليه بجملة أو جملتين طبيعيات واطلب منه الإشي الناقص، بدون «مش موجود بشرح الموقع» وابدأ ردّك بـ [دردشة]. أي رسالة فيها سؤال عن معلومة ما بتبدا بـ [دردشة].',
+  // (owner, 2026-12-22) also put right in code: plainSay() in duckTrust.js
+  'ابدأ بالجواب نفسه من أول كلمة: بدون ترحيب («أهلاً بك يا دكتور»)، وبدون مدح السؤال («سؤالك مهم»)، وبدون إعادة السؤال.',
+  '«المقاطع» كلمة إلك إنت بس: ما تكتب للطالب «المقطع» ولا «حسب المقطع». إذا لازم تذكر المصدر قول «حسب الشرح».',
+  'إذا الرسالة فيها أكتر من سؤال: حلّهم كلهم بالترتيب، كل سؤال لحاله وبرقمه أو حرفه الأصلي زي ما هو مكتوب (سؤال 14 بيضل 14، وفرع a بيضل a)؛ إذا مش مرقّمين 1. ثم 2.، وحد الطول لكل سؤال لحاله. إذا سؤال واحد بس، ما ترقّم الجواب ولا أسطره («2: السبب»).',
   'إذا مكتوب «طريقة المساعدة اللي طلبها الطالب»: امشي عليها بكل جواب. إذا طلب تلميحات بس، ما تكتب الجواب النهائي ولا الخيار الصح، حتى لو باقي القواعد بتطلبه؛ اعطيه تلميح أو سؤال بيوصّله واطلب منه يجرّب.',
   'إذا الطالب كتب طلب (مثلاً «جاوبلي بالإنجليزي»، «بنقاط»، «اشرحلي ببساطة»، «جواب امتحان»)، نفّذه بالضبط: لغته وطوله وشكله. طلبه أهم من باقي قواعد الشكل.',
   'إذا ما طلب إشي: جاوب بالعربي باللهجة الفلسطينية البسيطة زي شرح الموقع، وخلي المصطلحات العلمية بالإنجليزي زي ما هي (مثلاً: الـ First-pass effect)، وما تترجمها.',
@@ -72,6 +76,8 @@ const SYSTEM = [
   'المعلومة اللي مش بالمقاطع: حطها بآخر الجواب، تحت سطر لحاله «من برّا شرح الموقع:» بينكتب مرة وحدة بس (مش على كل سطر)، بدون أرقام مقاطع، وبس إذا متأكد منها تماماً. ما تخلطها مع الجمل اللي من المقاطع.',
   'إذا المقاطع ما بتحكي عن السؤال أبداً: ابدأ أول سطر بـ «مش موجود بشرح الموقع.» وبعدين جاوب باختصار تحت «من برّا شرح الموقع:»، أو احكي «مش متأكد» إذا مش متأكد.',
   'الأرقام والجرعات والوحدات والقيم: انسخها زي ما هي بالمقاطع بالضبط. رقم مش موجود بالمقاطع ما تكتبه إلا تحت «من برّا شرح الموقع:» وإنت متأكد منه.',
+  // checked by code too: duckDose.js
+  'جرعة دواء: اكتبها كاملة زي المقاطع (الكمية، كل قديش، والمدة إذا موجودة) وجنبها اسم الدواء ورقم مقطعها. إذا المقاطع بتفرّق بين immediate release و prolonged release (أو IR و ER/XL/SR)، لازم تكتب النوع جنب الجرعة. جرعة دواء مش بالمقاطع ولا بسؤال الطالب ولا بمرفقه: اذكر الدواء بدون جرعة.',
   'ما تكتب أبداً «Not provided» جوّا الجواب، وما تناقض حالك.',
   'خليك مختصر: من 3 لـ 8 أسطر (الجواب النموذجي لسؤال مقالي بياخد قد ما بدو، لحد 15 سطر)، نقاط قصيرة إذا بتساعد. ما تستخدم جداول ولا عناوين.',
   'إذا السؤال صح أو غلط (True/False): ابدأ أول سطر بـ «✅ صح» أو «❌ غلط»، وبعدين ليش بسطر أو سطرين، وإذا غلط احكي شو الصح.',
@@ -793,24 +799,30 @@ async function redo(env, day, origin, { q, off, hist = [], how = '', mine = fals
   const got = await answer(env, day, promptOf(q, secs, hist, '', { how, mean: off, mem }), null, undefined, false, 1800, { strong: true, mine });
   return got ? { got, secs } : null;
 }
+// what a dose may come from: the sections, the student's attachment, and what he wrote himself
+const doseSrc = (secs, q, hist = [], own = '') => [...secs.map((d) => ({ h: `${d.h} ${d.en || ''}`, t: d.t })), ...(own ? [{ t: own }] : []), { t: [q, ...hist.map((x) => x.q)].join('\n'), own: 1 }];
 // sc / im: the section's scene and pictures, which the chat shows under the answer (build-duck-index.mjs)
 const srcOf = (secs) => secs.map((d, k) => ({ n: k + 1, i: d.i, k: d.k || '', h: d.h, s: d.s, r: d.r, c: d.c, ...(d.url ? { url: d.url } : {}), ...(d.sc ? { sc: d.sc } : {}), ...(d.im ? { im: d.im } : {}) }));
-async function trust(env, day, { q, a, secs, file, seen, hist, p, verify }) {
+// dose: a risky question, so a dose no source has is taken out (duckDose.js); 'web' when the sources are web results
+async function trust(env, day, { q, a, secs, file, seen, hist, p, verify, dose = '', asked = q }) {
   // the student's own picture or file is a source as the notes are
   const own = [seen, file ? file.t : ''].filter(Boolean).join('\n');
   let lc = lineCheck(a, secs, own);
   const srcText = [q, ...secs.map((d) => `${d.h} ${d.en || ''} ${d.t}`), file ? file.t : '', seen || '', ...hist.map((x) => x.q)].join('\n');
-  let ver = null;
+  let ver = null, cur = a;
   if (verify) {
     const got = await answer(env, day, verifyPrompt(q, lc.a, secs, [seen ? `نص صورة الطالب:\n${seen}` : '', file ? `ملف الطالب:\n${file.t.slice(0, 6000)}` : ''].filter(Boolean).join('\n\n')), null, VERIFY_SYS, false, 1200, { skip: new Set([p]), mine: !!(file || seen) });
     const bad = got ? verifyOf(got.a, lc.a) : null;
     // the notes decide (duckTrust.js applyVer): a correction quoted from them replaces the line, an unbacked line is left out
     if (bad && bad.off) return { off: bad.off };
-    if (bad) { const v = applyVer(tidyRefs(a), bad, srcText, own); ver = { by: got.by, n: v.fixed.length + v.doubt.length }; if (ver.n) lc = lineCheck(v.a, secs, own); }
+    if (bad) { const v = applyVer(tidyRefs(a), bad, srcText, own); ver = { by: got.by, n: v.fixed.length + v.doubt.length }; if (ver.n) { cur = v.a; lc = lineCheck(cur, secs, own); } }
   }
+  const g = dose ? doseGuard(cur, doseSrc(secs, asked, hist, own), { web: dose === 'web' }) : null;
+  if (g) lc = lineCheck(g.a, secs, own, isDoseNote);
   const chk = { lines: lc.lines, v: lc.v, nums: numCheck(lc.a, srcText) };
   if (lc.cut) chk.cut = lc.cut;
   if (ver) chk.ver = ver;
+  if (g && g.cut) chk.dose = 1;   // the chat puts «دوّر عالإنترنت» right under it
   return { a: lc.a, chk };
 }
 
@@ -827,6 +839,9 @@ async function cachedWeb(cache, q, make) {
   if (v.hits.length) await cache.put(req, new Response(JSON.stringify(v), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'max-age=86400' } }));
   return v;
 }
+
+// the mark of a reply with no question in it (SYSTEM)
+const CHAT_TAG = /^\s*\**\[?دردشة(?![\p{L}])\]?\**[:：]?\s*/u;
 
 // a reply that needs no notes (the router's `talk`): from the conversation alone
 const TALK_SYS = [
@@ -938,7 +953,9 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
   }
   // step 8 on demand: «تحقق من الجواب» under any answer (one question of the day)
   if (path === '/duck/verify') {
-    const q = norm(body && body.q).slice(0, MAX_Q), a = String((body && body.a) || '').slice(0, 6000);
+    const q = norm(body && body.q).slice(0, MAX_Q), a0 = String((body && body.a) || '').slice(0, 6000);
+    // the site's own line about a dose left out is not the reviewer's to judge; it is always the last one
+    const note = a0.split('\n').find(isCutNote) || '', a = a0.split('\n').filter((l) => !isDoseNote(l)).join('\n');
     const dev = String((body && body.id) || '').replace(/[^a-z0-9]/gi, '').slice(0, 40);
     if (!dev || q.length < 2 || !a) return [400, { error: 'bad' }];
     const ids = (Array.isArray(body.ids) ? body.ids : []).map((x) => (typeof x === 'string' && UP_ID.test(x) ? x : Math.floor(+x))).filter((x) => typeof x === 'string' || Number.isFinite(x)).slice(0, DECK_IDS);
@@ -959,14 +976,15 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
     if (bad.off && !own) {
       const r = await redo(env, day, origin, { q, off: bad.off, mine: true });
       if (!r) return [503, { error: 'busy' }];
-      const t2 = await trust(env, day, { q, a: tidyRefs(r.got.a.slice(0, 4000)), secs: r.secs, file: null, seen: '', hist: [], p: r.got.p, verify: false });
+      const t2 = await trust(env, day, { q, a: tidyRefs(plainSay(tidyText(r.got.a.slice(0, 4000)).replace(CHAT_TAG, ''), { given: q, many: manyAsked(q) })), secs: r.secs, file: null, seen: '', hist: [], p: r.got.p, verify: false, dose: riskyOf('', q) ? 'site' : '' });
       return [200, { a: t2.a, chk: { ...t2.chk, ver: { by: got.by, n: 1 } }, src: srcOf(r.secs), left }];
     }
     // the same rule as a risky answer: the corrected answer comes back whole, with its checks done again
     const srcText = [q, ...secs.map((d) => `${d.h} ${d.en || ''} ${d.t}`), own].join('\n');
     const v = applyVer(a1, bad, srcText, own);
-    const lc = lineCheck(v.a, secs, own);
-    return [200, { a: lc.a, chk: { lines: lc.lines, v: lc.v, nums: numCheck(lc.a, srcText), ver: { by: got.by, n: v.fixed.length + v.doubt.length } }, left }];
+    const g = note || riskyOf('', q) ? doseGuard(note ? `${v.a}\n${note}` : v.a, doseSrc(secs, q, [], own)) : null;
+    const lc = lineCheck(g ? g.a : v.a, secs, own, isDoseNote);
+    return [200, { a: lc.a, chk: { lines: lc.lines, v: lc.v, nums: numCheck(lc.a, srcText), ver: { by: got.by, n: v.fixed.length + v.doubt.length }, ...(g && g.cut ? { dose: 1 } : {}) }, left }];
   }
   if (path !== '/duck/ask') return null;
   const deck = isDeck(body && body.mode);
@@ -984,6 +1002,7 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
   const hway = norm(body && body.how).slice(0, 160);   // the router's `how`, kept by the chat
   const mode = MODES[body && body.mode] ? body.mode : '';
   const size = mode === 'report' && SIZE[body.size] ? body.size : '';
+  const study = !!(body && body.study);   // the router found a study question in it (duckRoute.js): never read as small talk
   const mean = isJson(mode) ? '' : norm(body && body.mean).slice(0, 300);   // what the message means, confirmed by the router
   const img = imgOf(body && body.img);
   const file = body && typeof body.doc === 'string' && body.doc.trim()
@@ -1015,10 +1034,13 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
       if (r[0] === 200 && c.left !== undefined) r[1].left = c.left;
       return r;
     }
-    const a = got.a.replace(/<think>[\s\S]*?<\/think>/g, '').replace(/^\s*\[دردشة\]\s*/, '').replace(/\[\d{1,2}\]/g, '').trim().slice(0, 6000);
+    let a = noRefs(got.a.replace(/<think>[\s\S]*?<\/think>/g, '').replace(CHAT_TAG, '')).trim().slice(0, 6000);
+    // a dose may only be one the conversation already has
+    const g = riskyOf('', q) ? doseGuard(a, [{ t: [q, mem, ...hist.flatMap((x) => [x.q, x.a])].join('\n'), own: 1 }]) : null;
+    if (g) a = g.a;
     // no number may appear that the conversation does not have
     const nums = numCheck(a, [q, mem, ...hist.flatMap((x) => [x.q, x.a])].join('\n'));
-    return [200, { a, by: got.by, src: [], cached: false, left: c.left, ...(nums.length ? { chk: { nums } } : {}) }];
+    return [200, { a, by: got.by, src: [], cached: false, left: c.left, ...(nums.length || (g && g.cut) ? { chk: { nums, ...(g && g.cut ? { dose: 1 } : {}) } } : {}) }];
   }
 
   // step 7: a developer's correction of this question answers it, before the cache and the AI
@@ -1062,7 +1084,7 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
   const check = !!body.check && !hway && (!mode || mode === 'again');
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
-  const ck = await sha('v7|' + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + size + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v8|' + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + size + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = await cache.match(key);
   if (hit) { const j = await hit.json(); return [200, { src, ...j, cached: true }]; }
@@ -1111,22 +1133,28 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
     const srcText = [q, ...secs.map((d) => `${d.h} ${d.t}`), file ? file.t : '', seen].join('\n');
     out = { a: raw, by: got.by, chk: { nums: mode0 === 'calcx' ? [] : numCheck(raw.replace(/[{}[\]",]/g, ' '), srcText).map((x) => ({ n: x.n })) } };
   } else if (mode === 'patient' || mode === 'quiz') {
-    out = { a: raw.split(MINE).join(''), by: got.by };
-  } else if (!mode && !file && !seen && !img && /^\s*\**\[?دردشة\]?/.test(raw)) {
-    // no question in it after all: a plain reply, with no sources and no label
-    out = { a: raw.replace(/^\s*\**\[?دردشة\]?\**[:：]?\s*/, '').replace(/\[\d{1,2}\]/g, '').trim(), by: got.by, src: [] };
+    out = { a: (mode === 'quiz' ? plainSay(raw, { given: secs.map((d) => d.t).join('\n'), many: true }) : raw).split(MINE).join(''), by: got.by };
+  } else if (!mode && !file && !seen && !img && CHAT_TAG.test(raw) && !study && !risky && !hasRefs(raw)) {
+    // no question in it after all: a plain reply, with no sources and no label. Only when nothing says otherwise (owner,
+    // 2026-12-22: «potency و efficacy» was marked [دردشة], and lost its sources and its checks)
+    out = { a: raw.replace(CHAT_TAG, '').trim(), by: got.by, src: [] };
   } else {
-    let tr = await trust(env, day, { q: mean ? `${q}\n(المقصود: ${mean})` : q, a: tidyRefs(raw), secs, file, seen, hist, by: got.by, p: got.p, verify: risky });
+    const say = { given: [q, seen, ...secs.map((d) => d.t)].join('\n'), many: manyAsked(`${q}\n${seen}`, parts) };
+    raw = plainSay(raw.replace(CHAT_TAG, ''), say);
+    // web results too: the button under a dose left out leads there
+    const dose = risky ? 'site' : web && riskyOf('', q + ' ' + mean) ? 'web' : '';
+    let tr = await trust(env, day, { q: mean ? `${q}\n(المقصود: ${mean})` : q, a: tidyRefs(raw), secs, file, seen, hist, by: got.by, p: got.p, verify: risky, dose, asked: q });
     let src2 = null;
     if (tr.off) {
       // a file, a picture or a tool keeps its own sources, so its answer is not written again: checked by code only
       const r = !file && !seen && !img && !mode ? await redo(env, day, origin, { q, off: tr.off, hist, how: hway, mem }) : null;
       if (!mode) await missed(env, now, { q, prev: hist.length ? hist[hist.length - 1].q : '', what: 'off', did: tr.off });
       if (r) { got = r.got; src2 = r.secs; }
-      tr = await trust(env, day, { q, a: r ? tidyRefs(r.got.a.slice(0, 4000)) : tidyRefs(raw), secs: r ? r.secs : secs, file, seen, hist, p: got.p, verify: false });
+      tr = await trust(env, day, { q, a: r ? tidyRefs(plainSay(tidyText(r.got.a.slice(0, 4000)).replace(CHAT_TAG, ''), say)) : tidyRefs(raw), secs: r ? r.secs : secs, file, seen, hist, p: got.p, verify: false, dose });
     }
     out = { ...(src2 ? { src: srcOf(src2) } : {}), a: tr.a, by: got.by, chk: web && tr.chk ? { ...tr.chk, v: 'web' } : tr.chk };
-    const ask1 = check && !src2 ? checkOf(cut.raw, out.a, words) : null;
+    // a question about a dose that was left out goes with it
+    const ask1 = check && !src2 && !(tr.chk && tr.chk.dose) ? checkOf(cut.raw, out.a, words) : null;
     if (ask1) out.ask = ask1;
   }
   out.ck = ck;

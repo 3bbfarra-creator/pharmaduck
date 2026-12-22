@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Presentation, LoaderCircle, ArrowUp, ArrowDown, X, Plus, Download, RotateCcw, Check, Eye, EyeOff, ListOrdered, Settings2, FileText, LogIn, ChevronLeft, ChevronRight, FileDown, Pencil } from 'lucide-react';
 import { askDuck } from '@/lib/duck';
+import { countQ } from '@/lib/duckTools';
 import NoteLine from '@/components/DuckNote';
 import { N_OPTS, LANGS, AUDS, DETAIL, THEMES, THEME_KEYS, SHOW, pOf, costOf, outlineQ, fillQ, idsOf, jsonOf, planOf, chunksOf, fillOf, sid, keptOf } from '@/lib/duckDeck';
 import { DECK, desOf } from '@/lib/duckDesigns';
@@ -21,7 +22,7 @@ function Chips({ v, opts, on, label, dis }) {
   );
 }
 
-export default function DuckDeck({ d, set, busy, setBusy, route, docFor, t, onSignIn }) {
+export default function DuckDeck({ d, set, busy, setBusy, route, docFor, t, en, onSignIn }) {
   const [say, setSay] = useState('');      // what is happening now
   const [err, setErr] = useState('');
   const [dl, setDl] = useState('');        // '' | 'wait' | 'bad'
@@ -156,7 +157,7 @@ export default function DuckDeck({ d, set, busy, setBusy, route, docFor, t, onSi
         <div className="pd-dkc-acts">
           <button type="button" className="go" onClick={makePlan} disabled={busy || d.topic.trim().length < 2}><ListOrdered size={14} />{T('makePlan')}</button>
         </div>
-        <p className="pd-dk-dim">{T('cost').replace('{n}', costOf(d.n))}</p>
+        <p className="pd-dk-dim">{T('cost').replace('{q}', countQ(costOf(d.n), en))}</p>
       </div>
     );
   }
@@ -195,7 +196,7 @@ export default function DuckDeck({ d, set, busy, setBusy, route, docFor, t, onSi
           <button type="button" className="go" onClick={build} disabled={busy || p.slides.some((s) => !s.t.trim())}><Presentation size={14} />{need ? T('build').replace('{n}', p.slides.length) : T('toSlides')}</button>
           {!need && <button type="button" onClick={() => up({ st: 'done' })} disabled={busy}><Eye size={14} />{T('toSlides')}</button>}
         </div>
-        {need > 0 && <p className="pd-dk-dim">{T('costFill').replace('{n}', need)}</p>}
+        {need > 0 && <p className="pd-dk-dim">{T('costFill').replace('{q}', countQ(need, en))}</p>}
       </div>
     );
   }

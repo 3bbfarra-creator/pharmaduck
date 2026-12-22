@@ -27,7 +27,7 @@ function sayTool(d) {
   const T = topicIn(d);
   const hs = (l, n, key = l) => hidden(Array.from({ length: n }, (_, k) => k).filter((k) => H.has(key + k)).map((k) => `${l}${k + 1}`));
   switch (d.kind) {
-    case 'exam': return say(NAME.exam, T, ready, `n=${d.qs ? d.qs.length : d.n} (5–30), time=${d.time} minutes (0 = none), src=${d.src} (mix|site|ai), topic`, d.qs && range('q', d.qs.length));
+    case 'exam': return say(NAME.exam, T, ready, `n=${d.qs ? d.qs.length : d.n} (1–30), time=${d.time} minutes (0 = none), src=${d.src} (mix|site|ai), topic`, d.qs && range('q', d.qs.length));
     case 'cards': return say(NAME.cards, T, ready, `n=${d.cards ? d.cards.length : d.n} (5–60), topic`, d.cards && range('c', d.cards.length));
     case 'viva': return say(NAME.viva, T, ready, `n=${d.n} (5–20), aud=${d.aud} (grad = project committee | doc = oral exam), topic`, d.vq && range('q', d.vq.length));
     case 'sum': return say(NAME.sum, T, ready, `len=${d.len} (s = short | l = full), lang=${d.lang} (en|ar|mix), theme (duck = dark green|light|dusk = sunset), topic`, d.secs && named('s', d.secs.map((x) => x.h)), d.secs && hs('s', d.secs.length));
@@ -222,7 +222,7 @@ export function applyEdit(type, d0, e) {
   const LIST = { exam: 'qs', cards: 'cards', viva: 'vq' }[K];
   const cap = { exam: 30, cards: 60, viva: 20 }[K];
   if (LIST) {
-    const n = num(set.n, 5, cap);
+    const n = num(set.n, K === 'exam' ? 1 : 5, cap);
     let list = d[LIST];
     if (!list) { if (n && n !== d.n) { d.n = n; did.add('n'); } }
     else {

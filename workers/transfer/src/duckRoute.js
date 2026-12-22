@@ -24,6 +24,8 @@
 //      one (what we said, the last answer shorter or translated, a letter). For `answer` it also says what the search needs:
 //      `find` (one English search line per part of the question), `hard` (it needs reasoning: a stronger model) and `teach`
 //      (an explanation: a small question follows it). `mem` is the chat's hidden memory (duckMind.js).
+//      `study`: it found a study question to copy (`asks`), so the answer keeps its sources and checks whatever mark the
+//      answering model puts on it (duck.js, 2026-12-22).
 //  12. what it could not read, and messages that say it misunderstood (`again`), go to «شو ما فهم» (`miss`, duckMind.js).
 // POST /duck/route { q, h: [{ q, a }], cards: [{ ref, say }], id }
 //   → { steps: [{ do, topic, n }] } | { ask, opts: [{ t, do, topic }] } | { none: 1 }
@@ -118,7 +120,7 @@ export function routeOf(j, refs = []) {
 // what the search and the writer of an answer need to know about the question
 function wantsOf(x) {
   const find = Array.from(new Set((Array.isArray(x.find) ? x.find : [x.find]).map((y) => (typeof y === 'string' ? str(y, 160) : '')).filter((y) => y.length > 2))).slice(0, 4);
-  return { ...(find.length ? { find } : {}), ...(x.hard === true ? { hard: 1 } : {}), ...(x.teach === true ? { teach: 1 } : {}) };
+  return { ...(str(x.asks, 200) ? { study: 1 } : {}), ...(find.length ? { find } : {}), ...(x.hard === true ? { hard: 1 } : {}), ...(x.teach === true ? { teach: 1 } : {}) };
 }
 function readOf(j, refs) {
   if (!j || typeof j !== 'object') return null;
@@ -195,7 +197,7 @@ export async function route(body, env, now, bump, smart, miss, opt = {}) {
   const cards = (Array.isArray(body.cards) ? body.cards : []).slice(0, 3).map((x) => ({ ref: str(x && x.ref, 3), say: str(x && x.say, 1200) })).filter((x) => /^c\d$/.test(x.ref) && x.say);
   const refs = cards.map((x) => x.ref);
   const mem = str(body.mem, 1500), how = str(body.how, 160), hint = str(body.hint, 20), file = str(body.file, 5).replace(/[^a-z]/g, '');
-  const key = new Request('https://duck.cache/route/' + (await sha('v10|' + mem + '|' + file + '|' + how + '|' + hint + '|' + q.toLowerCase() + '|' + h.map((x) => x.q + '>' + x.a).join('|') + '|' + cards.map((x) => x.ref + x.say).join('|'))));
+  const key = new Request('https://duck.cache/route/' + (await sha('v11|' + mem + '|' + file + '|' + how + '|' + hint + '|' + q.toLowerCase() + '|' + h.map((x) => x.q + '>' + x.a).join('|') + '|' + cards.map((x) => x.ref + x.say).join('|'))));
   const hit = opt.exam ? null : await caches.default.match(key);
   if (hit) return [200, await hit.json()];
   const day = new Date(now).toISOString().slice(0, 10);
@@ -227,6 +229,7 @@ export async function route(body, env, now, bump, smart, miss, opt = {}) {
   if (out && out.steps) out.steps = out.steps.map((x) => {
     const s = x.do === 'calc' && !nums ? { ...x, do: 'answer' } : { ...x };
     if (out.sure !== 2) delete s.mean;
+    if (!sure) delete s.study;
     // a word it may have misread must not steer the search of a question about a patient or a dose
     if (out.sure !== 2 && riskyOf('', q)) delete s.find;
     return s;

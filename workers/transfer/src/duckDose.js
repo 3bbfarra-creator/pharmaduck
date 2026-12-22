@@ -1,0 +1,269 @@
+// Doses in an answer to a risky question (owner, 2026-12-22: «وحدة حامل معها UTI…» got «Nitrofurantoin 100 mg كل 6 ساعات» and
+// «Amoxicillin 500 mg كل 6 ساعات» from nowhere: the notes say 50 mg qid and 250–500 mg tid). numCheck (duckTrust.js) looks at one
+// number at a time, and 500 and 6 were both somewhere in the notes. Here a dose is the drug, the amount with its unit, how often,
+// and the release form, together. doseGuard() takes out of the answer every dose that is not in the sources, the student's
+// question or his attachment, and leaves one line in its place; other numbers (a level, a weight, a duration, a percentage)
+// stay as they are. No dose is ever written from here: what is shown is what the sources say, or nothing.
+import { digits, OUT_RE, MINE } from './duckTrust.js';
+
+export const DOSE_NOTE = 'في جرعة مش موجودة بشرح الموقع، فما كتبناها.';
+export const DOSE_NOTE_WEB = 'في جرعة مش موجودة بنتائج البحث، فما كتبناها.';
+export const DOSE_NOTE_EN = "A dose that is not in the site's notes was left out.";
+export const DOSE_NOTE_WEB_EN = 'A dose that is not in the search results was left out.';
+const NOTES = new Set([DOSE_NOTE, DOSE_NOTE_WEB, DOSE_NOTE_EN, DOSE_NOTE_WEB_EN]);
+export const isCutNote = (l) => NOTES.has(String(l).trim());
+const FORM_RE = /^(?:انتبه: الشرح بيفرّق بين .+ لأي نوع\.|Note: the notes tell .+ is for\.)$/;
+export const isDoseNote = (l) => isCutNote(l) || FORM_RE.test(String(l).trim());
+const FORM_NOTE = (a, b) => `انتبه: الشرح بيفرّق بين ${a} و ${b}، ومش مكتوب هالجرعة لأي نوع.`;
+const FORM_NOTE_EN = (a, b) => `Note: the notes tell ${a} from ${b}, and do not say which one this dose is for.`;
+
+/* ---------- amounts ---------- */
+const NUM = '\\d+(?:,\\d{3})*(?:\\.\\d+)?';
+const UNITS = { mg: ['m', 1], 'ملغ': ['m', 1], 'ملغم': ['m', 1], 'ملجم': ['m', 1], 'مجم': ['m', 1], 'مغ': ['m', 1], 'ملليغرام': ['m', 1], 'ملليجرام': ['m', 1], 'ميليغرام': ['m', 1], mcg: ['m', 0.001], 'µg': ['m', 0.001], 'μg': ['m', 0.001], 'مكغ': ['m', 0.001], 'ميكروغرام': ['m', 0.001], 'ميكروجرام': ['m', 0.001],
+  g: ['m', 1000], gm: ['m', 1000], gram: ['m', 1000], grams: ['m', 1000], 'غرام': ['m', 1000], 'جرام': ['m', 1000], 'غ': ['m', 1000], units: ['u', 1], unit: ['u', 1], iu: ['u', 1], 'وحدة': ['u', 1], 'وحده': ['u', 1], 'وحدات': ['u', 1], meq: ['e', 1], mmol: ['o', 1], ml: ['v', 1], 'مل': ['v', 1] };
+const UNIT = Object.keys(UNITS).sort((a, b) => b.length - a.length).join('|');
+// «250–500 mg», «800/160 mg», «15 mg/kg/day»; what follows a slash says whether it is a dose or a concentration
+const AMT = new RegExp(`(?<![\\d.,\\p{L}])(${NUM})(?:\\s*(?:-|–|—|/|to|إلى|الى|لـ?)\\s*(${NUM}))?\\s*(${UNIT})(?![\\p{L}])((?:\\s*/\\s*(?:kg|m2|m²|day|d|h|hr|min|dose|كغ|كيلو|يوم|جرعة|ساعة|24 ?h)(?![\\p{L}]))*)(\\s*/\\s*(?:${NUM})?\\s*(?:dl|l|ml|مل|لتر)(?![\\p{L}]))?`, 'giu');
+const plain = (x) => +String(x).replace(/,(?=\d{3}\b)/g, '');
+// an amount that is measured, not given
+const MEASURED = /(وزن|بروتين|زلال|مستوى|تركيز|بالدم|weigh|protein|albumin|level|concentration|serum|plasma|creatinine|glucose|bilirubin|\bMIC\b|LD50|TD50|ED50)[^،,؛;.\n]{0,25}$/i;
+
+/* ---------- how often ---------- */
+const WORDN = { 'مرتين': 2, twice: 2, two: 2, 'تلات': 3, 'ثلاث': 3, three: 3, thrice: 3, 'اربع': 4, 'أربع': 4, four: 4, 'خمس': 5, five: 5, 'ست': 6, six: 6 };
+const HOUR = '(?:h(?:ou)?rs?|hrs?|h|ساعات|ساعة|ساعه)';
+const DAYLY = '(?:\\s*(?:/|a|per|in|ب|في|كل)?\\s*(?:ال)?(?:day|daily|d|يوم(?:يا|ياً|يًا)?|نهار)(?![\\p{L}]))';
+const FREQ = new RegExp([
+  `(?<ev>(?:كل|every|each|q)\\s*(?<h1>\\d{1,2})(?:\\s*(?:-|–|to|إلى|لـ?)\\s*(?<h2>\\d{1,2}))?\\s*(?<hu>${HOUR}|min(?:utes?)?|دقيقة|دقايق|دقائق)?(?![\\p{L}\\d]))`,
+  `(?<n12>\\d{1,2})(?:\\s*(?:-|–|to)\\s*(?<n13>\\d{1,2}))?\\s*(?:مرات|مرة|times|x|×)${DAYLY}`,
+  `(?<w>مرتين|تلات مرات|ثلاث مرات|(?:أ|ا)ربع مرات|خمس مرات|twice|thrice|(?:two|three|four|five|six) times)${DAYLY}?`,
+  `in\\s*(?<d1>\\d)(?:\\s*(?:-|–|to)\\s*(?<d2>\\d))?\\s*(?:divided\\s*)?doses`,
+  '(?<bid>\\bb\\.?i\\.?d\\b\\.?|\\bbd\\b)', '(?<tid>\\bt\\.?i\\.?d\\b\\.?|\\btds\\b)', '(?<qid>\\bq\\.?i\\.?d\\b\\.?|\\bqds\\b)',
+  `(?<od>\\bq\\.?d\\b\\.?|\\bod\\b|\\bhs\\b|\\bonce(?:\\s*(?:a|per)?\\s*(?:day|daily))?|مرة(?:\\s*(?:وحدة|واحدة))?${DAYLY}|كل يوم|every day|single dose|جرعة (?:وحدة|واحدة)|مرة (?:وحدة|واحدة))(?![\\p{L}])`,
+  `(?<day>daily|يومياً|يوميا|يوميًا|باليوم|في اليوم|(?:per|a) day)(?![\\p{L}])`,
+  '(?<wk>once (?:a )?week(?:ly)?|weekly|(?:مرة )?(?:بالأسبوع|بالاسبوع|(?:أ|ا)سبوعيا?ً?|كل (?:أ|ا)سبوع))(?![\\p{L}])',
+].join('|'), 'giu');
+// → keys: hours between doses («qid» and «كل 6 ساعات» are both 6), minutes as «20m»
+function freqsOf(s) {
+  const out = [];
+  for (const m of s.matchAll(FREQ)) {
+    const g = m.groups, at = m.index, end = at + m[0].length;
+    let k = [];
+    if (g.ev) { const u = /^(min|دق)/i.test(g.hu || '') ? 'm' : ''; if (!g.hu && !/^q/i.test(m[0])) continue; k = [g.h1, g.h2].filter(Boolean).map((x) => +x + u); }
+    else if (g.n12) k = [g.n12, g.n13].filter(Boolean).map((x) => 24 / +x);
+    else if (g.w) k = [24 / (WORDN[g.w.split(' ')[0].toLowerCase()] || 2)];
+    else if (g.d1) k = [...[g.d1, g.d2].filter(Boolean).map((x) => 24 / +x), 'D'];   // D: the amount is the whole day's
+    else k = [g.bid ? 12 : g.tid ? 8 : g.qid ? 6 : g.wk ? 168 : 24];
+    out.push({ at, end, k: k.map(String), soft: !!g.day || /^(once|hs)$/i.test(m[0].trim()) });
+  }
+  return out;
+}
+
+/* ---------- the drug and its form ---------- */
+const DRUG = /[A-Za-z]{3,}(?:in|ine|ol|ole|ide|ate|one|en|am|il|ir|mab|nib|ium|tan|ban|tran|al|xate|cline|zone|ime|em|phylline|prim|cid|aclor|iron|zinc)\b/g;
+const NOT_DRUG = new Set(('creatinine urine medicine routine baseline guideline examine determine combine decline define line online spine machine fine urgent protein albumin hemoglobin haemoglobin bilirubin skin margin begin origin certain main pain brain contain within again remain then when women children often taken given oxygen specimen antigen estrogen token between seven even '
+  + 'control protocol alcohol cholesterol symbol side guide provide wide inside outside decide immediate moderate appropriate rate estimate alternate alternative indicate evaluate candidate state date tolerate late separate private adequate intermediate one done none bone alone hormone zone someone until team stream system problem item them program gram '
+  + 'renal neonatal maternal fetal total oral normal initial rectal vaginal clinical hospital additional several interval trial natural final general maximal minimal optimal special usual topical medical animal bacterial intestinal gastrointestinal abdominal parenteral enteral typical pharmaceutical neutral arterial cerebral journal animal actual equal regime time sometime lifetime daytime their second first ' + 'premedication infusion acid site cream').split(' '));
+const SAME = [['acetaminophen', 'paracetamol'], ['albuterol', 'salbutamol'], ['adrenaline', 'epinephrine'], ['noradrenaline', 'norepinephrine'], ['frusemide', 'furosemide'], ['amoxiclav', 'clavulanate', 'clavulanic', 'augmentin'], ['trimoxazole', 'trimethoprim', 'sulfamethoxazole']];
+// «cephalexin» and «cefalexin», «amoxycillin» and «amoxicillin» are one drug
+const one = (w) => w.toLowerCase().replace(/ph/g, 'f').replace(/y/g, 'i').replace(/^sulf|^sulph/, 'sulf').replace(/s$/, '');
+const near = (w) => { const g = SAME.find((x) => x.includes(w.toLowerCase())); return (g || [w]).map(one); };
+const drugsOf = (s) => Array.from(s.matchAll(DRUG)).filter((m) => m[0].length >= 5 && !NOT_DRUG.has(m[0].toLowerCase())).map((m) => ({ w: m[0], at: m.index, end: m.index + m[0].length }));
+// letters alone (ER, IR…) only in capitals; «PR» is left out: per rectum, and the PR interval
+const FORM = [
+  ['ir', /immediate[- ]?release|\bIR\b|(?:سريع|فوري)[ةه]? (?:ال)?(?:تحرر|تحرّر|تحرير|مفعول|انطلاق)/],
+  ['er', /(?:prolonged|extended|sustained|modified|controlled|slow)[- ]?release|\b(?:ER|XR|XL|SR|MR|CR)\b|(?:ممتد|مديد|بطيء|طويل)[ةه]? (?:ال)?(?:تحرر|تحرّر|تحرير|مفعول|انطلاق)/],
+].map(([k, re]) => [k, new RegExp(re.source, 'giu')]);
+const FORM_CAPS = { ir: /immediate[- ]?release|سريع|فوري|\bIR\b/, er: /release|ممتد|مديد|بطيء|طويل|\b(?:ER|XR|XL|SR|MR|CR)\b/ };
+const LONG = { ir: 'immediate release', er: 'extended release', sr: 'sustained release', mr: 'modified release', cr: 'controlled release', xr: 'extended release', xl: 'extended release' };
+const formsOf = (s) => FORM.flatMap(([k, re]) => Array.from(s.matchAll(re)).filter((m) => FORM_CAPS[k].test(m[0]) || /release/i.test(m[0]))
+  .map((m) => ({ k, at: m.index, say: /[a-z]{4}/i.test(m[0]) ? m[0].toLowerCase().replace('-', ' ') : LONG[m[0].toLowerCase()] || m[0] })));
+const formName = (k, list) => (list.find((x) => x.k === k) || { say: LONG[k] }).say;
+
+/* ---------- the doses of one row of text ---------- */
+// row: a line of the answer, or a row of a source («Nitrofurantoin | 50 mg qid | …»). Each amount takes the words around it, up to
+// the amounts beside it
+function dosesOf(row) {
+  const s = digits(row);
+  const amts = Array.from(s.matchAll(AMT)).map((m) => ({ m, at: m.index, end: m.index + m[0].length }));
+  const fr = freqsOf(s), dr = drugsOf(s), fo = formsOf(s);
+  // the sentence an amount is in: a new one starts after «. », «؛», «;»
+  const stops = Array.from(s.matchAll(/[.؛;](?=\s|$)|\n/g)).map((m) => m.index);
+  return amts.map((x, i) => {
+    const [, a, b, unit, per = '', conc] = x.m;
+    const lo = Math.max(i ? amts[i - 1].end : 0, ...stops.filter((k) => k < x.at).map((k) => k + 1), 0);
+    const hi = Math.min(i + 1 < amts.length ? amts[i + 1].at : s.length, ...stops.filter((k) => k >= x.end));
+    const after = fr.filter((f) => f.at >= x.end && f.at < hi), before = fr.filter((f) => f.at >= lo && f.end <= x.at);
+    // «50 mg qid، ونفحص الكلى مرتين باليوم»: the first one is the dose's own
+    const own = after.length ? [after[0]] : before.slice(-1);
+    const [dim, k] = UNITS[unit.toLowerCase()] || UNITS[unit];
+    const kg = /kg|كغ|كيلو/i.test(per), day = /day|\bd\b|يوم|24/i.test(per), rate = /\bh|min|ساعة/i.test(per), m2 = /m2|m²/i.test(per);
+    // the drug: «500 mg of amoxicillin», else the last one named before it in the row, else the first one after it
+    const of = dr.find((d) => d.at >= x.end && /^\s*(?:of|من)?\s*(?:الـ?\s*)?$/i.test(s.slice(x.end, d.at)));
+    const prev = dr.filter((d) => d.end <= x.at), from = i ? amts[i - 1].end : 0;
+    const seg = prev.filter((d) => d.at >= from);
+    const drugs = of ? [of] : seg.length ? seg : prev.length ? prev.slice(-1) : dr.filter((d) => d.at >= x.end).slice(0, 1);
+    const clo = Math.max(lo, ...[...s.slice(0, x.at).matchAll(/[،,|]|\s(?:or|أو|او)\s/g)].map((q) => q.index + 1), 0);
+    const nx = s.slice(x.end, hi).search(/[،,|]|\s(?:or|أو|او)\s/), chi = nx < 0 ? hi : x.end + nx;
+    const inC = fo.filter((f) => f.at >= clo && f.at < chi), bef = fo.filter((f) => f.at < x.at);
+    const form = inC.length ? inC : bef.slice(-1);
+    return { at: x.at, end: x.end, vals: [a, b].filter(Boolean).map((v) => Number((plain(v) * k).toPrecision(8))), dim, kind: (kg ? 'k' : '') + (m2 ? 's' : '') + (rate ? 'r' : ''), day, conc: !!conc,
+      freq: own, keys: own.flatMap((f) => f.k).concat(!own.length && day ? ['24'] : []), drugs: drugs.map((d) => d.w), form: form.length ? form[form.length - 1] : null,
+      measured: MEASURED.test(s.slice(Math.max(lo, x.at - 60), x.at)) && !seg.length, raw: s.slice(x.at, x.end) };
+  });
+}
+const isDose = (d) => !d.measured && !((d.dim === 'v' || d.conc || d.dim === 'o') && !d.freq.length) && !(d.vals[0] >= 1e6 && !d.freq.length);
+
+/* ---------- the sources ---------- */
+// texts: [{ h, t, own }]; own: the student's words, where the drug may be written any way («أموكسيسيلين»)
+function readSources(texts) {
+  return texts.map((x) => {
+    const rows = String(x.t || '').split(/\n|؛|;/), title = drugsOf(String(x.h || '')).map((d) => d.w);
+    let last = [];
+    return { own: !!x.own, title, all: digits(x.t), rows: rows.map((r) => {
+      const dr = drugsOf(r).map((d) => d.w);
+      const ds = dosesOf(r).map((d) => ({ ...d, drugs: d.drugs.length ? d.drugs : [...last, ...title] }));
+      if (dr.length) last = dr;
+      const s = digits(r);
+      // «Cefotaxime IV | 100–150 in 2 doses» under «mg/kg»: numbers whose unit is in the table's title
+      const bare = dr.length ? Array.from(s.matchAll(/(?<![\d.,])(\d+(?:\.\d+)?)(?![\d.,]*\d)(?=\s*(?:[-–/|]|in\b|single|b\.?i\.?d|t\.?i\.?d|q|$))/gi)).map((m) => +m[1]) : [];
+      return { dr, ds, bare, fr: freqsOf(s).flatMap((f) => f.k), forms: formsOf(r) };
+    }) };
+  });
+}
+const sameDrug = (a, b) => a.some((x) => near(x).some((p) => b.some((y) => near(y).some((q) => p === q || (Math.min(p.length, q.length) >= 6 && (p.startsWith(q) || q.startsWith(p)))))));
+
+// → 'ok' · 'freq' (the amount is there, how often is not) · 'no'; with the form its source gives
+function backing(d, drugs, src) {
+  const hits = [];
+  src.forEach((s) => s.rows.forEach((r) => {
+    r.ds.forEach((y) => {
+      if (y.dim !== d.dim || y.kind !== d.kind || !d.vals.every((v) => y.vals.includes(v))) return;
+      if (!s.own && drugs.length && !(y.drugs.length ? sameDrug(drugs, y.drugs) : drugs.some((w) => s.all.toLowerCase().includes(w.toLowerCase())))) return;
+      hits.push({ keys: y.keys, form: y.form, own: s.own, rows: s.rows });
+    });
+    const table = d.dim === 'm' && drugs.length && r.bare.length && sameDrug(drugs, r.dr) && (d.kind === 'k' ? /mg\s*\/\s*kg/i.test(s.all) : !d.kind && !r.ds.length);
+    if (table && d.vals.every((v) => r.bare.includes(v))) hits.push({ keys: r.fr, form: null, own: s.own, rows: s.rows });
+  }));
+  // a dose of another form is another dose
+  const fit = hits.filter((h) => !(d.form && h.form && d.form.k !== h.form.k));
+  if (!fit.length) return { st: 'no' };
+  const total = d.day || d.freq.some((f) => f.soft);
+  const full = fit.filter((h) => !d.keys.length || d.keys.every((k) => h.keys.includes(k) || (total && h.keys.includes('D'))));
+  if (full.length) return { st: 'ok', hits: full };
+  return { st: fit.some((h) => h.own || !h.keys.length) ? 'freq' : 'no', hits: fit };
+}
+
+/* ---------- taking a dose out of a line ---------- */
+const GAP = '\u0001';
+const LEAD = /(?:[،,]\s*)?(?:(?:و|أو|او|or|and)\s+)?(?:(?:و?ب?(?:ال)?جرع(?:ة|ه|ته|تها|تو|ات)(?:\s+(?:هي|هو|بتكون|المعتادة|المعتاده|العادية|اليومية|الموصى بها|القصوى))?|(?:at|in)?\s*(?:a|the)?\s*(?:usual|recommended)?\s*dos(?:e|es|age)(?:\s+(?:of|is))?|dosed at|بمقدار|بمعدل|حوالي|تقريبا?ً?|around|about)\s*[:：=]?\s*)?$/iu;
+const DOSEY = /جرع|\bdos(?:e|es|age|ing)\b|أقصى|\bmax/i;
+const DANGER = /ممنوع|ما بينفع|ما بتاخد|نتجنب|نتجنّب|بنتجنب|تجنب|تجنّب|خطر|avoid|contraindicat|not recommended|unsafe/i;
+// «ما تتجاوزي 3 g»: without the number the sentence says something else, so it goes whole
+const BOUND = /(?:(?:أ|ا)ك[تث]ر من|(?:أ|ا)قل من|فوق|تحت|لحد|تتجاوز\p{L}*|يتجاوز|تزيد عن|more than|less than|over|above|below|under|up to|exceed(?:ing|s)?|[<>≤≥])\s*(?:الـ?\s*)?$/iu;
+const LASTS = /^\s*(?:،\s*)?(?:لمدة|ولمدة|لـ?|for|x|×)\s*\d{1,2}(?:\s*(?:-|–|to)\s*\d{1,2})?\s*(?:أيام|ايام|يوم|أسابيع|اسابيع|days?|weeks?|doses|جرعات)(?![\p{L}])/iu;
+const REF = /[ \t]*\[\d{1,2}\]/g;
+
+function cutLine(line, spans) {
+  let s = line;
+  spans.slice().sort((a, b) => b[0] - a[0]).forEach(([i, j]) => { s = s.slice(0, i).replace(LEAD, (m) => (/^[،,]/.test(m) && /(?:و|أو|او|or|and)\s*$/.test(m) ? '' : m.startsWith('،') || m.startsWith(',') ? m[0] + ' ' : ' ')) + GAP + s.slice(j); });
+  const head = (s.match(/^\s*(?:[-•*]\s+|\d{1,2}[.)]\s+)?/) || [''])[0];
+  const refs = Array.from(new Set(line.match(/\[\d{1,2}\]/g) || [])), mine = line.includes(MINE);
+  const kept = s.slice(head.length).split(/(?<=[،,؛;.])\s+/).filter((c) => {
+    if (!c.includes(GAP)) return true;
+    const rest = c.split(GAP).join(' ').replace(REF, ' ').split(MINE).join(' ').replace(/\*\*/g, '');
+    if (c.split(GAP).slice(0, -1).some((b) => BOUND.test(b))) return false;
+    if (DANGER.test(rest)) return true;
+    if (DOSEY.test(rest) && !/\d\s*(?:mg|mcg|g|ملغ)/i.test(rest)) return false;
+    return (rest.match(/[\p{L}]{2,}/gu) || []).filter((w) => !/^(?:أو|او|مش|وليس|ليس|بس|يعني|مثلا|مثلاً|or|and|not|to|iv|po|im|sc|orally|فموي|فموياً|بالفم|وريدي)$/i.test(w)).length > 0;
+  }).join(' ').split(GAP).join('');
+  let x = kept.replace(/\*\*\s*\*\*/g, '').replace(/\(\s*[،,]?\s*\)/g, '').replace(/[ \t]{2,}/g, ' ').replace(/[ \t]+([.،,؛;:)])/g, '$1').replace(/\(\s+/g, '(').replace(/([،,:])\s*(?=[.؛;،,])/g, '').replace(/[،,؛;:]\s*((?:\[\d{1,2}\])*)\s*$/, '$1').trim();
+  if (!/[\p{L}]{2,}/u.test(x.replace(REF, ''))) return '';
+  if (/[.]\s*(?:\[\d{1,2}\]\s*)*$/.test(line) && !/[.؟!:]$/.test(x)) x += '.';
+  // the citation of what was left out still stands for the rest of the line
+  const lost = refs.filter((r) => !x.includes(r)).join('');
+  if (lost) x = /[.؟!]$/.test(x) ? x.slice(0, -1).trimEnd() + ' ' + lost + x.slice(-1) : x + ' ' + lost;
+  if (mine && !x.includes(MINE)) x += ' ' + MINE;
+  return head + x;
+}
+
+/* ---------- the guard ---------- */
+// «15 mg/kg × 20 kg = 300 mg»: a result worked out from numbers that are in the sources or the question
+function workedOut(line, have) {
+  const s = digits(line), out = [];
+  for (const m of s.matchAll(AMT)) {
+    const eq = s.slice(0, m.index).match(/([^=\n]*)[=≈]\s*\**\s*$/);
+    if (!eq) continue;
+    const ns = (eq[1].match(/\d+(?:,\d{3})*(?:\.\d+)?/g) || []).map(plain);
+    if (ns.length < 2 || !/[×x*/÷+−-]/.test(eq[1]) || !ns.every((n) => have.has(n) || [24, 60, 100, 1000].includes(n))) continue;
+    const [dim, k] = UNITS[m[3].toLowerCase()] || UNITS[m[3]];
+    out.push(dim + Number((plain(m[1]) * k).toPrecision(8)));
+    have.add(plain(m[1]));
+  }
+  return out;
+}
+// texts: every source of the answer ({ h, t }), and the student's own words ({ t, own: 1 }) · en: an English answer
+export function doseGuard(a, texts, { web = false } = {}) {
+  const lines0 = String(a).split('\n').filter((l) => !isDoseNote(l));
+  const had = String(a).split('\n').find(isCutNote) || '';
+  const src = readSources(texts), qDrugs = texts.filter((x) => x.own).flatMap((x) => drugsOf(String(x.t)).map((d) => d.w));
+  const have = new Set(texts.flatMap((x) => (digits(`${x.h || ''} ${x.t || ''}`).match(/\d+(?:,\d{3})*(?:\.\d+)?/g) || []).map(plain)));
+  const made = new Set(), forms = new Set();
+  const nextDrugs = (i) => { const l = lines0.slice(i + 1).find((x) => drugsOf(x).length); return l ? drugsOf(l).map((d) => d.w).slice(0, 1) : []; };
+  let cut = 0, last = [];
+  const gone = new Set();
+  const lines = lines0.map((l, i) => {
+    if (OUT_RE.test(l) && l.replace(/[:：*\s]+$/, '').length < 45 && !new RegExp(AMT.source, 'iu').test(digits(l))) return l;
+    workedOut(l, have).forEach((k) => made.add(k));
+    const s = digits(l), here = drugsOf(l).map((d) => d.w), ds = dosesOf(l);
+    const spans = [], adds = [];
+    const lens = (end) => { const m = s.slice(end).match(LASTS); return m ? end + m[0].length : end; };
+    ds.filter(isDose).forEach((d) => {
+      if (d.vals.every((v) => made.has(d.dim + v))) return;
+      const drugs = d.drugs.length ? d.drugs : last.length ? last : nextDrugs(i).length ? nextDrugs(i) : qDrugs;
+      const b = backing(d, drugs, src);
+      const f = d.freq[0];
+      if (b.st === 'ok') {
+        const fs = b.hits.map((h) => h.form).filter(Boolean);
+        if (!d.form && fs.length && new Set(fs.map((x) => x.k)).size === 1 && fs.length === b.hits.length) adds.push([f && f.at >= d.end ? f.end : d.end, ` (${fs[0].say})`]);
+        else if (!d.form && !b.hits.some((h) => h.own)) {
+          // the source tells two forms of it apart, and this dose is under neither (or under both)
+          const all = b.hits[0].rows.filter((r) => !drugs.length || !r.dr.length || sameDrug(drugs, r.dr)).flatMap((r) => r.forms);
+          if (new Set(all.map((x) => x.k)).size > 1) forms.add([formName('ir', all), formName('er', all)].join('|'));
+        }
+        return;
+      }
+      cut++;
+      if (b.st === 'freq' && f) { spans.push([f.at, lens(f.end)]); return; }
+      const after = f && f.at >= d.end;
+      spans.push([f && !after ? f.at : d.at, lens(after ? f.end : d.end)]);
+    });
+    // «Nitrofurantoin كل 6 ساعات», with no amount: how often is a dose too
+    if (here.length && !ds.some(isDose)) freqsOf(s).filter((f) => !f.soft).forEach((f) => {
+      const d = drugsOf(s.slice(0, f.at)).map((x) => x.w).slice(-1);
+      if (!d.length) return;
+      const known = src.flatMap((x) => x.rows.flatMap((r) => (x.own ? r.fr : sameDrug(d, r.dr) ? r.fr : r.dr.length ? [] : sameDrug(d, x.title) ? r.fr : [])));
+      if (f.k.every((k) => known.includes(k))) return;
+      cut++; spans.push([f.at, lens(f.end)]);
+    });
+    if (here.length) last = here;
+    if (!spans.length) return adds.sort((x, y) => y[0] - x[0]).reduce((t, [at, w]) => t.slice(0, at) + w + t.slice(at), l);
+    // the forms go in from the end, so the places of the cuts before them stay right
+    const ops = [...spans.map((x) => ({ at: x[0], x })), ...adds.map((x) => ({ at: x[0], add: x[1] }))].sort((x, y) => y.at - x.at);
+    let t = l; const shift = [];
+    ops.forEach((o) => { if (o.add) { t = t.slice(0, o.at) + o.add + t.slice(o.at); shift.forEach((y) => { y[0] += o.add.length; y[1] += o.add.length; }); } else shift.push([...o.x]); });
+    const r = cutLine(t, shift);
+    if (!r) gone.add(i);
+    return r;
+  });
+  // a title whose lines all went goes with them
+  const left = lines.map((l, i) => ({ l, i })).filter((x) => !gone.has(x.i));
+  const out = left.filter((x, k) => {
+    if (!/[:：]\**\s*$/.test(x.l)) return true;
+    const nextWas = gone.has(x.i + 1), nx = left.slice(k + 1).find((y) => y.l.trim());
+    return !(nextWas && (!nx || !/^\s*[-•*\d]/.test(nx.l)));
+  }).map((x) => x.l);
+  const all = out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  const en = had ? !/[\u0600-\u06FF]/.test(had) : !/[\u0600-\u06FF]/.test(lines0.join(' ') + texts.filter((x) => x.own).map((x) => x.t).join(' '));
+  const tail = [...Array.from(forms, (f) => (en ? FORM_NOTE_EN : FORM_NOTE)(...f.split('|'))), cut || had ? (en ? (web ? DOSE_NOTE_WEB_EN : DOSE_NOTE_EN) : web ? DOSE_NOTE_WEB : DOSE_NOTE) : ''].filter(Boolean);
+  return { a: [all, ...tail].filter(Boolean).join('\n'), cut: cut || (had ? 1 : 0) };
+}

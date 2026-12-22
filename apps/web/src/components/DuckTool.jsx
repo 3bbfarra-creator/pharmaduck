@@ -4,7 +4,7 @@ import { askDuck, chapters as allChapters } from '@/lib/duck';
 import NoteLine from '@/components/DuckNote';
 import DrawPreview from '@/components/DrawPreview';
 import { THEME_KEYS } from '@/lib/duckDeck';
-import { Q, noteQ, READ, jsonOf, sectionGroups, siteQuestions, nameOf, makePlan, downloadCsv, downloadIcs, downloadSvg, safeName } from '@/lib/duckTools';
+import { Q, noteQ, READ, jsonOf, sectionGroups, siteQuestions, nameOf, makePlan, countQ, downloadCsv, downloadIcs, downloadSvg, safeName } from '@/lib/duckTools';
 
 /* One card for every Quack tool (lib/duckTools.js tells them). `d` is the tool as the chat keeps it ({ tool } message),
    `set(fn)` changes it there. Setup is free; each request to the worker is one question of the day. «لو ما بده تفاصيل
@@ -75,7 +75,7 @@ const Flow = React.forwardRef(function Flow({ f }, ref) {
   );
 });
 
-export default function DuckTool({ d, set, busy, setBusy, route, docFor, t, onSignIn, onSend, onOpen }) {
+export default function DuckTool({ d, set, busy, setBusy, route, docFor, t, en, onSignIn, onSend, onOpen }) {
   const [say, setSay] = useState('');
   const [err, setErr] = useState('');
   const [dl, setDl] = useState('');   // the drawn PDF being made: 'sum' | 'poster' | 'bad'
@@ -255,7 +255,7 @@ export default function DuckTool({ d, set, busy, setBusy, route, docFor, t, onSi
         {kept > 0 && <p className="pd-dk-dim">{t('duck.edit.kept').replace('{n}', kept)}</p>}
         {errBox}{wait}
         <div className="pd-dkc-acts"><button type="button" className="go" onClick={() => RUN[d.kind]()} disabled={busy || !ready}><Play size={14} />{T('go_' + d.kind)}</button></div>
-        <p className="pd-dk-dim">{d.kind === 'plan' ? T('free') : d.kind === 'patient' ? T('costPatient') : d.kind === 'sum' ? T('costSum') : T('cost').replace('{n}', cost)}</p>
+        <p className="pd-dk-dim">{d.kind === 'plan' ? T('free') : d.kind === 'patient' ? T('costPatient') : d.kind === 'sum' ? T('costSum') : T('cost').replace('{q}', countQ(cost, en))}</p>
       </div>
     );
   }

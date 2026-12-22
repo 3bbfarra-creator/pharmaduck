@@ -39,7 +39,7 @@ export function toolAsk(q) {
 const ASKW = /(^|\s)[وبلف]?(اعمل(ي|لي)?|سو[ّ]?ي(لي)?|ابني(لي)?|حضر(لي)?|جهز(لي)?|بدي|ساعدني|اكتب(لي)?|ممكن|لو سمحت|please|pls|make|create|build|prepare|give me|i need|i want|me|a|an|the|عن|على|حول|بخصوص|موضوع|لموضوع|ل|لي|في|من|بين|about|on|of|for|with|between|هاد|هاي|هذا|هذه|هدول|هيك|this|these|that)(?=\s|$)/gi;
 export function topicOf(q, kind) {
   const [, re] = T.find(([k]) => k === kind) || [0, /$^/];
-  let t = String(q).replace(/[٠-٩\d]{1,3}\s*(سؤال|أسئل[ةه]|اسئل[ةه]|بطاق[ةه]|بطاقات|questions?|cards?|يوم|أيام|ايام|days?)/gi, ' ');
+  let t = NWORD.reduce((s, [re]) => s.replace(re, ' '), String(q)).replace(/[٠-٩\d]{1,3}\s*(سؤال|أسئل[ةه]|اسئل[ةه]|بطاق[ةه]|بطاقات|questions?|cards?|يوم|أيام|ايام|days?)/gi, ' ');
   t = t.replace(re, ' ').replace(/(امتحان|اختبار|كويز|تجريبي[ةه]?|بطاقات|جدول|مقارن[ةه]|سؤال|أسئل[ةه]|اسئل[ةه]|النقاط|questions?|cards?|exam|quiz|test|شابتر|chapter)/gi, ' ');
   t = t.replace(/[؟?!.،,:]+/g, ' ');
   for (let k = 0; k < 3; k++) t = t.replace(ASKW, ' ');
@@ -52,6 +52,19 @@ export function paperTopic(q) {
   return t.split(' ').filter((w) => w && !META.has(w.toLowerCase().replace(/^ال(?=مراجع)/, ''))).join(' ').length >= 3 ? t : '';
 }
 export const numOf = (q, re) => { const m = String(q).replace(/[٠-٩]/g, (x) => '٠١٢٣٤٥٦٧٨٩'.indexOf(x)).match(re); return m ? +m[1] : 0; };
+
+// how many questions or cards a message asks for, in digits or in words («سؤالين»، «تلات أسئلة»); 0 when it does not say
+const NWORD = [['سؤال واحد|سؤال وحيد|(?:one|a single) question', 1], ['سؤالين|two questions', 2], ['(?:ثلاث|تلات|ثلث|تلت)[ةه]?', 3], ['(?:أ|ا)ربع[ةه]?', 4], ['خمس[ةه]?', 5], ['ست[ةه]?', 6], ['سبع[ةه]?', 7], ['(?:ثمان|تمان|تمن)(?:ي?[ةه]?|ي)', 8], ['تسع[ةه]?', 9], ['عشر[ةه]?', 10], ['three', 3], ['four', 4], ['five', 5], ['six', 6], ['seven', 7], ['eight', 8], ['nine', 9], ['ten', 10]]
+  .map(([w, n]) => [new RegExp(`(?<![\\p{L}])(?:${w})${n < 3 ? '' : '\\s+(?:أسئل[ةه]|اسئل[ةه]|بطاقات|questions|cards)'}(?![\\p{L}])`, 'iu'), n]);
+export function askedN(q) {
+  const n = numOf(q, /(\d{1,3})\s*(?:MCQs?\s*)?(سؤال|أسئل|اسئل|بطاق|question|card|mcq|q\b)/i);
+  return n || (NWORD.find(([re]) => re.test(String(q))) || [0, 0])[1];
+}
+// «سؤال واحد»، «سؤالين»، «3 أسئلة»، «11 سؤال»
+export function countQ(n, en) {
+  if (en) return `${n} question${n === 1 ? '' : 's'}`;
+  return n === 0 ? 'ولا سؤال' : n === 1 ? 'سؤال واحد' : n === 2 ? 'سؤالين' : n % 100 >= 3 && n % 100 <= 10 ? `${n} أسئلة` : `${n} سؤال`;
+}
 
 const sid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 export async function newTool(kind, q, route, docName) {
@@ -66,10 +79,10 @@ export async function newTool(kind, q, route, docName) {
       if (!tw.length || tw.filter((w) => cw.has(w)).length / tw.length >= 0.6 || /شابتر|فصل|chapter/i.test(q)) ch = { s: f.pick.s, r: f.pick.r, c: f.pick.c };
     }
   } catch { /* no index */ }
-  const n = numOf(q, /(\d{1,2})\s*(سؤال|أسئل|اسئل|بطاق|question|card|q\b)/i);
+  const n = askedN(q);
   const base = { id: sid(), kind, st: 'setup', topic, ch, doc: docName || '', hid: [], lang: 'en' };
   const more = {
-    exam: { n: n ? Math.max(5, Math.min(30, n)) : 10, src: 'mix', time: 0 },
+    exam: { n: n ? Math.max(1, Math.min(30, n)) : 10, src: 'mix', time: 0 },
     sum: { len: 'l', lang: 'mix' },
     cards: { n: n ? Math.max(5, Math.min(60, n)) : 20 },
     table: { aspects: '' },
@@ -138,7 +151,7 @@ const LANG = { en: 'بالإنجليزي كله', ar: 'بالعربي البسي
 const doc = (t) => (t.doc ? `\nملف الطالب «${t.doc}» هو الأساس.` : '');
 export const Q = {
   exam: (t, n, avoid) => [
-    `اكتب ${n} أسئلة اختيار من متعدد (MCQ) عن ${nameOf(t)}، بمستوى امتحان جامعي، بالإنجليزي زي الامتحانات.${doc(t)}`,
+    `اكتب ${countQ(n)} اختيار من متعدد (MCQ) عن ${nameOf(t)}، بمستوى امتحان جامعي، بالإنجليزي زي الامتحانات.${doc(t)}`,
     'لكل سؤال 4 خيارات، واحد بس صح، ووزّع مكان الجواب الصح. نوّع حسب المادة: تعريفات، آليات، أدوية وحالات قصيرة، مسائل، أرقام.',
     'e: ليش الجواب صح بجملة، وإذا بيساعد ليش أقرب خيار غلط غلط.',
     avoid.length ? `ما تكرر هاي الأسئلة:\n${avoid.map((x) => '- ' + x).join('\n')}` : '',

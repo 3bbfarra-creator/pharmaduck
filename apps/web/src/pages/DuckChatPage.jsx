@@ -11,7 +11,7 @@ import { deckAsk, newDeck } from '@/lib/duckDeck';
 import DuckDeck from '@/components/DuckDeck.jsx';
 import DuckProp from '@/components/DuckProp.jsx';
 import { propAsk, newProp } from '@/lib/duckProp';
-import { toolAsk, TEXT, newTool, hotExtra, paperTopic, topicOf as toolTopic, webAsk } from '@/lib/duckTools';
+import { toolAsk, TEXT, newTool, askedN, countQ, hotExtra, paperTopic, topicOf as toolTopic, webAsk } from '@/lib/duckTools';
 import DuckTool from '@/components/DuckTool.jsx';
 import { answerHtml, TrustChip, TrustKey, TrustActs, CalcCard } from '@/components/DuckTrust.jsx';
 import { parseCalc } from '@/lib/duckCalc';
@@ -286,7 +286,7 @@ export default function DuckChatPage() {
     let reply;
     try {
       const r = await askDuck(text, from.split('?')[0], opt.ids || opt.doc || opt.img || opt.seen ? [] : opt.mode === 'talk' ? recent(allTurns(base, 4000)) : turns(base),
-        { how: opt.mode && opt.mode !== 'talk' ? '' : howRef.current, mem: !opt.mode || opt.mode === 'talk' || TEXT.has(opt.mode) ? memOf(base) : '', parts: opt.parts, hard: opt.hard, check: opt.check, mean: opt.mean, ids: opt.ids, mode: opt.mode, find: opt.find, size: opt.size, img: opt.img, seen: opt.seen, doc: opt.doc, docName: opt.docName, docCut: opt.docCut });
+        { how: opt.mode && opt.mode !== 'talk' ? '' : howRef.current, mem: !opt.mode || opt.mode === 'talk' || TEXT.has(opt.mode) ? memOf(base) : '', parts: opt.parts, hard: opt.hard, study: opt.study, check: opt.check, mean: opt.mean, ids: opt.ids, mode: opt.mode, find: opt.find, size: opt.size, img: opt.img, seen: opt.seen, doc: opt.doc, docName: opt.docName, docCut: opt.docCut });
       // «احسبلي»: the values come back as JSON and the site computes (lib/duckCalc.js); no formula fits → a written answer
       if (opt.mode === 'calcx') {
         const c = parseCalc(r.a);
@@ -371,7 +371,13 @@ export default function DuckChatPage() {
     }
   };
   // what the router says of a question goes with it: its meaning, its parts for the search, whether it is hard or an explanation
-  const wants = (st) => ({ mean: st.mean, parts: st.find, hard: st.hard, check: st.teach });
+  const wants = (st) => ({ mean: st.mean, parts: st.find, hard: st.hard, study: st.study, check: st.teach });
+  // «دوّر عالإنترنت»: the question before the last answer again, from web results
+  const canWeb = (m, i) => m.mode !== 'web' && !m.step && i === msgs.length - 1 && !!msgs[i - 1] && !!msgs[i - 1].me && !!msgs[i - 1].t;
+  const webDose = (m, i) => !!(m.chk && m.chk.dose) && canWeb(m, i);
+  const webBtn = (i, cls = '') => (
+    <button type="button" className={cls} onClick={() => { const pq = msgs[i - 1].t; setMsgs((ms) => [...ms, { me: 1, t: t('duck.webGo') + ' · ' + pq }]); ask(pq, msgs.slice(0, i - 1), { mode: 'web' }); }} disabled={busy}><Globe size={14} />{t('duck.webGo')}</button>
+  );
   // «فهمت؟»: a right answer ends there; a wrong one gets the same point explained another way (free, once more at most)
   const answerCheck = (i, pick, typed = '') => {
     const m = msgs[i], k = m.ask;
@@ -529,7 +535,8 @@ export default function DuckChatPage() {
         const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
         setMsgs((m) => [...m, { rq: { id, text: topic ? (en ? 'Research on ' : 'بحث عن ') + topic : text, lang: en ? 'en' : 'ar', look: 'site', form: 'formal', size: st.size || 'm', att: false, info: { ...lastInfo(), ...(st.who ? { who: st.who } : {}), ...(st.num ? { num: st.num } : {}) }, des: freshDes('site') } }]);
       } else if (['exam', 'cards', 'sum', 'table', 'flow', 'poster', 'plan', 'patient', 'viva'].includes(k)) {
-        const tl = await newTool(k, topic && !(k === 'plan' && one) ? topic + (st.n ? ` ${st.n} ${k === 'cards' ? 'cards' : 'questions'}` : '') : text, from, '');
+        const n = st.n || (one ? askedN(text) : 0);
+        const tl = await newTool(k, topic && !(k === 'plan' && one) ? topic + (n ? ` ${n} ${k === 'cards' ? 'cards' : 'questions'}` : '') : text, from, '');
         setMsgs((m) => [...m, { tool: tl }]);
       } else if (k === 'chapter') {
         let c = null;
@@ -667,7 +674,7 @@ export default function DuckChatPage() {
               <li key={c.id} className={(c.id === cur ? 'on ' : '') + (c.pin ? 'pin' : '')}>
                 <button type="button" className="pd-dkc-hist-go" onClick={() => open(c)} disabled={busy}>
                   <span dir="auto">{c.t || t('duck.title')}</span>
-                  <small>{c.pin ? <Pin size={11} aria-hidden="true" /> : null}{when(c.at, en)} · {t('duck.msgs').replace('{n}', c.m.filter((x) => x.me).length)}</small>
+                  <small>{c.pin ? <Pin size={11} aria-hidden="true" /> : null}{when(c.at, en)} · {t('duck.msgs').replace('{q}', countQ(c.m.filter((x) => x.me).length, en))}</small>
                 </button>
                 <button type="button" onClick={() => pin(c)} aria-label={t(c.pin ? 'duck.unpin' : 'duck.pin')} title={t(c.pin ? 'duck.unpin' : 'duck.pin')}>{c.pin ? <PinOff size={15} /> : <Pin size={15} />}</button>
                 <button type="button" onClick={() => drop(c)} aria-label={t('duck.del')} title={t('duck.del')}><Trash2 size={15} /></button>
@@ -736,7 +743,7 @@ export default function DuckChatPage() {
           if (m.prop) {
             const id = m.prop.id;
             return (
-              <DuckProp key={id} d={m.prop} t={t} busy={busy} route={from.split('?')[0]} onSignIn={() => navigate('/account')}
+              <DuckProp key={id} d={m.prop} t={t} en={en} busy={busy} route={from.split('?')[0]} onSignIn={() => navigate('/account')}
                 setBusy={(v) => { setBusy(v); setDeckRun(v); }}
                 set={(fn) => setMsgs((ms) => ms.map((x) => (x.prop && x.prop.id === id ? { prop: fn(x.prop) } : x)))} />
             );
@@ -745,7 +752,7 @@ export default function DuckChatPage() {
             const id = m.deck.id;
             const docFor = (qq) => { const f = deckDocs.current[id]; if (!f) return null; const x = docOf(f.pages, qq); return { doc: x.doc, docName: f.n, docCut: x.cut }; };
             return (
-              <DuckDeck key={id} d={m.deck} t={t} busy={busy} route={from.split('?')[0]} docFor={docFor} onSignIn={() => navigate('/account')}
+              <DuckDeck key={id} d={m.deck} t={t} en={en} busy={busy} route={from.split('?')[0]} docFor={docFor} onSignIn={() => navigate('/account')}
                 setBusy={(v) => { setBusy(v); setDeckRun(v); }}
                 set={(fn) => setMsgs((ms) => ms.map((x) => (x.deck && x.deck.id === id ? { deck: fn(x.deck) } : x)))} />
             );
@@ -754,7 +761,7 @@ export default function DuckChatPage() {
             const id = m.tool.id;
             const docFor = (qq) => { const f = deckDocs.current[id]; if (!f) return null; const x = docOf(f.pages, qq); return { doc: x.doc, docName: f.n, docCut: x.cut }; };
             return (
-              <DuckTool key={id} d={m.tool} t={t} busy={busy} route={from.split('?')[0]} docFor={docFor} onSignIn={() => navigate('/account')}
+              <DuckTool key={id} d={m.tool} t={t} en={en} busy={busy} route={from.split('?')[0]} docFor={docFor} onSignIn={() => navigate('/account')}
                 onSend={(x) => send(x)} onOpen={(r) => navigate(r)}
                 setBusy={(v) => { setBusy(v); setDeckRun(v); }}
                 set={(fn) => setMsgs((ms) => ms.map((x) => (x.tool && x.tool.id === id ? { tool: fn(x.tool) } : x)))} />
@@ -809,7 +816,7 @@ export default function DuckChatPage() {
             return (
               <div key={i} className="pd-dkc-duck">
                 <CalcCard c={m.calc} q={m.q} t={t} en={en} />
-                {i === msgs.length - 1 && typeof m.left === 'number' && m.left <= 10 && <p className="pd-dk-dim">{t('duck.left').replace('{n}', m.left)}</p>}
+                {i === msgs.length - 1 && typeof m.left === 'number' && m.left <= 10 && <p className="pd-dk-dim">{t('duck.left').replace('{q}', countQ(m.left, en))}</p>}
               </div>
             );
           }
@@ -829,7 +836,7 @@ export default function DuckChatPage() {
               <div key={i} className="pd-dkc-duck pd-dkc-rq">
                 <p><FileText size={16} aria-hidden="true" /> <b>{t('duck.rq.ready')}</b></p>
                 <DuckPaper m={m} t={t} onChange={(o) => setMsgs((ms) => ms.map((x, j) => (j === i ? { ...x, ...o } : x)))} />
-                {i === msgs.length - 1 && typeof m.left === 'number' && m.left <= 10 && <p className="pd-dk-dim">{t('duck.left').replace('{n}', m.left)}</p>}
+                {i === msgs.length - 1 && typeof m.left === 'number' && m.left <= 10 && <p className="pd-dk-dim">{t('duck.left').replace('{q}', countQ(m.left, en))}</p>}
               </div>
             );
           }
@@ -839,6 +846,8 @@ export default function DuckChatPage() {
               {m.calcNone && <p className="pd-dk-dim">{t('duck.calc.none')}</p>}
               <div className="pd-dk-txt" dir="auto" dangerouslySetInnerHTML={{ __html: answerHtml(m.a, m.chk, t) }} />
               <TrustKey chk={m.chk} t={t} />
+              {/* a dose no source has was left out (the worker's duckDose.js): the way to look for it, right under that line */}
+              {webDose(m, i) && <div className="pd-dkc-acts">{webBtn(i, 'go')}</div>}
               {m.ask && <DuckGot k={m.ask} t={t} en={en} busy={busy} onPick={(x) => answerCheck(i, x)} />}
               {m.quick && m.quick.length > 0 && i === msgs.length - 1 && (
                 <div className="pd-dkc-chips">{m.quick.map((x) => <button type="button" key={x} onClick={() => send(x)} disabled={busy}><span dir="auto">{x}</span></button>)}</div>
@@ -873,7 +882,7 @@ export default function DuckChatPage() {
                 </div>
               )}
               {m.step && !m.step.quiz && m.step.k + 1 >= m.step.steps.length && i === msgs.length - 1 && <p className="pd-dk-dim">{t('duck.done')}</p>}
-              {i === msgs.length - 1 && typeof m.left === 'number' && m.left <= 10 && <p className="pd-dk-dim">{t('duck.left').replace('{n}', m.left)}</p>}
+              {i === msgs.length - 1 && typeof m.left === 'number' && m.left <= 10 && <p className="pd-dk-dim">{t('duck.left').replace('{q}', countQ(m.left, en))}</p>}
               {usedSrc(m).length > 0 && (
                 <div className="pd-dk-src">
                   <span>{t('duck.sources')}</span>
@@ -888,9 +897,7 @@ export default function DuckChatPage() {
                   ))}
                 </div>
               )}
-              {m.chk && ['none', 'out', 'mixed', 'mineOut'].includes(m.chk.v) && m.mode !== 'web' && !m.step && i === msgs.length - 1 && msgs[i - 1] && msgs[i - 1].me && (
-                <div className="pd-dkc-acts"><button type="button" onClick={() => { const pq = msgs[i - 1].t; setMsgs((ms) => [...ms, { me: 1, t: t('duck.webGo') + ' · ' + pq }]); ask(pq, msgs.slice(0, i - 1), { mode: 'web' }); }} disabled={busy}><Globe size={14} />{t('duck.webGo')}</button></div>
-              )}
+              {m.chk && ['none', 'out', 'mixed', 'mineOut'].includes(m.chk.v) && !webDose(m, i) && canWeb(m, i) && <div className="pd-dkc-acts">{webBtn(i)}</div>}
               {m.by !== 'duck' && !m.step && !m.talk && <TrustActs m={m} q={(msgs[i - 1] && msgs[i - 1].t) || ''} t={t} onVer={(r) => setMsgs((ms) => ms.map((x, j) => (j === i ? { ...x, a: r.a || x.a, chk: r.chk || x.chk, src: r.src || x.src } : x)))} />}
             </div>
           );

@@ -102,7 +102,7 @@ export const seePic = (img) => post('/duck/see', { img, id: deviceId() });
 // opt.find: a presentation's topic, for the worker's library search
 // opt.img: a picture (data: URL) · opt.doc/docName/docCut: a file's text · opt.seen: what seePic read
 // (searched together with the question, so a picture or a file finds its notes too)
-// opt.mem: the chat's hidden memory · opt.parts/hard/check: what the router said of a question (duckRoute.js `find`, `hard`, `teach`)
+// opt.mem: the chat's hidden memory · opt.parts/hard/check: what the router said of a question (duckRoute.js `find`, `hard`, `teach`) · opt.study: it found a study question
 // opt.mode 'talk': a reply from the conversation alone, nothing is searched
 export async function askDuck(q, route, hist = [], opt = {}) {
   const talk = opt.mode === 'talk';
@@ -120,7 +120,7 @@ export async function askDuck(q, route, hist = [], opt = {}) {
   return post('/duck/ask', {
     q, ids: found.map((d) => d.i), route, id: deviceId(), h, mode: opt.mode || undefined, token: (currentAccount() || {}).token || undefined,
     pin: opt.ids ? 1 : undefined,   // chosen sections (a chapter's step, a tool): the worker adds no search by meaning
-    mem: opt.mem || undefined, parts: opt.parts || undefined, hard: opt.hard || undefined, check: opt.check || undefined, find: opt.find || undefined, size: opt.size || undefined, how: opt.how || undefined, mean: opt.mean || undefined, img: opt.img || undefined, seen: opt.seen || undefined, doc: opt.doc || undefined, docName: opt.docName || undefined, docCut: opt.docCut || undefined,
+    mem: opt.mem || undefined, parts: opt.parts || undefined, hard: opt.hard || undefined, study: opt.study || undefined, check: opt.check || undefined, find: opt.find || undefined, size: opt.size || undefined, how: opt.how || undefined, mean: opt.mean || undefined, img: opt.img || undefined, seen: opt.seen || undefined, doc: opt.doc || undefined, docName: opt.docName || undefined, docCut: opt.docCut || undefined,
   });
 }
 

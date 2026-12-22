@@ -54,7 +54,7 @@ export const cutCheck = (a) => { const m = String(a).match(TAIL); return m ? { a
 export function checkOf(raw, a, words) {
   const j = raw ? jsonIn(raw) : null;
   if (!j || typeof j.q !== 'string' || !Array.isArray(j.o)) return null;
-  const one = (x, n) => norm(x).replace(/\[\d{1,2}\]/g, '').slice(0, n).trim();
+  const one = (x, n) => norm(x).replace(/\s*\[\d{1,2}\]/g, '').slice(0, n).trim();
   const o = j.o.map((x) => one(x, 160)), k = Math.floor(+j.a), q = one(j.q, 300), why = one(j.why, 400);
   if (q.length < 6 || !why || o.length < 2 || o.length > 4 || o.some((x) => !x) || new Set(o.map((x) => x.toLowerCase())).size < o.length || !(k >= 0 && k < o.length)) return null;
   const have = new Set(words(a)), ws = Array.from(new Set(words(`${o[k]} ${why}`)));

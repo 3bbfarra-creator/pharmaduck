@@ -14,7 +14,7 @@ export async function sha(s) {
   const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
   return Array.from(new Uint8Array(b)).map((x) => x.toString(16).padStart(2, '0')).join('').slice(0, 40);
 }
-const digits = (s) => String(s || '').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/٫/g, '.');
+export const digits = (s) => String(s || '').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/٫/g, '.');
 
 /* ---------- 1. what backs each line ---------- */
 export const OUT_RE = /^\s*[-•*]?\s*\**\s*(من برّ?ا شرح الموقع|من برا الشرح|outside (the )?site'?s? notes)/i;
@@ -22,6 +22,9 @@ export const NONE_RE = /^\s*\**\s*(⚠️?\s*)?(مش موجود بشرح الم�
 // lines that only frame the answer: «الجواب: b», «✅ صح», «الخلاصة:», a heading, the sources line
 const FRAME_RE = /^\s*(\**\s*)?(الجواب\s*[:：]|✅|❌|الخلاصة\s*[:：]?\s*$|يعني بالمختصر|من الشرح\s*[:：]|answer\s*:|المصادر)/i;
 // «[1, 3]» and «[1،3]» → «[1][3]»
+// the source numbers taken off a text, with the space before them («بتكفي [1].» → «بتكفي.»)
+export const noRefs = (a) => tidyRefs(a).replace(/[ \t]*\[\d{1,2}\]/g, '');
+export const hasRefs = (a) => /\[\d{1,2}\]/.test(tidyRefs(a));
 export const tidyRefs = (a) => String(a).replace(/\[(\d{1,2}(?:\s*[,،]\s*\d{1,2})+)\]/g, (_, x) => x.split(/\s*[,،]\s*/).map((n) => `[${n}]`).join(''));
 
 /* ---------- 0. an answer as plain text ---------- */
@@ -48,6 +51,26 @@ export function tidyText(a) {
     .replace(/\\(?:text|mathrm|frac)\s*\{[^\n]*?\}(?:\s*\{[^\n]*?\})?/g, (m) => untex(m))
     .split('\n').map((l) => l.replace(/(^|[\s(«:،.])\*(?![\s*])([^*\n]+?)\*(?=$|[\s).،:»!?؟])/g, '$1$2').replace(/^\s*#{1,6}\s+(.+)$/, '**$1**').replace(/\*{4}/g, '**')).join('\n');
 }
+// how an answer speaks to the student (owner, 2026-12-22). The rules are in SYSTEM; a model that forgets them is put right here:
+//   no greeting or praise before the answer; no «المقطع», which is only the prompt's word for a section («مقطع عرضي» stays, and
+//   so does the word when the student or the notes use it); and no «2: …» line numbers when one thing was asked (`many`)
+const HELLO = /^\s*\**\s*(?:(?:يا\s+)?(?:أهلا|اهلا|أهلين|اهلين|هلا|مرحبا|مرحبتين|hi|hello|hey|welcome)ً?(?![\p{L}])(?:\s+(?:بك[مي]?|فيك[يم]?|وسهلا|وسهلاً|يا|والله|دكتور(?:ة|ه|\/ة)?|صيدلان(?:ي|ية)(?:\/ة)?|صديق(?:ي|تي)|بطل[ةه]?|زميل(?:ي|تي)|there|doctor|doc))*\s*(?:[،,.!:؛]+\s*|\n+))/iu;
+const PRAISE = /^\s*\**\s*(?:(?:هاد|هذا)\s+)?(?:(?:سؤالك|سؤال)(?:\s+(?:هاد|كتير|جداً|جدا|فعلاً|سريري|و?(?:مهم|ممتاز|رائع|حلو|جميل|ذكي|منيح|قوي|حساس|مفيد|بمحله)))+|(?:that'?s a )?(?:great|good|excellent|important) question)\s*(?:[،,.!:؛]+\s*|\n+)(?:\**\s*)/iu;
+const OTHER = '(?!\\s+(?:ال)?(?:عرضي|طولي|نسيجي|فيديو|صوتي|شعري))';
+const SAID = new RegExp(`(حسب|وفق|بحسب)\\s+(?:ال)?(?:مقاطع|مقطع)(?![\\p{L}])${OTHER}(?:\\s+(?:رقم\\s*)?\\d{1,2}(?![\\d\\]]))?`, 'gu');
+const PASSAGE = new RegExp(`(?<![\\p{L}])([وف]?)([بلكه])?(ال|ل)?(?:مقاطع|مقطع)(?![\\p{L}])${OTHER}(\\s+(?:رقم\\s*)?(?:\\d{1,2}(?![\\d\\]])|الأول|التاني|الثاني|التالت|الثالث|المرفقة?|المعطاة|المعطى|اللي تحت)(?![\\p{L}]))?(\\s+(?:ما\\s+)?بت(?=\\p{L}))?`, 'gu');
+export function plainSay(a, { given = '', many = false } = {}) {
+  let s = String(a);
+  for (let k = 0; k < 3; k++) { const x = s.replace(HELLO, '').replace(PRAISE, ''); if (x === s || x.trim().length < 12) break; s = x; }
+  s = s.replace(/مقاطع الشرح|مقطع الشرح/g, 'الشرح').replace(SAID, '$1 الشرح');
+  if (!/مقطع|مقاطع/.test(given)) {
+    s = s.replace(PASSAGE, (m, w, pre = '', art = '', num = '', verb = '') => (!art && !num ? m : `${w}${pre === 'ل' || art === 'ل' ? 'للشرح' : pre + 'الشرح'}${verb.replace(/بت$/, 'بي')}`));
+  }
+  if (!many) s = s.split('\n').map((l) => l.replace(/^(\s*\**)\d{1,2}\s*:\s+(?=[\p{L}*«])/u, '$1')).join('\n');
+  return s;
+}
+// more than one question in the message: two question marks, or its own numbers (a flattened message, or a picture's text)
+export const manyAsked = (q, parts = []) => parts.length > 1 || (String(q).match(/[؟?]/g) || []).length > 1 || (String(q).match(/(?:^|\s)\d{1,2}\s*[.):\-]\s*\p{L}/gu) || []).length > 1;
 // a word in a script nobody used here («عمر ნახევری»): a slip of the model's. Not when the student asked for a translation, wrote in
 // that script himself, or there are too many for a slip. → the words
 const ODD = /(?![\p{Script=Latin}\p{Script=Arabic}\p{Script=Greek}\p{Script=Common}\p{Script=Inherited}])\p{L}/u;
@@ -65,12 +88,13 @@ const MINE_RE = /\s*\[\s*(?:من\s+)?(?:ال)?(?:مرفق|صورة|صورتك|م
 const OUT_TAG = /\s*[[(]\s*من برّ?ا (?:شرح الموقع|الشرح)\s*:?\s*[\])]\s*:?/g;
 
 // own: the text of the student's picture or file. Lines from it are `mine`: neither the notes nor unsourced
-export function lineCheck(a0, secs, own = '') {
+// isNote: a line the site wrote itself (duckDose.js)
+export function lineCheck(a0, secs, own = '', isNote = () => false) {
   let cut = 0;
   const n = secs.length;
   const ownBag = new Set(words(own));
   const tag = [];
-  const a = tidyRefs(a0).replace(/\[(\d{1,2})\]/g, (m, k) => (+k >= 1 && +k <= n ? m : (cut++, ''))).split('\n').map((l, i) => {
+  const a = tidyRefs(a0).replace(/[ \t]*\[(\d{1,2})\]/g, (m, k) => (+k >= 1 && +k <= n ? m : (cut++, ''))).split('\n').map((l, i) => {
     const mine = l.replace(MINE_RE, ''), x = mine.replace(OUT_TAG, ' ');
     // a mark on a line that shares nothing with the picture is not believed
     tag[i] = x !== mine ? 'out' : mine !== l && words(mine).some((w) => ownBag.has(w)) ? 'mine' : '';
@@ -80,6 +104,7 @@ export function lineCheck(a0, secs, own = '') {
   let out = false, any = 0, ok = 0, bad = 0, mine = 0, none = false;
   const lines = a.split('\n').map((l, i) => {
     if (i < 3 && NONE_RE.test(l)) { none = true; return 'out'; }
+    if (isNote(l)) return '';
     if (OUT_RE.test(l)) { out = true; return 'out'; }
     const refs = Array.from(l.matchAll(/\[(\d{1,2})\]/g)).map((m) => +m[1] - 1);
     const ws = Array.from(new Set(words(l.replace(/\[\d{1,2}\]/g, ''))));
@@ -310,6 +335,8 @@ export function applyVer(a, bad, srcText, own = '') {
     if (was === undefined) return;
     const q = flat(b.quote);
     if (b.fix && q.length >= 12 && src.includes(q)) {
+      // the reviewer reads the lines numbered («2: السبب…») and may hand the number back with its correction
+      if (!new RegExp(`^\\s*${b.k + 1}\\s*:`).test(was)) b.fix = b.fix.replace(new RegExp(`^\\s*(?:سطر\\s*)?${b.k + 1}\\s*:\\s*`), '');
       const lead = (was.match(/^\s*[-•*]\s+/) || [''])[0];
       lines[b.k] = (lead && !/^\s*[-•*]\s+/.test(b.fix) ? lead + b.fix : b.fix) + (mineQ.includes(q) ? ' ' + MINE : '');
       fixed.push({ k: b.k, was: was.replace(/^\s*[-•*]\s+/, '').slice(0, 400) });
