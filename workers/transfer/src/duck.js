@@ -25,7 +25,7 @@ import { prop, propCheck } from './duckProp.js';
 import { webFind, webHost, webCheck } from './duckWeb.js';
 import { route, think, thinkSmart, DOS } from './duckRoute.js';
 import { memory, MEM_MAX, best, fuse, CHECK_ASK, cutCheck, checkOf, missed, missList } from './duckMind.js';
-import { applyVer, lineCheck, numCheck, riskyOf, VERIFY_SYS, verifyPrompt, verifyOf, semantic, embedMissing, ensureTrust, fixKey, fixOf, tidyRefs } from './duckTrust.js';
+import { applyVer, lineCheck, numCheck, riskyOf, VERIFY_SYS, verifyPrompt, verifyOf, semantic, embedMissing, ensureTrust, fixKey, fixOf, tidyRefs, tidyText, strayWords, dropWords, MINE } from './duckTrust.js';
 
 const SHARD = 50;          // same as build-duck-index.mjs
 const MAX_IDS = 4;
@@ -59,16 +59,17 @@ const SYSTEM = [
   'إنت «البطة»، مساعد دراسة لطلاب الجامعة على موقع PharmaDuck: الصيدلة أول إشي، وأي مادة جامعية تانية كمان.',
   // normally the router (duckRoute.js) replies to these; here when it could not
   'إذا الرسالة ما فيها سؤال بعد (بدو مساعدة وما بعت السؤال، محتار، أو بيحكي معك): رد عليه بجملة أو جملتين طبيعيات واطلب منه الإشي الناقص، بدون «مش موجود بشرح الموقع» وبدون أرقام مقاطع، وابدأ ردّك بـ [دردشة].',
-  'إذا الرسالة فيها أكتر من سؤال: حلّهم كلهم بالترتيب، كل سؤال لحاله برقمه (1. ثم 2.)، وحد الطول لكل سؤال لحاله.',
+  'إذا الرسالة فيها أكتر من سؤال: حلّهم كلهم بالترتيب، كل سؤال لحاله وبرقمه أو حرفه الأصلي زي ما هو مكتوب (سؤال 14 بيضل 14، وفرع a بيضل a)؛ إذا مش مرقّمين 1. ثم 2.، وحد الطول لكل سؤال لحاله.',
   'إذا مكتوب «طريقة المساعدة اللي طلبها الطالب»: امشي عليها بكل جواب. إذا طلب تلميحات بس، ما تكتب الجواب النهائي ولا الخيار الصح، حتى لو باقي القواعد بتطلبه؛ اعطيه تلميح أو سؤال بيوصّله واطلب منه يجرّب.',
   'إذا الطالب كتب طلب (مثلاً «جاوبلي بالإنجليزي»، «بنقاط»، «اشرحلي ببساطة»، «جواب امتحان»)، نفّذه بالضبط: لغته وطوله وشكله. طلبه أهم من باقي قواعد الشكل.',
   'إذا ما طلب إشي: جاوب بالعربي باللهجة الفلسطينية البسيطة زي شرح الموقع، وخلي المصطلحات العلمية بالإنجليزي زي ما هي (مثلاً: الـ First-pass effect)، وما تترجمها.',
   'إذا السؤال مقالي أو بدو جمل (define, explain, describe, compare, list…): اكتب «جواب نموذجي» زي ما بينكتب بالامتحان، بلغة السؤال (إنجليزي لسؤال إنجليزي) إلا إذا طلب غير هيك، بجمل كاملة أو نقاط مرتبة؛ وبعدين سطرين بالعربي «يعني بالمختصر» إذا الجواب مش بالعربي.',
+  'الرموز والمعادلات نص عادي: Cmax، T½، COOH، H₂O، ×، ÷. بدون LaTeX وبدون $ وبدون \\text أو \\frac. وبالعربي والإنجليزي بس، ولا كلمة بلغة تالتة.',
   // strict grounding (owner, 2026-12-21: «كيف ممكن نخليه مضمون لحد عالي»): src/duckTrust.js lineCheck() reads these marks
   'افهم كل كلمة من معنى الجملة كلها: كلمة إلها أكتر من معنى (عامي وعلمي، أو نفس الكتابة) بتاخد المعنى اللي بيناسب عن مين وعن شو السؤال، مش المعنى الموجود بالمقاطع. مثلاً «وحدة حامل» يعني pregnant مش carrier. إذا المقاطع عن معنى تاني، ما تستخدمها. وإذا مكتوب «المقصود بالسؤال»، جاوب عليه هو.',
   'إذا السؤال هل دواء بيناسب مريض (حامل، مرضع، طفل، كبير، كلى، كبد…): ابدأ بالجواب الواضح (لأ / آه / بشرط شو)، وبعدين ليش، وبعدين البديل إذا موجود.',
   'جاوب من «مقاطع الشرح» أول إشي. كل جملة أو نقطة أخدتها منها حط بآخرها رقم مقطعها بين قوسين مربعين، مثل [1] أو [1][3]، حتى بالجواب النموذجي. الأرقام المسموحة بس من 1 لعدد المقاطع.',
-  'المعلومة اللي مش بالمقاطع: حطها بآخر الجواب، تحت سطر لحاله «من برّا شرح الموقع:»، بدون أرقام مقاطع، وبس إذا متأكد منها تماماً. ما تخلطها مع الجمل اللي من المقاطع.',
+  'المعلومة اللي مش بالمقاطع: حطها بآخر الجواب، تحت سطر لحاله «من برّا شرح الموقع:» بينكتب مرة وحدة بس (مش على كل سطر)، بدون أرقام مقاطع، وبس إذا متأكد منها تماماً. ما تخلطها مع الجمل اللي من المقاطع.',
   'إذا المقاطع ما بتحكي عن السؤال أبداً: ابدأ أول سطر بـ «مش موجود بشرح الموقع.» وبعدين جاوب باختصار تحت «من برّا شرح الموقع:»، أو احكي «مش متأكد» إذا مش متأكد.',
   'الأرقام والجرعات والوحدات والقيم: انسخها زي ما هي بالمقاطع بالضبط. رقم مش موجود بالمقاطع ما تكتبه إلا تحت «من برّا شرح الموقع:» وإنت متأكد منه.',
   'ما تكتب أبداً «Not provided» جوّا الجواب، وما تناقض حالك.',
@@ -273,7 +274,13 @@ function promptOf(q, secs, hist = [], mode = '', att = {}) {
   const mine = [
     att.file ? `ملف بعته الطالب «${att.file.n}»${att.file.cut ? ' (الملف أطول، هاي صفحاته الأقرب للسؤال)' : ''}، اعتمد عليه بالجواب وقول «من ملفك» لما تاخد منه:\n${att.file.t}` : '',
     att.seen ? `نص صورة بعتها الطالب (السؤال غالباً فيها):\n${att.seen}` : '',
-    att.img ? 'الصورة نفسها مرفقة: اقرأها وجاوب على اللي فيها.' : '',
+    att.img ? 'الصورة نفسها مرفقة: اقرأها وجاوب على اللي فيها. إذا النص المنسوخ بيختلف عنها، الصورة هي الصح.' : '',
+    // what comes from the student's own picture or file is a source too (duckTrust.js lineCheck reads the mark)
+    !isJson(mode) && (att.seen || att.img || att.file) ? [
+      `كل سطر معلومته أو أرقامه من ${att.file ? 'ملف' : 'صورة'} الطالب حط بآخره ${MINE}، وما تحطه تحت «من برّا شرح الموقع». المعلومة اللي مش بالمرفق ولا بالمقاطع بس هي اللي من برّا.`,
+      'إذا الجواب موجود بالمرفق نفسه، ما تكتب «مش موجود بشرح الموقع».',
+      'إذا فيه جدول أو قائمة: مرّ على كل صف لحاله من أول واحد لآخر واحد قبل ما تجاوب، واقرأ الوحدة قبل الرقم (mcg غير mg، وmcg/kg بتضل mcg)، واذكر كل الصفوف اللي بينطبق عليها السؤال بدون ما تنسى ولا واحد.',
+    ].join('\n') : '',
   ].filter(Boolean).join('\n\n');
   const mem = att.mem ? `ذاكرتك عن أول المحادثة (للسياق بس، ما تذكرها للطالب):\n${att.mem}\n\n` : '';
   const past = mem + (hist.length ? `المحادثة السابقة (للسياق بس، جاوب على السؤال الجديد):\n${hist.map((x) => `الطالب: ${x.q}\nالبطة: ${x.a}`).join('\n\n')}\n\n` : '');
@@ -685,11 +692,15 @@ const DOC_MAX = 60000;
 // a file longer than this goes only to models with a big window (Gemini: a million tokens); the others take ~8–30k
 const DOC_BIG = 9000;
 const LONG = /gemini/i;
-const SEEN_MAX = 3000;
+const SEEN_MAX = 4000;
+// a table of doses read wrong in one cell is a wrong answer: the picture goes with its text, so the answering model sees it too
+const DOSES = /^(?=.*\|)(?=.*\d\s*(?:mg|mcg|µg|μg|g|ml|units?|iu|meq|mmol)\b).*$/gim;
 const imgOf = (x) => { const v = String(x || ''); if (v.length > IMG_MAX) return null; const m = v.match(IMG_RE); return m ? { mime: 'image/' + m[1], b64: m[2], url: v } : null; };
 const SEE = [
   'إنت بتقرأ صورة بعتها طالب صيدلة لمساعد دراسة. ما تحل ولا تشرح إشي.',
-  'انسخ كل النص المكتوب بالصورة زي ما هو وبلغته (السؤال، الخيارات، الجدول سطر سطر)، بدون أي إضافة.',
+  'انسخ كل النص المكتوب بالصورة زي ما هو وبلغته (السؤال برقمه، الخيارات بحروفها)، بدون أي إضافة.',
+  'الجدول: كل صف بسطر لحاله، وكل خلية مع اسم عمودها، هيك: Drug: … | Route: … | Dose: … . انسخ كل الصفوف، ولا صف ناقص ولا خلية من صف تاني.',
+  'الأرقام والوحدات حرف حرف: mcg مش mg، والفاصلة العشرية بمكانها، والعلامات (< > ≥ –). اللي مش واضح اكتب جنبه (مش واضح) وما تخمّن.',
   'إذا فيها رسمة أو تركيب كيميائي أو منحنى أو صورة مجهر أو شكل تشريحي مهم للسؤال، اكتب بآخر سطر لحاله: [رسمة] ووصفها بجملة.',
   'إذا ما فيها نص، اكتب [رسمة] ووصفها بجملتين.',
 ].join('\n');
@@ -705,7 +716,7 @@ async function see(body, env, now, ip) {
   const dev = String((body && body.id) || '').replace(/[^a-z0-9]/gi, '').slice(0, 40);
   if (!img) return [400, { error: 'img' }];
   if (!dev) return [400, { error: 'bad' }];
-  const key = new Request(`https://duck.cache/see/${await sha(img.b64)}`);
+  const key = new Request(`https://duck.cache/see2/${await sha(img.b64)}`);
   const hit = await caches.default.match(key);
   if (hit) return [200, await hit.json()];
   await ensure(env);
@@ -715,7 +726,7 @@ async function see(body, env, now, ip) {
   const got = await answer(env, day, 'شو مكتوب بهالصورة؟', img, SEE, false, 1800, { strong: 'read' });
   if (!got) return [503, { error: 'busy' }];
   const text = got.a.replace(/<think>[\s\S]*?<\/think>/g, '').trim().slice(0, SEEN_MAX);
-  const out = { text, fig: /\[رسمة\]/.test(text) };
+  const out = { text, fig: /\[رسمة\]/.test(text) || (text.match(DOSES) || []).length > 1 };
   await caches.default.put(key, new Response(JSON.stringify(out), { headers: { 'Content-Type': 'application/json', 'Cache-Control': `max-age=${CACHE_S}` } }));
   return [200, out];
 }
@@ -785,15 +796,17 @@ async function redo(env, day, origin, { q, off, hist = [], how = '', mine = fals
 // sc / im: the section's scene and pictures, which the chat shows under the answer (build-duck-index.mjs)
 const srcOf = (secs) => secs.map((d, k) => ({ n: k + 1, i: d.i, k: d.k || '', h: d.h, s: d.s, r: d.r, c: d.c, ...(d.url ? { url: d.url } : {}), ...(d.sc ? { sc: d.sc } : {}), ...(d.im ? { im: d.im } : {}) }));
 async function trust(env, day, { q, a, secs, file, seen, hist, p, verify }) {
-  let lc = lineCheck(a, secs);
+  // the student's own picture or file is a source as the notes are
+  const own = [seen, file ? file.t : ''].filter(Boolean).join('\n');
+  let lc = lineCheck(a, secs, own);
   const srcText = [q, ...secs.map((d) => `${d.h} ${d.en || ''} ${d.t}`), file ? file.t : '', seen || '', ...hist.map((x) => x.q)].join('\n');
   let ver = null;
   if (verify) {
-    const got = await answer(env, day, verifyPrompt(q, lc.a, secs, file ? `ملف الطالب:\n${file.t.slice(0, 6000)}` : ''), null, VERIFY_SYS, false, 1200, { skip: new Set([p]), mine: !!(file || seen) });
+    const got = await answer(env, day, verifyPrompt(q, lc.a, secs, [seen ? `نص صورة الطالب:\n${seen}` : '', file ? `ملف الطالب:\n${file.t.slice(0, 6000)}` : ''].filter(Boolean).join('\n\n')), null, VERIFY_SYS, false, 1200, { skip: new Set([p]), mine: !!(file || seen) });
     const bad = got ? verifyOf(got.a, lc.a) : null;
     // the notes decide (duckTrust.js applyVer): a correction quoted from them replaces the line, an unbacked line is left out
     if (bad && bad.off) return { off: bad.off };
-    if (bad) { const v = applyVer(lc.a, bad, srcText); ver = { by: got.by, n: v.fixed.length + v.doubt.length }; if (ver.n) lc = lineCheck(v.a, secs); }
+    if (bad) { const v = applyVer(tidyRefs(a), bad, srcText, own); ver = { by: got.by, n: v.fixed.length + v.doubt.length }; if (ver.n) lc = lineCheck(v.a, secs, own); }
   }
   const chk = { lines: lc.lines, v: lc.v, nums: numCheck(lc.a, srcText) };
   if (lc.cut) chk.cut = lc.cut;
@@ -935,20 +948,24 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
     const left = acct ? await bump(env, 'a:' + acct.id, day, +env.DUCK_ACCOUNT_DAY || 60) : await bump(env, 'd:' + dev, day, +env.DUCK_DEVICE_DAY || 25);
     if (left < 0) return [429, { error: acct ? 'limit' : 'guest' }];
     const secs = [...(await sectionsOf(env, origin, ids)), ...(await library(env, q))];
+    // the picture's text, and which lines came from it (the chat keeps both)
+    const own = typeof body.seen === 'string' ? body.seen.slice(0, SEEN_MAX).trim() : '';
+    const from = new Set((own && Array.isArray(body.mine) ? body.mine : []).map(Number));
+    const a1 = from.size ? a.split('\n').map((l, k) => (from.has(k) ? `${l} ${MINE}` : l)).join('\n') : a;
     const p = (CHAIN.find((m) => m.id === body.by) || {}).p || '';
-    const got = await answer(env, day, verifyPrompt(q, a, secs), null, VERIFY_SYS, false, 1200, { skip: new Set([p]), strong: true, mine: true });
+    const got = await answer(env, day, verifyPrompt(q, a, secs, own ? `نص صورة الطالب:\n${own}` : ''), null, VERIFY_SYS, false, 1200, { skip: new Set([p]), strong: true, mine: true });
     const bad = got ? verifyOf(got.a, a) : null;
     if (!bad) return [503, { error: 'busy' }];
-    if (bad.off) {
+    if (bad.off && !own) {
       const r = await redo(env, day, origin, { q, off: bad.off, mine: true });
       if (!r) return [503, { error: 'busy' }];
       const t2 = await trust(env, day, { q, a: tidyRefs(r.got.a.slice(0, 4000)), secs: r.secs, file: null, seen: '', hist: [], p: r.got.p, verify: false });
       return [200, { a: t2.a, chk: { ...t2.chk, ver: { by: got.by, n: 1 } }, src: srcOf(r.secs), left }];
     }
     // the same rule as a risky answer: the corrected answer comes back whole, with its checks done again
-    const srcText = [q, ...secs.map((d) => `${d.h} ${d.en || ''} ${d.t}`)].join('\n');
-    const v = applyVer(a, bad, srcText);
-    const lc = lineCheck(v.a, secs);
+    const srcText = [q, ...secs.map((d) => `${d.h} ${d.en || ''} ${d.t}`), own].join('\n');
+    const v = applyVer(a1, bad, srcText, own);
+    const lc = lineCheck(v.a, secs, own);
     return [200, { a: lc.a, chk: { lines: lc.lines, v: lc.v, nums: numCheck(lc.a, srcText), ver: { by: got.by, n: v.fixed.length + v.doubt.length } }, left }];
   }
   if (path !== '/duck/ask') return null;
@@ -1045,7 +1062,7 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
   const check = !!body.check && !hway && (!mode || mode === 'again');
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
-  const ck = await sha('v6|' + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + size + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v7|' + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + size + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = await cache.match(key);
   if (hit) { const j = await hit.json(); return [200, { src, ...j, cached: true }]; }
@@ -1058,13 +1075,17 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
   const sys = mode0 === 'deck' || mode0 === 'deckfill' ? DECK_SYS : isJson(mode0) ? TOOL_SYS : undefined;
   const long = size === 'l';
   const max = long ? LONG_MAX : isJson(mode0) ? DECK_MAX : deck ? 2600 : 1800;
-  const risky = riskyOf(mode, q + ' ' + mean);
+  // «حل هاد» with a dose question in the picture is as risky as one typed
+  const risky = riskyOf(mode, q + ' ' + mean + ' ' + seen);
   // hard: the router says it takes reasoning, or it has several parts
   const strong = risky || (!mode && (!!body.hard || parts.length > 2) ? 'hard' : false);
-  const ask = (o, bg, mx, op) => answer(env, day, promptOf(q, secs, hist, mode, { how: hway, mean, img: !!img, file, seen, size, mem, parts, check, ...o }), img, sys, bg, mx, op);
+  let pic = img;
+  const ask = (o, bg, mx, op) => answer(env, day, promptOf(q, secs, hist, mode, { how: hway, mean, img: !!pic, file, seen, size, mem, parts, check, ...o }), pic, sys, bg, mx, op);
   // a detailed research needs a model that writes that much in one go (`big`: LONG), and gives up after 80 s
   let got = await ask({}, big || long, max, { strong: strong || long, mine: !!(file || seen), ...(long ? { until: Date.now() + 80000 } : {}) });
   let less = false;
+  // no model that sees has any left today: what was read in the picture is enough for any model
+  if (!got && img && seen && !long && !big) { pic = null; got = await ask({}, false, max, { strong, mine: true }); }
   if (!got && long && !big) { got = await ask({ size: '' }, false, 2600, { strong: true, mine: !!(file || seen) }); less = !!got; }
   // no Gemini left today: the file's first part goes to any model rather than no answer
   if (!got && big) { got = await ask({ file: { ...file, t: file.t.slice(0, DOC_BIG), cut: true }, ...(long ? { size: '' } : {}) }, false, long ? 2600 : max, { strong: risky, mine: true }); less = long && !!got; }
@@ -1072,13 +1093,25 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
 
   let out;
   const cut = isJson(mode0) ? { a: got.a, raw: '' } : cutCheck(got.a);
-  const raw = cut.a.slice(0, long ? 40000 : deck ? 16000 : 4000);
+  let raw = cut.a.slice(0, long ? 40000 : deck ? 16000 : 4000);
+  if (!isJson(mode0)) {
+    raw = tidyText(raw);
+    // a word in a script nobody used here: another provider writes it once more; when it can't, the word goes
+    const given = [q, seen, file ? file.t : '', ...secs.map((d) => d.t), ...hist.map((x) => x.q)].join('\n');
+    let odd = strayWords(raw, given);
+    if (odd.length && !mode && !deck && !big) {
+      const g2 = await ask({ check: false }, false, max, { strong, mine: !!(file || seen), skip: new Set([got.p]) });
+      const r2 = g2 ? tidyText(cutCheck(g2.a).a.slice(0, 4000)) : '';
+      if (r2 && !strayWords(r2, given).length) { got = g2; raw = r2; odd = []; }
+    }
+    if (odd.length) raw = dropWords(raw, odd);
+  }
   if (isJson(mode0)) {
     // a tool's JSON: only the numbers are checked (step 2); the card shows them
     const srcText = [q, ...secs.map((d) => `${d.h} ${d.t}`), file ? file.t : '', seen].join('\n');
     out = { a: raw, by: got.by, chk: { nums: mode0 === 'calcx' ? [] : numCheck(raw.replace(/[{}[\]",]/g, ' '), srcText).map((x) => ({ n: x.n })) } };
   } else if (mode === 'patient' || mode === 'quiz') {
-    out = { a: raw, by: got.by };
+    out = { a: raw.split(MINE).join(''), by: got.by };
   } else if (!mode && !file && !seen && !img && /^\s*\**\[?دردشة\]?/.test(raw)) {
     // no question in it after all: a plain reply, with no sources and no label
     out = { a: raw.replace(/^\s*\**\[?دردشة\]?\**[:：]?\s*/, '').replace(/\[\d{1,2}\]/g, '').trim(), by: got.by, src: [] };

@@ -152,9 +152,17 @@ async function shrink(file, side, q) {
    ([n]) when it cites any. Drawn pictures are not made up: only the site's own, which are checked. */
 const SCENE_MAX = 2;
 const PICS_MAX = 4;
+// the sources an answer stands on: those it cites; none when it says nothing of it is in the notes
+function usedSrc(m) {
+  const src = m.src || [];
+  if (!m.chk || !m.chk.lines || m.mode === 'web') return src;
+  const cited = new Set(Array.from(String(m.a || '').matchAll(/\[(\d{1,2})\]/g), (x) => +x[1]));
+  if (cited.size) return src.filter((x) => cited.has(x.n));
+  return ['none', 'out', 'mine', 'mineOut'].includes(m.chk.v) ? [] : src;
+}
 function mediaOf(m) {
-  const src = (m.src || []).filter((x) => x.sc || (x.im && x.im.length));
-  const cited = new Set(Array.from(String(m.a || '').matchAll(/\[(\d)\]/g), (x) => +x[1]));
+  const src = usedSrc(m).filter((x) => x.sc || (x.im && x.im.length));
+  const cited = new Set(Array.from(String(m.a || '').matchAll(/\[(\d{1,2})\]/g), (x) => +x[1]));
   const use = cited.size ? src.filter((x) => cited.has(x.n)) : src;
   const scenes = [], pics = [];
   use.forEach((x) => {
@@ -287,7 +295,7 @@ export default function DuckChatPage() {
         const md = /[0-9٠-٩]/.test(text) ? { mode: 'calc', calcNone: 1 } : {};
         const r2 = await askDuck(text, from.split('?')[0], md.mode ? [] : turns(base), { mode: md.mode, mean: opt.mean, mem: memOf(base) });
         reply = { a: r2.a, by: r2.by, src: r2.src || [], left: r2.left, chk: r2.chk, ...md };
-      } else reply = { a: r.a, by: r.by, src: r.src || [], left: r.left, ...(r.chk ? { chk: r.chk } : {}), ...(r.ask ? { ask: { ...r.ask, again: opt.mode === 'again' ? 1 : 0 } } : {}), ...(opt.mode === 'talk' ? { talk: 1 } : {}), ...(opt.step ? { step: opt.step } : {}), ...(TEXT.has(opt.mode) || opt.mode === 'web' ? { mode: opt.mode } : {}), ...(opt.look ? { look: opt.look, des: opt.des || '', info: opt.info || {} } : {}), ...(opt.file ? { file: { ...opt.file, ...(r.size ? { got: r.size } : {}) } } : {}) };
+      } else reply = { a: r.a, by: r.by, src: r.src || [], left: r.left, ...(r.chk ? { chk: r.chk } : {}), ...(opt.seen && r.chk ? { seen: opt.seen } : {}), ...(r.ask ? { ask: { ...r.ask, again: opt.mode === 'again' ? 1 : 0 } } : {}), ...(opt.mode === 'talk' ? { talk: 1 } : {}), ...(opt.step ? { step: opt.step } : {}), ...(TEXT.has(opt.mode) || opt.mode === 'web' ? { mode: opt.mode } : {}), ...(opt.look ? { look: opt.look, des: opt.des || '', info: opt.info || {} } : {}), ...(opt.file ? { file: { ...opt.file, ...(r.size ? { got: r.size } : {}) } } : {}) };
     } catch (x) {
       // the free second explanation is used up today: the right answer and why are already on the card
       if (opt.mode === 'again' && x.code === 'limit') { setMsgs(base); setBusy(false); return; }
@@ -866,10 +874,10 @@ export default function DuckChatPage() {
               )}
               {m.step && !m.step.quiz && m.step.k + 1 >= m.step.steps.length && i === msgs.length - 1 && <p className="pd-dk-dim">{t('duck.done')}</p>}
               {i === msgs.length - 1 && typeof m.left === 'number' && m.left <= 10 && <p className="pd-dk-dim">{t('duck.left').replace('{n}', m.left)}</p>}
-              {m.src && m.src.length > 0 && (
+              {usedSrc(m).length > 0 && (
                 <div className="pd-dk-src">
                   <span>{t('duck.sources')}</span>
-                  {m.src.map((s) => (
+                  {usedSrc(m).map((s) => (
                     <button type="button" key={s.i} onClick={() => go(s)}>
                       <sup className="pd-dk-n">{s.n}</sup>{s.k === 'web' ? <Globe size={14} aria-hidden="true" /> : s.k === 'lib' ? <FileText size={14} aria-hidden="true" /> : <BookOpen size={14} aria-hidden="true" />}
                       <span>
@@ -880,7 +888,7 @@ export default function DuckChatPage() {
                   ))}
                 </div>
               )}
-              {m.chk && ['none', 'out', 'mixed'].includes(m.chk.v) && m.mode !== 'web' && !m.step && i === msgs.length - 1 && msgs[i - 1] && msgs[i - 1].me && (
+              {m.chk && ['none', 'out', 'mixed', 'mineOut'].includes(m.chk.v) && m.mode !== 'web' && !m.step && i === msgs.length - 1 && msgs[i - 1] && msgs[i - 1].me && (
                 <div className="pd-dkc-acts"><button type="button" onClick={() => { const pq = msgs[i - 1].t; setMsgs((ms) => [...ms, { me: 1, t: t('duck.webGo') + ' · ' + pq }]); ask(pq, msgs.slice(0, i - 1), { mode: 'web' }); }} disabled={busy}><Globe size={14} />{t('duck.webGo')}</button></div>
               )}
               {m.by !== 'duck' && !m.step && !m.talk && <TrustActs m={m} q={(msgs[i - 1] && msgs[i - 1].t) || ''} t={t} onVer={(r) => setMsgs((ms) => ms.map((x, j) => (j === i ? { ...x, a: r.a || x.a, chk: r.chk || x.chk, src: r.src || x.src } : x)))} />}

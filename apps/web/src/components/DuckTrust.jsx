@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ShieldCheck, ShieldAlert, ShieldQuestion, BadgeCheck, Flag, LoaderCircle, Send, Calculator, CircleAlert, Globe } from 'lucide-react';
+import { ShieldCheck, ShieldAlert, ShieldQuestion, BadgeCheck, Flag, LoaderCircle, Send, Calculator, CircleAlert, Globe, Paperclip } from 'lucide-react';
 import { verifyDuck, reportDuck } from '@/lib/duck';
 import { FORMULAS, compute, inQuestion, round } from '@/lib/duckCalc';
 
@@ -39,7 +39,7 @@ export function answerHtml(a, chk, t) {
 }
 
 const CHIP = {
-  site: [ShieldCheck, 'ok'], fixed: [BadgeCheck, 'ok'], mixed: [ShieldAlert, 'mid'], out: [ShieldQuestion, 'warn'], none: [ShieldQuestion, 'warn'], web: [Globe, 'mid'],
+  site: [ShieldCheck, 'ok'], fixed: [BadgeCheck, 'ok'], mixed: [ShieldAlert, 'mid'], out: [ShieldQuestion, 'warn'], none: [ShieldQuestion, 'warn'], web: [Globe, 'mid'], mine: [Paperclip, 'ok'], mineOut: [Paperclip, 'mid'],
 };
 export function TrustChip({ chk, t }) {
   if (!chk || !CHIP[chk.v]) return null;
@@ -72,7 +72,7 @@ export function TrustActs({ m, q, t, onVer }) {
     setSt('ver');
     try {
       const ids = (m.src || []).filter((s) => s.k !== 'lib').map((s) => s.i);
-      const r = await verifyDuck(q, m.a, ids, m.by);
+      const r = await verifyDuck(q, m.a, ids, m.by, m.seen ? { seen: m.seen, mine: m.chk.lines.flatMap((x, k) => (x === 'mine' ? [k] : [])) } : {});
       onVer({ a: r.a, chk: r.chk, src: r.src });
       setSt('');
     } catch { setSt('verBad'); }

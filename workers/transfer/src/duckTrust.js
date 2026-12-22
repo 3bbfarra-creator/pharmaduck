@@ -24,17 +24,66 @@ const FRAME_RE = /^\s*(\**\s*)?(الجواب\s*[:：]|✅|❌|الخلاصة\s*[
 // «[1, 3]» and «[1،3]» → «[1][3]»
 export const tidyRefs = (a) => String(a).replace(/\[(\d{1,2}(?:\s*[,،]\s*\d{1,2})+)\]/g, (_, x) => x.split(/\s*[,،]\s*/).map((n) => `[${n}]`).join(''));
 
-export function lineCheck(a0, secs) {
+/* ---------- 0. an answer as plain text ---------- */
+// what a model leaves in an answer that the chat can't draw: LaTeX («$C_{max}$» → «Cmax»), one star around a phrase
+const TEX = { times: '×', cdot: '·', div: '÷', pm: '±', le: '≤', leq: '≤', ge: '≥', geq: '≥', neq: '≠', ne: '≠', approx: '≈', sim: '~', to: '→', rightarrow: '→', longrightarrow: '→', Rightarrow: '⇒', leftarrow: '←', leftrightarrow: '↔', rightleftharpoons: '⇌', uparrow: '↑', downarrow: '↓', infty: '∞', circ: '°', degree: '°', propto: '∝', sqrt: '√', sum: 'Σ', int: '∫', partial: '∂',
+  alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', Delta: 'Δ', epsilon: 'ε', varepsilon: 'ε', zeta: 'ζ', eta: 'η', theta: 'θ', kappa: 'κ', lambda: 'λ', mu: 'µ', nu: 'ν', pi: 'π', rho: 'ρ', sigma: 'σ', tau: 'τ', phi: 'φ', chi: 'χ', psi: 'ψ', omega: 'ω', Omega: 'Ω', ln: 'ln', log: 'log', exp: 'exp', min: 'min', max: 'max', quad: ' ', qquad: ' ', left: '', right: '', displaystyle: '' };
+const DIG = '0123456789+-', SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻', SUB = '₀₁₂₃₄₅₆₇₈₉₊₋';
+const small = (x, to) => (/^[0-9+-]+$/.test(x) ? Array.from(x).map((c) => to[DIG.indexOf(c)]).join('') : null);
+function untex(x) {
+  let s = x;
+  for (let k = 0; k < 4; k++) {
+    s = s.replace(/\\(?:text|mathrm|mathbf|textbf|textit|mathit|mathsf|operatorname|ce|boxed|bar|hat|overline|vec)\s*\{([^{}]*)\}/g, '$1')
+      .replace(/([_^])\{([^{}]*)\}/g, (_, c, v) => (v = v.trim(), small(v, c === '^' ? SUP : SUB) || (c === '_' ? v : /^\\circ$/.test(v) ? '°' : `^(${v})`)))
+      .replace(/\\[dt]?frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, (_, n, d) => `${/[\s+−-]/.test(n.trim()) ? `(${n.trim()})` : n.trim()} / ${/[\s+−×-]/.test(d.trim()) ? `(${d.trim()})` : d.trim()}`);
+  }
+  return s.replace(/\^\s*\\circ/g, '°').replace(/([_^])([0-9A-Za-z])/g, (_, c, v) => small(v, c === '^' ? SUP : SUB) || (c === '_' ? v : `^${v}`))
+    .replace(/\\([A-Za-z]+)/g, (m, w) => (w in TEX ? TEX[w] : w)).replace(/\\[,;:! ]/g, ' ').replace(/\\([%$&#_{}])/g, '$1').replace(/[{}]/g, '').replace(/ {2,}/g, ' ').trim();
+}
+export function tidyText(a) {
+  return String(a)
+    .replace(/\$\$([^$]+)\$\$/g, (_, x) => untex(x)).replace(/\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)/g, (_, x, y) => untex(x || y))
+    // «$5 to $10» is money: a formula has a letter command, a sub/superscript, or stands tight between its signs
+    .replace(/\$([^$\n]{1,200}?)\$/g, (m, x) => (/[\\_^{}=]/.test(x) || /^[A-Za-z][A-Za-z0-9+\-]*$/.test(x) ? untex(x) : m))
+    .replace(/\\(?:text|mathrm|frac)\s*\{[^\n]*?\}(?:\s*\{[^\n]*?\})?/g, (m) => untex(m))
+    .split('\n').map((l) => l.replace(/(^|[\s(«:،.])\*(?![\s*])([^*\n]+?)\*(?=$|[\s).،:»!?؟])/g, '$1$2').replace(/^\s*#{1,6}\s+(.+)$/, '**$1**').replace(/\*{4}/g, '**')).join('\n');
+}
+// a word in a script nobody used here («عمر ნახევری»): a slip of the model's. Not when the student asked for a translation, wrote in
+// that script himself, or there are too many for a slip. → the words
+const ODD = /(?![\p{Script=Latin}\p{Script=Arabic}\p{Script=Greek}\p{Script=Common}\p{Script=Inherited}])\p{L}/u;
+export function strayWords(a, given = '') {
+  if (ODD.test(given) || /ترجم|translat/i.test(given)) return [];
+  const ws = String(a).split(/\s+/), odd = ws.filter((w) => ODD.test(w));
+  return odd.length && odd.length <= Math.max(3, ws.length * 0.05) ? odd : [];
+}
+export const dropWords = (a, odd) => odd.reduce((s, w) => s.replace(w, ''), String(a)).replace(/[ \t]{2,}/g, ' ').replace(/ +([.،,:؛])/g, '$1');
+
+// what a line takes from the student's own picture or file ends with this mark (duck.js promptOf); it is never shown
+export const MINE = '[مرفق]';
+const MINE_RE = /\s*\[\s*(?:من\s+)?(?:ال)?(?:مرفق|صورة|صورتك|ملف|ملفك)\s*\]/g;
+// the outside label written on a line itself, instead of one heading above them all
+const OUT_TAG = /\s*[[(]\s*من برّ?ا (?:شرح الموقع|الشرح)\s*:?\s*[\])]\s*:?/g;
+
+// own: the text of the student's picture or file. Lines from it are `mine`: neither the notes nor unsourced
+export function lineCheck(a0, secs, own = '') {
   let cut = 0;
   const n = secs.length;
-  const a = tidyRefs(a0).replace(/\[(\d{1,2})\]/g, (m, k) => (+k >= 1 && +k <= n ? m : (cut++, '')));
+  const ownBag = new Set(words(own));
+  const tag = [];
+  const a = tidyRefs(a0).replace(/\[(\d{1,2})\]/g, (m, k) => (+k >= 1 && +k <= n ? m : (cut++, ''))).split('\n').map((l, i) => {
+    const mine = l.replace(MINE_RE, ''), x = mine.replace(OUT_TAG, ' ');
+    // a mark on a line that shares nothing with the picture is not believed
+    tag[i] = x !== mine ? 'out' : mine !== l && words(mine).some((w) => ownBag.has(w)) ? 'mine' : '';
+    return x === l ? l : x.replace(/ {2,}/g, ' ').replace(/ +([.،,:])/g, '$1').replace(/^ (?=[^\s-])/, '').trimEnd();
+  }).join('\n');
   const bag = secs.map((d) => new Set(words(`${d.h} ${d.en || ''} ${d.t}`)));
-  let out = false, any = 0, ok = 0, bad = 0, none = false;
+  let out = false, any = 0, ok = 0, bad = 0, mine = 0, none = false;
   const lines = a.split('\n').map((l, i) => {
     if (i < 3 && NONE_RE.test(l)) { none = true; return 'out'; }
     if (OUT_RE.test(l)) { out = true; return 'out'; }
     const refs = Array.from(l.matchAll(/\[(\d{1,2})\]/g)).map((m) => +m[1] - 1);
     const ws = Array.from(new Set(words(l.replace(/\[\d{1,2}\]/g, ''))));
+    if (!refs.length && tag[i]) { any++; if (tag[i] === 'mine') mine++; return tag[i]; }
     if (!refs.length && (ws.length < 4 || FRAME_RE.test(l))) return '';
     any++;
     if (refs.length) {
@@ -48,7 +97,8 @@ export function lineCheck(a0, secs) {
     bad++; return 'none';
   });
   const outs = lines.filter((x) => x === 'out').length;
-  const v = none || !n ? 'none' : !any ? 'site' : ok && !outs && bad / any <= 0.2 ? 'site' : ok ? 'mixed' : 'out';
+  // from the picture or file: alone, or with what is outside the notes
+  const v = mine && !ok ? (!outs && bad / any <= 0.2 ? 'mine' : 'mineOut') : none || !n ? 'none' : !any ? 'site' : ok && !outs && bad / any <= 0.2 ? 'site' : ok ? 'mixed' : 'out';
   return { a, lines, v, cut };
 }
 
@@ -63,12 +113,22 @@ function numsOf(line) {
   for (const m of l.matchAll(NUM_RE)) {
     const v = plain(m[1]);
     const lead = l.slice(0, m.index);
-    if (/^\s*([-•*]\s*)?$/.test(lead) && /^[.)\-:]/.test(l.slice(m.index + m[1].length))) continue;
+    if (/^\s*([-•*]\s*)?\**$/.test(lead) && /^[.)\-:]/.test(l.slice(m.index + m[1].length))) continue;
     if (!m[2] && !/\./.test(v) && +v <= 10) continue;
     out.push({ v, raw: (m[1] + (m[2] || '')).trim() });
   }
   return out;
 }
+// the same amount in another unit («1 L» in the question, «1000 mL» in the answer), or a plain equality («1 g = 1000 mg»), is not a
+// new number
+const BASE = { mcg: ['m', 0.001], 'µg': ['m', 0.001], 'μg': ['m', 0.001], mg: ['m', 1], 'ملغ': ['m', 1], 'ملغم': ['m', 1], 'ملجم': ['m', 1], g: ['m', 1e3], 'غرام': ['m', 1e3], kg: ['m', 1e6], 'كغ': ['m', 1e6], 'كيلو': ['m', 1e6],
+  ml: ['v', 1], 'مل': ['v', 1], l: ['v', 1e3], 'لتر': ['v', 1e3], min: ['t', 1], minute: ['t', 1], minutes: ['t', 1], 'دقيقة': ['t', 1], 'دقيقه': ['t', 1], h: ['t', 60], hr: ['t', 60], hrs: ['t', 60], hour: ['t', 60], hours: ['t', 60], 'ساعة': ['t', 60], 'ساعه': ['t', 60], 'ساعات': ['t', 60], day: ['t', 1440], days: ['t', 1440], 'يوم': ['t', 1440] };
+const QTY = new RegExp(`(\\d+(?:,\\d{3})*(?:\\.\\d+)?)\\s*(${Object.keys(BASE).sort((x, y) => y.length - x.length).join('|')})(?![\\p{L}/])`, 'giu');
+const qtys = (txt) => Array.from(digits(txt).matchAll(QTY)).map((m) => { const b = BASE[m[2].toLowerCase()]; return { v: plain(m[1]), at: m.index, end: m.index + m[0].length, k: b[0] + Number((+plain(m[1]) * b[1]).toPrecision(8)) }; });
+const sameAs = (l, have) => {
+  const qs = qtys(l), d = digits(l);
+  return new Set(qs.filter((x, i) => have.has(x.k) || [qs[i - 1], qs[i + 1]].some((y) => y && y.k === x.k && /^\s*=\s*$/.test(d.slice(Math.min(x.end, y.end), Math.max(x.at, y.at))))).map((x) => x.v));
+};
 const srcNums = (txt) => new Set(Array.from(digits(txt).matchAll(/\d+(?:,\d{3})*(?:\.\d+)?/g)).flatMap((m) => {
   const v = plain(m[0]); const f = String(+v);
   return [v, f, v.startsWith('0.') ? v.slice(1) : v];
@@ -76,12 +136,13 @@ const srcNums = (txt) => new Set(Array.from(digits(txt).matchAll(/\d+(?:,\d{3})*
 // → [{ k: line index, n: the text as written }] for numbers the sources never say (a sum the answer worked out is also listed:
 // the chat says «تأكد منه», not «غلط»)
 export function numCheck(a, srcText) {
-  const have = srcNums(srcText);
+  const have = srcNums(srcText), haveQ = new Set(qtys(srcText).map((x) => x.k));
   const out = [], seen = new Set();
   String(a).split('\n').forEach((l, k) => {
     if (OUT_RE.test(l)) return;
+    const same = sameAs(l, haveQ);
     numsOf(l).forEach(({ v, raw }) => {
-      if (have.has(v) || have.has(String(+v)) || seen.has(k + ':' + raw)) return;
+      if (same.has(v) || have.has(v) || have.has(String(+v)) || seen.has(k + ':' + raw)) return;
       seen.add(k + ':' + raw);
       // as written in the answer (Arabic digits kept), so the chat can find it
       const shown = (() => { const at = digits(l).indexOf(raw); return at >= 0 ? l.slice(at, at + raw.length) : raw; })();
@@ -101,6 +162,7 @@ export const VERIFY_SYS = [
   'إنت مراجع علمي صارم لأجوبة مساعد دراسة لطلاب الجامعة. ما تكتب جواب جديد.',
   'ردّك JSON بس، كائن واحد بالشكل: {"bad":[{"n":رقم السطر,"why":"السبب بجملة قصيرة","fix":"السطر نفسه مصحّح كامل، بنفس لغته وشكله وأرقام مقاطعه","quote":"جملة منسوخة حرفياً من المصادر بتثبت التصحيح"}]} بدون أي كلام قبله أو بعده وبدون ```.',
   'أول إشي: هل الجواب عن نفس الإشي اللي سأله الطالب؟ إذا فهم السؤال أو كلمة فيه بمعنى تاني (كلمة إلها معنيين)، زيد بالكائن "off":"شو قصد الطالب فعلاً، بجملة كاملة واضحة". إذا الجواب عن السؤال نفسه، ما تكتب off.',
+  'إذا مع المصادر «نص صورة الطالب» أو «ملف الطالب»: السؤال عنه هو. راجع الجواب عليه سطر سطر: كل صف بالجدول وكل خيار، والوحدة قبل الرقم (mcg مش mg). إذا الجواب ناقصه صف لازم يكون فيه، أو حاطه بالمكان الغلط، صحّح السطر من النص نفسه.',
   'quote لازم يكون نسخ حرفي من نص المصادر (مش ترجمة ولا إعادة صياغة). إذا التصحيح مش من المصادر، خلي quote فاضي "".',
   'حط بـ bad بس السطر اللي فيه غلط علمي أكيد: معلومة بتناقض المصادر، رقم أو جرعة أو وحدة غلط، دواء غلط، أو استنتاج غلط.',
   'سطر صح، أو مش متأكد منه، أو ناقص بس مش غلط: ما تحطه. إذا كله صح: {"bad":[]}.',
@@ -238,7 +300,8 @@ export async function fixOf(env, q, mode) {
    and the line is left out (doubt). The student sees only the final answer, with no mark of the review (owner,
    2026-12-21: «The student doesn't have to see the marked ones… only give the correct explanation or answer»). */
 const flat = (s) => digits(s).toLowerCase().replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[^\p{L}\p{N}.%/]+/gu, ' ').trim();
-export function applyVer(a, bad, srcText) {
+export function applyVer(a, bad, srcText, own = '') {
+  const mineQ = flat(own);
   const src = flat(srcText);
   const lines = String(a).split('\n');
   const fixed = [], doubt = [];
@@ -248,7 +311,7 @@ export function applyVer(a, bad, srcText) {
     const q = flat(b.quote);
     if (b.fix && q.length >= 12 && src.includes(q)) {
       const lead = (was.match(/^\s*[-•*]\s+/) || [''])[0];
-      lines[b.k] = lead && !/^\s*[-•*]\s+/.test(b.fix) ? lead + b.fix : b.fix;
+      lines[b.k] = (lead && !/^\s*[-•*]\s+/.test(b.fix) ? lead + b.fix : b.fix) + (mineQ.includes(q) ? ' ' + MINE : '');
       fixed.push({ k: b.k, was: was.replace(/^\s*[-•*]\s+/, '').slice(0, 400) });
     } else doubt.push({ k: b.k });
   });

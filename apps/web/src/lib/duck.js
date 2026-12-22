@@ -204,7 +204,7 @@ export function stepsOf(ch, max = 1800) {
 /* Trust (owner, 2026-12-21: «كيف ممكن نخليه مضمون لحد عالي»): a second model reads an answer against its sections
    («تحقق من الجواب», one question of the day) → { ver: { by, bad: [{ k: line, why }] } }; and «بلّغ عن غلط» goes to the
    developers (/dev «أخطاء Quack»), whose correction then answers the same question for everyone. */
-export const verifyDuck = (q, a, ids, by) => post('/duck/verify', { q, a, ids, by, id: deviceId(), token: (currentAccount() || {}).token || undefined });
+export const verifyDuck = (q, a, ids, by, own = {}) => post('/duck/verify', { q, a, ids, by, ...own, id: deviceId(), token: (currentAccount() || {}).token || undefined });
 export const reportDuck = (r) => post('/duck/report', { ...r, id: deviceId() });
 
 /* The chat's memory (owner, 2026-12-22: «الملخص خليه محتفظ فيه بذاكرته بدون ما يشوف الطالب»): its older turns folded into a
