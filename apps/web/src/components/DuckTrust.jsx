@@ -64,7 +64,7 @@ export function TrustKey({ chk, t }) {
 }
 
 // «تحقق من الجواب» and «بلّغ عن غلط» under an answer; onVer({ a, chk }) puts the checked (and maybe corrected) answer in the message
-export function TrustActs({ m, q, t, onVer }) {
+export function TrustActs({ m, q, t, onVer, children }) {
   const [st, setSt] = useState('');      // '', 'ver', 'verBad'
   const [rep, setRep] = useState(null);  // null | { note, st: '' | 'wait' | 'done' | 'bad' }
   const canVer = m.by !== 'fix' && !(m.chk && m.chk.ver) && m.chk && m.chk.lines;
@@ -86,6 +86,7 @@ export function TrustActs({ m, q, t, onVer }) {
   return (
     <>
       <div className="pd-dkc-acts pd-dk-tacts">
+        {children}
         {canVer && <button type="button" onClick={verify} disabled={st === 'ver'}>{st === 'ver' ? <LoaderCircle size={14} className="pd-dk-spin" /> : <BadgeCheck size={14} />}{t(st === 'ver' ? 'duck.trust.verifying' : 'duck.trust.verify')}</button>}
         {m.by !== 'fix' && !rep && <button type="button" onClick={() => setRep({ note: '', st: '' })}><Flag size={14} />{t('duck.trust.report')}</button>}
       </div>

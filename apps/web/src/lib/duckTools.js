@@ -19,7 +19,7 @@ const T = [
   ['viva', /(مناقش[ةه] (ال)?مشروع|(أسئل[ةه]|اسئل[ةه]) (ال)?(دكتور|لجن[ةه]|مناقش[ةه])|شو (ممكن|بدو|رح) يسألني|حضر(لي|ني)? (لل)?مناقش[ةه]|\bviva\b|defen[cs]e questions|oral exam|prepare me for (the|my) (defen[cs]e|discussion))/i],
   ['poster', /(بوستر|ملصق علمي|\bposter\b)/i],
   ['cards', /(فلاش ?كاردز?|فلاشكاردز?|flash ?-?cards?|بطاقات (حفظ|مراجع[ةه]|مذاكر[ةه])|\bcards\b|كروت (حفظ|مراجع[ةه]))/i],
-  ['exam', /(امتحان تجريبي|امتحن[ّ]?ي?ني|اختبرني|اختبار تجريبي|اعمل(ي|لي)? (لي )?(امتحان|اختبار|كويز)|سو[ّ]?ي?(لي)? (امتحان|اختبار|كويز)|بدي (امتحان|اختبار|كويز)|mock (exam|test)|practice (exam|test)|quiz me|test me|make (me )?(a )?(quiz|exam|test))/i],
+  ['exam', /(امتحان تجريبي|امتحن[ّ]?(ي?ني|ي)(?![ء-ي])|اختبرني|اختبار تجريبي|اعمل(ي|لي)? (لي )?(امتحان|اختبار|كويز)|سو[ّ]?ي?(لي)? (امتحان|اختبار|كويز)|بدي (امتحان|اختبار|كويز)|mock (exam|test)|practice (exam|test)|quiz me|test me|make (me )?(a )?(quiz|exam|test))/i],
   ['sum', /(لخ[ّ]?ص|ملخص|تلخيص|summar(y|i[sz]e))/i],
   ['table', /(جدول (مقارن[ةه]|بين|يقارن|بقارن)|قارن.{0,60}(بجدول|ب جدول|كجدول|table)|comparison table|compare .{0,60}(in|as) a table)/i],
   ['flow', /(مخطط|فلو ?تشارت|flow ?-?chart|\bdiagram\b|خريط[ةه] ذهني[ةه]|mind ?-?map|ارسم(لي)? (ال)?(آلي[ةه]|مسار|خطوات|مخطط))/i],
@@ -39,7 +39,7 @@ export function toolAsk(q) {
 }
 
 /* ---------- the topic and the chapter ---------- */
-const ASKW = /(^|\s)[وبلف]?(اعمل(ي|لي)?|سو[ّ]?ي(لي)?|ابني(لي)?|حضر(لي)?|جهز(لي)?|بدي|ساعدني|اكتب(لي)?|ممكن|لو سمحت|please|pls|make|create|build|prepare|give me|i need|i want|me|a|an|the|عن|على|حول|بخصوص|موضوع|لموضوع|ل|لي|في|من|بين|about|on|of|for|with|between|هاد|هاي|هذا|هذه|هدول|هيك|this|these|that)(?=\s|$)/gi;
+const ASKW = /(^|\s)[وبلف]?(اعمل(ي|لي)?|سو[ّ]?ي(لي)?|ابني(لي)?|حضر(لي)?|جهز(لي)?|بدي|ساعدني|اكتب(لي)?|ممكن|لو سمحت|please|pls|make|create|build|prepare|give me|i need|i want|me|a|an|the|عن|على|عليه|عليها|فيه|فيها|حول|بخصوص|موضوع|لموضوع|ل|لي|في|من|بين|about|on|of|for|with|between|هاد|هاي|هذا|هذه|هدول|هيك|this|these|that)(?=\s|$)/gi;
 export function topicOf(q, kind) {
   const [, re] = T.find(([k]) => k === kind) || [0, /$^/];
   let t = NWORD.reduce((s, [re]) => s.replace(re, ' '), String(q)).replace(/[٠-٩\d]{1,3}\s*(سؤال|أسئل[ةه]|اسئل[ةه]|بطاق[ةه]|بطاقات|questions?|cards?|يوم|أيام|ايام|days?)/gi, ' ');
