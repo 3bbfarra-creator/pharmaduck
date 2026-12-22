@@ -543,6 +543,10 @@ await item(29, 'one period of finished records, one size with no reference, defi
   return all({ period: PP.recPeriod(d) === 'from March 2026 to February 2027' && PP.recPeriod(own) === 'from January 2026 to February 2027' && !PP.recPeriod(TR()), same: /to February 2027/.test(j.secs.design) && /from March 2026 to February 2027\.\n1\. To a from records\.$/.test(f.secs.obj), open: !/with an analgesic prescription/.test(b) && /whether or not/.test(b), size: !/428 \[/.test(b) && /incomplete records/.test(b) && !/non-response/.test(b),
     defs: /Operational Definitions/.test(b) && /10 or more days per month \[1\]\./.test(b) && /Five or more/.test(b) && !/4000/.test(b), soft: /IBM SPSS/.test(b), tests: /\| overuse \| Frequency and percentage/.test(b) && /\| binary logistic regression \|/.test(b) && /\| Chi-square/.test(b), ref: !/<b>/.test(b), none: !PP.jobOf('meth', { design: 'd', sample: 's' }, d) });
 });
+await item(30, 'the review is written two parts at a time, the rest in order, and a part with none before it opens its own way', () => {
+  const d = RT({ pick: Array.from({ length: 12 }, (_, i) => 'k' + i), found: Array.from({ length: 12 }, (_, i) => ({ k: 'k' + i, t: 'T' + i, ab: 'x' })) });
+  return all({ order: PP.stagesOf(PP.jobsOf(d)).map((x) => x.join('+')).join() === 'front,rev0+rev1+rev2,meth', opens: /This part follows others/.test(PP.jobQ(d, 'rev1')) && !/«»/.test(PP.jobQ(d, 'rev2')) });
+});
 await item(29, 'far studies: a procedure, radiation and network pharmacology are never near', async () => {
   const L = ['Opioid use after open microdiscectomy surgery', 'Low-dose radiation therapy for osteoarthritis pain', 'Network pharmacology of an analgesic herb', 'Plane block for analgesic use', 'Analgesic overuse in older adults'].map((t, i) => ({ k: 's' + i, t, ab: 'Older adults used an analgesic.' }));
   const r = await G.gradeStudies(L, G.aboutOf({ topic: 'analgesic overuse', title: 'Analgesic overuse among older adults', design: 'retro', core: [['analgesic'], ['overuse'], ['older adult']] }), async () => '{"g":[[1,1],[2,1],[3,1],[4,1],[5,2]]}');

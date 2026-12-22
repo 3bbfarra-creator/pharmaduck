@@ -1256,7 +1256,10 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
   // what a student hands in or reads out is written by the rules of humanize.js; its language as the card says it, else both
   const prose = PROSE_MODES.has(mode0), hum = prose ? humanRules(['en', 'ar'].includes(body.lang) ? body.lang : '') : '';
   const sys = mode0 === 'deck' || mode0 === 'deckfill' ? DECK_SYS + (hum && `\n${hum}`) : isJson(mode0) ? TOOL_SYS + (hum && `\n${hum}`) : hum ? `${SYSTEM}\n${hum}` : undefined;
-  const redoStyle = async (texts) => (await polish(texts, freeAsk(env, day, 18000, !!(file || seen)))).t;
+  // the checks of a part of the proposal share one 20 s, whatever they ask: what they did not reach stays as code left it
+  let checksEnd = 0;
+  const partAsk = async (s, p) => { checksEnd = checksEnd || Date.now() + 20000; const ms = checksEnd - Date.now(); return ms > 1000 ? freeAsk(env, day, ms)(s, p) : null; };
+  const redoStyle = async (texts) => (await polish(texts, mode0 === 'pwrite' ? partAsk : freeAsk(env, day, 18000, !!(file || seen)))).t;
   const max = isJson(mode0) ? DECK_MAX : deck ? 2600 : 1800;
   // «حل هاد» with a dose question in the picture is as risky as one typed
   const risky = riskyOf(mode, q + ' ' + mean + ' ' + seen);
@@ -1266,7 +1269,9 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
   let pic = img;
   const t0 = Date.now();
   const ask = (o, bg, mx, op) => answer(env, day, promptOf(q, secs, hist, mode, { how: hway, mean, img: !!pic, file, seen, mem, parts, check, more: [study && !hints ? CLEAR : '', which ? whichAsk(which) : '', pairs.length && mode === 'ddi' && !hints ? ddiAsk(q, pairs) : ''].filter(Boolean).join('\n'), ...o }), pic, sys, bg, mx, op);
-  let got = await ask({}, big, max, { strong, mine: !!(file || seen), hedge: big || max > 1800 ? 0 : HEDGE_ASK });
+  let got = await ask({}, big, max, { strong, mine: !!(file || seen), hedge: mode0 === 'pwrite' ? HEDGE_ASK : big || max > 1800 ? 0 : HEDGE_ASK,
+    // a part of the proposal: one busy model is not waited for alone, and the card asks again by itself when none answers
+    ...(mode0 === 'pwrite' ? { within: 50000 } : {}) });
   // no model that sees has any left today: what was read in the picture is enough for any model
   if (!got && img && seen && !big) { pic = null; got = await ask({}, false, max, { strong, mine: true, hedge: HEDGE_ASK }); }
   const t1 = Date.now();
@@ -1301,7 +1306,7 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
         // a title's «translate it» in the prompt is not the student asking for another script
         const given = q.replace(/translat\w*|ترجم/gi, '');
         let t = at.map(([o, k]) => { const x = tidyText(o[k]); return dropWords(x, strayWords(x, given)); });
-        if (mode0 === 'pwrite') { const c = await checkWriting(t, { q, job: /^(front|rev|meth)/.test(body.job) ? body.job.replace(/\d+$/, '') : '', ask: freeAsk(env, day, 20000) }); t = c.t; warn = c.warn; }
+        if (mode0 === 'pwrite') { const c = await checkWriting(t, { q, job: /^(front|rev|meth)/.test(body.job) ? body.job.replace(/\d+$/, '') : '', ask: partAsk }); t = c.t; warn = c.warn; }
         t = await redoStyle(t);
         at.forEach(([o, k], i) => { o[k] = t[i]; });
         raw = JSON.stringify(j);

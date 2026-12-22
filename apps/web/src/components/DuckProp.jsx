@@ -3,7 +3,7 @@ import { countQ } from '@/lib/duckTools';
 import { TriangleAlert, FlaskConical, LoaderCircle, LogIn, Search, ShieldCheck, ShieldAlert, ShieldX, ExternalLink, Check, Plus, Settings2, BookOpen, ChevronDown, ChevronUp, Sparkles, RotateCcw, PenLine, FileDown, FileText, Eye, EyeOff } from 'lucide-react';
 import { askDuck } from '@/lib/duck';
 import { DESIGNS, MIN_STUDIES, titleQ, titlesOf, jsonOf, signedIn, checkTitles, findStudies, getStudy, scholarUrl, googleUrl, studyUrl, byline,
-  writeSetup, jobsOf, writeCost, jobQ, jobOf, jobOpt, jobDone, timelineOf, assemble, overClaims, coverOf, headsOf,
+  writeSetup, jobsOf, stagesOf, writeCost, jobQ, jobOf, jobOpt, jobDone, timelineOf, assemble, overClaims, coverOf, headsOf,
   rqOf, gradeOf, byGrade, sortFound, picksOk, wideOf, HOLD } from '@/lib/duckProp';
 import { freshDes } from '@/lib/duckDesigns';
 import { DesignChips } from '@/components/DuckPaper.jsx';
@@ -187,25 +187,41 @@ export default function DuckProp({ d, set, busy, setBusy, route, t, en, onSignIn
   /* ---- stage two: the writing ---- */
   const w = writeSetup(d);
   const upW = (o) => up((x) => ({ w: { ...writeSetup(x), ...o } }));
-  // the requests one after another; each answer is kept at once, so a stop keeps what was written
+  // each answer is kept at once, so a stop keeps what was written; the review's parts go two at a time, and busy free models are asked
+  // again after a rest (their limits are by the minute) instead of ending the whole work
   const build = (only, again) => run(T('writing'), async () => {
     let cur = d;
     const all = jobsOf(d), jobs = all.filter((j) => (only ? j === only : !jobDone(d, j)));
     // the methodology is written on the plan: the two always go together
     if (all.includes('plan') && jobs.some((j) => j === 'plan' || j === 'meth')) jobs.splice(0, jobs.length, ...all.filter((j) => jobs.includes(j) || j === 'plan' || j === 'meth'));
     up({ st: 'build' });
-    for (let k = 0; k < jobs.length; k++) {
-      const job = jobs[k];
-      setSay(T('writingN').replace('{k}', k + 1).replace('{n}', jobs.length).replace('{what}', T('job_' + job.replace(/\d+$/, ''))));
-      let got = null;
-      for (let tr = 0; tr < 2 && !got; tr++) {
-        const r = await askDuck(jobQ(cur, job, (again || 0) + tr * 7) + (tr ? '\n\nJSON only.' : ''), route, [], { mode: 'pwrite', ids: [], ...jobOpt(cur, job) });
-        got = jobOf(job, jsonOf(r.a), cur, r.chk);
+    let done = 0, stop = null;
+    const tell = (job) => setSay(T('writingN').replace('{k}', Math.min(done + 1, jobs.length)).replace('{n}', jobs.length).replace('{what}', T('job_' + job.replace(/\d+$/, ''))));
+    const askJob = async (job, tr) => {
+      for (let rest = 0; ; rest++) {
+        try { return await askDuck(jobQ(cur, job, (again || 0) + tr * 7) + (tr ? '\n\nJSON only.' : ''), route, [], { mode: 'pwrite', ids: [], ...jobOpt(cur, job) }); } catch (x) {
+          if (!['busy', 'net'].includes(x.code) || rest >= 3 || stop) throw x;
+          setSay(T('resting'));
+          await new Promise((ok) => { setTimeout(ok, 20000 + rest * 15000); });
+          tell(job);
+        }
       }
-      if (!got) { up({ st: cur.secs && Object.keys(cur.secs).length ? 'done' : 'write' }); const e = new Error('bad'); e.code = 'bad'; throw e; }
+    };
+    const write = async (job) => {
+      tell(job);
+      let got = null;
+      for (let tr = 0; tr < 2 && !got; tr++) { const r = await askJob(job, tr); got = jobOf(job, jsonOf(r.a), cur, r.chk); }
+      if (!got) { const e = new Error('bad'); e.code = 'bad'; throw e; }
       cur = { ...cur, secs: { ...(cur.secs || {}), ...got.secs }, ex: { ...(cur.ex || {}), ...(got.ex || {}) }, warn: { ...(cur.warn || {}), ...got.warn } };
       const c = cur;
+      done++;
       up(() => ({ secs: c.secs, ex: c.ex, warn: c.warn }));
+    };
+    for (const stage of stagesOf(jobs)) {
+      const left = stage.slice();
+      const worker = async () => { while (left.length && !stop) { try { await write(left.shift()); } catch (x) { stop = stop || x; } } };
+      await Promise.all([worker(), worker()]);
+      if (stop) { up({ st: cur.secs && Object.keys(cur.secs).length ? 'done' : 'write' }); throw stop; }
     }
     up({ st: 'done' });
   });
