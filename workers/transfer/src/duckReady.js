@@ -1,6 +1,6 @@
 // «تجهيز الأجوبة بالليل» (owner, 2026-12-22): free, from what is left of Google's day. It turns at midnight Pacific (10:00 in
 // Palestine), so from 2:00 to 9:00 the test site's cron (staging.yml, var DUCK_NIGHT = the site's address) writes questions from
-// each section of the notes, then answers them the usual way from that section alone. Only an answer whose every line stands in the
+// each section of the notes, then answers them the usual way, pinned to that section (the Drive library is read too). Only an answer whose every line stands in the
 // notes is kept; a risky question (a dose, a pregnancy…) is never prepared. The chat offers them while a student types.
 // A row belongs to its section's hash (duck/vh.json): when the section changes, its rows go and are written again.
 import { hashes, riskyOf } from './duckTrust.js';
