@@ -287,6 +287,11 @@ await item(12, 'an Arabic point in an English deck is written in English, or goe
   const a = await run({ p: [], fix: [{ n: 1, l: [1], t: 'Measures cadmium levels in blood.' }] }), b = await run({ p: [[1, [1]]] }), c = await run({ p: [[1, [1]]] }, 'ar');
   return all({ en: /Measures cadmium/.test(a.a), gone: !/[\u0600-\u06FF]/.test(b.a), arabic: /قياس/.test(c.a) });
 });
+await item(29, 'with no alternative anywhere, the warnings stay and it is said; harm in the source forbids', async () => {
+  const q = 'مريض عنده نقص G6PD ومعه UTI، شو بنعطيه؟';
+  const r = await ask({ q, ids: near(/G6PD/).slice(0, 3), study: 1 }, web([], '', { first: 'لازم نتجنب الـ Sulfonamides لأنها بتسبب hemolytic anemia [1].\nالخيار الأنسب Amoxicillin [1].' }), TV);
+  return all({ warned: /نتجنب الـ Sulfonamides/.test(r.a), out: !/Amoxicillin/.test(r.a), said: /ما لقينا بديل لنقص G6PD/.test(r.a), harm: !/TMP/.test(gg(q, 'الخيار الأنسب هو الـ TMP-SMX [1].', 'Sulfonamides مع G6PD deficiency = hemolytic anemia')) });
+});
 // how old a source is (duckWeb.js)
 await item(30, 'an old source: a newer one is searched for and goes first, else its year is beside it', async () => {
   const old = { title: 'Urinary Tract Infections During Pregnancy', url: 'https://www.aafp.org/pubs/afp/issues/2000/0201/p713.html', content: 'In pregnancy nitrofurantoin is used, avoid at term.' }, now = { title: 'UTI in pregnancy', url: 'https://cks.nice.org.uk/x', content: 'In pregnancy nitrofurantoin is the first choice, avoid at term. Last revised 2025.' };
@@ -542,6 +547,10 @@ await item(29, 'one period of finished records, one size with no reference, defi
   const b = PP.assemble({ ...d, secs: { ...d.secs, ...j.secs } }).body, f = PP.jobOf('front', { intro: 'i', problem: 'p', obj: 'General objective: to read records in 2026.\n1. To a from records in 2026.' }, d);
   return all({ period: PP.recPeriod(d) === 'from March 2026 to February 2027' && PP.recPeriod(own) === 'from January 2026 to February 2027' && !PP.recPeriod(TR()), same: /to February 2027/.test(j.secs.design) && /from March 2026 to February 2027\.\n1\. To a from records\.$/.test(f.secs.obj), open: !/with an analgesic prescription/.test(b) && /whether or not/.test(b), size: !/428 \[/.test(b) && /incomplete records/.test(b) && !/non-response/.test(b),
     defs: /Operational Definitions/.test(b) && /10 or more days per month \[1\]\./.test(b) && /Five or more/.test(b) && !/4000/.test(b), soft: /IBM SPSS/.test(b), tests: /\| overuse \| Frequency and percentage/.test(b) && /\| binary logistic regression \|/.test(b) && /\| Chi-square/.test(b), ref: !/<b>/.test(b), none: !PP.jobOf('meth', { design: 'd', sample: 's' }, d) });
+});
+await item(30, 'the review is written two parts at a time, the rest in order, and a part with none before it opens its own way', () => {
+  const d = RT({ pick: Array.from({ length: 12 }, (_, i) => 'k' + i), found: Array.from({ length: 12 }, (_, i) => ({ k: 'k' + i, t: 'T' + i, ab: 'x' })) });
+  return all({ order: PP.stagesOf(PP.jobsOf(d)).map((x) => x.join('+')).join() === 'front,rev0+rev1+rev2,meth', opens: /This part follows others/.test(PP.jobQ(d, 'rev1')) && !/«»/.test(PP.jobQ(d, 'rev2')) });
 });
 await item(29, 'far studies: a procedure, radiation and network pharmacology are never near', async () => {
   const L = ['Opioid use after open microdiscectomy surgery', 'Low-dose radiation therapy for osteoarthritis pain', 'Network pharmacology of an analgesic herb', 'Plane block for analgesic use', 'Analgesic overuse in older adults'].map((t, i) => ({ k: 's' + i, t, ab: 'Older adults used an analgesic.' }));

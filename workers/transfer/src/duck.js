@@ -28,7 +28,7 @@ import { memory, MEM_MAX, best, fuse, CHECK_ASK, cutCheck, checkOf, missed, miss
 import { applyVer, lineCheck, numCheck, riskyOf, VERIFY_SYS, verifyPrompt, verifyOf, semantic, embedMissing, ensureTrust, fixKey, fixOf, tidyRefs, tidyText, strayWords, dropWords, MINE, noRefs, hasRefs, plainSay, manyAsked, tagged, noTag, hollow, dropWeak, recount } from './duckTrust.js';
 import { spell } from './duckSay.js';
 import { doseGuard, isDoseNote as isDose1, isCutNote, hasAmount } from './duckDose.js';
-import { groupGuard, groupsOf, isGroupNote, missed as unsaid, groupEn, groupAr, cautions, silent, speaksOf, offersAny, isSpecial } from './duckGroup.js';
+import { groupGuard, groupsOf, isGroupNote, missed as unsaid, groupEn, groupAr, cautions, silent, speaksOf, offersAny, warnsAny, noAlt, isSpecial } from './duckGroup.js';
 import { prove, needsProof, PROOF_SYS, readJson } from './duckProof.js';
 import { subsOf } from './duckNames.js';
 import { ddiTable, ddiNames, ddiPairs, ddiSecs, ddiAnswer, ddiAsk, whichOne, whichAsk } from './duckDdi.js';
@@ -1243,7 +1243,7 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
   const check = !!body.check && !hway && (!mode || mode === 'again');
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
-  const ck = await sha('v24|' + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v25|' + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = await cache.match(key);
   if (hit) { const j = await hit.json(); return [200, { src, ...j, cached: true }]; }
@@ -1256,7 +1256,10 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
   // what a student hands in or reads out is written by the rules of humanize.js; its language as the card says it, else both
   const prose = PROSE_MODES.has(mode0), hum = prose ? humanRules(['en', 'ar'].includes(body.lang) ? body.lang : '') : '';
   const sys = mode0 === 'deck' || mode0 === 'deckfill' ? DECK_SYS + (hum && `\n${hum}`) : isJson(mode0) ? TOOL_SYS + (hum && `\n${hum}`) : hum ? `${SYSTEM}\n${hum}` : undefined;
-  const redoStyle = async (texts) => (await polish(texts, freeAsk(env, day, 18000, !!(file || seen)))).t;
+  // the checks of a part of the proposal share one 20 s, whatever they ask: what they did not reach stays as code left it
+  let checksEnd = 0;
+  const partAsk = async (s, p) => { checksEnd = checksEnd || Date.now() + 20000; const ms = checksEnd - Date.now(); return ms > 1000 ? freeAsk(env, day, ms)(s, p) : null; };
+  const redoStyle = async (texts) => (await polish(texts, mode0 === 'pwrite' ? partAsk : freeAsk(env, day, 18000, !!(file || seen)))).t;
   const max = isJson(mode0) ? DECK_MAX : deck ? 2600 : 1800;
   // «حل هاد» with a dose question in the picture is as risky as one typed
   const risky = riskyOf(mode, q + ' ' + mean + ' ' + seen);
@@ -1266,7 +1269,9 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
   let pic = img;
   const t0 = Date.now();
   const ask = (o, bg, mx, op) => answer(env, day, promptOf(q, secs, hist, mode, { how: hway, mean, img: !!pic, file, seen, mem, parts, check, more: [study && !hints ? CLEAR : '', which ? whichAsk(which) : '', pairs.length && mode === 'ddi' && !hints ? ddiAsk(q, pairs) : ''].filter(Boolean).join('\n'), ...o }), pic, sys, bg, mx, op);
-  let got = await ask({}, big, max, { strong, mine: !!(file || seen), hedge: big || max > 1800 ? 0 : HEDGE_ASK });
+  let got = await ask({}, big, max, { strong, mine: !!(file || seen), hedge: mode0 === 'pwrite' ? HEDGE_ASK : big || max > 1800 ? 0 : HEDGE_ASK,
+    // a part of the proposal: one busy model is not waited for alone, and the card asks again by itself when none answers
+    ...(mode0 === 'pwrite' ? { within: 50000 } : {}) });
   // no model that sees has any left today: what was read in the picture is enough for any model
   if (!got && img && seen && !big) { pic = null; got = await ask({}, false, max, { strong, mine: true, hedge: HEDGE_ASK }); }
   const t1 = Date.now();
@@ -1301,7 +1306,7 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
         // a title's «translate it» in the prompt is not the student asking for another script
         const given = q.replace(/translat\w*|ترجم/gi, '');
         let t = at.map(([o, k]) => { const x = tidyText(o[k]); return dropWords(x, strayWords(x, given)); });
-        if (mode0 === 'pwrite') { const c = await checkWriting(t, { q, job: /^(front|rev|meth)/.test(body.job) ? body.job.replace(/\d+$/, '') : '', ask: freeAsk(env, day, 20000) }); t = c.t; warn = c.warn; }
+        if (mode0 === 'pwrite') { const c = await checkWriting(t, { q, job: /^(front|rev|meth)/.test(body.job) ? body.job.replace(/\d+$/, '') : '', ask: partAsk }); t = c.t; warn = c.warn; }
         t = await redoStyle(t);
         at.forEach(([o, k], i) => { o[k] = t[i]; });
         raw = JSON.stringify(j);
@@ -1386,18 +1391,20 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
     const asksDose = !mode && DOSE_Q.test(qx);
     const canWeb = risky && !mode && !hints && !file && !seen && !img && !pairs.length;
     // before the review, which takes up to 10 s: what the code alone sees is enough to know that the notes do not have it
-    let tr = null, src2 = null, done = false, tried = false;
+    let tr = null, src2 = null, done = false, tried = false, alone = false;
     const lost = (a, g) => (asksDose && (g.dose || UNSURE.test(a)) ? 'dose' : g.noDrug ? 'drug' : asksDose && !hasAmount(a) ? 'thin' : asksBack(a) ? 'back' : '');
-    const seek = async (why) => {
+    const seek = async (why, a) => {
       if (!why || tried) return null;
       tried = true;
       const r = await viaWeb();
       if (r) { got = r.g; tr = r.t; src2 = r.ws; web2 = done = true; return null; }
       // nothing there either: one sentence, not counted. An answer that lost nothing stays, and so does the drug when it was asked for too
       if (why !== 'drug' && (why !== 'dose' || DRUG_Q.test(q))) return null;
+      // no drug to give, and what to avoid is there with its source: that much is said
+      if (why === 'drug' && warnsAny(a)) { alone = true; return null; }
       const n = none(q); return [200, { ...n, a: asksDose ? NO_DOSE(q) : n.a, left: await back() }];
     };
-    if (canWeb) { const r = await seek(lost(raw, guarded(tidyRefs(raw), { secs, asked: q, full: `${q}\n${mean}`, hist, own: '' }))); if (r) return r; }
+    if (canWeb) { const g0 = guarded(tidyRefs(raw), { secs, asked: q, full: `${q}\n${mean}`, hist, own: '' }), r = await seek(lost(raw, g0), g0.lc.a); if (r) return r; }
     if (!done) tr = await trust(env, day, { q: mean ? `${q}\n(المقصود: ${mean})` : q, a: tidyRefs(raw), secs, file, seen, hist, by: got.by, p: got.p, verify: risky, dose, asked: q, how: hway });
     if (tr.off) {
       // a file, a picture or a tool keeps its own sources, so its answer is not written again: checked by code only
@@ -1413,13 +1420,14 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
       const r2 = clean(g), t2 = await trust(env, day, { q: mean ? `${q}\n(المقصود: ${mean})` : q, a: tidyRefs(r2), secs, file, seen, hist, p: g.p, verify: true, dose, asked: q, how: hway });
       return t2.off || asksBack(t2.a) || hollow(t2.a, r2, q, isDoseNote) ? null : { g, t: t2 };
     };
-    if (canWeb && !done) { const r = await seek(lost(tr.a, { dose: tr.lost, noDrug: tr.noDrug })); if (r) return r; }
+    if (canWeb && !done) { const r = await seek(lost(tr.a, { dose: tr.lost, noDrug: tr.noDrug }), tr.a); if (r) return r; }
     if (!done && !tableSays && (asksBack(tr.a) || hollow(tr.a, raw, q, isDoseNote))) {
       const r = await again(), w = !r && canWeb && !tried ? await viaWeb() : null;
       if (w) { got = w.g; tr = w.t; src2 = w.ws; web2 = true; }
       else if (!r) return [200, { ...none(q), left: await back() }];
       else { got = r.g; tr = r.t; src2 = null; }
     }
+    if (alone && !web2) { const no = noAlt(`${q}`); if (!tr.a.includes(no)) { tr.a += '\n' + no; if (tr.chk) tr.chk.lines = [...tr.chk.lines, '']; } }
     // the review or the second writing may have put the answer in
     if (hints && tr.a !== tidyRefs(raw) && await gaveAway(env, q, tr.a, said)) { tr = { a: safeHint(q, secs), chk: undefined }; src2 = []; keep = false; }
     if (tableSays) {

@@ -191,6 +191,10 @@ const line = (s, n, len) => `[S${n}] ${s.t} (${s.y || 'n.d.'}). ${mid(s.ab, len)
 
 // the requests, in order: the front (introduction, problem, objectives), the review in batches, a trial's plan, the methodology
 export const REV_N = 5;
+// two parts of the review are written at once, so each is told how to open
+const OPENS = ['', 'with the main figure one of these studies found', 'with the people or the setting these studies share', 'with a point on which these studies differ', 'with a method these studies share', 'with what one of these studies could not answer'];
+// the jobs in the order they depend on each other; those in one list may run together
+export const stagesOf = (jobs) => jobs.reduce((a, j) => { const l = a[a.length - 1]; if (l && /^rev/.test(j) && /^rev/.test(l[0])) l.push(j); else a.push([j]); return a; }, []);
 export function jobsOf(d) {
   const n = studies(d).length;
   const rev = Array.from({ length: Math.ceil(n / REV_N) }, (_, b) => 'rev' + b);
@@ -224,7 +228,7 @@ export function jobQ(d, job, again = 0) {
       `Write part ${b + 1} of ${K} of the review of previous studies. It covers exactly these ${part.length} studies, every one of them, each cited [S#].`,
       noInvent,
       'For each study say what it did (design, sample, place when the abstract says) and what it found: the result itself, with its main number when the abstract gives one, never only its aim or its method. When an abstract gives no result, say only what the study did; never write that a study "did not report" something. Write numbers as plain text, never LaTeX or $ signs. Compare it with the others, and note limits or gaps. One paragraph per one or two studies. Name a design as the study\'s own title does. Write an abbreviation out at its first use, or leave it out.',
-      b === 0 ? 'Start with one sentence that opens the review.' : `The review so far ends with: «${cut(String(prev || '').slice(-300), 300)}». Continue from there without repeating. Parts already open with: ${Array.from({ length: b }, (_, k) => `«${cut(String((d.secs || {})['rev' + k] || ''), 70)}»`).join(' ')}; open this one differently.`,
+      b === 0 ? 'Start with one sentence that opens the review.' : `${prev ? `The review so far ends with: «${cut(String(prev).slice(-300), 300)}». Continue from there without repeating.` : 'This part follows others: no general opening on the topic.'} Open it ${OPENS[1 + ((b - 1) % (OPENS.length - 1))]}.`,
       b === K - 1 ? 'End with a short paragraph on the gap that this proposal fills.' : 'Do not conclude the review yet.',
       'Studies:', part.map((s) => line(s, all.indexOf(s) + 1, 2000)).join('\n'),
       'Also extract from each abstract "ex": its design, sample (size and who), data collection tool and place; write "" for what the abstract does not say.',
