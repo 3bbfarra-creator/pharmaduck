@@ -144,6 +144,13 @@ await item(33, 'how two things differ is answered in words; a table only when th
   const d = await rt({ q: D }, { steps: [{ do: 'answer', topic: 'potency vs efficacy', asks: D, cmp: true }], sure: true });
   return all({ alone: alone.steps[0].do === 'answer' && alone.steps[0].cmp === 1, words: a.steps[0].do === 'answer' && a.steps[0].cmp === 1, asked: b.steps[0].do === 'table' && !('tbl' in b.steps[0]), hinted: c.steps[0].do === 'table', button: d.steps[0].do === 'answer' && d.steps[0].cmp === 1 });
 });
+await item(35, 'a question about an attached file is not a conversion unless Gemini says so too', async () => {
+  const conv = { steps: [{ do: 'convert', topic: 'file', to: 'docx' }], sure: true }, body = { id: 'd', q: 'عن شو بيحكي الملف', file: 'pdf' };
+  const alone = async (steps) => { S = { route: JSON.stringify({ ...conv, steps }) }; cache.clear(); return (await route(body, env(), Date.now(), async () => 5, async () => null, null))[1]; };
+  const a = await alone(conv.steps), b = await alone([{ do: 'sum', topic: 'file' }, ...conv.steps]);
+  const c = await rt({ q: 'غيرلي صيغة هالملف', file: 'pdf' }, conv);
+  return all({ alone: a.steps.length === 1 && a.steps[0].do === 'answer', rest: b.steps.length === 1 && b.steps[0].do === 'sum', confirmed: c.steps[0].do === 'convert' && c.steps[0].to === 'docx' });
+});
 // after the fix (owner, 2026-12-22): أ, ب, ج = 26, 27, 28
 const PQ = 'شو الجرعة القصوى للباراسيتامول باليوم للبالغ، ولمريض الكبد؟', PIDS = near(/paracetamol/i).slice(0, 3);
 const web = (site, main, more = {}) => ({ tavily: site, web0: 1, main: (us) => (/نتائج بحث بالإنترنت/.test(us) ? main : more.first), ...more });
