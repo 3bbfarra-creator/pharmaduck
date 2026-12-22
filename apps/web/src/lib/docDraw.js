@@ -7,7 +7,7 @@ import { KIT, lookOf, loadFonts, pdfOf } from '@/lib/deckDraw';
 import { pOf } from '@/lib/duckDeck';
 import { desOf } from '@/lib/duckDesigns';
 
-const { AR, f, fit, lines, heightOf, rr, shine, glass, bg, icon, tile, pill, save, blobOf } = KIT;
+const { AR, f, fit, lines, heightOf, paginate, rr, shine, glass, bg, icon, tile, pill, save, blobOf } = KIT;
 export const A4 = { W: 1240, H: 1754, pt: [595.28, 841.89] };
 export const A3 = { W: 1754, H: 2480, pt: [841.89, 1190.55] };
 
@@ -94,7 +94,8 @@ function U(ctx, T, rtl, w, s, V = 'tiles') {
     },
     para(t) {
       const L = fit(ctx, t, w, 999, { max: P, min: P, lh: 1.6 });
-      return { h: heightOf(L) + 18 * s, draw(c, x, y) { lines(c, L, x, y, w, { color: T.text, rtl }); } };
+      const mk = (L1) => ({ h: heightOf(L1) + 18 * s, L: L1, cut: (n) => [mk({ ...L1, ls: L1.ls.slice(0, n) }), mk({ ...L1, ls: L1.ls.slice(n) })], draw(c, x, y) { lines(c, L1, x, y, w, { color: T.text, rtl }); } });
+      return mk(L);
     },
     // a table: its rows as units, the head drawn again at the top of a new page
     table(head, rows) {
@@ -228,19 +229,7 @@ async function flow(doc, make, scale = 1) {
   const top0 = coverHead(m, T, rtl, P, doc, V);
   const bottom = P.H - 110;
   // lay the units on pages
-  const pages = [[]];
-  let y = P.M + top0.h, start = true;
-  for (let k = 0; k < units.length; k++) {
-    const u = units[k];
-    let need = u.h;
-    for (let j = k; units[j] && units[j].keep && units[j + 1]; j++) need += units[j + 1].h;   // a heading goes with what follows
-    if (!start && y + Math.min(need, bottom - P.M - 40) > bottom) {
-      pages.push([]); y = P.M + 20; start = true;
-      if (u.head) { pages[pages.length - 1].push({ u: u.head, y }); y += u.head.h; }
-    }
-    pages[pages.length - 1].push({ u, y });
-    y += u.h; start = false;
-  }
+  const pages = paginate(units, P.M + top0.h, P.M + 20, bottom);
   const out = [];
   for (let k = 0; k < pages.length; k++) {
     const c = document.createElement('canvas');

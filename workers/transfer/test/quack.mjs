@@ -459,6 +459,33 @@ await item(25, 'only the style changes: flagged, rewritten free, and put back wh
     sure: !Hz.sameFacts('Training may improve knowledge by 15% [S2].', 'Training improves knowledge by 15% [S2].'), busy: /62%/.test(busy.t[0]) && !/What is known/.test(busy.t[0]), inAsk: JSON.parse(r.a).md === good && r.used === 1, rules: seen.length > 0 && !seen.some((c) => /^You edit/.test(c.sys)) && /تجدر الإشارة/.test(Hz.humanRules('ar')),
     arabic: Hz.styleFlags(['تجدر الإشارة إلى أن التخزين كان سيئاً لدى 62% من المرضى في الدراسة [S1]، ويلعب الصيدلي دوراً محورياً في ذلك.']).length === 1, notice: /Siqi Chen/.test(fs.readFileSync(path.join(ROOT, 'workers/transfer/licenses/humanizer-LICENSE.txt'), 'utf8')) });
 });
+// 29: the result the owner sent back (2026-12-22), a records study with a role in its title and years still to come
+const RT = (o = {}) => ({ ...TR(), design: 'retro', title: 'Prevalence of analgesic overuse among older adults', titleEn: '', pop: 'older adults', place: '', w: { start: '2027-01', months: 6 }, secs: { obj: 'General objective: g.\n1. To determine the prevalence of analgesic overuse among older adults.\n2. To assess the association between age and overuse.\n3. To compare the prevalence of adverse reactions between the two groups.', design: 'd', sample: 's' },
+  found: [{ k: 'a', t: 'Overuse <b>headache</b>', ab: 'Overuse was defined as analgesic intake on 10 or more days per month.', au: ['A B'], y: 2020, j: 'J' }], ...o });
+await item(29, 'titles say what the design can show, with no year for records', () => {
+  const j = { titles: ['The Role of Pharmacists in Preventing Analgesic Overuse', 'Analgesic Overuse among Older Adults: A Records Review in 2026–2027', 'Factors Associated with Analgesic Overuse'].map((t) => ({ t, en: t })), keys: ['x'], core: [['a']], rq: { en: 'q', ar: 'س' } };
+  const t = PP.titlesOf(j, { design: 'retro' }).titles.map((x) => x.t), tr = PP.titlesOf(j, { design: 'trial' }).titles;
+  return all({ kept: t.length === 2 && !/Role|20\d\d/.test(t.join()), clean: t[0] === 'Analgesic Overuse among Older Adults: A Records Review', trial: tr.length === 3, own: PP.overClaims({ design: 'retro', title: 'دور الصيدلي في الحد من الإفراط' }) && !PP.overClaims({ design: 'trial', title: 'The role of x' }) });
+});
+await item(29, 'one period of finished records, one size with no reference, definitions, and a test for each objective', () => {
+  const d = RT(), own = RT({ title: 'Overuse in 2026–2027' });
+  const j = PP.jobOf('meth', { design: 'Records of 2026 are read.', setting: 'x', sample: 'Systematic random sampling is used. The inclusion criteria are records with an analgesic prescription. Our sample size is 428 [S1].', analysis: 'Appropriate statistical software is used with a level of 0.05.', collect: 'c', ethics: 'e',
+    defs: [{ t: 'analgesic overuse', d: 'Overuse is defined as analgesic use on 10 or more days per month', s: 1 }, { t: 'Polypharmacy', d: 'Two or more medicines used together', s: 1 }, { t: 'High dose', d: 'More than 4000 mg of paracetamol a day', s: 1 }], tests: [{ o: 1, v: 'overuse', t: 'Chi-square' }, { o: 2, v: 'overuse', t: 'binary logistic regression for several factors' }] }, d);
+  const b = PP.assemble({ ...d, secs: { ...d.secs, ...j.secs } }).body, f = PP.jobOf('front', { intro: 'i', problem: 'p', obj: 'General objective: to read records in 2026.\n1. To a.' }, d);
+  return all({ period: PP.recPeriod(d) === 'from March 2026 to February 2027' && PP.recPeriod(own) === 'from January 2026 to February 2027' && !PP.recPeriod(TR()), same: /to February 2027/.test(j.secs.design) && /from March 2026 to February 2027/.test(f.secs.obj), open: !/with an analgesic prescription/.test(b) && /whether or not/.test(b), size: !/428 \[/.test(b) && /incomplete records/.test(b) && !/non-response/.test(b),
+    defs: /Operational Definitions/.test(b) && /10 or more days per month \[1\]\./.test(b) && /Five or more/.test(b) && !/4000/.test(b), soft: /IBM SPSS/.test(b), tests: /\| overuse \| Frequency and percentage/.test(b) && /\| binary logistic regression \|/.test(b) && /\| Chi-square/.test(b), ref: !/<b>/.test(b), none: !PP.jobOf('meth', { design: 'd', sample: 's' }, d) });
+});
+await item(29, 'far studies: a procedure, radiation and network pharmacology are never near', async () => {
+  const L = ['Opioid use after open microdiscectomy surgery', 'Low-dose radiation therapy for osteoarthritis pain', 'Network pharmacology of an analgesic herb', 'Plane block for analgesic use', 'Analgesic overuse in older adults'].map((t, i) => ({ k: 's' + i, t, ab: 'Older adults used an analgesic.' }));
+  const r = await G.gradeStudies(L, G.aboutOf({ topic: 'analgesic overuse', title: 'Analgesic overuse among older adults', design: 'retro', core: [['analgesic'], ['overuse'], ['older adult']] }), async () => '{"g":[[1,1],[2,1],[3,1],[4,1],[5,2]]}');
+  return r.list.filter((x) => x.g).map((x) => x.k).join() === 's4';
+});
+await item(29, 'a citation that does not say its sentence goes, P is written right, and a bare abbreviation is spelled out', async () => {
+  const q = REV.q, t = ['Pharmacists reduce harm [S1]. Storage was poor in 62% of patients [S1, S2].', 'p', 'o'];
+  const bad = await G.checkWriting(t, { q, job: 'front', ask: async (sys) => (/check the citations/.test(sys) ? '{"no":[[1,1],[2,2]]}' : null) }), down = await G.checkWriting(t, { q, job: 'front', ask: async () => null });
+  const rev = await G.checkWriting(['Storage was poor in 62% (P = < .001) [S1]. Those with CMO improved by 15% [S2].'], { q, job: 'rev', ask: async (sys, p) => (/CMO/.test(p) ? '{"p":[[1,"Storage was poor in 62% (P = < .001) [S1]. Those with pens improved by 15% [S2]."]]}' : null) });
+  return all({ gone: bad.t[0] === 'Pharmacists reduce harm. Storage was poor in 62% of patients [S1].', down: down.t[0] === t[0], p: /P < \.001/.test(rev.t[0]), abbr: !/CMO/.test(rev.t[0]) });
+});
 
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, 500)}`}`));
