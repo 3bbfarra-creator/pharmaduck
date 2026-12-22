@@ -248,6 +248,11 @@ await item(29, 'G6PD and heart failure are groups: what harms there is out, what
   const b = gg('مريض معه قصور قلب بده مسكن شو بينفع؟', 'الـ ibuprofen مناسب إله [1].\nالـ paracetamol آمن [1].', 'In heart failure paracetamol is preferred. Avoid NSAIDs in heart failure.');
   return all({ g6pd: !/Nitrofurantoin|TMP/.test(a) && /Cephalexin/.test(a) && /ما بينفع لنقص G6PD/.test(a), hf: !/ibuprofen/.test(b) && /paracetamol/.test(b), topic: !Gr.groupsOf('شو أسباب قصور القلب؟').length });
 });
+await item(29, 'one sentence that offers one drug and forbids another is read drug by drug', async () => {
+  const q = 'مريض عنده نقص G6PD ومعه UTI، شو بنعطيه؟', t = 'G6PD deficiency: cefalexin is safe.', a = gg(q, 'بنقدر نعطيه Cefalexin أو Nitrofurantoin (مع إن الأخير ممنوع لو عنده فشل كلوي) [1]، ولازم نتجنب Dapsone [1].', t);
+  const b = gg(q, 'We can give cefalexin, but avoid nitrofurantoin and TMP-SMX [1].', t), c = gg('مريض عنده حساسية أسبرين، شو المسكن البديل؟', 'البديل الـ Paracetamol، كونه مش من الـ NSAIDs [1].\nإذا الحساسية خفيفة، ممكن الـ Celecoxib كونه بيختلف عن الـ Aspirin.', 'x');
+  return all({ a: /Cefalexin/.test(a) && !/Nitrofurantoin/.test(a) && /Dapsone/.test(a), b: /avoid nitrofurantoin and TMP-SMX/.test(b), c: /Paracetamol، كونه مش من الـ NSAIDs/.test(c) && !/Celecoxib|خفيفة/.test(c) });
+});
 await item(29, 'a penicillin allergy leaves a cephalosporin, with what the source says of the two', async () => {
   const q = 'عنده حساسية بنسلين ومعه UTI شو البديل؟', t = 'Cephalosporins have a small risk of cross-reactivity in penicillin allergy.';
   const c = Gr.cautions('Cephalexin 500 mg [1].', [], [{ h: 'UTI', t }], q);
@@ -258,6 +263,12 @@ await item(29, 'a warning on the family is a warning on the drug, both parts of 
   const sulf = 'Sulfisoxazole 1 g. Sulfonamides: avoid near term.', two = c('TMP-SMX 160/800 mg [1].', 'Trimethoprim is a folic acid antagonist, avoid in the first trimester. Sulfonamides: avoid near term.');
   return all({ family: /near term/.test(c('Sulfisoxazole 1 g [1].', sulf)[0] || ''), member: /near term/.test(c('Sulfamethoxazole [1].', sulf)[0] || ''), both: two.length === 2 && /first trimester/.test(two.join()) && /near term/.test(two.join()),
     silent: /ما ذكر تحذيرات الحمل \(Fosfomycin\)/.test(s('Fosfomycin 3 g [1].', 'Fosfomycin 3 g sachet.')), said: !s('Cephalexin [1].', 'Cephalexin is safe.') && !s('Sulfisoxazole 1 g [1].', sulf) });
+});
+await item(12, 'a correction in an English deck is English, never the pasted line of the source', async () => {
+  const secs = [{ h: 'Tests', t: 'Urine testing | للرصاص والزئبق والـ cadmium: بتستخدم كمان' }], raw = JSON.stringify({ slides: [{ n: 1, t: 'Tests', pts: [{ h: 'Urine testing', t: 'The best test of cadmium exposure.' }] }] });
+  const run = async (fixes) => { let k = 0; return P.prove('deckfill', raw, { secs, topic: 'cadmium', ask: async () => JSON.stringify({ p: [], fix: [{ n: 1, l: [1], t: fixes[Math.min(k++, fixes.length - 1)] }] }) }); };
+  const a = await run([secs[0].t, 'Also used for cadmium exposure.']), b = await run([secs[0].t]);
+  return all({ again: /Also used for cadmium/.test(a.a) && !/[\u0600-\u06FF]/.test(a.a), out: !/[\u0600-\u06FF]/.test(b.a) && b.rev.cut === 1 });
 });
 // how old a source is (duckWeb.js)
 await item(30, 'an old source: a newer one is searched for and goes first, else its year is beside it', async () => {

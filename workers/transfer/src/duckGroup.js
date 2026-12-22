@@ -148,6 +148,35 @@ const nsaidOk = (d, secs) => !/aspirin/i.test(d.w) && !d.cls && secs.some((x) =>
 
 const FOLLOWS = /^\s*(?:[-•*]\s+)?\**(?:و)?(?:ال)?(?:جرعه|مده|لان|ليش|السبب|بياخد|بتاخد|لمده|dose|duration|because|for \d)/i;
 // → { a, cut, left: how many suggested drugs stay }
+// What a line says of each drug in it: 'ban', 'offer' or ''. One sentence may do both («بنقدر نعطي A، بس نتجنب B»), and a word in brackets
+// is about something else («(ممنوع لو عنده فشل كلوي)»), so it is read around the drug: what follows it, else the last such word before it
+const OUT_M = new RegExp(`${HARD.source}|${BAN.source}|بدل(?:ا)?(?![\\p{L}])|instead of|rather than|(?<![\\p{L}])(?:مش|not)(?=\\s+(?:الـ?)?\\s*$)`, 'giu');
+const IN_M = new RegExp(`${OFFER.source}|${SAFE.source}|ستخد|بناخد|ياخد|نختار|خيار|(?<![a-z])(?:use[ds]?|using|give|choose|take|options?)(?![a-z])`, 'giu');
+const JOINS = /(?:^|[\s،,/+(])(?:و|او|or|and|زي|مثل|like|such as|[،,/+:])\s*(?:الـ?\s*|ال)?$|^\s*(?:و|او|or|and)?\s*$/iu;
+export function rolesOf(l, ds) {
+  const x = ar(l).length === l.length ? ar(l) : l, y = x.replace(/\([^()]*\)/g, (m) => ' '.repeat(m.length)), edge = (t) => t.search(/[،,.؛;](?:\s|$)|\n/);
+  const last = (t, re) => { let m = null; for (const k of t.matchAll(re)) m = k; return m; };
+  return ds.map((d, i) => {
+    // «A وB ممنوعين»: over the names joined to it
+    let k = i; while (ds[k + 1] && JOINS.test(y.slice(ds[k].end, ds[k + 1].at))) k++;
+    const rest = y.slice(ds[k].end, ds[k + 1] ? ds[k + 1].at : y.length), e = edge(rest), after = e < 0 ? rest : rest.slice(0, e);
+    // the word before the next drug is the next drug's: «A بس نتجنب B»
+    const own = ds[k + 1] && e < 0 ? after.replace(/\s(?:و(?=\S)|بس|لكن|ولكن|but|and|or|او)[\s\S]*$/iu, '') : after;
+    if (bans(own)) return 'ban';
+    // back over a list, not into another sentence
+    for (let j = i; ; j--) {
+      const start = j > 0 ? ds[j - 1].end : 0, gap = y.slice(start, ds[j].at);
+      const cutAt = Math.max(...Array.from(gap.matchAll(/[،,.؛;](?=\s|$)/g)).map((m) => m.index + 1), -1);
+      const near = cutAt < 0 ? gap : gap.slice(cutAt);
+      const o = last(near, OUT_M), n = last(near, IN_M);
+      if (o && (!n || n.index <= o.index + o[0].length || !/[،,.؛;]/.test(near.slice(o.index, n.index)))) { if (!n || n.index < o.index + o[0].length + 14) return 'ban'; }
+      if (n) return 'offer';
+      // a colon opens a list: «ممنوع: A، B»
+      if (j === 0 || !JOINS.test(cutAt < 0 ? gap : near) || /[.؛;](?:\s|$)/.test(gap)) break;
+    }
+    return SAFE.test(own.replace(NOSAFE, ' ')) ? 'offer' : '';
+  });
+}
 export function groupGuard(a, groups, secs, own, asked) {
   const al = allergyOf(asked);
   if (!groups.length && !al.any) return { a, cut: 0, left: 0 };
@@ -172,20 +201,26 @@ export function groupGuard(a, groups, secs, own, asked) {
     if (!l.trim()) { ban = false; out.push(l); return; }
     if (!all.length) { if (!(gone && FOLLOWS.test(ar(l)))) { gone = false; out.push(l); } return; }
     let lost = false, open = false;
+    const roles = rolesOf(l, all), mark = new Map(all.map((d, i) => [`${d.at}`, roles[i]]));
+    let at = 0;
     const head = (l.match(/^\s*(?:[-•*]\s+|\d{1,2}[.)]\s+)?/) || [''])[0];
     const kept = l.slice(head.length).split(CLAUSE).map((c) => {
-      const ds = found(c);
+      at = l.indexOf(c, Math.max(at, head.length));
+      const base = at; at += c.length;
+      const ds = found(c), role = (d) => mark.get(`${base + d.at}`) || '';
       const was = open; if (/[.؛;]\s*(?:\[\d+\]\s*)*$/.test(c)) open = false;
       // the rest of a sentence whose drug went goes with it
       if (!ds.length) return was ? null : c;
       open = false;
       if (ban) return c;
-      const x = ar(c), offers = hasAmount(c) || OFFER.test(x) || SAFE.test(x.replace(NOSAFE, ' '));
-      const sick = ds.filter((d) => allergen(d) && !(HARD.test(x) && !offers) && !((al.ids.has(d.id) || d.cls || isMine(d)) && (!offers || (ALLERGIC.test(x) && !hasAmount(c)))));
-      if (!sick.length && bans(c)) return c;
+      const x = ar(c), dosed = hasAmount(c);
+      // «حساسية الأسبرين» in the answer names the allergy, and so does the family of it
+      const named = (d) => (al.ids.has(d.id) || d.cls || isMine(d)) && !dosed && (role(d) !== 'offer' || ALLERGIC.test(x.slice(Math.max(0, d.at - 25), d.end + 14)));
+      const sick = ds.filter((d) => allergen(d) && role(d) !== 'ban' && !named(d));
+      if (!sick.length && bans(c) && !ds.some((d) => role(d) === 'offer')) return c;
       const safe = SAFE.test(ar(c)) || (groups.length > 0 && GROUPS[groups[0]][0].test(ar(c)));
-      const bad = ds.filter((d) => sick.includes(d) || (!(isMine(d) ? !safe : askBan && !safe) && !(al.any && isAllergen(al, d)) && !ok(d)));
-      left += ds.length - bad.length - ds.filter((d) => !bad.includes(d) && (isMine(d) && !safe)).length;
+      const bad = ds.filter((d) => sick.includes(d) || (role(d) !== 'ban' && !(isMine(d) ? !safe : askBan && !safe) && !(al.any && isAllergen(al, d)) && !ok(d)));
+      left += ds.length - bad.length - ds.filter((d) => !bad.includes(d) && ((isMine(d) && !safe) || role(d) === 'ban')).length;
       if (!bad.length) return c;
       if (sick.length) cutAl++;
       const rest = bad.filter((d) => !sick.includes(d)), no = rest.filter(never);
@@ -202,6 +237,8 @@ export function groupGuard(a, groups, secs, own, asked) {
     if (!lost) { gone = false; out.push(l); return; }
     let x = mend(kept);
     if (!found(x).length && hasAmount(x)) x = '';   // the dose of the drug that went
+    // «إذا المريض عنده حساسية خفيفة» with nothing after it
+    if (/^(?:و|ف)?(?:في حال|اذا|لو |if |when |in case)/i.test(ar(x)) && !CLAUSE.test(x)) x = '';
     gone = !found(x).length;
     if (!x || /[:：]\**\s*$/.test(x)) return;
     const refs = Array.from(new Set(l.match(/\[\d{1,2}\]/g) || [])).filter((r) => !x.includes(r)).join('');
