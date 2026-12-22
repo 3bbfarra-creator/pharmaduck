@@ -1,5 +1,5 @@
 // «اسأل البطة» (2026-12-20): turning the site's notes into plain text, and the word folding used for search.
-// Shared by the worker (src/duck.js), apps/web/tools/build-duck-index.mjs and workers/transfer/duck-lib.mjs.
+// Shared by the worker (src/duck.js), apps/web/tools/build-duck-index.mjs and workers/transfer/duckRows.mjs.
 // apps/web/src/lib/duck.js keeps its own copy of fold()/words(): keep the two the same.
 
 export const clean = (s) => String(s).replace(/\*\*/g, '').replace(/\|/g, ' / ').replace(/\s+/g, ' ').trim();

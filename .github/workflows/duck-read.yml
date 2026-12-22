@@ -2,9 +2,9 @@
 # (apps/google-apps-script/DuckText.gs, ~90 minutes a day from Google, ~3 days for the whole library).
 # workers/transfer/duck-read.mjs walks the Drive library with a service account, reads new and changed files (PDF
 # scans through Tesseract), keeps what it read in the Actions cache, and loads only the changes into the test
-# site's D1 (duck_lib), so Quack knows them without waiting for a deploy.
+# site's D1 (duck_piece, and the word index duck_word), so Quack knows them without waiting for a deploy.
 # Needs secret DUCK_SA_KEY: the JSON key of a Google Cloud service account (Drive API on) that is shared as Viewer on
-# the library folder. Without it the run does nothing and staging.yml keeps loading the sheet as before.
+# the library folder. Without it the run does nothing.
 # Runs every 6 hours (once this file is on main), on every push to staging, and by hand.
 name: Quack library
 
@@ -69,6 +69,10 @@ jobs:
         if: steps.on.outputs.on
         run: node duck-read.mjs read
 
+      - name: The word index against the full-text search it replaced
+        if: steps.on.outputs.on
+        run: node test/lib.mjs real
+
       - name: Into Quack (test site's D1)
         if: steps.on.outputs.on && env.CLOUDFLARE_API_TOKEN != ''
         run: |
@@ -87,6 +91,7 @@ jobs:
           [ "$ok" = yes ] || { echo "::warning::Quack library: D1 did not say what is loaded, so nothing was loaded now"; exit 0; }
           n=$(node duck-read.mjs sql "$cur")
           if [ "$n" != none ]; then
+            $W d1 execute pharmaduck-test --remote --yes --file=schema.sql -c wrangler.test.toml   # staging.yml may not have made the tables yet
             $W d1 execute pharmaduck-test --remote --yes --file=duck-lib.sql -c wrangler.test.toml
             node duck-read.mjs loaded
           fi

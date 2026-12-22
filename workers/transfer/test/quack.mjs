@@ -154,21 +154,19 @@ await item(37, 'Kilo: a busy model gives way to the next, never NVIDIA\'s trial 
     return all({ file: file === 0, order: asked[0] === 'prime-intellect/intellect-4:free' && asked[1] === 'upstage/solar-mini-4-5-free', nvidia: !asked.some((m) => /nvidia/.test(m)), answer: r.by === 'kilo' && /prodrug/.test(r.a) });
   } finally { globalThis.fetch = net; }
 });
-await item(39, 'the library is searched only when the notes do not answer or the question is risky, and the same words once', async () => {
-  let lib = 0;
-  const D = { ...db, prepare: (sql) => (/duck_lib MATCH/.test(sql) ? { bind: () => ({ all: async () => { lib++; return { results: [] }; } }) } : db.prepare(sql)) };
-  const send = async (q, pick, keep) => { lib = 0; S = { main: 'الـ omeprazole هو prodrug [1].', pick }; if (!keep) cache.clear(); await duck('/duck/ask', { id: 'dev1', q, ids: near(/omeprazole/i).slice(0, 3) }, env({ DB: D }), Date.now(), '1.1.1.1', 'https://x'); return lib; };
-  const q = 'كيف بيشتغل omeprazole؟';
-  const some = await send(q, '{"use":[1]}'), none = await send(q, '{"use":[]}');
-  for (const k of cache.keys()) if (!/cache\/lib\//.test(k)) cache.delete(k);
-  const again = await send(q, '{"use":[]}', true), dose = await send('شو جرعة omeprazole للحامل؟', '{"use":[1]}');
-  return all({ some: some === 0, none: none > 0, again: again === 0, dose: dose > 0 });
+await item(39, 'the library is found through its word index: the best piece first, half the words at least, few rows, a missing index is no answer', async () => {
+  const L2 = await from(path.join(SRC, 'duckLib.js')), { words } = await from(path.join(SRC, 'duckText.js'));
+  const text = ['omeprazole omeprazole proton pump gastric acid', 'furosemide loop diuretic sodium', 'proton pump general notes about many other things that are long and say little of it', 'أدوية القرحة omeprazole'];
+  const ix = L2.buildIndex(text.map((t, k) => [1000 + k * 1000, words(t)])); let rows = 0;
+  const go = (q, need = 1) => { const ws = words(q); return L2.searchIndex(async (bs) => { const r = bs.filter((b) => ix.has(b)).map((b) => ({ b, v: ix.get(b) })); rows += r.length; return r; }, ws, Math.ceil(ws.length * need), 6); };
+  const a = await go('omeprazole proton pump'), b = await go('omeprazole proton pump', 1), c = await go('القرحة'), d = await go('warfarin'), e = await L2.searchIndex(async () => [], ['x'], 1, 6);
+  return all({ first: a[0].id === 1000, whole: b.every((x) => x.hits === 3), arabic: c.length === 1 && c[0].id === 4000, none: !d.length, empty: !e.length, few: rows < 20 });
 });
 await item(38, 'Quack stops reading the database at its own ceiling: the library first, then everything, and starts again the next day', async () => {
   const { duck: d2, duckNight: n2 } = await import(pathToFileURL(path.join(SRC, 'duck.js')) + '?38');
   let rows = 0, lib = 0; const T0 = Date.UTC(2027, 0, 5, 12);
   const D = { prepare: (sql) => { let a = []; const o = { bind: (...x) => { a = x; return o; }, run: async () => ({}),
-    all: async () => { if (/duck_lib MATCH/.test(sql)) { lib++; return { results: [], meta: { rows_read: 9000 } }; } return { results: [], meta: { rows_read: 0 } }; },
+    all: async () => { if (/FROM duck_word/.test(sql)) { lib++; return { results: [], meta: { rows_read: 9000 } }; } return { results: [], meta: { rows_read: 0 } }; },
     first: async () => { if (a[0] !== '!rows') return /duck_use/.test(sql) ? { n: 1 } : null; const k = a[1] === '2027-01-05'; if (/INSERT/.test(sql) && k) rows += a[2]; return { n: k ? rows : a[2] || 0 }; } }; return o; }, batch: async () => [] };
   S = { main: 'الـ omeprazole هو prodrug [1].' };
   const send = async (at) => { cache.clear(); return d2('/duck/ask', { id: 'dev1', q: 'كيف بيشتغل omeprazole؟', ids: [] }, env({ DB: D, DUCK_READS_DAY: '20000' }), at, '1.1.1.1', 'https://x'); };
