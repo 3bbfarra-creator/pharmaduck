@@ -348,10 +348,10 @@ await item(19, 'two groups are computed, a missing value is never made up, and n
 });
 await item(20, 'a trial has every section, the student\'s own decisions, and one test for each objective', () => {
   const d = TR({ tr: { weeks: 12, prim: 'practice score' } });
-  const j = PP.jobOf('meth', { design: 'd', sample: 's', interv: 'It lasts 12 weeks. There are three sessions of 30 minutes.', random: 'A computer sequence is used. Balance matters.', said: { weeks: '10 weeks' }, tests: [{ o: 1, v: 'score', t: 't-test' }] }, d);
+  const j = PP.jobOf('meth', { design: 'd', sample: 's', interv: 'It lasts 12 weeks. There are three sessions of 30 minutes.', control: "The control group receives usual care.", collect: "A questionnaire is used. A pilot follows.", random: "A computer sequence is used. Balance matters.", said: { weeks: '10 weeks' }, tests: [{ o: 1, v: 'score', t: 't-test' }] }, d);
   const b = PP.assemble({ ...d, secs: { ...d.secs, ...j.secs } }).body;
   return all({ heads: ['The Intervention', 'Control Group', 'Randomization and Allocation Concealment', 'Outcomes', 'Measurement Schedule', 'Statistical Test for Each Objective'].every((h) => b.includes(`### ${h}`)), mine: /Primary outcome: practice score/.test(b) && /Duration \(weeks\): 12\b/.test(b),
-    blank: /Sessions: \[to be set/.test(b) && /Follow-up[^\n]*\[to be set/.test(b), noInvent: !/three sessions|computer/.test(b) && /12 weeks/.test(b), tests: /To a\. \| score \| t-test/.test(b) && /To b\. \| \[to be set/.test(b), asked: PP.trialGaps(d).length === 10 });
+    blank: /Sessions: \[to be set/.test(b) && /Follow-up[^\n]*\[to be set/.test(b), noInvent: !/three sessions|computer|usual care|questionnaire/.test(b) && /12 weeks/.test(b), tests: /To a\. \| score \| t-test/.test(b) && /To b\. \| \[to be set/.test(b), asked: PP.trialGaps(d).length === 10 });
 });
 await item(21, 'a trial\'s timeline has its own phases, and says when the time is too short', () => {
   const t = PP.timelineOf(TR({ months: 6, tr: { weeks: 12, fu: 12 } })), w = PP.timeWarn(TR({ months: 6, tr: { weeks: 12, fu: 12 } }));
@@ -366,12 +366,18 @@ await item(22, 'a study with no result gets it from its abstract, «we» is neve
   const j = JSON.parse(r.a), left = await ask(REV, { main: JSON.stringify({ md }) });
   const long = 'Background text. '.repeat(120) + 'Results: 62% stored it badly. ' + 'Conclusions: poor storage.';
   return all({ result: /62%/.test(j.md), we: /the authors found/i.test(j.md) && !/\bwe\b/i.test(j.md), ex: j.ex.length === 1, clean: !r.chk.warn, told: left.chk.warn && left.chk.warn.res.join() === '1', once: r.used === 1, kept: /62%/.test(G.shortAb(long, 600)) && G.shortAb(long, 600).length <= 620,
+    points: G.spell('a 15 percentage point improvement', 'improvement (15%)') === 'a 15% improvement',
     ours: G.noWe('We will recruit adults, as in earlier work [S1].', true) === 'We will recruit adults, as in earlier work [S1].', ar: G.noWe('وجدنا أن المعرفة تحسنت [S2].', true) === 'وجد الباحثون أن المعرفة تحسنت [S2].' });
 });
 await item(23, 'the question follows the language, and a drug name is the abstract\'s', async () => {
   const d = { ...TR(), rqs: { en: 'What?', ar: 'ما الأثر؟' }, voice: [2, 0, 0, 3, 0, 0] };
   const r = await ask(REV, { main: JSON.stringify({ md: 'A survey found that 62% stored insulin above 30 degrees [S1].\nPatients trained on metformn had knowledge improved by 15% [S2]. Those on warfarin improved by 15% too [S2].' }) });
   return all({ en: PP.rqOf(d) === 'What?', ar: PP.rqOf({ ...d, lang: 'ar' }) === 'ما الأثر؟' && /ما الأثر؟/.test(PP.jobQ({ ...d, lang: 'ar' }, 'front')), voice: !/what is known/i.test(PP.VOICE.flat().join(' ')), spelt: /metformin/.test(JSON.parse(r.a).md), foreign: !!(r.chk.warn && r.chk.warn.name.includes('warfarin')) });
+});
+await item('23b', 'no LaTeX, no stray script, and no empty «established procedures» in a proposal', async () => {
+  const r = await ask({ ...REV, lang: 'ar' }, { main: '{"md":"خزن $62\\%$ من المرضى الإنسولين المقמים فوق 30 درجة ($\\text{n} = 200$) [S1].\\nتحسنت المعرفة بنسبة $15$% بعد شهرين [S2]."}' });
+  const md = JSON.parse(r.a).md, j = PP.jobOf('meth', { design: 'd', sample: 's', random: 'تتم العشوائية وفق الآليات المعتمدة في الدراسات. يهم التوازن.' }, TR());
+  return all({ tex: /62%/.test(md) && /n = 200/.test(md) && !/[$\\\t]/.test(md), stray: !/\p{Script=Hebrew}/u.test(md), blank: j.secs.random === 'يهم التوازن.' });
 });
 await item(24, 'a name in the other direction is isolated, and a timetable is kept whole', () => {
   const f = (x) => fs.readFileSync(path.join(WEB, 'lib', x), 'utf8');

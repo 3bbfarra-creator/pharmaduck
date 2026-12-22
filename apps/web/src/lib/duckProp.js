@@ -186,7 +186,7 @@ export function jobQ(d, job, again = 0) {
       'Previous studies:', some.map((s, k) => line(s, all.indexOf(s) + 1, 1000)).join('\n'),
       '"intro": the introduction, 3–4 paragraphs: the background, the size of the problem, why it matters for pharmacy, and what this study adds.',
       '"problem": the research problem, 2 paragraphs: the gap the studies leave (in this population and place), its consequences, ending with the research question.',
-      '"obj": one line "General objective: …", then 3 to 5 specific objectives as a numbered list ("1. To assess …"), each measurable and matching the design.',
+      `"obj": one line "${d.lang === 'ar' ? 'الهدف العام: …' : 'General objective: …'}", then 3 to 5 specific objectives as a numbered list ("${d.lang === 'ar' ? '1. تقييم …' : '1. To assess …'}"), each on its own line, in the proposal's language, measurable, matching the design and answerable by an outcome (carrying out the programme is not an objective).`,
       'JSON only: {"intro":"…","problem":"…","obj":"…"}' + tail,
     ].join('\n\n');
   }
@@ -198,7 +198,7 @@ export function jobQ(d, job, again = 0) {
       head(d),
       `Write part ${b + 1} of ${K} of the review of previous studies. It covers exactly these ${part.length} studies, every one of them, each cited [S#].`,
       noInvent,
-      'For each study say what it did (design, sample, place when the abstract says) and what it found: the result itself, with its main number when the abstract gives one, never only its aim or its method. Compare it with the others, and note limits or gaps. One paragraph per one or two studies.',
+      'For each study say what it did (design, sample, place when the abstract says) and what it found: the result itself, with its main number when the abstract gives one, never only its aim or its method. When an abstract gives no result, say only what the study did; never write that a study "did not report" something. Write numbers as plain text, never LaTeX or $ signs. Compare it with the others, and note limits or gaps. One paragraph per one or two studies.',
       b === 0 ? 'Start with one sentence that opens the review.' : `The review so far ends with: «${cut(String(prev || '').slice(-300), 300)}». Continue from there without repeating.`,
       b === K - 1 ? 'End with a short paragraph on the gap that this proposal fills.' : 'Do not conclude the review yet.',
       'Studies:', part.map((s) => line(s, all.indexOf(s) + 1, 2000)).join('\n'),
@@ -226,7 +226,7 @@ export function jobQ(d, job, again = 0) {
     ...(trial ? ['The next five open with the researcher\'s decisions as a printed list, so do not repeat the list: 2–4 sentences each that explain and justify them by the cited studies, with no session number, duration, method or time that is not decided above.',
       '"interv": the intervention.', '"control": the control group.', '"random": randomization and allocation concealment.', '"outcomes": the primary and the secondary outcomes.', '"schedule": when the outcomes are measured.',
       '"said": each decided item above by its key, in the proposal\'s language and formal words, the same meaning and numbers.',
-      '"tests": for every specific objective, by its number, the outcome variable and the one statistical test that answers it in two parallel groups (with its alternative when the assumptions fail).'] : []),
+      `"tests": exactly ${objs(d).length || 'as many'} entries, one for each specific objective by its number: the outcome variable and the statistical test that answers it in two parallel groups, with its alternative when the assumptions fail (two groups: never a test for three or more).`] : []),
     '"collect": the data collection tool and procedure, its sections, the pilot study, validity and reliability.',
     '"analysis": the data analysis plan (software, descriptive and inferential tests, significance level).',
     '"ethics": ethical considerations (approval, informed consent, confidentiality).',
@@ -255,12 +255,18 @@ export function noVague(md, d, has) {
 const NW = 'one|two|three|four|five|six|seven|eight|nine|ten|twelve|single|weekly|fortnightly|monthly|جلسة واحدة|جلستين|جلستان|أسبوعين|أسبوعان|شهرين|شهران|أسبوعي|شهري|ثلاث|أربع|خمس|ست|سبع|ثماني|تسع|عشر';
 const QTY = new RegExp(`(?:\\d+|(?<!\\p{L})(?:${NW})\\p{L}*)[\\s-]*(?:\\p{L}+[\\s-]+){0,2}(?:sessions?|weeks?|months?|minutes?|hours?|days?|جلس\\p{L}*|[أا]سبوع\\p{L}*|[أا]سابيع|شهر\\p{L}*|[أا]شهر|دقيقة|دقائق|ساع\\p{L}*|يوم\\p{L}*|أيام)|(?<!\\p{L})(?:جلستين|جلستان|أسبوعين|أسبوعان|شهرين|شهران)`, 'iu');
 const HOW = /computer|software|envelope|block|coin|sequence generat|حاسوب|برنامج إحصائي|مظاريف|مغلفات|ظروف مغلقة|كتل/i;
+// a choice that belongs to one field, written as if it were made
+const CHOICE = [['ctrl', /(?:usual|standard|routine|conventional) (?:care|counsel\p{L}*|treatment)|waiting list|no intervention|الرعاية (?:المعتادة|الروتينية|القياسية|الاعتيادية)|قائمة انتظار/iu], ['tool', /questionnaire|checklist|\bscale\b|interview|استبيان|استبان[ةه]|قائمة (?:تحقق|ملاحظة)|مقابل[ةه]/iu]];
+// «by the established procedures» says nothing
+const BLANK = /(?:آليات|معايير|إجراءات|طرق|أساليب|بروتوكولات) (?:ال)?(?:معتمدة|متبعة|متعارف|قياسية)|(?:established|standard|accepted) (?:standards?|procedures?|practices?|methods?|protocols?|mechanisms?)/i;
 function onlySaid(md, w) {
   const mine = Object.values(w.tr).join(' ') + ' ' + w.months;
   return String(md).split('\n').map((l) => sents(l).filter((s) => {
+    if (BLANK.test(s)) return false;
     if (CITED.test(s)) return true;
     const q = s.match(QTY);
     if (q && !((q[0].match(/\d+/) || [])[0] && new RegExp(`(?<!\\d)${q[0].match(/\d+/)[0]}(?!\\d)`).test(mine))) return false;
+    if (CHOICE.some(([k, re]) => !said(w, k) && re.test(s))) return false;
     return !(HOW.test(s) && !(said(w, 'rand') && said(w, 'conc')));
   }).join(' ')).filter((l) => l.trim()).join('\n\n');
 }
@@ -286,7 +292,7 @@ function readJob(job, j, d) {
   ['design', 'sample', 'analysis'].forEach((k) => { o[k] = noVague(o[k], d, !!sampleOf(d)); });
   if (d.design === 'trial') {
     const w = writeSetup(d);
-    ['interv', 'control', 'random', 'outcomes', 'schedule'].forEach((k) => { o[k] = onlySaid(str2(j[k]), w); });
+    ['interv', 'control', 'random', 'outcomes', 'schedule', 'collect'].forEach((k) => { o[k] = onlySaid(str2(j[k]), w); });
     // the student's own decisions in the proposal's language; other numbers than his and his own words stand
     o.said = Object.fromEntries(TRIAL.filter(([k]) => said(w, k)).map(([k]) => { const x = str((j.said || {})[k], 400); return [k, x && nums(x) === nums(said(w, k)) ? { of: said(w, k), t: x } : null]; }).filter((x) => x[1]));
     o.tests = (Array.isArray(j.tests) ? j.tests : []).map((x) => ({ o: Math.floor(+((x || {}).o)) || 0, v: str(x && x.v, 160), t: str(x && x.t, 200) })).filter((x) => x.o && x.t);
