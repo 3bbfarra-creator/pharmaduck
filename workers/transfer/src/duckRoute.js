@@ -223,7 +223,7 @@ export async function route(body, env, now, bump, smart, miss, opt = {}) {
     return s;
   });
   const did = (x) => (!x ? '' : x.say ? 'say' : x.ask ? 'ask' : x.steps.map((y) => `${y.do}${y.topic ? ': ' + y.topic : ''}`).join(' + '));
-  if (opt.exam) return [200, { out, first: did(first), smart: !!(out && out.sure === 2), need, why: why || (opt.why || []).join(' · ') }];
+  if (opt.exam) return [200, { out, first: did(first), smart: !!(out && out.sure === 2), need, why: why || (opt.why || []).join(' · '), wait: (opt.why || {}).wait }];
   // with a file only «is it a conversion?» was asked, so nothing is learned from it
   if (miss && !file) {
     const prev = h.length ? h[h.length - 1].q : '';

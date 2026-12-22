@@ -9,7 +9,13 @@ import { propAsk } from '@/lib/duckProp';
    res: { at, beat, small, ok, done, all, err, smart, alone, wrong, was, seen: [messages finished], end } */
 const full = (r) => r && (r.end ? r.end === 'done' : r.done === r.all);
 
+// how long one message, and the whole run, may wait for Gemini. Owner, 2026-12-22: «طول ولحتى الان ما وصل النص، لانه بضل يقول بستنى
+// Gemini»: it waited 45 s with every message even while Gemini was out for 15 minutes or for the day. Now only for a minute's
+// limit, for the time the worker says is left; past that a message is read as a student would get it then
+const WAIT_ONE = 65000, WAIT_ALL = 240000;
+
 async function work(cut, small, T) {
+  let waited = 0;
   let list = EXAM;
   // the messages developers marked in «شو ما فهم»
   try { const m = await twPost('/duck/missed', {}); list = [...EXAM, ...m.rows.filter((x) => x.want).map((x) => [x.q, x.want, x.prev ? { h: [{ q: x.prev, a: '…' }] } : {}])]; } catch { /* the fixed ones */ }
@@ -31,13 +37,14 @@ async function work(cut, small, T) {
     try {
       let x = await ask();
       // the exam asks Gemini far faster than students do: when a minute's limit is reached, wait and ask once more
-      if (x.need && !x.smart && /a min|busy|no reply/.test(x.why || '')) {
-        T.busy(`${at} · بستنى Gemini`);
-        await T.wait(45000);
+      if (x.need && !x.smart && x.wait > 0 && x.wait <= WAIT_ONE && waited + x.wait <= WAIT_ALL) {
+        T.busy(`${at} · بستنى Gemini ${Math.ceil(x.wait / 1000)} ث`);
+        waited += x.wait;
+        await T.wait(x.wait + 1000);
         if (T.stopped()) break;   // this message is asked again when the run goes on
         x = await ask();
       }
-      used = !!x.need;
+      used = !!x.smart;   // nothing to space out while Gemini does not answer
       if (x.need && !x.smart) r.alone++;
       const k = mark(row, x.out);
       r.done++; if (x.smart) r.smart++;

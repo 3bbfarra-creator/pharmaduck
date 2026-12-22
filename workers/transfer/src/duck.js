@@ -579,21 +579,28 @@ async function outToday(env, m, day, e) {
 }
 const routeSmart = (env, day, why = [], pre = 'rs:') => async (sys, text) => {
   if (!env.GEMINI_API_KEY) return null;
-  // Flash-Lite, then 3.1 Flash-Lite with a free day of its own; ROUTE_SMART_DAY each
-  for (const id of ['gemini', 'gemini31']) {
+  // Flash-Lite, then 3.1 Flash-Lite with a free day of its own, then Gemma 4 (14,400 a day, but few a minute) for when both are
+  // busy (owner, 2026-12-22: the exam kept saying «بستنى Gemini»); ROUTE_SMART_DAY each, and 8.5 s for all of them: the chat
+  // gives the router ROUTE_MS. why.wait: in how many ms the first of them is free again, when it is only busy
+  const till = Date.now() + 8500;
+  const back = (at) => { if (at > Date.now()) why.wait = Math.min(why.wait ?? Infinity, at - Date.now()); };
+  for (const id of ['gemini', 'gemini31', 'gemma']) {
     const m = CHAIN.find((x) => x.id === id);
+    const ms = Math.min(id === 'gemma' ? 6000 : 4000, till - Date.now());
+    if (ms < 1500) { why.push(id + ': no time left'); continue; }
+    let model = '';
     try {
       if (!m || (await bump(env, pre + id, day, +env.DUCK_ROUTE_SMART_DAY || ROUTE_SMART_DAY)) < 0) { why.push(id + ': share used'); continue; }
       if ((await bump(env, '*' + id, dayOf(m, day), capOf(env, m))) < 0) { why.push(id + ': day used'); continue; }
-      const model = await pick(env, m);
-      if (!model) { why.push(id + ': ' + whyNone(env, m)); continue; }
+      model = await pick(env, m);
+      if (!model) { why.push(id + ': ' + whyNone(env, m)); back(sick.get('gemini:' + (env[m.v] || m.want))); continue; }
       // no thinking: it is slow, and it eats the 700 tokens before the JSON is written
-      const a = await Promise.race([askGemini(env, model, text, false, null, sys, false, 700), new Promise((ok) => setTimeout(() => ok(null), 4000))]);
+      const a = await Promise.race([askGemini(env, model, text, false, null, sys, false, id === 'gemma' ? 1500 : 700), new Promise((ok) => setTimeout(() => ok(null), ms))]);
       if (a) return a;
-      why.push(id + ': no reply in 4 s');
+      why.push(id + `: no reply in ${Math.round(ms / 1000)} s`);
     } catch (e) {   // the next one
       why.push(id + ': ' + (e && e.quota ? `429, ${e.quota.n} a ${e.quota.per}` : String((e && e.message) || e).slice(0, 50)));
-      if (modelErr(e)) sick.set('gemini:' + (env[m.v] || m.want), Date.now() + sickFor(e)); else await outToday(env, m, day, e);
+      if (modelErr(e)) { const at = Date.now() + sickFor(e); sick.set('gemini:' + (model || env[m.v] || m.want), at); back(at); } else await outToday(env, m, day, e);
     }
   }
   return null;
