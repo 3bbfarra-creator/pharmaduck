@@ -69,9 +69,7 @@ const AR = /[\u0600-\u06FF]/;
 // puts it back)
 let face = FONT;
 export const setFace = (fam) => { face = fam || FONT; };
-// t: the text it is for. Chrome keeps the shape of a word like «20.8» or «[4].» by its font, so one drawn in an Arabic line came back
-// with Arabic's diamond full stop in an English one: a line with no Arabic gets a font of its own, a hair bigger
-const f = (w, s, t = '') => `${w} ${Math.round(s) + (t && !AR.test(t) ? 0.02 : 0)}px ${face}`;
+const f = (w, s) => `${w} ${Math.round(s)}px ${face}`;
 
 /* ---- fonts, icons, pictures ---- */
 let fontsOk = null;
@@ -131,12 +129,13 @@ function words(ctx, text, maxW) {
 }
 // the biggest size between max and min at which text fits w×h (in at most `rows` lines), and its lines
 function fit(ctx, text, w, h, { max, min = 18, weight = 400, lh = 1.4, rows = 99 }) {
+  ctx.textRendering = 'geometricPrecision';   // a line is shaped whole: word by word, Chrome gave «[4].» in English Arabic's diamond full stop
   for (let s = max; s >= min; s -= 2) {
-    ctx.font = f(weight, s, text);
+    ctx.font = f(weight, s);
     const ls = words(ctx, text, w);
     if (ls.length <= rows && ls.length * s * lh <= h) return { s, ls, lh };
   }
-  ctx.font = f(weight, min, text);
+  ctx.font = f(weight, min);
   const ls = words(ctx, text, w);
   const n = Math.max(1, Math.min(rows, Math.floor(h / (min * lh))));
   if (ls.length > n) { ls.length = n; ls[n - 1] = ls[n - 1].replace(/\s*\S*$/, '') + '…'; }
@@ -177,10 +176,11 @@ function rec(ctx, t0, left, base, w, s) {
   });
 }
 function lines(ctx, L, x, y, w, { color, weight = 400, side = 'start', rtl, grad }) {
+  ctx.font = f(weight, L.s);
+  ctx.textRendering = 'geometricPrecision';
   ctx.fillStyle = grad || color;
   ctx.textBaseline = 'alphabetic';
   L.ls.forEach((ln, k) => {
-    ctx.font = f(weight, L.s, ln);
     // an isolated name (coverLines) does not turn its line around: «Prepared by: ⁨محمد⁩»
     const own = AR.test(ln.replace(/\u2068[^\u2069]*\u2069?/g, '')) ? 'rtl' : 'ltr';
     ctx.direction = side === 'center' || rtl ? own : 'ltr';   // a line with no Arabic in an Arabic deck keeps its full stop at its end

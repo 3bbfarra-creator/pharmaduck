@@ -210,8 +210,8 @@ export function jobQ(d, job, again = 0) {
       'Previous studies:', some.map((s, k) => line(s, all.indexOf(s) + 1, 1000)).join('\n'),
       recPeriod(d) ? `The records reviewed are those ${recPeriod(d)}. Wherever a year or a period of this study is named, it is exactly this one.` : '',
       '"intro": the introduction, 3–4 paragraphs: the background, the size of the problem, why it matters for pharmacy, and what this study adds.',
-      '"problem": the research problem, 2 paragraphs: the gap the studies leave (in this population and place), its consequences, ending with the research question.',
-      `"obj": one line "${d.lang === 'ar' ? 'الهدف العام: …' : 'General objective: …'}", then 3 to 5 specific objectives as a numbered list ("${d.lang === 'ar' ? '1. تقييم …' : '1. To assess …'}"), each on its own line, in the proposal's language, measurable, matching the design and answerable by an outcome (carrying out the programme is not an objective: none may begin with implement, develop, design, provide or apply). Together they measure everything the title names. ${TELLS_ONLY.has(d.design) ? 'When the title speaks of a role, an effect or a prevention, one objective compares the outcome between those who had that thing in the records or answers and those who did not, as an association, never as a cause. Say prevalence, not incidence.' : ''}`,
+      '"problem": the research problem, 2 paragraphs: the gap these studies leave for this title\'s own population, never a gap one of them names for its own city or country, its consequences, ending with the research question.',
+      `"obj": one line "${d.lang === 'ar' ? 'الهدف العام: …' : 'General objective: …'}", then 3 to 5 specific objectives as a numbered list ("${d.lang === 'ar' ? '1. تقييم …' : '1. To assess …'}"), each on its own line, in the proposal's language, measurable, matching the design and answerable by an outcome (carrying out the programme is not an objective: none may begin with implement, develop, design, provide or apply). Together they measure everything the title names, in its own words (overuse is not use). ${TELLS_ONLY.has(d.design) ? 'When the title speaks of a role, an effect or a prevention, one objective compares the outcome between those who had that thing in the records or answers and those who did not, as an association, never as a cause. Say prevalence, not incidence.' : ''}`,
       'JSON only: {"intro":"…","problem":"…","obj":"…"}' + tail,
     ].filter(Boolean).join('\n\n');
   }
@@ -280,6 +280,8 @@ function onePeriod(md, d) {
   const re = d.lang === 'ar' ? /(?<!\p{L})(?:في|خلال|ل)\s*(?:ال)?(?:فترة|عام(?:ي|ين)?|سنة)?\s*20\d\d(?:\s*(?:[–-]|و|إلى)\s*20\d\d)?/giu : /\b(?:of|in|during|within|for|from|between)\s+(?:the\s+)?20\d\d(?:\s*(?:[–-]|to|and)\s*20\d\d)?(?:\s+period)?/gi;
   return !p ? md : String(md).split('\n').map((l) => sents(l).map((s) => (CITED.test(s) || s.includes(p) ? s : s.replace(re, (m) => (+m.match(/20\d\d/)[0] >= +p.match(/20\d\d/)[0] ? p : m)))).join(' ')).join('\n');
 }
+// the general objective says the period; each specific one need not
+const once = (md, d) => { const p = recPeriod(d); return !p || !md.split(/\n\s*[1١]/)[0].includes(p) ? md : md.split('\n').map((l) => (/^\s*[\d٠-٩]+[.)-]\s/.test(l) ? l.replace(new RegExp(`\\s*(?:(?:في|خلال) (?:الفترة )?|للفترة |(?:in|during) the period )?${p}`, 'g'), '') : l)).join('\n'); };
 const said = (w, k) => String(w.tr[k] ?? '').trim();
 // a decision as the file prints it: Quack's with the studies it comes from
 const planned = (d, k) => { const p = !typed(d)[k] && ((d.secs || {}).plan || {})[k]; return (p && p.p) || said(writeSetup(d), k); };
@@ -427,7 +429,7 @@ function openTo(md, d) {
 }
 function readJob(job, j, d) {
   if (!j) return null;
-  if (job === 'front') { const o = { intro: str2(j.intro), problem: onePeriod(str2(j.problem), d), obj: onePeriod(measured(str2(j.obj)), d) }; return o.intro && o.obj ? { secs: o } : null; }
+  if (job === 'front') { const o = { intro: str2(j.intro), problem: onePeriod(str2(j.problem), d), obj: once(onePeriod(measured(str2(j.obj)), d), d) }; return o.intro && o.obj ? { secs: o } : null; }
   if (job.startsWith('rev')) {
     const md = str2(j.md);
     if (!md) return null;
