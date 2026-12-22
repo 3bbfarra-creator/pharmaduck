@@ -217,6 +217,11 @@ await item(27, 'only blogs came back: the reliable sites are searched on their o
   const r = await ask({ q: UQ, ids: [GEN.i, PREG.i], study: 1 }, web(site, 'الـ nitrofurantoin هو الخيار الأول للحامل، ونتجنبه قرب الولادة [1].', { first: 'عطيني السؤال كامل لو سمحت عشان أقدر أساعدك.' }), TV);
   return all({ answers: /nitrofurantoin/.test(r.a), link: /nice/.test((r.src[0] || {}).url || '') });
 });
+await item(27, 'a drug a source limits for the group carries that limit, in the source\'s words', async () => {
+  const s = [{ h: 'UTI in pregnancy', t: 'Cephalexin 250 mg. TMP-SMX 160/800 mg twice daily.' }, { h: 'Pregnancy', t: 'Trimethoprim should be avoided in the first trimester. Cephalexin is safe.' }], q = 'حامل معها UTI، شو البديل؟';
+  const c = Gr.cautions('Cephalexin أو TMP-SMX للحامل [1].', ['preg'], s, q);
+  return all({ one: c.length === 1 && /first trimester/.test(c[0]) && /\[2\]$/.test(c[0]), said: !Gr.cautions('Cephalexin [1].\nTMP-SMX بنتجنبه بأول 3 شهور [2].', ['preg'], s, q).length, noGroup: !Gr.cautions('TMP-SMX [1].', [], s, q).length });
+});
 await item(28, 'the replies that only set the way of helping are the site\'s own; the rest is spelled right', async () => {
   const a = await rt({ q: 'من هلأ تلميحات بس بدون الجواب' }, { say: 'ولا يمهك، ابعتلي السؤل', quick: ['السؤل'], how: 'تلميحات بس بدون الجواب', sure: true });
   const n = await rt({ q: 'ارجع جاوبني عادي', how: 'تلميحات بس' }, { say: 'ماشي يا بطل السؤل', how: 'normal', sure: true });

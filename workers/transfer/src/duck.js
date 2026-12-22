@@ -27,7 +27,7 @@ import { route, think, thinkSmart, DOS } from './duckRoute.js';
 import { memory, MEM_MAX, best, fuse, CHECK_ASK, cutCheck, checkOf, missed, missList } from './duckMind.js';
 import { applyVer, lineCheck, numCheck, riskyOf, VERIFY_SYS, verifyPrompt, verifyOf, semantic, embedMissing, ensureTrust, fixKey, fixOf, tidyRefs, tidyText, strayWords, dropWords, MINE, noRefs, hasRefs, plainSay, manyAsked, tagged, noTag, hollow, dropWeak } from './duckTrust.js';
 import { doseGuard, isDoseNote as isDose1, isCutNote, hasAmount } from './duckDose.js';
-import { groupGuard, groupsOf, isGroupNote, missed as unsaid, groupEn, groupAr } from './duckGroup.js';
+import { groupGuard, groupsOf, isGroupNote, missed as unsaid, groupEn, groupAr, cautions, speaksOf } from './duckGroup.js';
 import { prove, needsProof, PROOF_SYS, readJson } from './duckProof.js';
 import { subsOf } from './duckNames.js';
 import { ddiTable, ddiNames, ddiPairs, ddiSecs, ddiAnswer, ddiAsk, whichOne, whichAsk } from './duckDdi.js';
@@ -901,7 +901,10 @@ function guarded(a, { secs, asked, full = asked, hist, own, web = false }) {
   const last = hist.length && asked.length < 40 ? hist[hist.length - 1].q + '\n' : '';
   const about = last + full.replace('(المقصود: ', '(');   // with the router's reading of it, in English
   const r = groupGuard(g.a, groupsOf(about), secs, own, about);
-  const lc = lineCheck(r.a, secs, own, isDoseNote), b = dropWeak(lc, secs);
+  const lc = lineCheck(r.a, secs, own, isDoseNote);
+  let b = dropWeak(lc, secs);
+  const warn = cautions(b, groupsOf(about), secs, about);
+  if (warn.length) b += '\n' + warn.join('\n');
   return { lc: b === lc.a ? lc : lineCheck(b, secs, own, isDoseNote), dose: g.cut, group: r.cut, noDrug: r.cut > 0 && !r.left };
 }
 // dose: a risky question, so a dose no source has is taken out (duckDose.js); 'web' when the sources are web results
@@ -1222,7 +1225,7 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
   const check = !!body.check && !hway && (!mode || mode === 'again');
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
-  const ck = await sha('v17|' + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + size + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v18|' + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + size + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = await cache.match(key);
   if (hit) { const j = await hit.json(); return [200, { src, ...j, cached: true }]; }
@@ -1338,6 +1341,9 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
       const hits = fs[0].hits.map((_, i) => fs.map((f) => f.hits[i])).concat([fs.slice(1).map((f) => f.hits[0])]).flat().filter((h, i, l) => h && l.findIndex((y) => y && y.url === h.url) === i).slice(0, 8);
       if (!hits.length) return null;
       const ws = hits.map((h, k) => ({ i: 'w' + k, k: 'web', h: h.t, s: webHost(h.url), t: h.s, url: h.url }));
+      // what the notes say of this group comes too: a warning may be only there
+      const gs = asksDose ? [] : groupsOf(qx);
+      if (gs.length) ws.push(...secs.filter((d) => speaksOf(`${d.h} ${d.en || ''} ${d.t}`, gs) && subsOf(d.t).size).slice(0, 2));
       const write = (skip) => answer(env, day, promptOf(q, ws, hist, 'web', { how: hway, mean, mem, parts, more: CLEAR + '\nجاوب عن كل حالة أو فئة بالسؤال بسطر لحالها، والجرعة مع وحدتها زي ما هي بالنتيجة. اللي مش بالنتائج احكي إنه مش موجود فيها.' }), null, undefined, false, 1800, { strong: true, skip, hedge: HEDGE_ASK, until: Date.now() + 20000 });
       const check1 = async (g) => {
         if (!g || asksBack(clean(g))) return null;
