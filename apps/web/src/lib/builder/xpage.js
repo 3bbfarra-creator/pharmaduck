@@ -321,7 +321,8 @@ window.addEventListener('message',function(e){if(e.data&&e.data.pdTh===1)setTime
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 window.addEventListener('load',function(){later(document.documentElement)})})();`;
 
-export const HIDE_JS = "(function(){try{var s=document.createElement('style');s.id='pd-hide';s.textContent='html{visibility:hidden!important}';(document.head||document.documentElement).appendChild(s);setTimeout(function(){if(s.parentNode)s.parentNode.removeChild(s)},3000)}catch(e){}})();";
+// opacity too: with visibility alone the browser still paints the page's own background (the library's dots flashed first)
+export const HIDE_JS = "(function(){try{var s=document.createElement('style');s.id='pd-hide';s.textContent='html{visibility:hidden!important;opacity:0!important}';(document.head||document.documentElement).appendChild(s);setTimeout(function(){if(s.parentNode)s.parentNode.removeChild(s)},3000)}catch(e){}})();";
 /* the page as its frame gets it: the games' page (buildDoc) with these doors, and the site's look over it */
 // icons (2026-12-17): the emoji → line icons script (extgame.js iconTail), with the site's look
 export function xpDoc(buildDoc, html, { theme, save, user, subjects, ach, earned, timer, lang, reward, skin = true, test, icons = '' } = {}) {
