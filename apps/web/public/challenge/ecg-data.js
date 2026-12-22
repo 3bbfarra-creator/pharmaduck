@@ -68,7 +68,7 @@
     af23: ['ACC/AHA/ACCP/HRS 2023: Atrial fibrillation', PMC(11095842)], tdp10: ['AHA/ACCF 2010: Prevention of torsade de pointes', PMC(3056123)], acls26: ['Singapore ACLS Guidelines 2026', PMC(13515999)], kals25: ['Korean ALS Guidelines 2025', PMC(13277415)],
     hk21: ['Hyperkalemia expert panel consensus 2021', PMC(8485984)], tmp: ['Trimethoprim and hyperkalaemia, cohort 2015', PM(25581138)], hypok18: ['Hypokalemia: a clinical update 2018', PMC(5881435)], ppi: ['PPI-induced hypomagnesemia 2015', PMC(4434191)], dig23: ['Digoxin toxicity: review and consensus 2023', PMC(10599802)],
     ccb17: ['CCB poisoning: expert consensus 2017', PMC(5312725)], bb20: ['Beta-blocker poisoning: systematic review 2020', PM(32310006)], physo: ['Adverse effects of physostigmine 2019', PM(30747326)], donep: ['Cholinesterase inhibitors and bradycardia 2009', PM(19793162)], caf: ['Caffeine and adenosine in SVT 2010', PM(20003123)], dipy: ['Dipyridamole and SVT 1995', PM(7882485)], aden: ['Adenosine receptors: review 2009', PMC(2861820)],
-    vera: ['Misuse of IV verapamil in VT 1987', PM(2887775)], flu25: ['Antithrombotic therapy in atrial flutter 2025', PMC(11885911)], mob24: ['Mobitz type II 2024', PMC(11390567)], acs25: ['Acute coronary syndromes: review 2025', PMC(12787086)], ang10: ['Chronic stable angina: review 2010', PMC(2941787)], lbmi: ['LBBB and acute MI 2009', PM(19857407)], peri25: ['Drug treatment for pericarditis 2025', PMC(12031812)], thz: ['Thiazide-associated hypercalcemia 2016', PMC(4803175)], lith: ['Lithium-associated hypercalcemia 2018', PMC(5762804)]
+    vera: ['Misuse of IV verapamil in VT 1987', PM(2887775)], flu25: ['Antithrombotic therapy in atrial flutter 2025', PMC(11885911)], mob24: ['Mobitz type II 2024', PMC(11390567)], acs25: ['Acute coronary syndromes: review 2025', PMC(12787086)], ang10: ['Chronic stable angina: review 2010', PMC(2941787)], lbmi: ['LBBB and acute MI 2009', PM(19857407)], peri25: ['Drug treatment for pericarditis 2025', PMC(12031812)], thz: ['Thiazide-associated hypercalcemia 2016', PMC(4803175)], acsAu: ['Australian ACS guideline 2025', PMC(12907536)], lb21: ['STEMI equivalent in LBBB 2021', PMC(8649538)], af24: ['CHA2DS2-VA in the 2024 ESC guideline', PMC(11574616)], caDig: ['IV calcium in digoxin toxicity 2011', PM(19201134)], qtc13: ['QTc cut-offs: review 2013', PMC(3940069)], lith: ['Lithium-associated hypercalcemia 2018', PMC(5762804)]
   };
 
   const groups = [['normal', 'طبيعي'], ['lytes', 'الأملاح'], ['drugs', 'الأدوية'], ['rate', 'النبض والنظم'], ['block', 'حصار القلب'], ['isch', 'نقص التروية'], ['cond', 'التوصيل والبنية']];
@@ -93,8 +93,8 @@
     { id: 'hyperk', group: 'lytes', en: 'Hyperkalemia', ar: 'ارتفاع K⁺', urgent: 1, slider: 'k', at: 6.5, leads12: 1, hit: ['V2', 'V3', 'V4'], focus: f(['t', 'T مدببة']),
       look: 'T طويلة وضيقة وراسها مدبب، و P أوطى من العادي.',
       what: 'أول شي T بتصير طويلة ومدببة. بعدها P بتتسطح و PR بيطول، وبعدها QRS بيعرض لحد ما يصير زي الموجة. حرّك المؤشر وشوفها.', why: 'K⁺ برّا الخلية عالي، فقنوات Na⁺ بتتعطل والتوصيل بيبطأ بكل القلب.',
-      rx: { causes: ['ACE inhibitors', 'ARBs', 'Spironolactone', 'Trimethoprim', 'NSAIDs', 'K⁺ supplements'], monitor: 'K⁺ ووظيفة الكلية، والتخطيط بعد كل علاج. الخطر أكبر لما أكثر من دواء بيرفع K⁺ مع بعض.', first: 'مع تغيّر التخطيط: Calcium وريدي بيحمي القلب، بس ما بينزّل K⁺. بعده Insulin مع Glucose بيدخّل K⁺ عالخلايا.' },
-      t12: 'T المدببة أوضح شي بـ V2 و V3 و V4.', tri: 'now', triWhy: 'T مدببة مع P نازلة: ممكن يوصل لتوقف قلب. ما بنستنى.', src: ['sHf', 'lHyperk', 'hk21', 'tmp'] },
+      rx: { causes: ['ACE inhibitors', 'ARBs', 'Spironolactone', 'Trimethoprim', 'NSAIDs', 'K⁺ supplements'], monitor: 'K⁺ ووظيفة الكلية، والتخطيط بعد كل علاج. الخطر أكبر لما أكثر من دواء بيرفع K⁺ مع بعض. ومع Digoxin: المنع القديم لـ Calcium ما دعمته الدراسات، بس دليلها قليل، فالقرار مع الفريق.', first: 'مع تغيّر التخطيط: Calcium وريدي بيحمي القلب، بس ما بينزّل K⁺. بعده Insulin مع Glucose بيدخّل K⁺ عالخلايا.' },
+      t12: 'T المدببة أوضح شي بـ V2 و V3 و V4.', tri: 'now', triWhy: 'T مدببة مع P نازلة: ممكن يوصل لتوقف قلب. ما بنستنى.', src: ['sHf', 'lHyperk', 'hk21', 'caDig', 'tmp'] },
 
     { id: 'hypoca', group: 'lytes', en: 'Hypocalcemia', ar: 'نقص Ca²⁺', slider: 'ca', at: 6.5, focus: f(['st', 'ST طويلة'], ['qt', 'QT']),
       look: 'المسافة بين QRS و T طويلة ومستوية، و T نفسها شكلها عادي.',
@@ -123,7 +123,7 @@
     { id: 'longqt', group: 'drugs', en: 'Drug-induced long QT', ar: 'QT طويل من الأدوية', focus: f(['qt', 'QT طويل']),
       look: 'T عريضة ومتأخرة، ونهايتها بعد نص المسافة بين نبضتين.',
       what: 'T بتخلص متأخر و QTc فوق 500. قاعدة سريعة: الطبيعي إنه QT أقل من نص المسافة بين نبضتين.', why: 'الدواء بيسد قنوات K⁺ اللي اسمها IKr أو hERG، فالبطين بيتأخر لحد ما يرجع لحالة الراحة.',
-      rx: { causes: ['Sotalol', 'Amiodarone', 'Macrolides', 'Fluoroquinolones', 'Haloperidol', 'Methadone', 'Ondansetron'], monitor: 'QTc قبل الدواء وبعده، و K⁺ و Mg²⁺. والخطر بيزيد لما يجتمع دوائين من هالقائمة.', first: 'راجع الطبيب لوقف المسبب أو تبديله، وصلّح K⁺ و Mg²⁺.' },
+      rx: { causes: ['Sotalol', 'Amiodarone', 'Macrolides', 'Fluoroquinolones', 'Haloperidol', 'Methadone', 'Ondansetron'], monitor: 'QTc قبل الدواء وبعده، و K⁺ و Mg²⁺. والخطر بيزيد لما يجتمع دوائين من هالقائمة. Amiodarone بيطوّل QT، بس نادرًا بيعمل Torsades.', first: 'راجع الطبيب لوقف المسبب أو تبديله، وصلّح K⁺ و Mg²⁺.' },
       tri: 'drug', triWhy: 'QTc فوق 500: دوّر على الدواء اللي بيطوّله قبل ما يصير Torsades.', src: ['sArr', 'lQt', 'tdp10'] },
 
     { id: 'torsades', group: 'drugs', en: 'Torsades de pointes', ar: 'Torsades de pointes', urgent: 1, focus: f(['run', 'QRS بيلف']),
@@ -159,8 +159,8 @@
     { id: 'af', group: 'rate', en: 'Atrial fibrillation', ar: 'رجفان أذيني', focus: f(['base', 'ما في P'], ['rr', 'مسافات مختلفة']),
       look: 'المسافات بين النبضات كلها مختلفة، والخط بينهم بيرجف بدون P.',
       what: 'ما في P، والخط بيرجف، والمسافة بين النبضات بتختلف كل مرة.', why: 'الأذين بيطلّع إشارات فوضوية كثيرة، والـ AV node بيمرّر منها بشكل عشوائي.',
-      rx: { ct: 'بتزيد احتماله', causes: ['Levothyroxine زيادة', 'Theophylline'], monitor: 'سرعة النبض، وخطر الجلطة حسب CHA₂DS₂-VASc أو CHA₂DS₂-VA، والكلية قبل مضاد التخثر.', first: 'ضبط السرعة بـ Beta blocker أو Diltiazem أو Verapamil، ومضاد تخثر حسب الخطر. Aspirin مش بديل عن مضاد التخثر.' },
-      src: ['sArr', 'lAf', 'af23'] },
+      rx: { ct: 'بتزيد احتماله', causes: ['Levothyroxine زيادة', 'Theophylline'], monitor: 'سرعة النبض، وخطر الجلطة حسب CHA₂DS₂-VA: الأوروبي 2024 شال نقطة الجنس. الأمريكي 2023 لسا على CHA₂DS₂-VASc. وافحص الكلية قبل مضاد التخثر.', first: 'ضبط السرعة بـ Beta blocker أو Diltiazem أو Verapamil، ومضاد تخثر حسب الخطر. Aspirin مش بديل عن مضاد التخثر.' },
+      src: ['sArr', 'lAf', 'af23', 'af24'] },
 
     { id: 'flutter', group: 'rate', en: 'Atrial flutter', ar: 'رفرفة أذينية', focus: f(['base', 'أسنان منشار']),
       look: 'بين كل QRS والثاني في موجات ورا بعض زي أسنان المنشار، و QRS منتظم.',
@@ -213,18 +213,18 @@
     { id: 'stemi', group: 'isch', en: 'STEMI', ar: 'احتشاء STEMI', urgent: 1, leads12: 1, focus: f(['st', 'ST مرتفعة']),
       look: 'ST طالعة فوق الخط وماسكة بـ T.',
       what: 'ST مرتفعة بأكثر من lead جنب بعض، وبالجهة المقابلة بتنزل. ومع الوقت ممكن تطلع Q.', why: 'شريان تاجي مسدود كامل، والعضلة بكل سماكتها ناقصها دم.',
-      rx: { ct: 'ممنوع مع Nitrates', causes: ['Sildenafil', 'Tadalafil', 'Vardenafil'], monitor: 'الضغط والنظم والنزيف. واسأل عن PDE5 inhibitors قبل أي Nitrate.', first: 'Aspirin بالمضغ، و P2Y12 inhibitor، ومضاد تخثر، وفتح الشريان بسرعة: PCI، أو Thrombolytic إذا الـ PCI رح يتأخر.' },
+      rx: { ct: 'ممنوع مع Nitrates', causes: ['Sildenafil', 'Tadalafil', 'Vardenafil'], monitor: 'الضغط والنظم والنزيف. واسأل عن PDE5 inhibitors قبل أي Nitrate. أكسجين بس إذا SpO₂ تحت 90%.', first: 'Aspirin بالمضغ، ومضاد تخثر، وفتح الشريان بسرعة. مع PCI: Ticagrelor أو Prasugrel قبل Clopidogrel. وإذا الـ PCI رح يتأخر: Thrombolytic ومعه Clopidogrel.' },
       sites: {
         inferior: { ar: 'سفلي', txt: 'الإصابة تحت. الشريان غالبًا RCA، والـ ST طالعة بـ II و III و aVF، ونازلة بـ aVL. افحص الجهة اليمين: إذا البطين الأيمن مصاب، Nitrates ممكن تنزّل الضغط كثير.' },
         anterior: { ar: 'أمامي', txt: 'الإصابة قدّام. الشريان غالبًا LAD، والـ ST طالعة من V1 لـ V4. هاد المكان عادةً أكبر وأخطر.' },
         lateral: { ar: 'جانبي', txt: 'الإصابة بالجنب الشمال. الشريان غالبًا LCx أو فرع من LAD، والـ ST طالعة بـ I و aVL و V5 و V6، ونازلة بـ III و aVF.' } },
-      tri: 'now', triWhy: 'ST مرتفعة مع ألم صدر: كل دقيقة بتفرق.', src: ['sChd', 'lInf', 'lRv', 'lAnt', 'lLat', 'acs25', 'ang10'] },
+      tri: 'now', triWhy: 'ST مرتفعة مع ألم صدر: كل دقيقة بتفرق.', src: ['sChd', 'lInf', 'lRv', 'lAnt', 'lLat', 'acs25', 'acsAu', 'ang10'] },
 
     { id: 'nstemi', group: 'isch', en: 'NSTEMI', ar: 'احتشاء NSTEMI', urgent: 1, leads12: 1, hit: ['I', 'II', 'V4', 'V5', 'V6'], focus: f(['st', 'ST نازلة'], ['t', 'T مقلوبة']),
       look: 'ST نازلة تحت الخط، و T مقلوبة.',
       what: 'ST نازلة أو T مقلوبة. وممكن التخطيط يكون طبيعي.', why: 'الشريان مسدود جزئيًا، والطبقة الداخلية من العضلة هي اللي متأذية.',
-      rx: { ct: 'ممنوع هون', causes: ['Alteplase', 'Tenecteplase', 'Streptokinase'], monitor: 'Troponin مرتين. هو اللي بيفرقه عن Unstable angina، مش التخطيط.', first: 'Aspirin، و P2Y12 inhibitor، ومضاد تخثر. Thrombolytics ما بتنعطى بالـ NSTEMI.' },
-      t12: 'النزول منتشر بأكثر من مكان، مش مثل STEMI اللي بيحدد مكان واحد.', tri: 'now', triWhy: 'ST نازلة مع T مقلوبة: احتمال احتشاء، وبده Troponin ومراقبة فورًا.', src: ['sChd', 'lIsch', 'acs25'] },
+      rx: { ct: 'ممنوع هون', causes: ['Alteplase', 'Tenecteplase', 'Streptokinase'], monitor: 'Troponin مرتين. هو اللي بيفرقه عن Unstable angina، مش التخطيط. وأكسجين بس إذا SpO₂ تحت 90%.', first: 'Aspirin، و P2Y12 inhibitor، ومضاد تخثر. إذا رايح على PCI: Ticagrelor أو Prasugrel قبل Clopidogrel. Thrombolytics ما بتنعطى بالـ NSTEMI.' },
+      t12: 'النزول منتشر بأكثر من مكان، مش مثل STEMI اللي بيحدد مكان واحد.', tri: 'now', triWhy: 'ST نازلة مع T مقلوبة: احتمال احتشاء، وبده Troponin ومراقبة فورًا.', src: ['sChd', 'lIsch', 'acs25', 'acsAu'] },
 
     { id: 'angina', group: 'isch', en: 'Stable angina', ar: 'ذبحة مستقرة', alt: 1, focus: f(['st', 'ST نازلة']),
       look: 'نبض سريع و ST نازلة تحت الخط.',
@@ -235,8 +235,8 @@
     { id: 'lbbb', group: 'cond', en: 'Left bundle branch block (LBBB)', ar: 'حصار الفرع الشمال', leads12: 1, hit: ['I', 'aVL', 'V1', 'V6'], focus: f(['qrs', 'QRS عريض']),
       look: 'بـ V1 الـ QRS عريض ونازل لتحت كله تقريبًا.',
       what: 'QRS عريض: من 120 وفوق. بـ V1 نازل وعميق، وبـ V6 طالع وعريض براسين.', why: 'الفرع الشمال مسكّر، فالبطين الأيسر بيستنى الإشارة تيجيه من اليمين.',
-      rx: { ct: 'مع الأدوية', causes: ['Digoxin toxicity', 'ارتفاع K⁺'], monitor: 'قارنه بتخطيط قديم إذا موجود. و QT بيبين أطول لأنه QRS عريض.', ft: 'شو نعمل؟', first: 'ندوّر على السبب: ضغط، قصور قلب، أو مرض شرايين. ومع ألم صدر لازم تقييم فوري.' },
-      t12: 'قارن V1 مع V6: وحدة نازلة والثانية طالعة، والاثنين عريضين.', src: ['lLb', 'lbmi'] },
+      rx: { ct: 'مع الأدوية', causes: ['Digoxin toxicity', 'ارتفاع K⁺'], monitor: 'قارنه بتخطيط قديم إذا موجود. و QT بيبين أطول لأنه QRS عريض.', ft: 'شو نعمل؟', first: 'ندوّر على السبب: ضغط، قصور قلب، أو مرض شرايين. ومع ألم صدر لازم تقييم فوري. LBBB جديد لحاله مش دليل STEMI: بندوّر على Sgarbossa criteria والأعراض.' },
+      t12: 'قارن V1 مع V6: وحدة نازلة والثانية طالعة، والاثنين عريضين.', src: ['lLb', 'lbmi', 'lb21', 'acsAu'] },
 
     { id: 'rbbb', group: 'cond', en: 'Right bundle branch block (RBBB)', ar: 'حصار الفرع اليمين', leads12: 1, hit: ['I', 'V1', 'V2', 'V6'], focus: f(['qrs', 'QRS براسين']),
       look: 'بـ V1 الـ QRS عريض إله راسين، والثاني أطول، و T مقلوبة.',
@@ -310,11 +310,12 @@
         { k: 'pts', i: ['PR طويل: تأخير بالـ AV node.', 'PR قصير: طريق زيادة، أو الإشارة مش من الـ SA node.', 'QRS عريض: الإشارة ماشية ببطء بالبطين.', 'QT طويل: البطين بيتأخر ليرتاح.'] },
         { k: 'key', b: 'أدوية الـ AV node بتطوّل **PR**. وسد قنوات Na⁺ بيعرّض **QRS**. وسد قنوات K⁺ بيطوّل **QT**.' }] }],
       qs: [{ q: 'PR = 240 ms. شو بنسميه؟', o: ['طبيعي', 'طويل', 'قصير'], a: 1, e: 'فوق 200 ms يعني طويل. راجع أدوية الـ AV node.' }, { q: 'دواء بيسد قنوات Na⁺. أي مسافة بتتأثر أكثر؟', o: ['QRS بيعرض', 'PR بيقصر', 'RR بيختلف'], a: 0, e: 'قنوات Na⁺ هي اللي بتمشّي الكهربا بالبطين، فلما تنسد QRS بيعرض، زي تسمم TCA.' }] },
-    { id: 'qt', t: 'QTc', d: 'QT مصحّح حسب النبض، ومعه حاسبة', calc: 1, strip: { id: 'longqt', hl: [{ key: 'qt', label: 'QT طويل' }], aria: 'شريط T فيه متأخرة' }, src: ['lQt', 'tdp10'],
+    { id: 'qt', t: 'QTc', d: 'QT مصحّح حسب النبض، ومعه حاسبة', calc: 1, strip: { id: 'longqt', hl: [{ key: 'qt', label: 'QT طويل' }], aria: 'شريط T فيه متأخرة' }, src: ['lQt', 'tdp10', 'qtc13'],
       sec: [{ h: 'ليش بنصحّح QT؟', en: 'Corrected QT', idea: 'QT بيقصر لما النبض يسرع، فلازم نصحّحه قبل ما نحكم.', blocks: [
         { k: 'terms', i: [['QTcB = QT ÷ √RR', 'Bazett، الأشهر.'], ['QTcF = QT ÷ ∛RR', 'Fridericia، أثبت لما النبض مش عادي.']] },
         { k: 'pts', i: ['Bazett بتبالغ لما النبض سريع.', 'وبتقلّل لما النبض بطيء.', 'RR بالثواني: 60 تقسيم النبض.'] },
-        { k: 'vs', t: 'الحدود', th: ['', 'QTc طويل'], rows: [['رجال', 'فوق 450 ms'], ['نساء', 'فوق 460 ms'], ['خطر واضح', 'فوق 500 ms']] },
+        { k: 'vs', t: 'الحدود', th: ['', 'QTc طويل'], rows: [['رجال', '450 ms وفوق'], ['نساء', '460 ms وفوق'], ['خطر واضح', 'فوق 500 ms']] },
+        { k: 'pts', i: ['هاي حدود AHA/ACCF/HRS. ممكن تلاقي مراجع بأرقام قريبة، زي 440 للرجال.'] },
         { k: 'key', b: 'فوق **500 ms** خطر Torsades أعلى بوضوح. دوّر على الدواء، وافحص K⁺ و Mg²⁺.' }] }],
       qs: [{ q: 'نبض 120، و Bazett طلّعت QTc طويل. شو أول شي بتعمله؟', o: ['بحكي طويل وخلص', 'بشوف Fridericia', 'بهمله'], a: 1, e: 'مع النبض السريع Bazett بتبالغ، فشوف Fridericia قبل ما تحكم.' }, { q: 'مريض على Clarithromycin، وبدهم يضيفوا Ondansetron. شو بتنتبه؟', o: ['QTc و K⁺ و Mg²⁺', 'عرض QRS بس', 'ولا شي'], a: 0, e: 'الاثنين ممكن يطوّلوا QT، وجمعهم بيزيد الخطر.' }] },
     { id: 'leads', t: 'الـ leads', d: 'ليش 12 وكل وحدة شو بتشوف', strip: { id: 'normal', hl: [], aria: 'شريط طبيعي من lead II' }, src: ['lLead', 'lInf', 'lAnt', 'lLat', 'lNsr'],

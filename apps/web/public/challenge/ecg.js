@@ -249,7 +249,7 @@ html.pd-light .ec-heart g.on .ech-w{stroke:#ca8a04}html.pd-light .ec-heart g.on 
       + cell('PR', m.prs ? m.prs.join('–') : m.pr, 'طبيعي', m.prs ? '↑ بيطول' : m.pr == null ? (p.rhythm === 'avblock' ? 'ما في علاقة' : 'ما في P') : m.pr > 200 ? '↑ طويل' : m.pr < 120 ? '↓ قصير' : '', m.pr == null || m.pr > 200 || m.pr < 120)
       + cell('QRS', m.qrs, 'طبيعي', m.qrs == null ? 'ما في QRS' : m.qrs >= 120 ? '↑ عريض' : '', m.qrs == null || m.qrs >= 120)
       + cell('QT', m.qt, 'ms', m.qt == null ? (vary ? 'بيتغيّر' : 'ما بينقاس') : '', false)
-      + cell(fast || slow ? 'QTcF' : 'QTc', q, 'طبيعي', q == null ? 'ما بينقاس' : q > 500 ? '↑↑ خطر' : q > 460 ? '↑ طويل' : q >= 450 ? 'عالحد' : q < 350 ? '↓ قصير' : '', q != null && (q >= 450 || q < 350));
+      + cell(fast || slow ? 'QTcF' : 'QTc', q, 'طبيعي', q == null ? 'ما بينقاس' : q > 500 ? '↑↑ خطر' : q >= 460 ? '↑ طويل' : q >= 450 ? 'عالحد' : q < 350 ? '↓ قصير' : '', q != null && (q >= 450 || q < 350));
   }
   function showCase(id, back) {
     const c = caseOf(id), base = D.P[id], i = D.cases.indexOf(c), n = D.cases.length, pv = D.cases[(i + n - 1) % n], nx = D.cases[(i + 1) % n];

@@ -655,7 +655,7 @@ const GenPage = () => {
    (pharmacotherapy-lab.js وبياناتها pharmacotherapy-games.js: المناوبة، ممنوع!، السلالم، مُركّب المقالي، …)،
    و«الأسئلة» (فاينل أكتوبر 2026 pharmacotherapy-past.js، وبنك pharmacotherapy-qbank.js بأسلوب Lippincott وDiPiro).
    ?tab=learn|lab|past ، ?play=ch (أسئلة القسم) ، ?lesson=ch. على الموقع التجريبي وبالتطوير بس لحد ما صاحب الموقع يقول «انشر» (SHOW_RX). */
-const RX_V = '20261222a';   // 20261222a: باب لمختبر تخطيط القلب · 2026-12-15: شرح «من المراجع» للحالات اللي مش بالسلايدات · old: '20261211a';   // a (2026-12-11): «🏥 راجع علاج مرضى القسم» and the rank «صيدلي مقيم»; b: «الطوارئ مزحومة» moved to the «مستشفى البطة» game (/duck-hospital); c: its card in the lab removed; d: a lesson's «🏥 عالج مرضى القسم»; e: «يعني شو؟» (فيوكروموسيتوما، Conn) بتقييم مريض الضغط
+const RX_V = '20261222b';   // 20261222a: باب لمختبر تخطيط القلب · 2026-12-15: شرح «من المراجع» للحالات اللي مش بالسلايدات · old: '20261211a';   // a (2026-12-11): «🏥 راجع علاج مرضى القسم» and the rank «صيدلي مقيم»; b: «الطوارئ مزحومة» moved to the «مستشفى البطة» game (/duck-hospital); c: its card in the lab removed; d: a lesson's «🏥 عالج مرضى القسم»; e: «يعني شو؟» (فيوكروموسيتوما، Conn) بتقييم مريض الضغط
 const RX_FILES = ['pharmacotherapy-data', 'pharmacotherapy-qbank', 'pharmacotherapy-past', 'pharmacotherapy-games', 'pharmacotherapy-lab', 'pharmacotherapy'];
 let rxLoading = null;
 const loadRx = () => {
@@ -713,7 +713,7 @@ const RxPage = () => {
    «مركز السموم» الجديدة، ممنوع!، رتّب الآلية، المقالي، …)، و«الأسئلة» (أربع امتحانات سابقة tox-past.js،
    وبنك tox-qbank.js بأسلوب Casarett & Doull وGoldfrank).
    ?tab=learn|lab|past ، ?play=ch ، ?lesson=ch. منشور على pharmaduck.com من 2026-12-12 (SHOW_TOX). */
-const TOX_V = '20261222a';   // 20261222a: باب لمختبر تخطيط القلب · 20261212e: خط مركز السموم ما بيسأل عن إشي المتصل حكاه · 20261212d: لعبة «خط مركز السموم» · 20261212a: مراجعة التحدي — أدوار الصيدلي بمركز السموم، ترتيب خيارات الامتحانات، وزيادات علمية
+const TOX_V = '20261222b';   // 20261222a: باب لمختبر تخطيط القلب · 20261212e: خط مركز السموم ما بيسأل عن إشي المتصل حكاه · 20261212d: لعبة «خط مركز السموم» · 20261212a: مراجعة التحدي — أدوار الصيدلي بمركز السموم، ترتيب خيارات الامتحانات، وزيادات علمية
 const TOX_FILES = ['tox-data', 'tox-qbank', 'tox-past', 'tox-games', 'tox-lab', 'tox'];
 let toxLoading = null;
 const loadTox = () => {
@@ -762,7 +762,7 @@ const ToxPage = () => {
 
 /* «مختبر تخطيط القلب» (2026-12-22): /ecg — ecg-core.js (محرّك الرسم window.pdEcg)، ecg-data.js، ecg-lab.js (الألعاب)، ecg.js (الصفحة window.pdEcgPage).
    ?tab=learn|cases|read ، ?case=hypok ، ?lesson=qt ، &from=<صفحة من ECG_FROM> (زر الرجوع بيرجع إلها). خلف مفتاح القسم ecg (SHOW_ECG). */
-const ECG_V = '20261222a';
+const ECG_V = '20261222b';
 const ECG_FILES = ['ecg-core', 'ecg-data', 'ecg-lab', 'ecg'];
 const ECG_FROM = ['/challenges', '/pharmacotherapy?lesson=chd', '/pathophys?lesson=cvs', '/toxicology?lesson=metals', '/toxicology?lesson=extra', '/drugs', '/duck-hospital'];
 let ecgLoading = null;
