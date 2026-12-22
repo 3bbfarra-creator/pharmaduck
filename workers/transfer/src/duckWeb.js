@@ -25,7 +25,7 @@ async function getJson(url, init = {}) {
 // answers 404 now), so a few are tried; the one that worked stays first. Flash itself is not asked: its free day is about
 // 20 requests, kept for the answers. When all of them refuse, Google is skipped for G_OFF seconds (`gemini` in webFind), so
 // a student does not wait for it at every search; the check on /dev always asks, and shows each model's own error.
-const G_MODELS = ['gemini-flash-lite-latest', 'gemini-3.1-flash-lite', 'gemini-2.5-flash-lite'];
+const G_MODELS = ['gemini-flash-lite-latest', 'gemini-3.1-flash-lite'];
 const G_OFF = 6 * 3600;
 const G_KEY = 'https://duck.cache/web-google-off';
 let gOk = '';

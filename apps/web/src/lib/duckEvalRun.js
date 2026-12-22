@@ -7,7 +7,7 @@ import { questionsFor } from '@/lib/xpDoors';
    res: { at, beat, n, want: { subj, n, models }, rows: { id: { ok, bad, none, err, ms, wrong, k: questions finished, stop } }, qs, ids, end }
    qs and ids (the questions, and the notes found for each) are kept until the run is whole, so one that was cut goes on
    with the very same questions. */
-export const MODELS = [['gemini', 'Gemini Flash-Lite'], ['gemini2', 'Gemini Flash'], ['gemma', 'Gemma 4 26B'], ['gemma4', 'Gemma 4 31B'], ['qwen', 'Groq · Qwen 3'], ['openrouter', 'OpenRouter · DeepSeek'], ['groq', 'Groq · Llama'], ['groq2', 'Groq · GPT-OSS'], ['llama4', 'Groq · Llama 4'], ['cf', 'Cloudflare · Llama'], ['cf2', 'Cloudflare (2)'], ['gemini31', 'Gemini 3.1 Flash-Lite'], ['ovh', 'OVHcloud · GPT-OSS']];
+export const MODELS = [['gemini', 'Gemini Flash-Lite'], ['gemini2', 'Gemini Flash'], ['gemma', 'Gemma 4 26B'], ['gemma4', 'Gemma 4 31B'], ['qwen', 'Groq · Qwen 3'], ['openrouter', 'OpenRouter · DeepSeek'], ['groq', 'Groq · GPT-OSS 20B'], ['groq2', 'Groq · GPT-OSS'], ['cf', 'Cloudflare · Llama'], ['cf2', 'Cloudflare (2)'], ['gemini31', 'Gemini 3.1 Flash-Lite'], ['ovh', 'OVHcloud · GPT-OSS']];
 const L = 'abcdefgh';
 
 // a fixed shuffle, so every model and every run gets the same questions

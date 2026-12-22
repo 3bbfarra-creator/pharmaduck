@@ -6,7 +6,7 @@ import { twPost } from '@/lib/tweaks';
    one tiny question to every provider of the duck's chain (workers/transfer/src/duck.js CHAIN) and returns whether it
    answered, how fast, and today's use against its cap. One check costs one request per provider. */
 
-const NAME = { gemini: 'Gemini Flash-Lite', mistral: 'Mistral Saba', gemini2: 'Gemini Flash', gemma: 'Gemma 4 26B (Google)', gemma4: 'Gemma 4 31B (Google)', hydrogen: 'Gemini 4 Hydrogen', gemini36: 'Gemini 3.6 Flash', gemini3p: 'Gemini 3 Flash Preview', gemini31: 'Gemini 3.1 Flash-Lite', ovh: 'OVHcloud · GPT-OSS', ovh2: 'OVHcloud · Llama 3.3', ovh3: 'OVHcloud · Qwen 3', zai: 'Z.ai · GLM Flash', cerebras: 'Cerebras', groq: 'Groq (3)', groq2: 'Groq (2)', qwen: 'Groq · Qwen 3', llama4: 'Groq (4)', sambanova: 'SambaNova · DeepSeek', sambanova2: 'SambaNova · Qwen', ollama: 'Ollama Cloud', openrouter: 'OpenRouter · DeepSeek', openrouter2: 'OpenRouter · Qwen', cf: 'Cloudflare · Llama 3.3', cf2: 'Cloudflare · Qwen', cf3: 'Cloudflare · Llama 4' };
+const NAME = { gemini: 'Gemini Flash-Lite', mistral: 'Mistral Saba', gemini2: 'Gemini Flash', gemma: 'Gemma 4 26B (Google)', gemma4: 'Gemma 4 31B (Google)', hydrogen: 'Gemini 4 Hydrogen', gemini36: 'Gemini 3.6 Flash', gemini3p: 'Gemini 3 Flash Preview', gemini31: 'Gemini 3.1 Flash-Lite', ovh: 'OVHcloud · GPT-OSS', ovh2: 'OVHcloud · Llama 3.3', ovh3: 'OVHcloud · Qwen 3', zai: 'Z.ai · GLM Flash', cerebras: 'Cerebras', groq: 'Groq · GPT-OSS 20B', groq2: 'Groq · GPT-OSS 120B', qwen: 'Groq · Qwen 3', llama4: 'Groq (4)', sambanova: 'SambaNova · DeepSeek', sambanova2: 'SambaNova · Qwen', ollama: 'Ollama Cloud', openrouter: 'OpenRouter · DeepSeek', openrouter2: 'OpenRouter · Qwen', cf: 'Cloudflare · Llama 3.3', cf2: 'Cloudflare · Qwen', cf3: 'Cloudflare · Llama 4' };
 const SVC = { route: 'الموجّه الذكي', route2: 'الموجّه · Gemini (لما الصغير مش متأكد)', 'web-google': 'بحث الإنترنت · Google', 'web-tavily': 'بحث الإنترنت · Tavily (اختياري)', 'web-free': 'بحث الإنترنت · Wikipedia وEurope PMC', pubmed: 'الدراسات · PubMed', europepmc: 'الدراسات · Europe PMC', crossref: 'فحص العناوين · Crossref', openalex: 'الدراسات · OpenAlex (اختياري)' };
 const STATE = {
   ok: ['شغّال', CircleCheck, 'ok'],
@@ -23,11 +23,23 @@ export default function DuckCheck() {
   const [rows, setRows] = useState(null);
   const [svc, setSvc] = useState([]);
   const [err, setErr] = useState('');
-  const run = () => {
-    setBusy(true); setErr('');
-    twPost('/duck/check').then((j) => { setRows(j.rows || []); setSvc(j.svc || []); })
-      .catch((e) => setErr(e.code === 'dev' ? 'هالحساب مش من المطورين.' : e.code === 'duck' ? 'صار خلل بالسيرفر، مش من النت عندك.' : 'ما زبط، تأكد من النت.'))
-      .finally(() => setBusy(false));
+  // in parts, because one call to the worker may ask only so many models (CHECK_N in duck.js); each part shows as it comes
+  const run = async () => {
+    setBusy(true); setErr(''); setRows(null); setSvc([]);
+    const fail = (e) => setErr(e.code === 'dev' ? 'هالحساب مش من المطورين.' : e.code === 'duck' ? 'صار خلل بالسيرفر، مش من النت عندك.' : 'ما زبط، تأكد من النت.');
+    const got = {};
+    const put = (from, j) => { got[from] = j.rows || []; setRows(Object.keys(got).sort((x, y) => x - y).flatMap((k) => got[k])); };
+    try {
+      const j = await twPost('/duck/check', { from: 0 });
+      put(0, j);
+      const rest = [];
+      for (let k = j.n; j.n && k < j.all; k += j.n) rest.push(k);
+      await Promise.all([
+        ...rest.map((k) => twPost('/duck/check', { from: k }).then((r) => put(k, r)).catch(fail)),
+        twPost('/duck/check', { svc: 1 }).then((r) => setSvc(r.svc || [])).catch(fail),
+      ]);
+    } catch (e) { fail(e); }
+    setBusy(false);
   };
   const ok = rows ? rows.filter((r) => r.state === 'ok') : [];
   return (
