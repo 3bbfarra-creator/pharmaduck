@@ -1,0 +1,97 @@
+/* فحص «مختبر تخطيط القلب»: node scripts/check-ecg.mjs  (2026-12-22)
+   بيقيس من الإشارة نفسها (القمم والعرض)، مش بس من العلامات، عشان الرسم والأرقام ما يختلفوا. */
+import fs from 'node:fs';
+const DIR = new URL('../apps/web/public/challenge/', import.meta.url);
+const win = {};
+for (const f of ['ecg-core.js', 'ecg-data.js']) new Function('window', fs.readFileSync(new URL(f, DIR), 'utf8'))(win);   // أسرع من vm بكثير
+const E = win.pdEcg, D = win.PD_ECG, fails = [];
+const bad = (id, m) => fails.push(`${id}: ${m}`);
+const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+const cv = (a) => { const m = mean(a); return Math.sqrt(mean(a.map((x) => (x - m) ** 2))) / Math.abs(m); };
+const ext = (a) => a.reduce((m, v) => (Math.abs(v) > Math.abs(m) ? v : m), 0);
+
+/* صفات الشريط زي ما بيشوفها الطالب */
+function features(p, seed, lead) {
+  const m = E.measure(p, seed), { samples: s, marks } = E.wave(p, 12, seed, lead), f = { ...m };
+  const cut = ([a, b], x = 0, y = 1) => s.slice(Math.round((a + (b - a) * x) * E.FS), Math.round((a + (b - a) * y) * E.FS));
+  const avg = (key, fn) => { const v = marks.beats.filter((b) => b[key]).map((b) => fn(cut(b[key]), b)); return v.length ? mean(v) : null; };
+  const rr = marks.beats.slice(1).map((b, i) => b.r - marks.beats[i].r);
+  f.rrv = rr.length > 1 ? cv(rr) : null;
+  f.drops = marks.drops.length;
+  const prs = marks.beats.filter((b) => b.pr).map((b) => (b.pr[1] - b.pr[0]) * 1000); f.prv = prs.length ? Math.max(...prs) - Math.min(...prs) : null;
+  f.P = avg('p', ext); f.T = avg('t', (c) => c[Math.floor(c.length * 0.6)]); f.TW = avg('t', (c) => c.length * 2); f.U = marks.beats.some((b) => b.qt) ? avg('u', ext) || 0 : null;
+  f.ST = avg('st', (c) => ext(c.slice(Math.floor(c.length * 0.25), Math.ceil(c.length * 0.75))));
+  f.Q = avg('qrs', (c) => Math.min(...c.slice(0, Math.floor(c.length * 0.35))));
+  f.END = avg('qrs', (c) => ext(c.slice(Math.floor(c.length * 0.7), Math.floor(c.length * 0.95))));
+  f.PRD = marks.beats.some((b) => b.pr) ? mean(marks.beats.filter((b) => b.pr).map((b) => s[Math.round((b.pr[1] - 0.016) * E.FS)])) : null;
+  const R = marks.beats.filter((b) => !p.rhythm || p.rhythm !== 'torsades' || b.run).map((b) => Math.abs(ext(cut(b.qrs)))); f.RV = R.length ? cv(R) : null;
+  return f;
+}
+const inside = (lim, f) => Object.entries(lim).filter(([k, r]) => (r === null ? f[k] != null : f[k] == null || f[k] < r[0] || f[k] > r[1])).map(([k]) => k);
+
+/* عرض الـ QRS والنبض من الإشارة: وين الميل عالي */
+function fromSignal(p, lead) {
+  const { samples: s, marks } = E.wave(p, 20, 5, lead), out = [];
+  for (const b of marks.beats.slice(1, -1)) {
+    const at = Math.round(b.qrs[0] * E.FS), n = Math.round(p.qrs ? p.qrs / 2 : 45); let a = -1, z = -1;
+    for (let i = -10; i < n + 15; i++) { const d = Math.abs(s[at + i + 1] - s[at + i]); if (d > 0.012) { if (a < 0) a = i; z = i; } }
+    out.push(((z - a) * 1000) / E.FS);
+  }
+  return mean(out);
+}
+
+const SEEDS = 200;
+for (const [id, c] of Object.entries(D.P)) {
+  const want = { ...E.NORMAL, ...c.params }, m = E.measure(c.params, 1), kind = c.params.rhythm;
+  if (m.hr != null && Math.abs(m.hr - want.hr) > 2) bad(id, `النبض ${m.hr} والمطلوب ${want.hr}`);
+  for (const k of ['pr', 'qrs', 'qt']) if (m[k] != null && Math.abs(m[k] - want[k]) > 10) bad(id, `${k} ${m[k]} والمطلوب ${want[k]}`);
+  if (kind !== 'vf' && kind !== 'torsades') {
+    const w = fromSignal(c.params, c.lead);
+    if (w > want.qrs + 14 || w < want.qrs * 0.6) bad(id, `عرض الـ QRS بالإشارة ${Math.round(w)} والمطلوب ${want.qrs}`);
+  }
+  let out = {}, over = {};
+  for (let seed = 1; seed <= SEEDS; seed++) {
+    const f = features(E.vary(c.params, seed, c.lim), seed, c.lead);
+    inside(c.lim, f).forEach((k) => { out[k] = (out[k] || 0) + 1; out[k + '='] = f[k]; });
+    for (const t of c.twins || []) if (D.P[t] && Object.keys(D.P[t].lim).length && !inside(D.P[t].lim, f).length) over[t] = (over[t] || 0) + 1;
+  }
+  if (Object.keys(out).length) bad(id, `برّا حدوده: ${JSON.stringify(out)}`);
+  if (Object.keys(over).length) bad(id, `دخل بحدود: ${JSON.stringify(over)}`);
+}
+
+/* علاقات الـ leads */
+for (const [id, p] of [...['normal', 'nstemi', 'tca', 'hyperk', 'lbbb', 'rbbb', 'wpw', 'pericarditis', 'oldmi'].map((k) => [k, D.P[k].params]), ...Object.entries(D.SITES).map(([k, s]) => ['stemi ' + k, { ...D.P.stemi.params, leads: s.leads }])]) {
+  const L = Object.fromEntries(E.LEADS.map((l) => [l, E.wave(p, 4, 9, l).samples]));
+  let e = 0; for (let i = 0; i < L.I.length; i++) e = Math.max(e, Math.abs(L.III[i] - (L.II[i] - L.I[i])), Math.abs(L.aVF[i] - (L.II[i] + L.III[i]) / 2), Math.abs(L.aVR[i] + (L.I[i] + L.II[i]) / 2), Math.abs(L.aVL[i] - (L.I[i] - L.III[i]) / 2));
+  if (e > 1e-4) bad(id, `علاقات الـ leads مش مضبوطة (${e})`);
+  if (id.startsWith('stemi')) {
+    const on = D.SITES[id.slice(6)].on, up = E.LEADS.filter((l) => l !== 'aVR' && E.ampOf(p, 'st', l) >= 0.1), down = E.LEADS.filter((l) => l !== 'aVR' && E.ampOf(p, 'st', l) <= -0.05);
+    if (up.join() !== E.LEADS.filter((l) => on.includes(l)).join()) bad(id, `ST مرتفعة بـ ${up} والمطلوب ${on}`);
+    if (!down.length) bad(id, 'ما في reciprocal changes');
+  }
+}
+const R = ['V1', 'V2', 'V3', 'V4', 'V5'].map((l) => E.ampOf({}, 'r', l));
+if (!R.every((v, i) => !i || v > R[i - 1])) bad('normal', 'R ما بتكبر من V1 لـ V5');
+if (E.ampOf({}, 'r', 'aVR') >= 0) bad('normal', 'aVR مش مقلوبة');
+if (JSON.stringify([...E.wave(D.P.af.params, 3, 7).samples]) !== JSON.stringify([...E.wave(D.P.af.params, 3, 7).samples])) bad('af', 'نفس الـ seed طلّع شكلين');
+
+/* النصوص (لما تكون الحالات مكتوبة) */
+if (D.cases) {
+  const ids = new Set(D.cases.map((c) => c.id));
+  for (const c of D.cases) {
+    if (!D.P[c.id]) bad(c.id, 'بلا أرقام رسم');
+    if (!Array.isArray(c.src) || !c.src.length) bad(c.id, 'بلا مرجع');
+    for (const k of ['group', 'en', 'ar', 'what', 'why', 'look', 'say']) if (!c[k]) bad(c.id, `ناقص ${k}`);
+    for (const k of ['causes', 'monitor', 'first']) if (!c.rx || !c.rx[k]) bad(c.id, `ناقص rx.${k}`);
+    if (!D.groups.some((g) => g[0] === c.group)) bad(c.id, `مجموعة ${c.group} مش موجودة`);
+    if (!c.twins || !c.twins.length) bad(c.id, 'بلا twins');
+    (c.twins || []).forEach((t) => { if (!ids.has(t)) bad(c.id, `twin ${t} مش موجود`); });
+    const marks = E.wave(D.P[c.id].params, 10, 1, D.P[c.id].lead).marks;
+    if (c.id !== 'normal' && !(c.focus || []).length) bad(c.id, 'بلا focus');
+    (c.focus || []).forEach((f) => { if (!E.bands(marks, f.key).length) bad(c.id, `focus ${f.key} ما إله مكان عالشريط`); });
+    (c.src || []).forEach((s) => { if (!D.SRC[s]) bad(c.id, `مرجع ${s} مش معرّف`); });
+  }
+  (D.lessons || []).forEach((l) => { if (!l.sec || !l.qs || l.qs.length !== 2) bad('درس ' + l.id, 'ناقص شرح أو سؤالين'); });
+}
+console.log(fails.length ? fails.join('\n') : `✓ ${Object.keys(D.P).length} حالة × ${SEEDS} seed، علاقات الـ leads، والنصوص`);
+process.exit(fails.length ? 1 : 0);
