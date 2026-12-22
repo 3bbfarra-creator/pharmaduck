@@ -29,6 +29,9 @@ const T = [
   ['ddi', /(تداخل|تداخلات|تفاعل(ات)? (بين )?(ال)?(أ|ا)دوي[ةه]|بتتفاعل|interactions?|\binteract\b)/i],
   ['report', /(ريبورت|(اكتب|كتاب[ةه]|هيكل|ساعدني ب|اعمل|سو[ّ]?ي|حضر|جهز|بدي|بدنا|بد[ّ]?ي ياك|اريد|أريد|ابغى|بغيت|عايز|محتاج|ممكن|اعطيني|عطيني)(ي|لي)? ?(ال)?(تقرير|بحث|ريسيرش)|(بحث|تقرير|ريسيرش) (عن|حول|بعنوان|بخصوص|ع)\s|research (paper|on|about)|(a |my )?(term |research )?paper (on|about)|essay (on|about)|lab report|write (a |my )?(report|paper)|reference (list|style)|\bvancouver\b|\bAPA\b|citations?|\bcite\b)/i],
 ];
+// how two things differ: only for the chat's fallback when the router fails, so the answer still offers «اعرضه كجدول»
+// what is compared, or ''
+export const cmpAsk = (q) => (/(شو|ما|ايش|إيش) (ال)?فرق|فرق بين|differences? between|\bvs\.?\b|\bversus\b/i.test(q) ? String(q).replace(/^.*?((ال)?فرق( بين)?|differences? between)\s+/i, '').replace(/[؟?.\s]+$/, '') : '');
 export const TEXT = new Set(['hot', 'mnemo', 'calc', 'ddi', 'report', 'soap']);
 export function toolAsk(q) {
   for (const [k, re] of T) if (re.test(q)) return k;

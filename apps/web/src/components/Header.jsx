@@ -126,8 +126,8 @@ const Header = ({ onHomeClick }) => {
   const pushState = usePush();
   const { unread: pushUnread } = usePushNews();
 
-  // bottom bar on phones (2026-11-19): every page except the challenges and Mega Duck
-  const showBar = !inGame && !['/challenges', '/challenge', '/anatomy', '/botany', '/research', '/micro', '/pathology', '/pharmaceutics', '/pharmaceutics/1', '/pharmaceutics/2', '/medchem', '/organic', '/grad-project'].includes(path);
+  // bottom bar on phones (2026-11-19): every page except the challenges, Mega Duck and Quack's chat (its own bar sits there)
+  const showBar = !inGame && !['/challenges', '/challenge', '/anatomy', '/botany', '/research', '/micro', '/pathology', '/pharmaceutics', '/pharmaceutics/1', '/pharmaceutics/2', '/medchem', '/organic', '/grad-project', '/ask-duck'].includes(path);
   useEffect(() => {
     document.body.classList.toggle('pd-bnav-on', showBar);
     return () => document.body.classList.remove('pd-bnav-on');
@@ -326,7 +326,7 @@ const Header = ({ onHomeClick }) => {
           <img className="pd-top-chick-img" src="https://cdn.jsdelivr.net/npm/@lobehub/fluent-emoji-3d@1.1.0/assets/1f423.webp" alt="" aria-hidden="true" width={28} height={28} draggable={false} />
         </button>
         {installMode === 'prompt' && <button type="button" className="pd-top-cta" onClick={promptInstall}>{t('pd.installApp')}</button>}
-        {!atHome && (
+        {!atHome && path !== '/ask-duck' && (
           <button type="button" className="pd-top-ic pd-top-back" onClick={goBack} aria-label={language === 'en' ? 'Back' : 'رجوع'}>
             <ArrowBack size={20} />
           </button>

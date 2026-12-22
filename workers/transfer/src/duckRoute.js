@@ -23,7 +23,7 @@
 //      question is answered from the conversation, never searched: `say` for a short reply, or the tool `talk` for a longer
 //      one (what we said, the last answer shorter or translated, a letter). For `answer` it also says what the search needs:
 //      `find` (one English search line per part of the question), `hard` (it needs reasoning: a stronger model) and `teach`
-//      (an explanation: a small question follows it). `mem` is the chat's hidden memory (duckMind.js).
+//      (an explanation: a small question follows it) and `cmp` (how things differ: «اعرضه كجدول» under the answer). `mem` is the chat's hidden memory (duckMind.js).
 //      `study`: it found a study question to copy (`asks`), so the answer keeps its sources and checks whatever mark the
 //      answering model puts on it (duck.js, 2026-12-22).
 //  12. what it could not read, and messages that say it misunderstood (`again`), go to «شو ما فهم» (`miss`, duckMind.js).
@@ -42,7 +42,7 @@ export const DOS = {
   exam: 'a mock exam or quiz with several questions',
   cards: 'flashcards (question on one side, answer on the other); only when the student wants flashcards, not for points, notes or a way to memorise',
   sum: 'a summary of a topic or chapter',
-  table: 'a comparison table, when the student wants a table or a comparison laid out',
+  table: 'a comparison table, only when the message itself asks for the result as a table; wanting to know how things differ, or which is better, is "answer"',
   flow: 'a diagram or flowchart',
   poster: 'a scientific poster',
   deck: 'a presentation / slides / PowerPoint',
@@ -67,7 +67,7 @@ Decide in this order and stop at the first that fits:
 3. The student waits for a text from you that needs no new fact: "talk". Asking for your last answer in another form, or for what was said earlier, is always this, since the reply is that text itself.
 4. Everything else: "say". A request for help that announces questions, homework or a subject without giving them has nothing in it to answer yet: "say", never "answer". So is a message that only sets how you should help from now on, with "how".
 Output one of:
-{"steps":[{"do":"<tool>","topic":"<the subject, standalone>","n":<number or 0>,"asks":"<only for answer: the study question itself, copied from the message, or completed from the conversation; empty when no actual question was given>","find":["<only for answer: English search words, drug names and scientific terms for the question; one entry for each separate part of it, 1 to 4>"],"hard":<only for answer: true when it takes reasoning over several facts: a patient case, a comparison with conditions, a difficult MCQ>,"teach":<only for answer: true when the student wants a concept or mechanism explained, false for an MCQ, true/false, a definition or a quick fact>,"means":"<what the student means, one full plain sentence in English>"}],"sure":<true, or false when you had to guess>}  — usually one step; two or three only when the student asks for several things in one message, in their order.
+{"steps":[{"do":"<tool>","topic":"<the subject, standalone>","n":<number or 0>,"asks":"<only for answer: the study question itself, copied from the message, or completed from the conversation; empty when no actual question was given>","find":["<only for answer: English search words, drug names and scientific terms for the question; one entry for each separate part of it, 1 to 4>"],"hard":<only for answer: true when it takes reasoning over several facts: a patient case, a comparison with conditions, a difficult MCQ>,"teach":<only for answer: true when the student wants a concept or mechanism explained, false for an MCQ, true/false, a definition or a quick fact>,"cmp":<only for answer: true when it asks how two or more named things differ or compare>,"tbl":"<only for table: the word or words of the message that ask for a table, copied; empty when it only asks how things differ>","means":"<what the student means, one full plain sentence in English>"}],"sure":<true, or false when you had to guess>}  — usually one step; two or three only when the student asks for several things in one message, in their order.
 {"ask":"<one short question back, in the student's language>","opts":[{"t":"<label>","do":"<tool>","topic":"…"}]}  — only when the message truly fits two different tools and the conversation does not settle it; 2 or 3 options.
 {"say":"<your reply to the student>","quick":["<short reply the student may tap>"],"sure":true}  — when there is nothing to answer or make yet: they want help but have not sent the question or the subject, they are lost or worried, they answer something you asked and still have to send the material, or it is a greeting, thanks, small talk, a joke, how they feel, a reaction to your answer ("got it", "wow", "no way") or anything else that asks for no knowledge. Be ready for any message. Write the reply yourself for this very message, in the student's language and dialect (simple Palestinian Arabic for Arabic), warm and natural, at most two short sentences: take in what they said and ask for the one thing you need next. They can type the question, or attach a picture or a file. Palestinian words, never Egyptian ones. "quick": 0 to 3 useful choices in the student's voice, such as how they want to be helped. Never state a study fact, a dose or an answer in "say", never use it to promise a text the student is waiting for (that is "talk"), and never promise what the tools cannot do. If a real question or a clear request is there, use steps and not "say".
 When the message is about something that is neither study nor you, this conversation or how the student feels (sport, politics, celebrities, shopping, the weather, gossip…), it is "say" with "off":true and no "quick"; do not comment on the subject.
@@ -124,7 +124,7 @@ export function routeOf(j, refs = []) {
 // what the search and the writer of an answer need to know about the question
 function wantsOf(x) {
   const find = Array.from(new Set((Array.isArray(x.find) ? x.find : [x.find]).map((y) => (typeof y === 'string' ? str(y, 160) : '')).filter((y) => y.length > 2))).slice(0, 4);
-  return { ...(str(x.asks, 200) ? { study: 1 } : {}), ...(find.length ? { find } : {}), ...(x.hard === true ? { hard: 1 } : {}), ...(x.teach === true ? { teach: 1 } : {}) };
+  return { ...(str(x.asks, 200) ? { study: 1 } : {}), ...(find.length ? { find } : {}), ...(x.hard === true ? { hard: 1 } : {}), ...(x.teach === true ? { teach: 1 } : {}), ...(x.cmp === true ? { cmp: 1 } : {}) };
 }
 function readOf(j, refs) {
   if (!j || typeof j !== 'object') return null;
@@ -132,7 +132,7 @@ function readOf(j, refs) {
     return { say: String(j.say).trim().slice(0, 400), quick: (Array.isArray(j.quick) ? j.quick : []).map((x) => str(x, 60)).filter(Boolean).slice(0, 3) };
   }
   const step = (x) => (x && x.do === 'edit' ? editOf(x, refs) : x && Object.hasOwn(DOS, x.do) ? { do: x.do, topic: str(x.topic, 200), n: Math.max(0, Math.min(60, Math.floor(+x.n) || 0)), ...(str(x.means, 300) ? { mean: str(x.means, 300) } : {}), ...(x.do === 'answer' ? wantsOf(x) : {}),
-    ...(x.do === 'convert' && TO.includes(str(x.to, 5).toLowerCase()) ? { to: str(x.to, 5).toLowerCase() } : {}), ...(x.do === 'report' && str(x.who, 100) ? { who: str(x.who, 100) } : {}), ...(x.do === 'report' && str(x.num, 30) ? { num: str(x.num, 30) } : {}), ...(x.do === 'report' && ['s', 'l'].includes(x.size) ? { size: x.size } : {}) } : null);
+    ...(x.do === 'convert' && TO.includes(str(x.to, 5).toLowerCase()) ? { to: str(x.to, 5).toLowerCase() } : {}), ...(x.do === 'report' && str(x.who, 100) ? { who: str(x.who, 100) } : {}), ...(x.do === 'report' && str(x.num, 30) ? { num: str(x.num, 30) } : {}), ...(x.do === 'report' && ['s', 'l'].includes(x.size) ? { size: x.size } : {}), ...(x.do === 'table' && str(x.tbl, 60) ? { tbl: 1 } : {}) } : null);
   if (typeof j.ask === 'string' && Array.isArray(j.opts)) {
     const opts = j.opts.map((o) => { const s = step(o); return s && o.t ? { ...s, t: str(o.t, 80) } : null; }).filter(Boolean).slice(0, 3);
     if (opts.length >= 2 && new Set(opts.map((o) => o.do)).size >= 2) return { ask: str(j.ask, 200), opts };
@@ -205,7 +205,7 @@ export async function route(body, env, now, bump, smart, miss, opt = {}) {
   const cards = (Array.isArray(body.cards) ? body.cards : []).slice(0, 3).map((x) => ({ ref: str(x && x.ref, 3), say: str(x && x.say, 1200) })).filter((x) => /^c\d$/.test(x.ref) && x.say);
   const refs = cards.map((x) => x.ref);
   const mem = str(body.mem, 1500), how = str(body.how, 160), hint = str(body.hint, 20), file = str(body.file, 5).replace(/[^a-z]/g, '');
-  const key = new Request('https://duck.cache/route/' + (await sha('v13|' + mem + '|' + file + '|' + how + '|' + hint + '|' + q.toLowerCase() + '|' + h.map((x) => x.q + '>' + x.a).join('|') + '|' + cards.map((x) => x.ref + x.say).join('|'))));
+  const key = new Request('https://duck.cache/route/' + (await sha('v14|' + mem + '|' + file + '|' + how + '|' + hint + '|' + q.toLowerCase() + '|' + h.map((x) => x.q + '>' + x.a).join('|') + '|' + cards.map((x) => x.ref + x.say).join('|'))));
   const hit = opt.exam ? null : await caches.default.match(key);
   if (hit) return [200, await hit.json()];
   const day = new Date(now).toISOString().slice(0, 10);
@@ -238,6 +238,9 @@ export async function route(body, env, now, bump, smart, miss, opt = {}) {
   const nums = /[0-9٠-٩]/.test(q + h.map((x) => x.q).join(' ')) || hint === 'calc';
   if (out && out.steps) out.steps = out.steps.map((x) => {
     const s = x.do === 'calc' && !nums ? { ...x, do: 'answer' } : { ...x };
+    // «شو الفرق بين …» opened the table card (owner, 2026-12-22): a table nobody asked for in words is a question
+    if (s.do === 'table' && !s.tbl && hint !== 'table') Object.assign(s, { do: 'answer', cmp: 1, study: 1 });
+    delete s.tbl;
     if (out.sure !== 2) delete s.mean;
     // a guess with nothing in it that looks like a question does not overrule the writer's [دردشة]
     if (!sure && !/[?؟]|[a-z]{3}/i.test(q)) delete s.study;

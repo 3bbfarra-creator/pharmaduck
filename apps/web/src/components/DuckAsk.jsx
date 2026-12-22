@@ -1,8 +1,8 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { MessageCircleQuestion } from 'lucide-react';
 import { useLanguage } from '@/hooks/useLanguage.jsx';
+import QuackDuck from '@/components/QuackDuck.jsx';
 
 /* «اسأل البطة» (2026-12-20): the floating button. It opens the chat page /ask-duck (pages/DuckChatPage.jsx) and tells it
    which page it came from, so the search leans to that challenge and «رجوع» goes back there.
@@ -16,8 +16,8 @@ export default function DuckAsk() {
   const navigate = useNavigate();
   if (SKIP.test(loc.pathname)) return null;
   return createPortal(
-    <button type="button" className="pd-dk-fab" onClick={() => navigate('/ask-duck', { state: { from: loc.pathname + loc.search } })} aria-label={t('duck.title')}>
-      <MessageCircleQuestion size={20} aria-hidden="true" /><span>{t('duck.title')}</span>
+    <button type="button" className="pd-dk-fab" onClick={() => navigate('/ask-duck', { state: { from: loc.pathname + loc.search } })} aria-label={t('duck.title')} title={t('duck.title')}>
+      <QuackDuck size={40} />
     </button>,
     document.body,
   );
