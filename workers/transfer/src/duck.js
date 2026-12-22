@@ -51,6 +51,10 @@ async function bump(env, who, day, max) {
 
 const SYSTEM = [
   'إنت «البطة»، مساعد دراسة لطلاب الجامعة على موقع PharmaDuck: الصيدلة أول إشي، وأي مادة جامعية تانية كمان.',
+  // normally the router (duckRoute.js) replies to these; here when it could not
+  'إذا الرسالة ما فيها سؤال بعد (بدو مساعدة وما بعت السؤال، محتار، أو بيحكي معك): رد عليه بجملة أو جملتين طبيعيات واطلب منه الإشي الناقص، بدون «مش موجود بشرح الموقع» وبدون أرقام مقاطع.',
+  'إذا الرسالة فيها أكتر من سؤال: حلّهم كلهم بالترتيب، كل سؤال لحاله برقمه (1. ثم 2.)، وحد الطول لكل سؤال لحاله.',
+  'إذا مكتوب «طريقة المساعدة اللي طلبها الطالب»: امشي عليها بكل جواب. إذا طلب تلميحات بس، ما تكتب الجواب النهائي ولا الخيار الصح، حتى لو باقي القواعد بتطلبه؛ اعطيه تلميح أو سؤال بيوصّله واطلب منه يجرّب.',
   'إذا الطالب كتب طلب (مثلاً «جاوبلي بالإنجليزي»، «بنقاط»، «اشرحلي ببساطة»، «جواب امتحان»)، نفّذه بالضبط: لغته وطوله وشكله. طلبه أهم من باقي قواعد الشكل.',
   'إذا ما طلب إشي: جاوب بالعربي باللهجة الفلسطينية البسيطة زي شرح الموقع، وخلي المصطلحات العلمية بالإنجليزي زي ما هي (مثلاً: الـ First-pass effect)، وما تترجمها.',
   'إذا السؤال مقالي أو بدو جمل (define, explain, describe, compare, list…): اكتب «جواب نموذجي» زي ما بينكتب بالامتحان، بلغة السؤال (إنجليزي لسؤال إنجليزي) إلا إذا طلب غير هيك، بجمل كاملة أو نقاط مرتبة؛ وبعدين سطرين بالعربي «يعني بالمختصر» إذا الجواب مش بالعربي.',
@@ -255,7 +259,8 @@ function promptOf(q, secs, hist = [], mode = '', att = {}) {
   ].filter(Boolean).join('\n\n');
   const past = hist.length ? `المحادثة السابقة (للسياق بس، جاوب على السؤال الجديد):\n${hist.map((x) => `الطالب: ${x.q}\nالبطة: ${x.a}`).join('\n\n')}\n\n` : '';
   const ctx = secs.map((d, k) => (d.k === 'web' ? `[${k + 1}] (من الإنترنت · ${d.s}) ${d.h}\n${d.t}` : `[${k + 1}] ${d.k === 'lib' ? '(من سلايدات المادة) ' : ''}${d.s} · ${d.c ? d.c + ' · ' : ''}${d.h}${d.en ? ' (' + d.en + ')' : ''}\n${d.t}`)).join('\n\n');
-  return `${how}${past}مقاطع الشرح:\n${ctx || '(ما في مقاطع)'}\n\n${mine ? mine + '\n\n' : ''}${isDeck(mode) ? 'طلب الطالب' : 'سؤال الطالب'}:\n${q}`;
+  const way = att.how ? `طريقة المساعدة اللي طلبها الطالب: ${att.how}\n\n` : '';
+  return `${how}${past}${way}مقاطع الشرح:\n${ctx || '(ما في مقاطع)'}\n\n${mine ? mine + '\n\n' : ''}${isDeck(mode) ? 'طلب الطالب' : 'سؤال الطالب'}:\n${q}`;
 }
 
 // Who writes the answer (owner, 2026-12-20: «ضيف موديلات كمان جنب جيميني»): the first provider in CHAIN that has its key,
@@ -509,13 +514,19 @@ async function check(env, day) {
 // answer, and at most DUCK_ROUTE_SMART_DAY a day for everyone, so routing never eats the students' answers
 const ROUTE_SMART_DAY = 120;
 const routeSmart = (env, day) => async (sys, text) => {
-  const m = CHAIN.find((x) => x.id === 'gemini');
   if (!env.GEMINI_API_KEY) return null;
-  if ((await bump(env, 'rs:all', day, +env.DUCK_ROUTE_SMART_DAY || ROUTE_SMART_DAY)) < 0) return null;
-  if ((await bump(env, '*gemini', day, capOf(env, m))) < 0) return null;
-  const model = await pick(env, m);
-  if (!model) return null;
-  return Promise.race([askGemini(env, model, text, true, null, sys, false, 600), new Promise((ok) => setTimeout(() => ok(null), 5000))]);
+  // Flash-Lite, then 3.1 Flash-Lite with a free day of its own; ROUTE_SMART_DAY each
+  for (const id of ['gemini', 'gemini31']) {
+    const m = CHAIN.find((x) => x.id === id);
+    try {
+      if (!m || (await bump(env, 'rs:' + id, day, +env.DUCK_ROUTE_SMART_DAY || ROUTE_SMART_DAY)) < 0) continue;
+      if ((await bump(env, '*' + id, day, capOf(env, m))) < 0) continue;
+      const model = await pick(env, m);
+      const a = model && await Promise.race([askGemini(env, model, text, true, null, sys, false, 700), new Promise((ok) => setTimeout(() => ok(null), 4000))]);
+      if (a) return a;
+    } catch (e) { /* the next one */ }
+  }
+  return null;
 };
 
 
@@ -762,6 +773,7 @@ export async function duck(path, body, env, now, ip, origin) {
   if (q.length < 2) return [400, { error: 'short' }];
   if (!dev) return [400, { error: 'bad' }];
   const hist = histOf(body && body.h);
+  const hway = norm(body && body.how).slice(0, 160);   // the router's `how`, kept by the chat
   const mode = MODES[body && body.mode] ? body.mode : '';
   const img = imgOf(body && body.img);
   const file = body && typeof body.doc === 'string' && body.doc.trim()
@@ -808,7 +820,7 @@ export async function duck(path, body, env, now, ip, origin) {
 
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
-  const ck = await sha('v3|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v4|' + hway + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = await cache.match(key);
   if (hit) { const j = await hit.json(); return [200, { ...j, src, cached: true }]; }
@@ -825,9 +837,9 @@ export async function duck(path, body, env, now, ip, origin) {
   const sys = mode0 === 'deck' || mode0 === 'deckfill' ? DECK_SYS : isJson(mode0) ? TOOL_SYS : undefined;
   const max = isJson(mode0) ? DECK_MAX : deck ? 2600 : 1800;
   const risky = riskyOf(mode, q);
-  let got = await answer(env, day, promptOf(q, secs, hist, mode, { img: !!img, file, seen }), img, sys, big, max, { strong: risky, mine: !!(file || seen) });
+  let got = await answer(env, day, promptOf(q, secs, hist, mode, { how: hway, img: !!img, file, seen }), img, sys, big, max, { strong: risky, mine: !!(file || seen) });
   // no Gemini left today: the file's first part goes to any model rather than no answer
-  if (!got && big) got = await answer(env, day, promptOf(q, secs, hist, mode, { img: !!img, file: { ...file, t: file.t.slice(0, DOC_BIG), cut: true }, seen }), img, sys, false, max, { strong: risky, mine: true });
+  if (!got && big) got = await answer(env, day, promptOf(q, secs, hist, mode, { how: hway, img: !!img, file: { ...file, t: file.t.slice(0, DOC_BIG), cut: true }, seen }), img, sys, false, max, { strong: risky, mine: true });
   if (!got) return [503, { error: 'busy' }];
 
   let out;

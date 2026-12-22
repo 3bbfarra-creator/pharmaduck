@@ -112,7 +112,7 @@ export async function askDuck(q, route, hist = [], opt = {}) {
   return post('/duck/ask', {
     q, ids: found.map((d) => d.i), route, id: deviceId(), h, mode: opt.mode || undefined, token: (currentAccount() || {}).token || undefined,
     pin: opt.ids ? 1 : undefined,   // chosen sections (a chapter's step, a tool): the worker adds no search by meaning
-    find: opt.find || undefined, img: opt.img || undefined, seen: opt.seen || undefined, doc: opt.doc || undefined, docName: opt.docName || undefined, docCut: opt.docCut || undefined,
+    find: opt.find || undefined, how: opt.how || undefined, img: opt.img || undefined, seen: opt.seen || undefined, doc: opt.doc || undefined, docName: opt.docName || undefined, docCut: opt.docCut || undefined,
   });
 }
 
@@ -202,12 +202,12 @@ export const reportDuck = (r) => post('/duck/report', { ...r, id: deviceId() });
 /* The smart router (owner, 2026-12-21; worker src/duckRoute.js): what to do with a message — { steps } or { ask, opts } —
    from a small model that also reads the last turns. Free; null on any failure or after ROUTE_MS, and the chat then
    falls back to its keyword rules. */
-const ROUTE_MS = 9000;   // the small model, then Gemini Flash-Lite when it is not sure
-export async function routeMsg(q, hist = [], cards = []) {
+const ROUTE_MS = 11000;   // the small model, then Gemini Flash-Lite when it is not sure
+export async function routeMsg(q, hist = [], cards = [], opt = {}) {
   if (!URL_BASE) return null;
   const h = hist.slice(-2).map((x) => ({ q: String(x.q).slice(0, 300), a: String(x.a).slice(0, 300) }));
   try {
-    const r = await Promise.race([post('/duck/route', { q, h, cards: cards.map(({ ref, say }) => ({ ref, say })), id: deviceId() }), new Promise((ok) => setTimeout(() => ok(null), ROUTE_MS))]);
-    return r && (r.steps || r.ask) ? r : null;
+    const r = await Promise.race([post('/duck/route', { q, h, how: opt.how || undefined, hint: opt.hint || undefined, cards: cards.map(({ ref, say }) => ({ ref, say })), id: deviceId() }), new Promise((ok) => setTimeout(() => ok(null), ROUTE_MS))]);
+    return r && (r.steps || r.ask || r.say) ? r : null;
   } catch { return null; }
 }
