@@ -704,6 +704,7 @@ const HARD = ['gemini36', 'gemini3p', 'groq2', 'openrouter', 'gemini2', 'openrou
 const READ = ['gemma', 'gemini', 'gemma4'];
 // the second reader of an answer: quick ones first, the student is waiting
 const CHECKERS = ['groq2', 'qwen', 'gemini31', 'groq', 'cf', 'cf2'];
+const SOON = 20;
 const HEDGE_SEE = 2500, HEDGE_ASK = 8000, WITHIN_VER = 10000;
 const orderOf = (strong) => {
   if (!strong) return CHAIN;
@@ -719,6 +720,7 @@ async function answer(env, day, prompt, img, sys, big, max = 1800, opt = {}) {
   const end = opt.within ? Date.now() + opt.within : Infinity;
   let won = false;
   const no = (m, x) => { if (opt.why) opt.why.push(`${m.id}: ${x}`); return null; };   // why nobody answered
+  const soon = [];   // full for this minute only, and free again within SOON s: asked once more after the others
   const one = async (m) => {
     if ((opt.skip && opt.skip.has(m.p)) || opt.not === m.id) return null;
     if ((opt.mine || img) && (PROV[m.p] || {}).open) return null;
@@ -736,6 +738,7 @@ async function answer(env, day, prompt, img, sys, big, max = 1800, opt = {}) {
       for (let k = 0; ; k++) {
         try { a = await run(env, m, model, prompt, img, sys, max); break; } catch (e) {
           if (won || m.p === 'cf' || !modelErr(e) || k >= triesOf(m)) throw e;
+          if (e.quota && e.quota.per === 'min' && e.quota.wait > 0 && e.quota.wait <= SOON) soon.push({ m, model, at: Date.now() + e.quota.wait * 1000 + 500 });
           no(m, `${Date.now() - at} ms: ${String(e.message).slice(0, 90)}${e.quota ? ` (${e.quota.n} a ${e.quota.per}, ${e.quota.wait}s)` : ''}`);
           sick.set(m.p + ':' + model, Date.now() + sickFor(e));
           model = await pick(env, m);
@@ -752,6 +755,12 @@ async function answer(env, day, prompt, img, sys, big, max = 1800, opt = {}) {
     }
     return null;
   };
+  // Google says when: waiting those seconds beats 40 s of asking models that are out too (2026-12-22, Gemma's 16K tokens a minute)
+  const later = async ({ m, model, at }) => {
+    await new Promise((ok) => setTimeout(ok, Math.max(0, at - Date.now())));
+    if (won) return null;
+    try { const a = await run(env, m, model, prompt, img, sys, max); return a ? { a, by: m.id, p: m.p } : no(m, 'empty again'); } catch (e) { return no(m, 'again: ' + String((e && e.message) || e).slice(0, 80)); }
+  };
   const on = new Map(), SLOW = {};   // on: asked and not back yet
   const first = (till) => {
     if (till === Infinity) return Promise.race(on.values());
@@ -762,7 +771,7 @@ async function answer(env, day, prompt, img, sys, big, max = 1800, opt = {}) {
     if (m) {
       if ((opt.until && Date.now() > opt.until) || Date.now() >= end) break;
       on.set(m.id, one(m).then((got) => ({ id: m.id, got })));
-    }
+    } else if (!(opt.until && Date.now() > opt.until)) for (const x of soon) on.set(x.m.id + '+', later(x).then((got) => ({ id: x.m.id + '+', got })));
     // the last round waits for whoever is still writing
     const till = Math.min(end, m && opt.hedge && on.size < 3 ? Date.now() + opt.hedge : Infinity);
     while (on.size) {
