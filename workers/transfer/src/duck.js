@@ -278,6 +278,8 @@ function promptOf(q, secs, hist = [], mode = '', att = {}) {
     // what comes from the student's own picture or file is a source too (duckTrust.js lineCheck reads the mark)
     !isJson(mode) && (att.seen || att.img || att.file) ? [
       `كل سطر معلومته أو أرقامه من ${att.file ? 'ملف' : 'صورة'} الطالب حط بآخره ${MINE}، وما تحطه تحت «من برّا شرح الموقع». المعلومة اللي مش بالمرفق ولا بالمقاطع بس هي اللي من برّا.`,
+      'تركيب كيميائي: قبل ما تختار، عدّ من الصورة المجموعات اللي على كل حلقة، وقارنها مع كل خيار حسب المقاطع، واختار اللي بيطابقها كلها. أسماء الحلقات والمجموعات بالإنجليزي (naphthalene، methoxy).',
+      'ما تكتب «من برّا شرح الموقع:» إلا إذا تحتها معلومة بتفيد الجواب.',
       'إذا الجواب موجود بالمرفق نفسه، ما تكتب «مش موجود بشرح الموقع».',
       'إذا فيه جدول أو قائمة: مرّ على كل صف لحاله من أول واحد لآخر واحد قبل ما تجاوب، واقرأ الوحدة قبل الرقم (mcg غير mg، وmcg/kg بتضل mcg)، واذكر كل الصفوف اللي بينطبق عليها السؤال بدون ما تنسى ولا واحد.',
     ].join('\n') : '',
@@ -647,7 +649,7 @@ const HARD = ['gemini36', 'gemini3p', 'groq2', 'openrouter', 'gemini2', 'openrou
 const READ = ['gemma', 'gemini', 'gemma4'];
 // the second reader of an answer: quick ones first, the student is waiting
 const CHECKERS = ['groq2', 'qwen', 'gemini31', 'groq', 'cf', 'cf2'];
-const HEDGE_SEE = 5000, HEDGE_ASK = 8000, WITHIN_VER = 10000;
+const HEDGE_SEE = 2500, HEDGE_ASK = 8000, WITHIN_VER = 10000;
 const orderOf = (strong) => {
   if (!strong) return CHAIN;
   // copying what is written needs no thinking
@@ -734,7 +736,8 @@ const SEE = [
   'انسخ كل النص المكتوب بالصورة زي ما هو وبلغته (السؤال برقمه، الخيارات بحروفها)، بدون أي إضافة.',
   'الجدول: كل صف بسطر لحاله، وكل خلية مع اسم عمودها، هيك: Drug: … | Route: … | Dose: … . انسخ كل الصفوف، ولا صف ناقص ولا خلية من صف تاني.',
   'الأرقام والوحدات حرف حرف: mcg مش mg، والفاصلة العشرية بمكانها، والعلامات (< > ≥ –). اللي مش واضح اكتب جنبه (مش واضح) وما تخمّن.',
-  'إذا فيها رسمة أو تركيب كيميائي أو منحنى أو صورة مجهر أو شكل تشريحي مهم للسؤال، اكتب بآخر سطر لحاله: [رسمة] ووصفها بجملة.',
+  'إذا فيها رسمة أو تركيب كيميائي أو منحنى أو صورة مجهر أو شكل تشريحي مهم للسؤال، اكتب تحت سؤالها مباشرة، بسطر لحاله: [رسمة] ووصفها بجملة.',
+  'وصف التركيب الكيميائي بالإنجليزي: كل حلقة باسمها، وعلى كل حلقة كل مجموعة لحالها (كم methyl وكم OCH3 ووين)، والمجموعة اللي بتوصل بين الحلقات. عدّهم من الرسمة، وما تكتب اسم الدوا.',
   'إذا ما فيها نص، اكتب [رسمة] ووصفها بجملتين.',
 ].join('\n');
 
@@ -749,7 +752,7 @@ async function see(body, env, now, ip) {
   const dev = String((body && body.id) || '').replace(/[^a-z0-9]/gi, '').slice(0, 40);
   if (!img) return [400, { error: 'img' }];
   if (!dev) return [400, { error: 'bad' }];
-  const key = new Request(`https://duck.cache/see2/${await sha(img.b64)}`);
+  const key = new Request(`https://duck.cache/see3/${await sha(img.b64)}`);
   const hit = await caches.default.match(key);
   if (hit) return [200, await hit.json()];
   await ensure(env);
@@ -1068,7 +1071,9 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
       const sq = mean ? (q.length > 80 ? q + '\n' : '') + mean : q.length < 40 && hist.length ? hist[hist.length - 1].q + ' ' + q : q;
       // the deploy fills the vectors; if it could not (the site was not up yet), a question now and then fills a batch
       if (Date.now() - embAt > 60000 && !embDone) { embAt = Date.now(); const e = await embedMissing(env, origin, SHARD); embDone = e.left === 0 && e.all > 0; }
-      found = await find(env, origin, { q: sq, parts, ids, more: [seen, file ? file.t.slice(0, 800) : ''].filter(Boolean).join('\n') });
+      // a picture with several questions is searched one question at a time, or the first one's subject takes every place
+      const asked = seen.split(/\n(?=\W*(?:question|q|سؤال|السؤال)?\s*\d{1,3}\s*(?:[.):-]|\n))/i).map((x) => norm(x).slice(0, 500)).filter((x) => x.length > 30);
+      found = await find(env, origin, { q: sq, parts: parts.length || asked.length < 2 ? parts : asked.slice(0, 4), ids, more: [seen, file ? file.t.slice(0, 800) : ''].filter(Boolean).join('\n') });
     } catch (e) { ids = ids.slice(0, MAX_IDS); /* the word search alone */ }
   }
 
@@ -1095,7 +1100,7 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
   const check = !!body.check && !hway && (!mode || mode === 'again');
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
-  const ck = await sha('v7|' + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + size + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v8|' + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + size + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = await cache.match(key);
   if (hit) { const j = await hit.json(); return [200, { src, ...j, cached: true }]; }
@@ -1111,7 +1116,8 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
   // «حل هاد» with a dose question in the picture is as risky as one typed
   const risky = riskyOf(mode, q + ' ' + mean + ' ' + seen);
   // hard: the router says it takes reasoning, or it has several parts
-  const strong = risky || (!mode && (!!body.hard || parts.length > 2) ? 'hard' : false);
+  // a drawing (a structure, a curve) is misread by the small models: omeprazole was called pantoprazole (owner, 2026-12-22)
+  const strong = risky || (!mode && (!!body.hard || !!img || parts.length > 2) ? 'hard' : false);
   let pic = img;
   const t0 = Date.now();
   const ask = (o, bg, mx, op) => answer(env, day, promptOf(q, secs, hist, mode, { how: hway, mean, img: !!pic, file, seen, size, mem, parts, check, ...o }), pic, sys, bg, mx, op);

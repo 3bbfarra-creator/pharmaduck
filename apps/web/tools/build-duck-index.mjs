@@ -110,6 +110,20 @@ for (const [file, route, subject] of FILES) {
   };
   for (const k of Object.keys(win)) if (k !== 'window' && /^PD_/.test(k)) walk(win[k], '', 0);
 }
+// what each drug's structure looks like (`cls` of the 3D molecules), by family: a question with a drawn structure is answered from it
+const MOLS = { 'medchem-data.js': FILES[9], 'medchem2-data.js': FILES[10], 'medchem3-data.js': FILES[11] };
+for (const [file, [, route, subject]] of Object.entries(MOLS)) {
+  const { win, ctx } = sandbox();
+  vm.runInNewContext(fs.readFileSync(path.join(SRC, file), 'utf8'), ctx, { timeout: 5000, filename: file });
+  const fams = {};
+  Object.keys(win).filter((k) => /_MOLS$/.test(k)).flatMap((k) => win[k]).forEach((m) => { if (m.en && m.cls) (fams[m.fam] = fams[m.fam] || []).push(m); });
+  for (const ms of Object.values(fams)) {
+    for (let k = 0; k < ms.length; k += 8) {
+      const part = ms.slice(k, k + 8);
+      docs.push({ s: subject, r: route, c: '', ce: '', h: 'تراكيب الأدوية', en: part.map((m) => m.en).join(', '), t: part.map((m) => `${m.en}: ${clean(m.cls)} (${m.f})`).join('\n').slice(0, MAX_T) });
+    }
+  }
+}
 docs.forEach((d, i) => { d.i = i; });
 
 fs.rmSync(OUT, { recursive: true, force: true });
