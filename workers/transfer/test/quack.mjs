@@ -401,21 +401,25 @@ await item('18b', 'unneeded studies are thrown away, the best are ticked, and on
   return all({ thrown: one.out.length === 9 && !one.found.some((s) => s.g === 0), ticked: one.pick.length === 25 && one.pick.slice(0, 5).every((k) => /^top/.test(k)), off: !two.pick.includes(one.pick[0]) && two.pick.includes('new0') && two.pick.length === 25, once: two.out.length === 9, old: PP.sortFound({ found: L('far', 1, 0), pick: ['far0'] }, []).pick.length === 0 });
 });
 const TR = (w = {}, more = {}) => ({ topic: 'x', title: 'x', design: 'trial', lang: 'en', pick: ['a'], found: [{ k: 'a', t: 'T', ab: 'HbA1c 7.8 ± 1.2.' }], w, secs: { obj: 'General objective: x.\n1. To a.\n2. To b.', design: 'd', sample: 's' }, ...more });
-await item(19, 'two groups are computed, a missing value is never made up, and no «established standards»', () => {
+await item(19, 'two groups are computed; with no values the usual planning ones are named, never an SD made up', () => {
   const m = PP.sampleOf(TR({ tt: { sd: '1.2', dl: '0.5', dr: '10', src: 'a' } })), p = PP.sampleOf(TR({ tt: { kind: 'prop', p1: 40, p2: 60, dr: 0 } })), no = PP.sampleOf(TR());
   const v = PP.jobOf('meth', { design: 'd', sample: 'We recruit adults. The sample size will follow established standards.' }, { ...TR(), design: 'lab' });
-  return all({ mean: m.per === 102 && /SD = 1\.2 \[S1\]/.test(m.say), prop: p.per === 95, none: no.need && /\[to be set by the researcher\]/.test(no.say) && !/\d+ participants/.test(no.say), vague: !/established/.test(v.secs.sample) && /\[to be set/.test(v.secs.sample) });
+  return all({ mean: m.per === 102 && /SD = 1\.2 \[S1\]/.test(m.say), prop: p.per === 95, none: no.per === 79 && /d = 0\.5/.test(no.say) && /dropout 20%/.test(no.say) && !/SD/.test(no.say), vague: v.secs.sample === 'We recruit adults.', every: ['lab', 'qual', 'survey', 'retro', 'trial'].every((design) => !/to be set|يحدده/.test(PP.sampleOf({ ...TR(), design }).say + PP.sampleOf({ ...TR(), design }).sayAr)) });
 });
-await item(20, 'a trial has every section, the student\'s own decisions, and one test for each objective', () => {
-  const d = TR({ tr: { weeks: 12, prim: 'practice score' } });
-  const j = PP.jobOf('meth', { design: 'd', sample: 's', interv: 'It lasts 12 weeks. There are three sessions of 30 minutes.', control: "The control group receives usual care.", collect: "A questionnaire is used. A pilot follows.", random: "A computer sequence is used. Balance matters.", said: { weeks: '10 weeks' }, tests: [{ o: 1, v: 'score', t: 't-test' }] }, d);
-  const b = PP.assemble({ ...d, secs: { ...d.secs, ...j.secs } }).body;
-  return all({ heads: ['The Intervention', 'Control Group', 'Randomization and Allocation Concealment', 'Outcomes', 'Measurement Schedule', 'Statistical Test for Each Objective'].every((h) => b.includes(`### ${h}`)), mine: /Primary outcome: practice score/.test(b) && /Duration \(weeks\): 12\b/.test(b),
-    blank: /Sessions: \[to be set/.test(b) && /Follow-up[^\n]*\[to be set/.test(b), noInvent: !/three sessions|computer|usual care|questionnaire/.test(b) && /12 weeks/.test(b), tests: /To a\. \| score \| t-test/.test(b) && /To b\. \| \[to be set/.test(b), asked: PP.trialGaps(d).length === 10 });
+const PL = (o = {}) => ({ content: [{ t: 'Storage between 2 and 8 degrees', s: 1, q: 'Insulin was kept between 2 and 8 degrees' }, { t: 'Handling an opened pen', s: 'S1', q: 'opened pens were left in the sun' }, { t: 'Checking the expiry date', s: 1, q: 'few patients checked the expiry date' }, { t: 'Keep it at 77 degrees', s: 1, q: 'few patients checked the expiry date' }, { t: 'Nobody showed this', s: 1, q: 'words that no abstract has at all' }], sess: { n: 3, min: 30, s: [1] }, weeks: 6, fu: 4, by: { v: 'a community pharmacist', s: [1] }, ctrl: { v: 'usual care', s: [] }, prim: { v: 'storage practice score', s: [1] }, sec: [{ v: 'HbA1c', s: [1] }], tool: { v: 'a structured checklist', s: [] }, ...o });
+await item(20, 'Quack plans the trial from the studies, code checks it, and nothing is left for the student', () => {
+  const d = TR({}, { found: [{ k: 'a', t: 'Insulin storage', ab: 'Insulin was kept between 2 and 8 degrees. Opened pens were left in the sun. Few patients checked the expiry date.' }] }), plan = PP.jobOf('plan', PL(), d).secs.plan, d2 = { ...d, secs: { ...d.secs, plan } };
+  const j = PP.jobOf('meth', { design: 'd', sample: 's', interv: 'It lasts 6 weeks. There are 5 sessions. Content: again. Storage between 2 and 8 degrees is taught.', control: 'c', random: 'A computer sequence is used.', outcomes: 'o', schedule: 'x', collect: 'A checklist is used.', tests: [{ o: 1, v: 'score', t: 't-test' }, { o: 2, v: 'score', t: 't-test' }] }, d2);
+  const b = PP.assemble({ ...d2, secs: { ...d2.secs, ...j.secs } }).body, old = PP.planOf(PL({ weeks: 6 }), TR({ tr: { weeks: 8 } }, { found: d.found }));
+  const arD = { ...d, lang: 'ar' };
+  return all({ jobs: PP.jobsOf(d).slice(-2).join() === 'plan,meth', full: !/to be set/.test(b), content: /Storage between 2 and 8 degrees; Handling an opened pen; Checking the expiry date \[1\]/.test(b.replace(/ \[1\];/g, ';')), madeUp: !/77 degrees|Nobody/.test(b), sess: /3 sessions of 30 minutes each\n/.test(b) && !/again|is taught/.test(b) && !/5 sessions/.test(b),
+    obj: PP.jobOf('front', { intro: 'i', obj: 'General objective: g.\n1. To assess a.\n2. To implement b.\n3. To compare c.\n4. To measure d.' }, d).secs.obj === 'General objective: g.\n1. To assess a.\n2. To compare c.\n3. To measure d.',
+    a1c: plan.fu.v === '6' && /week 12/.test(plan.times.v), random: /permuted blocks/.test(b) && /sealed envelopes/.test(b), first: old.weeks.v === '8', again: !PP.planOf(PL({ weeks: 90 }), d) && !PP.planOf(PL({ sess: { n: 1, min: 30 } }), d) && !PP.planOf(PL({ content: [] }), d) && !PP.planOf(PL({ prim: {} }), d) && !PP.planOf(PL(), arD),
+    heads: ['The Intervention', 'Control Group', 'Randomization and Allocation Concealment', 'Outcomes', 'Measurement Schedule', 'Statistical Test for Each Objective'].every((h) => b.includes(`### ${h}`)) });
 });
-await item(21, 'a trial\'s timeline has its own phases, and says when the time is too short', () => {
-  const t = PP.timelineOf(TR({ months: 6, tr: { weeks: 12, fu: 12 } })), w = PP.timeWarn(TR({ months: 6, tr: { weeks: 12, fu: 12 } }));
-  return all({ phases: /Enrolment/.test(t) && /\| Intervention \|/.test(t) && /Follow-up/.test(t), short: w.short === 9 && /M9/.test(t), a1c: !!PP.timeWarn(TR({ months: 9, tr: { weeks: 4, prim: 'HbA1c' } })).a1c && !PP.timeWarn(TR({ months: 9, tr: { weeks: 12, prim: 'HbA1c' } })).a1c, survey: !/Enrolment/.test(PP.timelineOf({ ...TR(), design: 'survey' })) });
+await item(21, 'a trial\'s timeline has its own phases and grows to what the plan needs', () => {
+  const t = PP.timelineOf(TR({ months: 6, tr: { weeks: 12, fu: 12 } }));
+  return all({ phases: /Enrolment/.test(t) && /\| Intervention \|/.test(t) && /Follow-up/.test(t), long: /M9/.test(t), survey: !/Enrolment/.test(PP.timelineOf({ ...TR(), design: 'survey' })) });
 });
 const AB1 = 'Insulin is often kept badly. This survey aimed to describe storage among 200 patients. Results: 62% stored insulin above 30 degrees. Conclusions: Storage was poor.';
 const AB2 = 'Pens are hard to use. We trained patients on metformin and pens. Results: Knowledge improved by 15% after two months.';

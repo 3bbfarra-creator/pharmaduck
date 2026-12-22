@@ -10,7 +10,8 @@
       Each comes graded against this proposal (g: 2 direct, 1 near, 0 far): a far one is thrown away (sortFound), the
       best of the rest are ticked, and only ticked ones reach the file;
    4. (stage two) the writing, section by section, in the proposal's own voice, by the rules of the worker's humanize.js
-      and checked against the abstracts there. What the student did not decide is written [to be set by the researcher].
+      and checked against the abstracts there. A trial's plan is Quack's own ('plan', planOf), from the title and the
+      ticked studies; the student is asked for nothing but the cover (owner, 2026-12-22).
    Every proposal gets a voice (owner: «كل بروبوزل ما يتشابه بستايل الكتابة مع التاني»): one choice in each of VOICE's
    lines, drawn once when it is made, so two students asking the same thing get different writing. */
 import { freshDes } from '@/lib/duckDesigns';
@@ -141,22 +142,25 @@ export function vancouver(s) {
 export const byline = (s) => [(s.au || []).length ? s.au[0] + ((s.au || []).length > 1 ? ' et al.' : '') : '', s.j, s.y || ''].filter(Boolean).join(' · ');
 
 /* ======================= stage two: the writing ======================= */
+const typed = (d) => Object.fromEntries(Object.entries((d.w || {}).tr || {}).filter(([, v]) => String(v ?? '').trim()));
 // the student's choices for the writing: names for the cover, the timeline and the sample size
 export function writeSetup(d) {
   return { who: '', sup: '', uni: '', start: '', months: 6, num: '', look: 'pro', ss: { N: '', p: 50, e: 5, c: 95, nr: 10 }, ...d.w,
-    // a trial's sample size and its plan: empty until the student says, never filled in for him
-    tt: { kind: 'mean', a: 0.05, pw: 80, sd: '', dl: '', p1: '', p2: '', dr: '', src: '', ...((d.w || {}).tt || {}) }, tr: { ...((d.w || {}).tr || {}) } };
+    // a trial's plan is Quack's (secs.plan); what a student typed when there was a form still comes first
+    tt: { kind: 'mean', a: 0.05, pw: 80, sd: '', dl: '', p1: '', p2: '', dr: '', src: '', ...((d.w || {}).tt || {}) },
+    tr: { ...Object.fromEntries(Object.entries((d.secs || {}).plan || {}).map(([k, x]) => [k, x.v])), ...typed(d) } };
 }
 export const HOLD = { en: '[to be set by the researcher]', ar: '[يحدده الباحث]' };
 const hold = (d) => HOLD[d.lang === 'ar' ? 'ar' : 'en'];
-// a trial's plan: [key, the section it opens, its name in the file] (the form asks for them in this order)
+// a trial's plan: [key, the section it opens, its name in the file]
 export const TRIAL = [
   ['content', 'interv', 'Content', 'المحتوى'], ['sess', 'interv', 'Sessions', 'الجلسات'], ['weeks', 'interv', 'Duration (weeks)', 'المدة (أسابيع)'], ['by', 'interv', 'Provided by', 'مقدّم التدخل'],
   ['ctrl', 'control', 'Control group receives', 'ما تتلقاه المجموعة الضابطة'], ['rand', 'random', 'Randomization method', 'طريقة العشوائية'], ['conc', 'random', 'Allocation concealment', 'إخفاء التوزيع'],
   ['prim', 'outcomes', 'Primary outcome', 'المقياس الأساسي'], ['sec', 'outcomes', 'Secondary outcomes', 'المقاييس الثانوية'],
   ['times', 'schedule', 'Measurement times', 'مواعيد القياس'], ['fu', 'schedule', 'Follow-up after the intervention (weeks)', 'المتابعة بعد التدخل (أسابيع)'], ['tool', 'collect', 'Measurement tool', 'أداة القياس'],
 ];
-export const trialGaps = (d) => (d.design === 'trial' ? TRIAL.filter(([k]) => !String(writeSetup(d).tr[k] ?? '').trim()).map((x) => x[0]) : []);
+// what the student has not said himself: Quack plans it
+export const trialGaps = (d) => (d.design === 'trial' ? TRIAL.filter(([k]) => !typed(d)[k]).map((x) => x[0]) : []);
 const lng = (d) => (d.lang === 'ar'
   ? 'Write in formal Modern Standard Arabic (فصحى), never dialect. Only drug and substance names, abbreviations, and the names of tools, places and organizations with no usual Arabic name stay in English; everything else is Arabic: study designs, populations, linking words, whole phrases from the abstracts.'
   : 'Write in formal academic English.');
@@ -174,12 +178,12 @@ const cut = (s, n) => (String(s).length > n ? String(s).slice(0, n).replace(/\s+
 const mid = (s, n) => (String(s || '').length > n ? `${cut(s, Math.floor(n * 0.35))} ${String(s).slice(-Math.floor(n * 0.65)).replace(/^\S*\s+/, '')}` : String(s || ''));
 const line = (s, n, len) => `[S${n}] ${s.t} (${s.y || 'n.d.'}). ${mid(s.ab, len)}`;
 
-// the requests, in order: the front (introduction, problem, objectives), the review in batches, the methodology
+// the requests, in order: the front (introduction, problem, objectives), the review in batches, a trial's plan, the methodology
 export const REV_N = 5;
 export function jobsOf(d) {
   const n = studies(d).length;
   const rev = Array.from({ length: Math.ceil(n / REV_N) }, (_, b) => 'rev' + b);
-  return ['front', ...rev, 'meth'];
+  return ['front', ...rev, ...(trialGaps(d).length ? ['plan'] : []), 'meth'];
 }
 export const writeCost = (d) => jobsOf(d).length;
 
@@ -195,7 +199,7 @@ export function jobQ(d, job, again = 0) {
       'Previous studies:', some.map((s, k) => line(s, all.indexOf(s) + 1, 1000)).join('\n'),
       '"intro": the introduction, 3–4 paragraphs: the background, the size of the problem, why it matters for pharmacy, and what this study adds.',
       '"problem": the research problem, 2 paragraphs: the gap the studies leave (in this population and place), its consequences, ending with the research question.',
-      `"obj": one line "${d.lang === 'ar' ? 'الهدف العام: …' : 'General objective: …'}", then 3 to 5 specific objectives as a numbered list ("${d.lang === 'ar' ? '1. تقييم …' : '1. To assess …'}"), each on its own line, in the proposal's language, measurable, matching the design and answerable by an outcome (carrying out the programme is not an objective).`,
+      `"obj": one line "${d.lang === 'ar' ? 'الهدف العام: …' : 'General objective: …'}", then 3 to 5 specific objectives as a numbered list ("${d.lang === 'ar' ? '1. تقييم …' : '1. To assess …'}"), each on its own line, in the proposal's language, measurable, matching the design and answerable by an outcome (carrying out the programme is not an objective: none may begin with implement, develop, design, provide or apply).`,
       'JSON only: {"intro":"…","problem":"…","obj":"…"}' + tail,
     ].join('\n\n');
   }
@@ -215,6 +219,7 @@ export function jobQ(d, job, again = 0) {
       'JSON only: {"md":"…","ex":[{"s":1,"design":"…","sample":"…","tool":"…","place":"…"}]}' + tail,
     ].join('\n\n');
   }
+  if (job === 'plan') return planQ(d) + tail;
   // the methodology, based on the studies read
   const w = writeSetup(d), ss = sampleOf(d), trial = d.design === 'trial';
   const ex = all.map((s, k) => { const x = (d.ex || {})[s.k]; return x ? `[S${k + 1}] ${[x.design, x.sample, x.tool, x.place].filter(Boolean).join('; ')}` : ''; }).filter(Boolean);
@@ -225,16 +230,16 @@ export function jobQ(d, job, again = 0) {
     noInvent,
     'What the previous studies did:', ex.join('\n') || '(not extracted)',
     ss && !trial ? `Sample size (already computed, use these exact numbers and do not recompute): ${ss.say}` : '',
-    trial ? 'The sample size is computed and printed under its own heading: write no sample size and no number of participants.' : !ss ? `The number of ${d.design === 'review' ? 'studies' : 'participants or samples'} is not decided: where it belongs write exactly ${hold(d)}. Never write that it "will follow established standards" or be "appropriate".` : '',
+    trial ? 'The sample size is computed and printed under its own heading: write no sample size and no number of participants.' : !ss ? 'Every study that meets the criteria is included: say so, with the PRISMA flow diagram, and give no number of studies.' : '',
     `Study duration: ${monthsOf(d)} months.`,
-    trial ? `Decided by the researcher:\n${TRIAL.filter(([k]) => said(w, k)).map(([k, , n]) => `- ${k} (${n}): ${said(w, k)}`).join('\n') || '(nothing yet)'}\nNot decided (never choose or suggest a value for these; they are printed as ${hold(d)}): ${TRIAL.filter(([k]) => !said(w, k)).map((x) => x[2]).join('; ') || 'none'}.` : '',
+    trial ? `Decided:\n${TRIAL.filter(([k]) => said(w, k)).map(([k, , n]) => `- ${k} (${n}): ${planned(d, k)}`).join('\n') || '(nothing yet)'}\nNot decided (never choose or suggest a value for these; they are printed as ${hold(d)}): ${TRIAL.filter(([k]) => !said(w, k)).map((x) => x[2]).join('; ') || 'none'}.` : '',
     '"design": the study design and why it fits the objectives.',
     '"setting": the setting and the study population.',
     d.design === 'review' ? '"sample": the search strategy (databases, search terms, years) and the eligibility criteria.'
       : '"sample": the sampling technique, inclusion and exclusion criteria' + (ss && !trial ? ', and the sample size above' : '') + '.',
-    ...(trial ? ['The next five open with the researcher\'s decisions as a printed list, so do not repeat the list: 2–4 sentences each that explain and justify them by the cited studies, with no session number, duration, method or time that is not decided above.',
+    ...(trial ? ['The next five open with these decisions as a printed list, so never write its items again (a sentence that repeats one is deleted): 2–3 sentences each on why these choices fit this title and what the cited studies found with something close, with no session number, duration, method or time that is not decided above.',
       '"interv": the intervention.', '"control": the control group.', '"random": randomization and allocation concealment.', '"outcomes": the primary and the secondary outcomes.', '"schedule": when the outcomes are measured.',
-      '"said": each decided item above by its key, in the proposal\'s language and formal words, the same meaning and numbers.',
+      Object.keys(typed(d)).length ? `"said": these decided items by key (${Object.keys(typed(d)).join(', ')}), in the proposal's language and formal words, the same meaning and numbers.` : '',
       `"tests": exactly ${objs(d).length || 'as many'} entries, one for each specific objective by its number: the outcome variable and the statistical test that answers it in two parallel groups, with its alternative when the assumptions fail (two groups: never a test for three or more).`] : []),
     '"collect": the data collection tool and procedure, its sections, the pilot study, validity and reliability.',
     '"analysis": the data analysis plan (software, descriptive and inferential tests, significance level).',
@@ -243,22 +248,78 @@ export function jobQ(d, job, again = 0) {
   ].filter(Boolean).join('\n\n');
 }
 const said = (w, k) => String(w.tr[k] ?? '').trim();
+// a decision as the file prints it: Quack's with the studies it comes from
+const planned = (d, k) => { const p = !typed(d)[k] && ((d.secs || {}).plan || {})[k]; return (p && p.p) || said(writeSetup(d), k); };
+
+/* ---- a trial's plan, made by Quack (owner, 2026-12-22: «خلي كواك يسوي من عنده، بس يسوي صح مش أي شي عشوائي»): the AI takes the
+   programme from the ticked studies; code checks it, and writes itself what has one right way (randomization, times) ---- */
+function planQ(d) {
+  const all = studies(d), mine = TRIAL.filter(([k]) => typed(d)[k]);
+  return [
+    head(d),
+    objs(d).length ? `Specific objectives:\n${objs(d).map((x, k) => `${k + 1}. ${x}`).join('\n')}` : '',
+    'Plan the intervention of this randomized trial, from its title and these studies, so that a supervisor would accept it and one student team can carry it out. Take the content, sessions, duration, outcomes and tools from the studies that did something close to it; never copy an intervention that is not about this title.',
+    'Studies:', all.map((s, k) => line(s, k + 1, Math.min(900, Math.floor(13500 / all.length) - 100))).join('\n'),
+    mine.length ? `Already decided, keep to it:\n${mine.map(([k, , n]) => `- ${n}: ${typed(d)[k]}`).join('\n')}` : '',
+    '"content": 4 to 6 parts of the programme, each a short phrase on what patients or staff are taught to do for this title ("how to …", "what to do when …"; never a thing to measure, evaluate or identify), with "s": the study that shows it is needed or used it, and "q": 5 to 15 words copied exactly from that study\'s abstract that show it; a part whose words are not found there is thrown away. No number, temperature or dose that is not in those abstracts.',
+    '"sess": how many sessions ("n") and the minutes of each ("min"); "weeks": the weeks of the intervention (usually 4 to 12); "fu": the weeks of follow-up after it (4 to 12). Whole numbers, as the closest studies did when they say.',
+    '"by": who provides it. "ctrl": what the control group receives: the usual pharmacy care without the programme; the programme is offered to this group after the study.',
+    '"prim": the one primary outcome, what the title says the programme changes, as something measured. "sec": 1 to 3 secondary outcomes for the other objectives. An outcome is a thing measured, named in a few words ("knowledge score"), never an objective written again, and never "baseline" or "post-intervention".',
+    '"tool": the tool that measures the primary outcome: one a study above used to measure this same outcome, by its name, or else a structured questionnaire or checklist built from the studies, reviewed by experts and piloted.',
+    'Every "v" and "t" is in the proposal\'s language, short, with no [S#] inside. "s" and "q" as in the content, both empty when no study is behind it.',
+    'JSON only: {"content":[{"t":"…","s":1,"q":"…"}],"sess":{"n":3,"min":30,"s":1},"weeks":8,"fu":4,"by":{"v":"…"},"ctrl":{"v":"…"},"prim":{"v":"…","s":1,"q":"…"},"sec":[{"v":"…","s":2,"q":"…"}],"tool":{"v":"…","s":1,"q":"…"}}',
+  ].filter(Boolean).join('\n\n');
+}
+const FIG = /(?<![\p{L}\d.]|\p{L}-)\d+(?:\.\d+)?/gu, A1C = /hb\s*a1c|\ba1c\b|glycated|تراكمي/i;
+// → { key: { v, p: as printed, with its study } }, or null when a part is missing or out of range: it is asked again
+export function planOf(j, d) {
+  const all = studies(d), ar = d.lang === 'ar', L = (x) => (Array.isArray(x) ? x : x ? [x] : []);
+  const own = `${d.title} ${d.titleEn} ${d.topic} ${d.pop}`, whole = (x, a, b) => (Number.isInteger(+x) && +x >= a && +x <= b ? +x : 0);
+  const refs = (x) => Array.from(new Set(L((x || {}).s).map((n) => +String(n).replace(/^S/i, '')).filter((n) => all[n - 1]))).slice(0, 4);
+  // the study whose abstract really holds the words quoted (a word or two may slip), the one named first
+  const wordsOf = (t) => String(t || '').toLowerCase().match(/[\p{L}\d]{3,}/gu) || [];
+  const proof = (x) => {
+    const q = wordsOf((x || {}).q);
+    if (q.length < 3) return [];
+    return [...refs(x), ...all.map((_, k) => k + 1)].filter((n) => { const h = new Set(wordsOf(`${all[n - 1].t} ${all[n - 1].ab}`)); return q.filter((w) => h.has(w)).length >= q.length * 0.85; }).slice(0, 1);
+  };
+  // a phrase with its study; a figure or a named tool none of them gives, or the wrong language, drops it
+  const one = (x) => {
+    const t = str((x || {}).t || (x || {}).v, 220).replace(/\s*\[[^\]]*S?\d[^\]]*\]/g, '').replace(/[.؛;،,]+$/, ''), s = proof(x);
+    const src = `${own} ${s.map((n) => `${all[n - 1].t} ${all[n - 1].ab}`).join(' ')}`, has = new Set(src.match(FIG) || []);
+    return t.length > 3 && (!ar || /[\u0621-\u064A]/.test(t) || A1C.test(t)) && (t.match(FIG) || []).every((n) => has.has(n))
+      && (t.match(/\b[A-Z][A-Z-]{3,}\b/g) || []).every((n) => src.includes(n)) ? { v: t, s, p: t + (s.length ? ` [S${s[0]}]` : '') } : null;
+  };
+  const join = (l) => ({ v: l.map((x) => x.v).join(ar ? '؛ ' : '; '), p: l.map((x) => x.p).join(ar ? '؛ ' : '; ') });
+  const content = L(j.content).map(one).filter((x) => x && x.s.length).slice(0, 6), sec = L(j.sec).map(one).filter(Boolean).slice(0, 3);
+  const n = whole((j.sess || {}).n, 1, 24), min = whole((j.sess || {}).min, 10, 120), weeks = whole(typed(d).weeks || j.weeks, 1, 26);
+  const sv = ar ? `عدد الجلسات ${n}، ومدة كل جلسة ${min} دقيقة` : `${n} ${n > 1 ? 'sessions' : 'session'} of ${min} minutes${n > 1 ? ' each' : ''}`;
+  // cited only when that abstract says the minutes
+  const sc = refs(j.sess).find((k) => new RegExp(`\\b${min}[\\s-]*min`, 'i').test(all[k - 1].ab));
+  let fu = whole(typed(d).fu || j.fu, 1, 26) || 4;
+  const o = { by: one(j.by), ctrl: one(j.ctrl), prim: one(j.prim), tool: one(j.tool) };
+  if (content.length < 3 || !sec.length || !n || !min || !weeks || n > weeks * 3 || (n < 2 && weeks > 1) || Object.values(o).some((x) => !x)) return null;
+  // HbA1c shows the last 8–12 weeks: 12 at least from the first measurement to the last
+  if (A1C.test([o.prim.v, ...sec.map((x) => x.v), typed(d).prim, typed(d).sec].join(' '))) fu = Math.max(fu, 12 - weeks);
+  return {
+    content: join(content), ...o, sec: join(sec),
+    sess: { v: sv, p: sv + (sc ? ` [S${sc}]` : '') },
+    weeks: { v: String(weeks) }, fu: { v: String(fu) },
+    rand: { v: ar ? 'تسلسل عشوائي يولّده الحاسوب بنسبة 1:1 ضمن كتل (permuted blocks)' : 'computer-generated random sequence, 1:1, in permuted blocks' },
+    conc: { v: ar ? 'مغلفات معتمة مغلقة ومرقّمة بالتسلسل، يجهّزها شخص لا يشارك في تسجيل المشاركين' : 'sequentially numbered, opaque, sealed envelopes prepared by a person who does not enrol participants' },
+    times: { v: ar ? `قبل التدخل، وعند نهايته (الأسبوع ${weeks})، وعند المتابعة (الأسبوع ${weeks + fu})` : `at baseline, at the end of the intervention (week ${weeks}) and at follow-up (week ${weeks + fu})` },
+  };
+}
 // what the worker is told of a part: its language for the style rules, and which part it is for the checks against the abstracts
 export const jobOpt = (d, job) => ({ lang: d.lang === 'ar' ? 'ar' : 'en', job });
 // the specific objectives, as the first part numbered them
 const objs = (d) => ((d.secs && d.secs.obj) || '').split(/\n|(?<=[.؟])\s+(?=\d\.\s)/).map((x) => x.match(/^\s*[\d٠-٩]+[.)-]\s*(.+)/)).filter(Boolean).map((m) => m[1].trim()).slice(0, 6);
 const sents = (t) => String(t).split(/(?<=[.؟?!])\s+/);
 const CITED = /\[\s*S\d/;
-// «the sample size will follow established standards»: no number and no basis, so it says plainly who sets it
+// «the sample size will follow established standards»: no number and no basis, so it goes; the computed one has its own place
 const VAGUE = /(sample size|number of (?:participants|patients|samples)|حجم العين[ةه]|عدد المشاركين)/i, EMPTY = /(standard|established|appropriate|adequate|sufficient|suitable|accepted|statistical(?:ly)? (?:method|formula|principle|basis|power)|will be (?:determined|calculated|estimated)|المعايير|المتعارف|مناسب|كاف|ملائم|س[يت]تم تحديد|س[يت]حدد|س[يت]حسب)/i;
-export function noVague(md, d, has) {
-  let put = false;
-  return String(md).split('\n').map((l) => sents(l).map((s) => {
-    if (!VAGUE.test(s) || !EMPTY.test(s) || /\d/.test(s.replace(/\[[^\]]*\]/g, '')) || s.includes(hold(d))) return s;
-    if (has || put) return '';
-    put = true;
-    return d.lang === 'ar' ? `حجم العينة: ${hold(d)}.` : `Sample size: ${hold(d)}.`;
-  }).filter(Boolean).join(' ')).join('\n');
+export function noVague(md) {
+  return String(md).split('\n').map((l) => sents(l).filter((s) => !VAGUE.test(s) || !EMPTY.test(s) || /\d/.test(s.replace(/\[[^\]]*\]/g, ''))).join(' ')).join('\n');
 }
 // a session, a length or a method the student did not decide and no study is cited for: left out of the trial's text
 const NW = 'one|two|three|four|five|six|seven|eight|nine|ten|twelve|single|weekly|fortnightly|monthly|جلسة واحدة|جلستين|جلستان|أسبوعين|أسبوعان|شهرين|شهران|أسبوعي|شهري|ثلاث|أربع|خمس|ست|سبع|ثماني|تسع|عشر';
@@ -268,9 +329,13 @@ const HOW = /computer|software|envelope|block|coin|sequence generat|حاسوب|�
 const CHOICE = [['ctrl', /(?:usual|standard|routine|conventional) (?:care|counsel\p{L}*|treatment)|waiting list|no intervention|الرعاية (?:المعتادة|الروتينية|القياسية|الاعتيادية)|قائمة انتظار/iu], ['tool', /questionnaire|checklist|\bscale\b|interview|استبيان|استبان[ةه]|قائمة (?:تحقق|ملاحظة)|مقابل[ةه]/iu]];
 // «by the established procedures» says nothing
 const BLANK = /(?:آليات|معايير|إجراءات|طرق|أساليب|بروتوكولات) (?:ال)?(?:معتمدة|متبعة|متعارف|قياسية)|(?:established|standard|accepted) (?:standards?|procedures?|practices?|methods?|protocols?|mechanisms?)/i;
-function onlySaid(md, w) {
+function onlySaid(md, w, again) {
   const mine = Object.values(w.tr).join(' ') + ' ' + w.months;
+  // the list above the text already says these
+  const items = Object.values(w.tr).flatMap((v) => String(v).split(/[;؛]\s*/)).filter((v) => v.length > 25).map((v) => v.toLowerCase());
+  const label = new RegExp(`^(?:${TRIAL.flatMap((x) => [x[2], x[3]]).map((x) => x.replace(/[()]/g, '\\$&')).join('|')})\\s*:`, 'i');
   return String(md).split('\n').map((l) => sents(l).filter((s) => {
+    if (label.test(s) || !again && items.some((v) => s.toLowerCase().includes(v))) return false;
     if (BLANK.test(s)) return false;
     if (CITED.test(s)) return true;
     const q = s.match(QTY);
@@ -286,9 +351,16 @@ export function jobOf(job, j, d, chk) {
   const got = readJob(job, j, d);
   return got && { ...got, warn: { [job]: (chk && chk.warn) || null } };
 }
+// «To implement the programme» has no outcome to test: out, when three others stand
+function measured(md) {
+  const l = md.split('\n'), it = (x) => /^\s*[\d٠-٩]+[.)-]\s/.test(x), doing = (x) => it(x) && /^\s*[\d٠-٩]+[.)-]\s*(?:(?:to )?(?:implement|develop|design|provide|deliver|apply)\b|(?:تنفيذ|تطبيق|تصميم|تطوير|إعداد|تقديم)\s)/i.test(x);
+  if (l.filter((x) => it(x) && !doing(x)).length < 3) return md;
+  let n = 0;
+  return l.filter((x) => !doing(x)).map((x) => (it(x) ? x.replace(/^\s*[\d٠-٩]+/, () => String(++n)) : x)).join('\n');
+}
 function readJob(job, j, d) {
   if (!j) return null;
-  if (job === 'front') { const o = { intro: str2(j.intro), problem: str2(j.problem), obj: str2(j.obj) }; return o.intro && o.obj ? { secs: o } : null; }
+  if (job === 'front') { const o = { intro: str2(j.intro), problem: str2(j.problem), obj: measured(str2(j.obj)) }; return o.intro && o.obj ? { secs: o } : null; }
   if (job.startsWith('rev')) {
     const md = str2(j.md);
     if (!md) return null;
@@ -296,22 +368,23 @@ function readJob(job, j, d) {
     (Array.isArray(j.ex) ? j.ex : []).forEach((x) => { const s = all[(+x.s || 0) - 1]; if (s) ex[s.k] = { design: str2(x.design).slice(0, 120), sample: str2(x.sample).slice(0, 120), tool: str2(x.tool).slice(0, 120), place: str2(x.place).slice(0, 80) }; });
     return { secs: { [job]: md }, ex };
   }
+  if (job === 'plan') { const plan = planOf(j, d); return plan && { secs: { plan } }; }
   const o = Object.fromEntries(['design', 'setting', 'sample', 'collect', 'analysis', 'ethics'].map((k) => [k, str2(j[k])]));
   if (!o.design || !o.sample) return null;
-  ['design', 'sample', 'analysis'].forEach((k) => { o[k] = noVague(o[k], d, !!sampleOf(d)); });
+  ['design', 'sample', 'analysis'].forEach((k) => { o[k] = noVague(o[k]); });
   if (d.design === 'trial') {
     const w = writeSetup(d);
-    ['interv', 'control', 'random', 'outcomes', 'schedule', 'collect'].forEach((k) => { o[k] = onlySaid(str2(j[k]), w); });
+    ['interv', 'control', 'random', 'outcomes', 'schedule', 'collect'].forEach((k) => { o[k] = onlySaid(str2(j[k]), w, k === 'collect'); });
     // the student's own decisions in the proposal's language; other numbers than his and his own words stand
-    o.said = Object.fromEntries(TRIAL.filter(([k]) => said(w, k)).map(([k]) => { const x = str((j.said || {})[k], 400); return [k, x && nums(x) === nums(said(w, k)) ? { of: said(w, k), t: x } : null]; }).filter((x) => x[1]));
+    o.said = Object.fromEntries(TRIAL.filter(([k]) => typed(d)[k]).map(([k]) => { const x = str((j.said || {})[k], 400); return [k, x && nums(x) === nums(said(w, k)) ? { of: said(w, k), t: x } : null]; }).filter((x) => x[1]));
     o.tests = (Array.isArray(j.tests) ? j.tests : []).map((x) => ({ o: Math.floor(+((x || {}).o)) || 0, v: str(x && x.v, 160), t: str(x && x.t, 200) })).filter((x) => x.o && x.t);
   }
   return { secs: o };
 }
-// a trial section: the student's decisions (or who decides them), then the text
+// a trial section: its decisions, then the text
 function trialPart(d, sec, md) {
   const w = writeSetup(d), ar = d.lang === 'ar', s = (d.secs || {}).said || {};
-  const list = TRIAL.filter((x) => x[1] === sec).map(([k, , en, a]) => `- ${ar ? a : en}: ${said(w, k) ? (s[k] && s[k].of === said(w, k) ? s[k].t : said(w, k)) : hold(d)}`);
+  const list = TRIAL.filter((x) => x[1] === sec).map(([k, , en, a]) => `- ${ar ? a : en}: ${said(w, k) ? (s[k] && s[k].of === said(w, k) ? s[k].t : planned(d, k)) : hold(d)}`);
   return [list.join('\n'), md].filter(Boolean).join('\n\n');
 }
 // one test for every objective, or who sets it
@@ -326,6 +399,9 @@ export const jobDone = (d, job) => !!(d.secs && (job === 'front' ? d.secs.intro 
 const Z = { 90: 1.645, 95: 1.96, 99: 2.576 };
 export function sampleOf(d) {
   if (d.design === 'trial') return trialSample(d);
+  // no formula here: what each design goes by (a review takes every study that fits)
+  if (d.design === 'qual') return { steps: [], say: 'Interviews continue until data saturation, when new interviews add no new themes; 12 to 20 interviews are planned.', sayAr: 'تستمر المقابلات حتى تشبّع البيانات، أي حين لا تضيف المقابلات الجديدة محاور جديدة، والمخطط له من 12 إلى 20 مقابلة.' };
+  if (d.design === 'lab') return { steps: [], say: 'Each condition is tested in three independent experiments (n = 3), each measured in triplicate.', sayAr: 'تُختبر كل حالة في ثلاث تجارب مستقلة (n = 3)، ويُكرر كل قياس ثلاث مرات.' };
   if (!['survey', 'retro'].includes(d.design)) return null;
   const s = writeSetup(d).ss;
   const z = Z[s.c] || 1.96, p = Math.min(99, Math.max(1, +s.p || 50)) / 100, e = Math.min(20, Math.max(1, +s.e || 5)) / 100;
@@ -343,28 +419,26 @@ export function sampleOf(d) {
   return { n, steps, say, sayAr };
 }
 
-/* two groups, two means or two proportions. The values are the student's, or a chosen study's he names (cited); with one missing
-   there is no number, only what is missing. n per group = 2 (Zα/2 + Zβ)² SD² / Δ²  ·  (Zα/2 + Zβ)² (p1 q1 + p2 q2) / (p1 − p2)² */
+/* two groups, two means or two proportions. The values are the student's when he gave them; otherwise the usual planning ones,
+   said as such: a medium standardized effect (Cohen's d = 0.5) and 20% dropout, never an SD or a difference made up. n per group = 2 (Zα/2 + Zβ)² SD² / Δ²  ·  (Zα/2 + Zβ)² (p1 q1 + p2 q2) / (p1 − p2)² */
 const ZA = { 0.05: 1.96, 0.01: 2.576 }, ZB = { 80: 0.842, 85: 1.036, 90: 1.282, 95: 1.645 };
 export function trialSample(d) {
-  const x = writeSetup(d).tt, H0 = HOLD, mean = x.kind !== 'prop', v = (k) => (String(x[k]).trim() === '' || !Number.isFinite(+x[k]) ? null : +x[k]);
-  const za = ZA[x.a] || 1.96, zb = ZB[x.pw] || 0.842, k = (za + zb) ** 2, sd = v('sd'), dl = v('dl'), p1 = v('p1'), p2 = v('p2'), dr = v('dr');
-  const ok = mean ? sd > 0 && !!dl : p1 > 0 && p1 < 100 && p2 > 0 && p2 < 100 && p1 !== p2;
+  const x = writeSetup(d).tt, v = (k) => (String(x[k]).trim() === '' || !Number.isFinite(+x[k]) ? null : +x[k]);
+  const za = ZA[x.a] || 1.96, zb = ZB[x.pw] || 0.842, k = (za + zb) ** 2, p1 = v('p1'), p2 = v('p2'), dr = v('dr') >= 0 && v('dr') < 60 ? v('dr') ?? 20 : 20;
+  const mean = !(x.kind === 'prop' && p1 > 0 && p1 < 100 && p2 > 0 && p2 < 100 && p1 !== p2), std = mean && !(x.kind !== 'prop' && v('sd') > 0 && v('dl')), sd = std ? 1 : v('sd'), dl = std ? 0.5 : v('dl');
   const at = x.src ? d.pick.indexOf(x.src) : -1, cite = at >= 0 ? ` [S${at + 1}]` : '';
-  const g = (n, h) => (n == null ? h : String(n));
-  const vals = (h, ar) => (mean ? `SD = ${sd > 0 ? sd : h}${sd > 0 ? cite : ''}${ar ? '، والفرق المتوقع بين المتوسطين' : ', expected difference between the means'} Δ = ${dl ? Math.abs(dl) : h}` : `p1 = ${p1 > 0 ? p1 + '%' : h}${ar ? '، و' : ', '}p2 = ${p2 > 0 ? p2 + '%' : h}${p1 > 0 || p2 > 0 ? cite : ''}`);
-  const raw = !ok ? 0 : mean ? (2 * k * sd * sd) / (dl * dl) : (k * (p1 * (100 - p1) + p2 * (100 - p2))) / ((p1 - p2) ** 2);
-  const n0 = Math.ceil(raw - 1e-9), drOk = dr != null && dr >= 0 && dr < 60, n1 = ok ? (drOk ? Math.ceil(n0 / (1 - dr / 100) - 1e-9) : n0) : 0;
-  const steps = !ok ? [] : [
-    mean ? `n = 2 × (${za} + ${zb})² × ${sd}² / ${Math.abs(dl)}² = ${raw.toFixed(1)} → ${n0}` : `n = (${za} + ${zb})² × (${p1 / 100} × ${(1 - p1 / 100).toFixed(2)} + ${p2 / 100} × ${(1 - p2 / 100).toFixed(2)}) / (${p1 / 100} − ${p2 / 100})² = ${raw.toFixed(1)} → ${n0}`,
-    drOk && dr > 0 ? `${n0} / (1 − ${dr / 100}) = ${n1}` : '', `2 × ${n1} = ${2 * n1}`,
+  const vals = (ar) => (std ? (ar ? "حجم أثر معياري متوسط (Cohen's d = 0.5)" : "a medium standardized effect size (Cohen's d = 0.5)")
+    : mean ? `SD = ${sd}${cite}${ar ? '، والفرق المتوقع بين المتوسطين' : ', expected difference between the means'} Δ = ${Math.abs(dl)}` : `p1 = ${p1}%${ar ? '، و' : ', '}p2 = ${p2}%${cite}`);
+  const raw = mean ? (2 * k * sd * sd) / (dl * dl) : (k * (p1 * (100 - p1) + p2 * (100 - p2))) / ((p1 - p2) ** 2);
+  const n0 = Math.ceil(raw - 1e-9), n1 = Math.ceil(n0 / (1 - dr / 100) - 1e-9);
+  const steps = [
+    std ? `n = 2 × (${za} + ${zb})² / 0.5² = ${raw.toFixed(1)} → ${n0}` : mean ? `n = 2 × (${za} + ${zb})² × ${sd}² / ${Math.abs(dl)}² = ${raw.toFixed(1)} → ${n0}` : `n = (${za} + ${zb})² × (${p1 / 100} × ${(1 - p1 / 100).toFixed(2)} + ${p2 / 100} × ${(1 - p2 / 100).toFixed(2)}) / (${p1 / 100} − ${p2 / 100})² = ${raw.toFixed(1)} → ${n0}`,
+    dr > 0 ? `${n0} / (1 − ${dr / 100}) = ${n1}` : '', `2 × ${n1} = ${2 * n1}`,
   ].filter(Boolean);
-  const say = `Comparison of two ${mean ? 'means' : 'proportions'} in two equal groups, two-sided α = ${x.a} (Z = ${za}), power ${x.pw}% (Z = ${zb}), ${vals(H0.en)}, dropout ${drOk ? dr + '%' : H0.en}. ${ok ? `${drOk ? 'Required sample' : 'Required sample before dropout'}: ${n1} participants per group, ${2 * n1} in total.` : `Sample size per group: ${H0.en}.`}`;
-  const sayAr = `مقارنة ${mean ? 'متوسطين' : 'نسبتين'} بين مجموعتين متساويتين، بمستوى دلالة ثنائي الطرف α = ${x.a} (Z = ${za})، وقوة ${x.pw}% (Z = ${zb})، و${vals(H0.ar, 1)}، ونسبة انسحاب ${g(drOk ? dr + '%' : null, H0.ar)}. ${ok ? `${drOk ? 'العينة المطلوبة' : 'العينة المطلوبة قبل إضافة الانسحاب'}: ${n1} مشاركاً في كل مجموعة، والمجموع ${2 * n1}.` : `حجم العينة في كل مجموعة: ${H0.ar}.`}`;
-  return { n: 2 * n1, per: n1, need: !ok, steps, say, sayAr };
+  const say = `Comparison of two ${mean ? 'means' : 'proportions'} in two equal groups, two-sided α = ${x.a} (Z = ${za}), power ${x.pw}% (Z = ${zb}), ${vals()}, expected dropout ${dr}%. Required sample: ${n1} participants per group, ${2 * n1} in total.`;
+  const sayAr = `مقارنة ${mean ? 'متوسطين' : 'نسبتين'} بين مجموعتين متساويتين، بمستوى دلالة ثنائي الطرف α = ${x.a} (Z = ${za})، وقوة ${x.pw}% (Z = ${zb})، و${vals(1)}، ونسبة انسحاب متوقعة ${dr}%. العينة المطلوبة: ${n1} مشاركاً في كل مجموعة، والمجموع ${2 * n1}.`;
+  return { n: 2 * n1, per: n1, steps, say, sayAr };
 }
-// «7.8 ± 1.2» in the chosen abstracts: real values the student may take, with their study
-export const sdHints = (d) => studies(d).flatMap((s) => Array.from(String(s.ab).matchAll(/([^.;]{0,60}?)(\d+(?:\.\d+)?)\s*(?:±|\(SD[ =:]*|\+\/-)\s*(\d+(?:\.\d+)?)/g)).slice(0, 2).map((m) => ({ k: s.k, sd: m[3], t: `${m[1].trim().split(/\s+/).slice(-6).join(' ')} ${m[2]} ± ${m[3]}` }))).slice(0, 6);
 
 /* ---- the timeline, made here: the usual phases over the student's months ---- */
 const PHASES = [
@@ -390,12 +464,6 @@ function trialPlan(d) {
   ] };
 }
 export const monthsOf = (d) => (d.design === 'trial' ? trialPlan(d).M : Math.min(12, Math.max(3, Math.floor(+writeSetup(d).months) || 6)));
-// what does not fit in the student's time: { short: months needed } · { a1c: weeks there are }
-export function timeWarn(d) {
-  if (d.design !== 'trial') return {};
-  const w = writeSetup(d), p = trialPlan(d), wk = p.int + p.fu;
-  return { ...(p.int && p.need > (+w.months || 0) ? { short: p.need } : {}), ...(/hb\s*a1c|\ba1c\b|glycated|تراكمي/i.test([w.tr.prim, w.tr.sec, w.tr.times, d.title, d.titleEn].join(' ')) && wk < 12 ? { a1c: wk || '?' } : {}) };
-}
 export function timelineOf(d) {
   const w = writeSetup(d), trial = d.design === 'trial' ? trialPlan(d) : null, M = monthsOf(d);
   const ar = d.lang === 'ar';
@@ -431,7 +499,7 @@ export function assemble(d) {
     part('intro', s.intro), part('problem', s.problem), part('obj', s.obj), part('rev', rev),
     s.design && !hid.has('meth') ? [`## ${h.meth}`, part('design', s.design, '###'), part('setting', s.setting, '###'),
       d.design === 'review' ? `### ${h.sampleR}\n\n${s.sample}` : part('sample', s.sample, '###'),
-      ss ? `### ${h.size}\n\n${d.lang === 'ar' ? ss.sayAr : ss.say}\n\n${ss.steps.map((x) => '- ' + x).join('\n')}` : '',
+      ss ? `### ${h.size}\n\n${d.lang === 'ar' ? ss.sayAr : ss.say}\n\n${ss.steps.map((x) => '- ' + x).join('\n')}`.trim() : '',
       ...(d.design === 'trial' ? ['interv', 'control', 'random', 'outcomes', 'schedule'].map((k) => part(k, trialPart(d, k, s[k]), '###')) : []),
       part('collect', d.design === 'trial' ? trialPart(d, 'collect', s.collect) : s.collect, '###'), part('analysis', s.analysis, '###'), d.design === 'trial' ? part('tests', testsOf(d), '###') : '', part('ethics', s.ethics, '###')].filter(Boolean).join('\n\n') : '',
     hid.has('time') ? '' : `## ${h.time}\n\n${timelineOf(d)}`,
