@@ -32,7 +32,7 @@ const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
 const unxml = (s) => String(s || '').replace(/<[^>]+>/g, '').replace(/&(#x?[0-9a-f]+|\w+);/gi, (m, e) => {
   if (e[0] === '#') { const n = e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : +e.slice(1); return Number.isFinite(n) ? String.fromCodePoint(n) : m; }
   return ENT[e.toLowerCase()] ?? m;
-}).replace(/\s+/g, ' ').trim();
+}).replace(/<\/?(?:b|i|u|em|strong|sub|sup|br|p|jats:\w+)\s*\/?>/gi, '').replace(/\s+/g, ' ').trim();
 const tag = (x, t) => { const m = x.match(new RegExp(`<${t}(?:\\s[^>]*)?>([\\s\\S]*?)</${t}>`)); return m ? m[1] : ''; };
 const tags = (x, t) => Array.from(x.matchAll(new RegExp(`<${t}(\\s[^>]*)?>([\\s\\S]*?)</${t}>`, 'g'))).map((m) => ({ at: m[1] || '', v: m[2] }));
 

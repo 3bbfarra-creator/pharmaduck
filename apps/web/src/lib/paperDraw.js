@@ -8,7 +8,7 @@ import { KIT, setFace } from '@/lib/deckDraw';
 import { A4, blocksOf } from '@/lib/docDraw';
 import { desOf, inkOf, isAr } from '@/lib/duckDesigns';
 
-const { AR, rr, fit, lines, heightOf } = KIT;
+const { AR, rr, fit, lines, heightOf, paginate } = KIT;
 const FAM = '"PD Amiri", "Amiri", "Times New Roman", serif';
 const INK = '#111111', SOFT = '#555555', RULE = '#222222';
 const P = { ...A4, MX: 130, MT: 140, MB: 150 };
@@ -66,14 +66,15 @@ function units(m, bs, rtl0, w, plain = false, D = DES.classic, C = INK) {
     const rtl1 = rtl;
     const L = fit(m, t, iw, big, { max: size, min: size, weight, lh: LH });
     const lb = label ? fit(m, label, indent, big, { max: size, min: size, weight: 400, lh: LH, rows: 1 }) : null;
-    return {
-      h: heightOf(L) + size * 0.55,
+    const mk = (L1, lb1) => ({
+      h: heightOf(L1) + size * 0.55, L: L1,
+      cut: (n1) => [mk({ ...L1, ls: L1.ls.slice(0, n1) }, lb1), mk({ ...L1, ls: L1.ls.slice(n1) }, null)],
       draw(c, x, y) {
-        const ix = rtl1 ? x : x + indent;
-        lines(c, L, ix, y, iw, { color: INK, weight, rtl: rtl1 });
-        if (lb) lines(c, lb, rtl1 ? x + w - indent : x, y, indent - 8, { color: INK, rtl: rtl1 });
+        lines(c, L1, rtl1 ? x : x + indent, y, iw, { color: INK, weight, rtl: rtl1 });
+        if (lb1) lines(c, lb1, rtl1 ? x + w - indent : x, y, indent - 8, { color: INK, rtl: rtl1 });
       },
-    };
+    });
+    return mk(L, lb);
   };
   for (const b of bs) {
     if (b.k !== 'num') n = 0;
@@ -242,19 +243,7 @@ export async function drawPaper(a, scale = 1) {
     const headH = a.plain || H1 ? (H1 ? H1.h : 0) : heightOf(tL) + coverH + heightOf(dL) + 70;
     const bottom = P.H - P.MB;
     const full = D.head === 'cover' && !a.plain;   // the cover has a page of its own
-    const pages = full ? [[], []] : [[]];
-    let y = full ? P.MT : P.MT + headH, start = true;
-    for (let k = 0; k < us.length; k++) {
-      const u = us[k];
-      let need = u.h;
-      for (let j = k; us[j] && us[j].keep && us[j + 1]; j++) need += us[j + 1].h;
-      if (!start && y + Math.min(need, bottom - P.MT - 40) > bottom) {
-        pages.push([]); y = P.MT; start = true;
-        if (u.head) { pages[pages.length - 1].push({ u: u.head, y }); y += u.head.h; }
-      }
-      pages[pages.length - 1].push({ u, y });
-      y += u.h; start = false;
-    }
+    const pages = paginate(us, full ? P.MT : P.MT + headH, P.MT, bottom, full ? [[], []] : [[]]);
     const out = [];
     for (let k = 0; k < pages.length; k++) {
       const c = document.createElement('canvas');

@@ -206,7 +206,7 @@ export const translations = {
         use: 'لازمة لبروبوزالك ({n})', useSay: 'هدول اللي رح ينكتبوا بالملف. شيل اللي ما بدك ياها.', rest: 'مش مستعملة ({n})', restSay: 'إلها علاقة، بس ما بتدخل الملف إلا إذا علّمت عليها.',
         out: 'Quack فرز النتائج ورمى {n} دراسة ما إلها لازمة لبروبوزالك. ما رح يدخل منها شي بالملف.', refFar: 'هالدراسة ما إلها علاقة بموضوع بروبوزالك، فما انضافت.',
         few: 'لقينا {n} دراسة إلها علاقة بموضوعك، والمطلوب {m}. ما رح نكمّل العدد بدراسات بعيدة: وسّع الموضوع أو غيّر كلمات البحث، أو زيد دراسات بتعرفها بالـ DOI.',
-        wRes: 'راجع هالدراسات، نتيجتها مش واضحة بالمراجعة: {x}.', wName: 'أسماء مش موجودة بملخصات الدراسات، تأكد منها: {x}.', wNum: 'أرقام مش موجودة بملخصات الدراسات، تأكد منها: {x}.', wHold: 'في فراغات لازم تعبّيها قبل التسليم: دوّر على {x} بالملف.',
+        wClaim: 'العنوان بيوعد بأثر أو دور، وهالتصميم بيوصف وبيلاقي ارتباط بس. الأضمن عنوان عن الانتشار أو العوامل المرتبطة.', wPlace: 'ما حكيتلي وين البحث، فالمكان مكتوب بنوعه بس. احكيلي بالمحادثة، مثلاً «مكان البحث مستشفى كذا»، أو اكتب اسمه بالملف.', wRes: 'راجع هالدراسات، نتيجتها مش واضحة بالمراجعة: {x}.', wName: 'أسماء مش موجودة بملخصات الدراسات، تأكد منها: {x}.', wNum: 'أرقام مش موجودة بملخصات الدراسات، تأكد منها: {x}.', wHold: 'في فراغات لازم تعبّيها قبل التسليم: دوّر على {x} بالملف.',
         err_bad: 'ما زبط الاقتراح، جرّب مرة تانية.', err_ref: 'اكتب DOI (بيبلش بـ 10.) أو رقم PMID.', err_none: 'ما لقيت هالدراسة.',
       },
       edit: {
@@ -690,7 +690,7 @@ export const translations = {
         use: 'Needed for your proposal ({n})', useSay: 'These go into the file. Take off any you do not want.', rest: 'Not used ({n})', restSay: 'Related, but they stay out of the file unless you tick them.',
         out: 'Quack sorted the results and threw away {n} studies your proposal does not need. None of them goes into the file.', refFar: 'This study is not related to your proposal, so it was not added.',
         few: '{n} studies related to your topic were found and {m} are needed. The number is not made up with unrelated ones: widen the topic, change the search words, or add studies you know by DOI.',
-        wRes: 'Check these studies, their result is not clear in the review: {x}.', wName: 'Names that are in no abstract, check them: {x}.', wNum: 'Numbers that are in no abstract, check them: {x}.', wHold: 'Some places are for you to fill before handing it in: look for {x} in the file.',
+        wClaim: 'The title promises an effect or a role, but this design only describes and finds associations. A title on prevalence or associated factors is safer.', wPlace: 'You did not say where the study is, so only the kind of place is written. Tell me in the chat, or type its name in the file.', wRes: 'Check these studies, their result is not clear in the review: {x}.', wName: 'Names that are in no abstract, check them: {x}.', wNum: 'Numbers that are in no abstract, check them: {x}.', wHold: 'Some places are for you to fill before handing it in: look for {x} in the file.',
         err_bad: 'The suggestion did not work, try again.', err_ref: 'Write a DOI (starting 10.) or a PMID.', err_none: 'That study was not found.',
       },
       edit: {

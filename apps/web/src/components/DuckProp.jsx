@@ -3,7 +3,7 @@ import { countQ } from '@/lib/duckTools';
 import { TriangleAlert, FlaskConical, LoaderCircle, LogIn, Search, ShieldCheck, ShieldAlert, ShieldX, ExternalLink, Check, Plus, Settings2, BookOpen, ChevronDown, ChevronUp, Sparkles, RotateCcw, PenLine, FileDown, FileText, Eye, EyeOff } from 'lucide-react';
 import { askDuck } from '@/lib/duck';
 import { DESIGNS, MIN_STUDIES, titleQ, titlesOf, jsonOf, signedIn, checkTitles, findStudies, getStudy, scholarUrl, googleUrl, studyUrl, byline,
-  writeSetup, jobsOf, writeCost, jobQ, jobOf, jobOpt, jobDone, timelineOf, assemble, coverOf, headsOf,
+  writeSetup, jobsOf, writeCost, jobQ, jobOf, jobOpt, jobDone, timelineOf, assemble, overClaims, coverOf, headsOf,
   rqOf, gradeOf, byGrade, sortFound, picksOk, wideOf, HOLD } from '@/lib/duckProp';
 import { freshDes } from '@/lib/duckDesigns';
 import { DesignChips } from '@/components/DuckPaper.jsx';
@@ -44,7 +44,7 @@ export default function DuckProp({ d, set, busy, setBusy, route, t, en, onSignIn
     let got = null, left;
     for (let k = 0; k < 2 && !got; k++) {
       const r = await askDuck(titleQ(d) + (k ? '\n\nJSON only.' : ''), route, [], { mode: 'ptitle', ids: [], find: d.topic });
-      got = titlesOf(jsonOf(r.a)); left = r.left;
+      got = titlesOf(jsonOf(r.a), d); left = r.left;
     }
     if (!got) { const e = new Error('bad'); e.code = 'bad'; throw e; }
     up({ st: 'title', titles: got.titles, keys: got.keys, wide: got.wide, core: got.core, rq: got.rq, rqs: got.rqs, title: '', chk: {}, left });
@@ -259,6 +259,8 @@ export default function DuckProp({ d, set, busy, setBusy, route, t, en, onSignIn
       uniq('name').length && T('wName').replace('{x}', uniq('name').join('، ')),
       uniq('num').length && T('wNum').replace('{x}', uniq('num').join('، ')),
       a.body.includes(HOLD[d.lang === 'ar' ? 'ar' : 'en']) && T('wHold').replace('{x}', HOLD[d.lang === 'ar' ? 'ar' : 'en']),
+      overClaims(d) && T('wClaim'),
+      !d.place && d.design !== 'review' && T('wPlace'),
     ].filter(Boolean);
     const hide = (k) => up((x) => { const H2 = new Set(x.hid || []); if (H2.has(k)) H2.delete(k); else H2.add(k); return { hid: [...H2] }; });
     return (

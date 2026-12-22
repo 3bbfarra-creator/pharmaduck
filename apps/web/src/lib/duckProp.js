@@ -66,11 +66,19 @@ const spec = (p) => [
   `Design: ${DESIGN_EN[p.design] || DESIGN_EN.survey}`,
 ].filter(Boolean).join('\n');
 
+// a title of the student's own that promises more than its design shows
+export const overClaims = (d) => TELLS_ONLY.has(d.design) && CLAIMS.test(`${d.title} ${d.titleEn || ''}`);
+// designs that show how things are, never what works, and the words that promise more
+const TELLS_ONLY = new Set(['survey', 'retro', 'qual']);
+const CLAIMS = /\b(?:roles?|effects? of|impact|effective\w*|efficacy|preventing|prevention of|reducing|improving)\b|(?<!\p{L})(?:دور|أثر|تأثير|فاعلية|فعالية|الحد من|الوقاية من|تحسين)(?!\p{L})/iu;
+const YEARS = /\s*[,،:(-]?\s*(?:\b(?:in|during|for|from)|(?<!\p{L})(?:في|خلال|ل)?\s*(?:ال)?(?:عام(?:ي|ين)?|سنة|سنوات|فترة))?\s*20\d\d(?:\s*(?:[–-]|to|and|و|إلى)\s*20\d\d)?\)?/giu;
 export const titleQ = (p) => [
   'A pharmacy student needs a research proposal. Suggest five titles.',
   spec(p),
-  'The title must be unique: if it is typed into a search engine, no published study may have the same title. So make each one specific: the problem, the variables, the population, the place, the year (2026 or 2026–2027 when it fits) and the design.',
-  'Make the five differ in wording and structure (a colon and a design, a "role of" form, an association form, a question form…), not the same title with one word changed.',
+  'The title must be unique: if it is typed into a search engine, no published study may have the same title. So make each one specific: the problem, the variables, the population, the place and the design.',
+  TELLS_ONLY.has(p.design) ? 'This design describes and finds associations; it cannot show that something works. So no title says role, effect, impact, effectiveness, prevention or improvement: it names what the records or answers can show (prevalence, patterns, associated factors, knowledge, appropriateness).' : '',
+  p.design === 'retro' ? 'No year in a title: the period of the records is set later.' : 'A year only when it adds something (2026 or 2026–2027).',
+  'Make the five differ in wording and structure (a colon and a design, an association form, a question form…), not the same title with one word changed.',
   p.lang === 'ar' ? 'Give each title in Arabic in "t" and in English in "en".' : 'Give each title in English in both "t" and "en".',
   'Also give "keys": 3 or 4 short English search queries for PubMed (2–5 words each, the core concepts, no quotes, no AND/OR), from the broad topic to the specific one, to find previous studies.',
   'And "rq": the main research question in one sentence, the same question in English and in Arabic.',
@@ -78,7 +86,7 @@ export const titleQ = (p) => [
   'And "wide": 6 more PubMed queries around the topic for when the first ones find too little: the neighbouring problems, the same intervention in this disease, the outcome in trials. Example: "insulin storage", "medication storage at home", "pharmacist education diabetes", "HbA1c randomized trial education".',
   'JSON only, exactly:',
   '{"titles":[{"t":"…","en":"…"}],"keys":["…"],"wide":["…"],"core":[["…"],["…"],["…"]],"rq":{"en":"…","ar":"…"}}',
-].join('\n');
+].filter(Boolean).join('\n');
 
 // the AI's JSON, even with words or ``` around it
 export function jsonOf(a) {
@@ -90,17 +98,20 @@ export function jsonOf(a) {
   try { return JSON.parse(t.replace(/,\s*([}\]])/g, '$1').replace(/[\u201C\u201D]/g, '"')); } catch { return null; }
 }
 const str = (x, n) => String(x == null ? '' : x).replace(/\s+/g, ' ').trim().slice(0, n);
-export function titlesOf(j) {
+export function titlesOf(j, d = {}) {
   if (!j || !Array.isArray(j.titles)) return null;
-  const titles = j.titles.map((x) => (typeof x === 'string' ? { t: str(x, 300), en: str(x, 300) } : { t: str(x && x.t, 300), en: str(x && (x.en || x.t), 300) }))
-    .filter((x) => x.t && x.en).slice(0, 6);
+  let titles = j.titles.map((x) => (typeof x === 'string' ? { t: str(x, 300), en: str(x, 300) } : { t: str(x && x.t, 300), en: str(x && (x.en || x.t), 300) }))
+    .filter((x) => x.t && x.en).map((x) => (d.design === 'retro' ? { t: x.t.replace(YEARS, ''), en: x.en.replace(YEARS, '') } : x)).slice(0, 6);
+  // a title that promises what the design cannot show goes, when others stand
+  const fit = TELLS_ONLY.has(d.design) ? titles.filter((x) => !CLAIMS.test(x.t) && !CLAIMS.test(x.en)) : titles;
+  if (fit.length > 1) titles = fit;
   if (!titles.length) return null;
   const list = (x, n) => (Array.isArray(x) ? x : []).map((y) => str(y, 120)).filter(Boolean).slice(0, n);
   const q = j.rq && typeof j.rq === 'object' ? j.rq : null;
   return { titles, keys: list(j.keys, 4), wide: list(j.wide, 8), core: (Array.isArray(j.core) ? j.core : []).map((g) => list(g, 10)).filter((g) => g.length).slice(0, 4), rq: q ? '' : str(j.rq, 400), rqs: q ? { en: str(q.en, 400), ar: str(q.ar, 400) } : null };
 }
 // the question in the proposal's language, whatever language it was in before
-export const rqOf = (d) => (d.rqs && d.rqs[d.lang === 'ar' ? 'ar' : 'en']) || d.rq || '';
+export const rqOf = (d) => { const q = (d.rqs && d.rqs[d.lang === 'ar' ? 'ar' : 'en']) || d.rq || ''; return d.design === 'retro' ? q.replace(YEARS, '') : q; };
 
 /* ---- the worker's database doors (only for a signed-in student) ---- */
 const tok = () => (currentAccount() || {}).token;
@@ -136,7 +147,7 @@ export const studyUrl = (s) => (s.pmid ? `https://pubmed.ncbi.nlm.nih.gov/${s.pm
 export function vancouver(s) {
   const au = (s.au || []).slice(0, 6).join(', ') + ((s.au || []).length > 6 ? ', et al' : '');
   const where = [s.y, s.v ? `;${s.v}` : '', s.i ? `(${s.i})` : '', s.pg ? `:${s.pg}` : ''].join('');
-  return [au ? au + '.' : '', `${s.t}.`, s.j ? `${s.j}.` : '', where ? `${where}.` : '', s.doi ? `doi:${s.doi}` : ''].filter(Boolean).join(' ');
+  return [au ? au + '.' : '', `${s.t.replace(/<\/?[a-z]+>/gi, '')}.`, s.j ? `${s.j}.` : '', where ? `${where}.` : '', s.doi ? `doi:${s.doi}` : ''].filter(Boolean).join(' ');
 }
 // a short line under a study's title
 export const byline = (s) => [(s.au || []).length ? s.au[0] + ((s.au || []).length > 1 ? ' et al.' : '') : '', s.j, s.y || ''].filter(Boolean).join(' · ');
@@ -197,11 +208,12 @@ export function jobQ(d, job, again = 0) {
       'Write three parts of the proposal.',
       noInvent,
       'Previous studies:', some.map((s, k) => line(s, all.indexOf(s) + 1, 1000)).join('\n'),
+      recPeriod(d) ? `The records reviewed are those ${recPeriod(d)}. Wherever a year or a period of this study is named, it is exactly this one.` : '',
       '"intro": the introduction, 3–4 paragraphs: the background, the size of the problem, why it matters for pharmacy, and what this study adds.',
       '"problem": the research problem, 2 paragraphs: the gap the studies leave (in this population and place), its consequences, ending with the research question.',
-      `"obj": one line "${d.lang === 'ar' ? 'الهدف العام: …' : 'General objective: …'}", then 3 to 5 specific objectives as a numbered list ("${d.lang === 'ar' ? '1. تقييم …' : '1. To assess …'}"), each on its own line, in the proposal's language, measurable, matching the design and answerable by an outcome (carrying out the programme is not an objective: none may begin with implement, develop, design, provide or apply).`,
+      `"obj": one line "${d.lang === 'ar' ? 'الهدف العام: …' : 'General objective: …'}", then 3 to 5 specific objectives as a numbered list ("${d.lang === 'ar' ? '1. تقييم …' : '1. To assess …'}"), each on its own line, in the proposal's language, measurable, matching the design and answerable by an outcome (carrying out the programme is not an objective: none may begin with implement, develop, design, provide or apply). Together they measure everything the title names. ${TELLS_ONLY.has(d.design) ? 'When the title speaks of a role, an effect or a prevention, one objective compares the outcome between those who had that thing in the records or answers and those who did not, as an association, never as a cause. Say prevalence, not incidence.' : ''}`,
       'JSON only: {"intro":"…","problem":"…","obj":"…"}' + tail,
-    ].join('\n\n');
+    ].filter(Boolean).join('\n\n');
   }
   if (job.startsWith('rev')) {
     const b = +job.slice(3), K = Math.ceil(all.length / REV_N);
@@ -211,8 +223,8 @@ export function jobQ(d, job, again = 0) {
       head(d),
       `Write part ${b + 1} of ${K} of the review of previous studies. It covers exactly these ${part.length} studies, every one of them, each cited [S#].`,
       noInvent,
-      'For each study say what it did (design, sample, place when the abstract says) and what it found: the result itself, with its main number when the abstract gives one, never only its aim or its method. When an abstract gives no result, say only what the study did; never write that a study "did not report" something. Write numbers as plain text, never LaTeX or $ signs. Compare it with the others, and note limits or gaps. One paragraph per one or two studies.',
-      b === 0 ? 'Start with one sentence that opens the review.' : `The review so far ends with: «${cut(String(prev || '').slice(-300), 300)}». Continue from there without repeating.`,
+      'For each study say what it did (design, sample, place when the abstract says) and what it found: the result itself, with its main number when the abstract gives one, never only its aim or its method. When an abstract gives no result, say only what the study did; never write that a study "did not report" something. Write numbers as plain text, never LaTeX or $ signs. Compare it with the others, and note limits or gaps. One paragraph per one or two studies. Name a design as the study\'s own title does. Write an abbreviation out at its first use, or leave it out.',
+      b === 0 ? 'Start with one sentence that opens the review.' : `The review so far ends with: «${cut(String(prev || '').slice(-300), 300)}». Continue from there without repeating. Parts already open with: ${Array.from({ length: b }, (_, k) => `«${cut(String((d.secs || {})['rev' + k] || ''), 70)}»`).join(' ')}; open this one differently.`,
       b === K - 1 ? 'End with a short paragraph on the gap that this proposal fills.' : 'Do not conclude the review yet.',
       'Studies:', part.map((s) => line(s, all.indexOf(s) + 1, 2000)).join('\n'),
       'Also extract from each abstract "ex": its design, sample (size and who), data collection tool and place; write "" for what the abstract does not say.',
@@ -229,23 +241,44 @@ export function jobQ(d, job, again = 0) {
     'Write the methodology of the proposal, based on the previous studies: justify each choice by the studies that used the same approach ([S#]).',
     noInvent,
     'What the previous studies did:', ex.join('\n') || '(not extracted)',
-    ss && !trial ? `Sample size (already computed, use these exact numbers and do not recompute): ${ss.say}` : '',
-    trial ? 'The sample size is computed and printed under its own heading: write no sample size and no number of participants.' : !ss ? 'Every study that meets the criteria is included: say so, with the PRISMA flow diagram, and give no number of studies.' : '',
+    recPeriod(d) ? `The records reviewed are those ${recPeriod(d)}: name exactly this period and no other year.` : '',
+    ss ? 'The sample size is computed and printed under its own heading: write no sample size and no number of participants, records or repeats.' : 'Every study that meets the criteria is included: say so, with the PRISMA flow diagram, and give no number of studies.',
     `Study duration: ${monthsOf(d)} months.`,
     trial ? `Decided:\n${TRIAL.filter(([k]) => said(w, k)).map(([k, , n]) => `- ${k} (${n}): ${planned(d, k)}`).join('\n') || '(nothing yet)'}\nNot decided (never choose or suggest a value for these; they are printed as ${hold(d)}): ${TRIAL.filter(([k]) => !said(w, k)).map((x) => x[2]).join('; ') || 'none'}.` : '',
     '"design": the study design and why it fits the objectives.',
-    '"setting": the setting and the study population.',
+    `"setting": the kind of place, concretely (the medical records department of a general hospital, community pharmacies, a university's teaching laboratory), ${d.place ? `in ${d.place}` : 'with no made-up name of a city or an institution'}, and the study population. Never "a clinical setting" alone.`,
     d.design === 'review' ? '"sample": the search strategy (databases, search terms, years) and the eligibility criteria.'
-      : '"sample": the sampling technique, inclusion and exclusion criteria' + (ss && !trial ? ', and the sample size above' : '') + '.',
+      : '"sample": the sampling technique (systematic random sampling when there is a list to draw from, as with records) and the inclusion and exclusion criteria. When an objective is the prevalence of something, those without it must be able to enter too: never make it an inclusion criterion.',
     ...(trial ? ['The next five open with these decisions as a printed list, so never write its items again (a sentence that repeats one is deleted): 2–3 sentences each on why these choices fit this title and what the cited studies found with something close, with no session number, duration, method or time that is not decided above.',
       '"interv": the intervention.', '"control": the control group.', '"random": randomization and allocation concealment.', '"outcomes": the primary and the secondary outcomes.', '"schedule": when the outcomes are measured.',
       Object.keys(typed(d)).length ? `"said": these decided items by key (${Object.keys(typed(d)).join(', ')}), in the proposal's language and formal words, the same meaning and numbers.` : '',
-      `"tests": exactly ${objs(d).length || 'as many'} entries, one for each specific objective by its number: the outcome variable and the statistical test that answers it in two parallel groups, with its alternative when the assumptions fail (two groups: never a test for three or more).`] : []),
+    ] : []),
+    ...(DEFS.has(d.design) ? [`"defs": 2 to 5 operational definitions, first the main thing the title is about, then every other variable the objectives count (what makes a dose inappropriate, how many medicines are polypharmacy…): "t" the variable, "d" one sentence that lets two people reading the same ${d.design === 'retro' ? 'record' : 'answer'} decide the same way. A figure (days, doses, times a week) only when a sentence below gives it, with "s" its study's number; otherwise define it without a figure, by a published criterion by its name or by the maximum in the medicine's approved label (for example: a recorded daily dose above the label's maximum, or two products with the same active ingredient at the same time).\nSentences of the studies that may hold a definition:\n${defLines(d) || '(none)'}`] : []),
+    ...(TESTED.has(d.design) ? [`"tests": exactly ${objs(d).length || 'as many'} entries, one for each specific objective by its number: "v" the outcome variable, "t" what answers it, by name${trial ? ', in two parallel groups, with its alternative when the assumptions fail (two groups: never a test for three or more)' : ': frequency and percentage with a 95% confidence interval for a prevalence; Chi-square (or Fisher\'s exact) for two categories; independent t-test (or Mann-Whitney U) for a number between two groups; binary logistic regression for several factors and a yes/no outcome'}.`] : []),
     '"collect": the data collection tool and procedure, its sections, the pilot study, validity and reliability.',
-    '"analysis": the data analysis plan (software, descriptive and inferential tests, significance level).',
+    '"analysis": the data analysis plan (the software by its name: IBM SPSS Statistics; how the data are cleaned and described; the significance level). The test of each objective is printed in a table after it.',
     '"ethics": ethical considerations (approval, informed consent, confidentiality).',
-    `JSON only: {"design":"…","setting":"…","sample":"…",${trial ? '"interv":"…","control":"…","random":"…","outcomes":"…","schedule":"…",' : ''}"collect":"…","analysis":"…","ethics":"…"${trial ? ',"said":{"content":"…"},"tests":[{"o":1,"v":"…","t":"…"}]' : ''}}` + tail,
+    `JSON only: {"design":"…","setting":"…","sample":"…",${trial ? '"interv":"…","control":"…","random":"…","outcomes":"…","schedule":"…",' : ''}"collect":"…","analysis":"…","ethics":"…"${trial ? ',"said":{"content":"…"}' : ''}${DEFS.has(d.design) ? ',"defs":[{"t":"…","d":"…","s":1}]' : ''}${TESTED.has(d.design) ? ',"tests":[{"o":1,"v":"…","t":"…"}]' : ''}}` + tail,
   ].filter(Boolean).join('\n\n');
+}
+/* a records study: the months whose records are read, one answer for every part. The title's own years when it has them, cut where
+   the data collection starts (records still to be written cannot be read); otherwise the 12 months before it */
+export function recPeriod(d) {
+  if (d.design !== 'retro') return '';
+  const m = String(writeSetup(d).start || '').match(/^(\d{4})-(\d{2})$/), now = new Date();
+  const from0 = m ? +m[1] * 12 + +m[2] - 1 : now.getFullYear() * 12 + now.getMonth() + 1;
+  const last = from0 + Math.floor(0.34 * monthsOf(d)) - 1;
+  const ys = (`${d.title} ${d.titleEn || ''}`.match(/\b20\d\d\b/g) || []).map(Number);
+  let a = Math.min(...ys) * 12, b = Math.min(Math.max(...ys) * 12 + 11, last);
+  if (!ys.length || b - a < 2) { a = last - 11; b = last; }
+  const say = (x) => new Date(Math.floor(x / 12), x % 12, 1).toLocaleDateString(d.lang === 'ar' ? 'ar-u-nu-latn' : 'en-GB', { month: 'long', year: 'numeric' });
+  return d.lang === 'ar' ? `من ${say(a)} إلى ${say(b)}` : `from ${say(a)} to ${say(b)}`;
+}
+// «in 2026» in a part where another says 2026–2027: every uncited year is the period above
+function onePeriod(md, d) {
+  const p = recPeriod(d);
+  const re = d.lang === 'ar' ? /(?<!\p{L})(?:في|خلال|ل)\s*(?:ال)?(?:فترة|عام(?:ي|ين)?|سنة)?\s*20\d\d(?:\s*(?:[–-]|و|إلى)\s*20\d\d)?/giu : /\b(?:of|in|during|within|for|from|between)\s+(?:the\s+)?20\d\d(?:\s*(?:[–-]|to|and)\s*20\d\d)?(?:\s+period)?/gi;
+  return !p ? md : String(md).split('\n').map((l) => sents(l).map((s) => (CITED.test(s) || s.includes(p) ? s : s.replace(re, (m) => (+m.match(/20\d\d/)[0] >= +p.match(/20\d\d/)[0] ? p : m)))).join(' ')).join('\n');
 }
 const said = (w, k) => String(w.tr[k] ?? '').trim();
 // a decision as the file prints it: Quack's with the studies it comes from
@@ -358,9 +391,43 @@ function measured(md) {
   let n = 0;
   return l.filter((x) => !doing(x)).map((x) => (it(x) ? x.replace(/^\s*[\d٠-٩]+/, () => String(++n)) : x)).join('\n');
 }
+const DEFS = new Set(['survey', 'retro']), TESTED = new Set(['survey', 'retro', 'lab', 'trial']);
+// what the studies' abstracts say of when a thing counts: «three or more times per week», «defined as», «Beers criteria»
+const defLines = (d) => studies(d).flatMap((s, k) => sents(s.ab).filter((x) => /defin|≥|\bor more\b|at least \w+ (?:drug|medic|time|day)|times? (?:a|per) (?:day|week|month)|days? (?:a|per) month|criteria/i.test(x)).slice(0, 2).map((x) => `- (study ${k + 1}) ${cut(x, 260)}`)).slice(0, 14).join('\n');
+// figures every reader of the field knows, for a definition no abstract here backs
+const KNOWN = [[/older|elder|geriatric|aged|مسن|السن/i, ['60', '65']], [/medication[- ]overuse headache/i, ['10', '15', '3']]];
+function defsOf(j, d) {
+  const all = studies(d), own = `${d.title} ${d.titleEn || ''} ${d.pop} ${recPeriod(d)}`;
+  return (Array.isArray(j.defs) ? j.defs : []).map((x) => {
+    const t = str(x && x.t, 90).replace(/[:.]+$/, '').replace(/^PIMs?$/, 'Potentially inappropriate medication').replace(/^[a-z]/, (c) => c.toUpperCase());
+    // polypharmacy is five or more, whatever one paper took
+    if (/polypharm|تعدد الأدوية/i.test(t)) return { t, d: d.lang === 'ar' ? 'استعمال خمسة أدوية أو أكثر في الوقت نفسه.' : 'Five or more medicines used at the same time.', s: '' };
+    const say = str(x && x.d, 400).replace(/\s*\[[^\]]*\]/g, '').replace(/^[^.]{3,80}? (?:is|are|was|were|will be) defined as (?:an? )?/i, '').replace(/^[a-z]/, (c) => c.toUpperCase()), n = +String((x && x.s) || '').replace(/^S/i, ''), s = all[n - 1];
+    const f = say.match(/\d+(?:\.\d+)?/g) || [], has = (src) => f.every((y) => new RegExp(`(?<![\\d.])${y}(?![\\d]|\\.\\d)`).test(src));
+    const ab = s ? `${s.t} ${s.ab}` : '';
+    if (t.length < 3 || say.length < 20) return null;
+    const known = KNOWN.filter(([re]) => re.test(`${t} ${say}`)).flatMap((y) => y[1]).join(' ');
+    // «three or more» in the abstract is 3 in the definition
+    const NUM = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 }, abn = ab.replace(/\b(one|two|three|four|five|six|seven|eight|nine|ten)\b/gi, (w) => `${w} ${NUM[w.toLowerCase()]}`);
+    if (!has(`${abn} ${own} ${known}`)) return null;
+    // cited only for a figure that is really that study's
+    return { t, d: say + (/[.؟!]$/.test(say) ? '' : '.'), s: s && ((f.length && !has(`${own} ${known}`)) || /\b(?:two|three|four|five|six|seven|ten) or more\b/i.test(say) && /or more/i.test(ab)) ? s.k : '' };
+  }).filter(Boolean).slice(0, 5);
+}
+// the thing whose prevalence is asked cannot be the ticket in
+function openTo(md, d) {
+  const x = objs(d).map((o) => o.match(/prevalence[^.]*? of (.+?)(?= among| in | between| based|[.,]|$)/i) || o.match(/(?:انتشار|شيوع) (.+?)(?= لدى| بين| في | عند|[.،]|$)/)).filter(Boolean).map((m) => m[1]);
+  const ws = x.flatMap((y) => y.toLowerCase().split(/\s+/)).map((y) => y.replace(/^(?:ال|و)/, '').slice(0, 7)).filter((y) => y.length > 4 && !/^(?:medicat|medicin|patient|استخدا|أدوية|potenti)/.test(y));
+  if (!ws.length) return md;
+  let hit = false;
+  const out = String(md).split('\n').map((l) => sents(l).filter((s) => { const b = /inclu(?:sion|de)|eligib|معايير (?:الاشتمال|الإدراج|الشمول)|تشمل|يُدرج/i.test(s) && !/exclu|استبعاد/i.test(s) && !/whether or not|with(?: and|\/) ?without|regardless|سواء/i.test(s) && ws.some((y) => s.toLowerCase().includes(y)) || /(?:without|lack\w*|no|not (?:receiv|prescrib|us)\w*|تفتقر|بدون|دون|لا تحتوي|لم (?:يستعمل|يستخدم|يتناول|توصف)\S*)\s/i.test(s) && /exclu|استبعاد|تُ?ستبعد/i.test(s) && ws.some((y) => s.toLowerCase().includes(y)); hit = hit || b; return !b; }).join(' ')).join('\n').trim();
+  if (!hit) return md;
+  const what = d.design === 'retro';
+  return `${out} ${d.lang === 'ar' ? `معايير الاشتمال: كل ${what ? 'الملفات' : 'أفراد مجتمع الدراسة'}${d.pop ? ` (${d.pop})` : ''}${what ? ` ${recPeriod(d)}` : ''}، سواء وُجد لديهم ما تقيس الدراسة انتشاره أم لا.` : `Inclusion criteria: ${what ? 'all records' : 'all members of the study population'}${d.pop && !/[\u0600-\u06FF]/.test(d.pop) ? ` of ${d.pop}` : ''}${what ? ` ${recPeriod(d)}` : ''}, whether or not they have what the study counts (${x[0]}).`}${what && !/exclu|استبعاد|ستبعد/i.test(out) ? (d.lang === 'ar' ? ' تُستبعد الملفات التي ينقصها العمر أو قائمة الأدوية.' : ' Records missing the age or the list of medicines are excluded.') : ''}`.trim();
+}
 function readJob(job, j, d) {
   if (!j) return null;
-  if (job === 'front') { const o = { intro: str2(j.intro), problem: str2(j.problem), obj: measured(str2(j.obj)) }; return o.intro && o.obj ? { secs: o } : null; }
+  if (job === 'front') { const o = { intro: str2(j.intro), problem: onePeriod(str2(j.problem), d), obj: onePeriod(measured(str2(j.obj)), d) }; return o.intro && o.obj ? { secs: o } : null; }
   if (job.startsWith('rev')) {
     const md = str2(j.md);
     if (!md) return null;
@@ -372,12 +439,20 @@ function readJob(job, j, d) {
   const o = Object.fromEntries(['design', 'setting', 'sample', 'collect', 'analysis', 'ethics'].map((k) => [k, str2(j[k])]));
   if (!o.design || !o.sample) return null;
   ['design', 'sample', 'analysis'].forEach((k) => { o[k] = noVague(o[k]); });
+  ['design', 'setting', 'sample', 'collect'].forEach((k) => { o[k] = onePeriod(o[k], d); });
+  // the size has its own heading, computed; here it came with other studies cited for this one's number
+  if (sampleOf(d)) o.sample = o.sample.split('\n').map((l) => sents(l).filter((s) => !/cochran|sample size|\bn\s*=\s*\d|حجم العين[ةه]/i.test(s)).join(' ')).join('\n').trim() || o.sample;
+  o.sample = openTo(o.sample, d);
+  if (TESTED.has(d.design)) {
+    o.analysis = o.analysis.replace(/\b(?:an? )?(?:appropriate|suitable|standard|relevant)\s+(?:statistical\s+)?(?:software|packages?)(?:\s+(?:packages?|programs?))?/gi, 'IBM SPSS Statistics').replace(/(?:الحزم|البرامج|الأدوات)\s+الإحصائية\s+(?:المناسبة|الملائمة)|برنامج\s+إحصائي\s+(?:مناسب|ملائم)/g, 'برنامج IBM SPSS Statistics');
+    o.tests = (Array.isArray(j.tests) ? j.tests : []).map((x) => ({ o: Math.floor(+((x || {}).o)) || 0, v: str(x && x.v, 160), t: str(x && x.t, 200) })).filter((x) => x.o && x.t);
+  }
+  if (DEFS.has(d.design)) { o.defs = defsOf(j, d); if (!o.defs.length) return null; }
   if (d.design === 'trial') {
     const w = writeSetup(d);
     ['interv', 'control', 'random', 'outcomes', 'schedule', 'collect'].forEach((k) => { o[k] = onlySaid(str2(j[k]), w, k === 'collect'); });
     // the student's own decisions in the proposal's language; other numbers than his and his own words stand
     o.said = Object.fromEntries(TRIAL.filter(([k]) => typed(d)[k]).map(([k]) => { const x = str((j.said || {})[k], 400); return [k, x && nums(x) === nums(said(w, k)) ? { of: said(w, k), t: x } : null]; }).filter((x) => x[1]));
-    o.tests = (Array.isArray(j.tests) ? j.tests : []).map((x) => ({ o: Math.floor(+((x || {}).o)) || 0, v: str(x && x.v, 160), t: str(x && x.t, 200) })).filter((x) => x.o && x.t);
   }
   return { secs: o };
 }
@@ -387,10 +462,27 @@ function trialPart(d, sec, md) {
   const list = TRIAL.filter((x) => x[1] === sec).map(([k, , en, a]) => `- ${ar ? a : en}: ${said(w, k) ? (s[k] && s[k].of === said(w, k) ? s[k].t : planned(d, k)) : hold(d)}`);
   return [list.join('\n'), md].filter(Boolean).join('\n\n');
 }
-// one test for every objective, or who sets it
+// the definitions the counting rests on, the period of the records first
+function defsPart(d) {
+  const ar = d.lang === 'ar', l = (d.secs || {}).defs || [], p = recPeriod(d);
+  return l.length ? [p ? `- ${ar ? 'فترة الملفات' : 'Records reviewed'}: ${p}.` : '', ...l.map((x) => { const n = x.s ? d.pick.filter((k) => d.found.some((s) => s.k === k)).indexOf(x.s) + 1 : 0; return `- ${x.t}: ${n ? x.d.replace(/([.؟!])$/, ` [S${n}]$1`) : x.d}`; })].filter(Boolean).join('\n') : '';
+}
+// one test for every objective: the one written when it is a test by name and fits, else the usual one for that kind of question
+const NAMED = /chi|fisher|t[- ]test|mann|wilcoxon|anova|kruskal|regression|spearman|pearson|frequenc|percent|proportion|median|mean|mcnemar|kappa|log-rank|تكرار|نسب|انحدار|كاي|متوسط/i, COUNTS = /frequenc|percent|proportion|mean|median|تكرار|نسب|متوسط/i;
+function testFor(d, o, t0) {
+  const t = String(t0 || '').replace(/ (?:for|between) (?:a|an|one|two|several)\b.*$/i, '');
+  const ar = d.lang === 'ar', link = /associat|relation|correlat|factor|predict|علاق|ارتباط|عوامل/i.test(o), comp = /compar|differ|مقارن|فروق|الفرق/i.test(o);
+  const told = TELLS_ONLY.has(d.design) && !link && !comp;
+  const rates = /prevalence|proportion|rate|frequency|معدل|نسب|انتشار/i.test(o) && /t[- ]test|mann/i.test(t);
+  if (t && NAMED.test(t) && !(told && !COUNTS.test(t)) && !(comp && rates && d.design !== 'trial') && !(ar && told && !/[\u0600-\u06FF]/.test(t))) return t;
+  if (d.design === 'lab') return ar ? 'One-way ANOVA مع Tukey (أو Kruskal-Wallis)' : 'One-way ANOVA with Tukey post hoc (or Kruskal-Wallis)';
+  if (d.design === 'trial') return ar ? 'Independent samples t-test (أو Mann-Whitney U)' : 'Independent samples t-test (or Mann-Whitney U)';
+  if (told) return ar ? 'التكرار والنسبة المئوية مع فترة ثقة 95%' : 'Frequency and percentage with a 95% confidence interval';
+  return `${ar ? "Chi-square (أو Fisher's exact)" : "Chi-square (or Fisher's exact)"}${link ? (ar ? '، ثم Binary logistic regression' : ', then binary logistic regression') : ''}`;
+}
 function testsOf(d) {
   const ar = d.lang === 'ar', tests = (d.secs || {}).tests || [], cell = (x) => String(x).replace(/\|/g, '/');
-  const rows = objs(d).map((o, k) => { const x = tests.find((y) => y.o === k + 1); return `| ${k + 1}. ${cell(o)} | ${x && x.v ? cell(x.v) : hold(d)} | ${x ? cell(x.t) : hold(d)} |`; });
+  const rows = objs(d).map((o, k) => { const x = tests.find((y) => y.o === k + 1); return `| ${k + 1}. ${cell(o)} | ${x && x.v ? cell(x.v) : '—'} | ${cell(testFor(d, o, x && x.t))} |`; });
   return rows.length ? [ar ? '| الهدف | المتغير | الاختبار الإحصائي |' : '| Objective | Outcome | Statistical test |', '| --- | --- | --- |', ...rows].join('\n') : '';
 }
 export const jobDone = (d, job) => !!(d.secs && (job === 'front' ? d.secs.intro : job === 'meth' ? d.secs.design : d.secs[job]));
@@ -408,14 +500,14 @@ export function sampleOf(d) {
   const N = Math.floor(+s.N) || 0, nr = Math.min(50, Math.max(0, +s.nr || 0));
   const n0 = (z * z * p * (1 - p)) / (e * e);
   const n1 = N > 0 ? n0 / (1 + (n0 - 1) / N) : n0;
-  const n = Math.ceil(Math.ceil(n1) / (1 - nr / 100));
+  const n = Math.ceil(Math.ceil(n1) / (1 - nr / 100)), rec = d.design === 'retro', lost = rec ? 'incomplete records' : 'non-response';   // a file does not answer or refuse
   const steps = [
     `n0 = Z² × p × (1 − p) / e² = ${z}² × ${p} × ${(1 - p).toFixed(2)} / ${e}² = ${n0.toFixed(1)}`,
     N > 0 ? `n = n0 / (1 + (n0 − 1) / N) = ${n0.toFixed(1)} / (1 + ${(n0 - 1).toFixed(1)} / ${N}) = ${n1.toFixed(1)} → ${Math.ceil(n1)}` : '',
-    nr ? `With ${nr}% non-response: ${Math.ceil(n1)} / (1 − ${nr / 100}) = ${n}` : '',
+    nr ? `${d.lang === 'ar' ? `مع ${nr}% ${rec ? 'ملفات ناقصة' : 'عدم استجابة'}` : `With ${nr}% ${lost}`}: ${Math.ceil(n1)} / (1 − ${nr / 100}) = ${n}` : '',
   ].filter(Boolean);
-  const say = `Cochran's formula, ${s.c}% confidence (Z = ${z}), expected proportion p = ${p}, margin of error e = ${e}${N > 0 ? `, population N = ${N} (finite population correction)` : ''}${nr ? `, plus ${nr}% for non-response` : ''}: minimum sample n = ${n}.`;
-  const sayAr = `معادلة Cochran، بمستوى ثقة ${s.c}% (Z = ${z})، ونسبة متوقعة p = ${p}، وهامش خطأ e = ${e}${N > 0 ? `، وحجم مجتمع N = ${N} (مع تصحيح المجتمع المحدود)` : ''}${nr ? `، مع إضافة ${nr}% لعدم الاستجابة` : ''}: الحد الأدنى لحجم العينة n = ${n}.`;
+  const say = `Cochran's formula, ${s.c}% confidence (Z = ${z}), expected proportion p = ${p}, margin of error e = ${e}${N > 0 ? `, population N = ${N} (finite population correction)` : ''}${nr ? `, plus ${nr}% for ${lost}` : ''}: minimum sample n = ${n}.`;
+  const sayAr = `معادلة Cochran، بمستوى ثقة ${s.c}% (Z = ${z})، ونسبة متوقعة p = ${p}، وهامش خطأ e = ${e}${N > 0 ? `، وحجم مجتمع N = ${N} (مع تصحيح المجتمع المحدود)` : ''}${nr ? `، مع إضافة ${nr}% ${rec ? 'للملفات الناقصة' : 'لعدم الاستجابة'}` : ''}: الحد الأدنى لحجم العينة n = ${n}.`;
   return { n, steps, say, sayAr };
 }
 
@@ -486,8 +578,8 @@ export function timelineOf(d) {
 
 /* ---- the whole proposal as markdown, the [S#] made into numbered references in order of first citation ---- */
 const H = {
-  en: { intro: 'Introduction', problem: 'Research Problem', obj: 'Research Objectives', rev: 'Review of Previous Studies', meth: 'Methodology', design: 'Study Design', setting: 'Setting and Population', sample: 'Sample and Sampling', sampleR: 'Search Strategy and Eligibility', size: 'Sample Size', interv: 'The Intervention', control: 'Control Group', random: 'Randomization and Allocation Concealment', outcomes: 'Outcomes', schedule: 'Measurement Schedule', tests: 'Statistical Test for Each Objective', collect: 'Data Collection', analysis: 'Data Analysis', ethics: 'Ethical Considerations', time: 'Timeline', refs: 'References' },
-  ar: { intro: 'المقدمة', problem: 'مشكلة البحث', obj: 'أهداف البحث', rev: 'الدراسات السابقة', meth: 'المنهجية', design: 'تصميم الدراسة', setting: 'مكان الدراسة ومجتمعها', sample: 'العينة وطريقة اختيارها', sampleR: 'استراتيجية البحث ومعايير الاختيار', size: 'حجم العينة', interv: 'وصف التدخل', control: 'المجموعة الضابطة', random: 'العشوائية وإخفاء التوزيع', outcomes: 'المقاييس الأساسية والثانوية', schedule: 'مواعيد القياس', tests: 'الاختبار الإحصائي لكل هدف', collect: 'جمع البيانات', analysis: 'تحليل البيانات', ethics: 'الاعتبارات الأخلاقية', time: 'الجدول الزمني', refs: 'المراجع' },
+  en: { intro: 'Introduction', problem: 'Research Problem', obj: 'Research Objectives', rev: 'Review of Previous Studies', meth: 'Methodology', design: 'Study Design', setting: 'Setting and Population', sample: 'Sample and Sampling', sampleR: 'Search Strategy and Eligibility', size: 'Sample Size', interv: 'The Intervention', control: 'Control Group', random: 'Randomization and Allocation Concealment', outcomes: 'Outcomes', schedule: 'Measurement Schedule', tests: 'Statistical Test for Each Objective', defs: 'Operational Definitions', collect: 'Data Collection', analysis: 'Data Analysis', ethics: 'Ethical Considerations', time: 'Timeline', refs: 'References' },
+  ar: { intro: 'المقدمة', problem: 'مشكلة البحث', obj: 'أهداف البحث', rev: 'الدراسات السابقة', meth: 'المنهجية', design: 'تصميم الدراسة', setting: 'مكان الدراسة ومجتمعها', sample: 'العينة وطريقة اختيارها', sampleR: 'استراتيجية البحث ومعايير الاختيار', size: 'حجم العينة', interv: 'وصف التدخل', control: 'المجموعة الضابطة', random: 'العشوائية وإخفاء التوزيع', outcomes: 'المقاييس الأساسية والثانوية', schedule: 'مواعيد القياس', tests: 'الاختبار الإحصائي لكل هدف', defs: 'التعريفات الإجرائية', collect: 'جمع البيانات', analysis: 'تحليل البيانات', ethics: 'الاعتبارات الأخلاقية', time: 'الجدول الزمني', refs: 'المراجع' },
 };
 export const headsOf = (d) => H[d.lang === 'ar' ? 'ar' : 'en'];
 export function assemble(d) {
@@ -498,10 +590,10 @@ export function assemble(d) {
   let body = [
     part('intro', s.intro), part('problem', s.problem), part('obj', s.obj), part('rev', rev),
     s.design && !hid.has('meth') ? [`## ${h.meth}`, part('design', s.design, '###'), part('setting', s.setting, '###'),
-      d.design === 'review' ? `### ${h.sampleR}\n\n${s.sample}` : part('sample', s.sample, '###'),
+      d.design === 'review' ? `### ${h.sampleR}\n\n${s.sample}` : part('sample', s.sample, '###'), part('defs', defsPart(d), '###'),
       ss ? `### ${h.size}\n\n${d.lang === 'ar' ? ss.sayAr : ss.say}\n\n${ss.steps.map((x) => '- ' + x).join('\n')}`.trim() : '',
       ...(d.design === 'trial' ? ['interv', 'control', 'random', 'outcomes', 'schedule'].map((k) => part(k, trialPart(d, k, s[k]), '###')) : []),
-      part('collect', d.design === 'trial' ? trialPart(d, 'collect', s.collect) : s.collect, '###'), part('analysis', s.analysis, '###'), d.design === 'trial' ? part('tests', testsOf(d), '###') : '', part('ethics', s.ethics, '###')].filter(Boolean).join('\n\n') : '',
+      part('collect', d.design === 'trial' ? trialPart(d, 'collect', s.collect) : s.collect, '###'), part('analysis', s.analysis, '###'), TESTED.has(d.design) ? part('tests', testsOf(d), '###') : '', part('ethics', s.ethics, '###')].filter(Boolean).join('\n\n') : '',
     hid.has('time') ? '' : `## ${h.time}\n\n${timelineOf(d)}`,
   ].filter(Boolean).join('\n\n');
   // [S3], [S3, S7], [S3–S5] → [1], [1, 2]: numbered by first appearance
