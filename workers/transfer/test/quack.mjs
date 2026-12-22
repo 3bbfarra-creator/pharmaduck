@@ -681,21 +681,22 @@ await item(36, 'the night prepares only what the notes say, a student gets it fr
     if (!o.body) return json({ models: ['gemma-4-26b-a4b-it', 'gemma-4-31b-it', 'gemini-3.1-flash-lite'].map((x) => ({ name: 'models/' + x, supportedGenerationMethods: ['generateContent'] })) });
     used.add(u.match(/models\/([^:]+)/)[1]);
     const all0 = JSON.stringify(JSON.parse(o.body)), b = JSON.parse(o.body).contents.flatMap((c) => c.parts.map((p) => p.text)).join('\n');
-    const text = /"q"|\\"q\\"/.test(all0) ? JSON.stringify({ q: [`شو أهم فكرة رقم ${++n} بهالموضوع؟`, `شو جرعة الدواء رقم ${n} للحامل؟`, `سؤال خارج الشرح رقم ${n}؟`] })
-      : /خارج الشرح/.test(b) ? 'من برّا شرح الموقع:\nهاي معلومة من عندي.' : `${(docs.find((d) => b.includes(d.t.slice(0, 60))) || { t: '' }).t.split('\n').find((l) => l.length > 40 && !/\d/.test(l)) || 'x'} [1]`;
+    const line = () => `${(docs.find((d) => b.includes(d.t.slice(0, 60))) || { t: '' }).t.split('\n').find((l) => l.length > 40 && !/\d/.test(l)) || 'x'} [1]`;
+    const text = /"items/.test(JSON.parse(o.body).systemInstruction?.parts?.[0]?.text || b) ? JSON.stringify({ items: [{ q: `شو أهم فكرة رقم ${++n} بهالموضوع؟`, a: line() }, { q: `شو جرعة الدواء رقم ${n} للحامل؟`, a: line() }, { q: `سؤال خارج الشرح رقم ${n}؟`, a: 'هاي معلومة من عندي عن إشي تاني خالص.' }] })
+      : 'من برّا شرح الموقع:\nهاي معلومة من عندي.';
     return json({ candidates: [{ content: { parts: [{ text }] } }] });
   };
   try {
     cache.clear(); use.clear();
     const E = env({ DB: lite, GEMINI_API_KEY: 'x', DUCK_NIGHT: 'https://x' }), t0 = Math.floor(Date.now() / 3e5) * 3e5;
-    const first = await duckNight(E, t0); let kept = 0;
-    for (let k = 1; k < 9; k++) kept += (await duckNight(E, t0 + k * 60000)).kept;
+    const first = await duckNight(E, t0); let kept = first.kept;
+    for (let k = 1; k < 3; k++) kept += (await duckNight(E, t0 + k * 60000)).kept;
     const list = (await duck('/duck/ready', {}, E, Date.now(), '1', 'https://x'))[1].q;
     use.clear(); const q = list[0] || 'x x', r = (await duck('/duck/ask', { id: 'dev3', q, ids: [1] }, E, Date.now(), '1', 'https://x'))[1];
     const free = !use.get('d:dev3');
     await duck('/duck/report', { id: 'dev3', q, a: 'x' }, E, Date.now(), '1', 'https://x');
     const left = L.prepare('SELECT v FROM duck_ready WHERE q = ?').get(q);
-    return all({ made: first.made === 10, noDose: !L.prepare("SELECT 1 FROM duck_ready WHERE q LIKE '%جرعة%'").get(), kept: kept > 0, onlyNotes: list.length === kept && !list.some((x) => /خارج/.test(x)), given: r.cached && /\[1\]/.test(r.a) && r.src.length > 0, free, gone: left && left.v === null, google: Array.from(used).every((x) => /gem/.test(x)) });
+    return all({ made: first.made === 16, twoModels: used.size > 1, faster: first.kept > 3, noDose: !L.prepare("SELECT 1 FROM duck_ready WHERE q LIKE '%جرعة%'").get(), kept: kept > 0, onlyNotes: list.length === kept && !list.some((x) => /خارج/.test(x)), given: r.cached && /\[1\]/.test(r.a) && r.src.length > 0, free, gone: left && left.v === null, google: Array.from(used).every((x) => /gem/.test(x)) });
   } finally { globalThis.fetch = g0; }
 });
 
