@@ -71,7 +71,7 @@ export async function nightStep(env, K) {
   if (old.length) await env.DB.batch(old.map((h) => env.DB.prepare('DELETE FROM duck_ready WHERE h = ?').bind(h)));
   // in the order of the hashes, so every subject gets some from the start
   const got = new Set(have), next = Array.from(live).filter((h) => !got.has(h)).sort();
-  const did = { at: K.now, lib: (last && last.lib) || (await K.cost()), left: next.length, made: 0, kept: 0, no: [] };
+  const did = { at: K.now, left: next.length, made: 0, kept: 0, no: [] };
   const secs = await K.sections(next.slice(0, SECS).map((h) => hs.indexOf(h)));
   await Promise.all(secs.map(async (d, n) => {
     const w = await K.write(`المقطع [1]:\n${d.s} · ${d.c || ''} · ${d.h}${d.en ? ` (${d.en})` : ''}\n${d.t}`, ASK, n);

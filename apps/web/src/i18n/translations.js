@@ -290,6 +290,7 @@ export const translations = {
         busy: 'البطة مشغولة هلأ، جرّب كمان شوي.',
         ownout: 'خلصت حصة مفتاحك وحصة الموقع لليوم. حصة Google بترجع الصبح (حوالي 10 أو 11).',
         day: 'خلصت عمليات البحث لليوم، ارجع بكرة.',
+        rest: 'البطة خلّصت شغلها لليوم وراحت ترتاح. بترجع بعد نص الليل.',
       },
       key: {
         title: 'كمّل اليوم: اربط مفتاحك المجاني',
@@ -803,6 +804,7 @@ export const translations = {
         busy: 'The duck is busy right now. Try again in a bit.',
         ownout: "Your key's allowance and the site's are both used up for today. Google's comes back at midnight Pacific time.",
         day: "You've used today's searches. Come back tomorrow.",
+        rest: 'The duck is done for today and is resting. It comes back after midnight UTC.',
       },
       key: {
         title: 'Keep going today: link your free key',

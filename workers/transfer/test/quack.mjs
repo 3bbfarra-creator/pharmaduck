@@ -39,7 +39,7 @@ const env = (more = {}) => ({ GROQ_API_KEY: 'x', DB: db, AI: { run: async (model
 async function ask(body, s, more) {
   S = s; seen.length = 0; cache.clear(); use.clear();
   const at = '/duck/ask', r = await duck(body.path || at, { id: 'dev1', ...body, path: undefined }, env(more), Date.now(), '1.1.1.1', 'https://x');
-  return { status: r[0], ...r[1], used: use.get('d:dev1') || 0, kept: Array.from(cache.keys()).filter((k) => /duck\.cache\/(?!web|route|pick)/.test(k)).length };
+  return { status: r[0], ...r[1], used: use.get('d:dev1') || 0, kept: Array.from(cache.keys()).filter((k) => /duck\.cache\/(?!web|route|pick|lib)/.test(k)).length };
 }
 const near = (re) => docs.filter((d) => re.test(`${d.h} ${d.en} ${d.t}`)).map((d) => d.i);
 
@@ -153,6 +153,31 @@ await item(37, 'Kilo: a busy model gives way to the next, never NVIDIA\'s trial 
     const r = await send({ q: 'كيف بيشتغل omeprazole؟', ids });
     return all({ file: file === 0, order: asked[0] === 'prime-intellect/intellect-4:free' && asked[1] === 'upstage/solar-mini-4-5-free', nvidia: !asked.some((m) => /nvidia/.test(m)), answer: r.by === 'kilo' && /prodrug/.test(r.a) });
   } finally { globalThis.fetch = net; }
+});
+await item(39, 'the library is found through its word index: the best piece first, half the words at least, few rows, a missing index is no answer', async () => {
+  const L2 = await from(path.join(SRC, 'duckLib.js')), { words } = await from(path.join(SRC, 'duckText.js'));
+  const text = ['omeprazole omeprazole proton pump gastric acid', 'furosemide loop diuretic sodium', 'proton pump general notes about many other things that are long and say little of it', 'أدوية القرحة omeprazole'];
+  const ix = L2.buildIndex(text.map((t, k) => [1000 + k * 1000, words(t)])); let rows = 0;
+  const go = (q, need = 1) => { const ws = words(q); return L2.searchIndex(async (bs) => { const r = bs.filter((b) => ix.has(b)).map((b) => ({ b, v: ix.get(b) })); rows += r.length; return r; }, ws, Math.ceil(ws.length * need), 6); };
+  const a = await go('omeprazole proton pump'), b = await go('omeprazole proton pump', 1), c = await go('القرحة'), d = await go('warfarin'), e = await L2.searchIndex(async () => [], ['x'], 1, 6);
+  return all({ first: a[0].id === 1000, whole: b.every((x) => x.hits === 3), arabic: c.length === 1 && c[0].id === 4000, none: !d.length, empty: !e.length, few: rows < 20 });
+});
+await item(38, 'Quack stops reading the database at its own ceiling: the library first, then everything, and starts again the next day', async () => {
+  const { duck: d2, duckNight: n2 } = await import(pathToFileURL(path.join(SRC, 'duck.js')) + '?38');
+  let rows = 0, lib = 0; const T0 = Date.UTC(2027, 0, 5, 12);
+  const D = { prepare: (sql) => { let a = []; const o = { bind: (...x) => { a = x; return o; }, run: async () => ({}),
+    all: async () => { if (/FROM duck_word/.test(sql)) { lib++; return { results: [], meta: { rows_read: 9000 } }; } return { results: [], meta: { rows_read: 0 } }; },
+    first: async () => { if (a[0] !== '!rows') return /duck_use/.test(sql) ? { n: 1 } : null; const k = a[1] === '2027-01-05'; if (/INSERT/.test(sql) && k) rows += a[2]; return { n: k ? rows : a[2] || 0 }; } }; return o; }, batch: async () => [] };
+  S = { main: 'الـ omeprazole هو prodrug [1].' };
+  const send = async (at) => { cache.clear(); return d2('/duck/ask', { id: 'dev1', q: 'كيف بيشتغل omeprazole؟', ids: [] }, env({ DB: D, DUCK_READS_DAY: '20000' }), at, '1.1.1.1', 'https://x'); };
+  const a = await send(T0), one = rows;   // what one question read
+  rows = 17000 - one; await send(T0);     // now past 80% and under 100%
+  const night = await n2(env({ DB: D, DUCK_READS_DAY: '20000', DUCK_NIGHT: 'https://x' }), T0);
+  const before = lib, noLib = await send(T0), skipped = lib === before;
+  lib = 0; rows = 20000; const { startReads } = await from(path.join(SRC, 'duckReads.js'));
+  await startReads(env({ DB: D }), T0 - 864e5); await startReads(env({ DB: D }), T0);   // reads the total again, as a new worker does
+  const over = await send(T0), next = await send(T0 + 864e5);
+  return all({ answers: a[0] === 200, counted: one >= 9000, night: night && night.rest >= 17000, noLib: noLib[0] === 200 && skipped, over: over[0] === 503 && over[1].error === 'rest', next: next[0] === 200 && lib > 0 });
 });
 await item(33, 'how two things differ is answered in words; a table only when the message asks for one', async () => {
   const D = 'شو الفرق بين potency و efficacy؟', step = (o) => ({ steps: [{ do: 'table', topic: 'potency vs efficacy', ...o }], sure: true });

@@ -18,7 +18,8 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { rowSql, q } from './duckRows.mjs';
+import { pieceOf, q } from './duckRows.mjs';
+import { buildIndex, PER_FILE } from './src/duckLib.js';
 
 const run = promisify(execFile);
 const ROOT = process.env.DUCK_ROOT || '1XDo2pOfeayyAw05k_JWa_jiBzc3sT4Zq';   // the library folder (same as DuckText.gs)
@@ -284,7 +285,7 @@ async function read() {
         console.error(`  ✓ ${f.subject} / ${f.name}: ${parts.length} pieces${ocr ? `, ${ocr} pages by OCR` : ''} (${Math.round((Date.now() - t) / 1000)} s)`);
       } catch (e) {
         const tries = old && old.mod === f.mod ? (old.tries || 0) + 1 : 1;
-        writeJson(fileOf(f.id), { mod: f.mod, parts: [], err: String(e.message || e).slice(0, 300), tries });
+        writeJson(fileOf(f.id), { mod: f.mod, parts: (old && old.parts) || [], err: String(e.message || e).slice(0, 300), tries });
         failed.push(`${f.name}: ${String(e.message || e).slice(0, 120)}`);
         console.error(`  ✗ ${f.name}: ${e.message || e}`);
       }
@@ -302,37 +303,57 @@ async function read() {
   if (failed.length) summary('\nNot read:\n' + failed.slice(0, 40).map((x) => '- ' + x).join('\n'));
 }
 
-// what goes into D1: per file, its rows; loaded.json keeps { hash, files: { id: { mod, link } } } of the last load
+// what goes into D1: the pieces of new and changed files (duck_piece), and the rows of the word index that changed (duck_word,
+// src/duckLib.js). loaded.json keeps the last load: { hash, files: { id: { mod, link, no } }, words: { bucket: hash } }
+const SQL_MAX = 40000;   // characters of a value in one statement: D1 takes 100 KB, and an Arabic letter is two bytes
+function piecesOf(f, no) {
+  const out = [];
+  for (const p of readJson(fileOf(f.id), { parts: [] }).parts) {
+    const x = pieceOf({ year: f.year, subject: f.subject, name: f.name, part: p.part, text: p.text, link: f.link });
+    if (x && out.length < PER_FILE) out.push([no * PER_FILE + out.length, x]);
+  }
+  return out;
+}
 function sql(dbHash) {
   const list = readJson(path.join(CACHE, 'list.json'), null);
   if (!list) { console.log('none'); return; }
   const loaded = readJson(path.join(CACHE, 'loaded.json'), { hash: '', files: {} });
-  const full = !loaded.hash || dbHash !== 'drive:' + loaded.hash;
-  const was = full ? {} : loaded.files;
-  const now = {}, lines = [];
-  if (full) lines.push('DELETE FROM duck_lib;');
-  let files = 0, rows = 0;
+  const full = !loaded.hash || !loaded.words || dbHash !== 'index:' + loaded.hash;
+  const was = full ? {} : loaded.files, had = full ? {} : loaded.words;
+  const now = {}, lines = [], all = [];
+  if (full) lines.push('DELETE FROM duck_piece;', 'DELETE FROM duck_word;');
+  const drop = (x) => lines.push(`DELETE FROM duck_piece WHERE id BETWEEN ${x.no * PER_FILE} AND ${x.no * PER_FILE + PER_FILE - 1};`);
+  let files = 0, rows = 0, no = Object.values(was).reduce((m, x) => Math.max(m, x.no), 0);
   for (const f of list) {
-    const c = readJson(fileOf(f.id), null);
-    if (!c || c.mod !== f.mod || c.err) { if (was[f.id]) now[f.id] = was[f.id]; continue; }   // not read yet: keep what D1 has
-    now[f.id] = { mod: f.mod, link: f.link };
-    if (was[f.id] && was[f.id].mod === f.mod) continue;
-    if (was[f.id]) lines.push(`DELETE FROM duck_lib WHERE r = ${q(was[f.id].link)};`);
-    for (const p of c.parts) {
-      const s = rowSql({ year: f.year, subject: f.subject, name: f.name, part: p.part, text: p.text, link: f.link });
-      if (s) { lines.push(s); rows++; }
-    }
+    // a new copy not read yet, or one that could not be read: what D1 has of the old one stays
+    const c = readJson(fileOf(f.id), null), fresh = !!c && c.mod === f.mod && !c.err;
+    if (!c || (!fresh && !(was[f.id] && c.parts.length))) continue;
+    const same = was[f.id] && (!fresh || was[f.id].mod === f.mod);
+    now[f.id] = { mod: fresh ? f.mod : was[f.id].mod, link: f.link, no: was[f.id] ? was[f.id].no : ++no };
+    const ps = piecesOf(f, now[f.id].no);
+    all.push(...ps.map(([id, x]) => [id, x.w]));
+    if (same) continue;
+    if (was[f.id]) drop(was[f.id]);
+    for (const [id, x] of ps) { lines.push(`INSERT INTO duck_piece (id, s, c, h, r, t) VALUES (${id}, ${x.row.map(q).join(', ')});`); rows++; }
     files++;
   }
-  for (const id of Object.keys(was)) {   // gone from the folder
-    if (!list.some((f) => f.id === id)) { lines.push(`DELETE FROM duck_lib WHERE r = ${q(was[id].link)};`); files++; }
-  }
+  for (const id of Object.keys(was)) if (!now[id]) { drop(was[id]); files++; }   // gone from the folder
   if (!files && !full) { console.error('duck-read: nothing new for D1'); console.log('none'); return; }
-  const hash = crypto.createHash('sha256').update(JSON.stringify(now)).digest('hex').slice(0, 16);
-  lines.push(`INSERT OR REPLACE INTO duck_meta (k, v) VALUES ('lib', ${q('drive:' + hash)});`);
+  const index = buildIndex(all.sort((a, z) => a[0] - z[0])), words = {};
+  let changed = 0;
+  for (const [b, v] of index) {
+    words[b] = crypto.createHash('sha1').update(v).digest('base64').slice(0, 10);
+    if (had[b] === words[b]) continue;
+    changed++;
+    lines.push(`INSERT OR REPLACE INTO duck_word (b, v) VALUES (${b}, ${q(v.slice(0, SQL_MAX))});`);
+    for (let k = SQL_MAX; k < v.length; k += SQL_MAX) lines.push(`UPDATE duck_word SET v = v || ${q(v.slice(k, k + SQL_MAX))} WHERE b = ${b};`);
+  }
+  for (const b of Object.keys(had)) if (!words[b]) lines.push(`DELETE FROM duck_word WHERE b = ${b};`);
+  const hash = crypto.createHash('sha256').update(JSON.stringify([now, words])).digest('hex').slice(0, 16);
+  lines.push(`INSERT OR REPLACE INTO duck_meta (k, v) VALUES ('lib', ${q('index:' + hash)});`);
   fs.writeFileSync(OUT, lines.join('\n') + '\n');
-  writeJson(path.join(CACHE, 'loaded.next.json'), { hash, files: now });
-  const msg = `Quack library → D1: ${full ? 'whole library' : 'changes only'}, ${files} files, ${rows} pieces of text.`;
+  writeJson(path.join(CACHE, 'loaded.next.json'), { hash, files: now, words });
+  const msg = `Quack library → D1: ${full ? 'whole library' : 'changes only'}, ${files} files, ${rows} pieces of text, ${changed} rows of the word index.`;
   console.error(msg);
   summary(msg);
   console.log(files);

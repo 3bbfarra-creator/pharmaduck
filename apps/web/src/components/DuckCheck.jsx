@@ -7,7 +7,7 @@ import { twPost } from '@/lib/tweaks';
    answered, how fast, and today's use against its cap. One check costs one request per provider. */
 
 const NAME = { gemini: 'Gemini Flash-Lite', mistral: 'Mistral Saba', gemini2: 'Gemini Flash', gemma: 'Gemma 4 26B (Google)', gemma4: 'Gemma 4 31B (Google)', hydrogen: 'Gemini 4 Hydrogen', gemini36: 'Gemini 3.6 Flash', gemini3p: 'Gemini 3 Flash Preview', gemini31: 'Gemini 3.1 Flash-Lite', ovh: 'OVHcloud · GPT-OSS', ovh2: 'OVHcloud · Llama 3.3', ovh3: 'OVHcloud · Qwen 3', ovh4: 'OVHcloud · DeepSeek', ovh5: 'OVHcloud · Qwen 397B', kilo: 'Kilo · INTELLECT-4 / Solar', helium: 'Gemini Helium', zai: 'Z.ai · GLM Flash', cerebras: 'Cerebras', groq: 'Groq · GPT-OSS 20B', groq2: 'Groq · GPT-OSS 120B', qwen: 'Groq · Qwen 3', llama4: 'Groq (4)', sambanova: 'SambaNova · DeepSeek', sambanova2: 'SambaNova · Qwen', ollama: 'Ollama Cloud', openrouter: 'OpenRouter · GLM', openrouter2: 'OpenRouter · INTELLECT-4', cf: 'Cloudflare · Llama 3.3', cf2: 'Cloudflare · Qwen', cf3: 'Cloudflare · Llama 4' };
-const SVC = { route: 'الموجّه الذكي', route2: 'الموجّه · Gemini (لما الصغير مش متأكد)', 'web-google': 'بحث الإنترنت · Google', 'web-tavily': 'بحث الإنترنت · Tavily (اختياري)', 'web-free': 'بحث الإنترنت · Wikipedia وEurope PMC', pubmed: 'الدراسات · PubMed', europepmc: 'الدراسات · Europe PMC', crossref: 'فحص العناوين · Crossref', openalex: 'الدراسات · OpenAlex (اختياري)' };
+const SVC = { reads: 'قراءات قاعدة البيانات اليوم', route: 'الموجّه الذكي', route2: 'الموجّه · Gemini (لما الصغير مش متأكد)', 'web-google': 'بحث الإنترنت · Google', 'web-tavily': 'بحث الإنترنت · Tavily (اختياري)', 'web-free': 'بحث الإنترنت · Wikipedia وEurope PMC', pubmed: 'الدراسات · PubMed', europepmc: 'الدراسات · Europe PMC', crossref: 'فحص العناوين · Crossref', openalex: 'الدراسات · OpenAlex (اختياري)' };
 const STATE = {
   ok: ['شغّال', CircleCheck, 'ok'],
   nokey: ['ما في مفتاح', CircleMinus, 'off'],
@@ -83,7 +83,7 @@ export default function DuckCheck() {
                 <div key={r.id} className={'pd-dkm-row ' + tone}>
                   <Icon size={18} aria-hidden="true" />
                   <span className="pd-dkm-name"><b>{SVC[r.id] || r.id}</b>{r.model && <small dir="ltr">{r.model}</small>}</span>
-                  <span className="pd-dkm-st"><b>{label}{r.ms ? ` · ${(r.ms / 1000).toFixed(1)} ث` : ''}</b>{r.n ? <small>{r.n} نتائج</small> : null}</span>
+                  <span className="pd-dkm-st"><b>{label}{r.ms ? ` · ${(r.ms / 1000).toFixed(1)} ث` : ''}</b>{r.n ? <small>{r.n} نتائج</small> : r.id === 'reads' ? <small dir="ltr">{r.say}</small> : null}</span>
                   {r.code && <code className="pd-dkm-err" dir="ltr">{r.code}</code>}
                 </div>
               );

@@ -10,7 +10,7 @@
 //   POST /duck/extra {}  → { docs: [{ i: 'u:<slug>:<n>', s, r, c, h, en, t }] }  the published uploaded challenges' sections,
 //                          which the browser searches beside /duck/search.json (ids 'u:…' are read back from dev_chal)
 // Three kinds of knowledge (src k): '' the built-in challenges' notes, 'up' uploaded challenges, 'lib' the Drive library
-// (D1 full-text table duck_lib, filled by duck-lib.mjs from the sheet's "duck" tab; the worker searches it itself and
+// (D1 tables duck_piece and duck_word, filled by duck-read.mjs, src/duckLib.js; the worker searches it itself and
 // adds at most LIB_MAX pieces that match at least half the question's words).
 // The browser searches the notes (apps/web/src/lib/duck.js over /duck/search.json) and sends only the ids of the best
 // sections; the worker reads those sections from the site's own files (/duck/s/<n>.json, made by
@@ -21,6 +21,8 @@
 // week (duckStore.js), so a question asked again costs nothing.
 import { words, sectionText, clean, fold } from './duckText.js';
 import { store } from './duckStore.js';
+import { searchIndex } from './duckLib.js';
+import { metered, startReads, saveReads, roomFor, outOfReads, readsNow, capReads } from './duckReads.js';
 import { readyList, readyFor, readyDrop, nightStep } from './duckReady.js';
 import { accountOf } from './account.js';
 import { devOf, isAdminAcct } from './tweaks.js';
@@ -158,17 +160,17 @@ async function uploads(env) {
   return docs;
 }
 
-// the Drive library: the best pieces for the question, only those matching at least half its words
+// the Drive library: the best pieces for the question, only those with at least half its words (duckLib.js: some 20 rows of D1 a search)
 async function library(env, q, wide = 0) {
   const ws = Array.from(new Set(words(q))).slice(0, 12);
-  if (!ws.length) return [];
+  if (!ws.length || !roomFor(env, 'lib')) return [];
+  const rows = async (sql, list) => (await env.DB.prepare(sql.replace('?', list.map(() => '?').join(','))).bind(...list).all()).results || [];
   try {
-    const r = await env.DB.prepare('SELECT rowid AS id, w, s, c, h, r, t FROM duck_lib WHERE duck_lib MATCH ? ORDER BY bm25(duck_lib) LIMIT ?')
-      .bind(ws.map((w) => '"' + w.replace(/"/g, '') + '"').join(' OR '), wide || 6).all();
     // wide: a small model chooses after (find), so fewer shared words are enough
-    const need = Math.max(1, Math.ceil(ws.length / (wide ? 4 : 2)));
-    return (r.results || []).filter((d) => { const have = new Set(String(d.w).split(' ')); return ws.filter((w) => have.has(w)).length >= need; })
-      .slice(0, wide || LIB_MAX).map((d) => ({ i: 'l:' + d.id, k: 'lib', s: d.s, c: d.c, h: d.h, r: d.r, en: '', t: d.t }));
+    const top = await searchIndex((bs) => rows('SELECT b, v FROM duck_word WHERE b IN (?)', bs), ws, Math.max(1, Math.ceil(ws.length / (wide ? 4 : 2))), wide || LIB_MAX);
+    if (!top.length) return [];
+    const got = new Map((await rows('SELECT id, s, c, h, r, t FROM duck_piece WHERE id IN (?)', top.map((x) => x.id))).map((d) => [d.id, d]));
+    return top.map((x) => got.get(x.id)).filter(Boolean).map((d) => ({ i: 'l:' + d.id, k: 'lib', s: d.s, c: d.c, h: d.h, r: d.r, en: '', t: d.t }));
   } catch (e) { return []; }   // no library yet
 }
 
@@ -977,8 +979,8 @@ async function evalOne(env, day, id, prompt) {
 }
 
 /* The search of a chat question (duckMind.js): every search line (the question, and the router's English lines, one per part) looks
-   in the notes by meaning and in the Drive library by words, with the browser's own word search (`ids`); a small model then
-   keeps what answers. When it can't say, the first few as before. The choice is kept a week with the question. */
+   in the notes by meaning, with the browser's own word search (`ids`), and in the Drive library by words when the notes are not
+   enough; a small model keeps what answers. When it can't say, the first few as before. The choice is kept a week with the question. */
 async function find(env, origin, { q, parts = [], ids = [], more = '' }) {
   const lines = [q, ...parts].filter(Boolean).slice(0, 5);
   const [sems, libs] = await Promise.all([
@@ -1098,7 +1100,13 @@ const TALK_SYS = [
 const freeAsk = (env, day, within, mine = false) => async (sys, prompt) => { const g = await answer(env, day, prompt, null, sys, false, DECK_MAX, { strong: 'check', hedge: HEDGE_SEE, within, mine }); return g ? g.a : null; };
 
 // one minute of the prepared answers, from the cron (index.js)
-export async function duckNight(env0, now) {
+export async function duckNight(env1, now) {
+  const env0 = metered(env1);
+  await ensure(env0); await startReads(env0, now);
+  if (!roomFor(env0, 'night')) return { rest: readsNow() };
+  try { return await night(env0, now); } finally { await saveReads(env0); }
+}
+async function night(env0, now) {
   // before Google's day turns (8:00 UTC) what is left of Flash-Lite is lost anyway
   const ids = new Date(now).getUTCHours() < 7 ? NIGHT : NIGHT.slice(0, 2);
   const on = (n) => Object.assign(Object.create(env0), { NIGHT: [ids[n % 2], ids[1 - (n % 2)], ...ids.slice(2)] });   // the two Gemmas take turns: each has its own minute
@@ -1110,11 +1118,18 @@ export async function duckNight(env0, now) {
       const x = tidyText(a), secs = [d], r = await trust(env, day, { q, a: tidyRefs(plainSay(noTag(dropWords(x, strayWords(x, q + d.t))), { given: `${q}\n${d.t}`, many: false })), secs, hist: [], verify: false });
       return { a: r.a, by, src: srcOf(secs), chk: r.chk };
     },
-    // temporary (2026-12-22): how many of D1's 5 million rows a day one library search goes over
-    cost: async () => { const x = await env.DB.prepare('SELECT rowid FROM duck_lib WHERE duck_lib MATCH ? ORDER BY bm25(duck_lib) LIMIT 6').bind('"mechanism" OR "action" OR "beta" OR "blockers"').all().catch(() => null); return x && x.meta ? x.meta.rows_read : 0; } });
+  });
 }
 
-export async function duck(path, body, env0, now, ip, origin) {
+export async function duck(path, body, env1, now, ip, origin) {
+  const env = metered(env1), rest = [503, { error: 'rest' }];
+  try {
+    await ensure(env); await startReads(env, now);
+    if (!roomFor(env, 'all') && path !== '/duck/check') return rest;   // the developers' check still opens, and says so
+    return await withKey(path, body, env, now, ip, origin);
+  } catch (e) { if (outOfReads(e)) return rest; throw e; } finally { await saveReads(env); }
+}
+async function withKey(path, body, env0, now, ip, origin) {
   const key = body && typeof body.gkey === 'string' && OWN_RE.test(body.gkey.trim()) ? body.gkey.trim() : '';
   if (!key || env0.OWN) return duckOf(path, body, env0, now, ip, origin);
   const env = Object.assign(Object.create(env0), { OWN: { key, id: await sha(key) } }), O = env.OWN;
@@ -1146,7 +1161,8 @@ async function duckOf(path, body, env, now, ip, origin) {
     };
     if (body.svc) {
       const [r1, r2, web, dbs] = await Promise.all([rt(), rt2(), webCheck(env), propCheck(env)]);
-      return [200, { day, svc: [r1, r2, ...web, ...dbs] }];
+      const reads = { id: 'reads', state: roomFor(env, 'lib') ? 'ok' : 'full', say: `${readsNow()} / ${capReads(env)}` };
+      return [200, { day, svc: [reads, r1, r2, ...web, ...dbs] }];
     }
     const from = Math.max(0, Math.floor(+body.from) || 0);
     return [200, { day, all: CHAIN.length, rows: await checkAll(env, day, CHAIN.slice(from, from + CHECK_N)), n: CHECK_N }];

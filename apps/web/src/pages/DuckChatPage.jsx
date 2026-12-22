@@ -968,11 +968,11 @@ export default function DuckChatPage() {
           if (m.err) {
             return (
               <div key={i} className="pd-dkc-duck pd-dkc-bad">
-                {['limit', 'guest', 'ownout', 'day'].includes(m.err) && <QuackDuck mood="sleep" size={72} />}
+                {['limit', 'guest', 'ownout', 'day', 'rest'].includes(m.err) && <QuackDuck mood="sleep" size={72} />}
                 <p>{t('duck.err.' + m.err)}</p>
                 {m.err === 'guest' && <button type="button" onClick={() => navigate('/account')}><LogIn size={14} />{t('duck.signin')}</button>}
                 {(m.err === 'limit' || m.err === 'guest') && <DuckKey t={t} onDone={() => retry(i)} />}
-                {!['limit', 'guest', 'day'].includes(m.err) && <button type="button" onClick={() => retry(i)} disabled={busy}><RotateCcw size={14} />{t('duck.retry')}</button>}
+                {!['limit', 'guest', 'day', 'rest'].includes(m.err) && <button type="button" onClick={() => retry(i)} disabled={busy}><RotateCcw size={14} />{t('duck.retry')}</button>}
               </div>
             );
           }

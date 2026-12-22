@@ -80,8 +80,6 @@ jobs:
           NCBI_API_KEY: ${{ secrets.NCBI_API_KEY }}           # «بروبوزال»: PubMed 10 a second instead of 3 (optional)
           OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}   # «بروبوزال»: OpenAlex needs a free key since 2026-02-13
           TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}       # Quack's web search, after Gemini's Google Search (optional)
-          DUCK_SHEET_ID: ${{ secrets.DUCK_SHEET_ID }}   # «اسأل البطة»: the sheet with the Drive library's text (duck-lib.mjs)
-          DUCK_SA_KEY: ${{ secrets.DUCK_SA_KEY }}       # set: duck-read.yml reads Drive and loads the library instead
         run: |
           set -eo pipefail
           W="npx --yes wrangler@4"
@@ -93,13 +91,6 @@ jobs:
               -e 's/database_name = "pharmaduck-transfer"/database_name = "pharmaduck-test"/' \
               -e "s/^database_id = .*/database_id = \"$id\"/" -e 's/^crons = .*/crons = ["* * * * *"]/' wrangler.toml > wrangler.test.toml
           $W d1 execute pharmaduck-test --remote --file=schema.sql -c wrangler.test.toml
-          # «اسأل البطة» (2026-12-20): the library's text into duck_lib, only when it changed (D1 writes are limited).
-          # Once DUCK_SA_KEY is set, duck-read.yml loads it from Drive and the sheet is left alone.
-          h=none; [ -z "$DUCK_SA_KEY" ] && h=$(node duck-lib.mjs || echo none)
-          if [ "$h" != none ]; then
-            cur=$($W d1 execute pharmaduck-test --remote --json -c wrangler.test.toml --command "SELECT v FROM duck_meta WHERE k='lib'" 2>/dev/null | jq -r '.[0].results[0].v // empty' || true)
-            if [ "$cur" != "$h" ]; then $W d1 execute pharmaduck-test --remote --yes --file=duck-lib.sql -c wrangler.test.toml || echo "::warning::«اسأل البطة»: the library was not loaded"; fi
-          fi
           # first deploy tells the workers.dev address; the site's address follows from it
           out=$($W deploy -c wrangler.test.toml 2>&1); echo "$out"
           url=$(echo "$out" | grep -oE 'https://pharmaduck-transfer-test\.[a-z0-9-]+\.workers\.dev' | head -1)
@@ -161,8 +152,8 @@ jobs:
             r=$(curl -s -m 60 -X POST "$WORKER_URL/duck/embed" -H 'Content-Type: application/json' -H 'Origin: https://test.pharmaduck.com' -d '{}' || true)
             echo "duck embed: $r"
             echo "$r" | grep -qE '"left":(0|-1)[,}]' && break
-            # D1's free day is used up: nothing will change before midnight UTC, and waiting held the run for 20 minutes
-            echo "$r" | grep -q 'daily row read limit' && break
+            # D1's free day, or Quack's share of it, is used up: nothing will change before midnight UTC, and waiting held the run for 20 minutes
+            echo "$r" | grep -qE 'daily row read limit|"error":"rest"' && break
             # the site may still be going out: wait and ask again
             echo "$r" | grep -q '"error"' && sleep 20
           done
