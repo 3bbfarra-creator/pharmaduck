@@ -452,7 +452,8 @@ export default function DuckChatPage() {
     }
   };
   // what the router says of a question goes with it: its meaning, its parts for the search, whether it is hard or an explanation
-  const wants = (st) => ({ cmp: st.cmp ? st.topic : '', mean: st.mean, parts: st.find, hard: st.hard, study: st.study, check: st.teach });
+  // `cmp`: what «اعرضه كجدول» compares; the router's topic when it names more than one thing
+  const wants = (st, text) => ({ cmp: st.cmp || cmpAsk(text) ? (/\s/.test(st.topic || '') ? st.topic : cmpAsk(text) || text) : '', mean: st.mean, parts: st.find, hard: st.hard, study: st.study, check: st.teach });
   // «دوّر عالإنترنت»: the question before the last answer again, from web results
   const canWeb = (m, i) => m.mode !== 'web' && !m.step && i === msgs.length - 1 && !!msgs[i - 1] && !!msgs[i - 1].me && !!msgs[i - 1].t;
   const webDose = (m, i) => !!(m.chk && m.chk.dose) && canWeb(m, i);
@@ -556,18 +557,18 @@ export default function DuckChatPage() {
       // «كيف أكتب بحث؟» (a report with no subject) is theirs too
       const s1 = r && r.steps && r.steps.length === 1 ? r.steps[0] : null;
       // confirmed (`sure: 2`): answered as it is, the keyword rules stay out
-      if (s1 && s1.do === 'answer' && r.sure === 2) { await ask(text, msgs, wants(s1)); return; }
+      if (s1 && s1.do === 'answer' && r.sure === 2) { await ask(text, msgs, wants(s1, text)); return; }
       // no question in it: answered from the conversation, no search (owner, 2026-12-22)
       if (s1 && s1.do === 'talk') { await ask(text, msgs, { mode: 'talk', mean: s1.mean }); return; }
       const plain = s1 && (['answer', 'chat'].includes(s1.do) || (s1.do === 'report' && !s1.topic));
       if (r && r.steps && !plain) { await runSteps(r.steps, text, cards); return; }
-      await legacy(typed, text, a, s1 && s1.do === 'answer' ? wants(s1) : {});
+      await legacy(typed, text, a, wants(s1 && s1.do === 'answer' ? s1 : {}, text));
       return;
     }
     await legacy(typed, text, a);
   };
   // the keyword rules (before the router, and still its fallback)
-  const legacy = async (typed, text, a, w = {}) => {
+  const legacy = async (typed, text, a, w = wants({}, text)) => {
     // «بروبوزال»: its own card (lib/duckProp.js), before the presentation and the report tools
     if (typed.length >= 2 && propAsk(typed)) { setMsgs((m) => [...m, { prop: newProp(typed) }]); return; }
     // «اعملي برزنتيشن …»: a card to set it up, free (lib/duckDeck.js); a file sent with it is what it is about
@@ -609,7 +610,7 @@ export default function DuckChatPage() {
     if (c && c.pick) { setMsgs((m) => [...m, { plan: planOf(c.pick) }]); return; }
     if (c && c.list) { setMsgs((m) => [...m, { pick: c.list.map(({ s: sj, r, c: cn }) => ({ s: sj, r, c: cn })) }]); return; }
     if (c && c.subjects) { setMsgs((m) => [...m, { subj: c.subjects }]); return; }
-    ask(text, msgs, { ...w, cmp: w.cmp || cmpAsk(text) });
+    ask(text, msgs, w);
   };
   // «خليهم 20 سؤال»، «احذف آخر سلايد» (lib/duckEdit.js): the card changes, and comes down under a line that says what
   // changed, with an undo while it is the last thing in the chat
@@ -669,7 +670,7 @@ export default function DuckChatPage() {
         let more = '';
         if (k === 'hot') { try { more = await hotExtra(say, from); } catch { /* none */ } }
         await ask(say + more, msgs, { mode: k, mean: st.mean, find: topic || toolTopic(say, k) });
-      } else await ask(one ? text : say, msgs, one ? wants(st) : { ...wants(st), check: 0 });
+      } else await ask(one ? text : say, msgs, one ? wants(st, text) : { ...wants(st, say), check: 0 });
     }
   };
   // a question back from the router: the chosen option runs like a step

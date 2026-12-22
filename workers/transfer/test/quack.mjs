@@ -139,8 +139,10 @@ const rt = async (body, reply) => { S = { route: JSON.stringify(reply) }; seen.l
 await item(33, 'how two things differ is answered in words; a table only when the message asks for one', async () => {
   const D = 'شو الفرق بين potency و efficacy؟', step = (o) => ({ steps: [{ do: 'table', topic: 'potency vs efficacy', ...o }], sure: true });
   const a = await rt({ q: D }, step({ tbl: '' })), b = await rt({ q: 'حطلي potency و efficacy بجدول' }, step({ tbl: 'بجدول' })), c = await rt({ q: 'جدول مقارنة بين potency و efficacy', hint: 'table' }, step({}));
+  S = { route: JSON.stringify(step({ topic: 'heparin and warfarin', tbl: 'قارنلي' })) }; cache.clear();
+  const alone = (await route({ id: 'd', q: 'قارنلي بين heparin و warfarin' }, env(), Date.now(), async () => 5, async () => null, null))[1];
   const d = await rt({ q: D }, { steps: [{ do: 'answer', topic: 'potency vs efficacy', asks: D, cmp: true }], sure: true });
-  return all({ words: a.steps[0].do === 'answer' && a.steps[0].cmp === 1, asked: b.steps[0].do === 'table' && !('tbl' in b.steps[0]), hinted: c.steps[0].do === 'table', button: d.steps[0].do === 'answer' && d.steps[0].cmp === 1 });
+  return all({ alone: alone.steps[0].do === 'answer' && alone.steps[0].cmp === 1, words: a.steps[0].do === 'answer' && a.steps[0].cmp === 1, asked: b.steps[0].do === 'table' && !('tbl' in b.steps[0]), hinted: c.steps[0].do === 'table', button: d.steps[0].do === 'answer' && d.steps[0].cmp === 1 });
 });
 // after the fix (owner, 2026-12-22): أ, ب, ج = 26, 27, 28
 const PQ = 'شو الجرعة القصوى للباراسيتامول باليوم للبالغ، ولمريض الكبد؟', PIDS = near(/paracetamol/i).slice(0, 3);

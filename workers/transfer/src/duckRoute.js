@@ -205,7 +205,7 @@ export async function route(body, env, now, bump, smart, miss, opt = {}) {
   const cards = (Array.isArray(body.cards) ? body.cards : []).slice(0, 3).map((x) => ({ ref: str(x && x.ref, 3), say: str(x && x.say, 1200) })).filter((x) => /^c\d$/.test(x.ref) && x.say);
   const refs = cards.map((x) => x.ref);
   const mem = str(body.mem, 1500), how = str(body.how, 160), hint = str(body.hint, 20), file = str(body.file, 5).replace(/[^a-z]/g, '');
-  const key = new Request('https://duck.cache/route/' + (await sha('v14|' + mem + '|' + file + '|' + how + '|' + hint + '|' + q.toLowerCase() + '|' + h.map((x) => x.q + '>' + x.a).join('|') + '|' + cards.map((x) => x.ref + x.say).join('|'))));
+  const key = new Request('https://duck.cache/route/' + (await sha('v15|' + mem + '|' + file + '|' + how + '|' + hint + '|' + q.toLowerCase() + '|' + h.map((x) => x.q + '>' + x.a).join('|') + '|' + cards.map((x) => x.ref + x.say).join('|'))));
   const hit = opt.exam ? null : await caches.default.match(key);
   if (hit) return [200, await hit.json()];
   const day = new Date(now).toISOString().slice(0, 10);
@@ -238,8 +238,9 @@ export async function route(body, env, now, bump, smart, miss, opt = {}) {
   const nums = /[0-9٠-٩]/.test(q + h.map((x) => x.q).join(' ')) || hint === 'calc';
   if (out && out.steps) out.steps = out.steps.map((x) => {
     const s = x.do === 'calc' && !nums ? { ...x, do: 'answer' } : { ...x };
-    // «شو الفرق بين …» opened the table card (owner, 2026-12-22): a table nobody asked for in words is a question
-    if (s.do === 'table' && !s.tbl && hint !== 'table') Object.assign(s, { do: 'answer', cmp: 1, study: 1 });
+    // «شو الفرق بين …» opened the table card (owner, 2026-12-22): a table nobody asked for in words is a question. The small
+    // model alone copies any words as the ones that ask, so without Gemini the message has to name a table
+    if (s.do === 'table' && hint !== 'table' && !/جدول|جداول|\btables?\b/i.test(q) && !(out.sure === 2 && s.tbl)) Object.assign(s, { do: 'answer', cmp: 1, study: 1 });
     delete s.tbl;
     if (out.sure !== 2) delete s.mean;
     // a guess with nothing in it that looks like a question does not overrule the writer's [دردشة]
