@@ -4,7 +4,7 @@
 // not goes out, with one line that says so. A warning («ممنوع للحامل») stays: it points the safe way. The same for a G6PD deficiency and
 // heart failure, and what the patient is allergic to goes out with its family (duckFamily.js).
 import { subsOf, meet } from './duckNames.js';
-import { ar, found, idOf, partsOf, inFam, saysFam, allergyOf, isAllergen, crossOf, ALLERGIC } from './duckFamily.js';
+import { ar, found, names as named1, idOf, partsOf, inFam, saysFam, allergyOf, isAllergen, crossOf, ALLERGIC } from './duckFamily.js';
 import { MINE } from './duckTrust.js';
 import { mend, CLAUSE, hasAmount } from './duckDose.js';
 
@@ -38,6 +38,13 @@ const bans = (s) => { const x = ar(s); return BAN.test(x) && !SAFE.test(x.replac
 
 const CLASS_ANY = /lactam|بيتا لاكتام|(?<![a-z])(?:arbs?|statins?|nsaids?)(?![a-z])|مضادات الالتهاب|مثبطات ace|ستاتين/i;
 // what the sources say of each drug for this group → (drug) → true when one of them allows it
+// «أوتار للكينولونات، وG6PD للسلفا»: the group is said of the drug in its own part, with a list that runs into it («A, B and C are safe in …»)
+const partOf = (s, has) => {
+  const ps = s.split(/[،,]/), k = ps.findIndex(has);
+  if (s.includes('|') || k < 0 || !named1(ps[k])) return s;
+  let i = k; while (i && named1(ps[i - 1]) && ps[i - 1].trim().split(/\s+/).length <= 3) i--;
+  return ps.slice(i, k + 1).join('،');
+};
 function backer(res, secs, own, strict = []) {
   const has = (re, s) => re.test(ar(s));
   const rows = [];   // { g: which groups the row speaks of, s, ban }
@@ -53,9 +60,12 @@ function backer(res, secs, own, strict = []) {
       if (!some && u.s.trim() && u.s.length < 80) above = u.s;
       if (!some && !CLASS_ANY.test(ar(u.s))) return;
       const by = u.table ? [] : [units[i - 1], units[i + 1]].filter((x) => x && !x.table).map((x) => x.s);
-      const g = res.map((re, k) => inTitle[k] || [u.s, u.title, above, ...by].some((x) => has(re, x)));
+      // G6PD and heart failure: the row itself, or a heading that is about them alone («…للكينولونات، وG6PD للسلفا» backs no quinolone)
+      const alone = [h, u.title, above].filter((x) => x && !named1(x));
+      const g = res.map((re, k) => (strict.includes(re) ? has(re, u.s) || alone.some((x) => has(re, x)) : inTitle[k] || [u.s, u.title, above, ...by].some((x) => has(re, x))));
       const inRow = res.some((re) => has(re, u.s));
-      rows.push({ g, inRow, s: u.s, ids: found(u.s).map((x) => x.id), ban: bans(u.s) || bans(u.title) || (inRow && bans(u.head)) });
+      const of = strict.length ? partOf(u.s, (x) => strict.some((re) => has(re, x))) : u.s;
+      rows.push({ g, inRow, s: of, ids: found(of).map((x) => x.id), ban: bans(u.s) || bans(u.title) || (inRow && bans(u.head)) });
     });
   });
   const about = (r, d) => r.ids.includes(d.id) || saysFam(d.w, r.s);
@@ -236,7 +246,8 @@ export function groupGuard(a, groups, secs, own, asked) {
     }).filter((c) => c !== null).join(' ');
     if (!lost) { gone = false; out.push(l); return; }
     let x = mend(kept);
-    if (!found(x).length && hasAmount(x)) x = '';   // the dose of the drug that went
+    // with every drug of the line gone, its dose, or a piece no source is named for, says nothing
+    if (!found(x).length && (hasAmount(x) || !/\[\d/.test(x))) x = '';
     // «إذا المريض عنده حساسية خفيفة» with nothing after it
     if (/^(?:و|ف)?(?:في حال|اذا|لو |if |when |in case)/i.test(ar(x)) && !CLAUSE.test(x)) x = '';
     gone = !found(x).length;

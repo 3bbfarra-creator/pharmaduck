@@ -253,6 +253,11 @@ await item(29, 'one sentence that offers one drug and forbids another is read dr
   const b = gg(q, 'We can give cefalexin, but avoid nitrofurantoin and TMP-SMX [1].', t), c = gg('مريض عنده حساسية أسبرين، شو المسكن البديل؟', 'البديل الـ Paracetamol، كونه مش من الـ NSAIDs [1].\nإذا الحساسية خفيفة، ممكن الـ Celecoxib كونه بيختلف عن الـ Aspirin.', 'x');
   return all({ a: /Cefalexin/.test(a) && !/Nitrofurantoin/.test(a) && /Dapsone/.test(a), b: /avoid nitrofurantoin and TMP-SMX/.test(b), c: /Paracetamol، كونه مش من الـ NSAIDs/.test(c) && !/Celecoxib|خفيفة/.test(c) });
 });
+await item(29, 'G6PD said of one drug backs no other in the sentence, and a list that lost its first item is counted again', async () => {
+  const q = 'مريض عنده نقص G6PD ومعه UTI، شو بنعطيه؟', a = 'ممكن الـ Ciprofloxacin بحذر [1].';
+  return all({ other: !/Cipro/.test(gg(q, a, 'أوتار وQT للكينولونات، ومواليد وG6PD للسلفا.')), list: /Cipro/.test(gg(q, a, 'Ciprofloxacin, fosfomycin and cefalexin are safe in G6PD deficiency.')), piece: !/بدون/.test(gg(q, 'Complicated UTI: في الحالات المعقدة بدون sepsis بنعطي Nitrofurantoin.\nCefalexin بينفع [1].', 'G6PD: cefalexin is safe')),
+    count: T.recount('الخيارات:\n2. A\n3. B') === 'الخيارات:\n1. A\n2. B' && T.recount('1. A\n- x\n2. B') === '1. A\n- x\n2. B' });
+});
 await item(29, 'a penicillin allergy leaves a cephalosporin, with what the source says of the two', async () => {
   const q = 'عنده حساسية بنسلين ومعه UTI شو البديل؟', t = 'Cephalosporins have a small risk of cross-reactivity in penicillin allergy.';
   const c = Gr.cautions('Cephalexin 500 mg [1].', [], [{ h: 'UTI', t }], q);

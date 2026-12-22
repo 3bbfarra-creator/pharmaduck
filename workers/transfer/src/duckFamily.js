@@ -22,6 +22,8 @@ export const FAMS = {
 };
 const LACTAM = /β-?\s?lactam|beta-?\s?lactam|بيتا لاكتام/i;
 export const inFam = (k, w) => FAMS[k][1].test(w) && !(k === 'sulfa' && /sulindac|sulfon[iy]lurea/i.test(w));
+// a drug or a family is named here
+export const names = (s) => found(s).length > 0 || Object.values(FAMS).some(([re]) => re.test(ar(s)));
 export const famsOf = (w) => Object.keys(FAMS).filter((k) => inFam(k, w));
 // the text names this drug's family: «الـ β-lactams آمنة للحامل» is about amoxicillin too
 export const saysFam = (w, s) => { const k = famsOf(w), x = ar(s); return k.some((f) => FAMS[f][0].test(x)) || (k.some((f) => ['pen', 'ceph', 'penem'].includes(f)) && LACTAM.test(x)); };
