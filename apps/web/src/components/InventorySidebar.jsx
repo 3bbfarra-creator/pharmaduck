@@ -108,7 +108,7 @@ const InventorySidebar = ({ isOpen, onClose, ownedTexts, wornText, onSelectText,
                     {/* Category Header (Always Visible) */}
                     <div 
                       onClick={() => toggleCategory(rarityKey)}
-                      className="flex items-center justify-between cursor-pointer p-4 hover:bg-muted/50 transition-colors select-none"
+                      className="flex items-center justify-between cursor-pointer p-4 hover:bg-muted/50 transition-colors"
                     >
                       <div className="flex items-center gap-3">
                         <h3 className={`font-bold text-lg ${rarityData.color}`}>
