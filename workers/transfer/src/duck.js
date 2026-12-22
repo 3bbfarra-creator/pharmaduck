@@ -429,7 +429,7 @@ async function modelsOf(env, pid) {
   return ids;
 }
 // the model a CHAIN entry uses today: its own name when the provider has it, else the first of the list that fits `like`
-const NOT_CHAT = /guard|embed|whisper|tts|audio|vision|image|moderation|aqa|imagen|veo|live|transcri|safety|orpheus|compound|ocr/i;
+const NOT_CHAT = /guard|embed|whisper|tts|audio|vision|image|moderation|aqa|imagen|veo|live|transcri|safety|orpheus|compound|ocr|allam/i;
 // a model that answers «no capacity», 404 or an upstream 429 (OpenRouter's «Provider returned error») is left for SICK ms
 // and the entry tries its next stand-in (owner's check, 2026-12-21: SambaNova GLM-5.3 503, OpenRouter's Gemma 429)
 const SICK = 15 * 60000;
@@ -501,11 +501,11 @@ const CHAIN = [
   { id: 'gemini3p', p: 'gemini', v: 'GEMINI_MODEL_3P', want: 'gemini-3-flash-preview', like: /^gemini-3-flash-preview$/, day: 20, think: false },
   { id: 'hydrogen', p: 'gemini', v: 'GEMINI_MODEL_H', want: 'gemini-4-hydrogen', like: /^gemini-4-hydrogen/, day: 20, think: false },
   { id: 'openrouter', p: 'openrouter', v: 'OPENROUTER_MODEL', want: 'deepseek/deepseek-chat-v3-0324:free', like: /deepseek|qwen|llama-(3\.3|4)|gpt-oss|glm|kimi/i, prefer: [/deepseek/i, /qwen/i, /llama/i, /gpt-oss/i, /kimi/i], only: /^(?!google\/).*:free$/, day: 25, spare: true, strict: true },
-  { id: 'qwen', p: 'groq', v: 'GROQ_MODEL_QWEN', want: 'qwen/qwen3-32b', like: /qwen/i, day: 45 },
+  { id: 'qwen', p: 'groq', v: 'GROQ_MODEL_QWEN', want: 'qwen/qwen3.8-27b', like: /qwen/i, day: 45 },
   { id: 'openrouter2', p: 'openrouter', v: 'OPENROUTER_MODEL_2', want: 'qwen/qwen3-235b-a22b:free', like: /qwen|deepseek|llama-(3\.3|4)|gpt-oss|glm|kimi/i, prefer: [/qwen/i, /deepseek/i, /llama/i, /gpt-oss/i, /kimi/i], only: /^(?!google\/).*:free$/, day: 25, spare: true, strict: true },
-  { id: 'groq', p: 'groq', v: 'GROQ_MODEL', want: 'llama-3.3-70b-versatile', like: /llama-3|kimi/i, day: 45, spare: true },
+  { id: 'groq', p: 'groq', v: 'GROQ_MODEL', want: 'openai/gpt-oss-20b', like: /gpt-oss-20b|llama-[34]|kimi/i, day: 45, spare: true },
   { id: 'groq2', p: 'groq', v: 'GROQ_MODEL_2', want: 'openai/gpt-oss-120b', like: /gpt-oss-120b/, day: 45 },
-  { id: 'llama4', p: 'groq', v: 'GROQ_MODEL_L4', want: 'meta-llama/llama-4-maverick-17b-128e-instruct', like: /llama-4|deepseek|mistral/i, day: 45, spare: true },
+  // Groq's Llama entries left (owner's check, 2026-12-22): it lists only these three now, and the stand-in was allam-2-7b, too small for students
   { id: 'zai', p: 'zai', v: 'ZAI_MODEL', want: 'glm-4.7-flash', like: /^glm-4\.[57]-flash$/i, unlisted: true, alt: ['glm-4.5-flash'], tries: 2, day: 300 },
   // Cloudflare's models share one free daily allowance, so each has a small day
   { id: 'cf', p: 'cf', v: 'DUCK_CF_MODEL', want: '@cf/meta/llama-3.3-70b-instruct-fp8-fast', alt: ['@cf/openai/gpt-oss-120b'], day: 40 },
@@ -514,9 +514,10 @@ const CHAIN = [
   // the last resort: no key, 2 requests a minute for each model
   { id: 'ovh', p: 'ovh', v: 'OVH_MODEL', want: 'gpt-oss-120b', like: /gpt-oss-120b/i, day: 200 },
   { id: 'ovh2', p: 'ovh', v: 'OVH_MODEL_2', want: 'Meta-Llama-3_3-70B-Instruct', like: /llama-3[._]3-70b/i, day: 200 },
-  { id: 'ovh3', p: 'ovh', v: 'OVH_MODEL_3', want: 'Qwen3-32B', like: /^qwen3([._]\d+)?-\d{2,}b/i, day: 200 },
+  { id: 'ovh3', p: 'ovh', v: 'OVH_MODEL_3', want: 'Qwen3.8-27B', like: /^qwen3([._]\d+)?-\d{2,}b/i, day: 200 },
 ];
 const keyOf = (m) => (m.p === 'cf' ? 'AI' : PROV[m.p].key);
+const CHECK_N = 4;   // models in one /duck/check call
 const hasKey = (env, m) => !!((PROV[m.p] || {}).nokey || env[keyOf(m)]);
 const capOf = (env, m) => +env['DUCK_' + m.id.toUpperCase() + '_DAY'] || m.day;
 async function run(env, m, model, prompt, img, sys, max = 1800) {
@@ -530,13 +531,16 @@ const SEES = /gemini|gemma-[34]|llama-4|maverick|scout|vision|pixtral/i;
 
 // «افحص الموديلات» on /dev: one short question to every provider, not counted in its day (it costs one request each)
 // not named `check`: duck() has a `const check` of its own (the check question), which hid it and broke the button
-async function checkAll(env, day) {
+// In parts of the chain (`from`, `n`): Cloudflare's free plan allows 50 requests out of one call, and the whole chain with the
+// services passed that, so half the models read «Too many subrequests» (owner's check, 2026-12-22). DuckCheck asks for each part
+async function checkAll(env, day, part = CHAIN) {
   await ensure(env);
   const used = {};
   const r = await env.DB.prepare("SELECT who, day, n FROM duck_use WHERE day IN (?, ?) AND who LIKE '*%'").bind(day, pacific()).all();
   for (const m of CHAIN) used[m.id] = ((r.results || []).find((x) => x.who === '*' + m.id && x.day === dayOf(m, day)) || {}).n;
-  Object.keys(lists).forEach((k) => delete lists[k]);   // a check reads the lists afresh
-  return Promise.all(CHAIN.map(async (m) => {
+  // a check reads the lists afresh, once for each provider before its models are asked
+  for (const p of new Set(part.filter((m) => m.p !== 'cf' && hasKey(env, m)).map((m) => m.p))) { delete lists[p]; await modelsOf(env, p); }
+  return Promise.all(part.map(async (m) => {
     const cap = capOf(env, m);
     const row = { id: m.id, model: env[m.v] || m.want, cap, used: Math.min(used[m.id] || 0, cap) };
     if (!hasKey(env, m)) return { ...row, state: 'nokey' };
@@ -631,6 +635,8 @@ async function answer(env, day, prompt, img, sys, big, max = 1800, opt = {}) {
       }
       if (a) return { a, by: m.id, p: m.p };
     } catch (e) {
+      // no answer in 30 s: the next questions don't wait for it too
+      if (e && e.name === 'TimeoutError' && max <= DECK_MAX && model) sick.set(m.p + ':' + model, Date.now() + SICK);
       await outToday(env, m, day, e);
     }
   }
@@ -808,8 +814,12 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
       const r = await thinkSmart(routeSmart(env, day, why), 'Cards:\nc1 = mock exam "beta blockers" (ready). set: n=10. Parts: q1–q10\n\nNew message: خليهم 20 سؤال', ['c1']);
       return { id: 'route2', state: r ? 'ok' : 'error', ms: Date.now() - t0, ...(r ? { say: JSON.stringify(r).slice(0, 120) } : { code: why.join(' · ') || 'unread' }) };
     };
-    const [rows, r1, r2, web, dbs] = await Promise.all([checkAll(env, day), rt(), rt2(), webCheck(env), propCheck(env)]);
-    return [200, { day, rows, svc: [r1, r2, ...web, ...dbs] }];
+    if (body.svc) {
+      const [r1, r2, web, dbs] = await Promise.all([rt(), rt2(), webCheck(env), propCheck(env)]);
+      return [200, { day, svc: [r1, r2, ...web, ...dbs] }];
+    }
+    const from = Math.max(0, Math.floor(+body.from) || 0);
+    return [200, { day, all: CHAIN.length, rows: await checkAll(env, day, CHAIN.slice(from, from + CHECK_N)), n: CHECK_N }];
   }
   if (path === '/duck/see') return see(body, env, now, ip);
   // the smart router (duckRoute.js): what to do with a message, free
