@@ -1171,7 +1171,7 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
 
   // a research: its own way from the sources to the references (duckPaper.js)
   if (size) {
-    const key = new Request(`https://duck.cache/${await sha(['paper2', q, body.lang, body.form, size, seen, file ? file.t : ''].join('|'))}`);
+    const key = new Request(`https://duck.cache/${await sha(['paper3', q, body.lang, body.form, size, seen, file ? file.t : ''].join('|'))}`);
     const hit = await caches.default.match(key);
     if (hit) return [200, { ...(await hit.json()), cached: true }];
     const { no, left, back } = await count();
@@ -1179,7 +1179,7 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
     const t0 = Date.now(), topic = norm(body.find).slice(0, 200);
     const r = await paper({ env, day, now, q, topic, lang: body.lang, form: body.form, size, file, seen,
       find: (x, parts) => find(env, origin, { q: x, parts, ids: ids.filter((i) => typeof i === 'string') }),
-      web: async (x, press) => (await cachedWeb(caches.default, `ref2${press ? '+' : ''} ${x}`, () => webRefs(env, x, press))).hits,
+      web: async (x, press) => (await webRefs(env, x, press)).hits,
       answer: (prompt, sys, big, max, opt) => answer(env, day, prompt, null, sys, big, max, opt),
       polish: async (t) => (await polish(t, freeAsk(env, day, 18000, !!(file || seen)))).t });
     if (!r) { await back(); return [503, { error: 'busy' }]; }
