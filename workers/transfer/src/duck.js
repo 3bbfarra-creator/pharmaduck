@@ -1264,7 +1264,7 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
         t = await redoStyle(t);
         at.forEach(([o, k], i) => { o[k] = t[i]; });
         raw = JSON.stringify(j);
-      }
+      } else if (mode0 === 'pwrite') { await back(); keep = false; }   // unreadable: the card asks again, free
     }
     if (needsProof(mode0)) {
       const opt = { mine: !!(file || seen) };

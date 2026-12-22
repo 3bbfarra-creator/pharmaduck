@@ -24,7 +24,8 @@ export function shortAb(ab, n) {
   const s = String(ab || '');
   if (s.length <= n) return s;
   const r = resultOf(s) || s.slice(-Math.floor(n * 0.55)).replace(/^\S*\s+/, '');
-  const tail = cut(r, Math.floor(n * 0.6));
+  // cut at a sentence, or «95% CI [6.13, …» is written as if it were whole
+  const lim = Math.floor(n * 0.6), whole = r.length > lim ? r.slice(0, lim).match(/^[\s\S]*[.!?](?=\s)/) : null, tail = whole ? whole[0] : cut(r, lim);
   return `${cut(s.slice(0, s.length - r.length), n - tail.length - 3)} ${tail}`;
 }
 
@@ -74,7 +75,15 @@ export async function gradeStudies(list, about, ask) {
       (j && Array.isArray(j.g) ? j.g : []).forEach((x) => { const s = Array.isArray(x) && p[Math.floor(+x[0]) - 1], g = Array.isArray(x) ? +x[1] : NaN; if (s && [0, 1, 2].includes(g)) ai.set(s.k, g); });
     }));
   }
-  const out = list.map((s) => ({ ...s, g: plainlyFar(s, a) ? 0 : ai.has(s.k) ? ai.get(s.k) : codeGrade(s, a) }));
+  // the small models give almost no 2: a title with the thing studied, in the same disease, is direct whatever they said unless they
+  // called it far; and a 1 about another disease altogether (gun storage, opioids) stays only when it is about medicines
+  const both = (s) => {
+    const c = codeGrade(s, a), g = ai.get(s.k), t = `${s.t} ${s.ab}`;
+    if (g === undefined) return c;
+    if (g && a.core.length > 1 && !a.core[0].some((w) => has(t, w)) && !/medic(?:in|at)|drug|pharmac/i.test(s.t)) return 0;
+    return c === 2 ? Math.min(2, g + 1) : g;
+  };
+  const out = list.map((s) => ({ ...s, g: plainlyFar(s, a) ? 0 : both(s) }));
   return { list: out.map((s, k) => [s, k]).sort((x, y) => y[0].g - x[0].g || x[1] - y[1]).map((x) => x[0]), by: open.length && ai.size >= open.length * 0.8 ? 'ai' : 'code' };
 }
 
@@ -103,6 +112,8 @@ const drugs = (s) => Array.from(subsOf(String(s).replace(/\[[^\]]*\]/g, ' ').rep
 export function spell(s, src) {
   const have = Array.from(new Set((src.toLowerCase().match(/[a-z]{6,}/g) || []))), set = new Set(have);
   const known = have.filter((w) => subsOf(w).size);
+  // «improved by 15%» is not «15 percentage points»
+  if (!/percentage[- ]point/i.test(src)) s = s.replace(/(\d)[\s-]*percentage[- ]points?/gi, '$1%');
   return s.replace(/\b[a-z]{6,}\b/g, (w) => { if (set.has(w)) return w; const m = known.find((x) => Math.abs(x.length - w.length) < 2 && x[0] === w[0] && lev(x, w) === 1); return m && !(w.endsWith('s') && m === w.slice(0, -1)) ? m : w; });
 }
 

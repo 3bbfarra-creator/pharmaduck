@@ -301,10 +301,10 @@ await item(19, 'two groups are computed, a missing value is never made up, and n
 });
 await item(20, 'a trial has every section, the student\'s own decisions, and one test for each objective', () => {
   const d = TR({ tr: { weeks: 12, prim: 'practice score' } });
-  const j = PP.jobOf('meth', { design: 'd', sample: 's', interv: 'It lasts 12 weeks. There are three sessions of 30 minutes.', random: 'A computer sequence is used. Balance matters.', said: { weeks: '10 weeks' }, tests: [{ o: 1, v: 'score', t: 't-test' }] }, d);
+  const j = PP.jobOf('meth', { design: 'd', sample: 's', interv: 'It lasts 12 weeks. There are three sessions of 30 minutes.', control: "The control group receives usual care.", collect: "A questionnaire is used. A pilot follows.", random: "A computer sequence is used. Balance matters.", said: { weeks: '10 weeks' }, tests: [{ o: 1, v: 'score', t: 't-test' }] }, d);
   const b = PP.assemble({ ...d, secs: { ...d.secs, ...j.secs } }).body;
   return all({ heads: ['The Intervention', 'Control Group', 'Randomization and Allocation Concealment', 'Outcomes', 'Measurement Schedule', 'Statistical Test for Each Objective'].every((h) => b.includes(`### ${h}`)), mine: /Primary outcome: practice score/.test(b) && /Duration \(weeks\): 12\b/.test(b),
-    blank: /Sessions: \[to be set/.test(b) && /Follow-up[^\n]*\[to be set/.test(b), noInvent: !/three sessions|computer/.test(b) && /12 weeks/.test(b), tests: /To a\. \| score \| t-test/.test(b) && /To b\. \| \[to be set/.test(b), asked: PP.trialGaps(d).length === 10 });
+    blank: /Sessions: \[to be set/.test(b) && /Follow-up[^\n]*\[to be set/.test(b), noInvent: !/three sessions|computer|usual care|questionnaire/.test(b) && /12 weeks/.test(b), tests: /To a\. \| score \| t-test/.test(b) && /To b\. \| \[to be set/.test(b), asked: PP.trialGaps(d).length === 10 });
 });
 await item(21, 'a trial\'s timeline has its own phases, and says when the time is too short', () => {
   const t = PP.timelineOf(TR({ months: 6, tr: { weeks: 12, fu: 12 } })), w = PP.timeWarn(TR({ months: 6, tr: { weeks: 12, fu: 12 } }));
@@ -319,6 +319,7 @@ await item(22, 'a study with no result gets it from its abstract, «we» is neve
   const j = JSON.parse(r.a), left = await ask(REV, { main: JSON.stringify({ md }) });
   const long = 'Background text. '.repeat(120) + 'Results: 62% stored it badly. ' + 'Conclusions: poor storage.';
   return all({ result: /62%/.test(j.md), we: /the authors found/i.test(j.md) && !/\bwe\b/i.test(j.md), ex: j.ex.length === 1, clean: !r.chk.warn, told: left.chk.warn && left.chk.warn.res.join() === '1', once: r.used === 1, kept: /62%/.test(G.shortAb(long, 600)) && G.shortAb(long, 600).length <= 620,
+    points: G.spell('a 15 percentage point improvement', 'improvement (15%)') === 'a 15% improvement',
     ours: G.noWe('We will recruit adults, as in earlier work [S1].', true) === 'We will recruit adults, as in earlier work [S1].', ar: G.noWe('وجدنا أن المعرفة تحسنت [S2].', true) === 'وجد الباحثون أن المعرفة تحسنت [S2].' });
 });
 await item(23, 'the question follows the language, and a drug name is the abstract\'s', async () => {
