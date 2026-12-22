@@ -117,11 +117,14 @@ export async function askDuck(q, route, hist = [], opt = {}) {
     if (!opt.mode) for (const x of opt.parts || []) found.push(...(await searchNotes(x, route, 4)));
     found = Array.from(new Map(found.map((d) => [d.i, d])).values()).slice(0, 16);
   } catch { /* no index: the duck still says it found nothing */ }
-  return post('/duck/ask', {
+  const body = {
     q, ids: found.map((d) => d.i), route, id: deviceId(), h, mode: opt.mode || undefined, lang: opt.lang || undefined, form: opt.form || undefined, job: opt.job || undefined, token: (currentAccount() || {}).token || undefined,
     pin: opt.ids ? 1 : undefined,   // chosen sections (a chapter's step, a tool): the worker adds no search by meaning
     mem: opt.mem || undefined, parts: opt.parts || undefined, hard: opt.hard || undefined, study: opt.study || undefined, check: opt.check || undefined, find: opt.find || undefined, size: opt.size || undefined, how: opt.how || undefined, mean: opt.mean || undefined, img: opt.img || undefined, seen: opt.seen || undefined, doc: opt.doc || undefined, docName: opt.docName || undefined, docCut: opt.docCut || undefined,
-  });
+  };
+  // a research: its sources are gathered in a request of their own, then it is written (duckPaper.js in the worker)
+  if (opt.mode === 'report' && opt.size) { const r = await post('/duck/ask', { ...body, gather: 1 }); if (!r.more) return r; }
+  return post('/duck/ask', body);
 }
 
 /* «اشرحلي شابتر» (owner, 2026-12-20: «شرح شابتر معين بيطلبه الطالب»): a chapter is every section of the index with the

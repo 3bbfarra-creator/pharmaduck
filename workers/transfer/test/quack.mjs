@@ -593,6 +593,13 @@ await item(29, 'a paper keeps one order, a new part stays under its own heading,
   const end = P.readPaper('# T\n## A\nنص [1].\n| أ | ب |\n|---|---|\n| 1 | 2 |\nالنوعان مختلفان بالسبب والعلاج.').text;
   return all({ end: /## الخاتمة\nالنوعان/.test(end), under: /### المواضع\nيصيب اليدين/.test(r.text), order: /المواضع[\s\S]*### العلاج[\s\S]*## B/.test(o), first: /^# T\n## Abstract/.test(o), notes: r.tell.length === 1, treat: /first-line/.test(page), menu: !/Menu/.test(page) });
 });
+await item(29, 'the sources come in one request and the paper in the next, counted once', async () => {
+  let n = 0; const o = { main: (us, sys) => { if (/plan the sources/.test(sys)) n++; return /plan the sources/.test(sys) ? PLAN : PAPER; } };
+  await paper(); const bodyOf = (b) => ({ q: 'اكتب بحث عن أنواع فقر الدم', mode: 'report', size: 'm', lang: 'ar', form: 'formal', find: 'أنواع فقر الدم', ids: [], ...b });
+  const base = { ...S, main: o.main }; const one = await ask(bodyOf({ gather: 1 }), base, { TAVILY_API_KEY: 'x' });
+  S = base; seen.length = 0; const r = await duck('/duck/ask', { id: 'dev1', ...bodyOf({}) }, env({ TAVILY_API_KEY: 'x' }), Date.now(), '1.1.1.1', 'https://x');
+  return all({ more: one.more === 1, planned: n === 1, wrote: /## References/.test(r[1].a), once: use.get('d:dev1') === 1 });
+});
 await item(29, 'no source: no paper, and not counted', async () => {
   const r = await paper({ tavily: [] });
   return all({ says: /ما لقيت ولا مصدر/.test(r.a), none: r.none === 1, free: r.used === 0, kept: r.kept === 0 });
