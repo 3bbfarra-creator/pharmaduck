@@ -149,13 +149,14 @@ async function tavily(env, q) {
   const only = await tavilyOf(env, q, { include_domains: [...OFFICIAL, ...JOURNAL, ...REFERENCE] });
   return only.length ? only : hits.length ? hits : null;
 }
-async function tavilyOf(env, q, domains) {
+// more: the domains to search in or leave out, and include_raw_content for the page's own text (no extra cost)
+async function tavilyOf(env, q, more) {
   const j = await getJson('https://api.tavily.com/search', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + env.TAVILY_API_KEY },
-    body: JSON.stringify({ query: q, max_results: 10, ...domains, search_depth: 'basic' }),
+    body: JSON.stringify({ query: q, max_results: 10, ...more, search_depth: 'basic' }),
   });
-  return (j.results || []).map((r) => ({ t: r.title || host(r.url), url: r.url, s: cut(r.content, S_MAX), ...(r.published_date ? { d: r.published_date } : {}) })).filter((h) => h.url && h.s);
+  return (j.results || []).map((r) => ({ t: r.title || host(r.url), url: r.url, s: cut(r.content, S_MAX), ...(r.published_date ? { d: r.published_date } : {}), ...(r.raw_content ? { raw: r.raw_content } : {}) })).filter((h) => h.url && h.s);
 }
 
 /* 3. Wikipedia and Europe PMC: free, no key */
@@ -192,9 +193,28 @@ export async function webFind(env, q) {
   return { via: '', hits: [], weak };
 }
 // the pages a research may cite: whole addresses (Google's are redirects, so it is not asked), and no encyclopedia anyone can edit
+// Tavily gives the page's own text too, so the treatment at the end of a page is read and not only its first lines
+const CLINIC = 'msdmanuals.com merckmanuals.com mayoclinic.org clevelandclinic.org hopkinsmedicine.org statpearls.com medscape.com'.split(' ');
+const REF_MAX = 7000, TREATS = /treat|therap|first.line|recommend|manage|drug|dose|guideline|avoid/i;
+// a page without its menus and links: its start, and what it says of treatment
+export function pageText(raw) {
+  const ls = Array.from(new Set(String(raw).split('\n').map((l) => l.replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\s+/g, ' ').trim()).filter((l) => l.length > 60 && /[a-z]{3} [a-z]{2}/i.test(l) && !/cookie|copyright|©|javascript|\bdoi\b/i.test(l))));
+  const on = new Set();
+  let n = 0;
+  const take = (re, max) => ls.forEach((l, k) => { if (!on.has(k) && re.test(l) && n + l.length < max) { on.add(k); n += l.length; } });
+  take(TREATS, REF_MAX * 0.6); take(/./, REF_MAX);
+  return ls.filter((l, k) => on.has(k)).join('\n');
+}
+const updated = (raw) => { const m = String(raw || '').match(/last (?:updated?|reviewed|revised|modified|full review)\b[^\d\n]{0,30}(?:\d{1,2}[ ,/.-]+){0,2}(?:[a-z]{3,9}\.?[ ,]+)?((?:19|20)\d\d)(?!\d)/i); return m && +m[1] <= thisYear() ? +m[1] : 0; };
 export async function webRefs(env, q, press = false) {
-  for (const fn of [() => tavily(env, q), () => free(q)]) {
-    try { const hits = trusted(await fn(), press ? 1 : 2).filter((h) => !under(host(h.url), ['wikipedia.org'])); if (hits.length) return { hits: (await dated(hits)).map((h) => ({ ...h, host: host(h.url), press: rankOf(host(h.url)) === 1 })) }; } catch (e) { /* the next one */ }
+  const raw = { include_raw_content: true };
+  const known = async () => (env.TAVILY_API_KEY && !press ? tavilyOf(env, q, { ...raw, include_domains: [...OFFICIAL, ...JOURNAL.filter((h) => h !== 'europepmc.org'), ...CLINIC] }) : null);
+  const any = async () => (env.TAVILY_API_KEY ? tavilyOf(env, q, { ...raw, exclude_domains: DROP.slice(0, 60) }) : null);
+  for (const fn of [known, any, () => free(q)]) {
+    try {
+      const hits = trusted(await fn(), press ? 1 : 2).filter((h) => !under(host(h.url), ['wikipedia.org']));
+      if (hits.length) return { hits: (await dated(hits.map((h) => ({ ...h, y: updated(h.raw) || h.y })))).map(({ raw: page, ...h }) => { const t = pageText(page || ''); return { ...h, s: t.length > h.s.length ? t : h.s, host: host(h.url), press: rankOf(host(h.url)) === 1 }; }) };
+    } catch (e) { /* the next one */ }
   }
   return { hits: [] };
 }

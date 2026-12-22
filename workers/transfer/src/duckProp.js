@@ -147,10 +147,10 @@ async function openalexFind(env, q, n, page) {
 // the published sources of a research (duckPaper.js): for each thing it covers a guideline and a review, or the trials of a medicine,
 // newest years only. PubMed; Europe PMC when it fails
 export async function studiesFor(env, plan, year) {
-  const its = plan.items.map(plainQ).slice(0, 5), since = `AND ${year - 6}:${year}[dp]`, more = plan.pubmed.map((x) => `${plainQ(x)} ${since}`);
+  const its = plan.items.map(plainQ).slice(0, 6), since = `AND ${year - 6}:${year}[dp]`, more = plan.pubmed.map((x) => `${plainQ(x)} ${since}`);
   const trials = ['drug', 'trial'].includes(plan.kind);
   const keys = [...its.map((x) => `${x}[ti] AND (guideline[pt] OR practice guideline[pt] OR consensus development conference[pt]) ${since}`),
-    ...its.flatMap((x) => [`${x}[ti] AND (review[pt] OR systematic review[pt]) AND (treatment OR management) ${since}`, ...(trials ? [`${x}[tiab] AND (randomized controlled trial[pt] OR clinical trial, phase iii[pt])`] : [])]), ...more];
+    ...its.flatMap((x) => [`${x}[ti] AND (review[pt] OR systematic review[pt]) AND (treatment[ti] OR management[ti] OR therapy[ti] OR guideline[ti] OR recommendations[ti]) ${since}`, ...(trials ? [`${x}[tiab] AND (randomized controlled trial[pt] OR clinical trial, phase iii[pt])`] : [])]), ...more];
   let list = [];
   try { list = await pubmedFind(env, keys, trials ? 3 : 2, 1); } catch (e) { /* the other one */ }
   if (list.length < 2) { const ls = await Promise.all(its.map((x) => epmcFind(`TITLE:"${x}" AND PUB_TYPE:"review" AND PUB_YEAR:[${year - 6} TO ${year}]`, 3, 1).catch(() => []))); for (let k = 0; ls.some((l) => l[k]); k++) ls.forEach((l) => { if (l[k]) list.push(l[k]); }); }

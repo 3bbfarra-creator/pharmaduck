@@ -575,6 +575,14 @@ await item(29, 'a section that is missing is asked for, and a correction with an
   const r = await paper({ main: cut, verify: (us) => { asked = asked || us; return JSON.stringify({ fix: [{ n: at, text: 'يصيب 45% من الناس [9].' }], add: [{ after: at, text: '### الأعراض\nتعب وشحوب عند المرضى حسب المصدر المتاح [2].' }] }); } });
   return all({ asked: /Iron deficiency anemia: ناقص قسم «الأعراض»/.test(asked), added: /الأعراض\nتعب وشحوب عند المرضى حسب/.test(r.a), refused: !/45%/.test(r.a) && /يصيب الدم/.test(r.a) });
 });
+await item(29, 'a paper keeps one order, a new part stays under its own heading, and a page is read down to its treatment', async () => {
+  const P = await from(path.join(SRC, 'duckPaper.js')), plan = { kind: 'diseases', items: ['A', 'B'] };
+  const secs = [{ h: 'x', s: '', t: 'y' }], t = '# T\n## A\n### العلاج\nنص [1].\n## B\n### السبب\nنص [1].\n### Abstract\nملخص';
+  const r = P.applyRev(t, { add: [{ after: 4, text: '### المواضع' }, { after: 5, text: 'يصيب اليدين عند المرضى [1].' }], tell: ['تم الاعتماد على المصدر [5].', 'الجرعة عند الأطفال مختلف عليها بين المصادر.'] }, secs, '');
+  const o = P.inOrder(r.text, plan);
+  const page = W.pageText(['[Menu](/a) [Home](/b)', ...Array.from({ length: 90 }, (_, k) => `Line ${k} is a plain sentence about how this condition starts and what it does to people over time.`), 'The first-line treatment is described here in one full sentence, with the drug and its role for patients.'].join('\n'));
+  return all({ under: /### المواضع\nيصيب اليدين/.test(r.text), order: /المواضع[\s\S]*### العلاج[\s\S]*## B/.test(o), first: /^# T\n## Abstract/.test(o), notes: r.tell.length === 1, treat: /first-line/.test(page), menu: !/Menu/.test(page) });
+});
 await item(29, 'no source: no paper, and not counted', async () => {
   const r = await paper({ tavily: [] });
   return all({ says: /ما لقيت ولا مصدر/.test(r.a), none: r.none === 1, free: r.used === 0, kept: r.kept === 0 });
