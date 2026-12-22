@@ -3055,6 +3055,8 @@ html.pd-light .md-hub .md-hub-lb{background:linear-gradient(90deg,#FEF3C7,#FDE68
 [dir=rtl] .pd-dkc-me{border-radius:18px 18px 18px 6px}
 .pd-dkc-duck{align-self:flex-start;max-width:92%;padding:12px 14px;border-radius:18px 18px 18px 6px;border:1px solid var(--pd-line-2);background:var(--pd-bg-2);overflow-wrap:anywhere}
 [dir=rtl] .pd-dkc-duck{border-radius:18px 18px 6px 18px}
+.pd-dkc-wait .pd-steps{padding:6px 2px;gap:10px}
+.pd-dkc-wait .pd-steps svg{width:20px;height:24px}
 .pd-dkc-wait{display:inline-flex;align-items:center;gap:8px;color:var(--pd-muted);font-size:13px}
 .pd-dkc-bad{color:#fca5a5;background:rgba(239,68,68,.1);border-color:rgba(239,68,68,.3)}
 .pd-dkc-bad p{margin:0 0 6px;font-size:14px}

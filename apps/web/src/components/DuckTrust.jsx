@@ -73,7 +73,7 @@ export function TrustActs({ m, q, t, onVer }) {
     try {
       const ids = (m.src || []).filter((s) => s.k !== 'lib').map((s) => s.i);
       const r = await verifyDuck(q, m.a, ids, m.by);
-      onVer({ a: r.a, chk: r.chk });
+      onVer({ a: r.a, chk: r.chk, src: r.src });
       setSt('');
     } catch { setSt('verBad'); }
   };

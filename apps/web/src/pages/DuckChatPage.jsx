@@ -4,6 +4,7 @@ import { Helmet } from 'react-helmet';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { MessageCircleQuestion, BookOpen, FileText, LoaderCircle, ArrowRight, ArrowLeft, SquarePen, RotateCcw, LogIn, ListOrdered, Play, GraduationCap, ExternalLink, Plus, ArrowUp, ImageIcon, History, Pin, PinOff, Trash2, X, Search, FileDown, Globe, Check, Undo2 } from 'lucide-react';
 import { useLanguage } from '@/hooks/useLanguage.jsx';
+import { DuckSteps } from '@/components/PdUi';
 import { askDuck, chapterAsk, chapters, stepsOf, seePic, words, routeMsg } from '@/lib/duck';
 import { cardsOf, cardOf, applyEdit } from '@/lib/duckEdit';
 import { deckAsk, newDeck } from '@/lib/duckDeck';
@@ -248,13 +249,15 @@ export default function DuckChatPage() {
     let reply;
     try {
       const r = await askDuck(text, from.split('?')[0], opt.ids || opt.doc || opt.img || opt.seen ? [] : turns(base),
-        { how: opt.mode ? '' : howRef.current, ids: opt.ids, mode: opt.mode, find: opt.find, img: opt.img, seen: opt.seen, doc: opt.doc, docName: opt.docName, docCut: opt.docCut });
+        { how: opt.mode ? '' : howRef.current, mean: opt.mean, ids: opt.ids, mode: opt.mode, find: opt.find, img: opt.img, seen: opt.seen, doc: opt.doc, docName: opt.docName, docCut: opt.docCut });
       // «احسبلي»: the values come back as JSON and the site computes (lib/duckCalc.js); no formula fits → a written answer
       if (opt.mode === 'calcx') {
         const c = parseCalc(r.a);
         if (c && !c.none) { setMsgs((m) => [...m, { calc: c, q: text, by: r.by, left: r.left }]); setBusy(false); return; }
-        const r2 = await askDuck(text, from.split('?')[0], [], { mode: 'calc' });
-        reply = { a: r2.a, by: r2.by, src: r2.src || [], left: r2.left, chk: r2.chk, mode: 'calc', calcNone: 1 };
+        // no number in the message: it was a plain question, answered as one
+        const md = /[0-9٠-٩]/.test(text) ? { mode: 'calc', calcNone: 1 } : {};
+        const r2 = await askDuck(text, from.split('?')[0], md.mode ? [] : turns(base), { mode: md.mode, mean: opt.mean });
+        reply = { a: r2.a, by: r2.by, src: r2.src || [], left: r2.left, chk: r2.chk, ...md };
       } else reply = { a: r.a, by: r.by, src: r.src || [], left: r.left, ...(r.chk ? { chk: r.chk } : {}), ...(opt.step ? { step: opt.step } : {}), ...(TEXT.has(opt.mode) || opt.mode === 'web' ? { mode: opt.mode } : {}), ...(opt.look ? { look: opt.look } : {}), ...(opt.file ? { file: opt.file } : {}) };
     } catch (x) { reply = { err: ['limit', 'guest', 'net', 'short'].includes(x.code) ? x.code : 'busy', q: text, opt }; }
     setMsgs((m) => [...m, reply]);
@@ -311,7 +314,7 @@ export default function DuckChatPage() {
       // «كيف أكتب بحث؟» (a report with no subject) is theirs too
       const s1 = r && r.steps && r.steps.length === 1 ? r.steps[0] : null;
       // confirmed (`sure: 2`): answered as it is, the keyword rules stay out
-      if (s1 && s1.do === 'answer' && r.sure === 2) { await ask(text, msgs); return; }
+      if (s1 && s1.do === 'answer' && r.sure === 2) { await ask(text, msgs, { mean: s1.mean }); return; }
       const plain = s1 && (['answer', 'chat'].includes(s1.do) || (s1.do === 'report' && !s1.topic));
       if (r && r.steps && !plain) { await runSteps(r.steps, text, cards); return; }
     }
@@ -409,13 +412,13 @@ export default function DuckChatPage() {
         else if (c && c.list) setMsgs((m) => [...m, { pick: c.list.map(({ s: sj, r, c: cn }) => ({ s: sj, r, c: cn })) }]);
         else if (c && c.subjects) setMsgs((m) => [...m, { subj: c.subjects }]);
         else await ask(say, msgs);
-      } else if (k === 'web') await ask(say, msgs, { mode: 'web' });
-      else if (k === 'calc') await ask(one ? text : say, msgs, { mode: 'calcx' });
+      } else if (k === 'web') await ask(say, msgs, { mode: 'web', mean: st.mean });
+      else if (k === 'calc') await ask(one ? text : say, msgs, { mode: 'calcx', mean: st.mean });
       else if (TEXT.has(k)) {
         let more = '';
         if (k === 'hot') { try { more = await hotExtra(say, from); } catch { /* none */ } }
-        await ask(say + more, msgs, { mode: k, find: topic || toolTopic(say, k) });
-      } else await ask(one ? text : say, msgs);
+        await ask(say + more, msgs, { mode: k, mean: st.mean, find: topic || toolTopic(say, k) });
+      } else await ask(one ? text : say, msgs, { mean: st.mean });
     }
   };
   // a question back from the router: the chosen option runs like a step
@@ -750,11 +753,11 @@ export default function DuckChatPage() {
               {m.chk && ['none', 'out', 'mixed'].includes(m.chk.v) && m.mode !== 'web' && !m.step && i === msgs.length - 1 && msgs[i - 1] && msgs[i - 1].me && (
                 <div className="pd-dkc-acts"><button type="button" onClick={() => { const pq = msgs[i - 1].t; setMsgs((ms) => [...ms, { me: 1, t: t('duck.webGo') + ' · ' + pq }]); ask(pq, msgs.slice(0, i - 1), { mode: 'web' }); }} disabled={busy}><Globe size={14} />{t('duck.webGo')}</button></div>
               )}
-              {m.by !== 'duck' && !m.step && <TrustActs m={m} q={(msgs[i - 1] && msgs[i - 1].t) || ''} t={t} onVer={(r) => setMsgs((ms) => ms.map((x, j) => (j === i ? { ...x, a: r.a || x.a, chk: r.chk || x.chk } : x)))} />}
+              {m.by !== 'duck' && !m.step && <TrustActs m={m} q={(msgs[i - 1] && msgs[i - 1].t) || ''} t={t} onVer={(r) => setMsgs((ms) => ms.map((x, j) => (j === i ? { ...x, a: r.a || x.a, chk: r.chk || x.chk, src: r.src || x.src } : x)))} />}
             </div>
           );
         })}
-        {busy && !deckRun && <div className="pd-dkc-duck pd-dkc-wait"><LoaderCircle size={16} className="pd-dk-spin" aria-hidden="true" />{t('duck.thinking')}</div>}
+        {busy && !deckRun && <div className="pd-dkc-duck pd-dkc-wait"><DuckSteps n={3} label={t('duck.thinking')} /></div>}
         <div ref={end} className="pd-dkc-end" />
       </div>
 

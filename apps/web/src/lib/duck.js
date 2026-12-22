@@ -108,11 +108,11 @@ export async function askDuck(q, route, hist = [], opt = {}) {
   let found = [];
   const extra = [opt.seen, opt.doc && opt.doc.slice(0, 1500)].filter(Boolean).join(' ');
   if (opt.ids) found = opt.ids.map((i) => ({ i }));
-  else try { found = await searchNotes(extra ? q + ' ' + extra : q.length < 40 && h.length ? h[h.length - 1].q + ' ' + q : q, route); } catch { /* no index: the duck still says it found nothing */ }
+  else try { found = await searchNotes(opt.mean ? (q.length > 80 ? q + ' ' : '') + opt.mean : extra ? q + ' ' + extra : q.length < 40 && h.length ? h[h.length - 1].q + ' ' + q : q, route); } catch { /* no index: the duck still says it found nothing */ }
   return post('/duck/ask', {
     q, ids: found.map((d) => d.i), route, id: deviceId(), h, mode: opt.mode || undefined, token: (currentAccount() || {}).token || undefined,
     pin: opt.ids ? 1 : undefined,   // chosen sections (a chapter's step, a tool): the worker adds no search by meaning
-    find: opt.find || undefined, how: opt.how || undefined, img: opt.img || undefined, seen: opt.seen || undefined, doc: opt.doc || undefined, docName: opt.docName || undefined, docCut: opt.docCut || undefined,
+    find: opt.find || undefined, how: opt.how || undefined, mean: opt.mean || undefined, img: opt.img || undefined, seen: opt.seen || undefined, doc: opt.doc || undefined, docName: opt.docName || undefined, docCut: opt.docCut || undefined,
   });
 }
 

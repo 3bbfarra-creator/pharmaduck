@@ -59,6 +59,8 @@ const SYSTEM = [
   'إذا ما طلب إشي: جاوب بالعربي باللهجة الفلسطينية البسيطة زي شرح الموقع، وخلي المصطلحات العلمية بالإنجليزي زي ما هي (مثلاً: الـ First-pass effect)، وما تترجمها.',
   'إذا السؤال مقالي أو بدو جمل (define, explain, describe, compare, list…): اكتب «جواب نموذجي» زي ما بينكتب بالامتحان، بلغة السؤال (إنجليزي لسؤال إنجليزي) إلا إذا طلب غير هيك، بجمل كاملة أو نقاط مرتبة؛ وبعدين سطرين بالعربي «يعني بالمختصر» إذا الجواب مش بالعربي.',
   // strict grounding (owner, 2026-12-21: «كيف ممكن نخليه مضمون لحد عالي»): src/duckTrust.js lineCheck() reads these marks
+  'افهم كل كلمة من معنى الجملة كلها: كلمة إلها أكتر من معنى (عامي وعلمي، أو نفس الكتابة) بتاخد المعنى اللي بيناسب عن مين وعن شو السؤال، مش المعنى الموجود بالمقاطع. مثلاً «وحدة حامل» يعني pregnant مش carrier. إذا المقاطع عن معنى تاني، ما تستخدمها. وإذا مكتوب «المقصود بالسؤال»، جاوب عليه هو.',
+  'إذا السؤال هل دواء بيناسب مريض (حامل، مرضع، طفل، كبير، كلى، كبد…): ابدأ بالجواب الواضح (لأ / آه / بشرط شو)، وبعدين ليش، وبعدين البديل إذا موجود.',
   'جاوب من «مقاطع الشرح» أول إشي. كل جملة أو نقطة أخدتها منها حط بآخرها رقم مقطعها بين قوسين مربعين، مثل [1] أو [1][3]، حتى بالجواب النموذجي. الأرقام المسموحة بس من 1 لعدد المقاطع.',
   'المعلومة اللي مش بالمقاطع: حطها بآخر الجواب، تحت سطر لحاله «من برّا شرح الموقع:»، بدون أرقام مقاطع، وبس إذا متأكد منها تماماً. ما تخلطها مع الجمل اللي من المقاطع.',
   'إذا المقاطع ما بتحكي عن السؤال أبداً: ابدأ أول سطر بـ «مش موجود بشرح الموقع.» وبعدين جاوب باختصار تحت «من برّا شرح الموقع:»، أو احكي «مش متأكد» إذا مش متأكد.',
@@ -260,7 +262,7 @@ function promptOf(q, secs, hist = [], mode = '', att = {}) {
   const past = hist.length ? `المحادثة السابقة (للسياق بس، جاوب على السؤال الجديد):\n${hist.map((x) => `الطالب: ${x.q}\nالبطة: ${x.a}`).join('\n\n')}\n\n` : '';
   const ctx = secs.map((d, k) => (d.k === 'web' ? `[${k + 1}] (من الإنترنت · ${d.s}) ${d.h}\n${d.t}` : `[${k + 1}] ${d.k === 'lib' ? '(من سلايدات المادة) ' : ''}${d.s} · ${d.c ? d.c + ' · ' : ''}${d.h}${d.en ? ' (' + d.en + ')' : ''}\n${d.t}`)).join('\n\n');
   const way = att.how ? `طريقة المساعدة اللي طلبها الطالب: ${att.how}\n\n` : '';
-  return `${how}${past}${way}مقاطع الشرح:\n${ctx || '(ما في مقاطع)'}\n\n${mine ? mine + '\n\n' : ''}${isDeck(mode) ? 'طلب الطالب' : 'سؤال الطالب'}:\n${q}`;
+  return `${how}${past}${way}مقاطع الشرح:\n${ctx || '(ما في مقاطع)'}\n\n${mine ? mine + '\n\n' : ''}${isDeck(mode) ? 'طلب الطالب' : 'سؤال الطالب'}:\n${q}${att.mean ? `\n\nالمقصود بالسؤال: ${att.mean}` : ''}`;
 }
 
 // Who writes the answer (owner, 2026-12-20: «ضيف موديلات كمان جنب جيميني»): the first provider in CHAIN that has its key,
@@ -663,6 +665,16 @@ async function evalOne(env, day, id, prompt) {
 
 // the checks of src/duckTrust.js on an answer in words: what backs each line (1), numbers no source says (2), and for a
 // risky question a second model from another provider (8)
+// the reviewer says the answer took the question in another sense: sections found again by what was meant, and one new answer
+async function redo(env, day, origin, { q, off, hist = [], how = '', mine = false }) {
+  let ids = [];
+  try { ids = (await semantic(env, origin, off)).slice(0, MAX_IDS); } catch (e) { /* the library alone */ }
+  const secs = [...(await sectionsOf(env, origin, ids)), ...(await library(env, off))];
+  const got = await answer(env, day, promptOf(q, secs, hist, '', { how, mean: off }), null, undefined, false, 1800, { strong: true, mine });
+  return got ? { got, secs } : null;
+}
+// sc / im: the section's scene and pictures, which the chat shows under the answer (build-duck-index.mjs)
+const srcOf = (secs) => secs.map((d, k) => ({ n: k + 1, i: d.i, k: d.k || '', h: d.h, s: d.s, r: d.r, c: d.c, ...(d.url ? { url: d.url } : {}), ...(d.sc ? { sc: d.sc } : {}), ...(d.im ? { im: d.im } : {}) }));
 async function trust(env, day, { q, a, secs, file, seen, hist, p, verify }) {
   let lc = lineCheck(a, secs);
   const srcText = [q, ...secs.map((d) => `${d.h} ${d.en || ''} ${d.t}`), file ? file.t : '', seen || '', ...hist.map((x) => x.q)].join('\n');
@@ -671,6 +683,7 @@ async function trust(env, day, { q, a, secs, file, seen, hist, p, verify }) {
     const got = await answer(env, day, verifyPrompt(q, lc.a, secs, file ? `ملف الطالب:\n${file.t.slice(0, 6000)}` : ''), null, VERIFY_SYS, false, 1200, { skip: new Set([p]), mine: !!(file || seen) });
     const bad = got ? verifyOf(got.a, lc.a) : null;
     // the notes decide (duckTrust.js applyVer): a correction quoted from them replaces the line, an unbacked line is left out
+    if (bad && bad.off) return { off: bad.off };
     if (bad) { const v = applyVer(lc.a, bad, srcText); ver = { by: got.by, n: v.fixed.length + v.doubt.length }; if (ver.n) lc = lineCheck(v.a, secs); }
   }
   const chk = { lines: lc.lines, v: lc.v, nums: numCheck(lc.a, srcText) };
@@ -785,6 +798,12 @@ export async function duck(path, body, env, now, ip, origin) {
     const got = await answer(env, day, verifyPrompt(q, a, secs), null, VERIFY_SYS, false, 1200, { skip: new Set([p]), strong: true, mine: true });
     const bad = got ? verifyOf(got.a, a) : null;
     if (!bad) return [503, { error: 'busy' }];
+    if (bad.off) {
+      const r = await redo(env, day, origin, { q, off: bad.off, mine: true });
+      if (!r) return [503, { error: 'busy' }];
+      const t2 = await trust(env, day, { q, a: tidyRefs(r.got.a.slice(0, 4000)), secs: r.secs, file: null, seen: '', hist: [], p: r.got.p, verify: false });
+      return [200, { a: t2.a, chk: { ...t2.chk, ver: { by: got.by, n: 1 } }, src: srcOf(r.secs), left }];
+    }
     // the same rule as a risky answer: the corrected answer comes back whole, with its checks done again
     const srcText = [q, ...secs.map((d) => `${d.h} ${d.en || ''} ${d.t}`)].join('\n');
     const v = applyVer(a, bad, srcText);
@@ -804,6 +823,7 @@ export async function duck(path, body, env, now, ip, origin) {
   const hist = histOf(body && body.h);
   const hway = norm(body && body.how).slice(0, 160);   // the router's `how`, kept by the chat
   const mode = MODES[body && body.mode] ? body.mode : '';
+  const mean = isJson(mode) ? '' : norm(body && body.mean).slice(0, 300);   // what the message means, confirmed by the router
   const img = imgOf(body && body.img);
   const file = body && typeof body.doc === 'string' && body.doc.trim()
     ? { n: norm(body.docName).slice(0, 120) || 'file', t: String(body.doc).slice(0, DOC_MAX), cut: !!body.docCut } : null;
@@ -820,7 +840,7 @@ export async function duck(path, body, env, now, ip, origin) {
   // step 4: a question of the chat (not a chapter's step or a tool, whose sections are chosen) also searches by meaning
   if (!body.pin && !deck && !mode) {
     try {
-      const sq = q.length < 40 && hist.length ? hist[hist.length - 1].q + ' ' + q : q;
+      const sq = mean ? (q.length > 80 ? q + '\n' : '') + mean : q.length < 40 && hist.length ? hist[hist.length - 1].q + ' ' + q : q;
       // the deploy fills the vectors; if it could not (the site was not up yet), a question now and then fills a batch
       if (Date.now() - embAt > 60000 && !embDone) { embAt = Date.now(); const e = await embedMissing(env, origin, SHARD); embDone = e.left === 0 && e.all > 0; }
       const sem = await semantic(env, origin, [sq, seen, file ? file.t.slice(0, 800) : ''].filter(Boolean).join('\n'));
@@ -835,7 +855,7 @@ export async function duck(path, body, env, now, ip, origin) {
   let secs;
   if (web) {
     // counted apart too (WEB_DAY), before the search itself; a short follow-up searches with the question before it
-    const wq = q.length < 40 && hist.length ? hist[hist.length - 1].q + ' — ' + q : q;
+    const wq = mean ? mean : q.length < 40 && hist.length ? hist[hist.length - 1].q + ' — ' + q : q;
     if (!(await cache.match(new Request('https://duck.cache/web/' + (await sha(wq.toLowerCase())))))) {
       await ensure(env);
       if ((await bump(env, 'w:' + dev, day, +env.DUCK_WEB_DAY || 20)) < 0) return [429, { error: 'limit' }];
@@ -843,16 +863,15 @@ export async function duck(path, body, env, now, ip, origin) {
     const wf = await cachedWeb(cache, wq, () => webFind(env, wq));
     if (!wf.hits.length) return [503, { error: 'busy' }];
     secs = wf.hits.map((h, k) => ({ i: 'w' + k, k: 'web', h: h.t, s: webHost(h.url), t: h.s, url: h.url }));
-  } else secs = [...(await sectionsOf(env, origin, ids)), ...(await library(env, deck ? lq : q.length < 40 && hist.length ? hist[hist.length - 1].q + ' ' + q : q))];
-  // sc / im: the section's scene and pictures, which the chat shows under the answer (build-duck-index.mjs)
-  const src = secs.map((d, k) => ({ n: k + 1, i: d.i, k: d.k || '', h: d.h, s: d.s, r: d.r, c: d.c, ...(d.url ? { url: d.url } : {}), ...(d.sc ? { sc: d.sc } : {}), ...(d.im ? { im: d.im } : {}) }));
+  } else secs = [...(await sectionsOf(env, origin, ids)), ...(await library(env, deck ? lq : mean ? mean : q.length < 40 && hist.length ? hist[hist.length - 1].q + ' ' + q : q))];
+  const src = srcOf(secs);
 
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
-  const ck = await sha('v4|' + hway + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v5|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = await cache.match(key);
-  if (hit) { const j = await hit.json(); return [200, { ...j, src, cached: true }]; }
+  if (hit) { const j = await hit.json(); return [200, { src, ...j, cached: true }]; }
 
   await ensure(env);
   let acct = null;
@@ -865,10 +884,10 @@ export async function duck(path, body, env, now, ip, origin) {
   const mode0 = body && body.mode;
   const sys = mode0 === 'deck' || mode0 === 'deckfill' ? DECK_SYS : isJson(mode0) ? TOOL_SYS : undefined;
   const max = isJson(mode0) ? DECK_MAX : deck ? 2600 : 1800;
-  const risky = riskyOf(mode, q);
-  let got = await answer(env, day, promptOf(q, secs, hist, mode, { how: hway, img: !!img, file, seen }), img, sys, big, max, { strong: risky, mine: !!(file || seen) });
+  const risky = riskyOf(mode, q + ' ' + mean);
+  let got = await answer(env, day, promptOf(q, secs, hist, mode, { how: hway, mean, img: !!img, file, seen }), img, sys, big, max, { strong: risky, mine: !!(file || seen) });
   // no Gemini left today: the file's first part goes to any model rather than no answer
-  if (!got && big) got = await answer(env, day, promptOf(q, secs, hist, mode, { how: hway, img: !!img, file: { ...file, t: file.t.slice(0, DOC_BIG), cut: true }, seen }), img, sys, false, max, { strong: risky, mine: true });
+  if (!got && big) got = await answer(env, day, promptOf(q, secs, hist, mode, { how: hway, mean, img: !!img, file: { ...file, t: file.t.slice(0, DOC_BIG), cut: true }, seen }), img, sys, false, max, { strong: risky, mine: true });
   if (!got) return [503, { error: 'busy' }];
 
   let out;
@@ -880,11 +899,18 @@ export async function duck(path, body, env, now, ip, origin) {
   } else if (mode === 'patient' || mode === 'quiz') {
     out = { a: raw, by: got.by };
   } else {
-    const tr = await trust(env, day, { q, a: tidyRefs(raw), secs, file, seen, hist, by: got.by, p: got.p, verify: risky });
-    out = { a: tr.a, by: got.by, chk: web && tr.chk ? { ...tr.chk, v: 'web' } : tr.chk };
+    let tr = await trust(env, day, { q: mean ? `${q}\n(المقصود: ${mean})` : q, a: tidyRefs(raw), secs, file, seen, hist, by: got.by, p: got.p, verify: risky });
+    let src2 = null;
+    if (tr.off) {
+      // a file, a picture or a tool keeps its own sources, so its answer is not written again: checked by code only
+      const r = !file && !seen && !img && !mode ? await redo(env, day, origin, { q, off: tr.off, hist, how: hway }) : null;
+      if (r) { got = r.got; src2 = r.secs; }
+      tr = await trust(env, day, { q, a: r ? tidyRefs(r.got.a.slice(0, 4000)) : tidyRefs(raw), secs: r ? r.secs : secs, file, seen, hist, p: got.p, verify: false });
+    }
+    out = { ...(src2 ? { src: srcOf(src2) } : {}), a: tr.a, by: got.by, chk: web && tr.chk ? { ...tr.chk, v: 'web' } : tr.chk };
   }
   out.ck = ck;
   // the web changes: its answers are kept a day, not a week
   await cache.put(key, new Response(JSON.stringify(out), { headers: { 'Content-Type': 'application/json', 'Cache-Control': `max-age=${web ? 86400 : CACHE_S}` } }));
-  return [200, { ...out, src, cached: false, left }];
+  return [200, { src, ...out, cached: false, left }];
 }

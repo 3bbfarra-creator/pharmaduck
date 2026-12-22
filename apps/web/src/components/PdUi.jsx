@@ -10,9 +10,9 @@ import { useLocation } from 'react-router-dom';
 /* «آثار البطة» (2026-12-06): the loading sign. Five webbed footprints walk in the reading direction while something
    loads, in place of a spinning circle. It fades in only after .3s, so a quick load shows nothing (index.css .pd-steps). */
 const FOOT = 'M17 38C15 38 14 36 13.5 34L3.5 11C2.8 9.3 4.6 8 6 9.2Q9.5 12.5 11 10L15.2 3.6C16 2.4 18 2.4 18.8 3.6L23 10Q24.5 12.5 28 9.2C29.4 8 31.2 9.3 30.5 11L20.5 34C20 36 19 38 17 38Z';
-export const DuckSteps = ({ label, className = '' }) => (
+export const DuckSteps = ({ label, className = '', n = 5 }) => (
   <span className={`pd-steps ${className}`} role="status" aria-label={label || undefined}>
-    {[0, 1, 2, 3, 4].map((i) => (
+    {[0, 1, 2, 3, 4].slice(0, n).map((i) => (
       <svg key={i} viewBox="0 0 34 40" aria-hidden="true" style={{ '--i': i }}><path d={FOOT} /></svg>
     ))}
   </span>

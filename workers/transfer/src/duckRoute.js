@@ -16,9 +16,14 @@
 //      step, in English…), which the chat keeps and sends with every question after it;
 //   9. `hint`: the browser's keyword rules see a tool where the small model sees a question, so Gemini decides. `sure: 2` tells
 //      the browser the reading is confirmed, and its keyword rules stay out.
+//  10. (owner, 2026-12-22, «حامل» read as a carrier in a question about a pregnant woman) every step says what the message
+//      `means`, one plain English sentence. A question about a patient or a dose is always confirmed by Gemini, and only a
+//      confirmed meaning is sent back (`mean`): the chat hands it to /duck/ask, which searches and answers by it.
 // POST /duck/route { q, h: [{ q, a }], cards: [{ ref, say }], id }
 //   → { steps: [{ do, topic, n }] } | { ask, opts: [{ t, do, topic }] } | { none: 1 }
 // It costs no question of the day (counted apart, ROUTE_DAY per device) and is kept a day per message and context.
+import { riskyOf } from './duckTrust.js';
+
 const ROUTE_DAY = 300;
 export const DOS = {
   answer: 'a normal question or explanation from the study notes (the default)',
@@ -37,7 +42,7 @@ export const DOS = {
   patient: 'role-play a virtual patient to practise counselling',
   viva: 'practise a project defence or oral exam',
   soap: 'analyse a patient case (SOAP)',
-  calc: 'calculate a dose, a clearance or another number',
+  calc: 'work out a number (a dose, a clearance…) from values the student gives; whether a drug suits a patient is "answer" and not this',
   ddi: 'drug-drug interactions',
   hot: 'what is most important / likely in the exam for a topic',
   mnemo: 'a mnemonic or trick to memorise',
@@ -46,10 +51,11 @@ const SYS = `You route messages of a university student (pharmacy first, any oth
 Tools ("do"):
 ${Object.entries(DOS).map(([k, v]) => `- ${k}: ${v}`).join('\n')}
 Output one of:
-{"steps":[{"do":"<tool>","topic":"<the subject, standalone>","n":<number or 0>,"asks":"<only for answer: the study question itself, copied from the message, or completed from the conversation; empty when no actual question was given>"}],"sure":<true, or false when you had to guess>}  — usually one step; two or three only when the student asks for several things in one message, in their order.
+{"steps":[{"do":"<tool>","topic":"<the subject, standalone>","n":<number or 0>,"asks":"<only for answer: the study question itself, copied from the message, or completed from the conversation; empty when no actual question was given>","means":"<what the student means, one full plain sentence in English>"}],"sure":<true, or false when you had to guess>}  — usually one step; two or three only when the student asks for several things in one message, in their order.
 {"ask":"<one short question back, in the student's language>","opts":[{"t":"<label>","do":"<tool>","topic":"…"}]}  — only when the message truly fits two different tools and the conversation does not settle it; 2 or 3 options.
 {"say":"<your reply to the student>","quick":["<short reply the student may tap>"],"sure":true}  — when there is nothing to answer or make yet: they want help but have not sent the question or the subject, they are lost or worried, they answer something you asked and still have to send the material, or it is a greeting, thanks or small talk. Write the reply yourself for this very message, in the student's language and dialect (simple Palestinian Arabic for Arabic), warm and natural, at most two short sentences: take in what they said and ask for the one thing you need next. They can type the question, or attach a picture or a file. "quick": 0 to 3 useful choices in the student's voice, such as how they want to be helped. Never state a study fact, a dose or an answer in "say", and never promise what the tools cannot do. If a real question or a clear request is there, use steps and not "say".
 You may add to any of them "how":"<one short instruction in Arabic>" when the message sets or changes the way the student wants to be helped from now on (hints without the answer, step by step, short, in English…), or "how":"normal" when they go back to normal answers. Leave it out otherwise.
+Read every word by its sense in the whole sentence: a word with several senses (everyday and scientific, or the same spelling in the dialect) takes the one that fits who and what the sentence is about, and "means" says that sense outright.
 Rules: "topic" must stand alone: when the message says "it", "this", "عليه", "عنه", "هاد", "هالشي", take the topic from the conversation. Keep drug names and terms in English as written. "n" is a number of questions or cards the student gave, else 0. A plain question is "answer", never "ask".`;
 // added only when the chat has cards
 const EDIT = `
@@ -95,7 +101,7 @@ function readOf(j, refs) {
   if (typeof j.say === 'string' && str(j.say, 5) && !(Array.isArray(j.steps) && j.steps.length)) {
     return { say: String(j.say).trim().slice(0, 400), quick: (Array.isArray(j.quick) ? j.quick : []).map((x) => str(x, 60)).filter(Boolean).slice(0, 3) };
   }
-  const step = (x) => (x && x.do === 'edit' ? editOf(x, refs) : x && Object.hasOwn(DOS, x.do) ? { do: x.do, topic: str(x.topic, 200), n: Math.max(0, Math.min(60, Math.floor(+x.n) || 0)) } : null);
+  const step = (x) => (x && x.do === 'edit' ? editOf(x, refs) : x && Object.hasOwn(DOS, x.do) ? { do: x.do, topic: str(x.topic, 200), n: Math.max(0, Math.min(60, Math.floor(+x.n) || 0)), ...(str(x.means, 300) ? { mean: str(x.means, 300) } : {}) } : null);
   if (typeof j.ask === 'string' && Array.isArray(j.opts)) {
     const opts = j.opts.map((o) => { const s = step(o); return s && o.t ? { ...s, t: str(o.t, 80) } : null; }).filter(Boolean).slice(0, 3);
     if (opts.length >= 2 && new Set(opts.map((o) => o.do)).size >= 2) return { ask: str(j.ask, 200), opts };
@@ -145,7 +151,7 @@ export async function route(body, env, now, bump, smart) {
   const cards = (Array.isArray(body.cards) ? body.cards : []).slice(0, 3).map((x) => ({ ref: str(x && x.ref, 3), say: str(x && x.say, 1200) })).filter((x) => /^c\d$/.test(x.ref) && x.say);
   const refs = cards.map((x) => x.ref);
   const how = str(body.how, 160), hint = str(body.hint, 20);
-  const key = new Request('https://duck.cache/route/' + (await sha('v3|' + how + '|' + hint + '|' + q.toLowerCase() + '|' + h.map((x) => x.q + '>' + x.a).join('|') + '|' + cards.map((x) => x.ref + x.say).join('|'))));
+  const key = new Request('https://duck.cache/route/' + (await sha('v4|' + how + '|' + hint + '|' + q.toLowerCase() + '|' + h.map((x) => x.q + '>' + x.a).join('|') + '|' + cards.map((x) => x.ref + x.say).join('|'))));
   const hit = await caches.default.match(key);
   if (hit) return [200, await hit.json()];
   const day = new Date(now).toISOString().slice(0, 10);
@@ -157,8 +163,16 @@ export async function route(body, env, now, bump, smart) {
   try { const r = await think(env, text, refs); out = r.out; sure = r.sure; } catch (e) { why = String((e && e.message) || e).slice(0, 160); }
   // the small model is weak at changing a card, and at seeing that a short message after one is about it
   // and at writing a reply in Arabic
-  if (out && (out.ask || out.say || (hint && out.steps[0].do === 'answer') || out.steps.some((x) => x.do === 'edit') || (cards.length && q.split(' ').length <= 12 && out.steps[0].do === 'answer'))) sure = false;
+  // and at a word with two senses: a question about a patient or a dose is confirmed
+  if (out && (riskyOf('', q) || out.ask || out.say || (hint && out.steps[0].do === 'answer') || out.steps.some((x) => x.do === 'edit') || (cards.length && q.split(' ').length <= 12 && out.steps[0].do === 'answer'))) sure = false;
   if (!sure && smart) { const b = await thinkSmart(smart, text, refs); if (b) { out = { ...b, sure: 2 }; sure = true; } }
+  // a calculation needs a number to work with
+  const nums = /[0-9٠-٩]/.test(q + h.map((x) => x.q).join(' ')) || hint === 'calc';
+  if (out && out.steps) out.steps = out.steps.map((x) => {
+    const s = x.do === 'calc' && !nums ? { ...x, do: 'answer' } : { ...x };
+    if (out.sure !== 2) delete s.mean;
+    return s;
+  });
   const res = out || { none: 1, why: why || 'unread' };
   // a guess nobody confirmed is not kept
   if (out && sure) await caches.default.put(key, new Response(JSON.stringify(res), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'max-age=86400' } }));

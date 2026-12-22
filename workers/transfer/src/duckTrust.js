@@ -100,6 +100,7 @@ export const riskyOf = (mode, q) => RISKY_MODES.has(mode) || (!mode && RISKY_RE.
 export const VERIFY_SYS = [
   'إنت مراجع علمي صارم لأجوبة مساعد دراسة لطلاب الجامعة. ما تكتب جواب جديد.',
   'ردّك JSON بس، كائن واحد بالشكل: {"bad":[{"n":رقم السطر,"why":"السبب بجملة قصيرة","fix":"السطر نفسه مصحّح كامل، بنفس لغته وشكله وأرقام مقاطعه","quote":"جملة منسوخة حرفياً من المصادر بتثبت التصحيح"}]} بدون أي كلام قبله أو بعده وبدون ```.',
+  'أول إشي: هل الجواب عن نفس الإشي اللي سأله الطالب؟ إذا فهم السؤال أو كلمة فيه بمعنى تاني (كلمة إلها معنيين)، زيد بالكائن "off":"شو قصد الطالب فعلاً، بجملة كاملة واضحة". إذا الجواب عن السؤال نفسه، ما تكتب off.',
   'quote لازم يكون نسخ حرفي من نص المصادر (مش ترجمة ولا إعادة صياغة). إذا التصحيح مش من المصادر، خلي quote فاضي "".',
   'حط بـ bad بس السطر اللي فيه غلط علمي أكيد: معلومة بتناقض المصادر، رقم أو جرعة أو وحدة غلط، دواء غلط، أو استنتاج غلط.',
   'سطر صح، أو مش متأكد منه، أو ناقص بس مش غلط: ما تحطه. إذا كله صح: {"bad":[]}.',
@@ -117,9 +118,12 @@ export function verifyOf(txt, a) {
   if (!m) return null;
   let j; try { j = JSON.parse(m[0]); } catch (e) { return null; }
   const n = String(a).split('\n').length;
-  return (Array.isArray(j.bad) ? j.bad : []).map((x) => ({ k: Math.floor(+x.n) - 1, why: String(x.why || '').replace(/\s+/g, ' ').slice(0, 200),
+  const bad = (Array.isArray(j.bad) ? j.bad : []).map((x) => ({ k: Math.floor(+x.n) - 1, why: String(x.why || '').replace(/\s+/g, ' ').slice(0, 200),
     fix: String(x.fix || '').replace(/\s+/g, ' ').trim().slice(0, 600), quote: String(x.quote || '').replace(/\s+/g, ' ').trim().slice(0, 400) }))
     .filter((x) => x.k >= 0 && x.k < n).slice(0, 12);
+  // the answer is about something else than what was asked: what the student meant (duck.js answers again by it)
+  if (typeof j.off === 'string' && j.off.trim().length > 7) bad.off = j.off.replace(/\s+/g, ' ').trim().slice(0, 300);
+  return bad;
 }
 
 /* ---------- 4. search by meaning ---------- */
