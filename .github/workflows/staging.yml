@@ -161,6 +161,8 @@ jobs:
             r=$(curl -s -m 60 -X POST "$WORKER_URL/duck/embed" -H 'Content-Type: application/json' -H 'Origin: https://test.pharmaduck.com' -d '{}' || true)
             echo "duck embed: $r"
             echo "$r" | grep -qE '"left":(0|-1)[,}]' && break
+            # D1's free day is used up: nothing will change before midnight UTC, and waiting held the run for 20 minutes
+            echo "$r" | grep -q 'daily row read limit' && break
             # the site may still be going out: wait and ask again
             echo "$r" | grep -q '"error"' && sleep 20
           done
