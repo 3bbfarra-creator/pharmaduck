@@ -728,6 +728,7 @@ async function answer(env, day, prompt, img, sys, big, max = 1800, opt = {}) {
     if (img && !SEES.test(model)) return null;
     if (big && !LONG.test(model)) return null;
     if ((await bump(env, '*' + m.id, dayOf(m, day), capOf(env, m))) < 0) return no(m, 'day used');
+    const at = Date.now();
     try {
       let a;
       // this model is down, not the provider: its next stand-ins (one, or `tries`)
@@ -742,7 +743,7 @@ async function answer(env, day, prompt, img, sys, big, max = 1800, opt = {}) {
       if (a) return { a, by: m.id, p: m.p };
       no(m, 'empty');
     } catch (e) {
-      no(m, String((e && e.message) || e).slice(0, 120));
+      no(m, `${Date.now() - at} ms: ${String((e && e.message) || e).slice(0, 120)}`);
       // no answer in 30 s: the next questions don't wait for it too
       if (e && e.name === 'TimeoutError' && max <= DECK_MAX && model) sick.set(m.p + ':' + model, Date.now() + SICK);
       await outToday(env, m, day, e);
@@ -1281,8 +1282,8 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
   // a drawing (a structure, a curve) is misread by the small models: omeprazole was called pantoprazole (owner, 2026-12-22)
   const strong = risky || (!mode && (!!body.hard || !!img || parts.length > 2) ? 'hard' : false);
   let pic = img;
-  const t0 = Date.now();
-  const ask = (o, bg, mx, op) => answer(env, day, promptOf(q, secs, hist, mode, { how: hway, mean, img: !!pic, file, seen, mem, parts, check, more: [study && !hints ? CLEAR : '', which ? whichAsk(which) : '', pairs.length && mode === 'ddi' && !hints ? ddiAsk(q, pairs) : ''].filter(Boolean).join('\n'), ...o }), pic, sys, bg, mx, op);
+  const t0 = Date.now(), why = [];   // why: what each model that did not answer said, sent back when none did
+  const ask = (o, bg, mx, op) => answer(env, day, promptOf(q, secs, hist, mode, { how: hway, mean, img: !!pic, file, seen, mem, parts, check, more: [study && !hints ? CLEAR : '', which ? whichAsk(which) : '', pairs.length && mode === 'ddi' && !hints ? ddiAsk(q, pairs) : ''].filter(Boolean).join('\n'), ...o }), pic, sys, bg, mx, { ...op, why });
   let got = await ask({}, big, max, { strong, mine: !!(file || seen), hedge: mode0 === 'pwrite' ? HEDGE_ASK : big || max > 1800 ? 0 : HEDGE_ASK,
     // a part of the proposal: one busy model is not waited for alone, and the card asks again by itself when none answers
     ...(mode0 === 'pwrite' ? { within: 50000 } : {}) });
@@ -1291,7 +1292,7 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
   const t1 = Date.now();
   // no Gemini left today: the file's first part goes to any model rather than no answer
   if (!got && big) { got = await ask({ file: { ...file, t: file.t.slice(0, DOC_BIG), cut: true } }, false, max, { strong: risky, mine: true }); }
-  if (!got) { await back(); return [503, { error: 'busy' }]; }
+  if (!got) { await back(); return [503, { error: 'busy', why, ms: { find: t0 - now, ans: Date.now() - t0 } }]; }
 
   let out, keep = true, web2 = false;
   const cut = isJson(mode0) ? { a: got.a, raw: '' } : cutCheck(got.a);
