@@ -281,7 +281,7 @@ function onePeriod(md, d) {
   return !p ? md : String(md).split('\n').map((l) => sents(l).map((s) => (CITED.test(s) || s.includes(p) ? s : s.replace(re, (m) => (+m.match(/20\d\d/)[0] >= +p.match(/20\d\d/)[0] ? p : m)))).join(' ')).join('\n');
 }
 // the general objective says the period; each specific one need not
-const once = (md, d) => { const p = recPeriod(d); return !p ? md : md.split('\n').map((l) => (/^\s*[\d٠-٩]+[.)-]\s/.test(l) ? l.replace(new RegExp(`\\s*(?:(?:في|خلال) (?:الفترة )?|(?:in|during) the period )?${p}`, 'g'), '') : l)).join('\n'); };
+const once = (md, d) => { const p = recPeriod(d); return !p || !md.split(/\n\s*[1١]/)[0].includes(p) ? md : md.split('\n').map((l) => (/^\s*[\d٠-٩]+[.)-]\s/.test(l) ? l.replace(new RegExp(`\\s*(?:(?:في|خلال) (?:الفترة )?|للفترة |(?:in|during) the period )?${p}`, 'g'), '') : l)).join('\n'); };
 const said = (w, k) => String(w.tr[k] ?? '').trim();
 // a decision as the file prints it: Quack's with the studies it comes from
 const planned = (d, k) => { const p = !typed(d)[k] && ((d.secs || {}).plan || {})[k]; return (p && p.p) || said(writeSetup(d), k); };
