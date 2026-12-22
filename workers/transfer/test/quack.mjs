@@ -260,6 +260,18 @@ await item(17, 'a zero, a negative or an endless result is an error with its nam
   return all({ ...Object.fromEntries(Object.entries(bad).map(([k, r]) => [k, !r.run && !!r.why])), named: bad.scr0.err === 'scr' && bad.weight0.err === 'weight', words: /ما بصير يكون صفر/.test(tr), right: Math.abs(run('crcl', crcl).run.x - 77.78) < 0.01, remain0: run('remain', { c0: [100, 'mg'], thalf: [4, 'h'], t: [0, 'h'] }).run.x === 100, missing: !run('crcl', { ...crcl, scr: [null, 'mg/dL'] }).why });
 });
 
+// the day's limits (owner, 2026-12-22): 85 from one device whoever is signed in, 200 from one network
+await item(18, 'the device and network limits', async () => {
+  const { spend } = await from(path.join(SRC, 'duck.js')), day = '2026-12-22', e = env();
+  use.clear();
+  const run = async (n, a, dev, ip) => { let ok = 0, last; for (let i = 0; i < n; i++) { last = await spend(e, day, a, dev, ip); if (!last.no) ok++; } return [ok, last.no && last.no[1].error]; };
+  const g = await run(30, null, 'A', '1'), a1 = await run(70, { id: 1 }, 'A', '1'), a2 = await run(5, { id: 2 }, 'A', '1'), kept = use.get('a:2'), a2b = await run(1, { id: 2 }, 'B', '1');
+  use.clear();
+  let net = 0; for (let k = 0; k < 9; k++) net += (await run(25, null, 'n' + k, '2'))[0];
+  const c = await spend(e, day, null, 'C', '3'); await c.back();
+  return all({ guest: g[0] === 25 && g[1] === 'guest', account: a1[0] === 60, second: a2[0] === 0 && a2[1] === 'limit', unspent: kept === 0, other: a2b[0] === 1, net: net === 200, back: ['d:C', 'dt:C', 'ip:3'].every((w) => use.get(w) === 0) });
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);

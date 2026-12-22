@@ -16,7 +16,7 @@
 // apps/web/tools/build-duck-index.mjs), so the AI is only ever given the site's text plus the student's question.
 // Who writes the answer: the first free provider of CHAIN (below) that still has some of its day left.
 // Limits (owner, 2026-12-20): a guest DUCK_DEVICE_DAY questions a day per device, a student signed in with «حسابي»
-// (body.token) DUCK_ACCOUNT_DAY per account, and DUCK_IP_DAY per network (table duck_use). The answer carries `left`. Answers are kept for a
+// (body.token) DUCK_ACCOUNT_DAY per account, DUCK_DEVICE_MAX per device guest and accounts together, and DUCK_IP_DAY per network (table duck_use). The answer carries `left`. Answers are kept for a
 // week in the Cache API, so a question asked again costs nothing.
 import { words, sectionText, clean } from './duckText.js';
 import { accountOf } from './account.js';
@@ -61,6 +61,20 @@ async function bump(env, who, day, max) {
 
 // a question that got no answer is not taken from the day's allowance
 const giveBack = async (env, whos, day) => { try { for (const w of whos) await env.DB.prepare('UPDATE duck_use SET n = n - 1 WHERE who = ? AND day = ? AND n > 0').bind(w, day).run(); } catch (e) { /* the count stays */ } };
+// one question off the day: the account's (or the guest device's), then the device's total whoever is signed in on it
+// (owner, 2026-12-22: a new account on the same phone is not a new 60), then the network's. What a later limit refuses is given back.
+export async function spend(env, day, acct, dev, ip) {
+  const all = [[acct ? 'a:' + acct.id : 'd:' + dev, acct ? +env.DUCK_ACCOUNT_DAY || 60 : +env.DUCK_DEVICE_DAY || 25], ['dt:' + dev, +env.DUCK_DEVICE_MAX || 85], ['ip:' + ip, +env.DUCK_IP_DAY || 200]];
+  const took = [];
+  let left = Infinity;
+  for (const [who, max] of all) {
+    const n = await bump(env, who, day, max);
+    took.push(who);
+    if (n < 0) { await giveBack(env, took, day); return { no: [429, { error: !acct && took.length === 1 ? 'guest' : 'limit' }] }; }
+    if (!who.startsWith('ip:')) left = Math.min(left, n);
+  }
+  return { left, back: async () => { await giveBack(env, took, day); return left + 1; } };
+}
 // said when nothing the review could stand behind is left (owner, 2026-12-22); the chat puts «دوّر عالإنترنت» under it
 const isEn = (q) => !/[\u0600-\u06FF]/.test(q);
 const NO_ANSWER = (q, web) => (isEn(q)
@@ -783,7 +797,7 @@ async function see(body, env, now, ip) {
   await ensure(env);
   const day = new Date(now).toISOString().slice(0, 10);
   if ((await bump(env, 'see:' + dev, day, +env.DUCK_SEE_DAY || 40)) < 0) return [429, { error: 'limit' }];
-  if ((await bump(env, 'ip:' + ip, day, +env.DUCK_IP_DAY || 400)) < 0) return [429, { error: 'limit' }];
+  if ((await bump(env, 'ip:' + ip, day, +env.DUCK_IP_DAY || 200)) < 0) return [429, { error: 'limit' }];
   const got = await answer(env, day, 'شو مكتوب بهالصورة؟', img, SEE, false, 1800, { strong: 'read', hedge: HEDGE_SEE });
   if (!got) return [503, { error: 'busy' }];
   const text = got.a.replace(/<think>[\s\S]*?<\/think>/g, '').trim().slice(0, SEEN_MAX);
@@ -1014,13 +1028,14 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
     await ensure(env);
     let acct = null;
     if (body.token) { try { acct = await accountOf(env, body.token, now); } catch (e) { acct = null; } }
-    const left = acct ? await bump(env, 'a:' + acct.id, day, +env.DUCK_ACCOUNT_DAY || 60) : await bump(env, 'd:' + dev, day, +env.DUCK_DEVICE_DAY || 25);
-    if (left < 0) return [429, { error: acct ? 'limit' : 'guest' }];
+    const c = await spend(env, day, acct, dev, ip);
+    if (c.no) return c.no;
+    const left = c.left;
     // an interaction answer's first sources are the table's pairs
     const inTable = (Array.isArray(body.ids) ? body.ids : []).filter((x) => typeof x === 'string' && x.startsWith('d:')).slice(0, 6).map((x) => x.slice(2).split('+'));
     const table = inTable.length ? await ddiTable(origin) : null;
     const secs = [...ddiSecs(inTable.flatMap((x) => ddiPairs(x, table))), ...(await sectionsOf(env, origin, ids)), ...(await library(env, q))];
-    const nothing = async () => { await giveBack(env, [acct ? 'a:' + acct.id : 'd:' + dev], day); return [200, { ...none(q), left: left + 1 }]; };
+    const nothing = async () => [200, { ...none(q), left: await c.back() }];
     // the picture's text, and which lines came from it (the chat keeps both)
     const own = typeof body.seen === 'string' ? body.seen.slice(0, SEEN_MAX).trim() : '';
     const from = new Set((own && Array.isArray(body.mine) ? body.mine : []).map(Number));
@@ -1076,12 +1091,11 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
     await ensure(env);
     let acct = null;
     if (body && body.token) { try { acct = await accountOf(env, body.token, now); } catch (e) { acct = null; } }
-    const who = mode === 'again' ? 'ag:' + dev : acct ? 'a:' + acct.id : 'd:' + dev;
-    const left = await bump(env, who, day, mode === 'again' ? 10 : acct ? +env.DUCK_ACCOUNT_DAY || 60 : +env.DUCK_DEVICE_DAY || 25);
-    if (left < 0) return { no: [429, { error: acct || mode === 'again' ? 'limit' : 'guest' }] };
-    if ((await bump(env, 'ip:' + ip, day, +env.DUCK_IP_DAY || 400)) < 0) return { no: [429, { error: 'limit' }] };
     // back(): no answer came of it
-    return { left: mode === 'again' ? undefined : left, back: async () => { await giveBack(env, [who, 'ip:' + ip], day); return mode === 'again' ? undefined : left + 1; } };
+    if (mode !== 'again') return spend(env, day, acct, dev, ip);
+    const who = 'ag:' + dev;
+    if ((await bump(env, who, day, 10)) < 0 || (await bump(env, 'ip:' + ip, day, +env.DUCK_IP_DAY || 200)) < 0) return { no: [429, { error: 'limit' }] };
+    return { left: undefined, back: async () => { await giveBack(env, [who, 'ip:' + ip], day); return undefined; } };
   };
   // no question in it: answered from the conversation, no search (owner, 2026-12-22: «مش ضروري يقعد يدور بشرح الموقع عالرد»)
   if (talk) {

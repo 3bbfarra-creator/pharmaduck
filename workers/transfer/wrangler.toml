@@ -47,7 +47,8 @@ OPENROUTER_MODEL_2 = "qwen/qwen3-235b-a22b:free"
 OLLAMA_MODEL = "gemma4:31b"                # Ollama Cloud (OLLAMA_API_KEY); a model outside the free plan (402) is swapped for a stand-in
 DUCK_DEVICE_DAY = "25"      # questions a day for a guest (per device)
 DUCK_ACCOUNT_DAY = "60"     # questions a day for a student signed in with «حسابي» (per account, every device together)
-DUCK_IP_DAY = "400"         # questions per network a day (a university's Wi-Fi is one network)
+DUCK_DEVICE_MAX = "85"      # questions a day from one device, as a guest and with every account together
+DUCK_IP_DAY = "200"         # questions per network a day (a university's Wi-Fi is one network)
 
 [ai]
 binding = "AI"
