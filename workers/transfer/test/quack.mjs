@@ -367,6 +367,7 @@ await item(22, 'a study with no result gets it from its abstract, «we» is neve
   const long = 'Background text. '.repeat(120) + 'Results: 62% stored it badly. ' + 'Conclusions: poor storage.';
   return all({ result: /62%/.test(j.md), we: /the authors found/i.test(j.md) && !/\bwe\b/i.test(j.md), ex: j.ex.length === 1, clean: !r.chk.warn, told: left.chk.warn && left.chk.warn.res.join() === '1', once: r.used === 1, kept: /62%/.test(G.shortAb(long, 600)) && G.shortAb(long, 600).length <= 620,
     points: G.spell('a 15 percentage point improvement', 'improvement (15%)') === 'a 15% improvement',
+    said: !(await G.checkWriting(['A survey of 200 patients established that storage above 30 degrees was poor [S1].\nTraining led to knowledge that was better by 15% [S2].'], { q: REV.q, job: 'rev', ask: async () => null })).warn,
     ours: G.noWe('We will recruit adults, as in earlier work [S1].', true) === 'We will recruit adults, as in earlier work [S1].', ar: G.noWe('وجدنا أن المعرفة تحسنت [S2].', true) === 'وجد الباحثون أن المعرفة تحسنت [S2].' });
 });
 await item(23, 'the question follows the language, and a drug name is the abstract\'s', async () => {
