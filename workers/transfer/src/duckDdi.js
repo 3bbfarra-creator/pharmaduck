@@ -62,6 +62,12 @@ export const ddiSecs = (pairs) => pairs.map((p) => ({ i: `d:${p.a}+${p.b}`, k: '
 const isEn = (q) => !/[\u0600-\u06FF]/.test(q);
 // a line that says again what the site wrote on top
 const AGAIN = /^\s*(?:[-•*]\s+)?\**\s*(?:(?:نعم|آه|اه|أه|لأ|لا|yes|no)(?![\p{L}])|(?:في|يوجد|ما في|لا يوجد) تداخل|(?:ال)?شد[ةه](?:\s+التداخل)?\s*[:：]|severity\s*[:：])/iu;
+// what to do, when the writer left it out or the review took it: by the table's own severity, no number and no drug it does not name
+const DO = {
+  ar: ['ممكن ينعطوا سوا مع المتابعة العادية.', 'ممكن ينعطوا سوا إذا لزم، بس بمتابعة وانتباه للأعراض.', 'الأفضل تجنّب الجمع واختيار بديل؛ وإذا كان لازم، بس بقرار الطبيب ومتابعة قريبة.'],
+  en: ['They can be given together with the usual follow-up.', 'They can be given together if needed, with monitoring and attention to symptoms.', 'Better to avoid the combination and choose an alternative; if it is needed, only by the doctor\'s decision and with close monitoring.'],
+};
+const TODO = /شو (?:ب)?نعمل|شو العمل|what to do/i;
 const MECH = /(?:ال)?آلي[ةه]|mechanism/i;
 // the answer: yes or no and how bad (the table's), then the AI's lines · pairs[k] is source k + 1
 export function ddiAnswer(q, pairs, body) {
@@ -73,11 +79,12 @@ export function ddiAnswer(q, pairs, body) {
       ? [p.sev ? `Yes, ${p.a} and ${p.b} interact [1].` : `No important interaction between ${p.a} and ${p.b} [1].`, `Severity: ${L[p.sev]} [1].`]
       : [p.sev ? `نعم، في تداخل بين ${p.a} و ${p.b} [1].` : `لأ، ما في تداخل مهم بين ${p.a} و ${p.b} [1].`, `الشدة: ${L[p.sev]} [1].`];
     if (!en && !MECH.test(rest)) rest = `الآلية: ${p.why} [1].${rest ? '\n' + rest : ''}`;
-    return [...head, rest].filter(Boolean).join('\n');
+    if (!TODO.test(rest)) rest += `\n${en ? 'What to do' : 'شو نعمل'}: ${(en ? DO.en : DO.ar)[p.sev]}`;
+    return [...head, rest.trim()].filter(Boolean).join('\n');
   }
   const some = pairs.some((p) => p.sev);
   const list = pairs.map((p, k) => (en ? `- ${p.a} + ${p.b}: ${L[p.sev]} [${k + 1}].` : `- ${p.a} + ${p.b}: ${L[p.sev]}. ${p.why} [${k + 1}].`));
-  return [en ? (some ? 'Yes, there are interactions:' : 'No important interaction:') : some ? 'نعم، في تداخل:' : 'لأ، ما في تداخل مهم:', ...list, rest].filter(Boolean).join('\n');
+  return [en ? (some ? 'Yes, there are interactions:' : 'No important interaction:') : some ? 'نعم، في تداخل:' : 'لأ، ما في تداخل مهم:', ...list, rest, TODO.test(rest) ? '' : `${en ? 'What to do' : 'شو نعمل'}: ${(en ? DO.en : DO.ar)[pairs[0].sev]}`].filter(Boolean).join('\n');
 }
 export const ddiAsk = (q, pairs) => (isEn(q)
   ? `The site itself writes whether they interact and how severe it is, from its own checked table (${pairs.map((p) => `${p.a} + ${p.b}: ${SEV.en[p.sev]}`).join('; ')}). Do not write those two lines and do not disagree with them. Write only, in English: a line starting with "Mechanism:" and a line starting with "What to do:", ${pairs.length > 1 ? 'for each pair, ' : ''}each ending with its source number.`

@@ -123,6 +123,14 @@ await item(6, 'the AI\'s own yes/no does not contradict the table', async () => 
   const r = await ddi('warfarin مع metronidazole؟', 'لأ، ما في تداخل مهم بينهم.\nالشدة: minor.\nالآلية: تثبيط CYP2C9 [1].');
   return all({ gone: !/ما في تداخل|minor/.test(r.a), yes: /^نعم/.test(r.a) });
 });
+await item(6, '«شو نعمل» is there even when the writer left it out', async () => {
+  const a = await ddi('warfarin مع rifampicin؟', 'الآلية: بيحفّز الإنزيمات [1].'), b = await ddi('metronidazole and warfarin together?', 'Mechanism: it inhibits CYP2C9 [1].');
+  return all({ ar: /\nشو نعمل: /.test(a.a), en: /\nWhat to do: /.test(b.a) });
+});
+await item(12, 'a question asked back is not an answer', async () => {
+  const r = await ask({ q: 'شو جرعة الـ colistin لمريض الكلى؟', ids: [1, 2], study: 1 }, { main: 'شو قصدك بالضبط؟ وضّحلي سؤالك عشان أساعدك.' });
+  return all({ says: /ما لقيت جواب موثوق/.test(r.a), free: r.used === 0 });
+});
 await item(6, 'a safe pair says so', async () => {
   const p = DDI && DDI.p.find((x) => DDI.g[x[2]][0] === 0), r = await ddi(p ? `${p[0]} مع ${p[1]}؟` : 'x مع y', 'الآلية: طرق مختلفة [1].');
   return all({ no: /^لأ، ما في تداخل مهم/.test(r.a), sev: /الشدة: آمنين/.test(r.a) });

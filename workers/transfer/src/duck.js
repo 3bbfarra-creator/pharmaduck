@@ -1239,6 +1239,14 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
     // web results too: the button under a dose left out leads there
     const dose = risky ? 'site' : web && riskyOf('', q + ' ' + mean) ? 'web' : '';
     const tableSays = mode === 'ddi' && pairs.length && !hints;
+    const said = hist.map((x) => `${x.q}\n${x.a}`).join('\n');
+    // a hint that gives the answer away is written again before it is reviewed (reviewing it first took a minute); twice: the site's own hint
+    if (hints && await gaveAway(env, q, raw, said)) {
+      const g = await ask({ check: false, more: 'جوابك السابق كشف الجواب النهائي. اكتب تلميح ما فيه اسم المطلوب.' }, big || long, max, { strong, mine: !!(file || seen), skip: new Set([got.p]), hedge: HEDGE_SEE, until: Date.now() + 15000 });
+      const r2 = g ? clean(g) : '';
+      if (!r2 || await gaveAway(env, q, r2, said)) return [200, { src: [], a: safeHint(q, secs), by: got.by, cached: false, left }];
+      got = g; raw = r2;
+    }
     let tr = await trust(env, day, { q: mean ? `${q}\n(المقصود: ${mean})` : q, a: tidyRefs(raw), secs, file, seen, hist, by: got.by, p: got.p, verify: risky, dose, asked: q, how: hway });
     let src2 = null;
     if (tr.off) {
@@ -1248,25 +1256,21 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
       if (r) { got = r.got; src2 = r.secs; raw = clean(r.got); }
       tr = await trust(env, day, { q, a: r ? tidyRefs(clean(r.got)) : tidyRefs(raw), secs: r ? r.secs : secs, file, seen, hist, p: got.p, verify: false, dose });
     }
-    // another provider writes it again: the review left nothing that answers (owner, 2026-12-22), or a hint gave the answer away
+    // another provider writes it again: the review left nothing that answers, or it only asked back a question the router had read
+    const asksBack = (a) => !hints && study && !/\[\d/.test(a) && a.length < 260 && /^[^\n.]{0,140}[?؟]/.test(a);
     const again = async () => {
-      const g = await ask({ check: false }, big || long, max, { strong: strong || long, mine: !!(file || seen), skip: new Set([got.p]) });
+      const g = await ask({ check: false, more: 'جاوب عن السؤال مباشرة، وما ترد بسؤال. جرعة أو رقم مش بالمقاطع ما تكتبه: احكي الجواب بدونه (مثلاً اسم الدواء وليش).' }, big || long, max, { strong: strong || long, mine: !!(file || seen), skip: new Set([got.p]), hedge: long || big ? 0 : HEDGE_ASK, until: Date.now() + (long ? 60000 : 25000) });
       if (!g) return null;
       const r2 = clean(g), t2 = await trust(env, day, { q: mean ? `${q}\n(المقصود: ${mean})` : q, a: tidyRefs(r2), secs, file, seen, hist, p: g.p, verify: true, dose, asked: q, how: hway });
-      return t2.off || hollow(t2.a, r2, q, isDoseNote) ? null : { g, t: t2 };
+      return t2.off || asksBack(t2.a) || hollow(t2.a, r2, q, isDoseNote) ? null : { g, t: t2 };
     };
-    if (!tableSays && hollow(tr.a, raw, q, isDoseNote)) {
+    if (!tableSays && (asksBack(tr.a) || hollow(tr.a, raw, q, isDoseNote))) {
       const r = await again();
       if (!r) return [200, { ...none(q), left: await back() }];
       got = r.g; tr = r.t; src2 = null;
     }
-    if (hints) {
-      const said = hist.map((x) => `${x.q}\n${x.a}`).join('\n');
-      if (await gaveAway(env, q, tr.a, said)) {
-        const r = await again();
-        if (r && !(await gaveAway(env, q, r.t.a, said))) { got = r.g; tr = r.t; src2 = null; } else { tr = { a: safeHint(q, secs), chk: undefined }; src2 = []; keep = false; }
-      }
-    }
+    // the review or the second writing may have put the answer in
+    if (hints && tr.a !== tidyRefs(raw) && await gaveAway(env, q, tr.a, said)) { tr = { a: safeHint(q, secs), chk: undefined }; src2 = []; keep = false; }
     if (tableSays) {
       const own = [seen, file ? file.t : ''].filter(Boolean).join('\n');
       const lc = lineCheck(ddiAnswer(q, pairs, tr.a), secs, own, isDoseNote);

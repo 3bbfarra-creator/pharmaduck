@@ -21,7 +21,7 @@ export async function gaveAway(env, q, a, said = '') {
 }
 // when two models gave it away: a hint written here, which cannot
 export const safeHint = (q, secs) => {
-  const s = secs.find((d) => d.k !== 'web' && d.c), en = !/[\u0600-\u06FF]/.test(q);
+  const s = secs.find((d) => d.k !== 'web' && d.k !== 'lib' && d.c), en = !/[\u0600-\u06FF]/.test(q);
   return en
     ? `Hint: ${s ? `this is in the "${s.c}" chapter of ${s.s}. ` : ''}Start from the mechanism: what goes wrong in the body here, and what would oppose it? Try an answer and I will tell you if it is right.`
     : `تلميح: ${s ? `هالموضوع بشابتر «${s.c}» بـ ${s.s}. ` : ''}ابدأ من الآلية: شو اللي بيختل بالجسم هون، وشو الإشي اللي بيعاكسه؟ جرّب جاوب وبحكيلك إذا صح.`;
