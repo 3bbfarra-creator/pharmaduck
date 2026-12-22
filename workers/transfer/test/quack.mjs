@@ -39,7 +39,7 @@ const env = (more = {}) => ({ GROQ_API_KEY: 'x', DB: db, AI: { run: async (model
 async function ask(body, s, more) {
   S = s; seen.length = 0; cache.clear(); use.clear();
   const at = '/duck/ask', r = await duck(body.path || at, { id: 'dev1', ...body, path: undefined }, env(more), Date.now(), '1.1.1.1', 'https://x');
-  return { status: r[0], ...r[1], used: use.get('d:dev1') || 0, kept: Array.from(cache.keys()).filter((k) => /duck\.cache\/(?!web|route|pick)/.test(k)).length };
+  return { status: r[0], ...r[1], used: use.get('d:dev1') || 0, kept: Array.from(cache.keys()).filter((k) => /duck\.cache\/(?!web|route|pick|lib)/.test(k)).length };
 }
 const near = (re) => docs.filter((d) => re.test(`${d.h} ${d.en} ${d.t}`)).map((d) => d.i);
 
@@ -154,6 +154,16 @@ await item(37, 'Kilo: a busy model gives way to the next, never NVIDIA\'s trial 
     return all({ file: file === 0, order: asked[0] === 'prime-intellect/intellect-4:free' && asked[1] === 'upstage/solar-mini-4-5-free', nvidia: !asked.some((m) => /nvidia/.test(m)), answer: r.by === 'kilo' && /prodrug/.test(r.a) });
   } finally { globalThis.fetch = net; }
 });
+await item(39, 'the library is searched only when the notes do not answer or the question is risky, and the same words once', async () => {
+  let lib = 0;
+  const D = { ...db, prepare: (sql) => (/duck_lib MATCH/.test(sql) ? { bind: () => ({ all: async () => { lib++; return { results: [] }; } }) } : db.prepare(sql)) };
+  const send = async (q, pick, keep) => { lib = 0; S = { main: 'الـ omeprazole هو prodrug [1].', pick }; if (!keep) cache.clear(); await duck('/duck/ask', { id: 'dev1', q, ids: near(/omeprazole/i).slice(0, 3) }, env({ DB: D }), Date.now(), '1.1.1.1', 'https://x'); return lib; };
+  const q = 'كيف بيشتغل omeprazole؟';
+  const some = await send(q, '{"use":[1]}'), none = await send(q, '{"use":[]}');
+  for (const k of cache.keys()) if (!/cache\/lib\//.test(k)) cache.delete(k);
+  const again = await send(q, '{"use":[]}', true), dose = await send('شو جرعة omeprazole للحامل؟', '{"use":[1]}');
+  return all({ some: some === 0, none: none > 0, again: again === 0, dose: dose > 0 });
+});
 await item(38, 'Quack stops reading the database at its own ceiling: the library first, then everything, and starts again the next day', async () => {
   const { duck: d2, duckNight: n2 } = await import(pathToFileURL(path.join(SRC, 'duck.js')) + '?38');
   let rows = 0, lib = 0; const T0 = Date.UTC(2027, 0, 5, 12);
@@ -161,7 +171,7 @@ await item(38, 'Quack stops reading the database at its own ceiling: the library
     all: async () => { if (/duck_lib MATCH/.test(sql)) { lib++; return { results: [], meta: { rows_read: 9000 } }; } return { results: [], meta: { rows_read: 0 } }; },
     first: async () => { if (a[0] !== '!rows') return /duck_use/.test(sql) ? { n: 1 } : null; const k = a[1] === '2027-01-05'; if (/INSERT/.test(sql) && k) rows += a[2]; return { n: k ? rows : a[2] || 0 }; } }; return o; }, batch: async () => [] };
   S = { main: 'الـ omeprazole هو prodrug [1].' };
-  const send = async (at) => { cache.clear(); return d2('/duck/ask', { id: 'dev1', q: 'كيف بيشتغل omeprazole؟', ids: near(/omeprazole/i).slice(0, 3) }, env({ DB: D, DUCK_READS_DAY: '20000' }), at, '1.1.1.1', 'https://x'); };
+  const send = async (at) => { cache.clear(); return d2('/duck/ask', { id: 'dev1', q: 'كيف بيشتغل omeprazole؟', ids: [] }, env({ DB: D, DUCK_READS_DAY: '20000' }), at, '1.1.1.1', 'https://x'); };
   const a = await send(T0), one = rows;   // what one question read
   rows = 17000 - one; await send(T0);     // now past 80% and under 100%
   const night = await n2(env({ DB: D, DUCK_READS_DAY: '20000', DUCK_NIGHT: 'https://x' }), T0);

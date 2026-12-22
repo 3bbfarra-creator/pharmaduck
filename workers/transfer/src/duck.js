@@ -162,14 +162,20 @@ async function uploads(env) {
 // the Drive library: the best pieces for the question, only those matching at least half its words
 async function library(env, q, wide = 0) {
   const ws = Array.from(new Set(words(q))).slice(0, 12);
-  if (!ws.length || !roomFor(env, 'lib')) return [];
+  if (!ws.length) return [];
+  // the same words again (every slide of a deck, a repeated question) are not searched again
+  const key = new Request('https://duck.cache/lib/' + (await sha(ws.join(' ') + '|' + wide))), kept = await store.match(key);
+  if (kept) return kept.json();
+  if (!roomFor(env, 'lib')) return [];
   try {
     const r = await env.DB.prepare('SELECT rowid AS id, w, s, c, h, r, t FROM duck_lib WHERE duck_lib MATCH ? ORDER BY bm25(duck_lib) LIMIT ?')
       .bind(ws.map((w) => '"' + w.replace(/"/g, '') + '"').join(' OR '), wide || 6).all();
     // wide: a small model chooses after (find), so fewer shared words are enough
     const need = Math.max(1, Math.ceil(ws.length / (wide ? 4 : 2)));
-    return (r.results || []).filter((d) => { const have = new Set(String(d.w).split(' ')); return ws.filter((w) => have.has(w)).length >= need; })
+    const out = (r.results || []).filter((d) => { const have = new Set(String(d.w).split(' ')); return ws.filter((w) => have.has(w)).length >= need; })
       .slice(0, wide || LIB_MAX).map((d) => ({ i: 'l:' + d.id, k: 'lib', s: d.s, c: d.c, h: d.h, r: d.r, en: '', t: d.t }));
+    await store.put(key, new Response(JSON.stringify(out), { headers: { 'Cache-Control': 'max-age=86400' } }));   // a day: the library changes
+    return out;
   } catch (e) { return []; }   // no library yet
 }
 
@@ -978,29 +984,36 @@ async function evalOne(env, day, id, prompt) {
 }
 
 /* The search of a chat question (duckMind.js): every search line (the question, and the router's English lines, one per part) looks
-   in the notes by meaning and in the Drive library by words, with the browser's own word search (`ids`); a small model then
-   keeps what answers. When it can't say, the first few as before. The choice is kept a week with the question. */
+   in the notes by meaning, with the browser's own word search (`ids`), and in the Drive library by words when the notes are not
+   enough; a small model keeps what answers. When it can't say, the first few as before. The choice is kept a week with the question. */
 async function find(env, origin, { q, parts = [], ids = [], more = '' }) {
   const lines = [q, ...parts].filter(Boolean).slice(0, 5);
-  const [sems, libs] = await Promise.all([
-    semantic(env, origin, lines.map((x, k) => (k ? x : [x, more].filter(Boolean).join('\n')))).catch(() => lines.map(() => [])),
-    Promise.all(lines.map((x) => library(env, x, 6))),
-  ]);
+  const sems = await semantic(env, origin, lines.map((x, k) => (k ? x : [x, more].filter(Boolean).join('\n')))).catch(() => lines.map(() => []));
   const at = fuse([ids.map((i) => ({ i })), ...sems], CAND_NOTES).map((d) => d.i);
   const notes = await sectionsOf(env, origin, at);
-  const lib = fuse(libs, CAND_LIB);
-  const cands = [...notes, ...lib];
-  if (!cands.length) return [];
   const max = parts.length > 1 ? FIT_PARTS : FIT;
-  const key = new Request('https://duck.cache/pick/' + (await sha('v2|' + lines.join('|') + '|' + more.slice(0, 200) + '|' + cands.map((d) => d.i).join(','))));
-  const hit = await store.match(key);
-  let use = hit ? await hit.json() : null;
-  if (!use) {
-    use = await best(env, more ? q + '\n' + more.slice(0, 600) : q, parts, cands, max);
-    if (use) await store.put(key, new Response(JSON.stringify(use), { headers: { 'Content-Type': 'application/json', 'Cache-Control': `max-age=${CACHE_S}` } }));
+  let cands = notes;
+  const choose = async () => {
+    const key = new Request('https://duck.cache/pick/' + (await sha('v2|' + lines.join('|') + '|' + more.slice(0, 200) + '|' + cands.map((d) => d.i).join(','))));
+    const hit = await store.match(key);
+    if (hit) return hit.json();
+    const u = await best(env, more ? q + '\n' + more.slice(0, 600) : q, parts, cands, max);
+    if (u) await store.put(key, new Response(JSON.stringify(u), { headers: { 'Content-Type': 'application/json', 'Cache-Control': `max-age=${CACHE_S}` } }));
+    return u;
+  };
+  // The Drive library only when it is needed (owner, 2026-12-22): one search goes over up to all its 21,000 pieces, and D1 counts
+  // each. Needed: nothing in the notes answers, a part of the question no chosen section is about, or a risky question (a dose…)
+  const risky = riskyOf('', q);
+  let use = notes.length && !risky ? await choose() : [];
+  if (use) {
+    const got = new Set(use.map((k) => cands[k].i)), sem = sems.some((l) => l.length);
+    const need = !use.length ? lines : lines.filter((x, k) => k && sem && !sems[k].some((d) => got.has(d.i)));
+    const lib = need.length ? fuse(await Promise.all(need.map((x) => library(env, x, 6))), CAND_LIB) : [];
+    if (lib.length || (risky && notes.length)) { cands = [...notes, ...lib]; use = await choose(); }
   }
+  if (!cands.length) return [];
   if (!use) {
-    const strict = await library(env, q);
+    const strict = notes.length && !risky ? [] : await library(env, q);
     return [...notes.slice(0, parts.length > 1 ? 7 : MAX_IDS), ...strict];
   }
   // the small model may drop the obvious one: what the words and the meaning both put first always stays

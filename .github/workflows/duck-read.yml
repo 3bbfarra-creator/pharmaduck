@@ -79,7 +79,12 @@ jobs:
           sed -e 's/^name = "pharmaduck-transfer"/name = "pharmaduck-transfer-test"/' \
               -e 's/database_name = "pharmaduck-transfer"/database_name = "pharmaduck-test"/' \
               -e "s/^database_id = .*/database_id = \"$id\"/" -e 's/^crons = .*/crons = []/' wrangler.toml > wrangler.test.toml
-          cur=$($W d1 execute pharmaduck-test --remote --json -c wrangler.test.toml --command "SELECT v FROM duck_meta WHERE k='lib'" 2>/dev/null | jq -r '.[0].results[0].v // empty' || true)
+          # D1 not answering (its free day used up) is not «nothing loaded»: that loaded the whole library again, 42,000 rows
+          # written each time, on 2026-12-22 (the free plan has 100,000 a day for all the databases)
+          got=$($W d1 execute pharmaduck-test --remote --json -c wrangler.test.toml --command "SELECT v FROM duck_meta WHERE k='lib'" 2>/dev/null || true)
+          ok=$(echo "$got" | jq -r 'if type == "array" and .[0].success == true then "yes" else "no" end' 2>/dev/null || true)
+          cur=$(echo "$got" | jq -r '.[0].results[0].v // empty' 2>/dev/null || true)
+          [ "$ok" = yes ] || { echo "::warning::Quack library: D1 did not say what is loaded, so nothing was loaded now"; exit 0; }
           n=$(node duck-read.mjs sql "$cur")
           if [ "$n" != none ]; then
             $W d1 execute pharmaduck-test --remote --yes --file=duck-lib.sql -c wrangler.test.toml

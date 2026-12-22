@@ -97,8 +97,12 @@ jobs:
           # Once DUCK_SA_KEY is set, duck-read.yml loads it from Drive and the sheet is left alone.
           h=none; [ -z "$DUCK_SA_KEY" ] && h=$(node duck-lib.mjs || echo none)
           if [ "$h" != none ]; then
-            cur=$($W d1 execute pharmaduck-test --remote --json -c wrangler.test.toml --command "SELECT v FROM duck_meta WHERE k='lib'" 2>/dev/null | jq -r '.[0].results[0].v // empty' || true)
-            if [ "$cur" != "$h" ]; then $W d1 execute pharmaduck-test --remote --yes --file=duck-lib.sql -c wrangler.test.toml || echo "::warning::«اسأل البطة»: the library was not loaded"; fi
+            # D1 not answering (its free day used up) is not «nothing loaded»: that loaded the whole library again, 42,000 rows
+            # written each time, on 2026-12-22 (the free plan has 100,000 a day for all the databases)
+            got=$($W d1 execute pharmaduck-test --remote --json -c wrangler.test.toml --command "SELECT v FROM duck_meta WHERE k='lib'" 2>/dev/null || true)
+            ok=$(echo "$got" | jq -r 'if type == "array" and .[0].success == true then "yes" else "no" end' 2>/dev/null || true)
+            cur=$(echo "$got" | jq -r '.[0].results[0].v // empty' 2>/dev/null || true)
+            if [ "$ok" = yes ] && [ "$cur" != "$h" ]; then $W d1 execute pharmaduck-test --remote --yes --file=duck-lib.sql -c wrangler.test.toml || echo "::warning::«اسأل البطة»: the library was not loaded"; fi
           fi
           # first deploy tells the workers.dev address; the site's address follows from it
           out=$($W deploy -c wrangler.test.toml 2>&1); echo "$out"
