@@ -1,10 +1,8 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Brain, CircleHelp, LoaderCircle, RotateCcw, Square, Check, X } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Brain, CircleHelp, Play, LoaderCircle, RotateCcw, Square, Check, X } from 'lucide-react';
 import { twPost } from '@/lib/tweaks';
-import { EXAM, mark } from '@/lib/duckUnderstand';
-import { toolAsk, webAsk } from '@/lib/duckTools';
-import { deckAsk } from '@/lib/duckDeck';
-import { propAsk } from '@/lib/duckProp';
+import { EXAM } from '@/lib/duckUnderstand';
+import { useExam, startExam, stopExam, openExam, canGoOn } from '@/lib/duckExam';
 
 /* Quack's understanding on /dev (owner, 2026-12-22: «سوي 3و4…»): «امتحان الفهم» sends the messages of lib/duckUnderstand.js to
    the router and shows how many it read right, next to the run before it, so a change is measured; «شو ما فهم» lists the
@@ -12,60 +10,31 @@ import { propAsk } from '@/lib/duckProp';
    and it joins the exam. */
 const NAMES = { say: 'رد عادي (مش سؤال)', talk: 'رد من المحادثة', answer: 'سؤال', ask: 'سأل الطالب', chapter: 'شرح شابتر', web: 'بحث بالإنترنت', exam: 'امتحان', cards: 'بطاقات', sum: 'ملخص', table: 'جدول', flow: 'مخطط', poster: 'بوستر', deck: 'برزنتيشن', report: 'بحث', prop: 'بروبوزال', plan: 'خطة دراسة', patient: 'مريض افتراضي', viva: 'مناقشة', soap: 'حالة SOAP', calc: 'حساب', ddi: 'تداخلات', hot: 'المهم للامتحان', mnemo: 'طريقة حفظ', convert: 'تحويل ملف', edit: 'تعديل', none: 'ما فهم' };
 const nameOf = (k) => String(k).split('+').map((x) => NAMES[x] || x).join(' ثم ');
-const KEY = 'pd_duck_understand';
 const pct = (r) => (r && r.done ? Math.round((100 * r.ok) / r.done) : 0);
 
 export function DuckUnderstand() {
-  const [small, setSmall] = useState(false);
-  const [busy, setBusy] = useState('');
-  const [res, setRes] = useState(null);   // { at, small, ok, done, all, err, wrong: [{ q, want, got, first }], was }
-  const stop = useRef(false);
-  useEffect(() => { try { setRes(JSON.parse(localStorage.getItem(KEY) || 'null')); } catch { /* none */ } return () => { stop.current = true; }; }, []);
-  const go = async () => {
-    stop.current = false;
-    setBusy('…');
-    let list = EXAM;
-    // the messages developers marked in «شو ما فهم»
-    try { const m = await twPost('/duck/missed', {}); list = [...EXAM, ...m.rows.filter((x) => x.want).map((x) => [x.q, x.want, x.prev ? { h: [{ q: x.prev, a: '…' }] } : {}])]; } catch { /* the fixed ones */ }
-    const r = { at: Date.now(), small, ok: 0, done: 0, all: list.length, err: 0, smart: 0, alone: 0, wrong: [], was: res && res.small === small && res.done === res.all ? { ok: res.ok, done: res.done } : res && res.was };
-    for (const row of list) {
-      if (stop.current) break;
-      setBusy(`${r.done + r.err + 1} من ${list.length}`);
-      const o = row[2] || {};
-      // the keyword rules' hint goes with it, as in the chat
-      const hint = propAsk(row[0]) ? 'prop' : deckAsk(row[0]) ? 'deck' : webAsk(row[0]) ? 'web' : toolAsk(row[0]) || '';
-      const ask1 = () => twPost('/duck/rtest', { q: row[0], h: o.h, cards: o.cards, hint: hint || undefined, small: small || undefined });
-      const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
-      let used = true;
-      try {
-        let x = await ask1();
-        // the exam asks Gemini far faster than students do: when a minute's limit is reached, wait and ask once more
-        if (x.need && !x.smart && /a min|busy|no reply/.test(x.why || '') && !stop.current) { setBusy(`${r.done + r.err + 1} من ${list.length} · بستنى Gemini`); await wait(45000); x = await ask1(); }
-        used = !!x.need;
-        if (x.need && !x.smart) r.alone++;
-        const k = mark(row, x.out);
-        r.done++; if (x.smart) r.smart++;
-        if (k.ok) r.ok++; else r.wrong.push({ q: row[0], want: row[1], got: k.got, first: x.first, smart: x.smart, why: x.need && !x.smart ? x.why || '؟' : '' });
-      } catch { r.err++; if (r.err > 5 && !r.done) break; }
-      setRes({ ...r });
-      // Google's free limit is so many a minute
-      if (!small && used && !stop.current) await wait(3500);
-    }
-    try { localStorage.setItem(KEY, JSON.stringify(r)); } catch { /* full */ }
-    setBusy('');
-  };
+  const { res, busy, other } = useExam();
+  const [pick, setPick] = useState(null);
+  const small = pick ?? !!(busy && res && res.small);
+  // the run itself lives in lib/duckExam.js: it goes on while this page is closed, and picks up where it was cut
+  useEffect(() => { openExam(); }, []);
+  const more = !busy && !other && canGoOn(res);
   const p = pct(res);
   return (
     <section className="pd-dv-card">
       <h2><Brain size={18} /> امتحان الفهم</h2>
-      <p className="pd-dv-dim">{EXAM.length} رسالة زي ما بيكتبها الطلاب، ومع كل وحدة شو المفروض يفهم Quack منها. شغّله قبل وبعد أي تعديل عشان تعرف تحسّن ولا تراجع. «زي الطالب» بياخد 6 لـ 12 دقيقة ومن حصة Gemini اليومية، فالأحسن مرة باليوم.</p>
+      <p className="pd-dv-dim">{EXAM.length} رسالة زي ما بيكتبها الطلاب، ومع كل وحدة شو المفروض يفهم Quack منها. شغّله قبل وبعد أي تعديل عشان تعرف تحسّن ولا تراجع. «زي الطالب» بياخد 6 لـ 12 دقيقة ومن حصة Gemini اليومية، فالأحسن مرة باليوم. بيضل شغال وإنت بصفحات الموقع التانية، ولو سكّرت الموقع بيكمّل من نفس الرسالة لما ترجع لهون.</p>
       <div className="pd-dke-opts"><div>
-        <button type="button" className={small ? '' : 'on'} onClick={() => setSmall(false)}>زي الطالب</button>
-        <button type="button" className={small ? 'on' : ''} onClick={() => setSmall(true)}>الموديل الصغير لحاله</button>
+        <button type="button" disabled={!!busy} className={small ? '' : 'on'} onClick={() => setPick(false)}>زي الطالب</button>
+        <button type="button" disabled={!!busy} className={small ? 'on' : ''} onClick={() => setPick(true)}>الموديل الصغير لحاله</button>
       </div></div>
       {busy
-        ? <button type="button" className="pd-dv-go" onClick={() => { stop.current = true; }}><Square size={16} /> وقّف · {busy} <LoaderCircle size={16} className="pd-dk-spin" /></button>
-        : <button type="button" className="pd-dv-go" onClick={go}><Brain size={16} /> ابدأ امتحان الفهم</button>}
+        ? <button type="button" className="pd-dv-go" onClick={stopExam}><Square size={16} /> وقّف · {busy} <LoaderCircle size={16} className="pd-dk-spin" /></button>
+        : other ? <p className="pd-dv-dim">الامتحان شغال بتبويب تاني من الموقع.</p>
+        : <>
+            {more && <button type="button" className="pd-dv-go" onClick={() => { setPick(null); startExam(res.small, true); }}><Play size={16} /> كمّل من وين وقف ({res.seen.length} من {res.all})</button>}{' '}
+            <button type="button" className="pd-dv-go" onClick={() => startExam(small)}><Brain size={16} /> {more ? 'من الأول' : 'ابدأ امتحان الفهم'}</button>
+          </>}
       {res && (
         <div className="pd-dkm">
           <div className={'pd-dkm-row ' + (p >= 85 ? 'ok' : p >= 70 ? 'warn' : 'bad')}>

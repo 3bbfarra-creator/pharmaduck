@@ -16,7 +16,7 @@ const SESSION_KEY = 'pd_auth_session';   // {token, name, email, emailOk}
 const SYNC_KEY = 'pd_auth_sync';         // {ver, hash, at}
 const BASE_KEY = 'pd_auth_base';         // the last progress this device and the account agreed on (encoded), for merging
 const RELOAD_KEY = 'pd_auth_reloaded';   // sessionStorage: don't reload twice in a row
-const SKIP_DEVICE = /^pd_xp_rem$|^jamid_|^pdx_push|^pdx_install|^game_orientation$|^balanceEditorData$|^lastGameStats$/;
+const SKIP_DEVICE = /^pd_xp_rem$|^jamid_|^pdx_push|^pdx_install|^game_orientation$|^balanceEditorData$|^lastGameStats$|^pd_duck_understand$/;
 const EVERY = 45000;                     // look for changes to send every 45 s (and when the page is hidden)
 
 export const accountsAvailable = !!URL_BASE;
