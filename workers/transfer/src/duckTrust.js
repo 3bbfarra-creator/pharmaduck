@@ -186,12 +186,19 @@ export async function embedMissing(env, origin, SHARD) {
   return { done: hs.length - miss.length + take.length, left: Math.max(0, miss.length - take.length), all: hs.length };
 }
 // → [{ i, s }] the best sections by meaning, s the cosine
-export async function semantic(env, origin, q, n = 6) {
-  if (!env.AI) return [];
+// (or, for a list of questions, one list each: a single request to the model)
+export async function semantic(env, origin, qs, n = 6) {
+  const many = Array.isArray(qs), texts = (many ? qs : [qs]).map((q) => q.slice(0, 1500));
+  const none = many ? texts.map(() => []) : [];
+  if (!env.AI) return none;
   const hs = await hashes(origin);
   const have = await vectors(env, hs.length);
-  if (!have.size) return [];
-  const [v] = await embed(env, [q.slice(0, 1500)]);
+  if (!have.size) return none;
+  const vs = await embed(env, texts);
+  const all = texts.map((_, k) => near(vs[k], hs, have, n));
+  return many ? all : all[0];
+}
+function near(v, hs, have, n) {
   if (!v) return [];
   const norm = Math.sqrt(v.reduce((a, x) => a + x * x, 0)) || 1;
   const qv = Float32Array.from(v, (x) => x / norm / 127);
@@ -208,14 +215,6 @@ export async function semantic(env, origin, q, n = 6) {
   // bge-m3: a related section is ~0.55 and up, an unrelated one ~0.3–0.45
   return out.filter((x) => x.s >= Math.max(0.5, top - 0.08)).slice(0, n);
 }
-// the browser's word-search ids and the meaning search, by reciprocal rank: a section both found comes first
-export function mergeIds(lex, sem, n) {
-  const score = new Map();
-  lex.forEach((i, r) => score.set(i, (score.get(i) || 0) + 1 / (8 + r)));
-  sem.forEach((x, r) => score.set(x.i, (score.get(x.i) || 0) + 1 / (8 + r)));
-  return Array.from(score.entries()).sort((a, z) => z[1] - a[1]).slice(0, n).map(([i]) => i);
-}
-
 /* ---------- 7. «بلّغ عن غلط» and the corrections ---------- */
 export async function ensureTrust(env) {
   await env.DB.batch([

@@ -72,7 +72,7 @@ export default function DuckEval() {
     const qs = pickSome(all, n);
     if (!qs.length) { setBusy(''); return; }
     const ids = [];
-    for (const q of qs) { let f = []; try { f = await searchNotes(q.q + ' ' + q.o.join(' ')); } catch { /* none */ } ids.push(f.map((d) => d.i)); }
+    for (const q of qs) { let f = []; try { f = await searchNotes(q.q + ' ' + q.o.join(' '), '', 8); } catch { /* none */ } ids.push(f.map((d) => d.i)); }
     const res = { at: Date.now(), n: qs.length, rows: {} };
     for (const id of models) {
       const row = { ok: 0, bad: 0, none: 0, err: 0, ms: 0, wrong: [] };

@@ -1,0 +1,102 @@
+// Quack's mind (owner, 2026-12-22: «شو ضايل لكواك عشان نطور من ذكاء ردوده وفهمه للطلب» → «سوي 3و4و5و6و7و8»), used by duck.js:
+//   memory()   1. a chat's older turns kept as a short hidden summary, so «ارجع لأول نقطة» still knows what it was. The chat
+//                 stores it and sends it back; the student never sees it.
+//   best()     5. the search before an answer finds ~20 passages (words + meaning in the notes, words in Arabic and English in
+//                 the Drive library), and a small model keeps the ones that really answer; nothing fits → none is sent.
+//              7. a question made of several (`parts`, from the router) is searched part by part, then answered once.
+//   checkOf()  8. the small question after an explanation, read from the end of the answer and checked against it.
+//   miss*()    4. «شو ما فهم»: messages Quack did not understand, with no name, account or device, for the developers;
+//                 one given its right reading joins «امتحان الفهم» (3).
+import { aiSmall, jsonIn } from './duckRoute.js';
+
+const norm = (s) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
+
+/* ---------- 1. the memory ---------- */
+export const MEM_MAX = 1500;
+const MEM_SYS = `You keep the private memory of a chat between a university student and a study assistant. You get the memory so far and the next turns. Write the new memory: one text that replaces the old one.
+Keep, in the order they happened (numbered): each subject discussed and the main point or conclusion given; what was made (quiz, summary, slides, research) and about what; what the student found hard, got wrong or asked to come back to; how they want to be answered. Keep drug names, numbers and terms exactly as written. Shorten the oldest points first. Never add a fact that is not in the turns. No names, phone numbers or emails.
+Reply with the memory text only: plain lines, at most 180 words, in the student's language with English terms.`;
+export async function memory(env, old, turns) {
+  const text = (old ? `Memory so far:\n${old}\n\n` : '') + 'Next turns:\n' + turns.map((x) => `Student: ${x.q}\nAssistant: ${x.a}`).join('\n\n');
+  const r = await aiSmall(env, MEM_SYS, text, { max: 700, first: '@cf/qwen/qwen3-30b-a3b-fp8', ms: 15000, read: (a) => (norm(a).length > 15 ? String(a).trim() : null) });
+  return r.out.slice(0, MEM_MAX);
+}
+
+/* ---------- 5 and 7. the passages that answer ---------- */
+const PICK_SYS = `You choose which passages of a student's study notes help answer a question. Passages are Arabic, English or both; the question may be in the other language. Judge by meaning, in the sense the question intends, not by shared words.
+Reply with JSON only: {"use":[numbers, the most useful first]}. Take only passages that hold part of the answer; when the question has several parts, cover every part. If none is about what is asked: {"use":[]}.`;
+// lists of candidates, best first, by reciprocal rank: found by several searches comes first
+export function fuse(lists, n) {
+  const score = new Map(), doc = new Map();
+  lists.forEach((l) => l.forEach((d, r) => { score.set(d.i, (score.get(d.i) || 0) + 1 / (8 + r)); if (!doc.has(d.i)) doc.set(d.i, d); }));
+  return Array.from(score.entries()).sort((a, z) => z[1] - a[1]).slice(0, n).map(([i]) => doc.get(i));
+}
+// → the positions in `cands` to answer from, or null when the small model could not say
+export async function best(env, q, parts, cands, max) {
+  if (!cands.length) return [];
+  const text = `Question: ${q.slice(0, 1200)}${parts.length > 1 ? `\nIts parts:\n${parts.map((p) => '- ' + p).join('\n')}` : ''}\n\nPassages:\n`
+    + cands.map((d, k) => `${k + 1}. ${norm(`${d.s} · ${d.c || ''} · ${d.h}${d.en ? ` (${d.en})` : ''}: ${d.t}`).slice(0, 420)}`).join('\n') + `\n\nAt most ${max} numbers.`;
+  try {
+    const r = await aiSmall(env, PICK_SYS, text, { max: 120, ms: 5000, tries: 1, read: (a) => {
+      const j = jsonIn(a);
+      if (!j || !Array.isArray(j.use)) return null;
+      return Array.from(new Set(j.use.map((x) => Math.floor(+x) - 1))).filter((k) => k >= 0 && k < cands.length).slice(0, max);
+    } });
+    return r.out;
+  } catch (e) { return null; }
+}
+
+/* ---------- 8. did he understand? ---------- */
+export const CHECK_ASK = 'بعد الشرح كله، زيد سطر أخير لحاله بيبدأ بـ [تأكد] وبعده JSON بسطر واحد: {"q":"سؤال قصير بيتأكد إنه فهم الفكرة الأساسية (فهم مش حفظ كلمة)","o":["الخيار الصح","خيار غلط","خيار غلط"],"a":0,"why":"ليش الصح صح، بجملة من الشرح اللي كتبته"}. جواب السؤال لازم يكون واضح من شرحك نفسه، وخيار واحد بس صح. نفس لغة الشرح. إذا الرسالة مش طلب شرح، ما تكتب هالسطر.';
+const TAIL = /\n?[ \t>*]*\[\s*(?:تأكد|تاكد)\s*\]\**[:：]?\s*([\s\S]*)$/;
+export const cutCheck = (a) => { const m = String(a).match(TAIL); return m ? { a: a.slice(0, m.index).trim(), raw: m[1] } : { a, raw: '' }; };
+// the question only when it is whole and its reason is in the answer the student reads (`words`: duckText.js)
+export function checkOf(raw, a, words) {
+  const j = raw ? jsonIn(raw) : null;
+  if (!j || typeof j.q !== 'string' || !Array.isArray(j.o)) return null;
+  const one = (x, n) => norm(x).replace(/\[\d{1,2}\]/g, '').slice(0, n).trim();
+  const o = j.o.map((x) => one(x, 160)), k = Math.floor(+j.a), q = one(j.q, 300), why = one(j.why, 400);
+  if (q.length < 6 || !why || o.length < 2 || o.length > 4 || o.some((x) => !x) || new Set(o.map((x) => x.toLowerCase())).size < o.length || !(k >= 0 && k < o.length)) return null;
+  const have = new Set(words(a)), ws = Array.from(new Set(words(`${o[k]} ${why}`)));
+  if (!ws.length || ws.filter((w) => have.has(w)).length / ws.length < 0.45) return null;
+  // the right one is not always the first: moved by the question's own letters, so a kept answer stays the same
+  const to = Array.from(q).reduce((s, c) => (s * 31 + c.codePointAt(0)) % 9973, 7) % o.length;
+  const right = o.splice(k, 1)[0]; o.splice(to, 0, right);
+  return { q, o, a: to, why };
+}
+
+/* ---------- 4. «شو ما فهم» ---------- */
+// what: 'lost' the router could not read it · 'guess' it guessed and nobody confirmed · 'again' the student said it was
+// misunderstood or asked the same again · 'off' the reviewer found the answer took it in another sense
+const KEEP_DAYS = 45;
+let missReady = false;
+async function ensureMiss(env) {
+  if (missReady) return;
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS duck_miss (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, q TEXT NOT NULL UNIQUE, prev TEXT, what TEXT NOT NULL, did TEXT, n INTEGER NOT NULL DEFAULT 1, want TEXT, state TEXT NOT NULL DEFAULT 'new')").run();
+  missReady = true;
+}
+// nothing that says who: addresses, links, handles and long numbers (a phone, a university number) are taken out
+export const anon = (s, n = 400) => norm(s).replace(/\S+@\S+/g, '…').replace(/https?:\/\/\S+/gi, '…').replace(/@\w+/g, '…').replace(/[+٠-٩\d][٠-٩\d\s-]{5,}[٠-٩\d]/g, '…')
+  .replace(/((?:اسمي|أنا اسمي|انا اسمي|my name is|الاسم)\s*[:：]?\s*)\S+(\s+\S+)?/gi, '$1…').slice(0, n);
+export async function missed(env, now, { q, prev = '', what, did = '' }) {
+  try {
+    await ensureMiss(env);
+    const t = anon(q);
+    if (t.length < 2) return;
+    await env.DB.prepare('INSERT INTO duck_miss (at, q, prev, what, did) VALUES (?, ?, ?, ?, ?) ON CONFLICT (q) DO UPDATE SET n = n + 1, at = excluded.at')
+      .bind(now, t, anon(prev), what, String(did).slice(0, 200)).run();
+  } catch (e) { /* the chat goes on */ }
+}
+export async function missList(env, body, now, DOS) {
+  await ensureMiss(env);
+  const id = Math.floor(+body.mid);
+  if (id) {
+    if (body.drop) await env.DB.prepare('DELETE FROM duck_miss WHERE id = ?').bind(id).run();
+    else if (body.want === 'say' || Object.hasOwn(DOS, body.want)) await env.DB.prepare("UPDATE duck_miss SET want = ?, state = 'exam' WHERE id = ?").bind(body.want, id).run();
+    else return [400, { error: 'bad' }];
+    return [200, { ok: true }];
+  }
+  await env.DB.prepare("DELETE FROM duck_miss WHERE state = 'new' AND at < ?").bind(now - KEEP_DAYS * 864e5).run();
+  const r = await env.DB.prepare("SELECT id, at, q, prev, what, did, n, want, state FROM duck_miss ORDER BY (state = 'new') DESC, at DESC LIMIT 200").all();
+  return [200, { rows: r.results || [], dos: Object.keys(DOS) }];
+}

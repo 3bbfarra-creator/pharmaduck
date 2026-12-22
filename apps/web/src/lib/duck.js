@@ -102,17 +102,25 @@ export const seePic = (img) => post('/duck/see', { img, id: deviceId() });
 // opt.find: a presentation's topic, for the worker's library search
 // opt.img: a picture (data: URL) · opt.doc/docName/docCut: a file's text · opt.seen: what seePic read
 // (searched together with the question, so a picture or a file finds its notes too)
+// opt.mem: the chat's hidden memory · opt.parts/hard/check: what the router said of a question (duckRoute.js `find`, `hard`, `teach`)
+// opt.mode 'talk': a reply from the conversation alone, nothing is searched
 export async function askDuck(q, route, hist = [], opt = {}) {
-  const h = hist.slice(-2).map((x) => ({ q: String(x.q).slice(0, 600), a: String(x.a).slice(0, 900) }));
+  const talk = opt.mode === 'talk';
+  const h = hist.slice(-4).map((x) => ({ q: String(x.q).slice(0, 600), a: String(x.a).slice(0, talk ? 4000 : 900) }));
   if (!URL_BASE) { const e = new Error('net'); e.code = 'net'; throw e; }
   let found = [];
   const extra = [opt.seen, opt.doc && opt.doc.slice(0, 1500)].filter(Boolean).join(' ');
   if (opt.ids) found = opt.ids.map((i) => ({ i }));
-  else try { found = await searchNotes(opt.mean ? (q.length > 80 ? q + ' ' : '') + opt.mean : extra ? q + ' ' + extra : q.length < 40 && h.length ? h[h.length - 1].q + ' ' + q : q, route); } catch { /* no index: the duck still says it found nothing */ }
+  else if (!talk) try {
+    found = await searchNotes(opt.mean ? (q.length > 80 ? q + ' ' : '') + opt.mean : extra ? q + ' ' + extra : q.length < 40 && h.length ? h[h.length - 1].q + ' ' + q : q, route, opt.mode ? 4 : 8);
+    // the router's English search lines too; the worker keeps what really answers (duckMind.js)
+    if (!opt.mode) for (const x of opt.parts || []) found.push(...(await searchNotes(x, route, 4)));
+    found = Array.from(new Map(found.map((d) => [d.i, d])).values()).slice(0, 16);
+  } catch { /* no index: the duck still says it found nothing */ }
   return post('/duck/ask', {
     q, ids: found.map((d) => d.i), route, id: deviceId(), h, mode: opt.mode || undefined, token: (currentAccount() || {}).token || undefined,
     pin: opt.ids ? 1 : undefined,   // chosen sections (a chapter's step, a tool): the worker adds no search by meaning
-    find: opt.find || undefined, size: opt.size || undefined, how: opt.how || undefined, mean: opt.mean || undefined, img: opt.img || undefined, seen: opt.seen || undefined, doc: opt.doc || undefined, docName: opt.docName || undefined, docCut: opt.docCut || undefined,
+    mem: opt.mem || undefined, parts: opt.parts || undefined, hard: opt.hard || undefined, check: opt.check || undefined, find: opt.find || undefined, size: opt.size || undefined, how: opt.how || undefined, mean: opt.mean || undefined, img: opt.img || undefined, seen: opt.seen || undefined, doc: opt.doc || undefined, docName: opt.docName || undefined, docCut: opt.docCut || undefined,
   });
 }
 
@@ -199,6 +207,10 @@ export function stepsOf(ch, max = 1800) {
 export const verifyDuck = (q, a, ids, by) => post('/duck/verify', { q, a, ids, by, id: deviceId(), token: (currentAccount() || {}).token || undefined });
 export const reportDuck = (r) => post('/duck/report', { ...r, id: deviceId() });
 
+/* The chat's memory (owner, 2026-12-22: «الملخص خليه محتفظ فيه بذاكرته بدون ما يشوف الطالب»): its older turns folded into a
+   few lines by the worker (duckMind.js). Kept in the chat, sent with every message, never shown. '' when it can't. */
+export const foldChat = (mem, turns) => post('/duck/mem', { mem, h: turns.map((x) => ({ q: String(x.q).slice(0, 500), a: String(x.a).slice(0, 1200) })), id: deviceId() }).then((r) => String(r.mem || '')).catch(() => '');
+
 /* The smart router (owner, 2026-12-21; worker src/duckRoute.js): what to do with a message — { steps } or { ask, opts } —
    from a small model that also reads the last turns. Free; null on any failure or after ROUTE_MS, and the chat then
    falls back to its keyword rules. */
@@ -207,7 +219,7 @@ export async function routeMsg(q, hist = [], cards = [], opt = {}) {
   if (!URL_BASE) return null;
   const h = hist.slice(-2).map((x) => ({ q: String(x.q).slice(0, 300), a: String(x.a).slice(0, 300) }));
   try {
-    const r = await Promise.race([post('/duck/route', { q, h, how: opt.how || undefined, hint: opt.hint || undefined, file: opt.file || undefined, cards: cards.map(({ ref, say }) => ({ ref, say })), id: deviceId() }), new Promise((ok) => setTimeout(() => ok(null), ROUTE_MS))]);
+    const r = await Promise.race([post('/duck/route', { q, h, mem: opt.mem || undefined, how: opt.how || undefined, hint: opt.hint || undefined, file: opt.file || undefined, cards: cards.map(({ ref, say }) => ({ ref, say })), id: deviceId() }), new Promise((ok) => setTimeout(() => ok(null), ROUTE_MS))]);
     return r && (r.steps || r.ask || r.say) ? r : null;
   } catch { return null; }
 }
