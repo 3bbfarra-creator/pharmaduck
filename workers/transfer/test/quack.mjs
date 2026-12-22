@@ -127,6 +127,10 @@ await item(6, '«شو نعمل» is there even when the writer left it out', asy
   const a = await ddi('warfarin مع rifampicin؟', 'الآلية: بيحفّز الإنزيمات [1].'), b = await ddi('metronidazole and warfarin together?', 'Mechanism: it inhibits CYP2C9 [1].');
   return all({ ar: /\nشو نعمل: /.test(a.a), en: /\nWhat to do: /.test(b.a) });
 });
+await item(6, 'lines in another language than the question\'s are replaced', async () => {
+  const r = await ddi('warfarin مع rifampicin؟', 'Mechanism: it induces the enzymes [1].\nWhat to do: monitor INR [1].');
+  return all({ gone: !/Mechanism|What to do/.test(r.a), mech: /\nالآلية: /.test(r.a), todo: /\nشو نعمل: /.test(r.a) });
+});
 await item(12, 'a question asked back is not an answer', async () => {
   const r = await ask({ q: 'شو جرعة الـ colistin لمريض الكلى؟', ids: [1, 2], study: 1 }, { main: 'شو قصدك بالضبط؟ وضّحلي سؤالك عشان أساعدك.' });
   return all({ says: /ما لقيت جواب موثوق/.test(r.a), free: r.used === 0 });

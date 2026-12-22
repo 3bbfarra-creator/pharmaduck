@@ -72,7 +72,9 @@ const MECH = /(?:ال)?آلي[ةه]|mechanism/i;
 // the answer: yes or no and how bad (the table's), then the AI's lines · pairs[k] is source k + 1
 export function ddiAnswer(q, pairs, body) {
   const en = isEn(q), L = en ? SEV.en : SEV.ar;
-  let rest = String(body || '').split('\n').filter((l) => !AGAIN.test(l.replace(/\[\d+\]/g, ''))).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  // a line in the other language than the question's goes; the table's reason and the site's own «شو نعمل» take its place
+  const other = (l) => /\p{L}{3}/u.test(l) && /[\u0600-\u06FF]/.test(l) === en;
+  let rest = String(body || '').split('\n').filter((l) => !other(l) && !AGAIN.test(l.replace(/\[\d+\]/g, ''))).join('\n').replace(/\n{3,}/g, '\n\n').trim();
   if (pairs.length === 1) {
     const p = pairs[0];
     const head = en
