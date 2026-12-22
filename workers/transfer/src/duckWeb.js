@@ -117,14 +117,14 @@ export function yearOf({ url = '', t = '', s = '', d = '' }) {
 }
 async function dated(hits) {
   const l = hits.map((h) => ({ ...h, y: h.y || yearOf(h) }));
-  const idOf = (h) => { const m = h.url.match(/(?:pubmed\.ncbi\.nlm\.nih\.gov|ncbi\.nlm\.nih\.gov\/pubmed|europepmc\.org\/article\/med)\/(\d+)/i), c = h.url.match(/\/(PMC\d+)/i); return m ? m[1] : c ? c[1].toUpperCase() : ''; };
+  const idOf = (h) => { const m = h.url.match(/(?:pubmed\.ncbi\.nlm\.nih\.gov|ncbi\.nlm\.nih\.gov\/pubmed|europepmc\.org\/article\/med)\/(\d+)/i), c = h.url.match(/\/(PMC\d+)/i), d = h.url.match(/\/(10\.\d{4,9}\/[^?#\s"]+)/); return m ? m[1] : c ? c[1].toUpperCase() : d ? d[1].toLowerCase().replace(/\/(?:full|pdf|abstract|epub)$/, '') : ''; };
   const ids = Array.from(new Set(l.filter((h) => !h.y).map(idOf).filter(Boolean)));
   if (ids.length) {
     try {
-      const q = ids.map((i) => (/^PMC/.test(i) ? `PMCID:${i}` : `(EXT_ID:${i} AND SRC:MED)`)).join(' OR ');
+      const q = ids.map((i) => (/^PMC/.test(i) ? `PMCID:${i}` : /^10\./.test(i) ? `DOI:"${i}"` : `(EXT_ID:${i} AND SRC:MED)`)).join(' OR ');
       const j = await getJson(`https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=${encodeURIComponent(q)}&resultType=lite&format=json&pageSize=25`, { signal: AbortSignal.timeout(4000) });
       const by = {};
-      ((j.resultList && j.resultList.result) || []).forEach((r) => { [r.pmid, r.pmcid].forEach((i) => { if (i) by[i] = +r.pubYear || 0; }); });
+      ((j.resultList && j.resultList.result) || []).forEach((r) => { [r.pmid, r.pmcid, String(r.doi || '').toLowerCase()].forEach((i) => { if (i) by[i] = +r.pubYear || 0; }); });
       l.forEach((h) => { if (!h.y) h.y = by[idOf(h)] || 0; });
     } catch (e) { /* their year stays unknown */ }
   }
@@ -149,13 +149,14 @@ async function tavily(env, q) {
   const only = await tavilyOf(env, q, { include_domains: [...OFFICIAL, ...JOURNAL, ...REFERENCE] });
   return only.length ? only : hits.length ? hits : null;
 }
-async function tavilyOf(env, q, domains) {
+// more: the domains to search in or leave out, and include_raw_content for the page's own text (no extra cost)
+async function tavilyOf(env, q, more) {
   const j = await getJson('https://api.tavily.com/search', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + env.TAVILY_API_KEY },
-    body: JSON.stringify({ query: q, max_results: 10, ...domains, search_depth: 'basic' }),
+    body: JSON.stringify({ query: q, max_results: 10, ...more, search_depth: 'basic' }),
   });
-  return (j.results || []).map((r) => ({ t: r.title || host(r.url), url: r.url, s: cut(r.content, S_MAX), ...(r.published_date ? { d: r.published_date } : {}) })).filter((h) => h.url && h.s);
+  return (j.results || []).map((r) => ({ t: r.title || host(r.url), url: r.url, s: cut(r.content, S_MAX), ...(r.published_date ? { d: r.published_date } : {}), ...(r.raw_content ? { raw: r.raw_content } : {}) })).filter((h) => h.url && h.s);
 }
 
 /* 3. Wikipedia and Europe PMC: free, no key */
@@ -192,9 +193,31 @@ export async function webFind(env, q) {
   return { via: '', hits: [], weak };
 }
 // the pages a research may cite: whole addresses (Google's are redirects, so it is not asked), and no encyclopedia anyone can edit
+// Tavily gives the page's own text too, so the treatment at the end of a page is read and not only its first lines
+const CLINIC = 'msdmanuals.com merckmanuals.com mayoclinic.org clevelandclinic.org hopkinsmedicine.org statpearls.com medscape.com'.split(' ');
+const REF_MAX = 7000, TREATS = /treat|therap|first.line|recommend|manage|drug|dose|guideline|avoid/i;
+// a page without its menus and links: its start, and what it says of treatment
+export function pageText(raw) {
+  const ls = Array.from(new Set(String(raw).split('\n').map((l) => l.replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\s+/g, ' ').trim()).filter((l) => l.length > 60 && /[a-z]{3} [a-z]{2}/i.test(l) && !/cookie|copyright|©|javascript|\bdoi\b/i.test(l))));
+  const on = new Set();
+  let n = 0;
+  const take = (re, max) => ls.forEach((l, k) => { if (!on.has(k) && re.test(l) && n + l.length < max) { on.add(k); n += l.length; } });
+  take(TREATS, REF_MAX * 0.6); take(/./, REF_MAX);
+  return ls.filter((l, k) => on.has(k)).join('\n');
+}
+// a draft sent for comments, a scope: not what the body recommends
+const DRAFT = /\bdraft|consultation|\bscope\b|concept.paper|comments/i;
+const updated = (raw) => { const m = String(raw || '').match(/last (?:updated?|reviewed|revised|modified|full review)\b[^\d\n]{0,30}(?:\d{1,2}[ ,/.-]+){0,2}(?:[a-z]{3,9}\.?[ ,]+)?((?:19|20)\d\d)(?!\d)/i); return m && +m[1] <= thisYear() ? +m[1] : 0; };
 export async function webRefs(env, q, press = false) {
-  for (const fn of [() => tavily(env, q), () => free(q)]) {
-    try { const hits = trusted(await fn(), press ? 1 : 2).filter((h) => !under(host(h.url), ['wikipedia.org'])); if (hits.length) return { hits: (await dated(hits)).map((h) => ({ ...h, host: host(h.url), press: rankOf(host(h.url)) === 1 })) }; } catch (e) { /* the next one */ }
+  const raw = { include_raw_content: true };
+  const known = async () => (env.TAVILY_API_KEY && !press ? tavilyOf(env, q, { ...raw, include_domains: [...OFFICIAL, ...JOURNAL.filter((h) => h !== 'europepmc.org'), ...CLINIC] }) : null);
+  const any = async () => (env.TAVILY_API_KEY ? tavilyOf(env, q, { ...raw, exclude_domains: DROP.slice(0, 60) }) : null);
+  for (const fn of [known, any, () => free(q)]) {
+    try {
+      const hits = trusted(await fn(), press ? 1 : 2).filter((h) => !under(host(h.url), ['wikipedia.org']));
+      const late = (h) => (DRAFT.test(h.t + ' ' + h.url) ? 2 : 0) + (isOld(h) ? 1 : 0);
+      if (hits.length) return { hits: (await dated(hits.map((h) => ({ ...h, y: updated(h.raw) || h.y })))).sort((a, b) => late(a) - late(b)).map(({ raw: page, ...h }) => { const t = pageText(page || ''); return { ...h, s: t.length > h.s.length ? t : h.s, host: host(h.url), press: rankOf(host(h.url)) === 1 }; }) };
+    } catch (e) { /* the next one */ }
   }
   return { hits: [] };
 }
