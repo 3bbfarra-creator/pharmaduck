@@ -96,7 +96,7 @@ export async function post(path, body) {
   return j;
 }
 // what a student's picture says: { text, fig } (the worker's /duck/see)
-export const seePic = (img) => post('/duck/see', { img, id: deviceId() });
+export const seePic = (img) => post('/duck/see', { img, id: deviceId(), token: (currentAccount() || {}).token || undefined });
 
 // opt.ids: these sections instead of a search (a chapter's step) · opt.mode: 'teach' | 'quiz' | 'deck' | 'deckfill'
 // opt.find: a presentation's topic, for the worker's library search
@@ -209,7 +209,7 @@ export const reportDuck = (r) => post('/duck/report', { ...r, id: deviceId() });
 
 /* The chat's memory (owner, 2026-12-22: «الملخص خليه محتفظ فيه بذاكرته بدون ما يشوف الطالب»): its older turns folded into a
    few lines by the worker (duckMind.js). Kept in the chat, sent with every message, never shown. '' when it can't. */
-export const foldChat = (mem, turns) => post('/duck/mem', { mem, h: turns.map((x) => ({ q: String(x.q).slice(0, 500), a: String(x.a).slice(0, 1200) })), id: deviceId() }).then((r) => String(r.mem || '')).catch(() => '');
+export const foldChat = (mem, turns) => post('/duck/mem', { mem, h: turns.map((x) => ({ q: String(x.q).slice(0, 500), a: String(x.a).slice(0, 1200) })), id: deviceId(), token: (currentAccount() || {}).token || undefined }).then((r) => String(r.mem || '')).catch(() => '');
 
 /* The smart router (owner, 2026-12-21; worker src/duckRoute.js): what to do with a message — { steps } or { ask, opts } —
    from a small model that also reads the last turns. Free; null on any failure or after ROUTE_MS, and the chat then
@@ -219,7 +219,7 @@ export async function routeMsg(q, hist = [], cards = [], opt = {}) {
   if (!URL_BASE) return null;
   const h = hist.slice(-2).map((x) => ({ q: String(x.q).slice(0, 300), a: String(x.a).slice(0, 300) }));
   try {
-    const r = await Promise.race([post('/duck/route', { q, h, mem: opt.mem || undefined, how: opt.how || undefined, hint: opt.hint || undefined, file: opt.file || undefined, cards: cards.map(({ ref, say }) => ({ ref, say })), id: deviceId() }), new Promise((ok) => setTimeout(() => ok(null), ROUTE_MS))]);
+    const r = await Promise.race([post('/duck/route', { q, h, mem: opt.mem || undefined, how: opt.how || undefined, hint: opt.hint || undefined, file: opt.file || undefined, cards: cards.map(({ ref, say }) => ({ ref, say })), id: deviceId(), token: (currentAccount() || {}).token || undefined }), new Promise((ok) => setTimeout(() => ok(null), ROUTE_MS))]);
     return r && (r.steps || r.ask || r.say) ? r : null;
   } catch { return null; }
 }

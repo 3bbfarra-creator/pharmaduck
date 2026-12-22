@@ -20,7 +20,7 @@
 // week in the Cache API, so a question asked again costs nothing.
 import { words, sectionText, clean } from './duckText.js';
 import { accountOf } from './account.js';
-import { devOf } from './tweaks.js';
+import { devOf, isAdminAcct } from './tweaks.js';
 import { prop, propCheck } from './duckProp.js';
 import { webFind, webHost, webCheck } from './duckWeb.js';
 import { route, think, thinkSmart, DOS } from './duckRoute.js';
@@ -61,9 +61,12 @@ async function bump(env, who, day, max) {
 
 // a question that got no answer is not taken from the day's allowance
 const giveBack = async (env, whos, day) => { try { for (const w of whos) await env.DB.prepare('UPDATE duck_use SET n = n - 1 WHERE who = ? AND day = ? AND n > 0').bind(w, day).run(); } catch (e) { /* the count stays */ } };
+// the owner's account has no daily limits and is not counted (owner, 2026-12-22); the AI providers' own free limits still hold
+const boss = async (env, body, now) => { try { return isAdminAcct(env, body && body.token ? await accountOf(env, body.token, now) : null); } catch (e) { return false; } };
 // one question off the day: the account's (or the guest device's), then the device's total whoever is signed in on it
 // (owner, 2026-12-22: a new account on the same phone is not a new 60), then the network's. What a later limit refuses is given back.
 export async function spend(env, day, acct, dev, ip) {
+  if (isAdminAcct(env, acct)) return { left: undefined, back: async () => undefined };
   const all = [[acct ? 'a:' + acct.id : 'd:' + dev, acct ? +env.DUCK_ACCOUNT_DAY || 60 : +env.DUCK_DEVICE_DAY || 25], ['dt:' + dev, +env.DUCK_DEVICE_MAX || 85], ['ip:' + ip, +env.DUCK_IP_DAY || 200]];
   const took = [];
   let left = Infinity;
@@ -796,8 +799,10 @@ async function see(body, env, now, ip) {
   if (hit) return [200, await hit.json()];
   await ensure(env);
   const day = new Date(now).toISOString().slice(0, 10);
-  if ((await bump(env, 'see:' + dev, day, +env.DUCK_SEE_DAY || 40)) < 0) return [429, { error: 'limit' }];
-  if ((await bump(env, 'ip:' + ip, day, +env.DUCK_IP_DAY || 200)) < 0) return [429, { error: 'limit' }];
+  if (!(await boss(env, body, now))) {
+    if ((await bump(env, 'see:' + dev, day, +env.DUCK_SEE_DAY || 40)) < 0) return [429, { error: 'limit' }];
+    if ((await bump(env, 'ip:' + ip, day, +env.DUCK_IP_DAY || 200)) < 0) return [429, { error: 'limit' }];
+  }
   const got = await answer(env, day, 'شو مكتوب بهالصورة؟', img, SEE, false, 1800, { strong: 'read', hedge: HEDGE_SEE });
   if (!got) return [503, { error: 'busy' }];
   const text = got.a.replace(/<think>[\s\S]*?<\/think>/g, '').trim().slice(0, SEEN_MAX);
@@ -948,14 +953,14 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
   }
   if (path === '/duck/see') return see(body, env, now, ip);
   // the smart router (duckRoute.js): what to do with a message, free
-  if (path === '/duck/route') { await ensure(env); return route(body, env, now, bump, routeSmart(env, day), (x) => missed(env, now, x)); }
+  if (path === '/duck/route') { await ensure(env); return route(body, env, now, bump, routeSmart(env, day), (x) => missed(env, now, x), { free: () => boss(env, body, now) }); }
   // the chat's hidden memory (duckMind.js): its older turns folded into a few lines
   if (path === '/duck/mem') {
     const dev = String((body && body.id) || '').replace(/[^a-z0-9]/gi, '').slice(0, 40);
     const turns = (Array.isArray(body && body.h) ? body.h : []).slice(0, 8).map((x) => ({ q: norm(x && x.q).slice(0, 500), a: norm(x && x.a).slice(0, 1200) })).filter((x) => x.q && x.a);
     if (!dev || !turns.length) return [400, { error: 'bad' }];
     await ensure(env);
-    if ((await bump(env, 'm:' + dev, day, 60)) < 0) return [429, { error: 'limit' }];
+    if ((await bump(env, 'm:' + dev, day, 60)) < 0 && !(await boss(env, body, now))) return [429, { error: 'limit' }];
     try { return [200, { mem: await memory(env, String(body.mem || '').slice(0, MEM_MAX), turns) }]; } catch (e) { return [503, { error: 'busy' }]; }
   }
   // «شو ما فهم» and «امتحان الفهم» on /dev, for developers: the messages, and one message read by the router as it is now
@@ -1092,7 +1097,7 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
     let acct = null;
     if (body && body.token) { try { acct = await accountOf(env, body.token, now); } catch (e) { acct = null; } }
     // back(): no answer came of it
-    if (mode !== 'again') return spend(env, day, acct, dev, ip);
+    if (mode !== 'again' || isAdminAcct(env, acct)) return spend(env, day, acct, dev, ip);
     const who = 'ag:' + dev;
     if ((await bump(env, who, day, 10)) < 0 || (await bump(env, 'ip:' + ip, day, +env.DUCK_IP_DAY || 200)) < 0) return { no: [429, { error: 'limit' }] };
     return { left: undefined, back: async () => { await giveBack(env, [who, 'ip:' + ip], day); return undefined; } };
@@ -1163,7 +1168,7 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
     const wq = mean ? mean : q.length < 40 && hist.length ? hist[hist.length - 1].q + ' — ' + q : q;
     if (!(await cache.match(new Request('https://duck.cache/web2/' + (await sha(wq.toLowerCase())))))) {
       await ensure(env);
-      if ((await bump(env, 'w:' + dev, day, +env.DUCK_WEB_DAY || 20)) < 0) return [429, { error: 'limit' }];
+      if ((await bump(env, 'w:' + dev, day, +env.DUCK_WEB_DAY || 20)) < 0 && !(await boss(env, body, now))) return [429, { error: 'limit' }];
     }
     const wf = await cachedWeb(cache, wq, () => webFind(env, wq));
     // the search worked and nothing in it can be relied on: said as it is, and not counted

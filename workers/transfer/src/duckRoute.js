@@ -196,7 +196,7 @@ function aloneOf(steps, hint, q) {
   return !!hint || !/[a-z]{3}/i.test(q);
 }
 
-// miss({ q, prev, what, did }): «شو ما فهم» · opt.exam: a developer's «امتحان الفهم», read afresh, uncounted and unlogged
+// miss({ q, prev, what, did }): «شو ما فهم» · opt.exam: a developer's «امتحان الفهم», read afresh, uncounted and unlogged · opt.free(): the owner, no daily limit
 export async function route(body, env, now, bump, smart, miss, opt = {}) {
   const q = str(body && body.q, 600), dev = String((body && body.id) || '').replace(/[^a-z0-9]/gi, '').slice(0, 40);
   if (q.length < 2 || !dev) return [200, { none: 1 }];
@@ -208,7 +208,7 @@ export async function route(body, env, now, bump, smart, miss, opt = {}) {
   const hit = opt.exam ? null : await caches.default.match(key);
   if (hit) return [200, await hit.json()];
   const day = new Date(now).toISOString().slice(0, 10);
-  if (!opt.exam && (await bump(env, 'r:' + dev, day, +env.DUCK_ROUTE_DAY || ROUTE_DAY)) < 0) return [200, { none: 1 }];
+  if (!opt.exam && (await bump(env, 'r:' + dev, day, +env.DUCK_ROUTE_DAY || ROUTE_DAY)) < 0 && !(opt.free && (await opt.free()))) return [200, { none: 1 }];
   const text = (mem ? `Earlier in this chat (memory):\n${mem}\n\n` : '') + (h.length ? 'Conversation so far:\n' + h.map((x) => `Student: ${x.q}\nAssistant: ${x.a}`).join('\n') + '\n\n' : '')
     + (how ? `How the student asked to be helped, in force until changed: ${how}\nIf the new message ends or changes this, even in one sentence before a question, you must give "how" ("normal" to end it).\n\n` : '')
     + (cards.length ? 'Cards:\n' + cards.map((x) => `${x.ref} = ${x.say}`).join('\n') + '\n\n' : '') + (file ? `The student attached a file with this message (${file}).\n` : '') + `New message: ${q}`;

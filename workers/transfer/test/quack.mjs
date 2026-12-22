@@ -268,8 +268,12 @@ await item(18, 'the device and network limits', async () => {
   const g = await run(30, null, 'A', '1'), a1 = await run(70, { id: 1 }, 'A', '1'), a2 = await run(5, { id: 2 }, 'A', '1'), kept = use.get('a:2'), a2b = await run(1, { id: 2 }, 'B', '1');
   use.clear();
   let net = 0; for (let k = 0; k < 9; k++) net += (await run(25, null, 'n' + k, '2'))[0];
-  const c = await spend(e, day, null, 'C', '3'); await c.back();
-  return all({ guest: g[0] === 25 && g[1] === 'guest', account: a1[0] === 60, second: a2[0] === 0 && a2[1] === 'limit', unspent: kept === 0, other: a2b[0] === 1, net: net === 200, back: ['d:C', 'dt:C', 'ip:3'].every((w) => use.get(w) === 0) });
+  const c = await spend(e, day, null, 'C', '3'); await c.back(); const backs = new Map(use);
+  use.clear();
+  const own = { id: 9, email: 'Own@x.y', email_ok: 1 }, e2 = env({ ADMIN_EMAILS: 'own@x.y' });
+  let ow = 0; for (let k = 0; k < 250; k++) if (!(await spend(e2, day, own, 'O', '4')).no) ow++;
+  const uncounted = !use.size; let fake = 0; for (let k = 0; k < 70; k++) if (!(await spend(e2, day, { ...own, email_ok: 0 }, 'O', '4')).no) fake++;
+  return all({ owner: ow === 250, uncounted, unverified: fake === 60, guest: g[0] === 25 && g[1] === 'guest', account: a1[0] === 60, second: a2[0] === 0 && a2[1] === 'limit', unspent: kept === 0, other: a2b[0] === 1, net: net === 200, back: ['d:C', 'dt:C', 'ip:3'].every((w) => backs.get(w) === 0) });
 });
 
 const bad = rows.filter((r) => !r[2]);

@@ -48,12 +48,13 @@ async function ensure(env) {
   ready = true;
 }
 
+export const isAdminAcct = (env, a) => !!(a && a.email && a.email_ok && String(env.ADMIN_EMAILS || '').toLowerCase().split(',').map((s) => s.trim()).filter(Boolean).includes(String(a.email).toLowerCase()));
+
 export async function devOf(env, token, now) {
   if (!token) return null;
   const a = await accountOf(env, token, now);
   if (!a) return null;
-  const admins = String(env.ADMIN_EMAILS || '').toLowerCase().split(',').map((s) => s.trim()).filter(Boolean);
-  a.isAdmin = !!(a.email && a.email_ok && admins.includes(String(a.email).toLowerCase()));
+  a.isAdmin = isAdminAcct(env, a);
   if (a.isAdmin) return a;
   return (await allDevs(env)).map(nameKey).includes(a.uname) ? a : null;
 }

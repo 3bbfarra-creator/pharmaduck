@@ -8,6 +8,7 @@
 // A study: { k, t, au: ['Smith JA'], y, j, v, i, pg, doi, pmid, ab }. Only a signed-in student (owner: «اه لكلهم»), and
 // these searches cost no question of the day: they are counted apart (P_DAY a day per account). Results are kept a day.
 import { accountOf } from './account.js';
+import { isAdminAcct } from './tweaks.js';
 
 const P_DAY = 60;
 const AB_MAX = 1200;
@@ -173,7 +174,7 @@ export async function prop(path, body, env, now) {
   if (body && body.token) { try { acct = await accountOf(env, body.token, now); } catch (e) { acct = null; } }
   if (!acct) return [403, { error: 'guest' }];
   const day = new Date(now).toISOString().slice(0, 10);
-  if ((await bumpP(env, 'p:' + acct.id, day)) < 0) return [429, { error: 'limit' }];
+  if (!isAdminAcct(env, acct) && (await bumpP(env, 'p:' + acct.id, day)) < 0) return [429, { error: 'limit' }];
   try {
     if (path === '/duck/pcheck') {
       const titles = (Array.isArray(body.titles) ? body.titles : []).map((x) => str(x, 300)).filter((x) => x.length > 8).slice(0, 6);
