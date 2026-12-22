@@ -2,9 +2,9 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Helmet } from 'react-helmet';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { MessageCircleQuestion, BookOpen, FileText, Repeat, LoaderCircle, ArrowRight, ArrowLeft, SquarePen, RotateCcw, LogIn, ListOrdered, Play, GraduationCap, ExternalLink, Plus, ArrowUp, ImageIcon, History, Pin, PinOff, Trash2, X, Search, FileDown, Globe, Check, Undo2 } from 'lucide-react';
+import { MessageCircleQuestion, BookOpen, FileText, Repeat, LoaderCircle, ArrowRight, ArrowLeft, SquarePen, RotateCcw, LogIn, ListOrdered, Play, GraduationCap, ExternalLink, Plus, ArrowUp, ImageIcon, Table2, Presentation, History, Pin, PinOff, Trash2, X, Search, FileDown, Globe, Check, Undo2 } from 'lucide-react';
 import { useLanguage } from '@/hooks/useLanguage.jsx';
-import { DuckSteps } from '@/components/PdUi';
+import QuackDuck, { DuckWalk } from '@/components/QuackDuck.jsx';
 import { twIsDev } from '@/lib/tweaks';
 import { askDuck, chapterAsk, chapters, stepsOf, seePic, words, routeMsg, foldChat } from '@/lib/duck';
 import { cardsOf, cardOf, applyEdit } from '@/lib/duckEdit';
@@ -12,7 +12,7 @@ import { deckAsk, newDeck } from '@/lib/duckDeck';
 import DuckDeck from '@/components/DuckDeck.jsx';
 import DuckProp from '@/components/DuckProp.jsx';
 import { propAsk, newProp } from '@/lib/duckProp';
-import { toolAsk, TEXT, newTool, askedN, countQ, hotExtra, paperTopic, topicOf as toolTopic, webAsk } from '@/lib/duckTools';
+import { toolAsk, TEXT, newTool, askedN, countQ, hotExtra, paperTopic, topicOf as toolTopic, webAsk, cmpAsk } from '@/lib/duckTools';
 import DuckTool from '@/components/DuckTool.jsx';
 import { answerHtml, TrustChip, TrustKey, TrustActs, CalcCard } from '@/components/DuckTrust.jsx';
 import { parseCalc } from '@/lib/duckCalc';
@@ -106,10 +106,24 @@ const allTurns = (m, max) => {
   });
   return out;
 };
-const TRY = {
-  ar: ['شو الفرق بين potency و efficacy؟', 'ليش بنعطي NAC بتسمم الباراسيتامول؟', 'اشرحلي الـ First-pass effect', 'اشرحلي شابتر حركية السموم', 'اعملي برزنتيشن عن الـ Heart failure'],
-  en: ['Potency vs efficacy?', 'Why is NAC given in paracetamol poisoning?', 'Explain the first-pass effect', 'Explain a chapter to me', 'Make me a presentation on heart failure'],
-};
+// the empty chat's four cards: each writes the start of a request in the box, which the student finishes and sends
+const DO = [['explain', BookOpen], ['exam', GraduationCap], ['file', FileText], ['deck', Presentation]];
+/* The box (owner, 2026-12-22): FAR px above the chat's end it folds into a small pill, under NEAR it opens again; two numbers,
+   so it does not shiver between them. */
+const FAR = 90, NEAR = 24;
+const EASE = 'cubic-bezier(.22,.8,.3,1)';
+const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const toEnd = () => window.scrollTo({ top: document.documentElement.scrollHeight });
+// what can be asked, one line after another, while the box is empty and untouched
+function Hints({ t }) {
+  const [k, setK] = useState(0);
+  useEffect(() => {
+    if (calm()) return undefined;
+    const id = setInterval(() => setK((x) => (x + 1) % 3), 3400);
+    return () => clearInterval(id);
+  }, []);
+  return <span key={k} className="pd-dkc-hint" aria-hidden="true">{t('duck.hints.' + 'abc'[k])}</span>;
+}
 /* A picture or a file with the question (owner, 2026-12-20: «امكانية ارسال صور أو ملفات ويقرأها عشان يجاوب»).
    A picture is made small here (PIC_SIDE, JPEG) and read by the worker's /duck/see first; the chat keeps only a tiny copy.
    A file (.pdf .pptx .docx .txt .md) is read here by lib/builder/read.js (text, OCR for scanned pages), the
@@ -230,10 +244,16 @@ export default function DuckChatPage() {
   const [find, setFind] = useState('');
   const [att, setAtt] = useState(null);           // { k: 'img', n, img, th } | { k: 'doc', n, doc, cut, np, all } | { wait, say } | { bad }
   const pickRef = useRef(null);
-  const bar = useRef(null);
+  const bar = useRef(null);                       // the form, stuck to the screen's end
+  const card = useRef(null);                      // the box in it
+  const plane = useRef(null);                     // the arrow that flies when a message is sent
+  const [focus, setFocus] = useState(false);
+  const [far, setFar] = useState(false);
+  const [seenN, setSeenN] = useState(0);          // messages that were there when the chat was opened: they do not animate
+  const going = useRef(false);                    // the page is on its way to the end by itself
   // the developers' dock (DevLayer) sits right above the box, not on it: the page tells the site how high the box reaches
   useEffect(() => {
-    const el = bar.current;
+    const el = card.current;
     if (!el) return undefined;
     const B = document.body;
     const put = () => { const r = el.getBoundingClientRect(); B.style.setProperty('--pd-dkc-top', Math.max(0, window.innerHeight - r.top) + 'px'); };
@@ -253,7 +273,6 @@ export default function DuckChatPage() {
   const howRef = useRef('');                      // how the student asked to be helped in this chat (the router's `how`): «تلميحات بس»…
   const undoRef = useRef({});                     // a card before its last change, while the page is open
   const box = useRef(null);
-  const end = useRef(null);
 
   // the open chat goes back into the list whenever it changes (a new one gets its id with its first message)
   useEffect(() => {
@@ -268,7 +287,38 @@ export default function DuckChatPage() {
     });
   }, [msgs]);  // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { storeChats(chats); }, [chats]);
-  useLayoutEffect(() => { if (end.current && (msgs.length || busy)) end.current.scrollIntoView({ block: 'end' }); }, [msgs.length, busy]);
+  useLayoutEffect(() => { if (msgs.length || busy) { going.current = true; setFar(false); toEnd(); } }, [msgs.length, busy]);
+  useEffect(() => {
+    let last = window.scrollY;
+    const on = () => {
+      const y = window.scrollY, left = document.documentElement.scrollHeight - window.innerHeight - y;
+      if (y < last - 2) going.current = false;   // the student went up himself
+      last = y;
+      if (left < NEAR) { going.current = false; setFar(false); } else if (left > FAR && !going.current) setFar(true);
+    };
+    window.addEventListener('scroll', on, { passive: true });
+    return () => window.removeEventListener('scroll', on);
+  }, []);
+  // folded only when nothing is being written, attached or worked on
+  const mini = far && !!msgs.length && !q && !att && !focus && !busy;
+  const was = useRef(null);                       // the box before it folds or opens, and the form's full height
+  const wasMini = useRef(false);
+  const flip = useRef(null);
+  useLayoutEffect(() => {
+    const b = card.current;
+    if (wasMini.current !== mini) {
+      wasMini.current = mini;
+      const a = was.current;
+      if (flip.current) flip.current.cancel();
+      const z = b.getBoundingClientRect();
+      if (a && !calm()) {
+        flip.current = b.animate([
+          { width: a.width + 'px', height: a.height + 'px', transform: `translateY(${a.bottom - z.bottom}px)` },
+          { width: z.width + 'px', height: z.height + 'px', transform: 'none' },
+        ], { duration: 340, easing: EASE });
+      }
+    }
+  }, [mini]);
   useEffect(() => { if (box.current && window.matchMedia('(min-width: 769px)').matches) box.current.focus(); }, []);
   // older turns go into the chat's memory, behind the scenes; a failure just waits for the next message
   const folding = useRef(false);
@@ -302,7 +352,7 @@ export default function DuckChatPage() {
         const md = /[0-9٠-٩]/.test(text) ? { mode: 'calc', calcNone: 1 } : {};
         const r2 = await askDuck(text, from.split('?')[0], md.mode ? [] : turns(base), { mode: md.mode, mean: opt.mean, mem: memOf(base), how: howRef.current });
         reply = { a: r2.a, by: r2.by, src: r2.src || [], left: r2.left, chk: r2.chk, ...md };
-      } else reply = { a: r.a, by: r.by, src: r.src || [], left: r.left, ...(r.chk ? { chk: r.chk } : {}), ...(opt.seen && r.chk ? { seen: opt.seen } : {}), ...(r.ms && twIsDev() ? { ms: { ...(opt.waited ? { see: opt.waited } : {}), ...r.ms } } : {}), ...(r.ask ? { ask: { ...r.ask, again: opt.mode === 'again' ? 1 : 0 } } : {}), ...(opt.mode === 'talk' ? { talk: 1 } : {}), ...(opt.step ? { step: opt.step } : {}), ...(TEXT.has(opt.mode) || opt.mode === 'web' ? { mode: opt.mode } : {}), ...(opt.look ? { look: opt.look, des: opt.des || '', info: opt.info || {} } : {}), ...(opt.file && !r.none ? { file: { ...opt.file, ...(r.size ? { got: r.size } : {}), ...(r.refs ? { refs: r.refs, tell: r.tell || [] } : {}) } } : {}) };
+      } else reply = { a: r.a, by: r.by, src: r.src || [], left: r.left, ...(r.chk ? { chk: r.chk } : {}), ...(opt.seen && r.chk ? { seen: opt.seen } : {}), ...(r.ms && twIsDev() ? { ms: { ...(opt.waited ? { see: opt.waited } : {}), ...r.ms } } : {}), ...(r.ask ? { ask: { ...r.ask, again: opt.mode === 'again' ? 1 : 0 } } : {}), ...(opt.mode === 'talk' ? { talk: 1 } : {}), ...(opt.cmp ? { cmp: opt.cmp } : {}), ...(opt.step ? { step: opt.step } : {}), ...(TEXT.has(opt.mode) || opt.mode === 'web' ? { mode: opt.mode } : {}), ...(opt.look ? { look: opt.look, des: opt.des || '', info: opt.info || {} } : {}), ...(opt.file && !r.none ? { file: { ...opt.file, ...(r.size ? { got: r.size } : {}), ...(r.refs ? { refs: r.refs, tell: r.tell || [] } : {}) } } : {}) };
       // an answer with nothing in it is never shown as one (owner, 2026-12-22)
       if (!/[\p{L}\p{N}]/u.test(String(reply.a || '').replace(/\[\d{1,2}\]/g, ''))) reply = { a: t('duck.noAnswer'), by: 'duck', src: [], left: reply.left, chk: { v: 'none', no: 1, lines: ['out'], nums: [] } };
     } catch (x) {
@@ -402,7 +452,7 @@ export default function DuckChatPage() {
     }
   };
   // what the router says of a question goes with it: its meaning, its parts for the search, whether it is hard or an explanation
-  const wants = (st) => ({ mean: st.mean, parts: st.find, hard: st.hard, study: st.study, check: st.teach });
+  const wants = (st) => ({ cmp: st.cmp ? st.topic : '', mean: st.mean, parts: st.find, hard: st.hard, study: st.study, check: st.teach });
   // «دوّر عالإنترنت»: the question before the last answer again, from web results
   const canWeb = (m, i) => m.mode !== 'web' && !m.step && i === msgs.length - 1 && !!msgs[i - 1] && !!msgs[i - 1].me && !!msgs[i - 1].t;
   const webDose = (m, i) => !!(m.chk && m.chk.dose) && canWeb(m, i);
@@ -431,6 +481,22 @@ export default function DuckChatPage() {
   const typing = (v) => { setQ(v); setSel(0); setShut(false); };
   const pickCmd = (x) => { typing(`/${x.name[en ? 'en' : 'ar']} `); if (box.current) box.current.focus(); };
   const cmdNow = readCommand(q);
+  // the arrow flies off and the box gives a little; the request does not wait for it
+  const sendFx = () => {
+    if (calm() || !card.current) return;
+    card.current.animate([{ transform: 'none' }, { transform: 'scale(.985,.93)' }, { transform: 'none' }], { duration: 360, easing: 'ease-out' });
+    if (plane.current) plane.current.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(-46px)', opacity: 0 }], { duration: 360, easing: 'ease-in' });
+  };
+  const startDo = (k) => {
+    if (k === 'file') { addTo.current = null; if (pickRef.current) pickRef.current.click(); return; }
+    typing(t(`duck.do.${k}T`));
+    if (box.current) box.current.focus();
+  };
+  // «اعرضه كجدول» under how two things differ: the table's card, set up with them
+  const asTable = async (topic) => {
+    const tl = await newTool('table', topic, from, '');
+    setMsgs((m) => [...m, { tool: tl }]);
+  };
   const submit = () => { if (menu.length) pickCmd(menu[at]); else send(q); };
   const send = async (raw) => {
     const slash = readCommand(raw);
@@ -442,6 +508,7 @@ export default function DuckChatPage() {
     const fid = a && a.f ? newId() : '';
     if (fid) files.current[fid] = [a.f];
     setMsgs((m) => [...m, { me: 1, t: typed, ...(slash ? { raw: String(raw).trim() } : {}), att: a ? { id: fid, k: a.k, n: a.n, th: a.th, all: a.left ? undefined : a.all } : undefined }]);
+    sendFx();
     setQ('');
     setAtt(null);
     wantRef.current = null;
@@ -542,7 +609,7 @@ export default function DuckChatPage() {
     if (c && c.pick) { setMsgs((m) => [...m, { plan: planOf(c.pick) }]); return; }
     if (c && c.list) { setMsgs((m) => [...m, { pick: c.list.map(({ s: sj, r, c: cn }) => ({ s: sj, r, c: cn })) }]); return; }
     if (c && c.subjects) { setMsgs((m) => [...m, { subj: c.subjects }]); return; }
-    ask(text, msgs, w);
+    ask(text, msgs, { ...w, cmp: w.cmp || cmpAsk(text) });
   };
   // «خليهم 20 سؤال»، «احذف آخر سلايد» (lib/duckEdit.js): the card changes, and comes down under a line that says what
   // changed, with an undo while it is the last thing in the chat
@@ -675,13 +742,13 @@ export default function DuckChatPage() {
     if (o.img && !o.seen) withAtt(msgs[i].q, base.slice(0, -1), { k: 'img', img: o.img });
     else ask(msgs[i].q, base.slice(0, -1), o);
   };
-  const fresh = () => { if (!busy) { setMsgs([]); setCur(null); setQ(''); setHist(false); howRef.current = ''; } };
-  const open = (c) => { if (busy) return; howRef.current = howOf(c.m); setCur(c.id); setMsgs(c.m); setHist(false); };
+  const fresh = () => { if (!busy) { setMsgs([]); setSeenN(0); setCur(null); setQ(''); setHist(false); howRef.current = ''; } };
+  const open = (c) => { if (busy) return; howRef.current = howOf(c.m); setCur(c.id); setMsgs(c.m); setSeenN(c.m.length); setHist(false); };
   const pin = (c) => setChats((list) => list.map((x) => (x.id === c.id ? { ...x, pin: x.pin ? 0 : 1 } : x)));
   const drop = (c) => {
     if (!window.confirm(t('duck.delAsk'))) return;
     setChats((list) => list.filter((x) => x.id !== c.id));
-    if (c.id === cur) { setMsgs([]); setCur(null); howRef.current = ''; }
+    if (c.id === cur) { setMsgs([]); setSeenN(0); setCur(null); howRef.current = ''; }
   };
   const shown = (() => {
     const f = find.trim().toLowerCase();
@@ -695,6 +762,15 @@ export default function DuckChatPage() {
     navigate(s.r);
   };
   const Back = en ? ArrowLeft : ArrowRight;
+  // the duck stands on the last answer in words only: glad with a source, unsure without one; still in an old chat
+  const isText = (m) => m.a && !m.err && !m.file;
+  const lastA = msgs.reduce((at2, m, i) => (isText(m) ? i : at2), -1);
+  const moodOf = (m, i) => (m.chk && (m.chk.no || ['none', 'out', 'mineOut'].includes(m.chk.v)) ? 'unsure' : i >= seenN ? 'found' : 'idle');
+  const cant = busy || !!(att && att.wait) || ((q.trim().length < least || (cmdNow && cmdNow.cmd.need && !cmdNow.rest && !menu.length)) && !(att && att.k));
+  // the box as it is now: where its fold or its opening starts from
+  if (card.current && wasMini.current !== mini) was.current = card.current.getBoundingClientRect();
+  const full = useRef(0);
+  if (bar.current && mini && !wasMini.current) full.current = bar.current.offsetHeight;
 
   return (
     <div className="pd-dkc" dir={en ? 'ltr' : 'rtl'}>
@@ -738,19 +814,17 @@ export default function DuckChatPage() {
       <div className="pd-dkc-list" aria-live="polite">
         {!msgs.length && (
           <div className="pd-dkc-hi">
-            <MessageCircleQuestion size={34} aria-hidden="true" />
-            <p>{t('duck.intro')}</p>
-            <p className="pd-dkc-small">{t('duck.paste')}</p>
-            <p className="pd-dkc-small">{t('duck.privacy')}</p>
-            <div className="pd-dkc-try">
-              {TRY[en ? 'en' : 'ar'].map((x) => <button type="button" key={x} onClick={() => send(x)}>{x}</button>)}
+            <QuackDuck mood={focus ? 'listen' : 'idle'} size={168} />
+            <h1>{t('duck.hello')}</h1>
+            <div className="pd-dkc-do">
+              {DO.map(([k, Ico]) => <button type="button" key={k} onClick={() => startDo(k)}><Ico size={22} aria-hidden="true" /><span>{t('duck.do.' + k)}</span></button>)}
             </div>
           </div>
         )}
         {msgs.map((m, i) => {
           if (m.me) {
             return (
-              <div key={i} className="pd-dkc-me" dir="auto">
+              <div key={i} className={'pd-dkc-me' + (i >= seenN ? ' new' : '')} dir="auto">
                 {m.att && m.att.k === 'img' && (m.att.th ? <img src={m.att.th} alt={m.att.n} className="pd-dkc-th" /> : <span className="pd-dkc-file"><ImageIcon size={15} aria-hidden="true" />{m.att.n}</span>)}
                 {m.att && m.att.k === 'doc' && <span className="pd-dkc-file"><FileText size={15} aria-hidden="true" /><span dir="auto">{m.att.n}</span>{m.att.all ? <small>{t('duck.att.pages').replace('{all}', m.att.all)}</small> : null}</span>}
                 {m.raw || m.t}
@@ -874,6 +948,7 @@ export default function DuckChatPage() {
           if (m.err) {
             return (
               <div key={i} className="pd-dkc-duck pd-dkc-bad">
+                {(m.err === 'limit' || m.err === 'guest') && <QuackDuck mood="sleep" size={72} />}
                 <p>{t('duck.err.' + m.err)}</p>
                 {m.err === 'guest' && <button type="button" onClick={() => navigate('/account')}><LogIn size={14} />{t('duck.signin')}</button>}
                 {m.err !== 'limit' && m.err !== 'guest' && <button type="button" onClick={() => retry(i)} disabled={busy}><RotateCcw size={14} />{t('duck.retry')}</button>}
@@ -892,13 +967,14 @@ export default function DuckChatPage() {
             );
           }
           return (
-            <div key={i} className="pd-dkc-duck">
-              <TrustChip chk={m.chk} t={t} />
+            <div key={i} className={'pd-dkc-ans' + (i >= seenN ? ' new' : '')}>
+              {i === lastA ? <div className="pd-dkc-top"><QuackDuck mood={moodOf(m, i)} size={46} /><TrustChip chk={m.chk} t={t} /></div> : <TrustChip chk={m.chk} t={t} />}
               {m.calcNone && <p className="pd-dk-dim">{t('duck.calc.none')}</p>}
               <div className="pd-dk-txt" dir="auto" dangerouslySetInnerHTML={{ __html: answerHtml(m.a, m.chk, t) }} />
               <TrustKey chk={m.chk} t={t} />
               {/* a dose no source has was left out (the worker's duckDose.js): the way to look for it, right under that line */}
               {webDose(m, i) && <div className="pd-dkc-acts">{webBtn(i, 'go')}</div>}
+              {m.cmp && <div className="pd-dkc-acts"><button type="button" onClick={() => asTable(m.cmp)} disabled={busy}><Table2 size={14} />{t('duck.asTable')}</button></div>}
               {m.ask && <DuckGot k={m.ask} t={t} en={en} busy={busy} onPick={(x) => answerCheck(i, x)} />}
               {m.quick && m.quick.length > 0 && i === msgs.length - 1 && (
                 <div className="pd-dkc-chips">{m.quick.map((x) => <button type="button" key={x} onClick={() => send(x)} disabled={busy}><span dir="auto">{x}</span></button>)}</div>
@@ -939,12 +1015,8 @@ export default function DuckChatPage() {
                 <div className="pd-dk-src">
                   <span>{t('duck.sources')}</span>
                   {usedSrc(m).map((s) => (
-                    <button type="button" key={s.i} onClick={() => go(s)}>
-                      <sup className="pd-dk-n">{s.n}</sup>{s.k === 'web' ? <Globe size={14} aria-hidden="true" /> : s.k === 'lib' ? <FileText size={14} aria-hidden="true" /> : <BookOpen size={14} aria-hidden="true" />}
-                      <span>
-                        <b dir="auto">{s.k === 'lib' ? s.c : s.h}</b>
-                        <small dir="auto">{s.k === 'web' ? s.s : s.k === 'lib' ? `${t('duck.slides')} · ${s.s}${s.h ? ' · ' + s.h : ''}` : `${s.s}${s.c ? ' · ' + s.c : ''}`}</small>
-                      </span>
+                    <button type="button" key={s.i} onClick={() => go(s)} title={s.k === 'web' ? s.s : s.k === 'lib' ? `${t('duck.slides')} · ${s.s}${s.h ? ' · ' + s.h : ''}` : `${s.s}${s.c ? ' · ' + s.c : ''}`}>
+                      <b className="pd-dk-n">{s.n}</b><span dir="auto">{s.k === 'lib' ? s.c : s.h}</span>
                     </button>
                   ))}
                 </div>
@@ -954,14 +1026,16 @@ export default function DuckChatPage() {
             </div>
           );
         })}
-        {busy && !deckRun && <div className="pd-dkc-duck pd-dkc-wait"><DuckSteps n={3} label={t('duck.thinking')} /></div>}
-        <div ref={end} className="pd-dkc-end" />
+        {busy && !deckRun && <DuckWalk label={t('duck.thinking')} />}
       </div>
 
       {/* the box to write in, like Claude's (owner, 2026-12-21: «make the typing bar just like yours»): one rounded card
           with the attachment on top, the text, and a row under it: «+» to attach at the start, send at the end */}
-      <form ref={bar} className="pd-dkc-bar" onSubmit={(e) => { e.preventDefault(); submit(); }}>
-        <div className={'pd-dkc-box' + (busy ? ' busy' : '')} onClick={(e) => { if (e.target === e.currentTarget && box.current) box.current.focus(); }}>
+      {/* folded far from the chat's end: the form keeps its full height, also while the box opens again, so nothing in the chat moves */}
+      <form ref={bar} className={'pd-dkc-bar' + (mini ? ' mini' : '')} style={full.current ? { minHeight: full.current } : undefined} onSubmit={(e) => { e.preventDefault(); submit(); }}
+        onMouseDown={(e) => { if (e.target.closest('button')) e.preventDefault(); }}>
+        <div ref={card} className={'pd-dkc-box' + (busy ? ' busy' : '') + (focus ? ' focus' : '')} onClick={(e) => { if (e.target === e.currentTarget && box.current) box.current.focus(); }}>
+          {msgs.length > 0 && !menu.length && !(cmdNow && !cmdNow.rest) && <span className="pd-dkc-peek" aria-hidden="true"><QuackDuck mood={focus ? 'listen' : 'still'} size={78} /></span>}
           {menu.length > 0 && (
             <ul className="pd-dkc-cmds" id="pd-dkc-cmds" role="listbox" aria-label={t('duck.cmds')}>
               {menu.map((x, k) => (
@@ -986,7 +1060,7 @@ export default function DuckChatPage() {
               {!att.wait && <button type="button" onClick={() => { stopRead(att); setAtt(null); }} aria-label={t('duck.att.remove')}><X size={15} /></button>}
             </div>
           )}
-          <textarea ref={box} value={q} maxLength={2000} rows={1} placeholder={t(att && att.k ? 'duck.att.box' : 'duck.box')} dir={q === '/' ? (en ? 'ltr' : 'rtl') : 'auto'}
+          <textarea ref={box} value={q} maxLength={2000} rows={1} placeholder={att && att.k ? t('duck.att.box') : focus || att ? t('duck.box') : ''} aria-label={t('duck.boxLabel')} onFocus={() => setFocus(true)} onBlur={() => setFocus(false)} dir={!q || q === '/' ? (en ? 'ltr' : 'rtl') : 'auto'}
             aria-autocomplete="list" aria-controls={menu.length ? 'pd-dkc-cmds' : undefined} aria-activedescendant={menu.length ? 'pd-dkc-cmd-' + at : undefined}
             onChange={(e) => typing(e.target.value)}
             onPaste={(e) => { const f = Array.from((e.clipboardData && e.clipboardData.files) || []).find(isPic); if (f) { e.preventDefault(); attach(f); } }}
@@ -1000,16 +1074,19 @@ export default function DuckChatPage() {
               // a computer sends on Enter (Shift+Enter is a new line); a phone's Enter is a new line and the button sends
               if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && window.matchMedia('(pointer: fine)').matches) { e.preventDefault(); send(q); }
             }} />
+          {!q && !focus && !mini && !att && <Hints t={t} />}
+          {mini && <span className="pd-dkc-more" aria-hidden="true">{t('duck.more')}</span>}
           <div className="pd-dkc-row">
             <input ref={pickRef} type="file" accept={ACCEPT} hidden onChange={(e) => { attach(e.target.files && e.target.files[0]); e.target.value = ''; }} />
             <button type="button" className="pd-dkc-add" onClick={() => { addTo.current = null; if (pickRef.current) pickRef.current.click(); }} disabled={busy || !!(att && att.wait)} aria-label={t('duck.att.add')} title={t('duck.att.add')}><Plus size={20} /></button>
-            <button type="submit" className="pd-dkc-send" disabled={busy || !!(att && att.wait) || ((q.trim().length < least || (cmdNow && cmdNow.cmd.need && !cmdNow.rest && !menu.length)) && !(att && att.k))} aria-label={t('duck.ask')}>
-              {busy ? <LoaderCircle size={18} className="pd-dk-spin" /> : <ArrowUp size={18} strokeWidth={2.5} />}
+            <button type={mini ? 'button' : 'submit'} className={'pd-dkc-send' + (cant ? '' : ' on')} disabled={cant && !mini} onClick={mini ? toEnd : undefined} aria-label={t(mini ? 'duck.toEnd' : 'duck.ask')}>
+              {busy ? <LoaderCircle size={20} className="pd-dk-spin" /> : <ArrowUp size={20} strokeWidth={2.5} className="go" />}
+              <ArrowUp ref={plane} size={20} strokeWidth={2.5} className="fly" aria-hidden="true" />
             </button>
           </div>
         </div>
+        <p className="pd-dk-note">{t('duck.note')}</p>
       </form>
-      <p className="pd-dk-note">{t('duck.note')}</p>
       {zoom && createPortal(
         <div className="pd-dkc-zoom" role="dialog" aria-label={zoom[1] || zoom[2]} onClick={() => setZoom(null)}>
           <figure onClick={(e) => e.stopPropagation()}>
