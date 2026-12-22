@@ -194,7 +194,7 @@ export function hollow(a, was, q, isNote) {
 const isNoteIn = (a, isNote = () => false) => String(a).split('\n').some((l) => isNote(l));
 
 /* ---------- 2. numbers that are not in the sources ---------- */
-const UNIT = '(?:mg\\/kg\\/day|mg\\/kg\\/dose|mg\\/kg|mcg\\/kg\\/min|mcg\\/kg|mg\\/m2|mg\\/dl|mg\\/l|mcg\\/ml|ng\\/ml|mmol\\/l|meq\\/l|ml\\/min|ml\\/h|mg|mcg|µg|μg|ng|kg|g|ml|l|meq|mmol|iu|units?|%|hours?|hrs?|hr|h|min|minutes?|days?|weeks?|years?|yrs?|ساع[ةه]|ساعات|يوم|أيام|ايام|دقيق[ةه]|دقايق|ملغ|ملغم|ملجم|غرام|كغ|كيلو|مل|سنة|سنين|أسبوع|اسبوع)';
+const UNIT = '(?:mg\\/kg\\/day|mg\\/kg\\/dose|mg\\/kg|mcg\\/kg\\/min|mcg\\/kg|mg\\/m2|mg\\/dl|mg\\/l|mcg\\/ml|ng\\/ml|mmol\\/l|meq\\/l|ml\\/min|ml\\/h|mg|mcg|µg|μg|ng|kg|g|ml|l|meq|mmol|iu|units?|%|hours?|hrs?|hr|h|min|minutes?|days?|weeks?|years?|yrs?|ساع[ةه]|ساعات|يوم|أيام|ايام|دقيق[ةه]|دقايق|ملغ|ملغم|ملجم|مليغرام|غرامات|غرام|جرامات|جرام|غم|جم|كغ|كيلو|مل|سنة|سنين|أسبوع|اسبوع)';
 const NUM_RE = new RegExp(`(\\d+(?:,\\d{3})*(?:\\.\\d+)?)(\\s*${UNIT}(?![\\p{L}]))?`, 'giu');
 const plain = (x) => x.replace(/,(?=\d{3}\b)/g, '');
 // what needs checking: a decimal, a number over 10, or any number with a unit; not «[1]» marks, list numbers or numbered steps
@@ -212,7 +212,7 @@ function numsOf(line) {
 }
 // the same amount in another unit («1 L» in the question, «1000 mL» in the answer), or a plain equality («1 g = 1000 mg»), is not a
 // new number
-const BASE = { mcg: ['m', 0.001], 'µg': ['m', 0.001], 'μg': ['m', 0.001], mg: ['m', 1], 'ملغ': ['m', 1], 'ملغم': ['m', 1], 'ملجم': ['m', 1], g: ['m', 1e3], 'غرام': ['m', 1e3], kg: ['m', 1e6], 'كغ': ['m', 1e6], 'كيلو': ['m', 1e6],
+const BASE = { mcg: ['m', 0.001], 'µg': ['m', 0.001], 'μg': ['m', 0.001], mg: ['m', 1], 'ملغ': ['m', 1], 'ملغم': ['m', 1], 'ملجم': ['m', 1], g: ['m', 1e3], 'غرام': ['m', 1e3], 'غرامات': ['m', 1e3], 'جرام': ['m', 1e3], 'جرامات': ['m', 1e3], 'غم': ['m', 1e3], 'جم': ['m', 1e3], 'مليغرام': ['m', 1], kg: ['m', 1e6], 'كغ': ['m', 1e6], 'كيلو': ['m', 1e6],
   ml: ['v', 1], 'مل': ['v', 1], l: ['v', 1e3], 'لتر': ['v', 1e3], min: ['t', 1], minute: ['t', 1], minutes: ['t', 1], 'دقيقة': ['t', 1], 'دقيقه': ['t', 1], h: ['t', 60], hr: ['t', 60], hrs: ['t', 60], hour: ['t', 60], hours: ['t', 60], 'ساعة': ['t', 60], 'ساعه': ['t', 60], 'ساعات': ['t', 60], day: ['t', 1440], days: ['t', 1440], 'يوم': ['t', 1440] };
 const QTY = new RegExp(`(\\d+(?:,\\d{3})*(?:\\.\\d+)?)\\s*(${Object.keys(BASE).sort((x, y) => y.length - x.length).join('|')})(?![\\p{L}/])`, 'giu');
 const qtys = (txt) => Array.from(digits(txt).matchAll(QTY)).map((m) => { const b = BASE[m[2].toLowerCase()]; return { v: plain(m[1]), at: m.index, end: m.index + m[0].length, k: b[0] + Number((+plain(m[1]) * b[1]).toPrecision(8)) }; });

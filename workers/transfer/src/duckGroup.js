@@ -66,9 +66,11 @@ function backer(groups, secs, own) {
 }
 
 // the groups the question names and the answer never speaks of
-export const missed = (a, q) => groupsOf(q).filter((k) => !GROUPS[k][0].test(ar(a)));
-export const groupEn = (k) => GROUPS[k][2];
-export const groupAr = (k) => GROUPS[k][1];
+// (the adult too, when he is asked about beside them)
+const ADULT = [/بالغ|كبار|الكبير|adult/i, 'للبالغ', 'adults'], G2 = { ...GROUPS, adult: ADULT };
+export const missed = (a, q) => { const g = groupsOf(q); return (g.length && ADULT[0].test(ar(q)) ? ['adult', ...g] : g).filter((k) => !G2[k][0].test(ar(a))); };
+export const groupEn = (k) => G2[k][2];
+export const groupAr = (k) => G2[k][1];
 const NOTE = /^(?:في دوا ما لقينا مصدر بيحكي عنه ل.+، فما كتبناه\.|A drug with no source that speaks of .+ was left out\.)$/;
 export const isGroupNote = (l) => NOTE.test(String(l).trim());
 // allergic to penicillin: no penicillin is a way out, whatever its source was speaking of

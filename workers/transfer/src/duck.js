@@ -933,7 +933,7 @@ const REP_DAY = 20;
 
 // one web search a day per question, so asking again costs no search
 async function cachedWeb(cache, q, make) {
-  const req = new Request('https://duck.cache/web2/' + (await sha(q.toLowerCase())));
+  const req = new Request('https://duck.cache/web3/' + (await sha(q.toLowerCase())));
   const hit = await cache.match(req);
   if (hit) return hit.json();
   const v = await make();
@@ -1204,7 +1204,7 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
   if (web) {
     // counted apart too (WEB_DAY), before the search itself; a short follow-up searches with the question before it
     const wq = mean ? bareQ(mean) : q.length < 40 && hist.length ? hist[hist.length - 1].q + ' — ' + q : q;
-    if (!(await cache.match(new Request('https://duck.cache/web2/' + (await sha(wq.toLowerCase())))))) {
+    if (!(await cache.match(new Request('https://duck.cache/web3/' + (await sha(wq.toLowerCase())))))) {
       await ensure(env);
       if ((await bump(env, 'w:' + dev, day, +env.DUCK_WEB_DAY || 20)) < 0 && !(await boss(env, body, now))) return [429, { error: 'limit' }];
     }
@@ -1222,7 +1222,7 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
   const check = !!body.check && !hway && (!mode || mode === 'again');
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
-  const ck = await sha('v16|' + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + size + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v17|' + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + size + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = await cache.match(key);
   if (hit) { const j = await hit.json(); return [200, { src, ...j, cached: true }]; }
@@ -1328,7 +1328,7 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
     // The dose asked for is in no source, or no drug it gave has a source for this patient: what is left of the answer is not one
     // (owner, 2026-12-22). Trusted sites are searched at once, and it is answered from them with their links
     const viaWeb = async () => {
-      if (!(await cache.match(new Request('https://duck.cache/web2/' + (await sha((bareQ(mean) || q).toLowerCase())))))) {
+      if (!(await cache.match(new Request('https://duck.cache/web3/' + (await sha((bareQ(mean) || q).toLowerCase())))))) {
         await ensure(env);
         if ((await bump(env, 'w:' + dev, day, +env.DUCK_WEB_DAY || 20)) < 0 && !(await boss(env, body, now))) return null;
       }
@@ -1339,13 +1339,17 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
       if (!hits.length) return null;
       const ws = hits.map((h, k) => ({ i: 'w' + k, k: 'web', h: h.t, s: webHost(h.url), t: h.s, url: h.url }));
       const write = (skip) => answer(env, day, promptOf(q, ws, hist, 'web', { how: hway, mean, mem, parts, more: CLEAR + '\nجاوب عن كل حالة أو فئة بالسؤال بسطر لحالها، والجرعة مع وحدتها زي ما هي بالنتيجة. اللي مش بالنتائج احكي إنه مش موجود فيها.' }), null, undefined, false, 1800, { strong: true, skip, hedge: HEDGE_ASK, until: Date.now() + 20000 });
-      let g = await write();
-      if (g && asksBack(clean(g))) g = await write(new Set([g.p]));
-      if (!g || asksBack(clean(g))) return null;
-      let r2 = clean(g);
-      r2 = dropWords(r2, strayWords(r2, q + ws.map((d) => d.t).join(' ')));
-      const t2 = await trust(env, day, { q: mean ? `${q}\n(المقصود: ${mean})` : q, a: tidyRefs(r2), secs: ws, hist, p: g.p, verify: true, dose: 'web', asked: q, how: hway });
-      if (t2.off || t2.noDrug || hollow(t2.a, r2, q, isDoseNote) || (asksDose ? !hasAmount(t2.a) : !subsOf(t2.a).size)) return null;
+      const check1 = async (g) => {
+        if (!g || asksBack(clean(g))) return null;
+        let r2 = clean(g);
+        r2 = dropWords(r2, strayWords(r2, q + ws.map((d) => d.t).join(' ')));
+        const t2 = await trust(env, day, { q: mean ? `${q}\n(المقصود: ${mean})` : q, a: tidyRefs(r2), secs: ws, hist, p: g.p, verify: true, dose: 'web', asked: q, how: hway });
+        return t2.off || t2.noDrug || hollow(t2.a, r2, q, isDoseNote) || (asksDose ? !hasAmount(t2.a) : !subsOf(t2.a).size) ? null : t2;
+      };
+      let g = await write(), t2 = await check1(g);
+      // the sources are there and this writer did not use them: another one, once
+      if (g && !t2) { g = await write(new Set([g.p])); t2 = await check1(g); }
+      if (!t2) return null;
       // a patient he asked about and nothing here speaks of: said, not passed over
       let no = asksDose ? unsaid(t2.a, qx) : [];
       if (no.length) {

@@ -27,7 +27,7 @@ globalThis.fetch = async (u, o = {}) => {
   const m = u.match(/^https:\/\/x\/duck\/(s\/\d+|vh|ddi)\.json/);
   if (m) return new Response(fs.readFileSync(path.join(IDX, m[1] + '.json')), { headers: { 'content-type': 'application/json' } });
   if (/groq\.com.*chat/.test(u)) { const b = JSON.parse(o.body); const t = say(b.messages.filter((x) => x.role === 'system').map((x) => x.content).join('\n'), b.messages.filter((x) => x.role === 'user').map((x) => (typeof x.content === 'string' ? x.content : x.content[0].text)).join('\n'), 'groq'); return t == null ? new Response('no', { status: 500 }) : json({ choices: [{ message: { content: t } }] }); }
-  if (/tavily/.test(u) && S.tavily) return json({ results: S.tavily });
+  if (/tavily/.test(u) && S.tavily) return json({ results: typeof S.tavily === 'function' ? S.tavily(JSON.parse(o.body)) : S.tavily });
   if (/europepmc/.test(u) && S.epmc) return json({ resultList: { result: S.epmc } });
   if (/wikipedia/.test(u) && S.web0) return json({ query: { pages: {} } });
   return new Response('no', { status: 500 });
@@ -206,6 +206,16 @@ await item(26, 'a writer who says the question is missing is asked again, elsewh
   let n = 0;
   const r = await ask({ q: PQ, ids: PIDS, study: 1 }, { tavily: site, web0: 1, main: (us) => (!/نتائج بحث بالإنترنت/.test(us) ? 'الـ paracetamol للبالغ 7 g باليوم [1].' : n++ ? 'البالغ: 4 g/day [1].\nمريض الكبد: 3 g/day [1].' : 'شكلك نسيت تكتب السؤال، ابعته وجاهز أساعدك!') }, TV);
   return all({ both: /4 g/.test(r.a) && /3 g/.test(r.a), told: seen.some((c) => /السؤال فوق كامل/.test(c.us)) });
+});
+await item(26, '«غرامات» and «غم» are amounts: a right one stays, a wrong one goes; the adult left out is noticed', async () => {
+  const t = 'Maximum 4 g/day; with liver disease 3 g/day (1 g three times daily).', g = (a) => Ds.doseGuard(a, [{ h: 'Paracetamol', t }, { t: PQ, own: 1 }]).a;
+  return all({ stays: /3 غرامات/.test(g('مريض الكبد: 3 غرامات يومياً [1].')) && Ds.hasAmount('4 غم/يوم'), goes: !/7/.test(g('البالغ: 7 غرامات يومياً [1].')) && !/7/.test(g('البالغ: 7 غم يومياً [1].')),
+    adult: Gr.missed('لمريض الكبد 3 g/day', PQ).join() === 'adult', both: !Gr.missed('البالغ 4 g، مريض الكبد 3 g', PQ).length, alone: !Gr.missed('4 g', 'شو جرعة الباراسيتامول للبالغ؟').length });
+});
+await item(27, 'only blogs came back: the reliable sites are searched on their own', async () => {
+  const site = (b) => (b.include_domains ? [{ title: 'UTI in pregnancy', url: 'https://cks.nice.org.uk/x', content: 'In pregnancy with penicillin allergy, nitrofurantoin is the first choice, avoid at term.' }] : [{ title: 'b', url: 'https://someblog.com/x', content: 'blog' }]);
+  const r = await ask({ q: UQ, ids: [GEN.i, PREG.i], study: 1 }, web(site, 'الـ nitrofurantoin هو الخيار الأول للحامل، ونتجنبه قرب الولادة [1].', { first: 'عطيني السؤال كامل لو سمحت عشان أقدر أساعدك.' }), TV);
+  return all({ answers: /nitrofurantoin/.test(r.a), link: /nice/.test((r.src[0] || {}).url || '') });
 });
 await item(28, 'the replies that only set the way of helping are the site\'s own; the rest is spelled right', async () => {
   const a = await rt({ q: 'من هلأ تلميحات بس بدون الجواب' }, { say: 'ولا يمهك، ابعتلي السؤل', quick: ['السؤل'], how: 'تلميحات بس بدون الجواب', sure: true });
