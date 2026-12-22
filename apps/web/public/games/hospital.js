@@ -511,7 +511,7 @@
     '.hm-code{font-size:38px;font-weight:800;letter-spacing:6px;margin:6px 0 10px;font-variant-numeric:tabular-nums}',
     '.hm-join{display:flex;gap:8px;margin-top:10px}.hm-join input{flex:1;min-width:0;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--glass);color:inherit;font:inherit;font-size:17px;letter-spacing:3px;text-align:center;text-transform:uppercase}',
     '.hm-mems{display:flex;flex-wrap:wrap;gap:6px}.hm-mem{padding:6px 10px;border-radius:99px;border:1px solid var(--line);background:var(--glass);font-size:13px}.hm-mem.me{border-color:var(--ok)}.hm-mem small{opacity:.8}',
-    '.hm-ecg{margin-top:8px;font-weight:400}.hm-ecgt{margin-top:4px;font-weight:600}.hm-ecgt summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--muted);font-weight:500}',
+    '.hm-strip{margin-top:8px;font-weight:400}.hm-test-row .res{min-width:0;max-width:100%}.hm-ecgt{margin-top:4px;font-weight:600}.hm-ecgt summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--muted);font-weight:500}',
     '.hm-tests{display:flex;flex-direction:column;gap:6px}',
     '.hm-test-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:12px;border:1px solid var(--line);font-size:13.5px}',
     '.hm-test-row .r{font-size:18px}.hm-test-row b{flex:1;min-width:90px;font-weight:600}.hm-test-row small{font-size:11.5px;color:var(--muted)}',
@@ -769,7 +769,7 @@
   /* e = ['stemi', { hr }]: شريط من مختبر تخطيط القلب بدل وصفه، والوصف نفسه مطوي تحته. بلا القسم أو ملفاته بيضل النص */
   function ecgHtml(e, text) {
     if (!e || !window.pdEcg || !window.PD_ECG || !(window.pdEcgOn && window.pdEcgOn())) return '';
-    return '<div class="hm-ecg" data-ecg="' + esc(JSON.stringify(e)) + '"></div><details class="hm-ecgt"><summary>اقرأ الوصف</summary>' + bi(text) + '</details>';
+    return '<div class="hm-strip" data-ecg="' + esc(JSON.stringify(e)) + '"></div><details class="hm-ecgt"><summary>اقرأ الوصف</summary>' + bi(text) + '</details>';
   }
   var ecgs = [];
   function mountEcgs() {
