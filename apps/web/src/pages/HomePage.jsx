@@ -1633,7 +1633,7 @@ const HomePage = () => {
         <title>{pageTitle}</title>
       </Helmet>
 
-      <div className="min-h-screen flex flex-col relative select-none pd-home-root">
+      <div className="min-h-screen flex flex-col relative pd-home-root">
         <PdWalker />
         {splash && <PdSplash onDone={() => setSplash(false)} />}
 

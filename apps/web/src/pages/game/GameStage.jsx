@@ -2799,7 +2799,7 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
   const modInfo = hud.modifier ? getModifier(hud.modifier) : null;
 
   return (
-    <div className="fixed inset-0 z-[200] bg-black overflow-hidden select-none" style={{ touchAction: 'none' }}>
+    <div className="fixed inset-0 z-[200] bg-black overflow-hidden select-none" onContextMenu={(e) => e.preventDefault()} style={{ touchAction: 'none' }}>
       <Helmet>
         <title>{stage?.name || 'Mega Duck'} — Mega Duck</title>
         <meta name="description" content={`${stage?.name || 'مرحلة'} — مرحلة في لعبة Mega Duck`} />

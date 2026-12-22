@@ -617,10 +617,7 @@ const FunPageContent = React.memo(() => {
           </motion.div>}
       </AnimatePresence>
 
-      <div className="min-h-[100vh] flex flex-col items-center pt-24 md:pt-32 pb-20 px-4 relative overflow-hidden select-none" onCopy={e => e.preventDefault()} onContextMenu={e => e.preventDefault()} style={{
-      WebkitUserSelect: 'none',
-      userSelect: 'none'
-    }}>
+      <div className="min-h-[100vh] flex flex-col items-center pt-24 md:pt-32 pb-20 px-4 relative overflow-hidden">
         <div className="pd-fun-tools absolute top-20 md:top-24 right-4 md:right-8 z-40 flex flex-col items-end gap-3">
           <motion.button initial={{
           opacity: 0,
@@ -773,7 +770,7 @@ const FunPageContent = React.memo(() => {
             }} exit={{
               opacity: 0,
               scale: 0.8
-            }} className="text-2xl md:text-4xl font-black text-primary drop-shadow-[0_0_15px_rgba(234,179,8,0.5)] mb-8 md:mb-12 select-none gpu-accel">
+            }} className="text-2xl md:text-4xl font-black text-primary drop-shadow-[0_0_15px_rgba(234,179,8,0.5)] mb-8 md:mb-12 gpu-accel">
                   <EditableText contentKey="fun_duck_respawning" defaultText={t('fun.duckRespawning') || 'Duck Respawning'} />
                 </motion.div> : <motion.div key="duck-wrapper" animate={{
               y: [0, -10, 0]
@@ -797,7 +794,7 @@ const FunPageContent = React.memo(() => {
             <h2 className="text-xl md:text-3xl font-bold text-card-foreground mb-4 flex flex-wrap justify-center gap-2" dir="auto">
               {(t('fun.beingPharmacistIs') || 'أن تكون صيدلياً هو أن تكون').split(' ').map((word, i) => <motion.span key={i} onClick={e => handleWordClick(e, word)} whileTap={{
               scale: 1.2
-            }} className="cursor-pointer transition-colors inline-block select-none gpu-accel">
+            }} className="cursor-pointer transition-colors inline-block gpu-accel">
                   {word}
                 </motion.span>)}
             </h2>
