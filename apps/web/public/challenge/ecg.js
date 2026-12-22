@@ -66,7 +66,7 @@ html.pd-light .pdec{color-scheme:light;--ec-y:#854d0e;--ec-r:#b91c1c;--ec-card:#
 .ech-w{fill:none;stroke:color-mix(in srgb,var(--pd-text) 45%,transparent);stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
 .ech-n{fill:color-mix(in srgb,var(--pd-text) 55%,transparent)}
 .ech-go{fill:var(--ech-c,#facc15);opacity:0}
-.ech-l{font:600 11px Inter,system-ui,sans-serif;fill:var(--pd-text)}
+.ech-l{direction:ltr;font:600 11px Inter,system-ui,sans-serif;fill:var(--pd-text)}
 .ec-heart g[data-part]{cursor:pointer;outline:none}
 .ec-heart g[data-part]:focus-visible .ech-w,.ec-heart g[data-part]:focus-visible .ech-n,.ec-heart g[data-part]:focus-visible .ech-m{stroke:var(--pd-accent);stroke-width:4}
 .ec-heart g.on .ech-w{stroke:#facc15;stroke-width:5}.ec-heart g.on .ech-n{fill:#facc15}
@@ -174,7 +174,7 @@ html.pd-light .ec-heart g.on .ech-w{stroke:#ca8a04}html.pd-light .ec-heart g.on 
         cur = id;
         $$('[data-step]', P).forEach((x) => { const y = x.dataset.step === id; x.classList.toggle('on', y); if (x.tagName === 'BUTTON') x.setAttribute('aria-pressed', y); });
         $$('[data-part]', P).forEach((x) => x.classList.toggle('on', !!at && at.parts.includes(x.dataset.part)));
-        if (at) now.innerHTML = `<b>${tx(at.t)}</b><br>${tx(at.b)}`; else if (!now.innerHTML) now.innerHTML = 'النبضة بتبلّش من الـ SA node.';
+        if (at) now.innerHTML = `<b>${tx(at.t)}</b><br>${tx(at.b)}`; 
       }
     }
     function tick(n) { raf = 0; if (dead || !playing || !seen || document.hidden) return; ms += Math.min(60, n - (last || n)) * 0.09 * speed; last = n; if (ms > t0 + span - 5) ms = t0; show(); raf = requestAnimationFrame(tick); }
@@ -193,7 +193,7 @@ html.pd-light .ec-heart g.on .ech-w{stroke:#ca8a04}html.pd-light .ec-heart g.on 
     const io = 'IntersectionObserver' in window ? new IntersectionObserver((e) => { seen = e[e.length - 1].isIntersecting; kick(); }) : null; if (io) io.observe(box);
     document.addEventListener('visibilitychange', kick);
     live.push({ destroy() { dead = true; cancelAnimationFrame(raf); if (io) io.disconnect(); document.removeEventListener('visibilitychange', kick); P.onclick = P.onkeydown = null; } });
-    labels(); show(); if (!playing) go('p'); kick();
+    now.innerHTML = 'النبضة بتبلّش من الـ SA node.'; labels(); show(); if (!playing) go('p'); kick();
   }
 
   function question(q, i) { return `<div class="ec-qs" data-q="${i}"><b class="ec-p">${tx(q.q)}</b>${q.o.map((o, k) => `<button type="button" class="ec-opt" data-o="${k}"><i aria-hidden="true"></i><span>${tx(o)}</span></button>`).join('')}<div aria-live="polite"></div></div>`; }
@@ -259,7 +259,7 @@ html.pd-light .ec-heart g.on .ech-w{stroke:#ca8a04}html.pd-light .ec-heart g.on 
       ${c.sites ? `<div class="ec-row gr" role="group" aria-label="مكان الاحتشاء">${Object.entries(c.sites).map(([k, s], j) => `<button type="button" class="ec-btn" data-site="${k}" aria-pressed="${!j}">${tx(s.ar)}</button>`).join('')}</div>` : ''}
       ${c.alt ? `<div class="ec-row gr" role="group" aria-label="راحة أو جهد"><button type="button" class="ec-btn" data-alt="0" aria-pressed="false">بالراحة</button><button type="button" class="ec-btn" data-alt="1" aria-pressed="true">مع الجهد</button></div>` : ''}
       <div data-strip></div>
-      <div class="ec-row gr"><button type="button" class="ec-btn" data-t="ghost" aria-pressed="false">↔ قارن بالطبيعي</button><button type="button" class="ec-btn" data-t="live" aria-pressed="false">▶ شغّله</button>${c.leads12 ? '<button type="button" class="ec-btn" data-t="l12" aria-pressed="false">12 lead</button>' : ''}</div>
+      <div class="ec-row gr"><button type="button" class="ec-btn" data-t="ghost" aria-pressed="false">↔ قارن بالطبيعي</button><button type="button" class="ec-btn" data-t="live" aria-pressed="false">▶ شغّله</button>${c.leads12 ? '<button type="button" class="ec-btn" data-t="l12" aria-pressed="false"><bdi dir="ltr">12 lead</bdi></button>' : ''}</div>
       ${c.leads12 ? '<div data-l12 hidden></div>' : ''}
       ${sl ? `<div class="ec-card ec-sl"><div class="ec-row" style="justify-content:space-between"><label for="ecSl"><b>حرّك مستوى <bdi dir="ltr">${sl.label}</bdi></b></label><output for="ecSl"></output></div><input id="ecSl" type="range" min="${sl.min}" max="${sl.max}" step="${sl.step}" value="${c.at}"><p class="ec-note">للتوضيح بس. التخطيط ممكن يكون شبه طبيعي حتى لو المستوى خطير، والتحليل هو الحكم.</p></div>` : ''}
       <div class="ec-ms" role="group" aria-label="القياسات"></div>
