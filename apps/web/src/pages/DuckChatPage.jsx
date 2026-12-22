@@ -286,16 +286,18 @@ export default function DuckChatPage() {
     let reply;
     try {
       const r = await askDuck(text, from.split('?')[0], opt.ids || opt.doc || opt.img || opt.seen ? [] : opt.mode === 'talk' ? recent(allTurns(base, 4000)) : turns(base),
-        { how: opt.mode && opt.mode !== 'talk' ? '' : howRef.current, mem: !opt.mode || opt.mode === 'talk' || TEXT.has(opt.mode) ? memOf(base) : '', parts: opt.parts, hard: opt.hard, study: opt.study, check: opt.check, mean: opt.mean, ids: opt.ids, mode: opt.mode, find: opt.find, size: opt.size, img: opt.img, seen: opt.seen, doc: opt.doc, docName: opt.docName, docCut: opt.docCut });
+        { how: ['calcx', 'teach', 'quiz', 'again', 'report'].includes(opt.mode) ? '' : howRef.current, mem: !opt.mode || opt.mode === 'talk' || TEXT.has(opt.mode) ? memOf(base) : '', parts: opt.parts, hard: opt.hard, study: opt.study, check: opt.check, mean: opt.mean, ids: opt.ids, mode: opt.mode, find: opt.find, size: opt.size, img: opt.img, seen: opt.seen, doc: opt.doc, docName: opt.docName, docCut: opt.docCut });
       // «احسبلي»: the values come back as JSON and the site computes (lib/duckCalc.js); no formula fits → a written answer
       if (opt.mode === 'calcx') {
         const c = parseCalc(r.a);
         if (c && !c.none) { setMsgs((m) => [...m, { calc: c, q: text, by: r.by, left: r.left }]); setBusy(false); return; }
         // no number in the message: it was a plain question, answered as one
         const md = /[0-9٠-٩]/.test(text) ? { mode: 'calc', calcNone: 1 } : {};
-        const r2 = await askDuck(text, from.split('?')[0], md.mode ? [] : turns(base), { mode: md.mode, mean: opt.mean, mem: memOf(base) });
+        const r2 = await askDuck(text, from.split('?')[0], md.mode ? [] : turns(base), { mode: md.mode, mean: opt.mean, mem: memOf(base), how: howRef.current });
         reply = { a: r2.a, by: r2.by, src: r2.src || [], left: r2.left, chk: r2.chk, ...md };
       } else reply = { a: r.a, by: r.by, src: r.src || [], left: r.left, ...(r.chk ? { chk: r.chk } : {}), ...(opt.seen && r.chk ? { seen: opt.seen } : {}), ...(r.ask ? { ask: { ...r.ask, again: opt.mode === 'again' ? 1 : 0 } } : {}), ...(opt.mode === 'talk' ? { talk: 1 } : {}), ...(opt.step ? { step: opt.step } : {}), ...(TEXT.has(opt.mode) || opt.mode === 'web' ? { mode: opt.mode } : {}), ...(opt.look ? { look: opt.look, des: opt.des || '', info: opt.info || {} } : {}), ...(opt.file ? { file: { ...opt.file, ...(r.size ? { got: r.size } : {}) } } : {}) };
+      // an answer with nothing in it is never shown as one (owner, 2026-12-22)
+      if (!/[\p{L}\p{N}]/u.test(String(reply.a || '').replace(/\[\d{1,2}\]/g, ''))) reply = { a: t('duck.noAnswer'), by: 'duck', src: [], left: reply.left, chk: { v: 'none', lines: ['out'], nums: [] } };
     } catch (x) {
       // the free second explanation is used up today: the right answer and why are already on the card
       if (opt.mode === 'again' && x.code === 'limit') { setMsgs(base); setBusy(false); return; }

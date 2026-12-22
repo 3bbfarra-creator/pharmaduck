@@ -1,0 +1,203 @@
+// Every point of a card against its source (owner, 2026-12-22: a deck on cadmium said «Urine testing أفضل وسيلة للتعرّض الحالي أو
+// الحديث», which the notes say about arsenic; cadmium only comes after it as one more use). The JSON tools (slides, summary, cards,
+// exam, table, diagram, viva, poster) had only their numbers checked. Now:
+//   1. the sources are cut into numbered lines, and the card into numbered points, each with what it is about (its slide, its card);
+//   2. a second model, from another provider, gives for each point the numbers of the lines that say the same thing of the same
+//      substance, or a correction with its own lines;
+//   3. code does not take its word for it: the lines must exist, must name the substance the point is about (duckNames.js, Arabic and
+//      English), and must hold every number of the point;
+//   4. a point with no such line is written again from the notes (the correction, checked the same way) or left out.
+// A subject the notes and the student's file do not have at all keeps its points from outside (`out`), and the card says so. With no
+// model to ask, code alone takes out what is plainly another substance's line (`moved`) and the card says it was not reviewed.
+import { digits } from './duckTrust.js';
+import { words } from './duckText.js';
+import { subsOf, meet } from './duckNames.js';
+
+const PROOF_MODES = new Set(['deckfill', 'sum', 'cards', 'exam', 'table', 'flow', 'viva', 'poster', 'pcase']);
+export const needsProof = (mode) => PROOF_MODES.has(mode);
+
+export const PROOF_SYS = [
+  'إنت مدقق علمي صارم. معك «السطور» (المصدر، كل سطر برقمه) و«النقاط» (اللي كتبها مساعد لعرض أو ملخص أو أسئلة، كل نقطة برقمها، وبين القوسين عن شو هي).',
+  'لكل نقطة لاقي السطور اللي بتثبتها. السطر بيثبت النقطة بس إذا بيحكي نفس الادعاء عن نفس المادة أو الدواء أو المرض. وصف مكتوب عن مادة ما بينفع لمادة تانية حتى لو الاتنين مذكورين بنفس السطر أو بسطرين ورا بعض: إذا المصدر حكى «أفضل فحص» عن مادة، وعن التانية حكى بس «بيستخدم كمان»، فالنقطة اللي بتقول إنه أفضل فحص للتانية مش مثبتة.',
+  'انتبه للكلمات اللي بتغيّر المعنى: أفضل، الوحيد، دايماً، ممنوع، أول خيار، أكتر، أقل. لازم تكون بالمصدر عن نفس المادة.',
+  'ردّك JSON بس، كائن واحد: {"p":[[رقم النقطة,[أرقام السطور]],…],"fix":[{"n":رقم النقطة,"l":[أرقام السطور],"t":"النقطة مصحّحة"}],"out":[أرقام],"wrong":[أرقام]} بدون أي كلام قبله أو بعده وبدون ```.',
+  'p: كل نقطة مثبتة مع سطورها (1 لـ 3 سطور). fix: نقطة مش مثبتة بس السطور فيها المعلومة الصح عن نفس المادة: اكتبها صح بنفس لغتها وطولها، بدون العنوان اللي بين القوسين [ ]. out: صحيحة بكتب المادة بس مش بالسطور. wrong: غلط، أو منقولة من مادة تانية، أو مش أكيدة.',
+  'كل نقطة لازم تطلع مرة وحدة بمكان واحد من الأربعة. سؤال اختيار من متعدد: احكم على الجواب الصح والتفسير مع بعض.',
+].join('\n');
+
+/* ---------- the source, in numbered lines ---------- */
+// secs: [{ h, en, c, s, t }] · extra: the student's file and picture → [{ sec, h, t }]
+const LINES_MAX = 16000, FILE_MAX = 9000;
+export function linesOf(secs, extra = [], look = '') {
+  const cut = (t) => String(t || '').split(/\n|\s*[؛;]\s+|(?<=[.؟!])\s+(?=\S)/).map((x) => x.replace(/^\s*(?:🔑\s*)?/u, '').trim()).filter((x) => x.length > 2);
+  const out = [];
+  secs.forEach((d, k) => { const h = `${d.h || ''}${d.en ? ' (' + d.en + ')' : ''}`; cut(d.t).forEach((t) => out.push({ k, h, c: d.c || d.s || '', t })); });
+  extra.filter((x) => x && x.t).forEach((x, j) => {
+    let ls = cut(x.t).map((t) => ({ k: secs.length + j, h: x.h, c: '', t: t.slice(0, 600), own: 1 }));
+    // a long file: the lines nearest to what the card says, in their order
+    if (String(x.t).length > FILE_MAX) {
+      const want = new Set(words(look)); let n = 0;
+      const keep = new Set(ls.map((l, i) => [new Set(words(l.t).filter((w) => want.has(w))).size, i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).filter(([, i]) => (n += ls[i].t.length + 6) < FILE_MAX).map(([, i]) => i));
+      ls = ls.filter((_, i) => keep.has(i));
+    }
+    out.push(...ls);
+  });
+  let n = 0;
+  return out.filter((l) => (n += l.t.length + 6) < LINES_MAX + (extra.length ? FILE_MAX : 0));
+}
+
+/* ---------- the card, in numbered points ---------- */
+const S = (x) => String(x == null ? '' : x).replace(/\s+/g, ' ').trim();
+const A = (x) => (Array.isArray(x) ? x : []);
+const sent = (t) => S(t).split(/(?<=[.؟?!])\s+(?=\S)/).filter(Boolean);
+// { head: what it is about, t: the point, on: the whole context, set(t), del(), num: its numbers must be in the source }
+export function pointsOf(mode, j, topic = '') {
+  const out = [];
+  const add = (p) => { if (S(p.t).length > 3) out.push({ num: true, ...p, t: S(p.t) }); };
+  // sentences of one text: each a point, put back together at the end
+  const text = (o, k, head) => { const ss = sent(o[k]); if (!ss.length) return; const put = () => { o[k] = ss.filter(Boolean).join(' '); }; ss.forEach((t, i) => add({ head, t, set: (x) => { ss[i] = x; put(); }, del: () => { ss[i] = ''; put(); } })); };
+  const list = (o, k, head) => { if (!Array.isArray(o[k])) return; o[k].forEach((x, i) => add({ head, t: S(x), set: (v) => { o[k][i] = v; }, del: () => { o[k][i] = null; }, end: () => { o[k] = o[k].filter((y) => y != null); } })); };
+  if (mode === 'deckfill') A(j.slides).forEach((s) => {
+    if (!s) return;
+    const key = Array.isArray(s.pts) ? 'pts' : 'points', head = S(s.t);
+    A(s[key]).forEach((x, i) => {
+      const o = x && typeof x === 'object' ? x : null, h = o ? S(o.h || o.term || o.title) : '', t = o ? S(o.t || o.text || o.d) : S(x);
+      const col = s.lay === 'compare' && A(s.cols).length === 2 && o ? S(s.cols[+o.c === 1 ? 1 : 0]) : '';
+      add({ head: [head, col].filter(Boolean).join(' › '), h, t: t || h, slide: s, set: (v) => { if (o) { if (o.t || !(o.text || o.d)) o.t = v; else { delete o.text; delete o.d; o.t = v; } } else s[key][i] = v; }, del: () => { s[key][i] = null; }, end: () => { s[key] = s[key].filter((y) => y != null); } });
+    });
+    if (S(s.big)) add({ head, t: `${S(s.big)} ${S(s.bigT)}`, slide: s, nofix: 1, set: () => {}, del: () => { s.big = ''; s.bigT = ''; s.lay = 'list'; } });
+    if (S(s.notes)) text(s, 'notes', head);
+  });
+  if (mode === 'sum') A(j.secs).forEach((s) => {
+    if (!s) return;
+    const head = S(s.h) + (S(s.en) ? ` (${S(s.en)})` : '');
+    if (S(s.idea)) add({ head, t: s.idea, set: (v) => { s.idea = v; }, del: () => { s.idea = ''; } });
+    list(s, 'pts', head);
+    if (S(s.key)) add({ head, t: s.key, set: (v) => { s.key = v; }, del: () => { s.key = ''; } });
+    if (s.table) grid(s.table, head);
+  });
+  function grid(tb, head) {
+    const hd = A(tb.head).map(S);
+    A(tb.rows).forEach((r) => A(r).forEach((c, i) => { if (i && S(c).length > 3) add({ head: [head, hd[i]].filter(Boolean).join(' › '), h: S(r[0]), t: c, set: (v) => { r[i] = v; }, del: () => { r[i] = '—'; }, end: () => { tb.rows = tb.rows.filter((x) => A(x).slice(1).some((y) => S(y) && S(y) !== '—')); } }); }));
+  }
+  if (mode === 'table') { grid(j, S(j.title)); if (S(j.note)) add({ head: S(j.title), t: j.note, set: (v) => { j.note = v; }, del: () => { j.note = ''; } }); }
+  const drop = (key, one) => A(j[key]).forEach((x, i) => { if (x) add({ ...one(x), del: () => { j[key][i] = null; }, end: () => { j[key] = j[key].filter((y) => y != null); } }); });
+  if (mode === 'cards') drop('cards', (x) => ({ head: '', h: S(x.f), t: x.b, set: (v) => { x.b = v; } }));
+  if (mode === 'viva') drop('qs', (x) => ({ head: '', h: S(x.q), t: x.a, set: (v) => { x.a = v; } }));
+  // a question whose answer is not proven is another question's place: never rewritten, since its options hang on it
+  if (mode === 'exam') drop('qs', (x) => ({ head: '', h: S(x.q), t: `الجواب: ${S(A(x.o)[+x.a])}${S(x.e) ? ' · التفسير: ' + S(x.e) : ''}`, nofix: 1, num: false, set: () => {} }));
+  if (mode === 'poster') { A(j.secs).forEach((s) => s && list(s, 'pts', S(s.h))); list(j, 'key', S(j.title)); }
+  if (mode === 'pcase' && S(j.plan)) text(j, 'plan', S(j.dx));
+  if (mode === 'pcase') out.forEach((p) => { p.num = false; p.soft = 1; });   // an invented patient: only what is wrong goes
+  if (mode === 'flow') A(j.nodes).forEach((n) => { if (n && n.id) add({ head: S(j.title), t: [S(n.t), S(n.s)].filter(Boolean).join(': '), nofix: 1, set: () => {}, del: () => {
+    const e = A(j.edges), into = e.filter((x) => A(x)[1] === n.id), from = e.filter((x) => A(x)[0] === n.id);
+    j.edges = [...e.filter((x) => A(x)[0] !== n.id && A(x)[1] !== n.id), ...into.flatMap((a) => from.map((b) => [a[0], b[1], '']))];
+    j.nodes = j.nodes.filter((x) => x !== n);
+  } }); });
+  return out.map((p) => ({ ...p, topic }));
+}
+
+/* ---------- the code's own checks ---------- */
+const near = (p) => { for (const x of [p.head, p.topic]) { const s = subsOf(x); if (s.size) return s; } return new Set(); };
+// what a point is about: the substances it names and those of its slide or card, else of the whole subject
+const aboutOf = (p) => new Set([...subsOf(`${p.h || ''} ${p.t}`), ...near(p)]);
+// what a line is about: the ones it names, else its section's title
+const lineSubs = (l) => { const s = subsOf(l.t); return s.size ? s : subsOf(l.h); };
+export function sameSubject(p, ls) {
+  const a = aboutOf(p), b = new Set(ls.flatMap((l) => [...lineSubs(l)]));
+  return !a.size || !b.size || meet(a, b);
+}
+const numsIn = (s) => Array.from(digits(s).replace(/(\d),(?=\d{3}\b)/g, '$1').matchAll(/\d+(?:\.\d+)?/g)).map((m) => String(+m[0]));
+// every number of the point is in the section its lines come from
+function sameNumbers(p, t, ls, lines) {
+  const ks = new Set(ls.map((l) => l.k));
+  const have = new Set(lines.filter((l) => ks.has(l.k)).flatMap((l) => numsIn(`${l.h} ${l.t}`)));
+  return numsIn(t).every((n) => have.has(n));
+}
+// a point whose words are those of a line about another substance, with no line as close about its own
+export function moved(p, lines) {
+  const a = aboutOf(p);
+  if (!a.size) return false;
+  const ws = Array.from(new Set(words(`${p.h || ''} ${p.t}`))).filter((w) => !subsOf(w).size);
+  if (ws.length < 3) return false;
+  const near1 = lines.map((l, i) => {
+    // a cell's row name is in the line before it when the cell was cut
+    const bag = new Set(words(`${l.t} ${i && lines[i - 1].k === l.k && !l.t.includes('|') ? lines[i - 1].t.split('|')[0] : ''}`));
+    return { l, s: ws.filter((w) => bag.has(w)).length / ws.length };
+  });
+  const own = Math.max(0, ...near1.filter(({ l }) => { const b = lineSubs(l); return !b.size || meet(a, b); }).map((x) => x.s));
+  const other = Math.max(0, ...near1.filter(({ l }) => { const b = lineSubs(l); return b.size && !meet(a, b); }).map((x) => x.s));
+  return other >= 0.6 && other - own >= 0.2;
+}
+
+/* ---------- asking, and doing what it says ---------- */
+const say = (p, n) => `${n}. (${[p.head, p.topic].filter(Boolean).slice(0, 2).join(' · ').slice(0, 160) || '—'}) ${p.h ? `[${p.h.slice(0, 500)}] ` : ''}${p.t.slice(0, 700)}`;
+export function proofPrompt(points, lines, which = points.map((_, i) => i)) {
+  let at = -1; const src = [];
+  lines.forEach((l, i) => { if (l.k !== at) { src.push(`\n## ${l.c ? l.c + ' · ' : ''}${l.h}`); at = l.k; } src.push(`${i + 1}. ${l.t}`); });
+  return `السطور:${src.join('\n') || '\n(ما في)'}\n\nالنقاط:\n${which.map((i) => say(points[i], i + 1)).join('\n')}`;
+}
+export function readJson(a) {
+  let t = String(a || '').replace(/<think>[\s\S]*?(<\/think>|$)/g, '').replace(/```(?:json)?/gi, '').trim();
+  const i = t.indexOf('{'), j = t.lastIndexOf('}');
+  if (i < 0 || j <= i) return null;
+  t = t.slice(i, j + 1);
+  try { return JSON.parse(t); } catch (e) { /* again */ }
+  try { return JSON.parse(t.replace(/,\s*([}\]])/g, '$1').replace(/[\u201C\u201D]/g, '"')); } catch (e) { return null; }
+}
+function verdicts(j, n, lines) {
+  const v = new Map(), at = (x) => { const k = Math.floor(+x) - 1; return k >= 0 && k < n ? k : -1; };
+  const ls = (l) => Array.from(new Set((Array.isArray(l) ? l : [l]).map((x) => lines[Math.floor(+x) - 1]).filter(Boolean))).slice(0, 6);
+  A(j.out).forEach((x) => { const k = at(x); if (k >= 0) v.set(k, { is: 'out' }); });
+  A(j.p).forEach((x) => { const k = at(A(x)[0]); if (k >= 0) v.set(k, { is: 'ok', l: ls(A(x)[1]) }); });
+  A(j.fix).forEach((x) => { const k = at(x && x.n); if (k >= 0 && S(x.t)) v.set(k, { is: 'fix', l: ls(x.l), t: S(x.t).slice(0, 700) }); });
+  A(j.wrong).forEach((x) => { const k = at(x); if (k >= 0) v.set(k, { is: 'wrong' }); });
+  return v;
+}
+// ask(prompt) → the reviewer's text, or null · → { a: the JSON written again, rev: { n, cut, fix, out, by } }, or null when it is not JSON
+export async function prove(mode, raw, { secs, extra = [], topic = '', ask }) {
+  const j = readJson(raw);
+  if (!j) return null;
+  const pts = pointsOf(mode, j, topic);
+  if (!pts.length) return { a: JSON.stringify(j), rev: { n: 0 } };
+  const lines = linesOf(secs, extra, pts.map((p) => `${p.h || ''} ${p.t}`).join(' '));
+  let v = new Map(), by = 0;
+  if (lines.length) for (let k = 0; k < 2; k++) {
+    const left = pts.map((_, i) => i).filter((i) => !v.has(i));
+    // the second time only when the reviewer left a good part out (a reply cut short)
+    if (!left.length || (k && left.length < pts.length * 0.15)) break;
+    const got = readJson(await ask(proofPrompt(pts, lines, left)));
+    if (got) { by = 1; verdicts(got, pts.length, lines).forEach((x, i) => { if (left.includes(i)) v.set(i, x); }); }
+  }
+  // the code's word on each: proven only when its lines are about the same substance and hold its numbers
+  const st = pts.map((p, i) => {
+    const x = v.get(i);
+    if (!x) return moved(p, lines) ? { is: 'no' } : { is: 'unseen' };
+    if (x.is === 'ok') return x.l.length && sameSubject(p, x.l) && (!p.num || sameNumbers(p, `${p.t}`, x.l, lines)) && !moved(p, lines) ? x : { is: 'no' };
+    if (x.is === 'fix') { const q = { ...p, t: x.t }; return !p.nofix && x.l.length && sameSubject(q, x.l) && sameNumbers(q, x.t, x.l, lines) && !moved(q, lines) ? x : { is: 'no' }; }
+    if (x.is === 'out') return moved(p, lines) ? { is: 'no' } : x;
+    return { is: 'no' };
+  });
+  const good = st.filter((x) => x.is === 'ok' || x.is === 'fix').length;
+  // the subject is in the notes or the file when a part of the card is proven from them; if not, all of it is from outside
+  const has = extra.some((x) => x && x.t) || good >= Math.max(1, pts.length * 0.15);
+  const rev = { n: pts.length, cut: 0, fix: 0, out: 0, by };
+  const used = new Map(), ends = new Set();
+  pts.forEach((p, i) => {
+    const x = st[i];
+    if (x.l && (x.is === 'ok' || x.is === 'fix') && p.slide) { const u = used.get(p.slide) || new Set(); x.l.forEach((l) => { if (!l.own) u.add(l.k + 1); }); used.set(p.slide, u); }
+    if (x.is === 'fix') { p.set(x.t); rev.fix++; return; }
+    if (x.is === 'ok' || x.is === 'unseen') { if (x.is === 'unseen') rev.un = (rev.un || 0) + 1; return; }
+    if (x.is === 'out' && (!has || p.soft)) { rev.out++; return; }
+    p.del(); rev.cut++; if (p.end) ends.add(p.end);
+  });
+  ends.forEach((f) => f());
+  // a slide's sources are the ones its points were proven from
+  used.forEach((u, s) => { if (u.size) s.src = Array.from(u).sort((a, b) => a - b); });
+  if (mode === 'deckfill') j.slides = A(j.slides).filter((s) => s && A(s.pts || s.points).length);
+  if (mode === 'sum') j.secs = A(j.secs).filter((s) => s && (A(s.pts).length || (s.table && A(s.table.rows).length)));
+  if (mode === 'poster') j.secs = A(j.secs).filter((s) => s && A(s.pts).length);
+  // nothing proven is left of it
+  if (rev.cut && !pointsOf(mode, j, topic).length) rev.none = 1;
+  return { a: JSON.stringify(j), rev };
+}

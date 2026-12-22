@@ -1,0 +1,96 @@
+// «تداخل ولا آمن؟» in Quack (owner, 2026-12-22): the game's checked pairs (apps/web/public/games/ddi-data.js and ddi-data-2.js, written
+// to /duck/ddi.json by apps/web/tools/build-duck-index.mjs) are looked up before anything else when a student asks about taking two drugs
+// together: any order, English or Arabic spelling, other names (rifampicin = rifampin). Whether they interact and how bad it is come
+// from the table and are written here, in the student's language; the AI only explains the mechanism and what to do.
+import { SAME, one, drugsOf, skel, bare, forms } from './duckNames.js';
+
+let D = null, at = 0;
+export async function ddiTable(origin) {
+  if (D && Date.now() - at < 3600e3) return D;
+  try {
+    const r = await fetch(`${origin}/duck/ddi.json`, { cf: { cacheTtl: 3600, cacheEverything: true } });
+    const j = r.ok ? await r.json() : null;
+    if (j && j.p) { D = j; at = Date.now(); }
+  } catch (e) { /* the last one, or none */ }
+  return D;
+}
+// other ways the table's names are written
+const ALSO = {
+  'Co-trimoxazole': ['co trimoxazole', 'cotrimoxazole', 'tmp smx', 'bactrim', 'septrin'], 'Oral contraceptive': ['oral contraceptives', 'birth control', 'contraceptive pill', 'contraceptive pills', 'coc', 'ocp', 'منع الحمل'],
+  'Potassium chloride': ['kcl', 'potassium supplement', 'potassium supplements'], 'Antacid (Al/Mg)': ['antacid', 'antacids', 'مضاد حموضة', 'مضاد الحموضة', 'مضادات الحموضة'], 'Ferrous sulfate': ['iron supplement', 'iron supplements', 'iron tablets', 'ferrous', 'حبوب الحديد'],
+  Nitroglycerin: ['gtn', 'glyceryl trinitrate'], Hydrochlorothiazide: ['hctz'], Aspirin: ['asa', 'acetylsalicylic acid'], 'Isosorbide mononitrate': ['ismn'],
+};
+const flat = (s) => ` ${bare(String(s)).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ')} `;
+// → the table's drugs a text names, in the order it names them
+export function ddiNames(text, d) {
+  if (!d) return [];
+  const T = flat(text), found = new Map(), put = (k, i) => { if (i >= 0 && (!found.has(k) || found.get(k) > i)) found.set(k, i); };
+  const ws = Array.from(T.matchAll(/\S+/g)).map((m) => ({ w: m[0], at: m.index, en: one(m[0]), ar: /[\u0600-\u06FF]/.test(m[0]) ? forms(m[0]) : null }));
+  // a word is read whole first, and only then without its prefixes («كلاريثروميسين» without «كلا» is erythromycin)
+  const hits = new Map(ws.map((x) => [x, []]));
+  Object.entries(d.ar).forEach(([k, ar]) => {
+    const names = [k.replace(/\(.*/, ''), ar.replace(/\(.*/, ''), ...(ALSO[k] || []), ...(SAME.find((g) => g.includes(k.toLowerCase())) || []).filter(() => k !== 'Trimethoprim' && k !== 'Sulfamethoxazole' && k !== 'Clavulanate')];
+    names.forEach((n) => {
+      const f = flat(n).trim();
+      if (f.includes(' ')) { put(k, T.indexOf(` ${f} `)); return; }
+      const en = one(f), arabic = /[\u0600-\u06FF]/.test(f), sk = arabic ? skel(f) : '';
+      ws.forEach((x) => {
+        if (!x.ar || !arabic) { if (!x.ar && x.en === en) hits.get(x).push([k, 0]); return; }
+        const i = x.ar.findIndex((y) => y === f || (sk.length >= 4 && skel(y) === sk && /^ا/.test(y) === /^ا/.test(f)));
+        if (i >= 0) hits.get(x).push([k, x.ar[i] === f ? i : i + 0.5]);
+      });
+    });
+  });
+  hits.forEach((l, x) => { const best = Math.min(...l.map((y) => y[1])); l.filter((y) => y[1] === best).forEach(([k]) => put(k, x.at)); });
+  return Array.from(found).sort((a, b) => a[1] - b[1]).map(([k]) => k);
+}
+// → [{ a, b, sev: 2 dangerous · 1 watch · 0 safe, why, url }], the worst first
+export function ddiPairs(names, d) {
+  const out = [];
+  if (d) d.p.forEach(([a, b, g]) => {
+    const i = names.indexOf(a), j = names.indexOf(b);
+    if (i < 0 || j < 0) return;
+    const x = d.g[g];
+    out.push({ a: names[Math.min(i, j)], b: names[Math.max(i, j)], sev: x[0], why: x[1], url: x[2] });
+  });
+  return out.sort((x, y) => y.sev - x.sev);
+}
+export const SEV = { ar: ['آمنين مع بعض', 'في تداخل، انتبه', 'تداخل خطير'], en: ['safe together', 'an interaction, be careful', 'a dangerous interaction'] };
+export const ddiSecs = (pairs) => pairs.map((p) => ({ i: `d:${p.a}+${p.b}`, k: 'ddi', s: 'تداخل ولا آمن؟', r: '/interaction-or-safe', c: '', h: `${p.a} + ${p.b}`, url: p.url,
+  t: `${p.a} مع ${p.b} (${p.sev ? 'في تداخل' : 'ما في تداخل مهم'}). الشدة: ${SEV.ar[p.sev]} (${SEV.en[p.sev]}). السبب: ${p.why}.` }));
+
+const isEn = (q) => !/[\u0600-\u06FF]/.test(q);
+// a line that says again what the site wrote on top
+const AGAIN = /^\s*(?:[-•*]\s+)?\**\s*(?:(?:نعم|آه|اه|أه|لأ|لا|yes|no)(?![\p{L}])|(?:في|يوجد|ما في|لا يوجد) تداخل|(?:ال)?شد[ةه](?:\s+التداخل)?\s*[:：]|severity\s*[:：])/iu;
+const MECH = /(?:ال)?آلي[ةه]|mechanism/i;
+// the answer: yes or no and how bad (the table's), then the AI's lines · pairs[k] is source k + 1
+export function ddiAnswer(q, pairs, body) {
+  const en = isEn(q), L = en ? SEV.en : SEV.ar;
+  let rest = String(body || '').split('\n').filter((l) => !AGAIN.test(l.replace(/\[\d+\]/g, ''))).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  if (pairs.length === 1) {
+    const p = pairs[0];
+    const head = en
+      ? [p.sev ? `Yes, ${p.a} and ${p.b} interact [1].` : `No important interaction between ${p.a} and ${p.b} [1].`, `Severity: ${L[p.sev]} [1].`]
+      : [p.sev ? `نعم، في تداخل بين ${p.a} و ${p.b} [1].` : `لأ، ما في تداخل مهم بين ${p.a} و ${p.b} [1].`, `الشدة: ${L[p.sev]} [1].`];
+    if (!en && !MECH.test(rest)) rest = `الآلية: ${p.why} [1].${rest ? '\n' + rest : ''}`;
+    return [...head, rest].filter(Boolean).join('\n');
+  }
+  const some = pairs.some((p) => p.sev);
+  const list = pairs.map((p, k) => (en ? `- ${p.a} + ${p.b}: ${L[p.sev]} [${k + 1}].` : `- ${p.a} + ${p.b}: ${L[p.sev]}. ${p.why} [${k + 1}].`));
+  return [en ? (some ? 'Yes, there are interactions:' : 'No important interaction:') : some ? 'نعم، في تداخل:' : 'لأ، ما في تداخل مهم:', ...list, rest].filter(Boolean).join('\n');
+}
+export const ddiAsk = (q, pairs) => (isEn(q)
+  ? `The site itself writes whether they interact and how severe it is, from its own checked table (${pairs.map((p) => `${p.a} + ${p.b}: ${SEV.en[p.sev]}`).join('; ')}). Do not write those two lines and do not disagree with them. Write only, in English: a line starting with "Mechanism:" and a line starting with "What to do:", ${pairs.length > 1 ? 'for each pair, ' : ''}each ending with its source number.`
+  : `هل في تداخل وشدته بيكتبهم الموقع نفسه من جدوله (${pairs.map((p) => `${p.a} + ${p.b}: ${SEV.ar[p.sev]}`).join('؛ ')})، فما تكتبهم وما تناقضهم. اكتب بس: سطر بيبدأ بـ «الآلية:» وسطر بيبدأ بـ «شو نعمل:»${pairs.length > 1 ? ' لكل زوج' : ''}، وبآخر كل واحد رقم مصدره.`);
+
+/* «والـ X معه؟» after a question about two drugs (owner, 2026-12-22): «معه» may be either one, so the answer covers both */
+const PRON = /(?:^|[^\p{L}])(?:مع(?:ه|و|ها|هم|هن)|عليه|عليها|الو|إله|اله|الها|إلها|بدل(?:ه|و|ها)|with (?:it|them|that)|instead of it)(?![\p{L}])/iu;
+const known = (text, d) => { const t = ddiNames(text, d), low = new Set(t.map((x) => one(x))); drugsOf(String(text)).forEach(({ w }) => { const g = SAME.find((x) => x.includes(w.toLowerCase())) || [w.toLowerCase()]; if (!g.some((x) => low.has(one(x)))) { t.push(w); low.add(one(w)); } }); return t; };
+// → { x: the new drug(s), of: [the two or more it may mean] } or null
+export function whichOne(q, hist, d) {
+  const last = hist.length ? hist[hist.length - 1].q : '';
+  if (!last || !PRON.test(q)) return null;
+  const of = known(last, d), x = known(q, d);
+  return of.length >= 2 && of.length <= 4 && x.length && !x.some((y) => of.includes(y)) ? { x, of } : null;
+}
+export const whichAsk = (w) => `«معه» أو الضمير بالسؤال ممكن يرجع لأي واحد من اللي بالسؤال السابق: ${w.of.join('، ')}. جاوب عنهم كلهم باختصار، كل واحد بسطر بيبدأ باسمه (${w.of.map((o) => `${w.x.join(' + ')} مع ${o}`).join('؛ ')})، وما تختار واحد منهم لحالك.`;

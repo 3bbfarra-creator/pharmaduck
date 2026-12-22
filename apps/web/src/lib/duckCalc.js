@@ -18,7 +18,7 @@ export const round = (x) => {
   return +x.toFixed(d);
 };
 const fmt = (x) => String(round(x));
-const num = (v) => (Array.isArray(v) ? +v[0] : typeof v === 'number' ? v : v && typeof v === 'object' && 'x' in v ? +v.x : NaN);
+const num = (v) => (Array.isArray(v) ? (v[0] === null || v[0] === '' ? NaN : +v[0]) : typeof v === 'number' ? v : v && typeof v === 'object' && 'x' in v ? +v.x : NaN);
 const unit = (v, d = '') => (Array.isArray(v) ? low(v[1]) : v && typeof v === 'object' && 'u' in v ? low(v.u) : d);
 const bad = (what) => { const e = new Error(what); e.code = 'input'; throw e; };
 const need = (v, name) => { const x = num(v); if (!Number.isFinite(x)) bad(name); return x; };
@@ -222,14 +222,36 @@ export const FORMULAS = {
   },
 };
 
+// how many times a day, how often, how many, said in words or in a prescription's letters (owner, 2026-12-22: «جرعتين» and «BID» were
+// marked «مش موجودة بسؤالك»)
+const ar = (s) => String(s || '').toLowerCase().replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/ث/g, 'ت');
+const COUNT = [['واحد|وحده|مره|one|once|single', 1], ['اتنين|تنتين|مرتين|two|twice', 2], ['تلات|تلاته|تلت|three|thrice', 3], ['اربع|اربعه|four', 4], ['خمس|خمسه|five', 5], ['ست|سته|six', 6], ['سبع|سبعه|seven', 7], ['تمان|تمن|تمانيه|تماني|تمنيه|eight', 8], ['تسع|تسعه|nine', 9], ['عشر|عشره|ten', 10], ['اتنعش|اتناعش|twelve', 12], ['نص|نصف|half', 0.5], ['ربع|quarter', 0.25]]
+  .map(([w, n]) => [new RegExp(`(^|[^\\p{L}])(?:ال|ب|ل|و)?(?:${w})(?![\\p{L}])`, 'u'), n]);
+const DUAL = /(^|[^\p{L}])(?:ال|ب|ل|و|كل )?(?:جرعتين|حبتين|قرصين|كبسولتين|ابرتين|حقنتين|ملعقتين|ساعتين|يومين|اسبوعين|شهرين|سنتين|لترين|كاستين|دفعتين)(?![\p{L}])/u;
+const TIMES = [[/\bb\.?i\.?d\b/, 2], [/\bt\.?[id]\.?[ds]\b/, 3], [/\bq\.?[id]\.?[ds]\b/, 4], [/\bo\.?d\b|\bq\.?d\b|\bdaily\b|يوميا|(?:مره|جرعه|حبه)(?: وحده)? (?:باليوم|في اليوم|كل يوم)/, 1]];
+function said(text, key) {
+  const s = ar(digits(text)), out = [];
+  COUNT.forEach(([re, n]) => { if (re.test(s)) out.push(n); });
+  if (DUAL.test(s)) out.push(2);
+  // «كل 8 ساعات» and q8h: the gap itself, and for how many times a day 24 over it
+  const every = (s.match(/(?:كل|every)\s+(\d+(?:\.\d+)?|\p{L}+)\s*(?:ساع|hour|hr|h\b)/u) || s.match(/\bq\s?(\d+)\s?h/) || [])[1];
+  const gap = every ? (/\d/.test(every) ? +every : (COUNT.find(([re]) => re.test(every)) || [])[1]) : /كل ساعتين/.test(s) ? 2 : 0;
+  if (gap) out.push(gap);
+  if (key === 'n') { TIMES.forEach(([re, n]) => { if (re.test(s)) out.push(n); }); if (gap) out.push(24 / gap); }
+  else if (['tau', 'time', 'dt', 't'].includes(key)) TIMES.forEach(([re, n]) => { if (re.test(s)) out.push(24 / n); });
+  return out;
+}
+
 const digits = (s) => String(s || '').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/٫/g, '.').replace(/,(?=\d{3}\b)/g, '');
 // does the question say this value? (its own words q, else the number anywhere in the question)
-export function inQuestion(question, val, quote) {
+export function inQuestion(question, val, quote, key = '') {
   const Q = digits(question).toLowerCase().replace(/\s+/g, ' ');
   const x = num(val);
   if (!Number.isFinite(x)) return true;
   const nums = (s) => Array.from(digits(s).matchAll(/\d+(?:\.\d+)?/g)).map((m) => +m[0]);
   const has = nums(Q).some((y) => Math.abs(y - x) < 1e-9);
+  // or in words, anywhere in the question
+  if (!has && said(question, key).some((y) => Math.abs(y - x) < 1e-9)) return true;
   if (!quote) return has;
   const qq = digits(quote).toLowerCase().replace(/\s+/g, ' ').trim();
   return has && (Q.includes(qq) || nums(qq).some((y) => Math.abs(y - x) < 1e-9));
@@ -246,6 +268,20 @@ export function parseCalc(txt) {
   return { steps, ask: String(j.ask || '').slice(0, 200), miss: (Array.isArray(j.miss) ? j.miss : []).map(String).slice(0, 6), note: String(j.note || '').slice(0, 300) };
 }
 
+// a zero or a negative value has no answer in any of the formulas (a weight, a creatinine, a time…), and dividing by it gives Infinity;
+// only the time passed in «remain» may be 0 (owner, 2026-12-22)
+const ZERO_OK = { remain: ['t'], convert: ['value'] };
+function check(f, v) {
+  const stop = (what, why) => { const e = new Error(what); e.why = why; throw e; };
+  FORMULAS[f].in.filter((k) => !['sex', 'to'].includes(k)).forEach((k) => {
+    const xs = [num(v[k])];
+    if (Array.isArray(v[k]) && v[k].length >= 4) xs.push(v[k][2] === null || v[k][2] === '' ? NaN : +v[k][2]);
+    xs.forEach((x) => { if (x < 0) stop(k, 'neg'); if (x === 0 && !(ZERO_OK[f] || []).includes(k)) stop(k, 'zero'); });
+  });
+  const r = FORMULAS[f].run(v);
+  if (!Number.isFinite(r.x) || r.x < 0 || (r.x === 0 && !(ZERO_OK[f] || []).length)) stop('result', 'result');
+  return r;
+}
 // every step in order; {ref: k} takes step k's answer
 export function compute(c) {
   const done = [];
@@ -255,7 +291,7 @@ export function compute(c) {
       if (val && typeof val === 'object' && !Array.isArray(val) && 'ref' in val) { const r = done[+val.ref - 1]; v[key] = r && r.run ? [r.run.x, r.run.u] : [NaN, '']; }
       else v[key] = val;
     });
-    try { done.push({ ...s, k, run: FORMULAS[s.f].run(v) }); } catch (e) { done.push({ ...s, k, run: null, err: (e && e.message) || 'input' }); }
+    try { done.push({ ...s, k, run: check(s.f, v) }); } catch (e) { done.push({ ...s, k, run: null, err: (e && e.message) || 'input', ...(e && e.why ? { why: e.why } : {}) }); }
   });
   return done;
 }

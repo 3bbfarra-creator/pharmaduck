@@ -3256,6 +3256,8 @@ mark.pd-dk-num{background:rgba(245,158,11,.22);color:inherit;border-radius:4px;p
 .pd-dk-calc-ol li{margin:4px 0}
 .pd-dk-calc-ol span{display:block;color:var(--pd-muted);font-weight:700}
 .pd-dk-calc-ol code{font-family:inherit;margin-inline-end:6px}
+.pd-dk-calc-bad{display:flex;align-items:flex-start;gap:6px;margin:8px 0;padding:8px 12px;border-radius:12px;font-size:14px;line-height:1.7;background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.45)}
+.pd-dk-calc-bad svg{flex:none;margin-top:5px}
 .pd-dk-calc-ans{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:8px 0;padding:10px 14px;border-radius:14px;background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.5)}
 .pd-dk-calc-ans b{font-size:20px}
 .pd-dk-calc-note{margin:6px 0;padding:8px 10px;border-radius:10px;background:rgba(245,158,11,.12);font-size:13px}

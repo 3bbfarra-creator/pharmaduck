@@ -82,7 +82,7 @@ export default function DuckTool({ d, set, busy, setBusy, route, docFor, t, en, 
   const [chs, setChs] = useState([]);
   const T = (k) => t('duck.tool.' + k);
   const up = (o) => set((x) => ({ ...x, ...(typeof o === 'function' ? o(x) : o) }));
-  const fail = (x) => setErr(x && ERRS.includes(x.code) ? x.code : x && x.code === 'bad' ? 'bad' : 'busy');
+  const fail = (x) => setErr(x && ERRS.includes(x.code) ? x.code : x && ['bad', 'nosrc'].includes(x.code) ? x.code : 'busy');
   const hid = new Set(d.hid || []);
   const toggle = (key) => up((x) => { const h = new Set(x.hid || []); if (h.has(key)) h.delete(key); else h.add(key); return { hid: Array.from(h) }; });
   const bring = (pre) => up((x) => ({ hid: (x.hid || []).filter((k) => !k.startsWith(pre)) }));
@@ -96,13 +96,18 @@ export default function DuckTool({ d, set, busy, setBusy, route, docFor, t, en, 
     if (typeof r.left === 'number') up({ left: r.left });
     // numbers the sources never say (workers/transfer/src/duckTrust.js numCheck): listed on the card to check
     if (r.chk && r.chk.nums && r.chk.nums.length) up((x) => ({ nums: Array.from(new Set([...(x.nums || []), ...r.chk.nums.map((n) => n.n)])).slice(0, 20) }));
+    noteRev(r);
     return r;
   };
+  // the review of each point (the worker's duckProof.js): a subject the notes do not have, or no reviewer free just now
+  const noteRev = (r) => { const v = r.chk && r.chk.rev; if (v) up((x) => ({ rev: { out: ((x.rev || {}).out || 0) + (v.out || 0), un: ((x.rev || {}).un || 0) + (v.n && !v.by ? 1 : 0) } })); };
   const json = async (mode, q, ids) => {
     for (let k = 0; k < 2; k++) {
       const r = await call(mode, q + noteQ(d) + (k ? '\n\nJSON فقط.' : ''), ids);
       const v = READ[mode](jsonOf(r.a));
       if (v && (!Array.isArray(v) || v.length)) return v;
+      // read well, and nothing in it was backed by a source: asking the same again gives the same
+      if (r.chk && r.chk.rev && r.chk.rev.none) { const e = new Error('nosrc'); e.code = 'nosrc'; throw e; }
     }
     const e = new Error('bad'); e.code = 'bad'; throw e;
   };
@@ -122,19 +127,21 @@ export default function DuckTool({ d, set, busy, setBusy, route, docFor, t, en, 
       const site = had.length || d.src === 'ai' ? [] : await siteQuestions(d, route, d.src === 'site' ? d.n : Math.ceil(d.n / 2));
       const qs = had.length ? had.slice() : site.map((x) => ({ q: x.q, o: x.o, a: x.a, e: x.e, by: x.kind }));
       const groups = await sectionGroups(d, route, 6);
+      up({ rev: undefined, short: 0 });
       for (let b = 0; qs.length < d.n && b < 4; b++) {
         setSay(T('examAi').replace('{k}', qs.length + 1).replace('{n}', d.n));
-        const got = await json('exam', Q.exam(d, Math.min(10, d.n - qs.length), qs.slice(-15).map((x) => x.q.slice(0, 80))), groups[b % groups.length].ids);
+        let got;
+        try { got = await json('exam', Q.exam(d, Math.min(10, d.n - qs.length), qs.slice(-15).map((x) => x.q.slice(0, 80))), groups[b % groups.length].ids); } catch (x) { if (x.code === 'nosrc' && qs.length) break; throw x; }
         qs.push(...got.slice(0, d.n - qs.length));
       }
-      up({ st: 'done', qs: had.length ? qs : qs.sort(() => Math.random() - 0.5), ans: had.length ? d.ans || {} : {}, fin: 0, keep: 0, at: Date.now() });
+      up({ st: 'done', qs: had.length ? qs : qs.sort(() => Math.random() - 0.5), ans: had.length ? d.ans || {} : {}, fin: 0, keep: 0, at: Date.now(), short: qs.length < d.n ? d.n : 0 });
     }),
     sum: () => work(async () => {
       const groups = await sectionGroups(d, route, 5);
       const secs = [];
       for (let k = 0; k < groups.length; k++) {
         setSay(T('sumPart').replace('{k}', k + 1).replace('{n}', groups.length));
-        secs.push(...(await json('sum', Q.sum(d, groups[k]), groups[k].ids)));
+        try { secs.push(...(await json('sum', Q.sum(d, groups[k]), groups[k].ids))); } catch (x) { if (x.code !== 'nosrc' || (k === groups.length - 1 && !secs.length)) throw x; }
         const done = secs.slice();
         up({ secs: done });
       }
@@ -145,10 +152,11 @@ export default function DuckTool({ d, set, busy, setBusy, route, docFor, t, en, 
       const cards = d.keep && d.cards ? d.cards.slice() : [];
       for (let b = 0; cards.length < d.n && b < 4; b++) {
         setSay(T('cardsAi').replace('{k}', cards.length).replace('{n}', d.n));
-        const got = await json('cards', Q.cards(d, Math.min(20, d.n - cards.length), cards.slice(-20).map((x) => x.f)), groups[b % groups.length].ids);
+        let got;
+        try { got = await json('cards', Q.cards(d, Math.min(20, d.n - cards.length), cards.slice(-20).map((x) => x.f)), groups[b % groups.length].ids); } catch (x) { if (x.code === 'nosrc' && cards.length) break; throw x; }
         cards.push(...got.slice(0, d.n - cards.length));
       }
-      up({ st: 'done', cards, pos: 0, flip: 0, keep: 0 });
+      up({ st: 'done', cards, pos: 0, flip: 0, keep: 0, short: cards.length < d.n ? d.n : 0 });
     }),
     table: () => work(async () => { setSay(T('making')); const g = await sectionGroups(d, route, 6); up({ st: 'done', tb: await json('table', Q.table(d), g[0].ids) }); }),
     flow: () => work(async () => { setSay(T('making')); const g = await sectionGroups(d, route, 6); up({ st: 'done', fl: await json('flow', Q.flow(d), g[0].ids) }); }),
@@ -175,7 +183,7 @@ export default function DuckTool({ d, set, busy, setBusy, route, docFor, t, en, 
   const head = <p className="pd-dkc-plan-h"><Icon size={18} aria-hidden="true" /><span><b dir="auto">{(d.kind === 'plan' ? d.subj : nameOf(d)) || T('k_' + d.kind)}</b><small>{T('k_' + d.kind)}</small></span></p>;
   const errBox = err && (
     <div className="pd-dkd-err">
-      <span>{err === 'bad' ? T('bad') : t('duck.err.' + err)}</span>
+      <span>{err === 'bad' ? T('bad') : err === 'nosrc' ? t('duck.trust.nosrc') : t('duck.err.' + err)}</span>
       {err === 'guest' && <button type="button" onClick={onSignIn}><LogIn size={14} />{t('duck.signin')}</button>}
     </div>
   );
@@ -280,7 +288,10 @@ export default function DuckTool({ d, set, busy, setBusy, route, docFor, t, en, 
     } catch { setDl('bad'); }
   };
   const numsBox = d.nums && d.nums.length > 0 && <p className="pd-dk-dim pd-dk-numw" dir="auto">{t('duck.trust.numsTool').replace('{x}', d.nums.join('، '))}</p>;
-  const box = (body) => <div className="pd-dkc-duck pd-dkc-plan pd-dkd">{head}{numsBox}{body}{errBox}{wait}</div>;
+  const revBox = d.st === 'done' && d.rev && (d.rev.out > 0 || d.rev.un > 0) && <p className="pd-dk-dim">{t(d.rev.out > 0 ? 'duck.trust.revOut' : 'duck.trust.revUn')}</p>;
+  const wrote = { exam: (d.qs || []).length, cards: (d.cards || []).length }[d.kind] || 0;
+  const fewer = d.st === 'done' && wrote > 0 && d.short > 0 && <p className="pd-dk-dim">{t('duck.trust.fewer').replace('{k}', wrote).replace('{n}', d.short)}</p>;
+  const box = (body) => <div className="pd-dkc-duck pd-dkc-plan pd-dkd">{head}{revBox}{fewer}{numsBox}{body}{errBox}{wait}</div>;
   const rtlOf = (lang) => lang !== 'en';
 
   /* ---------- the mock exam ---------- */
@@ -446,7 +457,7 @@ function Exam({ d, up, T, again, onSend }) {
         <span>{d.fin ? T('score').replace('{s}', score).replace('{n}', qs.length) : T('answered').replace('{k}', answered).replace('{n}', qs.length)}</span>
         {d.time > 0 && !d.fin && <span className={'pd-dkt-time' + (left < 60000 ? ' low' : '')}><Timer size={14} />{mm(left)}</span>}
       </div>
-      {d.fin && <div className="pd-dkt-bar"><i style={{ width: `${qs.length ? Math.round((score / qs.length) * 100) : 0}%` }} /></div>}
+      {!!d.fin && <div className="pd-dkt-bar"><i style={{ width: `${qs.length ? Math.round((score / qs.length) * 100) : 0}%` }} /></div>}
       <ol className="pd-dkt-qs">
         {qs.map((q, k) => (
           <li key={k} className={d.fin ? (d.ans[k] === q.a ? 'ok' : 'no') : ''}>
@@ -457,14 +468,14 @@ function Exam({ d, up, T, again, onSend }) {
                 return <button type="button" key={j} className={cls} onClick={() => pick(k, j)} disabled={!!d.fin} dir="auto"><i>{'abcdef'[j]}</i>{o}</button>;
               })}
             </div>
-            {d.fin && q.e && <p className="pd-dkt-why" dir="auto">{q.e}</p>}
+            {!!d.fin && q.e && <p className="pd-dkt-why" dir="auto">{q.e}</p>}
           </li>
         ))}
       </ol>
       <div className="pd-dkc-acts">
         {!d.fin && <button type="button" className="go" onClick={() => up({ fin: 1 })}><Check size={14} />{T('submit')}</button>}
-        {d.fin && wrong.length > 0 && <button type="button" className="go" onClick={() => up({ qs: wrong, ans: {}, fin: 0, at: Date.now() })}><RotateCcw size={14} />{T('redoWrong').replace('{n}', wrong.length)}</button>}
-        {d.fin && <button type="button" onClick={() => onSend(`لخصلي ${nameOf(d)}`)}><FileText size={14} />{T('toSum')}</button>}
+        {!!d.fin && wrong.length > 0 && <button type="button" className="go" onClick={() => up({ qs: wrong, ans: {}, fin: 0, at: Date.now() })}><RotateCcw size={14} />{T('redoWrong').replace('{n}', wrong.length)}</button>}
+        {!!d.fin && <button type="button" onClick={() => onSend(`لخصلي ${nameOf(d)}`)}><FileText size={14} />{T('toSum')}</button>}
         {again}
       </div>
     </>

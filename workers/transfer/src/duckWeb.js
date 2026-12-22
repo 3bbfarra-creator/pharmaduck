@@ -4,10 +4,39 @@
 //   2. Tavily, when TAVILY_API_KEY is set;
 //   3. Wikipedia (English and Arabic) and Europe PMC, free and with no key, so a search never comes back empty-handed.
 // duck.js then writes the answer from these results like from the notes ([n] after each sentence, mode 'web').
+// (owner, 2026-12-22) what a source is worth is decided here, before the model reads anything: social media and answers written by an AI
+// are dropped; official bodies, PubMed, journals and universities come first. A provider with nothing reliable gives its place to the
+// next, and when none has any the student is told (`weak`).
 const UA = { 'User-Agent': 'PharmaDuck/1.0 (+https://pharmaduck.com)' };
 const S_MAX = 1800;
 const cut = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n).replace(/\s+\S*$/, '') + '…' : s; };
 const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return ''; } };
+// under a domain, or a name anywhere in it
+const under = (h, list) => list.some((d) => h === d || h.endsWith('.' + d));
+const DROP = ('facebook.com fb.com instagram.com threads.net threads.com tiktok.com x.com twitter.com t.co reddit.com redd.it quora.com pinterest.com youtube.com youtu.be linkedin.com snapchat.com telegram.org telegram.me t.me whatsapp.com discord.com discord.gg tumblr.com vk.com weibo.com twitch.tv medium.com substack.com blogspot.com wordpress.com '
+  + 'openai.com chatgpt.com perplexity.ai gemini.google.com bard.google.com copilot.microsoft.com claude.ai poe.com you.com phind.com character.ai grok.com x.ai deepseek.com meta.ai mistral.ai kimi.com consensus.app iask.ai andisearch.com felo.ai genspark.ai monica.im merlin.foyer.work typeset.io scispace.com answers.com ask.com brainly.com chegg.com coursehero.com studocu.com quizlet.com scribd.com').split(' ');
+const OFFICIAL = 'who.int europa.eu nice.org.uk nhs.uk fda.gov nih.gov cdc.gov medlineplus.gov mhra.gov.uk cochrane.org cochranelibrary.com ich.org usp.org bnf.org diabetes.org heart.org escardio.org acc.org idsociety.org ginasthma.org goldcopd.org kdigo.org nccn.org asco.org esmo.org acog.org aap.org ashp.org un.org unicef.org worldbank.org'.split(' ');
+const JOURNAL = 'europepmc.org doi.org nejm.org thelancet.com bmj.com jamanetwork.com nature.com science.org cell.com sciencedirect.com springer.com biomedcentral.com wiley.com tandfonline.com sagepub.com mdpi.com frontiersin.org plos.org oup.com cambridge.org ahajournals.org aafp.org acpjournals.org karger.com lww.com acs.org rsc.org pubs.acs.org jstor.org ieee.org medrxiv.org biorxiv.org arxiv.org'.split(' ');
+const REFERENCE = 'wikipedia.org medscape.com drugs.com rxlist.com uptodate.com msdmanuals.com merckmanuals.com merckvetmanual.com drugbank.com mayoclinic.org clevelandclinic.org hopkinsmedicine.org statpearls.com pharmgkb.org guidelinecentral.com healthline.com webmd.com britannica.com libretexts.org khanacademy.org openstax.org goodrx.com pharmacytimes.com reuters.com apnews.com bbc.com bbc.co.uk'.split(' ');
+// 4 official and PubMed · 3 journals and universities · 2 references · 0 anything else · -1 never
+export function rankOf(h) {
+  if (!h || under(h, DROP)) return -1;
+  if (under(h, OFFICIAL) || /(^|\.)(gov|gob|gouv|mil)(\.[a-z]{2})?$/.test(h)) return 4;
+  if (under(h, JOURNAL) || /(^|\.)(edu|ac)(\.[a-z]{2})?$/.test(h)) return 3;
+  return under(h, REFERENCE) ? 2 : 0;
+}
+// Google's links are redirects: the site is in the title («fda.gov»)
+const siteOf = (x) => { const h = host(x.url); if (!/vertexaisearch|googleusercontent|google\.com$/.test(h)) return h; const m = String(x.t || '').trim().toLowerCase().match(/^(?:www\.)?([a-z0-9-]+(?:\.[a-z0-9-]+)+)$/); return m ? m[1] : ''; };
+// a title or text as plain words: «<i>In vitro</i>», «&lt;fi&gt;», «&amp;»
+const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', '#39': "'" };
+const unent = (s) => s.replace(/&(amp|lt|gt|quot|apos|nbsp|#39);/g, (_, k) => ENT[k]);
+export const bareText = (s) => unent(unent(String(s || ''))).replace(/<\/?[a-z][a-z0-9:-]*(?:\s[^<>]*)?\/?>/gi, (m) => (/^<\/?(?:p|br|div|li|h\d|tr|td)\b/i.test(m) ? ' ' : '')).replace(/\s+/g, ' ').trim();
+// only what can be relied on, the best first; null when nothing here can
+export function trusted(hits) {
+  const seen = new Set();
+  const l = (hits || []).map((x, k) => ({ x: { ...x, t: bareText(x.t), s: bareText(x.s) }, k, r: rankOf(siteOf(x)) })).filter((y) => y.r > 0 && y.x.s && !seen.has(y.x.url) && seen.add(y.x.url));
+  return l.sort((a, b) => b.r - a.r || a.k - b.k).slice(0, 6).map((y) => y.x);
+}
 async function getJson(url, init = {}) {
   const r = await fetch(url, { ...init, headers: { ...UA, Accept: 'application/json', ...(init.headers || {}) }, signal: AbortSignal.timeout(20000) });
   if (!r.ok) {
@@ -67,7 +96,10 @@ async function geminiOf(env, model, q) {
   const by = chunks.map(() => []);
   (g.groundingSupports || []).forEach((s) => (s.groundingChunkIndices || []).forEach((i) => { if (by[i] && s.segment && s.segment.text) by[i].push(s.segment.text); }));
   const hits = chunks.map((w, i) => ({ t: w.title || host(w.uri), url: w.uri, s: cut(by[i].join(' ') || '', S_MAX) })).filter((h) => h.s);
-  return hits.length ? hits.slice(0, 6) : [{ t: chunks[0].title || 'Google', url: chunks[0].uri, s: cut(text, S_MAX * 2) }];
+  if (hits.length) return hits;
+  // the notes with no sentence tied to a source: only when every source of them can be relied on
+  const all = chunks.map((w) => ({ t: w.title || '', url: w.uri }));
+  return all.every((x) => rankOf(siteOf(x)) > 0) ? [{ ...all[0], s: cut(text, S_MAX * 2) }] : all.slice(0, 1).map((x) => ({ ...x, t: '', url: 'https://x.invalid', s: '-' }));
 }
 
 /* 2. Tavily: a search API made for this, 1000 free a month */
@@ -76,7 +108,7 @@ async function tavily(env, q) {
   const j = await getJson('https://api.tavily.com/search', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + env.TAVILY_API_KEY },
-    body: JSON.stringify({ query: q, max_results: 6, search_depth: 'basic' }),
+    body: JSON.stringify({ query: q, max_results: 10, exclude_domains: DROP.slice(0, 60), search_depth: 'basic' }),
   });
   const hits = (j.results || []).map((r) => ({ t: r.title || host(r.url), url: r.url, s: cut(r.content, S_MAX) })).filter((h) => h.url && h.s);
   return hits.length ? hits : null;
@@ -92,7 +124,7 @@ async function epmc(q) {
   const j = await getJson(`https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=${encodeURIComponent(`(${q}) AND HAS_ABSTRACT:y`)}&resultType=core&format=json&pageSize=3`);
   return ((j.resultList && j.resultList.result) || []).map((r) => ({
     t: `${r.title || ''} (${r.pubYear || ''})`, url: r.pmid ? `https://pubmed.ncbi.nlm.nih.gov/${r.pmid}/` : r.doi ? `https://doi.org/${r.doi}` : `https://europepmc.org/article/${r.source}/${r.id}`,
-    s: cut(String(r.abstractText || '').replace(/<[^>]+>/g, ' '), S_MAX),
+    s: cut(bareText(r.abstractText), S_MAX),
   })).filter((h) => h.s);
 }
 // the words a free search needs: Arabic and filler out, English terms kept
@@ -106,10 +138,11 @@ async function free(q) {
 }
 
 export async function webFind(env, q) {
+  let weak = false;
   for (const [via, fn] of [['google', () => google(env, q)], ['tavily', () => tavily(env, q)], ['free', () => free(q)]]) {
-    try { const hits = await fn(); if (hits && hits.length) return { via, hits }; } catch (e) { /* the next one */ }
+    try { const all = await fn(), hits = trusted(all); if (hits.length) return { via, hits }; if (all && all.length) weak = true; } catch (e) { /* the next one */ }
   }
-  return { via: '', hits: [] };
+  return { via: '', hits: [], weak };
 }
 export const webHost = host;
 // for «افحص الموديلات» on /dev: each source of the web search on its own, with its error

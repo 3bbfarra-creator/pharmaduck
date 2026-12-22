@@ -68,11 +68,12 @@ Decide in this order and stop at the first that fits:
 Output one of:
 {"steps":[{"do":"<tool>","topic":"<the subject, standalone>","n":<number or 0>,"asks":"<only for answer: the study question itself, copied from the message, or completed from the conversation; empty when no actual question was given>","find":["<only for answer: English search words, drug names and scientific terms for the question; one entry for each separate part of it, 1 to 4>"],"hard":<only for answer: true when it takes reasoning over several facts: a patient case, a comparison with conditions, a difficult MCQ>,"teach":<only for answer: true when the student wants a concept or mechanism explained, false for an MCQ, true/false, a definition or a quick fact>,"means":"<what the student means, one full plain sentence in English>"}],"sure":<true, or false when you had to guess>}  — usually one step; two or three only when the student asks for several things in one message, in their order.
 {"ask":"<one short question back, in the student's language>","opts":[{"t":"<label>","do":"<tool>","topic":"…"}]}  — only when the message truly fits two different tools and the conversation does not settle it; 2 or 3 options.
-{"say":"<your reply to the student>","quick":["<short reply the student may tap>"],"sure":true}  — when there is nothing to answer or make yet: they want help but have not sent the question or the subject, they are lost or worried, they answer something you asked and still have to send the material, or it is a greeting, thanks, small talk, a joke, how they feel, a reaction to your answer ("got it", "wow", "no way") or anything else that asks for no knowledge. Be ready for any message. Write the reply yourself for this very message, in the student's language and dialect (simple Palestinian Arabic for Arabic), warm and natural, at most two short sentences: take in what they said and ask for the one thing you need next. They can type the question, or attach a picture or a file. "quick": 0 to 3 useful choices in the student's voice, such as how they want to be helped. Never state a study fact, a dose or an answer in "say", never use it to promise a text the student is waiting for (that is "talk"), and never promise what the tools cannot do. If a real question or a clear request is there, use steps and not "say".
-You may add to any of them "how":"<one short instruction in Arabic>" when the message sets or changes the way the student wants to be helped from now on (hints without the answer, step by step, short, in English…), or "how":"normal" when they go back to normal answers. Leave it out otherwise. Add "again":true when the message says you misunderstood, or repeats the request before it in other words because the reply missed it; then read what they really wanted from both messages.
+{"say":"<your reply to the student>","quick":["<short reply the student may tap>"],"sure":true}  — when there is nothing to answer or make yet: they want help but have not sent the question or the subject, they are lost or worried, they answer something you asked and still have to send the material, or it is a greeting, thanks, small talk, a joke, how they feel, a reaction to your answer ("got it", "wow", "no way") or anything else that asks for no knowledge. Be ready for any message. Write the reply yourself for this very message, in the student's language and dialect (simple Palestinian Arabic for Arabic), warm and natural, at most two short sentences: take in what they said and ask for the one thing you need next. They can type the question, or attach a picture or a file. Palestinian words, never Egyptian ones. "quick": 0 to 3 useful choices in the student's voice, such as how they want to be helped. Never state a study fact, a dose or an answer in "say", never use it to promise a text the student is waiting for (that is "talk"), and never promise what the tools cannot do. If a real question or a clear request is there, use steps and not "say".
+When the message is about something that is neither study nor you, this conversation or how the student feels (sport, politics, celebrities, shopping, the weather, gossip…), it is "say" with "off":true and no "quick"; do not comment on the subject.
+You may add to any of them, an "answer" included, "how":"<one short instruction in Arabic>" when the message sets or changes the way the student wants to be helped from now on (hints without the answer, step by step, short, in English…), or "how":"normal" when they go back to normal answers. A message may do both, set the way and ask a question: then give the step of the question and "how" together. Leave it out otherwise. Add "again":true when the message says you misunderstood, or repeats the request before it in other words because the reply missed it; then read what they really wanted from both messages.
 A message that only asks for what was just made in another file format is always "convert", never a new report and never "edit". In a "report" step add "who" and "num" when the student gives the name and the university number to put on the file, and "size": "s" when a short or brief one is wanted, "l" when a long or detailed one is.
 Read every word by its sense in the whole sentence: a word with several senses (everyday and scientific, or the same spelling in the dialect) takes the one that fits who and what the sentence is about, and "means" says that sense outright.
-Rules: "topic" must stand alone: when the message says "it", "this", "عليه", "عنه", "هاد", "هالشي", take the topic from the conversation. Keep drug names and terms in English as written. "n" is a number of questions or cards the student gave, else 0. A plain question is "answer", never "ask". Anything that needs a fact you would have to look up is "answer", never "talk" or "say"; a message that needs no fact is never "answer".`;
+Rules: "topic" must stand alone: when the message says "it", "this", "عليه", "عنه", "هاد", "هالشي", take the topic from the conversation; when that word could stand for more than one thing named before, "topic" and "means" name every one of them and never pick one. Keep drug names and terms in English as written. "n" is a number of questions or cards the student gave, else 0. A plain question is "answer", never "ask". Anything that needs a fact you would have to look up is "answer", never "talk" or "say"; a message that needs no fact is never "answer".`;
 // added only when the chat has cards
 const EDIT = `
 Tool "edit": change a card that is already in the chat, listed under "Cards" (c1 is the newest). Use it when the message changes something that exists: more or fewer of it, another language, remove, rename, reorder, add a part, simpler, shorter, harder. A new thing, or the same tool about another topic beside the old one, is that tool and not "edit". A question about the content is "answer".
@@ -112,6 +113,8 @@ export function routeOf(j, refs = []) {
   const out = readOf(j, refs);
   if (out && typeof j.how === 'string' && str(j.how, 160)) out.how = str(j.how, 160);
   if (out && j.again === true) out.again = true;
+  // nothing to do with study: the reply is the site's own, with no choices about the subject (owner, 2026-12-22)
+  if (out && out.say && j.off === true) { out.off = true; out.quick = []; }
   // an «answer» in which it found no question; not sent to the browser
   const st = Array.isArray(j && j.steps) ? j.steps[0] : j;
   if (out && out.steps && out.steps[0].do === 'answer' && !str(st && st.asks, 200)) Object.defineProperty(out, 'blank', { value: true });
@@ -182,6 +185,10 @@ export async function thinkSmart(smart, text, refs = []) {
   try { const a = await smart(refs.length ? SYS + EDIT : SYS, text); return a ? routeOf(jsonIn(a), refs) : null; } catch (e) { return null; }
 }
 
+// one of these for a message that has nothing to do with study, always in Palestinian Arabic (English for an English message)
+const OFF = ['هاي برّا شغلي، أنا للدراسة بس. ابعتلي أي سؤال من موادك.', 'ما إلي بهالمواضيع، أنا بطة دراسة. شو عندك من المادة؟', 'أنا للدراسة بس. إذا في إشي مش واضح بموادك ابعته وبنحله سوا.'];
+const offSay = (q) => (/[\u0600-\u06FF]/.test(q) ? OFF[Array.from(q).reduce((s, c) => (s * 31 + c.codePointAt(0)) % 9973, 7) % OFF.length] : 'That is outside what I do: I am here for studying only. Send me any question from your courses.');
+
 // the small model's reading with nothing to back it
 const MORE = /(^|\s)و[^\s\d]{3,}|بعدين|كمان|\b(and|then|also)\b/i;
 function aloneOf(steps, hint, q) {
@@ -197,13 +204,13 @@ export async function route(body, env, now, bump, smart, miss, opt = {}) {
   const cards = (Array.isArray(body.cards) ? body.cards : []).slice(0, 3).map((x) => ({ ref: str(x && x.ref, 3), say: str(x && x.say, 1200) })).filter((x) => /^c\d$/.test(x.ref) && x.say);
   const refs = cards.map((x) => x.ref);
   const mem = str(body.mem, 1500), how = str(body.how, 160), hint = str(body.hint, 20), file = str(body.file, 5).replace(/[^a-z]/g, '');
-  const key = new Request('https://duck.cache/route/' + (await sha('v11|' + mem + '|' + file + '|' + how + '|' + hint + '|' + q.toLowerCase() + '|' + h.map((x) => x.q + '>' + x.a).join('|') + '|' + cards.map((x) => x.ref + x.say).join('|'))));
+  const key = new Request('https://duck.cache/route/' + (await sha('v12|' + mem + '|' + file + '|' + how + '|' + hint + '|' + q.toLowerCase() + '|' + h.map((x) => x.q + '>' + x.a).join('|') + '|' + cards.map((x) => x.ref + x.say).join('|'))));
   const hit = opt.exam ? null : await caches.default.match(key);
   if (hit) return [200, await hit.json()];
   const day = new Date(now).toISOString().slice(0, 10);
   if (!opt.exam && (await bump(env, 'r:' + dev, day, +env.DUCK_ROUTE_DAY || ROUTE_DAY)) < 0) return [200, { none: 1 }];
   const text = (mem ? `Earlier in this chat (memory):\n${mem}\n\n` : '') + (h.length ? 'Conversation so far:\n' + h.map((x) => `Student: ${x.q}\nAssistant: ${x.a}`).join('\n') + '\n\n' : '')
-    + (how ? `How the student asked to be helped: ${how}\n\n` : '')
+    + (how ? `How the student asked to be helped, in force until changed: ${how}\nIf the new message ends or changes this, even in one sentence before a question, you must give "how" ("normal" to end it).\n\n` : '')
     + (cards.length ? 'Cards:\n' + cards.map((x) => `${x.ref} = ${x.say}`).join('\n') + '\n\n' : '') + (file ? `The student attached a file with this message (${file}).\n` : '') + `New message: ${q}`;
   let out = null, sure = false, why = '', first = null, own = false, need = false;
   try { const r = await think(env, text, refs); out = first = r.out; sure = own = r.sure; } catch (e) { why = String((e && e.message) || e).slice(0, 160); }
@@ -214,6 +221,8 @@ export async function route(body, env, now, bump, smart, miss, opt = {}) {
   // and at writing a reply in Arabic
   // and at a word with two senses: a question about a patient or a dose is confirmed
   if (out && (riskyOf('', q) || out.ask || out.say || out.again || (out.steps && out.steps[0].do === 'talk') || (out.steps && aloneOf(out.steps, hint, q)) || out.steps.some((x) => x.do === 'edit') || (cards.length && q.split(' ').length <= 12 && out.steps[0].do === 'answer'))) sure = false;
+  // the way he wants to be helped is in force or changing: missed, every later answer is wrong (owner, 2026-12-22)
+  if (out && (how || out.how)) sure = false;
   // with a file attached the chat only asks whether it is a conversion: no second opinion on the rest
   if (!sure && smart && !(file && out && out.steps && out.steps[0].do !== 'convert')) {
     need = true;
@@ -229,11 +238,13 @@ export async function route(body, env, now, bump, smart, miss, opt = {}) {
   if (out && out.steps) out.steps = out.steps.map((x) => {
     const s = x.do === 'calc' && !nums ? { ...x, do: 'answer' } : { ...x };
     if (out.sure !== 2) delete s.mean;
-    if (!sure) delete s.study;
+    // a guess with nothing in it that looks like a question does not overrule the writer's [دردشة]
+    if (!sure && !/[?؟]|[a-z]{3}/i.test(q)) delete s.study;
     // a word it may have misread must not steer the search of a question about a patient or a dose
     if (out.sure !== 2 && riskyOf('', q)) delete s.find;
     return s;
   });
+  if (out && out.off) out.say = offSay(q);
   const did = (x) => (!x ? '' : x.say ? 'say' : x.ask ? 'ask' : x.steps.map((y) => `${y.do}${y.topic ? ': ' + y.topic : ''}`).join(' + '));
   if (opt.exam) return [200, { out, first: did(first), smart: !!(out && out.sure === 2), need, why: why || (opt.why || []).join(' · '), wait: (opt.why || {}).wait }];
   // with a file only «is it a conversion?» was asked, so nothing is learned from it

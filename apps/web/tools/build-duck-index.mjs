@@ -6,6 +6,8 @@
                         so the text the AI is given always comes from the site's own files, never from the browser
      vh.json            a short hash of each section's text, by id: the worker keeps each section's vector (search by meaning,
                         workers/transfer/src/duckTrust.js) under its hash, so only changed sections are embedded again
+     ddi.json           «تداخل ولا آمن؟»'s checked pairs, names and reasons (public/games/ddi-data.js and ddi-data-2.js), looked up by
+                        workers/transfer/src/duckDdi.js before any answer about two drugs; the same groups are sections too
    Each data file runs in a sandbox with a bare `window`; every object with `blocks` or `idea` is a section, and its
    chapter is the nearest object above it with a title. Add a new challenge's notes file to FILES with its route. */
 import vm from 'node:vm';
@@ -110,6 +112,22 @@ for (const [file, route, subject] of FILES) {
   };
   for (const k of Object.keys(win)) if (k !== 'window' && /^PD_/.test(k)) walk(win[k], '', 0);
 }
+// «تداخل ولا آمن؟» (owner, 2026-12-22): one section per reason, after the challenges so their ids stay. No chapter (c is ''), so
+// «اشرحلي شابتر …» does not list them
+let ddi = null;
+{
+  const { win, ctx } = sandbox();
+  for (const f of ['ddi-data.js', 'ddi-data-2.js']) vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'public/games', f), 'utf8'), ctx, { timeout: 5000, filename: f });
+  ddi = win.PD_DDI;
+  if (!ddi || !ddi.p || !ddi.g || !ddi.ar) throw new Error('duck index: the interactions data could not be read');
+  const SEV = ['آمنين مع بعض (safe)', 'في تداخل، انتبه (caution)', 'تداخل خطير (dangerous)'];
+  for (const [g, [sev, why]] of Object.entries(ddi.g)) {
+    const ps = ddi.p.filter((x) => x[2] === g);
+    if (!ps.length) continue;
+    const names = ps.map(([a, b]) => `${a} مع ${b} (${ddi.ar[a] || a} و${ddi.ar[b] || b})`).join('، ');
+    docs.push({ s: 'تداخل ولا آمن؟', r: '/interaction-or-safe', c: '', ce: '', h: `${ps[0][0]} + ${ps[0][1]}${ps.length > 1 ? ' …' : ''}`, en: 'Drug interaction', t: clean(`الشدة: ${SEV[sev]}\nالسبب: ${why}\nالأدوية: ${names}`).slice(0, MAX_T) });
+  }
+}
 docs.forEach((d, i) => { d.i = i; });
 
 fs.rmSync(OUT, { recursive: true, force: true });
@@ -118,6 +136,7 @@ fs.writeFileSync(path.join(OUT, 'search.json'), JSON.stringify(docs.map(({ i, s,
 for (let n = 0; n * SHARD < docs.length; n++) {
   fs.writeFileSync(path.join(OUT, 's', `${n}.json`), JSON.stringify(docs.slice(n * SHARD, (n + 1) * SHARD)));
 }
+fs.writeFileSync(path.join(OUT, 'ddi.json'), JSON.stringify({ ar: ddi.ar, p: ddi.p, g: ddi.g }));
 fs.writeFileSync(path.join(OUT, 'vh.json'), JSON.stringify(docs.map((d) => crypto.createHash('sha256').update(`${d.s}|${d.c}|${d.h}|${d.en}|${d.t}`).digest('hex').slice(0, 16))));
 const kb = Math.round(fs.statSync(path.join(OUT, 'search.json')).size / 1024);
 console.log(`duck index: ${docs.length} sections from ${FILES.length} challenges, search.json ${kb} KB`);

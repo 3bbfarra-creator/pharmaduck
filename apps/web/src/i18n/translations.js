@@ -179,7 +179,7 @@ export const translations = {
       got: { mine: 'اخترت:', ok: 'صح!', no: 'مش هاي.' },
       retry: 'جرّب كمان مرة',
       paper: 'حمّل PDF بشكل الموقع',
-      webGo: 'دوّر عالإنترنت', paperPro: 'حمّل البحث PDF',
+      noAnswer: 'ما لقيت جواب موثوق لهالسؤال.', webGo: 'دوّر عالإنترنت', paperPro: 'حمّل البحث PDF',
       prop: {
         title: 'بروبوزال بحث', needAcct: 'البروبوزال بس للي عامل حساب، لأنه بيدوّر بقواعد بيانات الأبحاث وبياخد كذا سؤال. سجّل دخول وارجع اكبس عليه.',
         setupSay: 'احكيلي عن بحثك، وأنا بقترح عناوين فريدة وبجيبلك دراسات حقيقية من PubMed وEurope PMC.',
@@ -244,6 +244,8 @@ export const translations = {
         repSend: 'ابعت',
         repDone: 'وصل للمطورين، شكراً! لما يصححوه، الجواب الصح بيوصل لكل الطلاب.',
         repBad: 'ما وصل، جرّب كمان شوي.',
+        revOut: 'هالموضوع مش بشرح الموقع، فالمحتوى من برّا الشرح: راجعه مع مصدرك.', revUn: 'ما قدرنا نراجع كل نقطة على مصدرها هلأ، فراجعها إنت.',
+        nosrc: 'ما لقيت لهالموضوع معلومات مثبتة بشرح الموقع. جرّب موضوع أوضح أو ارفع ملف المادة.', lost: 'سلايدات ما إلها مصدر بشرح الموقع، فما انكتبت: {x}', fewer: 'طلعوا {k} من {n}: الباقي ما إله إثبات بشرح الموقع.',
         numsTool: 'أرقام مش موجودة بمصادر الموقع، تأكد منها: {x}',
       },
       calc: {
@@ -255,6 +257,7 @@ export const translations = {
         notInQ: 'مش موجودة بسؤالك',
         miss: 'ناقص: {x}',
         err: 'قيمة ناقصة أو وحدتها مش واضحة: {x}',
+        zero: 'ما بنقدر نحسب: {x} ما بصير يكون صفر.', neg: 'ما بنقدر نحسب: {x} ما بصير يكون بالسالب.', result: 'هالقيم ما بتعطي نتيجة منطقية، راجعها.',
         none: 'ما لقيت قانون بيناسب هالسؤال، فهاد جواب مكتوب: تأكد من الأرقام.',
         study: 'للدراسة بس، مش لمريض حقيقي.',
         in: { dose: 'الجرعة', weight: 'الوزن', total: 'المجموع باليوم', n: 'عدد المرات باليوم', conc: 'التركيز', age: 'العمر', scr: 'الكرياتينين (SCr)', sex: 'الجنس', height: 'الطول', time: 'الوقت', volume: 'الحجم', factor: 'معامل النقط', c1: 'C1', v1: 'V1', c2: 'C2', v2: 'V2', pct: 'النسبة', vd: 'حجم التوزيع (Vd)', cp: 'التركيز المطلوب (Cp)', f: 'التوافر الحيوي (F)', s: 'معامل الملح (S)', cl: 'التصفية (CL)', css: 'التركيز الثابت (Css)', tau: 'الفترة بين الجرعات (τ)', c0: 'الكمية بالبداية', thalf: 'نصف العمر (t½)', t: 'الوقت', k: 'ثابت الإطراح (k)', dt: 'الوقت بينهم', value: 'القيمة', to: 'لـ' },
@@ -656,7 +659,7 @@ export const translations = {
       got: { mine: 'I chose:', ok: 'Right!', no: 'Not this one.' },
       retry: 'Try again',
       paper: 'Download PDF in the site\'s look',
-      webGo: 'Search the web', paperPro: 'Download the paper as PDF',
+      noAnswer: 'I could not find a reliable answer to this question.', webGo: 'Search the web', paperPro: 'Download the paper as PDF',
       prop: {
         title: 'Research proposal', needAcct: 'Proposals are for signed-in students, since they search research databases and take several questions. Sign in and come back.',
         setupSay: 'Tell me about your research; I will suggest unique titles and bring real studies from PubMed and Europe PMC.',
@@ -721,6 +724,8 @@ export const translations = {
         repSend: 'Send',
         repDone: 'Sent to the developers, thanks! Once they correct it, every student gets the right answer.',
         repBad: 'Not sent, try again in a bit.',
+        revOut: 'This topic is not in the site\'s notes, so the content is from outside them: check it against your own source.', revUn: 'The points could not be checked against their sources just now, so review them yourself.',
+        nosrc: 'I found nothing on this topic that the site\'s notes back up. Try a clearer topic or attach your course file.', lost: 'Slides with no source in the site\'s notes were not written: {x}', fewer: 'You got {k} of {n}: the rest had no backing in the site\'s notes.',
         numsTool: 'Numbers not found in the site\'s sources, double-check them: {x}',
       },
       calc: {
@@ -732,6 +737,7 @@ export const translations = {
         notInQ: 'not in your question',
         miss: 'Missing: {x}',
         err: 'A value is missing or its unit is unclear: {x}',
+        zero: 'This cannot be calculated: {x} cannot be zero.', neg: 'This cannot be calculated: {x} cannot be negative.', result: 'These values do not give a sensible result, check them.',
         none: 'No formula fits this question, so this is a written answer: double-check the numbers.',
         study: 'For study only, not for a real patient.',
         in: { dose: 'Dose', weight: 'Weight', total: 'Daily total', n: 'Times a day', conc: 'Concentration', age: 'Age', scr: 'Serum creatinine', sex: 'Sex', height: 'Height', time: 'Time', volume: 'Volume', factor: 'Drop factor', c1: 'C1', v1: 'V1', c2: 'C2', v2: 'V2', pct: 'Percent', vd: 'Volume of distribution', cp: 'Target concentration', f: 'Bioavailability (F)', s: 'Salt factor (S)', cl: 'Clearance', css: 'Steady-state conc.', tau: 'Dosing interval (τ)', c0: 'Starting amount', thalf: 'Half-life', t: 'Time', k: 'Elimination constant', dt: 'Time between', value: 'Value', to: 'To' },

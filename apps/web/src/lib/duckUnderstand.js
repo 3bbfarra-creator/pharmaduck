@@ -1,7 +1,7 @@
 /* «امتحان الفهم» (owner, 2026-12-22, step 3 of «نطور من ذكاء ردوده وفهمه للطلب»): messages as students write them, and what
    Quack should read in each. /dev (components/DuckMind.jsx) sends them to the router (worker /duck/rtest) and counts.
    [message, right readings («answer», «say», a tool of DOS in duckRoute.js; several when more than one is fine), opts]
-   opts: h: the turns before · cards · no: a sense it must not take · yes: what its reading must mention (both regex).
+   opts: h: the turns before · cards · set: the way of helping in force · how: what its new one must be (regex) · off: not study · no: a sense it must not take · yes: what its reading must mention (both regex).
    A change to the router's instructions is measured here before it goes out. Add to it, don't tune the words of SYS to it. */
 const BB = [{ q: 'اشرحلي الـ beta blockers', a: 'الـ beta blockers بتسكر مستقبلات β1 بالقلب، فبتنزل HR والضغط. مثال: propranolol, atenolol. ممنوعة بالربو الشديد.' }];
 const EX = [{ ref: 'c1', say: 'mock exam "beta blockers" (ready). set: n=10, lang=ar (ar|en), time=0. Parts: q1–q10' }];
@@ -25,6 +25,14 @@ export const EXAM = [
   ['قارنلي ازا بنفع اعطي metformin ولا insulin لحامل عندها كلى تعبانة', 'answer table', { yes: /pregnan/i }],
   ['شو اعراض نقص فيتامين د', 'answer'],
   ['كيف بحسب standard deviation', 'answer calc'],
+  // (owner, 2026-12-22) «معه» may be either of the two before it; hints that start or end beside a question; not study at all
+  ['طيب والـ naproxen معه؟', 'answer ddi', { h: [{ q: 'بينفع clopidogrel مع omeprazole؟', a: 'الـ omeprazole بيقلل تفعيل الـ clopidogrel.' }], yes: /clopidogrel[\s\S]*omeprazole|omeprazole[\s\S]*clopidogrel/i }],
+  ['بطّل تلميحات واحكيلي الحل كامل. ليش الـ digoxin بيزيد مع الـ amiodarone؟', 'answer ddi', { set: 'تلميحات بس بدون الجواب', how: /normal/i }],
+  ['شو الـ drug of choice للـ status epilepticus؟ بس لمّحلي وخليني أحزر', 'answer', { how: /تلميح|hint|بدون/i }],
+  ['من هون ورايح لا تكشفلي الحل، قربني منه بس', 'say', { how: /تلميح|hint|بدون|كشف/i }],
+  ['برأيك ريال مدريد ولا برشلونة أحسن', 'say', { off: 1 }],
+  ['وين أرخص مكان أشتري منه جوال', 'say', { off: 1 }],
+  ['شو رأيك بالانتخابات', 'say', { off: 1 }],
   ['شو معنى كلمة hypothesis بالعربي', 'answer'],
   ['اشرحلي الـ first pass effect', 'answer'],
   ['فهمني كيف بيشتغل الانسولين كاني طفل', 'answer'],
@@ -134,5 +142,8 @@ export function mark([, want, o = {}], r) {
   if (ok && r.steps && o.no && o.no.test(said)) ok = false;
   // only a confirmed reading says what it means
   if (ok && r.steps && o.yes && r.steps.some((x) => x.mean) && !o.yes.test(said)) ok = false;
+  // the way he wants to be helped («normal» to end it), and «not study» with no choices about the subject
+  if (ok && o.how && !o.how.test((r && r.how) || '')) ok = false;
+  if (ok && o.off && !(r && r.off && !(r.quick || []).length)) ok = false;
   return { ok, got };
 }

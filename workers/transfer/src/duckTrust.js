@@ -71,6 +71,29 @@ export function plainSay(a, { given = '', many = false } = {}) {
 }
 // more than one question in the message: two question marks, or its own numbers (a flattened message, or a picture's text)
 export const manyAsked = (q, parts = []) => parts.length > 1 || (String(q).match(/[؟?]/g) || []).length > 1 || (String(q).match(/(?:^|\s)\d{1,2}\s*[.):\-]\s*\p{L}/gu) || []).length > 1;
+// the [دردشة] mark, wherever a model left it (owner, 2026-12-22: it showed at the end of an MCQ's answer), with the chatty
+// sentence after it. At the start it is only the mark: what follows is the reply
+const TAG = /\**\s*\[\s*دردش[ةه]\s*\]\s*\**\s*[:：]?[ \t]*/gu;
+const TAG0 = /^\s*\**\[?\s*دردش[ةه](?![\p{L}])\s*\]?\**[ \t]*[:：]?\s*/u;
+const CHATTY = /أهل|اهلا|مرحب|هلا|بساعد|أساعد|اساعد|نساعد|ابعت|إبعت|جاهز|تحت أمر|أي سؤال|اي سؤال|بالتوفيق|احكيلي|تفضل/;
+export const tagged = (a) => TAG0.test(String(a));
+export function noTag(a) {
+  let s = String(a);
+  const first = tagged(s);
+  s = s.replace(TAG0, '');
+  if (first) {
+    // «[دردشة] أهلاً، بساعدك.» on a line of its own, and then the answer
+    const i = s.indexOf('\n'), l = i < 0 ? '' : s.slice(0, i);
+    if (l && l.length < 160 && CHATTY.test(l) && !/\[\d/.test(l) && s.slice(i).trim().length > 12) s = s.slice(i);
+  }
+  for (let m = s.match(TAG); m; m = s.match(TAG)) {
+    const i = s.search(TAG), after = s.slice(i + m[0].length), end = after.search(/\n/), line = end < 0 ? after : after.slice(0, end);
+    // what follows on its line goes with it, unless it is part of the answer
+    const keep = /\[\d/.test(line) || (line.length > 160 && !CHATTY.test(line)) ? line : '';
+    s = `${s.slice(0, i).replace(/[ \t]+$/, '')}${keep ? ' ' + keep : ''}${end < 0 ? '' : after.slice(end)}`;
+  }
+  return s.replace(/\n{3,}/g, '\n\n').trim();
+}
 // a word in a script nobody used here («عمر ნახევری»): a slip of the model's. Not when the student asked for a translation, wrote in
 // that script himself, or there are too many for a slip. → the words
 const ODD = /(?![\p{Script=Latin}\p{Script=Arabic}\p{Script=Greek}\p{Script=Common}\p{Script=Inherited}])\p{L}/u;
@@ -123,9 +146,28 @@ export function lineCheck(a0, secs, own = '', isNote = () => false) {
   });
   const outs = lines.filter((x) => x === 'out').length;
   // from the picture or file: alone, or with what is outside the notes
-  const v = mine && !ok ? (!outs && bad / any <= 0.2 ? 'mine' : 'mineOut') : none || !n ? 'none' : !any ? 'site' : ok && !outs && bad / any <= 0.2 ? 'site' : ok ? 'mixed' : 'out';
+  // an answer with nothing in it has no source (owner, 2026-12-22: a blank answer said «من شرح الموقع»); a word or two with no
+  // citation says nothing of where it is from
+  const v = blank(a, isNote) ? 'none' : mine && !ok ? (!outs && bad / any <= 0.2 ? 'mine' : 'mineOut') : none || !n ? 'none' : !any ? '' : ok && !outs && bad / any <= 0.2 ? 'site' : ok ? 'mixed' : 'out';
   return { a, lines, v, cut };
 }
+
+// what is left of an answer once its marks, titles and the site's own notes are off: '' when it says nothing
+const FRAME_ONLY = /^(?:من برّ?ا (?:شرح الموقع|الشرح)|مش موجود بشرح الموقع|من الإنترنت|not in the site'?s? notes|outside the (?:site'?s? )?notes|الخلاصة|(?:ال)?جواب(?: النموذجي)?|model answer|answer|يعني بالمختصر|المصادر)[\s:：.]*$/i;
+export const coreOf = (a, isNote = () => false) => String(a || '').split('\n').filter((l) => !isNote(l)).map((l) => l.replace(MINE_RE, '').replace(/\[\d{1,2}\]/g, '').replace(/^[\s\-•*#>.:،,]+|[\s*]+$/g, '').trim())
+  .filter((l) => l && /[\p{L}\p{N}]/u.test(l) && !FRAME_ONLY.test(l) && !/[:：]$/.test(l)).join('\n');
+export const blank = (a, isNote) => !coreOf(a, isNote);
+// does an answer still answer, after the review took lines out of it? (was: before it)
+const QTY_Q = /قديش|(?:^|\s)كم(?:\s|$)|جرع|القصوى|الحد الاعلى|تركيز|نص عمر|how (?:much|many|often|long)|dose|dosing|maximum|half[- ]?life/i;
+export function hollow(a, was, q, isNote) {
+  const now = coreOf(a, isNote), old = coreOf(was, isNote);
+  if (!now) return true;
+  if (now.length >= old.length) return false;
+  if (words(now).length < 4 && words(old).length >= 8) return true;
+  // asked how much, and every number it gave is gone
+  return QTY_Q.test(ar(q)) && /\d/.test(digits(old)) && !/\d/.test(digits(now)) && !isNoteIn(a, isNote);
+}
+const isNoteIn = (a, isNote = () => false) => String(a).split('\n').some((l) => isNote(l));
 
 /* ---------- 2. numbers that are not in the sources ---------- */
 const UNIT = '(?:mg\\/kg\\/day|mg\\/kg\\/dose|mg\\/kg|mcg\\/kg\\/min|mcg\\/kg|mg\\/m2|mg\\/dl|mg\\/l|mcg\\/ml|ng\\/ml|mmol\\/l|meq\\/l|ml\\/min|ml\\/h|mg|mcg|µg|μg|ng|kg|g|ml|l|meq|mmol|iu|units?|%|hours?|hrs?|hr|h|min|minutes?|days?|weeks?|years?|yrs?|ساع[ةه]|ساعات|يوم|أيام|ايام|دقيق[ةه]|دقايق|ملغ|ملغم|ملجم|غرام|كغ|كيلو|مل|سنة|سنين|أسبوع|اسبوع)';
@@ -179,8 +221,10 @@ export function numCheck(a, srcText) {
 
 /* ---------- 5. what goes to the stronger model and is verified ---------- */
 const RISKY_MODES = new Set(['calc', 'calcx', 'ddi', 'soap', 'pgrade']);
-const RISKY_RE = /جرع|dose|dosing|mg\/kg|crcl|clearance|creatinine|كرياتينين|حامل|حمل|pregnan|lactat|رضاع|breastfeed|تداخل|interact|contraindicat|ممنوع|أطفال|اطفال|طفل|pediatric|paediatric|child|infant|neonat|renal|hepatic|كلى|كلوي|كبد|overdose|جرعة زائدة|toxic dose|antidote|ترياق|maximum|max dose|أقصى/i;
-export const riskyOf = (mode, q) => RISKY_MODES.has(mode) || (!mode && RISKY_RE.test(String(q || '')));
+// read with one spelling of أ/ا and ة/ه (ar): «مسنّة» and «مسنه» are one
+const ar = (s) => String(s || '').replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
+const RISKY_RE = /جرع|dose|dosing|mg\/kg|crcl|clearance|creatinine|كرياتينين|حامل|حمل|pregnan|lactat|رضاع|breastfeed|تداخل|interact|contraindicat|ممنوع|اطفال|طفل|رضيع|مرضع|بترضع|ترضع|القصوي|الحد الاعلي|اعلي جرع|كبار السن|كبير (?:ب?ال)?سن|كبيره بالسن|(?:^|[^\p{L}])(?:ال|لل|و)?مسن(?:ه|ين|ات)?(?![\p{L}])|elderly|geriatric|older adult|حساسي|تحسس|allerg|قصور (?:ب?ال)?قلب|فشل (?:ب?ال)?قلب|heart failure|g6pd|تفول|انيميا (?:ال)?فول|pediatric|paediatric|child|infant|neonat|renal|hepatic|كلي(?![\p{L}])|كلوي|كلاوي|كبد|overdose|toxic dose|antidote|ترياق|maximum|max dose|max daily|اقصي/iu;
+export const riskyOf = (mode, q) => RISKY_MODES.has(mode) || (!mode && RISKY_RE.test(ar(q)));
 
 /* ---------- 8. a second model reads the answer against the sources ---------- */
 export const VERIFY_SYS = [
@@ -193,10 +237,10 @@ export const VERIFY_SYS = [
   'سطر صح، أو مش متأكد منه، أو ناقص بس مش غلط: ما تحطه. إذا كله صح: {"bad":[]}.',
   'المصادر هي المرجع الأول؛ إذا السطر من برّا المصادر احكم عليه من المعلومات الثابتة بكتب المادة.',
 ].join('\n');
-export function verifyPrompt(q, a, secs, extra = '') {
+export function verifyPrompt(q, a, secs, extra = '', how = '') {
   const ctx = secs.map((d, k) => `[${k + 1}] ${d.s} · ${d.h}\n${d.t}`).join('\n\n');
   const num = String(a).split('\n').map((l, k) => (l.trim() ? `${k + 1}: ${l}` : '')).filter(Boolean).join('\n');
-  return `المصادر:\n${ctx || '(ما في)'}\n${extra ? '\n' + extra + '\n' : ''}\nسؤال الطالب:\n${q}\n\nالجواب (كل سطر برقمه):\n${num}`;
+  return `المصادر:\n${ctx || '(ما في)'}\n${extra ? '\n' + extra + '\n' : ''}\nسؤال الطالب:\n${q}${how ? `\n\nطريقة المساعدة اللي طلبها الطالب: ${how}. إذا طلب تلميحات بس، الجواب مخبّى عن قصد: ما تعتبره ناقص ولا off، وما تكتب الجواب النهائي بأي fix.` : ''}\n\nالجواب (كل سطر برقمه):\n${num}`;
 }
 // → [{ k: line index, why }]
 export function verifyOf(txt, a) {
@@ -325,6 +369,9 @@ export async function fixOf(env, q, mode) {
    and the line is left out (doubt). The student sees only the final answer, with no mark of the review (owner,
    2026-12-21: «The student doesn't have to see the marked ones… only give the correct explanation or answer»). */
 const flat = (s) => digits(s).toLowerCase().replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[^\p{L}\p{N}.%/]+/gu, ' ').trim();
+const lineNo = (n) => new RegExp(`^(\\s*(?:[-•*]\\s+)?\\**)(?:سطر\\s*|line\\s*)?${n}\\s*[:：]\\s*`, 'i');
+// only the line's own number, and only with «:» («2. …» and «2) …» are a list's)
+const dropNo = (fix, n) => { const m = digits(fix).match(lineNo(n)); return m ? m[1] + fix.slice(m[0].length) : fix; };
 export function applyVer(a, bad, srcText, own = '') {
   const mineQ = flat(own);
   const src = flat(srcText);
@@ -336,7 +383,7 @@ export function applyVer(a, bad, srcText, own = '') {
     const q = flat(b.quote);
     if (b.fix && q.length >= 12 && src.includes(q)) {
       // the reviewer reads the lines numbered («2: السبب…») and may hand the number back with its correction
-      if (!new RegExp(`^\\s*${b.k + 1}\\s*:`).test(was)) b.fix = b.fix.replace(new RegExp(`^\\s*(?:سطر\\s*)?${b.k + 1}\\s*:\\s*`), '');
+      if (!lineNo(b.k + 1).test(digits(was))) b.fix = dropNo(b.fix, b.k + 1);
       const lead = (was.match(/^\s*[-•*]\s+/) || [''])[0];
       lines[b.k] = (lead && !/^\s*[-•*]\s+/.test(b.fix) ? lead + b.fix : b.fix) + (mineQ.includes(q) ? ' ' + MINE : '');
       fixed.push({ k: b.k, was: was.replace(/^\s*[-•*]\s+/, '').slice(0, 400) });

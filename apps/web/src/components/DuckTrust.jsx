@@ -126,7 +126,7 @@ export function CalcCard({ c, q, t, en }) {
             {Object.entries(vals[k]).map(([key, v]) => {
               const ref = v && typeof v === 'object' && !Array.isArray(v) && 'ref' in v;
               const sex = key === 'sex' || key === 'to';
-              const okQ = ref || sex || inQuestion(q, v, s.q && s.q[key]);
+              const okQ = ref || sex || inQuestion(q, v, s.q && s.q[key], key);
               return (
                 <label key={key} className={okQ ? '' : 'warn'}>
                   <span>{label(key)}</span>
@@ -142,7 +142,7 @@ export function CalcCard({ c, q, t, en }) {
             <ol className="pd-dk-calc-ol" dir="ltr">
               {s.run.steps.map((x, j) => <li key={j}><span>{x.f}</span><code>{x.s}</code><b>= {x.r}</b></li>)}
             </ol>
-          ) : <p className="pd-dk-dim">{t('duck.calc.err').replace('{x}', label(s.err))}</p>}
+          ) : <p className="pd-dk-calc-bad" role="alert"><CircleAlert size={14} aria-hidden="true" /><span>{t('duck.calc.' + (s.why || 'err')).replace('{x}', label(s.err))}</span></p>}
         </div>
       ))}
       {last && last.run && <p className="pd-dk-calc-ans"><span>{t('duck.calc.answer')}</span><b dir="ltr">{round(last.run.x)} {last.run.u}</b></p>}

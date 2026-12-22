@@ -30,7 +30,7 @@ async function work(cut, small, T) {
     const o = row[2] || {};
     // the keyword rules' hint goes with it, as in the chat
     const hint = hintOf(row[0]);
-    const ask = () => T.retry(() => twPost('/duck/rtest', { q: row[0], h: o.h, cards: o.cards, hint: hint || undefined, small: r.small || undefined }));
+    const ask = () => T.retry(() => twPost('/duck/rtest', { q: row[0], h: o.h, cards: o.cards, hint: hint || undefined, how: o.set || undefined, small: r.small || undefined }));
     let used = true;
     try {
       let x = await ask();

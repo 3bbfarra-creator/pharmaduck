@@ -5,6 +5,7 @@
 // question or his attachment, and leaves one line in its place; other numbers (a level, a weight, a duration, a percentage)
 // stay as they are. No dose is ever written from here: what is shown is what the sources say, or nothing.
 import { digits, OUT_RE, MINE } from './duckTrust.js';
+import { drugsOf, near } from './duckNames.js';
 
 export const DOSE_NOTE = 'في جرعة مش موجودة بشرح الموقع، فما كتبناها.';
 export const DOSE_NOTE_WEB = 'في جرعة مش موجودة بنتائج البحث، فما كتبناها.';
@@ -58,16 +59,7 @@ function freqsOf(s) {
   return out;
 }
 
-/* ---------- the drug and its form ---------- */
-const DRUG = /[A-Za-z]{3,}(?:in|ine|ol|ole|ide|ate|one|en|am|il|ir|mab|nib|ium|tan|ban|tran|al|xate|cline|zone|ime|em|phylline|prim|cid|aclor|iron|zinc)\b/g;
-const NOT_DRUG = new Set(('creatinine urine medicine routine baseline guideline examine determine combine decline define line online spine machine fine urgent protein albumin hemoglobin haemoglobin bilirubin skin margin begin origin certain main pain brain contain within again remain then when women children often taken given oxygen specimen antigen estrogen token between seven even '
-  + 'control protocol alcohol cholesterol symbol side guide provide wide inside outside decide immediate moderate appropriate rate estimate alternate alternative indicate evaluate candidate state date tolerate late separate private adequate intermediate one done none bone alone hormone zone someone until team stream system problem item them program gram '
-  + 'renal neonatal maternal fetal total oral normal initial rectal vaginal clinical hospital additional several interval trial natural final general maximal minimal optimal special usual topical medical animal bacterial intestinal gastrointestinal abdominal parenteral enteral typical pharmaceutical neutral arterial cerebral journal animal actual equal regime time sometime lifetime daytime their second first ' + 'premedication infusion acid site cream').split(' '));
-const SAME = [['acetaminophen', 'paracetamol'], ['albuterol', 'salbutamol'], ['adrenaline', 'epinephrine'], ['noradrenaline', 'norepinephrine'], ['frusemide', 'furosemide'], ['amoxiclav', 'clavulanate', 'clavulanic', 'augmentin'], ['trimoxazole', 'trimethoprim', 'sulfamethoxazole']];
-// «cephalexin» and «cefalexin», «amoxycillin» and «amoxicillin» are one drug
-const one = (w) => w.toLowerCase().replace(/ph/g, 'f').replace(/y/g, 'i').replace(/^sulf|^sulph/, 'sulf').replace(/s$/, '');
-const near = (w) => { const g = SAME.find((x) => x.includes(w.toLowerCase())); return (g || [w]).map(one); };
-const drugsOf = (s) => Array.from(s.matchAll(DRUG)).filter((m) => m[0].length >= 5 && !NOT_DRUG.has(m[0].toLowerCase())).map((m) => ({ w: m[0], at: m.index, end: m.index + m[0].length }));
+/* ---------- the drug (src/duckNames.js) and its form ---------- */
 // letters alone (ER, IR…) only in capitals; «PR» is left out: per rectum, and the PR interval
 const FORM = [
   ['ir', /immediate[- ]?release|\bIR\b|(?:سريع|فوري)[ةه]? (?:ال)?(?:تحرر|تحرّر|تحرير|مفعول|انطلاق)/],
