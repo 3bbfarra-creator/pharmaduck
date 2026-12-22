@@ -151,7 +151,7 @@ const LEAD = /(?:[،,]\s*)?(?:(?:و|أو|او|or|and)\s+)?(?:(?:و?ب?(?:ال)?�
 const DOSEY = /جرع|\bdos(?:e|es|age|ing)\b|أقصى|\bmax/i;
 const DANGER = /ممنوع|ما بينفع|ما بتاخد|نتجنب|نتجنّب|بنتجنب|تجنب|تجنّب|خطر|avoid|contraindicat|not recommended|unsafe/i;
 // «ما تتجاوزي 3 g»: without the number the sentence says something else, so it goes whole
-const BOUND = /(?:(?:أ|ا)ك[تث]ر من|(?:أ|ا)قل من|فوق|تحت|لحد|(?:ت|ي|ن)?تجاوز\p{L}*|(?:ت|ي|ن)زيد\p{L}*(?:\s+عن)?|زيادة عن|more than|less than|over|above|below|under|up to|exceed(?:ing|s)?|[<>≤≥])\s*(?:الـ?\s*)?(?:\**\s*[([«"]\s*)?(?:الـ?\s*)?$/iu;
+const BOUND = /(?:(?:أ|ا)ك[تث]ر من|(?:أ|ا)قل من|فوق|تحت|لحد|(?:ت|ي|ن)?تجاوز\p{L}*|(?:ت|ي|ن)زيد\p{L}*(?:\s+عن)?|زيادة عن|more than|less than|over|above|below|under|up to|exceed(?:ing|s)?|(?<!\p{L})(?:لـ|إلى|الى|to)|[<>≤≥])\s*(?:الـ?\s*)?(?:\**\s*[([«"]\s*)?(?:الـ?\s*)?$/iu;
 const LASTS = /^\s*(?:،\s*)?(?:لمدة|ولمدة|لـ?|for|x|×)\s*\d{1,2}(?:\s*(?:-|–|to)\s*\d{1,2})?\s*(?:أيام|ايام|يوم|أسابيع|اسابيع|days?|weeks?|doses|جرعات)(?![\p{L}])/iu;
 const REF = /[ \t]*\[\d{1,2}\]/g;
 

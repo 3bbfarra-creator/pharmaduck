@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { countQ } from '@/lib/duckTools';
-import { FlaskConical, LoaderCircle, LogIn, Search, ShieldCheck, ShieldAlert, ShieldX, ExternalLink, Check, Plus, Settings2, BookOpen, ChevronDown, ChevronUp, Sparkles, RotateCcw, PenLine, FileDown, FileText, Eye, EyeOff, Calculator } from 'lucide-react';
+import { TriangleAlert, FlaskConical, LoaderCircle, LogIn, Search, ShieldCheck, ShieldAlert, ShieldX, ExternalLink, Check, Plus, Settings2, BookOpen, ChevronDown, ChevronUp, Sparkles, RotateCcw, PenLine, FileDown, FileText, Eye, EyeOff, Calculator } from 'lucide-react';
 import { askDuck } from '@/lib/duck';
 import { DESIGNS, MIN_STUDIES, titleQ, titlesOf, jsonOf, signedIn, checkTitles, findStudies, getStudy, scholarUrl, googleUrl, studyUrl, byline,
-  writeSetup, jobsOf, writeCost, jobQ, jobOf, jobDone, sampleOf, timelineOf, assemble, coverOf, headsOf } from '@/lib/duckProp';
+  writeSetup, jobsOf, writeCost, jobQ, jobOf, jobOpt, jobDone, sampleOf, timelineOf, assemble, coverOf, headsOf,
+  rqOf, gradeOf, byGrade, picksOk, wideOf, TRIAL, trialGaps, HOLD, sdHints, timeWarn } from '@/lib/duckProp';
 import { freshDes } from '@/lib/duckDesigns';
 import { DesignChips } from '@/components/DuckPaper.jsx';
 import DrawPreview from '@/components/DrawPreview.jsx';
@@ -28,6 +29,7 @@ export default function DuckProp({ d, set, busy, setBusy, route, t, en, onSignIn
   const [open, setOpen] = useState('');       // the study whose abstract shows
   const [ref, setRef] = useState('');
   const [mine, setMine] = useState('');
+  const [far, setFar] = useState(false);     // the studies far from the topic show
   const [note, setNote] = useState('');      // a database that did not answer this time        // a title the student writes
   const T = (k) => t('duck.prop.' + k);
   const up = (o) => set((x) => ({ ...x, ...(typeof o === 'function' ? o(x) : o) }));
@@ -46,7 +48,7 @@ export default function DuckProp({ d, set, busy, setBusy, route, t, en, onSignIn
       got = titlesOf(jsonOf(r.a)); left = r.left;
     }
     if (!got) { const e = new Error('bad'); e.code = 'bad'; throw e; }
-    up({ st: 'title', titles: got.titles, keys: got.keys, rq: got.rq, title: '', chk: {}, left });
+    up({ st: 'title', titles: got.titles, keys: got.keys, wide: got.wide, core: got.core, rq: got.rq, rqs: got.rqs, title: '', chk: {}, left });
     // each title is looked up at once
     const r = await checkTitles(got.titles.map((x) => x.en));
     up((x) => ({ chk: { ...x.chk, ...Object.fromEntries(got.titles.map((g, k) => [g.en, r.rows[k]])) } }));
@@ -63,17 +65,26 @@ export default function DuckProp({ d, set, busy, setBusy, route, t, en, onSignIn
     checkOne(v);
   };
   const find = (page) => run(T('finding'), async () => {
-    const r = await findStudies(d.keys, page);
+    let all = d.found, wide = d.wided || 0;
+    const add = (l) => { const have = new Set(all.map((s) => s.k)); all = byGrade([...all, ...l.filter((s) => !have.has(s.k))]); };
+    const near = () => all.filter((s) => gradeOf(s) > 0).length;
+    const r = await findStudies(d, d.keys, page);
+    add(r.list);
+    // too few of them are about this: the neighbouring words too, by itself
+    const more = wideOf(d);
+    while (near() < MIN_STUDIES && wide < more.length) {
+      setSay(T('findingWide').replace('{w}', more[wide].join(', ')));
+      try { add((await findStudies(d, more[wide], 1)).list); } catch { break; }
+      wide++;
+    }
     const bad = Object.entries(r.src || {}).filter(([, v]) => String(v).startsWith('err')).map(([k]) => SRC[k] || k);
-    setNote(bad.length ? T('srcErr').replace('{s}', bad.join('، ')) : !r.list.length ? T('noneFound') : '');
-    up((x) => {
-      const have = new Set(x.found.map((s) => s.k));
-      return { st: 'studies', page, found: [...x.found, ...r.list.filter((s) => !have.has(s.k))] };
-    });
+    setNote([bad.length ? T('srcErr').replace('{s}', bad.join('، ')) : '', !all.length ? T('noneFound') : ''].filter(Boolean).join(' '));
+    up({ st: 'studies', page, wided: wide, found: all });
   });
   const addRef = () => run(T('adding'), async () => {
-    const r = await getStudy(ref.trim());
-    up((x) => (x.found.some((s) => s.k === r.s.k) ? { pick: Array.from(new Set([...x.pick, r.s.k])) } : { found: [r.s, ...x.found], pick: [...x.pick, r.s.k] }));
+    const r = await getStudy(d, ref.trim());
+    up((x) => (x.found.some((s) => s.k === r.s.k) ? { pick: Array.from(new Set([...x.pick, r.s.k])) } : { found: byGrade([r.s, ...x.found]), pick: [...x.pick, r.s.k] }));
+    if (gradeOf(r.s) === 0) setNote(T('farPicked'));
     setRef('');
   });
   const toggle = (k) => up((x) => ({ pick: x.pick.includes(k) ? x.pick.filter((y) => y !== k) : [...x.pick, k] }));
@@ -158,9 +169,9 @@ export default function DuckProp({ d, set, busy, setBusy, route, t, en, onSignIn
             <button type="button" onClick={addMine} disabled={busy || mine.trim().length < 10}><Check size={14} /></button>
           </span>
         </label>
-        {d.rq && <div className="pd-dkp-rq"><b>{T('rq')}</b><p dir="auto">{d.rq}</p></div>}
+        {rqOf(d) && <div className="pd-dkp-rq"><b>{T('rq')}</b><p dir="auto">{rqOf(d)}</p></div>}
         <label className="pd-dkd-f"><span>{T('keys')}</span>
-          <input value={d.keys.join(' ; ')} onChange={(e) => up({ keys: e.target.value.split(';').map((x) => x.trim()).slice(0, 4) })} dir="ltr" disabled={busy} />
+          <input value={d.keys.join(' ; ')} onChange={(e) => up({ keys: e.target.value.split(';').map((x) => x.trim()).slice(0, 4), wided: 0 })} dir="ltr" disabled={busy} />
         </label>
         {errBox}{wait}
         <div className="pd-dkc-acts">
@@ -187,13 +198,13 @@ export default function DuckProp({ d, set, busy, setBusy, route, t, en, onSignIn
       setSay(T('writingN').replace('{k}', k + 1).replace('{n}', jobs.length).replace('{what}', T('job_' + job.replace(/\d+$/, ''))));
       let got = null;
       for (let tr = 0; tr < 2 && !got; tr++) {
-        const r = await askDuck(jobQ(cur, job, (again || 0) + tr * 7) + (tr ? '\n\nJSON only.' : ''), route, [], { mode: 'pwrite', ids: [] });
-        got = jobOf(job, jsonOf(r.a), cur);
+        const r = await askDuck(jobQ(cur, job, (again || 0) + tr * 7) + (tr ? '\n\nJSON only.' : ''), route, [], { mode: 'pwrite', ids: [], ...jobOpt(cur, job) });
+        got = jobOf(job, jsonOf(r.a), cur, r.chk);
       }
       if (!got) { up({ st: cur.secs && Object.keys(cur.secs).length ? 'done' : 'write' }); const e = new Error('bad'); e.code = 'bad'; throw e; }
-      cur = { ...cur, secs: { ...(cur.secs || {}), ...got.secs }, ex: { ...(cur.ex || {}), ...(got.ex || {}) } };
+      cur = { ...cur, secs: { ...(cur.secs || {}), ...got.secs }, ex: { ...(cur.ex || {}), ...(got.ex || {}) }, warn: { ...(cur.warn || {}), ...got.warn } };
       const c = cur;
-      up(() => ({ secs: c.secs, ex: c.ex }));
+      up(() => ({ secs: c.secs, ex: c.ex, warn: c.warn }));
     }
     up({ st: 'done' });
   });
@@ -208,7 +219,9 @@ export default function DuckProp({ d, set, busy, setBusy, route, t, en, onSignIn
   });
 
   if (d.st === 'write') {
-    const ss = sampleOf(d);
+    const ss = sampleOf(d), trial = d.design === 'trial', tw = timeWarn(d), gaps = trialGaps(d), hints = trial ? sdHints(d) : [];
+    const upTT = (o) => upW({ tt: { ...w.tt, ...o } }), upTR = (k, v) => upW({ tr: { ...w.tr, [k]: v } });
+    const num = (k, txt, x = {}) => <label className="pd-dkd-f"><span>{txt}</span><input type="number" step="any" value={w.tt[k]} onChange={(e) => upTT({ [k]: e.target.value })} disabled={busy} {...x} /></label>;
     return (
       <div className="pd-dkc-duck pd-dkc-plan pd-dkd">
         {head}
@@ -219,9 +232,48 @@ export default function DuckProp({ d, set, busy, setBusy, route, t, en, onSignIn
         <label className="pd-dkd-f"><span>{T('uni')}</span><input value={w.uni} onChange={(e) => upW({ uni: e.target.value.slice(0, 160) })} dir="auto" disabled={busy} /></label>
         <div className="pd-dkp-two">
           <label className="pd-dkd-f"><span>{T('start')}</span><input type="month" value={w.start} onChange={(e) => upW({ start: e.target.value })} disabled={busy} /></label>
-          <label className="pd-dkd-f"><span>{T('months')}</span><input type="number" min="3" max="12" value={w.months} onChange={(e) => upW({ months: e.target.value })} disabled={busy} /></label>
+          <label className="pd-dkd-f"><span>{T('months')}</span><input type="number" min="3" max={trial ? 24 : 12} value={w.months} onChange={(e) => upW({ months: e.target.value })} disabled={busy} /></label>
         </div>
-        {ss && (
+        {trial && (
+          <div className="pd-dkp-ss">
+            <b><FlaskConical size={14} aria-hidden="true" />{T('tr')}</b>
+            <p className="pd-dk-dim">{T('trSay')}</p>
+            {TRIAL.map(([k]) => (
+              <label key={k} className="pd-dkd-f"><span>{T('tr_' + k)}</span>
+                <input type={k === 'weeks' || k === 'fu' ? 'number' : 'text'} min="0" max="104" value={w.tr[k] ?? ''} placeholder={T('trp_' + k)} onChange={(e) => upTR(k, e.target.value.slice(0, 300))} dir="auto" disabled={busy} />
+              </label>
+            ))}
+            {gaps.length > 0 && <p className="pd-dk-dim">{T('trGaps').replace('{n}', gaps.length)}</p>}
+          </div>
+        )}
+        {(tw.short || tw.a1c) && (
+          <p className="pd-dkp-warn"><TriangleAlert size={15} aria-hidden="true" /><span>{[tw.short && T('twShort').replace('{n}', tw.short), tw.a1c && T('twA1c')].filter(Boolean).join(' ')}</span></p>
+        )}
+        {trial && (
+          <div className="pd-dkp-ss">
+            <b><Calculator size={14} aria-hidden="true" />{T('tt')}</b>
+            <div className="pd-dkd-f"><span>{T('ttKind')}</span><Chips v={w.tt.kind} opts={[['mean', T('ttMean')], ['prop', T('ttProp')]]} on={(kind) => upTT({ kind })} dis={busy} /></div>
+            <div className="pd-dkp-two">
+              {w.tt.kind === 'prop' ? <>{num('p1', T('ttP1'), { min: 0, max: 100 })}{num('p2', T('ttP2'), { min: 0, max: 100 })}</> : <>{num('sd', T('ttSd'), { min: 0 })}{num('dl', T('ttDl'))}</>}
+              {num('dr', T('ttDr'), { min: 0, max: 59 })}
+              <label className="pd-dkd-f"><span>{T('ttSrc')}</span>
+                <select value={w.tt.src} onChange={(e) => upTT({ src: e.target.value })} disabled={busy}>
+                  <option value="">{T('ttMine')}</option>
+                  {d.pick.map((k) => d.found.find((s) => s.k === k)).filter(Boolean).map((s) => <option key={s.k} value={s.k}>{byline(s)}: {s.t.slice(0, 70)}</option>)}
+                </select>
+              </label>
+            </div>
+            {w.tt.kind !== 'prop' && hints.length > 0 && (
+              <div className="pd-dkd-f"><span>{T('ttHints')}</span>
+                <div className="pd-dkd-chips">{hints.map((h, i) => <button type="button" key={i} dir="ltr" className={w.tt.src === h.k && w.tt.sd === h.sd ? 'on' : ''} onClick={() => upTT({ sd: h.sd, src: h.k })} disabled={busy}>{h.t}</button>)}</div>
+              </div>
+            )}
+            <div className="pd-dkd-f"><span>{T('ttPw')}</span><Chips v={+w.tt.pw} opts={[80, 85, 90, 95].map((x) => [x, x + '%'])} on={(pw) => upTT({ pw })} dis={busy} /></div>
+            <div className="pd-dkd-f"><span>{T('ttA')}</span><Chips v={+w.tt.a} opts={[[0.05, '0.05'], [0.01, '0.01']]} on={(a) => upTT({ a })} dis={busy} /></div>
+            {ss.need ? <p className="pd-dk-dim">{T('ttNeed')}</p> : <p className="pd-dkp-n" dir="ltr">n = 2 × {ss.per} = {ss.n}</p>}
+          </div>
+        )}
+        {ss && !trial && (
           <div className="pd-dkp-ss">
             <b><Calculator size={14} aria-hidden="true" />{T('ss')}</b>
             <div className="pd-dkp-two">
@@ -253,9 +305,18 @@ export default function DuckProp({ d, set, busy, setBusy, route, t, en, onSignIn
     const parts = [
       ['intro', 'front', s.intro], ['problem', 'front', s.problem], ['obj', 'front', s.obj],
       ['rev', null, jobs.filter((j) => j.startsWith('rev')).map((j) => s[j]).filter(Boolean).join('\n\n')],
-      ['meth', 'meth', s.design && [s.design, s.setting, s.sample, s.collect, s.analysis, s.ethics].filter(Boolean).join('\n\n')],
+      ['meth', 'meth', s.design && [s.design, s.setting, s.sample, s.interv, s.control, s.random, s.outcomes, s.schedule, s.collect, s.analysis, s.ethics].filter(Boolean).join('\n\n')],
       ['time', null, timelineOf(d).split('\n').slice(2).map((r) => r.split('|')[1].trim()).join(' · ')],
     ];
+    // what the check against the abstracts could not put right, by the numbers the file gives the studies
+    const W = Object.values(d.warn || {}).filter(Boolean), uniq = (k) => Array.from(new Set(W.flatMap((x) => x[k] || [])));
+    const titleOf = (n) => { const s2 = d.found.find((x) => x.k === d.pick[n - 1]); return s2 ? byline(s2) : ''; };
+    const warns = [
+      uniq('res').length && T('wRes').replace('{x}', uniq('res').map(titleOf).filter(Boolean).join('؛ ')),
+      uniq('name').length && T('wName').replace('{x}', uniq('name').join('، ')),
+      uniq('num').length && T('wNum').replace('{x}', uniq('num').join('، ')),
+      a.body.includes(HOLD[d.lang === 'ar' ? 'ar' : 'en']) && T('wHold').replace('{x}', HOLD[d.lang === 'ar' ? 'ar' : 'en']),
+    ].filter(Boolean);
     const hide = (k) => up((x) => { const H2 = new Set(x.hid || []); if (H2.has(k)) H2.delete(k); else H2.add(k); return { hid: [...H2] }; });
     return (
       <div className="pd-dkc-duck pd-dkc-plan pd-dkd">
@@ -278,6 +339,7 @@ export default function DuckProp({ d, set, busy, setBusy, route, t, en, onSignIn
         {d.st === 'done' && left.length === 0 ? (
           <>
             <p className="pd-dkp-count ok"><BookOpen size={15} aria-hidden="true" />{T('cited').replace('{n}', a.cited)}</p>
+            {warns.map((x) => <p key={x} className="pd-dkp-warn"><TriangleAlert size={15} aria-hidden="true" /><span>{x}</span></p>)}
             <div className="pd-dkc-acts">
               <button type="button" className="go" onClick={() => dl('pdf')} disabled={busy}><FileDown size={14} />PDF</button>
               <button type="button" onClick={() => dl('docx')} disabled={busy}><FileText size={14} />Word</button>
@@ -303,21 +365,23 @@ export default function DuckProp({ d, set, busy, setBusy, route, t, en, onSignIn
   }
 
   // 'studies'
-  const n = d.pick.length;
+  const n = picksOk(d), fars = d.found.filter((s) => gradeOf(s) === 0), nears = d.found.length - fars.length;
+  const farOn = fars.some((s) => d.pick.includes(s.k)), list = d.found.filter((s) => gradeOf(s) > 0 || far || d.pick.includes(s.k));
   return (
     <div className="pd-dkc-duck pd-dkc-plan pd-dkd">
       {head}
       <p className={'pd-dkp-count' + (n >= MIN_STUDIES ? ' ok' : '')}><BookOpen size={15} aria-hidden="true" />{T('count').replace('{n}', n).replace('{m}', MIN_STUDIES)}</p>
       <p className="pd-dk-dim">{T('studySay')}</p>
       <ul className="pd-dkp-list">
-        {d.found.map((s) => {
-          const on = d.pick.includes(s.k), show = open === s.k;
+        {list.map((s) => {
+          const g = s.g, on = d.pick.includes(s.k), show = open === s.k;
           return (
             <li key={s.k} className={on ? 'on' : ''}>
               <button type="button" className="pd-dkp-box" role="checkbox" aria-checked={on} onClick={() => toggle(s.k)} aria-label={s.t}>{on && <Check size={14} />}</button>
               <div>
                 <b dir="ltr">{s.t}</b>
                 <small dir="ltr">{byline(s)}</small>
+                {g != null && <em className={'pd-dkp-g g' + g} dir="auto">{T('g' + g)}</em>}
                 <span className="pd-dkp-acts">
                   <button type="button" onClick={() => setOpen(show ? '' : s.k)}>{show ? <ChevronUp size={13} /> : <ChevronDown size={13} />}{T('abstract')}</button>
                   {studyUrl(s) && <a href={studyUrl(s)} target="_blank" rel="noopener noreferrer"><ExternalLink size={12} />{s.pmid ? 'PubMed' : 'DOI'}</a>}
@@ -328,6 +392,9 @@ export default function DuckProp({ d, set, busy, setBusy, route, t, en, onSignIn
           );
         })}
       </ul>
+      {fars.length > 0 && <button type="button" className="pd-dkp-far" onClick={() => setFar(!far)} aria-expanded={far}>{far ? <EyeOff size={14} /> : <Eye size={14} />}{T(far ? 'farHide' : 'farShow').replace('{n}', fars.length)}</button>}
+      {farOn && <p className="pd-dkp-warn"><TriangleAlert size={15} aria-hidden="true" /><span>{T('farPicked')}</span></p>}
+      {nears < MIN_STUDIES && <p className="pd-dkp-warn"><TriangleAlert size={15} aria-hidden="true" /><span>{T('few').replace('{n}', nears).replace('{m}', MIN_STUDIES)}</span></p>}
       {note && <p className="pd-dkd-err"><span>{note}</span></p>}
       {errBox}{wait}
       <div className="pd-dkc-acts">

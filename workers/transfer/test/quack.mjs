@@ -19,7 +19,7 @@ globalThis.caches = { default: { match: async (r) => { const v = cache.get(r.url
 const json = (x) => new Response(JSON.stringify(x), { headers: { 'content-type': 'application/json' } });
 const say = (sys, us, p) => {
   seen.push({ sys, us, p });
-  const f = /مراجع علمي/.test(sys) ? S.verify ?? '{"bad":[]}' : /مدقق علمي/.test(sys) ? S.proof ?? null : /"told"/.test(sys) ? S.told ?? '{"told":false}' : /"use"/.test(sys) ? S.pick ?? '{"use":[1,2,3]}' : /You route messages/.test(sys) ? S.route ?? null : S.main;
+  const f = /^You judge how close/.test(sys) ? S.grade ?? null : /^You edit paragraphs/.test(sys) ? S.style ?? null : /^You correct paragraphs/.test(sys) ? S.facts ?? null : /مراجع علمي/.test(sys) ? S.verify ?? '{"bad":[]}' : /مدقق علمي/.test(sys) ? S.proof ?? null : /"told"/.test(sys) ? S.told ?? '{"told":false}' : /"use"/.test(sys) ? S.pick ?? '{"use":[1,2,3]}' : /You route messages/.test(sys) ? S.route ?? null : S.main;
   return typeof f === 'function' ? f(us, sys, p) : f;
 };
 globalThis.fetch = async (u, o = {}) => {
@@ -53,7 +53,7 @@ async function item(n, name, fn) {
 }
 const all = (o) => { const bad = Object.entries(o).filter(([, v]) => !v).map(([k]) => k); return bad.length ? 'no: ' + bad.join(' · ') : true; };
 
-const T = await from(path.join(SRC, 'duckTrust.js')), C = await from(path.join(WEB, 'lib/duckCalc.js')), W = await from(path.join(SRC, 'duckWeb.js')), P = await from(path.join(SRC, 'duckProof.js')), I = await from(path.join(SRC, 'duckDdi.js')), H = await from(path.join(SRC, 'duckHint.js')), G = await from(path.join(SRC, 'duckDose.js')), Gr = await from(path.join(SRC, 'duckGroup.js'));
+const T = await from(path.join(SRC, 'duckTrust.js')), C = await from(path.join(WEB, 'lib/duckCalc.js')), W = await from(path.join(SRC, 'duckWeb.js')), P = await from(path.join(SRC, 'duckProof.js')), I = await from(path.join(SRC, 'duckDdi.js')), H = await from(path.join(SRC, 'duckHint.js')), Ds = await from(path.join(SRC, 'duckDose.js')), Gr = await from(path.join(SRC, 'duckGroup.js'));
 const DDI = fs.existsSync(path.join(IDX, 'ddi.json')) ? JSON.parse(fs.readFileSync(path.join(IDX, 'ddi.json'), 'utf8')) : null;
 
 // 1–4
@@ -136,48 +136,48 @@ await item(6, 'an English answer keeps a mechanism when the writer left it out',
   return all({ mech: /\nMechanism/.test(r.a), todo: /\nWhat to do: /.test(r.a) });
 });
 const rt = async (body, reply) => { S = { route: JSON.stringify(reply) }; seen.length = 0; cache.clear(); const r = await route({ id: 'd', ...body }, env(), Date.now(), async () => 5, async (sys, t) => say(sys, t, 'smart'), null); return r[1]; };
-// after the fix (owner, 2026-12-22): أ, ب, ج
+// after the fix (owner, 2026-12-22): أ, ب, ج = 26, 27, 28
 const PQ = 'شو الجرعة القصوى للباراسيتامول باليوم للبالغ، ولمريض الكبد؟', PIDS = near(/paracetamol/i).slice(0, 3);
 const web = (site, main, more = {}) => ({ tavily: site, web0: 1, main: (us) => (/نتائج بحث بالإنترنت/.test(us) ? main : more.first), ...more });
 const TV = { TAVILY_API_KEY: 'x' };
-await item(18, 'a bound that lost its number takes its sentence with it, bracket or not', async () => {
-  const src = [{ h: 'Paracetamol', t: 'Paracetamol 4 g/day للبالغ' }, { t: PQ, own: 1 }], g = (a) => G.doseGuard(a, src).a;
+await item(26, 'a bound that lost its number takes its sentence with it, bracket or not', async () => {
+  const src = [{ h: 'Paracetamol', t: 'Paracetamol 4 g/day للبالغ' }, { t: PQ, own: 1 }], g = (a) => Ds.doseGuard(a, src).a;
   const a = g('الجرعة القصوى للبالغ 4 g باليوم [1].\nأما بالنسبة لمريض الكبد، فيُنصح بعدم تجاوز (2 g/يوم) [1].'), b = g('الجرعة القصوى للبالغ 5 g باليوم [1].\nأما بالنسبة لمريض الكبد فلازم يكون بحذر [1].');
-  const c = g('الـ paracetamol آمن للكبد (بحد أقصى 2 g/يوم، أو أقل) مع مراقبة الإنزيمات.'), d = g('الـ paracetamol ممنوع تجاوز 2 g/يوم.');
-  return all({ keepsAdult: /4 g/.test(a), noHalf: !/تجاوز|بالنسبة/.test(a), notSecondHalf: !/^\s*أما/.test(b), brackets: ![a, b, c, d].some((x) => (x.match(/\(/g) || []).length !== (x.match(/\)/g) || []).length), restStays: /مراقبة الإنزيمات/.test(c) && !/أو أقل/.test(c), bare: !/تجاوز/.test(d) });
+  const c = g('الـ paracetamol آمن للكبد (بحد أقصى 2 g/يوم، أو أقل) مع مراقبة الإنزيمات.'), d = g('الـ paracetamol ممنوع تجاوز 2 g/يوم.'), e = g('لازم الجرعة تقل كتير، وغالباً بتنزل لـ 2 g/day أو أقل وتحت إشراف طبي.');
+  return all({ keepsAdult: /4 g/.test(a), noHalf: !/تجاوز|بالنسبة/.test(a), notSecondHalf: !/^\s*أما/.test(b), brackets: ![a, b, c, d].some((x) => (x.match(/\(/g) || []).length !== (x.match(/\)/g) || []).length), restStays: /مراقبة الإنزيمات/.test(c) && !/أو أقل/.test(c), bare: !/تجاوز/.test(d), noTo: !/لـ أو|أو أقل/.test(e) });
 });
-await item(18, 'the dose asked for is not in the notes: answered from trusted sites, both cases, with links', async () => {
+await item(26, 'the dose asked for is not in the notes: answered from trusted sites, both cases, with links', async () => {
   const site = [{ title: 'Acetaminophen', url: 'https://www.ncbi.nlm.nih.gov/books/NBK1', content: 'Acetaminophen maximum daily dose for adults is 4 g/day. In patients with liver disease the acetaminophen maximum is 2 g/day.' }];
   const r = await ask({ q: PQ, ids: PIDS, study: 1 }, web(site, 'من الإنترنت:\nالبالغ: لحد 4 g/day من الـ paracetamol [1].\nمريض الكبد: لحد 2 g/day من الـ paracetamol [1].', { first: 'الـ paracetamol للبالغ 7 g باليوم [1].\nأما بالنسبة لمريض الكبد فبعدم تجاوز (3.3 g/يوم) [1].' }), TV);
   return all({ adult: /4 g/.test(r.a), liver: /2 g/.test(r.a), notTheOld: !/3\.3|7 g/.test(r.a), link: r.src.length > 0 && r.src.every((s) => /^https/.test(s.url || '')), label: r.chk && r.chk.v === 'web' });
 });
-await item(18, 'and when no site has it: one sentence, not counted, not kept', async () => {
+await item(26, 'and when no site has it: one sentence, not counted, not kept', async () => {
   const r = await ask({ q: PQ, ids: PIDS, study: 1 }, web([{ title: 'x', url: 'https://www.facebook.com/a', content: '2 g/day' }], '', { first: 'الـ paracetamol للبالغ 7 g باليوم [1].\nلمريض الكبد لازم نراقب إنزيمات الكبد باستمرار [1].' }), TV);
   return all({ says: /هالجرعة مش موجودة/.test(r.a), one: r.a.split('\n').length === 1, nothingLeft: !/نراقب/.test(r.a), free: r.used === 0, notKept: r.kept === 0 });
 });
 const UQ = 'وحدة حامل معها UTI، شو بنعطيها؟', GEN = docs.find((d) => /co-trimoxazole وcefalexin/.test(d.t)), PREG = docs.find((d) => /ممنوعات الحامل/.test(d.t) && /Nitrofurantoin/.test(d.t));
-await item(19, 'a drug for a pregnant woman needs a source that speaks of pregnancy', async () => {
+await item(27, 'a drug for a pregnant woman needs a source that speaks of pregnancy', async () => {
   const r = await ask({ q: UQ, ids: [GEN.i, PREG.i], study: 1 }, { main: 'أدوية الاختيار إلها: Amoxicillin، Cefalexin [2].\nوممكن كمان TMP-SMX لمدة 3 أيام [1].\nCiprofloxacin ممنوع للحامل [2].', pick: '{"use":[1,2]}' });
   return all({ out: !/TMP-SMX/.test(r.a), stays: /Amoxicillin/.test(r.a) && /Cefalexin/.test(r.a), warning: /Ciprofloxacin ممنوع/.test(r.a), said: /ما لقينا مصدر/.test(r.a) });
 });
-await item(19, 'forbidden there is not backing, and one of two goes alone', async () => {
+await item(27, 'forbidden there is not backing, and one of two goes alone', async () => {
   const t = (a, s) => Gr.groupGuard(a, Gr.groupsOf(UQ), s, '', UQ);
   const a = t('الخيار المناسب Trimethoprim [1].', [PREG]), b = t('ممكن نعطيها Nitrofurantoin أو TMP-SMX لمدة 7 أيام [1].', [PREG]), c = t('الخيار TMP-SMX لأنه بيغطي E. coli منيح.\nالجرعة لمدة 3 أيام.', [GEN]);
   return all({ banned: a.left === 0 && !/Trimethoprim/.test(a.a), two: /Nitrofurantoin لمدة/.test(b.a) && !/TMP/.test(b.a), rest: !/coli|3 أيام/.test(c.a) });
 });
-await item(19, 'every group is seen, and a question about none is left alone', async () => all({
+await item(27, 'every group is seen, and a question about none is left alone', async () => all({
   lact: Gr.groupsOf('شو بينفع مسكّن لمرضعة؟')[0] === 'lact', child: Gr.groupsOf('طفل عنده حرارة')[0] === 'child', renal: Gr.groupsOf('مضاد لمريض كلى')[0] === 'renal', liver: Gr.groupsOf('patient with cirrhosis')[0] === 'liver',
   none: !Gr.groupsOf('شو آلية الـ furosemide بالكلى؟').length && !Gr.groupsOf('الـ lactate عالي').length,
 }));
-await item(19, 'a risky answer has no line its source does not say', async () => {
+await item(27, 'a risky answer has no line its source does not say', async () => {
   const r = await ask({ q: UQ, ids: [GEN.i, PREG.i], study: 1 }, { main: 'أدوية الاختيار للحامل: Amoxicillin، Cefalexin [2].\nالسفن الشراعية القديمة كانت تقطع المحيطات الكبيرة شهور طويلة [2].', pick: '{"use":[1,2]}' });
   return all({ gone: !/السفن/.test(r.a), noWeak: !r.chk.lines.includes('weak'), stays: /Amoxicillin/.test(r.a) });
 });
-await item(19, 'an Arabic line from an English source is not «weak» when the drug and the numbers are there', async () => {
+await item(27, 'an Arabic line from an English source is not «weak» when the drug and the numbers are there', async () => {
   const s = [{ h: 'Lactation', t: 'Ibuprofen is compatible with breastfeeding at 400 mg because very little passes into milk.' }], v = (a) => T.lineCheck(a, s).lines[0];
   return all({ same: v('الـ ibuprofen مناسب للمرضعة لأنه كمية قليلة كتير منه بتوصل للحليب [1].') === 'ok', otherDrug: v('الـ naproxen مناسب للمرضعة لأنه كمية قليلة كتير منه بتوصل للحليب [1].') === 'weak', otherNumber: v('الـ ibuprofen مناسب للمرضعة 900 لأنه كمية قليلة كتير منه بتوصل للحليب [1].') === 'weak' });
 });
-await item(20, 'the replies that only set the way of helping are the site\'s own; the rest is spelled right', async () => {
+await item(28, 'the replies that only set the way of helping are the site\'s own; the rest is spelled right', async () => {
   const a = await rt({ q: 'من هلأ تلميحات بس بدون الجواب' }, { say: 'ولا يمهك، ابعتلي السؤل', quick: ['السؤل'], how: 'تلميحات بس بدون الجواب', sure: true });
   const n = await rt({ q: 'ارجع جاوبني عادي', how: 'تلميحات بس' }, { say: 'ماشي يا بطل السؤل', how: 'normal', sure: true });
   const b = await rt({ q: 'مش فاهم اشي وبكرا عندي امتحان' }, { say: 'ولا يمهك، ابعتلي السؤل وبنبلش سوا', quick: ['هي السؤل'], sure: true });
@@ -321,6 +321,72 @@ await item(18, 'the device and network limits', async () => {
   let ow = 0; for (let k = 0; k < 250; k++) if (!(await spend(e2, day, own, 'O', '4')).no) ow++;
   const uncounted = !use.size; let fake = 0; for (let k = 0; k < 70; k++) if (!(await spend(e2, day, { ...own, email_ok: 0 }, 'O', '4')).no) fake++;
   return all({ owner: ow === 250, uncounted, unverified: fake === 60, guest: g[0] === 25 && g[1] === 'guest', account: a1[0] === 60, second: a2[0] === 0 && a2[1] === 'limit', unspent: kept === 0, other: a2b[0] === 1, net: net === 200, back: ['d:C', 'dt:C', 'ip:3'].every((w) => backs.get(w) === 0) });
+});
+
+// 18–25: the proposal (owner, 2026-12-22)
+const G = await from(path.join(SRC, 'duckPropCheck.js')), Hz = await from(path.join(SRC, 'humanize.js'));
+// the page's module without the site's aliases
+const PP = await import('data:text/javascript,' + encodeURIComponent(fs.readFileSync(path.join(WEB, 'lib/duckProp.js'), 'utf8').replace(/^import .*$/gm, '')
+  .replace(/^/, "const freshDes = () => '', lastInfo = () => ({}), post = null, currentAccount = () => null, coverLines = (i, rtl) => [i.who];\n")));
+const ABOUT = { topic: 'تخزين أدوية السكري', title: 'Pharmacist education on storage of diabetes medicines', core: [['diabetes mellitus', 'type 2 diabet', 'insulin', 'diabetes'], ['storage', 'storing', 'refrigerat'], ['education', 'counsel']] };
+const ST = [
+  { k: 'rat', t: 'Insulin storage and wound healing in diabetic rats', ab: 'Rats were injected with insulin.' }, { k: 'di', t: 'Diabetes insipidus: storage of desmopressin', ab: 'Patients with diabetes insipidus.' },
+  { k: 'mp', t: 'Microplastics and diabetes risk', ab: 'Exposure to microplastics in adults.' }, { k: 'near', t: 'Education by pharmacists and glycaemic control', ab: 'Patients with type 2 diabetes received education.' },
+  { k: 'top', t: 'Insulin storage at home', ab: 'Patients with diabetes were asked about storage.' }];
+await item(18, 'studies graded and ordered; a model cannot let in rats or insipidus, and code grades when none answers', async () => {
+  const g = (r) => Object.fromEntries(r.list.map((x) => [x.k, x.g])), about = G.aboutOf(ABOUT);
+  const none = await G.gradeStudies(ST, about, async () => null), all2 = await G.gradeStudies(ST, about, async () => '{"g":[[1,0],[2,1],[3,2],[4,2],[5,2]]}');
+  const a = g(none), b = g(all2);
+  return all({ code: a.rat === 0 && a.di === 0 && a.mp === 0 && a.near === 1 && a.top === 2, order: none.list[0].k === 'top' && none.list[1].k === 'near', by: none.by === 'code' && all2.by === 'ai', ai: b.rat === 0 && b.di === 0 && b.mp === 0 && b.near === 1 && b.top === 2,
+    gate: PP.picksOk({ pick: ['a', 'b', 'c'], found: [{ k: 'a', g: 2 }, { k: 'b', g: 0 }, { k: 'c' }] }) === 2 });
+});
+const TR = (w = {}, more = {}) => ({ topic: 'x', title: 'x', design: 'trial', lang: 'en', pick: ['a'], found: [{ k: 'a', t: 'T', ab: 'HbA1c 7.8 ± 1.2.' }], w, secs: { obj: 'General objective: x.\n1. To a.\n2. To b.', design: 'd', sample: 's' }, ...more });
+await item(19, 'two groups are computed, a missing value is never made up, and no «established standards»', () => {
+  const m = PP.sampleOf(TR({ tt: { sd: '1.2', dl: '0.5', dr: '10', src: 'a' } })), p = PP.sampleOf(TR({ tt: { kind: 'prop', p1: 40, p2: 60, dr: 0 } })), no = PP.sampleOf(TR());
+  const v = PP.jobOf('meth', { design: 'd', sample: 'We recruit adults. The sample size will follow established standards.' }, { ...TR(), design: 'lab' });
+  return all({ mean: m.per === 102 && /SD = 1\.2 \[S1\]/.test(m.say), prop: p.per === 95, none: no.need && /\[to be set by the researcher\]/.test(no.say) && !/\d+ participants/.test(no.say), vague: !/established/.test(v.secs.sample) && /\[to be set/.test(v.secs.sample) });
+});
+await item(20, 'a trial has every section, the student\'s own decisions, and one test for each objective', () => {
+  const d = TR({ tr: { weeks: 12, prim: 'practice score' } });
+  const j = PP.jobOf('meth', { design: 'd', sample: 's', interv: 'It lasts 12 weeks. There are three sessions of 30 minutes.', random: 'A computer sequence is used. Balance matters.', said: { weeks: '10 weeks' }, tests: [{ o: 1, v: 'score', t: 't-test' }] }, d);
+  const b = PP.assemble({ ...d, secs: { ...d.secs, ...j.secs } }).body;
+  return all({ heads: ['The Intervention', 'Control Group', 'Randomization and Allocation Concealment', 'Outcomes', 'Measurement Schedule', 'Statistical Test for Each Objective'].every((h) => b.includes(`### ${h}`)), mine: /Primary outcome: practice score/.test(b) && /Duration \(weeks\): 12\b/.test(b),
+    blank: /Sessions: \[to be set/.test(b) && /Follow-up[^\n]*\[to be set/.test(b), noInvent: !/three sessions|computer/.test(b) && /12 weeks/.test(b), tests: /To a\. \| score \| t-test/.test(b) && /To b\. \| \[to be set/.test(b), asked: PP.trialGaps(d).length === 10 });
+});
+await item(21, 'a trial\'s timeline has its own phases, and says when the time is too short', () => {
+  const t = PP.timelineOf(TR({ months: 6, tr: { weeks: 12, fu: 12 } })), w = PP.timeWarn(TR({ months: 6, tr: { weeks: 12, fu: 12 } }));
+  return all({ phases: /Enrolment/.test(t) && /\| Intervention \|/.test(t) && /Follow-up/.test(t), short: w.short === 9 && /M9/.test(t), a1c: !!PP.timeWarn(TR({ months: 9, tr: { weeks: 4, prim: 'HbA1c' } })).a1c && !PP.timeWarn(TR({ months: 9, tr: { weeks: 12, prim: 'HbA1c' } })).a1c, survey: !/Enrolment/.test(PP.timelineOf({ ...TR(), design: 'survey' })) });
+});
+const AB1 = 'Insulin is often kept badly. This survey aimed to describe storage among 200 patients. Results: 62% stored insulin above 30 degrees. Conclusions: Storage was poor.';
+const AB2 = 'Pens are hard to use. We trained patients on metformin and pens. Results: Knowledge improved by 15% after two months.';
+const REV = { q: `Proposal title: x\n\nStudies:\n[S1] Storage survey (2020). ${AB1}\n[S2] Pen training (2021). ${AB2}`, mode: 'pwrite', job: 'rev0', lang: 'en', ids: [], pin: 1 };
+await item(22, 'a study with no result gets it from its abstract, «we» is never about others, and the end of an abstract is kept', async () => {
+  const md = 'A survey aimed to describe storage among 200 patients [S1].\nIn this trial we found that knowledge improved by 15% after two months [S2].';
+  const r = await ask(REV, { main: JSON.stringify({ md, ex: [{ s: 1 }] }), facts: '{"p":[[1,"A survey of 200 patients found that 62% stored insulin above 30 degrees [S1]."]]}' });
+  const j = JSON.parse(r.a), left = await ask(REV, { main: JSON.stringify({ md }) });
+  const long = 'Background text. '.repeat(120) + 'Results: 62% stored it badly. ' + 'Conclusions: poor storage.';
+  return all({ result: /62%/.test(j.md), we: /the authors found/i.test(j.md) && !/\bwe\b/i.test(j.md), ex: j.ex.length === 1, clean: !r.chk.warn, told: left.chk.warn && left.chk.warn.res.join() === '1', once: r.used === 1, kept: /62%/.test(G.shortAb(long, 600)) && G.shortAb(long, 600).length <= 620,
+    ours: G.noWe('We will recruit adults, as in earlier work [S1].', true) === 'We will recruit adults, as in earlier work [S1].', ar: G.noWe('وجدنا أن المعرفة تحسنت [S2].', true) === 'وجد الباحثون أن المعرفة تحسنت [S2].' });
+});
+await item(23, 'the question follows the language, and a drug name is the abstract\'s', async () => {
+  const d = { ...TR(), rqs: { en: 'What?', ar: 'ما الأثر؟' }, voice: [2, 0, 0, 3, 0, 0] };
+  const r = await ask(REV, { main: JSON.stringify({ md: 'A survey found that 62% stored insulin above 30 degrees [S1].\nPatients trained on metformn had knowledge improved by 15% [S2]. Those on warfarin improved by 15% too [S2].' }) });
+  return all({ en: PP.rqOf(d) === 'What?', ar: PP.rqOf({ ...d, lang: 'ar' }) === 'ما الأثر؟' && /ما الأثر؟/.test(PP.jobQ({ ...d, lang: 'ar' }, 'front')), voice: !/what is known/i.test(PP.VOICE.flat().join(' ')), spelt: /metformin/.test(JSON.parse(r.a).md), foreign: !!(r.chk.warn && r.chk.warn.name.includes('warfarin')) });
+});
+await item(24, 'a name in the other direction is isolated, and a timetable is kept whole', () => {
+  const f = (x) => fs.readFileSync(path.join(WEB, 'lib', x), 'utf8');
+  return all({ name: /\\u2068\$\{v\}\\u2069/.test(f('duckPaper.js')), cover: /coverLines\(writeSetup/.test(f('duckProp.js')), pdf: /keep: whole/.test(f('paperDraw.js')) && /keep: whole/.test(f('docDraw.js')), word: /keepNext: whole/.test(f('docxOut.js')) });
+});
+const STY = 'What is known is that storage was poor in 62% of patients [S1]. In addition, training improved knowledge by 15% [S2]. This highlights the importance of education.';
+await item(25, 'only the style changes: flagged, rewritten free, and put back when a number, a reference, a name or the certainty moved', async () => {
+  const good = 'Storage was poor in 62% of patients [S1]. Training improved knowledge by 15% [S2].';
+  const one = async (b) => (await Hz.polish([STY], async () => JSON.stringify({ p: [[1, b]] }))).t[0];
+  const kept = (x) => /This highlights/.test(x) && /62%/.test(x) && /15%/.test(x);
+  const r = await ask(REV, { main: JSON.stringify({ md: `${STY}` }), style: JSON.stringify({ p: [[1, good]] }), facts: null }), quiz = await ask({ q: 'اختبرني', mode: 'quiz', ids: [1] }, { main: STY });
+  const busy = await Hz.polish([STY], async () => null);
+  return all({ flags: Hz.styleFlags([STY]).length === 1 && !Hz.styleFlags([good]).length, good: (await one(good)) === good, number: kept(await one(good.replace('62', '26'))), ref: kept(await one(good.replace('[S1]', '[S3]'))), swapped: kept(await one('Storage was poor in 62% of patients [S2]. Training improved knowledge by 15% [S1].')), name: kept(await one(good.replace('Training', 'Metformin training'))),
+    sure: !Hz.sameFacts('Training may improve knowledge by 15% [S2].', 'Training improves knowledge by 15% [S2].'), busy: /62%/.test(busy.t[0]) && !/What is known/.test(busy.t[0]), inAsk: JSON.parse(r.a).md === good && r.used === 1, rules: seen.length > 0 && !seen.some((c) => /^You edit/.test(c.sys)) && /تجدر الإشارة/.test(Hz.humanRules('ar')),
+    arabic: Hz.styleFlags(['تجدر الإشارة إلى أن التخزين كان سيئاً لدى 62% من المرضى في الدراسة [S1]، ويلعب الصيدلي دوراً محورياً في ذلك.']).length === 1, notice: /Siqi Chen/.test(fs.readFileSync(path.join(ROOT, 'workers/transfer/licenses/humanizer-LICENSE.txt'), 'utf8')) });
 });
 
 const bad = rows.filter((r) => !r[2]);

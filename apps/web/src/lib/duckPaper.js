@@ -41,8 +41,10 @@ function titleOf(title, topic, en, or, raw = '') {
   const best = run && run.map((x) => x.trim()).sort((a, b) => b.length - a.length)[0];
   return best && best.length > 3 ? best[0].toUpperCase() + best.slice(1) : or;
 }
+const AR1 = /[\u0600-\u06FF]/;
+// a name in the other direction is isolated (U+2068…U+2069), or its colon goes to the wrong side
 export function coverLines(info, rtl) {
-  const i = info || {};
+  const i = Object.fromEntries(Object.entries(info || {}).map(([k, v]) => [k, typeof v === 'string' && v && AR1.test(v) !== !!rtl ? `\u2068${v}\u2069` : v]));
   return [i.who && `${rtl ? 'إعداد' : 'Prepared by'}: ${i.who}`, i.num && `${rtl ? 'الرقم الجامعي' : 'Student ID'}: ${i.num}`, i.sup && `${rtl ? 'إشراف' : 'Supervised by'}: ${i.sup}`, i.uni].filter(Boolean);
 }
 // the message as lib/duckConvert.js convert() takes it

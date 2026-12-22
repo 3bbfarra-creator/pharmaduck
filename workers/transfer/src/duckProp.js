@@ -2,16 +2,18 @@
 // the title and the studies, from real databases, so nothing in the proposal is made up.
 //   POST /duck/pcheck { titles: [en], token } → { rows: [{ v: 'free' | 'near' | 'same', hit: { t, y, url } }] }
 //        each title searched in OpenAlex and Crossref; a published title that matches it (word overlap) marks it taken
-//   POST /duck/pfind  { keys: [queries], page, token } → { list: [study], src: { pubmed: n | 'err 429', europepmc, openalex } }
+//   POST /duck/pfind  { keys: [queries], page, about, token } → { list: [study + g], src: { pubmed: n | 'err 429', europepmc, openalex } }
+//        g: how close it is to the proposal (`about`): 2 direct, 1 near, 0 far, direct first (gradeStudies in duckPropCheck.js)
 //        PubMed (one search after another, then one efetch), Europe PMC, and OpenAlex only with OPENALEX_API_KEY
-//   POST /duck/pget   { ref: DOI or PMID, token } → { s: study }  one study the student adds
+//   POST /duck/pget   { ref: DOI or PMID, about, token } → { s: study }  one study the student adds
 // A study: { k, t, au: ['Smith JA'], y, j, v, i, pg, doi, pmid, ab }. Only a signed-in student (owner: «اه لكلهم»), and
 // these searches cost no question of the day: they are counted apart (P_DAY a day per account). Results are kept a day.
 import { accountOf } from './account.js';
 import { isAdminAcct } from './tweaks.js';
+import { shortAb, aboutOf, gradeStudies } from './duckPropCheck.js';
 
 const P_DAY = 60;
-const AB_MAX = 1200;
+const AB_MAX = 1800;   // a longer one loses its middle, never its result (shortAb)
 const UA = { 'User-Agent': 'PharmaDuck/1.0 (+https://pharmaduck.com)' };
 const DAY_S = 24 * 3600;
 
@@ -33,7 +35,6 @@ const unxml = (s) => String(s || '').replace(/<[^>]+>/g, '').replace(/&(#x?[0-9a
 }).replace(/\s+/g, ' ').trim();
 const tag = (x, t) => { const m = x.match(new RegExp(`<${t}(?:\\s[^>]*)?>([\\s\\S]*?)</${t}>`)); return m ? m[1] : ''; };
 const tags = (x, t) => Array.from(x.matchAll(new RegExp(`<${t}(\\s[^>]*)?>([\\s\\S]*?)</${t}>`, 'g'))).map((m) => ({ at: m[1] || '', v: m[2] }));
-const cut = (s, n) => (s.length > n ? s.slice(0, n).replace(/\s+\S*$/, '') + '…' : s);
 
 // PubMed's efetch XML, one study per <PubmedArticle> (Workers have no DOMParser)
 export function pubmedOf(xml) {
@@ -50,7 +51,7 @@ export function pubmedOf(xml) {
     return {
       k: 'pm:' + pmid, pmid, t: unxml(tag(a, 'ArticleTitle')).replace(/\.$/, ''), au, y: +y || 0,
       j: unxml(tag(a, 'ISOAbbreviation')) || unxml(tag(tag(a, 'Journal'), 'Title')),
-      v: unxml(tag(a, 'Volume')), i: unxml(tag(a, 'Issue')), pg: unxml(tag(a, 'MedlinePgn')), doi: unxml(doi).toLowerCase(), ab: cut(ab, AB_MAX),
+      v: unxml(tag(a, 'Volume')), i: unxml(tag(a, 'Issue')), pg: unxml(tag(a, 'MedlinePgn')), doi: unxml(doi).toLowerCase(), ab: shortAb(ab, AB_MAX),
     };
   }).filter((s) => s.t && s.ab);
 }
@@ -71,7 +72,7 @@ export function openalexOf(w) {
     t: unxml(w.title || w.display_name || '').replace(/\.$/, ''), au: (w.authorships || []).map((a) => vanName(a.author && a.author.display_name)).filter(Boolean),
     y: +w.publication_year || 0, j: unxml((w.primary_location && w.primary_location.source && w.primary_location.source.display_name) || ''),
     v: b.volume || '', i: b.issue || '', pg: b.first_page ? (b.last_page && b.last_page !== b.first_page ? `${b.first_page}-${b.last_page}` : b.first_page) : '',
-    ab: cut(unxml(absOf(w.abstract_inverted_index)), AB_MAX),
+    ab: shortAb(unxml(absOf(w.abstract_inverted_index)), AB_MAX),
   };
 }
 const OA_SEL = 'id,doi,title,display_name,publication_year,authorships,primary_location,biblio,ids,abstract_inverted_index';
@@ -124,7 +125,7 @@ export function epmcOf(r) {
     k: pmid ? 'pm:' + pmid : doi ? 'doi:' + doi : 'ep:' + r.id, pmid, doi,
     t: unxml(r.title || '').replace(/\.$/, ''), au, y: +r.pubYear || +j.yearOfPublication || 0,
     j: unxml(jj.isoabbreviation || jj.title || (r.bookOrReportDetails && r.bookOrReportDetails.publisher) || ''),
-    v: j.volume || '', i: j.issue || '', pg: r.pageInfo || '', ab: cut(unxml(String(r.abstractText || '').replace(/<\/?(h\d|p|br|div)[^>]*>/gi, ' ')), AB_MAX),
+    v: j.volume || '', i: j.issue || '', pg: r.pageInfo || '', ab: shortAb(unxml(String(r.abstractText || '').replace(/<\/(h\d)>/gi, ': ').replace(/<\/?(h\d|p|br|div)[^>]*>/gi, ' ')).replace(/::/g, ':'), AB_MAX),
   };
 }
 async function epmcFind(q, per, page) {
@@ -168,7 +169,8 @@ async function bumpP(env, who, day) {
   return P_DAY - ((r && r.n) || 1);
 }
 
-export async function prop(path, body, env, now) {
+// ask(sys, prompt) → a model's text or null (duck.js)
+export async function prop(path, body, env, now, ask = async () => null) {
   if (!['/duck/pcheck', '/duck/pfind', '/duck/pget'].includes(path)) return null;
   let acct = null;
   if (body && body.token) { try { acct = await accountOf(env, body.token, now); } catch (e) { acct = null; } }
@@ -202,7 +204,7 @@ export async function prop(path, body, env, now) {
       const keys = (Array.isArray(body.keys) ? body.keys : []).map((x) => str(x, 160)).filter((x) => x.length > 2).slice(0, 4);
       const page = Math.max(1, Math.min(5, Math.floor(+body.page) || 1));
       if (!keys.length) return [400, { error: 'short' }];
-      const got = await cached(`f2|${page}|${keys.join('|').toLowerCase()}`, async () => {
+      const got = await cached(`f3|${page}|${keys.join('|').toLowerCase()}`, async () => {
         const qs = keys.map(plainQ).filter(Boolean);
         const per = Math.max(6, Math.ceil(30 / qs.length));
         const src = {};
@@ -225,7 +227,8 @@ export async function prop(path, body, env, now) {
         }
         return { list: list.slice(0, 50), src };
       }, (v) => v.list.length >= 10 && !Object.values(v.src).some((x) => String(x).startsWith('err')));
-      return [200, got];
+      const g = await gradeStudies(got.list, aboutOf(body.about), ask);
+      return [200, { ...got, list: g.list, by: g.by }];
     }
     // /duck/pget
     const ref = str(body.ref, 200).replace(/^https?:\/\/(dx\.)?doi\.org\//i, '').replace(/^doi:\s*/i, '');
@@ -240,7 +243,7 @@ export async function prop(path, body, env, now) {
       if (s && !s.ab && s.pmid) s = (await pubmedGet(env, [s.pmid]))[0] || s;
     } else return [400, { error: 'ref' }];
     if (!s || !s.t) return [404, { error: 'none' }];
-    return [200, { s }];
+    return [200, { s: (await gradeStudies([s], aboutOf(body.about), ask)).list[0] }];
   } catch (e) {
     return [503, { error: 'busy' }];
   }

@@ -119,7 +119,8 @@ function U(ctx, T, rtl, w, s, V = 'tiles') {
         };
       };
       const H = row(head, true);
-      return [{ ...H, keep: true }, ...rows.map((r) => ({ ...row(r), head: H })), { h: 22 * s, draw() {} }];
+      const whole = rows.some((r) => r.includes('■'));   // a timetable stays on one page
+      return [{ ...H, keep: true }, ...rows.map((r, k) => ({ ...row(r), head: H, keep: whole && k < rows.length - 1 })), { h: 22 * s, draw() {} }];
     },
     gap(h) { return { h: h * s, draw() {} }; },
   };

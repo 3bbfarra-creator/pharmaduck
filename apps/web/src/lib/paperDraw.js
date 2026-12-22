@@ -139,10 +139,12 @@ function heading(m, t, w, rtl, kind, C, n) {
 // a table with three rules (over the head, under it, under the last row) and no fills; a row is one unit, the head
 // is drawn again on the next page
 function table(m, head, rows, rtl, w, kind = 'rules', C = INK) {
-  const nc = head.length, cw = w / nc, pad = 12, S = 22;
-  const cell = (t, weight) => fit(m, t || '', cw - pad * 2, big, { max: S, min: S, weight, lh: 1.45 });
+  const nc = head.length, pad = 12, S = 22, whole = rows.some((r) => r.includes('■'));
+  // a timetable's months are narrow and its activity wide; other tables share the width
+  const c0 = whole ? w * 0.3 : w / nc, cn = (w - c0) / Math.max(1, nc - 1), cw = (j) => (j ? cn : c0), at = (j) => (j ? c0 + (j - 1) * cn : 0);
+  const cell = (t, weight, j) => fit(m, t || '', cw(j) - pad * 2, big, { max: S, min: S, weight, lh: 1.45 });
   const row = (cells, weight, top, bottom, k = -1) => {
-    const Ls = cells.map((t) => cell(t, weight));
+    const Ls = cells.map((t, j) => cell(t, weight, j));
     const h = Math.max(...Ls.map(heightOf)) + pad * 2;
     return {
       h,
@@ -152,13 +154,13 @@ function table(m, head, rows, rtl, w, kind = 'rules', C = INK) {
         if (kind === 'zebra' && (hd0 || k % 2)) { c.fillStyle = mix(C, hd0 ? 0.18 : 0.06); c.fillRect(x, y, w, h); }
         const color = hd0 && (kind === 'fill' || kind === 'grid') ? '#FFFFFF' : hd0 && kind === 'zebra' ? C : INK;
         Ls.forEach((L, j) => {
-          const cx = rtl ? x + w - (j + 1) * cw : x + j * cw;
-          lines(c, L, cx + pad, y + pad, cw - pad * 2, { color, weight, rtl: AR.test(L.ls[0] || '') || rtl });
+          const cx = rtl ? x + w - at(j) - cw(j) : x + at(j);
+          lines(c, L, cx + pad, y + pad, cw(j) - pad * 2, { color, weight, rtl: AR.test(L.ls[0] || '') || rtl });
         });
         if (kind !== 'rules') {
           c.fillStyle = kind === 'grid' ? mix(C, 0.45) : mix(C, 0.25);
           c.fillRect(x, y + h - 1.5, w, 1.5);
-          if (kind === 'grid') for (let j = 0; j <= nc; j++) c.fillRect(Math.min(x + w - 1.5, x + j * cw), y, 1.5, h);
+          if (kind === 'grid') for (let j = 0; j <= nc; j++) c.fillRect(Math.min(x + w - 1.5, rtl ? x + w - at(j) : x + at(j)), y, 1.5, h);
           return;
         }
         c.fillStyle = RULE;
@@ -168,8 +170,9 @@ function table(m, head, rows, rtl, w, kind = 'rules', C = INK) {
     };
   };
   const hd = row(head, 700, 2.5, 1.2);
-  const body = rows.map((r, k) => ({ ...row(r, 400, 0, k === rows.length - 1 ? 2.5 : 0, k), head: hd }));
-  return [{ h: 14, draw() {} }, { ...hd, keep: true }, ...body, { h: 24, draw() {} }];
+  // a timetable that fits one page is not split over two (owner, 2026-12-22)
+  const body = rows.map((r, k) => ({ ...row(r, 400, 0, k === rows.length - 1 ? 2.5 : 0, k), head: hd, keep: whole && k < rows.length - 1 }));
+  return [{ h: 14, keep: true, draw() {} }, { ...hd, keep: true }, ...body, { h: 24, draw() {} }];
 }
 
 // page 1's top in the design's way: { h, draw(c, x, y) }; null for the classic one, drawn below
