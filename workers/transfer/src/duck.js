@@ -508,7 +508,7 @@ const prefOf = (m, ids) => {
   return ids.map((x, i) => [x, at(x), i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map((x) => x[0]);
 };
 // a model outside a free plan (Ollama's 402) will not join it today: left for a day, not SICK
-const sickFor = (e) => (e && e.quota && e.quota.per === 'min' ? Math.max(20, Math.min(120, e.quota.wait || 60)) * 1000 : e && e.status === 402 ? 24 * 3600000 : e && e.status === 503 && /^gemini /.test(String(e.message)) ? SOON * 1000 : e && e.status === 429 && /^ovh /.test(String(e.message)) ? 60000 : SICK);
+const sickFor = (e) => (e && e.quota && e.quota.per === 'min' ? Math.max(20, Math.min(120, e.quota.wait || 60)) * 1000 : e && e.status === 402 ? 24 * 3600000 : e && e.status === 503 && /^gemini /.test(String(e.message)) ? 20000 : e && e.status === 429 && /^ovh /.test(String(e.message)) ? 60000 : SICK);
 // how many stand-ins one question may try after the first (Ollama: until a free-plan model answers)
 const triesOf = (m) => m.tries || 1;
 const SMALL = /(^|[-_/:])([1-9]|1[0-4])(\.\d)?b\b|mini|nano|tiny|\bsmall/i;
@@ -704,7 +704,7 @@ const HARD = ['gemini36', 'gemini3p', 'groq2', 'openrouter', 'gemini2', 'openrou
 const READ = ['gemma', 'gemini', 'gemma4'];
 // the second reader of an answer: quick ones first, the student is waiting
 const CHECKERS = ['groq2', 'qwen', 'gemini31', 'groq', 'cf', 'cf2'];
-const SOON = 20;
+const SOON = 45;
 const HEDGE_SEE = 2500, HEDGE_ASK = 8000, WITHIN_VER = 10000;
 const orderOf = (strong) => {
   if (!strong) return CHAIN;
