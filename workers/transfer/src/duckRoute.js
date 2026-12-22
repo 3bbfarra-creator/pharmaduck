@@ -180,6 +180,13 @@ export async function thinkSmart(smart, text, refs = []) {
   try { const a = await smart(refs.length ? SYS + EDIT : SYS, text); return a ? routeOf(jsonIn(a), refs) : null; } catch (e) { return null; }
 }
 
+// the small model's reading with nothing to back it
+const MORE = /(^|\s)و[^\s\d]{3,}|بعدين|كمان|\b(and|then|also)\b/i;
+function aloneOf(steps, hint, q) {
+  if (steps.some((x) => x.do !== 'answer')) return !steps.some((x) => x.do === hint) || (steps.length === 1 && MORE.test(q));
+  return !!hint || !/[a-z]{3}/i.test(q);
+}
+
 // miss({ q, prev, what, did }): «شو ما فهم» · opt.exam: a developer's «امتحان الفهم», read afresh, uncounted and unlogged
 export async function route(body, env, now, bump, smart, miss, opt = {}) {
   const q = str(body && body.q, 600), dev = String((body && body.id) || '').replace(/[^a-z0-9]/gi, '').slice(0, 40);
@@ -188,7 +195,7 @@ export async function route(body, env, now, bump, smart, miss, opt = {}) {
   const cards = (Array.isArray(body.cards) ? body.cards : []).slice(0, 3).map((x) => ({ ref: str(x && x.ref, 3), say: str(x && x.say, 1200) })).filter((x) => /^c\d$/.test(x.ref) && x.say);
   const refs = cards.map((x) => x.ref);
   const mem = str(body.mem, 1500), how = str(body.how, 160), hint = str(body.hint, 20), file = str(body.file, 5).replace(/[^a-z]/g, '');
-  const key = new Request('https://duck.cache/route/' + (await sha('v8|' + mem + '|' + file + '|' + how + '|' + hint + '|' + q.toLowerCase() + '|' + h.map((x) => x.q + '>' + x.a).join('|') + '|' + cards.map((x) => x.ref + x.say).join('|'))));
+  const key = new Request('https://duck.cache/route/' + (await sha('v9|' + mem + '|' + file + '|' + how + '|' + hint + '|' + q.toLowerCase() + '|' + h.map((x) => x.q + '>' + x.a).join('|') + '|' + cards.map((x) => x.ref + x.say).join('|'))));
   const hit = opt.exam ? null : await caches.default.match(key);
   if (hit) return [200, await hit.json()];
   const day = new Date(now).toISOString().slice(0, 10);
@@ -198,11 +205,13 @@ export async function route(body, env, now, bump, smart, miss, opt = {}) {
     + (cards.length ? 'Cards:\n' + cards.map((x) => `${x.ref} = ${x.say}`).join('\n') + '\n\n' : '') + (file ? `The student attached a file with this message (${file}).\n` : '') + `New message: ${q}`;
   let out = null, sure = false, why = '', first = null, own = false, need = false;
   try { const r = await think(env, text, refs); out = first = r.out; sure = own = r.sure; } catch (e) { why = String((e && e.message) || e).slice(0, 160); }
-  // where the keyword rules see a tool and it sees another, or the internet asked for and missed, Gemini decides
+  // The small model alone is believed only where something else agrees with it (owner's exam, 2026-12-22: Gemini had none of the
+  // 14 mistakes; 8 were the small model's, sure of itself): a tool the keyword rules see too, in a message that asks for one
+  // thing, or a question with an English term in it. A question all in Arabic it also has to translate for the search
   // the small model is weak at changing a card, and at seeing that a short message after one is about it
   // and at writing a reply in Arabic
   // and at a word with two senses: a question about a patient or a dose is confirmed
-  if (out && (riskyOf('', q) || out.ask || out.say || out.again || (out.steps && out.steps[0].do === 'talk') || (hint && !out.steps.some((x) => x.do === hint)) || out.steps.some((x) => x.do === 'edit') || (cards.length && q.split(' ').length <= 12 && out.steps[0].do === 'answer'))) sure = false;
+  if (out && (riskyOf('', q) || out.ask || out.say || out.again || (out.steps && out.steps[0].do === 'talk') || (out.steps && aloneOf(out.steps, hint, q)) || out.steps.some((x) => x.do === 'edit') || (cards.length && q.split(' ').length <= 12 && out.steps[0].do === 'answer'))) sure = false;
   // with a file attached the chat only asks whether it is a conversion: no second opinion on the rest
   if (!sure && smart && !(file && out && out.steps && out.steps[0].do !== 'convert')) {
     need = true;

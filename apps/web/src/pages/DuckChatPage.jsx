@@ -18,6 +18,7 @@ import { parseCalc } from '@/lib/duckCalc';
 import DuckPaper, { PaperBtn, InfoFields, DesignChips } from '@/components/DuckPaper.jsx';
 import { paperDoc, lastInfo } from '@/lib/duckPaper';
 import { freshDes } from '@/lib/duckDesigns';
+import { hintOf } from '@/lib/duckHint';
 import DuckGot, { pickOf } from '@/components/DuckGot.jsx';
 import DuckConvert from '@/components/DuckConvert.jsx';
 import { convAsk, kindOf, targetsOf, cardText } from '@/lib/duckConvert';
@@ -409,7 +410,7 @@ export default function DuckChatPage() {
       setBusy(true);
       const cards = cardsOf(msgs);
       // the keyword rules only hint: where they see a tool and the small model a question, the better model decides
-      const hint = propAsk(typed) ? 'prop' : deckAsk(typed) ? 'deck' : webAsk(typed) ? 'web' : toolAsk(typed) || '';
+      const hint = hintOf(typed);
       const r = await routeMsg(typed, turnsR(msgs), cards, { how: howRef.current, hint, mem: memOf(msgs) });
       setBusy(false);
       if (r && r.how) {

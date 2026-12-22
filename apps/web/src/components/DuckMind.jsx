@@ -38,12 +38,12 @@ export function DuckUnderstand() {
       {res && (
         <div className="pd-dkm">
           <div className={'pd-dkm-row ' + (p >= 85 ? 'ok' : p >= 70 ? 'warn' : 'bad')}>
-            <span className="pd-dkm-name"><b>فهم {res.ok} من {res.done}</b><small>{new Date(res.at).toLocaleString('ar')} · {res.small ? 'الموديل الصغير لحاله' : `زي الطالب · Gemini أكّد ${res.smart}${res.alone ? ` · ما رد على ${res.alone}` : ''}`}{res.err ? ` · ما رد ${res.err}` : ''}</small></span>
+            <span className="pd-dkm-name"><b>فهم {res.ok} من {res.done}</b><small style={{ whiteSpace: 'normal' }}>{new Date(res.at).toLocaleString('ar')} · {res.small ? 'الموديل الصغير لحاله' : `زي الطالب · Gemini أكّد ${res.smart}${res.alone ? ` · ما رد على ${res.alone}` : ''}`}{res.err ? ` · ما رد ${res.err}` : ''}</small></span>
             <span className="pd-dkm-st"><b>{p}%</b>{res.was && <small>المرة اللي قبل {pct(res.was)}%</small>}</span>
             {!res.small && res.alone > res.done / 10 && <p className="pd-dv-dim">Gemini كان مزحوم أو خلصت حصته، فـ{res.alone} رسالة انحكم عليها من الموديل الصغير لحاله. النتيجة الأدق بتطلع لما يرجع.</p>}
             {res.wrong.length > 0 && (
               <ol className="pd-dke-wrong">
-                {res.wrong.map((w) => <li key={w.q}><b dir="auto">{w.q}</b><small>المفروض: {w.want.split(' ').map(nameOf).join(' أو ')} · فهمها: {nameOf(w.got)}{w.smart ? ' · Gemini أكّدها' : ''}{w.why ? <span dir="ltr"> · Gemini: {w.why}</span> : null}</small></li>)}
+                {res.wrong.map((w) => <li key={w.q}><b dir="auto">{w.q}</b><small>المفروض: {w.want.split(' ').map(nameOf).join(' أو ')} · فهمها: {nameOf(w.got)}{w.as ? <> (<bdi>{w.as}</bdi>)</> : null}{w.smart ? ' · Gemini أكّدها' : w.why ? <> · ما تأكدت: <bdi>{w.why}</bdi></> : ' · الموديل الصغير لحاله'}</small></li>)}
               </ol>
             )}
           </div>

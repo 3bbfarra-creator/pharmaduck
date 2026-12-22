@@ -1,9 +1,7 @@
 import { twPost } from '@/lib/tweaks';
 import { devRun } from '@/lib/devRun';
 import { EXAM, mark } from '@/lib/duckUnderstand';
-import { toolAsk, webAsk } from '@/lib/duckTools';
-import { deckAsk } from '@/lib/duckDeck';
-import { propAsk } from '@/lib/duckProp';
+import { hintOf } from '@/lib/duckHint';
 
 /* The run of «امتحان الفهم» (components/DuckMind.jsx draws it), in the background: lib/devRun.js.
    res: { at, beat, small, ok, done, all, err, smart, alone, wrong, was, seen: [messages finished], end } */
@@ -31,7 +29,7 @@ async function work(cut, small, T) {
     T.busy(at);
     const o = row[2] || {};
     // the keyword rules' hint goes with it, as in the chat
-    const hint = propAsk(row[0]) ? 'prop' : deckAsk(row[0]) ? 'deck' : webAsk(row[0]) ? 'web' : toolAsk(row[0]) || '';
+    const hint = hintOf(row[0]);
     const ask = () => T.retry(() => twPost('/duck/rtest', { q: row[0], h: o.h, cards: o.cards, hint: hint || undefined, small: r.small || undefined }));
     let used = true;
     try {
@@ -46,9 +44,11 @@ async function work(cut, small, T) {
       }
       used = !!x.smart;   // nothing to space out while Gemini does not answer
       if (x.need && !x.smart) r.alone++;
-      const k = mark(row, x.out);
+      // an unconfirmed «answer» goes through the chat's keyword rules, so the tool they see is what the student gets
+      const plain = x.out && x.out.sure !== 2 && x.out.steps && x.out.steps.length === 1 && x.out.steps[0].do === 'answer';
+      const k = mark(row, plain && hint && !r.small ? { steps: [{ do: hint }] } : x.out);
       r.done++; if (x.smart) r.smart++;
-      if (k.ok) r.ok++; else r.wrong.push({ q: row[0], want: row[1], got: k.got, first: x.first, smart: x.smart, why: x.need && !x.smart ? x.why || '؟' : '' });
+      if (k.ok) r.ok++; else r.wrong.push({ q: row[0], want: row[1], got: k.got, as: ((x.out && x.out.steps) || []).map((y) => y.mean || [y.topic, ...(y.find || [])].filter(Boolean).join(' · ')).join(' + ').slice(0, 160), first: x.first, smart: x.smart, why: x.need && !x.smart ? x.why || '؟' : '' });
     } catch {
       if (T.stopped()) break;
       r.err++;

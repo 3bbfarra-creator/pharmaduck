@@ -572,7 +572,8 @@ async function checkAll(env, day, part = CHAIN) {
 }
 // Gemini Flash-Lite for the smart router (duckRoute.js), when the small model is not sure: counted in its day like an
 // answer, and at most DUCK_ROUTE_SMART_DAY a day for everyone, so routing never eats the students' answers
-const ROUTE_SMART_DAY = 120;
+// (2026-12-22: 120 each ran out; the caps now follow what Google gives each model, see CHAIN, and Gemma 4 has plenty)
+const ROUTE_SMART_DAY = { gemini: 200, gemini31: 350, gemma: 1500 };
 // a used-up day (429), or a model the account can't use (401/402/403: Mistral's free plan has no API): skipped for the rest of the day
 async function outToday(env, m, day, e) {
   if (e && [401, 402, 403, 429].includes(e.status) && !modelErr(e)) await env.DB.prepare('INSERT OR REPLACE INTO duck_use (who, day, n) VALUES (?, ?, ?)').bind('*' + m.id, dayOf(m, day), 1e6).run();
@@ -590,7 +591,7 @@ const routeSmart = (env, day, why = [], pre = 'rs:') => async (sys, text) => {
     if (ms < 1500) { why.push(id + ': no time left'); continue; }
     let model = '';
     try {
-      if (!m || (await bump(env, pre + id, day, +env.DUCK_ROUTE_SMART_DAY || ROUTE_SMART_DAY)) < 0) { why.push(id + ': share used'); continue; }
+      if (!m || (await bump(env, pre + id, day, +env.DUCK_ROUTE_SMART_DAY || ROUTE_SMART_DAY[id])) < 0) { why.push(id + ': share used'); continue; }
       if ((await bump(env, '*' + id, dayOf(m, day), capOf(env, m))) < 0) { why.push(id + ': day used'); continue; }
       model = await pick(env, m);
       if (!model) { why.push(id + ': ' + whyNone(env, m)); back(sick.get('gemini:' + (env[m.v] || m.want))); continue; }
@@ -599,8 +600,9 @@ const routeSmart = (env, day, why = [], pre = 'rs:') => async (sys, text) => {
       if (a) return a;
       why.push(id + `: no reply in ${Math.round(ms / 1000)} s`);
     } catch (e) {   // the next one
-      why.push(id + ': ' + (e && e.quota ? `429, ${e.quota.n} a ${e.quota.per}` : String((e && e.message) || e).slice(0, 50)));
-      if (modelErr(e)) { const at = Date.now() + sickFor(e); sick.set('gemini:' + (model || env[m.v] || m.want), at); back(at); } else await outToday(env, m, day, e);
+      why.push(id + ': ' + (e && e.quota ? `429, ${e.quota.n} a ${e.quota.per}` : e && e.status === 503 ? 'overloaded (503)' : String((e && e.message) || e).slice(0, 50)));
+      // «overloaded» is left a minute here and not 15: these three are all the router has
+      if (modelErr(e)) { const at = Date.now() + (e.status === 503 ? 60000 : sickFor(e)); sick.set('gemini:' + (model || env[m.v] || m.want), at); back(at); } else await outToday(env, m, day, e);
     }
   }
   return null;
