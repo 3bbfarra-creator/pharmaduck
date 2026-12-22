@@ -1218,7 +1218,7 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
   const check = !!body.check && !hway && (!mode || mode === 'again');
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
-  const ck = await sha('v13|' + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + size + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v14|' + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + size + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = await cache.match(key);
   if (hit) { const j = await hit.json(); return [200, { src, ...j, cached: true }]; }
@@ -1320,6 +1320,7 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
     // another provider writes it again: the review left nothing that answers, or it only asked back a question the router had read
 // short, cites nothing, and holds no term and no number: it only wants the question again, however it says so
     const asksBack = (a) => !hints && study && !/\[\d/.test(a) && a.length < 260 && (/^[^\n.]{0,140}[?؟]/.test(a) || (!/[a-z]{3}|\d/i.test(a) && /سؤال|ابعت|إبعت|حدد|وض[ّ]?ح|question|specify/i.test(a)) || /سؤال محدد|ت?حدّ?د ?لي/.test(a));
+    const qx = mean && q.length < 40 ? `${q} ${mean}` : q;   // «ارجع جاوبني عادي»: the question is in the router's reading
     // The dose asked for is in no source, or no drug it gave has a source for this patient: what is left of the answer is not one
     // (owner, 2026-12-22). Trusted sites are searched at once, and it is answered from them with their links
     const viaWeb = async () => {
@@ -1328,22 +1329,31 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
         if ((await bump(env, 'w:' + dev, day, +env.DUCK_WEB_DAY || 20)) < 0 && !(await boss(env, body, now))) return null;
       }
       // each part of the question is searched too («للبالغ، ولمريض الكبد»)
-      const what = Array.from(subsOf(`${q} ${mean}`)).join(' '), forGroup = groupsOf(q).slice(0, 2).map((g) => `${what || mean || q} ${asksDose ? 'maximum daily dose' : 'safe drug of choice'} in ${groupEn(g)}`);
+      const what = Array.from(subsOf(`${q} ${mean}`)).join(' '), forGroup = asksDose && what ? groupsOf(qx).slice(0, 2).map((g) => `${what} maximum daily dose in ${groupEn(g)}`) : [];
       const fs = await Promise.all([mean || q, ...forGroup, ...(!forGroup.length && parts.length > 1 ? parts.slice(0, 2) : [])].map((x) => cachedWeb(cache, x, () => webFind(env, x)).catch(() => ({ hits: [] }))));
       const hits = fs[0].hits.map((_, i) => fs.map((f) => f.hits[i])).concat([fs.slice(1).map((f) => f.hits[0])]).flat().filter((h, i, l) => h && l.findIndex((y) => y && y.url === h.url) === i).slice(0, 8);
       if (!hits.length) return null;
       const ws = hits.map((h, k) => ({ i: 'w' + k, k: 'web', h: h.t, s: webHost(h.url), t: h.s, url: h.url }));
       const g = await answer(env, day, promptOf(q, ws, hist, 'web', { how: hway, mean, mem, parts, more: 'جاوب عن كل حالة أو فئة بالسؤال بسطر لحالها، والجرعة مع وحدتها زي ما هي بالنتيجة. اللي مش بالنتائج احكي إنه مش موجود فيها.' }), null, undefined, false, 1800, { strong: true, hedge: HEDGE_ASK, until: Date.now() + 25000 });
       if (!g) return null;
-      const r2 = clean(g), t2 = await trust(env, day, { q: mean ? `${q}\n(المقصود: ${mean})` : q, a: tidyRefs(r2), secs: ws, hist, p: g.p, verify: true, dose: 'web', asked: q, how: hway });
+      let r2 = clean(g);
+      r2 = dropWords(r2, strayWords(r2, q + ws.map((d) => d.t).join(' ')));
+      const t2 = await trust(env, day, { q: mean ? `${q}\n(المقصود: ${mean})` : q, a: tidyRefs(r2), secs: ws, hist, p: g.p, verify: true, dose: 'web', asked: q, how: hway });
       if (t2.off || t2.noDrug || hollow(t2.a, r2, q, isDoseNote) || (asksDose && !hasAmount(t2.a))) return null;
       // a patient he asked about and nothing here speaks of: said, not passed over
-      const no = asksDose ? unsaid(t2.a, q) : [];
+      let no = asksDose ? unsaid(t2.a, qx) : [];
+      if (no.length) {
+        // asked alone, from the same results
+        const g2 = await answer(env, day, promptOf(`${what || q}: ${no.map((k) => groupAr(k)).join(' و')} قديش الجرعة القصوى؟`, ws, [], 'web', { mean: `${mean || q} — only the dose for ${no.map(groupEn).join(' and ')}`, more: 'سطر واحد بس لكل فئة، بيبدأ باسمها، والجرعة مع وحدتها زي ما هي بالنتيجة.' }), null, undefined, false, 600, { strong: true, skip: new Set([g.p]), hedge: HEDGE_ASK, until: Date.now() + 10000 });
+        const c2 = g2 ? guarded(tidyRefs(clean(g2)), { secs: ws, asked: q, full: `${q}\n${mean}`, hist: [], own: '', web: true }) : null;
+        const ls = c2 && !c2.dose && !c2.group ? c2.lc.a.split('\n').filter((l) => hasRefs(l) && hasAmount(l) && no.some((k) => !unsaid(l, qx).includes(k))) : [];
+        if (ls.length) { t2.a += '\n' + ls.join('\n'); t2.chk.lines = [...t2.chk.lines, ...ls.map(() => 'ok')]; no = unsaid(t2.a, qx); }
+      }
       if (no.length) { t2.a += '\n' + no.map((g) => (isEn(q) ? `For ${groupEn(g)}: I found no dose in a reliable source.` : `${groupAr(g)}: ما لقيت الجرعة بمصدر موثوق.`)).join('\n'); t2.chk.lines = [...t2.chk.lines, ...no.map(() => '')]; }
       t2.chk.v = 'web';
       return { g, t: t2, ws };
     };
-    const asksDose = !mode && DOSE_Q.test(q);
+    const asksDose = !mode && DOSE_Q.test(qx);
     const canWeb = risky && !mode && !hints && !file && !seen && !img && !pairs.length;
     // before the review, which takes up to 10 s: what the code alone sees is enough to know that the notes do not have it
     let tr = null, src2 = null, done = false, tried = false;

@@ -22,7 +22,7 @@ export function groupsOf(q) {
   return Object.keys(GROUPS).filter((k) => GROUPS[k][0].test(s) && (!['renal', 'liver'].includes(k) || ILL.test(s)));
 }
 
-const BAN = /ممنوع|تجنب|ما بينفع|ما بنعطي|ما بيتعطي|ما بتاخد|ما بناخد|مضاد استطباب|خطر|غير امن|مش امن|يضر|مضر|تشوه|غلط|خطا|avoid|contraindicat|not (?:be )?(?:recommended|safe|used)|should not|do not|unsafe|teratogen|harmful|risk|wrong|incorrect|❌/i;
+const BAN = /ممنوع|غير مناسب|مش مناسب|تجنب|ما بينفع|ما بنعطي|ما بيتعطي|ما بتاخد|ما بناخد|مضاد استطباب|خطر|غير امن|مش امن|يضر|مضر|تشوه|غلط|خطا|avoid|contraindicat|not (?:be )?(?:recommended|safe|used)|should not|do not|unsafe|teratogen|harmful|risk|wrong|incorrect|❌/i;
 const SAFE = /امن(?:ه|ين)?(?![\p{L}])|مناسب|بينفع|الاختيار|خط اول|الخط الاول|الافضل|\bsafe\b|first[- ](?:line|choice)|preferred|drugs? of choice|recommended|compatible|acceptable/iu;
 const NOSAFE = /(?:غير|مش|مو|ليس|ما في|not|un)\s*(?:be\s+)?(?:امن\p{L}*|مناسب\p{L}*|safe|recommended|preferred|compatible)|ما بينفع/giu;
 // it forbids, and does not also recommend
@@ -71,11 +71,15 @@ export const groupEn = (k) => GROUPS[k][2];
 export const groupAr = (k) => GROUPS[k][1];
 const NOTE = /^(?:في دوا ما لقينا مصدر بيحكي عنه ل.+، فما كتبناه\.|A drug with no source that speaks of .+ was left out\.)$/;
 export const isGroupNote = (l) => NOTE.test(String(l).trim());
+// allergic to penicillin: no penicillin is a way out, whatever its source was speaking of
+const ALLERGY = /(?:حساسي\p{L}*|تحسس\p{L}*|بتتحسس|allerg\p{L}*|hypersensitiv\p{L}*)[^.؟?\n]{0,25}(?:بنسلين|بنسيلين|penicillin)|penicillin[- ]allerg/iu;
+
 const FOLLOWS = /^\s*(?:[-•*]\s+)?\**(?:و)?(?:ال)?(?:جرعه|مده|لان|ليش|السبب|بياخد|بتاخد|لمده|dose|duration|because|for \d)/i;
 // → { a, cut, left: how many suggested drugs stay }
 export function groupGuard(a, groups, secs, own, asked) {
-  if (!groups.length) return { a, cut: 0, left: 0 };
-  const ok = backer(groups, secs, own), mine = new Set(found(`${asked}\n${own}`).map((d) => d.id)), said = subsOf(`${asked}\n${own}`);   // «باراسيتامول» too
+  const pen = ALLERGY.test(ar(asked));
+  if (!groups.length && !pen) return { a, cut: 0, left: 0 };
+  const allows = groups.length ? backer(groups, secs, own) : () => true, ok = (d) => !(pen && /cillin|clavulan|penicillins/i.test(d.w)) && allows(d), mine = new Set(found(`${asked}\n${own}`).map((d) => d.id)), said = subsOf(`${asked}\n${own}`);   // «باراسيتامول» too
   const isMine = (d) => mine.has(d.id) || meet(subsOf(d.w), said);
   const askBan = bans(asked);
   let cut = 0, left = 0, ban = false, gone = false;
@@ -96,7 +100,7 @@ export function groupGuard(a, groups, secs, own, asked) {
       if (!ds.length) return was ? null : c;
       open = false;
       if (ban || bans(c)) return c;
-      const safe = SAFE.test(ar(c)) || GROUPS[groups[0]][0].test(ar(c));
+      const safe = SAFE.test(ar(c)) || (groups.length > 0 && GROUPS[groups[0]][0].test(ar(c)));
       const bad = ds.filter((d) => !(isMine(d) ? !safe : askBan && !safe) && !ok(d));
       left += ds.length - bad.length - ds.filter((d) => isMine(d) && !safe).length;
       if (!bad.length) return c;
@@ -120,6 +124,6 @@ export function groupGuard(a, groups, secs, own, asked) {
   if (!cut) return { a, cut, left };
   // a title with nothing left under it
   const kept = out.filter((l, i) => !(/[:：]\**\s*$/.test(l) && !out.slice(i + 1).some((x) => x.trim() && !/[:：]\**\s*$/.test(x))));
-  const en = !/[\u0600-\u06FF]/.test(asked), names = groups.map((k) => GROUPS[k][en ? 2 : 1]).join(en ? ' and ' : ' و');
+  const en = !/[\u0600-\u06FF]/.test(asked), names = [...groups.map((k) => GROUPS[k][en ? 2 : 1]), ...(pen ? [en ? 'penicillin allergy' : 'لحساسية البنسلين'] : [])].join(en ? ' and ' : ' و');
   return { a: [kept.join('\n').replace(/\n{3,}/g, '\n\n').trim(), en ? `A drug with no source that speaks of ${names} was left out.` : `في دوا ما لقينا مصدر بيحكي عنه ${names}، فما كتبناه.`].filter(Boolean).join('\n'), cut, left };
 }

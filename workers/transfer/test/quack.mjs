@@ -184,6 +184,18 @@ await item(27, 'an Arabic line from an English source is not «weak» when the d
   const s = [{ h: 'Lactation', t: 'Ibuprofen is compatible with breastfeeding at 400 mg because very little passes into milk.' }], v = (a) => T.lineCheck(a, s).lines[0];
   return all({ same: v('الـ ibuprofen مناسب للمرضعة لأنه كمية قليلة كتير منه بتوصل للحليب [1].') === 'ok', otherDrug: v('الـ naproxen مناسب للمرضعة لأنه كمية قليلة كتير منه بتوصل للحليب [1].') === 'weak', otherNumber: v('الـ ibuprofen مناسب للمرضعة 900 لأنه كمية قليلة كتير منه بتوصل للحليب [1].') === 'weak' });
 });
+await item(27, 'no penicillin for a penicillin allergy', async () => {
+  const q = 'وحدة حامل معها UTI وعندها حساسية بنسلين، شو البديل؟', s = [{ h: 'Pregnancy', t: 'In pregnancy ceftriaxone, amoxicillin and nitrofurantoin are used.' }], t = (a) => Gr.groupGuard(a, Gr.groupsOf(q), s, '', q).a;
+  const a = t('البدائل بتشمل ceftriaxone، amoxicillin، nitrofurantoin [1].'), b = t('الـ amoxicillin ممنوع إلها لأنه بنسلين [1].');
+  return all({ out: !/amoxicillin/.test(a), rest: /ceftriaxone/.test(a) && /nitrofurantoin/.test(a), warning: /ممنوع/.test(b) });
+});
+await item(26, 'the patient left out is asked about alone, and a short follow-up keeps its question', async () => {
+  const site = [{ title: 'Acetaminophen', url: 'https://www.ncbi.nlm.nih.gov/books/NBK1', content: 'Acetaminophen maximum daily dose for adults is 4 g/day. In patients with liver disease the acetaminophen maximum is 3 g/day.' }];
+  const main = (us) => (/only the dose for/.test(us) ? 'لمريض الكبد: لحد 3 g/day من الـ paracetamol [1].' : /نتائج بحث بالإنترنت/.test(us) ? 'البالغ: لحد 4 g/day من الـ paracetamol [1].' : 'الـ paracetamol للبالغ 7 g باليوم [1].');
+  const r = await ask({ q: PQ, ids: PIDS, study: 1 }, { tavily: site, web0: 1, main }, TV);
+  const f = await ask({ q: 'ارجع جاوبني عادي', mean: 'The maximum daily dose of paracetamol for adults and liver disease patients', h: [{ q: PQ, a: 'x' }], ids: PIDS, study: 1 }, { tavily: site, web0: 1, main }, TV);
+  return all({ both: /4 g/.test(r.a) && /3 g/.test(r.a), notMissing: !/ما لقيت/.test(r.a), follow: /3 g/.test(f.a) && f.chk.v === 'web' });
+});
 await item(27, 'the question asked for again is no answer: trusted sites are', async () => {
   const site = [{ title: 'UTI in pregnancy', url: 'https://cks.nice.org.uk/x', content: 'In pregnancy with penicillin allergy, nitrofurantoin is the first choice, avoid at term.' }];
   const r = await ask({ q: UQ, ids: [GEN.i, PREG.i], study: 1 }, web(site, 'الـ nitrofurantoin هو الخيار الأول للحامل، ونتجنبه قرب الولادة [1].', { first: 'عطيني السؤال كامل لو سمحت عشان أقدر أساعدك.' }), TV);
