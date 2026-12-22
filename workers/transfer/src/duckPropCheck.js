@@ -117,7 +117,7 @@ export function spell(s, src) {
   return s.replace(/\b[a-z]{6,}\b/g, (w) => { if (set.has(w)) return w; const m = known.find((x) => Math.abs(x.length - w.length) < 2 && x[0] === w[0] && lev(x, w) === 1); return m && !(w.endsWith('s') && m === w.slice(0, -1)) ? m : w; });
 }
 
-const TELLS = /\b(?:found|show(?:s|ed|ing)?|reveal\w*|report(?:s|ed|ing)|observed|demonstrat\w+|achiev\w+|improv\w+|increas\w+|decreas\w+|reduc\w+|declin\w+|lower|higher|better|associated|correlated|predict\w+|identif\w+|conclud\w+|suggest\w*|yielded|reached|agreed|only|per ?cent)\b|%|وجد|أظهر|بيّ?ن|كشف|توصل|سجّ?ل|أفاد|أشار|ارتبط|انخفض|ارتفع|زاد|تحسّ?ن|تفوق|بلغ|حقق|خلص|أدى|أدت|لم [يت]/iu;
+const TELLS = /\b(?:found|show(?:s|ed|ing)?|reveal\w*|report(?:s|ed|ing)|observed|demonstrat\w+|achiev\w+|improv\w+|increas\w+|decreas\w+|reduc\w+|declin\w+|lower|higher|better|associated|correlated|predict\w+|identif\w+|conclud\w+|suggest\w*|yielded|reached|agreed|only|per ?cent|establish\w* (?:that|\d+)|developed \d+|resulted in|led to|determin(?:ed|ing) (?:that|an?))\b|%|وجد|أظهر|بيّ?ن|كشف|توصل|سجّ?ل|أفاد|أشار|ارتبط|انخفض|ارتفع|زاد|تحسّ?ن|تفوق|بلغ|حقق|خلص|أدى|أدت|أسفر|خفض|لم [يت]/iu;
 // does the text about study n say what it found?
 function tellsResult(text, n, src) {
   const res = resultOf(src);
