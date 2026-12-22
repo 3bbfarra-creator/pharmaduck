@@ -66,11 +66,37 @@ function backer(groups, secs, own) {
 }
 
 // the groups the question names and the answer never speaks of
-export const missed = (a, q) => groupsOf(q).filter((k) => !GROUPS[k][0].test(ar(a)));
-export const groupEn = (k) => GROUPS[k][2];
-export const groupAr = (k) => GROUPS[k][1];
+// (the adult too, when he is asked about beside them)
+const ADULT = [/بالغ|كبار|الكبير|adult/i, 'للبالغ', 'adults'], G2 = { ...GROUPS, adult: ADULT };
+export const missed = (a, q) => { const g = groupsOf(q); return (g.length && ADULT[0].test(ar(q)) ? ['adult', ...g] : g).filter((k) => !G2[k][0].test(ar(a))); };
+export const speaksOf = (s, groups) => groups.some((k) => GROUPS[k][0].test(ar(s)));
+export const groupEn = (k) => G2[k][2];
+export const groupAr = (k) => G2[k][1];
 const NOTE = /^(?:في دوا ما لقينا مصدر بيحكي عنه ل.+، فما كتبناه\.|A drug with no source that speaks of .+ was left out\.)$/;
 export const isGroupNote = (l) => NOTE.test(String(l).trim());
+// a suggested drug that a source limits for this group («avoid in the first trimester»), when the answer does not say so: the source's own words
+const LIMIT = /ممنوع|تجنب|مضاد استطباب|ما بينفع|ما بيصير|قرب الولاده|avoid|contraindicat|not (?:be )?(?:recommended|used|given)|should not|do not (?:use|give)|only if|(?:first|1st|third|3rd|last) trimester|(?:at|near) term/iu;
+export function cautions(a, groups, secs, asked) {
+  if (!groups.length) return [];
+  const lines = String(a).split('\n'), mine = subsOf(asked), out = [], done = new Set();
+  found(a).filter((d) => !d.cls && !meet(subsOf(d.w), mine)).forEach((d) => {
+    if (done.has(d.id) || out.length > 2) return;
+    done.add(d.id);
+    if (lines.some((l) => LIMIT.test(ar(l)) && found(l).some((x) => x.id === d.id))) return;
+    for (let n = 0; n < secs.length; n++) {
+      const { h = '', en = '', t = '' } = secs[n];
+      const s = String(t).split(/\n|(?<=[.؛;])\s+/).find((u) => {
+        const ds = found(u), me = ds.findIndex((x) => x.id === d.id);
+        if (me < 0 || !groups.some((k) => GROUPS[k][0].test(ar(`${h} ${en} ${u}`)) || (k === 'preg' && /trimester|\bterm\b/i.test(u)))) return false;
+        // the limit is this drug's: between it and the next one
+        const next = ds.slice(me + 1).find((x) => x.id !== d.id);
+        return u.length < 260 && LIMIT.test(ar(u.slice(ds[me].at, next ? next.at : undefined)));
+      });
+      if (s) { out.push(`${/[\u0600-\u06FF]/.test(asked) ? 'انتبه' : 'Note'}: «${s.replace(/\[\d+\]/g, '').replace(/^[\s•*-]+/, '').trim()}» [${n + 1}]`); return; }
+    }
+  });
+  return Array.from(new Set(out));
+}
 // allergic to penicillin: no penicillin is a way out, whatever its source was speaking of
 const ALLERGY = /(?:حساسي\p{L}*|تحسس\p{L}*|بتتحسس|allerg\p{L}*|hypersensitiv\p{L}*)[^.؟?\n]{0,25}(?:بنسلين|بنسيلين|penicillin)|penicillin[- ]allerg/iu;
 

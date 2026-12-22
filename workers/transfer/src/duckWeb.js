@@ -105,13 +105,19 @@ async function geminiOf(env, model, q) {
 /* 2. Tavily: a search API made for this, 1000 free a month */
 async function tavily(env, q) {
   if (!env.TAVILY_API_KEY) return null;
+  // a question in plain words may bring blogs only: then it is asked again of the reliable sites alone
+  const hits = await tavilyOf(env, q, { exclude_domains: DROP.slice(0, 60) });
+  if (trusted(hits).length) return hits;
+  const only = await tavilyOf(env, q, { include_domains: [...OFFICIAL, ...JOURNAL, ...REFERENCE] });
+  return only.length ? only : hits.length ? hits : null;
+}
+async function tavilyOf(env, q, domains) {
   const j = await getJson('https://api.tavily.com/search', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + env.TAVILY_API_KEY },
-    body: JSON.stringify({ query: q, max_results: 10, exclude_domains: DROP.slice(0, 60), search_depth: 'basic' }),
+    body: JSON.stringify({ query: q, max_results: 10, ...domains, search_depth: 'basic' }),
   });
-  const hits = (j.results || []).map((r) => ({ t: r.title || host(r.url), url: r.url, s: cut(r.content, S_MAX) })).filter((h) => h.url && h.s);
-  return hits.length ? hits : null;
+  return (j.results || []).map((r) => ({ t: r.title || host(r.url), url: r.url, s: cut(r.content, S_MAX) })).filter((h) => h.url && h.s);
 }
 
 /* 3. Wikipedia and Europe PMC: free, no key */
