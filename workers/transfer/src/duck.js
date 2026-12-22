@@ -557,8 +557,9 @@ const CHAIN = [
   // `like` names only its own model: one Google no longer lists shows «مش متوفر» instead of taking another's.
   { id: 'gemini', p: 'gemini', v: 'GEMINI_MODEL', want: 'gemini-flash-lite-latest', like: /^gemini-[\d.]+-flash-lite$/, day: 480 },
   { id: 'gemini31', p: 'gemini', v: 'GEMINI_MODEL_31', want: 'gemini-3.1-flash-lite', like: /^gemini-3\.1-flash-lite/, day: 480 },
-  { id: 'gemma', p: 'gemini', v: 'GEMMA_MODEL', want: 'gemma-4-26b-a4b-it', like: /^gemma-4-26b/, day: 7000 },
-  { id: 'gemma4', p: 'gemini', v: 'GEMMA4_MODEL', want: 'gemma-4-31b-it', like: /^gemma-4-31b/, day: 7000 },
+  // Gemma without thinking: it thought through its whole 1800 tokens and sent back nothing after 25 s (2026-12-22)
+  { id: 'gemma', p: 'gemini', v: 'GEMMA_MODEL', want: 'gemma-4-26b-a4b-it', like: /^gemma-4-26b/, day: 7000, think: false },
+  { id: 'gemma4', p: 'gemini', v: 'GEMMA4_MODEL', want: 'gemma-4-31b-it', like: /^gemma-4-31b/, day: 7000, think: false },
   { id: 'gemini2', p: 'gemini', v: 'GEMINI_MODEL_2', want: 'gemini-flash-latest', like: /^gemini-[\d.]+-flash$/, day: 20, think: false },
   { id: 'gemini36', p: 'gemini', v: 'GEMINI_MODEL_36', want: 'gemini-3.6-flash', like: /^gemini-3\.6-flash$/, day: 20, think: false },
   { id: 'gemini3p', p: 'gemini', v: 'GEMINI_MODEL_3P', want: 'gemini-3-flash-preview', like: /^gemini-3-flash-preview$/, day: 20, think: false },
