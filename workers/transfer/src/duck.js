@@ -469,6 +469,9 @@ const PROV = {
   // minute per model and IP address (Cloudflare's addresses are shared, so it may be busy); with a key it is paid. A 429 is
   // that minute, not its day (modelErr). Its data terms were not read, so `open`: no student's file or picture goes to it.
   ovh: { name: 'ovh', nokey: true, open: true, chat: 'https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions', models: 'https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/models' },
+  // Kilo's gateway (owner, 2026-12-22: «Kilo code عادي ضيفه»): free models with no key, 200 requests an hour per IP address. It says
+  // prompts may be logged and used by the model's maker, so `open`. Its NVIDIA models are «trial use only»: `like` leaves them out.
+  kilo: { name: 'kilo', nokey: true, open: true, chat: 'https://api.kilo.ai/api/gateway/chat/completions', models: 'https://api.kilo.ai/api/gateway/models' },
   // Ollama Cloud (owner, 2026-12-21: «افحصهم وضيف المناسبين», after freellmapi): free plan, OpenAI format, keeps no
   // prompts (zero data retention). A model outside the free plan answers 402, so the entry moves to its next stand-in.
   ollama: { name: 'ollama', key: 'OLLAMA_API_KEY', chat: 'https://ollama.com/v1/chat/completions', models: 'https://ollama.com/v1/models' },
@@ -501,7 +504,7 @@ const NOT_CHAT = /guard|embed|whisper|tts|audio|vision|image|moderation|aqa|imag
 const SICK = 15 * 60000;
 const sick = new Map();
 const isSick = (p, x) => (sick.get(p + ':' + x) || 0) > Date.now();
-const modelErr = (e) => !!e && ((e.quota && e.quota.per === 'min') || e.status === 503 || e.status === 404 || (e.status === 402 && /^ollama /.test(String(e.message))) || (e.status === 429 && /^(zai|xpl|ovh) /.test(String(e.message))) || (e.status === 429 && /provider returned error/i.test(String(e.message)))
+const modelErr = (e) => !!e && ((e.quota && e.quota.per === 'min') || e.status === 503 || e.status === 404 || (e.status === 402 && /^ollama /.test(String(e.message))) || (e.status === 429 && /^(zai|xpl|ovh|kilo) /.test(String(e.message))) || (e.status === 429 && /provider returned error/i.test(String(e.message)))
   || /no serving capacity|not available|does not exist|no endpoints/i.test(String(e.message)));
 // `prefer`: the families an entry tries first, in this order (owner's check, 2026-12-21: OpenRouter's free list is mostly
 // Z.ai's GLM, busy upstream all day, and Ollama's big models are paid); ids no `prefer` names keep their order after them
@@ -567,9 +570,13 @@ const CHAIN = [
   { id: 'gemini36', p: 'gemini', v: 'GEMINI_MODEL_36', want: 'gemini-3.6-flash', like: /^gemini-3\.6-flash$/, day: 20, think: false },
   { id: 'gemini3p', p: 'gemini', v: 'GEMINI_MODEL_3P', want: 'gemini-3-flash-preview', like: /^gemini-3-flash-preview$/, day: 20, think: false },
   { id: 'hydrogen', p: 'gemini', v: 'GEMINI_MODEL_H', want: 'gemini-4-hydrogen', like: /^gemini-4-hydrogen/, day: 20, think: false },
-  { id: 'openrouter', p: 'openrouter', v: 'OPENROUTER_MODEL', want: 'deepseek/deepseek-chat-v3-0324:free', like: /deepseek|qwen|llama-(3\.3|4)|gpt-oss|glm|kimi/i, prefer: [/deepseek/i, /qwen/i, /llama/i, /gpt-oss/i, /kimi/i], only: /^(?!google\/).*:free$/, day: 25, spare: true, strict: true },
+  // the free plan has it (Google's page); its cap is not read yet, so the same careful 20 as the other big ones
+  { id: 'helium', p: 'gemini', v: 'GEMINI_MODEL_HE', want: 'gemini-helium', like: /^gemini-helium/, day: 20, think: false },
+  // OpenRouter's free list on 2026-12-22 has no DeepSeek, Qwen or Llama any more: GLM-5.3 and INTELLECT-4 (which always thinks, so
+  // little). `~` names are aliases of a model already there; NVIDIA's are «trial use only»
+  { id: 'openrouter', p: 'openrouter', v: 'OPENROUTER_MODEL', want: 'z-ai/glm-5.3:free', like: /glm|intellect|deepseek|qwen|llama-(3\.3|4)|gpt-oss|kimi/i, prefer: [/deepseek/i, /qwen/i, /intellect/i], only: /^(?!google\/|~).*:free$/, day: 25, spare: true, strict: true },
   { id: 'qwen', p: 'groq', v: 'GROQ_MODEL_QWEN', want: 'qwen/qwen3.8-27b', like: /qwen/i, day: 45 },
-  { id: 'openrouter2', p: 'openrouter', v: 'OPENROUTER_MODEL_2', want: 'qwen/qwen3-235b-a22b:free', like: /qwen|deepseek|llama-(3\.3|4)|gpt-oss|glm|kimi/i, prefer: [/qwen/i, /deepseek/i, /llama/i, /gpt-oss/i, /kimi/i], only: /^(?!google\/).*:free$/, day: 25, spare: true, strict: true },
+  { id: 'openrouter2', p: 'openrouter', v: 'OPENROUTER_MODEL_2', want: 'prime-intellect/intellect-4:free', like: /glm|intellect|deepseek|qwen|llama-(3\.3|4)|gpt-oss|kimi/i, prefer: [/deepseek/i, /qwen/i], only: /^(?!google\/|~).*:free$/, day: 25, spare: true, strict: true, extra: { reasoning: { effort: 'low' } } },
   { id: 'groq', p: 'groq', v: 'GROQ_MODEL', want: 'openai/gpt-oss-20b', like: /gpt-oss-20b|llama-[34]|kimi/i, day: 45, spare: true },
   { id: 'groq2', p: 'groq', v: 'GROQ_MODEL_2', want: 'openai/gpt-oss-120b', like: /gpt-oss-120b/, day: 45 },
   // Groq's Llama entries left (owner's check, 2026-12-22): it lists only these three now, and the stand-in was allam-2-7b, too small for students
@@ -580,9 +587,13 @@ const CHAIN = [
   { id: 'cf2', p: 'cf', v: 'DUCK_CF_MODEL_2', want: '@cf/openai/gpt-oss-120b', alt: ['@cf/google/gemma-3-12b-it', '@cf/mistralai/mistral-small-3.1-24b-instruct', '@cf/qwen/qwq-32b'], day: 8 },
   { id: 'cf3', p: 'cf', v: 'DUCK_CF_MODEL_3', want: '@cf/meta/llama-4-scout-17b-16e-instruct', alt: ['@cf/google/gemma-3-12b-it', '@cf/mistralai/mistral-small-3.1-24b-instruct'], day: 8 },
   // the last resort: no key, 2 requests a minute for each model
+  // DeepSeek without thinking answers in 3 s instead of 13
+  { id: 'ovh4', p: 'ovh', v: 'OVH_MODEL_4', want: 'DeepSeek-V4.1-Flash-1017', like: /^deepseek-v[\d.]+-flash/i, day: 200, extra: { reasoning_effort: 'none' } },
+  { id: 'ovh5', p: 'ovh', v: 'OVH_MODEL_5', want: 'Qwen3.5-397B-A17B', like: /^qwen[\d.]+-\d{3}b/i, day: 200, extra: { reasoning_effort: 'none' } },
   { id: 'ovh', p: 'ovh', v: 'OVH_MODEL', want: 'gpt-oss-120b', like: /gpt-oss-120b/i, day: 200 },
   { id: 'ovh2', p: 'ovh', v: 'OVH_MODEL_2', want: 'Meta-Llama-3_3-70B-Instruct', like: /llama-3[._]3-70b/i, day: 200 },
   { id: 'ovh3', p: 'ovh', v: 'OVH_MODEL_3', want: 'Qwen3.8-27B', like: /^qwen3([._]\d+)?-\d{2,}b/i, day: 200 },
+  { id: 'kilo', p: 'kilo', v: 'KILO_MODEL', want: 'prime-intellect/intellect-4:free', like: /^(prime-intellect\/.*:free|upstage\/solar.*free)$/i, day: 200, extra: { reasoning: { effort: 'low' } } },
 ];
 const keyOf = (m) => (m.p === 'cf' ? 'AI' : PROV[m.p].key);
 const CHECK_N = 4;   // models in one /duck/check call
@@ -591,7 +602,7 @@ const capOf = (env, m) => +env['DUCK_' + m.id.toUpperCase() + '_DAY'] || m.day;
 async function run(env, m, model, prompt, img, sys, max = 1800) {
   if (m.p === 'cf') return (await askCfOf(env, m, prompt, sys, max)).a;
   if (m.p === 'gemini') return askGemini(env, model, prompt, m.think === 'low' ? 'low' : m.think !== false, img, sys, true, max);
-  return askOpenAi(PROV[m.p], env[PROV[m.p].key], model, prompt, img, sys, max);
+  return askOpenAi(PROV[m.p], env[PROV[m.p].key], model, prompt, img, sys, max, m.extra || PROV[m.p].extra);
 }
 // the models that read pictures (owner, 2026-12-20: «امكانية ارسال صور»): only they are asked when a picture goes with the
 // question; by the model picked today, so a stand-in that can't see is skipped
@@ -701,7 +712,7 @@ const routeSmart = (env, day, why = [], pre = 'rs:') => async (sys, text) => {
 const STRONG = ['gemini2', 'openrouter', 'groq2', 'gemini', 'openrouter2'];
 // a hard question with no risk in it (a case, a comparison, a tricky MCQ; owner, 2026-12-22) goes to strong models too, but Gemini
 // Flash (gemini2, some 20 free requests a day) comes late in its order, so the risky ones find it
-const HARD = ['gemini36', 'gemini3p', 'groq2', 'openrouter', 'gemini2', 'openrouter2'];
+const HARD = ['gemini36', 'gemini3p', 'helium', 'groq2', 'openrouter', 'gemini2', 'openrouter2'];
 // reading a picture (/duck/see) starts with Gemma 4 (owner, 2026-12-22: «خلي الصور تبدأ بـ Gemma»): its free day is far bigger, and
 // Flash-Lite is kept for the answers and the router
 // The 26B is a mixture of experts, much quicker than the dense 31B; Flash-Lite is asked beside it when it is slow, so a picture never

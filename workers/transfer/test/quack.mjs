@@ -136,6 +136,24 @@ await item(6, 'an English answer keeps a mechanism when the writer left it out',
   return all({ mech: /\nMechanism/.test(r.a), todo: /\nWhat to do: /.test(r.a) });
 });
 const rt = async (body, reply) => { S = { route: JSON.stringify(reply) }; seen.length = 0; cache.clear(); const r = await route({ id: 'd', ...body }, env(), Date.now(), async () => 5, async (sys, t) => say(sys, t, 'smart'), null); return r[1]; };
+await item(37, 'Kilo: a busy model gives way to the next, never NVIDIA\'s trial ones, and a student\'s file never goes there', async () => {
+  // a fresh copy of the worker: the checks before this one left Kilo's failed model list in memory
+  const { duck: fresh } = await import(pathToFileURL(path.join(SRC, 'duck.js')) + '?37');
+  const net = globalThis.fetch, asked = [];
+  globalThis.fetch = async (u, o) => {
+    if (!/api\.kilo\.ai/.test(String(u))) return net(u, o);
+    if (/models$/.test(String(u))) return json({ data: ['nvidia/nemotron-3-ultra-550b-a55b:free', 'prime-intellect/intellect-4:free', 'upstage/solar-mini-4-5-free'].map((id) => ({ id })) });
+    const m = JSON.parse(o.body).model; asked.push(m);
+    return /solar/.test(m) ? json({ choices: [{ message: { content: 'الـ omeprazole هو prodrug [1].' } }] }) : new Response('{"error":{"message":"Provider returned error"}}', { status: 429 });
+  };
+  try {
+    const send = async (b) => { S = { main: null }; cache.clear(); use.clear(); return (await fresh('/duck/ask', { id: 'dev1', ...b }, env({ GROQ_API_KEY: '' }), Date.now(), '1.1.1.1', 'https://x'))[1]; }, ids = near(/omeprazole/i).slice(0, 3);
+    await send({ q: 'كيف بيشتغل omeprazole؟', ids, doc: 'omeprazole is a prodrug', docName: 'a.pdf' });
+    const file = asked.length;
+    const r = await send({ q: 'كيف بيشتغل omeprazole؟', ids });
+    return all({ file: file === 0, order: asked[0] === 'prime-intellect/intellect-4:free' && asked[1] === 'upstage/solar-mini-4-5-free', nvidia: !asked.some((m) => /nvidia/.test(m)), answer: r.by === 'kilo' && /prodrug/.test(r.a) });
+  } finally { globalThis.fetch = net; }
+});
 await item(33, 'how two things differ is answered in words; a table only when the message asks for one', async () => {
   const D = 'شو الفرق بين potency و efficacy؟', step = (o) => ({ steps: [{ do: 'table', topic: 'potency vs efficacy', ...o }], sure: true });
   const a = await rt({ q: D }, step({ tbl: '' })), b = await rt({ q: 'حطلي potency و efficacy بجدول' }, step({ tbl: 'بجدول' })), c = await rt({ q: 'جدول مقارنة بين potency و efficacy', hint: 'table' }, step({}));
