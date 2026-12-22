@@ -578,33 +578,51 @@ const ROUTE_SMART_DAY = { gemini: 200, gemini31: 350, gemma: 1500 };
 async function outToday(env, m, day, e) {
   if (e && [401, 402, 403, 429].includes(e.status) && !modelErr(e)) await env.DB.prepare('INSERT OR REPLACE INTO duck_use (who, day, n) VALUES (?, ?, ?)').bind('*' + m.id, dayOf(m, day), 1e6).run();
 }
+const HEDGE = 2500;
 const routeSmart = (env, day, why = [], pre = 'rs:') => async (sys, text) => {
   if (!env.GEMINI_API_KEY) return null;
   // Flash-Lite, then 3.1 Flash-Lite with a free day of its own, then Gemma 4 (14,400 a day, but few a minute) for when both are
   // busy (owner, 2026-12-22: the exam kept saying «بستنى Gemini»); ROUTE_SMART_DAY each, and 8.5 s for all of them: the chat
-  // gives the router ROUTE_MS. why.wait: in how many ms the first of them is free again, when it is only busy
+  // gives the router ROUTE_MS. A slow one is not dropped: after HEDGE the next is asked beside it and the first answer is taken
+  // (exam, 2026-12-22: three of its four mistakes were «no reply in 4 s»). why.wait: in how many ms the first of them is free
+  // again, when it is only busy
   const till = Date.now() + 8500;
   const back = (at) => { if (at > Date.now()) why.wait = Math.min(why.wait ?? Infinity, at - Date.now()); };
-  for (const id of ['gemini', 'gemini31', 'gemma']) {
+  const one = async (id) => {
     const m = CHAIN.find((x) => x.id === id);
-    const ms = Math.min(id === 'gemma' ? 6000 : 4000, till - Date.now());
-    if (ms < 1500) { why.push(id + ': no time left'); continue; }
     let model = '';
     try {
-      if (!m || (await bump(env, pre + id, day, +env.DUCK_ROUTE_SMART_DAY || ROUTE_SMART_DAY[id])) < 0) { why.push(id + ': share used'); continue; }
-      if ((await bump(env, '*' + id, dayOf(m, day), capOf(env, m))) < 0) { why.push(id + ': day used'); continue; }
+      if (!m || (await bump(env, pre + id, day, +env.DUCK_ROUTE_SMART_DAY || ROUTE_SMART_DAY[id])) < 0) { why.push(id + ': share used'); return null; }
+      if ((await bump(env, '*' + id, dayOf(m, day), capOf(env, m))) < 0) { why.push(id + ': day used'); return null; }
       model = await pick(env, m);
-      if (!model) { why.push(id + ': ' + whyNone(env, m)); back(sick.get('gemini:' + (env[m.v] || m.want))); continue; }
+      if (!model) { why.push(id + ': ' + whyNone(env, m)); back(sick.get('gemini:' + (env[m.v] || m.want))); return null; }
       // no thinking: it is slow, and it eats the 700 tokens before the JSON is written
-      const a = await Promise.race([askGemini(env, model, text, false, null, sys, false, id === 'gemma' ? 1500 : 700), new Promise((ok) => setTimeout(() => ok(null), ms))]);
-      if (a) return a;
-      why.push(id + `: no reply in ${Math.round(ms / 1000)} s`);
+      const a = await askGemini(env, model, text, false, null, sys, false, id === 'gemma' ? 1500 : 700);
+      if (!a) why.push(id + ': empty reply');
+      return a || null;
     } catch (e) {   // the next one
       why.push(id + ': ' + (e && e.quota ? `429, ${e.quota.n} a ${e.quota.per}` : e && e.status === 503 ? 'overloaded (503)' : String((e && e.message) || e).slice(0, 50)));
       // «overloaded» is left a minute here and not 15: these three are all the router has
       if (modelErr(e)) { const at = Date.now() + (e.status === 503 ? 60000 : sickFor(e)); sick.set('gemini:' + (model || env[m.v] || m.want), at); back(at); } else await outToday(env, m, day, e);
+      return null;
+    }
+  };
+  const LATE = {}, on = new Map();   // on: the ones asked and not back yet
+  const first = (ms) => { let t; return Promise.race([...on.values(), new Promise((ok) => { t = setTimeout(() => ok(LATE), Math.max(0, ms)); })]).finally(() => clearTimeout(t)); };
+  for (const id of ['gemini', 'gemini31', 'gemma', null]) {
+    if (id && till - Date.now() < 1500) { why.push(id + ': no time left'); continue; }
+    if (id) on.set(id, one(id).then((a) => ({ id, a })));
+    // the next is asked when this one fails, or after HEDGE; the last round waits for whoever is still writing
+    const until = id ? Math.min(Date.now() + HEDGE, till) : till;
+    while (on.size) {
+      const r = await first(until - Date.now());
+      if (r === LATE) break;
+      if (r.a) return r.a;
+      on.delete(r.id);
+      if (r.id === id) break;
     }
   }
+  for (const id of on.keys()) why.push(id + ': too slow');
   return null;
 };
 

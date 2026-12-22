@@ -59,7 +59,7 @@ const SYS = `You route messages of a university student (pharmacy first, any oth
 Tools ("do"):
 ${Object.entries(DOS).map(([k, v]) => `- ${k}: ${v}`).join('\n')}
 Decide in this order and stop at the first that fits:
-1. The student names something to be made or done (a tool above): that tool. What they ask for decides, not the words of its topic: a paper about the differences between things is still a paper, a way to remember a list is still a mnemonic. Count what they ask for: every separate thing is a step of its own, so a message that joins two requests has two steps. "patient", "viva" and "convert" are right even with no topic or file yet; the tool asks for it.
+1. The student names something to be made or done now (a tool above): that tool. A wish about the manner of all your coming replies, with no subject given in the message itself, makes nothing now, even when its verb is the name of a tool: that is "say" with "how" (4), and the subject talked about before is not taken for it. What they ask for decides, not the words of its topic: a paper about the differences between things is still a paper, a way to remember a list is still a mnemonic. Count what they ask for: every separate thing is a step of its own, so a message that joins two requests has two steps. "patient", "viva" and "convert" are right even with no topic or file yet; the tool asks for it.
 2. The message, however short and even with no verb, puts a drug, disease, test or study term in front of you and wants to know something about it: "answer" ("ddi" when it is about taking drugs together). Two drugs side by side ask whether they go together. A question that follows your last answer and asks why, how or what about something is "answer" too, even when the answer touched on it.
 3. The student waits for a text from you that needs no new fact: "talk". Asking for your last answer in another form, or for what was said earlier, is always this, since the reply is that text itself.
 4. Everything else: "say". A request for help that announces questions, homework or a subject without giving them has nothing in it to answer yet: "say", never "answer". So is a message that only sets how you should help from now on, with "how".
@@ -195,7 +195,7 @@ export async function route(body, env, now, bump, smart, miss, opt = {}) {
   const cards = (Array.isArray(body.cards) ? body.cards : []).slice(0, 3).map((x) => ({ ref: str(x && x.ref, 3), say: str(x && x.say, 1200) })).filter((x) => /^c\d$/.test(x.ref) && x.say);
   const refs = cards.map((x) => x.ref);
   const mem = str(body.mem, 1500), how = str(body.how, 160), hint = str(body.hint, 20), file = str(body.file, 5).replace(/[^a-z]/g, '');
-  const key = new Request('https://duck.cache/route/' + (await sha('v9|' + mem + '|' + file + '|' + how + '|' + hint + '|' + q.toLowerCase() + '|' + h.map((x) => x.q + '>' + x.a).join('|') + '|' + cards.map((x) => x.ref + x.say).join('|'))));
+  const key = new Request('https://duck.cache/route/' + (await sha('v10|' + mem + '|' + file + '|' + how + '|' + hint + '|' + q.toLowerCase() + '|' + h.map((x) => x.q + '>' + x.a).join('|') + '|' + cards.map((x) => x.ref + x.say).join('|'))));
   const hit = opt.exam ? null : await caches.default.match(key);
   if (hit) return [200, await hit.json()];
   const day = new Date(now).toISOString().slice(0, 10);
