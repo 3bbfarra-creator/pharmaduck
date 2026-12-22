@@ -736,6 +736,7 @@ async function answer(env, day, prompt, img, sys, big, max = 1800, opt = {}) {
       for (let k = 0; ; k++) {
         try { a = await run(env, m, model, prompt, img, sys, max); break; } catch (e) {
           if (won || m.p === 'cf' || !modelErr(e) || k >= triesOf(m)) throw e;
+          no(m, `${Date.now() - at} ms: ${String(e.message).slice(0, 90)}${e.quota ? ` (${e.quota.n} a ${e.quota.per}, ${e.quota.wait}s)` : ''}`);
           sick.set(m.p + ':' + model, Date.now() + sickFor(e));
           model = await pick(env, m);
           if (!model || (img && !SEES.test(model)) || (big && !LONG.test(model))) break;
@@ -1283,7 +1284,7 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
   // a drawing (a structure, a curve) is misread by the small models: omeprazole was called pantoprazole (owner, 2026-12-22)
   const strong = risky || (!mode && (!!body.hard || !!img || parts.length > 2) ? 'hard' : false);
   let pic = img;
-  const t0 = Date.now(), why = [];   // why: what each model that did not answer said, sent back when none did
+  const t0 = Date.now(), why = [];   // why: what each model that did not answer said, sent back with the reply
   const ask = (o, bg, mx, op) => answer(env, day, promptOf(q, secs, hist, mode, { how: hway, mean, img: !!pic, file, seen, mem, parts, check, more: [study && !hints ? CLEAR : '', which ? whichAsk(which) : '', pairs.length && mode === 'ddi' && !hints ? ddiAsk(q, pairs) : ''].filter(Boolean).join('\n'), ...o }), pic, sys, bg, mx, { ...op, why });
   let got = await ask({}, big, max, { strong, mine: !!(file || seen), hedge: mode0 === 'pwrite' ? HEDGE_ASK : big || max > 1800 ? 0 : HEDGE_ASK,
     // a part of the proposal: one busy model is not waited for alone, and the card asks again by itself when none answers
@@ -1460,5 +1461,5 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
   // the web changes: its answers are kept a day, not a week
   if (keep) await cache.put(key, new Response(JSON.stringify(out), { headers: { 'Content-Type': 'application/json', 'Cache-Control': `max-age=${web || web2 ? 86400 : CACHE_S}` } }));
   // how long each part took, for developers (the chat shows it to them only)
-  return [200, { src, ...out, cached: false, left, ms: { find: t0 - now, ans: t1 - t0, ver: Date.now() - t1 } }];
+  return [200, { src, ...out, cached: false, left, ...(why.length ? { why } : {}), ms: { find: t0 - now, ans: t1 - t0, ver: Date.now() - t1 } }];
 }
