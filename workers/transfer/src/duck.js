@@ -1218,7 +1218,7 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
   const check = !!body.check && !hway && (!mode || mode === 'again');
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
-  const ck = await sha('v12|' + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + size + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v13|' + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + size + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = await cache.match(key);
   if (hit) { const j = await hit.json(); return [200, { src, ...j, cached: true }]; }
@@ -1318,7 +1318,8 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
       got = g; raw = r2;
     }
     // another provider writes it again: the review left nothing that answers, or it only asked back a question the router had read
-    const asksBack = (a) => !hints && study && !/\[\d/.test(a) && a.length < 260 && (/^[^\n.]{0,140}[?؟]/.test(a) || /سؤال محدد|وضّ?حلي|ت?حدّ?د ?لي|ابعتلي (?:ال)?سؤال/.test(a));
+// short, cites nothing, and holds no term and no number: it only wants the question again, however it says so
+    const asksBack = (a) => !hints && study && !/\[\d/.test(a) && a.length < 260 && (/^[^\n.]{0,140}[?؟]/.test(a) || (!/[a-z]{3}|\d/i.test(a) && /سؤال|ابعت|إبعت|حدد|وض[ّ]?ح|question|specify/i.test(a)) || /سؤال محدد|ت?حدّ?د ?لي/.test(a));
     // The dose asked for is in no source, or no drug it gave has a source for this patient: what is left of the answer is not one
     // (owner, 2026-12-22). Trusted sites are searched at once, and it is answered from them with their links
     const viaWeb = async () => {
