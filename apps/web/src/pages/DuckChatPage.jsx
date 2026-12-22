@@ -290,14 +290,22 @@ export default function DuckChatPage() {
   useLayoutEffect(() => { if (msgs.length || busy) { going.current = true; setFar(false); toEnd(); } }, [msgs.length, busy]);
   useEffect(() => {
     let last = window.scrollY;
+    // sending leaves the text field focused: a pull up by hand lets it go, so the box can fold. By hand only (a finger or a
+    // wheel): a phone also moves the page by itself when its keyboard opens
+    let hand = false;
+    const pull = () => { hand = true; };
+    const rest = () => { hand = false; };
     const on = () => {
       const y = window.scrollY, left = document.documentElement.scrollHeight - window.innerHeight - y;
       if (y < last - 2) going.current = false;   // the student went up himself
+      const el = box.current;
+      if (y < last - 2 && left > FAR && hand && el && el === document.activeElement && !el.value) el.blur();
       last = y;
       if (left < NEAR) { going.current = false; setFar(false); } else if (left > FAR && !going.current) setFar(true);
     };
-    window.addEventListener('scroll', on, { passive: true });
-    return () => window.removeEventListener('scroll', on);
+    const evs = [['scroll', on], ['touchmove', pull], ['wheel', pull], ['focusin', rest]];
+    evs.forEach(([k, f]) => window.addEventListener(k, f, { passive: true }));
+    return () => evs.forEach(([k, f]) => window.removeEventListener(k, f));
   }, []);
   // folded only when nothing is being written, attached or worked on
   const mini = far && !!msgs.length && !q && !att && !focus && !busy;
