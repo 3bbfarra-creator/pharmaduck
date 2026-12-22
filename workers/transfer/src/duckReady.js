@@ -8,7 +8,7 @@ import { readJson } from './duckProof.js';
 import { store } from './duckStore.js';
 
 const PER = 3, SECS = 5, AT_ONCE = 2, TRIES = 2, HOLD = 5 * 60 * 1000;
-const LIST = new Request('https://duck.cache/ready-list');
+const LIST = new Request('https://duck.cache/ready-list'), LAST = new Request('https://duck.cache/ready-last');
 const ASK = `إنت طالب صيدلة بتذاكر. من المقطع اللي بيجيك، اكتب ${PER} أسئلة ممكن طالب يسألها لمساعد دراسة أو تيجي بالامتحان.
 - كل سؤال بينفهم لحاله: فيه اسم الموضوع أو الدواء، وما بيقول «المقطع» أو «هاد».
 - جوابه كامل موجود بالمقطع. ما تسأل عن جرعة، ولا عن مريض معيّن.
@@ -26,14 +26,15 @@ async function table(env) {
 
 // the prepared questions, for the chat's suggestions: read from the table once an hour at most
 export async function readyList(env, origin) {
-  const had = await store.match(LIST);
-  if (had) return had.json();
+  // last: what the night's last minute did, to see from outside that it works
+  const [had, l] = await Promise.all([store.match(LIST), store.match(LAST)]), last = l ? await l.json() : null;
+  if (had) return { ...(await had.json()), last };
   await table(env);
   const live = new Set(await hashes(origin));
   const r = await env.DB.prepare('SELECT q, h FROM duck_ready WHERE v IS NOT NULL').all();
   const out = { q: (r.results || []).filter((x) => live.has(x.h)).map((x) => x.q) };
-  await store.put(LIST, new Response(JSON.stringify(out), { headers: { 'Cache-Control': 'max-age=3600' } }));
-  return out;
+  if (out.q.length) await store.put(LIST, new Response(JSON.stringify(out), { headers: { 'Cache-Control': 'max-age=3600' } }));
+  return { ...out, last };
 }
 export async function readyFor(env, origin, k) {
   try {
@@ -54,7 +55,7 @@ export async function nightStep(env, K) {
   const hs = await hashes(K.origin);
   if (!hs.length) return null;
   const todo = (await env.DB.prepare(`SELECT k, h, q FROM duck_ready WHERE v IS NULL AND bad < ${TRIES} AND at < ? LIMIT 20`).bind(K.now - HOLD).all()).results || [];
-  const did = { asked: 0, kept: 0, made: 0 };
+  const did = { at: K.now, waiting: todo.length, asked: 0, kept: 0, made: 0, no: [] };
   // new questions every fifth minute, when few are waiting: it reads the whole table
   if (todo.length < 10 && Math.floor(K.now / 60000) % 5 === 0) {
     const live = new Set(hs.filter(Boolean));
@@ -66,7 +67,7 @@ export async function nightStep(env, K) {
     const secs = await K.sections(next.map((h) => hs.indexOf(h)));
     await Promise.all(secs.map(async (d) => {
       const a = await K.write(`${d.s} · ${d.c || ''} · ${d.h}${d.en ? ` (${d.en})` : ''}\n${d.t}`, ASK);
-      if (!a) return;   // busy: another night
+      if (!a) { did.no.push('questions: busy'); return; }   // another night
       const j = readJson(a), h = hs[d.i];
       const qs = (Array.isArray(j && j.q) ? j.q : []).map((x) => String(x).replace(/\s+/g, ' ').trim()).filter((x) => x.length > 11 && x.length < 141 && !riskyOf('', x)).slice(0, PER);
       const put = env.DB.prepare('INSERT OR IGNORE INTO duck_ready (k, h, q, bad) VALUES (?, ?, ?, ?)');
@@ -80,13 +81,14 @@ export async function nightStep(env, K) {
     await env.DB.prepare('UPDATE duck_ready SET at = ? WHERE k = ?').bind(K.now, x.k).run();
     did.asked++;
     const [status, r] = await K.ask(x.q, hs.indexOf(x.h));
-    if (status !== 200 || r.by === 'duck') return;   // every model is out
+    if (status !== 200 || r.by === 'duck') { did.no.push('busy: ' + (r.why || []).join(' · ').slice(0, 300)); return; }   // every model is out
     const c = r.chk;
     if (c && c.v === 'site' && !(c.nums || []).length && !r.none) {
       const { a, by, src, chk } = r;
       await env.DB.prepare('UPDATE duck_ready SET v = ? WHERE k = ?').bind(JSON.stringify({ a, by, src, chk }), x.k).run();
       did.kept++;
-    } else await env.DB.prepare('UPDATE duck_ready SET bad = bad + 1 WHERE k = ?').bind(x.k).run();
+    } else { did.no.push(`${r.by}: ${c ? c.v || 'plain' : 'no check'}${c && (c.nums || []).length ? ', numbers' : ''}`); await env.DB.prepare('UPDATE duck_ready SET bad = bad + 1 WHERE k = ?').bind(x.k).run(); }
   }));
+  await store.put(LAST, new Response(JSON.stringify(did), { headers: { 'Cache-Control': 'max-age=172800' } }));
   return did;
 }
