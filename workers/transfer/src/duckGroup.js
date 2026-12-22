@@ -4,7 +4,7 @@
 // not goes out, with one line that says so. A warning («ممنوع للحامل») stays: it points the safe way.
 import { drugsOf, one, SAME, subsOf, meet } from './duckNames.js';
 import { MINE } from './duckTrust.js';
-import { mend, CLAUSE } from './duckDose.js';
+import { mend, CLAUSE, hasAmount } from './duckDose.js';
 
 const ar = (s) => String(s || '').replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
 const word = (x) => `(?:^|[^\\p{L}])(?:و|ف)?(?:ال|لل|بال|عال|ل|ب)?(?:${x})(?![\\p{L}])`;
@@ -100,17 +100,21 @@ export function cautions(a, groups, secs, asked) {
 // allergic to penicillin: no penicillin is a way out, whatever its source was speaking of
 const ALLERGY = /(?:حساسي\p{L}*|تحسس\p{L}*|بتتحسس|allerg\p{L}*|hypersensitiv\p{L}*)[^.؟?\n]{0,25}(?:بنسلين|بنسيلين|penicillin)|penicillin[- ]allerg/iu;
 
+const PEN = /cillin|clavulan|penicillins|augmentin|tazobactam|sulbactam/i;
+const PARTNER = /^\s*(?:[-/+]|مع|with|and)\s*(?:الـ?\s*)?(?:clavulan\w*|tazobactam|sulbactam)(?:\s+acid)?/i;
 const FOLLOWS = /^\s*(?:[-•*]\s+)?\**(?:و)?(?:ال)?(?:جرعه|مده|لان|ليش|السبب|بياخد|بتاخد|لمده|dose|duration|because|for \d)/i;
 // → { a, cut, left: how many suggested drugs stay }
 export function groupGuard(a, groups, secs, own, asked) {
   const pen = ALLERGY.test(ar(asked));
   if (!groups.length && !pen) return { a, cut: 0, left: 0 };
-  const allows = groups.length ? backer(groups, secs, own) : () => true, ok = (d) => !(pen && /cillin|clavulan|penicillins/i.test(d.w)) && allows(d), mine = new Set(found(`${asked}\n${own}`).map((d) => d.id)), said = subsOf(`${asked}\n${own}`);   // «باراسيتامول» too
+  const allows = groups.length ? backer(groups, secs, own) : () => true, ok = (d) => !(pen && PEN.test(d.w)) && allows(d), mine = new Set(found(`${asked}\n${own}`).map((d) => d.id)), said = subsOf(`${asked}\n${own}`);   // «باراسيتامول» too
   const isMine = (d) => mine.has(d.id) || meet(subsOf(d.w), said);
   const askBan = bans(asked);
   let cut = 0, left = 0, ban = false, gone = false;
   const out = [];
   String(a).split('\n').forEach((l) => {
+    // «Augmentin», or what is left of its name
+    if (pen && PEN.test(l) && !bans(l) && !found(l).some((d) => !PEN.test(d.w))) { cut++; gone = true; return; }
     if (isGroupNote(l)) { cut++; return; }
     const all = found(l);
     // «الممنوع:» and the list under it
@@ -134,12 +138,13 @@ export function groupGuard(a, groups, secs, own, asked) {
       if (bad.length === ds.length) { open = !/[.؛;]\s*(?:\[\d+\]\s*)*$/.test(c); return null; }
       // «Nitrofurantoin أو TMP-SMX»: only the one with no source
       return bad.sort((x, y) => y.at - x.at).reduce((s, d) => {
-        const pre = s.slice(0, d.at).replace(/(?:\s*(?:أو|او|or|and|و|\/|\+)\s*)?(?:الـ?\s*)?$/iu, ''), post = s.slice(d.end).replace(/^\s*\([^)]*\)/, '');
-        return pre.trim() ? pre + post : post.replace(/^\s*(?:أو|او|or|and|و|\/|\+)\s*/iu, '');
+        const pre = s.slice(0, d.at).replace(/(?:\s*(?:أو|او|or|and|و|\/|\+)\s*)?(?:الـ?\s*)?$/iu, ''), post = s.slice(d.end).replace(PARTNER, '').replace(/^\s*\([^)]*\)/, '');
+        return pre.replace(/^[\s*•-]+/, '').trim() ? pre + post : post.replace(/^\s*(?:أو|او|or|and|و|\/|\+)\s*/iu, '');
       }, c);
     }).filter((c) => c !== null).join(' ');
     if (!lost) { gone = false; out.push(l); return; }
     let x = mend(kept);
+    if (!found(x).length && hasAmount(x)) x = '';   // the dose of the drug that went
     gone = !found(x).length;
     if (!x || /[:：]\**\s*$/.test(x)) return;
     const refs = Array.from(new Set(l.match(/\[\d{1,2}\]/g) || [])).filter((r) => !x.includes(r)).join('');

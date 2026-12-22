@@ -36,6 +36,7 @@ const DAYLY = '(?:\\s*(?:/|a|per|in|ب|في|كل)?\\s*(?:ال)?(?:day|daily|d|ي
 const FREQ = new RegExp([
   `(?<ev>(?:كل|every|each|q)\\s*(?<h1>\\d{1,2})(?:\\s*(?:-|–|to|إلى|لـ?)\\s*(?<h2>\\d{1,2}))?\\s*(?<hu>${HOUR}|min(?:utes?)?|دقيقة|دقايق|دقائق)?(?![\\p{L}\\d]))`,
   `(?<n12>\\d{1,2})(?:\\s*(?:-|–|to)\\s*(?<n13>\\d{1,2}))?\\s*(?:مرات|مرة|times|x|×)${DAYLY}`,
+  `(?<two>(?:مرتين|two|twice)\\s*(?:أو|او|or|to|إلى|لـ?|-|–)\\s*(?<w2>ثلاث|تلات|(?:أ|ا)ربع|three|four)\\s*(?:مرات|times))${DAYLY}?`,
   `(?<w>مرتين|تلات مرات|ثلاث مرات|(?:أ|ا)ربع مرات|خمس مرات|twice|thrice|(?:two|three|four|five|six) times)${DAYLY}?`,
   `in\\s*(?<d1>\\d)(?:\\s*(?:-|–|to)\\s*(?<d2>\\d))?\\s*(?:divided\\s*)?doses`,
   '(?<bid>\\bb\\.?i\\.?d\\b\\.?|\\bbd\\b)', '(?<tid>\\bt\\.?i\\.?d\\b\\.?|\\btds\\b)', '(?<qid>\\bq\\.?i\\.?d\\b\\.?|\\bqds\\b)',
@@ -51,6 +52,7 @@ function freqsOf(s) {
     let k = [];
     if (g.ev) { const u = /^(min|دق)/i.test(g.hu || '') ? 'm' : ''; if (!g.hu && !/^q/i.test(m[0])) continue; k = [g.h1, g.h2].filter(Boolean).map((x) => +x + u); }
     else if (g.n12) k = [g.n12, g.n13].filter(Boolean).map((x) => 24 / +x);
+    else if (g.two) k = [12, 24 / WORDN[g.w2.toLowerCase()]];
     else if (g.w) k = [24 / (WORDN[g.w.split(' ')[0].toLowerCase()] || 2)];
     else if (g.d1) k = [...[g.d1, g.d2].filter(Boolean).map((x) => 24 / +x), 'D'];   // D: the amount is the whole day's
     else k = [g.bid ? 12 : g.tid ? 8 : g.qid ? 6 : g.wk ? 168 : 24];
@@ -170,6 +172,8 @@ export function mend(line, cut0 = true) {
   open.forEach((i) => drop.add(i));
   if (drop.size) s = [...s].filter((_, i) => !drop.has(i)).join('');
   s = s.replace(/\(\s*[،,.]?\s*\)/g, '');
+  // «Cephalexin: أو أربع مرات يومياً»: the first half went
+  if (cut0) s = s.replace(/[:：]\s*(?:أو|او|or)\s[^.؛;\n\[]*/i, ' ');
   const parts = s.split(CLAUSE);
   // «أو أقل» after what it was the other half of
   if (cut0 && /^\s*(?:أو|او|or)\s/i.test(parts[0])) parts.shift();
