@@ -508,7 +508,7 @@ const prefOf = (m, ids) => {
   return ids.map((x, i) => [x, at(x), i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map((x) => x[0]);
 };
 // a model outside a free plan (Ollama's 402) will not join it today: left for a day, not SICK
-const sickFor = (e) => (e && e.quota && e.quota.per === 'min' ? Math.max(20, Math.min(120, e.quota.wait || 60)) * 1000 : e && e.status === 402 ? 24 * 3600000 : e && e.status === 429 && /^ovh /.test(String(e.message)) ? 60000 : SICK);
+const sickFor = (e) => (e && e.quota && e.quota.per === 'min' ? Math.max(20, Math.min(120, e.quota.wait || 60)) * 1000 : e && e.status === 402 ? 24 * 3600000 : e && e.status === 503 && /^gemini /.test(String(e.message)) ? SOON * 1000 : e && e.status === 429 && /^ovh /.test(String(e.message)) ? 60000 : SICK);
 // how many stand-ins one question may try after the first (Ollama: until a free-plan model answers)
 const triesOf = (m) => m.tries || 1;
 const SMALL = /(^|[-_/:])([1-9]|1[0-4])(\.\d)?b\b|mini|nano|tiny|\bsmall/i;
@@ -720,14 +720,18 @@ async function answer(env, day, prompt, img, sys, big, max = 1800, opt = {}) {
   const end = opt.within ? Date.now() + opt.within : Infinity;
   let won = false;
   const no = (m, x) => { if (opt.why) opt.why.push(`${m.id}: ${x}`); return null; };   // why nobody answered
-  const soon = [];   // full for this minute only, and free again within SOON s: asked once more after the others
+  const soon = [];   // full for this minute only, or overloaded at Google a moment (503): asked again after the others, 3 times at most
   const one = async (m) => {
     if ((opt.skip && opt.skip.has(m.p)) || opt.not === m.id) return null;
     if ((opt.mine || img) && (PROV[m.p] || {}).open) return null;
     if (!hasKey(env, m) || ((img || big) && m.p === 'cf')) return null;
     let model = m.p === 'cf' ? cfOf(env, m) : await pick(env, m);
     if (won) return null;
-    if (!model) return no(m, 'resting');
+    if (!model) {
+      const name = env[m.v] || m.want, till = sick.get(m.p + ':' + name) || 0;
+      if (till - Date.now() <= SOON * 1000 && !(img && !SEES.test(name)) && !(big && !LONG.test(name))) soon.push({ m, model: name, at: till });
+      return no(m, 'resting');
+    }
     if (img && !SEES.test(model)) return null;
     if (big && !LONG.test(model)) return null;
     if ((await bump(env, '*' + m.id, dayOf(m, day), capOf(env, m))) < 0) return no(m, 'day used');
@@ -738,7 +742,8 @@ async function answer(env, day, prompt, img, sys, big, max = 1800, opt = {}) {
       for (let k = 0; ; k++) {
         try { a = await run(env, m, model, prompt, img, sys, max); break; } catch (e) {
           if (won || m.p === 'cf' || !modelErr(e) || k >= triesOf(m)) throw e;
-          if (e.quota && e.quota.per === 'min' && e.quota.wait > 0 && e.quota.wait <= SOON) soon.push({ m, model, at: Date.now() + e.quota.wait * 1000 + 500 });
+          const back = e.quota && e.quota.per === 'min' ? e.quota.wait : m.p === 'gemini' && e.status === 503 ? 4 : 0;
+          if (back > 0 && back <= SOON) soon.push({ m, model, at: Date.now() + back * 1000 + 500 });
           no(m, `${Date.now() - at} ms: ${String(e.message).slice(0, 90)}${e.quota ? ` (${e.quota.n} a ${e.quota.per}, ${e.quota.wait}s)` : ''}`);
           sick.set(m.p + ':' + model, Date.now() + sickFor(e));
           model = await pick(env, m);
@@ -757,9 +762,12 @@ async function answer(env, day, prompt, img, sys, big, max = 1800, opt = {}) {
   };
   // Google says when: waiting those seconds beats 40 s of asking models that are out too (2026-12-22, Gemma's 16K tokens a minute)
   const later = async ({ m, model, at }) => {
-    await new Promise((ok) => setTimeout(ok, Math.max(0, at - Date.now())));
-    if (won) return null;
-    try { const a = await run(env, m, model, prompt, img, sys, max); return a ? { a, by: m.id, p: m.p } : no(m, 'empty again'); } catch (e) { return no(m, 'again: ' + String((e && e.message) || e).slice(0, 80)); }
+    for (let k = 0; k < 3; k++) {
+      await new Promise((ok) => setTimeout(ok, k ? 5000 : Math.max(0, at - Date.now())));
+      if (won) return null;
+      try { const a = await run(env, m, model, prompt, img, sys, max); if (a) { sick.delete(m.p + ':' + model); return { a, by: m.id, p: m.p }; } no(m, 'empty again'); } catch (e) { no(m, 'again: ' + String((e && e.message) || e).slice(0, 80)); if (!modelErr(e)) break; }
+    }
+    return null;
   };
   const on = new Map(), SLOW = {};   // on: asked and not back yet
   const first = (till) => {

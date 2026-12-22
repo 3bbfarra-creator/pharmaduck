@@ -630,17 +630,20 @@ await item(29, 'the rules are in the writing and in the review, and hold no dise
 });
 
 await item(32, 'a model full for this minute is asked again when Google says, and Gemma does not think', async () => {
-  const net = globalThis.fetch; let asked = 0, think = '';
+  const net = globalThis.fetch; let asked = 0, think = '', busy = false;
   const no = (id, wait) => new Response(JSON.stringify({ error: { details: [{ violations: [{ quotaId: id, quotaValue: '16000' }] }, ...(wait ? [{ retryDelay: wait }] : [])] } }), { status: 429 });
   globalThis.fetch = async (u, o) => {
     if (!/generativelanguage.*generateContent/.test(String(u))) return net(u, o);
     if (!/gemma-4-26b/.test(String(u))) return no('RequestsPerDay');
     think = (JSON.parse(o.body).generationConfig.thinkingConfig || {}).thinkingLevel; asked++;
+    if (busy && asked < 3) return new Response('{}', { status: 503 });
     return asked === 1 ? no('TokensPerMinute', '1s') : json({ candidates: [{ content: { parts: [{ text: 'الـ ligand جزيء بيرتبط بالمستقبل.' }] } }] });
   };
   try {
     const r = await ask({ q: 'شو يعني ligand؟', ids: [1, 2] }, { main: null }, { GEMINI_API_KEY: 'x', GROQ_API_KEY: '' });
-    return all({ answered: r.status === 200 && r.by === 'gemma', twice: asked === 2, think: think === 'minimal' });
+    const twice = asked === 2; asked = 0; busy = true;
+    const r2 = await ask({ q: 'شو يعني affinity؟', ids: [1, 2] }, { main: null }, { GEMINI_API_KEY: 'x', GROQ_API_KEY: '' });
+    return all({ answered: r.status === 200 && r.by === 'gemma', twice, think: think === 'minimal', busy503: r2.by === 'gemma' && asked === 3 });
   } finally { globalThis.fetch = net; }
 });
 
