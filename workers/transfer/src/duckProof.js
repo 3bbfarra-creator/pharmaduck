@@ -21,7 +21,7 @@ export const PROOF_SYS = [
   'لكل نقطة لاقي السطور اللي بتثبتها. السطر بيثبت النقطة بس إذا بيحكي نفس الادعاء عن نفس المادة أو الدواء أو المرض. وصف مكتوب عن مادة ما بينفع لمادة تانية حتى لو الاتنين مذكورين بنفس السطر أو بسطرين ورا بعض: إذا المصدر حكى «أفضل فحص» عن مادة، وعن التانية حكى بس «بيستخدم كمان»، فالنقطة اللي بتقول إنه أفضل فحص للتانية مش مثبتة.',
   'انتبه للكلمات اللي بتغيّر المعنى: أفضل، الوحيد، دايماً، ممنوع، أول خيار، أكتر، أقل. لازم تكون بالمصدر عن نفس المادة.',
   'ردّك JSON بس، كائن واحد: {"p":[[رقم النقطة,[أرقام السطور]],…],"fix":[{"n":رقم النقطة,"l":[أرقام السطور],"t":"النقطة مصحّحة"}],"out":[أرقام],"wrong":[أرقام]} بدون أي كلام قبله أو بعده وبدون ```.',
-  'p: كل نقطة مثبتة مع سطورها (1 لـ 3 سطور). fix: نقطة مش مثبتة بس السطور فيها المعلومة الصح عن نفس المادة: اكتبها صح بنفس لغتها وطولها، بدون العنوان اللي بين القوسين [ ]. out: صحيحة بكتب المادة بس مش بالسطور. wrong: غلط، أو منقولة من مادة تانية، أو مش أكيدة.',
+  'p: كل نقطة مثبتة مع سطورها (1 لـ 3 سطور). fix: نقطة مش مثبتة بس السطور فيها المعلومة الصح عن نفس المادة: اكتبها صح بنفس لغة النقطة وطولها (نقطة إنجليزية تصحيحها إنجليزي حتى لو السطر عربي)، جملة بكلماتك مش نسخ للسطر ولا «|»، وبدون العنوان اللي بين القوسين [ ]. out: صحيحة بكتب المادة بس مش بالسطور. wrong: غلط، أو منقولة من مادة تانية، أو مش أكيدة.',
   'كل نقطة لازم تطلع مرة وحدة بمكان واحد من الأربعة. سؤال اختيار من متعدد: احكم على الجواب الصح والتفسير مع بعض.',
 ].join('\n');
 
@@ -156,6 +156,9 @@ function verdicts(j, n, lines) {
   return v;
 }
 // ask(prompt) → the reviewer's text, or null · → { a: the JSON written again, rev: { n, cut, fix, out, by } }, or null when it is not JSON
+// a correction is in the point's own language and about its size, and no row of a table (owner's cadmium deck, 2026-12-22: Arabic lines in English slides)
+const AR = /[\u0600-\u06FF]/;
+export const sameShape = (was, now) => AR.test(was) === AR.test(now) && (was.includes('|') || !now.includes('|')) && now.length <= Math.max(140, was.length * 2.2);
 export async function prove(mode, raw, { secs, extra = [], topic = '', ask }) {
   const j = readJson(raw);
   if (!j) return null;
@@ -163,17 +166,18 @@ export async function prove(mode, raw, { secs, extra = [], topic = '', ask }) {
   if (!pts.length) return { a: JSON.stringify(j), rev: { n: 0 } };
   const lines = linesOf(secs, extra, pts.map((p) => `${p.h || ''} ${p.t}`).join(' '));
   let v = new Map(), by = 0;
+  const raw1 = new Set();   // a correction that is the source's line pasted in: asked for again, then left out
   if (lines.length) for (let k = 0; k < 2; k++) {
     const left = pts.map((_, i) => i).filter((i) => !v.has(i));
     // the second time only when the reviewer left a good part out (a reply cut short)
-    if (!left.length || (k && left.length < pts.length * 0.15)) break;
+    if (!left.length || (k && left.length < pts.length * 0.15 && !raw1.size)) break;
     const got = readJson(await ask(proofPrompt(pts, lines, left)));
-    if (got) { by = 1; verdicts(got, pts.length, lines).forEach((x, i) => { if (left.includes(i)) v.set(i, x); }); }
+    if (got) { by = 1; verdicts(got, pts.length, lines).forEach((x, i) => { if (!left.includes(i)) return; if (x.is === 'fix' && !sameShape(pts[i].t, x.t)) raw1.add(i); else v.set(i, x); }); }
   }
   // the code's word on each: proven only when its lines are about the same substance and hold its numbers
   const st = pts.map((p, i) => {
     const x = v.get(i);
-    if (!x) return moved(p, lines) ? { is: 'no' } : { is: 'unseen' };
+    if (!x) return raw1.has(i) || moved(p, lines) ? { is: 'no' } : { is: 'unseen' };
     if (x.is === 'ok') return x.l.length && sameSubject(p, x.l) && (!p.num || sameNumbers(p, `${p.t}`, x.l, lines)) && !moved(p, lines) ? x : { is: 'no' };
     if (x.is === 'fix') { const q = { ...p, t: x.t }; return !p.nofix && x.l.length && sameSubject(q, x.l) && sameNumbers(q, x.t, x.l, lines) && !moved(q, lines) ? x : { is: 'no' }; }
     if (x.is === 'out') return moved(p, lines) ? { is: 'no' } : x;
