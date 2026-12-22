@@ -151,16 +151,42 @@ const LEAD = /(?:[،,]\s*)?(?:(?:و|أو|او|or|and)\s+)?(?:(?:و?ب?(?:ال)?�
 const DOSEY = /جرع|\bdos(?:e|es|age|ing)\b|أقصى|\bmax/i;
 const DANGER = /ممنوع|ما بينفع|ما بتاخد|نتجنب|نتجنّب|بنتجنب|تجنب|تجنّب|خطر|avoid|contraindicat|not recommended|unsafe/i;
 // «ما تتجاوزي 3 g»: without the number the sentence says something else, so it goes whole
-const BOUND = /(?:(?:أ|ا)ك[تث]ر من|(?:أ|ا)قل من|فوق|تحت|لحد|تتجاوز\p{L}*|يتجاوز|تزيد عن|more than|less than|over|above|below|under|up to|exceed(?:ing|s)?|[<>≤≥])\s*(?:الـ?\s*)?$/iu;
+const BOUND = /(?:(?:أ|ا)ك[تث]ر من|(?:أ|ا)قل من|فوق|تحت|لحد|(?:ت|ي|ن)?تجاوز\p{L}*|(?:ت|ي|ن)زيد\p{L}*(?:\s+عن)?|زيادة عن|more than|less than|over|above|below|under|up to|exceed(?:ing|s)?|[<>≤≥])\s*(?:الـ?\s*)?(?:\**\s*[([«"]\s*)?(?:الـ?\s*)?$/iu;
 const LASTS = /^\s*(?:،\s*)?(?:لمدة|ولمدة|لـ?|for|x|×)\s*\d{1,2}(?:\s*(?:-|–|to)\s*\d{1,2})?\s*(?:أيام|ايام|يوم|أسابيع|اسابيع|days?|weeks?|doses|جرعات)(?![\p{L}])/iu;
 const REF = /[ \t]*\[\d{1,2}\]/g;
+
+// what a cut may leave in a line (owner, 2026-12-22): a bracket with no pair, a last sentence that stops at «من» or «هي». '' when nothing is left
+const STOPS = /(?:^|[\s،,؛;.(])(?:و|أو|او|من|عن|على|إلى|الى|في|مع|لـ|بـ|هي|هو|عدم|بعدم|تجاوز\p{L}*|حوالي|تقريباً|بمعدل|بمقدار|يعني|لحد|(?:و?ب?(?:ال)?جرع(?:ة|ه|ته|تها)(?:\s+(?:ال)?(?:قصوى|يومية|معتادة))?)|is|are|of|to|than|about|exceed|be|at|by|with|and|or|the|a)\s*(?:\[\d{1,2}\]\s*)*[.:،,]?\s*(?:\[\d{1,2}\]\s*)*$/iu;
+export const CLAUSE = /(?<=[،,؛;]|(?<!\b[A-Z])\.)\s+/;   // «E. coli» is one word
+export function mend(line, cut0 = true) {
+  let s = String(line);
+  const open = [], drop = new Set();
+  Array.from(s).length === s.length && [...s].forEach((c, i) => { if (c === '(') open.push(i); else if (c === ')') { if (open.length) open.pop(); else drop.add(i); } });
+  // «1) …» is a list's
+  if (drop.size && /^\s*\d{1,2}\)/.test(s)) drop.delete(s.indexOf(')'));
+  open.forEach((i) => drop.add(i));
+  if (drop.size) s = [...s].filter((_, i) => !drop.has(i)).join('');
+  s = s.replace(/\(\s*[،,.]?\s*\)/g, '');
+  const parts = s.split(CLAUSE);
+  // «أو أقل» after what it was the other half of
+  if (cut0 && /^\s*(?:أو|او|or)\s/i.test(parts[0])) parts.shift();
+  while (parts.length && STOPS.test(parts[parts.length - 1])) parts.pop();
+  // «أما بالنسبة لمريض الكبد» and nothing said of him
+  if (/^\s*(?:(?:أما|اما|و)\s*)?(?:بالنسبة|as for|for)(?:\s+[^\s.]+){1,4}\s*(?:\[\d{1,2}\]\s*)*\.?\s*$/iu.test(parts.join(' '))) return '';
+  return parts.join(' ').replace(/[ \t]{2,}/g, ' ').replace(/[ \t]+([.،,؛;:)])/g, '$1').replace(/[،,؛;:]\s*((?:\[\d{1,2}\])*)\s*$/, '$1').trim();
+}
+// the answer now begins with what was its second half
+const HALF = /^(\s*(?:[-•*]\s+)?\**)(?:(?:أما|اما)\s+(?=بالنسبة)|(?:أما|اما|بينما|لكن|ولكن|بس|كمان|but|however,?|while|whereas|as for)\s+)/iu;
+export const hasAmount = (a) => new RegExp(AMT.source, 'iu').test(digits(a));
 
 function cutLine(line, spans) {
   let s = line;
   spans.slice().sort((a, b) => b[0] - a[0]).forEach(([i, j]) => { s = s.slice(0, i).replace(LEAD, (m) => (/^[،,]/.test(m) && /(?:و|أو|او|or|and)\s*$/.test(m) ? '' : m.startsWith('،') || m.startsWith(',') ? m[0] + ' ' : ' ')) + GAP + s.slice(j); });
   const head = (s.match(/^\s*(?:[-•*]\s+|\d{1,2}[.)]\s+)?/) || [''])[0];
   const refs = Array.from(new Set(line.match(/\[\d{1,2}\]/g) || [])), mine = line.includes(MINE);
-  const kept = s.slice(head.length).split(/(?<=[،,؛;.])\s+/).filter((c) => {
+  // a bracket that held the dose goes whole, unless it warns, or the sentence before it needs the number
+  s = s.replace(/\s*\(([^()]{0,80})\)/g, (m, x, i) => (x.includes(GAP) && !DANGER.test(x) && !BOUND.test(s.slice(0, i)) ? '' : m));
+  const kept = s.slice(head.length).split(CLAUSE).filter((c) => {
     if (!c.includes(GAP)) return true;
     const rest = c.split(GAP).join(' ').replace(REF, ' ').split(MINE).join(' ').replace(/\*\*/g, '');
     if (c.split(GAP).slice(0, -1).some((b) => BOUND.test(b))) return false;
@@ -169,6 +195,7 @@ function cutLine(line, spans) {
     return (rest.match(/[\p{L}]{2,}/gu) || []).filter((w) => !/^(?:أو|او|مش|وليس|ليس|بس|يعني|مثلا|مثلاً|or|and|not|to|iv|po|im|sc|orally|فموي|فموياً|بالفم|وريدي)$/i.test(w)).length > 0;
   }).join(' ').split(GAP).join('');
   let x = kept.replace(/\*\*\s*\*\*/g, '').replace(/\(\s*[،,]?\s*\)/g, '').replace(/[ \t]{2,}/g, ' ').replace(/[ \t]+([.،,؛;:)])/g, '$1').replace(/\(\s+/g, '(').replace(/([،,:])\s*(?=[.؛;،,])/g, '').replace(/[،,؛;:]\s*((?:\[\d{1,2}\])*)\s*$/, '$1').trim();
+  x = mend(x);
   if (!/[\p{L}]{2,}/u.test(x.replace(REF, ''))) return '';
   if (/[.]\s*(?:\[\d{1,2}\]\s*)*$/.test(line) && !/[.؟!:]$/.test(x)) x += '.';
   // the citation of what was left out still stands for the rest of the line
@@ -254,6 +281,7 @@ export function doseGuard(a, texts, { web = false } = {}) {
     const nextWas = gone.has(x.i + 1), nx = left.slice(k + 1).find((y) => y.l.trim());
     return !(nextWas && (!nx || !/^\s*[-•*\d]/.test(nx.l)));
   }).map((x) => x.l);
+  if (gone.size) { const k = out.findIndex((l) => l.trim() && !/[:：]\**\s*$/.test(l)); if (k >= 0 && lines0.findIndex((l) => l.trim() && !/[:：]\**\s*$/.test(l)) !== lines0.indexOf(out[k])) out[k] = out[k].replace(HALF, '$1'); }
   const all = out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
   const en = had ? !/[\u0600-\u06FF]/.test(had) : !/[\u0600-\u06FF]/.test(lines0.join(' ') + texts.filter((x) => x.own).map((x) => x.t).join(' '));
   const tail = [...Array.from(forms, (f) => (en ? FORM_NOTE_EN : FORM_NOTE)(...f.split('|'))), cut || had ? (en ? (web ? DOSE_NOTE_WEB_EN : DOSE_NOTE_EN) : web ? DOSE_NOTE_WEB : DOSE_NOTE) : ''].filter(Boolean);

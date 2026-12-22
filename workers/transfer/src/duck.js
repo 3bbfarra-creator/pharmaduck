@@ -25,8 +25,9 @@ import { prop, propCheck } from './duckProp.js';
 import { webFind, webHost, webCheck } from './duckWeb.js';
 import { route, think, thinkSmart, DOS } from './duckRoute.js';
 import { memory, MEM_MAX, best, fuse, CHECK_ASK, cutCheck, checkOf, missed, missList } from './duckMind.js';
-import { applyVer, lineCheck, numCheck, riskyOf, VERIFY_SYS, verifyPrompt, verifyOf, semantic, embedMissing, ensureTrust, fixKey, fixOf, tidyRefs, tidyText, strayWords, dropWords, MINE, noRefs, hasRefs, plainSay, manyAsked, tagged, noTag, hollow } from './duckTrust.js';
-import { doseGuard, isDoseNote, isCutNote } from './duckDose.js';
+import { applyVer, lineCheck, numCheck, riskyOf, VERIFY_SYS, verifyPrompt, verifyOf, semantic, embedMissing, ensureTrust, fixKey, fixOf, tidyRefs, tidyText, strayWords, dropWords, MINE, noRefs, hasRefs, plainSay, manyAsked, tagged, noTag, hollow, dropWeak } from './duckTrust.js';
+import { doseGuard, isDoseNote as isDose1, isCutNote, hasAmount } from './duckDose.js';
+import { groupGuard, groupsOf, isGroupNote } from './duckGroup.js';
 import { prove, needsProof, PROOF_SYS } from './duckProof.js';
 import { ddiTable, ddiNames, ddiPairs, ddiSecs, ddiAnswer, ddiAsk, whichOne, whichAsk } from './duckDdi.js';
 import { wantsHints, HINT_LAST, gaveAway, safeHint } from './duckHint.js';
@@ -80,6 +81,8 @@ export async function spend(env, day, acct, dev, ip) {
 }
 // said when nothing the review could stand behind is left (owner, 2026-12-22); the chat puts «دوّر عالإنترنت» under it
 const isEn = (q) => !/[\u0600-\u06FF]/.test(q);
+const isDoseNote = (l) => isDose1(l) || isGroupNote(l);
+const NO_DOSE = (q) => (isEn(q) ? "This dose is not in the site's notes, and I found no reliable source for it on the web." : 'هالجرعة مش موجودة بشرح الموقع، وما لقيتها بمصدر موثوق عالإنترنت.');
 const NO_ANSWER = (q, web) => (isEn(q)
   ? (web ? 'I found no reliable source for this on the web (social media and AI-written pages are left out).' : 'I could not find a reliable answer to this question.')
   : (web ? 'ما لقيت مصدر موثوق لهالسؤال عالإنترنت (مواقع التواصل وأجوبة الذكاء الاصطناعي ما بعتمد عليها).' : 'ما لقيت جواب موثوق لهالسؤال.'));
@@ -877,6 +880,15 @@ async function redo(env, day, origin, { q, off, hist = [], how = '', mine = fals
 const doseSrc = (secs, q, hist = [], own = '') => [...secs.map((d) => ({ h: `${d.h} ${d.en || ''}`, t: d.t })), ...(own ? [{ t: own }] : []), { t: [q, ...hist.map((x) => x.q)].join('\n'), own: 1 }];
 // sc / im: the section's scene and pictures, which the chat shows under the answer (build-duck-index.mjs)
 const srcOf = (secs) => secs.map((d, k) => ({ n: k + 1, i: d.i, k: d.k || '', h: d.h, s: d.s, r: d.r, c: d.c, ...(d.url ? { url: d.url } : {}), ...(d.sc ? { sc: d.sc } : {}), ...(d.im ? { im: d.im } : {}) }));
+// the last checks of a risky answer, in code: a dose in no source, a drug with no source for this group of patients (duckGroup.js), a
+// line its own source does not say
+function guarded(a, { secs, asked, hist, own, web = false }) {
+  const g = doseGuard(a, doseSrc(secs, asked, hist, own), { web });
+  const last = hist.length && asked.length < 40 ? hist[hist.length - 1].q + '\n' : '';
+  const r = groupGuard(g.a, groupsOf(last + asked), secs, own, last + asked);
+  const lc = lineCheck(r.a, secs, own, isDoseNote), b = dropWeak(lc, secs);
+  return { lc: b === lc.a ? lc : lineCheck(b, secs, own, isDoseNote), dose: g.cut, group: r.cut, noDrug: r.cut > 0 && !r.left };
+}
 // dose: a risky question, so a dose no source has is taken out (duckDose.js); 'web' when the sources are web results
 async function trust(env, day, { q, a, secs, file, seen, hist, p, verify, dose = '', asked = q, how = '' }) {
   // the student's own picture or file is a source as the notes are
@@ -891,13 +903,13 @@ async function trust(env, day, { q, a, secs, file, seen, hist, p, verify, dose =
     if (bad && bad.off) return { off: bad.off };
     if (bad) { const v = applyVer(tidyRefs(a), bad, srcText, own); ver = { by: got.by, n: v.fixed.length + v.doubt.length }; if (ver.n) { cur = v.a; lc = lineCheck(cur, secs, own); } }
   }
-  const g = dose ? doseGuard(cur, doseSrc(secs, asked, hist, own), { web: dose === 'web' }) : null;
-  if (g) lc = lineCheck(g.a, secs, own, isDoseNote);
+  const g = dose ? guarded(cur, { secs, asked, hist, own, web: dose === 'web' }) : null;
+  if (g) lc = g.lc;
   const chk = { lines: lc.lines, v: lc.v, nums: numCheck(lc.a, srcText) };
   if (lc.cut) chk.cut = lc.cut;
   if (ver) chk.ver = ver;
-  if (g && g.cut) chk.dose = 1;   // the chat puts «دوّر عالإنترنت» right under it
-  return { a: lc.a, chk };
+  if (g && (g.dose || g.group)) chk.dose = 1;   // the chat puts «دوّر عالإنترنت» right under it
+  return { a: lc.a, chk, lost: g && g.dose > 0, noDrug: !!g && g.noDrug };
 }
 
 let embAt = 0, embDone = false;
@@ -914,6 +926,10 @@ async function cachedWeb(cache, q, make) {
   return v;
 }
 
+// the question is how much; the writer says it does not know; a drug is asked for as well
+const DOSE_Q = /جرع|القصوى|أقصى|الحد ال[أا]على|(?:قديش|كم)\s+(?:ب?[نتيا]?عطي|ب?[تي]?[اأ]خد|لازم)|\bdos(?:e|es|age|ing)\b|\bmax(?:imum)?\b/i;
+const UNSURE = /مش مت[أا]كد|مش موجود[ةه]? (?:ب|في)|مش مذكور|ما بقدر [أا]حدد|not sure|not (?:stated|mentioned|specified)/i;
+const DRUG_Q = /علاج|بنعطي|بناخد|شو (?:ال)?دوا|treat|which drug|what drug/i;
 // a reply that needs no notes (the router's `talk`): from the conversation alone
 const TALK_SYS = [
   'إنت «البطة» (Quack)، مساعد دراسة لطلاب الجامعة على موقع PharmaDuck، وبتحكي مع طالب بمحادثة. ردّ على رسالته الجديدة من المحادثة نفسها.',
@@ -1059,10 +1075,10 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
     // the same rule as a risky answer: the corrected answer comes back whole, with its checks done again
     const srcText = [q, ...secs.map((d) => `${d.h} ${d.en || ''} ${d.t}`), own].join('\n');
     const v = applyVer(a1, bad, srcText, own);
-    const g = note || riskyOf('', q) ? doseGuard(note ? `${v.a}\n${note}` : v.a, doseSrc(secs, q, [], own)) : null;
-    const lc = lineCheck(g ? g.a : v.a, secs, own, isDoseNote);
+    const g = note || riskyOf('', q) ? guarded(note ? `${v.a}\n${note}` : v.a, { secs, asked: q, hist: [], own }) : null;
+    const lc = g ? g.lc : lineCheck(v.a, secs, own, isDoseNote);
     if (hollow(lc.a, a, q, isDoseNote)) return nothing();
-    return [200, { a: lc.a, chk: { lines: lc.lines, v: lc.v, nums: numCheck(lc.a, srcText), ver: { by: got.by, n: v.fixed.length + v.doubt.length }, ...(g && g.cut ? { dose: 1 } : {}) }, left }];
+    return [200, { a: lc.a, chk: { lines: lc.lines, v: lc.v, nums: numCheck(lc.a, srcText), ver: { by: got.by, n: v.fixed.length + v.doubt.length }, ...(g && (g.dose || g.group) ? { dose: 1 } : {}) }, left }];
   }
   if (path !== '/duck/ask') return null;
   const deck = isDeck(body && body.mode);
@@ -1184,7 +1200,7 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
   const check = !!body.check && !hway && (!mode || mode === 'again');
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
-  const ck = await sha('v9|' + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + size + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v10|' + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + size + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = await cache.match(key);
   if (hit) { const j = await hit.json(); return [200, { src, ...j, cached: true }]; }
@@ -1216,7 +1232,7 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
   if (!got && big) { got = await ask({ file: { ...file, t: file.t.slice(0, DOC_BIG), cut: true }, ...(long ? { size: '' } : {}) }, false, long ? 2600 : max, { strong: risky, mine: true }); less = long && !!got; }
   if (!got) { await back(); return [503, { error: 'busy' }]; }
 
-  let out, keep = true;
+  let out, keep = true, web2 = false;
   const cut = isJson(mode0) ? { a: got.a, raw: '' } : cutCheck(got.a);
   let raw = cut.a.slice(0, long ? 40000 : deck ? 16000 : 4000);
   if (!isJson(mode0)) {
@@ -1283,10 +1299,40 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
       const r2 = clean(g), t2 = await trust(env, day, { q: mean ? `${q}\n(المقصود: ${mean})` : q, a: tidyRefs(r2), secs, file, seen, hist, p: g.p, verify: true, dose, asked: q, how: hway });
       return t2.off || asksBack(t2.a) || hollow(t2.a, r2, q, isDoseNote) ? null : { g, t: t2 };
     };
-    if (!tableSays && (asksBack(tr.a) || hollow(tr.a, raw, q, isDoseNote))) {
-      const r = await again();
-      if (!r) return [200, { ...none(q), left: await back() }];
-      got = r.g; tr = r.t; src2 = null;
+    // The dose asked for is in no source, or no drug it gave has a source for this patient: what is left of the answer is not one
+    // (owner, 2026-12-22). Trusted sites are searched at once, and it is answered from them with their links
+    const viaWeb = async () => {
+      if (!(await cache.match(new Request('https://duck.cache/web2/' + (await sha((mean || q).toLowerCase())))))) {
+        await ensure(env);
+        if ((await bump(env, 'w:' + dev, day, +env.DUCK_WEB_DAY || 20)) < 0 && !(await boss(env, body, now))) return null;
+      }
+      // each part of the question is searched too («للبالغ، ولمريض الكبد»)
+      const fs = await Promise.all([mean || q, ...(parts.length > 1 ? parts.slice(0, 2) : [])].map((x) => cachedWeb(cache, x, () => webFind(env, x)).catch(() => ({ hits: [] }))));
+      const hits = fs[0].hits.map((_, i) => fs.map((f) => f.hits[i])).concat([fs.slice(1).map((f) => f.hits[0])]).flat().filter((h, i, l) => h && l.findIndex((y) => y && y.url === h.url) === i).slice(0, 8);
+      if (!hits.length) return null;
+      const ws = hits.map((h, k) => ({ i: 'w' + k, k: 'web', h: h.t, s: webHost(h.url), t: h.s, url: h.url }));
+      const g = await answer(env, day, promptOf(q, ws, hist, 'web', { how: hway, mean, mem, parts, more: 'جاوب عن كل حالة أو فئة بالسؤال بسطر لحالها، والجرعة مع وحدتها زي ما هي بالنتيجة. اللي مش بالنتائج احكي إنه مش موجود فيها.' }), null, undefined, false, 1800, { strong: true, hedge: HEDGE_ASK, until: Date.now() + 25000 });
+      if (!g) return null;
+      const r2 = clean(g), t2 = await trust(env, day, { q: mean ? `${q}\n(المقصود: ${mean})` : q, a: tidyRefs(r2), secs: ws, hist, p: g.p, verify: true, dose: 'web', asked: q, how: hway });
+      if (t2.off || t2.noDrug || hollow(t2.a, r2, q, isDoseNote) || (asksDose && !hasAmount(t2.a))) return null;
+      t2.chk.v = 'web';
+      return { g, t: t2, ws };
+    };
+    const asksDose = !mode && DOSE_Q.test(q);
+    const canWeb = risky && !mode && !hints && !file && !seen && !img && !pairs.length;
+    const bad = asksDose && (tr.lost || UNSURE.test(tr.a)), thin = asksDose && !hasAmount(tr.a);
+    let done = false;
+    if (canWeb && (bad || thin || tr.noDrug)) {
+      const r = await viaWeb();
+      if (r) { got = r.g; tr = r.t; src2 = r.ws; web2 = done = true; }
+      // nothing there either: one sentence, not counted. An answer that lost nothing stays, and so does the drug when it was asked for too
+      else if (tr.noDrug || (bad && !DRUG_Q.test(q))) { const n = none(q); return [200, { ...n, a: asksDose ? NO_DOSE(q) : n.a, left: await back() }]; }
+    }
+    if (!done && !tableSays && (asksBack(tr.a) || hollow(tr.a, raw, q, isDoseNote))) {
+      const r = await again(), w = !r && canWeb ? await viaWeb() : null;
+      if (w) { got = w.g; tr = w.t; src2 = w.ws; web2 = true; }
+      else if (!r) return [200, { ...none(q), left: await back() }];
+      else { got = r.g; tr = r.t; src2 = null; }
     }
     // the review or the second writing may have put the answer in
     if (hints && tr.a !== tidyRefs(raw) && await gaveAway(env, q, tr.a, said)) { tr = { a: safeHint(q, secs), chk: undefined }; src2 = []; keep = false; }
@@ -1303,7 +1349,7 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
   out.ck = ck;
   if (less) out.size = 'm';   // not the detailed one asked for: the card says so, and it is not kept
   // the web changes: its answers are kept a day, not a week
-  if (!less && keep) await cache.put(key, new Response(JSON.stringify(out), { headers: { 'Content-Type': 'application/json', 'Cache-Control': `max-age=${web ? 86400 : CACHE_S}` } }));
+  if (!less && keep) await cache.put(key, new Response(JSON.stringify(out), { headers: { 'Content-Type': 'application/json', 'Cache-Control': `max-age=${web || web2 ? 86400 : CACHE_S}` } }));
   // how long each part took, for developers (the chat shows it to them only)
   return [200, { src, ...out, cached: false, left, ms: { find: t0 - now, ans: t1 - t0, ver: Date.now() - t1 } }];
 }

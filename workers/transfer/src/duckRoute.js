@@ -31,6 +31,7 @@
 //   → { steps: [{ do, topic, n }] } | { ask, opts: [{ t, do, topic }] } | { none: 1 }
 // It costs no question of the day (counted apart, ROUTE_DAY per device) and is kept a day per message and context.
 import { riskyOf } from './duckTrust.js';
+import { setSay, spell } from './duckSay.js';
 
 const ROUTE_DAY = 300;
 export const DOS = {
@@ -204,7 +205,7 @@ export async function route(body, env, now, bump, smart, miss, opt = {}) {
   const cards = (Array.isArray(body.cards) ? body.cards : []).slice(0, 3).map((x) => ({ ref: str(x && x.ref, 3), say: str(x && x.say, 1200) })).filter((x) => /^c\d$/.test(x.ref) && x.say);
   const refs = cards.map((x) => x.ref);
   const mem = str(body.mem, 1500), how = str(body.how, 160), hint = str(body.hint, 20), file = str(body.file, 5).replace(/[^a-z]/g, '');
-  const key = new Request('https://duck.cache/route/' + (await sha('v12|' + mem + '|' + file + '|' + how + '|' + hint + '|' + q.toLowerCase() + '|' + h.map((x) => x.q + '>' + x.a).join('|') + '|' + cards.map((x) => x.ref + x.say).join('|'))));
+  const key = new Request('https://duck.cache/route/' + (await sha('v13|' + mem + '|' + file + '|' + how + '|' + hint + '|' + q.toLowerCase() + '|' + h.map((x) => x.q + '>' + x.a).join('|') + '|' + cards.map((x) => x.ref + x.say).join('|'))));
   const hit = opt.exam ? null : await caches.default.match(key);
   if (hit) return [200, await hit.json()];
   const day = new Date(now).toISOString().slice(0, 10);
@@ -245,6 +246,10 @@ export async function route(body, env, now, bump, smart, miss, opt = {}) {
     return s;
   });
   if (out && out.off) out.say = offSay(q);
+  // only the way he wants to be helped: the site's own words; any other reply is checked for slips of spelling
+  else if (out && out.say && out.how) { out.say = setSay(out.how, q); out.quick = []; }
+  else if (out && out.say) { out.say = spell(out.say, q); out.quick = out.quick.map((x) => spell(x, q)); }
+  if (out && out.ask) { out.ask = spell(out.ask, q); out.opts.forEach((o) => { o.t = spell(o.t, q); }); }
   const did = (x) => (!x ? '' : x.say ? 'say' : x.ask ? 'ask' : x.steps.map((y) => `${y.do}${y.topic ? ': ' + y.topic : ''}`).join(' + '));
   if (opt.exam) return [200, { out, first: did(first), smart: !!(out && out.sure === 2), need, why: why || (opt.why || []).join(' · '), wait: (opt.why || {}).wait }];
   // with a file only «is it a conversion?» was asked, so nothing is learned from it

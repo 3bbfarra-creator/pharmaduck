@@ -53,7 +53,7 @@ async function item(n, name, fn) {
 }
 const all = (o) => { const bad = Object.entries(o).filter(([, v]) => !v).map(([k]) => k); return bad.length ? 'no: ' + bad.join(' · ') : true; };
 
-const T = await from(path.join(SRC, 'duckTrust.js')), C = await from(path.join(WEB, 'lib/duckCalc.js')), W = await from(path.join(SRC, 'duckWeb.js')), P = await from(path.join(SRC, 'duckProof.js')), I = await from(path.join(SRC, 'duckDdi.js')), H = await from(path.join(SRC, 'duckHint.js'));
+const T = await from(path.join(SRC, 'duckTrust.js')), C = await from(path.join(WEB, 'lib/duckCalc.js')), W = await from(path.join(SRC, 'duckWeb.js')), P = await from(path.join(SRC, 'duckProof.js')), I = await from(path.join(SRC, 'duckDdi.js')), H = await from(path.join(SRC, 'duckHint.js')), G = await from(path.join(SRC, 'duckDose.js')), Gr = await from(path.join(SRC, 'duckGroup.js'));
 const DDI = fs.existsSync(path.join(IDX, 'ddi.json')) ? JSON.parse(fs.readFileSync(path.join(IDX, 'ddi.json'), 'utf8')) : null;
 
 // 1–4
@@ -135,6 +135,54 @@ await item(6, 'an English answer keeps a mechanism when the writer left it out',
   const r = await ddi('rifampin and warfarin together?', 'What to do: monitor INR closely [1].');
   return all({ mech: /\nMechanism/.test(r.a), todo: /\nWhat to do: /.test(r.a) });
 });
+const rt = async (body, reply) => { S = { route: JSON.stringify(reply) }; seen.length = 0; cache.clear(); const r = await route({ id: 'd', ...body }, env(), Date.now(), async () => 5, async (sys, t) => say(sys, t, 'smart'), null); return r[1]; };
+// after the fix (owner, 2026-12-22): أ, ب, ج
+const PQ = 'شو الجرعة القصوى للباراسيتامول باليوم للبالغ، ولمريض الكبد؟', PIDS = near(/paracetamol/i).slice(0, 3);
+const web = (site, main, more = {}) => ({ tavily: site, web0: 1, main: (us) => (/نتائج بحث بالإنترنت/.test(us) ? main : more.first), ...more });
+const TV = { TAVILY_API_KEY: 'x' };
+await item(18, 'a bound that lost its number takes its sentence with it, bracket or not', async () => {
+  const src = [{ h: 'Paracetamol', t: 'Paracetamol 4 g/day للبالغ' }, { t: PQ, own: 1 }], g = (a) => G.doseGuard(a, src).a;
+  const a = g('الجرعة القصوى للبالغ 4 g باليوم [1].\nأما بالنسبة لمريض الكبد، فيُنصح بعدم تجاوز (2 g/يوم) [1].'), b = g('الجرعة القصوى للبالغ 5 g باليوم [1].\nأما بالنسبة لمريض الكبد فلازم يكون بحذر [1].');
+  const c = g('الـ paracetamol آمن للكبد (بحد أقصى 2 g/يوم، أو أقل) مع مراقبة الإنزيمات.'), d = g('الـ paracetamol ممنوع تجاوز 2 g/يوم.');
+  return all({ keepsAdult: /4 g/.test(a), noHalf: !/تجاوز|بالنسبة/.test(a), notSecondHalf: !/^\s*أما/.test(b), brackets: ![a, b, c, d].some((x) => (x.match(/\(/g) || []).length !== (x.match(/\)/g) || []).length), restStays: /مراقبة الإنزيمات/.test(c) && !/أو أقل/.test(c), bare: !/تجاوز/.test(d) });
+});
+await item(18, 'the dose asked for is not in the notes: answered from trusted sites, both cases, with links', async () => {
+  const site = [{ title: 'Acetaminophen', url: 'https://www.ncbi.nlm.nih.gov/books/NBK1', content: 'Acetaminophen maximum daily dose for adults is 4 g/day. In patients with liver disease the acetaminophen maximum is 2 g/day.' }];
+  const r = await ask({ q: PQ, ids: PIDS, study: 1 }, web(site, 'من الإنترنت:\nالبالغ: لحد 4 g/day من الـ paracetamol [1].\nمريض الكبد: لحد 2 g/day من الـ paracetamol [1].', { first: 'الـ paracetamol للبالغ 7 g باليوم [1].\nأما بالنسبة لمريض الكبد فبعدم تجاوز (3.3 g/يوم) [1].' }), TV);
+  return all({ adult: /4 g/.test(r.a), liver: /2 g/.test(r.a), notTheOld: !/3\.3|7 g/.test(r.a), link: r.src.length > 0 && r.src.every((s) => /^https/.test(s.url || '')), label: r.chk && r.chk.v === 'web' });
+});
+await item(18, 'and when no site has it: one sentence, not counted, not kept', async () => {
+  const r = await ask({ q: PQ, ids: PIDS, study: 1 }, web([{ title: 'x', url: 'https://www.facebook.com/a', content: '2 g/day' }], '', { first: 'الـ paracetamol للبالغ 7 g باليوم [1].\nلمريض الكبد لازم نراقب إنزيمات الكبد باستمرار [1].' }), TV);
+  return all({ says: /هالجرعة مش موجودة/.test(r.a), one: r.a.split('\n').length === 1, nothingLeft: !/نراقب/.test(r.a), free: r.used === 0, notKept: r.kept === 0 });
+});
+const UQ = 'وحدة حامل معها UTI، شو بنعطيها؟', GEN = docs.find((d) => /co-trimoxazole وcefalexin/.test(d.t)), PREG = docs.find((d) => /ممنوعات الحامل/.test(d.t) && /Nitrofurantoin/.test(d.t));
+await item(19, 'a drug for a pregnant woman needs a source that speaks of pregnancy', async () => {
+  const r = await ask({ q: UQ, ids: [GEN.i, PREG.i], study: 1 }, { main: 'أدوية الاختيار إلها: Amoxicillin، Cefalexin [2].\nوممكن كمان TMP-SMX لمدة 3 أيام [1].\nCiprofloxacin ممنوع للحامل [2].', pick: '{"use":[1,2]}' });
+  return all({ out: !/TMP-SMX/.test(r.a), stays: /Amoxicillin/.test(r.a) && /Cefalexin/.test(r.a), warning: /Ciprofloxacin ممنوع/.test(r.a), said: /ما لقينا مصدر/.test(r.a) });
+});
+await item(19, 'forbidden there is not backing, and one of two goes alone', async () => {
+  const t = (a, s) => Gr.groupGuard(a, Gr.groupsOf(UQ), s, '', UQ);
+  const a = t('الخيار المناسب Trimethoprim [1].', [PREG]), b = t('ممكن نعطيها Nitrofurantoin أو TMP-SMX لمدة 7 أيام [1].', [PREG]), c = t('الخيار TMP-SMX لأنه بيغطي E. coli منيح.\nالجرعة لمدة 3 أيام.', [GEN]);
+  return all({ banned: a.left === 0 && !/Trimethoprim/.test(a.a), two: /Nitrofurantoin لمدة/.test(b.a) && !/TMP/.test(b.a), rest: !/coli|3 أيام/.test(c.a) });
+});
+await item(19, 'every group is seen, and a question about none is left alone', async () => all({
+  lact: Gr.groupsOf('شو بينفع مسكّن لمرضعة؟')[0] === 'lact', child: Gr.groupsOf('طفل عنده حرارة')[0] === 'child', renal: Gr.groupsOf('مضاد لمريض كلى')[0] === 'renal', liver: Gr.groupsOf('patient with cirrhosis')[0] === 'liver',
+  none: !Gr.groupsOf('شو آلية الـ furosemide بالكلى؟').length && !Gr.groupsOf('الـ lactate عالي').length,
+}));
+await item(19, 'a risky answer has no line its source does not say', async () => {
+  const r = await ask({ q: UQ, ids: [GEN.i, PREG.i], study: 1 }, { main: 'أدوية الاختيار للحامل: Amoxicillin، Cefalexin [2].\nالسفن الشراعية القديمة كانت تقطع المحيطات الكبيرة شهور طويلة [2].', pick: '{"use":[1,2]}' });
+  return all({ gone: !/السفن/.test(r.a), noWeak: !r.chk.lines.includes('weak'), stays: /Amoxicillin/.test(r.a) });
+});
+await item(19, 'an Arabic line from an English source is not «weak» when the drug and the numbers are there', async () => {
+  const s = [{ h: 'Lactation', t: 'Ibuprofen is compatible with breastfeeding at 400 mg because very little passes into milk.' }], v = (a) => T.lineCheck(a, s).lines[0];
+  return all({ same: v('الـ ibuprofen مناسب للمرضعة لأنه كمية قليلة كتير منه بتوصل للحليب [1].') === 'ok', otherDrug: v('الـ naproxen مناسب للمرضعة لأنه كمية قليلة كتير منه بتوصل للحليب [1].') === 'weak', otherNumber: v('الـ ibuprofen مناسب للمرضعة 900 لأنه كمية قليلة كتير منه بتوصل للحليب [1].') === 'weak' });
+});
+await item(20, 'the replies that only set the way of helping are the site\'s own; the rest is spelled right', async () => {
+  const a = await rt({ q: 'من هلأ تلميحات بس بدون الجواب' }, { say: 'ولا يمهك، ابعتلي السؤل', quick: ['السؤل'], how: 'تلميحات بس بدون الجواب', sure: true });
+  const n = await rt({ q: 'ارجع جاوبني عادي', how: 'تلميحات بس' }, { say: 'ماشي يا بطل السؤل', how: 'normal', sure: true });
+  const b = await rt({ q: 'مش فاهم اشي وبكرا عندي امتحان' }, { say: 'ولا يمهك، ابعتلي السؤل وبنبلش سوا', quick: ['هي السؤل'], sure: true });
+  return all({ hints: /^تمام، من هلأ تلميحات بس/.test(a.say) && a.how && !a.quick.length, normal: /العادية/.test(n.say), spelled: b.say === 'ولا يهمك، ابعتلي السؤال وبنبلش سوا', quick: b.quick[0] === 'هي السؤال' });
+});
 await item(12, 'a question asked back is not an answer', async () => {
   const r = await ask({ q: 'شو جرعة الـ colistin لمريض الكلى؟', ids: [1, 2], study: 1 }, { main: 'شو قصدك بالضبط؟ وضّحلي سؤالك عشان أساعدك.' });
   return all({ says: /ما لقيت جواب موثوق/.test(r.a), free: r.used === 0 });
@@ -189,7 +237,6 @@ await item(10, '«والـ X معه؟» after two drugs: both are answered', asy
 await item(10, 'one drug before it: not treated as two', () => (I.whichOne ? all({ one: !I.whichOne('والـ ibuprofen معه؟', [{ q: 'شو الـ warfarin؟', a: '' }], DDI), three: !I.whichOne('شو الـ ibuprofen؟', [{ q: 'warfarin مع aspirin؟', a: '' }], DDI) }) : 'not there'));
 
 // 11, 13, 14 in the router
-const rt = async (body, reply) => { S = { route: JSON.stringify(reply) }; seen.length = 0; cache.clear(); const r = await route({ id: 'd', ...body }, env(), Date.now(), async () => 5, async (sys, t) => say(sys, t, 'smart'), null); return r[1]; };
 await item(11, 'nothing to do with study: a short Palestinian reply, no buttons about it', async () => {
   const r = await rt({ q: 'مين هيفوز بالدوري السنة' }, { say: 'ازيك، عايز تعرف مين هيكسب دلوقتي؟', off: true, quick: ['الأهلي', 'الزمالك'], sure: true });
   return all({ reply: /للدراسة بس|بطة دراسة/.test(r.say), noButtons: !(r.quick || []).length, notEgyptian: !/عايز|دلوقتي|ازيك/.test(r.say) });

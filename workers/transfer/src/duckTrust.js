@@ -8,6 +8,7 @@
 //   VERIFY_*     8. a second model, from another provider, reads the sources and the answer and names the wrong lines
 //   semantic()   4. search by meaning (Workers AI bge-m3, Arabic and English), merged with the browser's word search
 //   reports      7. «بلّغ عن غلط»: duck_report; a developer's correction goes in duck_fix and is answered before the cache
+import { subsOf, meet } from './duckNames.js';
 import { words } from './duckText.js';
 
 export async function sha(s) {
@@ -112,6 +113,14 @@ const OUT_TAG = /\s*[[(]\s*من برّ?ا (?:شرح الموقع|الشرح)\s*:
 
 // own: the text of the student's picture or file. Lines from it are `mine`: neither the notes nor unsourced
 // isNote: a line the site wrote itself (duckDose.js)
+// an Arabic line taken from an English source shares no words with it: the substances and the numbers are compared instead
+const latin = (s) => (s.match(/[a-z]/gi) || []).length > (s.match(/[\u0600-\u06FF]/g) || []).length;
+function sameThing(l, ds) {
+  const t = ds.map((d) => `${d.h} ${d.en || ''} ${d.t}`).join('\n'), s = noRefs(l);
+  if (latin(s) || !latin(t)) return false;
+  const nums = digits(s).match(/\d+(?:\.\d+)?/g) || [], have = new Set(digits(t).match(/\d+(?:\.\d+)?/g) || []);
+  return meet(subsOf(s), subsOf(t)) && nums.every((n) => have.has(n));
+}
 export function lineCheck(a0, secs, own = '', isNote = () => false) {
   let cut = 0;
   const n = secs.length;
@@ -138,7 +147,7 @@ export function lineCheck(a0, secs, own = '', isNote = () => false) {
       const have = new Set(); refs.forEach((k) => bag[k] && bag[k].forEach((w) => have.add(w)));
       const share = ws.filter((w) => have.has(w)).length / Math.max(1, ws.length);
       // a cited line that hardly shares a word with what it cites: the citation does not back it
-      if (ws.length >= 6 && share < 0.2) { bad++; return 'weak'; }
+      if (ws.length >= 6 && share < 0.2 && !sameThing(l, refs.map((k) => secs[k]).filter(Boolean))) { bad++; return 'weak'; }
       ok++; return 'ok';
     }
     if (out) return 'out';
@@ -150,6 +159,19 @@ export function lineCheck(a0, secs, own = '', isNote = () => false) {
   // citation says nothing of where it is from
   const v = blank(a, isNote) ? 'none' : mine && !ok ? (!outs && bad / any <= 0.2 ? 'mine' : 'mineOut') : none || !n ? 'none' : !any ? '' : ok && !outs && bad / any <= 0.2 ? 'site' : ok ? 'mixed' : 'out';
   return { a, lines, v, cut };
+}
+
+// a risky answer keeps no line its source does not say (owner, 2026-12-22): cited to the section that does say it, or left out. Every line
+// goes back through lineCheck after
+export function dropWeak(lc, secs) {
+  if (!lc.lines.includes('weak')) return lc.a;
+  const bag = secs.map((d) => new Set(words(`${d.h} ${d.en || ''} ${d.t}`)));
+  return lc.a.split('\n').map((l, i) => {
+    if (lc.lines[i] !== 'weak') return l;
+    const ws = Array.from(new Set(words(l.replace(/\[\d{1,2}\]/g, ''))));
+    const best = bag.map((b, k) => [ws.filter((w) => b.has(w)).length / ws.length, k]).sort((x, y) => y[0] - x[0])[0];
+    return best && best[0] >= 0.4 ? `${l.replace(/[ \t]*\[\d{1,2}\]/g, '').trimEnd()} [${best[1] + 1}]` : null;
+  }).filter((l, i, all) => l !== null && !(/[:：]\**\s*$/.test(l) && i + 1 < all.length && all.slice(i + 1).every((x) => x === null || !x.trim()))).join('\n').trim();
 }
 
 // what is left of an answer once its marks, titles and the site's own notes are off: '' when it says nothing
