@@ -7,7 +7,8 @@
       (JSON, one question); /duck/pcheck looks each one up in OpenAlex and Crossref, and a link opens Google Scholar;
    3. the studies: /duck/pfind brings real studies with their abstracts from PubMed and OpenAlex, /duck/pget adds one by
       DOI or PMID; the student picks MIN_STUDIES or more. Their references are written here from that data (vancouver);
-      Each comes graded against this proposal (g: 2 direct, 1 near, 0 far): a far one is hidden and never counts;
+      Each comes graded against this proposal (g: 2 direct, 1 near, 0 far): a far one is thrown away (sortFound), the
+      best of the rest are ticked, and only ticked ones reach the file;
    4. (stage two) the writing, section by section, in the proposal's own voice, by the rules of the worker's humanize.js
       and checked against the abstracts there. What the student did not decide is written [to be set by the researcher].
    Every proposal gets a voice (owner: «كل بروبوزل ما يتشابه بستايل الكتابة مع التاني»): one choice in each of VOICE's
@@ -112,6 +113,14 @@ export const getStudy = (d, ref) => post('/duck/pget', { ref, about: about(d), t
 export const gradeOf = (s) => (s.g ?? 1);
 export const byGrade = (l) => l.map((s, k) => [s, k]).sort((a, b) => gradeOf(b[0]) - gradeOf(a[0]) || a[1] - b[1]).map((x) => x[0]);
 export const picksOk = (d) => d.pick.filter((k) => { const s = d.found.find((x) => x.k === k); return s && gradeOf(s) > 0; }).length;
+// what a search brought: the far ones are thrown away (only their keys stay, to count each once), and the best of the rest are
+// ticked until there are enough. One the student took off is not ticked again.
+export function sortFound(d, list) {
+  const have = new Set(d.found.map((s) => s.k)), fresh = list.filter((s, i) => !have.has(s.k) && list.findIndex((x) => x.k === s.k) === i);
+  const found = byGrade([...d.found, ...fresh].filter((s) => gradeOf(s) > 0));
+  const kept = d.pick.filter((k) => found.some((s) => s.k === k)), can = byGrade(kept.length ? fresh : found).filter((s) => gradeOf(s) > 0 && !kept.includes(s.k));
+  return { found, pick: [...kept, ...can.slice(0, Math.max(0, MIN_STUDIES - kept.length)).map((s) => s.k)], out: Array.from(new Set([...(d.out || []), ...[...d.found, ...fresh].filter((s) => gradeOf(s) === 0).map((s) => s.k)])) };
+}
 // more words for when the first ones find too little, 4 to a request
 export function wideOf(d) {
   const c = d.core || [], w0 = (g) => g && g[0];
