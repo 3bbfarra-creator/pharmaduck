@@ -292,6 +292,11 @@ await item(29, 'with no alternative anywhere, the warnings stay and it is said; 
   const r = await ask({ q, ids: near(/G6PD/).slice(0, 3), study: 1 }, web([], '', { first: 'لازم نتجنب الـ Sulfonamides لأنها بتسبب hemolytic anemia [1].\nالخيار الأنسب Amoxicillin [1].' }), TV);
   return all({ warned: /نتجنب الـ Sulfonamides/.test(r.a), out: !/Amoxicillin/.test(r.a), said: /ما لقينا بديل لنقص G6PD/.test(r.a), harm: !/TMP/.test(gg(q, 'الخيار الأنسب هو الـ TMP-SMX [1].', 'Sulfonamides مع G6PD deficiency = hemolytic anemia')) });
 });
+await item(29, 'a family member outside the drug list is seen, and a harm said of a drug is a warning', async () => {
+  const a = gg('مريض عنده حساسية أسبرين، شو المسكن البديل؟', 'البديل الـ Paracetamol [1]. وإذا بدو مضاد التهاب، فالـ Celecoxib قد يُستخدم ببعض الحالات كبديل [1].', 'x');
+  const b = gg('مريض عنده نقص G6PD ومعه UTI', 'لازم نتجنب الأدوية اللي بتسبب hemolytic anemia، وأهمها الـ Sulfonamides لأنها بتعمل تكسر بالدم [1].\nالـ Nitrofurantoin بيسبب hemolytic anemia [1].', 'x');
+  return all({ coxib: /Paracetamol/.test(a) && !/Celecoxib/.test(a), sulfa: /وأهمها الـ Sulfonamides/.test(b), nitro: /Nitrofurantoin بيسبب/.test(b) });
+});
 // how old a source is (duckWeb.js)
 await item(30, 'an old source: a newer one is searched for and goes first, else its year is beside it', async () => {
   const old = { title: 'Urinary Tract Infections During Pregnancy', url: 'https://www.aafp.org/pubs/afp/issues/2000/0201/p713.html', content: 'In pregnancy nitrofurantoin is used, avoid at term.' }, now = { title: 'UTI in pregnancy', url: 'https://cks.nice.org.uk/x', content: 'In pregnancy nitrofurantoin is the first choice, avoid at term. Last revised 2025.' };
@@ -602,6 +607,13 @@ await item(29, 'a paper keeps one order, a new part stays under its own heading,
   const page = W.pageText(['[Menu](/a) [Home](/b)', ...Array.from({ length: 90 }, (_, k) => `Line ${k} is a plain sentence about how this condition starts and what it does to people over time.`), 'The first-line treatment is described here in one full sentence, with the drug and its role for patients.'].join('\n'));
   const end = P.readPaper('# T\n## A\nنص [1].\n| أ | ب |\n|---|---|\n| 1 | 2 |\nالنوعان مختلفان بالسبب والعلاج.').text;
   return all({ end: /## الخاتمة\nالنوعان/.test(end), under: /### المواضع\nيصيب اليدين/.test(r.text), order: /المواضع[\s\S]*### العلاج[\s\S]*## B/.test(o), first: /^# T\n## Abstract/.test(o), notes: r.tell.length === 1, treat: /first-line/.test(page), menu: !/Menu/.test(page) });
+});
+await item(29, 'the sources come in one request and the paper in the next, counted once', async () => {
+  let n = 0; const o = { main: (us, sys) => { if (/plan the sources/.test(sys)) n++; return /plan the sources/.test(sys) ? PLAN : PAPER; } };
+  await paper(); const bodyOf = (b) => ({ q: 'اكتب بحث عن أنواع فقر الدم', mode: 'report', size: 'm', lang: 'ar', form: 'formal', find: 'أنواع فقر الدم', ids: [], ...b });
+  const base = { ...S, main: o.main }; const one = await ask(bodyOf({ gather: 1 }), base, { TAVILY_API_KEY: 'x' });
+  S = base; seen.length = 0; const r = await duck('/duck/ask', { id: 'dev1', ...bodyOf({}) }, env({ TAVILY_API_KEY: 'x' }), Date.now(), '1.1.1.1', 'https://x');
+  return all({ more: one.more === 1, planned: n === 1, wrote: /## References/.test(r[1].a), once: use.get('d:dev1') === 1 });
 });
 await item(29, 'no source: no paper, and not counted', async () => {
   const r = await paper({ tavily: [] });
