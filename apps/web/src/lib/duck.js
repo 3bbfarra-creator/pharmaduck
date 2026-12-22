@@ -86,12 +86,27 @@ export async function searchNotes(q, route = '', n = 4) {
 }
 
 // hist: the chat's earlier turns [{ q, a }]; a short follow-up («وليش؟») is searched together with the question before it
+/* The student's own free Gemini key (owner, 2026-12-22; components/DuckKey.jsx): on this device only. «token» in its name keeps it out
+   of «حسابي» and «نقل تقدمي» (SKIP in progressTransfer.js). The worker uses it for the request it comes with and stores nothing. */
+const GKEY = 'pd_duck_gkey_token';
+const WITH_KEY = /^\/duck\/(ask|see|verify|route|pfind|pget)$/;
+export const myKey = () => { try { return localStorage.getItem(GKEY) || ''; } catch { return ''; } };
+export const setKey = (k) => { try { if (k) localStorage.setItem(GKEY, k); else localStorage.removeItem(GKEY); } catch { /* storage blocked */ } };
+// 'ok' (and kept), 'bad', 'region', 'busy' or 'net'
+export async function tryKey(k) {
+  let s;
+  try { s = (await post('/duck/key', { gkey: k, id: deviceId() })).state; } catch (e) { s = e.code === 'net' ? 'net' : 'busy'; }
+  if (s === 'ok') setKey(k);
+  return s;
+}
 export async function post(path, body) {
   if (!URL_BASE) { const e = new Error('net'); e.code = 'net'; throw e; }
   let r;
-  try { r = await fetch(URL_BASE + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); }
+  const gkey = WITH_KEY.test(path) ? myKey() : '';
+  try { r = await fetch(URL_BASE + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(gkey ? { ...body, gkey } : body) }); }
   catch { const e = new Error('net'); e.code = 'net'; throw e; }
   const j = await r.json().catch(() => ({}));
+  if (j.own === 'bad') setKey('');   // Google refuses it now (deleted, or stopped)
   if (!r.ok) { const e = new Error(j.error || 'busy'); e.code = j.error || 'busy'; throw e; }
   return j;
 }

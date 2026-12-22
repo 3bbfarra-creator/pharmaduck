@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import DuckKey from '@/components/DuckKey.jsx';
 import { countQ } from '@/lib/duckTools';
 import { TriangleAlert, FlaskConical, LoaderCircle, LogIn, Search, ShieldCheck, ShieldAlert, ShieldX, ExternalLink, Check, Plus, Settings2, BookOpen, ChevronDown, ChevronUp, Sparkles, RotateCcw, PenLine, FileDown, FileText, Eye, EyeOff } from 'lucide-react';
 import { askDuck } from '@/lib/duck';
@@ -11,7 +12,7 @@ import DrawPreview from '@/components/DrawPreview.jsx';
 
 /* «بروبوزال» card (lib/duckProp.js tells the steps). `d` is the proposal as the chat keeps it ({ prop }), `set(fn)`
    changes it there. Only the title suggestions cost a question; the database searches are counted apart. */
-const ERRS = ['limit', 'guest', 'net'];
+const ERRS = ['limit', 'guest', 'ownout', 'day', 'net'];
 
 function Chips({ v, opts, on, dis }) {
   return (
@@ -96,6 +97,7 @@ export default function DuckProp({ d, set, busy, setBusy, route, t, en, onSignIn
     <div className="pd-dkd-err">
       <span>{err === 'bad' || err === 'ref' || err === 'none' ? T('err_' + err) : t('duck.err.' + err)}</span>
       {err === 'guest' && <button type="button" onClick={onSignIn}><LogIn size={14} />{t('duck.signin')}</button>}
+      {(err === 'guest' || err === 'limit') && <DuckKey t={t} />}
     </div>
   );
   const wait = say && <p className="pd-dkd-say"><LoaderCircle size={15} className="pd-dk-spin" aria-hidden="true" />{say}</p>;

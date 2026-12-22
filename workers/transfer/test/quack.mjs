@@ -699,6 +699,26 @@ await item(36, 'the night prepares only what the notes say, a student gets it fr
   } finally { globalThis.fetch = g0; }
 });
 
+// the student's own Gemini key (owner, 2026-12-22)
+await item(34, 'a student\'s own key answers past the day\'s limit; a used-up or refused one falls back to it', async () => {
+  const g0 = globalThis.fetch, q = 'شو آلية الـ furosemide؟', ids = near(/furosemide/i).slice(0, 2), t = 'الـ furosemide بيثبط Na-K-2Cl [1].';
+  let state = 200; const keys = new Set();
+  globalThis.fetch = async (u, o = {}) => {
+    if (!/generativelanguage/.test(String(u))) return g0(u, o);
+    keys.add(o.headers['x-goog-api-key']);
+    if (state === 400) return json2(400, { error: { code: 400, message: 'API key not valid. Please pass a valid API key.' } });
+    if (!o.body) return json2(200, { models: [] });
+    if (state === 429) return json2(429, { error: { details: [{ violations: [{ quotaId: 'GenerateRequestsPerDay', quotaValue: '20' }] }] } });
+    return json2(200, { candidates: [{ content: { parts: [{ text: t }] } }] });
+  };
+  const json2 = (status, x) => new Response(JSON.stringify(x), { status, headers: { 'content-type': 'application/json' } });
+  const go = async (gkey, used, st) => { state = st; S = { main: t }; cache.clear(); use.clear(); use.set('d:dev1', used); const r = await duck('/duck/ask', { id: 'dev1', q, ids, gkey }, env(), Date.now(), '1.1.1.1', 'https://x'); return { s: r[0], ...r[1], n: use.get('d:dev1') }; };
+  try {
+    const none = await go(undefined, 25, 200), own = await go('A'.repeat(39), 25, 200), out = await go('B'.repeat(39), 25, 429), site = await go('C'.repeat(39), 3, 429), dead = await go('D'.repeat(39), 25, 400);
+    return all({ limit: none.s === 429 && none.error === 'guest', own: own.s === 200 && /Na-K-2Cl/.test(own.a) && own.n === 25, sent: keys.has('A'.repeat(39)), out: out.s === 429 && out.error === 'ownout', site: site.s === 200 && site.n === 4, dead: dead.s === 429 && dead.error === 'guest' && dead.own === 'bad' });
+  } finally { globalThis.fetch = g0; }
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);

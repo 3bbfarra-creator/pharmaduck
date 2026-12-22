@@ -1,5 +1,6 @@
 // «اسأل البطة» (2026-12-20): a study duck that answers from the site's own «شرح».
 //   (src also carries sc: the section's scene and im: its pictures [[url, ar, en]], shown under the answer)
+//   (every request may carry gkey: the student's own Gemini key, see ownAnswer(); POST /duck/key { gkey, id } tries one)
 //   POST /duck/ask   { q, ids: [section ids], route, id: device, h: [{ q, a }] the chat's last turns, context only,
 //                      mode: 'teach' | 'quiz' (a chapter's step, MODES) | 'deck' | 'deckfill' (a presentation, JSON; find: its topic
 //                      for the library search), img: a picture (data: URL) the question is about,
@@ -647,6 +648,7 @@ async function outToday(env, m, day, e) {
 }
 const HEDGE = 2500;
 const routeSmart = (env, day, why = [], pre = 'rs:') => async (sys, text) => {
+  if (env.OWN) { const g = await ownAnswer(env, text, null, sys, false, 700, { quick: 1, hedge: HEDGE, within: 4000 }); if (g) return g.a; }
   if (!env.GEMINI_API_KEY) return null;
   // Flash-Lite, then 3.1 Flash-Lite with a free day of its own, then Gemma 4 (14,400 a day, but few a minute) for when both are
   // busy (owner, 2026-12-22: the exam kept saying «بستنى Gemini»); ROUTE_SMART_DAY each, and 8.5 s for all of them: the chat
@@ -721,7 +723,95 @@ const orderOf = (strong) => {
 };
 // opt.hedge: an entry still silent after that many ms keeps going while the next is asked beside it (3 at once at most), and the first
 // answer is taken · opt.within: no answer in that many ms → null (owner, 2026-12-22: «بيطول بالرد كثير»)
+/* A student's own free Gemini key (owner, 2026-12-22: «لما الطالب يخلص حده تطلعله رسالة اربط مفتاحك»). It lives on his device and comes
+   with each request as `gkey`; it is used for that request and never stored, logged or counted with the site's models. env.OWN:
+   { key, id: its hash, pay(): takes the question off the day after all, no: that refusal, bad: Google refused the key }.
+   Google's models are asked with it first; when they give nothing, the site's allowance pays and the usual chain answers. */
+const OWN_RE = /^[\w.-]{20,200}$/;
+const OWN_DAY = 300;   // a device's requests a day with its own key: the search and the second reader are still the site's
+const ownSick = new Map(), ownGood = new Map();   // «id:model» → until · id → until (a key Google accepted in the last hour)
+const ownRef = (e) => !!e && (e.status === 401 || e.status === 403 || (e.status === 400 && /api.?key/i.test(String(e.message))));
+async function ownAnswer(env, prompt, img, sys, big, max, opt) {
+  const O = env.OWN;
+  if (O.bad || (opt.skip && opt.skip.has('gemini'))) return null;
+  const e2 = Object.assign(Object.create(env), { GEMINI_API_KEY: O.key });
+  const end = Math.min(opt.within ? Date.now() + opt.within : Infinity, opt.until || Infinity);
+  const ids = await modelsOf(env, 'gemini');
+  const one = async (m) => {
+    const want = env[m.v] || m.want, model = !ids || !ids.length || ids.includes(want) ? want : ids.find((x) => m.like.test(x) && !NOT_CHAT.test(x));
+    const k = `${O.id}:${model}`;
+    if (!model || (img && !SEES.test(model)) || (big && !LONG.test(model)) || (ownSick.get(k) || 0) > Date.now()) return null;
+    try {
+      const a = await askGemini(e2, model, prompt, opt.quick ? false : m.think === 'low' ? 'low' : m.think !== false, img, sys, !opt.quick, max);
+      return a ? { a, by: m.id, p: 'gemini' } : null;
+    } catch (e) {
+      if (ownRef(e)) O.bad = true;
+      else ownSick.set(k, e && e.quota && e.quota.per === 'day' ? googleBack() : Date.now() + (modelErr(e) ? sickFor(e) : 60000));
+      if (opt.why) opt.why.push(`own ${m.id}: ${(e && e.status) || 'no reply'}`);
+      return null;
+    }
+  };
+  const on = new Map(), SLOW = {};
+  for (const m of [...orderOf(opt.strong).filter((x) => x.p === 'gemini' && x.id !== opt.not), null]) {
+    if (O.bad || Date.now() >= end) break;
+    if (m) on.set(m.id, one(m).then((got) => ({ id: m.id, got })));
+    const till = Math.min(end, m && opt.hedge && on.size < 3 ? Date.now() + opt.hedge : Infinity);
+    while (on.size) {
+      let t;
+      const x = await Promise.race([...on.values(), ...(till === Infinity ? [] : [new Promise((ok) => { t = setTimeout(() => ok(SLOW), Math.max(0, till - Date.now())); })])]).finally(() => clearTimeout(t));
+      if (x === SLOW) break;
+      if (x.got) return x.got;
+      on.delete(x.id);
+      if (m && (x.id === m.id || on.size < 3)) break;
+    }
+  }
+  return null;
+}
+// does Google accept the key (its model list: costs nothing); remembered an hour
+async function ownOk(env) {
+  const O = env.OWN;
+  if ((ownGood.get(O.id) || 0) > Date.now()) return true;
+  try {
+    await jsonOf(await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1', { headers: { 'x-goog-api-key': O.key }, signal: AbortSignal.timeout(6000) }), 'gemini list');
+    ownGood.set(O.id, Date.now() + 3600000);
+    return true;
+  } catch (e) { if (ownRef(e)) O.bad = true; return false; }
+}
+// who pays for a question: the student's key, or the day's allowance (`pay`), also when the key turns out to have nothing left
+async function gate(env, day, dev, pay) {
+  const O = env.OWN;
+  if (!O || !(await ownOk(env)) || (await bump(env, 'k:' + dev, day, OWN_DAY)) < 0) return pay();
+  let c = null;
+  O.pay = async () => { c = c || pay(); const x = await c; if (x.no) O.no = x.no; return !x.no; };
+  return { left: undefined, back: async () => { const x = await c; return x && x.back ? x.back() : undefined; } };
+}
+// POST /duck/key { gkey, id } → { state }: «اربط مفتاحك», one tiny question with the key
+async function keyCheck(env, body, day, ip) {
+  const dev = String((body && body.id) || '').replace(/[^a-z0-9]/gi, '').slice(0, 40);
+  if (!dev) return [400, { error: 'bad' }];
+  if (!env.OWN) return [200, { state: 'bad' }];
+  await ensure(env);
+  if ((await bump(env, 'kc:' + dev, day, 30)) < 0 || (await bump(env, 'kc:' + ip, day, 200)) < 0) return [200, { state: 'busy' }];
+  const m = CHAIN[0];
+  try {
+    await askGemini(Object.assign(Object.create(env), { GEMINI_API_KEY: env.OWN.key }), (await pick(env, m)) || m.want, 'رد بكلمة وحدة بس: تمام', false, null, '.', false, 20);
+    ownGood.set(env.OWN.id, Date.now() + 3600000);
+    return [200, { state: 'ok' }];
+  } catch (e) {
+    if (/location/i.test(String(e && e.message))) return [200, { state: 'region' }];
+    // used up for now, but it is a key that works
+    return [200, { state: ownRef(e) ? 'bad' : e && e.status === 429 ? 'ok' : 'busy' }];
+  }
+}
+
 async function answer(env, day, prompt, img, sys, big, max = 1800, opt = {}) {
+  if (env.OWN) {
+    const g = await ownAnswer(env, prompt, img, sys, big, max, opt);
+    if (g) return g;
+    // a side request, or one another provider must do, is not what the student is charged for
+    const side = opt.strong === 'check' || (opt.skip && opt.skip.has('gemini'));
+    if (!side && env.OWN.pay && !(await env.OWN.pay())) return null;
+  }
   const end = opt.within ? Date.now() + opt.within : Infinity;
   let won = false;
   const no = (m, x) => { if (opt.why) opt.why.push(`${m.id}: ${x}`); return null; };   // why nobody answered
@@ -841,8 +931,8 @@ async function see(body, env, now, ip) {
   await ensure(env);
   const day = new Date(now).toISOString().slice(0, 10);
   if (!(await boss(env, body, now))) {
-    if ((await bump(env, 'see:' + dev, day, +env.DUCK_SEE_DAY || 40)) < 0) return [429, { error: 'limit' }];
-    if ((await bump(env, 'ip:' + ip, day, +env.DUCK_IP_DAY || 200)) < 0) return [429, { error: 'limit' }];
+    const c = await gate(env, day, dev, async () => ((await bump(env, 'see:' + dev, day, +env.DUCK_SEE_DAY || 40)) < 0 || (await bump(env, 'ip:' + ip, day, +env.DUCK_IP_DAY || 200)) < 0 ? { no: [429, { error: 'limit' }] } : {}));
+    if (c.no) return c.no;
   }
   const got = await answer(env, day, 'شو مكتوب بهالصورة؟', img, SEE, false, 1800, { strong: 'read', hedge: HEDGE_SEE });
   if (!got) return [503, { error: 'busy' }];
@@ -1004,7 +1094,18 @@ export async function duckNight(env0, now) {
     ask: (q, i) => duck('/duck/ask', { id: 'night', q, ids: [i], pin: 1, study: 1 }, env, now, 'night', origin, true) });
 }
 
-export async function duck(path, body, env, now, ip, origin, paid = false) {
+export async function duck(path, body, env0, now, ip, origin, paid = false) {
+  const key = body && typeof body.gkey === 'string' && OWN_RE.test(body.gkey.trim()) ? body.gkey.trim() : '';
+  if (!key || env0.OWN) return duckOf(path, body, env0, now, ip, origin, paid);
+  const env = Object.assign(Object.create(env0), { OWN: { key, id: await sha(key) } }), O = env.OWN;
+  let r = await duckOf(path, body, env, now, ip, origin, paid);
+  if (!r) return r;
+  if (r[0] === 503 && O.no) r = O.no;
+  // both are used up: the key's day and the site's
+  if (r[0] === 429 && !O.bad && ['limit', 'guest'].includes(r[1].error)) r = [429, { ...r[1], error: 'ownout' }];
+  return O.bad ? [r[0], { ...r[1], own: 'bad' }] : r;
+}
+async function duckOf(path, body, env, now, ip, origin, paid) {
   store.use(env);
   const day = new Date(now).toISOString().slice(0, 10);
   if (path === '/duck/extra') {
@@ -1032,6 +1133,7 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
   }
   if (path === '/duck/ready') { try { return [200, await readyList(env, origin)]; } catch (e) { return [200, { q: [] }]; } }
   if (path === '/duck/see') return see(body, env, now, ip);
+  if (path === '/duck/key') return keyCheck(env, body, day, ip);
   // the smart router (duckRoute.js): what to do with a message, free
   if (path === '/duck/route') { await ensure(env); return route(body, env, now, bump, routeSmart(env, day), (x) => missed(env, now, x), { free: () => boss(env, body, now) }); }
   // the chat's hidden memory (duckMind.js): its older turns folded into a few lines
@@ -1114,7 +1216,7 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
     await ensure(env);
     let acct = null;
     if (body.token) { try { acct = await accountOf(env, body.token, now); } catch (e) { acct = null; } }
-    const c = await spend(env, day, acct, dev, ip);
+    const c = await gate(env, day, dev, () => spend(env, day, acct, dev, ip));
     if (c.no) return c.no;
     const left = c.left;
     // an interaction answer's first sources are the table's pairs
@@ -1178,7 +1280,7 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
     let acct = null;
     if (body && body.token) { try { acct = await accountOf(env, body.token, now); } catch (e) { acct = null; } }
     // back(): no answer came of it
-    if (mode !== 'again' || isAdminAcct(env, acct)) return spend(env, day, acct, dev, ip);
+    if (mode !== 'again' || isAdminAcct(env, acct)) return gate(env, day, dev, () => spend(env, day, acct, dev, ip));
     const who = 'ag:' + dev;
     if ((await bump(env, who, day, 10)) < 0 || (await bump(env, 'ip:' + ip, day, +env.DUCK_IP_DAY || 200)) < 0) return { no: [429, { error: 'limit' }] };
     return { left: undefined, back: async () => { await giveBack(env, [who, 'ip:' + ip], day); return undefined; } };
@@ -1287,7 +1389,7 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
     const wq = mean ? bareQ(mean) : q.length < 40 && hist.length ? hist[hist.length - 1].q + ' — ' + q : q;
     if (!(await cache.match(new Request('https://duck.cache/web4/' + (await sha(wq.toLowerCase())))))) {
       await ensure(env);
-      if ((await bump(env, 'w:' + dev, day, +env.DUCK_WEB_DAY || 20)) < 0 && !(await boss(env, body, now))) return [429, { error: 'limit' }];
+      if ((await bump(env, 'w:' + dev, day, +env.DUCK_WEB_DAY || 20)) < 0 && !(await boss(env, body, now))) return [429, { error: 'day' }];   // the web searches: a student's key does not add to them
     }
     const wf = await cachedWeb(cache, wq, () => webFind(env, wq));
     // the search worked and nothing in it can be relied on: said as it is, and not counted
@@ -1338,7 +1440,7 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
   // no Gemini left today: the file's first part goes to any model rather than no answer
   if (!got && big) { got = await ask({ file: { ...file, t: file.t.slice(0, DOC_BIG), cut: true } }, false, max, { strong: risky, mine: true }); }
   // every model is out: the notes themselves, word for word, rather than «busy»; free, and not kept
-  const own = !got && !mode0 && !img && !file && !seen && !hints ? secs.map((d, k) => [d, k]).filter(([d]) => !d.k).slice(0, 2) : [];
+  const own = !got && !(env.OWN && env.OWN.no) && !mode0 && !img && !file && !seen && !hints ? secs.map((d, k) => [d, k]).filter(([d]) => !d.k).slice(0, 2) : [];
   if (own.length) {
     const head = isEn(q) ? 'The free models are full right now. This is the closest part of the site\'s notes; ask again in a few minutes for a full answer.' : 'الموديلات المجانية مزحومة هلأ. هاد أقرب إشي من شرح الموقع، وارجع اسألني كمان كم دقيقة للجواب الكامل.';
     const a = [head, ...own.map(([d, k]) => `**${d.h}**\n${String(d.t).slice(0, 700).replace(/\n[^\n]*$/, '')} [${k + 1}]`)].join('\n\n');

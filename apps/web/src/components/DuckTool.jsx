@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import DuckKey from '@/components/DuckKey.jsx';
 import { ClipboardCheck, FileText, Layers, Table2, Workflow, Stethoscope, MessagesSquare, LayoutTemplate, CalendarDays, LoaderCircle, Play, X, Eye, EyeOff, RotateCcw, Download, Check, LogIn, Timer, Send, ExternalLink, Copy } from 'lucide-react';
 import { askDuck, chapters as allChapters } from '@/lib/duck';
 import NoteLine from '@/components/DuckNote';
@@ -10,7 +11,7 @@ import { Q, noteQ, READ, jsonOf, sectionGroups, siteQuestions, nameOf, makePlan,
    `set(fn)` changes it there. Setup is free; each request to the worker is one question of the day. «لو ما بده تفاصيل
    معينة تبين يقدر يشيلها» (owner, 2026-12-21) holds here too: parts can be hidden (d.hid) and brought back. */
 const ICON = { exam: ClipboardCheck, sum: FileText, cards: Layers, table: Table2, flow: Workflow, patient: Stethoscope, viva: MessagesSquare, poster: LayoutTemplate, plan: CalendarDays };
-const ERRS = ['limit', 'guest', 'net'];
+const ERRS = ['limit', 'guest', 'ownout', 'day', 'net'];
 const DAY = 864e5;
 const BOX_DAYS = [0, 1, 3, 7, 14, 30];
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -185,6 +186,7 @@ export default function DuckTool({ d, set, busy, setBusy, route, docFor, t, en, 
     <div className="pd-dkd-err">
       <span>{err === 'bad' ? T('bad') : err === 'nosrc' ? t('duck.trust.nosrc') : t('duck.err.' + err)}</span>
       {err === 'guest' && <button type="button" onClick={onSignIn}><LogIn size={14} />{t('duck.signin')}</button>}
+      {(err === 'guest' || err === 'limit') && <DuckKey t={t} />}
     </div>
   );
   const wait = say && <p className="pd-dkd-say"><LoaderCircle size={15} className="pd-dk-spin" aria-hidden="true" />{say}</p>;

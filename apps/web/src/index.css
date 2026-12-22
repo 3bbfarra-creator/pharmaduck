@@ -3545,3 +3545,20 @@ body.pd-dkc-on .pd-footer{display:none}
 @media (prefers-reduced-motion:reduce){
   .pd-qd,.pd-qd *,.pd-qwalk .prints svg,.pd-dkc-me,.pd-dkc-ans>*,.pd-dkc-ans>.pd-dk-txt>*,.pd-dkc-top .pd-dk-trust,.pd-dkc-hint,.pd-dkc-bar,.pd-dkc-bar::before,.pd-dkc-box,.pd-dkc-row,.pd-dkc-add,.pd-dkc .pd-dk-note,.pd-dkc-send,.pd-dkc-send .go{animation:none !important;transition:none !important}
 }
+
+/* «اربط مفتاحك» (components/DuckKey.jsx, 2026-12-22): the box it sits in is an invitation, not an error, so it is not red */
+.pd-dkc-bad:has(.pd-dkk),.pd-dkd-err:has(.pd-dkk),html.pd-light .pd-dkc-bad:has(.pd-dkk),html.pd-light .pd-dkd-err:has(.pd-dkk){color:inherit;background:none;border-color:transparent}
+.pd-dkk{flex:1 1 100%;display:grid;gap:10px;margin-top:8px;padding:14px;border-radius:14px;border:1px solid var(--pd-line,rgba(148,163,184,.3));background:var(--pd-card,rgba(148,163,184,.08));color:var(--pd-ink,inherit);font-size:14px;line-height:1.7}
+.pd-dkk>b{display:flex;align-items:center;gap:7px;font-size:15px}
+.pd-dkk p,.pd-dkc-bad .pd-dkk p{margin:0;font-size:14px}
+.pd-dkk ol{margin:0;padding-inline-start:22px;list-style:decimal;display:grid;gap:6px}
+.pd-dkk a{display:inline-flex;align-items:center;gap:5px;font-weight:700;text-decoration:underline;color:inherit}
+.pd-dkk input[type=password]{width:100%;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--pd-line,rgba(148,163,184,.4));background:transparent;color:inherit;font-size:16px}
+.pd-dkk label{display:flex;align-items:center;gap:8px;min-height:32px;cursor:pointer}
+.pd-dkk button[type=submit]{justify-content:center;min-height:44px;font-size:14px;font-weight:700;border-color:transparent;background:#047857;color:#fff}
+.pd-dkk button:disabled{opacity:.5;cursor:default}
+.pd-dkk small{font-size:12px;opacity:.8}
+.pd-dkk .pd-dkk-no{color:#f87171}
+html.pd-light .pd-dkk .pd-dkk-no{color:#b91c1c}
+.pd-dkk-on{display:flex;align-items:center;gap:8px;margin:8px 0;font-size:13px}
+.pd-dkk-on button{min-height:36px;padding:4px 10px;border-radius:10px;border:1px solid currentColor;background:transparent;color:inherit;font:inherit;font-size:12px;cursor:pointer}
