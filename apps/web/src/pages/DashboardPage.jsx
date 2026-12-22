@@ -168,7 +168,7 @@ const DashboardPage = () => {
         <title>{pageTitle}</title>
       </Helmet>
 
-      <div className="min-h-screen flex flex-col pt-20 pb-12 select-none relative">
+      <div className="min-h-screen flex flex-col pt-20 pb-12 relative">
         <div 
           ref={lightRef}
           className="fixed top-[-20vh] left-0 right-0 w-full h-[70vh] pointer-events-none z-0"

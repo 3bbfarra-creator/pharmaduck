@@ -3403,3 +3403,9 @@ html.pd-light .pd-dkc-att.bad{color:#b91c1c}
 .pd-dkp-sec-h button{border:0;background:none;padding:2px;color:var(--pd-muted);cursor:pointer;display:inline-flex}
 .pd-dkp-sec-t{margin:4px 0 0;font-size:12px;line-height:1.7;color:var(--pd-muted);overflow-wrap:anywhere}
 .pd-dkp-sec .pd-dk-dim{display:flex;align-items:center;gap:5px;margin:4px 0 0}
+
+/* every text can be selected and copied, the text inside buttons too (owner, 2026-12-22; src/lib/copyText.js).
+   Zero specificity, so a drag surface's own user-select:none still wins; play surfaces are left out. */
+:where(button, a, [role="button"], label, summary):not(:where(.select-none, .select-none *, .pdr-box, .pdr-box *)) { -webkit-user-select: text; user-select: text; }
+/* a drag over a link selects its words instead of carrying the link away */
+:where(a) { -webkit-user-drag: none; }

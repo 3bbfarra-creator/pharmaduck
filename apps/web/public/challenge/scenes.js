@@ -503,9 +503,9 @@
 
   /* ---------- the player ---------- */
   const CSS = `
-.pds{position:relative;margin:10px 0 4px;border-radius:16px;overflow:hidden;border:1px solid var(--pd-line,rgba(255,255,255,.12));background:#071417;color:#eafff9;user-select:none;-webkit-user-select:none}
+.pds{position:relative;margin:10px 0 4px;border-radius:16px;overflow:hidden;border:1px solid var(--pd-line,rgba(255,255,255,.12));background:#071417;color:#eafff9}
 .pds-stage{position:relative}
-.pds canvas{display:block;width:100%;height:auto;image-rendering:pixelated;image-rendering:crisp-edges}
+.pds canvas{user-select:none;-webkit-user-select:none;display:block;width:100%;height:auto;image-rendering:pixelated;image-rendering:crisp-edges}
 .pds-ov{position:absolute;inset:0;pointer-events:none}
 .pds-tag{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;font-size:11px;line-height:1.15;color:#eafff9;text-shadow:0 1px 2px #000;white-space:nowrap}
 .pds-tag.sm{transform:translate(-50%,-50%);font-size:10px}
