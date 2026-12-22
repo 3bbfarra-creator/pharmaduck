@@ -3,6 +3,9 @@ import { FlaskConical, LoaderCircle, LogIn, Search, ShieldCheck, ShieldAlert, Sh
 import { askDuck } from '@/lib/duck';
 import { DESIGNS, MIN_STUDIES, titleQ, titlesOf, jsonOf, signedIn, checkTitles, findStudies, getStudy, scholarUrl, googleUrl, studyUrl, byline,
   writeSetup, jobsOf, writeCost, jobQ, jobOf, jobDone, sampleOf, timelineOf, assemble, coverOf, headsOf } from '@/lib/duckProp';
+import { freshDes } from '@/lib/duckDesigns';
+import { DesignChips } from '@/components/DuckPaper.jsx';
+import DrawPreview from '@/components/DrawPreview.jsx';
 
 /* «بروبوزال» card (lib/duckProp.js tells the steps). `d` is the proposal as the chat keeps it ({ prop }), `set(fn)`
    changes it there. Only the title suggestions cost a question; the database searches are counted apart. */
@@ -195,11 +198,11 @@ export default function DuckProp({ d, set, busy, setBusy, route, t, onSignIn }) 
   });
   const dl = (kind) => run(T('making'), async () => {
     const a = assemble(d), rtl = d.lang === 'ar', name = String(a.title || 'proposal').replace(/[\\/:*?"<>|]+/g, '').slice(0, 60);
-    if (kind === 'docx') { await (await import('@/lib/docxOut')).saveDocx({ title: a.title, cover: coverOf(d), text: a.body, rtl, name: name + '.docx' }); return; }
+    if (kind === 'docx') { await (await import('@/lib/docxOut')).saveDocx({ title: a.title, cover: coverOf(d), text: a.body, rtl, des: w.look === 'pro' ? w.des : '', name: name + '.docx' }); return; }
     const k = await import('@/lib/docDraw');
     const pages = w.look === 'pro'
-      ? await (await import('@/lib/paperDraw')).drawPaper({ title: a.title, text: a.body, rtl, cover: coverOf(d) }, 1)
-      : await k.drawAnswer({ title: a.title, text: [coverOf(d).join('\n\n'), a.body].filter(Boolean).join('\n\n'), rtl, theme: k.siteLook() }, 1);
+      ? await (await import('@/lib/paperDraw')).drawPaper({ title: a.title, text: a.body, rtl, cover: coverOf(d), des: w.des }, 1)
+      : await k.drawAnswer({ title: a.title, text: a.body, who: coverOf(d).join('  ·  '), rtl, theme: k.siteLook(), des: w.des }, 1);
     await k.savePdf(pages, name + '.pdf');
   });
 
@@ -210,6 +213,7 @@ export default function DuckProp({ d, set, busy, setBusy, route, t, onSignIn }) 
         {head}
         <p className="pd-dk-dim">{T('writeSay')}</p>
         <label className="pd-dkd-f"><span>{T('who')}</span><input value={w.who} onChange={(e) => upW({ who: e.target.value.slice(0, 160) })} dir="auto" disabled={busy} /></label>
+        <label className="pd-dkd-f"><span>{t('duck.info.num')}</span><input value={w.num} onChange={(e) => upW({ num: e.target.value.slice(0, 160) })} dir="auto" disabled={busy} /></label>
         <label className="pd-dkd-f"><span>{T('sup')}</span><input value={w.sup} onChange={(e) => upW({ sup: e.target.value.slice(0, 120) })} dir="auto" disabled={busy} /></label>
         <label className="pd-dkd-f"><span>{T('uni')}</span><input value={w.uni} onChange={(e) => upW({ uni: e.target.value.slice(0, 160) })} dir="auto" disabled={busy} /></label>
         <div className="pd-dkp-two">
@@ -229,7 +233,8 @@ export default function DuckProp({ d, set, busy, setBusy, route, t, onSignIn }) 
             <p className="pd-dkp-n" dir="ltr">n = {ss.n}</p>
           </div>
         )}
-        <div className="pd-dkd-f"><span>{T('look')}</span><Chips v={w.look} opts={[['pro', T('lookPro')], ['site', T('lookSite')]]} on={(look) => upW({ look })} dis={busy} /></div>
+        <div className="pd-dkd-f"><span>{T('look')}</span><Chips v={w.look} opts={[['pro', T('lookPro')], ['site', T('lookSite')]]} on={(look) => upW({ look, des: freshDes(look === 'site' ? 'site' : 'pro') })} dis={busy} /></div>
+        <DesignChips look={w.look} des={w.des} on={(des) => upW({ des })} t={t} disabled={busy} />
         {errBox}{wait}
         <div className="pd-dkc-acts">
           <button type="button" className="go" onClick={() => build()} disabled={busy}><PenLine size={14} />{T('write')}</button>
@@ -277,6 +282,13 @@ export default function DuckProp({ d, set, busy, setBusy, route, t, onSignIn }) 
               <button type="button" onClick={() => dl('docx')} disabled={busy}><FileText size={14} />Word</button>
               <button type="button" onClick={() => up({ st: 'write' })} disabled={busy}><Settings2 size={14} />{T('backWrite')}</button>
             </div>
+            <DesignChips look={w.look} des={w.des} on={(des) => upW({ des })} t={t} disabled={busy} />
+            <DrawPreview tall dep={JSON.stringify([w, d.hid, d.again])} label={a.title} draw={async () => {
+              const o = { title: a.title, text: a.body, rtl: d.lang === 'ar', cover: coverOf(d), des: w.des };
+              if (w.look === 'pro') return (await import('@/lib/paperDraw')).drawPaper(o, 0.6);
+              const D = await import('@/lib/docDraw');
+              return D.drawAnswer({ ...o, who: o.cover.join('  ·  '), theme: D.siteLook() }, 0.6);
+            }} />
             <p className="pd-dk-dim">{T('doneNote')}</p>
           </>
         ) : !busy && (

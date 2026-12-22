@@ -6,10 +6,11 @@
    What needs no writing (hide, rename, reorder, theme, switches, fewer) happens at once and free. What needs new writing
    leaves the card on its setup or plan with the new choices (`tap`), so only the student's tap spends questions; what is
    already written and still good stays. */
-import { SHOW, sid } from '@/lib/duckDeck';
+import { SHOW, sid, THEME_KEYS } from '@/lib/duckDeck';
+import { freshDes } from '@/lib/duckDesigns';
 
 const LANGS = { sum: ['en', 'ar', 'mix'], deck: ['en', 'ar', 'mix'], poster: ['en', 'ar'], prop: ['en', 'ar'], rq: ['en', 'ar'] };
-const THEMES = ['duck', 'light', 'dusk'];
+const THEMES = THEME_KEYS;
 const cut = (s, n) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, n);
 const NAME = { exam: 'mock exam', sum: 'summary', cards: 'flashcards', table: 'comparison table', flow: 'diagram', patient: 'virtual patient', viva: 'oral exam questions', poster: 'poster', plan: 'study plan' };
 export const cardOf = (m) => (m.tool ? ['tool', m.tool] : m.deck ? ['deck', m.deck] : m.prop ? ['prop', m.prop] : m.rq ? ['rq', m.rq] : null);
@@ -45,15 +46,15 @@ function sayCard(type, d) {
     const H = new Set(d.hid || []);
     const sl = d.plan ? d.plan.slides : [];
     return say('presentation', (d.plan && d.plan.title) || d.topic, d.st === 'setup' ? 'not written yet' : d.st === 'plan' ? 'plan ready, slides not written' : 'ready',
-      `n=${sl.length || d.n} slides (3–20), lang=${d.lang} (en|ar|mix), aud=${d.aud} (doc = in front of the doctor|class|grad = graduation project), det=${d.det} (s = few points|m|l = many), theme=${d.theme} (duck = dark green|light|dusk = sunset), who="${cut(d.who, 40)}" (student's name), title, topic`,
+      `n=${sl.length || d.n} slides (3–20), lang=${d.lang} (en|ar|mix), aud=${d.aud} (doc = in front of the doctor|class|grad = graduation project), det=${d.det} (s = few points|m|l = many), theme=${d.theme} (duck = dark green|light|dusk = sunset|sea = blue|sand = cream|rose), des (new = another design), who="${cut(d.who, 40)}" (student's name), title, topic`,
       sl.length && named('s', sl.map((x) => x.t)), hidden(sl.map((x, k) => (H.has(`s${x.i}`) ? `s${k + 1}` : '')).filter(Boolean)),
       sl.length && `Switches (cover, num = slide numbers, notes = speaker notes, src = sources, pics, sum = summary slide, refs), off now: ${SHOW.filter((k) => !d.show[k]).join(', ') || 'none'}`);
   }
   if (type === 'prop') {
     return say('research proposal', d.title || d.topic, d.st === 'done' ? 'ready' : 'in progress',
-      `lang=${d.lang} (en|ar), topic, pop="${cut(d.pop, 40)}" (population), place="${cut(d.place, 40)}", who (student names), months (length of the timeline)`);
+      `lang=${d.lang} (en|ar), topic, pop="${cut(d.pop, 40)}" (population), place="${cut(d.place, 40)}", who (student names), months (length of the timeline), des (new = another design), num (university number), sup (supervisor), uni (university)`);
   }
-  return say('research paper', d.text, d.done ? 'written' : 'not written yet', `lang=${d.lang} (en|ar), form=${d.form} (formal|qa = question and answer), look=${d.look} (site|pro)`);
+  return say('research paper', d.text, d.done ? 'written' : 'not written yet', `lang=${d.lang} (en|ar), form=${d.form} (formal|qa = question and answer), look=${d.look} (site|pro), des (new = another design of the file), who (student name on the file), num (university number), sup (supervisor), uni (university)`);
 }
 // the chat's last cards, newest first: [{ ref, i (its message), say }]
 export function cardsOf(msgs) {
@@ -71,6 +72,7 @@ const at = (list, l, n) => Array.from(new Set((list || []).map((x) => (x[0] === 
 const addNote = (d, s) => cut([d.note, s].filter(Boolean).join('، '), 400);
 const LANG_NOTE = { ar: 'اكتبها كلها بالعربي، والمصطلحات العلمية بالإنجليزي', en: 'اكتبها كلها بالإنجليزي', mix: 'المصطلحات بالإنجليزي والشرح بالعربي' };
 
+export const INFO = ['who', 'num', 'sup', 'uni'];
 /* The card with the change on it: { d, did: [what changed, keys of duck.edit.*], tap } — `tap`: the student has to press
    the card's button to have it written. null when nothing in the change fits this card. */
 export function applyEdit(type, d0, e) {
@@ -87,12 +89,20 @@ export function applyEdit(type, d0, e) {
     const look = oneOf('look', ['site', 'pro']);
     const rest = [['lang', LANGS.rq], ['form', ['formal', 'qa']]].filter(([k, o]) => oneOf(k, o)).map(([k]) => k);
     if (look) did.add('look');
+    // the name, the number and the design: on the file as it is, nothing is written again
+    const info = { ...(d.info || {}) };
+    let own = false;
+    INFO.forEach((k) => { if (typeof set[k] === 'string' && cut(set[k], 160) && cut(set[k], 160) !== info[k]) { info[k] = cut(set[k], 160); own = true; } });
+    if (own) { d.info = info; did.add('who'); }
+    const des = !!set.des;
+    if (des) { d.des = freshDes(d.look === 'pro' ? 'pro' : 'site', d.des); did.add('look'); }
+    else if (look) d.des = freshDes(d.look === 'pro' ? 'pro' : 'site');
     rest.forEach((k) => did.add(k));
     const note = [e.note, ...(e.add || [])].filter(Boolean).join('، ');
-    if (note) { d.text = cut(`${d.text}، ${note}`, 700); did.add('note'); }
+    if (note) { d.note = addNote(d, note); did.add('note'); }
     if (!did.size) return null;
     // only the look changed: the written paper takes it, free
-    if (d.done && look && did.size === 1) return { d, did: ['look'], tap: false, look: d.look };
+    if (d.done && !rest.length && !note) return { d, did: [...did], tap: false, file: { look: d.look, des: d.des, info: d.info } };
     delete d.done;
     return { d, did: [...did], tap: true };
   }
@@ -103,8 +113,9 @@ export function applyEdit(type, d0, e) {
     // the titles are for this topic and language, and so is what was written; the studies already picked stay
     if (tap && !pre) { d.st = 'setup'; d.secs = {}; d.titles = []; d.title = ''; }
     const w = { ...d.w };
-    if (typeof set.who === 'string' && cut(set.who, 160)) { w.who = cut(set.who, 160); did.add('who'); }
+    INFO.forEach((k) => { if (typeof set[k] === 'string' && cut(set[k], 160)) { w[k] = cut(set[k], 160); did.add('who'); } });
     if (num(set.months, 1, 36)) { w.months = num(set.months, 1, 36); did.add('months'); }
+    if (set.des) { w.des = freshDes(w.look === 'site' ? 'site' : 'pro', w.des); did.add('theme'); }
     d.w = w;
     return did.size ? { d, did: [...did], tap } : null;
   }
@@ -114,6 +125,7 @@ export function applyEdit(type, d0, e) {
     const ids = slides.map((s) => s.i);
     const pick = (l) => at(l, 's', ids.length).map((k) => ids[k]);
     if (oneOf('theme', THEMES)) did.add('theme');
+    if (set.des) { d.des = freshDes('deck', d.des); did.add('theme'); }
     if (text('who', 80)) did.add('who');
     // what the plan itself depends on: plan it again
     ['lang', 'aud'].forEach((k) => { if (oneOf(k, k === 'lang' ? LANGS.deck : ['doc', 'class', 'grad'])) { did.add(k); d.st = 'setup'; } });

@@ -5,6 +5,7 @@
    (a heading, a box, one point, one table row…) measured first, then laid on pages, so a page breaks between them. */
 import { KIT, lookOf, loadFonts, pdfOf } from '@/lib/deckDraw';
 import { pOf } from '@/lib/duckDeck';
+import { desOf } from '@/lib/duckDesigns';
 
 const { AR, f, fit, lines, heightOf, rr, shine, glass, bg, icon, tile, pill, save, blobOf } = KIT;
 export const A4 = { W: 1240, H: 1754, pt: [595.28, 841.89] };
@@ -23,10 +24,13 @@ export const iconFor = (t, or = 'spark') => (ICON_OF.find(([re]) => re.test(t ||
 
 /* ---- units ---- */
 // each unit: { h, draw(ctx, x, y, w) (async), keep: stays on the page of the next unit, head: drawn again after a break }
-function U(ctx, T, rtl, w, s) {
+// V: the design (lib/duckDesigns.js SITE); only headings differ here, the page's top is coverHead's
+function U(ctx, T, rtl, w, s, V = 'tiles') {
   const P = 34 * s;   // body text
+  let no = 0;
   return {
     sec(h, en, ic) {
+      if (V !== 'tiles') return secOf(ctx, T, rtl, w, s, V, h, ++no);
       const ts = 40 * s, is = 66 * s;
       const hL = fit(ctx, h, w - is - 26 * s, 999, { max: ts, min: ts, weight: 700, lh: 1.2 });
       const eL = en && en !== h ? fit(ctx, en, w - is - 26 * s, 999, { max: 24 * s, min: 24 * s, lh: 1.3 }) : null;
@@ -121,11 +125,66 @@ function U(ctx, T, rtl, w, s) {
   };
 }
 
+// a section heading of the other designs
+function secOf(ctx, T, rtl, w, s, V, h, n) {
+  const ts = (V === 'band' ? 36 : 42) * s, ind = { band: 30, side: 34, frame: 0, count: 120 }[V] * s;
+  const L = fit(ctx, h, w - ind * (V === 'band' ? 2 : 1), 999, { max: ts, min: ts, weight: 700, lh: 1.25 });
+  const hh = Math.max(heightOf(L), V === 'count' ? 80 * s : 0);
+  return {
+    h: hh + { band: 70, side: 48, frame: 74, count: 50 }[V] * s, keep: true,
+    draw(c, x, y0) {
+      const y = y0 + 16 * s, tx = rtl ? x + (V === 'band' ? ind : 0) : x + ind, tw = w - ind * (V === 'band' ? 2 : 1);
+      if (V === 'band') {
+        rr(c, x, y, w, hh + 30 * s, 16 * s); c.fillStyle = shine(c, T, x, y, w, hh); c.fill();
+        lines(c, L, tx, y + 15 * s, tw, { color: T.ink, weight: 700, rtl });
+      } else if (V === 'side') {
+        rr(c, rtl ? x + w - 12 * s : x, y, 12 * s, hh, 6 * s); c.fillStyle = shine(c, T, x, y, 12, hh); c.fill();
+        lines(c, L, tx, y, tw, { color: T.accent, weight: 700, rtl });
+      } else if (V === 'frame') {
+        lines(c, L, x, y, w, { color: T.text, weight: 700, side: 'center' });
+        rr(c, x + w / 2 - 80 * s, y + hh + 12 * s, 160 * s, 6 * s, 3 * s); c.fillStyle = shine(c, T, x + w / 2 - 80, y, 160, 6); c.fill();
+      } else {
+        const nL = fit(ctx, String(n).padStart(2, '0'), 110 * s, 999, { max: 72 * s, min: 72 * s, weight: 700, lh: 1.1, rows: 1 });
+        const nx = rtl ? x + w - 110 * s : x;
+        lines(c, nL, nx, y - 2 * s, 110 * s, { weight: 700, rtl, grad: shine(c, T, nx, y, 110 * s, 80 * s) });
+        lines(c, L, tx, y + (hh - heightOf(L)) / 2, tw, { color: T.text, weight: 700, rtl });
+      }
+    },
+  };
+}
+
 /* ---- pages ---- */
 function measureCtx() { const c = document.createElement('canvas'); c.width = 10; c.height = 10; return c.getContext('2d'); }
 // the first page's head: icon, title in «لمعة», the line under it, who and when
-function coverHead(ctx, T, rtl, P, doc) {
+function coverHead(ctx, T, rtl, P, doc, V = 'tiles') {
   const M = P.M, w = P.W - 2 * M, is = 96;
+  if (V !== 'tiles') {
+    const mid = V === 'frame', pad = V === 'band' || mid ? 48 : V === 'side' ? 44 : 0, iw = w - pad * (V === 'side' ? 1 : 2);
+    const t1 = fit(ctx, doc.title, iw, 300, { max: V === 'count' ? 76 : 62, min: 38, weight: 700, lh: 1.2, rows: 4 });
+    const by1 = [doc.sub, doc.who, new Date().toLocaleDateString(rtl ? 'ar' : 'en-GB', { day: 'numeric', year: 'numeric', month: 'long' })].filter(Boolean).map((x) => fit(ctx, x, iw, 100, { max: 27, min: 22, lh: 1.45, rows: 2 }));
+    const th = heightOf(t1), mh = by1.reduce((h, L) => h + heightOf(L) + 4, 0), up = mid ? 130 : 0;
+    const ih = up + th + mh + 24;
+    return {
+      h: ih + (pad && V !== 'side' ? pad * 2 : 0) + 60,
+      async draw(c) {
+        const x = V === 'side' ? (rtl ? M : M + pad) : M + pad;
+        let y = M + (V === 'side' ? 0 : pad);
+        const bh = ih + pad * 2;
+        if (V === 'band') { rr(c, M, M, w, bh, 36); c.fillStyle = shine(c, T, M, M, w, bh); c.fill(); }
+        if (V === 'side') { rr(c, rtl ? P.W - M - 16 : M, M, 16, ih, 8); c.fillStyle = shine(c, T, M, M, 16, ih); c.fill(); }
+        if (mid) {
+          rr(c, M, M, w, bh, 30); c.lineWidth = 4; c.strokeStyle = T.accent; c.stroke();
+          rr(c, M + 14, M + 14, w - 28, bh - 28, 20); c.lineWidth = 1.5; c.strokeStyle = T.line; c.stroke();
+          await tile(c, T, doc.ic || iconFor(doc.title, 'book'), P.W / 2 - 48, y, is);
+        }
+        if (V === 'count') { c.globalAlpha = 0.09; await icon(c, doc.ic || iconFor(doc.title, 'book'), T.accent, rtl ? M - 20 : P.W - M - 300, M - 30, 320, 1.4); c.globalAlpha = 1; }
+        y += up;
+        lines(c, t1, x, y, iw, { weight: 700, rtl, side: mid ? 'center' : 'start', ...(V === 'band' ? { color: T.ink } : V === 'side' || mid ? { color: T.text } : { grad: shine(c, T, x, y, iw, th) }) });
+        y += th + 24;
+        by1.forEach((L) => { lines(c, L, x, y, iw, { color: V === 'band' ? T.ink : T.muted, rtl, side: mid ? 'center' : 'start' }); y += heightOf(L) + 4; });
+      },
+    };
+  }
   const tL = fit(ctx, doc.title, w - is - 30, 260, { max: 64, min: 40, weight: 700, lh: 1.18, rows: 3 });
   const sL = doc.sub ? fit(ctx, doc.sub, w, 120, { max: 32, min: 24, lh: 1.4, rows: 2 }) : null;
   const h = Math.max(is, heightOf(tL)) + (sL ? heightOf(sL) + 16 : 0) + 110;
@@ -139,7 +198,9 @@ function coverHead(ctx, T, rtl, P, doc) {
       let y = M + Math.max(is, heightOf(tL)) + 16;
       if (sL) y += lines(c, sL, M, y, w, { color: T.muted, rtl }) + 16;
       const by = [doc.who, new Date().toLocaleDateString(rtl ? 'ar' : 'en-GB', { day: 'numeric', year: 'numeric', month: 'long' })].filter(Boolean).map((x) => `\u2068${x}\u2069`).join('  ·  ');
-      pill(c, T, by, rtl ? P.W - M : M, y + 6, { size: 22, fill: T.glass2, color: T.muted, side: rtl ? 'end' : 'start' });
+      c.font = f(600, 22);
+      if (c.measureText(by).width + 30 <= w) pill(c, T, by, rtl ? P.W - M : M, y + 6, { size: 22, fill: T.glass2, color: T.muted, side: rtl ? 'end' : 'start' });
+      else lines(c, fit(c, by, w, 66, { max: 24, min: 18, lh: 1.35, rows: 2 }), M, y, w, { color: T.muted, rtl });
       rr(c, M, y + 74, w, 3, 2); c.fillStyle = T.line; c.fill();
     },
   };
@@ -161,8 +222,9 @@ async function flow(doc, make, scale = 1) {
   const P = { ...A4, M: 90 };
   const m = measureCtx();
   const w = P.W - 2 * P.M;
-  const units = make(U(m, T, rtl, w, 1)).flat(3).filter(Boolean);
-  const top0 = coverHead(m, T, rtl, P, doc);
+  const V = desOf('site', doc.des);
+  const units = make(U(m, T, rtl, w, 1, V)).flat(3).filter(Boolean);
+  const top0 = coverHead(m, T, rtl, P, doc, V);
   const bottom = P.H - 110;
   // lay the units on pages
   const pages = [[]];
@@ -207,12 +269,12 @@ export function drawSummary(s, scale) {
 }
 
 /* ---- a written answer (the report tool and the others): its markdown as a paper ---- */
-const clean = (t) => String(t).replace(/\*\*|__|`/g, '').replace(/^\s*>\s?/, '').trim();
+const clean = (t) => String(t).replace(/\*\*|__|`/g, '').trim();
 export function blocksOf(md) {
   const out = [];
   const L = String(md || '').replace(/\r/g, '').split('\n');
   for (let k = 0; k < L.length; k++) {
-    const ln = L[k].trim();
+    const ln = L[k].trim().replace(/^>\s?(?!\d)/, '');   // a quoted line; «> 60 min» is not one
     if (!ln || /^[-*_]{3,}$/.test(ln)) continue;
     let m;
     if (/^\|.*\|$/.test(ln)) {   // a table: its lines together, the |---| line left out

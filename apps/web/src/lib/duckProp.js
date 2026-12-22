@@ -10,6 +10,8 @@
    4. (stage two) the writing, section by section, in the proposal's own voice.
    Every proposal gets a voice (owner: «كل بروبوزل ما يتشابه بستايل الكتابة مع التاني»): one choice in each of VOICE's
    lines, drawn once when it is made, so two students asking the same thing get different writing. */
+import { freshDes } from '@/lib/duckDesigns';
+import { lastInfo } from '@/lib/duckPaper';
 import { post } from '@/lib/duck';
 import { currentAccount } from '@/lib/account';
 
@@ -47,7 +49,7 @@ export function newProp(q) {
   return {
     id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
     st: 'setup', topic: topicOf(q), pop: '', place: '', design: 'survey', lang: 'en',
-    voice: newVoice(), titles: [], title: '', chk: {}, keys: [], rq: '', found: [], pick: [], page: 0,
+    w: { ...lastInfo(), des: freshDes('pro') }, voice: newVoice(), titles: [], title: '', chk: {}, keys: [], rq: '', found: [], pick: [], page: 0,
   };
 }
 
@@ -111,7 +113,7 @@ export const byline = (s) => [(s.au || []).length ? s.au[0] + ((s.au || []).leng
 /* ======================= stage two: the writing ======================= */
 // the student's choices for the writing: names for the cover, the timeline and the sample size
 export function writeSetup(d) {
-  return { who: '', sup: '', uni: '', start: '', months: 6, look: 'pro', ss: { N: '', p: 50, e: 5, c: 95, nr: 10 }, ...d.w };
+  return { who: '', sup: '', uni: '', start: '', months: 6, num: '', look: 'pro', ss: { N: '', p: 50, e: 5, c: 95, nr: 10 }, ...d.w };
 }
 const lng = (d) => (d.lang === 'ar'
   ? 'Write in formal Modern Standard Arabic (فصحى), never dialect; keep scientific terms, drug names and study names in English.'
@@ -282,4 +284,4 @@ export function assemble(d) {
   return { title: d.title, body: body + (refs ? `\n\n## ${h.refs}\n\n${refs}` : ''), cited: order.length };
 }
 // the cover lines under the title
-export const coverOf = (d) => { const w = writeSetup(d), ar = d.lang === 'ar'; return [w.who && `${ar ? 'إعداد' : 'Prepared by'}: ${w.who}`, w.sup && `${ar ? 'إشراف' : 'Supervised by'}: ${w.sup}`, w.uni].filter(Boolean); };
+export const coverOf = (d) => { const w = writeSetup(d), ar = d.lang === 'ar'; return [w.who && `${ar ? 'إعداد' : 'Prepared by'}: ${w.who}`, w.num && `${ar ? 'الرقم الجامعي' : 'Student ID'}: ${w.num}`, w.sup && `${ar ? 'إشراف' : 'Supervised by'}: ${w.sup}`, w.uni].filter(Boolean); };

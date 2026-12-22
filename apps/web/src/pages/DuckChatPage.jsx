@@ -2,7 +2,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Helmet } from 'react-helmet';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { MessageCircleQuestion, BookOpen, FileText, LoaderCircle, ArrowRight, ArrowLeft, SquarePen, RotateCcw, LogIn, ListOrdered, Play, GraduationCap, ExternalLink, Plus, ArrowUp, ImageIcon, History, Pin, PinOff, Trash2, X, Search, FileDown, Globe, Check, Undo2 } from 'lucide-react';
+import { MessageCircleQuestion, BookOpen, FileText, Repeat, LoaderCircle, ArrowRight, ArrowLeft, SquarePen, RotateCcw, LogIn, ListOrdered, Play, GraduationCap, ExternalLink, Plus, ArrowUp, ImageIcon, History, Pin, PinOff, Trash2, X, Search, FileDown, Globe, Check, Undo2 } from 'lucide-react';
 import { useLanguage } from '@/hooks/useLanguage.jsx';
 import { DuckSteps } from '@/components/PdUi';
 import { askDuck, chapterAsk, chapters, stepsOf, seePic, words, routeMsg } from '@/lib/duck';
@@ -15,6 +15,11 @@ import { toolAsk, TEXT, newTool, hotExtra, paperTopic, topicOf as toolTopic, web
 import DuckTool from '@/components/DuckTool.jsx';
 import { answerHtml, TrustChip, TrustKey, TrustActs, CalcCard } from '@/components/DuckTrust.jsx';
 import { parseCalc } from '@/lib/duckCalc';
+import DuckPaper, { PaperBtn, InfoFields, DesignChips } from '@/components/DuckPaper.jsx';
+import { paperDoc, lastInfo } from '@/lib/duckPaper';
+import { freshDes } from '@/lib/duckDesigns';
+import DuckConvert from '@/components/DuckConvert.jsx';
+import { convAsk, kindOf, targetsOf, cardText } from '@/lib/duckConvert';
 
 /* «اسأل البطة» as a chat (owner, 2026-12-20: «يفتح صفحة جديدة بالموقع زي الشات… الرسالة بتنبعت وما بتنعدل وخانة الكتابة بتفضى
    للسؤال اللي بعده»). /ask-duck, opened by the floating button (components/DuckAsk.jsx), which passes the page it came from
@@ -82,6 +87,7 @@ const turnsR = (m) => {
       if (y.a && !y.err) got.push(y.a.slice(0, 200));
       else if (c) got.push(`[${y.tool ? c.kind : y.deck ? 'deck' : 'prop'}] ${c.title || (c.ch && c.ch.c) || c.topic || ''}`);
       else if (y.rq) got.push(`[report] ${y.rq.text}`);
+      else if (y.conv) got.push(`[converted a file to ${y.conv.to || '?'}]`);
       else if (y.ed && !y.ed.no) got.push('[changed the card]');
       else if (y.plan) got.push(`[chapter] ${y.plan.c || ''}`);
     }
@@ -258,12 +264,56 @@ export default function DuckChatPage() {
         const md = /[0-9٠-٩]/.test(text) ? { mode: 'calc', calcNone: 1 } : {};
         const r2 = await askDuck(text, from.split('?')[0], md.mode ? [] : turns(base), { mode: md.mode, mean: opt.mean });
         reply = { a: r2.a, by: r2.by, src: r2.src || [], left: r2.left, chk: r2.chk, ...md };
-      } else reply = { a: r.a, by: r.by, src: r.src || [], left: r.left, ...(r.chk ? { chk: r.chk } : {}), ...(opt.step ? { step: opt.step } : {}), ...(TEXT.has(opt.mode) || opt.mode === 'web' ? { mode: opt.mode } : {}), ...(opt.look ? { look: opt.look } : {}), ...(opt.file ? { file: opt.file } : {}) };
+      } else reply = { a: r.a, by: r.by, src: r.src || [], left: r.left, ...(r.chk ? { chk: r.chk } : {}), ...(opt.step ? { step: opt.step } : {}), ...(TEXT.has(opt.mode) || opt.mode === 'web' ? { mode: opt.mode } : {}), ...(opt.look ? { look: opt.look, des: opt.des || '', info: opt.info || {} } : {}), ...(opt.file ? { file: opt.file } : {}) };
     } catch (x) { reply = { err: ['limit', 'guest', 'net', 'short'].includes(x.code) ? x.code : 'busy', q: text, opt }; }
     setMsgs((m) => [...m, reply]);
     setBusy(false);
   };
+  /* «تحويل الملفات» (owner, 2026-12-22): a file sent with the message or before it, or the last thing Quack made, in
+     another format. With nothing to change yet the duck asks for the file, and the next one attached is it. */
+  const files = useRef({});            // a sent file while the page is open: message or card id → [File]
+  const wantRef = useRef(null);        // { to } while it waits for the file
+  const addTo = useRef(null);          // the card «زيد صور» was pressed on
+  const convCard = (src, name, to, more = {}) => {
+    const id = newId(), ok = !to || targetsOf(src).includes(to);
+    return { id, src, name, to: ok ? to || '' : '', ...(ok ? {} : { no: to }), ...more };
+  };
+  const convFile = (file, to) => {
+    wantRef.current = null;
+    const src = kindOf(file);
+    if (!src) { setAtt({ bad: 'type' }); return; }
+    const c = convCard(src, file.name || 'image', to);
+    files.current[c.id] = [file];
+    setMsgs((m) => [...m, { conv: c }]);
+  };
+  const startConv = async (to, a) => {
+    if (a && a.f) { convFile(a.f, to); return; }
+    for (let i = msgs.length - 1; i >= 0; i--) {
+      const x = msgs[i];
+      const sent = (x.conv && !x.conv.doc && files.current[x.conv.id]) || (x.att && files.current[x.att.id]);
+      if (sent) {
+        const c = convCard(kindOf(sent[0]), sent[0].name || 'image', to);
+        files.current[c.id] = sent;
+        setMsgs((m) => [...m, { conv: c }]);
+        return;
+      }
+      let doc = null;
+      if (x.conv && x.conv.doc) doc = x.conv.doc;
+      else if (x.a && (x.file || (x.mode && x.mode !== 'web'))) doc = paperDoc(x, (msgs[i - 1] && msgs[i - 1].t) || '');
+      else if (cardOf(x)) { try { doc = await cardText(x); } catch { /* not written yet */ } }
+      if (doc) { setMsgs((m) => [...m, { conv: convCard('chat', doc.title, to, { doc }) }]); return; }
+    }
+    wantRef.current = { to };
+    setMsgs((m) => [...m, { a: t('duck.conv.send'), by: 'duck', src: [] }]);
+  };
   const attach = async (file) => {
+    if (file && addTo.current) {
+      const id = addTo.current;
+      addTo.current = null;
+      if (isPic(file)) { files.current[id] = [...(files.current[id] || []), file]; setMsgs((m) => m.map((x) => (x.conv && x.conv.id === id ? { conv: { ...x.conv, n: files.current[id].length } } : x))); }
+      return;
+    }
+    if (file && !busy && wantRef.current && file.size <= FILE_MAX) { convFile(file, wantRef.current.to); return; }
     if (!file || busy || (att && att.wait)) return;
     if (file.size > FILE_MAX) { setAtt({ bad: 'big' }); return; }
     try {
@@ -271,7 +321,7 @@ export default function DuckChatPage() {
         setAtt({ wait: 1, say: t('duck.att.pic') });
         let img = await shrink(file, PIC_SIDE, 0.85);
         if (img.length > 1400000) img = await shrink(file, 1100, 0.7);
-        setAtt({ k: 'img', n: file.name || 'image', img, th: await shrink(file, 160, 0.6) });
+        setAtt({ k: 'img', f: file, n: file.name || 'image', img, th: await shrink(file, 160, 0.6) });
         return;
       }
       if (!/\.(pdf|pptx|docx|txt|md)$/i.test(file.name || '')) { setAtt({ bad: 'type' }); return; }
@@ -280,8 +330,8 @@ export default function DuckChatPage() {
       const pages = await readFile(file, (x) => setAtt({ wait: 1, say: x }), (n, all) => setAtt({ wait: 1, say: t('duck.att.page').replace('{n}', n).replace('{all}', all) }));
       const texts = pages.map((pg) => pagesText([pg]).trim()).filter(Boolean);
       const chars = texts.reduce((n, x) => n + x.length, 0);
-      if (chars < 20) { setAtt({ bad: 'empty' }); return; }
-      setAtt({ k: 'doc', n: file.name, pages: texts, all: pages.length, long: chars > DOC_MAX });
+      if (chars < 20) { setAtt({ bad: 'empty', f: file }); return; }
+      setAtt({ k: 'doc', f: file, n: file.name, pages: texts, all: pages.length, long: chars > DOC_MAX });
     } catch (x) {
       setAtt({ bad: x && /pdfpass/.test(String(x.code || x.message)) ? 'pass' : 'read' });
     }
@@ -291,9 +341,23 @@ export default function DuckChatPage() {
     const a = att && (att.k === 'img' || att.k === 'doc') ? att : null;
     if (busy || (att && att.wait) || (!a && typed.length < 2)) return;
     const text = typed.length >= 2 ? typed : t(a.k === 'img' ? 'duck.att.askPic' : 'duck.att.askDoc');
-    setMsgs((m) => [...m, { me: 1, t: typed, att: a ? { k: a.k, n: a.n, th: a.th, all: a.all } : undefined }]);
+    const fid = a && a.f ? newId() : '';
+    if (fid) files.current[fid] = [a.f];
+    setMsgs((m) => [...m, { me: 1, t: typed, att: a ? { id: fid, k: a.k, n: a.n, th: a.th, all: a.all } : undefined }]);
     setQ('');
     setAtt(null);
+    wantRef.current = null;
+    // a message that only names a format: converted at once
+    const cv = typed.length >= 2 ? convAsk(typed) : null;
+    if (cv) { await startConv(cv.to, a); return; }
+    // a file with words: only «is it a conversion?» is asked, the rest of the file's requests stay with the keyword rules
+    if (a && typed.length >= 2) {
+      setBusy(true);
+      const r = await Promise.race([routeMsg(typed, [], [], { file: kindOf(a.f || { name: a.n }) || a.k }), new Promise((ok) => setTimeout(() => ok(null), 5000))]);
+      setBusy(false);
+      const s = r && r.steps && r.steps.length === 1 ? r.steps[0] : null;
+      if (s && s.do === 'convert') { await startConv(s.to, a); return; }
+    }
     // the smart router reads the message with the conversation (lib/duck.js routeMsg); the keyword rules are its fallback
     if (!a && typed.length >= 2) {
       setBusy(true);
@@ -346,7 +410,7 @@ export default function DuckChatPage() {
     if (kind === 'report' && paperTopic(typed)) {
       const id = Date.now().toString(36);
       if (a) deckDocs.current['rq' + id] = a;
-      setMsgs((m) => [...m, { rq: { id, text, lang: en ? 'en' : 'ar', look: 'site', form: 'formal', att: !!a } }]);
+      setMsgs((m) => [...m, { rq: { id, text, lang: en ? 'en' : 'ar', look: 'site', form: 'formal', att: !!a, info: lastInfo(), des: freshDes('site') } }]);
       return;
     }
     if (a) { withAtt(text, msgs, a, kind || undefined); return; }
@@ -372,13 +436,15 @@ export default function DuckChatPage() {
     setMsgs((ms) => {
       const i = ms.findIndex((x) => { const c = cardOf(x); return c && c[1].id === id; });
       const c = i >= 0 ? cardOf(ms[i]) : null;
+      // a written research's file may have been changed on its own card since: the edit starts from it
+      if (c && c[0] === 'rq') { const w = ms.find((x, k) => k > i && x.file); if (w && c[1].done) c[1] = { ...c[1], look: w.look, des: w.des, info: w.info }; }
       const r = c && applyEdit(c[0], c[1], e);
       if (!r) return [...ms, { ed: { id: ed, no: 1 } }];
       undoRef.current[ed] = { [c[0]]: c[1] };
       const say = { ed: { id: ed, did: r.did, tap: r.tap } };
       // only the look of a written research changed: its file takes it
-      const f = r.look ? ms.findIndex((x, k) => k > i && x.file) : -1;
-      if (f >= 0) { delete undoRef.current[ed]; return [...ms.map((x, k) => (k === i ? { rq: r.d } : x)).filter((_, k) => k !== f), say, { ...ms[f], look: r.look }]; }
+      const f = r.file ? ms.findIndex((x, k) => k > i && x.file) : -1;
+      if (f >= 0) { delete undoRef.current[ed]; return [...ms.map((x, k) => (k === i ? { rq: r.d } : x)).filter((_, k) => k !== f), say, { ...ms[f], ...r.file }]; }
       return [...ms.filter((_, k) => k !== i), say, { [c[0]]: r.d }];
     });
   };
@@ -396,12 +462,13 @@ export default function DuckChatPage() {
       const topic = st.topic || '';
       const say = one ? text : topic || text;
       const k = st.do;
-      if (k === 'edit') editCard(ids[st.card], st);
+      if (k === 'convert') await startConv(st.to);
+      else if (k === 'edit') editCard(ids[st.card], st);
       else if (k === 'prop') { const c = newProp(text); setMsgs((m) => [...m, { prop: { ...c, topic: topic || c.topic } }]); }
       else if (k === 'deck') { const c = newDeck(text); setMsgs((m) => [...m, { deck: { ...c, topic: topic || c.topic } }]); }
       else if (k === 'report') {
         const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
-        setMsgs((m) => [...m, { rq: { id, text: topic ? (en ? 'Research on ' : 'بحث عن ') + topic : text, lang: en ? 'en' : 'ar', look: 'site', form: 'formal', att: false } }]);
+        setMsgs((m) => [...m, { rq: { id, text: topic ? (en ? 'Research on ' : 'بحث عن ') + topic : text, lang: en ? 'en' : 'ar', look: 'site', form: 'formal', att: false, info: { ...lastInfo(), ...(st.who ? { who: st.who } : {}), ...(st.num ? { num: st.num } : {}) }, des: freshDes('site') } }]);
       } else if (['exam', 'cards', 'sum', 'table', 'flow', 'poster', 'plan', 'patient', 'viva'].includes(k)) {
         const tl = await newTool(k, topic && !(k === 'plan' && one) ? topic + (st.n ? ` ${st.n} ${k === 'cards' ? 'cards' : 'questions'}` : '') : text, from, '');
         setMsgs((m) => [...m, { tool: tl }]);
@@ -475,10 +542,10 @@ export default function DuckChatPage() {
         ? 'مش بحث رسمي: أول سطر «# » فيه السؤال أو الموضوع زي ما طلبه الطالب، بعده الجواب مرتب بعناوين (##) ونقاط وجدول إذا بيلزم. بدون مقدمة ولا خلاصة ولا مراجع.'
         : `بحث رسمي: أول سطر «# عنوان البحث»، بعده Abstract بفقرة وسطر Keywords، بعدين Introduction والأقسام وConclusion. آخر قسم «## References» فيه بس المراجع اللي من برّا شرح الموقع، كل مرجع كامل بصيغة Vancouver (المؤلفين، العنوان، الطبعة، الناشر، السنة)؛ شرح الموقع وسلايداته ما بينكتبوا كمراجع، وإذا ما في مرجع من برّا ما تكتب القسم.${r.look === 'pro' ? ' لغة علمية فصحى بدون عامية ولا إيموجي، فقرات كاملة مش بس نقاط.' : ''}`,
     ].join(' ');
-    const text = `${r.text}\n\n(${how})`;
+    const text = `${r.text}\n\n(${how}${r.note ? ` ${r.note}` : ''})`;
     const base = msgs.slice(0, Math.max(0, i - 1));
     const a = deckDocs.current['rq' + r.id];
-    const more = { look: r.look, find: toolTopic(r.text, 'report'), file: { form: r.form, lang: r.lang, topic: toolTopic(r.text, 'report') } };
+    const more = { look: r.look, des: r.des, info: r.info, find: toolTopic(r.text, 'report'), file: { form: r.form, lang: r.lang, q: String(r.text).slice(0, 300), topic: toolTopic(r.text, 'report') } };
     if (a) withAtt(text, base, a, 'report', more);
     else ask(text, base, { mode: 'report', ...more });
   };
@@ -573,7 +640,7 @@ export default function DuckChatPage() {
           }
           if (m.rq) {
             const r = m.rq;
-            const setR = (k, v) => setMsgs((ms) => ms.map((x, j) => (j === i ? { rq: { ...r, [k]: v } } : x)));
+            const setR = (k, v) => setMsgs((ms) => ms.map((x, j) => (j === i ? { rq: { ...r, [k]: v, ...(k === 'look' && v !== r.look ? { des: freshDes(v) } : {}) } } : x)));
             const chips = (k, opts) => (
               <div className="pd-dkd-chips" role="radiogroup">
                 {opts.map(([v, txt]) => <button type="button" key={v} role="radio" aria-checked={r[k] === v} className={r[k] === v ? 'on' : ''} disabled={!!r.done} onClick={() => setR(k, v)}>{txt}</button>)}
@@ -587,11 +654,21 @@ export default function DuckChatPage() {
                     <div className="pd-dkd-f"><span>{t('duck.rq.lang')}</span>{chips('lang', [['ar', t('duck.rq.ar')], ['en', t('duck.rq.en')]])}</div>
                     <div className="pd-dkd-f"><span>{t('duck.rq.form')}</span>{chips('form', [['formal', t('duck.rq.formal')], ['qa', t('duck.rq.qa')]])}</div>
                     <div className="pd-dkd-f"><span>{t('duck.rq.look')}</span>{chips('look', [['site', t('duck.rq.site')], ['pro', t('duck.rq.pro')]])}</div>
+                    <DesignChips look={r.look} des={r.des} on={(v) => setR('des', v)} t={t} />
+                    <InfoFields v={r.info} on={(v) => setR('info', v)} t={t} />
                     <p className="pd-dk-dim">{t(r.form === 'qa' ? 'duck.rq.qaSay' : 'duck.rq.formalSay')} {t(r.look === 'pro' ? 'duck.rq.proSay' : 'duck.rq.siteSay')}</p>
                     <div className="pd-dkc-acts"><button type="button" className="go" disabled={busy} onClick={() => writeReport(i)}><Play size={14} />{t('duck.rq.go')}</button></div>
                   </>
                 )}
               </div>
+            );
+          }
+          if (m.conv) {
+            const c = m.conv;
+            return (
+              <DuckConvert key={c.id} d={c} files={files.current[c.id]} t={t} onChange={(o) => setMsgs((ms) => ms.map((x) => (x.conv && x.conv.id === c.id ? { conv: { ...x.conv, ...o } } : x)))}
+                onAdd={() => { addTo.current = c.id; if (pickRef.current) pickRef.current.click(); }}
+                onFile={() => { wantRef.current = { to: c.to || c.no }; if (pickRef.current) pickRef.current.click(); }} />
             );
           }
           if (m.prop) {
@@ -686,12 +763,10 @@ export default function DuckChatPage() {
           // the research as a file (owner, 2026-12-21: «بعد ما يجهز البحث مش ضروري يكتب الكلام هاد، خليه يبين الزر تبع تحميل
           // الملف وخلص»): its title and the download, no text in the chat
           if (m.file && m.a) {
-            const f = paperOf(m.a, m.file.form);
             return (
               <div key={i} className="pd-dkc-duck pd-dkc-rq">
                 <p><FileText size={16} aria-hidden="true" /> <b>{t('duck.rq.ready')}</b></p>
-                <p dir="auto">{f.title || m.file.topic}</p>
-                <PaperBtn m={m} q="" t={t} />
+                <DuckPaper m={m} t={t} onChange={(o) => setMsgs((ms) => ms.map((x, j) => (j === i ? { ...x, ...o } : x)))} />
                 {i === msgs.length - 1 && typeof m.left === 'number' && m.left <= 10 && <p className="pd-dk-dim">{t('duck.left').replace('{n}', m.left)}</p>}
               </div>
             );
@@ -771,6 +846,7 @@ export default function DuckChatPage() {
               {att.bad && <span>{t('duck.att.bad.' + att.bad)}</span>}
               {att.k === 'img' && <><img src={att.th} alt="" /><span dir="auto">{att.n}</span></>}
               {att.k === 'doc' && <><FileText size={16} aria-hidden="true" /><span><b dir="auto">{att.n}</b><small>{t(att.long ? 'duck.att.long' : 'duck.att.pages').replace('{all}', att.all)}</small></span></>}
+              {!att.wait && att.f && <button type="button" className="pd-dkx-cv" onClick={() => { const f = att.f; setAtt(null); convFile(f, ''); }}><Repeat size={14} aria-hidden="true" />{t('duck.conv.btn')}</button>}
               {!att.wait && <button type="button" onClick={() => setAtt(null)} aria-label={t('duck.att.remove')}><X size={15} /></button>}
             </div>
           )}
@@ -783,7 +859,7 @@ export default function DuckChatPage() {
             }} />
           <div className="pd-dkc-row">
             <input ref={pickRef} type="file" accept={ACCEPT} hidden onChange={(e) => { attach(e.target.files && e.target.files[0]); e.target.value = ''; }} />
-            <button type="button" className="pd-dkc-add" onClick={() => pickRef.current && pickRef.current.click()} disabled={busy || !!(att && att.wait)} aria-label={t('duck.att.add')} title={t('duck.att.add')}><Plus size={20} /></button>
+            <button type="button" className="pd-dkc-add" onClick={() => { addTo.current = null; if (pickRef.current) pickRef.current.click(); }} disabled={busy || !!(att && att.wait)} aria-label={t('duck.att.add')} title={t('duck.att.add')}><Plus size={20} /></button>
             <button type="submit" className="pd-dkc-send" disabled={busy || !!(att && att.wait) || (q.trim().length < 2 && !(att && att.k))} aria-label={t('duck.ask')}>
               {busy ? <LoaderCircle size={18} className="pd-dk-spin" /> : <ArrowUp size={18} strokeWidth={2.5} />}
             </button>
@@ -801,51 +877,6 @@ export default function DuckChatPage() {
         </div>,
         document.body,
       )}
-    </div>
-  );
-}
-
-/* An answer of the report tool or the other answer tools as a PDF in the site's look (owner, 2026-12-21: «والبحث اذا
-   بيطلع ملفات»): lib/docDraw.js drawAnswer reads its headings, points, numbered steps and tables. */
-/* A research answer made ready for its file: the «# title» line taken out as the title, the site's section numbers
-   [n] and the chat's own lines («من برّا شرح الموقع:», «مش موجود بشرح الموقع.») left out, and in a question-and-answer
-   file any references too (owner, 2026-12-21: «مفيش داعي تكتب المراجع جوا الملف الا اذا كان بحث رسمي») */
-const REF_H = /^#{1,4}\s*(references?|bibliography|المراجع|المصادر)(?![\p{L}])/iu;
-function paperOf(a, form) {
-  let title = '';
-  const out = [];
-  let refs = false;
-  for (const ln0 of String(a || '').replace(/\r/g, '').split('\n')) {
-    const ln = ln0.replace(/\s*\[\d+(?:\s*[,،-]\s*\d+)*\]/g, '');
-    const bare = ln.replace(/[*_]/g, '').trim();
-    if (!title && /^#\s+/.test(ln)) { title = bare.replace(/^#+\s*/, ''); continue; }
-    if (/^(من برّا شرح الموقع|من برا شرح الموقع|مش موجود بشرح الموقع)[.:：]?$/.test(bare)) continue;
-    if (/^#{1,4}\s/.test(ln)) refs = REF_H.test(ln);
-    if (refs && form === 'qa') continue;
-    out.push(ln);
-  }
-  return { title, text: out.join('\n').replace(/\n{3,}/g, '\n\n').trim() };
-}
-function PaperBtn({ m, q, t }) {
-  const [st, setSt] = useState('');
-  const go = async () => {
-    setSt('wait');
-    try {
-      const k = await import('@/lib/docDraw');
-      const f = m.file ? paperOf(m.a, m.file.form) : { text: m.a };
-      const title = (f.title || (m.file && m.file.topic) || toolTopic(q, m.mode) || q.replace(/\s+/g, ' ').trim() || t('duck.title')).slice(0, 90);
-      const rtl = m.file ? m.file.lang !== 'en' : /[\u0600-\u06FF]/.test(m.a.slice(0, 400));
-      const pages = m.look === 'pro'
-        ? await (await import('@/lib/paperDraw')).drawPaper({ title, text: f.text, rtl }, 1)
-        : await k.drawAnswer({ title, text: f.text, rtl, theme: k.siteLook() }, 1);
-      await k.savePdf(pages, title.replace(/[\\/:*?"<>|]+/g, '').slice(0, 60) + '.pdf');
-      setSt('');
-    } catch { setSt('bad'); }
-  };
-  return (
-    <div className="pd-dkc-acts">
-      <button type="button" onClick={go} disabled={st === 'wait'}>{st === 'wait' ? <LoaderCircle size={14} className="pd-dk-spin" /> : <FileDown size={14} />}{t(m.look === 'pro' ? 'duck.paperPro' : 'duck.paper')}</button>
-      {st === 'bad' && <small className="pd-dk-dim">{t('duck.deck.dlBad')}</small>}
     </div>
   );
 }

@@ -9,6 +9,7 @@
    Both worker modes use DECK_SYS (workers/transfer/src/duck.js) instead of the chat's rules. Pictures are only the site's
    own pictures of the sections a slide cites, never made up. */
 import { searchNotes } from '@/lib/duck';
+import { freshDes } from '@/lib/duckDesigns';
 
 export const FILL_N = 4;
 export const N_OPTS = [6, 8, 10, 12, 15];
@@ -20,8 +21,13 @@ export const THEMES = {
   light: { bg: 'FFFFFF', title: '0F5132', text: '1F2937', accent: '10B981', muted: '6B7280', band: 'ECFDF5' },
   dusk: { bg: '150C22', title: 'F4D985', text: 'FFFFFF', accent: 'D9A73E', muted: 'B9AEC8', band: '1F1331' },
 };
+Object.assign(THEMES, {
+  sea: { bg: '0A1A30', title: '5CC8FF', text: 'EAF4FF', accent: '38A3F5', muted: '9DB4CC', band: '102A4A' },
+  sand: { bg: 'FFFBF4', title: '8A3714', text: '33231A', accent: 'B5532A', muted: '8A7566', band: 'F6ECDC' },
+  rose: { bg: 'FFFFFF', title: '9D1D52', text: '34121F', accent: 'A32358', muted: '8C6A77', band: 'FBEFF3' },
+});
 THEMES.navy = THEMES.dusk;   // decks saved before «غروب» replaced «كحلي»
-export const THEME_KEYS = ['duck', 'light', 'dusk'];
+export const THEME_KEYS = ['duck', 'light', 'dusk', 'sea', 'sand', 'rose'];
 // a slide's shape (lib/deckDraw.js draws each one): points, cards, steps in order, two things side by side, a big fact
 export const LAYS = ['list', 'cards', 'steps', 'compare', 'key'];
 // the icons a slide or a card may name (lib/deckDraw.js ICONS)
@@ -62,7 +68,7 @@ export function newDeck(q, docName) {
   return {
     id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
     st: 'setup', topic: topicOf(q), n: n || 10, lang: 'en', aud: 'doc', det: 'm', who: '',
-    doc: docName || '', theme: 'duck', show: Object.fromEntries(SHOW.map((k) => [k, true])), hid: [], slides: {},
+    doc: docName || '', theme: THEME_KEYS[Math.floor(Math.random() * THEME_KEYS.length)], des: freshDes('deck'), show: Object.fromEntries(SHOW.map((k) => [k, true])), hid: [], slides: {},
   };
 }
 // how many questions of the day it costs: the plan, then a request per FILL_N slides

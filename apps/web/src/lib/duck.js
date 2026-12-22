@@ -207,7 +207,7 @@ export async function routeMsg(q, hist = [], cards = [], opt = {}) {
   if (!URL_BASE) return null;
   const h = hist.slice(-2).map((x) => ({ q: String(x.q).slice(0, 300), a: String(x.a).slice(0, 300) }));
   try {
-    const r = await Promise.race([post('/duck/route', { q, h, how: opt.how || undefined, hint: opt.hint || undefined, cards: cards.map(({ ref, say }) => ({ ref, say })), id: deviceId() }), new Promise((ok) => setTimeout(() => ok(null), ROUTE_MS))]);
+    const r = await Promise.race([post('/duck/route', { q, h, how: opt.how || undefined, hint: opt.hint || undefined, file: opt.file || undefined, cards: cards.map(({ ref, say }) => ({ ref, say })), id: deviceId() }), new Promise((ok) => setTimeout(() => ok(null), ROUTE_MS))]);
     return r && (r.steps || r.ask || r.say) ? r : null;
   } catch { return null; }
 }

@@ -32,7 +32,7 @@ export async function worker(langs, say) {   // also used by lib/pdfSearch.js
 }
 // English first (most slides and exams; an Arabic model in the mix turns short English words like «IgD» into Arabic
 // letters). When English reads badly (confidence under 70), English + Arabic reads it again and the better one wins.
-async function ocr(img, say) {
+export async function ocr(img, say) {   // also used by lib/duckConvert.js
   const en = (await (await worker('eng', say)).recognize(img)).data;
   let best = en;
   if ((en.confidence || 0) < 70) {

@@ -13,6 +13,7 @@ import {
   Hospital, TestTube, ChartColumn, Skull, Biohazard, Gauge, Layers, Check, Sun, Hand,
 } from 'lucide-react';
 import { keptOf, refsOf, pOf, fileName } from '@/lib/duckDeck';
+import { desOf } from '@/lib/duckDesigns';
 
 export const ICONS = {
   pill: Pill, flask: FlaskConical, heart: HeartPulse, brain: Brain, bone: Bone, drop: Droplets, micro: Microscope,
@@ -41,6 +42,22 @@ export const LOOKS = {
     bg: ['#150C22', '#1F1331'], glow: '217,167,62', glow2: '244,143,184', text: '#FFFFFF', muted: 'rgba(255,255,255,.72)',
     faint: 'rgba(255,255,255,.48)', glass: 'rgba(255,255,255,.05)', glass2: 'rgba(255,255,255,.085)', line: 'rgba(255,255,255,.12)',
     accent: '#D9A73E', accent2: '#F48FB8', shine: ['#8A5F14', '#C9962B', '#F4D985', '#C9962B', '#8A5F14'], ink: '#1A0F24', edge: 'rgba(255,240,200,.45)',
+  },
+  // more colours for presentations (owner, 2026-12-22: «ما يكونوا كلهم نفس الشكل»)
+  sea: {
+    bg: ['#071426', '#0D2340'], glow: '56,150,255', glow2: '34,211,238', text: '#FFFFFF', muted: 'rgba(255,255,255,.72)',
+    faint: 'rgba(255,255,255,.48)', glass: 'rgba(255,255,255,.05)', glass2: 'rgba(255,255,255,.09)', line: 'rgba(255,255,255,.13)',
+    accent: '#5CC8FF', accent2: '#5EEAD4', shine: ['#1565C0', '#38A3F5', '#C7ECFF', '#38A3F5', '#1565C0'], ink: '#04101F', edge: 'rgba(210,235,255,.45)',
+  },
+  sand: {
+    bg: ['#FFFBF4', '#F6ECDC'], glow: '224,140,80', glow2: '214,170,90', text: '#33231A', muted: 'rgba(51,35,26,.74)',
+    faint: 'rgba(51,35,26,.52)', glass: 'rgba(160,82,45,.05)', glass2: 'rgba(160,82,45,.09)', line: 'rgba(160,82,45,.2)',
+    accent: '#A8481F', accent2: '#7A6A1E', shine: ['#8A3714', '#B5532A', '#C96A3C', '#B5532A', '#8A3714'], ink: '#FFFFFF', edge: 'rgba(255,225,200,.4)',
+  },
+  rose: {
+    bg: ['#FFFFFF', '#FBEFF3'], glow: '225,90,140', glow2: '150,110,220', text: '#34121F', muted: 'rgba(52,18,31,.72)',
+    faint: 'rgba(52,18,31,.5)', glass: 'rgba(157,29,82,.045)', glass2: 'rgba(157,29,82,.08)', line: 'rgba(157,29,82,.17)',
+    accent: '#9D1D52', accent2: '#5B3A9C', shine: ['#7E1440', '#A32358', '#C04A7B', '#A32358', '#7E1440'], ink: '#FFFFFF', edge: 'rgba(255,215,230,.4)',
   },
 };
 export const lookOf = (k) => LOOKS[k === 'navy' ? 'dusk' : k] || LOOKS.duck;
@@ -187,7 +204,12 @@ function shine(ctx, T, x, y, w, h) {
   T.shine.forEach((c, k) => g.addColorStop(k / (T.shine.length - 1), c));
   return g;
 }
+// a box; T.des: a presentation's design draws its boxes its own way
 function glass(ctx, T, x, y, w, h, r = 26, strong) {
+  if (T.des === 'frame') { rr(ctx, x, y, w, h, 6); ctx.fillStyle = T.glass; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = T.accent; ctx.globalAlpha = 0.6; ctx.stroke(); ctx.globalAlpha = 1; return; }
+  if (T.des === 'clean') { ctx.fillStyle = T.line; ctx.fillRect(x, y + h - 2, w, 3); return; }
+  if (T.des === 'band') { rr(ctx, x, y, w, h, 10); ctx.fillStyle = T.glass2; ctx.fill(); ctx.fillStyle = T.accent; ctx.fillRect(T.rtl ? x + w - 8 : x, y, 8, h); return; }
+  if (T.des === 'split') { rr(ctx, x, y, w, h, 44); ctx.fillStyle = T.glass2; ctx.fill(); return; }
   rr(ctx, x, y, w, h, r);
   ctx.fillStyle = strong ? T.glass2 : T.glass;
   ctx.fill();
@@ -205,6 +227,14 @@ function bg(ctx, T, cover, W = 1920, H = 1080) {
     ctx.fillStyle = q; ctx.fillRect(0, 0, W, H);
   };
   const k = Math.max(W, H) / 1920;
+  if (T.des === 'frame') { ctx.lineWidth = 4; ctx.strokeStyle = T.accent; ctx.strokeRect(34, 34, W - 68, H - 68); ctx.lineWidth = 1.5; ctx.strokeStyle = T.line; ctx.strokeRect(48, 48, W - 96, H - 96); return; }
+  if (T.des === 'clean') { ctx.fillStyle = shine(ctx, T, 0, 0, W, 14); ctx.fillRect(0, 0, W, 14); return; }
+  if (T.des === 'band') { glow(T.rtl ? 0 : W, H, 800 * k, T.glow, 0.14); ctx.fillStyle = shine(ctx, T, 0, H - 22, W, 22); ctx.fillRect(0, H - 22, W, 22); return; }
+  if (T.des === 'split') {
+    ctx.strokeStyle = T.accent; ctx.lineWidth = 3;
+    [260, 360, 460].forEach((r, j) => { ctx.globalAlpha = 0.22 - j * 0.06; ctx.beginPath(); ctx.arc(T.rtl ? 0 : W, H, r, 0, Math.PI * 2); ctx.stroke(); });
+    ctx.globalAlpha = 1; glow(T.rtl ? W : 0, 0, 700 * k, T.glow, 0.16); return;
+  }
   glow(W * 0.92, -60, (cover ? 900 : 700) * k, T.glow, cover ? 0.26 : 0.16);
   glow(-80, H + 40, (cover ? 760 : 560) * k, T.glow2, cover ? 0.16 : 0.08);
   // a faint dot grid, like the site's hero
@@ -218,7 +248,7 @@ async function icon(ctx, name, color, x, y, s, sw) {
 }
 // the icon in a tile with the «لمعة»
 async function tile(ctx, T, name, x, y, s) {
-  rr(ctx, x, y, s, s, s * 0.28);
+  rr(ctx, x, y, s, s, s * (T.des === 'split' ? 0.5 : T.des === 'frame' ? 0.06 : 0.28));
   ctx.fillStyle = shine(ctx, T, x, y, s, s); ctx.fill();
   ctx.lineWidth = 2; ctx.strokeStyle = T.edge; ctx.stroke();
   await icon(ctx, name, T.ink, x + s * 0.2, y + s * 0.2, s * 0.6, 2.2);
@@ -240,7 +270,37 @@ function pill(ctx, T, text, x, y, { size = 26, fill, color, side, rtl }) {
 /* ---- the slides ---- */
 const X = (rtl, x, w) => (rtl ? W - x - w : x);   // a box measured from the start side
 
+const byLine = (d, rtl) => [d.who, new Date().toLocaleDateString(rtl ? 'ar' : 'en-GB', { year: 'numeric', month: 'long' })].filter(Boolean).map((x) => `\u2068${x}\u2069`).join('  ·  ');
+// the title slide of the other designs
+async function coverOf(ctx, T, d, rtl) {
+  const V = T.des, icn = d.plan.ic || 'spark';
+  bg(ctx, T, true);
+  const mid = V === 'frame';
+  const box = { split: [X(rtl, 800, 1010), 1010], frame: [260, 1400], band: [M, W - 2 * M], clean: [M, W - 2 * M] }[V];
+  if (V === 'split') {
+    const px = rtl ? W - 700 : 0;
+    ctx.fillStyle = shine(ctx, T, px, 0, 700, H); ctx.fillRect(px, 0, 700, H);
+    await icon(ctx, icn, T.ink, px + 175, H / 2 - 175, 350, 1.5);
+  }
+  const tL = fit(ctx, d.plan.title, box[1], V === 'band' ? 300 : 400, { max: V === 'clean' ? 128 : 100, min: 50, weight: 700, lh: 1.17, rows: 4 });
+  const sL = d.plan.sub ? fit(ctx, d.plan.sub, box[1], 130, { max: 38, min: 26, lh: 1.4, rows: 2 }) : null;
+  const all = heightOf(tL) + (sL ? heightOf(sL) + 34 : 0);
+  let y = V === 'band' ? 560 : V === 'clean' ? 250 : (H - all) / 2 - (mid ? -40 : 30);
+  if (V === 'band') {
+    ctx.fillStyle = shine(ctx, T, 0, 480, W, 380); ctx.fillRect(0, 480, W, 380);
+    y = 480 + (380 - heightOf(tL)) / 2;
+    await tile(ctx, { ...T, des: '' }, icn, X(rtl, M, 150), 230, 150);
+  }
+  if (mid) await tile(ctx, T, icn, W / 2 - 60, y - 170, 120);
+  lines(ctx, tL, box[0], y, box[1], { color: V === 'band' ? T.ink : T.text, weight: 700, rtl, side: mid ? 'center' : 'start' });
+  y = V === 'band' ? 890 : y + heightOf(tL) + 34;
+  if (V === 'clean') { ctx.fillStyle = T.accent; ctx.fillRect(X(rtl, M, 300), y, 300, 12); y += 46; }
+  if (sL) lines(ctx, sL, box[0], y, box[1], { color: T.muted, rtl, side: mid ? 'center' : 'start' });
+  const bL = fit(ctx, byLine(d, rtl), box[1], 50, { max: 28, min: 20, rows: 1 });
+  lines(ctx, bL, box[0], V === 'band' ? 170 : H - 150, box[1], { color: V === 'band' ? T.muted : T.accent, weight: 600, rtl, side: mid ? 'center' : V === 'band' ? 'end' : 'start' });
+}
 async function cover(ctx, T, d, rtl) {
+  if (T.des) { await coverOf(ctx, T, d, rtl); return; }
   bg(ctx, T, true);
   const icn = d.plan.ic || 'spark';
   // a big faint icon on the far side
@@ -258,13 +318,27 @@ async function cover(ctx, T, d, rtl) {
     y += lines(ctx, sL, X(rtl, M, tw), y, tw, { color: T.muted, rtl }) + 24;
   }
   rr(ctx, X(rtl, M, 220), y + 6, 220, 8, 4); ctx.fillStyle = shine(ctx, T, X(rtl, M, 220), y, 220, 8); ctx.fill();
-  const date = new Date().toLocaleDateString(rtl ? 'ar' : 'en-GB', { year: 'numeric', month: 'long' });
-  const by = [d.who, date].filter(Boolean).map((x) => `\u2068${x}\u2069`).join('  ·  ');   // isolated, so a Latin name and an Arabic date keep their order
+  const by = byLine(d, rtl);   // isolated, so a Latin name and an Arabic date keep their order
   pill(ctx, T, by, rtl ? W - M : M, H - M - 50, { size: 26, fill: T.glass2, color: T.muted, side: rtl ? 'end' : 'start' });
 }
 
+// a slide's title in the other designs: the content below starts at TOP in all of them
+async function headOf(ctx, T, x, d, rtl, n) {
+  const V = T.des, mid = V === 'frame', num = d.show.num ? String(n).padStart(2, '0') : '';
+  const lead = V === 'split' && num ? 190 : V === 'split' ? 0 : V === 'band' ? 40 : 0;
+  const tail = num && V !== 'split' ? 130 : 0;
+  if (V === 'band') { ctx.fillStyle = T.glass2; ctx.fillRect(0, 56, W, 136); ctx.fillStyle = shine(ctx, T, X(rtl, 0, M + 10), 56, M + 10, 136); ctx.fillRect(X(rtl, 0, M + 10), 56, M + 10, 136); await icon(ctx, x.s.ic || x.ic || 'spark', T.ink, X(rtl, 28, 68), 90, 68, 2.2); }
+  const tw = W - 2 * M - lead - tail * (mid ? 2 : 1), tx = mid ? M + tail : X(rtl, M + lead, tw);
+  const L = fit(ctx, x.s.t || x.t, tw, 124, { max: V === 'clean' ? 66 : 58, min: 34, weight: 700, lh: 1.15, rows: 2 });
+  lines(ctx, L, tx, 124 - heightOf(L) / 2, tw, { color: V === 'frame' || V === 'clean' ? T.accent : T.text, weight: 700, rtl, side: mid ? 'center' : 'start' });
+  if (V === 'split' && num) { const nL = fit(ctx, num, 170, 150, { max: 118, min: 118, weight: 700, lh: 1.1, rows: 1 }), nx = X(rtl, M, 170); lines(ctx, nL, nx, 58, 170, { weight: 700, rtl, grad: shine(ctx, T, nx, 58, 170, 130) }); }
+  if (tail) { const nL = fit(ctx, num, 120, 40, { max: 28, min: 28, weight: 600, rows: 1 }); lines(ctx, nL, X(rtl, W - M - 120, 120), 108, 120, { color: T.faint, rtl, side: 'end' }); }
+  if (mid) { ctx.fillStyle = T.accent; ctx.fillRect(W / 2 - 90, 204, 180, 4); }
+  if (V === 'clean') { ctx.fillStyle = T.accent; ctx.fillRect(X(rtl, M, 110), 200, 110, 9); }
+}
 async function head(ctx, T, x, d, rtl, n) {
   bg(ctx, T, false);
+  if (T.des) { await headOf(ctx, T, x, d, rtl, n); return; }
   const ic = x.s.ic || x.ic || 'spark';
   await tile(ctx, T, ic, X(rtl, M, 92), 70, 92);
   const tw = W - 2 * M - 92 - 34 - (d.show.num ? 130 : 0);
@@ -476,8 +550,9 @@ async function refsSlide(ctx, T, refs, d, rtl, n) {
 /* Every slide the student kept, drawn: [{ canvas, notes }]. `scale` 1 = 1920×1080. */
 export async function drawDeck(d, scale = 1) {
   await loadFonts();
-  const T = lookOf(d.theme);
   const rtl = d.lang !== 'en';
+  const V = desOf('deck', d.des);
+  const T = { ...lookOf(d.theme), des: V === 'tiles' ? '' : V, rtl };
   const kept = keptOf(d);
   const out = [];
   const page = async (fn, notes = '') => {

@@ -3082,6 +3082,13 @@ html.pd-light .pd-dkc-bad{color:#b91c1c}
 .pd-dkc-rq>p:first-child svg{color:var(--ico,var(--pd-accent,#34d399))}
 /* «برزنتيشن» in Quack (components/DuckDeck.jsx, 2026-12-21) */
 .pd-dkd{width:100%;max-width:100%}
+.pd-dkx-more{display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:6px 2px;border:0;background:none;color:var(--pd-muted);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.pd-dkx-more svg{color:var(--ico,currentColor)}
+.pd-dkx-more svg.up{transform:rotate(180deg)}
+.pd-dkx-gap{margin-top:8px}
+.pd-dkd-chips button.pd-dkx-ink{width:34px;padding:0;justify-content:center}
+.pd-dkx-ink b{width:18px;height:18px;border-radius:50%;display:block}
+.pd-dkc-att .pd-dkx-cv{display:inline-flex;align-items:center;gap:5px;width:auto;height:auto;min-height:32px;padding:0 10px;border-radius:10px;border:1px solid var(--pd-line-2);background:transparent;color:var(--pd-text);font:inherit;font-size:12.5px;font-weight:700;white-space:nowrap}
 .pd-dkd-f{display:flex;flex-direction:column;gap:6px;margin:10px 0 0;font-size:13px}
 .pd-dkd-f>span{font-weight:700;color:var(--pd-muted)}
 .pd-dkd-f input,.pd-dkd-out input{width:100%;min-width:0;padding:9px 12px;border-radius:12px;border:1px solid var(--pd-line-2);background:var(--pd-bg);color:var(--pd-text);font:inherit;font-size:14px}

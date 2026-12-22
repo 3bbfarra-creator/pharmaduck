@@ -3,6 +3,7 @@ import { Presentation, LoaderCircle, ArrowUp, ArrowDown, X, Plus, Download, Rota
 import { askDuck } from '@/lib/duck';
 import NoteLine from '@/components/DuckNote';
 import { N_OPTS, LANGS, AUDS, DETAIL, THEMES, THEME_KEYS, SHOW, pOf, costOf, outlineQ, fillQ, idsOf, jsonOf, planOf, chunksOf, fillOf, sid, buildPptx, keptOf } from '@/lib/duckDeck';
+import { DECK, desOf } from '@/lib/duckDesigns';
 
 /* «برزنتيشن» card in «Quack» (lib/duckDeck.js tells the steps). `d` is the deck as the chat keeps it (a message
    { deck }), `set(fn)` changes it there, so it is saved with the chat. `docFor(q)` gives the file sent with the request,
@@ -89,7 +90,7 @@ export default function DuckDeck({ d, set, busy, setBusy, route, docFor, t, onSi
   // the preview: the same drawing, small, redrawn a moment after each change
   const [pv, setPv] = useState([]);
   const [at, setAt] = useState(0);
-  const look = JSON.stringify([d.st, d.plan, d.slides, d.hid, d.show, d.theme, d.lang, d.who]);
+  const look = JSON.stringify([d.st, d.plan, d.slides, d.hid, d.show, d.theme, d.des, d.lang, d.who]);
   useEffect(() => {
     if (d.st !== 'done' || !d.plan) return undefined;
     let live = true;
@@ -282,6 +283,11 @@ export default function DuckDeck({ d, set, busy, setBusy, route, docFor, t, onSi
                   <i style={{ background: '#' + THEMES[k].bg, borderColor: '#' + THEMES[k].accent }} aria-hidden="true" />{T('theme_' + k)}
                 </button>
               ))}
+            </div>
+          </div>
+          <div className="pd-dkd-f"><span>{T('design')}</span>
+            <div className="pd-dkd-chips">
+              {DECK.map((k) => <button type="button" key={k} className={desOf('deck', d.des) === k ? 'on' : ''} aria-pressed={desOf('deck', d.des) === k} onClick={() => up({ des: k })}>{t('duck.des.' + k)}</button>)}
             </div>
           </div>
           <div className="pd-dkc-acts">
