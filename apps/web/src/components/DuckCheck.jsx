@@ -26,7 +26,7 @@ export default function DuckCheck() {
   const run = () => {
     setBusy(true); setErr('');
     twPost('/duck/check').then((j) => { setRows(j.rows || []); setSvc(j.svc || []); })
-      .catch((e) => setErr(e.code === 'dev' ? 'هالحساب مش من المطورين.' : 'ما زبط، تأكد من النت.'))
+      .catch((e) => setErr(e.code === 'dev' ? 'هالحساب مش من المطورين.' : e.code === 'duck' ? 'صار خلل بالسيرفر، مش من النت عندك.' : 'ما زبط، تأكد من النت.'))
       .finally(() => setBusy(false));
   };
   const ok = rows ? rows.filter((r) => r.state === 'ok') : [];

@@ -517,7 +517,8 @@ async function run(env, m, model, prompt, img, sys, max = 1800) {
 const SEES = /gemini|gemma-[34]|llama-4|maverick|scout|vision|pixtral/i;
 
 // «افحص الموديلات» on /dev: one short question to every provider, not counted in its day (it costs one request each)
-async function check(env, day) {
+// not named `check`: duck() has a `const check` of its own (the check question), which hid it and broke the button
+async function checkAll(env, day) {
   await ensure(env);
   const used = {};
   const r = await env.DB.prepare("SELECT who, day, n FROM duck_use WHERE day IN (?, ?) AND who LIKE '*%'").bind(day, pacific()).all();
@@ -795,7 +796,7 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
       const r = await thinkSmart(routeSmart(env, day, why), 'Cards:\nc1 = mock exam "beta blockers" (ready). set: n=10. Parts: q1–q10\n\nNew message: خليهم 20 سؤال', ['c1']);
       return { id: 'route2', state: r ? 'ok' : 'error', ms: Date.now() - t0, ...(r ? { say: JSON.stringify(r).slice(0, 120) } : { code: why.join(' · ') || 'unread' }) };
     };
-    const [rows, r1, r2, web, dbs] = await Promise.all([check(env, day), rt(), rt2(), webCheck(env), propCheck(env)]);
+    const [rows, r1, r2, web, dbs] = await Promise.all([checkAll(env, day), rt(), rt2(), webCheck(env), propCheck(env)]);
     return [200, { day, rows, svc: [r1, r2, ...web, ...dbs] }];
   }
   if (path === '/duck/see') return see(body, env, now, ip);
