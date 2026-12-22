@@ -46,7 +46,7 @@ const ALIAS = [
   ['دابسون', 'dapsone'], ['بريماكين', 'primaquine'], ['methylene blue', 'methylene blue'],
 ];
 const ALIAS_RE = new RegExp(`(?<![\\p{L}\\d])(?:ال|وال|بال|لل|و)?(?:${ALIAS.map(([re], i) => `(?<a${i}>${re})`).join('|')})(?![\\p{L}\\d])`, 'giu');
-const CLASS_RE = /(?<![\p{L}\d-])(?:fluoroquinolones?|quinolones?|tetracyclines|macrolides?|sul(?:f|ph)onamides?|sulfa (?:drugs?|antibiotics?)|aminoglycosides?|cephalosporins?|carbapenems?|penicillins|statins|NSAIDs?|ACE inhibitors?|ARBs|(?:ال)?(?:سلفا|سيفالوسبورينات?|كينولونات?|ماكروليدات?|بنسلينات))(?![\p{L}\d])/giu;
+const CLASS_RE = /(?<![\p{L}\d-])(?:fluoroquinolones?|quinolones?|tetracyclines|macrolides?|sul(?:f|ph)onamides?|sulfa (?:drugs?|antibiotics?)|aminoglycosides?|cephalosporins?|carbapenems?|penicillins|statins|NSAIDs?|ACE inhibitors?|ARBs|(?:ال)?(?:سلفا|سيفالوسبورين(?:ات)?|كينولون(?:ات)?|ماكروليد(?:ات)?|بنسلينات))(?![\p{L}\d])/giu;
 export const idOf = (w) => { const l = w.toLowerCase(), g = SAME.find((x) => x.includes(l)); return one(g ? g[0] : l); };
 export const found = (s) => [
   ...Array.from(s.matchAll(ALIAS_RE)).map((m) => { const w = ALIAS[+Object.keys(m.groups).find((k) => m.groups[k] !== undefined).slice(1)][1]; return { w, id: idOf(w), at: m.index, end: m.index + m[0].length }; }),

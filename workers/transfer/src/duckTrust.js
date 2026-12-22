@@ -165,10 +165,12 @@ export function lineCheck(a0, secs, own = '', isNote = () => false) {
 
 // a risky answer keeps no line its source does not say (owner, 2026-12-22): cited to the section that does say it, or left out. Every line
 // goes back through lineCheck after
-// a list that lost an item is counted again
-export function recount(a) {
+// a list that lost an item is counted again, and the heading of a list that lost them all goes (before: the answer as it was written)
+const ITEM = /^\s*(?:[-•*]|\d{1,2}[.)])\s/, HEAD = /[:：]\**\s*$/;
+export function recount(a, before = a) {
   let no = 0;
-  return a.split('\n').map((l) => {
+  const was = before.split('\n').filter((l) => l.trim()), next = (ls, i) => ls.slice(i + 1).find((x) => x.trim()) || '';
+  return a.split('\n').filter((l, i, ls) => { const k = HEAD.test(l) ? was.findIndex((x) => x.trim() === l.trim()) : -1; return k < 0 || !ITEM.test(next(was, k)) || ITEM.test(next(ls, i)); }).map((l) => {
     const m = l.match(/^\s*(\d{1,2})[.)]\s/);
     if (!m) { if (/[:：]\**\s*$/.test(l)) no = 0; return l; }
     no = +m[1] === 1 ? 1 : no + 1;

@@ -159,20 +159,22 @@ function verdicts(j, n, lines) {
 // a correction is in the point's own language and about its size, and no row of a table (owner's cadmium deck, 2026-12-22: Arabic lines in English slides)
 const AR = /[\u0600-\u06FF]/;
 export const sameShape = (was, now) => AR.test(was) === AR.test(now) && (was.includes('|') || !now.includes('|')) && now.length <= Math.max(140, was.length * 2.2);
-export async function prove(mode, raw, { secs, extra = [], topic = '', ask }) {
+export async function prove(mode, raw, { secs, extra = [], topic = '', lang = '', ask }) {
   const j = readJson(raw);
   if (!j) return null;
   const pts = pointsOf(mode, j, topic);
   if (!pts.length) return { a: JSON.stringify(j), rev: { n: 0 } };
   const lines = linesOf(secs, extra, pts.map((p) => `${p.h || ''} ${p.t}`).join(' '));
   let v = new Map(), by = 0;
-  const raw1 = new Set();   // a correction that is the source's line pasted in: asked for again, then left out
+  // Arabic in a card asked for in English: the reviewer writes it in English, or it goes
+  const toEn = new Set(lang === 'en' ? pts.map((p, i) => (!p.nofix && AR.test(p.t) ? i : -1)).filter((i) => i >= 0) : []);
+  const raw1 = new Set(toEn);   // a correction that is the source's line pasted in: asked for again, then left out
   if (lines.length) for (let k = 0; k < 2; k++) {
     const left = pts.map((_, i) => i).filter((i) => !v.has(i));
     // the second time only when the reviewer left a good part out (a reply cut short)
     if (!left.length || (k && left.length < pts.length * 0.15 && !raw1.size)) break;
-    const got = readJson(await ask(proofPrompt(pts, lines, left)));
-    if (got) { by = 1; verdicts(got, pts.length, lines).forEach((x, i) => { if (!left.includes(i)) return; if (x.is === 'fix' && !sameShape(pts[i].t, x.t)) raw1.add(i); else v.set(i, x); }); }
+    const got = readJson(await ask(proofPrompt(pts, lines, left) + (left.some((i) => toEn.has(i)) ? `\n\nالعرض بالإنجليزي وهاي النقاط مكتوبة عربي: ${left.filter((i) => toEn.has(i)).map((i) => i + 1).join('، ')}. حتى لو مثبتة، رجّع كل وحدة منها بـ fix مع سطورها، وt بالإنجليزي.` : '')));
+    if (got) { by = 1; verdicts(got, pts.length, lines).forEach((x, i) => { if (!left.includes(i)) return; if (toEn.has(i) ? x.is === 'ok' || (x.is === 'fix' && (AR.test(x.t) || x.t.includes('|'))) : x.is === 'fix' && !sameShape(pts[i].t, x.t)) raw1.add(i); else v.set(i, x); }); }
   }
   // the code's word on each: proven only when its lines are about the same substance and hold its numbers
   const st = pts.map((p, i) => {
