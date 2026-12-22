@@ -409,6 +409,11 @@ export const translations = {
         sub: 'مختبر الاكتشاف: 8 محطات بشرح ومشاهد متحركة، 317 سؤال (111 من امتحانات سابقة)، و6 ألعاب منها ورشة ليبينسكي',
         loading: 'جاري فتح مختبر الاكتشاف…'
       },
+      ecg: {
+        title: 'مختبر تخطيط القلب', name: 'مختبر تخطيط القلب',
+        sub: 'افهم التخطيط، تصفّح 30 حالة، واقرأ الشريط بإيدك',
+        loading: 'جاري تجهيز شريط التخطيط…'
+      },
       tox: {
         title: 'علم السموم', name: 'علم السموم', quiz: 'الأسئلة', map: 'مركز السموم',
         sub: 'مركز السموم: 13 غرفة بشرح ومشاهد متحركة، 393 سؤال (150 من أربع امتحانات سابقة)، و7 ألعاب',
@@ -489,6 +494,7 @@ export const translations = {
           close: 'إغلاق', sci: 'الاسم العلمي', cls: 'الصنف', use: 'بيُستعمل لـ', ci: 'أخطر موانع الاستعمال', mfr: 'الشركة المصنّعة',
           mfrUnknown: 'غير معروف — ما لقينا مصدر مؤكد', forms: 'الأشكال الصيدلانية', noForms: 'الشكل مش مكتوب بالملفات',
           others: 'أسماء تجارية تانية لنفس المادة', group: 'الفئة', noSci: 'الاسم العلمي مش مؤكد',
+          ecg: 'شوف QT الطويل عالتخطيط',
           noSciText: 'هاد الاسم موجود بالملفات بدون اسم علمي، وما لقينا مصدر واضح إله، فما في معلومات عنه.',
           noteGuess: 'الاسم العلمي مكتوب من المعرفة، وبحاجة مراجعة.', noteSrc: 'الاسم العلمي من: {src}', cosCi: 'حساسية لأي من مكوّناته'
         },
@@ -913,6 +919,11 @@ export const translations = {
         sub: 'The discovery lab: 8 stations with notes and animated scenes, 317 questions (111 from past papers), and 6 games including a Lipinski workshop',
         loading: 'Opening the discovery lab…'
       },
+      ecg: {
+        title: 'ECG Lab', name: 'ECG Lab',
+        sub: 'Understand the ECG, browse 30 cases, and read the strip yourself',
+        loading: 'Getting the ECG strip ready…'
+      },
       tox: {
         title: 'Toxicology', name: 'Toxicology', quiz: 'Questions', map: 'Poison centre',
         sub: 'The poison centre: 13 rooms with notes and animated scenes, 393 questions (150 from four past papers), and 7 games',
@@ -989,6 +1000,7 @@ export const translations = {
           close: 'Close', sci: 'Scientific name', cls: 'Class', use: 'Used for', ci: 'Most serious contraindications', mfr: 'Manufacturer',
           mfrUnknown: 'Unknown — no confirmed source found', forms: 'Dosage forms', noForms: 'Form not listed in the files',
           others: 'Other brands of the same drug', group: 'Group', noSci: 'Scientific name not confirmed',
+          ecg: 'See a long QT on the ECG',
           noSciText: "This name is in the files without a scientific name and we found no clear source for it, so there's no information yet.",
           noteGuess: 'Scientific name added from knowledge; needs review.', noteSrc: 'Scientific name from: {src}', cosCi: 'Hypersensitivity to any ingredient'
         },

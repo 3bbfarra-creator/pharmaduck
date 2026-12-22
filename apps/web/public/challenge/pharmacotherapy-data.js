@@ -1020,7 +1020,7 @@ chd: {
           'الموت بيبلّش تحت الشغاف وبيمتدّ كموجة عبر الجدار.',
           'الشدّة حسب: مستوى الانسداد، مدّته، ووجود دوران جانبي.'] }
       ] },
-    { h: 'الذبحة وأنواعها', en: 'Clinical syndromes & types of angina', sl: '362–367',
+    { h: 'الذبحة وأنواعها', ecg: { from: '/pharmacotherapy?lesson=chd', cases: [['angina', 'ذبحة مستقرة']] }, en: 'Clinical syndromes & types of angina', sl: '362–367',
       idea: 'العرض الأساسي ألم الصدر؛ المستقرة مع المجهود وبتروح بالراحة، والحادة (ACS) مع أقل مجهود أو بالراحة.',
       blocks: [
         { k: 'pts', sl: '362–363', i: [
@@ -1157,7 +1157,7 @@ chd: {
           'العصب المبهم: غثيان، استفراغ، بطء نبض؛ وضيق نفس.',
           'الكاتيكولامينات: تعرّق وتضيّق أوعية طرفية، «عرق بارد»، وحرارة أول 24 ساعة.'] }
       ] },
-    { h: 'التشخيص: الـ ECG والمؤشّرات', en: 'Diagnosis: ECG & cardiac markers', sl: '405–412',
+    { h: 'التشخيص: الـ ECG والمؤشّرات', ecg: { from: '/pharmacotherapy?lesson=chd', cases: [['stemi', 'STEMI'], ['nstemi', 'NSTEMI']] }, en: 'Diagnosis: ECG & cardiac markers', sl: '405–412',
       idea: 'تنين من تلاتة: أعراض إقفار، تغيّرات ECG، وارتفاع المؤشّرات القلبية.',
       blocks: [
         { k: 'vs', sl: '412', th: ['', 'UA', 'NSTEMI', 'STEMI'], rows: [

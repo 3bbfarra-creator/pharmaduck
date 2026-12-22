@@ -142,6 +142,13 @@ Games in «المركز» (owner, 2026-12-12): the tab holds seven games — cen
   - Add the new scene files to the `sw.js` static list so they work offline.
   - Bump `NB_V` in `App.jsx`, the challenge's data `?v=`, and the `sw.js` `VERSION`.
 
+## «مختبر تخطيط القلب» (owner, 2026-12-22; `/ecg`, section flag `ecg`, `SHOW_ECG` false on pharmaduck.com until «انشر»)
+
+`public/challenge/ecg-core.js` (`window.pdEcg`) draws every strip from numbers on a canvas, with no pictures; `ecg-data.js` holds the drawing numbers (`P`), 30 cases, 8 lessons and the games' questions; `ecg.js` is the page and `ecg-lab.js` the five games. Save key `pd_ecg`.
+- Every case has `src`: keys of `SRC`, each a source that was opened and read. Never add one from memory, and no doses in the texts. `look` tells the shape and never the name, since the games read it aloud.
+- After any change run `node scripts/check-ecg.mjs` (200 seeds a case, no overlap with its `twins`, sources, no doses), look at the strip by eye in dark and light, and bump `ECG_V`.
+- Doors show only while the section is on (`window.pdEcgOn()`): a notes section with `ecg: { from, cases: [[id, name]] }` gets «شوف التخطيط» (`from` must be in `ECG_FROM`, App.jsx); drugs with the `qt` warning in the drug guide; and Duck Hospital tests, where `ecg: [id, { hr }]` beside the text draws the strip with the text folded under it. That strip must show what the case's text says, no more.
+
 ## PocketBase and persistence
 
 - Browser calls go through `apps/web/src/lib/pocketbaseClient.js` (base URL `/hcgi/platform`), which clears stale auth and refreshes valid auth.

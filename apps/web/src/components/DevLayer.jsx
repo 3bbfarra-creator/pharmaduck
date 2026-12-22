@@ -21,6 +21,7 @@ import { SECTION_DEFAULTS, useTw, setTweak, tweakLog, undoTweak, setEditing, set
 
 export const SECTIONS = [   // «إظهار أقسام كاملة»: the sections a switch can show or hide (default = the site's own)
   { name: 'hosp', label: 'مستشفى البطة', note: 'اللعبة وصفحتها /duck-hospital' },
+  { name: 'ecg', label: 'مختبر تخطيط القلب', note: 'الصفحة /ecg وبطاقتها، والأبواب إلها من باقي الموقع' },
   { name: 'members', label: 'أعضاء الموقع', note: 'الصفحة /members وزرها بالرئيسية' },
   { name: 'grad', label: 'مشروع التخرج', note: 'زر الرئيسية وعنصر القائمة' },
 ];
