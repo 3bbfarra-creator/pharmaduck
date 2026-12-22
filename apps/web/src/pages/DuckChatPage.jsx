@@ -5,6 +5,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { MessageCircleQuestion, BookOpen, FileText, Repeat, LoaderCircle, ArrowRight, ArrowLeft, SquarePen, RotateCcw, LogIn, ListOrdered, Play, GraduationCap, ExternalLink, Plus, ArrowUp, ImageIcon, History, Pin, PinOff, Trash2, X, Search, FileDown, Globe, Check, Undo2 } from 'lucide-react';
 import { useLanguage } from '@/hooks/useLanguage.jsx';
 import { DuckSteps } from '@/components/PdUi';
+import { twIsDev } from '@/lib/tweaks';
 import { askDuck, chapterAsk, chapters, stepsOf, seePic, words, routeMsg, foldChat } from '@/lib/duck';
 import { cardsOf, cardOf, applyEdit } from '@/lib/duckEdit';
 import { deckAsk, newDeck } from '@/lib/duckDeck';
@@ -295,7 +296,7 @@ export default function DuckChatPage() {
         const md = /[0-9٠-٩]/.test(text) ? { mode: 'calc', calcNone: 1 } : {};
         const r2 = await askDuck(text, from.split('?')[0], md.mode ? [] : turns(base), { mode: md.mode, mean: opt.mean, mem: memOf(base), how: howRef.current });
         reply = { a: r2.a, by: r2.by, src: r2.src || [], left: r2.left, chk: r2.chk, ...md };
-      } else reply = { a: r.a, by: r.by, src: r.src || [], left: r.left, ...(r.chk ? { chk: r.chk } : {}), ...(opt.seen && r.chk ? { seen: opt.seen } : {}), ...(r.ask ? { ask: { ...r.ask, again: opt.mode === 'again' ? 1 : 0 } } : {}), ...(opt.mode === 'talk' ? { talk: 1 } : {}), ...(opt.step ? { step: opt.step } : {}), ...(TEXT.has(opt.mode) || opt.mode === 'web' ? { mode: opt.mode } : {}), ...(opt.look ? { look: opt.look, des: opt.des || '', info: opt.info || {} } : {}), ...(opt.file ? { file: { ...opt.file, ...(r.size ? { got: r.size } : {}) } } : {}) };
+      } else reply = { a: r.a, by: r.by, src: r.src || [], left: r.left, ...(r.chk ? { chk: r.chk } : {}), ...(opt.seen && r.chk ? { seen: opt.seen } : {}), ...(r.ms && twIsDev() ? { ms: { ...(opt.waited ? { see: opt.waited } : {}), ...r.ms } } : {}), ...(r.ask ? { ask: { ...r.ask, again: opt.mode === 'again' ? 1 : 0 } } : {}), ...(opt.mode === 'talk' ? { talk: 1 } : {}), ...(opt.step ? { step: opt.step } : {}), ...(TEXT.has(opt.mode) || opt.mode === 'web' ? { mode: opt.mode } : {}), ...(opt.look ? { look: opt.look, des: opt.des || '', info: opt.info || {} } : {}), ...(opt.file ? { file: { ...opt.file, ...(r.size ? { got: r.size } : {}) } } : {}) };
       // an answer with nothing in it is never shown as one (owner, 2026-12-22)
       if (!/[\p{L}\p{N}]/u.test(String(reply.a || '').replace(/\[\d{1,2}\]/g, ''))) reply = { a: t('duck.noAnswer'), by: 'duck', src: [], left: reply.left, chk: { v: 'none', no: 1, lines: ['out'], nums: [] } };
     } catch (x) {
@@ -414,6 +415,8 @@ export default function DuckChatPage() {
     const cv = typed.length >= 2 ? convAsk(typed) : null;
     if (cv) { await startConv(cv.to, a); return; }
     // a file with words: only «is it a conversion?» is asked, the rest of the file's requests stay with the keyword rules
+    // a picture is read meanwhile, so this costs no time
+    if (a && a.k === 'img') { a.seen = seePic(a.img); a.seen.catch(() => {}); }
     if (a && typed.length >= 2) {
       setBusy(true);
       const r = await Promise.race([routeMsg(typed, [], [], { file: kindOf(a.f || { name: a.n }) || a.k }), new Promise((ok) => setTimeout(() => ok(null), 5000))]);
@@ -569,12 +572,13 @@ export default function DuckChatPage() {
     if (a.k === 'doc') { const d = docOf(a.pages, text); ask(text, base, { doc: d.doc, docName: a.n, docCut: d.cut, mode, ...more }); return; }
     setBusy(true);
     let seen = null;
-    try { seen = await seePic(a.img); } catch (x) {
+    const t0 = Date.now();
+    try { seen = await (a.seen || seePic(a.img)); } catch (x) {
       setMsgs((m) => [...m, { err: ['limit', 'net'].includes(x.code) ? x.code : 'busy', q: text, opt: { img: a.img } }]);
       setBusy(false);
       return;
     }
-    ask(text, base, { seen: seen.text, img: seen.fig || !seen.text ? a.img : undefined, mode, ...more });
+    ask(text, base, { seen: seen.text, img: seen.fig || !seen.text ? a.img : undefined, mode, ...more, waited: Date.now() - t0 });
   };
   // the chapter chosen from a list, or a subject's chapters
   const choose = async (x) => {
@@ -885,6 +889,7 @@ export default function DuckChatPage() {
               )}
               {m.step && !m.step.quiz && m.step.k + 1 >= m.step.steps.length && i === msgs.length - 1 && <p className="pd-dk-dim">{t('duck.done')}</p>}
               {i === msgs.length - 1 && typeof m.left === 'number' && m.left <= 10 && <p className="pd-dk-dim">{t('duck.left').replace('{q}', countQ(m.left, en))}</p>}
+              {m.ms && twIsDev() && <p className="pd-dk-dim" dir="ltr">{Object.entries(m.ms).map(([k, v]) => `${k} ${(v / 1000).toFixed(1)}s`).join(' · ')} · {m.by}</p>}
               {usedSrc(m).length > 0 && (
                 <div className="pd-dk-src">
                   <span>{t('duck.sources')}</span>
