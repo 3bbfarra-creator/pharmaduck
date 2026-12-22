@@ -228,6 +228,62 @@ await item(27, 'Augmentin is a penicillin too, whole; «twice or four times a da
   const d = (x) => Ds.doseGuard(x, [...src, { t: UQ, own: 1 }]).a;
   return all({ out: !/clavulan|Augmentin/i.test(a), stays: /Cephalexin/.test(a), freq: /250 mg مرتين أو أربع/.test(d('- Cephalexin: 250 mg مرتين أو أربع مرات يومياً [1].')), half: Ds.mend('- Cephalexin (Keflex): أو أربع مرات يومياً [5].') === '- Cephalexin (Keflex) [5].', wrong: !/ثلاث/.test(d('- Cephalexin: 250 mg مرتين أو ثلاث مرات يومياً [1].')) });
 });
+// what a patient is allergic to, and G6PD and heart failure (duckFamily.js, duckGroup.js)
+const gg = (q, a, t, h = 'x') => Gr.groupGuard(a, Gr.groupsOf(q), [{ h, t }], '', q).a;
+await item(29, 'an allergy to any drug or family keeps it out with its family, in both languages', async () => {
+  const sulfa = gg('وحدة عندها حساسية سلفا ومعها UTI، شو البديل؟', '- Trimethoprim-sulfamethoxazole (Bactrim): 160/800 mg مرتين باليوم [1].\n- Bactrim DS [1].\n- Nitrofurantoin 100 mg [1].', 'UTI: TMP-SMX or nitrofurantoin.');
+  const sulfaEn = gg('Patient with a sulfa allergy and a UTI, what can I give?', 'TMP-SMX 160/800 mg [1].\nFosfomycin 3 g [1].', 'UTI: TMP-SMX, fosfomycin.');
+  const quin = gg('عنده حساسية من الـ quinolones ومعه UTI شو البديل؟', 'ممكن Ciprofloxacin 500 mg أو Fosfomycin [1].\nLevofloxacin 750 mg [1].', 'UTI');
+  const macro = gg('طالب بيتحسس من الـ erythromycin، شو البديل؟', 'Azithromycin 500 mg [1].\nDoxycycline 100 mg [1].', 'x'), ceph = gg('allergic to cephalosporins, what else?', 'Ceftriaxone 1 g [1].\nAztreonam 1 g [1].', 'x');
+  return all({ sulfa: !/bactrim|sulfa(?:meth)|160/i.test(sulfa) && /Nitrofurantoin 100/.test(sulfa) && /لحساسية السلفا/.test(sulfa), sulfaEn: !/TMP/.test(sulfaEn) && /Fosfomycin 3 g/.test(sulfaEn) && /sulfa allergy/.test(sulfaEn),
+    quin: !/floxacin|500 mg/i.test(quin) && /ممكن Fosfomycin/.test(quin), macro: !/Azithro/.test(macro) && /Doxy/.test(macro), ceph: !/Ceftri/.test(ceph) && /Aztreonam/.test(ceph) });
+});
+await item(29, 'aspirin allergy: no other NSAID, unless a source says it of that allergy; a warning stays', async () => {
+  const q = 'عندي حساسية أسبرين وبدي مسكن، شو البديل؟';
+  const a = gg(q, 'مسكن مناسب: ibuprofen 400 mg [1].\nأو paracetamol 1 g [1].', 'Pain: ibuprofen, paracetamol.'), b = gg(q, 'Celecoxib بينفع [1].\nتجنب ibuprofen لأنه NSAID [1].', 'In patients with aspirin hypersensitivity celecoxib is generally well tolerated.');
+  return all({ out: !/ibuprofen/.test(a), rest: /paracetamol/.test(a), sourced: /Celecoxib بينفع/.test(b), warning: /تجنب ibuprofen/.test(b) });
+});
+await item(29, 'G6PD and heart failure are groups: what harms there is out, whatever the source lists', async () => {
+  const a = gg('مريض عنده نقص G6PD ومعه UTI شو بنعطيه؟', 'Nitrofurantoin 100 mg مرتين [1].\nTMP-SMX ممكن [1].\nCephalexin 500 mg [1].', 'In G6PD deficiency cephalexin is safe. TMP-SMX should be avoided in G6PD deficiency.');
+  const b = gg('مريض معه قصور قلب بده مسكن شو بينفع؟', 'الـ ibuprofen مناسب إله [1].\nالـ paracetamol آمن [1].', 'In heart failure paracetamol is preferred. Avoid NSAIDs in heart failure.');
+  return all({ g6pd: !/Nitrofurantoin|TMP/.test(a) && /Cephalexin/.test(a) && /ما بينفع لنقص G6PD/.test(a), hf: !/ibuprofen/.test(b) && /paracetamol/.test(b), topic: !Gr.groupsOf('شو أسباب قصور القلب؟').length });
+});
+await item(29, 'one sentence that offers one drug and forbids another is read drug by drug', async () => {
+  const q = 'مريض عنده نقص G6PD ومعه UTI، شو بنعطيه؟', t = 'G6PD deficiency: cefalexin is safe.', a = gg(q, 'بنقدر نعطيه Cefalexin أو Nitrofurantoin (مع إن الأخير ممنوع لو عنده فشل كلوي) [1]، ولازم نتجنب Dapsone [1].', t);
+  const b = gg(q, 'We can give cefalexin, but avoid nitrofurantoin and TMP-SMX [1].', t), c = gg('مريض عنده حساسية أسبرين، شو المسكن البديل؟', 'البديل الـ Paracetamol، كونه مش من الـ NSAIDs [1].\nإذا الحساسية خفيفة، ممكن الـ Celecoxib كونه بيختلف عن الـ Aspirin.', 'x');
+  return all({ a: /Cefalexin/.test(a) && !/Nitrofurantoin/.test(a) && /Dapsone/.test(a), b: /avoid nitrofurantoin and TMP-SMX/.test(b), c: /Paracetamol، كونه مش من الـ NSAIDs/.test(c) && !/Celecoxib|خفيفة/.test(c) });
+});
+await item(29, 'G6PD said of one drug backs no other in the sentence, and a list that lost its first item is counted again', async () => {
+  const q = 'مريض عنده نقص G6PD ومعه UTI، شو بنعطيه؟', a = 'ممكن الـ Ciprofloxacin بحذر [1].';
+  return all({ other: !/Cipro/.test(gg(q, a, 'أوتار وQT للكينولونات، ومواليد وG6PD للسلفا.')), list: /Cipro/.test(gg(q, a, 'Ciprofloxacin, fosfomycin and cefalexin are safe in G6PD deficiency.')), piece: !/بدون/.test(gg(q, 'Complicated UTI: في الحالات المعقدة بدون sepsis بنعطي Nitrofurantoin.\nCefalexin بينفع [1].', 'G6PD: cefalexin is safe')),
+    count: T.recount('الخيارات:\n2. A\n3. B') === 'الخيارات:\n1. A\n2. B' && T.recount('1. A\n- x\n2. B') === '1. A\n- x\n2. B' });
+});
+await item(29, 'a penicillin allergy leaves a cephalosporin, with what the source says of the two', async () => {
+  const q = 'عنده حساسية بنسلين ومعه UTI شو البديل؟', t = 'Cephalosporins have a small risk of cross-reactivity in penicillin allergy.';
+  const c = Gr.cautions('Cephalexin 500 mg [1].', [], [{ h: 'UTI', t }], q);
+  return all({ stays: /Cephalexin/.test(gg(q, 'Cephalexin 500 mg [1].\nAmoxicillin 500 mg [1].', t)), out: !/Amoxi/.test(gg(q, 'Cephalexin 500 mg [1].\nAmoxicillin 500 mg [1].', t)), warned: c.length === 1 && /cross-reactivity/.test(c[0]) });
+});
+await item(29, 'a warning on the family is a warning on the drug, both parts of TMP-SMX, and silence is said', async () => {
+  const c = (a, t) => Gr.cautions(a, ['preg'], [{ h: 'UTI in pregnancy', t }], UQ), s = (a, t) => Gr.silent(a, ['preg'], [{ h: 'UTI in pregnancy', t }], UQ);
+  const sulf = 'Sulfisoxazole 1 g. Sulfonamides: avoid near term.', two = c('TMP-SMX 160/800 mg [1].', 'Trimethoprim is a folic acid antagonist, avoid in the first trimester. Sulfonamides: avoid near term.');
+  return all({ family: /near term/.test(c('Sulfisoxazole 1 g [1].', sulf)[0] || ''), member: /near term/.test(c('Sulfamethoxazole [1].', sulf)[0] || ''), both: two.length === 2 && /first trimester/.test(two.join()) && /near term/.test(two.join()),
+    silent: /ما ذكر تحذيرات الحمل \(Fosfomycin\)/.test(s('Fosfomycin 3 g [1].', 'Fosfomycin 3 g sachet.')), said: !s('Cephalexin [1].', 'Cephalexin is safe.') && !s('Sulfisoxazole 1 g [1].', sulf) });
+});
+await item(12, 'a correction in an English deck is English, never the pasted line of the source', async () => {
+  const secs = [{ h: 'Tests', t: 'Urine testing | للرصاص والزئبق والـ cadmium: بتستخدم كمان' }], raw = JSON.stringify({ slides: [{ n: 1, t: 'Tests', pts: [{ h: 'Urine testing', t: 'The best test of cadmium exposure.' }] }] });
+  const run = async (fixes) => { let k = 0; return P.prove('deckfill', raw, { secs, topic: 'cadmium', ask: async () => JSON.stringify({ p: [], fix: [{ n: 1, l: [1], t: fixes[Math.min(k++, fixes.length - 1)] }] }) }); };
+  const a = await run([secs[0].t, 'Also used for cadmium exposure.']), b = await run([secs[0].t]);
+  return all({ again: /Also used for cadmium/.test(a.a) && !/[\u0600-\u06FF]/.test(a.a), out: !/[\u0600-\u06FF]/.test(b.a) && b.rev.cut === 1 });
+});
+// how old a source is (duckWeb.js)
+await item(30, 'an old source: a newer one is searched for and goes first, else its year is beside it', async () => {
+  const old = { title: 'Urinary Tract Infections During Pregnancy', url: 'https://www.aafp.org/pubs/afp/issues/2000/0201/p713.html', content: 'In pregnancy nitrofurantoin is used, avoid at term.' }, now = { title: 'UTI in pregnancy', url: 'https://cks.nice.org.uk/x', content: 'In pregnancy nitrofurantoin is the first choice, avoid at term. Last revised 2025.' };
+  const e = { TAVILY_API_KEY: 'x' }, find = async (tavily) => { S = { tavily, web0: 1 }; cache.clear(); return (await W.webFind(e, 'UTI in pregnancy')).hits; };
+  const both = await find((b) => (b.start_date ? [now] : [old])), alone = await find((b) => (b.start_date ? [] : [old]));
+  const r = await ask({ q: UQ, ids: [GEN.i, PREG.i], study: 1 }, web((b) => (b.start_date ? [] : [old]), 'الـ nitrofurantoin بينعطى للحامل، ونتجنبه قرب الولادة [1].', { first: 'عطيني السؤال كامل لو سمحت عشان أقدر أساعدك.' }), TV);
+  return all({ newer: /nice/.test(both[0].url) && both.length === 2, year: alone[0].y === 2000, shown: /aafp\.org · 2000/.test((r.src[0] || {}).s || ''), notShown: W.webSite(both[0]) === 'cks.nice.org.uk',
+    updated: W.yearOf({ s: 'Published 2003. Last Update: June 8, 2023.' }) === 2023, none: !W.yearOf({ url: 'https://x.org/a', s: 'a study of 2010 women' }) });
+});
 await item(28, 'the replies that only set the way of helping are the site\'s own; the rest is spelled right', async () => {
   const a = await rt({ q: 'من هلأ تلميحات بس بدون الجواب' }, { say: 'ولا يمهك، ابعتلي السؤل', quick: ['السؤل'], how: 'تلميحات بس بدون الجواب', sure: true });
   const n = await rt({ q: 'ارجع جاوبني عادي', how: 'تلميحات بس' }, { say: 'ماشي يا بطل السؤل', how: 'normal', sure: true });
@@ -458,6 +514,33 @@ await item(25, 'only the style changes: flagged, rewritten free, and put back wh
   return all({ flags: Hz.styleFlags([STY]).length === 1 && !Hz.styleFlags([good]).length, good: (await one(good)) === good, number: kept(await one(good.replace('62', '26'))), ref: kept(await one(good.replace('[S1]', '[S3]'))), swapped: kept(await one('Storage was poor in 62% of patients [S2]. Training improved knowledge by 15% [S1].')), name: kept(await one(good.replace('Training', 'Metformin training'))),
     sure: !Hz.sameFacts('Training may improve knowledge by 15% [S2].', 'Training improves knowledge by 15% [S2].'), busy: /62%/.test(busy.t[0]) && !/What is known/.test(busy.t[0]), inAsk: JSON.parse(r.a).md === good && r.used === 1, rules: seen.length > 0 && !seen.some((c) => /^You edit/.test(c.sys)) && /تجدر الإشارة/.test(Hz.humanRules('ar')),
     arabic: Hz.styleFlags(['تجدر الإشارة إلى أن التخزين كان سيئاً لدى 62% من المرضى في الدراسة [S1]، ويلعب الصيدلي دوراً محورياً في ذلك.']).length === 1, notice: /Siqi Chen/.test(fs.readFileSync(path.join(ROOT, 'workers/transfer/licenses/humanizer-LICENSE.txt'), 'utf8')) });
+});
+// 29: the result the owner sent back (2026-12-22), a records study with a role in its title and years still to come
+const RT = (o = {}) => ({ ...TR(), design: 'retro', title: 'Prevalence of analgesic overuse among older adults', titleEn: '', pop: 'older adults', place: '', w: { start: '2027-01', months: 6 }, secs: { obj: 'General objective: g.\n1. To determine the prevalence of analgesic overuse among older adults.\n2. To assess the association between age and overuse.\n3. To compare the prevalence of adverse reactions between the two groups.', design: 'd', sample: 's' },
+  found: [{ k: 'a', t: 'Overuse <b>headache</b>', ab: 'Overuse was defined as analgesic intake on 10 or more days per month.', au: ['A B'], y: 2020, j: 'J' }], ...o });
+await item(29, 'titles say what the design can show, with no year for records', () => {
+  const j = { titles: ['The Role of Pharmacists in Preventing Analgesic Overuse', 'Analgesic Overuse among Older Adults: A Records Review in 2026–2027', 'Factors Associated with Analgesic Overuse'].map((t) => ({ t, en: t })), keys: ['x'], core: [['a']], rq: { en: 'q', ar: 'س' } };
+  const t = PP.titlesOf(j, { design: 'retro' }).titles.map((x) => x.t), tr = PP.titlesOf(j, { design: 'trial' }).titles;
+  return all({ kept: t.length === 2 && !/Role|20\d\d/.test(t.join()), clean: t[0] === 'Analgesic Overuse among Older Adults: A Records Review', trial: tr.length === 3, own: PP.overClaims({ design: 'retro', title: 'دور الصيدلي في الحد من الإفراط' }) && !PP.overClaims({ design: 'trial', title: 'The role of x' }) });
+});
+await item(29, 'one period of finished records, one size with no reference, definitions, and a test for each objective', () => {
+  const d = RT(), own = RT({ title: 'Overuse in 2026–2027' });
+  const j = PP.jobOf('meth', { design: 'Records of 2026 are read.', setting: 'x', sample: 'Systematic random sampling is used. The inclusion criteria are records with an analgesic prescription. Our sample size is 428 [S1].', analysis: 'Appropriate statistical software is used with a level of 0.05.', collect: 'c', ethics: 'e',
+    defs: [{ t: 'analgesic overuse', d: 'Overuse is defined as analgesic use on 10 or more days per month', s: 1 }, { t: 'Polypharmacy', d: 'Two or more medicines used together', s: 1 }, { t: 'High dose', d: 'More than 4000 mg of paracetamol a day', s: 1 }], tests: [{ o: 1, v: 'overuse', t: 'Chi-square' }, { o: 2, v: 'overuse', t: 'binary logistic regression for several factors' }] }, d);
+  const b = PP.assemble({ ...d, secs: { ...d.secs, ...j.secs } }).body, f = PP.jobOf('front', { intro: 'i', problem: 'p', obj: 'General objective: to read records in 2026.\n1. To a from records in 2026.' }, d);
+  return all({ period: PP.recPeriod(d) === 'from March 2026 to February 2027' && PP.recPeriod(own) === 'from January 2026 to February 2027' && !PP.recPeriod(TR()), same: /to February 2027/.test(j.secs.design) && /from March 2026 to February 2027\.\n1\. To a from records\.$/.test(f.secs.obj), open: !/with an analgesic prescription/.test(b) && /whether or not/.test(b), size: !/428 \[/.test(b) && /incomplete records/.test(b) && !/non-response/.test(b),
+    defs: /Operational Definitions/.test(b) && /10 or more days per month \[1\]\./.test(b) && /Five or more/.test(b) && !/4000/.test(b), soft: /IBM SPSS/.test(b), tests: /\| overuse \| Frequency and percentage/.test(b) && /\| binary logistic regression \|/.test(b) && /\| Chi-square/.test(b), ref: !/<b>/.test(b), none: !PP.jobOf('meth', { design: 'd', sample: 's' }, d) });
+});
+await item(29, 'far studies: a procedure, radiation and network pharmacology are never near', async () => {
+  const L = ['Opioid use after open microdiscectomy surgery', 'Low-dose radiation therapy for osteoarthritis pain', 'Network pharmacology of an analgesic herb', 'Plane block for analgesic use', 'Analgesic overuse in older adults'].map((t, i) => ({ k: 's' + i, t, ab: 'Older adults used an analgesic.' }));
+  const r = await G.gradeStudies(L, G.aboutOf({ topic: 'analgesic overuse', title: 'Analgesic overuse among older adults', design: 'retro', core: [['analgesic'], ['overuse'], ['older adult']] }), async () => '{"g":[[1,1],[2,1],[3,1],[4,1],[5,2]]}');
+  return r.list.filter((x) => x.g).map((x) => x.k).join() === 's4';
+});
+await item(29, 'a citation that does not say its sentence goes, P is written right, and a bare abbreviation is spelled out', async () => {
+  const q = REV.q, t = ['Pharmacists reduce harm [S1]. Storage was poor in 62% of patients [S1, S2].', 'p', 'o'];
+  const bad = await G.checkWriting(t, { q, job: 'front', ask: async (sys) => (/check the citations/.test(sys) ? '{"no":[[1,1],[2,2]]}' : null) }), down = await G.checkWriting(t, { q, job: 'front', ask: async () => null });
+  const rev = await G.checkWriting(['Storage was poor in 62% (P = < .001) [S1]. Those with CMO improved by 15% [S2].'], { q, job: 'rev', ask: async (sys, p) => (/CMO/.test(p) ? '{"p":[[1,"Storage was poor in 62% (P = < .001) [S1]. Those with pens improved by 15% [S2]."]]}' : null) });
+  return all({ gone: bad.t[0] === 'Pharmacists reduce harm. Storage was poor in 62% of patients [S1].', down: down.t[0] === t[0], p: /P < \.001/.test(rev.t[0]), abbr: !/CMO/.test(rev.t[0]) });
 });
 
 // a research (owner's 12 rules, duckPaper.js)

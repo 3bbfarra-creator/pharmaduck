@@ -165,6 +165,16 @@ export function lineCheck(a0, secs, own = '', isNote = () => false) {
 
 // a risky answer keeps no line its source does not say (owner, 2026-12-22): cited to the section that does say it, or left out. Every line
 // goes back through lineCheck after
+// a list that lost an item is counted again
+export function recount(a) {
+  let no = 0;
+  return a.split('\n').map((l) => {
+    const m = l.match(/^\s*(\d{1,2})[.)]\s/);
+    if (!m) { if (/[:：]\**\s*$/.test(l)) no = 0; return l; }
+    no = +m[1] === 1 ? 1 : no + 1;
+    return l.replace(/\d{1,2}/, no);
+  }).join('\n');
+}
 export function dropWeak(lc, secs) {
   if (!lc.lines.includes('weak')) return lc.a;
   const bag = secs.map((d) => new Set(words(`${d.h} ${d.en || ''} ${d.t}`)));

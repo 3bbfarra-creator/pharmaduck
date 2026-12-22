@@ -129,6 +129,7 @@ function words(ctx, text, maxW) {
 }
 // the biggest size between max and min at which text fits w×h (in at most `rows` lines), and its lines
 function fit(ctx, text, w, h, { max, min = 18, weight = 400, lh = 1.4, rows = 99 }) {
+  ctx.textRendering = 'geometricPrecision';   // a line is shaped whole: word by word, Chrome gave «[4].» in English Arabic's diamond full stop
   for (let s = max; s >= min; s -= 2) {
     ctx.font = f(weight, s);
     const ls = words(ctx, text, w);
@@ -176,6 +177,7 @@ function rec(ctx, t0, left, base, w, s) {
 }
 function lines(ctx, L, x, y, w, { color, weight = 400, side = 'start', rtl, grad }) {
   ctx.font = f(weight, L.s);
+  ctx.textRendering = 'geometricPrecision';
   ctx.fillStyle = grad || color;
   ctx.textBaseline = 'alphabetic';
   L.ls.forEach((ln, k) => {
@@ -193,6 +195,29 @@ function lines(ctx, L, x, y, w, { color, weight = 400, side = 'start', rtl, grad
   return L.ls.length * L.s * L.lh;
 }
 const heightOf = (L) => L.ls.length * L.s * L.lh;
+/* units laid on pages (paperDraw, docDraw): → [[{ u, y }]]. A paragraph (u.L its lines, u.cut(n) → its first n lines and the rest)
+   goes on over the page's end, two lines at least on each side; it used to move whole and leave half a page empty */
+function paginate(us0, y0, top, bottom, pages = [[]]) {
+  const us = us0.slice(), per = (u) => u.L.s * u.L.lh, can = (u) => u.cut && u.L.ls.length > 3;
+  let y = y0, start = true;
+  for (let k = 0; k < us.length; k++) {
+    const u = us[k];
+    let need = 0, j = k;
+    for (; us[j] && us[j].keep && us[j + 1]; j++) need += us[j].h;   // a heading goes with what follows
+    need += can(us[j]) ? per(us[j]) * 2 : us[j].h;
+    if (!start && y + Math.min(need, bottom - top - 40) > bottom) {
+      pages.push([]); y = top; start = true;
+      if (u.head) { pages[pages.length - 1].push({ u: u.head, y }); y += u.head.h; }
+    }
+    if (can(u) && y + heightOf(u.L) > bottom) {
+      const n = Math.min(u.L.ls.length - 2, Math.floor((bottom - y) / per(u)));
+      if (n > 1) { const [a, b] = u.cut(n); pages[pages.length - 1].push({ u: a, y }); us.splice(k + 1, 0, b); y = bottom; start = false; continue; }
+    }
+    pages[pages.length - 1].push({ u, y });
+    y += u.h; start = false;
+  }
+  return pages;
+}
 
 /* ---- shapes ---- */
 function rr(ctx, x, y, w, h, r) {
@@ -645,4 +670,4 @@ export async function downloadPptxPics(d) {
 }
 
 // the drawing kit, for the other papers drawn in the same look (lib/docDraw.js: the summary, the poster, a report)
-export const KIT = { FONT, AR, f, words, fit, lines, heightOf, rr, shine, glass, bg, icon, tile, pill, picImg, save, blobOf };
+export const KIT = { FONT, AR, f, words, fit, lines, heightOf, paginate, rr, shine, glass, bg, icon, tile, pill, picImg, save, blobOf };

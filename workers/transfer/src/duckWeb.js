@@ -40,7 +40,7 @@ export function trusted(hits, min = 2) {
   return l.sort((a, b) => b.r - a.r || a.k - b.k).slice(0, 6).map((y) => y.x);
 }
 async function getJson(url, init = {}) {
-  const r = await fetch(url, { ...init, headers: { ...UA, Accept: 'application/json', ...(init.headers || {}) }, signal: AbortSignal.timeout(20000) });
+  const r = await fetch(url, { ...init, headers: { ...UA, Accept: 'application/json', ...(init.headers || {}) }, signal: init.signal || AbortSignal.timeout(20000) });
   if (!r.ok) {
     // Google names the limit that was reached (quotaId, quotaValue)
     const t = r.status === 429 ? await r.text().catch(() => '') : '';
@@ -104,6 +104,42 @@ async function geminiOf(env, model, q) {
   return all.every((x) => rankOf(siteOf(x)) > 1) ? [{ ...all[0], s: cut(text, S_MAX * 2) }] : all.slice(0, 1).map((x) => ({ ...x, t: '', url: 'https://x.invalid', s: '-' }));
 }
 
+/* How old a source is (owner, 2026-12-22: «مصدر أقدم من 10 سنين، دوّر على أحدث أول. إذا ما في، اكتب السنة»): from its address, its title
+   or its own words; a paper on PubMed or PMC is looked up in Europe PMC. A page that tells nothing has no year. */
+const OLD = 10, thisYear = () => new Date().getFullYear();
+export const isOld = (h) => !!h.y && h.y < thisYear() - OLD;
+export function yearOf({ url = '', t = '', s = '', d = '' }) {
+  const ok = (l) => l.map(Number).filter((y) => y > 1950 && y <= thisYear()), all = (x, re) => ok(Array.from(String(x).matchAll(re)).map((m) => m[1]));
+  // a page updated since it was published is as old as its update
+  const own = all(s, /(?:published|updated?|revised|reviewed|posted|issued|copyright|©)\b[^\d\n]{0,30}(?:\d{1,2}[ ,/.-]+){0,2}(?:[a-z]{3,9}\.?[ ,]+)?((?:19|20)\d\d)(?!\d)/gi);
+  const l = [ok([(String(d).match(/(?:19|20)\d\d/) || [])[0]]), own, all(url, /[/_-]((?:19|20)\d\d)(?=[/_-]|$)/g), all(t, /(?<!\d)((?:19|20)\d\d)(?!\d)/g)].find((x) => x.length);
+  return l ? Math.max(...l) : 0;
+}
+async function dated(hits) {
+  const l = hits.map((h) => ({ ...h, y: h.y || yearOf(h) }));
+  const idOf = (h) => { const m = h.url.match(/(?:pubmed\.ncbi\.nlm\.nih\.gov|ncbi\.nlm\.nih\.gov\/pubmed|europepmc\.org\/article\/med)\/(\d+)/i), c = h.url.match(/\/(PMC\d+)/i); return m ? m[1] : c ? c[1].toUpperCase() : ''; };
+  const ids = Array.from(new Set(l.filter((h) => !h.y).map(idOf).filter(Boolean)));
+  if (ids.length) {
+    try {
+      const q = ids.map((i) => (/^PMC/.test(i) ? `PMCID:${i}` : `(EXT_ID:${i} AND SRC:MED)`)).join(' OR ');
+      const j = await getJson(`https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=${encodeURIComponent(q)}&resultType=lite&format=json&pageSize=25`, { signal: AbortSignal.timeout(4000) });
+      const by = {};
+      ((j.resultList && j.resultList.result) || []).forEach((r) => { [r.pmid, r.pmcid].forEach((i) => { if (i) by[i] = +r.pubYear || 0; }); });
+      l.forEach((h) => { if (!h.y) h.y = by[idOf(h)] || 0; });
+    } catch (e) { /* their year stays unknown */ }
+  }
+  return l;
+}
+// something old came back: newer ones are searched for and go first; the old ones stay behind them, with their year
+async function fresh(env, q, hits) {
+  if (!hits.some(isOld)) return hits;
+  const from = thisYear() - OLD;
+  let more = [];
+  try { more = await dated(trusted(env.TAVILY_API_KEY ? await tavilyOf(env, q, { include_domains: [...OFFICIAL, ...JOURNAL, ...REFERENCE], start_date: `${from}-01-01` }) : await epmc(enWords(q), from))); } catch (e) { /* the old ones, then */ }
+  const all = [...hits, ...more].filter((h, i, l) => l.findIndex((x) => x.url === h.url) === i), old = all.filter(isOld).slice(0, 3);
+  return [...all.filter((h) => !isOld(h)).slice(0, 6 - Math.min(old.length, 2)), ...old].slice(0, 6);
+}
+
 /* 2. Tavily: a search API made for this, 1000 free a month */
 async function tavily(env, q) {
   if (!env.TAVILY_API_KEY) return null;
@@ -119,7 +155,7 @@ async function tavilyOf(env, q, domains) {
     headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + env.TAVILY_API_KEY },
     body: JSON.stringify({ query: q, max_results: 10, ...domains, search_depth: 'basic' }),
   });
-  return (j.results || []).map((r) => ({ t: r.title || host(r.url), url: r.url, s: cut(r.content, S_MAX) })).filter((h) => h.url && h.s);
+  return (j.results || []).map((r) => ({ t: r.title || host(r.url), url: r.url, s: cut(r.content, S_MAX), ...(r.published_date ? { d: r.published_date } : {}) })).filter((h) => h.url && h.s);
 }
 
 /* 3. Wikipedia and Europe PMC: free, no key */
@@ -128,8 +164,8 @@ async function wiki(lang, q) {
   return Object.values((j.query && j.query.pages) || {}).sort((a, b) => a.index - b.index)
     .map((p) => ({ t: p.title + ' · Wikipedia', url: p.fullurl, s: cut(p.extract, S_MAX) })).filter((h) => h.s);
 }
-async function epmc(q) {
-  const j = await getJson(`https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=${encodeURIComponent(`(${q}) AND HAS_ABSTRACT:y`)}&resultType=core&format=json&pageSize=3`);
+async function epmc(q, from) {
+  const j = await getJson(`https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=${encodeURIComponent(`(${q}) AND HAS_ABSTRACT:y${from ? ` AND PUB_YEAR:[${from} TO ${thisYear()}]` : ''}`)}&resultType=core&format=json&pageSize=3`);
   return ((j.resultList && j.resultList.result) || []).map((r) => ({
     t: `${r.title || ''} (${r.pubYear || ''})`, url: r.pmid ? `https://pubmed.ncbi.nlm.nih.gov/${r.pmid}/` : r.doi ? `https://doi.org/${r.doi}` : `https://europepmc.org/article/${r.source}/${r.id}`,
     s: cut(bareText(r.abstractText), S_MAX),
@@ -151,18 +187,19 @@ async function free(q) {
 export async function webFind(env, q) {
   let weak = false;
   for (const [via, fn] of [['google', () => google(env, q)], ['tavily', () => tavily(env, q)], ['free', () => free(q)]]) {
-    try { const all = await fn(), hits = trusted(all); if (hits.length) return { via, hits }; if (all && all.length) weak = true; } catch (e) { /* the next one */ }
+    try { const all = await fn(), hits = trusted(all); if (hits.length) return { via, hits: await fresh(env, q, await dated(hits)) }; if (all && all.length) weak = true; } catch (e) { /* the next one */ }
   }
   return { via: '', hits: [], weak };
 }
 // the pages a research may cite: whole addresses (Google's are redirects, so it is not asked), and no encyclopedia anyone can edit
 export async function webRefs(env, q, press = false) {
   for (const fn of [() => tavily(env, q), () => free(q)]) {
-    try { const hits = trusted(await fn(), press ? 1 : 2).filter((h) => !under(host(h.url), ['wikipedia.org'])); if (hits.length) return { hits: hits.map((h) => ({ ...h, host: host(h.url), press: rankOf(host(h.url)) === 1 })) }; } catch (e) { /* the next one */ }
+    try { const hits = trusted(await fn(), press ? 1 : 2).filter((h) => !under(host(h.url), ['wikipedia.org'])); if (hits.length) return { hits: (await dated(hits)).map((h) => ({ ...h, host: host(h.url), press: rankOf(host(h.url)) === 1 })) }; } catch (e) { /* the next one */ }
   }
   return { hits: [] };
 }
-export const webHost = host;
+// the source list says the year of an old one: «aafp.org · 2000»
+export const webSite = (h) => host(h.url) + (isOld(h) ? ' · ' + h.y : '');
 // for «افحص الموديلات» on /dev: each source of the web search on its own, with its error
 export async function webCheck(env) {
   const q = 'semaglutide indications';
