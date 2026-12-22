@@ -21,6 +21,7 @@
 // week (duckStore.js), so a question asked again costs nothing.
 import { words, sectionText, clean, fold } from './duckText.js';
 import { store } from './duckStore.js';
+import { metered, startReads, saveReads, roomFor, outOfReads, readsNow, capReads } from './duckReads.js';
 import { readyList, readyFor, readyDrop, nightStep } from './duckReady.js';
 import { accountOf } from './account.js';
 import { devOf, isAdminAcct } from './tweaks.js';
@@ -161,7 +162,7 @@ async function uploads(env) {
 // the Drive library: the best pieces for the question, only those matching at least half its words
 async function library(env, q, wide = 0) {
   const ws = Array.from(new Set(words(q))).slice(0, 12);
-  if (!ws.length) return [];
+  if (!ws.length || !roomFor(env, 'lib')) return [];
   try {
     const r = await env.DB.prepare('SELECT rowid AS id, w, s, c, h, r, t FROM duck_lib WHERE duck_lib MATCH ? ORDER BY bm25(duck_lib) LIMIT ?')
       .bind(ws.map((w) => '"' + w.replace(/"/g, '') + '"').join(' OR '), wide || 6).all();
@@ -1098,7 +1099,13 @@ const TALK_SYS = [
 const freeAsk = (env, day, within, mine = false) => async (sys, prompt) => { const g = await answer(env, day, prompt, null, sys, false, DECK_MAX, { strong: 'check', hedge: HEDGE_SEE, within, mine }); return g ? g.a : null; };
 
 // one minute of the prepared answers, from the cron (index.js)
-export async function duckNight(env0, now) {
+export async function duckNight(env1, now) {
+  const env0 = metered(env1);
+  await ensure(env0); await startReads(env0, now);
+  if (!roomFor(env0, 'night')) return { rest: readsNow() };
+  try { return await night(env0, now); } finally { await saveReads(env0); }
+}
+async function night(env0, now) {
   // before Google's day turns (8:00 UTC) what is left of Flash-Lite is lost anyway
   const ids = new Date(now).getUTCHours() < 7 ? NIGHT : NIGHT.slice(0, 2);
   const on = (n) => Object.assign(Object.create(env0), { NIGHT: [ids[n % 2], ids[1 - (n % 2)], ...ids.slice(2)] });   // the two Gemmas take turns: each has its own minute
@@ -1114,7 +1121,15 @@ export async function duckNight(env0, now) {
     cost: async () => { const x = await env.DB.prepare('SELECT rowid FROM duck_lib WHERE duck_lib MATCH ? ORDER BY bm25(duck_lib) LIMIT 6').bind('"mechanism" OR "action" OR "beta" OR "blockers"').all().catch(() => null); return x && x.meta ? x.meta.rows_read : 0; } });
 }
 
-export async function duck(path, body, env0, now, ip, origin) {
+export async function duck(path, body, env1, now, ip, origin) {
+  const env = metered(env1), rest = [503, { error: 'rest' }];
+  try {
+    await ensure(env); await startReads(env, now);
+    if (!roomFor(env, 'all') && path !== '/duck/check') return rest;   // the developers' check still opens, and says so
+    return await withKey(path, body, env, now, ip, origin);
+  } catch (e) { if (outOfReads(e)) return rest; throw e; } finally { await saveReads(env); }
+}
+async function withKey(path, body, env0, now, ip, origin) {
   const key = body && typeof body.gkey === 'string' && OWN_RE.test(body.gkey.trim()) ? body.gkey.trim() : '';
   if (!key || env0.OWN) return duckOf(path, body, env0, now, ip, origin);
   const env = Object.assign(Object.create(env0), { OWN: { key, id: await sha(key) } }), O = env.OWN;
@@ -1146,7 +1161,8 @@ async function duckOf(path, body, env, now, ip, origin) {
     };
     if (body.svc) {
       const [r1, r2, web, dbs] = await Promise.all([rt(), rt2(), webCheck(env), propCheck(env)]);
-      return [200, { day, svc: [r1, r2, ...web, ...dbs] }];
+      const reads = { id: 'reads', state: roomFor(env, 'lib') ? 'ok' : 'full', say: `${readsNow()} / ${capReads(env)}` };
+      return [200, { day, svc: [reads, r1, r2, ...web, ...dbs] }];
     }
     const from = Math.max(0, Math.floor(+body.from) || 0);
     return [200, { day, all: CHAIN.length, rows: await checkAll(env, day, CHAIN.slice(from, from + CHECK_N)), n: CHECK_N }];

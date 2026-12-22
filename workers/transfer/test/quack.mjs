@@ -154,6 +154,23 @@ await item(37, 'Kilo: a busy model gives way to the next, never NVIDIA\'s trial 
     return all({ file: file === 0, order: asked[0] === 'prime-intellect/intellect-4:free' && asked[1] === 'upstage/solar-mini-4-5-free', nvidia: !asked.some((m) => /nvidia/.test(m)), answer: r.by === 'kilo' && /prodrug/.test(r.a) });
   } finally { globalThis.fetch = net; }
 });
+await item(38, 'Quack stops reading the database at its own ceiling: the library first, then everything, and starts again the next day', async () => {
+  const { duck: d2, duckNight: n2 } = await import(pathToFileURL(path.join(SRC, 'duck.js')) + '?38');
+  let rows = 0, lib = 0; const T0 = Date.UTC(2027, 0, 5, 12);
+  const D = { prepare: (sql) => { let a = []; const o = { bind: (...x) => { a = x; return o; }, run: async () => ({}),
+    all: async () => { if (/duck_lib MATCH/.test(sql)) { lib++; return { results: [], meta: { rows_read: 9000 } }; } return { results: [], meta: { rows_read: 0 } }; },
+    first: async () => { if (a[0] !== '!rows') return /duck_use/.test(sql) ? { n: 1 } : null; const k = a[1] === '2027-01-05'; if (/INSERT/.test(sql) && k) rows += a[2]; return { n: k ? rows : a[2] || 0 }; } }; return o; }, batch: async () => [] };
+  S = { main: 'الـ omeprazole هو prodrug [1].' };
+  const send = async (at) => { cache.clear(); return d2('/duck/ask', { id: 'dev1', q: 'كيف بيشتغل omeprazole؟', ids: near(/omeprazole/i).slice(0, 3) }, env({ DB: D, DUCK_READS_DAY: '20000' }), at, '1.1.1.1', 'https://x'); };
+  const a = await send(T0), one = rows;   // what one question read
+  rows = 17000 - one; await send(T0);     // now past 80% and under 100%
+  const night = await n2(env({ DB: D, DUCK_READS_DAY: '20000', DUCK_NIGHT: 'https://x' }), T0);
+  const before = lib, noLib = await send(T0), skipped = lib === before;
+  lib = 0; rows = 20000; const { startReads } = await from(path.join(SRC, 'duckReads.js'));
+  await startReads(env({ DB: D }), T0 - 864e5); await startReads(env({ DB: D }), T0);   // reads the total again, as a new worker does
+  const over = await send(T0), next = await send(T0 + 864e5);
+  return all({ answers: a[0] === 200, counted: one >= 9000, night: night && night.rest >= 17000, noLib: noLib[0] === 200 && skipped, over: over[0] === 503 && over[1].error === 'rest', next: next[0] === 200 && lib > 0 });
+});
 await item(33, 'how two things differ is answered in words; a table only when the message asks for one', async () => {
   const D = 'شو الفرق بين potency و efficacy؟', step = (o) => ({ steps: [{ do: 'table', topic: 'potency vs efficacy', ...o }], sure: true });
   const a = await rt({ q: D }, step({ tbl: '' })), b = await rt({ q: 'حطلي potency و efficacy بجدول' }, step({ tbl: 'بجدول' })), c = await rt({ q: 'جدول مقارنة بين potency و efficacy', hint: 'table' }, step({}));

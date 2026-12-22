@@ -48,6 +48,7 @@ OLLAMA_MODEL = "gemma4:31b"                # Ollama Cloud (OLLAMA_API_KEY); a mo
 DUCK_DEVICE_DAY = "25"      # questions a day for a guest (per device)
 DUCK_ACCOUNT_DAY = "60"     # questions a day for a student signed in with «حسابي» (per account, every device together)
 DUCK_DEVICE_MAX = "85"      # questions a day from one device, as a guest and with every account together
+DUCK_READS_DAY = "2500000"  # database rows Quack may read a day, half of what D1 gives the whole account free (src/duckReads.js)
 DUCK_IP_DAY = "200"         # questions per network a day (a university's Wi-Fi is one network)
 
 [ai]
