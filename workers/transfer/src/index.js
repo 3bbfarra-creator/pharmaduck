@@ -161,7 +161,7 @@ export default {
         const r = await devChal(path, body, env, now);
         if (r) return json(r[0], r[1]);
       } catch (e) {
-        return json(503, { error: 'dc', why: String((e && e.message) || e).slice(0, 200) });
+        return json(503, { error: 'dc' });
       }
     }
 
