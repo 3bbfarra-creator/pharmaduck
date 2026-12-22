@@ -1,7 +1,7 @@
 /* «امتحان الفهم» (owner, 2026-12-22, step 3 of «نطور من ذكاء ردوده وفهمه للطلب»): messages as students write them, and what
    Quack should read in each. /dev (components/DuckMind.jsx) sends them to the router (worker /duck/rtest) and counts.
    [message, right readings («answer», «say», a tool of DOS in duckRoute.js; several when more than one is fine), opts]
-   opts: h: the turns before · cards · set: the way of helping in force · how: what its new one must be (regex) · off: not study · no: a sense it must not take · yes: what its reading must mention (both regex).
+   opts: h: the turns before · cards · file: the kind of file attached · set: the way of helping in force · how: what its new one must be (regex) · off: not study · no: a sense it must not take · yes: what its reading must mention (both regex).
    A change to the router's instructions is measured here before it goes out. Add to it, don't tune the words of SYS to it. */
 const BB = [{ q: 'اشرحلي الـ beta blockers', a: 'الـ beta blockers بتسكر مستقبلات β1 بالقلب، فبتنزل HR والضغط. مثال: propranolol, atenolol. ممنوعة بالربو الشديد.' }];
 const EX = [{ ref: 'c1', say: 'mock exam "beta blockers" (ready). set: n=10, lang=ar (ar|en), time=0. Parts: q1–q10' }];
@@ -107,6 +107,8 @@ export const EXAM = [
   // another format, or a change to what was made
   ['بدي اياه وورد', 'convert', { h: [{ q: 'اعملي بحث عن الربو', a: '[report] بحث عن الربو' }] }],
   ['حولي ملف الـ pdf لوورد', 'convert'],
+  ['عن شو بيحكي الملف', 'answer sum talk', { file: 'pdf' }],
+  ['شو اهم اشي مكتوب بهالملف', 'answer sum hot talk', { file: 'docx' }],
   ['خليهم 20 سؤال', 'edit', { h: BB, cards: EX }],
   ['غيرها للعربي', 'edit', { cards: DK }],
   ['احذف اخر سلايد', 'edit', { cards: DK }],

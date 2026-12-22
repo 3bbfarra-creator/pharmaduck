@@ -711,7 +711,8 @@ const READ = ['gemma', 'gemini', 'gemma4'];
 const CHECKERS = ['groq2', 'qwen', 'gemini31', 'groq', 'cf', 'cf2'];
 const SOON = 45;
 const HEDGE_SEE = 2500, HEDGE_ASK = 8000, WITHIN_VER = 10000;
-// the night's answers (duckReady.js): only Google's models with a big day, Gemma first, and the last fifth of a day stays for students
+// the prepared answers (duckReady.js): Gemma's two models (thousands a day each); at night Flash-Lite's leftovers too. The last fifth of
+// a day stays for students. env.NIGHT: the ids in order
 const NIGHT = ['gemma', 'gemma4', 'gemini31', 'gemini'];
 const orderOf = (strong) => {
   if (!strong) return CHAIN;
@@ -870,7 +871,7 @@ async function answer(env, day, prompt, img, sys, big, max = 1800, opt = {}) {
     let t;
     return Promise.race([...on.values(), new Promise((ok) => { t = setTimeout(() => ok(SLOW), Math.max(0, till - Date.now())); })]).finally(() => clearTimeout(t));
   };
-  for (const m of [...(env.NIGHT ? NIGHT.map((id) => CHAIN.find((x) => x.id === id)) : orderOf(opt.strong)), null]) {
+  for (const m of [...(env.NIGHT ? env.NIGHT.map((id) => CHAIN.find((x) => x.id === id)) : orderOf(opt.strong)), null]) {
     if (m) {
       if ((opt.until && Date.now() > opt.until) || Date.now() >= end) break;
       on.set(m.id, one(m).then((got) => ({ id: m.id, got })));
@@ -1085,12 +1086,19 @@ const TALK_SYS = [
 // a side request that costs the student nothing: grading studies, putting a text right. Quick models first, null when they are busy
 const freeAsk = (env, day, within, mine = false) => async (sys, prompt) => { const g = await answer(env, day, prompt, null, sys, false, DECK_MAX, { strong: 'check', hedge: HEDGE_SEE, within, mine }); return g ? g.a : null; };
 
-// one minute of the night, from the cron (index.js)
+// one minute of the prepared answers, from the cron (index.js)
 export async function duckNight(env0, now) {
-  const env = Object.assign(Object.create(env0), { NIGHT: 1 }), origin = env0.DUCK_NIGHT, day = new Date(now).toISOString().slice(0, 10);
-  store.use(env); await ensure(env);
-  return nightStep(env, { origin, now, keyOf: async (q) => (await sameQ(q)).url, sections: (ids) => sectionsOf(env, origin, ids),
-    write: async (p, sys) => { const g = await answer(env, day, p, null, sys, false, 700, { within: 40000 }); return g ? g.a : null; },
+  // before Google's day turns (8:00 UTC) what is left of Flash-Lite is lost anyway
+  const ids = new Date(now).getUTCHours() < 7 ? NIGHT : NIGHT.slice(0, 2);
+  const on = (n) => Object.assign(Object.create(env0), { NIGHT: [ids[n % 2], ids[1 - (n % 2)], ...ids.slice(2)] });   // the two Gemmas take turns: each has its own minute
+  const env = on(0), origin = env0.DUCK_NIGHT, day = new Date(now).toISOString().slice(0, 10);
+  store.use(env0); await ensure(env);
+  return nightStep(env, { origin, now, keyOf: async (q) => (await sameQ(q)).url, sections: (l) => sectionsOf(env, origin, l),
+    write: (p, sys, n) => answer(on(n), day, p, null, sys, false, 1800, { within: 45000 }),
+    check: async (q, a, d, by) => {
+      const x = tidyText(a), secs = [d], r = await trust(env, day, { q, a: tidyRefs(plainSay(noTag(dropWords(x, strayWords(x, q + d.t))), { given: `${q}\n${d.t}`, many: false })), secs, hist: [], verify: false });
+      return { a: r.a, by, src: srcOf(secs), chk: r.chk };
+    },
     ask: (q, i) => duck('/duck/ask', { id: 'night', q, ids: [i], pin: 1, study: 1 }, env, now, 'night', origin, true) });
 }
 

@@ -1,20 +1,26 @@
-// «تجهيز الأجوبة بالليل» (owner, 2026-12-22): free, from what is left of Google's day. It turns at midnight Pacific (10:00 in
-// Palestine), so from 2:00 to 9:00 the test site's cron (staging.yml, var DUCK_NIGHT = the site's address) writes questions from
-// each section of the notes, then answers them the usual way, pinned to that section (the Drive library is read too). Only an answer whose every line stands in the
-// notes is kept; a risky question (a dose, a pregnancy…) is never prepared. The chat offers them while a student types.
+// «تجهيز الأجوبة» (owner, 2026-12-22), free, on the test worker's cron (staging.yml, var DUCK_NIGHT = the site's address), once a
+// minute. While Quack is not published it works all day («سوي خطة أسرع»); at night (2:00 to 10:00 in Palestine, when Google's day is about to
+// end) Flash-Lite's leftovers help too. One request writes a section's questions with their answers; code keeps an answer only when
+// every line stands in the notes. One that fails is asked once more the long way, through /duck/ask with the Drive library beside the
+// section. A risky question (a dose, a pregnancy…) is never prepared. The chat offers them while a student types.
 // A row belongs to its section's hash (duck/vh.json): when the section changes, its rows go and are written again.
 import { hashes, riskyOf } from './duckTrust.js';
 import { readJson } from './duckProof.js';
 import { store } from './duckStore.js';
 
-const PER = 3, SECS = 5, AT_ONCE = 2, TRIES = 2, HOLD = 5 * 60 * 1000;
+const PER = 3, SECS = 8, AT_ONCE = 2, TRIES = 1, HOLD = 5 * 60 * 1000;
 const LIST = new Request('https://duck.cache/ready-list2'), LAST = new Request('https://duck.cache/ready-last');
-const ASK = `إنت طالب صيدلة بتذاكر. من المقطع اللي بيجيك، اكتب ${PER} أسئلة ممكن طالب يسألها لمساعد دراسة أو تيجي بالامتحان.
-- كل سؤال بينفهم لحاله: فيه اسم الموضوع أو الدواء، وما بيقول «المقطع» أو «هاد».
+const ASK = `إنت مساعد دراسة لطلاب الصيدلة. من المقطع [1] اللي بيجيك، اكتب ${PER} أسئلة ممكن طالب يسألها أو تيجي بالامتحان، وجواب كل واحد.
+السؤال:
+- بينفهم لحاله: فيه اسم الموضوع أو الدواء، وما بيقول «المقطع» أو «هاد». أقل من 90 حرف.
 - جوابه كامل موجود بالمقطع. ما تسأل عن جرعة، ولا عن مريض معيّن.
-- لهجة فلسطينية بسيطة وقصيرة (أقل من 90 حرف)، والمصطلحات العلمية بالإنجليزي زي ما هي بالمقطع.
-- الأسئلة مختلفة عن بعض: آلية، سبب، فرق، أو مقارنة.
-اكتب JSON بس: {"q":["…","…","…"]}`;
+- مختلف عن الباقي: آلية، سبب، فرق، أو مقارنة.
+الجواب:
+- من المقطع بس، ولا كلمة من برّا. الأرقام زي ما هي بالضبط.
+- من سطرين لـ 6 أسطر، وكل جملة أو نقطة آخرها [1]. ابدأ بالجواب مباشرة، بدون ترحيب وبدون إعادة، وما تكتب كلمة «المقطع».
+- بيشرح للطالب ليش، مش بس بينسخ.
+السؤال والجواب باللهجة الفلسطينية البسيطة، والمصطلحات العلمية بالإنجليزي زي ما هي بالمقطع. بدون LaTeX.
+اكتب JSON بس، وسطر جديد جوّا الجواب بينكتب \\n: {"items":[{"q":"…","a":"… [1]\\n… [1]"}]}`;
 
 let made = false;
 async function table(env) {
@@ -24,7 +30,7 @@ async function table(env) {
   made = true;
 }
 
-// the prepared questions, for the chat's suggestions: read from the table once an hour at most
+// the prepared questions, for the chat's suggestions: read from the table four times an hour at most
 export async function readyList(env, origin) {
   // last: what the night's last minute did, to see from outside that it works
   const [had, l] = await Promise.all([store.match(LIST), store.match(LAST)]), last = l ? await l.json() : null;
@@ -33,7 +39,7 @@ export async function readyList(env, origin) {
   const live = new Set(await hashes(origin));
   const r = await env.DB.prepare('SELECT q, h FROM duck_ready WHERE v IS NOT NULL').all();
   const out = { q: (r.results || []).filter((x) => live.has(x.h)).map((x) => x.q) };
-  if (out.q.length) await store.put(LIST, new Response(JSON.stringify(out), { headers: { 'Cache-Control': 'max-age=3600' } }));
+  if (out.q.length) await store.put(LIST, new Response(JSON.stringify(out), { headers: { 'Cache-Control': 'max-age=900' } }));
   return { ...out, last };
 }
 export async function readyFor(env, origin, k) {
@@ -49,46 +55,55 @@ export async function readyFor(env, origin, k) {
 // a reported answer is not offered again
 export async function readyDrop(env, k) { try { await env.DB.prepare('UPDATE duck_ready SET v = NULL, bad = 9 WHERE k = ?').bind(k).run(); } catch (e) { /* no table yet */ } }
 
-// one minute of the night. K: { origin, now, keyOf(q), sections(ids), write(prompt, sys), ask(q, i) → [status, reply] }
+const good = (r) => r.chk && r.chk.v === 'site' && !(r.chk.nums || []).length && !r.none;
+const keep = ({ a, by, src, chk }) => JSON.stringify({ a, by, src, chk });
+// one minute of it. K: { origin, now, keyOf(q), sections(ids), write(prompt, sys, k) → { a, by }, check(q, a, section, by) → reply, ask(q, i) → [status, reply] }
 export async function nightStep(env, K) {
   await table(env);
   const hs = await hashes(K.origin);
   if (!hs.length) return null;
-  const todo = (await env.DB.prepare(`SELECT k, h, q FROM duck_ready WHERE v IS NULL AND bad < ${TRIES} AND at < ? LIMIT 20`).bind(K.now - HOLD).all()).results || [];
-  const did = { at: K.now, waiting: todo.length, asked: 0, kept: 0, made: 0, no: [] };
-  // new questions every fifth minute, when few are waiting: it reads the whole table
-  if (todo.length < 10 && Math.floor(K.now / 60000) % 5 === 0) {
-    const live = new Set(hs.filter(Boolean));
-    const have = ((await env.DB.prepare('SELECT DISTINCT h FROM duck_ready').all()).results || []).map((x) => x.h);
-    const old = have.filter((h) => !live.has(h)).slice(0, 50);
-    if (old.length) await env.DB.batch(old.map((h) => env.DB.prepare('DELETE FROM duck_ready WHERE h = ?').bind(h)));
-    // in the order of the hashes, so every subject gets some from the first night
-    const done = new Set(have), next = Array.from(live).filter((h) => !done.has(h)).sort().slice(0, SECS);
-    const secs = await K.sections(next.map((h) => hs.indexOf(h)));
-    await Promise.all(secs.map(async (d) => {
-      const a = await K.write(`${d.s} · ${d.c || ''} · ${d.h}${d.en ? ` (${d.en})` : ''}\n${d.t}`, ASK);
-      if (!a) { did.no.push('questions: busy'); return; }   // another night
-      const j = readJson(a), h = hs[d.i];
-      const qs = (Array.isArray(j && j.q) ? j.q : []).map((x) => String(x).replace(/\s+/g, ' ').trim()).filter((x) => x.length > 11 && x.length < 141 && !riskyOf('', x)).slice(0, PER);
-      const put = env.DB.prepare('INSERT OR IGNORE INTO duck_ready (k, h, q, bad) VALUES (?, ?, ?, ?)');
-      // the section's own mark, so one that gives no question is not asked again
-      await env.DB.batch([put.bind('sec:' + h, h, '', 9), ...(await Promise.all(qs.map(async (x) => put.bind(await K.keyOf(x), h, x, 0))))]);
-      did.made += qs.length;
+  const say = (did) => store.put(LAST, new Response(JSON.stringify(did), { headers: { 'Cache-Control': 'max-age=172800' } }));
+  // everything is prepared: looked at again every half hour only, for sections that changed
+  const l = await store.match(LAST), last = l ? await l.json() : null;
+  if (last && last.done && Math.floor(K.now / 60000) % 30) return last;
+  const live = new Set(hs.filter(Boolean));
+  const have = ((await env.DB.prepare("SELECT h FROM duck_ready WHERE k >= 'sec:' AND k < 'sec;'").all()).results || []).map((x) => x.h);
+  const old = have.filter((h) => !live.has(h)).slice(0, 50);
+  if (old.length) await env.DB.batch(old.map((h) => env.DB.prepare('DELETE FROM duck_ready WHERE h = ?').bind(h)));
+  // in the order of the hashes, so every subject gets some from the start
+  const got = new Set(have), next = Array.from(live).filter((h) => !got.has(h)).sort();
+  const did = { at: K.now, left: next.length, made: 0, kept: 0, again: 0, no: [] };
+  const secs = await K.sections(next.slice(0, SECS).map((h) => hs.indexOf(h)));
+  await Promise.all(secs.map(async (d, n) => {
+    const w = await K.write(`المقطع [1]:\n${d.s} · ${d.c || ''} · ${d.h}${d.en ? ` (${d.en})` : ''}\n${d.t}`, ASK, n);
+    if (!w) { did.no.push('busy'); return; }   // another minute
+    const j = readJson(w.a), h = hs[d.i];
+    if (!j) { did.no.push(w.by + ': unread'); return; }
+    const qs = (Array.isArray(j.items) ? j.items : []).map((x) => ({ q: String((x && x.q) || '').replace(/\s+/g, ' ').trim(), a: String((x && x.a) || '').trim() }))
+      .filter((x) => x.q.length > 11 && x.q.length < 141 && x.a && !riskyOf('', x.q)).slice(0, PER);
+    const put = env.DB.prepare('INSERT OR IGNORE INTO duck_ready (k, h, q, v, bad) VALUES (?, ?, ?, ?, ?)');
+    const rows = await Promise.all(qs.map(async (x) => {
+      const r = await K.check(x.q, x.a, d, w.by), ok = good(r);
+      if (ok) did.kept++; else did.no.push(`${w.by}: ${r.chk.v || 'none'}`);
+      return put.bind(await K.keyOf(x.q), h, x.q, ok ? keep(r) : null, 0);
+    }));
+    // the section's own mark, so one that gives no question is not asked again
+    await env.DB.batch([put.bind('sec:' + h, h, '', null, 9), ...rows]);
+    did.made += qs.length;
+  }));
+  // the ones that failed, after every section had its turn
+  if (next.length <= SECS) {
+    const todo = (await env.DB.prepare(`SELECT k, h, q FROM duck_ready WHERE v IS NULL AND bad < ${TRIES} AND at < ? LIMIT 20`).bind(K.now - HOLD).all()).results || [];
+    did.again = todo.length;
+    did.done = !next.length && !todo.length;
+    await Promise.all(todo.filter((x) => live.has(x.h)).slice(0, AT_ONCE).map(async (x) => {
+      // held a few minutes, so the next minute does not take it too
+      await env.DB.prepare('UPDATE duck_ready SET at = ? WHERE k = ?').bind(K.now, x.k).run();
+      const [status, r] = await K.ask(x.q, hs.indexOf(x.h));
+      if (status !== 200 || r.by === 'duck') { did.no.push('busy: ' + (r.why || []).join(' · ').slice(0, 300)); return; }   // every model is out
+      if (good(r)) { await env.DB.prepare('UPDATE duck_ready SET v = ? WHERE k = ?').bind(keep(r), x.k).run(); did.kept++; } else await env.DB.prepare('UPDATE duck_ready SET bad = bad + 1 WHERE k = ?').bind(x.k).run();
     }));
   }
-  await Promise.all(todo.filter((x) => hs.includes(x.h)).slice(0, AT_ONCE).map(async (x) => {
-    // held a few minutes, so the next minute does not take it too
-    await env.DB.prepare('UPDATE duck_ready SET at = ? WHERE k = ?').bind(K.now, x.k).run();
-    did.asked++;
-    const [status, r] = await K.ask(x.q, hs.indexOf(x.h));
-    if (status !== 200 || r.by === 'duck') { did.no.push('busy: ' + (r.why || []).join(' · ').slice(0, 300)); return; }   // every model is out
-    const c = r.chk;
-    if (c && c.v === 'site' && !(c.nums || []).length && !r.none) {
-      const { a, by, src, chk } = r;
-      await env.DB.prepare('UPDATE duck_ready SET v = ? WHERE k = ?').bind(JSON.stringify({ a, by, src, chk }), x.k).run();
-      did.kept++;
-    } else { did.no.push(`${r.by}: ${c ? c.v || 'plain' : 'no check'}${c && (c.nums || []).length ? ', numbers' : ''}`); await env.DB.prepare('UPDATE duck_ready SET bad = bad + 1 WHERE k = ?').bind(x.k).run(); }
-  }));
-  await store.put(LAST, new Response(JSON.stringify(did), { headers: { 'Cache-Control': 'max-age=172800' } }));
+  await say(did);
   return did;
 }
