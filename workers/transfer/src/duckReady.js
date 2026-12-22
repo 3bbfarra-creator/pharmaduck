@@ -8,7 +8,7 @@ import { readJson } from './duckProof.js';
 import { store } from './duckStore.js';
 
 const PER = 3, SECS = 5, AT_ONCE = 2, TRIES = 2, HOLD = 5 * 60 * 1000;
-const LIST = new Request('https://duck.cache/ready-list'), LAST = new Request('https://duck.cache/ready-last');
+const LIST = new Request('https://duck.cache/ready-list2'), LAST = new Request('https://duck.cache/ready-last');
 const ASK = `إنت طالب صيدلة بتذاكر. من المقطع اللي بيجيك، اكتب ${PER} أسئلة ممكن طالب يسألها لمساعد دراسة أو تيجي بالامتحان.
 - كل سؤال بينفهم لحاله: فيه اسم الموضوع أو الدواء، وما بيقول «المقطع» أو «هاد».
 - جوابه كامل موجود بالمقطع. ما تسأل عن جرعة، ولا عن مريض معيّن.
