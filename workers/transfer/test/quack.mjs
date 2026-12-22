@@ -156,6 +156,13 @@ await item(26, 'and when no site has it: one sentence, not counted, not kept', a
   return all({ says: /هالجرعة مش موجودة/.test(r.a), one: r.a.split('\n').length === 1, nothingLeft: !/نراقب/.test(r.a), free: r.used === 0, notKept: r.kept === 0 });
 });
 const UQ = 'وحدة حامل معها UTI، شو بنعطيها؟', GEN = docs.find((d) => /co-trimoxazole وcefalexin/.test(d.t)), PREG = docs.find((d) => /ممنوعات الحامل/.test(d.t) && /Nitrofurantoin/.test(d.t));
+await item(26, 'a patient the sites say nothing of is named, not passed over; «in 24 hours» is a day; a form stays with its drug', async () => {
+  const site = [{ title: 'Acetaminophen', url: 'https://www.ncbi.nlm.nih.gov/books/NBK1', content: 'Acetaminophen maximum daily dose for adults is 4 g/day.' }];
+  const r = await ask({ q: PQ, ids: PIDS, study: 1 }, web(site, 'من الإنترنت:\nالبالغ: لحد 4 g/day من الـ paracetamol [1].', { first: 'الـ paracetamol للبالغ 7 g باليوم [1].' }), TV);
+  const g = (a, t) => Ds.doseGuard(a, [{ h: 'x', t }, { t: PQ, own: 1 }]).a;
+  return all({ adult: /4 g/.test(r.a), liver: /لمريض الكبد: ما لقيت/.test(r.a), day: /2 g/.test(g('لمريض الكبد لحد 2 g باليوم من الـ paracetamol [1].', 'no more than 2 grams of paracetamol in 24 hours with liver disease')),
+    form: !/release/.test(g('الخيار الثاني cefalexin 500 mg مرتين باليوم [1].', 'First nitrofurantoin 100 mg modified-release twice a day, second cefalexin 500 mg twice a day.')) });
+});
 await item(27, 'a drug for a pregnant woman needs a source that speaks of pregnancy', async () => {
   const r = await ask({ q: UQ, ids: [GEN.i, PREG.i], study: 1 }, { main: 'أدوية الاختيار إلها: Amoxicillin، Cefalexin [2].\nوممكن كمان TMP-SMX لمدة 3 أيام [1].\nCiprofloxacin ممنوع للحامل [2].', pick: '{"use":[1,2]}' });
   return all({ out: !/TMP-SMX/.test(r.a), stays: /Amoxicillin/.test(r.a) && /Cefalexin/.test(r.a), warning: /Ciprofloxacin ممنوع/.test(r.a), said: /ما لقينا مصدر/.test(r.a) });
@@ -247,7 +254,7 @@ const MAXQ = 'ارجع جاوبني عادي. شو الجرعة القصوى ل�
 const allBad = (us) => JSON.stringify({ bad: us.slice(us.lastIndexOf('الجواب (كل سطر')).split('\n').map((l) => l.match(/^(\d+):/)).filter(Boolean).map((m) => ({ n: +m[1], why: 'x' })) });
 await item(12, 'the review takes every line out: another model, then a plain «no reliable answer», not cached, not counted', async () => {
   const r = await ask({ q: MAXQ, ids: near(/paracetamol|acetaminophen/i).slice(0, 4) }, { main: 'للبالغ 4 g باليوم [1].\nلمريض الكبد 2 g باليوم [1].', verify: allBad });
-  return all({ notEmpty: /[\u0600-\u06FF]{3}/.test(r.a), says: /ما لقيت جواب موثوق/.test(r.a), notSite: !r.chk || r.chk.v !== 'site', notKept: r.kept === 0, free: r.used === 0 });
+  return all({ notEmpty: /[\u0600-\u06FF]{3}/.test(r.a), says: /ما لقيت جواب موثوق|هالجرعة مش موجودة/.test(r.a), notSite: !r.chk || r.chk.v !== 'site', notKept: r.kept === 0, free: r.used === 0 });
 });
 await item(12, 'the second model\'s answer stands when it passes', async () => {
   const r = await ask({ q: 'شو آلية عمل الـ NAC بتسمم الباراسيتامول لمريض الكبد؟', ids: near(/NAPQI/i).slice(0, 3) }, { main: (us, sys, p) => (p === 'cf' ? 'الـ NAC بيرجّع الـ glutathione فبيرتبط بالـ NAPQI [1].' : 'جواب تاني غلط عن الموضوع كله [1].'), verify: (us) => (/جواب تاني غلط/.test(us) ? allBad(us) : '{"bad":[]}') });

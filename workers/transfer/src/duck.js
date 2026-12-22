@@ -27,8 +27,9 @@ import { route, think, thinkSmart, DOS } from './duckRoute.js';
 import { memory, MEM_MAX, best, fuse, CHECK_ASK, cutCheck, checkOf, missed, missList } from './duckMind.js';
 import { applyVer, lineCheck, numCheck, riskyOf, VERIFY_SYS, verifyPrompt, verifyOf, semantic, embedMissing, ensureTrust, fixKey, fixOf, tidyRefs, tidyText, strayWords, dropWords, MINE, noRefs, hasRefs, plainSay, manyAsked, tagged, noTag, hollow, dropWeak } from './duckTrust.js';
 import { doseGuard, isDoseNote as isDose1, isCutNote, hasAmount } from './duckDose.js';
-import { groupGuard, groupsOf, isGroupNote } from './duckGroup.js';
+import { groupGuard, groupsOf, isGroupNote, missed as unsaid, groupEn, groupAr } from './duckGroup.js';
 import { prove, needsProof, PROOF_SYS, readJson } from './duckProof.js';
+import { subsOf } from './duckNames.js';
 import { ddiTable, ddiNames, ddiPairs, ddiSecs, ddiAnswer, ddiAsk, whichOne, whichAsk } from './duckDdi.js';
 import { humanRules, polish } from './humanize.js';
 import { checkWriting } from './duckPropCheck.js';
@@ -895,10 +896,11 @@ const doseSrc = (secs, q, hist = [], own = '') => [...secs.map((d) => ({ h: `${d
 const srcOf = (secs) => secs.map((d, k) => ({ n: k + 1, i: d.i, k: d.k || '', h: d.h, s: d.s, r: d.r, c: d.c, ...(d.url ? { url: d.url } : {}), ...(d.sc ? { sc: d.sc } : {}), ...(d.im ? { im: d.im } : {}) }));
 // the last checks of a risky answer, in code: a dose in no source, a drug with no source for this group of patients (duckGroup.js), a
 // line its own source does not say
-function guarded(a, { secs, asked, hist, own, web = false }) {
+function guarded(a, { secs, asked, full = asked, hist, own, web = false }) {
   const g = doseGuard(a, doseSrc(secs, asked, hist, own), { web });
   const last = hist.length && asked.length < 40 ? hist[hist.length - 1].q + '\n' : '';
-  const r = groupGuard(g.a, groupsOf(last + asked), secs, own, last + asked);
+  const about = last + full.replace('(المقصود: ', '(');   // with the router's reading of it, in English
+  const r = groupGuard(g.a, groupsOf(about), secs, own, about);
   const lc = lineCheck(r.a, secs, own, isDoseNote), b = dropWeak(lc, secs);
   return { lc: b === lc.a ? lc : lineCheck(b, secs, own, isDoseNote), dose: g.cut, group: r.cut, noDrug: r.cut > 0 && !r.left };
 }
@@ -916,7 +918,7 @@ async function trust(env, day, { q, a, secs, file, seen, hist, p, verify, dose =
     if (bad && bad.off) return { off: bad.off };
     if (bad) { const v = applyVer(tidyRefs(a), bad, srcText, own); ver = { by: got.by, n: v.fixed.length + v.doubt.length }; if (ver.n) { cur = v.a; lc = lineCheck(cur, secs, own); } }
   }
-  const g = dose ? guarded(cur, { secs, asked, hist, own, web: dose === 'web' }) : null;
+  const g = dose ? guarded(cur, { secs, asked, full: q, hist, own, web: dose === 'web' }) : null;
   if (g) lc = g.lc;
   const chk = { lines: lc.lines, v: lc.v, nums: numCheck(lc.a, srcText) };
   if (lc.cut) chk.cut = lc.cut;
@@ -1216,7 +1218,7 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
   const check = !!body.check && !hway && (!mode || mode === 'again');
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
-  const ck = await sha('v11|' + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + size + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v12|' + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + size + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = await cache.match(key);
   if (hit) { const j = await hit.json(); return [200, { src, ...j, cached: true }]; }
@@ -1315,23 +1317,8 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
       if (!r2 || await gaveAway(env, q, r2, said)) return [200, { src: [], a: safeHint(q, secs), by: got.by, cached: false, left }];
       got = g; raw = r2;
     }
-    let tr = await trust(env, day, { q: mean ? `${q}\n(المقصود: ${mean})` : q, a: tidyRefs(raw), secs, file, seen, hist, by: got.by, p: got.p, verify: risky, dose, asked: q, how: hway });
-    let src2 = null;
-    if (tr.off) {
-      // a file, a picture or a tool keeps its own sources, so its answer is not written again: checked by code only
-      const r = !file && !seen && !img && !mode && !pairs.length ? await redo(env, day, origin, { q, off: tr.off, hist, how: hway, mem }) : null;
-      if (!mode) await missed(env, now, { q, prev: hist.length ? hist[hist.length - 1].q : '', what: 'off', did: tr.off });
-      if (r) { got = r.got; src2 = r.secs; raw = clean(r.got); }
-      tr = await trust(env, day, { q, a: r ? tidyRefs(clean(r.got)) : tidyRefs(raw), secs: r ? r.secs : secs, file, seen, hist, p: got.p, verify: false, dose });
-    }
     // another provider writes it again: the review left nothing that answers, or it only asked back a question the router had read
     const asksBack = (a) => !hints && study && !/\[\d/.test(a) && a.length < 260 && (/^[^\n.]{0,140}[?؟]/.test(a) || /سؤال محدد|وضّ?حلي|ت?حدّ?د ?لي|ابعتلي (?:ال)?سؤال/.test(a));
-    const again = async () => {
-      const g = await ask({ check: false, more: 'جاوب عن السؤال مباشرة، وما ترد بسؤال. جرعة أو رقم مش بالمقاطع ما تكتبه: احكي الجواب بدونه (مثلاً اسم الدواء وليش).' }, big || long, max, { strong: strong || long, mine: !!(file || seen), skip: new Set([got.p]), hedge: long || big ? 0 : HEDGE_ASK, until: Date.now() + (long ? 60000 : 25000) });
-      if (!g) return null;
-      const r2 = clean(g), t2 = await trust(env, day, { q: mean ? `${q}\n(المقصود: ${mean})` : q, a: tidyRefs(r2), secs, file, seen, hist, p: g.p, verify: true, dose, asked: q, how: hway });
-      return t2.off || asksBack(t2.a) || hollow(t2.a, r2, q, isDoseNote) ? null : { g, t: t2 };
-    };
     // The dose asked for is in no source, or no drug it gave has a source for this patient: what is left of the answer is not one
     // (owner, 2026-12-22). Trusted sites are searched at once, and it is answered from them with their links
     const viaWeb = async () => {
@@ -1340,7 +1327,8 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
         if ((await bump(env, 'w:' + dev, day, +env.DUCK_WEB_DAY || 20)) < 0 && !(await boss(env, body, now))) return null;
       }
       // each part of the question is searched too («للبالغ، ولمريض الكبد»)
-      const fs = await Promise.all([mean || q, ...(parts.length > 1 ? parts.slice(0, 2) : [])].map((x) => cachedWeb(cache, x, () => webFind(env, x)).catch(() => ({ hits: [] }))));
+      const what = Array.from(subsOf(`${q} ${mean}`)).join(' '), forGroup = groupsOf(q).slice(0, 2).map((g) => `${what || mean || q} ${asksDose ? 'maximum daily dose' : 'safe drug of choice'} in ${groupEn(g)}`);
+      const fs = await Promise.all([mean || q, ...forGroup, ...(!forGroup.length && parts.length > 1 ? parts.slice(0, 2) : [])].map((x) => cachedWeb(cache, x, () => webFind(env, x)).catch(() => ({ hits: [] }))));
       const hits = fs[0].hits.map((_, i) => fs.map((f) => f.hits[i])).concat([fs.slice(1).map((f) => f.hits[0])]).flat().filter((h, i, l) => h && l.findIndex((y) => y && y.url === h.url) === i).slice(0, 8);
       if (!hits.length) return null;
       const ws = hits.map((h, k) => ({ i: 'w' + k, k: 'web', h: h.t, s: webHost(h.url), t: h.s, url: h.url }));
@@ -1348,21 +1336,45 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
       if (!g) return null;
       const r2 = clean(g), t2 = await trust(env, day, { q: mean ? `${q}\n(المقصود: ${mean})` : q, a: tidyRefs(r2), secs: ws, hist, p: g.p, verify: true, dose: 'web', asked: q, how: hway });
       if (t2.off || t2.noDrug || hollow(t2.a, r2, q, isDoseNote) || (asksDose && !hasAmount(t2.a))) return null;
+      // a patient he asked about and nothing here speaks of: said, not passed over
+      const no = asksDose ? unsaid(t2.a, q) : [];
+      if (no.length) { t2.a += '\n' + no.map((g) => (isEn(q) ? `For ${groupEn(g)}: I found no dose in a reliable source.` : `${groupAr(g)}: ما لقيت الجرعة بمصدر موثوق.`)).join('\n'); t2.chk.lines = [...t2.chk.lines, ...no.map(() => '')]; }
       t2.chk.v = 'web';
       return { g, t: t2, ws };
     };
     const asksDose = !mode && DOSE_Q.test(q);
     const canWeb = risky && !mode && !hints && !file && !seen && !img && !pairs.length;
-    const bad = asksDose && (tr.lost || UNSURE.test(tr.a)), thin = asksDose && !hasAmount(tr.a);
-    let done = false;
-    if (canWeb && (bad || thin || tr.noDrug)) {
+    // before the review, which takes up to 10 s: what the code alone sees is enough to know that the notes do not have it
+    let tr = null, src2 = null, done = false, tried = false;
+    const lost = (a, g) => (asksDose && (g.dose || UNSURE.test(a)) ? 'dose' : g.noDrug ? 'drug' : asksDose && !hasAmount(a) ? 'thin' : asksBack(a) ? 'back' : '');
+    const seek = async (why) => {
+      if (!why || tried) return null;
+      tried = true;
       const r = await viaWeb();
-      if (r) { got = r.g; tr = r.t; src2 = r.ws; web2 = done = true; }
+      if (r) { got = r.g; tr = r.t; src2 = r.ws; web2 = done = true; return null; }
       // nothing there either: one sentence, not counted. An answer that lost nothing stays, and so does the drug when it was asked for too
-      else if (tr.noDrug || (bad && !DRUG_Q.test(q))) { const n = none(q); return [200, { ...n, a: asksDose ? NO_DOSE(q) : n.a, left: await back() }]; }
+      if (why !== 'drug' && (why !== 'dose' || DRUG_Q.test(q))) return null;
+      const n = none(q); return [200, { ...n, a: asksDose ? NO_DOSE(q) : n.a, left: await back() }];
+    };
+    if (canWeb) { const r = await seek(lost(raw, guarded(tidyRefs(raw), { secs, asked: q, full: `${q}\n${mean}`, hist, own: '' }))); if (r) return r; }
+    if (!done) tr = await trust(env, day, { q: mean ? `${q}\n(المقصود: ${mean})` : q, a: tidyRefs(raw), secs, file, seen, hist, by: got.by, p: got.p, verify: risky, dose, asked: q, how: hway });
+    if (tr.off) {
+      // a file, a picture or a tool keeps its own sources, so its answer is not written again: checked by code only
+      const r = !file && !seen && !img && !mode && !pairs.length ? await redo(env, day, origin, { q, off: tr.off, hist, how: hway, mem }) : null;
+      if (!mode) await missed(env, now, { q, prev: hist.length ? hist[hist.length - 1].q : '', what: 'off', did: tr.off });
+      if (r) { got = r.got; src2 = r.secs; raw = clean(r.got); }
+      tr = await trust(env, day, { q, a: r ? tidyRefs(clean(r.got)) : tidyRefs(raw), secs: r ? r.secs : secs, file, seen, hist, p: got.p, verify: false, dose });
     }
+    // another provider writes it again
+    const again = async () => {
+      const g = await ask({ check: false, more: 'جاوب عن السؤال مباشرة، وما ترد بسؤال. جرعة أو رقم مش بالمقاطع ما تكتبه: احكي الجواب بدونه (مثلاً اسم الدواء وليش).' }, big || long, max, { strong: strong || long, mine: !!(file || seen), skip: new Set([got.p]), hedge: long || big ? 0 : HEDGE_ASK, until: Date.now() + (long ? 60000 : 25000) });
+      if (!g) return null;
+      const r2 = clean(g), t2 = await trust(env, day, { q: mean ? `${q}\n(المقصود: ${mean})` : q, a: tidyRefs(r2), secs, file, seen, hist, p: g.p, verify: true, dose, asked: q, how: hway });
+      return t2.off || asksBack(t2.a) || hollow(t2.a, r2, q, isDoseNote) ? null : { g, t: t2 };
+    };
+    if (canWeb && !done) { const r = await seek(lost(tr.a, { dose: tr.lost, noDrug: tr.noDrug })); if (r) return r; }
     if (!done && !tableSays && (asksBack(tr.a) || hollow(tr.a, raw, q, isDoseNote))) {
-      const r = await again(), w = !r && canWeb ? await viaWeb() : null;
+      const r = await again(), w = !r && canWeb && !tried ? await viaWeb() : null;
       if (w) { got = w.g; tr = w.t; src2 = w.ws; web2 = true; }
       else if (!r) return [200, { ...none(q), left: await back() }];
       else { got = r.g; tr = r.t; src2 = null; }

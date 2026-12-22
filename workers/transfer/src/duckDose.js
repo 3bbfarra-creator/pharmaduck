@@ -5,7 +5,7 @@
 // question or his attachment, and leaves one line in its place; other numbers (a level, a weight, a duration, a percentage)
 // stay as they are. No dose is ever written from here: what is shown is what the sources say, or nothing.
 import { digits, OUT_RE, MINE } from './duckTrust.js';
-import { drugsOf, near } from './duckNames.js';
+import { drugsOf, near, one } from './duckNames.js';
 
 export const DOSE_NOTE = 'في جرعة مش موجودة بشرح الموقع، فما كتبناها.';
 export const DOSE_NOTE_WEB = 'في جرعة مش موجودة بنتائج البحث، فما كتبناها.';
@@ -24,7 +24,7 @@ const UNITS = { mg: ['m', 1], 'ملغ': ['m', 1], 'ملغم': ['m', 1], 'ملج�
   g: ['m', 1000], gm: ['m', 1000], gram: ['m', 1000], grams: ['m', 1000], 'غرام': ['m', 1000], 'جرام': ['m', 1000], 'غ': ['m', 1000], units: ['u', 1], unit: ['u', 1], iu: ['u', 1], 'وحدة': ['u', 1], 'وحده': ['u', 1], 'وحدات': ['u', 1], meq: ['e', 1], mmol: ['o', 1], ml: ['v', 1], 'مل': ['v', 1] };
 const UNIT = Object.keys(UNITS).sort((a, b) => b.length - a.length).join('|');
 // «250–500 mg», «800/160 mg», «15 mg/kg/day»; what follows a slash says whether it is a dose or a concentration
-const AMT = new RegExp(`(?<![\\d.,\\p{L}])(${NUM})(?:\\s*(?:-|–|—|/|to|إلى|الى|لـ?)\\s*(${NUM}))?\\s*(${UNIT})(?![\\p{L}])((?:\\s*/\\s*(?:kg|m2|m²|day|d|h|hr|min|dose|كغ|كيلو|يوم|جرعة|ساعة|24 ?h)(?![\\p{L}]))*)(\\s*/\\s*(?:${NUM})?\\s*(?:dl|l|ml|مل|لتر)(?![\\p{L}]))?`, 'giu');
+const AMT = new RegExp(`(?<![\\d.,\\p{L}])(${NUM})(?:\\s*(?:-|–|—|/|to|إلى|الى|لـ?)\\s*(${NUM}))?\\s*(${UNIT})(?![\\p{L}])((?:\\s*/\\s*(?:kg|m2|m²|day|d|h|hr|min|dose|كغ|كيلو|يوم|جرعة|ساعة|24 ?(?:h(?:ou)?rs?|h|ساعة))(?![\\p{L}]))*)(\\s*/\\s*(?:${NUM})?\\s*(?:dl|l|ml|مل|لتر)(?![\\p{L}]))?`, 'giu');
 const plain = (x) => +String(x).replace(/,(?=\d{3}\b)/g, '');
 // an amount that is measured, not given
 const MEASURED = /(وزن|بروتين|زلال|مستوى|تركيز|بالدم|weigh|protein|albumin|level|concentration|serum|plasma|creatinine|glucose|bilirubin|\bMIC\b|LD50|TD50|ED50)[^،,؛;.\n]{0,25}$/i;
@@ -40,7 +40,7 @@ const FREQ = new RegExp([
   `in\\s*(?<d1>\\d)(?:\\s*(?:-|–|to)\\s*(?<d2>\\d))?\\s*(?:divided\\s*)?doses`,
   '(?<bid>\\bb\\.?i\\.?d\\b\\.?|\\bbd\\b)', '(?<tid>\\bt\\.?i\\.?d\\b\\.?|\\btds\\b)', '(?<qid>\\bq\\.?i\\.?d\\b\\.?|\\bqds\\b)',
   `(?<od>\\bq\\.?d\\b\\.?|\\bod\\b|\\bhs\\b|\\bonce(?:\\s*(?:a|per)?\\s*(?:day|daily))?|مرة(?:\\s*(?:وحدة|واحدة))?${DAYLY}|كل يوم|every day|single dose|جرعة (?:وحدة|واحدة)|مرة (?:وحدة|واحدة))(?![\\p{L}])`,
-  `(?<day>daily|يومياً|يوميا|يوميًا|باليوم|في اليوم|(?:per|a) day)(?![\\p{L}])`,
+  `(?<day>(?:in|per|within|over|/|خلال|بـ?ال?ـ?)\\s*(?:any\\s*|a\\s*)?24[- ]?(?:h(?:ou)?rs?|h|ساعة)|daily|يومياً|يوميا|يوميًا|باليوم|في اليوم|(?:per|a) day)(?![\\p{L}])`,
   '(?<wk>once (?:a )?week(?:ly)?|weekly|(?:مرة )?(?:بالأسبوع|بالاسبوع|(?:أ|ا)سبوعيا?ً?|كل (?:أ|ا)سبوع))(?![\\p{L}])',
 ].join('|'), 'giu');
 // → keys: hours between doses («qid» and «كل 6 ساعات» are both 6), minutes as «20m»
@@ -74,6 +74,7 @@ const formName = (k, list) => (list.find((x) => x.k === k) || { say: LONG[k] }).
 /* ---------- the doses of one row of text ---------- */
 // row: a line of the answer, or a row of a source («Nitrofurantoin | 50 mg qid | …»). Each amount takes the words around it, up to
 // the amounts beside it
+const otherDrug = (dr, from, to) => { const was = dr.filter((d) => d.at < from).pop(); return !!was && dr.some((d) => d.at > from && d.end <= to && one(d.w) !== one(was.w)); };
 function dosesOf(row) {
   const s = digits(row);
   const amts = Array.from(s.matchAll(AMT)).map((m) => ({ m, at: m.index, end: m.index + m[0].length }));
@@ -88,7 +89,7 @@ function dosesOf(row) {
     // «50 mg qid، ونفحص الكلى مرتين باليوم»: the first one is the dose's own
     const own = after.length ? [after[0]] : before.slice(-1);
     const [dim, k] = UNITS[unit.toLowerCase()] || UNITS[unit];
-    const kg = /kg|كغ|كيلو/i.test(per), day = /day|\bd\b|يوم|24/i.test(per), rate = /\bh|min|ساعة/i.test(per), m2 = /m2|m²/i.test(per);
+    const kg = /kg|كغ|كيلو/i.test(per), day = /day|\bd\b|يوم|24/i.test(per), rate = !day && /\bh|min|ساعة/i.test(per), m2 = /m2|m²/i.test(per);
     // the drug: «500 mg of amoxicillin», else the last one named before it in the row, else the first one after it
     const of = dr.find((d) => d.at >= x.end && /^\s*(?:of|من)?\s*(?:الـ?\s*)?$/i.test(s.slice(x.end, d.at)));
     const prev = dr.filter((d) => d.end <= x.at), from = i ? amts[i - 1].end : 0;
@@ -96,7 +97,7 @@ function dosesOf(row) {
     const drugs = of ? [of] : seg.length ? seg : prev.length ? prev.slice(-1) : dr.filter((d) => d.at >= x.end).slice(0, 1);
     const clo = Math.max(lo, ...[...s.slice(0, x.at).matchAll(/[،,|]|\s(?:or|أو|او)\s/g)].map((q) => q.index + 1), 0);
     const nx = s.slice(x.end, hi).search(/[،,|]|\s(?:or|أو|او)\s/), chi = nx < 0 ? hi : x.end + nx;
-    const inC = fo.filter((f) => f.at >= clo && f.at < chi), bef = fo.filter((f) => f.at < x.at);
+    const inC = fo.filter((f) => f.at >= clo && f.at < chi), bef = fo.filter((f) => f.at < x.at && !otherDrug(dr, f.at, x.at));   // not the form of the drug before it
     const form = inC.length ? inC : bef.slice(-1);
     return { at: x.at, end: x.end, vals: [a, b].filter(Boolean).map((v) => Number((plain(v) * k).toPrecision(8))), dim, kind: (kg ? 'k' : '') + (m2 ? 's' : '') + (rate ? 'r' : ''), day, conc: !!conc,
       freq: own, keys: own.flatMap((f) => f.k).concat(!own.length && day ? ['24'] : []), drugs: drugs.map((d) => d.w), form: form.length ? form[form.length - 1] : null,
