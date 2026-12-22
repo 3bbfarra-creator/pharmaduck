@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import { countQ } from '@/lib/duckTools';
-import { TriangleAlert, FlaskConical, LoaderCircle, LogIn, Search, ShieldCheck, ShieldAlert, ShieldX, ExternalLink, Check, Plus, Settings2, BookOpen, ChevronDown, ChevronUp, Sparkles, RotateCcw, PenLine, FileDown, FileText, Eye, EyeOff, Calculator } from 'lucide-react';
+import { TriangleAlert, FlaskConical, LoaderCircle, LogIn, Search, ShieldCheck, ShieldAlert, ShieldX, ExternalLink, Check, Plus, Settings2, BookOpen, ChevronDown, ChevronUp, Sparkles, RotateCcw, PenLine, FileDown, FileText, Eye, EyeOff } from 'lucide-react';
 import { askDuck } from '@/lib/duck';
 import { DESIGNS, MIN_STUDIES, titleQ, titlesOf, jsonOf, signedIn, checkTitles, findStudies, getStudy, scholarUrl, googleUrl, studyUrl, byline,
-  writeSetup, jobsOf, writeCost, jobQ, jobOf, jobOpt, jobDone, sampleOf, timelineOf, assemble, coverOf, headsOf,
-  rqOf, gradeOf, byGrade, sortFound, picksOk, wideOf, TRIAL, trialGaps, HOLD, sdHints, timeWarn } from '@/lib/duckProp';
+  writeSetup, jobsOf, writeCost, jobQ, jobOf, jobOpt, jobDone, timelineOf, assemble, coverOf, headsOf,
+  rqOf, gradeOf, byGrade, sortFound, picksOk, wideOf, HOLD } from '@/lib/duckProp';
 import { freshDes } from '@/lib/duckDesigns';
 import { DesignChips } from '@/components/DuckPaper.jsx';
 import DrawPreview from '@/components/DrawPreview.jsx';
@@ -187,11 +187,12 @@ export default function DuckProp({ d, set, busy, setBusy, route, t, en, onSignIn
   /* ---- stage two: the writing ---- */
   const w = writeSetup(d);
   const upW = (o) => up((x) => ({ w: { ...writeSetup(x), ...o } }));
-  const upSS = (o) => upW({ ss: { ...w.ss, ...o } });
   // the requests one after another; each answer is kept at once, so a stop keeps what was written
   const build = (only, again) => run(T('writing'), async () => {
     let cur = d;
-    const jobs = only ? [only] : jobsOf(d).filter((j) => !jobDone(d, j));
+    const all = jobsOf(d), jobs = all.filter((j) => (only ? j === only : !jobDone(d, j)));
+    // the methodology is written on the plan: the two always go together
+    if (all.includes('plan') && jobs.some((j) => j === 'plan' || j === 'meth')) jobs.splice(0, jobs.length, ...all.filter((j) => jobs.includes(j) || j === 'plan' || j === 'meth'));
     up({ st: 'build' });
     for (let k = 0; k < jobs.length; k++) {
       const job = jobs[k];
@@ -219,9 +220,6 @@ export default function DuckProp({ d, set, busy, setBusy, route, t, en, onSignIn
   });
 
   if (d.st === 'write') {
-    const ss = sampleOf(d), trial = d.design === 'trial', tw = timeWarn(d), gaps = trialGaps(d), hints = trial ? sdHints(d) : [];
-    const upTT = (o) => upW({ tt: { ...w.tt, ...o } }), upTR = (k, v) => upW({ tr: { ...w.tr, [k]: v } });
-    const num = (k, txt, x = {}) => <label className="pd-dkd-f"><span>{txt}</span><input type="number" step="any" value={w.tt[k]} onChange={(e) => upTT({ [k]: e.target.value })} disabled={busy} {...x} /></label>;
     return (
       <div className="pd-dkc-duck pd-dkc-plan pd-dkd">
         {head}
@@ -230,62 +228,7 @@ export default function DuckProp({ d, set, busy, setBusy, route, t, en, onSignIn
         <label className="pd-dkd-f"><span>{t('duck.info.num')}</span><input value={w.num} onChange={(e) => upW({ num: e.target.value.slice(0, 160) })} dir="auto" disabled={busy} /></label>
         <label className="pd-dkd-f"><span>{T('sup')}</span><input value={w.sup} onChange={(e) => upW({ sup: e.target.value.slice(0, 120) })} dir="auto" disabled={busy} /></label>
         <label className="pd-dkd-f"><span>{T('uni')}</span><input value={w.uni} onChange={(e) => upW({ uni: e.target.value.slice(0, 160) })} dir="auto" disabled={busy} /></label>
-        <div className="pd-dkp-two">
-          <label className="pd-dkd-f"><span>{T('start')}</span><input type="month" value={w.start} onChange={(e) => upW({ start: e.target.value })} disabled={busy} /></label>
-          <label className="pd-dkd-f"><span>{T('months')}</span><input type="number" min="3" max={trial ? 24 : 12} value={w.months} onChange={(e) => upW({ months: e.target.value })} disabled={busy} /></label>
-        </div>
-        {trial && (
-          <div className="pd-dkp-ss">
-            <b><FlaskConical size={14} aria-hidden="true" />{T('tr')}</b>
-            <p className="pd-dk-dim">{T('trSay')}</p>
-            {TRIAL.map(([k]) => (
-              <label key={k} className="pd-dkd-f"><span>{T('tr_' + k)}</span>
-                <input type={k === 'weeks' || k === 'fu' ? 'number' : 'text'} min="0" max="104" value={w.tr[k] ?? ''} placeholder={T('trp_' + k)} onChange={(e) => upTR(k, e.target.value.slice(0, 300))} dir="auto" disabled={busy} />
-              </label>
-            ))}
-            {gaps.length > 0 && <p className="pd-dk-dim">{T('trGaps').replace('{n}', gaps.length)}</p>}
-          </div>
-        )}
-        {(tw.short || tw.a1c) && (
-          <p className="pd-dkp-warn"><TriangleAlert size={15} aria-hidden="true" /><span>{[tw.short && T('twShort').replace('{n}', tw.short), tw.a1c && T('twA1c')].filter(Boolean).join(' ')}</span></p>
-        )}
-        {trial && (
-          <div className="pd-dkp-ss">
-            <b><Calculator size={14} aria-hidden="true" />{T('tt')}</b>
-            <div className="pd-dkd-f"><span>{T('ttKind')}</span><Chips v={w.tt.kind} opts={[['mean', T('ttMean')], ['prop', T('ttProp')]]} on={(kind) => upTT({ kind })} dis={busy} /></div>
-            <div className="pd-dkp-two">
-              {w.tt.kind === 'prop' ? <>{num('p1', T('ttP1'), { min: 0, max: 100 })}{num('p2', T('ttP2'), { min: 0, max: 100 })}</> : <>{num('sd', T('ttSd'), { min: 0 })}{num('dl', T('ttDl'))}</>}
-              {num('dr', T('ttDr'), { min: 0, max: 59 })}
-              <label className="pd-dkd-f"><span>{T('ttSrc')}</span>
-                <select value={w.tt.src} onChange={(e) => upTT({ src: e.target.value })} disabled={busy}>
-                  <option value="">{T('ttMine')}</option>
-                  {d.pick.map((k) => d.found.find((s) => s.k === k)).filter(Boolean).map((s) => <option key={s.k} value={s.k}>{byline(s)}: {s.t.slice(0, 70)}</option>)}
-                </select>
-              </label>
-            </div>
-            {w.tt.kind !== 'prop' && hints.length > 0 && (
-              <div className="pd-dkd-f"><span>{T('ttHints')}</span>
-                <div className="pd-dkd-chips">{hints.map((h, i) => <button type="button" key={i} dir="ltr" className={w.tt.src === h.k && w.tt.sd === h.sd ? 'on' : ''} onClick={() => upTT({ sd: h.sd, src: h.k })} disabled={busy}>{h.t}</button>)}</div>
-              </div>
-            )}
-            <div className="pd-dkd-f"><span>{T('ttPw')}</span><Chips v={+w.tt.pw} opts={[80, 85, 90, 95].map((x) => [x, x + '%'])} on={(pw) => upTT({ pw })} dis={busy} /></div>
-            <div className="pd-dkd-f"><span>{T('ttA')}</span><Chips v={+w.tt.a} opts={[[0.05, '0.05'], [0.01, '0.01']]} on={(a) => upTT({ a })} dis={busy} /></div>
-            {ss.need ? <p className="pd-dk-dim">{T('ttNeed')}</p> : <p className="pd-dkp-n" dir="ltr">n = 2 × {ss.per} = {ss.n}</p>}
-          </div>
-        )}
-        {ss && !trial && (
-          <div className="pd-dkp-ss">
-            <b><Calculator size={14} aria-hidden="true" />{T('ss')}</b>
-            <div className="pd-dkp-two">
-              <label className="pd-dkd-f"><span>{T('ssN')}</span><input type="number" min="0" value={w.ss.N} placeholder={T('ssNPh')} onChange={(e) => upSS({ N: e.target.value })} disabled={busy} /></label>
-              <label className="pd-dkd-f"><span>{T('ssP')}</span><input type="number" min="1" max="99" value={w.ss.p} onChange={(e) => upSS({ p: e.target.value })} disabled={busy} /></label>
-              <label className="pd-dkd-f"><span>{T('ssE')}</span><input type="number" min="1" max="20" value={w.ss.e} onChange={(e) => upSS({ e: e.target.value })} disabled={busy} /></label>
-              <label className="pd-dkd-f"><span>{T('ssNr')}</span><input type="number" min="0" max="50" value={w.ss.nr} onChange={(e) => upSS({ nr: e.target.value })} disabled={busy} /></label>
-            </div>
-            <div className="pd-dkd-f"><span>{T('ssC')}</span><Chips v={+w.ss.c} opts={[[90, '90%'], [95, '95%'], [99, '99%']]} on={(c) => upSS({ c })} dis={busy} /></div>
-            <p className="pd-dkp-n" dir="ltr">n = {ss.n}</p>
-          </div>
-        )}
+        <label className="pd-dkd-f"><span>{T('start')}</span><input type="month" value={w.start} onChange={(e) => upW({ start: e.target.value })} disabled={busy} /></label>
         <div className="pd-dkd-f"><span>{T('look')}</span><Chips v={w.look} opts={[['pro', T('lookPro')], ['site', T('lookSite')]]} on={(look) => upW({ look, des: freshDes(look === 'site' ? 'site' : 'pro') })} dis={busy} /></div>
         <DesignChips look={w.look} des={w.des} on={(des) => upW({ des })} t={t} disabled={busy} />
         {errBox}{wait}
@@ -339,6 +282,7 @@ export default function DuckProp({ d, set, busy, setBusy, route, t, en, onSignIn
         {d.st === 'done' && left.length === 0 ? (
           <>
             <p className="pd-dkp-count ok"><BookOpen size={15} aria-hidden="true" />{T('cited').replace('{n}', a.cited)}</p>
+            {(d.secs || {}).plan && <p className="pd-dk-dim">{T('planNote')}</p>}
             {warns.map((x) => <p key={x} className="pd-dkp-warn"><TriangleAlert size={15} aria-hidden="true" /><span>{x}</span></p>)}
             <div className="pd-dkc-acts">
               <button type="button" className="go" onClick={() => dl('pdf')} disabled={busy}><FileDown size={14} />PDF</button>
