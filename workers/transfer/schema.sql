@@ -246,6 +246,5 @@ CREATE TABLE IF NOT EXISTS duck_fix (k TEXT PRIMARY KEY, q TEXT NOT NULL, mode T
 CREATE TABLE IF NOT EXISTS duck_cache (k TEXT PRIMARY KEY, v TEXT NOT NULL, till INTEGER NOT NULL);
 -- the answers Quack prepares at night (2026-12-22, src/duckReady.js): k = the question's key, h = its section's hash, v = the answer
 CREATE TABLE IF NOT EXISTS duck_ready (k TEXT PRIMARY KEY, h TEXT NOT NULL, q TEXT NOT NULL, v TEXT, bad INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL DEFAULT 0);
-CREATE INDEX IF NOT EXISTS duck_ready_todo ON duck_ready (bad, at) WHERE v IS NULL;
 -- «شو ما فهم» (owner, 2026-12-22, src/duckMind.js): messages Quack did not understand, no name, account or device; want = the right reading
 CREATE TABLE IF NOT EXISTS duck_miss (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, q TEXT NOT NULL UNIQUE, prev TEXT, what TEXT NOT NULL, did TEXT, n INTEGER NOT NULL DEFAULT 1, want TEXT, state TEXT NOT NULL DEFAULT 'new');
