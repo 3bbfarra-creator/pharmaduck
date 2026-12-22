@@ -303,7 +303,7 @@ const EMB_BATCH = 40;
 const VH_TTL = 10 * 60 * 1000;
 let vh = null, vhAt = 0;
 let mem = null, memAt = 0;   // hash → Int8Array, read from duck_vec (again after a minute while some are missing)
-async function hashes(origin) {
+export async function hashes(origin) {
   if (vh && Date.now() - vhAt < VH_TTL) return vh;
   // no edge cache: right after a deploy the site may still answer with its page, which must not be kept
   const r = await fetch(`${origin}/duck/vh.json?t=${Math.floor(Date.now() / VH_TTL)}`);

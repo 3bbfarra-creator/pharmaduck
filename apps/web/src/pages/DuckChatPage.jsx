@@ -6,7 +6,7 @@ import { MessageCircleQuestion, BookOpen, FileText, Repeat, LoaderCircle, ArrowR
 import { useLanguage } from '@/hooks/useLanguage.jsx';
 import QuackDuck, { DuckWalk } from '@/components/QuackDuck.jsx';
 import { twIsDev } from '@/lib/tweaks';
-import { askDuck, chapterAsk, chapters, stepsOf, seePic, words, routeMsg, foldChat } from '@/lib/duck';
+import { askDuck, chapterAsk, chapters, stepsOf, seePic, words, routeMsg, foldChat, readyQs, matchReady } from '@/lib/duck';
 import { cardsOf, cardOf, applyEdit } from '@/lib/duckEdit';
 import { deckAsk, newDeck } from '@/lib/duckDeck';
 import DuckDeck from '@/components/DuckDeck.jsx';
@@ -482,6 +482,12 @@ export default function DuckChatPage() {
   const typing = (v) => { setQ(v); setSel(0); setShut(false); };
   const pickCmd = (x) => { typing(`/${x.name[en ? 'en' : 'ar']} `); if (box.current) box.current.focus(); };
   const cmdNow = readCommand(q);
+  // questions answered at night that fit what is being typed: a tap gets the answer at once, free. Enter still sends what was typed
+  const [ready, setReady] = useState([]);
+  useEffect(() => { if (focus && !ready.length) readyQs().then(setReady); }, [focus]);  // eslint-disable-line react-hooks/exhaustive-deps
+  const offers = busy || shut || att || q.startsWith('/') ? [] : matchReady(ready, q);
+  // it stands alone, so the conversation does not go with it
+  const askReady = (x) => { setMsgs((m) => [...m, { me: 1, t: x }]); sendFx(); typing(''); ask(x, []); };
   // the arrow flies off and the box gives a little; the request does not wait for it
   const sendFx = () => {
     if (calm() || !card.current) return;
@@ -1036,7 +1042,7 @@ export default function DuckChatPage() {
       <form ref={bar} className={'pd-dkc-bar' + (mini ? ' mini' : '')} style={full.current ? { minHeight: full.current } : undefined} onSubmit={(e) => { e.preventDefault(); submit(); }}
         onMouseDown={(e) => { if (e.target.closest('button')) e.preventDefault(); }}>
         <div ref={card} className={'pd-dkc-box' + (busy ? ' busy' : '') + (focus ? ' focus' : '')} onClick={(e) => { if (e.target === e.currentTarget && box.current) box.current.focus(); }}>
-          {msgs.length > 0 && !menu.length && !(cmdNow && !cmdNow.rest) && <span className="pd-dkc-peek" aria-hidden="true"><QuackDuck mood={focus ? 'listen' : 'still'} size={78} /></span>}
+          {msgs.length > 0 && !menu.length && !offers.length && !(cmdNow && !cmdNow.rest) && <span className="pd-dkc-peek" aria-hidden="true"><QuackDuck mood={focus ? 'listen' : 'still'} size={78} /></span>}
           {menu.length > 0 && (
             <ul className="pd-dkc-cmds" id="pd-dkc-cmds" role="listbox" aria-label={t('duck.cmds')}>
               {menu.map((x, k) => (
@@ -1046,6 +1052,11 @@ export default function DuckChatPage() {
                   <b><bdi>/{x.name[en ? 'en' : 'ar']}</bdi></b><span>{x.desc[en ? 'en' : 'ar']}</span>
                 </li>
               ))}
+            </ul>
+          )}
+          {offers.length > 0 && (
+            <ul className="pd-dkc-cmds ready" aria-label={t('duck.ready')}>
+              {offers.map((x) => <li key={x}><button type="button" dir="auto" onClick={() => askReady(x)}>{x}</button></li>)}
             </ul>
           )}
           {!menu.length && cmdNow && !cmdNow.rest && (
@@ -1072,6 +1083,7 @@ export default function DuckChatPage() {
                 if (e.key === 'Escape') { e.preventDefault(); setShut(true); return; }
                 if ((e.key === 'Enter' || e.key === 'Tab') && !e.shiftKey) { e.preventDefault(); pickCmd(menu[at]); return; }
               }
+              if (offers.length && e.key === 'Escape') { setShut(true); return; }
               // a computer sends on Enter (Shift+Enter is a new line); a phone's Enter is a new line and the button sends
               if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && window.matchMedia('(pointer: fine)').matches) { e.preventDefault(); send(q); }
             }} />

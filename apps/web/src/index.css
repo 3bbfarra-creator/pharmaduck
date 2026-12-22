@@ -3287,6 +3287,8 @@ mark.pd-dk-num{background:rgba(245,158,11,.22);color:inherit;border-radius:4px;p
 .pd-dkc-cmds li b{flex:none;min-width:92px;color:var(--pd-accent,#34d399)}
 .pd-dkc-cmds span{color:var(--pd-muted);font-size:13px}
 body:has(.pd-dkc-cmds) .pd-dock{visibility:hidden}
+.pd-dkc-cmds.ready li{padding:0}
+.pd-dkc-cmds.ready button{width:100%;min-height:44px;padding:10px 12px;text-align:start;color:inherit;font-size:14px}
 .pd-dkc-cmds.hint{display:flex;flex-wrap:wrap;gap:2px 10px;padding:10px 14px}
 .pd-dkc-box.focus{border-color:var(--pd-accent,#34d399);box-shadow:0 0 0 4px color-mix(in srgb,var(--pd-accent,#34d399) 20%,transparent),0 6px 26px rgba(0,0,0,.2)}
 .pd-dkc-box textarea{width:100%;resize:none;min-height:28px;max-height:200px;padding:4px 6px;border:0;outline:none;background:transparent;color:var(--pd-text);font:inherit;font-size:16px;line-height:1.55}

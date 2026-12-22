@@ -95,6 +95,18 @@ export async function post(path, body) {
   if (!r.ok) { const e = new Error(j.error || 'busy'); e.code = j.error || 'busy'; throw e; }
   return j;
 }
+/* questions Quack answered at night (duckReady.js in the worker): offered while a student types, and their answer is free */
+let ready = null;
+export function readyQs() {
+  if (!ready) ready = post('/duck/ready', {}).then((r) => (r.q || []).map((q) => ({ q, w: words(q) })), () => { ready = null; return []; });
+  return ready;
+}
+// every word typed is in the question; the last one may be half written
+export function matchReady(list, text, n = 3) {
+  const ws = words(text);
+  if (!ws.some((w) => w.length > 2) || text.length > 90) return [];
+  return list.filter((x) => ws.every((w, k) => x.w.some((y) => y === w || (k === ws.length - 1 && y.startsWith(w))))).slice(0, n).map((x) => x.q);
+}
 // what a student's picture says: { text, fig } (the worker's /duck/see)
 export const seePic = (img) => post('/duck/see', { img, id: deviceId(), token: (currentAccount() || {}).token || undefined });
 

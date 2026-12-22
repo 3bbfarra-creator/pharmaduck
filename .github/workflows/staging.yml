@@ -91,7 +91,7 @@ jobs:
           [ -n "$id" ] || { echo "::error::Could not find or create the D1 database pharmaduck-test"; exit 1; }
           sed -e 's/^name = "pharmaduck-transfer"/name = "pharmaduck-transfer-test"/' \
               -e 's/database_name = "pharmaduck-transfer"/database_name = "pharmaduck-test"/' \
-              -e "s/^database_id = .*/database_id = \"$id\"/" -e 's/^crons = .*/crons = []/' wrangler.toml > wrangler.test.toml
+              -e "s/^database_id = .*/database_id = \"$id\"/" -e 's/^crons = .*/crons = ["* 0-6,14,15 * * *"]/' wrangler.toml > wrangler.test.toml
           $W d1 execute pharmaduck-test --remote --file=schema.sql -c wrangler.test.toml
           # «اسأل البطة» (2026-12-20): the library's text into duck_lib, only when it changed (D1 writes are limited).
           # Once DUCK_SA_KEY is set, duck-read.yml loads it from Drive and the sheet is left alone.
@@ -107,7 +107,8 @@ jobs:
           sub=${url#https://pharmaduck-transfer-test.}
           site="https://pharmaduck-test.$sub"
           origins="$site,https://test.pharmaduck.com"; [ -n "$PAGES_SUB" ] && origins="$origins,https://$PAGES_SUB"
-          $W deploy -c wrangler.test.toml --var "ALLOWED_ORIGINS:$origins"
+          # DUCK_NIGHT: the crons above only prepare Quack's answers (src/duckReady.js), 2:00 to 9:00 in Palestine; no tips are sent
+          $W deploy -c wrangler.test.toml --var "ALLOWED_ORIGINS:$origins" --var "DUCK_NIGHT:https://test.pharmaduck.com"
           if [ -n "$RESEND_API_KEY" ]; then printf %s "$RESEND_API_KEY" | $W secret put RESEND_API_KEY -c wrangler.test.toml; fi
           if [ -n "$VAPID_PRIVATE_KEY" ]; then printf %s "$VAPID_PRIVATE_KEY" | $W secret put VAPID_PRIVATE_KEY -c wrangler.test.toml; fi
           if [ -n "$PUSH_ADMIN_TOKEN" ]; then printf %s "$PUSH_ADMIN_TOKEN" | $W secret put PUSH_ADMIN_TOKEN -c wrangler.test.toml; fi

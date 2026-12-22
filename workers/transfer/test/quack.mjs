@@ -669,6 +669,36 @@ await item(35, 'every model out: the notes word for word, free and not kept', as
   return all({ ok: r.status === 200, words: !!d && r.a.includes(d.h) && /\[1\]/.test(r.a), free: r.used === 0, kept: r.kept === 0 });
 });
 
+await item(36, 'the night prepares only what the notes say, a student gets it free, and a reported one goes', async () => {
+  const { DatabaseSync } = await import('node:sqlite'), L = new DatabaseSync(':memory:');
+  const lite = { prepare: (sql) => { if (!/duck_ready/.test(sql)) return db.prepare(sql); const st = (a) => ({ bind: (...x) => st(x), run: async () => L.prepare(sql).run(...a), all: async () => ({ results: L.prepare(sql).all(...a) }), first: async () => L.prepare(sql).get(...a) || null }); return st([]); }, batch: async (l) => { for (const x of l) await x.run(); return []; } };
+  const { duckNight } = await from(path.join(SRC, 'duck.js')), g0 = globalThis.fetch;
+  // Google's models answer: questions, then a line of the section itself, or one that is in no section
+  let n = 0; const used = new Set();
+  globalThis.fetch = async (u, o = {}) => {
+    u = String(u);
+    if (!/generativelanguage/.test(u)) return g0(u, o);
+    if (!o.body) return json({ models: ['gemma-4-26b-a4b-it', 'gemma-4-31b-it', 'gemini-3.1-flash-lite'].map((x) => ({ name: 'models/' + x, supportedGenerationMethods: ['generateContent'] })) });
+    used.add(u.match(/models\/([^:]+)/)[1]);
+    const all0 = JSON.stringify(JSON.parse(o.body)), b = JSON.parse(o.body).contents.flatMap((c) => c.parts.map((p) => p.text)).join('\n');
+    const text = /"q"|\\"q\\"/.test(all0) ? JSON.stringify({ q: [`شو أهم فكرة رقم ${++n} بهالموضوع؟`, `شو جرعة الدواء رقم ${n} للحامل؟`, `سؤال خارج الشرح رقم ${n}؟`] })
+      : /خارج الشرح/.test(b) ? 'من برّا شرح الموقع:\nهاي معلومة من عندي.' : `${(docs.find((d) => b.includes(d.t.slice(0, 60))) || { t: '' }).t.split('\n').find((l) => l.length > 40 && !/\d/.test(l)) || 'x'} [1]`;
+    return json({ candidates: [{ content: { parts: [{ text }] } }] });
+  };
+  try {
+    cache.clear(); use.clear();
+    const E = env({ DB: lite, GEMINI_API_KEY: 'x', DUCK_NIGHT: 'https://x' }), t0 = Math.floor(Date.now() / 3e5) * 3e5;
+    const first = await duckNight(E, t0); let kept = 0;
+    for (let k = 1; k < 9; k++) kept += (await duckNight(E, t0 + k * 60000)).kept;
+    const list = (await duck('/duck/ready', {}, E, Date.now(), '1', 'https://x'))[1].q;
+    use.clear(); const q = list[0] || 'x x', r = (await duck('/duck/ask', { id: 'dev3', q, ids: [1] }, E, Date.now(), '1', 'https://x'))[1];
+    const free = !use.get('d:dev3');
+    await duck('/duck/report', { id: 'dev3', q, a: 'x' }, E, Date.now(), '1', 'https://x');
+    const left = L.prepare('SELECT v FROM duck_ready WHERE q = ?').get(q);
+    return all({ made: first.made === 10, noDose: !L.prepare("SELECT 1 FROM duck_ready WHERE q LIKE '%جرعة%'").get(), kept: kept > 0, onlyNotes: list.length === kept && !list.some((x) => /خارج/.test(x)), given: r.cached && /\[1\]/.test(r.a) && r.src.length > 0, free, gone: left && left.v === null, google: Array.from(used).every((x) => /gem/.test(x)) });
+  } finally { globalThis.fetch = g0; }
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);

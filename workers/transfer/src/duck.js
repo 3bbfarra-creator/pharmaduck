@@ -20,6 +20,7 @@
 // week (duckStore.js), so a question asked again costs nothing.
 import { words, sectionText, clean, fold } from './duckText.js';
 import { store } from './duckStore.js';
+import { readyList, readyFor, readyDrop, nightStep } from './duckReady.js';
 import { accountOf } from './account.js';
 import { devOf, isAdminAcct } from './tweaks.js';
 import { prop, propCheck } from './duckProp.js';
@@ -708,6 +709,8 @@ const READ = ['gemma', 'gemini', 'gemma4'];
 const CHECKERS = ['groq2', 'qwen', 'gemini31', 'groq', 'cf', 'cf2'];
 const SOON = 45;
 const HEDGE_SEE = 2500, HEDGE_ASK = 8000, WITHIN_VER = 10000;
+// the night's answers (duckReady.js): only Google's models with a big day, Gemma first, and the last fifth of a day stays for students
+const NIGHT = ['gemma', 'gemma4', 'gemini31', 'gemini'];
 const orderOf = (strong) => {
   if (!strong) return CHAIN;
   // copying what is written needs no thinking
@@ -736,7 +739,7 @@ async function answer(env, day, prompt, img, sys, big, max = 1800, opt = {}) {
     }
     if (img && !SEES.test(model)) return null;
     if (big && !LONG.test(model)) return null;
-    if ((await bump(env, '*' + m.id, dayOf(m, day), capOf(env, m))) < 0) return no(m, 'day used');
+    if ((await bump(env, '*' + m.id, dayOf(m, day), capOf(env, m) * (env.NIGHT ? 0.8 : 1))) < 0) return no(m, 'day used');
     const at = Date.now();
     try {
       let a;
@@ -777,7 +780,7 @@ async function answer(env, day, prompt, img, sys, big, max = 1800, opt = {}) {
     let t;
     return Promise.race([...on.values(), new Promise((ok) => { t = setTimeout(() => ok(SLOW), Math.max(0, till - Date.now())); })]).finally(() => clearTimeout(t));
   };
-  for (const m of [...orderOf(opt.strong), null]) {
+  for (const m of [...(env.NIGHT ? NIGHT.map((id) => CHAIN.find((x) => x.id === id)) : orderOf(opt.strong)), null]) {
     if (m) {
       if ((opt.until && Date.now() > opt.until) || Date.now() >= end) break;
       on.set(m.id, one(m).then((got) => ({ id: m.id, got })));
@@ -992,6 +995,15 @@ const TALK_SYS = [
 // a side request that costs the student nothing: grading studies, putting a text right. Quick models first, null when they are busy
 const freeAsk = (env, day, within, mine = false) => async (sys, prompt) => { const g = await answer(env, day, prompt, null, sys, false, DECK_MAX, { strong: 'check', hedge: HEDGE_SEE, within, mine }); return g ? g.a : null; };
 
+// one minute of the night, from the cron (index.js)
+export async function duckNight(env0, now) {
+  const env = Object.assign(Object.create(env0), { NIGHT: 1 }), origin = env0.DUCK_NIGHT, day = new Date(now).toISOString().slice(0, 10);
+  store.use(env); await ensure(env);
+  return nightStep(env, { origin, now, keyOf: async (q) => (await sameQ(q)).url, sections: (ids) => sectionsOf(env, origin, ids),
+    write: async (p, sys) => { const g = await answer(env, day, p, null, sys, false, 700, { within: 40000 }); return g ? g.a : null; },
+    ask: (q, i) => duck('/duck/ask', { id: 'night', q, ids: [i], pin: 1, study: 1 }, env, now, 'night', origin, true) });
+}
+
 export async function duck(path, body, env, now, ip, origin, paid = false) {
   store.use(env);
   const day = new Date(now).toISOString().slice(0, 10);
@@ -1018,6 +1030,7 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
     const from = Math.max(0, Math.floor(+body.from) || 0);
     return [200, { day, all: CHAIN.length, rows: await checkAll(env, day, CHAIN.slice(from, from + CHECK_N)), n: CHECK_N }];
   }
+  if (path === '/duck/ready') { try { return [200, await readyList(env, origin)]; } catch (e) { return [200, { q: [] }]; } }
   if (path === '/duck/see') return see(body, env, now, ip);
   // the smart router (duckRoute.js): what to do with a message, free
   if (path === '/duck/route') { await ensure(env); return route(body, env, now, bump, routeSmart(env, day), (x) => missed(env, now, x), { free: () => boss(env, body, now) }); }
@@ -1065,7 +1078,7 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
     const mode = MODES[body.mode] ? body.mode : '';
     await env.DB.prepare('INSERT INTO duck_report (at, k, q, a, by, mode, note, who) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
       .bind(now, await fixKey(q, mode), q, a, String(body.by || '').slice(0, 20), mode, norm(body.note).slice(0, 1000), dev).run();
-    await store.drop(await sameQ(q));   // the next student gets a new answer, not the reported one
+    { const k = await sameQ(q); await store.drop(k); await readyDrop(env, k.url); }   // the next student gets a new answer, not the reported one
     return [200, { ok: true }];
   }
   if (path === '/duck/reports' || path === '/duck/fix') {
@@ -1202,8 +1215,8 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
   // the first question of a chat, asked before by anyone in the same words: its answer, before any search or model
   const plain = !mode && !hist.length && !mem && !hway && !img && !file && !seen && !(body && body.pin);
   if (plain) {
-    const had = await store.match(await sameQ(q));
-    if (had) return [200, { ...(await had.json()), cached: true }];
+    const k = await sameQ(q), had = await store.match(k), pre = had ? await had.json() : await readyFor(env, origin, k.url);
+    if (pre) return [200, { ...pre, cached: true }];
   }
 
   // a research: its own way from the sources to the references (duckPaper.js)

@@ -27,7 +27,7 @@ import { megaStats } from './megastats.js';
 import { members } from './members.js';
 import { tweaks } from './tweaks.js';
 import { devChal } from './devchal.js';
-import { duck } from './duck.js';
+import { duck, duckNight } from './duck.js';
 
 const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';   // no 0/O, 1/I/L: easy to read and type
 const TTL = 30 * 60 * 1000;
@@ -36,6 +36,7 @@ const MAX = 1900000;                             // D1 keeps up to 2 MB in one r
 export default {
   // every minute (wrangler.toml): the twice-a-day pharmacy tip, see pushCron in src/push.js
   async scheduled(event, env, ctx) {
+    if (env.DUCK_NIGHT) { ctx.waitUntil(duckNight(env, event.scheduledTime).then((r) => console.log('duck night', JSON.stringify(r)), (e) => console.log('duck night', String(e)))); return; }   // the test site only (staging.yml)
     ctx.waitUntil(pushCron(env, event.scheduledTime, TIPS).catch(() => null));
   },
   async fetch(req, env) {
