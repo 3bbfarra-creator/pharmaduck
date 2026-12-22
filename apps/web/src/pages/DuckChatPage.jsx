@@ -21,6 +21,7 @@ import { paperDoc, lastInfo } from '@/lib/duckPaper';
 import { freshDes } from '@/lib/duckDesigns';
 import { hintOf } from '@/lib/duckHint';
 import DuckGot, { pickOf } from '@/components/DuckGot.jsx';
+import DuckKey from '@/components/DuckKey.jsx';
 import DuckConvert from '@/components/DuckConvert.jsx';
 import { matchCommands, readCommand } from '@/lib/duckCommands';
 import { convAsk, kindOf, targetsOf, cardText } from '@/lib/duckConvert';
@@ -341,7 +342,7 @@ export default function DuckChatPage() {
     } catch (x) {
       // the free second explanation is used up today: the right answer and why are already on the card
       if (opt.mode === 'again' && x.code === 'limit') { setMsgs(base); setBusy(false); return; }
-      reply = { err: ['limit', 'guest', 'net', 'short'].includes(x.code) ? x.code : 'busy', q: text, opt }; }
+      reply = { err: ['limit', 'guest', 'ownout', 'day', 'net', 'short'].includes(x.code) ? x.code : 'busy', q: text, opt }; }
     setMsgs((m) => [...m, reply]);
     setBusy(false);
   };
@@ -676,7 +677,7 @@ export default function DuckChatPage() {
     let seen = null;
     const t0 = Date.now();
     try { seen = await (a.seen || seePic(a.img)); } catch (x) {
-      setMsgs((m) => [...m, { err: ['limit', 'net'].includes(x.code) ? x.code : 'busy', q: text, opt: { img: a.img } }]);
+      setMsgs((m) => [...m, { err: ['limit', 'ownout', 'net'].includes(x.code) ? x.code : 'busy', q: text, opt: { img: a.img } }]);
       setBusy(false);
       return;
     }
@@ -784,6 +785,7 @@ export default function DuckChatPage() {
               <input value={find} onChange={(e) => setFind(e.target.value)} placeholder={t('duck.find')} dir="auto" />
             </label>
           )}
+          <DuckKey t={t} manage />
           {!shown.length && <p className="pd-dk-dim">{chats.length ? t('duck.noFind') : t('duck.noChats')}</p>}
           <ul>
             {shown.map((c) => (
@@ -937,10 +939,11 @@ export default function DuckChatPage() {
           if (m.err) {
             return (
               <div key={i} className="pd-dkc-duck pd-dkc-bad">
-                {(m.err === 'limit' || m.err === 'guest') && <QuackDuck mood="sleep" size={72} />}
+                {['limit', 'guest', 'ownout', 'day'].includes(m.err) && <QuackDuck mood="sleep" size={72} />}
                 <p>{t('duck.err.' + m.err)}</p>
                 {m.err === 'guest' && <button type="button" onClick={() => navigate('/account')}><LogIn size={14} />{t('duck.signin')}</button>}
-                {m.err !== 'limit' && m.err !== 'guest' && <button type="button" onClick={() => retry(i)} disabled={busy}><RotateCcw size={14} />{t('duck.retry')}</button>}
+                {(m.err === 'limit' || m.err === 'guest') && <DuckKey t={t} onDone={() => retry(i)} />}
+                {!['limit', 'guest', 'day'].includes(m.err) && <button type="button" onClick={() => retry(i)} disabled={busy}><RotateCcw size={14} />{t('duck.retry')}</button>}
               </div>
             );
           }

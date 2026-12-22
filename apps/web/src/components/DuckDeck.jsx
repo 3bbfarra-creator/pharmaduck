@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import DuckKey from '@/components/DuckKey.jsx';
 import { Presentation, LoaderCircle, ArrowUp, ArrowDown, X, Plus, Download, RotateCcw, Check, Eye, EyeOff, ListOrdered, Settings2, FileText, LogIn, ChevronLeft, ChevronRight, FileDown, Pencil } from 'lucide-react';
 import { askDuck } from '@/lib/duck';
 import { countQ } from '@/lib/duckTools';
@@ -9,7 +10,7 @@ import { DECK, desOf } from '@/lib/duckDesigns';
 /* «برزنتيشن» card in «Quack» (lib/duckDeck.js tells the steps). `d` is the deck as the chat keeps it (a message
    { deck }), `set(fn)` changes it there, so it is saved with the chat. `docFor(q)` gives the file sent with the request,
    while the page is open (a file is never kept in the chat). Each request to the worker costs one question of the day. */
-const ERRS = ['limit', 'guest', 'net'];
+const ERRS = ['limit', 'guest', 'ownout', 'day', 'net'];
 
 function Chips({ v, opts, on, label, dis }) {
   return (
@@ -140,6 +141,7 @@ export default function DuckDeck({ d, set, busy, setBusy, route, docFor, t, en, 
     <div className="pd-dkd-err">
       <span>{err === 'bad' ? T('bad') : err === 'nosrc' ? t('duck.trust.nosrc') : t('duck.err.' + err)}</span>
       {err === 'guest' && <button type="button" onClick={onSignIn}><LogIn size={14} />{t('duck.signin')}</button>}
+      {(err === 'guest' || err === 'limit') && <DuckKey t={t} />}
     </div>
   );
   const wait = say && <p className="pd-dkd-say"><LoaderCircle size={15} className="pd-dk-spin" aria-hidden="true" />{say}</p>;

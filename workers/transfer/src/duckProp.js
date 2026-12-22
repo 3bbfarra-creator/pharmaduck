@@ -199,7 +199,7 @@ export async function prop(path, body, env, now, ask = async () => null) {
   if (body && body.token) { try { acct = await accountOf(env, body.token, now); } catch (e) { acct = null; } }
   if (!acct) return [403, { error: 'guest' }];
   const day = new Date(now).toISOString().slice(0, 10);
-  if (!isAdminAcct(env, acct) && (await bumpP(env, 'p:' + acct.id, day)) < 0) return [429, { error: 'limit' }];
+  if (!isAdminAcct(env, acct) && (await bumpP(env, 'p:' + acct.id, day)) < 0) return [429, { error: 'day' }];
   try {
     if (path === '/duck/pcheck') {
       const titles = (Array.isArray(body.titles) ? body.titles : []).map((x) => str(x, 300)).filter((x) => x.length > 8).slice(0, 6);
