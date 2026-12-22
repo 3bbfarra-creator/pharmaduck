@@ -136,6 +136,12 @@ export function cautions(a, groups, secs, asked) {
   });
   return Array.from(new Set(out));
 }
+// is a drug still offered in what is left of the answer?
+export function offersAny(a, asked) {
+  const mine = subsOf(asked);
+  return String(a).split('\n').some((l) => { if (isGroupNote(l)) return false; const ds = found(l), r = rolesOf(l, ds); return ds.some((d, i) => r[i] !== 'ban' && !meet(subsOf(d.w), mine) && !(d.cls && r[i] !== 'offer')); });
+}
+export const isSpecial = (asked) => groupsOf(asked).length > 0 || allergyOf(asked).any;
 // a drug offered to a pregnant woman whose sources give its dose and nothing of its safety: said
 const SPEAKS = /امن(?:ه|ين)?(?![\p{L}])|الاختيار|الخط الاول|\bsafe(?:ty|ly)?\b|first[- ](?:line|choice)|preferred|drugs? of choice|compatible|acceptable|category [abcdx]\b|fetal|foetal|fetus|foetus/iu;
 export function silent(a, groups, secs, asked) {
@@ -229,7 +235,9 @@ export function groupGuard(a, groups, secs, own, asked) {
       const sick = ds.filter((d) => allergen(d) && role(d) !== 'ban' && !named(d));
       if (!sick.length && bans(c) && !ds.some((d) => role(d) === 'offer')) return c;
       const safe = SAFE.test(ar(c)) || (groups.length > 0 && GROUPS[groups[0]][0].test(ar(c)));
-      const bad = ds.filter((d) => sick.includes(d) || (role(d) !== 'ban' && !(isMine(d) ? !safe : askBan && !safe) && !(al.any && isAllergen(al, d)) && !ok(d)));
+      // «تأكد من حساسية السيفالوسبورين» offers nothing
+      const told = (d) => d.cls && role(d) !== 'offer' && ALLERGIC.test(x.slice(Math.max(0, d.at - 40), d.at));
+      const bad = ds.filter((d) => sick.includes(d) || (role(d) !== 'ban' && !told(d) && !(isMine(d) ? !safe : askBan && !safe) && !(al.any && isAllergen(al, d)) && !ok(d)));
       left += ds.length - bad.length - ds.filter((d) => !bad.includes(d) && ((isMine(d) && !safe) || role(d) === 'ban')).length;
       if (!bad.length) return c;
       if (sick.length) cutAl++;

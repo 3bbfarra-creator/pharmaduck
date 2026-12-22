@@ -275,6 +275,18 @@ await item(12, 'a correction in an English deck is English, never the pasted lin
   const a = await run([secs[0].t, 'Also used for cadmium exposure.']), b = await run([secs[0].t]);
   return all({ again: /Also used for cadmium/.test(a.a) && !/[\u0600-\u06FF]/.test(a.a), out: !/[\u0600-\u06FF]/.test(b.a) && b.rev.cut === 1 });
 });
+await item(29, 'an answer left with no drug to give is known, and so is a heading with no list', async () => {
+  const q = 'مريض عنده نقص G6PD ومعه UTI، شو بنعطيه؟', was = 'لازم نتجنب الـ Sulfonamides [1].\nمن الأدوية اللي ممكن استخدامها:\n\n- Cefalexin [1]\n- Fosfomycin [1]\n\nتأكد من حساسية السيفالوسبورين.', now = 'لازم نتجنب الـ Sulfonamides [1].\nمن الأدوية اللي ممكن استخدامها:\n\nتأكد من حساسية السيفالوسبورين.';
+  const site = [{ title: 'Drugs in G6PD deficiency', url: 'https://www.ncbi.nlm.nih.gov/books/NBK1', content: 'In G6PD deficiency with UTI, cefalexin and fosfomycin are safe; avoid nitrofurantoin and sulfonamides.' }];
+  const r = await ask({ q, ids: [GEN.i], study: 1 }, web(site, 'الـ cefalexin آمن لمريض الـ G6PD، ونتجنب الـ nitrofurantoin [1].', { first: 'ممكن نعطيه Nitrofurantoin أو Amoxicillin [1].' }), TV);
+  return all({ had: Gr.offersAny(was, q), none: !Gr.offersAny(now, q), head: !/ممكن استخدامها/.test(T.recount(now, was)) && T.recount(was, was) === was, told: /تأكد/.test(gg(q, now, 'x')), web: /cefalexin/.test(r.a) && !!(r.src[0] || {}).url });
+});
+await item(12, 'an Arabic point in an English deck is written in English, or goes', async () => {
+  const secs = [{ h: 'Tests', t: 'قياس الـ cadmium بالدم بيبيّن التعرّض' }], raw = JSON.stringify({ slides: [{ n: 1, t: 'Tests', pts: [{ h: 'Blood testing', t: 'قياس مستويات الـ cadmium في الدم' }] }] });
+  const run = (r, lang = 'en') => P.prove('deckfill', raw, { secs, topic: 'cadmium', lang, ask: async (p) => (/العرض بالإنجليزي/.test(p) === (lang === 'en') ? JSON.stringify(r) : null) });
+  const a = await run({ p: [], fix: [{ n: 1, l: [1], t: 'Measures cadmium levels in blood.' }] }), b = await run({ p: [[1, [1]]] }), c = await run({ p: [[1, [1]]] }, 'ar');
+  return all({ en: /Measures cadmium/.test(a.a), gone: !/[\u0600-\u06FF]/.test(b.a), arabic: /قياس/.test(c.a) });
+});
 // how old a source is (duckWeb.js)
 await item(30, 'an old source: a newer one is searched for and goes first, else its year is beside it', async () => {
   const old = { title: 'Urinary Tract Infections During Pregnancy', url: 'https://www.aafp.org/pubs/afp/issues/2000/0201/p713.html', content: 'In pregnancy nitrofurantoin is used, avoid at term.' }, now = { title: 'UTI in pregnancy', url: 'https://cks.nice.org.uk/x', content: 'In pregnancy nitrofurantoin is the first choice, avoid at term. Last revised 2025.' };
