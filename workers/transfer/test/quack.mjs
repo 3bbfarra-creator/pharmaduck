@@ -131,6 +131,10 @@ await item(6, 'lines in another language than the question\'s are replaced', asy
   const r = await ddi('warfarin مع rifampicin؟', 'Mechanism: it induces the enzymes [1].\nWhat to do: monitor INR [1].');
   return all({ gone: !/Mechanism|What to do/.test(r.a), mech: /\nالآلية: /.test(r.a), todo: /\nشو نعمل: /.test(r.a) });
 });
+await item(6, 'an English answer keeps a mechanism when the writer left it out', async () => {
+  const r = await ddi('rifampin and warfarin together?', 'What to do: monitor INR closely [1].');
+  return all({ mech: /\nMechanism/.test(r.a), todo: /\nWhat to do: /.test(r.a) });
+});
 await item(12, 'a question asked back is not an answer', async () => {
   const r = await ask({ q: 'شو جرعة الـ colistin لمريض الكلى؟', ids: [1, 2], study: 1 }, { main: 'شو قصدك بالضبط؟ وضّحلي سؤالك عشان أساعدك.' });
   return all({ says: /ما لقيت جواب موثوق/.test(r.a), free: r.used === 0 });

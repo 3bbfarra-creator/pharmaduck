@@ -80,7 +80,8 @@ export function ddiAnswer(q, pairs, body) {
     const head = en
       ? [p.sev ? `Yes, ${p.a} and ${p.b} interact [1].` : `No important interaction between ${p.a} and ${p.b} [1].`, `Severity: ${L[p.sev]} [1].`]
       : [p.sev ? `نعم، في تداخل بين ${p.a} و ${p.b} [1].` : `لأ، ما في تداخل مهم بين ${p.a} و ${p.b} [1].`, `الشدة: ${L[p.sev]} [1].`];
-    if (!en && !MECH.test(rest)) rest = `الآلية: ${p.why} [1].${rest ? '\n' + rest : ''}`;
+    // the table's reason is written in Arabic only, so an English answer says so
+    if (!MECH.test(rest)) rest = `${en ? 'Mechanism (the site\'s note, in Arabic)' : 'الآلية'}: ${p.why} [1].${rest ? '\n' + rest : ''}`;
     if (!TODO.test(rest)) rest += `\n${en ? 'What to do' : 'شو نعمل'}: ${(en ? DO.en : DO.ar)[p.sev]}`;
     return [...head, rest.trim()].filter(Boolean).join('\n');
   }
