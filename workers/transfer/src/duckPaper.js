@@ -276,7 +276,7 @@ export async function paper(K, got0) {
   // only Gemini reads this many sources in one go; the others get the start of each
   let less = false;
   let got = await K.answer(ask(K.size, 60000), sys, true, MAX[K.size], { strong: 'hard', mine, until: Date.now() + 80000 });
-  if (!got) { less = K.size === 'l'; got = await K.answer(ask(less ? 'm' : K.size, 700), sys, false, 4000, { strong: true, mine, skip: new Set(['groq']) }); }
+  if (!got) { less = K.size === 'l'; got = await K.answer(ask(less ? 'm' : K.size, 700), sys, false, 4500, { strong: true, mine, hedge: 20000, skip: new Set(['groq']) }); }
   if (!got) return null;
   let { text, tell } = readPaper(got.a);
   text = dropWords(text, strayWords(text, srcText(secs, q)));
