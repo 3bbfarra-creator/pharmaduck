@@ -26,7 +26,7 @@ globalThis.fetch = async (u, o = {}) => {
   u = String(u);
   const m = u.match(/^https:\/\/x\/duck\/(s\/\d+|vh|ddi)\.json/);
   if (m) return new Response(fs.readFileSync(path.join(IDX, m[1] + '.json')), { headers: { 'content-type': 'application/json' } });
-  if (/groq\.com.*chat/.test(u)) { const b = JSON.parse(o.body); const t = say(b.messages.filter((x) => x.role === 'system').map((x) => x.content).join('\n'), b.messages.filter((x) => x.role === 'user').map((x) => (typeof x.content === 'string' ? x.content : x.content[0].text)).join('\n'), 'groq'); return t == null ? new Response('no', { status: 500 }) : json({ choices: [{ message: { content: t } }] }); }
+  if (/(groq\.com|openrouter\.ai).*chat/.test(u)) { const b = JSON.parse(o.body); const t = say(b.messages.filter((x) => x.role === 'system').map((x) => x.content).join('\n'), b.messages.filter((x) => x.role === 'user').map((x) => (typeof x.content === 'string' ? x.content : x.content[0].text)).join('\n'), 'groq'); return t == null ? new Response('no', { status: 500 }) : json({ choices: [{ message: { content: t } }] }); }
   if (/tavily/.test(u) && S.tavily) return json({ results: typeof S.tavily === 'function' ? S.tavily(JSON.parse(o.body)) : S.tavily });
   if (/europepmc/.test(u) && S.epmc) return json({ resultList: { result: S.epmc } });
   if (/wikipedia/.test(u) && S.web0) return json({ query: { pages: {} } });
@@ -338,16 +338,16 @@ await item(6, 'every pair of the table is found by its English and its Arabic na
 // 7
 const TAV = (list) => list.map(([url, title]) => ({ url, title, content: 'Semaglutide was approved for this use in adults in the trial.' }));
 await item(7, 'social media and AI sites never reach the model; official and journals come first; tags are gone', async () => {
-  const r = await ask({ q: 'semaglutide new approvals', mode: 'web' }, { main: 'تمت الموافقة [1].', tavily: TAV([['https://www.facebook.com/x', 'fb'], ['https://www.perplexity.ai/y', 'ai'], ['https://www.drugs.com/s', 'Drugs'], ['https://www.nejm.org/z', '<fi>Semaglutide</fi> &amp; heart'], ['https://www.fda.gov/a', 'FDA']]) }, { TAVILY_API_KEY: 'x' });
+  const r = await ask({ q: 'semaglutide new approvals', mode: 'web' }, { main: 'تمت الموافقة [1].', tavily: TAV([['https://www.facebook.com/x', 'fb'], ['https://www.perplexity.ai/y', 'ai'], ['https://www.drugs.com/s', 'Drugs'], ['https://www.nejm.org/z', '<fi>Semaglutide</fi> &amp; heart'], ['https://www.fda.gov/a', 'FDA']]) }, { TAVILY_API_KEY: 'x', OPENROUTER_API_KEY: 'x' });
   const u = r.src.map((x) => x.url).join(' '), us = seen.map((c) => c.us).join('\n');
   return all({ dropped: !/facebook|perplexity/.test(u + us), first: /fda\.gov/.test(r.src[0].url), second: /nejm/.test(r.src[1].url), title: r.src[1].h === 'Semaglutide & heart' });
 });
 await item(7, 'only social media: the next provider is asked', async () => {
-  const r = await ask({ q: 'semaglutide new approvals', mode: 'web' }, { main: 'دراسة [1].', tavily: TAV([['https://www.reddit.com/x', 'r']]), web0: 1, epmc: [{ title: 'Semaglutide <i>trial</i>', abstractText: 'Semaglutide lowered weight in adults.', pmid: '1', source: 'MED', id: '1', pubYear: '2025' }] }, { TAVILY_API_KEY: 'x' });
+  const r = await ask({ q: 'semaglutide new approvals', mode: 'web' }, { main: 'دراسة [1].', tavily: TAV([['https://www.reddit.com/x', 'r']]), web0: 1, epmc: [{ title: 'Semaglutide <i>trial</i>', abstractText: 'Semaglutide lowered weight in adults.', pmid: '1', source: 'MED', id: '1', pubYear: '2025' }] }, { TAVILY_API_KEY: 'x', OPENROUTER_API_KEY: 'x' });
   return all({ next: r.src.length && !r.src.some((x) => /reddit/.test(x.url)), title: r.src[0] && !/</.test(r.src[0].h) });
 });
 await item(7, 'nothing reliable anywhere: said plainly, not counted', async () => {
-  const r = await ask({ q: 'semaglutide new approvals', mode: 'web' }, { main: 'x', tavily: TAV([['https://x.com/x', 'r'], ['https://chatgpt.com/share/1', 'c']]) , web0: 1, epmc: [] }, { TAVILY_API_KEY: 'x' });
+  const r = await ask({ q: 'semaglutide new approvals', mode: 'web' }, { main: 'x', tavily: TAV([['https://x.com/x', 'r'], ['https://chatgpt.com/share/1', 'c']]) , web0: 1, epmc: [] }, { TAVILY_API_KEY: 'x', OPENROUTER_API_KEY: 'x' });
   return all({ says: r.status === 200 && /reliable|موثوق/.test(r.a), noSources: !(r.src || []).length, free: r.used === 0 });
 });
 
@@ -462,6 +462,7 @@ await item(18, 'the device and network limits', async () => {
 
 // 18–25: the proposal (owner, 2026-12-22)
 const G = await from(path.join(SRC, 'duckPropCheck.js')), Hz = await from(path.join(SRC, 'humanize.js'));
+const REVC = (t, q, fix) => G.checkWriting(t, { q: 'Proposal: NSAIDs in pregnancy\n' + q, job: 'rev', ask: async () => (fix ? JSON.stringify({ p: [[1, fix]] }) : null) });
 // the page's module without the site's aliases
 const PP = await import('data:text/javascript,' + encodeURIComponent(fs.readFileSync(path.join(WEB, 'lib/duckProp.js'), 'utf8').replace(/^import .*$/gm, '')
   .replace(/^/, "const freshDes = () => '', lastInfo = () => ({}), post = null, currentAccount = () => null, coverLines = (i, rtl) => [i.who];\n")));
@@ -557,6 +558,15 @@ await item(29, 'one period of finished records, one size with no reference, defi
   return all({ period: PP.recPeriod(d) === 'from March 2026 to February 2027' && PP.recPeriod(own) === 'from January 2026 to February 2027' && !PP.recPeriod(TR()), same: /to February 2027/.test(j.secs.design) && /from March 2026 to February 2027\.\n1\. To a from records\.$/.test(f.secs.obj), open: !/with an analgesic prescription/.test(b) && /whether or not/.test(b), size: !/428 \[/.test(b) && /incomplete records/.test(b) && !/non-response/.test(b),
     defs: /Operational Definitions/.test(b) && /10 or more days per month \[1\]\./.test(b) && /Five or more/.test(b) && !/4000/.test(b), soft: /IBM SPSS/.test(b), tests: /\| overuse \| Frequency and percentage/.test(b) && /\| binary logistic regression \|/.test(b) && /\| Chi-square/.test(b), ref: !/<b>/.test(b), none: !PP.jobOf('meth', { design: 'd', sample: 's' }, d) });
 });
+await item(31, 'a result told in other words is not asked for again, an aim is no result, and a sentence copied word for word is rewritten', async () => {
+  const ab = '[S1] EULAR update. Objectives: to update the points to consider. Results: The task force proposes 12 recommendations. Regarding nonsteroidal anti-inflammatory drugs, a more restrictive approach during pregnancy is recommended.';
+  const aim = '[S2] TB in pregnancy. Treatment of drug-resistant TB requires potentially teratogenic drugs. This review, presented in a question-and-answer format, aims to contribute to improved management of TB.';
+  const said = await REVC(['The task force advised a restrictive approach to NSAID use throughout pregnancy [S1].'], ab);
+  const bare = await REVC(['A task force looked at antirheumatic drugs in pregnancy [S1].'], ab);
+  const noRes = await REVC(['Treatment of drug-resistant tuberculosis needs drugs that may harm the fetus [S2].'], aim);
+  const copy = await REVC(['Regarding nonsteroidal anti-inflammatory drugs, a more restrictive approach during pregnancy is recommended [S1].'], ab, 'The task force asks that these drugs be used sparingly while a woman is pregnant [S1].');
+  return all({ said: !said.warn, bare: !!(bare.warn && bare.warn.res.length), aim: !noRes.warn, copy: /used sparingly while a woman is pregnant/.test(copy.t[0]) });
+});
 await item(30, 'the review is written two parts at a time, the rest in order, and a part with none before it opens its own way', () => {
   const d = RT({ pick: Array.from({ length: 12 }, (_, i) => 'k' + i), found: Array.from({ length: 12 }, (_, i) => ({ k: 'k' + i, t: 'T' + i, ab: 'x' })) });
   return all({ order: PP.stagesOf(PP.jobsOf(d)).map((x) => x.join('+')).join() === 'front,rev0+rev1+rev2,meth', opens: /This part follows others/.test(PP.jobQ(d, 'rev1')) && !/«»/.test(PP.jobQ(d, 'rev2')) });
@@ -578,7 +588,7 @@ const AN = (tx) => ['Iron deficiency anemia', 'Pernicious anemia'].map((n) => `#
 const PAPER = `# أنواع فقر الدم\n## Abstract\nملخص قصير عن النوعين.\n${AN('الخط الأول ferrous sulfate بالفم، والبديل iron sucrose بالوريد [2].\nفقرة عن العلاج مكتوبة من الذاكرة وما إلها أي مصدر في كل البحث أبداً.\nنسبة الاستجابة 87% عند المرضى [1]. الدواء معروف [1].')}\n## مقارنة\n| الوجه | Iron deficiency | Pernicious |\n|---|---|---|\n| السبب | نقص | مناعي |\n## الخاتمة\nالنوعان مختلفان.\n## References\n1. Smith J. Made-up Hematology Book. 9th ed. 2018.\n===للطالب===\n- الجرعة مختلف عليها بين المصدرين، ارجع لدكتور المادة.`;
 const ANW = (l) => l.map(([url, content]) => ({ url, title: content.split(':')[0], content }));
 const PLAN = JSON.stringify({ en: 'types of anemia', kind: 'diseases', items: ['Iron deficiency anemia', 'Pernicious anemia'], check: ['Is oral iron the usual start?'], pubmed: [], web: '' });
-const paper = (o = {}, b = {}) => ask({ q: 'اكتب بحث عن أنواع فقر الدم', mode: 'report', size: 'm', lang: 'ar', form: 'formal', find: 'أنواع فقر الدم', ids: [], ...b }, { main: (us, sys) => (/plan the sources/.test(sys) ? PLAN : o.main ?? PAPER), pick: o.pick ?? '{"use":[]}', tavily: o.tavily ?? ANW([['https://www.nhlbi.nih.gov/anemia', 'Anemia: iron deficiency anemia is treated with ferrous sulfate, or iron sucrose by vein.'], ['https://medlineplus.gov/pernicious', 'Pernicious anemia affects blood and nerves; fatigue, pallor.']]), epmc: [], web0: 1, verify: o.verify ?? '{"fix":[],"add":[],"drop":[],"tell":[]}' }, { TAVILY_API_KEY: 'x' });
+const paper = (o = {}, b = {}) => ask({ q: 'اكتب بحث عن أنواع فقر الدم', mode: 'report', size: 'm', lang: 'ar', form: 'formal', find: 'أنواع فقر الدم', ids: [], ...b }, { main: (us, sys) => (/plan the sources/.test(sys) ? PLAN : o.main ?? PAPER), pick: o.pick ?? '{"use":[]}', tavily: o.tavily ?? ANW([['https://www.nhlbi.nih.gov/anemia', 'Anemia: iron deficiency anemia is treated with ferrous sulfate, or iron sucrose by vein.'], ['https://medlineplus.gov/pernicious', 'Pernicious anemia affects blood and nerves; fatigue, pallor.']]), epmc: [], web0: 1, verify: o.verify ?? '{"fix":[],"add":[],"drop":[],"tell":[]}' }, { TAVILY_API_KEY: 'x', OPENROUTER_API_KEY: 'x' });
 await item(29, 'the references are the sources that were read, never the ones the model wrote', async () => {
   const r = await paper(), refs = r.a.split('## References')[1] || '';
   return all({ made: !/Made-up/.test(r.a), real: /nhlbi\.nih\.gov/.test(refs) && /medlineplus/.test(refs), nd: /n\.d\./.test(refs), order: (r.a.match(/\[(\d+)\]/) || [])[1] === '1', src: r.src.length === r.refs, told: r.tell.some((x) => /مختلف عليها/.test(x)), inFile: !/للطالب/.test(r.a) });
@@ -601,6 +611,13 @@ await item(29, 'a paper keeps one order, a new part stays under its own heading,
   const page = W.pageText(['[Menu](/a) [Home](/b)', ...Array.from({ length: 90 }, (_, k) => `Line ${k} is a plain sentence about how this condition starts and what it does to people over time.`), 'The first-line treatment is described here in one full sentence, with the drug and its role for patients.'].join('\n'));
   const end = P.readPaper('# T\n## A\nنص [1].\n| أ | ب |\n|---|---|\n| 1 | 2 |\nالنوعان مختلفان بالسبب والعلاج.').text;
   return all({ end: /## الخاتمة\nالنوعان/.test(end), under: /### المواضع\nيصيب اليدين/.test(r.text), order: /المواضع[\s\S]*### العلاج[\s\S]*## B/.test(o), first: /^# T\n## Abstract/.test(o), notes: r.tell.length === 1, treat: /first-line/.test(page), menu: !/Menu/.test(page) });
+});
+await item(29, 'the sources come in one request and the paper in the next, counted once', async () => {
+  let n = 0; const o = { main: (us, sys) => { if (/plan the sources/.test(sys)) n++; return /plan the sources/.test(sys) ? PLAN : PAPER; } };
+  await paper(); const bodyOf = (b) => ({ q: 'اكتب بحث عن أنواع فقر الدم', mode: 'report', size: 'm', lang: 'ar', form: 'formal', find: 'أنواع فقر الدم', ids: [], ...b });
+  const base = { ...S, main: o.main }; const one = await ask(bodyOf({ gather: 1 }), base, { TAVILY_API_KEY: 'x', OPENROUTER_API_KEY: 'x' });
+  S = base; seen.length = 0; const r = await duck('/duck/ask', { id: 'dev1', ...bodyOf({}) }, env({ TAVILY_API_KEY: 'x', OPENROUTER_API_KEY: 'x' }), Date.now(), '1.1.1.1', 'https://x');
+  return all({ more: one.more === 1, planned: n === 1, wrote: /## References/.test(r[1].a), once: use.get('d:dev1') === 1 });
 });
 await item(29, 'no source: no paper, and not counted', async () => {
   const r = await paper({ tavily: [] });

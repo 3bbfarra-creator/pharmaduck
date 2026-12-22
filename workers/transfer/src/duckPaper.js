@@ -250,9 +250,10 @@ export function finish(text, plan, secs, q, lang, qa = false) {
 }
 
 /* K: { env, day, now, q, topic, lang, form: 'formal' | 'qa', size, file, seen, find, web, answer(prompt, sys, big, max, opt), polish(texts) }
+   sourcesOf(K) → { plan, secs }, in a request of its own: Cloudflare gives each one 50 calls out, and the writing needs its own
    → { a, secs (the cited ones, in the order of References), tell, by, less, reviewed } · { none } no source at all · null no model */
-export async function paper(K) {
-  const lang = K.lang === 'en' ? 'en' : 'ar', { q } = K, mine = !!(K.file || K.seen), qa = K.form === 'qa';
+export async function sourcesOf(K) {
+  const { q } = K, mine = !!(K.file || K.seen);
   const about = `Topic: ${K.topic || q.slice(0, 300)}\nThe student's request: ${q.slice(0, 600)}${K.seen ? `\nFrom the student's picture: ${K.seen.slice(0, 800)}` : ''}${K.file ? `\nThe student attached «${K.file.n}», which starts: ${K.file.t.slice(0, 800)}` : ''}`;
   // everything after hangs on the plan: without one the search is in the student's own words and finds next to nothing
   let plan;
@@ -261,15 +262,21 @@ export async function paper(K) {
     plan = planOf(p0 && p0.a, K.topic || q.slice(0, 120));
     if (plan.ok) break;
   }
+  return { plan, secs: await gather(plan, K) };
+}
+// got: sourcesOf() of an earlier request
+export async function paper(K, got0) {
+  const lang = K.lang === 'en' ? 'en' : 'ar', { q } = K, mine = !!(K.file || K.seen), qa = K.form === 'qa';
+  const { plan, secs: found } = got0 || await sourcesOf(K);
   const own = [K.file && { i: 'file', k: 'file', h: K.file.n, s: '', t: K.file.t, ty: 'file', ref: `${K.file.n} [student's course file]. n.d.` }, K.seen && { i: 'pic', k: 'file', h: 'صورة الطالب', s: '', t: K.seen, ty: 'file', ref: "[Student's course material, picture]. n.d." }].filter(Boolean);
-  const secs = [...own, ...await gather(plan, K)];
+  const secs = [...own, ...found];
   if (!secs.length) return { none: 1 };
   const ask = (size, n) => `${SIZE[size]}\n${covers(plan, lang)}المصادر:\n${listOf(secs, n)}\n\nطلب الطالب:\n${q}`;
   const sys = PAPER_SYS(lang);
   // only Gemini reads this many sources in one go; the others get the start of each
   let less = false;
   let got = await K.answer(ask(K.size, 60000), sys, true, MAX[K.size], { strong: 'hard', mine, until: Date.now() + 80000 });
-  if (!got) { less = K.size === 'l'; got = await K.answer(ask(less ? 'm' : K.size, 700), sys, false, 4000, { strong: true, mine }); }
+  if (!got) { less = K.size === 'l'; got = await K.answer(ask(less ? 'm' : K.size, 700), sys, false, 4500, { strong: true, mine, hedge: 20000, skip: new Set(['groq']) }); }
   if (!got) return null;
   let { text, tell } = readPaper(got.a);
   text = dropWords(text, strayWords(text, srcText(secs, q)));

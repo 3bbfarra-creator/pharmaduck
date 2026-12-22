@@ -34,7 +34,7 @@ import { subsOf } from './duckNames.js';
 import { ddiTable, ddiNames, ddiPairs, ddiSecs, ddiAnswer, ddiAsk, whichOne, whichAsk } from './duckDdi.js';
 import { humanRules, polish } from './humanize.js';
 import { checkWriting } from './duckPropCheck.js';
-import { paper } from './duckPaper.js';
+import { paper, sourcesOf } from './duckPaper.js';
 import { wantsHints, HINT_LAST, gaveAway, safeHint } from './duckHint.js';
 
 const SHARD = 50;          // same as build-duck-index.mjs
@@ -717,15 +717,17 @@ const orderOf = (strong) => {
 async function answer(env, day, prompt, img, sys, big, max = 1800, opt = {}) {
   const end = opt.within ? Date.now() + opt.within : Infinity;
   let won = false;
+  const no = (m, x) => { if (opt.why) opt.why.push(`${m.id}: ${x}`); return null; };   // why nobody answered
   const one = async (m) => {
     if ((opt.skip && opt.skip.has(m.p)) || opt.not === m.id) return null;
     if ((opt.mine || img) && (PROV[m.p] || {}).open) return null;
     if (!hasKey(env, m) || ((img || big) && m.p === 'cf')) return null;
     let model = m.p === 'cf' ? cfOf(env, m) : await pick(env, m);
-    if (!model || won) return null;
+    if (won) return null;
+    if (!model) return no(m, 'resting');
     if (img && !SEES.test(model)) return null;
     if (big && !LONG.test(model)) return null;
-    if ((await bump(env, '*' + m.id, dayOf(m, day), capOf(env, m))) < 0) return null;
+    if ((await bump(env, '*' + m.id, dayOf(m, day), capOf(env, m))) < 0) return no(m, 'day used');
     try {
       let a;
       // this model is down, not the provider: its next stand-ins (one, or `tries`)
@@ -738,7 +740,9 @@ async function answer(env, day, prompt, img, sys, big, max = 1800, opt = {}) {
         }
       }
       if (a) return { a, by: m.id, p: m.p };
+      no(m, 'empty');
     } catch (e) {
+      no(m, String((e && e.message) || e).slice(0, 120));
       // no answer in 30 s: the next questions don't wait for it too
       if (e && e.name === 'TimeoutError' && max <= DECK_MAX && model) sick.set(m.p + ':' + model, Date.now() + SICK);
       await outToday(env, m, day, e);
@@ -1171,18 +1175,28 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
 
   // a research: its own way from the sources to the references (duckPaper.js)
   if (size) {
-    const key = new Request(`https://duck.cache/${await sha(['paper4', q, body.lang, body.form, size, seen, file ? file.t : ''].join('|'))}`);
+    const key = new Request(`https://duck.cache/${await sha(['paper5', q, body.lang, body.form, size, seen, file ? file.t : ''].join('|'))}`);
     const hit = await caches.default.match(key);
     if (hit) return [200, { ...(await hit.json()), cached: true }];
-    const { no, left, back } = await count();
+    // in two requests (body.gather first): the sources, counted, then the writing, which finds them here and is not counted again
+    const held = new Request(`${key.url}-src-${await sha(dev)}`), had = await caches.default.match(held);
+    if (body.gather && had) return [200, { more: 1 }];
+    const kept = had ? await had.json() : null;
+    const { no, left, back } = kept ? { left: kept.left, back: async () => kept.left } : await count();
     if (no) return no;
     const t0 = Date.now(), topic = norm(body.find).slice(0, 200);
-    const r = await paper({ env, day, now, q, topic, lang: body.lang, form: body.form, size, file, seen,
+    const why = [], K = { env, day, now, q, topic, lang: body.lang, form: body.form, size, file, seen,
       find: (x, parts) => find(env, origin, { q: x, parts, ids: ids.filter((i) => typeof i === 'string') }),
       web: async (x, press) => (await webRefs(env, x, press)).hits,
-      answer: (prompt, sys, big, max, opt) => answer(env, day, prompt, null, sys, big, max, opt),
-      polish: async (t) => (await polish(t, freeAsk(env, day, 18000, !!(file || seen)))).t });
-    if (!r) { await back(); return [503, { error: 'busy' }]; }
+      answer: (prompt, sys, big, max, opt) => answer(env, day, prompt, null, sys, big, max, { ...opt, why }),
+      polish: async (t) => (await polish(t, freeAsk(env, day, 18000, !!(file || seen)))).t };
+    if (body.gather) {
+      const s = await sourcesOf(K);
+      await caches.default.put(held, new Response(JSON.stringify({ ...s, left: s.secs.length || file || seen ? left : await back() }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'max-age=1800' } }));
+      return [200, { more: 1, left }];
+    }
+    const r = await paper(K, kept);
+    if (!r) { await back(); return [503, { error: 'busy', why }]; }
     if (r.none) return [200, { ...none(q), a: isEn(q) ? 'I found no reliable source on this topic, in the course files or on the web, so I did not write the paper. Send me your course file and I will write it from that.' : 'ما لقيت ولا مصدر موثوق عن هالموضوع، لا بملفات المساق ولا عالإنترنت، فما كتبت البحث. ابعتلي ملف المادة وبكتبه منه.', left: await back() }];
     const out = { a: r.a, by: r.by, src: srcOf(r.secs).filter((x) => x.k !== 'file'), tell: r.tell, refs: r.secs.length, ...(r.less ? { size: 'm' } : {}) };
     // one nobody reviewed, or shorter than asked, is not kept
