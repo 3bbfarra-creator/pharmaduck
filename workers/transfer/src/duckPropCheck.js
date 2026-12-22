@@ -12,12 +12,16 @@ import { sentsOf } from './humanize.js';
 
 /* ---------- an abstract: its result is never the part that is cut ---------- */
 const LABEL = /(?:^|[.;\s])(?:Main\s+)?(?:Results?|Findings|Outcomes|Conclusions?|Interpretation)(?:\s+and\s+\w+)?(?:\s*:|\s+(?=[A-Z]))/;
+const AIM = /\b(?:aims?|aimed|seeks?|intends?|is intended|this (?:review|article|paper) (?:presents|provides))\b/i;
 const FOUND = /\b(?:found|showed?|shown|reveal\w*|report(?:ed|s)|observed|demonstrat\w+|achieved|improved|increased|decreased|reduced|declined|lower(?:ed)?|higher|greater|differed|associated|correlated|predicted|had|were|was)\b/i;
 export function resultOf(ab) {
   const s = String(ab || ''), m = s.match(LABEL);
   if (m && m.index > 0) return s.slice(m.index).replace(/^[.;\s]+/, '');
   const ss = sentsOf(s), at = ss.findIndex((x, k) => k >= ss.length * 0.35 && FOUND.test(x) && (/\d/.test(x) || k >= ss.length * 0.6));
-  return at > 0 ? ss.slice(at).join(' ') : '';
+  // the last sentence of a review is its aim, not its finding
+  const out = at > 0 ? ss.slice(at) : [];
+  while (out.length && AIM.test(out[out.length - 1])) out.pop();   // nothing left: the abstract tells no finding, so none is asked for
+  return out.join(' ');
 }
 const cut = (s, n) => (s.length > n ? s.slice(0, n).replace(/\s+\S*$/, '') + '…' : s);
 export function shortAb(ab, n) {
@@ -39,7 +43,7 @@ export function aboutOf(b) {
 }
 const ANIMAL = /\b(?:rats?|mice|mouse|murine|rabbits?|zebrafish|in vitro|cell lines?|guinea pigs?|broilers?)\b/gi;
 // a procedure, a device or a laboratory's work, when the proposal is about none
-const CRAFT = /surg(?:ery|ical)|\w+(?:ectomy|plasty|oscopic)\b|\bplane block|nerve block|wound infiltration|radiation therapy|radiotherapy|network pharmacology|molecular docking|traditional chinese|\bgenes?\b|transcriptom/i;
+const CRAFT = /surg(?:ery|ical)|ablation|embolization|embolisation|\w+(?:ectomy|plasty|oscopic)\b|\bplane block|nerve block|wound infiltration|radiation therapy|radiotherapy|network pharmacology|molecular docking|traditional chinese|\bgenes?\b|transcriptom/i;
 const HUMAN = /\b(?:patients?|participants?|adults?|children|pharmacists?|students?|respondents?|households?|caregivers?|nurses)\b/i;
 export function plainlyFar(s, a) {
   const about = `${a.topic} ${a.title} ${a.rq}`, t = `${s.t} ${s.ab}`;
@@ -121,7 +125,7 @@ export function spell(s, src) {
   return s.replace(/\b[a-z]{6,}\b/g, (w) => { if (set.has(w)) return w; const m = known.find((x) => Math.abs(x.length - w.length) < 2 && x[0] === w[0] && lev(x, w) === 1); return m && !(w.endsWith('s') && m === w.slice(0, -1)) ? m : w; });
 }
 
-const TELLS = /\b(?:found|show(?:s|ed|ing)?|reveal\w*|report(?:s|ed|ing)|observed|demonstrat\w+|achiev\w+|improv\w+|increas\w+|decreas\w+|reduc\w+|declin\w+|lower|higher|better|associated|correlated|predict\w+|identif\w+|conclud\w+|suggest\w*|yielded|reached|agreed|only|per ?cent|establish\w* (?:that|\d+)|developed \d+|resulted in|led to|determin(?:ed|ing) (?:that|an?))\b|%|وجد|أظهر|بيّ?ن|كشف|توصل|سجّ?ل|أفاد|أشار|ارتبط|انخفض|ارتفع|زاد|تحسّ?ن|تفوق|بلغ|حقق|خلص|أدى|أدت|أسفر|خفض|لم [يت]/iu;
+const TELLS = /\b(?:found|show(?:s|ed|ing)?|reveal\w*|report(?:s|ed|ing)|observed|demonstrat\w+|achiev\w+|improv\w+|increas\w+|decreas\w+|reduc\w+|declin\w+|lower|higher|better|associated|correlated|predict\w+|identif\w+|conclud\w+|suggest\w*|yielded|reached|agreed|only|per ?cent|establish\w* (?:that|\d+)|developed \d+|resulted in|led to|determin(?:ed|ing) (?:that|an?)|indicat\w+|recommend\w*|advis\w+|propos\w+|confirm\w*|emphasi[sz]\w+|highlight\w*|lacks?|lacking|limit(?:s|ed|ing)?|remains?|includes?|including|support\w*|vary|varies|varied|not assessed|insufficient)\b|%|وجد|أظهر|بيّ?ن|كشف|توصل|سجّ?ل|أفاد|أشار|ارتبط|انخفض|ارتفع|زاد|تحسّ?ن|تفوق|بلغ|حقق|خلص|أدى|أدت|أسفر|خفض|لم [يت]/iu;
 // does the text about study n say what it found?
 function tellsResult(text, n, src) {
   const res = resultOf(src);
@@ -138,6 +142,14 @@ function tellsResult(text, n, src) {
   const ns = new Set((res.match(/\d+(?:\.\d+)?/g) || []).filter((x) => x.length > 1));
   return own.filter((w) => b.has(w)).length > 1 || (t.match(/\d+(?:\.\d+)?/g) || []).some((x) => ns.has(x));
 }
+// a sentence lifted word for word from an abstract: twelve words in a row
+const RUN = 12;
+function copied(s, src) {
+  const w = String(s).replace(/\[[^\]]*\]/g, ' ').toLowerCase().match(/\p{L}+/gu) || [];
+  const b = ' ' + ((src.toLowerCase().match(/\p{L}+/gu) || []).join(' ')) + ' ';
+  for (let i = 0; i + RUN <= w.length; i++) { const run = w.slice(i, i + RUN).join(' '); if (b.includes(' ' + run + ' ')) return run; }
+  return '';
+}
 function problemsOf(paras, S, head, want) {
   const all = paras.join('\n'), cited = new Set(citesOf(all)), out = paras.map(() => []);
   const put = (k, x) => out[k].push(x);
@@ -148,6 +160,8 @@ function problemsOf(paras, S, head, want) {
       if (!c.length) return;
       const src = c.map((n) => S.get(n)).join(' '), ok = new Set(subsOf(`${src} ${head}`));
       drugs(s).filter((d) => !ok.has(d) && !`${src} ${head}`.toLowerCase().includes(d)).forEach((d) => put(k, { w: 'name', x: d, n: c[0], say: `"${d}" is not in the abstract of ${c.map((n) => `[S${n}]`).join(', ')}: use the abstract's own name or leave it out` }));
+      const run = copied(s, src);
+      if (run) put(k, { w: 'copy', n: c[0], say: `this sentence is copied word for word from the abstract ("${run}"): say the same thing in your own words, keeping its meaning, its numbers and its [S#]` });
       numCheck(s.replace(/\[[^\]]*\]/g, ' '), `${src} ${head}`).forEach(({ n: x }) => put(k, { w: 'num', x, n: c[0], say: `the number ${x} is not in the abstract of ${c.map((n) => `[S${n}]`).join(', ')}` }));
     });
     if (want) want.filter((n) => citesOf(p).includes(n) && !tellsResult(all, n, S.get(n))).forEach((n) => put(k, { w: 'res', n, say: `what [S${n}] found is missing: add its result from the abstract` }));
@@ -197,11 +211,13 @@ export async function checkWriting(texts, { q, job, ask }) {
       if ([...had].some((n) => !now.has(n) && !off[k].some((x) => x.n === n)) || [...now].some((n) => !had.has(n) && !bad[k].some((x) => x.n === n))) return;
       rows[i][l] = sentsOf(b).map((s) => noWe(s, review)).join(' ');
       const again = real(problemsOf(get(), S, head, want));
-      if (again.flat().length < bad.flat().length + (off[k].length ? 1 : 0)) bad = again; else rows[i][l] = was;
+      // better, or at least no worse once the copied words are gone
+      const unCopied = bad[k].some((x) => x.w === 'copy') && !again[k].some((x) => x.w === 'copy');
+      if (again.flat().length < bad.flat().length + (off[k].length ? 1 : 0) || (unCopied && again.flat().length <= bad.flat().length)) bad = again; else rows[i][l] = was;
     });
   }
   at.forEach(([i, l], k) => { rows[i][l] = sentsOf(rows[i][l]).map((s) => { const x = off[k].filter((y) => y.s === s).map((y) => y.n); return x.length ? unCite(s, x) : s; }).join(' ').replace(/\bP\s*=\s*([<>≤])\s*/gi, 'P $1 '); });
-  const left = bad.flat().filter((x) => !['done', 'abbr'].includes(x.w)), of = (w, f) => Array.from(new Set(left.filter((x) => x.w === w).map(f)));
+  const left = bad.flat().filter((x) => !['done', 'abbr', 'copy'].includes(x.w)), of = (w, f) => Array.from(new Set(left.filter((x) => x.w === w).map(f)));
   const warn = { res: of('res', (x) => x.n), name: of('name', (x) => x.x), num: of('num', (x) => x.x) };
   return { t: rows.map((r) => r.join('\n')), warn: left.length ? warn : null };
 }

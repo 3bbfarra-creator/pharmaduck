@@ -232,8 +232,9 @@ const sameAs = (l, have) => {
   const qs = qtys(l), d = digits(l);
   return new Set(qs.filter((x, i) => have.has(x.k) || [qs[i - 1], qs[i + 1]].some((y) => y && y.k === x.k && /^\s*=\s*$/.test(d.slice(Math.min(x.end, y.end), Math.max(x.at, y.at))))).map((x) => x.v));
 };
-const srcNums = (txt) => new Set(Array.from(digits(txt).matchAll(/\d+(?:,\d{3})*(?:\.\d+)?/g)).flatMap((m) => {
-  const v = plain(m[0]); const f = String(+v);
+// thousands by a comma or by a space, as a journal writes them: «1 025 255» is the answer's «1,025,255»
+const srcNums = (txt) => new Set(Array.from(digits(txt).matchAll(/\d+(?:[,\u00a0\u202f ]\d{3})*(?:\.\d+)?/g)).flatMap((m) => {
+  const v = plain(m[0].replace(/[\u00a0\u202f ](?=\d{3}\b)/g, '')); const f = String(+v);
   return [v, f, v.startsWith('0.') ? v.slice(1) : v];
 }));
 // → [{ k: line index, n: the text as written }] for numbers the sources never say (a sum the answer worked out is also listed:

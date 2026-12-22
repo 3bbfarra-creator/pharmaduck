@@ -453,6 +453,7 @@ await item(18, 'the device and network limits', async () => {
 
 // 18–25: the proposal (owner, 2026-12-22)
 const G = await from(path.join(SRC, 'duckPropCheck.js')), Hz = await from(path.join(SRC, 'humanize.js'));
+const REVC = (t, q, fix) => G.checkWriting(t, { q: 'Proposal: NSAIDs in pregnancy\n' + q, job: 'rev', ask: async () => (fix ? JSON.stringify({ p: [[1, fix]] }) : null) });
 // the page's module without the site's aliases
 const PP = await import('data:text/javascript,' + encodeURIComponent(fs.readFileSync(path.join(WEB, 'lib/duckProp.js'), 'utf8').replace(/^import .*$/gm, '')
   .replace(/^/, "const freshDes = () => '', lastInfo = () => ({}), post = null, currentAccount = () => null, coverLines = (i, rtl) => [i.who];\n")));
@@ -547,6 +548,15 @@ await item(29, 'one period of finished records, one size with no reference, defi
   const b = PP.assemble({ ...d, secs: { ...d.secs, ...j.secs } }).body, f = PP.jobOf('front', { intro: 'i', problem: 'p', obj: 'General objective: to read records in 2026.\n1. To a from records in 2026.' }, d);
   return all({ period: PP.recPeriod(d) === 'from March 2026 to February 2027' && PP.recPeriod(own) === 'from January 2026 to February 2027' && !PP.recPeriod(TR()), same: /to February 2027/.test(j.secs.design) && /from March 2026 to February 2027\.\n1\. To a from records\.$/.test(f.secs.obj), open: !/with an analgesic prescription/.test(b) && /whether or not/.test(b), size: !/428 \[/.test(b) && /incomplete records/.test(b) && !/non-response/.test(b),
     defs: /Operational Definitions/.test(b) && /10 or more days per month \[1\]\./.test(b) && /Five or more/.test(b) && !/4000/.test(b), soft: /IBM SPSS/.test(b), tests: /\| overuse \| Frequency and percentage/.test(b) && /\| binary logistic regression \|/.test(b) && /\| Chi-square/.test(b), ref: !/<b>/.test(b), none: !PP.jobOf('meth', { design: 'd', sample: 's' }, d) });
+});
+await item(31, 'a result told in other words is not asked for again, an aim is no result, and a sentence copied word for word is rewritten', async () => {
+  const ab = '[S1] EULAR update. Objectives: to update the points to consider. Results: The task force proposes 12 recommendations. Regarding nonsteroidal anti-inflammatory drugs, a more restrictive approach during pregnancy is recommended.';
+  const aim = '[S2] TB in pregnancy. Treatment of drug-resistant TB requires potentially teratogenic drugs. This review, presented in a question-and-answer format, aims to contribute to improved management of TB.';
+  const said = await REVC(['The task force advised a restrictive approach to NSAID use throughout pregnancy [S1].'], ab);
+  const bare = await REVC(['A task force looked at antirheumatic drugs in pregnancy [S1].'], ab);
+  const noRes = await REVC(['Treatment of drug-resistant tuberculosis needs drugs that may harm the fetus [S2].'], aim);
+  const copy = await REVC(['Regarding nonsteroidal anti-inflammatory drugs, a more restrictive approach during pregnancy is recommended [S1].'], ab, 'The task force asks that these drugs be used sparingly while a woman is pregnant [S1].');
+  return all({ said: !said.warn, bare: !!(bare.warn && bare.warn.res.length), aim: !noRes.warn, copy: /used sparingly while a woman is pregnant/.test(copy.t[0]) });
 });
 await item(30, 'the review is written two parts at a time, the rest in order, and a part with none before it opens its own way', () => {
   const d = RT({ pick: Array.from({ length: 12 }, (_, i) => 'k' + i), found: Array.from({ length: 12 }, (_, i) => ({ k: 'k' + i, t: 'T' + i, ab: 'x' })) });

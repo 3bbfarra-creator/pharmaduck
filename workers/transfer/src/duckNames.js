@@ -34,10 +34,12 @@ const NOT_SUBJ = new Set(('abdominal abnormal adrenal albumin animal annual apic
   + 'sulfate sulphate phosphate carbonate bicarbonate nitrate citrate chloride oxide hydroxide acetate lactate oxalate pyruvate substrate membrane enzyme gene polyethylene hydrocarbon benzene nitrogen hydrogen toxin vaccine vitamin androgen progesterone testosterone cortisol aldosterone peptide nucleotide amine imidazole phenol ketone acetone aldehyde formaldehyde gangrene migraine airborne caffeine-free foodborne concentrate exacerbate evaluation chelate dehydrate hydrate particulate '
   + 'examine baseline airline outline discipline vaccinate generate eliminate metabolite excrete degradation simple possible soluble insoluble variable stable unstable responsible reversible irreversible measurable control patrol organism mechanism millimole mole intravenous acute severe determine evaluate fatigue ingestion inhalation headline deadline guideline timeline define refine confine routine canine feline divine feminine masculine marine submarine gasoline pristine valine proline serine threonine asparagine phenylalanine').split(' '));
 // → the substances a text names, each under one name
+// an English word that no drug ends in: «neurodevelopmental», «gestational», «individual» are not substances
+const NOT_WORD = /(?:ental|ernal|onal|ional|atal|ical|dual|tual|ausal|axial|wide|ment)s?$/;
 export function subsOf(text) {
   const s = String(text || ''), out = new Set();
   POISON.forEach(([k, re]) => { if (re.test(s)) out.add(k); });
-  drugsOf(s).forEach(({ w }) => { const l = w.toLowerCase(); if (NOT_SUBJ.has(l)) return; if (POISON_ID.has(l)) { out.add(l); return; } const g = SAME.find((x) => x.includes(l)); out.add(POISON_ID.has(g && g.find((x) => POISON_ID.has(x))) ? g.find((x) => POISON_ID.has(x)) : one(g ? g[0] : l)); });
+  drugsOf(s).forEach(({ w }) => { const l = w.toLowerCase(); if (NOT_SUBJ.has(l) || NOT_WORD.test(l)) return; if (POISON_ID.has(l)) { out.add(l); return; } const g = SAME.find((x) => x.includes(l)); out.add(POISON_ID.has(g && g.find((x) => POISON_ID.has(x))) ? g.find((x) => POISON_ID.has(x)) : one(g ? g[0] : l)); });
   return out;
 }
 export const meet = (a, b) => { for (const x of a) if (b.has(x)) return true; return false; };
