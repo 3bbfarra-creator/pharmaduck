@@ -297,6 +297,10 @@ await item(29, 'a family member outside the drug list is seen, and a harm said o
   const b = gg('مريض عنده نقص G6PD ومعه UTI', 'لازم نتجنب الأدوية اللي بتسبب hemolytic anemia، وأهمها الـ Sulfonamides لأنها بتعمل تكسر بالدم [1].\nالـ Nitrofurantoin بيسبب hemolytic anemia [1].', 'x');
   return all({ coxib: /Paracetamol/.test(a) && !/Celecoxib/.test(a), sulfa: /وأهمها الـ Sulfonamides/.test(b), nitro: /Nitrofurantoin بيسبب/.test(b) });
 });
+await item(29, 'a drug spelled in Arabic letters is a drug too', async () => {
+  const a = gg('مريض عنده نقص G6PD ومعه UTI', 'لازم نتجنب السلفا [1]. أفضل دواء هو سيفروروكسيم.', 'السلفا ممنوعة بنقص G6PD'), b = gg('عنده حساسية بنسلين شو البديل؟', 'ممكن أموكسيسيللين أو فلوكلوكساسيلين 500 mg [1].\nأو أزيثرومايسين [1].', 'x');
+  return all({ out: !/سيفرو/.test(a) && /السلفا/.test(a), pen: !/فلوكلوكسا|أموكسي/.test(b) && /أزيثرومايسين/.test(b) });
+});
 // how old a source is (duckWeb.js)
 await item(30, 'an old source: a newer one is searched for and goes first, else its year is beside it', async () => {
   const old = { title: 'Urinary Tract Infections During Pregnancy', url: 'https://www.aafp.org/pubs/afp/issues/2000/0201/p713.html', content: 'In pregnancy nitrofurantoin is used, avoid at term.' }, now = { title: 'UTI in pregnancy', url: 'https://cks.nice.org.uk/x', content: 'In pregnancy nitrofurantoin is the first choice, avoid at term. Last revised 2025.' };
