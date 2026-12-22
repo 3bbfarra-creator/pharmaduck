@@ -269,10 +269,29 @@ function promptOf(q, secs, hist = [], mode = '', att = {}) {
 // Each model is a var (GEMINI_MODEL…); the keys are secrets copied from GitHub by the workflows.
 const TIMEOUT = 30000;
 const UA = 'pharmaduck-duck';
+// Google says in a 429 which limit was reached: a minute's (wait a little) or the day's, and how many it allows
+function quotaOf(t) {
+  let d = [];
+  try { const j = JSON.parse(t); d = ((Array.isArray(j) ? j[0] : j).error || {}).details || []; } catch (e) { return null; }
+  const v = d.flatMap((x) => x.violations || []).filter((x) => x.quotaId);
+  if (!v.length) return null;
+  const dayV = v.find((x) => /PerDay/i.test(x.quotaId));
+  const x = dayV || v[0];
+  const wait = parseFloat((d.find((y) => y.retryDelay) || {}).retryDelay) || 0;
+  return { per: dayV ? 'day' : 'min', n: +x.quotaValue || 0, model: (x.quotaDimensions || {}).model || '', wait };
+}
+// Google's free day turns at midnight Pacific time, not UTC: its models are counted by that date, or a model whose
+// allowance ended late in Google's day was left out for all of the next UTC day (owner's check, 2026-12-22)
+const pacific = (now = Date.now()) => new Date(now).toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
+const dayOf = (m, day) => (m.p === 'gemini' ? pacific() : day);
+function googleBack(now = Date.now()) {
+  const [h, mi, s] = new Date(now).toLocaleTimeString('en-GB', { timeZone: 'America/Los_Angeles' }).split(':').map(Number);
+  return now + (86400 - (h * 3600 + mi * 60 + s)) * 1000;
+}
 // reads a reply as JSON, or throws with its status and the start of what came back
 async function jsonOf(r, who) {
   const t = await r.text();
-  if (!r.ok) { const e = new Error(`${who} ${r.status} ${t.slice(0, 80)}`); e.status = r.status; throw e; }
+  if (!r.ok) { const e = new Error(`${who} ${r.status} ${t.slice(0, 80)}`); e.status = r.status; if (r.status === 429) e.quota = quotaOf(t); throw e; }
   try { return JSON.parse(t); } catch (x) {
     // not JSON: say where the request ended up, which shows a redirect
     const e = new Error(`${who} ${r.status}: ${t.slice(0, 60)}${r.redirected ? ' → ' + r.url : ''}`); e.status = r.status; throw e;
@@ -387,7 +406,7 @@ const NOT_CHAT = /guard|embed|whisper|tts|audio|vision|image|moderation|aqa|imag
 const SICK = 15 * 60000;
 const sick = new Map();
 const isSick = (p, x) => (sick.get(p + ':' + x) || 0) > Date.now();
-const modelErr = (e) => !!e && (e.status === 503 || e.status === 404 || (e.status === 402 && /^ollama /.test(String(e.message))) || (e.status === 429 && /^(zai|xpl) /.test(String(e.message))) || (e.status === 429 && /provider returned error/i.test(String(e.message)))
+const modelErr = (e) => !!e && ((e.quota && e.quota.per === 'min') || e.status === 503 || e.status === 404 || (e.status === 402 && /^ollama /.test(String(e.message))) || (e.status === 429 && /^(zai|xpl) /.test(String(e.message))) || (e.status === 429 && /provider returned error/i.test(String(e.message)))
   || /no serving capacity|not available|does not exist|no endpoints/i.test(String(e.message)));
 // `prefer`: the families an entry tries first, in this order (owner's check, 2026-12-21: OpenRouter's free list is mostly
 // Z.ai's GLM, busy upstream all day, and Ollama's big models are paid); ids no `prefer` names keep their order after them
@@ -397,7 +416,7 @@ const prefOf = (m, ids) => {
   return ids.map((x, i) => [x, at(x), i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map((x) => x[0]);
 };
 // a model outside a free plan (Ollama's 402) will not join it today: left for a day, not SICK
-const sickFor = (e) => (e && e.status === 402 ? 24 * 3600000 : SICK);
+const sickFor = (e) => (e && e.quota && e.quota.per === 'min' ? Math.max(20, Math.min(120, e.quota.wait || 60)) * 1000 : e && e.status === 402 ? 24 * 3600000 : SICK);
 // how many stand-ins one question may try after the first (Ollama: until a free-plan model answers)
 const triesOf = (m) => m.tries || 1;
 const SMALL = /(^|[-_/:])([1-9]|1[0-4])(\.\d)?b\b|mini|nano|tiny|\bsmall/i;
@@ -478,8 +497,8 @@ const SEES = /gemini|gemma-[34]|llama-4|maverick|scout|vision|pixtral/i;
 async function check(env, day) {
   await ensure(env);
   const used = {};
-  const r = await env.DB.prepare("SELECT who, n FROM duck_use WHERE day = ? AND who LIKE '*%'").bind(day).all();
-  for (const x of r.results || []) used[x.who.slice(1)] = x.n;
+  const r = await env.DB.prepare("SELECT who, day, n FROM duck_use WHERE day IN (?, ?) AND who LIKE '*%'").bind(day, pacific()).all();
+  for (const m of CHAIN) used[m.id] = ((r.results || []).find((x) => x.who === '*' + m.id && x.day === dayOf(m, day)) || {}).n;
   Object.keys(lists).forEach((k) => delete lists[k]);   // a check reads the lists afresh
   return Promise.all(CHAIN.map(async (m) => {
     const cap = capOf(env, m);
@@ -506,25 +525,36 @@ async function check(env, day) {
       return { ...row, state: a ? 'ok' : 'empty', ms: Date.now() - t0, say: String(a).slice(0, 40) };
     } catch (e) {
       // an upstream 429 (OpenRouter's «Provider returned error») is that model busy at its source, not this entry's day
-      return { ...row, state: e && e.status === 429 ? (modelErr(e) ? 'busy' : 'full') : 'error', ms: Date.now() - t0, code: String((e && e.message) || e).slice(0, 120) };
+      const lim = e && e.quota && e.quota.per === 'day' ? { lim: e.quota.n, of: e.quota.model, back: googleBack() } : {};
+      return { ...row, ...lim, state: e && e.status === 429 ? (modelErr(e) ? 'busy' : 'full') : 'error', ms: Date.now() - t0, code: String((e && e.message) || e).slice(0, 120) };
     }
   }));
 }
 // Gemini Flash-Lite for the smart router (duckRoute.js), when the small model is not sure: counted in its day like an
 // answer, and at most DUCK_ROUTE_SMART_DAY a day for everyone, so routing never eats the students' answers
 const ROUTE_SMART_DAY = 120;
-const routeSmart = (env, day) => async (sys, text) => {
+// a used-up day (429), or a model the account can't use (401/402/403: Mistral's free plan has no API): skipped for the rest of the day
+async function outToday(env, m, day, e) {
+  if (e && [401, 402, 403, 429].includes(e.status) && !modelErr(e)) await env.DB.prepare('INSERT OR REPLACE INTO duck_use (who, day, n) VALUES (?, ?, ?)').bind('*' + m.id, dayOf(m, day), 1e6).run();
+}
+const routeSmart = (env, day, why = []) => async (sys, text) => {
   if (!env.GEMINI_API_KEY) return null;
   // Flash-Lite, then 3.1 Flash-Lite with a free day of its own; ROUTE_SMART_DAY each
   for (const id of ['gemini', 'gemini31']) {
     const m = CHAIN.find((x) => x.id === id);
     try {
       if (!m || (await bump(env, 'rs:' + id, day, +env.DUCK_ROUTE_SMART_DAY || ROUTE_SMART_DAY)) < 0) continue;
-      if ((await bump(env, '*' + id, day, capOf(env, m))) < 0) continue;
+      if ((await bump(env, '*' + id, dayOf(m, day), capOf(env, m))) < 0) { why.push(id + ': day used'); continue; }
       const model = await pick(env, m);
-      const a = model && await Promise.race([askGemini(env, model, text, true, null, sys, false, 700), new Promise((ok) => setTimeout(() => ok(null), 4000))]);
+      if (!model) { why.push(id + ': ' + whyNone(env, m)); continue; }
+      // no thinking: it is slow, and it eats the 700 tokens before the JSON is written
+      const a = await Promise.race([askGemini(env, model, text, false, null, sys, false, 700), new Promise((ok) => setTimeout(() => ok(null), 4000))]);
       if (a) return a;
-    } catch (e) { /* the next one */ }
+      why.push(id + ': no reply in 4 s');
+    } catch (e) {   // the next one
+      why.push(id + ': ' + (e && e.quota ? `429, ${e.quota.n} a ${e.quota.per}` : String((e && e.message) || e).slice(0, 50)));
+      if (modelErr(e)) sick.set('gemini:' + (env[m.v] || m.want), Date.now() + sickFor(e)); else await outToday(env, m, day, e);
+    }
   }
   return null;
 };
@@ -543,7 +573,7 @@ async function answer(env, day, prompt, img, sys, big, max = 1800, opt = {}) {
     if (!model) continue;
     if (img && !SEES.test(model)) continue;
     if (big && !LONG.test(model)) continue;
-    if ((await bump(env, '*' + m.id, day, capOf(env, m))) < 0) continue;
+    if ((await bump(env, '*' + m.id, dayOf(m, day), capOf(env, m))) < 0) continue;
     try {
       let a;
       // this model is down, not the provider: its next stand-ins (one, or `tries`)
@@ -557,9 +587,7 @@ async function answer(env, day, prompt, img, sys, big, max = 1800, opt = {}) {
       }
       if (a) return { a, by: m.id, p: m.p };
     } catch (e) {
-      // its free allowance is used up (429), or the account can't use it (401/402/403: Mistral's free plan has no API):
-      // skip it for the rest of the day
-      if (e && [401, 402, 403, 429].includes(e.status) && !modelErr(e)) await env.DB.prepare('INSERT OR REPLACE INTO duck_use (who, day, n) VALUES (?, ?, ?)').bind('*' + m.id, day, 1e6).run();
+      await outToday(env, m, day, e);
     }
   }
   return null;
@@ -617,7 +645,7 @@ async function evalOne(env, day, id, prompt) {
   if (!m || !env[keyOf(m)]) return { err: 'nokey' };
   let model = m.p === 'cf' ? cfOf(env, m) : await pick(env, m);
   if (!model) return { err: whyNone(env, m) };
-  if ((await bump(env, '*' + m.id, day, capOf(env, m))) < 0) return { err: 'full' };
+  if ((await bump(env, '*' + m.id, dayOf(m, day), capOf(env, m))) < 0) return { err: 'full' };
   const t0 = Date.now();
   // a model that is gone or busy at its source moves to the entry's next stand-in, as in the chat and /duck/check
   for (let k = 0; ; k++) {
@@ -679,8 +707,9 @@ export async function duck(path, body, env, now, ip, origin) {
     // the same router when the small model is unsure: a change to a card, asked to Gemini Flash-Lite
     const rt2 = async () => {
       const t0 = Date.now();
-      const r = await thinkSmart(routeSmart(env, day), 'Cards:\nc1 = mock exam "beta blockers" (ready). set: n=10. Parts: q1–q10\n\nNew message: خليهم 20 سؤال', ['c1']);
-      return { id: 'route2', state: r ? 'ok' : 'error', ms: Date.now() - t0, ...(r ? { say: JSON.stringify(r).slice(0, 120) } : { code: 'no answer' }) };
+      const why = [];
+      const r = await thinkSmart(routeSmart(env, day, why), 'Cards:\nc1 = mock exam "beta blockers" (ready). set: n=10. Parts: q1–q10\n\nNew message: خليهم 20 سؤال', ['c1']);
+      return { id: 'route2', state: r ? 'ok' : 'error', ms: Date.now() - t0, ...(r ? { say: JSON.stringify(r).slice(0, 120) } : { code: why.join(' · ') || 'unread' }) };
     };
     const [rows, r1, r2, web, dbs] = await Promise.all([check(env, day), rt(), rt2(), webCheck(env), propCheck(env)]);
     return [200, { day, rows, svc: [r1, r2, ...web, ...dbs] }];

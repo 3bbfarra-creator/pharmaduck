@@ -56,7 +56,8 @@ export default function DuckCheck() {
                     <b>{label}{r.ms ? ` · ${(r.ms / 1000).toFixed(1)} ث` : ''}</b>
                     <small>{r.used} من {r.cap} اليوم</small>
                   </span>
-                  {r.code && r.state !== 'ok' && <code className="pd-dkm-err" dir="ltr">{r.code}</code>}
+                  {r.back && <small className="pd-dv-dim">حد Google المجاني: {r.lim} طلب باليوم لـ {r.of || r.model}. بيرجع الساعة {new Date(r.back).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</small>}
+                  {r.code && !r.back && r.state !== 'ok' && <code className="pd-dkm-err" dir="ltr">{r.code}</code>}
                   {r.has && <code className="pd-dkm-err" dir="ltr">{'عنده: ' + r.has}</code>}
                 </div>
               );

@@ -1,6 +1,6 @@
 // «البحث بالإنترنت» in Quack (owner, 2026-12-21): a question the site's notes do not cover (a new drug, a guideline, a
 // recent change) is answered from the web, with every source linked. webFind() gives a few results { t, url, s }:
-//   1. Gemini with Google Search grounding, on the Gemini key Quack already has (its free tier includes it);
+//   1. Gemini with Google Search grounding, on the Gemini key Quack already has (where its free plan allows it);
 //   2. Tavily, when TAVILY_API_KEY is set;
 //   3. Wikipedia (English and Arabic) and Europe PMC, free and with no key, so a search never comes back empty-handed.
 // duck.js then writes the answer from these results like from the notes ([n] after each sentence, mode 'web').
@@ -10,23 +10,43 @@ const cut = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return 
 const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return ''; } };
 async function getJson(url, init = {}) {
   const r = await fetch(url, { ...init, headers: { ...UA, Accept: 'application/json', ...(init.headers || {}) }, signal: AbortSignal.timeout(20000) });
-  if (!r.ok) { const e = new Error('http ' + r.status); e.status = r.status; throw e; }
+  if (!r.ok) {
+    // Google names the limit that was reached (quotaId, quotaValue)
+    const t = r.status === 429 ? await r.text().catch(() => '') : '';
+    const id = (t.match(/"quotaId":\s*"([^"]+)"/) || [])[1], n = (t.match(/"quotaValue":\s*"?(\d+)/) || [])[1];
+    const e = new Error('http ' + r.status + (id ? ` ${id}${n ? ' = ' + n : ''}` : '')); e.status = r.status; throw e;
+  }
   return r.json();
 }
 
 /* 1. Gemini + Google Search: the model searches and writes notes; the sources are its grounding chunks.
    The links Google gives are redirects (vertexaisearch…), kept as they are: they open the page. */
-// Not every model has the search tool on the free plan, so a few are tried; the one that worked stays first.
-const G_MODELS = ['gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-2.5-flash'];
+// Not every model has the search tool on the free plan (Google's price list gave it to the 2.5 models only, and 2.5 Flash
+// answers 404 now), so a few are tried; the one that worked stays first. Flash itself is not asked: its free day is about
+// 20 requests, kept for the answers. When all of them refuse, Google is skipped for G_OFF seconds (`gemini` in webFind), so
+// a student does not wait for it at every search; the check on /dev always asks, and shows each model's own error.
+const G_MODELS = ['gemini-flash-lite-latest', 'gemini-3.1-flash-lite', 'gemini-2.5-flash-lite'];
+const G_OFF = 6 * 3600;
+const G_KEY = 'https://duck.cache/web-google-off';
 let gOk = '';
 async function gemini(env, q) {
   if (!env.GEMINI_API_KEY) return null;
-  let err = null;
+  const errs = [];
   for (const m of Array.from(new Set([gOk, env.DUCK_WEB_MODEL, ...G_MODELS].filter(Boolean)))) {
-    try { const h = await geminiOf(env, m, q); if (h) { gOk = m; return h; } } catch (e) { err = e; }
+    try { const h = await geminiOf(env, m, q); if (h) { gOk = m; return h; } errs.push([m, null]); } catch (e) { errs.push([m, e]); }
   }
-  if (err) throw err;
+  // every model refused (not a search that found nothing, a timeout or a busy minute)
+  const off = errs.every(([, e]) => e && [400, 403, 404, 429].includes(e.status) && !/PerMinute/.test(e.message));
+  if (errs.some(([, e]) => e)) { const x = new Error(errs.map(([m, e]) => `${m}: ${e ? e.message : 'no sources'}`).join(' · ')); x.off = off; throw x; }
   return null;
+}
+async function google(env, q) {
+  const c = caches.default, k = new Request(G_KEY);
+  if (await c.match(k)) return null;
+  try { return await gemini(env, q); } catch (e) {
+    if (e.off) await c.put(k, new Response('1', { headers: { 'Cache-Control': `max-age=${G_OFF}` } }));
+    throw e;
+  }
 }
 async function geminiOf(env, model, q) {
   const j = await getJson(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
@@ -86,7 +106,7 @@ async function free(q) {
 }
 
 export async function webFind(env, q) {
-  for (const [via, fn] of [['google', () => gemini(env, q)], ['tavily', () => tavily(env, q)], ['free', () => free(q)]]) {
+  for (const [via, fn] of [['google', () => google(env, q)], ['tavily', () => tavily(env, q)], ['free', () => free(q)]]) {
     try { const hits = await fn(); if (hits && hits.length) return { via, hits }; } catch (e) { /* the next one */ }
   }
   return { via: '', hits: [] };
@@ -98,6 +118,6 @@ export async function webCheck(env) {
   return Promise.all([['web-google', !env.GEMINI_API_KEY, () => gemini(env, q)], ['web-tavily', !env.TAVILY_API_KEY, () => tavily(env, q)], ['web-free', false, () => free(q)]].map(async ([id, no, fn]) => {
     if (no) return { id, state: 'nokey' };
     const t0 = Date.now();
-    try { const h = await fn(); return { id, state: h && h.length ? 'ok' : 'empty', n: h ? h.length : 0, ms: Date.now() - t0 }; } catch (e) { return { id, state: 'error', ms: Date.now() - t0, code: String((e && e.message) || e).slice(0, 120) }; }
+    try { const h = await fn(); return { id, state: h && h.length ? 'ok' : 'empty', n: h ? h.length : 0, ms: Date.now() - t0 }; } catch (e) { return { id, state: 'error', ms: Date.now() - t0, code: String((e && e.message) || e).slice(0, 400) }; }
   }));
 }
