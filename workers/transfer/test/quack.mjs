@@ -287,6 +287,11 @@ await item(12, 'an Arabic point in an English deck is written in English, or goe
   const a = await run({ p: [], fix: [{ n: 1, l: [1], t: 'Measures cadmium levels in blood.' }] }), b = await run({ p: [[1, [1]]] }), c = await run({ p: [[1, [1]]] }, 'ar');
   return all({ en: /Measures cadmium/.test(a.a), gone: !/[\u0600-\u06FF]/.test(b.a), arabic: /قياس/.test(c.a) });
 });
+await item(29, 'with no alternative anywhere, the warnings stay and it is said; harm in the source forbids', async () => {
+  const q = 'مريض عنده نقص G6PD ومعه UTI، شو بنعطيه؟';
+  const r = await ask({ q, ids: near(/G6PD/).slice(0, 3), study: 1 }, web([], '', { first: 'لازم نتجنب الـ Sulfonamides لأنها بتسبب hemolytic anemia [1].\nالخيار الأنسب Amoxicillin [1].' }), TV);
+  return all({ warned: /نتجنب الـ Sulfonamides/.test(r.a), out: !/Amoxicillin/.test(r.a), said: /ما لقينا بديل لنقص G6PD/.test(r.a), harm: !/TMP/.test(gg(q, 'الخيار الأنسب هو الـ TMP-SMX [1].', 'Sulfonamides مع G6PD deficiency = hemolytic anemia')) });
+});
 // how old a source is (duckWeb.js)
 await item(30, 'an old source: a newer one is searched for and goes first, else its year is beside it', async () => {
   const old = { title: 'Urinary Tract Infections During Pregnancy', url: 'https://www.aafp.org/pubs/afp/issues/2000/0201/p713.html', content: 'In pregnancy nitrofurantoin is used, avoid at term.' }, now = { title: 'UTI in pregnancy', url: 'https://cks.nice.org.uk/x', content: 'In pregnancy nitrofurantoin is the first choice, avoid at term. Last revised 2025.' };

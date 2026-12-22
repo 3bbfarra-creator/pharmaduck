@@ -39,6 +39,8 @@ const bans = (s) => { const x = ar(s); return BAN.test(x) && !SAFE.test(x.replac
 const CLASS_ANY = /lactam|بيتا لاكتام|(?<![a-z])(?:arbs?|statins?|nsaids?)(?![a-z])|مضادات الالتهاب|مثبطات ace|ستاتين/i;
 // what the sources say of each drug for this group → (drug) → true when one of them allows it
 // «أوتار للكينولونات، وG6PD للسلفا»: the group is said of the drug in its own part, with a list that runs into it («A, B and C are safe in …»)
+// «Sulfonamides: hemolytic anemia بنقص G6PD» forbids without the word
+const HARM = /h[ae]+moly|انحلال|تكسر|تنحل|worsen|exacerbat|fluid retention|احتباس|بيزيد|بتزيد/i;
 const partOf = (s, has) => {
   const ps = s.split(/[،,]/), k = ps.findIndex(has);
   if (s.includes('|') || k < 0 || !named1(ps[k])) return s;
@@ -65,7 +67,7 @@ function backer(res, secs, own, strict = []) {
       const g = res.map((re, k) => (strict.includes(re) ? has(re, u.s) || alone.some((x) => has(re, x)) : inTitle[k] || [u.s, u.title, above, ...by].some((x) => has(re, x))));
       const inRow = res.some((re) => has(re, u.s));
       const of = strict.length ? partOf(u.s, (x) => strict.some((re) => has(re, x))) : u.s;
-      rows.push({ g, inRow, s: of, ids: found(of).map((x) => x.id), ban: bans(u.s) || bans(u.title) || (inRow && bans(u.head)) });
+      rows.push({ g, inRow, s: of, ids: found(of).map((x) => x.id), ban: bans(u.s) || (strict.length > 0 && inRow && HARM.test(ar(of))) || bans(u.title) || (inRow && bans(u.head)) });
     });
   });
   const about = (r, d) => r.ids.includes(d.id) || saysFam(d.w, r.s);
@@ -84,7 +86,10 @@ export const groupAr = (k) => G2[k][1];
 const NOTE = /^(?:في دوا ما لقينا مصدر بيحكي عنه ل.+، فما كتبناه\.|A drug with no source that speaks of .+ was left out\.)$/;
 const NOTE_AL = /^(?:في دوا ما بينفع ل.+، فما كتبناه\.|A drug that does not suit .+ was left out\.)$/;
 const NOTE_PREG = /^(?:المصدر ما ذكر تحذيرات الحمل \(.+\)\.|The source gives no pregnancy warnings \(.+\)\.)$/;
-export const isGroupNote = (l) => [NOTE, NOTE_AL, NOTE_PREG].some((re) => re.test(String(l).trim()));
+const NOTE_NONE = /^(?:ما لقينا بديل ل.+ بمصدر موثوق، .+\.|I found no alternative for .+ in a reliable source.+)$/;
+// what to avoid is known, and nothing to give is: said, with the warnings kept
+export const noAlt = (asked) => { const en = !/[\u0600-\u06FF]/.test(asked), g = groupsOf(asked), al = allergyOf(asked), n = [...g.map((k) => GROUPS[k][en ? 2 : 1]), ...al.name(en)].join(en ? ' and ' : ' و'); return en ? `I found no alternative for ${n} in a reliable source: ask the doctor or pharmacist.` : `ما لقينا بديل ${n} بمصدر موثوق، فالاختيار للطبيب أو الصيدلي.`; };
+export const isGroupNote = (l) => [NOTE, NOTE_AL, NOTE_PREG, NOTE_NONE].some((re) => re.test(String(l).trim()));
 
 // a suggested drug that a source limits for this group («avoid in the first trimester»), when the answer does not say so: the source's own
 // words. What is said of the family («Sulfonamides: avoid near term») is said of the drug, and of each part of a combination
@@ -141,6 +146,8 @@ export function offersAny(a, asked) {
   const mine = subsOf(asked);
   return String(a).split('\n').some((l) => { if (isGroupNote(l)) return false; const ds = found(l), r = rolesOf(l, ds); return ds.some((d, i) => r[i] !== 'ban' && !meet(subsOf(d.w), mine) && !(d.cls && r[i] !== 'offer')); });
 }
+// a warning with its source, about a drug
+export const warnsAny = (a) => String(a).split('\n').some((l) => { if (isGroupNote(l) || !/\[\d/.test(l)) return false; const ds = found(l), r = rolesOf(l, ds); return r.includes('ban'); });
 export const isSpecial = (asked) => groupsOf(asked).length > 0 || allergyOf(asked).any;
 // a drug offered to a pregnant woman whose sources give its dose and nothing of its safety: said
 const SPEAKS = /امن(?:ه|ين)?(?![\p{L}])|الاختيار|الخط الاول|\bsafe(?:ty|ly)?\b|first[- ](?:line|choice)|preferred|drugs? of choice|compatible|acceptable|category [abcdx]\b|fetal|foetal|fetus|foetus/iu;
