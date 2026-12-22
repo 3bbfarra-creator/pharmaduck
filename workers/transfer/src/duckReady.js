@@ -1,14 +1,14 @@
 // «تجهيز الأجوبة» (owner, 2026-12-22), free, on the test worker's cron (staging.yml, var DUCK_NIGHT = the site's address), once a
 // minute. While Quack is not published it works all day («سوي خطة أسرع»); at night (2:00 to 10:00 in Palestine, when Google's day is about to
 // end) Flash-Lite's leftovers help too. One request writes a section's questions with their answers; code keeps an answer only when
-// every line stands in the notes. One that fails is asked once more the long way, through /duck/ask with the Drive library beside the
-// section. A risky question (a dose, a pregnancy…) is never prepared. The chat offers them while a student types.
+// every line stands in the notes; one that fails is let go. The Drive library is not searched here: D1's free plan counts every row it
+// goes over, 5 million a day for all the account's databases, the real site's too (used up 2026-12-22). A risky question (a dose, a pregnancy…) is never prepared. The chat offers them while a student types.
 // A row belongs to its section's hash (duck/vh.json): when the section changes, its rows go and are written again.
 import { hashes, riskyOf } from './duckTrust.js';
 import { readJson } from './duckProof.js';
 import { store } from './duckStore.js';
 
-const PER = 3, SECS = 8, AT_ONCE = 2, TRIES = 1, HOLD = 5 * 60 * 1000;
+const PER = 3, SECS = 8;
 const LIST = new Request('https://duck.cache/ready-list2'), LAST = new Request('https://duck.cache/ready-last');
 const ASK = `إنت مساعد دراسة لطلاب الصيدلة. من المقطع [1] اللي بيجيك، اكتب ${PER} أسئلة ممكن طالب يسألها أو تيجي بالامتحان، وجواب كل واحد.
 السؤال:
@@ -26,11 +26,10 @@ let made = false;
 async function table(env) {
   if (made) return;
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS duck_ready (k TEXT PRIMARY KEY, h TEXT NOT NULL, q TEXT NOT NULL, v TEXT, bad INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL DEFAULT 0)').run();
-  await env.DB.prepare('CREATE INDEX IF NOT EXISTS duck_ready_todo ON duck_ready (bad, at) WHERE v IS NULL').run();
   made = true;
 }
 
-// the prepared questions, for the chat's suggestions: read from the table four times an hour at most
+// the prepared questions, for the chat's suggestions: read from the table once an hour at most
 export async function readyList(env, origin) {
   // last: what the night's last minute did, to see from outside that it works
   const [had, l] = await Promise.all([store.match(LIST), store.match(LAST)]), last = l ? await l.json() : null;
@@ -39,7 +38,7 @@ export async function readyList(env, origin) {
   const live = new Set(await hashes(origin));
   const r = await env.DB.prepare('SELECT q, h FROM duck_ready WHERE v IS NOT NULL').all();
   const out = { q: (r.results || []).filter((x) => live.has(x.h)).map((x) => x.q) };
-  if (out.q.length) await store.put(LIST, new Response(JSON.stringify(out), { headers: { 'Cache-Control': 'max-age=900' } }));
+  if (out.q.length) await store.put(LIST, new Response(JSON.stringify(out), { headers: { 'Cache-Control': 'max-age=3600' } }));
   return { ...out, last };
 }
 export async function readyFor(env, origin, k) {
@@ -57,7 +56,7 @@ export async function readyDrop(env, k) { try { await env.DB.prepare('UPDATE duc
 
 const good = (r) => r.chk && r.chk.v === 'site' && !(r.chk.nums || []).length && !r.none;
 const keep = ({ a, by, src, chk }) => JSON.stringify({ a, by, src, chk });
-// one minute of it. K: { origin, now, keyOf(q), sections(ids), write(prompt, sys, k) → { a, by }, check(q, a, section, by) → reply, ask(q, i) → [status, reply] }
+// one minute of it. K: { origin, now, keyOf(q), sections(ids), write(prompt, sys, k) → { a, by }, check(q, a, section, by) → reply }
 export async function nightStep(env, K) {
   await table(env);
   const hs = await hashes(K.origin);
@@ -72,7 +71,7 @@ export async function nightStep(env, K) {
   if (old.length) await env.DB.batch(old.map((h) => env.DB.prepare('DELETE FROM duck_ready WHERE h = ?').bind(h)));
   // in the order of the hashes, so every subject gets some from the start
   const got = new Set(have), next = Array.from(live).filter((h) => !got.has(h)).sort();
-  const did = { at: K.now, left: next.length, made: 0, kept: 0, again: 0, no: [] };
+  const did = { at: K.now, lib: (last && last.lib) || (await K.cost()), left: next.length, made: 0, kept: 0, no: [] };
   const secs = await K.sections(next.slice(0, SECS).map((h) => hs.indexOf(h)));
   await Promise.all(secs.map(async (d, n) => {
     const w = await K.write(`المقطع [1]:\n${d.s} · ${d.c || ''} · ${d.h}${d.en ? ` (${d.en})` : ''}\n${d.t}`, ASK, n);
@@ -91,19 +90,7 @@ export async function nightStep(env, K) {
     await env.DB.batch([put.bind('sec:' + h, h, '', null, 9), ...rows]);
     did.made += qs.length;
   }));
-  // the ones that failed, after every section had its turn
-  if (next.length <= SECS) {
-    const todo = (await env.DB.prepare(`SELECT k, h, q FROM duck_ready WHERE v IS NULL AND bad < ${TRIES} AND at < ? LIMIT 20`).bind(K.now - HOLD).all()).results || [];
-    did.again = todo.length;
-    did.done = !next.length && !todo.length;
-    await Promise.all(todo.filter((x) => live.has(x.h)).slice(0, AT_ONCE).map(async (x) => {
-      // held a few minutes, so the next minute does not take it too
-      await env.DB.prepare('UPDATE duck_ready SET at = ? WHERE k = ?').bind(K.now, x.k).run();
-      const [status, r] = await K.ask(x.q, hs.indexOf(x.h));
-      if (status !== 200 || r.by === 'duck') { did.no.push('busy: ' + (r.why || []).join(' · ').slice(0, 300)); return; }   // every model is out
-      if (good(r)) { await env.DB.prepare('UPDATE duck_ready SET v = ? WHERE k = ?').bind(keep(r), x.k).run(); did.kept++; } else await env.DB.prepare('UPDATE duck_ready SET bad = bad + 1 WHERE k = ?').bind(x.k).run();
-    }));
-  }
+  did.done = !next.length;
   await say(did);
   return did;
 }

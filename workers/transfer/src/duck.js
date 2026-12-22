@@ -1099,21 +1099,22 @@ export async function duckNight(env0, now) {
       const x = tidyText(a), secs = [d], r = await trust(env, day, { q, a: tidyRefs(plainSay(noTag(dropWords(x, strayWords(x, q + d.t))), { given: `${q}\n${d.t}`, many: false })), secs, hist: [], verify: false });
       return { a: r.a, by, src: srcOf(secs), chk: r.chk };
     },
-    ask: (q, i) => duck('/duck/ask', { id: 'night', q, ids: [i], pin: 1, study: 1 }, env, now, 'night', origin, true) });
+    // temporary (2026-12-22): how many of D1's 5 million rows a day one library search goes over
+    cost: async () => { const x = await env.DB.prepare('SELECT rowid FROM duck_lib WHERE duck_lib MATCH ? ORDER BY bm25(duck_lib) LIMIT 6').bind('"mechanism" OR "action" OR "beta" OR "blockers"').all().catch(() => null); return x && x.meta ? x.meta.rows_read : 0; } });
 }
 
-export async function duck(path, body, env0, now, ip, origin, paid = false) {
+export async function duck(path, body, env0, now, ip, origin) {
   const key = body && typeof body.gkey === 'string' && OWN_RE.test(body.gkey.trim()) ? body.gkey.trim() : '';
-  if (!key || env0.OWN) return duckOf(path, body, env0, now, ip, origin, paid);
+  if (!key || env0.OWN) return duckOf(path, body, env0, now, ip, origin);
   const env = Object.assign(Object.create(env0), { OWN: { key, id: await sha(key) } }), O = env.OWN;
-  let r = await duckOf(path, body, env, now, ip, origin, paid);
+  let r = await duckOf(path, body, env, now, ip, origin);
   if (!r) return r;
   if (r[0] === 503 && O.no) r = O.no;
   // both are used up: the key's day and the site's
   if (r[0] === 429 && !O.bad && ['limit', 'guest'].includes(r[1].error)) r = [429, { ...r[1], error: 'ownout' }];
   return O.bad ? [r[0], { ...r[1], own: 'bad' }] : r;
 }
-async function duckOf(path, body, env, now, ip, origin, paid) {
+async function duckOf(path, body, env, now, ip, origin) {
   store.use(env);
   const day = new Date(now).toISOString().slice(0, 10);
   if (path === '/duck/extra') {
@@ -1283,7 +1284,6 @@ async function duckOf(path, body, env, now, ip, origin, paid) {
 
   // the day's allowance: an account's or a device's, and the network's; `again` (the check question went wrong) is free, 10 a day
   const count = async () => {
-    if (paid) return { left: undefined, back: async () => undefined };
     await ensure(env);
     let acct = null;
     if (body && body.token) { try { acct = await accountOf(env, body.token, now); } catch (e) { acct = null; } }
