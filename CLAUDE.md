@@ -2,6 +2,14 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## Ponytail: always on (owner's rule, 2026-12-22)
+
+Every coding session works by the ponytail skill at level `full`, without the owner asking for it; it is loaded here:
+
+@.claude/skills/ponytail/SKILL.md
+
+The other rules in this file win over it: no test framework (check with lint, build and the running app), and what a rule here requires (scenes for a new challenge, the `sw.js` lists, translations…) is part of the task, not an extra. Copied from github.com/DietrichGebert/ponytail v5.4.0 (MIT), the skill only, without the plugin's hooks.
+
 ## Project shape
 
 Bun/npm workspaces monorepo (`apps/*`) for a React + PocketBase site (Arabic-first pharmacy study site with embedded games). It is scaffolded from Hostinger Horizons, so some tooling (visual-editor Vite plugins, `horizons-promote` hooks, `/hcgi/...` URL prefixes) belongs to that platform.
