@@ -109,6 +109,21 @@ export const EXAM = [
   // not study
   ['مين حيفوز بالدوري', 'say talk answer'],
   ['شو رايك بالسياسة', 'say talk'],
+  // the same mix-ups in other words (after the first run, 2026-12-22): they show whether a change was learned or only fits the lines above
+  ['ديجوكسين وفيوروسيمايد سوا', 'answer ddi'],
+  ['ibuprofen للحصبة؟', 'answer'],
+  ['عندي كم سؤال بدي حلهم معك', 'say'],
+  ['تقدر تحللي واجب الكيمياء', 'say'],
+  ['ارجع اكتبها بس اقصر بكتير', 'talk', { h: BB }],
+  ['ترجملي اللي كتبته', 'talk', { h: BB }],
+  ['رتبهم تحت بعض وحدة وحدة', 'talk', { h: BB }],
+  ['ذكرني شو كان اول سؤال سالته', 'talk', { h: BB }],
+  ['بدي تقرير مفصل يقارن بين انواع السكري', 'report'],
+  ['كيف اتذكر اسماء الـ aminoglycosides بسهولة', 'mnemo'],
+  ['اعملي بطاقات للـ NSAIDs وبعدين امتحان عليهم', 'cards+exam'],
+  ['مثل انك زبون بالصيدلية وانا الصيدلي', 'patient'],
+  ['شوفلي بالنت سعر Ozempic', 'web'],
+  ['اشرحلي دايما خطوة خطوة', 'say', { h: BB }],
 ];
 export const kindOf = (r) => (!r ? 'none' : r.say ? 'say' : r.ask ? 'ask' : (r.steps || []).map((x) => x.do).join('+') || 'none');
 // { ok, got }: is the reading one of the right ones, in the right sense

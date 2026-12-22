@@ -566,7 +566,7 @@ const routeSmart = (env, day, why = [], pre = 'rs:') => async (sys, text) => {
   for (const id of ['gemini', 'gemini31']) {
     const m = CHAIN.find((x) => x.id === id);
     try {
-      if (!m || (await bump(env, pre + id, day, +env.DUCK_ROUTE_SMART_DAY || ROUTE_SMART_DAY)) < 0) continue;
+      if (!m || (await bump(env, pre + id, day, +env.DUCK_ROUTE_SMART_DAY || ROUTE_SMART_DAY)) < 0) { why.push(id + ': share used'); continue; }
       if ((await bump(env, '*' + id, dayOf(m, day), capOf(env, m))) < 0) { why.push(id + ': day used'); continue; }
       const model = await pick(env, m);
       if (!model) { why.push(id + ': ' + whyNone(env, m)); continue; }
@@ -816,7 +816,8 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
     if (path === '/duck/missed') return missList(env, body, now, DOS);
     await ensure(env);
     // small: the small model alone · else as a student gets it, with an allowance of its own (not the students')
-    return route({ ...body, id: 'exam' }, env, now, bump, body.small ? null : routeSmart(env, day, [], 'rt:'), null, { exam: 1 });
+    const why = [];
+    return route({ ...body, id: 'exam' }, env, now, bump, body.small ? null : routeSmart(env, day, why, 'rt:'), null, { exam: 1, why });
   }
   // «بروبوزال»: the title check and the studies from PubMed, OpenAlex and Crossref (duckProp.js)
   { const pr = await prop(path, body, env, now); if (pr) return pr; }

@@ -2,6 +2,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Brain, CircleHelp, LoaderCircle, RotateCcw, Square, Check, X } from 'lucide-react';
 import { twPost } from '@/lib/tweaks';
 import { EXAM, mark } from '@/lib/duckUnderstand';
+import { toolAsk, webAsk } from '@/lib/duckTools';
+import { deckAsk } from '@/lib/duckDeck';
+import { propAsk } from '@/lib/duckProp';
 
 /* Quack's understanding on /dev (owner, 2026-12-22: «سوي 3و4…»): «امتحان الفهم» sends the messages of lib/duckUnderstand.js to
    the router and shows how many it read right, next to the run before it, so a change is measured; «شو ما فهم» lists the
@@ -24,20 +27,29 @@ export function DuckUnderstand() {
     let list = EXAM;
     // the messages developers marked in «شو ما فهم»
     try { const m = await twPost('/duck/missed', {}); list = [...EXAM, ...m.rows.filter((x) => x.want).map((x) => [x.q, x.want, x.prev ? { h: [{ q: x.prev, a: '…' }] } : {}])]; } catch { /* the fixed ones */ }
-    const r = { at: Date.now(), small, ok: 0, done: 0, all: list.length, err: 0, smart: 0, wrong: [], was: res && res.small === small && res.done === res.all ? { ok: res.ok, done: res.done } : res && res.was };
+    const r = { at: Date.now(), small, ok: 0, done: 0, all: list.length, err: 0, smart: 0, alone: 0, wrong: [], was: res && res.small === small && res.done === res.all ? { ok: res.ok, done: res.done } : res && res.was };
     for (const row of list) {
       if (stop.current) break;
       setBusy(`${r.done + r.err + 1} من ${list.length}`);
-      const o = row[2] || {}, t0 = Date.now();
+      const o = row[2] || {};
+      // the keyword rules' hint goes with it, as in the chat
+      const hint = propAsk(row[0]) ? 'prop' : deckAsk(row[0]) ? 'deck' : webAsk(row[0]) ? 'web' : toolAsk(row[0]) || '';
+      const ask1 = () => twPost('/duck/rtest', { q: row[0], h: o.h, cards: o.cards, hint: hint || undefined, small: small || undefined });
+      const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+      let used = true;
       try {
-        const x = await twPost('/duck/rtest', { q: row[0], h: o.h, cards: o.cards, small: small || undefined });
+        let x = await ask1();
+        // the exam asks Gemini far faster than students do: when a minute's limit is reached, wait and ask once more
+        if (x.need && !x.smart && /a min|busy|no reply/.test(x.why || '') && !stop.current) { setBusy(`${r.done + r.err + 1} من ${list.length} · بستنى Gemini`); await wait(45000); x = await ask1(); }
+        used = !!x.need;
+        if (x.need && !x.smart) r.alone++;
         const k = mark(row, x.out);
         r.done++; if (x.smart) r.smart++;
-        if (k.ok) r.ok++; else r.wrong.push({ q: row[0], want: row[1], got: k.got, first: x.first });
+        if (k.ok) r.ok++; else r.wrong.push({ q: row[0], want: row[1], got: k.got, first: x.first, smart: x.smart, why: x.need && !x.smart ? x.why || '؟' : '' });
       } catch { r.err++; if (r.err > 5 && !r.done) break; }
       setRes({ ...r });
       // Google's free limit is so many a minute
-      if (!small) await new Promise((ok) => setTimeout(ok, Math.max(0, 2500 - (Date.now() - t0))));
+      if (!small && used && !stop.current) await wait(3500);
     }
     try { localStorage.setItem(KEY, JSON.stringify(r)); } catch { /* full */ }
     setBusy('');
@@ -46,7 +58,7 @@ export function DuckUnderstand() {
   return (
     <section className="pd-dv-card">
       <h2><Brain size={18} /> امتحان الفهم</h2>
-      <p className="pd-dv-dim">{EXAM.length} رسالة زي ما بيكتبها الطلاب، ومع كل وحدة شو المفروض يفهم Quack منها. شغّله قبل وبعد أي تعديل عشان تعرف تحسّن ولا تراجع. «زي الطالب» بياخد حوالي 5 دقايق ومن حصة Gemini اليومية، فالأحسن مرة باليوم.</p>
+      <p className="pd-dv-dim">{EXAM.length} رسالة زي ما بيكتبها الطلاب، ومع كل وحدة شو المفروض يفهم Quack منها. شغّله قبل وبعد أي تعديل عشان تعرف تحسّن ولا تراجع. «زي الطالب» بياخد 6 لـ 12 دقيقة ومن حصة Gemini اليومية، فالأحسن مرة باليوم.</p>
       <div className="pd-dke-opts"><div>
         <button type="button" className={small ? '' : 'on'} onClick={() => setSmall(false)}>زي الطالب</button>
         <button type="button" className={small ? 'on' : ''} onClick={() => setSmall(true)}>الموديل الصغير لحاله</button>
@@ -57,11 +69,11 @@ export function DuckUnderstand() {
       {res && (
         <div className="pd-dkm">
           <div className={'pd-dkm-row ' + (p >= 85 ? 'ok' : p >= 70 ? 'warn' : 'bad')}>
-            <span className="pd-dkm-name"><b>فهم {res.ok} من {res.done}</b><small>{new Date(res.at).toLocaleString('ar')} · {res.small ? 'الموديل الصغير لحاله' : `زي الطالب · Gemini أكّد ${res.smart}`}{res.err ? ` · ما رد ${res.err}` : ''}</small></span>
+            <span className="pd-dkm-name"><b>فهم {res.ok} من {res.done}</b><small>{new Date(res.at).toLocaleString('ar')} · {res.small ? 'الموديل الصغير لحاله' : `زي الطالب · Gemini أكّد ${res.smart}${res.alone ? ` · ما رد على ${res.alone}` : ''}`}{res.err ? ` · ما رد ${res.err}` : ''}</small></span>
             <span className="pd-dkm-st"><b>{p}%</b>{res.was && <small>المرة اللي قبل {pct(res.was)}%</small>}</span>
             {res.wrong.length > 0 && (
               <ol className="pd-dke-wrong">
-                {res.wrong.map((w) => <li key={w.q}><b dir="auto">{w.q}</b><small>المفروض: {w.want.split(' ').map(nameOf).join(' أو ')} · فهمها: {nameOf(w.got)}</small></li>)}
+                {res.wrong.map((w) => <li key={w.q}><b dir="auto">{w.q}</b><small>المفروض: {w.want.split(' ').map(nameOf).join(' أو ')} · فهمها: {nameOf(w.got)}{w.smart ? ' · Gemini أكّدها' : ''}{w.why ? <span dir="ltr"> · Gemini: {w.why}</span> : null}</small></li>)}
               </ol>
             )}
           </div>

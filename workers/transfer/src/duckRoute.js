@@ -33,35 +33,40 @@ import { riskyOf } from './duckTrust.js';
 const ROUTE_DAY = 300;
 export const DOS = {
   answer: 'a normal question or explanation from the study notes (the default whenever knowledge of any subject is needed)',
-  talk: 'a real reply that needs no study facts beyond this conversation: what was said before, the last answer again (shorter, simpler wording, another language, as points), a comment or objection about an answer, a letter or message to write, advice on studying or motivation',
+  talk: 'write a text for the student that needs no study fact from outside this conversation: a recap of what was said, your last answer again in another form (length, wording, language, layout), an answer to a comment or objection about it, a letter or message, advice on studying or motivation',
   chapter: 'teach a whole chapter or lecture step by step («اشرحلي الشابتر التاني»)',
-  web: 'search the internet: the student asks for the web, or for news, prices, new approvals or anything after 2025 that study notes cannot have',
+  web: 'search the internet: always when the student says to look on the internet, and for news, prices, new approvals or anything after 2025 that study notes cannot have',
   exam: 'a mock exam or quiz with several questions',
-  cards: 'flashcards',
+  cards: 'flashcards (question on one side, answer on the other); only when the student wants flashcards, not for points, notes or a way to memorise',
   sum: 'a summary of a topic or chapter',
-  table: 'a comparison table',
+  table: 'a comparison table, when the student wants a table or a comparison laid out',
   flow: 'a diagram or flowchart',
   poster: 'a scientific poster',
   deck: 'a presentation / slides / PowerPoint',
-  report: 'write a research paper or report about a topic',
+  report: 'write a research paper or report (بحث، تقرير) about any topic, comparisons included, short or long',
   prop: 'a research proposal (unique title, previous studies, methodology)',
   plan: 'a study plan or schedule before an exam',
-  patient: 'role-play a virtual patient to practise counselling',
+  patient: 'you play a patient and the student talks to you, to practise; it needs no topic',
   viva: 'practise a project defence or oral exam',
   soap: 'analyse a patient case (SOAP)',
   calc: 'work out a number (a dose, a clearance…) from values the student gives; whether a drug suits a patient is "answer" and not this',
   ddi: 'drug-drug interactions',
   hot: 'what is most important / likely in the exam for a topic',
-  mnemo: 'a mnemonic or trick to memorise',
+  mnemo: 'a mnemonic, trick or easy way to memorise or remember something',
   convert: 'the same file in another format, nothing written again: a file the student sends, or the paper, summary or slides already made in this chat ("as Word", "I want it PDF", "turn my PDF into Word"). Needs "to": docx, pdf, pptx, jpg, png or txt',
 };
 const SYS = `You route messages of a university student (pharmacy first, any other university subject too) to the study assistant's tools. The student writes Palestinian Arabic, English or both, often with typos. First work out the nature of the message from its meaning and the conversation, never from single words: what does this student want to happen next, and do you already have what is needed for it? Reply with JSON only.
 Tools ("do"):
 ${Object.entries(DOS).map(([k, v]) => `- ${k}: ${v}`).join('\n')}
+Decide in this order and stop at the first that fits:
+1. The student names something to be made or done (a tool above): that tool. What they ask for decides, not the words of its topic: a paper about the differences between things is still a paper, a way to remember a list is still a mnemonic. Count what they ask for: every separate thing is a step of its own, so a message that joins two requests has two steps. "patient", "viva" and "convert" are right even with no topic or file yet; the tool asks for it.
+2. The message, however short and even with no verb, puts a drug, disease, test or study term in front of you and wants to know something about it: "answer" ("ddi" when it is about taking drugs together). Two drugs side by side ask whether they go together. A question that follows your last answer and asks why, how or what about something is "answer" too, even when the answer touched on it.
+3. The student waits for a text from you that needs no new fact: "talk". Asking for your last answer in another form, or for what was said earlier, is always this, since the reply is that text itself.
+4. Everything else: "say". A request for help that announces questions, homework or a subject without giving them has nothing in it to answer yet: "say", never "answer". So is a message that only sets how you should help from now on, with "how".
 Output one of:
 {"steps":[{"do":"<tool>","topic":"<the subject, standalone>","n":<number or 0>,"asks":"<only for answer: the study question itself, copied from the message, or completed from the conversation; empty when no actual question was given>","find":["<only for answer: English search words, drug names and scientific terms for the question; one entry for each separate part of it, 1 to 4>"],"hard":<only for answer: true when it takes reasoning over several facts: a patient case, a comparison with conditions, a difficult MCQ>,"teach":<only for answer: true when the student wants a concept or mechanism explained, false for an MCQ, true/false, a definition or a quick fact>,"means":"<what the student means, one full plain sentence in English>"}],"sure":<true, or false when you had to guess>}  — usually one step; two or three only when the student asks for several things in one message, in their order.
 {"ask":"<one short question back, in the student's language>","opts":[{"t":"<label>","do":"<tool>","topic":"…"}]}  — only when the message truly fits two different tools and the conversation does not settle it; 2 or 3 options.
-{"say":"<your reply to the student>","quick":["<short reply the student may tap>"],"sure":true}  — when there is nothing to answer or make yet: they want help but have not sent the question or the subject, they are lost or worried, they answer something you asked and still have to send the material, or it is a greeting, thanks, small talk, a joke, how they feel, a reaction to your answer ("got it", "wow", "no way") or anything else that asks for no knowledge. Be ready for any message. Write the reply yourself for this very message, in the student's language and dialect (simple Palestinian Arabic for Arabic), warm and natural, at most two short sentences: take in what they said and ask for the one thing you need next. They can type the question, or attach a picture or a file. "quick": 0 to 3 useful choices in the student's voice, such as how they want to be helped. Never state a study fact, a dose or an answer in "say", and never promise what the tools cannot do. If a real question or a clear request is there, use steps and not "say".
+{"say":"<your reply to the student>","quick":["<short reply the student may tap>"],"sure":true}  — when there is nothing to answer or make yet: they want help but have not sent the question or the subject, they are lost or worried, they answer something you asked and still have to send the material, or it is a greeting, thanks, small talk, a joke, how they feel, a reaction to your answer ("got it", "wow", "no way") or anything else that asks for no knowledge. Be ready for any message. Write the reply yourself for this very message, in the student's language and dialect (simple Palestinian Arabic for Arabic), warm and natural, at most two short sentences: take in what they said and ask for the one thing you need next. They can type the question, or attach a picture or a file. "quick": 0 to 3 useful choices in the student's voice, such as how they want to be helped. Never state a study fact, a dose or an answer in "say", never use it to promise a text the student is waiting for (that is "talk"), and never promise what the tools cannot do. If a real question or a clear request is there, use steps and not "say".
 You may add to any of them "how":"<one short instruction in Arabic>" when the message sets or changes the way the student wants to be helped from now on (hints without the answer, step by step, short, in English…), or "how":"normal" when they go back to normal answers. Leave it out otherwise. Add "again":true when the message says you misunderstood, or repeats the request before it in other words because the reply missed it; then read what they really wanted from both messages.
 A message that only asks for what was just made in another file format is always "convert", never a new report and never "edit". In a "report" step add "who" and "num" when the student gives the name and the university number to put on the file, and "size": "s" when a short or brief one is wanted, "l" when a long or detailed one is.
 Read every word by its sense in the whole sentence: a word with several senses (everyday and scientific, or the same spelling in the dialect) takes the one that fits who and what the sentence is about, and "means" says that sense outright.
@@ -105,6 +110,9 @@ export function routeOf(j, refs = []) {
   const out = readOf(j, refs);
   if (out && typeof j.how === 'string' && str(j.how, 160)) out.how = str(j.how, 160);
   if (out && j.again === true) out.again = true;
+  // an «answer» in which it found no question; not sent to the browser
+  const st = Array.isArray(j && j.steps) ? j.steps[0] : j;
+  if (out && out.steps && out.steps[0].do === 'answer' && !str(st && st.asks, 200)) Object.defineProperty(out, 'blank', { value: true });
   return out;
 }
 // what the search and the writer of an answer need to know about the question
@@ -162,9 +170,7 @@ export async function think(env, text, refs = []) {
     const j = jsonIn(a), o = routeOf(j, refs);
     if (!o) return null;
     // an «answer» in which it found no question is a guess too
-    const st = Array.isArray(j.steps) ? j.steps[0] : j;
-    const blank = !!(o.steps && o.steps[0].do === 'answer' && !str(st && st.asks, 200));
-    return { out: o, sure: String(j.sure) !== 'false' && !blank };
+    return { out: o, sure: String(j.sure) !== 'false' && !o.blank };
   } });
   return { out, model, sure };
 }
@@ -182,7 +188,7 @@ export async function route(body, env, now, bump, smart, miss, opt = {}) {
   const cards = (Array.isArray(body.cards) ? body.cards : []).slice(0, 3).map((x) => ({ ref: str(x && x.ref, 3), say: str(x && x.say, 1200) })).filter((x) => /^c\d$/.test(x.ref) && x.say);
   const refs = cards.map((x) => x.ref);
   const mem = str(body.mem, 1500), how = str(body.how, 160), hint = str(body.hint, 20), file = str(body.file, 5).replace(/[^a-z]/g, '');
-  const key = new Request('https://duck.cache/route/' + (await sha('v7|' + mem + '|' + file + '|' + how + '|' + hint + '|' + q.toLowerCase() + '|' + h.map((x) => x.q + '>' + x.a).join('|') + '|' + cards.map((x) => x.ref + x.say).join('|'))));
+  const key = new Request('https://duck.cache/route/' + (await sha('v8|' + mem + '|' + file + '|' + how + '|' + hint + '|' + q.toLowerCase() + '|' + h.map((x) => x.q + '>' + x.a).join('|') + '|' + cards.map((x) => x.ref + x.say).join('|'))));
   const hit = opt.exam ? null : await caches.default.match(key);
   if (hit) return [200, await hit.json()];
   const day = new Date(now).toISOString().slice(0, 10);
@@ -190,14 +196,23 @@ export async function route(body, env, now, bump, smart, miss, opt = {}) {
   const text = (mem ? `Earlier in this chat (memory):\n${mem}\n\n` : '') + (h.length ? 'Conversation so far:\n' + h.map((x) => `Student: ${x.q}\nAssistant: ${x.a}`).join('\n') + '\n\n' : '')
     + (how ? `How the student asked to be helped: ${how}\n\n` : '')
     + (cards.length ? 'Cards:\n' + cards.map((x) => `${x.ref} = ${x.say}`).join('\n') + '\n\n' : '') + (file ? `The student attached a file with this message (${file}).\n` : '') + `New message: ${q}`;
-  let out = null, sure = false, why = '', first = null, own = false;
+  let out = null, sure = false, why = '', first = null, own = false, need = false;
   try { const r = await think(env, text, refs); out = first = r.out; sure = own = r.sure; } catch (e) { why = String((e && e.message) || e).slice(0, 160); }
+  // where the keyword rules see a tool and it sees another, or the internet asked for and missed, Gemini decides
   // the small model is weak at changing a card, and at seeing that a short message after one is about it
   // and at writing a reply in Arabic
   // and at a word with two senses: a question about a patient or a dose is confirmed
-  if (out && (riskyOf('', q) || out.ask || out.say || out.again || (out.steps && out.steps[0].do === 'talk') || (hint && out.steps[0].do === 'answer') || out.steps.some((x) => x.do === 'edit') || (cards.length && q.split(' ').length <= 12 && out.steps[0].do === 'answer'))) sure = false;
+  if (out && (riskyOf('', q) || out.ask || out.say || out.again || (out.steps && out.steps[0].do === 'talk') || (hint && !out.steps.some((x) => x.do === hint)) || out.steps.some((x) => x.do === 'edit') || (cards.length && q.split(' ').length <= 12 && out.steps[0].do === 'answer'))) sure = false;
   // with a file attached the chat only asks whether it is a conversion: no second opinion on the rest
-  if (!sure && smart && !(file && out && out.steps && out.steps[0].do !== 'convert')) { const b = await thinkSmart(smart, text, refs); if (b) { out = { ...b, sure: 2 }; sure = true; } }
+  if (!sure && smart && !(file && out && out.steps && out.steps[0].do !== 'convert')) {
+    need = true;
+    const b = await thinkSmart(smart, text, refs);
+    if (b) {
+      out = { ...b, sure: 2 }; sure = true;
+      // both found no question in it: answered from the conversation, which still turns to the notes when a fact is needed
+      if (b.blank && b.steps.length === 1) out.steps = [{ do: 'talk', topic: b.steps[0].topic, n: 0, ...(b.steps[0].mean ? { mean: b.steps[0].mean } : {}) }];
+    }
+  }
   // a calculation needs a number to work with
   const nums = /[0-9٠-٩]/.test(q + h.map((x) => x.q).join(' ')) || hint === 'calc';
   if (out && out.steps) out.steps = out.steps.map((x) => {
@@ -208,7 +223,7 @@ export async function route(body, env, now, bump, smart, miss, opt = {}) {
     return s;
   });
   const did = (x) => (!x ? '' : x.say ? 'say' : x.ask ? 'ask' : x.steps.map((y) => `${y.do}${y.topic ? ': ' + y.topic : ''}`).join(' + '));
-  if (opt.exam) return [200, { out, first: did(first), smart: !!(out && out.sure === 2), why }];
+  if (opt.exam) return [200, { out, first: did(first), smart: !!(out && out.sure === 2), need, why: why || (opt.why || []).join(' · ') }];
   // with a file only «is it a conversion?» was asked, so nothing is learned from it
   if (miss && !file) {
     const prev = h.length ? h[h.length - 1].q : '';
