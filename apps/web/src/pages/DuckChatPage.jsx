@@ -124,6 +124,57 @@ function Hints({ t, mini }) {
   }, [mini]);
   return <span key={mini ? 'm' : k} className="pd-dkc-hint" aria-hidden="true">{t(mini ? 'duck.more' : 'duck.hints.' + 'abc'[k])}</span>;
 }
+// the empty chat's duck listens while the text field is focused
+function HomeDuck({ box }) {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    const el = box.current, put = () => setOn(document.activeElement === el);
+    put();
+    el.addEventListener('focus', put); el.addEventListener('blur', put);
+    return () => { el.removeEventListener('focus', put); el.removeEventListener('blur', put); };
+  }, [box]);
+  return <QuackDuck mood={on ? 'listen' : 'idle'} size={168} />;
+}
+/* The form at the bottom, which folds while the student reads further up. Folding and focus live here and not in the page:
+   drawing the whole chat again for them held the motion back on a phone. */
+function Bar({ n, busy, idle, box, bar, onSubmit, children }) {
+  const [focus, setFocus] = useState(false);
+  const [far, setFar] = useState(false);
+  const going = useRef(false);                    // the page is on its way to the end by itself
+  useLayoutEffect(() => { if (n || busy) { going.current = true; setFar(false); toEnd(); } }, [n, busy]);
+  useEffect(() => {
+    let last = window.scrollY;
+    // sending leaves the text field focused: a pull up by hand lets it go, so the box can fold. By hand only (a finger or a
+    // wheel): a phone also moves the page by itself when its keyboard opens
+    let hand = false;
+    const pull = () => { hand = true; };
+    const rest = () => { hand = false; };
+    const on = () => {
+      const y = window.scrollY, left = document.documentElement.scrollHeight - window.innerHeight - y;
+      if (y < last - 2) going.current = false;   // the student went up himself
+      const el = box.current;
+      if (y < last - 2 && left > FAR && hand && el && el === document.activeElement && !el.value) el.blur();
+      last = y;
+      if (left < NEAR) { going.current = false; setFar(false); } else if (left > FAR && !going.current) setFar(true);
+    };
+    const evs = [['scroll', on], ['touchmove', pull], ['wheel', pull], ['focusin', rest]];
+    evs.forEach(([k, f]) => window.addEventListener(k, f, { passive: true }));
+    return () => evs.forEach(([k, f]) => window.removeEventListener(k, f));
+  }, [box]);
+  // folded only when nothing is being written, attached or worked on
+  const mini = far && !!n && idle && !focus && !busy;
+  const wasMini = useRef(false);
+  useLayoutEffect(() => { wasMini.current = mini; }, [mini]);
+  // the form's height before the box folds: it is kept, so nothing in the chat moves
+  const full = useRef(0);
+  if (bar.current && mini && !wasMini.current) full.current = bar.current.offsetHeight;
+  return (
+    <form ref={bar} className={'pd-dkc-bar' + (mini ? ' mini' : '')} style={full.current ? { minHeight: full.current } : undefined} onSubmit={(e) => { e.preventDefault(); onSubmit(); }}
+      onMouseDown={(e) => { if (e.target.closest('button')) e.preventDefault(); }}>
+      {children({ mini, focus, setFocus })}
+    </form>
+  );
+}
 /* A picture or a file with the question (owner, 2026-12-20: «امكانية ارسال صور أو ملفات ويقرأها عشان يجاوب»).
    A picture is made small here (PIC_SIDE, JPEG) and read by the worker's /duck/see first; the chat keeps only a tiny copy.
    A file (.pdf .pptx .docx .txt .md) is read here by lib/builder/read.js (text, OCR for scanned pages), the
@@ -247,23 +298,21 @@ export default function DuckChatPage() {
   const bar = useRef(null);                       // the form, stuck to the screen's end
   const card = useRef(null);                      // the box in it
   const plane = useRef(null);                     // the arrow that flies when a message is sent
-  const [focus, setFocus] = useState(false);
-  const [far, setFar] = useState(false);
   const [seenN, setSeenN] = useState(0);          // messages that were there when the chat was opened: they do not animate
-  const going = useRef(false);                    // the page is on its way to the end by itself
-  // the developers' dock (DevLayer) sits right above the box, not on it: the page tells the site how high the box reaches
+  // the developers' dock (DevLayer) sits right above the box, not on it: the page tells it how high the box
+  // reaches. Told to the dock alone: on the body it made the browser work the whole page's styles out again at every frame
   useEffect(() => {
     const el = card.current;
     if (!el) return undefined;
     const B = document.body;
-    const put = () => { const r = el.getBoundingClientRect(); B.style.setProperty('--pd-dkc-top', Math.max(0, window.innerHeight - r.top) + 'px'); };
+    const put = () => { const d = document.querySelector('.pd-dock'); if (d) d.style.setProperty('--pd-dkc-top', Math.max(0, window.innerHeight - el.getBoundingClientRect().top) + 'px'); };
     B.classList.add('pd-dkc-on');
     put();
     const ro = new ResizeObserver(put);
     ro.observe(el);
     window.addEventListener('resize', put);
     window.addEventListener('scroll', put, { passive: true });
-    return () => { ro.disconnect(); window.removeEventListener('resize', put); window.removeEventListener('scroll', put); B.classList.remove('pd-dkc-on'); B.style.removeProperty('--pd-dkc-top'); };
+    return () => { ro.disconnect(); window.removeEventListener('resize', put); window.removeEventListener('scroll', put); B.classList.remove('pd-dkc-on'); };
   }, []);
   const [zoom, setZoom] = useState(null);         // a picture of an answer, shown big
   const [q, setQ] = useState('');
@@ -287,30 +336,6 @@ export default function DuckChatPage() {
     });
   }, [msgs]);  // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { storeChats(chats); }, [chats]);
-  useLayoutEffect(() => { if (msgs.length || busy) { going.current = true; setFar(false); toEnd(); } }, [msgs.length, busy]);
-  useEffect(() => {
-    let last = window.scrollY;
-    // sending leaves the text field focused: a pull up by hand lets it go, so the box can fold. By hand only (a finger or a
-    // wheel): a phone also moves the page by itself when its keyboard opens
-    let hand = false;
-    const pull = () => { hand = true; };
-    const rest = () => { hand = false; };
-    const on = () => {
-      const y = window.scrollY, left = document.documentElement.scrollHeight - window.innerHeight - y;
-      if (y < last - 2) going.current = false;   // the student went up himself
-      const el = box.current;
-      if (y < last - 2 && left > FAR && hand && el && el === document.activeElement && !el.value) el.blur();
-      last = y;
-      if (left < NEAR) { going.current = false; setFar(false); } else if (left > FAR && !going.current) setFar(true);
-    };
-    const evs = [['scroll', on], ['touchmove', pull], ['wheel', pull], ['focusin', rest]];
-    evs.forEach(([k, f]) => window.addEventListener(k, f, { passive: true }));
-    return () => evs.forEach(([k, f]) => window.removeEventListener(k, f));
-  }, []);
-  // folded only when nothing is being written, attached or worked on
-  const mini = far && !!msgs.length && !q && !att && !focus && !busy;
-  const wasMini = useRef(false);
-  useLayoutEffect(() => { wasMini.current = mini; }, [mini]);
   useEffect(() => { if (box.current && window.matchMedia('(min-width: 769px)').matches) box.current.focus(); }, []);
   // older turns go into the chat's memory, behind the scenes; a failure just waits for the next message
   const folding = useRef(false);
@@ -476,7 +501,6 @@ export default function DuckChatPage() {
   const cmdNow = readCommand(q);
   // questions answered at night that fit what is being typed: a tap gets the answer at once, free. Enter still sends what was typed
   const [ready, setReady] = useState([]);
-  useEffect(() => { if (focus && !ready.length) readyQs().then(setReady); }, [focus]);  // eslint-disable-line react-hooks/exhaustive-deps
   const offers = busy || shut || att || q.startsWith('/') ? [] : matchReady(ready, q);
   // it stands alone, so the conversation does not go with it
   const askReady = (x) => { setMsgs((m) => [...m, { me: 1, t: x }]); sendFx(); typing(''); ask(x, []); };
@@ -766,9 +790,6 @@ export default function DuckChatPage() {
   const lastA = msgs.reduce((at2, m, i) => (isText(m) ? i : at2), -1);
   const moodOf = (m, i) => (m.chk && (m.chk.no || ['none', 'out', 'mineOut'].includes(m.chk.v)) ? 'unsure' : i >= seenN ? 'found' : 'idle');
   const cant = busy || !!(att && att.wait) || ((q.trim().length < least || (cmdNow && cmdNow.cmd.need && !cmdNow.rest && !menu.length)) && !(att && att.k));
-  // the form's height before the box folds: it is kept, so nothing in the chat moves
-  const full = useRef(0);
-  if (bar.current && mini && !wasMini.current) full.current = bar.current.offsetHeight;
 
   return (
     <div className="pd-dkc" dir={en ? 'ltr' : 'rtl'}>
@@ -813,7 +834,7 @@ export default function DuckChatPage() {
       <div className="pd-dkc-list" aria-live="polite">
         {!msgs.length && (
           <div className="pd-dkc-hi">
-            <QuackDuck mood={focus ? 'listen' : 'idle'} size={168} />
+            <HomeDuck box={box} />
             <h1>{t('duck.hello')}</h1>
             <div className="pd-dkc-do">
               {DO.map(([k, Ico]) => <button type="button" key={k} onClick={() => startDo(k)}><Ico size={24} aria-hidden="true" /><span>{t('duck.do.' + k)}</span></button>)}
@@ -1034,8 +1055,7 @@ export default function DuckChatPage() {
       {/* the box to write in, like Claude's (owner, 2026-12-21: «make the typing bar just like yours»): one rounded card
           with the attachment on top and one row under it: «+» to attach, the text, send (the owner's drawing, 2026-12-22) */}
       {/* folded far from the chat's end: the form keeps its full height, also while the box opens again, so nothing in the chat moves */}
-      <form ref={bar} className={'pd-dkc-bar' + (mini ? ' mini' : '')} style={full.current ? { minHeight: full.current } : undefined} onSubmit={(e) => { e.preventDefault(); submit(); }}
-        onMouseDown={(e) => { if (e.target.closest('button')) e.preventDefault(); }}>
+      <Bar n={msgs.length} busy={busy} idle={!q && !att} box={box} bar={bar} onSubmit={submit}>{({ mini, focus, setFocus }) => (<>
         <div ref={card} className={'pd-dkc-box' + (busy ? ' busy' : '') + (focus ? ' focus' : '')} onClick={(e) => { if (e.target === e.currentTarget && box.current) box.current.focus(); }}>
           {msgs.length > 0 && !menu.length && !offers.length && !(cmdNow && !cmdNow.rest) && <span className="pd-dkc-peek" aria-hidden="true"><QuackDuck mood="still" size={60} /></span>}
           {menu.length > 0 && (
@@ -1071,7 +1091,7 @@ export default function DuckChatPage() {
             <input ref={pickRef} type="file" accept={ACCEPT} hidden onChange={(e) => { attach(e.target.files && e.target.files[0]); e.target.value = ''; }} />
             <button type="button" className="pd-dkc-add" onClick={() => { addTo.current = null; if (pickRef.current) pickRef.current.click(); }} disabled={mini || busy || !!(att && att.wait)} aria-label={t('duck.att.add')} title={t('duck.att.add')}><Plus size={20} /></button>
             <div className="pd-dkc-field">
-              <textarea ref={box} value={q} maxLength={2000} rows={1} placeholder={att && att.k ? t('duck.att.box') : focus || att ? t('duck.box') : ''} aria-label={t('duck.boxLabel')} onFocus={() => setFocus(true)} onBlur={() => setFocus(false)} dir={!q || q === '/' ? (en ? 'ltr' : 'rtl') : 'auto'}
+              <textarea ref={box} value={q} maxLength={2000} rows={1} placeholder={att && att.k ? t('duck.att.box') : focus || att ? t('duck.box') : ''} aria-label={t('duck.boxLabel')} onFocus={() => { setFocus(true); if (!ready.length) readyQs().then(setReady); }} onBlur={() => setFocus(false)} dir={!q || q === '/' ? (en ? 'ltr' : 'rtl') : 'auto'}
                 aria-autocomplete="list" aria-controls={menu.length ? 'pd-dkc-cmds' : undefined} aria-activedescendant={menu.length ? 'pd-dkc-cmd-' + at : undefined}
                 onChange={(e) => typing(e.target.value)}
                 onPaste={(e) => { const f = Array.from((e.clipboardData && e.clipboardData.files) || []).find(isPic); if (f) { e.preventDefault(); attach(f); } }}
@@ -1095,7 +1115,7 @@ export default function DuckChatPage() {
           </div>
         </div>
         <p className="pd-dk-note">{t('duck.note')}</p>
-      </form>
+      </>)}</Bar>
       {zoom && createPortal(
         <div className="pd-dkc-zoom" role="dialog" aria-label={zoom[1] || zoom[2]} onClick={() => setZoom(null)}>
           <figure onClick={(e) => e.stopPropagation()}>

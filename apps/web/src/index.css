@@ -3056,12 +3056,12 @@ html.pd-light .md-hub .md-hub-lb{background:linear-gradient(90deg,#FEF3C7,#FDE68
 .pd-dkc-bad p{margin:0 0 6px;font-size:14px}
 .pd-dkc-bad button{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:6px 10px;border-radius:10px;border:1px solid currentColor;background:transparent;color:inherit;font:inherit;font-size:12px;cursor:pointer}
 html.pd-light .pd-dkc-bad{color:#b91c1c}
-.pd-dkc-bar{position:sticky;bottom:0;z-index:5;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:10px 0 calc(4px + env(safe-area-inset-bottom));pointer-events:none;transition:padding .3s}
+.pd-dkc-bar{position:sticky;bottom:0;z-index:5;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:10px 0 calc(4px + env(safe-area-inset-bottom));pointer-events:none;transition:padding .34s cubic-bezier(.22,.8,.3,1)}
 .pd-dkc-bar>*{pointer-events:auto}
 /* the talk fades out behind the box, down to the screen's end */
 .pd-dkc-bar::before{content:'';position:absolute;z-index:-1;inset:-26px -10px 0;background:linear-gradient(to top,var(--dkc-bg) calc(100% - 46px),transparent);pointer-events:none;transition:top .34s cubic-bezier(.22,.8,.3,1)}
 .pd-dkc-bar.mini::before{top:calc(100% - 104px - env(safe-area-inset-bottom))}
-.pd-dkc .pd-dk-note{max-height:60px;text-wrap:balance;margin:0;padding:6px 8px;overflow:hidden;font-size:12px;line-height:1.5;transition:max-height .3s,padding .3s,opacity .2s}
+.pd-dkc .pd-dk-note{max-height:60px;text-wrap:balance;margin:0;padding:6px 8px;overflow:hidden;font-size:12px;line-height:1.5;transition:max-height .34s cubic-bezier(.22,.8,.3,1),padding .34s cubic-bezier(.22,.8,.3,1),opacity .2s}
 .pd-dkc-bar.mini .pd-dk-note{max-height:0;padding-block:0;opacity:0}
 .pd-dkc-bar.mini{padding-bottom:calc(14px + env(safe-area-inset-bottom))}
 .pd-dkc-tools{display:inline-flex;gap:6px}
@@ -3275,7 +3275,7 @@ mark.pd-dk-num{background:rgba(245,158,11,.22);color:inherit;border-radius:4px;p
 .pd-dkc-th{display:block;max-width:180px;max-height:180px;border-radius:12px;margin-bottom:6px;background:#fff}
 .pd-dkc-file{display:flex;align-items:center;gap:6px;margin-bottom:6px;padding:6px 10px;border-radius:10px;background:rgba(0,0,0,.12);font-size:13px;font-weight:700}
 .pd-dkc-file small{font-weight:500;opacity:.8}
-.pd-dkc-box{width:100%;max-width:880px;min-height:calc(var(--dkc-tap) + 14px);display:flex;flex-direction:column;justify-content:center;padding:0 6px;border-radius:32px;border:1px solid var(--pd-line-2);background:var(--pd-bg-2);cursor:text;transition:max-width .34s cubic-bezier(.22,.8,.3,1),min-height .34s cubic-bezier(.22,.8,.3,1),border-color .2s,box-shadow .2s}
+.pd-dkc-box{width:100%;max-width:880px;min-height:calc(var(--dkc-tap) + 14px);display:flex;flex-direction:column;justify-content:center;padding:0 6px;border-radius:32px;border:1px solid var(--pd-line-2);background:var(--pd-bg-2);cursor:text;transition:width .34s cubic-bezier(.22,.8,.3,1),min-height .34s cubic-bezier(.22,.8,.3,1),border-color .2s,box-shadow .2s}
 .pd-dkc-box{position:relative}
 .pd-dkc-cmds{position:absolute;inset-inline:0;bottom:calc(100% + 8px);z-index:5;margin:0;padding:6px;list-style:none;max-height:min(380px,46vh);overflow:auto;overscroll-behavior:contain;border:1px solid var(--pd-line-2);border-radius:18px;background:var(--pd-bg-2);box-shadow:0 12px 30px rgba(0,0,0,.3);color:var(--pd-text);font-size:14px;cursor:default}
 .pd-dkc-cmds li{display:flex;align-items:baseline;gap:12px;min-height:44px;padding:10px 12px;border-radius:12px;cursor:pointer}
@@ -3528,8 +3528,8 @@ body.pd-dkc-on .pd-footer{display:none}
 .pd-dkc-peek{position:absolute;bottom:100%;right:24px;width:60px;height:34px;direction:ltr;overflow:hidden;pointer-events:none}
 .pd-dkc-peek .pd-qd{transform:translateY(46px);transition:transform .34s cubic-bezier(.3,1.5,.5,1)}
 .pd-dkc-box.focus:not(.busy) .pd-dkc-peek .pd-qd{transform:none}
-/* folded: the same row, narrower, its «+» gone; a tap on it is still a tap on the text field, so the keyboard opens */
-.pd-dkc-bar.mini .pd-dkc-box{max-width:196px;min-height:52px;box-shadow:0 6px 22px rgba(4,40,26,.2)}
+/* folded: the same row, narrower (width and not max-width: from 880px, half the motion passed unseen on a phone), its «+» gone; a tap on it is still a tap on the text field, so the keyboard opens */
+.pd-dkc-bar.mini .pd-dkc-box{width:196px;min-height:52px;box-shadow:0 6px 22px rgba(4,40,26,.2)}
 .pd-dkc-bar.mini .pd-dkc-add{width:0;opacity:0;visibility:hidden}
 .pd-dkc-bar.mini .pd-dkc-row{margin-block:3px}
 .pd-dkc-row{transition:margin .34s cubic-bezier(.22,.8,.3,1)}
@@ -3540,7 +3540,7 @@ body.pd-dkc-on .pd-footer{display:none}
   .pd-dkc-hint{font-size:17px}
   .pd-dkc-hi h1{font-size:30px}
   .pd-dkc-do button{min-height:104px;font-size:16.5px}
-  .pd-dkc-bar.mini .pd-dkc-box{max-width:220px;min-height:58px}
+  .pd-dkc-bar.mini .pd-dkc-box{width:220px;min-height:58px}
 }
 @media (prefers-reduced-motion:reduce){
   .pd-qd,.pd-qd *,.pd-qwalk .prints svg,.pd-dkc-me,.pd-dkc-ans>*,.pd-dkc-ans>.pd-dk-txt>*,.pd-dkc-top .pd-dk-trust,.pd-dkc-hint,.pd-dkc-bar,.pd-dkc-bar::before,.pd-dkc-box,.pd-dkc-row,.pd-dkc-add,.pd-dkc .pd-dk-note,.pd-dkc-send,.pd-dkc-send .go{animation:none !important;transition:none !important}
