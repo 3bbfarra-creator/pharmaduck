@@ -17,26 +17,27 @@ import { loadPdfjs, openPdf } from '@/lib/pdfjs.js';
    files come from jsDelivr, pinned. Handwriting and drawn tick marks are beyond it: a past question whose answer was
    only ticked comes out without an answer, and the rules stop publishing until a developer marks it. */
 const workers = {};
-export async function worker(langs, say) {   // also used by lib/pdfSearch.js
-  if (!workers[langs]) {
+export async function worker(langs, say, slot = 0) {   // also used by lib/pdfSearch.js; slot 1 = the second reader (readPdf)
+  const key = langs + (slot || '');
+  if (!workers[key]) {
     if (say) say('عم بحمّل قارئ الصور (أول مرة بس)…');
-    workers[langs] = (async () => {
+    workers[key] = (async () => {
       const { createWorker } = await import('tesseract.js');
       return createWorker(langs.split('+'), 1, {
         workerPath: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js',
         corePath: 'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1',   // the language data: tesseract's own jsDelivr default
       });
-    })().catch((e) => { delete workers[langs]; throw Object.assign(new Error('ocr-load'), { code: 'ocrload', cause: e }); });
+    })().catch((e) => { delete workers[key]; throw Object.assign(new Error('ocr-load'), { code: 'ocrload', cause: e }); });
   }
-  return workers[langs];
+  return workers[key];
 }
 // English first (most slides and exams; an Arabic model in the mix turns short English words like «IgD» into Arabic
 // letters). When English reads badly (confidence under 70), English + Arabic reads it again and the better one wins.
-export async function ocr(img, say) {   // also used by lib/duckConvert.js
-  const en = (await (await worker('eng', say)).recognize(img)).data;
+export async function ocr(img, say, slot = 0) {   // also used by lib/duckConvert.js
+  const en = (await (await worker('eng', say, slot)).recognize(img)).data;
   let best = en;
   if ((en.confidence || 0) < 70) {
-    const mix = (await (await worker('eng+ara', say)).recognize(img)).data;
+    const mix = (await (await worker('eng+ara', say, slot)).recognize(img)).data;
     if ((mix.confidence || 0) > (en.confidence || 0)) best = mix;
   }
   return String(best.text || '').split(/\n/).map((l) => l.trim()).filter((l) => l.length > 1 && /[A-Za-z\u0600-\u06FF0-9]/.test(l));
@@ -159,48 +160,59 @@ export async function readDocx(buf, say) {
 }
 
 /* ---------- PDF ---------- */
-// max: read only the first pages («اسأل البطة» reads a student's file up to its own limit)
-export async function readPdf(buf, say, onPage, max) {
+// two pages at a time on a computer; a phone's memory holds one reader
+const readers = () => (window.matchMedia('(pointer: coarse)').matches || (navigator.hardwareConcurrency || 2) < 4 ? 1 : 2);
+// a picture's fingerprint, so a slide background or logo repeated on every page is read once, on the first page it is on
+async function picId(page, id, img) {
+  const o = img || await new Promise((ok) => { (id.startsWith('g_') ? page.commonObjs : page.objs).get(id, ok); setTimeout(ok, 3000); });
+  if (!o) return '';
+  let d = o.data, step = d ? Math.max(1, Math.floor(d.length / 20011)) : 1;
+  if (o.bitmap) {
+    const c = document.createElement('canvas');
+    c.width = c.height = 96;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(o.bitmap, 0, 0, 96, 96);
+    d = g.getImageData(0, 0, 96, 96).data; step = 1;
+  }
+  if (!d) return '';
+  let h = 2166136261;
+  for (let i = 0; i < d.length; i += step) h = Math.imul(h ^ d[i], 16777619);
+  return `${o.width}x${o.height}:${h >>> 0}`;
+}
+// max: read only the first pages. later («اسأل البطة»): { ready(pages, left), stop() } — when at least half the pages have
+// their own text, ready() gets it at once and the pictures are read after it; stop() ends that reading
+export async function readPdf(buf, say, onPage, max, later) {
   const doc = await openPdf(buf);   // lib/pdfjs.js: the error carries pdfpass / pdfbad / pdfread
   const pdfjs = await loadPdfjs();
   const pages = [];
   const scans = {};   // page number → OCR lines (a scanned page, or one with a big picture on it)
+  const need = [];    // the pages to read as pictures: { n, whole }
+  const seen = new Set();
   const note = { ocr: 0, ocrBad: 0, ocrOff: '' };
   const last = Math.min(doc.numPages, max || Infinity);
   for (let n = 1; n <= last; n++) {
     if (onPage) onPage(n, doc.numPages);
     const page = await doc.getPage(n);
     const tc = await page.getTextContent().catch(() => ({ items: [] }));
-    const chars = tc.items.reduce((a, it) => a + String(it.str || '').trim().length, 0);
-    // a picture big enough to hold text (not a logo or a background strip on every slide); w×h in the picture's own pixels
+    const whole = tc.items.reduce((a, it) => a + String(it.str || '').trim().length, 0) < 40;
+    // a picture big enough to hold text (not a logo) and not read on a page before; w×h in the picture's own pixels
     let bigPic = false;
-    try {
-      const ops = await page.getOperatorList();
-      ops.fnArray.forEach((f, i) => {
-        const a = ops.argsArray[i] || [];
-        const w = f === pdfjs.OPS.paintInlineImageXObject ? (a[0] && a[0].width) : a[1];
-        const h = f === pdfjs.OPS.paintInlineImageXObject ? (a[0] && a[0].height) : a[2];
-        if ((f === pdfjs.OPS.paintImageXObject || f === pdfjs.OPS.paintJpegXObject || f === pdfjs.OPS.paintInlineImageXObject) && (!w || !h || w * h >= 160000)) bigPic = true;
-      });
-    } catch (e) { /* no operator list */ }
-    if ((chars < 40 || bigPic) && !note.ocrOff) {
-      if (say) say(`عم بقرا صفحة ${n} من ${doc.numPages} كصورة (OCR)…`);
-      if (onPage) onPage(n, doc.numPages, true);
+    if (!whole) {
       try {
-        // at most ~2400 px on the long side: big scanned pages at ×2 are too much for the browser and the OCR
-        const v1 = page.getViewport({ scale: 1 });
-        const vp = page.getViewport({ scale: Math.max(0.5, Math.min(2, 2400 / Math.max(v1.width, v1.height))) });
-        const cv = document.createElement('canvas');
-        cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
-        await page.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
-        scans[n] = { lines: await ocr(cv, say), whole: chars < 40 };
-        note.ocr++;
-        cv.width = 0; cv.height = 0;   // free the picture now, not at the end of a long file
-      } catch (e) {
-        note.ocrBad++;
-        if (e && e.code === 'ocrload') note.ocrOff = 'load';   // the reader didn't load: don't try it on every page
-      }
+        const ops = await page.getOperatorList();
+        for (let i = 0; i < ops.fnArray.length; i++) {
+          const f = ops.fnArray[i], a = ops.argsArray[i] || [];
+          const inline = f === pdfjs.OPS.paintInlineImageXObject;
+          if (!inline && f !== pdfjs.OPS.paintImageXObject && f !== pdfjs.OPS.paintJpegXObject) continue;
+          const w = inline ? a[0] && a[0].width : a[1], h = inline ? a[0] && a[0].height : a[2];
+          if (w && h && w * h < 160000) continue;
+          const id = await picId(page, String(a[0]), inline ? a[0] : null).catch(() => '');
+          if (!id || !seen.has(id)) bigPic = true;
+          if (id) seen.add(id);
+        }
+      } catch (e) { /* no operator list */ }
     }
+    if (whole || bigPic) need.push({ n, whole });
     page.cleanup();
     const rows = [];
     tc.items.forEach((it) => {
@@ -219,7 +231,7 @@ export async function readPdf(buf, say, onPage, max) {
   const count = {};
   pages.forEach((ls) => new Set(ls.map((l) => l.text.replace(/\d+/g, '#'))).forEach((t) => { count[t] = (count[t] || 0) + 1; }));
   const repeated = (t) => pages.length > 4 && count[t.replace(/\d+/g, '#')] > pages.length * 0.6;
-  const out = pages.map((rows, i) => {
+  const build = () => pages.map((rows, i) => {
     const sc = scans[i + 1];
     if (sc && sc.whole) {   // a scanned page: OCR only; a short first line is its title
       const L = sc.lines.filter((l) => !/^\d{1,3}$/.test(l));
@@ -249,6 +261,34 @@ export async function readPdf(buf, say, onPage, max) {
     if (sc) sc.lines.filter(seenIn(sc.lines, [title, ...lines.map((l) => l.t)])).forEach((l) => { const x = line(l, 0); if (x) lines.push(x); });   // words inside its pictures
     return { n: i + 1, title: clean(title), lines, tables: [] };
   });
+  if (later && need.length && need.filter((x) => x.whole).length <= pages.length / 2) later.ready(build(), need.length);
+  let next = 0;
+  const readNext = async (slot) => {
+    if (slot) await worker('eng', say).catch(() => {});   // the first reader's download is then in the cache for the second
+    while (next < need.length && !note.ocrOff && !(later && later.stop())) {
+      const { n, whole } = need[next++];
+      if (say) say(`عم بقرا صفحة ${n} من ${doc.numPages} كصورة (OCR)…`);
+      if (onPage) onPage(next, need.length, true);
+      try {
+        const page = await doc.getPage(n);
+        // at most ~2400 px on the long side: big scanned pages at ×2 are too much for the browser and the OCR
+        const v1 = page.getViewport({ scale: 1 });
+        const vp = page.getViewport({ scale: Math.max(0.5, Math.min(2, 2400 / Math.max(v1.width, v1.height))) });
+        const cv = document.createElement('canvas');
+        cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
+        await page.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
+        scans[n] = { lines: await ocr(cv, say, slot), whole };
+        note.ocr++;
+        cv.width = 0; cv.height = 0;   // free the picture now, not at the end of a long file
+        page.cleanup();
+      } catch (e) {
+        note.ocrBad++;
+        if (e && e.code === 'ocrload') note.ocrOff = 'load';   // the reader didn't load: don't try it on every page
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: need.length > 2 ? readers() : 1 }, (_, slot) => readNext(slot)));
+  const out = build();
   doc.destroy().catch(() => {});   // the worker stays (shared, lib/pdfjs.js); this file's memory goes
   out.note = note;   // how the OCR went, for the builder's log
   return out;
@@ -276,11 +316,11 @@ const chunkErr = (e) => {
   throw e;
 };
 // any file the builder accepts → pages; also the plain text (for past exams)
-export async function readFile(file, say, onPage, max) {
+export async function readFile(file, say, onPage, max, later) {
   const buf = await file.arrayBuffer();
   const name = (file.name || '').toLowerCase();
   const head = String.fromCharCode(...new Uint8Array(buf.slice(0, 5)));
-  if (head === '%PDF-' || name.endsWith('.pdf')) return readPdf(buf, say, onPage, max).catch(chunkErr);
+  if (head === '%PDF-' || name.endsWith('.pdf')) return readPdf(buf, say, onPage, max, later).catch(chunkErr);
   if (name.endsWith('.pptx')) return readPptx(buf, say);
   if (name.endsWith('.docx')) return readDocx(buf, say);
   if (/^image\//.test(file.type || '') || /\.(png|jpe?g|webp|gif|bmp)$/.test(name)) {   // a photo or screenshot: OCR

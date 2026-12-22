@@ -119,7 +119,12 @@ const FILE_MAX = 30 * 1024 * 1024;
 // the whole file is read (owner, 2026-12-21: «خلي الملف يقرأ كله مش بس 25 صفحة»); up to DOC_MAX characters of it go
 // with a question: all of it when it fits, else the pages closest to the question (docOf), in their order
 const DOC_MAX = 60000;
-function docOf(pages, q) {
+// io.left: pages whose pictures are still being read (attach, below); the note keeps the duck from saying «مش بملفك» too soon
+function docOf(pages, q, io) {
+  if (io && io.left) {
+    const d = docOf(pages, q);
+    return { ...d, doc: `(ملاحظة: الصور اللي جوّا الملف لسا عم تنقرا. إذا الجواب مش بالنص، احكي للطالب إنه ممكن يكون جوّا صورة، وإنه يرفق الملف مرة تانية ويستنى تخلص قراءة الصور.)\n\n${d.doc}` };
+  }
   const all = pages.join('\n\n');
   if (all.length <= DOC_MAX) return { doc: all, cut: false };
   const qw = new Set(words(q));
@@ -310,6 +315,8 @@ export default function DuckChatPage() {
   /* «تحويل الملفات» (owner, 2026-12-22): a file sent with the message or before it, or the last thing Quack made, in
      another format. With nothing to change yet the duck asks for the file, and the next one attached is it. */
   const files = useRef({});            // a sent file while the page is open: message or card id → [File]
+  const goneRef = useRef(false);       // the page was left: files stop being read
+  useEffect(() => { goneRef.current = false; return () => { goneRef.current = true; }; }, []);
   const wantRef = useRef(null);        // { to } while it waits for the file
   const addTo = useRef(null);          // the card «زيد صور» was pressed on
   const convCard = (src, name, to, more = {}) => {
@@ -325,7 +332,7 @@ export default function DuckChatPage() {
     setMsgs((m) => [...m, { conv: c }]);
   };
   const startConv = async (to, a) => {
-    if (a && a.f) { convFile(a.f, to); return; }
+    if (a && a.f) { stopRead(a); convFile(a.f, to); return; }
     for (let i = msgs.length - 1; i >= 0; i--) {
       const x = msgs[i];
       const sent = (x.conv && !x.conv.doc && files.current[x.conv.id]) || (x.att && files.current[x.att.id]);
@@ -344,6 +351,8 @@ export default function DuckChatPage() {
     wantRef.current = { to };
     setMsgs((m) => [...m, { a: t('duck.conv.send'), by: 'duck', src: [] }]);
   };
+  // a file no longer needed: its pictures are not read any further
+  const stopRead = (a) => { if (a && a.io) a.io.off = true; };
   const attach = async (file) => {
     if (file && addTo.current) {
       const id = addTo.current;
@@ -353,7 +362,11 @@ export default function DuckChatPage() {
     }
     if (file && !busy && wantRef.current && file.size <= FILE_MAX) { convFile(file, wantRef.current.to); return; }
     if (!file || busy || (att && att.wait)) return;
+    stopRead(att);
     if (file.size > FILE_MAX) { setAtt({ bad: 'big' }); return; }
+    // the file's text is ready first and its pictures are read behind it, into the same `texts`, so a card made meanwhile has them too
+    const io = { left: 0, off: false, ready: false };
+    const texts = [];
     try {
       if (isPic(file)) {
         setAtt({ wait: 1, say: t('duck.att.pic') });
@@ -365,12 +378,26 @@ export default function DuckChatPage() {
       if (!/\.(pdf|pptx|docx|txt|md)$/i.test(file.name || '')) { setAtt({ bad: 'type' }); return; }
       setAtt({ wait: 1, say: t('duck.att.reading') });
       const { readFile, pagesText } = await import('@/lib/builder/read');
-      const pages = await readFile(file, (x) => setAtt({ wait: 1, say: x }), (n, all) => setAtt({ wait: 1, say: t('duck.att.page').replace('{n}', n).replace('{all}', all) }));
-      const texts = pages.map((pg) => pagesText([pg]).trim()).filter(Boolean);
-      const chars = texts.reduce((n, x) => n + x.length, 0);
+      const fill = (pages) => {
+        texts.splice(0, texts.length, ...pages.map((pg) => pagesText([pg]).trim()).filter(Boolean));
+        return texts.reduce((n, x) => n + x.length, 0);
+      };
+      const show = (pages, chars) => ({ k: 'doc', f: file, n: file.name, pages: texts, all: pages.length, long: chars > DOC_MAX, io, left: io.left });
+      const mine = (o) => setAtt((x) => (x && x.io === io ? { ...x, ...o } : x));   // only while it is still in the box
+      const pages = await readFile(file,
+        (x) => { if (!io.ready) setAtt({ wait: 1, say: x }); },
+        (n, all) => {
+          if (io.ready) { io.left = all - n + 1; mine({ left: io.left }); } else setAtt({ wait: 1, say: t('duck.att.page').replace('{n}', n).replace('{all}', all) });
+        }, undefined,
+        { ready: (pg, left) => { io.ready = true; io.left = left; setAtt(show(pg, fill(pg))); }, stop: () => io.off || goneRef.current });
+      if (io.off) return;
+      const chars = fill(pages);
+      io.left = 0;
+      if (io.ready) { mine({ left: 0, long: chars > DOC_MAX }); return; }
       if (chars < 20) { setAtt({ bad: 'empty', f: file }); return; }
-      setAtt({ k: 'doc', f: file, n: file.name, pages: texts, all: pages.length, long: chars > DOC_MAX });
+      setAtt(show(pages, chars));
     } catch (x) {
+      if (io.ready) { io.left = 0; setAtt((y) => (y && y.io === io ? { ...y, left: 0 } : y)); return; }   // its text is there already
       setAtt({ bad: x && /pdfpass/.test(String(x.code || x.message)) ? 'pass' : 'read' });
     }
   };
@@ -414,7 +441,7 @@ export default function DuckChatPage() {
     const text = typed.length >= 2 || !a ? typed : t(a.k === 'img' ? 'duck.att.askPic' : 'duck.att.askDoc');
     const fid = a && a.f ? newId() : '';
     if (fid) files.current[fid] = [a.f];
-    setMsgs((m) => [...m, { me: 1, t: typed, ...(slash ? { raw: String(raw).trim() } : {}), att: a ? { id: fid, k: a.k, n: a.n, th: a.th, all: a.all } : undefined }]);
+    setMsgs((m) => [...m, { me: 1, t: typed, ...(slash ? { raw: String(raw).trim() } : {}), att: a ? { id: fid, k: a.k, n: a.n, th: a.th, all: a.left ? undefined : a.all } : undefined }]);
     setQ('');
     setAtt(null);
     wantRef.current = null;
@@ -587,7 +614,7 @@ export default function DuckChatPage() {
   };
   // a picture: read it first (/duck/see), then the question goes with its text, or with the picture itself when it has a drawing
   const withAtt = async (text, base, a, mode, more = {}) => {
-    if (a.k === 'doc') { const d = docOf(a.pages, text); ask(text, base, { doc: d.doc, docName: a.n, docCut: d.cut, mode, ...more }); return; }
+    if (a.k === 'doc') { const d = docOf(a.pages, text, a.io); if (mode !== 'report') stopRead(a); ask(text, base, { doc: d.doc, docName: a.n, docCut: d.cut, mode, ...more }); return; }
     setBusy(true);
     let seen = null;
     const t0 = Date.now();
@@ -774,7 +801,7 @@ export default function DuckChatPage() {
           }
           if (m.deck) {
             const id = m.deck.id;
-            const docFor = (qq) => { const f = deckDocs.current[id]; if (!f) return null; const x = docOf(f.pages, qq); return { doc: x.doc, docName: f.n, docCut: x.cut }; };
+            const docFor = (qq) => { const f = deckDocs.current[id]; if (!f) return null; const x = docOf(f.pages, qq, f.io); return { doc: x.doc, docName: f.n, docCut: x.cut }; };
             return (
               <DuckDeck key={id} d={m.deck} t={t} en={en} busy={busy} route={from.split('?')[0]} docFor={docFor} onSignIn={() => navigate('/account')}
                 setBusy={(v) => { setBusy(v); setDeckRun(v); }}
@@ -783,7 +810,7 @@ export default function DuckChatPage() {
           }
           if (m.tool) {
             const id = m.tool.id;
-            const docFor = (qq) => { const f = deckDocs.current[id]; if (!f) return null; const x = docOf(f.pages, qq); return { doc: x.doc, docName: f.n, docCut: x.cut }; };
+            const docFor = (qq) => { const f = deckDocs.current[id]; if (!f) return null; const x = docOf(f.pages, qq, f.io); return { doc: x.doc, docName: f.n, docCut: x.cut }; };
             return (
               <DuckTool key={id} d={m.tool} t={t} en={en} busy={busy} route={from.split('?')[0]} docFor={docFor} onSignIn={() => navigate('/account')}
                 onSend={(x) => send(x)} onOpen={(r) => navigate(r)}
@@ -954,9 +981,9 @@ export default function DuckChatPage() {
               {att.wait && <><LoaderCircle size={15} className="pd-dk-spin" aria-hidden="true" /><span>{att.say}</span></>}
               {att.bad && <span>{t('duck.att.bad.' + att.bad)}</span>}
               {att.k === 'img' && <><img src={att.th} alt="" /><span dir="auto">{att.n}</span></>}
-              {att.k === 'doc' && <><FileText size={16} aria-hidden="true" /><span><b dir="auto">{att.n}</b><small>{t(att.long ? 'duck.att.long' : 'duck.att.pages').replace('{all}', att.all)}</small></span></>}
-              {!att.wait && att.f && <button type="button" className="pd-dkx-cv" onClick={() => { const f = att.f; setAtt(null); convFile(f, ''); }}><Repeat size={14} aria-hidden="true" />{t('duck.conv.btn')}</button>}
-              {!att.wait && <button type="button" onClick={() => setAtt(null)} aria-label={t('duck.att.remove')}><X size={15} /></button>}
+              {att.k === 'doc' && <><FileText size={16} aria-hidden="true" /><span><b dir="auto">{att.n}</b><small>{att.left ? t('duck.att.left').replace('{n}', att.left) : t(att.long ? 'duck.att.long' : 'duck.att.pages').replace('{all}', att.all)}</small></span></>}
+              {!att.wait && att.f && <button type="button" className="pd-dkx-cv" onClick={() => { const f = att.f; stopRead(att); setAtt(null); convFile(f, ''); }}><Repeat size={14} aria-hidden="true" />{t('duck.conv.btn')}</button>}
+              {!att.wait && <button type="button" onClick={() => { stopRead(att); setAtt(null); }} aria-label={t('duck.att.remove')}><X size={15} /></button>}
             </div>
           )}
           <textarea ref={box} value={q} maxLength={2000} rows={1} placeholder={t(att && att.k ? 'duck.att.box' : 'duck.box')} dir={q === '/' ? (en ? 'ltr' : 'rtl') : 'auto'}
