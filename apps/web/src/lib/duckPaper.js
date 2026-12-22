@@ -8,12 +8,13 @@ import { isAr } from '@/lib/duckDesigns';
    الموقع:», «مش موجود بشرح الموقع.») left out, and in a question-and-answer file any references too (owner, 2026-12-21:
    «مفيش داعي تكتب المراجع جوا الملف الا اذا كان بحث رسمي») */
 const REF_H = /^#{1,4}\s*(references?|bibliography|المراجع|المصادر)(?![\p{L}])/iu;
-export function paperOf(a, form) {
+export function paperOf(a, form, marks = false) {
   let title = '';
   const out = [];
   let refs = false;
   for (const ln0 of String(a || '').replace(/\r/g, '').split('\n')) {
-    const ln = ln0.replace(/\s*\[\d+(?:\s*[,،-]\s*\d+)*\]/g, '');
+    // a formal research cites its References (worker's duckPaper.js), so its marks stay
+    const ln = marks && form !== 'qa' ? ln0 : ln0.replace(/\s*\[\d+(?:\s*[,،-]\s*\d+)*\]/g, '');
     const bare = ln.replace(/[*_]/g, '').trim();
     if (!title && /^#\s+/.test(ln)) { title = bare.replace(/^#+\s*/, ''); continue; }
     if (/^(من برّا شرح الموقع|من برا شرح الموقع|مش موجود بشرح الموقع)[.:：]?$/.test(bare)) continue;
@@ -49,7 +50,7 @@ export function coverLines(info, rtl) {
 }
 // the message as lib/duckConvert.js convert() takes it
 export function paperDoc(m, q = '') {
-  const f = m.file ? paperOf(m.a, m.file.form) : { text: m.a };
+  const f = m.file ? paperOf(m.a, m.file.form, !!m.file.refs) : { text: m.a };
   const rtl = m.file ? m.file.lang !== 'en' : isAr(m.a.slice(0, 600));
   const topic = (m.file && m.file.topic) || toolTopic(q, m.mode) || q.replace(/\s+/g, ' ').trim();
   return { title: titleOf(f.title, topic, !rtl, rtl ? 'بحث' : 'Research paper', (m.file && m.file.q) || '').slice(0, 160), text: f.text, rtl, cover: coverLines(m.info, rtl), look: m.look || 'site', des: m.des || '' };

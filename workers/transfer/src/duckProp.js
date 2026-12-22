@@ -47,11 +47,13 @@ export function pubmedOf(xml) {
     }).filter(Boolean);
     const pd = tag(a, 'PubDate');
     const y = unxml(tag(pd, 'Year')) || (unxml(tag(pd, 'MedlineDate')).match(/\d{4}/) || [''])[0];
+    const pt = tags(a, 'PublicationType').map((x) => unxml(x.v)).join('|');
     const doi = (a.match(/<ArticleId IdType="doi">([^<]+)<\/ArticleId>/) || [])[1] || (a.match(/<ELocationID EIdType="doi"[^>]*>([^<]+)</) || [])[1] || '';
     return {
       k: 'pm:' + pmid, pmid, t: unxml(tag(a, 'ArticleTitle')).replace(/\.$/, ''), au, y: +y || 0,
       j: unxml(tag(a, 'ISOAbbreviation')) || unxml(tag(tag(a, 'Journal'), 'Title')),
       v: unxml(tag(a, 'Volume')), i: unxml(tag(a, 'Issue')), pg: unxml(tag(a, 'MedlinePgn')), doi: unxml(doi).toLowerCase(), ab: shortAb(ab, AB_MAX),
+      ty: /guideline|consensus/i.test(pt) ? 'guideline' : /review|meta-analysis/i.test(pt) ? 'review' : /clinical trial|randomized/i.test(pt) ? 'trial' : 'paper',
     };
   }).filter((s) => s.t && s.ab);
 }
@@ -140,6 +142,19 @@ const oaKey = (env) => (env && env.OPENALEX_API_KEY ? '&api_key=' + env.OPENALEX
 async function openalexFind(env, q, n, page) {
   const j = await getJson(`https://api.openalex.org/works?search=${encodeURIComponent(q)}&filter=has_abstract:true,type:article&per-page=${n}&page=${page}&select=${OA_SEL}${oaKey(env)}`);
   return (j.results || []).map(openalexOf).filter((s) => s.t && s.ab);
+}
+
+// the published sources of a research (duckPaper.js): for each thing it covers a guideline and a review, or the trials of a medicine,
+// newest years only. PubMed; Europe PMC when it fails
+export async function studiesFor(env, plan, year) {
+  const its = plan.items.map(plainQ).slice(0, 5), since = `AND ${year - 6}:${year}[dp]`, more = plan.pubmed.map((x) => `${plainQ(x)} ${since}`);
+  const trials = ['drug', 'trial'].includes(plan.kind);
+  const keys = [...its.map((x) => `${x}[ti] AND (guideline[pt] OR practice guideline[pt] OR consensus development conference[pt]) ${since}`),
+    ...its.flatMap((x) => [`${x}[ti] AND (review[pt] OR systematic review[pt]) AND (treatment OR management) ${since}`, ...(trials ? [`${x}[tiab] AND (randomized controlled trial[pt] OR clinical trial, phase iii[pt])`] : [])]), ...more];
+  let list = [];
+  try { list = await pubmedFind(env, keys, trials ? 3 : 2, 1); } catch (e) { /* the other one */ }
+  if (list.length < 2) { const ls = await Promise.all(its.map((x) => epmcFind(`TITLE:"${x}" AND PUB_TYPE:"review" AND PUB_YEAR:[${year - 6} TO ${year}]`, 3, 1).catch(() => []))); for (let k = 0; ls.some((l) => l[k]); k++) ls.forEach((l) => { if (l[k]) list.push(l[k]); }); }
+  return dedupe(list).slice(0, 16);
 }
 
 // one study per DOI, PMID or title

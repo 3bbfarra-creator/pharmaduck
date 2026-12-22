@@ -22,7 +22,7 @@ import { words, sectionText, clean } from './duckText.js';
 import { accountOf } from './account.js';
 import { devOf, isAdminAcct } from './tweaks.js';
 import { prop, propCheck } from './duckProp.js';
-import { webFind, webSite, webCheck } from './duckWeb.js';
+import { webFind, webSite, webCheck, webRefs } from './duckWeb.js';
 import { route, think, thinkSmart, DOS } from './duckRoute.js';
 import { memory, MEM_MAX, best, fuse, CHECK_ASK, cutCheck, checkOf, missed, missList } from './duckMind.js';
 import { applyVer, lineCheck, numCheck, riskyOf, VERIFY_SYS, verifyPrompt, verifyOf, semantic, embedMissing, ensureTrust, fixKey, fixOf, tidyRefs, tidyText, strayWords, dropWords, MINE, noRefs, hasRefs, plainSay, manyAsked, tagged, noTag, hollow, dropWeak, recount } from './duckTrust.js';
@@ -34,6 +34,7 @@ import { subsOf } from './duckNames.js';
 import { ddiTable, ddiNames, ddiPairs, ddiSecs, ddiAnswer, ddiAsk, whichOne, whichAsk } from './duckDdi.js';
 import { humanRules, polish } from './humanize.js';
 import { checkWriting } from './duckPropCheck.js';
+import { paper } from './duckPaper.js';
 import { wantsHints, HINT_LAST, gaveAway, safeHint } from './duckHint.js';
 
 const SHARD = 50;          // same as build-duck-index.mjs
@@ -276,9 +277,8 @@ const MODES = {
   calc: 'الطالب بدو حساب. اكتب: القانون، القيم من السؤال بوحداتها، الخطوات وحدة وحدة مع الوحدات، والجواب النهائي بسطر لحاله بيبدأ بـ «الجواب:». إذا ناقصة قيمة احكي شو ناقص وما تفترضها. نبّه إنه للدراسة ويتأكد من الأرقام. لحد 20 سطر.',
   // (owner, 2026-12-22) the pairs of «تداخل ولا آمن؟» come from their table, which also writes the first two lines (duckDdi.js)
   ddi: 'الطالب بدو يعرف التداخل بين أدوية. جاوب بلغة سؤاله وبهالترتيب، كل وحدة بسطر لحاله ومن أول كلمة: «نعم، في تداخل بين … و …» أو «لأ، ما في تداخل مهم بين … و …» (إذا المقاطع ما بتحكي وإنت مش متأكد: «مش متأكد»)، بعدها «الشدة:»، بعدها «الآلية:» بجملة، بعدها «شو نعمل:» (متابعة شو، تغيير الجرعة، أو تجنّب الجمع). لسؤال إنجليزي: Yes/No, Severity, Mechanism, What to do. أكتر من تداخل: نفس الترتيب لكل زوج، والأخطر أول. لحد 20 سطر.',
-  // (owner's report, 2026-12-21: «اعملي بحث عن هاد: difference between types of arthritis» came back as an empty outline
-  // of Title Page/Abstract…): a named topic gets the research itself; the outline only when he asks how to write one
-  report: 'الطالب طلب بحث أو تقرير. إذا ذكر موضوع علمي (مرض، دواء، آلية، مقارنة…) اكتب البحث نفسه عن هالموضوع، مش هيكل فاضي ولا شرح «شو بينكتب بكل قسم»، بالشكل اللي طلبه بين القوسين بآخر طلبه بالضبط (بحث رسمي أو سؤال وجواب، واللغة). المعلومات الحقيقية بأقسام بعناوين (##): التعريف، الأسباب والآلية، الأعراض، التشخيص، العلاج، وإذا طلب مقارنة جدول markdown بين الأنواع. المراجع بس ببحث رسمي، وبس اللي من برّا شرح الموقع (كتب معروفة بالمادة)، كل مرجع كامل بصيغة Vancouver؛ شرح الموقع ما بينكتب كمرجع، وما تخترع مرجع. أما إذا سأل كيف يكتب تقرير أو بحث أو عن صيغة المراجع بدون موضوع، اعطيه الهيكل بعناوين أقسامه وشو بينكتب بكل قسم بجملة، وصيغة المراجع مع مثال. لحد 60 سطر.',
+  // only «how do I write one / which reference style»: a research about a topic is written by duckPaper.js
+  report: 'الطالب بيسأل كيف يكتب تقرير أو بحث أو عن صيغة المراجع. اعطيه الهيكل بعناوين أقسامه وشو بينكتب بكل قسم بجملة، وصيغة المراجع مع مثال مكتوب جنبه إنه مثال شكل بس، مش مرجع يستعمله. لحد 60 سطر.',
   soap: 'الطالب بدو تحليل حالة بنظام SOAP: اكتب S (subjective) و O (objective) و A (assessment: المشكلة الأساسية والمشاكل الدوائية) و P (plan: العلاج المقترح، monitoring، وتثقيف المريض)، كل قسم بنقاط. للدراسة بس. لحد 25 سطر.',
   patient: 'إنت مريض بالحالة المكتوبة تحت، والطالب صيدلي بيسألك. جاوب بصوت المريض بالعامية، جملة أو جملتين، على اللي سأله بس، من معلومات الحالة؛ اللي مش بالحالة جاوبه بشكل طبيعي ما بيغيّر التشخيص. ما تحكي التشخيص ولا اسم المرض أبداً. إذا سأل عن فحص أو قياس، أعطيه القيمة من الحالة.',
   pgrade: 'الطالب قدّم تقييمه وخطته للحالة اللي تحت. قيّمه زي مدرّب: الصح، الغلط، والناقص (الأسئلة المهمة اللي ما سألها من keys)، والتشخيص والخطة الصحيحين، وعلامة من 10 بسطر لحاله بيبدأ بـ «العلامة:». لحد 20 سطر.',
@@ -322,13 +322,8 @@ function proseOf(mode, j) {
   return A(j.secs).flatMap((s) => (s ? [...txt(s, 'idea'), ...A(s.pts).flatMap((_, k) => txt(s.pts, k))] : []));
 }
 
-// how long a research is (owner, 2026-12-22: «اذا الطالب بده البحث مختصر ولا مفصل»), in place of the usual length
-const SIZE = {
-  s: 'البحث مختصر: صفحة لصفحتين. كل قسم فقرة قصيرة أو 3–4 نقاط بأهم المعلومات بس، والـ Abstract إذا في بجملتين. لحد 25 سطر.',
-  l: 'البحث مفصّل: كل قسم مقسوم لعناوين فرعية (###) بفقرات كاملة، ومعها الآلية خطوة خطوة، التصنيف، الأرقام والمعايير، الأدوية بأمثلتها وآثارها الجانبية والمتابعة، وجدول واحد على الأقل، حسب الموضوع. استعمل كل اللي بيفيد بالمقاطع. التفصيل بالمعلومات مش بالحشو: ما تعيد نفس الفكرة وما تخترع رقم أو دراسة. لحد 200 سطر، وكمّل لآخر قسم.',
-};
 function promptOf(q, secs, hist = [], mode = '', att = {}) {
-  const how = isJson(mode) ? `${MODES[mode]}\n\n` : MODES[mode] ? `طلب خاص (أهم من قاعدة الطول):\n${SIZE[att.size] ? MODES[mode].replace('لحد 60 سطر.', SIZE[att.size]) : MODES[mode]}\n\n` : '';
+  const how = isJson(mode) ? `${MODES[mode]}\n\n` : MODES[mode] ? `طلب خاص (أهم من قاعدة الطول):\n${MODES[mode]}\n\n` : '';
   const mine = [
     att.file ? `ملف بعته الطالب «${att.file.n}»${att.file.cut ? ' (الملف أطول، هاي صفحاته الأقرب للسؤال)' : ''}، اعتمد عليه بالجواب وقول «من ملفك» لما تاخد منه:\n${att.file.t}` : '',
     att.seen ? `نص صورة بعتها الطالب (السؤال غالباً فيها):\n${att.seen}` : '',
@@ -357,8 +352,7 @@ function promptOf(q, secs, hist = [], mode = '', att = {}) {
 // out for the rest of the day. One without its key is skipped, so a key added later starts working on the next deploy.
 // Each model is a var (GEMINI_MODEL…); the keys are secrets copied from GitHub by the workflows.
 const TIMEOUT = 30000;
-// a detailed research (LONG_MAX tokens) takes longer to write
-const LONG_MAX = 9000;
+// a research (duckPaper.js) takes longer to write
 const waitOf = (max) => (max > DECK_MAX ? 60000 : TIMEOUT);
 const UA = 'pharmaduck-duck';
 // Google says in a 429 which limit was reached: a minute's (wait a little) or the day's, and how many it allows
@@ -1124,7 +1118,7 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
   const hway = norm(body && body.how).slice(0, 160);   // the router's `how`, kept by the chat
   const hints = wantsHints(hway) && !isJson(body && body.mode);
   let mode = MODES[body && body.mode] ? body.mode : '';
-  const size = mode === 'report' && SIZE[body.size] ? body.size : '';
+  const size = mode === 'report' && ['s', 'm', 'l'].includes(body.size) ? body.size : '';   // a research's card sends its length
   const study = !!(body && body.study);   // the router found a study question in it (duckRoute.js): never read as small talk
   let mean = isJson(mode) ? '' : norm(body && body.mean).slice(0, 300);   // what the message means, confirmed by the router
   const img = imgOf(body && body.img);
@@ -1173,6 +1167,27 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
   if (!img && !file && !seen && !hints && (!mode || !isJson(mode))) {
     const fx = await fixOf(env, q, mode);
     if (fx) return [200, { a: fx.a, by: 'fix', src: [], cached: true, chk: { v: 'fixed', lines: [], nums: [] } }];
+  }
+
+  // a research: its own way from the sources to the references (duckPaper.js)
+  if (size) {
+    const key = new Request(`https://duck.cache/${await sha(['paper1', q, body.lang, body.form, size, seen, file ? file.t : ''].join('|'))}`);
+    const hit = await caches.default.match(key);
+    if (hit) return [200, { ...(await hit.json()), cached: true }];
+    const { no, left, back } = await count();
+    if (no) return no;
+    const t0 = Date.now(), topic = norm(body.find).slice(0, 200);
+    const r = await paper({ env, day, now, q, topic, lang: body.lang, form: body.form, size, file, seen,
+      find: (x, parts) => find(env, origin, { q: x, parts, ids: ids.filter((i) => typeof i === 'string') }),
+      web: async (x, press) => (await cachedWeb(caches.default, `ref${press ? '+' : ''} ${x}`, () => webRefs(env, x, press))).hits,
+      answer: (prompt, sys, big, max, opt) => answer(env, day, prompt, null, sys, big, max, opt),
+      polish: async (t) => (await polish(t, freeAsk(env, day, 18000, !!(file || seen)))).t });
+    if (!r) { await back(); return [503, { error: 'busy' }]; }
+    if (r.none) return [200, { ...none(q), a: isEn(q) ? 'I found no reliable source on this topic, in the course files or on the web, so I did not write the paper. Send me your course file and I will write it from that.' : 'ما لقيت ولا مصدر موثوق عن هالموضوع، لا بملفات المساق ولا عالإنترنت، فما كتبت البحث. ابعتلي ملف المادة وبكتبه منه.', left: await back() }];
+    const out = { a: r.a, by: r.by, src: srcOf(r.secs).filter((x) => x.k !== 'file'), tell: r.tell, refs: r.secs.length, ...(r.less ? { size: 'm' } : {}) };
+    // one nobody reviewed, or shorter than asked, is not kept
+    if (r.reviewed && !r.less) await caches.default.put(key, new Response(JSON.stringify(out), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'max-age=86400' } }));
+    return [200, { ...out, cached: false, left, ms: { ans: Date.now() - t0 } }];
   }
 
   // step 4: a question of the chat (not a chapter's step or a tool, whose sections are chosen) also searches by meaning
@@ -1228,7 +1243,7 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
   const check = !!body.check && !hway && (!mode || mode === 'again');
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
-  const ck = await sha('v25|' + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + size + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v25|' + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = await cache.match(key);
   if (hit) { const j = await hit.json(); return [200, { src, ...j, cached: true }]; }
@@ -1242,8 +1257,7 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
   const prose = PROSE_MODES.has(mode0), hum = prose ? humanRules(['en', 'ar'].includes(body.lang) ? body.lang : '') : '';
   const sys = mode0 === 'deck' || mode0 === 'deckfill' ? DECK_SYS + (hum && `\n${hum}`) : isJson(mode0) ? TOOL_SYS + (hum && `\n${hum}`) : hum ? `${SYSTEM}\n${hum}` : undefined;
   const redoStyle = async (texts) => (await polish(texts, freeAsk(env, day, 18000, !!(file || seen)))).t;
-  const long = size === 'l';
-  const max = long ? LONG_MAX : isJson(mode0) ? DECK_MAX : deck ? 2600 : 1800;
+  const max = isJson(mode0) ? DECK_MAX : deck ? 2600 : 1800;
   // «حل هاد» with a dose question in the picture is as risky as one typed
   const risky = riskyOf(mode, q + ' ' + mean + ' ' + seen);
   // hard: the router says it takes reasoning, or it has several parts
@@ -1251,21 +1265,18 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
   const strong = risky || (!mode && (!!body.hard || !!img || parts.length > 2) ? 'hard' : false);
   let pic = img;
   const t0 = Date.now();
-  const ask = (o, bg, mx, op) => answer(env, day, promptOf(q, secs, hist, mode, { how: hway, mean, img: !!pic, file, seen, size, mem, parts, check, more: [study && !hints ? CLEAR : '', which ? whichAsk(which) : '', pairs.length && mode === 'ddi' && !hints ? ddiAsk(q, pairs) : ''].filter(Boolean).join('\n'), ...o }), pic, sys, bg, mx, op);
-  // a detailed research needs a model that writes that much in one go (`big`: LONG), and gives up after 80 s
-  let got = await ask({}, big || long, max, { strong: strong || long, mine: !!(file || seen), hedge: long || big || max > 1800 ? 0 : HEDGE_ASK, ...(long ? { until: Date.now() + 80000 } : {}) });
-  let less = false;
+  const ask = (o, bg, mx, op) => answer(env, day, promptOf(q, secs, hist, mode, { how: hway, mean, img: !!pic, file, seen, mem, parts, check, more: [study && !hints ? CLEAR : '', which ? whichAsk(which) : '', pairs.length && mode === 'ddi' && !hints ? ddiAsk(q, pairs) : ''].filter(Boolean).join('\n'), ...o }), pic, sys, bg, mx, op);
+  let got = await ask({}, big, max, { strong, mine: !!(file || seen), hedge: big || max > 1800 ? 0 : HEDGE_ASK });
   // no model that sees has any left today: what was read in the picture is enough for any model
-  if (!got && img && seen && !long && !big) { pic = null; got = await ask({}, false, max, { strong, mine: true, hedge: HEDGE_ASK }); }
+  if (!got && img && seen && !big) { pic = null; got = await ask({}, false, max, { strong, mine: true, hedge: HEDGE_ASK }); }
   const t1 = Date.now();
-  if (!got && long && !big) { got = await ask({ size: '' }, false, 2600, { strong: true, mine: !!(file || seen) }); less = !!got; }
   // no Gemini left today: the file's first part goes to any model rather than no answer
-  if (!got && big) { got = await ask({ file: { ...file, t: file.t.slice(0, DOC_BIG), cut: true }, ...(long ? { size: '' } : {}) }, false, long ? 2600 : max, { strong: risky, mine: true }); less = long && !!got; }
+  if (!got && big) { got = await ask({ file: { ...file, t: file.t.slice(0, DOC_BIG), cut: true } }, false, max, { strong: risky, mine: true }); }
   if (!got) { await back(); return [503, { error: 'busy' }]; }
 
   let out, keep = true, web2 = false;
   const cut = isJson(mode0) ? { a: got.a, raw: '' } : cutCheck(got.a);
-  let raw = cut.a.slice(0, long ? 40000 : deck ? 16000 : 4000);
+  let raw = cut.a.slice(0, deck ? 16000 : 4000);
   if (!isJson(mode0)) {
     raw = tidyText(raw);
     // a word in a script nobody used here: another provider writes it once more; when it can't, the word goes
@@ -1314,7 +1325,7 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
   } else {
     const say = { given: [q, seen, ...secs.map((d) => d.t)].join('\n'), many: manyAsked(`${q}\n${seen}`, parts) };
     if (prose) [raw] = await redoStyle([raw]);
-    const clean = (g) => plainSay(noTag(tidyText(cutCheck(g.a).a.slice(0, long ? 40000 : deck ? 16000 : 4000))), say);
+    const clean = (g) => plainSay(noTag(tidyText(cutCheck(g.a).a.slice(0, deck ? 16000 : 4000))), say);
     raw = plainSay(noTag(raw), say);
     // web results too: the button under a dose left out leads there
     const dose = risky ? 'site' : web && riskyOf('', q + ' ' + mean) ? 'web' : '';
@@ -1322,7 +1333,7 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
     const said = hist.map((x) => `${x.q}\n${x.a}`).join('\n');
     // a hint that gives the answer away is written again before it is reviewed (reviewing it first took a minute); twice: the site's own hint
     if (hints && await gaveAway(env, q, raw, said)) {
-      const g = await ask({ check: false, more: 'جوابك السابق كشف الجواب النهائي. اكتب تلميح ما فيه اسم المطلوب.' }, big || long, max, { strong, mine: !!(file || seen), skip: new Set([got.p]), hedge: HEDGE_SEE, until: Date.now() + 15000 });
+      const g = await ask({ check: false, more: 'جوابك السابق كشف الجواب النهائي. اكتب تلميح ما فيه اسم المطلوب.' }, big, max, { strong, mine: !!(file || seen), skip: new Set([got.p]), hedge: HEDGE_SEE, until: Date.now() + 15000 });
       const r2 = g ? clean(g) : '';
       if (!r2 || await gaveAway(env, q, r2, said)) return [200, { src: [], a: safeHint(q, secs), by: got.by, cached: false, left }];
       got = g; raw = r2;
@@ -1399,7 +1410,7 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
     }
     // another provider writes it again
     const again = async () => {
-      const g = await ask({ check: false, more: 'جاوب عن السؤال مباشرة، وما ترد بسؤال. جرعة أو رقم مش بالمقاطع ما تكتبه: احكي الجواب بدونه (مثلاً اسم الدواء وليش).' }, big || long, max, { strong: strong || long, mine: !!(file || seen), skip: new Set([got.p]), hedge: long || big ? 0 : HEDGE_ASK, until: Date.now() + (long ? 60000 : 25000) });
+      const g = await ask({ check: false, more: 'جاوب عن السؤال مباشرة، وما ترد بسؤال. جرعة أو رقم مش بالمقاطع ما تكتبه: احكي الجواب بدونه (مثلاً اسم الدواء وليش).' }, big, max, { strong, mine: !!(file || seen), skip: new Set([got.p]), hedge: big ? 0 : HEDGE_ASK, until: Date.now() + 25000 });
       if (!g) return null;
       const r2 = clean(g), t2 = await trust(env, day, { q: mean ? `${q}\n(المقصود: ${mean})` : q, a: tidyRefs(r2), secs, file, seen, hist, p: g.p, verify: true, dose, asked: q, how: hway });
       return t2.off || asksBack(t2.a) || hollow(t2.a, r2, q, isDoseNote) ? null : { g, t: t2 };
@@ -1425,9 +1436,8 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
     if (ask1) out.ask = ask1;
   }
   out.ck = ck;
-  if (less) out.size = 'm';   // not the detailed one asked for: the card says so, and it is not kept
   // the web changes: its answers are kept a day, not a week
-  if (!less && keep) await cache.put(key, new Response(JSON.stringify(out), { headers: { 'Content-Type': 'application/json', 'Cache-Control': `max-age=${web || web2 ? 86400 : CACHE_S}` } }));
+  if (keep) await cache.put(key, new Response(JSON.stringify(out), { headers: { 'Content-Type': 'application/json', 'Cache-Control': `max-age=${web || web2 ? 86400 : CACHE_S}` } }));
   // how long each part took, for developers (the chat shows it to them only)
   return [200, { src, ...out, cached: false, left, ms: { find: t0 - now, ans: t1 - t0, ver: Date.now() - t1 } }];
 }
