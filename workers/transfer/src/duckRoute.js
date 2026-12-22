@@ -56,7 +56,7 @@ Output one of:
 {"ask":"<one short question back, in the student's language>","opts":[{"t":"<label>","do":"<tool>","topic":"…"}]}  — only when the message truly fits two different tools and the conversation does not settle it; 2 or 3 options.
 {"say":"<your reply to the student>","quick":["<short reply the student may tap>"],"sure":true}  — when there is nothing to answer or make yet: they want help but have not sent the question or the subject, they are lost or worried, they answer something you asked and still have to send the material, or it is a greeting, thanks or small talk. Write the reply yourself for this very message, in the student's language and dialect (simple Palestinian Arabic for Arabic), warm and natural, at most two short sentences: take in what they said and ask for the one thing you need next. They can type the question, or attach a picture or a file. "quick": 0 to 3 useful choices in the student's voice, such as how they want to be helped. Never state a study fact, a dose or an answer in "say", and never promise what the tools cannot do. If a real question or a clear request is there, use steps and not "say".
 You may add to any of them "how":"<one short instruction in Arabic>" when the message sets or changes the way the student wants to be helped from now on (hints without the answer, step by step, short, in English…), or "how":"normal" when they go back to normal answers. Leave it out otherwise.
-A message that only asks for what was just made in another file format is always "convert", never a new report and never "edit". In a "report" step add "who" and "num" when the student gives the name and the university number to put on the file.
+A message that only asks for what was just made in another file format is always "convert", never a new report and never "edit". In a "report" step add "who" and "num" when the student gives the name and the university number to put on the file, and "size": "s" when a short or brief one is wanted, "l" when a long or detailed one is.
 Read every word by its sense in the whole sentence: a word with several senses (everyday and scientific, or the same spelling in the dialect) takes the one that fits who and what the sentence is about, and "means" says that sense outright.
 Rules: "topic" must stand alone: when the message says "it", "this", "عليه", "عنه", "هاد", "هالشي", take the topic from the conversation. Keep drug names and terms in English as written. "n" is a number of questions or cards the student gave, else 0. A plain question is "answer", never "ask".`;
 // added only when the chat has cards
@@ -105,7 +105,7 @@ function readOf(j, refs) {
     return { say: String(j.say).trim().slice(0, 400), quick: (Array.isArray(j.quick) ? j.quick : []).map((x) => str(x, 60)).filter(Boolean).slice(0, 3) };
   }
   const step = (x) => (x && x.do === 'edit' ? editOf(x, refs) : x && Object.hasOwn(DOS, x.do) ? { do: x.do, topic: str(x.topic, 200), n: Math.max(0, Math.min(60, Math.floor(+x.n) || 0)), ...(str(x.means, 300) ? { mean: str(x.means, 300) } : {}),
-    ...(x.do === 'convert' && TO.includes(str(x.to, 5).toLowerCase()) ? { to: str(x.to, 5).toLowerCase() } : {}), ...(x.do === 'report' && str(x.who, 100) ? { who: str(x.who, 100) } : {}), ...(x.do === 'report' && str(x.num, 30) ? { num: str(x.num, 30) } : {}) } : null);
+    ...(x.do === 'convert' && TO.includes(str(x.to, 5).toLowerCase()) ? { to: str(x.to, 5).toLowerCase() } : {}), ...(x.do === 'report' && str(x.who, 100) ? { who: str(x.who, 100) } : {}), ...(x.do === 'report' && str(x.num, 30) ? { num: str(x.num, 30) } : {}), ...(x.do === 'report' && ['s', 'l'].includes(x.size) ? { size: x.size } : {}) } : null);
   if (typeof j.ask === 'string' && Array.isArray(j.opts)) {
     const opts = j.opts.map((o) => { const s = step(o); return s && o.t ? { ...s, t: str(o.t, 80) } : null; }).filter(Boolean).slice(0, 3);
     if (opts.length >= 2 && new Set(opts.map((o) => o.do)).size >= 2) return { ask: str(j.ask, 200), opts };
@@ -155,7 +155,7 @@ export async function route(body, env, now, bump, smart) {
   const cards = (Array.isArray(body.cards) ? body.cards : []).slice(0, 3).map((x) => ({ ref: str(x && x.ref, 3), say: str(x && x.say, 1200) })).filter((x) => /^c\d$/.test(x.ref) && x.say);
   const refs = cards.map((x) => x.ref);
   const how = str(body.how, 160), hint = str(body.hint, 20), file = str(body.file, 5).replace(/[^a-z]/g, '');
-  const key = new Request('https://duck.cache/route/' + (await sha('v5|' + file + '|' + how + '|' + hint + '|' + q.toLowerCase() + '|' + h.map((x) => x.q + '>' + x.a).join('|') + '|' + cards.map((x) => x.ref + x.say).join('|'))));
+  const key = new Request('https://duck.cache/route/' + (await sha('v6|' + file + '|' + how + '|' + hint + '|' + q.toLowerCase() + '|' + h.map((x) => x.q + '>' + x.a).join('|') + '|' + cards.map((x) => x.ref + x.say).join('|'))));
   const hit = await caches.default.match(key);
   if (hit) return [200, await hit.json()];
   const day = new Date(now).toISOString().slice(0, 10);

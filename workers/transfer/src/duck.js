@@ -252,8 +252,13 @@ const TOOL_MODES = new Set([...JSON_MODES, 'hot', 'mnemo', 'calc', 'ddi', 'repor
 const isDeck = (mode) => mode === 'deck' || mode === 'deckfill' || TOOL_MODES.has(mode);
 const isJson = (mode) => mode === 'deck' || mode === 'deckfill' || JSON_MODES.has(mode);
 
+// how long a research is (owner, 2026-12-22: «اذا الطالب بده البحث مختصر ولا مفصل»), in place of the usual length
+const SIZE = {
+  s: 'البحث مختصر: صفحة لصفحتين. كل قسم فقرة قصيرة أو 3–4 نقاط بأهم المعلومات بس، والـ Abstract إذا في بجملتين. لحد 25 سطر.',
+  l: 'البحث مفصّل: كل قسم مقسوم لعناوين فرعية (###) بفقرات كاملة، ومعها الآلية خطوة خطوة، التصنيف، الأرقام والمعايير، الأدوية بأمثلتها وآثارها الجانبية والمتابعة، وجدول واحد على الأقل، حسب الموضوع. استعمل كل اللي بيفيد بالمقاطع. التفصيل بالمعلومات مش بالحشو: ما تعيد نفس الفكرة وما تخترع رقم أو دراسة. لحد 200 سطر، وكمّل لآخر قسم.',
+};
 function promptOf(q, secs, hist = [], mode = '', att = {}) {
-  const how = isJson(mode) ? `${MODES[mode]}\n\n` : MODES[mode] ? `طلب خاص (أهم من قاعدة الطول):\n${MODES[mode]}\n\n` : '';
+  const how = isJson(mode) ? `${MODES[mode]}\n\n` : MODES[mode] ? `طلب خاص (أهم من قاعدة الطول):\n${SIZE[att.size] ? MODES[mode].replace('لحد 60 سطر.', SIZE[att.size]) : MODES[mode]}\n\n` : '';
   const mine = [
     att.file ? `ملف بعته الطالب «${att.file.n}»${att.file.cut ? ' (الملف أطول، هاي صفحاته الأقرب للسؤال)' : ''}، اعتمد عليه بالجواب وقول «من ملفك» لما تاخد منه:\n${att.file.t}` : '',
     att.seen ? `نص صورة بعتها الطالب (السؤال غالباً فيها):\n${att.seen}` : '',
@@ -270,6 +275,9 @@ function promptOf(q, secs, hist = [], mode = '', att = {}) {
 // out for the rest of the day. One without its key is skipped, so a key added later starts working on the next deploy.
 // Each model is a var (GEMINI_MODEL…); the keys are secrets copied from GitHub by the workflows.
 const TIMEOUT = 30000;
+// a detailed research (LONG_MAX tokens) takes longer to write
+const LONG_MAX = 9000;
+const waitOf = (max) => (max > DECK_MAX ? 60000 : TIMEOUT);
 const UA = 'pharmaduck-duck';
 // Google says in a 429 which limit was reached: a minute's (wait a little) or the day's, and how many it allows
 function quotaOf(t) {
@@ -315,7 +323,7 @@ async function askGemini(env, model, prompt, think = true, img = null, sys = SYS
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(TIMEOUT),
+    signal: AbortSignal.timeout(waitOf(max)),
   });
   // a model that refuses the thinking setting: once more without it
   if (r.status === 400 && think !== true) return askGemini(env, model, prompt, true, img, sys, again, max);
@@ -568,6 +576,7 @@ const STRONG = ['gemini2', 'openrouter', 'groq2', 'gemini', 'openrouter2'];
 const orderOf = (strong) => (strong ? [...STRONG.map((id) => ({ ...CHAIN.find((m) => m.id === id), think: 'low' })).filter((m) => m.p), ...CHAIN.filter((m) => !STRONG.includes(m.id))] : CHAIN);
 async function answer(env, day, prompt, img, sys, big, max = 1800, opt = {}) {
   for (const m of orderOf(opt.strong)) {
+    if (opt.until && Date.now() > opt.until) return null;
     if (opt.skip && opt.skip.has(m.p)) continue;
     if ((opt.mine || img) && (PROV[m.p] || {}).open) continue;
     if (!env[keyOf(m)] || ((img || big) && m.p === 'cf')) continue;
@@ -823,6 +832,7 @@ export async function duck(path, body, env, now, ip, origin) {
   const hist = histOf(body && body.h);
   const hway = norm(body && body.how).slice(0, 160);   // the router's `how`, kept by the chat
   const mode = MODES[body && body.mode] ? body.mode : '';
+  const size = mode === 'report' && SIZE[body.size] ? body.size : '';
   const mean = isJson(mode) ? '' : norm(body && body.mean).slice(0, 300);   // what the message means, confirmed by the router
   const img = imgOf(body && body.img);
   const file = body && typeof body.doc === 'string' && body.doc.trim()
@@ -868,7 +878,7 @@ export async function duck(path, body, env, now, ip, origin) {
 
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
-  const ck = await sha('v5|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v5|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + size + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = await cache.match(key);
   if (hit) { const j = await hit.json(); return [200, { src, ...j, cached: true }]; }
@@ -883,15 +893,20 @@ export async function duck(path, body, env, now, ip, origin) {
   const big = !!file && file.t.length > DOC_BIG;
   const mode0 = body && body.mode;
   const sys = mode0 === 'deck' || mode0 === 'deckfill' ? DECK_SYS : isJson(mode0) ? TOOL_SYS : undefined;
-  const max = isJson(mode0) ? DECK_MAX : deck ? 2600 : 1800;
+  const long = size === 'l';
+  const max = long ? LONG_MAX : isJson(mode0) ? DECK_MAX : deck ? 2600 : 1800;
   const risky = riskyOf(mode, q + ' ' + mean);
-  let got = await answer(env, day, promptOf(q, secs, hist, mode, { how: hway, mean, img: !!img, file, seen }), img, sys, big, max, { strong: risky, mine: !!(file || seen) });
+  const ask = (o, bg, mx, op) => answer(env, day, promptOf(q, secs, hist, mode, { how: hway, mean, img: !!img, file, seen, size, ...o }), img, sys, bg, mx, op);
+  // a detailed research needs a model that writes that much in one go (`big`: LONG), and gives up after 80 s
+  let got = await ask({}, big || long, max, { strong: risky || long, mine: !!(file || seen), ...(long ? { until: Date.now() + 80000 } : {}) });
+  let less = false;
+  if (!got && long && !big) { got = await ask({ size: '' }, false, 2600, { strong: true, mine: !!(file || seen) }); less = !!got; }
   // no Gemini left today: the file's first part goes to any model rather than no answer
-  if (!got && big) got = await answer(env, day, promptOf(q, secs, hist, mode, { how: hway, mean, img: !!img, file: { ...file, t: file.t.slice(0, DOC_BIG), cut: true }, seen }), img, sys, false, max, { strong: risky, mine: true });
+  if (!got && big) { got = await ask({ file: { ...file, t: file.t.slice(0, DOC_BIG), cut: true }, ...(long ? { size: '' } : {}) }, false, long ? 2600 : max, { strong: risky, mine: true }); less = long && !!got; }
   if (!got) return [503, { error: 'busy' }];
 
   let out;
-  const raw = got.a.slice(0, deck ? 16000 : 4000);
+  const raw = got.a.slice(0, long ? 40000 : deck ? 16000 : 4000);
   if (isJson(mode0)) {
     // a tool's JSON: only the numbers are checked (step 2); the card shows them
     const srcText = [q, ...secs.map((d) => `${d.h} ${d.t}`), file ? file.t : '', seen].join('\n');
@@ -910,7 +925,8 @@ export async function duck(path, body, env, now, ip, origin) {
     out = { ...(src2 ? { src: srcOf(src2) } : {}), a: tr.a, by: got.by, chk: web && tr.chk ? { ...tr.chk, v: 'web' } : tr.chk };
   }
   out.ck = ck;
+  if (less) out.size = 'm';   // not the detailed one asked for: the card says so, and it is not kept
   // the web changes: its answers are kept a day, not a week
-  await cache.put(key, new Response(JSON.stringify(out), { headers: { 'Content-Type': 'application/json', 'Cache-Control': `max-age=${web ? 86400 : CACHE_S}` } }));
+  if (!less) await cache.put(key, new Response(JSON.stringify(out), { headers: { 'Content-Type': 'application/json', 'Cache-Control': `max-age=${web ? 86400 : CACHE_S}` } }));
   return [200, { src, ...out, cached: false, left }];
 }

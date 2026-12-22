@@ -149,7 +149,7 @@ export const translations = {
         soon: 'بعد شوي…', notYet: 'لسا ما انكتب', bring: 'رجّعه', hideSlide: 'شيل السلايد', hidePt: 'شيل النقطة', bringPts: 'رجّع النقاط المشالة ({n})',
         notes: 'ملاحظات المتكلم', src: 'المصدر', refs: 'المراجع',
         theme: 'الشكل', theme_duck: 'أخضر الموقع', theme_light: 'فاتح', theme_dusk: 'غروب', theme_navy: 'غروب', theme_sea: 'بحري', theme_sand: 'رملي', theme_rose: 'خمري', design: 'التصميم',
-        dlPdf: 'حمّل PDF', dlPics: 'حمّل PowerPoint', dlEdit: 'PowerPoint قابل للتعديل', dlSay: 'الـ PDF والـ PowerPoint بيطلعوا بشكل الموقع وخطّه على أي جهاز (الـ PowerPoint فيه ملاحظات المتكلم). اللي «قابل للتعديل» بتقدر تغيّر كلامه، بس بخط الجهاز.',
+        dlPdf: 'حمّل PDF', dlPics: 'حمّل PowerPoint', dlEdit: 'PowerPoint قابل للتعديل', dlSay: 'الـ PDF والـ PowerPoint بيطلعوا بشكل الموقع وخطّه على أي جهاز (الـ PowerPoint فيه ملاحظات المتكلم). اللي «قابل للتعديل» بنفس التصميم وبتقدر تغيّر كلامه وأشكاله، بس بخط Arial.',
         pvAlt: 'السلايد {k} من {n}', prev: 'السابق', next: 'اللي بعده', editSay: 'هيك رح يطلع العرض. تحت بتقدر تشيل أي نقطة أو سلايد.',
         download: 'حمّل PowerPoint', editPlan: 'عدّل الخطة', goOn: 'كمّل الباقي', dlBad: 'ما زبط التحميل، جرّب مرة تانية.',
         kept: '{n} سلايدات بالملف.', bad: 'الرد ما طلع بالشكل المطلوب، جرّب مرة تانية.',
@@ -206,7 +206,7 @@ export const translations = {
       edit: {
         did: 'عدّلتها: {x}.', tap: 'اكبس الزر بالبطاقة عشان أكتب الجديد.', undo: 'رجّعها زي ما كانت', no: 'ما عرفت شو أغيّر بالبطاقة. احكيلي أوضح، مثلاً «خليهم 20 سؤال» أو «احذف آخر سلايد».',
         note: 'طلبك: {x}', noteOff: 'شيل الطلب', kept: '{n} مكتوبين وبيضلوا زي ما هم، بكتب الناقص بس.',
-        w_theme: 'الشكل', w_look: 'شكل الملف', w_form: 'نوع البحث', w_who: 'الأسماء', w_lang: 'اللغة', w_aud: 'لمين العرض', w_topic: 'الموضوع', w_n: 'العدد', w_det: 'التفصيل', w_hide: 'شلت اللي طلبته', w_back: 'رجّعت المخفي',
+        w_theme: 'الشكل', w_look: 'شكل الملف', w_form: 'نوع البحث', w_size: 'طول البحث', w_who: 'الأسماء', w_lang: 'اللغة', w_aud: 'لمين العرض', w_topic: 'الموضوع', w_n: 'العدد', w_det: 'التفصيل', w_hide: 'شلت اللي طلبته', w_back: 'رجّعت المخفي',
         w_rename: 'العنوان', w_title: 'العنوان الرئيسي', w_move: 'الترتيب', w_redo: 'بكتبه من جديد', w_add: 'الإضافة', w_off: 'أخفيت اللي طلبته', w_on: 'رجّعت المخفي', w_note: 'أخدت طلبك', w_pop: 'العينة', w_place: 'المكان', w_months: 'مدة البحث',
         w_src: 'مصدر الأسئلة', w_len: 'الطول', w_lvl: 'الصعوبة', w_aspects: 'أوجه المقارنة', w_time: 'الوقت', w_days: 'عدد الأيام', w_mins: 'ساعات اليوم',
       },
@@ -221,7 +221,7 @@ export const translations = {
         nLay: 'الكلام والجداول والصور بينتقلوا، بس التصميم الأصلي (الألوان والخلفيات) ما بينتقل.', nOcr: 'بقرا الكلام اللي بالصورة، فراجعه بعد التحويل.', lost: '{n} صور بالملف نوعها ما بينقرا، فما انتقلت.',
         e_pass: 'الملف عليه كلمة سر.', e_empty: 'ما لقيت كلام بهالملف.', e_ocr: 'قارئ الصور ما حمّل، جرّب كمان شوي.', e_bad: 'ما زبط التحويل.',
       },
-      rq: { title: 'قبل ما أكتب البحث', lang: 'لغة البحث', look: 'شكل البحث', ar: 'عربي', en: 'English', site: 'بستايل الموقع', pro: 'بحث بروفشينال', form: 'نوع البحث', formal: 'بحث رسمي', qa: 'سؤال وجواب', formalSay: 'عنوان، ملخص، مقدمة، أقسام وخلاصة، والمراجع اللي من برّا الموقع كاملة.', qaSay: 'الموضوع بأول الملف وبعده الجواب مرتب، بدون مقدمة ولا مراجع.', siteSay: 'بألوان الموقع وخطّه.', proSay: 'صفحات بيضا بخط رسمي، جاهز تسلّمه.', go: 'اكتب البحث', chose: '{lang} · {form} · {look}', ready: 'البحث جاهز' },
+      rq: { title: 'قبل ما أكتب البحث', lang: 'لغة البحث', look: 'شكل البحث', ar: 'عربي', en: 'English', site: 'بستايل الموقع', pro: 'بحث بروفشينال', form: 'نوع البحث', formal: 'بحث رسمي', qa: 'سؤال وجواب', formalSay: 'عنوان، ملخص، مقدمة، أقسام وخلاصة، والمراجع اللي من برّا الموقع كاملة.', qaSay: 'الموضوع بأول الملف وبعده الجواب مرتب، بدون مقدمة ولا مراجع.', siteSay: 'بألوان الموقع وخطّه.', proSay: 'صفحات بيضا بخط رسمي، جاهز تسلّمه.', go: 'اكتب البحث', chose: '{lang} · {form} · {look}', ready: 'البحث جاهز', size: 'طول البحث', size_s: 'مختصر', size_m: 'متوسط', size_l: 'مفصّل', gotM: 'طلع بطول متوسط: الموديل اللي بيكتب المفصّل مشغول هلأ. اطلبه مفصّل كمان شوي.' },
       trust: {
         site: 'من شرح الموقع', web: 'من الإنترنت (المصادر تحت)',
         mixed: 'جزء منه من برّا الشرح',
@@ -623,7 +623,7 @@ export const translations = {
         soon: 'Coming…', notYet: 'Not written yet', bring: 'Bring back', hideSlide: 'Remove slide', hidePt: 'Remove point', bringPts: 'Bring back removed points ({n})',
         notes: 'Speaker notes', src: 'Source', refs: 'References',
         theme: 'Look', theme_duck: 'Site green', theme_light: 'Light', theme_dusk: 'Sunset', theme_navy: 'Sunset', theme_sea: 'Navy blue', theme_sand: 'Sand', theme_rose: 'Wine', design: 'Design',
-        dlPdf: 'Download PDF', dlPics: 'Download PowerPoint', dlEdit: 'Editable PowerPoint', dlSay: 'The PDF and PowerPoint keep the site\'s look and font on any device (the PowerPoint has the speaker notes). The editable one lets you change the text, in the device\'s own font.',
+        dlPdf: 'Download PDF', dlPics: 'Download PowerPoint', dlEdit: 'Editable PowerPoint', dlSay: 'The PDF and PowerPoint keep the site\'s look and font on any device (the PowerPoint has the speaker notes). The editable one has the same design, and you can change its text and shapes, in Arial.',
         pvAlt: 'Slide {k} of {n}', prev: 'Previous', next: 'Next', editSay: 'This is how the deck will look. Below you can remove any point or slide.',
         download: 'Download PowerPoint', editPlan: 'Edit the plan', goOn: 'Finish the rest', dlBad: "The download didn't work, try again.",
         kept: '{n} slides in the file.', bad: "The reply didn't come in the right shape, try again.",
@@ -680,7 +680,7 @@ export const translations = {
       edit: {
         did: 'Changed: {x}.', tap: 'Press the button on the card and I will write it.', undo: 'Undo', no: 'I could not tell what to change on the card. Say it more exactly, like "make it 20 questions" or "remove the last slide".',
         note: 'You asked: {x}', noteOff: 'Remove this request', kept: '{n} are written and stay as they are. I only write the missing ones.',
-        w_theme: 'look', w_look: 'file look', w_form: 'type of research', w_who: 'names', w_lang: 'language', w_aud: 'audience', w_topic: 'topic', w_n: 'number', w_det: 'detail', w_hide: 'removed what you asked', w_back: 'brought back',
+        w_theme: 'look', w_look: 'file look', w_form: 'type of research', w_size: 'length', w_who: 'names', w_lang: 'language', w_aud: 'audience', w_topic: 'topic', w_n: 'number', w_det: 'detail', w_hide: 'removed what you asked', w_back: 'brought back',
         w_rename: 'title', w_title: 'main title', w_move: 'order', w_redo: 'to be rewritten', w_add: 'addition', w_off: 'hidden', w_on: 'shown again', w_note: 'your request', w_pop: 'population', w_place: 'place', w_months: 'duration',
         w_src: 'question source', w_len: 'length', w_lvl: 'difficulty', w_aspects: 'comparison points', w_time: 'time', w_days: 'days', w_mins: 'hours a day',
       },
@@ -695,7 +695,7 @@ export const translations = {
         nLay: 'Words, tables and pictures come across, but not the original design (colours, backgrounds).', nOcr: 'The words are read from the picture, so check them afterwards.', lost: '{n} pictures in the file are of a kind that cannot be read, so they were left out.',
         e_pass: 'The file has a password.', e_empty: 'No words were found in this file.', e_ocr: 'The picture reader did not load. Try again in a moment.', e_bad: 'The conversion did not work.',
       },
-      rq: { title: 'Before I write the research', lang: 'Language', look: 'Look', ar: 'عربي', en: 'English', site: 'Site style', pro: 'Professional paper', form: 'Kind', formal: 'Formal research', qa: 'Question and answer', formalSay: 'Title, abstract, introduction, sections and conclusion, with full references for sources outside the site.', qaSay: 'The topic at the top, then the answer, no introduction or references.', siteSay: 'In the site\'s colours and font.', proSay: 'White pages in a formal serif, ready to hand in.', go: 'Write the research', chose: '{lang} · {form} · {look}', ready: 'Your research is ready' },
+      rq: { title: 'Before I write the research', lang: 'Language', look: 'Look', ar: 'عربي', en: 'English', site: 'Site style', pro: 'Professional paper', form: 'Kind', formal: 'Formal research', qa: 'Question and answer', formalSay: 'Title, abstract, introduction, sections and conclusion, with full references for sources outside the site.', qaSay: 'The topic at the top, then the answer, no introduction or references.', siteSay: 'In the site\'s colours and font.', proSay: 'White pages in a formal serif, ready to hand in.', go: 'Write the research', chose: '{lang} · {form} · {look}', ready: 'Your research is ready', size: 'Length', size_s: 'Short', size_m: 'Medium', size_l: 'Detailed', gotM: 'This came out medium length: the model that writes detailed papers is busy now. Ask for the detailed one again in a while.' },
       trust: {
         site: 'From the site\'s notes', web: 'From the web (sources below)',
         mixed: 'Partly from outside the notes',

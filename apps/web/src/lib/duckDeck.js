@@ -189,19 +189,6 @@ export function fillOf(j, pos, plan, src) {
 }
 
 /* ===== the .pptx ===== */
-const W = 13.333, H = 7.5;
-async function picOf(url) {
-  try {
-    const r = await fetch(url);
-    if (!r.ok) return null;
-    const b = await r.blob();
-    if (!/^image\//.test(b.type)) return null;
-    const data = await new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = no; f.readAsDataURL(b); });
-    const size = await new Promise((ok) => { const im = new Image(); im.onload = () => ok([im.naturalWidth, im.naturalHeight]); im.onerror = () => ok([4, 3]); im.src = data; });
-    return { data: String(data).replace(/^data:/, ''), w: size[0] || 4, h: size[1] || 3 };
-  } catch { return null; }
-}
-const fit = (p, x, y, w, h) => { const k = Math.min(w / p.w, h / p.h); const pw = p.w * k, ph = p.h * k; return { x: x + (w - pw) / 2, y: y + (h - ph) / 2, w: pw, h: ph }; };
 export const fileName = (d) => (str(d.plan && d.plan.title, 60) || 'presentation').replace(/[\\/:*?"<>|]+/g, '').trim() + '.pptx';
 // the slides the student kept: hidden slides and points left out, the summary slide only when shown
 export function keptOf(d) {
@@ -219,76 +206,4 @@ export function refsOf(d, kept) {
   }));
   return Array.from(seen.keys());
 }
-
-// the editable PowerPoint (text boxes, the device's own fonts); the drawn one is lib/deckDraw.js
-export async function buildPptx(d) {
-  const { default: Pptx } = await import('pptxgenjs');
-  const T = THEMES[d.theme] || THEMES.duck;
-  const rtl = d.lang !== 'en';
-  const face = rtl ? 'Arial' : 'Calibri';
-  const al = rtl ? 'right' : 'left';
-  const p = new Pptx();
-  p.layout = 'LAYOUT_WIDE';
-  p.rtlMode = rtl;
-  p.title = d.plan.title;
-  p.author = d.who || 'PharmaDuck';
-  p.company = 'PharmaDuck';
-  const txt = (o) => ({ fontFace: face, color: T.text, align: al, rtlMode: rtl, lang: rtl ? 'ar-SA' : 'en-US', ...o });
-  const kept = keptOf(d);
-  const num = (s) => { if (d.show.num) s.slideNumber = { x: rtl ? 0.4 : W - 1.0, y: H - 0.55, w: 0.6, h: 0.35, fontFace: face, fontSize: 11, color: T.muted, align: rtl ? 'left' : 'right' }; };
-
-  if (d.show.cover) {
-    const s = p.addSlide();
-    s.background = { color: T.bg };
-    s.addShape(p.ShapeType.rect, { x: 0, y: 0, w: W, h: 0.18, fill: { color: T.accent }, line: { color: T.accent } });
-    s.addText(d.plan.title, txt({ x: 0.8, y: 2.1, w: W - 1.6, h: 1.7, fontSize: 44, bold: true, color: T.title, valign: 'bottom', fit: 'shrink' }));
-    if (d.plan.sub) s.addText(d.plan.sub, txt({ x: 0.8, y: 3.9, w: W - 1.6, h: 0.8, fontSize: 22, color: T.text, valign: 'top' }));
-    s.addShape(p.ShapeType.rect, { x: rtl ? W - 2.8 : 0.8, y: 4.85, w: 2.0, h: 0.06, fill: { color: T.accent }, line: { color: T.accent } });
-    const by = [d.who, new Date().toLocaleDateString(rtl ? 'ar' : 'en-GB', { year: 'numeric', month: 'long' })].filter(Boolean).join(' · ');
-    s.addText(by, txt({ x: 0.8, y: 5.1, w: W - 1.6, h: 0.5, fontSize: 16, color: T.muted }));
-  }
-  const pics = {};
-  if (d.show.pics) {
-    await Promise.all(kept.map(async (x) => {
-      const im = x.s.refs.map((r) => r.im).find(Boolean);
-      if (im) { const got = await picOf(im[0]); if (got) pics[x.k] = { ...got, cap: im[rtl ? 1 : 2] || im[1] || '' }; }
-    }));
-  }
-  kept.forEach((x) => {
-    const s = p.addSlide();
-    s.background = { color: T.bg };
-    s.addShape(p.ShapeType.rect, { x: 0, y: 0, w: W, h: 1.25, fill: { color: T.band }, line: { color: T.band } });
-    s.addShape(p.ShapeType.rect, { x: rtl ? W - 0.62 : 0.5, y: 0.35, w: 0.12, h: 0.6, fill: { color: T.accent }, line: { color: T.accent } });
-    s.addText(x.s.t || x.t, txt({ x: rtl ? 0.5 : 0.8, y: 0.2, w: W - 1.4, h: 0.9, fontSize: 30, bold: true, color: T.title, valign: 'middle', fit: 'shrink' }));
-    const pic = pics[x.k];
-    const bw = pic ? 7.6 : W - 1.3;
-    const bx = pic && rtl ? W - 0.6 - bw : 0.65;
-    const big = x.pts.length <= 4 ? 22 : x.pts.length <= 6 ? 19 : 17;
-    if (x.pts.length) {
-      s.addText(x.pts.map((t) => ({ text: ptText(t), options: { bullet: rtl ? { characterCode: '25CF', indent: 18 } : { indent: 18 }, breakLine: true } })),
-        txt({ x: bx, y: 1.55, w: bw, h: H - 2.45, fontSize: big, valign: 'top', paraSpaceAfter: 10, fit: 'shrink' }));
-    }
-    if (pic) {
-      const px = rtl ? 0.6 : W - 0.6 - 4.5;
-      s.addImage({ data: pic.data, ...fit(pic, px, 1.65, 4.5, 4.3) });
-      if (pic.cap) s.addText(pic.cap, txt({ x: px, y: 6.0, w: 4.5, h: 0.45, fontSize: 11, color: T.muted, align: 'center' }));
-    }
-    if (d.show.src && x.s.refs.length) {
-      const line = (rtl ? 'المصدر: ' : 'Source: ') + Array.from(new Set(x.s.refs.map((r) => (r.k === 'lib' ? r.c : r.s)))).join(' · ');
-      s.addText(line, txt({ x: rtl ? 1.2 : 0.65, y: H - 0.6, w: W - 2.0, h: 0.4, fontSize: 10, color: T.muted }));
-    }
-    if (d.show.notes && x.s.notes) s.addNotes(x.s.notes);
-    num(s);
-  });
-  const refs = refsOf(d, kept);
-  if (d.show.refs && refs.length) {
-    const s = p.addSlide();
-    s.background = { color: T.bg };
-    s.addShape(p.ShapeType.rect, { x: 0, y: 0, w: W, h: 1.25, fill: { color: T.band }, line: { color: T.band } });
-    s.addText(rtl ? 'المراجع' : 'References', txt({ x: rtl ? 0.5 : 0.8, y: 0.2, w: W - 1.4, h: 0.9, fontSize: 30, bold: true, color: T.title, valign: 'middle' }));
-    s.addText(refs.map((t, k) => ({ text: `${k + 1}. ${t}`, options: { breakLine: true } })),
-      txt({ x: 0.65, y: 1.55, w: W - 1.3, h: H - 2.3, fontSize: 15, valign: 'top', paraSpaceAfter: 6, fit: 'shrink' }));
-    num(s);
-  }
-  await p.writeFile({ fileName: fileName(d) });
-}
+// the editable PowerPoint: lib/deckPptx.js · the drawn one: lib/deckDraw.js

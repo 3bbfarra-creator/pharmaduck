@@ -54,7 +54,7 @@ function sayCard(type, d) {
     return say('research proposal', d.title || d.topic, d.st === 'done' ? 'ready' : 'in progress',
       `lang=${d.lang} (en|ar), topic, pop="${cut(d.pop, 40)}" (population), place="${cut(d.place, 40)}", who (student names), months (length of the timeline), des (new = another design), num (university number), sup (supervisor), uni (university)`);
   }
-  return say('research paper', d.text, d.done ? 'written' : 'not written yet', `lang=${d.lang} (en|ar), form=${d.form} (formal|qa = question and answer), look=${d.look} (site|pro), des (new = another design of the file), who (student name on the file), num (university number), sup (supervisor), uni (university)`);
+  return say('research paper', d.text, d.done ? 'written' : 'not written yet', `lang=${d.lang} (en|ar), form=${d.form} (formal|qa = question and answer), size=${d.size || 'm'} (s = short|m|l = long and detailed), look=${d.look} (site|pro), des (new = another design of the file), who (student name on the file), num (university number), sup (supervisor), uni (university)`);
 }
 // the chat's last cards, newest first: [{ ref, i (its message), say }]
 export function cardsOf(msgs) {
@@ -87,7 +87,7 @@ export function applyEdit(type, d0, e) {
 
   if (type === 'rq') {
     const look = oneOf('look', ['site', 'pro']);
-    const rest = [['lang', LANGS.rq], ['form', ['formal', 'qa']]].filter(([k, o]) => oneOf(k, o)).map(([k]) => k);
+    const rest = [['lang', LANGS.rq], ['form', ['formal', 'qa']], ['size', ['s', 'm', 'l']]].filter(([k, o]) => oneOf(k, o)).map(([k]) => k);
     if (look) did.add('look');
     // the name, the number and the design: on the file as it is, nothing is written again
     const info = { ...(d.info || {}) };

@@ -255,7 +255,7 @@ export default function DuckChatPage() {
     let reply;
     try {
       const r = await askDuck(text, from.split('?')[0], opt.ids || opt.doc || opt.img || opt.seen ? [] : turns(base),
-        { how: opt.mode ? '' : howRef.current, mean: opt.mean, ids: opt.ids, mode: opt.mode, find: opt.find, img: opt.img, seen: opt.seen, doc: opt.doc, docName: opt.docName, docCut: opt.docCut });
+        { how: opt.mode ? '' : howRef.current, mean: opt.mean, ids: opt.ids, mode: opt.mode, find: opt.find, size: opt.size, img: opt.img, seen: opt.seen, doc: opt.doc, docName: opt.docName, docCut: opt.docCut });
       // «احسبلي»: the values come back as JSON and the site computes (lib/duckCalc.js); no formula fits → a written answer
       if (opt.mode === 'calcx') {
         const c = parseCalc(r.a);
@@ -264,7 +264,7 @@ export default function DuckChatPage() {
         const md = /[0-9٠-٩]/.test(text) ? { mode: 'calc', calcNone: 1 } : {};
         const r2 = await askDuck(text, from.split('?')[0], md.mode ? [] : turns(base), { mode: md.mode, mean: opt.mean });
         reply = { a: r2.a, by: r2.by, src: r2.src || [], left: r2.left, chk: r2.chk, ...md };
-      } else reply = { a: r.a, by: r.by, src: r.src || [], left: r.left, ...(r.chk ? { chk: r.chk } : {}), ...(opt.step ? { step: opt.step } : {}), ...(TEXT.has(opt.mode) || opt.mode === 'web' ? { mode: opt.mode } : {}), ...(opt.look ? { look: opt.look, des: opt.des || '', info: opt.info || {} } : {}), ...(opt.file ? { file: opt.file } : {}) };
+      } else reply = { a: r.a, by: r.by, src: r.src || [], left: r.left, ...(r.chk ? { chk: r.chk } : {}), ...(opt.step ? { step: opt.step } : {}), ...(TEXT.has(opt.mode) || opt.mode === 'web' ? { mode: opt.mode } : {}), ...(opt.look ? { look: opt.look, des: opt.des || '', info: opt.info || {} } : {}), ...(opt.file ? { file: { ...opt.file, ...(r.size ? { got: r.size } : {}) } } : {}) };
     } catch (x) { reply = { err: ['limit', 'guest', 'net', 'short'].includes(x.code) ? x.code : 'busy', q: text, opt }; }
     setMsgs((m) => [...m, reply]);
     setBusy(false);
@@ -410,7 +410,7 @@ export default function DuckChatPage() {
     if (kind === 'report' && paperTopic(typed)) {
       const id = Date.now().toString(36);
       if (a) deckDocs.current['rq' + id] = a;
-      setMsgs((m) => [...m, { rq: { id, text, lang: en ? 'en' : 'ar', look: 'site', form: 'formal', att: !!a, info: lastInfo(), des: freshDes('site') } }]);
+      setMsgs((m) => [...m, { rq: { id, text, lang: en ? 'en' : 'ar', look: 'site', form: 'formal', size: 'm', att: !!a, info: lastInfo(), des: freshDes('site') } }]);
       return;
     }
     if (a) { withAtt(text, msgs, a, kind || undefined); return; }
@@ -468,7 +468,7 @@ export default function DuckChatPage() {
       else if (k === 'deck') { const c = newDeck(text); setMsgs((m) => [...m, { deck: { ...c, topic: topic || c.topic } }]); }
       else if (k === 'report') {
         const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
-        setMsgs((m) => [...m, { rq: { id, text: topic ? (en ? 'Research on ' : 'بحث عن ') + topic : text, lang: en ? 'en' : 'ar', look: 'site', form: 'formal', att: false, info: { ...lastInfo(), ...(st.who ? { who: st.who } : {}), ...(st.num ? { num: st.num } : {}) }, des: freshDes('site') } }]);
+        setMsgs((m) => [...m, { rq: { id, text: topic ? (en ? 'Research on ' : 'بحث عن ') + topic : text, lang: en ? 'en' : 'ar', look: 'site', form: 'formal', size: st.size || 'm', att: false, info: { ...lastInfo(), ...(st.who ? { who: st.who } : {}), ...(st.num ? { num: st.num } : {}) }, des: freshDes('site') } }]);
       } else if (['exam', 'cards', 'sum', 'table', 'flow', 'poster', 'plan', 'patient', 'viva'].includes(k)) {
         const tl = await newTool(k, topic && !(k === 'plan' && one) ? topic + (st.n ? ` ${st.n} ${k === 'cards' ? 'cards' : 'questions'}` : '') : text, from, '');
         setMsgs((m) => [...m, { tool: tl }]);
@@ -545,7 +545,7 @@ export default function DuckChatPage() {
     const text = `${r.text}\n\n(${how}${r.note ? ` ${r.note}` : ''})`;
     const base = msgs.slice(0, Math.max(0, i - 1));
     const a = deckDocs.current['rq' + r.id];
-    const more = { look: r.look, des: r.des, info: r.info, find: toolTopic(r.text, 'report'), file: { form: r.form, lang: r.lang, q: String(r.text).slice(0, 300), topic: toolTopic(r.text, 'report') } };
+    const more = { size: r.size || 'm', look: r.look, des: r.des, info: r.info, find: toolTopic(r.text, 'report'), file: { form: r.form, size: r.size || 'm', lang: r.lang, q: String(r.text).slice(0, 300), topic: toolTopic(r.text, 'report') } };
     if (a) withAtt(text, base, a, 'report', more);
     else ask(text, base, { mode: 'report', ...more });
   };
@@ -649,10 +649,11 @@ export default function DuckChatPage() {
             return (
               <div key={i} className="pd-dkc-duck pd-dkc-rq">
                 <p><FileText size={16} aria-hidden="true" /> <b>{t('duck.rq.title')}</b></p>
-                {r.done ? <p className="pd-dk-dim">{t('duck.rq.chose').replace('{lang}', t('duck.rq.' + r.lang)).replace('{look}', t('duck.rq.' + r.look)).replace('{form}', t('duck.rq.' + (r.form || 'formal')))}</p> : (
+                {r.done ? <p className="pd-dk-dim">{t('duck.rq.chose').replace('{lang}', t('duck.rq.' + r.lang)).replace('{look}', t('duck.rq.' + r.look)).replace('{form}', t('duck.rq.' + (r.form || 'formal')))} · {t('duck.rq.size_' + (r.size || 'm'))}</p> : (
                   <>
                     <div className="pd-dkd-f"><span>{t('duck.rq.lang')}</span>{chips('lang', [['ar', t('duck.rq.ar')], ['en', t('duck.rq.en')]])}</div>
                     <div className="pd-dkd-f"><span>{t('duck.rq.form')}</span>{chips('form', [['formal', t('duck.rq.formal')], ['qa', t('duck.rq.qa')]])}</div>
+                    <div className="pd-dkd-f"><span>{t('duck.rq.size')}</span>{chips('size', ['s', 'm', 'l'].map((x) => [x, t('duck.rq.size_' + x)]))}</div>
                     <div className="pd-dkd-f"><span>{t('duck.rq.look')}</span>{chips('look', [['site', t('duck.rq.site')], ['pro', t('duck.rq.pro')]])}</div>
                     <DesignChips look={r.look} des={r.des} on={(v) => setR('des', v)} t={t} />
                     <InfoFields v={r.info} on={(v) => setR('info', v)} t={t} />

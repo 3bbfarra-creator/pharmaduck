@@ -72,6 +72,7 @@ export default function DuckPaper({ m, t, onChange }) {
   return (
     <>
       <p dir="auto">{doc.title}</p>
+      {m.file && m.file.got && <p className="pd-dk-dim">{t('duck.rq.gotM')}</p>}
       <PaperBtn m={m} q="" t={t} />
       <button type="button" className="pd-dkx-more" aria-expanded={open} onClick={() => setOpen(!open)}><Palette size={14} />{t('duck.des.open')}<ChevronDown size={14} className={open ? 'up' : ''} /></button>
       {open && (

@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Presentation, LoaderCircle, ArrowUp, ArrowDown, X, Plus, Download, RotateCcw, Check, Eye, EyeOff, ListOrdered, Settings2, FileText, LogIn, ChevronLeft, ChevronRight, FileDown, Pencil } from 'lucide-react';
 import { askDuck } from '@/lib/duck';
 import NoteLine from '@/components/DuckNote';
-import { N_OPTS, LANGS, AUDS, DETAIL, THEMES, THEME_KEYS, SHOW, pOf, costOf, outlineQ, fillQ, idsOf, jsonOf, planOf, chunksOf, fillOf, sid, buildPptx, keptOf } from '@/lib/duckDeck';
+import { N_OPTS, LANGS, AUDS, DETAIL, THEMES, THEME_KEYS, SHOW, pOf, costOf, outlineQ, fillQ, idsOf, jsonOf, planOf, chunksOf, fillOf, sid, keptOf } from '@/lib/duckDeck';
 import { DECK, desOf } from '@/lib/duckDesigns';
 
 /* «برزنتيشن» card in «Quack» (lib/duckDeck.js tells the steps). `d` is the deck as the chat keeps it (a message
@@ -82,7 +82,7 @@ export default function DuckDeck({ d, set, busy, setBusy, route, docFor, t, onSi
   const download = async (kind) => {
     setDl(kind);
     try {
-      if (kind === 'edit') await buildPptx(d);
+      if (kind === 'edit') await (await import('@/lib/deckPptx')).buildPptx(d);
       else { const m = await import('@/lib/deckDraw'); await (kind === 'pdf' ? m.downloadPdf(d) : m.downloadPptxPics(d)); }
       setDl('');
     } catch { setDl('bad'); }

@@ -3,7 +3,7 @@
    lucide line icons, and a layout per slide (list, cards, steps, compare, key; lib/duckDeck.js LAYS), so it looks the
    same on every phone and computer: a PowerPoint on a phone has no Readex Pro and scrambles a line that mixes Arabic
    and English, a canvas has neither problem. Out of it: previews for the card, a PDF (pdf-lib) and a PowerPoint of
-   pictures with the speaker notes (pptxgenjs). The editable PowerPoint stays in duckDeck.js buildPptx. */
+   pictures with the speaker notes (pptxgenjs). The editable PowerPoint is lib/deckPptx.js: a change to a design here goes there too. */
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import {
