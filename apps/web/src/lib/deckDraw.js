@@ -114,15 +114,20 @@ function picImg(url) {
 function words(ctx, text, maxW) {
   const out = [];
   let line = '';
+  // one word longer than the line: cut it, a link after its «/» or «-» when it can
+  const cut = (w) => {
+    let c = '';
+    for (const ch of w) {
+      if (c && ctx.measureText(c + ch).width > maxW) { const k = Math.max(c.lastIndexOf('/'), c.lastIndexOf('-')) + 1, at = k > c.length / 2 ? k : c.length; out.push(c.slice(0, at)); c = c.slice(at); }
+      c += ch;
+    }
+    return c;
+  };
   String(text || '').split(/\s+/).filter(Boolean).forEach((w) => {
     const t = line ? line + ' ' + w : w;
-    if (ctx.measureText(t).width <= maxW || !line) {
-      if (!line && ctx.measureText(w).width > maxW) {   // one word longer than the line: cut it
-        let cut = '';
-        for (const ch of w) { if (ctx.measureText(cut + ch).width > maxW && cut) { out.push(cut); cut = ''; } cut += ch; }
-        line = cut;
-      } else line = t;
-    } else { out.push(line); line = w; }
+    if (ctx.measureText(t).width <= maxW) { line = t; return; }
+    if (line) out.push(line);
+    line = cut(w);
   });
   if (line) out.push(line);
   return out;

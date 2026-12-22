@@ -45,7 +45,7 @@ const ofCourse = (d) => ({ ...d, ty: 'course', ref: d.k === 'lib' ? `${d.c || d.
 const ofStudy = (s) => ({ i: s.k, k: 'web', h: s.t, s: [s.j, s.y || 'n.d.'].filter(Boolean).join(' · '), t: s.full ? `${s.ab}\n${pageText(s.full)}` : s.ab, y: s.y, ty: s.ty || 'paper', url: s.pmid ? `https://pubmed.ncbi.nlm.nih.gov/${s.pmid}/` : `https://doi.org/${s.doi}`, ref: vancouver(s) });
 // a page's title often drags the site's name or the whole list of authors behind it
 const titleOf = (t) => (/^https?:/.test(t) ? '[Untitled document]' : t.length > 140 ? (t.match(/^.{40,}?(?= \| | - )/) || [str(t, 180)])[0] : t);
-const ofWeb = (h, day) => ({ i: h.url, k: 'web', h: h.t, s: h.host, t: h.s, ty: h.press ? 'press' : 'web', url: h.url, ref: `${titleOf(h.t).replace(/[.\s]+$/, '')}. ${h.host}${h.press ? ' [press release]' : ''}. ${h.y || 'n.d.'} [accessed ${day}]. ${h.url}` });
+const ofWeb = (h, day) => ({ i: h.url, k: 'web', h: h.t, s: h.host, t: h.s, ty: h.press ? 'press' : 'web', url: h.url, ref: `${titleOf(h.t).replace(/[.|\s-]+$/, '')}. ${h.host}${h.press ? ' [press release]' : ''}. ${h.y || 'n.d.'} [accessed ${day}]. ${h.url}` });
 // K.find(q, parts) the notes and the library · K.web(q, press) → [{ t, url, s, host, press }]
 async function gather(plan, K) {
   const health = plan.kind !== 'other', news = ['drug', 'trial'].includes(plan.kind), soft = (p) => p.catch(() => []);
