@@ -34,7 +34,7 @@ globalThis.fetch = async (u, o = {}) => {
 };
 const { duck } = await from(path.join(SRC, 'duck.js'));
 const { route } = await from(path.join(SRC, 'duckRoute.js'));
-const db = { prepare: (sql) => { let a = []; const o = { bind: (...x) => { a = x; return o; }, all: async () => ({ results: [] }), run: async () => { if (/UPDATE duck_use SET n = n - 1/.test(sql)) use.set(a[0], (use.get(a[0]) || 0) - 1); return {}; }, first: async () => { if (!/duck_use/.test(sql)) return null; use.set(a[0], (use.get(a[0]) || 0) + 1); return { n: a[0][0] === '*' ? 1 : use.get(a[0]) }; } }; return o; }, batch: async () => [] };
+const db = { prepare: (sql) => { let a = []; const o = { bind: (...x) => { a = x; return o; }, all: async () => ({ results: [] }), run: async () => { if (/INTO duck_cache/.test(sql)) cache.set(a[0], a[1]); if (/FROM duck_cache WHERE k/.test(sql)) cache.delete(a[0]); if (/UPDATE duck_use SET n = n - 1/.test(sql)) use.set(a[0], (use.get(a[0]) || 0) - 1); return {}; }, first: async () => { if (/FROM duck_cache/.test(sql)) return cache.has(a[0]) ? { v: cache.get(a[0]) } : null; if (!/duck_use/.test(sql)) return null; use.set(a[0], (use.get(a[0]) || 0) + 1); return { n: a[0][0] === '*' ? 1 : use.get(a[0]) }; } }; return o; }, batch: async () => [] };
 const env = (more = {}) => ({ GROQ_API_KEY: 'x', DB: db, AI: { run: async (model, o) => { if (o.text) return { data: o.text.map(() => null) }; const t = say(o.messages[0].content, o.messages[1].content, 'cf'); if (t == null) throw new Error('no'); return { response: t }; } }, ...more });
 async function ask(body, s, more) {
   S = s; seen.length = 0; cache.clear(); use.clear();
@@ -653,6 +653,20 @@ await item(32, 'a model full for this minute is asked again when Google says, an
     const r2 = await ask({ q: 'شو يعني affinity؟', ids: [1, 2] }, { main: null }, { GEMINI_API_KEY: 'x', GROQ_API_KEY: '' });
     return all({ answered: r.status === 200 && r.by === 'gemma', twice, think: think === 'minimal', busy503: r2.by === 'gemma' && asked === 3 });
   } finally { globalThis.fetch = net; }
+});
+
+await item(34, 'the same question from another student is answered from what is kept, free, until someone reports it', async () => {
+  const ids = near(/NAPQI|N-acetylcysteine/i).slice(0, 3), s = { main: 'الـ NAC بيرجّع الـ glutathione [1].' };
+  const one = await ask({ q: 'ليش بنعطي NAC بتسمم الباراسيتامول؟', ids }, s);
+  const again = async (q, more = {}) => { seen.length = 0; const r = await duck('/duck/ask', { id: 'dev2', q, ids, ...more }, env(), Date.now(), '1.1.1.2', 'https://x'); return { ...r[1], asked: seen.length }; };
+  const two = await again('ليش بنعطي nac بتسمم الباراسيتامول'), chat = await again('ليش بنعطي NAC بتسمم الباراسيتامول؟', { h: [{ q: 'أ ب', a: 'ج' }] }), other = await again('ليش ما بنعطي NAC بتسمم الباراسيتامول؟');
+  await duck('/duck/report', { id: 'dev2', q: 'ليش بنعطي NAC بتسمم الباراسيتامول؟', a: 'x' }, env(), Date.now(), '1.1.1.2', 'https://x');
+  const after = await again('ليش بنعطي NAC بتسمم الباراسيتامول؟');
+  return all({ first: !one.cached, kept: two.cached && two.a === one.a && !two.asked && two.src.length > 0, chat: chat.asked > 0, not: other.asked > 0, reported: after.asked > 0 });
+});
+await item(35, 'every model out: the notes word for word, free and not kept', async () => {
+  const ids = near(/NAPQI|N-acetylcysteine/i).slice(0, 3), r = await ask({ q: 'ليش بنعطي NAC بتسمم الباراسيتامول؟', ids }, { main: null }), d = docs.find((x) => x.i === r.src[0]?.i);
+  return all({ ok: r.status === 200, words: !!d && r.a.includes(d.h) && /\[1\]/.test(r.a), free: r.used === 0, kept: r.kept === 0 });
 });
 
 const bad = rows.filter((r) => !r[2]);

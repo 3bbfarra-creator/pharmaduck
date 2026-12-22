@@ -30,6 +30,7 @@
 // POST /duck/route { q, h: [{ q, a }], cards: [{ ref, say }], id }
 //   → { steps: [{ do, topic, n }] } | { ask, opts: [{ t, do, topic }] } | { none: 1 }
 // It costs no question of the day (counted apart, ROUTE_DAY per device) and is kept a day per message and context.
+import { store } from './duckStore.js';
 import { riskyOf } from './duckTrust.js';
 import { setSay, spell } from './duckSay.js';
 
@@ -206,7 +207,7 @@ export async function route(body, env, now, bump, smart, miss, opt = {}) {
   const refs = cards.map((x) => x.ref);
   const mem = str(body.mem, 1500), how = str(body.how, 160), hint = str(body.hint, 20), file = str(body.file, 5).replace(/[^a-z]/g, '');
   const key = new Request('https://duck.cache/route/' + (await sha('v15|' + mem + '|' + file + '|' + how + '|' + hint + '|' + q.toLowerCase() + '|' + h.map((x) => x.q + '>' + x.a).join('|') + '|' + cards.map((x) => x.ref + x.say).join('|'))));
-  const hit = opt.exam ? null : await caches.default.match(key);
+  const hit = opt.exam ? null : await store.match(key);
   if (hit) return [200, await hit.json()];
   const day = new Date(now).toISOString().slice(0, 10);
   if (!opt.exam && (await bump(env, 'r:' + dev, day, +env.DUCK_ROUTE_DAY || ROUTE_DAY)) < 0 && !(opt.free && (await opt.free()))) return [200, { none: 1 }];
@@ -265,6 +266,6 @@ export async function route(body, env, now, bump, smart, miss, opt = {}) {
   }
   const res = out || { none: 1, why: why || 'unread' };
   // a guess nobody confirmed is not kept
-  if (out && sure) await caches.default.put(key, new Response(JSON.stringify(res), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'max-age=86400' } }));
+  if (out && sure) await store.put(key, new Response(JSON.stringify(res), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'max-age=86400' } }));
   return [200, res];
 }

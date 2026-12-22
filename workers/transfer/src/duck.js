@@ -17,8 +17,9 @@
 // Who writes the answer: the first free provider of CHAIN (below) that still has some of its day left.
 // Limits (owner, 2026-12-20): a guest DUCK_DEVICE_DAY questions a day per device, a student signed in with «حسابي»
 // (body.token) DUCK_ACCOUNT_DAY per account, DUCK_DEVICE_MAX per device guest and accounts together, and DUCK_IP_DAY per network (table duck_use). The answer carries `left`. Answers are kept for a
-// week in the Cache API, so a question asked again costs nothing.
-import { words, sectionText, clean } from './duckText.js';
+// week (duckStore.js), so a question asked again costs nothing.
+import { words, sectionText, clean, fold } from './duckText.js';
+import { store } from './duckStore.js';
 import { accountOf } from './account.js';
 import { devOf, isAdminAcct } from './tweaks.js';
 import { prop, propCheck } from './duckProp.js';
@@ -571,10 +572,11 @@ const CHAIN = [
   { id: 'groq2', p: 'groq', v: 'GROQ_MODEL_2', want: 'openai/gpt-oss-120b', like: /gpt-oss-120b/, day: 45 },
   // Groq's Llama entries left (owner's check, 2026-12-22): it lists only these three now, and the stand-in was allam-2-7b, too small for students
   { id: 'zai', p: 'zai', v: 'ZAI_MODEL', want: 'glm-4.7-flash', like: /^glm-4\.[57]-flash$/i, unlisted: true, alt: ['glm-4.5-flash'], tries: 2, day: 300 },
-  // Cloudflare's models share one free daily allowance, so each has a small day
-  { id: 'cf', p: 'cf', v: 'DUCK_CF_MODEL', want: '@cf/meta/llama-3.3-70b-instruct-fp8-fast', alt: ['@cf/openai/gpt-oss-120b'], day: 40 },
-  { id: 'cf2', p: 'cf', v: 'DUCK_CF_MODEL_2', want: '@cf/openai/gpt-oss-120b', alt: ['@cf/google/gemma-3-12b-it', '@cf/mistralai/mistral-small-3.1-24b-instruct', '@cf/qwen/qwq-32b'], day: 30 },
-  { id: 'cf3', p: 'cf', v: 'DUCK_CF_MODEL_3', want: '@cf/meta/llama-4-scout-17b-16e-instruct', alt: ['@cf/google/gemma-3-12b-it', '@cf/mistralai/mistral-small-3.1-24b-instruct'], day: 30 },
+  // Cloudflare's models share one free daily allowance (10,000 neurons) with the router, the search by meaning and best(): 100 answers
+  // of these big ones spent it by midday and the search went blind (2026-12-22), so each has a very small day
+  { id: 'cf', p: 'cf', v: 'DUCK_CF_MODEL', want: '@cf/meta/llama-3.3-70b-instruct-fp8-fast', alt: ['@cf/openai/gpt-oss-120b'], day: 10 },
+  { id: 'cf2', p: 'cf', v: 'DUCK_CF_MODEL_2', want: '@cf/openai/gpt-oss-120b', alt: ['@cf/google/gemma-3-12b-it', '@cf/mistralai/mistral-small-3.1-24b-instruct', '@cf/qwen/qwq-32b'], day: 8 },
+  { id: 'cf3', p: 'cf', v: 'DUCK_CF_MODEL_3', want: '@cf/meta/llama-4-scout-17b-16e-instruct', alt: ['@cf/google/gemma-3-12b-it', '@cf/mistralai/mistral-small-3.1-24b-instruct'], day: 8 },
   // the last resort: no key, 2 requests a minute for each model
   { id: 'ovh', p: 'ovh', v: 'OVH_MODEL', want: 'gpt-oss-120b', like: /gpt-oss-120b/i, day: 200 },
   { id: 'ovh2', p: 'ovh', v: 'OVH_MODEL_2', want: 'Meta-Llama-3_3-70B-Instruct', like: /llama-3[._]3-70b/i, day: 200 },
@@ -885,11 +887,11 @@ async function find(env, origin, { q, parts = [], ids = [], more = '' }) {
   if (!cands.length) return [];
   const max = parts.length > 1 ? FIT_PARTS : FIT;
   const key = new Request('https://duck.cache/pick/' + (await sha('v2|' + lines.join('|') + '|' + more.slice(0, 200) + '|' + cands.map((d) => d.i).join(','))));
-  const hit = await caches.default.match(key);
+  const hit = await store.match(key);
   let use = hit ? await hit.json() : null;
   if (!use) {
     use = await best(env, more ? q + '\n' + more.slice(0, 600) : q, parts, cands, max);
-    if (use) await caches.default.put(key, new Response(JSON.stringify(use), { headers: { 'Content-Type': 'application/json', 'Cache-Control': `max-age=${CACHE_S}` } }));
+    if (use) await store.put(key, new Response(JSON.stringify(use), { headers: { 'Content-Type': 'application/json', 'Cache-Control': `max-age=${CACHE_S}` } }));
   }
   if (!use) {
     const strict = await library(env, q);
@@ -955,6 +957,8 @@ let embAt = 0, embDone = false;
 const devCall = async (env, body, now) => !!(await devOf(env, body && body.token, now));
 const REP_DAY = 20;
 
+// a question in the same words, whatever its case, hamza or question mark; signs and numbers count («D(+)», «1.4»)
+const sameQ = async (q) => new Request('https://duck.cache/same1/' + (await sha(q.split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(fold).join(' ') + '|' + q.replace(/[\p{L}\s؟?!,،]/gu, ''))));
 // one web search a day per question, so asking again costs no search
 async function cachedWeb(cache, q, make) {
   const req = new Request('https://duck.cache/web4/' + (await sha(q.toLowerCase())));
@@ -989,6 +993,7 @@ const TALK_SYS = [
 const freeAsk = (env, day, within, mine = false) => async (sys, prompt) => { const g = await answer(env, day, prompt, null, sys, false, DECK_MAX, { strong: 'check', hedge: HEDGE_SEE, within, mine }); return g ? g.a : null; };
 
 export async function duck(path, body, env, now, ip, origin, paid = false) {
+  store.use(env);
   const day = new Date(now).toISOString().slice(0, 10);
   if (path === '/duck/extra') {
     try { return [200, { docs: (await uploads(env)).map(({ k, sc, ...d }) => d) }]; } catch (e) { return [200, { docs: [] }]; }
@@ -1060,6 +1065,7 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
     const mode = MODES[body.mode] ? body.mode : '';
     await env.DB.prepare('INSERT INTO duck_report (at, k, q, a, by, mode, note, who) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
       .bind(now, await fixKey(q, mode), q, a, String(body.by || '').slice(0, 20), mode, norm(body.note).slice(0, 1000), dev).run();
+    await store.drop(await sameQ(q));   // the next student gets a new answer, not the reported one
     return [200, { ok: true }];
   }
   if (path === '/duck/reports' || path === '/duck/fix') {
@@ -1193,13 +1199,20 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
     if (fx) return [200, { a: fx.a, by: 'fix', src: [], cached: true, chk: { v: 'fixed', lines: [], nums: [] } }];
   }
 
+  // the first question of a chat, asked before by anyone in the same words: its answer, before any search or model
+  const plain = !mode && !hist.length && !mem && !hway && !img && !file && !seen && !(body && body.pin);
+  if (plain) {
+    const had = await store.match(await sameQ(q));
+    if (had) return [200, { ...(await had.json()), cached: true }];
+  }
+
   // a research: its own way from the sources to the references (duckPaper.js)
   if (size) {
     const key = new Request(`https://duck.cache/${await sha(['paper5', q, body.lang, body.form, size, seen, file ? file.t : ''].join('|'))}`);
-    const hit = await caches.default.match(key);
+    const hit = await store.match(key);
     if (hit) return [200, { ...(await hit.json()), cached: true }];
     // in two requests (body.gather first): the sources, counted, then the writing, which finds them here and is not counted again
-    const held = new Request(`${key.url}-src-${await sha(dev)}`), had = await caches.default.match(held);
+    const held = new Request(`${key.url}-src-${await sha(dev)}`), had = await store.match(held);
     if (body.gather && had) return [200, { more: 1 }];
     const kept = had ? await had.json() : null;
     const { no, left, back } = kept ? { left: kept.left, back: async () => kept.left } : await count();
@@ -1212,7 +1225,7 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
       polish: async (t) => (await polish(t, freeAsk(env, day, 18000, !!(file || seen)))).t };
     if (body.gather) {
       const s = await sourcesOf(K);
-      await caches.default.put(held, new Response(JSON.stringify({ ...s, left: s.secs.length || file || seen ? left : await back() }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'max-age=1800' } }));
+      await store.put(held, new Response(JSON.stringify({ ...s, left: s.secs.length || file || seen ? left : await back() }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'max-age=1800' } }));
       return [200, { more: 1, left }];
     }
     const r = await paper(K, kept);
@@ -1220,7 +1233,7 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
     if (r.none) return [200, { ...none(q), a: isEn(q) ? 'I found no reliable source on this topic, in the course files or on the web, so I did not write the paper. Send me your course file and I will write it from that.' : 'ما لقيت ولا مصدر موثوق عن هالموضوع، لا بملفات المساق ولا عالإنترنت، فما كتبت البحث. ابعتلي ملف المادة وبكتبه منه.', left: await back() }];
     const out = { a: r.a, by: r.by, src: srcOf(r.secs).filter((x) => x.k !== 'file'), tell: r.tell, refs: r.secs.length, ...(r.less ? { size: 'm' } : {}) };
     // one nobody reviewed, or shorter than asked, is not kept
-    if (r.reviewed && !r.less) await caches.default.put(key, new Response(JSON.stringify(out), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'max-age=86400' } }));
+    if (r.reviewed && !r.less) await store.put(key, new Response(JSON.stringify(out), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'max-age=86400' } }));
     return [200, { ...out, cached: false, left, ms: { ans: Date.now() - t0 } }];
   }
 
@@ -1251,7 +1264,7 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
     } catch (e) { ids = ids.slice(0, MAX_IDS); /* the word search alone */ }
   }
 
-  const cache = caches.default;
+  const cache = store;
   // a deck searches the library by its topic (body.find), not by the long request
   const lq = deck ? (norm(body && body.find) || (isJson(body && body.mode) ? '' : q)).slice(0, 300) : '';
   const web = mode === 'web';
@@ -1311,6 +1324,13 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
   const t1 = Date.now();
   // no Gemini left today: the file's first part goes to any model rather than no answer
   if (!got && big) { got = await ask({ file: { ...file, t: file.t.slice(0, DOC_BIG), cut: true } }, false, max, { strong: risky, mine: true }); }
+  // every model is out: the notes themselves, word for word, rather than «busy»; free, and not kept
+  const own = !got && !mode0 && !img && !file && !seen && !hints ? secs.map((d, k) => [d, k]).filter(([d]) => !d.k).slice(0, 2) : [];
+  if (own.length) {
+    const head = isEn(q) ? 'The free models are full right now. This is the closest part of the site\'s notes; ask again in a few minutes for a full answer.' : 'الموديلات المجانية مزحومة هلأ. هاد أقرب إشي من شرح الموقع، وارجع اسألني كمان كم دقيقة للجواب الكامل.';
+    const a = [head, ...own.map(([d, k]) => `**${d.h}**\n${String(d.t).slice(0, 700).replace(/\n[^\n]*$/, '')} [${k + 1}]`)].join('\n\n');
+    return [200, { a, by: 'duck', src, cached: false, left: await back(), why, ms: { find: t0 - now, ans: Date.now() - t0 } }];
+  }
   if (!got) { await back(); return [503, { error: 'busy', why, ms: { find: t0 - now, ans: Date.now() - t0 } }]; }
 
   let out, keep = true, web2 = false;
@@ -1476,7 +1496,9 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
   }
   out.ck = ck;
   // the web changes: its answers are kept a day, not a week
-  if (keep) await cache.put(key, new Response(JSON.stringify(out), { headers: { 'Content-Type': 'application/json', 'Cache-Control': `max-age=${web || web2 ? 86400 : CACHE_S}` } }));
+  // only what someone else could ask: not a conversation's answer, nor one about a student's own file or picture
+  if (keep && !plain && !hist.length && !mem && !att) await cache.put(key, new Response(JSON.stringify(out), { headers: { 'Content-Type': 'application/json', 'Cache-Control': `max-age=${web || web2 ? 86400 : CACHE_S}` } }));
+  if (keep && plain && !out.none) await store.put(await sameQ(q), new Response(JSON.stringify({ src, ...out }), { headers: { 'Cache-Control': `max-age=${web2 ? 86400 : CACHE_S}` } }));
   // how long each part took, for developers (the chat shows it to them only)
   return [200, { src, ...out, cached: false, left, ...(why.length ? { why } : {}), ms: { find: t0 - now, ans: t1 - t0, ver: Date.now() - t1 } }];
 }

@@ -8,6 +8,7 @@
 //   POST /duck/pget   { ref: DOI or PMID, about, token } → { s: study }  one study the student adds
 // A study: { k, t, au: ['Smith JA'], y, j, v, i, pg, doi, pmid, ab }. Only a signed-in student (owner: «اه لكلهم»), and
 // these searches cost no question of the day: they are counted apart (P_DAY a day per account). Results are kept a day.
+import { store } from './duckStore.js';
 import { accountOf } from './account.js';
 import { isAdminAcct } from './tweaks.js';
 import { shortAb, aboutOf, gradeStudies } from './duckPropCheck.js';
@@ -178,10 +179,10 @@ export function dedupe(list) {
 // kept a day only when it is worth keeping (`keep`), so one bad moment of a database is not served all day
 async function cached(key, make, keep = () => true) {
   const req = new Request('https://duck.cache/prop/' + encodeURIComponent(key).slice(0, 900));
-  const hit = await caches.default.match(req);
+  const hit = await store.match(req);
   if (hit) return hit.json();
   const v = await make();
-  if (keep(v)) await caches.default.put(req, new Response(JSON.stringify(v), { headers: { 'Content-Type': 'application/json', 'Cache-Control': `max-age=${DAY_S}` } }));
+  if (keep(v)) await store.put(req, new Response(JSON.stringify(v), { headers: { 'Content-Type': 'application/json', 'Cache-Control': `max-age=${DAY_S}` } }));
   return v;
 }
 const str = (x, n) => String(x == null ? '' : x).replace(/\s+/g, ' ').trim().slice(0, n);

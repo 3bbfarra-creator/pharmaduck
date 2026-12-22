@@ -7,6 +7,7 @@
 // (owner, 2026-12-22) what a source is worth is decided here, before the model reads anything: social media and answers written by an AI
 // are dropped; official bodies, PubMed, journals and universities come first. A provider with nothing reliable gives its place to the
 // next, and when none has any the student is told (`weak`).
+import { store } from './duckStore.js';
 const UA = { 'User-Agent': 'PharmaDuck/1.0 (+https://pharmaduck.com)' };
 const S_MAX = 1800;
 const cut = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n).replace(/\s+\S*$/, '') + '…' : s; };
@@ -72,7 +73,7 @@ async function gemini(env, q) {
   return null;
 }
 async function google(env, q) {
-  const c = caches.default, k = new Request(G_KEY);
+  const c = store, k = new Request(G_KEY);
   if (await c.match(k)) return null;
   try { return await gemini(env, q); } catch (e) {
     if (e.off) await c.put(k, new Response('1', { headers: { 'Cache-Control': `max-age=${G_OFF}` } }));
