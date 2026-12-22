@@ -62,7 +62,7 @@ export async function docxBlob({ title, cover = [], text, blocks, auto = false, 
           borders: { top: k === 0 ? line : none, bottom: k === 0 || k === b.rows.length ? line : none, left: none, right: none },
         })),
       }));
-      kids.push(new Table({ rows, width: { size: 100, type: WidthType.PERCENTAGE }, visuallyRightToLeft: rtl }));
+      kids.push(new Table({ rows, ...(whole ? { columnWidths: b.head.map((_, k) => (k ? Math.floor(6300 / (b.head.length - 1)) : 2700)) } : {}), width: { size: 100, type: WidthType.PERCENTAGE }, visuallyRightToLeft: rtl }));
       kids.push(para(''));
     } else kids.push(para(b.t));
   }
