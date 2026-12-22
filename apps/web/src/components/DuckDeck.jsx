@@ -63,7 +63,7 @@ export default function DuckDeck({ d, set, busy, setBusy, route, docFor, t, en, 
         const ids = await idsOf(cur, pos.map((k) => cur.plan.slides[k].t).join(' '), route);
         let got = {}, rev = null;
         for (let tries = 0; tries < 2 && !Object.keys(got).length; tries++) {
-          const r = await askDuck(fillQ(cur, pos) + (tries ? '\n\nJSON فقط.' : ''), route, [], { mode: 'deckfill', ids, find: cur.topic, ...doc });
+          const r = await askDuck(fillQ(cur, pos) + (tries ? '\n\nJSON فقط.' : ''), route, [], { mode: 'deckfill', lang: cur.lang, ids, find: cur.topic, ...doc });
           got = fillOf(jsonOf(r.a), pos, cur.plan, r.src);
           // each point was checked against its source (the worker's duckProof.js); a slide with nothing proven is left out
           rev = (r.chk && r.chk.rev) || null;

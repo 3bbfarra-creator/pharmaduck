@@ -179,7 +179,8 @@ function lines(ctx, L, x, y, w, { color, weight = 400, side = 'start', rtl, grad
   ctx.fillStyle = grad || color;
   ctx.textBaseline = 'alphabetic';
   L.ls.forEach((ln, k) => {
-    const own = AR.test(ln) ? 'rtl' : 'ltr';
+    // an isolated name (coverLines) does not turn its line around: «Prepared by: ⁨محمد⁩»
+    const own = AR.test(ln.replace(/\u2068[^\u2069]*\u2069?/g, '')) ? 'rtl' : 'ltr';
     ctx.direction = side === 'center' || rtl ? own : 'ltr';   // a line with no Arabic in an Arabic deck keeps its full stop at its end
     const yy = y + L.s * (0.95 + k * L.lh);
     const mw = ctx.__rec ? ctx.measureText(ln).width : 0;

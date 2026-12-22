@@ -19,7 +19,7 @@ globalThis.caches = { default: { match: async (r) => { const v = cache.get(r.url
 const json = (x) => new Response(JSON.stringify(x), { headers: { 'content-type': 'application/json' } });
 const say = (sys, us, p) => {
   seen.push({ sys, us, p });
-  const f = /مراجع علمي/.test(sys) ? S.verify ?? '{"bad":[]}' : /مدقق علمي/.test(sys) ? S.proof ?? null : /"told"/.test(sys) ? S.told ?? '{"told":false}' : /"use"/.test(sys) ? S.pick ?? '{"use":[1,2,3]}' : /You route messages/.test(sys) ? S.route ?? null : S.main;
+  const f = /^You judge how close/.test(sys) ? S.grade ?? null : /^You edit paragraphs/.test(sys) ? S.style ?? null : /^You correct paragraphs/.test(sys) ? S.facts ?? null : /مراجع علمي/.test(sys) ? S.verify ?? '{"bad":[]}' : /مدقق علمي/.test(sys) ? S.proof ?? null : /"told"/.test(sys) ? S.told ?? '{"told":false}' : /"use"/.test(sys) ? S.pick ?? '{"use":[1,2,3]}' : /You route messages/.test(sys) ? S.route ?? null : S.main;
   return typeof f === 'function' ? f(us, sys, p) : f;
 };
 globalThis.fetch = async (u, o = {}) => {
@@ -250,6 +250,72 @@ await item(17, 'a zero, a negative or an endless result is an error with its nam
   const bad = { scr0: run('crcl', { ...crcl, scr: [0, 'mg/dL'] }), weight0: run('mgkg', { dose: [5, 'mg/kg'], weight: [0, 'kg'] }), time0: run('drip', { volume: [500, 'mL'], time: [0, 'h'], factor: 20 }), neg: run('crcl', { ...crcl, weight: [-70, 'kg'] }), age150: run('crcl', { ...crcl, age: 150 }), n0: run('perdose', { total: [500, 'mg'], n: 0 }), conc0: run('volume', { dose: [250, 'mg'], conc: [250, 'mg', 0, 'mL'] }), same: run('thalf', { c1: [10, 'mg/L'], c2: [10, 'mg/L'], dt: [2, 'h'] }), tau0: run('maint', { cl: [3, 'L/h'], css: [10, 'mg/L'], tau: [0, 'h'] }) };
   const tr = fs.readFileSync(path.join(WEB, 'i18n/translations.js'), 'utf8');
   return all({ ...Object.fromEntries(Object.entries(bad).map(([k, r]) => [k, !r.run && !!r.why])), named: bad.scr0.err === 'scr' && bad.weight0.err === 'weight', words: /ما بصير يكون صفر/.test(tr), right: Math.abs(run('crcl', crcl).run.x - 77.78) < 0.01, remain0: run('remain', { c0: [100, 'mg'], thalf: [4, 'h'], t: [0, 'h'] }).run.x === 100, missing: !run('crcl', { ...crcl, scr: [null, 'mg/dL'] }).why });
+});
+
+// 18–25: the proposal (owner, 2026-12-22)
+const G = await from(path.join(SRC, 'duckPropCheck.js')), Hz = await from(path.join(SRC, 'humanize.js'));
+// the page's module without the site's aliases
+const PP = await import('data:text/javascript,' + encodeURIComponent(fs.readFileSync(path.join(WEB, 'lib/duckProp.js'), 'utf8').replace(/^import .*$/gm, '')
+  .replace(/^/, "const freshDes = () => '', lastInfo = () => ({}), post = null, currentAccount = () => null, coverLines = (i, rtl) => [i.who];\n")));
+const ABOUT = { topic: 'تخزين أدوية السكري', title: 'Pharmacist education on storage of diabetes medicines', core: [['diabetes mellitus', 'type 2 diabet', 'insulin', 'diabetes'], ['storage', 'storing', 'refrigerat'], ['education', 'counsel']] };
+const ST = [
+  { k: 'rat', t: 'Insulin storage and wound healing in diabetic rats', ab: 'Rats were injected with insulin.' }, { k: 'di', t: 'Diabetes insipidus: storage of desmopressin', ab: 'Patients with diabetes insipidus.' },
+  { k: 'mp', t: 'Microplastics and diabetes risk', ab: 'Exposure to microplastics in adults.' }, { k: 'near', t: 'Education by pharmacists and glycaemic control', ab: 'Patients with type 2 diabetes received education.' },
+  { k: 'top', t: 'Insulin storage at home', ab: 'Patients with diabetes were asked about storage.' }];
+await item(18, 'studies graded and ordered; a model cannot let in rats or insipidus, and code grades when none answers', async () => {
+  const g = (r) => Object.fromEntries(r.list.map((x) => [x.k, x.g])), about = G.aboutOf(ABOUT);
+  const none = await G.gradeStudies(ST, about, async () => null), all2 = await G.gradeStudies(ST, about, async () => '{"g":[[1,0],[2,1],[3,2],[4,2],[5,2]]}');
+  const a = g(none), b = g(all2);
+  return all({ code: a.rat === 0 && a.di === 0 && a.mp === 0 && a.near === 1 && a.top === 2, order: none.list[0].k === 'top' && none.list[1].k === 'near', by: none.by === 'code' && all2.by === 'ai', ai: b.rat === 0 && b.di === 0 && b.mp === 0 && b.near === 1 && b.top === 2,
+    gate: PP.picksOk({ pick: ['a', 'b', 'c'], found: [{ k: 'a', g: 2 }, { k: 'b', g: 0 }, { k: 'c' }] }) === 2 });
+});
+const TR = (w = {}, more = {}) => ({ topic: 'x', title: 'x', design: 'trial', lang: 'en', pick: ['a'], found: [{ k: 'a', t: 'T', ab: 'HbA1c 7.8 ± 1.2.' }], w, secs: { obj: 'General objective: x.\n1. To a.\n2. To b.', design: 'd', sample: 's' }, ...more });
+await item(19, 'two groups are computed, a missing value is never made up, and no «established standards»', () => {
+  const m = PP.sampleOf(TR({ tt: { sd: '1.2', dl: '0.5', dr: '10', src: 'a' } })), p = PP.sampleOf(TR({ tt: { kind: 'prop', p1: 40, p2: 60, dr: 0 } })), no = PP.sampleOf(TR());
+  const v = PP.jobOf('meth', { design: 'd', sample: 'We recruit adults. The sample size will follow established standards.' }, { ...TR(), design: 'lab' });
+  return all({ mean: m.per === 102 && /SD = 1\.2 \[S1\]/.test(m.say), prop: p.per === 95, none: no.need && /\[to be set by the researcher\]/.test(no.say) && !/\d+ participants/.test(no.say), vague: !/established/.test(v.secs.sample) && /\[to be set/.test(v.secs.sample) });
+});
+await item(20, 'a trial has every section, the student\'s own decisions, and one test for each objective', () => {
+  const d = TR({ tr: { weeks: 12, prim: 'practice score' } });
+  const j = PP.jobOf('meth', { design: 'd', sample: 's', interv: 'It lasts 12 weeks. There are three sessions of 30 minutes.', random: 'A computer sequence is used. Balance matters.', said: { weeks: '10 weeks' }, tests: [{ o: 1, v: 'score', t: 't-test' }] }, d);
+  const b = PP.assemble({ ...d, secs: { ...d.secs, ...j.secs } }).body;
+  return all({ heads: ['The Intervention', 'Control Group', 'Randomization and Allocation Concealment', 'Outcomes', 'Measurement Schedule', 'Statistical Test for Each Objective'].every((h) => b.includes(`### ${h}`)), mine: /Primary outcome: practice score/.test(b) && /Duration \(weeks\): 12\b/.test(b),
+    blank: /Sessions: \[to be set/.test(b) && /Follow-up[^\n]*\[to be set/.test(b), noInvent: !/three sessions|computer/.test(b) && /12 weeks/.test(b), tests: /To a\. \| score \| t-test/.test(b) && /To b\. \| \[to be set/.test(b), asked: PP.trialGaps(d).length === 10 });
+});
+await item(21, 'a trial\'s timeline has its own phases, and says when the time is too short', () => {
+  const t = PP.timelineOf(TR({ months: 6, tr: { weeks: 12, fu: 12 } })), w = PP.timeWarn(TR({ months: 6, tr: { weeks: 12, fu: 12 } }));
+  return all({ phases: /Enrolment/.test(t) && /\| Intervention \|/.test(t) && /Follow-up/.test(t), short: w.short === 9 && /M9/.test(t), a1c: !!PP.timeWarn(TR({ months: 9, tr: { weeks: 4, prim: 'HbA1c' } })).a1c && !PP.timeWarn(TR({ months: 9, tr: { weeks: 12, prim: 'HbA1c' } })).a1c, survey: !/Enrolment/.test(PP.timelineOf({ ...TR(), design: 'survey' })) });
+});
+const AB1 = 'Insulin is often kept badly. This survey aimed to describe storage among 200 patients. Results: 62% stored insulin above 30 degrees. Conclusions: Storage was poor.';
+const AB2 = 'Pens are hard to use. We trained patients on metformin and pens. Results: Knowledge improved by 15% after two months.';
+const REV = { q: `Proposal title: x\n\nStudies:\n[S1] Storage survey (2020). ${AB1}\n[S2] Pen training (2021). ${AB2}`, mode: 'pwrite', job: 'rev0', lang: 'en', ids: [], pin: 1 };
+await item(22, 'a study with no result gets it from its abstract, «we» is never about others, and the end of an abstract is kept', async () => {
+  const md = 'A survey aimed to describe storage among 200 patients [S1].\nIn this trial we found that knowledge improved by 15% after two months [S2].';
+  const r = await ask(REV, { main: JSON.stringify({ md, ex: [{ s: 1 }] }), facts: '{"p":[[1,"A survey of 200 patients found that 62% stored insulin above 30 degrees [S1]."]]}' });
+  const j = JSON.parse(r.a), left = await ask(REV, { main: JSON.stringify({ md }) });
+  const long = 'Background text. '.repeat(120) + 'Results: 62% stored it badly. ' + 'Conclusions: poor storage.';
+  return all({ result: /62%/.test(j.md), we: /the authors found/i.test(j.md) && !/\bwe\b/i.test(j.md), ex: j.ex.length === 1, clean: !r.chk.warn, told: left.chk.warn && left.chk.warn.res.join() === '1', once: r.used === 1, kept: /62%/.test(G.shortAb(long, 600)) && G.shortAb(long, 600).length <= 620,
+    ours: G.noWe('We will recruit adults, as in earlier work [S1].', true) === 'We will recruit adults, as in earlier work [S1].', ar: G.noWe('وجدنا أن المعرفة تحسنت [S2].', true) === 'وجد الباحثون أن المعرفة تحسنت [S2].' });
+});
+await item(23, 'the question follows the language, and a drug name is the abstract\'s', async () => {
+  const d = { ...TR(), rqs: { en: 'What?', ar: 'ما الأثر؟' }, voice: [2, 0, 0, 3, 0, 0] };
+  const r = await ask(REV, { main: JSON.stringify({ md: 'A survey found that 62% stored insulin above 30 degrees [S1].\nPatients trained on metformn had knowledge improved by 15% [S2]. Those on warfarin improved by 15% too [S2].' }) });
+  return all({ en: PP.rqOf(d) === 'What?', ar: PP.rqOf({ ...d, lang: 'ar' }) === 'ما الأثر؟' && /ما الأثر؟/.test(PP.jobQ({ ...d, lang: 'ar' }, 'front')), voice: !/what is known/i.test(PP.VOICE.flat().join(' ')), spelt: /metformin/.test(JSON.parse(r.a).md), foreign: !!(r.chk.warn && r.chk.warn.name.includes('warfarin')) });
+});
+await item(24, 'a name in the other direction is isolated, and a timetable is kept whole', () => {
+  const f = (x) => fs.readFileSync(path.join(WEB, 'lib', x), 'utf8');
+  return all({ name: /\\u2068\$\{v\}\\u2069/.test(f('duckPaper.js')), cover: /coverLines\(writeSetup/.test(f('duckProp.js')), pdf: /keep: whole/.test(f('paperDraw.js')) && /keep: whole/.test(f('docDraw.js')), word: /keepNext: whole/.test(f('docxOut.js')) });
+});
+const STY = 'What is known is that storage was poor in 62% of patients [S1]. In addition, training improved knowledge by 15% [S2]. This highlights the importance of education.';
+await item(25, 'only the style changes: flagged, rewritten free, and put back when a number, a reference, a name or the certainty moved', async () => {
+  const good = 'Storage was poor in 62% of patients [S1]. Training improved knowledge by 15% [S2].';
+  const one = async (b) => (await Hz.polish([STY], async () => JSON.stringify({ p: [[1, b]] }))).t[0];
+  const kept = (x) => /This highlights/.test(x) && /62%/.test(x) && /15%/.test(x);
+  const r = await ask(REV, { main: JSON.stringify({ md: `${STY}` }), style: JSON.stringify({ p: [[1, good]] }), facts: null }), quiz = await ask({ q: 'اختبرني', mode: 'quiz', ids: [1] }, { main: STY });
+  const busy = await Hz.polish([STY], async () => null);
+  return all({ flags: Hz.styleFlags([STY]).length === 1 && !Hz.styleFlags([good]).length, good: (await one(good)) === good, number: kept(await one(good.replace('62', '26'))), ref: kept(await one(good.replace('[S1]', '[S3]'))), swapped: kept(await one('Storage was poor in 62% of patients [S2]. Training improved knowledge by 15% [S1].')), name: kept(await one(good.replace('Training', 'Metformin training'))),
+    sure: !Hz.sameFacts('Training may improve knowledge by 15% [S2].', 'Training improves knowledge by 15% [S2].'), busy: /62%/.test(busy.t[0]) && !/What is known/.test(busy.t[0]), inAsk: JSON.parse(r.a).md === good && r.used === 1, rules: seen.length > 0 && !seen.some((c) => /^You edit/.test(c.sys)) && /تجدر الإشارة/.test(Hz.humanRules('ar')),
+    arabic: Hz.styleFlags(['تجدر الإشارة إلى أن التخزين كان سيئاً لدى 62% من المرضى في الدراسة [S1]، ويلعب الصيدلي دوراً محورياً في ذلك.']).length === 1, notice: /Siqi Chen/.test(fs.readFileSync(path.join(ROOT, 'workers/transfer/licenses/humanizer-LICENSE.txt'), 'utf8')) });
 });
 
 const bad = rows.filter((r) => !r[2]);

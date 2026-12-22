@@ -168,8 +168,10 @@ function table(m, head, rows, rtl, w, kind = 'rules', C = INK) {
     };
   };
   const hd = row(head, 700, 2.5, 1.2);
-  const body = rows.map((r, k) => ({ ...row(r, 400, 0, k === rows.length - 1 ? 2.5 : 0, k), head: hd }));
-  return [{ h: 14, draw() {} }, { ...hd, keep: true }, ...body, { h: 24, draw() {} }];
+  // a timetable that fits one page is not split over two (owner, 2026-12-22)
+  const whole = rows.some((r) => r.includes('■'));
+  const body = rows.map((r, k) => ({ ...row(r, 400, 0, k === rows.length - 1 ? 2.5 : 0, k), head: hd, keep: whole && k < rows.length - 1 }));
+  return [{ h: 14, keep: true, draw() {} }, { ...hd, keep: true }, ...body, { h: 24, draw() {} }];
 }
 
 // page 1's top in the design's way: { h, draw(c, x, y) }; null for the classic one, drawn below
