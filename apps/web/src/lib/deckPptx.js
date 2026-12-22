@@ -1,12 +1,15 @@
 /* The editable PowerPoint of a presentation, in the design the student sees (owner, 2026-12-22: «خلي PowerPoint قابل
    للتعديل ياخد التصميم كمان»). The same slides as lib/deckDraw.js, in the same places, as PowerPoint's own shapes and
-   text boxes: places are written in deckDraw's 1920×1080 units (144 of them = an inch, 2 = a point). Text is in Arial, a
-   font every device has, measured here so it fits its box. PowerPoint's gradients can't be written by pptxgenjs, so
+   text boxes: places are written in deckDraw's 1920×1080 units (144 of them = an inch, 2 = a point). Text is in Readex
+   Pro, the site's font (owner, 2026-12-22: «الخط خليه مميز»), put inside the file (withFont) so PowerPoint shows it on a
+   device that doesn't have it, and measured here so it fits its box. PowerPoint's gradients can't be written by pptxgenjs, so
    the «لمعة» is a flat accent colour; icons are small pictures. */
 import { keptOf, refsOf, pOf, fileName, THEMES } from '@/lib/duckDeck';
-import { KIT, lookOf, loadFonts, setFace } from '@/lib/deckDraw';
+import { unzipSync, zipSync, strFromU8, strToU8 } from 'fflate';
+import { KIT, lookOf, loadFonts } from '@/lib/deckDraw';
 import { desOf } from '@/lib/duckDesigns';
 
+const FACE = 'Readex Pro';
 const W = 1920, H = 1080, M = 110, TOP = 250, BOT = H - 100;
 const { fit, heightOf, icon, picImg } = KIT;
 const hex = (c) => String(c).replace('#', '').toUpperCase();
@@ -22,11 +25,11 @@ export async function deckPptx(d) {
   const S = p.ShapeType, u = (v) => v / 144;
   const X = (x, w) => (rtl ? W - x - w : x);   // a box measured from the start side
   const m = document.createElement('canvas').getContext('2d');
-  // measured narrower than its box, since viewers set Arial a little wider, and its Arabic much wider
-  const size = (t, w, h, o) => fit(m, t, w * (KIT.AR.test(t) ? 0.8 : 0.93), h, o);
+  // measured narrower than its box: a viewer that can't use the font inside the file sets the text in another one
+  const size = (t, w, h, o) => fit(m, t, w * (KIT.AR.test(t) ? 0.88 : 0.93), h, o);
   const at = (x, y, w, h) => ({ x: u(x), y: u(y), w: u(w), h: u(h) });
   const shape = (s, k, x, y, w, h, fill, o = {}) => s.addShape(k, { ...at(x, y, w, h), ...(fill ? { fill: { color: fill, ...(o.tr ? { transparency: o.tr } : {}) } } : {}), line: o.line ? { color: o.line, width: o.lw || 1.25 } : { type: 'none' }, ...(o.r ? { rectRadius: u(o.r) } : {}) });
-  const put = (s, t, x, y, w, h, px, o = {}) => s.addText(t, { ...at(x, y, w, h), fontFace: 'Arial', fontSize: Math.max(8, Math.floor(px) / 2), color: o.color || T.text, bold: !!o.bold, align: o.align || (rtl ? 'right' : 'left'), valign: o.valign || 'top', margin: 0, rtlMode: rtl, lang: rtl ? 'ar-SA' : 'en-US', wrap: true });
+  const put = (s, t, x, y, w, h, px, o = {}) => s.addText(t, { ...at(x, y, w, h), fontFace: FACE, fontSize: Math.max(8, Math.floor(px) / 2), color: o.color || T.text, bold: !!o.bold, align: o.align || (rtl ? 'right' : 'left'), valign: o.valign || 'top', margin: 0, rtlMode: rtl, lang: rtl ? 'ar-SA' : 'en-US', wrap: true });
   const pngs = new Map();
   const pic = async (s, name, color, x, y, w) => {
     const k = `${name}|${color}`;
@@ -50,7 +53,7 @@ export async function deckPptx(d) {
   };
   /* ---- points ---- */
   const ptFit = (q, w, s) => {
-    const h = q.h ? size(q.h, w, 9999, { max: s, min: s, weight: 700, lh: 1.25 }) : null, t = q.t ? size(q.t, w, 9999, { max: s * 0.9, min: s * 0.9, lh: 1.35 }) : null;
+    const h = q.h ? size(q.h, w, 9999, { max: s, min: s, weight: 700, lh: 1.25 }) : null, t = q.t ? size(q.t, w, 9999, { max: s * 0.9, min: s * 0.9, lh: 1.38 }) : null;
     return { q, s, all: (h ? heightOf(h) : 0) + (t ? heightOf(t) : 0) };
   };
   const group = (ps, w, h, max, min) => { let G; for (let s = max; s >= min; s -= 2) { G = ps.map((q) => ptFit(q, w, s)); if (G.every((g) => g.all <= h)) break; } return G; };
@@ -137,11 +140,11 @@ export async function deckPptx(d) {
     if (V === 'band') { shape(s, S.rect, 0, 56, W, 136, T.box); shape(s, S.rect, X(0, M + 10), 56, M + 10, 136, T.fill); await pic(s, ic, T.ink, X(28, 68), 90, 68); }
     if (mid) shape(s, S.rect, W / 2 - 90, 204, 180, 4, T.accent);
     if (V === 'clean') shape(s, S.rect, X(M, 110), 200, 110, 9, T.accent);
-    const tw = W - 2 * M - lead - tail * (mid ? 2 : 1), t = size(title, tw, 124, { max: V === 'clean' ? 64 : 56, min: 32, weight: 700, lh: 1.15, rows: 2 });
+    const tw = W - 2 * M - lead - tail * (mid ? 2 : 1), t = size(title, tw, 124, { max: V === 'clean' ? 64 : 56, min: 32, weight: 700, lh: 1.25, rows: 2 });
     put(s, title, mid ? M + tail : X(M + lead, tw), 56, tw, 136, t.s, { bold: true, color: mid || V === 'clean' ? T.accent : T.text, align: mid ? 'center' : undefined, valign: 'middle' });
     if (num) {
       const big = V === 'split', n = big ? at(X(M, 170), 56, 170, 136) : at(X(W - M - 120, 120), 96, 120, 56);
-      s.slideNumber = { ...n, fontFace: 'Arial', fontSize: big ? 54 : 14, bold: big, color: big ? T.accent : T.muted, align: big ? (rtl ? 'right' : 'left') : (rtl ? 'left' : 'right') };
+      s.slideNumber = { ...n, fontFace: FACE, fontSize: big ? 54 : 14, bold: big, color: big ? T.accent : T.muted, align: big ? (rtl ? 'right' : 'left') : (rtl ? 'left' : 'right') };
     }
   };
   const cover = async () => {
@@ -149,7 +152,7 @@ export async function deckPptx(d) {
     const by = [d.who, new Date().toLocaleDateString(rtl ? 'ar' : 'en-GB', { year: 'numeric', month: 'long' })].filter(Boolean).join('  ·  ');
     const [bx, bw] = { tiles: [X(M, 1260), 1260], split: [X(800, 1010), 1010], frame: [260, 1400], band: [M, W - 2 * M], clean: [M, W - 2 * M] }[V];
     const al = mid ? 'center' : undefined;
-    const tL = size(title, bw, V === 'band' ? 300 : 400, { max: V === 'clean' ? 120 : 96, min: 48, weight: 700, lh: 1.2, rows: 4 }), th = heightOf(tL) + 10;
+    const tL = size(title, bw, V === 'band' ? 300 : V === 'tiles' ? 320 : 400, { max: V === 'clean' ? 120 : 96, min: 48, weight: 700, lh: 1.27, rows: 4 }), th = heightOf(tL) + 10;
     const sL = sub ? size(sub, bw, 130, { max: 38, min: 26, lh: 1.4, rows: 2 }) : null, sh = sL ? heightOf(sL) + 8 : 0;
     let y = V === 'tiles' ? 420 : V === 'clean' ? 250 : V === 'band' ? 480 : (H - th - (sh ? sh + 34 : 0)) / 2 - (mid ? -40 : 30);
     if (V === 'tiles') await tile(s, ic, X(M, 120), 250, 120);
@@ -164,8 +167,7 @@ export async function deckPptx(d) {
     put(s, by, bx, V === 'band' ? 160 : H - 160, bw, 50, 28, { color: V === 'band' || V === 'tiles' ? T.muted : T.accent, bold: true, align: mid ? 'center' : V === 'band' ? (rtl ? 'left' : 'right') : undefined });
   };
   const kept = keptOf(d);
-  setFace('Arial, sans-serif');
-  try {
+  {
     if (d.show.cover) await cover();
     for (const x of kept) {
       const s = page();
@@ -198,7 +200,31 @@ export async function deckPptx(d) {
       await head(s, rtl ? 'المراجع' : 'References', 'book');
       list(s, refs.slice(0, 10).map((t) => ({ h: '', t })), M, TOP, W - 2 * M, BOT - TOP, true, true);
     }
-  } finally { setFace(''); }
+  }
   return p;
 }
-export async function buildPptx(d) { await (await deckPptx(d)).writeFile({ fileName: fileName(d) }); }
+/* The font inside the file, as PowerPoint embeds one: its two weights (public/fonts/ReadexPro-*.eot, made by
+   tools/make-pptx-fonts.py) in ppt/fonts, named in presentation.xml. Without them (offline) the text still asks for it. */
+export async function withFont(buf) {
+  let fonts;
+  try {
+    fonts = await Promise.all([400, 700].map(async (w) => {
+      const r = await fetch(`/fonts/ReadexPro-${w}.eot`);
+      const b = r.ok ? new Uint8Array(await r.arrayBuffer()) : null;
+      if (!b || b[34] !== 0x4C || b[35] !== 0x50) throw new Error('font');   // the EOT mark: not a page served in its place
+      return b;
+    }));
+  } catch { return new Uint8Array(buf); }
+  const z = unzipSync(new Uint8Array(buf));
+  const change = (f, fn) => { z[f] = strToU8(fn(strFromU8(z[f]))); };
+  fonts.forEach((b, k) => { z[`ppt/fonts/font${k + 1}.fntdata`] = b; });
+  change('[Content_Types].xml', (x) => x.replace(/(<Types[^>]*>)/, '$1<Default Extension="fntdata" ContentType="application/x-fontdata"/>'));
+  change('ppt/_rels/presentation.xml.rels', (x) => x.replace('</Relationships>', [1, 2].map((k) => `<Relationship Id="rIdFont${k}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/font" Target="fonts/font${k}.fntdata"/>`).join('') + '</Relationships>'));
+  change('ppt/presentation.xml', (x) => x.replace(/<p:presentation /, '<p:presentation embedTrueTypeFonts="1" ')
+    .replace(/(<p:notesSz[^>]*\/>)/, `$1<p:embeddedFontLst><p:embeddedFont><p:font typeface="${FACE}"/><p:regular r:id="rIdFont1"/><p:bold r:id="rIdFont2"/></p:embeddedFont></p:embeddedFontLst>`));
+  return zipSync(z, { level: 6 });
+}
+export async function buildPptx(d) {
+  const buf = await (await deckPptx(d)).write({ outputType: 'arraybuffer' });
+  KIT.save(new Blob([await withFont(buf)], { type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' }), fileName(d));
+}
