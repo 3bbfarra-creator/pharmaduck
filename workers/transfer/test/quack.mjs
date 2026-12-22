@@ -573,7 +573,7 @@ await item(29, 'a citation that does not say its sentence goes, P is written rig
 const AN = (tx) => ['Iron deficiency anemia', 'Pernicious anemia'].map((n) => `## ${n}\n### التعريف\nنقص في الهيموغلوبين سببه واضح ومحدد في هذا النوع من فقر الدم [1].\n### السبب\nسبب هذا النوع معروف وموصوف بالتفصيل في المصدر [2].\n### المواضع\nيصيب الدم ونخاع العظم وقد يمتد إلى الجهاز العصبي [2].\n### الأعراض\nتعب وشحوب وضيق نفس عند الجهد لدى معظم المرضى [1].\n### العلاج\n${tx}`).join('\n');
 const PAPER = `# أنواع فقر الدم\n## Abstract\nملخص قصير عن النوعين.\n${AN('الخط الأول ferrous sulfate بالفم، والبديل iron sucrose بالوريد [2].\nفقرة عن العلاج مكتوبة من الذاكرة وما إلها أي مصدر في كل البحث أبداً.\nنسبة الاستجابة 87% عند المرضى [1]. الدواء معروف [1].')}\n## مقارنة\n| الوجه | Iron deficiency | Pernicious |\n|---|---|---|\n| السبب | نقص | مناعي |\n## الخاتمة\nالنوعان مختلفان.\n## References\n1. Smith J. Made-up Hematology Book. 9th ed. 2018.\n===للطالب===\n- الجرعة مختلف عليها بين المصدرين، ارجع لدكتور المادة.`;
 const ANW = (l) => l.map(([url, content]) => ({ url, title: content.split(':')[0], content }));
-const PLAN = JSON.stringify({ en: 'types of anemia', kind: 'diseases', items: ['Iron deficiency anemia', 'Pernicious anemia'], pubmed: [], web: '' });
+const PLAN = JSON.stringify({ en: 'types of anemia', kind: 'diseases', items: ['Iron deficiency anemia', 'Pernicious anemia'], check: ['Is oral iron the usual start?'], pubmed: [], web: '' });
 const paper = (o = {}, b = {}) => ask({ q: 'اكتب بحث عن أنواع فقر الدم', mode: 'report', size: 'm', lang: 'ar', form: 'formal', find: 'أنواع فقر الدم', ids: [], ...b }, { main: (us, sys) => (/plan the sources/.test(sys) ? PLAN : o.main ?? PAPER), pick: o.pick ?? '{"use":[]}', tavily: o.tavily ?? ANW([['https://www.nhlbi.nih.gov/anemia', 'Anemia: iron deficiency anemia is treated with ferrous sulfate, or iron sucrose by vein.'], ['https://medlineplus.gov/pernicious', 'Pernicious anemia affects blood and nerves; fatigue, pallor.']]), epmc: [], web0: 1, verify: o.verify ?? '{"fix":[],"add":[],"drop":[],"tell":[]}' }, { TAVILY_API_KEY: 'x' });
 await item(29, 'the references are the sources that were read, never the ones the model wrote', async () => {
   const r = await paper(), refs = r.a.split('## References')[1] || '';
@@ -595,7 +595,8 @@ await item(29, 'a paper keeps one order, a new part stays under its own heading,
   const r = P.applyRev(t, { add: [{ after: 4, text: '### المواضع' }, { after: 5, text: 'يصيب اليدين عند المرضى [1].' }], tell: ['تم الاعتماد على المصدر [5].', 'الجرعة عند الأطفال مختلف عليها بين المصادر.'] }, secs, '');
   const o = P.inOrder(r.text, plan);
   const page = W.pageText(['[Menu](/a) [Home](/b)', ...Array.from({ length: 90 }, (_, k) => `Line ${k} is a plain sentence about how this condition starts and what it does to people over time.`), 'The first-line treatment is described here in one full sentence, with the drug and its role for patients.'].join('\n'));
-  return all({ under: /### المواضع\nيصيب اليدين/.test(r.text), order: /المواضع[\s\S]*### العلاج[\s\S]*## B/.test(o), first: /^# T\n## Abstract/.test(o), notes: r.tell.length === 1, treat: /first-line/.test(page), menu: !/Menu/.test(page) });
+  const end = P.readPaper('# T\n## A\nنص [1].\n| أ | ب |\n|---|---|\n| 1 | 2 |\nالنوعان مختلفان بالسبب والعلاج.').text;
+  return all({ end: /## الخاتمة\nالنوعان/.test(end), under: /### المواضع\nيصيب اليدين/.test(r.text), order: /المواضع[\s\S]*### العلاج[\s\S]*## B/.test(o), first: /^# T\n## Abstract/.test(o), notes: r.tell.length === 1, treat: /first-line/.test(page), menu: !/Menu/.test(page) });
 });
 await item(29, 'no source: no paper, and not counted', async () => {
   const r = await paper({ tavily: [] });
@@ -604,7 +605,7 @@ await item(29, 'no source: no paper, and not counted', async () => {
 await item(29, 'the rules are in the writing and in the review, and hold no disease of their own', async () => {
   await paper(); const w = seen.find((c) => /بتكتب للطالب بحث/.test(c.sys)), v = seen.find((c) => /مراجع علمي صارم لبحث/.test(c.sys));
   const own = /arthrit|gout|diabet|methotrexate|glucosamine|allopurinol|مفاصل|سكري|نقرس/i;
-  return all({ write: /ملفات المساق/.test(w.sys) && /الانسحاب/.test(w.sys), review: /ملفات المساق/.test(v.sys), general: !own.test(w.sys) && !own.test(v.sys), course: /الأنواع اللي لازم/.test(w.us) });
+  return all({ write: /ملفات المساق/.test(w.sys) && /الانسحاب/.test(w.sys), review: /ملفات المساق/.test(v.sys), general: !own.test(w.sys) && !own.test(v.sys), course: /الأنواع اللي لازم/.test(w.us), asks: /Is oral iron/.test(w.us) && /Is oral iron/.test(v.us) });
 });
 
 const bad = rows.filter((r) => !r[2]);

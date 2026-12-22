@@ -215,7 +215,7 @@ export async function webRefs(env, q, press = false) {
   for (const fn of [known, any, () => free(q)]) {
     try {
       const hits = trusted(await fn(), press ? 1 : 2).filter((h) => !under(host(h.url), ['wikipedia.org']));
-      const late = (h) => (DRAFT.test(h.t + ' ' + h.url) ? 2 : 0) + (isOld(h) ? 1 : 0);
+      const late = (h) => (DRAFT.test(h.t + ' ' + h.url) ? 2 : 0) + (isOld(h) ? 1 : 0) + (/\.nhs\.uk$/.test(siteOf(h)) ? 0.5 : 0);   // a local trust's leaflet after the national pages
       if (hits.length) return { hits: (await dated(hits.map((h) => ({ ...h, y: updated(h.raw) || h.y })))).sort((a, b) => late(a) - late(b)).map(({ raw: page, ...h }) => { const t = pageText(page || ''); return { ...h, s: t.length > h.s.length ? t : h.s, host: host(h.url), press: rankOf(host(h.url)) === 1 }; }) };
     } catch (e) { /* the next one */ }
   }

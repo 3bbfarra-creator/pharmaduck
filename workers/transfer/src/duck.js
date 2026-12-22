@@ -1171,7 +1171,7 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
 
   // a research: its own way from the sources to the references (duckPaper.js)
   if (size) {
-    const key = new Request(`https://duck.cache/${await sha(['paper3', q, body.lang, body.form, size, seen, file ? file.t : ''].join('|'))}`);
+    const key = new Request(`https://duck.cache/${await sha(['paper4', q, body.lang, body.form, size, seen, file ? file.t : ''].join('|'))}`);
     const hit = await caches.default.match(key);
     if (hit) return [200, { ...(await hit.json()), cached: true }];
     const { no, left, back } = await count();

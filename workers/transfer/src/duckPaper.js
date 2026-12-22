@@ -19,17 +19,18 @@ const str = (x, n) => String(x == null ? '' : x).replace(/\s+/g, ' ').trim().sli
 
 /* ---------- 1. the plan ---------- */
 const PLAN_SYS = `You plan the sources of a university student's research paper. Reply with JSON only:
-{"en":"the topic in English, 2-10 words","kind":"diseases|disease|drug|trial|health|other","items":["..."],"pubmed":["..."],"web":"..."}
+{"en":"the topic in English, 2-10 words","kind":"diseases|disease|drug|trial|health|other","items":["..."],"check":["..."],"pubmed":["..."],"web":"..."}
 kind: "diseases" when several diseases or types of a disease are described or compared; "disease" one disease; "drug" a medicine or class; "trial" clinical trials or a new medicine under study; "health" any other health topic; "other" not health.
 items: bare English names with no brackets or abbreviations. For "diseases" or any comparison: every type a textbook chapter on it covers as a main one, 2 to 6, the most common first, or exactly those the student named. Otherwise the one main subject.
-pubmed: 0 to 2 extra PubMed searches of 2 to 5 plain words, only for an angle the student asked for that the items alone would miss. [] when there is none or kind is "other".
+check: 3 to 6 short questions in English that decide whether a paper on this topic is up to date, each naming its item and drug. Go through every item and ask what applies: is a description or cause still taught in books now considered too simple or wrong? which drug is the usual start, and which is the alternative of the same class when it does not suit? which widely used drug or supplement has weak evidence or is advised against? Questions only, not answers. [] when kind is "other".
+pubmed: 2 to 4 PubMed searches of 2 to 5 plain words each that would answer the most important of those questions, or an angle the student asked for that the items alone would miss. [] when kind is "other".
 web: one short English web search for what changes with time in this topic (current guideline, approval status, trial phase), or "".`;
 const KINDS = new Set(['diseases', 'disease', 'drug', 'trial', 'health', 'other']);
 export function planOf(a, topic) {
   const j = readJson(a) || {};
   const list = (x, n) => Array.from(new Set((Array.isArray(x) ? x : []).map((y) => str(y, 80).replace(/\s*\([^)]*\)/g, '').replace(/["[\]{}]/g, '').trim()).filter((y) => /[a-z]{3}/i.test(y)))).slice(0, n);
   const en = str(j.en, 120), items = list(j.items, 6);
-  return { ok: list(j.items, 6).length > 0 || /[a-z]{3}/i.test(en), en: en || topic, kind: KINDS.has(j.kind) ? (j.kind === 'diseases' && items.length < 2 ? 'disease' : j.kind) : 'health', items: items.length ? items : [en || topic], pubmed: list(j.pubmed, 2), web: str(j.web, 120) };
+  return { ok: list(j.items, 6).length > 0 || /[a-z]{3}/i.test(en), en: en || topic, kind: KINDS.has(j.kind) ? (j.kind === 'diseases' && items.length < 2 ? 'disease' : j.kind) : 'health', items: items.length ? items : [en || topic], pubmed: list(j.pubmed, 4), check: (Array.isArray(j.check) ? j.check : []).map((x) => str(x, 200)).filter(Boolean).slice(0, 6), web: str(j.web, 120) };
 }
 
 /* ---------- 2. the sources ---------- */
@@ -42,7 +43,9 @@ export function vancouver(s) {
 }
 const ofCourse = (d) => ({ ...d, ty: 'course', ref: d.k === 'lib' ? `${d.c || d.h}. ${d.s} [course slides]${d.c && d.h ? `, ${d.h}` : ''}. n.d.` : `PharmaDuck. ${d.en || d.h}. In: ${[d.s, d.c].filter(Boolean).join(', ')} [course notes]. n.d.` });
 const ofStudy = (s) => ({ i: s.k, k: 'web', h: s.t, s: [s.j, s.y || 'n.d.'].filter(Boolean).join(' · '), t: s.full ? `${s.ab}\n${pageText(s.full)}` : s.ab, y: s.y, ty: s.ty || 'paper', url: s.pmid ? `https://pubmed.ncbi.nlm.nih.gov/${s.pmid}/` : `https://doi.org/${s.doi}`, ref: vancouver(s) });
-const ofWeb = (h, day) => ({ i: h.url, k: 'web', h: h.t, s: h.host, t: h.s, ty: h.press ? 'press' : 'web', url: h.url, ref: `${(/^https?:/.test(h.t) ? '[Untitled document]' : str(h.t, 180)).replace(/[.\s]+$/, '')}. ${h.host}${h.press ? ' [press release]' : ''}. ${h.y || 'n.d.'} [accessed ${day}]. ${h.url}` });
+// a page's title often drags the site's name or the whole list of authors behind it
+const titleOf = (t) => (/^https?:/.test(t) ? '[Untitled document]' : t.length > 140 ? (t.match(/^.{40,}?(?= \| | - )/) || [str(t, 180)])[0] : t);
+const ofWeb = (h, day) => ({ i: h.url, k: 'web', h: h.t, s: h.host, t: h.s, ty: h.press ? 'press' : 'web', url: h.url, ref: `${titleOf(h.t).replace(/[.\s]+$/, '')}. ${h.host}${h.press ? ' [press release]' : ''}. ${h.y || 'n.d.'} [accessed ${day}]. ${h.url}` });
 // K.find(q, parts) the notes and the library · K.web(q, press) → [{ t, url, s, host, press }]
 async function gather(plan, K) {
   const health = plan.kind !== 'other', news = ['drug', 'trial'].includes(plan.kind), soft = (p) => p.catch(() => []);
@@ -89,7 +92,7 @@ const SIZE = {
 const MAX = { s: 3500, m: 7000, l: 10000 };
 const say = (d, k, n) => `[${k + 1}] (${TY[d.ty]}${d.y ? ` · ${d.y}` : ''}) ${d.h}${d.en ? ` (${d.en})` : ''} — ${[d.s, d.c].filter(Boolean).join(' · ')}\n${String(d.t).slice(0, n)}`;
 const listOf = (secs, n = 60000) => secs.map((d, k) => say(d, k, n)).join('\n\n');
-const covers = (plan, l) => (plan.kind === 'diseases' ? `الأنواع اللي لازم يغطيها البحث كلها، وهاد هيكل الأنواع:\n${plan.items.map((x) => `## ${x}\n${LABELS[l].map((y) => `### ${y}`).join('\n')}`).join('\n')}\n\n` : '');
+const covers = (plan, l) => (plan.check.length ? `أسئلة لازم المصادر تجاوبها (جواب السؤال من المصادر بس، واكتبه بمكانه بالبحث؛ اللي ما إله جواب بالمصادر اتركه):\n${plan.check.map((x) => `- ${x}`).join('\n')}\n\n` : '') + (plan.kind === 'diseases' ? `الأنواع اللي لازم يغطيها البحث كلها، وهاد هيكل الأنواع:\n${plan.items.map((x) => `## ${x}\n${LABELS[l].map((y) => `### ${y}`).join('\n')}`).join('\n')}\n\n` : '');
 
 /* ---------- 4. the checks and the review ---------- */
 const HEAD = /^(#{1,4})\s+(.*)$/, ROW = /^\s*\|/, RULE_ROW = /^\s*\|?\s*:?-{2,}/;
@@ -147,7 +150,7 @@ const noteOk = (l) => l.length > 8 && !/\[\d|تعليمات|هيكل|متن ال
 const REV_SYS = (l) => `إنت مراجع علمي صارم لبحث طالب قبل التسليم. بتقارنه بالمصادر سطر سطر وبتصلّحه.
 راجع بالترتيب:
 1. دقة العلاج: الخط الأول والبدائل، الحاد مفصول عن الطويل الأمد، دور كل دواء، وقوة الدليل. دواء معروض أعلى من مكانه غلط.
-2. وصف قديم أو مبسّط معروض كحقيقة: صلّحه للفهم الحالي.
+2. وصف قديم أو مبسّط معروض كحقيقة، بأي مكان حتى المقدمة والملخص والجدول: صلّحه للفهم الحالي. وكل سؤال من «أسئلة لازم المصادر تجاوبها» جوابه بالمصادر ومش بالبحث: زيده.
 3. اكتمال الأقسام: نفس الأقسام لكل نوع، ولا قسم فاضي.
 4. الجدول مطابق للنص بكل خلية وفيه العلاج.
 5. رقم المصدر جنب كل معلومة هو المصدر اللي فيه المعلومة نفسها، وإلا غيّره للصح.
@@ -197,13 +200,16 @@ export function readPaper(a) {
   const [body, notes = ''] = tidy(String(a).replace(/<think>[\s\S]*?(<\/think>|$)/g, '').replace(/^```\w*\n|\n```\s*$/g, '')).split(/^.*===\s*للطالب\s*===.*$/m);
   let off = false;
   const ls = body.split('\n').map((l) => l.replace(/^\s*\*\*([^*|]{2,120})\*\*\s*:?\s*$/, '## $1')).filter((l) => { if (HEAD.test(l)) off = REFS.test(bare(l)); return !off; });
+  // a last paragraph after the table is the conclusion, with its heading forgotten
+  const row = ls.findLastIndex((l) => ROW.test(l)), last = ls.slice(row + 1).filter((l) => l.trim());
+  if (row > 0 && last.length === 1 && !HEAD.test(last[0]) && !cited(last[0]).length && !ls.some((l) => HEAD.test(l) && END.test(bare(l)))) ls.splice(row + 1, 0, /[\u0600-\u06FF]/.test(last[0]) ? '## الخاتمة' : '## Conclusion');
   const at = ls.findIndex((l) => /^#\s/.test(l));
   return { text: ls.slice(Math.max(0, at)).join('\n').trim(), tell: notes.split('\n').map((l) => str(l.replace(/^[\s\-•*]+/, ''), 300)).filter(noteOk).slice(0, 5) };
 }
 // the same order in every paper: the abstract first, each thing's parts in one order, the conclusion last
 export function inOrder(text, plan) {
   const cut = (ls, re) => ls.reduce((o, l) => { if (re.test(l) || !o.length) o.push([]); o[o.length - 1].push(l); return o; }, []);
-  const parts = cut(text.split('\n').map((l) => (HEAD.test(l) && !/^#\s/.test(l) && PLAIN.test(bare(l)) ? `## ${bare(l)}` : l)), /^#{1,2}\s/);
+  const parts = cut(text.split('\n').map((l) => (HEAD.test(l) && !/^#\s/.test(l) && (PLAIN.test(bare(l)) || /^(?:introduction|المقدمة|مقدمة)$/i.test(bare(l))) ? `## ${bare(l)}` : l)), /^#{1,2}\s/);
   const full = (p) => !PLAIN.test(bare(p[0])) || p.slice(1).some((l) => l.trim() && !Object.values(NOT_HERE).includes(l.trim()));
   const at = (p) => (/^#\s/.test(p[0]) ? 0 : END.test(bare(p[0])) ? 3 : PLAIN.test(bare(p[0])) ? 1 : 2);
   const rank = (s) => { const n = LABEL.findIndex((re) => re.test(bare(s[0]))); return !HEAD.test(s[0]) || /^##\s/.test(s[0]) ? -1 : n < 0 ? 3.5 : n; };
