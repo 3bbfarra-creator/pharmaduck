@@ -119,7 +119,9 @@ function sameThing(l, ds) {
   const t = ds.map((d) => `${d.h} ${d.en || ''} ${d.t}`).join('\n'), s = noRefs(l);
   if (latin(s) || !latin(t)) return false;
   const nums = digits(s).match(/\d+(?:\.\d+)?/g) || [], have = new Set(digits(t).match(/\d+(?:\.\d+)?/g) || []);
-  return meet(subsOf(s), subsOf(t)) && nums.every((n) => have.has(n));
+  // no substance named in it («مريض الكبد: 3 g/day»): its numbers have to be there
+  const subs = subsOf(s);
+  return (subs.size ? meet(subs, subsOf(t)) : nums.length > 0) && nums.every((n) => have.has(n));
 }
 export function lineCheck(a0, secs, own = '', isNote = () => false) {
   let cut = 0;

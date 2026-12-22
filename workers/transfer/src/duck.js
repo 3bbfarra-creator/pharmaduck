@@ -1218,7 +1218,7 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
   const check = !!body.check && !hway && (!mode || mode === 'again');
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
-  const ck = await sha('v14|' + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + size + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v15|' + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + size + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = await cache.match(key);
   if (hit) { const j = await hit.json(); return [200, { src, ...j, cached: true }]; }
@@ -1344,7 +1344,7 @@ export async function duck(path, body, env, now, ip, origin, paid = false) {
       let no = asksDose ? unsaid(t2.a, qx) : [];
       if (no.length) {
         // asked alone, from the same results
-        const g2 = await answer(env, day, promptOf(`${what || q}: ${no.map((k) => groupAr(k)).join(' و')} قديش الجرعة القصوى؟`, ws, [], 'web', { mean: `${mean || q} — only the dose for ${no.map(groupEn).join(' and ')}`, more: 'سطر واحد بس لكل فئة، بيبدأ باسمها، والجرعة مع وحدتها زي ما هي بالنتيجة.' }), null, undefined, false, 600, { strong: true, skip: new Set([g.p]), hedge: HEDGE_ASK, until: Date.now() + 10000 });
+        const g2 = await answer(env, day, promptOf(`${what || q}: ${no.map((k) => groupAr(k)).join(' و')} قديش الجرعة القصوى؟`, ws, [], 'web', { mean: `${mean || q} — only the dose for ${no.map(groupEn).join(' and ')}`, more: 'سطر واحد بس لكل فئة، بيبدأ باسمها، والجرعة مع وحدتها زي ما هي بالنتيجة.' }), null, undefined, false, 600, { strong: true, hedge: HEDGE_ASK, until: Date.now() + 10000 });
         const c2 = g2 ? guarded(tidyRefs(clean(g2)), { secs: ws, asked: q, full: `${q}\n${mean}`, hist: [], own: '', web: true }) : null;
         const ls = c2 && !c2.dose && !c2.group ? c2.lc.a.split('\n').filter((l) => hasRefs(l) && hasAmount(l) && no.some((k) => !unsaid(l, qx).includes(k))) : [];
         if (ls.length) { t2.a += '\n' + ls.join('\n'); t2.chk.lines = [...t2.chk.lines, ...ls.map(() => 'ok')]; no = unsaid(t2.a, qx); }

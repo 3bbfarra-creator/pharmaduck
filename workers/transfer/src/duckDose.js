@@ -24,7 +24,7 @@ const UNITS = { mg: ['m', 1], 'ملغ': ['m', 1], 'ملغم': ['m', 1], 'ملج�
   g: ['m', 1000], gm: ['m', 1000], gram: ['m', 1000], grams: ['m', 1000], 'غرام': ['m', 1000], 'جرام': ['m', 1000], 'غ': ['m', 1000], units: ['u', 1], unit: ['u', 1], iu: ['u', 1], 'وحدة': ['u', 1], 'وحده': ['u', 1], 'وحدات': ['u', 1], meq: ['e', 1], mmol: ['o', 1], ml: ['v', 1], 'مل': ['v', 1] };
 const UNIT = Object.keys(UNITS).sort((a, b) => b.length - a.length).join('|');
 // «250–500 mg», «800/160 mg», «15 mg/kg/day»; what follows a slash says whether it is a dose or a concentration
-const AMT = new RegExp(`(?<![\\d.,\\p{L}])(${NUM})(?:\\s*(?:-|–|—|/|to|إلى|الى|لـ?)\\s*(${NUM}))?\\s*(${UNIT})(?![\\p{L}])((?:\\s*/\\s*(?:kg|m2|m²|day|d|h|hr|min|dose|كغ|كيلو|يوم|جرعة|ساعة|24 ?(?:h(?:ou)?rs?|h|ساعة))(?![\\p{L}]))*)(\\s*/\\s*(?:${NUM})?\\s*(?:dl|l|ml|مل|لتر)(?![\\p{L}]))?`, 'giu');
+const AMT = new RegExp(`(?<![\\d.,\\p{L}])(${NUM})(?:\\s*(?:-|–|—|/|to|إلى|الى|لـ?)\\s*(${NUM}))?\\s*(${UNIT})(?![\\p{L}])((?:\\s*/\\s*(?:kg|m2|m²|day|d|h|hr|min(?:ute)?|dose|كغ|كيلو|يوم|جرعة|ساعة|24 ?(?:h(?:ou)?rs?|h|ساعة))(?![\\p{L}]))*)(\\s*/\\s*(?:${NUM})?\\s*(?:dl|l|ml|مل|لتر)(?![\\p{L}]))?`, 'giu');
 const plain = (x) => +String(x).replace(/,(?=\d{3}\b)/g, '');
 // an amount that is measured, not given
 const MEASURED = /(وزن|بروتين|زلال|مستوى|تركيز|بالدم|weigh|protein|albumin|level|concentration|serum|plasma|creatinine|glucose|bilirubin|\bMIC\b|LD50|TD50|ED50)[^،,؛;.\n]{0,25}$/i;
@@ -101,9 +101,11 @@ function dosesOf(row) {
     const form = inC.length ? inC : bef.slice(-1);
     return { at: x.at, end: x.end, vals: [a, b].filter(Boolean).map((v) => Number((plain(v) * k).toPrecision(8))), dim, kind: (kg ? 'k' : '') + (m2 ? 's' : '') + (rate ? 'r' : ''), day, conc: !!conc,
       freq: own, keys: own.flatMap((f) => f.k).concat(!own.length && day ? ['24'] : []), drugs: drugs.map((d) => d.w), form: form.length ? form[form.length - 1] : null,
-      measured: MEASURED.test(s.slice(Math.max(lo, x.at - 60), x.at)) && !seg.length, raw: s.slice(x.at, x.end) };
+      measured: (dim === 'v' && KIDNEY.test(s.slice(Math.max(0, x.at - 40), x.at))) || (MEASURED.test(s.slice(Math.max(lo, x.at - 60), x.at)) && !seg.length), raw: s.slice(x.at, x.end) };
   });
 }
+// «eGFR ≥45 ml/min» is how the kidneys work, not a dose
+const KIDNEY = /(?:e?gfr|crcl|clearance|كلى|كرياتينين)[^.؛;\n]{0,30}$/i;
 const isDose = (d) => !d.measured && !((d.dim === 'v' || d.conc || d.dim === 'o') && !d.freq.length) && !(d.vals[0] >= 1e6 && !d.freq.length);
 
 /* ---------- the sources ---------- */

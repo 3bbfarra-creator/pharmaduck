@@ -182,7 +182,7 @@ await item(27, 'a risky answer has no line its source does not say', async () =>
 });
 await item(27, 'an Arabic line from an English source is not «weak» when the drug and the numbers are there', async () => {
   const s = [{ h: 'Lactation', t: 'Ibuprofen is compatible with breastfeeding at 400 mg because very little passes into milk.' }], v = (a) => T.lineCheck(a, s).lines[0];
-  return all({ same: v('الـ ibuprofen مناسب للمرضعة لأنه كمية قليلة كتير منه بتوصل للحليب [1].') === 'ok', otherDrug: v('الـ naproxen مناسب للمرضعة لأنه كمية قليلة كتير منه بتوصل للحليب [1].') === 'weak', otherNumber: v('الـ ibuprofen مناسب للمرضعة 900 لأنه كمية قليلة كتير منه بتوصل للحليب [1].') === 'weak' });
+  return all({ same: v('الـ ibuprofen مناسب للمرضعة لأنه كمية قليلة كتير منه بتوصل للحليب [1].') === 'ok', otherDrug: v('الـ naproxen مناسب للمرضعة لأنه كمية قليلة كتير منه بتوصل للحليب [1].') === 'weak', noDrugNamed: T.lineCheck('المرضعة بتقدر تاخد منه لحد 400 mg لأنه كمية قليلة كتير بتوصل للحليب [1].', s).lines[0] === 'ok', gfr: !/ما كتبناها/.test(Ds.doseGuard('الـ nitrofurantoin بجرعة 100 mg مرتين باليوم إذا كان الـ eGFR 45 ml/min أو أكتر [1].', [{ h: '', t: 'nitrofurantoin if eGFR 45 ml/minute or more, 100 mg twice a day' }]).a), otherNumber: v('الـ ibuprofen مناسب للمرضعة 900 لأنه كمية قليلة كتير منه بتوصل للحليب [1].') === 'weak' });
 });
 await item(27, 'no penicillin for a penicillin allergy', async () => {
   const q = 'وحدة حامل معها UTI وعندها حساسية بنسلين، شو البديل؟', s = [{ h: 'Pregnancy', t: 'In pregnancy ceftriaxone, amoxicillin and nitrofurantoin are used.' }], t = (a) => Gr.groupGuard(a, Gr.groupsOf(q), s, '', q).a;
