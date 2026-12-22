@@ -37,7 +37,7 @@ const NOT_SUBJ = new Set(('abdominal abnormal adrenal albumin animal annual apic
 export function subsOf(text) {
   const s = String(text || ''), out = new Set();
   POISON.forEach(([k, re]) => { if (re.test(s)) out.add(k); });
-  drugsOf(s).forEach(({ w }) => { const l = w.toLowerCase(); if (NOT_SUBJ.has(l) || POISON_ID.has(l)) return; const g = SAME.find((x) => x.includes(l)); out.add(POISON_ID.has(g && g.find((x) => POISON_ID.has(x))) ? g.find((x) => POISON_ID.has(x)) : one(g ? g[0] : l)); });
+  drugsOf(s).forEach(({ w }) => { const l = w.toLowerCase(); if (NOT_SUBJ.has(l)) return; if (POISON_ID.has(l)) { out.add(l); return; } const g = SAME.find((x) => x.includes(l)); out.add(POISON_ID.has(g && g.find((x) => POISON_ID.has(x))) ? g.find((x) => POISON_ID.has(x)) : one(g ? g[0] : l)); });
   return out;
 }
 export const meet = (a, b) => { for (const x of a) if (b.has(x)) return true; return false; };
