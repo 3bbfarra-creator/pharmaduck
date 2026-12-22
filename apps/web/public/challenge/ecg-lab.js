@@ -1,0 +1,119 @@
+/* PharmaDuck — «اقرأ الشريط» window.pdEcgLab (2026-12-22): ألعاب مختبر تخطيط القلب، جوّا تبويب read بـ ecg.js.
+   name شو الحالة؟ · drug مين السبب؟ · ruler قيس بإيدك · twin توأم التخطيط · shift المناوبة
+   كل شريط من seed جديد مع تغيير بسيط ضمن حدود الحالة (pdEcg.vary). وصف الشريط (look) بيحكي الشكل، مش الاسم. */
+(() => {
+  if (window.pdEcgLab) return;
+  const N = 8, SHIFT_N = 10, SHIFT_S = 120, SQ = 0.04;
+  const GAMES = {
+    name: ['🔎', 'شو الحالة؟', 'شريط وأربع خيارات'],
+    drug: ['💊', 'مين السبب؟', 'مين من أدوية المريض عمل المشكلة'],
+    ruler: ['📏', 'قيس بإيدك', 'مسطرتين لقياس PR و QRS و QT'],
+    twin: ['👀', 'توأم التخطيط', 'شريطين بيتشابهوا، وين الفرق'],
+    shift: ['🚨', 'المناوبة', 'عشر أشرطة بالوقت، وإنت بتقرر']
+  };
+  let A = null, host = null, g = null, timer = 0;
+  const seed = () => 1 + Math.floor(Math.random() * 1e6), shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const $ = (s) => host.querySelector(s);
+  const stopT = () => { clearInterval(timer); timer = 0; };
+  /* الحالة اللي غلطت فيها بتطلع أكثر */
+  const weight = (id) => { const a = A.st.acc[id]; return a && a[1] ? 1 + 4 * (1 - a[0] / a[1]) : 1.5; };
+  function draw(ids, n) { const pool = ids.slice(), out = []; while (out.length < n && pool.length) { let r = Math.random() * pool.reduce((s, x) => s + weight(x), 0), i = 0; while (i < pool.length - 1 && (r -= weight(pool[i])) > 0) i++; out.push(pool.splice(i, 1)[0]); } return out; }
+  function tape(id) {   // شريط جديد من الحالة
+    const p = A.D.P[id], s = seed(), sites = Object.values(A.D.SITES), site = id === 'stemi' ? sites[s % sites.length] : null;
+    return { id, seed: s, params: A.E.vary(site ? { ...p.params, leads: site.leads } : p.params, s, p.lim), lead: site ? site.lead : p.lead || 'II' };
+  }
+  const show = (el, t, o) => A.strip(el, { params: t.params, seed: t.seed, lead: t.lead, tag: t.lead, aria: A.caseOf(t.id).look, ...o });
+  const reveal = (s, id) => s.set({ highlight: A.caseOf(id).focus || [] });
+
+  function mount(el, api) {
+    A = api; host = el; stopT(); g = null; A.clean();
+    el.innerHTML = `<p class="ec-mut">كل شريط بينرسم جديد، فما في صور تحفظها. النتيجة على جهازك بس.</p><div class="ec-list">${Object.entries(GAMES).map(([k, [ic, t, d]]) => `<button type="button" class="ec-item" data-game="${k}"><span class="no">${ic}</span><span><b>${t}</b><small>${d}</small>${A.st.best[k] != null ? `<small>أحسن نتيجة: ${A.st.best[k]}</small>` : ''}</span></button>`).join('')}</div>`;
+    el.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset; if (d.game) start(d.game); else if (d.pick != null) pick(+d.pick); else if (d.next != null) next(); else if (d.again) start(d.again); else if (d.see) { stopT(); A.goCase(d.see); } else if (d.menu != null) mount(host, A); else if (d.measure != null) check(); };
+  }
+  function start(k, only) {
+    const D = A.D, ids = D.cases.map((c) => c.id); let list;
+    if (k === 'name') { list = draw(ids, N); if (only) list = [only, ...list.filter((x) => x !== only)].slice(0, N); list = list.map((id) => { const tw = D.P[id].twins, rest = shuffle(ids.filter((x) => x !== id && !tw.includes(x) && !(D.close[id] || []).includes(x))); return { t: tape(id), o: shuffle([id, ...tw.filter((x) => !(D.close[id] || []).includes(x)).concat(rest).slice(0, 3)]) }; }); }
+    else if (k === 'drug') list = shuffle(D.culprits).slice(0, N).map((q) => ({ q, t: tape(q.id), o: shuffle(q.o) }));
+    else if (k === 'ruler') list = shuffle(D.rulers).slice(0, 6).map(([id, key]) => ({ key, t: tape(id) }));
+    else if (k === 'twin') list = shuffle(D.pairs).slice(0, 6).map((q) => { const f = Math.random() < 0.5; return { q, ask: Math.random() < 0.5 ? q.a : q.b, t: (f ? [q.a, q.b] : [q.b, q.a]).map(tape) }; });
+    else { const by = (v) => D.cases.filter((c) => c.tri === v).map((c) => c.id); list = shuffle([...draw(by('now'), 4), ...draw(by('drug'), 4), ...shuffle(['normal', 'normal'])]).slice(0, SHIFT_N).map((id) => ({ t: tape(id) })); }
+    g = { k, list, i: 0, ok: 0, done: false, left: SHIFT_S };
+    if (k === 'shift') { stopT(); timer = setInterval(() => { if (!host.isConnected || !g) return stopT(); if (document.hidden || g.done) return; g.left--; const c = $('[data-clock]'); if (c) c.textContent = clock(); if (g.left <= 0) end(); }, 1000); } else stopT();
+    screen();
+  }
+  const clock = () => `${Math.floor(g.left / 60)}:${String(g.left % 60).padStart(2, '0')}`;
+  const opt = (html, i) => `<button type="button" class="ec-opt" data-pick="${i}"><i aria-hidden="true"></i><span>${html}</span></button>`;
+  const TRI = [['now', '🚨 طارئ فورًا'], ['drug', '💊 راجع الدواء'], ['ok', '✅ طبيعي']], ART = { pr: 'من بداية P لبداية QRS', qrs: 'من بداية QRS لنهايته', qt: 'من بداية QRS لنهاية T' };
+
+  function screen() {
+    const r = g.list[g.i], { tx } = A, C = A.caseOf; g.done = false; A.clean();
+    const Q = { name: 'شو الحالة؟', ruler: `قيس الـ ${(r.key || '').toUpperCase()}: ${ART[r.key]}`, shift: 'شو قرارك؟' };
+    host.innerHTML = `<div class="ec-row" style="justify-content:space-between"><button type="button" class="ec-btn" data-menu>الألعاب</button><b>${GAMES[g.k][1]} · <bdi dir="ltr">${g.i + 1}/${g.list.length}</bdi></b>${g.k === 'shift' ? `<b data-clock dir="ltr" aria-label="الوقت الباقي">${clock()}</b>` : `<span>${g.ok} صح</span>`}</div>
+      ${g.k === 'twin' ? `<h2 class="ec-p"><b>أي شريط هو ${tx(C(r.ask).ar)}؟</b></h2>${[0, 1].map((n) => `<div class="ec-card"><div data-s="${n}"></div><button type="button" class="ec-opt" data-pick="${n}" style="justify-content:center"><i aria-hidden="true"></i><span>هاد الشريط</span></button></div>`).join('')}`
+    : `${g.k === 'drug' ? `<p class="ec-card">${tx(r.q.who)}</p>` : ''}<div data-s="0"></div><h2 class="ec-p"><b>${tx(g.k === 'drug' ? r.q.ask || 'مين من أدويته الأقرب يكون السبب؟' : Q[g.k])}</b></h2>
+        ${g.k === 'ruler' ? '<div class="ec-card"><p class="ec-mut">اسحب الخطين الأصفرين على الشريط. بالكيبورد: الأسهم.</p><p class="ec-p" aria-live="polite">المسافة: <b data-ms dir="ltr"></b> = <b data-sq dir="ltr"></b> مربع صغير</p><button type="button" class="ec-btn pri" data-measure>هاد قياسي</button></div>'
+      : `<div class="ec-qs">${g.k === 'name' ? r.o.map((id, i) => opt(`${tx(C(id).ar)} <small class="ec-en">${A.esc(C(id).en)}</small>`, i)).join('') : g.k === 'drug' ? r.o.map((x, i) => opt(`<bdi dir="ltr">${A.esc(x)}</bdi>`, i)).join('') : TRI.map((x, i) => opt(x[1], i)).join('')}</div>`}`}
+      <div data-fb aria-live="polite"></div>`;
+    g.s = (g.k === 'twin' ? r.t : [r.t]).map((t, n) => show($(`[data-s="${n}"]`), t));
+    if (g.k === 'ruler') ruler(r);
+    A.top();
+  }
+  const answers = (right, chosen) => host.querySelectorAll('[data-pick]').forEach((b) => { const i = +b.dataset.pick, c = i === right ? 'ok' : i === chosen ? 'no' : ''; b.disabled = true; if (c) { b.classList.add(c); b.querySelector('i').textContent = c === 'ok' ? '✅' : '❌'; } });
+  function feedback(ok, why, id) {
+    g.done = true; if (ok) g.ok++; A.mark(id, ok);
+    const last = g.i === g.list.length - 1;
+    $('[data-fb]').innerHTML = `<div class="ec-why"><b class="${ok ? 'ok' : 'no'}">${ok ? 'صح.' : 'مش هاي.'}</b> ${why}</div><div class="ec-row gr" style="margin-top:10px"><button type="button" class="ec-btn pri" data-next>${last ? 'النتيجة' : 'التالي'} ←</button><button type="button" class="ec-btn" data-see="${id}">افتح الحالة</button></div>`;
+    $('[data-next]').focus({ preventScroll: true }); $('[data-fb]').scrollIntoView({ block: 'nearest' });
+  }
+  function pick(i) {
+    if (!g || g.done) return; const r = g.list[g.i], C = A.caseOf, { tx } = A;
+    if (g.k === 'twin') {
+      const right = r.t.findIndex((t) => t.id === r.ask); answers(right, i); r.t.forEach((t, n) => { reveal(g.s[n], t.id); g.s[n].box.setAttribute('title', C(t.id).ar); });
+      return feedback(i === right, `${tx(r.q.why)}<br>الأول ${tx(C(r.t[0].id).ar)}، والثاني ${tx(C(r.t[1].id).ar)}.`, r.ask);
+    }
+    const c = C(r.t.id); reveal(g.s[0], c.id);
+    if (g.k === 'name') { const right = r.o.indexOf(c.id); answers(right, i); feedback(i === right, `${tx(c.ar)}: ${tx(c.what)}`, c.id); }
+    else if (g.k === 'drug') { const right = r.o.indexOf(r.q.a); answers(right, i); feedback(i === right, tx(r.q.why), c.id); }
+    else { const right = TRI.findIndex((x) => x[0] === c.tri); answers(right, i); feedback(i === right, `${tx(c.ar)}. ${tx(c.triWhy)}`, c.id); }
+  }
+  function next() { if (g.i < g.list.length - 1) { g.i++; screen(); } else end(); }
+  function end() {
+    stopT(); A.clean(); const { k, ok, list } = g, old = A.st.best[k]; if (old == null || ok > old) { A.st.best[k] = ok; A.save(); }
+    host.innerHTML = `<section class="ec-card" style="text-align:center;align-items:center"><h2>${GAMES[k][1]}</h2><p style="font-size:34px;font-weight:800" dir="ltr">${ok}/${list.length}</p><p>${ok === list.length ? 'قراءة نظيفة، ولا غلطة.' : ok >= list.length * 0.6 ? 'منيح. اللي غلطت فيه رح يرجع يطلعلك أكثر.' : 'ارجع للحالات شوي، وبعدها جرّب كمان مرة.'}</p>${old != null && ok > old ? '<p>🏆 أحسن نتيجة إلك لهلأ.</p>' : ''}<div class="ec-row gr" style="width:100%"><button type="button" class="ec-btn pri" data-again="${k}">كمان جولة</button><button type="button" class="ec-btn" data-menu>الألعاب</button></div></section>`;
+    g = null; A.top();
+  }
+
+  /* المسطرتين: بينقرأ مكانهم بالثواني من مقياس الشريط نفسه */
+  function ruler(r) {
+    const S = g.s[0], at = [0.9, 1.35], H = [0, 1].map((i) => {
+      const h = document.createElement('div'); h.tabIndex = 0; h.setAttribute('role', 'slider'); h.setAttribute('aria-label', i ? 'المسطرة الثانية' : 'المسطرة الأولى'); h.setAttribute('aria-valuemin', 0); h.setAttribute('aria-valuemax', 10000);
+      h.style.cssText = 'position:absolute;top:0;bottom:0;width:44px;margin-left:-22px;touch-action:none;cursor:ew-resize;display:flex;justify-content:center';
+      h.innerHTML = `<i style="width:2px;height:100%;background:var(--ecg-hlt)"></i><b style="position:absolute;${i ? 'top:4px' : 'bottom:4px'};width:26px;height:26px;border-radius:50%;background:var(--ecg-hlt);border:2px solid var(--ecg-bg)"></b>`;
+      S.inner.append(h); return h;
+    });
+    const paint = () => {
+      H.forEach((h, i) => { h.style.left = S.toX(at[i]) + 'px'; h.setAttribute('aria-valuenow', Math.round(at[i] * 1000)); h.setAttribute('aria-valuetext', `${Math.round(at[i] * 1000)} ms`); });
+      const d = Math.abs(at[1] - at[0]); $('[data-ms]').textContent = `${Math.round(d * 1000)} ms`; $('[data-sq]').textContent = (d / SQ).toFixed(1);
+    };
+    const put = (i, v) => { if (g && g.done) return; at[i] = Math.max(0, Math.min(10, v)); paint(); };
+    H.forEach((h, i) => {
+      let off = null;
+      h.onpointerdown = (e) => { e.preventDefault(); h.setPointerCapture(e.pointerId); h.focus({ preventScroll: true }); off = S.toX(at[i]) - (e.clientX - S.inner.getBoundingClientRect().left); };
+      h.onpointermove = (e) => { if (off != null) put(i, S.toSec(e.clientX - S.inner.getBoundingClientRect().left + off)); };
+      h.onpointerup = h.onpointercancel = () => { off = null; };
+      h.onkeydown = (e) => { const s = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key]; if (s) { e.preventDefault(); e.stopPropagation(); put(i, at[i] + s * (e.shiftKey ? SQ : 0.005)); } };
+    });
+    // المقياس بيتغيّر مع عرض الشاشة
+    const ro = new ResizeObserver(() => H[0].isConnected && paint()); ro.observe(S.scroller); g.at = at;
+    paint();
+  }
+  function check() {
+    if (!g || g.done) return; const r = g.list[g.i], [a, b] = g.at.slice().sort((x, y) => x - y), key = r.key, all = g.s[0].marks().beats.filter((x) => x[key]).map((x) => x[key]);
+    const near = all.reduce((m, x) => (Math.abs(x[0] - a) < Math.abs(m[0] - a) ? x : m)), real = near[1] - near[0], right = Math.abs(b - a - real) <= SQ, place = Math.abs(near[0] - a) <= 0.07 && Math.abs(near[1] - b) <= 0.07;
+    g.s[0].set({ highlight: [{ key, label: key.toUpperCase() }] }); $('[data-measure]').disabled = true;
+    const ms = (x) => `<bdi dir="ltr">${Math.round(x * 1000)} ms</bdi>`;
+    feedback(right && place, right && !place ? `الطول قريب، بس المكان مش الـ ${key.toUpperCase()}. بينقاس ${ART[key]}.` : `إنت قست ${ms(b - a)}، والقياس ${ms(real)}. بينقاس ${ART[key]}.`, r.t.id);
+  }
+  const back = () => { if (!g && !(host && host.isConnected && $('[data-menu]'))) return false; mount(host, A); return true; };
+  window.pdEcgLab = { mount, start, back };
+})();

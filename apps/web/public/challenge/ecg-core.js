@@ -235,6 +235,7 @@ html.pd-dusk .pdecg{--ecg-bg:#1a1026;--ecg-1:rgba(233,196,120,.12);--ecg-2:rgba(
     box.innerHTML = '<div class="pdecg-sc" tabindex="0" role="img"><div class="pdecg-in"><canvas></canvas></div></div>';
     el.appendChild(box);
     const sc = box.firstChild, inner = sc.firstChild, cv = inner.firstChild, cx = cv.getContext('2d');
+    if (o.plain) { sc.removeAttribute('tabindex'); sc.style.overflow = 'hidden'; box.style.pointerEvents = 'none'; }   // جوّا زر
     let W = 0, H = 0, C = {};
     const build = () => {
       w = wave(o.params, o.seconds, o.seed, o.lead);

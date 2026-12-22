@@ -408,6 +408,11 @@ export const translations = {
         sub: 'مختبر الاكتشاف: 8 محطات بشرح ومشاهد متحركة، 317 سؤال (111 من امتحانات سابقة)، و6 ألعاب منها ورشة ليبينسكي',
         loading: 'جاري فتح مختبر الاكتشاف…'
       },
+      ecg: {
+        title: 'مختبر تخطيط القلب', name: 'مختبر تخطيط القلب',
+        sub: 'افهم التخطيط، تصفّح 30 حالة، واقرأ الشريط بإيدك',
+        loading: 'جاري تجهيز شريط التخطيط…'
+      },
       tox: {
         title: 'علم السموم', name: 'علم السموم', quiz: 'الأسئلة', map: 'مركز السموم',
         sub: 'مركز السموم: 13 غرفة بشرح ومشاهد متحركة، 393 سؤال (150 من أربع امتحانات سابقة)، و7 ألعاب',
@@ -910,6 +915,11 @@ export const translations = {
         title: 'Drug Design', name: 'Drug Design', quiz: 'Questions', map: 'The lab',
         sub: 'The discovery lab: 8 stations with notes and animated scenes, 317 questions (111 from past papers), and 6 games including a Lipinski workshop',
         loading: 'Opening the discovery lab…'
+      },
+      ecg: {
+        title: 'ECG Lab', name: 'ECG Lab',
+        sub: 'Understand the ECG, browse 30 cases, and read the strip yourself',
+        loading: 'Getting the ECG strip ready…'
       },
       tox: {
         title: 'Toxicology', name: 'Toxicology', quiz: 'Questions', map: 'Poison centre',
