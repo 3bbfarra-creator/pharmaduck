@@ -119,10 +119,10 @@ function Hints({ t, mini }) {
   const [k, setK] = useState(0);
   useEffect(() => {
     if (mini || calm()) return undefined;
-    const id = setInterval(() => setK((x) => (x + 1) % 3), 3400);
+    const id = setInterval(() => setK((x) => (x + 1) % 4), 3400);
     return () => clearInterval(id);
   }, [mini]);
-  return <span key={mini ? 'm' : k} className="pd-dkc-hint" aria-hidden="true">{t(mini ? 'duck.more' : 'duck.hints.' + 'abc'[k])}</span>;
+  return <span key={mini ? 'm' : k} className="pd-dkc-hint" aria-hidden="true">{t(mini ? 'duck.more' : ['duck.hints.a', 'duck.box', 'duck.hints.b', 'duck.hints.c'][k])}</span>;
 }
 // the empty chat's duck listens while the text field is focused
 function HomeDuck({ box }) {
