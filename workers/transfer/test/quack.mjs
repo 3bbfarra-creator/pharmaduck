@@ -222,6 +222,12 @@ await item(27, 'a drug a source limits for the group carries that limit, in the 
   const c = Gr.cautions('Cephalexin أو TMP-SMX للحامل [1].', ['preg'], s, q);
   return all({ one: c.length === 1 && /first trimester/.test(c[0]) && /\[2\]$/.test(c[0]), said: !Gr.cautions('Cephalexin [1].\nTMP-SMX بنتجنبه بأول 3 شهور [2].', ['preg'], s, q).length, noGroup: !Gr.cautions('TMP-SMX [1].', [], s, q).length });
 });
+await item(27, 'Augmentin is a penicillin too, whole; «twice or four times a day» is one frequency', async () => {
+  const src = [{ h: 'UTI in pregnancy', t: 'Cephalexin 250 mg two or four times daily. Amoxicillin-clavulanic acid (Augmentin) 250 mg four times daily.' }];
+  const a = Gr.groupGuard('- Cephalexin: 250 mg مرتين أو أربع مرات يومياً [1].\n- Amoxicillin-clavulanic acid (Augmentin): 250 mg four times daily [1].\n- Augmentin 250 mg [1].', ['preg'], src, '', 'وحدة حامل معها UTI وعندها حساسية بنسلين، شو البديل؟').a;
+  const d = (x) => Ds.doseGuard(x, [...src, { t: UQ, own: 1 }]).a;
+  return all({ out: !/clavulan|Augmentin/i.test(a), stays: /Cephalexin/.test(a), freq: /250 mg مرتين أو أربع/.test(d('- Cephalexin: 250 mg مرتين أو أربع مرات يومياً [1].')), half: Ds.mend('- Cephalexin (Keflex): أو أربع مرات يومياً [5].') === '- Cephalexin (Keflex) [5].', wrong: !/ثلاث/.test(d('- Cephalexin: 250 mg مرتين أو ثلاث مرات يومياً [1].')) });
+});
 await item(28, 'the replies that only set the way of helping are the site\'s own; the rest is spelled right', async () => {
   const a = await rt({ q: 'من هلأ تلميحات بس بدون الجواب' }, { say: 'ولا يمهك، ابعتلي السؤل', quick: ['السؤل'], how: 'تلميحات بس بدون الجواب', sure: true });
   const n = await rt({ q: 'ارجع جاوبني عادي', how: 'تلميحات بس' }, { say: 'ماشي يا بطل السؤل', how: 'normal', sure: true });
