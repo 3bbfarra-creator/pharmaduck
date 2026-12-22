@@ -43,6 +43,9 @@ const ALIAS = [
   ['Zithromax|[اأ]زيثروم[اي]*سين', 'azithromycin'], [`Klacid|كلاريثروم[اي]*سين`, 'clarithromycin'], [`[اإ]ريثروم[اي]*سين`, 'erythromycin'],
   ['Macrobid|Macrodantin|نيتروفورانتوين', 'nitrofurantoin'], ['Gantrisin', 'sulfisoxazole'], ['Monurol|فوسفوم[اي]*سين', 'fosfomycin'],
   [`${A}سبرين|ASA|acetylsalicylic acid`, 'aspirin'], [`Brufen|Advil|Motrin|Nurofen|${A}يبوبروفين|بروفين`, 'ibuprofen'], ['Voltaren|ديكلوفيناك|فولتارين', 'diclofenac'], ['نابروكسين', 'naproxen'],
+  // Arabic spellings nobody can list one by one: by the ending of the family
+  ['تر[اي]*ميث[اوي]*بريم[-–\\s]*(?:و\\s*)?(?:ال)?سلفا\\p{L}+', 'trimoxazole'], ['تر[اي]*ميث[اوي]*بريم', 'trimethoprim'], ['سلفا\\p{L}{5,}', 'sulfamethoxazole'],
+  ['سيف(?!الوسبور)\\p{L}{2,}(?:ين|يم|ون|ام)', 'cefuroxime'], ['\\p{L}{2,}سيل+ين', 'amoxicillin'], ['\\p{L}{2,}فلوكساسين', 'ciprofloxacin'], ['(?!\\p{L}*بروستا)\\p{L}{2,}س[اي]+كلين', 'doxycycline'], ['\\p{L}{3,}بروفين', 'ibuprofen'],
   ['دابسون', 'dapsone'], ['بريماكين', 'primaquine'], ['methylene blue', 'methylene blue'],
 ];
 const ALIAS_RE = new RegExp(`(?<![\\p{L}\\d])(?:ال|وال|بال|لل|و)?(?:${ALIAS.map(([re], i) => `(?<a${i}>${re})`).join('|')})(?![\\p{L}\\d])`, 'giu');
