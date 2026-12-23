@@ -54,7 +54,7 @@ const TIMED = /[,،(؛;–-]\s*(?:but |بس |لكن |و)?(?:avoid\w*|not|نبع�
 const ILLS = [/\buti\b|urin|cystitis|pyelon|bacteriuria|التهاب\S* (?:ال)?(?:بول|مسالك|مثانه|كليه|كلي)|المسالك البوليه/i, /pneumonia|bronchi|\bcopd\b|chest infection|respiratory tract|التهاب\S* (?:ال)?(?:رئه|رئوي|صدر|قصبات)/i,
   /sinusitis|otitis|pharyngitis|tonsil|sore throat|scarlet|جيوب|التهاب\S* (?:ال)?(?:اذن|حلق|لوز)/i, /cellulitis|impetigo|erysipelas|\bbites?\b|mastitis|acne|leg ulcer|التهاب\S* (?:ال)?(?:جلد|نسيج)/i,
   /chlamydia|gonorrh|syphilis|trichomon|vaginosis|pelvic inflam|سيلان|زهري|كلاميديا/i, /pylori|clostrid|c\. ?diff|gastroenteritis|diarrh|campylobacter|اسهال|جرثومه المعده/i, /meningitis|سحايا/i, /dental|gingivitis|اسنان/i];
-const illsOf = (s) => { const x = ar(s); return ILLS.map((re, i) => (re.test(x) ? i : -1)).filter((i) => i >= 0); };
+export const illsOf = (s) => { const x = ar(s); return ILLS.map((re, i) => (re.test(x) ? i : -1)).filter((i) => i >= 0); };
 function forIll(asked, secs) {
   const want = illsOf(asked), seen = new Map();
   if (!want.length) return () => true;
@@ -159,7 +159,10 @@ const TIME = { trimethoprim: /اول|first|1st|folic|فوليك|neural/i, sulfam
 // crossed: the drugs groupGuard took out of the options, since the allergy is severe
 export function cautions(a, groups, secs, asked, crossed = []) {
   const al = allergyOf(asked), out = [], lead = /[\u0600-\u06FF]/.test(asked) ? 'انتبه' : 'Note', lines = String(a).split('\n');
-  const add = (s, n) => out.push(`${lead}: «${s}» [${n + 1}]`);
+  const en0 = lead === 'Note';
+  // an English answer says the limit in English; the source's own words otherwise
+  const inEn = (s, w) => { const x = ar(s), when = [/ولاد|اخر (?:ال)?حمل/.test(x) && 'near term', /اول|الثلث الاول/.test(x) && 'in the first trimester'].filter(Boolean); return en0 && /[\u0600-\u06FF]/.test(s) && when.length ? `${w[0].toUpperCase() + w.slice(1)} is avoided ${when.join(' and ')}` : ''; };
+  const add = (s, n, w) => { const e = groups.includes('preg') ? inEn(s, w) : ''; out.push(e ? `${lead}: ${e} [${n + 1}].` : `${lead}: «${s.replace(/\s*\|\s*/g, ': ').replace(/[\s؛;:]+$/, '')}» [${n + 1}]`); };
   if (!groups.length && !al.fams.size) return [];
   if (groups.length) offered(a, asked).forEach((d) => partsOf(d).forEach((w) => {
     if (out.length > 4) return;
@@ -169,7 +172,7 @@ export function cautions(a, groups, secs, asked, crossed = []) {
     for (let n = 0; n < secs.length; n++) for (const u of unitsOf(secs[n].t)) {
       if (!inGroup(groups, secs[n], u)) continue;
       const x = spots(u, w).find((y) => limited(u, y) && (!time || time.test(ar(u))));
-      if (x) { add(quote(u, x), n); return; }
+      if (x) { add(quote(u, x), n, w); return; }
     }
   }));
   // a cephalosporin with a penicillin allergy is not forbidden: what a source says of the two comes with it, in the first answer. A severe
@@ -185,8 +188,8 @@ export function cautions(a, groups, secs, asked, crossed = []) {
 }
 // is a drug still offered in what is left of the answer?
 export function offersAny(a, asked) {
-  const mine = subsOf(asked);
-  return String(a).split('\n').some((l) => { if (isGroupNote(l) || /^(?:انتبه|Note): /.test(l)) return false; const ds = found(l), r = rolesOf(l, ds); return ds.some((d, i) => r[i] !== 'ban' && !meet(subsOf(d.w), mine) && !(d.cls && r[i] !== 'offer')); });
+  const mine = subsOf(asked), al = allergyOf(asked);
+  return String(a).split('\n').some((l) => { if (isGroupNote(l) || /^(?:انتبه|Note): /.test(l)) return false; const ds = found(l), r = rolesOf(l, ds); return ds.some((d, i) => r[i] !== 'ban' && !(al.any && isAllergen(al, d)) && !meet(subsOf(d.w), mine) && !(d.cls && r[i] !== 'offer')); });
 }
 // «في حال عدم فعالية الخيارات السابقة، …» as the first line, once what stood before it was cut
 export function startsHere(a) {
@@ -195,13 +198,50 @@ export function startsHere(a) {
   ls[i] = l.slice(k + 1).trim().replace(/^[a-z]/, (c) => c.toUpperCase());
   return ls.join('\n');
 }
-// a warning with its source, about a drug
-export const warnsAny = (a) => String(a).split('\n').some((l) => { if (isGroupNote(l) || !/\[\d/.test(l)) return false; const ds = found(l), r = rolesOf(l, ds); return r.includes('ban'); });
-// no drug left to offer: the lines that led to one go too («ليش: لأنها حامل»), what to avoid and the site's own notes stay
-export function onlyWarnings(a, lines) {
-  const ls = String(a).split('\n'), keep = ls.map((l) => isGroupNote(l) || NOTE_AL.test(l.trim()) || NOTE_PREG.test(l.trim()) || /^(?:انتبه|Note): /.test(l) || found(l).length > 0);
-  return { a: ls.filter((_, i) => keep[i]).join('\n'), lines: lines.filter((_, i) => keep[i]) };
+/* What was said of a drug goes with it, whichever check took it out (owner, 2026-12-23: «…quinolones are contraindicated in pregnancy.
+   making it a suitable option…», where «it» was the drug that went). A piece that points back, or starts in the middle of a sentence,
+   stays only when what stood before it in the first answer still stands before it. */
+const BACK = /^(?:\*\*)?(?:(?:and|but|so|then|also|thus|therefore|however|moreover|additionally|in addition)?,?\s*(?:it|its|this|these|those|they|their|them|such|which|that|who|making|making it|being|as (?:it|they|this)|because (?:it|they|of)|since (?:it|they|this)|due to its)(?![a-z])|و?(?:هو|هي|هاد|هاي|هذا|هذه|هدول|ذلك|مما|لانه|لانها|لانهم|كونه|كونها|حيث|اللي|الذي|التي|جرعته|جرعتها|فعاليته|فعاليتها)(?![\p{L}])|ف(?:هو|هي)(?![\p{L}]))/iu;
+const bareOf = (t) => ar(t).toLowerCase().replace(/\[\d+\]/g, '').replace(/[^\p{L}\p{N}]+/gu, '');
+export function orphans(now, first) {
+  if (now === first) return now;
+  const was = bareOf(first);
+  let before = '';
+  return String(now).split('\n').flatMap((l) => {
+    const head = (l.match(/^\s*(?:[-•*]\s+|\d{1,2}[.)]\s+)?/) || [''])[0];
+    let hit = false;
+    const kept = l.slice(head.length).split(CLAUSE).filter((c, i, all) => {
+      const x = bareOf(c), opens = i === 0 || /[.؛;]\s*(?:\[\d+\]\s*)*$/.test(all[i - 1]);
+      if (BACK.test(ar(c)) || (opens && /^[a-z]{3}/.test(c) && !found(c.slice(0, 30)).some((d) => d.at === 0))) {
+        const at = x.length > 5 ? was.indexOf(x.slice(0, 30)) : -1;
+        // a line's own note («انتبه: …») is not in the first answer: not judged
+        if (at > 0 && was.slice(Math.max(0, at - 10), at) !== before.slice(-Math.min(10, at))) { hit = true; return false; }
+      }
+      before += x; return true;
+    }).join(' ').replace(/[،,]\s*((?:\[\d+\]\s*)*)$/, '. $1').trim();
+    return hit && !kept.replace(/\[\d+\]|[\s.،,]/g, '') ? [] : [hit ? head + kept : l];
+  }).join('\n');
 }
+// is the question which drug to give?
+export const asksDrug = (q) => /علاج|بديل|(?:شو|اي|انو|ايش|وش)\s+(?:ال)?(?:دوا|دواء|مضاد|خيار)|(?<![\p{L}])[بن]?(?:ت|ن)?(?:عطي|وصف|ناخد|تاخد|صرف)|بينفع|مناسب|treat|(?:which|what)\s+(?:\w+\s+)?(?:drug|antibiotic|medic|option|agent|alternative|is safe)|\b(?:give|prescribe|suits?|recommend)/iu.test(ar(q));
+/* The site's own row for this patient, when the written answer offers nothing: «أدوية الاختيار: A، B» of a section on this group and
+   this illness, as a sentence with its source. groupGuard then takes out what does not suit her. */
+export function fromNotes(asked, secs) {
+  const gs = groupsOf(asked), want = illsOf(asked), en = !/[\u0600-\u06FF]/.test(asked);
+  if (!gs.length) return '';
+  for (let n = 0; n < secs.length; n++) {
+    const d = secs[n], t = `${d.c || ''} ${d.ce || ''} ${d.h || ''} ${d.en || ''}`, title = ar(`${d.h || ''} ${d.en || ''}`);
+    if (!gs.every((k) => GROUPS[k][0].test(title)) || (want.length && !illsOf(`${t}`).some((i) => want.includes(i)))) continue;
+    const u = String(d.t || '').split(/\n|(?<=[.؛;])\s+/).find((x) => SAFE.test(ar(x)) && !BAN.test(ar(x)) && found(x).some((y) => !y.cls));
+    if (!u) continue;
+    const al = allergyOf(asked), ds = Array.from(new Map(found(u).filter((x) => !x.cls && !isAllergen(al, x) && !(al.severe && crossOf(al, x.w).length)).map((x) => [x.id, u.slice(x.at, x.end)])).values());
+    const g = gs.map((k) => GROUPS[k][en ? 2 : 1]).join(en ? ' and ' : ' و');
+    return ds.map((w) => (en ? `- ${w} is an option in ${g} [${n + 1}].` : `- ${w} من أدوية الاختيار ${g} [${n + 1}].`)).join('\n');
+  }
+  return '';
+}
+// «في دوا ما بينفع…، فما كتبناه» is of no use beside the drug that does suit
+export const noNotes = (a) => String(a).split('\n').filter((l) => !NOTE.test(l.trim()) && !NOTE_AL.test(l.trim())).join('\n').trim();
 export const isSpecial = (asked) => groupsOf(asked).length > 0 || allergyOf(asked).any;
 // a drug offered to a pregnant woman whose sources give its dose and nothing of its safety: said
 const SPEAKS = /امن(?:ه|ين)?(?![\p{L}])|الاختيار|الخط الاول|\bsafe(?:ty|ly)?\b|first[- ](?:line|choice)|preferred|drugs? of choice|compatible|acceptable|category [abcdx]\b|fetal|foetal|fetus|foetus/iu;

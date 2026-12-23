@@ -65,9 +65,9 @@ export const partsOf = (d) => (/trimoxazole/i.test(d.w) ? ['trimethoprim', 'sulf
 /* ---------- allergies ---------- */
 export const ALLERGIC = /حساسي|تحسس|متحسس|allerg|hypersensitiv|anaphyla/i;
 const NO = /(?:^|\s)(?:ما (?:عند|مع|في)\S*|ما\s*ب\S*|بدون|بلا|no|not|without|denies|non)(?:\s+(?:known|اي|any|drug|history of))*\s*$/i;
-const AFTER = /(?:حساسي\p{L}*|(?:ت|ب?ت?ت|ب?ي?ت|م)?تحسس\p{L}*|(?:allerg(?:y|ies|ic)|hypersensitiv\p{L}*|anaphyla\p{L}*)(?:\s+reactions?)?\s+(?:to|from|with))/giu;
+const AFTER = /(?:حساسي\p{L}*|(?:ت|ب?ت?ت|ب?ي?ت|م)?تحسس\p{L}*|(?:allerg(?:y|ies|ic)|hypersensitiv\p{L}*|anaphyla\p{L}*)(?:\s+reactions?)?\s+(?:to|from|with|من(?!\s*قبل)|عال?|علي|ل(?=ل)))/giu;
 const BEFORE = /((?:[\w/-]+\s+(?:and|or)\s+)?[\w/-]+(?:\s+(?:drugs?|antibiotics?|class))?)[\s-]+(?:allerg|hypersensitiv|anaphyla|induced asthma|sensitive asthma|exacerbated)/giu;
-const AR_BEFORE = /(\S+(?:\s+و\s*\S+)?)\s+(?:ب(?:ي|ت)?(?:عمل|سبب)\S*\s+(?:ل\S+\s+)?|عند\S*\s+(?:منه\S*\s+)?)(?:حساسي|تحسس)/giu;
+const AR_BEFORE = /(\S+(?:\s+و\s*\S+)?)\s+(?:ب(?:ي|ت)?(?:عمل|سبب)\S*\s+(?:ل\S+\s+)?|عند\S*\s+(?:منه\S*\s+)?|(?:صار|بيصير|بصير)\S*\s+(?:مع\S+\s+)?)(?:حساسي|تحسس|anaphyla)/giu;
 const STOP = /[،,.؟?\n؛:()]|\s(?:و|ف)?(?:شو|هل|ممكن|بينفع|بتنفع|بد\S*|مع|معها|معه|عند\S*|حامل|بقدر|بيقدر|بتقدر|(?:ب)?نعطي\S*|قديش|ايش|what|can|which|who|with|for|but|has|needs?|is|asks?|suitable|safe|treatment)(?=\s|$)/iu;
 // how bad it was: an adjective in the allergy's own words («التهاب شديد وحساسية خفيفة» is not one), or what it did to him, right after it
 const SEVERE = /(?<!(?:مش|مو|غير|ليست|not|non)[\s-]*)(?:شديد|قوي[هة]?(?!\p{L})|خطير|severe|serious|life.?threat)/iu;
