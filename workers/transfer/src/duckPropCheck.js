@@ -144,7 +144,7 @@ const readNums = (t) => said(dot(t), true);
 /* ---------- a written part against its abstracts ---------- */
 // the studies of the request: «[S3] Title (2024). abstract»
 export function studiesIn(q) { const m = new Map(); for (const x of String(q).matchAll(/^\[S(\d+)\] (.+)$/gm)) if (!m.has(+x[1]) || m.get(+x[1]).length < x[2].length) m.set(+x[1], x[2]); return m; }
-const citesOf = (s) => { const out = []; for (const m of String(s).matchAll(/\[\s*S\d+[^\]]*\]/g)) m[0].replace(/S?(\d+)\s*[–-]\s*S?(\d+)|S?(\d+)/g, (_, a, b, c) => { if (c) out.push(+c); else for (let k = +a; k <= +b && k - a < 20; k++) out.push(k); return ''; }); return out; };
+const citesOf = (s) => { const out = []; for (const m of String(s).matchAll(/\[\s*S\d+[^\]]*\]|(?<![\p{L}\d])S\d{1,2}(?![\p{L}\d])/gu)) m[0].replace(/S?(\d+)\s*[–-]\s*S?(\d+)|S?(\d+)/g, (_, a, b, c) => { if (c) out.push(+c); else for (let k = +a; k <= +b && k - a < 20; k++) out.push(k); return ''; }); return out; };
 
 const DID = 'found|observed|reported|showed|demonstrated|conducted|enrolled|recruited|assessed|measured|evaluated|examined|investigated|analy[sz]ed|included|randomi[sz]ed|identified|concluded|compared|surveyed|interviewed|developed|collected|used|performed|aimed|studied|reviewed|carried out|sought';
 const WE_AR = [['وجدنا', 'وجد الباحثون'], ['لاحظنا', 'لاحظ الباحثون'], ['أجرينا', 'أجرى الباحثون'], ['توصلنا', 'توصل الباحثون'], ['استخدمنا', 'استخدم الباحثون'], ['قيّمنا', 'قيّم الباحثون'], ['قيمنا', 'قيّم الباحثون'], ['درسنا', 'درس الباحثون'], ['قمنا', 'قام الباحثون'], ['أظهرنا', 'أظهر الباحثون'], ['حللنا', 'حلل الباحثون'], ['دراستنا', 'الدراسة'], ['نتائجنا', 'النتائج']];
