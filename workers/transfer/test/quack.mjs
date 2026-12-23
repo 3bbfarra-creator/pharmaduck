@@ -792,9 +792,9 @@ await item(41, 'a wrong exam answer gets its cause, and «it was there» needs t
   S = { main: 'not json' };
   return all({ think: await go({ quote: line, misread: false }) === 'think', read: await go({ quote: line, misread: true }) === 'read', find: await go({ quote: '', misread: false }) === 'find', madeUp: await go({ quote: 'words that are in no passage at all', misread: false }) === 'find' });
 });
-await item(42, 'Google\'s 20-a-day models: first for a drawing and a risky question, last for the others', async () => {
+await item(42, 'Google\'s 20-a-day models: first for a drawing and a risky question, last for the others (but the two weak ones)', async () => {
   const { orderOf } = await from(path.join(SRC, 'duck.js')), few = ['gemini2', 'gemini36', 'gemini3p', 'hydrogen', 'helium'], ids = (x) => orderOf(x).map((m) => m.id), easy = ids(false);
-  return all({ easyLast: easy.slice(-5).every((x) => few.includes(x)), all: new Set(easy).size === ids(true).length, hard: ids('hard').slice(-5).every((x) => few.includes(x)), draw: few.includes(ids('look')[0]), risky: few.includes(ids(true)[0]), check: ids('check').slice(-5).every((x) => few.includes(x)) });
+  return all({ easyLast: easy.slice(-7, -2).every((x) => few.includes(x)), all: new Set(easy).size === ids(true).length, hard: ids('hard').slice(-7, -2).every((x) => few.includes(x)), draw: few.includes(ids('look')[0]), risky: few.includes(ids(true)[0]), check: ids('check').slice(-7, -2).every((x) => few.includes(x)) });
 });
 await item(43, 'a hard question is prepared from several sections only when another provider read it, and goes when one of them changes', async () => {
   const { DatabaseSync } = await import('node:sqlite'), L = new DatabaseSync(':memory:'), R = await import(pathToFileURL(path.join(SRC, 'duckReady.js')) + '?43'), St = await from(path.join(SRC, 'duckStore.js'));
@@ -922,6 +922,25 @@ await item(34, 'a student\'s own key answers past the day\'s limit; a used-up or
   try {
     const none = await go(undefined, 25, 200), own = await go('A'.repeat(39), 25, 200), out = await go('B'.repeat(39), 25, 429), site = await go('C'.repeat(39), 3, 429), dead = await go('D'.repeat(39), 25, 400);
     return all({ limit: none.s === 429 && none.error === 'guest', own: own.s === 200 && /Na-K-2Cl/.test(own.a) && own.n === 25, sent: keys.has('A'.repeat(39)), out: out.s === 429 && out.error === 'ownout', site: site.s === 200 && site.n === 4, dead: dead.s === 429 && dead.error === 'guest' && dead.own === 'bad' });
+  } finally { globalThis.fetch = g0; }
+});
+
+// the free ones with nothing to sign up for (owner, 2026-12-23)
+await item(50, 'Beam comes last, and Z.ai\'s small model answers pictures only, sent as plain base64', async () => {
+  const g0 = globalThis.fetch, D = await import(pathToFileURL(path.join(SRC, 'duck.js')) + '?50'), sent = [];
+  globalThis.fetch = async (u, o = {}) => {
+    if (!/api\.z\.ai/.test(String(u))) return g0(u, o);
+    if (!o.body) return json({ data: [] });
+    const b = JSON.parse(o.body); sent.push(b);
+    return b.model === 'glm-4.6v-flash' ? json({ choices: [{ message: { content: 'هاد الـ diazepam [مرفق]' } }] }) : new Response('{}', { status: 400 });
+  };
+  try {
+    const go = async (b) => { S = { main: null }; cache.clear(); use.clear(); sent.length = 0; return (await D.duck('/duck/ask', { id: 'dev1', q: 'شو اسم هاد الدوا؟', ...b }, env({ GROQ_API_KEY: '', ZAI_API_KEY: 'z' }), Date.now(), '1.1.1.1', 'https://x'))[1]; };
+    await go({ ids: near(/omeprazole/i).slice(0, 2) });
+    const words = sent.map((b) => b.model);
+    const r = await go({ img: 'data:image/jpeg;base64,DDDD', seen: '1. [رسمة] حلقتين' }), pic = sent.find((b) => b.model === 'glm-4.6v-flash');
+    const last = (x) => D.orderOf(x).map((m) => m.id).slice(-2).join();
+    return all({ words: words.length > 0 && !words.includes('glm-4.6v-flash'), pic: !!pic && pic.messages[1].content[1].image_url.url === 'DDDD', by: r.by === 'glmv', last: last() === 'beam,glmv' && last('hard') === 'beam,glmv' });
   } finally { globalThis.fetch = g0; }
 });
 
