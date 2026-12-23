@@ -1744,9 +1744,10 @@ async function duckOf(path, body, env, now, ip, origin) {
       } else if (mode0 === 'pwrite') { await back(); keep = false; }   // unreadable: the card asks again, free
     }
     if (needsProof(mode0)) {
-      const opt = { mine: !!(file || seen) };
+      // both tries of the review share this: with every reviewer busy it took 79 s to say «not reviewed» (2026-12-23)
+      const opt = { mine: !!(file || seen) }, proofEnd = Date.now() + 45000;
       const r = await prove(mode0, raw, { secs, extra: [file ? { h: `ملف الطالب «${file.n}»`, t: file.t } : null, seen ? { h: 'صورة الطالب', t: seen } : null].filter(Boolean), topic: norm(body && body.find).slice(0, 200), lang: body && body.lang === 'en' ? 'en' : '',
-        ask: async (p) => { const g = (await answer(env, day, p, null, PROOF_SYS, false, 3000, { ...opt, skip: new Set([got.p]), hedge: HEDGE_ASK, within: 40000 })) || (await answer(env, day, p, null, PROOF_SYS, false, 3000, { ...opt, hedge: HEDGE_ASK, within: 40000 })); return g ? g.a : null; } });
+        ask: async (p) => { const ms = proofEnd - Date.now(); if (ms < 3000) return null; const g = (await answer(env, day, p, null, PROOF_SYS, false, 3000, { ...opt, skip: new Set([got.p]), hedge: HEDGE_ASK, within: ms })) || (await answer(env, day, p, null, PROOF_SYS, false, 3000, { ...opt, hedge: HEDGE_ASK, within: Math.max(1000, proofEnd - Date.now()) })); return g ? g.a : null; } });
       if (r) { raw = r.a; rev = r.rev; if ((rev.n && !rev.by) || rev.none) keep = false; }
     }
     out = { a: raw, by: got.by, chk: { nums: mode0 === 'calcx' ? [] : numCheck(raw.replace(/[{}[\]"]|,(?!\d{3})/g, ' '), srcText).map((x) => ({ n: x.n })), ...(rev ? { rev } : {}), ...(warn ? { warn } : {}) } };
