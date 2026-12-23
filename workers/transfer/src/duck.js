@@ -368,7 +368,7 @@ const SOLVED = [
   `إذا الأسئلة بالمرفق محلولة (جنبها ${PICKED} أو خيار معلّم أو مكتوب)، أو الطالب سأل إذا حلّه صح: هو بدو يعرف حلّه صح ولا لأ، مش شرح الموضوع. حلّ كل سؤال إنت أول من الصورة نفسها، وبعدين قارن باختياره، وما تفترض إنه صح.`,
   'أول سطر الحكم: «✅ حلّك كله صح» أو «❌ في غلط بـ …» مع العدد. وبعده سطر واحد لكل سؤال أو صف: ✅ أو ❌، اسمه، وليش بأقل من 12 كلمة؛ والغلط معه الجواب الصح. ما تعرّف المصطلحات وما توصف الرسومات. حكم واحد واضح، مش «أو».',
   // (2026-12-23: a right match was called wrong for a finer name that was not among the choices)
-  'الجواب الصح لازم يكون من الخيارات الموجودة بالسؤال نفسه: ما تغلّط اختيار لأنه في اسم أدق مش بالقائمة. بالتوصيل جرّب كل الخيارات على كل الصفوف قبل ما تحكم: صف غلط يعني في خيار تاني من القائمة أنسب إله، واذكره. دائرة أو تظليل على جزء من الرسمة معناه إنه هو التغيير المقصود: احكم عليه هو، حتى لو في فروقات تانية.',
+  'الجواب الصح لازم يكون من الخيارات الموجودة بالسؤال نفسه: ما تغلّط اختيار لأنه في اسم أدق مش بالقائمة. بالتوصيل جرّب كل الخيارات على كل الصفوف قبل ما تحكم: صف غلط يعني في خيار تاني من القائمة أنسب إله، واذكره. دائرة أو تظليل على جزء من الرسمة معناه إنه هو التغيير المقصود: احكم عليه هو، حتى لو في فروقات تانية. عدّ الكربون فيه من الصورة قبل السهم وبعده.',
 ].join('\n');
 // no model that sees answered in time: the answer stands on what was read of the drawing only
 const BLIND = 'الصورة نفسها مش قدامك، بس نصها ووصف رسوماتها. إذا الجواب بيعتمد على رسمة، احكي بأول سطر إنك ما قدرت تشوف الرسمة منيح وإنه لازم يتأكد، وما تحكم على حلّه إنه صح أو غلط من الوصف بس.';
@@ -630,7 +630,7 @@ const CHAIN = [
   // OpenRouter's free list on 2026-12-22 has no DeepSeek, Qwen or Llama any more: GLM-5.3 and INTELLECT-4 (which always thinks, so
   // little). `~` names are aliases of a model already there; NVIDIA's are «trial use only»
   { id: 'openrouter', p: 'openrouter', v: 'OPENROUTER_MODEL', want: 'z-ai/glm-5.3:free', like: /glm|intellect|deepseek|qwen|llama-(3\.3|4)|gpt-oss|kimi|particle/i, prefer: [/deepseek/i, /qwen/i, /intellect/i], only: /^(?!google\/|~).*:free$/, day: 25, spare: true, strict: true },
-  { id: 'qwen', p: 'groq', v: 'GROQ_MODEL_QWEN', want: 'qwen/qwen3.8-27b', like: /qwen/i, day: 45 },
+  { id: 'qwen', p: 'groq', v: 'GROQ_MODEL_QWEN', want: 'qwen/qwen3.8-27b', like: /qwen/i, day: 45, extra: { reasoning_effort: 'none' } },
   { id: 'openrouter2', p: 'openrouter', v: 'OPENROUTER_MODEL_2', want: 'prime-intellect/intellect-4:free', like: /glm|intellect|deepseek|qwen|llama-(3\.3|4)|gpt-oss|kimi|particle/i, prefer: [/deepseek/i, /qwen/i], only: /^(?!google\/|~).*:free$/, day: 25, spare: true, strict: true, extra: { reasoning: { effort: 'low' } } },
   { id: 'groq', p: 'groq', v: 'GROQ_MODEL', want: 'openai/gpt-oss-20b', like: /gpt-oss-20b|llama-[34]|kimi/i, day: 45, spare: true },
   { id: 'groq2', p: 'groq', v: 'GROQ_MODEL_2', want: 'openai/gpt-oss-120b', like: /gpt-oss-120b/, day: 45 },
@@ -774,7 +774,7 @@ const READ = ['gemma', 'gemini', 'gemma4', 'qwen'];
 // a question answered from the picture itself: only models that see. Gemma goes without thinking, or it spends its tokens on it
 const LOOK = ['gemini36', 'gemini3p', 'gemini2', 'qwen', 'gemma', 'gemma4', 'gemini', 'gemini31', 'helium'];
 // the second reader of an answer: quick ones first, the student is waiting
-const CHECKERS = ['groq2', 'qwen', 'gemini31', 'groq', 'cf', 'cf2'];
+const CHECKERS = ['groq2', 'gemini31', 'groq', 'cf', 'cf2'];
 const SOON = 45;
 const HEDGE_SEE = 2500, HEDGE_PIC = 4000, WITHIN_PIC = 28000, HEDGE_ASK = 8000, WITHIN_VER = 10000;
 // the prepared answers (duckReady.js): Gemma's two models (thousands a day each); at night Flash-Lite's leftovers too. The last fifth of
@@ -782,10 +782,11 @@ const HEDGE_SEE = 2500, HEDGE_PIC = 4000, WITHIN_PIC = 28000, HEDGE_ASK = 8000, 
 const NIGHT = ['gemma', 'gemma4', 'gemini31', 'gemini'];
 // hard questions: GLM, else Particle-1, else the bigger Gemma, two fifths of a model's day at most. The reader is never of the writer's provider: Gemma
 // reads the first two's, and Particle-1 or Groq's models read Gemma's when GLM is overloaded
-const NIGHT_HARD = ['zai', 'particle', 'gemma4'], NIGHT_READ = ['gemma', 'gemma4', 'zai', 'particle', 'groq2', 'qwen'];
+const NIGHT_HARD = ['zai', 'particle', 'gemma4'], NIGHT_READ = ['gemma', 'gemma4', 'zai', 'particle', 'groq2'];
 // Google's 20-a-day models are for hard and risky questions (owner, 2026-12-22): an easy one reaches them only when nobody else answers
 const FEW = ['gemini2', 'gemini36', 'gemini3p', 'hydrogen', 'helium'];
-const EASY = [...CHAIN.filter((m) => !FEW.includes(m.id)), ...CHAIN.filter((m) => FEW.includes(m.id))];
+// Groq's Qwen is kept for pictures (2026-12-23: text reviews had spent its day by the morning)
+const EASY = [...CHAIN.filter((m) => !FEW.includes(m.id) && m.id !== 'qwen'), CHAIN.find((m) => m.id === 'qwen'), ...CHAIN.filter((m) => FEW.includes(m.id))];
 export const orderOf = (strong) => {
   if (!strong) return EASY;
   // copying what is written needs no thinking
@@ -990,7 +991,7 @@ const SEE = [
   `الخيار اللي الطالب مختاره (دائرة معبّاة، ✓، تظليل، خط إيد، أو كلمة ظاهرة جوّا قائمة منسدلة) اكتب جنبه ${PICKED}. سؤال التوصيل: كل صف بسطر لحاله: الرسمة أو النص، وبعدها → والخيار اللي جنبها. قائمة لسا فاضية («اختر…»، Choose…): اكتب (فاضي).`,
   'إذا فيها رسمة أو تركيب كيميائي أو منحنى أو صورة مجهر أو شكل تشريحي مهم للسؤال، اكتب تحت سؤالها مباشرة، بسطر لحاله: [رسمة] ووصفها بجملة.',
   'وصف التركيب الكيميائي بالإنجليزي: كل حلقة باسمها، وعلى كل حلقة كل مجموعة لحالها (كم methyl وكم OCH3 ووين)، والمجموعة اللي بتوصل بين الحلقات. عدّهم من الرسمة، وما تكتب اسم الدوا.',
-  'تحويل من تركيب لتركيب: اكتب شو اللي تغيّر بالزبط، وعدّ الكربون بآخر كل سلسلة قبل السهم وبعده (CH3 غير CH2CH3). وإذا جزء عليه دائرة أو لون، ابدأ فيه: شو كان وشو صار.',
+  'تحويل من تركيب لتركيب: سطر واحد لحد 20 كلمة بيقول شو اللي تغيّر بالزبط، بدون وصف التركيبين. إذا جزء عليه دائرة أو لون، اكتب شو كان وشو صار (CH3 غير CH2CH3).',
   'ما تنسخ أزرار وعناوين الموقع أو التطبيق اللي حوالين السؤال، ولا الوقت المتبقي.',
   'إذا ما فيها نص، اكتب [رسمة] ووصفها بجملتين.',
 ].join('\n');
@@ -1006,7 +1007,7 @@ async function see(body, env, now, ip) {
   const dev = String((body && body.id) || '').replace(/[^a-z0-9]/gi, '').slice(0, 40);
   if (!img) return [400, { error: 'img' }];
   if (!dev) return [400, { error: 'bad' }];
-  const key = new Request(`https://duck.cache/see5/${await sha(img.b64)}`);
+  const key = new Request(`https://duck.cache/see6/${await sha(img.b64)}`);
   const hit = await caches.default.match(key);
   if (hit) return [200, await hit.json()];
   await ensure(env);
@@ -1191,7 +1192,13 @@ export async function duckNight(env1, now) {
   if (!roomFor(env0, 'night')) return { rest: readsNow() };
   try { return await night(env0, now); } finally { await saveReads(env0); }
 }
+// a student asking now has the free models to himself: the prepared answers wait 3 minutes (2026-12-23: both wanted Gemma's one minute)
+const ASKING = new Request('https://duck.cache/asking');
+let askedAt = 0;
+const asking = async (now) => { if (now - askedAt > 60000) { askedAt = now; await store.put(ASKING, new Response('1', { headers: { 'Cache-Control': 'max-age=180' } })); } };
 async function night(env0, now) {
+  store.use(env0);
+  if (await store.match(ASKING)) return { rest: 'asking' };
   const check = async (e, q, a, secs, w, verify = false) => {
     const given = secs.map((d) => d.t).join('\n'), x = tidyText(a), r = await trust(e, day, { q, a: tidyRefs(plainSay(noTag(dropWords(x, strayWords(x, q + given))), { given: `${q}\n${given}`, many: false })), secs, hist: [], verify, p: w.p });
     return { a: r.a, by: w.by, src: srcOf(secs), chk: r.chk };
@@ -1232,6 +1239,7 @@ async function withKey(path, body, env0, now, ip, origin) {
 async function duckOf(path, body, env, now, ip, origin) {
   store.use(env);
   const day = new Date(now).toISOString().slice(0, 10);
+  if (path === '/duck/ask' || path === '/duck/see') await asking(now);
   if (path === '/duck/extra') {
     try { return [200, { docs: (await uploads(env)).map(({ k, sc, ...d }) => d) }]; } catch (e) { return [200, { docs: [] }]; }
   }
@@ -1530,7 +1538,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   const check = !!body.check && !hway && (!mode || mode === 'again');
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
-  const ck = await sha('v30|' + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v31|' + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = await cache.match(key);
   if (hit) { const j = await hit.json(); return [200, { src, ...j, cached: true }]; }

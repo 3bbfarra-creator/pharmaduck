@@ -841,6 +841,14 @@ await item(47, 'a busy model has its second turn when Google said, not after eve
   } finally { globalThis.fetch = g0; }
 });
 
+await item(48, 'the prepared answers wait while a student asks; text leaves Qwen to the pictures', async () => {
+  const D3 = await import(pathToFileURL(path.join(SRC, 'duck.js')) + '?48'); S = { main: 'جواب [1].' }; cache.clear();
+  const before = await D3.duckNight(env(), Date.now()).catch(() => ({}));
+  await D3.duck('/duck/ask', { id: 'dev1', q: 'شو آلية الـ furosemide؟', ids: near(/furosemide/i).slice(0, 2) }, env(), Date.now(), '1.1.1.1', 'https://x');
+  const after = await D3.duckNight(env(), Date.now()), at = (x) => D3.orderOf(x).findIndex((m) => m.id === 'qwen');
+  return all({ worked: !before || before.rest !== 'asking', rests: after.rest === 'asking', text: at(false) > 8 && at('check') > 8, pictures: at('look') < 4 });
+});
+
 // the student's own Gemini key (owner, 2026-12-22)
 await item(34, 'a student\'s own key answers past the day\'s limit; a used-up or refused one falls back to it', async () => {
   const g0 = globalThis.fetch, q = 'شو آلية الـ furosemide؟', ids = near(/furosemide/i).slice(0, 2), t = 'الـ furosemide بيثبط Na-K-2Cl [1].';
