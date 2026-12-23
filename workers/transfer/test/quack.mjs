@@ -1459,6 +1459,13 @@ await item(83, 'the drug before it cut: the next line does not open with «إذ�
   if (/لم تكن/.test(d) || /لم تنفع|مناسبة/.test(e) || !/Nitrofurantoin/.test(d) || !/Nitrofurantoin/.test(e)) return `${d} || ${e}`;
   return all({ ar: !/لم يكن/.test(a) && /يمكن اللجوء إلى \*\*Nitrofurantoin/.test(a), en: !/not effective/.test(b) && /Nitrofurantoin can be used/.test(b), own: /إذا كانت الحامل قريبة/.test(c) }) === true || `${a} || ${b} || ${c}`;
 });
+await item(84, 'a drug offered from a guide that lists many infections must be given there for this very illness: the writer is told so, and the reviewer checks it', async () => {
+  const site = [{ title: 'Antibiotic guideline', url: 'https://www.ncbi.nlm.nih.gov/books/NBK470195/', content: 'Sinusitis: erythromycin is preferred in pregnancy with penicillin allergy. Lower UTI in pregnancy: nitrofurantoin, avoid at term.' }];
+  let p = '', n = 0;
+  const r = await ask({ q: 'Pregnant woman, anaphylaxis to penicillin in the past, now a urinary tract infection. What is the right treatment?', ids: pregSec(), study: 1 },
+    { verify: '{"bad":[]}', tavily: site, web0: 1, main: (us) => { if (/نتائج بحث بالإنترنت|\bWEB\b/.test(us)) { p = us; return 'Nitrofurantoin can be used in pregnancy, and not near term [1].'; } return 'Cefalexin is the drug of choice [1].'; } }, { TAVILY_API_KEY: 'x' });
+  return all({ writer: /لنفس المرض/.test(p), checker: /لمرض تاني/.test(T.VERIFY_SYS), ans: /Nitrofurantoin/.test(r.a) }) === true || `${p.length} ${r.a}`;
+});
 
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, 500)}`}`));
