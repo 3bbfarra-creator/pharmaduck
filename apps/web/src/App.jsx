@@ -20,7 +20,7 @@ import { applyFixes } from './lib/fixes.js';
 import { setDomTweaks } from './lib/domtweaks.js';
 import { startDevTexts } from './lib/devCodes.js';
 startDevTexts();   // the developers' new texts of «أن تكون صيدلياً» (ftx: tweaks) join TEXT_DATABASE
-import { useLiveChallenges } from './lib/devchal.js';
+import { useLiveChallenges, linkOf } from './lib/devchal.js';
 import { accountsAvailable, gameNet } from '@/lib/account';   // «فريق التشخيص» in «مستشفى البطة» (already in the bundle through Header)
 import { PdAmbient, Words, DuckSteps, BookLogo } from './components/PdUi.jsx';
 import Footer from './components/Footer.jsx';
@@ -958,8 +958,8 @@ function CustomChallengePage() {
   useEffect(() => {
     if (!shown || shown.kind === 'game' || shown.kind === 'xpage' || shown.kind === 'page') return undefined;
     let off = false;
-    import('./lib/builtFix.js').then((m) => { if (!off) m.setOpenBuilt(slug, shown); });
-    const again = (e) => { if (e.detail && e.detail.slug === slug) import('./lib/devchal.js').then((m) => m.getChallenge(slug, draft)).then((j) => setSt({ ch: j.ch })).catch(() => {}); };
+    import('./lib/builtFix.js').then((m) => { if (!off) m.setOpenBuilt(shown.slug || slug, shown); });
+    const again = (e) => { if (e.detail && e.detail.slug === (shown.slug || slug)) import('./lib/devchal.js').then((m) => m.getChallenge(slug, draft)).then((j) => setSt({ ch: j.ch })).catch(() => {}); };
     window.addEventListener('pd:built-saved', again);
     return () => { off = true; window.removeEventListener('pd:built-saved', again); import('./lib/builtFix.js').then((m) => m.setOpenBuilt(null)); };
   }, [shown, slug, draft]);
@@ -1244,7 +1244,7 @@ const GamesPage = () => {
   const GF = { title: ['title', 'titleEn'], sub: ['sub', 'subEn'] };
   const built = useLiveChallenges();   // «أضف شي جديد» (2026-12-13): a developer's page set to show here ('pgg')
   const shownGames = [...GAMES.filter((g) => !g.flag || flagOn(tw, g.flag, g.flagDefault)),
-    ...built.filter((m) => m.grp === 'pgg').map((m) => ({ k: 'pg-' + m.slug, icon: m.icon || '🎮', to: `/c/${m.slug}`, title: m.title, titleEn: m.en || m.title, sub: m.en || '', subEn: m.en || '', page: true }))];
+    ...built.filter((m) => m.grp === 'pgg').map((m) => ({ k: 'pg-' + m.slug, icon: m.icon || '🎮', to: linkOf(m), title: m.title, titleEn: m.en || m.title, sub: m.en || '', subEn: m.en || '', page: true }))];
   const games = orderList(tw, 'game', shownGames.map((g) => tweakCard(tw['game:' + g.k], g, GF))).filter((g) => editing || !g.hidden);
   const editGame = (g) => twEdit({ kind: 'card', target: 'game:' + g.k, label: g.title, orig: { icon: g.icon, title: g.title, sub: g.sub } });
   // «ابدأ» on «مستشفى البطة» (owner, 2026-12-14): a notice first that the game is for 5th year and above
@@ -1445,7 +1445,7 @@ const ChallengesPage = () => {
   // «ابني تحدي»: their cards, in the year the developer chose
   const ccGrp = {};
   // «أضف شي جديد» pages: 'pgy12' / 'pgy34' / 'pgy5' show in that year; 'pgg' (the games page) and 'pgl' (link only) don't
-  built.filter((m) => !/^pg/.test(m.grp || '') || /^pgy/.test(m.grp)).forEach((m) => { ccGrp['cc-' + m.slug] = /^pgy/.test(m.grp) ? m.grp.slice(2) : m.grp; rawItems.push({ k: 'cc-' + m.slug, icon: m.icon || '📘', noRing: true, bg: '', title: m.title, sub: m.en, go: () => navigate(`/c/${m.slug}`) }); });
+  built.filter((m) => !/^pg/.test(m.grp || '') || /^pgy/.test(m.grp)).forEach((m) => { ccGrp['cc-' + m.slug] = /^pgy/.test(m.grp) ? m.grp.slice(2) : m.grp; rawItems.push({ k: 'cc-' + m.slug, icon: m.icon || '📘', noRing: true, bg: '', title: m.title, sub: m.en, go: () => navigate(linkOf(m)) }); });
   // a hidden card stays out for students; in «وضع التعديل» it shows, faded, so it can be brought back
   const items = rawItems.map((it) => tweakCard(tw['ch:' + it.k], it)).filter((it) => editing || !it.hidden);
   const editCh = (k) => { const o = rawItems.find((it) => it.k === k); twEdit({ kind: 'card', target: 'ch:' + k, label: o.title, orig: { icon: o.icon, title: o.title, sub: o.sub } }); };

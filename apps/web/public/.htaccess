@@ -26,6 +26,11 @@ Options -Indexes
 	#    (Old cached pages asking for removed build files get a clean error.)
 	RewriteRule ^(assets|challenge|games|game|icons)/. - [R=404,L]
 
+	# 2b. A page, game or challenge developers uploaded (/c/library): its name and picture live on the worker, so the apps
+	#     that draw link previews get them from share.php. People always get the app itself (rule 4).
+	RewriteCond %{HTTP_USER_AGENT} (WhatsApp|facebookexternalhit|Facebot|TelegramBot|Twitterbot|Discordbot|Slackbot|LinkedInBot|Instagram.*bot|SkypeUriPreview|Viber|Snapchat|Pinterest|redditbot) [NC]
+	RewriteRule ^c/([a-z][a-z0-9-]+)/?$ share.php?s=$1 [L]
+
 	# 3. A page with its own link preview (2026-12-04): /pathophys → pathophys.html, /medchem/1 → medchem/1.html.
 	#    Same app as index.html, only its title, description and picture differ (plugins/vite-plugin-share-pages.js),
 	#    so WhatsApp and Telegram show that page instead of the home page.

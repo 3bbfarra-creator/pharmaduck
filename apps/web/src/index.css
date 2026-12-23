@@ -2509,6 +2509,10 @@ html.pd-light .pd-cc-why.ok b{color:#15803d}html.pd-light .pd-cc-why.bad b{color
 .pd-bd input:focus,.pd-bd textarea:focus,.pd-bd select:focus{outline:2px solid var(--pd-accent);outline-offset:1px}
 .pd-bd-slug{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--pd-muted)}
 .pd-bd-slug input{flex:1}
+.pd-share-card{display:flex;flex-direction:column;gap:2px;max-width:420px;border:1px solid var(--pd-line-2);border-radius:14px;overflow:hidden;padding-bottom:10px;color:var(--pd-text)}
+.pd-share-card img{width:100%;aspect-ratio:1200/630;display:block;margin-bottom:8px}
+.pd-share-card b,.pd-share-card span{padding:0 12px}
+.pd-share-card span{font-weight:600;color:var(--pd-muted)}
 .pd-bd-seg{display:flex;gap:6px;flex-wrap:wrap}
 .pd-bd-seg button{min-height:38px;padding:0 12px;border-radius:11px;border:1px solid var(--pd-line-2);background:transparent;color:var(--pd-text);font:inherit;font-size:13px;font-weight:800;cursor:pointer}
 .pd-bd-seg button.on{background:var(--pd-accent);color:var(--pd-bg);border-color:var(--pd-accent)}

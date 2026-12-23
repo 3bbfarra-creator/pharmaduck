@@ -9,6 +9,7 @@
    name) changes, so an element is found again only while its original text is on the screen. */
 import { lineIcon } from '@/lib/lineIcons.js';
 import { textId } from '@/lib/tweaks';
+import { realPath } from '@/lib/devchal';
 
 export const norm = (s) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
 const MINE = '[data-twd-own]';
@@ -91,7 +92,7 @@ let patches = new Map(), byText = new Map(), mo = null, queued = false;
 function pass() {
   queued = false;
   if (!patches.size || !document.body) return;
-  const path = window.location.pathname;
+  const path = realPath(window.location.pathname);
   const live = [...patches].filter(([, p]) => p.data && (p.data.route === '*' || p.data.route === path));
   if (!live.length) return;
   byText = new Map();

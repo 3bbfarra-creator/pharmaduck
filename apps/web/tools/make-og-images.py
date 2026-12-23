@@ -69,4 +69,9 @@ with sync_playwright() as pw:
         out = OUT / f"{p['slug']}.jpg"
         pg.screenshot(path=str(out), type='jpeg', quality=86)
         print(out.relative_to(WEB))
+    # the empty card the upload tools write a page's own name on (src/lib/builder/cover.js)
+    pg.set_content(PAGE.format(fontcss=FONTCSS, bg=BG, t1='', t2='', line='', s1=9, s2=9, chips=''))
+    pg.add_style_tag(content='.r{display:none}')
+    pg.evaluate('document.fonts.ready')
+    pg.screenshot(path=str(OUT / 'base.jpg'), type='jpeg', quality=90)
     br.close()

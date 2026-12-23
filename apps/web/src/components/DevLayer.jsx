@@ -8,6 +8,7 @@ import { dataLoaded as hasData } from '@/lib/fixes.js';
 import { openBuilt } from '@/lib/builtFix.js';
 import { pickElement, ownText, patchOf, domTarget, norm, domRepass } from '@/lib/domtweaks.js';
 import { SECTION_DEFAULTS, useTw, setTweak, tweakLog, undoTweak, setEditing, setPreview, discardTweaks, publishTweaks, TwIcon, flagOn } from '@/lib/tweaks.js';
+import { realPath } from '@/lib/devchal';
 
 /* «وضع التعديل» (owner, 2026-12-13): everything a developer sees, in one place (rendered once in App.jsx).
    - the dock (bottom corner, developers only): «وضع التعديل» on/off, the drafts with «انشر» (owner) and «تجاهل», the log
@@ -425,7 +426,7 @@ export default function DevLayer({ QuestionFix }) {
       const had = patchOf(el);
       const p = had && had[1];
       const text = p ? p.data.text : ownText(el);
-      setOpen({ kind: 'dom', tag: p ? p.data.tag : el.tagName.toLowerCase(), text, route: p ? p.data.route : window.location.pathname,
+      setOpen({ kind: 'dom', tag: p ? p.data.tag : el.tagName.toLowerCase(), text, route: p ? p.data.route : realPath(window.location.pathname),
         hasIcon: !!el.querySelector(':scope > svg, :scope > img, :scope > .pdi'), q: QuestionFix && (hasData() || openBuilt()) ? text.slice(0, 80) : '' });
     };
     document.addEventListener('click', on, true);

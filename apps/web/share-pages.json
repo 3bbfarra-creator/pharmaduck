@@ -1,5 +1,5 @@
 {
-  "_about": "Link previews (2026-12-04, owner's request): WhatsApp, Telegram and the rest read the page without running JavaScript, so each page here gets its own HTML copy at build time (plugins/vite-plugin-share-pages.js) with its own title, description and picture. The pictures are public/og/<slug>.jpg, drawn by tools/make-og-images.py from this same list; run it again after changing a line here. flag = the SHOW_* constant in src/App.jsx that hides the page on pharmaduck.com: while it is not `true`, the page gets no preview of its own outside the test site.",
+  "_about": "Link previews (2026-12-04, owner's request): WhatsApp, Telegram and the rest read the page without running JavaScript, so each page here gets its own HTML copy at build time (plugins/vite-plugin-share-pages.js) with its own title, description and picture. The pictures are public/og/<slug>.jpg, drawn by tools/make-og-images.py from this same list; run it again after changing a line here. flag = the SHOW_* constant in src/App.jsx that hides the page on pharmaduck.com: while it is not `true`, the page gets no preview of its own outside the test site. No routes = only the picture is drawn here (a developer's page at /c/…, whose tags come from the worker).",
   "pages": [
     { "slug": "challenges", "routes": ["/challenges", "/challenge"],
       "title": "التحديات | الملخصات الجامدة",
@@ -133,6 +133,16 @@
     { "slug": "pdf-search", "routes": ["/pdf-search"],
       "title": "خلّي الـ PDF بيبحث | الملخصات الجامدة",
       "desc": "حط ملف PDF ممسوح، والموقع بيقرا الكلام اللي بالصور وبيرجّعلك نفس الملف وصار فيه بحث ونسخ. مجاناً وعلى جهازك.",
-      "t1": "خلّي الـ PDF", "t2": "بيبحث", "line": "ملف ممسوح بيرجعلك فيه بحث ونسخ", "chips": ["🔎 بحث ونسخ", "🔒 الملف ما بينرفع"] }
+      "t1": "خلّي الـ PDF", "t2": "بيبحث", "line": "ملف ممسوح بيرجعلك فيه بحث ونسخ", "chips": ["🔎 بحث ونسخ", "🔒 الملف ما بينرفع"] },
+
+    { "slug": "library", "routes": [],
+      "title": "المكتبة الأكاديمية | الملخصات الجامدة",
+      "desc": "اختار المادة وشوف شرحها أو شغّل المؤقت.",
+      "t1": "المكتبة", "t2": "الأكاديمية", "line": "اختار المادة وشوف شرحها أو شغّل المؤقت", "chips": ["📚 شرح المواد", "⏱️ مؤقت الدراسة"] },
+
+    { "slug": "biopharmaceutics", "routes": [],
+      "title": "الصيدلة الحيوية وحركية الدواء | الملخصات الجامدة",
+      "desc": "شرح ومراحل وأسئلة.",
+      "t1": "الصيدلة الحيوية", "t2": "وحركية الدواء", "line": "شرح ومراحل وأسئلة للمادة كلها", "chips": ["📘 شرح بالعربي", "⚔️ مراحل وأسئلة"] }
   ]
 }

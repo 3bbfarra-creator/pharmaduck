@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router-dom';
 import { Gamepad2, X, ChevronLeft } from 'lucide-react';
 import { TwIcon } from '@/lib/tweaks';
-import { useLiveChallenges, getChallenge } from '@/lib/devchal';
+import { useLiveChallenges, getChallenge, realPath } from '@/lib/devchal';
 import { xgKeyOf } from '@/lib/builder/xgTargets';
 
 const ExtGame = React.lazy(() => import('@/components/ExtGame'));
@@ -19,7 +19,7 @@ const SKIP = '.pd-ge,.pd-bd,.pd-dv,.pd-xg,.pd-cc-chips,header,nav.pd-bnav';
 
 export default function AttachedGames() {
   const loc = useLocation();
-  const key = xgKeyOf(loc.pathname);
+  const key = xgKeyOf(realPath(loc.pathname));
   const live = useLiveChallenges();
   const games = key ? live.filter((m) => m.grp === 'pgx' && m.for === key) : [];
   const n = games.length;
