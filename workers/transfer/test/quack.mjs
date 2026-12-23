@@ -24,7 +24,7 @@ const say = (sys, us, p) => {
 };
 globalThis.fetch = async (u, o = {}) => {
   u = String(u);
-  const m = u.match(/^https:\/\/x\/duck\/(s\/\d+|vh|ddi|words|chap)\.json/);
+  const m = u.match(/^https:\/\/x\/duck\/(s\/\d+|vh|ddi|words|chap|grp)\.json/);
   if (m) return new Response(fs.readFileSync(path.join(IDX, m[1] + '.json')), { headers: { 'content-type': 'application/json' } });
   if (/(groq\.com|openrouter\.ai).*chat/.test(u)) { const b = JSON.parse(o.body); const t = say(b.messages.filter((x) => x.role === 'system').map((x) => x.content).join('\n'), b.messages.filter((x) => x.role === 'user').map((x) => (typeof x.content === 'string' ? x.content : x.content[0].text)).join('\n'), 'groq'); return t == null ? new Response('no', { status: 500 }) : json({ choices: [{ message: { content: t } }] }); }
   if (/tavily/.test(u) && S.tavily) return json({ results: typeof S.tavily === 'function' ? S.tavily(JSON.parse(o.body)) : S.tavily });
@@ -224,6 +224,8 @@ await item(26, 'and when no site has it: one sentence, not counted, not kept', a
   const r = await ask({ q: PQ, ids: PIDS, study: 1 }, web([{ title: 'x', url: 'https://www.facebook.com/a', content: '2 g/day' }], '', { first: 'الـ paracetamol للبالغ 7 g باليوم [1].\nلمريض الكبد لازم نراقب إنزيمات الكبد باستمرار [1].' }), TV);
   return all({ says: /هالجرعة مش موجودة/.test(r.a), one: r.a.split('\n').length === 1, nothingLeft: !/نراقب/.test(r.a), free: r.used === 0, notKept: r.kept === 0 });
 });
+// no section of the notes is on a breastfeeding woman's UTI, so this one goes to the web
+const LQ = 'وحدة مرضعة معها UTI، شو بنعطيها؟';
 const UQ = 'وحدة حامل معها UTI، شو بنعطيها؟', GEN = docs.find((d) => /co-trimoxazole وcefalexin/.test(d.t)), PREG = docs.find((d) => /ممنوعات الحامل/.test(d.t) && /Nitrofurantoin/.test(d.t));
 await item(26, 'a patient the sites say nothing of is named, not passed over; «in 24 hours» is a day; a form stays with its drug', async () => {
   const site = [{ title: 'Acetaminophen', url: 'https://www.ncbi.nlm.nih.gov/books/NBK1', content: 'Acetaminophen maximum daily dose for adults is 4 g/day.' }];
@@ -234,7 +236,7 @@ await item(26, 'a patient the sites say nothing of is named, not passed over; «
 });
 await item(27, 'a drug for a pregnant woman needs a source that speaks of pregnancy', async () => {
   const r = await ask({ q: UQ, ids: [GEN.i, PREG.i], study: 1 }, { main: 'أدوية الاختيار إلها: Amoxicillin، Cefalexin [2].\nوممكن كمان TMP-SMX لمدة 3 أيام [1].\nCiprofloxacin ممنوع للحامل [2].', pick: '{"use":[1,2]}' });
-  return all({ out: !/TMP-SMX/.test(r.a), stays: /Amoxicillin/.test(r.a) && /Cefalexin/.test(r.a), warning: /Ciprofloxacin ممنوع/.test(r.a), said: /ما لقينا مصدر/.test(r.a) });
+  return all({ out: !/TMP-SMX/.test(r.a), stays: /Amoxicillin/.test(r.a) && /Cefalexin/.test(r.a), warning: /Ciprofloxacin ممنوع/.test(r.a), noNote: !/ما لقينا مصدر/.test(r.a) });
 });
 await item(27, 'forbidden there is not backing, and one of two goes alone', async () => {
   const t = (a, s) => Gr.groupGuard(a, Gr.groupsOf(UQ), s, '', UQ);
@@ -266,8 +268,8 @@ await item(26, 'the patient left out is asked about alone, and a short follow-up
   return all({ both: /4 g/.test(r.a) && /3 g/.test(r.a), notMissing: !/ما لقيت/.test(r.a), follow: /3 g/.test(f.a) && f.chk.v === 'web' });
 });
 await item(27, 'the question asked for again is no answer: trusted sites are', async () => {
-  const site = [{ title: 'UTI in pregnancy', url: 'https://cks.nice.org.uk/x', content: 'In pregnancy with penicillin allergy, nitrofurantoin is the first choice, avoid at term.' }];
-  const r = await ask({ q: UQ, ids: [GEN.i, PREG.i], study: 1 }, web(site, 'الـ nitrofurantoin هو الخيار الأول للحامل، ونتجنبه قرب الولادة [1].', { first: 'عطيني السؤال كامل لو سمحت عشان أقدر أساعدك.' }), TV);
+  const site = [{ title: 'UTI in pregnancy', url: 'https://cks.nice.org.uk/x', content: 'In breastfeeding women nitrofurantoin is the first choice for a UTI.' }];
+  const r = await ask({ q: LQ, ids: [GEN.i], study: 1 }, web(site, 'الـ nitrofurantoin هو الخيار الأول للمرضعة [1].', { first: 'عطيني السؤال كامل لو سمحت عشان أقدر أساعدك.' }), TV);
   return all({ answers: /nitrofurantoin/.test(r.a), notBack: !/عطيني/.test(r.a), link: !!(r.src[0] || {}).url });
 });
 await item(26, 'a writer who says the question is missing is asked again, elsewhere', async () => {
@@ -282,8 +284,8 @@ await item(26, '«غرامات» and «غم» are amounts: a right one stays, a 
     adult: Gr.missed('لمريض الكبد 3 g/day', PQ).join() === 'adult', both: !Gr.missed('البالغ 4 g، مريض الكبد 3 g', PQ).length, alone: !Gr.missed('4 g', 'شو جرعة الباراسيتامول للبالغ؟').length });
 });
 await item(27, 'only blogs came back: the reliable sites are searched on their own', async () => {
-  const site = (b) => (b.include_domains ? [{ title: 'UTI in pregnancy', url: 'https://cks.nice.org.uk/x', content: 'In pregnancy with penicillin allergy, nitrofurantoin is the first choice, avoid at term.' }] : [{ title: 'b', url: 'https://someblog.com/x', content: 'blog' }]);
-  const r = await ask({ q: UQ, ids: [GEN.i, PREG.i], study: 1 }, web(site, 'الـ nitrofurantoin هو الخيار الأول للحامل، ونتجنبه قرب الولادة [1].', { first: 'عطيني السؤال كامل لو سمحت عشان أقدر أساعدك.' }), TV);
+  const site = (b) => (b.include_domains ? [{ title: 'UTI in pregnancy', url: 'https://cks.nice.org.uk/x', content: 'In breastfeeding women nitrofurantoin is the first choice for a UTI.' }] : [{ title: 'b', url: 'https://someblog.com/x', content: 'blog' }]);
+  const r = await ask({ q: LQ, ids: [GEN.i], study: 1 }, web(site, 'الـ nitrofurantoin هو الخيار الأول للمرضعة [1].', { first: 'عطيني السؤال كامل لو سمحت عشان أقدر أساعدك.' }), TV);
   return all({ answers: /nitrofurantoin/.test(r.a), link: /nice/.test((r.src[0] || {}).url || '') });
 });
 await item(27, 'a drug a source limits for the group carries that limit, in the source\'s words', async () => {
@@ -356,10 +358,10 @@ await item(12, 'an Arabic point in an English deck is written in English, or goe
   const a = await run({ p: [], fix: [{ n: 1, l: [1], t: 'Measures cadmium levels in blood.' }] }), b = await run({ p: [[1, [1]]] }), c = await run({ p: [[1, [1]]] }, 'ar');
   return all({ en: /Measures cadmium/.test(a.a), gone: !/[\u0600-\u06FF]/.test(b.a), arabic: /قياس/.test(c.a) });
 });
-await item(29, 'with no alternative anywhere, the warnings stay and it is said; harm in the source forbids', async () => {
+await item(29, 'with no alternative anywhere, one sentence says so; harm in the source forbids', async () => {
   const q = 'مريض عنده نقص G6PD ومعه UTI، شو بنعطيه؟';
   const r = await ask({ q, ids: near(/G6PD/).slice(0, 3), study: 1 }, web([], '', { first: 'لازم نتجنب الـ Sulfonamides لأنها بتسبب hemolytic anemia [1].\nالخيار الأنسب Amoxicillin [1].' }), TV);
-  return all({ warned: /نتجنب الـ Sulfonamides/.test(r.a), out: !/Amoxicillin/.test(r.a), said: /ما لقينا بديل لنقص G6PD/.test(r.a), harm: !/TMP/.test(gg(q, 'الخيار الأنسب هو الـ TMP-SMX [1].', 'Sulfonamides مع G6PD deficiency = hemolytic anemia')) });
+  return all({ said: /^ما لقينا بديل لنقص G6PD[^\n]+$/.test(r.a), harm: !/TMP/.test(gg(q, 'الخيار الأنسب هو الـ TMP-SMX [1].', 'Sulfonamides مع G6PD deficiency = hemolytic anemia')) });
 });
 await item(29, 'a family member outside the drug list is seen, and a harm said of a drug is a warning', async () => {
   const a = gg('مريض عنده حساسية أسبرين، شو المسكن البديل؟', 'البديل الـ Paracetamol [1]. وإذا بدو مضاد التهاب، فالـ Celecoxib قد يُستخدم ببعض الحالات كبديل [1].', 'x');
@@ -372,10 +374,10 @@ await item(29, 'a drug spelled in Arabic letters is a drug too', async () => {
 });
 // how old a source is (duckWeb.js)
 await item(30, 'an old source: a newer one is searched for and goes first, else its year is beside it', async () => {
-  const old = { title: 'Urinary Tract Infections During Pregnancy', url: 'https://www.aafp.org/pubs/afp/issues/2000/0201/p713.html', content: 'In pregnancy nitrofurantoin is used, avoid at term.' }, now = { title: 'UTI in pregnancy', url: 'https://cks.nice.org.uk/x', content: 'In pregnancy nitrofurantoin is the first choice, avoid at term. Last revised 2025.' };
+  const old = { title: 'Urinary Tract Infections During Pregnancy', url: 'https://www.aafp.org/pubs/afp/issues/2000/0201/p713.html', content: 'In pregnancy and breastfeeding nitrofurantoin is used, avoid at term.' }, now = { title: 'UTI in pregnancy', url: 'https://cks.nice.org.uk/x', content: 'In pregnancy nitrofurantoin is the first choice, avoid at term. Last revised 2025.' };
   const e = { TAVILY_API_KEY: 'x' }, find = async (tavily) => { S = { tavily, web0: 1 }; cache.clear(); return (await W.webFind(e, 'UTI in pregnancy')).hits; };
   const both = await find((b) => (b.start_date ? [now] : [old])), alone = await find((b) => (b.start_date ? [] : [old]));
-  const r = await ask({ q: UQ, ids: [GEN.i, PREG.i], study: 1 }, web((b) => (b.start_date ? [] : [old]), 'الـ nitrofurantoin بينعطى للحامل، ونتجنبه قرب الولادة [1].', { first: 'عطيني السؤال كامل لو سمحت عشان أقدر أساعدك.' }), TV);
+  const r = await ask({ q: LQ, ids: [GEN.i], study: 1 }, web((b) => (b.start_date ? [] : [old]), 'الـ nitrofurantoin بينعطى للمرضعة [1].', { first: 'عطيني السؤال كامل لو سمحت عشان أقدر أساعدك.' }), TV);
   return all({ newer: /nice/.test(both[0].url) && both.length === 2, year: alone[0].y === 2000, shown: /aafp\.org · 2000/.test((r.src[0] || {}).s || ''), notShown: W.webSite(both[0]) === 'cks.nice.org.uk',
     updated: W.yearOf({ s: 'Published 2003. Last Update: June 8, 2023.' }) === 2023, none: !W.yearOf({ url: 'https://x.org/a', s: 'a study of 2010 women' }) });
 });
@@ -1361,7 +1363,7 @@ await item(73, 'severe penicillin allergy, on the live site: the family is no op
   const w = D.cautions('- Nitrofurantoin [1]', ['preg'], [secs[0], { h: 'Penicillin allergy', t: 'Early estimates of penicillin–cephalosporin cross-reactivity were 8%, and severe reactions happen.(#article-26892.r1)(#article-26892.r3)' }], q, ['cefuroxime']).join('\n');
   // every drug of the web answer was a cephalosporin: another writer, or the sentence that says none was found
   const web = [{ title: 'UTI in pregnancy', url: 'https://www.ncbi.nlm.nih.gov/books/NBK470195/', content: 'Cefalexin 500 mg twice daily is used for urinary tract infection in pregnancy. Penicillin and cephalosporin cross-reactivity is a risk after anaphylaxis.' }];
-  const r = await penAsk('حامل عندها حساسية شديدة من البنسلين ومعها التهاب بول، شو العلاج؟', '- Cefuroxime [1]', { tavily: web, web: '- Cefalexin 500 mg مرتين باليوم [1]' });
+  const r = await penAsk('مرضعة عندها حساسية شديدة من البنسلين ومعها التهاب بول، شو العلاج؟', '- Cefuroxime [1]', { tavily: web, web: '- Cefalexin 500 mg مرتين باليوم [1]' });
   return all({ other: !other, said: !!said, drug: /nitrofurantoin/i.test(g.a), fam: !/cephalosporins/i.test(g.a), tail: !/such as\s*(?:\[|,|\.|$)/i.test(g.a), refs: !/#article/.test(w) && /8%/.test(w), none: /ما لقينا بديل/.test(r.a) });
 });
 await item(73, 'a line that opens on «الخيارات السابقة» with nothing before it starts at its drug', async () => {
@@ -1391,16 +1393,15 @@ await item(76, 'a file is there and the writer asks for it: another provider ans
   }
   return bad.length ? bad.join(' | ') : true;
 });
-await item(77, 'the router is out for the day: a risky question that gets «ناسي تكتب سؤالك» back is written again', async () => {
+await item(77, 'the router is out for the day: a risky question that gets «ناسي تكتب سؤالك» back is answered', async () => {
   let n = 0;
   const r = await ask({ q: 'ست حامل صار معها anaphylaxis من البنسلين قبل، وهلأ عندها UTI. شو الخيارات؟', ids: [953] }, { main: () => (n++ ? 'Nitrofurantoin من أدوية الاختيار عند الحامل، ونتجنبه قريب من الولادة [1].' : 'باين إنك ناسي تكتب سؤالك. تفضل اكتبه وخلينا نحله سوا.'), web0: 1 });
-  return all({ again: n > 1, a: /Nitrofurantoin/.test(r.a) && !/ناسي/.test(r.a) }) === true || r.a;
+  return all({ safe: !/Amoxicillin|Cefalexin/.test(r.a), a: /Nitrofurantoin/.test(r.a) && !/ناسي/.test(r.a) }) === true || r.a;
 });
-await item(77, 'a drug cut out of the middle leaves no «when is contraindicated», and an answer with no drug left keeps no headings', async () => {
+await item(77, 'a drug cut out of the middle leaves no «when is contraindicated»', async () => {
   const q = 'Pregnant patient, previous anaphylaxis to amoxicillin, now has cystitis. Which antibiotic?';
   const a = Gr.groupGuard('Nitrofurantoin can be used in pregnancy where penicillin or cephalexin is unsuitable [1]', Gr.groupsOf(q), [{ h: 'UTI in pregnancy', t: 'Nitrofurantoin is an option in pregnancy.' }], '', q).a;
-  const b = Gr.onlyWarnings('* ليش: لأنها حامل [1]\n* عيوب وباقي الخيارات المتاحة:\n- Co-trimoxazole وCiprofloxacin ممنوعين بالحمل [1].\nفي دوا ما بينفع لحساسية البنسلين، فما كتبناه.', ['ok', 'none', 'ok', '']);
-  return all({ a: /^Nitrofurantoin can be used in pregnancy \[1\]/.test(a), b: b.a === '- Co-trimoxazole وCiprofloxacin ممنوعين بالحمل [1].\nفي دوا ما بينفع لحساسية البنسلين، فما كتبناه.' && b.lines.length === 2 }) === true || [a, b.a].join(' || ');
+  return all({ a: /^Nitrofurantoin can be used in pregnancy \[1\]/.test(a)}) === true || a;
 });
 await item(78, 'two proposals read whole on real models: brackets of several studies, places by their real names, patients who are not staff, no objective twice', () => {
   const found = [1, 2, 3].map((n) => ({ k: 'k' + n, t: 'T', au: [`Smith${n} A`, "Lee B", "Kim C"], y: 2020, ab: 'x' }));
@@ -1419,10 +1420,10 @@ await item(78, 'a study named without brackets («S1 found…») has told its re
 });
 await item(79, 'the second writing of an allergy answer lost its only drug: trusted sites are searched, and «reveal» or «perpetuate» is no drug', async () => {
   const N = await import('../src/duckNames.js');
-  const site = [{ title: 'UTI in pregnancy with penicillin allergy', url: 'https://www.ncbi.nlm.nih.gov/books/NBK470195/', content: 'In pregnancy, nitrofurantoin is safe and is used for cystitis when the patient has a severe penicillin allergy; avoid it at term.' }];
+  const site = [{ title: 'UTI in pregnancy with penicillin allergy', url: 'https://www.ncbi.nlm.nih.gov/books/NBK470195/', content: 'In breastfeeding, nitrofurantoin is safe and is used for cystitis when the patient has a severe penicillin allergy.' }];
   let n = 0, v = 0;
-  const r = await ask({ q: 'Pregnant woman, anaphylaxis to penicillin in the past, now a urinary tract infection. What are the options?', ids: pregSec(), study: 1 },
-    { verify: (us) => (v++ ? '{"bad":[]}' : allBad(us)), tavily: site, web0: 1, main: (us) => (/نتائج بحث بالإنترنت|\bWEB\b/.test(us) ? 'Nitrofurantoin can be used in pregnancy, and not near term [1].' : n++ ? 'Avoid penicillins because of the anaphylaxis [1]. For symptoms, phenazopyridine can be used, while it only relieves burning [1].' : 'Nitrofurantoin can be used in pregnancy for the infection, and it is taken by mouth for seven days [1].') }, { TAVILY_API_KEY: 'x' });
+  const r = await ask({ q: 'Breastfeeding woman, anaphylaxis to penicillin in the past, now a urinary tract infection. What are the options?', ids: pregSec(), study: 1 },
+    { verify: (us) => (v++ ? '{"bad":[]}' : allBad(us)), tavily: site, web0: 1, main: (us) => (/نتائج بحث بالإنترنت|\bWEB\b/.test(us) ? 'Nitrofurantoin can be used in breastfeeding [1].' : n++ ? 'Avoid penicillins because of the anaphylaxis [1]. For symptoms, phenazopyridine can be used, while it only relieves burning [1].' : 'Nitrofurantoin can be used in breastfeeding for the infection, and it is taken by mouth for seven days [1].') }, { TAVILY_API_KEY: 'x' });
   return all({ web: /Nitrofurantoin/i.test(r.a) && r.chk.v === 'web', words: N.subsOf('findings reveal gaps that perpetuate the problem').size === 0 }) === true || [r.a, (r.steps || []).join()].join(' || ');
 });
 await item(80, 'the proposal\'s check for foreign drug names takes no plain English word for a drug, and still finds the drugs', async () => {
@@ -1460,10 +1461,10 @@ await item(83, 'the drug before it cut: the next line does not open with «إذ�
   return all({ ar: !/لم يكن/.test(a) && /يمكن اللجوء إلى \*\*Nitrofurantoin/.test(a), en: !/not effective/.test(b) && /Nitrofurantoin can be used/.test(b), own: /إذا كانت الحامل قريبة/.test(c) }) === true || `${a} || ${b} || ${c}`;
 });
 await item(84, 'a drug offered from a guide that lists many infections must be given there for this very illness: the writer is told so, and the reviewer checks it', async () => {
-  const site = [{ title: 'Antibiotic guideline', url: 'https://www.ncbi.nlm.nih.gov/books/NBK470195/', content: 'Sinusitis: erythromycin is preferred in pregnancy with penicillin allergy. Lower UTI in pregnancy: nitrofurantoin, avoid at term.' }];
+  const site = [{ title: 'Antibiotic guideline', url: 'https://www.ncbi.nlm.nih.gov/books/NBK470195/', content: 'Sinusitis: erythromycin is preferred in pregnancy with penicillin allergy. Lower UTI in breastfeeding: nitrofurantoin is suitable.' }];
   let p = '', n = 0;
-  const r = await ask({ q: 'Pregnant woman, anaphylaxis to penicillin in the past, now a urinary tract infection. What is the right treatment?', ids: pregSec(), study: 1 },
-    { verify: '{"bad":[]}', tavily: site, web0: 1, main: (us) => { if (/نتائج بحث بالإنترنت|\bWEB\b/.test(us)) { p = us; return 'Nitrofurantoin can be used in pregnancy, and not near term [1].'; } return 'Cefalexin is the drug of choice [1].'; } }, { TAVILY_API_KEY: 'x' });
+  const r = await ask({ q: 'Breastfeeding woman, anaphylaxis to penicillin in the past, now a urinary tract infection. What is the right treatment?', ids: pregSec(), study: 1 },
+    { verify: '{"bad":[]}', tavily: site, web0: 1, main: (us) => { if (/نتائج بحث بالإنترنت|\bWEB\b/.test(us)) { p = us; return 'Nitrofurantoin can be used in breastfeeding [1].'; } return 'Cefalexin is the drug of choice [1].'; } }, { TAVILY_API_KEY: 'x' });
   return all({ writer: /لنفس المرض/.test(p), checker: /لمرض تاني/.test(T.VERIFY_SYS), ans: /Nitrofurantoin/.test(r.a) }) === true || `${p.length} ${r.a}`;
 });
 await item(85, 'a guide that lists many infections: a drug it gives for sinusitis is not offered for a UTI, and the right one stays', () => {
@@ -1487,6 +1488,22 @@ await item(87, 'a severe allergy: «no cross-reactivity» between the two famili
   const bad = ['مع العلم أن الـ Cephalosporins لا تظهر تفاعلاً تصالبياً (cross-reactivity) مع البنسلين في حالات الحساسية [2].', 'الـ Cephalosporins ليس لها تفاعل متصالب مع البنسلين [2].', 'ما بيصير cross-reactivity بين الـ Cephalosporins والبنسلين [2].', 'Cephalosporins do not show cross-reactivity with penicillins [2].', 'Cross-reactivity with cephalosporins is not expected [2].'].filter((l) => /cross|تصالب/i.test(go(l)));
   const two = go('الخيار الأول هو Cefalexin [1]. مع العلم أن الـ Cephalosporins لا تظهر تفاعلاً تصالبياً (cross-reactivity) مع البنسلين في حالات الحساسية [2]. [1]');
   return bad.length === 0 && !/cross/.test(two) ? true : `${bad.join(' || ')} >> ${two}`;
+});
+const Fam = await from(path.join(SRC, 'duckFamily.js'));
+await item(88, 'a drug that went takes with it what was said of it; an English question reaches the notes on her, and they name the drug when the answer has none', async () => {
+  const q = 'What antibiotic for cystitis in a pregnant woman with severe penicillin allergy?', secs = [{ h: 'Monurol', t: 'Aztreonam: suitable option for patients with a history of anaphylaxis to penicillins.' }];
+  const BAD = 'Answer: For a pregnant woman with cystitis and a severe penicillin allergy, the choice must be made by a physician, as many standard treatments for cystitis (such as quinolones) are contraindicated in pregnancy. Aztreonam has no cross-reactivity with penicillins [9], making it a suitable option for patients with a history of anaphylaxis to penicillins. [9]';
+  const now = BAD.replace(/Aztreonam[^,]*, /, ''), o = Gr.orphans(now, BAD);
+  const AR = 'ممكن Nitrofurantoin [1].\nفي كمان Aztreonam [2].\nوهو خيار مناسب للي عندهم حساسية بنسلين [2]. لأنه ما بيتصالب معه [2].', o2 = Gr.orphans(AR.replace('في كمان Aztreonam [2].\n', ''), AR);
+  const keep = 'Nitrofurantoin is an option [1]. It is avoided near term [1].', o3 = Gr.orphans(keep, 'Cefalexin is one [1]. ' + keep);
+  const r = await ask({ q, ids: [] }, { main: BAD, web0: 1 });
+  const all12 = [];
+  for (const x of [q, 'Which antibiotic would you give a pregnant patient with a UTI who had anaphylaxis to penicillin?', 'حامل عندها حساسية شديدة من البنسلين ومعها التهاب بول، شو العلاج المناسب إلها؟', 'شو بنعطي وحدة حامل معها UTI وصار معها anaphylaxis من البنسلين؟']) { const y = await ask({ q: x, ids: [] }, { main: BAD, web0: 1 }); if (!/Nitrofurantoin/.test(y.a) || /making it|left out|فما كتبناه|(?:Amoxicillin|Cefalexin|Cefuroxime)[^.\n]*(?:option|الاختيار)/.test(y.a) || !y.src.some((d) => d.i === 953)) all12.push(x + ' → ' + y.a); }
+  return all({ cut: !/making it|suitable/.test(o) && /contraindicated in pregnancy/.test(o), ar: !/وهو|لأنه/.test(o2) && /Nitrofurantoin/.test(o2), keep: o3 === keep, live: /Nitrofurantoin/.test(r.a), all12: !all12.length, anaph: ['صار معها anaphylaxis من البنسلين قبل', 'البنسلين صار معها anaphylaxis منه'].every((x) => { const y = Fam.allergyOf(x); return y.fams.has('pen') && y.severe; }), tests: !Gr.offersAny('A suitable option for patients with anaphylaxis to penicillins [9].', q) && !!secs }) === true || [o, o2, o3, r.a, ...all12].join(' || ');
+});
+await item(89, 'an Arabic question is answered in its dialect: the writer is told last, a formal or an English question is not', async () => {
+  const last = async (q) => { await ask({ q, ids: pregSec(), study: 1 }, { main: 'Nitrofurantoin [1].' }); return seen.some((c) => /بلهجة الطالب/.test(c.us.slice(-400))); };
+  return all({ ar: await last(PENQ('حساسية شديدة من البنسلين')), en: !(await last('A pregnant woman has a UTI, what drug can she take?')), formal: !(await last('جاوب بالفصحى: ما علاج التهاب البول للحامل؟')) });
 });
 
 const bad = rows.filter((r) => !r[2]);

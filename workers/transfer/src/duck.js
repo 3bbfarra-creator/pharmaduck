@@ -33,7 +33,7 @@ import { memory, MEM_MAX, best, fuse, CHECK_ASK, cutCheck, checkOf, missed, miss
 import { applyVer, lineCheck, numCheck, riskyOf, VERIFY_SYS, verifyPrompt, verifyOf, semantic, embedMissing, flat, hashes, ensureTrust, fixKey, fixOf, tidyRefs, tidyText, strayWords, dropWords, MINE, noRefs, hasRefs, plainSay, manyAsked, tagged, noTag, hollow, dropWeak, recount } from './duckTrust.js';
 import { spell } from './duckSay.js';
 import { doseGuard, isDoseNote as isDose1, isCutNote, hasAmount } from './duckDose.js';
-import { groupGuard, groupsOf, isGroupNote, missed as unsaid, groupEn, groupAr, cautions, silent, speaksOf, offersAny, warnsAny, noAlt, isSpecial, crossSays, startsHere, onlyWarnings } from './duckGroup.js';
+import { groupGuard, groupsOf, isGroupNote, missed as unsaid, groupEn, groupAr, cautions, silent, speaksOf, offersAny, noAlt, isSpecial, crossSays, startsHere, orphans, asksDrug, fromNotes, noNotes, illsOf } from './duckGroup.js';
 import { allergyOf, crossFams } from './duckFamily.js';
 import { asksOf, joined, leftOut, noPart } from './duckParts.js';
 import { prove, needsProof, PROOF_SYS, readJson } from './duckProof.js';
@@ -100,6 +100,8 @@ const enAsked = (q, hist = [], how = '') => isEn(q) && !/arabic|عربي/i.test(
 const tally = (s, re) => (String(s).match(re) || []).length;
 const mostlyAr = (a) => tally(a, /[\u0600-\u06FF]/g) > tally(a, /[a-z]/gi) * 0.3;
 const EN_LAST = 'The question is in English, so write the WHOLE answer in clear English: no Arabic words and no Arabic summary, whatever the rules above say of dialect. Use these forms: «Answer: …», «✅ True» / «❌ False», «Not in the site\'s notes.», «Outside the site\'s notes:», «From the web:». Keep the marks [1] and [مرفق] exactly as they are.';
+// an allergy question in dialect got a formal answer (owner, 2026-12-23): the rule of SYSTEM again, as the last word
+const AR_LAST = 'اكتب الجواب كله بلهجة الطالب، فلسطيني بسيط زي حكي صيدلي مع زميله، مش بالفصحى: جمل قصيرة وواضحة، والأدوية والمصطلحات بالإنجليزي.';
 const isDoseNote = (l) => isDose1(l) || isGroupNote(l);
 const NO_DOSE = (q) => (isEn(q) ? "This dose is not in the site's notes, and I found no reliable source for it on the web." : 'هالجرعة مش موجودة بشرح الموقع، وما لقيتها بمصدر موثوق عالإنترنت.');
 const NO_ANSWER = (q, web) => (isEn(q)
@@ -406,7 +408,7 @@ function promptOf(q, secs, hist = [], mode = '', att = {}) {
   const ctx = secs.map((d, k) => (d.k === 'web' ? `[${k + 1}] (من الإنترنت · ${d.s}) ${d.h}\n${d.t}` : `[${k + 1}] ${d.k === 'lib' ? '(من سلايدات المادة) ' : ''}${d.s} · ${d.c ? d.c + ' · ' : ''}${d.h}${d.en ? ' (' + d.en + ')' : ''}\n${d.t}`)).join('\n\n');
   // before the sections, and again as the last word: the strong models put the other rules first (owner, 2026-12-22)
   const way = att.how ? `طريقة المساعدة اللي طلبها الطالب: ${att.how}\n\n` : '';
-  const en = !isJson(mode) && !['report', 'patient'].includes(mode) && (att.en || enAsked(q, hist, att.how)) ? `\n\n${EN_LAST}` : '';
+  const en = !isJson(mode) && !['report', 'patient'].includes(mode) && (att.en || enAsked(q, hist, att.how)) ? `\n\n${EN_LAST}` : ['', 'ddi', 'web'].includes(mode) && !isEn(q) && !/فصحى|english|إنجليزي|انجليزي/i.test(`${q} ${att.how || ''}`) ? `\n\n${AR_LAST}` : '';
   const last = en + (!att.how ? '' : `\n\n${wantsHints(att.how) ? HINT_LAST : `الطالب طلب طريقة المساعدة هاي وهي أهم من قواعد الشكل والطول: ${att.how}`}`);
   // the parts asked, from the question itself; the router's `find` are words to search with, unless they say something whole
   const asks = isJson(mode) ? [] : asksOf(q).length ? asksOf(q) : (att.parts || []).every((x) => x.split(' ').length > 3) ? att.parts || [] : [];
@@ -1120,14 +1122,23 @@ export async function whyWrong(env, day, { q, secs, right, a, m }) {
 /* The search of a chat question (duckMind.js): every search line (the question, and the router's English lines, one per part) looks
    in the notes by meaning, with the browser's own word search (`ids`), and in the Drive library by words when the notes are not
    enough; a small model keeps what answers. When it can't say, the first few as before. The choice is kept a week with the question. */
+// The sections of the notes on this patient (pregnant, a child, the kidneys…) with this illness, by duck/grp.json: whatever the language
+// or the words, and with no model. An English question found none of them (2026-12-23)
+let grp = null;
+async function groupNotes(origin, q) {
+  const gs = groupsOf(q), il = illsOf(q);
+  if (!gs.length || !il.length) return [];
+  if (!grp) try { const r = await fetch(`${origin}/duck/grp.json`, { cf: { cacheTtl: 3600, cacheEverything: true } }); if (r.ok) grp = await r.json(); } catch (e) { /* another time */ }
+  return (grp || []).filter(([, g, i]) => gs.every((k) => g.includes(k)) && il.some((k) => i.includes(k))).slice(0, 1).map((x) => x[0]);
+}
 async function find(env, origin, { q, parts = [], ids = [], more = '' }) {
-  const lines = [q, ...parts].filter(Boolean).slice(0, 5);
+  const lines = [q, ...parts].filter(Boolean).slice(0, 5), hers = await groupNotes(origin, lines.join('\n'));
   const [sems, libs] = await Promise.all([
     semantic(env, origin, lines.map((x, k) => (k ? x : [x, more].filter(Boolean).join('\n')))).catch(() => lines.map(() => [])),
     // the router's English lines are there: the dictionary is not needed
     Promise.all(lines.map((x) => library(env, x, 6, parts.length ? '' : origin))),
   ]);
-  const at = fuse([ids.map((i) => ({ i })), ...sems], CAND_NOTES).map((d) => d.i);
+  const at = Array.from(new Set([...hers, ...fuse([ids.map((i) => ({ i })), ...sems], CAND_NOTES).map((d) => d.i)]));
   const [notes, near] = await Promise.all([sectionsOf(env, origin, at), slidesOf(env, origin, at.slice(0, 4))]);
   const lib = fuse([...libs, near], CAND_LIB);
   const cands = [...notes, ...lib];
@@ -1147,6 +1158,7 @@ async function find(env, origin, { q, parts = [], ids = [], more = '' }) {
   // the small model may drop the obvious one: what the words and the meaning both put first always stays
   const sure = sems[0].length && ids.slice(0, 2).includes(sems[0][0].i) ? cands.findIndex((d) => d.i === sems[0][0].i) : -1;
   if (sure >= 0 && !use.includes(sure)) use = [...use.slice(0, max - 1), sure];
+  if (hers.length) use = [...cands.flatMap((d, k) => (hers.includes(d.i) ? [k] : [])), ...use.filter((k) => !hers.includes(cands[k].i))].slice(0, max + 1);
   return widen(env, use.map((k) => cands[k]), lines.join(' '));
 }
 
@@ -1182,18 +1194,23 @@ async function crossSrc(env, origin, al, secs) {
 const crossAsk = (al, x) => `المريض عنده حساسية ${al.severe ? 'شديدة ' : ''}من عيلة قريبة من عيلة تانية (المقطع [${x.n + 1}] بيحكي عن الـ cross-reactivity بينهم). أي دوا من العيلة القريبة بتذكره، احكي معه عن الـ cross-reactivity مع رقم المقطع${al.severe ? '. والحساسية شديدة: ما تحطه مع الخيارات العادية، احكي إنه مش خيار عادي والقرار للطبيب' : ''}.`;
 // the last checks of a risky answer, in code: a dose in no source, a drug with no source for this group of patients (duckGroup.js), a
 // line its own source does not say
-function guarded(a, { secs, asked, full = asked, hist, own, web = false }) {
+// first: the answer as it was written, when a check before this one took something out of it
+function guarded(a, { secs, asked, full = asked, hist, own, web = false, first = a }) {
   const g = doseGuard(a, doseSrc(secs, asked, hist, own), { web });
   const last = hist.length && asked.length < 40 ? hist[hist.length - 1].q + '\n' : '';
   const about = last + full.replace('(المقصود: ', '(');   // with the router's reading of it, in English
   const r = groupGuard(g.a, groupsOf(about), secs, own, about);
   const lc = lineCheck(r.a, secs, own, isDoseNote);
-  let b = startsHere(recount(dropWeak(lc, secs), a));
+  let b = orphans(startsHere(recount(dropWeak(lc, secs), a)), first);
+  // an infection or an allergy, and no choices in the question: a drug is what it asks for
+  const wants = asksDrug(asked) && (illsOf(about).length > 0 || allergyOf(about).any) && isSpecial(about) && !offersAny(asked, '');
+  const some = offersAny(b, about);
+  if (some) b = noNotes(b);
   const warn = cautions(b, groupsOf(about), secs, about, r.crossed);
   if (warn.length) b += '\n' + warn.join('\n');
   const no = silent(b, groupsOf(about), secs, about);
   if (no) b += '\n' + no;
-  return { lc: b === lc.a ? lc : lineCheck(b, secs, own, isDoseNote), dose: g.cut, group: r.cut, noDrug: (r.cut > 0 && !r.left) || (isSpecial(about) && b !== a && offersAny(a, about) && !offersAny(b, about)) };
+  return { lc: b === lc.a ? lc : lineCheck(b, secs, own, isDoseNote), dose: g.cut, group: r.cut, noDrug: !some && ((r.cut > 0 && !r.left) || wants || (isSpecial(about) && b !== a && offersAny(a, about))) };
 }
 // dose: a risky question, so a dose no source has is taken out (duckDose.js); 'web' when the sources are web results
 async function trust(env, day, { q, a, secs, file, seen, hist, p, verify, dose = '', asked = q, how = '' }) {
@@ -1201,15 +1218,15 @@ async function trust(env, day, { q, a, secs, file, seen, hist, p, verify, dose =
   const own = [seen, file ? file.t : ''].filter(Boolean).join('\n');
   let lc = lineCheck(a, secs, own);
   const srcText = [q, ...secs.map((d) => `${d.h} ${d.en || ''} ${d.t}`), file ? file.t : '', seen || '', ...hist.map((x) => x.q)].join('\n');
-  let ver = null, cur = a;
+  let ver = null, cur = a, first;
   if (verify) {
     const got = await answer(env, day, verifyPrompt(q, lc.a, secs, [seen ? `نص صورة الطالب:\n${seen}` : '', file ? `ملف الطالب:\n${partOf(file.t, asked, 6000)}` : ''].filter(Boolean).join('\n\n'), how), null, VERIFY_SYS, false, 1200, { strong: 'check', skip: new Set([p]), mine: !!(file || seen), within: env.NIGHT ? 40000 : WITHIN_VER, hedge: env.NIGHT ? 0 : HEDGE_SEE });
     const bad = got ? verifyOf(got.a, lc.a) : null;
     // the notes decide (duckTrust.js applyVer): a correction quoted from them replaces the line, an unbacked line is left out
     if (bad && bad.off) return { off: bad.off };
-    if (bad) { const v = applyVer(tidyRefs(a), bad, srcText, own); ver = { by: got.by, n: v.fixed.length + v.doubt.length }; if (ver.n) { cur = v.a; lc = lineCheck(cur, secs, own); } }
+    if (bad) { const v = applyVer(tidyRefs(a), bad, srcText, own); ver = { by: got.by, n: v.fixed.length + v.doubt.length }; if (ver.n) { cur = v.a; lc = lineCheck(cur, secs, own); } if (v.doubt.length) first = tidyRefs(a); }
   }
-  const g = dose ? guarded(cur, { secs, asked, full: q, hist, own, web: dose === 'web' }) : null;
+  const g = dose ? guarded(cur, { secs, asked, full: q, hist, own, web: dose === 'web', first }) : null;
   if (g) lc = g.lc;
   const chk = { lines: lc.lines, v: lc.v, nums: numCheck(lc.a, srcText) };
   if (lc.cut) chk.cut = lc.cut;
@@ -1226,7 +1243,7 @@ const REP_DAY = 20;
 // the kinds of question whose answers the fixes of 2026-12-23 changed: their older kept answers are not given again, and every other one
 // stays (owner: «ما تمسح الجداول كلها»). shortcut: kept answers live a week, so this can go after 2026-12-31
 const REDO = /^(calcx|exam|deck|deckfill|ptitle|pwrite)$/;
-const redoneOf = (q, mode = '') => (REDO.test(mode) || riskyOf(mode, q) || asksOf(q).length > 1 ? '|f1223h' : '');
+const redoneOf = (q, mode = '') => (REDO.test(mode) || riskyOf(mode, q) || asksOf(q).length > 1 ? '|f1223i' : '');
 const sameQ = async (q) => new Request('https://duck.cache/same1/' + (await sha(q.split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(fold).join(' ') + '|' + q.replace(/[\p{L}\s؟?!,،]/gu, '') + (enAsked(q) ? '|en' : '') + redoneOf(q))));
 // one web search a day per question, so asking again costs no search
 async function cachedWeb(cache, q, make) {
@@ -1800,17 +1817,22 @@ async function duckOf(path, body, env, now, ip, origin) {
     const asksDose = !mode && DOSE_Q.test(qx.replace(/\sa[).]\s.*\sb[).]\s.*/i, ''));
     const canWeb = risky && !mode && !hints && !file && !seen && !img && !pairs.length;
     // before the review, which takes up to 10 s: what the code alone sees is enough to know that the notes do not have it
-    let tr = null, src2 = null, done = false, tried = false, alone = false;
+    let tr = null, src2 = null, done = false, tried = false;
     const lost = (a, g) => (asksDose && (g.dose || UNSURE.test(a)) ? 'dose' : g.noDrug ? 'drug' : asksDose && !hasAmount(a) ? 'thin' : asksBack(a) ? 'back' : '');
     const seek = async (why, a) => {
-      if (!why || tried) return null;
+      // no drug left: the notes' own row for this patient comes before the web (duckGroup.js fromNotes)
+      if (why === 'drug') {
+        const t = fromNotes(qx, secs), g = t ? guarded(t, { secs, asked: q, full: `${q}\n${mean}`, hist, own: '' }) : null;
+        if (g && !g.noDrug) { tr = { a: g.lc.a, chk: { lines: g.lc.lines, v: g.lc.v, nums: [] } }; src2 = null; done = true; return null; }
+      }
+      const noDrug = async () => [200, { ...none(q), a: noAlt(qx), left: await back() }];
+      if (!why || tried) return why === 'drug' ? noDrug() : null;
       tried = true;
       const r = await viaWeb();
       if (r) { got = r.g; tr = r.t; src2 = r.ws; web2 = done = true; return null; }
       // nothing there either: one sentence, not counted. An answer that lost nothing stays, and so does the drug when it was asked for too
       if (why !== 'drug' && (why !== 'dose' || DRUG_Q.test(q))) return null;
-      // no drug to give, and what to avoid is there with its source: that much is said
-      if (why === 'drug' && warnsAny(a)) { alone = true; return null; }
+      if (why === 'drug') return noDrug();
       const n = none(q); return [200, { ...n, a: asksDose ? NO_DOSE(q) : n.a, left: await back() }];
     };
     if (canWeb) { const g0 = guarded(tidyRefs(raw), { secs, asked: q, full: `${q}\n${mean}`, hist, own: '' }), r = await seek(lost(raw, g0), g0.lc.a); if (r) return r; }
@@ -1837,7 +1859,6 @@ async function duckOf(path, body, env, now, ip, origin) {
       else if (!r) return [200, { ...none(q), left: await back() }];
       else { got = r.g; tr = r.t; src2 = null; }
     }
-    if (alone && !web2) { const o = onlyWarnings(tr.a, (tr.chk || {}).lines || []); tr.a = o.a; if (tr.chk) tr.chk.lines = o.lines; const no = noAlt(`${q}`); if (!tr.a.includes(no)) { tr.a += '\n' + no; if (tr.chk) tr.chk.lines = [...tr.chk.lines, '']; } }
     // the review or the second writing may have put the answer in
     if (hints && tr.a !== tidyRefs(raw) && await gaveAway(env, q, tr.a, said)) { tr = { a: safeHint(q, secs), chk: undefined }; src2 = []; keep = false; }
     if (tableSays) {

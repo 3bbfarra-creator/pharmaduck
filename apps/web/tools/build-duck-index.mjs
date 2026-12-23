@@ -9,6 +9,7 @@
      ddi.json           «تداخل ولا آمن؟»'s checked pairs, names and reasons (public/games/ddi-data.js and ddi-data-2.js), looked up by
                         workers/transfer/src/duckDdi.js before any answer about two drugs; the same groups are sections too
      chap.json          the chapters in parts of up to PART sections, [[ids]]: hard questions are prepared from each (duckReady.js)
+     grp.json           [id, patient groups, infections] of the sections that speak of both (duck.js groupNotes)
      words.json         an Arabic–English dictionary of the notes' own words (owner, 2026-12-22), so an Arabic question also looks in the
                         English slides when the router gave no English lines (duck.js library()): { folded Arabic word: [English…] }
    Each data file runs in a sandbox with a bare `window`; every object with `blocks` or `idea` is a section, and its
@@ -19,6 +20,8 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { clean, sectionText, words } from '../../../workers/transfer/src/duckText.js';
+import { groupsOf, illsOf } from '../../../workers/transfer/src/duckGroup.js';
+import { found } from '../../../workers/transfer/src/duckFamily.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = path.join(ROOT, 'public/challenge');
@@ -183,6 +186,12 @@ fs.writeFileSync(path.join(OUT, 'vh.json'), JSON.stringify(docs.map((d) => crypt
   for (const [x, l] of Object.entries(best)) { l.sort((a, z) => z[0] - a[0]); dict[x] = l.slice(0, 2).filter((y) => y[0] >= l[0][0] * 0.8).map((y) => y[1]); }
   for (const [e, a] of Object.entries(ddi.ar)) { const w = words(a); if (w.length === 1) dict[w[0]] = words(e); }
   fs.writeFileSync(path.join(OUT, 'words.json'), JSON.stringify(dict));
+}
+// the sections on a patient of a special group with an infection, the ones named after the group first (duck.js groupNotes)
+{
+  const of = (d) => `${d.c} ${d.ce || ''} ${d.h} ${d.en}`;
+  const rows = docs.filter((d) => d.c && found(d.t).some((x) => !x.cls)).map((d) => { const top = groupsOf(`${d.h} ${d.en}`); return [d.i, groupsOf(`${d.h} ${d.en}\n${d.t}`), illsOf(of(d)).length ? illsOf(of(d)) : illsOf(d.t), top.length]; }).filter((r) => r[1].length && r[2].length);
+  fs.writeFileSync(path.join(OUT, 'grp.json'), JSON.stringify(rows.sort((a, z) => z[3] - a[3] || a[0] - z[0]).map((r) => r.slice(0, 3))));
 }
 const PART = 6, chaps = new Map();
 for (const d of docs) if (d.c) { const k = d.r + '|' + d.c; if (!chaps.has(k)) chaps.set(k, []); chaps.get(k).push(d.i); }
