@@ -1,9 +1,11 @@
 // Is a piece of the Drive library a slide or an exam? (owner, 2026-12-23: «زيادة الوزن» with metformin came from the wrong option of an
 // exam's question.) By the folder, the file's name and the shape of the text; a mixed file is marked piece by piece, and what is not
 // sure is an exam. Only the count so far (`node duck-read.mjs kinds`): nothing in D1 or in an answer changes by it yet.
-const NAMED = /\b(?:past|previous|old) (?:exams?|papers?|years?|questions?)\b|\bexams?\b|\bmid(?:term)?s?\b|\bfinals?\b|\bquiz(?:zes)?\b|\bmcqs?\b|\btest ?banks?\b|\bquestions?\b|\bq ?bank\b|\bassess?ments?\b|امتحان|إمتحان|سنوات|اسئل[ةه]|أسئل[ةه]|سابق|كويز|فاينل|نهائي|نصفي|(?<!\p{L})ميد(?!\p{L})|بنك/iu;
+const EXAM = /\b(?:past|previous|old) (?:papers?|years?)\b|\bexams?\b|\bquiz(?:zes)?\b|\bmcqs?\b|\btest ?banks?\b|\bquestions?\b|\bq ?bank\b|[إا]متحان|[إا]ختبار|سنوات|[أا]سئل[ةه]|كويز|بنك/iu;
+// «final», «midterm»: an exam, unless the folder or the name says it is what is studied for one («تلخيصات نهائي»)
+const TERM = /\bmid(?:term)?s?\b|\bfinals?\b|فاينل|نهائي|نصفي|(?<!\p{L})ميد(?!\p{L})/iu, STUDY = /سلايد|ملخص|تلخيص|محاضر|شرح|تقرير|تقارير|بحث|\bslides?\b|\blectures?\b|\bsummary\b|\bnotes\b|\bchapter\b/iu;
 const NOT_NAMED = /physical exam|patient exam|clinical exam|exam(?:ination)? (?:room|of the)/i;
-const named = (s) => { const x = String(s || '').replace(/[_\-.]+/g, ' ').replace(/(\p{Ll})(\p{Lu})/gu, '$1 $2').replace(/(\p{L})(\d)/gu, '$1 $2'); return NAMED.test(x) && !NOT_NAMED.test(x); };
+const plain = (s) => String(s || '').replace(/[_\-.]+/g, ' ').replace(/(\p{Ll})(\p{Lu})/gu, '$1 $2').replace(/(\p{L})(\d)/gu, '$1 $2').replace(/(\d)(\p{L})/gu, '$1 $2');
 
 // a run of options A, B, C close after each other: letters or numbers in brackets, each on its line or one after another
 const OPT = /(?:^|[\s(])([a-eA-E]|[أابجده])\s?[).\-–:]\s*(?=\S)/gmu, ORDER = ['abcde', 'أبجده'];
@@ -27,7 +29,9 @@ export function shapeOf(t) {
 }
 // f: { path: folder names, name } · texts of its pieces → [[kind: 'slide' | 'exam', why], …]
 export function kindsOf(f, texts) {
-  const by = (f.path || []).some(named) ? 'folder' : named(f.name) ? 'name' : '', shape = texts.map(shapeOf), n = shape.filter(Boolean).length;
+  // the year, the term and the subject are the first three folders; what kind of files it holds comes after them
+  const dir = plain((f.path || []).slice(3).join(' / ')), name = plain(f.name), study = STUDY.test(`${dir} ${name}`), last = plain((f.path || []).slice(3).at(-1));
+  const by = EXAM.test(name) && !NOT_NAMED.test(name) ? 'name' : !STUDY.test(dir) && EXAM.test(dir) ? 'folder' : EXAM.test(last) && !STUDY.test(last) ? 'folder' : !study && TERM.test(`${dir} ${name}`) ? 'term' : '', shape = texts.map(shapeOf), n = shape.filter(Boolean).length;
   // named so: all of it. A third of it or more in questions: the pieces between are their answers and stems cut in two
   if (by) return shape.map((s) => ['exam', [by, s].filter(Boolean).join('+')]);
   if (n > 1 && n >= texts.length / 3) return shape.map((s) => ['exam', s || 'most']);

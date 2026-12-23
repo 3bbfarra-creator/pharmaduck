@@ -57,6 +57,8 @@ const T = await from(path.join(SRC, 'duckTrust.js')), C = await from(path.join(W
 const DDI = fs.existsSync(path.join(IDX, 'ddi.json')) ? JSON.parse(fs.readFileSync(path.join(IDX, 'ddi.json'), 'utf8')) : null;
 
 // 1–4
+// nothing left to warn of but that no model read the numbers (none answers here)
+const noWarn = (w) => !w || !['res', 'name', 'num', 'place'].some((k) => (w[k] || []).length);
 await item(1, 'a wrong [دردشة] keeps the sources of a question', async () => {
   const ids = near(/NAPQI|N-acetylcysteine/i).slice(0, 3), r = await ask({ q: 'ليش بنعطي NAC بتسمم الباراسيتامول؟', ids }, { main: '[دردشة] الـ NAC بيرجّع الـ glutathione [1].' });
   return all({ sources: r.src.length > 0, noTag: !/دردش/.test(r.a) });
@@ -585,7 +587,7 @@ await item(22, 'a study with no result gets it from its abstract, «we» is neve
   const long = 'Background text. '.repeat(120) + 'Results: 62% stored it badly. ' + 'Conclusions: poor storage.';
   return all({ result: /62%/.test(j.md), we: /the authors found/i.test(j.md) && !/\bwe\b/i.test(j.md), ex: j.ex.length === 1, clean: !r.chk.warn, told: left.chk.warn && left.chk.warn.res[0].n === 1, once: r.used === 1, kept: /62%/.test(G.shortAb(long, 600)) && G.shortAb(long, 600).length <= 620,
     points: G.spell('a 15 percentage point improvement', 'improvement (15%)') === 'a 15% improvement',
-    said: !(await G.checkWriting(['A survey of 200 patients established that storage above 30 degrees was poor [S1].\nTraining led to knowledge that was better by 15% [S2].'], { q: REV.q, job: 'rev', ask: async () => null })).warn,
+    said: noWarn((await G.checkWriting(['A survey of 200 patients established that storage above 30 degrees was poor [S1].\nTraining led to knowledge that was better by 15% [S2].'], { q: REV.q, job: 'rev', ask: async () => null })).warn),
     ours: G.noWe('We will recruit adults, as in earlier work [S1].', true) === 'We will recruit adults, as in earlier work [S1].', ar: G.noWe('وجدنا أن المعرفة تحسنت [S2].', true) === 'وجد الباحثون أن المعرفة تحسنت [S2].' });
 });
 await item(23, 'the question follows the language, and a drug name is the abstract\'s', async () => {
@@ -1281,14 +1283,14 @@ await item(65, 'five titles are five ideas, customers and not patrons, and the i
 const KQ = `x\n\nStudies:\n[S1] Over-the-counter antibiotics in Saudi Arabia (Bin Nafisah et al., 2017). ${GS[1].ab} Fifty eight percent kept leftovers and 63·4% shared them.`;
 await item(66, 'numbers in words and the raised dot are read in the abstract, and a number is not a drug', async () => {
   const c = await G.checkWriting(['In Riyadh, 58.0% of 473 people kept leftovers, 92% were counselled by a pharmacist and 63.4% shared antibiotics, in fifteen districts [S1].'], { q: KQ, job: 'rev', ask: async () => null });
-  return all({ clean: !c.warn });
+  return all({ clean: noWarn(c.warn) });
 });
 await item(66, 'a wrong number is put right from the abstract; what cannot be is told with its section, its study and the number', async () => {
   const near = await G.checkWriting(['A survey of 483 people found that 48% obtained antibiotics without prescriptions [S1].'], { q: KQ, job: 'rev', ask: async () => null });
   const cut = await G.checkWriting(['A survey found that 48% obtained antibiotics without prescriptions [S1]. It covered 1250 pharmacies [S1].'], { q: KQ, job: 'rev', ask: async () => null });
   const told = await G.checkWriting(['A survey found that 71% obtained antibiotics without prescriptions [S1].'], { q: KQ, job: 'rev', names: ['md'], ask: async () => null });
   const f = PP.warnsOf({ ...GD(), secs: { rev0: 'x' }, warn: { rev0: told.warn } }), old = PP.warnsOf({ ...GD(), warn: { rev0: { res: [], name: ['warfarin'], num: ['92'] } } });
-  return all({ fixed: /survey of 473 people/.test(near.t[0]) && !near.warn, cut: !/1250/.test(cut.t[0]) && !cut.warn, told: told.warn.num[0].x === '71%' && told.warn.num[0].n === 1, say: f.length === 1 && f[0].x === '71%' && /Review/.test(f[0].sec) && /Bin Nafisah/.test(f[0].study), old: old.length === 2 });
+  return all({ fixed: /survey of 473 people/.test(near.t[0]) && noWarn(near.warn), cut: !/1250/.test(cut.t[0]) && noWarn(cut.warn), told: told.warn.num[0].x === '71%' && told.warn.num[0].n === 1, say: f.length === 1 && f[0].x === '71%' && /Review/.test(f[0].sec) && /Bin Nafisah/.test(f[0].study), old: old.length === 2 });
 });
 // items 13 and 14: a point is about its heading, a drug deck covers the drug, one clear answer to a question
 const page = (f, stubs) => import('data:text/javascript,' + encodeURIComponent(stubs + '\n' + fs.readFileSync(path.join(WEB, f), 'utf8').replace(/import\.meta\.env/g, '({})').replace(/^import [\s\S]*?;$/gm, '')));
@@ -1536,7 +1538,7 @@ await item(92, 'a number stands with the thing its abstract counts by it, anothe
   const M = await import('../src/duckPropCheck.js'), rev = await G.checkWriting(['The restriction was followed by change, and 48% of customers obtained the drug [S3].'], { q: `Design: a cross-sectional survey\nStudies:\n[S3] ${C}`, job: 'rev', ask: async () => null, names: ['md'] });
   const told = await G.checkWriting(['Among adults, 422 were women who asked for antibiotics [S2]. Requests with no prescription made up 62% [S2].'], { q, job: 'front', ask: async (sys) => (/check the numbers and the wording/.test(sys) ? '{"no":[[1,"422","all the customers interviewed"]],"slip":[]}' : null), names: ['intro'] });
   return all({ caught: M.wrongMeasure(t[0].split('. ')[1], A).right.join() === '76.4%', fine: !M.wrongMeasure('The prevalence was 76.4% [S1].', A) && !M.wrongMeasure('In all, 58.3% changed the dose [S1].', A), gone: !/58\.3% prevalence/.test(all1),
-    place: !/In (?:the )?Gaza Strip, most adults/.test(all1) && /In Palestine, most adults/.test(all1), own: /In Gaza, 62%/.test(all1), self: !/patient-reported/.test(all1) && /still not known/.test(all1), slip: /primary driver for/.test(all1) && /Ministry of Health/.test(all1), words: !rev.warn, asked: !/422 were women/.test(told.t[0]) }) === true || JSON.stringify([r, rev.warn, told]);
+    place: !/In (?:the )?Gaza Strip, most adults/.test(all1) && /In Palestine, most adults/.test(all1), own: /In Gaza, 62%/.test(all1), self: !/patient-reported/.test(all1) && /still not known/.test(all1), slip: /primary driver for/.test(all1) && /Ministry of Health/.test(all1), words: rev.warn.un === 1 && !rev.warn.num.length && !rev.warn.name.length, asked: !/422 were women/.test(told.t[0]) }) === true || JSON.stringify([r, rev.warn, told]);
 });
 await item(93, 'the place and its country are two lines, a survey is told what its gap may not be, every objective has its question and variable, and citations have one shape', async () => {
   const P = PP, s = (k, pl) => ({ k, t: `Study ${k}`, ab: 'x', a: ['Salah A'], y: 2024, g: 2, pl });
@@ -1595,6 +1597,38 @@ await item(100, 'the two metformin pages are not read, an exam explains with no 
   if (l.length) return JSON.stringify(l.map(([x]) => e(x)));
   const src = fs.readFileSync(path.join(WEB, 'components/DuckTool.jsx'), 'utf8');
   return /d\.rev\.un > 0 && <p/.test(src) || 'no note';
+});
+await item(101, 'a study is told of its own place, in the proposal\'s town or its country, whatever country it was done in', async () => {
+  const st = { 1: 'Inhaler technique among adults with asthma in Riyadh, Saudi Arabia (Harbi, 2021). Adults were observed at two hospitals. Results: 68% held the inhaler wrongly and few used spacers.', 2: 'Asthma control at King Abdullah University Hospital in Irbid (Oran, 2020). Results: Control was poor in 52% of patients.', 3: 'Inhaler errors in Amman, Jordan (Basheti, 2019). Results: 41% of outpatients made a critical error.', 4: 'Training and inhaler technique (Jordan, 2018). Results: Technique improved after training in 77% of patients.' };
+  const q = (lang) => `Proposal title: Inhaler technique in Irbid\nPlace: Irbid\nDesign: cross-sectional questionnaire survey\nPlace names: irbid, إربد; country: jordan, jordanian, الأردن\n${lang}\nPrevious studies:\n${Object.entries(st).map(([k, x]) => `[S${k}] ${x}`).join('\n')}`;
+  const go = async (t, lang = '') => (await G.checkWriting([t], { q: q(lang), job: 'front', ask: async () => null, names: ['intro'] })).t[0];
+  const en = await go('In Irbid, 68% of adults held the inhaler wrongly [S1]. Control was poor in 52% of patients in Irbid [S2]. Among outpatients in Irbid, 41% made a critical error [S3]. In Jordan, few adults used spacers [S1]. Unlike Irbid, 68% of adults in Riyadh held it wrongly [S1]. In Irbid, technique improved after training in 77% of patients [S4]. This study will ask adults in Irbid with the items of an earlier one [S1].');
+  const ar = await go('في إربد، أمسك 68% من البالغين جهاز الاستنشاق بشكل خاطئ [S1]. وكانت السيطرة ضعيفة لدى 52% من المرضى في إربد [S2].', 'formal Modern Standard Arabic');
+  const M = await import('../src/duckPropCheck.js'), P = M.placeIn('Place: Tanta, Egypt\n'), S1 = new Map([[1, 'Statins in Kuwait City (A, 2020). Adults in Kuwait.'], [2, 'Statins in Cairo, Egypt (B, 2020). Adults.']]);
+  return all({ sa: /^In Saudi Arabia, 68%/.test(en), own: /52% of patients in Irbid \[S2\]/.test(en), land: /outpatients in Jordan, 41%/.test(en), land2: /In Saudi Arabia, few adults/.test(en), other: /Unlike Irbid, 68% of adults in Riyadh/.test(en), none: /Technique improved after training in 77%/.test(en), plan: /will ask adults in Irbid/.test(en), ar: /السعودية، أمسك/.test(ar) && /المرضى في إربد \[S2\]/.test(ar),
+    typed: !!M.misplaced('Statins were common in Tanta [S2].', P, S1) && !!M.misplaced('Egyptian adults stopped statins [S1].', P, S1) && !M.misplaced('Egyptian adults stopped statins [S2].', P, S1) }) === true || JSON.stringify([en, ar]);
+});
+await item(102, 'a patient of a special group gets the notes\' own row for pressure, diabetes, epilepsy, asthma and clotting too, not for infections alone', async () => {
+  const go = async (q) => { const r = await ask({ q, ids: [], study: 1 }, { main: null, busy: 1 }); return r.a || JSON.stringify(r).slice(0, 200); };
+  const bp = await go('حامل عندها ضغط، شو الدوا المناسب إلها؟'), dm = await go('حامل عندها سكري حمل ما انضبط بالأكل، شو العلاج؟'), ep = await go('What is the treatment of absence seizures in a child?'), as = await go('حامل معها ربو، شو الـ SABA المناسب إلها؟');
+  const Bg = JSON.parse(fs.readFileSync(path.join(WEB, '../public/duck/grp.json'), 'utf8')), clot = Bg.filter(([, g, i]) => g.includes('preg') && i.some((k) => Gr.condsOf('مضادات التخثر').includes(k))).map((x) => docs.find((d) => d.i === x[0]).t).join('\n');
+  const none = Gr.fromNotes('طفل عنده ألم وحرارة، شو نعطيه؟', docs.filter((d) => /Reye/.test(d.t)));
+  return all({ bp: /methyldopa/i.test(bp) && /labetalol/i.test(bp) && !/losartan|enalapril/i.test(bp), dm: /insulin/i.test(dm), ep: /ethosuximide/i.test(ep), as: /albuterol/i.test(as), clot: /Warfarin teratogenic/.test(clot), reye: !/aspirin/i.test(none) }) === true || JSON.stringify([bp, dm, ep, as, none]);
+});
+await item(103, 'no design blames earlier studies for its own way of working, and a part whose numbers no model read says so', async () => {
+  const M = await import('../src/duckPropCheck.js');
+  const own = [['qual', 'The earlier interviews were limited by small samples.'], ['trial', 'Earlier work relied mainly on controlled trials.'], ['lab', 'Earlier experiments were done only in the laboratory and do not reflect patients.'], ['lab', 'كانت التجارب مخبرية ولا تعكس ما يحدث لدى المرضى.'], ['review', 'This evidence relied heavily on published studies.'], ['sim', 'Simulated patients cannot represent real customers.']].filter(([w, s]) => !M.selfFault(s, w));
+  const fine = [['qual', 'Earlier studies used questionnaires rather than interviews.'], ['trial', 'Earlier studies were surveys rather than randomized trials.'], ['lab', 'No earlier laboratory study tested this strain.'], ['review', 'Previous reviews covered English papers only.'], ['sim', 'Simulated patients were refused at 40% of sites.']].filter(([w, s]) => M.selfFault(s, w));
+  const q = 'Design: qualitative interview study\nStudies:\n[S1] Coping with insulin (Lee, 2020). Twenty nurses were interviewed. Results: Fear of needles delayed insulin in 45% of cases.';
+  const r = await G.checkWriting(['Fear of needles delayed insulin in 45% of cases [S1].'], { q, job: 'rev', ask: async () => null, names: ['md'] }), ok = await G.checkWriting(['Fear of needles delayed insulin in 45% of cases [S1].'], { q, job: 'rev', ask: async () => '{"no":[],"slip":[]}', names: ['md'] });
+  const d = { title: 'T', design: 'qual', lang: 'ar', found: [{ k: 'a', t: 'A', au: ['Lee A'], y: 2020, ab: 'x' }], pick: ['a'], secs: {}, warn: { rev0: r.warn } };
+  return (!own.length && !fine.length && r.warn.un === 1 && !ok.warn && PP.warnsOf(d).some((x) => x.w === 'un') && ['qual', 'trial', 'lab', 'review', 'retro'].every((k) => /This study itself/.test(PP.jobQ({ ...d, topic: 'x', design: k }, 'front')))) || JSON.stringify([own, fine, r.warn, ok.warn]);
+});
+await item(104, 'the names of one thing are known for any topic, from what the AI gave it and from how a word is denied', () => {
+  const S = (t, ab) => ({ k: t, t, ab }), about = G.aboutOf({ topic: 'inhaler technique', title: 'Inhaler technique among adults with asthma in Irbid', design: 'survey', place: 'Irbid', core: [['asthma', 'copd'], ['inhaler technique'], ['knowledge']], asp: { problem: ['improper inhaler technique'], setting: ['outpatient clinic'], people: ['adult with asthma'] }, same: [['inhaler technique', 'inhalation technique', 'inhaler handling', 'use of inhalers']], area: { place: ['irbid'], country: ['jordan'], region: ['arab'] } });
+  const ad = G.aboutOf({ topic: 'non-adherence to statins', title: 'Non-adherence to statins among adults', design: 'survey', core: [['statin'], ['non-adherence']], asp: { problem: ['non-adherence'], setting: ['clinic'], people: ['older adult'] } });
+  const g = G.codeGrade;
+  return all({ name: g(S('Inappropriate handling: inhaler handling errors in asthma', 'Patients were watched.'), about) === 2, use: g(S('Correct use of inhalers in COPD outpatients', 'Patients were watched.'), about) === 2, far: g(S('Asthma genes in twins', 'Genes were studied.'), about) === 0, deny: g(S('Lack of adherence to statins', 'Adults were asked.'), ad) === 2 && g(S('Nonadherence to statins', 'Adults were asked.'), ad) === 2, other: g(S('Statins and muscle pain', 'Adults were asked.'), ad) === 0 }) === true;
 });
 
 const bad = rows.filter((r) => !r[2]);

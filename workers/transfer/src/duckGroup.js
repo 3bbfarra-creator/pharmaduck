@@ -32,7 +32,7 @@ export function groupsOf(q) {
 }
 
 const BAN = /ممنوع|غير مناسب|مش مناسب|تجنب|ما بينفع|ما بنعطي|ما بيتعطي|ما بتاخد|ما بناخد|مضاد استطباب|خطر|غير امن|مش امن|يضر|مضر|تشوه|غلط|خطا|avoid|contraindicat|not (?:be )?(?:recommended|safe|used)|should not|do not|unsafe|teratogen|harmful|risk|wrong|incorrect|❌/i;
-const SAFE = /امن(?:ه|ين)?(?![\p{L}])|مناسب|بينفع|الاختيار|خط اول|الخط الاول|الافضل|\bsafe\b|first[- ](?:line|choice)|preferred|drugs? of choice|recommended|compatible|acceptable/iu;
+const SAFE = /امن(?:ه|ين)?(?![\p{L}])|مناسب|بينفع|الاختيار|خط اول|الخط الاول|الافضل|(?<!\p{L})(?:ال)?مفضل|\bsafe\b|first[- ](?:line|choice)|preferred|drugs? of choice|recommended|compatible|acceptable/iu;
 const NOSAFE = /(?:غير|مش|مو|ليس|ما في|not|un)\s*(?:be\s+)?(?:امن\p{L}*|مناسب\p{L}*|safe|recommended|preferred|compatible)|ما بينفع/giu;
 // it forbids, and does not also recommend
 const bans = (s) => { const x = ar(s); return BAN.test(x) && !SAFE.test(x.replace(NOSAFE, ' ')); };
@@ -55,6 +55,13 @@ const TIMED = /[,،(؛;–-]\s*(?:but |بس |لكن |و)?(?:avoid\w*|not|نبع�
 const ILLS = [/\buti\b|urin|cystitis|pyelon|bacteriuria|التهاب\S* (?:ال)?(?:بول|مسالك|مثانه|كليه|كلي)|المسالك البوليه/i, /pneumonia|bronchi|\bcopd\b|chest infection|respiratory tract|التهاب\S* (?:ال)?(?:رئه|رئوي|صدر|قصبات)/i,
   /sinusitis|otitis|pharyngitis|tonsil|sore throat|scarlet|جيوب|التهاب\S* (?:ال)?(?:اذن|حلق|لوز)/i, /cellulitis|impetigo|erysipelas|\bbites?\b|mastitis|acne|leg ulcer|التهاب\S* (?:ال)?(?:جلد|نسيج)/i,
   /chlamydia|gonorrh|syphilis|trichomon|vaginosis|pelvic inflam|سيلان|زهري|كلاميديا/i, /pylori|clostrid|c\. ?diff|gastroenteritis|diarrh|campylobacter|اسهال|جرثومه المعده/i, /meningitis|سحايا/i, /dental|gingivitis|اسنان/i];
+// the other conditions the notes treat, after the infections: what a section's title is about, in both languages (owner, 2026-12-23: the
+// notes on a pregnant woman came only for an infection). Not for forIll: «β-blockers: avoid in asthma» does not make them asthma's drugs
+const CONDS = [/ضغط(?! (?:ال)?عين)|hypertens|blood pressure/i, /سكري|(?<!\p{L})(?:ال)?سكر(?!\p{L})|diabet|insulin/iu, /(?<!\p{L})(?:ال|ب|بال|لل)?(?:الم|الام|وجع|اوجاع|صداع)(?!\p{L})|مسكن|مضادات الالتهاب|\bpain|analges|headache|nsaid|opioid/iu,
+  /صرع|نوبات|تشنج|epilep|seizure|convuls/i, /(?<!\p{L})(?:ال)?ربو|asthma/iu, /تخثر|خثار|جلط|thromb|anticoag|embol|\bdvt\b/i, /شقيقه|migraine/i, /اكتئاب|قلق|depress|anxiety/i, /درقيه|thyroid/i, /غثيان|استفراغ|تقي[وا]|ترجيع|nausea|vomit|emesis/i,
+  /حموضه|حرقه|ارتجاع|قرحه|reflux|gerd|ulcer|heartburn/i, /كوليسترول|دهون|lipid|cholest/i, /ذبحه|شريان التاجي|شرايين القلب|angina|coronary/i, /فقر (?:ال)?دم|انيميا|an(?:a)?emia/i, /فصام|ذهان|psychosis|psychotic|schizo/i, /نقرس|\bgout/i, /باركنسون|parkinson/i];
+export const condsOf = (s) => { const x = ar(s); return [...illsOf(s), ...CONDS.map((re, i) => (re.test(x) ? ILLS.length + i : -1)).filter((i) => i >= 0)]; };
+export const isInfection = (k) => k < ILLS.length;
 export const illsOf = (s) => { const x = ar(s); return ILLS.map((re, i) => (re.test(x) ? i : -1)).filter((i) => i >= 0); };
 function forIll(asked, secs) {
   const want = illsOf(asked), seen = new Map();
@@ -235,12 +242,38 @@ export function orphans(now, first) {
 export const asksDrug = (q) => /علاج|بديل|(?:شو|اي|انو|ايش|وش)\s+(?:ال)?(?:دوا|دواء|مضاد|خيار)|(?<![\p{L}])[بن]?(?:ت|ن)?(?:عطي|وصف|ناخد|تاخد|صرف)|بينفع|مناسب|treat|(?:which|what)\s+(?:\w+\s+)?(?:drug|antibiotic|medic|option|agent|alternative|is safe)|\b(?:give|prescribe|suits?|recommend)/iu.test(ar(q));
 /* The site's own row for this patient, when the written answer offers nothing: «أدوية الاختيار: A، B» of a section on this group and
    this illness, as a sentence with its source. groupGuard then takes out what does not suit her. */
+// a section's own row on this patient, in its uses and never in its side effects: «بالحمل: A، B»، «حامل | A | what to avoid»،
+// «A = بالحمل» → { ds: its drugs, more: its other English words («Absence», «first trimester»), row } or null
+const SIDE = /اعراض|تداخلات|آليه|اليه|side effect|adverse|interaction|mechanism|toxicity/i;
+export function rowOf(d, gs) {
+  if (SIDE.test(ar(`${d.h || ''} ${d.en || ''}`))) return null;
+  for (const u of String(d.t || '').split(/\n|(?<=[.؛;])\s+|؛/)) {
+    const m = u.match(/^([^:=|]{2,70})([:=|])\s*(.+)$/);
+    if (!m) continue;
+    const l = m[1], r = m[2] === '|' ? m[3].split('|')[0] : m[3], hers = (x) => { const g = groupsOf(x); return gs.every((k) => g.includes(k)); };
+    const [who, what] = hers(l) ? [l, r] : m[2] === '=' && hers(r) ? [r, l] : [];
+    if (!who || BAN.test(ar(`${who} ${what}`)) || HARM.test(ar(what))) continue;
+    const ds = found(what).filter((x) => !x.cls);
+    if (!ds.length) continue;
+    const more = (who.match(/[A-Za-z][A-Za-z-]+(?: [a-z][a-z-]+)*/g) || []).filter((x) => !groupsOf(x).length && !found(x).length);
+    return { ds: ds.map((x) => ({ ...x, s: what.slice(x.at, x.end) })), more, row: u.replace(/^[\s🔑]+|[\s.؛]+$/gu, '').replace(/\s*\|\s*/, ': ').split('|')[0].trim() };
+  }
+  return null;
+}
 export function fromNotes(asked, secs) {
-  const gs = groupsOf(asked), want = illsOf(asked), en = !/[\u0600-\u06FF]/.test(asked);
+  const gs = groupsOf(asked), want = condsOf(asked), en = !/[\u0600-\u06FF]/.test(asked);
   if (!gs.length) return '';
   for (let n = 0; n < secs.length; n++) {
     const d = secs[n], t = `${d.c || ''} ${d.ce || ''} ${d.h || ''} ${d.en || ''}`, title = ar(`${d.h || ''} ${d.en || ''}`);
-    if (!gs.every((k) => GROUPS[k][0].test(title)) || (want.length && !illsOf(`${t}`).some((i) => want.includes(i)))) continue;
+    if (want.length && !condsOf(t).some((i) => want.includes(i))) continue;
+    if (!gs.every((k) => GROUPS[k][0].test(title))) {
+      const r = want.length && !d.k ? rowOf(d, gs) : null, al = allergyOf(asked), g = gs.map((k) => GROUPS[k][2]).join(' and ');
+      const ok = r ? r.ds.filter((x) => !isAllergen(al, x) && !(al.severe && crossOf(al, x.w).length)) : [];
+      if (!ok.length) continue;
+      // the row as it stands, unless an allergy took a drug out of it
+      if (!en && ok.length === r.ds.length) return `- ${r.row} [${n + 1}].`;
+      return ok.map((x) => (en ? `- ${x.s} is an option in ${g}${r.more.length ? ` (${r.more.join(', ')})` : ''} [${n + 1}].` : `- ${x.s} من الخيارات ${gs.map((k) => GROUPS[k][1]).join(' و')}${r.more.length ? ` (${r.more.join('، ')})` : ''} [${n + 1}].`)).join('\n');
+    }
     const u = String(d.t || '').split(/\n|(?<=[.؛;])\s+/).find((x) => SAFE.test(ar(x)) && !BAN.test(ar(x)) && found(x).some((y) => !y.cls));
     if (!u) continue;
     const al = allergyOf(asked), ds = Array.from(new Map(found(u).filter((x) => !x.cls && !isAllergen(al, x) && !(al.severe && crossOf(al, x.w).length)).map((x) => [x.id, u.slice(x.at, x.end)])).values());

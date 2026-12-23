@@ -89,9 +89,10 @@ export const titleQ = (p) => [
   'And "core": the topic as 3 groups of lower-case English word stems, to tell a related study from an unrelated one: first the main disease or drug, then the thing studied, then the intervention or measure, each with its synonyms. Example for storing insulin: [["type 2 diabet","type 1 diabet","diabetes mellitus","insulin"],["storage","storing","refrigerat"],["education","counsel","knowledge","practice"]].',
   'And "wide": 6 more PubMed queries for when the first ones find too little: first the same problem under its other names, then the same problem in its setting, then the neighbouring problems. Example for storing insulin: "insulin storage", "medication storage at home", "pharmacist education diabetes", "HbA1c randomized trial education".',
   'And "asp": lower-case English word stems that tell a study of this very problem from one that only shares its medicines, each with its synonyms and spellings: "problem" (what is wrong or asked, never the ordinary act alone: "above recommended temperature", "improper storage"; not "storage" of anything, not the name of the medicine), "setting" (where: "community pharmac", "primary care"), "people" (who, when they are a special group: "older adult", "university student").',
-  p.place ? 'And "area": the place in English word stems, for finding studies done near it: "place" (its own names), "country" (its country, the people\'s adjective, its other parts), "region" (ten or more neighbouring and similar countries, and the names of the region itself: "arab", "middle east").' : '',
+  'And "same": 2 to 6 groups of lower-case English names that papers use for one and the same thing of this topic, each group 2 to 8 names of one to four words: its problem under every name it has in titles, its opposite too when both measure it, the medicines\' class, the people, the setting. Never two different things in one group.',
+  p.place ? 'And "area": the place in English word stems, for finding studies done near it: "place" (its own names), "country" (its country, the people\'s adjective, its other parts), "region" (ten or more neighbouring and similar countries, and the names of the region itself: "arab", "middle east"), "ar" (the place, then its country, in Arabic).' : '',
   'JSON only, exactly:',
-  `{"titles":[{"t":"…","en":"…"}],"keys":["…"],"wide":["…"],"core":[["…"],["…"],["…"]],"asp":{"problem":["…"],"setting":["…"],"people":["…"]},${p.place ? '"area":{"place":["…"],"country":["…"],"region":["…"]},' : ''}"rq":{"en":"…","ar":"…"}}`,
+  `{"titles":[{"t":"…","en":"…"}],"keys":["…"],"wide":["…"],"core":[["…"],["…"],["…"]],"asp":{"problem":["…"],"setting":["…"],"people":["…"]},"same":[["…","…"]],${p.place ? '"area":{"place":["…"],"country":["…"],"region":["…"],"ar":["…","…"]},' : ''}"rq":{"en":"…","ar":"…"}}`,
 ].filter(Boolean).join('\n');
 
 // the AI's JSON, even with words or ``` around it
@@ -116,7 +117,7 @@ export function titlesOf(j, d = {}) {
   const list = (x, n) => (Array.isArray(x) ? x : []).map((y) => str(y, 120)).filter(Boolean).slice(0, n);
   const q = j.rq && typeof j.rq === 'object' ? j.rq : null;
   const each = (o, ks) => Object.fromEntries(ks.map((k) => [k, list((o || {})[k], 14)]));
-  return { titles, asp: each(j.asp, ['problem', 'setting', 'people']), area: each(j.area, ['place', 'country', 'region']), keys: list(j.keys, 4), wide: list(j.wide, 8), core: (Array.isArray(j.core) ? j.core : []).map((g) => list(g, 10)).filter((g) => g.length).slice(0, 4), rq: q ? '' : str(j.rq, 400), rqs: q ? { en: str(q.en, 400), ar: str(q.ar, 400) } : null };
+  return { titles, asp: each(j.asp, ['problem', 'setting', 'people']), area: each(j.area, ['place', 'country', 'region', 'ar']), same: (Array.isArray(j.same) ? j.same : []).map((g) => list(g, 8)).filter((g) => g.length > 1).slice(0, 6), keys: list(j.keys, 4), wide: list(j.wide, 8), core: (Array.isArray(j.core) ? j.core : []).map((g) => list(g, 10)).filter((g) => g.length).slice(0, 4), rq: q ? '' : str(j.rq, 400), rqs: q ? { en: str(q.en, 400), ar: str(q.ar, 400) } : null };
 }
 // the question in the proposal's language, whatever language it was in before
 export const rqOf = (d) => { const q = (d.rqs && d.rqs[d.lang === 'ar' ? 'ar' : 'en']) || d.rq || ''; return d.design === 'retro' ? q.replace(YEARS, '') : q; };
@@ -126,7 +127,7 @@ const tok = () => (currentAccount() || {}).token;
 export const signedIn = () => !!tok();
 export const checkTitles = (titles) => post('/duck/pcheck', { titles, token: tok() });
 // what a study is graded against
-const about = (d) => ({ topic: d.topic, title: d.titleEn || d.title, rq: (d.rqs && d.rqs.en) || d.rq, pop: d.pop, place: d.place, design: d.design, core: d.core, asp: d.asp, area: d.area });
+const about = (d) => ({ topic: d.topic, title: d.titleEn || d.title, rq: (d.rqs && d.rqs.en) || d.rq, pop: d.pop, place: d.place, design: d.design, core: d.core, asp: d.asp, area: d.area, same: d.same });
 export const findStudies = (d, keys, page) => post('/duck/pfind', { keys, page, about: about(d), token: tok() });
 export const getStudy = (d, ref) => post('/duck/pget', { ref, about: about(d), token: tok() });
 // 2 direct · 1 near · 0.5 weak (listed, for the student to tick) · 0 far; one saved before the grades counts as near
@@ -194,6 +195,7 @@ const head = (d) => [
   `Proposal title: ${d.titleEn || d.title}`,
   rqOf(d) ? `Research question (put it in the proposal's language if it is not): ${rqOf(d)}` : '',
   spec(d),
+  placeLine(d),
   `Writing voice (habits of style, never words to copy; vary them, and any style rule you were given comes first): ${voiceSay(d.voice, d.lang === 'ar')}`,
   lng(d),
 ].filter(Boolean).join('\n');
@@ -239,8 +241,23 @@ const localLine = (d) => {
   const n = (l) => l.map(([, k]) => `[S${k}]`).join(', '), here = localsOf(d), near = localsOf(d, 2), at = placeName(d) || 'the same place';
   return [here.length ? `Already studied in ${at}: ${n(here)}` : '', near.length ? `Studied elsewhere in ${landOf(d)}, not in ${at}: ${n(near)}\nEach of these is told with its own real place, as its abstract gives it, and never as a study of ${at}.` : ''].filter(Boolean).join('\n');
 };
+// the place and its country by all their names, which the worker reads back (placeIn in duckPropCheck.js)
+const placeLine = (d) => {
+  const a = d.area || {}, at = placeName(d); if (!at) return '';
+  const l = (x) => Array.from(new Set(x.filter(Boolean))).join(', '), c = l([...(a.country || []).slice(0, 4), (a.ar || [])[1]]);
+  return `Place names: ${l([...(a.place || []), (a.ar || [])[0], at.split(/[,،]/)[0].trim()])}${c ? `; country: ${c}` : ''}\nA study is told of ${at.split(/[,،]/)[0].trim()} or its country only when its own abstract says it was done there; any other is told with its own country, or with no place when its abstract gives none.`;
+};
 // the gap never blames earlier studies for what this one does itself
-const gapRule = (d) => (d.design === 'survey' && !simOf(d) ? 'This study itself asks people with a questionnaire, so its gap is never that earlier studies relied on what people report, or lacked objective or observed data: it is what they did not ask, whom, or where.' : d.design === 'retro' ? 'This study itself reads existing records, so its gap is never that earlier studies were retrospective or relied on records: it is what they did not count, in whom, or where.' : '');
+const GAPS = {
+  survey: ['asks people with a questionnaire', 'relied on what people report, or lacked objective or observed data', 'did not ask, whom, or where'],
+  sim: ['sends trained visitors to each site once', 'used simulated patients or single visits, or watched and did not ask', 'did not request, at which sites, or what they left unrecorded'],
+  retro: ['reads existing records', 'were retrospective or relied on records', 'did not count, in whom, or where'],
+  qual: ['interviews a small number of people', 'were qualitative, had small samples or cannot be generalized', 'did not ask about, whom, or where'],
+  trial: ['is a controlled trial', 'were trials, or took place under controlled conditions', 'did not try, in whom, for how long, or which outcome they left unmeasured'],
+  lab: ['works in the laboratory', 'were done in vitro or in the laboratory', 'did not test: which substance, organism, concentration or condition'],
+  review: ['reads published studies', 'relied on published studies or on what their authors reported', 'did not cover: which years, languages, people, places or outcomes'],
+};
+const gapRule = (d) => { const g = GAPS[simOf(d) ? 'sim' : d.design]; return g ? `This study itself ${g[0]}, so its gap is never that earlier studies ${g[1]}: it is what they ${g[2]}.` : ''; };
 const LOCAL_RULE = 'So the gap is never that studies or data from there are absent, lacking or missing: say what those studies measured, and exactly what they leave open that this title answers (another act, another setting, other people, another time).';
 
 // the requests, in order: the front (introduction, problem, objectives), the review in batches, a trial's plan, the methodology
@@ -799,8 +816,8 @@ export const coverOf = (d) => coverLines(writeSetup(d), d.lang === 'ar');
 // One saved before 2026-12-23 has the bare name or number
 export function warnsOf(d) {
   const h = headsOf(d), all = studies(d), P = partsOf(d);
-  return Object.entries(d.warn || {}).flatMap(([job, w]) => (w ? ['res', 'name', 'num'].flatMap((k) => (w[k] || []).map((y) => {
+  return Object.entries(d.warn || {}).flatMap(([job, w]) => (w ? [...(w.un ? [{ w: 'un', sec: job === 'front' ? h.intro : job.startsWith('rev') ? [h.rev, (P[+job.slice(3)] || {}).t].filter(Boolean).join(': ') : h.meth, study: '', x: '', have: '' }] : []), ...['res', 'name', 'num', 'place'].flatMap((k) => (w[k] || []).map((y) => {
     const o = typeof y === 'object' ? y : k === 'res' ? { n: y } : { x: y }, s = all[o.n - 1], t = job.startsWith('rev') ? (P[+job.slice(3)] || {}).t : '';
     return { w: k, sec: job.startsWith('rev') ? [h.rev, t].filter(Boolean).join(': ') : h[job === 'front' ? o.i : job] || h.meth, study: s ? `${who(s) || s.t.slice(0, 60)} (${s.y || 'n.d.'})` : '', x: o.x || '', have: (o.have || []).join(', ') };
-  })) : []));
+  }))] : []));
 }
