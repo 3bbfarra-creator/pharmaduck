@@ -1282,7 +1282,9 @@ async function trust(env, day, { q, a, secs, file, seen, hist, p, verify, dose =
 }
 
 let embAt = 0, embDone = false;
-const devCall = async (env, body, now) => !!(await devOf(env, body && body.token, now));
+// who opens Quack's tools of /dev: the owner; every developer only where DUCK_TOOLS is «dev», the test site (owner, 2026-12-23)
+const toolsOf = async (env, body, now) => { const a = await devOf(env, body && body.token, now); return a && (a.isAdmin || env.DUCK_TOOLS === 'dev') ? a : null; };
+const devCall = async (env, body, now) => !!(await toolsOf(env, body, now));
 const REP_DAY = 20;
 
 // a question in the same words, whatever its case, hamza or question mark; signs and numbers count («D(+)», «1.4»)
@@ -1524,7 +1526,7 @@ async function duckOf(path, body, env, now, ip, origin) {
     return [200, { ok: true }];
   }
   if (path === '/duck/reports' || path === '/duck/fix') {
-    const who = await devOf(env, body && body.token, now);
+    const who = await toolsOf(env, body, now);
     if (!who) return [403, { error: 'dev' }];
     await ensureTrust(env);
     if (path === '/duck/fix') {

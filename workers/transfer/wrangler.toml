@@ -52,6 +52,7 @@ DUCK_READS_DAY = "2500000"  # database rows Quack may read a day, half of what D
 DUCK_DRAW_DAY = "5"         # pictures with a drawing a device sends to the strong models a day; the rest start with Qwen and Gemma
 DUCK_IP_DAY = "200"         # guests' questions per network a day (a university's Wi-Fi is one network; signed-in students have their account's own limit)
 DUCK_OPEN = "dev"           # who may use Quack until the owner sets the switch on /dev: dev, all (src/duckUse.js)
+DUCK_TOOLS = "admin"        # Quack's tools on /dev: admin = the owner alone, dev = every developer (the test site, staging.yml)
 DUCK_DEV_SHARE = "0.2"      # of each model's day for the developers' tests on /dev
 DUCK_SHARE = "1"            # of each model's day for this worker: the test site shares the keys with the real one once Quack is published
 

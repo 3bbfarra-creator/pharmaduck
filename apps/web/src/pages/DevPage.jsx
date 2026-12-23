@@ -1,15 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { Link, Navigate } from 'react-router-dom';
-import { PencilRuler, Pencil, Eye, EyeOff, Upload, Trash2, Hammer, Megaphone, ToggleLeft, History, FileQuestion, BookMarked, ChevronLeft, KeyRound, Gamepad2, FileText, PanelsTopLeft, BarChart3, Copy, Download, Sparkles, UserPlus, Users, FlaskConical } from 'lucide-react';
-import { useTw, setEditing, setPreview, twEdit, discardTweaks, publishTweaks, TwIcon } from '@/lib/tweaks';
+import { PencilRuler, Pencil, Eye, EyeOff, Upload, Trash2, Hammer, Megaphone, ToggleLeft, History, FileQuestion, BookMarked, ChevronLeft, KeyRound, Gamepad2, FileText, PanelsTopLeft, BarChart3, Copy, Download, Sparkles, UserPlus, Users, FlaskConical, Bot } from 'lucide-react';
+import { useTw, seesDuckTools, setEditing, setPreview, twEdit, discardTweaks, publishTweaks, TwIcon } from '@/lib/tweaks';
 import { listChallenges, discardChallenge, untrialChallenge, linkOf } from '@/lib/devchal';
 import { adminPost } from '@/lib/account';
-import DuckUse from '@/components/DuckUse';
-import DuckCheck from '@/components/DuckCheck';
-import DuckEval from '@/components/DuckEval';
-import DuckReports from '@/components/DuckReports';
-import { DuckUnderstand, DuckMissed } from '@/components/DuckMind';
 
 const SHOW_DUCK = !!(import.meta.env.VITE_TEST_SITE || import.meta.env.DEV);   // «اسأل البطة» is on the test site only (App.jsx)
 
@@ -164,12 +159,12 @@ export default function DevPage() {
         <Tool icon={KeyRound} title="الأكواد والنصوص" sub="اصنع كود لـ«أن تكون صيدلياً» أو Mega Duck وحدد شو بيعطي، وزيد نصوص جديدة" to="/dev/codes" />
       </section>
 
-      {SHOW_DUCK && <DuckUse />}
-      {SHOW_DUCK && <DuckCheck />}
-      {SHOW_DUCK && <DuckReports />}
-      {SHOW_DUCK && <DuckMissed />}
-      {SHOW_DUCK && <DuckUnderstand />}
-      {SHOW_DUCK && <DuckEval />}
+      {SHOW_DUCK && seesDuckTools(st) && (
+        <section className="pd-dv-card">
+          <h2><Bot size={18} /> Quack</h2>
+          <Tool icon={Bot} title="أدوات Quack" sub="الاستهلاك ومين بيستعمله، فحص الموديلات، الأخطاء، شو ما فهم، وامتحاناته" to="/dev/quack" />
+        </section>
+      )}
 
       {st.admin && (
         <section className="pd-dv-card">

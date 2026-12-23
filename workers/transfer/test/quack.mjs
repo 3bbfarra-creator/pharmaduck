@@ -1742,6 +1742,17 @@ await item(114, 'the meter: used, limit and parts from the server, nothing count
       acct: u(acct) === '0/60' && acct.use.up === undefined, owner: own.use.free === 1 && own.use.max === undefined, phone: u(phone) === '0/5' }) === true || JSON.stringify([zero, one.use, same.use, same.cached, deck.s, deck.use, none.s, none.use, k0.use, k1.use, k2.use, k3.use, acct, own, phone]);
   } finally { globalThis.fetch = g0; }
 });
+await item(115, "Quack's tools: the owner alone where DUCK_TOOLS is admin (or missing), every developer on the test site, a student never", async () => {
+  const { L, D } = await sqlite(`CREATE TABLE sessions (token_hash TEXT PRIMARY KEY, account TEXT, seen INTEGER); CREATE TABLE accounts (id TEXT PRIMARY KEY, email TEXT, email_ok INTEGER, avatar TEXT, uname TEXT)`), crypto = await import('node:crypto'), now = Date.now();
+  const tok = (id, email, uname) => { const t = `${id}-token-1234567890abcd`; L.prepare('INSERT INTO accounts VALUES (?, ?, 1, NULL, ?)').run(id, email, uname); L.prepare('INSERT INTO sessions VALUES (?, ?, ?)').run(crypto.createHash('sha256').update(t).digest('hex'), id, now); return t; };
+  const who = { owner: tok('own', 'boss@x.co', 'boss'), dev: tok('dev', 'd@x.co', 'faraj'), student: tok('stu', 's@x.co', 'someone') }, out = {};
+  for (const tools of ['admin', undefined, 'dev']) for (const [w, token] of Object.entries(who)) {
+    const s = [];
+    for (const p of ['usage', 'reports', 'eval']) s.push((await duck('/duck/' + p, { id: 'devT', token }, env({ DB: D, ADMIN_EMAILS: 'boss@x.co', DUCK_TOOLS: tools }), now, '1.1.1.1', 'https://x'))[0] !== 403);
+    out[`${tools}:${w}`] = s.every(Boolean) ? 'all' : s.some(Boolean) ? 'some' : 'none';
+  }
+  return all({ admin: out['admin:owner'] === 'all' && out['admin:dev'] === 'none' && out['admin:student'] === 'none', missing: out['undefined:dev'] === 'none', test: out['dev:owner'] === 'all' && out['dev:dev'] === 'all' && out['dev:student'] === 'none' }) === true || JSON.stringify(out);
+});
 
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, 500)}`}`));
