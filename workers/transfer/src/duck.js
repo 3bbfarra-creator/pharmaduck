@@ -1456,7 +1456,7 @@ async function duckOf(path, body, env, now, ip, origin) {
 
   // a research: its own way from the sources to the references (duckPaper.js)
   if (size) {
-    const key = new Request(`https://duck.cache/${await sha(['paper6', q, body.lang, body.form, size, seen, file ? file.t : ''].join('|'))}`);
+    const key = new Request(`https://duck.cache/${await sha(['paper7', q, body.lang, body.form, size, seen, file ? file.t : ''].join('|'))}`);
     const hit = await store.match(key);
     if (hit) return [200, { ...(await hit.json()), cached: true }];
     // in two requests (body.gather first): the sources, counted, then the writing, which finds them here and is not counted again

@@ -99,9 +99,13 @@ function U(ctx, T, rtl, w, s, V = 'tiles') {
     },
     // a table: its rows as units, the head drawn again at the top of a new page
     table(head, rows) {
-      const n = head.length, first = n > 2 ? 0.28 : 0.4;
+      const n = head.length, first = n > 4 ? 0.2 : n > 2 ? 0.28 : 0.4;
       const cw = head.map((_, k) => (k === 0 ? w * first : (w * (1 - first)) / (n - 1)));
-      const ts = Math.max(20, (n > 4 ? 24 : 27) * s), pad = 14 * s;
+      const t0 = Math.max(20, (n > 4 ? 24 : 27) * s), pad = 14 * s;
+      // small enough that the longest word stays whole in its column («Osteoarthriti s»)
+      ctx.font = f(700, t0);
+      const over = Math.max(1, ...[head, ...rows].flatMap((r) => r.flatMap((t, k) => String(t || '').split(/\s+/).map((x) => ctx.measureText(x).width / (cw[k] - pad * 2)))));
+      const ts = Math.max(17 * s, Math.floor(t0 / over));
       const row = (cells, isHead) => {
         const Ls = cells.map((t, k) => fit(ctx, t || '—', cw[k] - pad * 2, 999, { max: ts, min: ts, lh: 1.4, weight: isHead || k === 0 ? 700 : 400 }));
         const rh = Math.max(...Ls.map(heightOf)) + pad * 2;

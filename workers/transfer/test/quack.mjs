@@ -694,6 +694,13 @@ await item(29, 'the year of a paper is its record\'s, never one written on its p
   const { hits } = await W.webRefs({ TAVILY_API_KEY: 'x' }, 'anemia'), y = (n) => (hits.find((h) => h.url.endsWith(n)) || {}).y;
   return all({ record: y('PMC1') === 2023, title: y('PMC2') === 2024 });
 });
+await item(29, 'a copied line number, a table under the conclusion, a small first letter, stray asterisks', async () => {
+  const P = await from(path.join(SRC, 'duckPaper.js')), secs = [{ i: 'a', h: 'x', s: '', t: 'Methotrexate is first for hands.', ref: 'A. 2024.' }], plan = { kind: 'topic', items: [], check: [] };
+  const t = '# عنوان\n## rheumatoid arthritis\nكلام قديم عن العلاج [1].\n## الخاتمة\nالخلاصة هون.\n| وجه | RA |\n|---|---|\n| العلاج | Methotrexate |';
+  const r = P.applyRev(t, { fix: [{ n: 3, text: '3: العلاج الأول Methotrexate و*HLA-DQA1* و DRB1*04 [1].' }] }, secs, '');
+  const a = P.finish(r.text, plan, secs, 'اكتب بحث', 'ar').a;
+  return all({ num: !/^3:/m.test(a) && /العلاج الأول Methotrexate/.test(a), table: a.indexOf('| وجه') < a.indexOf('## الخاتمة') && a.includes('## جدول المقارنة\n|'), cap: a.includes('## Rheumatoid arthritis'), star: a.includes('HLA-DQA1 ') && !a.includes('*HLA') && a.includes('DRB1*04') });
+});
 await item(29, 'no source: no paper, and not counted', async () => {
   const r = await paper({ tavily: [] });
   return all({ says: /ما لقيت ولا مصدر/.test(r.a), none: r.none === 1, free: r.used === 0, kept: r.kept === 0 });

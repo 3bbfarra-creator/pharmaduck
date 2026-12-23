@@ -67,7 +67,7 @@ const LABELS = { ar: ['التعريف', 'السبب', 'المواضع', 'الأ�
 // the owner's 12 rules (2026-12-22). General on purpose: no disease, drug or answer of a test may be written here
 const RULES = (l) => `قواعد المحتوى:
 - الأولوية لملفات المساق وملف الطالب. إذا خالفتها إرشادات أحدث: اكتب معلومة المساق، وبعدها جملة توضّح الفرق ومصدره. ما تخفي التعارض.
-- وصف أو تصنيف قديم أو مبسّط: قل إنه تقليدي، واذكر الفهم الحالي جنبه. ما تعرضه كحقيقة كاملة.
+- وصف أو تصنيف قديم أو مبسّط: قل إنه تقليدي، واذكر الفهم الحالي جنبه. ما تعرضه كحقيقة كاملة، ولا بالعنوان والملخص والمقدمة والجدول والخاتمة.
 - العلاج: الخط الأول أول إشي وبعده البدائل بأسمائها ومتى بنلجأ إلها، البديل من نفس الفئة قبل الفئة الأقوى. علاج النوبة أو الحالة الحادة لحاله، والعلاج طويل الأمد لحاله. جنب كل دواء دوره: يسكّن، يعدّل المرض، أو يقي. العلاج غير الدوائي إذا أساسي. إذا الدليل ضعيف أو الإرشادات بتوصي ضد دواء، قولها معه. دواء مذكور بملف المساق مش معناه إنه الخيار الأول: ما تقدّمه هيك إلا إذا المصادر بتقول.
 - مقارنة أمراض أو أنواع: لكل واحد عنوان «## » فيه اسمه الإنجليزي، وتحته نفس الأقسام الخمسة بنفس الترتيب «### »: ${LABELS[l].join('، ')} (${LABELS[l][2]}: الأعضاء أو الأماكن اللي بيصيبها). قسم ما إله مصدر: اكتب تحته «${NOT_HERE[l]}» وما تتركه فاضي ولا تحذفه.
 - المقارنة إلها جدول markdown بعد الأقسام: عمود لكل نوع، وصف لكل وجه، ومنها العلاج (الحاد والطويل الأمد). كل معلومة بالجدول لازم تكون مكتوبة بالنص وبنفس المعنى.
@@ -166,7 +166,7 @@ const cells = (l) => l.split('|').length;
 // j: the reviewer's JSON · a change is taken only when it cites real sources, brings no number of its own and keeps the line's shape
 export function applyRev(text, j, secs, q) {
   const m = mapOf(text), src = srcText(secs, q), arr = (x) => (Array.isArray(x) ? x : []);
-  const one = (x) => tidy(x).replace(/\s*\n\s*/g, ' ').trim();
+  const one = (x) => tidy(x).replace(/\s*\n\s*/g, ' ').trim().replace(/^\d{1,3}:\s+/, '');   // the line's number, copied with it
   const sound = (t) => t && !/^\s*\d+[.)]\s.*\bdoi\b/i.test(t) && cited(t).every((n) => n >= 1 && n <= secs.length) && !numCheck(t, src).length;
   const out = m.map((x) => [x.l]);
   let n = 0;
@@ -209,10 +209,15 @@ export function readPaper(a) {
 // the same order in every paper: the abstract first, each thing's parts in one order, the conclusion last
 export function inOrder(text, plan) {
   const cut = (ls, re) => ls.reduce((o, l) => { if (re.test(l) || !o.length) o.push([]); o[o.length - 1].push(l); return o; }, []);
-  const parts = cut(text.split('\n').map((l) => (HEAD.test(l) && !/^#\s/.test(l) && (PLAIN.test(bare(l)) || /^(?:introduction|المقدمة|مقدمة)$/i.test(bare(l))) ? `## ${bare(l)}` : l)), /^#{1,2}\s/);
+  let parts = cut(text.split('\n').map((l) => (HEAD.test(l) && !/^#\s/.test(l) && (PLAIN.test(bare(l)) || /^(?:introduction|المقدمة|مقدمة)$/i.test(bare(l))) ? `## ${bare(l)}` : l)), /^#{1,2}\s/);
   const full = (p) => !PLAIN.test(bare(p[0])) || p.slice(1).some((l) => l.trim() && !Object.values(NOT_HERE).includes(l.trim()));
   const at = (p) => (/^#\s/.test(p[0]) ? 0 : END.test(bare(p[0])) ? 3 : PLAIN.test(bare(p[0])) ? 1 : 2);
   const rank = (s) => { const n = LABEL.findIndex((re) => re.test(bare(s[0]))); return !HEAD.test(s[0]) || /^##\s/.test(s[0]) ? -1 : n < 0 ? 3.5 : n; };
+  // a table left under the conclusion is a section of its own, before it
+  parts = parts.flatMap((p) => {
+    const rows = p.filter((l) => ROW.test(l)), rest = p.filter((l) => !ROW.test(l));
+    return rows.length && END.test(bare(p[0])) ? [[/[\u0600-\u06FF]/.test(rows.join('')) ? '## جدول المقارنة' : '## Comparison', ...rows, ''], rest] : [p];
+  });
   return parts.filter(full).map((p) => (plan.kind === 'diseases' && at(p) === 2 ? cut(p, /^###\s/).sort((a, b) => rank(a) - rank(b)).flat() : p))
     .sort((a, b) => at(a) - at(b)).flat().join('\n');
 }
@@ -245,7 +250,7 @@ export function finish(text, plan, secs, q, lang, qa = false) {
     if (!d) return '';
     if (!at.has(d.ref)) { order.push(d); at.set(d.ref, order.length); }
     return ` [${at.get(d.ref)}]`;
-  }).replace(/( \[\d{1,2}\])(?=\1)/g, '').replace(/\n{3,}/g, '\n\n').trim();
+  }).replace(/( \[\d{1,2}\])(?=\1)/g, '').replace(/^(#{1,4} )([a-z])(?=[a-z]*(?:\s|$))/gm, (_, h, c) => h + c.toUpperCase()).replace(/(?<![*\w])\*([^*\s|][^*|\n]*)\*(?![*\w])/g, '$1').replace(/\n{3,}/g, '\n\n').trim();
   return { a: `${body}\n\n## References\n\n${order.map((d, k) => `${k + 1}. ${d.ref}`).join('\n')}`, secs: order, tell };
 }
 
