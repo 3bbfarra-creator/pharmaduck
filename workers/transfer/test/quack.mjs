@@ -1391,6 +1391,32 @@ await item(76, 'a file is there and the writer asks for it: another provider ans
   }
   return bad.length ? bad.join(' | ') : true;
 });
+await item(77, 'the router is out for the day: a risky question that gets «ناسي تكتب سؤالك» back is written again', async () => {
+  let n = 0;
+  const r = await ask({ q: 'ست حامل صار معها anaphylaxis من البنسلين قبل، وهلأ عندها UTI. شو الخيارات؟', ids: [953] }, { main: () => (n++ ? 'Nitrofurantoin من أدوية الاختيار عند الحامل، ونتجنبه قريب من الولادة [1].' : 'باين إنك ناسي تكتب سؤالك. تفضل اكتبه وخلينا نحله سوا.'), web0: 1 });
+  return all({ again: n > 1, a: /Nitrofurantoin/.test(r.a) && !/ناسي/.test(r.a) }) === true || r.a;
+});
+await item(77, 'a drug cut out of the middle leaves no «when is contraindicated», and an answer with no drug left keeps no headings', async () => {
+  const q = 'Pregnant patient, previous anaphylaxis to amoxicillin, now has cystitis. Which antibiotic?';
+  const a = Gr.groupGuard('Nitrofurantoin can be used in pregnancy where penicillin or cephalexin is unsuitable [1]', Gr.groupsOf(q), [{ h: 'UTI in pregnancy', t: 'Nitrofurantoin is an option in pregnancy.' }], '', q).a;
+  const b = Gr.onlyWarnings('* ليش: لأنها حامل [1]\n* عيوب وباقي الخيارات المتاحة:\n- Co-trimoxazole وCiprofloxacin ممنوعين بالحمل [1].\nفي دوا ما بينفع لحساسية البنسلين، فما كتبناه.', ['ok', 'none', 'ok', '']);
+  return all({ a: /^Nitrofurantoin can be used in pregnancy \[1\]/.test(a), b: b.a === '- Co-trimoxazole وCiprofloxacin ممنوعين بالحمل [1].\nفي دوا ما بينفع لحساسية البنسلين، فما كتبناه.' && b.lines.length === 2 }) === true || [a, b.a].join(' || ');
+});
+await item(78, 'two proposals read whole on real models: brackets of several studies, places by their real names, patients who are not staff, no objective twice', () => {
+  const found = [1, 2, 3].map((n) => ({ k: 'k' + n, t: 'T', au: [`Smith${n} A`, "Lee B", "Kim C"], y: 2020, ab: 'x' }));
+  const d = { ...TR(), design: 'survey', lang: 'ar', place: 'الضفة الغربية', pop: 'كبار السن', pick: found.map((x) => x.k), found, start: '2027-01', secs: { obj: 'الهدف العام: س.\n1. تقييم انتشار واستخدام أدوية ارتفاع الضغط بانتظام بين كبار السن.' } };
+  const j = { design: 'المسح المقطعي يلائم الأهداف كما في دراسات سابقة [S1, S2, S3].', setting: 'صيدليات المجتمع.', sample: 'معايير الاشتمال: من بلغ 60 عاماً فأكثر ويتناول أدوية ارتفاع الضغط. تُستبعد الحالات الحرجة.', collect: 'استبانة.', analysis: 'التحليل الوصفي.', ethics: 'موافقة.', limits: 'حدود.',
+    defs: [{ t: 'الالتزام', d: 'تناول أدوية ارتفاع الضغط كما وُصفت دون ترك جرعات' }], vars: { dep: ['الالتزام'], ind: ['العمر'] }, ask: [{ v: 'استعمال الدواء', who: 'كبار السن في الصيدليات', q: 'هل تتناول أدوية ارتفاع الضغط بانتظام؟', per: 'آخر 3 أشهر' }], tests: [{ o: 1, v: 'الالتزام', t: 'التكرار' }], sites: { kind: 'صيدليات المجتمع', areas: ['الخليل', 'سلفع', 'طوباس'], from: 'نقابة الصيادلة' } };
+  const m = PP.jobOf('meth', j, d).secs, md = PP.assemble({ ...d, secs: { ...d.secs, ...m } }).body;
+  const en = PP.jobOf('meth', { ...j, design: 'x', setting: 'x', sample: 'x', collect: 'x', analysis: 'x', ethics: 'x', limits: 'x', ask: [{ v: 'dispensing', who: 'pharmacists', q: 'How often do you dispense antibiotics?', per: 'the past 3 months' }] }, { ...d, lang: 'en', place: 'Gaza Strip' }).secs;
+  const f = PP.jobOf('front', { intro: 'مقدمة.', problem: 'مشكلة.', signif: 'أهمية.', obj: 'الهدف العام: س.\n1. تقييم انتشار الالتزام بالأدوية.\n2. قياس مستوى المعرفة والسلوك وممارسة الصيدلية لدى المشاركين.\n3. تحديد العوامل المرتبطة بالالتزام.\n4. تحديد مستوى المعرفة والسلوك وممارسة الصيدلية عند كبار السن.' }, d).secs.obj;
+  return all({ refs: !/S\d/.test(md) && /سابقة \[1[^\]]*3\]|\[1\]\s*\[2\]\s*\[3\]/.test(md), patients: m.sites.staff === false, staff: en.sites.staff === true, names: m.sites.areas.length === 11 && !m.sites.areas.includes('سلفع') && m.sites.areas.includes('القدس'), gaza: en.sites.areas.length === 5, ticket: /60 عاماً/.test(m.sample), the: !/the the/i.test(en.ask[0].q), obj: (f.match(/^\d\./gm) || []).length === 3 });
+});
+await item(78, 'a study named without brackets («S1 found…») has told its result, and «antimicrobial» or «alongside» is no drug', async () => {
+  const N = await import('../src/duckNames.js');
+  const r = await ask(REV, { main: JSON.stringify({ md: 'S1 found that 62% stored insulin above 30 degrees.\nPatients had knowledge improved by 15% [S2].' }) });
+  return all({ res: !(r.chk.warn && (r.chk.warn.res || []).length), words: N.subsOf('antimicrobial resistance alongside knowledge').size === 0 });
+});
 
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, 500)}`}`));

@@ -217,7 +217,7 @@ function named(md, d) {
   return back(String(md))
     // a bare «S15», and a sentence whose subject is a number in brackets («[S19] reviewed 71 studies»)
     .replace(/\(\s*\[?S(\d{1,2})\]?\s*\)/g, '[S$1]')
-    .replace(/(?<![[\p{L}\d])S(\d{1,2})(?![\]\p{L}\d])/gu, (m, n) => (all[n - 1] ? by(n) : m))
+    .replace(/(?<![[\p{L}\d])S(\d{1,2})(?![\]\p{L}\d]|[^[\]\n]*\])/gu, (m, n) => (all[n - 1] ? by(n) : m))
     .replace(/(^|(?<!\bal)[.!?;:]\s+|(?:,|\b(?:and|while|whereas|but))\s+)\[S(\d+)\](?=\s+(?:also |then |further |additionally )?[a-z]{3,}(?:ed|s|found|did)\b)/gmu, (m, b, n) => (all[n - 1] ? b + by(n) : m))
     // in Arabic the verb has no one form: a number that opens its sentence, or follows a conjunction, is its subject
     .replace(/(^|(?<!\bal)[.؟!؛:]\s+|(?:بينما|لكن|أما|حين|أن|ثم)\s+|(?<=\s)و)\[S(\d+)\](?=\s+(?!و)[\u0621-\u064A])/gmu, (m, b, n) => (all[n - 1] ? `${b}${b === 'و' ? ' ' : ''}${by(n)}` : m))
@@ -362,6 +362,16 @@ function onePeriod(md, d) {
 }
 // the general objective says the period; each specific one need not
 const once = (md, d) => { const p = recPeriod(d); return !p || !md.split(/\n\s*[1١]/)[0].includes(p) ? md : md.split('\n').map((l) => (/^\s*[\d٠-٩]+[.)-]\s/.test(l) ? l.replace(new RegExp(`\\s*(?:(?:في|خلال) (?:الفترة )?|للفترة |(?:in|during) the period )?${p}`, 'g'), '') : l)).join('\n'); };
+// an objective that measures what an earlier one does goes: the same first words after its verb
+function noTwin(md) {
+  const seen = new Set(), nums = (md.match(/^\s*\d+[.)]\s/gm) || []).length; let left = nums, k = 0;
+  return md.split('\n').filter((l) => {
+    const m = l.match(/^\s*\d+[.)]\s+(?:to\s+)?\S+\s+(.*)/i); if (!m) return true;
+    const key = m[1].toLowerCase().split(/[^\p{L}\d-]+/u).map((w) => w.replace(/^(?:و?ال|و(?=\p{L}{4}))/u, '')).filter((w) => w.length > 2 && !/^(?:the|and|for|with|among|من|في|على)$/.test(w)).slice(0, 4).join(' ');
+    if (seen.has(key) && left > 3) { left--; return false; }
+    seen.add(key); return true;
+  }).map((l) => l.replace(/^(\s*)\d+(?=[.)]\s)/, (_, s) => `${s}${++k}`)).join('\n');
+}
 const said = (w, k) => String(w.tr[k] ?? '').trim();
 // a decision as the file prints it: Quack's with the studies it comes from
 const planned = (d, k) => { const p = !typed(d)[k] && ((d.secs || {}).plan || {})[k]; return (p && p.p) || said(writeSetup(d), k); };
@@ -507,7 +517,8 @@ function defsOf(j, d) {
 // the thing whose prevalence is asked cannot be the ticket in
 function openTo(md, d) {
   const x = objs(d).map((o) => o.match(/prevalence[^.]*? of (.+?)(?= among| in | between| based|[.,]|$)/i) || o.match(/(?:انتشار|شيوع) (.+?)(?= لدى| بين| في | عند|[.،]|$)/)).filter(Boolean).map((m) => m[1]);
-  const ws = x.flatMap((y) => y.toLowerCase().split(/\s+/)).map((y) => y.replace(/^(?:ال|و)/, '').slice(0, 7)).filter((y) => y.length > 4 && !/^(?:medicat|medicin|patient|استخدا|أدوية|potenti)/.test(y));
+  // adherence is counted, not the disease or its drug: who takes the drug is still the ticket in
+  const ws = x.map((y) => (y.match(/(?:non-?)?(?:adheren|complian|regular)\w*|\S*(?:التزام|امتثال|انتظام)\S*/gi) || [y]).join(' ')).flatMap((y) => y.toLowerCase().split(/\s+/)).map((y) => y.replace(/^(?:ال|و)/, '').slice(0, 7)).filter((y) => y.length > 4 && !/^(?:medicat|medicin|patient|استخدا|أدوية|potenti)/.test(y));
   if (!ws.length) return md;
   let hit = false;
   const out = String(md).split('\n').map((l) => sents(l).filter((s) => { const b = /inclu(?:sion|de)|eligib|معايير (?:الاشتمال|الإدراج|الشمول)|تشمل|يُدرج/i.test(s) && !/exclu|استبعاد/i.test(s) && !/whether or not|with(?: and|\/) ?without|regardless|سواء/i.test(s) && ws.some((y) => s.toLowerCase().includes(y)) || /(?:without|lack\w*|no|not (?:receiv|prescrib|us)\w*|تفتقر|بدون|دون|لا تحتوي|لم (?:يستعمل|يستخدم|يتناول|توصف)\S*)\s/i.test(s) && /exclu|استبعاد|تُ?ستبعد/i.test(s) && ws.some((y) => s.toLowerCase().includes(y)); hit = hit || b; return !b; }).join(' ')).join('\n').trim();
@@ -524,19 +535,20 @@ function askOf(x, k, d) {
   if (!o.v || o.q.length < 10) return null;
   if (d.design === 'survey' && !simOf(d) && (k === 0 || DOES.test(o.v))) {
     if (!/\d/.test(o.per) || !WHEN.test(o.per)) o.per = ((o.q.match(ar ? /(?:آخر|خلال)[^،؟]{0,20}\d+ (?:أيام|أسابيع|أشهر|شهور|شهراً?)/ : /(?:past|last) \d+ \w+/i) || [])[0]) || (ar ? 'آخر 3 أشهر' : 'past 3 months');
-    if (!WHEN.test(o.q)) o.q = ar ? `خلال ${o.per}: ${o.q}` : `In the ${o.per}: ${o.q[0].toLowerCase()}${o.q.slice(1)}`;
+    if (!WHEN.test(o.q)) o.q = ar ? `خلال ${o.per}: ${o.q}` : `In the ${o.per.replace(/^the /i, '')}: ${o.q[0].toLowerCase()}${o.q.slice(1)}`;
   }
   return o;
 }
 // who the survey is about can read for a living
-const STAFF = /pharmacist|dispenser|physician|doctor|nurse|staff|technician|professional|personnel|صيادل|صيدلي|أطباء|طبيب|ممرض|عاملين|كادر/i;
-const READERS = /student|pharmacist|physician|doctor|nurse|teacher|طلب[ةه]|طلاب|صيادل|صيدلي|أطباء|ممرض|معلم/i;
+const STAFF = /pharmacist|dispenser|physician|doctor|nurse|staff|technician|professional|personnel|صيادل|صيدلي(?!ات|ة)|أطباء|طبيب|ممرض|عاملين|كادر/i;
+const READERS = /student|pharmacist|physician|doctor|nurse|teacher|طلب[ةه]|طلاب|صيادل|صيدلي(?!ات|ة)|أطباء|ممرض|معلم/i;
 function surveyOf(o, j, d) {
   const ar = d.lang === 'ar', x = j.sites || {}, asked = str(((Array.isArray(j.ask) ? j.ask : [])[0] || {}).who, 110) || d.pop || '', kind = str(x.kind, 60).replace(/\d+/g, '').trim();
   if (kind) {
     // one who works at the site answers for it: a pharmacy has one or two pharmacists, not fifteen
     o.sites = { staff: STAFF.test(asked), kind, areas: Array.from(new Set((Array.isArray(x.areas) ? x.areas : []).map((y) => str(y, 40)).filter((y) => y && !/\d/.test(y)))).slice(0, 16), from: str(x.from, 140).replace(/[.]+$/, '') };
     if (o.sites.areas.length < 2) o.sites.areas = [];
+    else { const g = GOVS.filter(([re]) => re.test(d.place || '')); if (g.length) o.sites.areas = g.flatMap((y) => y[ar ? 2 : 1]); }
     // the numbers of places are the printed ones
     o.sample = o.sample.split('\n').map((l) => sents(l).filter((s) => !/\d+\s+(?:[\w-]+\s+){0,3}(?:pharmac|clinic|cent(?:er|re)|site|facilit|صيدلي|عياد|مرك)/i.test(s)).join(' ')).join('\n').trim() || o.sample;
     // how the places are drawn is printed, and once
@@ -548,6 +560,11 @@ function surveyOf(o, j, d) {
 }
 // how the computed sample is shared among the places: about 15 people at each, the same number of places in every area
 const PER_SITE = 15;
+// the governorates here, by name: an Arabic proposal came with «سلفع» and without القدس (2026-12-23)
+const GOVS = [
+  [/west bank|الضفة/i, ['Jenin', 'Tubas', 'Tulkarm', 'Nablus', 'Qalqilya', 'Salfit', 'Ramallah and Al-Bireh', 'Jericho', 'Jerusalem', 'Bethlehem', 'Hebron'], ['جنين', 'طوباس', 'طولكرم', 'نابلس', 'قلقيلية', 'سلفيت', 'رام الله والبيرة', 'أريحا والأغوار', 'القدس', 'بيت لحم', 'الخليل']],
+  [/gaza strip|قطاع غزة/i, ['North Gaza', 'Gaza', 'Deir al-Balah', 'Khan Younis', 'Rafah'], ['شمال غزة', 'غزة', 'دير البلح', 'خان يونس', 'رفح']],
+];
 function sitesPart(d) {
   const x = (d.secs || {}).sites, ss = sampleOf(d), n = ss && ss.n;
   if (!x || !n || d.design !== 'survey') return '';
@@ -571,7 +588,7 @@ function askPart(d) {
 }
 function readJob(job, j, d) {
   if (!j) return null;
-  if (job === 'front') { const o = { intro: named(str2(j.intro), d), problem: named(onePeriod(str2(j.problem), d), d), obj: once(onePeriod(measured(str2(j.obj)), d), d), signif: str2(j.signif) }, th = !(d.secs || {}).rev0 && themesOf(j, d); return o.intro && o.obj ? { secs: { ...o, ...(th ? { themes: th } : {}) } } : null; }
+  if (job === 'front') { const o = { intro: named(str2(j.intro), d), problem: named(onePeriod(str2(j.problem), d), d), obj: noTwin(once(onePeriod(measured(str2(j.obj)), d), d)), signif: str2(j.signif) }, th = !(d.secs || {}).rev0 && themesOf(j, d); return o.intro && o.obj ? { secs: { ...o, ...(th ? { themes: th } : {}) } } : null; }
   if (job.startsWith('rev')) {
     const md = named(str2(j.md), d), n = (re) => (md.match(re) || []).length;
     if (!md || (d.lang === 'ar' && n(/[A-Za-z]/g) > n(/[\u0621-\u064A]/g))) return null;   // a whole part in English: asked again
