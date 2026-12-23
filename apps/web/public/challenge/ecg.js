@@ -338,6 +338,7 @@ html.pd-light .ec-heart g.on .ech-w{stroke:#ca8a04}html.pd-light .ec-heart g.on 
     };
     live.push({ destroy: () => drop12() });
     const mode = (on) => {
+      if (on && R.site) { site = R.site; lead = D.SITES[site].lead; p = { ...base.params, leads: D.SITES[site].leads }; $$('[data-site]').forEach((x) => x.setAttribute('aria-pressed', x.dataset.site === site)); }
       real = on; $$('[data-real]').forEach((x) => x.setAttribute('aria-pressed', !!x.dataset.real === on)); $$('[data-mode]').forEach((x) => { x.inert = (x.dataset.mode === 'r') !== on; });
       if (on && alive) { alive = false; const x = $('[data-t=live]'); x.setAttribute('aria-pressed', false); x.textContent = '▶ شغّله'; }
       re(); if ($('[data-l12]') && !$('[data-l12]').hidden) twelve();
