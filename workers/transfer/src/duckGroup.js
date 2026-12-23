@@ -206,7 +206,8 @@ const nsaidOk = (d, secs) => !/aspirin/i.test(d.w) && !d.cls && secs.some((x) =>
 const FOLLOWS = /^\s*(?:[-•*]\s+)?\**(?:و)?(?:ال)?(?:جرعه|مده|لان|ليش|السبب|بياخد|بتاخد|لمده|dose|duration|because|for \d)/i;
 // → { a, cut, left: how many suggested drugs stay }
 // What a line says of each drug in it: 'ban', 'offer' or ''. One sentence may do both («بنقدر نعطي A، بس نتجنب B»), and a word in brackets
-const OF_GONE = /^(\s*(?:[-•*]\s+)?)(?:و?(?:إذا|اذا|لو|في حال)\s+(?:لم|ما|كان(?:ت)?)\s+(?:يكن|كان|ينفع|زبط|نفع|غير)[^،,\n]*[،,]\s*|if (?:it|that|this) (?:is|was|does|did|fails|cannot|can't)[^,\n]*,\s*)/i;
+const OF_GONE = /^(\s*(?:[-•*]\s+)?)((?:و?(?:إذا|اذا|لو|في حال)\s[^،,\n]*(?:فع[ّ]?ال|ناجح|مناسب|متوفر|متاح|[تين]نفع|زبط|تنجح|ينجح|مانع)[^،,\n]*[،,]|(?:if|when|where)\s[^,\n]*\b(?:effective|suitable|available|tolerated|appropriate|contraindicated|works?|fails?|an option)\b[^,\n]*,)\s*)/i;
+const ofGone = (l) => l.replace(OF_GONE, (m, h, c) => (found(c).length ? m : h));
 // is about something else («(ممنوع لو عنده فشل كلوي)»), so it is read around the drug: what follows it, else the last such word before it
 const OUT_M = new RegExp(`${HARD.source}|${BAN.source}|بدل(?:ا)?(?![\\p{L}])|instead of|rather than|(?<![\\p{L}])(?:مش|not)(?=\\s+(?:الـ?)?\\s*$)`, 'giu');
 const IN_M = new RegExp(`${OFFER.source}|${SAFE.source}|ستخد|بناخد|ياخد|نختار|خيار|(?<![a-z])(?:use[ds]?|using|give|choose|take|options?)(?![a-z])`, 'giu');
@@ -253,7 +254,7 @@ export function groupGuard(a, groups, secs, own, asked) {
   const out = [];
   String(a).split('\n').forEach((l0) => {
     // «إذا لم يكن فعالاً…» was said of the drug cut just before it
-    const l = gone ? l0.replace(OF_GONE, '$1') : l0;
+    const l = gone ? ofGone(l0) : l0;
     if (NOTE_PREG.test(l.trim())) return;
     if (NOTE_AL.test(l.trim())) { if (alN && l.includes(alN)) cutAl++; if (names && l.includes(names)) cutNo++; return; }
     if (isGroupNote(l)) { cut++; return; }
@@ -302,7 +303,7 @@ export function groupGuard(a, groups, secs, own, asked) {
       }, c);
     }).filter((c) => c !== null).join(' ');
     if (!lost) { gone = false; out.push(l); return; }
-    let x = mend(kept);
+    let x = ofGone(mend(kept));
     // with every drug of the line gone, its dose, or a piece no source is named for, says nothing
     if (!found(x).length && (hasAmount(x) || !/\[\d/.test(x))) x = '';
     // «إذا المريض عنده حساسية خفيفة» with nothing after it

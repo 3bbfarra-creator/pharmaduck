@@ -1455,6 +1455,8 @@ await item(83, 'the drug before it cut: the next line does not open with «إذ�
   const a = go('الخيار الأول هو Cefalexin [1].\n\nإذا لم يكن فعالاً أو في حال وجود مانع لاستخدامه، يمكن اللجوء إلى **Nitrofurantoin** [1].');
   const b = go('Give Cefalexin first [1].\nIf it is not effective, Nitrofurantoin can be used in pregnancy [1].', 'Pregnant woman with severe penicillin allergy and a UTI, what do you give?');
   const c = go('الخيار الأول هو Cefalexin [1].\nإذا كانت الحامل قريبة من الولادة، ابعد عن Nitrofurantoin [1].');
+  const d = go('الخيارات الأولى هي Cefalexin و Cefixime [1]. إذا لم تكن فعالة، يمكن استخدام Nitrofurantoin [1].'), e = go('الخيار الأول هو Cefalexin [1].\nفي حال لم تنفع هذه الأدوية أو ما كانت مناسبة، نستخدم Nitrofurantoin [1].');
+  if (/لم تكن/.test(d) || /لم تنفع|مناسبة/.test(e) || !/Nitrofurantoin/.test(d) || !/Nitrofurantoin/.test(e)) return `${d} || ${e}`;
   return all({ ar: !/لم يكن/.test(a) && /يمكن اللجوء إلى \*\*Nitrofurantoin/.test(a), en: !/not effective/.test(b) && /Nitrofurantoin can be used/.test(b), own: /إذا كانت الحامل قريبة/.test(c) }) === true || `${a} || ${b} || ${c}`;
 });
 
