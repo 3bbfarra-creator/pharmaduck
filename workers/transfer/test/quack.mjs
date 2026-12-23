@@ -994,6 +994,16 @@ await item(54, 'a risky answer whose first reviewer is silent is reviewed by the
   return all({ reviewed: !!(r.chk && r.chk.ver && /^cf/.test(r.chk.ver.by)), next: n === 2, quick: ms > 2300 && ms < 6000 });
 });
 
+await item(55, 'the web search does not wait for a silent Google: the next source is searched after 5 s', async () => {
+  const g0 = globalThis.fetch, W = await import(pathToFileURL(path.join(SRC, 'duckWeb.js')) + '?55');
+  globalThis.fetch = async (u, o) => (/generativelanguage/.test(String(u)) ? new Promise((ok) => { setTimeout(() => ok(new Response('{}', { status: 500 })), 15000).unref(); }) : g0(u, o));
+  try {
+    S = { tavily: [{ title: 'Tetracycline', url: 'https://www.ncbi.nlm.nih.gov/books/NBK549905/', content: 'Tetracycline is avoided in children under 8 years, 2025.' }] };
+    const t0 = Date.now(), r = await W.webFind({ GEMINI_API_KEY: 'g', TAVILY_API_KEY: 't' }, 'tetracycline children'), ms = Date.now() - t0;
+    return all({ via: r.via === 'tavily', hits: r.hits.length === 1, quick: ms > 4500 && ms < 8000 });
+  } finally { globalThis.fetch = g0; }
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);
