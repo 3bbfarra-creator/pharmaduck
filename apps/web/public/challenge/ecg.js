@@ -60,6 +60,7 @@ html.pd-light .pdec{color-scheme:light;--ec-y:#854d0e;--ec-r:#b91c1c;--ec-card:#
 .ec-sl{display:flex;flex-direction:column;gap:6px}
 .ec-sl input{width:100%;height:44px;accent-color:var(--pd-accent);direction:ltr;margin:0}
 .ec-sl output{font-weight:700;font-size:19px;direction:ltr;unicode-bidi:isolate}
+.ec-two{display:grid}.ec-two>*{grid-area:1/1;display:grid;gap:12px;align-content:start;min-width:0}.ec-two>[inert]{visibility:hidden}
 .ec-note{font-size:13px;line-height:1.75;color:var(--pd-muted)}
 .ec-foot{text-align:center;font-size:13.5px;color:var(--pd-muted);padding-top:6px}
 .ec-heart{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
@@ -122,7 +123,12 @@ html.pd-light .ec-heart g.on .ech-w{stroke:#ca8a04}html.pd-light .ec-heart g.on 
     ({ learn, cases, read: () => window.pdEcgLab.mount($('#ecP'), labApi) })[st.tab]();
   }
   const mark = (id, ok) => { const a = st.acc[id] || [0, 0]; st.acc[id] = [a[0] + (ok ? 1 : 0), a[1] + 1]; save(); };
-  const labApi = { E, D, NB, tx, esc, st, save, mark, strip, clean, caseOf, params, goCase: (id) => showCase(id, 'read'), up: () => up(), top: () => { root.scrollTop = 0; } };
+  /* شريط حقيقي (2026-12-23): window.pdEcgReal بيحطه App.jsx بس لما SHOW_ECG_REAL مفتوح، وبينزّل ecg-real.js أول ما حدا يفتح شريط حقيقي */
+  const REAL = window.pdEcgReal ? D.REAL : {};
+  const realLoad = () => (window.PD_ECG_REAL ? Promise.resolve() : window.pdEcgReal()), realTape = (id, l) => E.unpack(window.PD_ECG_REAL[id][l]);
+  const ext = (u, t) => `<a href="${u}" target="_blank" rel="noopener noreferrer">${t}</a>`;
+  const realSrc = (r) => { const b = D.REAL_DB[r.db]; return `<p class="ec-note">المصدر: <bdi>${b.n}</bdi>، سجل <bdi>${r.rec}</bdi>، الترخيص <bdi>${ext(b.lic[1], b.lic[0])}</bdi>. ${b.cut}.</p>`; };
+  const labApi = { REAL, realLoad, realTape, realSrc, E, D, NB, tx, esc, st, save, mark, strip, clean, caseOf, params, goCase: (id) => showCase(id, 'read'), up: () => up(), top: () => { root.scrollTop = 0; } };
 
   /* ---------- «ابدأ هون»: مسار المبتدئ ---------- */
   const STEPS = [...D.START.flatMap((s, n) => [...s.lessons.map((id) => ({ k: 'l:' + id, id, n, t: lessonOf(id).t })), ...s.cases.map((id) => ({ k: 'c:' + id, id, n, t: caseOf(id).ar })), { k: 'q:' + n, n, t: `سؤالين المحطة ${n + 1}` }]), { k: 'x', t: 'اختبار البداية' }];
@@ -293,47 +299,70 @@ html.pd-light .ec-heart g.on .ech-w{stroke:#ca8a04}html.pd-light .ec-heart g.on 
   function showCase(id, back, step) {
     const c = caseOf(id), base = D.P[id], i = D.cases.indexOf(c), n = D.cases.length, pv = D.cases[(i + n - 1) % n], nx = D.cases[(i + 1) % n];
     view = { v: 'case', id, back: back || view.back || 'cases' };
-    const sl = c.slider && D.SLIDERS[c.slider];
+    const sl = c.slider && D.SLIDERS[c.slider], R = REAL[id];
     paint(tx(c.ar), `${step ? station(step) : ''}<div class="ec-row"><span class="ec-en">${esc(c.en)}</span>${c.urgent ? '<span class="ec-tag">🚨 حالة طارئة</span>' : ''}</div>
       ${c.sites ? `<div class="ec-row gr" role="group" aria-label="مكان الاحتشاء">${Object.entries(c.sites).map(([k, s], j) => `<button type="button" class="ec-btn" data-site="${k}" aria-pressed="${!j}">${tx(s.ar)}</button>`).join('')}</div>` : ''}
       ${c.forms ? `<div class="ec-row gr" role="group" aria-label="شكل الحالة">${c.forms.map((x, j) => `<button type="button" class="ec-btn" data-form="${j}" aria-pressed="${x.p === id}">${tx(x.ar)}</button>`).join('')}</div>` : ''}
+      ${R ? `<div class="ec-row gr" role="group" aria-label="نوع الشريط"><button type="button" class="ec-btn" data-real="" aria-pressed="true">مرسوم</button><button type="button" class="ec-btn" data-real="1" aria-pressed="false">حقيقي</button></div>` : ''}
       <div data-strip></div>
-      <div class="ec-row gr"><button type="button" class="ec-btn" data-t="ghost" aria-pressed="false">↔ قارن بالطبيعي</button><button type="button" class="ec-btn" data-t="live" aria-pressed="false">▶ شغّله</button>${c.leads12 ? '<button type="button" class="ec-btn" data-t="l12" aria-pressed="false"><bdi dir="ltr">12 lead</bdi></button>' : ''}</div>
+      <div class="ec-two"><div data-mode="d"><div class="ec-row gr"><button type="button" class="ec-btn" data-t="ghost" aria-pressed="false">↔ قارن بالطبيعي</button><button type="button" class="ec-btn" data-t="live" aria-pressed="false">▶ شغّله</button>${c.leads12 ? '<button type="button" class="ec-btn" data-t="l12" aria-pressed="false"><bdi dir="ltr">12 lead</bdi></button>' : ''}</div></div>
+      ${R ? `<div data-mode="r" inert><p class="ec-mut">شريط حقيقي من مريض. فيه تشويش، وهيك بيكون بالمستشفى.</p>${R.on ? '<div class="ec-row gr"><button type="button" class="ec-btn" data-t="l12" aria-pressed="false"><bdi dir="ltr">12 lead</bdi></button></div>' : R.leads.length > 1 ? `<div class="ec-row gr" role="group" aria-label="الـ lead">${R.leads.map((l, j) => `<button type="button" class="ec-btn" data-rl="${l}" aria-pressed="${!j}">${l}</button>`).join('')}</div>` : ''}</div>` : ''}</div>
+      <p class="ec-mut" role="status" data-say hidden></p>
       ${c.leads12 ? '<div data-l12 hidden></div>' : ''}
-      ${sl ? `<div class="ec-card ec-sl"><div class="ec-row" style="justify-content:space-between"><label for="ecSl"><b>حرّك مستوى <bdi dir="ltr">${sl.label}</bdi></b></label><output for="ecSl"></output></div><input id="ecSl" type="range" min="${sl.min}" max="${sl.max}" step="${sl.step}" value="${c.at}"><p class="ec-note">للتوضيح بس. التخطيط ممكن يكون شبه طبيعي حتى لو المستوى خطير، والتحليل هو الحكم.</p></div>` : ''}
-      <div class="ec-ms" role="group" aria-label="القياسات"></div>
+      <div class="ec-two"><div data-mode="d">${sl ? `<div class="ec-card ec-sl"><div class="ec-row" style="justify-content:space-between"><label for="ecSl"><b>حرّك مستوى <bdi dir="ltr">${sl.label}</bdi></b></label><output for="ecSl"></output></div><input id="ecSl" type="range" min="${sl.min}" max="${sl.max}" step="${sl.step}" value="${c.at}"><p class="ec-note">للتوضيح بس. التخطيط ممكن يكون شبه طبيعي حتى لو المستوى خطير، والتحليل هو الحكم.</p></div>` : ''}
+      <div class="ec-ms" role="group" aria-label="القياسات"></div></div>
+      ${R ? `<div data-mode="r" inert><section class="ec-card"><h3>وين تطلّع؟</h3><p>${tx(R.look)}</p></section>${realSrc(R)}</div>` : ''}</div>
       <section class="ec-card"><div class="ec-sec"><h3>شو تغيّر؟</h3><p data-what>${tx(c.what)}</p></div><div class="ec-sec"><h3>ليش؟</h3><p data-why>${tx(c.why)}</p></div></section>
       <section class="ec-card"><h2>💊 عين الصيدلي</h2><div class="ec-dl">${c.rx.causes.length ? `<div><h4>${tx(c.rx.ct || 'أدوية بتسببها')}</h4><ul class="ec-pills">${c.rx.causes.map((x) => `<li dir="${dirOf(x)}">${tx(x)}</li>`).join('')}</ul></div>` : ''}<div><h4>شو نراقب</h4><p>${tx(c.rx.monitor)}</p></div><div><h4>${tx(c.rx.ft || 'أول علاج')}</h4><p>${tx(c.rx.first)}</p></div></div></section>
       <div class="ec-row"><span class="ec-mut">بتشبهها:</span>${base.twins.slice(0, 3).map((t) => `<button type="button" class="ec-btn" data-case="${t}">${tx(caseOf(t).ar)}</button>`).join('')}</div>
       ${step ? `<div class="ec-row gr">${nextBtn(step)}</div>` : `<div class="ec-row gr"><button type="button" class="ec-btn pri" data-try="${id}">🎯 جرّبني بهاي الحالة</button></div>
       <div class="ec-row gr"><button type="button" class="ec-btn" data-case="${pv.id}">→ السابق</button><button type="button" class="ec-btn" data-case="${nx.id}">التالي ←</button></div>`}
-      <div class="ec-note">المراجع:${srcHtml(c.src)}</div>`, true);
-    let p = base.params, lead = base.lead || 'II', ghost = false, alive = false, site = c.sites ? Object.keys(c.sites)[0] : '', form = c, big = null, cells = [], drop12 = () => {};
+      <div class="ec-note">المراجع:${srcHtml(c.src)}${R ? `<ul class="ec-src">${D.REAL_DB[R.db].cite.map(([t, u]) => `<li dir="ltr">${ext(u, esc(t))}</li>`).join('')}</ul>` : ''}</div>`, true);
+    let p = base.params, lead = base.lead || 'II', ghost = false, alive = false, site = c.sites ? Object.keys(c.sites)[0] : '', form = c, big = null, cells = [], drop12 = () => {}, real = false, rl = R && R.leads[0];
     if (site) { p = { ...p, leads: D.SITES[site].leads }; lead = D.SITES[site].lead; }
     const hl = () => form.focus || c.focus || [], aria = () => `${c.en}. ${form.look || c.look}`, rows = hl().filter((h) => h.label).length;   // rows ثابت: الشريط ما بينطّ لما الأسماء تختفي
-    const S = strip($('[data-strip]'), { params: p, lead, highlight: hl(), rows, view: base.view, aria: aria(), tag: lead });
-    const re = (o) => { S.set({ params: p, lead, tag: lead, ghost, live: alive, highlight: hl(), aria: aria(), ...o }); $('.ec-ms').innerHTML = measures(p); };
+    // نفس الطول للمرسوم والحقيقي، عشان الصفحة ما تنطّ
+    const room = {}; if (R) { const all = [base.params, ...(c.forms || []).map((x) => params(x.p))].map((q) => [q, base.lead || 'II']).concat(c.sites ? Object.keys(c.sites).map((k) => [{ ...base.params, leads: D.SITES[k].leads }, D.SITES[k].lead]) : []).map(([q, l]) => E.wave(q, 10, 1, l).samples); Object.assign(room, E.range(all, R.leads.map((l) => R.r[l]))); }
+    const S = strip($('[data-strip]'), { params: p, lead, highlight: hl(), rows, view: base.view, aria: aria(), tag: lead, ...room });
+    const re = (o) => { if (real) return S.set({ samples: realTape(id, rl), tag: rl, ghost: false, live: false, highlight: [], aria: `شريط حقيقي. ${R.look}` }); S.set({ samples: null, params: p, lead, tag: lead, ghost, live: alive, highlight: hl(), aria: aria(), ...o }); $('.ec-ms').innerHTML = measures(p); };
+    const drawnSite = () => site;
     const twelve = () => {
-      drop12(); const box = $('[data-l12]'), on = site ? D.SITES[site].on : c.hit || [];
-      let hi = 0.6, lo = -0.4; E.LEADS.forEach((l) => E.wave(p, 2, 1, l).samples.forEach((v) => { hi = Math.max(hi, v); lo = Math.min(lo, v); }));
-      const cell = (l) => `<button type="button" data-l="${l}" class="${on.includes(l) ? 'hit' : ''}" aria-pressed="${l === lead}" aria-label="كبّر ${l}${on.includes(l) ? '، مصابة' : ''}"></button>`;
+      drop12(); const box = $('[data-l12]'), site = real ? R.site : drawnSite(), on = real ? R.on : site ? D.SITES[site].on : c.hit || [];
+      let hi = 0.6, lo = -0.4; E.LEADS.forEach((l) => E.wave(p, 2, 1, l).samples.forEach((v) => { hi = Math.max(hi, v); lo = Math.min(lo, v); })); if (R) Object.values(R.r).forEach(([a, b]) => { lo = Math.min(lo, a); hi = Math.max(hi, b); });
+      const one = (l, s) => (real ? { samples: realTape(id, l).slice(0, s * E.FS) } : { params: p, lead: l });
+      const cell = (l) => `<button type="button" data-l="${l}" class="${on.includes(l) ? 'hit' : ''}" aria-pressed="${l === (real ? rl : lead)}" aria-label="كبّر ${l}${on.includes(l) ? '، مصابة' : ''}"></button>`;
       box.innerHTML = `<div class="ec-card"><p class="ec-mut">اضغط على أي lead، بتكبر فوق.${on.length ? ' الإطار الرفيع على الـ leads المتغيّرة، والعريض على اللي اخترتها.' : ''}</p><div class="ec-12"><div>${['I', 'aVR', 'II', 'aVL', 'III', 'aVF'].map(cell).join('')}</div><div>${['V1', 'V4', 'V2', 'V5', 'V3', 'V6'].map(cell).join('')}</div></div><div data-long></div>${site ? `<div class="ec-row" style="flex-wrap:nowrap"><div class="ec-heart" style="flex:0 0 130px">${heartSvg(D.SITE_ART[site])}</div><p>${tx(c.sites[site].txt)}</p></div>` : c.t12 ? `<p>${tx(c.t12)}</p>` : ''}</div>`;
-      cells = $$('[data-l]', box).map((b) => E.mount(b, { params: p, lead: b.dataset.l, tag: b.dataset.l, seconds: 2.5, mm: Math.max(2, (b.clientWidth - 6) / 62.5), hi, lo, plain: true, fit: true }));
-      big = E.mount($('[data-long]', box), { params: p, lead: 'II', tag: 'II', aria: 'lead II طويلة' }); cells.push(big);
+      cells = $$('[data-l]', box).map((b) => E.mount(b, { ...one(b.dataset.l, 2.5), tag: b.dataset.l, seconds: 2.5, mm: Math.max(2, (b.clientWidth - 6) / 62.5), hi, lo, plain: true, fit: true }));
+      big = E.mount($('[data-long]', box), { ...one('II', 10), tag: 'II', aria: 'lead II طويلة' }); cells.push(big);
       drop12 = () => { cells.forEach((x) => x.destroy()); cells = []; };
     };
     live.push({ destroy: () => drop12() });
+    const mode = (on) => {
+      if (on && R.site) { site = R.site; lead = D.SITES[site].lead; p = { ...base.params, leads: D.SITES[site].leads }; $$('[data-site]').forEach((x) => x.setAttribute('aria-pressed', x.dataset.site === site)); }
+      real = on; $$('[data-real]').forEach((x) => x.setAttribute('aria-pressed', !!x.dataset.real === on)); $$('[data-mode]').forEach((x) => { x.inert = (x.dataset.mode === 'r') !== on; });
+      if (on && alive) { alive = false; const x = $('[data-t=live]'); x.setAttribute('aria-pressed', false); x.textContent = '▶ شغّله'; }
+      re(); if ($('[data-l12]') && !$('[data-l12]').hidden) twelve();
+    };
+    const setForm = (j) => { form = c.forms[j]; $$('[data-form]').forEach((x) => x.setAttribute('aria-pressed', x.dataset.form === String(j))); p = params(form.p); $('[data-what]').innerHTML = tx(form.what || c.what); $('[data-why]').innerHTML = tx(form.why || c.why); re(); };
     re();
     const W = $('.ec-wrap');
     W.onclick = (e) => {
       const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
       const press = (sel) => $$(sel, W).forEach((x) => x.setAttribute('aria-pressed', x === b));
-      if (d.t === 'ghost') { ghost = !ghost; if (ghost && alive) { alive = false; $('[data-t=live]').setAttribute('aria-pressed', false); $('[data-t=live]').textContent = '▶ شغّله'; } b.setAttribute('aria-pressed', ghost); re(); }
+      if (d.real != null) {
+        if (!!d.real === real) return; if (!d.real) return mode(false);
+        const say = $('[data-say]'); say.hidden = true;
+        realLoad().then(() => { if (!b.isConnected || real) return; if (c.forms && form !== c && form !== c.forms[0]) setForm(0); mode(true); }).catch(() => { if (b.isConnected) { say.textContent = 'ما نزل الشريط الحقيقي. شيّك النت وجرّب كمان مرة.'; say.hidden = false; } });
+        return;
+      }
+      if (real && (d.site || d.form)) mode(false);   // المكان والشكل للمرسوم بس
+      if (d.rl) { rl = d.rl; press('[data-rl]'); re(); }
+      else if (d.t === 'ghost') { ghost = !ghost; if (ghost && alive) { alive = false; $('[data-t=live]').setAttribute('aria-pressed', false); $('[data-t=live]').textContent = '▶ شغّله'; } b.setAttribute('aria-pressed', ghost); re(); }
       else if (d.t === 'live') { alive = !alive; if (alive) { ghost = false; $('[data-t=ghost]').setAttribute('aria-pressed', false); } b.setAttribute('aria-pressed', alive); b.textContent = alive ? '⏸ وقّفه' : '▶ شغّله'; re(); if (alive) S.play(); }
-      else if (d.t === 'l12') { const box = $('[data-l12]'); box.hidden = !box.hidden; b.setAttribute('aria-pressed', !box.hidden); if (box.hidden) drop12(); else twelve(); }
-      else if (d.l) { lead = d.l; press('[data-l]'); re(); $('[data-strip]').scrollIntoView({ block: 'center', behavior: E.reduced() ? 'auto' : 'smooth' }); }
+      else if (d.t === 'l12') { const box = $('[data-l12]'); box.hidden = !box.hidden; $$('[data-t=l12]').forEach((x) => x.setAttribute('aria-pressed', !box.hidden)); if (box.hidden) drop12(); else twelve(); }
+      else if (d.l) { if (real) rl = d.l; else lead = d.l; press('[data-l]'); re(); $('[data-strip]').scrollIntoView({ block: 'center', behavior: E.reduced() ? 'auto' : 'smooth' }); }
       else if (d.site) { site = d.site; press('[data-site]'); lead = D.SITES[site].lead; p = { ...base.params, leads: D.SITES[site].leads }; re(); if (!$('[data-l12]').hidden) twelve(); }
-      else if (d.form) { form = c.forms[d.form]; press('[data-form]'); p = params(form.p); $('[data-what]').innerHTML = tx(form.what || c.what); $('[data-why]').innerHTML = tx(form.why || c.why); re(); }
+      else if (d.form) setForm(+d.form);
     };
     if (sl) {
       const inp = $('#ecSl'), out = $('.ec-sl output'); let w = 0;

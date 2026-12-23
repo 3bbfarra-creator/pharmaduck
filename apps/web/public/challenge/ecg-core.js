@@ -1,6 +1,7 @@
 /* PharmaDuck — محرّك التخطيط window.pdEcg (2026-12-22). كل شريط من معادلات، مش صور، وما بيعرف إشي عن الصفحة.
    wave(params, seconds, seed)  → { samples (mV), fs, marks }
    mount(el, { params, lead, live, ghost, highlight, seconds, seed, aria }) → { set, play, pause, destroy, … }
+   mount بـ samples (Float32Array من unpack) بدل params: شريط حقيقي، نفس الورقة والمقياس، وبلا علامات (فما في تظليل ولا قياس)
    measure(params, seed)        → { hr, pr, qrs, qt, qtc, qtcF } (اللي مش موجود بالنظم = null)
    params بالوحدات السريرية، وبتوصف lead II:
      hr، pr، qrs، qt بالـ ms · pw/tw عرض P و T بالـ ms · p q r s t u st dig prd r2 delta ارتفاعات بالـ mV
@@ -169,6 +170,12 @@
     return { samples: out, fs: FS, marks };
   }
 
+  /* شريط حقيقي من ecg-real.js: base64 → فروق zigzag varint بخطوة 5 µV → mV */
+  function unpack(s) { const b = atob(s), out = []; let p = 0, z = 0, k = 0; for (let i = 0; i < b.length; i++) { const c = b.charCodeAt(i); z |= (c & 127) << k; if (c > 127) k += 7; else { p += z & 1 ? -(z + 1) / 2 : z / 2; out.push(p * 0.005); z = k = 0; } } return Float32Array.from(out); }
+  const BARE = { beats: [], ps: [], fl: [], drops: [], base: [], run: null };
+
+  const range = (...sets) => { let a = 0, b = 0; sets.flat().forEach((s) => s.forEach((v) => { if (v > a) a = v; if (v < b) b = v; })); return { hi: Math.ceil(a * 2 + 0.35) / 2, lo: Math.floor(b * 2 - 0.35) / 2 }; };
+
   function measure(params, seed) {
     if (params.rhythm === 'vf') return { hr: null, pr: null, qrs: null, qt: null, qtc: null, qtcF: null };
     const { marks } = wave(params, 40, seed, 'II', true), B = params.rhythm === 'torsades' ? marks.beats.filter((b) => b.run) : marks.beats;
@@ -244,13 +251,12 @@ html.pd-dusk .pdecg{--ecg-bg:#1a1026;--ecg-1:rgba(233,196,120,.12);--ecg-2:rgba(
     if (o.plain) { sc.removeAttribute('tabindex'); sc.style.overflow = 'hidden'; box.style.pointerEvents = 'none'; }   // جوّا زر
     let W = 0, H = 0, C = {};
     const build = () => {
-      w = wave(o.params, o.seconds, o.seed, o.lead);
+      w = o.samples ? { samples: o.samples, fs: FS, marks: BARE } : wave(o.params, o.seconds, o.seed, o.lead);
       g = o.ghost ? wave({ ...normalAt(o.params.hr), ...(o.ghost === true ? {} : o.ghost) }, o.seconds, o.seed, o.lead) : null;
       if (g && w.marks.beats[0] && g.marks.beats[0]) {   // نفس مكان أول نبضة
         const d = Math.round((w.marks.beats[0].qrs[0] - g.marks.beats[0].qrs[0]) * FS), s = g.samples; g = { samples: s.map((_, i) => s[i - d] || 0) };
       }
-      let a = 0, b = 0; [w, g].forEach((x) => x && x.samples.forEach((v) => { if (v > a) a = v; if (v < b) b = v; }));
-      hi = Math.max(o.hi || 1.5, Math.ceil(a * 2 + 0.35) / 2); lo = Math.min(o.lo || -0.5, Math.floor(b * 2 - 0.35) / 2);
+      const r = range([w, g].filter(Boolean).map((x) => x.samples)); hi = Math.max(o.hi || 1.5, r.hi); lo = Math.min(o.lo || -0.5, r.lo);
     };
     const size = () => {
       const bw = sc.clientWidth || 320;
@@ -330,5 +336,5 @@ html.pd-dusk .pdecg{--ecg-bg:#1a1026;--ecg-1:rgba(233,196,120,.12);--ecg-2:rgba(
     };
   }
 
-  window.pdEcg = { NORMAL, LEADS, FS, wave, measure, mount, bands, normalAt, between, vary, bazett, fridericia, ampOf: (p, c, l) => ampOf(full(p), c, l), rng, reduced };
+  window.pdEcg = { NORMAL, LEADS, FS, wave, unpack, range, measure, mount, bands, normalAt, between, vary, bazett, fridericia, ampOf: (p, c, l) => ampOf(full(p), c, l), rng, reduced };
 })();
