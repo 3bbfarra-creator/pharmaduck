@@ -160,7 +160,7 @@ window.PD_MED_NOTES = [
             ['Pivampicillin · talampicillin · bacampicillin', 'prodrugs: استرات بتغلّق الكربوكسيل، لأن NH₂ وCOOH المتأيّنين بيضعفوا الامتصاص'],
             ['Carbenicillin', 'أول carboxypenicillin، حسّاس للحمض'],
             ['Carfecillin', 'وكمان indanyl carbenicillin: prodrugs بتنمتص أحسن'],
-            ['Ticarcillin', 'thiophene بدل phenyl، نفس الطيف بجرعات أصغر']] }
+            ['Ticarcillin', 'thiophene بدل phenyl، نفس الطيف بجرعات أصغر (من الامتحانات)']] }
         ] }
     ]
   },

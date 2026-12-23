@@ -76,3 +76,4 @@ apps/web/public/duck/
 workers/transfer/duck-lib.sql
 workers/transfer/duck-stale.sql
 workers/transfer/.duck-cache/
+workers/transfer/duck-changed.sql

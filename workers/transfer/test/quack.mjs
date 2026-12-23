@@ -2,6 +2,7 @@
 //   node apps/web/tools/build-duck-index.mjs && node workers/transfer/test/quack.mjs
 // DUCK_SRC / WEB_SRC: another copy of workers/transfer/src and apps/web/src, to see what an older version does. What the scripted
 // models cannot show, how well a real one understands or writes, is measured on /dev («امتحان الفهم», «امتحن Quack»).
+import { changed, stale } from '../duck-changed.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -1760,6 +1761,14 @@ await item(116, 'a right option with one wrong word is still the answer, and the
   try { await duck('/duck/ask', { id: 'dev116', q: 'Ipratropium works by: A) Blockade of Nn and M3 receptors B) Blockade of leukotriene receptors', ids: near(/ipratropium/i).slice(0, 2) }, e, Date.now(), '1.1.1.6', 'https://x'); } finally { globalThis.fetch = g0; }
   const said = docs.filter((d) => /methadone/i.test(d.t)).map((d) => d.t).join('\n');
   return all({ rule: /بالخيار جزء مش دقيق/.test(sys), pain: /كل 8–12 ساعة/.test(said), once: !/methadone[^؛.\n]{0,30}مرة باليوم/i.test(said) });
+});
+
+await item(117, 'the owner\'s wording of the notes is in; no source is called just «مرجع»; and a changed section takes its own answers with it, no others', () => {
+  const said = (re) => docs.some((d) => re.test(d.t)), tox = fs.readFileSync(new URL('../../../apps/web/public/challenge/tox-data.js', import.meta.url), 'utf8');
+  const c = changed(['a', 'b', 'c'], ['a', 'B', 'c']), rows = [{ t: 'duck_cache', k: '1', v: '[{"i":0},{"i":1}]' }, { t: 'duck_cache', k: '2', v: '[{"i":0},{"i":"l:1"}]' }, { t: 'duck_cache', k: '3', v: null },
+    { t: 'duck_ready', k: '4', h: 'b' }, { t: 'duck_ready', k: '5', h: 'a' }, { t: 'duck_ready', k: '6', h: 'a', x: '["a","b"]' }];
+  return all({ thyroid: said(/4 ساعات على الأقل/) && said(/ما عدا levothyroxine/), nitrate: said(/8–10 ساعات \(السلايد\)/), vagus: said(/75%/), late: said(/الأثر المتأخر/), negative: said(/التحليل السلبي ما بينفي التسمم/),
+    named: !/sl: '(مرجع|—)',(?! src)/.test(tox), stale: stale(rows, c).map((r) => r.k).join() === '1,4,6' });
 });
 
 const bad = rows.filter((r) => !r[2]);
