@@ -805,6 +805,42 @@ await item(44, 'Groq full for a minute is waited for, not put out until tomorrow
   } finally { globalThis.fetch = net; }
 });
 
+await item(45, 'an English question is answered in English, an Arabic one or one that asks for Arabic is not', async () => {
+  const ids = near(/ACE inhibitor/i).slice(0, 3), q = 'What is the mechanism of action of ACE inhibitors?', EN = 'They block the conversion of angiotensin I to angiotensin II [1].', AR = 'بيمنعوا تحويل الـ angiotensin I وبيقللوا الضغط وبيحموا الكلى عند المريض [1].';
+  const told = () => seen.some((c) => /WHOLE answer in clear English/.test(c.us.slice(-700)));
+  let n = 0; const r = await ask({ q, ids }, { main: () => (n++ ? EN : AR) }, { OPENROUTER_API_KEY: 'x' }), en = told();
+  await ask({ q: 'شو آلية الـ ACE inhibitors بالجسم؟', ids }, { main: AR }); const ar = told();
+  await ask({ q: q + ' answer in Arabic', ids }, { main: AR }); const asked = told();
+  const secs = [{ h: 'الكلى', t: 'الـ lisinopril بيحمي الكلى وبيقلل الضغط جوّا الكبيبة عند مريض السكري' }];
+  return all({ en, english: r.a.startsWith('They block'), ar: !ar, asked: !asked, backed: T.lineCheck('Lisinopril protects the kidney and lowers pressure inside glomeruli [1].', secs).lines[0] === 'ok' });
+});
+await item(46, 'a solved question in a picture is checked, by a model that sees; one that could not see says so', async () => {
+  const { orderOf } = await from(path.join(SRC, 'duck.js')), img = 'data:image/jpeg;base64,AAAA', txt = '1. [رسمة] → Simplification [اختيار الطالب]', g0 = globalThis.fetch, pics = [];
+  globalThis.fetch = async (u, o = {}) => { if (/groq\.com.*chat/.test(String(u))) { const b = JSON.parse(o.body); if (Array.isArray(b.messages[1].content)) pics.push(b.model); } return g0(u, o); };
+  try {
+    const r = await ask({ q: 'جاوبني على اللي بالصورة.', img, seen: txt }, { main: '✅ حلّك كله صح\n✅ Simplification [اختيار الطالب]: بسّطنا الحلقات [مرفق]' }), rule = seen.some((c) => /أول سطر الحكم/.test(c.us)), blind0 = seen.some((c) => /مش قدامك/.test(c.us));
+    pics.length = 0; const n = pics.length;
+    await ask({ q: 'جاوبني على اللي بالصورة.', img, seen: txt }, { main: (us) => (/مش قدامك/.test(us) ? 'ما قدرت أشوف الرسمة منيح [مرفق]' : null) });
+    return all({ rule, verdict: /^✅ حلّك/.test(r.a) && !/اختيار الطالب/.test(r.a), sees: pics.length > n && pics.every((x) => /qwen3\.8/.test(x)), notBlind: !blind0, blind: seen.some((c) => /مش قدامك/.test(c.us)), order: orderOf('look')[0].id === 'gemini36' && orderOf('read').some((m) => m.id === 'qwen') });
+  } finally { globalThis.fetch = g0; }
+});
+await item(47, 'a busy model has its second turn when Google said, not after everyone else', async () => {
+  const g0 = globalThis.fetch, D2 = await import(pathToFileURL(path.join(SRC, 'duck.js')) + '?47'); let n = 0;
+  const j = (status, x) => new Response(JSON.stringify(x), { status, headers: { 'content-type': 'application/json' } });
+  // Gemma is full for one second; every other model hangs
+  globalThis.fetch = async (u, o = {}) => {
+    u = String(u);
+    if (/generativelanguage/.test(u) && !o.body) return j(200, { models: [{ name: 'models/gemma-4-26b-a4b-it', supportedGenerationMethods: ['generateContent'] }, { name: 'models/gemma-4-31b-it', supportedGenerationMethods: ['generateContent'] }] });
+    if (/gemma-4-26b/.test(u)) return n++ ? j(200, { candidates: [{ content: { parts: [{ text: 'النص' }] } }] }) : j(429, { error: { details: [{ violations: [{ quotaId: 'PerMinute', quotaValue: '15' }] }, { retryDelay: '1s' }] } });
+    return new Promise(() => {});
+  };
+  try {
+    cache.clear(); use.clear(); const t = Date.now();
+    const r = await Promise.race([D2.duck('/duck/see', { id: 'dev1', img: 'data:image/jpeg;base64,BBBB' }, env({ GEMINI_API_KEY: 'x', GROQ_API_KEY: '' }), Date.now(), '1.1.1.1', 'https://x'), new Promise((ok) => setTimeout(() => ok([0, {}]), 9000))]);
+    return all({ read: r[1].text === 'النص', soon: Date.now() - t < 4000 });
+  } finally { globalThis.fetch = g0; }
+});
+
 // the student's own Gemini key (owner, 2026-12-22)
 await item(34, 'a student\'s own key answers past the day\'s limit; a used-up or refused one falls back to it', async () => {
   const g0 = globalThis.fetch, q = 'شو آلية الـ furosemide؟', ids = near(/furosemide/i).slice(0, 2), t = 'الـ furosemide بيثبط Na-K-2Cl [1].';

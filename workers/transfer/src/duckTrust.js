@@ -113,11 +113,11 @@ const OUT_TAG = /\s*[[(]\s*من برّ?ا (?:شرح الموقع|الشرح)\s*:
 
 // own: the text of the student's picture or file. Lines from it are `mine`: neither the notes nor unsourced
 // isNote: a line the site wrote itself (duckDose.js)
-// an Arabic line taken from an English source shares no words with it: the substances and the numbers are compared instead
+// an Arabic line taken from an English source (or the other way) shares no words with it: the substances and the numbers are compared instead
 const latin = (s) => (s.match(/[a-z]/gi) || []).length > (s.match(/[\u0600-\u06FF]/g) || []).length;
 function sameThing(l, ds) {
   const t = ds.map((d) => `${d.h} ${d.en || ''} ${d.t}`).join('\n'), s = noRefs(l);
-  if (latin(s) || !latin(t)) return false;
+  if (latin(s) === latin(t)) return false;
   const nums = digits(s).match(/\d+(?:\.\d+)?/g) || [], have = new Set(digits(t).match(/\d+(?:\.\d+)?/g) || []);
   // no substance named in it («مريض الكبد: 3 g/day»): its numbers have to be there
   const subs = subsOf(s);

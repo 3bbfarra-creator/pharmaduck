@@ -92,6 +92,12 @@ export async function spend(env, day, acct, dev, ip) {
 }
 // said when nothing the review could stand behind is left (owner, 2026-12-22); the chat puts «دوّر عالإنترنت» under it
 const isEn = (q) => !/[\u0600-\u06FF]/.test(q);
+// a question in English is answered in English (owner, 2026-12-23), unless he asks for Arabic. A word or two («furosemide») says nothing
+// of the language he wants: then the question before it does
+const enAsked = (q, hist = [], how = '') => isEn(q) && !/arabic|عربي/i.test(`${q} ${how}`) && ((q.match(/[a-z]{2,}/gi) || []).length > 2 || (hist.length > 0 && isEn(hist[hist.length - 1].q)));
+const tally = (s, re) => (String(s).match(re) || []).length;
+const mostlyAr = (a) => tally(a, /[\u0600-\u06FF]/g) > tally(a, /[a-z]/gi) * 0.3;
+const EN_LAST = 'The question is in English, so write the WHOLE answer in clear English: no Arabic words and no Arabic summary, whatever the rules above say of dialect. Use these forms: «Answer: …», «✅ True» / «❌ False», «Not in the site\'s notes.», «Outside the site\'s notes:», «From the web:». Keep the marks [1] and [مرفق] exactly as they are.';
 const isDoseNote = (l) => isDose1(l) || isGroupNote(l);
 const NO_DOSE = (q) => (isEn(q) ? "This dose is not in the site's notes, and I found no reliable source for it on the web." : 'هالجرعة مش موجودة بشرح الموقع، وما لقيتها بمصدر موثوق عالإنترنت.');
 const NO_ANSWER = (q, web) => (isEn(q)
@@ -109,8 +115,8 @@ const SYSTEM = [
   'إذا الرسالة فيها أكتر من سؤال: حلّهم كلهم بالترتيب، كل سؤال لحاله وبرقمه أو حرفه الأصلي زي ما هو مكتوب (سؤال 14 بيضل 14، وفرع a بيضل a)؛ إذا مش مرقّمين 1. ثم 2.، وحد الطول لكل سؤال لحاله. إذا سؤال واحد بس، ما ترقّم الجواب ولا أسطره («2: السبب»).',
   'إذا مكتوب «طريقة المساعدة اللي طلبها الطالب»: امشي عليها بكل جواب. إذا طلب تلميحات بس، ما تكتب الجواب النهائي ولا الخيار الصح، حتى لو باقي القواعد بتطلبه؛ اعطيه تلميح أو سؤال بيوصّله واطلب منه يجرّب.',
   'إذا الطالب كتب طلب (مثلاً «جاوبلي بالإنجليزي»، «بنقاط»، «اشرحلي ببساطة»، «جواب امتحان»)، نفّذه بالضبط: لغته وطوله وشكله. طلبه أهم من باقي قواعد الشكل.',
-  'إذا ما طلب إشي: جاوب بالعربي باللهجة الفلسطينية البسيطة زي شرح الموقع، وخلي المصطلحات العلمية بالإنجليزي زي ما هي (مثلاً: الـ First-pass effect)، وما تترجمها.',
-  'إذا السؤال مقالي أو بدو جمل (define, explain, describe, compare, list…): اكتب «جواب نموذجي» زي ما بينكتب بالامتحان، بلغة السؤال (إنجليزي لسؤال إنجليزي) إلا إذا طلب غير هيك، بجمل كاملة أو نقاط مرتبة؛ وبعدين سطرين بالعربي «يعني بالمختصر» إذا الجواب مش بالعربي.',
+  'إذا ما طلب إشي: جاوب بلغة سؤاله. سؤال إنجليزي جوابه كله إنجليزي. وسؤال عربي جوابه بالعربي باللهجة الفلسطينية البسيطة زي شرح الموقع، وخلي المصطلحات العلمية بالإنجليزي زي ما هي (مثلاً: الـ First-pass effect)، وما تترجمها.',
+  'إذا السؤال مقالي أو بدو جمل (define, explain, describe, compare, list…): اكتب «جواب نموذجي» زي ما بينكتب بالامتحان، بلغة السؤال (إنجليزي لسؤال إنجليزي) إلا إذا طلب غير هيك، بجمل كاملة أو نقاط مرتبة.',
   'الرموز والمعادلات نص عادي: Cmax، T½، COOH، H₂O، ×، ÷. بدون LaTeX وبدون $ وبدون \\text أو \\frac. وبالعربي والإنجليزي بس، ولا كلمة بلغة تالتة.',
   // strict grounding (owner, 2026-12-21: «كيف ممكن نخليه مضمون لحد عالي»): src/duckTrust.js lineCheck() reads these marks
   'افهم كل كلمة من معنى الجملة كلها: كلمة إلها أكتر من معنى (عامي وعلمي، أو نفس الكتابة) بتاخد المعنى اللي بيناسب عن مين وعن شو السؤال، مش المعنى الموجود بالمقاطع. مثلاً «وحدة حامل» يعني pregnant مش carrier. إذا المقاطع عن معنى تاني، ما تستخدمها. وإذا مكتوب «المقصود بالسؤال»، جاوب عليه هو.',
@@ -357,6 +363,14 @@ function proseOf(mode, j) {
   return A(j.secs).flatMap((s) => (s ? [...txt(s, 'idea'), ...A(s.pts).flatMap((_, k) => txt(s.pts, k))] : []));
 }
 
+const PICKED = '[اختيار الطالب]';
+const SOLVED = [
+  `إذا الأسئلة بالمرفق محلولة (جنبها ${PICKED} أو خيار معلّم أو مكتوب)، أو الطالب سأل إذا حلّه صح: هو بدو يعرف حلّه صح ولا لأ، مش شرح الموضوع. حلّ كل سؤال إنت أول من الصورة نفسها، وبعدين قارن باختياره، وما تفترض إنه صح.`,
+  'أول سطر الحكم: «✅ حلّك كله صح» أو «❌ في غلط بـ …» مع العدد. وبعده سطر واحد لكل سؤال أو صف: ✅ أو ❌، اسمه، وليش بأقل من 12 كلمة؛ والغلط معه الجواب الصح. ما تعرّف المصطلحات وما توصف الرسومات.',
+].join('\n');
+// no model that sees answered in time: the answer stands on what was read of the drawing only
+const BLIND = 'الصورة نفسها مش قدامك، بس نصها ووصف رسوماتها. إذا الجواب بيعتمد على رسمة، احكي بأول سطر إنك ما قدرت تشوف الرسمة منيح وإنه لازم يتأكد، وما تحكم على حلّه إنه صح أو غلط من الوصف بس.';
+
 function promptOf(q, secs, hist = [], mode = '', att = {}) {
   const how = isJson(mode) ? `${MODES[mode]}\n\n` : MODES[mode] ? `طلب خاص (أهم من قاعدة الطول):\n${MODES[mode]}\n\n` : '';
   const mine = [
@@ -368,6 +382,8 @@ function promptOf(q, secs, hist = [], mode = '', att = {}) {
       `كل سطر معلومته أو أرقامه من ${att.file ? 'ملف' : 'صورة'} الطالب حط بآخره ${MINE}، وما تحطه تحت «من برّا شرح الموقع». المعلومة اللي مش بالمرفق ولا بالمقاطع بس هي اللي من برّا.`,
       'تركيب كيميائي: قبل ما تختار، عدّ من الصورة المجموعات اللي على كل حلقة، وقارنها مع كل خيار حسب المقاطع، واختار اللي بيطابقها كلها. أسماء الحلقات والمجموعات بالإنجليزي (naphthalene، methoxy).',
       'ما تكتب «من برّا شرح الموقع:» إلا إذا تحتها معلومة بتفيد الجواب.',
+      // (owner, 2026-12-23: a solved matching question got a lesson on its subject)
+      SOLVED,
       'إذا الجواب موجود بالمرفق نفسه، ما تكتب «مش موجود بشرح الموقع».',
       'إذا فيه جدول أو قائمة: مرّ على كل صف لحاله من أول واحد لآخر واحد قبل ما تجاوب، واقرأ الوحدة قبل الرقم (mcg غير mg، وmcg/kg بتضل mcg)، واذكر كل الصفوف اللي بينطبق عليها السؤال بدون ما تنسى ولا واحد.',
     ].join('\n') : '',
@@ -377,7 +393,8 @@ function promptOf(q, secs, hist = [], mode = '', att = {}) {
   const ctx = secs.map((d, k) => (d.k === 'web' ? `[${k + 1}] (من الإنترنت · ${d.s}) ${d.h}\n${d.t}` : `[${k + 1}] ${d.k === 'lib' ? '(من سلايدات المادة) ' : ''}${d.s} · ${d.c ? d.c + ' · ' : ''}${d.h}${d.en ? ' (' + d.en + ')' : ''}\n${d.t}`)).join('\n\n');
   // before the sections, and again as the last word: the strong models put the other rules first (owner, 2026-12-22)
   const way = att.how ? `طريقة المساعدة اللي طلبها الطالب: ${att.how}\n\n` : '';
-  const last = !att.how ? '' : `\n\n${wantsHints(att.how) ? HINT_LAST : `الطالب طلب طريقة المساعدة هاي وهي أهم من قواعد الشكل والطول: ${att.how}`}`;
+  const en = !isJson(mode) && !['report', 'patient'].includes(mode) && (att.en || enAsked(q, hist, att.how)) ? `\n\n${EN_LAST}` : '';
+  const last = en + (!att.how ? '' : `\n\n${wantsHints(att.how) ? HINT_LAST : `الطالب طلب طريقة المساعدة هاي وهي أهم من قواعد الشكل والطول: ${att.how}`}`);
   if (att.talk) return `${past}${way}رسالة الطالب:\n${q}${att.mean ? `\n\nالمقصود بالرسالة: ${att.mean}` : ''}${last}`;
   return `${how}${past}${way}مقاطع الشرح:\n${ctx || '(ما في مقاطع)'}\n\n${mine ? mine + '\n\n' : ''}${isDeck(mode) ? 'طلب الطالب' : 'سؤال الطالب'}:\n${q}${att.mean ? `\n\nالمقصود بالسؤال: ${att.mean}` : ''}${att.parts && att.parts.length > 1 ? `\n\nالسؤال فيه أكتر من جزء، غطّيهم كلهم بجواب واحد مترابط:\n${att.parts.map((x) => '- ' + x).join('\n')}` : ''}${att.more ? `\n\n${att.more}` : ''}${att.check ? `\n\n${CHECK_ASK}` : ''}${last}`;
 }
@@ -639,7 +656,8 @@ async function run(env, m, model, prompt, img, sys, max = 1800) {
 }
 // the models that read pictures (owner, 2026-12-20: «امكانية ارسال صور»): only they are asked when a picture goes with the
 // question; by the model picked today, so a stand-in that can't see is skipped
-const SEES = /gemini|gemma-[34]|llama-4|maverick|scout|vision|pixtral/i;
+// Groq's Qwen 3.8 sees too, on an allowance that is not Google's (2026-12-23: every other one here was Google's, all out at once)
+const SEES = /gemini|gemma-[34]|qwen3\.8|llama-4|maverick|scout|vision|pixtral/i;
 
 // «افحص الموديلات» on /dev: one short question to every provider, not counted in its day (it costs one request each)
 // not named `check`: duck() has a `const check` of its own (the check question), which hid it and broke the button
@@ -750,11 +768,13 @@ const HARD = ['gemini36', 'gemini3p', 'helium', 'groq2', 'openrouter', 'gemini2'
 // Flash-Lite is kept for the answers and the router
 // The 26B is a mixture of experts, much quicker than the dense 31B; Flash-Lite is asked beside it when it is slow, so a picture never
 // waits for one busy model
-const READ = ['gemma', 'gemini', 'gemma4'];
+const READ = ['gemma', 'gemini', 'gemma4', 'qwen'];
+// a question answered from the picture itself: only models that see. Gemma goes without thinking, or it spends its tokens on it
+const LOOK = ['gemini36', 'gemini3p', 'gemini2', 'qwen', 'gemma', 'gemma4', 'gemini', 'gemini31', 'helium'];
 // the second reader of an answer: quick ones first, the student is waiting
 const CHECKERS = ['groq2', 'qwen', 'gemini31', 'groq', 'cf', 'cf2'];
 const SOON = 45;
-const HEDGE_SEE = 2500, HEDGE_ASK = 8000, WITHIN_VER = 10000;
+const HEDGE_SEE = 2500, HEDGE_PIC = 4000, WITHIN_PIC = 28000, HEDGE_ASK = 8000, WITHIN_VER = 10000;
 // the prepared answers (duckReady.js): Gemma's two models (thousands a day each); at night Flash-Lite's leftovers too. The last fifth of
 // a day stays for students. env.NIGHT: the ids in order
 const NIGHT = ['gemma', 'gemma4', 'gemini31', 'gemini'];
@@ -769,8 +789,8 @@ export const orderOf = (strong) => {
   // copying what is written needs no thinking
   if (strong === 'read') return [...READ.map((id) => ({ ...CHAIN.find((m) => m.id === id), think: false })).filter((m) => m.p), ...EASY.filter((m) => !READ.includes(m.id))];
   if (strong === 'check') return [...CHECKERS.map((id) => CHAIN.find((m) => m.id === id)).filter(Boolean), ...EASY.filter((m) => !CHECKERS.includes(m.id))];
-  const top = strong === 'hard' ? HARD : STRONG;
-  return [...top.map((id) => ({ ...CHAIN.find((m) => m.id === id), think: 'low' })).filter((m) => m.p), ...CHAIN.filter((m) => !top.includes(m.id))];
+  const top = strong === 'look' ? LOOK : strong === 'hard' ? HARD : STRONG;
+  return [...top.map((id) => ({ ...CHAIN.find((m) => m.id === id), ...(/^gemma/.test(id) ? {} : { think: 'low' }) })).filter((m) => m.p), ...CHAIN.filter((m) => !top.includes(m.id))];
 };
 // opt.hedge: an entry still silent after that many ms keeps going while the next is asked beside it (3 at once at most), and the first
 // answer is taken · opt.within: no answer in that many ms → null (owner, 2026-12-22: «بيطول بالرد كثير»)
@@ -916,6 +936,9 @@ async function answer(env, day, prompt, img, sys, big, max = 1800, opt = {}) {
     return null;
   };
   const on = new Map(), SLOW = {};   // on: asked and not back yet
+  // «+» is a busy model's second turn: it sleeps until its time, so it takes nobody's place among the 3
+  const busy = () => Array.from(on.keys()).filter((k) => !k.endsWith('+')).length;
+  const retry = () => { for (const x of soon.splice(0)) if (!on.has(x.m.id + '+')) on.set(x.m.id + '+', later(x).then((got) => ({ id: x.m.id + '+', got }))); };
   const first = (till) => {
     if (till === Infinity) return Promise.race(on.values());
     let t;
@@ -925,15 +948,17 @@ async function answer(env, day, prompt, img, sys, big, max = 1800, opt = {}) {
     if (m) {
       if ((opt.until && Date.now() > opt.until) || Date.now() >= end) break;
       on.set(m.id, one(m).then((got) => ({ id: m.id, got })));
-    } else if (!(opt.until && Date.now() > opt.until)) for (const x of soon) on.set(x.m.id + '+', later(x).then((got) => ({ id: x.m.id + '+', got })));
+    } else if (!(opt.until && Date.now() > opt.until)) retry();
     // the last round waits for whoever is still writing
-    const till = Math.min(end, m && opt.hedge && on.size < 3 ? Date.now() + opt.hedge : Infinity);
+    const till = Math.min(end, m && opt.hedge && busy() < 3 ? Date.now() + opt.hedge : Infinity);
     while (on.size) {
       const x = await first(till);
       if (x === SLOW) break;
       if (x.got) { won = true; return x.got; }
       on.delete(x.id);
-      if (m && (x.id === m.id || on.size < 3)) break;
+      // the student is waiting: the second turn comes when Google said, not after everyone else was asked (2026-12-23)
+      if (m && opt.hedge) retry();
+      if (m && !x.id.endsWith('+') && (x.id === m.id || busy() < 3)) break;
     }
   }
   won = true;
@@ -960,6 +985,7 @@ const SEE = [
   'انسخ كل النص المكتوب بالصورة زي ما هو وبلغته (السؤال برقمه، الخيارات بحروفها)، بدون أي إضافة.',
   'الجدول: كل صف بسطر لحاله، وكل خلية مع اسم عمودها، هيك: Drug: … | Route: … | Dose: … . انسخ كل الصفوف، ولا صف ناقص ولا خلية من صف تاني.',
   'الأرقام والوحدات حرف حرف: mcg مش mg، والفاصلة العشرية بمكانها، والعلامات (< > ≥ –). اللي مش واضح اكتب جنبه (مش واضح) وما تخمّن.',
+  `الخيار اللي الطالب مختاره (دائرة معبّاة، ✓، تظليل، خط إيد، أو كلمة ظاهرة جوّا قائمة منسدلة) اكتب جنبه ${PICKED}. سؤال التوصيل: كل صف بسطر لحاله: الرسمة أو النص، وبعدها → والخيار اللي جنبها. قائمة لسا فاضية («اختر…»، Choose…): اكتب (فاضي).`,
   'إذا فيها رسمة أو تركيب كيميائي أو منحنى أو صورة مجهر أو شكل تشريحي مهم للسؤال، اكتب تحت سؤالها مباشرة، بسطر لحاله: [رسمة] ووصفها بجملة.',
   'وصف التركيب الكيميائي بالإنجليزي: كل حلقة باسمها، وعلى كل حلقة كل مجموعة لحالها (كم methyl وكم OCH3 ووين)، والمجموعة اللي بتوصل بين الحلقات. عدّهم من الرسمة، وما تكتب اسم الدوا.',
   'إذا ما فيها نص، اكتب [رسمة] ووصفها بجملتين.',
@@ -976,7 +1002,7 @@ async function see(body, env, now, ip) {
   const dev = String((body && body.id) || '').replace(/[^a-z0-9]/gi, '').slice(0, 40);
   if (!img) return [400, { error: 'img' }];
   if (!dev) return [400, { error: 'bad' }];
-  const key = new Request(`https://duck.cache/see3/${await sha(img.b64)}`);
+  const key = new Request(`https://duck.cache/see4/${await sha(img.b64)}`);
   const hit = await caches.default.match(key);
   if (hit) return [200, await hit.json()];
   await ensure(env);
@@ -1120,7 +1146,7 @@ const devCall = async (env, body, now) => !!(await devOf(env, body && body.token
 const REP_DAY = 20;
 
 // a question in the same words, whatever its case, hamza or question mark; signs and numbers count («D(+)», «1.4»)
-const sameQ = async (q) => new Request('https://duck.cache/same1/' + (await sha(q.split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(fold).join(' ') + '|' + q.replace(/[\p{L}\s؟?!,،]/gu, ''))));
+const sameQ = async (q) => new Request('https://duck.cache/same1/' + (await sha(q.split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(fold).join(' ') + '|' + q.replace(/[\p{L}\s؟?!,،]/gu, '') + (enAsked(q) ? '|en' : ''))));
 // one web search a day per question, so asking again costs no search
 async function cachedWeb(cache, q, make) {
   const req = new Request('https://duck.cache/web4/' + (await sha(q.toLowerCase())));
@@ -1500,7 +1526,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   const check = !!body.check && !hway && (!mode || mode === 'again');
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
-  const ck = await sha('v28|' + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v29|' + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = await cache.match(key);
   if (hit) { const j = await hit.json(); return [200, { src, ...j, cached: true }]; }
@@ -1523,14 +1549,15 @@ async function duckOf(path, body, env, now, ip, origin) {
   // hard: the router says it takes reasoning, or it has several parts
   // a drawing (a structure, a curve) is misread by the small models: omeprazole was called pantoprazole (owner, 2026-12-22)
   const strong = risky || (!mode && (!!body.hard || !!img || parts.length > 2) ? 'hard' : false);
+  const en = enAsked(q, hist, hway);
   let pic = img;
   const t0 = Date.now(), why = [];   // why: what each model that did not answer said, sent back with the reply
   const ask = (o, bg, mx, op) => answer(env, day, promptOf(q, secs, hist, mode, { how: hway, mean, img: !!pic, file, seen, mem, parts, check, more: [study && !hints ? CLEAR : '', which ? whichAsk(which) : '', pairs.length && mode === 'ddi' && !hints ? ddiAsk(q, pairs) : ''].filter(Boolean).join('\n'), ...o }), pic, sys, bg, mx, { ...op, why });
-  let got = await ask({}, big, max, { strong, mine: !!(file || seen), hedge: mode0 === 'pwrite' ? HEDGE_ASK : big || max > 1800 ? 0 : HEDGE_ASK,
+  let got = await ask({}, big, max, { strong: img ? 'look' : strong, mine: !!(file || seen), hedge: img ? HEDGE_PIC : mode0 === 'pwrite' ? HEDGE_ASK : big || max > 1800 ? 0 : HEDGE_ASK,
     // a part of the proposal: one busy model is not waited for alone, and the card asks again by itself when none answers
-    ...(mode0 === 'pwrite' ? { within: 50000 } : {}) });
+    ...(mode0 === 'pwrite' ? { within: 50000 } : img && seen && !big ? { within: WITHIN_PIC } : {}) });
   // no model that sees has any left today: what was read in the picture is enough for any model
-  if (!got && img && seen && !big) { pic = null; got = await ask({}, false, max, { strong, mine: true, hedge: HEDGE_ASK }); }
+  if (!got && img && seen && !big) { pic = null; got = await ask({ more: BLIND }, false, max, { strong, mine: true, hedge: HEDGE_ASK }); }
   const t1 = Date.now();
   // no Gemini left today: the file's first part goes to any model rather than no answer
   if (!got && big) { got = await ask({ file: { ...file, t: file.t.slice(0, DOC_BIG), cut: true } }, false, max, { strong: risky, mine: true }); }
@@ -1547,14 +1574,16 @@ async function duckOf(path, body, env, now, ip, origin) {
   const cut = isJson(mode0) ? { a: got.a, raw: '' } : cutCheck(got.a);
   let raw = cut.a.slice(0, deck ? 16000 : 4000);
   if (!isJson(mode0)) {
-    raw = tidyText(raw);
+    raw = tidyText(raw).split(PICKED).join('');
     // a word in a script nobody used here: another provider writes it once more; when it can't, the word goes
     const given = [q, seen, file ? file.t : '', ...secs.map((d) => d.t), ...hist.map((x) => x.q)].join('\n');
     let odd = strayWords(raw, given);
-    if (odd.length && !mode && !deck && !big) {
-      const g2 = await ask({ check: false }, false, max, { strong, mine: !!(file || seen), skip: new Set([got.p]), within: 12000 });
-      const r2 = g2 ? tidyText(cutCheck(g2.a).a.slice(0, 4000)) : '';
-      if (r2 && !strayWords(r2, given).length) { got = g2; raw = r2; odd = []; }
+    // …and so is an English question answered in Arabic
+    const wrongLang = (a) => en && !['report', 'patient'].includes(mode) && mostlyAr(a);
+    if (((odd.length && !mode) || wrongLang(raw)) && !deck && !big) {
+      const g2 = await ask({ check: false }, false, max, { strong: pic ? 'look' : strong, mine: !!(file || seen), skip: new Set([got.p]), hedge: HEDGE_PIC, within: 12000 });
+      const r2 = g2 ? tidyText(cutCheck(g2.a).a.slice(0, 4000)).split(PICKED).join('') : '';
+      if (r2 && !strayWords(r2, given).length && !wrongLang(r2)) { got = g2; raw = r2; odd = []; }
     }
     if (odd.length) raw = dropWords(raw, odd);
   }
@@ -1627,7 +1656,7 @@ async function duckOf(path, body, env, now, ip, origin) {
       // what the notes say of this group comes too: a warning may be only there
       const gs = asksDose ? [] : groupsOf(qx);
       if (gs.length) ws.push(...secs.filter((d) => speaksOf(`${d.h} ${d.en || ''} ${d.t}`, gs) && subsOf(d.t).size).slice(0, 2));
-      const write = (skip) => answer(env, day, promptOf(q, ws, hist, 'web', { how: hway, mean, mem, parts, more: CLEAR + '\nجاوب عن كل حالة أو فئة بالسؤال بسطر لحالها، والجرعة مع وحدتها زي ما هي بالنتيجة، وعدد المرات بالعربي («4 مرات باليوم»)، وما تكتب كلام إنجليزي بحروف عربية. اللي مش بالنتائج احكي إنه مش موجود فيها. نتيجة جنبها سنة هي قديمة: اعتمد على الأحدث إذا فيه الجواب.' }), null, undefined, false, 1800, { strong: true, skip, hedge: HEDGE_ASK, until: Date.now() + 20000 });
+      const write = (skip) => answer(env, day, promptOf(q, ws, hist, 'web', { how: hway, mean, mem, parts, more: CLEAR + '\nجاوب عن كل حالة أو فئة بالسؤال بسطر لحالها، والجرعة مع وحدتها زي ما هي بالنتيجة، وعدد المرات بلغة الجواب («4 مرات باليوم»)، وما تكتب كلام إنجليزي بحروف عربية. اللي مش بالنتائج احكي إنه مش موجود فيها. نتيجة جنبها سنة هي قديمة: اعتمد على الأحدث إذا فيه الجواب.' }), null, undefined, false, 1800, { strong: true, skip, hedge: HEDGE_ASK, until: Date.now() + 20000 });
       const check1 = async (g) => {
         if (!g || asksBack(clean(g))) return null;
         let r2 = clean(g);
@@ -1643,7 +1672,7 @@ async function duckOf(path, body, env, now, ip, origin) {
       let no = asksDose ? unsaid(t2.a, qx) : [];
       if (no.length) {
         // asked alone, from the same results
-        const g2 = await answer(env, day, promptOf(`${what || q}: ${no.map((k) => groupAr(k)).join(' و')} قديش الجرعة القصوى؟`, ws, [], 'web', { mean: `${mean || q} — only the dose for ${no.map(groupEn).join(' and ')}`, more: 'سطر واحد بس لكل فئة، بيبدأ باسمها، والجرعة مع وحدتها زي ما هي بالنتيجة.' }), null, undefined, false, 600, { strong: true, hedge: HEDGE_ASK, until: Date.now() + 10000 });
+        const g2 = await answer(env, day, promptOf(`${what || q}: ${no.map((k) => groupAr(k)).join(' و')} قديش الجرعة القصوى؟`, ws, [], 'web', { en, mean: `${mean || q} — only the dose for ${no.map(groupEn).join(' and ')}`, more: 'سطر واحد بس لكل فئة، بيبدأ باسمها، والجرعة مع وحدتها زي ما هي بالنتيجة.' }), null, undefined, false, 600, { strong: true, hedge: HEDGE_ASK, until: Date.now() + 10000 });
         const c2 = g2 ? guarded(tidyRefs(clean(g2)), { secs: ws, asked: q, full: `${q}\n${mean}`, hist: [], own: '', web: true }) : null;
         const ls = c2 && !c2.dose && !c2.group ? c2.lc.a.split('\n').filter((l) => hasRefs(l) && hasAmount(l) && no.some((k) => !unsaid(l, qx).includes(k))) : [];
         if (ls.length) { t2.a += '\n' + ls.join('\n'); t2.chk.lines = [...t2.chk.lines, ...ls.map(() => 'ok')]; no = unsaid(t2.a, qx); }
