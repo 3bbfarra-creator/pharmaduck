@@ -167,7 +167,7 @@ jobs:
             # D1's free day, or Quack's share of it, is used up: nothing will change before midnight UTC, and waiting held the run for 20 minutes
             echo "$r" | grep -qE 'daily row read limit|"error":"rest"' && break
             # the site may still be going out: wait and ask again
-            echo "$r" | grep -q '"error"' && sleep 20
+            echo "$r" | grep -q '"error"' && ! echo "$r" | grep -q '"sim"' && sleep 20
           done
 
       # what each kind of request took from the models this week and when each ran out (src/duckUse.js): counters only, never a device or an account

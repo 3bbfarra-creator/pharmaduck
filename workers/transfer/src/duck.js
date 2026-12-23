@@ -1445,7 +1445,12 @@ async function duckOf(path, body, env, now, ip, origin) {
   { const pr = await prop(path, body, env, now, freeAsk(env, day, 14000)); if (pr) return pr; }
   // step 4: the deploy calls this until left is 0; it only embeds sections that have no vector yet, so it is safe to leave open
   if (path === '/duck/embed') {
-    try { const e = await embedMissing(env, origin, SHARD), sim = await simFill(env); return [200, { ...e, left: e.left > 0 || !sim ? e.left : sim, sim }]; } catch (e) { return [200, { error: String((e && e.message) || e).slice(0, 200) }]; }
+    const sim = await simFill(env);
+    try { const e = await embedMissing(env, origin, SHARD); return [200, { ...e, left: e.left > 0 || !sim ? e.left : sim, sim }]; } catch (e) {
+      const why = String((e && e.message) || e).slice(0, 200);
+      // the day's free vectors are used up: only the questions' words are left to do now
+      return [200, { error: why, ...(/^4006|free allocation/.test(why) ? { left: sim || -1, sim } : {}) }];
+    }
   }
   // step 6: one question to one model, for developers (it counts in that model's day, not in anyone's questions)
   if (path === '/duck/eval') {
@@ -1964,7 +1969,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   // only what someone else could ask: not a conversation's answer, nor one about a student's own file or picture
   if (env.EXAM) keep = false;
   if (keep && !plain && !hist.length && !mem && !att) await cache.put(key, new Response(JSON.stringify(out), { headers: { 'Content-Type': 'application/json', 'Cache-Control': `max-age=${web || web2 ? 86400 : CACHE_S}` } }));
-  if (keep && plain && !out.none) {
+  if (keep && plain && !out.none && (out.chk || {}).v !== 'none') {   // «not in the notes» may be a search that missed: asked again next time
     const k = await sameQ(q);
     await store.put(k, new Response(JSON.stringify({ src, ...out }), { headers: { 'Cache-Control': `max-age=${web2 ? 86400 : CACHE_S}` } }));
     if (!risky && !web2 && out.chk && out.chk.v === 'site') await simAdd(env, k.url, q);
