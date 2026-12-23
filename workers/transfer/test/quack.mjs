@@ -1481,6 +1481,13 @@ await item(86, '«forbidden in some cases, but an option for her» is an option;
   const a = Gr.groupGuard('ممكن Nitrofurantoin [1].\nفي حالات الحساسية الشديدة من البنسلين، يمكن إعطاء Cefalexin بحذر، رغم أن الاحتمال قليل جداً.', Gr.groupsOf(q), secs, '', q).a;
   return all({ role: Gr.offersAny('- Nitrofurantoin: ممنوع في حالات معينة، لكنه خيار متاح للحوامل [1].', q), ban: !Gr.offersAny('- Ciprofloxacin: خيار قوي، لكنه ممنوع للحوامل [1].', q), half: !/رغم/.test(a) && /Nitrofurantoin/.test(a) }) === true || a;
 });
+await item(87, 'a severe allergy: «no cross-reactivity» between the two families is never said as a fact, in any wording', () => {
+  const secs = [{ h: 'الحامل', t: 'التهاب البول عند الحامل: Cefalexin، Nitrofurantoin من أدوية الاختيار.' }, { h: 'Aztreonam', t: 'Aztreonam: no cross-reactivity with penicillins.' }];
+  const q = 'مريضة حامل عندها حساسية شديدة من البنسلين ومعها التهاب بول، شو بتعطيها؟', go = (l) => Gr.groupGuard(`${l}\nممكن Nitrofurantoin [1].`, Gr.groupsOf(q), secs, '', q).a;
+  const bad = ['مع العلم أن الـ Cephalosporins لا تظهر تفاعلاً تصالبياً (cross-reactivity) مع البنسلين في حالات الحساسية [2].', 'الـ Cephalosporins ليس لها تفاعل متصالب مع البنسلين [2].', 'ما بيصير cross-reactivity بين الـ Cephalosporins والبنسلين [2].', 'Cephalosporins do not show cross-reactivity with penicillins [2].', 'Cross-reactivity with cephalosporins is not expected [2].'].filter((l) => /cross|تصالب/i.test(go(l)));
+  const two = go('الخيار الأول هو Cefalexin [1]. مع العلم أن الـ Cephalosporins لا تظهر تفاعلاً تصالبياً (cross-reactivity) مع البنسلين في حالات الحساسية [2]. [1]');
+  return bad.length === 0 && !/cross/.test(two) ? true : `${bad.join(' || ')} >> ${two}`;
+});
 
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, 500)}`}`));

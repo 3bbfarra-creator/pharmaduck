@@ -139,7 +139,7 @@ const REP = { pen: 'penicillin', ceph: 'cephalexin', penem: 'meropenem' };
 const NEAR = { pen: ['ceph'], ceph: ['pen'], penem: ['pen', 'ceph'] };
 // «→Has no cross-reactivity with penicillin or cephalosporins», of aztreonam: both families are what it is not close to, so it says nothing
 // of the two together (the live site gave it as the reason a cephalosporin is fine after anaphylaxis, 2026-12-23)
-const NOX = /(?:\bno|without|lacks?|ما (?:في|اله|الها|عنده|بيعمل)|بدون|لا يوجد|ليس (?:له|هناك))\s+(?:\S+\s+){0,3}(?:cross|تصالب)/i, NOX_WITH = /(?:\bno|without|lacks?|ما (?:في|اله|الها)|بدون|لا يوجد|ليس له)\s+(?:\S+\s+){0,3}(?:cross[- ]?\S*|تصالب\S*)\s+(?:with|to|مع)(?![\p{L}])/iu;
+const NOX = /(?:\bno|\bnot|n't|without|lacks?|ما (?:في|اله|الها|عنده|عندها|ب\S+)|بدون|لا \S+|ليس (?:له|لها|هناك|بين\S*))\s+(?:\S+\s+){0,3}\(?(?:cross|\S*تصالب|\S*متصالب)|cross[- ]?\S*\s+(?:\S+\s+){0,4}(?:not|unlikely|لا|ما|غير)(?![\p{L}])/iu, NOX_WITH = /(?:\bno|without|lacks?|ما (?:في|اله|الها)|بدون|لا يوجد|ليس له)\s+(?:\S+\s+){0,3}(?:cross[- ]?\S*|تصالب\S*)\s+(?:with|to|مع)(?![\p{L}])/iu;
 export function crossSays(al, secs, w = '') {
   let best = null;
   for (const k of crossFams(al)) secs.forEach((d, n) => String(d.t || '').split(/\n|(?<=[.؛])\s+/).forEach((u) => {
@@ -306,6 +306,8 @@ export function groupGuard(a, groups, secs, own, asked) {
       // «لكنه بيضل خطر على اللي عندهم حساسية NSAIDs»: the rest of what was said of the drug that went
       if (was && /^(?:لكن|بس |كون|لان|حيث|but |because )/i.test(x.trim()) && ds.every((d) => named(d) && role(d) !== 'ban')) { open = !/\.\s*(?:\[\d+\]\s*)*$/.test(c); return null; }
       // the family itself, offered after a severe allergy or said to have no cross-reactivity, goes as its drugs do
+      const near = al.severe && NOX.test(x) ? ds.filter((d) => crossOf(al, d.w).length && !allergen(d)) : [];
+      if (near.length) { near.forEach((d) => crossed.add(d.w)); lost = true; open = !/\.\s*(?:\[\d+\]\s*)*$/.test(c); return null; }
       const sick = ds.filter((d) => role(d) !== 'ban' && (d.cls && cross(d, c) && !allergen(d) ? role(d) === 'offer' || NOX.test(x) : (allergen(d) || (!d.cls && cross(d, l))) && !named(d)));
       if (!sick.length && bans(c) && !ds.some((d) => role(d) === 'offer')) return c;
       const safe = SAFE.test(ar(c)) || (groups.length > 0 && GROUPS[groups[0]][0].test(ar(c)));
@@ -328,6 +330,7 @@ export function groupGuard(a, groups, secs, own, asked) {
     }).filter((c) => c !== null).join(' ');
     if (!lost) { gone = false; out.push(l); return; }
     let x = ofGone(mend(kept));
+    if (!x.replace(/\[\d{1,2}\]|[\s.،,]/g, '')) x = '';
     // with every drug of the line gone, its dose, or a piece no source is named for, says nothing
     if (!found(x).length && (hasAmount(x) || !/\[\d/.test(x))) x = '';
     // «إذا المريض عنده حساسية خفيفة» with nothing after it
