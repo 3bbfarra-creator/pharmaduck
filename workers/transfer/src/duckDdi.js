@@ -77,6 +77,20 @@ const saysDo = (a, p) => { const l = plain(a).split(/\n|[.؛]\s/).filter((x) => 
 const doLine = (p, n, en) => `${en ? 'What to do' : 'شو نعمل'}: ${en ? (/INR/.test(p.why) ? 'Monitor the INR closely. ' : '') + DO.en[p.sev] : [adviceOf(p), DO.ar[p.sev]].filter(Boolean).join('. ')} [${n}]`;
 // an answer in words about a pair of the table: what to do is added when it is not there
 export const withAdvice = (q, pairs, a) => pairs.reduce((s, p, k) => (p.sev && (s.includes(`[${k + 1}]`) || /تداخل|interact/i.test(s)) && !saysDo(s, p) ? `${s}\n${doLine(p, k + 1, isEn(q))}` : s), a);
+// «وقف Digoxin» with the notes only saying to watch K⁺ (the live site, 2026-12-23): stopping a drug is said when a source says it of that
+// drug, else that piece of the line goes; an empty «شو نعمل» is then the table's own (doLine)
+const HALT = /(?<![\p{L}])(?:و|ف)?(?:وقف[هو]?ا?|[أا]وقف|(?:ب?[ن]|ت|لازم ت?)وق[ّ]?ف|[إا]يقاف|stop(?:ping)?|discontinue|withdraw|hold)(?![\p{L}])/iu;
+export function noStop(a, secs) {
+  const said = (c) => { const ds = drugsOf(c).map((d) => d.w.toLowerCase()); return secs.some((x) => String(x.t || '').split(/\n|(?<=[.؛])\s+/).some((u) => HALT.test(u) && (!ds.length || ds.some((w) => u.toLowerCase().includes(w))))); };
+  return String(a).split('\n').map((l) => {
+    const m = l.match(/^(\s*(?:[-•*]\s+)?(?:شو نعمل|What to do)\s*[:：]\s*)?([\s\S]*)$/i), cs = m[2].split(/(?<=[،,؛;.])\s+/);
+    if (!cs.some((c) => HALT.test(c) && drugsOf(c).length && !said(c))) return l;
+    const refs = l.match(/\[\d{1,2}\]/g) || [], left = cs.filter((c) => !(HALT.test(c) && drugsOf(c).length && !said(c))).join(' ').replace(/^و(?=\p{L}{3})/u, '').trim();
+    if (!left.replace(/\[\d{1,2}\]|[\s.،,]/g, '')) return null;
+    const lost = Array.from(new Set(refs)).filter((r) => !left.includes(r)).join('');
+    return (m[1] || '') + left + (lost && !/\[\d/.test(left) ? ` ${lost}` : '');
+  }).filter((l) => l !== null).join('\n');
+}
 const MECH = /(?:ال)?آلي[ةه]|mechanism/i;
 // the answer: yes or no and how bad (the table's), then the AI's lines · pairs[k] is source k + 1
 export function ddiAnswer(q, pairs, body) {

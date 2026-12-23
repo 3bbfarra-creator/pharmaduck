@@ -1375,6 +1375,22 @@ await item(74, 'the whole day\'s volume from a dose a day: «BID» in the questi
   const y = calcOf(q, [a, ['volume', { dose: { ref: 1 }, conc: c }]], { want: 'day' });
   return all({ x: /^18 mL\/day/i.test(endOf(x)), y: /^18 mL\/day/i.test(endOf(y)) }) === true || [endOf(x), endOf(y)].join(' | ');
 });
+await item(75, 'two drugs: «وقف الدواء» stands only when a source says to stop that drug; the rest of the line stays', async () => {
+  const X = await import('../src/duckDdi.js');
+  const secs = [{ h: 'Digoxin + Amiodarone', t: 'بيثبط P-glycoprotein فبيرتفع الديجوكسين بالدم.' }, { h: 'تأثير Digoxin', t: 'الدواء: Digoxin\nشو نراقب: K⁺ و Mg²⁺ والكلية. وانتبه لما ينضاف Amiodarone.' }];
+  const l = 'شو نعمل: وقف Digoxin عند بدء Amiodarone، وراقب مستوى K⁺ و Mg²⁺ والكلية [2].';
+  const a = X.noStop(l, secs), b = X.noStop('What to do: Stop digoxin [1].', secs), c = X.noStop(l, [...secs, { h: 'x', t: 'When amiodarone is started, discontinue digoxin or reduce its dose.' }]), d = X.noStop('الآلية: بيوقف عمل الإنزيم [1].\nشو نعمل: راقب INR [1].', secs);
+  return all({ a: /^شو نعمل: راقب مستوى K⁺/.test(a) && /\[2\]/.test(a), b: b.trim() === '', c: c === l, d: /بيوقف عمل/.test(d) && /راقب INR/.test(d) }) === true || [a, b, c, d].join(' || ');
+});
+await item(76, 'a file is there and the writer asks for it: another provider answers from it', async () => {
+  const doc = '## صفحة 1\nZelvorane (zelvoranib)\nHalf-life: 19 hours. Usual dose: 80 mg once daily with food.', bad = [];
+  for (const back of ['بعتلي الملف اللي بدك إياه عشان أقدر ألخصلك يا دكتور.', 'ابعتلي شو بدك بالضبط من موادك عشان أساعدك فيه.']) {
+    let n = 0;
+    const r = await ask({ q: 'اشرحلي شو فيه', ids: [], doc, docName: 'z.pdf' }, { main: () => (n++ ? 'الملف عن Zelvorane، والـ half-life إله 19 ساعة [مرفق].' : back) });
+    if (!/19/.test(r.a) || n < 2) bad.push(r.a);
+  }
+  return bad.length ? bad.join(' | ') : true;
+});
 
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, 500)}`}`));
