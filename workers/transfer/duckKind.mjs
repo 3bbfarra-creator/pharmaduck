@@ -7,16 +7,18 @@ const TERM = /\bmid(?:term)?s?\b|\bfinals?\b|فاينل|نهائي|نصفي|(?<!
 const NOT_NAMED = /physical exam|patient exam|clinical exam|exam(?:ination)? (?:room|of the)/i;
 const plain = (s) => String(s || '').replace(/[_\-.]+/g, ' ').replace(/(\p{Ll})(\p{Lu})/gu, '$1 $2').replace(/(\p{L})(\d)/gu, '$1 $2').replace(/(\d)(\p{L})/gu, '$1 $2');
 
-// a run of options A, B, C close after each other: letters or numbers in brackets, each on its line or one after another
+// a run of options A, B, C close after each other: letters or numbers in brackets, each on its line or one after another.
+// A slide lists a, b, c too («Causes: a. … b. … c. …»): a run counts when something is asked before it, or there are three of four options and more
+const ASKED = /[?؟]|_{3,}|\.{5,}|\b(?:which|following|except|incorrect|correct|true|false|not|select|choose|statements?)\b|[أا]ي من|ما عدا|التالي|يلي|صحيح|خاطئ|اختر/i;
 const OPT = /(?:^|[\s(])([a-eA-E]|[أابجده])\s?[).\-–:]\s*(?=\S)/gmu, ORDER = ['abcde', 'أبجده'];
 export function runsOf(t) {
-  let n = 0, want = 0, last = -999, set = ORDER[0];
+  let n = 0, four = 0, want = 0, last = -999, set = ORDER[0], from = 0, asked = false;
   for (const m of String(t).matchAll(OPT)) {
     const c = m[1].toLowerCase().replace('ا', 'أ'), o = ORDER.find((x) => x.includes(c)), k = o.indexOf(c);
-    if (k === 0) { want = 1; set = o; } else if (o === set && k === want && m.index - last < 260) { want++; if (want === 3) n++; } else want = 0;
-    last = m.index;
+    if (k === 0) { want = 1; set = o; asked = ASKED.test(String(t).slice(Math.max(from, m.index - 260), m.index)); } else if (o === set && k === want && m.index - last < 260) { want++; if (want === 3 && asked) n++; if (want === 4 && !asked) four++; } else want = 0;
+    last = from = m.index;
   }
-  return n;
+  return n + (four > 2 ? four : 0);
 }
 const TF = /\b(?:true|false)\s*(?:\/|or|\\)\s*(?:true|false)\b|\(\s*(?:T|F)\s*\)|صح\s*(?:\/|أو|او|أم)\s*خط[أا]/i;
 const STEM = /^\s*(?:Q(?:uestion)?\s*)?\d{1,3}\s*[).\-:]\s*.{8,}(?:\?|:|؟|\bexcept\b|\bis\b|\bare\b)\s*$/gim, KEY = /(?:^|\s)\d{1,3}\s*[-.):]\s*[A-Ea-e](?=\s|$)/g;

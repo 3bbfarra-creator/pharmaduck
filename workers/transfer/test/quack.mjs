@@ -1667,7 +1667,7 @@ await item(108, 'the switch: closed to a student, the first accounts to come kee
 });
 await item(109, 'the same meaning is one answer; another drug, number, direction or thing asked is not', () => {
   const s = (a, b) => DS.sameAsk(DS.termsOf(a), DS.termsOf(b));
-  return all({ same: s('شو آلية عمل الـ digoxin؟', 'كيف بيشتغل digoxin'), diff: s('شو الفرق بين potency و efficacy؟', 'قارن بين الـ efficacy والـ potency'), why: !s('ليش بنستخدم digoxin؟', 'كيف بيشتغل digoxin؟'), drug: !s('شو آلية عمل الـ digoxin؟', 'شو آلية عمل الـ digitoxin؟'), num: !s('شو هو type 1 diabetes؟', 'شو هو type 2 diabetes؟'), most: !s('أكثر beta blocker انتقائية', 'أقل beta blocker انتقائية'), hyper: !s('أعراض الـ hyperkalemia', 'أعراض الـ hypokalemia'), side: !s('أعراض الـ gout', 'الأعراض الجانبية للـ gout'), none: !s('كيف بيصير الربو', 'كيف بيصير السل'), lang: !s('mechanism of digoxin', 'شو آلية الـ digoxin') });
+  return all({ same: s('شو آلية عمل الـ digoxin؟', 'كيف بيشتغل digoxin'), diff: s('شو الفرق بين potency و efficacy؟', 'قارن بين الـ efficacy والـ potency'), why: !s('ليش بنستخدم digoxin؟', 'كيف بيشتغل digoxin؟'), drug: !s('شو آلية عمل الـ digoxin؟', 'شو آلية عمل الـ digitoxin؟'), num: !s('شو هو type 1 diabetes؟', 'شو هو type 2 diabetes؟'), most: !s('أكثر beta blocker انتقائية', 'أقل beta blocker انتقائية'), hyper: !s('أعراض الـ hyperkalemia', 'أعراض الـ hypokalemia'), side: !s('أعراض الـ gout', 'الأعراض الجانبية للـ gout'), order: !s('كيف بيأثر rifampin على warfarin؟', 'كيف بيأثر warfarin على rifampin؟'), none: !s('كيف بيصير الربو', 'كيف بيصير السل') && s('كيف بصير الربو؟', 'اشرحلي كيف بيصير الربو'), arabic: !s('شو أهم شروط الـ SAR للبنسلينات؟', 'شو أهم شروط الـ SAR للكينولونات؟'), klass: !s('شو الفرق بين الـ Insecticides والـ Herbicides؟', 'شو الفرق بين الـ Ethylenediamines والـ Propylamines؟') && !s('كيف بتشتغل الـ quinolones عشان تقتل البكتيريا؟', 'كيف بتشتغل الـ β-lactams عشان تقتل البكتيريا؟'), lang: !s('mechanism of digoxin', 'شو آلية الـ digoxin') });
 });
 await item(110, 'a question with a kept answer of the same meaning gets it with no model; a dose never does, and «not what I meant» asks', async () => {
   const { L, D } = await sqlite(), { store } = await from(path.join(SRC, 'duckStore.js')), vec = (t) => (/digoxin/.test(t) ? [1, /غلاء|سعر/.test(t) ? 1 : 0.1, 0] : [0, 0, 1]);
@@ -1677,8 +1677,16 @@ await item(110, 'a question with a kept answer of the same meaning gets it with 
   await DS.simAdd(E, 'https://duck.cache/same1/k1', 'شو آلية عمل الـ digoxin؟');
   const go = async (b) => { S = {}; seen.length = 0; const r = await duck('/duck/route', { id: 'dev1', ...b }, E, Date.now(), '1.1.1.1', 'https://x'); return { ...r[1], n: seen.length }; };
   const hit = await go({ q: 'كيف بيشتغل digoxin؟' }), dose = await go({ q: 'كيف بيشتغل digoxin عند الحامل؟' }), hist = await go({ q: 'كيف بيشتغل digoxin؟', h: [{ q: 'حامل عندها AF', a: 'x' }] }), again = await go({ q: 'كيف بيشتغل digoxin؟', fresh: 1 }), sug = await go({ q: 'ليش بنستخدم digoxin؟' }), tool = await go({ q: 'كيف بيشتغل digoxin؟', hint: 'exam' });
+  E.AI = { run: async (m, o) => { if (o.text) throw new Error('4006'); return AI.run(m, o); } };
+  const noVec = await go({ q: 'كيف بيشتغل digoxin؟' });
   const use = Object.fromEntries(L.prepare("SELECT who, n FROM duck_use WHERE who LIKE '#%'").all().map((x) => [x.who, x.n]));
-  return all({ hit: !!hit.same && /ATPase/.test(hit.same.a) && hit.same.q === 'شو آلية عمل الـ digoxin؟' && hit.n === 0, dose: !dose.same, hist: !hist.same, again: !again.same && again.n > 0, sug: !sug.same && (sug.near || [])[0] === 'شو آلية عمل الـ digoxin؟', tool: !tool.same, counted: use['#k:mean'] === 1 && use['#q:ask'] === 1 }) === true || JSON.stringify([hit, dose, again, sug, use]);
+  return all({ hit: !!hit.same && /ATPase/.test(hit.same.a) && hit.same.q === 'شو آلية عمل الـ digoxin؟' && hit.n === 0, dose: !dose.same, hist: !hist.same, again: !again.same && again.n > 0, sug: !sug.same && (sug.near || [])[0] === 'شو آلية عمل الـ digoxin؟', tool: !tool.same, noVec: !!noVec.same, counted: use['#k:mean'] === 2 && use['#q:ask'] === 2 }) === true || JSON.stringify([hit, dose, again, sug, use]);
+});
+await item(111, 'a slide that lists a, b, c is not an exam; a question with options is', async () => {
+  const { shapeOf, kindsOf } = await from(path.join(SRC, '../duckKind.mjs'));
+  const slide = '1. Crystal formation in preparations. Causes:\na. Polymorphism: change of amorphous form.\nb. Saturated solution: by temperature.\nc. In suspension: fine powder dissolves.\nExamples:\na. Aromatic waters\nb. Elixirs\nc. Spirits\nd. Some tablets';
+  const mcq = '12. Which of the following is a loop diuretic?\na. Furosemide\nb. Thiazide\nc. Spironolactone\nd. Mannitol', bare = [1, 2, 3].map((k) => `${k}. The drug of choice in gout\na. Aaa\nb. Bbb\nc. Ccc\nd. Ddd`).join('\n'), dots = '3- دواء بيرفع البوتاسيوم هو ......\nأ) furosemide\nب) spironolactone\nج) mannitol';
+  return all({ slide: !shapeOf(slide), mcq: shapeOf(mcq) === 'options', bare: shapeOf(bare) === 'options', dots: shapeOf(dots) === 'options', file: kindsOf({ path: ['y', 't', 's', 'سلايدات'], name: 'Drug Stability I.pdf' }, [slide, slide]).every((k) => k[0] === 'slide'), folder: kindsOf({ path: ['y', 't', 's', 'اختبارات'], name: 'x.pdf' }, [slide])[0][0] === 'exam' });
 });
 
 const bad = rows.filter((r) => !r[2]);
