@@ -19,7 +19,7 @@ globalThis.caches = { default: { match: async (r) => { const v = cache.get(r.url
 const json = (x) => new Response(JSON.stringify(x), { headers: { 'content-type': 'application/json' } });
 const say = (sys, us, p) => {
   seen.push({ sys, us, p });
-  const f = /^You judge how close/.test(sys) ? S.grade ?? null : /^You edit paragraphs/.test(sys) ? S.style ?? null : /^You correct paragraphs/.test(sys) ? S.facts ?? null : /مراجع علمي/.test(sys) ? S.verify ?? '{"bad":[]}' : /مدقق علمي/.test(sys) ? S.proof ?? null : /"told"/.test(sys) ? S.told ?? '{"told":false}' : /"use"/.test(sys) ? S.pick ?? '{"use":[1,2,3]}' : /You route messages/.test(sys) ? S.route ?? null : S.main;
+  const f = /^You check whether an answer leaves/.test(sys) ? S.left ?? null : /^You judge how close/.test(sys) ? S.grade ?? null : /^You edit paragraphs/.test(sys) ? S.style ?? null : /^You correct paragraphs/.test(sys) ? S.facts ?? null : /مراجع علمي/.test(sys) ? S.verify ?? '{"bad":[]}' : /مدقق علمي/.test(sys) ? S.proof ?? null : /"told"/.test(sys) ? S.told ?? '{"told":false}' : /"use"/.test(sys) ? S.pick ?? '{"use":[1,2,3]}' : /You route messages/.test(sys) ? S.route ?? null : S.main;
   return typeof f === 'function' ? f(us, sys, p) : f;
 };
 globalThis.fetch = async (u, o = {}) => {
@@ -1101,6 +1101,46 @@ await item(58, 'the source speaks of the family only, the writer is told of it, 
   const said = await penAsk(q, '- Cefuroxime: انتبه من الـ cross-reactivity مع البنسلين [2]\n- Nitrofurantoin [1]');
   const nothing = await penAsk(PENQ('حساسية شديدة من البنسلين'), OPT, { tavily: [] });
   return all({ family: /cross-reactivity/i.test(r.a), told, once: (said.a.match(/cross-reactivity/gi) || []).length === 1, honest: !/^- Cefuroxime/m.test(nothing.a) && /Cefuroxime.*(?:ما لقي|الطبيب)/.test(nothing.a) });
+});
+
+// 59: the owner's second list (2026-12-23), item 3: a question with two parts gets both
+const WQ = 'مريض على Warfarin وبلش Clarithromycin، شو بصير وشو بعمل؟';
+const W1 = 'بيزيد مفعول الـ Warfarin لأن الـ Clarithromycin بيثبّط الـ CYP، فبيزيد خطر النزيف [1].';
+await item(59, 'two drugs of the table: what to do, in the table\'s own words, is in the answer whatever the writer left out', async () => {
+  const bad = [];
+  for (const [q, a, re] of [
+    [WQ, W1, /شو نعمل:.*INR.*\[1\]/], ['مريض على Warfarin وبلش Clarithromycin، شو ممكن يصير وشو لازم أعمل؟', W1, /INR.*\[1\]/],
+    ['مريض على warfarin وبلش clarithromycin، ليش بيصير نزيف وكيف بتابعه؟', W1, /INR.*\[1\]/],
+    ['A patient on warfarin started clarithromycin. What happens and what should I do?', 'Clarithromycin inhibits warfarin metabolism, so the bleeding risk rises [1].', /What to do:.*(?:monitor|INR).*\[1\]/i]]) {
+    const r = await ask({ q, ids: near(/INR/).slice(0, 2), study: 1 }, { main: a });
+    if (!re.test(r.a) || !/CYP|metabolism/.test(r.a)) bad.push(q + ' → ' + r.a);
+  }
+  return bad.length ? bad.join(' || ') : true;
+});
+await item(59, 'the writer said what to do itself: it is not written twice', async () => {
+  const r = await ask({ q: WQ, ids: near(/INR/).slice(0, 2), study: 1 }, { main: W1 + '\nشو تعمل: راقب الـ INR بشكل متقارب [1].' });
+  return all({ once: (r.a.match(/INR/g) || []).length === 1, kept: /راقب/.test(r.a) });
+});
+
+await item(59, 'a part the writer left out is asked for and joined to the answer, or said to have no source: never lost in silence', async () => {
+  const qs = [['شو آلية عمل الـ metformin وشو أهم أعراضه الجانبية؟', 'metformin', 'شو أهم أعراضه الجانبية', 'بيقلل إنتاج الـ glucose بالكبد [1].', 'أعراضه الجانبية: مشاكل بالمعدة والأمعاء [1].'],
+    ['ليش الـ loop diuretics بتنزّل البوتاسيوم وكيف بنعالج الـ hypokalemia؟', 'loop', 'كيف بنعالج الـ hypokalemia', 'بيوصل Na+ أكتر للـ distal nephron فبيطلع البوتاسيوم [1].', 'بنعالجه بتعويض البوتاسيوم [1].'],
+    ['What is nephrotic syndrome and how is it treated?', 'nephrotic', 'how is it treated', 'Nephrotic syndrome is heavy proteinuria with edema [1].', 'It is treated with corticosteroids and diuretics [1].'],
+    ['متى بنستعمل الـ digoxin وشو علامات التسمم فيه؟', 'digoxin', 'شو علامات التسمم فيه', 'بنستعمله بالـ heart failure والـ atrial fibrillation [1].', 'علامات التسمم: nausea ومشاكل بالرؤية [1].']], bad = [];
+  for (const [q, k, part, one, two] of qs) {
+    const s = (fill) => ({ main: (us) => (/جاوب عن هالجزء بس/.test(us) ? fill : one), left: (us) => JSON.stringify({ left: us.split('Answer:')[1].includes(two.slice(0, 12)) ? [] : [part] }) });
+    const ids = near(new RegExp(k, 'i')).slice(0, 2), r = await ask({ q, ids, study: 1 }, s(two)), n = await ask({ q, ids, study: 1 }, s(null));
+    const told = seen.some((c) => /أكتر من جزء/.test(c.us) && c.us.includes(`- ${part}`));
+    if (!r.a.includes(one.slice(0, 15)) || !r.a.includes(two.slice(0, 15)) || !told || !n.a.includes(part) || !/ما لقيت مصدر|no reliable source/.test(n.a)) bad.push(`${q} → ${r.a} ## ${n.a} ${told}`);
+  }
+  return bad.length ? bad.join(' || ') : true;
+});
+await item(59, 'one question, an MCQ, or two questions both answered: nothing is asked again', async () => {
+  const D = await from(path.join(SRC, 'duckParts.js'));
+  if (!D.asksOf) return 'no duckParts';
+  const none = ['شو هو الـ warfarin؟', 'ليش وكيف بيشتغل الـ digoxin؟', 'Which drug is safe? A) x B) y and what'].every((q) => !D.asksOf(q).length), two = D.asksOf(WQ).join('|') === 'شو بصير|شو بعمل';
+  const r = await ask({ q: 'شو آلية عمل الـ metformin وشو أهم أعراضه الجانبية؟', ids: near(/metformin/i).slice(0, 2), study: 1 }, { main: 'بيقلل إنتاج الـ glucose بالكبد [1].\nأعراضه: مشاكل بالمعدة [1].', left: '{"left":[]}' });
+  return all({ none, two, once: seen.filter((c) => /سؤال الطالب/.test(c.us)).length === 1 && r.a.split('\n').length === 2 });
 });
 
 const bad = rows.filter((r) => !r[2]);

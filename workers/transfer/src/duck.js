@@ -35,9 +35,10 @@ import { spell } from './duckSay.js';
 import { doseGuard, isDoseNote as isDose1, isCutNote, hasAmount } from './duckDose.js';
 import { groupGuard, groupsOf, isGroupNote, missed as unsaid, groupEn, groupAr, cautions, silent, speaksOf, offersAny, warnsAny, noAlt, isSpecial, crossSays } from './duckGroup.js';
 import { allergyOf, crossFams } from './duckFamily.js';
+import { asksOf, joined, leftOut, noPart } from './duckParts.js';
 import { prove, needsProof, PROOF_SYS, readJson } from './duckProof.js';
 import { subsOf } from './duckNames.js';
-import { ddiTable, ddiNames, ddiPairs, ddiSecs, ddiAnswer, ddiAsk, whichOne, whichAsk } from './duckDdi.js';
+import { ddiTable, ddiNames, ddiPairs, ddiSecs, ddiAnswer, ddiAsk, withAdvice, whichOne, whichAsk } from './duckDdi.js';
 import { humanRules, polish } from './humanize.js';
 import { checkWriting } from './duckPropCheck.js';
 import { paper, sourcesOf } from './duckPaper.js';
@@ -402,8 +403,10 @@ function promptOf(q, secs, hist = [], mode = '', att = {}) {
   const way = att.how ? `طريقة المساعدة اللي طلبها الطالب: ${att.how}\n\n` : '';
   const en = !isJson(mode) && !['report', 'patient'].includes(mode) && (att.en || enAsked(q, hist, att.how)) ? `\n\n${EN_LAST}` : '';
   const last = en + (!att.how ? '' : `\n\n${wantsHints(att.how) ? HINT_LAST : `الطالب طلب طريقة المساعدة هاي وهي أهم من قواعد الشكل والطول: ${att.how}`}`);
+  // the parts asked, from the question itself; the router's `find` are words to search with, unless they say something whole
+  const asks = isJson(mode) ? [] : asksOf(q).length ? asksOf(q) : (att.parts || []).every((x) => x.split(' ').length > 3) ? att.parts || [] : [];
   if (att.talk) return `${past}${way}رسالة الطالب:\n${q}${att.mean ? `\n\nالمقصود بالرسالة: ${att.mean}` : ''}${last}`;
-  return `${how}${past}${way}مقاطع الشرح:\n${ctx || '(ما في مقاطع)'}\n\n${mine ? mine + '\n\n' : ''}${isDeck(mode) ? 'طلب الطالب' : 'سؤال الطالب'}:\n${q}${att.mean ? `\n\nالمقصود بالسؤال: ${att.mean}` : ''}${att.parts && att.parts.length > 1 ? `\n\nالسؤال فيه أكتر من جزء، غطّيهم كلهم بجواب واحد مترابط:\n${att.parts.map((x) => '- ' + x).join('\n')}` : ''}${att.more ? `\n\n${att.more}` : ''}${att.check ? `\n\n${CHECK_ASK}` : ''}${last}`;
+  return `${how}${past}${way}مقاطع الشرح:\n${ctx || '(ما في مقاطع)'}\n\n${mine ? mine + '\n\n' : ''}${isDeck(mode) ? 'طلب الطالب' : 'سؤال الطالب'}:\n${q}${att.mean ? `\n\nالمقصود بالسؤال: ${att.mean}` : ''}${asks.length > 1 ? `\n\nالسؤال فيه أكتر من جزء. جاوب كل جزء منهم، كل واحد بسطر لحاله على الأقل، وما تنسى ولا واحد. جزء مش بالمقاطع: احكي إنه مش موجود فيها.\n${asks.map((x) => '- ' + x).join('\n')}` : ''}${att.more ? `\n\n${att.more}` : ''}${att.check ? `\n\n${CHECK_ASK}` : ''}${last}`;
 }
 
 // Who writes the answer (owner, 2026-12-20: «ضيف موديلات كمان جنب جيميني»): the first provider in CHAIN that has its key,
@@ -1558,7 +1561,7 @@ async function duckOf(path, body, env, now, ip, origin) {
     const names = which ? [...mine, ...ddiNames(hist[hist.length - 1].q, T)] : mine.length > 1 || !hist.length ? mine : [...mine, ...(mine.length || mode === 'ddi' ? ddiNames(hist[hist.length - 1].q, T) : [])];
     pairs = ddiPairs(Array.from(new Set(names)), T).filter((x) => !mine.length || mine.includes(x.a) || mine.includes(x.b)).slice(0, 6);
     // a short question about giving them together is an interaction question, whatever the router called it
-    const together = /(?:^|\s)(?:و?مع(?:ه|ها|هم)?|سوا|و?تداخل\S*|together|with|interact\S*|\+|بنفس الوقت)(?=[\s?؟,،.]|$)/i.test(q) && q.length < 140 && !/(?:^|\s)[a-dA-D][).]\s/.test(q);
+    const together = (/interact/i.test(mean) || /(?:^|\s)(?:و?مع(?:ه|ها|هم)?|سوا|و?تداخل\S*|together|with|interact\S*|\+|بنفس الوقت)(?=[\s?؟,،.]|$)/i.test(q)) && q.length < 140 && !/(?:^|\s)[a-dA-D][).]\s/.test(q);
     if (!mode && !(pairs.length && together && (mine.length > 1 || which))) pairs = mine.length > 1 ? pairs : [];
     else if (!mode) asDdi = true;
     if (which) mean = '';   // the router's reading picked one of them
@@ -1821,6 +1824,18 @@ async function duckOf(path, body, env, now, ip, origin) {
       const own = [seen, file ? file.t : ''].filter(Boolean).join('\n');
       const lc = lineCheck(ddiAnswer(q, pairs, tr.a), secs, own, isDoseNote);
       tr = { a: lc.a, chk: { ...tr.chk, v: lc.v, lines: lc.lines, nums: numCheck(lc.a, [q, ...secs.map((d) => `${d.h} ${d.t}`), own].join('\n')) } };
+    }
+    // every part of the question is answered, or said to have no source, before it goes (duckParts.js)
+    if (!hints && ['', 'ddi', 'web'].includes(mode) && !hollow(tr.a, tr.a, q, isDoseNote)) {
+      const own = [seen, file ? file.t : ''].filter(Boolean).join('\n'), at = src2 || secs;
+      let b = pairs.length && !src2 && !tableSays ? withAdvice(q, pairs, tr.a) : tr.a;
+      const left = joined(q, parts) && !own ? await lap('parts', leftOut(env, q, b)) : [];
+      if (left.length) {
+        const g = await lap('left out', answer(env, day, promptOf(q, at, hist, web || web2 ? 'web' : '', { how: hway, mean, mem, parts, more: `جاوب عن هالجزء بس: ${left.map((x) => `«${x}»`).join(' و')}. باقي السؤال انجاوب قبل، فما تعيده ولا تقدّم له. سطر أو سطرين مع رقم المصدر، واللي مش بالمقاطع ما تكتبه من عندك إذا كان جرعة أو رقم.` }), null, undefined, false, 900, { strong: lead(), mine: false, hedge: HEDGE_HARD, within: 14000 }));
+        const c = g ? clean(g) : '', add = c && !asksBack(c) ? (await trust(env, day, { q, a: tidyRefs(c), secs: at, hist, p: g.p, verify: false, dose, asked: q, how: hway })).a.trim() : '';
+        b += '\n' + (add && !hollow(add, c, q, isDoseNote) && !b.includes(add) ? add : left.map((x) => noPart(x, isEn(q))).join('\n'));
+      }
+      if (b !== tr.a) { const lc = lineCheck(b, at, own, isDoseNote); tr = { ...tr, a: lc.a, chk: { ...tr.chk, lines: lc.lines, ...(web || web2 ? {} : { v: lc.v }), nums: numCheck(lc.a, [q, ...at.map((d) => `${d.h} ${d.t}`), own].join('\n')) } }; }
     }
     out = { ...(src2 ? { src: srcOf(src2) } : {}), a: tr.a, by: got.by, chk: web && tr.chk ? { ...tr.chk, v: 'web' } : tr.chk };
     // Gemma misreads a structure now and then (2026-12-23: two right matches called wrong), so its verdict on a drawing is not given as sure
