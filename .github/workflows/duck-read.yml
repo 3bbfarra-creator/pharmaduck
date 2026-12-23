@@ -69,6 +69,10 @@ jobs:
         if: steps.on.outputs.on
         run: node duck-read.mjs read
 
+      - name: Slides and exams, counted (nothing is changed by it yet)
+        if: steps.on.outputs.on
+        run: node duck-read.mjs kinds
+
       - name: The site's notes, for the bridge to the library
         if: steps.on.outputs.on
         run: node ../../apps/web/tools/build-duck-index.mjs

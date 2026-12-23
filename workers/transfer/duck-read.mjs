@@ -19,6 +19,7 @@ import crypto from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { bridge, copies, pieceOf, q } from './duckRows.mjs';
+import { kindsOf } from './duckKind.mjs';
 import { buildIndex, PER_FILE } from './src/duckLib.js';
 
 const run = promisify(execFile);
@@ -115,7 +116,7 @@ async function walk() {
       if (seen.has(f.id)) continue;
       seen.add(f.id);
       out.push({ id: f.id, name: f.name, mime: f.mimeType, mod: String(Date.parse(f.modifiedTime) || 0), link: f.webViewLink || '',
-        size: Number(f.size) || 0, year: p[0] || '', subject: p[2] || p[1] || '' });
+        size: Number(f.size) || 0, year: p[0] || '', subject: p[2] || p[1] || '', path: p });
     }
     for (const s of all.filter((x) => x.mimeType === FOLDER).sort(byName)) await go(s.id, p.concat([s.name]));
   };
@@ -373,10 +374,26 @@ function loaded() {
   if (fs.existsSync(next)) fs.renameSync(next, path.join(CACHE, 'loaded.json'));
 }
 
+// how many files and pieces are exams, and where that was seen: names only, as this repository's logs are public
+function kinds() {
+  const n = { files: 0, pieces: 0, exam: 0, whole: 0, mixed: 0 }, why = {}, folders = {}, rows = [];
+  for (const f of readJson(path.join(CACHE, 'list.json'), [])) {
+    const ps = readJson(fileOf(f.id), { parts: [] }).parts.filter((p) => String(p.text || '').trim().length >= 40);
+    if (!ps.length) continue;
+    const ks = kindsOf(f, ps.map((p) => p.text)), ex = ks.filter((k) => k[0] === 'exam').length, cat = (f.path || []).slice(3).join(' / ') || '-';
+    n.files++; n.pieces += ps.length; n.exam += ex; if (ex === ps.length) n.whole++; else if (ex) n.mixed++;
+    ks.forEach((k) => { if (k[1]) why[k[1]] = (why[k[1]] || 0) + 1; });
+    const c = folders[cat] || (folders[cat] = [0, 0, 0]); c[0]++; c[1] += ps.length; c[2] += ex;
+    rows.push(['KIND', f.id, f.year, f.subject, cat, f.name, ps.length, ex, ps.map((p, i) => (ks[i][0] === 'exam' && ex < ps.length ? `${p.part}:${ks[i][1]}` : '')).filter(Boolean).slice(0, 6).join(';') || (ex ? ks[0][1] : '')].join('\t'));
+  }
+  console.log([...rows, 'COUNT\t' + JSON.stringify(n), 'WHY\t' + JSON.stringify(why), 'FOLDERS\t' + JSON.stringify(folders)].join('\n'));
+}
+
 const cmd = process.argv[2];
 if (cmd === 'read') await read();
 else if (cmd === 'sql') await sql(process.argv[3] || '');
 else if (cmd === 'loaded') loaded();
+else if (cmd === 'kinds') kinds();
 else if (cmd === 'file') {   // try the reading on a file on disk: node duck-read.mjs file slides.pptx
   const ext = { pdf: PDF, docx: DOCX, pptx: PPTX, doc: 'application/msword', ppt: 'application/vnd.ms-powerpoint', txt: 'text/plain' };
   const file = path.resolve(process.argv[3] || '');

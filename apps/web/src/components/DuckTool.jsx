@@ -101,7 +101,7 @@ export default function DuckTool({ d, set, busy, setBusy, route, docFor, t, en, 
     return r;
   };
   // the review of each point (the worker's duckProof.js): a subject the notes do not have, or no reviewer free just now
-  const noteRev = (r) => { const v = r.chk && r.chk.rev; if (v) up((x) => ({ rev: { out: ((x.rev || {}).out || 0) + (v.out || 0), un: ((x.rev || {}).un || 0) + (v.n && !v.by ? 1 : 0) } })); };
+  const noteRev = (r) => { const v = r.chk && r.chk.rev; if (v) up((x) => ({ rev: { out: ((x.rev || {}).out || 0) + (v.out || 0), un: ((x.rev || {}).un || 0) + (v.n && (!v.by || v.un) ? 1 : 0) } })); };
   const json = async (mode, q, ids) => {
     for (let k = 0; k < 2; k++) {
       const r = await call(mode, q + noteQ(d) + (k ? '\n\nJSON فقط.' : ''), ids);
@@ -128,7 +128,7 @@ export default function DuckTool({ d, set, busy, setBusy, route, docFor, t, en, 
       const site = had.length || d.src === 'ai' ? [] : await siteQuestions(d, route, d.src === 'site' ? d.n : Math.ceil(d.n / 2));
       const qs = had.length ? had.slice() : site.map((x) => ({ q: x.q, o: x.o, a: x.a, e: x.e, by: x.kind }));
       const groups = await sectionGroups(d, route, 6);
-      up({ rev: undefined, short: 0 });
+      up({ ...(had.length ? {} : { rev: undefined }), short: 0 });   // the questions kept keep their note too
       // two more than are missing, since the review takes out some: fewer come out only when that was not enough
       for (let b = 0; qs.length < d.n && b < 4; b++) {
         setSay(T('examAi').replace('{k}', qs.length + 1).replace('{n}', d.n));
@@ -276,7 +276,7 @@ export default function DuckTool({ d, set, busy, setBusy, route, docFor, t, en, 
     );
   }
 
-  const again = <button type="button" onClick={() => up((x) => ({ st: 'setup', keep: 0, ...(Array.isArray(x.days) ? { days: x.days.length } : {}) }))} disabled={busy}><RotateCcw size={14} />{T('again')}</button>;
+  const again = <button type="button" onClick={() => up((x) => ({ st: 'setup', keep: 0, rev: undefined, ...(Array.isArray(x.days) ? { days: x.days.length } : {}) }))} disabled={busy}><RotateCcw size={14} />{T('again')}</button>;
   // the summary and the poster are drawn in the site's look (lib/docDraw.js), like the presentations
   const look = d.theme || (typeof document !== 'undefined' ? (document.documentElement.classList.contains('pd-light') ? 'light' : document.documentElement.classList.contains('pd-dusk') ? 'dusk' : 'duck') : 'duck');
   const looks = (
@@ -296,7 +296,7 @@ export default function DuckTool({ d, set, busy, setBusy, route, docFor, t, en, 
     } catch { setDl('bad'); }
   };
   const numsBox = d.nums && d.nums.length > 0 && <p className="pd-dk-dim pd-dk-numw" dir="auto">{t('duck.trust.numsTool').replace('{x}', d.nums.join('، '))}</p>;
-  const revBox = d.st === 'done' && d.rev && (d.rev.out > 0 || d.rev.un > 0) && <p className="pd-dk-dim">{t(d.rev.out > 0 ? 'duck.trust.revOut' : 'duck.trust.revUn')}</p>;
+  const revBox = d.st === 'done' && d.rev && <>{d.rev.out > 0 && <p className="pd-dk-dim">{t('duck.trust.revOut')}</p>}{d.rev.un > 0 && <p className="pd-dk-dim pd-dk-numw">{t('duck.trust.revUn')}</p>}</>;
   const wrote = { exam: (d.qs || []).length, cards: (d.cards || []).length }[d.kind] || 0;
   const fewer = d.st === 'done' && wrote > 0 && d.short > 0 && <p className="pd-dk-dim">{t('duck.trust.fewer').replace('{k}', wrote).replace('{n}', d.short)}</p>;
   const box = (body) => <div className="pd-dkc-duck pd-dkc-plan pd-dkd">{head}{revBox}{fewer}{numsBox}{body}{errBox}{wait}</div>;

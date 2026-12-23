@@ -59,7 +59,7 @@ export default function DuckDeck({ d, set, busy, setBusy, route, docFor, t, en, 
     setBusy(true); setErr('');
     const all = d.plan.slides.length;
     let had = Object.keys(d.slides).length;
-    up({ st: 'build', rev: undefined, nosrc: [] });
+    up({ st: 'build', rev: had ? d.rev : undefined, nosrc: [] });
     try {
       const cur = await writeDeck(d, {
         route,
@@ -121,7 +121,7 @@ export default function DuckDeck({ d, set, busy, setBusy, route, docFor, t, en, 
   const head = (
     <p className="pd-dkc-plan-h"><Presentation size={18} aria-hidden="true" /><span><b dir="auto">{(d.plan && d.plan.title) || d.topic || T('title')}</b><small>{T('title')}</small></span></p>
   );
-  const revBox = d.rev && (allOut(d) || d.rev.un > 0) && <p className="pd-dk-dim">{t(allOut(d) ? 'duck.trust.revOut' : 'duck.trust.revUn')}</p>;
+  const revBox = d.rev && <>{allOut(d) && <p className="pd-dk-dim">{t('duck.trust.revOut')}</p>}{d.rev.un > 0 && <p className="pd-dk-dim pd-dk-numw">{t('duck.trust.revUn')}</p>}</>;
   const gone = d.plan ? d.plan.slides.filter((p) => (d.nosrc || []).includes(p.i) && !d.slides[p.i]) : [];
   const lost = gone.length > 0 && <p className="pd-dk-dim" dir="auto">{t('duck.trust.lost').replace('{x}', gone.map((p) => p.t).join('، '))}</p>;
   const numsBox = d.nums && d.nums.length > 0 && <p className="pd-dk-dim pd-dk-numw" dir="auto">{t('duck.trust.numsTool').replace('{x}', d.nums.join('، '))}</p>;
