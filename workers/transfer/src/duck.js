@@ -1827,7 +1827,8 @@ async function duckOf(path, body, env, now, ip, origin) {
       const g = await lap('again', ask({ check: false, more: 'جاوب عن السؤال مباشرة، وما ترد بسؤال. جرعة أو رقم مش بالمقاطع ما تكتبه: احكي الجواب بدونه (مثلاً اسم الدواء وليش).' + (file || seen ? ' المرفق وصل ونصه موجود فوق: جاوب منه، وما تطلبه.' : '') }, big, max, { strong: lead(), mine: !!(file || seen), skip: new Set([got.p]), hedge: big ? 0 : HEDGE_HARD, until: Date.now() + 25000 }));
       if (!g) return null;
       const r2 = clean(g), t2 = await lap('check', trust(env, day, { q: mean ? `${q}\n(المقصود: ${mean})` : q, a: tidyRefs(r2), secs, file, seen, hist, p: g.p, verify: true, dose, asked: q, how: hway }));
-      return t2.off || asksBack(t2.a) || hollow(t2.a, r2, q, isDoseNote) ? null : { g, t: t2 };
+      // a drug for this patient was all it had, and it went: trusted sites are asked, not what is left of it
+      return t2.off || asksBack(t2.a) || hollow(t2.a, r2, q, isDoseNote) || (canWeb && isSpecial(qx) && offersAny(r2, qx) && !offersAny(t2.a, qx)) ? null : { g, t: t2 };
     };
     if (canWeb && !done) { const r = await seek(lost(tr.a, { dose: tr.lost, noDrug: tr.noDrug }), tr.a); if (r) return r; }
     if (!done && !tableSays && (asksBack(tr.a) || hollow(tr.a, raw, q, isDoseNote))) {

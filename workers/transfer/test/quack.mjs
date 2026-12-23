@@ -1417,6 +1417,32 @@ await item(78, 'a study named without brackets («S1 found…») has told its re
   const r = await ask(REV, { main: JSON.stringify({ md: 'S1 found that 62% stored insulin above 30 degrees.\nPatients had knowledge improved by 15% [S2].' }) });
   return all({ res: !(r.chk.warn && (r.chk.warn.res || []).length), words: N.subsOf('antimicrobial resistance alongside knowledge').size === 0 });
 });
+await item(79, 'the second writing of an allergy answer lost its only drug: trusted sites are searched, and «reveal» or «perpetuate» is no drug', async () => {
+  const N = await import('../src/duckNames.js');
+  const site = [{ title: 'UTI in pregnancy with penicillin allergy', url: 'https://www.ncbi.nlm.nih.gov/books/NBK470195/', content: 'In pregnancy, nitrofurantoin is safe and is used for cystitis when the patient has a severe penicillin allergy; avoid it at term.' }];
+  let n = 0, v = 0;
+  const r = await ask({ q: 'Pregnant woman, anaphylaxis to penicillin in the past, now a urinary tract infection. What are the options?', ids: pregSec(), study: 1 },
+    { verify: (us) => (v++ ? '{"bad":[]}' : allBad(us)), tavily: site, web0: 1, main: (us) => (/نتائج بحث بالإنترنت|\bWEB\b/.test(us) ? 'Nitrofurantoin can be used in pregnancy, and not near term [1].' : n++ ? 'Avoid penicillins because of the anaphylaxis [1]. For symptoms, phenazopyridine can be used, while it only relieves burning [1].' : 'Nitrofurantoin can be used in pregnancy for the infection, and it is taken by mouth for seven days [1].') }, { TAVILY_API_KEY: 'x' });
+  return all({ web: /Nitrofurantoin/i.test(r.a) && r.chk.v === 'web', words: N.subsOf('findings reveal gaps that perpetuate the problem').size === 0 }) === true || [r.a, (r.steps || []).join()].join(' || ');
+});
+await item(80, 'the proposal\'s check for foreign drug names takes no plain English word for a drug, and still finds the drugs', async () => {
+  const C = await import('../src/duckPropCheck.js');
+  const no = C.drugs('to operate, evaluate, mitigate and explain commercial, residential, cultural and official details in Sweden, Palestine and Afghanistan, given fifteen written regimens they obtain; findings reveal gaps in April'), yes = C.drugs('methotrexate, fenofibrate, alendronate, phenobarbital, ibuprofen, tamoxifen, warfarin, lisinopril, valproate, topiramate, amoxicillin, metformin');
+  return no.length === 0 && yes.length === 12 ? true : `${no.join()} || ${yes.join()}`;
+});
+await item(80, 'one from each pharmacy: no convenience sample beside the random draw, and «from the official registry»', () => {
+  const d = { ...TR(), design: 'survey', lang: 'en', place: 'Gaza Strip', secs: { obj: 'General objective: x.\n1. To determine the prevalence of dispensing.' } };
+  const m = PP.jobOf('meth', { design: 'x', setting: 'x', sample: 'Convenience sampling is used to recruit community pharmacists from available pharmacies. Inclusion criteria: licensed pharmacists.', collect: 'x', analysis: 'x', ethics: 'x', limits: 'x', defs: [{ t: 'Dispensing', d: 'The supply of an antibiotic without a valid prescription' }], vars: { dep: ['Dispensing'], ind: ['Age'] },
+    ask: [{ v: 'dispensing', who: 'pharmacists', q: 'How often do you dispense antibiotics?', per: 'past 3 months' }], sites: { kind: 'community pharmacies', areas: ['Gaza', 'Rafah'], from: 'Official registry of licensed pharmacies' } }, d).secs, md = PP.assemble({ ...d, secs: { ...d.secs, ...m } }).body;
+  return all({ one: !/convenience/i.test(m.sample) && /licensed/.test(m.sample), from: /from the official registry/.test(md) });
+});
+await item(81, 'a study that was not sent for this part («Clark [S1]», «62% [S4]» for S14) is put right by its author or its numbers, and one that fits nothing is not kept', async () => {
+  const q = 'Title: x\n\nWrite part 1 of 2 of the review.\n\nStudies:\n[S7] Improving compliance (Clark, 1991). Results: About 60 million people have hypertension and 50% miss their visits.\n[S14] Global access to antibiotics (Auta et al., 2019). Results: The pooled proportion was 62% (95% CI 53-72).\n[S2] Dispensing in Africa (Belachew et al., 2021). Results: The pooled proportion was 69%.\nAlso extract "ex".';
+  const md = 'Clark [S1] found that 50% of patients miss their visits.\nThe proportion reached 69% in Africa [S2] and 62% in a global review [S4].\nCustomers ask for them by name [S9].';
+  const C = await import('../src/duckPropCheck.js'), r = await C.checkWriting([md], { q, job: 'rev', ask: async () => null, names: ['md'] });
+  const t = r.t[0];
+  return all({ author: /Clark \[S7\]/.test(t), number: /69% in Africa \[S2\] and 62% in a global review \[S14\]/.test(t), gone: !/\[S9\]|\[S1\]|\[S4\]/.test(t) && /by name\./.test(t) }) === true || t;
+});
 
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, 500)}`}`));
