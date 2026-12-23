@@ -188,12 +188,22 @@ async function free(q) {
   return hits.length ? hits.slice(0, 6) : null;
 }
 
+// A silent source is not waited for (2026-12-23: Google took up to 40 s): after WEB_HEDGE the next is searched beside it, and the first
+// with sources that can be relied on is taken
+const WEB_HEDGE = 5000;
 export async function webFind(env, q) {
   let weak = false;
+  const on = [], first = () => Promise.any(on.map((p) => p.then((x) => x || Promise.reject(new Error('none'))))).catch(() => null);
+  const one = async (via, fn) => { try { const all = await fn(), hits = trusted(all); if (hits.length) return { via, hits }; if (all && all.length) weak = true; } catch (e) { /* the next one */ } return null; };
+  let r = null;
   for (const [via, fn] of [['google', () => google(env, q)], ['tavily', () => tavily(env, q)], ['free', () => free(q)]]) {
-    try { const all = await fn(), hits = trusted(all); if (hits.length) return { via, hits: await fresh(env, q, await dated(hits)) }; if (all && all.length) weak = true; } catch (e) { /* the next one */ }
+    on.push(one(via, fn));
+    let c;
+    r = await Promise.race([first(), new Promise((ok) => { c = setTimeout(() => ok(null), WEB_HEDGE); })]).finally(() => clearTimeout(c));
+    if (r) break;
   }
-  return { via: '', hits: [], weak };
+  r = r || await first();
+  return r ? { via: r.via, hits: await fresh(env, q, await dated(r.hits)) } : { via: '', hits: [], weak };
 }
 // the pages a research may cite: whole addresses (Google's are redirects, so it is not asked), and no encyclopedia anyone can edit
 // Tavily gives the page's own text too, so the treatment at the end of a page is read and not only its first lines

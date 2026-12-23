@@ -88,8 +88,8 @@
   function ruler(r) {
     const S = g.s[0], at = [0.9, 1.35], H = [0, 1].map((i) => {
       const h = document.createElement('div'); h.tabIndex = 0; h.setAttribute('role', 'slider'); h.setAttribute('aria-label', i ? 'المسطرة الثانية' : 'المسطرة الأولى'); h.setAttribute('aria-valuemin', 0); h.setAttribute('aria-valuemax', 10000);
-      h.style.cssText = 'position:absolute;top:0;bottom:0;width:44px;margin-left:-22px;touch-action:none;cursor:ew-resize;display:flex;justify-content:center';
-      h.innerHTML = `<i style="width:2px;height:100%;background:var(--ecg-hlt)"></i><b style="position:absolute;${i ? 'top:4px' : 'bottom:4px'};width:26px;height:26px;border-radius:50%;background:var(--ecg-hlt);border:2px solid var(--ecg-bg)"></b>`;
+      h.style.cssText = 'position:absolute;top:0;bottom:0;width:44px;margin-left:-22px;touch-action:none;cursor:ew-resize;display:flex;justify-content:center;pointer-events:none';   // كل مسطرة بتنمسك من نصها بس، عشان ما يغطوا على بعض وهم قراب
+      h.innerHTML = `<i style="width:2px;height:100%;background:var(--ecg-hlt)"></i><b style="position:absolute;${i ? 'top:4px' : 'bottom:4px'};width:26px;height:26px;border-radius:50%;background:var(--ecg-hlt);border:2px solid var(--ecg-bg)"></b><u style="position:absolute;left:0;right:0;height:50%;pointer-events:auto;${i ? 'top:0' : 'bottom:0'}"></u>`;
       S.inner.append(h); return h;
     });
     const paint = () => {

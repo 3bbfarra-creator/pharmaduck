@@ -981,6 +981,29 @@ await item(53, 'a hard question: a silent GLM is waited for 3 s, then Flash-Lite
   } finally { globalThis.fetch = g0; }
 });
 
+// a risky question: its reviewers were waited for one after another, 10 s in all (owner, 2026-12-23)
+await item(54, 'a risky answer whose first reviewer is silent is reviewed by the next one, after 2.5 s', async () => {
+  let n = 0;
+  const AI = { run: async (model, o) => {
+    if (o.text) return { data: o.text.map(() => null) };
+    if (!/مراجع علمي/.test(o.messages[0].content)) throw new Error('no');
+    if (n++) return { response: '{"bad":[]}' };
+    return new Promise((ok, no) => { setTimeout(() => no(new Error('late')), 9000).unref(); });
+  } };
+  const t0 = Date.now(), r = await ask({ q: 'ليش ما بنعطي tetracycline للأطفال؟', ids: near(/tetracycline/i).slice(0, 2) }, { main: 'لأن الـ tetracycline بيترسب بالأسنان والعظم [1].' }, { AI }), ms = Date.now() - t0;
+  return all({ reviewed: !!(r.chk && r.chk.ver && /^cf/.test(r.chk.ver.by)), next: n === 2, quick: ms > 2300 && ms < 6000 });
+});
+
+await item(55, 'the web search does not wait for a silent Google: the next source is searched after 5 s', async () => {
+  const g0 = globalThis.fetch, W = await import(pathToFileURL(path.join(SRC, 'duckWeb.js')) + '?55');
+  globalThis.fetch = async (u, o) => (/generativelanguage/.test(String(u)) ? new Promise((ok) => { setTimeout(() => ok(new Response('{}', { status: 500 })), 15000).unref(); }) : g0(u, o));
+  try {
+    S = { tavily: [{ title: 'Tetracycline', url: 'https://www.ncbi.nlm.nih.gov/books/NBK549905/', content: 'Tetracycline is avoided in children under 8 years, 2025.' }] };
+    const t0 = Date.now(), r = await W.webFind({ GEMINI_API_KEY: 'g', TAVILY_API_KEY: 't' }, 'tetracycline children'), ms = Date.now() - t0;
+    return all({ via: r.via === 'tavily', hits: r.hits.length === 1, quick: ms > 4500 && ms < 8000 });
+  } finally { globalThis.fetch = g0; }
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);
