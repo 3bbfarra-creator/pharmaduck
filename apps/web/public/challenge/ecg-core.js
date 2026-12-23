@@ -302,7 +302,7 @@ html.pd-dusk .pdecg{--ecg-bg:#1a1026;--ecg-1:rgba(233,196,120,.12);--ecg-2:rgba(
         const tw = cx.measureText(h.label).width; let lastX = -999;
         bands(w.marks, h.key).forEach(([a, b]) => {
           let x = X((a + b) / 2) - tw / 2; if (h.key === 'run') x = Math.max(X(a), from) + 8; x = Math.max(4, Math.min(W - tw - 4, x));
-          if (x < lastX + 24) return; lastX = x + tw;
+          if (x < lastX + 14) return; lastX = x + tw;
           if (x >= from + 2 && lastX <= to - 2) cx.fillText(h.label, x, 5 + row * ROW);
         });
       });
