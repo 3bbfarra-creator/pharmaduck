@@ -701,6 +701,17 @@ await item(29, 'a copied line number, a table under the conclusion, a small firs
   const a = P.finish(r.text, plan, secs, 'اكتب بحث', 'ar').a;
   return all({ num: !/^3:/m.test(a) && /العلاج الأول Methotrexate/.test(a), table: a.indexOf('| وجه') < a.indexOf('## الخاتمة') && a.includes('## جدول المقارنة\n|'), cap: a.includes('## Rheumatoid arthritis'), star: a.includes('HLA-DQA1 ') && !a.includes('*HLA') && a.includes('DRB1*04') });
 });
+await item(29, 'a reviewer cannot bring a statement in as a heading, and a question back is no note', async () => {
+  const P = await from(path.join(SRC, 'duckPaper.js')), secs = [{ i: 'a', h: 'x', s: '', t: 'y', ref: 'A. 2024.' }];
+  const r = P.applyRev('# T\n## A\nنص [1].', { add: [{ after: 3, text: '### التعريف: هو مرض آخر تماماً [1].' }, { after: 3, text: '### السبب' }], tell: ['- Is it still the usual first choice?', 'الجرعة مختلف عليها بين المصادر.'] }, secs, '');
+  return all({ head: !/مرض آخر/.test(r.text) && /### السبب/.test(r.text), tell: r.tell.length === 1 });
+});
+await item(29, 'the summing lines are checked against what the paper calls old', async () => {
+  const seen = [], secs = [{ i: 'a', h: 'x', s: '', c: '', t: 'It was seen as simple; it is now active.', ty: 'web', ref: 'A. 2024.' }], P = await from(path.join(SRC, 'duckPaper.js'));
+  const run = async (say) => { seen.length = 0; await P.paper({ lang: 'ar', q: 'اكتب بحث', size: 'm', polish: async (x) => x, answer: async (u, sy) => { if (/مراجع علمي صارم/.test(sy)) { seen.push(u); return { a: '{"fix":[]}', by: 'r', p: 'r' }; } return { a: `# عنوان\n## الملخص\nمرض بسيط.\n## السبب\n${say} [1].\n## الخاتمة\nانتهى.`, by: 'w', p: 'w' }; } }, { plan: { kind: 'topic', items: [], check: [] }, secs }); return seen.join(''); };
+  const old = await run('كان سابقاً يُعد مرضاً بسيطاً والآن هو عملية نشطة'), none = await run('هو عملية نشطة');
+  return all({ old: /أوصاف إنها قديمة/.test(old) && /سطور \(3، 7\)/.test(old), none: !/أوصاف إنها قديمة/.test(none) });
+});
 await item(29, 'no source: no paper, and not counted', async () => {
   const r = await paper({ tavily: [] });
   return all({ says: /ما لقيت ولا مصدر/.test(r.a), none: r.none === 1, free: r.used === 0, kept: r.kept === 0 });
