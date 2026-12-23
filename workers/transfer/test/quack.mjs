@@ -824,6 +824,14 @@ await item(46, 'a solved question in a picture is checked, by a model that sees;
     return all({ rule, verdict: /^✅ حلّك/.test(r.a) && !/اختيار الطالب/.test(r.a), sees: pics.length > n && pics.every((x) => /qwen3\.8/.test(x)), notBlind: !blind0, blind: seen.some((c) => /مش قدامك/.test(c.us)), order: orderOf('look')[0].id === 'gemini36' && orderOf('read').some((m) => m.id === 'qwen') });
   } finally { globalThis.fetch = g0; }
 });
+await item(46, 'a small model\'s verdict on a drawing says it may be wrong', async () => {
+  const g0 = globalThis.fetch, D4 = await import(pathToFileURL(path.join(SRC, 'duck.js')) + '?46'), j = (x) => new Response(JSON.stringify(x), { headers: { 'content-type': 'application/json' } });
+  globalThis.fetch = async (u, o = {}) => (!/generativelanguage/.test(String(u)) ? g0(u, o) : !o.body ? j({ models: [{ name: 'models/gemma-4-26b-a4b-it', supportedGenerationMethods: ['generateContent'] }] }) : /gemma-4-26b/.test(String(u)) ? j({ candidates: [{ content: { parts: [{ text: '❌ في غلط بـ 1 [مرفق]' }] } }] }) : new Response('{}', { status: 500 }));
+  try {
+    S = {}; cache.clear(); use.clear(); const r = await D4.duck('/duck/ask', { id: 'dev1', q: 'جاوبني على اللي بالصورة.', img: 'data:image/jpeg;base64,CCCC', seen: '1. [رسمة] → Simplification [اختيار الطالب]' }, env({ GEMINI_API_KEY: 'x', GROQ_API_KEY: '' }), Date.now(), '1.1.1.1', 'https://x');
+    return all({ gemma: r[1].by === 'gemma', told: /⚠️/.test(r[1].a), lines: r[1].chk.lines.length === r[1].a.split('\n').length });
+  } finally { globalThis.fetch = g0; }
+});
 await item(47, 'a busy model has its second turn when Google said, not after everyone else', async () => {
   const g0 = globalThis.fetch, D2 = await import(pathToFileURL(path.join(SRC, 'duck.js')) + '?47'); let n = 0;
   const j = (status, x) => new Response(JSON.stringify(x), { status, headers: { 'content-type': 'application/json' } });

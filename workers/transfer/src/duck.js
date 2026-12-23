@@ -1538,7 +1538,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   const check = !!body.check && !hway && (!mode || mode === 'again');
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
-  const ck = await sha('v31|' + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v32|' + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = await cache.match(key);
   if (hit) { const j = await hit.json(); return [200, { src, ...j, cached: true }]; }
@@ -1741,6 +1741,11 @@ async function duckOf(path, body, env, now, ip, origin) {
       tr = { a: lc.a, chk: { ...tr.chk, v: lc.v, lines: lc.lines, nums: numCheck(lc.a, [q, ...secs.map((d) => `${d.h} ${d.t}`), own].join('\n')) } };
     }
     out = { ...(src2 ? { src: srcOf(src2) } : {}), a: tr.a, by: got.by, chk: web && tr.chk ? { ...tr.chk, v: 'web' } : tr.chk };
+    // Gemma misreads a structure now and then (2026-12-23: two right matches called wrong), so its verdict on a drawing is not given as sure
+    if (pic && /^gemma/.test(got.by) && /\[رسمة\]/.test(seen) && seen.includes(PICKED)) {
+      out.a += '\n' + (en ? '⚠️ The stronger models are used up for now, so I may have misread the drawings. Check this against your slides.' : '⚠️ الموديلات القوية خلصت حصتها هلأ، فممكن أكون قريت الرسومات غلط. تأكد من السلايدات.');
+      if (out.chk && out.chk.lines) out.chk.lines = [...out.chk.lines, ''];
+    }
     // a question about a dose that was left out goes with it
     const ask1 = check && !src2 && !(tr.chk && tr.chk.dose) ? checkOf(cut.raw, out.a, words) : null;
     if (ask1) out.ask = ask1;
