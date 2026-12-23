@@ -391,6 +391,15 @@
   // بلعبة فيها هالحالات: الـ lead اللي بيطلع مع حالة وحدة بس ما بينعرض، إلا إذا ما في غيره
   const gameLeads = (id, pool) => { const all = leadsOf(id), ok = all.filter((l) => pool.some((x) => x !== id && leadsOf(x).includes(l))); return ok.length ? ok : all; };
 
+  /* «ابدأ هون»: مسار المبتدئ (2026-12-23). دروس وحالات موجودة فوق، وبآخر كل محطة سؤالين، وبعد الرابعة «اختبار البداية» */
+  const START = [
+    { t: 'الطبيعي والنبض', lessons: ['waves', 'rate'], cases: ['normal', 'af'] },
+    { t: 'البوتاسيوم', lessons: [], cases: ['hypok', 'hyperk'] },
+    { t: 'QT والأدوية', lessons: ['intervals', 'qt'], cases: ['longqt', 'torsades'] },
+    { t: 'حالات ما بتستنى', lessons: ['leads'], cases: ['digtox', 'stemi'] }
+  ];
+  const startIds = START.flatMap((s) => s.cases);
+
   /* المناوبة: سطر عن المريض، بلا اسم الحالة. نفس الشكاوى موزّعة على القرارات الثلاثة عشان السطر لحاله ما يكفي */
   const SHIFT = {
     normal: ['ألم صدر من ساعة، وخايف كثير.', 'دايخ من الصبح، وعلى دواء ضغط.', 'خفقان من مبارح، ونام قليل.', 'غثيان وتعب عام من يومين.', 'ألم بالكتف الشمال بعد ما حمل أغراض.', 'أغمي عليها الصبح، وهلأ صاحية.'],
@@ -411,5 +420,5 @@
     nstemi: ['ألم صدر بيروح وبييجي من مبارح.', 'ضغط على صدره وهو قاعد، ومدخّن.', 'ضيق نفس وتعب من ساعتين، وعمرها 70.']
   };
 
-  window.PD_ECG = { P, VIEWS, leadsOf, gameLeads, SHIFT, SITES, SLIDERS, SRC, groups, cases, close, beat, SITE_ART, lessons, culprits, rulers, pairs };
+  window.PD_ECG = { P, VIEWS, leadsOf, gameLeads, START, startIds, SHIFT, SITES, SLIDERS, SRC, groups, cases, close, beat, SITE_ART, lessons, culprits, rulers, pairs };
 })();

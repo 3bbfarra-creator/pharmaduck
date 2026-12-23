@@ -1,13 +1,16 @@
 /* PharmaDuck — «مختبر تخطيط القلب» /ecg · window.pdEcgPage (2026-12-22)
    التبويبات: learn «افهم» (القلب المتحرك + 8 دروس) · cases «الحالات» · read «اقرأ الشريط» (ecg-lab.js).
    open({ tab, case, lesson, back }) — back: الصفحة فتحت حالة أو درس من مكان تاني، فأول رجوع بيرجّعه إله. close(); خطّاف window.pdEcgOnClose.
-   الرسم كله من ecg-core.js والبيانات من ecg-data.js. الحفظ: pd_ecg { les, acc: { id: [صح، كل] }, best, tab }. */
+   الرسم كله من ecg-core.js والبيانات من ecg-data.js. الحفظ: pd_ecg { les, acc: { id: [صح، كل] }, best, tab, start }.
+   start (مسار «ابدأ هون»، 2026-12-23): { done: خطوات المسار اللي خلصت، pass: نجح بالاختبار، lvl: مستوى «شو الحالة؟» إذا اختاره بنفسه، best: أحسن نتيجة بمستوى البداية }. */
 (() => {
   if (window.pdEcgPage) return;
   const E = window.pdEcg, D = window.PD_ECG, NB = window.pdNotes;
   NB.mountCss();
   const tx = NB.tx, esc = NB.esc;
   const st = (() => { let v = null; try { v = JSON.parse(localStorage.getItem('pd_ecg')); } catch (e) { /* أول مرة */ } return { les: [], acc: {}, best: {}, tab: 'learn', ...(v && typeof v === 'object' ? v : {}) }; })();
+  // حفظ قديم بدون start: اللي لعب «شو الحالة؟» قبل المسار بيضل على كل الحالات
+  if (!st.start || !Array.isArray(st.start.done)) st.start = { done: [], lvl: st.best.name != null ? 'all' : '' };
   const save = () => { try { localStorage.setItem('pd_ecg', JSON.stringify(st)); } catch (e) { /* التخزين مسكّر */ } };
   const caseOf = (id) => D.cases.find((c) => c.id === id), lessonOf = (id) => D.lessons.find((l) => l.id === id);
   const params = (id) => D.P[id].params;
@@ -51,6 +54,7 @@ html.pd-light .pdec{color-scheme:light;--ec-y:#854d0e;--ec-r:#b91c1c;--ec-card:#
 .ec-m.bad{border-color:var(--ec-y);color:var(--ec-y)}.ec-m.bad small{color:inherit}
 .ec-sec{padding-inline-start:12px;border-inline-start:3px solid var(--pd-accent)}
 .ec-sec h3{color:var(--pd-accent);margin-bottom:3px}
+.ec-bar{height:8px;border-radius:9px;overflow:hidden;background:color-mix(in srgb,var(--pd-text) 14%,transparent)}.ec-bar i{display:block;height:100%;border-radius:9px;background:var(--pd-accent)}
 .ec-dl{display:grid;gap:9px}.ec-dl h4{font-size:13.5px;font-weight:700;color:var(--pd-muted);margin-bottom:4px}
 .ec-pills{display:flex;flex-wrap:wrap;gap:6px;list-style:none;padding:0;margin:0}.ec-pills li{unicode-bidi:isolate;padding:4px 11px;border-radius:9px;border:1px solid var(--pd-line-2);font-size:13.5px}
 .ec-sl{display:flex;flex-direction:column;gap:6px}
@@ -118,7 +122,40 @@ html.pd-light .ec-heart g.on .ech-w{stroke:#ca8a04}html.pd-light .ec-heart g.on 
     ({ learn, cases, read: () => window.pdEcgLab.mount($('#ecP'), labApi) })[st.tab]();
   }
   const mark = (id, ok) => { const a = st.acc[id] || [0, 0]; st.acc[id] = [a[0] + (ok ? 1 : 0), a[1] + 1]; save(); };
-  const labApi = { E, D, NB, tx, esc, st, save, mark, strip, clean, caseOf, params, goCase: (id) => showCase(id, 'read'), top: () => { root.scrollTop = 0; } };
+  const labApi = { E, D, NB, tx, esc, st, save, mark, strip, clean, caseOf, params, goCase: (id) => showCase(id, 'read'), up: () => up(), top: () => { root.scrollTop = 0; } };
+
+  /* ---------- «ابدأ هون»: مسار المبتدئ ---------- */
+  const STEPS = [...D.START.flatMap((s, n) => [...s.lessons.map((id) => ({ k: 'l:' + id, id, n, t: lessonOf(id).t })), ...s.cases.map((id) => ({ k: 'c:' + id, id, n, t: caseOf(id).ar })), { k: 'q:' + n, n, t: `سؤالين المحطة ${n + 1}` }]), { k: 'x', t: 'اختبار البداية' }];
+  const PASS = 6, S0 = st.start;
+  const stepNow = () => STEPS.find((s) => !S0.done.includes(s.k)), did = (k) => { if (!S0.done.includes(k)) S0.done.push(k); save(); };
+  const station = (s) => `<p class="ec-mut">🚩 ابدأ هون · المحطة <bdi dir="ltr">${s.n + 1}/${D.START.length}</bdi>: ${tx(D.START[s.n].t)}</p>`;
+  const nextBtn = (s) => { const nx = STEPS[STEPS.indexOf(s) + 1]; return `<button type="button" class="ec-btn pri" data-step-done="${s.k}">الخطوة الجاية: ${tx(nx.t)} ←</button>`; };
+  function startCard() {
+    if (S0.done.includes('x')) return '<section class="ec-card" aria-label="ابدأ هون" style="padding:8px 14px"><div class="ec-row" style="justify-content:space-between"><b>🎓 خلصت البداية</b><button type="button" class="ec-btn" data-path="again">إعادة</button></div></section>';
+    const n = D.startIds.filter((id) => S0.done.includes('c:' + id)).length, all = D.startIds.length;
+    return `<section class="ec-card" aria-label="ابدأ هون"><h2>🚩 ابدأ هون</h2><p>أهم ${all} حالات بالترتيب، خطوة خطوة، وبالآخر اختبار قصير.</p>
+      <div class="ec-row" style="flex-wrap:nowrap"><div class="ec-bar" style="flex:1" role="progressbar" aria-label="الحالات اللي خلصتها" aria-valuemin="0" aria-valuemax="${all}" aria-valuenow="${n}"><i style="width:${(n / all) * 100}%"></i></div><small>${n} من ${all} حالات</small></div>
+      <button type="button" class="ec-btn pri" data-path="go">${S0.done.length ? `كمّل: ${tx(stepNow().t)}` : 'يلا نبدأ'}</button></section>`;
+  }
+  function goStep(s) {
+    if (s.k[0] === 'l') return showLesson(s.id, s);
+    if (s.k[0] === 'c') return showCase(s.id, 'learn', s);
+    view = { v: 'path' };
+    paint(tx(s.t), '<div id="ecP" class="ec-wrap" style="padding:0;width:100%;max-width:none;margin:0"></div>', true);
+    window.pdEcgLab.quiz($('#ecP'), labApi, { n: s.n, t: tx(s.t), end: (r) => {
+      const ok = s.k !== 'x' || r.ok >= PASS;
+      if (ok) did(s.k);
+      if (ok && s.k === 'x') { S0.pass = 1; S0.lvl = ''; save(); }   // من هون الافتراضي «كل الحالات»
+      result(s, r);
+    } });
+  }
+  let last = null;   // آخر نتيجة: الرجوع من حالة غلط بيرجّع إلها
+  function result(s, r) {
+    last = [s, r]; view = { v: 'path' }; const x = s.k === 'x', ok = r.ok >= PASS;
+    paint(tx(s.t), `<section class="ec-card" style="text-align:center;align-items:center"><h2>${tx(s.t)}</h2><p style="font-size:34px;font-weight:800" dir="ltr">${r.ok}/${r.n}</p><p>${!x ? (r.miss.length ? 'شوف الغلط مرة ثانية قبل ما تكمّل.' : 'تمام، كمّل.') : ok ? 'نجحت، وخلصت البداية. هلأ «شو الحالة؟» مفتوحة على كل الحالات.' : `النجاح ${PASS} من ${r.n}. راجع اللي غلطت فيه، وعيد وقت ما بدك.`}</p></section>
+      ${r.miss.length ? `<section class="ec-card"><h2>${r.miss.length > 1 ? 'الحالات اللي غلطت فيها' : 'الحالة اللي غلطت فيها'}</h2><div class="ec-list">${r.miss.map((id) => `<button type="button" class="ec-item" data-miss="${id}">${spark(id)}<span><b>${tx(caseOf(id).ar)}</b><small>افتح الحالة</small></span></button>`).join('')}</div></section>` : ''}
+      <div class="ec-row gr">${!x ? nextBtn(s) : ok ? '<button type="button" class="ec-btn pri" data-tab="read">يلا عالألعاب</button>' : '<button type="button" class="ec-btn pri" data-path="go">عيد الاختبار</button>'}</div>`, true);
+  }
 
   /* ---------- «افهم» ---------- */
   const part = (id, label, inner) => `<g data-part="${id}" role="button" tabindex="0" aria-label="${label}">${inner}</g>`;
@@ -139,7 +176,7 @@ html.pd-light .ec-heart g.on .ech-w{stroke:#ca8a04}html.pd-light .ec-heart g.on 
 
   function learn() {
     const P = $('#ecP');
-    P.innerHTML = `<section class="ec-card" aria-label="القلب والنبضة"><h2>الكهربا وين هلأ؟</h2><p class="ec-mut">اضغط على موجة أو على جزء من القلب، والثاني بيضوي معه.</p>
+    P.innerHTML = `${startCard()}<section class="ec-card" aria-label="القلب والنبضة"><h2>الكهربا وين هلأ؟</h2><p class="ec-mut">اضغط على موجة أو على جزء من القلب، والثاني بيضوي معه.</p>
       <div class="ec-heart"><div>${heartSvg()}</div><div><div class="ec-beat"></div></div></div>
       <div class="ec-row gr"><button type="button" class="ec-btn pri" data-h="play"></button><button type="button" class="ec-btn" data-h="next">⏭ خطوة</button><button type="button" class="ec-btn" data-h="speed"></button></div>
       <div class="ec-steps">${D.beat.map((b) => `<button type="button" class="ec-btn" data-step="${b.id}" aria-pressed="false" dir="ltr">${b.chip}</button>`).join('')}</div>
@@ -203,13 +240,13 @@ html.pd-light .ec-heart g.on .ech-w{stroke:#ca8a04}html.pd-light .ec-heart g.on 
     $$('.ec-opt', box).forEach((b, j) => { const c = j === q.a ? 'ok' : j === k ? 'no' : ''; if (c) { b.classList.add(c); $('i', b).textContent = c === 'ok' ? '✅' : '❌'; } });
     box.lastElementChild.innerHTML = `<p class="ec-why"><b class="${k === q.a ? 'ok' : 'no'}">${k === q.a ? 'صح.' : 'مش هاي.'}</b> ${tx(q.e)}</p>`;
   }
-  function showLesson(id) {
+  function showLesson(id, step) {   // step: الدرس مفتوح من مسار «ابدأ هون»
     const l = lessonOf(id), i = D.lessons.indexOf(l), nx = D.lessons[i + 1];
     view = { v: 'lesson', id };
     if (!st.les.includes(id)) { st.les.push(id); save(); }
-    paint(`${i + 1}. ${tx(l.t)}`, `${l.strip ? '<div data-strip></div>' : ''}${l.sec.map((s) => NB.section(s, { open: true })).join('')}${l.calc ? calcHtml() : ''}
+    paint(step ? tx(l.t) : `${i + 1}. ${tx(l.t)}`, `${step ? station(step) : ''}${l.strip ? '<div data-strip></div>' : ''}${l.sec.map((s) => NB.section(s, { open: true })).join('')}${l.calc ? calcHtml() : ''}
       <section class="ec-card"><h2>سؤالين عالسريع</h2>${l.qs.map(question).join('')}</section>
-      <div class="ec-row gr">${nx ? `<button type="button" class="ec-btn pri" data-lesson="${nx.id}">الدرس الجاي: ${tx(nx.t)}</button>` : '<button type="button" class="ec-btn pri" data-tab="cases">يلا عالحالات</button>'}</div>
+      <div class="ec-row gr">${step ? nextBtn(step) : nx ? `<button type="button" class="ec-btn pri" data-lesson="${nx.id}">الدرس الجاي: ${tx(nx.t)}</button>` : '<button type="button" class="ec-btn pri" data-tab="cases">يلا عالحالات</button>'}</div>
       <div class="ec-note">المراجع:${srcHtml(l.src)}</div>`, true);
     if (l.strip) strip($('[data-strip]'), { params: params(l.strip.id), lead: 'II', highlight: l.strip.hl, aria: l.strip.aria, tag: 'II' });
     if (l.calc) calc();
@@ -232,9 +269,9 @@ html.pd-light .ec-heart g.on .ech-w{stroke:#ca8a04}html.pd-light .ec-heart g.on 
   const norm = (s) => String(s).toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/⁺/g, '+').replace(/[²]/g, '2');
   function cases() {
     const P = $('#ecP');
-    P.innerHTML = `<input class="ec-in" type="search" placeholder="دوّر: حالة أو دواء" aria-label="دوّر على حالة أو دواء" value="${esc(find)}"><div class="ec-chips" role="group" aria-label="المجموعات">${[['', 'الكل'], ...D.groups].map(([k, n]) => `<button type="button" class="ec-btn" data-g="${k}" aria-pressed="${k === grp}">${n}</button>`).join('')}</div><div class="ec-list" aria-live="polite"></div>`;
+    P.innerHTML = `<input class="ec-in" type="search" placeholder="دوّر: حالة أو دواء" aria-label="دوّر على حالة أو دواء" value="${esc(find)}"><div class="ec-chips" role="group" aria-label="المجموعات">${[['', 'الكل'], ['start', 'ابدأ هون'], ...D.groups].map(([k, n]) => `<button type="button" class="ec-btn" data-g="${k}" aria-pressed="${k === grp}">${n}</button>`).join('')}</div><div class="ec-list" aria-live="polite"></div>`;
     const list = () => {
-      const q = norm(find.trim()), L = D.cases.filter((c) => (!grp || c.group === grp) && (!q || norm([c.id, c.en, c.ar, ...c.rx.causes].join(' ')).includes(q)));
+      const q = norm(find.trim()), L = (grp === 'start' ? D.startIds.map(caseOf) : D.cases).filter((c) => (!grp || grp === 'start' || c.group === grp) && (!q || norm([c.id, c.en, c.ar, ...c.rx.causes].join(' ')).includes(q)));
       $('.ec-list', P).innerHTML = L.map((c) => { const a = st.acc[c.id]; return `<button type="button" class="ec-item" data-case="${c.id}">${spark(c.id)}<span><b>${tx(c.ar)}</b><small dir="ltr" style="text-align:right">${esc(c.en)}</small>${c.urgent ? '<span class="ec-tag">🚨 طارئة</span>' : ''}${a ? `<small>جاوبتها صح ${a[0]} من ${a[1]}</small>` : ''}</span></button>`; }).join('') || '<p class="ec-mut">ما في حالة بهالاسم. جرّب اسم الدواء بالإنجليزي.</p>';
     };
     $('.ec-in', P).oninput = (e) => { find = e.target.value; list(); };
@@ -253,11 +290,11 @@ html.pd-light .ec-heart g.on .ech-w{stroke:#ca8a04}html.pd-light .ec-heart g.on 
       + cell('QT', m.qt, 'ms', m.qt == null ? (vary ? 'بيتغيّر' : 'ما بينقاس') : '', false)
       + cell(fast || slow ? 'QTcF' : 'QTc', q, 'طبيعي', q == null ? 'ما بينقاس' : q > 500 ? '↑↑ خطر' : q >= 460 ? '↑ طويل' : q >= 450 ? 'عالحد' : q < 350 ? '↓ قصير' : '', q != null && (q >= 450 || q < 350));
   }
-  function showCase(id, back) {
+  function showCase(id, back, step) {
     const c = caseOf(id), base = D.P[id], i = D.cases.indexOf(c), n = D.cases.length, pv = D.cases[(i + n - 1) % n], nx = D.cases[(i + 1) % n];
     view = { v: 'case', id, back: back || view.back || 'cases' };
     const sl = c.slider && D.SLIDERS[c.slider];
-    paint(tx(c.ar), `<div class="ec-row"><span class="ec-en">${esc(c.en)}</span>${c.urgent ? '<span class="ec-tag">🚨 حالة طارئة</span>' : ''}</div>
+    paint(tx(c.ar), `${step ? station(step) : ''}<div class="ec-row"><span class="ec-en">${esc(c.en)}</span>${c.urgent ? '<span class="ec-tag">🚨 حالة طارئة</span>' : ''}</div>
       ${c.sites ? `<div class="ec-row gr" role="group" aria-label="مكان الاحتشاء">${Object.entries(c.sites).map(([k, s], j) => `<button type="button" class="ec-btn" data-site="${k}" aria-pressed="${!j}">${tx(s.ar)}</button>`).join('')}</div>` : ''}
       ${c.forms ? `<div class="ec-row gr" role="group" aria-label="شكل الحالة">${c.forms.map((x, j) => `<button type="button" class="ec-btn" data-form="${j}" aria-pressed="${x.p === id}">${tx(x.ar)}</button>`).join('')}</div>` : ''}
       <div data-strip></div>
@@ -268,8 +305,8 @@ html.pd-light .ec-heart g.on .ech-w{stroke:#ca8a04}html.pd-light .ec-heart g.on 
       <section class="ec-card"><div class="ec-sec"><h3>شو تغيّر؟</h3><p data-what>${tx(c.what)}</p></div><div class="ec-sec"><h3>ليش؟</h3><p data-why>${tx(c.why)}</p></div></section>
       <section class="ec-card"><h2>💊 عين الصيدلي</h2><div class="ec-dl">${c.rx.causes.length ? `<div><h4>${tx(c.rx.ct || 'أدوية بتسببها')}</h4><ul class="ec-pills">${c.rx.causes.map((x) => `<li dir="${dirOf(x)}">${tx(x)}</li>`).join('')}</ul></div>` : ''}<div><h4>شو نراقب</h4><p>${tx(c.rx.monitor)}</p></div><div><h4>${tx(c.rx.ft || 'أول علاج')}</h4><p>${tx(c.rx.first)}</p></div></div></section>
       <div class="ec-row"><span class="ec-mut">بتشبهها:</span>${base.twins.slice(0, 3).map((t) => `<button type="button" class="ec-btn" data-case="${t}">${tx(caseOf(t).ar)}</button>`).join('')}</div>
-      <div class="ec-row gr"><button type="button" class="ec-btn pri" data-try="${id}">🎯 جرّبني بهاي الحالة</button></div>
-      <div class="ec-row gr"><button type="button" class="ec-btn" data-case="${pv.id}">→ السابق</button><button type="button" class="ec-btn" data-case="${nx.id}">التالي ←</button></div>
+      ${step ? `<div class="ec-row gr">${nextBtn(step)}</div>` : `<div class="ec-row gr"><button type="button" class="ec-btn pri" data-try="${id}">🎯 جرّبني بهاي الحالة</button></div>
+      <div class="ec-row gr"><button type="button" class="ec-btn" data-case="${pv.id}">→ السابق</button><button type="button" class="ec-btn" data-case="${nx.id}">التالي ←</button></div>`}
       <div class="ec-note">المراجع:${srcHtml(c.src)}</div>`, true);
     let p = base.params, lead = base.lead || 'II', ghost = false, alive = false, site = c.sites ? Object.keys(c.sites)[0] : '', form = c, big = null, cells = [], drop12 = () => {};
     if (site) { p = { ...p, leads: D.SITES[site].leads }; lead = D.SITES[site].lead; }
@@ -312,6 +349,9 @@ html.pd-light .ec-heart g.on .ech-w{stroke:#ca8a04}html.pd-light .ec-heart g.on 
     if (d.act === 'close') return close();
     if (d.act === 'up') { if (!up()) close(); return; }
     if (d.tab) return home(d.tab);
+    if (d.path) { entry = false; if (d.path === 'go') return goStep(stepNow()); S0.done = []; save(); return home('learn'); }
+    if (d.stepDone) { entry = false; did(d.stepDone); return goStep(stepNow()); }
+    if (d.miss) return showCase(d.miss, 'result');
     if (d.lesson) { entry = false; return showLesson(d.lesson); }
     if (d.case) { entry = false; return showCase(d.case); }
     if (d.try) { entry = false; home('read'); window.pdEcgLab.start('name', d.try); return; }
@@ -323,7 +363,7 @@ html.pd-light .ec-heart g.on .ech-w{stroke:#ca8a04}html.pd-light .ec-heart g.on 
     if (t && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { const i = TABS.findIndex((x) => x[0] === t.dataset.tab), k = TABS[(i + (e.key === 'ArrowLeft' ? 1 : 2)) % 3][0]; home(k); $('#ecT' + k).focus(); }
   });
   function up() {
-    if (view.v !== 'home') { if (entry) return false; home(view.v === 'lesson' ? 'learn' : view.back); return true; }
+    if (view.v !== 'home') { if (entry) return false; if (view.back === 'result') result(...last); else home(view.v === 'case' ? view.back : 'learn'); return true; }
     return st.tab === 'read' && window.pdEcgLab.back();
   }
   let isOpen = false, closeT = 0, lastFocus = null;

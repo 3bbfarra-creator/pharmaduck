@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 const DIR = new URL('../apps/web/public/challenge/', import.meta.url);
 const win = {};
-for (const f of ['ecg-core.js', 'ecg-data.js']) new Function('window', fs.readFileSync(new URL(f, DIR), 'utf8'))(win);   // أسرع من vm بكثير
+for (const f of ['ecg-core.js', 'ecg-data.js', 'ecg-lab.js']) new Function('window', fs.readFileSync(new URL(f, DIR), 'utf8'))(win);   // أسرع من vm بكثير
 const E = win.pdEcg, D = win.PD_ECG, fails = [];
 const bad = (id, m) => fails.push(`${id}: ${m}`);
 const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
@@ -120,6 +120,21 @@ if (D.cases) {
   [...D.pairs.flatMap((q) => [q.a, q.b]), ...D.rulers.map((r) => r[0])].forEach((id) => { if (!ids.has(id)) bad(id, 'مستعملة بلعبة ومش موجودة'); });
   const dose = /\d+(\.\d+)?\s?(mg|mcg|g|units?|mL)\b(?!\/dL)/i; D.cases.forEach((c) => { if (dose.test(JSON.stringify([c.what, c.why, c.rx, c.triWhy, c.sites, c.forms]))) bad(c.id, 'فيها جرعة'); });
   const used = new Set([...D.cases, ...D.lessons].flatMap((x) => x.src)); Object.keys(D.SRC).forEach((k) => { if (!used.has(k)) bad(k, 'مرجع مش مستعمل'); });
+}
+/* «ابدأ هون»: المسار، ومستوى البداية (200 جولة)، وأسئلة المحطات */
+{
+  const { START, startIds, leadsOf } = D, A = { E, D, st: { acc: {} } }, by = {};
+  START.forEach((s) => { s.lessons.forEach((id) => { if (!D.lessons.some((l) => l.id === id)) bad('START', `درس ${id} مش موجود`); }); s.cases.forEach((id) => { if (!D.cases.some((c) => c.id === id)) bad('START', `حالة ${id} مش موجودة`); }); });
+  if (new Set(startIds).size !== 8) bad('START', `الحالات ${startIds.length} مش 8`);
+  const opts = (where, q, pool, n) => { if (q.o.length !== n || new Set(q.o).size !== n || !q.o.includes(q.t.id)) bad(where, `خيارات ${q.t.id}: ${q.o}`); if (q.o.some((x) => !pool.includes(x))) bad(where, `خيار من برّا: ${q.o}`); };
+  const st = (q) => { if (q.t.id !== 'stemi') return; const f = features(q.t.params, q.t.seed, q.t.lead); if (inside(D.P.stemi.lim, f).includes('ST')) bad(`stemi ${q.t.lead}`, `ST مش مرفوعة: ${f.ST}`); };
+  for (let i = 0; i < SEEDS; i++) {
+    const L = win.pdEcgLab.rounds(A);
+    if (new Set(L.map((q) => q.t.id)).size !== 8) bad('البداية', 'مش شريط من كل حالة');
+    L.forEach((q) => { opts('البداية', q, startIds, 4); st(q); (by[q.t.lead] = by[q.t.lead] || new Set()).add(q.t.id); if (!q.o.some((x) => x !== q.t.id && leadsOf(x).includes(q.t.lead))) bad('البداية', `${q.t.lead} ما بتطلع مع أي خيار ثاني غير ${q.t.id}`); });
+    START.forEach((s, n) => { const seen = START.slice(0, n + 1).flatMap((x) => x.cases); win.pdEcgLab.rounds(A, n).forEach((q) => { opts(`محطة ${n + 1}`, q, seen, n ? 4 : 2); st(q); if (q.t.lead !== 'II') bad(`محطة ${n + 1}`, `lead ${q.t.lead}`); }); });
+  }
+  Object.entries(by).forEach(([l, ids]) => { if (ids.size < 2) bad(`البداية ${l}`, `بيطلع بس مع ${[...ids]}`); });
 }
 console.log(fails.length ? fails.join('\n') : `✓ ${Object.keys(D.P).length} حالة × ${SEEDS} seed، علاقات الـ leads، والنصوص`);
 process.exit(fails.length ? 1 : 0);
