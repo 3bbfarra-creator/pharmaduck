@@ -231,8 +231,16 @@ function named(md, d) {
 
 // the ticked studies done in the same place or its country, for the parts that name the gap (owner, 2026-12-23: «data from Gaza remain
 // absent» under a study of 422 people in Gaza). The worker reads the line back (localsIn in duckPropCheck.js)
-const localsOf = (d) => studies(d).map((s, k) => [s, k + 1]).filter(([s]) => s.pl > 1).sort((a, b) => gradeOf(b[0]) - gradeOf(a[0]) || b[0].pl - a[0].pl).slice(0, 5);
-const localLine = (d) => { const l = localsOf(d); return l.length ? `Already studied in ${d.place || (d.area && d.area.place[0]) || 'the same place'}: ${l.map(([, n]) => `[S${n}]`).join(', ')}` : ''; };
+const localsOf = (d, pl = 3) => studies(d).map((s, k) => [s, k + 1]).filter(([s]) => s.pl === pl).sort((a, b) => gradeOf(b[0]) - gradeOf(a[0])).slice(0, 5);
+// the place itself (pl 3) and the rest of its country (pl 2) are two lines: Hebron was written as Gaza (owner, 2026-12-23)
+const placeName = (d) => d.place || (d.area && d.area.place[0]) || '';
+const landOf = (d) => ((d.area && d.area.country[0]) || 'the same country').replace(/(?<=^|\s)\p{L}/gu, (c, at) => (d.area && d.area.country[0] ? c.toUpperCase() : c));
+const localLine = (d) => {
+  const n = (l) => l.map(([, k]) => `[S${k}]`).join(', '), here = localsOf(d), near = localsOf(d, 2), at = placeName(d) || 'the same place';
+  return [here.length ? `Already studied in ${at}: ${n(here)}` : '', near.length ? `Studied elsewhere in ${landOf(d)}, not in ${at}: ${n(near)}\nEach of these is told with its own real place, as its abstract gives it, and never as a study of ${at}.` : ''].filter(Boolean).join('\n');
+};
+// the gap never blames earlier studies for what this one does itself
+const gapRule = (d) => (d.design === 'survey' && !simOf(d) ? 'This study itself asks people with a questionnaire, so its gap is never that earlier studies relied on what people report, or lacked objective or observed data: it is what they did not ask, whom, or where.' : d.design === 'retro' ? 'This study itself reads existing records, so its gap is never that earlier studies were retrospective or relied on records: it is what they did not count, in whom, or where.' : '');
 const LOCAL_RULE = 'So the gap is never that studies or data from there are absent, lacking or missing: say what those studies measured, and exactly what they leave open that this title answers (another act, another setting, other people, another time).';
 
 // the requests, in order: the front (introduction, problem, objectives), the review in batches, a trial's plan, the methodology
@@ -271,12 +279,13 @@ export function jobQ(d, job, again = 0) {
   const all = studies(d);
   const tail = again ? `\n(Version ${again + 1}: write it afresh, differently from before.)` : '';
   if (job === 'front') {
-    const near = localsOf(d).map((x) => x[0]), some = [...near, ...all.filter((s) => !near.includes(s))].slice(0, 10);
+    const near = [...localsOf(d), ...localsOf(d, 2)].map((x) => x[0]).slice(0, 6), some = [...near, ...all.filter((s) => !near.includes(s))].slice(0, 10);
     return [
       head(d),
       'Write the first parts of the proposal.',
       noInvent,
       localLine(d) ? `${localLine(d)}\n${LOCAL_RULE} The introduction tells what each of them found, and the problem says what each leaves open.` : '',
+      gapRule(d),
       'Previous studies:', some.map((s, k) => line(s, all.indexOf(s) + 1, 1000)).join('\n'),
       all.length > some.length ? `The other chosen studies, by title (for "themes" only; do not cite them in the text):\n${all.filter((s) => !some.includes(s)).map((s) => line({ ...s, ab: '' }, all.indexOf(s) + 1, 0)).join('\n')}` : '',
       recPeriod(d) ? `The records reviewed are those ${recPeriod(d)}. Wherever a year or a period of this study is named, it is exactly this one.` : '',
@@ -297,7 +306,7 @@ export function jobQ(d, job, again = 0) {
       noInvent,
       'For each study say what it did (design, sample, place when the abstract says) and what it found: the result itself, with its main number when the abstract gives one, never only its aim or its method. When an abstract gives no result, say only what the study did; never write that a study "did not report" something. Write numbers as plain text, never LaTeX or $ signs. Compare the studies: each paragraph makes one point that two or more of them speak to (how far their figures range and what explains it, which factor returns, where they disagree, what one measured and another did not), never one study after another. No paragraph opens with a step from the one before ("In the same way", "Moving to", "Another study"). Note limits or gaps. Name a design as the study\'s own title does. Write an abbreviation out at its first use, or leave it out.',
       b === 0 ? 'Start with one sentence that opens the review.' : `${prev ? `The review so far ends with: «${cut(String(prev).slice(-300), 300)}». Continue from there without repeating.` : 'This part follows others: no general opening on the topic.'} Open it ${OPENS[1 + ((b - 1) % (OPENS.length - 1))]}.`,
-      b === K - 1 ? ['End with a short paragraph on the gap that this proposal fills.', localLine(d) && `${localLine(d)}\n${LOCAL_RULE}\n${localsOf(d).filter(([s]) => !part.includes(s)).slice(0, 3).map(([s, n]) => line(s, n, 800)).join('\n')}`].filter(Boolean).join('\n') : ['Do not conclude the review yet, and do not say what is missing about the title\'s own place or that none of these studies was done there: the last part says it once.', localLine(d)].filter(Boolean).join('\n'),
+      b === K - 1 ? ['End with a short paragraph on the gap that this proposal fills.', gapRule(d), localLine(d) && `${localLine(d)}\n${LOCAL_RULE}\n${[...localsOf(d), ...localsOf(d, 2)].filter(([s]) => !part.includes(s)).slice(0, 3).map(([s, n]) => line(s, n, 800)).join('\n')}`].filter(Boolean).join('\n') : ['Do not conclude the review yet, and do not say what is missing about the title\'s own place or that none of these studies was done there: the last part says it once.', localLine(d)].filter(Boolean).join('\n'),
       'Studies:', part.map((s) => line(s, all.indexOf(s) + 1, Math.min(2000, Math.floor(12000 / part.length)))).join('\n'),
       'Also extract from each abstract "ex": its design, sample (size and who), data collection tool and place; write "" for what the abstract does not say.',
       'JSON only: {"md":"…","ex":[{"s":1,"design":"…","sample":"…","tool":"…","place":"…"}]}' + tail,
@@ -328,6 +337,7 @@ export function jobQ(d, job, again = 0) {
     ...(DEFS.has(d.design) ? [`"defs": 2 to 5 operational definitions, first the main thing the title is about, then every other variable the objectives count (each a thing this title, its objectives or its variables name; a term of neither is left out): "t" the variable, "d" one sentence that lets two people reading the same ${d.design === 'retro' ? 'record' : 'answer'} decide the same way. A figure (days, doses, times a week) only when a sentence below gives it, with "s" its study's number; otherwise define it without a figure, by a published criterion by its name or by the maximum in the medicine's approved label (for example: a recorded daily dose above the label's maximum, or two products with the same active ingredient at the same time). Each is decided from what this study itself collects${d.design === 'survey' ? ' (the answers to its questions: never a share of days covered, a refill record or a test it does not do)' : ''}.\nSentences of the studies that may hold a definition:\n${defLines(d) || '(none)'}`] : []),
     ...(TESTED.has(d.design) ? [`"tests": exactly ${objs(d).length || 'as many'} entries, one for each specific objective by its number: "v" the outcome variable, "t" what answers it, by name${trial ? ', in two parallel groups, with its alternative when the assumptions fail (two groups: never a test for three or more)' : ': frequency and percentage with a 95% confidence interval for a prevalence; Chi-square (or Fisher\'s exact) for two categories; independent t-test (or Mann-Whitney U) for a number between two groups; binary logistic regression for several factors and a yes/no outcome'}.`] : []),
     ...(DEFS.has(d.design) ? [`"vars": the variables: "dep" the outcome that the objectives explain (one or two, with its values: yes/no, a score…), "ind" 4 to 9 things it is compared by.`,
+      '"ask" has at least one row for every specific objective, with "o" the objective\'s number (an objective on several things, such as the classes asked for and the reasons, has a row for each), and every "v" is one of the variables above, in the same words.',
       d.design === 'retro' ? '"ask": how each outcome is read in the record, one row each: "v" the variable, "who" the part of the record, "q" what is written down from it, "per" "".'
         : simOf(d) ? '"ask": what the visitor records, one row for each outcome: "v" the variable, "who" who is visited, "q" the request made or the thing observed, in full, "per" when it is written down.'
           : '"ask": how each outcome is measured, one row each, the main one first: "v" the variable, "who" who is asked, "q" the question exactly as the person reads it, naming its period, "per" the recall period (the past 3 months, the past 6 months; empty only for knowledge or opinion). What the pharmacy supplies and what the person uses are two outcomes with two questions: when the title is about both, both are here, and neither stands for the other.'] : []),
@@ -338,7 +348,7 @@ export function jobQ(d, job, again = 0) {
       ? '"analysis": how the studies are synthesised: data extraction into evidence tables, a narrative synthesis by outcome, a random-effects meta-analysis with I² for heterogeneity only where the studies allow it (name the software: RevMan or R), and the risk-of-bias tool by its name (Cochrane RoB 2 for trials, ROBINS-I or Newcastle-Ottawa for observational studies). Never SPSS, never a statistical test per objective, and no table.'
       : '"analysis": the data analysis plan (the software by its name: IBM SPSS Statistics; how the data are cleaned and described; the significance level). The test of each objective is printed in a table after it.',
     '"ethics": ethical considerations (approval, informed consent, confidentiality).',
-    `JSON only: {"design":"…","setting":"…","sample":"…",${trial ? '"interv":"…","control":"…","random":"…","outcomes":"…","schedule":"…",' : ''}"collect":"…","analysis":"…","ethics":"…","limits":"…"${trial ? ',"said":{"content":"…"}' : ''}${DEFS.has(d.design) ? `,"vars":{"dep":["…"],"ind":["…"]},"ask":[{"v":"…","who":"…","q":"…","per":"…"}]${d.design === 'survey' && !simOf(d) ? ',"sites":{"kind":"…","areas":["…"],"from":"…"}' : ''},"defs":[{"t":"…","d":"…","s":1}]` : ''}${TESTED.has(d.design) ? ',"tests":[{"o":1,"v":"…","t":"…"}]' : ''}}` + tail,
+    `JSON only: {"design":"…","setting":"…","sample":"…",${trial ? '"interv":"…","control":"…","random":"…","outcomes":"…","schedule":"…",' : ''}"collect":"…","analysis":"…","ethics":"…","limits":"…"${trial ? ',"said":{"content":"…"}' : ''}${DEFS.has(d.design) ? `,"vars":{"dep":["…"],"ind":["…"]},"ask":[{"o":1,"v":"…","who":"…","q":"…","per":"…"}]${d.design === 'survey' && !simOf(d) ? ',"sites":{"kind":"…","areas":["…"],"from":"…"}' : ''},"defs":[{"t":"…","d":"…","s":1}]` : ''}${TESTED.has(d.design) ? ',"tests":[{"o":1,"v":"…","t":"…"}]' : ''}}` + tail,
   ].filter(Boolean).join('\n\n');
 }
 /* a records study: the months whose records are read, one answer for every part. The title's own years when it has them, cut where
@@ -474,7 +484,7 @@ const str2 = (x) => String(x == null ? '' : x).trim().slice(0, 9000);
 // what a job's answer adds to the proposal: { secs, ex }
 // `first`: there is another try, so an Arabic part with English left in it is not taken yet
 export function jobOf(job, j, d, chk, first) {
-  const got = readJob(job, j, d);
+  const got = readJob(job, j, d, first);
   if (got && first && d.lang === 'ar' && job !== 'plan' && leftEnglish(got.secs)) return null;
   return got && { ...got, warn: { [job]: (chk && chk.warn) || null } };
 }
@@ -531,7 +541,7 @@ function openTo(md, d) {
 // one outcome and how it is asked. What a person did is asked about a period; with none written it is the past 3 months
 const DOES = /use|using|dispens|suppl|purchas|buy|bought|obtain|practice|استعمال|استخدام|صرف|شراء|ممارس/i, WHEN = /day|week|month|year|يوم|أسبوع|أسابيع|شهر|أشهر|شهور|سنة|عام/i;
 function askOf(x, k, d) {
-  const ar = d.lang === 'ar', o = { v: str(x && x.v, 110), who: str(x && x.who, 110), q: str(x && x.q, 300), per: str(x && x.per, 60) };
+  const ar = d.lang === 'ar', o = { o: Math.floor(+(x && x.o)) || 0, v: str(x && x.v, 110), who: str(x && x.who, 110), q: str(x && x.q, 300), per: str(x && x.per, 60) };
   if (!o.v || o.q.length < 10) return null;
   if (d.design === 'survey' && !simOf(d) && (k === 0 || DOES.test(o.v))) {
     if (!/\d/.test(o.per) || !WHEN.test(o.per)) o.per = ((o.q.match(ar ? /(?:آخر|خلال)[^،؟]{0,20}\d+ (?:أيام|أسابيع|أشهر|شهور|شهراً?)/ : /(?:past|last) \d+ \w+/i) || [])[0]) || (ar ? 'آخر 3 أشهر' : 'past 3 months');
@@ -586,7 +596,7 @@ function askPart(d) {
   const row = (x) => `| ${(per ? x : x.slice(0, 3)).map(c).join(' | ')} |`;
   return l.length ? [row(H4), row(H4.map(() => '---')), ...l.map((x) => row([x.v, x.who, x.q, x.per]))].join('\n') : '';
 }
-function readJob(job, j, d) {
+function readJob(job, j, d, first) {
   if (!j) return null;
   if (job === 'front') { const o = { intro: named(str2(j.intro), d), problem: named(onePeriod(str2(j.problem), d), d), obj: noTwin(once(onePeriod(measured(str2(j.obj)), d), d)), signif: str2(j.signif) }, th = !(d.secs || {}).rev0 && themesOf(j, d); return o.intro && o.obj ? { secs: { ...o, ...(th ? { themes: th } : {}) } } : null; }
   if (job.startsWith('rev')) {
@@ -612,7 +622,11 @@ function readJob(job, j, d) {
   if (DEFS.has(d.design)) {
     const v = j.vars || {}, names = (x, n) => (Array.isArray(x) ? x : x ? [x] : []).map((y) => str(y, 110).replace(/[.;]+$/, '')).filter(Boolean).slice(0, n);
     o.vars = { dep: names(v.dep, 3), ind: names(v.ind, 10) };
-    o.ask = (Array.isArray(j.ask) ? j.ask : []).map((x, k) => askOf(x, k, d)).filter(Boolean).slice(0, 8);
+    o.ask = (Array.isArray(j.ask) ? j.ask : []).map((x, k) => askOf(x, k, d)).filter(Boolean).slice(0, 10);
+    // every objective has its question and its variable (owner, 2026-12-23: the classes and the reasons had neither)
+    if (first && objs(d).some((_, k) => !o.ask.some((x) => x.o === k + 1))) return null;
+    const have = [...o.vars.dep, ...o.vars.ind].map(roots);
+    o.ask.forEach((x) => { const w = roots(x.v); if (w.length && !have.some((h) => w.filter((y) => h.includes(y)).length >= Math.ceil(w.length / 2))) { o.vars.dep.push(x.v); have.push(w); } });
     o.defs = defsOf(j, d); if (!o.defs.length) return null; }
   if (d.design === 'trial') {
     const w = writeSetup(d);
@@ -763,6 +777,8 @@ export function assemble(d) {
       part('collect', d.design === 'trial' ? trialPart(d, 'collect', s.collect) : s.collect, '###'), part('analysis', s.analysis, '###'), TESTED.has(d.design) ? part('tests', testsOf(d), '###') : '', part('ethics', s.ethics, '###'), part('limits', s.limits, '###')].filter(Boolean).join('\n\n') : '',
     hid.has('time') ? '' : `## ${h.time}\n\n${timelineOf(d)}`,
   ].filter(Boolean).join('\n\n');
+  // «[S3], [S7]» is written «[S3, S7]», one shape in the whole file
+  for (let was = ''; was !== body;) { was = body; body = body.replace(/(\[\s*S\d+[^\][]*)\]\s*(?:[,،;]|and|و)?\s*\[(?=\s*S\d)/g, '$1, '); }
   // [S3], [S3, S7], [S3–S5] → [1], [1, 2]: numbered by first appearance
   const order = [];
   body = body.replace(/\[\s*S\d+(?:\s*[,،;–-]\s*S?\d+)*\s*\]/g, (m) => {
