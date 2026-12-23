@@ -48,7 +48,7 @@ export default function DuckProp({ d, set, busy, setBusy, route, t, en, onSignIn
       got = titlesOf(jsonOf(r.a), d); left = r.left;
     }
     if (!got) { const e = new Error('bad'); e.code = 'bad'; throw e; }
-    up({ st: 'title', titles: got.titles, keys: got.keys, wide: got.wide, core: got.core, rq: got.rq, rqs: got.rqs, title: '', chk: {}, left });
+    up({ st: 'title', titles: got.titles, keys: got.keys, wide: got.wide, core: got.core, asp: got.asp, area: got.area, rq: got.rq, rqs: got.rqs, title: '', chk: {}, left });
     // each title is looked up at once
     const r = await checkTitles(got.titles.map((x) => x.en));
     up((x) => ({ chk: { ...x.chk, ...Object.fromEntries(got.titles.map((g, k) => [g.en, r.rows[k]])) } }));
@@ -67,12 +67,12 @@ export default function DuckProp({ d, set, busy, setBusy, route, t, en, onSignIn
   const find = (page) => run(T('finding'), async () => {
     let got = [], wide = d.wided || 0;
     const add = (l) => { got = [...got, ...l]; };
-    const near = () => sortFound(d, got).found.length;
+    const near = () => sortFound(d, got).found.filter((s) => gradeOf(s) >= 1).length;
     const r = await findStudies(d, d.keys, page);
     add(r.list);
-    // too few of them are about this: the neighbouring words too, by itself
+    // the same place and its neighbours always; then, while too few of them are about this, the neighbouring words too, by itself
     const more = wideOf(d);
-    while (near() < MIN_STUDIES && wide < more.length) {
+    while (((!wide && (d.area || {}).place) || near() < MIN_STUDIES) && wide < more.length) {
       setSay(T('findingWide').replace('{w}', more[wide].join(', ')));
       try { add((await findStudies(d, more[wide], 1)).list); } catch { break; }
       wide++;
@@ -329,7 +329,9 @@ export default function DuckProp({ d, set, busy, setBusy, route, t, en, onSignIn
   }
 
   // 'studies'
-  const n = picksOk(d), good = d.found.filter((s) => gradeOf(s) > 0), nears = good.length;
+  // what was written cites the studies by their place in the list: other studies, a new text
+  const toWrite = () => up((x) => { const pick = x.pick.filter((k) => good.some((s) => s.k === k)); return { st: 'write', found: good, pick, wrote: String(pick), ...(x.wrote && x.wrote !== String(pick) ? { secs: {}, ex: {}, warn: {} } : {}) }; });
+  const n = picksOk(d), good = d.found.filter((s) => gradeOf(s) > 0), nears = good.filter((s) => gradeOf(s) >= 1).length;
   const outs = (d.out || []).length, groups = [['use', good.filter((s) => d.pick.includes(s.k))], ['rest', good.filter((s) => !d.pick.includes(s.k))]].filter((x) => x[1].length);
   return (
     <div className="pd-dkc-duck pd-dkc-plan pd-dkd">
@@ -347,7 +349,7 @@ export default function DuckProp({ d, set, busy, setBusy, route, t, en, onSignIn
               <div>
                 <b dir="ltr">{s.t}</b>
                 <small dir="ltr">{byline(s)}</small>
-                {g != null && <em className={'pd-dkp-g g' + g} dir="auto">{T('g' + g)}</em>}
+                {g != null && <em className={'pd-dkp-g g' + Math.floor(g)} dir="auto">{T(g === 0.5 ? 'gw' : 'g' + g)}</em>}
                 <span className="pd-dkp-acts">
                   <button type="button" onClick={() => setOpen(show ? '' : s.k)}>{show ? <ChevronUp size={13} /> : <ChevronDown size={13} />}{T('abstract')}</button>
                   {studyUrl(s) && <a href={studyUrl(s)} target="_blank" rel="noopener noreferrer"><ExternalLink size={12} />{s.pmid ? 'PubMed' : 'DOI'}</a>}
@@ -360,7 +362,7 @@ export default function DuckProp({ d, set, busy, setBusy, route, t, en, onSignIn
       </ul>
       </React.Fragment>)}
       {outs > 0 && <p className="pd-dk-dim">{T('out').replace('{n}', outs)}</p>}
-      {nears < MIN_STUDIES && <p className="pd-dkp-warn"><TriangleAlert size={15} aria-hidden="true" /><span>{T('few').replace('{n}', nears).replace('{m}', MIN_STUDIES)}</span></p>}
+      {nears < MIN_STUDIES && <p className="pd-dkp-warn"><TriangleAlert size={15} aria-hidden="true" /><span>{T('few').replace('{n}', nears).replace('{m}', MIN_STUDIES).replace('{k}', MIN_STUDIES - nears)}</span></p>}
       {note && <p className="pd-dkd-err"><span>{note}</span></p>}
       {errBox}{wait}
       <div className="pd-dkc-acts">
@@ -374,7 +376,7 @@ export default function DuckProp({ d, set, busy, setBusy, route, t, en, onSignIn
         </span>
       </label>
       {n >= MIN_STUDIES
-        ? <div className="pd-dkc-acts"><button type="button" className="go" onClick={() => up({ st: 'write', found: good, pick: d.pick.filter((k) => good.some((s) => s.k === k)) })} disabled={busy}><PenLine size={14} />{T('toWrite')}</button></div>
+        ? <div className="pd-dkc-acts"><button type="button" className="go" onClick={toWrite} disabled={busy}><PenLine size={14} />{T('toWrite')}</button></div>
         : <p className="pd-dk-dim">{T('need').replace('{n}', MIN_STUDIES - n)}</p>}
     </div>
   );

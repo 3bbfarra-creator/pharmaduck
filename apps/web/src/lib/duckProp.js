@@ -83,9 +83,11 @@ export const titleQ = (p) => [
   'Also give "keys": 3 or 4 short English search queries for PubMed (2–5 words each, the core concepts, no quotes, no AND/OR), from the broad topic to the specific one, to find previous studies.',
   'And "rq": the main research question in one sentence, the same question in English and in Arabic.',
   'And "core": the topic as 3 groups of lower-case English word stems, to tell a related study from an unrelated one: first the main disease or drug, then the thing studied, then the intervention or measure, each with its synonyms. Example for storing insulin: [["type 2 diabet","type 1 diabet","diabetes mellitus","insulin"],["storage","storing","refrigerat"],["education","counsel","knowledge","practice"]].',
-  'And "wide": 6 more PubMed queries around the topic for when the first ones find too little: the neighbouring problems, the same intervention in this disease, the outcome in trials. Example: "insulin storage", "medication storage at home", "pharmacist education diabetes", "HbA1c randomized trial education".',
+  'And "wide": 6 more PubMed queries for when the first ones find too little: first the same problem under its other names, then the same problem in its setting, then the neighbouring problems. Example for storing insulin: "insulin storage", "medication storage at home", "pharmacist education diabetes", "HbA1c randomized trial education".',
+  'And "asp": lower-case English word stems that tell a study of this very problem from one that only shares its medicines, each with its synonyms and spellings: "problem" (what is wrong or asked, never the ordinary act alone: "above recommended temperature", "improper storage"; not "storage" of anything, not the name of the medicine), "setting" (where: "community pharmac", "primary care"), "people" (who, when they are a special group: "older adult", "university student").',
+  p.place ? 'And "area": the place in English word stems, for finding studies done near it: "place" (its own names), "country" (its country, the people\'s adjective, its other parts), "region" (every neighbouring or similar country, and the names of the region itself).' : '',
   'JSON only, exactly:',
-  '{"titles":[{"t":"…","en":"…"}],"keys":["…"],"wide":["…"],"core":[["…"],["…"],["…"]],"rq":{"en":"…","ar":"…"}}',
+  `{"titles":[{"t":"…","en":"…"}],"keys":["…"],"wide":["…"],"core":[["…"],["…"],["…"]],"asp":{"problem":["…"],"setting":["…"],"people":["…"]},${p.place ? '"area":{"place":["…"],"country":["…"],"region":["…"]},' : ''}"rq":{"en":"…","ar":"…"}}`,
 ].filter(Boolean).join('\n');
 
 // the AI's JSON, even with words or ``` around it
@@ -108,7 +110,8 @@ export function titlesOf(j, d = {}) {
   if (!titles.length) return null;
   const list = (x, n) => (Array.isArray(x) ? x : []).map((y) => str(y, 120)).filter(Boolean).slice(0, n);
   const q = j.rq && typeof j.rq === 'object' ? j.rq : null;
-  return { titles, keys: list(j.keys, 4), wide: list(j.wide, 8), core: (Array.isArray(j.core) ? j.core : []).map((g) => list(g, 10)).filter((g) => g.length).slice(0, 4), rq: q ? '' : str(j.rq, 400), rqs: q ? { en: str(q.en, 400), ar: str(q.ar, 400) } : null };
+  const each = (o, ks) => Object.fromEntries(ks.map((k) => [k, list((o || {})[k], 14)]));
+  return { titles, asp: each(j.asp, ['problem', 'setting', 'people']), area: each(j.area, ['place', 'country', 'region']), keys: list(j.keys, 4), wide: list(j.wide, 8), core: (Array.isArray(j.core) ? j.core : []).map((g) => list(g, 10)).filter((g) => g.length).slice(0, 4), rq: q ? '' : str(j.rq, 400), rqs: q ? { en: str(q.en, 400), ar: str(q.ar, 400) } : null };
 }
 // the question in the proposal's language, whatever language it was in before
 export const rqOf = (d) => { const q = (d.rqs && d.rqs[d.lang === 'ar' ? 'ar' : 'en']) || d.rq || ''; return d.design === 'retro' ? q.replace(YEARS, '') : q; };
@@ -118,10 +121,10 @@ const tok = () => (currentAccount() || {}).token;
 export const signedIn = () => !!tok();
 export const checkTitles = (titles) => post('/duck/pcheck', { titles, token: tok() });
 // what a study is graded against
-const about = (d) => ({ topic: d.topic, title: d.titleEn || d.title, rq: (d.rqs && d.rqs.en) || d.rq, pop: d.pop, design: d.design, core: d.core });
+const about = (d) => ({ topic: d.topic, title: d.titleEn || d.title, rq: (d.rqs && d.rqs.en) || d.rq, pop: d.pop, place: d.place, design: d.design, core: d.core, asp: d.asp, area: d.area });
 export const findStudies = (d, keys, page) => post('/duck/pfind', { keys, page, about: about(d), token: tok() });
 export const getStudy = (d, ref) => post('/duck/pget', { ref, about: about(d), token: tok() });
-// 2 direct · 1 near · 0 far; one saved before the grades counts as near
+// 2 direct · 1 near · 0.5 weak (listed, for the student to tick) · 0 far; one saved before the grades counts as near
 export const gradeOf = (s) => (s.g ?? 1);
 export const byGrade = (l) => l.map((s, k) => [s, k]).sort((a, b) => gradeOf(b[0]) - gradeOf(a[0]) || a[1] - b[1]).map((x) => x[0]);
 export const picksOk = (d) => d.pick.filter((k) => { const s = d.found.find((x) => x.k === k); return s && gradeOf(s) > 0; }).length;
@@ -130,14 +133,19 @@ export const picksOk = (d) => d.pick.filter((k) => { const s = d.found.find((x) 
 export function sortFound(d, list) {
   const have = new Set(d.found.map((s) => s.k)), fresh = list.filter((s, i) => !have.has(s.k) && list.findIndex((x) => x.k === s.k) === i);
   const found = byGrade([...d.found, ...fresh].filter((s) => gradeOf(s) > 0));
-  const kept = d.pick.filter((k) => found.some((s) => s.k === k)), can = byGrade(kept.length ? fresh : found).filter((s) => gradeOf(s) > 0 && !kept.includes(s.k));
+  const kept = d.pick.filter((k) => found.some((s) => s.k === k)), can = byGrade(kept.length ? fresh : found).filter((s) => gradeOf(s) >= 1 && !kept.includes(s.k));
   return { found, pick: [...kept, ...can.slice(0, Math.max(0, MIN_STUDIES - kept.length)).map((s) => s.k)], out: Array.from(new Set([...(d.out || []), ...[...d.found, ...fresh].filter((s) => gradeOf(s) === 0).map((s) => s.k)])) };
 }
-// more words for when the first ones find too little, 4 to a request
+// more searches, 4 to a request: first the problem in the place itself, its country and its neighbours, then its other names
 export function wideOf(d) {
+  const a = d.area || {}, key = (d.keys || [])[0], near = [...(a.place || []).slice(0, 1), ...(a.country || []).slice(0, 1), ...(a.region || []).slice(0, 1), ...(a.region || []).slice(-1)];
+  const here = key ? Array.from(new Set(near)).map((x) => `${key} ${/^palestin$/i.test(x) ? 'Palestine' : x}`) : [], all = wider(d);
+  return [here, all.slice(0, 4), all.slice(4, 8)].filter((x) => x.length);
+}
+function wider(d) {
   const c = d.core || [], w0 = (g) => g && g[0];
   const l = (d.wide && d.wide.length ? d.wide : [[w0(c[1]), w0(c[0])], [w0(c[2]), w0(c[0])], [w0(c[1]), w0(c[2])], ...(d.keys || []).map((k) => k.split(' ').slice(0, 2))].map((x) => x.filter(Boolean).join(' '))).filter((x) => x && !(d.keys || []).includes(x));
-  return [l.slice(0, 4), l.slice(4, 8)].filter((x) => x.length);
+  return l;
 }
 export const scholarUrl = (t) => `https://scholar.google.com/scholar?q=${encodeURIComponent('"' + t + '"')}`;
 export const googleUrl = (t) => `https://www.google.com/search?q=${encodeURIComponent('"' + t + '"')}`;
@@ -189,6 +197,12 @@ const cut = (s, n) => (String(s).length > n ? String(s).slice(0, n).replace(/\s+
 const mid = (s, n) => (String(s || '').length > n ? `${cut(s, Math.floor(n * 0.35))} ${String(s).slice(-Math.floor(n * 0.65)).replace(/^\S*\s+/, '')}` : String(s || ''));
 const line = (s, n, len) => `[S${n}] ${s.t} (${s.y || 'n.d.'}). ${mid(s.ab, len)}`;
 
+// the ticked studies done in the same place or its country, for the parts that name the gap (owner, 2026-12-23: «data from Gaza remain
+// absent» under a study of 422 people in Gaza). The worker reads the line back (localsIn in duckPropCheck.js)
+const localsOf = (d) => studies(d).map((s, k) => [s, k + 1]).filter(([s]) => s.pl > 1).sort((a, b) => gradeOf(b[0]) - gradeOf(a[0]) || b[0].pl - a[0].pl).slice(0, 5);
+const localLine = (d) => { const l = localsOf(d); return l.length ? `Already studied in ${d.place || (d.area && d.area.place[0]) || 'the same place'}: ${l.map(([, n]) => `[S${n}]`).join(', ')}` : ''; };
+const LOCAL_RULE = 'So the gap is never that studies or data from there are absent, lacking or missing: say what those studies measured, and exactly what they leave open that this title answers (another act, another setting, other people, another time).';
+
 // the requests, in order: the front (introduction, problem, objectives), the review in batches, a trial's plan, the methodology
 export const REV_N = 5;
 // two parts of the review are written at once, so each is told how to open
@@ -206,11 +220,12 @@ export function jobQ(d, job, again = 0) {
   const all = studies(d);
   const tail = again ? `\n(Version ${again + 1}: write it afresh, differently from before.)` : '';
   if (job === 'front') {
-    const some = all.slice(0, 10);
+    const near = localsOf(d).map((x) => x[0]), some = [...near, ...all.filter((s) => !near.includes(s))].slice(0, 10);
     return [
       head(d),
       'Write three parts of the proposal.',
       noInvent,
+      localLine(d) ? `${localLine(d)}\n${LOCAL_RULE} The introduction tells what each of them found, and the problem says what each leaves open.` : '',
       'Previous studies:', some.map((s, k) => line(s, all.indexOf(s) + 1, 1000)).join('\n'),
       recPeriod(d) ? `The records reviewed are those ${recPeriod(d)}. Wherever a year or a period of this study is named, it is exactly this one.` : '',
       '"intro": the introduction, 3–4 paragraphs: the background, the size of the problem, why it matters for pharmacy, and what this study adds.',
@@ -229,7 +244,7 @@ export function jobQ(d, job, again = 0) {
       noInvent,
       'For each study say what it did (design, sample, place when the abstract says) and what it found: the result itself, with its main number when the abstract gives one, never only its aim or its method. When an abstract gives no result, say only what the study did; never write that a study "did not report" something. Write numbers as plain text, never LaTeX or $ signs. Compare it with the others, and note limits or gaps. One paragraph per one or two studies. Name a design as the study\'s own title does. Write an abbreviation out at its first use, or leave it out.',
       b === 0 ? 'Start with one sentence that opens the review.' : `${prev ? `The review so far ends with: «${cut(String(prev).slice(-300), 300)}». Continue from there without repeating.` : 'This part follows others: no general opening on the topic.'} Open it ${OPENS[1 + ((b - 1) % (OPENS.length - 1))]}.`,
-      b === K - 1 ? 'End with a short paragraph on the gap that this proposal fills.' : 'Do not conclude the review yet.',
+      b === K - 1 ? ['End with a short paragraph on the gap that this proposal fills.', localLine(d) && `${localLine(d)}\n${LOCAL_RULE}\n${localsOf(d).filter(([s]) => !part.includes(s)).map(([s, n]) => line(s, n, 900)).join('\n')}`].filter(Boolean).join('\n') : ['Do not conclude the review yet.', localLine(d)].filter(Boolean).join('\n'),
       'Studies:', part.map((s) => line(s, all.indexOf(s) + 1, 2000)).join('\n'),
       'Also extract from each abstract "ex": its design, sample (size and who), data collection tool and place; write "" for what the abstract does not say.',
       'JSON only: {"md":"…","ex":[{"s":1,"design":"…","sample":"…","tool":"…","place":"…"}]}' + tail,

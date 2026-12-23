@@ -39,8 +39,14 @@ const str = (x, n) => String(x == null ? '' : x).replace(/\s+/g, ' ').trim().sli
 export function aboutOf(b) {
   const a = b && typeof b === 'object' ? b : {};
   const core = (Array.isArray(a.core) ? a.core : []).map((g) => (Array.isArray(g) ? g : [g]).map((w) => str(w, 40).toLowerCase()).filter((w) => /^[a-z0-9][a-z0-9 -]{2,}$/.test(w)).slice(0, 10)).filter((g) => g.length).slice(0, 4);
-  return { topic: str(a.topic, 200), title: str(a.title, 300), rq: str(a.rq, 400), pop: str(a.pop, 120), design: str(a.design, 20), core };
+  const stems = (l) => (Array.isArray(l) ? l : []).map((w) => str(w, 40).toLowerCase()).filter((w) => /^[a-z][a-z0-9 .'-]{2,}$/.test(w)).slice(0, 14);
+  const own = (l) => stems(l).filter((w) => !BARE.test(w) && !(core[0] || []).includes(w)), x = a.asp || {}, r = a.area || {};
+  const asp = { problem: own(x.problem), setting: own(x.setting), people: own(x.people) };
+  const place = stems(r.place), area = [place.length ? place : stems((String(a.place || '').match(/[A-Z][a-z]{3,}/g) || []).filter((w) => !/^(?:Strip|City|Governorate|Region|North|South|East|West)$/.test(w))), stems(r.country), stems(r.region)];
+  return { topic: str(a.topic, 200), title: str(a.title, 300), rq: str(a.rq, 400), pop: str(a.pop, 120), place: str(a.place, 120), design: str(a.design, 20), core, asp: asp.problem.length && (asp.setting.length || asp.people.length) ? asp : null, area };
 }
+// words every paper on medicines has: they tie a study to nothing
+const BARE = /^(?:adult|patient|people|person|participant|individual|human|public|population|use|usage|dispens|prescri|treat|medic|drug|pharmac)\w*$/;
 const ANIMAL = /\b(?:rats?|mice|mouse|murine|rabbits?|zebrafish|in vitro|cell lines?|guinea pigs?|broilers?)\b/gi;
 // a procedure, a device or a laboratory's work, when the proposal is about none
 const CRAFT = /surg(?:ery|ical)|ablation|embolization|embolisation|\w+(?:ectomy|plasty|oscopic)\b|\bplane block|nerve block|wound infiltration|radiation therapy|radiotherapy|network pharmacology|molecular docking|traditional chinese|\bgenes?\b|transcriptom/i;
@@ -53,6 +59,11 @@ export function plainlyFar(s, a) {
   return new RegExp(ANIMAL.source, 'i').test(s.t) || ((t.match(ANIMAL) || []).length > 1 && !HUMAN.test(t));
 }
 const has = (t, w) => new RegExp(`\\b${w.replace(/[^a-z0-9 -]/g, '')}`, 'i').test(t);   // the start of a word: «refrigerat», «educat»
+// where a study was done, next to the proposal: 3 the same place, 2 its country, 1 its region, 0 elsewhere
+const placeOf = (s, a) => { const k = a.area.findIndex((l) => l.some((w) => has(`${s.t} ${s.ab}`, w))); return k < 0 ? 0 : 3 - k; };
+// what it shares with the proposal, of the problem, the setting, the people and the region (owner, 2026-12-23: «antibiotic» alone let in
+// children of New Zealand and bacteria in urine)
+const shares = (s, a, pl) => Object.values(a.asp).filter((g) => g.some((w) => has(`${s.t} ${s.ab}`, w))).length + (pl ? 1 : 0);
 export function codeGrade(s, a) {
   if (plainlyFar(s, a)) return 0;
   const t = `${s.t} ${s.ab}`.replace(/diabetes insipidus/gi, ' ');
@@ -66,7 +77,7 @@ export function codeGrade(s, a) {
 }
 const GRADE_SYS = `You judge how close published studies are to a student's research proposal, from title and abstract.
 2 = direct: the same problem in the same disease, medicines or people.
-1 = near: shares the main disease or medicines AND the problem itself (its overuse, its storage, its prescribing, adherence to it…), or the same problem with other medicines or in other people. The same class of medicines alone, or the same age group alone, is 0. Its method or finding could be used in this proposal.
+1 = near: shares at least two of these with the proposal: the problem itself, the setting, the people, the country or region. In other words the main disease or medicines AND the problem itself (its overuse, its storage, its prescribing, adherence to it…), or the same problem with other medicines or in other people. The same class of medicines alone, or the same age group alone, is 0. Its method or finding could be used in this proposal.
 0 = far: another disease or subject that only shares words (diabetes insipidus is not diabetes mellitus), animals or cells when the proposal is about people, the disease alone with nothing of the problem (its genes, a rare complication, contamination by microplastics), an operation, a device or radiation when the proposal is about how people use medicines, how one new drug works, one treatment against another when the proposal compares none, or a paper with no link a supervisor would accept.
 When in doubt between 1 and 0, choose 0. Reply with JSON only, every study once: {"g":[[study number,2|1|0]]}`;
 // a paper of the right medicines or the right people alone is not near: it must share the problem too
@@ -79,7 +90,7 @@ export async function gradeStudies(list, about, ask) {
     for (let k = 0; k < open.length; k += PER) parts.push(open.slice(k, k + PER));
     await Promise.all(parts.map(async (p) => {
       let j = null;
-      try { j = readJson(await ask(GRADE_SYS, `Proposal: ${a.title || a.topic}\nProblem area: ${a.topic}\n${a.pop ? `Population: ${a.pop}\n` : ''}${a.rq ? `Question: ${a.rq}\n` : ''}\nStudies:\n${p.map((s, k) => `${k + 1}. ${s.t}. ${shortAb(s.ab, 330)}`).join('\n')}`)); } catch (e) { /* code alone */ }
+      try { j = readJson(await ask(GRADE_SYS, `Proposal: ${a.title || a.topic}\nProblem area: ${a.topic}\n${a.pop ? `Population: ${a.pop}\n` : ''}${a.place ? `Place: ${a.place}\n` : ''}${a.rq ? `Question: ${a.rq}\n` : ''}\nStudies:\n${p.map((s, k) => `${k + 1}. ${s.t}. ${shortAb(s.ab, 330)}`).join('\n')}`)); } catch (e) { /* code alone */ }
       (j && Array.isArray(j.g) ? j.g : []).forEach((x) => { const s = Array.isArray(x) && p[Math.floor(+x[0]) - 1], g = Array.isArray(x) ? +x[1] : NaN; if (s && [0, 1, 2].includes(g)) ai.set(s.k, g); });
     }));
   }
@@ -91,7 +102,16 @@ export async function gradeStudies(list, about, ask) {
     if (g && a.core.length > 1 && !a.core[0].some((w) => has(t, w)) && !/medic(?:in|at)|drug|pharmac/i.test(s.t)) return 0;
     return c === 2 ? Math.min(2, g + 1) : g;
   };
-  const out = list.map((s) => ({ ...s, g: plainlyFar(s, a) ? 0 : both(s) }));
+  // 0.5 = weak: the student sees it, not ticked
+  const out = list.map((s) => {
+    const pl = placeOf(s, a), t = `${s.t} ${s.ab}`;
+    let g = plainlyFar(s, a) ? 0 : both(s);
+    if (a.asp && !plainlyFar(s, a)) {
+      if (pl > 1 && a.asp.problem.some((w) => has(t, w)) && (!a.core[0] || a.core[0].some((w) => has(t, w)))) g = 2;
+      else if (g && shares(s, a, pl) < 2) g = 0.5;
+    }
+    return { ...s, g, ...(pl ? { pl } : {}) };
+  });
   return { list: out.map((s, k) => [s, k]).sort((x, y) => y[0].g - x[0].g || x[1] - y[1]).map((x) => x[0]), by: open.length && ai.size >= open.length * 0.8 ? 'ai' : 'code' };
 }
 
@@ -150,12 +170,17 @@ function copied(s, src) {
   for (let i = 0; i + RUN <= w.length; i++) { const run = w.slice(i, i + RUN).join(' '); if (b.includes(' ' + run + ' ')) return run; }
   return '';
 }
-function problemsOf(paras, S, head, want) {
+// «Already studied in Gaza Strip: [S2]» in the request: a gap that says nothing is there contradicts the review itself
+const localsIn = (q) => { const m = String(q).match(/^Already studied in (.+?): ((?:\[S\d+\](?:, )?)+)/m); return m ? { name: m[1], ns: citesOf(m[2]), re: new RegExp(`(?<!\\p{L})(?:${[...m[1].split(/[\s,،()]+/).filter((w) => w.length > 3 && !/^(?:strip|city|قطاع|مدينة)$/i.test(w)), 'region(?:al)?', 'local(?:ly)?', 'there', 'محلي\\p{L}*', 'القطاع', 'المنطقة'].join('|')})(?!\\p{L})`, 'iu') } : null; };
+const ABSENT = /\b(?:absent|absence of|no (?:[\w-]+ ){0,4}(?:study|studies|data|research|evidence|information|figures?|surveys?|investigations?)|(?:lacks?|lacking|lack of|without) (?:[\w-]+ ){0,3}(?:study|studies|data|research|evidence)|(?:not|never)(?: yet)? been (?:[\w-]+ )?(?:studied|investigated|examined|reported|measured|explored|documented|assessed)|(?:data|evidence|studies|research) (?:are|is|remains?) (?:lacking|missing|unavailable|non-?existent)|un(?:studied|explored|documented|investigated))\b|(?:لا (?:توجد|يوجد)|غياب|انعدام) (?:أي )?(?:ال)?(?:دراس|بيانات|أبحاث|بحث|معلومات)|لم (?:تُ?|يُ?)(?:درس|بحث|تناول|جرَ?)/iu;
+const claimsNone = (s, L) => !!L && L.re.test(s) && ABSENT.test(s);
+function problemsOf(paras, S, head, want, L) {
   const all = paras.join('\n'), cited = new Set(citesOf(all)), out = paras.map(() => []);
   const put = (k, x) => out[k].push(x);
   paras.forEach((p, k) => {
     sentsOf(p).forEach((s) => {
       const c = citesOf(s).filter((n) => S.has(n));
+      if (claimsNone(s, L)) put(k, { w: 'gap', n: L.ns[0], say: `this says ${L.name} was not studied, but ${L.ns.map((n) => `[S${n}]`).join(', ')} studied it: say what that study measured and what it left open for this title, and never that studies or data are absent` });
       if (DONE.test(s)) put(k, { w: 'done', say: 'this proposal is a plan: write what the study will do, not that it was done' });
       if (!c.length) return;
       const src = c.map((n) => S.get(n)).join(' '), ok = new Set(subsOf(`${src} ${head}`));
@@ -186,10 +211,17 @@ export async function checkWriting(texts, { q, job, ask }) {
   const at = [];   // [text, line] of each paragraph
   const rows = texts.map((t, i) => String(t || '').split('\n').map((l, k) => { if (l.trim()) at.push([i, k]); return l.trim() ? sentsOf(spell(l, `${src} ${head}`)).map((s) => noWe(s, review)).join(' ') : l; }));
   // the methodology's numbers are the plan's own; only its request's lines of studies are short, so names alone are checked there
-  const want = review ? [...S.keys()] : null;
+  const want = review ? [...studiesIn(String(q).split('\nStudies:').pop()).keys()] : null;
   const get = () => at.map(([i, k]) => rows[i][k]);
-  const real = (p) => p.map((x, k) => (job === 'meth' ? x.filter((y) => y.w === 'done') : review ? [...x, ...bareAbbr(get().join('\n'), head).filter((a) => get()[k].includes(a)).map((a) => ({ w: 'abbr', x: a, say: `"${a}" is never written out: write its full words from the abstract, or say it without the abbreviation` }))] : x));
-  let bad = real(problemsOf(get(), S, head, want));
+  const real = (p) => p.map((x, k) => (job === 'meth' ? x.filter((y) => ['done', 'gap'].includes(y.w)) : review ? [...x, ...bareAbbr(get().join('\n'), head).filter((a) => get()[k].includes(a)).map((a) => ({ w: 'abbr', x: a, say: `"${a}" is never written out: write its full words from the abstract, or say it without the abbreviation` }))] : x));
+  // the studies of the same place belong in the introduction (what they found) and in the problem (what they leave open)
+  const L = localsIn(q), lastOf = (i) => at.reduce((a, x, k) => (x[0] === i ? k : a), -1);
+  const scan = () => {
+    const out = real(problemsOf(get(), S, head, want, L));
+    if (job === 'front' && L) [[0, 'what it found'], [1, 'what it measured and what it leaves open for this title']].forEach(([i, what]) => { const k = lastOf(i); if (k >= 0 && rows.length > 1) L.ns.slice(0, 3).filter((n) => S.has(n) && !citesOf(rows[i].join('\n')).includes(n)).forEach((n) => out[k].push({ w: 'local', n, say: `[S${n}] was done in ${L.name} and is not here: add ${what}, from its abstract` })); });
+    return out;
+  };
+  let bad = scan();
   // each citation of the front and the methodology against its study: a wrong one goes whatever the rewrite does
   const off = bad.map(() => []);
   if (!review && S.size) {
@@ -210,14 +242,16 @@ export async function checkWriting(texts, { q, job, ask }) {
       // no study lost, none that was not asked for
       if ([...had].some((n) => !now.has(n) && !off[k].some((x) => x.n === n)) || [...now].some((n) => !had.has(n) && !bad[k].some((x) => x.n === n))) return;
       rows[i][l] = sentsOf(b).map((s) => noWe(s, review)).join(' ');
-      const again = real(problemsOf(get(), S, head, want));
+      const again = scan();
       // better, or at least no worse once the copied words are gone
       const unCopied = bad[k].some((x) => x.w === 'copy') && !again[k].some((x) => x.w === 'copy');
       if (again.flat().length < bad.flat().length + (off[k].length ? 1 : 0) || (unCopied && again.flat().length <= bad.flat().length)) bad = again; else rows[i][l] = was;
     });
   }
   at.forEach(([i, l], k) => { rows[i][l] = sentsOf(rows[i][l]).map((s) => { const x = off[k].filter((y) => y.s === s).map((y) => y.n); return x.length ? unCite(s, x) : s; }).join(' ').replace(/\bP\s*=\s*([<>≤])\s*/gi, 'P $1 '); });
-  const left = bad.flat().filter((x) => !['done', 'abbr', 'copy'].includes(x.w)), of = (w, f) => Array.from(new Set(left.filter((x) => x.w === w).map(f)));
+  // still «absent»: the sentence goes
+  if (L) at.forEach(([i, l]) => { rows[i][l] = sentsOf(rows[i][l]).filter((s) => !claimsNone(s, L)).join(' '); });
+  const left = bad.flat().filter((x) => !['done', 'abbr', 'copy', 'gap', 'local'].includes(x.w)), of = (w, f) => Array.from(new Set(left.filter((x) => x.w === w).map(f)));
   const warn = { res: of('res', (x) => x.n), name: of('name', (x) => x.x), num: of('num', (x) => x.x) };
   return { t: rows.map((r) => r.join('\n')), warn: left.length ? warn : null };
 }

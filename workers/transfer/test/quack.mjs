@@ -1195,6 +1195,53 @@ await item(61, 'a line from the file is never marked as having no source, and a 
   return all({ lines: r.chk.lines.every((x) => x === 'mine' || x === ''), chip: r.chk.v === 'mine', plain: /ما تكتب قانون/.test(p), noCalc: /kind === 'calc' \? undefined/.test(page) });
 });
 
+// the proposal of 2026-12-23: antibiotics without a prescription in Gaza (abstracts shortened from PubMed)
+const GZ = { place: 'Gaza Strip', topic: 'dispensing antibiotics without prescription', title: 'Prevalence of Non-Prescription Antibiotic Dispensing in Community Pharmacies in the Gaza Strip', design: 'survey', lang: 'en', pop: 'community pharmacy customers',
+  core: [['antibiotic', 'antimicrobial'], ['without prescription', 'over-the-counter', 'self-medicat', 'non-prescription'], ['community pharmac', 'drugstore']],
+  asp: { problem: ['without prescription', 'without a prescription', 'over-the-counter', 'over the counter', 'self-medicat', 'non-prescription', 'dispens'], setting: ['community pharmac', 'drugstore'], people: ['customer', 'client', 'adult'] },
+  area: { place: ['Gaza'], country: ['Palestin', 'West Bank'], region: ['Jordan', 'Saudi', 'Egypt', 'Arab'] } };
+const GS = [
+  { k: 'gaza', t: 'Antibiotic self-medication and public awareness during the 2023 Gaza war: a cross-sectional investigation', ab: 'A survey was used to recruit 422 participants from primary healthcare centers, community pharmacies, and displacement shelters. RESULTS: Reported antibiotic self-medication increased from 60.4% before the war to 80.6% during the war.', au: ['Altalla SA', 'Abu Mustafa AM', 'Elmanama AA'], y: 2026 },
+  { k: 'ksa', t: 'Over-the-counter antibiotics in Saudi Arabia, an urgent call for policy makers', ab: 'The study included 473 individuals. Forty eight percent (n=227) of the participants obtain antibiotics without prescriptions. Ninety two percent (n=208) of those noted pharmacist counseling as their method.', au: ['Bin Nafisah S', 'Bin Nafesa S', 'Alamery AH'], y: 2017 },
+  { k: 'nz', t: 'Patterns of Antibiotic Dispensing Among New Zealand Children: A Linkage Study', ab: 'We conducted a cohort study of all children born in New Zealand using linked pharmaceutical dispensing data. In total, 96% of children had been dispensed a course of antibiotics by age five.' },
+  { k: 'urine', t: 'Class-matched antibiotic dispensing and susceptibility transitions in recurrent urinary gram-negative bacilli', ab: 'In a pharmacy-linked paired-culture cohort at a tertiary hospital in southern Saudi Arabia, class-matched dispensing was associated with higher odds of a transition.' },
+  { k: 'ca', t: 'Outpatient Antibiotic Dispensing Trends Across Canadian Provinces, 2012-2022', ab: 'Outpatient antibiotic dispensing in Canada declined, with rates from 543 to 920 prescriptions per 1,000 population. Use was higher among older adults.' },
+  { k: 'er', t: 'Sticking to the Script: Empowering Antibiotic Stewardship in Outpatient Emergency Care', ab: 'An algorithm for managing infections in adults in an emergency department increased delayed antibiotic use.' },
+  { k: 'chw', t: 'Self-Reported Antimicrobial Prescribing Among Community Health Workers in Kaduna, Nigeria', ab: 'A cross-sectional study among 286 health workers. Amoxicillin (78.0%) was the most commonly reported antibiotic.' },
+];
+const GG = await G.gradeStudies(GS, G.aboutOf(GZ), async () => JSON.stringify({ g: GS.map((_, i) => [i + 1, 1]) }));
+const GD = (o = {}) => ({ ...GZ, titleEn: '', voice: [0, 0, 0, 0, 0, 0], w: { start: '2027-01', months: 6 }, found: GG.list, pick: ['ksa', 'gaza'], secs: {}, ...o });
+await item(62, 'a study from the same place on the same problem is direct, and the front and the review are told of it', () => {
+  const by = Object.fromEntries(GG.list.map((s) => [s.k, s])), f = PP.jobQ(GD(), 'front'), r = PP.jobQ(GD(), 'rev0');
+  return all({ direct: by.gaza.g === 2 && by.gaza.pl === 3, region: by.ksa.pl === 1, front: /Already studied in Gaza Strip: \[S2\]/.test(f), last: /Already studied in Gaza Strip: \[S2\]/.test(r), none: !/Already studied/.test(PP.jobQ(GD({ pick: ['ksa'] }), 'front')) });
+});
+const GQ = PP.jobQ(GD(), 'front');
+await item(62, '«absent» about a place that was studied is written again, or goes; the introduction and the problem name its study', async () => {
+  const t = ['Antibiotics are sold without a prescription in Saudi Arabia, where 48% obtain them so [S1].', 'Regional data from the Gaza Strip remain absent. Pharmacists there face a shortage of physicians.', 'General objective: x.'];
+  let said = '';
+  const no = await G.checkWriting(t, { q: GQ, job: 'front', ask: async (sys, p) => { said += p; return null; } });
+  const fix = await G.checkWriting(t, { q: GQ, job: 'front', ask: async (sys, p) => (/correct paragraphs/.test(sys) ? JSON.stringify({ p: [[1, t[0] + ' In Gaza, self-medication rose from 60.4% to 80.6% during the war [S2].'], [2, 'The Gaza survey measured self-medication among 422 people, not what pharmacies supply [S2]. Pharmacists there face a shortage of physicians.']] }) : null) });
+  return all({ gone: !/absent/.test(no.t[1]) && /shortage/.test(no.t[1]), asked: /\[S2\] was done in Gaza Strip/.test(said), fixed: /80\.6%/.test(fix.t[0]) && /not what pharmacies supply/.test(fix.t[1]) });
+});
+await item(63, 'near needs two things in common with the proposal; one word is not enough, whatever the model says', () => {
+  const g = Object.fromEntries(GG.list.map((s) => [s.k, s.g]));
+  return all({ ksa: g.ksa >= 1, nz: g.nz < 1, urine: g.urine < 1, ca: g.ca < 1, er: g.er < 1, chw: g.chw < 1 });
+});
+await item(63, 'a weak study is listed with no tick, and the search goes wider with the place and its neighbours first', () => {
+  const L = (p, n, g) => Array.from({ length: n }, (_, i) => ({ k: p + i, t: p, g })), one = PP.sortFound({ found: [], pick: [] }, [...L('ok', 10, 1), ...L('weak', 20, 0.5), ...L('far', 3, 0)]);
+  const w = PP.wideOf({ ...GD(), keys: ['antibiotics without prescription'], wide: ['self-medication with antibiotics', 'over-the-counter antibiotics'] });
+  return all({ tick: one.pick.length === 10 && one.found.length === 30, own: PP.picksOk({ pick: ['weak0'], found: one.found }) === 1, place: /Gaza/.test(w[0].join()) && /Jordan/.test(w[0].join()), more: /self-medication with antibiotics/.test(w.flat().join()), size: w.every((x) => x.length <= 4) });
+});
+await item(63, 'one search of PubMed that fails is tried again without a word; only a real failure is told', async () => {
+  const P = await from(path.join(SRC, 'duckProp.js')), was = globalThis.fetch; let n = 0, down = false;
+  globalThis.fetch = async (u) => { if (/esearch/.test(u)) { n++; if (down || n === 2 || n === 3) return new Response('busy', { status: 429 }); return new Response(JSON.stringify({ esearchresult: { idlist: ['1'] } })); } return new Response('<PubmedArticle><PMID>1</PMID><ArticleTitle>T</ArticleTitle><Abstract><AbstractText>Text of it.</AbstractText></Abstract></PubmedArticle>'); };
+  try {
+    const a = await P.pubmedFind({ NCBI_API_KEY: 'x' }, ['a', 'b', 'c'], 3, 1); down = true;
+    let err = 0; try { await P.pubmedFind({ NCBI_API_KEY: 'x' }, ['a'], 3, 1); } catch (e) { err = e.status; }
+    return all({ got: a.length === 1, real: err === 429 });
+  } finally { globalThis.fetch = was; }
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);
