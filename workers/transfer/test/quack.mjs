@@ -35,7 +35,7 @@ globalThis.fetch = async (u, o = {}) => {
 const { duck } = await from(path.join(SRC, 'duck.js'));
 const { route } = await from(path.join(SRC, 'duckRoute.js'));
 const db = { prepare: (sql) => { let a = []; const o = { bind: (...x) => { a = x; return o; }, all: async () => ({ results: [] }), run: async () => { if (/INTO duck_cache/.test(sql)) cache.set(a[0], a[1]); if (/FROM duck_cache WHERE k/.test(sql)) cache.delete(a[0]); if (/UPDATE duck_use SET n = n - 1/.test(sql)) use.set(a[0], (use.get(a[0]) || 0) - 1); return {}; }, first: async () => { if (/FROM duck_cache/.test(sql)) return cache.has(a[0]) ? { v: cache.get(a[0]) } : null; if (!/duck_use/.test(sql)) return null; use.set(a[0], (use.get(a[0]) || 0) + 1); return { n: a[0][0] === '*' ? 1 : use.get(a[0]) }; } }; return o; }, batch: async () => [] };
-const env = (more = {}) => ({ GROQ_API_KEY: 'x', DB: db, AI: { run: async (model, o) => { if (o.text) return { data: o.text.map(() => null) }; const t = say(o.messages[0].content, o.messages[1].content, 'cf'); if (t == null) throw new Error('no'); return { response: t }; } }, ...more });
+const env = (more = {}) => ({ GROQ_API_KEY: 'x', DUCK_OPEN: 'all', DB: db, AI: { run: async (model, o) => { if (o.text) return { data: o.text.map(() => null) }; const t = say(o.messages[0].content, o.messages[1].content, 'cf'); if (t == null) throw new Error('no'); return { response: t }; } }, ...more });
 async function ask(body, s, more) {
   S = s; seen.length = 0; cache.clear(); use.clear();
   const at = '/duck/ask', r = await duck(body.path || at, { id: 'dev1', ...body, path: undefined }, env(more), Date.now(), '1.1.1.1', 'https://x');
@@ -1629,6 +1629,56 @@ await item(104, 'the names of one thing are known for any topic, from what the A
   const ad = G.aboutOf({ topic: 'non-adherence to statins', title: 'Non-adherence to statins among adults', design: 'survey', core: [['statin'], ['non-adherence']], asp: { problem: ['non-adherence'], setting: ['clinic'], people: ['older adult'] } });
   const g = G.codeGrade;
   return all({ name: g(S('Inappropriate handling: inhaler handling errors in asthma', 'Patients were watched.'), about) === 2, use: g(S('Correct use of inhalers in COPD outpatients', 'Patients were watched.'), about) === 2, far: g(S('Asthma genes in twins', 'Genes were studied.'), about) === 0, deny: g(S('Lack of adherence to statins', 'Adults were asked.'), ad) === 2 && g(S('Nonadherence to statins', 'Adults were asked.'), ad) === 2, other: g(S('Statins and muscle pain', 'Adults were asked.'), ad) === 0 }) === true;
+});
+const sqlite = async (sql0 = '') => {
+  const { DatabaseSync } = await import('node:sqlite'), L = new DatabaseSync(':memory:');
+  L.exec('CREATE TABLE duck_use (who TEXT NOT NULL, day TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (who, day)); CREATE TABLE duck_sim (w TEXT NOT NULL, k TEXT NOT NULL, q TEXT NOT NULL, PRIMARY KEY (w, k)); CREATE TABLE duck_open (k TEXT PRIMARY KEY, v TEXT NOT NULL); CREATE TABLE duck_ready (k TEXT PRIMARY KEY, h TEXT NOT NULL, q TEXT NOT NULL, v TEXT, bad INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL DEFAULT 0); CREATE TABLE duck_cache (k TEXT PRIMARY KEY, v TEXT NOT NULL, till INTEGER NOT NULL);' + sql0);
+  const st = (sql, a) => ({ sql, a, bind: (...x) => st(sql, x), run: async () => L.prepare(sql).run(...a), all: async () => ({ results: L.prepare(sql).all(...a) }), first: async () => L.prepare(sql).get(...a) || null });
+  return { L, D: { prepare: (sql) => st(sql, []), batch: async (l) => l.map((x) => (/^\s*SELECT/i.test(x.sql) ? { results: L.prepare(x.sql).all(...x.a) } : L.prepare(x.sql).run(...x.a) && { results: [] })) } };
+};
+const DU = await from(path.join(SRC, 'duckUse.js')), DS = await from(path.join(SRC, 'duckSame.js'));
+await item(105, 'the last quarter of a model\'s day is for the risky questions, what can wait stops at half, and what is refused is not counted', async () => {
+  const { L, D } = await sqlite(), m = { id: 'groq2' }, day = '2027-02-01';
+  const many = async (U, k, more = {}) => { let n = 0; for (let i = 0; i < k; i++) if (await DU.take({ DB: D, U: { m: 0, s: 0, ...U }, ...more }, m, day, 40)) n++; return n; };
+  const late = await many({ kind: 'deck' }, 60), now = await many({ kind: 'ask' }, 60), at = L.prepare("SELECT n FROM duck_use WHERE who = '*groq2'").get().n, risk = await many({ kind: 'ask', risk: true }, 60), end = L.prepare("SELECT n FROM duck_use WHERE who = '!x:groq2'").get();
+  m.id = 'zai'; const dev = await many({ kind: 'dev' }, 60, { DUCK_DEV_SHARE: '0.2' }), night = await many({}, 60, { NIGHT: ['zai'] }), rest = await many({ kind: 'ask' }, 60);
+  await DU.out({ DB: D }, 'zai', day, true);
+  const n = L.prepare("SELECT n FROM duck_use WHERE who = '!n:zai'").get();
+  return all({ late: late === 20, now: now === 10, at: at === 30, risk: risk === 10, end: !!end, dev: dev === 8, night: night === 8, rest: rest === 14, real: n && n.n === 30, kinds: DU.kindOf('/duck/ask', { mode: 'pwrite' }, () => true) === 'prop' && DU.kindOf('/duck/ask', {}, () => false) === 'ask' && DU.kindOf('/duck/ask', { exam: 1 }, () => false) === 'dev' });
+});
+await item(106, 'a signed-in student is not stopped by his university\'s network; a guest is', async () => {
+  const { D } = await sqlite(), { spend } = await from(path.join(SRC, 'duck.js')), e = { DB: D, DUCK_IP_DAY: '2' };
+  for (let k = 0; k < 2; k++) await spend(e, 'd', null, 'g' + k, '9.9.9.9');
+  return all({ guest: !!(await spend(e, 'd', null, 'g9', '9.9.9.9')).no, acct: !(await spend(e, 'd', { id: 'u1' }, 'g8', '9.9.9.9')).no });
+});
+await item(107, 'a dose or a patient nobody reviewed is said to be unreviewed and is not kept', async () => {
+  const ids = near(/furosemide/i).slice(0, 2), main = 'الـ furosemide بيثبط Na-K-2Cl في الـ loop [1].', q = 'مريض كلى، شو بيصير معه لو أخد furosemide؟';
+  const un = await ask({ q, ids, study: 1 }, { main, verify: () => null }), un0 = Array.from(cache.values()).some((v) => /2Cl/.test(v)), plain = await ask({ q: 'شو آلية الـ furosemide؟', ids, study: 1 }, { main, verify: () => null });
+  return all({ said: !!(un.chk && un.chk.unrev), notKept: !un0, plain: !!plain.chk && !plain.chk.unrev }) === true || JSON.stringify([un, plain.chk]);
+});
+await item(108, 'the switch: closed to a student, the first accounts to come keep their seat, then everyone', async () => {
+  const { D } = await sqlite();
+  await DU.openTo({ DB: D }, 'dev', 0);
+  const go = (path, body, more) => duck(path, { id: 'dev1', ...body }, env({ DB: D, DUCK_OPEN: 'dev', ...more }), Date.now(), '1.1.1.1', 'https://x');
+  const shut = await go('/duck/ask', { q: 'شو آلية الـ furosemide؟' }), see = await go('/duck/open', {}), no = await go('/duck/open', { set: { to: 'all' } });
+  await DU.openTo({ DB: D }, 'all', 0);
+  const open = await go('/duck/open', {});
+  return all({ shut: shut[0] === 403 && shut[1].error === 'closed', see: see[1].open === false, student: no[0] === 403, open: open[1].open === true });
+});
+await item(109, 'the same meaning is one answer; another drug, number, direction or thing asked is not', () => {
+  const s = (a, b) => DS.sameAsk(DS.termsOf(a), DS.termsOf(b));
+  return all({ same: s('شو آلية عمل الـ digoxin؟', 'كيف بيشتغل digoxin'), diff: s('شو الفرق بين potency و efficacy؟', 'قارن بين الـ efficacy والـ potency'), why: !s('ليش بنستخدم digoxin؟', 'كيف بيشتغل digoxin؟'), drug: !s('شو آلية عمل الـ digoxin؟', 'شو آلية عمل الـ digitoxin؟'), num: !s('شو هو type 1 diabetes؟', 'شو هو type 2 diabetes؟'), most: !s('أكثر beta blocker انتقائية', 'أقل beta blocker انتقائية'), hyper: !s('أعراض الـ hyperkalemia', 'أعراض الـ hypokalemia'), side: !s('أعراض الـ gout', 'الأعراض الجانبية للـ gout'), none: !s('كيف بيصير الربو', 'كيف بيصير السل'), lang: !s('mechanism of digoxin', 'شو آلية الـ digoxin') });
+});
+await item(110, 'a question with a kept answer of the same meaning gets it with no model; a dose never does, and «not what I meant» asks', async () => {
+  const { L, D } = await sqlite(), { store } = await from(path.join(SRC, 'duckStore.js')), vec = (t) => (/digoxin/.test(t) ? [1, /غلاء|سعر/.test(t) ? 1 : 0.1, 0] : [0, 0, 1]);
+  const AI = { run: async (m, o) => { if (o.text) return { data: o.text.map(vec) }; seen.push({ sys: o.messages[0].content, us: o.messages[1].content, p: 'cf' }); return { response: '{"steps":[{"do":"answer","topic":"x"}]}' }; } };
+  const E = env({ DB: D, AI }); store.use(E);
+  await store.put(new Request('https://duck.cache/same1/k1'), new Response(JSON.stringify({ a: 'بيثبط Na/K-ATPase [1].', by: 'gemma', src: [], chk: { v: 'site', lines: ['ok'], nums: [] } })));
+  await DS.simAdd(E, 'https://duck.cache/same1/k1', 'شو آلية عمل الـ digoxin؟');
+  const go = async (b) => { S = {}; seen.length = 0; const r = await duck('/duck/route', { id: 'dev1', ...b }, E, Date.now(), '1.1.1.1', 'https://x'); return { ...r[1], n: seen.length }; };
+  const hit = await go({ q: 'كيف بيشتغل digoxin؟' }), dose = await go({ q: 'كيف بيشتغل digoxin عند الحامل؟' }), hist = await go({ q: 'كيف بيشتغل digoxin؟', h: [{ q: 'حامل عندها AF', a: 'x' }] }), again = await go({ q: 'كيف بيشتغل digoxin؟', fresh: 1 }), sug = await go({ q: 'ليش بنستخدم digoxin؟' }), tool = await go({ q: 'كيف بيشتغل digoxin؟', hint: 'exam' });
+  const use = Object.fromEntries(L.prepare("SELECT who, n FROM duck_use WHERE who LIKE '#%'").all().map((x) => [x.who, x.n]));
+  return all({ hit: !!hit.same && /ATPase/.test(hit.same.a) && hit.same.q === 'شو آلية عمل الـ digoxin؟' && hit.n === 0, dose: !dose.same, hist: !hist.same, again: !again.same && again.n > 0, sug: !sug.same && (sug.near || [])[0] === 'شو آلية عمل الـ digoxin؟', tool: !tool.same, counted: use['#k:mean'] === 1 && use['#q:ask'] === 1 }) === true || JSON.stringify([hit, dose, again, sug, use]);
 });
 
 const bad = rows.filter((r) => !r[2]);

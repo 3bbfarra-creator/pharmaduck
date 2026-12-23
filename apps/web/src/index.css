@@ -2651,6 +2651,8 @@ a.pd-twd-add{color:var(--pd-accent)}
 .pd-dv-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .pd-dv-go{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 18px;border-radius:12px;border:0;background:var(--pd-accent);color:var(--pd-bg);font:inherit;font-size:14.5px;font-weight:900;cursor:pointer;text-decoration:none;align-self:flex-start}
 .pd-dv-go:disabled{opacity:.55}
+.pd-dv-go.off{background:transparent;color:inherit;border:1px solid var(--pd-line)}
+.pd-dkm-h{display:flex;align-items:center;gap:6px;margin:8px 0 0;font-size:14px;font-weight:800}
 .pd-dv-ghost{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--pd-line-2);background:transparent;color:var(--pd-text);font:inherit;font-size:14px;font-weight:800;cursor:pointer}
 .pd-dv-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
 .pd-dv-list li{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:var(--pd-glass-2);border:1px solid var(--pd-line)}
@@ -3265,6 +3267,7 @@ mark.pd-dk-num{background:rgba(245,158,11,.22);color:inherit;border-radius:4px;p
 .pd-dk-calc-ans{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:8px 0;padding:10px 14px;border-radius:14px;background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.5)}
 .pd-dk-calc-ans b{font-size:20px}
 .pd-dk-calc-note{margin:6px 0;padding:8px 10px;border-radius:10px;background:rgba(245,158,11,.12);font-size:13px}
+.pd-dk-more{margin-top:10px;width:100%;max-width:440px;text-align:start}
 .pd-dkc-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .pd-dkc-chips button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-height:var(--dkc-tap,44px);gap:1px;padding:7px 11px;border-radius:12px;border:1px solid var(--pd-line-2);background:var(--pd-bg);color:var(--pd-text);font:inherit;font-size:13px;font-weight:700;text-align:start;cursor:pointer}
 .pd-dk-got{margin-top:12px;padding:10px 12px;border-radius:14px;border:1px solid var(--pd-line-2)}

@@ -17,7 +17,7 @@
 // apps/web/tools/build-duck-index.mjs), so the AI is only ever given the site's text plus the student's question.
 // Who writes the answer: the first free provider of CHAIN (below) that still has some of its day left.
 // Limits (owner, 2026-12-20): a guest DUCK_DEVICE_DAY questions a day per device, a student signed in with «حسابي»
-// (body.token) DUCK_ACCOUNT_DAY per account, DUCK_DEVICE_MAX per device guest and accounts together, and DUCK_IP_DAY per network (table duck_use). The answer carries `left`. Answers are kept for a
+// (body.token) DUCK_ACCOUNT_DAY per account, DUCK_DEVICE_MAX per device guest and accounts together, and for guests DUCK_IP_DAY per network (table duck_use). The answer carries `left`. Answers are kept for a
 // week (duckStore.js), so a question asked again costs nothing.
 import { keep, offPage } from './duckKeep.js';
 import { words, sectionText, clean, fold } from './duckText.js';
@@ -26,6 +26,8 @@ import { besides, searchIndex, withNear } from './duckLib.js';
 import { metered, startReads, saveReads, roomFor, outOfReads, readsNow, capReads } from './duckReads.js';
 import { readyList, readyFor, readyDrop, nightStep } from './duckReady.js';
 import { accountOf } from './account.js';
+import { withUse, saveUse, take, out as outOf, mayUse, openTo, usage } from './duckUse.js';
+import { similar, simAdd, simDrop, simFill, termsOf } from './duckSame.js';
 import { devOf, isAdminAcct } from './tweaks.js';
 import { prop, propCheck } from './duckProp.js';
 import { webFind, webSite, webCheck, webRefs } from './duckWeb.js';
@@ -79,10 +81,12 @@ const giveBack = async (env, whos, day) => { try { for (const w of whos) await e
 // the owner's account has no daily limits and is not counted (owner, 2026-12-22); the AI providers' own free limits still hold
 const boss = async (env, body, now) => { try { return isAdminAcct(env, body && body.token ? await accountOf(env, body.token, now) : null); } catch (e) { return false; } };
 // one question off the day: the account's (or the guest device's), then the device's total whoever is signed in on it
-// (owner, 2026-12-22: a new account on the same phone is not a new 60), then the network's. What a later limit refuses is given back.
+// (owner, 2026-12-22: a new account on the same phone is not a new 60), then, for a guest, the network's. What a later limit refuses is given back.
 export async function spend(env, day, acct, dev, ip) {
   if (isAdminAcct(env, acct)) return { left: undefined, back: async () => undefined };
-  const all = [[acct ? 'a:' + acct.id : 'd:' + dev, acct ? +env.DUCK_ACCOUNT_DAY || 60 : +env.DUCK_DEVICE_DAY || 25], ['dt:' + dev, +env.DUCK_DEVICE_MAX || 85], ['ip:' + ip, +env.DUCK_IP_DAY || 200]];
+  const all = [[acct ? 'a:' + acct.id : 'd:' + dev, acct ? +env.DUCK_ACCOUNT_DAY || 60 : +env.DUCK_DEVICE_DAY || 25], ['dt:' + dev, +env.DUCK_DEVICE_MAX || 85],
+    // a whole university is one network: only guests are counted by it (owner, 2026-12-23)
+    ...(acct ? [] : [['ip:' + ip, +env.DUCK_IP_DAY || 200]])];
   const took = [];
   let left = Infinity;
   for (const [who, max] of all) {
@@ -736,7 +740,7 @@ async function checkAll(env, day, part = CHAIN) {
 const ROUTE_SMART_DAY = { gemini: 200, gemini31: 350, gemma: 1500 };
 // a used-up day (429), or a model the account can't use (401/402/403: Mistral's free plan has no API): skipped for the rest of the day
 async function outToday(env, m, day, e) {
-  if (e && [401, 402, 403, 429].includes(e.status) && !modelErr(e)) await env.DB.prepare('INSERT OR REPLACE INTO duck_use (who, day, n) VALUES (?, ?, ?)').bind('*' + m.id, dayOf(m, day), 1e6).run();
+  if (e && [401, 402, 403, 429].includes(e.status) && !modelErr(e)) await outOf(env, m.id, dayOf(m, day), e.status === 429);
 }
 const HEDGE = 2500;
 const routeSmart = (env, day, why = [], pre = 'rs:') => async (sys, text) => {
@@ -754,7 +758,7 @@ const routeSmart = (env, day, why = [], pre = 'rs:') => async (sys, text) => {
     let model = '';
     try {
       if (!m || (await bump(env, pre + id, day, +env.DUCK_ROUTE_SMART_DAY || ROUTE_SMART_DAY[id])) < 0) { why.push(id + ': share used'); return null; }
-      if ((await bump(env, '*' + id, dayOf(m, day), capOf(env, m))) < 0) { why.push(id + ': day used'); return null; }
+      if (!(await take(env, m, dayOf(m, day), capOf(env, m)))) { why.push(id + ': day used'); return null; }
       model = await pick(env, m);
       if (!model) { why.push(id + ': ' + whyNone(env, m)); back(sick.get('gemini:' + (env[m.v] || m.want))); return null; }
       // no thinking: it is slow, and it eats the 700 tokens before the JSON is written
@@ -946,7 +950,7 @@ async function answer(env, day, prompt, img, sys, big, max = 1800, opt = {}) {
     }
     if (img && !SEES.test(model)) return no(m, '', 'blind');
     if (big && !LONG.test(model)) return no(m, '', 'long');
-    if ((await bump(env, '*' + m.id, dayOf(m, day), capOf(env, m) * (env.NIGHT ? env.SHARE || 0.8 : 1))) < 0) return no(m, 'day used', 'day');
+    if (!(await take(env, m, dayOf(m, day), capOf(env, m)))) return no(m, 'day used', 'day');
     const at = Date.now();
     try {
       let a;
@@ -1068,7 +1072,8 @@ async function see(body, env, now, ip) {
   await ensure(env);
   const day = new Date(now).toISOString().slice(0, 10);
   if (!env.EXAM && !(await boss(env, body, now))) {
-    const c = await gate(env, day, dev, async () => ((await bump(env, 'see:' + dev, day, +env.DUCK_SEE_DAY || 40)) < 0 || (await bump(env, 'ip:' + ip, day, +env.DUCK_IP_DAY || 200)) < 0 ? { no: [429, { error: 'limit' }] } : {}));
+    const acct = body.token ? await accountOf(env, body.token, now).catch(() => null) : null;
+    const c = await gate(env, day, dev, async () => ((await bump(env, 'see:' + dev, day, +env.DUCK_SEE_DAY || 40)) < 0 || (!acct && (await bump(env, 'ip:' + ip, day, +env.DUCK_IP_DAY || 200)) < 0) ? { no: [429, { error: 'limit' }] } : {}));
     if (c.no) return c.no;
   }
   const got = await answer(env, day, 'شو مكتوب بهالصورة؟', img, SEE, false, 1800, { strong: 'read', hedge: HEDGE_SEE });
@@ -1089,7 +1094,7 @@ export async function evalOne(env, day, id, prompt, img = null) {
   // wait: in how many ms a model that is only busy may be asked again
   const none = () => { const err = whyNone(env, m); return err === 'busy' ? { err, wait: Math.max(1000, (sick.get(m.p + ':' + (env[m.v] || m.want)) || 0) - Date.now()) } : { err }; };
   if (!model) return none();
-  if ((await bump(env, '*' + m.id, dayOf(m, day), capOf(env, m))) < 0) return { err: 'full' };
+  if (!(await take(env, m, dayOf(m, day), capOf(env, m)))) return { err: 'full' };
   const t0 = Date.now();
   // a model that is gone or busy at its source moves to the entry's next stand-in, as in the chat and /duck/check
   for (let k = 0; ; k++) {
@@ -1248,6 +1253,27 @@ const REP_DAY = 20;
 const REDO = /^(calcx|exam|deck|deckfill|ptitle|pwrite)$/;
 const redoneOf = (q, mode = '') => (REDO.test(mode) || riskyOf(mode, q) || asksOf(q).length > 1 || /metformin|glucophage|ميتفورمين|جلوكوفاج/i.test(q) ? '|f1223m' : '');
 const sameQ = async (q) => new Request('https://duck.cache/same1/' + (await sha(q.split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(fold).join(' ') + '|' + q.replace(/[\p{L}\s؟?!,،]/gu, '') + (enAsked(q) ? '|en' : '') + redoneOf(q))));
+/* The message was asked before (owner, 2026-12-23: «الأسئلة المتشابهة بالمعنى تنجاوب من المحفوظ»): `r` the kept answer, in the same words or the same
+   meaning (duckSame.js), `l` close ones, for suggestions. Not for a dose or a patient, here or in what was said before, nor for a message
+   that asks for a tool, a card's change or a way of being helped */
+async function asked(env, origin, b) {
+  const no = { l: [] }, q = norm(b && b.q), h = Array.isArray(b && b.h) ? b.h : [];
+  if (!b || q.length < 6 || q.length > 300 || b.fresh || b.file || b.att || b.how || b.hint || (Array.isArray(b.cards) && b.cards.length)) return no;
+  if (riskyOf('', [q, ...h.map((x) => (x && x.q) || '')].join(' ')) || asksOf(q).length > 1 || !termsOf(q).all.length) return no;
+  const get = async (k) => { const had = await store.match(new Request(k)); return had ? had.json() : readyFor(env, origin, k); };
+  const k0 = (await sameQ(q)).url, had = await get(k0);
+  if (had) { env.U.how = 'word'; return { r: { ...had, cached: true }, l: [] }; }
+  const l = (await similar(env, q)).filter((x) => !riskyOf('', x.q));
+  for (const x of l.filter((y) => y.sure)) {
+    const a = await get(x.k);
+    if (a) { env.U.how = 'mean'; return { r: { ...a, cached: true, q: x.q, s: +x.s.toFixed(3) }, l: [] }; }
+    await simDrop(env, x.k, x.q);   // its answer is gone
+  }
+  // a tap on one is answered at once, so only those still kept are offered
+  const live = [];
+  for (const x of l.filter((y) => !y.sure)) if (live.length < 2 && (await get(x.k))) live.push(x.q);
+  return { l: live, s: l.map((x) => +x.s.toFixed(3)) };
+}
 // one web search a day per question, so asking again costs no search
 async function cachedWeb(cache, q, make) {
   const req = new Request('https://duck.cache/web4/' + (await sha(q.toLowerCase())));
@@ -1314,12 +1340,15 @@ async function night(env0, now) {
 }
 
 export async function duck(path, body, env1, now, ip, origin) {
-  const env = metered(env1), rest = [503, { error: 'rest' }];
+  // a talk that turned into a question asks again from inside: one request, one count
+  const inner = !!env1.U, env = inner ? env1 : withUse(metered(env1), path, body, isJson), rest = [503, { error: 'rest' }];
+  let r = null;
   try {
     await ensure(env); await startReads(env, now);
     if (!roomFor(env, 'all') && path !== '/duck/check') return rest;   // the developers' check still opens, and says so
-    return await withKey(path, body, env, now, ip, origin);
-  } catch (e) { if (outOfReads(e)) return rest; throw e; } finally { await saveReads(env); }
+    r = await withKey(path, body, env, now, ip, origin);
+    return r;
+  } catch (e) { if (outOfReads(e)) return rest; throw e; } finally { if (!inner) await saveUse(env, r, now); await saveReads(env); }
 }
 async function withKey(path, body, env0, now, ip, origin) {
   // «امتحن Quack» (owner, 2026-12-23: «خليه يمتحنه زي كإنه طالب»): a question goes the student's whole way, with no kept answer and nobody's
@@ -1338,9 +1367,26 @@ async function withKey(path, body, env0, now, ip, origin) {
   if (r[0] === 429 && !O.bad && ['limit', 'guest'].includes(r[1].error)) r = [429, { ...r[1], error: 'ownout' }];
   return O.bad ? [r[0], { ...r[1], own: 'bad' }] : r;
 }
+// what a student uses; the lists, the deploy's own calls and the developers' tools check for themselves
+const GATED = /^\/duck\/(?:ask|see|key|route|mem|verify|p(?:find|get|check))$/;
 async function duckOf(path, body, env, now, ip, origin) {
   store.use(env);
   const day = new Date(now).toISOString().slice(0, 10);
+  if (path === '/duck/open') {
+    // set: the owner's switch on /dev, «المطورين بس»، أول كم حساب، أو الكل
+    if (body && body.set) {
+      if (!(await boss(env, body, now))) return [403, { error: 'admin' }];
+      const to = ['dev', 'some', 'all'].includes(body.set.to) ? body.set.to : '', n = Math.max(0, Math.min(100000, Math.floor(+body.set.n) || 0));
+      if (!to || (to === 'some' && !n)) return [400, { error: 'bad' }];
+      await openTo(env, to, n);
+    }
+    return [200, { open: await mayUse(env, body && body.token, now) }];
+  }
+  if (GATED.test(path) && !(await mayUse(env, body && body.token, now))) return [403, { error: 'closed' }];
+  if (path === '/duck/usage') {
+    if (!(await devCall(env, body, now))) return [403, { error: 'dev' }];
+    return [200, await usage(env, now, CHAIN.map((m) => ({ id: m.id, cap: capOf(env, m), google: m.p === 'gemini' })), (await hashes(origin)).filter(Boolean).length)];
+  }
   if (path === '/duck/ask' || path === '/duck/see') await asking(now);
   if (path === '/duck/extra') {
     try { return [200, { docs: (await uploads(env)).map(({ k, sc, ...d }) => d) }]; } catch (e) { return [200, { docs: [] }]; }
@@ -1366,11 +1412,17 @@ async function duckOf(path, body, env, now, ip, origin) {
     const from = Math.max(0, Math.floor(+body.from) || 0);
     return [200, { day, all: CHAIN.length, rows: await checkAll(env, day, CHAIN.slice(from, from + CHECK_N)), n: CHECK_N }];
   }
-  if (path === '/duck/ready') { try { return [200, await readyList(env, origin)]; } catch (e) { return [200, { q: [] }]; } }
+  if (path === '/duck/ready') { try { return [200, await readyList(env, origin, async (q, k) => !redoneOf(q) || (await sameQ(q)).url === k)]; } catch (e) { return [200, { q: [] }]; } }
   if (path === '/duck/see') return see(body, env, now, ip);
   if (path === '/duck/key') return keyCheck(env, body, day, ip);
   // the smart router (duckRoute.js): what to do with a message, free
-  if (path === '/duck/route') { await ensure(env); return route(body, env, now, bump, routeSmart(env, day), (x) => missed(env, now, x), { free: () => boss(env, body, now) }); }
+  if (path === '/duck/route') {
+    await ensure(env);
+    const near = await asked(env, origin, body);
+    if (near.r) return [200, { same: near.r }];
+    const r = await route(body, env, now, bump, routeSmart(env, day), (x) => missed(env, now, x), { free: () => boss(env, body, now) });
+    return near.l.length ? [r[0], { ...r[1], near: near.l, sim: near.s }] : r;
+  }
   // the chat's hidden memory (duckMind.js): its older turns folded into a few lines
   if (path === '/duck/mem') {
     const dev = String((body && body.id) || '').replace(/[^a-z0-9]/gi, '').slice(0, 40);
@@ -1393,7 +1445,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   { const pr = await prop(path, body, env, now, freeAsk(env, day, 14000)); if (pr) return pr; }
   // step 4: the deploy calls this until left is 0; it only embeds sections that have no vector yet, so it is safe to leave open
   if (path === '/duck/embed') {
-    try { return [200, await embedMissing(env, origin, SHARD)]; } catch (e) { return [200, { error: String((e && e.message) || e).slice(0, 200) }]; }
+    try { const e = await embedMissing(env, origin, SHARD), sim = await simFill(env); return [200, { ...e, left: e.left > 0 || !sim ? e.left : sim, sim }]; } catch (e) { return [200, { error: String((e && e.message) || e).slice(0, 200) }]; }
   }
   // step 6: one question to one model, for developers (it counts in that model's day, not in anyone's questions)
   if (path === '/duck/eval') {
@@ -1419,7 +1471,7 @@ async function duckOf(path, body, env, now, ip, origin) {
     const mode = MODES[body.mode] ? body.mode : '';
     await env.DB.prepare('INSERT INTO duck_report (at, k, q, a, by, mode, note, who) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
       .bind(now, await fixKey(q, mode), q, a, String(body.by || '').slice(0, 20), mode, norm(body.note).slice(0, 1000), dev).run();
-    { const k = await sameQ(q); await store.drop(k); await readyDrop(env, k.url); }   // the next student gets a new answer, not the reported one
+    { const k = await sameQ(q); await store.drop(k); await readyDrop(env, k.url); await simDrop(env, k.url, q); }   // the next student gets a new answer, not the reported one
     return [200, { ok: true }];
   }
   if (path === '/duck/reports' || path === '/duck/fix') {
@@ -1523,8 +1575,8 @@ async function duckOf(path, body, env, now, ip, origin) {
     // back(): no answer came of it
     if (!redo || isAdminAcct(env, acct)) return gate(env, day, dev, () => spend(env, day, acct, dev, ip));
     const who = 'ag:' + dev;
-    if ((await bump(env, who, day, 10)) < 0 || (await bump(env, 'ip:' + ip, day, +env.DUCK_IP_DAY || 200)) < 0) return { no: [429, { error: 'limit' }] };
-    return { left: undefined, back: async () => { await giveBack(env, [who, 'ip:' + ip], day); return undefined; } };
+    if ((await bump(env, who, day, 10)) < 0 || (!acct && (await bump(env, 'ip:' + ip, day, +env.DUCK_IP_DAY || 200)) < 0)) return { no: [429, { error: 'limit' }] };
+    return { left: undefined, back: async () => { await giveBack(env, acct ? [who] : [who, 'ip:' + ip], day); return undefined; } };
   };
   // no question in it: answered from the conversation, no search (owner, 2026-12-22: «مش ضروري يقعد يدور بشرح الموقع عالرد»)
   if (talk) {
@@ -1556,10 +1608,10 @@ async function duckOf(path, body, env, now, ip, origin) {
   }
 
   // the first question of a chat, asked before by anyone in the same words: its answer, before any search or model
-  const plain = !mode && !hist.length && !mem && !hway && !img && !file && !seen && !(body && body.pin);
+  const plain = !mode && !hist.length && !mem && !hway && !img && !file && !seen && !(body && (body.pin || body.fresh));   // fresh: «مش هاد قصدي»
   if (plain && !env.EXAM) {
     const k = await sameQ(q), had = await store.match(k), pre = had ? await had.json() : await readyFor(env, origin, k.url);
-    if (pre) return [200, { ...pre, cached: true }];
+    if (pre) { env.U.how = body.tap ? 'tap' : 'word'; return [200, { ...pre, cached: true }]; }
   }
 
   // a research: its own way from the sources to the references (duckPaper.js)
@@ -1652,8 +1704,8 @@ async function duckOf(path, body, env, now, ip, origin) {
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
   const ck = await sha('v32|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
-  const hit = env.EXAM ? null : await cache.match(key);
-  if (hit) { const j = await hit.json(); return [200, { src, ...j, cached: true }]; }
+  const hit = env.EXAM || (body && body.fresh) ? null : await cache.match(key);
+  if (hit) { const j = await hit.json(); env.U.how = 'word'; return [200, { src, ...j, cached: true }]; }
 
   const { no, left, back } = await count();
   if (no) return no;
@@ -1670,6 +1722,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   const max = isJson(mode0) ? DECK_MAX : deck ? 2600 : 1800;
   // «حل هاد» with a dose question in the picture is as risky as one typed
   const risky = riskyOf(mode, q + ' ' + mean + ' ' + seen);
+  if (risky && env.U.kind === 'ask') env.U.risk = true;   // the models' last quarter is for these (duckUse.js)
   // hard: the router says it takes reasoning, or it has several parts
   // a drawing (a structure, a curve) is misread by the small models: omeprazole was called pantoprazole (owner, 2026-12-22)
   const strong = risky || (!mode && (!!body.hard || !!img || parts.length > 2) ? 'hard' : false);
@@ -1832,13 +1885,13 @@ async function duckOf(path, body, env, now, ip, origin) {
     const asksDose = !mode && DOSE_Q.test(qx.replace(/\sa[).]\s.*\sb[).]\s.*/i, ''));
     const canWeb = risky && !mode && !hints && !file && !seen && !img && !pairs.length;
     // before the review, which takes up to 10 s: what the code alone sees is enough to know that the notes do not have it
-    let tr = null, src2 = null, done = false, tried = false;
+    let tr = null, src2 = null, done = false, tried = false, quoted = false;   // quoted: the notes' own row, word for word
     const lost = (a, g) => (asksDose && (g.dose || UNSURE.test(a)) ? 'dose' : g.noDrug ? 'drug' : asksDose && !hasAmount(a) ? 'thin' : asksBack(a) ? 'back' : '');
     const seek = async (why, a) => {
       // no drug left: the notes' own row for this patient comes before the web (duckGroup.js fromNotes)
       if (why === 'drug') {
         const t = fromNotes(qx, secs), g = t ? guarded(t, { secs, asked: q, full: `${q}\n${mean}`, hist, own: '' }) : null;
-        if (g && !g.noDrug) { tr = { a: g.lc.a, chk: { lines: g.lc.lines, v: g.lc.v, nums: [] } }; src2 = null; done = true; return null; }
+        if (g && !g.noDrug) { tr = { a: g.lc.a, chk: { lines: g.lc.lines, v: g.lc.v, nums: [] } }; src2 = null; done = quoted = true; return null; }
       }
       const noDrug = async () => [200, { ...none(q), a: noAlt(qx), left: await back() }];
       if (!why || tried) return why === 'drug' ? noDrug() : null;
@@ -1887,6 +1940,7 @@ async function duckOf(path, body, env, now, ip, origin) {
       let b = pairs.length && !src2 && !tableSays ? withAdvice(q, pairs, noStop(tr.a, secs)) : tr.a;
       const left = joined(q, parts) && !own ? await lap('parts', leftOut(env, q, b)) : [];
       if (left.length) {
+        quoted = false;
         const g = await lap('left out', answer(env, day, promptOf(q, at, hist, web || web2 ? 'web' : '', { how: hway, mean, mem, parts, more: `جاوب عن هالجزء بس: ${left.map((x) => `«${x}»`).join(' و')}. باقي السؤال انجاوب قبل، فما تعيده ولا تقدّم له. سطر أو سطرين مع رقم المصدر، واللي مش بالمقاطع ما تكتبه من عندك إذا كان جرعة أو رقم.` }), null, undefined, false, 900, { strong: lead(), mine: false, hedge: HEDGE_HARD, within: 14000 }));
         const c = g ? clean(g) : '', add = c && !asksBack(c) ? (await trust(env, day, { q, a: tidyRefs(c), secs: at, hist, p: g.p, verify: false, dose, asked: q, how: hway })).a.trim() : '';
         b += '\n' + (add && !hollow(add, c, q, isDoseNote) && !b.includes(add) ? add : left.map((x) => noPart(x, isEn(q))).join('\n'));
@@ -1894,6 +1948,8 @@ async function duckOf(path, body, env, now, ip, origin) {
       if (b !== tr.a) { const lc = lineCheck(b, at, own, isDoseNote); tr = { ...tr, a: lc.a, chk: { ...tr.chk, lines: lc.lines, ...(web || web2 ? {} : { v: lc.v }), nums: numCheck(lc.a, [q, ...at.map((d) => `${d.h} ${d.t}`), own].join('\n')) } }; }
     }
     out = { ...(src2 ? { src: srcOf(src2) } : {}), a: tr.a, by: got.by, chk: web && tr.chk ? { ...tr.chk, v: 'web' } : tr.chk };
+    // nobody read it after the one who wrote it: a dose or a patient is not shown as sure, and not kept for the next student (owner, 2026-12-23)
+    if (risky && !quoted && out.chk && !out.chk.ver) { out.chk = { ...out.chk, unrev: 1 }; keep = false; }
     // Gemma misreads a structure now and then (2026-12-23: two right matches called wrong), so its verdict on a drawing is not given as sure
     if (pic && /^gemma/.test(got.by) && /\[رسمة\]/.test(seen) && seen.includes(PICKED)) {
       out.a += '\n' + (en ? '⚠️ The stronger models are used up for now, so I may have misread the drawings. Check this against your slides.' : '⚠️ الموديلات القوية خلصت حصتها هلأ، فممكن أكون قريت الرسومات غلط. تأكد من السلايدات.');
@@ -1908,7 +1964,11 @@ async function duckOf(path, body, env, now, ip, origin) {
   // only what someone else could ask: not a conversation's answer, nor one about a student's own file or picture
   if (env.EXAM) keep = false;
   if (keep && !plain && !hist.length && !mem && !att) await cache.put(key, new Response(JSON.stringify(out), { headers: { 'Content-Type': 'application/json', 'Cache-Control': `max-age=${web || web2 ? 86400 : CACHE_S}` } }));
-  if (keep && plain && !out.none) await store.put(await sameQ(q), new Response(JSON.stringify({ src, ...out }), { headers: { 'Cache-Control': `max-age=${web2 ? 86400 : CACHE_S}` } }));
+  if (keep && plain && !out.none) {
+    const k = await sameQ(q);
+    await store.put(k, new Response(JSON.stringify({ src, ...out }), { headers: { 'Cache-Control': `max-age=${web2 ? 86400 : CACHE_S}` } }));
+    if (!risky && !web2 && out.chk && out.chk.v === 'site') await simAdd(env, k.url, q);
+  }
   // how long each part took, for developers (the chat shows it to them only)
   return [200, { src, ...out, cached: false, left, ...(weak ? { weak: 1 } : {}), ...(why.length ? { why } : {}), ...(steps.length ? { steps } : {}), ms: { find: t0 - now, ans: t1 - t0, ver: Date.now() - t1 } }];
 }

@@ -39,14 +39,14 @@ export function answerHtml(a, chk, t) {
 }
 
 const CHIP = {
-  site: [ShieldCheck, 'ok'], fixed: [BadgeCheck, 'ok'], mixed: [ShieldAlert, 'mid'], out: [ShieldQuestion, 'warn'], none: [ShieldQuestion, 'warn'], web: [Globe, 'mid'], mine: [Paperclip, 'ok'], mineOut: [Paperclip, 'mid'],
+  unrev: [ShieldAlert, 'warn'], site: [ShieldCheck, 'ok'], fixed: [BadgeCheck, 'ok'], mixed: [ShieldAlert, 'mid'], out: [ShieldQuestion, 'warn'], none: [ShieldQuestion, 'warn'], web: [Globe, 'mid'], mine: [Paperclip, 'ok'], mineOut: [Paperclip, 'mid'],
 };
 export function TrustChip({ chk, t }) {
   if (!chk || chk.no || !CHIP[chk.v]) return null;
-  const [Ico, cls] = CHIP[chk.v];
+  const k = chk.unrev ? 'unrev' : chk.v, [Ico, cls] = CHIP[k];   // a dose or a patient nobody reviewed is never «from the notes» alone
   return (
     <div className="pd-dk-trust">
-      <span className={'pd-dk-chip ' + cls}><Ico size={14} aria-hidden="true" />{t('duck.trust.' + chk.v)}</span>
+      <span className={'pd-dk-chip ' + cls}><Ico size={14} aria-hidden="true" />{t('duck.trust.' + k)}</span>
     </div>
   );
 }

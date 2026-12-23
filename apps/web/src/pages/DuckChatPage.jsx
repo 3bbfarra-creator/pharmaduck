@@ -6,7 +6,8 @@ import { MessageCircleQuestion, BookOpen, FileText, Repeat, LoaderCircle, ArrowR
 import { useLanguage } from '@/hooks/useLanguage.jsx';
 import QuackDuck, { DuckWalk } from '@/components/QuackDuck.jsx';
 import { twIsDev } from '@/lib/tweaks';
-import { askDuck, myKey, chapterAsk, chapters, stepsOf, seePic, words, routeMsg, foldChat, readyQs, matchReady } from '@/lib/duck';
+import { currentAccount } from '@/lib/account';
+import { askDuck, myKey, chapterAsk, chapters, stepsOf, seePic, words, routeMsg, foldChat, readyQs, matchReady, readyOn, readyStart } from '@/lib/duck';
 import { attOf, docOf, hitsOf, takes, textOf, DOC_MAX } from '@/lib/duckAtt';
 import { cardsOf, cardOf, applyEdit } from '@/lib/duckEdit';
 import { deckAsk, newDeck } from '@/lib/duckDeck';
@@ -302,6 +303,7 @@ export default function DuckChatPage() {
     try { sessionStorage.setItem('pd_acct_chat', cur || ''); } catch { /* the chat is kept on the device anyway */ }
     navigate('/account?in=1', { state: { back: '/ask-duck', from, chat: cur } });
   };
+  const nearRef = useRef([]);                     // questions like the last one, already answered: offered under its answer
   const undoRef = useRef({});                     // a card before its last change, while the page is open
   const box = useRef(null);
 
@@ -339,10 +341,12 @@ export default function DuckChatPage() {
   // opt: { ids, mode, step } for a chapter's step or quiz (step goes back with the answer for its buttons)
   const ask = async (text, base, opt = {}) => {
     setBusy(true);
+    const near = opt.mode ? [] : nearRef.current;
+    nearRef.current = [];
     let reply;
     try {
       const r = await askDuck(text, from.split('?')[0], (opt.ids || opt.doc || opt.img || opt.seen) && !opt.more ? [] : opt.mode === 'talk' ? recent(allTurns(base, 4000)) : turns(base),
-        { how: ['calcx', 'teach', 'quiz', 'again', 'report'].includes(opt.mode) ? '' : howRef.current, mem: !opt.mode || opt.mode === 'talk' || TEXT.has(opt.mode) ? memOf(base) : '', parts: opt.parts, hard: opt.hard, study: opt.study, check: opt.check, mean: opt.mean, ids: opt.ids, mode: opt.mode, find: opt.find, lang: opt.plang, form: opt.file && opt.file.form, size: opt.size, img: opt.img, seen: opt.seen, doc: opt.doc, docName: opt.docName, docCut: opt.docCut });
+        { fresh: opt.fresh, tap: opt.tap, how: ['calcx', 'teach', 'quiz', 'again', 'report'].includes(opt.mode) ? '' : howRef.current, mem: !opt.mode || opt.mode === 'talk' || TEXT.has(opt.mode) ? memOf(base) : '', parts: opt.parts, hard: opt.hard, study: opt.study, check: opt.check, mean: opt.mean, ids: opt.ids, mode: opt.mode, find: opt.find, lang: opt.plang, form: opt.file && opt.file.form, size: opt.size, img: opt.img, seen: opt.seen, doc: opt.doc, docName: opt.docName, docCut: opt.docCut });
       // «احسبلي»: the values come back as JSON and the site computes (lib/duckCalc.js); no formula fits → a written answer
       if (opt.mode === 'calcx') {
         const c = parseCalc(r.a);
@@ -351,13 +355,13 @@ export default function DuckChatPage() {
         const md = /[0-9٠-٩]/.test(text) ? { mode: 'calc', calcNone: 1 } : {};
         const r2 = await askDuck(text, from.split('?')[0], md.mode ? [] : turns(base), { mode: md.mode, mean: opt.mean, mem: memOf(base), how: howRef.current });
         reply = { a: r2.a, by: r2.by, src: r2.src || [], left: r2.left, chk: r2.chk, ...md };
-      } else reply = { a: r.a, by: r.by, src: r.src || [], left: r.left, ...(r.chk ? { chk: r.chk } : {}), ...(opt.seen && r.chk ? { seen: opt.seen } : {}), ...(opt.seen || opt.doc || opt.img ? { own: 1 } : {}), ...(r.weak && !myKey() ? { weak: 1 } : {}), ...(r.ms && twIsDev() ? { ms: { ...(opt.waited ? { see: opt.waited } : {}), ...r.ms } } : {}), ...(r.ask ? { ask: { ...r.ask, again: opt.mode === 'again' ? 1 : 0 } } : {}), ...(opt.mode === 'talk' ? { talk: 1 } : {}), ...(opt.cmp ? { cmp: opt.cmp } : {}), ...(opt.step ? { step: opt.step } : {}), ...(TEXT.has(opt.mode) || opt.mode === 'web' ? { mode: opt.mode } : {}), ...(opt.look ? { look: opt.look, des: opt.des || '', info: opt.info || {} } : {}), ...(opt.file && !r.none ? { file: { ...opt.file, ...(r.size ? { got: r.size } : {}), ...(r.refs ? { refs: r.refs, tell: r.tell || [] } : {}) } } : {}) };
+      } else reply = { a: r.a, by: r.by, src: r.src || [], left: r.left, ...(r.chk ? { chk: r.chk } : {}), ...(opt.seen && r.chk ? { seen: opt.seen } : {}), ...(opt.seen || opt.doc || opt.img ? { own: 1 } : {}), ...(r.weak && !myKey() ? { weak: 1 } : {}), ...(r.ms && twIsDev() ? { ms: { ...(opt.waited ? { see: opt.waited } : {}), ...r.ms } } : {}), ...(near.length ? { near } : {}), ...(r.ask ? { ask: { ...r.ask, again: opt.mode === 'again' ? 1 : 0 } } : {}), ...(opt.mode === 'talk' ? { talk: 1 } : {}), ...(opt.cmp ? { cmp: opt.cmp } : {}), ...(opt.step ? { step: opt.step } : {}), ...(TEXT.has(opt.mode) || opt.mode === 'web' ? { mode: opt.mode } : {}), ...(opt.look ? { look: opt.look, des: opt.des || '', info: opt.info || {} } : {}), ...(opt.file && !r.none ? { file: { ...opt.file, ...(r.size ? { got: r.size } : {}), ...(r.refs ? { refs: r.refs, tell: r.tell || [] } : {}) } } : {}) };
       // an answer with nothing in it is never shown as one (owner, 2026-12-22)
       if (!/[\p{L}\p{N}]/u.test(String(reply.a || '').replace(/\[\d{1,2}\]/g, ''))) reply = { a: t('duck.noAnswer'), by: 'duck', src: [], left: reply.left, chk: { v: 'none', no: 1, lines: ['out'], nums: [] } };
     } catch (x) {
       // the free second explanation is used up today: the right answer and why are already on the card
       if (opt.mode === 'again' && x.code === 'limit') { setMsgs(base); setBusy(false); return; }
-      reply = { err: ['limit', 'guest', 'ownout', 'day', 'net', 'short'].includes(x.code) ? x.code : 'busy', q: text, opt }; }
+      reply = { err: ['limit', 'guest', 'ownout', 'day', 'net', 'short', 'closed'].includes(x.code) ? x.code : 'busy', q: text, opt }; }
     setMsgs((m) => [...m, reply]);
     setBusy(false);
   };
@@ -484,9 +488,13 @@ export default function DuckChatPage() {
   const cmdNow = readCommand(q);
   // questions answered at night that fit what is being typed: a tap gets the answer at once, free. Enter still sends what was typed
   const [ready, setReady] = useState([]);
+  const [first, setFirst] = useState([]);   // three of them for an empty chat
+  useEffect(() => { let on = true; readyQs().then((l) => { if (!on) return; setReady(l); readyStart(l, from).then((x) => { if (on) setFirst(x); }); }); return () => { on = false; }; }, []);  // eslint-disable-line react-hooks/exhaustive-deps
   const offers = busy || shut || att || q.startsWith('/') ? [] : matchReady(ready, q);
   // it stands alone, so the conversation does not go with it
-  const askReady = (x) => { setMsgs((m) => [...m, { me: 1, t: x }]); sendFx(); typing(''); ask(x, []); };
+  const askReady = (x) => { setMsgs((m) => [...m, { me: 1, t: x }]); sendFx(); typing(''); ask(x, [], { tap: 1 }); };
+  // «مش هاد قصدي» under an answer kept for a question of the same meaning: his own words go to the models
+  const notThis = (i) => { const pq = msgs[i - 1].t, base = msgs.slice(0, i); setMsgs(base); ask(pq, base.slice(0, -1), { fresh: 1, study: 1 }); };
   // the arrow flies off and the box gives a little; the request does not wait for it
   const sendFx = () => {
     if (calm() || !card.current) return;
@@ -551,6 +559,9 @@ export default function DuckChatPage() {
       const hint = hintOf(typed);
       const r = await routeMsg(typed, turnsR(msgs), cards, { how: howRef.current, hint, mem: memOf(msgs), att: had ? { n: had.n, k: had.k, head: textOf(had.a).slice(0, 300), hits } : undefined });
       setBusy(false);
+      nearRef.current = (r && r.near) || [];
+      // asked before, in these words or others: its answer, with no model
+      if (r && r.same) { const s = r.same; setMsgs((m) => [...m, { a: s.a, by: s.by, src: s.src || [], ...(s.chk ? { chk: s.chk } : {}), ...(s.q ? { same: s.q } : {}) }]); return; }
       if (r && r.how) {
         howRef.current = r.how === 'normal' ? '' : r.how;
         const h = howRef.current;
@@ -833,6 +844,11 @@ export default function DuckChatPage() {
             <div className="pd-dkc-do">
               {DO.map(([k, Ico]) => <button type="button" key={k} onClick={() => startDo(k)}><Ico size={24} aria-hidden="true" /><span>{t('duck.do.' + k)}</span></button>)}
             </div>
+            {first.length > 0 && (
+              <div className="pd-dk-more"><span className="pd-dk-dim">{t('duck.first')}</span>
+                <div className="pd-dkc-chips">{first.map((x) => <button type="button" key={x} onClick={() => askReady(x)} disabled={busy}><span dir="auto">{x}</span></button>)}</div>
+              </div>
+            )}
           </div>
         )}
         {msgs.map((m, i) => {
@@ -962,11 +978,11 @@ export default function DuckChatPage() {
           if (m.err) {
             return (
               <div key={i} className="pd-dkc-duck pd-dkc-bad">
-                {['limit', 'guest', 'ownout', 'day', 'rest'].includes(m.err) && <QuackDuck mood="sleep" size={72} />}
+                {['limit', 'guest', 'ownout', 'day', 'rest', 'closed'].includes(m.err) && <QuackDuck mood="sleep" size={72} />}
                 <p>{t('duck.err.' + m.err)}</p>
-                {m.err === 'guest' && <button type="button" onClick={signIn}><LogIn size={14} />{t('duck.signin')}</button>}
+                {['guest', ...(currentAccount() ? [] : ['closed'])].includes(m.err) && <button type="button" onClick={signIn}><LogIn size={14} />{t('duck.signin')}</button>}
                 {(m.err === 'limit' || m.err === 'guest') && <DuckKey t={t} onDone={() => retry(i)} />}
-                {!['limit', 'guest', 'day', 'rest'].includes(m.err) && <button type="button" onClick={() => retry(i)} disabled={busy}><RotateCcw size={14} />{t('duck.retry')}</button>}
+                {!['limit', 'guest', 'day', 'rest', 'closed'].includes(m.err) && <button type="button" onClick={() => retry(i)} disabled={busy}><RotateCcw size={14} />{t('duck.retry')}</button>}
               </div>
             );
           }
@@ -990,6 +1006,9 @@ export default function DuckChatPage() {
               {/* a dose no source has was left out (the worker's duckDose.js): the way to look for it, right under that line */}
               {webDose(m, i) && <div className="pd-dkc-acts">{webBtn(i, 'go')}</div>}
               {m.cmp && <div className="pd-dkc-acts"><button type="button" onClick={() => asTable(m.cmp)} disabled={busy}><Table2 size={14} />{t('duck.asTable')}</button></div>}
+              {m.same && i === msgs.length - 1 && (
+                <div className="pd-dkc-acts"><p className="pd-dk-dim" dir="auto">{t('duck.same').replace('{q}', m.same)}</p><button type="button" onClick={() => notThis(i)} disabled={busy}>{t('duck.notThis')}</button></div>
+              )}
               {m.ask && <DuckGot k={m.ask} t={t} en={en} busy={busy} onPick={(x) => answerCheck(i, x)} />}
               {m.quick && m.quick.length > 0 && i === msgs.length - 1 && (
                 <div className="pd-dkc-chips">{m.quick.map((x) => <button type="button" key={x} onClick={() => send(x)} disabled={busy}><span dir="auto">{x}</span></button>)}</div>
@@ -1038,6 +1057,16 @@ export default function DuckChatPage() {
                 </div>
               )}
               {m.chk && ['none', 'out', 'mixed', 'mineOut'].includes(m.chk.v) && !webDose(m, i) && canWeb(m, i) && <div className="pd-dkc-acts">{webBtn(i)}</div>}
+              {(() => {
+                // «أسئلة تانية عن الموضوع»: close ones the worker found, then the prepared ones on the same sections
+                if (i !== msgs.length - 1 || m.by === 'duck' || m.talk || (m.mode && m.mode !== 'teach') || busy) return null;
+                const near = m.near || [], l = [...near, ...readyOn(ready, usedSrc(m).map((s) => s.i), [m.same, ...near, ...msgs.map((x) => x.t)])].slice(0, 3);
+                return l.length > 0 && (
+                  <div className="pd-dk-more"><span className="pd-dk-dim">{t('duck.more')}</span>
+                    <div className="pd-dkc-chips">{l.map((x) => <button type="button" key={x} onClick={() => askReady(x)}><span dir="auto">{x}</span></button>)}</div>
+                  </div>
+                );
+              })()}
               {m.by !== 'duck' && !m.step && !m.talk && <TrustActs m={m} q={(msgs[i - 1] && msgs[i - 1].t) || ''} t={t} onVer={(r) => setMsgs((ms) => ms.map((x, j) => (j === i ? { ...x, a: r.a || x.a, chk: r.chk || x.chk, src: r.src || x.src } : x)))}>
                 {i === msgs.length - 1 && !m.mode && !m.ask && ['quizIt', 'simpler'].map((k) => <button type="button" key={k} className="next" onClick={() => send(t('duck.' + k))} disabled={busy}>{t('duck.' + k)}</button>)}
               </TrustActs>}
@@ -1086,7 +1115,7 @@ export default function DuckChatPage() {
             <input ref={pickRef} type="file" accept={ACCEPT} hidden onChange={(e) => { attach(e.target.files && e.target.files[0]); e.target.value = ''; }} />
             <button type="button" className="pd-dkc-add" onClick={() => { addTo.current = null; if (pickRef.current) pickRef.current.click(); }} disabled={mini || busy || !!(att && att.wait)} aria-label={t('duck.att.add')} title={t('duck.att.add')}><Plus size={20} /></button>
             <div className="pd-dkc-field">
-              <textarea ref={box} value={q} maxLength={2000} rows={1} placeholder={att && att.k ? t('duck.att.box') : focus || att ? t('duck.box') : ''} aria-label={t('duck.boxLabel')} onFocus={() => { setFocus(true); if (!ready.length) readyQs().then(setReady); }} onBlur={() => setFocus(false)} dir={!q || q === '/' ? (en ? 'ltr' : 'rtl') : 'auto'}
+              <textarea ref={box} value={q} maxLength={2000} rows={1} placeholder={att && att.k ? t('duck.att.box') : focus || att ? t('duck.box') : ''} aria-label={t('duck.boxLabel')} onFocus={() => setFocus(true)} onBlur={() => setFocus(false)} dir={!q || q === '/' ? (en ? 'ltr' : 'rtl') : 'auto'}
                 aria-autocomplete="list" aria-controls={menu.length ? 'pd-dkc-cmds' : undefined} aria-activedescendant={menu.length ? 'pd-dkc-cmd-' + at : undefined}
                 onChange={(e) => typing(e.target.value)}
                 onPaste={(e) => { const f = Array.from((e.clipboardData && e.clipboardData.files) || []).find(isPic); if (f) { e.preventDefault(); attach(f); } }}

@@ -98,7 +98,7 @@ export const setKey = (k) => { try { if (k) localStorage.setItem(GKEY, k); else 
 // 'ok' (and kept), 'bad', 'region', 'busy' or 'net'
 export async function tryKey(k) {
   let s;
-  try { s = (await post('/duck/key', { gkey: k, id: deviceId() })).state; } catch (e) { s = e.code === 'net' ? 'net' : 'busy'; }
+  try { s = (await post('/duck/key', { gkey: k, id: deviceId(), token: (currentAccount() || {}).token || undefined })).state; } catch (e) { s = e.code === 'net' ? 'net' : 'busy'; }
   if (s === 'ok') setKey(k);
   return s;
 }
@@ -116,7 +116,7 @@ export async function post(path, body) {
 /* questions Quack answered at night (duckReady.js in the worker): offered while a student types, and their answer is free */
 let ready = null;
 export function readyQs() {
-  if (!ready) ready = post('/duck/ready', {}).then((r) => (r.q || []).map((q) => ({ q, w: words(q) })), () => { ready = null; return []; });
+  if (!ready) ready = post('/duck/ready', {}).then((r) => (r.q || []).map((q, k) => ({ q, i: (r.i || [])[k], w: words(q) })), () => { ready = null; return []; });
   return ready;
 }
 // every word typed is in the question; the last one may be half written
@@ -124,6 +124,22 @@ export function matchReady(list, text, n = 3) {
   const ws = words(text);
   if (!ws.some((w) => w.length > 2) || text.length > 90) return [];
   return list.filter((x) => ws.every((w, k) => x.w.some((y) => y === w || (k === ws.length - 1 && y.startsWith(w))))).slice(0, n).map((x) => x.q);
+}
+// under an answer: prepared questions on the sections it stands on · at the start: some of the page's challenge he came from, else any
+export const readyOn = (list, ids, not = []) => list.filter((x) => ids.includes(x.i) && !not.includes(x.q)).slice(0, 3).map((x) => x.q);
+export async function readyStart(list, route = '') {
+  const here = route.split('?')[0];
+  let l = list;
+  if (here && here !== '/') try { const { docs } = await load(), mine = list.filter((x) => docs[x.i] && docs[x.i].r === here); if (mine.length > 2) l = mine; } catch { /* any */ }
+  return Array.from({ length: Math.min(3, l.length) }, (_, k) => l[Math.floor(((k + Math.random()) * l.length) / 3)].q);
+}
+/* may this visitor use Quack (the owner's switch on /dev, workers/transfer/src/duckUse.js)? Asked once a visit for each account */
+export async function duckOpen() {
+  const token = (currentAccount() || {}).token || '', k = 'pd_duck_open';
+  try { const [t, v] = (sessionStorage.getItem(k) || '').split('|'); if (v && t === token.slice(-8)) return v === '1'; } catch { /* asked again */ }
+  const { open } = await post('/duck/open', { token: token || undefined });
+  try { sessionStorage.setItem(k, `${token.slice(-8)}|${open ? 1 : 0}`); } catch { /* asked again */ }
+  return !!open;
 }
 // what a student's picture says: { text, fig } (the worker's /duck/see)
 export const seePic = (img, exam) => post('/duck/see', { img, exam, id: deviceId(), token: (currentAccount() || {}).token || undefined });
@@ -150,6 +166,7 @@ export async function askDuck(q, route, hist = [], opt = {}) {
   const body = {
     q, ids: found.map((d) => d.i), route, id: deviceId(), h, mode: opt.mode || undefined, lang: opt.lang || undefined, form: opt.form || undefined, job: opt.job || undefined, redo: opt.redo || undefined, token: (currentAccount() || {}).token || undefined,
     pin: opt.ids ? 1 : undefined,   // chosen sections (a chapter's step, a tool): the worker adds no search by meaning
+    fresh: opt.fresh || undefined, tap: opt.tap || undefined,   // «مش هاد قصدي»: no kept answer · a prepared question was tapped
     exam: opt.exam || undefined,   // «امتحن Quack» on /dev: developers only
     mem: opt.mem || undefined, parts: opt.parts || undefined, hard: opt.hard || undefined, study: opt.study || undefined, check: opt.check || undefined, find: opt.find || undefined, size: opt.size || undefined, how: opt.how || undefined, mean: opt.mean || undefined, img: opt.img || undefined, seen: opt.seen || undefined, doc: opt.doc || undefined, docName: opt.docName || undefined, docCut: opt.docCut || undefined,
   };
@@ -254,6 +271,6 @@ export async function routeMsg(q, hist = [], cards = [], opt = {}) {
   const h = hist.slice(-2).map((x) => ({ q: String(x.q).slice(0, 300), a: String(x.a).slice(0, 300) }));
   try {
     const r = await Promise.race([post('/duck/route', { q, h, mem: opt.mem || undefined, how: opt.how || undefined, hint: opt.hint || undefined, file: opt.file || undefined, att: opt.att || undefined, cards: cards.map(({ ref, say }) => ({ ref, say })), id: deviceId(), token: (currentAccount() || {}).token || undefined }), new Promise((ok) => setTimeout(() => ok(null), ROUTE_MS))]);
-    return r && (r.steps || r.ask || r.say) ? r : null;
+    return r && (r.steps || r.ask || r.say || r.same) ? r : null;
   } catch { return null; }
 }
