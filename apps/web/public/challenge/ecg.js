@@ -129,13 +129,13 @@ html.pd-light .ec-heart g.on .ech-w{stroke:#ca8a04}html.pd-light .ec-heart g.on 
   const PASS = 6, S0 = st.start;
   const stepNow = () => STEPS.find((s) => !S0.done.includes(s.k)), did = (k) => { if (!S0.done.includes(k)) S0.done.push(k); save(); };
   const station = (s) => `<p class="ec-mut">🚩 ابدأ هون · المحطة <bdi dir="ltr">${s.n + 1}/${D.START.length}</bdi>: ${tx(D.START[s.n].t)}</p>`;
-  const nextBtn = (s) => { const nx = STEPS[STEPS.indexOf(s) + 1]; return `<button type="button" class="ec-btn pri" data-step-done="${s.k}">الخطوة الجاية: ${tx(nx.t)} ←</button>`; };
+  const nextBtn = (s) => { const nx = STEPS[STEPS.indexOf(s) + 1]; return `<button type="button" class="ec-btn pri" data-step-done="${s.k}"><span>الخطوة الجاية: ${tx(nx.t)} ←</span></button>`; };
   function startCard() {
     if (S0.done.includes('x')) return '<section class="ec-card" aria-label="ابدأ هون" style="padding:8px 14px"><div class="ec-row" style="justify-content:space-between"><b>🎓 خلصت البداية</b><button type="button" class="ec-btn" data-path="again">إعادة</button></div></section>';
     const n = D.startIds.filter((id) => S0.done.includes('c:' + id)).length, all = D.startIds.length;
     return `<section class="ec-card" aria-label="ابدأ هون"><h2>🚩 ابدأ هون</h2><p>أهم ${all} حالات بالترتيب، خطوة خطوة، وبالآخر اختبار قصير.</p>
       <div class="ec-row" style="flex-wrap:nowrap"><div class="ec-bar" style="flex:1" role="progressbar" aria-label="الحالات اللي خلصتها" aria-valuemin="0" aria-valuemax="${all}" aria-valuenow="${n}"><i style="width:${(n / all) * 100}%"></i></div><small>${n} من ${all} حالات</small></div>
-      <button type="button" class="ec-btn pri" data-path="go">${S0.done.length ? `كمّل: ${tx(stepNow().t)}` : 'يلا نبدأ'}</button></section>`;
+      <button type="button" class="ec-btn pri" data-path="go"><span>${S0.done.length ? `كمّل: ${tx(stepNow().t)}` : 'يلا نبدأ'}</span></button></section>`;
   }
   function goStep(s) {
     if (s.k[0] === 'l') return showLesson(s.id, s);
