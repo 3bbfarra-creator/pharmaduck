@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import DuckKey from '@/components/DuckKey.jsx';
-import { ClipboardCheck, FileText, Layers, Table2, Workflow, Stethoscope, MessagesSquare, LayoutTemplate, CalendarDays, LoaderCircle, Play, X, Eye, EyeOff, RotateCcw, Download, Check, LogIn, Timer, Send, ExternalLink, Copy } from 'lucide-react';
+import { ClipboardCheck, FileText, Layers, Table2, Workflow, Stethoscope, MessagesSquare, LayoutTemplate, CalendarDays, LoaderCircle, Play, X, Eye, EyeOff, RotateCcw, Download, Check, LogIn, Timer, Send, ExternalLink, Copy, Globe } from 'lucide-react';
 import { askDuck, chapters as allChapters } from '@/lib/duck';
 import NoteLine from '@/components/DuckNote';
 import DrawPreview from '@/components/DrawPreview';
@@ -76,7 +76,7 @@ const Flow = React.forwardRef(function Flow({ f }, ref) {
   );
 });
 
-export default function DuckTool({ d, set, busy, setBusy, route, docFor, t, en, onSignIn, onSend, onOpen }) {
+export default function DuckTool({ d, set, busy, setBusy, route, docFor, t, en, onSignIn, onSend, onOpen, onWeb }) {
   const [say, setSay] = useState('');
   const [err, setErr] = useState('');
   const [dl, setDl] = useState('');   // the drawn PDF being made: 'sum' | 'poster' | 'bad'
@@ -296,7 +296,7 @@ export default function DuckTool({ d, set, busy, setBusy, route, docFor, t, en, 
     } catch { setDl('bad'); }
   };
   const numsBox = d.nums && d.nums.length > 0 && <p className="pd-dk-dim pd-dk-numw" dir="auto">{t('duck.trust.numsTool').replace('{x}', d.nums.join('، '))}</p>;
-  const revBox = d.st === 'done' && d.rev && <>{d.rev.out > 0 && <p className="pd-dk-dim">{t('duck.trust.revOut')}</p>}{d.rev.un > 0 && <p className="pd-dk-dim pd-dk-numw">{t('duck.trust.revUn')}</p>}</>;
+  const revBox = d.st === 'done' && d.rev && <>{d.rev.out > 0 && <><p className="pd-dk-dim">{t('duck.trust.revOut')}</p>{(d.topic || d.ch) && <div className="pd-dkc-acts"><button type="button" onClick={() => onWeb(d.topic || d.ch.c)} disabled={busy}><Globe size={14} />{t('duck.webGo')}</button></div>}</>}{d.rev.un > 0 && <p className="pd-dk-dim pd-dk-numw">{t('duck.trust.revUn')}</p>}</>;
   const wrote = { exam: (d.qs || []).length, cards: (d.cards || []).length }[d.kind] || 0;
   const fewer = d.st === 'done' && wrote > 0 && d.short > 0 && <p className="pd-dk-dim">{t('duck.trust.fewer').replace('{k}', wrote).replace('{n}', d.short)}</p>;
   const box = (body) => <div className="pd-dkc-duck pd-dkc-plan pd-dkd">{head}{revBox}{fewer}{numsBox}{body}{errBox}{wait}</div>;

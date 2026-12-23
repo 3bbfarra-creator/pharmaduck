@@ -1701,6 +1701,13 @@ await item(112, 'the exam shapes read in 37 Drive files (2026-12-23): true/false
     page: file('سلايدات', 'شابتر 1.pdf', [text, q(1), tail, text, text, text, text], ['ص 1', 'ص 2', 'ص 2', 'ص 3', 'ص 4', 'ص 5', 'ص 6']) === 'seessss',
     exam: file('اختبارات', 'x.pdf', [text, q(1), text]) === 'eee' });
 });
+await item(113, 'a lecture read by eye (its lists look like options) comes back by its name, but never its piece with a question, and never from an exams folder', async () => {
+  const { kindsOf } = await from(path.join(SRC, '../duckKind.mjs'));
+  const text = 'Quality control is concerned with sampling, specifications and testing before the release of the materials.';
+  const list = 'Labels should bear at least the following information:\na) the name\nb) the batch number\nc) the status\nd) an expiry date', asks = 'What mass of KI is required to make the solution?\na) 1 g\nb) 2 g\nc) 3 g\nd) 4 g';
+  const file = (dir, name) => kindsOf({ path: ['y', 't', 's', dir], name }, [text, list, text, text, text, text, asks, text, text, text]).map((k) => k[0][0]).join('');
+  return all({ back: file('سلايدات', 'كيميا عامة.pdf') === 'ssssssesss', other: file('سلايدات', 'Copy of c6.pdf').includes('e', 1) && file('سلايدات', 'Copy of c6.pdf')[1] === 'e', folder: file('اختبارات', 'كيميا عامة.pdf') === 'e'.repeat(10) });
+});
 
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, 500)}`}`));

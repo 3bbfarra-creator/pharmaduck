@@ -419,10 +419,24 @@ function stale(file) {
     for (const t of ['duck_cache', 'duck_ready']) if (of(t)) sqls.push(`DELETE FROM ${t} WHERE k IN (${of(t)});`);
     sqls.push(`DELETE FROM duck_sim WHERE k IN (${some.map((r) => q(r.k)).join(', ')});`);
   }
-  const msg = `Kept answers: ${all.length} cite the library, ${n('duck_cache')} of them and ${n('duck_ready')} prepared ones stand on a piece taken out, deleted with their questions.`;
+  const msg = `Kept answers: ${all.length} cite the library, ${n('duck_cache')} of them and ${n('duck_ready')} prepared ones stand on a piece taken out: to be deleted with their questions.`;
   console.error(msg); summary(msg);
   if (sqls.length) fs.writeFileSync(new URL('./duck-stale.sql', import.meta.url), sqls.join('\n') + '\n');
   console.log(sqls.length ? bad.length : 'none');
+}
+
+// what D1 holds after a load: exactly the pieces it should, no exam's among them, and no bridge to one. rows: [{ t: 'p' | 'n', v }]
+function check(file) {
+  const rows = readJson(file, []).flatMap((x) => x.results || []), L = readJson(path.join(CACHE, 'loaded.json'), { files: {} }), exam = new Set(), slide = new Set();
+  for (const f of readJson(path.join(CACHE, 'list.json'), [])) {
+    const no = (L.files[f.id] || {}).no; if (!no) continue;
+    const ps = textsOf(f); kindOf(f, ps).forEach((k, i) => (k[0] === 'exam' ? exam : slide).add(no * PER_FILE + i));
+  }
+  const ids = rows.filter((r) => r.t === 'p').map((r) => +r.v), links = rows.filter((r) => r.t === 'n').flatMap((r) => String(r.v).split(' ').map(Number)), has = new Set(ids);
+  const n = { inD1: ids.length, examsInD1: ids.filter((x) => exam.has(x)).length, missing: Array.from(slide).filter((x) => !has.has(x)).length, links: links.length, linksToExams: links.filter((x) => exam.has(x)).length, linksToNothing: links.filter((x) => !has.has(x)).length };
+  const msg = 'D1 after the load: ' + JSON.stringify(n);
+  console.log(msg); summary(msg);
+  if (!ids.length || n.examsInD1 || n.linksToExams) process.exit(1);
 }
 
 const cmd = process.argv[2];
@@ -430,6 +444,7 @@ if (cmd === 'read') await read();
 else if (cmd === 'sql') await sql(process.argv[3] || '');
 else if (cmd === 'loaded') loaded();
 else if (cmd === 'stale') stale(process.argv[3] || '');
+else if (cmd === 'check') check(process.argv[3] || '');
 else if (cmd === 'kinds') kinds();
 else if (cmd === 'file') {   // try the reading on a file on disk: node duck-read.mjs file slides.pptx
   const ext = { pdf: PDF, docx: DOCX, pptx: PPTX, doc: 'application/msword', ppt: 'application/vnd.ms-powerpoint', txt: 'text/plain' };
@@ -438,4 +453,4 @@ else if (cmd === 'file') {   // try the reading on a file on disk: node duck-rea
   try { console.log(JSON.stringify(await partsOfFile(file, ext[path.extname(file).slice(1).toLowerCase()] || '', dir), null, 1)); }
   finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
-else { console.error('usage: node duck-read.mjs read | sql <duck_meta lib> | loaded | stale <rows> | file <path>'); process.exit(2); }
+else { console.error('usage: node duck-read.mjs read | sql <duck_meta lib> | loaded | stale <rows> | check <rows> | file <path>'); process.exit(2); }
