@@ -9,6 +9,8 @@
 //                                     them when <libHash> (duck_meta 'lib' in D1) is not the cache's own; prints the
 //                                     number of files in it, or "none"
 //   node duck-read.mjs loaded         after duck-lib.sql went into D1: remember what was loaded
+//   node duck-read.mjs stale <rows>   <rows>: the kept answers that cite the library (wrangler's --json); writes duck-stale.sql,
+//                                     which deletes those that stand on a piece the last load took out, or "none"
 //
 // The same rows as DuckText.gs (year, subject, file name, part, text, link), through duckRows.mjs. Slides are cut
 // by slide («ش 3–5»), PDFs by page («ص 3–5»); a page with almost no text is a scan and goes through Tesseract.
@@ -47,6 +49,9 @@ const PPTX = 'application/vnd.openxmlformats-officedocument.presentationml.prese
 const OLD = { 'application/msword': 'docx', 'application/vnd.ms-powerpoint': 'pptx', 'application/rtf': 'docx',
   'application/vnd.oasis.opendocument.text': 'docx', 'application/vnd.oasis.opendocument.presentation': 'pptx' };
 const READS = new Set([GDOC, GSLIDES, PDF, DOCX, PPTX, ...Object.keys(OLD)]);
+
+// read again with a line break kept as one (2026-12-23): «a. algae» and «b. protozoa» came out as «a. algaeb. protozoa»
+const OFFICE = new Set([DOCX, PPTX, GSLIDES, ...Object.keys(OLD)]);
 
 const fileOf = (id) => path.join(CACHE, 'files', id + '.json');
 const readJson = (p, d) => { try { return JSON.parse(fs.readFileSync(p, 'utf8')); } catch { return d; } };
@@ -115,7 +120,7 @@ async function walk() {
     for (const f of all.filter((x) => x.mimeType !== FOLDER).sort(byName)) {
       if (seen.has(f.id)) continue;
       seen.add(f.id);
-      out.push({ id: f.id, name: f.name, mime: f.mimeType, mod: String(Date.parse(f.modifiedTime) || 0), link: f.webViewLink || '',
+      out.push({ id: f.id, name: f.name, mime: f.mimeType, mod: String(Date.parse(f.modifiedTime) || 0) + (OFFICE.has(f.mimeType) ? '.2' : ''), link: f.webViewLink || '',
         size: Number(f.size) || 0, year: p[0] || '', subject: p[2] || p[1] || '', path: p });
     }
     for (const s of all.filter((x) => x.mimeType === FOLDER).sort(byName)) await go(s.id, p.concat([s.name]));
@@ -134,7 +139,7 @@ const ents = (s) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot
 function xmlText(xml, ns) {
   return tidy(xml.split(new RegExp(`</${ns}:p>`)).map((p) => {
     let line = '';
-    p.replace(new RegExp(`<${ns}:t(?:\\s[^>]*)?>([^<]*)</${ns}:t>|<${ns}:tab/>|<${ns}:br/>`, 'g'), (m, t) => { line += t != null ? ents(t) : ' '; return m; });
+    p.replace(new RegExp(`<${ns}:t(?:\\s[^>]*)?>([^<]*)</${ns}:t>|<${ns}:(tab|br|cr)\\b[^>]*>`, 'g'), (m, t, x) => { line += t != null ? ents(t) : x === 'tab' ? ' ' : '\n'; return m; });
     return line;
   }).join('\n'));
 }
@@ -309,14 +314,15 @@ async function read() {
 // src/duckLib.js), without the copies, and the bridge from the notes (duck_near: section's hash → pieces; duckRows.mjs).
 // loaded.json keeps the last load: { hash, files: { id: { mod, link, no } }, words: { bucket: hash }, near }
 const SQL_MAX = 40000;   // characters of a value in one statement: D1 takes 100 KB, and an Arabic letter is two bytes
+// An exam's pieces stay in the cache and never go into D1 (owner, 2026-12-23): no answer, deck, summary, review or bridge can reach one
+const textsOf = (f) => readJson(fileOf(f.id), { parts: [] }).parts.filter((p) => String(p.text || '').trim().length >= 40).slice(0, PER_FILE);
+const kindOf = (f, ps) => kindsOf(f, ps.map((p) => p.text), ps.map((p) => p.part));
 function piecesOf(f, no) {
-  const out = [];
-  for (const p of readJson(fileOf(f.id), { parts: [] }).parts) {
-    const x = pieceOf({ year: f.year, subject: f.subject, name: f.name, part: p.part, text: p.text, link: f.link });
-    if (x && out.length < PER_FILE) out.push([no * PER_FILE + out.length, x]);
-  }
-  return out;
+  const ps = textsOf(f), ks = kindOf(f, ps);
+  return ps.flatMap((p, i) => (ks[i][0] === 'exam' ? [] : [[no * PER_FILE + i, pieceOf({ year: f.year, subject: f.subject, name: f.name, part: p.part, text: p.text, link: f.link })]]));
 }
+// 1–3, 7: which pieces of a file are in D1, short
+const span = (l) => l.reduce((a, x) => { const e = a.at(-1); if (e && e[1] === x - 1) e[1] = x; else a.push([x, x]); return a; }, []);
 async function sql(dbHash) {
   const list = readJson(path.join(CACHE, 'list.json'), null);
   if (!list) { console.log('none'); return; }
@@ -325,8 +331,11 @@ async function sql(dbHash) {
   const was = full ? {} : loaded.files, had = full ? {} : loaded.words, hadNear = full ? {} : loaded.near || {};
   const now = {}, lines = [], all = [];
   if (full) lines.push('DELETE FROM duck_piece;', 'DELETE FROM duck_word;', 'DELETE FROM duck_near;');
-  const drop = (x) => lines.push(`DELETE FROM duck_piece WHERE id BETWEEN ${x.no * PER_FILE} AND ${x.no * PER_FILE + PER_FILE - 1};`);
-  let files = 0, rows = 0, no = Object.values(was).reduce((m, x) => Math.max(m, x.no), 0);
+  // what D1 has of a file loaded before the exams were taken out: every piece of it
+  const had1 = (x) => (x.in ? x.in.flatMap(([a, z]) => Array.from({ length: z - a + 1 }, (_, k) => a + k)) : null);
+  const drop = (x) => left.push([x.no * PER_FILE, x.no * PER_FILE + PER_FILE - 1]) && lines.push(`DELETE FROM duck_piece WHERE id BETWEEN ${x.no * PER_FILE} AND ${x.no * PER_FILE + PER_FILE - 1};`);
+  const left = [];   // pieces D1 had that are an exam's now, or whose file changed: what was answered from them goes too (stale)
+  let files = 0, rows = 0, gone = 0, no = Object.values(was).reduce((m, x) => Math.max(m, x.no), 0);
   for (const f of list) {
     // a new copy not read yet, or one that could not be read: what D1 has of the old one stays
     const c = readJson(fileOf(f.id), null), fresh = !!c && c.mod === f.mod && !c.err;
@@ -335,9 +344,14 @@ async function sql(dbHash) {
     now[f.id] = { mod: fresh ? f.mod : was[f.id].mod, link: f.link, no: was[f.id] ? was[f.id].no : ++no };
     const ps = piecesOf(f, now[f.id].no);
     all.push(...ps.map(([id, x]) => [id, x.w, x.row[4]]));
-    if (same) continue;
-    if (was[f.id]) drop(was[f.id]);
-    for (const [id, x] of ps) { lines.push(`INSERT INTO duck_piece (id, s, c, h, r, t) VALUES (${id}, ${x.row.map(q).join(', ')});`); rows++; }
+    const at = ps.map(([id]) => id - now[f.id].no * PER_FILE), old = same ? had1(was[f.id]) || textsOf(f).map((_, i) => i) : [];
+    now[f.id].in = span(at);
+    // the same file with other pieces of it called an exam: only those move
+    const out = old.filter((i) => !at.includes(i)).map((i) => now[f.id].no * PER_FILE + i), add = ps.filter((_, k) => !old.includes(at[k]));
+    if (out.length) { gone += out.length; left.push(...out); lines.push(`DELETE FROM duck_piece WHERE id IN (${out.join(',')});`); }
+    if (same && !add.length) continue;
+    if (was[f.id] && !same) drop(was[f.id]);
+    for (const [id, x] of add) { lines.push(`INSERT INTO duck_piece (id, s, c, h, r, t) VALUES (${id}, ${x.row.map(q).join(', ')});`); rows++; }
     files++;
   }
   for (const id of Object.keys(was)) if (!now[id]) { drop(was[id]); files++; }   // gone from the folder
@@ -363,7 +377,8 @@ async function sql(dbHash) {
   lines.push(`INSERT OR REPLACE INTO duck_meta (k, v) VALUES ('lib', ${q('index:' + hash)});`);
   fs.writeFileSync(OUT, lines.join('\n') + '\n');
   writeJson(path.join(CACHE, 'loaded.next.json'), { hash, files: now, words, near });
-  const msg = `Quack library → D1: ${full ? 'whole library' : 'changes only'}, ${files} files, ${rows} pieces of text, ${changed} rows of the word index, ${links} of the bridge. ${same.size} pieces are copies, left out of the search.`;
+  writeJson(path.join(CACHE, 'left.json'), full ? [[0, 1e12]] : left);
+  const msg = `Quack library → D1: ${full ? 'whole library' : 'changes only'}, ${files} files, ${rows} pieces of text, ${gone} exam pieces taken out, ${changed} rows of the word index, ${links} of the bridge. ${same.size} pieces are copies, left out of the search.`;
   console.error(msg);
   summary(msg);
   console.log(files || 1);
@@ -378,9 +393,9 @@ function loaded() {
 function kinds() {
   const n = { files: 0, pieces: 0, exam: 0, whole: 0, mixed: 0 }, why = {}, folders = {}, rows = [];
   for (const f of readJson(path.join(CACHE, 'list.json'), [])) {
-    const ps = readJson(fileOf(f.id), { parts: [] }).parts.filter((p) => String(p.text || '').trim().length >= 40);
+    const ps = textsOf(f);
     if (!ps.length) continue;
-    const ks = kindsOf(f, ps.map((p) => p.text)), ex = ks.filter((k) => k[0] === 'exam').length, cat = (f.path || []).slice(3).join(' / ') || '-';
+    const ks = kindOf(f, ps), ex = ks.filter((k) => k[0] === 'exam').length, cat = (f.path || []).slice(3).join(' / ') || '-';
     n.files++; n.pieces += ps.length; n.exam += ex; if (ex === ps.length) n.whole++; else if (ex) n.mixed++;
     ks.forEach((k) => { if (k[1]) why[k[1]] = (why[k[1]] || 0) + 1; });
     const c = folders[cat] || (folders[cat] = [0, 0, 0]); c[0]++; c[1] += ps.length; c[2] += ex;
@@ -389,10 +404,32 @@ function kinds() {
   console.log([...rows, 'COUNT\t' + JSON.stringify(n), 'WHY\t' + JSON.stringify(why), 'FOLDERS\t' + JSON.stringify(folders)].join('\n'));
 }
 
+// The kept answers that stand on a piece this load takes out, or on the piece before or after it, which went to the model with the one
+// cited (withNear). rows: [{ t: table, k, v: its sources }], as wrangler prints them; the questions that led to one go with it
+const staleKeys = (rows, left) => {
+  const out = (id) => left.some((x) => (Array.isArray(x) ? id >= x[0] && id <= x[1] : id === x));
+  return rows.filter((r) => Array.from(String(r.v).matchAll(/"l:(\d+)"/g), (m) => +m[1]).some((id) => [id - 1, id, id + 1].some(out)));
+};
+function stale(file) {
+  const rows = readJson(file, null);
+  if (!rows || !rows[0] || !rows[0].success) throw new Error('D1 did not give the kept answers');
+  const all = rows.flatMap((x) => x.results || []), bad = staleKeys(all, readJson(path.join(CACHE, 'left.json'), [])), n = (t) => bad.filter((r) => r.t === t).length, sqls = [];
+  for (let i = 0; i < bad.length; i += 300) {
+    const some = bad.slice(i, i + 300), of = (t) => some.filter((r) => r.t === t).map((r) => q(r.k)).join(', ');
+    for (const t of ['duck_cache', 'duck_ready']) if (of(t)) sqls.push(`DELETE FROM ${t} WHERE k IN (${of(t)});`);
+    sqls.push(`DELETE FROM duck_sim WHERE k IN (${some.map((r) => q(r.k)).join(', ')});`);
+  }
+  const msg = `Kept answers: ${all.length} cite the library, ${n('duck_cache')} of them and ${n('duck_ready')} prepared ones stand on a piece taken out, deleted with their questions.`;
+  console.error(msg); summary(msg);
+  if (sqls.length) fs.writeFileSync(new URL('./duck-stale.sql', import.meta.url), sqls.join('\n') + '\n');
+  console.log(sqls.length ? bad.length : 'none');
+}
+
 const cmd = process.argv[2];
 if (cmd === 'read') await read();
 else if (cmd === 'sql') await sql(process.argv[3] || '');
 else if (cmd === 'loaded') loaded();
+else if (cmd === 'stale') stale(process.argv[3] || '');
 else if (cmd === 'kinds') kinds();
 else if (cmd === 'file') {   // try the reading on a file on disk: node duck-read.mjs file slides.pptx
   const ext = { pdf: PDF, docx: DOCX, pptx: PPTX, doc: 'application/msword', ppt: 'application/vnd.ms-powerpoint', txt: 'text/plain' };
@@ -401,4 +438,4 @@ else if (cmd === 'file') {   // try the reading on a file on disk: node duck-rea
   try { console.log(JSON.stringify(await partsOfFile(file, ext[path.extname(file).slice(1).toLowerCase()] || '', dir), null, 1)); }
   finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
-else { console.error('usage: node duck-read.mjs read | sql <duck_meta lib> | loaded | file <path>'); process.exit(2); }
+else { console.error('usage: node duck-read.mjs read | sql <duck_meta lib> | loaded | stale <rows> | file <path>'); process.exit(2); }
