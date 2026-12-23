@@ -76,7 +76,7 @@ if (mode === '--review') {
   for (const p of list) {
     const s = strips(p), keep = Object.keys(s), r = {}; (samples[p.c] = samples[p.c] || []).push(Object.fromEntries(keep.map((l) => [say(l), s[l]])));
     for (const l of keep) { const v = E.unpack(s[l]); r[say(l)] = [Math.min(...v), Math.max(...v)].map((x) => +x.toFixed(2)); }
-    (index[p.c] = index[p.c] || []).push({ db: p.db, rec: p.rec, leads: [...new Set([...p.leads, ...keep])].map(say), look: p.look, r, ...(p.on && { on: p.on, site: p.site }), ...(p.not && { not: p.not }) });
+    (index[p.c] = index[p.c] || []).push({ db: p.db, rec: p.rec, leads: [...new Set([...p.leads, ...keep])].map(say), look: p.look, r, ...(p.on && { on: p.on, site: p.site }), ...(p.not && { not: p.not }), ...(p.note && { note: p.note }) });
   }
   const dir = tryIt ? path.resolve(target) + '/' : DIR, src = fs.readFileSync(new URL('ecg-data.js', DIR), 'utf8'), line = /^ {2}const REAL = .*$/m;
   if (!line.test(src)) throw new Error('سطر REAL مش موجود بـ ecg-data.js');
