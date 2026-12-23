@@ -47,6 +47,26 @@ const partOf = (s, has) => {
   let i = k; while (i && named1(ps[i - 1]) && ps[i - 1].trim().split(/\s+/).length <= 3) i--;
   return ps.slice(i, k + 1).join('،');
 };
+// «nitrofurantoin 100 mg bd, avoid at term»: a limit in time beside a drug it gives, not a ban of it
+const TIMED = /[,،(؛;–-]\s*(?:but |بس |لكن |و)?(?:avoid\w*|not|نبعد|ابعد|نتجنب\S*|يتجنب|تجنب\S*|ما عدا|except)[^,،()\n]{0,40}?(?:\bterm\b|trimester|delivery|labou?r|الولاده|الولادة|الثلث)[^,،()\n]{0,20}/gi;
+// a guide lists many infections, and each drug is there for its own (2026-12-23: erythromycin, given for a sore throat, was offered to a
+// pregnant woman with a UTI). A drug belongs to the infection named in its sentence, else to the last one named before it
+const ILLS = [/\buti\b|urin|cystitis|pyelon|bacteriuria|التهاب\S* (?:ال)?(?:بول|مسالك|مثانه|كليه|كلي)|المسالك البوليه/i, /pneumonia|bronchi|\bcopd\b|chest infection|respiratory tract|التهاب\S* (?:ال)?(?:رئه|رئوي|صدر|قصبات)/i,
+  /sinusitis|otitis|pharyngitis|tonsil|sore throat|scarlet|جيوب|التهاب\S* (?:ال)?(?:اذن|حلق|لوز)/i, /cellulitis|impetigo|erysipelas|\bbites?\b|mastitis|acne|leg ulcer|التهاب\S* (?:ال)?(?:جلد|نسيج)/i,
+  /chlamydia|gonorrh|syphilis|trichomon|vaginosis|pelvic inflam|سيلان|زهري|كلاميديا/i, /pylori|clostrid|c\. ?diff|gastroenteritis|diarrh|campylobacter|اسهال|جرثومه المعده/i, /meningitis|سحايا/i, /dental|gingivitis|اسنان/i];
+const illsOf = (s) => { const x = ar(s); return ILLS.map((re, i) => (re.test(x) ? i : -1)).filter((i) => i >= 0); };
+function forIll(asked, secs) {
+  const want = illsOf(asked), seen = new Map();
+  if (!want.length) return () => true;
+  secs.forEach((d) => {
+    let last = illsOf(`${d.h || ''} ${d.en || ''}`);
+    String(d.t || '').split(/[\n;؛]|(?<!\b[A-Z])\.(?=\s)/).forEach((u) => {
+      const here = illsOf(u); if (here.length) last = here;
+      found(u).forEach((x) => seen.set(x.id, seen.get(x.id) || !last.length || last.some((i) => want.includes(i))));
+    });
+  });
+  return (d) => seen.get(d.id) !== false;
+}
 function backer(res, secs, own, strict = []) {
   const has = (re, s) => re.test(ar(s));
   const rows = [];   // { g: which groups the row speaks of, s, ban }
@@ -67,7 +87,7 @@ function backer(res, secs, own, strict = []) {
       const g = res.map((re, k) => (strict.includes(re) ? has(re, u.s) || alone.some((x) => has(re, x)) : inTitle[k] || [u.s, u.title, above, ...by].some((x) => has(re, x))));
       const inRow = res.some((re) => has(re, u.s));
       const of = strict.length ? partOf(u.s, (x) => strict.some((re) => has(re, x))) : u.s;
-      rows.push({ g, inRow, s: of, ids: found(of).map((x) => x.id), ban: bans(u.s) || (strict.length > 0 && inRow && HARM.test(ar(of))) || bans(u.title) || (inRow && bans(u.head)) });
+      rows.push({ g, inRow, s: of, ids: found(of).map((x) => x.id), ban: bans(u.s.replace(TIMED, ' ')) || (strict.length > 0 && inRow && HARM.test(ar(of))) || bans(u.title) || (inRow && bans(u.head)) });
     });
   });
   const about = (r, d) => r.ids.includes(d.id) || saysFam(d.w, r.s);
@@ -134,13 +154,13 @@ export function crossSays(al, secs, w = '') {
   }));
   return best;
 }
+// both parts of TMP-SMX have a limit in pregnancy, each at its own time: one of them said does not say the other
+const TIME = { trimethoprim: /اول|first|1st|folic|فوليك|neural/i, sulfamethoxazole: /ولاد|اخر|term|third|3rd|kernicterus|jaundice|يرقان/i };
 // crossed: the drugs groupGuard took out of the options, since the allergy is severe
 export function cautions(a, groups, secs, asked, crossed = []) {
   const al = allergyOf(asked), out = [], lead = /[\u0600-\u06FF]/.test(asked) ? 'انتبه' : 'Note', lines = String(a).split('\n');
   const add = (s, n) => out.push(`${lead}: «${s}» [${n + 1}]`);
   if (!groups.length && !al.fams.size) return [];
-  // both parts of TMP-SMX have a limit in pregnancy, each at its own time: one of them said does not say the other
-  const TIME = { trimethoprim: /اول|first|1st|folic|فوليك|neural/i, sulfamethoxazole: /ولاد|اخر|term|third|3rd|kernicterus|jaundice|يرقان/i };
   if (groups.length) offered(a, asked).forEach((d) => partsOf(d).forEach((w) => {
     if (out.length > 4) return;
     const time = groups.includes('preg') && partsOf(d).length > 1 ? TIME[w] : null;
@@ -189,7 +209,7 @@ export function silent(a, groups, secs, asked) {
   if (!groups.includes('preg')) return '';
   const lines = String(a).split('\n');
   const al = allergyOf(asked), l = offered(a, asked).filter((d) => !isAllergen(al, d) && !(al.severe && crossOf(al, d.w).length) && !lines.some((x) => LIMIT.test(ar(x)) && partsOf(d).some((w) => spots(x, w).length)) && !secs.some((d2) => unitsOf(d2.t).some((u) => inGroup(['preg'], d2, u)
-    && partsOf(d).some((w) => spots(u, w).some((x) => limited(u, x) || SPEAKS.test(ar(u.length < 260 ? u : u.slice(x.at, x.to))))))));
+    && partsOf(d).some((w) => spots(u, w).some((x) => limited(u, x) || (!TIME[w.toLowerCase()] && SPEAKS.test(ar(u.length < 260 ? u : u.slice(x.at, x.to)))))))));
   if (!l.length) return '';
   const names = l.map((d) => d.w[0].toUpperCase() + d.w.slice(1)).join(/[\u0600-\u06FF]/.test(asked) ? '، ' : ', ').replace('Trimoxazole', 'TMP-SMX');
   return /[\u0600-\u06FF]/.test(asked) ? `المصدر ما ذكر تحذيرات الحمل (${names}).` : `The source gives no pregnancy warnings (${names}).`;
@@ -242,7 +262,8 @@ export function groupGuard(a, groups, secs, own, asked) {
   const strict = groups.filter((k) => NEVER[k]).map((k) => GROUPS[k][0]);
   const allows = groups.length ? backer(groups.map((k) => GROUPS[k][0]), secs, own, strict) : Object.assign(() => true, { banned: () => false });
   const allergen = (d) => al.any && isAllergen(al, d) && !(al.fams.has('nsaid') && inFam('nsaid', d.w) && !al.ids.has(d.id) && nsaidOk(d, secs));
-  const ok = (d) => !groups.some((k) => NEVER[k] && NEVER[k](d.w)) && allows(d), mine = new Set(found(`${asked}\n${own}`).map((d) => d.id)), said = subsOf(`${asked}\n${own}`);   // «باراسيتامول» too
+  const ill = forIll(asked, secs);
+  const ok = (d) => ill(d) && !groups.some((k) => NEVER[k] && NEVER[k](d.w)) && allows(d), mine = new Set(found(`${asked}\n${own}`).map((d) => d.id)), said = subsOf(`${asked}\n${own}`);   // «باراسيتامول» too
   const isMine = (d) => mine.has(d.id) || meet(subsOf(d.w), said);
   const askBan = bans(asked);
   const en = !/[\u0600-\u06FF]/.test(asked), and = en ? ' and ' : ' و', names = groups.map((k) => GROUPS[k][en ? 2 : 1]).join(and), alN = al.name(en).join(and);
@@ -316,6 +337,8 @@ export function groupGuard(a, groups, secs, own, asked) {
     x = x.replace(/,?\s+(?:when|where|if|because|since|as)\s+(?:is|are|was|were)\b[^.,;\n[]*?(?=\s*(?:[.,;[]|$))/gi, '');   // its drug went
     // the first of two options went: «التهاب بول، أو Nitrofurantoin» starts its list there
     { const m = x.match(/[،,]\s+(?:أو|او|or)\s+/i); if (m && !found(x.slice(0, m.index)).length && found(x.slice(m.index)).length) x = `${x.slice(0, m.index)}: ${x.slice(m.index + m[0].length)}`; }
+    // «Since this involves a pregnant patient [8]» with its other half cut
+    if (/^(?:since|because|as|given that|بما ا?أ?ن|لانه?|لأنه?)\s/i.test(x.trim()) && !found(x).length && !/[,،]/.test(x)) return;
     if (l.includes(MINE) && !x.includes(MINE)) x += ' ' + MINE;
     out.push(head + x);
   });
@@ -325,5 +348,5 @@ export function groupGuard(a, groups, secs, own, asked) {
   const unfit = [cutAl ? alN : '', cutNo ? names : ''].filter(Boolean).join(and);
   return { a: [kept.join('\n').replace(/\n{3,}/g, '\n\n').trim(),
     unfit ? (en ? `A drug that does not suit ${unfit} was left out.` : `في دوا ما بينفع ${unfit}، فما كتبناه.`) : '',
-    cut ? (en ? `A drug with no source that speaks of ${names} was left out.` : `في دوا ما لقينا مصدر بيحكي عنه ${names}، فما كتبناه.`) : ''].filter(Boolean).join('\n'), cut: cut + cutAl + cutNo, left, crossed: Array.from(crossed) };
+    cut && names ? (en ? `A drug with no source that speaks of ${names} was left out.` : `في دوا ما لقينا مصدر بيحكي عنه ${names}، فما كتبناه.`) : ''].filter(Boolean).join('\n'), cut: cut + cutAl + cutNo, left, crossed: Array.from(crossed) };
 }
