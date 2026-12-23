@@ -463,10 +463,14 @@ export default function DuckChatPage() {
   // `cmp`: what «اعرضه كجدول» compares; the router's topic when it names more than one thing
   const wants = (st, text) => ({ cmp: st.cmp || cmpAsk(text) ? (/\s/.test(st.topic || '') ? st.topic : cmpAsk(text) || text) : '', mean: st.mean, parts: st.find, hard: st.hard, study: st.study, check: st.teach });
   // «دوّر عالإنترنت»: the question before the last answer again, from web results
-  const canWeb = (m, i) => m.mode !== 'web' && !m.step && i === msgs.length - 1 && !!msgs[i - 1] && !!msgs[i - 1].me && !!msgs[i - 1].t;
+  // «مش موجود بشرح الموقع» never ends there (owner, 2026-12-23): the button stays under it, a picture sent with no words is searched by what was read in it
+  const notIn = (m) => (m.chk && m.chk.v === 'none') || /مش (?:موجود|مذكور)[^\n]{0,12} ?بال?شرح|مش (?:موجود|مذكور) بشرح|not in the (?:site'?s? )?notes/i.test(m.a || '');
+  const askedAt = (i) => (msgs[i - 1] && msgs[i - 1].me ? msgs[i - 1].t || String((msgs[i] && msgs[i].seen) || '').slice(0, 300) : '');
+  const goWeb = (pq, base = []) => { setMsgs((ms) => [...ms, { me: 1, t: t('duck.webGo') + ' · ' + pq }]); ask(pq, base, { mode: 'web' }); };
+  const canWeb = (m, i) => m.mode !== 'web' && !m.step && (i === msgs.length - 1 || notIn(m)) && !!askedAt(i);
   const webDose = (m, i) => !!(m.chk && m.chk.dose) && canWeb(m, i);
   const webBtn = (i, cls = '') => (
-    <button type="button" className={cls} onClick={() => { const pq = msgs[i - 1].t; setMsgs((ms) => [...ms, { me: 1, t: t('duck.webGo') + ' · ' + pq }]); ask(pq, msgs.slice(0, i - 1), { mode: 'web' }); }} disabled={busy}><Globe size={14} />{t('duck.webGo')}</button>
+    <button type="button" className={cls} onClick={() => goWeb(askedAt(i), msgs.slice(0, i - 1))} disabled={busy}><Globe size={14} />{t('duck.webGo')}</button>
   );
   // «فهمت؟»: a right answer ends there; a wrong one gets the same point explained another way (free, once more at most)
   const answerCheck = (i, pick, typed = '') => {
@@ -912,7 +916,7 @@ export default function DuckChatPage() {
             const id = m.deck.id;
             const docFor = (qq) => { const f = deckDocs.current[id]; if (!f) return null; const x = docOf(f.pages, qq, f.io, words); return { doc: x.doc, docName: f.n, docCut: x.cut }; };
             return (
-              <DuckDeck key={id} d={m.deck} t={t} en={en} busy={busy} route={from.split('?')[0]} docFor={docFor} onSignIn={signIn}
+              <DuckDeck key={id} d={m.deck} t={t} en={en} busy={busy} route={from.split('?')[0]} docFor={docFor} onSignIn={signIn} onWeb={goWeb}
                 setBusy={(v) => { setBusy(v); setDeckRun(v); }}
                 set={(fn) => setMsgs((ms) => ms.map((x) => (x.deck && x.deck.id === id ? { deck: fn(x.deck) } : x)))} />
             );
@@ -921,7 +925,7 @@ export default function DuckChatPage() {
             const id = m.tool.id;
             const docFor = (qq) => { const f = deckDocs.current[id]; if (!f) return null; const x = docOf(f.pages, qq, f.io, words); return { doc: x.doc, docName: f.n, docCut: x.cut }; };
             return (
-              <DuckTool key={id} d={m.tool} t={t} en={en} busy={busy} route={from.split('?')[0]} docFor={docFor} onSignIn={signIn}
+              <DuckTool key={id} d={m.tool} t={t} en={en} busy={busy} route={from.split('?')[0]} docFor={docFor} onSignIn={signIn} onWeb={goWeb}
                 onSend={(x) => send(x)} onOpen={(r) => navigate(r)}
                 setBusy={(v) => { setBusy(v); setDeckRun(v); }}
                 set={(fn) => setMsgs((ms) => ms.map((x) => (x.tool && x.tool.id === id ? { tool: fn(x.tool) } : x)))} />
@@ -1062,7 +1066,7 @@ export default function DuckChatPage() {
                   ))}
                 </div>
               )}
-              {m.chk && ['none', 'out', 'mixed', 'mineOut'].includes(m.chk.v) && !webDose(m, i) && canWeb(m, i) && <div className="pd-dkc-acts">{webBtn(i)}</div>}
+              {((m.chk && ['none', 'out', 'mixed', 'mineOut'].includes(m.chk.v)) || notIn(m)) && !webDose(m, i) && canWeb(m, i) && <div className="pd-dkc-acts">{webBtn(i)}</div>}
               {(() => {
                 // «أسئلة تانية عن الموضوع»: close ones the worker found, then the prepared ones on the same sections
                 if (i !== msgs.length - 1 || m.by === 'duck' || m.talk || (m.mode && m.mode !== 'teach') || busy) return null;

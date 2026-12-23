@@ -1701,11 +1701,18 @@ await item(112, 'the exam shapes read in 37 Drive files (2026-12-23): true/false
     page: file('سلايدات', 'شابتر 1.pdf', [text, q(1), tail, text, text, text, text], ['ص 1', 'ص 2', 'ص 2', 'ص 3', 'ص 4', 'ص 5', 'ص 6']) === 'seessss',
     exam: file('اختبارات', 'x.pdf', [text, q(1), text]) === 'eee' });
 });
+await item(113, 'a lecture read by eye (its lists look like options) comes back by its name, but never its piece with a question, and never from an exams folder', async () => {
+  const { kindsOf } = await from(path.join(SRC, '../duckKind.mjs'));
+  const text = 'Quality control is concerned with sampling, specifications and testing before the release of the materials.';
+  const list = 'Labels should bear at least the following information:\na) the name\nb) the batch number\nc) the status\nd) an expiry date', asks = 'What mass of KI is required to make the solution?\na) 1 g\nb) 2 g\nc) 3 g\nd) 4 g';
+  const file = (dir, name) => kindsOf({ path: ['y', 't', 's', dir], name }, [text, list, text, text, text, text, asks, text, text, text]).map((k) => k[0][0]).join('');
+  return all({ back: file('سلايدات', 'كيميا عامة.pdf') === 'ssssssesss', other: file('سلايدات', 'Copy of c6.pdf').includes('e', 1) && file('سلايدات', 'Copy of c6.pdf')[1] === 'e', folder: file('اختبارات', 'كيميا عامة.pdf') === 'e'.repeat(10) });
+});
 
 // the meter (owner, 2026-12-23): an older table without the three columns, on purpose
-await item(113, 'the meter: used, limit and parts from the server, nothing counted by asking; a returned question goes down; a key counts apart and falls back to the site', async () => {
+await item(114, 'the meter: used, limit and parts from the server, nothing counted by asking; a returned question goes down; a key counts apart and falls back to the site', async () => {
   const { L, D } = await sqlite(`CREATE TABLE sessions (token_hash TEXT PRIMARY KEY, account TEXT, seen INTEGER); CREATE TABLE accounts (id TEXT PRIMARY KEY, email TEXT, email_ok INTEGER, avatar TEXT)`);
-  const M = await import(pathToFileURL(path.join(SRC, 'duck.js')) + '?113'), now = Date.now(), day = new Date(now).toISOString().slice(0, 10), g0 = globalThis.fetch;
+  const M = await import(pathToFileURL(path.join(SRC, 'duck.js')) + '?114'), now = Date.now(), day = new Date(now).toISOString().slice(0, 10), g0 = globalThis.fetch;
   const e = { ...env(), DB: D, ADMIN_EMAILS: 'boss@x.co' }, go = async (p, b = {}) => { const r = await M.duck(p, { id: 'devM', ...b }, e, now, '7.7.7.7', 'https://x'); return { s: r[0], ...r[1] }; };
   const ids = near(/furosemide/i).slice(0, 2), t = 'الـ furosemide بيثبط Na-K-2Cl [1].', ask = (q, b) => { cache.clear(); return go('/duck/ask', { q, ids, ...b }); };
   const login = (tok, id, email) => { L.prepare('INSERT INTO accounts VALUES (?, ?, 1, NULL)').run(id, email); L.prepare('INSERT INTO sessions VALUES (?, ?, ?)').run(crypto.createHash('sha256').update(tok).digest('hex'), id, now); };

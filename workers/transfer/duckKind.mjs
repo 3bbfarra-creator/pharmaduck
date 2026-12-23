@@ -33,6 +33,9 @@ export function shapeOf(t) {
   if ((String(t).match(STEM) || []).length > 2 || (String(t).match(NAMED) || []).length > 1) return 'stems';
   return (String(t).match(KEY) || []).length > 7 ? 'key' : '';
 }
+// Lectures read by eye whose lists look like options (owner, 2026-12-23): what is marked in them comes back, but never a piece that asks something
+const LECTURES = ['ضمان وضبط جودة التصنيع الدوائي.pdf', 'Copy of العلاجات الدوائية.pdf', 'كيميا عامة.pdf'].map((x) => x.normalize('NFC'));
+const ASKS = /[?؟]|\b(?:which|each) of the following\b/i;
 // f: { path: folder names, name } · texts of its pieces, parts: their pages → [[kind: 'slide' | 'exam', why], …]
 export function kindsOf(f, texts, parts = []) {
   // the year, the term and the subject are the first three folders; what kind of files it holds comes after them
@@ -43,8 +46,10 @@ export function kindsOf(f, texts, parts = []) {
   // with the slides or the summaries goes piece by piece all the same (owner, 2026-12-23), and what is not sure there stays an exam: a
   // piece on a question's page, up to three between two questions, and one beside a question that has options or is in a file full of them
   if (by || (many && !study)) return shape.map((s) => ['exam', [by, s].filter(Boolean).join('+') || 'most']);
+  const lecture = LECTURES.includes(String(f.name).normalize('NFC').trim());
   const pages = new Set(at.map((i) => parts[i]).filter(Boolean));
   return shape.map((s, i) => {
+    if (lecture && !ASKS.test(texts[i]) && !SAYS.test(texts[i])) return ['slide', ''];
     if (s) return ['exam', s];
     const a = at.findLast((k) => k < i), z = at.find((k) => k > i), next = a === i - 1 || z === i + 1;
     if (z - a <= 4) return ['exam', 'between'];
