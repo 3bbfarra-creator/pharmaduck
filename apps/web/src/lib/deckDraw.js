@@ -12,7 +12,7 @@ import {
   Utensils, Factory, Cigarette, Scale, Clock, CircleCheck, CircleX, TrendingUp, TrendingDown, Zap, Eye, Sparkles, Bug,
   Hospital, TestTube, ChartColumn, Skull, Biohazard, Gauge, Layers, Check, Sun, Hand,
 } from 'lucide-react';
-import { keptOf, refsOf, pOf, fileName } from '@/lib/duckDeck';
+import { keptOf, refsOf, refPages, pOf, fileName } from '@/lib/duckDeck';
 import { desOf } from '@/lib/duckDesigns';
 
 export const ICONS = {
@@ -85,8 +85,8 @@ function iconImg(name, color, sw = 2) {
   const key = `${name}|${color}|${sw}`;
   if (icons.has(key)) return icons.get(key);
   const C = ICONS[name] || (name === 'tick' ? TICK : Sparkles);
-  const svg = renderToStaticMarkup(createElement(C, { size: 96, color, strokeWidth: sw }))
-    .replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
+  // lucide writes its own xmlns: a second one made the picture unreadable, and every icon's box empty (owner, 2026-12-23)
+  const svg = renderToStaticMarkup(createElement(C, { size: 96, color, strokeWidth: sw }));
   const p = new Promise((ok) => {
     const im = new Image();
     im.onload = () => ok(im);
@@ -135,12 +135,17 @@ function words(ctx, text, maxW) {
 // the biggest size between max and min at which text fits w×h (in at most `rows` lines), and its lines
 function fit(ctx, text, w, h, { max, min = 18, weight = 400, lh = 1.4, rows = 99 }) {
   ctx.textRendering = 'geometricPrecision';   // a line is shaped whole: word by word, Chrome gave «[4].» in English Arabic's diamond full stop
+  // a long word is written smaller, never broken («bronchoconstrictio-n»); a link has its own places to break
+  const long = String(text || '').split(/\s+/).filter((w) => /^[^/\d]{12,40}$/.test(w));
   for (let s = max; s >= min; s -= 2) {
     ctx.font = f(weight, s);
+    if (long.some((x) => ctx.measureText(x).width > w)) continue;
     const ls = words(ctx, text, w);
     if (ls.length <= rows && ls.length * s * lh <= h) return { s, ls, lh };
   }
+  // the size is set by the caller and the word is still too long for it: down to 18, before it is cut
   ctx.font = f(weight, min);
+  if (min > 18 && long.some((x) => ctx.measureText(x).width > w)) return fit(ctx, text, w, h, { max: min - 2, min: 18, weight, lh, rows });
   const ls = words(ctx, text, w);
   const n = Math.max(1, Math.min(rows, Math.floor(h / (min * lh))));
   if (ls.length > n) { ls.length = n; ls[n - 1] = ls[n - 1].replace(/\s*\S*$/, '') + '…'; }
@@ -188,7 +193,8 @@ function lines(ctx, L, x, y, w, { color, weight = 400, side = 'start', rtl, grad
   L.ls.forEach((ln, k) => {
     // an isolated name (coverLines) does not turn its line around: «Prepared by: ⁨محمد⁩»
     const own = AR.test(ln.replace(/\u2068[^\u2069]*\u2069?/g, '')) ? 'rtl' : 'ltr';
-    ctx.direction = side === 'center' || rtl ? own : 'ltr';   // a line with no Arabic in an Arabic deck keeps its full stop at its end
+    // a line with no Arabic in an Arabic deck keeps its full stop at its end, and an Arabic line in an English one its order
+    ctx.direction = side === 'center' || rtl || AR.test((ln.match(/\p{L}/u) || [''])[0]) ? own : 'ltr';
     const yy = y + L.s * (0.95 + k * L.lh);
     const mw = ctx.__rec ? ctx.measureText(ln).width : 0;
     if (side === 'center') { ctx.textAlign = 'center'; ctx.fillText(ln, x + w / 2, yy); rec(ctx, ln, x + w / 2 - mw / 2, yy, mw, L.s); return; }
@@ -414,7 +420,7 @@ function groupFit(ctx, ps, w, h, max, min) {
   return ps.map((p) => ptFit(ctx, p, w, 99999, min, min));
 }
 
-async function list(ctx, T, ps, x0, y0, w, h, rtl, numbered, top) {
+async function list(ctx, T, ps, x0, y0, w, h, rtl, numbered, top, from = 0) {
   const gap = 18, pad = 26, dot = numbered ? 58 : 40;
   const iw = w - pad * 2 - dot - 18;
   let Fs;
@@ -432,7 +438,7 @@ async function list(ctx, T, ps, x0, y0, w, h, rtl, numbered, top) {
     if (numbered) {
       rr(ctx, dx, y + pad - 4, dot, dot, dot / 2); ctx.fillStyle = shine(ctx, T, dx, y, dot, dot); ctx.fill();
       ctx.font = f(700, 28); ctx.fillStyle = T.ink; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.direction = 'ltr';
-      ctx.fillText(String(k + 1), dx + dot / 2, y + pad - 4 + dot / 2 + 1); ctx.textBaseline = 'alphabetic';
+      ctx.fillText(String(from + k + 1), dx + dot / 2, y + pad - 4 + dot / 2 + 1); ctx.textBaseline = 'alphabetic';
     } else {
       rr(ctx, dx + 8, y + pad + F.s * 0.32, 22, 22, 11); ctx.fillStyle = shine(ctx, T, dx, y, 30, 30); ctx.fill();
     }
@@ -573,9 +579,9 @@ async function body(ctx, T, x, d, rtl, n) {
   foot(ctx, T, x, d, rtl);
 }
 
-async function refsSlide(ctx, T, refs, d, rtl, n) {
+async function refsSlide(ctx, T, refs, d, rtl, n, from) {
   await head(ctx, T, { s: { t: rtl ? 'المراجع' : 'References', ic: 'book' } }, d, rtl, n);
-  await list(ctx, T, refs.slice(0, 10).map((t) => ({ t })), M, TOP, W - 2 * M, BOT - TOP, rtl, true, true);
+  await list(ctx, T, refs.map((t) => ({ t })), M, TOP, W - 2 * M, BOT - TOP, rtl, true, true, from);
 }
 
 /* Every slide the student kept, drawn: [{ canvas, notes }]. `scale` 1 = 1920×1080. */
@@ -601,7 +607,7 @@ export async function drawDeck(d, scale = 1) {
     await page((ctx) => body(ctx, T, x, d, rtl, k + 1), d.show.notes ? x.s.notes || '' : '');
   }
   const refs = refsOf(d, kept);
-  if (d.show.refs && refs.length) await page((ctx) => refsSlide(ctx, T, refs, d, rtl, kept.length + 1));
+  if (d.show.refs) for (const [k, r] of refPages(refs).entries()) await page((ctx) => refsSlide(ctx, T, r, d, rtl, kept.length + 1 + k, refPages(refs).slice(0, k).flat().length));
   return out;
 }
 

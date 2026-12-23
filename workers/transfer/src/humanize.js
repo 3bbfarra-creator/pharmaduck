@@ -28,7 +28,9 @@ const AR = `قواعد الأسلوب بالعربي (أهم من أي أسلو�
 export const humanRules = (lang) => (lang === 'en' ? EN : lang === 'ar' ? AR : `${EN}\n\n${AR}`);
 
 const isAr = (s) => (String(s).match(/[\u0600-\u06FF]/g) || []).length > (String(s).match(/[A-Za-z]/g) || []).length * 0.6;
-export const sentsOf = (t) => String(t).split(/(?<=[.!?؟](?:\s?\[[^\]]*\])?)\s+(?=["«(]?[\p{Lu}\u0600-\u06FF])/u).map((x) => x.trim()).filter(Boolean);
+// «Smith et al. [S1] أن 11.6%»: that point ends no sentence. In Arabic it cut each finding from its [S#], so no number after an
+// author's name was checked, and one study's results stood under another's name (2026-12-23)
+export const sentsOf = (t) => String(t).split(/(?<=[.!?؟](?:\s?\[[^\]]*\])?)(?<!\bet al\.(?:\s?\[[^\]]*\])?)\s+(?=["«(]?[\p{Lu}\u0600-\u06FF])/u).map((x) => x.trim()).filter(Boolean);
 
 /* ---------- the patterns ---------- */
 // a run-up that says nothing: it can go with no other change (`cutStock`), and is flagged wherever it stands

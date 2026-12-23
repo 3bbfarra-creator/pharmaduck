@@ -129,10 +129,16 @@ export default function DuckTool({ d, set, busy, setBusy, route, docFor, t, en, 
       const qs = had.length ? had.slice() : site.map((x) => ({ q: x.q, o: x.o, a: x.a, e: x.e, by: x.kind }));
       const groups = await sectionGroups(d, route, 6);
       up({ rev: undefined, short: 0 });
+      // two more than are missing, since the review takes out some: fewer come out only when that was not enough
       for (let b = 0; qs.length < d.n && b < 4; b++) {
         setSay(T('examAi').replace('{k}', qs.length + 1).replace('{n}', d.n));
         let got;
-        try { got = await json('exam', Q.exam(d, Math.min(10, d.n - qs.length), qs.slice(-15).map((x) => x.q.slice(0, 80))), groups[b % groups.length].ids); } catch (x) { if (x.code === 'nosrc' && qs.length) break; throw x; }
+        try { got = await json('exam', Q.exam(d, Math.min(10, d.n - qs.length + 2), qs.slice(-15).map((x) => x.q.slice(0, 80))), groups[b % groups.length].ids); } catch (x) {
+          // nothing of this part was backed by its source: a question from another part instead
+          if (x.code === 'nosrc' && b < 3 && b + 1 < groups.length) continue;
+          if (x.code === 'nosrc' && qs.length) break;
+          throw x;
+        }
         qs.push(...got.slice(0, d.n - qs.length));
       }
       up({ st: 'done', qs: had.length ? qs : qs.sort(() => Math.random() - 0.5), ans: had.length ? d.ans || {} : {}, fin: 0, keep: 0, at: Date.now(), short: qs.length < d.n ? d.n : 0 });

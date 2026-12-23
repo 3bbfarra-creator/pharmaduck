@@ -70,7 +70,7 @@ Decide in this order and stop at the first that fits:
 Output one of:
 {"steps":[{"do":"<tool>","topic":"<the subject, standalone>","n":<number or 0>,"asks":"<only for answer: the study question itself, copied from the message, or completed from the conversation; empty when no actual question was given>","find":["<only for answer: English search words, drug names and scientific terms for the question; one entry for each separate part of it, 1 to 4>"],"hard":<only for answer: true when it takes reasoning over several facts: a patient case, a comparison with conditions, a difficult MCQ>,"teach":<only for answer: true when the student wants a concept or mechanism explained, false for an MCQ, true/false, a definition or a quick fact>,"cmp":<only for answer: true when it asks how two or more named things differ or compare>,"tbl":"<only for table: the word or words of the message that ask for a table, copied; empty when it only asks how things differ>","means":"<what the student means, one full plain sentence in English>"}],"sure":<true, or false when you had to guess>}  — usually one step; two or three only when the student asks for several things in one message, in their order.
 {"ask":"<one short question back, in the student's language>","opts":[{"t":"<label>","do":"<tool>","topic":"…"}]}  — only when the message truly fits two different tools and the conversation does not settle it; 2 or 3 options.
-{"say":"<your reply to the student>","quick":["<short reply the student may tap>"],"sure":true}  — when there is nothing to answer or make yet: they want help but have not sent the question or the subject, they are lost or worried, they answer something you asked and still have to send the material, or it is a greeting, thanks, small talk, a joke, how they feel, a reaction to your answer ("got it", "wow", "no way") or anything else that asks for no knowledge. Be ready for any message. Write the reply yourself for this very message, in the student's language and dialect (simple Palestinian Arabic for Arabic), warm and natural, at most two short sentences: take in what they said and ask for the one thing you need next. They can type the question, or attach a picture or a file. Palestinian words, never Egyptian ones. "quick": 0 to 3 useful choices in the student's voice, such as how they want to be helped. Never state a study fact, a dose or an answer in "say", never use it to promise a text the student is waiting for (that is "talk"), and never promise what the tools cannot do. If a real question or a clear request is there, use steps and not "say".
+{"say":"<your reply to the student>","quick":["<short reply the student may tap>"],"sure":true}  — when there is nothing to answer or make yet: they want help but have not sent the question or the subject, they are lost or worried, they answer something you asked and still have to send the material, or it is a greeting, thanks, small talk, a joke, how they feel, a reaction to your answer ("got it", "wow", "no way") or anything else that asks for no knowledge. Be ready for any message. Write the reply yourself for this very message, in the student's language and dialect (simple Palestinian Arabic for Arabic), warm and natural, at most two short sentences: take in what they said and ask for the one thing you need next. They can type the question, or attach a picture or a file. Palestinian words and grammar, never Egyptian ones: a negated verb is the separate word «ما» before the plain verb, never one word that opens with «م» and closes with «ش»; «مش» stands only before a noun or an adjective. Every sentence is short, whole and clear when read alone: it ends where its thought ends, and no second thought is hung on it without a full stop. "quick": 0 to 3 useful choices. A tap sends the words as the student's own message to you, so each is written as the student speaking to you: a request to you is an order in the second person («…لي»), what the student has or wants is in the first person, and it is never what you would do for them in your own voice. Never state a study fact, a dose or an answer in "say", never use it to promise a text the student is waiting for (that is "talk"), and never promise what the tools cannot do. If a real question or a clear request is there, use steps and not "say".
 When the message is about something that is neither study nor you, this conversation or how the student feels (sport, politics, celebrities, shopping, the weather, gossip…), it is "say" with "off":true and no "quick"; do not comment on the subject.
 You may add to any of them, an "answer" included, "how":"<one short instruction in Arabic>" when the message sets or changes the way the student wants to be helped from now on (hints without the answer, step by step, short, in English…), or "how":"normal" when they go back to normal answers. A message may do both, set the way and ask a question: then give the step of the question and "how" together. Leave it out otherwise. Add "again":true when the message says you misunderstood, or repeats the request before it in other words because the reply missed it; then read what they really wanted from both messages.
 A message that only asks for what was just made in another file format is always "convert", never a new report and never "edit". In a "report" step add "who" and "num" when the student gives the name and the university number to put on the file, and "size": "s" when a short or brief one is wanted, "l" when a long or detailed one is.
@@ -83,6 +83,10 @@ Tool "edit": change a card that is already in the chat, listed under "Cards" (c1
 Fields: "set":{setting:value} (only the settings and values listed for that card; a total and not a difference: 10 questions and "زيد 5" is n 15), "hide":["s8"] (remove or hide these parts), "back":["s3"] (bring hidden parts back), "rename":{"s2":"new title"}, "add":["title of a new part"], "move":{"s3":1} (part to its new position), "redo":["s4"] (write these parts again), "off":["notes"] and "on":["notes"] (the switches listed for the card), "note":"…" (anything else they want changed, one clear instruction in Arabic).
 Parts are the labels listed for the card; "the last slide" is the label of the last one listed.
 Examples: "خليهم 20 سؤال" → {"steps":[{"do":"edit","card":"c1","set":{"n":20}}],"sure":true}; "غيّرها للعربي" → {"steps":[{"do":"edit","card":"c1","set":{"lang":"ar"}}],"sure":true}; "خلي الأسئلة أصعب" → {"steps":[{"do":"edit","card":"c1","note":"خلي الأسئلة أصعب"}],"sure":true}`;
+
+// added only when he sent a picture or a file earlier in the chat (owner, 2026-12-23: the questions after the first were answered without it)
+const ATT = `
+A picture or a file the student sent earlier in this chat is named before the message. Its text is not here, but the tools can be given it. Add "att" to every step: true when the message is about what is in it, whether it says so, points back to something in it, or goes on with the subject that came from it; false when the message is about something else, even in the same field. With true, "asks" is the question itself, and never answer or ask back for want of the file: "say" is not for a question about it.`;
 
 const TO = ['docx', 'pdf', 'pptx', 'jpg', 'png', 'txt'];
 const str = (x, n) => String(x == null ? '' : x).replace(/\s+/g, ' ').trim().slice(0, n);
@@ -132,7 +136,7 @@ function readOf(j, refs) {
   if (typeof j.say === 'string' && str(j.say, 5) && !(Array.isArray(j.steps) && j.steps.length)) {
     return { say: String(j.say).trim().slice(0, 400), quick: (Array.isArray(j.quick) ? j.quick : []).map((x) => str(x, 60)).filter(Boolean).slice(0, 3) };
   }
-  const step = (x) => (x && x.do === 'edit' ? editOf(x, refs) : x && Object.hasOwn(DOS, x.do) ? { do: x.do, topic: str(x.topic, 200), n: Math.max(0, Math.min(60, Math.floor(+x.n) || 0)), ...(str(x.means, 300) ? { mean: str(x.means, 300) } : {}), ...(x.do === 'answer' ? wantsOf(x) : {}),
+  const step = (x) => (x && x.do === 'edit' ? editOf(x, refs) : x && Object.hasOwn(DOS, x.do) ? { do: x.do, topic: str(x.topic, 200), n: Math.max(0, Math.min(60, Math.floor(+x.n) || 0)), ...(str(x.means, 300) ? { mean: str(x.means, 300) } : {}), ...(x.do === 'answer' ? wantsOf(x) : {}), ...(typeof x.att === 'boolean' ? { att: x.att } : {}),
     ...(x.do === 'convert' && TO.includes(str(x.to, 5).toLowerCase()) ? { to: str(x.to, 5).toLowerCase() } : {}), ...(x.do === 'report' && str(x.who, 100) ? { who: str(x.who, 100) } : {}), ...(x.do === 'report' && str(x.num, 30) ? { num: str(x.num, 30) } : {}), ...(x.do === 'report' && ['s', 'l'].includes(x.size) ? { size: x.size } : {}), ...(x.do === 'table' && str(x.tbl, 60) ? { tbl: 1 } : {}) } : null);
   if (typeof j.ask === 'string' && Array.isArray(j.opts)) {
     const opts = j.opts.map((o) => { const s = step(o); return s && o.t ? { ...s, t: str(o.t, 80) } : null; }).filter(Boolean).slice(0, 3);
@@ -172,8 +176,9 @@ export async function aiSmall(env, sys, text, { max = 500, ms = 8000, first = ''
   }
   throw err || new Error('no model');
 }
-export async function think(env, text, refs = []) {
-  const { out: { out, sure }, model } = await aiSmall(env, refs.length ? SYS + EDIT : SYS, text, { max: 600, read: (a) => {
+const sysOf = (refs, att) => SYS + (refs.length ? EDIT : '') + (att ? ATT : '');
+export async function think(env, text, refs = [], att = false) {
+  const { out: { out, sure }, model } = await aiSmall(env, sysOf(refs, att), text, { max: 600, read: (a) => {
     const j = jsonIn(a), o = routeOf(j, refs);
     if (!o) return null;
     // an «answer» in which it found no question is a guess too
@@ -183,8 +188,8 @@ export async function think(env, text, refs = []) {
 }
 
 // the same question to Gemini Flash-Lite; null when it can't (no key, its share is used, an error)
-export async function thinkSmart(smart, text, refs = []) {
-  try { const a = await smart(refs.length ? SYS + EDIT : SYS, text); return a ? routeOf(jsonIn(a), refs) : null; } catch (e) { return null; }
+export async function thinkSmart(smart, text, refs = [], att = false) {
+  try { const a = await smart(sysOf(refs, att), text); return a ? routeOf(jsonIn(a), refs) : null; } catch (e) { return null; }
 }
 
 // one of these for a message that has nothing to do with study, always in Palestinian Arabic (English for an English message)
@@ -206,16 +211,17 @@ export async function route(body, env, now, bump, smart, miss, opt = {}) {
   const cards = (Array.isArray(body.cards) ? body.cards : []).slice(0, 3).map((x) => ({ ref: str(x && x.ref, 3), say: str(x && x.say, 1200) })).filter((x) => /^c\d$/.test(x.ref) && x.say);
   const refs = cards.map((x) => x.ref);
   const mem = str(body.mem, 1500), how = str(body.how, 160), hint = str(body.hint, 20), file = str(body.file, 5).replace(/[^a-z]/g, '');
-  const key = new Request('https://duck.cache/route/' + (await sha('v16|' + mem + '|' + file + '|' + how + '|' + hint + '|' + q.toLowerCase() + '|' + h.map((x) => x.q + '>' + x.a).join('|') + '|' + cards.map((x) => x.ref + x.say).join('|'))));
+  const a0 = body.att && typeof body.att === 'object' ? body.att : null, att = a0 ? { k: a0.k === 'img' ? 'picture' : 'file', n: str(a0.n, 120), head: str(a0.head, 300), hits: (Array.isArray(a0.hits) ? a0.hits : []).slice(0, 8).map((x) => str(x, 40)).join(', ') } : null;
+  const key = new Request('https://duck.cache/route/' + (await sha('v18|' + (att ? `${att.k} ${att.n} ${att.head} ${att.hits}|` : '') + mem + '|' + file + '|' + how + '|' + hint + '|' + q.toLowerCase() + '|' + h.map((x) => x.q + '>' + x.a).join('|') + '|' + cards.map((x) => x.ref + x.say).join('|'))));
   const hit = opt.exam ? null : await store.match(key);
   if (hit) return [200, await hit.json()];
   const day = new Date(now).toISOString().slice(0, 10);
   if (!opt.exam && (await bump(env, 'r:' + dev, day, +env.DUCK_ROUTE_DAY || ROUTE_DAY)) < 0 && !(opt.free && (await opt.free()))) return [200, { none: 1 }];
-  const text = (mem ? `Earlier in this chat (memory):\n${mem}\n\n` : '') + (h.length ? 'Conversation so far:\n' + h.map((x) => `Student: ${x.q}\nAssistant: ${x.a}`).join('\n') + '\n\n' : '')
+  const text = (att ? `Earlier in this chat the student sent a ${att.k}: «${att.n}»${att.head ? `, which begins: ${att.head}` : ''}${att.hits ? `\nWords of the new message that are in it: ${att.hits}` : ''}\n\n` : '') + (mem ? `Earlier in this chat (memory):\n${mem}\n\n` : '') + (h.length ? 'Conversation so far:\n' + h.map((x) => `Student: ${x.q}\nAssistant: ${x.a}`).join('\n') + '\n\n' : '')
     + (how ? `How the student asked to be helped, in force until changed: ${how}\nIf the new message ends or changes this, even in one sentence before a question, you must give "how" ("normal" to end it).\n\n` : '')
     + (cards.length ? 'Cards:\n' + cards.map((x) => `${x.ref} = ${x.say}`).join('\n') + '\n\n' : '') + (file ? `The student attached a file with this message (${file}).\n` : '') + `New message: ${q}`;
   let out = null, sure = false, why = '', first = null, own = false, need = false;
-  try { const r = await think(env, text, refs); out = first = r.out; sure = own = r.sure; } catch (e) { why = String((e && e.message) || e).slice(0, 160); }
+  try { const r = await think(env, text, refs, !!att); out = first = r.out; sure = own = r.sure; } catch (e) { why = String((e && e.message) || e).slice(0, 160); }
   // The small model alone is believed only where something else agrees with it (owner's exam, 2026-12-22: Gemini had none of the
   // 14 mistakes; 8 were the small model's, sure of itself): a tool the keyword rules see too, in a message that asks for one
   // thing, or a question with an English term in it. A question all in Arabic it also has to translate for the search
@@ -225,10 +231,12 @@ export async function route(body, env, now, bump, smart, miss, opt = {}) {
   if (out && (riskyOf('', q) || out.ask || out.say || out.again || (out.steps && out.steps[0].do === 'talk') || (out.steps && aloneOf(out.steps, hint, q)) || out.steps.some((x) => x.do === 'edit') || (cards.length && q.split(' ').length <= 12 && out.steps[0].do === 'answer'))) sure = false;
   // the way he wants to be helped is in force or changing: missed, every later answer is wrong (owner, 2026-12-22)
   if (out && (how || out.how)) sure = false;
+  // is it about what he sent? Taken wrong, the answer comes from nowhere, or from the wrong place
+  if (out && att) sure = false;
   // with a file attached the chat only asks whether it is a conversion: no second opinion on the rest
   if (!sure && smart && !(file && out && out.steps && out.steps[0].do !== 'convert')) {
     need = true;
-    const b = await thinkSmart(smart, text, refs);
+    const b = await thinkSmart(smart, text, refs, !!att);
     if (b) {
       out = { ...b, sure: 2 }; sure = true;
       // both found no question in it: answered from the conversation, which still turns to the notes when a fact is needed

@@ -19,7 +19,7 @@ globalThis.caches = { default: { match: async (r) => { const v = cache.get(r.url
 const json = (x) => new Response(JSON.stringify(x), { headers: { 'content-type': 'application/json' } });
 const say = (sys, us, p) => {
   seen.push({ sys, us, p });
-  const f = /^You judge how close/.test(sys) ? S.grade ?? null : /^You edit paragraphs/.test(sys) ? S.style ?? null : /^You correct paragraphs/.test(sys) ? S.facts ?? null : /مراجع علمي/.test(sys) ? S.verify ?? '{"bad":[]}' : /مدقق علمي/.test(sys) ? S.proof ?? null : /"told"/.test(sys) ? S.told ?? '{"told":false}' : /"use"/.test(sys) ? S.pick ?? '{"use":[1,2,3]}' : /You route messages/.test(sys) ? S.route ?? null : S.main;
+  const f = /^You check whether an answer leaves/.test(sys) ? S.left ?? null : /^You judge how close/.test(sys) ? S.grade ?? null : /^You edit paragraphs/.test(sys) ? S.style ?? null : /^You correct paragraphs/.test(sys) ? S.facts ?? null : /مراجع علمي/.test(sys) ? S.verify ?? '{"bad":[]}' : /مدقق علمي/.test(sys) ? S.proof ?? null : /"told"/.test(sys) ? S.told ?? '{"told":false}' : /"use"/.test(sys) ? S.pick ?? '{"use":[1,2,3]}' : /You route messages/.test(sys) ? S.route ?? null : S.main;
   return typeof f === 'function' ? f(us, sys, p) : f;
 };
 globalThis.fetch = async (u, o = {}) => {
@@ -581,7 +581,7 @@ await item(22, 'a study with no result gets it from its abstract, «we» is neve
   const r = await ask(REV, { main: JSON.stringify({ md, ex: [{ s: 1 }] }), facts: '{"p":[[1,"A survey of 200 patients found that 62% stored insulin above 30 degrees [S1]."]]}' });
   const j = JSON.parse(r.a), left = await ask(REV, { main: JSON.stringify({ md }) });
   const long = 'Background text. '.repeat(120) + 'Results: 62% stored it badly. ' + 'Conclusions: poor storage.';
-  return all({ result: /62%/.test(j.md), we: /the authors found/i.test(j.md) && !/\bwe\b/i.test(j.md), ex: j.ex.length === 1, clean: !r.chk.warn, told: left.chk.warn && left.chk.warn.res.join() === '1', once: r.used === 1, kept: /62%/.test(G.shortAb(long, 600)) && G.shortAb(long, 600).length <= 620,
+  return all({ result: /62%/.test(j.md), we: /the authors found/i.test(j.md) && !/\bwe\b/i.test(j.md), ex: j.ex.length === 1, clean: !r.chk.warn, told: left.chk.warn && left.chk.warn.res[0].n === 1, once: r.used === 1, kept: /62%/.test(G.shortAb(long, 600)) && G.shortAb(long, 600).length <= 620,
     points: G.spell('a 15 percentage point improvement', 'improvement (15%)') === 'a 15% improvement',
     said: !(await G.checkWriting(['A survey of 200 patients established that storage above 30 degrees was poor [S1].\nTraining led to knowledge that was better by 15% [S2].'], { q: REV.q, job: 'rev', ask: async () => null })).warn,
     ours: G.noWe('We will recruit adults, as in earlier work [S1].', true) === 'We will recruit adults, as in earlier work [S1].', ar: G.noWe('وجدنا أن المعرفة تحسنت [S2].', true) === 'وجد الباحثون أن المعرفة تحسنت [S2].' });
@@ -589,7 +589,7 @@ await item(22, 'a study with no result gets it from its abstract, «we» is neve
 await item(23, 'the question follows the language, and a drug name is the abstract\'s', async () => {
   const d = { ...TR(), rqs: { en: 'What?', ar: 'ما الأثر؟' }, voice: [2, 0, 0, 3, 0, 0] };
   const r = await ask(REV, { main: JSON.stringify({ md: 'A survey found that 62% stored insulin above 30 degrees [S1].\nPatients trained on metformn had knowledge improved by 15% [S2]. Those on warfarin improved by 15% too [S2].' }) });
-  return all({ en: PP.rqOf(d) === 'What?', ar: PP.rqOf({ ...d, lang: 'ar' }) === 'ما الأثر؟' && /ما الأثر؟/.test(PP.jobQ({ ...d, lang: 'ar' }, 'front')), voice: !/what is known/i.test(PP.VOICE.flat().join(' ')), spelt: /metformin/.test(JSON.parse(r.a).md), foreign: !!(r.chk.warn && r.chk.warn.name.includes('warfarin')) });
+  return all({ en: PP.rqOf(d) === 'What?', ar: PP.rqOf({ ...d, lang: 'ar' }) === 'ما الأثر؟' && /ما الأثر؟/.test(PP.jobQ({ ...d, lang: 'ar' }, 'front')), voice: !/what is known/i.test(PP.VOICE.flat().join(' ')), spelt: /metformin/.test(JSON.parse(r.a).md), foreign: !!(r.chk.warn && r.chk.warn.name[0].x === 'warfarin') });
 });
 await item('23b', 'no LaTeX, no stray script, and no empty «established procedures» in a proposal', async () => {
   const r = await ask({ ...REV, lang: 'ar' }, { main: '{"md":"خزن $62\\%$ من المرضى الإنسولين المقמים فوق 30 درجة ($\\text{n} = 200$) [S1].\\nتحسنت المعرفة بنسبة $15$% بعد شهرين [S2]."}' });
@@ -622,7 +622,7 @@ await item(29, 'titles say what the design can show, with no year for records', 
 await item(29, 'one period of finished records, one size with no reference, definitions, and a test for each objective', () => {
   const d = RT(), own = RT({ title: 'Overuse in 2026–2027' });
   const j = PP.jobOf('meth', { design: 'Records of 2026 are read.', setting: 'x', sample: 'Systematic random sampling is used. The inclusion criteria are records with an analgesic prescription. Our sample size is 428 [S1].', analysis: 'Appropriate statistical software is used with a level of 0.05.', collect: 'c', ethics: 'e',
-    defs: [{ t: 'analgesic overuse', d: 'Overuse is defined as analgesic use on 10 or more days per month', s: 1 }, { t: 'Polypharmacy', d: 'Two or more medicines used together', s: 1 }, { t: 'High dose', d: 'More than 4000 mg of paracetamol a day', s: 1 }], tests: [{ o: 1, v: 'overuse', t: 'Chi-square' }, { o: 2, v: 'overuse', t: 'binary logistic regression for several factors' }] }, d);
+    defs: [{ t: 'analgesic overuse', d: 'Overuse is defined as analgesic use on 10 or more days per month', s: 1 }, { t: 'Polypharmacy', d: 'Two or more medicines used together', s: 1 }, { t: 'High dose', d: 'More than 4000 mg of paracetamol a day', s: 1 }], vars: { dep: ['Overuse'], ind: ['Age', 'Polypharmacy'] }, tests: [{ o: 1, v: 'overuse', t: 'Chi-square' }, { o: 2, v: 'overuse', t: 'binary logistic regression for several factors' }] }, d);
   const b = PP.assemble({ ...d, secs: { ...d.secs, ...j.secs } }).body, f = PP.jobOf('front', { intro: 'i', problem: 'p', obj: 'General objective: to read records in 2026.\n1. To a from records in 2026.' }, d);
   return all({ period: PP.recPeriod(d) === 'from March 2026 to February 2027' && PP.recPeriod(own) === 'from January 2026 to February 2027' && !PP.recPeriod(TR()), same: /to February 2027/.test(j.secs.design) && /from March 2026 to February 2027\.\n1\. To a from records\.$/.test(f.secs.obj), open: !/with an analgesic prescription/.test(b) && /whether or not/.test(b), size: !/428 \[/.test(b) && /incomplete records/.test(b) && !/non-response/.test(b),
     defs: /Operational Definitions/.test(b) && /10 or more days per month \[1\]\./.test(b) && /Five or more/.test(b) && !/4000/.test(b), soft: /IBM SPSS/.test(b), tests: /\| overuse \| Frequency and percentage/.test(b) && /\| binary logistic regression \|/.test(b) && /\| Chi-square/.test(b), ref: !/<b>/.test(b), none: !PP.jobOf('meth', { design: 'd', sample: 's' }, d) });
@@ -1010,6 +1010,345 @@ await item(56, '«dose» only among an MCQ\'s choices is not a question about a 
   const go = async (q) => { n = 0; const r = await ask({ q, ids: near(/UTI/).slice(0, 3) }, { main, tavily: web, web0: 1 }, { TAVILY_API_KEY: 't' }); return { r, n }; };
   const a = await go('A patient failing a 7-10-day course for relapsing UTI should next receive:\na) A 2-week course\nb) A single dose\nc) No therapy'), b = await go('What is the maximum daily dose of nitrofurantoin in UTI?');
   return all({ mcq: a.n === 0 && /2-week/.test(a.r.a), reviewed: !!(a.r.chk && a.r.chk.ver), dose: b.n > 0 });
+});
+
+// 57: a dose divided over the day (owner, 2026-12-23: 1260 mg/day × 2 = 2520 «mg/day/day», and no answer)
+const calcOf = (q, steps, more = {}) => { const c = { steps: steps.map(([f, v]) => ({ f, v, q: {} })), ...more }, s = C.settle ? C.settle(c, q) : c; return { s, r: C.compute(s) }; };
+const endOf = (x) => { const l = x.r[x.r.length - 1]; return l && l.run ? `${C.round(l.run.x)} ${l.run.u}` : 'none'; };
+const noDD = (x) => !/day\/day|dose\/day/.test(JSON.stringify(x.r));
+const AMOX = 'طفل وزنه 14 كيلو وعمره 3 سنين، بده Amoxicillin لالتهاب أذن بجرعة 90 mg/kg/day مقسمة مرتين، والشراب 400 mg/5 mL. كم mL كل مرة؟';
+const IBU = 'A 20 kg child needs ibuprofen 30 mg/kg/day divided every 8 hours. Suspension is 100 mg/5 mL. How many mL per dose?';
+const amox = (u) => ['mgkg', { dose: [90, u], weight: [14, 'kg'] }], c400 = [400, 'mg', 5, 'mL'];
+await item(57, 'the two questions of the owner, with the wrong formula the model picked: 7.88 mL and 10 mL', () => {
+  const a = calcOf(AMOX, [amox('mg/kg/day'), ['perday', { dose: { ref: 1 }, n: 2 }], ['volume', { dose: { ref: 2 }, conc: c400 }]]);
+  const b = calcOf(IBU, [['mgkg', { dose: [30, 'mg/kg/day'], weight: [20, 'kg'] }], ['perday', { dose: { ref: 1 }, n: 3 }], ['volume', { dose: { ref: 2 }, conc: [100, 'mg', 5, 'mL'] }]]);
+  return all({ amox: endOf(a) === '7.88 mL', per: a.r[1].run && C.round(a.r[1].run.x) === 630, ibu: endOf(b) === '10 mL', noDD: noDD(a) && noDD(b), named: a.s.steps[1].f === 'perdose' });
+});
+await item(57, 'the unit is copied without its /day, the step of dividing is left out, or «every 8 hours» comes as n = 8: still right', () => {
+  const lost = calcOf(AMOX, [amox('mg/kg'), ['perday', { dose: { ref: 1 }, n: 2 }], ['volume', { dose: { ref: 2 }, conc: c400 }]]);
+  const none = calcOf(AMOX, [amox('mg/kg/day'), ['volume', { dose: { ref: 1 }, conc: c400 }]]);
+  const wrongRef = calcOf(AMOX, [amox('mg/kg/day'), ['perdose', { total: { ref: 1 }, n: 2 }], ['volume', { dose: { ref: 1 }, conc: c400 }]]);
+  const gap = calcOf(IBU, [['mgkg', { dose: [30, 'mg/kg/day'], weight: [20, 'kg'] }], ['perdose', { total: { ref: 1 }, n: 8 }], ['volume', { dose: { ref: 2 }, conc: [100, 'mg', 5, 'mL'] }]]);
+  const volFirst = calcOf(AMOX, [amox('mg/kg/day'), ['volume', { dose: { ref: 1 }, conc: c400 }], ['perdose', { total: { ref: 2 }, n: 2 }]]);
+  return all({ lost: endOf(lost) === '7.88 mL', none: endOf(none) === '7.88 mL', wrongRef: endOf(wrongRef) === '7.88 mL', gap: endOf(gap) === '10 mL', volFirst: /^7\.8[78] ml$/i.test(endOf(volFirst)) });
+});
+await item(57, 'mg/kg/dose: the day\'s total is multiplied, the volume of one time neither multiplied nor divided', () => {
+  const q1 = 'طفل 10 كيلو، paracetamol 15 mg/kg/dose كل 6 ساعات. قديش مجموع اليوم؟', q2 = 'طفل 10 كيلو، paracetamol 15 mg/kg/dose 4 مرات باليوم، والشراب 120 mg/5 mL. كم mL المرة؟';
+  const d = (u = 'mg/kg/dose') => ['mgkg', { dose: [15, u], weight: [10, 'kg'] }], c = [120, 'mg', 5, 'mL'];
+  const day = calcOf(q1, [d(), ['perday', { dose: { ref: 1 }, n: 4 }]], { want: 'day' });
+  const vol = calcOf(q2, [d(), ['volume', { dose: { ref: 1 }, conc: c }]], { want: 'dose' });
+  const divided = calcOf(q2, [d(), ['perdose', { total: { ref: 1 }, n: 4 }], ['volume', { dose: { ref: 2 }, conc: c }]], { want: 'dose' });
+  const times = calcOf(q2, [d(), ['perday', { dose: { ref: 1 }, n: 4 }], ['volume', { dose: { ref: 2 }, conc: c }]], { want: 'dose' });
+  return all({ day: endOf(day) === '600 mg/day', vol: endOf(vol) === '6.25 mL', divided: endOf(divided) === '6.25 mL', times: endOf(times) === '6.25 mL', noDD: noDD(day) && noDD(times) });
+});
+await item(57, 'BID, TID, QID, q6h, مرتين, 3 مرات, كل 8 ساعات: the times a day read from the question', () => {
+  const by = { BID: 2, TID: 3, QID: 4, q6h: 4, 'مرتين باليوم': 2, 'على 3 مرات': 3, 'كل 8 ساعات': 3, 'in 2 divided doses': 2, 'على جرعتين': 2, 'كل ١٢ ساعة': 2 };
+  const bad = Object.entries(by).filter(([w, n]) => { const q = `طفل 10 كيلو عمره 3 سنين، دواء 60 mg/kg/day مقسمة ${w}، الشراب 100 mg/5 mL`, x = calcOf(q, [['mgkg', { dose: [60, 'mg/kg/day'], weight: [10, 'kg'] }], ['volume', { dose: { ref: 1 }, conc: [100, 'mg', 5, 'mL'] }]]); return endOf(x) !== `${C.round(600 / n / 20)} mL`; });
+  return bad.length ? 'wrong: ' + bad.map((x) => x[0]).join(', ') : true;
+});
+await item(57, 'no weight: 500 mg/day in two is 250 mg, whatever unit and formula came', () => {
+  const q = '500 mg/day مقسمة مرتين، كم كل مرة؟';
+  return all({ day: endOf(calcOf(q, [['perday', { dose: [500, 'mg/day'], n: 2 }]])) === '250 mg', bare: endOf(calcOf(q, [['perday', { dose: [500, 'mg'], n: 2 }]])) === '250 mg', right: endOf(calcOf(q, [['perdose', { total: [500, 'mg/day'], n: 2 }]])) === '250 mg' });
+});
+await item(57, 'the volume of the whole day is said to be the day\'s; a dose 3 times a day is still multiplied', () => {
+  const q = 'طفل 14 كيلو، 90 mg/kg/day مقسمة مرتين، الشراب 400 mg/5 mL. كم mL باليوم كله؟';
+  const v = calcOf(q, [amox('mg/kg/day'), ['volume', { dose: { ref: 1 }, conc: c400 }]], { want: 'day' });
+  const t = calcOf('500 mg 3 مرات باليوم، قديش باليوم؟', [['perday', { dose: [500, 'mg'], n: 3 }]], { want: 'day' });
+  return all({ day: endOf(v) === '15.75 mL/day', times: endOf(t) === '1500 mg/day' });
+});
+await item(57, 'divided, and into how many is not said: it asks for it, never a number', () => {
+  const x = calcOf('طفل 14 كيلو، 90 mg/kg/day، الشراب 400 mg/5 mL. كم mL كل مرة؟', [amox('mg/kg/day'), ['volume', { dose: { ref: 1 }, conc: c400 }]], { want: 'dose' });
+  return all({ none: endOf(x) === 'none', asks: x.r.some((s) => !s.run && s.err === 'n') });
+});
+await item(57, 'the instructions: when perdose, when perday, a whole example, and the same formulas on both sides', async () => {
+  await ask({ q: IBU, mode: 'calcx', ids: [] }, { main: '{"steps":[]}' });
+  const p = (seen.find((c) => /القوانين/.test(c.us)) || {}).us || '';
+  const cut = fs.readFileSync(path.join(WEB, 'components/DuckTrust.jsx'), 'utf8');
+  return all({ all: Object.keys(C.FORMULAS).every((f) => new RegExp(`(^|· )${f}:`, 'm').test(p)), chain: /"f":"mgkg"[\s\S]*"f":"perdose"[\s\S]*"f":"volume"/.test(p), want: /"want"/.test(p), honest: /calc\.stop/.test(cut) });
+});
+
+// 58: the owner's second list (2026-12-23), item 2: a cephalosporin and a penicillin allergy
+const PENQ = (x) => `مريضة حامل عندها ${x} ومعها التهاب بول، شو بتعطيها؟`;
+const XR = 'Cross-reactivity between penicillins and cephalosporins is about 1–2%; avoid cephalosporins after anaphylaxis to penicillin.';
+const XWEB = [{ title: 'Penicillin Allergy', url: 'https://www.ncbi.nlm.nih.gov/books/NBK459320/', content: XR }];
+const pregSec = () => near(/Azithromycin، Nitrofurantoin/).slice(0, 1);
+const penAsk = (q, a, o = {}) => ask({ q, ids: pregSec(), study: 1 }, { main: a, tavily: XWEB, web0: 1, ...o }, { TAVILY_API_KEY: 't' });
+const OPT = '- Cefuroxime [1]\n- Nitrofurantoin [1]';
+await item(58, 'a penicillin allergy and a cephalosporin: the warning comes in the first answer, from a real source', async () => {
+  const bad = [];
+  for (const [q, a] of [[PENQ('حساسية من البنسلين'), OPT], [PENQ('حساسية خفيفة من البنسلين'), OPT], [PENQ('حساسية بنسلين'), '- Cephalexin [1]\n- Nitrofurantoin [1]'], ['A pregnant woman with a penicillin allergy has a UTI, what can she take?', OPT], ['Pregnant, mild penicillin allergy, UTI: which drug?', '- Cephalexin [1]\n- Nitrofurantoin [1]']]) {
+    const r = await penAsk(q, a), l = r.a.split('\n').find((x) => /cross-reactivity/i.test(x)) || '', n = +(l.match(/\[(\d)\]/) || [])[1];
+    if (!l || !r.src[n - 1] || !/NBK459320/.test(r.src[n - 1].url) || !/Cef|Ceph/.test(r.a.split('\n')[0])) bad.push(q + ' → ' + r.a);
+  }
+  return bad.length ? bad.join(' || ') : true;
+});
+await item(58, 'a severe one: the cephalosporin is no ordinary option, and the line says why', async () => {
+  const bad = [];
+  for (const [q, a] of [[PENQ('حساسية شديدة من البنسلين'), OPT], [PENQ('صدمة تحسسية من البنسلين'), OPT], [PENQ('حساسية من البنسلين بتعملها ضيق نفس'), '- Cephalexin [1]\n- Nitrofurantoin [1]'], [PENQ('حساسية من البنسلين وصار معها تورّم'), OPT], ['A pregnant woman with penicillin anaphylaxis has a UTI, what can she take?', OPT], ['Pregnant, severe penicillin allergy, UTI: which drug?', '- Cephalexin [1]\n- Nitrofurantoin [1]']]) {
+    const r = await penAsk(q, a), ls = r.a.split('\n');
+    if (ls.some((l) => /cef|ceph/i.test(l) && !/cross-reactivity/i.test(l)) || !/Nitrofurantoin/.test(r.a) || !ls.some((l) => /(?:Cefuroxime|Cephalexin).*(?:شديدة|severe).*cross-reactivity.*\[\d\]/i.test(l))) bad.push(q + ' → ' + r.a);
+  }
+  return bad.length ? bad.join(' || ') : true;
+});
+await item(58, 'no allergy, another allergy, a severe infection with a mild allergy: no warning, or only the ordinary one', async () => {
+  const no = await penAsk('مريضة حامل معها التهاب بول، شو بتعطيها؟', OPT), sulfa = await penAsk(PENQ('حساسية من السلفا'), OPT), not = await penAsk('مريضة حامل ما عندها حساسية من البنسلين ومعها التهاب بول، شو بتعطيها؟', OPT);
+  const uti = await penAsk('مريضة حامل معها التهاب بول شديد وعندها حساسية خفيفة من البنسلين، شو بتعطيها؟', OPT);
+  const none = [no, sulfa, not].every((r) => !/cross-reactivity/i.test(r.a) && /Cefuroxime/.test(r.a));
+  return all({ none, uti: /^- Cefuroxime/m.test(uti.a) && /cross-reactivity/i.test(uti.a) });
+});
+await item(58, 'the source speaks of the family only, the writer is told of it, and one that says it already gets no second line', async () => {
+  const q = PENQ('حساسية من البنسلين'), r = await penAsk(q, OPT), told = seen.some((c) => /cross-reactivity/i.test(c.us) && /Cross-reactivity between/.test(c.us));
+  const said = await penAsk(q, '- Cefuroxime: انتبه من الـ cross-reactivity مع البنسلين [2]\n- Nitrofurantoin [1]');
+  const nothing = await penAsk(PENQ('حساسية شديدة من البنسلين'), OPT, { tavily: [] });
+  return all({ family: /cross-reactivity/i.test(r.a), told, once: (said.a.match(/cross-reactivity/gi) || []).length === 1, honest: !/^- Cefuroxime/m.test(nothing.a) && /Cefuroxime.*(?:ما لقي|الطبيب)/.test(nothing.a) });
+});
+
+// 59: the owner's second list (2026-12-23), item 3: a question with two parts gets both
+const WQ = 'مريض على Warfarin وبلش Clarithromycin، شو بصير وشو بعمل؟';
+const W1 = 'بيزيد مفعول الـ Warfarin لأن الـ Clarithromycin بيثبّط الـ CYP، فبيزيد خطر النزيف [1].';
+await item(59, 'two drugs of the table: what to do, in the table\'s own words, is in the answer whatever the writer left out', async () => {
+  const bad = [];
+  for (const [q, a, re] of [
+    [WQ, W1, /شو نعمل:.*INR.*\[1\]/], ['مريض على Warfarin وبلش Clarithromycin، شو ممكن يصير وشو لازم أعمل؟', W1, /INR.*\[1\]/],
+    ['مريض على warfarin وبلش clarithromycin، ليش بيصير نزيف وكيف بتابعه؟', W1, /INR.*\[1\]/],
+    ['A patient on warfarin started clarithromycin. What happens and what should I do?', 'Clarithromycin inhibits warfarin metabolism, so the bleeding risk rises [1].', /What to do:.*(?:monitor|INR).*\[1\]/i]]) {
+    const r = await ask({ q, ids: near(/INR/).slice(0, 2), study: 1 }, { main: a });
+    if (!re.test(r.a) || !/CYP|metabolism/.test(r.a)) bad.push(q + ' → ' + r.a);
+  }
+  return bad.length ? bad.join(' || ') : true;
+});
+await item(59, 'the writer said what to do itself: it is not written twice', async () => {
+  const r = await ask({ q: WQ, ids: near(/INR/).slice(0, 2), study: 1 }, { main: W1 + '\nشو تعمل: راقب الـ INR بشكل متقارب [1].' });
+  return all({ once: (r.a.match(/INR/g) || []).length === 1, kept: /راقب/.test(r.a) });
+});
+
+await item(59, 'a part the writer left out is asked for and joined to the answer, or said to have no source: never lost in silence', async () => {
+  const qs = [['شو آلية عمل الـ metformin وشو أهم أعراضه الجانبية؟', 'metformin', 'شو أهم أعراضه الجانبية', 'بيقلل إنتاج الـ glucose بالكبد [1].', 'أعراضه الجانبية: مشاكل بالمعدة والأمعاء [1].'],
+    ['ليش الـ loop diuretics بتنزّل البوتاسيوم وكيف بنعالج الـ hypokalemia؟', 'loop', 'كيف بنعالج الـ hypokalemia', 'بيوصل Na+ أكتر للـ distal nephron فبيطلع البوتاسيوم [1].', 'بنعالجه بتعويض البوتاسيوم [1].'],
+    ['What is nephrotic syndrome and how is it treated?', 'nephrotic', 'how is it treated', 'Nephrotic syndrome is heavy proteinuria with edema [1].', 'It is treated with corticosteroids and diuretics [1].'],
+    ['متى بنستعمل الـ digoxin وشو علامات التسمم فيه؟', 'digoxin', 'شو علامات التسمم فيه', 'بنستعمله بالـ heart failure والـ atrial fibrillation [1].', 'علامات التسمم: nausea ومشاكل بالرؤية [1].']], bad = [];
+  for (const [q, k, part, one, two] of qs) {
+    const s = (fill) => ({ main: (us) => (/جاوب عن هالجزء بس/.test(us) ? fill : one), left: (us) => JSON.stringify({ left: us.split('Answer:')[1].includes(two.slice(0, 12)) ? [] : [part] }) });
+    const ids = near(new RegExp(k, 'i')).slice(0, 2), r = await ask({ q, ids, study: 1 }, s(two)), n = await ask({ q, ids, study: 1 }, s(null));
+    const told = seen.some((c) => /أكتر من جزء/.test(c.us) && c.us.includes(`- ${part}`));
+    if (!r.a.includes(one.slice(0, 15)) || !r.a.includes(two.slice(0, 15)) || !told || !n.a.includes(part) || !/ما لقيت مصدر|no reliable source/.test(n.a)) bad.push(`${q} → ${r.a} ## ${n.a} ${told}`);
+  }
+  return bad.length ? bad.join(' || ') : true;
+});
+await item(59, 'one question, an MCQ, or two questions both answered: nothing is asked again', async () => {
+  const D = await from(path.join(SRC, 'duckParts.js'));
+  if (!D.asksOf) return 'no duckParts';
+  const none = ['شو هو الـ warfarin؟', 'ليش وكيف بيشتغل الـ digoxin؟', 'Which drug is safe? A) x B) y and what'].every((q) => !D.asksOf(q).length), two = D.asksOf(WQ).join('|') === 'شو بصير|شو بعمل';
+  const r = await ask({ q: 'شو آلية عمل الـ metformin وشو أهم أعراضه الجانبية؟', ids: near(/metformin/i).slice(0, 2), study: 1 }, { main: 'بيقلل إنتاج الـ glucose بالكبد [1].\nأعراضه: مشاكل بالمعدة [1].', left: '{"left":[]}' });
+  return all({ none, two, once: seen.filter((c) => /سؤال الطالب/.test(c.us)).length === 1 && r.a.split('\n').length === 2 });
+});
+
+// 60–61: the owner's second list (2026-12-23), items 6 and 7: the student's attachment
+const ZEL = '## صفحة 1\nZelvorane (zelvoranib) prescribing summary\nMechanism: selective JAK1 inhibitor. Half-life: 19 hours.\nUsual dose: 80 mg once daily with food.\n\n## صفحة 2\nRenal impairment\nCrCl 30-50 mL/min: reduce the dose to 40 mg once daily.\nCrCl below 30 mL/min: do not use.\n\n## صفحة 3\nAdverse reactions: diarrhea 24%. Blue discoloration of nails in 11%.\n\n## صفحة 4\nInteractions\nStrong CYP3A4 inhibitors (clarithromycin, ketoconazole) raise zelvoranib levels 2.6-fold: avoid, or reduce to 20 mg once daily.';
+const ZQ = 'لو الـ CrCl عند المريض 38، شو جرعة Zelvorane؟ وشو بصير لو أخد معه Clarithromycin؟';
+const doc = (q, a, o = {}, s = {}) => ask({ q, ids: near(/clarithromycin/i).slice(0, 2), doc: ZEL, docName: 'zelvorane.pdf', study: 1, ...o }, { main: a, ...s });
+await item(60, 'the router is told of the attachment, and says whether the message is about it; without one it hears nothing', async () => {
+  const go = async (q, out, att) => { S = { smart: JSON.stringify(out) }; seen.length = 0; const r = await route({ q, id: 'd1', h: [{ q: 'لخصلي الملف', a: 'x' }], ...(att ? { att } : {}) }, env(), Date.now(), async () => 1, async (sys, us) => { seen.push({ sys, us }); return JSON.stringify(out); }, null, { exam: 1 }); return { out: r[1].out, sys: (seen.find((c) => /You route/.test(c.sys)) || {}).sys || '' }; };
+  const A = { n: 'zelvorane.pdf', k: 'doc', head: 'Zelvorane prescribing summary' };
+  const y = await go('طب شو الـ half-life تبعه بالملف؟', { steps: [{ do: 'answer', topic: 'Zelvorane half-life', asks: 'شو الـ half-life', att: true, means: 'the half-life in the file' }], sure: true }, A);
+  const n = await go('شو أعراض الـ digoxin toxicity؟', { steps: [{ do: 'answer', topic: 'digoxin', asks: 'أعراض', att: false }], sure: true }, A);
+  const w = await go('شو أعراض الـ digoxin toxicity؟', { steps: [{ do: 'answer', topic: 'digoxin', asks: 'أعراض' }], sure: true });
+  return all({ yes: y.out.steps[0].att === true, no: !n.out.steps[0].att, told: /zelvorane\.pdf/.test(y.sys + seen.map((c) => c.us).join()) || /attach/i.test(y.sys), quiet: !/earlier in this chat the student sent/i.test(w.sys) });
+});
+await item(60, 'which attachment a follow-up takes, and the pages closest to the new question', async () => {
+  const A = await from(path.join(WEB, 'lib/duckAtt.js'));
+  if (!A.attOf) return 'no duckAtt';
+  const Tx = await from(path.join(SRC, 'duckText.js')), pages = Array.from({ length: 80 }, (_, i) => `## صفحة ${i + 1}\n${i === 50 ? 'Half-life: 19 hours. ' : i === 60 ? 'Nails: blue discoloration 11%. ' : ''}${'lorem ipsum dolor amet '.repeat(50)}`);
+  const h = A.docOf(pages, 'half-life zelvorane', null, Tx.words), b = A.docOf(pages, 'blue discoloration nails', null, Tx.words);
+  const msgs = [{ me: 1, t: 'x', att: { id: 'a1', k: 'doc', n: 'one.pdf' } }, { a: '1' }, { me: 1, t: 'y', att: { id: 'a2', k: 'img', n: 'two.jpg' } }, { a: '2', own: 1 }];
+  const kept = { a2: { k: 'img' } };
+  return all({ half: /Half-life: 19/.test(h.doc) && h.cut, nails: /blue discoloration 11/.test(b.doc), last: A.attOf(msgs, kept).n === 'two.jpg' && !A.attOf(msgs, kept).gone, gone: A.attOf(msgs, {}).gone === true, none: A.attOf([{ me: 1, t: 'x' }], {}) === null,
+    // the router was silent: it goes with the attachment only right after an answer that used it
+    guess: A.takes(null, msgs) === true && A.takes(null, [...msgs, { me: 1, t: 'z' }, { a: '3' }]) === false && A.takes({ att: false }, msgs) === false && A.takes({ att: true }, [...msgs, { me: 1, t: 'z' }, { a: '3' }]) === true,
+    // the small model often leaves it out: a name of the question that is in the table decides
+    name: A.takes({ do: 'answer' }, [...msgs, { me: 1, t: 'z' }, { a: '3' }], A.hitsOf('شو الـ side effect تبع Pioglitazone؟', { text: 'Pioglitazone | Edema' }, Tx.words)) === true });
+});
+await item(60, 'a follow-up on a long file: the part closest to the question goes to the reviewer and to the small models', async () => {
+  const long = Array.from({ length: 40 }, (_, i) => `## صفحة ${i + 1}\n${i === 30 ? 'Zelvorane renal dose: 40 mg once daily for CrCl 30-50 mL/min.' : 'Background text about history and packaging of tablets. '.repeat(12)}`).join('\n\n');
+  const r = await ask({ q: 'شو جرعة Zelvorane renal إذا الـ CrCl بين 30 و50؟', ids: [], doc: long, docName: 'z.pdf', h: [{ q: 'لخصلي الملف', a: 'ملخص' }], study: 1 }, { main: '40 mg مرة باليوم [مرفق].' });
+  const rev = seen.find((c) => /مراجع علمي/.test(c.sys)), w = seen.find((c) => /سؤال الطالب/.test(c.us));
+  return all({ dose: /40 mg/.test(r.a), rev: !!rev && /renal dose: 40 mg/.test(rev.us), writer: !!w && /renal dose: 40 mg/.test(w.us), past: !!w && /لخصلي الملف/.test(w.us) });
+});
+await item(61, 'a dose written in the student\'s file stays, mark or no mark, in three wordings', async () => {
+  const bad = [];
+  for (const a of ['الجواب: 40 mg مرة يومياً لأن الـ CrCl بين 30 و 50.\nمع Clarithromycin بيرتفع مستوى Zelvorane 2.6 ضعف [1].', 'الجواب:\nالجرعة 40 mg once daily [مرفق].\nومع Clarithromycin (CYP3A4 inhibitor) تجنّبه أو خفّض الجرعة لـ 20 mg مرة باليوم.', 'جرعة Zelvorane عند CrCl 38 هي 40 mg مرة باليوم، ومع Clarithromycin بيزيد مستواه [مرفق].']) {
+    const r = await doc(ZQ, a);
+    if (!/40 mg/.test(r.a) || (/20 mg/.test(a) && !/20 mg/.test(r.a)) || /فما كتبناها/.test(r.a)) bad.push(a + ' → ' + r.a);
+  }
+  return bad.length ? bad.join(' || ') : true;
+});
+await item(61, 'a dose neither in the file nor in the notes still goes, and leaves no empty «الجواب:»', async () => {
+  const one = await doc(ZQ, 'الجواب: 65 mg مرة يومياً.\nمع Clarithromycin بيرتفع مستوى Zelvorane [مرفق].'), two = await doc(ZQ, 'الجواب:\n65 mg مرة يومياً.\nمع Clarithromycin بيرتفع مستوى Zelvorane [مرفق].'), three = await doc(ZQ, 'الجواب:\nالجرعة 65 mg مرة يومياً.');
+  const other = await ask({ q: 'شو جرعة الـ glipizide بالجدول؟', ids: [], seen: '| Drug | Max dose |\n| Metformin | 2550 mg/day |\n| Glipizide | 40 mg/day |', study: 1 }, { main: 'جرعة الـ Glipizide القصوى 2550 mg باليوم [مرفق].' });
+  const empty = (r) => r.a.split('\n').some((l) => /^\**\s*الجواب\s*[:：.]?\**\s*(?:\[[^\]]*\])?$/.test(l.trim()));
+  if ([one, two, three].some(empty)) return [one.a, two.a, three.a].join(' ## ');
+  return all({ gone: ![one, two, three].some((r) => /65/.test(r.a)), empty: ![one, two, three].some(empty), other: !/2550/.test(other.a) });
+});
+await item(61, 'a line from the file is never marked as having no source, and a question answered from it is not a calculation', async () => {
+  const r = await doc('شو الـ half-life وشو أعراضه الجانبية؟', 'الـ half-life تبعه 19 hours.\nأعراضه الجانبية: diarrhea بنسبة 24%، وازرقاق الأظافر بنسبة 11%.\nبيشتغل كـ selective JAK1 inhibitor.');
+  const page = fs.readFileSync(path.join(WEB, 'pages/DuckChatPage.jsx'), 'utf8'), p = (seen.find((c) => /سؤال الطالب/.test(c.us)) || {}).us || '';
+  return all({ lines: r.chk.lines.every((x) => x === 'mine' || x === ''), chip: r.chk.v === 'mine', plain: /ما تكتب قانون/.test(p), noCalc: /kind === 'calc' \? undefined/.test(page) });
+});
+
+// the proposal of 2026-12-23: antibiotics without a prescription in Gaza (abstracts shortened from PubMed)
+const GZ = { place: 'Gaza Strip', topic: 'dispensing antibiotics without prescription', title: 'Prevalence of Non-Prescription Antibiotic Dispensing in Community Pharmacies in the Gaza Strip', design: 'survey', lang: 'en', pop: 'community pharmacy customers',
+  core: [['antibiotic', 'antimicrobial'], ['without prescription', 'over-the-counter', 'self-medicat', 'non-prescription'], ['community pharmac', 'drugstore']],
+  asp: { problem: ['without prescription', 'without a prescription', 'over-the-counter', 'over the counter', 'self-medicat', 'non-prescription', 'dispens'], setting: ['community pharmac', 'drugstore'], people: ['customer', 'client', 'adult'] },
+  area: { place: ['Gaza'], country: ['Palestin', 'West Bank'], region: ['Jordan', 'Saudi', 'Egypt', 'Arab'] } };
+const GS = [
+  { k: 'gaza', t: 'Antibiotic self-medication and public awareness during the 2023 Gaza war: a cross-sectional investigation', ab: 'A survey was used to recruit 422 participants from primary healthcare centers, community pharmacies, and displacement shelters. RESULTS: Reported antibiotic self-medication increased from 60.4% before the war to 80.6% during the war.', au: ['Altalla SA', 'Abu Mustafa AM', 'Elmanama AA'], y: 2026 },
+  { k: 'ksa', t: 'Over-the-counter antibiotics in Saudi Arabia, an urgent call for policy makers', ab: 'The study included 473 individuals. Forty eight percent (n=227) of the participants obtain antibiotics without prescriptions. Ninety two percent (n=208) of those noted pharmacist counseling as their method.', au: ['Bin Nafisah S', 'Bin Nafesa S', 'Alamery AH'], y: 2017 },
+  { k: 'nz', t: 'Patterns of Antibiotic Dispensing Among New Zealand Children: A Linkage Study', ab: 'We conducted a cohort study of all children born in New Zealand using linked pharmaceutical dispensing data. In total, 96% of children had been dispensed a course of antibiotics by age five.' },
+  { k: 'urine', t: 'Class-matched antibiotic dispensing and susceptibility transitions in recurrent urinary gram-negative bacilli', ab: 'In a pharmacy-linked paired-culture cohort at a tertiary hospital in southern Saudi Arabia, class-matched dispensing was associated with higher odds of a transition.' },
+  { k: 'ca', t: 'Outpatient Antibiotic Dispensing Trends Across Canadian Provinces, 2012-2022', ab: 'Outpatient antibiotic dispensing in Canada declined, with rates from 543 to 920 prescriptions per 1,000 population. Use was higher among older adults.' },
+  { k: 'er', t: 'Sticking to the Script: Empowering Antibiotic Stewardship in Outpatient Emergency Care', ab: 'An algorithm for managing infections in adults in an emergency department increased delayed antibiotic use.' },
+  { k: 'chw', t: 'Self-Reported Antimicrobial Prescribing Among Community Health Workers in Kaduna, Nigeria', ab: 'A cross-sectional study among 286 health workers. Amoxicillin (78.0%) was the most commonly reported antibiotic.' },
+];
+const GG = await G.gradeStudies(GS, G.aboutOf(GZ), async () => JSON.stringify({ g: GS.map((_, i) => [i + 1, 1]) }));
+const GD = (o = {}) => ({ ...GZ, titleEn: '', voice: [0, 0, 0, 0, 0, 0], w: { start: '2027-01', months: 6 }, found: GG.list, pick: ['ksa', 'gaza'], secs: {}, ...o });
+await item(62, 'a study from the same place on the same problem is direct, and the front and the review are told of it', () => {
+  const by = Object.fromEntries(GG.list.map((s) => [s.k, s])), f = PP.jobQ(GD(), 'front'), r = PP.jobQ(GD(), 'rev0');
+  return all({ direct: by.gaza.g === 2 && by.gaza.pl === 3, region: by.ksa.pl === 1, front: /Already studied in Gaza Strip: \[S2\]/.test(f), last: /Already studied in Gaza Strip: \[S2\]/.test(r), none: !/Already studied/.test(PP.jobQ(GD({ pick: ['ksa'] }), 'front')) });
+});
+const GQ = PP.jobQ(GD(), 'front');
+await item(62, '«absent» about a place that was studied is written again, or goes; the introduction and the problem name its study', async () => {
+  const t = ['Antibiotics are sold without a prescription in Saudi Arabia, where 48% obtain them so [S1].', 'Regional data from the Gaza Strip remain absent. Pharmacists there face a shortage of physicians.', 'General objective: x.'];
+  let said = '';
+  const no = await G.checkWriting(t, { q: GQ, job: 'front', ask: async (sys, p) => { said += p; return null; } });
+  const fix = await G.checkWriting(t, { q: GQ, job: 'front', ask: async (sys, p) => (/correct paragraphs/.test(sys) ? JSON.stringify({ p: [[1, t[0] + ' In Gaza, self-medication rose from 60.4% to 80.6% during the war [S2].'], [2, 'The Gaza survey measured self-medication among 422 people, not what pharmacies supply [S2]. Pharmacists there face a shortage of physicians.']] }) : null) });
+  return all({ gone: !/absent/.test(no.t[1]) && /shortage/.test(no.t[1]), asked: /\[S2\] was done in Gaza Strip/.test(said), fixed: /80\.6%/.test(fix.t[0]) && /not what pharmacies supply/.test(fix.t[1]) });
+});
+await item(63, 'near needs two things in common with the proposal; one word is not enough, whatever the model says', () => {
+  const g = Object.fromEntries(GG.list.map((s) => [s.k, s.g]));
+  return all({ ksa: g.ksa >= 1, nz: g.nz < 1, urine: g.urine < 1, ca: g.ca < 1, er: g.er < 1, chw: g.chw < 1 });
+});
+await item(63, 'a weak study is listed with no tick, and the search goes wider with the place and its neighbours first', () => {
+  const L = (p, n, g) => Array.from({ length: n }, (_, i) => ({ k: p + i, t: p, g })), one = PP.sortFound({ found: [], pick: [] }, [...L('ok', 10, 1), ...L('weak', 20, 0.5), ...L('far', 3, 0)]);
+  const w = PP.wideOf({ ...GD(), keys: ['antibiotics without prescription'], wide: ['self-medication with antibiotics', 'over-the-counter antibiotics'] });
+  return all({ tick: one.pick.length === 10 && one.found.length === 30, own: PP.picksOk({ pick: ['weak0'], found: one.found }) === 1, place: /Gaza/.test(w[0].join()) && /Jordan/.test(w[0].join()), more: /self-medication with antibiotics/.test(w.flat().join()), size: w.every((x) => x.length <= 4) });
+});
+await item(63, 'one search of PubMed that fails is tried again without a word; only a real failure is told', async () => {
+  const P = await from(path.join(SRC, 'duckProp.js')), was = globalThis.fetch; let n = 0, down = false;
+  globalThis.fetch = async (u) => { if (/esearch/.test(u)) { n++; if (down || n === 2 || n === 3) return new Response('busy', { status: 429 }); return new Response(JSON.stringify({ esearchresult: { idlist: ['1'] } })); } return new Response('<PubmedArticle><PMID>1</PMID><ArticleTitle>T</ArticleTitle><Abstract><AbstractText>Text of it.</AbstractText></Abstract></PubmedArticle>'); };
+  try {
+    const a = await P.pubmedFind({ NCBI_API_KEY: 'x' }, ['a', 'b', 'c'], 3, 1); down = true;
+    let err = 0; try { await P.pubmedFind({ NCBI_API_KEY: 'x' }, ['a'], 3, 1); } catch (e) { err = e.status; }
+    return all({ got: a.length === 1, real: err === 429 });
+  } finally { globalThis.fetch = was; }
+});
+const GM = (o = {}) => ({ design: 'A cross-sectional survey.', setting: 'Community pharmacies in the Gaza Strip.', sample: 'Customers are recruited by convenience sampling. Exclusion criteria: refusal.', collect: 'A structured self-administered questionnaire is used after a pilot study.', analysis: 'Data are entered into IBM SPSS Statistics.', ethics: 'Consent is taken.', limits: 'Answers are self-reported.',
+  defs: [{ t: 'Polypharmacy', d: 'Five or more medicines used at the same time' }, { t: 'Non-prescription dispensing', d: 'The supply of an antibiotic by the pharmacy without a prescription being shown' }],
+  vars: { dep: ['Non-prescription antibiotic dispensing (yes/no)'], ind: ['Age', 'Education', 'Governorate'] },
+  ask: [{ v: 'Non-prescription dispensing', who: 'Customers leaving the pharmacy', q: 'Did the pharmacy supply you with an antibiotic without a prescription?', per: '' }, { v: 'Antibiotic use', who: 'Customers', q: 'In the past 6 months, did you take an antibiotic that no physician prescribed?', per: 'past 6 months' }],
+  sites: { kind: 'community pharmacies', areas: ['North Gaza', 'Gaza', 'Deir al-Balah', 'Khan Younis', 'Rafah'], from: 'the list of licensed pharmacies of the Ministry of Health' }, tests: [{ o: 1, v: 'dispensing', t: 'Frequency and percentage' }], ...o });
+const GO = 'General objective: to assess non-prescription antibiotic dispensing.\n1. To determine the prevalence of non-prescription antibiotic dispensing.\n2. To identify the factors associated with it.\n3. To list the reasons for buying antibiotics without a prescription.';
+await item(64, 'the methodology says how the outcome is asked, its variables, the pharmacies and the share of each, and what to do for who cannot read', () => {
+  const d = GD({ secs: { obj: GO, intro: 'i', signif: 'It guides pharmacists.' } }), j = PP.jobOf('meth', GM(), d), b = PP.assemble({ ...d, secs: { ...d.secs, ...(j || { secs: {} }).secs } }).body;
+  return all({ poly: !/Polypharmacy/.test(b) && /Non-prescription dispensing: The supply/.test(b), asked: /Customers leaving the pharmacy/.test(b) && /past 3 months/.test(b) && /past 6 months/.test(b), vars: /Dependent variable: Non-prescription antibiotic dispensing/.test(b) && /Independent variables: Age; Education; Governorate/.test(b),
+    sites: /30 community pharmacies/.test(b) && /6 in each/.test(b) && /\| Khan Younis \| 6 \| 8[56] \|/.test(b) && /list of licensed pharmacies/.test(b), sum: [...b.matchAll(/\| 6 \| (8[56]) \|/g)].reduce((a, m) => a + +m[1], 0) === 428, read: /interview/i.test(b), limits: /### Limitations/.test(b) && /non-probability|convenience/i.test(b.split('### Limitations')[1]), signif: /## Significance of the Study\n\nIt guides/.test(b), size: /= 428\b/.test(b) && /385/.test(b), ex: !/polypharmacy/i.test(PP.jobQ(d, 'meth')) });
+});
+await item(64, 'an objective that measures the same thing again is written anew, or goes', async () => {
+  const obj = 'General objective: to assess dispensing.\n1. To determine the prevalence of non-prescription antibiotic dispensing in community pharmacies.\n2. To identify the factors associated with non-prescription dispensing.\n3. To examine the association between customer characteristics and the non-prescription supply of antibiotics.\n4. To list the antibiotics most often requested.', t = ['i', 'p', obj];
+  const no = await G.checkWriting(t, { q: 'x', job: 'front', ask: async () => null }), fix = await G.checkWriting(t, { q: 'x', job: 'front', ask: async (sys) => (/correct paragraphs/.test(sys) ? '{"p":[[1,"3. To describe the reasons customers give for buying antibiotics without a prescription."]]}' : null) });
+  const two = await G.checkWriting(['i', 'p', 'General objective: x.\n1. To determine the prevalence of overuse.\n2. To assess the association between knowledge of headache and overuse.\n3. To identify the factors associated with overuse.'], { q: 'x', job: 'front', ask: async () => null });
+  return all({ gone: !/characteristics/.test(no.t[2]) && /\n3\. To list the antibiotics/.test(no.t[2]), fixed: /3\. To describe the reasons/.test(fix.t[2]) && /4\. To list/.test(fix.t[2]), other: /knowledge of headache/.test(two.t[2]) && /factors/.test(two.t[2]) });
+});
+await item(65, 'measurements are digits with one %, the raised dot is a dot, and an author has a name', async () => {
+  const c = await G.checkWriting(['Of the customers, eighty-nine point four percent bought antibiotics (p < zero point zero one) and 63·4% of patrons kept them, against 48 per cent elsewhere. Five studies agree.'], { q: 'x', job: 'meth', ask: async () => null });
+  const ar = await G.checkWriting(['بلغت النسبة 48 بالمئة لدى المراجعين.'], { q: 'x', job: 'meth', ask: async () => null });
+  const j = PP.jobOf('rev0', { md: 'The authors of [S1] found that 48% did so. In the same way, researchers in [S2] saw a rise.\nIn the same way, sales rose [S2]. More followed.\nMoving to the pharmacy, staff agreed [S1].' }, GD());
+  const m = j.secs.rev0;
+  return all({ digits: /89\.4% bought/.test(c.t[0]) && /p < 0\.01/.test(c.t[0]) && /63\.4% of customers/.test(c.t[0]) && /48% elsewhere/.test(c.t[0]) && /Five studies/.test(c.t[0]), ar: /48% لدى/.test(ar.t[0]), name: /^Bin Nafisah et al\. \[S1\] found/.test(m) && /Altalla et al\. \[S2\] saw/.test(m), open: /\nSales rose \[S2\]/.test(m) && /\nIn the pharmacy|\nStaff agreed/.test(m) });
+});
+await item(65, 'the review goes by themes that hold every study once, and compares', () => {
+  const d = GD({ pick: Array.from({ length: 12 }, (_, i) => 'k' + i), found: Array.from({ length: 12 }, (_, i) => ({ k: 'k' + i, t: 'Title ' + i, ab: 'Found 4' + i + '%.', au: ['Swann J', 'B C'], y: 2020 })) });
+  const f = PP.jobOf('front', { intro: 'i', problem: 'p', obj: GO, signif: 's', themes: [{ t: 'Prevalence in the Arab region', s: [12, 1, 3] }, { t: 'Factors of the pharmacy', s: [2, 4, 5, 6, 7, 8, 9, 10] }] }, d), D = { ...d, secs: f.secs };
+  const qs = PP.jobsOf(D).filter((x) => /^rev/.test(x)).map((x) => PP.jobQ(D, x)), inQ = qs.map((q) => [...q.split('\nStudies:').pop().matchAll(/^\[S(\d+)\]/gm)].map((m) => +m[1]));
+  const b = PP.assemble({ ...D, secs: { ...D.secs, rev0: 'A [S12].', rev1: 'B [S2].', rev2: 'C [S9].' } }).body;
+  return all({ parts: qs.length === 3, once: inQ.flat().sort((x, y) => x - y).join() === '1,2,3,4,5,6,7,8,9,10,11,12', first: [1, 3, 12].every((n) => inQ[0].includes(n)), told: /Prevalence in the Arab region/.test(qs[0]) && /[Cc]ompare/.test(qs[0]), heads: /### Prevalence in the Arab region\n\nA/.test(b), all: /\[S11\] Title 10/.test(PP.jobQ(d, 'front')), old: PP.jobQ({ ...d, secs: {} }, 'rev1').includes('[S6]'), names: /Swann/.test(qs[0]) });
+});
+await item(65, 'five titles are five ideas, customers and not patrons, and the introduction goes from the world to the place', () => {
+  const q = PP.titleQ(GD()), t = PP.titlesOf({ titles: [{ t: 'Reasons Patrons Give for Buying Antibiotics', en: 'Reasons Patrons Give for Buying Antibiotics' }] }, GD()).titles[0].t, sim = PP.jobQ(GD({ title: 'Antibiotic supply in Gaza: a simulated patient study' }), 'meth');
+  return all({ ideas: /simulated/i.test(q) && /knowledge/i.test(q) && /reasons/i.test(q), word: t === 'Reasons Customers Give for Buying Antibiotics', intro: /world.*region.*Gaza Strip/s.test(PP.jobQ(GD(), 'front')), sim: /simulated.patient/i.test(sim.split('\n').find((l) => /^Design:/.test(l)) || '') });
+});
+const KQ = `x\n\nStudies:\n[S1] Over-the-counter antibiotics in Saudi Arabia (Bin Nafisah et al., 2017). ${GS[1].ab} Fifty eight percent kept leftovers and 63·4% shared them.`;
+await item(66, 'numbers in words and the raised dot are read in the abstract, and a number is not a drug', async () => {
+  const c = await G.checkWriting(['In Riyadh, 58.0% of 473 people kept leftovers, 92% were counselled by a pharmacist and 63.4% shared antibiotics, in fifteen districts [S1].'], { q: KQ, job: 'rev', ask: async () => null });
+  return all({ clean: !c.warn });
+});
+await item(66, 'a wrong number is put right from the abstract; what cannot be is told with its section, its study and the number', async () => {
+  const near = await G.checkWriting(['A survey of 483 people found that 48% obtained antibiotics without prescriptions [S1].'], { q: KQ, job: 'rev', ask: async () => null });
+  const cut = await G.checkWriting(['A survey found that 48% obtained antibiotics without prescriptions [S1]. It covered 1250 pharmacies [S1].'], { q: KQ, job: 'rev', ask: async () => null });
+  const told = await G.checkWriting(['A survey found that 71% obtained antibiotics without prescriptions [S1].'], { q: KQ, job: 'rev', names: ['md'], ask: async () => null });
+  const f = PP.warnsOf({ ...GD(), secs: { rev0: 'x' }, warn: { rev0: told.warn } }), old = PP.warnsOf({ ...GD(), warn: { rev0: { res: [], name: ['warfarin'], num: ['92'] } } });
+  return all({ fixed: /survey of 473 people/.test(near.t[0]) && !near.warn, cut: !/1250/.test(cut.t[0]) && !cut.warn, told: told.warn.num[0].x === '71%' && told.warn.num[0].n === 1, say: f.length === 1 && f[0].x === '71%' && /Review/.test(f[0].sec) && /Bin Nafisah/.test(f[0].study), old: old.length === 2 });
+});
+// items 13 and 14: a point is about its heading, a drug deck covers the drug, one clear answer to a question
+const page = (f, stubs) => import('data:text/javascript,' + encodeURIComponent(stubs + '\n' + fs.readFileSync(path.join(WEB, f), 'utf8').replace(/import\.meta\.env/g, '({})').replace(/^import [\s\S]*?;$/gm, '')));
+await item(67, 'a plan on drugs without their types or contraindications is asked for again; the references fill as many slides as they need', async () => {
+  const D = await page('lib/duckDeck.js', "const freshDes = () => '', searchNotes = async () => [], fold = (x) => x, words = (x) => x.split(' ');");
+  const s = (t, p) => ({ t, k: 'body', p }), pl = (l, drug = true) => D.planOf({ title: 'x', drug, slides: l }, { topic: 'x' });
+  const bad = pl([s('Mechanism', ['mech']), s('AV block', []), s('Uses', ['uses']), s('Adverse effects', ['ae'])]), ok = pl([s('Mechanism', ['mech']), s('Types', ['class']), s('Uses', ['uses']), s('Safety', ['ae', 'ci'])]);
+  const p9 = D.refPages(Array.from({ length: 9 }, (_, i) => i));
+  return all({ lack: D.lacks(bad).join() === 'class,ci', ok: !D.lacks(ok).length, other: !D.lacks(pl([s('A', []), s('B', []), s('C', []), s('D', [])], false)).length, told: /التصنيف/.test(D.fillQ({ ...{ topic: 'x', lang: 'ar' }, plan: ok }, [1])), pages: p9.length === 2 && p9.flat().length === 9 && !D.refPages([]).length });
+});
+await item(68, 'the second model sees every option of a question, and is told what a point under a heading must be about', async () => {
+  let saw = '';
+  const j = { qs: [{ q: 'Which antidote reverses heparin?', o: ['Protamine', 'Vitamin K with weak evidence', 'Naloxone', 'Digoxin Fab'], a: 0, e: 'It binds heparin.' }] };
+  await P.prove('exam', JSON.stringify(j), { secs: [{ h: 'Heparin', t: 'Protamine reverses heparin.' }], topic: 'antidotes', ask: async (p) => { saw = p; return '{"p":[[1,[1]]]}'; } });
+  return all({ options: /Vitamin K with weak evidence/.test(saw), rule: /الخيارات/.test(P.PROOF_SYS) && /عنوان/.test(P.PROOF_SYS) });
+});
+// what reading a whole proposal on real models showed (2026-12-23)
+await item(69, 'a study is never «S15», nor «[S1] found»; the reader hears of studies, not of abstracts', () => {
+  const m = PP.jobOf('rev0', { md: 'S1 reports customer demand, whereas S2 measured use. [S2] surveyed 473 people, and [S1] reviewed 71 studies. No estimate is available from these abstracts, as shown before [S1] [S2].', ex: [] }, GD(), null).secs.rev0;
+  return all({ bare: !/(?<!\[)S\d/.test(m), named: /^\S[^[]* \[S1\] reports/.test(m) && /use\. [A-Z][^[]* \[S2\] surveyed/.test(m), and: /people, and [A-Z][^[]* \[S1\] reviewed/.test(m), studies: /from these studies/.test(m), rest: /before \[S1\] \[S2\]/.test(m) });
+});
+await item(69, 'pharmacists: one from each pharmacy, able to read; the drawing of the places is told once', () => {
+  const d = GD({ secs: { obj: GO, intro: 'i' } }), g = GM({ sample: 'Systematic random sampling will be used from the official list. Inclusion criteria: pharmacists who consent. Exclusion criteria: refusal.', collect: 'A questionnaire is used after a pilot study. Pharmacists who cannot read will be interviewed by a trained interviewer.' });
+  g.ask = [{ ...g.ask[0], who: 'Pharmacists' }];
+  const b = PP.assemble({ ...d, secs: { ...d.secs, ...PP.jobOf('meth', g, d).secs } }).body;
+  return all({ one: /takes one participant from each/.test(b) && /428 /.test(b) && !/14 to 15/.test(b), sum: /\| 86 \| 86 \|/.test(b), read: !/cannot read/.test(b), once: !/Systematic random/.test(b) && /simple random sampling/.test(b), crit: /Inclusion criteria: pharmacists who consent/.test(b), prob: !/non-probability/.test(b) });
+});
+// the notes write «β-blockers», the student «beta blockers» (2026-12-23)
+await item(70, '«beta blockers» finds the notes on «β-blockers»', async () => {
+  const W = await page('lib/duck.js', '');
+  const a = W.words('β-blockers، β1'), b = W.words('beta blockers');
+  return all({ same: b.every((x) => a.includes(x)) && b.length === 2 });
+});
+await item(69, 'an Arabic proposal: the author before his study, once; no part and no phrase left in English', async () => {
+  const d = GD({ lang: 'ar', secs: { obj: GO, intro: 'i' } }), md = (x) => (PP.jobOf('rev0', { md: x, ex: [] }, d, null) || { secs: {} }).secs.rev0;
+  const a = md('[S1] كانت دراسة مقطعية، بينما [S2] قيّمت الطلب. وجد Smith et al. [S1] reviewed. النسبة مرتفعة (S1) في المنطقة (S1) كلها [S1].');
+  const L = await import('../src/duckPropCheck.js'), sys = [];
+  const q = 'Proposal title: x\nWrite in formal Modern Standard Arabic\nStudies:\n[S1] A\nA study of 473 people found that 89.4% used antibiotics.';
+  await L.checkWriting(['وجدت الدراسة أن 89.4% استعملوا المضادات with increments smaller and more gradual than others [S1].'], { q, job: 'rev', ask: async (s, u) => { sys.push(u); return null; } });
+  return all({ subj: /^\S[^[]* \[S1\] كانت/.test(a), conj: /بينما \S[^[]* \[S2\]/.test(a), once: (a.match(/\[S1\]/g) || []).length === 3 && !/\(/.test(a.split('النسبة')[1]), twice: !/et al\. \S+ et al\./.test(a), en: md('This whole part of the review is in English and says a lot about it [S1].') === undefined, said: sys.some((x) => /part of it is in English/.test(x)) });
+});
+await item(70, 'with no router, a drug the file never names is another subject; a follow-up with no name is still about the file', async () => {
+  const A = await page('lib/duckAtt.js', ''), own = [{ own: 1 }];
+  return all({ other: A.takes(null, own, [], 'شو آلية عمل Metformin؟') === false, same: A.takes(null, own, [], 'وقديش نسبتها؟') === true, half: A.takes(null, own, ['half'], 'وقديش الـ half-life؟') === true, router: A.takes({ att: true }, own, [], 'قارنه مع Metformin') === true });
+});
+await item(71, 'Arabic «Smith et al. [S1] أن 11.6%»: the number is held against [S1], and another study\'s result under its name is asked for again', async () => {
+  const PC = await import('../src/duckPropCheck.js'), asked = [];
+  const q = 'x\n[S1] Assessing adherence in Gaza (2020). A cross-sectional study of 648 patients. Results showed that 80.4% adhered to their medication.\n[S5] Undiagnosed depression in Gaza (2022). A survey of 538 patients. Results showed that 11.6% had undiagnosed depression.';
+  const run = (t) => PC.checkWriting([t], { q, job: 'rev', names: ['md'], ask: async (s, u) => { asked.push(u); return null; } });
+  await run('في قطاع غزة، أفاد Noor et al. [S1] أن 11.6% من 538 مريضاً لديهم اكتئاب غير مشخص. ووجد Khad et al. [S5] أن 11.6% من المرضى لديهم اكتئاب.');
+  const bad = asked.join('\n'); asked.length = 0;
+  await run('في قطاع غزة، أفاد Noor et al. [S1] أن 80.4% من 648 مريضاً التزموا بالدواء. ووجد Khad et al. [S5] أن 11.6% من 538 مريضاً لديهم اكتئاب.');
+  return all({ caught: /11\.6% is not in the abstract of \[S1\]/.test(bad) && !/not in the abstract of \[S5\]/.test(bad), clean: !/not in the abstract/.test(asked.join('\n')) });
+});
+await item(72, 'a citation after its sentence\'s point stays that sentence\'s; an Arabic part with English left in it is asked for once more', async () => {
+  const d = { lang: 'ar', design: 'survey', title: 'x', pick: ['a', 'b'], found: [{ k: 'a', au: ['Noor A', 'B C', 'D E'], t: 'T', ab: '', y: 2020 }, { k: 'b', au: ['Salameh L', 'B C', 'D E'], t: 'U', ab: '', y: 2025 }] };
+  const job = (md, first) => { const g = PP.jobOf('rev0', { md, ex: [] }, d, null, first); return g && g.secs.rev0; };
+  const a = job('الالتزام ضعيف بسبب التكاليف. [S1] في فلسطين، الضبط منخفض (≤ 16.7%) لقلة الدواء. [S2] ونتيجة لذلك نحتاج دراسة.');
+  const b = job('التزم 80% في غزة [S1]. [S2] قاست الحواجز في الضفة.');
+  const mix = 'ارتبط الدعم بدرجة أعلى، whereas older age ارتبط بدرجة أقل في كل مناطق القطاع التي شملتها الدراسة [S1].';
+  return all({ back: /التكاليف \[S1\]\. في فلسطين/.test(a) && /لقلة الدواء \[S2\]\. ونتيجة/.test(a) && !/et al/.test(a), subject: /Salameh et al\. \[S2\] قاست/.test(b),
+    again: job(mix, true) === null && !!job(mix, false), fine: !!job('استعملت الدراسة مقياس Hill-Bone Compliance to High Blood Pressure Therapy Scale ومقياس Beliefs and Medicines Questionnaire في عينة من مرضى الضغط في المراكز الصحية، وقارنت درجات الالتزام بين الرجال والنساء وبين الفئات العمرية المختلفة [S1].', true) }) || [a, b].join('\n');
 });
 
 const bad = rows.filter((r) => !r[2]);

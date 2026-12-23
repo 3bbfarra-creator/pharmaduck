@@ -68,6 +68,15 @@ const DO = {
   en: ['They can be given together with the usual follow-up.', 'They can be given together if needed, with monitoring and attention to symptoms.', 'Better to avoid the combination and choose an alternative; if it is needed, only by the doctor\'s decision and with close monitoring.'],
 };
 const TODO = /شو (?:ب)?نعمل|شو العمل|what to do/i;
+// what the table itself says to do («لازم مراقبة INR»), which has to be in the answer (owner, 2026-12-23)
+const ACT = /لازم|مراقب|راقب|متابع|تابع|تجنب|ممنوع|ما بيعتمد|بديل|فاصل|افصل|ساعات|خفف|قلل|وقف|عدل|monitor|avoid|separat|hours|alternative|reduce|adjust|\bstop|switch|follow/i;
+const plain = (s) => String(s).replace(/[\u064B-\u0652\u0640]/g, '');
+const adviceOf = (p) => plain(p.why).split(/[،.]\s*/).map((x) => x.trim().replace(/^(?:ف|و)(?=لازم|الافضل|الأفضل)/, '')).filter((x) => ACT.test(x) && !/^كلا|^الكلا/.test(x)).join('، ');
+// the answer does say it: something to do, and what to watch by its name (INR, البوتاسيوم, 4 ساعات)
+const saysDo = (a, p) => { const l = plain(a).split(/\n|[.؛]\s/).filter((x) => ACT.test(x)), key = (adviceOf(p).match(/INR|البوتاسيوم|\d+(?= ساعات)/) || [])[0]; return l.length > 0 && (!key || l.some((x) => x.includes(key) || (key === 'البوتاسيوم' && /potassium|\bK\b/i.test(x)))); };
+const doLine = (p, n, en) => `${en ? 'What to do' : 'شو نعمل'}: ${en ? (/INR/.test(p.why) ? 'Monitor the INR closely. ' : '') + DO.en[p.sev] : [adviceOf(p), DO.ar[p.sev]].filter(Boolean).join('. ')} [${n}]`;
+// an answer in words about a pair of the table: what to do is added when it is not there
+export const withAdvice = (q, pairs, a) => pairs.reduce((s, p, k) => (p.sev && (s.includes(`[${k + 1}]`) || /تداخل|interact/i.test(s)) && !saysDo(s, p) ? `${s}\n${doLine(p, k + 1, isEn(q))}` : s), a);
 const MECH = /(?:ال)?آلي[ةه]|mechanism/i;
 // the answer: yes or no and how bad (the table's), then the AI's lines · pairs[k] is source k + 1
 export function ddiAnswer(q, pairs, body) {
@@ -82,7 +91,8 @@ export function ddiAnswer(q, pairs, body) {
       : [p.sev ? `نعم، في تداخل بين ${p.a} و ${p.b} [1].` : `لأ، ما في تداخل مهم بين ${p.a} و ${p.b} [1].`, `الشدة: ${L[p.sev]} [1].`];
     // the table's reason is written in Arabic only, so an English answer says so
     if (!MECH.test(rest)) rest = `${en ? 'Mechanism (the site\'s note, in Arabic)' : 'الآلية'}: ${p.why} [1].${rest ? '\n' + rest : ''}`;
-    if (!TODO.test(rest)) rest += `\n${en ? 'What to do' : 'شو نعمل'}: ${(en ? DO.en : DO.ar)[p.sev]}`;
+    if (!TODO.test(rest)) rest += `\n${p.sev ? doLine(p, 1, en) : `${en ? 'What to do' : 'شو نعمل'}: ${(en ? DO.en : DO.ar)[0]}`}`;
+    else if (p.sev && adviceOf(p) && !saysDo(rest, p)) rest += ` ${en ? '' : adviceOf(p)} [1]`.replace(/ +/g, ' ');
     return [...head, rest.trim()].filter(Boolean).join('\n');
   }
   const some = pairs.some((p) => p.sev);

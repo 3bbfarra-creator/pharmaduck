@@ -8,10 +8,11 @@
       title, summary and references slides) and downloads a .pptx made here by pptxgenjs (loaded only then).
    Both worker modes use DECK_SYS (workers/transfer/src/duck.js) instead of the chat's rules. Pictures are only the site's
    own pictures of the sections a slide cites, never made up. */
-import { searchNotes } from '@/lib/duck';
+import { searchNotes, words } from '@/lib/duck';
 import { freshDes } from '@/lib/duckDesigns';
 
 export const FILL_N = 4;
+const DECK_IDS = 8;   // the most the worker reads (its DECK_IDS)
 export const N_OPTS = [6, 8, 10, 12, 15];
 export const LANGS = ['en', 'ar', 'mix'];
 export const AUDS = ['doc', 'class', 'grad'];
@@ -93,14 +94,23 @@ const spec = (d) => [
   d.note ? `طلب الطالب (مهم): ${d.note}` : '',   // lib/duckEdit.js
 ].filter(Boolean).join('\n');
 
+// what a deck on drugs has to say (owner, 2026-12-23: one on beta blockers had a slide on AV block and none on their types)
+const PARTS = {
+  mech: 'آلية العمل', class: 'التصنيف أو الأنواع مع أمثلة أدوية', uses: 'الاستعمالات', ae: 'الأعراض الجانبية', ci: 'موانع الاستعمال والتداخلات',
+};
+// a drug deck's parts that no slide has: the plan is asked for once more with them
+export const lacks = (plan) => (plan && plan.drug && plan.slides.length >= 4 ? Object.keys(PARTS).filter((k) => !plan.slides.some((s) => (s.p || []).includes(k))) : []);
+export const lackQ = (l) => `\n\nالخطة السابقة ناقصها: ${l.map((k) => PARTS[k]).join('، ')}. ضيفهم، وادمج أو احذف سلايد أبعد عن الموضوع عشان يضل العدد نفسه.`;
 export const outlineQ = (d) => [
   `بدي برزنتيشن فيه ${d.n} سلايدات محتوى (غير سلايد العنوان والمراجع).`,
   spec(d),
   'رتّب السلايدات زي عرض حقيقي: مقدمة أو تعريف، بعدين المحتوى بترتيب منطقي (مثلاً: Pathophysiology, Diagnosis, Treatment…)، وآخر سلايد «Summary» أو «الخلاصة».',
+  `drug: true إذا العرض عن دواء أو صنف أدوية، غير هيك false. لما true الخطة لازم تغطي كل هدول: ${Object.entries(PARTS).map(([k, v]) => `${v} ("${k}")`).join('، ')}. اللي ما بيوسعه العدد ادمجه مع غيره بسلايد واحد وعنوانه بيحكي الاتنين. سلايد كامل عن مرض أو عرَض جانبي واحد بس بعد ما يتغطوا كلهم.`,
+  'p لكل سلايد: قائمة الأجزاء اللي عنوانه بيغطيها من هدول، أو [] إذا ما بيغطي ولا وحدة.',
   'k لكل سلايد: "intro" أو "body" أو "case" أو "sum" (الأخير بس).',
   'الصيغة بالضبط:',
   `ic: أيقونة للعرض كله من هدول بس: ${ICON_NAMES.join(' ')}`,
-  '{"title":"عنوان العرض","sub":"سطر تحت العنوان","ic":"pill","slides":[{"t":"عنوان السلايد","k":"intro"}]}',
+  '{"title":"عنوان العرض","sub":"سطر تحت العنوان","ic":"pill","drug":true,"slides":[{"t":"عنوان السلايد","k":"body","p":["mech"]}]}',
 ].join('\n');
 
 export const fillQ = (d, pos) => [
@@ -110,6 +120,7 @@ export const fillQ = (d, pos) => [
   d.plan.slides.map((s, k) => `${k + 1}. ${s.t}`).join('\n'),
   `اكتب هلأ السلايدات رقم ${pos.map((k) => k + 1).join('، ')} بس (n = رقمها بالخطة)، كل واحد بعنوانه من الخطة، وما تكرر معلومة بسلايد تاني من الخطة.`,
   'سلايد «sum» نقاطه أهم الرسائل من العرض كله.',
+  ...pos.filter((k) => (d.plan.slides[k].p || []).length).map((k) => `سلايد ${k + 1} لازم يغطي: ${d.plan.slides[k].p.map((x) => PARTS[x]).join('، ')}.`),
   ...pos.filter((k) => d.plan.slides[k].note).map((k) => `بسلايد ${k + 1} الطالب طلب: ${d.plan.slides[k].note}`),
   [
     'كل سلايد إله شكل lay، اختاره حسب محتواه ونوّع (ما يكون أكتر من سلايدين ورا بعض بنفس الشكل):',
@@ -120,14 +131,25 @@ export const fillQ = (d, pos) => [
     '- "list": نقاط عادية لما ما بيزبط غيرها.',
   ].join('\n'),
   'كل نقطة {"h","t"}: h عنوانها أو مصطلحها (1–4 كلمات، ممكن فاضي بـ list)، و t سطر واحد قصير (≤ 14 كلمة). ما تخلط عربي وإنجليزي بنفس السطر: المصطلح الإنجليزي مكانه h.',
+  't بينقرأ بعد h كجملة عنه: فاعله هو h نفسه، وكلامه عن h وعن عنوان السلايد بس. اللي بيخص مرض أو دواء أو مستقبِل تاني مكانه نقطة لحالها بعنوانها أو سلايد تاني.',
   `ic: أيقونة للسلايد من هدول بس: ${ICON_NAMES.join(' ')}. ونقطة بـ cards ممكن يكون إلها ic كمان.`,
   'الصيغة بالضبط:',
   '{"slides":[{"n":1,"t":"عنوان السلايد","lay":"cards","ic":"flask","pts":[{"h":"Metallothionein","t":"بروتين بيخزّن الكادميوم بالكبد والكلى","ic":"drop"}],"notes":"ملاحظات المتكلم","src":[1]},{"n":2,"t":"…","lay":"compare","cols":["Acute","Chronic"],"pts":[{"h":"","t":"…","c":0},{"h":"","t":"…","c":1}],"notes":"…","src":[]}]}',
 ].join('\n\n');
 
-// the sections a deck reads: its topic (and the plan's titles), searched like a question
-export async function idsOf(d, extra = '', route = '') {
-  try { return (await searchNotes(`${d.topic} ${extra}`.slice(0, 400), route, 6)).map((x) => x.i); } catch { return []; }
+// the sections a deck reads: its topic, and each slide's own subject. Searched as one line, the slides together found what they
+// share and not what each is about: the types of a class were in the notes, and the slide on them came out empty (2026-12-23)
+const LOOK = { mech: 'mechanism of action', class: 'classification generations types selective', uses: 'indications', ae: 'adverse effects', ci: 'contraindications interactions' };
+export async function idsOf(d, slides = [], route = '') {
+  const qs = [d.topic, ...slides.map((s) => `${d.topic} ${s.t} ${(s.p || []).map((x) => LOOK[x]).join(' ')}`)];
+  try {
+    const l = await Promise.all(qs.map((q, k) => searchNotes(q.slice(0, 400), route, k ? 3 : 20))), out = new Set();
+    // the sections named after the topic first: «β-blockers» itself came 12th, after every section that only mentions them
+    const tw = words(d.topic), own = (x) => tw.length > 0 && tw.every((w) => words(`${x.h} ${x.en}`).includes(w));
+    l[0].filter(own).slice(0, 4).forEach((x) => out.add(x.i));
+    for (let k = 0; k < 6; k++) l.forEach((x) => x[k] && out.add(x[k].i));
+    return Array.from(out).slice(0, DECK_IDS);
+  } catch { return []; }
 }
 
 // the AI's JSON, even wrapped in ``` or with a word before it, or with a trailing comma
@@ -144,10 +166,10 @@ export const sid = () => Math.random().toString(36).slice(2, 8);
 const str = (x, n) => String(x == null ? '' : x).replace(/\s+/g, ' ').trim().slice(0, n);
 export function planOf(j, d) {
   if (!j || !Array.isArray(j.slides)) return null;
-  const slides = j.slides.map((s) => ({ i: sid(), t: str(s && (s.t || s.title), 120), k: ['intro', 'body', 'case', 'sum'].includes(s && s.k) ? s.k : 'body' }))
+  const slides = j.slides.map((s) => ({ i: sid(), t: str(s && (s.t || s.title), 120), k: ['intro', 'body', 'case', 'sum'].includes(s && s.k) ? s.k : 'body', p: (Array.isArray(s && s.p) ? s.p : []).filter((x) => PARTS[x]) }))
     .filter((s) => s.t).slice(0, 20);
   if (slides.length < 2) return null;
-  return { title: str(j.title, 140) || d.topic, sub: str(j.sub, 160), ic: ICON_NAMES.includes(j.ic) ? j.ic : '', slides };
+  return { title: str(j.title, 140) || d.topic, sub: str(j.sub, 160), ic: ICON_NAMES.includes(j.ic) ? j.ic : '', drug: j.drug === true, slides };
 }
 // the plan's slides still to write, FILL_N at a time: [[position…]…]
 export function chunksOf(d) {
@@ -206,4 +228,7 @@ export function refsOf(d, kept) {
   }));
   return Array.from(seen.keys());
 }
+// six to a slide, which fit at a size that is read from a seat: ten on one ran off its end
+const REF_N = 6;
+export const refPages = (l) => { const m = Math.ceil(l.length / REF_N), n = Math.ceil(l.length / (m || 1)); return Array.from({ length: m }, (_, k) => l.slice(k * n, k * n + n)); };
 // the editable PowerPoint: lib/deckPptx.js · the drawn one: lib/deckDraw.js

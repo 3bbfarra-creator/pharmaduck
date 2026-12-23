@@ -7,6 +7,7 @@ import { useLanguage } from '@/hooks/useLanguage.jsx';
 import QuackDuck, { DuckWalk } from '@/components/QuackDuck.jsx';
 import { twIsDev } from '@/lib/tweaks';
 import { askDuck, myKey, chapterAsk, chapters, stepsOf, seePic, words, routeMsg, foldChat, readyQs, matchReady } from '@/lib/duck';
+import { attOf, docOf, hitsOf, takes, textOf, DOC_MAX } from '@/lib/duckAtt';
 import { cardsOf, cardOf, applyEdit } from '@/lib/duckEdit';
 import { deckAsk, newDeck } from '@/lib/duckDeck';
 import DuckDeck from '@/components/DuckDeck.jsx';
@@ -178,35 +179,10 @@ function Bar({ n, busy, idle, box, bar, onSubmit, children }) {
 /* A picture or a file with the question (owner, 2026-12-20: «امكانية ارسال صور أو ملفات ويقرأها عشان يجاوب»).
    A picture is made small here (PIC_SIDE, JPEG) and read by the worker's /duck/see first; the chat keeps only a tiny copy.
    A file (.pdf .pptx .docx .txt .md) is read here by lib/builder/read.js (text, OCR for scanned pages), the
-   whole file, and goes as text (docOf, below); the chat keeps its name only. */
+   whole file, and goes as text (docOf in lib/duckAtt.js); the chat keeps its name only. */
 const PIC_SIDE = 1600;
 const FILE_MAX = 30 * 1024 * 1024;
-// the whole file is read (owner, 2026-12-21: «خلي الملف يقرأ كله مش بس 25 صفحة»); up to DOC_MAX characters of it go
-// with a question: all of it when it fits, else the pages closest to the question (docOf), in their order
-const DOC_MAX = 60000;
-// io.left: pages whose pictures are still being read (attach, below); the note keeps the duck from saying «مش بملفك» too soon
-function docOf(pages, q, io) {
-  if (io && io.left) {
-    const d = docOf(pages, q);
-    return { ...d, doc: `(ملاحظة: الصور اللي جوّا الملف لسا عم تنقرا. إذا الجواب مش بالنص، احكي للطالب إنه ممكن يكون جوّا صورة، وإنه يرفق الملف مرة تانية ويستنى تخلص قراءة الصور.)\n\n${d.doc}` };
-  }
-  const all = pages.join('\n\n');
-  if (all.length <= DOC_MAX) return { doc: all, cut: false };
-  const qw = new Set(words(q));
-  const score = pages.map((p, i) => {
-    const pw = words(p);
-    return [qw.size ? pw.filter((w) => qw.has(w)).length / Math.sqrt(pw.length + 1) : 0, i];
-  });
-  // nothing in the question to go by (a summary): the pages in order, as many as fit
-  const order = score.some(([v]) => v > 0) ? score.sort((a, z) => z[0] - a[0]).map(([, i]) => i) : pages.map((_, i) => i);
-  const keep = new Set();
-  let len = 0;
-  for (const i of order) {
-    if (len + pages[i].length > DOC_MAX) continue;
-    keep.add(i); len += pages[i].length + 2;
-  }
-  return { doc: pages.filter((_, i) => keep.has(i)).join('\n\n'), cut: true };
-}
+// the whole file is read (owner, 2026-12-21: «خلي الملف يقرأ كله مش بس 25 صفحة»); what goes with a question: docOf (lib/duckAtt.js)
 const ACCEPT = 'image/*,.pdf,.pptx,.docx,.txt,.md';
 async function shrink(file, side, q) {
   const bm = await createImageBitmap(file);
@@ -289,8 +265,9 @@ export default function DuckChatPage() {
   const navigate = useNavigate();
   const from = (loc.state && loc.state.from) || '/';
   const [chats, setChats] = useState(loadChats);
-  const [cur, setCur] = useState(null);           // the open chat's id; null = a new chat not saved yet
-  const [msgs, setMsgs] = useState([]);
+  const was = loc.state && loc.state.chat && chats.find((c) => c.id === loc.state.chat);   // back from signing in: the chat left for it
+  const [cur, setCur] = useState(was ? was.id : null);           // the open chat's id; null = a new chat not saved yet
+  const [msgs, setMsgs] = useState(was ? was.m : []);
   const [hist, setHist] = useState(false);        // the chats list is open
   const [find, setFind] = useState('');
   const [att, setAtt] = useState(null);           // { k: 'img', n, img, th } | { k: 'doc', n, doc, cut, np, all } | { wait, say } | { bad }
@@ -298,7 +275,7 @@ export default function DuckChatPage() {
   const bar = useRef(null);                       // the form, stuck to the screen's end
   const card = useRef(null);                      // the box in it
   const plane = useRef(null);                     // the arrow that flies when a message is sent
-  const [seenN, setSeenN] = useState(0);          // messages that were there when the chat was opened: they do not animate
+  const [seenN, setSeenN] = useState(was ? was.m.length : 0);          // messages that were there when the chat was opened: they do not animate
   // the developers' dock (DevLayer) sits right above the box, not on it: the page tells it how high the box
   // reaches. Told to the dock alone: on the body it made the browser work the whole page's styles out again at every frame
   useEffect(() => {
@@ -320,6 +297,11 @@ export default function DuckChatPage() {
   const [deckRun, setDeckRun] = useState(false);  // a presentation is being written: its card says so, not «بفكر»
   const deckDocs = useRef({});                    // a presentation's file, while the page is open: deck id → { n, pages }
   const howRef = useRef('');                      // how the student asked to be helped in this chat (the router's `how`): «تلميحات بس»…
+  // «سجّل دخول» leaves for /account and comes back to the same chat and card (AccountPage.jsx)
+  const signIn = () => {
+    try { sessionStorage.setItem('pd_acct_chat', cur || ''); } catch { /* the chat is kept on the device anyway */ }
+    navigate('/account?in=1', { state: { back: '/ask-duck', from, chat: cur } });
+  };
   const undoRef = useRef({});                     // a card before its last change, while the page is open
   const box = useRef(null);
 
@@ -359,7 +341,7 @@ export default function DuckChatPage() {
     setBusy(true);
     let reply;
     try {
-      const r = await askDuck(text, from.split('?')[0], opt.ids || opt.doc || opt.img || opt.seen ? [] : opt.mode === 'talk' ? recent(allTurns(base, 4000)) : turns(base),
+      const r = await askDuck(text, from.split('?')[0], (opt.ids || opt.doc || opt.img || opt.seen) && !opt.more ? [] : opt.mode === 'talk' ? recent(allTurns(base, 4000)) : turns(base),
         { how: ['calcx', 'teach', 'quiz', 'again', 'report'].includes(opt.mode) ? '' : howRef.current, mem: !opt.mode || opt.mode === 'talk' || TEXT.has(opt.mode) ? memOf(base) : '', parts: opt.parts, hard: opt.hard, study: opt.study, check: opt.check, mean: opt.mean, ids: opt.ids, mode: opt.mode, find: opt.find, lang: opt.plang, form: opt.file && opt.file.form, size: opt.size, img: opt.img, seen: opt.seen, doc: opt.doc, docName: opt.docName, docCut: opt.docCut });
       // «احسبلي»: the values come back as JSON and the site computes (lib/duckCalc.js); no formula fits → a written answer
       if (opt.mode === 'calcx') {
@@ -369,7 +351,7 @@ export default function DuckChatPage() {
         const md = /[0-9٠-٩]/.test(text) ? { mode: 'calc', calcNone: 1 } : {};
         const r2 = await askDuck(text, from.split('?')[0], md.mode ? [] : turns(base), { mode: md.mode, mean: opt.mean, mem: memOf(base), how: howRef.current });
         reply = { a: r2.a, by: r2.by, src: r2.src || [], left: r2.left, chk: r2.chk, ...md };
-      } else reply = { a: r.a, by: r.by, src: r.src || [], left: r.left, ...(r.chk ? { chk: r.chk } : {}), ...(opt.seen && r.chk ? { seen: opt.seen } : {}), ...(r.weak && !myKey() ? { weak: 1 } : {}), ...(r.ms && twIsDev() ? { ms: { ...(opt.waited ? { see: opt.waited } : {}), ...r.ms } } : {}), ...(r.ask ? { ask: { ...r.ask, again: opt.mode === 'again' ? 1 : 0 } } : {}), ...(opt.mode === 'talk' ? { talk: 1 } : {}), ...(opt.cmp ? { cmp: opt.cmp } : {}), ...(opt.step ? { step: opt.step } : {}), ...(TEXT.has(opt.mode) || opt.mode === 'web' ? { mode: opt.mode } : {}), ...(opt.look ? { look: opt.look, des: opt.des || '', info: opt.info || {} } : {}), ...(opt.file && !r.none ? { file: { ...opt.file, ...(r.size ? { got: r.size } : {}), ...(r.refs ? { refs: r.refs, tell: r.tell || [] } : {}) } } : {}) };
+      } else reply = { a: r.a, by: r.by, src: r.src || [], left: r.left, ...(r.chk ? { chk: r.chk } : {}), ...(opt.seen && r.chk ? { seen: opt.seen } : {}), ...(opt.seen || opt.doc || opt.img ? { own: 1 } : {}), ...(r.weak && !myKey() ? { weak: 1 } : {}), ...(r.ms && twIsDev() ? { ms: { ...(opt.waited ? { see: opt.waited } : {}), ...r.ms } } : {}), ...(r.ask ? { ask: { ...r.ask, again: opt.mode === 'again' ? 1 : 0 } } : {}), ...(opt.mode === 'talk' ? { talk: 1 } : {}), ...(opt.cmp ? { cmp: opt.cmp } : {}), ...(opt.step ? { step: opt.step } : {}), ...(TEXT.has(opt.mode) || opt.mode === 'web' ? { mode: opt.mode } : {}), ...(opt.look ? { look: opt.look, des: opt.des || '', info: opt.info || {} } : {}), ...(opt.file && !r.none ? { file: { ...opt.file, ...(r.size ? { got: r.size } : {}), ...(r.refs ? { refs: r.refs, tell: r.tell || [] } : {}) } } : {}) };
       // an answer with nothing in it is never shown as one (owner, 2026-12-22)
       if (!/[\p{L}\p{N}]/u.test(String(reply.a || '').replace(/\[\d{1,2}\]/g, ''))) reply = { a: t('duck.noAnswer'), by: 'duck', src: [], left: reply.left, chk: { v: 'none', no: 1, lines: ['out'], nums: [] } };
     } catch (x) {
@@ -382,6 +364,7 @@ export default function DuckChatPage() {
   /* «تحويل الملفات» (owner, 2026-12-22): a file sent with the message or before it, or the last thing Quack made, in
      another format. With nothing to change yet the duck asks for the file, and the next one attached is it. */
   const files = useRef({});            // a sent file while the page is open: message or card id → [File]
+  const atts = useRef({});             // what was sent with a message, read: message id → the attachment, for the questions after it (lib/duckAtt.js)
   const goneRef = useRef(false);       // the page was left: files stop being read
   useEffect(() => { goneRef.current = false; return () => { goneRef.current = true; }; }, []);
   const wantRef = useRef(null);        // { to } while it waits for the file
@@ -529,7 +512,8 @@ export default function DuckChatPage() {
     if (slash && slash.cmd.need && !slash.rest && !a) return;
     const text = typed.length >= 2 || !a ? typed : t(a.k === 'img' ? 'duck.att.askPic' : 'duck.att.askDoc');
     const fid = a && a.f ? newId() : '';
-    if (fid) files.current[fid] = [a.f];
+    if (fid) { files.current[fid] = [a.f]; atts.current[fid] = a; }
+    const had = a ? null : attOf(msgs, atts.current), hits = had ? hitsOf(typed, had.a, words) : [];
     setMsgs((m) => [...m, { me: 1, t: typed, ...(slash ? { raw: String(raw).trim() } : {}), att: a ? { id: fid, k: a.k, n: a.n, th: a.th, all: a.left ? undefined : a.all } : undefined }]);
     sendFx();
     setQ('');
@@ -565,7 +549,7 @@ export default function DuckChatPage() {
       const cards = cardsOf(msgs);
       // the keyword rules only hint: where they see a tool and the small model a question, the better model decides
       const hint = hintOf(typed);
-      const r = await routeMsg(typed, turnsR(msgs), cards, { how: howRef.current, hint, mem: memOf(msgs) });
+      const r = await routeMsg(typed, turnsR(msgs), cards, { how: howRef.current, hint, mem: memOf(msgs), att: had ? { n: had.n, k: had.k, head: textOf(had.a).slice(0, 300), hits } : undefined });
       setBusy(false);
       if (r && r.how) {
         howRef.current = r.how === 'normal' ? '' : r.how;
@@ -578,12 +562,16 @@ export default function DuckChatPage() {
       // a plain «answer» goes through the keyword rules, which answer it unless they are sure of a tool or a chapter;
       // «كيف أكتب بحث؟» (a report with no subject) is theirs too
       const s1 = r && r.steps && r.steps.length === 1 ? r.steps[0] : null;
+      // about the attachment he sent before: its text goes with this one too, or he is asked for it again
+      if (had && r && r.steps && r.steps.some((x) => x.att) && had.gone) { setMsgs((m) => [...m, { a: t('duck.att.again').replace('{n}', had.n), by: 'duck', src: [] }]); return; }
+      const about = had && !had.gone && takes(s1 || (r ? { att: false } : null), msgs, hits, text) ? had.a : null;
+      if (about && (!s1 || ['answer', 'talk', 'calc', 'ddi'].includes(s1.do))) { await withAtt(text, msgs, about, s1 && s1.do === 'ddi' ? 'ddi' : undefined, { ...wants(s1 || {}, text), more: 1 }); return; }
       // confirmed (`sure: 2`): answered as it is, the keyword rules stay out
       if (s1 && s1.do === 'answer' && r.sure === 2) { await ask(text, msgs, wants(s1, text)); return; }
       // no question in it: answered from the conversation, no search (owner, 2026-12-22)
       if (s1 && s1.do === 'talk') { await ask(text, msgs, { mode: 'talk', mean: s1.mean }); return; }
       const plain = s1 && (['answer', 'chat'].includes(s1.do) || (s1.do === 'report' && !s1.topic));
-      if (r && r.steps && !plain) { await runSteps(r.steps, text, cards); return; }
+      if (r && r.steps && !plain) { await runSteps(r.steps, text, cards, had && had.a); return; }
       await legacy(typed, text, a, wants(s1 && s1.do === 'answer' ? s1 : {}, text));
       return;
     }
@@ -618,7 +606,8 @@ export default function DuckChatPage() {
       setMsgs((m) => [...m, { rq: { id, text, lang: en ? 'en' : 'ar', look: 'site', form: 'formal', size: 'm', att: !!a, info: lastInfo(), des: freshDes('site') } }]);
       return;
     }
-    if (a) { withAtt(text, msgs, a, kind || undefined); return; }
+    // «CrCl 38، شو الجرعة» with a file is read off the file: only a sum in the question itself is worked out, and the writer sees to it
+    if (a) { withAtt(text, msgs, a, kind === 'calc' ? undefined : kind || undefined); return; }
     if (kind === 'calc') { ask(text, msgs, { mode: 'calcx' }); return; }
     if (kind) {
       let more = '';
@@ -659,24 +648,27 @@ export default function DuckChatPage() {
     setMsgs((ms) => ms.filter((_, k) => k !== i).map((x, k) => (k === i ? old : x)));
   };
   // the router's steps, one after another (owner: «أكتر من أداة ورا بعض»); a lone step keeps the student's own words
-  const runSteps = async (steps, text, cards = []) => {
+  const runSteps = async (steps, text, cards = [], att0 = null) => {
     const one = steps.length === 1;
     // the cards an edit may change, by their ids: a first edit moves its card
     const ids = Object.fromEntries(cards.map((c) => [c.ref, cardOf(msgs[c.i])[1].id]));
     for (const st of steps) {
       const topic = st.topic || '';
       const say = one ? text : topic || text;
-      const k = st.do;
+      const k = st.do, file = st.att && att0 && att0.k === 'doc' ? att0 : null;   // «اعملي كويز عليه»: the file he sent before
       if (k === 'convert') await startConv(st.to);
+      else if (st.att && att0 && ['answer', 'talk', 'calc', 'ddi'].includes(k)) await withAtt(say, msgs, att0, k === 'ddi' ? 'ddi' : undefined, { ...wants(st, say), check: 0, more: 1 });
       else if (k === 'edit') editCard(ids[st.card], st);
       else if (k === 'prop') { const c = newProp(text); setMsgs((m) => [...m, { prop: { ...c, topic: topic || c.topic } }]); }
-      else if (k === 'deck') { const c = newDeck(text); setMsgs((m) => [...m, { deck: { ...c, topic: topic || c.topic } }]); }
+      else if (k === 'deck') { const c = newDeck(text, file ? file.n : ''); if (file) deckDocs.current[c.id] = file; setMsgs((m) => [...m, { deck: { ...c, topic: topic || c.topic } }]); }
       else if (k === 'report') {
         const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
-        setMsgs((m) => [...m, { rq: { id, text: topic ? (en ? 'Research on ' : 'بحث عن ') + topic : text, lang: en ? 'en' : 'ar', look: 'site', form: 'formal', size: st.size || 'm', att: false, info: { ...lastInfo(), ...(st.who ? { who: st.who } : {}), ...(st.num ? { num: st.num } : {}) }, des: freshDes('site') } }]);
+        if (file) deckDocs.current['rq' + id] = file;
+        setMsgs((m) => [...m, { rq: { id, text: topic ? (en ? 'Research on ' : 'بحث عن ') + topic : text, lang: en ? 'en' : 'ar', look: 'site', form: 'formal', size: st.size || 'm', att: !!file, info: { ...lastInfo(), ...(st.who ? { who: st.who } : {}), ...(st.num ? { num: st.num } : {}) }, des: freshDes('site') } }]);
       } else if (['exam', 'cards', 'sum', 'table', 'flow', 'poster', 'plan', 'patient', 'viva'].includes(k)) {
         const n = st.n || (one ? askedN(text) : 0);
-        const tl = await newTool(k, topic && !(k === 'plan' && one) ? topic + (n ? ` ${n} ${k === 'cards' ? 'cards' : 'questions'}` : '') : text, from, '');
+        const tl = await newTool(k, topic && !(k === 'plan' && one) ? topic + (n ? ` ${n} ${k === 'cards' ? 'cards' : 'questions'}` : '') : text, from, file ? file.n : '');
+        if (file) deckDocs.current[tl.id] = file;
         setMsgs((m) => [...m, { tool: tl }]);
       } else if (k === 'chapter') {
         let c = null;
@@ -704,16 +696,18 @@ export default function DuckChatPage() {
   };
   // a picture: read it first (/duck/see), then the question goes with its text, or with the picture itself when it has a drawing
   const withAtt = async (text, base, a, mode, more = {}) => {
-    if (a.k === 'doc') { const d = docOf(a.pages, text, a.io); if (mode !== 'report') stopRead(a); ask(text, base, { doc: d.doc, docName: a.n, docCut: d.cut, mode, ...more }); return; }
+    if (a.k === 'doc') { const d = docOf(a.pages, more.mean ? `${text} ${more.mean}` : text, a.io, words); await ask(text, base, { doc: d.doc, docName: a.n, docCut: d.cut, mode, ...more }); return; }
     setBusy(true);
     let seen = null;
     const t0 = Date.now();
-    try { seen = await (a.seen || seePic(a.img)); } catch (x) {
+    try { seen = await (a.seen || (a.seen = seePic(a.img))); } catch (x) {
+      a.seen = null;   // the next question reads it again
       setMsgs((m) => [...m, { err: ['limit', 'ownout', 'net'].includes(x.code) ? x.code : 'busy', q: text, opt: { img: a.img } }]);
       setBusy(false);
       return;
     }
-    ask(text, base, { seen: seen.text, img: seen.fig || !seen.text ? a.img : undefined, mode, ...more, waited: Date.now() - t0 });
+    a.text = seen.text;
+    await ask(text, base, { seen: seen.text, img: seen.fig || !seen.text ? a.img : undefined, mode, ...more, waited: Date.now() - t0 });
   };
   // the chapter chosen from a list, or a subject's chapters
   const choose = async (x) => {
@@ -765,7 +759,7 @@ export default function DuckChatPage() {
     if (o.img && !o.seen) withAtt(msgs[i].q, base.slice(0, -1), { k: 'img', img: o.img });
     else ask(msgs[i].q, base.slice(0, -1), o);
   };
-  const fresh = () => { if (!busy) { setMsgs([]); setSeenN(0); setCur(null); setQ(''); setHist(false); howRef.current = ''; } };
+  const fresh = () => { if (!busy) { Object.values(atts.current).forEach(stopRead); setMsgs([]); setSeenN(0); setCur(null); setQ(''); setHist(false); howRef.current = ''; } };
   const open = (c) => { if (busy) return; howRef.current = howOf(c.m); setCur(c.id); setMsgs(c.m); setSeenN(c.m.length); setHist(false); };
   const pin = (c) => setChats((list) => list.map((x) => (x.id === c.id ? { ...x, pin: x.pin ? 0 : 1 } : x)));
   const drop = (c) => {
@@ -888,25 +882,25 @@ export default function DuckChatPage() {
           if (m.prop) {
             const id = m.prop.id;
             return (
-              <DuckProp key={id} d={m.prop} t={t} en={en} busy={busy} route={from.split('?')[0]} onSignIn={() => navigate('/account')}
+              <DuckProp key={id} d={m.prop} t={t} en={en} busy={busy} route={from.split('?')[0]} onSignIn={signIn}
                 setBusy={(v) => { setBusy(v); setDeckRun(v); }}
                 set={(fn) => setMsgs((ms) => ms.map((x) => (x.prop && x.prop.id === id ? { prop: fn(x.prop) } : x)))} />
             );
           }
           if (m.deck) {
             const id = m.deck.id;
-            const docFor = (qq) => { const f = deckDocs.current[id]; if (!f) return null; const x = docOf(f.pages, qq, f.io); return { doc: x.doc, docName: f.n, docCut: x.cut }; };
+            const docFor = (qq) => { const f = deckDocs.current[id]; if (!f) return null; const x = docOf(f.pages, qq, f.io, words); return { doc: x.doc, docName: f.n, docCut: x.cut }; };
             return (
-              <DuckDeck key={id} d={m.deck} t={t} en={en} busy={busy} route={from.split('?')[0]} docFor={docFor} onSignIn={() => navigate('/account')}
+              <DuckDeck key={id} d={m.deck} t={t} en={en} busy={busy} route={from.split('?')[0]} docFor={docFor} onSignIn={signIn}
                 setBusy={(v) => { setBusy(v); setDeckRun(v); }}
                 set={(fn) => setMsgs((ms) => ms.map((x) => (x.deck && x.deck.id === id ? { deck: fn(x.deck) } : x)))} />
             );
           }
           if (m.tool) {
             const id = m.tool.id;
-            const docFor = (qq) => { const f = deckDocs.current[id]; if (!f) return null; const x = docOf(f.pages, qq, f.io); return { doc: x.doc, docName: f.n, docCut: x.cut }; };
+            const docFor = (qq) => { const f = deckDocs.current[id]; if (!f) return null; const x = docOf(f.pages, qq, f.io, words); return { doc: x.doc, docName: f.n, docCut: x.cut }; };
             return (
-              <DuckTool key={id} d={m.tool} t={t} en={en} busy={busy} route={from.split('?')[0]} docFor={docFor} onSignIn={() => navigate('/account')}
+              <DuckTool key={id} d={m.tool} t={t} en={en} busy={busy} route={from.split('?')[0]} docFor={docFor} onSignIn={signIn}
                 onSend={(x) => send(x)} onOpen={(r) => navigate(r)}
                 setBusy={(v) => { setBusy(v); setDeckRun(v); }}
                 set={(fn) => setMsgs((ms) => ms.map((x) => (x.tool && x.tool.id === id ? { tool: fn(x.tool) } : x)))} />
@@ -970,7 +964,7 @@ export default function DuckChatPage() {
               <div key={i} className="pd-dkc-duck pd-dkc-bad">
                 {['limit', 'guest', 'ownout', 'day', 'rest'].includes(m.err) && <QuackDuck mood="sleep" size={72} />}
                 <p>{t('duck.err.' + m.err)}</p>
-                {m.err === 'guest' && <button type="button" onClick={() => navigate('/account')}><LogIn size={14} />{t('duck.signin')}</button>}
+                {m.err === 'guest' && <button type="button" onClick={signIn}><LogIn size={14} />{t('duck.signin')}</button>}
                 {(m.err === 'limit' || m.err === 'guest') && <DuckKey t={t} onDone={() => retry(i)} />}
                 {!['limit', 'guest', 'day', 'rest'].includes(m.err) && <button type="button" onClick={() => retry(i)} disabled={busy}><RotateCcw size={14} />{t('duck.retry')}</button>}
               </div>

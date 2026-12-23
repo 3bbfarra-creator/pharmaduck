@@ -77,7 +77,7 @@ export const TX = {
 };
 
 export const CSS = `
-.ac-f{display:flex;flex-direction:column;gap:6px}
+.ac-f{display:flex;flex-direction:column;gap:6px}.pd .ac-f>.pt-go{flex:none}
 .ac-f label{font-size:13px;font-weight:700;opacity:.85}
 .ac-f small{font-size:12px;opacity:.65;line-height:1.5}
 .ac-in{position:relative}

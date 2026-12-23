@@ -23,6 +23,9 @@ const unit = (v, d = '') => (Array.isArray(v) ? low(v[1]) : v && typeof v === 'o
 const bad = (what) => { const e = new Error(what); e.code = 'input'; throw e; };
 const need = (v, name) => { const x = num(v); if (!Number.isFinite(x)) bad(name); return x; };
 
+// a dose's own «per»: 'day' (mg/kg/day, mg/d, mg/24h), 'dose', or '' when its unit does not say
+const perOf = (u) => (/\/(?:day|d|24h|24hr)$/.test(u) ? 'day' : /\/(?:dose|time)$/.test(u) ? 'dose' : '');
+const bareU = (u) => u.replace(/\/(?:day|d|24h|24hr|dose|time)$/, '');
 function kgOf(v) { const u = unit(v, 'kg'); const f = BODY[u]; if (!f) bad('weight'); return need(v, 'weight') * f; }
 function mgOf(v, name = 'dose') { const u = unit(v, 'mg'); const f = MASS[u]; if (!f) bad(name); return need(v, name) * f; }
 function hOf(v, name = 'time') { const u = unit(v, 'h'); const f = TIME[u]; if (!f) bad(name); return need(v, name) * f; }
@@ -44,7 +47,7 @@ export const FORMULAS = {
   mgkg: {
     n: ['الجرعة حسب الوزن', 'Weight-based dose'], in: ['dose', 'weight'],
     run(v) {
-      const u = unit(v.dose, 'mg/kg'); const [m, , per] = u.split('/');
+      const u = unit(v.dose, 'mg/kg'); const [m] = u.split('/'), per = perOf(u);
       const f = MASS[m]; if (!f || !/kg/.test(u)) bad('dose');
       const w = kgOf(v.weight);
       const x = need(v.dose, 'dose') * w;
@@ -57,22 +60,24 @@ export const FORMULAS = {
   },
   perdose: {
     n: ['الجرعة لكل مرة', 'Dose per administration'], in: ['total', 'n'],
-    run(v) { const n = need(v.n, 'n'); const x = need(v.total, 'total') / n; const u = unit(v.total, 'mg').replace(/\/day$/, '');
+    run(v) { const n = need(v.n, 'n'); if (perOf(unit(v.total)) === 'dose') bad('total'); const x = need(v.total, 'total') / n; const u = bareU(unit(v.total, 'mg'));
       return { steps: [{ f: 'Per dose = daily total ÷ times a day', s: `${fmt(num(v.total))} ${unit(v.total, 'mg')} ÷ ${n}`, r: `${fmt(x)} ${u}` }], x, u }; },
   },
   perday: {
     n: ['الجرعة باليوم', 'Daily dose'], in: ['dose', 'n'],
-    run(v) { const n = need(v.n, 'n'); const x = need(v.dose, 'dose') * n; const u = unit(v.dose, 'mg').replace(/\/dose$/, '') + '/day';
+    run(v) { const n = need(v.n, 'n'); if (perOf(unit(v.dose)) === 'day') bad('dose'); const x = need(v.dose, 'dose') * n; const u = bareU(unit(v.dose, 'mg')) + '/day';
       return { steps: [{ f: 'Daily = per dose × times a day', s: `${fmt(num(v.dose))} ${unit(v.dose, 'mg')} × ${n}`, r: `${fmt(x)} ${u}` }], x, u }; },
   },
   volume: {
     n: ['الحجم المطلوب', 'Volume to give'], in: ['dose', 'conc'],
     run(v) {
-      const d = mgOf(v.dose); const c = concOf(v.conc); const x = d / c;
+      // a day's dose gives the day's volume, and says so
+      const du = unit(v.dose, 'mg'), day = perOf(du) === 'day' ? '/day' : '';
+      const d = mgOf([num(v.dose), bareU(du)]); const c = concOf(v.conc); const x = d / c;
       return { steps: [
         { f: 'Concentration (mg/mL)', s: Array.isArray(v.conc) && v.conc.length >= 4 ? `${v.conc[0]} ${v.conc[1]} ÷ ${v.conc[2]} ${v.conc[3]}` : `${v.conc[0]} ${v.conc[1]}`, r: `${fmt(c)} mg/mL` },
-        { f: 'Volume = dose ÷ concentration', s: `${fmt(d)} mg ÷ ${fmt(c)} mg/mL`, r: `${fmt(x)} mL` },
-      ], x, u: 'mL' };
+        { f: 'Volume = dose ÷ concentration', s: `${fmt(d)} mg${day} ÷ ${fmt(c)} mg/mL`, r: `${fmt(x)} mL${day}` },
+      ], x, u: 'mL' + day };
     },
   },
   crcl: {
@@ -258,6 +263,64 @@ export function inQuestion(question, val, quote, key = '') {
 }
 
 // the AI's JSON → { ok, steps: [{ f, v, q, name, run: { steps, x, u } | null, err }], ask, miss, note }
+/* Per day or per time (owner, 2026-12-23: 1260 mg/day × 2 = «2520 mg/day/day», and no answer): the model picks the formula, and the
+   units say whether it fits. A day's dose divided into n is never multiplied, one already for each time is never divided, and the
+   volume is of one time unless the day's was asked for (c.want, from the model). */
+const WHEN = [[/\bb\.?i\.?d\b/, 2], [/\bt\.?i\.?d\b|\bt\.?d\.?s\b/, 3], [/\bq\.?i\.?d\b|\bq\.?d\.?s\b/, 4]];
+const EACH = '(?:times?|doses|divided|equal|portions|مرات|جرعات|دفعات|مره|اقسام)';
+function timesOf(q) {
+  const s = ar(digits(q)), every = s.match(/(?:كل|every)\s+(\d+)\s*(?:-\s*)?(?:ساع|hour|hr|h\b)/) || s.match(/\bq\s?(\d+)\s?h/);
+  if (every) return { n: 24 / +every[1], gap: +every[1] };
+  const m = s.match(new RegExp(`(\\d+)\\s+(?:\\p{L}+\\s+)?${EACH}`, 'u'));
+  if (m) return { n: +m[1] };
+  for (const [re, n] of WHEN) if (re.test(s)) return { n };
+  if (/مرتين|جرعتين|دفعتين|\btwice\b/.test(s)) return { n: 2 };
+  const w = COUNT.find(([re]) => { const at = s.match(re); return at && new RegExp(`^\\s*(?:\\p{L}+\\s+)?${EACH}`, 'u').test(s.slice(at.index + at[0].length)); });
+  return w ? { n: w[1] } : {};
+}
+// what the question itself writes after this number: 90 mg/kg/day, «500 mg باليوم», 15 mg/kg per dose
+function perSaid(q, x, want) {
+  const s = ar(digits(q)).replace(/\s+/g, ' ');
+  const m = Array.from(s.matchAll(/(\d+(?:\.\d+)?) ?(?:mg|mcg|µg|μg|ug|g|ml|ملغم|ملغ|ملجم|مجم|غرام|غم|جم)(?![a-z\u0621-\u064a]) ?(?:(?:\/|per|لكل) ?(?:kg|كيلو|كغم|كغ|كجم)[\u0621-\u064a]*)? ?(\/|per|لكل|في|ب)? ?(day|d|24 ?h|daily|اليوم|يوم|يوميا|dose|جرعه|الجرعه)(?![a-z\u0621-\u064a])/g)).find((y) => +y[1] === x);
+  // «500 mg يومياً 3 مرات» may be either when the day's total is asked for
+  return !m || (want === 'day' && !/\/|per|لكل/.test(m[2] || '')) ? '' : /dose|جرعه/.test(m[3]) ? 'dose' : 'day';
+}
+export function settle(c, question) {
+  const said1 = timesOf(question), want = c.want === 'day' ? 'day' : c.want === 'dose' ? 'dose' : '';
+  const steps = c.steps.map((s) => ({ ...s, v: { ...s.v }, id: Symbol('step') }));
+  // refs point at the steps themselves while some are added and taken out
+  const isRef = (x) => !!x && typeof x === 'object' && !Array.isArray(x) && 'ref' in x;
+  steps.forEach((s) => Object.entries(s.v).forEach(([k, x]) => { if (isRef(x)) s.v[k] = { ref: (steps[+x.ref - 1] || {}).id }; }));
+  const out = [];
+  const perHas = (x) => (isRef(x) ? (out.find((s) => s.id === x.ref) || {}).per || '' : perOf(unit(x)));
+  const swap = (from, to) => steps.forEach((s) => Object.entries(s.v).forEach(([k, x]) => { if (isRef(x) && x.ref === from) s.v[k] = to; }));
+  const usedBy = (id, re) => steps.some((s) => re.test(s.f) && Object.values(s.v).some((x) => isRef(x) && x.ref === id));
+  steps.forEach((s, k) => {
+    // a unit copied without its «per day» gets it back from the question
+    ['dose', 'total'].forEach((key) => {
+      const x = s.v[key];
+      if (Array.isArray(x) && x.length === 2 && typeof x[1] === 'string' && ['mgkg', 'perday', 'perdose', 'volume'].includes(s.f) && !perOf(low(x[1]))) { const p = perSaid(question, num(x), want); if (p) s.v[key] = [x[0], `${low(x[1])}/${p}`]; }
+    });
+    // «every 8 hours» copied as 8 times a day
+    if (/^per(day|dose)$/.test(s.f) && said1.gap && num(s.v.n) === said1.gap) s.v.n = said1.n;
+    const src = s.v.dose ?? s.v.total, last = k === steps.length - 1;
+    if (s.f === 'perday' && perHas(src) === 'day') Object.assign(s, { f: 'perdose', v: { total: src, n: s.v.n }, q: { total: (s.q || {}).dose, n: (s.q || {}).n } });
+    else if (s.f === 'perdose' && perHas(src) === 'dose') {
+      if (want === 'day' && last) Object.assign(s, { f: 'perday', v: { dose: src, n: s.v.n }, q: { dose: (s.q || {}).total, n: (s.q || {}).n } });
+      else if (steps.length > 1) { swap(s.id, src); return; }
+    }
+    if (s.f === 'perday' && want !== 'day' && !last && usedBy(s.id, /^volume$/) && perHas(src) !== 'day') { swap(s.id, src); s.per = 'day'; if (isRef(src) || steps.length > 1) return; }
+    if (s.f === 'volume' && perHas(src) === 'day' && want !== 'day' && !usedBy(s.id, /^per(day|dose)$/)) {
+      const had = out.find((x) => x.f === 'perdose' && JSON.stringify(x.v.total) === JSON.stringify(src) && (!isRef(src) || x.v.total.ref === src.ref));
+      if (had) s.v.dose = { ref: had.id };
+      else if (said1.n || want === 'dose') { const add = { f: 'perdose', v: { total: src, n: said1.n || null }, q: {}, id: Symbol('step'), per: 'dose' }; out.push(add); s.v.dose = { ref: add.id }; }
+    }
+    s.per = s.f === 'perday' ? 'day' : s.f === 'perdose' ? 'dose' : ['mgkg', 'volume'].includes(s.f) ? perHas(s.v.dose) : '';
+    out.push(s);
+  });
+  return { ...c, steps: out.map(({ id, per, ...s }) => ({ ...s, v: Object.fromEntries(Object.entries(s.v).map(([k, x]) => [k, isRef(x) ? { ref: out.findIndex((y) => y.id === x.ref) + 1 } : x])) })) };
+}
+
 export function parseCalc(txt) {
   const m = String(txt || '').replace(/<think>[\s\S]*?(<\/think>|$)/g, '').match(/\{[\s\S]*\}/);
   if (!m) return null;
@@ -265,7 +328,7 @@ export function parseCalc(txt) {
   if (!j || j.none || !Array.isArray(j.steps) || !j.steps.length) return { none: true };
   const steps = j.steps.slice(0, 6).map((s) => ({ f: String(s && s.f || ''), v: (s && s.v && typeof s.v === 'object') ? s.v : {}, q: (s && s.q && typeof s.q === 'object') ? s.q : {} }));
   if (steps.some((s) => !FORMULAS[s.f])) return { none: true };
-  return { steps, ask: String(j.ask || '').slice(0, 200), miss: (Array.isArray(j.miss) ? j.miss : []).map(String).slice(0, 6), note: String(j.note || '').slice(0, 300) };
+  return { steps, ask: String(j.ask || '').slice(0, 200), miss: (Array.isArray(j.miss) ? j.miss : []).map(String).slice(0, 6), note: String(j.note || '').slice(0, 300), ...(['dose', 'day'].includes(j.want) ? { want: j.want } : {}) };
 }
 
 // a zero or a negative value has no answer in any of the formulas (a weight, a creatinine, a time…), and dividing by it gives Infinity;

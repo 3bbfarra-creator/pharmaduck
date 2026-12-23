@@ -47,8 +47,8 @@ export async function docxBlob({ title, cover = [], text, blocks, auto = false, 
     if (auto) rtl = isAr(b.k === 'table' ? b.rows.flat().join(' ') : b.t || (b.p && `${b.p.h} ${b.p.t}`));
     if (b.k === 'img') { kids.push(pic(b, 600)); continue; }
     if (b.k !== 'num') n = 0;
-    if (b.k === 'sec') kids.push(new Paragraph({ children: [run(b.t, { bold: true, size: 28, color: ink || '000000' })], heading: HeadingLevel.HEADING_1, bidirectional: rtl, spacing: { before: 280, after: 120 }, ...secStyle() }));
-    else if (b.k === 'sub') kids.push(new Paragraph({ children: [run(b.t, { bold: true, size: 26, color: ink || '000000' })], heading: HeadingLevel.HEADING_2, bidirectional: rtl, spacing: { before: 200, after: 100 } }));
+    if (b.k === 'sec') kids.push(new Paragraph({ children: [run(b.t, { bold: true, size: 28, color: ink || '000000' })], heading: HeadingLevel.HEADING_1, bidirectional: rtl, keepNext: true, spacing: { before: 280, after: 120 }, ...secStyle() }));
+    else if (b.k === 'sub') kids.push(new Paragraph({ children: [run(b.t, { bold: true, size: 26, color: ink || '000000' })], heading: HeadingLevel.HEADING_2, bidirectional: rtl, keepNext: true, spacing: { before: 200, after: 100 } }));
     else if (b.k === 'pt') kids.push(para([b.p.h, b.p.t].filter(Boolean).join(': '), { extra: { bullet: { level: 0 } } }));
     else if (b.k === 'num') kids.push(para(`${++n}. ` + [b.p.h, b.p.t].filter(Boolean).join(': '), { extra: { indent: { start: 360 } } }));
     else if (b.k === 'table') {

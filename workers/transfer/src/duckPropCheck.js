@@ -39,8 +39,14 @@ const str = (x, n) => String(x == null ? '' : x).replace(/\s+/g, ' ').trim().sli
 export function aboutOf(b) {
   const a = b && typeof b === 'object' ? b : {};
   const core = (Array.isArray(a.core) ? a.core : []).map((g) => (Array.isArray(g) ? g : [g]).map((w) => str(w, 40).toLowerCase()).filter((w) => /^[a-z0-9][a-z0-9 -]{2,}$/.test(w)).slice(0, 10)).filter((g) => g.length).slice(0, 4);
-  return { topic: str(a.topic, 200), title: str(a.title, 300), rq: str(a.rq, 400), pop: str(a.pop, 120), design: str(a.design, 20), core };
+  const stems = (l) => (Array.isArray(l) ? l : []).map((w) => str(w, 40).toLowerCase()).filter((w) => /^[a-z][a-z0-9 .'-]{2,}$/.test(w)).slice(0, 14);
+  const own = (l) => stems(l).filter((w) => !BARE.test(w) && !(core[0] || []).includes(w)), x = a.asp || {}, r = a.area || {};
+  const asp = { problem: own(x.problem), setting: own(x.setting), people: own(x.people) };
+  const place = stems(r.place), area = [place.length ? place : stems((String(a.place || '').match(/[A-Z][a-z]{3,}/g) || []).filter((w) => !/^(?:Strip|City|Governorate|Region|North|South|East|West)$/.test(w))), stems(r.country), stems(r.region)];
+  return { topic: str(a.topic, 200), title: str(a.title, 300), rq: str(a.rq, 400), pop: str(a.pop, 120), place: str(a.place, 120), design: str(a.design, 20), core, asp: asp.problem.length && (asp.setting.length || asp.people.length) ? asp : null, area };
 }
+// words every paper on medicines has: they tie a study to nothing
+const BARE = /^(?:adult|patient|people|person|participant|individual|human|public|population|use|usage|dispens|prescri|treat|medic|drug|pharmac)\w*$/;
 const ANIMAL = /\b(?:rats?|mice|mouse|murine|rabbits?|zebrafish|in vitro|cell lines?|guinea pigs?|broilers?)\b/gi;
 // a procedure, a device or a laboratory's work, when the proposal is about none
 const CRAFT = /surg(?:ery|ical)|ablation|embolization|embolisation|\w+(?:ectomy|plasty|oscopic)\b|\bplane block|nerve block|wound infiltration|radiation therapy|radiotherapy|network pharmacology|molecular docking|traditional chinese|\bgenes?\b|transcriptom/i;
@@ -52,7 +58,12 @@ export function plainlyFar(s, a) {
   if (a.design === 'lab' || new RegExp(ANIMAL.source, 'i').test(about) || /فئران|جرذان|أرانب/.test(about)) return false;
   return new RegExp(ANIMAL.source, 'i').test(s.t) || ((t.match(ANIMAL) || []).length > 1 && !HUMAN.test(t));
 }
-const has = (t, w) => new RegExp(`\\b${w.replace(/[^a-z0-9 -]/g, '')}`, 'i').test(t);   // the start of a word: «refrigerat», «educat»
+const has = (t, w) => new RegExp(`\\b${w.replace(/[^a-z0-9 -]/g, '').trim().split(/[ -]+/).join('[\\s-]+(?:(?:an?|the|medical)\\s+)?')}`, 'i').test(t);   // the start of a word: «refrigerat», «educat»
+// where a study was done, next to the proposal: 3 the same place, 2 its country, 1 its region, 0 elsewhere
+const placeOf = (s, a) => { const k = a.area.findIndex((l) => l.some((w) => has(`${s.t} ${s.ab}`, w))); return k < 0 ? 0 : 3 - k; };
+// what it shares with the proposal, of the problem, the setting, the people and the region (owner, 2026-12-23: «antibiotic» alone let in
+// children of New Zealand and bacteria in urine)
+const shares = (s, a, pl) => Object.values(a.asp).filter((g) => g.some((w) => has(`${s.t} ${s.ab}`, w))).length + (pl ? 1 : 0);
 export function codeGrade(s, a) {
   if (plainlyFar(s, a)) return 0;
   const t = `${s.t} ${s.ab}`.replace(/diabetes insipidus/gi, ' ');
@@ -66,7 +77,7 @@ export function codeGrade(s, a) {
 }
 const GRADE_SYS = `You judge how close published studies are to a student's research proposal, from title and abstract.
 2 = direct: the same problem in the same disease, medicines or people.
-1 = near: shares the main disease or medicines AND the problem itself (its overuse, its storage, its prescribing, adherence to it…), or the same problem with other medicines or in other people. The same class of medicines alone, or the same age group alone, is 0. Its method or finding could be used in this proposal.
+1 = near: shares at least two of these with the proposal: the problem itself, the setting, the people, the country or region. In other words the main disease or medicines AND the problem itself (its overuse, its storage, its prescribing, adherence to it…), or the same problem with other medicines or in other people. The same class of medicines alone, or the same age group alone, is 0. Its method or finding could be used in this proposal.
 0 = far: another disease or subject that only shares words (diabetes insipidus is not diabetes mellitus), animals or cells when the proposal is about people, the disease alone with nothing of the problem (its genes, a rare complication, contamination by microplastics), an operation, a device or radiation when the proposal is about how people use medicines, how one new drug works, one treatment against another when the proposal compares none, or a paper with no link a supervisor would accept.
 When in doubt between 1 and 0, choose 0. Reply with JSON only, every study once: {"g":[[study number,2|1|0]]}`;
 // a paper of the right medicines or the right people alone is not near: it must share the problem too
@@ -79,7 +90,7 @@ export async function gradeStudies(list, about, ask) {
     for (let k = 0; k < open.length; k += PER) parts.push(open.slice(k, k + PER));
     await Promise.all(parts.map(async (p) => {
       let j = null;
-      try { j = readJson(await ask(GRADE_SYS, `Proposal: ${a.title || a.topic}\nProblem area: ${a.topic}\n${a.pop ? `Population: ${a.pop}\n` : ''}${a.rq ? `Question: ${a.rq}\n` : ''}\nStudies:\n${p.map((s, k) => `${k + 1}. ${s.t}. ${shortAb(s.ab, 330)}`).join('\n')}`)); } catch (e) { /* code alone */ }
+      try { j = readJson(await ask(GRADE_SYS, `Proposal: ${a.title || a.topic}\nProblem area: ${a.topic}\n${a.pop ? `Population: ${a.pop}\n` : ''}${a.place ? `Place: ${a.place}\n` : ''}${a.rq ? `Question: ${a.rq}\n` : ''}\nStudies:\n${p.map((s, k) => `${k + 1}. ${s.t}. ${shortAb(s.ab, 330)}`).join('\n')}`)); } catch (e) { /* code alone */ }
       (j && Array.isArray(j.g) ? j.g : []).forEach((x) => { const s = Array.isArray(x) && p[Math.floor(+x[0]) - 1], g = Array.isArray(x) ? +x[1] : NaN; if (s && [0, 1, 2].includes(g)) ai.set(s.k, g); });
     }));
   }
@@ -91,9 +102,44 @@ export async function gradeStudies(list, about, ask) {
     if (g && a.core.length > 1 && !a.core[0].some((w) => has(t, w)) && !/medic(?:in|at)|drug|pharmac/i.test(s.t)) return 0;
     return c === 2 ? Math.min(2, g + 1) : g;
   };
-  const out = list.map((s) => ({ ...s, g: plainlyFar(s, a) ? 0 : both(s) }));
+  // 0.5 = weak: the student sees it, not ticked
+  const out = list.map((s) => {
+    const pl = placeOf(s, a), t = `${s.t} ${s.ab}`;
+    let g = plainlyFar(s, a) ? 0 : both(s);
+    if (a.asp && !plainlyFar(s, a)) {
+      if (pl > 1 && a.asp.problem.some((w) => has(t, w)) && (!a.core[0] || a.core[0].some((w) => has(t, w)))) g = 2;
+      else if (g && shares(s, a, pl) < 2) g = 0.5;
+    }
+    return { ...s, g, ...(pl ? { pl } : {}) };
+  });
   return { list: out.map((s, k) => [s, k]).sort((x, y) => y[0].g - x[0].g || x[1] - y[1]).map((x) => x[0]), by: open.length && ai.size >= open.length * 0.8 ? 'ai' : 'code' };
 }
+
+/* ---------- numbers: digits, one %, a plain dot (owner, 2026-12-23: «eighty-nine point four percent», «63·4%») ---------- */
+const ONES = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' '), TENS = 'twenty thirty forty fifty sixty seventy eighty ninety'.split(' ');
+const NW = [...ONES.slice().reverse(), ...TENS].join('|'), NUM_WORD = new RegExp(`^(?:${NW}|hundred|thousand|million)$`, 'i');
+const SAID = new RegExp(`\\b((?:${NW})(?:[\\s-]+(?:${NW}|(?:hundred|thousand)(?:\\s+and(?=\\s+(?:${NW})\\b))?))*)(?:\\s+point((?:[\\s-]+(?:${ONES.slice(0, 10).join('|')}))+))?\\b(\\s*(?:per ?cent\\b|%))?`, 'gi');
+function valueOf(t) {
+  let all = 0, cur = 0, last = 1000;   // «five ten» is not a number: each word is smaller than the one before it
+  for (const w of t.toLowerCase().split(/[\s-]+/).filter((x) => x !== 'and')) {
+    if (w === 'hundred') { cur = (cur || 1) * 100; last = 100; } else if (w === 'thousand') { all += (cur || 1) * 1000; cur = 0; last = 1000; } else {
+      const v = ONES.includes(w) ? ONES.indexOf(w) : 20 + TENS.indexOf(w) * 10;
+      if (last < 20 || (last < 100 && v > 9)) return null;
+      cur += v; last = v || 1;
+    }
+  }
+  return all + cur;
+}
+const said = (t, all) => t.replace(SAID, (m, w, dec, pc) => {
+  const v = dec || pc || all ? valueOf(w) : null;
+  if (v === null) return m;
+  const n = `${v}${dec ? '.' + dec.trim().split(/[\s-]+/).map((x) => ONES.indexOf(x.toLowerCase())).join('') : ''}${pc ? '%' : ''}`;
+  return all ? `${m} ${n}` : n;
+});
+const dot = (t) => String(t).replace(/(\d)[·‧∙](?=\d)/g, '$1.');
+export const plainNums = (t) => said(dot(t), false).replace(/(\d)\s*(?:per ?cent\b|%|٪|(?:في المئة|في المائة|بالمئة|بالمائة)(?!\p{L}))/giu, '$1%').replace(/\b(p)atron(s?)\b/gi, (_, c, e) => (c === 'P' ? 'Customer' : 'customer') + e);
+// an abstract's text with the numbers it writes in words beside them, for the check only
+const readNums = (t) => said(dot(t), true);
 
 /* ---------- a written part against its abstracts ---------- */
 // the studies of the request: «[S3] Title (2024). abstract»
@@ -116,7 +162,7 @@ const DONE = /\b(?:we (?:have )?(?:conducted|carried out|performed|did)|(?:this|
 
 const lev = (a, b) => { let p = Array.from({ length: b.length + 1 }, (_, i) => i); for (let i = 1; i <= a.length; i++) { const c = [i]; for (let j = 1; j <= b.length; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; } return p[b.length]; };
 // the drugs and substances a sentence names (lower case: «Palestine» and «Medicine» are not drugs)
-const drugs = (s) => Array.from(subsOf(String(s).replace(/\[[^\]]*\]/g, ' ').replace(/\b[A-Z][\w-]*/g, (w, at, all) => (at === 0 || /[.:]\s*$/.test(all.slice(0, at)) ? w.toLowerCase() : /^[A-Z][a-z]+$/.test(w) ? ' ' : w))));
+const drugs = (s) => Array.from(subsOf(String(s).replace(/\[[^\]]*\]/g, ' ').replace(/\b[A-Z][\w-]*/g, (w, at, all) => (at === 0 || /[.:]\s*$/.test(all.slice(0, at)) ? w.toLowerCase() : /^[A-Z][a-z]+$/.test(w) ? ' ' : w)))).filter((d) => !NUM_WORD.test(d));
 export function spell(s, src) {
   const have = Array.from(new Set((src.toLowerCase().match(/[a-z]{6,}/g) || []))), set = new Set(have);
   const known = have.filter((w) => subsOf(w).size);
@@ -150,53 +196,85 @@ function copied(s, src) {
   for (let i = 0; i + RUN <= w.length; i++) { const run = w.slice(i, i + RUN).join(' '); if (b.includes(' ' + run + ' ')) return run; }
   return '';
 }
-function problemsOf(paras, S, head, want) {
+// «Already studied in Gaza Strip: [S2]» in the request: a gap that says nothing is there contradicts the review itself
+const localsIn = (q) => { const m = String(q).match(/^Already studied in (.+?): ((?:\[S\d+\](?:, )?)+)/m); return m ? { name: m[1], ns: citesOf(m[2]), re: new RegExp(`(?<!\\p{L})(?:${[...m[1].split(/[\s,،()]+/).filter((w) => w.length > 3 && !/^(?:strip|city|قطاع|مدينة)$/i.test(w)), 'region(?:al)?', 'local(?:ly)?', 'there', 'محلي\\p{L}*', 'القطاع', 'المنطقة'].join('|')})(?!\\p{L})`, 'iu') } : null; };
+const ABSENT = /\b(?:absent|absence of|no (?:[\w-]+ ){0,4}(?:study|studies|data|research|evidence|information|figures?|surveys?|investigations?)|(?:lacks?|lacking|lack of|without) (?:[\w-]+ ){0,3}(?:study|studies|data|research|evidence)|(?:not|never)(?: yet)? been (?:[\w-]+ )?(?:studied|investigated|examined|reported|measured|explored|documented|assessed)|(?:data|evidence|studies|research) (?:are|is|remains?) (?:lacking|missing|unavailable|non-?existent)|un(?:studied|explored|documented|investigated))\b|(?:لا (?:توجد|يوجد)|غياب|انعدام) (?:أي )?(?:ال)?(?:دراس|بيانات|أبحاث|بحث|معلومات)|لم (?:تُ?|يُ?)(?:درس|بحث|تناول|جرَ?)/iu;
+const claimsNone = (s, L) => !!L && L.re.test(s) && ABSENT.test(s);
+// a phrase of an abstract left in English inside an Arabic text (whole parts came out in English, 2026-12-23): four small-letter words
+// or more in one run. Names, scales and what stands in brackets are not a phrase
+const leftEn = (p) => (String(p).replace(/\([^)]*\)|\[[^\]]*\]/g, ' . ').match(/[A-Za-z][A-Za-z\s,;'’-]{14,}/g) || []).find((r) => r.split(/[\s,;]+/).filter((w) => /^[a-z]{2,}/.test(w)).length >= 4) || '';
+function problemsOf(paras, S, head, want, L) {
+  const ar = /formal Modern Standard Arabic/.test(head);
   const all = paras.join('\n'), cited = new Set(citesOf(all)), out = paras.map(() => []);
   const put = (k, x) => out[k].push(x);
   paras.forEach((p, k) => {
+    const en = ar && leftEn(p);
+    if (en) put(k, { w: 'lang', say: `part of it is in English ("${cut(en.trim(), 80)}"): write the whole paragraph in formal Arabic; only names, drugs, abbreviations and tools stay in English` });
     sentsOf(p).forEach((s) => {
       const c = citesOf(s).filter((n) => S.has(n));
+      if (claimsNone(s, L)) put(k, { w: 'gap', n: L.ns[0], say: `this says ${L.name} was not studied, but ${L.ns.map((n) => `[S${n}]`).join(', ')} studied it: say what that study measured and what it left open for this title, and never that studies or data are absent` });
       if (DONE.test(s)) put(k, { w: 'done', say: 'this proposal is a plan: write what the study will do, not that it was done' });
       if (!c.length) return;
       const src = c.map((n) => S.get(n)).join(' '), ok = new Set(subsOf(`${src} ${head}`));
       drugs(s).filter((d) => !ok.has(d) && !`${src} ${head}`.toLowerCase().includes(d)).forEach((d) => put(k, { w: 'name', x: d, n: c[0], say: `"${d}" is not in the abstract of ${c.map((n) => `[S${n}]`).join(', ')}: use the abstract's own name or leave it out` }));
       const run = copied(s, src);
       if (run) put(k, { w: 'copy', n: c[0], say: `this sentence is copied word for word from the abstract ("${run}"): say the same thing in your own words, keeping its meaning, its numbers and its [S#]` });
-      numCheck(s.replace(/\[[^\]]*\]/g, ' '), `${src} ${head}`).forEach(({ n: x }) => put(k, { w: 'num', x, n: c[0], say: `the number ${x} is not in the abstract of ${c.map((n) => `[S${n}]`).join(', ')}` }));
+      const full = readNums(src), have = Array.from(new Set(full.match(/\d+(?:[.,]\d+)*%?/g) || []));
+      numCheck(s.replace(/\[[^\]]*\]/g, ' '), `${full} ${head}`).forEach(({ n: x }) => put(k, { w: 'num', x, n: c[0], s, have, say: `the number ${x} is not in the abstract of ${c.map((n) => `[S${n}]`).join(', ')}, whose numbers are ${have.slice(0, 25).join(', ') || 'none'}: write the right one, or say it without a number` }));
     });
     if (want) want.filter((n) => citesOf(p).includes(n) && !tellsResult(all, n, S.get(n))).forEach((n) => put(k, { w: 'res', n, say: `what [S${n}] found is missing: add its result from the abstract` }));
   });
   if (want && paras.length) want.filter((n) => !cited.has(n)).forEach((n) => put(paras.length - 1, { w: 'res', n, say: `[S${n}] is not mentioned: add what it did and what it found` }));
   return out;
 }
+// two objectives that measure one thing: both the factors of the outcome in general, or nearly the same words
+const AIMS = /^\s*[\d٠-٩]+[.)-]\s/, FACTORS = /\b(?:factors?|characteristics|determinants|predictors|(?:socio-?)?demographics?)\b|عوامل|خصائص|محددات/i;
+const stems = (s) => new Set((s.replace(AIMS, '').replace(/^\s*to\s+\w+/i, '').toLowerCase().match(/\p{L}{4,}/gu) || []).map((w) => w.replace(/^ال/, '').slice(0, 6)));
+function sameAim(a, b) {
+  if (FACTORS.test(a) && FACTORS.test(b)) return true;
+  const A = stems(a), B = stems(b), n = [...A].filter((w) => B.has(w)).length;
+  return n / (A.size + B.size - n || 1) >= 0.75;
+}
+const againOf = (l) => l.map((x, k) => (AIMS.test(x) ? l.findIndex((y, i) => i < k && AIMS.test(y) && sameAim(y, x)) : -1));
 // an abbreviation the part never writes out
 const COMMON = /^(?:WHO|CI|SD|OR|RR|HR|IQR|DNA|RNA|USA|UK|UAE|BMI|SPSS|ICU|HIV|AIDS|COVID|NSAIDS?|FDA|MRI|ECG|IV|II|III|AI|CYP|RCT|ANOVA|LDL|HDL|PUBMED|STOPP|START|ATC|DDD|PRISMA)$/;
 const bareAbbr = (all, head) => Array.from(new Set(all.match(/(?<![\w-])[A-Z]{3,5}s?(?![\w-])/g) || [])).filter((x) => !COMMON.test(x) && !head.includes(x) && !new RegExp(`\\(\\s*${x}|${x}\\s*\\(`).test(all));
 const CITE_SYS = `You check the citations of a student's research proposal. You get numbered sentences, each with the studies it cites [S#], and what those studies are.
 A citation is good when the study says that thing, or its subject and findings plainly back it (a study that counted polypharmacy backs "polypharmacy is common"); in a methodology, when the study used that approach, tool or population. It is bad when the study is about something else than the sentence (a review of nutrition cited for what pharmacists do), or the sentence says of the field more than the study can show.
-Reply with JSON only, the bad pairs alone: {"no":[[sentence number, study number]]}, or {"no":[]}.`;
+Also find the broken sentences: a verb, a subject or the rest of the thought is missing, so it says nothing ("dispensing at drugstores is particularly in low-income countries"). A plain or short sentence is not broken.
+Reply with JSON only, the bad pairs alone: {"no":[[sentence number, study number]],"broken":[sentence number]}, or {"no":[],"broken":[]}.`;
 // a sentence without some of its citations
 const unCite = (s, off) => s.replace(/\s*\[\s*S\d+[^\]]*\]/g, (m) => { const l = citesOf(m).filter((n) => !off.includes(n)); return l.length ? ` [${l.map((n) => 'S' + n).join(', ')}]` : ''; });
-const WRITE_SYS = `You correct paragraphs of a student's research proposal against the abstracts of the studies it cites. For each paragraph you get what is wrong. Fix exactly that, in the paragraph's own language and academic tone, and leave every other sentence as it is.
+const WRITE_SYS = `You correct paragraphs of a student's research proposal against the abstracts of the studies it cites. For each paragraph you get what is wrong. Fix exactly that, in the paragraph's own language (unless its language is what is wrong) and academic tone, and leave every other sentence as it is.
 A study's result comes only from its abstract: copy its numbers and names exactly, keep its certainty, and put its [S#] right after it. "We" is only this proposal's team and its plan, never the authors of a cited study. For a citation that does not back its sentence: remove that [S#], and keep the sentence only as far as the studies left in it say it. Never add a study, a number or a drug that its abstract does not have.
 Reply with JSON only: {"p":[[paragraph number,"the whole paragraph corrected"]]}`;
-// job: 'rev' | 'front' | 'meth' · ask(sys, prompt) → text or null · → { t, warn: { res, name, num } | null }
-export async function checkWriting(texts, { q, job, ask }) {
+// job: 'rev' | 'front' | 'meth' · names: the key of each text · ask(sys, prompt) → text or null
+// → { t, warn: { res: [{ n, i }], name: [{ x, n, i }], num: [{ x, n, i, have }] } | null }: i = the text's key, n = the study, x = what is wrong
+export async function checkWriting(texts, { q, job, ask, names = [] }) {
   const S = studiesIn(q), head = String(q).split(/\n\[S\d+\] /)[0], review = job === 'rev', src = [...S.values()].join(' ');
   const at = [];   // [text, line] of each paragraph
-  const rows = texts.map((t, i) => String(t || '').split('\n').map((l, k) => { if (l.trim()) at.push([i, k]); return l.trim() ? sentsOf(spell(l, `${src} ${head}`)).map((s) => noWe(s, review)).join(' ') : l; }));
+  const rows = texts.map((t, i) => plainNums(t || '').split('\n').map((l, k) => { if (l.trim()) at.push([i, k]); return l.trim() ? sentsOf(spell(l, `${src} ${head}`)).map((s) => noWe(s, review)).join(' ') : l; }));
   // the methodology's numbers are the plan's own; only its request's lines of studies are short, so names alone are checked there
-  const want = review ? [...S.keys()] : null;
+  const want = review ? [...studiesIn(String(q).split('\nStudies:').pop()).keys()] : null;
   const get = () => at.map(([i, k]) => rows[i][k]);
-  const real = (p) => p.map((x, k) => (job === 'meth' ? x.filter((y) => y.w === 'done') : review ? [...x, ...bareAbbr(get().join('\n'), head).filter((a) => get()[k].includes(a)).map((a) => ({ w: 'abbr', x: a, say: `"${a}" is never written out: write its full words from the abstract, or say it without the abbreviation` }))] : x));
-  let bad = real(problemsOf(get(), S, head, want));
+  const real = (p) => p.map((x, k) => (job === 'meth' ? x.filter((y) => ['done', 'gap', 'lang'].includes(y.w)) : review ? [...x, ...bareAbbr(get().join('\n'), head).filter((a) => get()[k].includes(a)).map((a) => ({ w: 'abbr', x: a, say: `"${a}" is never written out: write its full words from the abstract, or say it without the abbreviation` }))] : x));
+  // the studies of the same place belong in the introduction (what they found) and in the problem (what they leave open)
+  const L = localsIn(q), lastOf = (i) => at.reduce((a, x, k) => (x[0] === i ? k : a), -1);
+  const scan = () => {
+    const out = real(problemsOf(get(), S, head, want, L));
+    if (job === 'front' && L) [[0, 'what it found'], [1, 'what it measured and what it leaves open for this title']].forEach(([i, what]) => { const k = lastOf(i); if (k >= 0 && rows.length > 1) L.ns.slice(0, 3).filter((n) => S.has(n) && !citesOf(rows[i].join('\n')).includes(n)).forEach((n) => out[k].push({ w: 'local', n, say: `[S${n}] was done in ${L.name} and is not here: add ${what}, from its abstract` })); });
+    if (job === 'front') againOf(get()).forEach((o, k) => { if (o >= 0) out[k].push({ w: 'dup', say: `this objective measures the same thing as "${get()[o]}": keep its number and write one that measures something else the title needs (the reasons, what is asked for most, knowledge, how it is done)` }); });
+    return out;
+  };
+  let bad = scan();
   // each citation of the front and the methodology against its study: a wrong one goes whatever the rewrite does
   const off = bad.map(() => []);
   if (!review && S.size) {
-    const sent = get().flatMap((p, k) => sentsOf(p).filter((s) => citesOf(s).some((n) => S.has(n))).map((s) => ({ k, s })));
+    const sent = get().flatMap((p, k) => sentsOf(p).filter((s) => job === 'front' ? !AIMS.test(p) : citesOf(s).some((n) => S.has(n))).map((s) => ({ k, s })));
     let j = null;
     if (sent.length) try { j = readJson(await ask(CITE_SYS, `Studies:\n${[...new Set(sent.flatMap((x) => citesOf(x.s)))].filter((n) => S.has(n)).map((n) => `[S${n}] ${cut(S.get(n), 1100)}`).join('\n')}\n\nSentences:\n${sent.map((x, i) => `${i + 1}. ${x.s}`).join('\n')}`)); } catch (e) { /* they stay as written */ }
     (j && Array.isArray(j.no) ? j.no : []).forEach((y) => { const x = Array.isArray(y) && sent[Math.floor(+y[0]) - 1], n = Array.isArray(y) ? +String(y[1]).replace(/^S/i, '') : 0; if (x && citesOf(x.s).includes(n)) off[x.k].push({ s: x.s, n, say: `[S${n}] does not say this: "${cut(x.s, 120)}"` }); });
+    (j && Array.isArray(j.broken) ? j.broken : []).forEach((y) => { const x = sent[Math.floor(+y) - 1]; if (x) bad[x.k].push({ w: 'broken', say: `this sentence is unfinished or says nothing: "${cut(x.s, 160)}": complete it from what the paragraph and the abstracts say, or leave it out` }); });
   }
   const need = bad.map((x, k) => k).filter((k) => bad[k].length || (off[k].length && job === 'front'));
   if (need.length) {
@@ -204,20 +282,39 @@ export async function checkWriting(texts, { q, job, ask }) {
     let j = null;
     try { j = readJson(await ask(WRITE_SYS, `Abstracts:\n${ns.map((n) => `[S${n}] ${S.get(n)}`).join('\n')}\n\nParagraphs:\n${need.map((k, i) => `${i + 1}. (${Array.from(new Set([...bad[k], ...off[k]].map((x) => x.say))).join('; ')})\n${get()[k]}`).join('\n\n')}`)); } catch (e) { /* told to the student below */ }
     (j && Array.isArray(j.p) ? j.p : []).forEach((y) => {
-      const k = Array.isArray(y) ? need[Math.floor(+y[0]) - 1] : undefined, b = String((y && y[1]) || '').replace(/\s+/g, ' ').trim();
-      if (k === undefined || b.length < 40) return;
+      const k = Array.isArray(y) ? need[Math.floor(+y[0]) - 1] : undefined, b0 = plainNums((y && y[1]) || '').replace(/\s+/g, ' ').trim();
+      if (k === undefined || b0.length < 40) return;
+      const mark = (get()[k].match(AIMS) || [''])[0], b = mark && !AIMS.test(b0) ? mark + b0 : b0;
       const [i, l] = at[k], was = rows[i][l], had = new Set(citesOf(was)), now = new Set(citesOf(b));
       // no study lost, none that was not asked for
       if ([...had].some((n) => !now.has(n) && !off[k].some((x) => x.n === n)) || [...now].some((n) => !had.has(n) && !bad[k].some((x) => x.n === n))) return;
       rows[i][l] = sentsOf(b).map((s) => noWe(s, review)).join(' ');
-      const again = real(problemsOf(get(), S, head, want));
+      const again = scan();
       // better, or at least no worse once the copied words are gone
       const unCopied = bad[k].some((x) => x.w === 'copy') && !again[k].some((x) => x.w === 'copy');
       if (again.flat().length < bad.flat().length + (off[k].length ? 1 : 0) || (unCopied && again.flat().length <= bad.flat().length)) bad = again; else rows[i][l] = was;
     });
   }
+  // a number still wrong: one digit away from a single number of the abstract is that number (483 for 473); else its sentence goes when
+  // its studies are told without it; else the student is told
+  bad.forEach((l, k) => { bad[k] = l.filter((x) => {
+    if (x.w !== 'num') return true;
+    const [i, r0] = at[k], bare = x.x.replace(/[^\d.,]/g, ''), one = x.have.map((h) => h.replace('%', '')).filter((h, j, a) => a.indexOf(h) === j && h.length === bare.length && lev(h, bare) === 1 && !x.s.includes(h));
+    if (bare.replace(/\D/g, '').length > 2 && one.length === 1) { rows[i][r0] = rows[i][r0].replace(x.s, () => x.s.replace(bare, one[0])); return false; }
+    const less = sentsOf(rows[i][r0]).filter((s) => s !== x.s).join(' '), all = get().map((p, j) => (j === k ? less : p)).join('\n');
+    if (!less || !citesOf(x.s).every((n) => citesOf(all).includes(n) && (!want || !S.has(n) || tellsResult(all, n, S.get(n))))) return true;
+    rows[i][r0] = less; return false;
+  }); });
   at.forEach(([i, l], k) => { rows[i][l] = sentsOf(rows[i][l]).map((s) => { const x = off[k].filter((y) => y.s === s).map((y) => y.n); return x.length ? unCite(s, x) : s; }).join(' ').replace(/\bP\s*=\s*([<>≤])\s*/gi, 'P $1 '); });
-  const left = bad.flat().filter((x) => !['done', 'abbr', 'copy'].includes(x.w)), of = (w, f) => Array.from(new Set(left.filter((x) => x.w === w).map(f)));
-  const warn = { res: of('res', (x) => x.n), name: of('name', (x) => x.x), num: of('num', (x) => x.x) };
-  return { t: rows.map((r) => r.join('\n')), warn: left.length ? warn : null };
+  // still «absent»: the sentence goes
+  if (L) at.forEach(([i, l]) => { rows[i][l] = sentsOf(rows[i][l]).filter((s) => !claimsNone(s, L)).join(' '); });
+  // an objective still the same as another goes, and the rest are counted again
+  if (job === 'front') {
+    const again = againOf(get());
+    at.forEach(([i, l], k) => { if (again[k] >= 0) rows[i][l] = null; });
+    rows.forEach((ls, i) => { let n = 0; rows[i] = ls.filter((x) => x !== null).map((x) => (again.some((o) => o >= 0) && AIMS.test(x) ? x.replace(/[\d٠-٩]+/, () => String(++n)) : x)); });
+  }
+  const left = bad.flatMap((l, k) => l.filter((x) => ['res', 'name', 'num'].includes(x.w)).map((x) => ({ ...x, i: names[at[k][0]] || '' })));
+  const of = (w) => left.filter((x) => x.w === w).filter((x, k, a) => a.findIndex((y) => y.x === x.x && y.n === x.n) === k).map(({ x, n, i, have }) => ({ ...(x ? { x } : {}), n, i, ...(have ? { have: have.filter((h) => /%/.test(h) === /%/.test(x)).slice(0, 6) } : {}) }));
+  return { t: rows.map((r) => r.join('\n')), warn: left.length ? { res: of('res'), name: of('name'), num: of('num') } : null };
 }

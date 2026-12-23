@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { ShieldCheck, ShieldAlert, ShieldQuestion, BadgeCheck, Flag, LoaderCircle, Send, Calculator, CircleAlert, Globe, Paperclip } from 'lucide-react';
 import { verifyDuck, reportDuck } from '@/lib/duck';
-import { FORMULAS, compute, inQuestion, round } from '@/lib/duckCalc';
+import { FORMULAS, compute, inQuestion, round, settle } from '@/lib/duckCalc';
 
 /* How far a Quack answer can be trusted (owner, 2026-12-21: «كيف ممكن نخليه مضمون لحد عالي» → the 8 steps). The worker's
    checks (workers/transfer/src/duckTrust.js) come with the answer as chk: { v, lines, nums, ver }; here they are shown:
@@ -56,7 +56,8 @@ export function TrustKey({ chk, t }) {
   if (!chk) return null;
   const st = chk.lines || [];
   const keys = [
-    (st.includes('none') || st.includes('weak')) && 'keyUn',
+    st.includes('none') && 'keyUn',
+    st.includes('weak') && 'keyWeak',
     chk.nums && chk.nums.some((x) => typeof x.k === 'number') && 'keyNum',
   ].filter(Boolean);
   if (!keys.length) return null;
@@ -106,7 +107,8 @@ export function TrustActs({ m, q, t, onVer, children }) {
 /* The calculator's card (step 3; lib/duckCalc.js): the values read from the question, each marked when the question does
    not say it, editable; then every step's formula, the numbers put in, and the result. */
 const IN_UNIT = (v) => (!Array.isArray(v) ? '' : v.length >= 4 ? `${v[1]} / ${v[2]} ${v[3]}` : v.slice(1).filter((x) => typeof x === 'string').join(' '));
-export function CalcCard({ c, q, t, en }) {
+export function CalcCard({ c: c0, q, t, en }) {
+  const c = useMemo(() => settle(c0, q), [c0, q]);
   const [vals, setVals] = useState(() => c.steps.map((s) => JSON.parse(JSON.stringify(s.v))));
   const done = useMemo(() => compute({ steps: c.steps.map((s, k) => ({ ...s, v: vals[k] })) }), [vals, c.steps]);
   const put = (k, key, x) => setVals((all) => all.map((v, j) => {
@@ -116,6 +118,10 @@ export function CalcCard({ c, q, t, en }) {
   }));
   const last = done[done.length - 1];
   const label = (key) => { const s = t('duck.calc.in.' + key); return s === 'duck.calc.in.' + key ? key : s; };
+  // a step that did not work: the card says so and what it lacks, never «the maths is exact» (owner, 2026-12-23)
+  const first = done.find((s) => !s.run), stop = !!first;
+  const lacks = stop ? Array.from(new Set([...(FORMULAS[first.f].in.includes(first.err) ? [label(first.err)] : []), ...(c.miss || []).map(label)])) : [];
+  if (stop && !lacks.length) lacks.push(FORMULAS[first.f].n[en ? 1 : 0]);
   return (
     <div className="pd-dk-calc">
       <h3><Calculator size={16} aria-hidden="true" />{t('duck.calc.title')}</h3>
@@ -147,9 +153,9 @@ export function CalcCard({ c, q, t, en }) {
         </div>
       ))}
       {last && last.run && <p className="pd-dk-calc-ans"><span>{t('duck.calc.answer')}</span><b dir="ltr">{round(last.run.x)} {last.run.u}</b></p>}
-      {c.miss && c.miss.length > 0 && <p className="pd-dk-dim">{t('duck.calc.miss').replace('{x}', c.miss.join('، '))}</p>}
+      {c.miss && c.miss.length > 0 && !stop && <p className="pd-dk-dim">{t('duck.calc.miss').replace('{x}', c.miss.join('، '))}</p>}
       {c.note && <p dir="auto" className="pd-dk-calc-note">{c.note}</p>}
-      <p className="pd-dk-dim">{t('duck.calc.say')} {t('duck.calc.study')}</p>
+      <p className="pd-dk-dim">{stop ? t('duck.calc.stop').replace('{x}', lacks.join('، ')) : t('duck.calc.say')} {t('duck.calc.study')}</p>
     </div>
   );
 }

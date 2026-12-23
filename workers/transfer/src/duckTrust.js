@@ -135,6 +135,15 @@ export function lineCheck(a0, secs, own = '', isNote = () => false) {
     return x === l ? l : x.replace(/ {2,}/g, ' ').replace(/ +([.،,:])/g, '$1').replace(/^ (?=[^\s-])/, '').trimEnd();
   }).join('\n');
   const bag = secs.map((d) => new Set(words(`${d.h} ${d.en || ''} ${d.t}`)));
+  // said by the student's picture or file, though the writer left the mark out (owner, 2026-12-23): its numbers are all there, and its
+  // English words too. An Arabic line about an English file shares only those with it
+  const ownText = digits(own).toLowerCase(), ownNums = new Set(ownText.match(/\d+(?:\.\d+)?/g) || []);
+  const fromOwn = (l) => {
+    if (!own) return false;
+    const s = noRefs(l), ns = digits(s).match(/\d+(?:\.\d+)?/g) || [], en = Array.from(new Set((s.match(/[A-Za-z][A-Za-z0-9-]{2,}/g) || []).map((w) => w.toLowerCase())));
+    const ws = Array.from(new Set(words(s))), hit = en.filter((w) => ownText.includes(w)).length;
+    return ns.every((n) => ownNums.has(n)) && (ns.length ? hit >= Math.max(1, en.length * 0.6) || ws.filter((w) => ownBag.has(w)).length >= 2 : (hit >= 2 && hit >= en.length * 0.6) || ws.filter((w) => ownBag.has(w)).length >= Math.max(3, ws.length * 0.5));
+  };
   let out = false, any = 0, ok = 0, bad = 0, mine = 0, none = false;
   const lines = a.split('\n').map((l, i) => {
     if (i < 3 && NONE_RE.test(l)) { none = true; return 'out'; }
@@ -149,10 +158,11 @@ export function lineCheck(a0, secs, own = '', isNote = () => false) {
       const have = new Set(); refs.forEach((k) => bag[k] && bag[k].forEach((w) => have.add(w)));
       const share = ws.filter((w) => have.has(w)).length / Math.max(1, ws.length);
       // a cited line that hardly shares a word with what it cites: the citation does not back it
-      if (ws.length >= 6 && share < 0.2 && !sameThing(l, refs.map((k) => secs[k]).filter(Boolean))) { bad++; return 'weak'; }
+      if (ws.length >= 6 && share < 0.2 && !sameThing(l, refs.map((k) => secs[k]).filter(Boolean))) { if (fromOwn(l)) { mine++; return 'mine'; } bad++; return 'weak'; }
       ok++; return 'ok';
     }
     if (out) return 'out';
+    if (fromOwn(l)) { mine++; return 'mine'; }
     bad++; return 'none';
   });
   const outs = lines.filter((x) => x === 'out').length;

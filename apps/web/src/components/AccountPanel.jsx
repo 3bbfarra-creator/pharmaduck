@@ -80,11 +80,11 @@ function SheetShell({ t, language, onClose, icon = '👤', title, sub, children 
 
 const errText = (t, e, fallback) => t.e[(e && (e.code || e.message)) || ''] || fallback || t.e.net;
 
-export default function AccountPanel({ open, onClose, page = false, extra = null }) {
-  return <PageMode.Provider value={page}><AccountBody open={open || page} onClose={onClose} extra={extra} /></PageMode.Provider>;
+export default function AccountPanel({ open, onClose, page = false, extra = null, onIn = null }) {
+  return <PageMode.Provider value={page}><AccountBody open={open || page} onClose={onClose} extra={extra} onIn={onIn} /></PageMode.Provider>;
 }
 
-function AccountBody({ open, onClose, extra }) {
+function AccountBody({ open, onClose, extra, onIn }) {
   const { language } = useLanguage();
   const t = TX[language === 'en' ? 'en' : 'ar'];
   const acct = useAccount();
@@ -113,6 +113,8 @@ function AccountBody({ open, onClose, extra }) {
     if (acct) syncNow();
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  useEffect(() => { if (open && acct && view === 'main' && onIn) onIn(); }, [open, acct, view]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (!open) return null;
   const run = async (fn) => {
     setBusy(true); setMsg(null);
@@ -121,6 +123,7 @@ function AccountBody({ open, onClose, extra }) {
   };
   const copy = async (s) => { try { await navigator.clipboard.writeText(s); } catch (e) { /* stays selectable */ } setCopied(true); setTimeout(() => setCopied(false), 1800); };
   const afterIn = (r) => {
+    if (r.next === 'taken') return;   // the page is loading again with the account's progress
     setMailSent(!!r.mail);
     if (r.recovery) { setRecShown(r.recovery); setView('rec'); return; }
     if (r.email && !r.emailOk && r.mail) { setView('confirm'); return; }

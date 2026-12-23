@@ -85,7 +85,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // a 429 or 5xx is tried once more after a short wait; the error keeps its status, so the student is told which source failed
 async function fetchOk(url, headers) {
   for (let k = 0; ; k++) {
-    const r = await fetch(url, { headers: { ...UA, ...headers }, cf: { cacheTtl: DAY_S } });
+    // the second time past Cloudflare's cache, which may be holding the refusal itself
+    const r = await fetch(url, { headers: { ...UA, ...headers }, ...(k ? {} : { cf: { cacheTtl: DAY_S } }) });
     if (r.ok) return r;
     if (k < 1 && (r.status === 429 || r.status >= 500)) { await sleep(1200); continue; }
     const e = new Error('http ' + r.status); e.status = r.status; throw e;
@@ -109,9 +110,14 @@ async function pubmedGet(env, ids) {
   if (!ids.length) return [];
   return pubmedOf(await getText(`${EU}efetch.fcgi?db=pubmed&retmode=xml&rettype=abstract&id=${ids.join(',')}${euKey(env)}`));
 }
-async function pubmedFind(env, keys, per, page) {
-  const lists = [];
-  for (const q of keys) { lists.push(await pubmedIds(env, q, per, (page - 1) * per)); await sleep(env && env.NCBI_API_KEY ? 120 : 380); }
+export async function pubmedFind(env, keys, per, page) {
+  const lists = [], off = [];
+  let err = null;
+  const one = async (q, k) => { try { lists[k] = await pubmedIds(env, q, per, (page - 1) * per); } catch (e) { err = e; lists[k] = []; off.push(k); } await sleep(env && env.NCBI_API_KEY ? 120 : 380); };
+  for (const [k, q] of keys.entries()) await one(q, k);
+  // a search that failed is asked once more at the end; the others' studies stand without it
+  if (off.length) { await sleep(1000); for (const k of off.splice(0)) await one(keys[k], k); }
+  if (off.length === keys.length) throw err;
   const ids = [];
   for (let k = 0; lists.some((l) => l[k]); k++) lists.forEach((l) => { if (l[k] && !ids.includes(l[k])) ids.push(l[k]); });
   const out = [];

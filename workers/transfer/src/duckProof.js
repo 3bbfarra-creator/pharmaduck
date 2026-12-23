@@ -22,7 +22,8 @@ export const PROOF_SYS = [
   'انتبه للكلمات اللي بتغيّر المعنى: أفضل، الوحيد، دايماً، ممنوع، أول خيار، أكتر، أقل. لازم تكون بالمصدر عن نفس المادة.',
   'ردّك JSON بس، كائن واحد: {"p":[[رقم النقطة,[أرقام السطور]],…],"fix":[{"n":رقم النقطة,"l":[أرقام السطور],"t":"النقطة مصحّحة"}],"out":[أرقام],"wrong":[أرقام]} بدون أي كلام قبله أو بعده وبدون ```.',
   'p: كل نقطة مثبتة مع سطورها (1 لـ 3 سطور). fix: نقطة مش مثبتة بس السطور فيها المعلومة الصح عن نفس المادة: اكتبها صح بنفس لغة النقطة وطولها (نقطة إنجليزية تصحيحها إنجليزي حتى لو السطر عربي)، جملة بكلماتك مش نسخ للسطر ولا «|»، وبدون العنوان اللي بين القوسين [ ]. out: صحيحة بكتب المادة بس مش بالسطور. wrong: غلط، أو منقولة من مادة تانية، أو مش أكيدة.',
-  'كل نقطة لازم تطلع مرة وحدة بمكان واحد من الأربعة. سؤال اختيار من متعدد: احكم على الجواب الصح والتفسير مع بعض.',
+  'كل نقطة لازم تطلع مرة وحدة بمكان واحد من الأربعة. سؤال اختيار من متعدد: احكم على الجواب الصح والتفسير مع بعض، واقرا «الخيارات»: إذا في خيار تاني صح كمان، أو وصف السؤال بينطبق على خيار تاني أو بيأشّر عليه، أو خيار حامل تعليق بيكشف الجواب، السؤال wrong.',
+  'نقطة إلها عنوان بين [ ]: كلامها بينقرأ بعد عنوانها كجملة عنه. إذا بيعطي العنوان فعل مش إله (الفعل لإشي بيشتغل عليه)، أو بيحكي عن إشي غير عنوانها وغير موضوع سلايدها اللي بين ( )، فهي مش مثبتة حتى لو الكلام نفسه بالسطور: fix لتصير عن عنوانها إذا السطور فيها هالمعلومة، غير هيك wrong.',
 ].join('\n');
 
 /* ---------- the source, in numbered lines ---------- */
@@ -85,7 +86,7 @@ export function pointsOf(mode, j, topic = '') {
   if (mode === 'cards') drop('cards', (x) => ({ head: '', h: S(x.f), t: x.b, set: (v) => { x.b = v; } }));
   if (mode === 'viva') drop('qs', (x) => ({ head: '', h: S(x.q), t: x.a, set: (v) => { x.a = v; } }));
   // a question whose answer is not proven is another question's place: never rewritten, since its options hang on it
-  if (mode === 'exam') drop('qs', (x) => ({ head: '', h: S(x.q), t: `الجواب: ${S(A(x.o)[+x.a])}${S(x.e) ? ' · التفسير: ' + S(x.e) : ''}`, nofix: 1, num: false, set: () => {} }));
+  if (mode === 'exam') drop('qs', (x) => ({ head: '', h: S(x.q), t: `الجواب: ${S(A(x.o)[+x.a])}${S(x.e) ? ' · التفسير: ' + S(x.e) : ''}`, nofix: 1, num: false, set: () => {}, see: A(x.o).map(S).join(' | ') }));
   if (mode === 'poster') { A(j.secs).forEach((s) => s && list(s, 'pts', S(s.h))); list(j, 'key', S(j.title)); }
   if (mode === 'pcase' && S(j.plan)) text(j, 'plan', S(j.dx));
   if (mode === 'pcase') out.forEach((p) => { p.num = false; p.soft = 1; });   // an invented patient: only what is wrong goes
@@ -131,7 +132,7 @@ export function moved(p, lines) {
 }
 
 /* ---------- asking, and doing what it says ---------- */
-const say = (p, n) => `${n}. (${[p.head, p.topic].filter(Boolean).slice(0, 2).join(' · ').slice(0, 160) || '—'}) ${p.h ? `[${p.h.slice(0, 500)}] ` : ''}${p.t.slice(0, 700)}`;
+const say = (p, n) => `${n}. (${[p.head, p.topic].filter(Boolean).slice(0, 2).join(' · ').slice(0, 160) || '—'}) ${p.h ? `[${p.h.slice(0, 500)}] ` : ''}${p.t.slice(0, 700)}${p.see ? ` · الخيارات: ${p.see.slice(0, 500)}` : ''}`;
 export function proofPrompt(points, lines, which = points.map((_, i) => i)) {
   let at = -1; const src = [];
   lines.forEach((l, i) => { if (l.k !== at) { src.push(`\n## ${l.c ? l.c + ' · ' : ''}${l.h}`); at = l.k; } src.push(`${i + 1}. ${l.t}`); });
