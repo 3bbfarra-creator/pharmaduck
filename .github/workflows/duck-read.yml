@@ -32,7 +32,7 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       # yes: load · count: save the way back and count what would be deleted, load nothing · back: put D1 back as it was before the
       # exams went out (revert the commits that took them out first, or the next «yes» takes them out again)
-      DUCK_LOAD: 'yes'
+      DUCK_LOAD: 'count'
       DUCK_RUN_MIN: '300'   # stop reading after this, so the load and the cache still fit in the job's time
     defaults:
       run:
@@ -83,6 +83,10 @@ jobs:
       - name: The word index against the full-text search it replaced
         if: steps.on.outputs.on
         run: node test/lib.mjs real
+
+      - name: Lines of the notes that only an exam's option says
+        if: steps.on.outputs.on
+        run: node test/notes-src.mjs
 
       - name: Into Quack (test site's D1)
         if: steps.on.outputs.on && env.CLOUDFLARE_API_TOKEN != ''

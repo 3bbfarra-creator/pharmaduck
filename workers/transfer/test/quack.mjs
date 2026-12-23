@@ -1754,6 +1754,14 @@ await item(115, "Quack's tools: the owner alone where DUCK_TOOLS is admin (or mi
   return all({ admin: out['admin:owner'] === 'all' && out['admin:dev'] === 'none' && out['admin:student'] === 'none', missing: out['undefined:dev'] === 'none', test: out['dev:owner'] === 'all' && out['dev:dev'] === 'all' && out['dev:student'] === 'none' }) === true || JSON.stringify(out);
 });
 
+await item(116, 'a right option with one wrong word is still the answer, and the wrong word is said to be wrong; the notes give methadone for pain every 8–12 hours, never once a day', async () => {
+  let sys = ''; const e = env({ GEMINI_API_KEY: 'x' }), g0 = globalThis.fetch;
+  globalThis.fetch = async (u, o = {}) => { if (/generativelanguage/.test(String(u)) && o.body) sys += o.body; return new Response('{}', { status: 503 }); };
+  try { await duck('/duck/ask', { id: 'dev116', q: 'Ipratropium works by: A) Blockade of Nn and M3 receptors B) Blockade of leukotriene receptors', ids: near(/ipratropium/i).slice(0, 2) }, e, Date.now(), '1.1.1.6', 'https://x'); } finally { globalThis.fetch = g0; }
+  const said = docs.filter((d) => /methadone/i.test(d.t)).map((d) => d.t).join('\n');
+  return all({ rule: /بالخيار جزء مش دقيق/.test(sys), pain: /كل 8–12 ساعة/.test(said), once: !/methadone[^؛.\n]{0,30}مرة باليوم/i.test(said) });
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);
