@@ -1243,7 +1243,7 @@ const REP_DAY = 20;
 // the kinds of question whose answers the fixes of 2026-12-23 changed: their older kept answers are not given again, and every other one
 // stays (owner: «ما تمسح الجداول كلها»). shortcut: kept answers live a week, so this can go after 2026-12-31
 const REDO = /^(calcx|exam|deck|deckfill|ptitle|pwrite)$/;
-const redoneOf = (q, mode = '') => (REDO.test(mode) || riskyOf(mode, q) || asksOf(q).length > 1 ? '|f1223i' : '');
+const redoneOf = (q, mode = '') => (REDO.test(mode) || riskyOf(mode, q) || asksOf(q).length > 1 ? '|f1223j' : '');
 const sameQ = async (q) => new Request('https://duck.cache/same1/' + (await sha(q.split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(fold).join(' ') + '|' + q.replace(/[\p{L}\s؟?!,،]/gu, '') + (enAsked(q) ? '|en' : '') + redoneOf(q))));
 // one web search a day per question, so asking again costs no search
 async function cachedWeb(cache, q, make) {
@@ -1761,8 +1761,10 @@ async function duckOf(path, body, env, now, ip, origin) {
   } else {
     const say = { given: [q, seen, ...secs.map((d) => d.t)].join('\n'), many: manyAsked(`${q}\n${seen}`, parts) };
     if (prose) [raw] = await redoStyle([raw]);
-    const clean = (g) => plainSay(noTag(tidyText(cutCheck(g.a).a.slice(0, deck ? 16000 : 4000))), say);
-    raw = plainSay(noTag(raw), say);
+    // the question said back as the head of a list («- Which antibiotic would you give…: A or B») is no part of the answer
+    const unEcho = (a) => a.replace(/^(\s*[-•*]?\s*(?:\*\*)?)([^:\n]{20,}?)(?:\*\*)?:\s*(?:\*\*)?(?=\S)/, (m, b, h) => (fold(q).includes(fold(h.trim())) ? b : m));
+    const clean = (g) => unEcho(plainSay(noTag(tidyText(cutCheck(g.a).a.slice(0, deck ? 16000 : 4000))), say));
+    raw = unEcho(plainSay(noTag(raw), say));
     // web results too: the button under a dose left out leads there
     const dose = risky ? 'site' : web && riskyOf('', q + ' ' + mean) ? 'web' : '';
     const tableSays = mode === 'ddi' && pairs.length && !hints;
