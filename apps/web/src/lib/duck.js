@@ -92,9 +92,23 @@ export async function searchNotes(q, route = '', n = 4) {
 /* The student's own free Gemini key (owner, 2026-12-22; components/DuckKey.jsx): on this device only. «token» in its name keeps it out
    of «حسابي» and «نقل تقدمي» (SKIP in progressTransfer.js). The worker uses it for the request it comes with and stores nothing. */
 const GKEY = 'pd_duck_gkey_token';
-const WITH_KEY = /^\/duck\/(ask|see|verify|route|pfind|pget)$/;
+const WITH_KEY = /^\/duck\/(ask|see|use|verify|route|pfind|pget)$/;
 export const myKey = () => { try { return localStorage.getItem(GKEY) || ''; } catch { return ''; } };
-export const setKey = (k) => { try { if (k) localStorage.setItem(GKEY, k); else localStorage.removeItem(GKEY); } catch { /* storage blocked */ } };
+export const setKey = (k) => {
+  try { if (k) localStorage.setItem(GKEY, k); else localStorage.removeItem(GKEY); } catch { /* storage blocked */ }
+  // the meter: a new key's own count is asked for; without one it is the site's again, at once
+  if (k) loadUse(); else if (use) put({ ...use, own: undefined, still: 1 });
+};
+/* Where the student's day stands, for the meter (components/DuckMeter.jsx): the worker's useOf(), which comes with every answer; null = not
+   known, so no number is shown. still: it was only read again, nothing was asked just now. */
+let use = null;
+export const dayUse = () => use;
+const put = (u, more = {}) => { use = u; window.dispatchEvent(new CustomEvent('pd:duck-use', { detail: more })); };
+let reads = 0;
+export async function loadUse() {
+  const n = ++reads;
+  try { await post('/duck/use', { id: deviceId(), token: (currentAccount() || {}).token || undefined }); } catch { if (n === reads) put(null); }
+}
 // 'ok' (and kept), 'bad', 'region', 'busy' or 'net'
 export async function tryKey(k) {
   let s;
@@ -110,6 +124,10 @@ export async function post(path, body) {
   catch { const e = new Error('net'); e.code = 'net'; throw e; }
   const j = await r.json().catch(() => ({}));
   if (j.own === 'bad') setKey('');   // Google refuses it now (deleted, or stopped)
+  // not one asked before he signed in or linked a key: it is another count
+  if (j.use && ((currentAccount() || {}).token || '') === (body.token || '') && (j.use.free || j.own === 'bad' || !!j.use.own === !!myKey())) {
+    put(path === '/duck/use' ? { ...j.use, still: 1 } : j.use, { bad: j.own === 'bad', full: !r.ok && ['limit', 'guest', 'ownout'].includes(j.error) && j.use.used >= j.use.max });
+  } else if (j.own === 'bad') put(use, { bad: true });   // the router's step says it too, with no count
   if (!r.ok) { const e = new Error(j.error || 'busy'); e.code = j.error || 'busy'; e.ran = j.ran; e.all = j.all; throw e; }
   return j;
 }

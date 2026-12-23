@@ -24,6 +24,7 @@ import { freshDes } from '@/lib/duckDesigns';
 import { hintOf } from '@/lib/duckHint';
 import DuckGot, { pickOf } from '@/components/DuckGot.jsx';
 import DuckKey from '@/components/DuckKey.jsx';
+import DuckMeter from '@/components/DuckMeter.jsx';
 import DuckConvert from '@/components/DuckConvert.jsx';
 import { matchCommands, readCommand } from '@/lib/duckCommands';
 import { convAsk, kindOf, targetsOf, cardText } from '@/lib/duckConvert';
@@ -338,6 +339,9 @@ export default function DuckChatPage() {
   // the box grows with what is typed, up to its max height
   useLayoutEffect(() => { const b = box.current; if (b) { b.style.height = 'auto'; b.style.height = b.scrollHeight + 'px'; } }, [q]);
 
+  // Google said the key's day is over: said once under the answer, which the site's own share paid for
+  const outSaid = useRef(false);
+  const keyOut = (r) => { const o = !!(r.use && r.use.own && r.use.own.out), first = o && !outSaid.current; outSaid.current = o; return first; };
   // opt: { ids, mode, step } for a chapter's step or quiz (step goes back with the answer for its buttons)
   const ask = async (text, base, opt = {}) => {
     setBusy(true);
@@ -355,7 +359,7 @@ export default function DuckChatPage() {
         const md = /[0-9٠-٩]/.test(text) ? { mode: 'calc', calcNone: 1 } : {};
         const r2 = await askDuck(text, from.split('?')[0], md.mode ? [] : turns(base), { mode: md.mode, mean: opt.mean, mem: memOf(base), how: howRef.current });
         reply = { a: r2.a, by: r2.by, src: r2.src || [], left: r2.left, chk: r2.chk, ...md };
-      } else reply = { a: r.a, by: r.by, src: r.src || [], left: r.left, ...(r.chk ? { chk: r.chk } : {}), ...(opt.seen && r.chk ? { seen: opt.seen } : {}), ...(opt.seen || opt.doc || opt.img ? { own: 1 } : {}), ...(r.weak && !myKey() ? { weak: 1 } : {}), ...(r.ms && twIsDev() ? { ms: { ...(opt.waited ? { see: opt.waited } : {}), ...r.ms } } : {}), ...(near.length ? { near } : {}), ...(r.ask ? { ask: { ...r.ask, again: opt.mode === 'again' ? 1 : 0 } } : {}), ...(opt.mode === 'talk' ? { talk: 1 } : {}), ...(opt.cmp ? { cmp: opt.cmp } : {}), ...(opt.step ? { step: opt.step } : {}), ...(TEXT.has(opt.mode) || opt.mode === 'web' ? { mode: opt.mode } : {}), ...(opt.look ? { look: opt.look, des: opt.des || '', info: opt.info || {} } : {}), ...(opt.file && !r.none ? { file: { ...opt.file, ...(r.size ? { got: r.size } : {}), ...(r.refs ? { refs: r.refs, tell: r.tell || [] } : {}) } } : {}) };
+      } else reply = { a: r.a, by: r.by, src: r.src || [], left: r.left, ...(r.chk ? { chk: r.chk } : {}), ...(opt.seen && r.chk ? { seen: opt.seen } : {}), ...(opt.seen || opt.doc || opt.img ? { own: 1 } : {}), ...(r.weak && !myKey() ? { weak: 1 } : {}), ...(keyOut(r) ? { keyOut: 1 } : {}), ...(r.ms && twIsDev() ? { ms: { ...(opt.waited ? { see: opt.waited } : {}), ...r.ms } } : {}), ...(near.length ? { near } : {}), ...(r.ask ? { ask: { ...r.ask, again: opt.mode === 'again' ? 1 : 0 } } : {}), ...(opt.mode === 'talk' ? { talk: 1 } : {}), ...(opt.cmp ? { cmp: opt.cmp } : {}), ...(opt.step ? { step: opt.step } : {}), ...(TEXT.has(opt.mode) || opt.mode === 'web' ? { mode: opt.mode } : {}), ...(opt.look ? { look: opt.look, des: opt.des || '', info: opt.info || {} } : {}), ...(opt.file && !r.none ? { file: { ...opt.file, ...(r.size ? { got: r.size } : {}), ...(r.refs ? { refs: r.refs, tell: r.tell || [] } : {}) } } : {}) };
       // an answer with nothing in it is never shown as one (owner, 2026-12-22)
       if (!/[\p{L}\p{N}]/u.test(String(reply.a || '').replace(/\[\d{1,2}\]/g, ''))) reply = { a: t('duck.noAnswer'), by: 'duck', src: [], left: reply.left, chk: { v: 'none', no: 1, lines: ['out'], nums: [] } };
     } catch (x) {
@@ -803,6 +807,7 @@ export default function DuckChatPage() {
         <button type="button" onClick={() => navigate(from)} aria-label={t('duck.close')}><Back size={22} /></button>
         <b>{t('duck.title')}</b>
         <span className="pd-dkc-tools">
+          <DuckMeter t={t} en={en} busy={busy} onSignIn={signIn} />
           <button type="button" onClick={() => { setHist((v) => !v); window.scrollTo({ top: 0 }); }} aria-label={t('duck.chats')} title={t('duck.chats')} aria-expanded={hist} className={hist ? 'on' : ''}><History size={21} /></button>
           <button type="button" onClick={fresh} disabled={busy || !msgs.length} aria-label={t('duck.fresh')} title={t('duck.fresh')}><Plus size={22} /></button>
         </span>
@@ -1014,6 +1019,7 @@ export default function DuckChatPage() {
                 <div className="pd-dkc-chips">{m.quick.map((x) => <button type="button" key={x} onClick={() => send(x)} disabled={busy}><span dir="auto">{x}</span></button>)}</div>
               )}
               {m.weak && i === msgs.length - 1 && <details className="pd-dkc-weak"><summary>{t('duck.weak')}</summary><DuckKey t={t} /></details>}
+              {m.keyOut && <p className="pd-dk-dim">{t('duck.meter.keyOut')} {t('duck.meter.fromSite')}</p>}
               {m.by === 'cf' && <p className="pd-dk-dim">{t('duck.backup')}</p>}
               {m.mode && m.mode !== 'web' && <PaperBtn m={m} q={(msgs[i - 1] && msgs[i - 1].t) || ''} t={t} />}
               {(() => {

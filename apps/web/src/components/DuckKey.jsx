@@ -4,10 +4,10 @@ import { myKey, setKey, tryKey } from '@/lib/duck';
 
 /* «اربط مفتاحك» (owner, 2026-12-22: «لما الطالب يخلص حده تطلعله رسالة اربط مفتاحك ويقله بالزبط شو يسوي»): shown under a used-up
    day in the chat and in Quack's cards, and in «المحادثات» once a key is linked, to take it off. Google's terms ask for 18+. */
-export default function DuckKey({ t, onDone, manage = false }) {
+export default function DuckKey({ t, onDone, manage = false, bad = false }) {
   const [k, setK] = useState('');
   const [age, setAge] = useState(false);
-  const [st, setSt] = useState('');   // '' | 'wait' | 'ok' | 'off' | tryKey's refusals
+  const [st, setSt] = useState(bad ? 'bad' : '');   // '' | 'wait' | 'ok' | 'off' | tryKey's refusals; bad: the key he had stopped working
   const T = (x) => t('duck.key.' + x);
   if (manage) {
     if (!myKey() || st === 'off') return null;

@@ -890,7 +890,7 @@ async function ownAnswer(env, prompt, img, sys, big, max, opt) {
       return a ? { a, by: m.id, p: 'gemini', own: 1 } : null;
     } catch (e) {
       if (ownRef(e)) O.bad = true;
-      else if (e && e.quota && e.quota.per === 'day') { ownSick.set(k, googleBack()); ownDay.set(k, googleBack()); O.hit = true; } else ownSick.set(k, Date.now() + (modelErr(e) ? sickFor(e) : 60000));
+      else if (e && e.quota && e.quota.per === 'day') { ownSick.set(k, googleBack()); ownDay.set(k, googleBack()); } else ownSick.set(k, Date.now() + (modelErr(e) ? sickFor(e) : 60000));
       if (opt.why) opt.why.push(`own ${m.id}: ${(e && e.status) || 'no reply'}`);
       return null;
     }
@@ -910,9 +910,10 @@ async function ownAnswer(env, prompt, img, sys, big, max, opt) {
       if (m && (x.id === m.id || on.size < 3)) break;
     }
   }
-  // every Google model says this key's day is over: kept for the meter, once
-  if (O.hit && CHAIN.filter((m) => m.p === 'gemini').map(nameOf).every((x) => !x || (ownDay.get(`${O.id}:${x}`) || 0) > Date.now())) {
-    O.hit = false;
+  // every Google model says this key's day is over: kept for the meter, once a device
+  const told = `${O.id}@${O.dev}`;
+  if ((ownDay.get(told) || 0) < Date.now() && CHAIN.filter((m) => m.p === 'gemini').map(nameOf).every((x) => !x || (ownDay.get(`${O.id}:${x}`) || 0) > Date.now())) {
+    ownDay.set(told, googleBack());
     try { await env.DB.prepare("INSERT OR REPLACE INTO duck_use (who, day, n) VALUES (?, 'x', ?)").bind('kx:' + O.dev, Math.floor(googleBack() / 60000)).run(); } catch (e) { /* the next question says it */ }
   }
   return null;
@@ -948,6 +949,7 @@ async function keyCheck(env, body, day, ip) {
     await askGemini(Object.assign(Object.create(env), { GEMINI_API_KEY: env.OWN.key }), (await pick(env, m)) || m.want, 'رد بكلمة وحدة بس: تمام', false, null, '.', false, 20);
     ownGood.set(env.OWN.id, Date.now() + 3600000);
     await env.DB.prepare("DELETE FROM duck_use WHERE who = ? AND day = 'x'").bind('kx:' + dev).run();   // the last key's day, not this one's
+    ownDay.delete(`${env.OWN.id}@${dev}`);
     return [200, { state: 'ok' }];
   } catch (e) {
     if (/location/i.test(String(e && e.message))) return [200, { state: 'region' }];
