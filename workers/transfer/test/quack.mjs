@@ -688,6 +688,12 @@ await item(29, 'the sources come in one request and the paper in the next, count
   S = base; seen.length = 0; const r = await duck('/duck/ask', { id: 'dev1', ...bodyOf({}) }, env({ TAVILY_API_KEY: 'x', OPENROUTER_API_KEY: 'x' }), Date.now(), '1.1.1.1', 'https://x');
   return all({ more: one.more === 1, planned: n === 1, wrote: /## References/.test(r[1].a), once: use.get('d:dev1') === 1 });
 });
+await item(29, 'the year of a paper is its record\'s, never one written on its page', async () => {
+  const pg = (n, t) => [`https://pmc.ncbi.nlm.nih.gov/articles/PMC${n}`, `${t}: anemia guideline published in 2018 said iron.`];
+  S = { tavily: ANW([pg(1, 'Iron deficiency anemia guide'), pg(2, 'Anemia guidelines, 2024 update')]), epmc: [{ pmcid: 'PMC1', pubYear: '2023' }] };
+  const { hits } = await W.webRefs({ TAVILY_API_KEY: 'x' }, 'anemia'), y = (n) => (hits.find((h) => h.url.endsWith(n)) || {}).y;
+  return all({ record: y('PMC1') === 2023, title: y('PMC2') === 2024 });
+});
 await item(29, 'no source: no paper, and not counted', async () => {
   const r = await paper({ tavily: [] });
   return all({ says: /ما لقيت ولا مصدر/.test(r.a), none: r.none === 1, free: r.used === 0, kept: r.kept === 0 });
