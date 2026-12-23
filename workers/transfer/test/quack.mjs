@@ -1449,6 +1449,14 @@ await item(82, 'the first of two options cut: the line does not go on with «، 
   const w = Gr.cautions(g.a, Gr.groupsOf(q), secs, q, g.crossed).join('\n');
   return all({ or: !/[،,]\s*أو\s/.test(g.a.split('\n')[0]) && /Nitrofurantoin/.test(g.a), fam: /Cefalexin/.test(w) && !/Cephalosporins/i.test(w) }) === true || `${g.a} || ${w}`;
 });
+await item(83, 'the drug before it cut: the next line does not open with «إذا لم يكن فعالاً…» about nobody; the patient\'s own condition stays', () => {
+  const q = 'مريضة حامل عندها حساسية شديدة من البنسلين ومعها التهاب بول، شو بتعطيها؟', secs = [{ h: 'الحامل', t: 'التهاب البول عند الحامل: Cefalexin، Nitrofurantoin من أدوية الاختيار.' }];
+  const go = (t, qq = q) => Gr.groupGuard(t, Gr.groupsOf(qq), secs, '', qq).a;
+  const a = go('الخيار الأول هو Cefalexin [1].\n\nإذا لم يكن فعالاً أو في حال وجود مانع لاستخدامه، يمكن اللجوء إلى **Nitrofurantoin** [1].');
+  const b = go('Give Cefalexin first [1].\nIf it is not effective, Nitrofurantoin can be used in pregnancy [1].', 'Pregnant woman with severe penicillin allergy and a UTI, what do you give?');
+  const c = go('الخيار الأول هو Cefalexin [1].\nإذا كانت الحامل قريبة من الولادة، ابعد عن Nitrofurantoin [1].');
+  return all({ ar: !/لم يكن/.test(a) && /يمكن اللجوء إلى \*\*Nitrofurantoin/.test(a), en: !/not effective/.test(b) && /Nitrofurantoin can be used/.test(b), own: /إذا كانت الحامل قريبة/.test(c) }) === true || `${a} || ${b} || ${c}`;
+});
 
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, 500)}`}`));
