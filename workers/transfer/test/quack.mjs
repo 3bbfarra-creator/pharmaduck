@@ -1320,6 +1320,14 @@ await item(70, '«beta blockers» finds the notes on «β-blockers»', async () 
   const a = W.words('β-blockers، β1'), b = W.words('beta blockers');
   return all({ same: b.every((x) => a.includes(x)) && b.length === 2 });
 });
+await item(69, 'an Arabic proposal: the author before his study, once; no part and no phrase left in English', async () => {
+  const d = GD({ lang: 'ar', secs: { obj: GO, intro: 'i' } }), md = (x) => (PP.jobOf('rev0', { md: x, ex: [] }, d, null) || { secs: {} }).secs.rev0;
+  const a = md('[S1] كانت دراسة مقطعية، بينما [S2] قيّمت الطلب. وجد Smith et al. [S1] reviewed. النسبة مرتفعة (S1) في المنطقة (S1) كلها [S1].');
+  const L = await import('../src/duckPropCheck.js'), sys = [];
+  const q = 'Proposal title: x\nWrite in formal Modern Standard Arabic\nStudies:\n[S1] A\nA study of 473 people found that 89.4% used antibiotics.';
+  await L.checkWriting(['وجدت الدراسة أن 89.4% استعملوا المضادات with increments smaller and more gradual than others [S1].'], { q, job: 'rev', ask: async (s, u) => { sys.push(u); return null; } });
+  return all({ subj: /^\S[^[]* \[S1\] كانت/.test(a), conj: /بينما \S[^[]* \[S2\]/.test(a), once: (a.match(/\[S1\]/g) || []).length === 3 && !/\(/.test(a.split('النسبة')[1]), twice: !/et al\. \S+ et al\./.test(a), en: md('This whole part of the review is in English and says a lot about it [S1].') === undefined, said: sys.some((x) => /part of it is in English/.test(x)) });
+});
 
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, 500)}`}`));

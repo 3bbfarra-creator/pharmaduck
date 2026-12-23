@@ -200,10 +200,16 @@ function copied(s, src) {
 const localsIn = (q) => { const m = String(q).match(/^Already studied in (.+?): ((?:\[S\d+\](?:, )?)+)/m); return m ? { name: m[1], ns: citesOf(m[2]), re: new RegExp(`(?<!\\p{L})(?:${[...m[1].split(/[\s,،()]+/).filter((w) => w.length > 3 && !/^(?:strip|city|قطاع|مدينة)$/i.test(w)), 'region(?:al)?', 'local(?:ly)?', 'there', 'محلي\\p{L}*', 'القطاع', 'المنطقة'].join('|')})(?!\\p{L})`, 'iu') } : null; };
 const ABSENT = /\b(?:absent|absence of|no (?:[\w-]+ ){0,4}(?:study|studies|data|research|evidence|information|figures?|surveys?|investigations?)|(?:lacks?|lacking|lack of|without) (?:[\w-]+ ){0,3}(?:study|studies|data|research|evidence)|(?:not|never)(?: yet)? been (?:[\w-]+ )?(?:studied|investigated|examined|reported|measured|explored|documented|assessed)|(?:data|evidence|studies|research) (?:are|is|remains?) (?:lacking|missing|unavailable|non-?existent)|un(?:studied|explored|documented|investigated))\b|(?:لا (?:توجد|يوجد)|غياب|انعدام) (?:أي )?(?:ال)?(?:دراس|بيانات|أبحاث|بحث|معلومات)|لم (?:تُ?|يُ?)(?:درس|بحث|تناول|جرَ?)/iu;
 const claimsNone = (s, L) => !!L && L.re.test(s) && ABSENT.test(s);
+// a phrase of an abstract left in English inside an Arabic text (whole parts came out in English, 2026-12-23): four small-letter words
+// or more in one run. Names, scales and what stands in brackets are not a phrase
+const leftEn = (p) => (String(p).replace(/\([^)]*\)|\[[^\]]*\]/g, ' . ').match(/[A-Za-z][A-Za-z\s,;'’-]{14,}/g) || []).find((r) => r.split(/[\s,;]+/).filter((w) => /^[a-z]{2,}/.test(w)).length >= 4) || '';
 function problemsOf(paras, S, head, want, L) {
+  const ar = /formal Modern Standard Arabic/.test(head);
   const all = paras.join('\n'), cited = new Set(citesOf(all)), out = paras.map(() => []);
   const put = (k, x) => out[k].push(x);
   paras.forEach((p, k) => {
+    const en = ar && leftEn(p);
+    if (en) put(k, { w: 'lang', say: `part of it is in English ("${cut(en.trim(), 80)}"): write the whole paragraph in formal Arabic; only names, drugs, abbreviations and tools stay in English` });
     sentsOf(p).forEach((s) => {
       const c = citesOf(s).filter((n) => S.has(n));
       if (claimsNone(s, L)) put(k, { w: 'gap', n: L.ns[0], say: `this says ${L.name} was not studied, but ${L.ns.map((n) => `[S${n}]`).join(', ')} studied it: say what that study measured and what it left open for this title, and never that studies or data are absent` });
@@ -239,7 +245,7 @@ Also find the broken sentences: a verb, a subject or the rest of the thought is 
 Reply with JSON only, the bad pairs alone: {"no":[[sentence number, study number]],"broken":[sentence number]}, or {"no":[],"broken":[]}.`;
 // a sentence without some of its citations
 const unCite = (s, off) => s.replace(/\s*\[\s*S\d+[^\]]*\]/g, (m) => { const l = citesOf(m).filter((n) => !off.includes(n)); return l.length ? ` [${l.map((n) => 'S' + n).join(', ')}]` : ''; });
-const WRITE_SYS = `You correct paragraphs of a student's research proposal against the abstracts of the studies it cites. For each paragraph you get what is wrong. Fix exactly that, in the paragraph's own language and academic tone, and leave every other sentence as it is.
+const WRITE_SYS = `You correct paragraphs of a student's research proposal against the abstracts of the studies it cites. For each paragraph you get what is wrong. Fix exactly that, in the paragraph's own language (unless its language is what is wrong) and academic tone, and leave every other sentence as it is.
 A study's result comes only from its abstract: copy its numbers and names exactly, keep its certainty, and put its [S#] right after it. "We" is only this proposal's team and its plan, never the authors of a cited study. For a citation that does not back its sentence: remove that [S#], and keep the sentence only as far as the studies left in it say it. Never add a study, a number or a drug that its abstract does not have.
 Reply with JSON only: {"p":[[paragraph number,"the whole paragraph corrected"]]}`;
 // job: 'rev' | 'front' | 'meth' · names: the key of each text · ask(sys, prompt) → text or null
@@ -251,7 +257,7 @@ export async function checkWriting(texts, { q, job, ask, names = [] }) {
   // the methodology's numbers are the plan's own; only its request's lines of studies are short, so names alone are checked there
   const want = review ? [...studiesIn(String(q).split('\nStudies:').pop()).keys()] : null;
   const get = () => at.map(([i, k]) => rows[i][k]);
-  const real = (p) => p.map((x, k) => (job === 'meth' ? x.filter((y) => ['done', 'gap'].includes(y.w)) : review ? [...x, ...bareAbbr(get().join('\n'), head).filter((a) => get()[k].includes(a)).map((a) => ({ w: 'abbr', x: a, say: `"${a}" is never written out: write its full words from the abstract, or say it without the abbreviation` }))] : x));
+  const real = (p) => p.map((x, k) => (job === 'meth' ? x.filter((y) => ['done', 'gap', 'lang'].includes(y.w)) : review ? [...x, ...bareAbbr(get().join('\n'), head).filter((a) => get()[k].includes(a)).map((a) => ({ w: 'abbr', x: a, say: `"${a}" is never written out: write its full words from the abstract, or say it without the abbreviation` }))] : x));
   // the studies of the same place belong in the introduction (what they found) and in the problem (what they leave open)
   const L = localsIn(q), lastOf = (i) => at.reduce((a, x, k) => (x[0] === i ? k : a), -1);
   const scan = () => {
