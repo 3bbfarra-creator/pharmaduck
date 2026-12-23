@@ -29,7 +29,8 @@ export async function deckPptx(d) {
   const size = (t, w, h, o) => fit(m, t, w * (KIT.AR.test(t) ? 0.88 : 0.93), h, o);
   const at = (x, y, w, h) => ({ x: u(x), y: u(y), w: u(w), h: u(h) });
   const shape = (s, k, x, y, w, h, fill, o = {}) => s.addShape(k, { ...at(x, y, w, h), ...(fill ? { fill: { color: fill, ...(o.tr ? { transparency: o.tr } : {}) } } : {}), line: o.line ? { color: o.line, width: o.lw || 1.25 } : { type: 'none' }, ...(o.r ? { rectRadius: u(o.r) } : {}) });
-  const put = (s, t, x, y, w, h, px, o = {}) => s.addText(t, { ...at(x, y, w, h), fontFace: FACE, fontSize: Math.max(8, Math.floor(px) / 2), color: o.color || T.text, bold: !!o.bold, align: o.align || (rtl ? 'right' : 'left'), valign: o.valign || 'top', margin: 0, rtlMode: rtl, lang: rtl ? 'ar-SA' : 'en-US', wrap: true });
+  // each run of a text in pieces carries its direction: without it PowerPoint reads «حجب β2» from the left
+  const put = (s, t, x, y, w, h, px, o = {}) => s.addText(Array.isArray(t) ? t.map((r) => ({ ...r, options: { ...r.options, rtlMode: rtl } })) : t, { ...at(x, y, w, h), fontFace: FACE, fontSize: Math.max(8, Math.floor(px) / 2), color: o.color || T.text, bold: !!o.bold, align: o.align || (rtl ? 'right' : 'left'), valign: o.valign || 'top', margin: 0, rtlMode: rtl, lang: rtl ? 'ar-SA' : 'en-US', wrap: true });
   const pngs = new Map();
   const pic = async (s, name, color, x, y, w) => {
     const k = `${name}|${color}`;

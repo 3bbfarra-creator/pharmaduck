@@ -8,7 +8,7 @@
       title, summary and references slides) and downloads a .pptx made here by pptxgenjs (loaded only then).
    Both worker modes use DECK_SYS (workers/transfer/src/duck.js) instead of the chat's rules. Pictures are only the site's
    own pictures of the sections a slide cites, never made up. */
-import { searchNotes } from '@/lib/duck';
+import { searchNotes, words } from '@/lib/duck';
 import { freshDes } from '@/lib/duckDesigns';
 
 export const FILL_N = 4;
@@ -143,7 +143,10 @@ const LOOK = { mech: 'mechanism of action', class: 'classification generations t
 export async function idsOf(d, slides = [], route = '') {
   const qs = [d.topic, ...slides.map((s) => `${d.topic} ${s.t} ${(s.p || []).map((x) => LOOK[x]).join(' ')}`)];
   try {
-    const l = await Promise.all(qs.map((q) => searchNotes(q.slice(0, 400), route, slides.length ? 3 : 6))), out = new Set();
+    const l = await Promise.all(qs.map((q, k) => searchNotes(q.slice(0, 400), route, k ? 3 : 20))), out = new Set();
+    // the sections named after the topic first: «β-blockers» itself came 12th, after every section that only mentions them
+    const tw = words(d.topic), own = (x) => tw.length > 0 && tw.every((w) => words(`${x.h} ${x.en}`).includes(w));
+    l[0].filter(own).slice(0, 4).forEach((x) => out.add(x.i));
     for (let k = 0; k < 6; k++) l.forEach((x) => x[k] && out.add(x[k].i));
     return Array.from(out).slice(0, DECK_IDS);
   } catch { return []; }

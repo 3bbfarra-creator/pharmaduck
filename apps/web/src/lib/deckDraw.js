@@ -135,12 +135,17 @@ function words(ctx, text, maxW) {
 // the biggest size between max and min at which text fits w×h (in at most `rows` lines), and its lines
 function fit(ctx, text, w, h, { max, min = 18, weight = 400, lh = 1.4, rows = 99 }) {
   ctx.textRendering = 'geometricPrecision';   // a line is shaped whole: word by word, Chrome gave «[4].» in English Arabic's diamond full stop
+  // a long word is written smaller, never broken («bronchoconstrictio-n»); a link has its own places to break
+  const long = String(text || '').split(/\s+/).filter((w) => /^[^/\d]{12,40}$/.test(w));
   for (let s = max; s >= min; s -= 2) {
     ctx.font = f(weight, s);
+    if (long.some((x) => ctx.measureText(x).width > w)) continue;
     const ls = words(ctx, text, w);
     if (ls.length <= rows && ls.length * s * lh <= h) return { s, ls, lh };
   }
+  // the size is set by the caller and the word is still too long for it: down to 18, before it is cut
   ctx.font = f(weight, min);
+  if (min > 18 && long.some((x) => ctx.measureText(x).width > w)) return fit(ctx, text, w, h, { max: min - 2, min: 18, weight, lh, rows });
   const ls = words(ctx, text, w);
   const n = Math.max(1, Math.min(rows, Math.floor(h / (min * lh))));
   if (ls.length > n) { ls.length = n; ls[n - 1] = ls[n - 1].replace(/\s*\S*$/, '') + '…'; }
@@ -188,7 +193,8 @@ function lines(ctx, L, x, y, w, { color, weight = 400, side = 'start', rtl, grad
   L.ls.forEach((ln, k) => {
     // an isolated name (coverLines) does not turn its line around: «Prepared by: ⁨محمد⁩»
     const own = AR.test(ln.replace(/\u2068[^\u2069]*\u2069?/g, '')) ? 'rtl' : 'ltr';
-    ctx.direction = side === 'center' || rtl ? own : 'ltr';   // a line with no Arabic in an Arabic deck keeps its full stop at its end
+    // a line with no Arabic in an Arabic deck keeps its full stop at its end, and an Arabic line in an English one its order
+    ctx.direction = side === 'center' || rtl || AR.test((ln.match(/\p{L}/u) || [''])[0]) ? own : 'ltr';
     const yy = y + L.s * (0.95 + k * L.lh);
     const mw = ctx.__rec ? ctx.measureText(ln).width : 0;
     if (side === 'center') { ctx.textAlign = 'center'; ctx.fillText(ln, x + w / 2, yy); rec(ctx, ln, x + w / 2 - mw / 2, yy, mw, L.s); return; }
