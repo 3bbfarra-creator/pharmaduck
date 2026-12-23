@@ -129,7 +129,7 @@ async function hardStep(env, K, hs) {
   const l = next[Math.floor(K.now / 60000) % next.length], secs = await K.sections(l);   // from all over the subjects
   if (secs.length < l.length) return { ...did, no: ['sections'] };
   const w = await K.hard(secs.map((d, n) => passage(d, n + 1)).join('\n\n'), ASK_HARD);
-  if (!w) return { ...did, no: ['busy'], till: K.now + 20 * 60000 };
+  if (!w.a) return { ...did, no: w.why.map((x) => x.slice(0, 120)), till: K.now + 20 * 60000 };
   const j = readJson(w.a), put = (...v) => env.DB.prepare('INSERT OR REPLACE INTO duck_ready (k, h, q, v, bad) VALUES (?, ?, ?, ?, ?)').bind(...v), rows = [];
   if (!j) return { ...did, no: [w.by + ': unread'] };   // tried again when its turn comes
   const x = l.map((i) => hs[i]);

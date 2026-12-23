@@ -757,8 +757,10 @@ const HEDGE_SEE = 2500, HEDGE_ASK = 8000, WITHIN_VER = 10000;
 // the prepared answers (duckReady.js): Gemma's two models (thousands a day each); at night Flash-Lite's leftovers too. The last fifth of
 // a day stays for students. env.NIGHT: the ids in order
 const NIGHT = ['gemma', 'gemma4', 'gemini31', 'gemini'];
-// hard questions are prepared by the two big models of the last resort, two fifths of their day at most, and read by Gemma
-const NIGHT_HARD = ['ovh5', 'ovh4'];
+// hard questions: the two big models of the last resort first. Asked with no key, they count by address, and Cloudflare's addresses are
+// everybody's: always full on 2026-12-23. So then GLM and the bigger Gemma, by our own keys. Two fifths of a model's day at most, and
+// the reader is never of the writer's provider
+const NIGHT_HARD = ['ovh5', 'ovh4', 'zai', 'gemma4'], NIGHT_READ = ['gemma', 'gemma4', 'zai'];
 // Google's 20-a-day models are for hard and risky questions (owner, 2026-12-22): an easy one reaches them only when nobody else answers
 const FEW = ['gemini2', 'gemini36', 'gemini3p', 'hydrogen', 'helium'];
 const EASY = [...CHAIN.filter((m) => !FEW.includes(m.id)), ...CHAIN.filter((m) => FEW.includes(m.id))];
@@ -1170,8 +1172,8 @@ async function night(env0, now) {
     write: (p, sys, n) => answer(on(n), day, p, null, sys, false, 1800, { within: 45000 }),
     check: (q, a, d, by) => check(env, q, a, [d], { by }),
     parts: async () => { const r = await fetch(`${origin}/duck/chap.json`, { cf: { cacheTtl: 3600, cacheEverything: true } }); return r.ok ? r.json() : []; },
-    hard: (p, sys) => { const m = Math.floor(now / 60000) % 2; return answer(Object.assign(Object.create(env0), { NIGHT: [NIGHT_HARD[m], NIGHT_HARD[1 - m]], SHARE: 0.4 }), day, p, null, sys, false, 2600, { within: 60000 }); },
-    review: (q, a, secs, w) => check(Object.assign(Object.create(env0), { NIGHT: ['gemma', 'gemma4'] }), q, a, secs, w, true),
+    hard: async (p, sys) => { const why = []; return (await answer(Object.assign(Object.create(env0), { NIGHT: NIGHT_HARD, SHARE: 0.4 }), day, p, null, sys, false, 2600, { within: 90000, why })) || { why }; },
+    review: (q, a, secs, w) => check(Object.assign(Object.create(env0), { NIGHT: NIGHT_READ }), q, a, secs, w, true),
   });
 }
 
