@@ -1,14 +1,16 @@
 import { twPost } from '@/lib/tweaks';
 import { devRun } from '@/lib/devRun';
-import { searchNotes } from '@/lib/duck';
+import { askDuck, seePic } from '@/lib/duck';
+import { hintOf } from '@/lib/duckHint';
 import { questionsFor } from '@/lib/xpDoors';
 import { molQuestions, molPic } from '@/lib/molPic';
 
-/* The run of «امتحن Quack» (components/DuckEval.jsx draws it), in the background: lib/devRun.js.
-   res: { at, beat, n, want: { subj, n, models }, rows: { id: { ok, bad, none, err, ms, wrong, k: questions finished, stop } }, qs, ids, end }
-   qs and ids (the questions, and the notes found for each) are kept until the run is whole, so one that was cut goes on
-   with the very same questions. */
-export const MODELS = [['gemini', 'Gemini Flash-Lite'], ['gemini2', 'Gemini Flash'], ['gemini36', 'Gemini 3.6 Flash'], ['gemini3p', 'Gemini 3 Flash'], ['hydrogen', 'Gemini 4 Hydrogen'], ['helium', 'Gemini Helium'], ['gemma', 'Gemma 4 26B'], ['gemma4', 'Gemma 4 31B'], ['qwen', 'Groq · Qwen 3'], ['openrouter', 'OpenRouter · GLM'], ['openrouter2', 'OpenRouter · INTELLECT-4'], ['groq', 'Groq · GPT-OSS 20B'], ['groq2', 'Groq · GPT-OSS'], ['cf', 'Cloudflare · Llama'], ['cf2', 'Cloudflare (2)'], ['gemini31', 'Gemini 3.1 Flash-Lite'], ['particle', 'Kilo · Particle-1'], ['kilo', 'Kilo'], ['glyph', 'Kilo · Glyph Cluster'], ['beam', 'Kilo · Beam'], ['glmv', 'Z.ai · GLM-4.6V'], ['clod', 'Gemma 4 31B (CLōD)']];
+/* The run of «امتحن Quack» (components/DuckEval.jsx draws it), in the background: lib/devRun.js. Each question goes the way a
+   student's does (owner, 2026-12-23: «خليه يمتحنه زي كإنه طالب بيبعت أسئلة واكيد الموديلات بتتبدل لحالها»): the router, the search, whichever
+   model answers, the review. The worker's `ran` says what each model did with it.
+   res: { at, beat, n, want: { subj, n }, log: [{ q, right, got, r: 'ok' | 'bad' | 'none' | 'err', by, ms, ran, why, a }], all, qs, end }
+   qs (the questions) is kept until the run is whole, so one that was cut goes on with the very same questions. */
+export const NAME = { gemini: 'Gemini Flash-Lite', mistral: 'Mistral Saba', gemini2: 'Gemini Flash', gemma: 'Gemma 4 26B (Google)', gemma4: 'Gemma 4 31B (Google)', hydrogen: 'Gemini 4 Hydrogen', gemini36: 'Gemini 3.6 Flash', gemini3p: 'Gemini 3 Flash Preview', gemini31: 'Gemini 3.1 Flash-Lite', particle: 'Kilo · Particle-1', kilo: 'Kilo · INTELLECT-4 / Solar', glyph: 'Kilo · Glyph Cluster', beam: 'Kilo · Beam', glmv: 'Z.ai · GLM-4.6V (صور)', clod: 'Gemma 4 31B (CLōD)', helium: 'Gemini Helium', zai: 'Z.ai · GLM Flash', cerebras: 'Cerebras', groq: 'Groq · GPT-OSS 20B', groq2: 'Groq · GPT-OSS 120B', qwen: 'Groq · Qwen 3', llama4: 'Groq (4)', sambanova: 'SambaNova · DeepSeek', sambanova2: 'SambaNova · Qwen', ollama: 'Ollama Cloud', openrouter: 'OpenRouter · GLM', openrouter2: 'OpenRouter · INTELLECT-4', cf: 'Cloudflare · Llama 3.3', cf2: 'Cloudflare · Qwen', cf3: 'Cloudflare · Llama 4' };
 const L = 'abcdefgh';
 
 // a fixed shuffle, so every model and every run gets the same questions
@@ -49,15 +51,27 @@ export function letterOf(a, q) {
   return one >= 0 ? one : named(s.split('\n').slice(0, 3).join(' '));
 }
 
-const OUT = ['full', 'nokey', 'nomodel', 'busy', 'blind'];   // no use asking this model again now
-export const nameOf = (id) => (MODELS.find((m) => m[0] === id) || [id, id])[1];
-const whole = (r, id) => { const x = r.rows[id]; return !!x && (!!x.stop || x.k >= r.n); };
-// a model that was only busy, or out for its day, can be finished later («كمّل»)
-const LATER = ['full', 'busy'];
-const more = (r) => r.want.models.some((id) => { const x = r.rows[id]; return !x || (x.k < r.n && (!x.stop || LATER.includes(x.stop))); });
-// a busy model steps aside and the others go on (owner, 2026-12-23: «بيضلهم يعطوا وقت كبير عشان مزحومين»). The run waits only when
-// every model left is busy, this long in all; then they stop, and «كمّل» finishes them
-const WAIT_ALL = 5 * 60000;
+// one question, as DuckChatPage's send() does it
+async function send(q, T) {
+  const text = textOf(q), t0 = Date.now();
+  let ran = [], opt = {}, img = null;
+  if (q.mol) {
+    img = await molPic(q.mol);
+    const s = await seePic(img, 1);
+    ran = s.ran || [];
+    opt = { seen: s.text, img: s.fig || !s.text ? img : undefined };
+  } else {
+    let r = null;
+    try { r = (await twPost('/duck/rtest', { q: text, hint: hintOf(text) || undefined })).out; } catch { /* the chat then asks as it is */ }
+    if (T.stopped()) return null;
+    if (r && (r.say || r.ask)) return { a: r.say || r.ask, by: 'duck', ran, ms: Date.now() - t0, note: 'رد عليه كإنه مش سؤال' };
+    const s = r && r.steps && r.steps.length === 1 ? r.steps[0] : null;
+    if (s && s.do === 'answer') opt = { mean: s.mean, parts: s.find, hard: s.hard, study: s.study, check: s.teach };
+    else if (r && r.steps && r.sure === 2) return { a: '', by: 'duck', ran, ms: Date.now() - t0, note: `فهمه طلب أداة (${r.steps.map((x) => x.do).join('، ')})` };
+  }
+  const x = await askDuck(text, '', [], { ...opt, exam: 1 });
+  return { ...x, ran: [...ran, ...(x.ran || [])], ms: Date.now() - t0 };
+}
 
 async function work(cut, want, T) {
   let r = cut;
@@ -67,55 +81,57 @@ async function work(cut, want, T) {
     for (const s of want.subj) { try { (await (s === 'draw' ? molQuestions() : questionsFor(s))).forEach((q) => { if (q.o.length <= 8 && q.q.length < 900) all.push(q); }); } catch { /* skip */ } }
     const qs = pickSome(all, want.n).map(({ q, o, a, mol }) => ({ q, o, a, ...(mol ? { mol } : {}) }));
     if (!qs.length || T.stopped()) return;
-    const ids = [];
-    for (const q of qs) { if (q.mol) { ids.push([]); continue; } let f = []; try { f = await searchNotes(q.q + ' ' + q.o.join(' '), '', 8); } catch { /* none */ } ids.push(f.map((d) => d.i).filter((x) => typeof x === 'number')); }
-    if (T.stopped()) return;
-    r = { at: Date.now(), n: qs.length, want, rows: {}, qs, ids };
+    r = { at: Date.now(), n: qs.length, want, log: [], qs };
   }
-  for (const x of Object.values(r.rows)) if (LATER.includes(x.stop)) delete x.stop;
   T.keep(r);
-  const back = {};   // id → when a busy model may be asked again
-  let waited = 0;
-  while (!T.stopped()) {
-    const left = r.want.models.filter((m) => !whole(r, m));
-    if (!left.length) break;
-    const id = left.find((m) => !(back[m] > Date.now()));
-    if (!id) {
-      const ms = Math.min(...left.map((m) => back[m])) - Date.now() + 500;
-      if (waited + ms > WAIT_ALL) { left.forEach((m) => { r.rows[m].stop = 'busy'; }); break; }
-      T.busy(`${left.map(nameOf).join('، ')}: مزحوم، بستنى ${Math.ceil(ms / 1000)} ث`);
-      waited += ms;
-      await T.wait(ms);
-      continue;
-    }
-    const row = r.rows[id] || (r.rows[id] = { ok: 0, bad: 0, none: 0, err: 0, ms: 0, wrong: [], k: 0 });
-    const q = r.qs[row.k];
-    T.busy(`${nameOf(id)}: ${row.k + 1} من ${r.n}`);
+  while (!T.stopped() && r.log.length < r.n) {
+    const q = r.qs[r.log.length], row = { q: q.q, right: q.o[q.a] };
+    T.busy(`سؤال ${r.log.length + 1} من ${r.n}`);
     let x = null;
-    try { const img = q.mol ? await molPic(q.mol) : undefined; x = await T.retry(() => twPost('/duck/eval', { q: textOf(q), ids: r.ids[row.k], m: id, img })); } catch (e) {
-      if (T.stopped()) break;   // this question is asked again when the run goes on
-      x = { err: e.code || 'net' };
+    for (let k = 0; !x; k++) {
+      try { x = await send(q, T); break; } catch (e) {
+        if (T.stopped()) break;   // this question is asked again when the run goes on
+        // a phone that slept or lost its signal: asked again. «Busy» is what a student would see, so it counts
+        if (e.code === 'net' && k < 2) { await T.wait(4000); continue; }
+        x = { err: e.code || 'busy', ran: e.ran || [], all: e.all };
+      }
     }
-    if (x.err === 'busy' && x.wait > 0 && x.wait <= WAIT_ALL) { back[id] = Date.now() + x.wait; continue; }
-    if (OUT.includes(x.err)) { row.stop = x.err; T.keep(r); continue; }   // this question is still to be asked
-    if (x.err) { row.err++; row.msg = x.msg || x.err; } else {
-      row.ms += x.ms || 0;
-      const got = letterOf(x.a, q);
-      if (got === q.a) row.ok++;
-      else {
-        if (got < 0) row.none++; else row.bad++;
-        // why it was wrong, as a model of another provider sees it (worker duck.js whyWrong)
-        let why;
-        if (!q.mol) try { why = (await twPost('/duck/eval', { q: textOf(q), ids: r.ids[row.k], m: id, right: q.o[q.a], a: String(x.a).slice(0, 1500) })).cause || ''; } catch { why = ''; /* nobody could say */ }
-        row.wrong.push({ why, q: q.q, right: q.o[q.a], got: got >= 0 ? q.o[got] : '', a: String(x.a).slice(0, 600) }); }
+    if (!x || (T.stopped() && !x.a)) break;
+    if (x.all) r.all = x.all;
+    const real = !!NAME[x.by], got = x.err ? -1 : letterOf(x.a, q);
+    Object.assign(row, { by: real ? x.by : '', ms: x.ms || 0, ran: (x.ran || []).map(({ id, r: s, msg }) => ({ id, r: s, ...(s === 'err' && msg ? { msg } : {}) })), ...(x.note ? { note: x.note } : {}) });
+    // no model wrote it (all were out: the notes word for word, or «busy»)
+    row.r = x.err || (!real && !x.note && !x.none) ? 'err' : got === q.a ? 'ok' : got < 0 ? 'none' : 'bad';
+    if (['bad', 'none'].includes(row.r)) {
+      Object.assign(row, { got: got >= 0 ? q.o[got] : '', a: String(x.a).slice(0, 600) });
+      // why it was wrong, as a model of another provider sees it (worker duck.js whyWrong)
+      if (real && !q.mol) try { row.why = (await twPost('/duck/eval', { q: textOf(q), ids: (x.src || []).map((d) => d.i).filter((i) => typeof i === 'number'), m: x.by, right: q.o[q.a], a: String(x.a).slice(0, 1500) })).cause || ''; } catch { row.why = ''; /* nobody could say */ }
     }
-    row.k++;
+    r.log.push(row);
     T.keep(r);
   }
-  r.end = more(r) ? 'stop' : 'done';
-  if (r.end === 'done') { delete r.qs; delete r.ids; }
+  r.end = r.log.length < r.n ? 'stop' : 'done';
+  if (r.end === 'done') delete r.qs;
   T.keep(r);
 }
-// results saved before 2026-12-22 have no `qs` and are whole
-const X = devRun({ key: 'pd_duck_eval', work, left: (r) => !!(r.qs && r.want) && more(r) });
+
+/* Each model over the whole run: { id, ok, bad, none: what its answers were, help: read a picture or reviewed, no: { reason: times }, msg }.
+   A model busy at first that then answered the same question counts as answering it. */
+export function byModel(log) {
+  const M = {}, of = (id) => M[id] || (M[id] = { id, ok: 0, bad: 0, none: 0, help: 0, no: {} });
+  for (const x of log) {
+    if (x.by) of(x.by)[x.r]++;
+    for (const id of new Set(x.ran.map((y) => y.id))) {
+      const mine = x.ran.filter((y) => y.id === id);
+      if (mine.some((y) => y.r === 'ok')) { if (id !== x.by) of(id).help++; continue; }
+      if (id === x.by) continue;
+      const last = mine[mine.length - 1], m = of(id);
+      m.no[last.r] = (m.no[last.r] || 0) + 1;
+      if (last.msg) m.msg = last.msg;
+    }
+  }
+  return Object.values(M).map((m) => ({ ...m, n: m.ok + m.bad + m.none }));
+}
+// results from before 2026-12-23 were per model and have no `log`
+const X = devRun({ key: 'pd_duck_eval', work, left: (r) => !!(r.qs && r.log) && r.log.length < r.n });
 export const { use: useEval, start: startEval, stop: stopEval, open: openEval, canGoOn } = X;

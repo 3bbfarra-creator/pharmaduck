@@ -102,12 +102,12 @@ export async function tryKey(k) {
 export async function post(path, body) {
   if (!URL_BASE) { const e = new Error('net'); e.code = 'net'; throw e; }
   let r;
-  const gkey = WITH_KEY.test(path) ? myKey() : '';
+  const gkey = WITH_KEY.test(path) && !body.exam ? myKey() : '';
   try { r = await fetch(URL_BASE + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(gkey ? { ...body, gkey } : body) }); }
   catch { const e = new Error('net'); e.code = 'net'; throw e; }
   const j = await r.json().catch(() => ({}));
   if (j.own === 'bad') setKey('');   // Google refuses it now (deleted, or stopped)
-  if (!r.ok) { const e = new Error(j.error || 'busy'); e.code = j.error || 'busy'; throw e; }
+  if (!r.ok) { const e = new Error(j.error || 'busy'); e.code = j.error || 'busy'; e.ran = j.ran; e.all = j.all; throw e; }
   return j;
 }
 /* questions Quack answered at night (duckReady.js in the worker): offered while a student types, and their answer is free */
@@ -123,7 +123,7 @@ export function matchReady(list, text, n = 3) {
   return list.filter((x) => ws.every((w, k) => x.w.some((y) => y === w || (k === ws.length - 1 && y.startsWith(w))))).slice(0, n).map((x) => x.q);
 }
 // what a student's picture says: { text, fig } (the worker's /duck/see)
-export const seePic = (img) => post('/duck/see', { img, id: deviceId(), token: (currentAccount() || {}).token || undefined });
+export const seePic = (img, exam) => post('/duck/see', { img, exam, id: deviceId(), token: (currentAccount() || {}).token || undefined });
 
 // opt.ids: these sections instead of a search (a chapter's step) · opt.mode: 'teach' | 'quiz' | 'deck' | 'deckfill'
 // opt.find: a presentation's topic, for the worker's library search
@@ -147,6 +147,7 @@ export async function askDuck(q, route, hist = [], opt = {}) {
   const body = {
     q, ids: found.map((d) => d.i), route, id: deviceId(), h, mode: opt.mode || undefined, lang: opt.lang || undefined, form: opt.form || undefined, job: opt.job || undefined, token: (currentAccount() || {}).token || undefined,
     pin: opt.ids ? 1 : undefined,   // chosen sections (a chapter's step, a tool): the worker adds no search by meaning
+    exam: opt.exam || undefined,   // «امتحن Quack» on /dev: developers only
     mem: opt.mem || undefined, parts: opt.parts || undefined, hard: opt.hard || undefined, study: opt.study || undefined, check: opt.check || undefined, find: opt.find || undefined, size: opt.size || undefined, how: opt.how || undefined, mean: opt.mean || undefined, img: opt.img || undefined, seen: opt.seen || undefined, doc: opt.doc || undefined, docName: opt.docName || undefined, docCut: opt.docCut || undefined,
   };
   // a research: its sources are gathered in a request of their own, then it is written (duckPaper.js in the worker)

@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
 import { Bot, LoaderCircle, CircleCheck, CircleX, CircleMinus, CircleAlert } from 'lucide-react';
 import { twPost } from '@/lib/tweaks';
+import { NAME } from '@/lib/duckEvalRun';
 
 /* «موديلات البطة» on /dev (owner, 2026-12-20: «ضيف الفحص للوحة المطورين»): asks the worker's /duck/check, which sends
    one tiny question to every provider of the duck's chain (workers/transfer/src/duck.js CHAIN) and returns whether it
    answered, how fast, and today's use against its cap. One check costs one request per provider. */
 
-const NAME = { gemini: 'Gemini Flash-Lite', mistral: 'Mistral Saba', gemini2: 'Gemini Flash', gemma: 'Gemma 4 26B (Google)', gemma4: 'Gemma 4 31B (Google)', hydrogen: 'Gemini 4 Hydrogen', gemini36: 'Gemini 3.6 Flash', gemini3p: 'Gemini 3 Flash Preview', gemini31: 'Gemini 3.1 Flash-Lite', particle: 'Kilo · Particle-1', kilo: 'Kilo · INTELLECT-4 / Solar', glyph: 'Kilo · Glyph Cluster', beam: 'Kilo · Beam', glmv: 'Z.ai · GLM-4.6V (صور)', clod: 'Gemma 4 31B (CLōD)', helium: 'Gemini Helium', zai: 'Z.ai · GLM Flash', cerebras: 'Cerebras', groq: 'Groq · GPT-OSS 20B', groq2: 'Groq · GPT-OSS 120B', qwen: 'Groq · Qwen 3', llama4: 'Groq (4)', sambanova: 'SambaNova · DeepSeek', sambanova2: 'SambaNova · Qwen', ollama: 'Ollama Cloud', openrouter: 'OpenRouter · GLM', openrouter2: 'OpenRouter · INTELLECT-4', cf: 'Cloudflare · Llama 3.3', cf2: 'Cloudflare · Qwen', cf3: 'Cloudflare · Llama 4' };
 const SVC = { reads: 'قراءات قاعدة البيانات اليوم', route: 'الموجّه الذكي', route2: 'الموجّه · Gemini (لما الصغير مش متأكد)', 'web-google': 'بحث الإنترنت · Google', 'web-tavily': 'بحث الإنترنت · Tavily (اختياري)', 'web-free': 'بحث الإنترنت · Wikipedia وEurope PMC', pubmed: 'الدراسات · PubMed', europepmc: 'الدراسات · Europe PMC', crossref: 'فحص العناوين · Crossref', openalex: 'الدراسات · OpenAlex (اختياري)' };
 const STATE = {
   ok: ['شغّال', CircleCheck, 'ok'],

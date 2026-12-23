@@ -958,6 +958,14 @@ await item(51, 'CLōD is asked for its free model only, and used up is out for t
   } finally { globalThis.fetch = g0; }
 });
 
+// «امتحن Quack» as a student (owner, 2026-12-23)
+await item(52, 'the exam goes the student\'s way, says what each model did, uses nobody\'s allowance and keeps nothing; a student cannot ask for it', async () => {
+  const q = 'كيف بيشتغل omeprazole؟', ids = near(/omeprazole/i).slice(0, 3), EXAM = [];
+  const r = await ask({ q, ids }, { main: 'بيسكّر الـ proton pump [1].' }, { EXAM }), of = (id) => EXAM.filter((x) => x.id === id).map((x) => x.r);
+  const st = await ask({ q, ids, exam: 1 }, { main: 'بيسكّر الـ proton pump [1].' });
+  return all({ by: of(r.by).includes('ok'), nokey: of('gemini').includes('nokey'), known: EXAM.every((x) => x.id && x.r), free: r.used === 0 && r.kept === 0, student: st.used === 1 && !st.ran });
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);

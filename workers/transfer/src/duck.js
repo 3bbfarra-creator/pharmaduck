@@ -899,6 +899,8 @@ async function keyCheck(env, body, day, ip) {
   }
 }
 
+// what happened to a model that did not answer, in a word for the exam on /dev
+const ranOf = (e) => (e && e.name === 'TimeoutError' ? 'slow' : e && e.quota && e.quota.per === 'min' ? 'min' : e && [429, 503].includes(e.status) ? (modelErr(e) ? 'busy' : 'day') : e && e.status === 402 ? 'paid' : e && [401, 403].includes(e.status) ? 'key' : e && e.status === 404 ? 'gone' : 'err');
 async function answer(env, day, prompt, img, sys, big, max = 1800, opt = {}) {
   if (env.OWN) {
     const g = await ownAnswer(env, prompt, img, sys, big, max, opt);
@@ -909,23 +911,25 @@ async function answer(env, day, prompt, img, sys, big, max = 1800, opt = {}) {
   }
   const end = opt.within ? Date.now() + opt.within : Infinity;
   let won = false;
-  const no = (m, x) => { if (opt.why) opt.why.push(`${m.id}: ${x}`); return null; };   // why nobody answered
+  const ran = (id, r, msg) => { if (env.EXAM && !won) env.EXAM.push({ id, r, ...(msg ? { msg } : {}) }); };
+  const no = (m, x, r, msg) => { if (opt.why && x) opt.why.push(`${m.id}: ${x}`); ran(m.id, r, msg); return null; };   // why nobody answered
   const soon = [];   // full for this minute only, or overloaded at Google a moment (503): asked again after the others, 3 times at most
   const one = async (m) => {
     if ((opt.skip && opt.skip.has(m.p)) || opt.not === m.id) return null;
     if (m.eyes && !img) return null;
-    if ((opt.mine || img) && (PROV[m.p] || {}).open) return null;
-    if (!hasKey(env, m) || ((img || big) && m.p === 'cf')) return null;
+    if ((opt.mine || img) && (PROV[m.p] || {}).open) return no(m, '', 'open');
+    if (!hasKey(env, m)) return no(m, '', 'nokey');
+    if ((img || big) && m.p === 'cf') return no(m, '', img ? 'blind' : 'long');
     let model = m.p === 'cf' ? cfOf(env, m) : await pick(env, m);
     if (won) return null;
     if (!model) {
       const name = env[m.v] || m.want, till = sick.get(m.p + ':' + name) || 0;
       if (till - Date.now() <= SOON * 1000 && !(img && !SEES.test(name)) && !(big && !LONG.test(name))) soon.push({ m, model: name, at: till });
-      return no(m, 'resting');
+      return no(m, 'resting', 'rest');
     }
-    if (img && !SEES.test(model)) return null;
-    if (big && !LONG.test(model)) return null;
-    if ((await bump(env, '*' + m.id, dayOf(m, day), capOf(env, m) * (env.NIGHT ? env.SHARE || 0.8 : 1))) < 0) return no(m, 'day used');
+    if (img && !SEES.test(model)) return no(m, '', 'blind');
+    if (big && !LONG.test(model)) return no(m, '', 'long');
+    if ((await bump(env, '*' + m.id, dayOf(m, day), capOf(env, m) * (env.NIGHT ? env.SHARE || 0.8 : 1))) < 0) return no(m, 'day used', 'day');
     const at = Date.now();
     try {
       let a;
@@ -935,16 +939,16 @@ async function answer(env, day, prompt, img, sys, big, max = 1800, opt = {}) {
           if (won || m.p === 'cf' || !modelErr(e) || k >= triesOf(m)) throw e;
           const back = e.quota && e.quota.per === 'min' ? e.quota.wait : m.p === 'gemini' && e.status === 503 ? 4 : 0;
           if (back > 0 && back <= SOON) soon.push({ m, model, at: Date.now() + back * 1000 + 500 });
-          no(m, `${Date.now() - at} ms: ${String(e.message).slice(0, 90)}${e.quota ? ` (${e.quota.n} a ${e.quota.per}, ${e.quota.wait}s)` : ''}`);
+          no(m, `${Date.now() - at} ms: ${String(e.message).slice(0, 90)}${e.quota ? ` (${e.quota.n} a ${e.quota.per}, ${e.quota.wait}s)` : ''}`, ranOf(e));
           sick.set(m.p + ':' + model, Date.now() + sickFor(e));
           model = await pick(env, m);
           if (!model || (img && !SEES.test(model)) || (big && !LONG.test(model))) break;
         }
       }
       if (a) return { a, by: m.id, p: m.p };
-      no(m, 'empty');
+      no(m, 'empty', 'empty');
     } catch (e) {
-      no(m, `${Date.now() - at} ms: ${String((e && e.message) || e).slice(0, 120)}`);
+      no(m, `${Date.now() - at} ms: ${String((e && e.message) || e).slice(0, 120)}`, ranOf(e), String((e && e.message) || e).slice(0, 120));
       // no answer in 30 s: the next questions don't wait for it too
       if (e && e.name === 'TimeoutError' && max <= DECK_MAX && model) sick.set(m.p + ':' + model, Date.now() + SICK);
       await outToday(env, m, day, e);
@@ -956,11 +960,12 @@ async function answer(env, day, prompt, img, sys, big, max = 1800, opt = {}) {
     for (let k = 0; k < 3; k++) {
       await new Promise((ok) => setTimeout(ok, k ? 5000 : Math.max(0, at - Date.now())));
       if (won) return null;
-      try { const a = await run(env, m, model, prompt, img, sys, max); if (a) { sick.delete(m.p + ':' + model); return { a, by: m.id, p: m.p }; } no(m, 'empty again'); } catch (e) { no(m, 'again: ' + String((e && e.message) || e).slice(0, 80)); if (!modelErr(e)) break; }
+      try { const a = await run(env, m, model, prompt, img, sys, max); if (a) { sick.delete(m.p + ':' + model); return { a, by: m.id, p: m.p }; } no(m, 'empty again', 'empty'); } catch (e) { no(m, 'again: ' + String((e && e.message) || e).slice(0, 80), ranOf(e)); if (!modelErr(e)) break; }
     }
     return null;
   };
   const on = new Map(), SLOW = {};   // on: asked and not back yet
+  const still = (r, by) => { for (const k of on.keys()) if (!k.endsWith('+') && k !== by) ran(k, r); };
   // «+» is a busy model's second turn: it sleeps until its time, so it takes nobody's place among the 3
   const busy = () => Array.from(on.keys()).filter((k) => !k.endsWith('+')).length;
   const retry = () => { for (const x of soon.splice(0)) if (!on.has(x.m.id + '+')) on.set(x.m.id + '+', later(x).then((got) => ({ id: x.m.id + '+', got }))); };
@@ -979,13 +984,14 @@ async function answer(env, day, prompt, img, sys, big, max = 1800, opt = {}) {
     while (on.size) {
       const x = await first(till);
       if (x === SLOW) break;
-      if (x.got) { won = true; return x.got; }
+      if (x.got) { still('late', x.got.by); ran(x.got.by, 'ok'); won = true; return x.got; }
       on.delete(x.id);
       // the student is waiting: the second turn comes when Google said, not after everyone else was asked (2026-12-23)
       if (m && opt.hedge) retry();
       if (m && !x.id.endsWith('+') && (x.id === m.id || busy() < 3)) break;
     }
   }
+  still('slow');
   won = true;
   return null;
 }
@@ -1034,7 +1040,7 @@ async function see(body, env, now, ip) {
   if (hit) return [200, await hit.json()];
   await ensure(env);
   const day = new Date(now).toISOString().slice(0, 10);
-  if (!(await boss(env, body, now))) {
+  if (!env.EXAM && !(await boss(env, body, now))) {
     const c = await gate(env, day, dev, async () => ((await bump(env, 'see:' + dev, day, +env.DUCK_SEE_DAY || 40)) < 0 || (await bump(env, 'ip:' + ip, day, +env.DUCK_IP_DAY || 200)) < 0 ? { no: [429, { error: 'limit' }] } : {}));
     if (c.no) return c.no;
   }
@@ -1250,6 +1256,12 @@ export async function duck(path, body, env1, now, ip, origin) {
   } catch (e) { if (outOfReads(e)) return rest; throw e; } finally { await saveReads(env); }
 }
 async function withKey(path, body, env0, now, ip, origin) {
+  // «امتحن Quack» (owner, 2026-12-23: «خليه يمتحنه زي كإنه طالب»): a question goes the student's whole way, with no kept answer and nobody's
+  // allowance, and `ran` says what each model did with it (answer() fills env.EXAM), `all` who could have been asked
+  if (body && body.exam && /^\/duck\/(ask|see)$/.test(path) && (await devCall(env0, body, now))) {
+    const ran = [], r = await duckOf(path, body, Object.assign(Object.create(env0), { EXAM: ran }), now, ip, origin);
+    return r && [r[0], { ...r[1], ran: ran.slice(), all: CHAIN.map((m) => m.id) }];
+  }
   const key = body && typeof body.gkey === 'string' && OWN_RE.test(body.gkey.trim()) ? body.gkey.trim() : '';
   if (!key || env0.OWN) return duckOf(path, body, env0, now, ip, origin);
   const env = Object.assign(Object.create(env0), { OWN: { key, id: await sha(key) } }), O = env.OWN;
@@ -1437,6 +1449,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   // the day's allowance: an account's or a device's, and the network's; `again` (the check question went wrong) is free, 10 a day
   const count = async () => {
     await ensure(env);
+    if (env.EXAM) return { left: undefined, back: async () => undefined };
     let acct = null;
     if (body && body.token) { try { acct = await accountOf(env, body.token, now); } catch (e) { acct = null; } }
     // back(): no answer came of it
@@ -1469,14 +1482,14 @@ async function duckOf(path, body, env, now, ip, origin) {
   }
 
   // step 7: a developer's correction of this question answers it, before the cache and the AI
-  if (!img && !file && !seen && !hints && (!mode || !isJson(mode))) {
+  if (!env.EXAM && !img && !file && !seen && !hints && (!mode || !isJson(mode))) {
     const fx = await fixOf(env, q, mode);
     if (fx) return [200, { a: fx.a, by: 'fix', src: [], cached: true, chk: { v: 'fixed', lines: [], nums: [] } }];
   }
 
   // the first question of a chat, asked before by anyone in the same words: its answer, before any search or model
   const plain = !mode && !hist.length && !mem && !hway && !img && !file && !seen && !(body && body.pin);
-  if (plain) {
+  if (plain && !env.EXAM) {
     const k = await sameQ(q), had = await store.match(k), pre = had ? await had.json() : await readyFor(env, origin, k.url);
     if (pre) return [200, { ...pre, cached: true }];
   }
@@ -1567,7 +1580,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
   const ck = await sha('v32|' + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
-  const hit = await cache.match(key);
+  const hit = env.EXAM ? null : await cache.match(key);
   if (hit) { const j = await hit.json(); return [200, { src, ...j, cached: true }]; }
 
   const { no, left, back } = await count();
@@ -1750,7 +1763,7 @@ async function duckOf(path, body, env, now, ip, origin) {
     if (tr.off) {
       // a file, a picture or a tool keeps its own sources, so its answer is not written again: checked by code only
       const r = !file && !seen && !img && !mode && !pairs.length ? await redo(env, day, origin, { q, off: tr.off, hist, how: hway, mem }) : null;
-      if (!mode) await missed(env, now, { q, prev: hist.length ? hist[hist.length - 1].q : '', what: 'off', did: tr.off });
+      if (!mode && !env.EXAM) await missed(env, now, { q, prev: hist.length ? hist[hist.length - 1].q : '', what: 'off', did: tr.off });
       if (r) { got = r.got; src2 = r.secs; raw = clean(r.got); }
       tr = await trust(env, day, { q, a: r ? tidyRefs(clean(r.got)) : tidyRefs(raw), secs: r ? r.secs : secs, file, seen, hist, p: got.p, verify: false, dose });
     }
@@ -1789,6 +1802,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   out.ck = ck;
   // the web changes: its answers are kept a day, not a week
   // only what someone else could ask: not a conversation's answer, nor one about a student's own file or picture
+  if (env.EXAM) keep = false;
   if (keep && !plain && !hist.length && !mem && !att) await cache.put(key, new Response(JSON.stringify(out), { headers: { 'Content-Type': 'application/json', 'Cache-Control': `max-age=${web || web2 ? 86400 : CACHE_S}` } }));
   if (keep && plain && !out.none) await store.put(await sameQ(q), new Response(JSON.stringify({ src, ...out }), { headers: { 'Cache-Control': `max-age=${web2 ? 86400 : CACHE_S}` } }));
   // how long each part took, for developers (the chat shows it to them only)
