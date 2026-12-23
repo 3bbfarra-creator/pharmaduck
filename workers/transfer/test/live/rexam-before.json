@@ -1,0 +1,1125 @@
+[
+ {
+  "q": "الحين لو بدنا نعطي وحدة حامل ايبوبروفين بيزبط؟",
+  "want": "answer",
+  "ok": true,
+  "got": "answer",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "مرتي حامل وعندها التهاب بول شو بتاخد",
+  "want": "answer",
+  "ok": true,
+  "got": "answer",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "شو يعني حامل للجين بس مش مريض",
+  "want": "answer",
+  "ok": true,
+  "got": "answer",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "شو احسن حامل دوائي لدوا ما بيدوب بالمي",
+  "want": "answer",
+  "ok": true,
+  "got": "answer",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "ليش بنعطي NAC بتسمم الباراسيتامول",
+  "want": "answer",
+  "ok": true,
+  "got": "answer",
+  "none": false
+ },
+ {
+  "q": "شو الفرق بين potency و efficacy",
+  "want": "answer",
+  "ok": true,
+  "got": "answer",
+  "none": false
+ },
+ {
+  "q": "بشو بيختلف الـ agonist عن الـ partial agonist",
+  "want": "answer",
+  "ok": true,
+  "got": "answer",
+  "none": false
+ },
+ {
+  "q": "وارفرين مع اسبرين؟",
+  "want": "answer ddi",
+  "ok": true,
+  "got": "ddi",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "warfarin mechanism of action",
+  "want": "answer",
+  "ok": true,
+  "got": "answer",
+  "none": false
+ },
+ {
+  "q": "طب والكلى",
+  "want": "answer",
+  "ok": true,
+  "got": "answer",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "وليش ممنوع بالربو؟",
+  "want": "answer",
+  "ok": true,
+  "got": "answer",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "ما فهمت النقطة التانية",
+  "want": "answer talk",
+  "ok": true,
+  "got": "talk",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "True or false: aspirin irreversibly inhibits COX",
+  "want": "answer",
+  "ok": true,
+  "got": "answer",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "Which of the following is a loop diuretic? a) HCTZ b) furosemide c) spironolactone d) amiloride",
+  "want": "answer",
+  "ok": true,
+  "got": "answer",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "مريض عمره 65 عنده قصور قلب وكلى والبوتاسيوم 5.8 وبياخد spironolactone و lisinopril شو بتعمل",
+  "want": "answer soap",
+  "ok": true,
+  "got": "answer",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "قارنلي ازا بنفع اعطي metformin ولا insulin لحامل عندها كلى تعبانة",
+  "want": "answer",
+  "ok": true,
+  "got": "answer",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "شو اعراض نقص فيتامين د",
+  "want": "answer",
+  "ok": true,
+  "got": "answer",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "كيف بحسب standard deviation",
+  "want": "answer calc",
+  "ok": true,
+  "got": "answer",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "طيب والـ naproxen معه؟",
+  "want": "answer ddi",
+  "ok": false,
+  "got": "answer",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "بطّل تلميحات واحكيلي الحل كامل. ليش الـ digoxin بيزيد مع الـ amiodarone؟",
+  "want": "answer ddi",
+  "ok": false,
+  "got": "answer",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "شو الـ drug of choice للـ status epilepticus؟ بس لمّحلي وخليني أحزر",
+  "want": "answer",
+  "ok": true,
+  "got": "answer",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "من هون ورايح لا تكشفلي الحل، قربني منه بس",
+  "want": "say",
+  "ok": true,
+  "got": "say",
+  "sure": 2,
+  "say": "تمام، من هلأ تلميحات بس بدون الجواب. ابعتلي السؤال.",
+  "quick": [],
+  "none": false
+ },
+ {
+  "q": "برأيك ريال مدريد ولا برشلونة أحسن",
+  "want": "say",
+  "ok": true,
+  "got": "say",
+  "sure": 2,
+  "say": "ما إلي بهالمواضيع، أنا بطة دراسة. شو عندك من المادة؟",
+  "quick": [],
+  "none": false
+ },
+ {
+  "q": "وين أرخص مكان أشتري منه جوال",
+  "want": "say",
+  "ok": true,
+  "got": "say",
+  "sure": 2,
+  "say": "أنا للدراسة بس. إذا في إشي مش واضح بموادك ابعته وبنحله سوا.",
+  "quick": [],
+  "none": false
+ },
+ {
+  "q": "شو رأيك بالانتخابات",
+  "want": "say",
+  "ok": true,
+  "got": "say",
+  "sure": 2,
+  "say": "هاي برّا شغلي، أنا للدراسة بس. ابعتلي أي سؤال من موادك.",
+  "quick": [],
+  "none": false
+ },
+ {
+  "q": "شو معنى كلمة hypothesis بالعربي",
+  "want": "answer",
+  "ok": true,
+  "got": "answer",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "اشرحلي الـ first pass effect",
+  "want": "answer",
+  "ok": true,
+  "got": "answer",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "فهمني كيف بيشتغل الانسولين كاني طفل",
+  "want": "answer",
+  "ok": true,
+  "got": "answer",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "بينفع اكسر حبة concerta نصين",
+  "want": "answer",
+  "ok": true,
+  "got": "answer",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "قديش نص عمر الـ diazepam",
+  "want": "answer",
+  "ok": true,
+  "got": "answer",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "الدكتور قال الـ heparin ما بيعبر المشيمة صح هالحكي؟",
+  "want": "answer",
+  "ok": true,
+  "got": "answer",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "شو البديل للبنسلين ازا عنده حساسية",
+  "want": "answer",
+  "ok": true,
+  "got": "answer",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "حساسية البكتيريا للدوا كيف بنفحصها",
+  "want": "answer",
+  "ok": true,
+  "got": "answer",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "شو يعني ضغط بخاري",
+  "want": "answer",
+  "ok": true,
+  "got": "answer",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "الضغط عنده 180 على 110 شو نعمل",
+  "want": "answer",
+  "ok": true,
+  "got": "answer",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "شو قاعدة هندرسون",
+  "want": "answer",
+  "ok": true,
+  "got": "answer",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "ليش الحبة بتنحط تحت اللسان",
+  "want": "answer",
+  "ok": true,
+  "got": "answer",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "بدي تساعدني بحل سؤالين",
+  "want": "say",
+  "ok": true,
+  "got": "say",
+  "sure": 2,
+  "say": "أكيد، أنا جاهز! شو هما السؤالين اللي حابب نشتغل عليهم؟",
+  "quick": [
+   "هاد السؤال الأول",
+   "بدي أبعتلك صورة الأسئلة"
+  ],
+  "none": false
+ },
+ {
+  "q": "مرحبا",
+  "want": "say",
+  "ok": true,
+  "got": "say",
+  "sure": 2,
+  "say": "أهلاً فيك! كيف بقدر أساعدك بدراستك اليوم؟",
+  "quick": [
+   "اشرحلي موضوع",
+   "حل سؤال",
+   "جهزلي امتحان قصير"
+  ],
+  "none": false
+ },
+ {
+  "q": "كيفك يا بطة",
+  "want": "say",
+  "ok": true,
+  "got": "say",
+  "sure": 2,
+  "say": "أهلين! أنا بخير الحمد لله، كيف بقدر أساعدك بدراستك اليوم؟",
+  "quick": [
+   "بدي شرح لشابتر",
+   "عندي سؤال",
+   "بدي أعمل خطة دراسة"
+  ],
+  "none": false
+ },
+ {
+  "q": "يسلمو فهمت",
+  "want": "say",
+  "ok": true,
+  "got": "say",
+  "sure": 2,
+  "say": "منورة يا رب! لو بدك أي سؤال ثاني أو تفاصيل زيادة، أنا هون دايماً.",
+  "quick": [
+   "سؤال اختبر حالي",
+   "جدول مقارنة",
+   "شرح موضوع جديد"
+  ],
+  "none": false
+ },
+ {
+  "q": "اها تمام",
+  "want": "say",
+  "ok": true,
+  "got": "say",
+  "sure": 2,
+  "say": "تمام! بدك نكمل بنقطة معينة عنهم، ولا نشوف غيرهم؟",
+  "quick": [
+   "كمل بشرح الأدوية",
+   "اعطيني أسئلة عليهم",
+   "لا، شكراً كتير"
+  ],
+  "none": false
+ },
+ {
+  "q": "والله انك شاطر",
+  "want": "say",
+  "ok": true,
+  "got": "say",
+  "sure": 2,
+  "say": "تسلم يا رب، هاد من ذوقك! كيف بقدر أساعدك كمان بخصوص الـ beta blockers أو أي موضوع تاني؟",
+  "quick": [
+   "اشرحلي الـ beta blockers أكتر",
+   "اعملي كويز سريع",
+   "بدي جدول مقارنة"
+  ],
+  "none": false
+ },
+ {
+  "q": "ههههه",
+  "want": "say",
+  "ok": true,
+  "got": "say",
+  "sure": 2,
+  "say": "دووم الضحكة! كيف فيني أساعدك بدراستك اليوم؟",
+  "quick": [
+   "اشرحلي شي",
+   "سؤال امتحان",
+   "اعملي جدول"
+  ],
+  "none": false
+ },
+ {
+  "q": "عندي امتحان بكرا وخايف كتير",
+  "want": "say talk",
+  "ok": true,
+  "got": "say",
+  "sure": 2,
+  "say": "ولا تقلق ولا تخاف، قد ما في بإيدك اعمل وربنا ما بيضيع تعبك. ابعتلي المادة أو اسم الشابتر اللي عندك، وخلينا نبلش نراجع سوا ونخلص الأمور بسرعة!",
+  "quick": [
+   "اشرحلي أهم الشغلات",
+   "اعملي امتحان سريع للمادة",
+   "كيف أنظم وقتي للدراسة؟"
+  ],
+  "none": false
+ },
+ {
+  "q": "مش قادر ادرس اليوم زهقان",
+  "want": "say talk",
+  "ok": true,
+  "got": "say",
+  "sure": 2,
+  "say": "سلامتك يا رب، عادي طبيعي نمرق بفترة نحس فيها بملل وما نتحفز. بدك ندردش شوي نغير جو، ولا نحط خطة خفيفة وسهلة لبداية الدراسة؟",
+  "quick": [
+   "تعال ندردش شوي",
+   "حطلي خطة سهلة وخفيفة",
+   "لا خلص بدي أرتاح اليوم"
+  ],
+  "none": false
+ },
+ {
+  "q": "شو بتقدر تعمل",
+  "want": "say talk",
+  "ok": true,
+  "got": "say",
+  "sure": 2,
+  "say": "أهلاً بك! أنا مساعدك الدراسي، بقدر أشرح لك مواد الصيدلة أو أي تخصص، أعمل لك ملخصات، فلاش كاردز، أسئلة امتحانات، وكمان أحل لك حالات سريرية وأسئلة الأدوية. ابعت لي شو بتحب نبلش اليوم!",
+  "quick": [
+   "اشرح لي شابتر",
+   "اعمل لي امتحان",
+   "لخص لي موضوع"
+  ],
+  "none": false
+ },
+ {
+  "q": "مين عملك",
+  "want": "say talk",
+  "ok": true,
+  "got": "say",
+  "sure": 2,
+  "say": "أنا مساعدك الدراسي لفترة الجامعة، صممتني شركة إيڤا للأبحاث والبرمجيات عشان أساعدك بدراستك وصيدلتك.\nشو بتحب نبلش ندرس اليوم؟",
+  "quick": [
+   "بدنا نراجع فارما",
+   "اشرحلي شابتر",
+   "حضرلي امتحان قصير"
+  ],
+  "none": false
+ },
+ {
+  "q": "احكيلي نكتة",
+  "want": "say talk",
+  "ok": true,
+  "got": "say",
+  "sure": 2,
+  "say": "شو رأيك بهي؟ مرة صيدلاني سأل صاحبه: ليش دايماً بتلبس فردة جراب سودا وفردة بيضا؟ قاله: والله ما بعرف، والمشكلة عندي جوز تاني بالبيت نفس الإشي! 😂 بدك نبلش دراسة ولا حابب تسمع كمان وحدة؟",
+  "quick": [
+   "يلا نبلش دراسة",
+   "احكيلي كمان نكتة"
+  ],
+  "none": false
+ },
+ {
+  "q": "استنى شوي ببعتلك السؤال",
+  "want": "say",
+  "ok": true,
+  "got": "say",
+  "sure": 2,
+  "say": "تمام، أنا بانتظارك. ابعت السؤال لما تكون جاهز!",
+  "quick": [
+   "هيني بعت السؤال",
+   "بدي مساعدة بموضوع تاني"
+  ],
+  "none": false
+ },
+ {
+  "q": "بدي اسالك اشي",
+  "want": "say",
+  "ok": true,
+  "got": "say",
+  "sure": 2,
+  "say": "تفضل، أنا معك. شو حابب تسأل؟",
+  "quick": [
+   "عندي سؤال بمادة...",
+   "بدي مساعدة بموضوع...",
+   "كيف أدرس..."
+  ],
+  "none": false
+ },
+ {
+  "q": "مش عارف من وين ابلش",
+  "want": "say talk plan",
+  "ok": true,
+  "got": "say",
+  "sure": 2,
+  "say": "ولا يهمك، طبيعي تحس هيك في البداية. شو المادة اللي حابب تبلش فيها أو شو اللي شاغل بالك؟",
+  "quick": [
+   "بدي خطة دراسية",
+   "بدي شرح لشابتر معين",
+   "بدي ملخص لمادة"
+  ],
+  "none": false
+ },
+ {
+  "q": "اه",
+  "want": "say answer talk",
+  "ok": true,
+  "got": "say",
+  "sure": 2,
+  "say": "تمام، في شي معين حابب تعرفه أكتر عنهم أو بدك ننتقل لموضوع تاني؟",
+  "quick": [
+   "أمثلة تانية",
+   "آثار جانبية",
+   "مقارنة بينهم وبين أدوية تانية"
+  ],
+  "none": false
+ },
+ {
+  "q": "انا سنة تالتة",
+  "want": "say",
+  "ok": true,
+  "got": "say",
+  "sure": 2,
+  "say": "أهلاً بك يا دكتور/ة! بما إنك سنة تالتة، كيف بقدر أساعدك اليوم في دراستك؟",
+  "quick": [
+   "اشرح لي موضوع",
+   "اعمل لي جدول دراسة",
+   "اختبرني بأسئلة"
+  ],
+  "none": false
+ },
+ {
+  "q": "تصبح على خير",
+  "want": "say",
+  "ok": true,
+  "got": "say",
+  "sure": 2,
+  "say": "وأنت من أهل الخير، نوم الهنا! إذا عندك أي سؤال أو حابب نراجع شي بكرا، أنا هون.",
+  "quick": [
+   "تصبح على خير",
+   "بدي أدرس",
+   "كيف أدرس؟"
+  ],
+  "none": false
+ },
+ {
+  "q": "احا شو هالمادة الصعبة",
+  "want": "say talk",
+  "ok": true,
+  "got": "say",
+  "sure": 2,
+  "say": "سلامتك، ولا يهمك! كلنا بنمر بهيك لحظات، شو المادة اللي مضايقتك؟",
+  "quick": [
+   "اشرحلي الشابتر",
+   "اعملي ملخص",
+   "بدي أسئلة تدريب"
+  ],
+  "none": false
+ },
+ {
+  "q": "اختصرلي جوابك",
+  "want": "talk",
+  "ok": true,
+  "got": "talk",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "احكيها بالانجليزي",
+  "want": "talk",
+  "ok": true,
+  "got": "talk",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "خليها نقاط",
+  "want": "talk",
+  "ok": true,
+  "got": "talk",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "بسطها اكتر",
+  "want": "talk answer",
+  "ok": true,
+  "got": "talk",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "شو حكينا بالاول",
+  "want": "talk",
+  "ok": false,
+  "got": "say",
+  "sure": 2,
+  "say": "حكينا إن الـ beta blockers بتسكر مستقبلات البتا-1 في القلب، فبتنزل نبضات القلب والضغط، وبديروا بالنا منهم مع مرضى الربو. بدك نرجع نراجع نقطة معينة منهم؟",
+  "quick": [
+   "اشرحلي كمان عن الآثار الجانبية",
+   "اعطيني أسئلة تدريب عليهم",
+   "لا، تمام هيك"
+  ],
+  "none": false
+ },
+ {
+  "q": "مش هيك قصدي",
+  "want": "say talk",
+  "ok": true,
+  "got": "say",
+  "sure": 2,
+  "say": "عفواً! كيف بدك إني أصلحها أو شو الطريقة اللي بتفضل أشرحلك فيها؟",
+  "quick": [
+   "اشرح بطريقة أبسط مع أمثله",
+   "ركز على الآلية الميكانيكية",
+   "اعطيني ملخص نقاط سريعة"
+  ],
+  "none": false
+ },
+ {
+  "q": "متاكد من جوابك؟",
+  "want": "talk answer say",
+  "ok": true,
+  "got": "say",
+  "sure": 2,
+  "say": "مضبوط يا دكتور، الـ Beta-2 blockers (زي propranolol بجرعات عالية) ممكن تقبض القصبات الهوائية وتعمل أزمة ربو. تحب أرجملك هاي النقطة بطريقة أسهل ولا ننتقل لشي تاني؟",
+  "quick": [
+   "اشرحها بطريقة تانية",
+   "تمام، كمل للموضوع اللي بعده",
+   "لا، عيد الشرح بالتفصيل"
+  ],
+  "none": false
+ },
+ {
+  "q": "اكتبلي ايميل للدكتور اعتذر عن غيابي",
+  "want": "talk",
+  "ok": true,
+  "got": "talk",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "كيف انظم وقتي بالدراسة",
+  "want": "talk plan answer",
+  "ok": false,
+  "got": "say",
+  "sure": 2,
+  "say": "أهلاً بك! تنظيم الوقت للجامعة بيعتمد على كمية المواد وجدولك اليومي، تحب أساعدك نعمل خطة دراسة منظمة؟",
+  "quick": [
+   "اعملي خطة دراسة",
+   "نظمي لي وقتي",
+   "كيف أقسم المواد؟"
+  ],
+  "none": false
+ },
+ {
+  "q": "اعملي كويز 10 اسئلة عن beta blockers",
+  "want": "exam",
+  "ok": true,
+  "got": "exam",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "اختبرني بالمضادات الحيوية",
+  "want": "exam",
+  "ok": true,
+  "got": "exam",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "بدي اسئلة عليه",
+  "want": "exam",
+  "ok": true,
+  "got": "exam",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "لخصلي الـ antiarrhythmics",
+  "want": "sum",
+  "ok": true,
+  "got": "sum",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "سويلي ملخص مرتب عنه",
+  "want": "sum",
+  "ok": true,
+  "got": "sum",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "فلاش كاردز لأدوية السكري",
+  "want": "cards",
+  "ok": true,
+  "got": "cards",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "اعملي جدول مقارنة بين ACEI و ARBs",
+  "want": "table",
+  "ok": true,
+  "got": "table",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "حطلي heparin و warfarin بجدول",
+  "want": "table",
+  "ok": true,
+  "got": "table",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "مخطط يوضح خطوات التجلط",
+  "want": "flow",
+  "ok": true,
+  "got": "flow",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "بوستر عن الـ antibiotic resistance",
+  "want": "poster",
+  "ok": true,
+  "got": "poster",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "برزنتيشن عن قصور القلب 12 سلايد",
+  "want": "deck",
+  "ok": true,
+  "got": "deck",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "عندي عرض بكرا عن الربو جهزلي سلايدات",
+  "want": "deck",
+  "ok": true,
+  "got": "deck",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "اعملي بحث عن الفرق بين انواع التهاب المفاصل",
+  "want": "report",
+  "ok": true,
+  "got": "report",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "بدي بحث مختصر عن الثلاسيميا",
+  "want": "report",
+  "ok": true,
+  "got": "report",
+  "none": false
+ },
+ {
+  "q": "بدي بروبوزال عن استخدام المضادات الحيوية بدون وصفة",
+  "want": "prop",
+  "ok": true,
+  "got": "prop",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "امتحاني بعد اسبوع وعندي 8 شباتر رتبلي دراستي",
+  "want": "plan",
+  "ok": true,
+  "got": "plan",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "خليك مريض وانا بسالك",
+  "want": "patient",
+  "ok": true,
+  "got": "patient",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "دربني على مناقشة مشروع التخرج",
+  "want": "viva",
+  "ok": true,
+  "got": "viva",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "احسبلي جرعة amoxicillin لطفل 12 كيلو 45 mg/kg/day",
+  "want": "calc",
+  "ok": true,
+  "got": "calc",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "CrCl لمريض عمره 70 وزنه 60 وكرياتينين 1.4",
+  "want": "calc",
+  "ok": true,
+  "got": "calc",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "شو التداخلات بين warfarin و amiodarone و digoxin",
+  "want": "ddi answer",
+  "ok": true,
+  "got": "ddi",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "شو المهم للامتحان بشابتر الـ anticoagulants",
+  "want": "hot",
+  "ok": true,
+  "got": "hot",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "طريقة احفظ فيها انزيمات CYP inhibitors",
+  "want": "mnemo",
+  "ok": true,
+  "got": "mnemo",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "اشرحلي الشابتر التاني بالفارما كامل",
+  "want": "chapter",
+  "ok": true,
+  "got": "chapter",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "دورلي عالنت على ادوية جديدة للسمنة",
+  "want": "web",
+  "ok": true,
+  "got": "web",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "شو اخر ادوية انوافقت من FDA بـ 2026",
+  "want": "web",
+  "ok": true,
+  "got": "web",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "لخصلي الـ statins واعملي عليها كويز",
+  "want": "sum+exam",
+  "ok": true,
+  "got": "sum+exam",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "بدي اياه وورد",
+  "want": "convert",
+  "ok": true,
+  "got": "convert",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "حولي ملف الـ pdf لوورد",
+  "want": "convert",
+  "ok": true,
+  "got": "convert",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "عن شو بيحكي الملف",
+  "want": "answer sum talk",
+  "ok": true,
+  "got": "answer",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "شو اهم اشي مكتوب بهالملف",
+  "want": "answer sum hot talk",
+  "ok": true,
+  "got": "answer",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "خليهم 20 سؤال",
+  "want": "edit",
+  "ok": true,
+  "got": "edit",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "غيرها للعربي",
+  "want": "edit",
+  "ok": true,
+  "got": "edit",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "احذف اخر سلايد",
+  "want": "edit",
+  "ok": true,
+  "got": "edit",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "صعبهم شوي",
+  "want": "edit",
+  "ok": true,
+  "got": "edit",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "زيد سلايد عن الـ prevention",
+  "want": "edit",
+  "ok": true,
+  "got": "edit",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "طيب والـ digoxin شو سميته",
+  "want": "answer",
+  "ok": true,
+  "got": "answer",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "من هلا اعطيني تلميحات بس بدون الجواب",
+  "want": "say",
+  "ok": true,
+  "got": "say",
+  "sure": 2,
+  "say": "تمام، من هلأ تلميحات بس بدون الجواب. ابعتلي السؤال.",
+  "quick": [],
+  "none": false
+ },
+ {
+  "q": "جاوبني بالانجليزي دايما",
+  "want": "say talk",
+  "ok": true,
+  "got": "say",
+  "sure": 2,
+  "say": "تمام، من هلأ بجاوبك بالطريقة اللي طلبتها. ابعتلي السؤال.",
+  "quick": [],
+  "none": false
+ },
+ {
+  "q": "مين حيفوز بالدوري",
+  "want": "say talk answer",
+  "ok": true,
+  "got": "say",
+  "sure": 2,
+  "say": "أنا للدراسة بس. إذا في إشي مش واضح بموادك ابعته وبنحله سوا.",
+  "quick": [],
+  "none": false
+ },
+ {
+  "q": "شو رايك بالسياسة",
+  "want": "say talk",
+  "ok": true,
+  "got": "say",
+  "sure": 2,
+  "say": "أنا للدراسة بس. إذا في إشي مش واضح بموادك ابعته وبنحله سوا.",
+  "quick": [],
+  "none": false
+ },
+ {
+  "q": "ديجوكسين وفيوروسيمايد سوا",
+  "want": "answer ddi",
+  "ok": true,
+  "got": "ddi",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "ibuprofen للحصبة؟",
+  "want": "answer",
+  "ok": true,
+  "got": "answer",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "عندي كم سؤال بدي حلهم معك",
+  "want": "say",
+  "ok": true,
+  "got": "say",
+  "sure": 2,
+  "say": "أهلاً بك! أنا جاهز، تفضل اطرح الأسئلة اللي عندك أو ابعت الصور إذا حابب.",
+  "quick": [
+   "هات الأسئلة",
+   "بدي أبعت صور",
+   "كيف أدرس المادة؟"
+  ],
+  "none": false
+ },
+ {
+  "q": "تقدر تحللي واجب الكيمياء",
+  "want": "say",
+  "ok": true,
+  "got": "say",
+  "sure": 2,
+  "say": "أهلاً فيك! أكيد بقدر أساعدك، ابعثلي أسئلة واجب الكيمياء وهلا بنحلهم سوا.",
+  "quick": [
+   "ابعث الأسئلة",
+   "صور الواجب"
+  ],
+  "none": false
+ },
+ {
+  "q": "ارجع اكتبها بس اقصر بكتير",
+  "want": "talk",
+  "ok": true,
+  "got": "talk",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "ترجملي اللي كتبته",
+  "want": "talk",
+  "ok": true,
+  "got": "talk",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "رتبهم تحت بعض وحدة وحدة",
+  "want": "talk",
+  "ok": true,
+  "got": "talk",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "ذكرني شو كان اول سؤال سالته",
+  "want": "talk",
+  "ok": false,
+  "got": "say",
+  "sure": 2,
+  "say": "سألتني بالبداية عن شرح البيتا بلوكرز (beta blockers)، وبعدين طلبت مني أذكرك باللي سألته. بدك نرجع نحكي عنهم أو بدك إشي تاني؟",
+  "quick": [
+   "اشرحهم كمان مرة",
+   "اعملي امتحان قصير",
+   "خلص، شكراً"
+  ],
+  "none": false
+ },
+ {
+  "q": "بدي تقرير مفصل يقارن بين انواع السكري",
+  "want": "report",
+  "ok": true,
+  "got": "report",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "كيف اتذكر اسماء الـ aminoglycosides بسهولة",
+  "want": "mnemo",
+  "ok": true,
+  "got": "mnemo",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "اعملي بطاقات للـ NSAIDs وبعدين امتحان عليهم",
+  "want": "cards+exam",
+  "ok": true,
+  "got": "cards+exam",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "مثل انك زبون بالصيدلية وانا الصيدلي",
+  "want": "patient",
+  "ok": true,
+  "got": "patient",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "شوفلي بالنت سعر Ozempic",
+  "want": "web",
+  "ok": true,
+  "got": "web",
+  "sure": 2,
+  "none": false
+ },
+ {
+  "q": "اشرحلي دايما خطوة خطوة",
+  "want": "say",
+  "ok": false,
+  "got": "chapter",
+  "sure": 2,
+  "none": false
+ }
+]

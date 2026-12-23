@@ -1,0 +1,10 @@
+// node bank.mjs '<topic>' [n]: the site's questions the exam card takes for a topic
+import fs from 'node:fs'; import vm from 'node:vm'; import { search } from './ask.mjs'; import { words as w0 } from '/home/user/pharmaduck/workers/transfer/src/duckText.js';
+const Gk = { α: 'alpha', β: 'beta', γ: 'gamma' }, W = '/home/user/pharmaduck/apps/web/'; globalThis.WD = (s) => w0(String(s || '').replace(/[αβγ]/g, (c) => ` ${Gk[c]} `));
+const DOC = new Map(JSON.parse(fs.readFileSync(W + 'public/duck/search.json')).map((x) => [x.i, x])); globalThis.SN = async (q, r, k) => search(q, k).map((i) => DOC.get(i));
+globalThis.window = globalThis;
+const xp = fs.readFileSync(W + 'src/lib/xpDoors.js', 'utf8'), QB = xp.match(/const QBANKS = \{[\s\S]*?\n\};/)[0], NQ = xp.match(/export function normQ[\s\S]*?\n\}\n/)[0].replace('export ', '');
+globalThis.QF = new Function('vmrun', `${QB}\nconst str = (x, n) => String(x == null ? '' : x).slice(0, n);\n${NQ}\nreturn (key) => { const out = []; for (const [f, g, kind] of QBANKS[key] || []) { if (!Array.isArray(globalThis[g])) vmrun(f); (globalThis[g] || []).forEach((r) => { if (key === 'pharma' && !/^p\\d$/.test(r.c || '')) return; const x = normQ(r, kind); if (x) out.push(x); }); } return out; };`)((f) => { try { vm.runInThisContext(fs.readFileSync(W + `public/challenge/${f}.js`, 'utf8')); } catch (e) { console.log('bank', f, e.message); } });
+let src = fs.readFileSync(W + 'src/lib/duckTools.js', 'utf8').replace(/^import [\s\S]*?;$/gm, '').replace("const { questionsFor } = await import('@/lib/xpDoors');", 'const questionsFor = globalThis.QF;');
+const T = await import('data:text/javascript,' + encodeURIComponent('const searchNotes = globalThis.SN, findChapter = async () => null, chapters = async () => [], words = globalThis.WD, fold = (x) => x;\n' + src));
+for (const topic of process.argv.slice(2)) { const l = await T.siteQuestions({ topic, ch: null }, '', 6); console.log(`\n== ${topic}: ${l.length}`); l.forEach((x) => console.log(`- ${x.q.slice(0, 150)} → ${x.o[x.a].slice(0, 60)} | ${x.e.slice(0, 80)}`)); }
