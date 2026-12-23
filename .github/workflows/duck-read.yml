@@ -69,6 +69,10 @@ jobs:
         if: steps.on.outputs.on
         run: node duck-read.mjs read
 
+      - name: The site's notes, for the bridge to the library
+        if: steps.on.outputs.on
+        run: node ../../apps/web/tools/build-duck-index.mjs
+
       - name: The word index against the full-text search it replaced
         if: steps.on.outputs.on
         run: node test/lib.mjs real

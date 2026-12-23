@@ -8,6 +8,8 @@
                         workers/transfer/src/duckTrust.js) under its hash, so only changed sections are embedded again
      ddi.json           «تداخل ولا آمن؟»'s checked pairs, names and reasons (public/games/ddi-data.js and ddi-data-2.js), looked up by
                         workers/transfer/src/duckDdi.js before any answer about two drugs; the same groups are sections too
+     words.json         an Arabic–English dictionary of the notes' own words (owner, 2026-12-22), so an Arabic question also looks in the
+                        English slides when the router gave no English lines (duck.js library()): { folded Arabic word: [English…] }
    Each data file runs in a sandbox with a bare `window`; every object with `blocks` or `idea` is a section, and its
    chapter is the nearest object above it with a title. Add a new challenge's notes file to FILES with its route. */
 import vm from 'node:vm';
@@ -15,7 +17,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { clean, sectionText } from '../../../workers/transfer/src/duckText.js';
+import { clean, sectionText, words } from '../../../workers/transfer/src/duckText.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = path.join(ROOT, 'public/challenge');
@@ -161,5 +163,25 @@ for (let n = 0; n * SHARD < docs.length; n++) {
 }
 fs.writeFileSync(path.join(OUT, 'ddi.json'), JSON.stringify({ ar: ddi.ar, p: ddi.p, g: ddi.g }));
 fs.writeFileSync(path.join(OUT, 'vh.json'), JSON.stringify(docs.map((d) => crypto.createHash('sha256').update(`${d.s}|${d.c}|${d.h}|${d.en}|${d.t}`).digest('hex').slice(0, 16))));
+// two words are each other's translation when they keep coming together in the titles and the terms blocks (Dice), and a drug's name
+{
+  const ar = (w) => /[\u0600-\u06FF]/.test(w), pairs = new Map(), nA = {}, nE = {}, both = {}, add = (m, k) => { m[k] = (m[k] || 0) + 1; };
+  const pair = (a, e) => pairs.set(a + '|' + e, [a, e]);
+  for (const d of docs) {
+    if (d.en && d.c) pair(d.h, d.en);
+    if (d.ce) pair(d.c, d.ce);
+    for (const m of d.t.matchAll(/(?:^|[؛:\n] ?)([A-Za-z][A-Za-z0-9 ()-]{2,40}) = ([^؛\n=]{3,60})(?=[؛\n]|$)/g)) pair(m[2], m[1]);
+  }
+  for (const [a, e] of pairs.values()) {
+    const A = new Set(words(a).filter((w) => ar(w) && w.length > 2)), E = new Set(words(e).filter((w) => /^[a-z]/.test(w) && !ar(w) && w.length > 2));
+    A.forEach((x) => { add(nA, x); E.forEach((y) => add(both, x + ' ' + y)); }); E.forEach((y) => add(nE, y));
+  }
+  const best = {};
+  for (const [k, n] of Object.entries(both)) { const [x, y] = k.split(' '), s = (2 * n) / (nA[x] + nE[y]); if (n > 1 && s >= 0.4) (best[x] = best[x] || []).push([s, y]); }
+  const dict = {};
+  for (const [x, l] of Object.entries(best)) { l.sort((a, z) => z[0] - a[0]); dict[x] = l.slice(0, 2).filter((y) => y[0] >= l[0][0] * 0.8).map((y) => y[1]); }
+  for (const [e, a] of Object.entries(ddi.ar)) { const w = words(a); if (w.length === 1) dict[w[0]] = words(e); }
+  fs.writeFileSync(path.join(OUT, 'words.json'), JSON.stringify(dict));
+}
 const kb = Math.round(fs.statSync(path.join(OUT, 'search.json')).size / 1024);
 console.log(`duck index: ${docs.length} sections from ${FILES.length} challenges, search.json ${kb} KB`);

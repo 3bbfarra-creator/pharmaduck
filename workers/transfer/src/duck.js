@@ -21,7 +21,7 @@
 // week (duckStore.js), so a question asked again costs nothing.
 import { words, sectionText, clean, fold } from './duckText.js';
 import { store } from './duckStore.js';
-import { searchIndex } from './duckLib.js';
+import { besides, searchIndex, withNear } from './duckLib.js';
 import { metered, startReads, saveReads, roomFor, outOfReads, readsNow, capReads } from './duckReads.js';
 import { readyList, readyFor, readyDrop, nightStep } from './duckReady.js';
 import { accountOf } from './account.js';
@@ -30,7 +30,7 @@ import { prop, propCheck } from './duckProp.js';
 import { webFind, webSite, webCheck, webRefs } from './duckWeb.js';
 import { route, think, thinkSmart, DOS } from './duckRoute.js';
 import { memory, MEM_MAX, best, fuse, CHECK_ASK, cutCheck, checkOf, missed, missList } from './duckMind.js';
-import { applyVer, lineCheck, numCheck, riskyOf, VERIFY_SYS, verifyPrompt, verifyOf, semantic, embedMissing, ensureTrust, fixKey, fixOf, tidyRefs, tidyText, strayWords, dropWords, MINE, noRefs, hasRefs, plainSay, manyAsked, tagged, noTag, hollow, dropWeak, recount } from './duckTrust.js';
+import { applyVer, lineCheck, numCheck, riskyOf, VERIFY_SYS, verifyPrompt, verifyOf, semantic, embedMissing, hashes, ensureTrust, fixKey, fixOf, tidyRefs, tidyText, strayWords, dropWords, MINE, noRefs, hasRefs, plainSay, manyAsked, tagged, noTag, hollow, dropWeak, recount } from './duckTrust.js';
 import { spell } from './duckSay.js';
 import { doseGuard, isDoseNote as isDose1, isCutNote, hasAmount } from './duckDose.js';
 import { groupGuard, groupsOf, isGroupNote, missed as unsaid, groupEn, groupAr, cautions, silent, speaksOf, offersAny, warnsAny, noAlt, isSpecial } from './duckGroup.js';
@@ -161,17 +161,47 @@ async function uploads(env) {
 }
 
 // the Drive library: the best pieces for the question, only those with at least half its words (duckLib.js: some 20 rows of D1 a search)
-async function library(env, q, wide = 0) {
+// An Arabic question is also looked for in English, by the notes' own dictionary (`en`; the slides are English)
+const rowsOf = async (env, sql, list) => (list.length ? (await env.DB.prepare(sql.replace('?', list.map(() => '?').join(','))).bind(...list).all()).results || [] : []);
+const pieces = async (env, ids) => new Map((await rowsOf(env, 'SELECT id, s, c, h, r, t FROM duck_piece WHERE id IN (?)', ids)).map((d) => [d.id, { i: 'l:' + d.id, k: 'lib', s: d.s, c: d.c, h: d.h, r: d.r, en: '', t: d.t }]));
+let dict = null, dictAt = 0;
+async function inEnglish(origin, ws) {
+  if (!origin || !ws.some((w) => /[\u0600-\u06FF]/.test(w))) return [];
+  if (!dict && Date.now() - dictAt > 60000) {
+    dictAt = Date.now();
+    try { const r = await fetch(`${origin}/duck/words.json`, { cf: { cacheTtl: 3600, cacheEverything: true } }); if (r.ok) dict = await r.json(); } catch (e) { /* another time */ }
+  }
+  return dict ? Array.from(new Set(ws.flatMap((w) => (Object.hasOwn(dict, w) ? dict[w] : /^[a-z]/.test(w) ? [w] : [])))) : [];
+}
+async function library(env, q, wide = 0, en = '') {
   const ws = Array.from(new Set(words(q))).slice(0, 12);
   if (!ws.length || !roomFor(env, 'lib')) return [];
-  const rows = async (sql, list) => (await env.DB.prepare(sql.replace('?', list.map(() => '?').join(','))).bind(...list).all()).results || [];
   try {
     // wide: a small model chooses after (find), so fewer shared words are enough
-    const top = await searchIndex((bs) => rows('SELECT b, v FROM duck_word WHERE b IN (?)', bs), ws, Math.max(1, Math.ceil(ws.length / (wide ? 4 : 2))), wide || LIB_MAX);
-    if (!top.length) return [];
-    const got = new Map((await rows('SELECT id, s, c, h, r, t FROM duck_piece WHERE id IN (?)', top.map((x) => x.id))).map((d) => [d.id, d]));
-    return top.map((x) => got.get(x.id)).filter(Boolean).map((d) => ({ i: 'l:' + d.id, k: 'lib', s: d.s, c: d.c, h: d.h, r: d.r, en: '', t: d.t }));
+    const look = (l) => (l.length ? searchIndex((bs) => rowsOf(env, 'SELECT b, v FROM duck_word WHERE b IN (?)', bs), l, Math.max(1, Math.ceil(l.length / (wide ? 4 : 2))), wide || LIB_MAX) : []);
+    const [top, top2] = [await look(ws), await look((await inEnglish(en, ws)).slice(0, 12))];
+    const ids = fuse([top, top2].filter((l) => l.length).map((l) => l.map((x) => ({ i: x.id }))), wide || LIB_MAX).map((x) => x.i), got = await pieces(env, ids);
+    return ids.map((i) => got.get(i)).filter(Boolean);
   } catch (e) { return []; }   // no library yet
+}
+// the slides of the sections found (duck_near, made in GitHub Actions): one row for each section
+async function slidesOf(env, origin, at) {
+  if (!at.length || !roomFor(env, 'lib')) return [];
+  try {
+    const hs = await hashes(origin), keys = at.map((i) => (typeof i === 'number' ? hs[i] : '')).filter(Boolean);
+    const v = new Map((await rowsOf(env, 'SELECT h, v FROM duck_near WHERE h IN (?)', keys)).map((x) => [x.h, x.v.split(' ').map(Number)]));
+    const ids = Array.from(new Set([0, 1].flatMap((k) => keys.map((h) => (v.get(h) || [])[k])).filter((x) => x >= 0))).slice(0, 6), got = await pieces(env, ids);
+    return ids.map((i) => got.get(i)).filter(Boolean);
+  } catch (e) { return []; }   // no bridge yet
+}
+// the first two pieces taken, with their neighbours
+async function widen(env, secs, q) {
+  const two = secs.filter((d) => d.k === 'lib').slice(0, 2).map((d) => +d.i.slice(2)), taken = new Set(secs.map((d) => d.i));
+  if (!two.length || !roomFor(env, 'lib')) return secs;
+  try {
+    const near = await pieces(env, Array.from(new Set(two.flatMap(besides))).filter((x) => !taken.has('l:' + x))), ws = Array.from(new Set(words(q)));
+    return secs.map((d) => (d.k === 'lib' && two.includes(+d.i.slice(2)) ? withNear(d, +d.i.slice(2), near, ws, words) : d));
+  } catch (e) { return secs; }
 }
 
 // small talk: answered here, free and instant, not counted against the day's questions
@@ -985,15 +1015,16 @@ async function find(env, origin, { q, parts = [], ids = [], more = '' }) {
   const lines = [q, ...parts].filter(Boolean).slice(0, 5);
   const [sems, libs] = await Promise.all([
     semantic(env, origin, lines.map((x, k) => (k ? x : [x, more].filter(Boolean).join('\n')))).catch(() => lines.map(() => [])),
-    Promise.all(lines.map((x) => library(env, x, 6))),
+    // the router's English lines are there: the dictionary is not needed
+    Promise.all(lines.map((x) => library(env, x, 6, parts.length ? '' : origin))),
   ]);
   const at = fuse([ids.map((i) => ({ i })), ...sems], CAND_NOTES).map((d) => d.i);
-  const notes = await sectionsOf(env, origin, at);
-  const lib = fuse(libs, CAND_LIB);
+  const [notes, near] = await Promise.all([sectionsOf(env, origin, at), slidesOf(env, origin, at.slice(0, 4))]);
+  const lib = fuse([...libs, near], CAND_LIB);
   const cands = [...notes, ...lib];
   if (!cands.length) return [];
   const max = parts.length > 1 ? FIT_PARTS : FIT;
-  const key = new Request('https://duck.cache/pick/' + (await sha('v2|' + lines.join('|') + '|' + more.slice(0, 200) + '|' + cands.map((d) => d.i).join(','))));
+  const key = new Request('https://duck.cache/pick/' + (await sha('v3|' + lines.join('|') + '|' + more.slice(0, 200) + '|' + cands.map((d) => d.i).join(','))));
   const hit = await store.match(key);
   let use = hit ? await hit.json() : null;
   if (!use) {
@@ -1001,13 +1032,13 @@ async function find(env, origin, { q, parts = [], ids = [], more = '' }) {
     if (use) await store.put(key, new Response(JSON.stringify(use), { headers: { 'Content-Type': 'application/json', 'Cache-Control': `max-age=${CACHE_S}` } }));
   }
   if (!use) {
-    const strict = await library(env, q);
-    return [...notes.slice(0, parts.length > 1 ? 7 : MAX_IDS), ...strict];
+    const strict = await library(env, q, 0, origin);
+    return widen(env, [...notes.slice(0, parts.length > 1 ? 7 : MAX_IDS), ...(strict.length ? strict : near.slice(0, 1))], lines.join(' '));
   }
   // the small model may drop the obvious one: what the words and the meaning both put first always stays
   const sure = sems[0].length && ids.slice(0, 2).includes(sems[0][0].i) ? cands.findIndex((d) => d.i === sems[0][0].i) : -1;
   if (sure >= 0 && !use.includes(sure)) use = [...use.slice(0, max - 1), sure];
-  return use.map((k) => cands[k]);
+  return widen(env, use.map((k) => cands[k]), lines.join(' '));
 }
 
 // the checks of src/duckTrust.js on an answer in words: what backs each line (1), numbers no source says (2), and for a
@@ -1258,7 +1289,7 @@ async function duckOf(path, body, env, now, ip, origin) {
     // an interaction answer's first sources are the table's pairs
     const inTable = (Array.isArray(body.ids) ? body.ids : []).filter((x) => typeof x === 'string' && x.startsWith('d:')).slice(0, 6).map((x) => x.slice(2).split('+'));
     const table = inTable.length ? await ddiTable(origin) : null;
-    const secs = [...ddiSecs(inTable.flatMap((x) => ddiPairs(x, table))), ...(await sectionsOf(env, origin, ids)), ...(await library(env, q))];
+    const secs = [...ddiSecs(inTable.flatMap((x) => ddiPairs(x, table))), ...(await sectionsOf(env, origin, ids)), ...(await library(env, q, 0, origin))];
     const nothing = async () => [200, { ...none(q), left: await c.back() }];
     // the picture's text, and which lines came from it (the chat keeps both)
     const own = typeof body.seen === 'string' ? body.seen.slice(0, SEEN_MAX).trim() : '';
@@ -1431,7 +1462,7 @@ async function duckOf(path, body, env, now, ip, origin) {
     if (!wf.hits.length) return wf.weak ? [200, { ...none(q, 1), mode: 'web' }] : [503, { error: 'busy' }];
     secs = wf.hits.map((h, k) => ({ i: 'w' + k, k: 'web', h: h.t, s: webSite(h), t: h.s, url: h.url }));
   } else if (found) secs = found;
-  else secs = [...(await sectionsOf(env, origin, ids)), ...(await library(env, deck ? lq : mean ? mean : q.length < 40 && hist.length ? hist[hist.length - 1].q + ' ' + q : q))];
+  else secs = [...(await sectionsOf(env, origin, ids)), ...(await library(env, deck ? lq : mean ? mean : q.length < 40 && hist.length ? hist[hist.length - 1].q + ' ' + q : q, 0, origin))];
   if (asDdi) mode = 'ddi';
   if (pairs.length) secs = [...ddiSecs(pairs), ...secs.filter((d) => d.r !== '/interaction-or-safe')];
   const src = srcOf(secs);
@@ -1440,7 +1471,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   const check = !!body.check && !hway && (!mode || mode === 'again');
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
-  const ck = await sha('v27|' + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v28|' + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = await cache.match(key);
   if (hit) { const j = await hit.json(); return [200, { src, ...j, cached: true }]; }

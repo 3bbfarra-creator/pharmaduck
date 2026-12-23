@@ -24,7 +24,7 @@ const say = (sys, us, p) => {
 };
 globalThis.fetch = async (u, o = {}) => {
   u = String(u);
-  const m = u.match(/^https:\/\/x\/duck\/(s\/\d+|vh|ddi)\.json/);
+  const m = u.match(/^https:\/\/x\/duck\/(s\/\d+|vh|ddi|words)\.json/);
   if (m) return new Response(fs.readFileSync(path.join(IDX, m[1] + '.json')), { headers: { 'content-type': 'application/json' } });
   if (/(groq\.com|openrouter\.ai).*chat/.test(u)) { const b = JSON.parse(o.body); const t = say(b.messages.filter((x) => x.role === 'system').map((x) => x.content).join('\n'), b.messages.filter((x) => x.role === 'user').map((x) => (typeof x.content === 'string' ? x.content : x.content[0].text)).join('\n'), 'groq'); return t == null ? new Response('no', { status: 500 }) : json({ choices: [{ message: { content: t } }] }); }
   if (/tavily/.test(u) && S.tavily) return json({ results: typeof S.tavily === 'function' ? S.tavily(JSON.parse(o.body)) : S.tavily });
@@ -161,6 +161,17 @@ await item(39, 'the library is found through its word index: the best piece firs
   const go = (q, need = 1) => { const ws = words(q); return L2.searchIndex(async (bs) => { const r = bs.filter((b) => ix.has(b)).map((b) => ({ b, v: ix.get(b) })); rows += r.length; return r; }, ws, Math.ceil(ws.length * need), 6); };
   const a = await go('omeprazole proton pump'), b = await go('omeprazole proton pump', 1), c = await go('القرحة'), d = await go('warfarin'), e = await L2.searchIndex(async () => [], ['x'], 1, 6);
   return all({ first: a[0].id === 1000, whole: b.every((x) => x.hits === 3), arabic: c.length === 1 && c[0].id === 4000, none: !d.length, empty: !e.length, few: rows < 20 });
+});
+await item(40, 'a section brings its slides (the bridge), a piece comes with its neighbours on the same thing, and Arabic words find English slides', async () => {
+  const L2 = await from(path.join(SRC, 'duckLib.js')), { words } = await from(path.join(SRC, 'duckText.js')), { duck: d2 } = await import(pathToFileURL(path.join(SRC, 'duck.js')) + '?40');
+  const P2 = new Map([[1000, 'Loop drugs: furosemide opening words'], [1001, 'furosemide blocks the pump, slide QQQ'], [1002, 'furosemide side effects NEXTONE'], [1003, 'warfarin OTHERTHING'], [2000, 'renal failure acute stages SLIDEKID'], [3000, 'zzz BRIDGED piece']]);
+  const ix = L2.buildIndex(Array.from(P2).map(([id, t]) => [id, words(t)])), vh = JSON.parse(fs.readFileSync(path.join(IDX, 'vh.json'), 'utf8')), sec = docs.find((d) => /NAPQI/.test(d.t) && d.c).i;
+  const D = { prepare: (sql) => { let a = []; const o = { bind: (...x) => { a = x; return o; }, run: async () => ({}), first: async () => (/duck_use/.test(sql) ? { n: 1 } : null),
+    all: async () => ({ results: /FROM duck_word/.test(sql) ? a.filter((b) => ix.has(b)).map((b) => ({ b, v: ix.get(b) })) : /FROM duck_near/.test(sql) ? a.filter((h) => h === vh[sec]).map((h) => ({ h, v: '3000' })) : /FROM duck_piece/.test(sql) ? a.filter((i) => P2.has(i)).map((id) => ({ id, s: 's', c: 'c', h: 'h' + id, r: '', t: P2.get(id) })) : [] }) }; return o; }, batch: async () => [] };
+  const go = async (q, ids) => { S = { main: 'جواب [1].' }; seen.length = 0; cache.clear(); const r = await d2('/duck/ask', { id: 'dev1', q, ids }, env({ DB: D }), Date.now(), '1.1.1.1', 'https://x'); return seen.map((x) => x.us).join('\n') + r[0]; };
+  const near = await go('furosemide pump QQQ', []), ar = await go('شو مراحل الفشل الكلوي الحاد؟', []), br = await go('ليش الكبد بيتأثر هون؟', [sec]);
+const rowOf = (id) => ({ id, h: 'h' + id, t: P2.get(id) }), w = L2.withNear(rowOf(1002), 1002, new Map([1001, 1003].map((k) => [k, rowOf(k)])), words('furosemide side'), words).t;
+  return all({ piece: /slide QQQ/.test(near), before: /QQQ/.test(w), own: /NEXTONE/.test(w), notOther: !/OTHERTHING/.test(w), otherFile: !L2.besides(2000).includes(1999), arabic: /SLIDEKID/.test(ar), bridge: /BRIDGED/.test(br) });
 });
 await item(38, 'Quack stops reading the database at its own ceiling: the library first, then everything, and starts again the next day', async () => {
   const { duck: d2, duckNight: n2 } = await import(pathToFileURL(path.join(SRC, 'duck.js')) + '?38');
