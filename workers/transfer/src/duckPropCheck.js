@@ -77,17 +77,18 @@ const wordsOf = (e, all) => {
 const inOne = (t, ws) => ws.length > 0 && ws.every((w) => new RegExp(`\\b${w}`, 'i').test(t));
 const partsOf = (s) => (s._p = s._p || { t: plainRx(s.t).replace(/diabetes insipidus/gi, ' '), ab: sentsOf(plainRx(s.ab)) });
 const anyIn = (s, l, all, title) => { const p = partsOf(s), ls = l.map((e) => wordsOf(e, all)); return ls.some((ws) => inOne(p.t, ws) || (!title && p.ab.some((x) => inOne(x, ws)))); };
-// the problem: what the AI called it, and the thing studied (core[1]), without the words of the disease itself
-const problemOf = (a) => { const main = (a.core[0] || []).flatMap((e) => wordsOf(e, true)); return [...(a.asp ? a.asp.problem : []), ...(a.core[1] || [])].map((e) => plainRx(e).split(/\s+/).filter((w) => w && !main.some((m) => w.toLowerCase().startsWith(m))).join(' ')).filter((e) => wordsOf(e).length); };
+// the problem: what the AI called it, and the thing studied (core[1], unless it is the people: «older»), without the words of the disease itself
+const problemOf = (a) => { const main = (a.core[0] || []).flatMap((e) => wordsOf(e, true)); return [...(a.asp ? a.asp.problem : []), ...(a.core[1] || []).filter((w) => !a.asp || ![...a.asp.people, ...a.asp.setting].some((p) => has(p, w)))].map((e) => plainRx(e).split(/\s+/).filter((w) => w && !main.some((m) => w.toLowerCase().startsWith(m))).join(' ')).filter((e) => wordsOf(e).length); };
 const shares = (s, a, pl) => [anyIn(s, problemOf(a)), anyIn(s, a.asp.setting, true), anyIn(s, a.asp.people, true)].filter(Boolean).length + (pl ? 1 : 0);
-const ASKED = /cross-sectional|survey|questionnaire|interview|qualitative|simulated (?:client|patient)|knowledge|attitude|perception/i;
+const ASKED = /cross-sectional|survey|questionnaire|interview|qualitative|simulated (?:client|patient)|knowledge|attitude|perception|prevalen/i;
 const REVIEW = /systematic|scoping review|umbrella review|meta-?analys/i;
 export function codeGrade(s, a) {
   if (plainlyFar(s, a)) return 0;
   const t = plainRx(`${s.t} ${s.ab}`.replace(/diabetes insipidus/gi, ' ')), T = plainRx(s.t), at = (x, w) => has(x, plainRx(w).trim());
   if (a.core.length > 1) {
     const hit = a.core.map((g) => g.some((w) => at(t, w))), n = hit.filter(Boolean).length;
-    return hit[0] && hit[1] && a.core[1].some((w) => at(T, w)) ? 2 : n > 1 && a.core.slice(1).some((g) => g.some((w) => at(T, w))) ? 1 : 0;   // the disease alone in the title is not enough
+    // the main thing in the title too: «temperature» alone made a urine test of C-peptide a paper on storing insulin
+    return hit[0] && a.core[0].some((w) => at(T, w)) && hit[1] && a.core[1].some((w) => at(T, w)) ? 2 : n > 1 && a.core.slice(1).some((g) => g.some((w) => at(T, w))) ? 1 : 0;   // the disease alone in the title is not enough
   }
   const ws = Array.from(new Set(words(a.title).filter((w) => /[a-z]{4}/.test(w)))), b = new Set(words(t));
   const n = ws.filter((w) => b.has(w)).length;
@@ -125,15 +126,17 @@ export async function gradeStudies(list, about, ask) {
     const pl = placeOf(s, a), t = `${s.t} ${s.ab}`;
     let g = plainlyFar(s, a) ? 0 : both(s);
     if (a.asp && !plainlyFar(s, a)) {
-      const main = !a.core[0] || a.core[0].some((w) => has(t, w)), named = main && anyIn(s, problemOf(a), false, true), where = [...a.asp.setting, ...a.asp.people];
+      const T0 = plainRx(s.t), main = !a.core[0] || a.core[0].some((w) => has(t, w)), named = main && anyIn(s, problemOf(a), false, true), where = [...a.asp.setting, ...a.asp.people];
       // its title has the problem and the setting, in another country too; or it was done there on this problem
-      if (named && (anyIn(s, where, true, true) || pl > 1)) g = 2;
+      if (named && (!a.core[0] || a.core[0].some((w) => has(T0, w))) && (anyIn(s, where, true, true) || pl > 1)) g = 2;
       else if (pl > 1 && main && anyIn(s, a.asp.problem)) g = 2;
       // the problem in its title, asked of people or in this region, is near even when the model called it far
       else if (named && (pl || (a.design !== 'lab' && ASKED.test(s.t)))) g = Math.max(g, 1);
       else if (main && REVIEW.test(s.t) && anyIn(s, problemOf(a)) && shares(s, a, pl) > 1) g = Math.max(g, 1);
       // one thing in common, or not a word of the thing studied anywhere: the place alone let in pharmacists on skin creams
       else if (g && !named && (shares(s, a, pl) < 2 || (a.core[0] && !a.core[0].some((w) => has(t, w)) && !anyIn(s, a.asp.problem)))) g = 0.5;
+      // a passing word of the abstract is not the subject: «Nails in older adults» came near for drug interactions
+      else if (g === 1 && !named && !(pl > 1) && ![...(a.core[0] || []), ...a.core.slice(2).flat()].some((w) => has(T0, w)) && !anyIn(s, a.asp.problem, false, true)) g = 0.5;
     }
     const { _p, ...own } = s; return { ...own, g, ...(pl ? { pl } : {}) };
   });
