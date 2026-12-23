@@ -241,7 +241,10 @@ export function rolesOf(l, ds) {
     const rest = y.slice(ds[k].end, ds[k + 1] ? ds[k + 1].at : y.length), e = edge(rest), after = e < 0 ? rest : rest.slice(0, e);
     // the word before the next drug is the next drug's: «A بس نتجنب B»
     const own = ds[k + 1] && e < 0 ? after.replace(/\s(?:و(?=\S)|بس|لكن|ولكن|but|and|or|او)[\s\S]*$/iu, '') : after;
-    if (bans(own) || HARM.test(own)) return 'ban';
+    // «ممنوع في حالات معينة، لكنه خيار متاح للحوامل»: what comes after the «but» is the verdict
+    const but = (rest.match(/^[^.؛;\n]*?\s(?:و?لكن\S*|but)\s+([^.؛;\n]*)/i) || [])[1];
+    if (but && !ds[k + 1] && /^(?:ممنوع|contraindicated|not (?:safe|recommended))/i.test(but.trim())) return 'ban';
+    if (bans(own) || HARM.test(own)) return but && !BAN.test(but) && /خيار|بديل|\boption\b|\bcan be\b/i.test(but) || (but && SAFE.test(but.replace(NOSAFE, ' '))) ? 'offer' : 'ban';
     // back over a list, not into another sentence
     for (let j = i; ; j--) {
       const start = j > 0 ? ds[j - 1].end : 0, gap = y.slice(start, ds[j].at);
@@ -337,6 +340,8 @@ export function groupGuard(a, groups, secs, own, asked) {
     x = x.replace(/,?\s+(?:when|where|if|because|since|as)\s+(?:is|are|was|were)\b[^.,;\n[]*?(?=\s*(?:[.,;[]|$))/gi, '');   // its drug went
     // the first of two options went: «التهاب بول، أو Nitrofurantoin» starts its list there
     { const m = x.match(/[،,]\s+(?:أو|او|or)\s+/i); if (m && !found(x.slice(0, m.index)).length && found(x.slice(m.index)).length) x = `${x.slice(0, m.index)}: ${x.slice(m.index + m[0].length)}`; }
+    // «في حالات الحساسية الشديدة، رغم أن…»: the middle, what to do, was cut
+    if (/^(?:في حالات?|in (?:cases?|patients))\s[^،,]*[،,]\s*(?:رغم|مع ان|although|though|even)/i.test(ar(x.trim()))) return;
     // «Since this involves a pregnant patient [8]» with its other half cut
     if (/^(?:since|because|as|given that|بما ا?أ?ن|لانه?|لأنه?)\s/i.test(x.trim()) && !found(x).length && !/[,،]/.test(x)) return;
     if (l.includes(MINE) && !x.includes(MINE)) x += ' ' + MINE;

@@ -317,7 +317,7 @@ A study duck answering only from the site's knowledge, through the worker's `/du
   - `weak` in the reply = a drawing no strong model answered: the chat offers «اربط مفتاحك» under it. A student's own key always uses the `look` order and none of his 5.
   - «امتحن Quack» → «رسومات» (`lib/molPic.js`): structures drawn from the medchem challenges' 2D data, answer known, for measuring a model's eyes. Add a new model to `LOOK` only after it does well there (2026-12-23: Hydrogen 9 of 9 and Helium 8 of 8 joined; Gemma 31B answered none of 7 and went last; a row shows the last error).
 
-- **The owner's 15 fixes of 2026-12-23** (his prompt; items 50–85 in `quack.mjs`).
+- **The owner's 15 fixes of 2026-12-23** (his prompt; items 50–86 in `quack.mjs`).
   - An attachment follows its chat: `lib/duckAtt.js` keeps its text on the device, sends it with a follow-up about it, and leaves it out once the topic changes (`ATT` in the router). A drug or dose that only the student's file names is said as the file's, never lent to the nearest known drug (`strange`, `mine`, `loose` in duckDose.js; `fromOwn` in duckTrust.js).
   - A guide lists many infections: `forIll` (duckGroup.js) offers a drug only when a source gives it for the infection asked about; «nitrofurantoin…, avoid at term» is a limit, not a ban (`TIMED`).
   - A question with several parts: `duckParts.js` finds the parts in the question itself, never in the router's `find` words. An allergy to one family and a question on its cousin: `crossSays` / `crossSrc` look for a source on that pair.

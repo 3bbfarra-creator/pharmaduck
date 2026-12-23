@@ -1476,6 +1476,11 @@ await item(85, 'a guide that lists many infections: a drug it gives for sinusiti
   const w = Gr.silent('Trimethoprim is an option [1].', ['preg'], [{ h: 'UTI', t: 'UTI in pregnancy: trimethoprim 200 mg bd is preferred.' }], 'Pregnant woman with cystitis, what suits her?');
   return all({ cut: !/Erythromycin/.test(a) && /Nitrofurantoin/.test(a), own: /Erythromycin/.test(b), plain: /Nitrofurantoin/.test(c), tail: !/Since this/.test(d), tmp: /Trimethoprim/i.test(w) }) === true || [a, b, c, d, w].join(' || ');
 });
+await item(86, '«forbidden in some cases, but an option for her» is an option; a half sentence left of a drug that was cut, with no source, goes', () => {
+  const secs = [{ h: 'UTI in pregnancy', t: 'UTI in pregnancy: nitrofurantoin 100 mg bd, avoid at term.' }], q = 'حامل عندها حساسية شديدة من البنسلين ومعها التهاب بول، شو العلاج المناسب إلها؟';
+  const a = Gr.groupGuard('ممكن Nitrofurantoin [1].\nفي حالات الحساسية الشديدة من البنسلين، يمكن إعطاء Cefalexin بحذر، رغم أن الاحتمال قليل جداً.', Gr.groupsOf(q), secs, '', q).a;
+  return all({ role: Gr.offersAny('- Nitrofurantoin: ممنوع في حالات معينة، لكنه خيار متاح للحوامل [1].', q), ban: !Gr.offersAny('- Ciprofloxacin: خيار قوي، لكنه ممنوع للحوامل [1].', q), half: !/رغم/.test(a) && /Nitrofurantoin/.test(a) }) === true || a;
+});
 
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, 500)}`}`));
