@@ -30,6 +30,9 @@ jobs:
       DUCK_SA_KEY: ${{ secrets.DUCK_SA_KEY }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      # yes: load · count: save the way back and count what would be deleted, load nothing · back: put D1 back as it was before the
+      # exams went out (revert the commits that took them out first, or the next «yes» takes them out again)
+      DUCK_LOAD: 'count'
       DUCK_RUN_MIN: '300'   # stop reading after this, so the load and the cache still fit in the job's time
     defaults:
       run:
@@ -97,16 +100,22 @@ jobs:
           ok=$(echo "$got" | jq -r 'if type == "array" and .[0].success == true then "yes" else "no" end' 2>/dev/null || true)
           cur=$(echo "$got" | jq -r '.[0].results[0].v // empty' 2>/dev/null || true)
           [ "$ok" = yes ] || { echo "::warning::Quack library: D1 did not say what is loaded, so nothing was loaded now"; exit 0; }
+          if [ "$DUCK_LOAD" = back ]; then bash duck-back.sh back "$cur"; exit 0; fi
           n=$(node duck-read.mjs sql "$cur")
           if [ "$n" != none ]; then
             $W d1 execute pharmaduck-test --remote --yes --file=schema.sql -c wrangler.test.toml   # staging.yml may not have made the tables yet
             # first the kept answers that stand on a piece going out (an exam's, or an old copy's), then the pieces
             $W d1 execute pharmaduck-test --remote --json -c wrangler.test.toml --command "SELECT 'duck_cache' AS t, k, CASE WHEN json_valid(v) THEN COALESCE(json_extract(v, '\$.src'), json_extract(v, '\$.secs'), v) ELSE v END AS v FROM duck_cache WHERE v LIKE '%\"l:%' UNION ALL SELECT 'duck_ready', k, json_extract(v, '\$.src') FROM duck_ready WHERE v LIKE '%\"l:%'" > stale.json
-            if [ "$(node duck-read.mjs stale stale.json)" != none ]; then
-              $W d1 execute pharmaduck-test --remote --yes --file=duck-stale.sql -c wrangler.test.toml
-            fi
+            bad=$(node duck-read.mjs stale stale.json)
+            bash duck-back.sh save
+            [ "$DUCK_LOAD" = yes ] || { echo "Counted only: nothing deleted, nothing loaded."; exit 0; }
+            # more than a third of the 1,833 answers: the owner decides (2026-12-23)
+            if [ "$bad" != none ] && [ "$bad" -gt 611 ]; then echo "::error::$bad kept answers would be deleted: ask the owner"; exit 1; fi
+            if [ "$bad" != none ]; then $W d1 execute pharmaduck-test --remote --yes --file=duck-stale.sql -c wrangler.test.toml; fi
             $W d1 execute pharmaduck-test --remote --yes --file=duck-lib.sql -c wrangler.test.toml
             node duck-read.mjs loaded
+            $W d1 execute pharmaduck-test --remote --json -c wrangler.test.toml --command "SELECT 'p' AS t, id AS v FROM duck_piece UNION ALL SELECT 'n', v FROM duck_near" > held.json
+            node duck-read.mjs check held.json
           fi
 
       - name: Keep what was read

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import DuckKey from '@/components/DuckKey.jsx';
-import { Presentation, LoaderCircle, ArrowUp, ArrowDown, X, Plus, Download, RotateCcw, Check, Eye, EyeOff, ListOrdered, Settings2, FileText, LogIn, ChevronLeft, ChevronRight, FileDown, Pencil } from 'lucide-react';
+import { Presentation, LoaderCircle, ArrowUp, ArrowDown, X, Plus, Download, RotateCcw, Check, Eye, EyeOff, ListOrdered, Settings2, FileText, LogIn, ChevronLeft, ChevronRight, FileDown, Pencil, Globe } from 'lucide-react';
 import { askDuck } from '@/lib/duck';
 import { countQ } from '@/lib/duckTools';
 import NoteLine from '@/components/DuckNote';
@@ -23,7 +23,7 @@ function Chips({ v, opts, on, label, dis }) {
   );
 }
 
-export default function DuckDeck({ d, set, busy, setBusy, route, docFor, t, en, onSignIn }) {
+export default function DuckDeck({ d, set, busy, setBusy, route, docFor, t, en, onSignIn, onWeb }) {
   const [say, setSay] = useState('');      // what is happening now
   const [err, setErr] = useState('');
   const [dl, setDl] = useState('');        // '' | 'wait' | 'bad'
@@ -121,7 +121,7 @@ export default function DuckDeck({ d, set, busy, setBusy, route, docFor, t, en, 
   const head = (
     <p className="pd-dkc-plan-h"><Presentation size={18} aria-hidden="true" /><span><b dir="auto">{(d.plan && d.plan.title) || d.topic || T('title')}</b><small>{T('title')}</small></span></p>
   );
-  const revBox = d.rev && <>{allOut(d) && <p className="pd-dk-dim">{t('duck.trust.revOut')}</p>}{d.rev.un > 0 && <p className="pd-dk-dim pd-dk-numw">{t('duck.trust.revUn')}</p>}</>;
+  const revBox = d.rev && <>{allOut(d) && <><p className="pd-dk-dim">{t('duck.trust.revOut')}</p>{d.topic && <div className="pd-dkc-acts"><button type="button" onClick={() => onWeb(d.topic)} disabled={busy}><Globe size={14} />{t('duck.webGo')}</button></div>}</>}{d.rev.un > 0 && <p className="pd-dk-dim pd-dk-numw">{t('duck.trust.revUn')}</p>}</>;
   const gone = d.plan ? d.plan.slides.filter((p) => (d.nosrc || []).includes(p.i) && !d.slides[p.i]) : [];
   const lost = gone.length > 0 && <p className="pd-dk-dim" dir="auto">{t('duck.trust.lost').replace('{x}', gone.map((p) => p.t).join('، '))}</p>;
   const numsBox = d.nums && d.nums.length > 0 && <p className="pd-dk-dim pd-dk-numw" dir="auto">{t('duck.trust.numsTool').replace('{x}', d.nums.join('، '))}</p>;
