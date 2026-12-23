@@ -1833,7 +1833,7 @@ extra: {
           'العلاج النوعي مضاد السمّ المناسب'] }
       ] },
 
-    { h: 'الديجوكسين والـ cardiac glycosides', ecg: { from: '/toxicology?lesson=extra', cases: [['digoxin', 'تأثير Digoxin']] }, en: 'Digoxin & cardiac glycosides', sl: 'مرجع',
+    { h: 'الديجوكسين والـ cardiac glycosides', ecg: { from: '/toxicology?lesson=extra', cases: [['digtox', 'تسمم Digoxin'], ['digoxin', 'تأثير Digoxin']] }, en: 'Digoxin & cardiac glycosides', sl: 'مرجع',
       idea: 'في نباتات وحيوانات سمّها بيتصرّف متل الديجوكسين، وبينفع معها نفس الترياق.',
       blocks: [
         { k: 'key', sl: 'مرجع', b: 'الـ **Digoxin immune Fab** بينفع مع **الدفلى (oleander)** و**زنبق الوادي (lily of the valley)** و**علجوم القصب (cane toad)** — وما بينفع مع **فرس البحر (sea horse)**، لأنه أصلاً ما بيحتوي glycosides قلبية.' },
