@@ -7,9 +7,10 @@
 import { hashes, riskyOf } from './duckTrust.js';
 import { readJson } from './duckProof.js';
 import { store } from './duckStore.js';
+import { simAdd } from './duckSame.js';
 
 const PER = 3, SECS = 8;
-const LIST = new Request('https://duck.cache/ready-list2'), LAST = new Request('https://duck.cache/ready-last');
+const LIST = new Request('https://duck.cache/ready-list3'), LAST = new Request('https://duck.cache/ready-last');
 const ASK = `إنت مساعد دراسة لطلاب الصيدلة. من المقطع [1] اللي بيجيك، اكتب لحد ${PER} أسئلة ممكن طالب يسألها أو تيجي بالامتحان، وجواب كل واحد. سؤال واحد منيح أحسن من تلاتة ضعاف.
 السؤال:
 - بينفهم لحاله: فيه اسم الموضوع أو الدواء، وما بيقول «المقطع» أو «هاد». أقل من 90 حرف.
@@ -46,14 +47,15 @@ async function table(env) {
 }
 
 // the prepared questions, for the chat's suggestions: read from the table once an hour at most
-export async function readyList(env, origin) {
+// fits(q, k): its answer is still the one given
+export async function readyList(env, origin, fits = async () => true) {
   // last: what the night's last minute did, to see from outside that it works
   const [had, l] = await Promise.all([store.match(LIST), store.match(LAST)]), last = l ? await l.json() : null;
   if (had) return { ...(await had.json()), last };
   await table(env);
-  const live = new Set(await hashes(origin));
-  const r = await env.DB.prepare('SELECT q, h FROM duck_ready WHERE v IS NOT NULL').all();
-  const out = { q: (r.results || []).filter((x) => live.has(x.h)).map((x) => x.q) };
+  const at = new Map((await hashes(origin)).map((h, i) => [h, i]));
+  const r = await env.DB.prepare('SELECT k, q, h FROM duck_ready WHERE v IS NOT NULL').all(), out = { q: [], i: [] };   // i: each one's section
+  for (const x of r.results || []) if (at.has(x.h) && (await fits(x.q, x.k))) { out.q.push(x.q); out.i.push(at.get(x.h)); }
   if (out.q.length) await store.put(LIST, new Response(JSON.stringify(out), { headers: { 'Cache-Control': 'max-age=3600' } }));
   return { ...out, last };
 }
@@ -108,7 +110,8 @@ export async function nightStep(env, K) {
     const rows = await Promise.all(qs.map(async (x) => {
       const r = await K.check(x.q, x.a, d, w.by), ok = good(r);
       if (ok) did.kept++; else did.no.push(`${w.by}: ${r.chk.v || 'none'}`);
-      return put.bind(await K.keyOf(x.q), h, x.q, ok ? keep(r) : null, 0);
+      const k = await K.keyOf(x.q); if (ok) await simAdd(env, k, x.q);
+      return put.bind(k, h, x.q, ok ? keep(r) : null, 0);
     }));
     // the section's own mark, so one that gives no question is not asked again
     await env.DB.batch([put.bind('sec:' + h, h, '', null, 9), ...rows]);
@@ -138,7 +141,7 @@ async function hardStep(env, K, hs) {
     did.made++;
     const r = await K.review(it.q, it.a, secs, w);
     if (!r.chk.ver) { did.no.push('no reviewer'); return { ...did, till: K.now + 5 * 60000 }; }
-    if (good(r) && !r.chk.ver.n) { did.kept++; rows.push(put(await K.keyOf(it.q), x[0], it.q, keep(r, x), 0)); } else did.no.push(`${w.by}: ${r.chk.ver.n ? 'reviewer' : r.chk.v}`);
+    if (good(r) && !r.chk.ver.n) { did.kept++; const k = await K.keyOf(it.q); await simAdd(env, k, it.q); rows.push(put(k, x[0], it.q, keep(r, x), 0)); } else did.no.push(`${w.by}: ${r.chk.ver.n ? 'reviewer' : r.chk.v}`);
   }
   await env.DB.batch([put(hashOf(l), x[0], '', null, 9), ...rows]);
   return { ...did, left: did.left - 1 };

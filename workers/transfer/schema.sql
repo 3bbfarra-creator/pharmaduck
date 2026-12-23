@@ -242,6 +242,8 @@ CREATE TABLE IF NOT EXISTS duck_use (who TEXT NOT NULL, day TEXT NOT NULL, n INT
 CREATE TABLE IF NOT EXISTS duck_piece (id INTEGER PRIMARY KEY, s TEXT NOT NULL, c TEXT NOT NULL, h TEXT NOT NULL, r TEXT NOT NULL, t TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS duck_word (b INTEGER PRIMARY KEY, v TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS duck_near (h TEXT PRIMARY KEY, v TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS duck_sim (w TEXT NOT NULL, k TEXT NOT NULL, q TEXT NOT NULL, PRIMARY KEY (w, k)) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS duck_open (k TEXT PRIMARY KEY, v TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS duck_meta (k TEXT PRIMARY KEY, v TEXT NOT NULL);
 -- Quack's trust (owner, 2026-12-21, src/duckTrust.js): each notes section's vector by its text hash (search by meaning),
 -- the students' «بلّغ عن غلط», and the developers' corrections (k = the question's folded words + mode)

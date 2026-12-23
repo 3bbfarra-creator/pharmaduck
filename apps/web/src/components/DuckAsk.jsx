@@ -1,8 +1,10 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useLanguage } from '@/hooks/useLanguage.jsx';
 import QuackDuck from '@/components/QuackDuck.jsx';
+import { duckOpen } from '@/lib/duck';
+import { useAccount } from '@/lib/account';
 
 /* «اسأل البطة» (2026-12-20): the floating button. It opens the chat page /ask-duck (pages/DuckChatPage.jsx) and tells it
    which page it came from, so the search leans to that challenge and «رجوع» goes back there.
@@ -15,7 +17,11 @@ export default function DuckAsk() {
   const { t } = useLanguage();
   const loc = useLocation();
   const navigate = useNavigate();
-  if (SKIP.test(loc.pathname)) return null;
+  const acct = useAccount();
+  // the owner's switch on /dev: developers, the first accounts, or everyone
+  const [open, setOpen] = useState(false), who = (acct && acct.token) || '';
+  useEffect(() => { duckOpen().then(setOpen).catch(() => {}); }, [who]);
+  if (!open || SKIP.test(loc.pathname)) return null;
   return createPortal(
     <button type="button" className="pd-dk-fab" onClick={() => navigate('/ask-duck', { state: { from: loc.pathname + loc.search } })} aria-label={t('duck.title')} title={t('duck.title')}>
       <QuackDuck size={40} />

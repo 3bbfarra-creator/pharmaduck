@@ -5,6 +5,7 @@ import { PencilRuler, Pencil, Eye, EyeOff, Upload, Trash2, Hammer, Megaphone, To
 import { useTw, setEditing, setPreview, twEdit, discardTweaks, publishTweaks, TwIcon } from '@/lib/tweaks';
 import { listChallenges, discardChallenge, untrialChallenge, linkOf } from '@/lib/devchal';
 import { adminPost } from '@/lib/account';
+import DuckUse from '@/components/DuckUse';
 import DuckCheck from '@/components/DuckCheck';
 import DuckEval from '@/components/DuckEval';
 import DuckReports from '@/components/DuckReports';
@@ -163,6 +164,7 @@ export default function DevPage() {
         <Tool icon={KeyRound} title="الأكواد والنصوص" sub="اصنع كود لـ«أن تكون صيدلياً» أو Mega Duck وحدد شو بيعطي، وزيد نصوص جديدة" to="/dev/codes" />
       </section>
 
+      {SHOW_DUCK && <DuckUse />}
       {SHOW_DUCK && <DuckCheck />}
       {SHOW_DUCK && <DuckReports />}
       {SHOW_DUCK && <DuckMissed />}
