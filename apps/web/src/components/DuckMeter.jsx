@@ -5,6 +5,7 @@ import DuckKey from '@/components/DuckKey.jsx';
 import { currentAccount } from '@/lib/account';
 import { dayUse, loadUse, myKey, setKey } from '@/lib/duck';
 import { countQ } from '@/lib/duckTools';
+import { useBackClose } from '@/lib/backClose';
 
 /* Quack's meter (owner, 2026-12-23, his design «عداد استهلاك كواك»): a small ring in the chat's bar says how many questions of the day
    were used. The panel opens out of it: the same ring grows and moves to its place, and closing takes it back. Where the ring is, is
@@ -45,9 +46,8 @@ export default function DuckMeter({ t, en, busy, onSignIn }) {
     const p = panel.current, b = btn.current && btn.current.getBoundingClientRect();
     if (!p || !b || !b.width) return;
     const vw = document.documentElement.clientWidth, w = Math.min(vw > 768 ? 380 : 450, vw - 20);   // a phone's layout is drawn smaller
-    // from the bar's end, as in the design: two more buttons stand between the ring and that end
-    const end = btn.current.closest('.pd-dkc-head').getBoundingClientRect();
-    const left = Math.max(10, Math.min(vw - w - 10, en ? end.right - w : end.left)), top = Math.max(8, b.top - 6);
+    // from the ring itself, at the header's start beside the back button (owner, 2026-12-23), and never off the screen
+    const left = Math.max(10, Math.min(vw - w - 10, en ? b.left - 6 : b.right + 6 - w)), top = Math.max(8, b.top - 6);
     const put = (k, v) => p.style.setProperty(k, v);
     p.style.transition = 'none'; big.current.style.transition = 'none';
     if (!open) { put('left', left + 'px'); put('top', top + 'px'); put('width', w + 'px'); put('max-height', `calc(100dvh - ${top + 10}px)`); }
@@ -74,6 +74,7 @@ export default function DuckMeter({ t, en, busy, onSignIn }) {
   };
   const api = useRef({});
   api.current = { show, hide, place, open };
+  useBackClose(open, () => api.current.hide());
 
   useEffect(() => {
     const on = (e) => {

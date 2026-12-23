@@ -3040,14 +3040,32 @@ html.pd-light .md-hub .md-hub-lb{background:linear-gradient(90deg,#FEF3C7,#FDE68
 .pd-dk-src button .pd-dk-n::after{content:' ·'}
 .pd-dk-note{margin:12px 0 0;font-size:11px;color:var(--pd-muted);text-align:center}
 /* «اسأل البطة» as a chat page (/ask-duck, 2026-12-20) */
-.pd-dkc{max-width:880px;margin:0 auto;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;padding:calc(66px + env(safe-area-inset-top)) 10px 0;color:var(--pd-text)}
+.pd-dkc{max-width:880px;margin:0 auto;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;padding:var(--dkc-head) 10px 0;color:var(--pd-text)}
 /* the chat fills the screen down to the bottom bar (owner, 2026-12-21: «الشاشة صغيرة، خليها تمتد اكثر») */
 @media (max-width:768px){.pd-dkc{padding-inline:8px}}
-.pd-dkc-head{display:flex;align-items:center;gap:8px;padding:6px 0}
-.pd-dkc-head b{flex:1;font-size:19px;font-weight:700}
-.pd-dkc-head button{width:var(--dkc-tap);height:var(--dkc-tap);border-radius:50%;border:0;background:transparent;color:var(--pd-text);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+/* one line that stays (owner, 2026-12-23): back and the day's meter, the duck, new chat and ⋯; the site's own header is hidden here. --vt: what the keyboard pushed off the top */
+.pd-dkc-head{position:fixed;z-index:6;top:var(--vt,0px);inset-inline:0;box-sizing:border-box;height:calc(var(--dkc-head) + env(safe-area-inset-top));padding:env(safe-area-inset-top) max(6px,calc(50% - 440px)) 0;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;background:var(--dkc-bg);border-bottom:1px solid var(--pd-line-2)}
+.pd-dkc-side{display:flex;gap:2px}
+.pd-dkc-side:first-child{gap:10px}   /* so a tap for the meter is not a tap on back */
+.pd-dkc-side:not(:first-child){justify-self:end}
+.pd-dkc-who{display:flex;align-items:center;gap:10px;min-width:0}
+.pd-dkc-who span{display:flex;flex-direction:column}
+.pd-dkc-who b{font-size:17px;font-weight:700;line-height:1.3}
+.pd-dkc-who small{font-size:13px;line-height:1.3;color:var(--pd-muted)}
+.pd-dkc-who small.busy{color:var(--dkc-ac)}
+.pd-dkc-who small.off{color:#f87171}
+html.pd-light .pd-dkc-who small.off{color:#b91c1c}
+.pd-dkc-dim{position:fixed;inset:0;z-index:7;background:rgba(0,0,0,.45)}
+.pd-dkc-pop{position:fixed;z-index:8;top:calc(var(--vt,0px) + var(--dkc-head) + env(safe-area-inset-top) + 4px);inset-inline-end:max(8px,calc(50% - 440px));width:min(290px,calc(100% - 16px));max-height:calc(100dvh - var(--dkc-head) - env(safe-area-inset-top) - 16px);overflow:auto;overscroll-behavior:contain;padding:6px;border:1px solid var(--pd-line-2);border-radius:20px;background:var(--pd-bg-2);box-shadow:0 12px 30px rgba(0,0,0,.35);animation:pdMtIn .16s ease-out}
+.pd-dkc-head .pd-dkc-pop button{width:100%;height:auto;min-height:var(--dkc-tap);padding:0 12px;border-radius:14px;justify-content:flex-start;gap:12px;font:inherit;font-size:15px;font-weight:600;text-align:start}
+.pd-dkc-pop button:hover{background:var(--pd-line-2)}
+.pd-dkc-pop svg{flex:none}
+.pd-dkc-pop button>svg{color:var(--ico,var(--dkc-ac))}
+.pd-dkc-pop hr{height:1px;margin:6px 8px;border:0;background:var(--pd-line-2)}
+body:has(.pd-dkc-dim) .pd-dock{visibility:hidden}
+.pd-dkc-head button{flex:none;width:var(--dkc-tap);height:var(--dkc-tap);border-radius:50%;border:0;background:transparent;color:var(--pd-text);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
 .pd-dkc-head button:disabled{opacity:.35;cursor:default}
-.pd-dkc-list{flex:1;display:flex;flex-direction:column;gap:16px;padding:10px 0 40px}
+.pd-dkc-list{flex:1;display:flex;flex-direction:column;gap:16px;padding:10px 0 14px}
 .pd-dkc-hi{margin:auto 0;display:flex;flex-direction:column;align-items:center;gap:22px;text-align:center;padding:20px 4px}
 .pd-dkc-hi h1{margin:0;font-size:27px;font-weight:700;line-height:1.35}
 .pd-dkc-do{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;max-width:440px}
@@ -3063,15 +3081,14 @@ html.pd-light .md-hub .md-hub-lb{background:linear-gradient(90deg,#FEF3C7,#FDE68
 .pd-dkc-bad p{margin:0 0 6px;font-size:14px}
 .pd-dkc-bad button{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:6px 10px;border-radius:10px;border:1px solid currentColor;background:transparent;color:inherit;font:inherit;font-size:12px;cursor:pointer}
 html.pd-light .pd-dkc-bad{color:#b91c1c}
-.pd-dkc-bar{position:sticky;bottom:0;z-index:5;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:10px 0 calc(4px + env(safe-area-inset-bottom));pointer-events:none;transition:padding .34s cubic-bezier(.22,.8,.3,1)}
+.pd-dkc-bar{position:sticky;bottom:var(--vb,0px);z-index:5;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:10px 0 calc(8px + env(safe-area-inset-bottom));pointer-events:none;transition:padding .34s cubic-bezier(.22,.8,.3,1)}
 .pd-dkc-bar>*{pointer-events:auto}
 /* the talk fades out behind the box, down to the screen's end */
 .pd-dkc-bar::before{content:'';position:absolute;z-index:-1;inset:-26px -10px 0;background:linear-gradient(to top,var(--dkc-bg) calc(100% - 46px),transparent);pointer-events:none;transition:top .34s cubic-bezier(.22,.8,.3,1)}
 .pd-dkc-bar.mini::before{top:calc(100% - 104px - env(safe-area-inset-bottom))}
-.pd-dkc .pd-dk-note{max-height:60px;text-wrap:balance;margin:0;padding:6px 8px;overflow:hidden;font-size:12px;line-height:1.5;transition:max-height .34s cubic-bezier(.22,.8,.3,1),padding .34s cubic-bezier(.22,.8,.3,1),opacity .2s}
-.pd-dkc-bar.mini .pd-dk-note{max-height:0;padding-block:0;opacity:0}
+.pd-dkc-bar[data-kb]{padding-bottom:6px}
+.pd-dkc .pd-dk-note{text-wrap:balance;margin:0;padding:0 8px;font-size:12px;line-height:1.5}
 .pd-dkc-bar.mini{padding-bottom:calc(14px + env(safe-area-inset-bottom))}
-.pd-dkc-tools{display:inline-flex;gap:6px}
 .pd-dkc-head button.on{background:var(--dkc-soft);color:var(--dkc-ac)}
 .pd-dkc-plan{width:92%}
 .pd-dkc-plan-h{display:flex;align-items:center;gap:8px;margin:0 0 4px}
@@ -3334,7 +3351,7 @@ html.pd-light .pd-dkc-att.bad{color:#b91c1c}
 .pd-dkc-zoom figcaption{display:flex;flex-direction:column;gap:2px;font-size:13px;text-align:center}
 .pd-dkc-zoom figcaption small{color:var(--pd-muted);font-size:11.5px}
 .pd-dkc-zoom button{position:absolute;top:-12px;inset-inline-end:-12px;width:44px;height:44px;border-radius:50%;border:1px solid var(--pd-line-2);background:var(--pd-bg);color:var(--pd-text);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
-.pd-dkc-hist{margin:8px 0 0;padding:10px;border:1px solid var(--pd-line-2);border-radius:16px;background:var(--pd-bg-2);box-shadow:0 12px 30px rgba(0,0,0,.3);max-height:min(70vh,520px);overflow:auto}
+.pd-dkc-hist{position:fixed;z-index:8;top:calc(var(--dkc-head) + env(safe-area-inset-top) + 6px);inset-inline:max(8px,calc(50% - 440px));padding:10px;border:1px solid var(--pd-line-2);border-radius:16px;background:var(--pd-bg-2);box-shadow:0 12px 30px rgba(0,0,0,.3);max-height:min(70vh,520px);overflow:auto}
 .pd-dkc-hist-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
 .pd-dkc-hist-top b{font-size:15px}
 .pd-dkc-hist-top button,.pd-dkc-hist li>button:not(.pd-dkc-hist-go){width:var(--dkc-tap);height:var(--dkc-tap);flex:none;border-radius:10px;border:0;background:transparent;color:var(--pd-muted);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
@@ -3455,9 +3472,9 @@ html.pd-light .pd-dkc-att.bad{color:#b91c1c}
 /* Quack's new look (owner, 2026-12-22; components/QuackDuck.jsx, pages/DuckChatPage.jsx). The student's bubble keeps a dark
    ground for its white text in every theme (gold-brown in «غروب»). */
 /* --dkc-bg: the page's own ground (body), so the box's fade shows no edge; «غروب» turns it by itself (duskTheme.js).
-   --dkc-tap: the site shrinks its layout to fit a phone, so 50px there is 44px under the finger */
-.pd-dkc{--dkc-bg:#040A07;--dkc-me:#0B6B4D;--dkc-soft:#123527;--dkc-ac:#34d399;--dkc-tap:44px}
-@media (max-width:768px){.pd-dkc{--dkc-tap:50px}}
+   --dkc-tap: the site shrinks its layout to fit a phone, so 52px there is 44px under the finger, and 66px is 56 */
+.pd-dkc{--dkc-bg:#040A07;--dkc-me:#0B6B4D;--dkc-soft:#123527;--dkc-ac:#34d399;--dkc-tap:44px;--dkc-head:56px}
+@media (max-width:768px){.pd-dkc{--dkc-tap:52px;--dkc-head:66px}}
 html.pd-light .pd-dkc{--dkc-bg:#F3FAF6;--dkc-me:#065F46;--dkc-soft:#DFF2E8;--dkc-ac:#047857}
 html.pd-dusk .pd-dkc{--dkc-me:#7A5410}
 .pd-qd{--duck-line:#34d399;--duck-fill:var(--pd-bg-2);--pd-foot:#F59E0B;flex:none;display:block;overflow:visible}
@@ -3504,6 +3521,12 @@ html.pd-light .pd-qwalk .prints{--pd-foot:#D97706}
 
 /* nothing under the chat: its box is the end of the screen */
 body.pd-dkc-on .pd-footer{display:none}
+/* no lane for the old side rail: the header is centred on the screen, and so is the chat */
+body.pd-dkc-on #root main.flex-1:not(main main){padding-inline-start:0}
+/* the test site's tag: the header is full, so it hangs under it, and leaves while something is open */
+body.pd-dkc-on #pd-test-tag{top:calc(env(safe-area-inset-top) + 57px) !important}
+@media (max-width:768px){body.pd-dkc-on #pd-test-tag{top:calc(env(safe-area-inset-top) + 67px) !important}}
+body:has(.pd-dkc-dim,.pd-mt.open) #pd-test-tag{visibility:hidden}
 .pd-dkc-ans{align-self:stretch;overflow-wrap:anywhere}
 .pd-dkc-ans>.pd-dk-txt{font-size:16px;line-height:1.9}
 .pd-dkc-ans>.pd-dk-txt>*{margin-block:0 14px}
@@ -3551,7 +3574,7 @@ body.pd-dkc-on .pd-footer{display:none}
   .pd-dkc-bar.mini .pd-dkc-box{width:220px;min-height:58px}
 }
 @media (prefers-reduced-motion:reduce){
-  .pd-qd,.pd-qd *,.pd-qwalk .prints svg,.pd-dkc-me,.pd-dkc-ans>*,.pd-dkc-ans>.pd-dk-txt>*,.pd-dkc-top .pd-dk-trust,.pd-dkc-hint,.pd-dkc-bar,.pd-dkc-bar::before,.pd-dkc-box,.pd-dkc-row,.pd-dkc-add,.pd-dkc .pd-dk-note,.pd-dkc-send,.pd-dkc-send .go{animation:none !important;transition:none !important}
+  .pd-qd,.pd-qd *,.pd-qwalk .prints svg,.pd-dkc-me,.pd-dkc-ans>*,.pd-dkc-ans>.pd-dk-txt>*,.pd-dkc-top .pd-dk-trust,.pd-dkc-hint,.pd-dkc-bar,.pd-dkc-bar::before,.pd-dkc-box,.pd-dkc-row,.pd-dkc-add,.pd-dkc-pop,.pd-dkc-send,.pd-dkc-send .go{animation:none !important;transition:none !important}
 }
 
 /* «اربط مفتاحك» (components/DuckKey.jsx, 2026-12-22): the box it sits in is an invitation, not an error, so it is not red */
@@ -3580,13 +3603,12 @@ html.pd-light :is(.pd-mt,.pd-mt-at){--mt-card:#fff;--mt-tx:#0B2A1C;--mt-mu:#4B6B
 html.pd-dusk :is(.pd-mt,.pd-mt-at){--mt-card:#1F1331;--mt-mu:#B8ABC9;--mt-ln:rgba(255,255,255,.14);--mt-ac:#E3B552;--mt-me:#7A5410;--mt-soft:#33224A}
 html.pd-dusk .pd-mt:not(.ok){--mt-2:#8FD3B6}   /* «.ok» keeps duskTheme.js off it: it would come out the gold of the questions */
 .pd-mt,.pd-mt-at{--lv:var(--mt-ac);--mt-tap:44px}
-@media (max-width:768px){.pd-mt,.pd-mt-at{--mt-tap:50px}}
+@media (max-width:768px){.pd-mt,.pd-mt-at{--mt-tap:52px}}
 :is(.pd-mt,.pd-mt-at).warn{--lv:var(--mt-warn)}
 :is(.pd-mt,.pd-mt-at).out{--lv:var(--mt-out)}
 .pd-mt-at{position:relative;display:inline-flex}
 .pd-mt-btn{position:relative;padding:0;transition:opacity .01s .3s}
 .pd-mt-btn.on{opacity:0;transition:none}
-.pd-mt-btn::after{content:'';position:absolute;inset:-2px}   /* phones draw the site at 85%: 54px there is 46 real ones */
 :is(.pd-mt-btn,.pd-mt-big) svg{display:block;fill:none;stroke:var(--lv);stroke-width:4;stroke-linecap:round;transform:rotate(-90deg);animation:pdMtRing .5s ease-out}
 .pd-mt-btn svg{width:82%;height:82%}
 :is(.pd-mt-btn,.pd-mt-big)>span{position:absolute;inset:0;display:grid;place-items:center;font-weight:600;font-variant-numeric:tabular-nums}
@@ -3639,3 +3661,9 @@ button.pd-mt-row{cursor:pointer}
 .pd-mt .pd-dkk a{color:var(--mt-ac)}
 .pd-mt :focus-visible{outline:2px solid var(--mt-ac);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.pd-mt,.pd-mt *,.pd-mt-at,.pd-mt-at *{animation:none!important;transition:none!important}.pd-mt-plus{display:none}}
+
+/* every button on Quack's screen is 44px under the finger (owner, 2026-12-23), the small ones inside cards too; last, so it wins */
+.pd-dkc :is(button,summary):is(button,summary){min-height:var(--dkc-tap);min-width:var(--dkc-tap)}
+.pd-dkc-bar.mini .pd-dkc-box .pd-dkc-add{min-width:0}
+.pd-mt :is(button,summary):is(button,summary){min-height:var(--mt-tap)}
+.pd-dkc .pd-dkd-chips button{justify-content:center;text-align:center}

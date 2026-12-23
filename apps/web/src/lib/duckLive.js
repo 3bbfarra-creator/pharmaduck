@@ -1,0 +1,70 @@
+import { useSyncExternalStore } from 'react';
+
+/* Chats (owner, 2026-12-20: «بدء شات جديد، هستوري للشاتات القديمة»): every chat is kept in pd_duck_chats
+   [{ id, t: its first question, at, pin, m: messages }], newest first, so «محادثة جديدة» starts a new one and «المحادثات»
+   opens an old one. It syncs with «حسابي» like every pd_* key (progressTransfer), so it is kept small: at most MAX_CHATS
+   (pinned ones always stay) and under MAX_BYTES. The single chat of the first version (pd_duck_chat) becomes the first one. */
+const KEY = 'pd_duck_chats';
+const OLD = 'pd_duck_chat';
+const KEEP = 40;
+const MAX_CHATS = 30;
+const MAX_BYTES = 600000;
+export const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const titleOf = (m) => { const f = m.find((x) => x.me); return f ? String(f.t || (f.att && f.att.n) || '').replace(/\s+/g, ' ').slice(0, 70) : ''; };
+function loadChats() {
+  let list = [];
+  try { const v = JSON.parse(localStorage.getItem(KEY) || '[]'); if (Array.isArray(v)) list = v.filter((c) => c && c.id && Array.isArray(c.m)); } catch { /* broken */ }
+  try {
+    const old = JSON.parse(localStorage.getItem(OLD) || 'null');
+    if (Array.isArray(old) && old.length && !list.length) list = [{ id: newId(), t: titleOf(old), at: Date.now(), m: old }];
+    if (old) { storeChats(list); localStorage.removeItem(OLD); }
+  } catch { /* nothing */ }
+  return list;
+}
+function storeChats(list) {
+  let out = list.map((c) => ({ ...c, m: c.m.filter((x) => !x.err && !x.wait).slice(-KEEP) })).filter((c) => c.m.length);
+  const pinned = out.filter((c) => c.pin);
+  out = [...pinned, ...out.filter((c) => !c.pin).slice(0, Math.max(0, MAX_CHATS - pinned.length))].sort((a, z) => z.at - a.at);
+  let raw = JSON.stringify(out);
+  while (raw.length > MAX_BYTES && out.some((c) => !c.pin)) {
+    const last = out.map((c) => !c.pin).lastIndexOf(true);
+    out.splice(last, 1);
+    raw = JSON.stringify(out);
+  }
+  try { localStorage.setItem(KEY, raw); } catch { /* full */ }
+}
+
+/* The open chat lives here and not in the page (owner, 2026-12-23): leaving Quack while he answers cuts nothing. The page's own
+   functions go on, what they write lands here and on the device, and coming back shows the same chat. A reload starts a new one. */
+let S = { chats: [], cur: null, msgs: [], busy: false, deckRun: false };
+const subs = new Set();
+const put = (o) => { S = { ...S, ...o }; subs.forEach((f) => f()); };
+const next = (v, old) => (typeof v === 'function' ? v(old) : v);
+
+// the open chat goes back into the list whenever it changes (a new one gets its id with its first message)
+function keep(msgs) {
+  if (!msgs.length) return {};
+  const id = S.cur || newId(), list = subs.size ? S.chats : loadChats();   // the page is closed: «حسابي» may have changed the list since
+  const had = list.find((c) => c.id === id);
+  if (had && had.m === msgs) return {};
+  const c = { id, t: (had && had.t) || titleOf(msgs), at: had && had.m.length === msgs.length ? had.at : Date.now(), pin: had ? had.pin : 0, m: msgs };
+  const chats = [c, ...list.filter((x) => x.id !== id)].sort((a, z) => z.at - a.at);
+  storeChats(chats);
+  return { cur: id, chats };
+}
+export const setMsgs = (v) => { const msgs = next(v, S.msgs); if (msgs !== S.msgs) put({ msgs, ...keep(msgs) }); };
+export const setChats = (v) => { const chats = next(v, S.chats); storeChats(chats); put({ chats }); };
+export const setCur = (cur) => put({ cur });
+export const setBusy = (busy) => put({ busy });
+export const setDeckRun = (deckRun) => put({ deckRun });
+
+// the page opens: `id` = the chat left for signing in, else the one that was open. A chat no longer on the device is not shown
+export function enterChat(id) {
+  if (!S.busy) {
+    const chats = loadChats(), c = chats.find((x) => x.id === (id || S.cur));
+    S = { chats, cur: c ? c.id : null, msgs: !c ? [] : c.id === S.cur ? S.msgs : c.m, busy: false, deckRun: false };
+  }
+  return S;
+}
+const sub = (f) => { subs.add(f); return () => subs.delete(f); };
+export const useChat = () => useSyncExternalStore(sub, () => S);

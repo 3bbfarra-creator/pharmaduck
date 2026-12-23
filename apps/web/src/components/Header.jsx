@@ -20,6 +20,7 @@ import MegaDuckGate, { megaDuckOpen } from './MegaDuckGate';
 import { useTw, tweakCard, orderList, flagOn, editProps, twEdit, TwIcon } from '@/lib/tweaks';
 import { useLiveChallenges, linkOf } from '@/lib/devchal';
 import { isMenuGrp, placeOf } from '@/lib/builder/xpPlace';
+import { onQuack, useBackClose } from '@/lib/backClose';
 
 // the «which progress do you keep?» sheet is rare, so its code (the whole account panel) loads only when asked (2026-12-05)
 const AccountChooserLazy = React.lazy(() => import('./AccountPanel').then((m) => ({ default: m.AccountChooser })));
@@ -101,6 +102,10 @@ const Header = ({ onHomeClick }) => {
 
   const inGame = location.pathname.startsWith('/mega-duck');
   const path = location.pathname;
+  const quack = onQuack(path);   // Quack's chat has a header of its own (owner, 2026-12-23): only the side menu stays, opened from its ⋯
+  useBackClose(open, () => setOpen(false));
+  useBackClose(moveOpen, () => setMoveOpen(false));
+  useBackClose(gateOpen, () => setGateOpen(false));
 
   useEffect(() => {
     // the top bar shows only at the top of the page; it slides away once the page is scrolled
@@ -127,7 +132,7 @@ const Header = ({ onHomeClick }) => {
   const { unread: pushUnread } = usePushNews();
 
   // bottom bar on phones (2026-11-19): every page except the challenges, Mega Duck and Quack's chat (its own bar sits there)
-  const showBar = !inGame && !['/challenges', '/challenge', '/anatomy', '/botany', '/research', '/micro', '/pathology', '/pharmaceutics', '/pharmaceutics/1', '/pharmaceutics/2', '/medchem', '/organic', '/grad-project', '/ask-duck'].includes(path);
+  const showBar = !inGame && !quack && !['/challenges', '/challenge', '/anatomy', '/botany', '/research', '/micro', '/pathology', '/pharmaceutics', '/pharmaceutics/1', '/pharmaceutics/2', '/medchem', '/organic', '/grad-project'].includes(path);
   useEffect(() => {
     document.body.classList.toggle('pd-bnav-on', showBar);
     return () => document.body.classList.remove('pd-bnav-on');
@@ -303,7 +308,7 @@ const Header = ({ onHomeClick }) => {
 
   return (
     <div className="pd">
-      <header className={`pd-top${scrolled ? ' scrolled' : ''}${navHidden && !open ? ' hide' : ''}`} style={inGame ? { display: 'none' } : undefined} aria-label={t('pd.menu.main')}>
+      <header className={`pd-top${scrolled ? ' scrolled' : ''}${navHidden && !open ? ' hide' : ''}`} style={inGame || quack ? { display: 'none' } : undefined} aria-label={t('pd.menu.main')}>
         <Link to="/" onClick={goHome} className="pd-top-brand" aria-label={t('home.mainTitle')}>
           <span className="pd-logo"><BookLogo /></span>
           <span className="pd-top-name"><EditableText contentKey="header_mainTitle" defaultText={t('home.mainTitle') || 'Portal'} /></span>
@@ -326,7 +331,7 @@ const Header = ({ onHomeClick }) => {
           <img className="pd-top-chick-img" src="https://cdn.jsdelivr.net/npm/@lobehub/fluent-emoji-3d@1.1.0/assets/1f423.webp" alt="" aria-hidden="true" width={28} height={28} draggable={false} />
         </button>
         {installMode === 'prompt' && <button type="button" className="pd-top-cta" onClick={promptInstall}>{t('pd.installApp')}</button>}
-        {!atHome && path !== '/ask-duck' && (
+        {!atHome && (
           <button type="button" className="pd-top-ic pd-top-back" onClick={goBack} aria-label={language === 'en' ? 'Back' : 'رجوع'}>
             <ArrowBack size={20} />
           </button>

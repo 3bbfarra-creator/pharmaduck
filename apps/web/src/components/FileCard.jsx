@@ -1,5 +1,6 @@
 import React, { useMemo, useState, useEffect } from 'react';
 import { isNewFile, useNewFiles } from '@/lib/newFiles';
+import { useBackClose } from '@/lib/backClose';
 import { m as motion } from 'framer-motion';   // m = motion without its features; LazyMotion in App.jsx loads them after the page shows
 import { Download, Eye, Link as LinkIcon, Star } from 'lucide-react';
 import { toast } from 'sonner';
@@ -88,6 +89,7 @@ export const FavoritesPanel = () => {
   const [open, setOpen] = useState(false);
   const { t, language } = useLanguage();
   const { favs } = useFavorites();
+  useBackClose(open, () => setOpen(false));
   useEffect(() => {
     const onOpen = () => setOpen(true);
     window.addEventListener('pd:favs', onOpen);

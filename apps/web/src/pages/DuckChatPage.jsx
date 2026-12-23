@@ -2,10 +2,10 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Helmet } from 'react-helmet';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { MessageCircleQuestion, BookOpen, FileText, Repeat, LoaderCircle, ArrowRight, ArrowLeft, RotateCcw, LogIn, ListOrdered, Play, GraduationCap, ExternalLink, Plus, ArrowUp, ImageIcon, Table2, Presentation, History, Pin, PinOff, Trash2, X, Search, FileDown, Globe, Check, Undo2 } from 'lucide-react';
+import { MessageCircleQuestion, BookOpen, FileText, Repeat, LoaderCircle, ArrowRight, ArrowLeft, RotateCcw, LogIn, ListOrdered, Play, GraduationCap, ExternalLink, Plus, ArrowUp, ImageIcon, Table2, Presentation, History, Pin, PinOff, Trash2, X, Search, FileDown, Globe, Check, Undo2, Ellipsis, Home, Trophy, Pill, Gamepad2, Menu, Download } from 'lucide-react';
 import { useLanguage } from '@/hooks/useLanguage.jsx';
 import QuackDuck, { DuckWalk } from '@/components/QuackDuck.jsx';
-import { twIsDev } from '@/lib/tweaks';
+import { twIsDev, useTw, tweakCard } from '@/lib/tweaks';
 import { currentAccount } from '@/lib/account';
 import { askDuck, myKey, chapterAsk, chapters, stepsOf, seePic, words, routeMsg, foldChat, readyQs, matchReady, readyOn, readyStart } from '@/lib/duck';
 import { attOf, docOf, hitsOf, takes, textOf, DOC_MAX } from '@/lib/duckAtt';
@@ -23,6 +23,9 @@ import { paperDoc, lastInfo } from '@/lib/duckPaper';
 import { freshDes } from '@/lib/duckDesigns';
 import { hintOf } from '@/lib/duckHint';
 import DuckGot, { pickOf } from '@/components/DuckGot.jsx';
+import { newId, enterChat, useChat, setMsgs, setChats, setCur, setBusy, setDeckRun } from '@/lib/duckLive';
+import { useBackClose } from '@/lib/backClose';
+import { useOnline, useInstall, promptInstall } from '@/lib/utils';
 import DuckKey from '@/components/DuckKey.jsx';
 import DuckMeter from '@/components/DuckMeter.jsx';
 import DuckConvert from '@/components/DuckConvert.jsx';
@@ -34,39 +37,6 @@ import { convAsk, kindOf, targetsOf, cardText } from '@/lib/duckConvert';
    (state.from) so the search leans to that challenge. A sent message is final; the box empties. Each chat is kept (below,
    last KEEP messages each); its last two turns go with each question so a follow-up has context. */
 
-/* Chats (owner, 2026-12-20: «بدء شات جديد، هستوري للشاتات القديمة»): every chat is kept in pd_duck_chats
-   [{ id, t: its first question, at, pin, m: messages }], newest first, so «محادثة جديدة» starts a new one and «المحادثات»
-   opens an old one. It syncs with «حسابي» like every pd_* key (progressTransfer), so it is kept small: at most MAX_CHATS
-   (pinned ones always stay) and under MAX_BYTES. The single chat of the first version (pd_duck_chat) becomes the first one. */
-const KEY = 'pd_duck_chats';
-const OLD = 'pd_duck_chat';
-const KEEP = 40;
-const MAX_CHATS = 30;
-const MAX_BYTES = 600000;
-const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-const titleOf = (m) => { const f = m.find((x) => x.me); return f ? String(f.t || (f.att && f.att.n) || '').replace(/\s+/g, ' ').slice(0, 70) : ''; };
-function loadChats() {
-  let list = [];
-  try { const v = JSON.parse(localStorage.getItem(KEY) || '[]'); if (Array.isArray(v)) list = v.filter((c) => c && c.id && Array.isArray(c.m)); } catch { /* broken */ }
-  try {
-    const old = JSON.parse(localStorage.getItem(OLD) || 'null');
-    if (Array.isArray(old) && old.length && !list.length) list = [{ id: newId(), t: titleOf(old), at: Date.now(), m: old }];
-    if (old) localStorage.removeItem(OLD);
-  } catch { /* nothing */ }
-  return list;
-}
-function storeChats(list) {
-  let out = list.map((c) => ({ ...c, m: c.m.filter((x) => !x.err && !x.wait).slice(-KEEP) })).filter((c) => c.m.length);
-  const pinned = out.filter((c) => c.pin);
-  out = [...pinned, ...out.filter((c) => !c.pin).slice(0, Math.max(0, MAX_CHATS - pinned.length))].sort((a, z) => z.at - a.at);
-  let raw = JSON.stringify(out);
-  while (raw.length > MAX_BYTES && out.some((c) => !c.pin)) {
-    const last = out.map((c) => !c.pin).lastIndexOf(true);
-    out.splice(last, 1);
-    raw = JSON.stringify(out);
-  }
-  try { localStorage.setItem(KEY, raw); } catch { /* full */ }
-}
 // «اليوم», «مبارح», then the date
 const when = (at, en) => {
   const d = new Date(at), now = new Date();
@@ -266,10 +236,10 @@ export default function DuckChatPage() {
   const loc = useLocation();
   const navigate = useNavigate();
   const from = (loc.state && loc.state.from) || '/';
-  const [chats, setChats] = useState(loadChats);
-  const was = loc.state && loc.state.chat && chats.find((c) => c.id === loc.state.chat);   // back from signing in: the chat left for it
-  const [cur, setCur] = useState(was ? was.id : null);           // the open chat's id; null = a new chat not saved yet
-  const [msgs, setMsgs] = useState(was ? was.m : []);
+  const [was] = useState(() => enterChat(loc.state && loc.state.chat));   // state.chat: back from signing in, the chat left for it
+  const { chats, cur, msgs, busy, deckRun } = useChat();          // cur: the open chat's id, null = a new chat not saved yet; deckRun: a card is being written and says so itself, not «بفكر»
+  const [more, setMore] = useState(false);        // the ⋯ menu
+  const online = useOnline();
   const [hist, setHist] = useState(false);        // the chats list is open
   const [find, setFind] = useState('');
   const [att, setAtt] = useState(null);           // { k: 'img', n, img, th } | { k: 'doc', n, doc, cut, np, all } | { wait, say } | { bad }
@@ -277,7 +247,7 @@ export default function DuckChatPage() {
   const bar = useRef(null);                       // the form, stuck to the screen's end
   const card = useRef(null);                      // the box in it
   const plane = useRef(null);                     // the arrow that flies when a message is sent
-  const [seenN, setSeenN] = useState(was ? was.m.length : 0);          // messages that were there when the chat was opened: they do not animate
+  const [seenN, setSeenN] = useState(was.msgs.length);          // messages that were there when the chat was opened: they do not animate
   // the developers' dock (DevLayer) sits right above the box, not on it: the page tells it how high the box
   // reaches. Told to the dock alone: on the body it made the browser work the whole page's styles out again at every frame
   useEffect(() => {
@@ -293,12 +263,33 @@ export default function DuckChatPage() {
     window.addEventListener('scroll', put, { passive: true });
     return () => { ro.disconnect(); window.removeEventListener('resize', put); window.removeEventListener('scroll', put); B.classList.remove('pd-dkc-on'); };
   }, []);
+  /* The keyboard covers the screen's end without making the page shorter (iPhone, and Chrome by default): while something is
+     written, the header and the box follow the part still seen. */
+  const root = useRef(null), top = useRef(null);
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return undefined;
+    const put = () => {
+      const f = document.activeElement, cut = Math.max(window.innerHeight, document.documentElement.clientHeight) - vv.height;
+      const kb = cut > 120 && !!f && /^(TEXTAREA|INPUT)$/.test(f.tagName) && root.current.contains(f);
+      top.current.style.setProperty('--vt', (kb ? Math.max(0, vv.offsetTop) : 0) + 'px');
+      bar.current.style.setProperty('--vb', (kb ? Math.max(0, cut - vv.offsetTop) : 0) + 'px');
+      bar.current.toggleAttribute('data-kb', kb);
+    };
+    const evs = ['resize', 'scroll'];
+    evs.forEach((k) => vv.addEventListener(k, put));
+    return () => evs.forEach((k) => vv.removeEventListener(k, put));
+  }, []);
+  // a menu closed by its history entry must not take the page back to where it was scrolled then
+  useEffect(() => {
+    const h = window.history, old = h.scrollRestoration;
+    h.scrollRestoration = 'manual';
+    return () => { h.scrollRestoration = old; };
+  }, []);
   const [zoom, setZoom] = useState(null);         // a picture of an answer, shown big
   const [q, setQ] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [deckRun, setDeckRun] = useState(false);  // a presentation is being written: its card says so, not «بفكر»
   const deckDocs = useRef({});                    // a presentation's file, while the page is open: deck id → { n, pages }
-  const howRef = useRef('');                      // how the student asked to be helped in this chat (the router's `how`): «تلميحات بس»…
+  const howRef = useRef(howOf(was.msgs));                      // how the student asked to be helped in this chat (the router's `how`): «تلميحات بس»…
   // «سجّل دخول» leaves for /account and comes back to the same chat and card (AccountPage.jsx)
   const signIn = () => {
     try { sessionStorage.setItem('pd_acct_chat', cur || ''); } catch { /* the chat is kept on the device anyway */ }
@@ -308,19 +299,6 @@ export default function DuckChatPage() {
   const undoRef = useRef({});                     // a card before its last change, while the page is open
   const box = useRef(null);
 
-  // the open chat goes back into the list whenever it changes (a new one gets its id with its first message)
-  useEffect(() => {
-    if (!msgs.length) return;
-    const id = cur || newId();
-    if (!cur) setCur(id);
-    setChats((list) => {
-      const had = list.find((c) => c.id === id);
-      if (had && had.m === msgs) return list;
-      const c = { id, t: (had && had.t) || titleOf(msgs), at: had && had.m.length === msgs.length ? had.at : Date.now(), pin: had ? had.pin : 0, m: msgs };
-      return [c, ...list.filter((x) => x.id !== id)].sort((a, z) => z.at - a.at);
-    });
-  }, [msgs]);  // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { storeChats(chats); }, [chats]);
   useEffect(() => { if (box.current && window.matchMedia('(min-width: 769px)').matches) box.current.focus(); }, []);
   // older turns go into the chat's memory, behind the scenes; a failure just waits for the next message
   const folding = useRef(false);
@@ -798,6 +776,32 @@ export default function DuckChatPage() {
     navigate(s.r);
   };
   const Back = en ? ArrowLeft : ArrowRight;
+  // the page before on the site, else the home page; signing in left the chat's own entry behind it (AccountPage.jsx)
+  const leave = () => {
+    if (hist) { setHist(false); return; }
+    const n = loc.state && 'chat' in loc.state ? 2 : 1;
+    if (((window.history.state && window.history.state.idx) || 0) >= n) navigate(-n); else navigate('/', { replace: true });
+  };
+  useBackClose(more, () => setMore(false));
+  useBackClose(hist, () => setHist(false));
+  useBackClose(!!zoom, () => setZoom(null));
+  useBackClose(menu.length > 0, () => setShut(true));
+  useEffect(() => {
+    if (!more && !hist && !zoom) return undefined;
+    const esc = (e) => { if (e.key === 'Escape' && !document.querySelector('.pd-mt.open')) { setMore(false); setHist(false); setZoom(null); } };
+    window.addEventListener('keydown', esc);
+    return () => window.removeEventListener('keydown', esc);
+  }, [more, hist, zoom]);
+  // the site's own header is hidden here: its buttons are in the ⋯ menu
+  const { tw } = useTw(), install = useInstall();
+  const links = [
+    ['home', Home, t('common.home'), '/'],
+    ['challenges', Trophy, t('pd.menu.challenges'), '/challenges'],
+    ['fun', Pill, t('common.fun'), '/fun'],
+    ['games', Gamepad2, en ? 'Games' : 'الألعاب', '/games'],
+    ['drugs', BookOpen, t('pd.drugs.menu'), '/?tab=drugs'],
+  ].map(([k, Ico, title, to]) => ({ k, Ico, to, ...tweakCard(tw['menu:' + k], { title }) })).filter((x) => !x.hidden);
+  const status = !online ? 'off' : busy ? 'busy' : 'ready';
   // the duck stands on the last answer in words only: glad with a source, unsure without one; still in an old chat
   const isText = (m) => m.a && !m.err && !m.file;
   const lastA = msgs.reduce((at2, m, i) => (isText(m) ? i : at2), -1);
@@ -805,18 +809,34 @@ export default function DuckChatPage() {
   const cant = busy || !!(att && att.wait) || ((q.trim().length < least || (cmdNow && cmdNow.cmd.need && !cmdNow.rest && !menu.length)) && !(att && att.k));
 
   return (
-    <div className="pd-dkc" dir={en ? 'ltr' : 'rtl'}>
+    <div className="pd-dkc" ref={root} dir={en ? 'ltr' : 'rtl'}>
       <Helmet><title>{t('duck.title')} | PharmaDuck</title></Helmet>
-      <div className="pd-dkc-head">
-        <button type="button" onClick={() => navigate(from)} aria-label={t('duck.close')}><Back size={22} /></button>
-        <b>{t('duck.title')}</b>
-        <span className="pd-dkc-tools">
+      <header className="pd-dkc-head" ref={top}>
+        <span className="pd-dkc-side">
+          <button type="button" onClick={leave} aria-label={t('duck.close')}><Back size={24} /></button>
           <DuckMeter t={t} en={en} busy={busy} onSignIn={signIn} />
-          <button type="button" onClick={() => { setHist((v) => !v); window.scrollTo({ top: 0 }); }} aria-label={t('duck.chats')} title={t('duck.chats')} aria-expanded={hist} className={hist ? 'on' : ''}><History size={21} /></button>
-          <button type="button" onClick={fresh} disabled={busy || !msgs.length} aria-label={t('duck.fresh')} title={t('duck.fresh')}><Plus size={22} /></button>
         </span>
-      </div>
+        <div className="pd-dkc-who">
+          <QuackDuck mood="still" size={38} />
+          <span><b>{t('duck.title')}</b><small className={status} role="status">{t('duck.status.' + status)}</small></span>
+        </div>
+        <span className="pd-dkc-side">
+          <button type="button" onClick={fresh} disabled={busy || !msgs.length} aria-label={t('duck.fresh')} title={t('duck.fresh')}><Plus size={24} /></button>
+          <button type="button" onClick={() => { setHist(false); setMore((v) => !v); }} aria-label={t('duck.menu')} title={t('duck.menu')} aria-expanded={more} className={more ? 'on' : ''}><Ellipsis size={24} /></button>
+        </span>
+        {more && <>
+          <div className="pd-dkc-dim" onClick={() => setMore(false)} aria-hidden="true" />
+          <div className="pd-dkc-pop" role="group" aria-label={t('duck.menu')}>
+            <button type="button" onClick={() => { setMore(false); setHist(true); }}><History size={22} aria-hidden="true" /><span>{t('duck.chats')}</span></button>
+            <hr />
+            {links.map(({ k, Ico, title, to }) => <button type="button" key={k} onClick={() => { setMore(false); navigate(to); }}><Ico size={22} aria-hidden="true" /><span>{title}</span></button>)}
+            {install === 'prompt' && <button type="button" onClick={() => { setMore(false); promptInstall(); }}><Download size={22} aria-hidden="true" /><span>{t('pd.installApp')}</span></button>}
+            <button type="button" onClick={() => { setMore(false); window.dispatchEvent(new Event('pd:menu')); }}><Menu size={22} aria-hidden="true" /><span>{t('duck.siteMenu')}</span></button>
+          </div>
+        </>}
+      </header>
 
+      {hist && <div className="pd-dkc-dim" onClick={() => setHist(false)} aria-hidden="true" />}
       {hist && (
         <div className="pd-dkc-hist" role="dialog" aria-label={t('duck.chats')}>
           <div className="pd-dkc-hist-top">
@@ -1084,6 +1104,7 @@ export default function DuckChatPage() {
           );
         })}
         {busy && !deckRun && <DuckWalk label={t('duck.thinking')} />}
+        <p className="pd-dk-note">{t('duck.note')}</p>
       </div>
 
       {/* the box to write in, like Claude's (owner, 2026-12-21: «make the typing bar just like yours»): one rounded card
@@ -1148,7 +1169,6 @@ export default function DuckChatPage() {
             </button>
           </div>
         </div>
-        <p className="pd-dk-note">{t('duck.note')}</p>
       </>)}</Bar>
       {zoom && createPortal(
         <div className="pd-dkc-zoom" role="dialog" aria-label={zoom[1] || zoom[2]} onClick={() => setZoom(null)}>

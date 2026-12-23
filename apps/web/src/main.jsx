@@ -11,6 +11,7 @@ initPower();
 // the test site (.github/workflows/staging.yml): a small tag so it is never mistaken for pharmaduck.com
 if (import.meta.env.VITE_TEST_SITE) {
   const tag = document.createElement('div');
+  tag.id = 'pd-test-tag';
   tag.textContent = 'نسخة تجريبية';
   tag.setAttribute('aria-hidden', 'true');
   tag.style.cssText = 'position:fixed;top:env(safe-area-inset-top,0);left:50%;transform:translateX(-50%);z-index:2147483647;'
