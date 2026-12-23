@@ -153,7 +153,7 @@ const oldOf = (text) => {
   return said.length && sums.length ? `\n\nالبحث نفسه بيقول عن أوصاف إنها قديمة أو ناقصة:\n${said.map((l) => `- ${l.slice(0, 300)}`).join('\n')}\nافحص العنوان والمقدمة وهالسطور (${sums.join('، ')}): أي كلمة فيها بترجّع الوصف القديم كأنه الحقيقة، أو بتقسم الأنواع على أساسه، بدّلها بالفهم الحالي زي ما هو بالنص.` : '';
 };
 // a note is about the subject; how the paper was put together is not the student's to check
-const noteOk = (l) => l.length > 8 && !/\[\d|تعليمات|هيكل|متن البحث|تم (?:الاعتماد|دمج|تصحيح|إضافة|توضيح|ذكر|التركيز|تعديل)|(?:إضافة|ناقص|حذف) (?:ال)?قسم|instructions/i.test(l);
+const noteOk = (l) => l.length > 8 && !/[?؟]\s*$|التأكد من أن/.test(l) && !/\[\d|تعليمات|هيكل|متن البحث|تم (?:الاعتماد|دمج|تصحيح|إضافة|توضيح|ذكر|التركيز|تعديل)|(?:إضافة|ناقص|حذف) (?:ال)?قسم|instructions/i.test(l);
 const REV_SYS = (l) => `إنت مراجع علمي صارم لبحث طالب قبل التسليم. بتقارنه بالمصادر سطر سطر وبتصلّحه.
 راجع بالترتيب:
 1. دقة العلاج: الخط الأول والبدائل، الحاد مفصول عن الطويل الأمد، دور كل دواء، وقوة الدليل. دواء معروض أعلى من مكانه غلط.
@@ -175,7 +175,8 @@ const cells = (l) => l.split('|').length;
 export function applyRev(text, j, secs, q) {
   const m = mapOf(text), src = srcText(secs, q), arr = (x) => (Array.isArray(x) ? x : []);
   const one = (x) => tidy(x).replace(/\s*\n\s*/g, ' ').trim().replace(/^\d{1,3}:\s+/, '');   // the line's number, copied with it
-  const sound = (t) => t && !/^\s*\d+[.)]\s.*\bdoi\b/i.test(t) && cited(t).every((n) => n >= 1 && n <= secs.length) && !numCheck(t, src).length;
+  // a heading is a name, never a statement with its source («التعريف: … هو مرض مناعي ذاتي [1]» came in as one)
+  const sound = (t) => t && !(HEAD.test(t) && (cited(t).length || t.length > 90)) && !/^\s*\d+[.)]\s.*\bdoi\b/i.test(t) && cited(t).every((n) => n >= 1 && n <= secs.length) && !numCheck(t, src).length;
   const out = m.map((x) => [x.l]);
   let n = 0;
   arr(j && j.fix).forEach((f) => {
@@ -199,7 +200,7 @@ export function applyRev(text, j, secs, q) {
       out[x.k].push(t); n++;
     });
   });
-  return { text: out.flat().filter((l) => l !== null).join('\n'), n, tell: arr(j && j.tell).map((x) => str(x, 300)).filter(noteOk).slice(0, 4) };
+  return { text: out.flat().filter((l) => l !== null).join('\n'), n, tell: arr(j && j.tell).map((x) => str(String(x).replace(/^[\s\-•*]+/, ''), 300)).filter(noteOk).slice(0, 4) };
 }
 
 /* ---------- 5. the end ---------- */
@@ -298,8 +299,8 @@ export async function paper(K, got0) {
   let by = '';
   for (let k = 0; k < 2; k++) {
     const bad = issuesOf(text, plan, secs, q, qa);
-    if (k && by && !bad.length && !oldOf(text)) break;
-    const prompt = `${covers(plan, lang)}المصادر:\n${listOf(secs, k ? 1500 : 60000)}\n\nطلب الطالب:\n${q}\n\nالبحث (كل سطر برقمه):\n${text.split('\n').map((l, i) => (l.trim() ? `${i + 1}: ${l}` : '')).filter(Boolean).join('\n')}${bad.length ? `\n\nانوجد بالفحص، صلّحه كله من المصادر:\n${bad.slice(0, 30).map((x) => `- ${x.k >= 0 ? `سطر ${x.k + 1}: ` : ''}${x.say}`).join('\n')}` : ''}${oldOf(text)}`;
+    if (k && by && !bad.length) break;
+    const prompt = `${covers(plan, lang)}المصادر:\n${listOf(secs, k ? 1500 : 60000)}\n\nطلب الطالب:\n${q}\n\nالبحث (كل سطر برقمه):\n${text.split('\n').map((l, i) => (l.trim() ? `${i + 1}: ${l}` : '')).filter(Boolean).join('\n')}${bad.length ? `\n\nانوجد بالفحص، صلّحه كله من المصادر:\n${bad.slice(0, 30).map((x) => `- ${x.k >= 0 ? `سطر ${x.k + 1}: ` : ''}${x.say}`).join('\n')}` : ''}${k && by ? '' : oldOf(text)}`;
     const r = await K.answer(prompt, REV_SYS(lang), !k, 5000, { mine, within: 40000, ...(k ? { strong: 'check', hedge: 9000, skip: new Set(['groq', got.p]) } : { strong: 'hard', hedge: 15000, not: got.by }) });
     const j = r && readJson(r.a);
     if (!j) continue;
