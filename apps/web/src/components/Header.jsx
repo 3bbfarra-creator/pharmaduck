@@ -18,7 +18,7 @@ import { isFresh } from '@/lib/fresh';
 import { useAccount, startAccountSync, accountsShown, useIsAdmin } from '@/lib/account';
 import MegaDuckGate, { megaDuckOpen } from './MegaDuckGate';
 import { useTw, tweakCard, orderList, flagOn, editProps, twEdit, TwIcon } from '@/lib/tweaks';
-import { useLiveChallenges } from '@/lib/devchal';
+import { useLiveChallenges, linkOf } from '@/lib/devchal';
 import { isMenuGrp, placeOf } from '@/lib/builder/xpPlace';
 
 // the «which progress do you keep?» sheet is rare, so its code (the whole account panel) loads only when asked (2026-12-05)
@@ -203,7 +203,7 @@ const Header = ({ onHomeClick }) => {
   // «صفحة من برّا» (2026-12-14): a published outside page whose developer chose «بالقائمة» (grp 'pgm') gets its own line
   const xpages = (useLiveChallenges() || []).filter((m) => isMenuGrp(m.grp) && /^x-/.test(m.slug || ''));
   // each goes where its developer put it (XP_PLACES in lib/builder/xpage.js: right after one of these lines, or first or last)
-  const xpItems = xpages.map((m) => ({ key: 'xp-' + m.slug, at: ((p) => (p[0] === 'top' ? 'top' : p[0] === 'end' ? 'bottom' : p[1]))(placeOf(m.grp)), icon: m.icon, twIcon: m.icon, label: m.title, tip: m.title, sub: m.sub || m.en || '', to: '/c/' + m.slug, current: path === '/c/' + m.slug }));
+  const xpItems = xpages.map((m) => ({ key: 'xp-' + m.slug, at: ((p) => (p[0] === 'top' ? 'top' : p[0] === 'end' ? 'bottom' : p[1]))(placeOf(m.grp)), icon: m.icon, twIcon: m.icon, label: m.title, tip: m.title, sub: m.sub || m.en || '', to: linkOf(m), current: path === linkOf(m) || path === '/c/' + m.slug }));
   const placeXp = (list) => {
     const out = list.slice();
     xpItems.forEach((x) => {

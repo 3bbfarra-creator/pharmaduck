@@ -4,7 +4,9 @@ import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { Save, Send, Eye, Pencil, SlidersHorizontal, Palette, Gamepad2, CircleAlert, ExternalLink, Store, Timer, Search, FlaskConical, Route, Swords, RotateCcw, Sparkles, ImagePlus, Trash2, Type, Upload, BookOpen, Download, EyeOff } from 'lucide-react';
 import { useTw, TwIcon } from '@/lib/tweaks';
 import { ICON_CHOICES, iconName } from '@/lib/lineIcons.js';
-import { listChallenges, getChallenge, saveChallenge, publishChallenge, unpublishChallenge, discardChallenge, trialChallenge, untrialChallenge } from '@/lib/devchal';
+import { listChallenges, getChallenge, saveChallenge, publishChallenge, unpublishChallenge, discardChallenge, trialChallenge, untrialChallenge, linkOf } from '@/lib/devchal';
+import { withShare, linkFor } from '@/lib/builder/cover';
+import ShareBox from '@/components/ShareBox';
 import DraftHistory from '@/components/DraftHistory';
 import { slugOf, hash } from '@/lib/builder/rules';
 import { ENGINES, engineOf, newGame, problemsOf, roundsOf, badLines, isGame, COLORS, LEVELS, THEMES, BTNS, FONTS, WORDS, ADDONS, addFits, addOf, lookOf, picKeys, picFile, picOk, sizeOf, GAME_MAX, HEX_RE, EXT_ENGINE } from '@/lib/builder/engines';
@@ -32,7 +34,7 @@ const MODES = {
     intro: 'لعبة عملتها بـ HTML برّا الموقع لمادة معيّنة: ارفعها، اختار التحدي، والموقع بيحطلها زر «ألعاب +» بتبويبات هالتحدي. الطالب بيلعبها فوق التحدي وبيرجع لمكانه.' },
 };
 const ICONS = { Store, Timer, Search, FlaskConical, Route, Swords, Upload };
-const ERR = { dev: 'هالحساب مش من المطورين.', admin: 'النشر لصاحب الموقع بس.', big: 'اللعبة كبيرة كثير (أكثر من 1.8 MB).', bad: 'في معلومة ناقصة (الاسم؟).' };
+const ERR = { link: 'هالرابط مستعمل لإشي تاني أو مش زابط. غيّره بخانة «الرابط».', dev: 'هالحساب مش من المطورين.', admin: 'النشر لصاحب الموقع بس.', big: 'اللعبة كبيرة كثير (أكثر من 1.8 MB).', bad: 'في معلومة ناقصة (الاسم؟).' };
 const errText = (e) => ERR[(e && (e.code || e.message)) || ''] || 'ما زبط، تأكد من النت وجرّب كمان مرة.';
 const TABS = [['content', 'المحتوى', Pencil], ['set', 'الإعدادات', SlidersHorizontal], ['look', 'الشكل', Palette], ['add', 'الإضافات', Sparkles], ['try', 'جرّب', Eye]];
 const kb = (n) => Math.max(1, Math.round(n / 1000));
@@ -78,7 +80,7 @@ export default function GameMakerPage({ mode = 'games' }) {
   useEffect(() => { try { if (g) localStorage.setItem(KEY, JSON.stringify(g)); else localStorage.removeItem(KEY); } catch { /* full */ } }, [g]); // eslint-disable-line react-hooks/exhaustive-deps
   // the list is read again every time it shows, so a game just saved as a draft is in «مسودات» (owner, 2026-12-17)
   useEffect(() => { if (dev && !g) listChallenges().then(setMine).catch(() => setMine({ live: [], draft: [] })); }, [dev, !g]); // eslint-disable-line react-hooks/exhaustive-deps
-  const probs = useMemo(() => (g ? problemsOf(g) : []), [g]);
+  const probs = useMemo(() => (g ? [...problemsOf(g), ...(linkFor(g) ? [] : ['اكتب الرابط بالإنجليزي (تبويب الشكل).'])] : []), [g]);
   const [qs] = useSearchParams();
   // /dev/games?open=<slug>: a draft opened from «المسودات» in the panel
   const want = qs.get('open');
@@ -119,8 +121,8 @@ export default function GameMakerPage({ mode = 'games' }) {
       {mine === null && <p className="pd-bd-dim">لحظة…</p>}
       {mine && games(mine.draft).length > 0 && <><h2>مسودات</h2><ul className="pd-bd-list">{games(mine.draft).map((m) => <li key={'d' + m.slug}><button type="button" onClick={() => open(m.slug, true)}><TwIcon e={m.icon} size={20} /><span>{m.title}<small>{m.en} · {m.by}</small></span></button></li>)}</ul></>}
       {/* «للتجريب» (owner, 2026-12-19): on the site for developers only */}
-        {mine && games(mine.trial || []).length > 0 && <><h2>للتجريب <small className="pd-bd-dim">بتبين للمطورين بس</small></h2><ul className="pd-bd-list">{games(mine.trial || []).map((m) => <li key={'t' + m.slug}><button type="button" onClick={() => open(m.slug, true)}><TwIcon e={m.icon} size={20} /><span>{m.title}<small>{m.en} · /c/{m.slug} · {m.by}</small></span></button><button type="button" className="pd-bd-ic" disabled={busy} aria-label="اسحبها من التجريب" title="اسحبها من التجريب" onClick={() => run(async () => { await untrialChallenge(m.slug); setMine(await listChallenges()); }, 'انسحبت من التجريب.')}><EyeOff size={15} /></button></li>)}</ul></>}
-        {mine && games(mine.live).length > 0 && <><h2>منشورة</h2><ul className="pd-bd-list">{games(mine.live).map((m) => <li key={'l' + m.slug}><button type="button" onClick={() => open(m.slug, false)}><TwIcon e={m.icon} size={20} /><span>{m.title}<small>{m.en} · /c/{m.slug}</small></span></button>{admin && <button type="button" className="pd-bd-ic" disabled={busy} aria-label="احذفها" title="احذفها من الموقع" onClick={() => drop(m)}><Trash2 size={15} /></button>}</li>)}</ul></>}
+        {mine && games(mine.trial || []).length > 0 && <><h2>للتجريب <small className="pd-bd-dim">بتبين للمطورين بس</small></h2><ul className="pd-bd-list">{games(mine.trial || []).map((m) => <li key={'t' + m.slug}><button type="button" onClick={() => open(m.slug, true)}><TwIcon e={m.icon} size={20} /><span>{m.title}<small>{m.en} · {linkOf(m)} · {m.by}</small></span></button><button type="button" className="pd-bd-ic" disabled={busy} aria-label="اسحبها من التجريب" title="اسحبها من التجريب" onClick={() => run(async () => { await untrialChallenge(m.slug); setMine(await listChallenges()); }, 'انسحبت من التجريب.')}><EyeOff size={15} /></button></li>)}</ul></>}
+        {mine && games(mine.live).length > 0 && <><h2>منشورة</h2><ul className="pd-bd-list">{games(mine.live).map((m) => <li key={'l' + m.slug}><button type="button" onClick={() => open(m.slug, false)}><TwIcon e={m.icon} size={20} /><span>{m.title}<small>{m.en} · {linkOf(m)}</small></span></button>{admin && <button type="button" className="pd-bd-ic" disabled={busy} aria-label="احذفها" title="احذفها من الموقع" onClick={() => drop(m)}><Trash2 size={15} /></button>}</li>)}</ul></>}
       {mine && !games(mine.draft).length && !games(mine.live).length && mode !== 'games' && <p className="pd-bd-dim">لسا ما في إشي هون.</p>}
       {msg && <p className={`pd-bd-msg ${msg[0]}`}>{msg[1]}</p>}
     </>;
@@ -167,7 +169,7 @@ export default function GameMakerPage({ mode = 'games' }) {
   const keep = (pics) => { const ks = picKeys(g), o = {}; Object.entries(pics || {}).forEach(([k, u]) => { if (ks.includes(k) && picOk(u)) o[k] = u; }); return o; };
   // «وين بتبين» (2026-12-14): an uploaded game can be on /games, inside a challenge ('pgx' + for) or a whole challenge ('pgy…')
   const place = e.id === 'html' ? (M.places.includes(g.grp) ? g.grp : M.places[0]) : 'pgg';
-  const save = async () => { const x = { ...g, slug: slugFor(g), grp: place, kind: 'game', pics: keep(g.pics), ...(place === 'pgx' ? {} : { for: '' }) }; const sr = await saveChallenge(x); setG(x); return Object.defineProperty(x, 'onTrial', { value: !!(sr && sr.trial) }); };
+  const save = async () => { const x = await withShare({ ...g, slug: slugFor(g), grp: place, kind: 'game', pics: keep(g.pics), ...(place === 'pgx' ? {} : { for: '' }) }, M.chal ? 'تحدي' : 'لعبة'); const sr = await saveChallenge(x); setG(x); return Object.defineProperty(x, 'onTrial', { value: !!(sr && sr.trial) }); };
   const builtChs = ((mine && mine.live) || []).filter((m) => !/^pg/.test(m.grp || '') || /^pgy/.test(m.grp)).filter((m) => m.slug !== g.slug);
   return (
     <div className="pd-bd" dir="rtl">
@@ -223,6 +225,7 @@ export default function GameMakerPage({ mode = 'games' }) {
           <label className="pd-bd-f">{M.chal ? 'اسم التحدي' : 'اسم اللعبة'}<input value={g.title} onChange={(ev) => up({ title: ev.target.value })} placeholder={M.chal ? 'مثلاً: مضادات التخثر' : mode === 'xg' ? 'مثلاً: رتّب مراحل التسمم' : e.ideas.split(' · ')[0]} /></label>
           <label className="pd-bd-f">بالإنجليزي<input dir="ltr" value={g.en} onChange={(ev) => up({ en: ev.target.value })} placeholder={M.chal ? 'Challenge name' : 'Game name'} /></label>
           <label className="pd-bd-f">سطر تحت الاسم بالكرت<input value={g.sub} onChange={(ev) => up({ sub: ev.target.value })} placeholder={M.chal ? 'مثلاً: الوارفارين والهيبارين، شرح وأسئلة' : e.id === 'html' ? 'سطر قصير عن اللعبة' : e.sub} /></label>
+          <ShareBox c={g} up={up} kind={M.chal ? 'تحدي' : 'لعبة'} />
           <div className="pd-bd-f"><span>الأيقونة</span>
             <button type="button" className="pd-bd-icon" onClick={() => setPick(!pick)}><TwIcon e={g.icon} size={24} /><small>{iconName(g.icon) || ''}</small></button>
             {pick && <div className="pd-bd-icons">{ICON_CHOICES.map((x) => <button key={x} type="button" title={iconName(x)} className={x === g.icon ? 'on' : ''} onClick={() => { up({ icon: x }); setPick(false); }}><TwIcon e={x} size={20} /></button>)}</div>}
@@ -295,7 +298,7 @@ export default function GameMakerPage({ mode = 'games' }) {
         : <div className="pd-bd-view"><GameEngine key={tryKey} game={g} preview /></div>)}
 
       {probs.length > 0 && tab !== 'try' && <div className="pd-bd-card pd-np-probs"><b><CircleAlert size={15} /> قبل النشر</b><ul>{probs.map((p) => <li key={p}>{p}</li>)}</ul></div>}
-      {msg && <p className={`pd-bd-msg ${msg[0]}`}>{msg[1]}{msg[0] === 'ok' && g.slug && <> <Link to={`/c/${g.slug}`}>/c/{g.slug} <ExternalLink size={12} /></Link></>}</p>}
+      {msg && <p className={`pd-bd-msg ${msg[0]}`}>{msg[1]}{msg[0] === 'ok' && g.slug && <> <Link to={linkOf(g)}>{linkOf(g)} <ExternalLink size={12} /></Link></>}</p>}
       <div className="pd-bd-bar">
         <button type="button" className="pd-bd-go" disabled={busy || !g.title.trim()} onClick={() => run(save, (x) => (x && x.onTrial ? 'انحفظت المسودة ✓ وتحدّث التجريب على الموقع' : 'انحفظت المسودة ✓'))}><Save size={16} /> احفظ مسودة</button>
         {admin && <button type="button" className="pd-bd-go pub" disabled={busy || probs.length > 0} title={probs.length ? 'صلّح اللي تحت «قبل النشر» أول' : ''}

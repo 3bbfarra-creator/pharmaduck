@@ -118,6 +118,15 @@ jobs:
           not_found_handling = "single-page-application"
           TOML
           npx --yes wrangler@4 deploy -c wrangler.site.toml
+          # link previews of /c/<link>, as public/share.php does on pharmaduck.com
+          mkdir -p functions/c
+          cat > 'functions/c/[link].js' <<JS
+          export async function onRequest({ request, params, next }) {
+            if (!/WhatsApp|facebookexternalhit|Facebot|TelegramBot|Twitterbot|Discordbot|Slackbot|LinkedInBot/i.test(request.headers.get('User-Agent') || '')) return next();
+            const r = await fetch('$WORKER_URL/og/c/' + encodeURIComponent(params.link)).catch(() => null);
+            return r && r.ok ? r : next();
+          }
+          JS
           if [ -n "$PAGES_SUB" ]; then
             npx --yes wrangler@4 pages deploy dist/apps/web --project-name pharmaduck-test --branch staging --commit-dirty=true
             echo "### Test site: https://test.pharmaduck.com (also https://$PAGES_SUB)" >> "$GITHUB_STEP_SUMMARY"

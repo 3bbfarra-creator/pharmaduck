@@ -4,7 +4,9 @@ import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { Upload, Download, Eye, Palette, Save, Send, CircleAlert, ExternalLink, BookOpen, Info, CircleCheck, CircleX, PanelsTopLeft, Paintbrush, Trash2, FlaskConical, EyeOff } from 'lucide-react';
 import { useTw, TwIcon } from '@/lib/tweaks';
 import { ICON_CHOICES, iconName } from '@/lib/lineIcons.js';
-import { listChallenges, getChallenge, saveChallenge, publishChallenge, unpublishChallenge, discardChallenge, trialChallenge, untrialChallenge } from '@/lib/devchal';
+import { listChallenges, getChallenge, saveChallenge, publishChallenge, unpublishChallenge, discardChallenge, trialChallenge, untrialChallenge, linkOf } from '@/lib/devchal';
+import { withShare, linkFor } from '@/lib/builder/cover';
+import ShareBox from '@/components/ShareBox';
 import DraftHistory from '@/components/DraftHistory';
 import TextEditFrame from '@/components/TextEditFrame';
 import { slugOf, hash } from '@/lib/builder/rules';
@@ -19,7 +21,7 @@ import XPage from '@/components/XPage';
 
 const CACHE = 'pd_xpup_cache';
 const TABS = [['file', 'الملف', Upload], ['look', 'الاسم والمكان', Palette], ['try', 'جرّب', Eye]];
-const ERR = { dev: 'هالحساب مش من المطورين.', admin: 'النشر لصاحب الموقع بس.', big: 'الصفحة كبيرة كثير (أكثر من 1.8 MB).', bad: 'في معلومة ناقصة (الاسم؟).' };
+const ERR = { link: 'هالرابط مستعمل لإشي تاني أو مش زابط. غيّره بخانة «الرابط».', dev: 'هالحساب مش من المطورين.', admin: 'النشر لصاحب الموقع بس.', big: 'الصفحة كبيرة كثير (أكثر من 1.8 MB).', bad: 'في معلومة ناقصة (الاسم؟).' };
 const errText = (e) => ERR[(e && (e.code || e.message)) || ''] || 'ما زبط، تأكد من النت وجرّب كمان مرة.';
 const slugFor = (c) => c.slug || ('x-' + (slugOf(c.en) || hash(c.title || String(Date.now())).toLowerCase().replace(/[^a-z0-9]/g, ''))).slice(0, 40).replace(/-+$/, '');
 const fresh = () => ({ slug: '', kind: 'xpage', title: '', en: '', sub: '', icon: '📘', grp: 'pgm', skin: true, html: '', hash: '', ach: [], up: null });
@@ -72,6 +74,7 @@ export default function XPageUploadPage() {
     if (!c.html) out.push('ارفع ملف الصفحة.');
     checks.filter((x) => x[2][0] === 'bad').forEach((x) => out.push(`${x[1]}: ${x[2][1] || ''}`));
     if (!(c.title || '').trim()) out.push('اكتب اسم الصفحة (تبويب «الاسم والمكان»).');
+    if (!linkFor(c)) out.push('اكتب رابط الصفحة بالإنجليزي (تبويب «الاسم والمكان»).');
     return out;
   }, [c, checks]);
   if (!dev) return <Navigate to="/" replace />;
@@ -96,7 +99,7 @@ export default function XPageUploadPage() {
       setErr({ zip: 'ما قدرنا نفتح الـ zip.', noindex: 'ما لقينا index.html جوّا الـ zip.', type: 'ارفع ملف .html أو .zip.', big: 'الملف أكبر من 1.7 MB.' }[e.code] || 'ما قدرنا نقرا الملف.');
     }
   };
-  const save = async () => { const { up: u, ...rest } = c; const x = { ...rest, kind: 'xpage', slug: slugFor(c), up: u ? { name: u.name } : null }; const sr = await saveChallenge(x); setC({ ...c, slug: x.slug }); return Object.defineProperty(x, 'onTrial', { value: !!(sr && sr.trial) }); };
+  const save = async () => { const { up: u, ...rest } = c; const x = await withShare({ ...rest, kind: 'xpage', slug: slugFor(c), up: u ? { name: u.name } : null }, 'صفحة'); const sr = await saveChallenge(x); setC({ ...c, slug: x.slug, link: x.link, cover: x.cover }); return Object.defineProperty(x, 'onTrial', { value: !!(sr && sr.trial) }); };
 
   /* ---------- the list ---------- */
   if (!c) {
@@ -115,8 +118,8 @@ export default function XPageUploadPage() {
         {list === null && <p className="pd-bd-dim">لحظة…</p>}
         {list && items(list.draft).length > 0 && <><h2>مسودات</h2><ul className="pd-bd-list">{items(list.draft).map((m) => <li key={'d' + m.slug}><button type="button" onClick={() => open(m.slug, true)}><TwIcon e={m.icon} size={20} /><span>{m.title}<small>{m.en} · {m.by}</small></span></button></li>)}</ul></>}
         {/* «للتجريب» (owner, 2026-12-19): on the site for developers only */}
-        {list && items(list.trial || []).length > 0 && <><h2>للتجريب <small className="pd-bd-dim">بتبين للمطورين بس</small></h2><ul className="pd-bd-list">{items(list.trial || []).map((m) => <li key={'t' + m.slug}><button type="button" onClick={() => open(m.slug, true)}><TwIcon e={m.icon} size={20} /><span>{m.title}<small>{m.en} · /c/{m.slug} · {m.by}</small></span></button><button type="button" className="pd-bd-ic" disabled={busy} aria-label="اسحبها من التجريب" title="اسحبها من التجريب" onClick={() => run(async () => { await untrialChallenge(m.slug); setList(await listChallenges()); }, 'انسحبت من التجريب.')}><EyeOff size={15} /></button></li>)}</ul></>}
-        {list && items(list.live).length > 0 && <><h2>منشورة</h2><ul className="pd-bd-list">{items(list.live).map((m) => <li key={'l' + m.slug}><button type="button" onClick={() => open(m.slug, false)}><TwIcon e={m.icon} size={20} /><span>{m.title}<small>{m.en} · /c/{m.slug}</small></span></button>{admin && <button type="button" className="pd-bd-ic" disabled={busy} aria-label="احذفها" title="احذفها من الموقع" onClick={() => drop(m)}><Trash2 size={15} /></button>}</li>)}</ul></>}
+        {list && items(list.trial || []).length > 0 && <><h2>للتجريب <small className="pd-bd-dim">بتبين للمطورين بس</small></h2><ul className="pd-bd-list">{items(list.trial || []).map((m) => <li key={'t' + m.slug}><button type="button" onClick={() => open(m.slug, true)}><TwIcon e={m.icon} size={20} /><span>{m.title}<small>{m.en} · {linkOf(m)} · {m.by}</small></span></button><button type="button" className="pd-bd-ic" disabled={busy} aria-label="اسحبها من التجريب" title="اسحبها من التجريب" onClick={() => run(async () => { await untrialChallenge(m.slug); setList(await listChallenges()); }, 'انسحبت من التجريب.')}><EyeOff size={15} /></button></li>)}</ul></>}
+        {list && items(list.live).length > 0 && <><h2>منشورة</h2><ul className="pd-bd-list">{items(list.live).map((m) => <li key={'l' + m.slug}><button type="button" onClick={() => open(m.slug, false)}><TwIcon e={m.icon} size={20} /><span>{m.title}<small>{m.en} · {linkOf(m)}</small></span></button>{admin && <button type="button" className="pd-bd-ic" disabled={busy} aria-label="احذفها" title="احذفها من الموقع" onClick={() => drop(m)}><Trash2 size={15} /></button>}</li>)}</ul></>}
         {list && !items(list.draft).length && !items(list.live).length && <p className="pd-bd-dim">لسا ما في صفحات مرفوعة.</p>}
         {msg && <p className={`pd-bd-msg ${msg[0]}`}>{msg[1]}</p>}
       </div>
@@ -161,6 +164,7 @@ export default function XPageUploadPage() {
           <label className="pd-bd-f">اسم الصفحة<input value={c.title} onChange={(ev) => up({ title: ev.target.value })} placeholder="مثلاً: جلسة دراسة" /></label>
           <label className="pd-bd-f">بالإنجليزي<input dir="ltr" value={c.en} onChange={(ev) => up({ en: ev.target.value })} placeholder="Study tracker" /></label>
           <label className="pd-bd-f">سطر تحت الاسم<input value={c.sub || ''} onChange={(ev) => up({ sub: ev.target.value })} placeholder="مثلاً: اختار المادة وشغّل المؤقت" /></label>
+          <ShareBox c={c} up={up} kind="صفحة" />
           <div className="pd-bd-f"><span>الأيقونة</span>
             <button type="button" className="pd-bd-icon" onClick={() => setPick(!pick)}><TwIcon e={c.icon} size={24} /><small>{iconName(c.icon) || ''}</small></button>
             {pick && <div className="pd-bd-icons">{ICON_CHOICES.map((x) => <button key={x} type="button" title={iconName(x)} className={x === c.icon ? 'on' : ''} onClick={() => { up({ icon: x }); setPick(false); }}><TwIcon e={x} size={20} /></button>)}</div>}
@@ -192,7 +196,7 @@ export default function XPageUploadPage() {
         : <div className="pd-bd-card"><p className="pd-bd-dim">ارفع الصفحة بتبويب «الملف» أول، وبعدين جرّبها هون.</p></div>)}
 
       {probs.length > 0 && tab !== 'try' && <div className="pd-bd-card pd-np-probs"><b><CircleAlert size={15} /> قبل النشر</b><ul>{probs.map((p) => <li key={p}>{p}</li>)}</ul></div>}
-      {msg && <p className={`pd-bd-msg ${msg[0]}`}>{msg[1]}{msg[0] === 'ok' && c.slug && <> <Link to={`/c/${c.slug}`}>/c/{c.slug} <ExternalLink size={12} /></Link></>}</p>}
+      {msg && <p className={`pd-bd-msg ${msg[0]}`}>{msg[1]}{msg[0] === 'ok' && c.slug && <> <Link to={linkOf(c)}>{linkOf(c)} <ExternalLink size={12} /></Link></>}</p>}
       <div className="pd-bd-bar">
         <button type="button" className="pd-bd-go" disabled={busy || !(c.title || '').trim() || !c.html} onClick={() => run(save, (x) => (x && x.onTrial ? 'انحفظت المسودة ✓ وتحدّث التجريب على الموقع' : 'انحفظت المسودة ✓'))}><Save size={16} /> احفظ مسودة</button>
         {admin && <button type="button" className="pd-bd-go pub" disabled={busy || probs.length > 0} title={probs.length ? 'صلّح اللي تحت «قبل النشر» أول' : ''}

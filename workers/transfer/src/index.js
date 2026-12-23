@@ -25,7 +25,7 @@ import { visitHit } from './visits.js';
 import { megaStats } from './megastats.js';
 import { members } from './members.js';
 import { tweaks } from './tweaks.js';
-import { devChal } from './devchal.js';
+import { devChal, sharePage } from './devchal.js';
 
 const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';   // no 0/O, 1/I/L: easy to read and type
 const TTL = 30 * 60 * 1000;
@@ -53,6 +53,10 @@ export default {
     if (req.method === 'GET') {   // profile photos, shown with <img> on the leaderboard and in «حسابي»
       const m = new URL(req.url).pathname.match(/^\/acct\/pic\/([A-Za-z0-9_-]{8,40})$/);
       if (m) { try { return await accountPic(m[1], env); } catch (e) { return new Response('', { status: 404 }); } }
+      const u = new URL(req.url);
+      if (u.pathname.startsWith('/og/')) {   // link previews of the developers' pages (src/devchal.js, 2026-12-23)
+        try { return (await sharePage(u.pathname, env, allowed[0] || '', u.origin)) || new Response('', { status: 404 }); } catch (e) { return new Response('', { status: 503 }); }
+      }
     }
     if (req.method !== 'POST') return json(405, { error: 'method' });
     // sending comes from the GitHub workflow (no Origin), so it is checked by its token instead

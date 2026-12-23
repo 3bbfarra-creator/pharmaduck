@@ -27,7 +27,7 @@ import PushBell from '@/components/PushBell';
 import { readGender, saveGender, drTitle } from '@/lib/gender';
 import { findBySlug, slugPath } from '@/lib/shareSlugs';
 import { Banner } from '@/components/DevLayer.jsx';
-import { useLiveChallenges } from '@/lib/devchal';
+import { useLiveChallenges, linkOf } from '@/lib/devchal';
 import { Words, BookLogo, ArrowFwd, ArrowBack, DuckSteps } from '@/components/PdUi';
 import { accountsShown, currentAccount } from '@/lib/account';
 import { useTw, tweakCard, orderList, flagOn, editProps, twEdit, TwIcon, SECTION_DEFAULTS } from '@/lib/tweaks';
@@ -1523,7 +1523,7 @@ const HomePage = () => {
                 : [{ k: 'favs', icon: '⭐', Icon: Star, fill: favCount > 0, count: favCount, title: t('pd.fav.title'), go: () => window.dispatchEvent(new Event('pd:favs')) }]),
               // «مساعد مشروع التخرج» (2026-12-05, owner's pick)
               // pages from outside set to «بالرئيسية» (owner, 2026-12-18: «اذا بدي اياها تظهر بالرئيسية»); «رتّب الأزرار» moves them
-              ...homePages.map((m) => ({ k: 'pg-' + m.slug, icon: m.icon || '📘', title: language === 'en' ? (m.en || m.title) : m.title, go: () => navigate('/c/' + m.slug) })),
+              ...homePages.map((m) => ({ k: 'pg-' + m.slug, icon: m.icon || '📘', title: language === 'en' ? (m.en || m.title) : m.title, go: () => navigate(linkOf(m)) })),
               ...(flagOn(tw, 'grad', SECTION_DEFAULTS.grad) ? [{ k: 'grad', icon: '🎓', Icon: GraduationCap, title: language === 'en' ? 'Graduation project' : 'مشروع التخرج', go: () => navigate('/grad-project') }] : []),
             ]).map((c) => {
               const v = tweakCard(tw['home:' + c.k], c);

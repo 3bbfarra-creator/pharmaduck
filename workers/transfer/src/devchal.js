@@ -16,6 +16,11 @@
 //   POST /dc/untrial  {token, slug}                   → {ok}                                 off the trial
 //   /dc/save of a slug on trial updates the trial copy too (answers {ok, trial: true})
 // «نسخ سابقة» (owner, 2026-12-19): every save keeps the version it replaces in dev_chal_hist (the last HIST_KEEP per slug)
+// «الرابط» و«صورة الغلاف» (owner, 2026-12-23): ch.link is the address students see (/c/library); the slug stays the item's id, so
+// saves, boards and old links keep working. /dc/get answers to either. ch.cover is its link-preview picture (a data: JPEG, or
+// a picture of the site, «/og/….jpg»), served to chat apps by sharePage() below:
+//   GET  /og/c/<link or slug>   the preview tags (asked by apps/web/public/share.php and the test site's function)
+//   GET  /og/pic/<slug>.jpg     the picture
 //   POST /dc/hist     {token, slug}                   → {rows: [{id, at, by, title, size}]}  newest first
 //   POST /dc/histget  {token, slug, id}               → {ch}                                 that version, to load in the tool (saved only when the developer saves)
 //   POST /dc/dict     {token}                          → {dict: {en: ar}}                     «ابني التحدي كامل»: Arabic titles developers wrote
@@ -92,8 +97,39 @@ async function gameBoard(path, b, env, now) {
   return [200, { rows, ...(mine ? { me: mine } : {}) }];
 }
 // sub: an outside page's «سطر تحت الاسم», shown under its name in the menu (owner, 2026-12-19)
-const metas = async (env, stage) => ((await env.DB.prepare("SELECT slug, title, en, grp, icon, by, at, tgt, CASE WHEN json_valid(data) THEN json_extract(data, '$.sub') END AS sub FROM dev_chal WHERE stage = ? ORDER BY at").bind(stage).all()).results || [])
-  .map(({ tgt, sub, ...m }) => ({ ...m, ...(tgt ? { for: tgt } : {}), ...(typeof sub === 'string' && sub.trim() ? { sub: sub.trim().slice(0, 80) } : {}) }));
+const metas = async (env, stage) => ((await env.DB.prepare("SELECT slug, title, en, grp, icon, by, at, tgt, CASE WHEN json_valid(data) THEN json_extract(data, '$.sub') END AS sub, CASE WHEN json_valid(data) THEN json_extract(data, '$.link') END AS link FROM dev_chal WHERE stage = ? ORDER BY at").bind(stage).all()).results || [])
+  .map(({ tgt, sub, link, ...m }) => ({ ...m, ...(link ? { link } : {}), ...(tgt ? { for: tgt } : {}), ...(typeof sub === 'string' && sub.trim() ? { sub: sub.trim().slice(0, 80) } : {}) }));
+
+// the item a /c/ address opens: by its slug, else by its link
+async function rowOf(env, key, stage) {
+  return (await env.DB.prepare('SELECT * FROM dev_chal WHERE slug = ? AND stage = ?').bind(key, stage).first())
+    || env.DB.prepare("SELECT * FROM dev_chal WHERE stage = ? AND CASE WHEN json_valid(data) THEN json_extract(data, '$.link') END = ? LIMIT 1").bind(stage, key).first();
+}
+const escAttr = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+// published items only: a draft's name never reaches a preview. null = no such page
+export async function sharePage(path, env, site, self) {
+  const m = path.match(/^\/og\/(c|pic)\/([a-z][a-z0-9-]{1,40})(?:\.jpg)?$/);
+  if (!m) return null;
+  await ensure(env);
+  const r = await rowOf(env, m[2], 'live');
+  if (!r) return null;
+  let ch = {};
+  try { ch = JSON.parse(r.data) || {}; } catch (e) { /* the name alone */ }
+  const cover = String(ch.cover || '');
+  const own = cover.match(/^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/);
+  if (m[1] === 'pic') {
+    if (!own) return null;
+    return new Response(Uint8Array.from(atob(own[1]), (c) => c.charCodeAt(0)), { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=604800' } });
+  }
+  const ready = /^\/og\/[\w-]+\.jpg$/.test(cover) ? cover : /^g-/.test(r.slug) ? '/og/games.jpg' : /^u-/.test(r.slug) ? '/og/challenges.jpg' : '/og-image.png';
+  const img = own ? `${self}/og/pic/${r.slug}.jpg?v=${r.at}` : `${site}${ready}?v=${r.at}`;
+  const title = `${r.title} | الملخصات الجامدة`, desc = clean(ch.sub, 200) || 'من الملخصات الجامدة لطلاب الصيدلة.';
+  const tags = [['og:type', 'website'], ['og:site_name', 'الملخصات الجامدة'], ['og:locale', 'ar_AR'], ['og:title', title], ['og:description', desc], ['og:image', img],
+    ['og:image:width', '1200'], ['og:image:height', '630']].map(([k, v]) => `<meta property="${k}" content="${escAttr(v)}">`).join('')
+    + [['description', desc], ['twitter:card', 'summary_large_image'], ['twitter:title', title], ['twitter:description', desc], ['twitter:image', img]].map(([k, v]) => `<meta name="${k}" content="${escAttr(v)}">`).join('');
+  return new Response(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>${escAttr(title)}</title>${tags}</head><body>${escAttr(title)}</body></html>`,
+    { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
+}
 
 export async function devChal(path, body, env, now) {
   await ensure(env);
@@ -106,8 +142,8 @@ export async function devChal(path, body, env, now) {
     if (!SLUG.test(slug)) return [400, { error: 'bad' }];
     const want = a ? (b.draft ? ['draft', 'trial', 'live'] : ['trial', 'live']) : ['live'];
     for (const st of want) {
-      const r = await env.DB.prepare('SELECT data FROM dev_chal WHERE slug = ? AND stage = ?').bind(slug, st).first();
-      if (r) { try { return [200, { ch: JSON.parse(r.data), stage: st }]; } catch (e) { return [500, { error: 'data' }]; } }
+      const r = await rowOf(env, slug, st);
+      if (r) { try { const ch = JSON.parse(r.data); if (!a) delete ch.cover; return [200, { ch, slug: r.slug, stage: st }]; } catch (e) { return [500, { error: 'data' }]; } }
     }
     return [404, { error: 'none' }];
   }
@@ -139,6 +175,11 @@ export async function devChal(path, body, env, now) {
     if (!ch || typeof ch !== 'object' || !ch.title) return [400, { error: 'bad' }];
     const data = JSON.stringify(ch);
     if (data.length > MAX) return [400, { error: 'big' }];
+    if (ch.link) {   // one address, one item
+      if (!SLUG.test(String(ch.link))) return [400, { error: 'link' }];
+      const taken = await env.DB.prepare("SELECT 1 FROM dev_chal WHERE slug != ?1 AND (slug = ?2 OR CASE WHEN json_valid(data) THEN json_extract(data, '$.link') END = ?2) LIMIT 1").bind(slug, ch.link).first();
+      if (taken) return [409, { error: 'link' }];
+    }
     const same = await env.DB.prepare("SELECT 1 FROM dev_chal WHERE slug = ? AND stage = 'draft' AND data = ?").bind(slug, data).first();
     if (!same) await keepOld(env, slug);
     await env.DB.prepare(`INSERT INTO dev_chal (slug, stage, title, en, grp, icon, data, by, at, tgt) VALUES (?, 'draft', ?, ?, ?, ?, ?, ?, ?, ?)

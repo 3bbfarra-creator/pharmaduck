@@ -232,3 +232,7 @@ CREATE TABLE IF NOT EXISTS dev_chal (slug TEXT NOT NULL, stage TEXT NOT NULL, ti
 CREATE TABLE IF NOT EXISTS dev_chal_hist (id INTEGER PRIMARY KEY AUTOINCREMENT, slug TEXT NOT NULL, title TEXT NOT NULL DEFAULT '',
   data TEXT NOT NULL, by TEXT NOT NULL DEFAULT '', at INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS dev_chal_hist_slug ON dev_chal_hist (slug, id);
+-- (2026-12-23) the two items published before «الرابط» and «صورة الغلاف» existed; only where nothing was set yet
+UPDATE dev_chal SET data = json_set(data, '$.link', 'library') WHERE slug = 'x-1hl3ucy' AND json_extract(data, '$.link') IS NULL;
+UPDATE dev_chal SET data = json_set(data, '$.cover', '/og/library.jpg') WHERE slug = 'x-1hl3ucy' AND json_extract(data, '$.cover') IS NULL;
+UPDATE dev_chal SET data = json_set(data, '$.cover', '/og/biopharmaceutics.jpg') WHERE slug = 'u-biopharmaceutics-pharmacokinetics' AND json_extract(data, '$.cover') IS NULL;

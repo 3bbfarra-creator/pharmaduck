@@ -3,7 +3,7 @@ import { Helmet } from 'react-helmet';
 import { Link, Navigate } from 'react-router-dom';
 import { PencilRuler, Pencil, Eye, EyeOff, Upload, Trash2, Hammer, Megaphone, ToggleLeft, History, FileQuestion, BookMarked, ChevronLeft, KeyRound, Gamepad2, FileText, PanelsTopLeft, BarChart3, Copy, Download, Sparkles, UserPlus, Users, FlaskConical } from 'lucide-react';
 import { useTw, setEditing, setPreview, twEdit, discardTweaks, publishTweaks, TwIcon } from '@/lib/tweaks';
-import { listChallenges, discardChallenge, untrialChallenge } from '@/lib/devchal';
+import { listChallenges, discardChallenge, untrialChallenge, linkOf } from '@/lib/devchal';
 import { adminPost } from '@/lib/account';
 
 /* «لوحة المطورين» (owner, 2026-12-13: «اللوحة خليها تبين بالقائمة ولما تنفتح تنفتح صفحة جديدة، وخلي الزر اللي تحت مكانه»).
@@ -122,7 +122,7 @@ export default function DevPage() {
             {trials.map((m) => { const [kind, to] = chKind(m); return (
               <li key={'t' + m.slug}>
                 {m.icon ? <TwIcon e={m.icon} size={18} /> : null}
-                <Link className="tx" to={`/c/${m.slug}`}><b dir="auto">{m.title || m.slug}</b><small>{kind} · تجريب · {m.by}</small></Link>
+                <Link className="tx" to={linkOf(m)}><b dir="auto">{m.title || m.slug}</b><small>{kind} · تجريب · {m.by}</small></Link>
                 <Link className="pd-bd-ic" to={to} aria-label="افتحها بالأداة" title="افتحها بالأداة"><Pencil size={15} /></Link>
                 <button type="button" className="pd-bd-ic" disabled={busy} onClick={() => run(() => untrialChallenge(m.slug).then(loadBuilt), 'انسحبت من التجريب.')} aria-label="اسحبها من التجريب" title="اسحبها من التجريب"><EyeOff size={15} /></button>
               </li>

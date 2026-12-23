@@ -19,6 +19,14 @@ export const listChallenges = () => post('/dc/list', token() ? { token: token() 
   try { localStorage.setItem(CACHE, JSON.stringify(j.live || [])); } catch { /* blocked */ }
   return j;
 });
+/* «الرابط» (owner, 2026-12-23): the address of a page, game or challenge is the link its developer wrote (/c/library), else its
+   slug. The slug stays its id everywhere else; realPath turns an open address back into the slug's. */
+export const linkOf = (m) => '/c/' + (m.link || m.slug);
+export const realPath = (p) => {
+  const k = (/^\/c\/([a-z0-9-]+)\/?$/.exec(p) || [])[1];
+  const m = k && cached().find((x) => x.link === k);
+  return m ? '/c/' + m.slug : p;
+};
 // a developer's token goes with every read, so he gets the trial copy (below) where students get the published one
 export const getChallenge = (slug, draft) => post('/dc/get', { slug, ...(token() ? { token: token(), ...(draft ? { draft: true } : {}) } : {}) });
 export const saveChallenge = (ch) => post('/dc/save', { token: token(), slug: ch.slug, ch });
