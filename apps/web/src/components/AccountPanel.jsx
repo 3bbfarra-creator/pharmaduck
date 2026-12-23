@@ -80,11 +80,11 @@ function SheetShell({ t, language, onClose, icon = '👤', title, sub, children 
 
 const errText = (t, e, fallback) => t.e[(e && (e.code || e.message)) || ''] || fallback || t.e.net;
 
-export default function AccountPanel({ open, onClose, page = false, extra = null }) {
-  return <PageMode.Provider value={page}><AccountBody open={open || page} onClose={onClose} extra={extra} /></PageMode.Provider>;
+export default function AccountPanel({ open, onClose, page = false, extra = null, onIn = null }) {
+  return <PageMode.Provider value={page}><AccountBody open={open || page} onClose={onClose} extra={extra} onIn={onIn} /></PageMode.Provider>;
 }
 
-function AccountBody({ open, onClose, extra }) {
+function AccountBody({ open, onClose, extra, onIn }) {
   const { language } = useLanguage();
   const t = TX[language === 'en' ? 'en' : 'ar'];
   const acct = useAccount();
@@ -112,6 +112,8 @@ function AccountBody({ open, onClose, extra }) {
     if (!recShown) setView(acct ? 'main' : q.get('new') === '1' ? 'new' : q.get('in') === '1' || wasIn ? 'in' : 'new');
     if (acct) syncNow();
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => { if (open && acct && view === 'main' && onIn) onIn(); }, [open, acct, view]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!open) return null;
   const run = async (fn) => {

@@ -1707,7 +1707,7 @@ async function duckOf(path, body, env, now, ip, origin) {
         // a title's «translate it» in the prompt is not the student asking for another script
         const given = q.replace(/translat\w*|ترجم/gi, '');
         let t = at.map(([o, k]) => { const x = tidyText(o[k]); return dropWords(x, strayWords(x, given)); });
-        if (mode0 === 'pwrite') { const c = await checkWriting(t, { q, job: /^(front|rev|meth)/.test(body.job) ? body.job.replace(/\d+$/, '') : '', ask: partAsk }); t = c.t; warn = c.warn; }
+        if (mode0 === 'pwrite') { const c = await checkWriting(t, { q, job: /^(front|rev|meth)/.test(body.job) ? body.job.replace(/\d+$/, '') : '', names: at.map((x) => x[1]), ask: partAsk }); t = c.t; warn = c.warn; }
         t = await redoStyle(t);
         at.forEach(([o, k], i) => { o[k] = t[i]; });
         raw = JSON.stringify(j);

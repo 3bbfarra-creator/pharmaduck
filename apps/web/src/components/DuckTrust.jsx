@@ -56,7 +56,8 @@ export function TrustKey({ chk, t }) {
   if (!chk) return null;
   const st = chk.lines || [];
   const keys = [
-    (st.includes('none') || st.includes('weak')) && 'keyUn',
+    st.includes('none') && 'keyUn',
+    st.includes('weak') && 'keyWeak',
     chk.nums && chk.nums.some((x) => typeof x.k === 'number') && 'keyNum',
   ].filter(Boolean);
   if (!keys.length) return null;

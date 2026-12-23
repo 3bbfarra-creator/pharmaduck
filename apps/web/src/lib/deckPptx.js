@@ -4,7 +4,7 @@
    Pro, the site's font (owner, 2026-12-22: «الخط خليه مميز»), put inside the file (withFont) so PowerPoint shows it on a
    device that doesn't have it, and measured here so it fits its box. PowerPoint's gradients can't be written by pptxgenjs, so
    the «لمعة» is a flat accent colour; icons are small pictures. */
-import { keptOf, refsOf, pOf, fileName, THEMES } from '@/lib/duckDeck';
+import { keptOf, refsOf, refPages, pOf, fileName, THEMES } from '@/lib/duckDeck';
 import { unzipSync, zipSync, strFromU8, strToU8 } from 'fflate';
 import { KIT, lookOf, loadFonts } from '@/lib/deckDraw';
 import { desOf } from '@/lib/duckDesigns';
@@ -67,7 +67,7 @@ export async function deckPptx(d) {
     shape(s, S.ellipse, x, y, w, w, T.fill);
     if (t) put(s, String(t), x, y, w, w, w * 0.46, { bold: true, color: T.ink, align: 'center', valign: 'middle' });
   };
-  const list = (s, ps, x0, y0, w, h, numbered, top) => {
+  const list = (s, ps, x0, y0, w, h, numbered, top, from = 0) => {
     const gap = 18, pad = 26, dw = numbered ? 56 : 24, iw = w - pad * 2 - dw - 22;
     let G, tot;
     for (let z = 48; z >= 20; z -= 2) { G = ps.map((q) => ptFit(q, iw, z)); tot = G.reduce((a, g) => a + g.all + pad * 2, 0) + gap * (ps.length - 1); if (tot <= h) break; }
@@ -75,7 +75,7 @@ export async function deckPptx(d) {
     G.forEach((g, k) => {
       const rh = g.all + pad * 2;
       box(s, x0, y, w, rh);
-      dot(s, rtl ? x0 + w - pad - dw : x0 + pad, numbered ? y + (rh - dw) / 2 : y + pad + g.s * 0.34, dw, numbered ? k + 1 : 0);
+      dot(s, rtl ? x0 + w - pad - dw : x0 + pad, numbered ? y + (rh - dw) / 2 : y + pad + g.s * 0.34, dw, numbered ? from + k + 1 : 0);
       pt(s, g, rtl ? x0 + pad : x0 + pad + dw + 22, y + pad, iw);
       y += rh + gap;
     });
@@ -194,11 +194,12 @@ export async function deckPptx(d) {
       if (src) put(s, (rtl ? 'المصدر: ' : 'Source: ') + Array.from(new Set(x.s.refs.map((r) => (r.k === 'lib' ? r.c : r.s)))).join(' · '), M, H - 78, W - 2 * M, 34, 20, { color: T.muted, valign: 'middle' });
       if (d.show.notes && x.s.notes) s.addNotes(x.s.notes);
     }
-    const refs = refsOf(d, kept);
-    if (d.show.refs && refs.length) {
+    let from = 0;
+    for (const r of d.show.refs ? refPages(refsOf(d, kept)) : []) {
       const s = page();
       await head(s, rtl ? 'المراجع' : 'References', 'book');
-      list(s, refs.slice(0, 10).map((t) => ({ h: '', t })), M, TOP, W - 2 * M, BOT - TOP, true, true);
+      list(s, r.map((t) => ({ h: '', t })), M, TOP, W - 2 * M, BOT - TOP, true, true, from);
+      from += r.length;
     }
   }
   return p;

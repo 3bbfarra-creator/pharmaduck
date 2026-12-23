@@ -4,7 +4,7 @@ import { Presentation, LoaderCircle, ArrowUp, ArrowDown, X, Plus, Download, Rota
 import { askDuck } from '@/lib/duck';
 import { countQ } from '@/lib/duckTools';
 import NoteLine from '@/components/DuckNote';
-import { N_OPTS, LANGS, AUDS, DETAIL, THEMES, THEME_KEYS, SHOW, pOf, costOf, outlineQ, fillQ, idsOf, jsonOf, planOf, chunksOf, fillOf, sid, keptOf } from '@/lib/duckDeck';
+import { N_OPTS, LANGS, AUDS, DETAIL, THEMES, THEME_KEYS, SHOW, pOf, costOf, outlineQ, lacks, lackQ, fillQ, idsOf, jsonOf, planOf, chunksOf, fillOf, sid, keptOf } from '@/lib/duckDeck';
 import { DECK, desOf } from '@/lib/duckDesigns';
 
 /* «برزنتيشن» card in «Quack» (lib/duckDeck.js tells the steps). `d` is the deck as the chat keeps it (a message
@@ -44,6 +44,11 @@ export default function DuckDeck({ d, set, busy, setBusy, route, docFor, t, en, 
         plan = planOf(jsonOf(r2.a), d);
       }
       if (!plan) { const e = new Error('bad'); e.code = 'bad'; throw e; }
+      // a plan on drugs that leaves a main part out is asked for once more; when that fails, the first one stays
+      const no = lacks(plan);
+      if (no.length) {
+        try { const p2 = planOf(jsonOf((await askDuck(outlineQ(d) + lackQ(no), route, [], { mode: 'deck', ids, find: d.topic, ...doc })).a), d); if (p2 && lacks(p2).length < no.length) plan = p2; } catch { /* the first */ }
+      }
       up({ st: 'plan', plan, slides: {}, hid: [], left: r.left });
     } catch (x) { fail(x); }
     setSay(''); setBusy(false);

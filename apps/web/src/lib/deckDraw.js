@@ -12,7 +12,7 @@ import {
   Utensils, Factory, Cigarette, Scale, Clock, CircleCheck, CircleX, TrendingUp, TrendingDown, Zap, Eye, Sparkles, Bug,
   Hospital, TestTube, ChartColumn, Skull, Biohazard, Gauge, Layers, Check, Sun, Hand,
 } from 'lucide-react';
-import { keptOf, refsOf, pOf, fileName } from '@/lib/duckDeck';
+import { keptOf, refsOf, refPages, pOf, fileName } from '@/lib/duckDeck';
 import { desOf } from '@/lib/duckDesigns';
 
 export const ICONS = {
@@ -85,8 +85,8 @@ function iconImg(name, color, sw = 2) {
   const key = `${name}|${color}|${sw}`;
   if (icons.has(key)) return icons.get(key);
   const C = ICONS[name] || (name === 'tick' ? TICK : Sparkles);
-  const svg = renderToStaticMarkup(createElement(C, { size: 96, color, strokeWidth: sw }))
-    .replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
+  // lucide writes its own xmlns: a second one made the picture unreadable, and every icon's box empty (owner, 2026-12-23)
+  const svg = renderToStaticMarkup(createElement(C, { size: 96, color, strokeWidth: sw }));
   const p = new Promise((ok) => {
     const im = new Image();
     im.onload = () => ok(im);
@@ -414,7 +414,7 @@ function groupFit(ctx, ps, w, h, max, min) {
   return ps.map((p) => ptFit(ctx, p, w, 99999, min, min));
 }
 
-async function list(ctx, T, ps, x0, y0, w, h, rtl, numbered, top) {
+async function list(ctx, T, ps, x0, y0, w, h, rtl, numbered, top, from = 0) {
   const gap = 18, pad = 26, dot = numbered ? 58 : 40;
   const iw = w - pad * 2 - dot - 18;
   let Fs;
@@ -432,7 +432,7 @@ async function list(ctx, T, ps, x0, y0, w, h, rtl, numbered, top) {
     if (numbered) {
       rr(ctx, dx, y + pad - 4, dot, dot, dot / 2); ctx.fillStyle = shine(ctx, T, dx, y, dot, dot); ctx.fill();
       ctx.font = f(700, 28); ctx.fillStyle = T.ink; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.direction = 'ltr';
-      ctx.fillText(String(k + 1), dx + dot / 2, y + pad - 4 + dot / 2 + 1); ctx.textBaseline = 'alphabetic';
+      ctx.fillText(String(from + k + 1), dx + dot / 2, y + pad - 4 + dot / 2 + 1); ctx.textBaseline = 'alphabetic';
     } else {
       rr(ctx, dx + 8, y + pad + F.s * 0.32, 22, 22, 11); ctx.fillStyle = shine(ctx, T, dx, y, 30, 30); ctx.fill();
     }
@@ -573,9 +573,9 @@ async function body(ctx, T, x, d, rtl, n) {
   foot(ctx, T, x, d, rtl);
 }
 
-async function refsSlide(ctx, T, refs, d, rtl, n) {
+async function refsSlide(ctx, T, refs, d, rtl, n, from) {
   await head(ctx, T, { s: { t: rtl ? 'المراجع' : 'References', ic: 'book' } }, d, rtl, n);
-  await list(ctx, T, refs.slice(0, 10).map((t) => ({ t })), M, TOP, W - 2 * M, BOT - TOP, rtl, true, true);
+  await list(ctx, T, refs.map((t) => ({ t })), M, TOP, W - 2 * M, BOT - TOP, rtl, true, true, from);
 }
 
 /* Every slide the student kept, drawn: [{ canvas, notes }]. `scale` 1 = 1920×1080. */
@@ -601,7 +601,7 @@ export async function drawDeck(d, scale = 1) {
     await page((ctx) => body(ctx, T, x, d, rtl, k + 1), d.show.notes ? x.s.notes || '' : '');
   }
   const refs = refsOf(d, kept);
-  if (d.show.refs && refs.length) await page((ctx) => refsSlide(ctx, T, refs, d, rtl, kept.length + 1));
+  if (d.show.refs) for (const [k, r] of refPages(refs).entries()) await page((ctx) => refsSlide(ctx, T, r, d, rtl, kept.length + 1 + k, refPages(refs).slice(0, k).flat().length));
   return out;
 }
 

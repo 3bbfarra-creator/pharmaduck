@@ -112,8 +112,17 @@ async function sendNow(base, o = accountSnapshot()) {
   write(BASE_KEY, data);
   return r.ver;
 }
+// signing in from a chat of «اسأل البطة»: that chat (a proposal's card…) stays beside the account's own
+function keepChat(o) {
+  try {
+    const id = sessionStorage.getItem('pd_acct_chat'); sessionStorage.removeItem('pd_acct_chat');
+    const c = id && JSON.parse(localStorage.getItem('pd_duck_chats') || '[]').find((x) => x.id === id), l = JSON.parse(o.pd_duck_chats || '[]');
+    if (c && !l.some((x) => x.id === id)) o.pd_duck_chats = JSON.stringify([c, ...l]);
+  } catch (e) { /* the account's chats as they are */ }
+}
 async function takeAccount(srv) {
   const o = await decode(srv.data);
+  keepChat(o);
   await applyProgress(o);
   write(SYNC_KEY, { ver: srv.ver, hash: fingerprint(accountSnapshot()), at: Date.now() });
   write(BASE_KEY, srv.data);

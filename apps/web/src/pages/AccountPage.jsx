@@ -70,16 +70,13 @@ export default function AccountPage() {
   const acct = useAccount();
   const navigate = useNavigate();
   // sent here to sign in from another page (the graduation-project group, 2026-12-04): back there once signed in
-  const back = (useLocation().state || {}).back;
-  const wasIn = React.useRef(!!acct);
-  React.useEffect(() => {
-    if (acct && !wasIn.current && typeof back === 'string' && back.startsWith('/')) navigate(back, { replace: true });
-    wasIn.current = !!acct;
-  }, [acct]); // eslint-disable-line react-hooks/exhaustive-deps
+  // (the panel says when: after the recovery code of a new account was seen, and after the reload that brings the account's progress)
+  const st = useLocation().state || {};
+  const goBack = () => { if (typeof st.back === 'string' && st.back.startsWith('/')) navigate(st.back, { replace: true, state: { from: st.from, chat: st.chat } }); };
   return (
     <>
       <Helmet><title>{(en ? 'My account' : 'حسابي') + ' | PharmaDuck'}</title></Helmet>
-      <AccountPanel page onClose={() => navigate(-1)} extra={acct ? <><Ranks en={en} /><FavsDrop en={en} /><AdminLink /></> : null} />
+      <AccountPanel page onClose={() => navigate(-1)} onIn={goBack} extra={acct ? <><Ranks en={en} /><FavsDrop en={en} /><AdminLink /></> : null} />
     </>
   );
 }

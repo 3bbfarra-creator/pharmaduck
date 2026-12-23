@@ -265,8 +265,9 @@ export default function DuckChatPage() {
   const navigate = useNavigate();
   const from = (loc.state && loc.state.from) || '/';
   const [chats, setChats] = useState(loadChats);
-  const [cur, setCur] = useState(null);           // the open chat's id; null = a new chat not saved yet
-  const [msgs, setMsgs] = useState([]);
+  const was = loc.state && loc.state.chat && chats.find((c) => c.id === loc.state.chat);   // back from signing in: the chat left for it
+  const [cur, setCur] = useState(was ? was.id : null);           // the open chat's id; null = a new chat not saved yet
+  const [msgs, setMsgs] = useState(was ? was.m : []);
   const [hist, setHist] = useState(false);        // the chats list is open
   const [find, setFind] = useState('');
   const [att, setAtt] = useState(null);           // { k: 'img', n, img, th } | { k: 'doc', n, doc, cut, np, all } | { wait, say } | { bad }
@@ -274,7 +275,7 @@ export default function DuckChatPage() {
   const bar = useRef(null);                       // the form, stuck to the screen's end
   const card = useRef(null);                      // the box in it
   const plane = useRef(null);                     // the arrow that flies when a message is sent
-  const [seenN, setSeenN] = useState(0);          // messages that were there when the chat was opened: they do not animate
+  const [seenN, setSeenN] = useState(was ? was.m.length : 0);          // messages that were there when the chat was opened: they do not animate
   // the developers' dock (DevLayer) sits right above the box, not on it: the page tells it how high the box
   // reaches. Told to the dock alone: on the body it made the browser work the whole page's styles out again at every frame
   useEffect(() => {
@@ -296,6 +297,11 @@ export default function DuckChatPage() {
   const [deckRun, setDeckRun] = useState(false);  // a presentation is being written: its card says so, not «بفكر»
   const deckDocs = useRef({});                    // a presentation's file, while the page is open: deck id → { n, pages }
   const howRef = useRef('');                      // how the student asked to be helped in this chat (the router's `how`): «تلميحات بس»…
+  // «سجّل دخول» leaves for /account and comes back to the same chat and card (AccountPage.jsx)
+  const signIn = () => {
+    try { sessionStorage.setItem('pd_acct_chat', cur || ''); } catch { /* the chat is kept on the device anyway */ }
+    navigate('/account?in=1', { state: { back: '/ask-duck', from, chat: cur } });
+  };
   const undoRef = useRef({});                     // a card before its last change, while the page is open
   const box = useRef(null);
 
@@ -876,7 +882,7 @@ export default function DuckChatPage() {
           if (m.prop) {
             const id = m.prop.id;
             return (
-              <DuckProp key={id} d={m.prop} t={t} en={en} busy={busy} route={from.split('?')[0]} onSignIn={() => navigate('/account')}
+              <DuckProp key={id} d={m.prop} t={t} en={en} busy={busy} route={from.split('?')[0]} onSignIn={signIn}
                 setBusy={(v) => { setBusy(v); setDeckRun(v); }}
                 set={(fn) => setMsgs((ms) => ms.map((x) => (x.prop && x.prop.id === id ? { prop: fn(x.prop) } : x)))} />
             );
@@ -885,7 +891,7 @@ export default function DuckChatPage() {
             const id = m.deck.id;
             const docFor = (qq) => { const f = deckDocs.current[id]; if (!f) return null; const x = docOf(f.pages, qq, f.io, words); return { doc: x.doc, docName: f.n, docCut: x.cut }; };
             return (
-              <DuckDeck key={id} d={m.deck} t={t} en={en} busy={busy} route={from.split('?')[0]} docFor={docFor} onSignIn={() => navigate('/account')}
+              <DuckDeck key={id} d={m.deck} t={t} en={en} busy={busy} route={from.split('?')[0]} docFor={docFor} onSignIn={signIn}
                 setBusy={(v) => { setBusy(v); setDeckRun(v); }}
                 set={(fn) => setMsgs((ms) => ms.map((x) => (x.deck && x.deck.id === id ? { deck: fn(x.deck) } : x)))} />
             );
@@ -894,7 +900,7 @@ export default function DuckChatPage() {
             const id = m.tool.id;
             const docFor = (qq) => { const f = deckDocs.current[id]; if (!f) return null; const x = docOf(f.pages, qq, f.io, words); return { doc: x.doc, docName: f.n, docCut: x.cut }; };
             return (
-              <DuckTool key={id} d={m.tool} t={t} en={en} busy={busy} route={from.split('?')[0]} docFor={docFor} onSignIn={() => navigate('/account')}
+              <DuckTool key={id} d={m.tool} t={t} en={en} busy={busy} route={from.split('?')[0]} docFor={docFor} onSignIn={signIn}
                 onSend={(x) => send(x)} onOpen={(r) => navigate(r)}
                 setBusy={(v) => { setBusy(v); setDeckRun(v); }}
                 set={(fn) => setMsgs((ms) => ms.map((x) => (x.tool && x.tool.id === id ? { tool: fn(x.tool) } : x)))} />
@@ -958,7 +964,7 @@ export default function DuckChatPage() {
               <div key={i} className="pd-dkc-duck pd-dkc-bad">
                 {['limit', 'guest', 'ownout', 'day', 'rest'].includes(m.err) && <QuackDuck mood="sleep" size={72} />}
                 <p>{t('duck.err.' + m.err)}</p>
-                {m.err === 'guest' && <button type="button" onClick={() => navigate('/account')}><LogIn size={14} />{t('duck.signin')}</button>}
+                {m.err === 'guest' && <button type="button" onClick={signIn}><LogIn size={14} />{t('duck.signin')}</button>}
                 {(m.err === 'limit' || m.err === 'guest') && <DuckKey t={t} onDone={() => retry(i)} />}
                 {!['limit', 'guest', 'day', 'rest'].includes(m.err) && <button type="button" onClick={() => retry(i)} disabled={busy}><RotateCcw size={14} />{t('duck.retry')}</button>}
               </div>
