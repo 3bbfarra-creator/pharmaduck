@@ -1765,7 +1765,7 @@ await item(116, 'a right option with one wrong word is still the answer, and the
 
 await item(117, 'the owner\'s wording of the notes is in; no source is called just «مرجع»; and a changed section takes its own answers with it, no others', () => {
   const said = (re) => docs.some((d) => re.test(d.t)), tox = fs.readFileSync(new URL('../../../apps/web/public/challenge/tox-data.js', import.meta.url), 'utf8');
-  const c = changed(['a', 'b', 'c'], ['a', 'B', 'c']), rows = [{ t: 'duck_cache', k: '1', v: '[{"i":0},{"i":1}]' }, { t: 'duck_cache', k: '2', v: '[{"i":0},{"i":"l:1"}]' }, { t: 'duck_cache', k: '3', v: null },
+  const c = changed(['a', 'b', 'c'], ['a', 'B', 'c']), rows = [{ t: 'duck_cache', k: '1', v: '[{"i":0},{"i":1}]' }, { t: 'duck_cache', k: '2', v: '[{"i":0},{"i":"l:1"}]' }, { t: 'duck_cache', k: '3', v: null }, { t: 'duck_cache', k: '7', v: '{"pubmed":"ok"}' },
     { t: 'duck_ready', k: '4', h: 'b' }, { t: 'duck_ready', k: '5', h: 'a' }, { t: 'duck_ready', k: '6', h: 'a', x: '["a","b"]' }];
   return all({ thyroid: said(/4 ساعات على الأقل/) && said(/ما عدا levothyroxine/), nitrate: said(/8–10 ساعات \(السلايد\)/), vagus: said(/75%/), late: said(/الأثر المتأخر/), negative: said(/التحليل السلبي ما بينفي التسمم/),
     named: !/sl: '(مرجع|—)',(?! src)/.test(tox), stale: stale(rows, c).map((r) => r.k).join() === '1,4,6' });

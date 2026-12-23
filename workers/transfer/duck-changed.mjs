@@ -16,7 +16,7 @@ export const changed = (old, now) => {
 };
 // rows: [{ t: table, k, h: a prepared answer's section, v: a kept answer's sources, x: a hard one's sections }]
 export const stale = (rows, { ids, hs }) => rows.filter((r) => (r.t === 'duck_ready' ? hs.has(r.h) || JSON.parse(r.x || '[]').some((h) => hs.has(h))
-  : (JSON.parse(r.v || 'null') || []).some((s) => s && ids.has(s.i))));
+  : [JSON.parse(r.v || 'null')].flat().some((s) => s && ids.has(s.i))));   // a kept study search has an object there, no sections
 
 async function main([cmd, file]) {
   const r = await fetch(`${LIVE}?t=${Date.now()}`);
