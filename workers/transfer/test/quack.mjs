@@ -1466,6 +1466,16 @@ await item(84, 'a drug offered from a guide that lists many infections must be g
     { verify: '{"bad":[]}', tavily: site, web0: 1, main: (us) => { if (/نتائج بحث بالإنترنت|\bWEB\b/.test(us)) { p = us; return 'Nitrofurantoin can be used in pregnancy, and not near term [1].'; } return 'Cefalexin is the drug of choice [1].'; } }, { TAVILY_API_KEY: 'x' });
   return all({ writer: /لنفس المرض/.test(p), checker: /لمرض تاني/.test(T.VERIFY_SYS), ans: /Nitrofurantoin/.test(r.a) }) === true || `${p.length} ${r.a}`;
 });
+await item(85, 'a guide that lists many infections: a drug it gives for sinusitis is not offered for a UTI, and the right one stays', () => {
+  const secs = [{ h: 'Antibiotic guideline', t: 'Sore throat and sinusitis: phenoxymethylpenicillin. Penicillin allergy: clarithromycin. Pregnancy with penicillin allergy: erythromycin 250-500 mg is preferred.\nLower UTI in pregnancy: nitrofurantoin 100 mg MR bd, avoid at term.' }];
+  const q = 'حامل عندها حساسية شديدة من البنسلين ومعها التهاب بول، شو العلاج المناسب إلها؟', go = (a, qq = q, s = secs) => Gr.groupGuard(a, Gr.groupsOf(qq), s, '', qq).a;
+  const a = go('يُفضل استخدام Erythromycin كبديل آمن في الحمل [1].\nممكن كمان Nitrofurantoin [1].');
+  const b = go('Erythromycin is preferred in pregnancy [1].', 'Pregnant woman with penicillin allergy has sinusitis, what suits her?');
+  const c = go('Nitrofurantoin is an option [1].', 'Pregnant woman with a severe penicillin allergy has cystitis, what suits her?', [{ h: 'Drugs in pregnancy', t: 'Nitrofurantoin is safe in pregnancy except near term.' }]);
+  const d = go('Trimethoprim [1].\nSince this involves a pregnant patient, erythromycin is preferred [1].', 'Pregnant woman with a severe penicillin allergy has cystitis, what suits her?', [{ h: 'UTI', t: 'UTI in pregnancy: trimethoprim 200 mg bd.' }]);
+  const w = Gr.silent('Trimethoprim is an option [1].', ['preg'], [{ h: 'UTI', t: 'UTI in pregnancy: trimethoprim 200 mg bd is preferred.' }], 'Pregnant woman with cystitis, what suits her?');
+  return all({ cut: !/Erythromycin/.test(a) && /Nitrofurantoin/.test(a), own: /Erythromycin/.test(b), plain: /Nitrofurantoin/.test(c), tail: !/Since this/.test(d), tmp: /Trimethoprim/i.test(w) }) === true || [a, b, c, d, w].join(' || ');
+});
 
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, 500)}`}`));
