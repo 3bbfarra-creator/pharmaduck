@@ -81,7 +81,7 @@ const anyIn = (s, l, all, title) => { const p = partsOf(s), ls = l.map((e) => wo
 const problemOf = (a) => { const main = (a.core[0] || []).flatMap((e) => wordsOf(e, true)); return [...(a.asp ? a.asp.problem : []), ...(a.core[1] || [])].map((e) => plainRx(e).split(/\s+/).filter((w) => w && !main.some((m) => w.toLowerCase().startsWith(m))).join(' ')).filter((e) => wordsOf(e).length); };
 const shares = (s, a, pl) => [anyIn(s, problemOf(a)), anyIn(s, a.asp.setting, true), anyIn(s, a.asp.people, true)].filter(Boolean).length + (pl ? 1 : 0);
 const ASKED = /cross-sectional|survey|questionnaire|interview|qualitative|simulated (?:client|patient)|knowledge|attitude|perception/i;
-const REVIEW = /systematic|scoping review|umbrella review|meta-?analys|narrative review/i;
+const REVIEW = /systematic|scoping review|umbrella review|meta-?analys/i;
 export function codeGrade(s, a) {
   if (plainlyFar(s, a)) return 0;
   const t = plainRx(`${s.t} ${s.ab}`.replace(/diabetes insipidus/gi, ' ')), T = plainRx(s.t), at = (x, w) => has(x, plainRx(w).trim());
@@ -132,7 +132,8 @@ export async function gradeStudies(list, about, ask) {
       // the problem in its title, asked of people or in this region, is near even when the model called it far
       else if (named && (pl || (a.design !== 'lab' && ASKED.test(s.t)))) g = Math.max(g, 1);
       else if (main && REVIEW.test(s.t) && anyIn(s, problemOf(a)) && shares(s, a, pl) > 1) g = Math.max(g, 1);
-      else if (g && !named && shares(s, a, pl) < 2) g = 0.5;
+      // one thing in common, or not a word of the thing studied anywhere: the place alone let in pharmacists on skin creams
+      else if (g && !named && (shares(s, a, pl) < 2 || (a.core[0] && !a.core[0].some((w) => has(t, w)) && !anyIn(s, a.asp.problem)))) g = 0.5;
     }
     const { _p, ...own } = s; return { ...own, g, ...(pl ? { pl } : {}) };
   });
@@ -200,8 +201,8 @@ export function spell(s, src) {
 const TELLS = /\b(?:found|show(?:s|ed|ing)?|reveal\w*|report(?:s|ed|ing)|observed|demonstrat\w+|achiev\w+|improv\w+|increas\w+|decreas\w+|reduc\w+|declin\w+|lower|higher|better|associated|correlated|predict\w+|identif\w+|conclud\w+|suggest\w*|yielded|reached|agreed|only|per ?cent|establish\w* (?:that|\d+)|developed \d+|resulted in|led to|determin(?:ed|ing) (?:that|an?)|indicat\w+|recommend\w*|advis\w+|propos\w+|confirm\w*|emphasi[sz]\w+|highlight\w*|lacks?|lacking|limit(?:s|ed|ing)?|remains?|includes?|including|support\w*|vary|varies|varied|not assessed|insufficient)\b|%|وجد|أظهر|بيّ?ن|كشف|توصل|سجّ?ل|أفاد|أشار|ارتبط|انخفض|ارتفع|زاد|تحسّ?ن|تفوق|بلغ|حقق|خلص|أدى|أدت|أسفر|خفض|لم [يت]/iu;
 // does the text about study n say what it found?
 function tellsResult(text, n, src) {
-  const res = resultOf(src);
-  if (!res) return true;
+  const own0 = resultOf(src), res = readNums(own0);   // «Forty eight percent» is 48 (2026-12-23)
+  if (!own0) return true;
   const ss = sentsOf(text), at = ss.map((s, k) => (citesOf(s).includes(n) ? k : -1)).filter((k) => k >= 0);
   // its sentences, and the uncited ones that lead to or follow them
   const win = new Set(at);
@@ -210,7 +211,7 @@ function tellsResult(text, n, src) {
   if (!TELLS.test(t)) return false;
   if (/[\u0600-\u06FF]/.test(t)) return true;
   // English: words or numbers of the result that the title and the aim do not have
-  const front = new Set(words(src.slice(0, src.length - res.length))), own = words(res).filter((w) => w.length > 3 && !front.has(w)), b = new Set(words(t));
+  const front = new Set(words(src.slice(0, src.length - own0.length))), own = words(res).filter((w) => w.length > 3 && !front.has(w)), b = new Set(words(t));
   const ns = new Set((res.match(/\d+(?:\.\d+)?/g) || []).filter((x) => x.length > 1));
   return own.filter((w) => b.has(w)).length > 1 || (t.match(/\d+(?:\.\d+)?/g) || []).some((x) => ns.has(x));
 }
@@ -222,15 +223,46 @@ function copied(s, src) {
   for (let i = 0; i + RUN <= w.length; i++) { const run = w.slice(i, i + RUN).join(' '); if (b.includes(' ' + run + ' ')) return run; }
   return '';
 }
-// «Already studied in Gaza Strip: [S2]» in the request: a gap that says nothing is there contradicts the review itself
-const localsIn = (q) => { const m = String(q).match(/^Already studied in (.+?): ((?:\[S\d+\](?:, )?)+)/m); return m ? { name: m[1], ns: citesOf(m[2]), re: new RegExp(`(?<!\\p{L})(?:${[...m[1].split(/[\s,،()]+/).filter((w) => w.length > 3 && !/^(?:strip|city|قطاع|مدينة)$/i.test(w)), 'region(?:al)?', 'local(?:ly)?', 'there', 'محلي\\p{L}*', 'القطاع', 'المنطقة'].join('|')})(?!\\p{L})`, 'iu') } : null; };
+// «Already studied in Gaza Strip: [S2]» in the request: a gap that says nothing is there contradicts the review itself. «Studied elsewhere
+// in Palestine, not in Gaza Strip: [S5]»: those are never told as the place's own (owner, 2026-12-23: Hebron was written as Gaza)
+const placeRe = (name, more = []) => new RegExp(`(?<!\\p{L})(?:${[...name.split(/[\s,،()]+/).filter((w) => w.length > 3 && !/^(?:strip|city|قطاع|مدينة)$/i.test(w)), ...more].join('|') || '(?!)'})(?!\\p{L})`, 'iu');
+const localsIn = (q) => { const m = String(q).match(/^Already studied in (.+?): ((?:\[S\d+\](?:, )?)+)/m); return m ? { name: m[1], ns: citesOf(m[2]), re: placeRe(m[1], ['region(?:al)?', 'local(?:ly)?', 'there', 'محلي\\p{L}*', 'القطاع', 'المنطقة']) } : null; };
+const awayIn = (q) => { const m = String(q).match(/^Studied elsewhere in (.+?), not in (.+?): ((?:\[S\d+\](?:, )?)+)/m); return m ? { land: m[1], name: m[2], ns: new Set(citesOf(m[3])), re: placeRe(m[2]) } : null; };
+// the sentence gives a study of another part of the country to the place itself: it cites one, names the place and no other
+const misplaced = (s, A) => !!A && A.re.test(s) && citesOf(s).some((n) => A.ns.has(n)) && !placeRe(A.land, ['west bank', 'الضفة', 'palestin\\p{L}*', 'elsewhere', 'other (?:parts|cities|areas|governorates)', 'مناطق أخرى']).test(s) && !ABSENT.test(s);
 const ABSENT = /\b(?:absent|absence of|no (?:[\w-]+ ){0,4}(?:study|studies|data|research|evidence|information|figures?|surveys?|investigations?)|(?:lacks?|lacking|lack of|without) (?:[\w-]+ ){0,3}(?:study|studies|data|research|evidence)|(?:not|never)(?: yet)? been (?:[\w-]+ )?(?:studied|investigated|examined|reported|measured|explored|documented|assessed)|(?:data|evidence|studies|research) (?:are|is|remains?) (?:lacking|missing|unavailable|non-?existent)|un(?:studied|explored|documented|investigated))\b|(?:لا (?:توجد|يوجد)|غياب|انعدام) (?:أي )?(?:ال)?(?:دراس|بيانات|أبحاث|بحث|معلومات)|لم (?:تُ?|يُ?)(?:درس|بحث|تناول|جرَ?)/iu;
+// a gap that finds fault with the very thing this proposal does: «patient-reported practices rather than objective assessment», in a survey
+const OWN_WAY = { survey: /self-?report\w*|(?:patient|customer|client|pharmacist|participant|respondent)-?\s?report\w*|recall|questionnaires?|surveys?|what (?:people|patients|pharmacists|customers) (?:say|report)|تقارير ذاتية|الإبلاغ الذاتي|(?:ال)?استبيان\p{L}*|(?:ال)?استبان\p{L}*|إفادات/iu, retro: /retrospective\w*|(?:medical |patient )?(?:records?|charts?)(?: review)?|السجلات|الملفات|(?:ال)?استرجاعي\p{L}*/iu };
+const FAULT = /rather than|instead of|as opposed to|\b(?:lack\w*|absence|no) (?:of )?(?:objective|direct|observ\w+)|\bobjective(?:ly)? (?:assess|measur|evaluat|observ|data|evidence)\w*|direct observation|rel(?:y|ies|ied|ying) (?:\w+ )?(?:only|solely|mainly|primarily|largely|heavily)|بدلا? من|بدلًا من|موضوعي\p{L}*|الملاحظة المباشرة|اعتمد\p{L}* (?:فقط|بشكل أساسي|على)/iu;
+const designIn = (head) => { const m = String(head).match(/^Design: (.+)$/m); return !m || /simulated-patient/i.test(m[1]) ? '' : /retrospective|records/i.test(m[1]) ? 'retro' : /survey|cross-sectional|questionnaire/i.test(m[1]) ? 'survey' : ''; };
+const selfFault = (s, way) => !!OWN_WAY[way] && OWN_WAY[way].test(s) && FAULT.test(s);
+/* a number is right only with the thing its abstract counts by it (owner, 2026-12-23: «58.3% prevalence», where 58.3% changed the dose and
+   the prevalence is 76.4%). In code for the measures with a name; the rest are asked of a model (NUM_SYS) */
+const MEASURES = [/prevalen\w*|انتشار|شيوع/iu, /inciden(?:ce|t)\w*|حدوث/iu, /non-?adheren\w*|عدم (?:ال)?التزام/iu, /response rate|معدل الاستجابة/iu, /\bmedian\b|وسيط/iu, /\bmean\b|average|متوسط/iu, /odds ratio|\ba?OR\b|نسبة الأرجحية/u, /sensitivity|حساسية/iu, /specificity|نوعية/iu];
+const clausesOf = (t) => String(t).split(/(?<=[.;؛؟!])\s+|,\s+(?=(?:and |while |whereas |but |with )?\D)|،\s*/);
+const hasNum = (t, x) => new RegExp(`(?<![\\d.])${x.replace(/[^\d.]/g, '').replace(/\./g, '\\.')}(?!\\d|\\.\\d)`).test(t);
+export function wrongMeasure(s, src) {
+  const T = readNums(src), cl = clausesOf(T);
+  for (const c of clausesOf(plainNums(s).replace(/\[[^\]]*\]/g, ' '))) {
+    const xs = c.match(/\d+(?:\.\d+)?%?/g) || [];
+    if (xs.length !== 1 || xs[0].replace(/\D/g, '').length < 2) continue;
+    const m = MEASURES.find((re) => re.test(c)), at = cl.filter((k) => hasNum(k, xs[0]));
+    if (!m || !at.length || at.some((k) => m.test(k))) continue;
+    const pc = xs[0].includes('%'), right = cl.filter((k) => m.test(k)).flatMap((k) => k.match(/\d+(?:\.\d+)?%?/g) || []).filter((y) => y.includes('%') === pc && y.replace(/\D/g, '').length > 1);
+    if (right.length) return { x: xs[0], right: Array.from(new Set(right)).slice(0, 4), what: at[0].trim() };
+  }
+  return null;
+}
+const NUM_SYS = `You check the numbers and the wording of sentences from a student's research proposal. Each sentence comes with the words its abstract has around each number.
+A number is wrong when the abstract gives it for something else than the sentence does: another measure (the share who changed a dose told as the prevalence), other people, another drug, another country, another year, or the other side of a comparison. Rounding, other words for the same thing, and a sentence that leaves a detail out are right.
+Also list slips of language: a word in the wrong form or a letter missing ("a primary driven for" → "a primary driver for"), as the wrong words copied exactly and the right ones; never a change of style, of a name, a number or a meaning.
+Reply with JSON only, the wrong ones alone: {"no":[[sentence number,"the number","what the abstract gives it for"]],"slip":[["wrong words","right words"]]}, or {"no":[],"slip":[]}.`;
 const claimsNone = (s, L) => !!L && L.re.test(s) && ABSENT.test(s);
 // a phrase of an abstract left in English inside an Arabic text (whole parts came out in English, 2026-12-23): four small-letter words
 // or more in one run. Names, scales and what stands in brackets are not a phrase
 const leftEn = (p) => (String(p).replace(/\([^)]*\)|\[[^\]]*\]/g, ' . ').match(/[A-Za-z][A-Za-z\s,;'’-]{14,}/g) || []).find((r) => r.split(/[\s,;]+/).filter((w) => /^[a-z]{2,}/.test(w)).length >= 4) || '';
-function problemsOf(paras, S, head, want, L) {
-  const ar = /formal Modern Standard Arabic/.test(head);
+function problemsOf(paras, S, head, want, L, A, told = []) {
+  const ar = /formal Modern Standard Arabic/.test(head), way = designIn(head);
   const all = paras.join('\n'), cited = new Set(citesOf(all)), out = paras.map(() => []);
   const put = (k, x) => out[k].push(x);
   paras.forEach((p, k) => {
@@ -239,6 +271,8 @@ function problemsOf(paras, S, head, want, L) {
     sentsOf(p).forEach((s) => {
       const c = citesOf(s).filter((n) => S.has(n));
       if (claimsNone(s, L)) put(k, { w: 'gap', n: L.ns[0], say: `this says ${L.name} was not studied, but ${L.ns.map((n) => `[S${n}]`).join(', ')} studied it: say what that study measured and what it left open for this title, and never that studies or data are absent` });
+      if (selfFault(s, way)) put(k, { w: 'self', say: `this finds fault with the way this proposal itself works (${way === 'retro' ? 'reading records' : 'asking people'}): "${cut(s, 140)}": say instead what the earlier studies did not ask about, whom or where they did not ask, or take it out` });
+      if (misplaced(s, A)) put(k, { w: 'place', n: citesOf(s).find((n) => A.ns.has(n)), say: `${citesOf(s).filter((n) => A.ns.has(n)).map((n) => `[S${n}]`).join(', ')} ${A.name} is not where that was done: name its real place from its abstract (elsewhere in ${A.land}), and keep ${A.name} for the studies done there` });
       if (DONE.test(s)) put(k, { w: 'done', say: 'this proposal is a plan: write what the study will do, not that it was done' });
       if (!c.length) return;
       const src = c.map((n) => S.get(n)).join(' '), ok = new Set(subsOf(`${src} ${head}`));
@@ -247,6 +281,9 @@ function problemsOf(paras, S, head, want, L) {
       if (run) put(k, { w: 'copy', n: c[0], say: `this sentence is copied word for word from the abstract ("${run}"): say the same thing in your own words, keeping its meaning, its numbers and its [S#]` });
       const full = readNums(src), have = Array.from(new Set(full.match(/\d+(?:[.,]\d+)*%?/g) || []));
       numCheck(s.replace(/\[[^\]]*\]/g, ' '), `${full} ${head}`).forEach(({ n: x }) => put(k, { w: 'num', x, n: c[0], s, have, say: `the number ${x} is not in the abstract of ${c.map((n) => `[S${n}]`).join(', ')}, whose numbers are ${have.slice(0, 25).join(', ') || 'none'}: write the right one, or say it without a number` }));
+      const m = c.length === 1 && wrongMeasure(s, src);
+      if (m) put(k, { w: 'num', x: m.x, n: c[0], s, have: m.right, wrong: 1, say: `${m.x} is not that measure in [S${c[0]}]: the abstract gives it for "${cut(m.what, 140)}", and gives ${m.right.join(', ')} for what the sentence names: write the right number, or name what ${m.x} really is` });
+      told.filter((y) => y.s === s).forEach((y) => put(k, { w: 'num', x: y.x, n: c[0], s, have: [], wrong: 1, say: `${y.x} in "${cut(s, 140)}" is, in the abstract, ${y.what}: name it as the abstract does, or leave the number out` }));
     });
     if (want) want.filter((n) => citesOf(p).includes(n) && !tellsResult(all, n, S.get(n))).forEach((n) => put(k, { w: 'res', n, say: `what [S${n}] found is missing: add its result from the abstract` }));
   });
@@ -297,22 +334,44 @@ export async function checkWriting(texts, { q, job, ask, names = [] }) {
   const want = review ? [...studiesIn(String(q).split('\nStudies:').pop()).keys()] : null;
   if (review && S.size) at.forEach(([i, k]) => { rows[i][k] = ownCites(rows[i][k], S); });
   const get = () => at.map(([i, k]) => rows[i][k]);
-  const real = (p) => p.map((x, k) => (job === 'meth' ? x.filter((y) => ['done', 'gap', 'lang'].includes(y.w)) : review ? [...x, ...bareAbbr(get().join('\n'), head).filter((a) => get()[k].includes(a)).map((a) => ({ w: 'abbr', x: a, say: `"${a}" is never written out: write its full words from the abstract, or say it without the abbreviation` }))] : x));
+  const real = (p) => p.map((x, k) => (job === 'meth' ? x.filter((y) => ['done', 'gap', 'lang', 'place'].includes(y.w)) : review ? [...x, ...bareAbbr(get().join('\n'), head).filter((a) => get()[k].includes(a)).map((a) => ({ w: 'abbr', x: a, say: `"${a}" is never written out: write its full words from the abstract, or say it without the abbreviation` }))] : x));
   // the studies of the same place belong in the introduction (what they found) and in the problem (what they leave open)
-  const L = localsIn(q), lastOf = (i) => at.reduce((a, x, k) => (x[0] === i ? k : a), -1);
+  const L = localsIn(q), A = awayIn(q), told = [], lastOf = (i) => at.reduce((a, x, k) => (x[0] === i ? k : a), -1);
   const scan = () => {
-    const out = real(problemsOf(get(), S, head, want, L));
+    const out = real(problemsOf(get(), S, head, want, L, A, told));
     if (job === 'front' && L) [[0, 'what it found'], [1, 'what it measured and what it leaves open for this title']].forEach(([i, what]) => { const k = lastOf(i); if (k >= 0 && rows.length > 1) L.ns.slice(0, 3).filter((n) => S.has(n) && !citesOf(rows[i].join('\n')).includes(n)).forEach((n) => out[k].push({ w: 'local', n, say: `[S${n}] was done in ${L.name} and is not here: add ${what}, from its abstract` })); });
     if (job === 'front') againOf(get()).forEach((o, k) => { if (o >= 0) out[k].push({ w: 'dup', say: `this objective measures the same thing as "${get()[o]}": keep its number and write one that measures something else the title needs (the reasons, what is asked for most, knowledge, how it is done)` }); });
     return out;
   };
-  let bad = scan();
+  // each number against the thing its abstract counts by it, and the slips of language, beside the check of the citations
+  const nums = !S.size ? null : (async () => {
+    const l = get().flatMap((p) => sentsOf(p)).map((s) => { const c = citesOf(s).filter((n) => S.has(n)), T = readNums(c.map((n) => S.get(n)).join(' ')), xs = job === 'meth' ? [] : Array.from(new Set(s.replace(/\[[^\]]*\]/g, ' ').match(/\d+(?:\.\d+)?%?/g) || [])).filter((x) => x.replace(/\D/g, '').length > 1 && !/^(?:19|20)\d\d$/.test(x)); return { s, src: c.length ? xs.map((x) => { const at = sentsOf(T).find((k) => hasNum(k, x)); return at ? `${x}: "${cut(at, 260)}"` : ''; }).filter(Boolean) : [] }; });
+    if (!l.length) return null;
+    try { return { l, j: readJson(await ask(NUM_SYS, l.map((x, i) => `${i + 1}. ${x.s}${x.src.length ? `\n   abstract: ${x.src.join(' | ')}` : ''}`).join('\n'))) }; } catch (e) { return null; }
+  })();
+  const hear = async () => {
+    const r = await nums; if (!r || !r.j) return;
+    (Array.isArray(r.j.slip) ? r.j.slip : []).forEach((y) => {
+      const [a, b] = Array.isArray(y) ? y.map((x) => String(x || '').trim()) : [];
+      // a few letters of one place, never a number, a cite or a name
+      if (!a || !b || a === b || a.length < 4 || a.length > 80 || /[\d[\]]/.test(a + b) || lev(a.toLowerCase(), b.toLowerCase()) > 4 || drugs(a).sort().join() !== drugs(b).sort().join()) return;
+      at.forEach(([i, k]) => { rows[i][k] = rows[i][k].split(a).join(b); });
+      r.l.forEach((x) => { x.s = x.s.split(a).join(b); });
+    });
+    (Array.isArray(r.j.no) ? r.j.no : []).forEach((y) => { const x = Array.isArray(y) && r.l[Math.floor(+y[0]) - 1], n = Array.isArray(y) ? String(y[1] || '').match(/\d+(?:\.\d+)?%?/) : null; if (x && n && x.src.some((z) => z.startsWith(n[0].replace('%', '')))) told.push({ s: x.s, x: n[0], what: cut(String(y[2] || 'something else'), 160) }); });
+  };
+  let bad = null;
   // each citation of the front and the methodology against its study: a wrong one goes whatever the rewrite does
-  const off = bad.map(() => []);
-  if (!review && S.size) {
+  const off = at.map(() => []);
+  const front = !review && S.size > 0;
+  if (!front) { await hear(); bad = scan(); }
+  if (front) {
     const sent = get().flatMap((p, k) => sentsOf(p).filter((s) => job === 'front' ? !AIMS.test(p) : citesOf(s).some((n) => S.has(n))).map((s) => ({ k, s })));
     let j = null;
     if (sent.length) try { j = readJson(await ask(CITE_SYS, `Studies:\n${[...new Set(sent.flatMap((x) => citesOf(x.s)))].filter((n) => S.has(n)).map((n) => `[S${n}] ${cut(S.get(n), 1100)}`).join('\n')}\n\nSentences:\n${sent.map((x, i) => `${i + 1}. ${x.s}`).join('\n')}`)); } catch (e) { /* they stay as written */ }
+    const was = get(); await hear(); bad = scan();
+    // a slip put right since: the sentence as it reads now
+    sent.forEach((x) => { if (!get()[x.k].includes(x.s)) { const i = sentsOf(was[x.k]).indexOf(x.s); x.s = sentsOf(get()[x.k])[i] || x.s; } });
     (j && Array.isArray(j.no) ? j.no : []).forEach((y) => { const x = Array.isArray(y) && sent[Math.floor(+y[0]) - 1], n = Array.isArray(y) ? +String(y[1]).replace(/^S/i, '') : 0; if (x && citesOf(x.s).includes(n)) off[x.k].push({ s: x.s, n, say: `[S${n}] does not say this: "${cut(x.s, 120)}"` }); });
     (j && Array.isArray(j.broken) ? j.broken : []).forEach((y) => { const x = sent[Math.floor(+y) - 1]; if (x) bad[x.k].push({ w: 'broken', say: `this sentence is unfinished or says nothing: "${cut(x.s, 160)}": complete it from what the paragraph and the abstracts say, or leave it out` }); });
   }
@@ -339,13 +398,19 @@ export async function checkWriting(texts, { q, job, ask, names = [] }) {
   // its studies are told without it; else the student is told
   bad.forEach((l, k) => { bad[k] = l.filter((x) => {
     if (x.w !== 'num') return true;
+    if (!rows[at[k][0]][at[k][1]].includes(x.s)) return false;
     const [i, r0] = at[k], bare = x.x.replace(/[^\d.,]/g, ''), one = x.have.map((h) => h.replace('%', '')).filter((h, j, a) => a.indexOf(h) === j && h.length === bare.length && lev(h, bare) === 1 && !x.s.includes(h));
-    if (bare.replace(/\D/g, '').length > 2 && one.length === 1) { rows[i][r0] = rows[i][r0].replace(x.s, () => x.s.replace(bare, one[0])); return false; }
+    if (!x.wrong && bare.replace(/\D/g, '').length > 2 && one.length === 1) { rows[i][r0] = rows[i][r0].replace(x.s, () => x.s.replace(bare, one[0])); return false; }
     const less = sentsOf(rows[i][r0]).filter((s) => s !== x.s).join(' '), all = get().map((p, j) => (j === k ? less : p)).join('\n');
     if (!less || !citesOf(x.s).every((n) => citesOf(all).includes(n) && (!want || !S.has(n) || tellsResult(all, n, S.get(n))))) return true;
     rows[i][r0] = less; return false;
   }); });
   at.forEach(([i, l], k) => { rows[i][l] = sentsOf(rows[i][l]).map((s) => { const x = off[k].filter((y) => y.s === s).map((y) => y.n); return x.length ? unCite(s, x) : s; }).join(' ').replace(/\bP\s*=\s*([<>≤])\s*/gi, 'P $1 '); });
+  // still told as the place's own: it is the country, which is true of all of them
+  if (A) at.forEach(([i, l]) => { rows[i][l] = sentsOf(rows[i][l]).map((s) => (misplaced(s, A) ? s.replace(new RegExp(`(?:the )?${A.name.replace(/[^\p{L}\d ]/gu, '.')}`, 'giu'), /[\u0600-\u06FF]/.test(s) ? 'البلد نفسه' : A.land) : s)).join(' '); });
+  // still at fault with its own way of working: the sentence goes
+  if (job !== 'meth') { const way = designIn(head); at.forEach(([i, l]) => { const ss = sentsOf(rows[i][l]), keep = ss.filter((s) => !selfFault(s, way)); if (keep.length) rows[i][l] = keep.join(' '); }); }
+  at.forEach(([i, l]) => { rows[i][l] = rows[i][l].replace(/\bministr(y|ies) of (?=[A-Z])/g, 'Ministr$1 of '); });
   // still «absent»: the sentence goes
   if (L) at.forEach(([i, l]) => { rows[i][l] = sentsOf(rows[i][l]).filter((s) => !claimsNone(s, L)).join(' '); });
   // an objective still the same as another goes, and the rest are counted again

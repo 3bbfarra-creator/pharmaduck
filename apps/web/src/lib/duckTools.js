@@ -131,13 +131,16 @@ export async function siteQuestions(t, route, n) {
   if (!key) return [];
   let all = [];
   try { const { questionsFor } = await import('@/lib/xpDoors'); all = await questionsFor(key); } catch { return []; }
-  const want = new Set(words(look));
+  const want = new Set(words(look)), own = Array.from(new Set(words(t.topic || '')));
   if (!want.size) return [];
   const scored = all.map((x) => {
-    const w = new Set(words(x.q + ' ' + x.o.join(' ')));
+    // on the topic by its question, its right answer or its explanation: a wrong option that names it is not enough (owner,
+    // 2026-12-23: contrast nephropathy in an exam on beta blockers)
+    const w = new Set(words(`${x.q} ${x.o[x.a]} ${x.e || ''}`));
     let s = 0; want.forEach((y) => { if (w.has(y)) s++; });
-    return [s + (x.kind === 'past' ? 0.5 : 0), x];
-  }).filter(([s]) => s >= 2).sort((a, z) => z[0] - a[0]);
+    const on = !ch && own.length ? own.filter((y) => w.has(y)).length >= Math.ceil(own.length * 0.6) && (own.length > 2 || own.every((y) => w.has(y))) : s >= 2;
+    return [on ? s + (x.kind === 'past' ? 0.5 : 0) : 0, x];
+  }).filter(([s]) => s > 0).sort((a, z) => z[0] - a[0]);
   return scored.slice(0, n).map(([, x]) => x);
 }
 // «شو المهم» (a TEXT tool): the question goes with the stems of the site's past questions on it

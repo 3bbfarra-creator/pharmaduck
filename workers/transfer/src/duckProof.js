@@ -201,6 +201,7 @@ export async function prove(mode, raw, { secs, extra = [], topic = '', lang = ''
   });
   ends.forEach((f) => f());
   // a slide's sources are the ones its points were proven from
+  if (by && mode === 'deckfill') A(j.slides).forEach((s) => { if (s) s.src = []; });   // one with nothing proven names no source
   used.forEach((u, s) => { if (u.size) s.src = Array.from(u).sort((a, b) => a - b); });
   if (mode === 'deckfill') j.slides = A(j.slides).filter((s) => s && A(s.pts || s.points).length);
   if (mode === 'sum') j.secs = A(j.secs).filter((s) => s && (A(s.pts).length || (s.table && A(s.table.rows).length)));

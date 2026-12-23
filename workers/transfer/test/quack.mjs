@@ -1525,6 +1525,48 @@ await item(91, 'papers on the very problem are direct or near however narrow the
   const g = (k) => i.find((x) => x.k === k).g;
   return all({ ones: !bad(await run(1), 1).length, zeros: !bad(await run(0), 0).length, pilgrims: g('p') >= 1, fat: g('f') < 1, pool: g('z') < 1 }) === true || JSON.stringify([bad(await run(1), 1), bad(await run(0), 0), i.map((x) => [x.k, x.g])]);
 });
+await item(92, 'a number stands with the thing its abstract counts by it, another city is not told as the place, and a survey does not blame surveys', async () => {
+  const A = 'Antibiotic self-medication behaviours among adults in the Southern West Bank, Palestine (Salah, 2026). Adults in Hebron and Bethlehem were asked. The prevalence of antibiotic self-medication was 76.4%, and 58.3% of participants changed the dose or the antibiotic during treatment.';
+  const B = 'Requests at pharmacies in Gaza (Noor, 2024). Interviews with 422 customers. Results: Non-prescription requests made up 62% of all requests.', C = 'A national restriction (Bin Nafisah, 2017). This study aimed to describe requests. Results: Forty eight percent of customers obtained the drug.';
+  const q = `Proposal title: Non-prescription antibiotics in Gaza Strip\nDesign: a cross-sectional survey\n\nAlready studied in Gaza Strip: [S2]\nStudied elsewhere in Palestine, not in Gaza Strip: [S1]\n\nPrevious studies:\n[S1] ${A}\n[S2] ${B}\n[S3] ${C}`;
+  const t = ['Resistance is a primary driven for change, says the ministry of Health. Studies found a 58.3% prevalence of antibiotic self-medication in the Southern West Bank [S1]. In the Gaza Strip, most adults took antibiotics on their own [S1]. In Gaza, 62% of requests had no prescription [S2]. Nearly half (48%) of customers obtained the drug [S3].',
+    'Earlier work in Gaza counted requests [S2]. These studies describe patient-reported practices rather than the objective assessment of dispensing. What customers ask for most is still not known.'];
+  const slip = async (sys) => (/check the numbers and the wording/.test(sys) ? '{"no":[],"slip":[["primary driven for","primary driver for"],["62%","63%"]]}' : null);
+  const r = await G.checkWriting(t, { q, job: 'front', ask: slip, names: ['intro', 'problem'] }), all1 = r.t.join('\n');
+  const M = await import('../src/duckPropCheck.js'), rev = await G.checkWriting(['The restriction was followed by change, and 48% of customers obtained the drug [S3].'], { q: `Design: a cross-sectional survey\nStudies:\n[S3] ${C}`, job: 'rev', ask: async () => null, names: ['md'] });
+  const told = await G.checkWriting(['Among adults, 422 were women who asked for antibiotics [S2]. Requests with no prescription made up 62% [S2].'], { q, job: 'front', ask: async (sys) => (/check the numbers and the wording/.test(sys) ? '{"no":[[1,"422","all the customers interviewed"]],"slip":[]}' : null), names: ['intro'] });
+  return all({ caught: M.wrongMeasure(t[0].split('. ')[1], A).right.join() === '76.4%', fine: !M.wrongMeasure('The prevalence was 76.4% [S1].', A) && !M.wrongMeasure('In all, 58.3% changed the dose [S1].', A), gone: !/58\.3% prevalence/.test(all1),
+    place: !/In (?:the )?Gaza Strip, most adults/.test(all1) && /In Palestine, most adults/.test(all1), own: /In Gaza, 62%/.test(all1), self: !/patient-reported/.test(all1) && /still not known/.test(all1), slip: /primary driver for/.test(all1) && /Ministry of Health/.test(all1), words: !rev.warn, asked: !/422 were women/.test(told.t[0]) }) === true || JSON.stringify([r, rev.warn, told]);
+});
+await item(93, 'the place and its country are two lines, a survey is told what its gap may not be, every objective has its question and variable, and citations have one shape', async () => {
+  const P = PP, s = (k, pl) => ({ k, t: `Study ${k}`, ab: 'x', a: ['Salah A'], y: 2024, g: 2, pl });
+  const d = { topic: 'antibiotics', title: 'T', titleEn: 'Antibiotics in Gaza Strip', design: 'survey', place: 'Gaza Strip', lang: 'en', area: { place: ['gaza'], country: ['palestine'], region: ['arab'] }, found: [s('a', 3), s('b', 2), s('c', 0)], pick: ['a', 'b', 'c'], secs: { intro: 'One [S1], [S2]. Two [S2] and [S3]. Three [S1, S3].', obj: 'General objective: x\n1. To estimate the prevalence of dispensing.\n2. To describe the classes requested and the reasons.' } };
+  const q = P.jobQ(d, 'front'), m = { design: 'Cross-sectional.', setting: 'x', sample: 'All adults who come.', collect: 'x', analysis: 'x', ethics: 'x', limits: 'x', vars: { dep: ['Dispensing without a prescription (yes/no)'], ind: ['Age'] }, ask: [{ o: 1, v: 'Dispensing without a prescription', who: 'customer', q: 'In the past 3 months, did you get an antibiotic with no prescription?', per: 'past 3 months' }], defs: [{ t: 'Dispensing', d: 'An antibiotic handed over with no prescription shown at the pharmacy.' }], tests: [] };
+  const one = P.jobOf('meth', m, d, null, true), two = P.jobOf('meth', { ...m, ask: [...m.ask, { o: 2, v: 'Class of antibiotic requested', who: 'customer', q: 'Which antibiotic did you ask for the last time?', per: 'past 3 months' }] }, d, null, true), b = P.assemble(d).body;
+  return all({ here: /^Already studied in Gaza Strip: \[S1\]$/m.test(q), near: /^Studied elsewhere in Palestine, not in Gaza Strip: \[S2\]$/m.test(q), gap: /This study itself asks people/.test(q), asked: one === null, vars: !!two && two.secs.vars.dep.includes('Class of antibiotic requested') && two.secs.vars.dep.length === 2, shape: /One \[1, 2\]\. Two \[2, 3\]\. Three \[1, 3\]/.test(b) }) === true || JSON.stringify([q.slice(0, 900), one, two && two.secs.vars, b.slice(0, 200)]);
+});
+await item(94, 'a slide that came out empty, thin or in another language is written once more by itself, with other sections, before it has «no source»', async () => {
+  const DD = await page('lib/duckDeck.js', "const freshDes = () => '', searchNotes = async (q, r, k) => Array.from({ length: k }, (_, i) => ({ i: `${q.length}-${i}`, h: '', en: '' })), fold = (x) => x, words = (x) => x.split(' ');");
+  const slides = ['Mechanism', 'Classes', 'Uses', 'Summary'].map((t, k) => ({ i: 's' + k, t, k: 'body', p: [] })), d = { topic: 'beta blockers', lang: 'mix', det: 'm', plan: { title: 'B', slides }, slides: {} };
+  const pt = (n, ar = 1) => Array.from({ length: n }, (_, k) => ({ h: `T${n}${k}`, t: ar ? `جملة رقم ${k}` : `line ${k}` })), sl = (n, pts, src = [1]) => ({ n, t: 'x', lay: 'list', pts, src }), src = [{ n: 1, h: 'β-blockers', s: 'pharma' }], calls = [];
+  const ans = (l, cut) => ({ a: JSON.stringify({ slides: l }), src, chk: { nums: [], rev: { n: 9, by: 1, out: 2, cut } } });
+  // first: slide 1 has one point, 2 is all English, 3 is empty, 4 is fine
+  const r = await DD.writeDeck(d, { ask: async (q, o) => { calls.push({ q, ...o }); return o.redo ? ans([sl(1, pt(4)), sl(2, pt(4)), sl(3, pt(3))], 0) : ans([sl(1, pt(1)), sl(2, pt(4, 0)), sl(4, pt(4))], 3); } });
+  const n = (k) => r.slides['s' + k].pts.length, gone = await DD.writeDeck(d, { ask: async () => ans([], 5) });
+  const none = await DD.writeDeck({ ...d, plan: { title: 'B', slides: slides.slice(0, 1) } }, { ask: async () => ans([sl(1, pt(4), [])], 0) });
+  return all({ twice: calls.length === 2, only: calls[1].pos.join() === '0,1,2', other: calls[1].ids.some((i) => !calls[0].ids.includes(i)), full: [0, 1, 2, 3].every((k) => n(k) >= 3), arabic: r.slides.s1.pts.every((x) => /جملة/.test(x.t)), nosrc: !r.nosrc.length && gone.nosrc.length === 4, out: !DD.allOut({ ...d, ...r }) && DD.allOut({ ...d, ...none }) }) === true || JSON.stringify([calls.map((c) => [c.pos, c.ids.length]), r]);
+});
+await item(95, 'a bank question is on the topic by its text, its right answer or its explanation, never by a wrong option', async () => {
+  globalThis.QF95 = () => [{ q: 'Which drug can be used to prevent contrast-induced nephropathy?', o: ['Beta blockers', 'Acetylcysteine'], a: 1, e: 'مع الترطيب' }, { q: 'Best after infarction?', o: ['Beta blockers', 'Nitrates'], a: 0, e: '' }, { q: 'Beta blockers are contraindicated in:', o: ['Prinzmetal', 'HTN'], a: 0, e: '' }, { q: 'Which drug blocks calcium channel?', o: ['Amlodipine', 'Beta blockers'], a: 0, e: 'calcium channel blockers' }].map((x) => ({ ...x, kind: 'bank' }));
+  const src = fs.readFileSync(path.join(WEB, 'lib/duckTools.js'), 'utf8').replace(/^import [\s\S]*?;$/gm, '').replace("const { questionsFor } = await import('@/lib/xpDoors');", 'const questionsFor = globalThis.QF95;');
+  const T = await import('data:text/javascript,' + encodeURIComponent("const searchNotes = async () => [{ r: '/pharmacotherapy', h: 'Angina drugs' }], findChapter = async () => null, chapters = async () => [], words = (x) => String(x).toLowerCase().match(/[a-z]{3,}/g) || [], fold = (x) => x;\n" + src));
+  const l = await T.siteQuestions({ topic: 'beta blockers', ch: null }, '', 9);
+  return (l.length === 2 && l.every((x) => !/contrast|calcium/.test(x.q))) || JSON.stringify(l.map((x) => x.q));
+});
+await item(96, 'with every model out, a pregnant woman with a penicillin allergy gets her own row of the notes, never the list with Amoxicillin in it', async () => {
+  const r = await ask({ q: 'حامل عندها حساسية شديدة من البنسلين ومعها التهاب بول، شو العلاج المناسب إلها؟', ids: [], study: 1 }, { main: null, busy: 1 });
+  return (!/Amoxicillin|Cef/i.test(r.a || '') && (/Nitrofurantoin/.test(r.a || '') || r.error === 'busy')) || JSON.stringify(r).slice(0, 700);
+});
 
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, 500)}`}`));

@@ -810,7 +810,7 @@ const EYES = { look: LOOK, look2: LOOK2, scan: SCAN };
 // the second reader of an answer: quick ones first, the student is waiting
 const CHECKERS = ['groq2', 'gemini31', 'groq', 'cf', 'cf2'];
 const SOON = 45;
-const HEDGE_SEE = 2500, HEDGE_PIC = 4000, HEDGE_DRAW = 15000 /* the one asked beside it is also one of 20, and a strong one needs some 14 s */, WITHIN_PIC = 28000, HEDGE_ASK = 8000, HEDGE_HARD = 3000, WITHIN_VER = 10000;
+const HEDGE_SEE = 2500, HEDGE_PIC = 4000, HEDGE_DRAW = 15000 /* the one asked beside it is also one of 20, and a strong one needs some 14 s */, WITHIN_PIC = 28000, HEDGE_ASK = 8000, HEDGE_JSON = 12000 /* two exam questions waited 30 s for each busy model in turn (2026-12-23) */, HEDGE_HARD = 3000, WITHIN_VER = 10000;
 // the prepared answers (duckReady.js): Gemma's two models (thousands a day each); at night Flash-Lite's leftovers too. The last fifth of
 // a day stays for students. env.NIGHT: the ids in order
 const NIGHT = ['gemma', 'gemma4', 'gemini31', 'gemini'];
@@ -1509,14 +1509,16 @@ async function duckOf(path, body, env, now, ip, origin) {
   const chat = mode || talk || img || file || seen ? '' : smallTalk(q);
   if (chat) return [200, { a: chat, by: 'duck', src: [], cached: false }];
 
-  // the day's allowance: an account's or a device's, and the network's; `again` (the check question went wrong) is free, 10 a day
+  // the day's allowance: an account's or a device's, and the network's; `again` (the check question went wrong) and a deck's own second
+  // try of an empty slide are free, 10 a day together
+  const redo = mode === 'again' || (!!body && body.mode === 'deckfill' && !!body.redo);
   const count = async () => {
     await ensure(env);
     if (env.EXAM) return { left: undefined, back: async () => undefined };
     let acct = null;
     if (body && body.token) { try { acct = await accountOf(env, body.token, now); } catch (e) { acct = null; } }
     // back(): no answer came of it
-    if (mode !== 'again' || isAdminAcct(env, acct)) return gate(env, day, dev, () => spend(env, day, acct, dev, ip));
+    if (!redo || isAdminAcct(env, acct)) return gate(env, day, dev, () => spend(env, day, acct, dev, ip));
     const who = 'ag:' + dev;
     if ((await bump(env, who, day, 10)) < 0 || (await bump(env, 'ip:' + ip, day, +env.DUCK_IP_DAY || 200)) < 0) return { no: [429, { error: 'limit' }] };
     return { left: undefined, back: async () => { await giveBack(env, [who, 'ip:' + ip], day); return undefined; } };
@@ -1677,7 +1679,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   const lead = () => (pic ? eyes : strong);
   const t0 = Date.now(), why = [];   // why: what each model that did not answer said, sent back with the reply
   const ask = (o, bg, mx, op) => answer(env, day, promptOf(q, secs, hist, mode, { how: hway, mean, img: !!pic, file, seen, mem, parts, check, more: [study && !hints ? CLEAR : '', which ? whichAsk(which) : '', xt ? crossAsk(al, xt) : '', pairs.length && mode === 'ddi' && !hints ? ddiAsk(q, pairs) : ''].filter(Boolean).join('\n'), ...o }), pic, sys, bg, mx, { ...op, why });
-  let got = await ask({}, big, max, { strong: lead(), mine: !!(file || seen), hedge: img ? (few ? HEDGE_DRAW : HEDGE_PIC) : mode0 === 'pwrite' ? HEDGE_ASK : big || max > 1800 ? 0 : strong ? HEDGE_HARD : HEDGE_ASK,
+  let got = await ask({}, big, max, { strong: lead(), mine: !!(file || seen), hedge: img ? (few ? HEDGE_DRAW : HEDGE_PIC) : mode0 === 'pwrite' ? HEDGE_ASK : big ? 0 : isJson(mode0) ? HEDGE_JSON : max > 1800 ? 0 : strong ? HEDGE_HARD : HEDGE_ASK,
     // a part of the proposal: one busy model is not waited for alone, and the card asks again by itself when none answers
     ...(mode0 === 'pwrite' ? { within: 50000 } : img && seen && !big ? { within: WITHIN_PIC } : {}) });
   // no model that sees has any left today: what was read in the picture is enough for any model
@@ -1691,7 +1693,14 @@ async function duckOf(path, body, env, now, ip, origin) {
   if (!got && big) { got = await ask({ file: { ...file, t: partOf(file.t, `${q} ${mean}`, DOC_BIG), cut: true } }, false, max, { strong: risky, mine: true }); }
   // every model is out: the notes themselves, word for word, rather than «busy»; free, and not kept
   const own = !got && !(env.OWN && env.OWN.no) && !mode0 && !img && !file && !seen && !hints ? secs.map((d, k) => [d, k]).filter(([d]) => !d.k).slice(0, 2) : [];
-  if (own.length) {
+  // …but a drug for a pregnant woman or one with an allergy is never a page to pick from: the row for her, by code, or «busy» (owner's
+  // penicillin case came back with Amoxicillin first in the list, 2026-12-23)
+  const special = own.length && isSpecial(`${q} ${mean}`) && asksDrug(`${q} ${mean}`);
+  if (special) {
+    const t = fromNotes(`${q} ${mean}`, secs), g = t ? guarded(t, { secs, asked: q, full: `${q}\n${mean}`, hist, own: '' }) : null;
+    if (g && !g.noDrug) return [200, { a: g.lc.a, by: 'duck', src, chk: { lines: g.lc.lines, v: g.lc.v, nums: [] }, cached: false, left: await back(), why, ms: { find: t0 - now, ans: Date.now() - t0 } }];
+  }
+  if (own.length && !(special && allergyOf(`${q} ${mean}`).any)) {
     const head = isEn(q) ? 'The free models are full right now. This is the closest part of the site\'s notes; ask again in a few minutes for a full answer.' : 'الموديلات المجانية مزحومة هلأ. هاد أقرب إشي من شرح الموقع، وارجع اسألني كمان كم دقيقة للجواب الكامل.';
     const a = [head, ...own.map(([d, k]) => `**${d.h}**\n${String(d.t).slice(0, 700).replace(/\n[^\n]*$/, '')} [${k + 1}]`)].join('\n\n');
     return [200, { a, by: 'duck', src, cached: false, left: await back(), why, ms: { find: t0 - now, ans: Date.now() - t0 } }];
@@ -1737,7 +1746,7 @@ async function duckOf(path, body, env, now, ip, origin) {
     if (needsProof(mode0)) {
       const opt = { mine: !!(file || seen) };
       const r = await prove(mode0, raw, { secs, extra: [file ? { h: `ملف الطالب «${file.n}»`, t: file.t } : null, seen ? { h: 'صورة الطالب', t: seen } : null].filter(Boolean), topic: norm(body && body.find).slice(0, 200), lang: body && body.lang === 'en' ? 'en' : '',
-        ask: async (p) => { const g = (await answer(env, day, p, null, PROOF_SYS, false, 3000, { ...opt, skip: new Set([got.p]) })) || (await answer(env, day, p, null, PROOF_SYS, false, 3000, opt)); return g ? g.a : null; } });
+        ask: async (p) => { const g = (await answer(env, day, p, null, PROOF_SYS, false, 3000, { ...opt, skip: new Set([got.p]), hedge: HEDGE_ASK, within: 40000 })) || (await answer(env, day, p, null, PROOF_SYS, false, 3000, { ...opt, hedge: HEDGE_ASK, within: 40000 })); return g ? g.a : null; } });
       if (r) { raw = r.a; rev = r.rev; if ((rev.n && !rev.by) || rev.none) keep = false; }
     }
     out = { a: raw, by: got.by, chk: { nums: mode0 === 'calcx' ? [] : numCheck(raw.replace(/[{}[\]"]|,(?!\d{3})/g, ' '), srcText).map((x) => ({ n: x.n })), ...(rev ? { rev } : {}), ...(warn ? { warn } : {}) } };

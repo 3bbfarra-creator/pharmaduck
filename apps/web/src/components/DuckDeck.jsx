@@ -4,7 +4,7 @@ import { Presentation, LoaderCircle, ArrowUp, ArrowDown, X, Plus, Download, Rota
 import { askDuck } from '@/lib/duck';
 import { countQ } from '@/lib/duckTools';
 import NoteLine from '@/components/DuckNote';
-import { N_OPTS, LANGS, AUDS, DETAIL, THEMES, THEME_KEYS, SHOW, pOf, costOf, outlineQ, lacks, lackQ, refsOf, refPages, fillQ, idsOf, jsonOf, planOf, chunksOf, fillOf, sid, keptOf } from '@/lib/duckDeck';
+import { N_OPTS, LANGS, AUDS, DETAIL, THEMES, THEME_KEYS, SHOW, pOf, costOf, outlineQ, lacks, lackQ, refsOf, refPages, idsOf, jsonOf, planOf, chunksOf, sid, keptOf, writeDeck, allOut } from '@/lib/duckDeck';
 import { DECK, desOf } from '@/lib/duckDesigns';
 
 /* «برزنتيشن» card in «Quack» (lib/duckDeck.js tells the steps). `d` is the deck as the chat keeps it (a message
@@ -57,36 +57,19 @@ export default function DuckDeck({ d, set, busy, setBusy, route, docFor, t, en, 
   const build = async () => {
     if (busy || !d.plan) return;
     setBusy(true); setErr('');
-    let cur = { ...d, rev: undefined, nosrc: [] };
+    const all = d.plan.slides.length;
+    let had = Object.keys(d.slides).length;
     up({ st: 'build', rev: undefined, nosrc: [] });
     try {
-      const chunks = chunksOf(cur);
-      const all = cur.plan.slides.length;
-      for (const pos of chunks) {
-        const done = Object.keys(cur.slides).filter((i) => cur.plan.slides.some((p) => p.i === i)).length;
-        setSay(T('writing').replace('{k}', done + 1).replace('{n}', all));
-        const doc = docFor(cur.topic + ' ' + pos.map((k) => cur.plan.slides[k].t).join(' ')) || {};
-        const ids = await idsOf(cur, pos.map((k) => cur.plan.slides[k]), route);
-        let got = {}, rev = null;
-        for (let tries = 0; tries < 2 && !Object.keys(got).length; tries++) {
-          const r = await askDuck(fillQ(cur, pos) + (tries ? '\n\nJSON فقط.' : ''), route, [], { mode: 'deckfill', lang: cur.lang, ids, find: cur.topic, ...doc });
-          got = fillOf(jsonOf(r.a), pos, cur.plan, r.src);
-          // each point was checked against its source (the worker's duckProof.js); a slide with nothing proven is left out
-          rev = (r.chk && r.chk.rev) || null;
-          if (rev) cur = { ...cur, rev: { out: ((cur.rev || {}).out || 0) + (rev.out || 0), un: ((cur.rev || {}).un || 0) + (rev.n && !rev.by ? 1 : 0) } };
-          if (rev && rev.cut) { const no = pos.map((k) => cur.plan.slides[k]).filter((p) => !got[p.i]).map((p) => p.i); cur = { ...cur, nosrc: Array.from(new Set([...(cur.nosrc || []), ...no])) }; if (!Object.keys(got).length) break; }
-          if (typeof r.left === 'number') cur = { ...cur, left: r.left };
-          // numbers the sources never say (workers/transfer/src/duckTrust.js numCheck): listed on the card to check
-          if (r.chk && r.chk.nums && r.chk.nums.length) cur = { ...cur, nums: Array.from(new Set([...(cur.nums || []), ...r.chk.nums.map((x) => x.n)])).slice(0, 20) };
-        }
-        if (!Object.keys(got).length && !(rev && rev.cut)) { const e = new Error('bad'); e.code = 'bad'; throw e; }
-        cur = { ...cur, slides: { ...cur.slides, ...got } };
-        const add = got, left = cur.left, nums = cur.nums;
-        up((x) => ({ slides: { ...x.slides, ...add }, left, rev: cur.rev, nosrc: cur.nosrc, ...(nums ? { nums } : {}) }));
-      }
+      const cur = await writeDeck(d, {
+        route,
+        say: (k) => setSay(T('writing').replace('{k}', Math.min(k, all)).replace('{n}', all)),
+        ask: (q, { ids, redo, pos }) => askDuck(q, route, [], { mode: 'deckfill', lang: d.lang, ids, find: d.topic, ...(redo ? { redo: 1 } : {}), ...(docFor(d.topic + ' ' + pos.map((k) => d.plan.slides[k].t).join(' ')) || {}) }),
+        on: ({ slides, left, rev, nosrc, nums }) => { had = Object.keys(slides).length; up((x) => ({ slides: { ...x.slides, ...slides }, left, rev, nosrc, ...(nums.length ? { nums } : {}) })); },
+      });
       if (!Object.keys(cur.slides).length) { const e = new Error('nosrc'); e.code = 'nosrc'; throw e; }
       up({ st: 'done' });
-    } catch (x) { fail(x); up({ st: Object.keys(cur.slides).length ? 'done' : 'plan' }); }
+    } catch (x) { fail(x); up({ st: had ? 'done' : 'plan' }); }
     setSay(''); setBusy(false);
   };
 
@@ -138,7 +121,7 @@ export default function DuckDeck({ d, set, busy, setBusy, route, docFor, t, en, 
   const head = (
     <p className="pd-dkc-plan-h"><Presentation size={18} aria-hidden="true" /><span><b dir="auto">{(d.plan && d.plan.title) || d.topic || T('title')}</b><small>{T('title')}</small></span></p>
   );
-  const revBox = d.rev && (d.rev.out > 0 || d.rev.un > 0) && <p className="pd-dk-dim">{t(d.rev.out > 0 ? 'duck.trust.revOut' : 'duck.trust.revUn')}</p>;
+  const revBox = d.rev && (allOut(d) || d.rev.un > 0) && <p className="pd-dk-dim">{t(allOut(d) ? 'duck.trust.revOut' : 'duck.trust.revUn')}</p>;
   const gone = d.plan ? d.plan.slides.filter((p) => (d.nosrc || []).includes(p.i) && !d.slides[p.i]) : [];
   const lost = gone.length > 0 && <p className="pd-dk-dim" dir="auto">{t('duck.trust.lost').replace('{x}', gone.map((p) => p.t).join('، '))}</p>;
   const numsBox = d.nums && d.nums.length > 0 && <p className="pd-dk-dim pd-dk-numw" dir="auto">{t('duck.trust.numsTool').replace('{x}', d.nums.join('، '))}</p>;
