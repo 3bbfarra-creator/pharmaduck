@@ -1,0 +1,28 @@
+# One time only (owner, 2026-12-23: «احذف جدول duck_lib القديم»): removed again right after
+name: Old duck_lib
+on:
+  push:
+    branches: [claude/vibrant-albattani-alsb1a]
+    paths: ['.github/workflows/drop-duck-lib.yml']
+permissions:
+  contents: read
+jobs:
+  lib:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Look (counts only, this repository is public)
+        run: |
+          set -eo pipefail
+          W="npx --yes wrangler@4"
+          id=$($W d1 list --json | jq -r '.[] | select(.name=="pharmaduck-test") | .uuid' | head -1)
+          [ -n "$id" ] || exit 1
+          printf 'name = "x"\n[[d1_databases]]\nbinding = "DB"\ndatabase_name = "pharmaduck-test"\ndatabase_id = "%s"\n' "$id" > w.toml
+          ask() { $W d1 execute pharmaduck-test --remote --json -c w.toml --command "$1" | jq -c '.[0].results'; }
+          ask "SELECT name, type FROM sqlite_master WHERE name LIKE 'duck_lib%' OR sql LIKE '%duck_lib%'"
+          ask "SELECT count(*) AS old_rows, count(DISTINCT r) AS old_files FROM duck_lib"
+          ask "SELECT count(*) AS new_rows, count(DISTINCT r) AS new_files FROM duck_piece"
+          ask "SELECT count(*) AS files_only_in_old FROM (SELECT r FROM duck_lib EXCEPT SELECT r FROM duck_piece)"
