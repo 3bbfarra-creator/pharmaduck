@@ -1721,7 +1721,7 @@ async function duckOf(path, body, env, now, ip, origin) {
       // what the notes say of this group comes too: a warning may be only there
       const gs = asksDose ? [] : groupsOf(qx);
       if (gs.length) ws.push(...secs.filter((d) => speaksOf(`${d.h} ${d.en || ''} ${d.t}`, gs) && subsOf(d.t).size).slice(0, 2));
-      const write = (skip) => answer(env, day, promptOf(q, ws, hist, 'web', { how: hway, mean, mem, parts, more: CLEAR + '\nجاوب عن كل حالة أو فئة بالسؤال بسطر لحالها، والجرعة مع وحدتها زي ما هي بالنتيجة، وعدد المرات بلغة الجواب («4 مرات باليوم»)، وما تكتب كلام إنجليزي بحروف عربية. اللي مش بالنتائج احكي إنه مش موجود فيها. نتيجة جنبها سنة هي قديمة: اعتمد على الأحدث إذا فيه الجواب.' }), null, undefined, false, 1800, { strong: true, skip, hedge: HEDGE_HARD, until: Date.now() + 20000 });
+      const write = (skip, within) => answer(env, day, promptOf(q, ws, hist, 'web', { how: hway, mean, mem, parts, more: CLEAR + '\nجاوب عن كل حالة أو فئة بالسؤال بسطر لحالها، والجرعة مع وحدتها زي ما هي بالنتيجة، وعدد المرات بلغة الجواب («4 مرات باليوم»)، وما تكتب كلام إنجليزي بحروف عربية. اللي مش بالنتائج احكي إنه مش موجود فيها. نتيجة جنبها سنة هي قديمة: اعتمد على الأحدث إذا فيه الجواب.' }), null, undefined, false, 1800, { strong: true, skip, within, hedge: HEDGE_HARD, until: Date.now() + 20000 });
       const check1 = async (g) => {
         if (!g || asksBack(clean(g))) return null;
         let r2 = clean(g);
@@ -1731,7 +1731,7 @@ async function duckOf(path, body, env, now, ip, origin) {
       };
       let g = await lap('write', write()), t2 = await check1(g);
       // the sources are there and this writer did not use them: another one, once
-      if (g && !t2) { g = await lap('write', write(new Set([g.p]))); t2 = await check1(g); }
+      if (g && !t2) { g = await lap('write', write(new Set([g.p]), 8000)); t2 = await check1(g); }
       if (!t2) return null;
       // a patient he asked about and nothing here speaks of: said, not passed over
       let no = asksDose ? unsaid(t2.a, qx) : [];
@@ -1746,7 +1746,8 @@ async function duckOf(path, body, env, now, ip, origin) {
       t2.chk.v = 'web';
       return { g, t: t2, ws };
     };
-    const asksDose = !mode && DOSE_Q.test(qx);
+    // what is asked, not its choices: «b) A single dose» sent an MCQ about UTI to the web for a dose (2026-12-23)
+    const asksDose = !mode && DOSE_Q.test(qx.replace(/\sa[).]\s.*\sb[).]\s.*/i, ''));
     const canWeb = risky && !mode && !hints && !file && !seen && !img && !pairs.length;
     // before the review, which takes up to 10 s: what the code alone sees is enough to know that the notes do not have it
     let tr = null, src2 = null, done = false, tried = false, alone = false;

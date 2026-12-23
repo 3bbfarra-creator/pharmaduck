@@ -1004,6 +1004,14 @@ await item(55, 'the web search does not wait for a silent Google: the next sourc
   } finally { globalThis.fetch = g0; }
 });
 
+await item(56, '«dose» only among an MCQ\'s choices is not a question about a dose: no web search; asked in the question itself, it is', async () => {
+  const main = 'Answer: a) A 2-week course [1].', web = () => { n++; return []; };
+  let n = 0;
+  const go = async (q) => { n = 0; const r = await ask({ q, ids: near(/UTI/).slice(0, 3) }, { main, tavily: web, web0: 1 }, { TAVILY_API_KEY: 't' }); return { r, n }; };
+  const a = await go('A patient failing a 7-10-day course for relapsing UTI should next receive:\na) A 2-week course\nb) A single dose\nc) No therapy'), b = await go('What is the maximum daily dose of nitrofurantoin in UTI?');
+  return all({ mcq: a.n === 0 && /2-week/.test(a.r.a), reviewed: !!(a.r.chk && a.r.chk.ver), dose: b.n > 0 });
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);
