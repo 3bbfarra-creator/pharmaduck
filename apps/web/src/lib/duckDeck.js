@@ -140,15 +140,17 @@ export const fillQ = (d, pos) => [
 // the sections a deck reads: its topic, and each slide's own subject. Searched as one line, the slides together found what they
 // share and not what each is about: the types of a class were in the notes, and the slide on them came out empty (2026-12-23)
 const LOOK = { mech: 'mechanism of action', class: 'classification generations types selective', uses: 'indications', ae: 'adverse effects', ci: 'contraindications interactions' };
-export async function idsOf(d, slides = [], route = '') {
+// `was`: the second try, deeper and with the sections the first one did not have in front
+export async function idsOf(d, slides = [], route = '', was = null) {
   const qs = [d.topic, ...slides.map((s) => `${d.topic} ${s.t} ${(s.p || []).map((x) => LOOK[x]).join(' ')}`)];
   try {
-    const l = await Promise.all(qs.map((q, k) => searchNotes(q.slice(0, 400), route, k ? 3 : 20))), out = new Set();
+    const l = await Promise.all(qs.map((q, k) => searchNotes(q.slice(0, 400), route, k ? (was ? 8 : 3) : 20))), out = new Set();
     // the sections named after the topic first: «β-blockers» itself came 12th, after every section that only mentions them
     const tw = words(d.topic), own = (x) => tw.length > 0 && tw.every((w) => words(`${x.h} ${x.en}`).includes(w));
     l[0].filter(own).slice(0, 4).forEach((x) => out.add(x.i));
-    for (let k = 0; k < 6; k++) l.forEach((x) => x[k] && out.add(x[k].i));
-    return Array.from(out).slice(0, DECK_IDS);
+    for (let k = 0; k < (was ? 8 : 6); k++) l.forEach((x) => x[k] && out.add(x[k].i));
+    const all = Array.from(out);
+    return (was ? [...all.slice(0, 2), ...all.slice(2).filter((x) => !was.includes(x)).slice(0, DECK_IDS / 2), ...all.slice(2)].filter((x, k, a) => a.indexOf(x) === k) : all).slice(0, DECK_IDS);
   } catch { return []; }
 }
 
@@ -209,6 +211,60 @@ export function fillOf(j, pos, plan, src) {
   });
   return out;
 }
+
+/* ===== writing the slides ===== */
+const MIN_PTS = 3, ARB = /[\u0621-\u064A]/;
+// a slide in the deck's language: its lines are Arabic, or none is
+const inLang = (s, lang) => { const n = s.pts.filter((x) => ARB.test(x.t)).length; return lang === 'en' ? n === 0 : n >= s.pts.filter((x) => x.t).length / 2; };
+const okSlide = (s, lang) => !!s && s.pts.length >= MIN_PTS && inLang(s, lang);
+// two tries of one slide: the one in the right language, and the points of both when neither has enough
+function better(a, b, lang) {
+  if (!a || !b) return a || b;
+  if (inLang(a, lang) !== inLang(b, lang)) return inLang(a, lang) ? a : b;
+  const [x, y] = b.pts.length >= a.pts.length ? [b, a] : [a, b];
+  if (x.pts.length >= MIN_PTS || x.lay === 'compare') return x;
+  const had = new Set(x.pts.map((p) => (p.h || p.t).toLowerCase()));
+  return { ...x, pts: [...x.pts, ...y.pts.filter((p) => !had.has((p.h || p.t).toLowerCase()))].slice(0, 5), refs: [...x.refs, ...y.refs.filter((q) => !x.refs.some((z) => z.h === q.h))] };
+}
+const redoQ = (d) => `\n\nمهم: المحاولة السابقة طلعت ناقصة. كل سلايد من هدول ${MIN_PTS} نقاط على الأقل، كل نقطة إلها سطر بالمقاطع المعطاة، ولغة كل النقاط: ${LANG_SAY[d.lang] || LANG_SAY.en}.`;
+/* All the slides left, FILL_N at a time. A slide that came out empty, with fewer than three points or in another language is written
+   once more by itself with other sections of the notes, free, before it is said to have no source (owner, 2026-12-23: three slides
+   «had no source», and one tap on «كمّل الباقي» wrote them from the notes).
+   ask(q, { ids, redo }) → the worker's answer · on({ slides, … }) after each part → the deck's new fields */
+export async function writeDeck(d, { ask, route = '', on = () => {}, say = () => {} }) {
+  const cur = { slides: { ...d.slides }, rev: undefined, nosrc: [], left: d.left, nums: d.nums || [] };
+  const slideAt = (k) => d.plan.slides[k];
+  const part = async (pos, ids, redo) => {
+    const r = await ask(fillQ(d, pos) + (redo ? redoQ(d) + '\n\nJSON فقط.' : ''), { ids, redo, pos });
+    const rev = (r.chk && r.chk.rev) || null;
+    if (rev) cur.rev = { out: ((cur.rev || {}).out || 0) + (rev.out || 0), un: ((cur.rev || {}).un || 0) + (rev.n && !rev.by ? 1 : 0) };
+    if (typeof r.left === 'number') cur.left = r.left;
+    // numbers the sources never say (workers/transfer/src/duckTrust.js numCheck): listed on the card to check
+    if (r.chk && r.chk.nums) cur.nums = Array.from(new Set([...cur.nums, ...r.chk.nums.map((x) => x.n)])).slice(0, 20);
+    return { got: fillOf(jsonOf(r.a), pos, d.plan, r.src), cut: !!(rev && rev.cut) };
+  };
+  for (const pos of chunksOf({ ...d, slides: cur.slides })) {
+    say(Object.keys(cur.slides).length + 1);
+    const ids = await idsOf(d, pos.map(slideAt), route), one = await part(pos, ids);
+    let { got } = one;
+    const weak = pos.filter((k) => !okSlide(got[slideAt(k).i], d.lang));
+    let cut = one.cut;
+    if (weak.length) {
+      try {
+        const two = await part(weak, await idsOf(d, weak.map(slideAt), route, ids), true);
+        weak.forEach((k) => { const i = slideAt(k).i, s = better(got[i], two.got[i], d.lang); if (s) got = { ...got, [i]: s }; });
+        cut = cut || two.cut;
+      } catch (e) { if (!Object.keys(got).length) throw e; }
+    }
+    if (!Object.keys(got).length && !cut) { const e = new Error('bad'); e.code = 'bad'; throw e; }
+    if (cut) cur.nosrc = [...cur.nosrc, ...pos.map((k) => slideAt(k).i).filter((i) => !got[i])];
+    Object.assign(cur.slides, got);
+    on({ ...cur, slides: { ...cur.slides } });
+  }
+  return cur;
+}
+// all of it from outside the notes: only when no slide was proven from them
+export const allOut = (d) => !!d.rev && d.rev.out > 0 && !Object.values(d.slides || {}).some((s) => (s.refs || []).length);
 
 /* ===== the .pptx ===== */
 export const fileName = (d) => (str(d.plan && d.plan.title, 60) || 'presentation').replace(/[\\/:*?"<>|]+/g, '').trim() + '.pptx';
