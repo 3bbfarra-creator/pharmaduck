@@ -238,7 +238,8 @@ UPDATE dev_chal SET data = json_set(data, '$.cover', '/og/library.jpg') WHERE sl
 UPDATE dev_chal SET data = json_set(data, '$.cover', '/og/biopharmaceutics.jpg') WHERE slug = 'u-biopharmaceutics-pharmacokinetics' AND json_extract(data, '$.cover') IS NULL;
 -- «اسأل البطة» (2026-12-20, src/duck.js): questions a day per device/network, and the Drive library's text for search
 -- (filled by duck-read.mjs; duck_word = which pieces have a word, src/duckLib.js)
-CREATE TABLE IF NOT EXISTS duck_use (who TEXT NOT NULL, day TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (who, day));
+CREATE TABLE IF NOT EXISTS duck_use (who TEXT NOT NULL, day TEXT NOT NULL, n INTEGER NOT NULL,
+  prop INTEGER NOT NULL DEFAULT 0, deck INTEGER NOT NULL DEFAULT 0, exam INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (who, day));   -- the three: ensure() in src/duck.js adds them to an older table
 CREATE TABLE IF NOT EXISTS duck_piece (id INTEGER PRIMARY KEY, s TEXT NOT NULL, c TEXT NOT NULL, h TEXT NOT NULL, r TEXT NOT NULL, t TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS duck_word (b INTEGER PRIMARY KEY, v TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS duck_near (h TEXT PRIMARY KEY, v TEXT NOT NULL);

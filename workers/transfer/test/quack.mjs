@@ -1702,6 +1702,40 @@ await item(112, 'the exam shapes read in 37 Drive files (2026-12-23): true/false
     exam: file('اختبارات', 'x.pdf', [text, q(1), text]) === 'eee' });
 });
 
+// the meter (owner, 2026-12-23): an older table without the three columns, on purpose
+await item(113, 'the meter: used, limit and parts from the server, nothing counted by asking; a returned question goes down; a key counts apart and falls back to the site', async () => {
+  const { L, D } = await sqlite(`CREATE TABLE sessions (token_hash TEXT PRIMARY KEY, account TEXT, seen INTEGER); CREATE TABLE accounts (id TEXT PRIMARY KEY, email TEXT, email_ok INTEGER, avatar TEXT)`);
+  const M = await import(pathToFileURL(path.join(SRC, 'duck.js')) + '?113'), now = Date.now(), day = new Date(now).toISOString().slice(0, 10), g0 = globalThis.fetch;
+  const e = { ...env(), DB: D, ADMIN_EMAILS: 'boss@x.co' }, go = async (p, b = {}) => { const r = await M.duck(p, { id: 'devM', ...b }, e, now, '7.7.7.7', 'https://x'); return { s: r[0], ...r[1] }; };
+  const ids = near(/furosemide/i).slice(0, 2), t = 'الـ furosemide بيثبط Na-K-2Cl [1].', ask = (q, b) => { cache.clear(); return go('/duck/ask', { q, ids, ...b }); };
+  const login = (tok, id, email) => { L.prepare('INSERT INTO accounts VALUES (?, ?, 1, NULL)').run(id, email); L.prepare('INSERT INTO sessions VALUES (?, ?, ?)').run(crypto.createHash('sha256').update(tok).digest('hex'), id, now); };
+  const crypto = await import('node:crypto'), T1 = 'student-token-1234567890', T2 = 'owner-token-1234567890ab';
+  login(T1, 'u1', 's@x.co'); login(T2, 'u2', 'boss@x.co');
+  let state = 200;
+  globalThis.fetch = async (u, o = {}) => {
+    if (!/generativelanguage/.test(String(u))) return g0(u, o);
+    const j = (st, x) => new Response(JSON.stringify(x), { status: st, headers: { 'content-type': 'application/json' } });
+    if (!o.body) return j(200, { models: [] });
+    return state === 429 ? j(429, { error: { details: [{ violations: [{ quotaId: 'GenerateRequestsPerDay', quotaValue: '20' }] }] } }) : j(200, { candidates: [{ content: { parts: [{ text: t }] } }] });
+  };
+  try {
+    S = { main: t };
+    const zero = await go('/duck/use'), again = await go('/duck/use'), one = await ask('شو آلية الـ furosemide؟');
+    const same = await go('/duck/ask', { q: 'شو آلية الـ furosemide؟', ids });
+    const deck = await ask('خطة عرض عن furosemide', { mode: 'deck', find: 'furosemide' });
+    S = {}; const none = await ask('ليش furosemide بيعمل hypokalemia؟'); S = { main: t };
+    const k0 = await go('/duck/use', { gkey: 'K'.repeat(39) }), k1 = await ask('متى بنعطي furosemide؟', { gkey: 'K'.repeat(39) });
+    state = 429; const k2 = await ask('وين بيشتغل furosemide؟', { gkey: 'K'.repeat(39) }), k3 = await go('/duck/use', { gkey: 'K'.repeat(39) });
+    const acct = await go('/duck/use', { token: T1 }), own = await go('/duck/use', { token: T2 });
+    L.prepare("UPDATE duck_use SET n = 80 WHERE who = 'dt:devM'").run(); const phone = await go('/duck/use', { token: T1 });
+    const u = (x) => x.use && `${x.use.used}/${x.use.max}`;
+    return all({ zero: u(zero) === '0/25' && u(again) === '0/25' && zero.use.up === 60, at: zero.use.at === Date.parse(day) + 864e5, one: u(one) === '1/25', kept: same.cached ? u(same) === '1/25' : u(same) === '2/25',
+      deck: deck.use.by.deck >= (deck.s === 200 && !deck.none ? 1 : 0) && deck.use.by.prop === 0, back: none.s === 503 ? u(none) === u(deck) : !!none.use,
+      k0: k0.use.own.used === 0 && k0.use.own.max === 300, k1: k1.use.own.used === 1 && u(k1) === u(none), k2: k2.use.own.used === 1 && k2.use.own.out === 1 && k2.use.used === k1.use.used + 1, k3: k3.use.own.out === 1,
+      acct: u(acct) === '0/60' && acct.use.up === undefined, owner: own.use.free === 1 && own.use.max === undefined, phone: u(phone) === '0/5' }) === true || JSON.stringify([zero, one.use, same.use, same.cached, deck.s, deck.use, none.s, none.use, k0.use, k1.use, k2.use, k3.use, acct, own, phone]);
+  } finally { globalThis.fetch = g0; }
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);

@@ -1,5 +1,6 @@
 // «اسأل البطة» (2026-12-20): a study duck that answers from the site's own «شرح».
 //   (src also carries sc: the section's scene and im: its pictures [[url, ar, en]], shown under the answer)
+//   POST /duck/use { id, token } → { use }: the student's day for the meter (useOf), no model asked and nothing counted
 //   (every request may carry gkey: the student's own Gemini key, see ownAnswer(); POST /duck/key { gkey, id } tries one)
 //   POST /duck/ask   { q, ids: [section ids], route, id: device, h: [{ q, a }] the chat's last turns, context only,
 //                      mode: 'teach' | 'quiz' (a chapter's step, MODES) | 'deck' | 'deckfill' (a presentation, JSON; find: its topic
@@ -63,39 +64,67 @@ const CAND_LIB = 10;
 const UP_TTL = 10 * 60 * 1000;
 const UP_ID = /^u:([a-z0-9][a-z0-9-]{0,60}):(\d{1,4})$/;
 
-let ready = false;
+let ready = false, split = false;
+const KINDS = ['prop', 'deck', 'exam'];   // what a student's day went on, in the same row as its count: no extra write; the rest are questions
 async function ensure(env) {
   if (ready) return;
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS duck_use (who TEXT NOT NULL, day TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (who, day))').run();
+  const has = () => env.DB.prepare(`SELECT ${KINDS.join(', ')} FROM duck_use LIMIT 0`).all().then(() => true, () => false);
+  split = await has();
+  if (!split) {
+    for (const k of KINDS) try { await env.DB.prepare(`ALTER TABLE duck_use ADD COLUMN ${k} INTEGER NOT NULL DEFAULT 0`).run(); } catch (e) { /* there already */ }
+    split = await has();
+  }
   ready = true;
 }
-// adds one to `who` today and says whether it is still within `max`
-async function bump(env, who, day, max) {
-  const r = await env.DB.prepare('INSERT INTO duck_use (who, day, n) VALUES (?, ?, 1) ON CONFLICT (who, day) DO UPDATE SET n = n + 1 RETURNING n')
+// adds one to `who` today and says whether it is still within `max`; kind: one of KINDS, counted beside it
+async function bump(env, who, day, max, kind = '') {
+  const k = split && KINDS.includes(kind) ? kind : '';
+  const r = await env.DB.prepare(k ? `INSERT INTO duck_use (who, day, n, ${k}) VALUES (?, ?, 1, 1) ON CONFLICT (who, day) DO UPDATE SET n = n + 1, ${k} = ${k} + 1 RETURNING n`
+    : 'INSERT INTO duck_use (who, day, n) VALUES (?, ?, 1) ON CONFLICT (who, day) DO UPDATE SET n = n + 1 RETURNING n')
     .bind(who, day).first();
   return (r ? r.n : 1) <= max ? max - (r ? r.n : 1) : -1;
 }
 
 // a question that got no answer is not taken from the day's allowance
-const giveBack = async (env, whos, day) => { try { for (const w of whos) await env.DB.prepare('UPDATE duck_use SET n = n - 1 WHERE who = ? AND day = ? AND n > 0').bind(w, day).run(); } catch (e) { /* the count stays */ } };
+const giveBack = async (env, whos, day) => {
+  const k = split && env.U && KINDS.includes(env.U.kind) ? env.U.kind : '';
+  try { for (const w of whos) await env.DB.prepare(`UPDATE duck_use SET n = n - 1${k && /^[adk]:/.test(w) ? `, ${k} = MAX(0, ${k} - 1)` : ''} WHERE who = ? AND day = ? AND n > 0`).bind(w, day).run(); } catch (e) { /* the count stays */ }
+};
 // the owner's account has no daily limits and is not counted (owner, 2026-12-22); the AI providers' own free limits still hold
 const boss = async (env, body, now) => { try { return isAdminAcct(env, body && body.token ? await accountOf(env, body.token, now) : null); } catch (e) { return false; } };
 // one question off the day: the account's (or the guest device's), then the device's total whoever is signed in on it
 // (owner, 2026-12-22: a new account on the same phone is not a new 60), then, for a guest, the network's. What a later limit refuses is given back.
+const limitsOf = (env, acct, dev, ip) => [[acct ? 'a:' + acct.id : 'd:' + dev, acct ? +env.DUCK_ACCOUNT_DAY || 60 : +env.DUCK_DEVICE_DAY || 25], ['dt:' + dev, +env.DUCK_DEVICE_MAX || 85],
+  // a whole university is one network: only guests are counted by it (owner, 2026-12-23)
+  ...(acct ? [] : [['ip:' + ip, +env.DUCK_IP_DAY || 200]])];
 export async function spend(env, day, acct, dev, ip) {
   if (isAdminAcct(env, acct)) return { left: undefined, back: async () => undefined };
-  const all = [[acct ? 'a:' + acct.id : 'd:' + dev, acct ? +env.DUCK_ACCOUNT_DAY || 60 : +env.DUCK_DEVICE_DAY || 25], ['dt:' + dev, +env.DUCK_DEVICE_MAX || 85],
-    // a whole university is one network: only guests are counted by it (owner, 2026-12-23)
-    ...(acct ? [] : [['ip:' + ip, +env.DUCK_IP_DAY || 200]])];
+  const all = limitsOf(env, acct, dev, ip);
   const took = [];
   let left = Infinity;
   for (const [who, max] of all) {
-    const n = await bump(env, who, day, max);
+    const n = await bump(env, who, day, max, took.length ? '' : (env.U || {}).kind);
     took.push(who);
     if (n < 0) { await giveBack(env, took, day); return { no: [429, { error: !acct && took.length === 1 ? 'guest' : 'limit' }] }; }
     if (!who.startsWith('ip:')) left = Math.min(left, n);
   }
   return { left, back: async () => { await giveBack(env, took, day); return left + 1; } };
+}
+/* The meter (owner, 2026-12-23): where a student's day stands, only read, never counted. { used, max, by, at: when it starts again,
+   up: an account's limit, for a guest, own: the same of his key (own.out: Google said its day is over), free: no limit }.
+   max is lower than the usual limit when the device's or the network's own limit comes first: what is shown as left is really left. */
+async function useOf(env, body, day, now, ip, own) {
+  const dev = String((body && body.id) || '').replace(/[^a-z0-9]/gi, '').slice(0, 40);
+  if (!dev) return null;
+  const acct = body.token ? await accountOf(env, body.token, now) : null;
+  if (isAdminAcct(env, acct)) return { free: 1 };
+  const all = limitsOf(env, acct, dev, ip), whos = [...all.map(([w]) => w), ...(own ? ['k:' + dev, 'kx:' + dev] : [])];
+  const r = await env.DB.prepare(`SELECT * FROM duck_use WHERE day IN (?, 'x') AND who IN (${whos.map(() => '?').join()})`).bind(day, ...whos).all();
+  const row = (w) => (r.results || []).find((x) => x.who === w) || { n: 0 };
+  const see = (w, lim, left = Infinity) => { const x = row(w), used = Math.max(0, Math.min(x.n, lim)); return { used, max: used + Math.max(0, Math.min(lim - used, left)), by: Object.fromEntries(KINDS.map((k) => [k, x[k] || 0])) }; };
+  return { ...see(...all[0], Math.min(...all.slice(1).map(([w, m]) => m - row(w).n))), at: Date.parse(day) + 864e5, ...(acct ? {} : { up: +env.DUCK_ACCOUNT_DAY || 60 }),
+    ...(own ? { own: { ...see('k:' + dev, OWN_DAY), ...(row('kx:' + dev).n * 60000 > now ? { out: 1 } : {}) } } : {}) };
 }
 // said when nothing the review could stand behind is left (owner, 2026-12-22); the chat puts «دوّر عالإنترنت» under it
 const isEn = (q) => !/[\u0600-\u06FF]/.test(q);
@@ -844,7 +873,7 @@ export const orderOf = (strong) => {
    Google's models are asked with it first; when they give nothing, the site's allowance pays and the usual chain answers. */
 const OWN_RE = /^[\w.-]{20,200}$/;
 const OWN_DAY = 300;   // a device's requests a day with its own key: the search and the second reader are still the site's
-const ownSick = new Map(), ownGood = new Map();   // «id:model» → until · id → until (a key Google accepted in the last hour)
+const ownSick = new Map(), ownDay = new Map(), ownGood = new Map();   // «id:model» → until · id → until (a key Google accepted in the last hour); ownDay: the ones whose day is over
 const ownRef = (e) => !!e && (e.status === 401 || e.status === 403 || (e.status === 400 && /api.?key/i.test(String(e.message))));
 async function ownAnswer(env, prompt, img, sys, big, max, opt) {
   const O = env.OWN;
@@ -852,16 +881,16 @@ async function ownAnswer(env, prompt, img, sys, big, max, opt) {
   const e2 = Object.assign(Object.create(env), { GEMINI_API_KEY: O.key });
   const end = Math.min(opt.within ? Date.now() + opt.within : Infinity, opt.until || Infinity);
   const ids = await modelsOf(env, 'gemini');
+  const nameOf = (m) => { const want = env[m.v] || m.want; return !ids || !ids.length || ids.includes(want) ? want : ids.find((x) => m.like.test(x) && !NOT_CHAT.test(x)); };
   const one = async (m) => {
-    const want = env[m.v] || m.want, model = !ids || !ids.length || ids.includes(want) ? want : ids.find((x) => m.like.test(x) && !NOT_CHAT.test(x));
-    const k = `${O.id}:${model}`;
+    const model = nameOf(m), k = `${O.id}:${model}`;
     if (!model || (img && !SEES.test(model)) || (big && !LONG.test(model)) || (ownSick.get(k) || 0) > Date.now()) return null;
     try {
       const a = await askGemini(e2, model, prompt, opt.quick ? false : m.think === 'low' ? 'low' : m.think !== false, img, sys, !opt.quick, max);
       return a ? { a, by: m.id, p: 'gemini', own: 1 } : null;
     } catch (e) {
       if (ownRef(e)) O.bad = true;
-      else ownSick.set(k, e && e.quota && e.quota.per === 'day' ? googleBack() : Date.now() + (modelErr(e) ? sickFor(e) : 60000));
+      else if (e && e.quota && e.quota.per === 'day') { ownSick.set(k, googleBack()); ownDay.set(k, googleBack()); O.hit = true; } else ownSick.set(k, Date.now() + (modelErr(e) ? sickFor(e) : 60000));
       if (opt.why) opt.why.push(`own ${m.id}: ${(e && e.status) || 'no reply'}`);
       return null;
     }
@@ -881,6 +910,11 @@ async function ownAnswer(env, prompt, img, sys, big, max, opt) {
       if (m && (x.id === m.id || on.size < 3)) break;
     }
   }
+  // every Google model says this key's day is over: kept for the meter, once
+  if (O.hit && CHAIN.filter((m) => m.p === 'gemini').map(nameOf).every((x) => !x || (ownDay.get(`${O.id}:${x}`) || 0) > Date.now())) {
+    O.hit = false;
+    try { await env.DB.prepare("INSERT OR REPLACE INTO duck_use (who, day, n) VALUES (?, 'x', ?)").bind('kx:' + O.dev, Math.floor(googleBack() / 60000)).run(); } catch (e) { /* the next question says it */ }
+  }
   return null;
 }
 // does Google accept the key (its model list: costs nothing); remembered an hour
@@ -893,13 +927,14 @@ async function ownOk(env) {
     return true;
   } catch (e) { if (ownRef(e)) O.bad = true; return false; }
 }
-// who pays for a question: the student's key, or the day's allowance (`pay`), also when the key turns out to have nothing left
+// who pays for a question: the student's key, or the day's allowance (`pay`), also when the key turns out to have nothing left:
+// only one of the two is counted
 async function gate(env, day, dev, pay) {
   const O = env.OWN;
-  if (!O || !(await ownOk(env)) || (await bump(env, 'k:' + dev, day, OWN_DAY)) < 0) return pay();
+  if (!O || !(await ownOk(env)) || (await bump(env, 'k:' + dev, day, OWN_DAY, (env.U || {}).kind)) < 0) return pay();
   let c = null;
-  O.pay = async () => { c = c || pay(); const x = await c; if (x.no) O.no = x.no; return !x.no; };
-  return { left: undefined, back: async () => { const x = await c; return x && x.back ? x.back() : undefined; } };
+  O.pay = async () => { if (!c) { c = pay(); await giveBack(env, ['k:' + dev], day); } const x = await c; if (x.no) O.no = x.no; return !x.no; };
+  return { left: undefined, back: async () => { if (!c) { await giveBack(env, ['k:' + dev], day); return undefined; } const x = await c; return x && x.back ? x.back() : undefined; } };
 }
 // POST /duck/key { gkey, id } → { state }: «اربط مفتاحك», one tiny question with the key
 async function keyCheck(env, body, day, ip) {
@@ -912,6 +947,7 @@ async function keyCheck(env, body, day, ip) {
   try {
     await askGemini(Object.assign(Object.create(env), { GEMINI_API_KEY: env.OWN.key }), (await pick(env, m)) || m.want, 'رد بكلمة وحدة بس: تمام', false, null, '.', false, 20);
     ownGood.set(env.OWN.id, Date.now() + 3600000);
+    await env.DB.prepare("DELETE FROM duck_use WHERE who = ? AND day = 'x'").bind('kx:' + dev).run();   // the last key's day, not this one's
     return [200, { state: 'ok' }];
   } catch (e) {
     if (/location/i.test(String(e && e.message))) return [200, { state: 'region' }];
@@ -1347,9 +1383,14 @@ export async function duck(path, body, env1, now, ip, origin) {
     await ensure(env); await startReads(env, now);
     if (!roomFor(env, 'all') && path !== '/duck/check') return rest;   // the developers' check still opens, and says so
     r = await withKey(path, body, env, now, ip, origin);
+    // where the day stands now goes with every answer that may have cost something, a refused or a returned one too
+    if (!inner && r && r[1].error !== 'closed' && /^\/duck\/(use|ask|see|verify)$/.test(path) && !(body && body.exam)) {
+      try { const use = await useOf(env, body, new Date(now).toISOString().slice(0, 10), now, ip, gkeyOf(body) && r[1].own !== 'bad'); if (use) r = [r[0], { ...r[1], use }]; } catch (e) { /* the meter asks again */ }
+    }
     return r;
   } catch (e) { if (outOfReads(e)) return rest; throw e; } finally { if (!inner) await saveUse(env, r, now); await saveReads(env); }
 }
+const gkeyOf = (body) => (body && typeof body.gkey === 'string' && OWN_RE.test(body.gkey.trim()) ? body.gkey.trim() : '');
 async function withKey(path, body, env0, now, ip, origin) {
   // «امتحن Quack» (owner, 2026-12-23: «خليه يمتحنه زي كإنه طالب»): a question goes the student's whole way, with no kept answer and nobody's
   // allowance, and `ran` says what each model did with it (answer() fills env.EXAM), `all` who could have been asked
@@ -1357,9 +1398,9 @@ async function withKey(path, body, env0, now, ip, origin) {
     const ran = [], r = await duckOf(path, body, Object.assign(Object.create(env0), { EXAM: ran }), now, ip, origin);
     return r && [r[0], { ...r[1], ran: ran.slice(), all: CHAIN.map((m) => m.id) }];
   }
-  const key = body && typeof body.gkey === 'string' && OWN_RE.test(body.gkey.trim()) ? body.gkey.trim() : '';
+  const key = gkeyOf(body);
   if (!key || env0.OWN) return duckOf(path, body, env0, now, ip, origin);
-  const env = Object.assign(Object.create(env0), { OWN: { key, id: await sha(key) } }), O = env.OWN;
+  const env = Object.assign(Object.create(env0), { OWN: { key, id: await sha(key), dev: String(body.id || '').replace(/[^a-z0-9]/gi, '').slice(0, 40) } }), O = env.OWN;
   let r = await duckOf(path, body, env, now, ip, origin);
   if (!r) return r;
   if (r[0] === 503 && O.no) r = O.no;
@@ -1368,7 +1409,7 @@ async function withKey(path, body, env0, now, ip, origin) {
   return O.bad ? [r[0], { ...r[1], own: 'bad' }] : r;
 }
 // what a student uses; the lists, the deploy's own calls and the developers' tools check for themselves
-const GATED = /^\/duck\/(?:ask|see|key|route|mem|verify|p(?:find|get|check))$/;
+const GATED = /^\/duck\/(?:ask|see|key|use|route|mem|verify|p(?:find|get|check))$/;
 async function duckOf(path, body, env, now, ip, origin) {
   store.use(env);
   const day = new Date(now).toISOString().slice(0, 10);
@@ -1383,6 +1424,7 @@ async function duckOf(path, body, env, now, ip, origin) {
     return [200, { open: await mayUse(env, body && body.token, now) }];
   }
   if (GATED.test(path) && !(await mayUse(env, body && body.token, now))) return [403, { error: 'closed' }];
+  if (path === '/duck/use') return [200, {}];   // the meter alone: duck() adds it
   if (path === '/duck/usage') {
     if (!(await devCall(env, body, now))) return [403, { error: 'dev' }];
     return [200, await usage(env, now, CHAIN.map((m) => ({ id: m.id, cap: capOf(env, m), google: m.p === 'gemini' })), (await hashes(origin)).filter(Boolean).length)];
