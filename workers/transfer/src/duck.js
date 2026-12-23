@@ -474,7 +474,7 @@ async function askOpenAi(P, key, model, prompt, img = null, sys = SYSTEM, max = 
   const r = await fetch(P.chat, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...(P.nokey ? {} : { Authorization: `Bearer ${key}` }), 'User-Agent': UA, ...(P.headers || {}) },
-    body: JSON.stringify({ model, messages: [{ role: 'system', content: sys }, { role: 'user', content: img ? [{ type: 'text', text: prompt }, { type: 'image_url', image_url: { url: img.url } }] : prompt }], temperature: 0.2, max_tokens: max, ...(extra || {}) }),
+    body: JSON.stringify({ model, messages: [{ role: 'system', content: sys }, { role: 'user', content: img ? [{ type: 'text', text: prompt }, { type: 'image_url', image_url: { url: P.raw64 ? img.b64 : img.url } }] : prompt }], temperature: 0.2, max_tokens: max, ...(extra || {}) }),
     signal: AbortSignal.timeout(wait),
   });
   // a model that refuses the provider's extra setting: once more without it
@@ -519,7 +519,8 @@ const PROV = {
   groq: { name: 'groq', key: 'GROQ_API_KEY', chat: 'https://api.groq.com/openai/v1/chat/completions', models: 'https://api.groq.com/openai/v1/models' },
   // Z.ai (owner, 2026-12-21): GLM-4.7-Flash and GLM-4.5-Flash are free with no trial clock, commercial use allowed.
   // Its free plan allows few requests at once: a 429 from it is that moment, not its day (modelErr).
-  zai: { name: 'zai', key: 'ZAI_API_KEY', chat: 'https://api.z.ai/api/paas/v4/chat/completions', models: 'https://api.z.ai/api/paas/v4/models' },
+  // `raw64`: its docs send a picture as plain base64, with no «data:» before it
+  zai: { name: 'zai', key: 'ZAI_API_KEY', raw64: true, chat: 'https://api.z.ai/api/paas/v4/chat/completions', models: 'https://api.z.ai/api/paas/v4/models' },
   // OVHcloud AI Endpoints (owner, 2026-12-22: «خلي يكون مجاني»): asked with no key on purpose, which is free at 2 requests a
   // minute per model and IP address (Cloudflare's addresses are shared, so it may be busy); with a key it is paid. A 429 is
   // that minute, not its day (modelErr). Its data terms were not read, so `open`: no student's file or picture goes to it.
@@ -646,6 +647,12 @@ const CHAIN = [
   // DeepSeek V4.1 Flash trained further (owner, 2026-12-23); without thinking a long answer takes 8 s instead of 33
   { id: 'particle', p: 'kilo', v: 'KILO_MODEL_2', want: 'particle-ai/particle-1:free', like: /^particle-ai\/.*:free$/i, day: 200, extra: { reasoning: { enabled: false } } },
   { id: 'kilo', p: 'kilo', v: 'KILO_MODEL', want: 'prime-intellect/intellect-4:free', like: /^(prime-intellect\/.*:free|upstage\/solar.*free)$/i, day: 200, extra: { reasoning: { effort: 'low' } } },
+  // Free with nothing to sign up for (owner, 2026-12-23: «ضيف اللي ما بيحتاج شي»), Beam and GLM-4.6V in LAST. Glyph writes good Arabic but takes
+  // 20 s; Beam takes 4 s, and said twice that stopping the ACE inhibitor is what harms the kidney. Both keep what they are sent
+  // (`open`). GLM-4.6V-Flash is small (9B): `eyes`, it is asked only when there is a picture
+  { id: 'glyph', p: 'kilo', v: 'KILO_MODEL_3', want: 'stealth/glyph-cluster', like: /^stealth\/glyph/i, day: 100 },
+  { id: 'beam', p: 'kilo', v: 'KILO_MODEL_4', want: 'reflection/beam-contributor', like: /^reflection\/beam-contributor/i, day: 100 },
+  { id: 'glmv', p: 'zai', v: 'ZAI_MODEL_V', want: 'glm-4.6v-flash', like: /^glm-4\.6v-flash$/i, unlisted: true, eyes: true, day: 200, extra: { thinking: { type: 'disabled' } } },
 ];
 const keyOf = (m) => (m.p === 'cf' ? 'AI' : PROV[m.p].key);
 const CHECK_N = 4;   // models in one /duck/check call
@@ -659,7 +666,7 @@ async function run(env, m, model, prompt, img, sys, max = 1800) {
 // the models that read pictures (owner, 2026-12-20: «امكانية ارسال صور»): only they are asked when a picture goes with the
 // question; by the model picked today, so a stand-in that can't see is skipped
 // Groq's Qwen 3.8 sees too, on an allowance that is not Google's (2026-12-23: every other one here was Google's, all out at once)
-const SEES = /gemini|gemma-[34]|qwen3\.8|llama-4|maverick|scout|vision|pixtral/i;
+const SEES = /gemini|gemma-[34]|qwen3\.8|glm-[\d.]+v|llama-4|maverick|scout|vision|pixtral/i;
 
 // «افحص الموديلات» on /dev: one short question to every provider, not counted in its day (it costs one request each)
 // not named `check`: duck() has a `const check` of its own (the check question), which hid it and broke the button
@@ -770,11 +777,11 @@ const HARD = ['groq2', 'zai', 'openrouter', 'particle', 'gemini', 'gemma4', 'ope
 // Flash-Lite is kept for the answers and the router
 // The 26B is a mixture of experts, much quicker than the dense 31B; Flash-Lite is asked beside it when it is slow, so a picture never
 // waits for one busy model
-const READ = ['gemma', 'gemini', 'gemma4', 'qwen'];
+const READ = ['gemma', 'gemini', 'gemma4', 'qwen', 'glmv'];
 // a question answered from the picture itself: only models that see. Gemma goes without thinking, or it spends its tokens on it
-const LOOK = ['gemini36', 'gemini3p', 'gemini2', 'qwen', 'gemma', 'gemma4', 'gemini', 'gemini31', 'helium'];
+const LOOK = ['gemini36', 'gemini3p', 'gemini2', 'qwen', 'gemma', 'gemma4', 'gemini', 'gemini31', 'helium', 'glmv'];
 // a drawing past the student's own few of the day (DUCK_DRAW_DAY): models with a bigger day, the strong ones only when none answers
-const LOOK2 = ['qwen', 'gemma4', 'gemma', 'gemini', 'gemini31'];
+const LOOK2 = ['qwen', 'gemma4', 'gemma', 'gemini', 'gemini31', 'glmv'];
 // a table of doses is read, not looked at (owner, 2026-12-23): Flash-Lite and Qwen see it well enough, and a second model reviews it
 const SCAN = ['gemini', 'qwen', 'gemini31', 'gemma4', 'gemma'];
 const EYES = { look: LOOK, look2: LOOK2, scan: SCAN };
@@ -791,7 +798,9 @@ const NIGHT_HARD = ['zai', 'particle', 'gemma4'], NIGHT_READ = ['gemma', 'gemma4
 // Google's 20-a-day models are for hard and risky questions (owner, 2026-12-22): an easy one reaches them only when nobody else answers
 const FEW = ['gemini2', 'gemini36', 'gemini3p', 'hydrogen', 'helium'];
 // Groq's Qwen is kept for pictures (2026-12-23: text reviews had spent its day by the morning)
-const EASY = [...CHAIN.filter((m) => !FEW.includes(m.id) && m.id !== 'qwen'), CHAIN.find((m) => m.id === 'qwen'), ...CHAIN.filter((m) => FEW.includes(m.id))];
+// LAST: after even Google's 20-a-day ones, since a wrong explanation is worse than one of those spent
+const LAST = ['beam', 'glmv'];
+const EASY = [...CHAIN.filter((m) => ![...FEW, ...LAST, 'qwen'].includes(m.id)), ...['qwen', ...FEW, ...LAST].map((id) => CHAIN.find((m) => m.id === id))];
 export const orderOf = (strong) => {
   if (!strong) return EASY;
   // copying what is written needs no thinking
@@ -898,6 +907,7 @@ async function answer(env, day, prompt, img, sys, big, max = 1800, opt = {}) {
   const soon = [];   // full for this minute only, or overloaded at Google a moment (503): asked again after the others, 3 times at most
   const one = async (m) => {
     if ((opt.skip && opt.skip.has(m.p)) || opt.not === m.id) return null;
+    if (m.eyes && !img) return null;
     if ((opt.mine || img) && (PROV[m.p] || {}).open) return null;
     if (!hasKey(env, m) || ((img || big) && m.p === 'cf')) return null;
     let model = m.p === 'cf' ? cfOf(env, m) : await pick(env, m);
