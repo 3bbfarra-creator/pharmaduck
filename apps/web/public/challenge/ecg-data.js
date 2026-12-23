@@ -420,5 +420,14 @@
     nstemi: ['ألم صدر بيروح وبييجي من مبارح.', 'ضغط على صدره وهو قاعد، ومدخّن.', 'ضيق نفس وتعب من ساعتين، وعمرها 70.']
   };
 
-  window.PD_ECG = { P, VIEWS, leadsOf, gameLeads, START, startIds, SHIFT, SITES, SLIDERS, SRC, groups, cases, close, beat, SITE_ART, lessons, culprits, rulers, pairs };
+  /* الشرائط الحقيقية: القاعدتين المسموحين بس، والاستشهاد زي ما كل صفحة بتطلبه */
+  const REAL_PN = ['Pollard T, et al. PhysioNet as a global platform for biomedical research. Nature Health (2026)', 'https://doi.org/10.1038/s44360-026-00096-z'];
+  const REAL_DB = {
+    ptb: { n: 'PTB-XL 1.0.3', lic: ['CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'], cut: 'أخذنا جزء من الـ leads، والإشارة زي ما هي', cite: [['Wagner P, Strodthoff N, Bousseljot R, Samek W, Schaeffter T. PTB-XL, a large publicly available electrocardiography dataset (version 1.0.3). PhysioNet (2022). RRID:SCR_007345', 'https://doi.org/10.13026/kfzx-aw45'], ['Wagner P, et al. PTB-XL, a large publicly available electrocardiography dataset. Scientific Data (2020)', 'https://doi.org/10.1038/s41597-020-0495-6'], REAL_PN] },
+    mit: { n: 'MIT-BIH Arrhythmia 1.0.0', lic: ['ODC-By 1.0', 'https://opendatacommons.org/licenses/by/1-0/'], cut: 'مقصوص ومعدّل معدل العينات من 360 لـ <bdi dir="ltr">500 Hz</bdi>. الـ lead هي <bdi>MLII</bdi>، قريبة كثير من <bdi>II</bdi>', cite: [['Moody GB, Mark RG. MIT-BIH Arrhythmia Database (version 1.0.0). PhysioNet (2005)', 'https://doi.org/10.13026/C2F305'], ['Moody GB, Mark RG. The impact of the MIT-BIH Arrhythmia Database. IEEE Eng in Med and Biol 20(3):45-50 (2001)', 'https://pubmed.ncbi.nlm.nih.gov/11446209/'], REAL_PN] }
+  };
+  // بيكتبه build-ecg-real.mjs من اللي وافق عليهم صاحب الموقع بس (ok بـ ecg-real-picks.mjs)
+  const REAL = {};
+
+  window.PD_ECG = { P, VIEWS, leadsOf, gameLeads, START, startIds, SHIFT, SITES, SLIDERS, SRC, groups, cases, close, beat, SITE_ART, lessons, culprits, rulers, pairs, REAL, REAL_DB };
 })();

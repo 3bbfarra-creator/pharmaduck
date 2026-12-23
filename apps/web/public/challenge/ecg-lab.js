@@ -1,5 +1,6 @@
 /* PharmaDuck — «اقرأ الشريط» window.pdEcgLab (2026-12-22): ألعاب مختبر تخطيط القلب، جوّا تبويب read بـ ecg.js.
    name شو الحالة؟ · drug مين السبب؟ · ruler قيس بإيدك · twin توأم التخطيط · shift المناوبة
+   real شريط حقيقي (ورا SHOW_ECG_REAL، ومن 6 حالات وطالع): الخيارات من الحالات اللي إلها شريط حقيقي بس، وبعد الجواب بيطلع المرسوم.
    name إلها مستويين: «البداية» (D.startIds) و«كل الحالات». وأسئلة مسار «ابدأ هون» بتمشي على نفس الشاشة (quiz).
    كل شريط من seed جديد مع تغيير بسيط ضمن حدود الحالة (pdEcg.vary). وصف الشريط (look) بيحكي الشكل، مش الاسم. */
 (() => {
@@ -10,9 +11,10 @@
     drug: ['💊', 'مين السبب؟', 'مين من أدوية المريض عمل المشكلة'],
     ruler: ['📏', 'قيس بإيدك', 'مسطرتين لقياس PR و QRS و QT'],
     twin: ['👀', 'توأم التخطيط', 'شريطين بيتشابهوا، وين الفرق'],
-    shift: ['🚨', 'المناوبة', 'عشر مرضى بالوقت: شريط وسطر عن المريض، وإنت بتقرر']
+    shift: ['🚨', 'المناوبة', 'عشر مرضى بالوقت: شريط وسطر عن المريض، وإنت بتقرر'],
+    real: ['🫀', 'شريط حقيقي', 'شريط من مريض حقيقي وأربع خيارات']
   };
-  let A = null, host = null, g = null, timer = 0;
+  let A = null, host = null, g = null, timer = 0, wait = 0;
   const seed = () => 1 + Math.floor(Math.random() * 1e6), shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const $ = (s) => host.querySelector(s);
   const stopT = () => { clearInterval(timer); timer = 0; };
@@ -31,13 +33,13 @@
   const level = () => A.st.start.lvl || (A.st.start.pass ? 'all' : 'start');
   function mount(el, api) {
     set(el, api); const lv = level(), S = A.st.start, bestOf = (k) => (k === 'name' && lv === 'start' ? S.best : A.st.best[k]);
-    const item = ([k, [ic, t, d]]) => `<button type="button" class="ec-item" data-game="${k}"><span class="no">${ic}</span><span><b>${t}</b><small>${d}</small>${bestOf(k) != null ? `<small>أحسن نتيجة: ${bestOf(k)}</small>` : ''}</span></button>`, all = Object.entries(GAMES);
+    const item = ([k, [ic, t, d]]) => `<button type="button" class="ec-item" data-game="${k}"><span class="no">${ic}</span><span><b>${t}</b><small>${d}</small>${bestOf(k) != null ? `<small>أحسن نتيجة: ${bestOf(k)}</small>` : ''}</span></button>`, all = Object.entries(GAMES).filter(([k]) => k !== 'real' || Object.keys(A.REAL).length >= 6);
     el.innerHTML = `<p class="ec-mut">كل شريط بينرسم جديد، فما في صور تحفظها. النتيجة على جهازك بس.</p>${item(all[0])}
       <div class="ec-row" role="group" aria-label="مستوى «شو الحالة؟»"><span class="ec-mut">المستوى:</span>${LEVELS.map(([k, n]) => `<button type="button" class="ec-btn" data-lvl="${k}" aria-pressed="${k === lv}">${n}</button>`).join('')}</div>
       <div class="ec-list">${all.slice(1).map(item).join('')}</div>${S.pass ? '' : '<p class="ec-mut">أسهل بعد ما تخلص البداية</p>'}`;
   }
   function set(el, api) {
-    A = api; host = el; stopT(); g = null; A.clean();
+    A = api; host = el; stopT(); g = null; wait++; A.clean();
     el.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset; if (d.game) start(d.game); else if (d.lvl) { A.st.start.lvl = d.lvl; A.save(); mount(host, A); $(`[data-lvl=${d.lvl}]`).focus({ preventScroll: true }); } else if (d.pick != null) pick(+d.pick); else if (d.next != null) next(); else if (d.again) start(d.again); else if (d.see) { stopT(); A.goCase(d.see); } else if (d.menu != null) { if (g && g.path) A.up(); else mount(host, A); } else if (d.measure != null) check(); };
   }
   /* سؤال «شو الحالة؟»: الخيارات من الـ pool بس، والقريبين كثير (close) برّا */
@@ -47,7 +49,21 @@
   }
   /* بالبداية الـ lead لازم تكون مشتركة مع خيار ثاني من نفس السؤال، وإلا اسمها بيكشف الجواب */
   function names(pool, list) { const small = pool.length < A.D.cases.length; return list.map((id) => { const o = ask(id, pool, 4); return { t: tape(id, from(A.D.gameLeads(id, small ? o : pool))), o }; }); }
+  /* الشريط الحقيقي ممكن يكون معه أكثر من إشي، فـ not بتشيل الخيارات اللي صح كمان. والـ lead لازم تكون مشتركة مع خيار ثاني، والحالة اللي ما بتزبط بتطلع برّا */
+  function realList(R) {
+    const ids = Object.keys(R), of = (id) => R[id].on || R[id].leads, not = (a, b) => (R[a].not || []).includes(b) || (A.D.close[a] || []).includes(b);
+    return shuffle(ids).flatMap((id) => {
+      const fit = shuffle(ids.filter((x) => x !== id && !not(id, x) && !not(x, id))), L = from(of(id).filter((l) => fit.some((x) => of(x).includes(l)))), pal = fit.find((x) => of(x).includes(L));
+      return L && fit.length > 2 ? [{ id, lead: L, t: { id }, o: shuffle([id, pal, ...fit.filter((x) => x !== pal).slice(0, 2)]) }] : [];
+    }).slice(0, N);
+  }
+  function startReal() {
+    const me = ++wait; A.clean(); g = null; host.innerHTML = '<div class="ec-row"><button type="button" class="ec-btn" data-menu>الألعاب</button></div><p class="ec-mut" role="status">بنزّل الشرائط…</p>';
+    A.realLoad().then(() => { if (me !== wait || !host.isConnected) return; g = { k: 'real', list: realList(A.REAL), i: 0, ok: 0, done: false }; screen(); })
+      .catch(() => { if (me === wait && host.isConnected) host.insertAdjacentHTML('beforeend', '<p class="ec-p">ما نزلت الشرائط. شيّك النت.</p><button type="button" class="ec-btn pri" data-game="real">جرّب كمان مرة</button>'); });
+  }
   function start(k, only) {
+    stopT(); if (k === 'real') return startReal();
     const D = A.D, ids = D.cases.map((c) => c.id); let list, lvl = '';
     if (k === 'name') {
       lvl = only && !D.startIds.includes(only) ? 'all' : level();   // «جرّبني» من حالة برّا الثمانية: كل الحالات لهالجولة بس
@@ -74,14 +90,14 @@
 
   function screen() {
     const r = g.list[g.i], { tx } = A, C = A.caseOf; g.done = false; A.clean();
-    const Q = { name: 'شو الحالة؟', ruler: `قيس الـ ${(r.key || '').toUpperCase()}: ${ART[r.key]}`, shift: 'شو قرارك؟' };
+    const Q = { name: 'شو الحالة؟', real: 'شو الحالة؟', ruler: `قيس الـ ${(r.key || '').toUpperCase()}: ${ART[r.key]}`, shift: 'شو قرارك؟' };
     host.innerHTML = `<div class="ec-row" style="justify-content:space-between"><button type="button" class="ec-btn" data-menu>${g.path ? 'المسار' : 'الألعاب'}</button><b>${g.path ? g.path.t : GAMES[g.k][1]} · <bdi dir="ltr">${g.i + 1}/${g.list.length}</bdi></b>${g.k === 'shift' ? `<b data-clock dir="ltr" aria-label="الوقت الباقي">${clock()}</b>` : `<span>${g.ok} صح</span>`}</div>
       ${g.k === 'twin' ? `<h2 class="ec-p"><b>أي شريط هو ${tx(C(r.ask).ar)}؟</b></h2>${[0, 1].map((n) => `<div class="ec-card"><div data-s="${n}"></div><button type="button" class="ec-opt" data-pick="${n}" style="justify-content:center"><i aria-hidden="true"></i><span>هاد الشريط</span></button></div>`).join('')}`
-    : `${r.who || r.q ? `<div class="ec-card"><p>${tx(r.who || r.q.who)}</p></div>` : ''}<div data-s="0"></div><h2 class="ec-p"><b>${tx(g.k === 'drug' ? r.q.ask || 'مين من أدويته الأقرب يكون السبب؟' : Q[g.k])}</b></h2>
+    : `${r.who || r.q ? `<div class="ec-card"><p>${tx(r.who || r.q.who)}</p></div>` : ''}<div data-s="0"></div>${g.k === 'real' ? A.realSrc(A.REAL[r.id]) : ''}<h2 class="ec-p"><b>${tx(g.k === 'drug' ? r.q.ask || 'مين من أدويته الأقرب يكون السبب؟' : Q[g.k])}</b></h2>
         ${g.k === 'ruler' ? '<div class="ec-card"><p class="ec-mut">اسحب الخطين على الشريط. بالكيبورد: الأسهم.</p><p class="ec-p" aria-live="polite">المسافة: <b data-ms dir="ltr"></b> = <b data-sq dir="ltr"></b> مربع صغير</p><button type="button" class="ec-btn pri" data-measure>هاد قياسي</button></div>'
-      : `<div class="ec-qs">${g.k === 'name' ? r.o.map((id, i) => opt(`${tx(C(id).ar)} <small class="ec-en">${A.esc(C(id).en)}</small>`, i)).join('') : g.k === 'drug' ? r.o.map((x, i) => opt(`<bdi dir="ltr">${A.esc(x)}</bdi>`, i)).join('') : TRI.map((x, i) => opt(x[1], i)).join('')}</div>`}`}
+      : `<div class="ec-qs">${g.k === 'name' || g.k === 'real' ? r.o.map((id, i) => opt(`${tx(C(id).ar)} <small class="ec-en">${A.esc(C(id).en)}</small>`, i)).join('') : g.k === 'drug' ? r.o.map((x, i) => opt(`<bdi dir="ltr">${A.esc(x)}</bdi>`, i)).join('') : TRI.map((x, i) => opt(x[1], i)).join('')}</div>`}`}
       <div data-fb aria-live="polite"></div>`;
-    g.s = (g.k === 'twin' ? r.t : [r.t]).map((t, n) => show($(`[data-s="${n}"]`), t));
+    g.s = (g.k === 'twin' ? r.t : [r.t]).map((t, n) => (g.k === 'real' ? A.strip($('[data-s="0"]'), { samples: A.realTape(r.id, r.lead), tag: r.lead, aria: A.REAL[r.id].look }) : show($(`[data-s="${n}"]`), t)));
     if (g.k === 'ruler') ruler(r);
     A.top();
   }
@@ -98,7 +114,13 @@
       const right = r.t.findIndex((t) => t.id === r.ask); answers(right, i); r.t.forEach((t, n) => { reveal(g.s[n], t.id); g.s[n].box.setAttribute('title', C(t.id).ar); });
       return feedback(i === right, `${tx(r.q.why)}<br>الأول ${tx(C(r.t[0].id).ar)}، والثاني ${tx(C(r.t[1].id).ar)}.`, r.ask);
     }
-    const c = C(r.t.id); reveal(g.s[0], c.id);
+    const c = C(r.t.id);
+    if (g.k === 'real') {
+      const right = r.o.indexOf(r.id), R = A.REAL[r.id]; answers(right, i); feedback(i === right, `${tx(c.ar)}: ${tx(R.look)}`, r.id);
+      const d = document.createElement('div'); d.className = 'ec-card'; d.style.marginTop = '10px'; d.innerHTML = '<p class="ec-mut">المرسوم لنفس الحالة:</p><div></div>'; $('.ec-why').after(d);
+      const t = tape(r.id, R.site ? A.D.SITES[R.site].lead : r.lead); return void show(d.lastChild, t, { highlight: c.focus || [] });
+    }
+    reveal(g.s[0], c.id);
     if (g.k === 'name') { const right = r.o.indexOf(c.id); answers(right, i); feedback(i === right, `${tx(c.ar)}: ${tx(c.what)}`, c.id); }
     else if (g.k === 'drug') { const right = r.o.indexOf(r.q.a); answers(right, i); feedback(i === right, tx(r.q.why), c.id); }
     else { const right = TRI.findIndex((x) => x[0] === c.tri); answers(right, i); feedback(i === right, `${tx(c.ar)}. ${tx(c.triWhy)}`, c.id); }
@@ -143,5 +165,5 @@
     feedback(right && place, right && !place ? `الطول قريب، بس المكان مش الـ ${key.toUpperCase()}. بينقاس ${ART[key]}.` : `إنت قست ${ms(b - a)}، والقياس ${ms(real)}. بينقاس ${ART[key]}.`, r.t.id);
   }
   const back = () => { if (!g && !(host && host.isConnected && $('[data-menu]'))) return false; mount(host, A); return true; };
-  window.pdEcgLab = { mount, start, back, quiz, rounds: (api, n) => { A = api; return pathList(n); } };   // rounds: لـ check-ecg.mjs
+  window.pdEcgLab = { mount, start, back, quiz, rounds: (api, n) => { A = api; return pathList(n); }, realRounds: (api) => { A = api; return realList(api.REAL); } };   // rounds: لـ check-ecg.mjs
 })();
