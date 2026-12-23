@@ -981,6 +981,19 @@ await item(53, 'a hard question: a silent GLM is waited for 3 s, then Flash-Lite
   } finally { globalThis.fetch = g0; }
 });
 
+// a risky question: its reviewers were waited for one after another, 10 s in all (owner, 2026-12-23)
+await item(54, 'a risky answer whose first reviewer is silent is reviewed by the next one, after 2.5 s', async () => {
+  let n = 0;
+  const AI = { run: async (model, o) => {
+    if (o.text) return { data: o.text.map(() => null) };
+    if (!/مراجع علمي/.test(o.messages[0].content)) throw new Error('no');
+    if (n++) return { response: '{"bad":[]}' };
+    return new Promise((ok, no) => { setTimeout(() => no(new Error('late')), 9000).unref(); });
+  } };
+  const t0 = Date.now(), r = await ask({ q: 'ليش ما بنعطي tetracycline للأطفال؟', ids: near(/tetracycline/i).slice(0, 2) }, { main: 'لأن الـ tetracycline بيترسب بالأسنان والعظم [1].' }, { AI }), ms = Date.now() - t0;
+  return all({ reviewed: !!(r.chk && r.chk.ver && /^cf/.test(r.chk.ver.by)), next: n === 2, quick: ms > 2300 && ms < 6000 });
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);

@@ -1162,7 +1162,7 @@ async function trust(env, day, { q, a, secs, file, seen, hist, p, verify, dose =
   const srcText = [q, ...secs.map((d) => `${d.h} ${d.en || ''} ${d.t}`), file ? file.t : '', seen || '', ...hist.map((x) => x.q)].join('\n');
   let ver = null, cur = a;
   if (verify) {
-    const got = await answer(env, day, verifyPrompt(q, lc.a, secs, [seen ? `نص صورة الطالب:\n${seen}` : '', file ? `ملف الطالب:\n${file.t.slice(0, 6000)}` : ''].filter(Boolean).join('\n\n'), how), null, VERIFY_SYS, false, 1200, { strong: 'check', skip: new Set([p]), mine: !!(file || seen), within: env.NIGHT ? 40000 : WITHIN_VER });
+    const got = await answer(env, day, verifyPrompt(q, lc.a, secs, [seen ? `نص صورة الطالب:\n${seen}` : '', file ? `ملف الطالب:\n${file.t.slice(0, 6000)}` : ''].filter(Boolean).join('\n\n'), how), null, VERIFY_SYS, false, 1200, { strong: 'check', skip: new Set([p]), mine: !!(file || seen), within: env.NIGHT ? 40000 : WITHIN_VER, hedge: env.NIGHT ? 0 : HEDGE_SEE });
     const bad = got ? verifyOf(got.a, lc.a) : null;
     // the notes decide (duckTrust.js applyVer): a correction quoted from them replaces the line, an unbacked line is left out
     if (bad && bad.off) return { off: bad.off };
@@ -1611,7 +1611,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   const lead = () => (pic ? eyes : strong);
   const t0 = Date.now(), why = [];   // why: what each model that did not answer said, sent back with the reply
   const ask = (o, bg, mx, op) => answer(env, day, promptOf(q, secs, hist, mode, { how: hway, mean, img: !!pic, file, seen, mem, parts, check, more: [study && !hints ? CLEAR : '', which ? whichAsk(which) : '', pairs.length && mode === 'ddi' && !hints ? ddiAsk(q, pairs) : ''].filter(Boolean).join('\n'), ...o }), pic, sys, bg, mx, { ...op, why });
-  let got = await ask({}, big, max, { strong: lead(), mine: !!(file || seen), hedge: img ? (few ? HEDGE_DRAW : HEDGE_PIC) : mode0 === 'pwrite' ? HEDGE_ASK : big || max > 1800 ? 0 : strong === 'hard' ? HEDGE_HARD : HEDGE_ASK,
+  let got = await ask({}, big, max, { strong: lead(), mine: !!(file || seen), hedge: img ? (few ? HEDGE_DRAW : HEDGE_PIC) : mode0 === 'pwrite' ? HEDGE_ASK : big || max > 1800 ? 0 : strong ? HEDGE_HARD : HEDGE_ASK,
     // a part of the proposal: one busy model is not waited for alone, and the card asks again by itself when none answers
     ...(mode0 === 'pwrite' ? { within: 50000 } : img && seen && !big ? { within: WITHIN_PIC } : {}) });
   // no model that sees has any left today: what was read in the picture is enough for any model
@@ -1718,7 +1718,7 @@ async function duckOf(path, body, env, now, ip, origin) {
       // what the notes say of this group comes too: a warning may be only there
       const gs = asksDose ? [] : groupsOf(qx);
       if (gs.length) ws.push(...secs.filter((d) => speaksOf(`${d.h} ${d.en || ''} ${d.t}`, gs) && subsOf(d.t).size).slice(0, 2));
-      const write = (skip) => answer(env, day, promptOf(q, ws, hist, 'web', { how: hway, mean, mem, parts, more: CLEAR + '\nجاوب عن كل حالة أو فئة بالسؤال بسطر لحالها، والجرعة مع وحدتها زي ما هي بالنتيجة، وعدد المرات بلغة الجواب («4 مرات باليوم»)، وما تكتب كلام إنجليزي بحروف عربية. اللي مش بالنتائج احكي إنه مش موجود فيها. نتيجة جنبها سنة هي قديمة: اعتمد على الأحدث إذا فيه الجواب.' }), null, undefined, false, 1800, { strong: true, skip, hedge: HEDGE_ASK, until: Date.now() + 20000 });
+      const write = (skip) => answer(env, day, promptOf(q, ws, hist, 'web', { how: hway, mean, mem, parts, more: CLEAR + '\nجاوب عن كل حالة أو فئة بالسؤال بسطر لحالها، والجرعة مع وحدتها زي ما هي بالنتيجة، وعدد المرات بلغة الجواب («4 مرات باليوم»)، وما تكتب كلام إنجليزي بحروف عربية. اللي مش بالنتائج احكي إنه مش موجود فيها. نتيجة جنبها سنة هي قديمة: اعتمد على الأحدث إذا فيه الجواب.' }), null, undefined, false, 1800, { strong: true, skip, hedge: HEDGE_HARD, until: Date.now() + 20000 });
       const check1 = async (g) => {
         if (!g || asksBack(clean(g))) return null;
         let r2 = clean(g);
@@ -1734,7 +1734,7 @@ async function duckOf(path, body, env, now, ip, origin) {
       let no = asksDose ? unsaid(t2.a, qx) : [];
       if (no.length) {
         // asked alone, from the same results
-        const g2 = await answer(env, day, promptOf(`${what || q}: ${no.map((k) => groupAr(k)).join(' و')} قديش الجرعة القصوى؟`, ws, [], 'web', { en, mean: `${mean || q} — only the dose for ${no.map(groupEn).join(' and ')}`, more: 'سطر واحد بس لكل فئة، بيبدأ باسمها، والجرعة مع وحدتها زي ما هي بالنتيجة.' }), null, undefined, false, 600, { strong: true, hedge: HEDGE_ASK, until: Date.now() + 10000 });
+        const g2 = await answer(env, day, promptOf(`${what || q}: ${no.map((k) => groupAr(k)).join(' و')} قديش الجرعة القصوى؟`, ws, [], 'web', { en, mean: `${mean || q} — only the dose for ${no.map(groupEn).join(' and ')}`, more: 'سطر واحد بس لكل فئة، بيبدأ باسمها، والجرعة مع وحدتها زي ما هي بالنتيجة.' }), null, undefined, false, 600, { strong: true, hedge: HEDGE_HARD, until: Date.now() + 10000 });
         const c2 = g2 ? guarded(tidyRefs(clean(g2)), { secs: ws, asked: q, full: `${q}\n${mean}`, hist: [], own: '', web: true }) : null;
         const ls = c2 && !c2.dose && !c2.group ? c2.lc.a.split('\n').filter((l) => hasRefs(l) && hasAmount(l) && no.some((k) => !unsaid(l, qx).includes(k))) : [];
         if (ls.length) { t2.a += '\n' + ls.join('\n'); t2.chk.lines = [...t2.chk.lines, ...ls.map(() => 'ok')]; no = unsaid(t2.a, qx); }
@@ -1770,7 +1770,7 @@ async function duckOf(path, body, env, now, ip, origin) {
     }
     // another provider writes it again
     const again = async () => {
-      const g = await ask({ check: false, more: 'جاوب عن السؤال مباشرة، وما ترد بسؤال. جرعة أو رقم مش بالمقاطع ما تكتبه: احكي الجواب بدونه (مثلاً اسم الدواء وليش).' }, big, max, { strong: lead(), mine: !!(file || seen), skip: new Set([got.p]), hedge: big ? 0 : HEDGE_ASK, until: Date.now() + 25000 });
+      const g = await ask({ check: false, more: 'جاوب عن السؤال مباشرة، وما ترد بسؤال. جرعة أو رقم مش بالمقاطع ما تكتبه: احكي الجواب بدونه (مثلاً اسم الدواء وليش).' }, big, max, { strong: lead(), mine: !!(file || seen), skip: new Set([got.p]), hedge: big ? 0 : HEDGE_HARD, until: Date.now() + 25000 });
       if (!g) return null;
       const r2 = clean(g), t2 = await trust(env, day, { q: mean ? `${q}\n(المقصود: ${mean})` : q, a: tidyRefs(r2), secs, file, seen, hist, p: g.p, verify: true, dose, asked: q, how: hway });
       return t2.off || asksBack(t2.a) || hollow(t2.a, r2, q, isDoseNote) ? null : { g, t: t2 };

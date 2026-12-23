@@ -13,6 +13,9 @@ const WHY = { find: 'المعلومة ما كانت بالمقاطع', read: 'ف
 // worker duck.js ranOf() and answer()
 const NO = { late: 'كان لسا بيكتب وسبقه غيره', slow: 'طوّل وما رد', day: 'خلصت حصته اليوم', min: 'وصل حد الدقيقة', busy: 'مزحوم عند الشركة', rest: 'فشل قبل شوي، فانترك يرتاح', empty: 'رجّع رد فاضي', paid: 'صار بده دفع', key: 'المفتاح مرفوض', gone: 'الموديل مش موجود عندهم', nokey: 'ما إله مفتاح', blind: 'ما بيشوف صور', open: 'ممكن يحفظ الصور، فما بنبعتله', long: 'النص طويل عليه', err: 'خطأ' };
 const nos = (m) => Object.entries(m.no).sort((a, z) => z[1] - a[1]).map(([k, n]) => `${NO[k] || k} (${n})`).join(' · ');
+const PART = { route: 'فهم', find: 'بحث', ans: 'كتابة', ver: 'مراجعة' };
+const sec = (ms) => Math.round(ms / 100) / 10;
+const parts = (st) => Object.entries(PART).map(([k, v]) => `${v} ${sec(st[k] || 0)}`).join(' · ');
 const nameOf = (id) => NAME[id] || id;
 
 export default function DuckEval() {
@@ -33,6 +36,8 @@ export default function DuckEval() {
   const models = byModel(log), did = models.filter((m) => m.n).sort((a, z) => z.n - a.n);
   const help = models.filter((m) => !m.n && m.help), not = models.filter((m) => !m.n && !m.help);
   const idle = ((run && run.all) || []).filter((id) => !models.some((m) => m.id === id));
+  const timed = log.filter((x) => x.st), slow = timed.slice().sort((a, z) => z.ms - a.ms).slice(0, 3);
+  const mean = Object.fromEntries(Object.keys(PART).map((k) => [k, timed.reduce((s, x) => s + (x.st[k] || 0), 0) / (timed.length || 1)]));
   const wrong = log.filter((x) => x.r !== 'ok');
   const Row = ({ m, cls, side }) => (
     <div className={'pd-dkm-row ' + cls}>
@@ -60,7 +65,7 @@ export default function DuckEval() {
         <div className="pd-dkm">
           <p className="pd-dv-dim">{new Date(run.at).toLocaleString('ar')} · {log.length} من {run.n} سؤال</p>
           <div className={'pd-dkm-row ' + (pct >= 80 ? 'ok' : pct >= 60 ? 'warn' : 'bad')}>
-            <span className="pd-dkm-name"><b>كواك: {pct}%</b><small>{Math.round(log.reduce((s, x) => s + x.ms, 0) / log.length / 100) / 10} ث للسؤال</small></span>
+            <span className="pd-dkm-name"><b>كواك: {pct}%</b><small>{sec(log.reduce((s, x) => s + x.ms, 0) / log.length)} ث للسؤال</small></span>
             <span className="pd-dkm-st"><small>صح {count('ok')} · غلط {count('bad')} · ما حسم {count('none')}{count('err') ? ` · ولا موديل رد ${count('err')}` : ''}</small></span>
             {wrong.length > 0 && <button type="button" className="pd-dke-more" onClick={() => setOpen(!open)}>{open ? 'سكّر' : 'شوف الغلط'}</button>}
             {open && (
@@ -69,6 +74,12 @@ export default function DuckEval() {
               </ol>
             )}
           </div>
+          {timed.length > 0 && (
+            <div className="pd-dkm-row">
+              <span className="pd-dkm-name"><b>وين راح الوقت (بالثواني)</b><small>المعدل: {parts(mean)}</small></span>
+              <ol className="pd-dke-wrong">{slow.map((x, k) => <li key={k} dir="auto"><b>{x.q}</b><small dir="rtl">{sec(x.ms)} ث: {parts(x.st)}{x.by ? ` · ${nameOf(x.by)}` : ''}</small></li>)}</ol>
+            </div>
+          )}
           {did.length > 0 && <b>مين جاوب</b>}
           {did.map((m) => <Row key={m.id} m={m} cls={m.ok / m.n >= 0.8 ? 'ok' : m.ok / m.n >= 0.6 ? 'warn' : 'bad'} side={<><b>{m.n} {m.n > 10 || m.n === 1 ? 'سؤال' : 'أسئلة'}</b><small>صح {m.ok} · غلط {m.bad}{m.none ? ` · ما حسم ${m.none}` : ''}{m.help ? ` · وساعد ${m.help}` : ''}</small></>} />)}
           {help.length > 0 && <b>ساعد بس (قرأ صورة أو راجع جواب)</b>}

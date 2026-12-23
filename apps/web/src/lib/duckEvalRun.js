@@ -8,7 +8,7 @@ import { molQuestions, molPic } from '@/lib/molPic';
 /* The run of «امتحن Quack» (components/DuckEval.jsx draws it), in the background: lib/devRun.js. Each question goes the way a
    student's does (owner, 2026-12-23: «خليه يمتحنه زي كإنه طالب بيبعت أسئلة واكيد الموديلات بتتبدل لحالها»): the router, the search, whichever
    model answers, the review. The worker's `ran` says what each model did with it.
-   res: { at, beat, n, want: { subj, n }, log: [{ q, right, got, r: 'ok' | 'bad' | 'none' | 'err', by, ms, ran, why, a }], all, qs, end }
+   res: { at, beat, n, want: { subj, n }, log: [{ q, right, got, r: 'ok' | 'bad' | 'none' | 'err', by, ms, st (ms of each part), ran, why, a }], all, qs, end }
    qs (the questions) is kept until the run is whole, so one that was cut goes on with the very same questions. */
 export const NAME = { gemini: 'Gemini Flash-Lite', mistral: 'Mistral Saba', gemini2: 'Gemini Flash', gemma: 'Gemma 4 26B (Google)', gemma4: 'Gemma 4 31B (Google)', hydrogen: 'Gemini 4 Hydrogen', gemini36: 'Gemini 3.6 Flash', gemini3p: 'Gemini 3 Flash Preview', gemini31: 'Gemini 3.1 Flash-Lite', particle: 'Kilo · Particle-1', kilo: 'Kilo · INTELLECT-4 / Solar', glyph: 'Kilo · Glyph Cluster', beam: 'Kilo · Beam', glmv: 'Z.ai · GLM-4.6V (صور)', clod: 'Gemma 4 31B (CLōD)', helium: 'Gemini Helium', zai: 'Z.ai · GLM Flash', cerebras: 'Cerebras', groq: 'Groq · GPT-OSS 20B', groq2: 'Groq · GPT-OSS 120B', qwen: 'Groq · Qwen 3', llama4: 'Groq (4)', sambanova: 'SambaNova · DeepSeek', sambanova2: 'SambaNova · Qwen', ollama: 'Ollama Cloud', openrouter: 'OpenRouter · GLM', openrouter2: 'OpenRouter · INTELLECT-4', cf: 'Cloudflare · Llama 3.3', cf2: 'Cloudflare · Qwen', cf3: 'Cloudflare · Llama 4' };
 const L = 'abcdefgh';
@@ -55,6 +55,7 @@ export function letterOf(a, q) {
 async function send(q, T) {
   const text = textOf(q), t0 = Date.now();
   let ran = [], opt = {}, img = null;
+  let route = 0;
   if (q.mol) {
     img = await molPic(q.mol);
     const s = await seePic(img, 1);
@@ -63,6 +64,7 @@ async function send(q, T) {
   } else {
     let r = null;
     try { r = (await twPost('/duck/rtest', { q: text, hint: hintOf(text) || undefined })).out; } catch { /* the chat then asks as it is */ }
+    route = Date.now() - t0;
     if (T.stopped()) return null;
     if (r && (r.say || r.ask)) return { a: r.say || r.ask, by: 'duck', ran, ms: Date.now() - t0, note: 'رد عليه كإنه مش سؤال' };
     const s = r && r.steps && r.steps.length === 1 ? r.steps[0] : null;
@@ -70,7 +72,7 @@ async function send(q, T) {
     else if (r && r.steps && r.sure === 2) return { a: '', by: 'duck', ran, ms: Date.now() - t0, note: `فهمه طلب أداة (${r.steps.map((x) => x.do).join('، ')})` };
   }
   const x = await askDuck(text, '', [], { ...opt, exam: 1 });
-  return { ...x, ran: [...ran, ...(x.ran || [])], ms: Date.now() - t0 };
+  return { ...x, ran: [...ran, ...(x.ran || [])], ms: Date.now() - t0, st: { route, ...x.ms } };
 }
 
 async function work(cut, want, T) {
@@ -99,7 +101,7 @@ async function work(cut, want, T) {
     if (!x || (T.stopped() && !x.a)) break;
     if (x.all) r.all = x.all;
     const real = !!NAME[x.by], got = x.err ? -1 : letterOf(x.a, q);
-    Object.assign(row, { by: real ? x.by : '', ms: x.ms || 0, ran: (x.ran || []).map(({ id, r: s, msg }) => ({ id, r: s, ...(s === 'err' && msg ? { msg } : {}) })), ...(x.note ? { note: x.note } : {}) });
+    Object.assign(row, { by: real ? x.by : '', ms: x.ms || 0, ...(x.st ? { st: x.st } : {}), ran: (x.ran || []).map(({ id, r: s, msg }) => ({ id, r: s, ...(s === 'err' && msg ? { msg } : {}) })), ...(x.note ? { note: x.note } : {}) });
     // no model wrote it (all were out: the notes word for word, or «busy»)
     row.r = x.err || (!real && !x.note && !x.none) ? 'err' : got === q.a ? 'ok' : got < 0 ? 'none' : 'bad';
     if (['bad', 'none'].includes(row.r)) {
