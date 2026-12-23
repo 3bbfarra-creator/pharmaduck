@@ -125,7 +125,7 @@ if (fs.existsSync(path.join(TOP, '../../apps/web/public/duck/vh.json'))) {
     const w = {}; w.window = w; try { vm.runInNewContext(fs.readFileSync(path.join(CH, f + '.js'), 'utf8'), w, { timeout: 5000 }); } catch { return []; }
     return Object.values(w).filter((x) => Array.isArray(x)).flat().map((r) => ({ q: r && r.q, r: r && Array.isArray(r.o) ? r.o[typeof r.a === 'number' ? r.a : r.c] : '' })).filter((x) => typeof x.q === 'string' && typeof x.r === 'string' && !/all of|none of|both|true|false|صح|غلط/i.test(x.r));
   }).map((x) => ({ q: Array.from(new Set(words(x.q))).slice(0, 12), r: Array.from(new Set(words(x.r))) })).filter((x) => x.q.length > 2 && x.r.length);
-  const ask = bank.filter((_, k) => k % Math.ceil(bank.length / 500) === 0), n = ask.length, c = { before: 0, words: 0, bridge: 0, after: 0, twice: 0, linked: 0, exams: 0, lost: 0, won: 0 };
+  const ask = bank.filter((_, k) => k % Math.ceil(bank.length / 500) === 0), n = ask.length, c = { before: 0, words: 0, bridge: 0, after: 0, twice: 0, linked: 0, exams: 0, lost: 0, won: 0, self: 0, inNotes: 0, slides: 0, none: 0, allWas: 0, allNow: 0 };
   const holds = (ts, x) => ts.some((t) => { const h = new Set(words(t)); return x.r.every((w) => h.has(w)) && x.q.filter((w) => h.has(w)).length * 3 >= x.q.length; });
   // the same search as the worker's: 6 pieces, up to 4 slides of the notes sections found, and the neighbours of the first two
   const texts = async (ix, links, rows, x, need, secs) => {
@@ -142,7 +142,14 @@ if (fs.existsSync(path.join(TOP, '../../apps/web/public/duck/vh.json'))) {
     if (now.slides.length) c.linked++;
     const has = holds([...now.words, ...now.slides, ...now.wide], x), had = holds([...was.words, ...was.slides, ...was.wide], x);
     c.before += holds(old.map((id) => byId.get(id).t), x); c.words += holds(now.words, x); c.bridge += holds([...now.words, ...now.slides], x); c.after += has;
-    c.exams += had; if (had && !has) c.lost++; if (has && !had) c.won++;
+    c.exams += had; // Quack reads the notes' own sections beside the library: with them
+    const note = holds(secs.map((i) => docs[i].t), x); c.allWas += had || note; c.allNow += has || note;
+    if (had && !has) {
+      // what was lost: was it the same exam question finding itself (most of its words in one piece)? and is its answer elsewhere?
+      const ts = [...was.words, ...was.slides, ...was.wide].filter((t) => holds([t], x)), some = ts.some((t) => { const h = new Set(words(t)); return x.q.filter((w) => h.has(w)).length < x.q.length * 0.8; });
+      c.lost++; if (!some) c.self++;
+      if (note) c.inNotes++; else if (holds(Array.from(byId.values(), (y) => y.t), x)) c.slides++; else c.none++;
+    } if (has && !had) c.won++;
   }
   // the dictionary: a section's Arabic title as the question; a slide found that has all its English title's words is a right one
   const dict = V('words.json'), ar = docs.filter((d) => d.c && d.en && words(d.en).length > 1 && words(d.h).some((w) => /[\u0600-\u06FF]/.test(w))).filter((_, k) => k % 3 === 0), d2 = { was: 0, now: 0 };
@@ -152,7 +159,7 @@ if (fs.existsSync(path.join(TOP, '../../apps/web/public/duck/vh.json'))) {
     const a = await right(ws); d2.was += a; d2.now += a || await right(en);
   }
   const own = real ? '' : ` ${pct(docs.filter((d) => d.c && near.has(vh[d.i]) && near.get(vh[d.i]).some((id) => byId.get(id).t.includes(d.t.slice(0, 60)))).length, docs.filter((d) => d.c && near.has(vh[d.i])).length)}% of the linked sections found themselves.`;
-  const m2 = `Bridge: ${near.size} of ${docs.length} sections linked. ${twin.size} of ${all.length} pieces are copies, met by ${pct(c.twice, n)}% of the questions.${own} The answer of ${n} questions is in the pieces found: before ${pct(c.before, n)}% (10 pieces) · 6 without copies ${pct(c.words, n)}% · with the bridge ${pct(c.bridge, n)}% · with neighbours ${pct(c.after, n)}%. With the exams' ${every.size - all.length} pieces in, as before: ${c.exams} of ${n} questions, without them ${c.after} (${c.lost} lost, ${c.won} won). ${ar.length} Arabic titles: the right slide found for ${pct(d2.was, ar.length)}% by their own words, ${pct(d2.now, ar.length)}% with the dictionary.`;
+  const m2 = `Bridge: ${near.size} of ${docs.length} sections linked. ${twin.size} of ${all.length} pieces are copies, met by ${pct(c.twice, n)}% of the questions.${own} The answer of ${n} questions is in the pieces found: before ${pct(c.before, n)}% (10 pieces) · 6 without copies ${pct(c.words, n)}% · with the bridge ${pct(c.bridge, n)}% · with neighbours ${pct(c.after, n)}%. With the exams' ${every.size - all.length} pieces in, as before: ${c.exams} of ${n} questions, without them ${c.after} (${c.lost} lost, ${c.won} won). Of the lost, ${c.self} were the question itself in an exam's file; the answer of ${c.inNotes} is in the notes found, of ${c.slides} in a slide that was not found, of ${c.none} in neither. With the notes: ${c.allWas} before, ${c.allNow} now. ${ar.length} Arabic titles: the right slide found for ${pct(d2.was, ar.length)}% by their own words, ${pct(d2.now, ar.length)}% with the dictionary.`;
   console.log(m2);
   if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, m2 + '\n');
   // the exams are out: more than this lost is for the owner to see before anything is loaded (2026-12-23)
