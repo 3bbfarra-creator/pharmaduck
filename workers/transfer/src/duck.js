@@ -528,6 +528,11 @@ const PROV = {
   // Kilo's gateway (owner, 2026-12-22: «Kilo code عادي ضيفه»): free models with no key, 200 requests an hour per IP address. It says
   // prompts may be logged and used by the model's maker, so `open`. Its NVIDIA models are «trial use only»: `like` leaves them out.
   kilo: { name: 'kilo', nokey: true, open: true, chat: 'https://api.kilo.ai/api/gateway/chat/completions', models: 'https://api.kilo.ai/api/gateway/models' },
+  // Vaaya and CLōD (owner, 2026-12-23: «ضفت vaaya و clod»): one free allowance a day for each account (200,000 tokens; 50 requests), and
+  // both say prompts are not kept and train nothing. Both sell paid models on the same key, so an entry asks by name (`unlisted`)
+  // and never takes a stand-in. Vaaya's key answers 403 until its account passes a one-time GitHub check
+  vaaya: { name: 'vaaya', key: 'VAAYA_API_KEY', chat: 'https://vaaya.ai/api/llm/v1/chat/completions' },
+  clod: { name: 'clod', key: 'CLOD_API_KEY', chat: 'https://api.clod.io/v1/chat/completions' },
   // Ollama Cloud (owner, 2026-12-21: «افحصهم وضيف المناسبين», after freellmapi): free plan, OpenAI format, keeps no
   // prompts (zero data retention). A model outside the free plan answers 402, so the entry moves to its next stand-in.
   ollama: { name: 'ollama', key: 'OLLAMA_API_KEY', chat: 'https://ollama.com/v1/chat/completions', models: 'https://ollama.com/v1/models' },
@@ -561,7 +566,7 @@ const SICK = 15 * 60000;
 const sick = new Map();
 const isSick = (p, x) => (sick.get(p + ':' + x) || 0) > Date.now();
 const modelErr = (e) => !!e && ((e.quota && e.quota.per === 'min') || e.status === 503 || e.status === 404 || (e.status === 402 && /^ollama /.test(String(e.message))) || (e.status === 429 && /^(zai|xpl|ovh|kilo) /.test(String(e.message))) || (e.status === 429 && /provider returned error/i.test(String(e.message)))
-  || /no serving capacity|not available|does not exist|no endpoints/i.test(String(e.message)));
+  || /no serving capacity|free_tier_not_activated|not available|does not exist|no endpoints/i.test(String(e.message)));
 // `prefer`: the families an entry tries first, in this order (owner's check, 2026-12-21: OpenRouter's free list is mostly
 // Z.ai's GLM, busy upstream all day, and Ollama's big models are paid); ids no `prefer` names keep their order after them
 const prefOf = (m, ids) => {
@@ -653,6 +658,9 @@ const CHAIN = [
   { id: 'glyph', p: 'kilo', v: 'KILO_MODEL_3', want: 'stealth/glyph-cluster', like: /^stealth\/glyph/i, day: 100 },
   { id: 'beam', p: 'kilo', v: 'KILO_MODEL_4', want: 'reflection/beam-contributor', like: /^reflection\/beam-contributor/i, day: 100 },
   { id: 'glmv', p: 'zai', v: 'ZAI_MODEL_V', want: 'glm-4.6v-flash', like: /^glm-4\.6v-flash$/i, unlisted: true, eyes: true, day: 200, extra: { thinking: { type: 'disabled' } } },
+  // not measured yet (the key was not open and the day was spent when they were added): in LAST until «امتحن Quack» says where they belong
+  { id: 'vaaya', p: 'vaaya', v: 'VAAYA_MODEL', want: 'deepseek/deepseek-v4.1-flash:free', unlisted: true, day: 40, extra: { reasoning_effort: 'none' } },
+  { id: 'clod', p: 'clod', v: 'CLOD_MODEL', want: 'clod/gemma-4-31b-it', unlisted: true, day: 45, extra: { reasoning_effort: 'none' } },
 ];
 const keyOf = (m) => (m.p === 'cf' ? 'AI' : PROV[m.p].key);
 const CHECK_N = 4;   // models in one /duck/check call
@@ -800,7 +808,7 @@ const NIGHT_HARD = ['zai', 'particle', 'gemma4'], NIGHT_READ = ['gemma', 'gemma4
 const FEW = ['gemini2', 'gemini36', 'gemini3p', 'hydrogen', 'helium'];
 // Groq's Qwen is kept for pictures (2026-12-23: text reviews had spent its day by the morning)
 // LAST: after even Google's 20-a-day ones, since a wrong explanation is worse than one of those spent
-const LAST = ['beam', 'glmv'];
+const LAST = ['vaaya', 'clod', 'beam', 'glmv'];
 const EASY = [...CHAIN.filter((m) => ![...FEW, ...LAST, 'qwen'].includes(m.id)), ...['qwen', ...FEW, ...LAST].map((id) => CHAIN.find((m) => m.id === id))];
 export const orderOf = (strong) => {
   if (!strong) return EASY;
