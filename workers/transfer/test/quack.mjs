@@ -966,6 +966,21 @@ await item(52, 'the exam goes the student\'s way, says what each model did, uses
   return all({ by: of(r.by).includes('ok'), nokey: of('gemini').includes('nokey'), known: EXAM.every((x) => x.id && x.r), free: r.used === 0 && r.kept === 0, student: st.used === 1 && !st.ran });
 });
 
+// a hard question took 13 s, 10 of them waiting for busy models (owner, 2026-12-23)
+await item(53, 'a hard question: a silent GLM is waited for 3 s, then Flash-Lite answers', async () => {
+  const g0 = globalThis.fetch, D = await import(pathToFileURL(path.join(SRC, 'duck.js')) + '?53');
+  globalThis.fetch = async (u, o = {}) => {
+    if (/api\.z\.ai.*chat/.test(String(u))) return new Promise((ok) => { setTimeout(() => ok(new Response('{}', { status: 500 })), 9000).unref(); });
+    if (/generativelanguage/.test(String(u))) return o.body ? json({ candidates: [{ content: { parts: [{ text: 'لأنها بتزيد رجوع الكالسيوم [1].' }] } }] }) : json({ models: ['gemini-flash-lite-latest', 'gemini-flash-latest'].map((x) => ({ name: 'models/' + x, supportedGenerationMethods: ['generateContent'] })) });
+    return g0(u, o);
+  };
+  try {
+    S = { main: null }; cache.clear(); use.clear(); const t0 = Date.now();
+    const r = (await D.duck('/duck/ask', { id: 'dev1', q: 'ليش الـ thiazides بترفع الكالسيوم بالدم؟', ids: near(/thiazide/i).slice(0, 2), hard: 1 }, env({ GROQ_API_KEY: '', ZAI_API_KEY: 'z', GEMINI_API_KEY: 'g' }), Date.now(), '1.1.1.1', 'https://x'))[1], ms = Date.now() - t0;
+    return all({ by: r.by === 'gemini', wait: ms > 2800 && ms < 6000 });
+  } finally { globalThis.fetch = g0; }
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);

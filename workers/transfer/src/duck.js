@@ -777,7 +777,8 @@ const routeSmart = (env, day, why = [], pre = 'rs:') => async (sys, text) => {
 const STRONG = ['gemini2', 'openrouter', 'groq2', 'gemini', 'openrouter2'];
 // a hard question with no risk in it (a case, a comparison, a tricky MCQ; owner, 2026-12-22) goes to strong models that read text:
 // Google's 20-a-day ones are left for the drawings (owner, 2026-12-23), and come last here
-const HARD = ['groq2', 'zai', 'openrouter', 'particle', 'gemini', 'gemma4', 'openrouter2'];
+// Flash-Lite third (owner, 2026-12-23): the others were busy or silent, and a hard question took 13 s, 10 of them waiting
+const HARD = ['groq2', 'zai', 'gemini', 'openrouter', 'particle', 'gemma4', 'openrouter2'];
 // reading a picture (/duck/see) starts with Gemma 4 (owner, 2026-12-22: «خلي الصور تبدأ بـ Gemma»): its free day is far bigger, and
 // Flash-Lite is kept for the answers and the router
 // The 26B is a mixture of experts, much quicker than the dense 31B; Flash-Lite is asked beside it when it is slow, so a picture never
@@ -794,7 +795,7 @@ const EYES = { look: LOOK, look2: LOOK2, scan: SCAN };
 // the second reader of an answer: quick ones first, the student is waiting
 const CHECKERS = ['groq2', 'gemini31', 'groq', 'cf', 'cf2'];
 const SOON = 45;
-const HEDGE_SEE = 2500, HEDGE_PIC = 4000, HEDGE_DRAW = 15000 /* the one asked beside it is also one of 20, and a strong one needs some 14 s */, WITHIN_PIC = 28000, HEDGE_ASK = 8000, WITHIN_VER = 10000;
+const HEDGE_SEE = 2500, HEDGE_PIC = 4000, HEDGE_DRAW = 15000 /* the one asked beside it is also one of 20, and a strong one needs some 14 s */, WITHIN_PIC = 28000, HEDGE_ASK = 8000, HEDGE_HARD = 3000, WITHIN_VER = 10000;
 // the prepared answers (duckReady.js): Gemma's two models (thousands a day each); at night Flash-Lite's leftovers too. The last fifth of
 // a day stays for students. env.NIGHT: the ids in order
 const NIGHT = ['gemma', 'gemma4', 'gemini31', 'gemini'];
@@ -1610,7 +1611,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   const lead = () => (pic ? eyes : strong);
   const t0 = Date.now(), why = [];   // why: what each model that did not answer said, sent back with the reply
   const ask = (o, bg, mx, op) => answer(env, day, promptOf(q, secs, hist, mode, { how: hway, mean, img: !!pic, file, seen, mem, parts, check, more: [study && !hints ? CLEAR : '', which ? whichAsk(which) : '', pairs.length && mode === 'ddi' && !hints ? ddiAsk(q, pairs) : ''].filter(Boolean).join('\n'), ...o }), pic, sys, bg, mx, { ...op, why });
-  let got = await ask({}, big, max, { strong: lead(), mine: !!(file || seen), hedge: img ? (few ? HEDGE_DRAW : HEDGE_PIC) : mode0 === 'pwrite' ? HEDGE_ASK : big || max > 1800 ? 0 : HEDGE_ASK,
+  let got = await ask({}, big, max, { strong: lead(), mine: !!(file || seen), hedge: img ? (few ? HEDGE_DRAW : HEDGE_PIC) : mode0 === 'pwrite' ? HEDGE_ASK : big || max > 1800 ? 0 : strong === 'hard' ? HEDGE_HARD : HEDGE_ASK,
     // a part of the proposal: one busy model is not waited for alone, and the card asks again by itself when none answers
     ...(mode0 === 'pwrite' ? { within: 50000 } : img && seen && !big ? { within: WITHIN_PIC } : {}) });
   // no model that sees has any left today: what was read in the picture is enough for any model
