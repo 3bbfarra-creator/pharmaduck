@@ -162,7 +162,9 @@ const DONE = /\b(?:we (?:have )?(?:conducted|carried out|performed|did)|(?:this|
 
 const lev = (a, b) => { let p = Array.from({ length: b.length + 1 }, (_, i) => i); for (let i = 1; i <= a.length; i++) { const c = [i]; for (let j = 1; j <= b.length; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; } return p[b.length]; };
 // the drugs and substances a sentence names (lower case: «Palestine» and «Medicine» are not drugs)
-const drugs = (s) => Array.from(subsOf(String(s).replace(/\[[^\]]*\]/g, ' ').replace(/\b[A-Z][\w-]*/g, (w, at, all) => (at === 0 || /[.:]\s*$/.test(all.slice(0, at)) ? w.toLowerCase() : /^[A-Z][a-z]+$/.test(w) ? ' ' : w)))).filter((d) => !NUM_WORD.test(d));
+// a plain English word by its ending, where no drug's name ends so: «commercial», «operate», «written» were warned of as drugs (2026-12-23)
+const PLAIN = /(?<!bit)al$|(?<!trex|fibr|dron|pro|phenid|azep|am|sul[fp]h?|cit|nitr|acet|phosph|phenol|fol|ralf|salicyl)ate$|(?:een|[dvktz]en|men|[tlmp]ain|ail|eem|dem)$|^(?:april|brazil|medline|palestine|afghanistan|gerontol)$/;
+export const drugs = (s) => Array.from(subsOf(String(s).replace(/\[[^\]]*\]/g, ' ').replace(/\b[A-Z][\w-]*/g, (w, at, all) => (at === 0 || /[.:]\s*$/.test(all.slice(0, at)) ? w.toLowerCase() : /^[A-Z][a-z]+$/.test(w) ? ' ' : w)))).filter((d) => !NUM_WORD.test(d) && !PLAIN.test(d));
 export function spell(s, src) {
   const have = Array.from(new Set((src.toLowerCase().match(/[a-z]{6,}/g) || []))), set = new Set(have);
   const known = have.filter((w) => subsOf(w).size);
@@ -248,6 +250,19 @@ const unCite = (s, off) => s.replace(/\s*\[\s*S\d+[^\]]*\]/g, (m) => { const l =
 const WRITE_SYS = `You correct paragraphs of a student's research proposal against the abstracts of the studies it cites. For each paragraph you get what is wrong. Fix exactly that, in the paragraph's own language (unless its language is what is wrong) and academic tone, and leave every other sentence as it is.
 A study's result comes only from its abstract: copy its numbers and names exactly, keep its certainty, and put its [S#] right after it. "We" is only this proposal's team and its plan, never the authors of a cited study. For a citation that does not back its sentence: remove that [S#], and keep the sentence only as far as the studies left in it say it. Never add a study, a number or a drug that its abstract does not have.
 Reply with JSON only: {"p":[[paragraph number,"the whole paragraph corrected"]]}`;
+// a part of the review cites only the studies it was sent. Two whole proposals had «Clark [S1]» for S7 and «62% [S4]» for S14 (2026-12-23):
+// the right one is the study whose author is named there, or whose abstract holds the numbers said; one that fits none is taken out
+function ownCites(p, S) {
+  let from = 0;
+  return p.replace(/\s*\[\s*S\d+[^\]]*\]/g, (m, at) => {
+    const seg = p.slice(from, at), ns = citesOf(m); from = at + m.length;
+    if (ns.every((n) => S.has(n))) return m;
+    const nums = (seg.replace(/\[[^\]]*\]/g, ' ').match(/\d+(?:\.\d+)?/g) || []).filter((x) => x.length > 1), one = (f) => { const l = [...S].filter(([, t]) => f(t)).map(([n]) => n); return l.length === 1 ? l[0] : 0; };
+    const right = one((t) => { const a = (t.match(/\((\p{Lu}[\p{L}'’-]+)[^()]*, (?:\d{4}|n\.d\.)\)/u) || [])[1]; return !!a && seg.includes(a); }) || (nums.length ? one((t) => nums.every((x) => new RegExp(`(?<![\\d.])${x.replace('.', '\\.')}(?!\\d|\\.\\d)`).test(t))) : 0);
+    const l = Array.from(new Set(ns.map((n) => (S.has(n) ? n : right)).filter(Boolean)));
+    return l.length ? ` [${l.map((n) => `S${n}`).join(', ')}]` : '';
+  });
+}
 // job: 'rev' | 'front' | 'meth' · names: the key of each text · ask(sys, prompt) → text or null
 // → { t, warn: { res: [{ n, i }], name: [{ x, n, i }], num: [{ x, n, i, have }] } | null }: i = the text's key, n = the study, x = what is wrong
 export async function checkWriting(texts, { q, job, ask, names = [] }) {
@@ -256,6 +271,7 @@ export async function checkWriting(texts, { q, job, ask, names = [] }) {
   const rows = texts.map((t, i) => plainNums(t || '').split('\n').map((l, k) => { if (l.trim()) at.push([i, k]); return l.trim() ? sentsOf(spell(l, `${src} ${head}`)).map((s) => noWe(s, review)).join(' ') : l; }));
   // the methodology's numbers are the plan's own; only its request's lines of studies are short, so names alone are checked there
   const want = review ? [...studiesIn(String(q).split('\nStudies:').pop()).keys()] : null;
+  if (review && S.size) at.forEach(([i, k]) => { rows[i][k] = ownCites(rows[i][k], S); });
   const get = () => at.map(([i, k]) => rows[i][k]);
   const real = (p) => p.map((x, k) => (job === 'meth' ? x.filter((y) => ['done', 'gap', 'lang'].includes(y.w)) : review ? [...x, ...bareAbbr(get().join('\n'), head).filter((a) => get()[k].includes(a)).map((a) => ({ w: 'abbr', x: a, say: `"${a}" is never written out: write its full words from the abstract, or say it without the abbreviation` }))] : x));
   // the studies of the same place belong in the introduction (what they found) and in the problem (what they leave open)

@@ -546,13 +546,13 @@ function surveyOf(o, j, d) {
   const ar = d.lang === 'ar', x = j.sites || {}, asked = str(((Array.isArray(j.ask) ? j.ask : [])[0] || {}).who, 110) || d.pop || '', kind = str(x.kind, 60).replace(/\d+/g, '').trim();
   if (kind) {
     // one who works at the site answers for it: a pharmacy has one or two pharmacists, not fifteen
-    o.sites = { staff: STAFF.test(asked), kind, areas: Array.from(new Set((Array.isArray(x.areas) ? x.areas : []).map((y) => str(y, 40)).filter((y) => y && !/\d/.test(y)))).slice(0, 16), from: str(x.from, 140).replace(/[.]+$/, '') };
+    o.sites = { staff: STAFF.test(asked), kind, areas: Array.from(new Set((Array.isArray(x.areas) ? x.areas : []).map((y) => str(y, 40)).filter((y) => y && !/\d/.test(y)))).slice(0, 16), from: str(x.from, 140).replace(/[.]+$/, '').replace(/^(?!the\s|an?\s)([A-Za-z])(?=[a-z])/i, (_, c) => (ar ? c : `the ${c.toLowerCase()}`)) };
     if (o.sites.areas.length < 2) o.sites.areas = [];
     else { const g = GOVS.filter(([re]) => re.test(d.place || '')); if (g.length) o.sites.areas = g.flatMap((y) => y[ar ? 2 : 1]); }
     // the numbers of places are the printed ones
     o.sample = o.sample.split('\n').map((l) => sents(l).filter((s) => !/\d+\s+(?:[\w-]+\s+){0,3}(?:pharmac|clinic|cent(?:er|re)|site|facilit|صيدلي|عياد|مرك)/i.test(s)).join(' ')).join('\n').trim() || o.sample;
     // how the places are drawn is printed, and once
-    o.sample = o.sample.split('\n').map((l) => sents(l).filter((s) => /criteria|eligib|معايير/i.test(s) || !/(?:random|systematic|cluster|stratif|stage)[^.]*(?:sampl|drawn|select)|عشوائي|عنقودي|طبقي|منتظم/i.test(s)).join(' ')).join('\n').trim() || o.sample;
+    o.sample = o.sample.split('\n').map((l) => sents(l).filter((s) => /criteria|eligib|معايير/i.test(s) || !/(?:random|systematic|cluster|stratif|stage)[^.]*(?:sampl|drawn|select)|عشوائي|عنقودي|طبقي|منتظم/i.test(s) && !(o.sites.staff && /convenien|ميسّ?ر|ملائمة/i.test(s))).join(' ')).join('\n').trim() || o.sample;
     if (!o.sites.staff && !/non-probability|convenien|consecutive|غير (?:ال)?احتمالي|ملائم|ميسّ?ر/i.test(o.limits)) o.limits = `${o.limits} ${ar ? 'اختيار المشاركين داخل كل موقع غير احتمالي (عينة ميسّرة)، فقد لا تمثل النتائج كل المراجعين.' : 'Within each site the participants are a non-probability (convenience) sample, so the results may not represent everyone who comes there.'}`.trim();
   }
   if (READERS.test(asked)) ['collect', 'limits'].forEach((k) => { o[k] = o[k].split('\n').map((l) => sents(l).filter((s) => !/(?:cannot|can ?not|unable to) read|illitera|لا يستطيع(?:ون)? القراءة|أمي/i.test(s)).join(' ')).join('\n').trim() || o[k]; });
