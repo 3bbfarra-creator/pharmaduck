@@ -1443,6 +1443,12 @@ await item(81, 'a study that was not sent for this part («Clark [S1]», «62% [
   const t = r.t[0];
   return all({ author: /Clark \[S7\]/.test(t), number: /69% in Africa \[S2\] and 62% in a global review \[S14\]/.test(t), gone: !/\[S9\]|\[S1\]|\[S4\]/.test(t) && /by name\./.test(t) }) === true || t;
 });
+await item(82, 'the first of two options cut: the line does not go on with «، أو», and the warning names the drugs, not the family beside them', () => {
+  const q = 'حامل صار معها صدمة تحسسية من البنسلين زمان، وهلأ عندها التهاب بول. شو بنعطيها؟', secs = [{ h: 'الحامل', t: 'التهاب البول عند الحامل: Cefalexin، Cefixime، Nitrofurantoin من أدوية الاختيار.' }];
+  const g = Gr.groupGuard('للحامل اللي عندها التهاب بول، ممكن نعطيها cephalosporins زي Cefalexin أو Cefixime [1]، أو Nitrofurantoin (بس نبعد عنه قرب الولادة) [1]', Gr.groupsOf(q), secs, '', q);
+  const w = Gr.cautions(g.a, Gr.groupsOf(q), secs, q, g.crossed).join('\n');
+  return all({ or: !/[،,]\s*أو\s/.test(g.a.split('\n')[0]) && /Nitrofurantoin/.test(g.a), fam: /Cefalexin/.test(w) && !/Cephalosporins/i.test(w) }) === true || `${g.a} || ${w}`;
+});
 
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, 500)}`}`));

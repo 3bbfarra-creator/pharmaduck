@@ -156,7 +156,7 @@ export function cautions(a, groups, secs, asked, crossed = []) {
   // allergy is said as one, with the drugs that are no ordinary option in it
   const near = [...crossed, ...offered(a, asked).map((d) => d.w).filter((w) => crossOf(al, w).length)];
   if (near.length && !lines.some((l) => XTALK.test(ar(l)) && /\[\d/.test(l) && near.some((w) => spots(l, w).length || saysFam(w, l)) && !crossed.length)) {
-    const en = lead === 'Note', x = near.map((w) => crossSays(al, secs, w)).find(Boolean), kin = al.name(en)[0], l = Array.from(new Set(near.map((w) => w[0].toUpperCase() + w.slice(1)))).join(en ? ', ' : '، ');
+    const en = lead === 'Note', x = near.map((w) => crossSays(al, secs, w)).find(Boolean), kin = al.name(en)[0], l = Array.from(new Set((near.some((w) => !/s$/i.test(w)) ? near.filter((w) => !/^(?:cephalosporin|cefalosporin|penicillin)s$/i.test(w)) : near).map((w) => w[0].toUpperCase() + w.slice(1)))).join(en ? ', ' : '، ');
     const say = x ? `«${(x.u.length > 300 ? x.u.slice(0, 300).replace(/\s+\S*$/, '') + '…' : x.u).replace(/\[\d+\]|\(#[^)]*\)/g, '').replace(/^[\s•*-]+/, '')}» [${x.n + 1}]` : '';
     if (al.severe) out.push(en ? `Note: ${l} is not an ordinary option in a severe ${kin}: ${say || 'I found no reliable source on the cross-reactivity, so it is the doctor\'s decision.'}` : `انتبه: ${l} مش خيار عادي مع حساسية شديدة ${kin.replace(/^لحساسية /, 'من ')}، والقرار للطبيب: ${say || 'ما لقيت مصدر موثوق بيحكي عن الـ cross-reactivity بينهم.'}`);
     else out.push(say ? `${lead}: ${say}` : en ? `Note: ${l} may cross-react in a ${kin}, and I found no reliable source on it: check with the doctor.` : `انتبه: في احتمال cross-reactivity بين ${l} والبنسلين، وما لقيت مصدر موثوق عنها، فاسأل الطبيب.`.replace('والبنسلين', `و${kin.replace(/^لحساسية /, '')}`));
@@ -310,6 +310,8 @@ export function groupGuard(a, groups, secs, own, asked) {
     if (refs) x += ' ' + refs;
     x = x.replace(/(\[\d{1,2}\])(?:\s*\1)+/g, '$1');
     x = x.replace(/,?\s+(?:when|where|if|because|since|as)\s+(?:is|are|was|were)\b[^.,;\n[]*?(?=\s*(?:[.,;[]|$))/gi, '');   // its drug went
+    // the first of two options went: «التهاب بول، أو Nitrofurantoin» starts its list there
+    { const m = x.match(/[،,]\s+(?:أو|او|or)\s+/i); if (m && !found(x.slice(0, m.index)).length && found(x.slice(m.index)).length) x = `${x.slice(0, m.index)}: ${x.slice(m.index + m[0].length)}`; }
     if (l.includes(MINE) && !x.includes(MINE)) x += ' ' + MINE;
     out.push(head + x);
   });
