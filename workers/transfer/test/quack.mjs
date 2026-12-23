@@ -1567,6 +1567,11 @@ await item(96, 'with every model out, a pregnant woman with a penicillin allergy
   const r = await ask({ q: 'حامل عندها حساسية شديدة من البنسلين ومعها التهاب بول، شو العلاج المناسب إلها؟', ids: [], study: 1 }, { main: null, busy: 1 });
   return (!/Amoxicillin|Cef/i.test(r.a || '') && (/Nitrofurantoin/.test(r.a || '') || r.error === 'busy')) || JSON.stringify(r).slice(0, 700);
 });
+await item(97, 'the question said back as the head of a list is no part of the answer', async () => {
+  const q = 'Which antibiotic would you give a pregnant patient with a UTI who had anaphylaxis to penicillin?', r = await ask({ q, ids: [], study: 1 }, { main: '- Which antibiotic would you give a pregnant patient with a UTI: Nitrofurantoin [1].' });
+  const r2 = await ask({ q: 'What does nitrofurantoin do near term?', ids: pregSec(), study: 1 }, { main: '**Near term and the newborn**: it breaks down the blood of the newborn [1].' });
+  return (/^- Nitrofurantoin \[1\]/.test(r.a) && /Near term and the newborn/.test(r2.a)) || JSON.stringify([r.a, r2.a]);
+});
 
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, 500)}`}`));
