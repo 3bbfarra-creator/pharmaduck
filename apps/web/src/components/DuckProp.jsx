@@ -213,7 +213,7 @@ export default function DuckProp({ d, set, busy, setBusy, route, t, en, onSignIn
     const write = async (job) => {
       tell(job);
       let got = null;
-      for (let tr = 0; tr < 2 && !got; tr++) { const r = await askJob(job, tr); got = jobOf(job, jsonOf(r.a), cur, r.chk); }
+      for (let tr = 0; tr < 2 && !got; tr++) { const r = await askJob(job, tr); got = jobOf(job, jsonOf(r.a), cur, r.chk, !tr); }
       if (!got) { const e = new Error('bad'); e.code = 'bad'; throw e; }
       cur = { ...cur, secs: { ...(cur.secs || {}), ...got.secs }, ex: { ...(cur.ex || {}), ...(got.ex || {}) }, warn: { ...(cur.warn || {}), ...got.warn } };
       const c = cur;

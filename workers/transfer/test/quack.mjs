@@ -1332,6 +1332,24 @@ await item(70, 'with no router, a drug the file never names is another subject; 
   const A = await page('lib/duckAtt.js', ''), own = [{ own: 1 }];
   return all({ other: A.takes(null, own, [], 'شو آلية عمل Metformin؟') === false, same: A.takes(null, own, [], 'وقديش نسبتها؟') === true, half: A.takes(null, own, ['half'], 'وقديش الـ half-life؟') === true, router: A.takes({ att: true }, own, [], 'قارنه مع Metformin') === true });
 });
+await item(71, 'Arabic «Smith et al. [S1] أن 11.6%»: the number is held against [S1], and another study\'s result under its name is asked for again', async () => {
+  const PC = await import('../src/duckPropCheck.js'), asked = [];
+  const q = 'x\n[S1] Assessing adherence in Gaza (2020). A cross-sectional study of 648 patients. Results showed that 80.4% adhered to their medication.\n[S5] Undiagnosed depression in Gaza (2022). A survey of 538 patients. Results showed that 11.6% had undiagnosed depression.';
+  const run = (t) => PC.checkWriting([t], { q, job: 'rev', names: ['md'], ask: async (s, u) => { asked.push(u); return null; } });
+  await run('في قطاع غزة، أفاد Noor et al. [S1] أن 11.6% من 538 مريضاً لديهم اكتئاب غير مشخص. ووجد Khad et al. [S5] أن 11.6% من المرضى لديهم اكتئاب.');
+  const bad = asked.join('\n'); asked.length = 0;
+  await run('في قطاع غزة، أفاد Noor et al. [S1] أن 80.4% من 648 مريضاً التزموا بالدواء. ووجد Khad et al. [S5] أن 11.6% من 538 مريضاً لديهم اكتئاب.');
+  return all({ caught: /11\.6% is not in the abstract of \[S1\]/.test(bad) && !/not in the abstract of \[S5\]/.test(bad), clean: !/not in the abstract/.test(asked.join('\n')) });
+});
+await item(72, 'a citation after its sentence\'s point stays that sentence\'s; an Arabic part with English left in it is asked for once more', async () => {
+  const d = { lang: 'ar', design: 'survey', title: 'x', pick: ['a', 'b'], found: [{ k: 'a', au: ['Noor A', 'B C', 'D E'], t: 'T', ab: '', y: 2020 }, { k: 'b', au: ['Salameh L', 'B C', 'D E'], t: 'U', ab: '', y: 2025 }] };
+  const job = (md, first) => { const g = PP.jobOf('rev0', { md, ex: [] }, d, null, first); return g && g.secs.rev0; };
+  const a = job('الالتزام ضعيف بسبب التكاليف. [S1] في فلسطين، الضبط منخفض (≤ 16.7%) لقلة الدواء. [S2] ونتيجة لذلك نحتاج دراسة.');
+  const b = job('التزم 80% في غزة [S1]. [S2] قاست الحواجز في الضفة.');
+  const mix = 'ارتبط الدعم بدرجة أعلى، whereas older age ارتبط بدرجة أقل في كل مناطق القطاع التي شملتها الدراسة [S1].';
+  return all({ back: /التكاليف \[S1\]\. في فلسطين/.test(a) && /لقلة الدواء \[S2\]\. ونتيجة/.test(a) && !/et al/.test(a), subject: /Salameh et al\. \[S2\] قاست/.test(b),
+    again: job(mix, true) === null && !!job(mix, false), fine: !!job('استعملت الدراسة مقياس Hill-Bone Compliance to High Blood Pressure Therapy Scale ومقياس Beliefs and Medicines Questionnaire في عينة من مرضى الضغط في المراكز الصحية، وقارنت درجات الالتزام بين الرجال والنساء وبين الفئات العمرية المختلفة [S1].', true) }) || [a, b].join('\n');
+});
 
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, 500)}`}`));

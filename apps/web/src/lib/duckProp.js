@@ -204,10 +204,17 @@ const sur = (a) => String(a || '').replace(/\s+[A-Z][A-Z-]{0,3}$/, '');
 const who = (s) => { const a = (s && s.au) || []; return !a.length ? '' : a.length > 2 ? `${sur(a[0])} et al.` : a.map(sur).join(' and '); };
 const line = (s, n, len) => `[S${n}] ${s.t} (${[who(s), s.y || 'n.d.'].filter(Boolean).join(', ')}). ${mid(s.ab, len)}`;
 // «The authors of [S3]» by their name, and a paragraph that opens with a step from the one before begins at its point
+const VERB = /^(?:(?:also|then|further|additionally) )?(?:[a-z]{3,}(?:ed|s)|found|did)\b|^و?(?:كان|وجد|أفاد|قاس|راجع|شمل|أجر|درس|أبلغ|تابع|قارن|حلل|استخدم|استعمل|فحص|قدر|قيم|أظهر|بين|أشار|ذكر|حدد|رصد|سجل|ربط|صنف|حقق|أكد)(?:ت|ا|وا|تا|ى)?(?=\s)/u;
+// an Arabic part with English left in it (whole definitions, «whereas older age»): it is asked for once more
+const inEnglish = (t) => { const s = String(t || '').replace(/\([^)]*\)|\[[^\]]*\]|"[^"]*"/g, ' '); return /(?<![\w-])(?:whereas|needed|need|which|were|was|(?:and|the|of|with|than|to) [a-z]{3,}|[a-z]{3,} (?:and|the|of|with|than|to))(?![\w-])/.test(s) || (s.match(/[A-Za-z]/g) || []).length > (s.match(/[\u0621-\u064A]/g) || []).length * 1.5; };
+const leftEnglish = (o) => Object.entries(o).some(([k, v]) => (typeof v === 'string' ? inEnglish(v) : ['defs', 'ask'].includes(k) && Array.isArray(v) && v.some((x) => inEnglish(x.d || x.q))));
 function named(md, d) {
   const all = studies(d);
   const by = (n) => (who(all[n - 1]) ? `${who(all[n - 1])} [S${n}]` : `[S${n}]`);
-  return String(md)
+  // «…بسبب قلة الالتزام. [S1] في غزة…»: a citation written after its sentence's point goes back into it, or the next sentence was given
+  // that author (2026-12-23). Not when that sentence has its own, or a verb follows: there it is the subject of the next one
+  const back = (l) => l.replace(/([^.؟!\n]*(?:\d\.\d[^.؟!\n]*)*)(?<!\bal)([.؟!])[ \t]+((?:\[S\d+(?:\s*,\s*S\d+)*\][ \t]*)+)(?=$|[^\s.])/gmu, (m, s, p, c, at, z) => (/\[S\d/.test(s) || !s.trim() || VERB.test(z.slice(at + m.length)) ? m : `${s} ${c.trim()}${p} `)).replace(/[ \t]+$/gm, '');
+  return back(String(md))
     // a bare «S15», and a sentence whose subject is a number in brackets («[S19] reviewed 71 studies»)
     .replace(/\(\s*\[?S(\d{1,2})\]?\s*\)/g, '[S$1]')
     .replace(/(?<![[\p{L}\d])S(\d{1,2})(?![\]\p{L}\d])/gu, (m, n) => (all[n - 1] ? by(n) : m))
@@ -422,7 +429,7 @@ export function planOf(j, d) {
 export const jobOpt = (d, job) => ({ lang: d.lang === 'ar' ? 'ar' : 'en', job });
 // the specific objectives, as the first part numbered them
 const objs = (d) => ((d.secs && d.secs.obj) || '').split(/\n|(?<=[.؟])\s+(?=\d\.\s)/).map((x) => x.match(/^\s*[\d٠-٩]+[.)-]\s*(.+)/)).filter(Boolean).map((m) => m[1].trim()).slice(0, 6);
-const sents = (t) => String(t).split(/(?<=[.؟?!])\s+/);
+const sents = (t) => String(t).split(/(?<=[.؟?!])(?<!\bet al\.)\s+/);
 const CITED = /\[\s*S\d/;
 // «the sample size will follow established standards»: no number and no basis, so it goes; the computed one has its own place
 const VAGUE = /(sample size|number of (?:participants|patients|samples)|حجم العين[ةه]|عدد المشاركين)/i, EMPTY = /(standard|established|appropriate|adequate|sufficient|suitable|accepted|statistical(?:ly)? (?:method|formula|principle|basis|power)|will be (?:determined|calculated|estimated)|المعايير|المتعارف|مناسب|كاف|ملائم|س[يت]تم تحديد|س[يت]حدد|س[يت]حسب)/i;
@@ -455,8 +462,10 @@ function onlySaid(md, w, again) {
 const nums = (s) => (String(s).replace(/[٠-٩]/g, (c) => c.charCodeAt(0) - 1632).match(/\d+(?:\.\d+)?/g) || []).sort().join('|');
 const str2 = (x) => String(x == null ? '' : x).trim().slice(0, 9000);
 // what a job's answer adds to the proposal: { secs, ex }
-export function jobOf(job, j, d, chk) {
+// `first`: there is another try, so an Arabic part with English left in it is not taken yet
+export function jobOf(job, j, d, chk, first) {
   const got = readJob(job, j, d);
+  if (got && first && d.lang === 'ar' && job !== 'plan' && leftEnglish(got.secs)) return null;
   return got && { ...got, warn: { [job]: (chk && chk.warn) || null } };
 }
 // «To implement the programme» has no outcome to test: out, when three others stand
