@@ -263,6 +263,7 @@ export const translations = {
       },
       calc: {
         title: 'الحساب بالكود',
+        stop: 'الحساب ما كمل، فما في جواب لسا. الناقص أو اللي بدو تعديل: {x}. اكتبه فوق وبكمّل لحاله، أو ابعت السؤال مرة تانية معه.',
         say: 'القانون والحساب عملهم الموقع بالكود، فالحساب نفسه مضبوط. الذكاء بس قرأ القيم من سؤالك، فتأكد إنها صح، وبتقدر تغيّرها.',
         inputs: 'القيم',
         steps: 'الخطوات',
@@ -778,6 +779,7 @@ export const translations = {
       },
       calc: {
         title: 'Calculated in code',
+        stop: 'The calculation did not finish, so there is no answer yet. Missing or needs a change: {x}. Type it above and it carries on, or send the question again with it.',
         say: 'The site did the formula and the arithmetic in code, so the maths is exact. The AI only read the values from your question: check them, and change them if needed.',
         inputs: 'Values',
         steps: 'Steps',

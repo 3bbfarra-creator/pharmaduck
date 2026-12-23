@@ -1012,6 +1012,61 @@ await item(56, '«dose» only among an MCQ\'s choices is not a question about a 
   return all({ mcq: a.n === 0 && /2-week/.test(a.r.a), reviewed: !!(a.r.chk && a.r.chk.ver), dose: b.n > 0 });
 });
 
+// 57: a dose divided over the day (owner, 2026-12-23: 1260 mg/day × 2 = 2520 «mg/day/day», and no answer)
+const calcOf = (q, steps, more = {}) => { const c = { steps: steps.map(([f, v]) => ({ f, v, q: {} })), ...more }, s = C.settle ? C.settle(c, q) : c; return { s, r: C.compute(s) }; };
+const endOf = (x) => { const l = x.r[x.r.length - 1]; return l && l.run ? `${C.round(l.run.x)} ${l.run.u}` : 'none'; };
+const noDD = (x) => !/day\/day|dose\/day/.test(JSON.stringify(x.r));
+const AMOX = 'طفل وزنه 14 كيلو وعمره 3 سنين، بده Amoxicillin لالتهاب أذن بجرعة 90 mg/kg/day مقسمة مرتين، والشراب 400 mg/5 mL. كم mL كل مرة؟';
+const IBU = 'A 20 kg child needs ibuprofen 30 mg/kg/day divided every 8 hours. Suspension is 100 mg/5 mL. How many mL per dose?';
+const amox = (u) => ['mgkg', { dose: [90, u], weight: [14, 'kg'] }], c400 = [400, 'mg', 5, 'mL'];
+await item(57, 'the two questions of the owner, with the wrong formula the model picked: 7.88 mL and 10 mL', () => {
+  const a = calcOf(AMOX, [amox('mg/kg/day'), ['perday', { dose: { ref: 1 }, n: 2 }], ['volume', { dose: { ref: 2 }, conc: c400 }]]);
+  const b = calcOf(IBU, [['mgkg', { dose: [30, 'mg/kg/day'], weight: [20, 'kg'] }], ['perday', { dose: { ref: 1 }, n: 3 }], ['volume', { dose: { ref: 2 }, conc: [100, 'mg', 5, 'mL'] }]]);
+  return all({ amox: endOf(a) === '7.88 mL', per: a.r[1].run && C.round(a.r[1].run.x) === 630, ibu: endOf(b) === '10 mL', noDD: noDD(a) && noDD(b), named: a.s.steps[1].f === 'perdose' });
+});
+await item(57, 'the unit is copied without its /day, the step of dividing is left out, or «every 8 hours» comes as n = 8: still right', () => {
+  const lost = calcOf(AMOX, [amox('mg/kg'), ['perday', { dose: { ref: 1 }, n: 2 }], ['volume', { dose: { ref: 2 }, conc: c400 }]]);
+  const none = calcOf(AMOX, [amox('mg/kg/day'), ['volume', { dose: { ref: 1 }, conc: c400 }]]);
+  const wrongRef = calcOf(AMOX, [amox('mg/kg/day'), ['perdose', { total: { ref: 1 }, n: 2 }], ['volume', { dose: { ref: 1 }, conc: c400 }]]);
+  const gap = calcOf(IBU, [['mgkg', { dose: [30, 'mg/kg/day'], weight: [20, 'kg'] }], ['perdose', { total: { ref: 1 }, n: 8 }], ['volume', { dose: { ref: 2 }, conc: [100, 'mg', 5, 'mL'] }]]);
+  const volFirst = calcOf(AMOX, [amox('mg/kg/day'), ['volume', { dose: { ref: 1 }, conc: c400 }], ['perdose', { total: { ref: 2 }, n: 2 }]]);
+  return all({ lost: endOf(lost) === '7.88 mL', none: endOf(none) === '7.88 mL', wrongRef: endOf(wrongRef) === '7.88 mL', gap: endOf(gap) === '10 mL', volFirst: /^7\.8[78] ml$/i.test(endOf(volFirst)) });
+});
+await item(57, 'mg/kg/dose: the day\'s total is multiplied, the volume of one time neither multiplied nor divided', () => {
+  const q1 = 'طفل 10 كيلو، paracetamol 15 mg/kg/dose كل 6 ساعات. قديش مجموع اليوم؟', q2 = 'طفل 10 كيلو، paracetamol 15 mg/kg/dose 4 مرات باليوم، والشراب 120 mg/5 mL. كم mL المرة؟';
+  const d = (u = 'mg/kg/dose') => ['mgkg', { dose: [15, u], weight: [10, 'kg'] }], c = [120, 'mg', 5, 'mL'];
+  const day = calcOf(q1, [d(), ['perday', { dose: { ref: 1 }, n: 4 }]], { want: 'day' });
+  const vol = calcOf(q2, [d(), ['volume', { dose: { ref: 1 }, conc: c }]], { want: 'dose' });
+  const divided = calcOf(q2, [d(), ['perdose', { total: { ref: 1 }, n: 4 }], ['volume', { dose: { ref: 2 }, conc: c }]], { want: 'dose' });
+  const times = calcOf(q2, [d(), ['perday', { dose: { ref: 1 }, n: 4 }], ['volume', { dose: { ref: 2 }, conc: c }]], { want: 'dose' });
+  return all({ day: endOf(day) === '600 mg/day', vol: endOf(vol) === '6.25 mL', divided: endOf(divided) === '6.25 mL', times: endOf(times) === '6.25 mL', noDD: noDD(day) && noDD(times) });
+});
+await item(57, 'BID, TID, QID, q6h, مرتين, 3 مرات, كل 8 ساعات: the times a day read from the question', () => {
+  const by = { BID: 2, TID: 3, QID: 4, q6h: 4, 'مرتين باليوم': 2, 'على 3 مرات': 3, 'كل 8 ساعات': 3, 'in 2 divided doses': 2, 'على جرعتين': 2, 'كل ١٢ ساعة': 2 };
+  const bad = Object.entries(by).filter(([w, n]) => { const q = `طفل 10 كيلو عمره 3 سنين، دواء 60 mg/kg/day مقسمة ${w}، الشراب 100 mg/5 mL`, x = calcOf(q, [['mgkg', { dose: [60, 'mg/kg/day'], weight: [10, 'kg'] }], ['volume', { dose: { ref: 1 }, conc: [100, 'mg', 5, 'mL'] }]]); return endOf(x) !== `${C.round(600 / n / 20)} mL`; });
+  return bad.length ? 'wrong: ' + bad.map((x) => x[0]).join(', ') : true;
+});
+await item(57, 'no weight: 500 mg/day in two is 250 mg, whatever unit and formula came', () => {
+  const q = '500 mg/day مقسمة مرتين، كم كل مرة؟';
+  return all({ day: endOf(calcOf(q, [['perday', { dose: [500, 'mg/day'], n: 2 }]])) === '250 mg', bare: endOf(calcOf(q, [['perday', { dose: [500, 'mg'], n: 2 }]])) === '250 mg', right: endOf(calcOf(q, [['perdose', { total: [500, 'mg/day'], n: 2 }]])) === '250 mg' });
+});
+await item(57, 'the volume of the whole day is said to be the day\'s; a dose 3 times a day is still multiplied', () => {
+  const q = 'طفل 14 كيلو، 90 mg/kg/day مقسمة مرتين، الشراب 400 mg/5 mL. كم mL باليوم كله؟';
+  const v = calcOf(q, [amox('mg/kg/day'), ['volume', { dose: { ref: 1 }, conc: c400 }]], { want: 'day' });
+  const t = calcOf('500 mg 3 مرات باليوم، قديش باليوم؟', [['perday', { dose: [500, 'mg'], n: 3 }]], { want: 'day' });
+  return all({ day: endOf(v) === '15.75 mL/day', times: endOf(t) === '1500 mg/day' });
+});
+await item(57, 'divided, and into how many is not said: it asks for it, never a number', () => {
+  const x = calcOf('طفل 14 كيلو، 90 mg/kg/day، الشراب 400 mg/5 mL. كم mL كل مرة؟', [amox('mg/kg/day'), ['volume', { dose: { ref: 1 }, conc: c400 }]], { want: 'dose' });
+  return all({ none: endOf(x) === 'none', asks: x.r.some((s) => !s.run && s.err === 'n') });
+});
+await item(57, 'the instructions: when perdose, when perday, a whole example, and the same formulas on both sides', async () => {
+  await ask({ q: IBU, mode: 'calcx', ids: [] }, { main: '{"steps":[]}' });
+  const p = (seen.find((c) => /القوانين/.test(c.us)) || {}).us || '';
+  const cut = fs.readFileSync(path.join(WEB, 'components/DuckTrust.jsx'), 'utf8');
+  return all({ all: Object.keys(C.FORMULAS).every((f) => new RegExp(`(^|· )${f}:`, 'm').test(p)), chain: /"f":"mgkg"[\s\S]*"f":"perdose"[\s\S]*"f":"volume"/.test(p), want: /"want"/.test(p), honest: /calc\.stop/.test(cut) });
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);
