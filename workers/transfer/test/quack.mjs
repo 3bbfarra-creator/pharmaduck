@@ -1067,6 +1067,42 @@ await item(57, 'the instructions: when perdose, when perday, a whole example, an
   return all({ all: Object.keys(C.FORMULAS).every((f) => new RegExp(`(^|· )${f}:`, 'm').test(p)), chain: /"f":"mgkg"[\s\S]*"f":"perdose"[\s\S]*"f":"volume"/.test(p), want: /"want"/.test(p), honest: /calc\.stop/.test(cut) });
 });
 
+// 58: the owner's second list (2026-12-23), item 2: a cephalosporin and a penicillin allergy
+const PENQ = (x) => `مريضة حامل عندها ${x} ومعها التهاب بول، شو بتعطيها؟`;
+const XR = 'Cross-reactivity between penicillins and cephalosporins is about 1–2%; avoid cephalosporins after anaphylaxis to penicillin.';
+const XWEB = [{ title: 'Penicillin Allergy', url: 'https://www.ncbi.nlm.nih.gov/books/NBK459320/', content: XR }];
+const pregSec = () => near(/Azithromycin، Nitrofurantoin/).slice(0, 1);
+const penAsk = (q, a, o = {}) => ask({ q, ids: pregSec(), study: 1 }, { main: a, tavily: XWEB, web0: 1, ...o }, { TAVILY_API_KEY: 't' });
+const OPT = '- Cefuroxime [1]\n- Nitrofurantoin [1]';
+await item(58, 'a penicillin allergy and a cephalosporin: the warning comes in the first answer, from a real source', async () => {
+  const bad = [];
+  for (const [q, a] of [[PENQ('حساسية من البنسلين'), OPT], [PENQ('حساسية خفيفة من البنسلين'), OPT], [PENQ('حساسية بنسلين'), '- Cephalexin [1]\n- Nitrofurantoin [1]'], ['A pregnant woman with a penicillin allergy has a UTI, what can she take?', OPT], ['Pregnant, mild penicillin allergy, UTI: which drug?', '- Cephalexin [1]\n- Nitrofurantoin [1]']]) {
+    const r = await penAsk(q, a), l = r.a.split('\n').find((x) => /cross-reactivity/i.test(x)) || '', n = +(l.match(/\[(\d)\]/) || [])[1];
+    if (!l || !r.src[n - 1] || !/NBK459320/.test(r.src[n - 1].url) || !/Cef|Ceph/.test(r.a.split('\n')[0])) bad.push(q + ' → ' + r.a);
+  }
+  return bad.length ? bad.join(' || ') : true;
+});
+await item(58, 'a severe one: the cephalosporin is no ordinary option, and the line says why', async () => {
+  const bad = [];
+  for (const [q, a] of [[PENQ('حساسية شديدة من البنسلين'), OPT], [PENQ('صدمة تحسسية من البنسلين'), OPT], [PENQ('حساسية من البنسلين بتعملها ضيق نفس'), '- Cephalexin [1]\n- Nitrofurantoin [1]'], [PENQ('حساسية من البنسلين وصار معها تورّم'), OPT], ['A pregnant woman with penicillin anaphylaxis has a UTI, what can she take?', OPT], ['Pregnant, severe penicillin allergy, UTI: which drug?', '- Cephalexin [1]\n- Nitrofurantoin [1]']]) {
+    const r = await penAsk(q, a), ls = r.a.split('\n');
+    if (ls.some((l) => /cef|ceph/i.test(l) && !/cross-reactivity/i.test(l)) || !/Nitrofurantoin/.test(r.a) || !ls.some((l) => /(?:Cefuroxime|Cephalexin).*(?:شديدة|severe).*cross-reactivity.*\[\d\]/i.test(l))) bad.push(q + ' → ' + r.a);
+  }
+  return bad.length ? bad.join(' || ') : true;
+});
+await item(58, 'no allergy, another allergy, a severe infection with a mild allergy: no warning, or only the ordinary one', async () => {
+  const no = await penAsk('مريضة حامل معها التهاب بول، شو بتعطيها؟', OPT), sulfa = await penAsk(PENQ('حساسية من السلفا'), OPT), not = await penAsk('مريضة حامل ما عندها حساسية من البنسلين ومعها التهاب بول، شو بتعطيها؟', OPT);
+  const uti = await penAsk('مريضة حامل معها التهاب بول شديد وعندها حساسية خفيفة من البنسلين، شو بتعطيها؟', OPT);
+  const none = [no, sulfa, not].every((r) => !/cross-reactivity/i.test(r.a) && /Cefuroxime/.test(r.a));
+  return all({ none, uti: /^- Cefuroxime/m.test(uti.a) && /cross-reactivity/i.test(uti.a) });
+});
+await item(58, 'the source speaks of the family only, the writer is told of it, and one that says it already gets no second line', async () => {
+  const q = PENQ('حساسية من البنسلين'), r = await penAsk(q, OPT), told = seen.some((c) => /cross-reactivity/i.test(c.us) && /Cross-reactivity between/.test(c.us));
+  const said = await penAsk(q, '- Cefuroxime: انتبه من الـ cross-reactivity مع البنسلين [2]\n- Nitrofurantoin [1]');
+  const nothing = await penAsk(PENQ('حساسية شديدة من البنسلين'), OPT, { tavily: [] });
+  return all({ family: /cross-reactivity/i.test(r.a), told, once: (said.a.match(/cross-reactivity/gi) || []).length === 1, honest: !/^- Cefuroxime/m.test(nothing.a) && /Cefuroxime.*(?:ما لقي|الطبيب)/.test(nothing.a) });
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);

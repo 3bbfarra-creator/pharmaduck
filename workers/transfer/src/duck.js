@@ -33,7 +33,8 @@ import { memory, MEM_MAX, best, fuse, CHECK_ASK, cutCheck, checkOf, missed, miss
 import { applyVer, lineCheck, numCheck, riskyOf, VERIFY_SYS, verifyPrompt, verifyOf, semantic, embedMissing, flat, hashes, ensureTrust, fixKey, fixOf, tidyRefs, tidyText, strayWords, dropWords, MINE, noRefs, hasRefs, plainSay, manyAsked, tagged, noTag, hollow, dropWeak, recount } from './duckTrust.js';
 import { spell } from './duckSay.js';
 import { doseGuard, isDoseNote as isDose1, isCutNote, hasAmount } from './duckDose.js';
-import { groupGuard, groupsOf, isGroupNote, missed as unsaid, groupEn, groupAr, cautions, silent, speaksOf, offersAny, warnsAny, noAlt, isSpecial } from './duckGroup.js';
+import { groupGuard, groupsOf, isGroupNote, missed as unsaid, groupEn, groupAr, cautions, silent, speaksOf, offersAny, warnsAny, noAlt, isSpecial, crossSays } from './duckGroup.js';
+import { allergyOf, crossFams } from './duckFamily.js';
 import { prove, needsProof, PROOF_SYS, readJson } from './duckProof.js';
 import { subsOf } from './duckNames.js';
 import { ddiTable, ddiNames, ddiPairs, ddiSecs, ddiAnswer, ddiAsk, whichOne, whichAsk } from './duckDdi.js';
@@ -1143,6 +1144,24 @@ async function redo(env, day, origin, { q, off, hist = [], how = '', mine = fals
 const doseSrc = (secs, q, hist = [], own = '') => [...secs.map((d) => ({ h: `${d.h} ${d.en || ''}`, t: d.t })), ...(own ? [{ t: own }] : []), { t: [q, ...hist.map((x) => x.q)].join('\n'), own: 1 }];
 // sc / im: the section's scene and pictures, which the chat shows under the answer (build-duck-index.mjs)
 const srcOf = (secs) => secs.map((d, k) => ({ n: k + 1, i: d.i, k: d.k || '', h: d.h, s: d.s, r: d.r, c: d.c, ...(d.url ? { url: d.url } : {}), ...(d.sc ? { sc: d.sc } : {}), ...(d.im ? { im: d.im } : {}) }));
+// a source on the cross-reactivity between penicillins and the families near them: the course files, else trusted sites; kept a month,
+// since the first answer needs it and nobody should wait for it twice
+async function crossSrc(env, origin, al, secs) {
+  const f = crossFams(al);
+  if (!f.length || crossSays(al, secs)) return null;
+  const pair = f.includes('penem') ? 'carbapenem penicillin' : 'cephalosporin penicillin', key = new Request('https://duck.cache/cross1/' + pair.split(' ')[0]);
+  const hit = await store.match(key);
+  if (hit) return hit.json();
+  const pick = (l) => { const x = crossSays(al, l); return x ? { ...l[x.n], t: x.u } : null; };
+  const look = async () => {
+    let s = pick(await library(env, `${pair} allergy cross-reactivity`, 6, origin));
+    if (!s) s = pick((await webFind(env, `cross-reactivity between ${pair.replace(' ', ' and ')} in severe penicillin allergy anaphylaxis`)).hits.map((h, k) => ({ i: 'x' + k, k: 'web', h: h.t, s: webSite(h), t: h.s, url: h.url })));
+    if (s) await store.put(key, new Response(JSON.stringify(s), { headers: { 'Cache-Control': 'max-age=2592000' } }));
+    return s;
+  };
+  return Promise.race([look().catch(() => null), new Promise((ok) => { setTimeout(ok, 9000, null); })]);
+}
+const crossAsk = (al, x) => `المريض عنده حساسية ${al.severe ? 'شديدة ' : ''}من عيلة قريبة من عيلة تانية (المقطع [${x.n + 1}] بيحكي عن الـ cross-reactivity بينهم). أي دوا من العيلة القريبة بتذكره، احكي معه عن الـ cross-reactivity مع رقم المقطع${al.severe ? '. والحساسية شديدة: ما تحطه مع الخيارات العادية، احكي إنه مش خيار عادي والقرار للطبيب' : ''}.`;
 // the last checks of a risky answer, in code: a dose in no source, a drug with no source for this group of patients (duckGroup.js), a
 // line its own source does not say
 function guarded(a, { secs, asked, full = asked, hist, own, web = false }) {
@@ -1152,7 +1171,7 @@ function guarded(a, { secs, asked, full = asked, hist, own, web = false }) {
   const r = groupGuard(g.a, groupsOf(about), secs, own, about);
   const lc = lineCheck(r.a, secs, own, isDoseNote);
   let b = recount(dropWeak(lc, secs), a);
-  const warn = cautions(b, groupsOf(about), secs, about);
+  const warn = cautions(b, groupsOf(about), secs, about, r.crossed);
   if (warn.length) b += '\n' + warn.join('\n');
   const no = silent(b, groupsOf(about), secs, about);
   if (no) b += '\n' + no;
@@ -1576,6 +1595,10 @@ async function duckOf(path, body, env, now, ip, origin) {
   } else if (found) secs = found;
   else secs = [...(await sectionsOf(env, origin, ids)), ...(await library(env, deck ? lq : mean ? mean : q.length < 40 && hist.length ? hist[hist.length - 1].q + ' ' + q : q, 0, origin))];
   if (asDdi) mode = 'ddi';
+  // a penicillin allergy: what the two families have to do with each other, which the notes do not say (duckGroup.js)
+  const al = !mode || mode === 'web' ? allergyOf(`${q}\n${mean}`) : null, xs = al && !hints && riskyOf('', `${q} ${mean}`) ? await crossSrc(env, origin, al, secs) : null;
+  if (xs) secs = [...secs, xs];
+  const xt = al && !hints ? crossSays(al, secs) : null;
   if (pairs.length) secs = [...ddiSecs(pairs), ...secs.filter((d) => d.r !== '/interaction-or-safe')];
   const src = srcOf(secs);
 
@@ -1614,7 +1637,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   const eyes = !drawn ? 'scan' : few ? 'look' : 'look2';
   const lead = () => (pic ? eyes : strong);
   const t0 = Date.now(), why = [];   // why: what each model that did not answer said, sent back with the reply
-  const ask = (o, bg, mx, op) => answer(env, day, promptOf(q, secs, hist, mode, { how: hway, mean, img: !!pic, file, seen, mem, parts, check, more: [study && !hints ? CLEAR : '', which ? whichAsk(which) : '', pairs.length && mode === 'ddi' && !hints ? ddiAsk(q, pairs) : ''].filter(Boolean).join('\n'), ...o }), pic, sys, bg, mx, { ...op, why });
+  const ask = (o, bg, mx, op) => answer(env, day, promptOf(q, secs, hist, mode, { how: hway, mean, img: !!pic, file, seen, mem, parts, check, more: [study && !hints ? CLEAR : '', which ? whichAsk(which) : '', xt ? crossAsk(al, xt) : '', pairs.length && mode === 'ddi' && !hints ? ddiAsk(q, pairs) : ''].filter(Boolean).join('\n'), ...o }), pic, sys, bg, mx, { ...op, why });
   let got = await ask({}, big, max, { strong: lead(), mine: !!(file || seen), hedge: img ? (few ? HEDGE_DRAW : HEDGE_PIC) : mode0 === 'pwrite' ? HEDGE_ASK : big || max > 1800 ? 0 : strong ? HEDGE_HARD : HEDGE_ASK,
     // a part of the proposal: one busy model is not waited for alone, and the card asks again by itself when none answers
     ...(mode0 === 'pwrite' ? { within: 50000 } : img && seen && !big ? { within: WITHIN_PIC } : {}) });
@@ -1724,6 +1747,7 @@ async function duckOf(path, body, env, now, ip, origin) {
       const ws = hits.map((h, k) => ({ i: 'w' + k, k: 'web', h: h.t, s: webSite(h), t: h.s, url: h.url }));
       // what the notes say of this group comes too: a warning may be only there
       const gs = asksDose ? [] : groupsOf(qx);
+      if (xt) ws.push(secs[xt.n]);
       if (gs.length) ws.push(...secs.filter((d) => speaksOf(`${d.h} ${d.en || ''} ${d.t}`, gs) && subsOf(d.t).size).slice(0, 2));
       const write = (skip, within) => answer(env, day, promptOf(q, ws, hist, 'web', { how: hway, mean, mem, parts, more: CLEAR + '\nجاوب عن كل حالة أو فئة بالسؤال بسطر لحالها، والجرعة مع وحدتها زي ما هي بالنتيجة، وعدد المرات بلغة الجواب («4 مرات باليوم»)، وما تكتب كلام إنجليزي بحروف عربية. اللي مش بالنتائج احكي إنه مش موجود فيها. نتيجة جنبها سنة هي قديمة: اعتمد على الأحدث إذا فيه الجواب.' }), null, undefined, false, 1800, { strong: true, skip, within, hedge: HEDGE_HARD, until: Date.now() + 20000 });
       const check1 = async (g) => {

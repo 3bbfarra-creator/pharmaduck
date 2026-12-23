@@ -69,9 +69,19 @@ const AFTER = /(?:حساسي\p{L}*|(?:ت|ب?ت?ت|ب?ي?ت|م)?تحسس\p{L}*|(?
 const BEFORE = /((?:[\w/-]+\s+(?:and|or)\s+)?[\w/-]+(?:\s+(?:drugs?|antibiotics?|class))?)[\s-]+(?:allerg|hypersensitiv|anaphyla|induced asthma|sensitive asthma|exacerbated)/giu;
 const AR_BEFORE = /(\S+(?:\s+و\s*\S+)?)\s+(?:ب(?:ي|ت)?(?:عمل|سبب)\S*\s+(?:ل\S+\s+)?|عند\S*\s+(?:منه\S*\s+)?)(?:حساسي|تحسس)/giu;
 const STOP = /[،,.؟?\n؛:()]|\s(?:و|ف)?(?:شو|هل|ممكن|بينفع|بتنفع|بد\S*|مع|معها|معه|عند\S*|حامل|بقدر|بيقدر|بتقدر|(?:ب)?نعطي\S*|قديش|ايش|what|can|which|who|with|for|but|has|needs?|is|asks?|suitable|safe|treatment)(?=\s|$)/iu;
+// how bad it was: an adjective in the allergy's own words («التهاب شديد وحساسية خفيفة» is not one), or what it did to him, right after it
+const SEVERE = /(?<!(?:مش|مو|غير|ليست|not|non)[\s-]*)(?:شديد|قوي[هة]?(?!\p{L})|خطير|severe|serious|life.?threat)/iu;
+const SHOCK = /صدم|anaphyla|ضيق\S* (?:ب?ال)?(?:نفس|تنفس)|تورم|انتفاخ|اختناق|angio-?o?edema|swelling|short(?:ness)? of breath|dyspn|bronchospasm|hypotension/i;
+const PART = /[،,؛;.؟?!\n]|\s(?:و(?:مع|عند)\S*|مع\S*|and|with|but|has)\s/giu;
+function severeAt(s, at, end) {
+  let from = 0; for (const m of s.slice(0, at).matchAll(PART)) from = m.index + m[0].length;
+  const own = s.slice(from, end), rest = s.slice(end, end + 70), k = rest.search(new RegExp(PART.source, 'iu'));
+  return SEVERE.test(own + (k < 0 ? rest : rest.slice(0, k))) || SHOCK.test(own + rest);
+}
 // → [{ id, w }] drugs and [{ fam }] families the patient of the question is allergic to
 export function allergyOf(q) {
   const s = ar(q), ids = new Set(), fams = new Set(), names = [];
+  let severe = false;
   const read = (x, chain) => {
     const l = [...found(x), ...Object.keys(FAMS).map((k) => { const m = x.match(FAMS[k][0]); return m ? { fam: k, w: m[0], at: m.index, end: m.index + m[0].length } : null; }).filter(Boolean)].sort((a, b) => a.at - b.at);
     let end = -1;
@@ -87,13 +97,16 @@ export function allergyOf(q) {
   for (const m of s.matchAll(AFTER)) {
     if (NO.test(s.slice(Math.max(0, m.index - 30), m.index))) continue;
     const rest = s.slice(m.index + m[0].length, m.index + m[0].length + 60), k = rest.search(STOP);
+    const was = ids.size + fams.size;
     read(k < 0 ? rest : rest.slice(0, k), true);
+    if (ids.size + fams.size > was) severe = severe || severeAt(s, m.index, m.index + m[0].length);
   }
-  for (const re of [BEFORE, AR_BEFORE]) for (const m of s.matchAll(re)) if (!NO.test(s.slice(Math.max(0, m.index - 30), m.index)) && !/^(?:no|non|not|without)\b/i.test(m[1])) read(m[1], false);
-  return { ids, fams, any: ids.size + fams.size > 0, name: (en) => [...Array.from(fams).map((k) => (en ? `${FAMS[k][3]} allergy` : `لحساسية ${FAMS[k][2]}`)), ...(fams.size ? [] : names.map((n) => (en ? `${n} allergy` : `لحساسية الـ ${n}`)))] };
+  for (const re of [BEFORE, AR_BEFORE]) for (const m of s.matchAll(re)) if (!NO.test(s.slice(Math.max(0, m.index - 30), m.index)) && !/^(?:no|non|not|without)\b/i.test(m[1])) { read(m[1], false); if (ids.size + fams.size) severe = severe || severeAt(s, m.index, m.index + m[0].length); }
+  return { ids, fams, severe, any: ids.size + fams.size > 0, name: (en) => [...Array.from(fams).map((k) => (en ? `${FAMS[k][3]} allergy` : `لحساسية ${FAMS[k][2]}`)), ...(fams.size ? [] : names.map((n) => (en ? `${n} allergy` : `لحساسية الـ ${n}`)))] };
 }
 // the drug itself or one of its family; a member of another family is not («penicillin» and a cephalosporin)
 export const isAllergen = (al, d) => al.ids.has(d.id) || Array.from(al.fams).some((k) => inFam(k, d.w));
 // close enough for a warning, not a ban
 const CROSS = { pen: ['ceph', 'penem'], ceph: ['pen', 'penem'], penem: ['pen', 'ceph'] };
+export const crossFams = (al) => Array.from(al.fams).filter((k) => CROSS[k]);
 export const crossOf = (al, w) => Array.from(al.fams).filter((k) => (CROSS[k] || []).some((x) => inFam(x, w)));
