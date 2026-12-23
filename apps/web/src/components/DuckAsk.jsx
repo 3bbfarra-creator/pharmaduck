@@ -6,9 +6,10 @@ import QuackDuck from '@/components/QuackDuck.jsx';
 
 /* «اسأل البطة» (2026-12-20): the floating button. It opens the chat page /ask-duck (pages/DuckChatPage.jsx) and tells it
    which page it came from, so the search leans to that challenge and «رجوع» goes back there.
+   Not on /ecg: it covered the strip's buttons (owner, 2026-12-23).
    Only on the test site and in local dev for now (App.jsx SHOW_DUCK). */
 
-const SKIP = /^\/(dev|admin|account|fun|c\/|ge-demo|ask-duck)/;
+const SKIP = /^\/(dev|admin|account|fun|c\/|ge-demo|ask-duck|ecg)/;
 
 export default function DuckAsk() {
   const { t } = useLanguage();
