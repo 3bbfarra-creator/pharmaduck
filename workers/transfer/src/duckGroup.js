@@ -7,6 +7,7 @@ import { subsOf, meet } from './duckNames.js';
 import { ar, found, names as named1, idOf, partsOf, inFam, famsOf, saysFam, allergyOf, isAllergen, crossOf, crossFams, FAMS, ALLERGIC } from './duckFamily.js';
 import { MINE } from './duckTrust.js';
 import { mend, CLAUSE, hasAmount } from './duckDose.js';
+import { notForHer } from './duckKeep.js';
 
 const word = (x) => `(?:^|[^\\p{L}])(?:و|ف)?(?:ال|لل|بال|عال|ل|ب)?(?:${x})(?![\\p{L}])`;
 const GROUPS = {
@@ -155,6 +156,7 @@ export function crossSays(al, secs, w = '') {
   return best;
 }
 // both parts of TMP-SMX have a limit in pregnancy, each at its own time: one of them said does not say the other
+const TERM = /ولاد|اخر|\bterm\b|third|3rd|deliver|labou?r|newborn|neonat|مولود/i;
 const TIME = { trimethoprim: /اول|first|1st|folic|فوليك|neural/i, sulfamethoxazole: /ولاد|اخر|term|third|3rd|kernicterus|jaundice|يرقان/i };
 // crossed: the drugs groupGuard took out of the options, since the allergy is severe
 export function cautions(a, groups, secs, asked, crossed = []) {
@@ -164,9 +166,11 @@ export function cautions(a, groups, secs, asked, crossed = []) {
   const inEn = (s, w) => { const x = ar(s), when = [/ولاد|اخر (?:ال)?حمل/.test(x) && 'near term', /اول|الثلث الاول/.test(x) && 'in the first trimester'].filter(Boolean); return en0 && /[\u0600-\u06FF]/.test(s) && when.length ? `${w[0].toUpperCase() + w.slice(1)} is avoided ${when.join(' and ')}` : ''; };
   const add = (s, n, w) => { const e = groups.includes('preg') ? inEn(s, w) : ''; out.push(e ? `${lead}: ${e} [${n + 1}].` : `${lead}: «${s.replace(/\s*\|\s*/g, ': ').replace(/[\s؛;:]+$/, '')}» [${n + 1}]`); };
   if (!groups.length && !al.fams.size) return [];
-  if (groups.length) offered(a, asked).forEach((d) => partsOf(d).forEach((w) => {
+  const sugg = offered(a, asked), nit = groups.includes('preg') && found(a).find((d) => /nitrofurantoin/i.test(d.w));
+  if (nit && !sugg.some((d) => d.id === nit.id)) sugg.push(nit);   // named in the question too
+  if (groups.length) sugg.forEach((d) => partsOf(d).forEach((w) => {
     if (out.length > 4) return;
-    const time = groups.includes('preg') && partsOf(d).length > 1 ? TIME[w] : null;
+    const time = !groups.includes('preg') ? null : nit && d.id === nit.id ? TERM : partsOf(d).length > 1 ? TIME[w] : null;
     const full = lines.some((l) => LIMIT.test(ar(l)) && (!time || time.test(ar(l))) && spots(l, w).length);
     if (full) return;
     for (let n = 0; n < secs.length; n++) for (const u of unitsOf(secs[n].t)) {
@@ -174,6 +178,8 @@ export function cautions(a, groups, secs, asked, crossed = []) {
       const x = spots(u, w).find((y) => limited(u, y) && (!time || time.test(ar(u))));
       if (x) { add(quote(u, x), n, w); return; }
     }
+    // always said, also when no source here does (owner, 2026-12-23; the site's past exam: it breaks down the newborn's blood)
+    if (time === TERM) out.push(en0 ? 'Note: Nitrofurantoin is avoided near term.' : 'انتبه: الـ Nitrofurantoin بنتجنّبه قرب الولادة.');
   }));
   // a cephalosporin with a penicillin allergy is not forbidden: what a source says of the two comes with it, in the first answer. A severe
   // allergy is said as one, with the drugs that are no ordinary option in it
@@ -333,12 +339,12 @@ export function groupGuard(a, groups, secs, own, asked) {
   const allows = groups.length ? backer(groups.map((k) => GROUPS[k][0]), secs, own, strict) : Object.assign(() => true, { banned: () => false });
   const allergen = (d) => al.any && isAllergen(al, d) && !(al.fams.has('nsaid') && inFam('nsaid', d.w) && !al.ids.has(d.id) && nsaidOk(d, secs));
   const ill = forIll(asked, secs);
-  const ok = (d) => ill(d) && !groups.some((k) => NEVER[k] && NEVER[k](d.w)) && allows(d), mine = new Set(found(`${asked}\n${own}`).map((d) => d.id)), said = subsOf(`${asked}\n${own}`);   // «باراسيتامول» too
+  const ok = (d) => ill(d) && !notForHer(asked, d.w) && !groups.some((k) => NEVER[k] && NEVER[k](d.w)) && allows(d), mine = new Set(found(`${asked}\n${own}`).map((d) => d.id)), said = subsOf(`${asked}\n${own}`);   // «باراسيتامول» too
   const isMine = (d) => mine.has(d.id) || meet(subsOf(d.w), said);
   const askBan = bans(asked);
   const en = !/[\u0600-\u06FF]/.test(asked), and = en ? ' and ' : ' و', names = groups.map((k) => GROUPS[k][en ? 2 : 1]).join(and), alN = al.name(en).join(and);
   // forbidden there by name or by the source, not only unmentioned
-  const never = (d) => groups.some((k) => NEVER[k] && NEVER[k](d.w)) || allows.banned(d);
+  const never = (d) => notForHer(asked, d.w) || groups.some((k) => NEVER[k] && NEVER[k](d.w)) || allows.banned(d);
   // a severe allergy: the family next to it (crossOf) is taken out of the options, and `cautions` says why
   const crossed = new Set(), cross = (d, l) => al.severe && crossOf(al, d.w).length > 0 && !(XTALK.test(ar(l)) && HARD.test(ar(l)));
   let cut = 0, cutAl = 0, cutNo = 0, left = 0, ban = false, gone = false;

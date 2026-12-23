@@ -141,7 +141,8 @@ export async function siteQuestions(t, route, n) {
     const on = !ch && own.length ? own.filter((y) => w.has(y)).length >= Math.ceil(own.length * 0.6) && (own.length > 2 || own.every((y) => w.has(y))) : s >= 2;
     return [on ? s + (x.kind === 'past' ? 0.5 : 0) : 0, x];
   }).filter(([s]) => s > 0).sort((a, z) => z[0] - a[0]);
-  return scored.slice(0, n).map(([, x]) => x);
+  // azithromycin is not offered for a pregnant woman's UTI (workers/transfer/src/duckKeep.js); the bank itself stays as it is
+  return scored.slice(0, n).map(([, x]) => (/pregnan|حامل/i.test(x.q) && /cystitis|\buti\b|urinary|بول|مثانة/i.test(x.q) && /azithromycin/i.test(x.e || '') ? { ...x, e: x.e.replace(/\s*(?:أو|،|,|or)\s*azithromycin/gi, '') } : x));
 }
 // «شو المهم» (a TEXT tool): the question goes with the stems of the site's past questions on it
 export async function hotExtra(q, route) {
@@ -160,7 +161,7 @@ export const Q = {
     `اكتب ${countQ(n)} اختيار من متعدد (MCQ) عن ${nameOf(t)}، بمستوى امتحان جامعي، بالإنجليزي زي الامتحانات.${doc(t)}`,
     'لكل سؤال 4 خيارات، واحد بس صح، ووزّع مكان الجواب الصح. نوّع حسب المادة: تعريفات، آليات، أدوية وحالات قصيرة، مسائل، أرقام.',
     'السؤال إله جواب واحد واضح: وصفه ما بينطبق على خيار تاني، ولا بيأشّر على خيار غير الصح. الخيار اسم أو جملة قصيرة بس، بدون تعليق عليه (مدى الدليل عليه، سببه، حكم عليه). الخيارات الغلط من نفس نوع الصح وقريبة بطوله وبأسلوبه، وكل واحد منها ممكن طالب مش دارس يصدّقه: معلومة صحيحة عن إشي قريب، مش مبالغة ولا جملة بتكشف حالها.',
-    'e: ليش الجواب صح بجملة، وإذا بيساعد ليش أقرب خيار غلط غلط.',
+    'e: ليش الجواب صح بجملة، وإذا بيساعد ليش أقرب خيار غلط غلط. اشرح العلم نفسه: الطالب ما بيشوف المقاطع، فما تذكر مصدر ولا نص ولا رقم مقطع.',
     avoid.length ? `ما تكرر هاي الأسئلة:\n${avoid.map((x) => '- ' + x).join('\n')}` : '',
     'الصيغة بالضبط:\n{"qs":[{"q":"...","o":["...","...","...","..."],"a":0,"e":"..."}]}',
   ].filter(Boolean).join('\n\n'),
@@ -219,6 +220,13 @@ export function jsonOf(a) {
 const str = (x, n) => String(x == null ? '' : x).replace(/\s+/g, ' ').trim().slice(0, n);
 const arr = (x) => (Array.isArray(x) ? x : []);
 const shuffle = (a) => { const o = a.slice(); for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } return o; };
+// the sources' numbers are Quack's own: a student has no list of them beside a question (owner, 2026-12-23: «source [8]»)
+const REF = '(?:sources?|passages?|sections?|(?:ال)?مصدر|(?:ال)?مصادر|(?:ال)?مقطع|(?:ال)?مقاطع)?\\s*(?:\\[\\d{1,2}(?:\\s*[,،–-]\\s*\\d{1,2})*\\]\\s*(?:(?:,|and|و)\\s*(?=\\[))?)+';
+const unSrc = (s) => { const t = s
+  .replace(new RegExp(`(?:according to|based on|as (?:stated|mentioned|noted) in|per|حسب|بحسب|وفق)\\s+(?:the\\s+)?${REF}\\s*[,،:]?\\s*`, 'gi'), '')
+  .replace(new RegExp(`(?:the\\s+)?${REF}\\s*(?:(?:clearly |explicitly |specifically )?(?:states?|says?|mentions?|notes?|shows?|indicates?|explains?)(?: that)?|(?:بيقول|بيحكي|بيذكر|يذكر|ذكر)(?: انه| إنه| أن)?)\\s*[,:]?\\s*`, 'gi'), '')
+  .replace(new RegExp(`\\s*\\(\\s*${REF}\\s*\\)`, 'gi'), '').replace(new RegExp(`\\s*${REF}`, 'gi'), ' ').replace(/\s+([.,،؛;:])/g, '$1').replace(/\s{2,}/g, ' ').trim();
+return t.replace(/(^|[.!?]\s+)([a-z])(?=[a-z]+[\s,])/g, (m, b, c) => b + c.toUpperCase()); };
 export const READ = {
   // AI questions get their options shuffled (a model tends to put the answer first)
   exam: (j) => arr(j && j.qs).map((x) => {
@@ -226,7 +234,7 @@ export const READ = {
     const a = Math.floor(+(x && x.a));
     if (!x || !str(x.q, 10) || o.length < 2 || !(a >= 0 && a < o.length)) return null;
     const order = shuffle(o.map((_, k) => k));
-    return { q: str(x.q, 900), o: order.map((k) => o[k]), a: order.indexOf(a), e: str(x.e, 600), by: 'ai' };
+    return { q: str(x.q, 900), o: order.map((k) => o[k]), a: order.indexOf(a), e: unSrc(str(x.e, 600)), by: 'ai' };
   }).filter(Boolean),
   sum: (j) => arr(j && j.secs).map((x) => ({
     h: str(x && x.h, 120), en: str(x && x.en, 120), idea: str(x && x.idea, 300), pts: arr(x && x.pts).map((y) => str(y, 400)).filter(Boolean).slice(0, 12),

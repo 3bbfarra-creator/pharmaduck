@@ -90,7 +90,7 @@ jobs:
           [ -n "$id" ] || { echo "::error::Could not find or create the D1 database pharmaduck-test"; exit 1; }
           sed -e 's/^name = "pharmaduck-transfer"/name = "pharmaduck-transfer-test"/' \
               -e 's/database_name = "pharmaduck-transfer"/database_name = "pharmaduck-test"/' \
-              -e "s/^database_id = .*/database_id = \"$id\"/" -e 's/^crons = .*/crons = ["* * * * *"]/' wrangler.toml > wrangler.test.toml
+              -e "s/^database_id = .*/database_id = \"$id\"/" -e 's/^crons = .*/crons = []/' wrangler.toml > wrangler.test.toml
           $W d1 execute pharmaduck-test --remote --file=schema.sql -c wrangler.test.toml
           # first deploy tells the workers.dev address; the site's address follows from it
           out=$($W deploy -c wrangler.test.toml 2>&1); echo "$out"
@@ -99,6 +99,7 @@ jobs:
           sub=${url#https://pharmaduck-transfer-test.}
           site="https://pharmaduck-test.$sub"
           origins="$site,https://test.pharmaduck.com"; [ -n "$PAGES_SUB" ] && origins="$origins,https://$PAGES_SUB"
+          # crons = [] since 2026-12-23 (owner): stopped until Quack's round 2 is accepted; then ["* * * * *"] again
           # DUCK_NIGHT: the cron above only prepares Quack's answers (src/duckReady.js); no tips are sent. Once Quack is published: "* 0-6 * * *" (2:00 to 9:00 in Palestine)
           $W deploy -c wrangler.test.toml --var "ALLOWED_ORIGINS:$origins" --var "DUCK_NIGHT:https://test.pharmaduck.com"
           if [ -n "$RESEND_API_KEY" ]; then printf %s "$RESEND_API_KEY" | $W secret put RESEND_API_KEY -c wrangler.test.toml; fi

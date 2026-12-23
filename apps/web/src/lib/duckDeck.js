@@ -232,12 +232,12 @@ const redoQ = (d) => `\n\nمهم: المحاولة السابقة طلعت نا�
    «had no source», and one tap on «كمّل الباقي» wrote them from the notes).
    ask(q, { ids, redo }) → the worker's answer · on({ slides, … }) after each part → the deck's new fields */
 export async function writeDeck(d, { ask, route = '', on = () => {}, say = () => {} }) {
-  const cur = { slides: { ...d.slides }, rev: undefined, nosrc: [], left: d.left, nums: d.nums || [] };
+  const cur = { slides: { ...d.slides }, rev: Object.keys(d.slides || {}).length ? d.rev : undefined, nosrc: [], left: d.left, nums: d.nums || [] };
   const slideAt = (k) => d.plan.slides[k];
   const part = async (pos, ids, redo) => {
     const r = await ask(fillQ(d, pos) + (redo ? redoQ(d) + '\n\nJSON فقط.' : ''), { ids, redo, pos });
     const rev = (r.chk && r.chk.rev) || null;
-    if (rev) cur.rev = { out: ((cur.rev || {}).out || 0) + (rev.out || 0), un: ((cur.rev || {}).un || 0) + (rev.n && !rev.by ? 1 : 0) };
+    if (rev) cur.rev = { out: ((cur.rev || {}).out || 0) + (rev.out || 0), un: ((cur.rev || {}).un || 0) + (rev.n && (!rev.by || rev.un) ? 1 : 0) };
     if (typeof r.left === 'number') cur.left = r.left;
     // numbers the sources never say (workers/transfer/src/duckTrust.js numCheck): listed on the card to check
     if (r.chk && r.chk.nums) cur.nums = Array.from(new Set([...cur.nums, ...r.chk.nums.map((x) => x.n)])).slice(0, 20);

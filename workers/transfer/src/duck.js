@@ -19,6 +19,7 @@
 // Limits (owner, 2026-12-20): a guest DUCK_DEVICE_DAY questions a day per device, a student signed in with «حسابي»
 // (body.token) DUCK_ACCOUNT_DAY per account, DUCK_DEVICE_MAX per device guest and accounts together, and DUCK_IP_DAY per network (table duck_use). The answer carries `left`. Answers are kept for a
 // week (duckStore.js), so a question asked again costs nothing.
+import { keep, offPage } from './duckKeep.js';
 import { words, sectionText, clean, fold } from './duckText.js';
 import { store } from './duckStore.js';
 import { besides, searchIndex, withNear } from './duckLib.js';
@@ -176,7 +177,7 @@ async function uploads(env) {
 // the Drive library: the best pieces for the question, only those with at least half its words (duckLib.js: some 20 rows of D1 a search)
 // An Arabic question is also looked for in English, by the notes' own dictionary (`en`; the slides are English)
 const rowsOf = async (env, sql, list) => (list.length ? (await env.DB.prepare(sql.replace('?', list.map(() => '?').join(','))).bind(...list).all()).results || [] : []);
-const pieces = async (env, ids) => new Map((await rowsOf(env, 'SELECT id, s, c, h, r, t FROM duck_piece WHERE id IN (?)', ids)).map((d) => [d.id, { i: 'l:' + d.id, k: 'lib', s: d.s, c: d.c, h: d.h, r: d.r, en: '', t: d.t }]));
+const pieces = async (env, ids) => new Map((await rowsOf(env, 'SELECT id, s, c, h, r, t FROM duck_piece WHERE id IN (?)', ids)).filter((d) => !offPage(d)).map((d) => [d.id, keep({ i: 'l:' + d.id, k: 'lib', s: d.s, c: d.c, h: d.h, r: d.r, en: '', t: d.t })]));
 let dict = null, dictAt = 0;
 async function inEnglish(origin, ws) {
   if (!origin || !ws.some((w) => /[\u0600-\u06FF]/.test(w))) return [];
@@ -257,7 +258,7 @@ async function sectionsOf(env, origin, all) {
     const arr = await r.json();
     byShard[n].forEach((i) => { const d = arr.find((x) => x.i === i); if (d) out.push(d); });
   }));
-  return all.map((i) => out.find((d) => d.i === i) || upDocs.find((d) => d.i === i)).filter(Boolean);
+  return all.map((i) => out.find((d) => d.i === i) || upDocs.find((d) => d.i === i)).filter(Boolean).map(keep);
 }
 
 // the chat page (2026-12-20) sends its last turns, so «وليش؟» or «اشرحها أكتر» knows what it is about
@@ -1243,7 +1244,7 @@ const REP_DAY = 20;
 // the kinds of question whose answers the fixes of 2026-12-23 changed: their older kept answers are not given again, and every other one
 // stays (owner: «ما تمسح الجداول كلها»). shortcut: kept answers live a week, so this can go after 2026-12-31
 const REDO = /^(calcx|exam|deck|deckfill|ptitle|pwrite)$/;
-const redoneOf = (q, mode = '') => (REDO.test(mode) || riskyOf(mode, q) || asksOf(q).length > 1 ? '|f1223j' : '');
+const redoneOf = (q, mode = '') => (REDO.test(mode) || riskyOf(mode, q) || asksOf(q).length > 1 || /metformin|glucophage|ميتفورمين|جلوكوفاج/i.test(q) ? '|f1223k' : '');
 const sameQ = async (q) => new Request('https://duck.cache/same1/' + (await sha(q.split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(fold).join(' ') + '|' + q.replace(/[\p{L}\s؟?!,،]/gu, '') + (enAsked(q) ? '|en' : '') + redoneOf(q))));
 // one web search a day per question, so asking again costs no search
 async function cachedWeb(cache, q, make) {
