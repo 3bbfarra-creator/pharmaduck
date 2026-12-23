@@ -80,7 +80,12 @@ async function work(cut, want, T) {
         row.ms += x.ms || 0;
         const got = letterOf(x.a, q);
         if (got === q.a) row.ok++;
-        else { if (got < 0) row.none++; else row.bad++; row.wrong.push({ q: q.q, right: q.o[q.a], got: got >= 0 ? q.o[got] : '', a: String(x.a).slice(0, 600) }); }
+        else {
+          if (got < 0) row.none++; else row.bad++;
+          // why it was wrong, as a model of another provider sees it (worker duck.js whyWrong)
+          let why = '';
+          try { why = (await twPost('/duck/eval', { q: textOf(q), ids: r.ids[row.k], m: id, right: q.o[q.a], a: String(x.a).slice(0, 1500) })).cause || ''; } catch { /* nobody could say */ }
+          row.wrong.push({ why, q: q.q, right: q.o[q.a], got: got >= 0 ? q.o[got] : '', a: String(x.a).slice(0, 600) }); }
       }
       row.k++;
       T.keep(r);

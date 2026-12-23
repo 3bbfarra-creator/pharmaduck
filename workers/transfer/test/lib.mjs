@@ -117,8 +117,15 @@ if (fs.existsSync(path.join(TOP, '../../apps/web/public/duck/vh.json'))) {
     const wide = fresh.slice(0, 2).map((id) => withNear(byId.get(id), id, new Map(besides(id).filter((k) => byId.has(k)).map((k) => [k, byId.get(k)])), x.q, words).t);
     c.before += holds(T(old), x); c.words += holds(T(fresh), x); c.bridge += holds(T([...fresh, ...slides]), x); c.after += holds([...T([...fresh, ...slides]), ...wide], x);
   }
+  // the dictionary: a section's Arabic title as the question; a slide found that has all its English title's words is a right one
+  const dict = V('words.json'), ar = docs.filter((d) => d.c && d.en && words(d.en).length > 1 && words(d.h).some((w) => /[\u0600-\u06FF]/.test(w))).filter((_, k) => k % 3 === 0), d2 = { was: 0, now: 0 };
+  for (const d of ar) {
+    const ws = Array.from(new Set(words(d.h))), en = Array.from(new Set(ws.flatMap((w) => (Object.hasOwn(dict, w) ? dict[w] : /^[a-z]/.test(w) ? [w] : [])))), t = words(d.en);
+    const right = async (l) => (l.length ? (await searchIndex(get(cut), l, Math.max(1, Math.ceil(l.length / 4)), 3)).some((x) => { const h = new Set(words(byId.get(x.id).t)); return t.every((w) => h.has(w)); }) : false);
+    const a = await right(ws); d2.was += a; d2.now += a || await right(en);
+  }
   const own = real ? '' : ` ${pct(docs.filter((d) => d.c && near.has(vh[d.i]) && near.get(vh[d.i]).some((id) => byId.get(id).t.includes(d.t.slice(0, 60)))).length, docs.filter((d) => d.c && near.has(vh[d.i])).length)}% of the linked sections found themselves.`;
-  const m2 = `Bridge: ${near.size} of ${docs.length} sections linked. ${twin.size} of ${all.length} pieces are copies, met by ${pct(c.twice, n)}% of the questions.${own} The answer of ${n} questions is in the pieces found: before ${pct(c.before, n)}% (10 pieces) · 6 without copies ${pct(c.words, n)}% · with the bridge ${pct(c.bridge, n)}% · with neighbours ${pct(c.after, n)}%.`;
+  const m2 = `Bridge: ${near.size} of ${docs.length} sections linked. ${twin.size} of ${all.length} pieces are copies, met by ${pct(c.twice, n)}% of the questions.${own} The answer of ${n} questions is in the pieces found: before ${pct(c.before, n)}% (10 pieces) · 6 without copies ${pct(c.words, n)}% · with the bridge ${pct(c.bridge, n)}% · with neighbours ${pct(c.after, n)}%. ${ar.length} Arabic titles: the right slide found for ${pct(d2.was, ar.length)}% by their own words, ${pct(d2.now, ar.length)}% with the dictionary.`;
   console.log(m2);
   if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, m2 + '\n');
   if (near.size < docs.length / 3 || (!real && +own.match(/\d+/)[0] < 85)) fail('the bridge is thin');

@@ -30,7 +30,7 @@ import { prop, propCheck } from './duckProp.js';
 import { webFind, webSite, webCheck, webRefs } from './duckWeb.js';
 import { route, think, thinkSmart, DOS } from './duckRoute.js';
 import { memory, MEM_MAX, best, fuse, CHECK_ASK, cutCheck, checkOf, missed, missList } from './duckMind.js';
-import { applyVer, lineCheck, numCheck, riskyOf, VERIFY_SYS, verifyPrompt, verifyOf, semantic, embedMissing, hashes, ensureTrust, fixKey, fixOf, tidyRefs, tidyText, strayWords, dropWords, MINE, noRefs, hasRefs, plainSay, manyAsked, tagged, noTag, hollow, dropWeak, recount } from './duckTrust.js';
+import { applyVer, lineCheck, numCheck, riskyOf, VERIFY_SYS, verifyPrompt, verifyOf, semantic, embedMissing, flat, hashes, ensureTrust, fixKey, fixOf, tidyRefs, tidyText, strayWords, dropWords, MINE, noRefs, hasRefs, plainSay, manyAsked, tagged, noTag, hollow, dropWeak, recount } from './duckTrust.js';
 import { spell } from './duckSay.js';
 import { doseGuard, isDoseNote as isDose1, isCutNote, hasAmount } from './duckDose.js';
 import { groupGuard, groupsOf, isGroupNote, missed as unsaid, groupEn, groupAr, cautions, silent, speaksOf, offersAny, warnsAny, noAlt, isSpecial } from './duckGroup.js';
@@ -757,11 +757,16 @@ const HEDGE_SEE = 2500, HEDGE_ASK = 8000, WITHIN_VER = 10000;
 // the prepared answers (duckReady.js): Gemma's two models (thousands a day each); at night Flash-Lite's leftovers too. The last fifth of
 // a day stays for students. env.NIGHT: the ids in order
 const NIGHT = ['gemma', 'gemma4', 'gemini31', 'gemini'];
-const orderOf = (strong) => {
-  if (!strong) return CHAIN;
+// hard questions are prepared by the two big models of the last resort, two fifths of their day at most, and read by Gemma
+const NIGHT_HARD = ['ovh5', 'ovh4'];
+// Google's 20-a-day models are for hard and risky questions (owner, 2026-12-22): an easy one reaches them only when nobody else answers
+const FEW = ['gemini2', 'gemini36', 'gemini3p', 'hydrogen', 'helium'];
+const EASY = [...CHAIN.filter((m) => !FEW.includes(m.id)), ...CHAIN.filter((m) => FEW.includes(m.id))];
+export const orderOf = (strong) => {
+  if (!strong) return EASY;
   // copying what is written needs no thinking
-  if (strong === 'read') return [...READ.map((id) => ({ ...CHAIN.find((m) => m.id === id), think: false })).filter((m) => m.p), ...CHAIN.filter((m) => !READ.includes(m.id))];
-  if (strong === 'check') return [...CHECKERS.map((id) => CHAIN.find((m) => m.id === id)).filter(Boolean), ...CHAIN.filter((m) => !CHECKERS.includes(m.id))];
+  if (strong === 'read') return [...READ.map((id) => ({ ...CHAIN.find((m) => m.id === id), think: false })).filter((m) => m.p), ...EASY.filter((m) => !READ.includes(m.id))];
+  if (strong === 'check') return [...CHECKERS.map((id) => CHAIN.find((m) => m.id === id)).filter(Boolean), ...EASY.filter((m) => !CHECKERS.includes(m.id))];
   const top = strong === 'hard' ? HARD : STRONG;
   return [...top.map((id) => ({ ...CHAIN.find((m) => m.id === id), think: 'low' })).filter((m) => m.p), ...CHAIN.filter((m) => !top.includes(m.id))];
 };
@@ -873,7 +878,7 @@ async function answer(env, day, prompt, img, sys, big, max = 1800, opt = {}) {
     }
     if (img && !SEES.test(model)) return null;
     if (big && !LONG.test(model)) return null;
-    if ((await bump(env, '*' + m.id, dayOf(m, day), capOf(env, m) * (env.NIGHT ? 0.8 : 1))) < 0) return no(m, 'day used');
+    if ((await bump(env, '*' + m.id, dayOf(m, day), capOf(env, m) * (env.NIGHT ? env.SHARE || 0.8 : 1))) < 0) return no(m, 'day used');
     const at = Date.now();
     try {
       let a;
@@ -1008,6 +1013,20 @@ async function evalOne(env, day, id, prompt) {
   }
 }
 
+/* Why a wrong answer was wrong (owner, 2026-12-22, «امتحن Quack»): 'find' the passages found did not hold the information, 'read' the
+   question was misread, 'think' it was there and the reasoning failed, '' nobody could say. A model of another provider judges, and
+   «it was there» counts only with the passages' own words, which code finds in them. */
+const WHY_SYS = `You find out why a study assistant answered an exam question wrongly. You get the passages it had, the question, the correct answer and its answer.
+Reply with JSON only: {"quote":"<the exact words, copied from the passages, from which the correct answer follows; empty when they do not hold it>","misread":<true only when its answer shows it took the question in another sense, missed a word such as NOT or EXCEPT, or answered something else>}`;
+export async function whyWrong(env, day, { q, secs, right, a, m }) {
+  const src = secs.map((d, k) => `[${k + 1}] ${d.h}\n${d.t}`).join('\n\n'), by = CHAIN.find((x) => x.id === m);
+  const got = await answer(env, day, `Passages:\n${src}\n\nQuestion:\n${q}\n\nCorrect answer: ${right}\n\nIts answer:\n${a}`, null, WHY_SYS, false, 400, { strong: 'check', skip: new Set(by ? [by.p] : []), hedge: HEDGE_ASK, within: 25000 });
+  const j = got && readJson(got.a);
+  if (!j) return '';
+  const t = flat(j.quote || '');
+  return t.length < 8 || !flat(src).includes(t) ? 'find' : j.misread === true ? 'read' : 'think';
+}
+
 /* The search of a chat question (duckMind.js): every search line (the question, and the router's English lines, one per part) looks
    in the notes by meaning, with the browser's own word search (`ids`), and in the Drive library by words when the notes are not
    enough; a small model keeps what answers. When it can't say, the first few as before. The choice is kept a week with the question. */
@@ -1076,7 +1095,7 @@ async function trust(env, day, { q, a, secs, file, seen, hist, p, verify, dose =
   const srcText = [q, ...secs.map((d) => `${d.h} ${d.en || ''} ${d.t}`), file ? file.t : '', seen || '', ...hist.map((x) => x.q)].join('\n');
   let ver = null, cur = a;
   if (verify) {
-    const got = await answer(env, day, verifyPrompt(q, lc.a, secs, [seen ? `نص صورة الطالب:\n${seen}` : '', file ? `ملف الطالب:\n${file.t.slice(0, 6000)}` : ''].filter(Boolean).join('\n\n'), how), null, VERIFY_SYS, false, 1200, { strong: 'check', skip: new Set([p]), mine: !!(file || seen), within: WITHIN_VER });
+    const got = await answer(env, day, verifyPrompt(q, lc.a, secs, [seen ? `نص صورة الطالب:\n${seen}` : '', file ? `ملف الطالب:\n${file.t.slice(0, 6000)}` : ''].filter(Boolean).join('\n\n'), how), null, VERIFY_SYS, false, 1200, { strong: 'check', skip: new Set([p]), mine: !!(file || seen), within: env.NIGHT ? 40000 : WITHIN_VER });
     const bad = got ? verifyOf(got.a, lc.a) : null;
     // the notes decide (duckTrust.js applyVer): a correction quoted from them replaces the line, an unbacked line is left out
     if (bad && bad.off) return { off: bad.off };
@@ -1138,6 +1157,10 @@ export async function duckNight(env1, now) {
   try { return await night(env0, now); } finally { await saveReads(env0); }
 }
 async function night(env0, now) {
+  const check = async (e, q, a, secs, w, verify = false) => {
+    const given = secs.map((d) => d.t).join('\n'), x = tidyText(a), r = await trust(e, day, { q, a: tidyRefs(plainSay(noTag(dropWords(x, strayWords(x, q + given))), { given: `${q}\n${given}`, many: false })), secs, hist: [], verify, p: w.p });
+    return { a: r.a, by: w.by, src: srcOf(secs), chk: r.chk };
+  };
   // before Google's day turns (8:00 UTC) what is left of Flash-Lite is lost anyway
   const ids = new Date(now).getUTCHours() < 7 ? NIGHT : NIGHT.slice(0, 2);
   const on = (n) => Object.assign(Object.create(env0), { NIGHT: [ids[n % 2], ids[1 - (n % 2)], ...ids.slice(2)] });   // the two Gemmas take turns: each has its own minute
@@ -1145,10 +1168,10 @@ async function night(env0, now) {
   store.use(env0); await ensure(env);
   return nightStep(env, { origin, now, keyOf: async (q) => (await sameQ(q)).url, sections: (l) => sectionsOf(env, origin, l),
     write: (p, sys, n) => answer(on(n), day, p, null, sys, false, 1800, { within: 45000 }),
-    check: async (q, a, d, by) => {
-      const x = tidyText(a), secs = [d], r = await trust(env, day, { q, a: tidyRefs(plainSay(noTag(dropWords(x, strayWords(x, q + d.t))), { given: `${q}\n${d.t}`, many: false })), secs, hist: [], verify: false });
-      return { a: r.a, by, src: srcOf(secs), chk: r.chk };
-    },
+    check: (q, a, d, by) => check(env, q, a, [d], { by }),
+    parts: async () => { const r = await fetch(`${origin}/duck/chap.json`, { cf: { cacheTtl: 3600, cacheEverything: true } }); return r.ok ? r.json() : []; },
+    hard: (p, sys) => { const m = Math.floor(now / 60000) % 2; return answer(Object.assign(Object.create(env0), { NIGHT: [NIGHT_HARD[m], NIGHT_HARD[1 - m]], SHARE: 0.4 }), day, p, null, sys, false, 2600, { within: 60000 }); },
+    review: (q, a, secs, w) => check(Object.assign(Object.create(env0), { NIGHT: ['gemma', 'gemma4'] }), q, a, secs, w, true),
   });
 }
 
@@ -1235,6 +1258,7 @@ async function duckOf(path, body, env, now, ip, origin) {
     await ensure(env);
     const ids = (Array.isArray(body.ids) ? body.ids : []).map((x) => Math.floor(+x)).filter((x) => Number.isFinite(x) && x >= 0).slice(0, LEX_IDS);
     const secs = await find(env, origin, { q, ids });   // the same search as the chat
+    if (body.right) return [200, { cause: await whyWrong(env, day, { q, secs, right: norm(body.right).slice(0, 400), a: String(body.a || '').slice(0, 1500), m: String(body.m || '') }) }];
     return [200, await evalOne(env, day, String(body.m || ''), promptOf(q, secs))];
   }
   // step 7: «بلّغ عن غلط» from the chat, and the developers' corrections

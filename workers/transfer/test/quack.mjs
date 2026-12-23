@@ -24,7 +24,7 @@ const say = (sys, us, p) => {
 };
 globalThis.fetch = async (u, o = {}) => {
   u = String(u);
-  const m = u.match(/^https:\/\/x\/duck\/(s\/\d+|vh|ddi|words)\.json/);
+  const m = u.match(/^https:\/\/x\/duck\/(s\/\d+|vh|ddi|words|chap)\.json/);
   if (m) return new Response(fs.readFileSync(path.join(IDX, m[1] + '.json')), { headers: { 'content-type': 'application/json' } });
   if (/(groq\.com|openrouter\.ai).*chat/.test(u)) { const b = JSON.parse(o.body); const t = say(b.messages.filter((x) => x.role === 'system').map((x) => x.content).join('\n'), b.messages.filter((x) => x.role === 'user').map((x) => (typeof x.content === 'string' ? x.content : x.content[0].text)).join('\n'), 'groq'); return t == null ? new Response('no', { status: 500 }) : json({ choices: [{ message: { content: t } }] }); }
   if (/tavily/.test(u) && S.tavily) return json({ results: typeof S.tavily === 'function' ? S.tavily(JSON.parse(o.body)) : S.tavily });
@@ -759,6 +759,37 @@ await item(36, 'the night prepares only what the notes say, a student gets it fr
     const left = L.prepare('SELECT v FROM duck_ready WHERE q = ?').get(q);
     return all({ made: first.made === 16, twoModels: used.size > 1, faster: first.kept > 3, noDose: !L.prepare("SELECT 1 FROM duck_ready WHERE q LIKE '%جرعة%'").get(), kept: kept > 0, onlyNotes: list.length === kept && !list.some((x) => /خارج/.test(x)), given: r.cached && /\[1\]/.test(r.a) && r.src.length > 0, free, gone: left && left.v === null, google: Array.from(used).every((x) => /gem/.test(x)) });
   } finally { globalThis.fetch = g0; }
+});
+
+await item(41, 'a wrong exam answer gets its cause, and «it was there» needs the passages\' own words', async () => {
+  const sec = docs.find((d) => /NAPQI/.test(d.t) && d.c), line = sec.t.split('\n').find((l) => l.length > 30).slice(0, 60);
+  const D = { prepare: (sql) => (/ac_sess|ac_user|session/i.test(sql) ? { bind: () => ({ first: async () => null }) } : db.prepare(sql)), batch: async () => [] };
+  const { whyWrong } = await from(path.join(SRC, 'duck.js')), go = async (j) => { S = { main: JSON.stringify(j) }; return whyWrong(env({ DB: D }), '2027-01-01', { q: 'x?', secs: [sec], right: 'r', a: 'a', m: 'gemini' }); };
+  S = { main: 'not json' };
+  return all({ think: await go({ quote: line, misread: false }) === 'think', read: await go({ quote: line, misread: true }) === 'read', find: await go({ quote: '', misread: false }) === 'find', madeUp: await go({ quote: 'words that are in no passage at all', misread: false }) === 'find' });
+});
+await item(42, 'Google\'s 20-a-day models: first for a hard question, last for an easy one', async () => {
+  const { orderOf } = await from(path.join(SRC, 'duck.js')), few = ['gemini2', 'gemini36', 'gemini3p', 'hydrogen', 'helium'], ids = (x) => orderOf(x).map((m) => m.id), easy = ids(false);
+  return all({ easyLast: easy.slice(-5).every((x) => few.includes(x)), all: new Set(easy).size === ids(true).length, hard: few.includes(ids('hard')[0]), risky: few.includes(ids(true)[0]), check: ids('check').slice(-5).every((x) => few.includes(x)) });
+});
+await item(43, 'a hard question is prepared from several sections only when another provider read it, and goes when one of them changes', async () => {
+  const { DatabaseSync } = await import('node:sqlite'), L = new DatabaseSync(':memory:'), R = await import(pathToFileURL(path.join(SRC, 'duckReady.js')) + '?43'), St = await from(path.join(SRC, 'duckStore.js'));
+  const D = { prepare: (sql) => { const st = (a) => ({ bind: (...x) => st(x), run: async () => L.prepare(sql).run(...a), all: async () => ({ results: L.prepare(sql).all(...a) }), first: async () => L.prepare(sql).get(...a) || null }); return st([]); }, batch: async (l) => { for (const x of l) await x.run(); return []; } };
+  L.exec('CREATE TABLE duck_cache (k TEXT PRIMARY KEY, v TEXT NOT NULL, till INTEGER NOT NULL)'); St.store.use({ DB: D });
+  const vh = JSON.parse(fs.readFileSync(path.join(IDX, 'vh.json'), 'utf8')), parts = JSON.parse(fs.readFileSync(path.join(IDX, 'chap.json'), 'utf8')).slice(0, 2), T1 = Date.UTC(2027, 0, 5, 12);
+  let n = 0, ver = { by: 'gemma', n: 0 }, busy = false; const E = { DB: D };
+  const K = (now) => ({ origin: 'https://x', now, keyOf: async (q) => 'k:' + q, sections: async (l) => l.map((i) => docs.find((d) => d.i === i)), parts: async () => parts,
+    hard: async () => (busy ? null : { by: 'ovh5', p: 'ovh', a: JSON.stringify({ items: [{ q: `ليش بيصير هيك بالموضوع ${++n}؟`, a: 'سبب [1][2]' }, { q: `شو جرعة الدواء ${n} للحامل؟`, a: 'x [1]' }] }) }),
+    write: async () => null, review: async (q, a, secs) => ({ a, by: 'ovh5', src: secs.map((d, k) => ({ n: k + 1, i: d.i })), chk: { v: 'site', nums: [], ver } }) });
+  await R.nightStep(E, K(T1));   // makes the table
+  L.exec('DELETE FROM duck_ready'); for (const h of new Set(vh)) L.prepare('INSERT INTO duck_ready (k, h, q, v, bad) VALUES (?, ?, ?, NULL, 9)').run('sec:' + h, h, '');
+  const none = await R.nightStep(E, K(T1 + 30 * 60000)); busy = true;
+  const b = await R.nightStep(E, K(T1 + 31 * 60000)), rest = await R.nightStep(E, K(T1 + 32 * 60000)); busy = false;
+  const one = await R.nightStep(E, K(T1 + 53 * 60000)); ver = { by: 'gemma', n: 1 }; const two = await R.nightStep(E, K(T1 + 54 * 60000)), end = await R.nightStep(E, K(T1 + 55 * 60000));
+  const row = L.prepare("SELECT k, v FROM duck_ready WHERE k LIKE 'k:%'").all(), got = row[0] && await R.readyFor(E, 'https://x', row[0].k);
+  const v = row[0] && JSON.parse(row[0].v); if (v) { v.x[1] = 'changed'; L.prepare('UPDATE duck_ready SET v = ? WHERE k = ?').run(JSON.stringify(v), row[0].k); }
+  const gone = row[0] && await R.readyFor(E, 'https://x', row[0].k);
+  return all({ sectionsFirst: none.done && !none.hard, waits: b.hard.till > T1 && rest.at === b.at, kept: one.hard.kept === 1 && one.hard.made === 1 && row.length === 1, reviewer: two.hard.kept === 0, ends: end.hard.left === 0 && end.hard.till > T1 + 5 * 3600000, given: !!got && !got.x && got.src.length > 1, gone: gone === null });
 });
 
 // the student's own Gemini key (owner, 2026-12-22)

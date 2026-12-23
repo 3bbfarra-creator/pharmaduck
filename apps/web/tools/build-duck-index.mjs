@@ -8,6 +8,7 @@
                         workers/transfer/src/duckTrust.js) under its hash, so only changed sections are embedded again
      ddi.json           «تداخل ولا آمن؟»'s checked pairs, names and reasons (public/games/ddi-data.js and ddi-data-2.js), looked up by
                         workers/transfer/src/duckDdi.js before any answer about two drugs; the same groups are sections too
+     chap.json          the chapters in parts of up to PART sections, [[ids]]: hard questions are prepared from each (duckReady.js)
      words.json         an Arabic–English dictionary of the notes' own words (owner, 2026-12-22), so an Arabic question also looks in the
                         English slides when the router gave no English lines (duck.js library()): { folded Arabic word: [English…] }
    Each data file runs in a sandbox with a bare `window`; every object with `blocks` or `idea` is a section, and its
@@ -183,5 +184,8 @@ fs.writeFileSync(path.join(OUT, 'vh.json'), JSON.stringify(docs.map((d) => crypt
   for (const [e, a] of Object.entries(ddi.ar)) { const w = words(a); if (w.length === 1) dict[w[0]] = words(e); }
   fs.writeFileSync(path.join(OUT, 'words.json'), JSON.stringify(dict));
 }
+const PART = 6, chaps = new Map();
+for (const d of docs) if (d.c) { const k = d.r + '|' + d.c; if (!chaps.has(k)) chaps.set(k, []); chaps.get(k).push(d.i); }
+fs.writeFileSync(path.join(OUT, 'chap.json'), JSON.stringify(Array.from(chaps.values()).flatMap((l) => Array.from({ length: Math.ceil(l.length / PART) }, (_, k) => l.slice(k * PART, (k + 1) * PART)))));
 const kb = Math.round(fs.statSync(path.join(OUT, 'search.json')).size / 1024);
 console.log(`duck index: ${docs.length} sections from ${FILES.length} challenges, search.json ${kb} KB`);

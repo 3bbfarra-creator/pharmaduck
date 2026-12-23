@@ -405,7 +405,7 @@ export async function fixOf(env, q, mode) {
    sources word for word and code finds that quote there (fixed). With no quote that checks out, neither model is believed
    and the line is left out (doubt). The student sees only the final answer, with no mark of the review (owner,
    2026-12-21: «The student doesn't have to see the marked ones… only give the correct explanation or answer»). */
-const flat = (s) => digits(s).toLowerCase().replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[^\p{L}\p{N}.%/]+/gu, ' ').trim();
+export const flat = (s) => digits(s).toLowerCase().replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[^\p{L}\p{N}.%/]+/gu, ' ').trim();
 const lineNo = (n) => new RegExp(`^(\\s*(?:[-•*]\\s+)?\\**)(?:سطر\\s*|line\\s*)?${n}\\s*[:：]\\s*`, 'i');
 // only the line's own number, and only with «:» («2. …» and «2) …» are a list's)
 const dropNo = (fix, n) => { const m = digits(fix).match(lineNo(n)); return m ? m[1] + fix.slice(m[0].length) : fix; };

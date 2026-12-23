@@ -11,6 +11,9 @@ import { MODELS, nameOf, useEval, startEval, stopEval, openEval, canGoOn } from 
 
 const SUBJ = { pharma: 'الفارما', tox: 'السموم', rx: 'المداواة', phys: 'الباثوفسيو', gen: 'الجينات', dd: 'تصميم الأدوية', med: 'الكيمياء الدوائية', org: 'العضوية' };
 
+const WHY = { find: 'المعلومة ما كانت بالمقاطع', read: 'فهم السؤال غلط', think: 'المعلومة كانت قدامه وغلط بالتفكير', '': 'ما انعرف السبب' };
+const whys = (r) => Object.keys(WHY).map((k) => [k, r.wrong.filter((w) => w.why === k).length]).filter(([, n]) => n);
+
 export default function DuckEval() {
   const [subj, setSubj] = useState(['pharma', 'tox', 'rx']);
   const [n, setN] = useState(20);
@@ -47,11 +50,11 @@ export default function DuckEval() {
           {rows.map((r) => (
             <div key={r.id} className={'pd-dkm-row ' + (r.done && r.ok / r.done >= 0.8 ? 'ok' : r.done && r.ok / r.done >= 0.6 ? 'warn' : 'bad')}>
               <span className="pd-dkm-name"><b>{nameOf(r.id)}</b><small>{r.stop ? { full: 'خلص يومه', nokey: 'ما في مفتاح', nomodel: 'الموديل مش متوفر', busy: 'مزحوم عندهم، جرّب بعد ربع ساعة' }[r.stop] : `${r.done ? Math.round((r.done ? r.ms / r.done : 0) / 100) / 10 : 0} ث للسؤال`}</small></span>
-              <span className="pd-dkm-st"><b>{r.done ? Math.round((100 * r.ok) / r.done) : 0}%</b><small>صح {r.ok} · غلط {r.bad} · ما حسم {r.none}{r.err ? ` · ما رد ${r.err}` : ''}</small></span>
+              <span className="pd-dkm-st"><b>{r.done ? Math.round((100 * r.ok) / r.done) : 0}%</b><small>صح {r.ok} · غلط {r.bad} · ما حسم {r.none}{r.err ? ` · ما رد ${r.err}` : ''}</small>{whys(r).map(([k, n]) => <small key={k}>{WHY[k]}: {n}</small>)}</span>
               {r.wrong.length > 0 && <button type="button" className="pd-dke-more" onClick={() => setOpen(open === r.id ? '' : r.id)}>{open === r.id ? 'سكّر' : 'شوف الغلط'}</button>}
               {open === r.id && (
                 <ol className="pd-dke-wrong">
-                  {r.wrong.map((w, k) => <li key={k} dir="auto"><b>{w.q}</b><small>الصح: {w.right}{w.got ? ` · جاوب: ${w.got}` : ' · ما حسم'}</small></li>)}
+                  {r.wrong.map((w, k) => <li key={k} dir="auto"><b>{w.q}</b><small>الصح: {w.right}{w.got ? ` · جاوب: ${w.got}` : ' · ما حسم'}{w.why !== undefined ? ` · ${WHY[w.why]}` : ''}</small></li>)}
                 </ol>
               )}
             </div>

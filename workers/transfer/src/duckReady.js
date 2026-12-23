@@ -22,6 +22,21 @@ const ASK = `إنت مساعد دراسة لطلاب الصيدلة. من الم
 السؤال والجواب باللهجة الفلسطينية البسيطة، والمصطلحات العلمية بالإنجليزي زي ما هي بالمقطع. بدون LaTeX.
 اكتب JSON بس، وسطر جديد جوّا الجواب بينكتب \\n: {"items":[{"q":"…","a":"… [1]\\n… [1]"}]}`;
 
+/* Hard ones (owner, 2026-12-22: «تجهيز أجوبة الأسئلة الصعبة»), once every section has its ordinary questions: a big model answers from a
+   chapter's sections together, and it is kept only when every line stands in them and a model of another provider read it and found
+   nothing wrong. A row's `x` holds the hashes of all the sections it stands on, so it goes when any of them changes. */
+const HARD_PER = 3;
+const ASK_HARD = `إنت أستاذ صيدلة بيحضّر الطلاب لأصعب أسئلة الامتحان. من المقاطع اللي بتيجيك (شابتر واحد)، اكتب ${HARD_PER} أسئلة صعبة، وجواب كل واحد.
+السؤال:
+- بدّه تفكير وربط بين معلومتين أو أكتر من المقاطع: ليش بيصير هيك، شو بيصير لو، قارن بين، أو حالة قصيرة بينعرف منها الدواء أو المرض أو الآلية.
+- بينفهم لحاله: فيه اسم الموضوع أو الدواء، وما بيقول «المقطع» أو «الشابتر». أقل من 200 حرف.
+- جوابه كله موجود بالمقاطع. ما تسأل عن جرعة، ولا عن حامل أو مرضع أو طفل أو مريض كلى أو كبد.
+الجواب:
+- من المقاطع بس، ولا كلمة من برّا. الأرقام زي ما هي بالضبط.
+- أول سطر فيه الجواب نفسه، وبعده الخطوات اللي بتوصل له: كل سطر فكرة وحدة وآخره رقم مقطعها [1] أو [1][3]. من 3 لـ 8 أسطر، بدون ترحيب، وما تكتب كلمة «المقطع».
+السؤال والجواب باللهجة الفلسطينية البسيطة، والمصطلحات العلمية بالإنجليزي زي ما هي بالمقاطع. بدون LaTeX.
+اكتب JSON بس، وسطر جديد جوّا الجواب بينكتب \\n: {"items":[{"q":"…","a":"… [1]\\n… [2]"}]}`;
+
 let made = false;
 async function table(env) {
   if (made) return;
@@ -44,10 +59,11 @@ export async function readyList(env, origin) {
 export async function readyFor(env, origin, k) {
   try {
     const r = await env.DB.prepare('SELECT h, v FROM duck_ready WHERE k = ? AND v IS NOT NULL').bind(k).first();
-    const i = r ? (await hashes(origin)).indexOf(r.h) : -1;
+    const hs = r ? await hashes(origin) : [], i = r ? hs.indexOf(r.h) : -1;
     if (i < 0) return null;
-    const out = JSON.parse(r.v);
+    const { x, ...out } = JSON.parse(r.v);
     // a section's number moves when the notes grow; its hash does not
+    if (x) { const at = x.map((h) => hs.indexOf(h)); return at.includes(-1) ? null : { ...out, src: out.src.map((s, n) => ({ ...s, i: at[n] })) }; }
     return { ...out, src: out.src.map((s) => (typeof s.i === 'number' ? { ...s, i } : s)) };
   } catch (e) { return null; }   // no table yet
 }
@@ -55,7 +71,10 @@ export async function readyFor(env, origin, k) {
 export async function readyDrop(env, k) { try { await env.DB.prepare('UPDATE duck_ready SET v = NULL, bad = 9 WHERE k = ?').bind(k).run(); } catch (e) { /* no table yet */ } }
 
 const good = (r) => r.chk && r.chk.v === 'site' && !(r.chk.nums || []).length && !r.none;
-const keep = ({ a, by, src, chk }) => JSON.stringify({ a, by, src, chk });
+const keep = ({ a, by, src, chk }, x) => JSON.stringify({ a, by, src, chk, x });
+const itemsOf = (j, max) => (Array.isArray(j.items) ? j.items : []).map((x) => ({ q: String((x && x.q) || '').replace(/\s+/g, ' ').trim(), a: String((x && x.a) || '').trim() }))
+  .filter((x) => x.q.length > 11 && x.q.length <= max && x.a && !riskyOf('', x.q));
+const passage = (d, n) => `المقطع [${n}]:\n${d.s} · ${d.c || ''} · ${d.h}${d.en ? ` (${d.en})` : ''}\n${d.t}`;
 // one minute of it. K: { origin, now, keyOf(q), sections(ids), write(prompt, sys, k) → { a, by }, check(q, a, section, by) → reply }
 export async function nightStep(env, K) {
   await table(env);
@@ -64,7 +83,12 @@ export async function nightStep(env, K) {
   const say = (did) => store.put(LAST, new Response(JSON.stringify(did), { headers: { 'Cache-Control': 'max-age=172800' } }));
   // everything is prepared: looked at again every half hour only, for sections that changed
   const l = await store.match(LAST), last = l ? await l.json() : null;
-  if (last && last.done && Math.floor(K.now / 60000) % 30) return last;
+  if (last && last.done && Math.floor(K.now / 60000) % 30) {
+    if (!K.hard || (last.hard && last.hard.till > K.now)) return last;
+    const did = { ...last, at: K.now, hard: await hardStep(env, K, hs) };
+    await say(did);
+    return did;
+  }
   const live = new Set(hs.filter(Boolean));
   const have = ((await env.DB.prepare("SELECT h FROM duck_ready WHERE k >= 'sec:' AND k < 'sec;'").all()).results || []).map((x) => x.h);
   const old = have.filter((h) => !live.has(h)).slice(0, 50);
@@ -74,12 +98,11 @@ export async function nightStep(env, K) {
   const did = { at: K.now, left: next.length, made: 0, kept: 0, no: [] };
   const secs = await K.sections(next.slice(0, SECS).map((h) => hs.indexOf(h)));
   await Promise.all(secs.map(async (d, n) => {
-    const w = await K.write(`المقطع [1]:\n${d.s} · ${d.c || ''} · ${d.h}${d.en ? ` (${d.en})` : ''}\n${d.t}`, ASK, n);
+    const w = await K.write(passage(d, 1), ASK, n);
     if (!w) { did.no.push('busy'); return; }   // another minute
     const j = readJson(w.a), h = hs[d.i];
     if (!j) { did.no.push(w.by + ': unread'); return; }
-    const qs = (Array.isArray(j.items) ? j.items : []).map((x) => ({ q: String((x && x.q) || '').replace(/\s+/g, ' ').trim(), a: String((x && x.a) || '').trim() }))
-      .filter((x) => x.q.length > 11 && x.q.length < 141 && x.a && !riskyOf('', x.q)).slice(0, PER);
+    const qs = itemsOf(j, 140).slice(0, PER);
     const put = env.DB.prepare('INSERT OR IGNORE INTO duck_ready (k, h, q, v, bad) VALUES (?, ?, ?, ?, ?)');
     const rows = await Promise.all(qs.map(async (x) => {
       const r = await K.check(x.q, x.a, d, w.by), ok = good(r);
@@ -91,6 +114,31 @@ export async function nightStep(env, K) {
     did.made += qs.length;
   }));
   did.done = !next.length;
+  if (last && last.hard) did.hard = last.hard;
   await say(did);
   return did;
+}
+// one part of a chapter a minute. till: nothing to do before then (all done, or the big models are busy)
+async function hardStep(env, K, hs) {
+  const parts = await K.parts(), hashOf = (l) => 'hard:' + l.map((i) => String(hs[i]).slice(0, 8)).join('');
+  const marks = ((await env.DB.prepare("SELECT k FROM duck_ready WHERE k >= 'hard:' AND k < 'hard;'").all()).results || []).map((x) => x.k);
+  const live = new Set(parts.map(hashOf)), old = marks.filter((k) => !live.has(k)).slice(0, 50);
+  if (parts.length && old.length) await env.DB.batch(old.map((k) => env.DB.prepare('DELETE FROM duck_ready WHERE k = ?').bind(k)));
+  const got = new Set(marks), next = parts.filter((l) => !got.has(hashOf(l))), did = { left: next.length, made: 0, kept: 0, no: [], till: 0 };
+  if (!next.length) return { ...did, till: K.now + 6 * 3600000 };
+  const l = next[Math.floor(K.now / 60000) % next.length], secs = await K.sections(l);   // from all over the subjects
+  if (secs.length < l.length) return { ...did, no: ['sections'] };
+  const w = await K.hard(secs.map((d, n) => passage(d, n + 1)).join('\n\n'), ASK_HARD);
+  if (!w) return { ...did, no: ['busy'], till: K.now + 20 * 60000 };
+  const j = readJson(w.a), put = (...v) => env.DB.prepare('INSERT OR REPLACE INTO duck_ready (k, h, q, v, bad) VALUES (?, ?, ?, ?, ?)').bind(...v), rows = [];
+  if (!j) return { ...did, no: [w.by + ': unread'] };   // tried again when its turn comes
+  const x = l.map((i) => hs[i]);
+  for (const it of itemsOf(j, 240).slice(0, HARD_PER)) {
+    did.made++;
+    const r = await K.review(it.q, it.a, secs, w);
+    if (!r.chk.ver) { did.no.push('no reviewer'); return { ...did, till: K.now + 20 * 60000 }; }
+    if (good(r) && !r.chk.ver.n) { did.kept++; rows.push(put(await K.keyOf(it.q), x[0], it.q, keep(r, x), 0)); } else did.no.push(`${w.by}: ${r.chk.ver.n ? 'reviewer' : r.chk.v}`);
+  }
+  await env.DB.batch([put(hashOf(l), x[0], '', null, 9), ...rows]);
+  return { ...did, left: did.left - 1 };
 }
