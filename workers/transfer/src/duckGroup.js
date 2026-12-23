@@ -206,6 +206,7 @@ const nsaidOk = (d, secs) => !/aspirin/i.test(d.w) && !d.cls && secs.some((x) =>
 const FOLLOWS = /^\s*(?:[-•*]\s+)?\**(?:و)?(?:ال)?(?:جرعه|مده|لان|ليش|السبب|بياخد|بتاخد|لمده|dose|duration|because|for \d)/i;
 // → { a, cut, left: how many suggested drugs stay }
 // What a line says of each drug in it: 'ban', 'offer' or ''. One sentence may do both («بنقدر نعطي A، بس نتجنب B»), and a word in brackets
+const OF_GONE = /^(\s*(?:[-•*]\s+)?)(?:و?(?:إذا|اذا|لو|في حال)\s+(?:لم|ما|كان(?:ت)?)\s+(?:يكن|كان|ينفع|زبط|نفع|غير)[^،,\n]*[،,]\s*|if (?:it|that|this) (?:is|was|does|did|fails|cannot|can't)[^,\n]*,\s*)/i;
 // is about something else («(ممنوع لو عنده فشل كلوي)»), so it is read around the drug: what follows it, else the last such word before it
 const OUT_M = new RegExp(`${HARD.source}|${BAN.source}|بدل(?:ا)?(?![\\p{L}])|instead of|rather than|(?<![\\p{L}])(?:مش|not)(?=\\s+(?:الـ?)?\\s*$)`, 'giu');
 const IN_M = new RegExp(`${OFFER.source}|${SAFE.source}|ستخد|بناخد|ياخد|نختار|خيار|(?<![a-z])(?:use[ds]?|using|give|choose|take|options?)(?![a-z])`, 'giu');
@@ -250,7 +251,9 @@ export function groupGuard(a, groups, secs, own, asked) {
   const crossed = new Set(), cross = (d, l) => al.severe && crossOf(al, d.w).length > 0 && !(XTALK.test(ar(l)) && HARD.test(ar(l)));
   let cut = 0, cutAl = 0, cutNo = 0, left = 0, ban = false, gone = false;
   const out = [];
-  String(a).split('\n').forEach((l) => {
+  String(a).split('\n').forEach((l0) => {
+    // «إذا لم يكن فعالاً…» was said of the drug cut just before it
+    const l = gone ? l0.replace(OF_GONE, '$1') : l0;
     if (NOTE_PREG.test(l.trim())) return;
     if (NOTE_AL.test(l.trim())) { if (alN && l.includes(alN)) cutAl++; if (names && l.includes(names)) cutNo++; return; }
     if (isGroupNote(l)) { cut++; return; }
