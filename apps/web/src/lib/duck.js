@@ -29,7 +29,10 @@ function fold(w) {
   }
   return w;
 }
-export const words = (s) => String(s || '').split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(fold).filter((w) => w.length > 1 && !STOP.has(w));
+// «β-blockers» and «beta blockers» are the same words; a lone letter is dropped below, so the notes on them were never found.
+// Here only: the worker's copy also makes the library's stored index, which a change would have to load again whole
+const GREEK = { α: 'alpha', β: 'beta', γ: 'gamma', δ: 'delta', κ: 'kappa' };
+export const words = (s) => String(s || '').replace(/[αβγδκ]/g, (c) => ` ${GREEK[c]} `).split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(fold).filter((w) => w.length > 1 && !STOP.has(w));
 
 let idx = null;
 let loading = null;

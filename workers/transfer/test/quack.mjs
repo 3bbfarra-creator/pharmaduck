@@ -1289,7 +1289,7 @@ await item(66, 'a wrong number is put right from the abstract; what cannot be is
   return all({ fixed: /survey of 473 people/.test(near.t[0]) && !near.warn, cut: !/1250/.test(cut.t[0]) && !cut.warn, told: told.warn.num[0].x === '71%' && told.warn.num[0].n === 1, say: f.length === 1 && f[0].x === '71%' && /Review/.test(f[0].sec) && /Bin Nafisah/.test(f[0].study), old: old.length === 2 });
 });
 // items 13 and 14: a point is about its heading, a drug deck covers the drug, one clear answer to a question
-const page = (f, stubs) => import('data:text/javascript,' + encodeURIComponent(stubs + '\n' + fs.readFileSync(path.join(WEB, f), 'utf8').replace(/^import [\s\S]*?;$/gm, '')));
+const page = (f, stubs) => import('data:text/javascript,' + encodeURIComponent(stubs + '\n' + fs.readFileSync(path.join(WEB, f), 'utf8').replace(/import\.meta\.env/g, '({})').replace(/^import [\s\S]*?;$/gm, '')));
 await item(67, 'a plan on drugs without their types or contraindications is asked for again; the references fill as many slides as they need', async () => {
   const D = await page('lib/duckDeck.js', "const freshDes = () => '', searchNotes = async () => [], fold = (x) => x, words = (x) => x.split(' ');");
   const s = (t, p) => ({ t, k: 'body', p }), pl = (l, drug = true) => D.planOf({ title: 'x', drug, slides: l }, { topic: 'x' });
@@ -1313,6 +1313,12 @@ await item(69, 'pharmacists: one from each pharmacy, able to read; the drawing o
   g.ask = [{ ...g.ask[0], who: 'Pharmacists' }];
   const b = PP.assemble({ ...d, secs: { ...d.secs, ...PP.jobOf('meth', g, d).secs } }).body;
   return all({ one: /takes one participant from each/.test(b) && /428 /.test(b) && !/14 to 15/.test(b), sum: /\| 86 \| 86 \|/.test(b), read: !/cannot read/.test(b), once: !/Systematic random/.test(b) && /simple random sampling/.test(b), crit: /Inclusion criteria: pharmacists who consent/.test(b), prob: !/non-probability/.test(b) });
+});
+// the notes write «β-blockers», the student «beta blockers» (2026-12-23)
+await item(70, '«beta blockers» finds the notes on «β-blockers»', async () => {
+  const W = await page('lib/duck.js', '');
+  const a = W.words('β-blockers، β1'), b = W.words('beta blockers');
+  return all({ same: b.every((x) => a.includes(x)) && b.length === 2 });
 });
 
 const bad = rows.filter((r) => !r[2]);
