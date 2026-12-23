@@ -1328,6 +1328,10 @@ await item(69, 'an Arabic proposal: the author before his study, once; no part a
   await L.checkWriting(['وجدت الدراسة أن 89.4% استعملوا المضادات with increments smaller and more gradual than others [S1].'], { q, job: 'rev', ask: async (s, u) => { sys.push(u); return null; } });
   return all({ subj: /^\S[^[]* \[S1\] كانت/.test(a), conj: /بينما \S[^[]* \[S2\]/.test(a), once: (a.match(/\[S1\]/g) || []).length === 3 && !/\(/.test(a.split('النسبة')[1]), twice: !/et al\. \S+ et al\./.test(a), en: md('This whole part of the review is in English and says a lot about it [S1].') === undefined, said: sys.some((x) => /part of it is in English/.test(x)) });
 });
+await item(70, 'with no router, a drug the file never names is another subject; a follow-up with no name is still about the file', async () => {
+  const A = await page('lib/duckAtt.js', ''), own = [{ own: 1 }];
+  return all({ other: A.takes(null, own, [], 'شو آلية عمل Metformin؟') === false, same: A.takes(null, own, [], 'وقديش نسبتها؟') === true, half: A.takes(null, own, ['half'], 'وقديش الـ half-life؟') === true, router: A.takes({ att: true }, own, [], 'قارنه مع Metformin') === true });
+});
 
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, 500)}`}`));

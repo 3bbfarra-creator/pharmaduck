@@ -564,7 +564,7 @@ export default function DuckChatPage() {
       const s1 = r && r.steps && r.steps.length === 1 ? r.steps[0] : null;
       // about the attachment he sent before: its text goes with this one too, or he is asked for it again
       if (had && r && r.steps && r.steps.some((x) => x.att) && had.gone) { setMsgs((m) => [...m, { a: t('duck.att.again').replace('{n}', had.n), by: 'duck', src: [] }]); return; }
-      const about = had && !had.gone && takes(s1 || (r ? { att: false } : null), msgs, hits) ? had.a : null;
+      const about = had && !had.gone && takes(s1 || (r ? { att: false } : null), msgs, hits, text) ? had.a : null;
       if (about && (!s1 || ['answer', 'talk', 'calc', 'ddi'].includes(s1.do))) { await withAtt(text, msgs, about, s1 && s1.do === 'ddi' ? 'ddi' : undefined, { ...wants(s1 || {}, text), more: 1 }); return; }
       // confirmed (`sure: 2`): answered as it is, the keyword rules stay out
       if (s1 && s1.do === 'answer' && r.sure === 2) { await ask(text, msgs, wants(s1, text)); return; }

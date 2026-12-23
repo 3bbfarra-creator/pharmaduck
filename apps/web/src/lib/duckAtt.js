@@ -38,4 +38,6 @@ export function hitsOf(q, a, words) {
 }
 // st: the router's step. When it did not say (or could not read the message): a name of the message that is in the attachment, or
 // right after an answer that used it
-export const takes = (st, msgs, hits = []) => (st && typeof st.att === 'boolean' ? st.att : hits.some((w) => /^[a-z0-9-]{6,}$/.test(w)) || !!(msgs.length && msgs[msgs.length - 1].own));
+// a name the attachment does not have, and nothing else of it in the message: another subject («آلية عمل Metformin؟» after a file on another drug)
+const other = (q, hits) => !hits.length && /[A-Za-z]{6,}/.test(q);
+export const takes = (st, msgs, hits = [], q = '') => (st && typeof st.att === 'boolean' ? st.att : hits.some((w) => /^[a-z0-9-]{6,}$/.test(w)) || !!(msgs.length && msgs[msgs.length - 1].own && !other(q, hits)));
