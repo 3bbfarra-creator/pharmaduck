@@ -54,8 +54,9 @@ const whole = (r, id) => { const x = r.rows[id]; return !!x && (!!x.stop || x.k 
 // a model that was only busy, or out for its day, can be finished later («كمّل»)
 const LATER = ['full', 'busy'];
 const more = (r) => r.want.models.some((id) => { const x = r.rows[id]; return !x || (x.k < r.n && (!x.stop || LATER.includes(x.stop))); });
-// a busy model is waited for: this long for one question, and in all for one model
-const WAIT_ONE = 4 * 60000, WAIT_ALL = 15 * 60000;
+// a busy model steps aside and the others go on (owner, 2026-12-23: «بيضلهم يعطوا وقت كبير عشان مزحومين»). The run waits only when
+// every model left is busy, this long in all; then they stop, and «كمّل» finishes them
+const WAIT_ALL = 5 * 60000;
 
 async function work(cut, want, T) {
   let r = cut;
@@ -72,40 +73,43 @@ async function work(cut, want, T) {
   }
   for (const x of Object.values(r.rows)) if (LATER.includes(x.stop)) delete x.stop;
   T.keep(r);
-  for (const id of r.want.models) {
-    let waited = 0, here = 0;
-    const row = r.rows[id] || (r.rows[id] = { ok: 0, bad: 0, none: 0, err: 0, ms: 0, wrong: [], k: 0 });
-    while (!whole(r, id) && !T.stopped()) {
-      const q = r.qs[row.k];
-      T.busy(`${nameOf(id)}: ${row.k + 1} من ${r.n}`);
-      let x = null;
-      try { x = await T.retry(() => twPost('/duck/eval', { q: textOf(q), ids: r.ids[row.k], m: id })); } catch (e) {
-        if (T.stopped()) break;   // this question is asked again when the run goes on
-        x = { err: e.code || 'net' };
-      }
-      if (x.err === 'busy' && x.wait > 0 && here + x.wait <= WAIT_ONE && waited + x.wait <= WAIT_ALL) {
-        T.busy(`${nameOf(id)}: ${row.k + 1} من ${r.n} · مزحوم، بستنى ${Math.ceil(x.wait / 1000)} ث`);
-        here += x.wait; waited += x.wait;
-        await T.wait(x.wait + 500);
-        continue;
-      }
-      here = 0;
-      if (OUT.includes(x.err)) { row.stop = x.err; T.keep(r); break; }   // this question is still to be asked
-      if (x.err) row.err++; else {
-        row.ms += x.ms || 0;
-        const got = letterOf(x.a, q);
-        if (got === q.a) row.ok++;
-        else {
-          if (got < 0) row.none++; else row.bad++;
-          // why it was wrong, as a model of another provider sees it (worker duck.js whyWrong)
-          let why = '';
-          try { why = (await twPost('/duck/eval', { q: textOf(q), ids: r.ids[row.k], m: id, right: q.o[q.a], a: String(x.a).slice(0, 1500) })).cause || ''; } catch { /* nobody could say */ }
-          row.wrong.push({ why, q: q.q, right: q.o[q.a], got: got >= 0 ? q.o[got] : '', a: String(x.a).slice(0, 600) }); }
-      }
-      row.k++;
-      T.keep(r);
+  const back = {};   // id → when a busy model may be asked again
+  let waited = 0;
+  while (!T.stopped()) {
+    const left = r.want.models.filter((m) => !whole(r, m));
+    if (!left.length) break;
+    const id = left.find((m) => !(back[m] > Date.now()));
+    if (!id) {
+      const ms = Math.min(...left.map((m) => back[m])) - Date.now() + 500;
+      if (waited + ms > WAIT_ALL) { left.forEach((m) => { r.rows[m].stop = 'busy'; }); break; }
+      T.busy(`${left.map(nameOf).join('، ')}: مزحوم، بستنى ${Math.ceil(ms / 1000)} ث`);
+      waited += ms;
+      await T.wait(ms);
+      continue;
     }
-    if (T.stopped()) break;
+    const row = r.rows[id] || (r.rows[id] = { ok: 0, bad: 0, none: 0, err: 0, ms: 0, wrong: [], k: 0 });
+    const q = r.qs[row.k];
+    T.busy(`${nameOf(id)}: ${row.k + 1} من ${r.n}`);
+    let x = null;
+    try { x = await T.retry(() => twPost('/duck/eval', { q: textOf(q), ids: r.ids[row.k], m: id })); } catch (e) {
+      if (T.stopped()) break;   // this question is asked again when the run goes on
+      x = { err: e.code || 'net' };
+    }
+    if (x.err === 'busy' && x.wait > 0 && x.wait <= WAIT_ALL) { back[id] = Date.now() + x.wait; continue; }
+    if (OUT.includes(x.err)) { row.stop = x.err; T.keep(r); continue; }   // this question is still to be asked
+    if (x.err) row.err++; else {
+      row.ms += x.ms || 0;
+      const got = letterOf(x.a, q);
+      if (got === q.a) row.ok++;
+      else {
+        if (got < 0) row.none++; else row.bad++;
+        // why it was wrong, as a model of another provider sees it (worker duck.js whyWrong)
+        let why = '';
+        try { why = (await twPost('/duck/eval', { q: textOf(q), ids: r.ids[row.k], m: id, right: q.o[q.a], a: String(x.a).slice(0, 1500) })).cause || ''; } catch { /* nobody could say */ }
+        row.wrong.push({ why, q: q.q, right: q.o[q.a], got: got >= 0 ? q.o[got] : '', a: String(x.a).slice(0, 600) }); }
+    }
+    row.k++;
+    T.keep(r);
   }
   r.end = more(r) ? 'stop' : 'done';
   if (r.end === 'done') { delete r.qs; delete r.ids; }
