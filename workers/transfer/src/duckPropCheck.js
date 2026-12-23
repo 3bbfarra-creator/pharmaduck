@@ -43,7 +43,9 @@ export function aboutOf(b) {
   const own = (l) => stems(l).filter((w) => !BARE.test(w) && !(core[0] || []).includes(w)), x = a.asp || {}, r = a.area || {};
   const asp = { problem: own(x.problem), setting: own(x.setting), people: own(x.people) };
   const place = stems(r.place), area = [place.length ? place : stems((String(a.place || '').match(/[A-Z][a-z]{3,}/g) || []).filter((w) => !/^(?:Strip|City|Governorate|Region|North|South|East|West)$/.test(w))), stems(r.country), stems(r.region)];
-  return { topic: str(a.topic, 200), title: str(a.title, 300), rq: str(a.rq, 400), pop: str(a.pop, 120), place: str(a.place, 120), design: str(a.design, 20), core, asp: asp.problem.length && (asp.setting.length || asp.people.length) ? asp : null, area };
+  // a name so short or so common that it joins papers to nothing is no name of the thing
+  const same = [RXLESS, ...(Array.isArray(a.same) ? a.same : [])].map((g) => stems(g).filter((w) => w.length > 2 && !BARE.test(w))).filter((g) => g.length > 1).slice(0, 7);
+  return { same, topic: str(a.topic, 200), title: str(a.title, 300), rq: str(a.rq, 400), pop: str(a.pop, 120), place: str(a.place, 120), design: str(a.design, 20), core, asp: asp.problem.length && (asp.setting.length || asp.people.length) ? asp : null, area };
 }
 // words every paper on medicines has: they tie a study to nothing
 const BARE = /^(?:adult|patient|people|person|participant|individual|human|public|population|use|usage|dispens|prescri|treat|medic|drug|pharmac)\w*$/;
@@ -64,27 +66,38 @@ const placeOf = (s, a) => { const k = a.area.findIndex((l) => l.some((w) => has(
 /* What it shares with the proposal, of the problem, the setting, the people and the region (owner, 2026-12-23: «antibiotic» alone let in
    children of New Zealand and bacteria in urine). Word by word, in the title or in one sentence of the abstract: «improper storage» is
    written so in no title, and 35 of 36 papers on storing insulin came out weak. */
-// one thing under many names
-const RXLESS = /\b(?:non[- ]?prescri(?:ption|bed)|(?:with(?:out|no)|no) (?:(?:an?|any|valid|medical|proper|doctor'?s?|physician'?s?) )*prescriptions?|over[- ]the[- ]counter|otc|unprescribed|prescription[- ]free)\b/gi;
-const plainRx = (t) => String(t || '').replace(RXLESS, ' rxless ').replace(/\bdrug ?(?:stores?|outlets?|retail(?:ers?| outlets?))\b|\bpharmac(?:y|ies)\b/gi, ' pharmacy ');
+// one the site's own subject always needs, whatever the AI gave
+const RXLESS = ['over-the-counter', 'otc', 'non-prescription', 'without prescription', 'no prescription', 'unprescribed', 'prescription-free'];
+/* One thing under many names, for any topic (owner, 2026-12-23: only «without prescription» had its names written here): the names the AI
+   gave this topic (`same`: [["over-the-counter","without prescription"],…]) become one token; what is said to be missing is «less» and its
+   word (non-prescription, without a valid prescription, unprescribed); and every word for «done wrong» is one word */
+const MISSING = /\b(?:non[- ]?|with(?:out| no) |no |not |lack(?:ing)? of |lacking |absence of )(?:(?:an?|any|the|valid|medical|proper|doctor'?s?|physician'?s?) )*([a-z]{5,})|\bun(?!der|i[tvo]|til|ique)([a-z]{6,})|\b([a-z]{5,})[- ]free\b/gi;
+const WRONG = /\b(?:improper|inappropriate|incorrect|inadequate|unsafe|unsuitable|faulty|suboptimal|irrational|poor|wrong|substandard)(?:ly)?\b/gi;
+const sameRe = (w) => new RegExp(`\\b${w.replace(/[^a-z0-9 -]/g, '').trim().split(/[ -]+/).join("[\\s-]*(?:(?:an?|the|any|medical|valid|proper|doctor'?s?|physician'?s?)\\s+)*")}[a-z]*`, 'gi');
+// text: the words stay beside the token; `entry` (a phrase looked for): the token takes their place
+const plainRx = (t, a, entry) => {
+  let x = String(t || '');
+  ((a && a.same) || []).forEach((g, k) => g.forEach((w) => { x = x.replace(sameRe(w), (m) => ` idem${'abcdefgh'[k]} ${entry ? '' : m + ' '}`); }));
+  return x.replace(MISSING, (m, p, q, r) => ` less${(p || q || r).toLowerCase().slice(0, 6)} ${entry ? '' : m + ' '}`).replace(WRONG, ' wrongly ').replace(/\bdrug ?(?:stores?|outlets?|retail(?:ers?| outlets?))\b|\bpharmac(?:y|ies)\b/gi, ' pharmacy ');
+};
 const stem1 = (w) => { const x = w.replace(/(?:ations?|ings?|ences?|ances?|ities|ity|ies|ages?|ed|es|s|e|y)$/, ''); return x.length > 3 ? x : w; };
 const LINK = /^(?:and|the|for|with|from|among|of|in|at|to|by|or|an?)$/;
 // the words of an entry that say something; `all` keeps «community pharmacy» whole
-const wordsOf = (e, all) => {
-  const ws = plainRx(e).toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !LINK.test(w)), own = all ? ws : ws.filter((w) => !BARE.test(w));
+const wordsOf = (e, all, a) => {
+  const ws = plainRx(e, a, 1).toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !LINK.test(w)), own = all ? ws : ws.filter((w) => !BARE.test(w));
   return (own.length && own.every((w) => w.length < 5) ? ws : own).map(stem1);   // «self-medication» is not «self»
 };
 const inOne = (t, ws) => ws.length > 0 && ws.every((w) => new RegExp(`\\b${w}`, 'i').test(t));
-const partsOf = (s) => (s._p = s._p || { t: plainRx(s.t).replace(/diabetes insipidus/gi, ' '), ab: sentsOf(plainRx(s.ab)) });
-const anyIn = (s, l, all, title) => { const p = partsOf(s), ls = l.map((e) => wordsOf(e, all)); return ls.some((ws) => inOne(p.t, ws) || (!title && p.ab.some((x) => inOne(x, ws)))); };
+const partsOf = (s, a) => (s._p = s._p || { t: plainRx(s.t, a).replace(/diabetes insipidus/gi, ' '), ab: sentsOf(plainRx(s.ab, a)) });
+const anyIn = (a, s, l, all, title) => { const p = partsOf(s, a), ls = l.map((e) => wordsOf(e, all, a)); return ls.some((ws) => inOne(p.t, ws) || (!title && p.ab.some((x) => inOne(x, ws)))); };
 // the problem: what the AI called it, and the thing studied (core[1], unless it is the people: «older»), without the words of the disease itself
-const problemOf = (a) => { const main = (a.core[0] || []).flatMap((e) => wordsOf(e, true)); return [...(a.asp ? a.asp.problem : []), ...(a.core[1] || []).filter((w) => !a.asp || ![...a.asp.people, ...a.asp.setting].some((p) => has(p, w)))].map((e) => plainRx(e).split(/\s+/).filter((w) => w && !main.some((m) => w.toLowerCase().startsWith(m))).join(' ')).filter((e) => wordsOf(e).length); };
-const shares = (s, a, pl) => [anyIn(s, problemOf(a)), anyIn(s, a.asp.setting, true), anyIn(s, a.asp.people, true)].filter(Boolean).length + (pl ? 1 : 0);
+const problemOf = (a) => { const main = (a.core[0] || []).flatMap((e) => wordsOf(e, true, a)); return [...(a.asp ? a.asp.problem : []), ...(a.core[1] || []).filter((w) => !a.asp || ![...a.asp.people, ...a.asp.setting].some((p) => has(p, w)))].map((e) => plainRx(e, a, 1).split(/\s+/).filter((w) => w && !main.some((m) => w.toLowerCase().startsWith(m))).join(' ')).filter((e) => wordsOf(e, false, a).length); };
+const shares = (s, a, pl) => [anyIn(a, s, problemOf(a)), anyIn(a, s, a.asp.setting, true), anyIn(a, s, a.asp.people, true)].filter(Boolean).length + (pl ? 1 : 0);
 const ASKED = /cross-sectional|survey|questionnaire|interview|qualitative|simulated (?:client|patient)|knowledge|attitude|perception|prevalen/i;
 const REVIEW = /systematic|scoping review|umbrella review|meta-?analys/i;
 export function codeGrade(s, a) {
   if (plainlyFar(s, a)) return 0;
-  const t = plainRx(`${s.t} ${s.ab}`.replace(/diabetes insipidus/gi, ' ')), T = plainRx(s.t), at = (x, w) => has(x, plainRx(w).trim());
+  const t = plainRx(`${s.t} ${s.ab}`.replace(/diabetes insipidus/gi, ' '), a), T = plainRx(s.t, a), at = (x, w) => has(x, plainRx(w, a, 1).trim());
   if (a.core.length > 1) {
     const hit = a.core.map((g) => g.some((w) => at(t, w))), n = hit.filter(Boolean).length;
     // the main thing in the title too: «temperature» alone made a urine test of C-peptide a paper on storing insulin
@@ -126,17 +139,17 @@ export async function gradeStudies(list, about, ask) {
     const pl = placeOf(s, a), t = `${s.t} ${s.ab}`;
     let g = plainlyFar(s, a) ? 0 : both(s);
     if (a.asp && !plainlyFar(s, a)) {
-      const T0 = plainRx(s.t), main = !a.core[0] || a.core[0].some((w) => has(t, w)), named = main && anyIn(s, problemOf(a), false, true), where = [...a.asp.setting, ...a.asp.people];
+      const T0 = plainRx(s.t, a), main = !a.core[0] || a.core[0].some((w) => has(t, w)), named = main && anyIn(a, s, problemOf(a), false, true), where = [...a.asp.setting, ...a.asp.people];
       // its title has the problem and the setting, in another country too; or it was done there on this problem
-      if (named && (!a.core[0] || a.core[0].some((w) => has(T0, w))) && (anyIn(s, where, true, true) || pl > 1)) g = 2;
-      else if (pl > 1 && main && anyIn(s, a.asp.problem)) g = 2;
+      if (named && (!a.core[0] || a.core[0].some((w) => has(T0, w))) && (anyIn(a, s, where, true, true) || pl > 1)) g = 2;
+      else if (pl > 1 && main && anyIn(a, s, a.asp.problem)) g = 2;
       // the problem in its title, asked of people or in this region, is near even when the model called it far
       else if (named && (pl || (a.design !== 'lab' && ASKED.test(s.t)))) g = Math.max(g, 1);
-      else if (main && REVIEW.test(s.t) && anyIn(s, problemOf(a)) && shares(s, a, pl) > 1) g = Math.max(g, 1);
+      else if (main && REVIEW.test(s.t) && anyIn(a, s, problemOf(a)) && shares(s, a, pl) > 1) g = Math.max(g, 1);
       // one thing in common, or not a word of the thing studied anywhere: the place alone let in pharmacists on skin creams
-      else if (g && !named && (shares(s, a, pl) < 2 || (a.core[0] && !a.core[0].some((w) => has(t, w)) && !anyIn(s, a.asp.problem)))) g = 0.5;
+      else if (g && !named && (shares(s, a, pl) < 2 || (a.core[0] && !a.core[0].some((w) => has(t, w)) && !anyIn(a, s, a.asp.problem)))) g = 0.5;
       // a passing word of the abstract is not the subject: «Nails in older adults» came near for drug interactions
-      else if (g === 1 && !named && !(pl > 1) && ![...(a.core[0] || []), ...a.core.slice(2).flat()].some((w) => has(T0, w)) && !anyIn(s, a.asp.problem, false, true)) g = 0.5;
+      else if (g === 1 && !named && !(pl > 1) && ![...(a.core[0] || []), ...a.core.slice(2).flat()].some((w) => has(T0, w)) && !anyIn(a, s, a.asp.problem, false, true)) g = 0.5;
     }
     const { _p, ...own } = s; return { ...own, g, ...(pl ? { pl } : {}) };
   });
@@ -230,15 +243,87 @@ function copied(s, src) {
 // in Palestine, not in Gaza Strip: [S5]»: those are never told as the place's own (owner, 2026-12-23: Hebron was written as Gaza)
 const placeRe = (name, more = []) => new RegExp(`(?<!\\p{L})(?:${[...name.split(/[\s,،()]+/).filter((w) => w.length > 3 && !/^(?:strip|city|قطاع|مدينة)$/i.test(w)), ...more].join('|') || '(?!)'})(?!\\p{L})`, 'iu');
 const localsIn = (q) => { const m = String(q).match(/^Already studied in (.+?): ((?:\[S\d+\](?:, )?)+)/m); return m ? { name: m[1], ns: citesOf(m[2]), re: placeRe(m[1], ['region(?:al)?', 'local(?:ly)?', 'there', 'محلي\\p{L}*', 'القطاع', 'المنطقة']) } : null; };
-const awayIn = (q) => { const m = String(q).match(/^Studied elsewhere in (.+?), not in (.+?): ((?:\[S\d+\](?:, )?)+)/m); return m ? { land: m[1], name: m[2], ns: new Set(citesOf(m[3])), re: placeRe(m[2]) } : null; };
-// the sentence gives a study of another part of the country to the place itself: it cites one, names the place and no other
-const misplaced = (s, A) => !!A && A.re.test(s) && citesOf(s).some((n) => A.ns.has(n)) && !placeRe(A.land, ['west bank', 'الضفة', 'palestin\\p{L}*', 'elsewhere', 'other (?:parts|cities|areas|governorates)', 'مناطق أخرى']).test(s) && !ABSENT.test(s);
+const awayIn = (q) => { const m = String(q).match(/^Studied elsewhere in (.+?), not in (.+?): /m); return m ? { land: m[1], name: m[2] } : null; };
+/* A study is of the place its own abstract names, whatever country it was done in (owner, 2026-12-23: only the same country's studies were
+   checked). The proposal's place and country come from the request; every country's name, in both languages, from the platform */
+const landNames = (() => {
+  let l = null;
+  // the people's adjective, for the names it does not follow from: Jordan → Jordanian does
+  const ADJ = { US: 'USA|U\\.S\\.|American', GB: 'UK|U\\.K\\.|British|England|English|Scotland|Wales', PS: 'Palestin\\p{L}*|West Bank|Gaza', NL: 'Dutch|Netherlands', FR: 'French', ES: 'Spanish', DE: 'German', CH: 'Swiss', DK: 'Danish', GR: 'Greek', TR: 'Turkey|Turkish|Türkiye', CN: 'Chinese', AE: 'UAE|Emirat\\p{L}*', SA: 'Saudi\\p{L}*|KSA', TH: 'Thai', PL: 'Polish', FI: 'Finnish', SE: 'Swedish', IE: 'Irish', PH: 'Filipino', IQ: 'Iraq\\p{L}*', YE: 'Yemen\\p{L}*', CD: 'Congo\\p{L}*' };
+  return () => {
+    if (l) return l;
+    l = [];
+    const en = new Intl.DisplayNames(['en'], { type: 'region' }), ar = new Intl.DisplayNames(['ar'], { type: 'region' }), A = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
+    A.forEach((x) => A.forEach((y) => {
+      const c = x + y, e = en.of(c); if (!e || e === c || /^(?:EU|EZ|UN|XA|XB|ZZ|QO)$/.test(c)) return;
+      const n = e.replace(/ \(.*| [-–] .*/g, '').replace(/[^\p{L} '-]/gu, '.');
+      l.push({ c, en: c === 'PS' ? 'Palestine' : n, ar: c === 'PS' ? 'فلسطين' : ar.of(c), re: new RegExp(`(?<!\\p{L})(?:${n}(?:i|n|an|ian|ese)?|${n.replace(/.$/, '')}(?:an|ian|ese)${ADJ[c] ? '|' + ADJ[c] : ''})(?!\\p{L})`, 'u'), arRe: new RegExp(`(?<!\\p{L})[وبلف]{0,2}${c === 'PS' ? '(?:فلسطين\\p{L}*|(?:ال)?ضفة|غزة)' : ar.of(c).split(' ')[0].replace(/[^\p{L}]/gu, '')}`, 'u') });
+    }));
+    return l;
+  };
+})();
+// a study's own text, without its authors: «Jordan et al.» is nobody's country
+const bodyOf = (src) => String(src).replace(/ \([^()]*, (?:\d{4}|n\.d\.)\)\./, '.');
+export const landsIn = (t) => landNames().filter((x) => x.re.test(t));
+const landOf = (src) => { const b = bodyOf(src), t = landsIn(b.split(/\.\s/)[0]), l = t.length ? t : landsIn(b); return l.length === 1 ? l[0] : null; };
+const TAIL = '(?:\\s+(?:City|Governorate|Strip|Province|Region|city|governorate|province|region))?';
+export function placeIn(q) {
+  const s = String(q), m = s.match(/^Place names: (.+?)(?:; country: (.+))?$/m), p = (s.match(/^Place: (.+)$/m) || [])[1], A = awayIn(s), L = localsIn(s);
+  const name = (p || (A && A.name) || (L && L.name) || '').split(/[,،]/)[0].trim(); if (!name) return null;
+  const words1 = (x) => String(x || '').split(/[,،]/).map((w) => w.trim()).filter((w) => w.length > 2), own = name.split(/\s+/).filter((w) => w.length > 3 && !/^(?:strip|city|governorate|province|region|north\w*|south\w*|east\w*|west\w*|قطاع|مدينة|محافظة|شمال|جنوب|شرق|غرب)$/i.test(w));
+  const ns = Array.from(new Set([...(own.length ? own : [name]), ...words1(m && m[1])])), cs = [...words1(m && m[2]), ...(A && A.land !== 'the same country' ? [A.land] : []), ...words1((p || '').split(/[,،]/)[1])];
+  const alt = (l) => l.map((w) => w.replace(/[^\p{L}\d ]/gu, '.')).sort((x, y) => y.length - x.length).join('|') || '(?!)', re = (l) => new RegExp(`(?<!\\p{L})[وبلف]?(?:${alt(l)})\\p{L}{0,3}(?!\\p{L})`, 'iu');
+  const cc = landNames().find((x) => cs.some((w) => x.en.toLowerCase() === w.toLowerCase() || x.ar === w || (x.c === 'PS' && /^palestin/i.test(w))));
+  return { name, re: re(ns), alt: alt(ns), land: cc ? cc.en : cs[0] || '', landAr: cc ? cc.ar : '', cc: cc ? cc.c : '', landRe: cc ? { test: (t) => cc.re.test(t) || cc.arRe.test(t) || re(cs).test(t) } : re(cs), landAlt: alt([...cs, ...(cc ? [cc.en, cc.ar] : [])]) };
+}
+const ELSE = /\b(?:elsewhere|unlike|outside|abroad|in contrast|other (?:countr\w+|settings?|parts|cities|areas|governorates|regions)|neighbou?ring|as (?:was )?(?:seen|reported|found) in|similar to)\b|(?<!\p{L})(?:بينما|خلاف|بخلاف|خارج|مقارنة|على عكس|مناطق أخرى|دول أخرى|بلد[اً]* (?:آخر|أخرى)|بلدان)/iu;
+const OURS = /\b(?:this|the (?:present|current|proposed)|our) (?:\w+ )?(?:study|proposal|research|survey|review|trial|work|title)\b|(?:هذه|هذا) (?:ال)?(?:دراسة|بحث|مقترح|مراجعة)|الدراسة (?:الحالية|المقترحة)/i;
+// another place that the sentence names and the study's own text has: «in Hebron», «at hospitals of Riyadh»
+const sharesPlace = (s, src, P) => {
+  if (landNames().some((x) => x.c !== P.cc && (x.re.test(s) || x.arRe.test(s)) && x.re.test(src))) return true;
+  const caps = Array.from(s.matchAll(/\b(?:in|at|from|across|of|within|near|and)\s+(?:the\s+)?((?:\p{Lu}[\p{L}'-]+\s*)+)/gu)).flatMap((m) => m[1].trim().split(/\s+/));
+  return caps.some((w) => w.length > 3 && !P.re.test(w) && !P.landRe.test(w) && !/^(?:City|Strip|University|Hospital|Ministry|Health|Medical|Center|Centre|North\w*|South\w*|East\w*|West\w*|Central|Middle|Arab|Region|Governorate)$/.test(w) && new RegExp(`\\b${w}`).test(src));
+};
+// the sentence gives a study to the proposal's place, or to its country, and the study's own abstract does not name it
+// → { n, at: 'place' | 'land' } or null
+export function misplaced(s, P, S) {
+  if (!P) return null;
+  const c = citesOf(s).filter((n) => S.has(n)), t = s.replace(/\[[^\]]*\]/g, ' ');
+  const at = P.re.test(t) ? 'place' : P.landRe.test(t) ? 'land' : '';
+  if (!at || !c.length || ABSENT.test(t) || PLAN.test(t) || OURS.test(t) || ELSE.test(t)) return null;
+  const src = c.map((n) => bodyOf(S.get(n))), here = (x) => P.re.test(x) || (at === 'land' && P.landRe.test(x));
+  if (src.some(here) || src.some((x) => sharesPlace(t, x, P))) return null;
+  return { n: c[0], at };
+}
+// the sentence with the study's real place, or with no place, where the wrong one stood: «in Irbid» → «in Saudi Arabia». '' when it cannot
+function replaced(s, x, P, S) {
+  const src = bodyOf(S.get(x.n)), ar = /[\u0600-\u06FF]/.test(s.replace(/\[[^\]]*\]/g, '')), land = P.landRe.test(src) ? { en: P.land, ar: P.landAr || 'البلد نفسه' } : landOf(src), alt = x.at === 'place' ? P.alt : P.landAlt;
+  const also = x.at === 'place' ? `(?:,?\\s+(?:the\\s+)?(?:${P.landAlt}))?` : '';
+  const re = ar ? new RegExp(`(?<!\\p{L})(?:(في|داخل|من)\\s+(?:(?:مدينة|محافظة|قطاع)\\s+)?|ب(?=\\p{L}))(?:ال)?(?:${alt})(?!\\p{L})(?:[،,]?\\s+(?:${P.landAlt})(?!\\p{L}))?`, 'giu') : new RegExp(`\\b(in|at|from|across|within|throughout|of)\\s+(?:the\\s+)?(?:city of\\s+)?(?:${alt})${TAIL}${also}(?![\\p{L}-])(?!\\s+\\p{Lu})`, 'giu');
+  const y = s.replace(re, (m, p) => (land ? `${p || (ar ? 'في' : 'in')} ${ar ? land.ar : land.en}` : '')).replace(/^\s*[,،]\s*/, '').replace(/\s+([,.،])/g, '$1').replace(/\s{2,}/g, ' ').replace(/^\p{Ll}/u, (c) => c.toUpperCase());
+  return y !== s && !misplaced(y, P, S) ? y : '';
+}
 const ABSENT = /\b(?:absent|absence of|no (?:[\w-]+ ){0,4}(?:study|studies|data|research|evidence|information|figures?|surveys?|investigations?)|(?:lacks?|lacking|lack of|without) (?:[\w-]+ ){0,3}(?:study|studies|data|research|evidence)|(?:not|never)(?: yet)? been (?:[\w-]+ )?(?:studied|investigated|examined|reported|measured|explored|documented|assessed)|(?:data|evidence|studies|research) (?:are|is|remains?) (?:lacking|missing|unavailable|non-?existent)|un(?:studied|explored|documented|investigated))\b|(?:لا (?:توجد|يوجد)|غياب|انعدام) (?:أي )?(?:ال)?(?:دراس|بيانات|أبحاث|بحث|معلومات)|لم (?:تُ?|يُ?)(?:درس|بحث|تناول|جرَ?)/iu;
 // a gap that finds fault with the very thing this proposal does: «patient-reported practices rather than objective assessment», in a survey
-const OWN_WAY = { survey: /self-?report\w*|(?:patient|customer|client|pharmacist|participant|respondent)-?\s?report\w*|recall|questionnaires?|surveys?|what (?:people|patients|pharmacists|customers) (?:say|report)|تقارير ذاتية|الإبلاغ الذاتي|(?:ال)?استبيان\p{L}*|(?:ال)?استبان\p{L}*|إفادات/iu, retro: /retrospective\w*|(?:medical |patient )?(?:records?|charts?)(?: review)?|السجلات|الملفات|(?:ال)?استرجاعي\p{L}*/iu };
+const OWN_WAY = { survey: /self-?report\w*|(?:patient|customer|client|pharmacist|participant|respondent)-?\s?report\w*|recall|questionnaires?|surveys?|what (?:people|patients|pharmacists|customers) (?:say|report)|تقارير ذاتية|الإبلاغ الذاتي|(?:ال)?استبيان\p{L}*|(?:ال)?استبان\p{L}*|إفادات/iu, retro: /retrospective\w*|(?:medical |patient )?(?:records?|charts?)(?: review)?|السجلات|الملفات|(?:ال)?استرجاعي\p{L}*/iu,
+  qual: /qualitative\w*|interviews?|focus groups?|small (?:samples?|numbers?)|subjective\w*|(?:ال)?نوعي\p{L}*|(?:ال)?مقابلات|عينات? صغيرة/iu,
+  trial: /(?:randomi[sz]ed |controlled |clinical )?trials?|randomi[sz]\w*|experimental|controlled (?:conditions|settings)|تجارب|تجربة|تجريبي\p{L}*|عشوائي\p{L}*/iu,
+  lab: /in[- ]vitro|laborator\w+|bench\w*|experimental|مخبري\p{L}*|(?:ال)?مختبر\p{L}*/iu,
+  review: /(?:published|existing|previous|secondary) (?:studies|literature|data|reports)|literature|databases?|abstracts|الأدبيات|(?:ال)?دراسات (?:ال)?منشورة|قواعد البيانات/iu,
+  sim: /simulated\w*|mystery (?:shoppers?|clients?)|standardi[sz]ed patients?|observ\w+|single visits?|one visit|المريض الوهمي|(?:ال)?محاكاة|زيارة واحدة/iu };
 const FAULT = /rather than|instead of|as opposed to|\b(?:lack\w*|absence|no) (?:of )?(?:objective|direct|observ\w+)|\bobjective(?:ly)? (?:assess|measur|evaluat|observ|data|evidence)\w*|direct observation|rel(?:y|ies|ied|ying) (?:\w+ )?(?:only|solely|mainly|primarily|largely|heavily)|بدلا? من|بدلًا من|موضوعي\p{L}*|الملاحظة المباشرة|اعتمد\p{L}* (?:فقط|بشكل أساسي|على)/iu;
-const designIn = (head) => { const m = String(head).match(/^Design: (.+)$/m); return !m || /simulated-patient/i.test(m[1]) ? '' : /retrospective|records/i.test(m[1]) ? 'retro' : /survey|cross-sectional|questionnaire/i.test(m[1]) ? 'survey' : ''; };
-const selfFault = (s, way) => !!OWN_WAY[way] && OWN_WAY[way].test(s) && FAULT.test(s);
+// «rather than what happens in practice», «limited by small samples»: how each of the others is blamed
+const BLAME = /rather than|instead of|as opposed to|rel(?:y|ies|ied|ying) (?:\w+ )?(?:only|solely|mainly|primarily|largely|heavily)|(?:limited|weakened|constrained) (?:by|to)|(?:cannot|(?:do|does|did|can|could|may|might)(?: not|n't)) (?:be generali[sz]\w*|generali[sz]\w*|reflect|represent|capture|show)|\bonly (?:in|on|from|through)\b|بدلا? من|بدلًا من|اعتمد\p{L}* (?:فقط|بشكل أساسي|على)|لا (?:تعكس|يعكس|تمثل|يمكن تعميم)|اقتصر\p{L}*/iu;
+const designIn = (head) => { const m = String(head).match(/^Design: (.+)$/m); return !m ? '' : /simulated-patient/i.test(m[1]) ? 'sim' : /interview|qualitative/i.test(m[1]) ? 'qual' : /randomi[sz]ed|trial/i.test(m[1]) ? 'trial' : /laborator/i.test(m[1]) ? 'lab' : /systematic review/i.test(m[1]) ? 'review' : /retrospective|records/i.test(m[1]) ? 'retro' : /survey|cross-sectional|questionnaire/i.test(m[1]) ? 'survey' : ''; };
+// the way of working is what the blame falls on: «rather than interviews» praises them
+export const selfFault = (s, way) => {
+  if (!OWN_WAY[way] || !OWN_WAY[way].test(s)) return false;
+  if (way === 'survey' || way === 'retro') return FAULT.test(s);
+  const m = s.match(BLAME); if (!m) return false;
+  const after = s.slice(m.index + m[0].length, m.index + m[0].length + 40), inst = /^(?:rather than|instead of|as opposed to|بدل)/i.test(m[0]);
+  return inst ? OWN_WAY[way].test(s.slice(0, m.index)) && !OWN_WAY[way].test(after) : true;
+};
+const WAYS = { survey: 'asking people', retro: 'reading records', qual: 'interviewing a small number of people', trial: 'a controlled trial', lab: 'work in the laboratory', review: 'reading published studies', sim: 'visits by simulated patients' };
 /* a number is right only with the thing its abstract counts by it (owner, 2026-12-23: «58.3% prevalence», where 58.3% changed the dose and
    the prevalence is 76.4%). In code for the measures with a name; the rest are asked of a model (NUM_SYS) */
 const MEASURES = [/prevalen\w*|انتشار|شيوع/iu, /inciden(?:ce|t)\w*|حدوث/iu, /non-?adheren\w*|عدم (?:ال)?التزام/iu, /response rate|معدل الاستجابة/iu, /\bmedian\b|وسيط/iu, /\bmean\b|average|متوسط/iu, /odds ratio|\ba?OR\b|نسبة الأرجحية/u, /sensitivity|حساسية/iu, /specificity|نوعية/iu];
@@ -264,7 +349,7 @@ const claimsNone = (s, L) => !!L && L.re.test(s) && ABSENT.test(s);
 // a phrase of an abstract left in English inside an Arabic text (whole parts came out in English, 2026-12-23): four small-letter words
 // or more in one run. Names, scales and what stands in brackets are not a phrase
 const leftEn = (p) => (String(p).replace(/\([^)]*\)|\[[^\]]*\]/g, ' . ').match(/[A-Za-z][A-Za-z\s,;'’-]{14,}/g) || []).find((r) => r.split(/[\s,;]+/).filter((w) => /^[a-z]{2,}/.test(w)).length >= 4) || '';
-function problemsOf(paras, S, head, want, L, A, told = []) {
+function problemsOf(paras, S, head, want, L, P, told = []) {
   const ar = /formal Modern Standard Arabic/.test(head), way = designIn(head);
   const all = paras.join('\n'), cited = new Set(citesOf(all)), out = paras.map(() => []);
   const put = (k, x) => out[k].push(x);
@@ -274,8 +359,9 @@ function problemsOf(paras, S, head, want, L, A, told = []) {
     sentsOf(p).forEach((s) => {
       const c = citesOf(s).filter((n) => S.has(n));
       if (claimsNone(s, L)) put(k, { w: 'gap', n: L.ns[0], say: `this says ${L.name} was not studied, but ${L.ns.map((n) => `[S${n}]`).join(', ')} studied it: say what that study measured and what it left open for this title, and never that studies or data are absent` });
-      if (selfFault(s, way)) put(k, { w: 'self', say: `this finds fault with the way this proposal itself works (${way === 'retro' ? 'reading records' : 'asking people'}): "${cut(s, 140)}": say instead what the earlier studies did not ask about, whom or where they did not ask, or take it out` });
-      if (misplaced(s, A)) put(k, { w: 'place', n: citesOf(s).find((n) => A.ns.has(n)), say: `${citesOf(s).filter((n) => A.ns.has(n)).map((n) => `[S${n}]`).join(', ')} ${A.name} is not where that was done: name its real place from its abstract (elsewhere in ${A.land}), and keep ${A.name} for the studies done there` });
+      if (selfFault(s, way)) put(k, { w: 'self', say: `this finds fault with the way this proposal itself works (${WAYS[way]}): "${cut(s, 140)}": say instead what the earlier studies did not ask about, whom or where they did not ask, or take it out` });
+const far = misplaced(s, P, S), real = far && (P.landRe.test(bodyOf(S.get(far.n))) ? { en: P.land } : landOf(S.get(far.n)));
+      if (far) put(k, { w: 'place', n: far.n, x: far.at === 'place' ? P.name : P.land, s, say: `"${cut(s, 140)}": the abstract of [S${far.n}] does not say it was done in ${far.at === 'place' ? P.name : P.land}${real ? `; it was done in ${real.en}` : ''}. Name the place its own abstract gives, or no place, and keep ${far.at === 'place' ? P.name : P.land} for the studies done there` });
       if (DONE.test(s)) put(k, { w: 'done', say: 'this proposal is a plan: write what the study will do, not that it was done' });
       if (!c.length) return;
       const src = c.map((n) => S.get(n)).join(' '), ok = new Set(subsOf(`${src} ${head}`));
@@ -337,11 +423,11 @@ export async function checkWriting(texts, { q, job, ask, names = [] }) {
   const want = review ? [...studiesIn(String(q).split('\nStudies:').pop()).keys()] : null;
   if (review && S.size) at.forEach(([i, k]) => { rows[i][k] = ownCites(rows[i][k], S); });
   const get = () => at.map(([i, k]) => rows[i][k]);
-  const real = (p) => p.map((x, k) => (job === 'meth' ? x.filter((y) => ['done', 'gap', 'lang', 'place'].includes(y.w)) : review ? [...x, ...bareAbbr(get().join('\n'), head).filter((a) => get()[k].includes(a)).map((a) => ({ w: 'abbr', x: a, say: `"${a}" is never written out: write its full words from the abstract, or say it without the abbreviation` }))] : x));
+  const real = (p) => p.map((x, k) => (job === 'meth' ? x.filter((y) => ['done', 'gap', 'lang'].includes(y.w) || (y.w === 'place' && FOUND.test(y.s))) : review ? [...x, ...bareAbbr(get().join('\n'), head).filter((a) => get()[k].includes(a)).map((a) => ({ w: 'abbr', x: a, say: `"${a}" is never written out: write its full words from the abstract, or say it without the abbreviation` }))] : x));
   // the studies of the same place belong in the introduction (what they found) and in the problem (what they leave open)
-  const L = localsIn(q), A = awayIn(q), told = [], lastOf = (i) => at.reduce((a, x, k) => (x[0] === i ? k : a), -1);
+  const L = localsIn(q), P = placeIn(q), told = [], lastOf = (i) => at.reduce((a, x, k) => (x[0] === i ? k : a), -1);
   const scan = () => {
-    const out = real(problemsOf(get(), S, head, want, L, A, told));
+    const out = real(problemsOf(get(), S, head, want, L, P, told));
     if (job === 'front' && L) [[0, 'what it found'], [1, 'what it measured and what it leaves open for this title']].forEach(([i, what]) => { const k = lastOf(i); if (k >= 0 && rows.length > 1) L.ns.slice(0, 3).filter((n) => S.has(n) && !citesOf(rows[i].join('\n')).includes(n)).forEach((n) => out[k].push({ w: 'local', n, say: `[S${n}] was done in ${L.name} and is not here: add ${what}, from its abstract` })); });
     if (job === 'front') againOf(get()).forEach((o, k) => { if (o >= 0) out[k].push({ w: 'dup', say: `this objective measures the same thing as "${get()[o]}": keep its number and write one that measures something else the title needs (the reasons, what is asked for most, knowledge, how it is done)` }); });
     return out;
@@ -350,10 +436,12 @@ export async function checkWriting(texts, { q, job, ask, names = [] }) {
   const nums = !S.size ? null : (async () => {
     const l = get().flatMap((p) => sentsOf(p)).map((s) => { const c = citesOf(s).filter((n) => S.has(n)), T = readNums(c.map((n) => S.get(n)).join(' ')), xs = job === 'meth' ? [] : Array.from(new Set(s.replace(/\[[^\]]*\]/g, ' ').match(/\d+(?:\.\d+)?%?/g) || [])).filter((x) => x.replace(/\D/g, '').length > 1 && !/^(?:19|20)\d\d$/.test(x)); return { s, src: c.length ? xs.map((x) => { const at = sentsOf(T).find((k) => hasNum(k, x)); return at ? `${x}: "${cut(at, 260)}"` : ''; }).filter(Boolean) : [] }; });
     if (!l.length) return null;
-    try { return { l, j: readJson(await ask(NUM_SYS, l.map((x, i) => `${i + 1}. ${x.s}${x.src.length ? `\n   abstract: ${x.src.join(' | ')}` : ''}`).join('\n'))) }; } catch (e) { return null; }
+    const none = { l, un: l.some((x) => x.src.length) };
+    try { return { ...none, j: readJson(await ask(NUM_SYS, l.map((x, i) => `${i + 1}. ${x.s}${x.src.length ? `\n   abstract: ${x.src.join(' | ')}` : ''}`).join('\n'))) }; } catch (e) { return none; }
   })();
+  let unread = false;   // no model answered on the numbers: the student is told
   const hear = async () => {
-    const r = await nums; if (!r || !r.j) return;
+    const r = await nums; if (r && !r.j) unread = r.un; if (!r || !r.j) return;
     (Array.isArray(r.j.slip) ? r.j.slip : []).forEach((y) => {
       const [a, b] = Array.isArray(y) ? y.map((x) => String(x || '').trim()) : [];
       // a few letters of one place, never a number, a cite or a name
@@ -409,8 +497,14 @@ export async function checkWriting(texts, { q, job, ask, names = [] }) {
     rows[i][r0] = less; return false;
   }); });
   at.forEach(([i, l], k) => { rows[i][l] = sentsOf(rows[i][l]).map((s) => { const x = off[k].filter((y) => y.s === s).map((y) => y.n); return x.length ? unCite(s, x) : s; }).join(' ').replace(/\bP\s*=\s*([<>≤])\s*/gi, 'P $1 '); });
-  // still told as the place's own: it is the country, which is true of all of them
-  if (A) at.forEach(([i, l]) => { rows[i][l] = sentsOf(rows[i][l]).map((s) => (misplaced(s, A) ? s.replace(new RegExp(`(?:the )?${A.name.replace(/[^\p{L}\d ]/gu, '.')}`, 'giu'), /[\u0600-\u06FF]/.test(s) ? 'البلد نفسه' : A.land) : s)).join(' '); });
+  // still told as the place's own: its real place, or none; else the sentence goes when its study is told without it; else the student is told
+  const lost = [];
+  if (P) at.forEach(([i, l], k) => { rows[i][l] = sentsOf(rows[i][l]).map((s) => {
+    const x = misplaced(s, P, S); if (!x || (job === 'meth' && !FOUND.test(s))) return s;
+    const y = replaced(s, x, P, S); if (y) return y;
+    if (!want || get().some((p, j) => sentsOf(p).some((o) => (j !== k || o !== s) && citesOf(o).includes(x.n)))) { if (sentsOf(rows[i][l]).length > 1) return ''; }
+    lost.push({ w: 'place', x: x.at === 'place' ? P.name : P.land, n: x.n, i: names[i] || '' }); return s;
+  }).filter(Boolean).join(' '); });
   // still at fault with its own way of working: the sentence goes
   if (job !== 'meth') { const way = designIn(head); at.forEach(([i, l]) => { const ss = sentsOf(rows[i][l]), keep = ss.filter((s) => !selfFault(s, way)); if (keep.length) rows[i][l] = keep.join(' '); }); }
   at.forEach(([i, l]) => { rows[i][l] = rows[i][l].replace(/\bministr(y|ies) of (?=[A-Z])/g, 'Ministr$1 of '); });
@@ -423,6 +517,7 @@ export async function checkWriting(texts, { q, job, ask, names = [] }) {
     rows.forEach((ls, i) => { let n = 0; rows[i] = ls.filter((x) => x !== null).map((x) => (again.some((o) => o >= 0) && AIMS.test(x) ? x.replace(/[\d٠-٩]+/, () => String(++n)) : x)); });
   }
   const left = bad.flatMap((l, k) => l.filter((x) => ['res', 'name', 'num'].includes(x.w)).map((x) => ({ ...x, i: names[at[k][0]] || '' })));
+  left.push(...lost);
   const of = (w) => left.filter((x) => x.w === w).filter((x, k, a) => a.findIndex((y) => y.x === x.x && y.n === x.n) === k).map(({ x, n, i, have }) => ({ ...(x ? { x } : {}), n, i, ...(have ? { have: have.filter((h) => /%/.test(h) === /%/.test(x)).slice(0, 6) } : {}) }));
-  return { t: rows.map((r) => r.join('\n')), warn: left.length ? { res: of('res'), name: of('name'), num: of('num') } : null };
+  return { t: rows.map((r) => r.join('\n')), warn: left.length || unread ? { res: of('res'), name: of('name'), num: of('num'), ...(lost.length ? { place: of('place') } : {}), ...(unread ? { un: 1 } : {}) } : null };
 }

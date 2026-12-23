@@ -48,7 +48,7 @@ export default function DuckProp({ d, set, busy, setBusy, route, t, en, onSignIn
       got = titlesOf(jsonOf(r.a), d); left = r.left;
     }
     if (!got) { const e = new Error('bad'); e.code = 'bad'; throw e; }
-    up({ st: 'title', titles: got.titles, keys: got.keys, wide: got.wide, core: got.core, asp: got.asp, area: got.area, rq: got.rq, rqs: got.rqs, title: '', chk: {}, left });
+    up({ st: 'title', titles: got.titles, keys: got.keys, wide: got.wide, core: got.core, asp: got.asp, area: got.area, same: got.same, rq: got.rq, rqs: got.rqs, title: '', chk: {}, left });
     // each title is looked up at once
     setSay(T('checkingAll'));
     const r = await checkTitles(got.titles.map((x) => x.en));

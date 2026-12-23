@@ -384,7 +384,7 @@ function kinds() {
     n.files++; n.pieces += ps.length; n.exam += ex; if (ex === ps.length) n.whole++; else if (ex) n.mixed++;
     ks.forEach((k) => { if (k[1]) why[k[1]] = (why[k[1]] || 0) + 1; });
     const c = folders[cat] || (folders[cat] = [0, 0, 0]); c[0]++; c[1] += ps.length; c[2] += ex;
-    rows.push(['KIND', f.id, f.year, f.subject, cat, f.name, ps.length, ex, ps.map((p, i) => (ks[i][0] === 'exam' && ex < ps.length ? `${p.part}:${ks[i][1]}` : '')).filter(Boolean).slice(0, 6).join(';') || (ex ? ks[0][1] : '')].join('\t'));
+    rows.push(['KIND', f.id, f.year, f.subject, cat, f.name, ps.length, ex, ps.map((p, i) => (ks[i][0] === 'exam' && ex < ps.length ? `${p.part}:${ks[i][1]}` : '')).filter(Boolean).slice(0, 6).join(';') || (ex ? ks[0][1] : '')].map((x) => String(x).replace(/\s+/g, ' ')).join('\t'));
   }
   console.log([...rows, 'COUNT\t' + JSON.stringify(n), 'WHY\t' + JSON.stringify(why), 'FOLDERS\t' + JSON.stringify(folders)].join('\n'));
 }
