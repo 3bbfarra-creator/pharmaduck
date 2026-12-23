@@ -98,7 +98,7 @@ async function work(cut, want, T) {
     }
     if (x.err === 'busy' && x.wait > 0 && x.wait <= WAIT_ALL) { back[id] = Date.now() + x.wait; continue; }
     if (OUT.includes(x.err)) { row.stop = x.err; T.keep(r); continue; }   // this question is still to be asked
-    if (x.err) row.err++; else {
+    if (x.err) { row.err++; row.msg = x.msg || x.err; } else {
       row.ms += x.ms || 0;
       const got = letterOf(x.a, q);
       if (got === q.a) row.ok++;

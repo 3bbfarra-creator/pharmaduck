@@ -50,7 +50,7 @@ export default function DuckEval() {
           {rows.map((r) => (
             <div key={r.id} className={'pd-dkm-row ' + (r.done && r.ok / r.done >= 0.8 ? 'ok' : r.done && r.ok / r.done >= 0.6 ? 'warn' : 'bad')}>
               <span className="pd-dkm-name"><b>{nameOf(r.id)}</b><small>{r.stop ? { blind: 'ما بيشوف صور', full: 'خلص يومه', nokey: 'ما في مفتاح', nomodel: 'الموديل مش متوفر', busy: 'مزحوم عندهم، جرّب بعد ربع ساعة' }[r.stop] : `${r.done ? Math.round((r.done ? r.ms / r.done : 0) / 100) / 10 : 0} ث للسؤال`}</small></span>
-              <span className="pd-dkm-st"><b>{r.done ? Math.round((100 * r.ok) / r.done) : 0}%</b><small>صح {r.ok} · غلط {r.bad} · ما حسم {r.none}{r.err ? ` · ما رد ${r.err}` : ''}</small>{whys(r).map(([k, n]) => <small key={k}>{WHY[k]}: {n}</small>)}</span>
+              <span className="pd-dkm-st"><b>{r.done ? Math.round((100 * r.ok) / r.done) : 0}%</b><small>صح {r.ok} · غلط {r.bad} · ما حسم {r.none}{r.err ? ` · ما رد ${r.err}` : ''}</small>{r.msg && <small dir="auto">{r.msg}</small>}{whys(r).map(([k, n]) => <small key={k}>{WHY[k]}: {n}</small>)}</span>
               {r.wrong.length > 0 && <button type="button" className="pd-dke-more" onClick={() => setOpen(open === r.id ? '' : r.id)}>{open === r.id ? 'سكّر' : 'شوف الغلط'}</button>}
               {open === r.id && (
                 <ol className="pd-dke-wrong">

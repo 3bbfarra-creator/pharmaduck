@@ -878,7 +878,7 @@ await item(48, 'the prepared answers wait while a student asks; text leaves Qwen
   const before = await D3.duckNight(env(), Date.now()).catch(() => ({}));
   await D3.duck('/duck/ask', { id: 'dev1', q: 'شو آلية الـ furosemide؟', ids: near(/furosemide/i).slice(0, 2) }, env(), Date.now(), '1.1.1.1', 'https://x');
   const after = await D3.duckNight(env(), Date.now()), at = (x) => D3.orderOf(x).findIndex((m) => m.id === 'qwen');
-  return all({ worked: !before || before.rest !== 'asking', rests: after.rest === 'asking', text: at(false) > 8 && at('check') > 8, pictures: at('look') < 4 });
+  return all({ worked: !before || before.rest !== 'asking', rests: after.rest === 'asking', text: at(false) > 8 && at('check') > 8, pictures: at('look') === 5 && at('look2') === 0 });
 });
 
 await item(49, 'the strong models are kept for drawings: a student\'s first few of the day, never a table or a written question', async () => {
@@ -899,7 +899,8 @@ await item(49, 'the strong models are kept for drawings: a student\'s first few 
     cache.clear(); use.clear();
     const table = await go(TABLE), a = await go(T8), b = await go(T8), c = await go(T8), own = await go(T8, 'E'.repeat(39));
     use.clear(); down = true; const failed = await go(T8);
-    return all({ table: table.m !== FLASH && !table.used && !table.weak, first: a.m === FLASH && !a.weak && a.used === 1, second: b.m === FLASH, third: c.m === 'gemma-4-31b-it' && c.weak, own: own.m === FLASH && !own.weak, back: failed.weak && !failed.used,
+    return all({ table: table.m !== FLASH && !table.used && !table.weak, first: a.m === FLASH && !a.weak && a.used === 1, second: b.m === FLASH, third: c.m === 'gemini-flash-lite-latest' && c.weak, own: own.m === FLASH && !own.weak, back: failed.weak && !failed.used,
+      eyes: D5.orderOf('look').slice(0, 5).map((m) => m.id).join() === 'gemini36,gemini3p,gemini2,hydrogen,helium',
       hard: D5.orderOf('hard').slice(0, 7).every((m) => !['gemini2', 'gemini36', 'gemini3p', 'helium', 'hydrogen'].includes(m.id)), noDup: ['hard', 'look', 'look2', 'scan'].every((x) => { const l = D5.orderOf(x).map((m) => m.id); return new Set(l).size === l.length; }) });
   } finally { globalThis.fetch = g0; }
 });

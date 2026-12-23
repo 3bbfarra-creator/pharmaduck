@@ -772,16 +772,17 @@ const HARD = ['groq2', 'zai', 'openrouter', 'particle', 'gemini', 'gemma4', 'ope
 // waits for one busy model
 const READ = ['gemma', 'gemini', 'gemma4', 'qwen'];
 // a question answered from the picture itself: only models that see. Gemma goes without thinking, or it spends its tokens on it
-const LOOK = ['gemini36', 'gemini3p', 'gemini2', 'qwen', 'gemma', 'gemma4', 'gemini', 'gemini31', 'helium'];
+// «رسومات» of 2026-12-23: Hydrogen 9 right of 9, Helium 8 of 8, 13.6 s a drawing for Hydrogen; Gemma 31B answered none of 7, so it is last
+const LOOK = ['gemini36', 'gemini3p', 'gemini2', 'hydrogen', 'helium', 'qwen', 'gemma', 'gemini', 'gemini31', 'gemma4'];
 // a drawing past the student's own few of the day (DUCK_DRAW_DAY): models with a bigger day, the strong ones only when none answers
-const LOOK2 = ['qwen', 'gemma4', 'gemma', 'gemini', 'gemini31'];
+const LOOK2 = ['qwen', 'gemma', 'gemini', 'gemini31', 'gemma4'];
 // a table of doses is read, not looked at (owner, 2026-12-23): Flash-Lite and Qwen see it well enough, and a second model reviews it
 const SCAN = ['gemini', 'qwen', 'gemini31', 'gemma4', 'gemma'];
 const EYES = { look: LOOK, look2: LOOK2, scan: SCAN };
 // the second reader of an answer: quick ones first, the student is waiting
 const CHECKERS = ['groq2', 'gemini31', 'groq', 'cf', 'cf2'];
 const SOON = 45;
-const HEDGE_SEE = 2500, HEDGE_PIC = 4000, HEDGE_DRAW = 8000 /* the one asked beside it is also one of 20 */, WITHIN_PIC = 28000, HEDGE_ASK = 8000, WITHIN_VER = 10000;
+const HEDGE_SEE = 2500, HEDGE_PIC = 4000, HEDGE_DRAW = 15000 /* the one asked beside it is also one of 20, and a strong one needs some 14 s */, WITHIN_PIC = 28000, HEDGE_ASK = 8000, WITHIN_VER = 10000;
 // the prepared answers (duckReady.js): Gemma's two models (thousands a day each); at night Flash-Lite's leftovers too. The last fifth of
 // a day stays for students. env.NIGHT: the ids in order
 const NIGHT = ['gemma', 'gemma4', 'gemini31', 'gemini'];
@@ -1052,7 +1053,7 @@ export async function evalOne(env, day, id, prompt, img = null) {
         return { ...none(), ms: Date.now() - t0 };
       }
       if (modelErr(e)) return { err: 'busy', wait: sickFor(e), ms: Date.now() - t0 };
-      return { err: e && e.status === 429 ? 'full' : 'error', ms: Date.now() - t0 };
+      return { err: e && e.status === 429 ? 'full' : 'error', msg: String((e && e.message) || e).slice(0, 140), ms: Date.now() - t0 };
     }
   }
 }
