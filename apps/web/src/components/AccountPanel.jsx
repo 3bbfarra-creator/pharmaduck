@@ -123,6 +123,7 @@ function AccountBody({ open, onClose, extra, onIn }) {
   };
   const copy = async (s) => { try { await navigator.clipboard.writeText(s); } catch (e) { /* stays selectable */ } setCopied(true); setTimeout(() => setCopied(false), 1800); };
   const afterIn = (r) => {
+    if (r.next === 'taken') return;   // the page is loading again with the account's progress
     setMailSent(!!r.mail);
     if (r.recovery) { setRecShown(r.recovery); setView('rec'); return; }
     if (r.email && !r.emailOk && r.mail) { setView('confirm'); return; }

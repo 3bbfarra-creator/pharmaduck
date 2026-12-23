@@ -4,7 +4,7 @@ import { Presentation, LoaderCircle, ArrowUp, ArrowDown, X, Plus, Download, Rota
 import { askDuck } from '@/lib/duck';
 import { countQ } from '@/lib/duckTools';
 import NoteLine from '@/components/DuckNote';
-import { N_OPTS, LANGS, AUDS, DETAIL, THEMES, THEME_KEYS, SHOW, pOf, costOf, outlineQ, lacks, lackQ, fillQ, idsOf, jsonOf, planOf, chunksOf, fillOf, sid, keptOf } from '@/lib/duckDeck';
+import { N_OPTS, LANGS, AUDS, DETAIL, THEMES, THEME_KEYS, SHOW, pOf, costOf, outlineQ, lacks, lackQ, refsOf, refPages, fillQ, idsOf, jsonOf, planOf, chunksOf, fillOf, sid, keptOf } from '@/lib/duckDeck';
 import { DECK, desOf } from '@/lib/duckDesigns';
 
 /* «برزنتيشن» card in «Quack» (lib/duckDeck.js tells the steps). `d` is the deck as the chat keeps it (a message
@@ -36,7 +36,7 @@ export default function DuckDeck({ d, set, busy, setBusy, route, docFor, t, en, 
     setBusy(true); setErr(''); setSay(T('planning'));
     try {
       const doc = docFor(d.topic) || {};
-      const ids = await idsOf(d, '', route);
+      const ids = await idsOf(d, [], route);
       const r = await askDuck(outlineQ(d), route, [], { mode: 'deck', ids, find: d.topic, ...doc });
       let plan = planOf(jsonOf(r.a), d);
       if (!plan) {   // once more: a free model sometimes writes words around its JSON
@@ -66,7 +66,7 @@ export default function DuckDeck({ d, set, busy, setBusy, route, docFor, t, en, 
         const done = Object.keys(cur.slides).filter((i) => cur.plan.slides.some((p) => p.i === i)).length;
         setSay(T('writing').replace('{k}', done + 1).replace('{n}', all));
         const doc = docFor(cur.topic + ' ' + pos.map((k) => cur.plan.slides[k].t).join(' ')) || {};
-        const ids = await idsOf(cur, pos.map((k) => cur.plan.slides[k].t).join(' '), route);
+        const ids = await idsOf(cur, pos.map((k) => cur.plan.slides[k]), route);
         let got = {}, rev = null;
         for (let tries = 0; tries < 2 && !Object.keys(got).length; tries++) {
           const r = await askDuck(fillQ(cur, pos) + (tries ? '\n\nJSON فقط.' : ''), route, [], { mode: 'deckfill', lang: cur.lang, ids, find: cur.topic, ...doc });
@@ -321,7 +321,7 @@ export default function DuckDeck({ d, set, busy, setBusy, route, docFor, t, en, 
           </div>
           {dl === 'bad' && <p className="pd-dkd-err"><span>{T('dlBad')}</span></p>}
           <p className="pd-dk-dim">{T('dlSay')}</p>
-          <p className="pd-dk-dim">{T('kept').replace('{n}', kept.length + (d.show.cover ? 1 : 0) + (d.show.refs && kept.some((x) => x.s.refs.length) ? 1 : 0))}</p>
+          <p className="pd-dk-dim">{T('kept').replace('{n}', kept.length + (d.show.cover ? 1 : 0) + (d.show.refs ? refPages(refsOf(d, kept)).length : 0))}</p>
         </>
       )}
     </div>

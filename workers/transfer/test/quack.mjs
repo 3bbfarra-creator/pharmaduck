@@ -1303,6 +1303,17 @@ await item(68, 'the second model sees every option of a question, and is told wh
   await P.prove('exam', JSON.stringify(j), { secs: [{ h: 'Heparin', t: 'Protamine reverses heparin.' }], topic: 'antidotes', ask: async (p) => { saw = p; return '{"p":[[1,[1]]]}'; } });
   return all({ options: /Vitamin K with weak evidence/.test(saw), rule: /الخيارات/.test(P.PROOF_SYS) && /عنوان/.test(P.PROOF_SYS) });
 });
+// what reading a whole proposal on real models showed (2026-12-23)
+await item(69, 'a study is never «S15», nor «[S1] found»; the reader hears of studies, not of abstracts', () => {
+  const m = PP.jobOf('rev0', { md: 'S1 reports customer demand, whereas S2 measured use. [S2] surveyed 473 people, and [S1] reviewed 71 studies. No estimate is available from these abstracts, as shown before [S1] [S2].', ex: [] }, GD(), null).secs.rev0;
+  return all({ bare: !/(?<!\[)S\d/.test(m), named: /^\S[^[]* \[S1\] reports/.test(m) && /use\. [A-Z][^[]* \[S2\] surveyed/.test(m), and: /people, and [A-Z][^[]* \[S1\] reviewed/.test(m), studies: /from these studies/.test(m), rest: /before \[S1\] \[S2\]/.test(m) });
+});
+await item(69, 'pharmacists: one from each pharmacy, able to read; the drawing of the places is told once', () => {
+  const d = GD({ secs: { obj: GO, intro: 'i' } }), g = GM({ sample: 'Systematic random sampling will be used from the official list. Inclusion criteria: pharmacists who consent. Exclusion criteria: refusal.', collect: 'A questionnaire is used after a pilot study. Pharmacists who cannot read will be interviewed by a trained interviewer.' });
+  g.ask = [{ ...g.ask[0], who: 'Pharmacists' }];
+  const b = PP.assemble({ ...d, secs: { ...d.secs, ...PP.jobOf('meth', g, d).secs } }).body;
+  return all({ one: /takes one participant from each/.test(b) && /428 /.test(b) && !/14 to 15/.test(b), sum: /\| 86 \| 86 \|/.test(b), read: !/cannot read/.test(b), once: !/Systematic random/.test(b) && /simple random sampling/.test(b), crit: /Inclusion criteria: pharmacists who consent/.test(b), prob: !/non-probability/.test(b) });
+});
 
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, 500)}`}`));

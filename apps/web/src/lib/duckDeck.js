@@ -12,6 +12,7 @@ import { searchNotes } from '@/lib/duck';
 import { freshDes } from '@/lib/duckDesigns';
 
 export const FILL_N = 4;
+const DECK_IDS = 8;   // the most the worker reads (its DECK_IDS)
 export const N_OPTS = [6, 8, 10, 12, 15];
 export const LANGS = ['en', 'ar', 'mix'];
 export const AUDS = ['doc', 'class', 'grad'];
@@ -136,9 +137,16 @@ export const fillQ = (d, pos) => [
   '{"slides":[{"n":1,"t":"عنوان السلايد","lay":"cards","ic":"flask","pts":[{"h":"Metallothionein","t":"بروتين بيخزّن الكادميوم بالكبد والكلى","ic":"drop"}],"notes":"ملاحظات المتكلم","src":[1]},{"n":2,"t":"…","lay":"compare","cols":["Acute","Chronic"],"pts":[{"h":"","t":"…","c":0},{"h":"","t":"…","c":1}],"notes":"…","src":[]}]}',
 ].join('\n\n');
 
-// the sections a deck reads: its topic (and the plan's titles), searched like a question
-export async function idsOf(d, extra = '', route = '') {
-  try { return (await searchNotes(`${d.topic} ${extra}`.slice(0, 400), route, 6)).map((x) => x.i); } catch { return []; }
+// the sections a deck reads: its topic, and each slide's own subject. Searched as one line, the slides together found what they
+// share and not what each is about: the types of a class were in the notes, and the slide on them came out empty (2026-12-23)
+const LOOK = { mech: 'mechanism of action', class: 'classification generations types selective', uses: 'indications', ae: 'adverse effects', ci: 'contraindications interactions' };
+export async function idsOf(d, slides = [], route = '') {
+  const qs = [d.topic, ...slides.map((s) => `${d.topic} ${s.t} ${(s.p || []).map((x) => LOOK[x]).join(' ')}`)];
+  try {
+    const l = await Promise.all(qs.map((q) => searchNotes(q.slice(0, 400), route, slides.length ? 3 : 6))), out = new Set();
+    for (let k = 0; k < 6; k++) l.forEach((x) => x[k] && out.add(x[k].i));
+    return Array.from(out).slice(0, DECK_IDS);
+  } catch { return []; }
 }
 
 // the AI's JSON, even wrapped in ``` or with a word before it, or with a trailing comma

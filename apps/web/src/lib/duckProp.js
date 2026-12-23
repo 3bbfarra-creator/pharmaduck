@@ -189,7 +189,7 @@ const lng = (d) => (d.lang === 'ar'
   ? 'Write in formal Modern Standard Arabic (فصحى), never dialect. Only drug and substance names, abbreviations, and the names of tools, places and organizations with no usual Arabic name stay in English; everything else is Arabic: study designs, populations, linking words, whole phrases from the abstracts.'
   : 'Write in formal academic English.');
 const studies = (d) => d.pick.map((k) => d.found.find((s) => s.k === k)).filter(Boolean);
-const noInvent = 'Cite a study only as [S#] (its number below), right after the claim it supports. Never invent a study, an author, a number or a finding: every fact about a study comes from its abstract below, with its drugs and substances named as the abstract names them. Name a study by its first author as given below ("Smith et al. [S4] found") or say its finding with no name; never "the authors of [S4]", never "we". This proposal is a plan: say what the study will do, not that it was done. Every measurement is in digits with % (89.4%, p < 0.01), never in words. Those who buy at a pharmacy are customers or clients, never patrons. Every sentence is whole: a subject, a verb and what is said of it. No markdown headings; plain paragraphs (and a numbered list only where asked).';
+const noInvent = 'Cite a study only as [S#] (its number below), right after the claim it supports. Never invent a study, an author, a number or a finding: every fact about a study comes from its abstract below, with its drugs and substances named as the abstract names them. Name a study by its first author as given below ("Smith et al. [S4] found") or say its finding with no name; never "the authors of [S4]", never "S4 reports" or "[S4] found", never "we". The reader does not see how you were given the studies: never mention abstracts, nor "the five studies" of a part. This proposal is a plan: say what the study will do, not that it was done. Every measurement is in digits with % (89.4%, p < 0.01), never in words. Those who buy at a pharmacy are customers or clients, never patrons. Every sentence is whole: a subject, a verb and what is said of it. No markdown headings; plain paragraphs (and a numbered list only where asked).';
 const head = (d) => [
   `Proposal title: ${d.titleEn || d.title}`,
   rqOf(d) ? `Research question (put it in the proposal's language if it is not): ${rqOf(d)}` : '',
@@ -206,7 +206,14 @@ const line = (s, n, len) => `[S${n}] ${s.t} (${[who(s), s.y || 'n.d.'].filter(Bo
 // «The authors of [S3]» by their name, and a paragraph that opens with a step from the one before begins at its point
 function named(md, d) {
   const all = studies(d);
-  return String(md).replace(/(^|[^\p{L}])(?:(?:the )?(?:authors?|researchers?|investigators?)(?: (?:of|in|from|behind))?(?: (?:the )?study)?|(?:مؤلفو|باحثو|الباحثون في|القائمون على)(?: ال?دراسة)?)\s*(\[\s*S(\d+)\s*\])/giu, (m, b, c, n) => (who(all[n - 1]) ? `${b}${who(all[n - 1])} ${c}` : m))
+  const by = (n) => (who(all[n - 1]) ? `${who(all[n - 1])} [S${n}]` : `[S${n}]`);
+  return String(md)
+    // a bare «S15», and a sentence whose subject is a number in brackets («[S19] reviewed 71 studies»)
+    .replace(/(?<![[\p{L}\d])S(\d{1,2})(?![\]\p{L}\d])/gu, (m, n) => (all[n - 1] ? by(n) : m))
+    .replace(/(^|[.!?;:]\s+|(?:,|\b(?:and|while|whereas|but))\s+)\[S(\d+)\](?=\s+(?:also |then |further |additionally )?[a-z]{3,}(?:ed|s|found|did)\b)/gmu, (m, b, n) => (all[n - 1] ? b + by(n) : m))
+    // the reader of a proposal sees studies, not their abstracts
+    .replace(/\b(these|the|their|those|available) abstracts\b/gi, '$1 studies')
+    .replace(/(^|[^\p{L}])(?:(?:the )?(?:authors?|researchers?|investigators?)(?: (?:of|in|from|behind))?(?: (?:the )?study)?|(?:مؤلفو|باحثو|الباحثون في|القائمون على)(?: ال?دراسة)?)\s*(\[\s*S(\d+)\s*\])/giu, (m, b, c, n) => (who(all[n - 1]) ? `${b}${who(all[n - 1])} ${c}` : m))
     .split('\n').map((l) => l.replace(/^(?:in the same (?:way|vein)|similarly|likewise|(?:moving|turning) (?:on |now )*to [^,.]{3,60}),\s*(\p{L})/iu, (_, c) => c.toUpperCase())).join('\n');
 }
 
@@ -278,7 +285,7 @@ export function jobQ(d, job, again = 0) {
       noInvent,
       'For each study say what it did (design, sample, place when the abstract says) and what it found: the result itself, with its main number when the abstract gives one, never only its aim or its method. When an abstract gives no result, say only what the study did; never write that a study "did not report" something. Write numbers as plain text, never LaTeX or $ signs. Compare the studies: each paragraph makes one point that two or more of them speak to (how far their figures range and what explains it, which factor returns, where they disagree, what one measured and another did not), never one study after another. No paragraph opens with a step from the one before ("In the same way", "Moving to", "Another study"). Note limits or gaps. Name a design as the study\'s own title does. Write an abbreviation out at its first use, or leave it out.',
       b === 0 ? 'Start with one sentence that opens the review.' : `${prev ? `The review so far ends with: «${cut(String(prev).slice(-300), 300)}». Continue from there without repeating.` : 'This part follows others: no general opening on the topic.'} Open it ${OPENS[1 + ((b - 1) % (OPENS.length - 1))]}.`,
-      b === K - 1 ? ['End with a short paragraph on the gap that this proposal fills.', localLine(d) && `${localLine(d)}\n${LOCAL_RULE}\n${localsOf(d).filter(([s]) => !part.includes(s)).slice(0, 3).map(([s, n]) => line(s, n, 800)).join('\n')}`].filter(Boolean).join('\n') : ['Do not conclude the review yet.', localLine(d)].filter(Boolean).join('\n'),
+      b === K - 1 ? ['End with a short paragraph on the gap that this proposal fills.', localLine(d) && `${localLine(d)}\n${LOCAL_RULE}\n${localsOf(d).filter(([s]) => !part.includes(s)).slice(0, 3).map(([s, n]) => line(s, n, 800)).join('\n')}`].filter(Boolean).join('\n') : ['Do not conclude the review yet, and do not say what is missing about the title\'s own place or that none of these studies was done there: the last part says it once.', localLine(d)].filter(Boolean).join('\n'),
       'Studies:', part.map((s) => line(s, all.indexOf(s) + 1, Math.min(2000, Math.floor(12000 / part.length)))).join('\n'),
       'Also extract from each abstract "ex": its design, sample (size and who), data collection tool and place; write "" for what the abstract does not say.',
       'JSON only: {"md":"…","ex":[{"s":1,"design":"…","sample":"…","tool":"…","place":"…"}]}' + tail,
@@ -312,8 +319,8 @@ export function jobQ(d, job, again = 0) {
       d.design === 'retro' ? '"ask": how each outcome is read in the record, one row each: "v" the variable, "who" the part of the record, "q" what is written down from it, "per" "".'
         : simOf(d) ? '"ask": what the visitor records, one row for each outcome: "v" the variable, "who" who is visited, "q" the request made or the thing observed, in full, "per" when it is written down.'
           : '"ask": how each outcome is measured, one row each, the main one first: "v" the variable, "who" who is asked, "q" the question exactly as the person reads it, naming its period, "per" the recall period (the past 3 months, the past 6 months; empty only for knowledge or opinion). What the pharmacy supplies and what the person uses are two outcomes with two questions: when the title is about both, both are here, and neither stands for the other.'] : []),
-    ...(d.design === 'survey' && !simOf(d) ? [`"sites": when the people are met at many places of one kind (community pharmacies, clinics): "kind" those places in the plural, "areas" the official governorates or districts of ${d.place || 'the place'} by name, only those you are sure of (else []), "from" the official list the places are drawn from. Otherwise "kind" is "". How many places and how many people at each are computed and printed: write no such number anywhere, and give the reason when the people themselves are not drawn at random.`] : []),
-    `"collect": the data collection tool and procedure, its sections, the pilot study, validity and reliability${d.design === 'survey' && !simOf(d) ? ', and how those who cannot read take part (the same questions read to them by a trained interviewer)' : ''}.`,
+    ...(d.design === 'survey' && !simOf(d) ? [`"sites": when the people are met at many places of one kind (community pharmacies, clinics): "kind" those places in the plural, "areas" the official governorates or districts of ${d.place || 'the place'} by name, only those you are sure of (else []), "from" the official list the places are drawn from. Otherwise "kind" is "". How many places and how many people at each are computed and printed: how they are drawn is printed too: write no such number anywhere, leave the drawing of the places out of "sample", and give the reason when the people themselves are not drawn at random.`] : []),
+    `"collect": the data collection tool and procedure, its sections, the pilot study, validity and reliability${d.design === 'survey' && !simOf(d) ? ', and only when the people asked are the general public (never pharmacists, health staff or students), how those who cannot read take part (the same questions read to them by a trained interviewer)' : ''}.`,
     '"limits": the limitations of this design and what is done about each, one short paragraph with no citation.',
     d.design === 'review'
       ? '"analysis": how the studies are synthesised: data extraction into evidence tables, a narrative synthesis by outcome, a random-effects meta-analysis with I² for heterogeneity only where the studies allow it (name the software: RevMan or R), and the risk-of-bias tool by its name (Cochrane RoB 2 for trials, ROBINS-I or Newcastle-Ottawa for observational studies). Never SPSS, never a statistical test per objective, and no table.'
@@ -491,6 +498,8 @@ function openTo(md, d) {
   let hit = false;
   const out = String(md).split('\n').map((l) => sents(l).filter((s) => { const b = /inclu(?:sion|de)|eligib|معايير (?:الاشتمال|الإدراج|الشمول)|تشمل|يُدرج/i.test(s) && !/exclu|استبعاد/i.test(s) && !/whether or not|with(?: and|\/) ?without|regardless|سواء/i.test(s) && ws.some((y) => s.toLowerCase().includes(y)) || /(?:without|lack\w*|no|not (?:receiv|prescrib|us)\w*|تفتقر|بدون|دون|لا تحتوي|لم (?:يستعمل|يستخدم|يتناول|توصف)\S*)\s/i.test(s) && /exclu|استبعاد|تُ?ستبعد/i.test(s) && ws.some((y) => s.toLowerCase().includes(y)); hit = hit || b; return !b; }).join(' ')).join('\n').trim();
   if (!hit) return md;
+  // the other criteria stay: one more sentence, not a second list of them
+  if (/inclusion criteria|معايير الاشتمال/i.test(out)) return `${out} ${d.lang === 'ar' ? 'ويدخل الدراسة من وُجد لديه ما تقيس انتشاره ومن لم يوجد.' : 'They enter whether or not they have what the study counts.'}`;
   const what = d.design === 'retro';
   return `${out} ${d.lang === 'ar' ? `معايير الاشتمال: كل ${what ? 'الملفات' : 'أفراد مجتمع الدراسة'}${d.pop ? ` (${d.pop})` : ''}${what ? ` ${recPeriod(d)}` : ''}، سواء وُجد لديهم ما تقيس الدراسة انتشاره أم لا.` : `Inclusion criteria: ${what ? 'all records' : 'all members of the study population'}${d.pop && !/[\u0600-\u06FF]/.test(d.pop) ? ` of ${d.pop}` : ''}${what ? ` ${recPeriod(d)}` : ''}, whether or not they have what the study counts (${x[0]}).`}${what && !/exclu|استبعاد|ستبعد/i.test(out) ? (d.lang === 'ar' ? ' تُستبعد الملفات التي ينقصها العمر أو قائمة الأدوية.' : ' Records missing the age or the list of medicines are excluded.') : ''}`.trim();
 }
@@ -506,29 +515,38 @@ function askOf(x, k, d) {
   return o;
 }
 // who the survey is about can read for a living
+const STAFF = /pharmacist|dispenser|physician|doctor|nurse|staff|technician|professional|personnel|صيادل|صيدلي|أطباء|طبيب|ممرض|عاملين|كادر/i;
 const READERS = /student|pharmacist|physician|doctor|nurse|teacher|طلب[ةه]|طلاب|صيادل|صيدلي|أطباء|ممرض|معلم/i;
 function surveyOf(o, j, d) {
-  const ar = d.lang === 'ar', x = j.sites || {}, kind = str(x.kind, 60).replace(/\d+/g, '').trim();
+  const ar = d.lang === 'ar', x = j.sites || {}, asked = str(((Array.isArray(j.ask) ? j.ask : [])[0] || {}).who, 110) || d.pop || '', kind = str(x.kind, 60).replace(/\d+/g, '').trim();
   if (kind) {
-    o.sites = { kind, areas: Array.from(new Set((Array.isArray(x.areas) ? x.areas : []).map((y) => str(y, 40)).filter((y) => y && !/\d/.test(y)))).slice(0, 16), from: str(x.from, 140).replace(/[.]+$/, '') };
+    // one who works at the site answers for it: a pharmacy has one or two pharmacists, not fifteen
+    o.sites = { staff: STAFF.test(asked), kind, areas: Array.from(new Set((Array.isArray(x.areas) ? x.areas : []).map((y) => str(y, 40)).filter((y) => y && !/\d/.test(y)))).slice(0, 16), from: str(x.from, 140).replace(/[.]+$/, '') };
     if (o.sites.areas.length < 2) o.sites.areas = [];
     // the numbers of places are the printed ones
     o.sample = o.sample.split('\n').map((l) => sents(l).filter((s) => !/\d+\s+(?:[\w-]+\s+){0,3}(?:pharmac|clinic|cent(?:er|re)|site|facilit|صيدلي|عياد|مرك)/i.test(s)).join(' ')).join('\n').trim() || o.sample;
-    if (!/non-probability|convenien|consecutive|غير (?:ال)?احتمالي|ملائم|ميسّ?ر/i.test(o.limits)) o.limits = `${o.limits} ${ar ? 'اختيار المشاركين داخل كل موقع غير احتمالي (عينة ميسّرة)، فقد لا تمثل النتائج كل المراجعين.' : 'Within each site the participants are a non-probability (convenience) sample, so the results may not represent everyone who comes there.'}`.trim();
+    // how the places are drawn is printed, and once
+    o.sample = o.sample.split('\n').map((l) => sents(l).filter((s) => /criteria|eligib|معايير/i.test(s) || !/(?:random|systematic|cluster|stratif|stage)[^.]*(?:sampl|drawn|select)|عشوائي|عنقودي|طبقي|منتظم/i.test(s)).join(' ')).join('\n').trim() || o.sample;
+    if (!o.sites.staff && !/non-probability|convenien|consecutive|غير (?:ال)?احتمالي|ملائم|ميسّ?ر/i.test(o.limits)) o.limits = `${o.limits} ${ar ? 'اختيار المشاركين داخل كل موقع غير احتمالي (عينة ميسّرة)، فقد لا تمثل النتائج كل المراجعين.' : 'Within each site the participants are a non-probability (convenience) sample, so the results may not represent everyone who comes there.'}`.trim();
   }
-  if (!READERS.test(d.pop || `${d.title} ${d.titleEn || ''}`) && !/interview|cannot read|read (?:out|aloud)|illitera|مقابل|يقرأ|القراءة/i.test(o.collect)) o.collect = `${o.collect} ${ar ? 'من لا يستطيع القراءة تُجرى معه مقابلة: يقرأ له باحث مدرَّب الأسئلة نفسها بالكلمات نفسها ويكتب إجاباته.' : 'Those who cannot read take part by interview: a trained researcher reads them the same questions in the same words and writes down their answers.'}`.trim();
+  if (READERS.test(asked)) ['collect', 'limits'].forEach((k) => { o[k] = o[k].split('\n').map((l) => sents(l).filter((s) => !/(?:cannot|can ?not|unable to) read|illitera|لا يستطيع(?:ون)? القراءة|أمي/i.test(s)).join(' ')).join('\n').trim() || o[k]; });
+  else if (!READERS.test(d.pop || `${d.title} ${d.titleEn || ''}`) && !/interview|cannot read|read (?:out|aloud)|illitera|مقابل|يقرأ|القراءة/i.test(o.collect)) o.collect = `${o.collect} ${ar ? 'من لا يستطيع القراءة تُجرى معه مقابلة: يقرأ له باحث مدرَّب الأسئلة نفسها بالكلمات نفسها ويكتب إجاباته.' : 'Those who cannot read take part by interview: a trained researcher reads them the same questions in the same words and writes down their answers.'}`.trim();
 }
 // how the computed sample is shared among the places: about 15 people at each, the same number of places in every area
 const PER_SITE = 15;
 function sitesPart(d) {
   const x = (d.secs || {}).sites, ss = sampleOf(d), n = ss && ss.n;
   if (!x || !n || d.design !== 'survey') return '';
-  const ar = d.lang === 'ar', A = x.areas.length, each = A ? Math.ceil(Math.ceil(n / PER_SITE) / A) : 0, m = A ? each * A : Math.ceil(n / PER_SITE), lo = Math.floor(n / m), hi = Math.ceil(n / m), at = lo === hi ? `${lo}` : ar ? `${lo} إلى ${hi}` : `${lo} to ${hi}`;
+  const ar = d.lang === 'ar', A = x.areas.length;
+  const areas = (sites) => (A ? `\n\n| ${ar ? 'المنطقة' : 'Area'} | ${ar ? 'المواقع' : 'Sites'} | ${ar ? 'المشاركون' : 'Participants'} |\n| --- | --- | --- |\n${x.areas.map((y, k) => { const c = Math.floor(n / A) + (k < n % A ? 1 : 0); return `| ${y} | ${sites || c} | ${c} |`; }).join('\n')}` : '');
+  if (x.staff) return (ar
+    ? `تشمل الدراسة ${n} من ${x.kind}، ومشارك واحد من كل موقع، لأن من يعملون في الموقع نفسه تتشابه إجاباتهم. تُختار المواقع بالقرعة العشوائية البسيطة${A ? ' داخل كل منطقة' : ''} من ${x.from || 'القائمة الرسمية للمواقع المرخّصة'}، ويحل الموقع التالي في القائمة محل المغلق أو المعتذر. وإذا كان عدد المواقع في القائمة أقل من ذلك، تُدعى كلها ويُذكر عددها.${A ? ' وإذا أظهرت القائمة فرقاً كبيراً بين المناطق في عدد المواقع، تُوزّع الأعداد نفسها بنسبة عددها.' : ''}`
+    : `The study covers ${n} ${x.kind} and takes one participant from each, since those who work at the same site answer alike. The sites are drawn by simple random sampling${A ? ' within each area' : ''} from ${x.from || 'the official list of licensed sites'}; one that is closed or declines is replaced by the next on the list. If the list holds fewer sites than this, all of them are invited and their number is reported.${A ? ' If the list shows that the areas differ widely in their number of sites, the same numbers are shared in proportion to it.' : ''}`) + areas(0);
+  const each = A ? Math.ceil(Math.ceil(n / PER_SITE) / A) : 0, m = A ? each * A : Math.ceil(n / PER_SITE), lo = Math.floor(n / m), hi = Math.ceil(n / m), at = lo === hi ? `${lo}` : ar ? `${lo} إلى ${hi}` : `${lo} to ${hi}`;
   const say = ar
     ? `تشمل الدراسة ${m} من ${x.kind}${A ? `، بواقع ${each} في كل منطقة` : ''}، تُختار بالقرعة العشوائية البسيطة من ${x.from || 'القائمة الرسمية للمواقع المرخّصة'}، ويحل الموقع التالي في القائمة محل المغلق أو المعتذر. تُوزّع العينة (${n}) بالتساوي، أي ${at} مشاركاً في كل موقع. وإذا أظهرت القائمة فرقاً كبيراً بين المناطق في عدد المواقع، تُوزّع الأعداد نفسها بنسبة عددها.\n\nداخل كل موقع يُدعى من تنطبق عليه المعايير واحداً بعد الآخر، في أيام وساعات مختلفة، حتى تكتمل حصة الموقع. لا توجد قائمة بالمراجعين للاختيار العشوائي منها، ولذلك هذه الخطوة عينة غير احتمالية (ميسّرة)، وهي مذكورة في حدود الدراسة.`
     : `The study covers ${m} ${x.kind}${A ? `, ${each} in each of the ${A} areas` : ''}, drawn by simple random sampling from ${x.from || 'the official list of licensed sites'}; one that is closed or declines is replaced by the next on the list. The sample of ${n} is shared equally, ${at} participants at each. If the list shows that the areas differ widely in their number of sites, the same numbers are shared in proportion to it.\n\nAt each site, those who meet the criteria are invited one after another, on different days and at different hours, until its share is complete. There is no list of the people who come to draw them from at random, so this step is a non-probability (convenience) one, and it is named among the limitations.`;
-  const table = A ? `\n\n| ${ar ? 'المنطقة' : 'Area'} | ${ar ? 'المواقع' : 'Sites'} | ${ar ? 'المشاركون' : 'Participants'} |\n| --- | --- | --- |\n${x.areas.map((y, k) => `| ${y} | ${each} | ${Math.floor(n / A) + (k < n % A ? 1 : 0)} |`).join('\n')}` : '';
-  return say + table;
+  return say + areas(each);
 }
 const varsPart = (d) => { const v = (d.secs || {}).vars, ar = d.lang === 'ar', l = (n, one, more) => (n.length ? `- ${n.length > 1 ? more : one}: ${n.join('; ')}` : ''); return v && v.dep.length ? [l(v.dep, ar ? 'المتغير التابع' : 'Dependent variable', ar ? 'المتغيرات التابعة' : 'Dependent variables'), l(v.ind, ar ? 'المتغير المستقل' : 'Independent variable', ar ? 'المتغيرات المستقلة' : 'Independent variables')].filter(Boolean).join('\n') : ''; };
 function askPart(d) {
