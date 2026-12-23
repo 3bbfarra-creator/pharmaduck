@@ -51,6 +51,11 @@ export function letterOf(a, q) {
 const OUT = ['full', 'nokey', 'nomodel', 'busy'];   // no use asking this model again now
 export const nameOf = (id) => (MODELS.find((m) => m[0] === id) || [id, id])[1];
 const whole = (r, id) => { const x = r.rows[id]; return !!x && (!!x.stop || x.k >= r.n); };
+// a model that was only busy, or out for its day, can be finished later («كمّل»)
+const LATER = ['full', 'busy'];
+const more = (r) => r.want.models.some((id) => { const x = r.rows[id]; return !x || (x.k < r.n && (!x.stop || LATER.includes(x.stop))); });
+// a busy model is waited for: this long for one question, and in all for one model
+const WAIT_ONE = 4 * 60000, WAIT_ALL = 15 * 60000;
 
 async function work(cut, want, T) {
   let r = cut;
@@ -65,8 +70,10 @@ async function work(cut, want, T) {
     if (T.stopped()) return;
     r = { at: Date.now(), n: qs.length, want, rows: {}, qs, ids };
   }
+  for (const x of Object.values(r.rows)) if (LATER.includes(x.stop)) delete x.stop;
   T.keep(r);
   for (const id of r.want.models) {
+    let waited = 0, here = 0;
     const row = r.rows[id] || (r.rows[id] = { ok: 0, bad: 0, none: 0, err: 0, ms: 0, wrong: [], k: 0 });
     while (!whole(r, id) && !T.stopped()) {
       const q = r.qs[row.k];
@@ -76,7 +83,15 @@ async function work(cut, want, T) {
         if (T.stopped()) break;   // this question is asked again when the run goes on
         x = { err: e.code || 'net' };
       }
-      if (x.err) { row.err++; if (OUT.includes(x.err)) row.stop = x.err; } else {
+      if (x.err === 'busy' && x.wait > 0 && here + x.wait <= WAIT_ONE && waited + x.wait <= WAIT_ALL) {
+        T.busy(`${nameOf(id)}: ${row.k + 1} من ${r.n} · مزحوم، بستنى ${Math.ceil(x.wait / 1000)} ث`);
+        here += x.wait; waited += x.wait;
+        await T.wait(x.wait + 500);
+        continue;
+      }
+      here = 0;
+      if (OUT.includes(x.err)) { row.stop = x.err; T.keep(r); break; }   // this question is still to be asked
+      if (x.err) row.err++; else {
         row.ms += x.ms || 0;
         const got = letterOf(x.a, q);
         if (got === q.a) row.ok++;
@@ -92,10 +107,10 @@ async function work(cut, want, T) {
     }
     if (T.stopped()) break;
   }
-  r.end = r.want.models.every((id) => whole(r, id)) ? 'done' : 'stop';
+  r.end = more(r) ? 'stop' : 'done';
   if (r.end === 'done') { delete r.qs; delete r.ids; }
   T.keep(r);
 }
 // results saved before 2026-12-22 have no `qs` and are whole
-const X = devRun({ key: 'pd_duck_eval', work, left: (r) => !!(r.qs && r.want) && !r.want.models.every((id) => whole(r, id)) });
+const X = devRun({ key: 'pd_duck_eval', work, left: (r) => !!(r.qs && r.want) && more(r) });
 export const { use: useEval, start: startEval, stop: stopEval, open: openEval, canGoOn } = X;

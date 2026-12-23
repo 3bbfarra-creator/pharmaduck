@@ -393,6 +393,10 @@ const UA = 'pharmaduck-duck';
 // Google says in a 429 which limit was reached: a minute's (wait a little) or the day's, and how many it allows
 function quotaOf(t) {
   let d = [];
+  // Groq says it in words: «Rate limit reached … on tokens per minute (TPM) … Please try again in 7.6s». Taken for its day before
+  // 2026-12-23, so one full minute put it out until the next day
+  const g = t.match(/per (minute|second)\b[\s\S]*?try again in (?:(\d+)m(?!s))?(?:([\d.]+)(m?s))?/i);
+  if (g) return { per: 'min', n: 0, model: '', wait: Math.ceil((+g[2] || 0) * 60 + (+g[3] || 0) / (g[4] === 'ms' ? 1000 : 1)) };
   try { const j = JSON.parse(t); d = ((Array.isArray(j) ? j[0] : j).error || {}).details || []; } catch (e) { return null; }
   const v = d.flatMap((x) => x.violations || []).filter((x) => x.quotaId);
   if (!v.length) return null;
@@ -990,11 +994,13 @@ async function see(body, env, now, ip) {
 }
 
 // one chain entry, asked directly: «امتحن Quack» on /dev (owner's step 6) measures each model on the site's own questions
-async function evalOne(env, day, id, prompt) {
+export async function evalOne(env, day, id, prompt) {
   const m = CHAIN.find((x) => x.id === id);
   if (!m || !hasKey(env, m)) return { err: 'nokey' };
   let model = m.p === 'cf' ? cfOf(env, m) : await pick(env, m);
-  if (!model) return { err: whyNone(env, m) };
+  // wait: in how many ms a model that is only busy may be asked again
+  const none = () => { const err = whyNone(env, m); return err === 'busy' ? { err, wait: Math.max(1000, (sick.get(m.p + ':' + (env[m.v] || m.want)) || 0) - Date.now()) } : { err }; };
+  if (!model) return none();
   if ((await bump(env, '*' + m.id, dayOf(m, day), capOf(env, m))) < 0) return { err: 'full' };
   const t0 = Date.now();
   // a model that is gone or busy at its source moves to the entry's next stand-in, as in the chat and /duck/check
@@ -1004,9 +1010,10 @@ async function evalOne(env, day, id, prompt) {
         sick.set(m.p + ':' + model, Date.now() + sickFor(e));
         const next = await pick(env, m);
         if (next && next !== model) { model = next; continue; }
-        return { err: whyNone(env, m), ms: Date.now() - t0 };
+        return { ...none(), ms: Date.now() - t0 };
       }
-      return { err: e && e.status === 429 ? (modelErr(e) ? 'busy' : 'full') : 'error', ms: Date.now() - t0 };
+      if (modelErr(e)) return { err: 'busy', wait: sickFor(e), ms: Date.now() - t0 };
+      return { err: e && e.status === 429 ? 'full' : 'error', ms: Date.now() - t0 };
     }
   }
 }
