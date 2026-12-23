@@ -10,22 +10,24 @@
     hypoca: { twins: ['longqt', 'hypok', 'normal'], params: { hr: 68, qt: 480, tw: 150 }, lim: { hr: [60, 90], qtc: [470, 560], TW: [120, 180], T: [0.15, 0.5], U: [-0.05, 0.05] } },
     hyperca: { twins: ['normal', 'digoxin', 'hypoca'], params: { hr: 74, qt: 300, tw: 160 }, lim: { hr: [60, 100], qtc: [290, 350], T: [0.15, 0.5] } },
     hypomg: { twins: ['longqt', 'normal', 'digoxin'], params: { hr: 78, pr: 175, qrs: 96, t: 0.09, u: 0.15, st: -0.07, qt: 390 }, lim: { hr: [60, 100], qtc: [400, 480], T: [-0.1, 0.15], U: [0.08, 0.3] } },
-    digoxin: { twins: ['nstemi', 'hypok', 'angina'], params: { hr: 66, pr: 200, qt: 340, dig: -0.2, t: 0.1, tw: 140, p: 0.12 }, lim: { hr: [55, 85], pr: [180, 215], qtc: [320, 385], ST: [-0.35, -0.1], T: [-0.2, 0.18] } },
+    digoxin: { twins: ['digtox', 'nstemi', 'hypok', 'angina'], params: { hr: 66, pr: 200, qt: 340, dig: -0.2, t: 0.1, tw: 140, p: 0.12 }, lim: { hr: [55, 85], pr: [180, 215], qtc: [320, 385], ST: [-0.35, -0.1], T: [-0.2, 0.18] } },
+    digtox: { twins: ['digoxin', 'avb3', 'flutter'], params: { rhythm: 'atblock', prate: 160, ratio: 4, hr: 40, pr: 180, pw: 90, p: 0.15, qt: 410, dig: -0.1, t: 0.08, tw: 140 }, lim: { hr: [39, 41], pr: [165, 200], qrs: [70, 110], prv: [0, 5] } },
     longqt: { twins: ['hypok', 'hypoca', 'normal'], params: { hr: 63, qt: 540, tw: 230, t: 0.3 }, lim: { hr: [55, 75], qtc: [505, 600], TW: [200, 270], T: [0.18, 0.5], U: [-0.05, 0.05] } },
-    torsades: { twins: ['vt', 'svt'], params: { rhythm: 'torsades', hr: 220, base: 54, qt: 560, tw: 230, qrs: 130, t: 0.35 }, lim: { hr: [190, 250], RV: [0.12, 2] } },
-    tca: { twins: ['sinustachy', 'hyperk', 'svt'], params: { hr: 120, pr: 170, qrs: 130, qt: 360, tw: 130, t: 0.2, p: 0.1, s: -0.45, r: 0.85, leads: { I: { s: -0.6, r2: -0.12, r: 0.6 }, II: { r2: -0.22 }, V1: { r2: 0.2 } } }, lim: { hr: [105, 140], qrs: [121, 150] } },
+    torsades: { view: 4.6, twins: ['vt', 'svt'], params: { rhythm: 'torsades', hr: 220, base: 54, qt: 560, tw: 230, qrs: 130, t: 0.35 }, lim: { hr: [190, 250], RV: [0.12, 2] } },
+    tca: { twins: ['sinustachy', 'hyperk', 'svt'], params: { hr: 120, pr: 170, qrs: 130, qt: 360, tw: 130, t: 0.2, p: 0.1, s: -0.45, r: 0.85, leads: { I: { s: -0.6, r2: -0.12, r: 0.6 }, II: { r2: -0.22 }, V1: { s: -0.7, r2: 0.2 }, V2: { s: -1.1 }, V3: { s: -0.8 } } }, lim: { hr: [105, 140], qrs: [121, 150] } },
     bbccb: { twins: ['sinusbrady', 'avb1', 'avb3'], params: { hr: 40, pr: 240, qt: 460, p: 0.11 }, lim: { hr: [32, 48], pr: [215, 290] } },
     sinustachy: { twins: ['svt', 'af', 'angina'], params: { hr: 120, pr: 140, qt: 310, tw: 130, pw: 90 }, lim: { hr: [105, 140], pr: [120, 170], qrs: [70, 110], P: [0.08, 0.25], ST: [-0.05, 0.05] } },
     sinusbrady: { twins: ['bbccb', 'normal', 'avb3'], params: { hr: 45, pr: 170, qt: 440 }, lim: { hr: [36, 56], pr: [130, 199], qrs: [70, 110] } },
     af: { twins: ['flutter', 'sinustachy', 'mobitz1'], params: { rhythm: 'af', hr: 110, p: 0, qt: 330, tw: 130, t: 0.2 }, lim: { hr: [85, 140], qrs: [70, 110], rrv: [0.1, 0.5] } },
-    flutter: { twins: ['af', 'svt', 'normal'], params: { rhythm: 'flutter', frate: 300, ratio: 4, hr: 75, p: 0, t: 0.1, qt: 360, tw: 130 }, lim: { hr: [74, 76], qrs: [70, 110], rrv: [0, 0.03] } },
+    flutter: { twins: ['af', 'svt', 'normal', 'digtox'], params: { rhythm: 'flutter', frate: 300, ratio: 4, hr: 75, p: 0, t: 0.1, qt: 360, tw: 130 }, lim: { hr: [74, 76], qrs: [70, 110], rrv: [0, 0.03] } },
+    flutter21: { twins: ['svt', 'sinustachy'], params: { rhythm: 'flutter', frate: 300, ratio: 2, hr: 150, p: 0, t: 0.1, qrs: 84, qt: 250, tw: 100 }, lim: { hr: [149, 151], qrs: [70, 110], rrv: [0, 0.03] } },
     svt: { twins: ['sinustachy', 'flutter', 'vt'], params: { hr: 180, p: 0, fixed: 1, qrs: 84, qt: 250, tw: 110, t: 0.22 }, lim: { hr: [155, 220], qrs: [70, 110], P: null, rrv: [0, 0.03] } },
     vt: { twins: ['torsades', 'svt', 'tca'], params: { rhythm: 'vt', hr: 170, p: 0, qrs: 160, qt: 330, tw: 150, q: 0, r: 1.15, s: -0.35, rw: 0.2, t: -0.4 }, lim: { hr: [145, 200], qrs: [140, 180], RV: [0, 0.08] } },
     vf: { twins: ['torsades', 'vt', 'af'], params: { rhythm: 'vf' }, lim: {} },
     avb1: { twins: ['mobitz1', 'normal', 'bbccb'], params: { hr: 68, pr: 280 }, lim: { hr: [55, 90], pr: [225, 330], drops: [0, 0] } },
-    mobitz1: { twins: ['mobitz2', 'avb1', 'af'], params: { rhythm: 'avblock', kind: 'mobitz1', prs: [200, 260, 320], prate: 78, hr: 58, qt: 370 }, lim: { drops: [1, 9], prv: [60, 200] } },
+    mobitz1: { view: 3.6, twins: ['mobitz2', 'avb1', 'af'], params: { rhythm: 'avblock', kind: 'mobitz1', prs: [200, 260, 320], prate: 78, hr: 58, qt: 370 }, lim: { drops: [1, 9], prv: [60, 200] } },
     mobitz2: { twins: ['mobitz1', 'avb3', 'bbccb'], params: { rhythm: 'avblock', kind: 'mobitz2', keep: 2, pr: 170, prate: 84, hr: 56, qrs: 126, qt: 400 }, lim: { drops: [1, 9], prv: [0, 15], qrs: [115, 145] } },
-    avb3: { twins: ['mobitz2', 'bbccb', 'sinusbrady'], params: { rhythm: 'avblock', kind: 'third', prate: 88, hr: 38, qrs: 140, qt: 470, q: 0, r: 0.8, s: -0.4, rw: 0.15, t: 0.25 }, lim: { hr: [30, 44], qrs: [125, 160] } },
+    avb3: { twins: ['mobitz2', 'bbccb', 'sinusbrady', 'digtox'], params: { rhythm: 'avblock', kind: 'third', prate: 88, hr: 38, qrs: 140, qt: 470, q: 0, r: 0.8, s: -0.4, rw: 0.15, t: 0.25 }, lim: { hr: [30, 44], qrs: [125, 160] } },
     stemi: { twins: ['pericarditis', 'hyperk', 'normal'], params: { hr: 84, st: 0.32, t: 0.42, tw: 200, qt: 370, q: -0.22, r: 0.8, s: 0 }, lim: { hr: [60, 110], ST: [0.15, 0.7], PRD: [-0.02, 0.03] } },
     nstemi: { twins: ['angina', 'digoxin', 'hypok'], params: { hr: 88, st: -0.16, t: -0.2, qt: 380 }, lim: { hr: [60, 98], qtc: [400, 500], ST: [-0.35, -0.08], T: [-0.6, -0.15] } },
     angina: { twins: ['nstemi', 'digoxin', 'sinustachy'], params: { hr: 112, pr: 140, qt: 320, tw: 130, st: -0.2, t: 0.12, pw: 90 }, lim: { hr: [100, 130], ST: [-0.4, -0.1], T: [-0.2, 0.2] } },
@@ -68,7 +70,9 @@
     af23: ['ACC/AHA/ACCP/HRS 2023: Atrial fibrillation', PMC(11095842)], tdp10: ['AHA/ACCF 2010: Prevention of torsade de pointes', PMC(3056123)], acls26: ['Singapore ACLS Guidelines 2026', PMC(13515999)], kals25: ['Korean ALS Guidelines 2025', PMC(13277415)],
     hk21: ['Hyperkalemia expert panel consensus 2021', PMC(8485984)], tmp: ['Trimethoprim and hyperkalaemia, cohort 2015', PM(25581138)], hypok18: ['Hypokalemia: a clinical update 2018', PMC(5881435)], ppi: ['PPI-induced hypomagnesemia 2015', PMC(4434191)], dig23: ['Digoxin toxicity: review and consensus 2023', PMC(10599802)],
     ccb17: ['CCB poisoning: expert consensus 2017', PMC(5312725)], bb20: ['Beta-blocker poisoning: systematic review 2020', PM(32310006)], physo: ['Adverse effects of physostigmine 2019', PM(30747326)], donep: ['Cholinesterase inhibitors and bradycardia 2009', PM(19793162)], caf: ['Caffeine and adenosine in SVT 2010', PM(20003123)], dipy: ['Dipyridamole and SVT 1995', PM(7882485)], aden: ['Adenosine receptors: review 2009', PMC(2861820)],
-    vera: ['Misuse of IV verapamil in VT 1987', PM(2887775)], flu25: ['Antithrombotic therapy in atrial flutter 2025', PMC(11885911)], mob24: ['Mobitz type II 2024', PMC(11390567)], acs25: ['Acute coronary syndromes: review 2025', PMC(12787086)], ang10: ['Chronic stable angina: review 2010', PMC(2941787)], lbmi: ['LBBB and acute MI 2009', PM(19857407)], peri25: ['Drug treatment for pericarditis 2025', PMC(12031812)], thz: ['Thiazide-associated hypercalcemia 2016', PMC(4803175)], acsAu: ['Australian ACS guideline 2025', PMC(12907536)], lb21: ['STEMI equivalent in LBBB 2021', PMC(8649538)], af24: ['CHA2DS2-VA in the 2024 ESC guideline', PMC(11574616)], caDig: ['IV calcium in digoxin toxicity 2011', PM(19201134)], qtc13: ['QTc cut-offs: review 2013', PMC(3940069)], lith: ['Lithium-associated hypercalcemia 2018', PMC(5762804)]
+    vera: ['Misuse of IV verapamil in VT 1987', PM(2887775)], flu25: ['Antithrombotic therapy in atrial flutter 2025', PMC(11885911)], mob24: ['Mobitz type II 2024', PMC(11390567)], acs25: ['Acute coronary syndromes: review 2025', PMC(12787086)], ang10: ['Chronic stable angina: review 2010', PMC(2941787)], lbmi: ['LBBB and acute MI 2009', PM(19857407)], peri25: ['Drug treatment for pericarditis 2025', PMC(12031812)], thz: ['Thiazide-associated hypercalcemia 2016', PMC(4803175)], acsAu: ['Australian ACS guideline 2025', PMC(12907536)], lb21: ['STEMI equivalent in LBBB 2021', PMC(8649538)], af24: ['CHA2DS2-VA in the 2024 ESC guideline', PMC(11574616)], caDig: ['IV calcium in digoxin toxicity 2011', PM(19201134)], qtc13: ['QTc cut-offs: review 2013', PMC(3940069)], lith: ['Lithium-associated hypercalcemia 2018', PMC(5762804)],
+    // انفتحوا 2026-12-23
+    lDigTox: ['LITFL: Digoxin toxicity', L('digoxin-toxicity-ecg-library')], ehra25: ['EHRA/ESC 2025: Antiarrhythmic drugs', PMC(12367031)], pgp04: ['P-gp inhibitors and digoxin levels 2004', PMC(411066)], clar03: ['Digoxin–clarithromycin interaction 2003', PMC(1884337)]
   };
 
   const groups = [['normal', 'طبيعي'], ['lytes', 'الأملاح'], ['drugs', 'الأدوية'], ['rate', 'النبض والنظم'], ['block', 'حصار القلب'], ['isch', 'نقص التروية'], ['cond', 'التوصيل والبنية']];
@@ -82,7 +86,7 @@
       look: 'قبل كل QRS في P، والمسافات متساوية، و ST على الخط.',
       what: 'ولا شي. كل P بعدها QRS، والنبض منتظم بين 60 و 100.', why: 'الإشارة طلعت من الـ SA node ومشت بطريقها العادي.',
       rx: { causes: [], monitor: 'هاد مرجعك. قارن فيه كل شريط ثاني.', ft: 'شو نعمل؟', first: 'التخطيط الطبيعي ما بينفي مرض القلب. إذا الأعراض بتخوّف، بنكمّل الفحص.' },
-      t12: 'انتبه لـ aVR: كل شي فيها مقلوب، وهاد طبيعي. والـ R بتكبر من V1 لـ V5.', triWhy: 'النبض والمسافات و ST كلهم بحدودهم.', src: ['lNsr', 'lPr', 'lQrs'] },
+      t12: 'انتبه لـ aVR: كل شي فيها مقلوب، وهاد طبيعي. والـ R بتكبر من V1 لـ V5.', triWhy: 'النبض والمسافات و ST كلهم بحدودهم. بس التخطيط الطبيعي ما بينفي المرض: إذا الأعراض بتخوّف، بنكمّل الفحص.', src: ['lNsr', 'lPr', 'lQrs'] },
 
     { id: 'hypok', group: 'lytes', en: 'Hypokalemia', ar: 'نقص K⁺', slider: 'k', at: 2.8, focus: f(['u', 'U واضحة'], ['st', 'ST نازلة']),
       look: 'T مسطحة، ST نازلة شوي، وبعد T في موجة ثانية صغيرة.',
@@ -117,8 +121,14 @@
     { id: 'digoxin', group: 'drugs', en: 'Digoxin effect', ar: 'تأثير Digoxin', focus: f(['st', 'ST مقعّرة'], ['t', '']),
       look: 'ST نازلة ومقعّرة زي المغرفة، و T واطية، و QT على القصير.',
       what: 'ST بتنزل بشكل مقعّر زي المغرفة، و QT بيقصر، و PR ممكن يطول شوي.', why: 'Digoxin بيقصّر رجوع البطين للراحة، وبيزيد تأثير العصب الحائر على الـ AV node.',
-      rx: { ct: 'الدواء', causes: ['Digoxin'], monitor: 'K⁺ و Mg²⁺ والكلية. وانتبه لما ينضاف Verapamil أو Amiodarone أو Furosemide.', ft: 'شو يعني هالشكل؟', first: 'يعني إنه المريض بياخد Digoxin، ومش دليل تسمم لحاله. التسمم: غثيان، تشوش نظر، أو لانظمية. وللخطير منه Digoxin immune Fab.' },
+      rx: { ct: 'الدواء', causes: ['Digoxin'], monitor: 'K⁺ و Mg²⁺ والكلية. وانتبه لما ينضاف Verapamil أو Amiodarone أو Furosemide.', ft: 'شو يعني هالشكل؟', first: 'يعني إنه المريض بياخد Digoxin، ومش دليل تسمم لحاله. التسمم: غثيان، تشوش نظر، أو لانظمية. وللخطير منه Digoxin immune Fab. شوف حالة «تسمم Digoxin» تحت.' },
       src: ['sHf', 'sTox', 'lDig', 'dig23'] },
+
+    { id: 'digtox', group: 'drugs', en: 'Digoxin toxicity', ar: 'تسمم Digoxin', urgent: 1, focus: f(['ps', 'P'], ['qrs', 'QRS']),
+      look: 'P كثيرة وسريعة وبمسافات متساوية، وبعد كل أربعة منها QRS واحد بس، فالنبض بطيء.',
+      what: 'P سريعة حوالي 160، بس وحدة من كل 4 بيطلع بعدها QRS، فالنبض 40. أذين سريع مع AV node مسكّر: هاد الشكل الكلاسيكي. بس التسمم ممكن يعمل لانظميات كثيرة، وأشهرها PVCs. و ST المقعّرة لحالها تأثير Digoxin، ومش تسمم.', why: 'Digoxin بيزيد Ca²⁺ جوّا الخلية، فالأذين بيصير يطلّع إشارات من حاله. وبنفس الوقت بيزيد تأثير العصب الحائر، فالـ AV node بيوقّف معظمها.',
+      rx: { ct: 'بترفع مستوى Digoxin', causes: ['Amiodarone', 'Dronedarone', 'Verapamil', 'Quinidine', 'Clarithromycin'], monitor: 'K⁺ و Mg²⁺ والكلية. نقص K⁺ أو Mg²⁺ بيسهّل التسمم، وارتفاع K⁺ مع التسمم الحاد علامة خطورة. والكلية الضعيفة بتخلّي Digoxin يتجمّع. ومستوى Digoxin لحاله ما بيحسم، لأنه التسمم ممكن يصير والمستوى مقبول.', first: 'وقف Digoxin ومراقبة مستمرة. وللخطير: Digoxin immune Fab، زي لانظمية بطينية، أو حصار شديد مع أعراض، أو K⁺ عالي كثير. وبعد الـ Fab راقب K⁺، لأنه ممكن ينزل.' },
+      tri: 'now', triWhy: 'P سريعة و QRS بطيء عند مريض على Digoxin: ممكن تصير لانظمية بطينية. بده مراقبة هلأ، والفريق بيقرر على Digoxin immune Fab.', src: ['lDigTox', 'dig23', 'ehra25', 'pgp04', 'clar03'] },
 
     { id: 'longqt', group: 'drugs', en: 'Drug-induced long QT', ar: 'QT طويل من الأدوية', focus: f(['qt', 'QT طويل']),
       look: 'T عريضة ومتأخرة، ونهايتها بعد نص المسافة بين نبضتين.',
@@ -163,8 +173,12 @@
       src: ['sArr', 'lAf', 'af23', 'af24'] },
 
     { id: 'flutter', group: 'rate', en: 'Atrial flutter', ar: 'رفرفة أذينية', focus: f(['base', 'أسنان منشار']),
+      forms: [{ ar: '4:1 · نبض 75', p: 'flutter' }, { ar: '2:1 · نبض 150', p: 'flutter21', focus: f(['fl', 'موجة مخبّاية']),
+        look: 'نبض سريع ومنتظم و QRS ضيق، وبين كل نبضتين موجة وحدة باينة بس.',
+        what: 'موجات الأذين لسا 300، بس كل ثنتين بيمرق منهم QRS واحد، فالنبض ثابت على 150. هاد أشهر شكل.',
+        why: 'بيتلخبط مع SVT لأنه وحدة من كل موجتين بتتخبّى بالـ QRS أو T. فبتشوف نبض سريع ومنتظم و QRS ضيق وبس. Vagal maneuvers أو Adenosine بيبطّئوا الـ AV node شوي، فممكن تبين أسنان المنشار.' }],
       look: 'بين كل QRS والثاني في موجات ورا بعض زي أسنان المنشار، و QRS منتظم.',
-      what: 'بدل P في موجات زي أسنان المنشار بسرعة حوالي 300. هون كل 4 منها بيمرق QRS واحد، يعني 4:1. والأشهر 2:1 والنبض حوالي 150.', why: 'الإشارة بتلف بدائرة جوّا الأذين الأيمن.',
+      what: 'بدل P في موجات زي أسنان المنشار بسرعة حوالي 300. هون كل 4 منها بيمرق منهم QRS واحد، يعني 4:1 والنبض 75. والأشهر 2:1 والنبض حوالي 150.', why: 'الإشارة بتلف بدائرة جوّا الأذين الأيمن.',
       rx: { ct: 'انتبه', causes: ['Flecainide بدون AV-nodal blocker'], monitor: 'نبض ثابت على 150 بيستاهل تدوّر على flutter. وخطر الجلطة زي AF.', first: 'ضبط السرعة أو رجوع النظم، ومضاد تخثر حسب نفس قواعد AF.' },
       src: ['lFl', 'flu25', 'acls26'] },
 
@@ -177,8 +191,8 @@
     { id: 'vt', group: 'rate', en: 'Ventricular tachycardia (VT)', ar: 'VT', urgent: 1, focus: f(['qrs', 'QRS عريض']),
       look: 'موجات عريضة وسريعة ومنتظمة، كلها نفس الشكل، بدون P واضحة.',
       what: 'QRS عريض وسريع ومنتظم، وكل النبضات نفس الشكل.', why: 'الإشارة طالعة من البطين نفسه، غالبًا دائرة حوالين ندبة احتشاء قديم.',
-      rx: { ct: 'بتزيد الخطر', causes: ['Digoxin toxicity', 'نقص K⁺', 'نقص Mg²⁺'], monitor: 'في نبض ولا لأ؟ هاد أول سؤال. بعدها الضغط والوعي و K⁺ و Mg²⁺.', first: 'بدون نبض: صدمة و CPR. مع نبض ومش مستقر: صدمة متزامنة. تجنّب Verapamil و Diltiazem، لأنه الضغط ممكن ينهار.' },
-      tri: 'now', triWhy: 'QRS عريض وسريع: اعتبره VT لحد ما ينثبت غير هيك.', src: ['lVt', 'vera', 'acls26', 'dig23'] },
+      rx: { ct: 'بتزيد الخطر', causes: ['Digoxin toxicity', 'نقص K⁺', 'نقص Mg²⁺'], monitor: 'في نبض ولا لأ؟ هاد أول سؤال. بعدها الضغط والوعي و K⁺ و Mg²⁺.', first: 'بدون نبض: صدمة و CPR. مع نبض ومش مستقر: صدمة متزامنة. مستقر: تخطيط 12 lead ومراقبة لصيقة، و Amiodarone وريدي، أو Lidocaine أو Procainamide. وإذا ما زبط أو ساء وضعه: صدمة متزامنة. تجنّب Verapamil و Diltiazem، لأنه الضغط ممكن ينهار.' },
+      tri: 'now', triWhy: 'QRS عريض وسريع: اعتبره VT لحد ما ينثبت غير هيك.', src: ['lVt', 'vera', 'acls26', 'ehra25', 'dig23'] },
 
     { id: 'vf', group: 'rate', en: 'Ventricular fibrillation (VF)', ar: 'VF', urgent: 1, focus: f(['run', 'فوضى']),
       look: 'خط فوضوي بارتفاعات مختلفة، بدون أي QRS.',
@@ -226,7 +240,7 @@
       rx: { ct: 'ممنوع هون', causes: ['Alteplase', 'Tenecteplase', 'Streptokinase'], monitor: 'Troponin مرتين. هو اللي بيفرقه عن Unstable angina، مش التخطيط. وأكسجين بس إذا SpO₂ تحت 90%.', first: 'Aspirin، و P2Y12 inhibitor، ومضاد تخثر. إذا رايح على PCI: Ticagrelor أو Prasugrel قبل Clopidogrel. Thrombolytics ما بتنعطى بالـ NSTEMI.' },
       t12: 'النزول منتشر بأكثر من مكان، مش مثل STEMI اللي بيحدد مكان واحد.', tri: 'now', triWhy: 'ST نازلة مع T مقلوبة: احتمال احتشاء، وبده Troponin ومراقبة فورًا.', src: ['sChd', 'lIsch', 'acs25', 'acsAu'] },
 
-    { id: 'angina', group: 'isch', en: 'Stable angina', ar: 'ذبحة مستقرة', alt: 1, focus: f(['st', 'ST نازلة']),
+    { id: 'angina', group: 'isch', en: 'Stable angina', ar: 'ذبحة مستقرة', forms: [{ ar: 'بالراحة', p: 'normal', focus: [], look: 'كل شي على الخط.' }, { ar: 'مع الجهد', p: 'angina' }], focus: f(['st', 'ST نازلة']),
       look: 'نبض سريع و ST نازلة تحت الخط.',
       what: 'مع الجهد ST بتنزل، ولما يرتاح بترجع طبيعية. اضغط «بالراحة» وشوف.', why: 'الشريان ضيّق. وقت الجهد القلب بده دم أكثر من اللي بيوصله.',
       rx: { ct: 'ممكن تزيدها', causes: ['وقف Beta blocker فجأة', 'Levothyroxine زيادة', 'Sympathomimetics'], monitor: 'عدد النوبات واستعمال Nitroglycerin. إذا صار الألم بالراحة أو طوّل، هاي صارت طوارئ.', first: 'للنوبة: Nitroglycerin تحت اللسان. وللوقاية: Beta blocker أو CCB أو Nitrate طويل. ما بنجمع Verapamil مع Beta blocker.' },
@@ -262,7 +276,7 @@
       rx: { ct: 'علاج بعد الاحتشاء', causes: ['Aspirin', 'P2Y12 inhibitor', 'High-intensity statin'], monitor: 'هل المريض ملتزم بأدوية الوقاية؟ هون دورك كبير.', ft: 'شو نعمل؟', first: 'الـ Q لحالها ما بدها علاج طارئ. قارن بتخطيط قديم، وراجع أدوية الوقاية. وإذا في ألم هلأ، بنتعامل معه كجديد.' },
       t12: 'Q بنفس الـ leads السفلية مع بعض. وحدة لحالها بـ III ممكن تكون طبيعية.', src: ['sChd', 'lQ', 'acs25'] }
   ];
-  const close = { hypok: ['hypomg'], hypomg: ['hypok'], sinusbrady: ['bbccb'], bbccb: ['sinusbrady', 'avb1'], avb1: ['bbccb'], nstemi: ['angina'], angina: ['nstemi'], longqt: ['hypoca'], hypoca: ['longqt'] };
+  const close = { hypok: ['hypomg'], hypomg: ['hypok'], sinusbrady: ['bbccb'], bbccb: ['sinusbrady', 'avb1'], avb1: ['bbccb'], nstemi: ['angina'], angina: ['nstemi'], longqt: ['hypoca'], hypoca: ['longqt'], digtox: ['mobitz2'], mobitz2: ['digtox'] };
 
   /* ---------- النبضة والقلب ---------- */
   const beat = [
@@ -348,6 +362,8 @@
     { id: 'sinusbrady', who: 'مريضة عمرها 80، بلّشت علاج للـ Alzheimer وصارت تدوخ.', o: ['Donepezil', 'Paracetamol', 'Vitamin D', 'Atorvastatin'], a: 'Donepezil', why: 'Donepezil بيزيد acetylcholine، فالنبض ممكن يبطأ.' },
     { id: 'sinustachy', who: 'مريض أزمة، استعمل بخاخه كثير اليوم.', o: ['Salbutamol', 'Beclomethasone', 'Montelukast', 'Paracetamol'], a: 'Salbutamol', why: 'Salbutamol بيشغّل مستقبلات beta، فالنبض بيسرع.' },
     { id: 'digoxin', who: 'مريض قصور قلب ومرتاح على علاجه، والتخطيط روتيني.', o: ['Digoxin', 'Ramipril', 'Bisoprolol', 'Dapagliflozin'], a: 'Digoxin', why: 'ST المقعّرة زي المغرفة تأثير Digoxin العادي، ومش دليل تسمم لحاله.' },
+    { id: 'digtox', who: 'مريض قصور قلب وكليته ضعفت، صار عنده غثيان وشوفته مصفرّة.', o: ['Digoxin', 'Ramipril', 'Bisoprolol', 'Atorvastatin'], a: 'Digoxin', why: 'Digoxin بيطلع من الكلية، فلما تضعف بيتجمّع. و P السريعة مع QRS بطيء شكل كلاسيكي للتسمم.' },
+    { id: 'digtox', who: 'مريضة على Digoxin من سنين، بلّشت مضاد حيوي لصدرها وصارت تستفرغ.', ask: 'أي مضاد حيوي هو الأقرب يكون رفع مستوى Digoxin؟', o: ['Clarithromycin', 'Amoxicillin', 'Cefuroxime', 'Cefalexin'], a: 'Clarithromycin', why: 'Clarithromycin بيزيد امتصاص Digoxin وبيقلّل خروجه من الكلية، فمستواه بيرتفع.' },
     { id: 'tca', who: 'شب جابوه نعسان، ولقوا جنبه علب أدوية فاضية.', o: ['Amitriptyline', 'Amoxicillin', 'Paracetamol', 'Omeprazole'], a: 'Amitriptyline', why: 'Amitriptyline بيسد قنوات Na⁺، فـ QRS بيعرض والنبض بيسرع.' },
     { id: 'svt', who: 'مريض أزمة أخد Adenosine بالطوارئ، وما رد عليه.', ask: 'مين من أدويته الأقرب يكون ضعّف Adenosine؟', o: ['Theophylline', 'Montelukast', 'Paracetamol', 'Beclomethasone'], a: 'Theophylline', why: 'Theophylline بيسد مستقبلات Adenosine، زي Caffeine.' }
   ];
@@ -361,5 +377,39 @@
     { a: 'stemi', b: 'pericarditis', why: 'بالـ STEMI الارتفاع أكبر. وبالتهاب الغشاء في PR نازلة قبل QRS.' }
   ];
 
-  window.PD_ECG = { P, SITES, SLIDERS, SRC, groups, cases, close, beat, SITE_ART, lessons, culprits, rulers, pairs };
+  /* أشكال ثانية لنفس الحالة بألعاب «شو الحالة؟» و«المناوبة»، عشان اسم الـ lead ما يكشف الجواب.
+     look خاص بالـ lead، و lim بيتفحص على الإشارة بنفس الـ lead. الـ STEMI إله أماكنه بـ SITES. */
+  const VIEWS = {
+    normal: { V1: { look: 'QRS ضيق ومعظمه نازل لتحت، وقبله P صغيرة، و ST على الخط.', lim: { ST: [-0.05, 0.05], END: [-2, -0.2] } }, V3: { look: 'QRS ضيق، نصه لفوق ونصه لتحت، و T طالعة وعادية، و ST على الخط.', lim: { ST: [-0.05, 0.05], T: [0.2, 0.6] } }, V5: { look: 'QRS ضيق وطويل لفوق، وقبله P، و ST على الخط.', lim: { ST: [-0.05, 0.05], T: [0.15, 0.55] } } },
+    af: { V1: { look: 'المسافات بين النبضات كلها مختلفة، والخط بينهم بيرجف بدون P، و QRS ضيق ومعظمه لتحت.', lim: { rrv: [0.1, 0.5], END: [-2, -0.2] } } },
+    hyperk: { V3: { look: 'T أطول من الـ QRS وضيقة وراسها مدبب، و P أوطى من العادي.', lim: { T: [0.8, 1.7] } } },
+    hypok: { V3: { look: 'T مسطحة وبعدها موجة ثانية أوضح منها، و ST نازلة شوي.', lim: { U: [0.15, 0.5], T: [-0.1, 0.18], ST: [-0.2, -0.03] } } },
+    pericarditis: { V3: { look: 'ST طالعة شوي ومقعّرة، والخط بين P و QRS نازل.', lim: { ST: [0.08, 0.36], PRD: [-0.13, -0.03] } }, V5: { look: 'ST طالعة شوي ومقعّرة، والخط بين P و QRS نازل، و QRS طويل.', lim: { ST: [0.08, 0.36], PRD: [-0.13, -0.03] } } },
+    nstemi: { V5: { look: 'QRS طويل لفوق، بعده ST نازلة تحت الخط و T مقلوبة.', lim: { ST: [-0.4, -0.08], T: [-0.6, -0.12] } } }
+  };
+  const leadsOf = (id) => (id === 'stemi' ? Object.values(SITES).map((s) => s.lead) : [P[id].lead || 'II', ...Object.keys(VIEWS[id] || {})]);
+  // بلعبة فيها هالحالات: الـ lead اللي بيطلع مع حالة وحدة بس ما بينعرض، إلا إذا ما في غيره
+  const gameLeads = (id, pool) => { const all = leadsOf(id), ok = all.filter((l) => pool.some((x) => x !== id && leadsOf(x).includes(l))); return ok.length ? ok : all; };
+
+  /* المناوبة: سطر عن المريض، بلا اسم الحالة. نفس الشكاوى موزّعة على القرارات الثلاثة عشان السطر لحاله ما يكفي */
+  const SHIFT = {
+    normal: ['ألم صدر من ساعة، وخايف كثير.', 'دايخ من الصبح، وعلى دواء ضغط.', 'خفقان من مبارح، ونام قليل.', 'غثيان وتعب عام من يومين.', 'ألم بالكتف الشمال بعد ما حمل أغراض.', 'أغمي عليها الصبح، وهلأ صاحية.'],
+    hyperk: ['ضعف بالرجلين من يومين، وكليته تعبانة.', 'تعب عام، وغيّروا أدوية ضغطه من أسبوعين.', 'وجع بطن وتعب من مبارح، ومعه سكري.'],
+    hyperca: ['عطش وإمساك من أسبوعين، ووضعه ثابت.', 'تعب ونسيان، وبتاخد حبوب لعظامها من حالها.', 'فحص روتيني، وعلى دواء ضغط من سنين.'],
+    hypomg: ['تشنج عضلات من أسبوع، ووضعه ثابت.', 'على دواء معدة من 3 سنين، وتعب خفيف.', 'إسهال خفيف من كم يوم، وبياخد مدرّ بول.'],
+    digtox: ['غثيان من يومين، وعلى أدوية لقصور القلب.', 'دايخة وعمرها 80، وشوفتها مش واضحة.', 'ما إله نفس للأكل، وكليته ضعفت بآخر شهر.'],
+    longqt: ['بلّش مضاد حيوي من يومين، وحاسس حاله منيح.', 'مراجعة عادية، وعلى أدوية نفسية.', 'دايخ شوي، وبياخد دواء للغثيان.'],
+    torsades: ['أغمي عليه قبل دقايق، وعلى دواء للنظم.', 'إسهال من أيام، وفجأة دايخة كثير.', 'خفقان قوي فجأة، وضغطه نازل.'],
+    tca: ['نعسان من ساعتين، وأهله مش عارفين شو أخد.', 'مشوّش وجلده ناشف، وما حدا بيعرف شو أخد.', 'شب جابوه أصحابه، ومش عم يرد منيح.'],
+    vt: ['خفقان من ربع ساعة، ومعه احتشاء قديم.', 'ألم صدر وعرقان، وضغطه نازل.', 'دايخ كثير، وعضلة قلبه ضعيفة من سنين.'],
+    vf: ['وقع فجأة قبل دقيقة.', 'أغمي عليه وإحنا عم نحكي معه.', 'أهله لقوه عالأرض.'],
+    avb1: ['مراجعة عادية، وعلى أدوية ضغط وذبحة.', 'تعب خفيف من أسبوع، ووضعه ثابت.', 'فحص قبل عملية، وما عنده شكوى.'],
+    mobitz1: ['فحص روتيني، وعلى دواء ضغط جديد.', 'مرتاح وما بيشكي من إشي، وعلى دواء لخفقان قديم.', 'مراجعة عادية، وضغطه منيح.'],
+    mobitz2: ['دايخ من الصبح، وعلى دواء ضغط.', 'أغمي عليها مرة مبارح، وهلأ صاحية.', 'تعب وضيق نفس لما يطلع الدرج.'],
+    avb3: ['أغمي عليه مرتين اليوم.', 'دايخة وعمرها 78، وضغطها نازل.', 'تعب شديد فجأة، وجلده بارد.'],
+    stemi: ['ألم صدر من ساعة، ومتعرّق.', 'ضيق نفس وغثيان من الصبح، ومعه سكري.', 'ألم بالفك والإيد الشمال من نص ساعة.'],
+    nstemi: ['ألم صدر بيروح وبييجي من مبارح.', 'ضغط على صدره وهو قاعد، ومدخّن.', 'ضيق نفس وتعب من ساعتين، وعمرها 70.']
+  };
+
+  window.PD_ECG = { P, VIEWS, leadsOf, gameLeads, SHIFT, SITES, SLIDERS, SRC, groups, cases, close, beat, SITE_ART, lessons, culprits, rulers, pairs };
 })();

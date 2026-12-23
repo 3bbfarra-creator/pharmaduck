@@ -762,7 +762,7 @@ const ToxPage = () => {
 
 /* «مختبر تخطيط القلب» (2026-12-22): /ecg — ecg-core.js (محرّك الرسم window.pdEcg)، ecg-data.js، ecg-lab.js (الألعاب)، ecg.js (الصفحة window.pdEcgPage).
    ?tab=learn|cases|read ، ?case=hypok ، ?lesson=qt ، &from=<صفحة من ECG_FROM> (زر الرجوع بيرجع إلها). خلف مفتاح القسم ecg (SHOW_ECG). */
-const ECG_V = '20261222b';
+const ECG_V = '20261223a';
 const ECG_FILES = ['ecg-core', 'ecg-data', 'ecg-lab', 'ecg'];
 const ECG_FROM = ['/challenges', '/pharmacotherapy?lesson=chd', '/pathophys?lesson=cvs', '/toxicology?lesson=metals', '/toxicology?lesson=extra', '/drugs', '/duck-hospital'];
 let ecgLoading = null;

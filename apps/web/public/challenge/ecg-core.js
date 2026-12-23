@@ -4,10 +4,10 @@
    measure(params, seed)        → { hr, pr, qrs, qt, qtc, qtcF } (اللي مش موجود بالنظم = null)
    params بالوحدات السريرية، وبتوصف lead II:
      hr، pr، qrs، qt بالـ ms · pw/tw عرض P و T بالـ ms · p q r s t u st dig prd r2 delta ارتفاعات بالـ mV
-     rw/rc عرض ومركز R جوّا الـ QRS (نسبة)، qs/qc نفس الإشي لـ Q · tsym لـ T متناظرة · rhythm: af | flutter | vt | vf | torsades | avblock
-     avblock: kind mobitz1 (prs) | mobitz2 (keep) | third (prate)، flutter: ratio
+     rw/rc عرض ومركز R جوّا الـ QRS (نسبة)، qs/qc نفس الإشي لـ Q · tsym لـ T متناظرة · rhythm: af | flutter | vt | vf | torsades | avblock | atblock
+     avblock: kind mobitz1 (prs) | mobitz2 (keep) | third (prate)، flutter: frate، atblock: prate و ratio (P سريعة، ووحدة من كل ratio بتوصل)
      leads: { V1: { st: 0.2 } } ارتفاع مطلق لـ lead وحدة (I, II, V1–V6؛ الباقي بينحسب منهم)
-   marks: مواقع كل موجة بالثواني { beats: [{ r, p, pr, qrs, st, t, u, qt }], ps, drops, base, run }؛ التظليل والقياس واللمس بيقرؤوا منها. */
+   marks: مواقع كل موجة بالثواني { beats: [{ r, p, pr, qrs, st, t, u, qt }], ps, fl (موجات الرفرفة المخبّاية بالـ QRS), drops, base, run }؛ التظليل والقياس واللمس بيقرؤوا منها. */
 (() => {
   if (window.pdEcg) return;
   const FS = 500;
@@ -74,6 +74,9 @@
           if (pr == null) { ps.push({ at: t, on: false }); drops.push([t, t + pp]); } else beat(t + pr / 1000, { pr });
         }
       }
+    } else if (kind === 'atblock') {
+      const pp = 60 / P.prate;
+      for (let i = -P.ratio, t = 0.12 - P.ratio * pp; t < end; i++, t += pp) { if (i % P.ratio) ps.push({ at: t, on: false }); else beat(t + P.pr / 1000); }
     } else {
       const wob = kind === 'sinus' && !P.fixed ? 0.012 : 0;   // تنفس خفيف
       const ph = rnd() * 6;
@@ -109,7 +112,7 @@
 
   function wave(params, seconds, seed, lead, only) {   // only: العلامات بلا رسم، للقياس
     const P = full(params), L = lead || 'II', rnd = rng(seed), n = Math.round(seconds * FS), out = new Float32Array(n);
-    const marks = { beats: [], ps: [], drops: [], base: [], run: null };
+    const marks = { beats: [], ps: [], fl: [], drops: [], base: [], run: null };
     const amp = {}; COMP.forEach((c) => { amp[c] = ampOf(P, c, L); });
     if (P.rhythm === 'vf') {
       const comps = [3.1, 4.3, 5.4, 6.7].map((f) => [f * (0.93 + rnd() * 0.14), rnd() * 6.28, 0.6 + rnd() * 0.5]);
@@ -162,6 +165,7 @@
     marks.drops = S.drops.filter((r) => r[0] >= 0 && r[0] < seconds - 0.3).map(([a, b]) => [a, Math.min(b, seconds)]);
     for (let i = 1; i < marks.beats.length; i++) { const a = marks.beats[i - 1], b = marks.beats[i]; if (a.t && !a.run) marks.base.push([a.t[1], b.qrs[0]]); }
     if (P.rhythm === 'vt') marks.run = [0, seconds];
+    if (P.rhythm === 'flutter') { const w = 60 / P.frate; marks.fl = marks.beats.map((b) => [b.qrs[0] - 0.35 * w, b.qrs[0] + 0.65 * w]).filter(fit); }
     return { samples: out, fs: FS, marks };
   }
 
@@ -172,7 +176,7 @@
     const hr = Math.round((60 * (B.length - 1)) / (B[B.length - 1].r - B[0].r));
     const prs = B.filter((b) => b.pr).map((b) => Math.round((b.pr[1] - b.pr[0]) * 1000));
     const varies = prs.length && Math.max(...prs) - Math.min(...prs) > 30;
-    const qt = params.rhythm === 'af' ? null : mean('qt');   // RR متغيّر: ما في QT واحد بينقاس بأمان
+    const qt = ['af', 'flutter'].includes(params.rhythm) ? null : mean('qt');   // AF: RR متغيّر. الرفرفة: أسنان المنشار بتغطي نهاية T
     return { hr, pr: varies ? null : mean('pr'), prs: varies ? [Math.min(...prs), Math.max(...prs)] : undefined, qrs: mean('qrs'), qt, qtc: qt && Math.round(bazett(qt, hr)), qtcF: qt && Math.round(fridericia(qt, hr)) };
   }
 
@@ -197,7 +201,7 @@
       o[k] = ['hr', 'pr', 'qrs', 'qt'].includes(k) ? Math.round(v) : v;
     };
     const F = { r: NORMAL.r, s: NORMAL.s, t: NORMAL.t, p: NORMAL.p, ...params }; ['r', 's', 't', 'p'].forEach((k) => { if (params[k] == null) params = { ...params, [k]: F[k] }; });
-    if (params.rhythm !== 'flutter') j('hr', 0.06);
+    if (!['flutter', 'atblock'].includes(params.rhythm)) j('hr', 0.06);
     if (params.rhythm !== 'avblock') j('pr', 0.05);
     j('qrs', 0.04); j('qt', 0.02);
     ['r', 's', 't', 'p', 'u', 'dig'].forEach((k) => j(k, 0.12)); j('st', 0.08);
@@ -221,6 +225,7 @@ html.pd-dusk .pdecg{--ecg-bg:#1a1026;--ecg-1:rgba(233,196,120,.12);--ecg-2:rgba(
   // وين يتظلّل: من العلامات بس
   function bands(marks, key) {
     if (key === 'drop') return marks.drops;
+    if (key === 'fl') return marks.fl;
     if (key === 'base') return marks.base;
     if (key === 'run') return marks.run ? [marks.run] : [];
     if (key === 'ps') return marks.ps.map((p) => [p[0], p[1]]);
@@ -228,9 +233,10 @@ html.pd-dusk .pdecg{--ecg-bg:#1a1026;--ecg-1:rgba(233,196,120,.12);--ecg-2:rgba(
     return marks.beats.filter((b) => b[key]).map((b) => b[key]);
   }
 
+  /* خيارات: view أقل ثواني لازم تبين بأول شاشة (بيصغّر المقياس كله، بلا مطّ) · rows أقل عدد أسطر محجوزة للأسماء */
   function mount(el, opts) {
     css();
-    let o = { seconds: 10, seed: 1, lead: 'II', ...opts }, w = null, g = null, mm = 4, dead = false, raf = 0, t = 0, last = 0, seen = true, playing = !!o.live && !reduced(), hi = 2, lo = -1;
+    let o = { seconds: 10, seed: 1, lead: 'II', ...opts }, w = null, g = null, mm = 4, dead = false, raf = 0, t = 0, last = 0, seen = true, playing = !!o.live && !reduced(), hi = 2, lo = -1, head = 0;
     const box = document.createElement('div'); box.className = 'pdecg';
     box.innerHTML = '<div class="pdecg-sc" tabindex="0" role="img"><div class="pdecg-in"><canvas></canvas></div></div>';
     el.appendChild(box);
@@ -243,19 +249,21 @@ html.pd-dusk .pdecg{--ecg-bg:#1a1026;--ecg-1:rgba(233,196,120,.12);--ecg-2:rgba(
       if (g && w.marks.beats[0] && g.marks.beats[0]) {   // نفس مكان أول نبضة
         const d = Math.round((w.marks.beats[0].qrs[0] - g.marks.beats[0].qrs[0]) * FS), s = g.samples; g = { samples: s.map((_, i) => s[i - d] || 0) };
       }
-      let a = 0, b = 0; w.samples.forEach((v) => { if (v > a) a = v; if (v < b) b = v; });
+      let a = 0, b = 0; [w, g].forEach((x) => x && x.samples.forEach((v) => { if (v > a) a = v; if (v < b) b = v; }));
       hi = Math.max(o.hi || 1.5, Math.ceil(a * 2 + 0.35) / 2); lo = Math.min(o.lo || -0.5, Math.floor(b * 2 - 0.35) / 2);
     };
     const size = () => {
       const bw = sc.clientWidth || 320;
       mm = o.mm || Math.max(4, Math.min(6, bw / 75));   // حوالي 3 ثواني عالموبايل، وبلا مطّ أبداً
-      W = o.live ? bw : Math.max(o.fit ? 0 : bw, Math.round(o.seconds * 25 * mm)); H = Math.round((hi - lo) * 10 * mm);
+      if (o.view) mm = Math.min(mm, bw / 25 / o.view);
+      const rows = Math.max(o.rows || 0, o.live ? 0 : names().length); head = rows ? Math.ceil((rows * ROW + 6) / (5 * mm)) * 5 * mm : 0;
+      W = o.live ? bw : Math.max(o.fit ? 0 : bw, Math.round(o.seconds * 25 * mm)); H = Math.round(head + (hi - lo) * 10 * mm);
       const dpr = Math.min(W > 1600 ? 1.5 : 2, window.devicePixelRatio || 1);
       cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.width = W + 'px'; cv.style.height = H + 'px'; inner.style.width = W + 'px';
       cx.setTransform(dpr, 0, 0, dpr, 0, 0);
       const s = getComputedStyle(box); ['bg', '1', '2', 'ink', 'ghost', 'hl', 'hlt'].forEach((k) => { C[k] = s.getPropertyValue('--ecg-' + k).trim(); });
     };
-    const X = (sec) => sec * 25 * mm, Y = (mv) => (hi - mv) * 10 * mm;
+    const X = (sec) => sec * 25 * mm, Y = (mv) => head + (hi - mv) * 10 * mm, ROW = 19, names = () => (o.highlight || []).filter((h) => h.label && bands(w.marks, h.key).length);
     function paper() {
       cx.fillStyle = C.bg; cx.fillRect(0, 0, W, H);
       [[1, C['1']], [5, C['2']]].forEach(([k, c]) => {
@@ -275,9 +283,9 @@ html.pd-dusk .pdecg{--ecg-bg:#1a1026;--ecg-1:rgba(233,196,120,.12);--ecg-2:rgba(
       if (dead || !W) return;
       paper();
       if (o.live) {
-        const span = W / (25 * mm), head = t % span, base = t - head;
-        trace(w.samples, C.ink, 2, 0, head, base);
-        if (base >= span) trace(w.samples, C.ink, 2, head + 0.12, span, base - span);
+        const span = W / (25 * mm), at = t % span, base = t - at;
+        trace(w.samples, C.ink, 2, 0, at, base);
+        if (base >= span) trace(w.samples, C.ink, 2, at + 0.12, span, base - span);
         else if (!playing) trace(w.samples, C.ink, 2, 0, span, 0);
         return;
       }
@@ -287,15 +295,18 @@ html.pd-dusk .pdecg{--ecg-bg:#1a1026;--ecg-1:rgba(233,196,120,.12);--ecg-2:rgba(
       });
       if (g) trace(g.samples, C.ghost, 1.6, 0, o.seconds, 0);
       trace(w.samples, C.ink, 2, 0, o.seconds - 1 / FS, 0);
-      // الاسم فوق أول جزء مظلل، وبيبعد عن اللي قبله
-      cx.font = '700 12px "Readex Pro",system-ui,sans-serif'; cx.textBaseline = 'top';
-      let row = 0;
-      (o.highlight || []).forEach((h) => {
-        const B = bands(w.marks, h.key); if (!B.length || !h.label) return;
-        const tw = cx.measureText(h.label).width, y = 4 + row * 19; row++;
-        let lastX = -999;
-        B.forEach(([a, b]) => { let x = X((a + b) / 2) - tw / 2; if (h.key === 'run') x = X(a) + 8; x = Math.max(4, Math.min(W - tw - 4, x)); if (x < lastX + 90) return; lastX = x + tw; cx.fillStyle = C.bg; cx.globalAlpha = 0.82; cx.fillRect(x - 3, y - 2, tw + 6, 17); cx.globalAlpha = 1; cx.fillStyle = C.hlt; cx.fillText(h.label, x, y); });
+      // الأسماء بالمساحة الفاضية فوق الموجة، سطر لكل اسم. اللي بينقصّ عند طرف الشاشة ما بينرسم
+      cx.font = '700 12px "Readex Pro",system-ui,sans-serif'; cx.textBaseline = 'top'; cx.textAlign = 'left'; cx.fillStyle = C.hlt; cx.direction = 'rtl';
+      const from = sc.scrollLeft, to = from + sc.clientWidth;
+      names().forEach((h, row) => {
+        const tw = cx.measureText(h.label).width; let lastX = -999;
+        bands(w.marks, h.key).forEach(([a, b]) => {
+          let x = X((a + b) / 2) - tw / 2; if (h.key === 'run') x = Math.max(X(a), from) + 8; x = Math.max(4, Math.min(W - tw - 4, x));
+          if (x < lastX + 24) return; lastX = x + tw;
+          if (x >= from + 2 && lastX <= to - 2) cx.fillText(h.label, x, 5 + row * ROW);
+        });
       });
+      cx.direction = 'ltr';
       if (o.tag) { cx.fillStyle = C.ink; cx.fillText(o.tag, 5, H - 16); }
     }
     function tick(now) {
@@ -309,6 +320,7 @@ html.pd-dusk .pdecg{--ecg-bg:#1a1026;--ecg-1:rgba(233,196,120,.12);--ecg-2:rgba(
     let rw = 0; const ro = 'ResizeObserver' in window ? new ResizeObserver(() => { if (sc.clientWidth && sc.clientWidth !== rw) { rw = sc.clientWidth; redo(); } }) : null; if (ro) ro.observe(sc);
     const mo = new MutationObserver(() => setTimeout(() => { if (!dead) redo(); }, 60)); mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
     document.addEventListener('visibilitychange', kick);
+    let sw = 0; sc.addEventListener('scroll', () => { if (!sw && !o.live && names().length) sw = requestAnimationFrame(() => { sw = 0; draw(); }); }, { passive: true });
     build(); redo(); aria(); kick();
     return {
       set(n) { o = { ...o, ...n }; if (n.live != null) { playing = !!n.live && !reduced(); t = 0; } build(); redo(); aria(); kick(); },

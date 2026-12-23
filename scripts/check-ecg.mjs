@@ -70,6 +70,28 @@ for (const [id, p] of [...['normal', 'nstemi', 'tca', 'hyperk', 'lbbb', 'rbbb', 
     if (!down.length) bad(id, 'ما في reciprocal changes');
   }
 }
+/* الأشكال بالألعاب: كل lead زيادة شكله صح، وولا lead بيطلع مع حالة وحدة بس */
+for (const [id, V] of Object.entries(D.VIEWS)) for (const [lead, v] of Object.entries(V)) {
+  const out = {};
+  for (let seed = 1; seed <= SEEDS; seed++) { const f = features(E.vary(D.P[id].params, seed, D.P[id].lim), seed, lead); inside(v.lim, f).forEach((k) => { out[k] = +f[k].toFixed(3); }); }
+  if (Object.keys(out).length) bad(`${id} ${lead}`, `برّا حدوده: ${JSON.stringify(out)}`);
+  if (!v.look) bad(`${id} ${lead}`, 'بلا وصف');
+}
+for (const [game, pool] of [['شو الحالة', D.cases.map((c) => c.id)], ['المناوبة', D.cases.filter((c) => c.tri).map((c) => c.id)]]) {
+  const by = {}; pool.forEach((id) => D.gameLeads(id, pool).forEach((l) => { (by[l] = by[l] || []).push(id); }));
+  Object.entries(by).forEach(([l, ids]) => { if (ids.length < 2) bad(`${game} ${l}`, `بيطلع بس مع ${ids}`); });
+  if (game === 'المناوبة') Object.entries(by).forEach(([l, ids]) => { if (new Set(ids.map((id) => D.cases.find((c) => c.id === id).tri)).size < 2) bad(`${game} ${l}`, 'كل حالاته نفس القرار'); });
+}
+/* عرض 12 lead: مقياس واحد للكل، فموجة أنزل من -2 mV بتصغّر الباقي. deep: السبب إذا لازم */
+for (const c of D.cases.filter((x) => x.leads12)) for (const s of c.sites ? Object.values(D.SITES) : [{}]) for (const l of E.LEADS) {
+  const lo = E.wave({ ...D.P[c.id].params, ...s }, 4, 1, l).samples.reduce((a, v) => Math.min(a, v), 0);
+  if (lo < -2 && !D.P[c.id].deep) bad(`${c.id} ${l}`, `نازلة لـ ${lo.toFixed(2)} mV بدون سبب مكتوب (deep)`);
+}
+for (const c of D.cases.filter((x) => x.tri)) {
+  const L = D.SHIFT[c.id] || [];
+  if (L.length < 2) bad(c.id, 'أقل من سطرين بالمناوبة');
+  L.forEach((s) => { if (/[A-Za-z]/.test(s) || s.includes(c.ar)) bad(c.id, `سطر المناوبة فيه اسم: ${s}`); });
+}
 const R = ['V1', 'V2', 'V3', 'V4', 'V5'].map((l) => E.ampOf({}, 'r', l));
 if (!R.every((v, i) => !i || v > R[i - 1])) bad('normal', 'R ما بتكبر من V1 لـ V5');
 if (E.ampOf({}, 'r', 'aVR') >= 0) bad('normal', 'aVR مش مقلوبة');
@@ -90,12 +112,13 @@ if (D.cases) {
     const marks = E.wave(D.P[c.id].params, 10, 1, D.P[c.id].lead).marks;
     if (c.id !== 'normal' && !(c.focus || []).length) bad(c.id, 'بلا focus');
     (c.focus || []).forEach((f) => { if (!E.bands(marks, f.key).length) bad(c.id, `focus ${f.key} ما إله مكان عالشريط`); });
+    (c.forms || []).forEach((x) => { if (!D.P[x.p]) return bad(c.id, `شكل ${x.p} مش موجود`); const mk = E.wave(D.P[x.p].params, 10, 1).marks; (x.focus || []).forEach((f) => { if (!E.bands(mk, f.key).length) bad(c.id, `focus ${f.key} بشكل ${x.ar} ما إله مكان`); }); });
     (c.src || []).forEach((s) => { if (!D.SRC[s]) bad(c.id, `مرجع ${s} مش معرّف`); });
   }
   (D.lessons || []).forEach((l) => { if (!l.sec || !l.qs || l.qs.length !== 2) bad('درس ' + l.id, 'ناقص شرح أو سؤالين'); (l.src || []).forEach((s) => { if (!D.SRC[s]) bad('درس ' + l.id, `مرجع ${s}`); }); });
   (D.culprits || []).forEach((q) => { if (!ids.has(q.id) || q.o.filter((x) => x === q.a).length !== 1 || new Set(q.o).size !== 4) bad('مين السبب ' + q.id, 'خيارات غلط'); });
   [...D.pairs.flatMap((q) => [q.a, q.b]), ...D.rulers.map((r) => r[0])].forEach((id) => { if (!ids.has(id)) bad(id, 'مستعملة بلعبة ومش موجودة'); });
-  const dose = /\d+(\.\d+)?\s?(mg|mcg|g|units?|mL)\b(?!\/dL)/i; D.cases.forEach((c) => { if (dose.test(JSON.stringify([c.what, c.why, c.rx, c.triWhy, c.sites]))) bad(c.id, 'فيها جرعة'); });
+  const dose = /\d+(\.\d+)?\s?(mg|mcg|g|units?|mL)\b(?!\/dL)/i; D.cases.forEach((c) => { if (dose.test(JSON.stringify([c.what, c.why, c.rx, c.triWhy, c.sites, c.forms]))) bad(c.id, 'فيها جرعة'); });
   const used = new Set([...D.cases, ...D.lessons].flatMap((x) => x.src)); Object.keys(D.SRC).forEach((k) => { if (!used.has(k)) bad(k, 'مرجع مش مستعمل'); });
 }
 console.log(fails.length ? fails.join('\n') : `✓ ${Object.keys(D.P).length} حالة × ${SEEDS} seed، علاقات الـ leads، والنصوص`);

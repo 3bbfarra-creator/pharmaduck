@@ -144,8 +144,13 @@ Games in «المركز» (owner, 2026-12-12): the tab holds seven games — cen
 
 ## «مختبر تخطيط القلب» (owner, 2026-12-22; `/ecg`, section flag `ecg`, `SHOW_ECG` false on pharmaduck.com until «انشر»)
 
-`public/challenge/ecg-core.js` (`window.pdEcg`) draws every strip from numbers on a canvas, with no pictures; `ecg-data.js` holds the drawing numbers (`P`), 30 cases, 8 lessons and the games' questions; `ecg.js` is the page and `ecg-lab.js` the five games. Save key `pd_ecg`.
+`public/challenge/ecg-core.js` (`window.pdEcg`) draws every strip from numbers on a canvas, with no pictures; `ecg-data.js` holds the drawing numbers (`P`), 31 cases, 8 lessons and the games' questions; `ecg.js` is the page and `ecg-lab.js` the five games. Save key `pd_ecg`.
 - Every case has `src`: keys of `SRC`, each a source that was opened and read. Never add one from memory, and no doses in the texts. `look` tells the shape and never the name, since the games read it aloud.
+- The lead's name must not give the answer away (owner, 2026-12-23): `VIEWS` shows a case from more leads, each with its own `look` and `lim`, and `gameLeads()` drops a lead that only one case of that game has. Both strips of «توأم التخطيط» use the same lead.
+- `forms` on a case are its other shapes (angina at rest, flutter 4:1 and 2:1), each a key of `P` with its own texts where they differ. Flutter 2:1 stays out of the games, since it looks like SVT.
+- «المناوبة» (150 s) shows a line about the patient from `SHIFT`: no case or drug names, and similar complaints under all three decisions, so the line alone is not enough. A new case with `tri` needs its lines.
+- Labels sit in rows kept empty above the wave; `view` in `P` is how many seconds the first screen must show (the whole scale shrinks, never stretched). No lead of a 12-lead case goes under -2 mV without a written reason (`deep` in `P`).
+- `digoxin` is the usual effect and `digtox` the toxicity (rhythm `atblock`); keep them apart. Quack's floating button is hidden on `/ecg`.
 - After any change run `node scripts/check-ecg.mjs` (200 seeds a case, no overlap with its `twins`, sources, no doses), look at the strip by eye in dark and light, and bump `ECG_V`.
 - Doors show only while the section is on (`window.pdEcgOn()`): a notes section with `ecg: { from, cases: [[id, name]] }` gets «شوف التخطيط» (`from` must be in `ECG_FROM`, App.jsx); drugs with the `qt` warning in the drug guide; and Duck Hospital tests, where `ecg: [id, { hr }]` beside the text draws the strip with the text folded under it. That strip must show what the case's text says, no more.
 

@@ -412,7 +412,7 @@ export const translations = {
       },
       ecg: {
         title: 'مختبر تخطيط القلب', name: 'مختبر تخطيط القلب',
-        sub: 'افهم التخطيط، تصفّح 30 حالة، واقرأ الشريط بإيدك',
+        sub: 'افهم التخطيط، تصفّح 31 حالة، واقرأ الشريط بإيدك',
         loading: 'جاري تجهيز شريط التخطيط…'
       },
       tox: {
@@ -923,7 +923,7 @@ export const translations = {
       },
       ecg: {
         title: 'ECG Lab', name: 'ECG Lab',
-        sub: 'Understand the ECG, browse 30 cases, and read the strip yourself',
+        sub: 'Understand the ECG, browse 31 cases, and read the strip yourself',
         loading: 'Getting the ECG strip ready…'
       },
       tox: {
