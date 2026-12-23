@@ -177,7 +177,7 @@
     const head = s.blocks.filter((_, i) => vis[i]), rest = s.blocks.filter((_, i) => !vis[i]);
     const open = o.open || o.hit;
     return `<section class="nb-sec${o.hit ? ' hit' : ''}"${o.id ? ` id="${o.id}"` : ''} dir="rtl" data-noi18n>
-      <header>${o.n ? `<span class="nb-n">${o.n}</span>` : ''}<div><h3>${tx(s.h)}</h3>${s.en || s.sl ? `<span class="nb-sub" dir="ltr">${esc([s.en, s.sl ? `slides ${s.sl}` : ''].filter(Boolean).join(' · '))}</span>` : ''}</div>${SAY_OK ? `<button type="button" class="nb-say" data-nb-say="${reg(s)}" aria-label="اسمع الشرح" title="اسمع الشرح"><span class="nb-say-i" aria-hidden="true">🔊</span><span class="nb-say-t">اسمع</span></button>` : ''}</header>
+      <header>${o.n ? `<span class="nb-n">${o.n}</span>` : ''}<div><h3>${tx(s.h)}</h3>${s.en || s.sl ? `<span class="nb-sub" dir="ltr">${esc([s.en, /\d/.test(s.sl) ? `slides ${s.sl}` : s.sl].filter(Boolean).join(' · '))}</span>` : ''}</div>${SAY_OK ? `<button type="button" class="nb-say" data-nb-say="${reg(s)}" aria-label="اسمع الشرح" title="اسمع الشرح"><span class="nb-say-i" aria-hidden="true">🔊</span><span class="nb-say-t">اسمع</span></button>` : ''}</header>
       ${s.idea ? `<p class="nb-idea">${tx(s.idea)}</p>` : ''}
       ${head.map(block).join('')}
       ${rest.length ? `<details class="nb-more"${open ? ' open' : ''}><summary><span class="nb-closed">كمّل القسم · ${rest.length} ${rest.length === 1 ? 'جزء' : rest.length === 2 ? 'جزأين' : 'أجزاء'}</span><span class="nb-opened">طيّ القسم</span></summary>${rest.map(block).join('')}</details>` : ''}

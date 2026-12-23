@@ -84,7 +84,7 @@ const PageLoading = () => (
 
 let loading = null;
 /* the shared look of every challenge's «شرح» (public/challenge/notes-blocks.js, 2026-12-04): loaded before a challenge's data */
-const NB_V = '20261222b';   // 20261222b: زر «شوف التخطيط» · 20261222a: نصوص المشاهد بتتنسخ · 20261216a: تحدي تصميم الدواء ومشاهده · a (2026-12-15): وسم «من المراجع» بدون «ش»
+const NB_V = '20261223a';   // 20261223a: اسم المرجع بدل «slides» · 20261222b: زر «شوف التخطيط» · 20261222a: نصوص المشاهد بتتنسخ · 20261216a: تحدي تصميم الدواء ومشاهده · a (2026-12-15): وسم «من المراجع» بدون «ش»
 // «ريش الاحتفال» (2026-12-06): cheer.js comes with the shared files of every challenge; it never holds a challenge up
 let cheerLoading = null;
 const loadCheer = () => { if (!cheerLoading && !window.pdCheer) cheerLoading = loadScript('/challenge/cheer.js?v=20261206a').catch(() => { cheerLoading = null; }); };
@@ -102,7 +102,7 @@ if (typeof window !== 'undefined') window.pdLoadScript = loadScript;   // «صف
 const loadChallenge = () => {
   if (window.pdGame) return Promise.resolve(window.pdGame);
   if (!loading) {
-    const v = '20261223b';
+    const v = '20261223c';
     // the shared notes format first, then all 3 download at the same time; async=false keeps them running in this order
     loading = loadNotes().then(() => Promise.all(['qbank', 'lessons', 'game'].map((f) => loadScript(`/challenge/${f}.js?v=${v}`))))
       .then(() => window.pdGame)
@@ -604,7 +604,7 @@ const PhysPage = () => {
    (genetics-data.js، 12 شابتر مع مشاهد متحركة)، «أسئلة سابقة» (كل الأسئلة بتبويب واحد بلا مراحل: الميد
    والفاينل 2026 genetics-past.js، وأسئلة كل شابتر genetics-qbank.js)، و«طبّق معلوماتك» (genetics-lab.js وبياناتها genetics-games.js). ?tab=learn|past|lab ، ?play=ch (أسئلة الشابتر) ،
    ?lesson=ch. منشور على pharmaduck.com من 2026-12-06 (SHOW_GEN). */
-const GEN_V = '20261207p';
+const GEN_V = '20261223a';
 const GEN_FILES = ['genetics-data', 'genetics-qbank', 'genetics-past', 'genetics-games', 'genetics-lab', 'genetics'];
 let genLoading = null;
 const loadGen = () => {
@@ -714,7 +714,7 @@ const RxPage = () => {
    «مركز السموم» الجديدة، ممنوع!، رتّب الآلية، المقالي، …)، و«الأسئلة» (أربع امتحانات سابقة tox-past.js،
    وبنك tox-qbank.js بأسلوب Casarett & Doull وGoldfrank).
    ?tab=learn|lab|past ، ?play=ch ، ?lesson=ch. منشور على pharmaduck.com من 2026-12-12 (SHOW_TOX). */
-const TOX_V = '20261223a';   // 20261223a: باب تسمم Digoxin · 20261222a: باب لمختبر تخطيط القلب · 20261212e: خط مركز السموم ما بيسأل عن إشي المتصل حكاه · 20261212d: لعبة «خط مركز السموم» · 20261212a: مراجعة التحدي — أدوار الصيدلي بمركز السموم، ترتيب خيارات الامتحانات، وزيادات علمية
+const TOX_V = '20261223b';   // 20261223b: أسماء المراجع · 20261223a: باب تسمم Digoxin · 20261222a: باب لمختبر تخطيط القلب · 20261212e: خط مركز السموم ما بيسأل عن إشي المتصل حكاه · 20261212d: لعبة «خط مركز السموم» · 20261212a: مراجعة التحدي — أدوار الصيدلي بمركز السموم، ترتيب خيارات الامتحانات، وزيادات علمية
 const TOX_FILES = ['tox-data', 'tox-qbank', 'tox-past', 'tox-games', 'tox-lab', 'tox'];
 let toxLoading = null;
 const loadTox = () => {
@@ -872,7 +872,7 @@ const DdPage = () => {
    Each subject waits for its own files: medchem.js may already be there from the other page (it only builds once, see its guard).
    2026-12-01: organic chemistry is two pages, /organic/1 and /organic/2 (organic2-data.js 61 molecules + organic2-quiz.js + organic2-notes.js + organic2-past.js);
    /organic is the chooser between them (OrganicHub). */
-const CHEM_V = '20261207p';
+const CHEM_V = '20261223a';
 const CHEM_FILES = {
   med: ['medchem-data', 'medchem-quiz', 'medchem-notes', 'medchem-past', 'medchem-train'],
   /* 2026-12-02: الكيمياء الطبية (2). medchem2-data.js = 180 drugs with their PubChem 2D drawings (molecules/medchem2/2d) and R/S.

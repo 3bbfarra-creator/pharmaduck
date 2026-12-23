@@ -125,6 +125,21 @@ jobs:
           VITE_TRANSFER_URL: ${{ env.WORKER_URL }}
           VITE_TEST_SITE: '1'   # the «نسخة تجريبية» tag, and «حسابي» for everyone
 
+      # (owner, 2026-12-23) the kept and prepared answers that stand on a section this build changes go, just before the new notes are live
+      - name: Quack's answers on changed notes
+        working-directory: workers/transfer
+        run: |
+          set -eo pipefail
+          D="npx --yes wrangler@4 d1 execute pharmaduck-test --remote -c wrangler.test.toml"
+          ids=$(node duck-changed.mjs ids)
+          if [ "$ids" = none ]; then echo "No section changed."; exit 0; fi
+          $D --json --command "SELECT 'duck_cache' AS t, k, '' AS h, CASE WHEN json_valid(v) THEN COALESCE(json_extract(v, '\$.src'), json_extract(v, '\$.secs')) END AS v, NULL AS x FROM duck_cache WHERE v LIKE '%\"i\":%' UNION ALL SELECT 'duck_ready', k, h, NULL, json_extract(v, '\$.x') FROM duck_ready" > kept.json || { echo "::warning::D1 did not give the kept answers: nothing deleted"; exit 0; }
+          n=$(node duck-changed.mjs sql kept.json)
+          if [ "$n" = none ]; then exit 0; fi
+          # more than a third of the 1,833 answers: the owner decides (2026-12-23)
+          if [ "$n" -gt 611 ]; then echo "::warning::$n kept answers stand on changed notes: ask the owner, nothing deleted"; exit 0; fi
+          $D --yes --file=duck-changed.sql
+
       - name: Publish the test site
         run: |
           set -eo pipefail
