@@ -546,7 +546,7 @@ const prefOf = (m, ids) => {
   return ids.map((x, i) => [x, at(x), i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map((x) => x[0]);
 };
 // a model outside a free plan (Ollama's 402) will not join it today: left for a day, not SICK
-const sickFor = (e) => (e && e.quota && e.quota.per === 'min' ? Math.max(20, Math.min(120, e.quota.wait || 60)) * 1000 : e && e.status === 402 ? 24 * 3600000 : e && e.status === 503 && /^gemini /.test(String(e.message)) ? 20000 : e && e.status === 429 && /^ovh /.test(String(e.message)) ? 60000 : SICK);
+const sickFor = (e) => (e && e.quota && e.quota.per === 'min' ? Math.max(20, Math.min(120, e.quota.wait || 60)) * 1000 : e && e.status === 402 ? 24 * 3600000 : e && e.status === 503 && /^gemini /.test(String(e.message)) ? 20000 : e && e.status === 429 && /^kilo /.test(String(e.message)) ? 60000 : SICK);
 // how many stand-ins one question may try after the first (Ollama: until a free-plan model answers)
 const triesOf = (m) => m.tries || 1;
 const SMALL = /(^|[-_/:])([1-9]|1[0-4])(\.\d)?b\b|mini|nano|tiny|\bsmall/i;
@@ -606,9 +606,9 @@ const CHAIN = [
   { id: 'helium', p: 'gemini', v: 'GEMINI_MODEL_HE', want: 'gemini-helium', like: /^gemini-helium/, day: 20, think: false },
   // OpenRouter's free list on 2026-12-22 has no DeepSeek, Qwen or Llama any more: GLM-5.3 and INTELLECT-4 (which always thinks, so
   // little). `~` names are aliases of a model already there; NVIDIA's are «trial use only»
-  { id: 'openrouter', p: 'openrouter', v: 'OPENROUTER_MODEL', want: 'z-ai/glm-5.3:free', like: /glm|intellect|deepseek|qwen|llama-(3\.3|4)|gpt-oss|kimi/i, prefer: [/deepseek/i, /qwen/i, /intellect/i], only: /^(?!google\/|~).*:free$/, day: 25, spare: true, strict: true },
+  { id: 'openrouter', p: 'openrouter', v: 'OPENROUTER_MODEL', want: 'z-ai/glm-5.3:free', like: /glm|intellect|deepseek|qwen|llama-(3\.3|4)|gpt-oss|kimi|particle/i, prefer: [/deepseek/i, /qwen/i, /intellect/i], only: /^(?!google\/|~).*:free$/, day: 25, spare: true, strict: true },
   { id: 'qwen', p: 'groq', v: 'GROQ_MODEL_QWEN', want: 'qwen/qwen3.8-27b', like: /qwen/i, day: 45 },
-  { id: 'openrouter2', p: 'openrouter', v: 'OPENROUTER_MODEL_2', want: 'prime-intellect/intellect-4:free', like: /glm|intellect|deepseek|qwen|llama-(3\.3|4)|gpt-oss|kimi/i, prefer: [/deepseek/i, /qwen/i], only: /^(?!google\/|~).*:free$/, day: 25, spare: true, strict: true, extra: { reasoning: { effort: 'low' } } },
+  { id: 'openrouter2', p: 'openrouter', v: 'OPENROUTER_MODEL_2', want: 'prime-intellect/intellect-4:free', like: /glm|intellect|deepseek|qwen|llama-(3\.3|4)|gpt-oss|kimi|particle/i, prefer: [/deepseek/i, /qwen/i], only: /^(?!google\/|~).*:free$/, day: 25, spare: true, strict: true, extra: { reasoning: { effort: 'low' } } },
   { id: 'groq', p: 'groq', v: 'GROQ_MODEL', want: 'openai/gpt-oss-20b', like: /gpt-oss-20b|llama-[34]|kimi/i, day: 45, spare: true },
   { id: 'groq2', p: 'groq', v: 'GROQ_MODEL_2', want: 'openai/gpt-oss-120b', like: /gpt-oss-120b/, day: 45 },
   // Groq's Llama entries left (owner's check, 2026-12-22): it lists only these three now, and the stand-in was allam-2-7b, too small for students
@@ -620,6 +620,8 @@ const CHAIN = [
   { id: 'cf3', p: 'cf', v: 'DUCK_CF_MODEL_3', want: '@cf/meta/llama-4-scout-17b-16e-instruct', alt: ['@cf/google/gemma-3-12b-it', '@cf/mistralai/mistral-small-3.1-24b-instruct'], day: 8 },
   // OVHcloud left (2026-12-23): with no key it now gives one request a YEAR a model (`x-ratelimit-limit-year: 1`), and the one still at
   // 2 a minute takes 1000 characters at most; its key is paid
+  // DeepSeek V4.1 Flash trained further (owner, 2026-12-23); without thinking a long answer takes 8 s instead of 33
+  { id: 'particle', p: 'kilo', v: 'KILO_MODEL_2', want: 'particle-ai/particle-1:free', like: /^particle-ai\/.*:free$/i, day: 200, extra: { reasoning: { enabled: false } } },
   { id: 'kilo', p: 'kilo', v: 'KILO_MODEL', want: 'prime-intellect/intellect-4:free', like: /^(prime-intellect\/.*:free|upstage\/solar.*free)$/i, day: 200, extra: { reasoning: { effort: 'low' } } },
 ];
 const keyOf = (m) => (m.p === 'cf' ? 'AI' : PROV[m.p].key);
@@ -752,9 +754,9 @@ const HEDGE_SEE = 2500, HEDGE_ASK = 8000, WITHIN_VER = 10000;
 // the prepared answers (duckReady.js): Gemma's two models (thousands a day each); at night Flash-Lite's leftovers too. The last fifth of
 // a day stays for students. env.NIGHT: the ids in order
 const NIGHT = ['gemma', 'gemma4', 'gemini31', 'gemini'];
-// hard questions: GLM, else the bigger Gemma, two fifths of a model's day at most. The reader is never of the writer's provider: Gemma
-// reads GLM's, and Groq's models read Gemma's when GLM is overloaded
-const NIGHT_HARD = ['zai', 'gemma4'], NIGHT_READ = ['gemma', 'gemma4', 'zai', 'groq2', 'qwen'];
+// hard questions: GLM, else Particle-1, else the bigger Gemma, two fifths of a model's day at most. The reader is never of the writer's provider: Gemma
+// reads the first two's, and Particle-1 or Groq's models read Gemma's when GLM is overloaded
+const NIGHT_HARD = ['zai', 'particle', 'gemma4'], NIGHT_READ = ['gemma', 'gemma4', 'zai', 'particle', 'groq2', 'qwen'];
 // Google's 20-a-day models are for hard and risky questions (owner, 2026-12-22): an easy one reaches them only when nobody else answers
 const FEW = ['gemini2', 'gemini36', 'gemini3p', 'hydrogen', 'helium'];
 const EASY = [...CHAIN.filter((m) => !FEW.includes(m.id)), ...CHAIN.filter((m) => FEW.includes(m.id))];

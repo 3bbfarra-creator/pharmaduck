@@ -142,7 +142,7 @@ await item(37, 'Kilo: a busy model gives way to the next, never NVIDIA\'s trial 
   const net = globalThis.fetch, asked = [];
   globalThis.fetch = async (u, o) => {
     if (!/api\.kilo\.ai/.test(String(u))) return net(u, o);
-    if (/models$/.test(String(u))) return json({ data: ['nvidia/nemotron-3-ultra-550b-a55b:free', 'prime-intellect/intellect-4:free', 'upstage/solar-mini-4-5-free'].map((id) => ({ id })) });
+    if (/models$/.test(String(u))) return json({ data: ['nvidia/nemotron-3-ultra-550b-a55b:free', 'particle-ai/particle-1:free', 'prime-intellect/intellect-4:free', 'upstage/solar-mini-4-5-free'].map((id) => ({ id })) });
     const m = JSON.parse(o.body).model; asked.push(m);
     return /solar/.test(m) ? json({ choices: [{ message: { content: 'الـ omeprazole هو prodrug [1].' } }] }) : new Response('{"error":{"message":"Provider returned error"}}', { status: 429 });
   };
@@ -151,7 +151,7 @@ await item(37, 'Kilo: a busy model gives way to the next, never NVIDIA\'s trial 
     await send({ q: 'كيف بيشتغل omeprazole؟', ids, doc: 'omeprazole is a prodrug', docName: 'a.pdf' });
     const file = asked.length;
     const r = await send({ q: 'كيف بيشتغل omeprazole؟', ids });
-    return all({ file: file === 0, order: asked[0] === 'prime-intellect/intellect-4:free' && asked[1] === 'upstage/solar-mini-4-5-free', nvidia: !asked.some((m) => /nvidia/.test(m)), answer: r.by === 'kilo' && /prodrug/.test(r.a) });
+    return all({ file: file === 0, order: asked.join() === 'particle-ai/particle-1:free,prime-intellect/intellect-4:free,upstage/solar-mini-4-5-free', nvidia: !asked.some((m) => /nvidia/.test(m)), answer: r.by === 'kilo' && /prodrug/.test(r.a) });
   } finally { globalThis.fetch = net; }
 });
 await item(39, 'the library is found through its word index: the best piece first, half the words at least, few rows, a missing index is no answer', async () => {
