@@ -7,7 +7,7 @@ import { useLanguage } from '@/hooks/useLanguage.jsx';
 import QuackDuck, { DuckWalk } from '@/components/QuackDuck.jsx';
 import { twIsDev } from '@/lib/tweaks';
 import { askDuck, myKey, chapterAsk, chapters, stepsOf, seePic, words, routeMsg, foldChat, readyQs, matchReady } from '@/lib/duck';
-import { attOf, docOf, takes, DOC_MAX } from '@/lib/duckAtt';
+import { attOf, docOf, hitsOf, takes, textOf, DOC_MAX } from '@/lib/duckAtt';
 import { cardsOf, cardOf, applyEdit } from '@/lib/duckEdit';
 import { deckAsk, newDeck } from '@/lib/duckDeck';
 import DuckDeck from '@/components/DuckDeck.jsx';
@@ -507,7 +507,7 @@ export default function DuckChatPage() {
     const text = typed.length >= 2 || !a ? typed : t(a.k === 'img' ? 'duck.att.askPic' : 'duck.att.askDoc');
     const fid = a && a.f ? newId() : '';
     if (fid) { files.current[fid] = [a.f]; atts.current[fid] = a; }
-    const had = a ? null : attOf(msgs, atts.current);
+    const had = a ? null : attOf(msgs, atts.current), hits = had ? hitsOf(typed, had.a, words) : [];
     setMsgs((m) => [...m, { me: 1, t: typed, ...(slash ? { raw: String(raw).trim() } : {}), att: a ? { id: fid, k: a.k, n: a.n, th: a.th, all: a.left ? undefined : a.all } : undefined }]);
     sendFx();
     setQ('');
@@ -543,7 +543,7 @@ export default function DuckChatPage() {
       const cards = cardsOf(msgs);
       // the keyword rules only hint: where they see a tool and the small model a question, the better model decides
       const hint = hintOf(typed);
-      const r = await routeMsg(typed, turnsR(msgs), cards, { how: howRef.current, hint, mem: memOf(msgs), att: had ? { n: had.n, k: had.k, head: had.a && had.a.pages ? had.a.pages.join(' ').slice(0, 300) : '' } : undefined });
+      const r = await routeMsg(typed, turnsR(msgs), cards, { how: howRef.current, hint, mem: memOf(msgs), att: had ? { n: had.n, k: had.k, head: textOf(had.a).slice(0, 300), hits } : undefined });
       setBusy(false);
       if (r && r.how) {
         howRef.current = r.how === 'normal' ? '' : r.how;
@@ -558,7 +558,7 @@ export default function DuckChatPage() {
       const s1 = r && r.steps && r.steps.length === 1 ? r.steps[0] : null;
       // about the attachment he sent before: its text goes with this one too, or he is asked for it again
       if (had && r && r.steps && r.steps.some((x) => x.att) && had.gone) { setMsgs((m) => [...m, { a: t('duck.att.again').replace('{n}', had.n), by: 'duck', src: [] }]); return; }
-      const about = had && !had.gone && takes(s1 || (r ? {} : null), msgs) ? had.a : null;
+      const about = had && !had.gone && takes(s1 || (r ? { att: false } : null), msgs, hits) ? had.a : null;
       if (about && (!s1 || ['answer', 'talk', 'calc', 'ddi'].includes(s1.do))) { await withAtt(text, msgs, about, s1 && s1.do === 'ddi' ? 'ddi' : undefined, { ...wants(s1 || {}, text), more: 1 }); return; }
       // confirmed (`sure: 2`): answered as it is, the keyword rules stay out
       if (s1 && s1.do === 'answer' && r.sure === 2) { await ask(text, msgs, wants(s1, text)); return; }
@@ -700,6 +700,7 @@ export default function DuckChatPage() {
       setBusy(false);
       return;
     }
+    a.text = seen.text;
     await ask(text, base, { seen: seen.text, img: seen.fig || !seen.text ? a.img : undefined, mode, ...more, waited: Date.now() - t0 });
   };
   // the chapter chosen from a list, or a subject's chapters

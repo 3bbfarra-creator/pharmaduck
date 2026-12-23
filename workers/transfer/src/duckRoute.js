@@ -136,7 +136,7 @@ function readOf(j, refs) {
   if (typeof j.say === 'string' && str(j.say, 5) && !(Array.isArray(j.steps) && j.steps.length)) {
     return { say: String(j.say).trim().slice(0, 400), quick: (Array.isArray(j.quick) ? j.quick : []).map((x) => str(x, 60)).filter(Boolean).slice(0, 3) };
   }
-  const step = (x) => (x && x.do === 'edit' ? editOf(x, refs) : x && Object.hasOwn(DOS, x.do) ? { do: x.do, topic: str(x.topic, 200), n: Math.max(0, Math.min(60, Math.floor(+x.n) || 0)), ...(str(x.means, 300) ? { mean: str(x.means, 300) } : {}), ...(x.do === 'answer' ? wantsOf(x) : {}), ...(x.att === true ? { att: true } : {}),
+  const step = (x) => (x && x.do === 'edit' ? editOf(x, refs) : x && Object.hasOwn(DOS, x.do) ? { do: x.do, topic: str(x.topic, 200), n: Math.max(0, Math.min(60, Math.floor(+x.n) || 0)), ...(str(x.means, 300) ? { mean: str(x.means, 300) } : {}), ...(x.do === 'answer' ? wantsOf(x) : {}), ...(typeof x.att === 'boolean' ? { att: x.att } : {}),
     ...(x.do === 'convert' && TO.includes(str(x.to, 5).toLowerCase()) ? { to: str(x.to, 5).toLowerCase() } : {}), ...(x.do === 'report' && str(x.who, 100) ? { who: str(x.who, 100) } : {}), ...(x.do === 'report' && str(x.num, 30) ? { num: str(x.num, 30) } : {}), ...(x.do === 'report' && ['s', 'l'].includes(x.size) ? { size: x.size } : {}), ...(x.do === 'table' && str(x.tbl, 60) ? { tbl: 1 } : {}) } : null);
   if (typeof j.ask === 'string' && Array.isArray(j.opts)) {
     const opts = j.opts.map((o) => { const s = step(o); return s && o.t ? { ...s, t: str(o.t, 80) } : null; }).filter(Boolean).slice(0, 3);
@@ -211,13 +211,13 @@ export async function route(body, env, now, bump, smart, miss, opt = {}) {
   const cards = (Array.isArray(body.cards) ? body.cards : []).slice(0, 3).map((x) => ({ ref: str(x && x.ref, 3), say: str(x && x.say, 1200) })).filter((x) => /^c\d$/.test(x.ref) && x.say);
   const refs = cards.map((x) => x.ref);
   const mem = str(body.mem, 1500), how = str(body.how, 160), hint = str(body.hint, 20), file = str(body.file, 5).replace(/[^a-z]/g, '');
-  const a0 = body.att && typeof body.att === 'object' ? body.att : null, att = a0 ? { k: a0.k === 'img' ? 'picture' : 'file', n: str(a0.n, 120), head: str(a0.head, 300) } : null;
-  const key = new Request('https://duck.cache/route/' + (await sha('v17|' + (att ? `${att.k} ${att.n} ${att.head}|` : '') + mem + '|' + file + '|' + how + '|' + hint + '|' + q.toLowerCase() + '|' + h.map((x) => x.q + '>' + x.a).join('|') + '|' + cards.map((x) => x.ref + x.say).join('|'))));
+  const a0 = body.att && typeof body.att === 'object' ? body.att : null, att = a0 ? { k: a0.k === 'img' ? 'picture' : 'file', n: str(a0.n, 120), head: str(a0.head, 300), hits: (Array.isArray(a0.hits) ? a0.hits : []).slice(0, 8).map((x) => str(x, 40)).join(', ') } : null;
+  const key = new Request('https://duck.cache/route/' + (await sha('v17|' + (att ? `${att.k} ${att.n} ${att.head} ${att.hits}|` : '') + mem + '|' + file + '|' + how + '|' + hint + '|' + q.toLowerCase() + '|' + h.map((x) => x.q + '>' + x.a).join('|') + '|' + cards.map((x) => x.ref + x.say).join('|'))));
   const hit = opt.exam ? null : await store.match(key);
   if (hit) return [200, await hit.json()];
   const day = new Date(now).toISOString().slice(0, 10);
   if (!opt.exam && (await bump(env, 'r:' + dev, day, +env.DUCK_ROUTE_DAY || ROUTE_DAY)) < 0 && !(opt.free && (await opt.free()))) return [200, { none: 1 }];
-  const text = (att ? `Earlier in this chat the student sent a ${att.k}: «${att.n}»${att.head ? `, which begins: ${att.head}` : ''}\n\n` : '') + (mem ? `Earlier in this chat (memory):\n${mem}\n\n` : '') + (h.length ? 'Conversation so far:\n' + h.map((x) => `Student: ${x.q}\nAssistant: ${x.a}`).join('\n') + '\n\n' : '')
+  const text = (att ? `Earlier in this chat the student sent a ${att.k}: «${att.n}»${att.head ? `, which begins: ${att.head}` : ''}${att.hits ? `\nWords of the new message that are in it: ${att.hits}` : ''}\n\n` : '') + (mem ? `Earlier in this chat (memory):\n${mem}\n\n` : '') + (h.length ? 'Conversation so far:\n' + h.map((x) => `Student: ${x.q}\nAssistant: ${x.a}`).join('\n') + '\n\n' : '')
     + (how ? `How the student asked to be helped, in force until changed: ${how}\nIf the new message ends or changes this, even in one sentence before a question, you must give "how" ("normal" to end it).\n\n` : '')
     + (cards.length ? 'Cards:\n' + cards.map((x) => `${x.ref} = ${x.say}`).join('\n') + '\n\n' : '') + (file ? `The student attached a file with this message (${file}).\n` : '') + `New message: ${q}`;
   let out = null, sure = false, why = '', first = null, own = false, need = false;

@@ -30,5 +30,12 @@ export function attOf(msgs, kept) {
   const m = msgs.filter((x) => x.me && x.att).pop();
   return m ? { id: m.att.id, k: m.att.k, n: m.att.n, a: kept[m.att.id] || null, gone: !kept[m.att.id] } : null;
 }
-// st: the router's step. When it could not read the message, right after an answer that used the attachment it is still about it
-export const takes = (st, msgs) => (st ? st.att === true : !!(msgs.length && msgs[msgs.length - 1].own));
+// its text, once read, and the words of a message that are in it: the router is told them
+export const textOf = (a) => (!a ? '' : a.pages ? a.pages.join('\n') : a.text || '');
+export function hitsOf(q, a, words) {
+  const have = new Set(words(textOf(a)));
+  return Array.from(new Set(words(q))).filter((w) => w.length > 3 && have.has(w)).slice(0, 8);
+}
+// st: the router's step. When it did not say (or could not read the message): a name of the message that is in the attachment, or
+// right after an answer that used it
+export const takes = (st, msgs, hits = []) => (st && typeof st.att === 'boolean' ? st.att : hits.some((w) => /^[a-z0-9-]{6,}$/.test(w)) || !!(msgs.length && msgs[msgs.length - 1].own));

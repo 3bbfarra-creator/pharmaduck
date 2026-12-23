@@ -1164,7 +1164,9 @@ await item(60, 'which attachment a follow-up takes, and the pages closest to the
   const kept = { a2: { k: 'img' } };
   return all({ half: /Half-life: 19/.test(h.doc) && h.cut, nails: /blue discoloration 11/.test(b.doc), last: A.attOf(msgs, kept).n === 'two.jpg' && !A.attOf(msgs, kept).gone, gone: A.attOf(msgs, {}).gone === true, none: A.attOf([{ me: 1, t: 'x' }], {}) === null,
     // the router was silent: it goes with the attachment only right after an answer that used it
-    guess: A.takes(null, msgs) === true && A.takes(null, [...msgs, { me: 1, t: 'z' }, { a: '3' }]) === false && A.takes({ att: false }, msgs) === false && A.takes({ att: true }, [...msgs, { me: 1, t: 'z' }, { a: '3' }]) === true });
+    guess: A.takes(null, msgs) === true && A.takes(null, [...msgs, { me: 1, t: 'z' }, { a: '3' }]) === false && A.takes({ att: false }, msgs) === false && A.takes({ att: true }, [...msgs, { me: 1, t: 'z' }, { a: '3' }]) === true,
+    // the small model often leaves it out: a name of the question that is in the table decides
+    name: A.takes({ do: 'answer' }, [...msgs, { me: 1, t: 'z' }, { a: '3' }], A.hitsOf('شو الـ side effect تبع Pioglitazone؟', { text: 'Pioglitazone | Edema' }, Tx.words)) === true });
 });
 await item(60, 'a follow-up on a long file: the part closest to the question goes to the reviewer and to the small models', async () => {
   const long = Array.from({ length: 40 }, (_, i) => `## صفحة ${i + 1}\n${i === 30 ? 'Zelvorane renal dose: 40 mg once daily for CrCl 30-50 mL/min.' : 'Background text about history and packaging of tablets. '.repeat(12)}`).join('\n\n');
