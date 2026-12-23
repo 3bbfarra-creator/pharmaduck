@@ -618,13 +618,8 @@ const CHAIN = [
   { id: 'cf', p: 'cf', v: 'DUCK_CF_MODEL', want: '@cf/meta/llama-3.3-70b-instruct-fp8-fast', alt: ['@cf/openai/gpt-oss-120b'], day: 10 },
   { id: 'cf2', p: 'cf', v: 'DUCK_CF_MODEL_2', want: '@cf/openai/gpt-oss-120b', alt: ['@cf/google/gemma-3-12b-it', '@cf/mistralai/mistral-small-3.1-24b-instruct', '@cf/qwen/qwq-32b'], day: 8 },
   { id: 'cf3', p: 'cf', v: 'DUCK_CF_MODEL_3', want: '@cf/meta/llama-4-scout-17b-16e-instruct', alt: ['@cf/google/gemma-3-12b-it', '@cf/mistralai/mistral-small-3.1-24b-instruct'], day: 8 },
-  // the last resort: no key, 2 requests a minute for each model
-  // DeepSeek without thinking answers in 3 s instead of 13
-  { id: 'ovh4', p: 'ovh', v: 'OVH_MODEL_4', want: 'DeepSeek-V4.1-Flash-1017', like: /^deepseek-v[\d.]+-flash/i, day: 200, extra: { reasoning_effort: 'none' } },
-  { id: 'ovh5', p: 'ovh', v: 'OVH_MODEL_5', want: 'Qwen3.5-397B-A17B', like: /^qwen[\d.]+-\d{3}b/i, day: 200, extra: { reasoning_effort: 'none' } },
-  { id: 'ovh', p: 'ovh', v: 'OVH_MODEL', want: 'gpt-oss-120b', like: /gpt-oss-120b/i, day: 200 },
-  { id: 'ovh2', p: 'ovh', v: 'OVH_MODEL_2', want: 'Meta-Llama-3_3-70B-Instruct', like: /llama-3[._]3-70b/i, day: 200 },
-  { id: 'ovh3', p: 'ovh', v: 'OVH_MODEL_3', want: 'Qwen3.8-27B', like: /^qwen3([._]\d+)?-\d{2,}b/i, day: 200 },
+  // OVHcloud left (2026-12-23): with no key it now gives one request a YEAR a model (`x-ratelimit-limit-year: 1`), and the one still at
+  // 2 a minute takes 1000 characters at most; its key is paid
   { id: 'kilo', p: 'kilo', v: 'KILO_MODEL', want: 'prime-intellect/intellect-4:free', like: /^(prime-intellect\/.*:free|upstage\/solar.*free)$/i, day: 200, extra: { reasoning: { effort: 'low' } } },
 ];
 const keyOf = (m) => (m.p === 'cf' ? 'AI' : PROV[m.p].key);
@@ -757,10 +752,9 @@ const HEDGE_SEE = 2500, HEDGE_ASK = 8000, WITHIN_VER = 10000;
 // the prepared answers (duckReady.js): Gemma's two models (thousands a day each); at night Flash-Lite's leftovers too. The last fifth of
 // a day stays for students. env.NIGHT: the ids in order
 const NIGHT = ['gemma', 'gemma4', 'gemini31', 'gemini'];
-// hard questions: the two big models of the last resort first. Asked with no key, they count by address, and Cloudflare's addresses are
-// everybody's: always full on 2026-12-23. So then GLM and the bigger Gemma, by our own keys. Two fifths of a model's day at most, and
-// the reader is never of the writer's provider
-const NIGHT_HARD = ['ovh5', 'ovh4', 'zai', 'gemma4'], NIGHT_READ = ['gemma', 'gemma4', 'zai'];
+// hard questions: GLM, else the bigger Gemma, two fifths of a model's day at most. The reader is never of the writer's provider: Gemma
+// reads GLM's, and Groq's models read Gemma's when GLM is overloaded
+const NIGHT_HARD = ['zai', 'gemma4'], NIGHT_READ = ['gemma', 'gemma4', 'zai', 'groq2', 'qwen'];
 // Google's 20-a-day models are for hard and risky questions (owner, 2026-12-22): an easy one reaches them only when nobody else answers
 const FEW = ['gemini2', 'gemini36', 'gemini3p', 'hydrogen', 'helium'];
 const EASY = [...CHAIN.filter((m) => !FEW.includes(m.id)), ...CHAIN.filter((m) => FEW.includes(m.id))];
@@ -1173,7 +1167,7 @@ async function night(env0, now) {
     check: (q, a, d, by) => check(env, q, a, [d], { by }),
     parts: async () => { const r = await fetch(`${origin}/duck/chap.json`, { cf: { cacheTtl: 3600, cacheEverything: true } }); return r.ok ? r.json() : []; },
     hard: async (p, sys) => { const why = []; return (await answer(Object.assign(Object.create(env0), { NIGHT: NIGHT_HARD, SHARE: 0.4, WAIT: 100000 }), day, p, null, sys, false, 2600, { within: 210000, why })) || { why }; },
-    review: (q, a, secs, w) => check(Object.assign(Object.create(env0), { NIGHT: NIGHT_READ }), q, a, secs, w, true),
+    review: (q, a, secs, w) => check(Object.assign(Object.create(env0), { NIGHT: NIGHT_READ, SHARE: 0.4 }), q, a, secs, w, true),
   });
 }
 

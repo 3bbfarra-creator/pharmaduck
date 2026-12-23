@@ -779,8 +779,8 @@ await item(43, 'a hard question is prepared from several sections only when anot
   const vh = JSON.parse(fs.readFileSync(path.join(IDX, 'vh.json'), 'utf8')), parts = JSON.parse(fs.readFileSync(path.join(IDX, 'chap.json'), 'utf8')).slice(0, 2), T1 = Date.UTC(2027, 0, 5, 12);
   let n = 0, ver = { by: 'gemma', n: 0 }, busy = false; const E = { DB: D };
   const K = (now) => ({ origin: 'https://x', now, keyOf: async (q) => 'k:' + q, sections: async (l) => l.map((i) => docs.find((d) => d.i === i)), parts: async () => parts,
-    hard: async () => (busy ? { why: ['ovh5: 429'] } : { by: 'ovh5', p: 'ovh', a: JSON.stringify({ items: [{ q: `ليش بيصير هيك بالموضوع ${++n}؟`, a: 'سبب [1][2]' }, { q: `شو جرعة الدواء ${n} للحامل؟`, a: 'x [1]' }] }) }),
-    write: async () => null, review: async (q, a, secs) => ({ a, by: 'ovh5', src: secs.map((d, k) => ({ n: k + 1, i: d.i })), chk: { v: 'site', nums: [], ver } }) });
+    hard: async () => (busy ? { why: ['zai: 429'] } : { by: 'zai', p: 'zai', a: JSON.stringify({ items: [{ q: `ليش بيصير هيك بالموضوع ${++n}؟`, a: 'سبب [1][2]' }, { q: `شو جرعة الدواء ${n} للحامل؟`, a: 'x [1]' }] }) }),
+    write: async () => null, review: async (q, a, secs) => ({ a, by: 'zai', src: secs.map((d, k) => ({ n: k + 1, i: d.i })), chk: { v: 'site', nums: [], ver } }) });
   await R.nightStep(E, K(T1));   // makes the table
   L.exec('DELETE FROM duck_ready'); for (const h of new Set(vh)) L.prepare('INSERT INTO duck_ready (k, h, q, v, bad) VALUES (?, ?, ?, NULL, 9)').run('sec:' + h, h, '');
   const none = await R.nightStep(E, K(T1 + 30 * 60000)); busy = true;

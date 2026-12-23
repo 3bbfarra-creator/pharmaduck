@@ -130,14 +130,14 @@ async function hardStep(env, K, hs) {
   const l = next[Math.floor(K.now / 60000) % next.length], secs = await K.sections(l);   // from all over the subjects
   if (secs.length < l.length) return { ...did, no: ['sections'] };
   const w = await K.hard(secs.map((d, n) => passage(d, n + 1)).join('\n\n'), ASK_HARD);
-  if (!w.a) return { ...did, no: w.why.map((x) => x.slice(0, 120)), till: K.now + 20 * 60000 };
+  if (!w.a) return { ...did, no: w.why.map((x) => x.slice(0, 120)), till: K.now + 5 * 60000 };
   const j = readJson(w.a), put = (...v) => env.DB.prepare('INSERT OR REPLACE INTO duck_ready (k, h, q, v, bad) VALUES (?, ?, ?, ?, ?)').bind(...v), rows = [];
   if (!j) return { ...did, no: [w.by + ': unread'] };   // tried again when its turn comes
   const x = l.map((i) => hs[i]);
   for (const it of itemsOf(j, 240).slice(0, HARD_PER)) {
     did.made++;
     const r = await K.review(it.q, it.a, secs, w);
-    if (!r.chk.ver) { did.no.push('no reviewer'); return { ...did, till: K.now + 20 * 60000 }; }
+    if (!r.chk.ver) { did.no.push('no reviewer'); return { ...did, till: K.now + 5 * 60000 }; }
     if (good(r) && !r.chk.ver.n) { did.kept++; rows.push(put(await K.keyOf(it.q), x[0], it.q, keep(r, x), 0)); } else did.no.push(`${w.by}: ${r.chk.ver.n ? 'reviewer' : r.chk.v}`);
   }
   await env.DB.batch([put(hashOf(l), x[0], '', null, 9), ...rows]);
