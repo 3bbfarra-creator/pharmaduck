@@ -51,10 +51,10 @@
   function names(pool, list) { const small = pool.length < A.D.cases.length; return list.map((id) => { const o = ask(id, pool, 4); return { t: tape(id, from(A.D.gameLeads(id, small ? o : pool))), o }; }); }
   /* الشريط الحقيقي ممكن يكون معه أكثر من إشي، فـ not بتشيل الخيارات اللي صح كمان. والـ lead لازم تكون مشتركة مع خيار ثاني، والحالة اللي ما بتزبط بتطلع برّا */
   function realList(R) {
-    const ids = Object.keys(R), of = (id) => R[id].on || R[id].leads, not = (a, b) => (R[a].not || []).includes(b) || (A.D.close[a] || []).includes(b);
+    const ids = Object.keys(R), of = (r) => r.on || r.leads, has = (x, l) => R[x].some((r) => of(r).includes(l));
     return shuffle(ids).flatMap((id) => {
-      const fit = shuffle(ids.filter((x) => x !== id && !not(id, x) && !not(x, id))), L = from(of(id).filter((l) => fit.some((x) => of(x).includes(l)))), pal = fit.find((x) => of(x).includes(L));
-      return L && fit.length > 2 ? [{ id, lead: L, t: { id }, o: shuffle([id, pal, ...fit.filter((x) => x !== pal).slice(0, 2)]) }] : [];
+      const n = Math.floor(Math.random() * R[id].length), r = R[id][n], fit = shuffle(ids.filter((x) => x !== id && !(r.not || []).includes(x) && !(A.D.close[id] || []).includes(x))), L = from(of(r).filter((l) => fit.some((x) => has(x, l)))), pal = fit.find((x) => has(x, L));
+      return L && fit.length > 2 ? [{ id, n, lead: L, t: { id }, o: shuffle([id, pal, ...fit.filter((x) => x !== pal).slice(0, 2)]) }] : [];
     }).slice(0, N);
   }
   function startReal() {
@@ -93,11 +93,11 @@
     const Q = { name: 'شو الحالة؟', real: 'شو الحالة؟', ruler: `قيس الـ ${(r.key || '').toUpperCase()}: ${ART[r.key]}`, shift: 'شو قرارك؟' };
     host.innerHTML = `<div class="ec-row" style="justify-content:space-between"><button type="button" class="ec-btn" data-menu>${g.path ? 'المسار' : 'الألعاب'}</button><b>${g.path ? g.path.t : GAMES[g.k][1]} · <bdi dir="ltr">${g.i + 1}/${g.list.length}</bdi></b>${g.k === 'shift' ? `<b data-clock dir="ltr" aria-label="الوقت الباقي">${clock()}</b>` : `<span>${g.ok} صح</span>`}</div>
       ${g.k === 'twin' ? `<h2 class="ec-p"><b>أي شريط هو ${tx(C(r.ask).ar)}؟</b></h2>${[0, 1].map((n) => `<div class="ec-card"><div data-s="${n}"></div><button type="button" class="ec-opt" data-pick="${n}" style="justify-content:center"><i aria-hidden="true"></i><span>هاد الشريط</span></button></div>`).join('')}`
-    : `${r.who || r.q ? `<div class="ec-card"><p>${tx(r.who || r.q.who)}</p></div>` : ''}<div data-s="0"></div>${g.k === 'real' ? A.realSrc(A.REAL[r.id]) : ''}<h2 class="ec-p"><b>${tx(g.k === 'drug' ? r.q.ask || 'مين من أدويته الأقرب يكون السبب؟' : Q[g.k])}</b></h2>
+    : `${r.who || r.q ? `<div class="ec-card"><p>${tx(r.who || r.q.who)}</p></div>` : ''}<div data-s="0"></div>${g.k === 'real' ? A.realSrc(A.REAL[r.id][r.n]) : ''}<h2 class="ec-p"><b>${tx(g.k === 'drug' ? r.q.ask || 'مين من أدويته الأقرب يكون السبب؟' : Q[g.k])}</b></h2>
         ${g.k === 'ruler' ? '<div class="ec-card"><p class="ec-mut">اسحب الخطين على الشريط. بالكيبورد: الأسهم.</p><p class="ec-p" aria-live="polite">المسافة: <b data-ms dir="ltr"></b> = <b data-sq dir="ltr"></b> مربع صغير</p><button type="button" class="ec-btn pri" data-measure>هاد قياسي</button></div>'
       : `<div class="ec-qs">${g.k === 'name' || g.k === 'real' ? r.o.map((id, i) => opt(`${tx(C(id).ar)} <small class="ec-en">${A.esc(C(id).en)}</small>`, i)).join('') : g.k === 'drug' ? r.o.map((x, i) => opt(`<bdi dir="ltr">${A.esc(x)}</bdi>`, i)).join('') : TRI.map((x, i) => opt(x[1], i)).join('')}</div>`}`}
       <div data-fb aria-live="polite"></div>`;
-    g.s = (g.k === 'twin' ? r.t : [r.t]).map((t, n) => (g.k === 'real' ? A.strip($('[data-s="0"]'), { samples: A.realTape(r.id, r.lead), tag: r.lead, aria: A.REAL[r.id].look }) : show($(`[data-s="${n}"]`), t)));
+    g.s = (g.k === 'twin' ? r.t : [r.t]).map((t, n) => (g.k === 'real' ? A.strip($('[data-s="0"]'), { samples: A.realTape(r.id, r.n, r.lead), tag: r.lead, aria: A.REAL[r.id][r.n].look }) : show($(`[data-s="${n}"]`), t)));
     if (g.k === 'ruler') ruler(r);
     A.top();
   }
@@ -116,7 +116,7 @@
     }
     const c = C(r.t.id);
     if (g.k === 'real') {
-      const right = r.o.indexOf(r.id), R = A.REAL[r.id]; answers(right, i); feedback(i === right, `${tx(c.ar)}: ${tx(R.look)}`, r.id);
+      const right = r.o.indexOf(r.id), R = A.REAL[r.id][r.n]; answers(right, i); feedback(i === right, `${tx(c.ar)}: ${tx(R.look)}`, r.id);
       const d = document.createElement('div'); d.className = 'ec-card'; d.style.marginTop = '10px'; d.innerHTML = '<p class="ec-mut">المرسوم لنفس الحالة:</p><div></div>'; $('.ec-why').after(d);
       const t = tape(r.id, R.site ? A.D.SITES[R.site].lead : r.lead); return void show(d.lastChild, t, { highlight: c.focus || [] });
     }

@@ -762,11 +762,11 @@ const ToxPage = () => {
 
 /* «مختبر تخطيط القلب» (2026-12-22): /ecg — ecg-core.js (محرّك الرسم window.pdEcg)، ecg-data.js، ecg-lab.js (الألعاب)، ecg.js (الصفحة window.pdEcgPage).
    ?tab=learn|cases|read ، ?case=hypok ، ?lesson=qt ، &from=<صفحة من ECG_FROM> (زر الرجوع بيرجع إلها). خلف مفتاح القسم ecg (SHOW_ECG). */
-const ECG_V = '20261223c';
+const ECG_V = '20261223d';
 const ECG_FILES = ['ecg-core', 'ecg-data', 'ecg-lab', 'ecg'];
 const ECG_FROM = ['/challenges', '/pharmacotherapy?lesson=chd', '/pathophys?lesson=cvs', '/toxicology?lesson=metals', '/toxicology?lesson=extra', '/drugs', '/duck-hospital'];
-// «شريط حقيقي» (2026-12-23): ولا شريط بيطلع، ولا على موقع التجربة، قبل ما صاحب الموقع يوافق على المرشحين (scripts/ecg-real-picks.mjs)
-const SHOW_ECG_REAL = false;
+// «شريط حقيقي»: صاحب الموقع اختار الشرائط يوم 2026-12-23 (ok بـ scripts/ecg-real-picks.mjs). القسم كله لسا ورا SHOW_ECG
+const SHOW_ECG_REAL = true;
 if (SHOW_ECG_REAL && typeof window !== 'undefined') window.pdEcgReal = () => loadScript(`/challenge/ecg-real.js?v=${ECG_V}`);
 let ecgLoading = null;
 const loadEcg = () => {

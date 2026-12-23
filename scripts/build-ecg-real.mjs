@@ -71,17 +71,17 @@ if (mode === '--review') {
   fs.writeFileSync(target, tpl.replace('/*CORE*/', () => fs.readFileSync(new URL('ecg-core.js', DIR), 'utf8')).replace('/*DATA*/', () => `const PICKS=${js(data)},NAMES=${js(names)},DB=${js(D.REAL_DB)};`));
   console.log(`${data.length} مرشح، ${(fs.statSync(target).size / 1024).toFixed(0)} KB`);
 } else {
-  const tryIt = mode === '--try', seen = new Set(), list = PICKS.filter((p) => { if (!(tryIt || p.ok) || (tryIt && seen.has(p.c))) return false; if (seen.has(p.c)) throw new Error(`${p.c}: أكثر من شريط موافَق عليه`); seen.add(p.c); return true; });
+  const tryIt = mode === '--try', seen = new Set(), list = PICKS.filter((p) => { if (!(tryIt || p.ok) || (tryIt && seen.has(p.c))) return false; seen.add(p.c); return true; });
   const index = {}, samples = {};
   for (const p of list) {
-    const s = strips(p), keep = Object.keys(s), r = {}; samples[p.c] = Object.fromEntries(keep.map((l) => [say(l), s[l]]));
+    const s = strips(p), keep = Object.keys(s), r = {}; (samples[p.c] = samples[p.c] || []).push(Object.fromEntries(keep.map((l) => [say(l), s[l]])));
     for (const l of keep) { const v = E.unpack(s[l]); r[say(l)] = [Math.min(...v), Math.max(...v)].map((x) => +x.toFixed(2)); }
-    index[p.c] = { db: p.db, rec: p.rec, leads: [...new Set([...p.leads, ...keep])].map(say), look: p.look, r, ...(p.on && { on: p.on, site: p.site }), ...(p.not && { not: p.not }) };
+    (index[p.c] = index[p.c] || []).push({ db: p.db, rec: p.rec, leads: [...new Set([...p.leads, ...keep])].map(say), look: p.look, r, ...(p.on && { on: p.on, site: p.site }), ...(p.not && { not: p.not }) });
   }
   const dir = tryIt ? path.resolve(target) + '/' : DIR, src = fs.readFileSync(new URL('ecg-data.js', DIR), 'utf8'), line = /^ {2}const REAL = .*$/m;
   if (!line.test(src)) throw new Error('سطر REAL مش موجود بـ ecg-data.js');
   const out = (f) => (tryIt ? path.join(dir, f) : new URL(f, dir)); if (tryIt) fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(out('ecg-data.js'), src.replace(line, () => `  const REAL = ${JSON.stringify(index)};`));
   fs.writeFileSync(out('ecg-real.js'), `/* شرائط حقيقية، من scripts/build-ecg-real.mjs. ما بيتعدّل بالإيد. المصدر والترخيص: REAL و REAL_DB بـ ecg-data.js */\nwindow.PD_ECG_REAL = ${JSON.stringify(samples, null, 1)};\n`);
-  console.log(`${list.length} حالة، ${(fs.statSync(out('ecg-real.js')).size / 1024).toFixed(0)} KB`);
+  console.log(`${list.length} شريط لـ ${seen.size} حالة، ${(fs.statSync(out('ecg-real.js')).size / 1024).toFixed(0)} KB`);
 }
