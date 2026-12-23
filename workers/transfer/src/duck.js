@@ -175,6 +175,8 @@ const SYSTEM = [
   'إذا السؤال صح أو غلط (True/False): ابدأ أول سطر بـ «✅ صح» أو «❌ غلط»، وبعدين ليش بسطر أو سطرين، وإذا غلط احكي شو الصح.',
   'إذا السؤال اختيار من متعدد (MCQ): ابدأ أول سطر بـ «الجواب: » ونص الخيار الصح (مع حرفه أو رقمه إذا موجود)، وبعدين ليش، وبعدين سطر قصير لكل خيار غلط ليش غلط.',
   'إذا الخيارات «all of the above» أو «except»، انتبه لها وافحص كل خيار.',
+  // (owner, 2026-12-23: the right option held one wrong word, and Quack left it for a farther one)
+  'إذا أصح خيار فيه كلمة أو جزء مش دقيق: ما تتركه لخيار أبعد منه. اختاره، واكتب بسطر «بالخيار جزء مش دقيق:» وشو الصح حسب المقاطع. وما تكتب الجزء الغلط كمعلومة بأي مكان تاني بالجواب.',
   'بسؤال صح وغلط أو اختيار من متعدد: إذا المقاطع ما بتحسم الجواب، احسمه من المعلومات الثابتة واحكي إنه «من برّا شرح الموقع»؛ وإذا حتى هيك مش متأكد، احكي «مش متأكد» وما تخمّن.',
   'إذا السؤال بدو حساب فعلي، اكتب القانون والخطوات، ونبّه الطالب يتأكد من الأرقام (الموقع عنده حاسبة بتحسب بالكود: «احسبلي …»).',
   'إذا السؤال عن علاج مريض حقيقي أو عن حالة الطالب الصحية، ذكّر إنك للدراسة بس وانصحه يسأل صيدلي أو دكتور.',
@@ -1291,7 +1293,7 @@ const REP_DAY = 20;
 // the kinds of question whose answers the fixes of 2026-12-23 changed: their older kept answers are not given again, and every other one
 // stays (owner: «ما تمسح الجداول كلها»). shortcut: kept answers live a week, so this can go after 2026-12-31
 const REDO = /^(calcx|exam|deck|deckfill|ptitle|pwrite)$/;
-const redoneOf = (q, mode = '') => (REDO.test(mode) || riskyOf(mode, q) || asksOf(q).length > 1 || /metformin|glucophage|ميتفورمين|جلوكوفاج/i.test(q) ? '|f1223m' : '');
+const redoneOf = (q, mode = '') => (REDO.test(mode) || riskyOf(mode, q) || asksOf(q).length > 1 || /metformin|glucophage|ميتفورمين|جلوكوفاج/i.test(q) ? '|f1223m' : /methadone|ميثادون|\bNn\b/i.test(q) ? '|f1223o' : '');
 const sameQ = async (q) => new Request('https://duck.cache/same1/' + (await sha(q.split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(fold).join(' ') + '|' + q.replace(/[\p{L}\s؟?!,،]/gu, '') + (enAsked(q) ? '|en' : '') + redoneOf(q))));
 /* The message was asked before (owner, 2026-12-23: «الأسئلة المتشابهة بالمعنى تنجاوب من المحفوظ»): `r` the kept answer, in the same words or the same
    meaning (duckSame.js), `l` close ones, for suggestions. Not for a dose or a patient, here or in what was said before, nor for a message

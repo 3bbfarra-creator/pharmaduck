@@ -341,6 +341,7 @@ A study duck answering only from the site's knowledge, through the worker's `/du
 - **The owner's decisions after round 2** (2026-12-23; items 98–104 in `quack.mjs`).
   - The night's preparation is off (`crons = []` in staging.yml) until the round is accepted; `duckKeep.js` holds what Quack does not take from a source by the owner's word (azithromycin for a pregnant woman's UTI, two library pages on metformin), the notes and the bank unchanged. Nitrofurantoin for a pregnant woman always carries «not near term», in code.
   - A card nobody reviewed says so (`revUn`, beside the other note), and a question's explanation names no source (`unSrc`).
+  - An exam's option is no source for the notes (owner, 2026-12-23: «Methadone once daily» came from one). `test/notes-src.mjs` (a step of duck-read.yml) lists the lines of the notes that an exam says and no slide does; the owner decides on each before it is changed.
   - Every example in the owner's prompts stands for its kind: fix the kind. `condsOf` (duckGroup.js) covers the conditions of the notes beside the infections, `rowOf` finds the row on her in a section of uses.
   - `misplaced` holds every cited study against the place in its own abstract, any country (`placeIn` reads the head's «Place names:» line, countries from `Intl.DisplayNames`); the wrong place becomes the real one, or none. `GAPS` / `OWN_WAY` cover all seven designs. `un` = no model read the numbers, told to the student.
   - Names of one thing: `same` from the AI with the titles, `MISSING` and `WRONG` in code; no list for one topic.
