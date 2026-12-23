@@ -366,7 +366,9 @@ function proseOf(mode, j) {
 const PICKED = '[اختيار الطالب]';
 const SOLVED = [
   `إذا الأسئلة بالمرفق محلولة (جنبها ${PICKED} أو خيار معلّم أو مكتوب)، أو الطالب سأل إذا حلّه صح: هو بدو يعرف حلّه صح ولا لأ، مش شرح الموضوع. حلّ كل سؤال إنت أول من الصورة نفسها، وبعدين قارن باختياره، وما تفترض إنه صح.`,
-  'أول سطر الحكم: «✅ حلّك كله صح» أو «❌ في غلط بـ …» مع العدد. وبعده سطر واحد لكل سؤال أو صف: ✅ أو ❌، اسمه، وليش بأقل من 12 كلمة؛ والغلط معه الجواب الصح. ما تعرّف المصطلحات وما توصف الرسومات.',
+  'أول سطر الحكم: «✅ حلّك كله صح» أو «❌ في غلط بـ …» مع العدد. وبعده سطر واحد لكل سؤال أو صف: ✅ أو ❌، اسمه، وليش بأقل من 12 كلمة؛ والغلط معه الجواب الصح. ما تعرّف المصطلحات وما توصف الرسومات. حكم واحد واضح، مش «أو».',
+  // (2026-12-23: a right match was called wrong for a finer name that was not among the choices)
+  'الجواب الصح لازم يكون من الخيارات الموجودة بالسؤال نفسه: ما تغلّط اختيار لأنه في اسم أدق مش بالقائمة. بالتوصيل جرّب كل الخيارات على كل الصفوف قبل ما تحكم: صف غلط يعني في خيار تاني من القائمة أنسب إله، واذكره. دائرة أو تظليل على جزء من الرسمة معناه إنه هو التغيير المقصود: احكم عليه هو، حتى لو في فروقات تانية.',
 ].join('\n');
 // no model that sees answered in time: the answer stands on what was read of the drawing only
 const BLIND = 'الصورة نفسها مش قدامك، بس نصها ووصف رسوماتها. إذا الجواب بيعتمد على رسمة، احكي بأول سطر إنك ما قدرت تشوف الرسمة منيح وإنه لازم يتأكد، وما تحكم على حلّه إنه صح أو غلط من الوصف بس.';
@@ -988,6 +990,8 @@ const SEE = [
   `الخيار اللي الطالب مختاره (دائرة معبّاة، ✓، تظليل، خط إيد، أو كلمة ظاهرة جوّا قائمة منسدلة) اكتب جنبه ${PICKED}. سؤال التوصيل: كل صف بسطر لحاله: الرسمة أو النص، وبعدها → والخيار اللي جنبها. قائمة لسا فاضية («اختر…»، Choose…): اكتب (فاضي).`,
   'إذا فيها رسمة أو تركيب كيميائي أو منحنى أو صورة مجهر أو شكل تشريحي مهم للسؤال، اكتب تحت سؤالها مباشرة، بسطر لحاله: [رسمة] ووصفها بجملة.',
   'وصف التركيب الكيميائي بالإنجليزي: كل حلقة باسمها، وعلى كل حلقة كل مجموعة لحالها (كم methyl وكم OCH3 ووين)، والمجموعة اللي بتوصل بين الحلقات. عدّهم من الرسمة، وما تكتب اسم الدوا.',
+  'تحويل من تركيب لتركيب: اكتب شو اللي تغيّر بالزبط، وعدّ الكربون بآخر كل سلسلة قبل السهم وبعده (CH3 غير CH2CH3). وإذا جزء عليه دائرة أو لون، ابدأ فيه: شو كان وشو صار.',
+  'ما تنسخ أزرار وعناوين الموقع أو التطبيق اللي حوالين السؤال، ولا الوقت المتبقي.',
   'إذا ما فيها نص، اكتب [رسمة] ووصفها بجملتين.',
 ].join('\n');
 
@@ -1002,7 +1006,7 @@ async function see(body, env, now, ip) {
   const dev = String((body && body.id) || '').replace(/[^a-z0-9]/gi, '').slice(0, 40);
   if (!img) return [400, { error: 'img' }];
   if (!dev) return [400, { error: 'bad' }];
-  const key = new Request(`https://duck.cache/see4/${await sha(img.b64)}`);
+  const key = new Request(`https://duck.cache/see5/${await sha(img.b64)}`);
   const hit = await caches.default.match(key);
   if (hit) return [200, await hit.json()];
   await ensure(env);
@@ -1526,7 +1530,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   const check = !!body.check && !hway && (!mode || mode === 'again');
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
-  const ck = await sha('v29|' + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v30|' + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = await cache.match(key);
   if (hit) { const j = await hit.json(); return [200, { src, ...j, cached: true }]; }
