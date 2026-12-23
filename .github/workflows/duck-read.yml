@@ -69,7 +69,7 @@ jobs:
         if: steps.on.outputs.on
         run: node duck-read.mjs read
 
-      - name: Slides and exams, counted (nothing is changed by it yet)
+      - name: Slides and exams, counted (the exams stay out of D1)
         if: steps.on.outputs.on
         run: node duck-read.mjs kinds
 
@@ -100,6 +100,11 @@ jobs:
           n=$(node duck-read.mjs sql "$cur")
           if [ "$n" != none ]; then
             $W d1 execute pharmaduck-test --remote --yes --file=schema.sql -c wrangler.test.toml   # staging.yml may not have made the tables yet
+            # first the kept answers that stand on a piece going out (an exam's, or an old copy's), then the pieces
+            $W d1 execute pharmaduck-test --remote --json -c wrangler.test.toml --command "SELECT 'duck_cache' AS t, k, CASE WHEN json_valid(v) THEN COALESCE(json_extract(v, '\$.src'), json_extract(v, '\$.secs'), v) ELSE v END AS v FROM duck_cache WHERE v LIKE '%\"l:%' UNION ALL SELECT 'duck_ready', k, json_extract(v, '\$.src') FROM duck_ready WHERE v LIKE '%\"l:%'" > stale.json
+            if [ "$(node duck-read.mjs stale stale.json)" != none ]; then
+              $W d1 execute pharmaduck-test --remote --yes --file=duck-stale.sql -c wrangler.test.toml
+            fi
             $W d1 execute pharmaduck-test --remote --yes --file=duck-lib.sql -c wrangler.test.toml
             node duck-read.mjs loaded
           fi

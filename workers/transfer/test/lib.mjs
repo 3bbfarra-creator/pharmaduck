@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { besides, buildIndex, PER_FILE, searchIndex, withNear } from '../src/duckLib.js';
 import vm from 'node:vm';
 import { words } from '../src/duckText.js';
-import { copies, pieceOf } from '../duckRows.mjs';
+import { bridge, copies, pieceOf } from '../duckRows.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), TOP = path.join(HERE, '..'), CH = path.join(TOP, '../../apps/web/public/challenge');
 const real = process.argv[2] === 'real', J = (p) => JSON.parse(fs.readFileSync(p, 'utf8'));
@@ -30,11 +30,12 @@ const load = (db, cache, env = {}) => {
   return (sql.match(/^(INSERT|UPDATE)/gm) || []).length;
 };
 const db = newDb();
+let at = C;
 if (real) {
   // a copy without loaded.json, so the real one is untouched and everything goes in
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lib-'));
   fs.cpSync(C, tmp, { recursive: true, filter: (p) => !/loaded(\.next)?\.json$/.test(p) });
-  load(db, tmp);
+  load(db, tmp); at = tmp;
 } else {
   const docs = J(path.join(TOP, '../../apps/web/public/duck/search.json')), files = new Map();
   docs.forEach((d) => { const id = 'f' + (d.s + d.c).length + '_' + d.r.replace(/\W/g, '') + '_' + (d.i % 7); if (!files.has(id)) files.set(id, { f: { id, year: 'سنة 3', subject: d.s, name: d.c || d.h, link: 'https://drive.google.com/' + id, mod: '1' }, parts: [] }); files.get(id).parts.push({ part: 'ش ' + d.i, text: `${d.h} ${d.en || ''}\n${d.t}` }); });
@@ -52,6 +53,20 @@ if (real) {
   list.splice(1, 1); void b; c.mod = '2'; put(path.join(C, 'files', c.id + '.json'), { mod: '2', parts: files.get(c.id).parts, err: 'x', tries: 1 });
   list.push({ ...a, id: 'new', link: 'https://drive.google.com/new', mod: '1' }); put(path.join(C, 'files/new.json'), { mod: '1', parts: [{ part: 'ش 1', text: 'eszopiclone is another hypnotic of the same family, longer acting than zaleplon' }] });
   save(); const second = load(db, C);
+  // the same file, called an exam now: its pieces leave D1, and with them the kept answers that stand on one or on its neighbour
+  const no = (id) => J(path.join(C, 'loaded.json')).files[id].no * PER_FILE, ids = () => db.prepare('SELECT id FROM duck_piece').all().map((x) => x.id);
+  const ex = list.find((f) => f.id !== 'copy' && files.has(f.id) && files.get(f.id).parts.length > 5 && f !== c && f !== a), from = no(ex.id), was = files.get(ex.id).parts;
+  put(path.join(C, 'files', ex.id + '.json'), { mod: '1', parts: was.map((p, i) => (i === 2 ? { ...p, text: '4. Which of the following is a loop diuretic?\na. Furosemide\nb. Thiazide\nc. Spironolactone\nd. Mannitol' } : p)) });
+  load(db, C);
+  const mid = ids(), row = (t, k, l) => ({ t, k, v: JSON.stringify(l.map((i) => ({ i }))) });
+  put(path.join(C, 'rows.json'), [{ success: true, results: [row('duck_cache', 'cites', ['l:' + (from + 2)]), row('duck_cache', "nei'ghbour", [4, 'l:' + (from + 3)]), row('duck_ready', 'ready', ['l:' + (from + 2)]), row('duck_cache', 'far', ['l:' + (from + 4)]), row('duck_cache', 'notes', [7])] }]);
+  const stale = fileURLToPath(new URL('../duck-stale.sql', import.meta.url));
+  fs.rmSync(stale, { force: true }); execFileSync('node', ['duck-read.mjs', 'stale', path.join(C, 'rows.json')], { cwd: TOP, env: { ...process.env, GITHUB_STEP_SUMMARY: '', DUCK_CACHE: C }, stdio: 'ignore' });
+  const gone = fs.readFileSync(stale, 'utf8'); fs.rmSync(stale);
+  if (mid.includes(from + 2) || !mid.includes(from + 1) || !mid.includes(from + 3)) fail('an exam piece is still in D1, or a slide beside it left');
+  if (!/duck_cache WHERE k IN \('cites', 'nei''ghbour'\)/.test(gone) || !/duck_ready WHERE k IN \('ready'\)/.test(gone) || !/duck_sim/.test(gone) || /far|notes/.test(gone)) fail('the kept answers of an exam piece: ' + gone);
+  put(path.join(C, 'files', ex.id + '.json'), { mod: '1', parts: was }); load(db, C);
+  if (!ids().includes(from + 2)) fail('a piece that is a slide again did not come back');
   const t = db.prepare('SELECT t FROM duck_piece').all().map((x) => x.t), hit = async (q) => (await search(q, 6)).length;
   if (!t.some((x) => /zolpidem is/.test(x)) || !(await hit('zolpidem hypnotic')) || !(await hit('eszopiclone')) || t.some((x) => files.get(b.id).parts.some((p) => p.text.trim().slice(0, 2400) === x)) || !t.some((x) => files.get(c.id).parts[0].text.trim().slice(0, 2400) === x)) fail('a change did not reach D1 as it should');
   console.log(`first load ${first} statements, the change ${second}`);
@@ -69,11 +84,15 @@ if (!real) {
 }
 // the search it replaces
 db.exec('CREATE VIRTUAL TABLE fts USING fts5(w)');
-const W = new Map();
+// every: the exams' pieces too, as D1 had them before 2026-12-23
+const W = new Map(), every = new Map();
 { const ins = db.prepare('INSERT INTO fts (rowid, w) VALUES (?, ?)'); db.exec('BEGIN');
-  const L = J(path.join(C, 'list.json')); let now = 0;
-  for (const f of L) { let c; try { c = J(path.join(C, 'files', f.id + '.json')); } catch { continue; } if (c.err && !c.parts.length) continue; const ps = c.parts.map((p) => pieceOf({ year: f.year, subject: f.subject, name: f.name, part: p.part, text: p.text, link: f.link })).filter(Boolean).slice(0, 1000);
-    for (const p of ps) { const row = db.prepare('SELECT id FROM duck_piece WHERE id > ? ORDER BY id LIMIT 1').get(now); if (!row) break; now = row.id; W.set(now, p.w); if (!twin.has(now)) ins.run(now, p.w.join(' ')); } }
+  const nos = J(path.join(at, 'loaded.json')).files;
+  for (const f of J(path.join(C, 'list.json'))) {
+    if (!nos[f.id]) continue;
+    const ps = J(path.join(C, 'files', f.id + '.json')).parts.map((p) => pieceOf({ year: f.year, subject: f.subject, name: f.name, part: p.part, text: p.text, link: f.link })).filter(Boolean).slice(0, PER_FILE);
+    ps.forEach((p, i) => { const id = nos[f.id].no * PER_FILE + i; every.set(id, { w: p.w, h: p.row[2], t: p.row[4] }); if (byId.has(id)) { W.set(id, p.w); if (!twin.has(id)) ins.run(id, p.w.join(' ')); } });
+  }
   db.exec('COMMIT'); }
 const qs = ['tox-qbank.js', 'dd-qbank.js', 'patho-qbank.js', 'pathophys-qbank.js', 'botany-data.js', 'biochem2-data.js'].filter((f) => fs.existsSync(path.join(CH, f)))
   .flatMap((f) => (fs.readFileSync(path.join(CH, f), 'utf8').match(/['"]([A-Z][^'"\n]{28,220}[?:])['"]/g) || []).map((x) => x.slice(1, -1)).filter((x, k) => k % 5 === 0)).slice(0, 300);
@@ -106,16 +125,24 @@ if (fs.existsSync(path.join(TOP, '../../apps/web/public/duck/vh.json'))) {
     const w = {}; w.window = w; try { vm.runInNewContext(fs.readFileSync(path.join(CH, f + '.js'), 'utf8'), w, { timeout: 5000 }); } catch { return []; }
     return Object.values(w).filter((x) => Array.isArray(x)).flat().map((r) => ({ q: r && r.q, r: r && Array.isArray(r.o) ? r.o[typeof r.a === 'number' ? r.a : r.c] : '' })).filter((x) => typeof x.q === 'string' && typeof x.r === 'string' && !/all of|none of|both|true|false|صح|غلط/i.test(x.r));
   }).map((x) => ({ q: Array.from(new Set(words(x.q))).slice(0, 12), r: Array.from(new Set(words(x.r))) })).filter((x) => x.q.length > 2 && x.r.length);
-  const ask = bank.filter((_, k) => k % Math.ceil(bank.length / 500) === 0), n = ask.length, c = { before: 0, words: 0, bridge: 0, after: 0, twice: 0, linked: 0 };
+  const ask = bank.filter((_, k) => k % Math.ceil(bank.length / 500) === 0), n = ask.length, c = { before: 0, words: 0, bridge: 0, after: 0, twice: 0, linked: 0, exams: 0, lost: 0, won: 0 };
   const holds = (ts, x) => ts.some((t) => { const h = new Set(words(t)); return x.r.every((w) => h.has(w)) && x.q.filter((w) => h.has(w)).length * 3 >= x.q.length; });
-  const T = (l) => l.map((id) => byId.get(id).t);
+  // the same search as the worker's: 6 pieces, up to 4 slides of the notes sections found, and the neighbours of the first two
+  const texts = async (ix, links, rows, x, need, secs) => {
+    const T = (l) => l.map((id) => rows.get(id).t), fresh = (await searchIndex(get(ix), x.q, need, 6)).map((y) => y.id);
+    const slides = Array.from(new Set([0, 1].flatMap((k) => secs.map((i) => (links.get(vh[i]) || [])[k])).filter((y) => y >= 0))).filter((y) => !fresh.includes(y)).slice(0, 4);
+    return { words: T(fresh), slides: T(slides), wide: fresh.slice(0, 2).map((id) => withNear(rows.get(id), id, new Map(besides(id).filter((k) => rows.has(k)).map((k) => [k, rows.get(k)])), x.q, words).t) };
+  };
+  const twinE = copies(Array.from(every, ([id, x]) => [id, x.t])), cutE = buildIndex(Array.from(every).filter((x) => !twinE.has(x[0])).map(([id, x]) => [id, x.w]));
+  const nearE = new Map(Object.entries(await bridge(cutE, docs, vh, V('words.json'))).map(([h, v]) => [h, v.split(' ').map(Number)]));
   for (const x of ask) {
-    const need = Math.max(1, Math.ceil(x.q.length / 4)), find = async (ix, k, m = need) => (await searchIndex(get(ix), x.q, m, k)).map((y) => y.id);
-    const old = await find(full, 10), fresh = await find(cut, 6), secs = await find(notes, 4), slides = Array.from(new Set([0, 1].flatMap((k) => secs.map((i) => (near.get(vh[i]) || [])[k])).filter((y) => y >= 0))).filter((y) => !fresh.includes(y)).slice(0, 4);
+    const need = Math.max(1, Math.ceil(x.q.length / 4)), find = async (ix, k) => (await searchIndex(get(ix), x.q, need, k)).map((y) => y.id);
+    const old = await find(full, 10), secs = await find(notes, 4), now = await texts(cut, near, byId, x, need, secs), was = await texts(cutE, nearE, every, x, need, secs);
     if (old.some((id) => twin.has(id))) c.twice++;
-    if (slides.length) c.linked++;
-    const wide = fresh.slice(0, 2).map((id) => withNear(byId.get(id), id, new Map(besides(id).filter((k) => byId.has(k)).map((k) => [k, byId.get(k)])), x.q, words).t);
-    c.before += holds(T(old), x); c.words += holds(T(fresh), x); c.bridge += holds(T([...fresh, ...slides]), x); c.after += holds([...T([...fresh, ...slides]), ...wide], x);
+    if (now.slides.length) c.linked++;
+    const has = holds([...now.words, ...now.slides, ...now.wide], x), had = holds([...was.words, ...was.slides, ...was.wide], x);
+    c.before += holds(old.map((id) => byId.get(id).t), x); c.words += holds(now.words, x); c.bridge += holds([...now.words, ...now.slides], x); c.after += has;
+    c.exams += had; if (had && !has) c.lost++; if (has && !had) c.won++;
   }
   // the dictionary: a section's Arabic title as the question; a slide found that has all its English title's words is a right one
   const dict = V('words.json'), ar = docs.filter((d) => d.c && d.en && words(d.en).length > 1 && words(d.h).some((w) => /[\u0600-\u06FF]/.test(w))).filter((_, k) => k % 3 === 0), d2 = { was: 0, now: 0 };
@@ -125,8 +152,10 @@ if (fs.existsSync(path.join(TOP, '../../apps/web/public/duck/vh.json'))) {
     const a = await right(ws); d2.was += a; d2.now += a || await right(en);
   }
   const own = real ? '' : ` ${pct(docs.filter((d) => d.c && near.has(vh[d.i]) && near.get(vh[d.i]).some((id) => byId.get(id).t.includes(d.t.slice(0, 60)))).length, docs.filter((d) => d.c && near.has(vh[d.i])).length)}% of the linked sections found themselves.`;
-  const m2 = `Bridge: ${near.size} of ${docs.length} sections linked. ${twin.size} of ${all.length} pieces are copies, met by ${pct(c.twice, n)}% of the questions.${own} The answer of ${n} questions is in the pieces found: before ${pct(c.before, n)}% (10 pieces) · 6 without copies ${pct(c.words, n)}% · with the bridge ${pct(c.bridge, n)}% · with neighbours ${pct(c.after, n)}%. ${ar.length} Arabic titles: the right slide found for ${pct(d2.was, ar.length)}% by their own words, ${pct(d2.now, ar.length)}% with the dictionary.`;
+  const m2 = `Bridge: ${near.size} of ${docs.length} sections linked. ${twin.size} of ${all.length} pieces are copies, met by ${pct(c.twice, n)}% of the questions.${own} The answer of ${n} questions is in the pieces found: before ${pct(c.before, n)}% (10 pieces) · 6 without copies ${pct(c.words, n)}% · with the bridge ${pct(c.bridge, n)}% · with neighbours ${pct(c.after, n)}%. With the exams' ${every.size - all.length} pieces in, as before: ${c.exams} of ${n} questions, without them ${c.after} (${c.lost} lost, ${c.won} won). ${ar.length} Arabic titles: the right slide found for ${pct(d2.was, ar.length)}% by their own words, ${pct(d2.now, ar.length)}% with the dictionary.`;
   console.log(m2);
   if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, m2 + '\n');
+  // the exams are out: more than this lost is for the owner to see before anything is loaded (2026-12-23)
+  if (c.exams - c.after > n * 0.05) fail(`without the exams the answer of ${c.exams - c.after} more questions is not found: nothing loaded`);
   if (near.size < docs.length / 3 || (!real && +own.match(/\d+/)[0] < 85)) fail('the bridge is thin');
 }

@@ -1688,6 +1688,19 @@ await item(111, 'a slide that lists a, b, c is not an exam; a question with opti
   const mcq = '12. Which of the following is a loop diuretic?\na. Furosemide\nb. Thiazide\nc. Spironolactone\nd. Mannitol', bare = [1, 2, 3].map((k) => `${k}. The drug of choice in gout\na. Aaa\nb. Bbb\nc. Ccc\nd. Ddd`).join('\n'), dots = '3- دواء بيرفع البوتاسيوم هو ......\nأ) furosemide\nب) spironolactone\nج) mannitol';
   return all({ slide: !shapeOf(slide), mcq: shapeOf(mcq) === 'options', bare: shapeOf(bare) === 'options', dots: shapeOf(dots) === 'options', file: kindsOf({ path: ['y', 't', 's', 'سلايدات'], name: 'Drug Stability I.pdf' }, [slide, slide]).every((k) => k[0] === 'slide'), folder: kindsOf({ path: ['y', 't', 's', 'اختبارات'], name: 'x.pdf' }, [slide])[0][0] === 'exam' });
 });
+await item(112, 'the exam shapes read in 37 Drive files (2026-12-23): true/false lists, answers after a run, a stem cut in two; a study folder goes piece by piece', async () => {
+  const { shapeOf, kindsOf } = await from(path.join(SRC, '../duckKind.mjs'));
+  const text = 'The rate of dissolution depends on the surface area of the particles and on the diffusion layer around them.';
+  const q = (n) => `${n}. Which of the following is a loop diuretic?\na. Furosemide\nb. Thiazide\nc. Spironolactone\nd. Mannitol`, tail = 'e. The drug and the interacting species have the same charge.';
+  const file = (dir, name, l, p) => kindsOf({ path: ['y', 't', 's', dir], name }, l, p).map((k) => k[0][0]).join('');
+  const many = Array.from({ length: 12 }, () => text);
+  return all({ tf: !!shapeOf('1. Penicillins are bactericidal True False\n2. Aminoglycosides are given orally True False'),
+    head: !shapeOf('1. Absorption: well absorbed.\n2. Distribution: crosses the placenta.\n3. Metabolism: in the liver.'),
+    study: file('سلايدات', 'شابتر 1.pdf', [text, q(1), text, text, text, text, text, text]) === 'sessssss',
+    gap: file('سلايدات', 'شابتر 1.pdf', [...many, q(1), tail, tail, q(2), ...many]) === 's'.repeat(12) + 'eeee' + 's'.repeat(12),
+    page: file('سلايدات', 'شابتر 1.pdf', [text, q(1), tail, text, text, text, text], ['ص 1', 'ص 2', 'ص 2', 'ص 3', 'ص 4', 'ص 5', 'ص 6']) === 'seessss',
+    exam: file('اختبارات', 'x.pdf', [text, q(1), text]) === 'eee' });
+});
 
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, 500)}`}`));
