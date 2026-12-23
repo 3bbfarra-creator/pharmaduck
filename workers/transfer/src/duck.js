@@ -763,9 +763,9 @@ const routeSmart = (env, day, why = [], pre = 'rs:') => async (sys, text) => {
 // opt.strong (owner's step 5): a dose, a calculation, an interaction or a patient goes first to the stronger models, Gemini Flash
 // thinking, then the big open ones · opt.mine: it carries a student's file or picture, so no `open` provider · opt.skip: providers not to ask (the verifier is never the answer's own provider)
 const STRONG = ['gemini2', 'openrouter', 'groq2', 'gemini', 'openrouter2'];
-// a hard question with no risk in it (a case, a comparison, a tricky MCQ; owner, 2026-12-22) goes to strong models too, but Gemini
-// Flash (gemini2, some 20 free requests a day) comes late in its order, so the risky ones find it
-const HARD = ['gemini36', 'gemini3p', 'helium', 'groq2', 'openrouter', 'gemini2', 'openrouter2'];
+// a hard question with no risk in it (a case, a comparison, a tricky MCQ; owner, 2026-12-22) goes to strong models that read text:
+// Google's 20-a-day ones are left for the drawings (owner, 2026-12-23), and come last here
+const HARD = ['groq2', 'zai', 'openrouter', 'particle', 'gemini', 'gemma4', 'openrouter2'];
 // reading a picture (/duck/see) starts with Gemma 4 (owner, 2026-12-22: «خلي الصور تبدأ بـ Gemma»): its free day is far bigger, and
 // Flash-Lite is kept for the answers and the router
 // The 26B is a mixture of experts, much quicker than the dense 31B; Flash-Lite is asked beside it when it is slow, so a picture never
@@ -773,10 +773,15 @@ const HARD = ['gemini36', 'gemini3p', 'helium', 'groq2', 'openrouter', 'gemini2'
 const READ = ['gemma', 'gemini', 'gemma4', 'qwen'];
 // a question answered from the picture itself: only models that see. Gemma goes without thinking, or it spends its tokens on it
 const LOOK = ['gemini36', 'gemini3p', 'gemini2', 'qwen', 'gemma', 'gemma4', 'gemini', 'gemini31', 'helium'];
+// a drawing past the student's own few of the day (DUCK_DRAW_DAY): models with a bigger day, the strong ones only when none answers
+const LOOK2 = ['qwen', 'gemma4', 'gemma', 'gemini', 'gemini31'];
+// a table of doses is read, not looked at (owner, 2026-12-23): Flash-Lite and Qwen see it well enough, and a second model reviews it
+const SCAN = ['gemini', 'qwen', 'gemini31', 'gemma4', 'gemma'];
+const EYES = { look: LOOK, look2: LOOK2, scan: SCAN };
 // the second reader of an answer: quick ones first, the student is waiting
 const CHECKERS = ['groq2', 'gemini31', 'groq', 'cf', 'cf2'];
 const SOON = 45;
-const HEDGE_SEE = 2500, HEDGE_PIC = 4000, WITHIN_PIC = 28000, HEDGE_ASK = 8000, WITHIN_VER = 10000;
+const HEDGE_SEE = 2500, HEDGE_PIC = 4000, HEDGE_DRAW = 8000 /* the one asked beside it is also one of 20 */, WITHIN_PIC = 28000, HEDGE_ASK = 8000, WITHIN_VER = 10000;
 // the prepared answers (duckReady.js): Gemma's two models (thousands a day each); at night Flash-Lite's leftovers too. The last fifth of
 // a day stays for students. env.NIGHT: the ids in order
 const NIGHT = ['gemma', 'gemma4', 'gemini31', 'gemini'];
@@ -792,8 +797,8 @@ export const orderOf = (strong) => {
   // copying what is written needs no thinking
   if (strong === 'read') return [...READ.map((id) => ({ ...CHAIN.find((m) => m.id === id), think: false })).filter((m) => m.p), ...EASY.filter((m) => !READ.includes(m.id))];
   if (strong === 'check') return [...CHECKERS.map((id) => CHAIN.find((m) => m.id === id)).filter(Boolean), ...EASY.filter((m) => !CHECKERS.includes(m.id))];
-  const top = strong === 'look' ? LOOK : strong === 'hard' ? HARD : STRONG;
-  return [...top.map((id) => ({ ...CHAIN.find((m) => m.id === id), ...(/^gemma/.test(id) ? {} : { think: 'low' }) })).filter((m) => m.p), ...CHAIN.filter((m) => !top.includes(m.id))];
+  const top = EYES[strong] || (strong === 'hard' ? HARD : STRONG);
+  return [...top.map((id) => ({ ...CHAIN.find((m) => m.id === id), ...(/^gemma/.test(id) ? {} : { think: 'low' }) })).filter((m) => m.p), ...(top === STRONG || top === LOOK ? CHAIN : EASY).filter((m) => !top.includes(m.id))];
 };
 // opt.hedge: an entry still silent after that many ms keeps going while the next is asked beside it (3 at once at most), and the first
 // answer is taken · opt.within: no answer in that many ms → null (owner, 2026-12-22: «بيطول بالرد كثير»)
@@ -817,7 +822,7 @@ async function ownAnswer(env, prompt, img, sys, big, max, opt) {
     if (!model || (img && !SEES.test(model)) || (big && !LONG.test(model)) || (ownSick.get(k) || 0) > Date.now()) return null;
     try {
       const a = await askGemini(e2, model, prompt, opt.quick ? false : m.think === 'low' ? 'low' : m.think !== false, img, sys, !opt.quick, max);
-      return a ? { a, by: m.id, p: 'gemini' } : null;
+      return a ? { a, by: m.id, p: 'gemini', own: 1 } : null;
     } catch (e) {
       if (ownRef(e)) O.bad = true;
       else ownSick.set(k, e && e.quota && e.quota.per === 'day' ? googleBack() : Date.now() + (modelErr(e) ? sickFor(e) : 60000));
@@ -826,7 +831,8 @@ async function ownAnswer(env, prompt, img, sys, big, max, opt) {
     }
   };
   const on = new Map(), SLOW = {};
-  for (const m of [...orderOf(opt.strong).filter((x) => x.p === 'gemini' && x.id !== opt.not), null]) {
+  // his own 20 a day of each: nothing to save
+  for (const m of [...orderOf(opt.strong === 'hard' || EYES[opt.strong] ? 'look' : opt.strong).filter((x) => x.p === 'gemini' && x.id !== opt.not), null]) {
     if (O.bad || Date.now() >= end) break;
     if (m) on.set(m.id, one(m).then((got) => ({ id: m.id, got })));
     const till = Math.min(end, m && opt.hedge && on.size < 3 ? Date.now() + opt.hedge : Infinity);
@@ -1025,10 +1031,12 @@ async function see(body, env, now, ip) {
 }
 
 // one chain entry, asked directly: «امتحن Quack» on /dev (owner's step 6) measures each model on the site's own questions
-export async function evalOne(env, day, id, prompt) {
-  const m = CHAIN.find((x) => x.id === id);
+export async function evalOne(env, day, id, prompt, img = null) {
+  let m = CHAIN.find((x) => x.id === id);
   if (!m || !hasKey(env, m)) return { err: 'nokey' };
+  if (img && m.p === 'gemini' && !/^gemma/.test(id)) m = { ...m, think: 'low' };   // as orderOf has it for a picture
   let model = m.p === 'cf' ? cfOf(env, m) : await pick(env, m);
+  if (img && !SEES.test(model || env[m.v] || m.want)) return { err: 'blind' };
   // wait: in how many ms a model that is only busy may be asked again
   const none = () => { const err = whyNone(env, m); return err === 'busy' ? { err, wait: Math.max(1000, (sick.get(m.p + ':' + (env[m.v] || m.want)) || 0) - Date.now()) } : { err }; };
   if (!model) return none();
@@ -1036,7 +1044,7 @@ export async function evalOne(env, day, id, prompt) {
   const t0 = Date.now();
   // a model that is gone or busy at its source moves to the entry's next stand-in, as in the chat and /duck/check
   for (let k = 0; ; k++) {
-    try { return { a: await run(env, m, model, prompt, null, SYSTEM), ms: Date.now() - t0, model }; } catch (e) {
+    try { return { a: await run(env, m, model, prompt, img, SYSTEM), ms: Date.now() - t0, model }; } catch (e) {
       if (m.p !== 'cf' && modelErr(e) && k < Math.max(1, triesOf(m))) {
         sick.set(m.p + ':' + model, Date.now() + sickFor(e));
         const next = await pick(env, m);
@@ -1299,6 +1307,9 @@ async function duckOf(path, body, env, now, ip, origin) {
     const q = norm(body && body.q).slice(0, MAX_Q);
     if (q.length < 2) return [400, { error: 'short' }];
     await ensure(env);
+    // «رسومات»: a structure the site drew, with nothing from the notes, so only the model's eyes are tested
+    const pic = imgOf(body.img);
+    if (pic) return [200, await evalOne(env, day, String(body.m || ''), promptOf(q, [], [], '', { img: true }), pic)];
     const ids = (Array.isArray(body.ids) ? body.ids : []).map((x) => Math.floor(+x)).filter((x) => Number.isFinite(x) && x >= 0).slice(0, LEX_IDS);
     const secs = await find(env, origin, { q, ids });   // the same search as the chat
     if (body.right) return [200, { cause: await whyWrong(env, day, { q, secs, right: norm(body.right).slice(0, 400), a: String(body.a || '').slice(0, 1500), m: String(body.m || '') }) }];
@@ -1563,13 +1574,22 @@ async function duckOf(path, body, env, now, ip, origin) {
   const strong = risky || (!mode && (!!body.hard || !!img || parts.length > 2) ? 'hard' : false);
   const en = enAsked(q, hist, hway);
   let pic = img;
+  // a drawing (one with nothing read in it too): a student's first few of the day go to the strong models, so they last for more students
+  const drawn = !!img && (!seen || /\[رسمة\]/.test(seen)), dk = 'dr:' + dev;
+  const few = drawn && ((await boss(env, body, now)) || (await bump(env, dk, day, +env.DUCK_DRAW_DAY || 5)) >= 0);
+  const eyes = !drawn ? 'scan' : few ? 'look' : 'look2';
+  const lead = () => (pic ? eyes : strong);
   const t0 = Date.now(), why = [];   // why: what each model that did not answer said, sent back with the reply
   const ask = (o, bg, mx, op) => answer(env, day, promptOf(q, secs, hist, mode, { how: hway, mean, img: !!pic, file, seen, mem, parts, check, more: [study && !hints ? CLEAR : '', which ? whichAsk(which) : '', pairs.length && mode === 'ddi' && !hints ? ddiAsk(q, pairs) : ''].filter(Boolean).join('\n'), ...o }), pic, sys, bg, mx, { ...op, why });
-  let got = await ask({}, big, max, { strong: img ? 'look' : strong, mine: !!(file || seen), hedge: img ? HEDGE_PIC : mode0 === 'pwrite' ? HEDGE_ASK : big || max > 1800 ? 0 : HEDGE_ASK,
+  let got = await ask({}, big, max, { strong: lead(), mine: !!(file || seen), hedge: img ? (few ? HEDGE_DRAW : HEDGE_PIC) : mode0 === 'pwrite' ? HEDGE_ASK : big || max > 1800 ? 0 : HEDGE_ASK,
     // a part of the proposal: one busy model is not waited for alone, and the card asks again by itself when none answers
     ...(mode0 === 'pwrite' ? { within: 50000 } : img && seen && !big ? { within: WITHIN_PIC } : {}) });
   // no model that sees has any left today: what was read in the picture is enough for any model
   if (!got && img && seen && !big) { pic = null; got = await ask({ more: BLIND }, false, max, { strong, mine: true, hedge: HEDGE_ASK }); }
+  // none of the strong ones answered it: it is not one of his few
+  if (few && (!got || got.own || !FEW.includes(got.by))) await giveBack(env, [dk], day);
+  // the chat offers «اربط مفتاحك» under it: with his own key the strong ones read his drawings
+  const weak = drawn && got && !got.own && !FEW.includes(got.by);
   const t1 = Date.now();
   // no Gemini left today: the file's first part goes to any model rather than no answer
   if (!got && big) { got = await ask({ file: { ...file, t: file.t.slice(0, DOC_BIG), cut: true } }, false, max, { strong: risky, mine: true }); }
@@ -1593,7 +1613,7 @@ async function duckOf(path, body, env, now, ip, origin) {
     // …and so is an English question answered in Arabic
     const wrongLang = (a) => en && !['report', 'patient'].includes(mode) && mostlyAr(a);
     if (((odd.length && !mode) || wrongLang(raw)) && !deck && !big) {
-      const g2 = await ask({ check: false }, false, max, { strong: pic ? 'look' : strong, mine: !!(file || seen), skip: new Set([got.p]), hedge: HEDGE_PIC, within: 12000 });
+      const g2 = await ask({ check: false }, false, max, { strong: lead(), mine: !!(file || seen), skip: new Set([got.p]), hedge: HEDGE_PIC, within: 12000 });
       const r2 = g2 ? tidyText(cutCheck(g2.a).a.slice(0, 4000)).split(PICKED).join('') : '';
       if (r2 && !strayWords(r2, given).length && !wrongLang(r2)) { got = g2; raw = r2; odd = []; }
     }
@@ -1643,7 +1663,7 @@ async function duckOf(path, body, env, now, ip, origin) {
     const said = hist.map((x) => `${x.q}\n${x.a}`).join('\n');
     // a hint that gives the answer away is written again before it is reviewed (reviewing it first took a minute); twice: the site's own hint
     if (hints && await gaveAway(env, q, raw, said)) {
-      const g = await ask({ check: false, more: 'جوابك السابق كشف الجواب النهائي. اكتب تلميح ما فيه اسم المطلوب.' }, big, max, { strong, mine: !!(file || seen), skip: new Set([got.p]), hedge: HEDGE_SEE, until: Date.now() + 15000 });
+      const g = await ask({ check: false, more: 'جوابك السابق كشف الجواب النهائي. اكتب تلميح ما فيه اسم المطلوب.' }, big, max, { strong: lead(), mine: !!(file || seen), skip: new Set([got.p]), hedge: HEDGE_SEE, until: Date.now() + 15000 });
       const r2 = g ? clean(g) : '';
       if (!r2 || await gaveAway(env, q, r2, said)) return [200, { src: [], a: safeHint(q, secs), by: got.by, cached: false, left }];
       got = g; raw = r2;
@@ -1720,7 +1740,7 @@ async function duckOf(path, body, env, now, ip, origin) {
     }
     // another provider writes it again
     const again = async () => {
-      const g = await ask({ check: false, more: 'جاوب عن السؤال مباشرة، وما ترد بسؤال. جرعة أو رقم مش بالمقاطع ما تكتبه: احكي الجواب بدونه (مثلاً اسم الدواء وليش).' }, big, max, { strong, mine: !!(file || seen), skip: new Set([got.p]), hedge: big ? 0 : HEDGE_ASK, until: Date.now() + 25000 });
+      const g = await ask({ check: false, more: 'جاوب عن السؤال مباشرة، وما ترد بسؤال. جرعة أو رقم مش بالمقاطع ما تكتبه: احكي الجواب بدونه (مثلاً اسم الدواء وليش).' }, big, max, { strong: lead(), mine: !!(file || seen), skip: new Set([got.p]), hedge: big ? 0 : HEDGE_ASK, until: Date.now() + 25000 });
       if (!g) return null;
       const r2 = clean(g), t2 = await trust(env, day, { q: mean ? `${q}\n(المقصود: ${mean})` : q, a: tidyRefs(r2), secs, file, seen, hist, p: g.p, verify: true, dose, asked: q, how: hway });
       return t2.off || asksBack(t2.a) || hollow(t2.a, r2, q, isDoseNote) ? null : { g, t: t2 };
@@ -1756,5 +1776,5 @@ async function duckOf(path, body, env, now, ip, origin) {
   if (keep && !plain && !hist.length && !mem && !att) await cache.put(key, new Response(JSON.stringify(out), { headers: { 'Content-Type': 'application/json', 'Cache-Control': `max-age=${web || web2 ? 86400 : CACHE_S}` } }));
   if (keep && plain && !out.none) await store.put(await sameQ(q), new Response(JSON.stringify({ src, ...out }), { headers: { 'Cache-Control': `max-age=${web2 ? 86400 : CACHE_S}` } }));
   // how long each part took, for developers (the chat shows it to them only)
-  return [200, { src, ...out, cached: false, left, ...(why.length ? { why } : {}), ms: { find: t0 - now, ans: t1 - t0, ver: Date.now() - t1 } }];
+  return [200, { src, ...out, cached: false, left, ...(weak ? { weak: 1 } : {}), ...(why.length ? { why } : {}), ms: { find: t0 - now, ans: t1 - t0, ver: Date.now() - t1 } }];
 }

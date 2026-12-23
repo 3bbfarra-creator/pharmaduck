@@ -2,12 +2,13 @@ import { twPost } from '@/lib/tweaks';
 import { devRun } from '@/lib/devRun';
 import { searchNotes } from '@/lib/duck';
 import { questionsFor } from '@/lib/xpDoors';
+import { molQuestions, molPic } from '@/lib/molPic';
 
 /* The run of «امتحن Quack» (components/DuckEval.jsx draws it), in the background: lib/devRun.js.
    res: { at, beat, n, want: { subj, n, models }, rows: { id: { ok, bad, none, err, ms, wrong, k: questions finished, stop } }, qs, ids, end }
    qs and ids (the questions, and the notes found for each) are kept until the run is whole, so one that was cut goes on
    with the very same questions. */
-export const MODELS = [['gemini', 'Gemini Flash-Lite'], ['gemini2', 'Gemini Flash'], ['gemma', 'Gemma 4 26B'], ['gemma4', 'Gemma 4 31B'], ['qwen', 'Groq · Qwen 3'], ['openrouter', 'OpenRouter · GLM'], ['openrouter2', 'OpenRouter · INTELLECT-4'], ['groq', 'Groq · GPT-OSS 20B'], ['groq2', 'Groq · GPT-OSS'], ['cf', 'Cloudflare · Llama'], ['cf2', 'Cloudflare (2)'], ['gemini31', 'Gemini 3.1 Flash-Lite'], ['helium', 'Gemini Helium'], ['particle', 'Kilo · Particle-1'], ['kilo', 'Kilo']];
+export const MODELS = [['gemini', 'Gemini Flash-Lite'], ['gemini2', 'Gemini Flash'], ['gemini36', 'Gemini 3.6 Flash'], ['gemini3p', 'Gemini 3 Flash'], ['hydrogen', 'Gemini 4 Hydrogen'], ['helium', 'Gemini Helium'], ['gemma', 'Gemma 4 26B'], ['gemma4', 'Gemma 4 31B'], ['qwen', 'Groq · Qwen 3'], ['openrouter', 'OpenRouter · GLM'], ['openrouter2', 'OpenRouter · INTELLECT-4'], ['groq', 'Groq · GPT-OSS 20B'], ['groq2', 'Groq · GPT-OSS'], ['cf', 'Cloudflare · Llama'], ['cf2', 'Cloudflare (2)'], ['gemini31', 'Gemini 3.1 Flash-Lite'], ['helium', 'Gemini Helium'], ['particle', 'Kilo · Particle-1'], ['kilo', 'Kilo']];
 const L = 'abcdefgh';
 
 // a fixed shuffle, so every model and every run gets the same questions
@@ -48,7 +49,7 @@ export function letterOf(a, q) {
   return one >= 0 ? one : named(s.split('\n').slice(0, 3).join(' '));
 }
 
-const OUT = ['full', 'nokey', 'nomodel', 'busy'];   // no use asking this model again now
+const OUT = ['full', 'nokey', 'nomodel', 'busy', 'blind'];   // no use asking this model again now
 export const nameOf = (id) => (MODELS.find((m) => m[0] === id) || [id, id])[1];
 const whole = (r, id) => { const x = r.rows[id]; return !!x && (!!x.stop || x.k >= r.n); };
 // a model that was only busy, or out for its day, can be finished later («كمّل»)
@@ -62,11 +63,11 @@ async function work(cut, want, T) {
   if (!r) {
     T.busy('بجمع الأسئلة…');
     const all = [];
-    for (const s of want.subj) { try { (await questionsFor(s)).forEach((q) => { if (q.o.length <= 8 && q.q.length < 900) all.push(q); }); } catch { /* skip */ } }
-    const qs = pickSome(all, want.n).map(({ q, o, a }) => ({ q, o, a }));
+    for (const s of want.subj) { try { (await (s === 'draw' ? molQuestions() : questionsFor(s))).forEach((q) => { if (q.o.length <= 8 && q.q.length < 900) all.push(q); }); } catch { /* skip */ } }
+    const qs = pickSome(all, want.n).map(({ q, o, a, mol }) => ({ q, o, a, ...(mol ? { mol } : {}) }));
     if (!qs.length || T.stopped()) return;
     const ids = [];
-    for (const q of qs) { let f = []; try { f = await searchNotes(q.q + ' ' + q.o.join(' '), '', 8); } catch { /* none */ } ids.push(f.map((d) => d.i).filter((x) => typeof x === 'number')); }
+    for (const q of qs) { if (q.mol) { ids.push([]); continue; } let f = []; try { f = await searchNotes(q.q + ' ' + q.o.join(' '), '', 8); } catch { /* none */ } ids.push(f.map((d) => d.i).filter((x) => typeof x === 'number')); }
     if (T.stopped()) return;
     r = { at: Date.now(), n: qs.length, want, rows: {}, qs, ids };
   }
@@ -79,7 +80,7 @@ async function work(cut, want, T) {
       const q = r.qs[row.k];
       T.busy(`${nameOf(id)}: ${row.k + 1} من ${r.n}`);
       let x = null;
-      try { x = await T.retry(() => twPost('/duck/eval', { q: textOf(q), ids: r.ids[row.k], m: id })); } catch (e) {
+      try { const img = q.mol ? await molPic(q.mol) : undefined; x = await T.retry(() => twPost('/duck/eval', { q: textOf(q), ids: r.ids[row.k], m: id, img })); } catch (e) {
         if (T.stopped()) break;   // this question is asked again when the run goes on
         x = { err: e.code || 'net' };
       }
@@ -98,8 +99,8 @@ async function work(cut, want, T) {
         else {
           if (got < 0) row.none++; else row.bad++;
           // why it was wrong, as a model of another provider sees it (worker duck.js whyWrong)
-          let why = '';
-          try { why = (await twPost('/duck/eval', { q: textOf(q), ids: r.ids[row.k], m: id, right: q.o[q.a], a: String(x.a).slice(0, 1500) })).cause || ''; } catch { /* nobody could say */ }
+          let why;
+          if (!q.mol) try { why = (await twPost('/duck/eval', { q: textOf(q), ids: r.ids[row.k], m: id, right: q.o[q.a], a: String(x.a).slice(0, 1500) })).cause || ''; } catch { why = ''; /* nobody could say */ }
           row.wrong.push({ why, q: q.q, right: q.o[q.a], got: got >= 0 ? q.o[got] : '', a: String(x.a).slice(0, 600) }); }
       }
       row.k++;

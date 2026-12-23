@@ -6,7 +6,7 @@ import { MessageCircleQuestion, BookOpen, FileText, Repeat, LoaderCircle, ArrowR
 import { useLanguage } from '@/hooks/useLanguage.jsx';
 import QuackDuck, { DuckWalk } from '@/components/QuackDuck.jsx';
 import { twIsDev } from '@/lib/tweaks';
-import { askDuck, chapterAsk, chapters, stepsOf, seePic, words, routeMsg, foldChat, readyQs, matchReady } from '@/lib/duck';
+import { askDuck, myKey, chapterAsk, chapters, stepsOf, seePic, words, routeMsg, foldChat, readyQs, matchReady } from '@/lib/duck';
 import { cardsOf, cardOf, applyEdit } from '@/lib/duckEdit';
 import { deckAsk, newDeck } from '@/lib/duckDeck';
 import DuckDeck from '@/components/DuckDeck.jsx';
@@ -369,7 +369,7 @@ export default function DuckChatPage() {
         const md = /[0-9٠-٩]/.test(text) ? { mode: 'calc', calcNone: 1 } : {};
         const r2 = await askDuck(text, from.split('?')[0], md.mode ? [] : turns(base), { mode: md.mode, mean: opt.mean, mem: memOf(base), how: howRef.current });
         reply = { a: r2.a, by: r2.by, src: r2.src || [], left: r2.left, chk: r2.chk, ...md };
-      } else reply = { a: r.a, by: r.by, src: r.src || [], left: r.left, ...(r.chk ? { chk: r.chk } : {}), ...(opt.seen && r.chk ? { seen: opt.seen } : {}), ...(r.ms && twIsDev() ? { ms: { ...(opt.waited ? { see: opt.waited } : {}), ...r.ms } } : {}), ...(r.ask ? { ask: { ...r.ask, again: opt.mode === 'again' ? 1 : 0 } } : {}), ...(opt.mode === 'talk' ? { talk: 1 } : {}), ...(opt.cmp ? { cmp: opt.cmp } : {}), ...(opt.step ? { step: opt.step } : {}), ...(TEXT.has(opt.mode) || opt.mode === 'web' ? { mode: opt.mode } : {}), ...(opt.look ? { look: opt.look, des: opt.des || '', info: opt.info || {} } : {}), ...(opt.file && !r.none ? { file: { ...opt.file, ...(r.size ? { got: r.size } : {}), ...(r.refs ? { refs: r.refs, tell: r.tell || [] } : {}) } } : {}) };
+      } else reply = { a: r.a, by: r.by, src: r.src || [], left: r.left, ...(r.chk ? { chk: r.chk } : {}), ...(opt.seen && r.chk ? { seen: opt.seen } : {}), ...(r.weak && !myKey() ? { weak: 1 } : {}), ...(r.ms && twIsDev() ? { ms: { ...(opt.waited ? { see: opt.waited } : {}), ...r.ms } } : {}), ...(r.ask ? { ask: { ...r.ask, again: opt.mode === 'again' ? 1 : 0 } } : {}), ...(opt.mode === 'talk' ? { talk: 1 } : {}), ...(opt.cmp ? { cmp: opt.cmp } : {}), ...(opt.step ? { step: opt.step } : {}), ...(TEXT.has(opt.mode) || opt.mode === 'web' ? { mode: opt.mode } : {}), ...(opt.look ? { look: opt.look, des: opt.des || '', info: opt.info || {} } : {}), ...(opt.file && !r.none ? { file: { ...opt.file, ...(r.size ? { got: r.size } : {}), ...(r.refs ? { refs: r.refs, tell: r.tell || [] } : {}) } } : {}) };
       // an answer with nothing in it is never shown as one (owner, 2026-12-22)
       if (!/[\p{L}\p{N}]/u.test(String(reply.a || '').replace(/\[\d{1,2}\]/g, ''))) reply = { a: t('duck.noAnswer'), by: 'duck', src: [], left: reply.left, chk: { v: 'none', no: 1, lines: ['out'], nums: [] } };
     } catch (x) {
@@ -1000,6 +1000,7 @@ export default function DuckChatPage() {
               {m.quick && m.quick.length > 0 && i === msgs.length - 1 && (
                 <div className="pd-dkc-chips">{m.quick.map((x) => <button type="button" key={x} onClick={() => send(x)} disabled={busy}><span dir="auto">{x}</span></button>)}</div>
               )}
+              {m.weak && i === msgs.length - 1 && <details className="pd-dkc-weak"><summary>{t('duck.weak')}</summary><DuckKey t={t} /></details>}
               {m.by === 'cf' && <p className="pd-dk-dim">{t('duck.backup')}</p>}
               {m.mode && m.mode !== 'web' && <PaperBtn m={m} q={(msgs[i - 1] && msgs[i - 1].t) || ''} t={t} />}
               {(() => {

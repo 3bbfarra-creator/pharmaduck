@@ -16,7 +16,7 @@ const writeJ = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); ret
 /* ---------- loading the site's own data files (App.jsx loadScript, so the developers' corrections apply) ---------- */
 const QV = '20261214';
 const loaded = {};
-const loadFile = (path) => {
+export const loadFile = (path) => {
   if (!loaded[path]) {
     const src = `${path}?v=${QV}`;
     loaded[path] = (window.pdLoadScript ? window.pdLoadScript(src) : new Promise((ok, no) => {

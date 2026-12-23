@@ -781,9 +781,9 @@ await item(41, 'a wrong exam answer gets its cause, and «it was there» needs t
   S = { main: 'not json' };
   return all({ think: await go({ quote: line, misread: false }) === 'think', read: await go({ quote: line, misread: true }) === 'read', find: await go({ quote: '', misread: false }) === 'find', madeUp: await go({ quote: 'words that are in no passage at all', misread: false }) === 'find' });
 });
-await item(42, 'Google\'s 20-a-day models: first for a hard question, last for an easy one', async () => {
+await item(42, 'Google\'s 20-a-day models: first for a drawing and a risky question, last for the others', async () => {
   const { orderOf } = await from(path.join(SRC, 'duck.js')), few = ['gemini2', 'gemini36', 'gemini3p', 'hydrogen', 'helium'], ids = (x) => orderOf(x).map((m) => m.id), easy = ids(false);
-  return all({ easyLast: easy.slice(-5).every((x) => few.includes(x)), all: new Set(easy).size === ids(true).length, hard: few.includes(ids('hard')[0]), risky: few.includes(ids(true)[0]), check: ids('check').slice(-5).every((x) => few.includes(x)) });
+  return all({ easyLast: easy.slice(-5).every((x) => few.includes(x)), all: new Set(easy).size === ids(true).length, hard: ids('hard').slice(-5).every((x) => few.includes(x)), draw: few.includes(ids('look')[0]), risky: few.includes(ids(true)[0]), check: ids('check').slice(-5).every((x) => few.includes(x)) });
 });
 await item(43, 'a hard question is prepared from several sections only when another provider read it, and goes when one of them changes', async () => {
   const { DatabaseSync } = await import('node:sqlite'), L = new DatabaseSync(':memory:'), R = await import(pathToFileURL(path.join(SRC, 'duckReady.js')) + '?43'), St = await from(path.join(SRC, 'duckStore.js'));
@@ -868,6 +868,29 @@ await item(48, 'the prepared answers wait while a student asks; text leaves Qwen
   await D3.duck('/duck/ask', { id: 'dev1', q: 'شو آلية الـ furosemide؟', ids: near(/furosemide/i).slice(0, 2) }, env(), Date.now(), '1.1.1.1', 'https://x');
   const after = await D3.duckNight(env(), Date.now()), at = (x) => D3.orderOf(x).findIndex((m) => m.id === 'qwen');
   return all({ worked: !before || before.rest !== 'asking', rests: after.rest === 'asking', text: at(false) > 8 && at('check') > 8, pictures: at('look') < 4 });
+});
+
+await item(49, 'the strong models are kept for drawings: a student\'s first few of the day, never a table or a written question', async () => {
+  const g0 = globalThis.fetch, D5 = await import(pathToFileURL(path.join(SRC, 'duck.js')) + '?49'), j = (x) => new Response(JSON.stringify(x), { headers: { 'content-type': 'application/json' } });
+  const NAMES = ['gemini-3.6-flash', 'gemini-flash-lite-latest', 'gemma-4-31b-it'], FLASH = NAMES[0], T8 = '1. [رسمة] حلقتين', TABLE = 'Drug: A | Dose: 5 mg\nDrug: B | Dose: 7 mg';
+  let first = '', n = 0, down = false;
+  globalThis.fetch = async (u, o = {}) => {
+    u = String(u);
+    if (!/generativelanguage/.test(u)) return g0(u, o);
+    if (!o.body) return j({ models: NAMES.map((x) => ({ name: 'models/' + x, supportedGenerationMethods: ['generateContent'] })) });
+    const m = u.match(/models\/([^:]+):/)[1];
+    if (/inline_?data/i.test(o.body)) first = first || m;
+    if (down && m === FLASH) return new Response('{}', { status: 400 });
+    return j({ candidates: [{ content: { parts: [{ text: 'هاد الـ diazepam [مرفق]' }] } }] });
+  };
+  const go = async (seen, gkey) => { first = ''; S = { main: 'x' }; const r = await D5.duck('/duck/ask', { id: 'dev1', q: 'شو اسم هاد؟ ' + n++, img: 'data:image/jpeg;base64,DDDD', seen, gkey }, env({ GEMINI_API_KEY: 'x', GROQ_API_KEY: '', DUCK_DRAW_DAY: '2' }), Date.now(), '1.1.1.1', 'https://x'); return { m: first, weak: !!r[1].weak, used: use.get('dr:dev1') || 0 }; };
+  try {
+    cache.clear(); use.clear();
+    const table = await go(TABLE), a = await go(T8), b = await go(T8), c = await go(T8), own = await go(T8, 'E'.repeat(39));
+    use.clear(); down = true; const failed = await go(T8);
+    return all({ table: table.m !== FLASH && !table.used && !table.weak, first: a.m === FLASH && !a.weak && a.used === 1, second: b.m === FLASH, third: c.m === 'gemma-4-31b-it' && c.weak, own: own.m === FLASH && !own.weak, back: failed.weak && !failed.used,
+      hard: D5.orderOf('hard').slice(0, 7).every((m) => !['gemini2', 'gemini36', 'gemini3p', 'helium', 'hydrogen'].includes(m.id)), noDup: ['hard', 'look', 'look2', 'scan'].every((x) => { const l = D5.orderOf(x).map((m) => m.id); return new Set(l).size === l.length; }) });
+  } finally { globalThis.fetch = g0; }
 });
 
 // the student's own Gemini key (owner, 2026-12-22)

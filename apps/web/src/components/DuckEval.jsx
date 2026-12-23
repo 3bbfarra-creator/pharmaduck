@@ -9,7 +9,7 @@ import { MODELS, nameOf, useEval, startEval, stopEval, openEval, canGoOn } from 
    chat would find for them, and the answer's letter is compared with the right one. So the chain is ordered by numbers,
    and a change to the prompt or the search can be measured. Every model gets the same questions (a fixed shuffle). */
 
-const SUBJ = { pharma: 'الفارما', tox: 'السموم', rx: 'المداواة', phys: 'الباثوفسيو', gen: 'الجينات', dd: 'تصميم الأدوية', med: 'الكيمياء الدوائية', org: 'العضوية' };
+const SUBJ = { pharma: 'الفارما', tox: 'السموم', rx: 'المداواة', phys: 'الباثوفسيو', gen: 'الجينات', dd: 'تصميم الأدوية', med: 'الكيمياء الدوائية', org: 'العضوية', draw: 'رسومات' };   // draw: lib/molPic.js
 
 const WHY = { find: 'المعلومة ما كانت بالمقاطع', read: 'فهم السؤال غلط', think: 'المعلومة كانت قدامه وغلط بالتفكير', '': 'ما انعرف السبب' };
 const whys = (r) => Object.keys(WHY).map((k) => [k, r.wrong.filter((w) => w.why === k).length]).filter(([, n]) => n);
@@ -33,7 +33,7 @@ export default function DuckEval() {
       <h2><GraduationCap size={18} /> امتحن «Quack»</h2>
       <p className="pd-dv-dim">بيبعت أسئلة من بنوك الموقع والامتحانات السابقة (جوابها معروف) لكل موديل، مع نفس مقاطع الشرح اللي بيلاقيها الشات، وبيحسب نسبة الصح. كل سؤال بياخد من يوم الموديل نفسه، مش من أسئلة الطلاب. بيضل شغال وإنت بصفحات الموقع التانية، ولو سكّرت الموقع بيكمّل من نفس السؤال لما ترجع لهون.</p>
       <div className="pd-dke-opts">
-        <div>{Object.entries(SUBJ).filter(([k]) => QBANKS[k]).map(([k, v]) => <button type="button" key={k} disabled={!!busy} className={on.subj.includes(k) ? 'on' : ''} onClick={() => tog(subj, setSubj, k)}>{v}</button>)}</div>
+        <div>{Object.entries(SUBJ).filter(([k]) => QBANKS[k] || k === 'draw').map(([k, v]) => <button type="button" key={k} disabled={!!busy} className={on.subj.includes(k) ? 'on' : ''} onClick={() => tog(subj, setSubj, k)}>{v}</button>)}</div>
         <div>{[10, 20, 40].map((x) => <button type="button" key={x} disabled={!!busy} className={on.n === x ? 'on' : ''} onClick={() => setN(x)}>{x} سؤال</button>)}</div>
         <div>{MODELS.map(([k, v]) => <button type="button" key={k} disabled={!!busy} className={on.models.includes(k) ? 'on' : ''} onClick={() => tog(models, setModels, k)}>{v}</button>)}</div>
       </div>
@@ -49,7 +49,7 @@ export default function DuckEval() {
           <p className="pd-dv-dim">{new Date(run.at).toLocaleString('ar')} · {run.n} سؤال</p>
           {rows.map((r) => (
             <div key={r.id} className={'pd-dkm-row ' + (r.done && r.ok / r.done >= 0.8 ? 'ok' : r.done && r.ok / r.done >= 0.6 ? 'warn' : 'bad')}>
-              <span className="pd-dkm-name"><b>{nameOf(r.id)}</b><small>{r.stop ? { full: 'خلص يومه', nokey: 'ما في مفتاح', nomodel: 'الموديل مش متوفر', busy: 'مزحوم عندهم، جرّب بعد ربع ساعة' }[r.stop] : `${r.done ? Math.round((r.done ? r.ms / r.done : 0) / 100) / 10 : 0} ث للسؤال`}</small></span>
+              <span className="pd-dkm-name"><b>{nameOf(r.id)}</b><small>{r.stop ? { blind: 'ما بيشوف صور', full: 'خلص يومه', nokey: 'ما في مفتاح', nomodel: 'الموديل مش متوفر', busy: 'مزحوم عندهم، جرّب بعد ربع ساعة' }[r.stop] : `${r.done ? Math.round((r.done ? r.ms / r.done : 0) / 100) / 10 : 0} ث للسؤال`}</small></span>
               <span className="pd-dkm-st"><b>{r.done ? Math.round((100 * r.ok) / r.done) : 0}%</b><small>صح {r.ok} · غلط {r.bad} · ما حسم {r.none}{r.err ? ` · ما رد ${r.err}` : ''}</small>{whys(r).map(([k, n]) => <small key={k}>{WHY[k]}: {n}</small>)}</span>
               {r.wrong.length > 0 && <button type="button" className="pd-dke-more" onClick={() => setOpen(open === r.id ? '' : r.id)}>{open === r.id ? 'سكّر' : 'شوف الغلط'}</button>}
               {open === r.id && (
