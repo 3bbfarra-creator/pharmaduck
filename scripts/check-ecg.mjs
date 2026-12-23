@@ -136,5 +136,25 @@ if (D.cases) {
   }
   Object.entries(by).forEach(([l, ids]) => { if (ids.size < 2) bad(`البداية ${l}`, `بيطلع بس مع ${[...ids]}`); });
 }
+/* الشرائط الحقيقية: مصدر ورقم وترخيص، 10 ثواني، قيم منطقية، وولا وحدة من الحالات اللي ما إلها رمز بالقاعدتين.
+   ECG_TRY=<مجلد build-ecg-real --try> بيفحص نسخة التجربة بدل اللي بالريبو */
+{
+  const at = process.env.ECG_TRY, w = at ? {} : win, read = (f) => fs.readFileSync(at ? `${at}/${f}` : new URL(f, DIR), 'utf8');
+  for (const f of at ? ['ecg-data.js', 'ecg-real.js'] : ['ecg-real.js']) new Function('window', read(f))(w);
+  const { REAL, REAL_DB } = w.PD_ECG, X = w.PD_ECG_REAL, DRAWN = ['hyperk', 'hypok', 'hypoca', 'hyperca', 'hypomg', 'digtox', 'tca', 'torsades'];
+  if (Object.keys(REAL).sort().join() !== Object.keys(X).sort().join()) bad('حقيقي', 'REAL و ecg-real.js مش نفس الحالات');
+  for (const [id, r] of Object.entries(REAL)) {
+    const b = REAL_DB[r.db], say = (m) => bad(`حقيقي ${id}`, m);
+    if (!b || !b.n || !b.lic || !/^https:/.test(b.lic[1]) || !b.cut || !b.cite.length || !(r.rec > 0)) say('ناقص مصدر أو رقم أو ترخيص');
+    if (!D.P[id] || DRAWN.includes(id)) say('هالحالة لازم تضل مرسومة');
+    if (!r.look || Object.keys(r).some((k) => !['db', 'rec', 'leads', 'look', 'r', 'on', 'site', 'not'].includes(k))) say('ناقص look أو فيها إشي زيادة');
+    r.leads.forEach((l) => { const s = X[id] && X[id][l]; if (!s) return say(`ما في ${l}`); const v = E.unpack(s); if (v.length !== 10 * E.FS) say(`${l}: ${v.length / E.FS} ثانية`); if (v.some((x) => !(Math.abs(x) <= 5))) say(`${l}: قيمة برّا ±5 mV`); if (Math.max(...v) - Math.min(...v) < 0.2) say(`${l}: خط مستوي`); });
+  }
+  if (Object.keys(REAL).length >= 6) for (let i = 0; i < SEEDS; i++) win.pdEcgLab.realRounds({ E, D, REAL }).forEach((q) => {
+    const of = (x) => REAL[x].on || REAL[x].leads;
+    if (new Set(q.o).size !== 4 || !q.o.includes(q.id) || q.o.some((x) => !REAL[x]) || !q.o.some((x) => x !== q.id && of(x).includes(q.lead)) || q.o.some((x) => (REAL[q.id].not || []).includes(x) || (REAL[x].not || []).includes(q.id))) bad('لعبة الحقيقي', `${q.id} ${q.lead}: ${q.o}`);
+  });
+  if (read('ecg-real.js').length > 300 * 1024) bad('ecg-real.js', 'أكبر من 300 KB');
+}
 console.log(fails.length ? fails.join('\n') : `✓ ${Object.keys(D.P).length} حالة × ${SEEDS} seed، علاقات الـ leads، والنصوص`);
 process.exit(fails.length ? 1 : 0);
