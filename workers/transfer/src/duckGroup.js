@@ -4,7 +4,7 @@
 // not goes out, with one line that says so. A warning («ممنوع للحامل») stays: it points the safe way. The same for a G6PD deficiency and
 // heart failure, and what the patient is allergic to goes out with its family (duckFamily.js).
 import { subsOf, meet } from './duckNames.js';
-import { ar, found, names as named1, idOf, partsOf, inFam, saysFam, allergyOf, isAllergen, crossOf, crossFams, FAMS, ALLERGIC } from './duckFamily.js';
+import { ar, found, names as named1, idOf, partsOf, inFam, famsOf, saysFam, allergyOf, isAllergen, crossOf, crossFams, FAMS, ALLERGIC } from './duckFamily.js';
 import { MINE } from './duckTrust.js';
 import { mend, CLAUSE, hasAmount } from './duckDose.js';
 
@@ -117,10 +117,16 @@ const offered = (a, asked) => { const mine = subsOf(asked), done = new Set(); re
 const XTALK = /cross|تصالب/i, XBAD = /anaphyla|severe|immediate|side.chain|avoid|caution|شديد|تجنب|حذر|%/gi;
 const REP = { pen: 'penicillin', ceph: 'cephalexin', penem: 'meropenem' };
 const NEAR = { pen: ['ceph'], ceph: ['pen'], penem: ['pen', 'ceph'] };
+// «→Has no cross-reactivity with penicillin or cephalosporins», of aztreonam: both families are what it is not close to, so it says nothing
+// of the two together (the live site gave it as the reason a cephalosporin is fine after anaphylaxis, 2026-12-23)
+const NOX = /(?:\bno|without|lacks?|ما (?:في|اله|الها|عنده|بيعمل)|بدون|لا يوجد|ليس (?:له|هناك))\s+(?:\S+\s+){0,3}(?:cross|تصالب)/i, NOX_WITH = /(?:\bno|without|lacks?|ما (?:في|اله|الها)|بدون|لا يوجد|ليس له)\s+(?:\S+\s+){0,3}(?:cross[- ]?\S*|تصالب\S*)\s+(?:with|to|مع)(?![\p{L}])/iu;
 export function crossSays(al, secs, w = '') {
   let best = null;
   for (const k of crossFams(al)) secs.forEach((d, n) => String(d.t || '').split(/\n|(?<=[.؛])\s+/).forEach((u) => {
     const all = `${d.h || ''} ${d.en || ''} ${u}`, other = NEAR[k].find((f) => saysFam(REP[f], u) && FAMS[f][0].test(ar(u))) || (w && found(u).some((x) => idOf(x.w) === idOf(w)));
+    const nox = ar(u).match(NOX_WITH), before = nox ? ar(u).slice(0, nox.index) : '';
+    if (nox && !Object.values(FAMS).some((f) => f[0].test(before)) && !found(before).some((d) => famsOf(d.w).some((f) => f === k || NEAR[k].includes(f)))) return;
+    if (al.severe && NOX.test(ar(u))) return;   // no reason to take it after anaphylaxis
     if (!other || !saysFam(REP[k], all) || !(XTALK.test(ar(u)) || (ALLERGIC.test(ar(u)) && /anaphyla|severe|شديد/i.test(ar(u))))) return;
     // a sentence with a number, or that says when to avoid it, before one that only names the thing
     const v = (XTALK.test(ar(u)) ? 3 : 0) + (/\d ?%/.test(u) ? 1 : 0) + new Set((ar(u).match(XBAD) || []).map((x) => x.toLowerCase())).size - (u.length > 320 ? 2 : 0) - (/[?؟]\s*$/.test(u) || u.length < 50 || /\bwe (?:\w+ )?(?:focus|review|aim|describe|discuss|sought|evaluate)|\bthis (?:review|article|paper|study)|\bobjective/i.test(u) ? 4 : 0);
@@ -151,7 +157,7 @@ export function cautions(a, groups, secs, asked, crossed = []) {
   const near = [...crossed, ...offered(a, asked).map((d) => d.w).filter((w) => crossOf(al, w).length)];
   if (near.length && !lines.some((l) => XTALK.test(ar(l)) && /\[\d/.test(l) && near.some((w) => spots(l, w).length || saysFam(w, l)) && !crossed.length)) {
     const en = lead === 'Note', x = near.map((w) => crossSays(al, secs, w)).find(Boolean), kin = al.name(en)[0], l = Array.from(new Set(near.map((w) => w[0].toUpperCase() + w.slice(1)))).join(en ? ', ' : '، ');
-    const say = x ? `«${(x.u.length > 300 ? x.u.slice(0, 300).replace(/\s+\S*$/, '') + '…' : x.u).replace(/\[\d+\]/g, '').replace(/^[\s•*-]+/, '')}» [${x.n + 1}]` : '';
+    const say = x ? `«${(x.u.length > 300 ? x.u.slice(0, 300).replace(/\s+\S*$/, '') + '…' : x.u).replace(/\[\d+\]|\(#[^)]*\)/g, '').replace(/^[\s•*-]+/, '')}» [${x.n + 1}]` : '';
     if (al.severe) out.push(en ? `Note: ${l} is not an ordinary option in a severe ${kin}: ${say || 'I found no reliable source on the cross-reactivity, so it is the doctor\'s decision.'}` : `انتبه: ${l} مش خيار عادي مع حساسية شديدة ${kin.replace(/^لحساسية /, 'من ')}، والقرار للطبيب: ${say || 'ما لقيت مصدر موثوق بيحكي عن الـ cross-reactivity بينهم.'}`);
     else out.push(say ? `${lead}: ${say}` : en ? `Note: ${l} may cross-react in a ${kin}, and I found no reliable source on it: check with the doctor.` : `انتبه: في احتمال cross-reactivity بين ${l} والبنسلين، وما لقيت مصدر موثوق عنها، فاسأل الطبيب.`.replace('والبنسلين', `و${kin.replace(/^لحساسية /, '')}`));
   }
@@ -160,7 +166,14 @@ export function cautions(a, groups, secs, asked, crossed = []) {
 // is a drug still offered in what is left of the answer?
 export function offersAny(a, asked) {
   const mine = subsOf(asked);
-  return String(a).split('\n').some((l) => { if (isGroupNote(l)) return false; const ds = found(l), r = rolesOf(l, ds); return ds.some((d, i) => r[i] !== 'ban' && !meet(subsOf(d.w), mine) && !(d.cls && r[i] !== 'offer')); });
+  return String(a).split('\n').some((l) => { if (isGroupNote(l) || /^(?:انتبه|Note): /.test(l)) return false; const ds = found(l), r = rolesOf(l, ds); return ds.some((d, i) => r[i] !== 'ban' && !meet(subsOf(d.w), mine) && !(d.cls && r[i] !== 'offer')); });
+}
+// «في حال عدم فعالية الخيارات السابقة، …» as the first line, once what stood before it was cut
+export function startsHere(a) {
+  const ls = String(a).split('\n'), i = ls.findIndex((l) => l.trim()), l = ls[i] || '', k = l.search(/[،,]\s/);
+  if (k < 0 || k > 90 || found(l.slice(0, k)).length || !found(l.slice(k)).length || !/(?:ال)?(?:خيارات|ادويه|بدائل|علاجات|options?|drugs?|choices?)\s+(?:السابق|المذكور|اللي فوق|above|mentioned)|(?:previous|above|these|other)\s+(?:options?|drugs?|choices?)/i.test(ar(l.slice(0, k)))) return a;
+  ls[i] = l.slice(k + 1).trim().replace(/^[a-z]/, (c) => c.toUpperCase());
+  return ls.join('\n');
 }
 // a warning with its source, about a drug
 export const warnsAny = (a) => String(a).split('\n').some((l) => { if (isGroupNote(l) || !/\[\d/.test(l)) return false; const ds = found(l), r = rolesOf(l, ds); return r.includes('ban'); });
@@ -259,7 +272,8 @@ export function groupGuard(a, groups, secs, own, asked) {
       const named = (d) => (al.ids.has(d.id) || d.cls || isMine(d)) && !dosed && (role(d) !== 'offer' || ALLERGIC.test(x.slice(Math.max(0, d.at - 25), d.end + 14)));
       // «لكنه بيضل خطر على اللي عندهم حساسية NSAIDs»: the rest of what was said of the drug that went
       if (was && /^(?:لكن|بس |كون|لان|حيث|but |because )/i.test(x.trim()) && ds.every((d) => named(d) && role(d) !== 'ban')) { open = !/\.\s*(?:\[\d+\]\s*)*$/.test(c); return null; }
-      const sick = ds.filter((d) => (allergen(d) || (!d.cls && cross(d, l))) && role(d) !== 'ban' && !named(d));
+      // the family itself, offered after a severe allergy or said to have no cross-reactivity, goes as its drugs do
+      const sick = ds.filter((d) => role(d) !== 'ban' && (d.cls && cross(d, c) && !allergen(d) ? role(d) === 'offer' || NOX.test(x) : (allergen(d) || (!d.cls && cross(d, l))) && !named(d)));
       if (!sick.length && bans(c) && !ds.some((d) => role(d) === 'offer')) return c;
       const safe = SAFE.test(ar(c)) || (groups.length > 0 && GROUPS[groups[0]][0].test(ar(c)));
       // «تأكد من حساسية السيفالوسبورين» offers nothing
@@ -275,7 +289,7 @@ export function groupGuard(a, groups, secs, own, asked) {
       if (ds.every((d) => bad.includes(d) || (role(d) === '' && named(d)))) { open = !/\.\s*(?:\[\d+\]\s*)*$/.test(c); return null; }
       // «Nitrofurantoin أو TMP-SMX»: only the one with no source
       return bad.sort((x, y) => y.at - x.at).reduce((s, d) => {
-        const pre = s.slice(0, d.at).replace(/(?:\s*(?:أو|او|or|and|و|\/|\+)\s*)?(?:الـ?\s*)?$/iu, ''), post = s.slice(d.end).replace(/^\s*\([^)]*\)/, '').replace(ITS_DOSE, '');
+        const pre = s.slice(0, d.at).replace(/(?:\s*(?:أو|او|or|and|و|\/|\+)\s*)?(?:الـ?\s*)?$/iu, '').replace(ds.some((y) => y.at > d.at && !bad.includes(y)) ? /$^/ : /[,،]?\s*(?<![\p{L}])(?:such as|like|including|for example|e\.g\.,?|زي|مثل|متل)\s*$/iu, ''), post = s.slice(d.end).replace(/^\s*\([^)]*\)/, '').replace(ITS_DOSE, '');
         return ds.some((y) => y.at < d.at && !bad.includes(y)) ? pre + post : (pre.trim() ? pre + ' ' : pre) + post.replace(/^\s*(?:أو|او|or|and|و|\/|\+)\s*/iu, '');
       }, c);
     }).filter((c) => c !== null).join(' ');
@@ -289,6 +303,7 @@ export function groupGuard(a, groups, secs, own, asked) {
     if (!x || /[:：]\**\s*$/.test(x)) return;
     const refs = Array.from(new Set(l.match(/\[\d{1,2}\]/g) || [])).filter((r) => !x.includes(r)).join('');
     if (refs) x += ' ' + refs;
+    x = x.replace(/(\[\d{1,2}\])(?:\s*\1)+/g, '$1');
     if (l.includes(MINE) && !x.includes(MINE)) x += ' ' + MINE;
     out.push(head + x);
   });

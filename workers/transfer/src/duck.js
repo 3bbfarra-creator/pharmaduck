@@ -33,7 +33,7 @@ import { memory, MEM_MAX, best, fuse, CHECK_ASK, cutCheck, checkOf, missed, miss
 import { applyVer, lineCheck, numCheck, riskyOf, VERIFY_SYS, verifyPrompt, verifyOf, semantic, embedMissing, flat, hashes, ensureTrust, fixKey, fixOf, tidyRefs, tidyText, strayWords, dropWords, MINE, noRefs, hasRefs, plainSay, manyAsked, tagged, noTag, hollow, dropWeak, recount } from './duckTrust.js';
 import { spell } from './duckSay.js';
 import { doseGuard, isDoseNote as isDose1, isCutNote, hasAmount } from './duckDose.js';
-import { groupGuard, groupsOf, isGroupNote, missed as unsaid, groupEn, groupAr, cautions, silent, speaksOf, offersAny, warnsAny, noAlt, isSpecial, crossSays } from './duckGroup.js';
+import { groupGuard, groupsOf, isGroupNote, missed as unsaid, groupEn, groupAr, cautions, silent, speaksOf, offersAny, warnsAny, noAlt, isSpecial, crossSays, startsHere } from './duckGroup.js';
 import { allergyOf, crossFams } from './duckFamily.js';
 import { asksOf, joined, leftOut, noPart } from './duckParts.js';
 import { prove, needsProof, PROOF_SYS, readJson } from './duckProof.js';
@@ -1188,7 +1188,7 @@ function guarded(a, { secs, asked, full = asked, hist, own, web = false }) {
   const about = last + full.replace('(المقصود: ', '(');   // with the router's reading of it, in English
   const r = groupGuard(g.a, groupsOf(about), secs, own, about);
   const lc = lineCheck(r.a, secs, own, isDoseNote);
-  let b = recount(dropWeak(lc, secs), a);
+  let b = startsHere(recount(dropWeak(lc, secs), a));
   const warn = cautions(b, groupsOf(about), secs, about, r.crossed);
   if (warn.length) b += '\n' + warn.join('\n');
   const no = silent(b, groupsOf(about), secs, about);
@@ -1777,7 +1777,7 @@ async function duckOf(path, body, env, now, ip, origin) {
         let r2 = clean(g);
         r2 = dropWords(r2, strayWords(r2, q + ws.map((d) => d.t).join(' ')));
         const t2 = await lap('check', trust(env, day, { q: mean ? `${q}\n(المقصود: ${mean})` : q, a: tidyRefs(r2), secs: ws, hist, p: g.p, verify: true, dose: 'web', asked: q, how: hway }));
-        return t2.off || t2.noDrug || hollow(t2.a, r2, q, isDoseNote) || (asksDose ? !hasAmount(t2.a) : !subsOf(t2.a).size) ? null : t2;
+        return t2.off || t2.noDrug || hollow(t2.a, r2, q, isDoseNote) || (asksDose ? !hasAmount(t2.a) : !(isSpecial(qx) && offersAny(r2, qx) ? offersAny(t2.a, qx) : subsOf(t2.a).size)) ? null : t2;
       };
       let g = await lap('write', write()), t2 = await check1(g);
       // the sources are there and this writer did not use them: another one, once

@@ -1350,6 +1350,31 @@ await item(72, 'a citation after its sentence\'s point stays that sentence\'s; a
   return all({ back: /التكاليف \[S1\]\. في فلسطين/.test(a) && /لقلة الدواء \[S2\]\. ونتيجة/.test(a) && !/et al/.test(a), subject: /Salameh et al\. \[S2\] قاست/.test(b),
     again: job(mix, true) === null && !!job(mix, false), fine: !!job('استعملت الدراسة مقياس Hill-Bone Compliance to High Blood Pressure Therapy Scale ومقياس Beliefs and Medicines Questionnaire في عينة من مرضى الضغط في المراكز الصحية، وقارنت درجات الالتزام بين الرجال والنساء وبين الفئات العمرية المختلفة [S1].', true) }) || [a, b].join('\n');
 });
+await item(73, 'severe penicillin allergy, on the live site: the family is no option either, «no cross-reactivity with cephalosporins» said of another drug backs nothing, and an answer with no drug left says so', async () => {
+  const D = await import('../src/duckGroup.js'), F = await import('../src/duckFamily.js');
+  const q = 'A pregnant woman with penicillin anaphylaxis has a UTI. What would you give her?', al = F.allergyOf(q);
+  const secs = [{ h: 'UTI in pregnancy', t: 'In pregnancy nitrofurantoin is safe and first choice. Cefuroxime is an alternative.' }, { h: 'Aztreonam', t: 'Monobactam\n→Has no cross-reactivity with penicillin or cephalosporins for hypersensitivity reactions.' }];
+  const other = D.crossSays(al, secs, 'cefuroxime');
+  const said = D.crossSays(al, [{ h: 'x', t: 'There is about 2% cross-reactivity between penicillins and cephalosporins, so avoid them after anaphylaxis.' }], 'cefuroxime');
+  const a = 'For her, options that are considered safe in pregnancy include nitrofurantoin [1] or cephalosporins such as cefuroxime [1], noting that cephalosporins have no cross-reactivity for hypersensitivity reactions with penicillin in certain contexts [2], though careful clinical evaluation is needed.';
+  const g = D.groupGuard(a, ['preg'], secs, '', q);
+  const w = D.cautions('- Nitrofurantoin [1]', ['preg'], [secs[0], { h: 'Penicillin allergy', t: 'Early estimates of penicillin–cephalosporin cross-reactivity were 8%, and severe reactions happen.(#article-26892.r1)(#article-26892.r3)' }], q, ['cefuroxime']).join('\n');
+  // every drug of the web answer was a cephalosporin: another writer, or the sentence that says none was found
+  const web = [{ title: 'UTI in pregnancy', url: 'https://www.ncbi.nlm.nih.gov/books/NBK470195/', content: 'Cefalexin 500 mg twice daily is used for urinary tract infection in pregnancy. Penicillin and cephalosporin cross-reactivity is a risk after anaphylaxis.' }];
+  const r = await penAsk('حامل عندها حساسية شديدة من البنسلين ومعها التهاب بول، شو العلاج؟', '- Cefuroxime [1]', { tavily: web, web: '- Cefalexin 500 mg مرتين باليوم [1]' });
+  return all({ other: !other, said: !!said, drug: /nitrofurantoin/i.test(g.a), fam: !/cephalosporins/i.test(g.a), tail: !/such as\s*(?:\[|,|\.|$)/i.test(g.a), refs: !/#article/.test(w) && /8%/.test(w), none: /ما لقينا بديل/.test(r.a) });
+});
+await item(73, 'a line that opens on «الخيارات السابقة» with nothing before it starts at its drug', async () => {
+  const D = await import('../src/duckGroup.js');
+  const x = D.startsHere('في حال عدم فعالية الخيارات السابقة، يمكن استخدام Nitrofurantoin لعلاج التهاب المسالك البولية عند الحامل [6].'), y = D.startsHere('Cefazolin ممنوع.\nإذا ما نفعت الخيارات السابقة، بناخد Nitrofurantoin [6].'), z = D.startsHere('الجرعة السابقة، زي ما حكينا.');
+  return all({ x: /^يمكن استخدام Nitrofurantoin/.test(x), y: /السابقة/.test(y), z: /السابقة/.test(z) });
+});
+await item(74, 'the whole day\'s volume from a dose a day: «BID» in the question neither divides nor multiplies it', async () => {
+  const q = 'Child 18 kg, amoxicillin 80 mg/kg/day BID, 400 mg/5 mL: total mL per day?', a = ['mgkg', { dose: [80, 'mg/kg/day'], weight: [18, 'kg'] }], c = [400, 'mg', 5, 'mL'];
+  const x = calcOf(q, [a, ['perday', { dose: { ref: 1 }, n: 2 }], ['volume', { dose: { ref: 2 }, conc: c }]], { want: 'day' });
+  const y = calcOf(q, [a, ['volume', { dose: { ref: 1 }, conc: c }]], { want: 'day' });
+  return all({ x: /^18 mL\/day/i.test(endOf(x)), y: /^18 mL\/day/i.test(endOf(y)) }) === true || [endOf(x), endOf(y)].join(' | ');
+});
 
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, 500)}`}`));

@@ -304,6 +304,8 @@ export function settle(c, question) {
     // «every 8 hours» copied as 8 times a day
     if (/^per(day|dose)$/.test(s.f) && said1.gap && num(s.v.n) === said1.gap) s.v.n = said1.n;
     const src = s.v.dose ?? s.v.total, last = k === steps.length - 1;
+    // asked for the day, and the dose is the day's already: nothing to divide or multiply
+    if (s.f === 'perday' && perHas(src) === 'day' && want === 'day' && !last) { swap(s.id, src); return; }
     if (s.f === 'perday' && perHas(src) === 'day') Object.assign(s, { f: 'perdose', v: { total: src, n: s.v.n }, q: { total: (s.q || {}).dose, n: (s.q || {}).n } });
     else if (s.f === 'perdose' && perHas(src) === 'dose') {
       if (want === 'day' && last) Object.assign(s, { f: 'perday', v: { dose: src, n: s.v.n }, q: { dose: (s.q || {}).total, n: (s.q || {}).n } });
