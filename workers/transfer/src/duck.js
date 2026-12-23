@@ -107,6 +107,7 @@ const NO_ANSWER = (q, web) => (isEn(q)
   : (web ? 'ما لقيت مصدر موثوق لهالسؤال عالإنترنت (مواقع التواصل وأجوبة الذكاء الاصطناعي ما بعتمد عليها).' : 'ما لقيت جواب موثوق لهالسؤال.'));
 const none = (q, web) => ({ a: NO_ANSWER(q, web), by: 'duck', src: [], cached: false, none: 1, chk: { v: 'none', no: 1, lines: ['out'], nums: [] } });   // no: nothing was found out about the notes, so no label
 
+const NO_FILE = 'إذا الطالب بيسأل عن ملف أو صورة أو جدول بعته قبل ونصه مش مكتوب هون: احكيله يرفقه مرة ثانية، وما تحكي إنه المعلومة مش فيه، وما تجاوب من عندك كإنه الجواب منه.';
 const SYSTEM = [
   'إنت «البطة»، مساعد دراسة لطلاب الجامعة على موقع PharmaDuck: الصيدلة أول إشي، وأي مادة جامعية تانية كمان.',
   // normally the router (duckRoute.js) replies to these; here when it could not
@@ -132,12 +133,14 @@ const SYSTEM = [
   // checked by code too: duckDose.js
   'جرعة دواء: اكتبها كاملة زي المقاطع (الكمية، كل قديش، والمدة إذا موجودة) وجنبها اسم الدواء ورقم مقطعها. إذا المقاطع بتفرّق بين immediate release و prolonged release (أو IR و ER/XL/SR)، لازم تكتب النوع جنب الجرعة. جرعة دواء مش بالمقاطع ولا بسؤال الطالب ولا بمرفقه: اذكر الدواء بدون جرعة.',
   'ما تكتب أبداً «Not provided» جوّا الجواب، وما تناقض حالك.',
+  // (owner, 2026-12-23: «مش مذكورة بالجدول» about a table that was not in front of it)
+  NO_FILE,
   'خليك مختصر: من 3 لـ 8 أسطر (الجواب النموذجي لسؤال مقالي بياخد قد ما بدو، لحد 15 سطر)، نقاط قصيرة إذا بتساعد. ما تستخدم جداول ولا عناوين.',
   'إذا السؤال صح أو غلط (True/False): ابدأ أول سطر بـ «✅ صح» أو «❌ غلط»، وبعدين ليش بسطر أو سطرين، وإذا غلط احكي شو الصح.',
   'إذا السؤال اختيار من متعدد (MCQ): ابدأ أول سطر بـ «الجواب: » ونص الخيار الصح (مع حرفه أو رقمه إذا موجود)، وبعدين ليش، وبعدين سطر قصير لكل خيار غلط ليش غلط.',
   'إذا الخيارات «all of the above» أو «except»، انتبه لها وافحص كل خيار.',
   'بسؤال صح وغلط أو اختيار من متعدد: إذا المقاطع ما بتحسم الجواب، احسمه من المعلومات الثابتة واحكي إنه «من برّا شرح الموقع»؛ وإذا حتى هيك مش متأكد، احكي «مش متأكد» وما تخمّن.',
-  'إذا السؤال فيه حساب، اكتب القانون والخطوات، ونبّه الطالب يتأكد من الأرقام (الموقع عنده حاسبة بتحسب بالكود: «احسبلي …»).',
+  'إذا السؤال بدو حساب فعلي، اكتب القانون والخطوات، ونبّه الطالب يتأكد من الأرقام (الموقع عنده حاسبة بتحسب بالكود: «احسبلي …»).',
   'إذا السؤال عن علاج مريض حقيقي أو عن حالة الطالب الصحية، ذكّر إنك للدراسة بس وانصحه يسأل صيدلي أو دكتور.',
   // open to every university subject (owner, 2026-12-21: «اعمل 1 و 2 و 3»), still a study assistant
   'إذا السؤال من مادة جامعية تانية (إحصاء، رياضيات، كيمياء، فيزياء، أحياء، إنجليزي، عربي، حاسوب، إدارة…) أو مهارة دراسة (كتابة، ترجمة نص علمي، تنظيم وقت): جاوبه كامل زي دكتور المادة، بخطوات الحل إذا مسألة، تحت «من برّا شرح الموقع:»، وبدون سطر «مش موجود بشرح الموقع.» وبدون ما تربطه بالصيدلة غصب.',
@@ -392,9 +395,11 @@ function promptOf(q, secs, hist = [], mode = '', att = {}) {
       'ما تكتب «من برّا شرح الموقع:» إلا إذا تحتها معلومة بتفيد الجواب.',
       // (owner, 2026-12-23: a solved matching question got a lesson on its subject)
       SOLVED,
+      'جواب مكتوب بالمرفق (رقم، جرعة، قيمة): احكيه مباشرة زي ما هو مكتوب. ما تكتب قانون ولا قائمة قيم ولا خطوات؛ هدول للحساب الفعلي بس. واختيار الصف أو الفئة اللي بتناسب رقم المريض (38 جوّا 30-50) مش حساب.',
+      att.file && att.file.cut ? 'هدول مش كل صفحات الملف: إذا الجواب مش فيهم، احكي إنك ما لقيته بالصفحات اللي قدامك، ومش إنه مش بالملف.' : '',
       'إذا الجواب موجود بالمرفق نفسه، ما تكتب «مش موجود بشرح الموقع».',
       'إذا فيه جدول أو قائمة: مرّ على كل صف لحاله من أول واحد لآخر واحد قبل ما تجاوب، واقرأ الوحدة قبل الرقم (mcg غير mg، وmcg/kg بتضل mcg)، واذكر كل الصفوف اللي بينطبق عليها السؤال بدون ما تنسى ولا واحد.',
-    ].join('\n') : '',
+    ].filter(Boolean).join('\n') : '',
   ].filter(Boolean).join('\n\n');
   const mem = att.mem ? `ذاكرتك عن أول المحادثة (للسياق بس، ما تذكرها للطالب):\n${att.mem}\n\n` : '';
   const past = mem + (hist.length ? `المحادثة السابقة (للسياق بس، جاوب على السؤال الجديد):\n${hist.map((x) => `الطالب: ${x.q}\nالبطة: ${x.a}`).join('\n\n')}\n\n` : '');
@@ -1016,6 +1021,16 @@ const DOC_MAX = 60000;
 // a file longer than this goes only to models with a big window (Gemini: a million tokens); the others take ~8–30k
 const DOC_BIG = 9000;
 const LONG = /gemini/i;
+// what goes of a long file where the whole of it does not fit: its start (what it is), and the pages closest to the question
+function partOf(t, q, max) {
+  if (t.length <= max) return t;
+  const qw = new Set(words(q)), size = Math.max(300, Math.floor(max / 6));
+  const bits = t.split(/\n+(?=## )/).flatMap((p) => { const out = []; let cur = ''; for (const l of p.split('\n').flatMap((x) => x.match(new RegExp(`[^]{1,${size}}`, 'g')) || [''])) { if (cur && cur.length + l.length > size) { out.push(cur); cur = ''; } cur += (cur ? '\n' : '') + l; } return [...out, cur]; });
+  const keep = new Set([0]);
+  let len = bits[0].length;
+  bits.map((b, i) => [new Set(words(b).filter((w) => qw.has(w))).size, i]).sort((a, z) => z[0] - a[0] || a[1] - z[1]).forEach(([, i]) => { if (!keep.has(i) && len + bits[i].length < max) { keep.add(i); len += bits[i].length + 1; } });
+  return bits.filter((_, i) => keep.has(i)).join('\n');
+}
 const SEEN_MAX = 4000;
 // a table of doses read wrong in one cell is a wrong answer: the picture goes with its text, so the answering model sees it too
 const DOSES = /^(?=.*\|)(?=.*\d\s*(?:mg|mcg|µg|μg|g|ml|units?|iu|meq|mmol)\b).*$/gim;
@@ -1144,7 +1159,7 @@ async function redo(env, day, origin, { q, off, hist = [], how = '', mine = fals
   return got ? { got, secs } : null;
 }
 // what a dose may come from: the sections, the student's attachment, and what he wrote himself
-const doseSrc = (secs, q, hist = [], own = '') => [...secs.map((d) => ({ h: `${d.h} ${d.en || ''}`, t: d.t })), ...(own ? [{ t: own }] : []), { t: [q, ...hist.map((x) => x.q)].join('\n'), own: 1 }];
+const doseSrc = (secs, q, hist = [], own = '') => [...secs.map((d) => ({ h: `${d.h} ${d.en || ''}`, t: d.t })), ...(own ? [{ t: own, mine: 1 }] : []), { t: [q, ...hist.map((x) => x.q)].join('\n'), own: 1 }];
 // sc / im: the section's scene and pictures, which the chat shows under the answer (build-duck-index.mjs)
 const srcOf = (secs) => secs.map((d, k) => ({ n: k + 1, i: d.i, k: d.k || '', h: d.h, s: d.s, r: d.r, c: d.c, ...(d.url ? { url: d.url } : {}), ...(d.sc ? { sc: d.sc } : {}), ...(d.im ? { im: d.im } : {}) }));
 // a source on the cross-reactivity between penicillins and the families near them: the course files, else trusted sites; kept a month,
@@ -1188,7 +1203,7 @@ async function trust(env, day, { q, a, secs, file, seen, hist, p, verify, dose =
   const srcText = [q, ...secs.map((d) => `${d.h} ${d.en || ''} ${d.t}`), file ? file.t : '', seen || '', ...hist.map((x) => x.q)].join('\n');
   let ver = null, cur = a;
   if (verify) {
-    const got = await answer(env, day, verifyPrompt(q, lc.a, secs, [seen ? `نص صورة الطالب:\n${seen}` : '', file ? `ملف الطالب:\n${file.t.slice(0, 6000)}` : ''].filter(Boolean).join('\n\n'), how), null, VERIFY_SYS, false, 1200, { strong: 'check', skip: new Set([p]), mine: !!(file || seen), within: env.NIGHT ? 40000 : WITHIN_VER, hedge: env.NIGHT ? 0 : HEDGE_SEE });
+    const got = await answer(env, day, verifyPrompt(q, lc.a, secs, [seen ? `نص صورة الطالب:\n${seen}` : '', file ? `ملف الطالب:\n${partOf(file.t, asked, 6000)}` : ''].filter(Boolean).join('\n\n'), how), null, VERIFY_SYS, false, 1200, { strong: 'check', skip: new Set([p]), mine: !!(file || seen), within: env.NIGHT ? 40000 : WITHIN_VER, hedge: env.NIGHT ? 0 : HEDGE_SEE });
     const bad = got ? verifyOf(got.a, lc.a) : null;
     // the notes decide (duckTrust.js applyVer): a correction quoted from them replaces the line, an unbacked line is left out
     if (bad && bad.off) return { off: bad.off };
@@ -1575,7 +1590,7 @@ async function duckOf(path, body, env, now, ip, origin) {
       if (Date.now() - embAt > 60000 && !embDone) { embAt = Date.now(); const e = await embedMissing(env, origin, SHARD); embDone = e.left === 0 && e.all > 0; }
       // a picture with several questions is searched one question at a time, or the first one's subject takes every place
       const asked = seen.split(/\n(?=\W*(?:question|q|سؤال|السؤال)?\s*\d{1,3}\s*(?:[.):-]|\n))/i).map((x) => norm(x).slice(0, 500)).filter((x) => x.length > 30);
-      found = await find(env, origin, { q: sq, parts: parts.length || asked.length < 2 ? parts : asked.slice(0, 4), ids, more: [seen, file ? file.t.slice(0, 800) : ''].filter(Boolean).join('\n') });
+      found = await find(env, origin, { q: sq, parts: parts.length || asked.length < 2 ? parts : asked.slice(0, 4), ids, more: [seen, file ? partOf(file.t, q, 800) : ''].filter(Boolean).join('\n') });
     } catch (e) { ids = ids.slice(0, MAX_IDS); /* the word search alone */ }
   }
 
@@ -1652,7 +1667,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   const weak = drawn && got && !got.own && !FEW.includes(got.by);
   const t1 = Date.now();
   // no Gemini left today: the file's first part goes to any model rather than no answer
-  if (!got && big) { got = await ask({ file: { ...file, t: file.t.slice(0, DOC_BIG), cut: true } }, false, max, { strong: risky, mine: true }); }
+  if (!got && big) { got = await ask({ file: { ...file, t: partOf(file.t, `${q} ${mean}`, DOC_BIG), cut: true } }, false, max, { strong: risky, mine: true }); }
   // every model is out: the notes themselves, word for word, rather than «busy»; free, and not kept
   const own = !got && !(env.OWN && env.OWN.no) && !mode0 && !img && !file && !seen && !hints ? secs.map((d, k) => [d, k]).filter(([d]) => !d.k).slice(0, 2) : [];
   if (own.length) {

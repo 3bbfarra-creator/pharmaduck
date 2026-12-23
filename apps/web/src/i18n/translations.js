@@ -167,6 +167,7 @@ export const translations = {
         long: 'قريت الملف كله · {all} صفحة. طويل، فالبطة بتاخد منه الصفحات الأقرب لسؤالك.',
         askPic: 'جاوبني على اللي بالصورة.',
         askDoc: 'لخّصلي هالملف بأهم النقاط.',
+        again: '«{n}» ما بضل محفوظ عندي بعد ما تسكّر الصفحة. ارفق الملف مرة ثانية وبجاوبك منه.',
         bad: {
           big: 'الملف أكبر من 30 MB.',
           type: 'بقدر أقرا صور، PDF، pptx، docx أو txt بس.',
@@ -683,6 +684,7 @@ export const translations = {
         long: 'Read the whole file · {all} pages. It is long, so the duck takes the pages closest to your question.',
         askPic: "Answer what's in the picture.",
         askDoc: 'Summarize this file in its main points.',
+        again: '“{n}” isn’t kept once the page is closed. Attach the file again and I’ll answer from it.',
         bad: {
           big: 'The file is over 30 MB.',
           type: 'Pictures, PDF, pptx, docx or txt only.',

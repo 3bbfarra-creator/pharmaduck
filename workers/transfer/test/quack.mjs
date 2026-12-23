@@ -1143,6 +1143,56 @@ await item(59, 'one question, an MCQ, or two questions both answered: nothing is
   return all({ none, two, once: seen.filter((c) => /سؤال الطالب/.test(c.us)).length === 1 && r.a.split('\n').length === 2 });
 });
 
+// 60–61: the owner's second list (2026-12-23), items 6 and 7: the student's attachment
+const ZEL = '## صفحة 1\nZelvorane (zelvoranib) prescribing summary\nMechanism: selective JAK1 inhibitor. Half-life: 19 hours.\nUsual dose: 80 mg once daily with food.\n\n## صفحة 2\nRenal impairment\nCrCl 30-50 mL/min: reduce the dose to 40 mg once daily.\nCrCl below 30 mL/min: do not use.\n\n## صفحة 3\nAdverse reactions: diarrhea 24%. Blue discoloration of nails in 11%.\n\n## صفحة 4\nInteractions\nStrong CYP3A4 inhibitors (clarithromycin, ketoconazole) raise zelvoranib levels 2.6-fold: avoid, or reduce to 20 mg once daily.';
+const ZQ = 'لو الـ CrCl عند المريض 38، شو جرعة Zelvorane؟ وشو بصير لو أخد معه Clarithromycin؟';
+const doc = (q, a, o = {}, s = {}) => ask({ q, ids: near(/clarithromycin/i).slice(0, 2), doc: ZEL, docName: 'zelvorane.pdf', study: 1, ...o }, { main: a, ...s });
+await item(60, 'the router is told of the attachment, and says whether the message is about it; without one it hears nothing', async () => {
+  const go = async (q, out, att) => { S = { smart: JSON.stringify(out) }; seen.length = 0; const r = await route({ q, id: 'd1', h: [{ q: 'لخصلي الملف', a: 'x' }], ...(att ? { att } : {}) }, env(), Date.now(), async () => 1, async (sys, us) => { seen.push({ sys, us }); return JSON.stringify(out); }, null, { exam: 1 }); return { out: r[1].out, sys: (seen.find((c) => /You route/.test(c.sys)) || {}).sys || '' }; };
+  const A = { n: 'zelvorane.pdf', k: 'doc', head: 'Zelvorane prescribing summary' };
+  const y = await go('طب شو الـ half-life تبعه بالملف؟', { steps: [{ do: 'answer', topic: 'Zelvorane half-life', asks: 'شو الـ half-life', att: true, means: 'the half-life in the file' }], sure: true }, A);
+  const n = await go('شو أعراض الـ digoxin toxicity؟', { steps: [{ do: 'answer', topic: 'digoxin', asks: 'أعراض', att: false }], sure: true }, A);
+  const w = await go('شو أعراض الـ digoxin toxicity؟', { steps: [{ do: 'answer', topic: 'digoxin', asks: 'أعراض' }], sure: true });
+  return all({ yes: y.out.steps[0].att === true, no: !n.out.steps[0].att, told: /zelvorane\.pdf/.test(y.sys + seen.map((c) => c.us).join()) || /attach/i.test(y.sys), quiet: !/earlier in this chat the student sent/i.test(w.sys) });
+});
+await item(60, 'which attachment a follow-up takes, and the pages closest to the new question', async () => {
+  const A = await from(path.join(WEB, 'lib/duckAtt.js'));
+  if (!A.attOf) return 'no duckAtt';
+  const Tx = await from(path.join(SRC, 'duckText.js')), pages = Array.from({ length: 80 }, (_, i) => `## صفحة ${i + 1}\n${i === 50 ? 'Half-life: 19 hours. ' : i === 60 ? 'Nails: blue discoloration 11%. ' : ''}${'lorem ipsum dolor amet '.repeat(50)}`);
+  const h = A.docOf(pages, 'half-life zelvorane', null, Tx.words), b = A.docOf(pages, 'blue discoloration nails', null, Tx.words);
+  const msgs = [{ me: 1, t: 'x', att: { id: 'a1', k: 'doc', n: 'one.pdf' } }, { a: '1' }, { me: 1, t: 'y', att: { id: 'a2', k: 'img', n: 'two.jpg' } }, { a: '2', own: 1 }];
+  const kept = { a2: { k: 'img' } };
+  return all({ half: /Half-life: 19/.test(h.doc) && h.cut, nails: /blue discoloration 11/.test(b.doc), last: A.attOf(msgs, kept).n === 'two.jpg' && !A.attOf(msgs, kept).gone, gone: A.attOf(msgs, {}).gone === true, none: A.attOf([{ me: 1, t: 'x' }], {}) === null,
+    // the router was silent: it goes with the attachment only right after an answer that used it
+    guess: A.takes(null, msgs) === true && A.takes(null, [...msgs, { me: 1, t: 'z' }, { a: '3' }]) === false && A.takes({ att: false }, msgs) === false && A.takes({ att: true }, [...msgs, { me: 1, t: 'z' }, { a: '3' }]) === true });
+});
+await item(60, 'a follow-up on a long file: the part closest to the question goes to the reviewer and to the small models', async () => {
+  const long = Array.from({ length: 40 }, (_, i) => `## صفحة ${i + 1}\n${i === 30 ? 'Zelvorane renal dose: 40 mg once daily for CrCl 30-50 mL/min.' : 'Background text about history and packaging of tablets. '.repeat(12)}`).join('\n\n');
+  const r = await ask({ q: 'شو جرعة Zelvorane renal إذا الـ CrCl بين 30 و50؟', ids: [], doc: long, docName: 'z.pdf', h: [{ q: 'لخصلي الملف', a: 'ملخص' }], study: 1 }, { main: '40 mg مرة باليوم [مرفق].' });
+  const rev = seen.find((c) => /مراجع علمي/.test(c.sys)), w = seen.find((c) => /سؤال الطالب/.test(c.us));
+  return all({ dose: /40 mg/.test(r.a), rev: !!rev && /renal dose: 40 mg/.test(rev.us), writer: !!w && /renal dose: 40 mg/.test(w.us), past: !!w && /لخصلي الملف/.test(w.us) });
+});
+await item(61, 'a dose written in the student\'s file stays, mark or no mark, in three wordings', async () => {
+  const bad = [];
+  for (const a of ['الجواب: 40 mg مرة يومياً لأن الـ CrCl بين 30 و 50.\nمع Clarithromycin بيرتفع مستوى Zelvorane 2.6 ضعف [1].', 'الجواب:\nالجرعة 40 mg once daily [مرفق].\nومع Clarithromycin (CYP3A4 inhibitor) تجنّبه أو خفّض الجرعة لـ 20 mg مرة باليوم.', 'جرعة Zelvorane عند CrCl 38 هي 40 mg مرة باليوم، ومع Clarithromycin بيزيد مستواه [مرفق].']) {
+    const r = await doc(ZQ, a);
+    if (!/40 mg/.test(r.a) || (/20 mg/.test(a) && !/20 mg/.test(r.a)) || /فما كتبناها/.test(r.a)) bad.push(a + ' → ' + r.a);
+  }
+  return bad.length ? bad.join(' || ') : true;
+});
+await item(61, 'a dose neither in the file nor in the notes still goes, and leaves no empty «الجواب:»', async () => {
+  const one = await doc(ZQ, 'الجواب: 65 mg مرة يومياً.\nمع Clarithromycin بيرتفع مستوى Zelvorane [مرفق].'), two = await doc(ZQ, 'الجواب:\n65 mg مرة يومياً.\nمع Clarithromycin بيرتفع مستوى Zelvorane [مرفق].'), three = await doc(ZQ, 'الجواب:\nالجرعة 65 mg مرة يومياً.');
+  const other = await ask({ q: 'شو جرعة الـ glipizide بالجدول؟', ids: [], seen: '| Drug | Max dose |\n| Metformin | 2550 mg/day |\n| Glipizide | 40 mg/day |', study: 1 }, { main: 'جرعة الـ Glipizide القصوى 2550 mg باليوم [مرفق].' });
+  const empty = (r) => r.a.split('\n').some((l) => /^\**\s*الجواب\s*[:：.]?\**\s*(?:\[[^\]]*\])?$/.test(l.trim()));
+  if ([one, two, three].some(empty)) return [one.a, two.a, three.a].join(' ## ');
+  return all({ gone: ![one, two, three].some((r) => /65/.test(r.a)), empty: ![one, two, three].some(empty), other: !/2550/.test(other.a) });
+});
+await item(61, 'a line from the file is never marked as having no source, and a question answered from it is not a calculation', async () => {
+  const r = await doc('شو الـ half-life وشو أعراضه الجانبية؟', 'الـ half-life تبعه 19 hours.\nأعراضه الجانبية: diarrhea بنسبة 24%، وازرقاق الأظافر بنسبة 11%.\nبيشتغل كـ selective JAK1 inhibitor.');
+  const page = fs.readFileSync(path.join(WEB, 'pages/DuckChatPage.jsx'), 'utf8'), p = (seen.find((c) => /سؤال الطالب/.test(c.us)) || {}).us || '';
+  return all({ lines: r.chk.lines.every((x) => x === 'mine' || x === ''), chip: r.chk.v === 'mine', plain: /ما تكتب قانون/.test(p), noCalc: /kind === 'calc' \? undefined/.test(page) });
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);

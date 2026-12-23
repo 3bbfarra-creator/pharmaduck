@@ -32,7 +32,7 @@ const MEASURED = /(وزن|بروتين|زلال|مستوى|تركيز|بالدم
 /* ---------- how often ---------- */
 const WORDN = { 'مرتين': 2, twice: 2, two: 2, 'تلات': 3, 'ثلاث': 3, three: 3, thrice: 3, 'اربع': 4, 'أربع': 4, four: 4, 'خمس': 5, five: 5, 'ست': 6, six: 6 };
 const HOUR = '(?:h(?:ou)?rs?|hrs?|h|ساعات|ساعة|ساعه)';
-const DAYLY = '(?:\\s*(?:/|a|per|in|ب|في|كل)?\\s*(?:ال)?(?:day|daily|d|يوم(?:يا|ياً|يًا)?|نهار)(?![\\p{L}]))';
+const DAYLY = '(?:\\s*(?:/|a|per|in|ب|في|كل)?\\s*(?:ال)?(?:day|daily|d|يوم(?:ياً|يًا|يا)?|نهار)(?![\\p{L}]))';
 const FREQ = new RegExp([
   `(?<ev>(?:كل|every|each|q)\\s*(?<h1>\\d{1,2})(?:\\s*(?:-|–|to|إلى|لـ?)\\s*(?<h2>\\d{1,2}))?\\s*(?<hu>${HOUR}|min(?:utes?)?|دقيقة|دقايق|دقائق)?(?![\\p{L}\\d]))`,
   `(?<n12>\\d{1,2})(?:\\s*(?:-|–|to)\\s*(?<n13>\\d{1,2}))?\\s*(?:مرات|مرة|times|x|×)${DAYLY}`,
@@ -102,7 +102,7 @@ function dosesOf(row) {
     const inC = fo.filter((f) => f.at >= clo && f.at < chi), bef = fo.filter((f) => f.at < x.at && !otherDrug(dr, f.at, x.at));   // not the form of the drug before it
     const form = inC.length ? inC : bef.slice(-1);
     return { at: x.at, end: x.end, vals: [a, b].filter(Boolean).map((v) => Number((plain(v) * k).toPrecision(8))), dim, kind: (kg ? 'k' : '') + (m2 ? 's' : '') + (rate ? 'r' : ''), day, conc: !!conc,
-      freq: own, keys: own.flatMap((f) => f.k).concat(!own.length && day ? ['24'] : []), drugs: drugs.map((d) => d.w), form: form.length ? form[form.length - 1] : null,
+      bound: !!of || prev.length > 0, from: of || !prev.length ? x.at : prev[prev.length - 1].end, freq: own, keys: own.flatMap((f) => f.k).concat(!own.length && day ? ['24'] : []), drugs: drugs.map((d) => d.w), form: form.length ? form[form.length - 1] : null,
       measured: (dim === 'v' && KIDNEY.test(s.slice(Math.max(0, x.at - 40), x.at))) || (MEASURED.test(s.slice(Math.max(lo, x.at - 60), x.at)) && !seg.length), raw: s.slice(x.at, x.end) };
   });
 }
@@ -116,7 +116,7 @@ function readSources(texts) {
   return texts.map((x) => {
     const rows = String(x.t || '').split(/\n|؛|;/), title = drugsOf(String(x.h || '')).map((d) => d.w);
     let last = [];
-    return { own: !!x.own, title, all: digits(x.t), rows: rows.map((r) => {
+    return { own: !!x.own, mine: !!x.mine, title, all: digits(x.t), rows: rows.map((r) => {
       const dr = drugsOf(r).map((d) => d.w);
       const ds = dosesOf(r).map((d) => ({ ...d, drugs: d.drugs.length ? d.drugs : [...last, ...title] }));
       if (dr.length) last = dr;
@@ -130,12 +130,14 @@ function readSources(texts) {
 const sameDrug = (a, b) => a.some((x) => near(x).some((p) => b.some((y) => near(y).some((q) => p === q || (Math.min(p.length, q.length) >= 6 && (p.startsWith(q) || q.startsWith(p)))))));
 
 // → 'ok' · 'freq' (the amount is there, how often is not) · 'no'; with the form its source gives
-function backing(d, drugs, src) {
+// free: the drugs an amount may be of in the student's own file, or null when any will do (doseGuard)
+function backing(d, drugs, src, free = drugs) {
   const hits = [];
   src.forEach((s) => s.rows.forEach((r) => {
     r.ds.forEach((y) => {
       if (y.dim !== d.dim || y.kind !== d.kind || !d.vals.every((v) => y.vals.includes(v))) return;
-      if (!s.own && drugs.length && !(y.drugs.length ? sameDrug(drugs, y.drugs) : drugs.some((w) => s.all.toLowerCase().includes(w.toLowerCase())))) return;
+      const of = s.mine ? free : drugs;
+      if (!s.own && of && of.length && !(y.drugs.length ? sameDrug(of, y.drugs) : of.some((w) => s.all.toLowerCase().includes(w.toLowerCase())))) return;
       hits.push({ keys: y.keys, form: y.form, own: s.own, rows: s.rows });
     });
     const table = d.dim === 'm' && drugs.length && r.bare.length && sameDrug(drugs, r.dr) && (d.kind === 'k' ? /mg\s*\/\s*kg/i.test(s.all) : !d.kind && !r.ds.length);
@@ -204,6 +206,9 @@ function cutLine(line, spans) {
   let x = kept.replace(/\*\*\s*\*\*/g, '').replace(/\(\s*[،,]?\s*\)/g, '').replace(/[ \t]{2,}/g, ' ').replace(/[ \t]+([.،,؛;:)])/g, '$1').replace(/\(\s+/g, '(').replace(/([،,:])\s*(?=[.؛;،,])/g, '').replace(/[،,؛;:]\s*((?:\[\d{1,2}\])*)\s*$/, '$1').trim();
   x = mend(x);
   if (!/[\p{L}]{2,}/u.test(x.replace(REF, ''))) return '';
+  // «الجواب: 40 mg»: what is left is only the label (a drug's name still says something)
+  const label = line.slice(head.length).match(/^\**([^:：]{1,40})[:：]/);
+  if (label && /[\u0600-\u06FF]|answer|dose/i.test(label[1]) && !drugsOf(label[1]).length && x.replace(REF, '').split(MINE).join('').replace(/[\s*.]+$/, '').replace(/^\**/, '').trim() === label[1].trim()) return '';
   if (/[.]\s*(?:\[\d{1,2}\]\s*)*$/.test(line) && !/[.؟!:]$/.test(x)) x += '.';
   // the citation of what was left out still stands for the rest of the line
   const lost = refs.filter((r) => !x.includes(r)).join('');
@@ -233,6 +238,10 @@ export function doseGuard(a, texts, { web = false } = {}) {
   const had = String(a).split('\n').find(isCutNote) || '';
   const src = readSources(texts), qDrugs = texts.filter((x) => x.own).flatMap((x) => drugsOf(String(x.t)).map((d) => d.w));
   const have = new Set(texts.flatMap((x) => (digits(`${x.h || ''} ${x.t || ''}`).match(/\d+(?:,\d{3})*(?:\.\d+)?/g) || []).map(plain)));
+  // the student's file may be about a drug no list knows («Zelvorane», owner, 2026-12-23): its 40 mg was taken for the next line's
+  // clarithromycin and cut. A name of his question that is in his file is that drug
+  const file = src.filter((x) => x.mine).map((x) => x.all).join('\n').toLowerCase();
+  const strange = file ? (texts.filter((x) => x.own).map((x) => String(x.t)).join(' ').match(/[A-Z][a-z]{4,}/g) || []).filter((w) => !drugsOf(w).length && file.includes(w.toLowerCase())) : [];
   const made = new Set(), forms = new Set();
   const nextDrugs = (i) => { const l = lines0.slice(i + 1).find((x) => drugsOf(x).length); return l ? drugsOf(l).map((d) => d.w).slice(0, 1) : []; };
   let cut = 0, last = [];
@@ -246,7 +255,9 @@ export function doseGuard(a, texts, { web = false } = {}) {
     ds.filter(isDose).forEach((d) => {
       if (d.vals.every((v) => made.has(d.dim + v))) return;
       const drugs = d.drugs.length ? d.drugs : last.length ? last : nextDrugs(i).length ? nextDrugs(i) : qDrugs;
-      const b = backing(d, drugs, src);
+      const gap = s.slice(d.from, d.at);
+      const loose = strange.length && (!d.bound || strange.some((w) => gap.toLowerCase().includes(w.toLowerCase())) || /[.؛;،,]/.test(gap));
+      const b = backing(d, drugs, src, loose ? null : d.bound ? d.drugs : [...drugs, ...last, ...nextDrugs(i), ...qDrugs]);
       const f = d.freq[0];
       if (b.st === 'ok') {
         const fs = b.hits.map((h) => h.form).filter(Boolean);
