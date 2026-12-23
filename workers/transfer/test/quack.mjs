@@ -1391,6 +1391,17 @@ await item(76, 'a file is there and the writer asks for it: another provider ans
   }
   return bad.length ? bad.join(' | ') : true;
 });
+await item(77, 'the router is out for the day: a risky question that gets «ناسي تكتب سؤالك» back is written again', async () => {
+  let n = 0;
+  const r = await ask({ q: 'ست حامل صار معها anaphylaxis من البنسلين قبل، وهلأ عندها UTI. شو الخيارات؟', ids: [953] }, { main: () => (n++ ? 'Nitrofurantoin من أدوية الاختيار عند الحامل، ونتجنبه قريب من الولادة [1].' : 'باين إنك ناسي تكتب سؤالك. تفضل اكتبه وخلينا نحله سوا.'), web0: 1 });
+  return all({ again: n > 1, a: /Nitrofurantoin/.test(r.a) && !/ناسي/.test(r.a) }) === true || r.a;
+});
+await item(77, 'a drug cut out of the middle leaves no «when is contraindicated», and an answer with no drug left keeps no headings', async () => {
+  const q = 'Pregnant patient, previous anaphylaxis to amoxicillin, now has cystitis. Which antibiotic?';
+  const a = Gr.groupGuard('Nitrofurantoin can be used in pregnancy where penicillin or cephalexin is unsuitable [1]', Gr.groupsOf(q), [{ h: 'UTI in pregnancy', t: 'Nitrofurantoin is an option in pregnancy.' }], '', q).a;
+  const b = Gr.onlyWarnings('* ليش: لأنها حامل [1]\n* عيوب وباقي الخيارات المتاحة:\n- Co-trimoxazole وCiprofloxacin ممنوعين بالحمل [1].\nفي دوا ما بينفع لحساسية البنسلين، فما كتبناه.', ['ok', 'none', 'ok', '']);
+  return all({ a: /^Nitrofurantoin can be used in pregnancy \[1\]/.test(a), b: b.a === '- Co-trimoxazole وCiprofloxacin ممنوعين بالحمل [1].\nفي دوا ما بينفع لحساسية البنسلين، فما كتبناه.' && b.lines.length === 2 }) === true || [a, b.a].join(' || ');
+});
 
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, 500)}`}`));

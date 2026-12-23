@@ -33,7 +33,7 @@ import { memory, MEM_MAX, best, fuse, CHECK_ASK, cutCheck, checkOf, missed, miss
 import { applyVer, lineCheck, numCheck, riskyOf, VERIFY_SYS, verifyPrompt, verifyOf, semantic, embedMissing, flat, hashes, ensureTrust, fixKey, fixOf, tidyRefs, tidyText, strayWords, dropWords, MINE, noRefs, hasRefs, plainSay, manyAsked, tagged, noTag, hollow, dropWeak, recount } from './duckTrust.js';
 import { spell } from './duckSay.js';
 import { doseGuard, isDoseNote as isDose1, isCutNote, hasAmount } from './duckDose.js';
-import { groupGuard, groupsOf, isGroupNote, missed as unsaid, groupEn, groupAr, cautions, silent, speaksOf, offersAny, warnsAny, noAlt, isSpecial, crossSays, startsHere } from './duckGroup.js';
+import { groupGuard, groupsOf, isGroupNote, missed as unsaid, groupEn, groupAr, cautions, silent, speaksOf, offersAny, warnsAny, noAlt, isSpecial, crossSays, startsHere, onlyWarnings } from './duckGroup.js';
 import { allergyOf, crossFams } from './duckFamily.js';
 import { asksOf, joined, leftOut, noPart } from './duckParts.js';
 import { prove, needsProof, PROOF_SYS, readJson } from './duckProof.js';
@@ -1226,7 +1226,7 @@ const REP_DAY = 20;
 // the kinds of question whose answers the fixes of 2026-12-23 changed: their older kept answers are not given again, and every other one
 // stays (owner: «ما تمسح الجداول كلها»). shortcut: kept answers live a week, so this can go after 2026-12-31
 const REDO = /^(calcx|exam|deck|deckfill|ptitle|pwrite)$/;
-const redoneOf = (q, mode = '') => (REDO.test(mode) || riskyOf(mode, q) || asksOf(q).length > 1 ? '|f1223' : '');
+const redoneOf = (q, mode = '') => (REDO.test(mode) || riskyOf(mode, q) || asksOf(q).length > 1 ? '|f1223b' : '');
 const sameQ = async (q) => new Request('https://duck.cache/same1/' + (await sha(q.split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(fold).join(' ') + '|' + q.replace(/[\p{L}\s؟?!,،]/gu, '') + (enAsked(q) ? '|en' : '') + redoneOf(q))));
 // one web search a day per question, so asking again costs no search
 async function cachedWeb(cache, q, make) {
@@ -1750,7 +1750,7 @@ async function duckOf(path, body, env, now, ip, origin) {
     }
     // another provider writes it again: the review left nothing that answers, or it only asked back a question the router had read
 // short, cites nothing, and holds no term and no number: it only wants the question again, however it says so
-    const asksBack = (a) => !hints && (study || file || seen) && !/\[\d/.test(a) && a.length < 260 && (/^[^\n.]{0,140}[?؟]/.test(a) || (!/[a-z]{3}|\d/i.test(a) && /سؤال|بعت|حدد|وض[ّ]?ح|question|specify/i.test(a)) || /سؤال محدد|ت?حدّ?د ?لي/.test(a));
+    const asksBack = (a) => !hints && (study || risky || file || seen) && !/\[\d/.test(a) && a.length < 260 && (/^[^\n.]{0,140}[?؟]/.test(a) || (!/[a-z]{3}|\d/i.test(a) && /سؤال|بعت|حدد|وض[ّ]?ح|question|specify/i.test(a)) || /سؤال محدد|ت?حدّ?د ?لي/.test(a));
     const qx = mean && q.length < 40 ? `${q} ${mean}` : q;   // «ارجع جاوبني عادي»: the question is in the router's reading
     // The dose asked for is in no source, or no drug it gave has a source for this patient: what is left of the answer is not one
     // (owner, 2026-12-22). Trusted sites are searched at once, and it is answered from them with their links
@@ -1836,7 +1836,7 @@ async function duckOf(path, body, env, now, ip, origin) {
       else if (!r) return [200, { ...none(q), left: await back() }];
       else { got = r.g; tr = r.t; src2 = null; }
     }
-    if (alone && !web2) { const no = noAlt(`${q}`); if (!tr.a.includes(no)) { tr.a += '\n' + no; if (tr.chk) tr.chk.lines = [...tr.chk.lines, '']; } }
+    if (alone && !web2) { const o = onlyWarnings(tr.a, (tr.chk || {}).lines || []); tr.a = o.a; if (tr.chk) tr.chk.lines = o.lines; const no = noAlt(`${q}`); if (!tr.a.includes(no)) { tr.a += '\n' + no; if (tr.chk) tr.chk.lines = [...tr.chk.lines, '']; } }
     // the review or the second writing may have put the answer in
     if (hints && tr.a !== tidyRefs(raw) && await gaveAway(env, q, tr.a, said)) { tr = { a: safeHint(q, secs), chk: undefined }; src2 = []; keep = false; }
     if (tableSays) {

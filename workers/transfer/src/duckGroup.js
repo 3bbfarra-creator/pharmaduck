@@ -177,6 +177,11 @@ export function startsHere(a) {
 }
 // a warning with its source, about a drug
 export const warnsAny = (a) => String(a).split('\n').some((l) => { if (isGroupNote(l) || !/\[\d/.test(l)) return false; const ds = found(l), r = rolesOf(l, ds); return r.includes('ban'); });
+// no drug left to offer: the lines that led to one go too («ليش: لأنها حامل»), what to avoid and the site's own notes stay
+export function onlyWarnings(a, lines) {
+  const ls = String(a).split('\n'), keep = ls.map((l) => isGroupNote(l) || NOTE_AL.test(l.trim()) || NOTE_PREG.test(l.trim()) || /^(?:انتبه|Note): /.test(l) || found(l).length > 0);
+  return { a: ls.filter((_, i) => keep[i]).join('\n'), lines: lines.filter((_, i) => keep[i]) };
+}
 export const isSpecial = (asked) => groupsOf(asked).length > 0 || allergyOf(asked).any;
 // a drug offered to a pregnant woman whose sources give its dose and nothing of its safety: said
 const SPEAKS = /امن(?:ه|ين)?(?![\p{L}])|الاختيار|الخط الاول|\bsafe(?:ty|ly)?\b|first[- ](?:line|choice)|preferred|drugs? of choice|compatible|acceptable|category [abcdx]\b|fetal|foetal|fetus|foetus/iu;
@@ -304,6 +309,7 @@ export function groupGuard(a, groups, secs, own, asked) {
     const refs = Array.from(new Set(l.match(/\[\d{1,2}\]/g) || [])).filter((r) => !x.includes(r)).join('');
     if (refs) x += ' ' + refs;
     x = x.replace(/(\[\d{1,2}\])(?:\s*\1)+/g, '$1');
+    x = x.replace(/,?\s+(?:when|where|if|because|since|as)\s+(?:is|are|was|were)\b[^.,;\n[]*?(?=\s*(?:[.,;[]|$))/gi, '');   // its drug went
     if (l.includes(MINE) && !x.includes(MINE)) x += ' ' + MINE;
     out.push(head + x);
   });
