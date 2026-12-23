@@ -147,7 +147,7 @@ if (D.cases) {
     const b = REAL_DB[r.db], say = (m) => bad(`حقيقي ${id}`, m);
     if (!b || !b.n || !b.lic || !/^https:/.test(b.lic[1]) || !b.cut || !b.cite.length || !(r.rec > 0)) say('ناقص مصدر أو رقم أو ترخيص');
     if (!D.P[id] || DRAWN.includes(id)) say('هالحالة لازم تضل مرسومة');
-    if (!r.look || Object.keys(r).some((k) => !['db', 'rec', 'leads', 'look', 'r', 'on', 'site', 'not'].includes(k))) say('ناقص look أو فيها إشي زيادة');
+    if (!r.look || Object.keys(r).some((k) => !['db', 'rec', 'leads', 'look', 'r', 'on', 'site', 'not', 'note'].includes(k))) say('ناقص look أو فيها إشي زيادة');
     r.leads.forEach((l) => { const s = X[id] && X[id][n] && X[id][n][l]; if (!s) return say(`ما في ${l}`); const v = E.unpack(s); if (v.length !== 10 * E.FS) say(`${l}: ${v.length / E.FS} ثانية`); if (v.some((x) => !(Math.abs(x) <= 5))) say(`${l}: قيمة برّا ±5 mV`); if (Math.max(...v) - Math.min(...v) < 0.2) say(`${l}: خط مستوي`); });
   }
   if (Object.keys(REAL).length >= 6) for (let i = 0; i < SEEDS; i++) win.pdEcgLab.realRounds({ E, D, REAL }).forEach((q) => {
