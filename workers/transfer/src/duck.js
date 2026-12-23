@@ -387,8 +387,8 @@ function promptOf(q, secs, hist = [], mode = '', att = {}) {
 // out for the rest of the day. One without its key is skipped, so a key added later starts working on the next deploy.
 // Each model is a var (GEMINI_MODEL…); the keys are secrets copied from GitHub by the workflows.
 const TIMEOUT = 30000;
-// a research (duckPaper.js) takes longer to write
-const waitOf = (max) => (max > DECK_MAX ? 60000 : TIMEOUT);
+// a research (duckPaper.js) takes longer to write; env.WAIT: nobody is waiting for the night's hard questions
+const waitOf = (max, env) => env.WAIT || (max > DECK_MAX ? 60000 : TIMEOUT);
 const UA = 'pharmaduck-duck';
 // Google says in a 429 which limit was reached: a minute's (wait a little) or the day's, and how many it allows
 function quotaOf(t) {
@@ -436,7 +436,7 @@ async function askGemini(env, model, prompt, think = true, img = null, sys = SYS
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(waitOf(max)),
+    signal: AbortSignal.timeout(waitOf(max, env)),
   });
   // a model that refuses the thinking setting: «low» instead of «minimal», then without any
   if (r.status === 400 && think !== true) return askGemini(env, model, prompt, !think && (gen.thinkingConfig || {}).thinkingLevel === 'minimal' ? 'low' : true, img, sys, again, max);
@@ -447,15 +447,15 @@ async function askGemini(env, model, prompt, think = true, img = null, sys = SYS
   return parts.filter((x) => !x.thought).map((x) => x.text || '').join('').trim();
 }
 // Mistral, Cerebras, Groq, OpenRouter and SambaNova speak the OpenAI chat format (GitHub Models was retired by GitHub on 2026-07-30: its address answers «OK» to everything)
-async function askOpenAi(P, key, model, prompt, img = null, sys = SYSTEM, max = 1800, extra = P.extra) {
+async function askOpenAi(P, key, model, prompt, img = null, sys = SYSTEM, max = 1800, extra = P.extra, wait = TIMEOUT) {
   const r = await fetch(P.chat, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...(P.nokey ? {} : { Authorization: `Bearer ${key}` }), 'User-Agent': UA, ...(P.headers || {}) },
     body: JSON.stringify({ model, messages: [{ role: 'system', content: sys }, { role: 'user', content: img ? [{ type: 'text', text: prompt }, { type: 'image_url', image_url: { url: img.url } }] : prompt }], temperature: 0.2, max_tokens: max, ...(extra || {}) }),
-    signal: AbortSignal.timeout(TIMEOUT),
+    signal: AbortSignal.timeout(wait),
   });
   // a model that refuses the provider's extra setting: once more without it
-  if (r.status === 400 && extra) return askOpenAi(P, key, model, prompt, img, sys, max, null);
+  if (r.status === 400 && extra) return askOpenAi(P, key, model, prompt, img, sys, max, null, wait);
   const j = await jsonOf(r, P.name);
   // Qwen 3 and other thinking models may put their reasoning first in <think>…</think>: the student gets only the answer
   return String((((j.choices || [])[0] || {}).message || {}).content || '').replace(/<think>[\s\S]*?(<\/think>|$)/g, '').trim();
@@ -612,7 +612,7 @@ const CHAIN = [
   { id: 'groq', p: 'groq', v: 'GROQ_MODEL', want: 'openai/gpt-oss-20b', like: /gpt-oss-20b|llama-[34]|kimi/i, day: 45, spare: true },
   { id: 'groq2', p: 'groq', v: 'GROQ_MODEL_2', want: 'openai/gpt-oss-120b', like: /gpt-oss-120b/, day: 45 },
   // Groq's Llama entries left (owner's check, 2026-12-22): it lists only these three now, and the stand-in was allam-2-7b, too small for students
-  { id: 'zai', p: 'zai', v: 'ZAI_MODEL', want: 'glm-4.7-flash', like: /^glm-4\.[57]-flash$/i, unlisted: true, alt: ['glm-4.5-flash'], tries: 2, day: 300 },
+  { id: 'zai', p: 'zai', v: 'ZAI_MODEL', want: 'glm-4.7-flash', like: /^glm-4\.[57]-flash$/i, unlisted: true, alt: ['glm-4.5-flash'], tries: 2, day: 300, extra: { thinking: { type: 'disabled' } } },
   // Cloudflare's models share one free daily allowance (10,000 neurons) with the router, the search by meaning and best(): 100 answers
   // of these big ones spent it by midday and the search went blind (2026-12-22), so each has a very small day
   { id: 'cf', p: 'cf', v: 'DUCK_CF_MODEL', want: '@cf/meta/llama-3.3-70b-instruct-fp8-fast', alt: ['@cf/openai/gpt-oss-120b'], day: 10 },
@@ -634,7 +634,7 @@ const capOf = (env, m) => +env['DUCK_' + m.id.toUpperCase() + '_DAY'] || m.day;
 async function run(env, m, model, prompt, img, sys, max = 1800) {
   if (m.p === 'cf') return (await askCfOf(env, m, prompt, sys, max)).a;
   if (m.p === 'gemini') return askGemini(env, model, prompt, m.think === 'low' ? 'low' : m.think !== false, img, sys, true, max);
-  return askOpenAi(PROV[m.p], env[PROV[m.p].key], model, prompt, img, sys, max, m.extra || PROV[m.p].extra);
+  return askOpenAi(PROV[m.p], env[PROV[m.p].key], model, prompt, img, sys, max, m.extra || PROV[m.p].extra, env.WAIT);
 }
 // the models that read pictures (owner, 2026-12-20: «امكانية ارسال صور»): only they are asked when a picture goes with the
 // question; by the model picked today, so a stand-in that can't see is skipped
@@ -1172,7 +1172,7 @@ async function night(env0, now) {
     write: (p, sys, n) => answer(on(n), day, p, null, sys, false, 1800, { within: 45000 }),
     check: (q, a, d, by) => check(env, q, a, [d], { by }),
     parts: async () => { const r = await fetch(`${origin}/duck/chap.json`, { cf: { cacheTtl: 3600, cacheEverything: true } }); return r.ok ? r.json() : []; },
-    hard: async (p, sys) => { const why = []; return (await answer(Object.assign(Object.create(env0), { NIGHT: NIGHT_HARD, SHARE: 0.4 }), day, p, null, sys, false, 2600, { within: 90000, why })) || { why }; },
+    hard: async (p, sys) => { const why = []; return (await answer(Object.assign(Object.create(env0), { NIGHT: NIGHT_HARD, SHARE: 0.4, WAIT: 100000 }), day, p, null, sys, false, 2600, { within: 210000, why })) || { why }; },
     review: (q, a, secs, w) => check(Object.assign(Object.create(env0), { NIGHT: NIGHT_READ }), q, a, secs, w, true),
   });
 }
