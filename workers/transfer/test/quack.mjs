@@ -2035,6 +2035,18 @@ await item(147, 'long messages: questions with no numbers, a case with its reque
     return all({ first: nums(one.a) === '1,2,3,4,5,6' && one.next === 1 && one.used === 1, then: nums(two.a) === '7,8,9,10,11,12' && !two.next && !two.used, strict: v % 10 > 0, caseRead: v >= 10, said: /^2\. .*not sure enough/m.test(cs.a) }) === true || JSON.stringify([one.a, one.next, one.used, two.a, two.used, v, cs.a]);
   } finally { Date.now = now0; }
 });
+await item(150, 'a drug that heads a column has what its cells say: heparin is safe in pregnancy by the notes\' own table (2026-12-24)', () => {
+  const s = [docs.find((d) => /direct oral thrombin inhibitor/.test(d.t))], g = (a, q) => Gr.groupGuard(a, Gr.groupsOf(q), s, '', q), q = 'Which anticoagulant suits a pregnant woman?';
+  return all({ hep: g('Heparin is safe in pregnancy [1].', q).cut === 0, war: g('Warfarin is safe in pregnancy [1].', q).cut === 1, doac: g('Rivaroxaban is safe in pregnancy [1].', q).cut === 1, row: /^- Heparin is an option/.test(Gr.fromNotes(q, s)), quiet: Gr.silent('Heparin [1].', ['preg'], s, q) === '', ar: Gr.condsOf('أي مميّع بينفع للحامل؟').length === 1, plain: Gr.cols('| A | B ؛ x | y | z') === '| A | B ؛ x | y | z' });
+});
+await item(147, 'in a page, a pregnant woman of one question says nothing of the others', async () => {
+  const now0 = Date.now; Date.now = () => now0() + 25200000;
+  try {
+    const q = '1. How does warfarin work?\n2. Which anticoagulant suits a pregnant woman?\n3. What is the most serious adverse effect of metformin?', r = await ask({ q, ids: [...near(/VKORC1/).slice(0, 1), ...near(/direct oral thrombin inhibitor/).slice(0, 1), ...near(/genital mycotic/).slice(0, 1)], study: 1 },
+      { verify: '{"bad":[]}', main: (us) => { const n = (re) => (us.match(re) || [])[1] || 1; return `1. Warfarin inhibits vitamin K epoxide reductase (VKORC1) [${n(/\[(\d)\][^[]*VKORC1/)}].\n2. Heparin is safe in pregnancy [${n(/\[(\d)\][^[]*direct oral thrombin/)}].\n3. Metformin: lactic acidosis [${n(/\[(\d)\][^[]*genital mycotic/)}].`; } });
+    return all({ one: /^1\. Warfarin inhibits/m.test(r.a), two: /^2\. .*[Hh]eparin/m.test(r.a), three: /^3\. .*lactic/m.test(r.a), quiet: !/pregnancy warnings|تحذيرات الحمل/.test(r.a) }) === true || r.a + JSON.stringify(r.src);
+  } finally { Date.now = now0; }
+});
 await item(148, 'savings: an ordinary question skips the router and the rules it does not need, a part from outside the notes is read by a second model, a risky one keeps everything (owner, 2026-12-24)', async () => {
   const R = await from(path.join(SRC, 'duckRoute.js')), sure = (q, b) => !!R.sureOf(q, b);
   const code = all({ plain: sure('شو آلية عمل الـ warfarin؟') && sure('Why does aspirin cause ulcers?') && sure('Which is a loop diuretic? a) HCTZ b) furosemide c) spironolactone'), dose: !sure('شو جرعة الـ warfarin؟') && !sure('What is the mechanism of warfarin in pregnancy?'), made: !sure('اعملي كويز عن warfarin') && !sure('What is the best way to make a table of warfarin?') && !sure('كيف اتذكر warfarin؟'),
