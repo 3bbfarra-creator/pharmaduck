@@ -2252,6 +2252,28 @@ await item(157, 'a solved picture is written once, in his language, and «dosing
     talk: T.doseTalk(seenQ) && !T.doseTalk('Which dose suits a pregnant woman?') && !T.doseTalk('What is the maximum dose of metformin?') && !T.doseTalk('Max dose? a. 4 g b. 2 g') && !T.doseTalk('Dose adjustment in renal impairment') && !T.doseTalk('جرعة الأطفال') });
 });
 
+await item(156, 'llama down: every small job goes on with GLM, its thinking off, and is counted once, by its job (2026-12-24)', async () => {
+  const { DatabaseSync } = await import('node:sqlite'), sq = new DatabaseSync(':memory:'), N = await from(path.join(SRC, 'duckNeurons.js')), M = await from(path.join(SRC, 'duckMind.js')), PA = await from(path.join(SRC, 'duckParts.js')), H2 = await from(path.join(SRC, 'duckHint.js'));
+  sq.exec('CREATE TABLE duck_ai (day TEXT PRIMARY KEY, v TEXT NOT NULL)');
+  const DB = { prepare: (s) => { let a = []; const o = { bind: (...x) => { a = x; return o; }, run: async () => sq.prepare(s).run(...a), all: async () => ({ results: sq.prepare(s).all(...a) }) }; return o; } };
+  const now0 = Date.now; let hop = 0, later = [], calls = []; Date.now = () => now0() + 72e6 + hop;
+  const reply = (sys) => (/which passages/.test(sys) ? '{"use":[2,1]}' : /leaves out/.test(sys) ? '{"left":["what are its side effects"]}' : /hints only/.test(sys) ? '{"told":true}' : /private memory/.test(sys) ? '1. beta blockers were explained' : '{"steps":[{"do":"answer","topic":"","asks":"x"}],"sure":true}');
+  // llama is retired (an error at once) and GLM answers as Cloudflare gives it; `mute`: it answers nothing because it was left thinking
+  const envOf = (kind) => ({ DB, LATER: (p) => later.push(p), U: { kind }, AI: { run: async (model, o) => { calls.push(model); if (/llama/.test(model)) throw new Error('5028: deprecated'); if (/glm/.test(model)) return o.chat_template_kwargs?.enable_thinking === false ? { choices: [{ message: { content: reply(o.messages[0].content) } }], usage: { prompt_tokens: 1000, completion_tokens: 100, ...(kind === 'dev' ? { neurons: 7 } : {}) } } : { choices: [{ message: { content: null, reasoning_content: 'hmm' } }] }; return { data: o.text.map(() => [1]), ...(o.text.length > 1 ? { meta: { cost_metric_value_1: 18, neurons: 0.02 } } : {}) }; } } });
+  // each starts with llama not yet known to be down, then once more while it is set aside
+  const twice = async (fn, ok) => { hop += 16 * 60000; calls = []; const a = ok(await fn()), n = calls.length; calls = []; return a && n === 2 && ok(await fn()) && calls.length === 1 && /glm/.test(calls[0]); };
+  const e = envOf('ask'), docs2 = [1, 2].map((i) => ({ i, s: 'a', c: 'b', h: 'c', t: 'text' }));
+  const got = { best: await twice(() => M.best(e, 'q of two', [], docs2, 5), (r) => r && r.join() === '1,0'), left: await twice(() => PA.leftOut(e, 'How does digoxin work, and what are its side effects?', 'x'), (r) => r.length === 1),
+    hint: await twice(() => H2.gaveAway(e, 'how is it cleared', 'think of the kidney'), (r) => r === true), mem: await twice(() => M.memory(e, '', [{ q: 'a', a: 'b' }]), (r) => /beta/.test(r)), route: await twice(() => R2(e), (r) => r === 'answer') };
+  async function R2(x) { return (await route({ q: 'شو آلية الـ digoxin يعني بالتفصيل الممل كيف بيشتغل', id: 'exam' }, x, Date.now(), async () => 1, null, null, { exam: 1 }))[1].out.steps[0].do; }
+  N.saveNeurons(e, 0, true); N.saveNeurons(envOf('ask'), 0, true); N.saveNeurons(envOf('ask'), 0, false);
+  const dv = envOf('dev'); await M.best(dv, 'q', [], docs2, 5); N.saveNeurons(dv, 0, false);
+  const v = envOf('ask'); await N.counted(v, 'mean', '@cf/baai/bge-m3', { text: ['abcdefgh'] }); await N.counted(v, 'same', '@cf/baai/bge-m3', { text: ['a', 'b'] }); N.saveNeurons(v, 0, false);
+  await Promise.all(later); Date.now = now0;
+  const [d] = await N.neurons({ DB }), wr = later.length;
+  return all({ ...got, writes: wr === 4, q: d.q === 2, best: d.best.n === 3 && d.best.f === 1 && d.best.i === 2000 && d.best.o === 200 && !d.best.e && Math.abs(d.best.u - 2 * (5.5 + 3.64)) < 1e-6, jobs: ['route', 'left', 'hint', 'mem'].every((k) => d[k].n === 3), dev: d.dev_best.n === 1 && d.dev_best.u === 7, mean: d.mean.e === 1 && d.mean.i === 2 && d.same.i === 18 && d.same.u === 0.02 && !d.same.e });
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);

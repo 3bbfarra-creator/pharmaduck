@@ -19,7 +19,7 @@ Keep, in the order they happened (numbered): each subject discussed and the main
 Reply with the memory text only: plain lines, at most 180 words, in the student's language with English terms.`;
 export async function memory(env, old, turns) {
   const text = (old ? `Memory so far:\n${old}\n\n` : '') + 'Next turns:\n' + turns.map((x) => `Student: ${x.q}\nAssistant: ${x.a}`).join('\n\n');
-  const r = await aiSmall(env, MEM_SYS, text, { max: 700, first: '@cf/qwen/qwen3-30b-a3b-fp8', ms: 15000, read: (a) => (norm(a).length > 15 ? String(a).trim() : null) });
+  const r = await aiSmall(env, MEM_SYS, text, { job: 'mem', max: 700, ms: 15000, read: (a) => (norm(a).length > 15 ? String(a).trim() : null) });
   return r.out.slice(0, MEM_MAX);
 }
 
@@ -49,7 +49,7 @@ export async function best(env, q, parts, cands, max) {
   const text = `Question: ${q.slice(0, 1200)}${parts.length > 1 ? `\nIts parts:\n${parts.map((p) => '- ' + p).join('\n')}` : ''}\n\nPassages:\n`
     + cands.map((d, k) => { const head = norm(`${d.s} · ${d.c || ''} · ${d.h}${d.en ? ` (${d.en})` : ''}: `); return `${k + 1}. ${head} ${norm(peek(String(d.t), qw, Math.max(200, 420 - head.length)))}`; }).join('\n') + `\n\nAt most ${max} numbers.`;
   try {
-    const r = await aiSmall(env, PICK_SYS, text, { max: 120, ms: 5000, tries: 1, read: (a) => {
+    const r = await aiSmall(env, PICK_SYS, text, { job: 'best', max: 120, ms: 5000, tries: 1, read: (a) => {
       const j = jsonIn(a);
       if (!j || !Array.isArray(j.use)) return null;
       return Array.from(new Set(j.use.map((x) => Math.floor(+x) - 1))).filter((k) => k >= 0 && k < cands.length).slice(0, max);

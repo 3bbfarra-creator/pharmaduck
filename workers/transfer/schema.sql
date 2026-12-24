@@ -257,3 +257,5 @@ CREATE TABLE IF NOT EXISTS duck_cache (k TEXT PRIMARY KEY, v TEXT NOT NULL, till
 CREATE TABLE IF NOT EXISTS duck_ready (k TEXT PRIMARY KEY, h TEXT NOT NULL, q TEXT NOT NULL, v TEXT, bad INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL DEFAULT 0);
 -- «شو ما فهم» (owner, 2026-12-22, src/duckMind.js): messages Quack did not understand, no name, account or device; want = the right reading
 CREATE TABLE IF NOT EXISTS duck_miss (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, q TEXT NOT NULL UNIQUE, prev TEXT, what TEXT NOT NULL, did TEXT, n INTEGER NOT NULL DEFAULT 1, want TEXT, state TEXT NOT NULL DEFAULT 'new');
+-- where Workers AI's free neurons go, one row a day (2026-12-24, src/duckNeurons.js)
+CREATE TABLE IF NOT EXISTS duck_ai (day TEXT PRIMARY KEY, v TEXT NOT NULL);

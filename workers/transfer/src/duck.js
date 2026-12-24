@@ -28,6 +28,7 @@ import { metered, startReads, saveReads, roomFor, outOfReads, readsNow, capReads
 import { readyList, readyFor, readyDrop, readyKeep, nightStep } from './duckReady.js';
 import { accountOf } from './account.js';
 import { withUse, saveUse, take, out as outOf, mayUse, openTo, usage } from './duckUse.js';
+import { FREE_DAY, neurons, saveNeurons } from './duckNeurons.js';
 import { similar, simAdd, simDrop, simFill, termsOf } from './duckSame.js';
 import { devOf, isAdminAcct } from './tweaks.js';
 import { prop, propCheck } from './duckProp.js';
@@ -1415,7 +1416,7 @@ const freeAsk = (env, day, within, mine = false) => async (sys, prompt) => { con
 async function readAllergy(env, day, q) {
   if (!mayBeAllergic(q) && !(q.length > 45 && illsOf(q).length)) return;
   const read = (t) => { const j = jsonIn(t); return j && typeof j.to === 'string' ? j : null; };
-  try { tellAllergy(q, (await aiSmall(env, ALLERGY_SYS, `Question: ${q}`, { max: 160, ms: 4000, tries: 2, read })).out); return; } catch (e) { /* asked below */ }
+  try { tellAllergy(q, (await aiSmall(env, ALLERGY_SYS, `Question: ${q}`, { job: 'allergy', max: 160, ms: 4000, tries: 2, read })).out); return; } catch (e) { /* asked below */ }
   const g = await answer(env, day, `Question: ${q}`, null, ALLERGY_SYS, false, 200, { strong: 'check', hedge: 1500, within: 6000 });
   const j = g && read(g.a); if (j) tellAllergy(q, j); else if (optionsOf(q).length < 3) unreadAllergy(q);
 }
@@ -1466,7 +1467,10 @@ export async function duck(path, body, env1, now, ip, origin) {
     }
     if (!inner && r && body && body.tk) r = [r[0], { ...r[1], tk: env.U.tk || {} }];
     return r;
-  } catch (e) { if (outOfReads(e)) return rest; throw e; } finally { if (!inner) await saveUse(env, r, now); await saveReads(env); }
+  } catch (e) { if (outOfReads(e)) return rest; throw e; } finally {
+    if (!inner) { saveNeurons(env, now, !!r && r[0] === 200 && !!(env.U.how || (path === '/duck/ask' && env.U.kind === 'ask' && !(body.batch > 0)))); await saveUse(env, r, now); }
+    await saveReads(env);
+  }
 }
 const gkeyOf = (body) => (body && typeof body.gkey === 'string' && OWN_RE.test(body.gkey.trim()) ? body.gkey.trim() : '');
 async function withKey(path, body, env0, now, ip, origin) {
@@ -1527,7 +1531,7 @@ async function duckOf(path, body, env, now, ip, origin) {
     if (body.svc) {
       const [r1, r2, web, dbs] = await Promise.all([rt(), rt2(), webCheck(env), propCheck(env)]);
       const reads = { id: 'reads', state: roomFor(env, 'lib') ? 'ok' : 'full', say: `${readsNow()} / ${capReads(env)}` };
-      return [200, { day, svc: [reads, r1, r2, ...web, ...dbs] }];
+      return [200, { day, svc: [reads, r1, r2, ...web, ...dbs], ai: await neurons(env), free: FREE_DAY }];
     }
     const from = Math.max(0, Math.floor(+body.from) || 0);
     return [200, { day, all: CHAIN.length, rows: await checkAll(env, day, CHAIN.slice(from, from + CHECK_N)), n: CHECK_N }];
