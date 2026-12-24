@@ -41,7 +41,7 @@ window.PD_ORG_NOTES = [
             ['Clemmensen', 'بـ Zn(HCl): نفس الشي، الـ C=O بيصير CH₂']] },
           { k: 'key', b: 'الـ C=O لـ CH₂: بالقاعدة **Wolff-Kishner**، وبالحمض **Clemmensen**.' }
         ] },
-      { h: 'هلجنة الألكانات', en: 'Halogenation', sl: [31], idea: 'الهالوجين بيحل مكان H بالحرارة أو الضوء، عن طريق جذر حر.',
+      { h: 'هلجنة الألكانات', en: 'Halogenation', sl: [31], scene: 'radhal', idea: 'الهالوجين بيحل مكان H بالحرارة أو الضوء، عن طريق جذر حر.',
         blocks: [
           { k: 'steps', i: [['حرارة أو ضوء', ''], ['بيطلع جذر حر', 'free radical'], ['الهالوجين بيحل مكان H', 'substitution']] },
           { k: 'key', b: 'نوع التفاعل: **free radical substitution**.' }
@@ -68,7 +68,7 @@ window.PD_ORG_NOTES = [
             ['Carbene addition', 'للألكين، بـ CH₂N₂ أو CH₂I₂/Zn أو CHCl₃: cyclopropane'],
             ['Reduction', 'اختزال الألكين الحلقي بـ H₂/Ni']] }
         ] },
-      { h: 'شدّ الزوايا وثبات الدواء', en: 'Angle strain & drug stability', sl: [42, 43], idea: 'كل ما بعدت زاوية الحلقة عن 109.5° زاد الشدّ وقلّ الثبات.',
+      { h: 'شدّ الزوايا وثبات الدواء', en: 'Angle strain & drug stability', sl: [42, 43], scene: 'ringstrain', idea: 'كل ما بعدت زاوية الحلقة عن 109.5° زاد الشدّ وقلّ الثبات.',
         blocks: [
           { k: 'vs', th: ['الحلقة', 'الزاوية', 'الشدّ'], rows: [['cyclopropane', '60°', 'الأكبر'], ['cyclobutane', '90°', 'عالي'], ['cyclopentane', '108°', 'قليل'], ['cyclohexane', 'chair', 'تقريباً ولا شي']] },
           { k: 'key', b: 'بالـ amoxicillin: حلقة β-lactam الرباعية الملتصقة بالخماسية **مشدودة كتير**، فهي أقل ثباتاً من الملتصقة بسداسية.' },
@@ -153,7 +153,7 @@ window.PD_ORG_NOTES = [
           { k: 'steps', i: [['1,2-dihalide + KOH أو NaOH', ''], ['نزع HX مرتين', ''], ['ألكاين', '']] },
           { k: 'pts', i: ['إضافة HX وX₂ زي الألكينات: أول إضافة trans، ومع زيادة الكاشف بيطلع tetrahalide.'] }
         ] },
-      { h: 'الإماهة والتوتومرية', en: 'Hydration & tautomerism', sl: [97, 101], idea: 'الماء بيضيف وبيعطي enol، والـ enol بيصير keto لأنه أثبت.',
+      { h: 'الإماهة والتوتومرية', en: 'Hydration & tautomerism', sl: [97, 101], scene: 'ketoenol', idea: 'الماء بيضيف وبيعطي enol، والـ enol بيصير keto لأنه أثبت.',
         blocks: [
           { k: 'vs', th: ['', 'Hg²⁺', 'Hydroboration-oxidation'], rows: [
             ['الكاشف', 'HgSO₄/H₂SO₄', 'BH₃، ثم H₂O₂/NaOH'],
@@ -225,7 +225,7 @@ window.PD_ORG_NOTES = [
           { k: 'terms', t: 'من الألكينات', i: [['Hydroboration/oxidation', 'syn، ضد ماركوفنيكوف'], ['Oxymercuration/reduction', 'ماركوفنيكوف']] },
           { k: 'pts', i: ['الـ NaBH₄ مش حسّاس للرطوبة وانتقائي؛ الـ LiAlH₄ أقوى وبيتفاعل بعنف مع الماء.'] }
         ] },
-      { h: 'تفاعلات الكحولات', en: 'Reactions of alcohols', sl: [149, 159], idea: 'نزع الماء أسهل شي للثالثي، والأكسدة مستحيلة عليه.',
+      { h: 'تفاعلات الكحولات', en: 'Reactions of alcohols', sl: [149, 159], scene: 'alcoholox', idea: 'نزع الماء أسهل شي للثالثي، والأكسدة مستحيلة عليه.',
         blocks: [
           { k: 'vs', t: 'الأكسدة', th: ['الكحول', 'الناتج'], rows: [
             ['1° مع PCC', 'ألدهيد'],
@@ -306,7 +306,7 @@ window.PD_ORG_NOTES = [
           { k: 'vs', t: 'مين بيصير هاليد؟', th: ['الإيثر', 'الهجوم'], rows: [['1° مع 2°', 'الهاليد بيهاجم الأقل ازدحاماً: SN2'], ['2° مع 3°', 'الجهة الثالثية بتصير الهاليد']] },
           { k: 'pts', i: ['R–O–R′، عطري أو أليفاتي.', 'التسمية: المجموعتين بالترتيب + ether، مثل diethyl ether وmethyl tert-butyl ether.'] }
         ] },
-      { h: 'الإيبوكسيدات', en: 'Epoxides', sl: [197, 204], idea: 'إيثر حلقي ثلاثي مشدود، فبينفتح بسهولة — ومكان الفتح بيعتمد على الوسط.',
+      { h: 'الإيبوكسيدات', en: 'Epoxides', sl: [197, 204], scene: 'epoxide', idea: 'إيثر حلقي ثلاثي مشدود، فبينفتح بسهولة — ومكان الفتح بيعتمد على الوسط.',
         blocks: [
           { k: 'vs', th: ['', 'بالحمض', 'بالقاعدة'], rows: [
             ['وين الهجوم', 'الأقل ازدحاماً؛ وإذا في 3° بيهاجم الثالثي، زي كسر الإيثر', 'الأقل ازدحاماً'],

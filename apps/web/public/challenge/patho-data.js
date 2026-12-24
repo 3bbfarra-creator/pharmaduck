@@ -235,7 +235,7 @@ window.PD_PAT_LESSONS = {
           { k: 'chips', t: 'العضلات 3', i: ['skeletal', 'cardiac', 'smooth'] },
           { k: 'pts', i: ['الخلايا بتتخصّص بالـ **differentiation**.'] }
         ] },
-      { h: 'من العينة للشريحة', en: 'Histotechnology: from specimen to slide', idea: 'العينة بتتوصف، بتتثبّت، بتمرّ بالـ processing، بتنقطع وبتنصبغ، وبعدين التقرير.',
+      { h: 'من العينة للشريحة', en: 'Histotechnology: from specimen to slide', scene: 'histo', idea: 'العينة بتتوصف، بتتثبّت، بتمرّ بالـ processing، بتنقطع وبتنصبغ، وبعدين التقرير.',
         blocks: [
           { k: 'steps', i: [
             ['وصف ووزن وقياس العينة، وأخذ قطع', 'Gross examination'],
@@ -433,7 +433,7 @@ window.PD_PAT_LESSONS = {
             ['chronic inflammation', 'السبب ما راح']] },
           { k: 'chips', t: 'الـ resolution بدها', i: ['إزالة السبب', 'تنظيف البقايا', 'رجوع النفاذية', 'تصريف اللمف', 'التجدد'] }
         ] },
-      { h: 'الالتهاب المزمن والحبيبوم', en: 'Chronic inflammation & granuloma', img: ['langhans'], idea: 'التهاب طويل فيه تخريب وإصلاح مع بعض، والـ macrophage هو النجم.',
+      { h: 'الالتهاب المزمن والحبيبوم', en: 'Chronic inflammation & granuloma', img: ['langhans'], scene: 'granuloma', idea: 'التهاب طويل فيه تخريب وإصلاح مع بعض، والـ macrophage هو النجم.',
         blocks: [
           { k: 'chips', t: 'متى بيصير', i: ['عدوى مستمرة (TB، فيروسات)', 'تعرّض طويل (سيليكا)', 'أمراض مناعة ذاتية'] },
           { k: 'pts', i: ['شكله: **lymphocytes, macrophages, plasma cells** + تخريب أنسجة + إصلاح (**angiogenesis** و **fibrosis**).'] },
@@ -598,7 +598,7 @@ window.PD_PAT_LESSONS = {
           { k: 'key', b: 'الـ **SCC** جيد التمايز فيه **keratin pearls**.' },
           { k: 'vs', th: ['', 'Benign', 'Malignant'], rows: [['التمايز', 'جيد', 'من جيد لمعدوم'], ['النمو', 'بطيء', 'سريع غالباً'], ['الكبسولة', 'موجودة', 'لا، بيغزو'], ['النقائل', 'ما في', 'موجودة']] }
         ] },
-      { h: 'الغزو والنقائل', en: 'Invasion & metastasis', img: ['livermets', 'metsites'], idea: 'النقائل أقوى دليل على الخباثة، ولكل نوع ورم طريقه المفضّل.',
+      { h: 'الغزو والنقائل', en: 'Invasion & metastasis', img: ['livermets', 'metsites'], scene: 'metastasis', idea: 'النقائل أقوى دليل على الخباثة، ولكل نوع ورم طريقه المفضّل.',
         blocks: [
           { k: 'pts', i: [
             'الحميد غالباً **encapsulated**.',

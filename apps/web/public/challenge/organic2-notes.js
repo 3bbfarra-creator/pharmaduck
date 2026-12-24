@@ -58,7 +58,7 @@ window.PD_ORG2_NOTES = [
             ['Nitrile hydrolysis', 'R–Br + NaCN = R–CN، والـ H₃O⁺ بيحوّله لـ R–COOH؛ بحمض أو قاعدة']] },
           { k: 'key', b: 'الـ Grignard مع CO₂ والـ nitrile **بيزيدوا كربون** للسلسلة.' }
         ] },
-      { h: 'المشتقات والإسترة', en: 'Derivatives & esterification', sl: [22, 31], idea: 'المجموعة على كربون الأسيل بتحدّد المشتق، وكلهم بيتحوّلوا لبعض بنفس الآلية.',
+      { h: 'المشتقات والإسترة', en: 'Derivatives & esterification', sl: [22, 31], scene: 'fischer', idea: 'المجموعة على كربون الأسيل بتحدّد المشتق، وكلهم بيتحوّلوا لبعض بنفس الآلية.',
         blocks: [
           { k: 'terms', i: [['OH', 'حمض'], ['Cl', 'acid chloride'], ['OR′', 'ester'], ['NH₂', 'amide'], ['Nucleophilic acyl substitution', 'الآلية اللي بتحوّلهم لبعض']] },
           { k: 'key', b: 'بالـ **Fischer esterification** كل الخطوات **عكسية** والتفاعل بيوصل لاتزان.' },
@@ -196,7 +196,7 @@ window.PD_ORG2_NOTES = [
             ['Ester', 'اسم الكحول + -ate', 'methyl butanoate، ethyl benzoate']] },
           { k: 'pts', i: ['والـ R ممكن تكون H أو Ar.'] }
         ] },
-      { h: 'الاستبدال على الأسيل', en: 'Nucleophilic acyl substitution', sl: [100, 102], idea: 'إضافة وبعدين طلوع: هيك المشتقات بتتبادل مجموعاتها.',
+      { h: 'الاستبدال على الأسيل', en: 'Nucleophilic acyl substitution', sl: [100, 102], scene: 'acylsub', idea: 'إضافة وبعدين طلوع: هيك المشتقات بتتبادل مجموعاتها.',
         blocks: [
           { k: 'steps', i: [
             ['الـ Nu بيضيف على الكربونيل — الخطوة البطيئة', 'RDS'],
@@ -330,7 +330,7 @@ window.PD_ORG2_NOTES = [
           { k: 'key', b: '**الألدهيد أنشط من الكيتون**: فراغياً أقل تزاحم، وإلكترونياً الكيتون فيه ألكيلين مانحين.' },
           { k: 'pts', i: ['أهمّ تفاعل للكربونيل: **الإضافة النيوكليوفيلية**.'] }
         ] },
-      { h: 'الكحولات: هيمي أسيتال وأسيتال', en: 'Alcohols: hemiacetal & acetal', sl: [179, 183], idea: 'كحول واحد بيعطي hemiacetal، والتاني بالحمض بيكمّله لـ acetal.',
+      { h: 'الكحولات: هيمي أسيتال وأسيتال', en: 'Alcohols: hemiacetal & acetal', sl: [179, 183], scene: 'acetal', idea: 'كحول واحد بيعطي hemiacetal، والتاني بالحمض بيكمّله لـ acetal.',
         blocks: [
           { k: 'steps', i: [['كربونيل + كحول', ''], ['الـ OH والـ OR على نفس الكربون', 'hemiacetal'], ['كحول تاني بالحمض، وبيطلع ماء', 'acetal']] },
           { k: 'pts', i: [
@@ -402,7 +402,7 @@ window.PD_ORG2_NOTES = [
           { k: 'key', b: 'مع I₂ بيطلع **CHI₃** راسب أصفر. والفايدة: تحويل **methyl ketones لأحماض كربوكسيلية**.' },
           { k: 'pts', i: ['الكيتون اللي عليه α-H بيتفاعل مع الهالوجين بالحمض أو القاعدة.'] }
         ] },
-      { h: 'تفاعل الألدول', en: 'Aldol reaction', sl: [218, 223], idea: 'enolate بيهاجم كربونيل جزيء تاني: ألدهيد + كحول بجزيء واحد.',
+      { h: 'تفاعل الألدول', en: 'Aldol reaction', sl: [218, 223], scene: 'aldol', idea: 'enolate بيهاجم كربونيل جزيء تاني: ألدهيد + كحول بجزيء واحد.',
         blocks: [
           { k: 'steps', i: [
             ['OH⁻ بياخد الـ α-H', 'enolate'],
@@ -485,7 +485,7 @@ window.PD_ORG2_NOTES = [
           { k: 'steps', t: 'H₂/Ni', i: [['benzene', ''], ['cyclohexadiene — بطيء', ''], ['cyclohexene — سريع', ''], ['cyclohexane', '']] },
           { k: 'terms', i: [['Birch', 'Na/NH₃/EtOH: 1,4-cyclohexadiene']] }
         ] },
-      { h: 'الاستبدال الإلكتروفيلي العطري', en: 'Electrophilic aromatic substitution (EAS)', sl: [267, 286], idea: 'E⁺ بيهاجم غيمة π، وبعدين H⁺ بيطلع فالحلقة بترجع عطرية.',
+      { h: 'الاستبدال الإلكتروفيلي العطري', en: 'Electrophilic aromatic substitution (EAS)', sl: [267, 286], scene: 'eas', idea: 'E⁺ بيهاجم غيمة π، وبعدين H⁺ بيطلع فالحلقة بترجع عطرية.',
         blocks: [
           { k: 'steps', i: [['الـ electrophile بيهاجم إلكترونات π — بطيء', 'RDS'], ['arenium ion', ''], ['H⁺ بيطلع', '']] },
           { k: 'vs', th: ['التفاعل', 'الكاشف', 'الـ electrophile'], rows: [
