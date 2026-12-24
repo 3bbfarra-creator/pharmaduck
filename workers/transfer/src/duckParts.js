@@ -124,11 +124,17 @@ export function newIn(a, add) {
 
 /* The options of a question: [{ l: 'B', t }] ; fewer than three → []. «أ) ب) ج)» are A, B, C too (2026-12-24) */
 const AR_L = { أ: 'A', ا: 'A', ب: 'B', ج: 'C', د: 'D', ه: 'E' }, letterOf = (x) => AR_L[x] || ('12345'.includes(x) ? 'ABCDE'['12345'.indexOf(x)] : x.toUpperCase());
-export function optionsOf(q, re = /(?:^|[\s(])([a-eA-E])\s*[).\-:]\s*(?=\S)/g) {
+export function optionsOf(q, re = /(?<=^|[\s(])([a-eA-E])\s*[).\-:]\s*(?=\S)/g) {
   const s = String(q || ''), at = Array.from(s.matchAll(re)), out = [];
-  if (at.length < 3 && re.source.includes('a-e')) return optionsOf(q, /(?:^|[\s(])([أابجده])ـ?\s*[).\-:]\s*(?=\S)/g);
-  at.forEach((m) => { if (letterOf(m[1]) === 'ABCDE'[out.length]) out.push({ l: letterOf(m[1]), from: m.index + m[0].length, at: m.index }); });
-  return out.length < 3 ? [] : out.map((o, k) => ({ l: o.l, t: s.slice(o.from, k + 1 < out.length ? out[k + 1].at : undefined).split('\n')[0].trim() })).filter((o) => o.t);
+  if (at.length < 3 && re.source.includes('a-e')) return optionsOf(q, /(?<=^|[\s(])([أابجده])ـ?\s*[).\-:]\s*(?=\S)/g);
+  // «… is called a:» and «… regarding a-adrenergic blockers» are the question's own words: the A under them is the first option (2026-12-24)
+  const top = (i) => /(?:^|\n)[ \t(]*$/.test(s.slice(0, i));
+  at.forEach((m) => {
+    const l = letterOf(m[1]), a = out[0], o = { l, from: m.index + m[0].length, at: Math.max(0, m.index - 1), i: m.index };
+    if (out.length === 1 && l === 'A' && ((s[a.i + 1] === ':' && !s.slice(a.from, m.index).trim()) || (!top(a.i) && top(m.index)))) out[0] = o;
+    else if (l === 'ABCDE'[out.length]) out.push(o);
+  });
+  return out.length < 3 ? [] : out.map((o, k) => ({ l: o.l, at: o.at, t: s.slice(o.from, k + 1 < out.length ? out[k + 1].at : undefined).split('\n')[0].trim() })).filter((o) => o.t);
 }
 // The answer chosen is none of them: «Montelukast» for a list that holds zafirlukast, since the notes name the first (owner, 2026-12-24)
 export function offOptions(q, a) {

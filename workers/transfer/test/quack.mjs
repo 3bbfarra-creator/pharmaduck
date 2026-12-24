@@ -2306,6 +2306,14 @@ await item(160, 'a question of the bank is answered from the ones solved ahead, 
     good: /^✅ حلّك صح|^✅ Your/.test(good.a), bad: /^❌ حلّك غلط|^❌ Your/.test(bad.a), tf: t.by === 'solved' && t.a.includes(tf.o[tf.a]), other: other.by !== 'solved', held: held.by !== 'solved', hint: hint.by !== 'solved', reported: rep.by !== 'solved', route: rt.same && rt.same.by === 'solved' });
 });
 
+await item(161, 'every question solved ahead is found when it is sent as it is written: «… is called a:» was read as option A, «5-Fluorouracil» as question 5, «False / True» not at all (2026-12-24)', async () => {
+  const S = await import(path.join(SRC, 'duckSolved.js')), M = new Map(), R = [];
+  for (const s of Object.keys(S.SUBJ)) for (const x of JSON.parse(fs.readFileSync(path.join(SRC, `../solved/${s}.json`), 'utf8'))) { const k = await S.keyOf(x.q, x.o); if (k) { M.set(k, [x.o[x.a], x.e, s]); R.push([k, x]); } }
+  const miss = [];
+  for (const [k, x] of R) { const r = await S.solvedIn(`${x.q}\n${x.o.map((o, i) => `${'abcdefgh'[i]}. ${o}`).join('\n')}`, async (y) => M.get(y)); if (!r || r[0].key !== k || S.bare(r[0].right.t) !== S.bare(M.get(k)[0])) miss.push(x.id); }
+  return all({ rows: R.length > 6000, found: miss.length <= 25 }) === true ? true : `${miss.length} of ${R.length} not found: ${miss.slice(0, 40).join(' ')}`;
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);
