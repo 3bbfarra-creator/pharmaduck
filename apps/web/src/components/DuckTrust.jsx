@@ -39,7 +39,7 @@ export function answerHtml(a, chk, t) {
 }
 
 const CHIP = {
-  unrev: [ShieldAlert, 'warn'], site: [ShieldCheck, 'ok'], fixed: [BadgeCheck, 'ok'], mixed: [ShieldAlert, 'mid'], out: [ShieldQuestion, 'warn'], none: [ShieldQuestion, 'warn'], web: [Globe, 'mid'], mine: [Paperclip, 'ok'], mineOut: [Paperclip, 'mid'], text: [Paperclip, 'ok'],
+  unrev: [ShieldAlert, 'warn'], site: [ShieldCheck, 'ok'], fixed: [BadgeCheck, 'ok'], mixed: [ShieldAlert, 'mid'], out: [ShieldQuestion, 'warn'], none: [ShieldQuestion, 'warn'], web: [Globe, 'mid'], mine: [Paperclip, 'ok'], mineOut: [Paperclip, 'mid'], text: [Paperclip, 'ok'], solved: [BadgeCheck, 'ok'],
 };
 export function TrustChip({ chk, t }) {
   if (!chk || chk.no || !CHIP[chk.v]) return null;

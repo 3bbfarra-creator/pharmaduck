@@ -12,6 +12,8 @@
      grp.json           [id, patient groups, infections] of the sections that speak of both (duck.js groupNotes)
      words.json         an Arabic–English dictionary of the notes' own words (owner, 2026-12-22), so an Arabic question also looks in the
                         English slides when the router gave no English lines (duck.js library()): { folded Arabic word: [English…] }
+     q/<00–63>.json     the bank's and the old exams' questions solved ahead (workers/transfer/solved, never the *-hold ones), by key:
+                        workers/transfer/src/duckSolved.js answers a student who sends one of them
    Each data file runs in a sandbox with a bare `window`; every object with `blocks` or `idea` is a section, and its
    chapter is the nearest object above it with a title. Add a new challenge's notes file to FILES with its route. */
 import vm from 'node:vm';
@@ -21,6 +23,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { clean, sectionText, words } from '../../../workers/transfer/src/duckText.js';
 import { cols, allergyRow, groupsOf, illsOf, condsOf, isInfection, rowOf, speaksOf } from '../../../workers/transfer/src/duckGroup.js';
+import { keyOf, shardOf, bare } from '../../../workers/transfer/src/duckSolved.js';
 import { found } from '../../../workers/transfer/src/duckFamily.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -197,6 +200,20 @@ fs.writeFileSync(path.join(OUT, 'vh.json'), JSON.stringify(docs.map((d) => crypt
   const ask = [['al:pen', 'penicillin allergy, severe'], ['al:sulfa', 'sulfa allergy, severe']], ills = ['cystitis', 'pneumonia', 'sinusitis', 'cellulitis', 'chlamydia', 'diarrhoea', 'meningitis', 'dental'];
   const al = ask.flatMap(([k, w]) => ills.flatMap((x, i) => docs.filter((d) => d.c).map((d) => [d, allergyRow(`${w}, ${x}, which antibiotic?`, [d])]).filter((y) => y[1]).map(([d, r]) => [d.i, [k], [i], / option/.test(r) ? 2 : 1]))).sort((a, z) => z[3] - a[3] || a[0] - z[0]);
   fs.writeFileSync(path.join(OUT, 'grp.json'), JSON.stringify([...rows.sort((a, z) => z[3] - a[3] || a[0] - z[0]), ...al].map((r) => r.slice(0, 3))));
+}
+{
+  const dir = path.resolve(ROOT, '../../workers/transfer/solved'), Q = Array.from({ length: 64 }, () => ({})), two = new Set();
+  let n = 0;
+  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.json') && !/-hold\.json$/.test(x)).sort()) for (const x of JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'))) {
+    const k = await keyOf(x.q, x.o);
+    if (!k || two.has(k)) continue;
+    const q = Q[shardOf(k)];
+    if (q[k] && bare(q[k][0]) !== bare(x.o[x.a])) { delete q[k]; two.add(k); n -= 1; continue; }   // two answers for one question: neither
+    if (!q[k]) { q[k] = [x.o[x.a], x.e || '', f.replace('.json', '')]; n += 1; }
+  }
+  fs.mkdirSync(path.join(OUT, 'q'));
+  Q.forEach((q, i) => fs.writeFileSync(path.join(OUT, 'q', `${String(i).padStart(2, '0')}.json`), JSON.stringify(q)));
+  console.log(`solved questions: ${n}`);
 }
 const PART = 6, chaps = new Map();
 for (const d of docs) if (d.c) { const k = d.r + '|' + d.c; if (!chaps.has(k)) chaps.set(k, []); chaps.get(k).push(d.i); }
