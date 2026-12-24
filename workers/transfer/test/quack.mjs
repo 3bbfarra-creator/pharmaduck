@@ -241,12 +241,12 @@ await item(26, 'a patient the sites say nothing of is named, not passed over; «
 });
 await item(27, 'a drug for a pregnant woman needs a source that speaks of pregnancy', async () => {
   const r = await ask({ q: UQ, ids: [GEN.i, PREG.i], study: 1 }, { main: 'أدوية الاختيار إلها: Amoxicillin، Cefalexin [2].\nوممكن كمان TMP-SMX لمدة 3 أيام [1].\nCiprofloxacin ممنوع للحامل [2].', pick: '{"use":[1,2]}' });
-  return all({ out: !/TMP-SMX/.test(r.a), stays: /Amoxicillin/.test(r.a) && /Cefalexin/.test(r.a), warning: /Ciprofloxacin ممنوع/.test(r.a), noNote: !/ما لقينا مصدر/.test(r.a) });
+  return all({ out: !/TMP-SMX/.test(r.a), stays: /Amoxicillin/.test(r.a) && /Cefalexin/.test(r.a), nearTerm: /قريب من الولادة/.test(r.a), noNote: !/ما لقينا مصدر/.test(r.a) }) === true || r.a;
 });
 await item(27, 'forbidden there is not backing, and one of two goes alone', async () => {
   const t = (a, s) => Gr.groupGuard(a, Gr.groupsOf(UQ), s, '', UQ);
   const a = t('الخيار المناسب Trimethoprim [1].', [PREG]), b = t('ممكن نعطيها Nitrofurantoin أو TMP-SMX لمدة 7 أيام [1].', [PREG]), c = t('الخيار TMP-SMX لأنه بيغطي E. coli منيح.\nالجرعة لمدة 3 أيام.', [GEN]);
-  return all({ banned: a.left === 0 && !/Trimethoprim/.test(a.a), two: /Nitrofurantoin لمدة/.test(b.a) && !/TMP/.test(b.a), rest: !/coli|3 أيام/.test(c.a) });
+  return all({ banned: a.left === 0 && !/Trimethoprim/.test(a.a), two: /^Nitrofurantoin من الخيارات للحامل/.test(b.a) && !/TMP/.test(b.a), rest: !/coli|3 أيام/.test(c.a) });
 });
 await item(27, 'every group is seen, and a question about none is left alone', async () => all({
   lact: Gr.groupsOf('شو بينفع مسكّن لمرضعة؟')[0] === 'lact', child: Gr.groupsOf('طفل عنده حرارة')[0] === 'child', renal: Gr.groupsOf('مضاد لمريض كلى')[0] === 'renal', liver: Gr.groupsOf('patient with cirrhosis')[0] === 'liver',
@@ -263,7 +263,7 @@ await item(27, 'an Arabic line from an English source is not «weak» when the d
 await item(27, 'no penicillin for a penicillin allergy', async () => {
   const q = 'وحدة حامل معها UTI وعندها حساسية بنسلين، شو البديل؟', s = [{ h: 'Pregnancy', t: 'In pregnancy ceftriaxone, amoxicillin and nitrofurantoin are used.' }], t = (a) => Gr.groupGuard(a, Gr.groupsOf(q), s, '', q).a;
   const a = t('البدائل بتشمل ceftriaxone، amoxicillin، nitrofurantoin [1].'), b = t('الـ amoxicillin ممنوع إلها لأنه بنسلين [1].');
-  return all({ out: !/amoxicillin/.test(a), rest: /ceftriaxone/.test(a) && /nitrofurantoin/.test(a), warning: /ممنوع/.test(b) });
+  return all({ out: !/amoxicillin/.test(a), notSaid: !/ceftriaxone/i.test(a), rest: /nitrofurantoin/i.test(a), mild: /ceftriaxone/i.test(Gr.groupGuard('البدائل بتشمل ceftriaxone، nitrofurantoin [1].', Gr.groupsOf(q), s, '', q.replace('حساسية بنسلين', 'حساسية خفيفة من البنسلين، طفح بسيط بس')).a), warning: /ممنوع/.test(b) });
 });
 await item(26, 'the patient left out is asked about alone, and a short follow-up keeps its question', async () => {
   const site = [{ title: 'Acetaminophen', url: 'https://www.ncbi.nlm.nih.gov/books/NBK1', content: 'Acetaminophen maximum daily dose for adults is 4 g/day. In patients with liver disease the acetaminophen maximum is 3 g/day.' }];
@@ -300,7 +300,7 @@ await item(27, 'a drug a source limits for the group carries that limit, in the 
 });
 await item(27, 'Augmentin is a penicillin too, whole; «twice or four times a day» is one frequency', async () => {
   const src = [{ h: 'UTI in pregnancy', t: 'Cephalexin 250 mg two or four times daily. Amoxicillin-clavulanic acid (Augmentin) 250 mg four times daily.' }];
-  const a = Gr.groupGuard('- Cephalexin: 250 mg مرتين أو أربع مرات يومياً [1].\n- Amoxicillin-clavulanic acid (Augmentin): 250 mg four times daily [1].\n- Augmentin 250 mg [1].', ['preg'], src, '', 'وحدة حامل معها UTI وعندها حساسية بنسلين، شو البديل؟').a;
+  const a = Gr.groupGuard('- Cephalexin: 250 mg مرتين أو أربع مرات يومياً [1].\n- Amoxicillin-clavulanic acid (Augmentin): 250 mg four times daily [1].\n- Augmentin 250 mg [1].', ['preg'], src, '', 'وحدة حامل معها UTI وعندها حساسية خفيفة من البنسلين، شو البديل؟').a;
   const d = (x) => Ds.doseGuard(x, [...src, { t: UQ, own: 1 }]).a;
   return all({ out: !/clavulan|Augmentin/i.test(a), stays: /Cephalexin/.test(a), freq: /250 mg مرتين أو أربع/.test(d('- Cephalexin: 250 mg مرتين أو أربع مرات يومياً [1].')), half: Ds.mend('- Cephalexin (Keflex): أو أربع مرات يومياً [5].') === '- Cephalexin (Keflex) [5].', wrong: !/ثلاث/.test(d('- Cephalexin: 250 mg مرتين أو ثلاث مرات يومياً [1].')) });
 });
@@ -312,7 +312,7 @@ await item(29, 'an allergy to any drug or family keeps it out with its family, i
   const quin = gg('عنده حساسية من الـ quinolones ومعه UTI شو البديل؟', 'ممكن Ciprofloxacin 500 mg أو Fosfomycin [1].\nLevofloxacin 750 mg [1].', 'UTI');
   const macro = gg('طالب بيتحسس من الـ erythromycin، شو البديل؟', 'Azithromycin 500 mg [1].\nDoxycycline 100 mg [1].', 'x'), ceph = gg('allergic to cephalosporins, what else?', 'Ceftriaxone 1 g [1].\nAztreonam 1 g [1].', 'x');
   return all({ sulfa: !/bactrim|sulfa(?:meth)|160/i.test(sulfa) && /Nitrofurantoin 100/.test(sulfa) && /لحساسية السلفا/.test(sulfa), sulfaEn: !/TMP/.test(sulfaEn) && /Fosfomycin 3 g/.test(sulfaEn) && /sulfa allergy/.test(sulfaEn),
-    quin: !/floxacin|500 mg/i.test(quin) && /ممكن Fosfomycin/.test(quin), macro: !/Azithro/.test(macro) && /Doxy/.test(macro), ceph: !/Ceftri/.test(ceph) && /Aztreonam/.test(ceph) });
+    quin: !/floxacin|500 mg/i.test(quin) && /^Fosfomycin من الخيارات/.test(quin), macro: !/Azithro/.test(macro) && /Doxy/.test(macro), ceph: !/Ceftri/.test(ceph) && /Aztreonam/.test(ceph) });
 });
 await item(29, 'aspirin allergy: no other NSAID, unless a source says it of that allergy; a warning stays', async () => {
   const q = 'عندي حساسية أسبرين وبدي مسكن، شو البديل؟';
@@ -335,7 +335,7 @@ await item(29, 'G6PD said of one drug backs no other in the sentence, and a list
     count: T.recount('الخيارات:\n2. A\n3. B') === 'الخيارات:\n1. A\n2. B' && T.recount('1. A\n- x\n2. B') === '1. A\n- x\n2. B' });
 });
 await item(29, 'a penicillin allergy leaves a cephalosporin, with what the source says of the two', async () => {
-  const q = 'عنده حساسية بنسلين ومعه UTI شو البديل؟', t = 'Cephalosporins have a small risk of cross-reactivity in penicillin allergy.';
+  const q = 'عنده حساسية خفيفة من البنسلين ومعه UTI شو البديل؟', t = 'Cephalosporins have a small risk of cross-reactivity in penicillin allergy.';
   const c = Gr.cautions('Cephalexin 500 mg [1].', [], [{ h: 'UTI', t }], q);
   return all({ stays: /Cephalexin/.test(gg(q, 'Cephalexin 500 mg [1].\nAmoxicillin 500 mg [1].', t)), out: !/Amoxi/.test(gg(q, 'Cephalexin 500 mg [1].\nAmoxicillin 500 mg [1].', t)), warned: c.length === 1 && /cross-reactivity/.test(c[0]) });
 });
@@ -1086,10 +1086,12 @@ const penAsk = (q, a, o = {}) => ask({ q, ids: pregSec(), study: 1 }, { main: a,
 const OPT = '- Cefuroxime [1]\n- Nitrofurantoin [1]';
 await item(58, 'a penicillin allergy and a cephalosporin: the warning comes in the first answer, from a real source', async () => {
   const bad = [];
-  for (const [q, a] of [[PENQ('حساسية من البنسلين'), OPT], [PENQ('حساسية خفيفة من البنسلين'), OPT], [PENQ('حساسية بنسلين'), '- Cephalexin [1]\n- Nitrofurantoin [1]'], ['A pregnant woman with a penicillin allergy has a UTI, what can she take?', OPT], ['Pregnant, mild penicillin allergy, UTI: which drug?', '- Cephalexin [1]\n- Nitrofurantoin [1]']]) {
+  for (const [q, a] of [[PENQ('حساسية خفيفة من البنسلين'), OPT], [PENQ('طفح جلدي بسيط من البنسلين'), '- Cephalexin [1]\n- Nitrofurantoin [1]'], ['Pregnant, mild penicillin allergy, UTI: which drug?', '- Cephalexin [1]\n- Nitrofurantoin [1]']]) {
     const r = await penAsk(q, a), l = r.a.split('\n').find((x) => /cross-reactivity/i.test(x)) || '', n = +(l.match(/\[(\d)\]/) || [])[1];
     if (!l || !r.src[n - 1] || !/NBK459320/.test(r.src[n - 1].url) || !/Cef|Ceph/.test(r.a.split('\n')[0])) bad.push(q + ' → ' + r.a);
   }
+  // the reaction not told (owner, 2026-12-24): no cephalosporin is offered
+  for (const q of [PENQ('حساسية من البنسلين'), 'A pregnant woman with a penicillin allergy has a UTI, what can she take?']) { const r = await penAsk(q, OPT); if (/^[-\s]*Cef/m.test(r.a) || !/Nitrofurantoin/.test(r.a)) bad.push(q + ' → ' + r.a); }
   return bad.length ? bad.join(' || ') : true;
 });
 await item(58, 'a severe one: the cephalosporin is no ordinary option, and the line says why', async () => {
@@ -1409,7 +1411,7 @@ await item(77, 'the router is out for the day: a risky question that gets «نا
 await item(77, 'a drug cut out of the middle leaves no «when is contraindicated»', async () => {
   const q = 'Pregnant patient, previous anaphylaxis to amoxicillin, now has cystitis. Which antibiotic?';
   const a = Gr.groupGuard('Nitrofurantoin can be used in pregnancy where penicillin or cephalexin is unsuitable [1]', Gr.groupsOf(q), [{ h: 'UTI in pregnancy', t: 'Nitrofurantoin is an option in pregnancy.' }], '', q).a;
-  return all({ a: /^Nitrofurantoin can be used in pregnancy \[1\]/.test(a)}) === true || a;
+  return all({ a: /^Nitrofurantoin is an option in pregnancy and penicillin allergy \[1\]/.test(a)}) === true || a;
 });
 await item(78, 'two proposals read whole on real models: brackets of several studies, places by their real names, patients who are not staff, no objective twice', () => {
   const found = [1, 2, 3].map((n) => ({ k: 'k' + n, t: 'T', au: [`Smith${n} A`, "Lee B", "Kim C"], y: 2020, ab: 'x' }));
@@ -1520,7 +1522,7 @@ await item(90, 'a list that lost its first drugs keeps its verb, an opening with
   const b = go('Regarding the history of anaphylaxis to penicillin, Cefalexin may be used with caution [1]. However, Nitrofurantoin is also an option [1].');
   const c = go('أدوية الاختيار هي Amoxicillin، Cefalexin، وNitrofurantoin [1].');
   const no = Gr.cautions('Nitrofurantoin [1]. Avoid cefalexin and cefuroxime after anaphylaxis [1].', ['preg'], secs, q, ['cefalexin', 'cefuroxime']).join(), yes = Gr.cautions('Nitrofurantoin [1].', ['preg'], secs, q, ['cefalexin', 'cefuroxime']).join();
-  return all({ verb: /include Fosfomycin and Nitrofurantoin \[1\]/.test(a), open: !/Regarding/.test(b) && /^However, Nitrofurantoin|^Nitrofurantoin/.test(b), ar: /أدوية الاختيار هي Nitrofurantoin/.test(c), no: !/ordinary/.test(no), yes: /are not ordinary options/.test(yes) }) === true || [a, b, c, no, yes].join(' || ');
+  return all({ verb: /^Fosfomycin or Nitrofurantoin are options in pregnancy and penicillin allergy \[1\]/.test(a), open: !/Regarding/.test(b) && /^However, Nitrofurantoin|^Nitrofurantoin/.test(b), ar: /Nitrofurantoin/.test(c.split('\n')[0]) && !/Amox|Cefa/.test(c), no: !/ordinary/.test(no), yes: /are not ordinary options/.test(yes) }) === true || [a, b, c, no, yes].join(' || ');
 });
 await item(91, 'papers on the very problem are direct or near however narrow the lists of the AI are, and one word in common still is not', async () => {
   const SEVEN = [["37105212", "Worldwide dispensing of non-prescription antibiotics in community pharmacies and associated factors: a mixed-methods systematic review", "This mixed-method systemic review estimated the pooled prevalence of non-prescription antibiotic dispensing in community pharmacies worldwide and identified associated factors influencing the practice. 162 studies covering 52 countries were included. The pooled prevalence of community pharmacy non-prescription antibiotic dispensing was 63·4% (95% CI 59·6-67·1). The prevalence was significantly higher in low-income co"], ["29981773", "Global access to antibiotics without prescription in community pharmacies: A systematic review and meta-analysis", "Objective: To estimate the proportion of over-the-counter antibiotic requests or consultations that resulted in non-prescription supply of antibiotics in community pharmacies globally. Methods: We systematically searched EMBASE, Medline and CINAHL databases for studies published from January 2000 to September 2017 reporting the frequency of non-prescription sale and supply of antibiotics in community pharmacies acros"], ["41721314", "Non-prescription antibiotic dispensing in community pharmacies in LMICs: a systematic review of prevalence, drivers, and policy implications", "BACKGROUND: Community pharmacists dispensing antibiotics without a prescription (DAwP) remain a contributing factor to antimicrobial resistance (AMR) in low- and middle-income countries (LMICs). Multiple structural, behavioral, and systemic factors influence this practice, yet the diversity and interaction of these drivers remain insufficiently explored. OBJECTIVE: This systematic literature review aims to identify a"], ["41601720", "Confronting antimicrobial resistance in Jordan: regulatory, economic, and behavioral determinants of non-prescription antibiotic dispensing in community pharmacies-a mixed-methods study", "Background: Over-the-counter (OTC) antibiotic dispensing remains a persistent challenge in many low- and middle-income countries despite the implementation of antimicrobial stewardship (AMS) policies. Jordan's community pharmacies represent a critical interface between public health and antimicrobial resistance (AMR) control. This study aimed to examine the determinants, barriers, and enabling factors influencing AMS"], ["42938758", "Antibiotic Knowledge and Non-Prescription Antibiotic Use Among Jordanian Adults: A Community-Based Cross-Sectional Study", "Background: Antimicrobial resistance (AMR) is one of the most significant current public health issues, which is driven crucially by the misuse and overuse of antibiotics. Antibiotics are still available without a prescription in many underdeveloped countries, including Jordan, allowing for self-medication and incorrect usage, which contributes to the establishment and spread of resistant bacteria. This cross-section"], ["41999609", "Non-prescription antibiotic dispensing and counseling practices in Iraqi community pharmacies: implications for antimicrobial stewardship and resistance containment", "Background: To assess the prevalence, characteristics, dispensing practices, and counseling behavior of non-prescription antibiotic dispensing among Iraqi community pharmacies to inform antimicrobial stewardship (AMS) policy. Research design and methods: A cross-sectional simulated client study was conducted among 696 pharmacies across five Iraqi provinces. Standardized scenarios of upper respiratory tract infection "], ["43081173", "Non-prescription Antibiotic Dispensing in Community Pharmacies of Islamabad Capital Territory, Pakistan: A Simulated Client Study", "Background Antimicrobial resistance (AMR) is a major global health threat with a disproportionate burden in low- and middle-income countries. In Pakistan, rising antibiotic consumption and weak regulatory enforcement contribute to inappropriate antimicrobial use. Despite legal restrictions, community pharmacies frequently dispense antibiotics without a prescription, accelerating resistance. Objective To assess the pr"]].map(([k, t, ab]) => ({ k, t, ab }));
@@ -1958,9 +1960,45 @@ await item(132, 'a deck on a drug\'s poisoning reads the whole chapter named aft
   // the last of the chapter's sections comes 30th in the search
   const all = [...Array.from({ length: 27 }, (_, i) => ({ i, h: 'Codeine tablets', en: '', c: 'مسكنات', ce: 'Analgesics' })), ...Array.from({ length: 6 }, (_, i) => ({ i: 1136 + i, h: 'العلاج', en: 'NAC', c: 'تسمّم الباراسيتامول', ce: 'Acetaminophen Poisoning' }))];
   globalThis.S132 = async (q, r, k) => all.slice(0, k);
-  const D = await page('lib/duckDeck.js', "const freshDes = () => '', searchNotes = globalThis.S132, fold = (x) => x, words = globalThis.W132;");
+  const D = await page('lib/duckDeck.js', "const freshDes = () => '', chapters = async () => [], searchNotes = globalThis.S132, fold = (x) => x, words = globalThis.W132;");
   const has = async (topic) => { const l = await D.idsOf({ topic }, [{ t: 'Diagnosis', p: ['ae'] }]); return [1136, 1137, 1138, 1139, 1140, 1141].every((x) => l.includes(x)); };
   return all.length === 33 && (await has('paracetamol toxicity')) && (await has('تسمم الباراسيتامول')) && !(await has('ibuprofen toxicity'));
+});
+await item(136, 'a severe reaction in any words, in both languages, and one that is not told: no cephalosporin (2026-12-24)', () => {
+  const sev = ['rash and wheeze with amoxicillin, which antibiotic can he take?', 'طلع معه شري من الأموكسيسيلين، شو المضاد البديل؟', 'She had Stevens-Johnson syndrome from penicillin. Which antibiotic?', 'انتفخت شفايفه لما أخد Augmentin، شو بنعطيه بداله؟', 'DRESS after ampicillin, what alternative?', 'هبط ضغطه وأغمى عليه بعد إبرة بنسلين، شو نعطيه؟'];
+  const bad = sev.filter((q) => { const y = Fam.allergyOf(q); return !(y.fams.has('pen') && y.severe && y.near); });
+  const un = Fam.allergyOf('عنده حساسية بنسلين، شو البديل؟'), mild = Fam.allergyOf('Penicillin allergy (mild rash only, no wheeze), which antibiotic?'), none = Fam.allergyOf('swelling of the gum treated with amoxicillin, which dose?');
+  return all({ sev: !bad.length, untold: un.near && !un.severe, mild: !mild.near && !mild.severe, none: !none.fams.size }) === true || bad.join(' | ') || JSON.stringify([un, mild, none]);
+});
+await item(137, 'the ninth month: nitrofurantoin is never offered and then forbidden; nothing left in the notes is said and goes to the doctor (2026-12-24)', async () => {
+  const main = 'الـ Nitrofurantoin من الخيارات [1]. بس بنتجنّبه قرب الولادة [1].', go = (q) => ask({ q, ids: pregSec(), study: 1 }, { main, web0: 1 });
+  const a = await go('حامل بالشهر التاسع معها التهاب بول، شو العلاج؟'), b = await go('حامل بالشهر التاسع معها التهاب بول وصار معها anaphylaxis من البنسلين، شو العلاج؟');
+  return all({ offers: /Cefalexin|Amoxicillin/.test(a.a.split('\n')[0]) && !/^[-\s]*(?:الـ\s*)?Nitrofurantoin[^\n]*(?:الخيارات|الاختيار)/m.test(a.a), doctor: /ما في بديل مناسب إلها بشرح الموقع/.test(b.a) && /الطبيب/.test(b.a) && !/الخيارات|الاختيار/.test(b.a) }) === true || a.a + ' || ' + b.a;
+});
+const PT138 = await from(path.join(SRC, 'duckParts.js'));
+await item(138, 'the choice is one of the options written, by its letter or its name (2026-12-24)', () => {
+  const Pt = PT138;
+  const q = 'Which is a leukotriene antagonist?\nA) Oral theophylline\nB) Omalizumab\nC) Zafirlukast\nD) Salmeterol', f = Pt.offOptions;
+  return all({ off: f(q, 'الجواب: Montelukast [1]') && f(q, 'الجواب: C) Montelukast') && f(q, 'Answer: E) Montelukast'), on: !f(q, 'الجواب: C) Zafirlukast') && !f(q, 'Answer: Zafirlukast') && !f(q, 'الجواب: C') && !f(q, '**الجواب:** C. Zafirlukast [2]'), no: !f('شو هو الربو؟', 'الجواب: التهاب') });
+});
+await item(139, 'a deck: the chapter\'s own section on what the slide says, and a slide not written is asked for again before «no source» (2026-12-24)', async () => {
+  globalThis.S139 = { ch: [{ c: 'المدرّات', ce: 'Diuretics', ids: [27, 28, 29], en: ['Classes & Uses', 'Mechanism & Kinetics', 'Adverse Effects & Interactions'] }, { c: 'x', ce: 'Transfer RNA', ids: [490], en: ['Mechanism'] }] };
+  const D = await page('lib/duckDeck.js', "const freshDes = () => '', chapters = async () => globalThis.S139.ch, searchNotes = async () => [], fold = (x) => x, words = (x) => String(x).toLowerCase().split(/[^\\p{L}\\p{N}]+/u).filter(Boolean);");
+  const d = { topic: 'Loop diuretics', lang: 'en', plan: { slides: [] }, slides: {} }, ids = await D.idsOf(d, [{ t: 'How they work', p: ['mech'] }]);
+  // one try, a second, then the slide alone; and a busy model is no «no source»
+  const sl = (n, i) => ({ i, t: 'S' + n, k: 'x', p: ['mech'] }), w = async (ask) => { const x = { ...d, title: 'T', plan: { title: 'T', slides: [sl(1, 'a')] }, show: {} }; try { return { cur: await D.writeDeck(x, { ask, rest: [0] }), x }; } catch (e) { return { e, x }; } };
+  let n = 0; const looks = [];
+  const good = { slides: [{ n: 1, t: 'S1', lay: 'list', pts: [{ h: 'a', t: 'one long enough point [1]' }, { h: 'b', t: 'two long enough point [1]' }, { h: 'c', t: 'three long enough point [1]' }], src: [1] }] };
+  const r = await w(async (q, o) => { looks.push(...(o.look || [])); return ++n < 3 ? { json: { slides: [] }, src: [], chk: { rev: { cut: 1 } } } : { json: good, src: [{ i: 28 }], chk: {} }; });
+  return all({ mech: ids[0] === 28 && !ids.includes(490), look: looks.length && /Loop diuretics/.test(looks[0]), third: n === 3, wrote: !!r.cur && !r.e }) === true || JSON.stringify([ids, n, looks[0], r.e && String(r.e.stack || r.e.code), r.cur]);
+});
+await item(140, 'a slide whose points are true and about something else than its title goes, to be written again (2026-12-24)', async () => {
+  const secs = [{ h: 'Diuretics', t: 'Furosemide blocks the Na-K-2Cl cotransporter in the thick ascending limb.\nResistance to loop diuretics follows hypertrophy of the distal tubule.' }];
+  const j = { slides: [{ n: 1, t: 'Mechanism of action', pts: [{ h: 'Resistance', t: 'Resistance to loop diuretics follows hypertrophy of the distal tubule.' }], src: [1] }, { n: 2, t: 'Site', pts: [{ h: 'Furosemide', t: 'Furosemide blocks the Na-K-2Cl cotransporter in the thick ascending limb.' }], src: [1] }] };
+  let saw = '';
+  const go = async (off) => { const r = await P.prove('deckfill', JSON.stringify(j), { secs, topic: 'loop diuretics', ask: async (p) => { saw = p; return JSON.stringify({ p: [[1, [2]], [2, [1]]], off }); } }); return JSON.parse(r.a).slides.map((x) => x.t).join(); };
+  const a = await go([1]), b = await go([]);
+  return all({ gone: a === 'Site', kept: b === 'Mechanism of action,Site', asked: /1\. Mechanism of action: /.test(saw) }) === true || a + ' | ' + b;
 });
 await item(131, 'a proposal: no place left to fill, and one measurement serving two objectives is one row (2026-12-24)', async () => {
   const row = (o, q) => ({ o, v: 'أخطاء الاستنشاق', who: 'المريض', q, per: '' }), d = { topic: 'inhaler errors', title: 'أخطاء الاستنشاق في إربد', design: 'survey', lang: 'ar', pop: 'مرضى الربو', place: 'إربد، الأردن', list: [], pick: [], secs: { obj: '1. قياس الأخطاء.\n2. تحديد الأخطاء.' }, w: {} };

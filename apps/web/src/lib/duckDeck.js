@@ -8,7 +8,7 @@
       title, summary and references slides) and downloads a .pptx made here by pptxgenjs (loaded only then).
    Both worker modes use DECK_SYS (workers/transfer/src/duck.js) instead of the chat's rules. Pictures are only the site's
    own pictures of the sections a slide cites, never made up. */
-import { searchNotes, words } from '@/lib/duck';
+import { chapters, searchNotes, words } from '@/lib/duck';
 import { freshDes } from '@/lib/duckDesigns';
 
 export const FILL_N = 4;
@@ -140,11 +140,25 @@ export const fillQ = (d, pos) => [
 // the sections a deck reads: its topic, and each slide's own subject. Searched as one line, the slides together found what they
 // share and not what each is about: the types of a class were in the notes, and the slide on them came out empty (2026-12-23)
 const LOOK = { mech: 'mechanism of action', class: 'classification generations types selective', uses: 'indications', ae: 'adverse effects', ci: 'contraindications interactions' };
+// a chapter's own section on what the slide says: «Loop diuretics» shares no word with «الآلية والحركية» of the chapter on diuretics, so the
+// slide on the mechanism was written from a page on resistance to them (owner, 2026-12-24)
+const TITLE = { mech: /mechanis|mode of action|dynamics/i, class: /class|types|generation|overview/i, uses: /\buses?\b|indication|choice/i, ae: /adverse|side.effect|toxicity/i, ci: /interaction|contraindicat|caution/i };
+const PLAIN = new Set(words('drug drugs agent agents inhibitor inhibitors blocker blockers agonist agonists antagonist antagonists treatment therapy disease system the and of in'));
+async function matesOf(topic, slides) {
+  const tw = words(topic).filter((w) => !PLAIN.has(w)), re = slides.flatMap((s) => (s.p || []).map((x) => TITLE[x]));
+  if (!tw.length || !re.length) return [];
+  const l = (await chapters()).map((c) => ({ c, n: tw.filter((w) => words(`${c.c} ${c.ce}`).includes(w)).length })).filter((x) => x.n), top = Math.max(0, ...l.map((x) => x.n));
+  // two chapters at most, or the word is everybody's
+  const best = l.filter((x) => x.n === top);
+  return best.length > 2 ? [] : best.flatMap(({ c }) => c.ids.filter((_, k) => c.en.length === c.ids.length && re.some((r) => r.test(c.en[k]))));
+}
+// what the worker looks for in the library: each slide's own subject
+export const lookOf = (d, slides) => slides.map((s) => `${d.topic} ${(s.p || []).map((x) => LOOK[x].split(' ').slice(0, 3).join(' ')).join(' ') || s.t}`.slice(0, 120));
 // `was`: the second try, deeper and with the sections the first one did not have in front
 export async function idsOf(d, slides = [], route = '', was = null) {
   const qs = [d.topic, ...slides.map((s) => `${d.topic} ${s.t} ${(s.p || []).map((x) => LOOK[x]).join(' ')}`)];
   try {
-    const l = await Promise.all(qs.map((q, k) => searchNotes(q.slice(0, 400), route, k ? (was ? 8 : 3) : 60))), out = new Set();
+    const l = await Promise.all(qs.map((q, k) => searchNotes(q.slice(0, 400), route, k ? (was ? 8 : 3) : 60))), out = new Set(await matesOf(d.topic, slides));
     // the sections named after the topic first: «β-blockers» itself came 12th, after every section that only mentions them
     const tw = words(d.topic), own = (x) => tw.length > 0 && tw.every((w) => words(`${x.h} ${x.en}`).includes(w));
     // …then the chapter named after it: «paracetamol toxicity» was written from tablets with codeine, not from the chapter on its poisoning (2026-12-24)
@@ -228,16 +242,18 @@ function better(a, b, lang) {
   const had = new Set(x.pts.map((p) => (p.h || p.t).toLowerCase()));
   return { ...x, pts: [...x.pts, ...y.pts.filter((p) => !had.has((p.h || p.t).toLowerCase()))].slice(0, 5), refs: [...x.refs, ...y.refs.filter((q) => !x.refs.some((z) => z.h === q.h))] };
 }
-const redoQ = (d) => `\n\nمهم: المحاولة السابقة طلعت ناقصة. كل سلايد من هدول ${MIN_PTS} نقاط على الأقل، كل نقطة إلها سطر بالمقاطع المعطاة، ولغة كل النقاط: ${LANG_SAY[d.lang] || LANG_SAY.en}.`;
+const redoQ = (d) => `\n\nمهم: المحاولة السابقة طلعت ناقصة أو نقاطها ما كانت عن عنوان السلايد. كل نقطة بتجاوب عنوان سلايدها نفسه. كل سلايد من هدول ${MIN_PTS} نقاط على الأقل، كل نقطة إلها سطر بالمقاطع المعطاة، ولغة كل النقاط: ${LANG_SAY[d.lang] || LANG_SAY.en}.`;
 /* All the slides left, FILL_N at a time. A slide that came out empty, with fewer than three points or in another language is written
    once more by itself with other sections of the notes, free, before it is said to have no source (owner, 2026-12-23: three slides
    «had no source», and one tap on «كمّل الباقي» wrote them from the notes).
    ask(q, { ids, redo }) → the worker's answer · on({ slides, … }) after each part → the deck's new fields */
-export async function writeDeck(d, { ask, route = '', on = () => {}, say = () => {} }) {
+export async function writeDeck(d, { ask, route = '', on = () => {}, say = () => {}, rest = [20, 40] }) {
   const cur = { slides: { ...d.slides }, rev: Object.keys(d.slides || {}).length ? d.rev : undefined, nosrc: [], left: d.left, nums: d.nums || [] };
   const slideAt = (k) => d.plan.slides[k];
   const part = async (pos, ids, redo) => {
-    const r = await ask(fillQ(d, pos) + (redo ? redoQ(d) + '\n\nJSON فقط.' : ''), { ids, redo, pos });
+    let r;
+    // every free model busy: waited for, and asked again by itself
+    for (let k = 0; !r; k++) try { r = await ask(fillQ(d, pos) + (redo ? redoQ(d) + '\n\nJSON فقط.' : ''), { ids, redo, pos, look: lookOf(d, pos.map(slideAt)) }); } catch (e) { if (e.code !== 'busy' || k >= rest.length) throw e; await new Promise((z) => { setTimeout(z, rest[k] * 1000); }); }
     const rev = (r.chk && r.chk.rev) || null;
     if (rev) cur.rev = { out: ((cur.rev || {}).out || 0) + (rev.out || 0), un: ((cur.rev || {}).un || 0) + (rev.n && (!rev.by || rev.un) ? 1 : 0) };
     if (typeof r.left === 'number') cur.left = r.left;
@@ -251,18 +267,18 @@ export async function writeDeck(d, { ask, route = '', on = () => {}, say = () =>
     let { got } = one;
     const weak = pos.filter((k) => !okSlide(got[slideAt(k).i], d.lang));
     let cut = one.cut;
+    let tried = true;
     if (weak.length) {
       try {
         const two = await part(weak, await idsOf(d, weak.map(slideAt), route, ids), true);
         weak.forEach((k) => { const i = slideAt(k).i, s = better(got[i], two.got[i], d.lang); if (s) got = { ...got, [i]: s }; });
         cut = cut || two.cut;
-        // a reply that could not be read took the first turn, and the second left a slide out: that slide alone once more
-        const none = weak.filter((k) => !got[slideAt(k).i]);
-        if (!Object.keys(one.got).length && none.length && none.length < pos.length) { const three = await part(none, await idsOf(d, none.map(slideAt), route), true); got = { ...three.got, ...got }; cut = cut || three.cut; }
-      } catch (e) { if (!Object.keys(got).length) throw e; }
+        // one that is still not written: each alone, once more, before it is said to have no source (owner, 2026-12-24)
+        for (const k of weak.filter((x) => !got[slideAt(x).i])) { const three = await part([k], await idsOf(d, [slideAt(k)], route), true); got = { ...three.got, ...got }; cut = cut || three.cut; }
+      } catch (e) { if (!Object.keys(got).length) throw e; tried = false; }   // nobody answered, which is not «no source»: «كمّل الباقي» writes it
     }
     if (!Object.keys(got).length && !cut) { const e = new Error('bad'); e.code = 'bad'; throw e; }
-    if (cut) cur.nosrc = [...cur.nosrc, ...pos.map((k) => slideAt(k).i).filter((i) => !got[i])];
+    if (cut && tried) cur.nosrc = [...cur.nosrc, ...pos.map((k) => slideAt(k).i).filter((i) => !got[i])];
     Object.assign(cur.slides, got);
     on({ ...cur, slides: { ...cur.slides } });
   }
