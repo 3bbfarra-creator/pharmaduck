@@ -1,6 +1,6 @@
 import React, { Suspense, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet';
 import { Loader2 } from 'lucide-react';
 import { useLanguage } from '@/hooks/useLanguage';
@@ -395,6 +395,7 @@ function DrugSheet({ sel, data, en, L, formName, onPick, onClose }) {
             <div className="dg-sec dg-ci">
               <b><Icon d={WARN} size={18} />{L('sheet.ci')}</b>
               <ul>{ci.map((c) => <li key={c[1]}>{en ? c[1] : c[0]}</li>)}</ul>
+              {(it.ci || []).includes('qt') && window.pdEcgOn?.() && <Link className="dg-ecg" to="/ecg?case=longqt&from=%2Fdrugs">{L('sheet.ecg')}</Link>}
             </div>
           </>
         )}

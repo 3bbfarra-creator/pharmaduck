@@ -165,6 +165,13 @@
     loadScenes().then((S) => S.mount(host, host.dataset.nbScene)).catch(() => { b.disabled = false; b.classList.remove('wait'); });
   }, true);
 
+  /* section.ecg = { from: '/pathophys?lesson=cvs', cases: [['stemi', 'STEMI']] }: باب لمختبر تخطيط القلب، بيبين بس والقسم مفتوح */
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest && e.target.closest('.nb-ecg [data-go]'); if (!b || !window.pdNavigate) return;
+    e.preventDefault(); e.stopPropagation(); window.pdNavigate(b.dataset.go);
+  }, true);
+  const ecgDoor = (g) => (g && window.pdEcgOn && window.pdEcgOn() ? `<div class="nb-ecg"><b>📈 شوف التخطيط</b>${g.cases.map(([id, n]) => `<button type="button" data-go="${esc(`/ecg?case=${id}&from=${encodeURIComponent(g.from)}`)}">${tx(n)}</button>`).join('')}</div>` : '');
+
   function section(s, opts) {
     const o = opts || {}, vis = shown(s);
     const head = s.blocks.filter((_, i) => vis[i]), rest = s.blocks.filter((_, i) => !vis[i]);
@@ -175,6 +182,7 @@
       ${head.map(block).join('')}
       ${rest.length ? `<details class="nb-more"${open ? ' open' : ''}><summary><span class="nb-closed">كمّل القسم · ${rest.length} ${rest.length === 1 ? 'جزء' : rest.length === 2 ? 'جزأين' : 'أجزاء'}</span><span class="nb-opened">طيّ القسم</span></summary>${rest.map(block).join('')}</details>` : ''}
       ${s.scene ? `<div class="nb-scene" data-nb-scene="${esc(s.scene)}"><button type="button" class="nb-scene-go"><span aria-hidden="true">▶</span><span>شوف كيف بيصير<small>Watch it happen</small></span></button></div>` : ''}
+      ${ecgDoor(s.ecg)}
       ${o.after || ''}
     </section>`;
   }
@@ -211,6 +219,7 @@ html.pd-light .nb-sec{--nb-y:#92400E;--nb-blue:#1D4ED8;--nb-chipbg:rgba(11,42,28
 .nb-say.on .nb-say-i{animation:nbSay 1s ease-in-out infinite}
 @keyframes nbSay{50%{transform:scale(1.25)}}
 @media (prefers-reduced-motion:reduce){.nb-say.on .nb-say-i{animation:none}}
+.nb-ecg{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 4px;font-size:14px}.nb-ecg button{min-height:44px;padding:8px 16px;border-radius:14px;border:1px solid var(--pd-line);background:color-mix(in srgb,var(--pd-accent) 12%,transparent);color:inherit;font:inherit;font-weight:600;cursor:pointer}
 .nb-scene{margin:10px 0 4px}
 .nb-scene-go{width:100%;display:flex;align-items:center;justify-content:center;gap:12px;padding:16px;border-radius:16px;border:1px dashed var(--pd-line);background:linear-gradient(135deg,#0d2b33,#3a1630);color:#fff;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
 .nb-scene-go>span:first-child{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.92);color:#0b2a24;font-size:18px}

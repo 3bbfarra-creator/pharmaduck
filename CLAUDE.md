@@ -142,6 +142,23 @@ Games in «المركز» (owner, 2026-12-12): the tab holds seven games — cen
   - Add the new scene files to the `sw.js` static list so they work offline.
   - Bump `NB_V` in `App.jsx`, the challenge's data `?v=`, and the `sw.js` `VERSION`.
 
+## «مختبر تخطيط القلب» (owner, 2026-12-22; `/ecg`, section flag `ecg`, published on pharmaduck.com 2026-12-24)
+
+`public/challenge/ecg-core.js` (`window.pdEcg`) draws every strip from numbers on a canvas, with no pictures; `ecg-data.js` holds the drawing numbers (`P`), 31 cases, 8 lessons and the games' questions; `ecg.js` is the page and `ecg-lab.js` the five games. Save key `pd_ecg`.
+- Every case has `src`: keys of `SRC`, each a source that was opened and read. Never add one from memory, and no doses in the texts. `look` tells the shape and never the name, since the games read it aloud.
+- The lead's name must not give the answer away (owner, 2026-12-23): `VIEWS` shows a case from more leads, each with its own `look` and `lim`, and `gameLeads()` drops a lead that only one case of that game has. Both strips of «توأم التخطيط» use the same lead.
+- `forms` on a case are its other shapes (angina at rest, flutter 4:1 and 2:1), each a key of `P` with its own texts where they differ. Flutter 2:1 stays out of the games, since it looks like SVT.
+- «المناوبة» (150 s) shows a line about the patient from `SHIFT`: no case or drug names, and similar complaints under all three decisions, so the line alone is not enough. A new case with `tri` needs its lines.
+- Labels sit in rows kept empty above the wave; `view` in `P` is how many seconds the first screen must show (the whole scale shrinks, never stretched). No lead of a 12-lead case goes under -2 mV without a written reason (`deep` in `P`).
+- `digoxin` is the usual effect and `digtox` the toxicity (rhythm `atblock`); keep them apart. Quack's floating button is hidden on `/ecg`.
+- «ابدأ هون» (owner, 2026-12-23): the beginner's path, `START` in `ecg-data.js` (4 stations, 8 cases = `startIds`), a card on top of «افهم» whose button opens the next step. Each station ends with two questions, all on lead II; then «اختبار البداية», 8 strips, 6 to pass. It locks no case, since other parts of the site open cases directly. Only «شو الحالة؟» has levels («البداية» / «كل الحالات»): in «البداية» the options come from the eight only, and the lead is always one another option of the same question also has. Progress is `start` in `pd_ecg`; an older save with `best.name` stays on «كل الحالات», whose best stays in `best.name` (the start level's is `start.best`).
+- «شريط حقيقي» (owner, 2026-12-23: he picked 23 strips for 13 cases; none for `digoxin`, which stays drawn): `SHOW_ECG_REAL` in App.jsx, inside the section's own `SHOW_ECG`. Candidates are in `scripts/ecg-real-picks.mjs`; one the owner approved has `ok: 1` (a case may have several, shown as «حقيقي 1», «حقيقي 2»), then `node scripts/build-ecg-real.mjs` writes `ecg-real.js` and the `REAL` line of `ecg-data.js`, each case a list of strips (`--review <file>` = the page of all candidates, `--try <folder>` = a test copy, checked with `ECG_TRY=<folder> node scripts/check-ecg.mjs`). Never approve one yourself.
+  - Only PTB-XL 1.0.3 and MIT-BIH 1.0.0 from physionet.org: no picture or strip from anywhere else, not even to draw from. Raw files stay out of the repo. No smoothing; the source line under a strip says whatever was changed.
+  - Never show anything about the patient, only the record number. hyperk, hypok, hypoca, hyperca, hypomg, digtox, tca and torsades stay drawn (no code of their own there; `DIG` is the digoxin effect, not toxicity). A long QT strip never says a drug caused it.
+  - `not` on a candidate lists cases also present in that strip, so the game «شريط حقيقي» (from 6 approved cases) never offers them as wrong options. `look` must not name the case.
+- After any change run `node scripts/check-ecg.mjs` (200 seeds a case, no overlap with its `twins`, sources, no doses), look at the strip by eye in dark and light, and bump `ECG_V`.
+- Doors show only while the section is on (`window.pdEcgOn()`): a notes section with `ecg: { from, cases: [[id, name]] }` gets «شوف التخطيط» (`from` must be in `ECG_FROM`, App.jsx); drugs with the `qt` warning in the drug guide; and Duck Hospital tests, where `ecg: [id, { hr }]` beside the text draws the strip with the text folded under it. That strip must show what the case's text says, no more.
+
 ## PocketBase and persistence
 
 - Browser calls go through `apps/web/src/lib/pocketbaseClient.js` (base URL `/hcgi/platform`), which clears stale auth and refreshes valid auth.

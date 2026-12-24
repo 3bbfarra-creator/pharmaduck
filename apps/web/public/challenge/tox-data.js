@@ -1378,7 +1378,7 @@ metals: {
           'بتخرّب مكوّنات الدم وممكن تأذي الرئة والكبد والكلى وأعضاء حيوية تانية'] }
       ] },
 
-    { h: 'الأعراض الهضمية والقلبية الرئوية', en: 'GI & cardiopulmonary presentation', sl: '334–335',
+    { h: 'الأعراض الهضمية والقلبية الرئوية', ecg: { from: '/toxicology?lesson=metals', cases: [['longqt', 'QT طويل']] }, en: 'GI & cardiopulmonary presentation', sl: '334–335',
       idea: 'كل معدن إله بصمة أعراض بتدلّ عليه.',
       blocks: [
         { k: 'vs', t: 'الهضمية', sl: '334', th: ['العَرَض|Symptom', 'المعدن'],
@@ -1777,7 +1777,7 @@ extra: {
         { k: 'key', sl: 'مرجع', b: 'الـ **البنزوديازيبينات خط أول لعلاج الاختلاجات** بالتسمّم — الجواب True.' }
       ] },
 
-    { h: 'حاصرات بيتا', en: 'Beta-blockers', sl: 'مرجع',
+    { h: 'حاصرات بيتا', ecg: { from: '/toxicology?lesson=extra', cases: [['bbccb', 'جرعة زايدة BB']] }, en: 'Beta-blockers', sl: 'مرجع',
       idea: 'بطء قلب وهبوط ضغط، والعلاج المميّز أنسولين مع سكر.',
       blocks: [
         { k: 'pts', t: 'الصورة السريرية', sl: 'مرجع', i: [
@@ -1832,7 +1832,7 @@ extra: {
           'العلاج النوعي مضاد السمّ المناسب'] }
       ] },
 
-    { h: 'الديجوكسين والـ cardiac glycosides', en: 'Digoxin & cardiac glycosides', sl: 'مرجع',
+    { h: 'الديجوكسين والـ cardiac glycosides', ecg: { from: '/toxicology?lesson=extra', cases: [['digtox', 'تسمم Digoxin'], ['digoxin', 'تأثير Digoxin']] }, en: 'Digoxin & cardiac glycosides', sl: 'مرجع',
       idea: 'في نباتات وحيوانات سمّها بيتصرّف متل الديجوكسين، وبينفع معها نفس الترياق.',
       blocks: [
         { k: 'key', sl: 'مرجع', b: 'الـ **Digoxin immune Fab** بينفع مع **الدفلى (oleander)** و**زنبق الوادي (lily of the valley)** و**علجوم القصب (cane toad)** — وما بينفع مع **فرس البحر (sea horse)**، لأنه أصلاً ما بيحتوي glycosides قلبية.' },
