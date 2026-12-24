@@ -88,6 +88,12 @@ export function batchOf(text, k = 0) {
 const LABEL = /^[\s\-•*#>]*(?:(?:question|q|السؤال|سؤال|س)\s*)?\**(\d{1,3})\**\s*[.):\-–](?!\d)/i, VERDICT = /^[\s\-•*]*(?:✅|❌|الجواب|answer\b|true\b|false\b|صح|غلط)/i;
 const labelOf = (l) => +(l.match(LABEL) || [])[1];
 export const unanswered = (items, a) => { const had = new Set(String(a).split('\n').map(labelOf)); return items.filter((x) => !had.has(x.n)); };
+// the answers of a page one by one: [[its question or null, its lines]]
+export function blocksOf(items, a) {
+  const out = [];
+  for (const l of String(a).split('\n')) { const x = items.find((y) => y.n === labelOf(l)); if (x || !out.length) out.push([x || null, l]); else out[out.length - 1][1] += `\n${l}`; }
+  return out;
+}
 // each answer under its question's own number, when the writer counted 1, 2, 3 or gave no number at all
 export function numbered(items, a) {
   if (!unanswered(items, a).length) return a;

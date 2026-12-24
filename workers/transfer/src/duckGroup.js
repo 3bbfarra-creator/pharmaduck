@@ -59,7 +59,7 @@ const ILLS = [/\buti\b|\burin|cystitis|pyelon|bacteriuria|(?:bladder|kidney) inf
 // the other conditions the notes treat, after the infections: what a section's title is about, in both languages (owner, 2026-12-23: the
 // notes on a pregnant woman came only for an infection). Not for forIll: «β-blockers: avoid in asthma» does not make them asthma's drugs
 const CONDS = [/ضغط(?! (?:ال)?عين)|hypertens|blood pressure/i, /سكري|(?<!\p{L})(?:ال)?سكر(?!\p{L})|diabet|insulin/iu, /(?<!\p{L})(?:ال|ب|بال|لل)?(?:الم|الام|وجع|اوجاع|صداع)(?!\p{L})|مسكن|مضادات الالتهاب|\bpain|analges|headache|nsaid|opioid/iu,
-  /صرع|نوبات|تشنج|epilep|seizure|convuls/i, /(?<!\p{L})(?:ال)?ربو|asthma/iu, /تخثر|خثار|جلط|thromb|anticoag|embol|\bdvt\b/i, /شقيقه|migraine/i, /اكتئاب|قلق|depress|anxiety/i, /درقيه|thyroid/i, /غثيان|استفراغ|تقي[وا]|ترجيع|nausea|vomit|emesis/i,
+  /صرع|نوبات|تشنج|epilep|seizure|convuls/i, /(?<!\p{L})(?:ال)?ربو|asthma/iu, /تخثر|خثار|جلط|مميع|thromb|anticoag|embol|\bdvt\b/i, /شقيقه|migraine/i, /اكتئاب|قلق|depress|anxiety/i, /درقيه|thyroid/i, /غثيان|استفراغ|تقي[وا]|ترجيع|nausea|vomit|emesis/i,
   /حموضه|حرقه|ارتجاع|قرحه|reflux|gerd|ulcer|heartburn/i, /كوليسترول|دهون|lipid|cholest/i, /ذبحه|شريان التاجي|شرايين القلب|angina|coronary/i, /فقر (?:ال)?دم|انيميا|an(?:a)?emia/i, /فصام|ذهان|psychosis|psychotic|schizo/i, /نقرس|\bgout/i, /باركنسون|parkinson/i];
 export const condsOf = (s) => { const x = ar(s); return [...illsOf(s), ...CONDS.map((re, i) => (re.test(x) ? ILLS.length + i : -1)).filter((i) => i >= 0)]; };
 export const isInfection = (k) => k < ILLS.length;
@@ -105,19 +105,27 @@ function forIll(asked, secs) {
   });
   return (d) => seen.get(d.id) !== false && !OUT_OF.some(([re, no]) => re.test(d.w || d.cls || '') && no(want, asked));
 }
+// a table whose columns are drugs («| Heparin | Warfarin ؛ متى | الآمن بالحمل | —»): each cell said again beside its own drug, or the notes' own
+// «safe in pregnancy» was no source for heparin (2026-12-24)
+export const cols = (t) => String(t || '').split('\n').flatMap((l) => {
+  const rows = l.split(' ؛ ').map((r) => r.split('|').map((c) => c.trim())), hd = rows[0];
+  if (rows.length < 2 || hd.length < 3 || hd.slice(1).filter((c) => found(c).length).length < 2) return [l];
+  return [l, ...hd.slice(1).flatMap((h, k) => rows.slice(1).filter((r) => found(h).length && r.length === hd.length && /\p{L}/u.test(r[k + 1])).flatMap((r) => r[k + 1].split('؛').map((c) => `${h} = ${groupsOf(r[0]).length ? r[0] + '، ' : ''}${c.trim()}`)))];
+}).join('\n');
 function backer(res, secs, own, strict = []) {
   const has = (re, s) => re.test(ar(s));
   const rows = [];   // { g: which groups the row speaks of, s, ban }
   [...secs.map((d) => ({ h: `${d.h || ''} ${d.en || ''}`, t: d.t })), ...(own ? [{ h: '', t: own }] : [])].forEach(({ h, t }) => {
     const inTitle = res.map((re) => has(re, h));
-    const units = String(t || '').split('\n').flatMap((l) => {
+    const was = new Set(String(t || '').split('\n')), units = cols(t).split('\n').flatMap((l) => {
       const title = (l.match(/^([^:|؛]{2,60}):/) || [])[1] || '', us = l.split(/؛|;|(?<!\b[A-Z])\.(?=\s)/), head = us[0].includes('|') ? us[0] : '';
-      return us.map((s, k) => ({ s, title, head: k ? head : '', table: s.includes('|') }));
+      return us.map((s, k) => ({ s, title, head: k ? head : '', table: l.includes('|') || !was.has(l) }));
     });
     let above = '';   // the last short line with no drug in it: a heading
     units.forEach((u, i) => {
       const some = found(u.s).length;
-      if (!some && u.s.trim() && u.s.length < 80) above = u.s;
+      if (u.table) above = '';   // a cell is no heading for what comes after the table: rivaroxaban would take heparin's «safe in pregnancy»
+      else if (!some && u.s.trim() && u.s.length < 80) above = u.s;
       if (!some && !CLASS_ANY.test(ar(u.s))) return;
       const by = u.table ? [] : [units[i - 1], units[i + 1]].filter((x) => x && !x.table).map((x) => x.s);
       // G6PD and heart failure: the row itself, or a heading that is about them alone («…للكينولونات، وG6PD للسلفا» backs no quinolone)
@@ -216,7 +224,7 @@ export function cautions(a, groups, secs, asked, crossed = []) {
     const time = !groups.includes('preg') ? null : nit && d.id === nit.id ? TERM : partsOf(d).length > 1 ? TIME[w] : null;
     const full = lines.some((l) => LIMIT.test(ar(l)) && (!time || time.test(ar(l))) && spots(l, w).length);
     if (full) return;
-    for (let n = 0; n < secs.length; n++) for (const u of unitsOf(secs[n].t)) {
+    for (let n = 0; n < secs.length; n++) for (const u of unitsOf(cols(secs[n].t))) {
       if (!inGroup(groups, secs[n], u)) continue;
       const x = spots(u, w).find((y) => limited(u, y) && (!time || time.test(ar(u))));
       if (x) { add(quote(u, x), n, w); return; }
@@ -288,7 +296,7 @@ export function orphans(now, first) {
 const SIDE = /اعراض|تداخلات|آليه|اليه|side effect|adverse|interaction|mechanism|toxicity/i;
 export function rowOf(d, gs) {
   if (SIDE.test(ar(`${d.h || ''} ${d.en || ''}`))) return null;
-  for (const u of String(d.t || '').split(/\n|(?<=[.؛;])\s+|؛/)) {
+  for (const u of cols(d.t).split(/\n|(?<=[.؛;])\s+|؛/)) {
     const m = u.match(/^([^:=|]{2,70})([:=|])\s*(.+)$/);
     if (!m) continue;
     const l = m[1], r = m[2] === '|' ? m[3].split('|')[0] : m[3], hers = (x) => { const g = groupsOf(x); return gs.every((k) => g.includes(k)); };
@@ -347,7 +355,7 @@ const SPEAKS = /امن(?:ه|ين)?(?![\p{L}])|الاختيار|الخط الاو
 export function silent(a, groups, secs, asked) {
   if (!groups.includes('preg')) return '';
   const lines = String(a).split('\n');
-  const al = allergyOf(asked), l = offered(a, asked).filter((d) => !isAllergen(al, d) && !(al.near && crossOf(al, d.w).length) && !lines.some((x) => LIMIT.test(ar(x)) && partsOf(d).some((w) => spots(x, w).length)) && !secs.some((d2) => unitsOf(d2.t).some((u) => inGroup(['preg'], d2, u)
+  const al = allergyOf(asked), l = offered(a, asked).filter((d) => !isAllergen(al, d) && !(al.near && crossOf(al, d.w).length) && !lines.some((x) => LIMIT.test(ar(x)) && partsOf(d).some((w) => spots(x, w).length)) && !secs.some((d2) => unitsOf(cols(d2.t)).some((u) => inGroup(['preg'], d2, u)
     && partsOf(d).some((w) => spots(u, w).some((x) => limited(u, x) || (!TIME[w.toLowerCase()] && SPEAKS.test(ar(u.length < 260 ? u : u.slice(x.at, x.to)))))))));
   if (!l.length) return '';
   const names = l.map((d) => d.w[0].toUpperCase() + d.w.slice(1)).join(/[\u0600-\u06FF]/.test(asked) ? '، ' : ', ').replace('Trimoxazole', 'TMP-SMX');
