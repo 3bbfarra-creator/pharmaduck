@@ -40,7 +40,7 @@ import { spell } from './duckSay.js';
 import { doseGuard, isDoseNote as isDose1, isCutNote, hasAmount } from './duckDose.js';
 import { groupGuard, groupsOf, isGroupNote, missed as unsaid, groupEn, groupAr, cautions, silent, speaksOf, offersAny, noAlt, isSpecial, crossSays, startsHere, orphans, asksDrug, fromNotes, noNotes, drugFirst, illsOf, condsOf, isInfection } from './duckGroup.js';
 import { ALLERGY_SYS, allergyOf, crossFams, mayBeAllergic, tellAllergy } from './duckFamily.js';
-import { offOptions, asksOf, joined, leftOut, newIn, noItem, noPart, numbered, PAGE_ASK, pageOf, unanswered } from './duckParts.js';
+import { inStory, offOptions, asksOf, joined, leftOut, newIn, noItem, noPart, numbered, PAGE_ASK, pageOf, unanswered } from './duckParts.js';
 import { prove, needsProof, PROOF_SYS, readJson } from './duckProof.js';
 import { subsOf } from './duckNames.js';
 import { ddiTable, ddiNames, ddiPairs, ddiSecs, ddiAnswer, ddiAsk, withAdvice, noStop, whichOne, whichAsk } from './duckDdi.js';
@@ -1298,7 +1298,7 @@ const REP_DAY = 20;
 // stays (owner: «ما تمسح الجداول كلها»). shortcut: kept answers live a week, so this can go after 2026-12-31
 const REDO = /^(calcx|exam|deck|deckfill|ptitle|pwrite)$/;
 const PAGED = /(?:^|\s)\d{1,3}\s*[.)]\s.*\s\d{1,3}\s*[.)]\s/;   // a page of questions, on one line
-const redoneOf = (q, mode = '') => (REDO.test(mode) || riskyOf(mode, q) || asksOf(q).length > 1 || /metformin|glucophage|ميتفورمين|جلوكوفاج/i.test(q) ? '|f1224v' : caseOf(q) ? '|c1224' : /methadone|ميثادون|\bNn\b/i.test(q) ? '|f1223o' : '') + (!mode && PAGED.test(q) ? '|p1224' : '');
+const redoneOf = (q, mode = '') => (REDO.test(mode) || riskyOf(mode, q) || asksOf(q).length > 1 || /metformin|glucophage|ميتفورمين|جلوكوفاج/i.test(q) ? '|f1224w' : caseOf(q) ? '|c1224' : /methadone|ميثادون|\bNn\b/i.test(q) ? '|f1223o' : '') + (!mode && PAGED.test(q) ? '|p1224' : '');
 const sameQ = async (q) => new Request('https://duck.cache/same1/' + (await sha(q.split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(fold).join(' ') + '|' + q.replace(/[\p{L}\s؟?!,،]/gu, '') + (enAsked(q) ? '|en' : '') + redoneOf(q))));
 /* The message was asked before (owner, 2026-12-23: «الأسئلة المتشابهة بالمعنى تنجاوب من المحفوظ»): `r` the kept answer, in the same words or the same
    meaning (duckSame.js), `l` close ones, for suggestions. Not for a dose or a patient, here or in what was said before, nor for a message
@@ -2021,7 +2021,12 @@ async function duckOf(path, body, env, now, ip, origin) {
     if (!done && !tableSays && (asksBack(tr.a) || hollow(tr.a, raw, q, isDoseNote))) {
       const r = await again(), w = !r && canWeb && !tried ? await viaWeb() : null;
       if (w) { got = w.g; tr = w.t; src2 = w.ws; web2 = true; }
-      else if (!r) return [200, { ...none(q), left: await back() }];
+      else if (!r) {
+        // an allergic patient: the notes' own row before «nothing found»
+        const t = canWeb && asksDrug(q) && isSpecial(qx) ? fromNotes(qx, secs) : '', g = t ? guarded(t, { secs, asked: q, full: `${q}\n${mean}`, hist, own: '' }) : null;
+        if (!g || g.noDrug) return [200, { ...none(q), ...(canWeb && asksDrug(q) && isSpecial(qx) ? { a: noAlt(qx) } : {}), left: await back() }];
+        tr = { a: g.lc.a, chk: { lines: g.lc.lines, v: g.lc.v, nums: [] } }; src2 = null; done = quoted = true;
+      }
       else { got = r.g; tr = r.t; src2 = null; }
     }
     // the review or the second writing may have put the answer in
@@ -2045,7 +2050,7 @@ async function duckOf(path, body, env, now, ip, origin) {
         const ls = t2.split('\n').filter((x) => x.trim() && unanswered(gone, x).length < gone.length);
         b = [b.trim(), ...gone.map((x) => ls.find((y) => !unanswered([x], y).length) || noItem(x, en || isEn(q)))].filter(Boolean).join('\n');
       }
-      const left = !page.length && joined(q, parts) && !own && !(asksOf(q).length < 2 && asksDrug(q) && offersAny(b, qx)) ? await lap('parts', leftOut(env, q, b)) : [];
+      const left = !page.length && joined(q, parts) && !own && !(asksDrug(q) && offersAny(b, qx) && asksOf(q).length < 2) ? (await lap('parts', leftOut(env, q, b))).filter((x) => !(al && al.any && inStory(q, x))) : [];
       if (left.length) {
         quoted = false;
         const g = await lap('left out', answer(env, day, promptOf(q, at, hist, web || web2 ? 'web' : '', { how: hway, mean, mem, parts, more: `جاوب عن هالجزء بس: ${left.map((x) => `«${x}»`).join(' و')}. باقي السؤال انجاوب قبل، فما تعيده ولا تقدّم له. سطر أو سطرين مع رقم المصدر، واللي مش بالمقاطع ما تكتبه من عندك إذا كان جرعة أو رقم.` }), null, undefined, false, 900, { strong: lead(), mine: false, hedge: HEDGE_HARD, within: 14000 }));
