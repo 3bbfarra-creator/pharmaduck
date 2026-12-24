@@ -228,12 +228,12 @@ export async function route(body, env, now, bump, smart, miss, opt = {}) {
   const one = opt.exam ? null : sureOf(String(body.q).trim(), body);
   if (one) return [200, { steps: [one], sure: 2 }];
   // a page sent before stays whole, or «the last one» in it is not seen
-  const h = (Array.isArray(body.h) ? body.h : []).slice(-2).map((x) => { const p = pageOf(x && x.q).items.length; return { q: str(x && x.q, p ? 4000 : 300), a: str(x && x.a, p ? 1500 : 300) }; });
+  const h = (Array.isArray(body.h) ? body.h : []).slice(-2).map((x) => { const p = pageOf(x && x.q).items.length; const w = p ? 0 : str(x && x.q, 12000).split(' ').length; return { q: str(x && x.q, p ? 4000 : 300) + (w >= 35 ? ` … [a text the student pasted, ${w} words]` : ''), a: str(x && x.a, p ? 1500 : 300) }; });
   const cards = (Array.isArray(body.cards) ? body.cards : []).slice(0, 3).map((x) => ({ ref: str(x && x.ref, 3), say: str(x && x.say, 1200) })).filter((x) => /^c\d$/.test(x.ref) && x.say);
   const refs = cards.map((x) => x.ref);
   const mem = str(body.mem, 1500), how = str(body.how, 160), hint = str(body.hint, 20), file = str(body.file, 5).replace(/[^a-z]/g, '');
   const a0 = body.att && typeof body.att === 'object' ? body.att : null, att = a0 ? { k: a0.k === 'img' ? 'picture' : 'file', n: str(a0.n, 120), head: str(a0.head, 300), hits: (Array.isArray(a0.hits) ? a0.hits : []).slice(0, 8).map((x) => str(x, 40)).join(', ') } : null;
-  const key = new Request('https://duck.cache/route/' + (await sha('v20|' + (att ? `${att.k} ${att.n} ${att.head} ${att.hits}|` : '') + mem + '|' + file + '|' + how + '|' + hint + '|' + q.toLowerCase() + '|' + h.map((x) => x.q + '>' + x.a).join('|') + '|' + cards.map((x) => x.ref + x.say).join('|'))));
+  const key = new Request('https://duck.cache/route/' + (await sha('v21|' + (att ? `${att.k} ${att.n} ${att.head} ${att.hits}|` : '') + mem + '|' + file + '|' + how + '|' + hint + '|' + q.toLowerCase() + '|' + h.map((x) => x.q + '>' + x.a).join('|') + '|' + cards.map((x) => x.ref + x.say).join('|'))));
   const hit = opt.exam ? null : await store.match(key);
   if (hit) return [200, await hit.json()];
   const day = new Date(now).toISOString().slice(0, 10);
@@ -261,6 +261,8 @@ export async function route(body, env, now, bump, smart, miss, opt = {}) {
   // is it about what he sent? Taken wrong, the answer comes from nowhere, or from the wrong place
   if (out && att) sure = false;
   if (early || page.items.length) sure = false;
+  // «لخصها» after a pasted text: that text, or a topic of the notes?
+  if (out && out.steps && out.steps.some((x) => x.do === 'sum' && !x.own) && h.some((x) => /\[a text the student pasted/.test(x.q))) sure = false;
   // with a file attached the chat only asks whether it is a conversion: no second opinion on the rest
   if (!sure && smart && !(file && out && out.steps && out.steps[0].do !== 'convert')) {
     need = true;
