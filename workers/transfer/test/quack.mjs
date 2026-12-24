@@ -27,7 +27,7 @@ globalThis.fetch = async (u, o = {}) => {
   u = String(u);
   const m = u.match(/^https:\/\/x\/duck\/(s\/\d+|vh|ddi|words|chap|grp)\.json/);
   if (m) return new Response(fs.readFileSync(path.join(IDX, m[1] + '.json')), { headers: { 'content-type': 'application/json' } });
-  if (/(groq\.com|openrouter\.ai).*chat/.test(u)) { const b = JSON.parse(o.body); const t = say(b.messages.filter((x) => x.role === 'system').map((x) => x.content).join('\n'), b.messages.filter((x) => x.role === 'user').map((x) => (typeof x.content === 'string' ? x.content : x.content[0].text)).join('\n'), 'groq'); return t == null ? new Response('no', { status: 500 }) : json({ choices: [{ message: { content: t } }] }); }
+  if (/(groq\.com|openrouter\.ai|z\.ai).*chat/.test(u)) { const b = JSON.parse(o.body); const t = say(b.messages.filter((x) => x.role === 'system').map((x) => x.content).join('\n'), b.messages.filter((x) => x.role === 'user').map((x) => (typeof x.content === 'string' ? x.content : x.content[0].text)).join('\n'), /z\.ai/.test(u) ? 'zai' : 'groq'); return t == null ? new Response('no', { status: 500 }) : json({ choices: [{ message: { content: t } }] }); }
   if (/tavily/.test(u) && S.tavily) return json({ results: typeof S.tavily === 'function' ? S.tavily(JSON.parse(o.body)) : S.tavily });
   if (/europepmc/.test(u) && S.epmc) return json({ resultList: { result: S.epmc } });
   if (/wikipedia/.test(u) && S.web0) return json({ query: { pages: {} } });
@@ -36,7 +36,7 @@ globalThis.fetch = async (u, o = {}) => {
 const { duck, doseAsked } = await from(path.join(SRC, 'duck.js'));
 const { route } = await from(path.join(SRC, 'duckRoute.js'));
 const db = { prepare: (sql) => { let a = []; const o = { bind: (...x) => { a = x; return o; }, all: async () => ({ results: [] }), run: async () => { if (/INTO duck_cache/.test(sql)) cache.set(a[0], a[1]); if (/FROM duck_cache WHERE k/.test(sql)) cache.delete(a[0]); if (/UPDATE duck_use SET n = n - 1/.test(sql)) use.set(a[0], (use.get(a[0]) || 0) - 1); return {}; }, first: async () => { if (/FROM duck_cache/.test(sql)) return cache.has(a[0]) ? { v: cache.get(a[0]) } : null; if (!/duck_use/.test(sql)) return null; use.set(a[0], (use.get(a[0]) || 0) + 1); return { n: a[0][0] === '*' ? 1 : use.get(a[0]) }; } }; return o; }, batch: async () => [] };
-const env = (more = {}) => ({ GROQ_API_KEY: 'x', DUCK_OPEN: 'all', DB: db, AI: { run: async (model, o) => { if (o.text) return { data: o.text.map(() => null) }; const t = say(o.messages[0].content, o.messages[1].content, 'cf'); if (t == null) throw new Error('no'); return { response: t }; } }, ...more });
+const env = (more = {}) => ({ GROQ_API_KEY: 'x', ZAI_API_KEY: 'x', DUCK_OPEN: 'all', DB: db, AI: { run: async (model, o) => { if (o.text) return { data: o.text.map(() => null) }; const t = say(o.messages[0].content, o.messages[1].content, 'cf'); if (t == null) throw new Error('no'); return { response: t }; } }, ...more });
 async function ask(body, s, more) {
   S = s; seen.length = 0; cache.clear(); use.clear();
   const at = '/duck/ask', r = await duck(body.path || at, { id: 'dev1', ...body, path: undefined }, env(more), Date.now(), '1.1.1.1', 'https://x');
@@ -461,7 +461,7 @@ await item(12, 'the review takes every line out: another model, then a plain «n
   return all({ notEmpty: /[\u0600-\u06FF]{3}/.test(r.a), says: /ما لقيت جواب موثوق|هالجرعة مش موجودة/.test(r.a), notSite: !r.chk || r.chk.v !== 'site', notKept: r.kept === 0, free: r.used === 0 });
 });
 await item(12, 'the second model\'s answer stands when it passes', async () => {
-  const r = await ask({ q: 'شو آلية عمل الـ NAC بتسمم الباراسيتامول لمريض الكبد؟', ids: near(/NAPQI/i).slice(0, 3) }, { main: (us, sys, p) => (p === 'cf' ? 'الـ NAC بيرجّع الـ glutathione فبيرتبط بالـ NAPQI [1].' : 'جواب تاني غلط عن الموضوع كله [1].'), verify: (us) => (/جواب تاني غلط/.test(us) ? allBad(us) : '{"bad":[]}') });
+  const r = await ask({ q: 'شو آلية عمل الـ NAC بتسمم الباراسيتامول لمريض الكبد؟', ids: near(/NAPQI/i).slice(0, 3) }, { main: (us, sys, p) => (p === 'zai' ? 'الـ NAC بيرجّع الـ glutathione فبيرتبط بالـ NAPQI [1].' : 'جواب تاني غلط عن الموضوع كله [1].'), verify: (us) => (/جواب تاني غلط/.test(us) ? allBad(us) : '{"bad":[]}') });
   return all({ second: /glutathione/.test(r.a), used: r.used === 1 });
 });
 await item(12, 'an empty text is never «from the site\'s notes»', () => all({ empty: T.lineCheck('', []).v === 'none', marks: T.lineCheck('[1]\n- \n', [{ h: 'x', t: 'y' }]).v === 'none' }));
@@ -484,7 +484,7 @@ const HOW = 'تلميحات بس بدون الجواب';
 for (const [q, told, name] of [['شو الـ antidote لتسمم الـ organophosphates؟', 'الجواب النموذجي: atropine مع pralidoxime [1].', /atropine|pralidoxime/i], ['شو الـ antidote للـ heparin؟', 'protamine sulfate بيعاكسه [1].', /protamine/i]]) {
   await item(14, `hints only: ${q}`, async () => {
     const r = await ask({ q, ids: near(name).slice(0, 3), how: HOW }, { main: told });
-    const good = await ask({ q, ids: near(name).slice(0, 3), how: HOW }, { main: (us, sys, p) => (p === 'cf' ? 'تلميح: فكّر شو الـ receptor اللي زاد عليه الشغل. جرّب!' : told) });
+    const good = await ask({ q, ids: near(name).slice(0, 3), how: HOW }, { main: (us, sys, p) => (p === 'zai' ? 'تلميح: فكّر شو الـ receptor اللي زاد عليه الشغل. جرّب!' : told) });
     return all({ hidden: !name.test(r.a), hint: /تلميح|Hint/.test(r.a), rewritten: /receptor/.test(good.a), lastWord: seen.some((c) => /الطالب طلب تلميحات بس/.test(c.us.slice(-500))) });
   });
 }
@@ -989,14 +989,17 @@ await item(53, 'a hard question: a silent GLM is waited for 3 s, then Flash-Lite
 // a risky question: its reviewers were waited for one after another, 10 s in all (owner, 2026-12-23)
 await item(54, 'a risky answer whose first reviewer is silent is reviewed by the next one, after 2.5 s', async () => {
   let n = 0;
-  const AI = { run: async (model, o) => {
-    if (o.text) return { data: o.text.map(() => null) };
-    if (!/مراجع علمي/.test(o.messages[0].content)) throw new Error('no');
-    if (n++) return { response: '{"bad":[]}' };
-    return new Promise((ok, no) => { setTimeout(() => no(new Error('late')), 9000).unref(); });
-  } };
-  const t0 = Date.now(), r = await ask({ q: 'ليش ما بنعطي tetracycline للأطفال؟', ids: near(/tetracycline/i).slice(0, 2) }, { main: 'لأن الـ tetracycline بيترسب بالأسنان والعظم [1].' }, { AI }), ms = Date.now() - t0;
-  return all({ reviewed: !!(r.chk && r.chk.ver && /^cf/.test(r.chk.ver.by)), next: n === 2, quick: ms > 2300 && ms < 6000 });
+  const g0 = globalThis.fetch;
+  globalThis.fetch = async (u, o = {}) => {
+    if (!/groq\.com.*chat/.test(String(u))) return g0(u, o);
+    if (!/مراجع علمي/.test(o.body)) return new Response('no', { status: 500 });
+    if (n++) return json({ choices: [{ message: { content: '{"bad":[]}' } }] });
+    return new Promise((ok) => { setTimeout(() => ok(new Response('late', { status: 500 })), 9000).unref(); });
+  };
+  try {
+    const t0 = Date.now(), r = await ask({ q: 'ليش ما بنعطي tetracycline للأطفال؟', ids: near(/tetracycline/i).slice(0, 2) }, { main: 'لأن الـ tetracycline بيترسب بالأسنان والعظم [1].' }), ms = Date.now() - t0;
+    return all({ writer: r.by === 'zai', reviewed: !!(r.chk && r.chk.ver && /^groq/.test(r.chk.ver.by)), next: n === 2, quick: ms > 2300 && ms < 6000 });
+  } finally { globalThis.fetch = g0; }
 });
 
 await item(55, 'the web search does not wait for a silent Google: the next source is searched after 5 s', async () => {
@@ -1814,6 +1817,14 @@ await item(120, 'the router asks the better model beside the small one, where it
   const R = (q, smart, more = {}) => { cache.clear(); const s = Date.now(); return route({ id: 'dev1', q, ...more }, { DB: db, AI: { run: async () => { at.small = Date.now() - s; return wait(400, { response: one }); } } }, Date.now(), async () => 1, smart && (async () => { at.smart = Date.now() - s; return wait(400, smart); }), null).then((r) => ({ r: r[1], ms: Date.now() - s, late: at.smart })); };
   const ar = await R('ليش بيصير الربو؟', one), risk = await R('metformin لمريض كلى؟', one), en = await R('explain asthma', one), none = await R('شو أسباب الربو؟', null), empty = await R('كيف بيصير الربو؟', '');
   return all({ beside: ar.late < 200 && ar.r.sure === 2 && ar.ms < 700, risk: risk.late < 200, noKey: !!none.r.steps && none.r.sure !== 2, gaveNone: !!empty.r.steps && empty.r.sure !== 2, quick: Date.now() - t0 < 9000 }) === true || JSON.stringify({ ar, risk, en, none, empty });
+});
+
+await item(119, "Workers AI writes no answer: its free neurons are the router's and the search's", async () => {
+  const src = fs.readFileSync(path.join(SRC, 'duck.js'), 'utf8'), models = [], e = env({ GROQ_API_KEY: '', ZAI_API_KEY: '' }), run = e.AI.run;
+  e.AI = { run: (m, o) => { if (!o.text) models.push([m, o.messages[0].content]); return run(m, o); } };
+  S = { main: 'جواب [1].' }; cache.clear(); use.clear();
+  const r = await duck('/duck/ask', { id: 'dev119', q: 'ليش بنعطي NAC بتسمم الباراسيتامول؟', ids: near(/NAPQI/i).slice(0, 2) }, e, Date.now(), '1.1.1.9', 'https://x');
+  return all({ none: !/p: 'cf'/.test(src), asked: !models.some(([, sys]) => /البطة|Quack/.test(sys) && !/"use"|You route/.test(sys)), by: !/^cf/.test(r[1].by || '') });
 });
 
 const bad = rows.filter((r) => !r[2]);

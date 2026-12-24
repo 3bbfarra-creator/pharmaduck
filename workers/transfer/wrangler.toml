@@ -19,7 +19,7 @@ MAIL_FROM = "PharmaDuck <team@pharmaduck.com>"   # not "noreply" (Gmail trusts t
 
 # «اسأل البطة» (2026-12-20, src/duck.js): free AI providers tried in order (CHAIN in duck.js), each with its own day
 # (DUCK_<ID>_DAY overrides the default there). Keys are secrets copied from GitHub by the workflows: GEMINI_API_KEY,
-# MISTRAL_API_KEY, CEREBRAS_API_KEY, GROQ_API_KEY, # Workers AI (the AI binding below) is last.
+# MISTRAL_API_KEY, CEREBRAS_API_KEY, GROQ_API_KEY, … Workers AI (the AI binding below) writes no answers: it is the router's and the search's.
 GEMINI_MODEL = "gemini-flash-lite-latest"
 GEMINI_MODEL_2 = "gemini-flash-latest"
 GEMMA_MODEL = "gemma-4-26b-a4b-it"        # Gemma 4 (fast MoE), same key; Gemma 3 is gone
@@ -37,9 +37,6 @@ CEREBRAS_MODEL = "llama-3.3-70b"
 GROQ_MODEL = "openai/gpt-oss-20b"
 GROQ_MODEL_2 = "openai/gpt-oss-120b"
 GROQ_MODEL_QWEN = "qwen/qwen3.8-27b"
-DUCK_CF_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
-DUCK_CF_MODEL_2 = "@cf/openai/gpt-oss-120b"
-DUCK_CF_MODEL_3 = "@cf/meta/llama-4-scout-17b-16e-instruct"
 SAMBANOVA_MODEL = "DeepSeek-V3-0324"
 SAMBANOVA_MODEL_2 = "Qwen3-32B"
 OPENROUTER_MODEL = "deepseek/deepseek-chat-v3-0324:free"

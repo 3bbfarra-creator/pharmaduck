@@ -6,7 +6,7 @@
 //                      mode: 'teach' | 'quiz' (a chapter's step, MODES) | 'deck' | 'deckfill' (a presentation, JSON; find: its topic
 //                      for the library search), img: a picture (data: URL) the question is about,
 //                      doc + docName + docCut: a file's text, seen: what /duck/see read in a picture }
-//   POST /duck/see   { img, id } → { text, fig } what a student's picture says (fig: it has a drawing that matters) → { a, by: 'gemini' | 'cf', src: [{ n, i, k, h, s, c, r }], cached }
+//   POST /duck/see   { img, id } → { text, fig } what a student's picture says (fig: it has a drawing that matters) → { a, by: the model's id in CHAIN, src: [{ n, i, k, h, s, c, r }], cached }
 //   POST /duck/check {token} → developers only: each provider of CHAIN asked one tiny question now, and today's use
 //   POST /duck/extra {}  → { docs: [{ i: 'u:<slug>:<n>', s, r, c, h, en, t }] }  the published uploaded challenges' sections,
 //                          which the browser searches beside /duck/search.json (ids 'u:…' are read back from dev_chal)
@@ -534,29 +534,6 @@ async function askOpenAi(P, key, model, prompt, img = null, sys = SYSTEM, max = 
   // Qwen 3 and other thinking models may put their reasoning first in <think>…</think>: the student gets only the answer
   return String(a || '').replace(/<think>[\s\S]*?(<\/think>|$)/g, '').trim();
 }
-// Cloudflare retires models (owner's check, 2026-12-21: qwen3-30b «deprecated»): an entry's `alt` are tried in order and
-// a retired one is skipped for the rest of this worker's life
-const cfDead = new Set();
-const cfOf = (env, m) => [env[m.v] || m.want, ...(m.alt || [])].find((x) => !cfDead.has(x)) || null;
-async function askCfOf(env, m, prompt, sys, max, live) {
-  for (let model = cfOf(env, m); model; model = cfOf(env, m)) {
-    try { return { model, a: await askCf(env, model, prompt, sys, max, live) }; } catch (e) {
-      if (!/deprecat|5028|5007|no such model|not found|not allowed|5018/i.test(String((e && e.message) || e))) throw e;
-      cfDead.add(model);
-    }
-  }
-  throw new Error('cf: every model of this entry is retired');
-}
-async function askCf(env, model, prompt, sys = SYSTEM, max = 1800, live = null) {
-  const out = await env.AI.run(model, {
-    messages: [{ role: 'system', content: sys }, { role: 'user', content: prompt }],
-    max_tokens: max, temperature: 0.2, ...(live ? { stream: true } : {}),
-  });
-  // most models answer in `response`; some in the OpenAI shape
-  const a = out instanceof ReadableStream ? await readStream(out, (j) => (typeof j.response === 'string' ? j.response : (((j.choices || [])[0] || {}).delta || {}).content || ''), live) : (out && (out.response || out.result || (((out.choices || [])[0] || {}).message || {}).content)) || '';
-  return String(typeof a === 'string' ? a : JSON.stringify(a)).replace(/<think>[\s\S]*?(<\/think>|$)/g, '').trim();
-}
-
 // The providers. `list` gives the model names the account can use today, so a retired or misspelt name is replaced by
 // the closest one there (CHAIN's `like`) instead of failing every time (owner, 2026-12-20, after the first check).
 const PROV = {
@@ -691,11 +668,8 @@ const CHAIN = [
   { id: 'groq2', p: 'groq', v: 'GROQ_MODEL_2', want: 'openai/gpt-oss-120b', like: /gpt-oss-120b/, day: 45 },
   // Groq's Llama entries left (owner's check, 2026-12-22): it lists only these three now, and the stand-in was allam-2-7b, too small for students
   { id: 'zai', p: 'zai', v: 'ZAI_MODEL', want: 'glm-4.7-flash', like: /^glm-4\.[57]-flash$/i, unlisted: true, alt: ['glm-4.5-flash'], tries: 2, day: 300, extra: { thinking: { type: 'disabled' } } },
-  // Cloudflare's models share one free daily allowance (10,000 neurons) with the router, the search by meaning and best(): 100 answers
-  // of these big ones spent it by midday and the search went blind (2026-12-22), so each has a very small day
-  { id: 'cf', p: 'cf', v: 'DUCK_CF_MODEL', want: '@cf/meta/llama-3.3-70b-instruct-fp8-fast', alt: ['@cf/openai/gpt-oss-120b'], day: 10 },
-  { id: 'cf2', p: 'cf', v: 'DUCK_CF_MODEL_2', want: '@cf/openai/gpt-oss-120b', alt: ['@cf/google/gemma-3-12b-it', '@cf/mistralai/mistral-small-3.1-24b-instruct', '@cf/qwen/qwq-32b'], day: 8 },
-  { id: 'cf3', p: 'cf', v: 'DUCK_CF_MODEL_3', want: '@cf/meta/llama-4-scout-17b-16e-instruct', alt: ['@cf/google/gemma-3-12b-it', '@cf/mistralai/mistral-small-3.1-24b-instruct'], day: 8 },
+  // Workers AI's big models left (owner, 2026-12-24): some 55 answers of theirs took 6,000 of the account's 10,000 free neurons a day, and the
+  // router, best() and the search by meaning, which have nothing else, stopped at midday. The whole allowance is for those now
   // OVHcloud left (2026-12-23): with no key it now gives one request a YEAR a model (`x-ratelimit-limit-year: 1`), and the one still at
   // 2 a minute takes 1000 characters at most; its key is paid
   // DeepSeek V4.1 Flash trained further (owner, 2026-12-23); without thinking a long answer takes 8 s instead of 33
@@ -710,12 +684,11 @@ const CHAIN = [
   // not measured yet (its day was spent when it was added): in LAST until «امتحن Quack» says where it belongs
   { id: 'clod', p: 'clod', v: 'CLOD_MODEL', want: 'clod/gemma-4-31b-it', unlisted: true, day: 45, extra: { reasoning_effort: 'none' } },
 ];
-const keyOf = (m) => (m.p === 'cf' ? 'AI' : PROV[m.p].key);
+const keyOf = (m) => PROV[m.p].key;
 const CHECK_N = 4;   // models in one /duck/check call
 const hasKey = (env, m) => !!((PROV[m.p] || {}).nokey || env[keyOf(m)]);
 const capOf = (env, m) => +env['DUCK_' + m.id.toUpperCase() + '_DAY'] || m.day;
 async function run(env, m, model, prompt, img, sys, max = 1800, live = null) {
-  if (m.p === 'cf') return (await askCfOf(env, m, prompt, sys, max, live)).a;
   if (m.p === 'gemini') return askGemini(env, model, prompt, m.think === 'low' ? 'low' : m.think !== false, img, sys, true, max, live);
   return askOpenAi(PROV[m.p], env[PROV[m.p].key], model, prompt, img, sys, max, m.extra || PROV[m.p].extra, env.WAIT, live);
 }
@@ -734,27 +707,24 @@ async function checkAll(env, day, part = CHAIN) {
   const r = await env.DB.prepare("SELECT who, day, n FROM duck_use WHERE day IN (?, ?) AND who LIKE '*%'").bind(day, pacific()).all();
   for (const m of CHAIN) used[m.id] = ((r.results || []).find((x) => x.who === '*' + m.id && x.day === dayOf(m, day)) || {}).n;
   // a check reads the lists afresh, once for each provider before its models are asked
-  for (const p of new Set(part.filter((m) => m.p !== 'cf' && hasKey(env, m)).map((m) => m.p))) { delete lists[p]; await modelsOf(env, p); }
+  for (const p of new Set(part.filter((m) => hasKey(env, m)).map((m) => m.p))) { delete lists[p]; await modelsOf(env, p); }
   return Promise.all(part.map(async (m) => {
     const cap = capOf(env, m);
     const row = { id: m.id, model: env[m.v] || m.want, cap, used: Math.min(used[m.id] || 0, cap) };
     if (!hasKey(env, m)) return { ...row, state: 'nokey' };
-    let model = m.p === 'cf' ? cfOf(env, m) : await pick(env, m);
+    let model = await pick(env, m);
     if (!model) return { ...row, state: whyNone(env, m), has: famOf(env, m) };
     if (model !== row.model) row.instead = model;
     const t0 = Date.now();
     try {
       let a;
-      if (m.p === 'cf') { const o = await askCfOf(env, m, 'رد بكلمة وحدة بس: تمام'); a = o.a; if (o.model !== row.model) row.instead = o.model; }
-      else {
-        for (let k = 0; ; k++) {
-          try { a = await run(env, m, model, 'رد بكلمة وحدة بس: تمام'); break; } catch (e) {
-            if (k >= Math.max(2, triesOf(m)) || !modelErr(e)) throw e;
-            sick.set(m.p + ':' + model, Date.now() + sickFor(e));
-            const next = await pick(env, m);
-            if (!next || next === model) throw e;
-            model = row.instead = next;
-          }
+      for (let k = 0; ; k++) {
+        try { a = await run(env, m, model, 'رد بكلمة وحدة بس: تمام'); break; } catch (e) {
+          if (k >= Math.max(2, triesOf(m)) || !modelErr(e)) throw e;
+          sick.set(m.p + ':' + model, Date.now() + sickFor(e));
+          const next = await pick(env, m);
+          if (!next || next === model) throw e;
+          model = row.instead = next;
         }
       }
       return { ...row, state: a ? 'ok' : 'empty', ms: Date.now() - t0, say: String(a).slice(0, 40) };
@@ -844,7 +814,7 @@ const LOOK2 = ['qwen', 'gemma', 'gemini', 'gemini31', 'gemma4', 'glmv'];
 const SCAN = ['gemini', 'qwen', 'gemini31', 'gemma4', 'gemma'];
 const EYES = { look: LOOK, look2: LOOK2, scan: SCAN };
 // the second reader of an answer: quick ones first, the student is waiting
-const CHECKERS = ['groq2', 'gemini31', 'groq', 'cf', 'cf2'];
+const CHECKERS = ['groq2', 'gemini31', 'groq'];
 const SOON = 45;
 const HEDGE_SEE = 2500, HEDGE_PIC = 4000, HEDGE_DRAW = 15000 /* the one asked beside it is also one of 20, and a strong one needs some 14 s */, WITHIN_PIC = 28000, HEDGE_ASK = 8000, HEDGE_JSON = 12000 /* two exam questions waited 30 s for each busy model in turn (2026-12-23) */, HEDGE_HARD = 3000, WITHIN_VER = 10000;
 // the prepared answers (duckReady.js): Gemma's two models (thousands a day each); at night Flash-Lite's leftovers too. The last fifth of
@@ -984,8 +954,7 @@ async function answer(env, day, prompt, img, sys, big, max = 1800, opt = {}) {
     if (m.eyes && !img) return null;
     if ((opt.mine || img) && (PROV[m.p] || {}).open) return no(m, '', 'open');
     if (!hasKey(env, m)) return no(m, '', 'nokey');
-    if ((img || big) && m.p === 'cf') return no(m, '', img ? 'blind' : 'long');
-    let model = m.p === 'cf' ? cfOf(env, m) : await pick(env, m);
+    let model = await pick(env, m);
     if (won) return null;
     if (!model) {
       const name = env[m.v] || m.want, till = sick.get(m.p + ':' + name) || 0;
@@ -1002,7 +971,7 @@ async function answer(env, day, prompt, img, sys, big, max = 1800, opt = {}) {
       for (let k = 0; ; k++) {
         try { a = await run(env, m, model, prompt, img, sys, max, live); break; } catch (e) {
           if (opt.draft) opt.draft.drop(m.id);
-          if (won || m.p === 'cf' || !modelErr(e) || k >= triesOf(m)) throw e;
+          if (won || !modelErr(e) || k >= triesOf(m)) throw e;
           const back = e.quota && e.quota.per === 'min' ? e.quota.wait : m.p === 'gemini' && e.status === 503 ? 4 : 0;
           if (back > 0 && back <= SOON) soon.push({ m, model, at: Date.now() + back * 1000 + 500 });
           no(m, `${Date.now() - at} ms: ${String(e.message).slice(0, 90)}${e.quota ? ` (${e.quota.n} a ${e.quota.per}, ${e.quota.wait}s)` : ''}`, ranOf(e));
@@ -1134,7 +1103,7 @@ export async function evalOne(env, day, id, prompt, img = null) {
   let m = CHAIN.find((x) => x.id === id);
   if (!m || !hasKey(env, m)) return { err: 'nokey' };
   if (img && m.p === 'gemini' && !/^gemma/.test(id)) m = { ...m, think: 'low' };   // as orderOf has it for a picture
-  let model = m.p === 'cf' ? cfOf(env, m) : await pick(env, m);
+  let model = await pick(env, m);
   if (img && !SEES.test(model || env[m.v] || m.want)) return { err: 'blind' };
   // wait: in how many ms a model that is only busy may be asked again
   const none = () => { const err = whyNone(env, m); return err === 'busy' ? { err, wait: Math.max(1000, (sick.get(m.p + ':' + (env[m.v] || m.want)) || 0) - Date.now()) } : { err }; };
@@ -1144,7 +1113,7 @@ export async function evalOne(env, day, id, prompt, img = null) {
   // a model that is gone or busy at its source moves to the entry's next stand-in, as in the chat and /duck/check
   for (let k = 0; ; k++) {
     try { return { a: await run(env, m, model, prompt, img, SYSTEM), ms: Date.now() - t0, model }; } catch (e) {
-      if (m.p !== 'cf' && modelErr(e) && k < Math.max(1, triesOf(m))) {
+      if (modelErr(e) && k < Math.max(1, triesOf(m))) {
         sick.set(m.p + ':' + model, Date.now() + sickFor(e));
         const next = await pick(env, m);
         if (next && next !== model) { model = next; continue; }

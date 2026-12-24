@@ -152,7 +152,7 @@ async function sha(s) {
 }
 
 // the small models, in order: one that Cloudflare retired or that fails gives its place to the next for 15 minutes
-const SMALL = ['@cf/meta/llama-3.1-8b-instruct-fast', '@cf/qwen/qwen3-30b-a3b-fp8', '@cf/mistralai/mistral-small-3.1-24b-instruct', '@cf/meta/llama-3.2-3b-instruct'];
+const SMALL = ['@cf/meta/llama-3.1-8b-instruct-fast', '@cf/qwen/qwen3-30b-a3b-fp8', '@cf/mistralai/mistral-small-3.1-24b-instruct'];
 const down = new Map();
 // one request to a small model: read(text) → the result, or null when it can't be used and the next model is asked.
 // opt: max tokens · ms before giving up on a model · first: a model to try before the others · tries
