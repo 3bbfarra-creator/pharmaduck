@@ -2126,7 +2126,7 @@ async function duckOf(path, body, env, now, ip, origin) {
       }
       if (b !== tr.a) { const lc = lineCheck(b, at, own, isDoseNote); tr = { ...tr, a: lc.a, chk: { ...tr.chk, lines: lc.lines, ...(web || web2 ? {} : { v: lc.v }), nums: numCheck(lc.a, [q, ...at.map((d) => `${d.h} ${d.t}`), own].join('\n')) } }; }
     }
-    const mk = !mode && !hints && !page.length && tr.chk && tr.chk.v === 'site' ? markedLine(q, tr.a, tr.chk.lines, pickOf(tr.a), en || isEn(q)) : null;
+    const mk = !mode && !hints && !page.length && tr.chk && tr.chk.v !== 'none' ? markedLine(q, tr.a, tr.chk.lines, pickOf(tr.a), en || isEn(q)) : null;
     if (mk) tr = { ...tr, a: mk.a, chk: { ...tr.chk, lines: mk.lines } };
     out = { ...(src2 ? { src: srcOf(src2) } : {}), a: tr.a, by: got.by, chk: web && tr.chk ? { ...tr.chk, v: 'web' } : tr.chk };
     // nobody read it after the one who wrote it: a dose or a patient is not shown as sure, and not kept for the next student (owner, 2026-12-23)
