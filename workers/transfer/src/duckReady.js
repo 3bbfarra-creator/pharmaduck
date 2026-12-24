@@ -54,7 +54,7 @@ export async function readyList(env, origin, fits = async () => true) {
   if (had) return { ...(await had.json()), last };
   await table(env);
   const at = new Map((await hashes(origin)).map((h, i) => [h, i]));
-  const r = await env.DB.prepare('SELECT k, q, h FROM duck_ready WHERE v IS NOT NULL').all(), out = { q: [], i: [] };   // i: each one's section
+  const r = await env.DB.prepare('SELECT k, q, h FROM duck_ready WHERE v IS NOT NULL AND bad = 0').all(), out = { q: [], i: [] };   // i: each one's section
   for (const x of r.results || []) if (at.has(x.h) && (await fits(x.q, x.k))) { out.q.push(x.q); out.i.push(at.get(x.h)); }
   if (out.q.length) await store.put(LIST, new Response(JSON.stringify(out), { headers: { 'Cache-Control': 'max-age=3600' } }));
   return { ...out, last };
@@ -78,6 +78,21 @@ const keep = ({ a, by, src, chk }, x) => JSON.stringify({ a, by, src, chk, x });
 const itemsOf = (j, max) => (Array.isArray(j.items) ? j.items : []).map((x) => ({ q: String((x && x.q) || '').replace(/\s+/g, ' ').trim(), a: String((x && x.a) || '').trim() }))
   .filter((x) => x.q.length > 11 && x.q.length <= max && x.a && !riskyOf('', x.q));
 const passage = (d, n) => `المقطع [${n}]:\n${d.s} · ${d.c || ''} · ${d.h}${d.en ? ` (${d.en})` : ''}\n${d.t}`;
+// An ordinary question asked a second time (owner, 2026-12-24): its kept answer, which stood on the notes alone, stays ready past its week, until a section
+// under it changes. `bad` 1: a student's own words, answered when asked and never offered to others
+export async function readyKeep(env, origin, k, q, r) {
+  try {
+    const used = (r.src || []).filter((s) => String(r.a).includes(`[${s.n}]`));
+    if (!good(r) || r.chk.unrev || !used.length || used.some((s) => typeof s.i !== 'number') || riskyOf('', q)) return false;
+    await table(env);
+    const hs = await hashes(origin), x = r.src.map((s) => (typeof s.i === 'number' ? hs[s.i] : ''));
+    // the sections it cites are the ones it stands on: the others, a slide of the library among them, are not kept with it
+    if (r.src.some((s, n) => used.includes(s) && !x[n])) return false;
+    const src = used, a = used.reduce((t, s, n) => t.split(`[${s.n}]`).join(`[#${n + 1}]`), String(r.a)).split('[#').join('[');
+    await env.DB.prepare('INSERT OR IGNORE INTO duck_ready (k, h, q, v, bad) VALUES (?, ?, ?, ?, 1)').bind(k, hs[used[0].i], q, JSON.stringify({ a, by: r.by, src: src.map((s, n) => ({ ...s, n: n + 1 })), chk: r.chk, x: used.map((s) => hs[s.i]) })).run();
+    return true;
+  } catch (e) { return false; }   // the kept one answers as before
+}
 // one minute of it. K: { origin, now, keyOf(q), sections(ids), write(prompt, sys, k) → { a, by }, check(q, a, section, by) → reply }
 export async function nightStep(env, K) {
   await table(env);

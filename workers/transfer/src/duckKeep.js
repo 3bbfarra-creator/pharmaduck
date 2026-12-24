@@ -1,6 +1,7 @@
 // What Quack does not take from a source, by the owner's decisions of 2026-12-23. The notes, the bank and the files stay as they are:
 // this is read on the way to the models, so an answer, an exam, a deck and the code's own line all leave it out.
 import { illsOf, speaksOf } from './duckGroup.js';
+import { ar } from './duckFamily.js';
 
 // library pages with a wrong fact on metformin: an exam's option read as one («incorrect: A. Weight gain is a common side effect») and
 // a page that lists weight gain and «glycosis». [the file's id on Drive, the page as the library names it]
@@ -10,7 +11,10 @@ export const offPage = (d) => PAGES.some(([f, p]) => String(d.r).includes(f) && 
 // azithromycin is not offered for a pregnant woman's UTI
 const AZI = /azithromycin|zithromax|أ?ا?زيثروما?يسين/i;
 const forHer = (s) => speaksOf(s, ['preg']) && illsOf(s).includes(0);
-export const notForHer = (asked, w) => AZI.test(w) && forHer(asked);
+// nitrofurantoin is not offered near the birth and then forbidden in the next line (owner, 2026-12-24): it is out from the start
+const DUE = /(?<!\p{L})(?:ب|بال|ال)?(?:تاسع|شهر\p{L}* (?:ال)?(?:تاسع|اخير|9|٩))(?!\p{L})|تاسع شهر|(?:ninth|9th|last) month|9 months|اخر (?:ال)?(?:حمل|شهر)|ثلث (?:ال)?(?:اخير|ثالث)|(?:third|3rd|last|final) trimester|قر[يب]+\p{L}* .{0,14}(?:ولاد|تولد)|قرب\p{L}* (?:ال)?ولاد|(?:رح|بدها|موعد) (?:ت|ال)?ول[ا]?د|وجه (?:ولاد|ولد)|(?:near|at|close to|full|approaching)[- ]*(?:full )?term\b|(?:about|going|due) to (?:deliver|give birth)|\bin labou?r\b|(?<!\d)(?:3[6-9]|4[0-2]|٣[٦-٩]|٤[٠-٢])\s*(?:-|th|st|nd)?\s*(?:weeks?|wks?|w(?![a-z])|اسبوع|اسابيع)|(?:weeks?|اسبوع\p{L}*)\s*(?:ال)?(?:3[6-9]|4[0-2]|٣[٦-٩]|٤[٠-٢])(?!\d)/iu;
+export const nearTerm = (asked) => speaksOf(asked, ['preg']) && DUE.test(ar(asked));
+export const notForHer = (asked, w) => (AZI.test(w) && forHer(asked)) || (/nitrofur|macrobid|macrodantin/i.test(w) && nearTerm(asked));
 const OUT = new RegExp(`(?:\\s*(?:[،,/]|(?<![\\p{L}])(?:أو|او|or|and)(?![\\p{L}]))\\s*(?:and |or )?|(?<![\\p{L}])و(?:الـ?\\s*)?)?(?:${AZI.source})(?:\\s*\\([^)]*\\))?`, 'giu');
 export function keep(d) {
   if (!AZI.test(d.t)) return d;

@@ -5,15 +5,20 @@ import { noTag, tidyText } from './duckTrust.js';
 
 // A provider's reply read as it comes: Google's, OpenAI's and Workers AI's streams are all «data: {json}» lines. `piece(j)` its new words,
 // `live(text so far)`. One cut before its end is an error, as a failed request is: half an answer is never taken for the whole
+// out of tokens in the middle of a sentence: what is whole of it (a card's JSON is left to its reader)
+export const wholeOf = (t) => { const s = String(t); if (/^\s*(?:```\w*\s*)?[[{]/.test(s)) return s; const k = Math.max(s.lastIndexOf('\n'), ...Array.from(s.matchAll(/[.؟?!](?=\s)/g), (m) => m.index + 1)); return k > 40 ? s.slice(0, k).trim() : s; };
+export const ranOut = (j) => (j.candidates || j.choices || []).some((c) => /^(?:max_tokens|length)$/i.test(c.finishReason || c.finish_reason || ''));
+
 export async function readStream(body, piece, live) {
   const rd = body.getReader(), dec = new TextDecoder();
-  let buf = '', all = '', end = false;
+  let buf = '', all = '', end = false, out = false;
   const line = (l) => {
     const m = l.match(/^data:\s*(.*)$/); if (!m || !m[1]) return;
     if (m[1] === '[DONE]') { end = true; return; }
     let j; try { j = JSON.parse(m[1]); } catch (e) { return; }
     if (j.error) { const e = new Error(`stream ${String(j.error.message || j.error).slice(0, 80)}`); e.status = +j.error.code || 502; throw e; }
     if ((j.candidates || j.choices || []).some((c) => c.finishReason || c.finish_reason)) end = true;
+    if (ranOut(j)) out = true;
     const t = piece(j); if (t) { all += t; live(all); }
   };
   try {
@@ -26,7 +31,7 @@ export async function readStream(body, piece, live) {
     }
   } finally { rd.cancel().catch(() => {}); }
   if (!end) { const e = new Error('stream cut'); e.status = 502; throw e; }
-  return all;
+  return out ? wholeOf(all) : all;
 }
 export const isStream = (r) => /event-stream/.test(r.headers.get('content-type') || '');
 

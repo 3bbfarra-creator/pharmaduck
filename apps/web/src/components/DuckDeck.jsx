@@ -64,7 +64,7 @@ export default function DuckDeck({ d, set, busy, setBusy, route, docFor, t, en, 
       const cur = await writeDeck(d, {
         route,
         say: (k) => setSay(T('writing').replace('{k}', Math.min(k, all)).replace('{n}', all)),
-        ask: (q, { ids, redo, pos }) => askDuck(q, route, [], { mode: 'deckfill', lang: d.lang, ids, find: d.topic, ...(redo ? { redo: 1 } : {}), ...(docFor(d.topic + ' ' + pos.map((k) => d.plan.slides[k].t).join(' ')) || {}) }),
+        ask: (q, { ids, redo, pos, look }) => askDuck(q, route, [], { mode: 'deckfill', lang: d.lang, ids, find: d.topic, look, ...(redo ? { redo: 1 } : {}), ...(docFor(d.topic + ' ' + pos.map((k) => d.plan.slides[k].t).join(' ')) || {}) }),
         on: ({ slides, left, rev, nosrc, nums }) => { had = Object.keys(slides).length; up((x) => ({ slides: { ...x.slides, ...slides }, left, rev, nosrc, ...(nums.length ? { nums } : {}) })); },
       });
       if (!Object.keys(cur.slides).length) { const e = new Error('nosrc'); e.code = 'nosrc'; throw e; }

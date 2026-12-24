@@ -3,7 +3,7 @@
 // question itself, the writer sees them, and before the answer goes a small model says which one it leaves out: that one is written, or
 // the student is told there is no source for it.
 import { aiSmall, jsonIn } from './duckRoute.js';
-import { words } from './duckText.js';
+import { fold, words } from './duckText.js';
 
 const ASK = /(?<![\p{L}\p{N}])(?:و|ف)?(?:شو|ا?[إا]?يش|كيف|ليش|لماذا|قد[يّ]*ش|كم|متى|[إا]يمت[ىا]|وين|مين|هل|ما\s+(?:هو|هي|هم)|بأ?ي|[أا]ي|اشرح\p{L}*|[إا]?ذكر\p{L}*|عدّ?د\p{L}*|احكيل\p{L}*|what|why|how|when|which|where|who|should|explain|list|describe)(?![\p{L}])/giu;
 const MCQ = /(?:^|\s)[a-dA-D][).]\s|\n\s*\d+\s*[).]/;
@@ -19,6 +19,9 @@ export function asksOf(q) {
 }
 // worth looking whether something was left out: two asks, or one with things joined in it
 export const joined = (q, parts) => asksOf(q).length > 1 || (parts.length > 1 && !MCQ.test(q) && q.length < 300 && /(?:^|\s)و\p{L}{3}|\band\b|[؟?].*[؟?]/iu.test(q));
+
+// «ليش ما حدا بيعرف، شو بياخد؟», «they never said what happened. What drug…»: words of the patient's story, with the question after a pause
+export const inStory = (q, x) => { const i = q.toLowerCase().indexOf(x.toLowerCase().replace(/[\s?؟.،,]+$/, '')), m = i < 0 ? [0, asksOf(q).length ? q : ''] : q.slice(i + x.length - 1).match(/^[^?؟]*?[،,.؛]\s*([^]+)$/); return !!m && m[1].search(ASK) >= 0; };
 
 const LEFT_SYS = `You check whether an answer leaves out a part of a student's question. Read the question, find each separate thing it asks for, and look for each one in the answer. A part is covered when the answer says anything that answers it, in any words or language, or says plainly that there is no source for it. What a question tells about the patient is not a part. Reply with JSON only: {"left":["<the part that nothing in the answer covers, copied from the question>"]}, and {"left":[]} when every part is covered.`;
 export async function leftOut(env, q, a) {
@@ -38,7 +41,24 @@ export const noPart = (x, en) => (en ? `"${x}": I found no reliable source for t
 const START = /(?:^|\n)[ \t]*(?:(?:question|q|السؤال|سؤال|س)\s*)?(\d{1,3})\s*[.):\-][ \t]*(?=[^\s\d])/gi;
 const START2 = /(?:^|\n)[ \t]*(?:question|السؤال|سؤال)\s*(\d{1,3})(?!\d)/gi;   // Moodle's own line, when the questions have no number
 const TF = /true\s*(?:or|\/|and|&)?\s*false|صح\s*(?:و|أو|او|ولا|\/)?\s*(?:ال)?(?:غلط|خط)/i;
-const ASKS = /(?:^|\n)\s*(?:[a-eA-E]|[أبجده])\s*[.)\-]|[?؟]|\btrue\b[\s\S]*\bfalse\b|\bfalse\b[\s\S]*\btrue\b/i;
+const ASKS = /(?:^|\n)\s*(?:[a-eA-E]|[أبجده])\s*[.)\-]|[?؟]|\btrue\b[\s\S]*\bfalse\b|\bfalse\b[\s\S]*\btrue\b|\s\(?[aA]\s*[.)]\s*\S[\s\S]*\s\(?[bB]\s*[.)]\s*\S/i;
+// asked for without a question mark: «2) Suggest a monitoring plan»
+const TASK = /^\s*(?:(?:and|و)\s*)?(?:what|why|how|which|when|who|list|name|identify|explain|describe|suggest|recommend|mention|state|define|compare|discuss|calculate|give|classify|interpret|شو|ليش|كيف|أي|اي|مين|وين|هل|قديش|كم|ما هو|ما هي|اذكر|اشرح|اقترح|حدد|حدّد|عدد|عدّد|احسب|قارن|علل|عرّف|عرف|فسر|فسّر)(?![\p{L}])/iu;
+const OPT = /^\s*[-•*]?\s*(?:[a-eA-E]|[أابجده])\s*[.)\-](?=\s*\S)/;
+// questions with no numbers, five or more (two in a long case, or with choices): each line, or each sentence with a question mark, with the choices under it
+function loose(text) {
+  const s = String(text || '').replace(MOODLE, '\n').trim(), items = [], ls = s.split('\n').flatMap((x) => (OPT.test(x) ? [x] : x.match(/[^?؟]+[?؟]+|[^?؟]+$/g) || [])).map((x) => x.trim()).filter(Boolean);
+  // «The drug of choice is:» with its choices under it is a question too
+  const first = (k) => !!ls[k + 1] && !OPT.test(ls[k]) && /^\W*[aAأا]\s*[.)\-]/.test(ls[k + 1]), min = s.length > 500 || ls.filter((_, k) => first(k)).length > 1 ? 2 : 5;
+  let head = '';
+  ls.forEach((t, k) => {
+    const last = items[items.length - 1];
+    // the story told before a question on the same line is the case's, not the question's
+    const at = Math.max(...Array.from(t.matchAll(/[.؛!:]\s+(?=\S)/g), (m) => m.index + m[0].length), 0), tail = t.slice(at), ask = !OPT.test(t) && (/[?؟]$/.test(t) || TASK.test(t) || first(k));
+    if (!ask) { if (last) last.t += `\n${t}`; else head += `${head ? '\n' : ''}${t}`; } else if (!items.length && tail.length > 7 && at > 60) { head += `${head ? '\n' : ''}${t.slice(0, at).trim()}`; items.push({ t: tail }); } else items.push({ t });
+  });
+  return items.length < min ? { head: '', items: [] } : { head, items: items.map((x, k) => ({ n: k + 1, t: x.t })) };
+}
 const MOODLE = /question\s*\d+\s*answer|not yet\s+answered|flag question|clear my choice|غير مجاب عليه بعد|علّ?م هذا السؤال|أخل اختياري/gi;
 export function pageOf(text) {
   const s = String(text || '').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)), none = { head: '', items: [] };
@@ -47,18 +67,42 @@ export function pageOf(text) {
     at.forEach((m, k) => {
       const t = s.slice(m.index + m[0].length, k + 1 < at.length ? at[k + 1].index : undefined).replace(MOODLE, '\n');
       // numbered options, or the numbered facts of a case, belong to the question before them
-      if (all || ASKS.test(t)) out.push({ n: +m[1], t }); else if (out.length) out[out.length - 1].t += `\n${m[1]}) ${t}`;
+      if (all || ASKS.test(t) || TASK.test(t)) out.push({ n: +m[1], t }); else if (out.length) out[out.length - 1].t += `\n${m[1]}) ${t}`;
     });
-    return { head: head.replace(MOODLE, ' ').trim(), items: out.map((x) => ({ n: x.n, t: x.t.replace(/\s+/g, ' ').trim() })).filter((x) => x.t.length > 7) };
+    return { head: head.replace(MOODLE, ' ').trim(), items: out.map((x) => ({ n: x.n, t: x.t.trim() })) };
   };
-  const p = [cut(START), cut(START2)].find((x) => x.items.length > 1);
-  if (!p) return none;
+  const p0 = [cut(START), cut(START2), loose(text)].find((x) => x.items.length > 1);
+  if (!p0) return none;
+  // raw: its choices still one a line, for a page cut into batches (batchOf)
+  const p = { head: p0.head, items: p0.items.map((x) => ({ n: x.n, t: x.t.replace(/\s+/g, ' ').trim(), raw: x.t.trim() })).filter((x) => x.t.length > 7) };
   if (new Set(p.items.map((x) => x.n)).size < p.items.length) p.items.forEach((x, k) => { x.n = k + 1; });
   return p;
+}
+// more than ten: five or six at a time, each its own request (Cloudflare gives a request 50 calls out). → the k-th batch's text and how many there are
+export function batchOf(text, k = 0) {
+  const p = pageOf(text), N = p.items.length;
+  if (N <= 10) return null;
+  const of = Math.ceil(N / 6), size = Math.ceil(N / of), l = p.items.slice(k * size, (k + 1) * size);
+  return l.length ? { of, items: l, q: [p.head, ...l.map((x) => `${x.n}. ${x.raw}`)].filter(Boolean).join('\n') } : null;
 }
 const LABEL = /^[\s\-•*#>]*(?:(?:question|q|السؤال|سؤال|س)\s*)?\**(\d{1,3})\**\s*[.):\-–](?!\d)/i, VERDICT = /^[\s\-•*]*(?:✅|❌|الجواب|answer\b|true\b|false\b|صح|غلط)/i;
 const labelOf = (l) => +(l.match(LABEL) || [])[1];
 export const unanswered = (items, a) => { const had = new Set(String(a).split('\n').map(labelOf)); return items.filter((x) => !had.has(x.n)); };
+// the answers of a page one by one: [[its question or null, its lines]]
+export function blocksOf(items, a) {
+  const out = [];
+  for (const l of String(a).split('\n')) { const x = items.find((y) => y.n === labelOf(l)); if (x || !out.length) out.push([x || null, l]); else out[out.length - 1][1] += `\n${l}`; }
+  return out;
+}
+// is a question of the page answered by its lines? Not by its own words again, nor by a line that only says what was cut (`isNote`), nor by «not in the
+// notes»: that one may be a miss of the writer's, so it is asked once more (2026-12-24); none: that one will do
+const NOT_THERE = /مش (?:مذكور|موجود|وارد)|غير (?:مذكور|موجود)|not (?:mentioned|found|covered|stated|in the (?:site|notes|passages))/i;
+export const blockOf = (items, a, x) => blocksOf(items, a).filter((b) => b[0] === x).map((b) => b[1].trim()).join('\n');
+export function answered(x, t, isNote, none = false) {
+  const key = (s) => fold(s).replace(/[^\p{L}\p{N}]+/gu, ' ').trim(), own = key(x.t), echo = (k) => k.split(' ').length > 3 && own.startsWith(k);
+  const ls = t.split('\n').map((l) => l.replace(LABEL, '').trim()).filter((l) => l && !echo(key(l)) && !isNote(l));
+  return ls.length > 0 && (none || !(NOT_THERE.test(t) && !/\[\d+\]/.test(t)));
+}
 // each answer under its question's own number, when the writer counted 1, 2, 3 or gave no number at all
 export function numbered(items, a) {
   if (!unanswered(items, a).length) return a;
@@ -67,11 +111,49 @@ export function numbered(items, a) {
   if (!had.length && ls.filter((l) => VERDICT.test(l)).length === items.length) { let k = 0; return ls.map((l) => (VERDICT.test(l) ? `${items[k++].n}. ${l.replace(/^[\s\-•*]+(?=[^\s\-•*])/, '')}` : l)).join('\n'); }
   return a;
 }
-export const PAGE_ASK = (items) => `بالرسالة ${items.length} أسئلة، أرقامها بالترتيب: ${items.map((x) => x.n).join('، ')}. جاوبهم كلهم وما تترك ولا واحد. كل سؤال بسطر واحد بيبدأ برقمه هو زي ما هو مكتوب («${items[0].n}. »)، وبعده الجواب (صح/غلط أو True/False، ولسؤال الخيارات حرف الخيار مع نصه)، وبعده ليش بجملة قصيرة مع رقم مقطعها [n]. ما تشرح باقي الخيارات. سؤال مش بالمقاطع: جاوبه بمكانه وبرقمه بدون رقم مقطع، وما تكتب «مش موجود بشرح الموقع».`;
+export const PAGE_ASK = (items) => `بالرسالة ${items.length} أسئلة، أرقامها بالترتيب: ${items.map((x) => x.n).join('، ')}. جاوبهم كلهم وما تترك ولا واحد. كل سؤال بسطر واحد بيبدأ برقمه هو زي ما هو مكتوب («${items[0].n}. »)، وبعده الجواب (صح/غلط أو True/False، ولسؤال الخيارات حرف الخيار مع نصه، وللسؤال المفتوح جملة لتلات جمل)، وبعده ليش بجملة قصيرة مع رقم مقطعها [n]. ما تشرح باقي الخيارات. سؤال مش بالمقاطع: جاوبه بمكانه وبرقمه بدون رقم مقطع، وما تكتب «مش موجود بشرح الموقع».`;
 export const noItem = (x, en) => (en ? `${x.n}. I am not sure enough of this one to give you an answer: check it with your lecturer.` : `${x.n}. هاد السؤال مش متأكد من جوابه، فاسأل فيه الدكتور.`);
 
 // the lines of `add` that `a` does not already say: most of their words are not in it
 export function newIn(a, add) {
-  const has = new Set(words(a));
-  return String(add).split('\n').filter((l) => { const w = Array.from(new Set(words(l.replace(/^\s*(?:answer|الجواب)\s*:/i, '').replace(/\[\d+\]/g, '')))); return w.length && w.filter((x) => has.has(x)).length < w.length * 0.7; }).join('\n');
+  const has = new Set(words(a)), HEAD = /^[\s*]*(?:answer|الجواب)[\s*]*[:：]/im, twice = HEAD.test(a);
+  return String(add).split('\n').filter((l) => {
+    if (twice && HEAD.test(l)) return false;   // the answer again, in other words
+    const w = Array.from(new Set(words(l.replace(/^\s*(?:answer|الجواب)\s*:/i, '').replace(/\[\d+\]/g, '')))); return w.length && w.filter((x) => has.has(x)).length < w.length * 0.7; }).join('\n');
+}
+
+/* The options of a question: [{ l: 'B', t }] ; fewer than three → [] */
+export function optionsOf(q) {
+  const s = String(q || ''), at = Array.from(s.matchAll(/(?:^|[\s(])([a-eA-E])\s*[).\-:]\s*(?=\S)/g)), out = [];
+  at.forEach((m) => { if (m[1].toUpperCase() === 'ABCDE'[out.length]) out.push({ l: m[1].toUpperCase(), from: m.index + m[0].length, at: m.index }); });
+  return out.length < 3 ? [] : out.map((o, k) => ({ l: o.l, t: s.slice(o.from, k + 1 < out.length ? out[k + 1].at : undefined).split('\n')[0].trim() })).filter((o) => o.t);
+}
+// The answer chosen is none of them: «Montelukast» for a list that holds zafirlukast, since the notes name the first (owner, 2026-12-24)
+export function offOptions(q, a) {
+  const o = optionsOf(q), head = String(a || '').split('\n').find((l) => l.trim()) || '';
+  if (o.length < 3 || !/^[\s*]*(?:answer|الجواب|الإجابة)/i.test(head)) return false;
+  const has = new Set(words(head)), said = (x) => { const w = words(x.t); return !w.length || w.some((y) => has.has(y)); };
+  const l = ((head.match(/[:：]\W*([A-Ea-e])(?![\p{L}\p{N}])/u) || [])[1] || '').toUpperCase(), mine = o.find((x) => x.l === l);
+  // its letter, alone or with the words of that option
+  if (l) return !mine || (words(head.replace(/^[^:：]*[:：]/, '')).filter((w) => w.length > 3).length > 0 && !said(mine));
+  return !o.some(said);
+}
+// The answer the file gives beside the question («جوابه C», «Answer: B»): [its letter, its option]. When ours is another, both are shown (owner, 2026-12-24)
+const MARKED = /(?:(?<!\p{L})(?:[Aa]nswer|ANSWER)(?:\s+(?:key|is|was|marked|written|given|in the file))*|(?<!\p{L})(?:و?ال)?(?:جواب|إجابة|اجابة|حل)(?:ه|ها|و)?(?:\s+(?:المكتوبة?|المعلّ?مة?|هو|هي|بالملف|جنبه|جنبها|عليه|عليها|عندهم|كان))*)\s*[:：=]?\s*\(?([A-E]|[a-e](?=\s*(?:[).:\n]|$)))(?![\p{L}\p{N}'’])/gu;
+export function markedOf(q) {
+  const s = String(q || ''), o = optionsOf(s);
+  for (const m of o.length ? s.matchAll(MARKED) : []) {
+    const l = m[1], at = m.index + m[0].length - 1, rest = s.slice(0, at) + '\n' + s.slice(at + 1), x = optionsOf(rest).find((y) => y.l === l.toUpperCase());
+    if (/[A-Ea-e]/.test(l) && x && optionsOf(rest).length >= o.length) return [x.l, x.t];   // the options are whole without it: it is not one of them
+  }
+  return null;
+}
+const WROTE = /^[\s*•-]*(?:الجواب المكتوب|(?:the )?(?:written|given|marked) answer|answer (?:given|written|marked))/i;
+// the answer with that line in it, written here and not by the model: one wrote «الجواب المكتوب: B» of a C. `lines`: the check of each line, kept in step
+export function markedLine(q, a, lines, mine, en) {
+  const m = markedOf(q), o = optionsOf(q).find((x) => x.l === mine);
+  if (!m || !o || m[0] === mine) return null;
+  const w = m[1].replace(/\s*(?:answer|الجواب).*$/i, '').replace(/[.\s]+$/, ''), ls = String(a).trimEnd().split('\n'), on = ls.map((l) => !WROTE.test(l));
+  const say = en ? `The answer written with the question is ${m[0]}) ${w}; by the notes it is ${mine}.` : `الجواب المكتوب مع السؤال: ${m[0]}) ${w}، بس حسب الشرح هو ${mine}.`;
+  return { a: [...ls.filter((_, k) => on[k]), say].join('\n'), lines: lines && [...lines.filter((_, k) => on[k] !== false), ''] };
 }

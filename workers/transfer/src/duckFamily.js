@@ -6,7 +6,7 @@ export const ar = (s) => String(s || '').replace(/[\u064B-\u0652\u0640]/g, '').r
 
 // key: [how the family itself is written (after ar()), its members by name, what it is called]
 export const FAMS = {
-  pen: [/penicillins?|بنس[يل]*ين(?:ات)?/i, /cillin|clavulan|amoxiclav|augmentin|tazobactam|sulbactam/i, 'البنسلين', 'penicillin'],
+  pen: [/penicillins?|\bpcn\b|\bpen[\s-]?v(?:k)?\b|بنس[يل]*ين(?:ات)?/i, /cillin|clavulan|amoxiclav|augmentin|tazobactam|sulbactam/i, 'البنسلين', 'penicillin'],
   ceph: [/cephalosporins?|سيفالوسبورين|سيفالوسبورينات/i, /^cef|^ceph/i, 'الـ cephalosporins', 'cephalosporin'],
   penem: [/carbapenems?|كاربابينيم/i, /penem/i, 'الـ carbapenems', 'carbapenem'],
   sulfa: [/sulfa(?![a-z])|sulfonamides?|sulpha(?![a-z])|sulphonamides?|سلفا|سولفا|سلفوناميد/i, /^sul(?:f|ph)(?:a(?!nilic|mate|te|zecin)|isox|onamide)|trimoxazole/i, 'السلفا', 'sulfa'],
@@ -37,7 +37,7 @@ const ALIAS = [
   ['TMP', 'trimethoprim'], ['SMX|SMZ', 'sulfamethoxazole'],
   [`amox[iy]cillin${JOIN}(?:potassium )?clavulan(?:ate|ic acid)|co-?amoxiclav|Augmentin|${A}وجمنتين|${A}وغمنتين`, 'amoxiclav'],
   [`(?:piper|ticar)acillin${JOIN}tazobactam|Tazocin`, 'piperacillin'], [`ampicillin${JOIN}sulbactam`, 'ampicillin'],
-  [`${A}موكسيسيلين|${A}موكسيسلين`, 'amoxicillin'], [`${A}مبيسيلين`, 'ampicillin'],
+  [`${A}موكسيسيلين|${A}موكسيسلين|Amoxil|${A}موكسيل`, 'amoxicillin'], [`Curam|كيورام|كورام`, 'amoxiclav'], [`Ospen|${A}و?سبن`, 'phenoxymethylpenicillin'], [`${A}مبيسيلين`, 'ampicillin'],
   ['Keflex|كيفلكس|سيفالكسين', 'cephalexin'], ['Rocephin|سيفترياكسون', 'ceftriaxone'], ['Zinnat|سيفوروكسيم', 'cefuroxime'],
   ['Cipro(?:bay)?|سيبروفلوكساسين|سيبرو', 'ciprofloxacin'], ['ليفوفلوكساسين', 'levofloxacin'], ['موكسيفلوكساسين', 'moxifloxacin'],
   ['Zithromax|[اأ]زيثروم[اي]*سين', 'azithromycin'], [`Klacid|كلاريثروم[اي]*سين`, 'clarithromycin'], [`[اإ]ريثروم[اي]*سين`, 'erythromycin'],
@@ -71,17 +71,102 @@ const AR_BEFORE = /(\S+(?:\s+و\s*\S+)?)\s+(?:ب(?:ي|ت)?(?:عمل|سبب)\S*\s
 const STOP = /[،,.؟?\n؛:()]|\s(?:و|ف)?(?:شو|هل|ممكن|بينفع|بتنفع|بد\S*|مع|معها|معه|عند\S*|حامل|بقدر|بيقدر|بتقدر|(?:ب)?نعطي\S*|قديش|ايش|what|can|which|who|with|for|but|has|needs?|is|asks?|suitable|safe|treatment)(?=\s|$)/iu;
 // how bad it was: an adjective in the allergy's own words («التهاب شديد وحساسية خفيفة» is not one), or what it did to him, right after it
 const SEVERE = /(?<!(?:مش|مو|غير|ليست|not|non)[\s-]*)(?:شديد|قوي[هة]?(?!\p{L})|خطير|severe|serious|life.?threat)/iu;
-const SHOCK = /صدم|anaphyla|ضيق\S* (?:ب?ال)?(?:نفس|تنفس)|تورم|انتفاخ|اختناق|angio-?o?edema|swelling|short(?:ness)? of breath|dyspn|bronchospasm|hypotension/i;
+// What a severe reaction looks like, by the body it touches (owner, 2026-12-24: «rash and wheeze» after a penicillin was offered a
+// cephalosporin): the airway, the face and throat, hives, the pressure, fainting, the skin that peels, DRESS. After ar(), so «شرى» is «شري»
+const W = (x) => `(?<!\\p{L})(?:و|ف|ب|ل)?(?:ال)?(?:${x})(?!\\p{L})`;
+const SIGNS = new RegExp([
+  `anaphyla\\w*|epinephrine|adrenalin\\w*|epi-?pen|intubat\\w*|${W('صدمه|تاق|تاقي\\p{L}*|ادرينالين')}`,
+  'wheez\\w*|stridor|broncho-?spasm\\w*|bronchoconstrict\\w*|(?:short(?:ness)?|out) of breath|breathless\\w*|dyspn\\w*|\\bSOB\\b|(?:trouble|difficult\\w*|hard|problems?|struggl\\w+)(?: \\w+){0,2} breath\\w*|breath\\w*(?: \\w+)? (?:difficult\\w*|problems?|trouble)|(?:can(?:no|\')?t|couldn\'?t|could not|unable to)(?: \\w+)? breath\\w*|chok(?:ed|ing)|suffocat\\w*|chest tight\\w*|tight\\w*(?: \\w+){0,3} (?:chest|throat)|(?:throat|airway)s?(?: \\w+){0,2} (?:clos|tight|swell|swoll|constrict)\\w*',
+  `${W('صفير|تصفير|صفر صدر\\p{L}*|[بيت]{0,2}صف+ر|[بيت]{0,2}زي+ق|تزييق|زييق')}|(?:ضيق|صعوبه|ضاق|انقطع|انقطاع|انكتم|كتمه|قطع|راح)\\S*(?: (?:عليه|عليها|معه|معها|ب?ال))? ?\\S*(?:نفس|تنفس|صدر)\\p{L}*|نفس\\p{L}* (?:ضاق|انقطع|انكتم|قطع|راح|ضيق)|(?:مش|ما)\\s+(?:ع?[مب]?\\s*)?(?:قادر\\p{L}*|[بيتا]*قدر\\p{L}*|عرف\\p{L}*|[بيت]*عرف)\\s+(?:\\S+\\s+)?\\S*(?:تنفس|نفس)\\p{L}*|اختن\\p{L}*|انخن\\p{L}*|خنق\\p{L}*|تشنج (?:ب?ال)?قصبات|(?:حلق|زور|بلعوم)\\p{L}* (?:سكر|انسد|ضاق|تسكر|قفل)\\p{L}*`,
+  'angio-?\\s?o?edema\\w*|وذمه وعائيه',
+  `\\bhives?\\b|urticari\\w*|\\bwelts?\\b|${W('شري|شرا|ارتيكاريا|اورتيكاريا|يورتيكاريا')}`,
+  `hypotensi\\w*|(?:low|drop\\w*|fall\\w*|fell|crash\\w*)(?: \\w+){0,3} (?:blood pressure|bp\\b)|(?:blood pressure|\\bbp)(?: \\w+){0,2} (?:drop|fell|fall|crash|low)\\w*|(?:هبوط|هبط|هبطت|انخفاض|انخفض|نزول|نزل|وقع)(?: \\S+)? ?(?:ب?ال)?ضغط\\p{L}*|ضغط\\p{L}* (?:نزل|هبط|وقع|انخفض|واطي)`,
+  `faint(?:ed|ing|s)\\b|(?:felt|feels?|feeling|went) faint|syncop\\w*|collaps\\w*|pass(?:ed|es|ing)? out|black(?:ed)? out|(?:los[et]|loss of|losing)(?: \\w+)? consciousness|unconscious|${W('اغماء|اغمي|اغما|غمي|انغمي|سخسخ\\p{L}*|غشي')}|مغمي|(?:فقد|غاب)\\p{L}*(?: عن)? (?:ال)?وعي\\p{L}*|(?:فقدان|غياب) (?:ال)?وعي`,
+  `stevens|ستيف(?:ن|ين)|\\bsjs\\b|epidermal necrolysis|\\bTEN\\b|(?:skin|جلد\\p{L}*)(?: \\w+){0,2} (?:peel|blister|slough|detach)\\w*|(?:peel|blister|slough)\\w*(?: \\w+){0,2} (?:skin|rash|mouth)|(?:mouth|oral|mucos\\w*)(?: \\w+){0,2} (?:ulcer|sore|lesion|erosion)s?|(?:جلد\\p{L}*) (?:\\S+ )?(?:تقشر|قشر|تسلخ|انسلخ|سلخ|[بيت]+[ت]?قشر|[بيت]+سلخ)\\p{L}*|(?:تقشر|تسلخ|انسلاخ|تقشير) (?:ب?ال)?جلد\\p{L}*|فقاعات|فقاقيع|تنخر`,
+  '\\bDRESS\\b|متلازمه دريس|eosinophilia|drug[- ]induced hypersensitivity syndrome',
+].join('|'), 'iu');
+// swelling counts anywhere but where it is another illness's («cellulitis with a swollen leg»)
+const SWELL = /(?:swell\w*|swoll\w*|puff(?:y|ed)\w*|(?<!\p{L})(?:و|ب|ال)*(?:تورم\p{L}*|ورم\p{L}*|و[ر]+م\p{L}*|انتفا?خ\p{L}*|نفخ\p{L}*|منفخ\p{L}*|منفوخ\p{L}*|متورم\p{L}*))/iu;
+const LIMB = /\b(?:legs?|ankles?|foot|feet|gums?|joints?|knees?|calf|arms?|lymph\w*|glands?|tonsils?)\b|ساق|رجل(?!\p{L})|رجله|رجلها|كاحل|قدم|لثه|مفصل|مفاصل|ركبه|لوز|غدد|بطن/iu;
+// «TEN» and «SOB», «DRESS» are signs in capitals only: the number ten and a dress are not
+const CAPS = /\b(?:ten|dress|sob)\b/g;
+// a sign he did not have
+const NEG = new RegExp(`(?:\\b(?:no|without|denies|denied|never had|not have|did(?:n't| not) (?:have|get|develop))|(?<!\\p{L})(?:بدون|بلا|من غير|ما\\s+(?:صار|كان|في|عند|مع|اجا|طلع|سبب)\\p{L}*|ولا))\\s+(?:(?!but|and|بس|و)\\S+\\s+){0,2}?(?:${SIGNS.source}|${SWELL.source})(?:(?:\\s*,|\\s+(?:or|nor|او|ولا))+\\s+(?:\\S+\\s+)?(?:${SIGNS.source}|${SWELL.source}))*`, 'giu');
+const yes = (s) => s.replace(CAPS, ' ').replace(NEG, ' ');
+const bad = (s) => { const x = yes(s), m = x.match(SWELL); return SIGNS.test(x) || (!!m && !LIMB.test(x.slice(Math.max(0, m.index - 30), m.index + m[0].length + 30))); };
+// said to be a mild one: only then is a drug of the family next to it an option (owner, 2026-12-24)
+const MILD = /(?<!(?:مش|مو|غير|ليست|not|non)[\s-]*)(?:خفيف|بسيط|\bmild\b|\bminor\b)|(?:مش|مو|غير|ليست|not|non)[\s-]*(?:شديد|خطير|severe|serious)|maculopapular|morbilliform|\brash\b|طفح|حكه|\bitch|intoleran|غثيان|اسهال|nausea|diarrh?ea|stomach upset/iu;
 const PART = /[،,؛;.؟?!\n]|\s(?:و(?:مع|عند)\S*|مع\S*|and|with|but|has)\s/giu;
-function severeAt(s, at, end) {
+// → 'severe', 'mild' or '' (not said, which is no reason to call it mild)
+function gradeAt(s, at, end) {
   let from = 0; for (const m of s.slice(0, at).matchAll(PART)) from = m.index + m[0].length;
-  const own = s.slice(from, end), rest = s.slice(end, end + 70), k = rest.search(new RegExp(PART.source, 'iu'));
-  return SEVERE.test(own + (k < 0 ? rest : rest.slice(0, k))) || SHOCK.test(own + rest);
+  const own = s.slice(from, end), rest = s.slice(end, end + 90), k = rest.search(new RegExp(PART.source, 'iu'));
+  if (SEVERE.test(own + (k < 0 ? rest : rest.slice(0, k))) || bad(own + rest)) return 'severe';
+  return MILD.test(own + rest.split(/[.؟?!\n]/)[0]) && !bad(s) ? 'mild' : '';   // «…allergy. Mild cystitis»
+}
+// a reaction told without the word: «rash and wheeze with penicillin», «اخد أموكسيسيلين وصار وجهه منفخ». A sign and the drug that did it,
+// in one sentence, with what ties the two between them
+const RASH = /\brash\w*|\bitch\w*|\breact(?:ed|ion|s)\b|طفح|حكه|حبوب حمر|تفاعل/iu;
+const TIE = /\b(?:after|from|to|with|when(?:ever)?|every time|each time|once|on|following|caused|causes?|gave|gives?|makes?|made|develop\w*|then|got|gets?|had|within|minutes?|hours?)\b|(?<!\p{L})(?:بعد|لما|من|كل ما|اخر مره|مره|صار|صارت|بيصير|بصير|عمل|بيعمل|بعمل|سبب|بيسبب|طلع|طلعت|بيطلع|اجا|اجاه|اجاها|خلا|علي|عال|مع|و?(?:اخد|اخذ|اكل|بلع|شرب)\p{L}*|بياخد|باخد|بتاخد|ورم\p{L}*|نفخ\p{L}*|انتفخ\p{L}*|و\p{L}+)(?!\p{L})/iu;
+const TREATS = /(?:\bfor\b|treat|indicat|عشان|لعلاج|يعالج)/iu;
+function reactions(s, read) {
+  let g = '';
+  s.split(/[.؟?!\n]/).forEach((u) => {
+    if (ALLERGIC.test(u)) return;
+    const x = yes(u), hit = bad(u), m = x.match(SIGNS) || x.match(SWELL) || x.match(RASH);
+    if (!m || (!hit && !RASH.test(x))) return;
+    const ds = [...found(x).filter((d) => d.cls || famsOf(d.w).length), ...Object.keys(FAMS).map((k) => { const y = x.match(FAMS[k][0]); return y ? { fam: k, w: y[0], at: y.index, end: y.index + y[0].length } : null; }).filter(Boolean)];
+    for (const d of ds) {
+      const [a, b] = d.at > m.index ? [m.index + m[0].length, d.at] : [d.end, m.index], gap = x.slice(a, Math.max(a, b)), first = d.at < m.index;
+      const tie = first ? x.slice(Math.max(0, d.at - 16), d.at) + ' ' + gap : gap;
+      // «…with penicillin», «penicillin gave her…»: near, and nothing says it was given for the sign
+      if (gap.length > 90 || TREATS.test(gap) || !(TIE.test(tie + ' ') || (first && !gap.trim())) || (ASK.test(gap) && !/took|taking|اخد|اخذ/i.test(gap))) continue;
+      read(d.w); if (hit) g = 'severe'; else if (MILD.test(x)) g = g || 'mild';   // «a reaction» alone does not say which
+      return;
+    }
+  });
+  return g;
+}
+// is the question which drug to give?
+const ASK = /علاج|[نيب]عالج|بديل|(?:شو|اي|انو|ايش|وش)\s+(?:ال)?(?:دوا|دواء|مضاد|خيار)|(?<![\p{L}])[بن]?(?:ت|ن)?(?:عطي|وصف|ناخد|تاخد|صرف)|بينفع|مناسب|treat|\b(?:antibiotic|drug|medicine)s? (?:for|of choice)|(?:which|what)\s+(?:\w+\s+)?(?:drug|antibiotic|medic|option|agent|alternative|is safe)|\b(?:give|prescribe|suits?|recommend)/iu;
+// «what can he take instead?»
+const ALTS = /instead|\b(?:best|safest|safer|first[- ]line)\b|(?:drug|antibiotic|treatment) for|alternative|\b(?:can|could|should|may|safe|use|take|options?|choose|pick)\b|بدال|بدل|انسب|احسن|افضل|\bpick\b|\bwhat for\b|ممكن|[بيتن]*(?:ا?خد|ا?خذ|نعطي|عطي)|ينفع|امن|شو (?:ال)?(?:حل|بنعمل|نعمل|اعمل)|اختيار|خيار/iu;
+export const asksDrug = (q) => ASK.test(ar(q));
+/* No list holds every way a story is told («ضربوه إبرة بنسلين دار فيه الدنيا ووقع», owner's rule: no stored phrases), so a small model reads it
+   too (readAllergy in duck.js), and the worse of the two readings counts. Kept by the question's words */
+const told = new Map();
+// a brand is in no list either: a thing that came after something he took is worth the reading
+const STORY = /allerg|(?<!\p{L})(?:ال)?(?:حساس|تحسس|يتحسس|بيتحسس|بتتحسس)|\b(?:after|when|once|got|gave|sent)\b|(?<!\p{L})(?:بعد|لما|من ورا|صار|صارت|بسبب)(?!\p{L})/iu;
+export const mayBeAllergic = (q) => { const s = ar(q); return Object.values(FAMS).some((f) => f[0].test(s)) || found(s).some((d) => famsOf(d.w).length) || STORY.test(s); };
+export const ALLERGY_SYS = `You read a pharmacy question, in English or in Arabic of any dialect, and say whether the patient in it had a bad reaction to a drug before (or is recorded as allergic to one, or was told to keep away from one or cannot take it, even when nobody knows why). A drug that treats the illness now, or that is only asked about, is not one. Reply with JSON only: {"to":"<the generic name in English of that drug, or its family (for a brand, what is in it), or empty when there is none>","quote":"<the words of the question that tell what happened to him, copied exactly, or empty when they do not say>","how":"severe | mild | unknown"}
+severe: anything of the breathing, the throat, swelling of the face, lips, tongue or eyes, hives or welts, low blood pressure, dizziness, collapse, fainting or shock, epinephrine given, a blistering or peeling skin, fever with organs involved, in whatever words, slang included. mild: he says what happened and it was only a small rash, itching or an upset stomach. unknown: allergic, or told to avoid it, but not what happened.`;
+export function tellAllergy(q, j) {
+  const s = ar(q).trim(), to = ar((j && j.to) || '').trim();
+  if (!s || !to || /^(?:none|empty|no)$/.test(to)) return;
+  const fams = new Set(Object.keys(FAMS).filter((k) => FAMS[k][0].test(to))), ids = new Map();
+  found(to).forEach((d) => { if (!d.cls) ids.set(d.id, d.w); famsOf(d.w).forEach((k) => fams.add(k)); });
+  // a family he does not name, when the question names another («كلوكساسيلين» was read as a cephalosporin): the one in the question
+  const inQ = new Set([...found(s).flatMap((d) => (d.cls ? [d.id.slice(6)] : famsOf(d.w))), ...Object.keys(FAMS).filter((k) => FAMS[k][0].test(s))].filter((k) => FAMS[k]));
+  if (fams.size && inQ.size && !Array.from(fams).some((k) => inQ.has(k))) { if (inQ.size > 1) return; fams.clear(); ids.clear(); inQ.forEach((k) => fams.add(k)); }
+  if (!fams.size && !ids.size) return;
+  // «mild» opens the neighbouring family, so it needs his own words, with no sign in them
+  const quote = ar(j.quote || '').trim(), mild = j.how === 'mild' && quote.length > 5 && s.includes(quote) && !bad(quote);
+  if (told.size > 200) told.delete(told.keys().next().value);
+  told.set(s, { fams, ids, grade: j.how === 'severe' ? 'severe' : mild ? 'mild' : '' });
+}
+// no model could read it: a penicillin, a cephalosporin or a sulfa named by someone who tells of a patient is taken as an allergy not told of,
+// never as nothing (2026-12-24: of 20 new tellings the code alone saw 4)
+const HIS = /\b(?:he|she|his|her|patient|child|label|chart|form|letter|your (?:choice|pick)|options)\b|(?<!\p{L})(?:و?(?:معه|معها|عنده|عندها)|مريض\p{L}*|حامل|طفل\p{L}*|حس|حست|[نا]عطي(?:ه|ها)|بياخد|بتاخد)(?!\p{L})/iu;
+export function unreadAllergy(q) {
+  const s = ar(q).trim(), k = ['pen', 'ceph', 'sulfa'].find((x) => FAMS[x][0].test(s) || found(s).some((d) => famsOf(d.w).includes(x))), had = allergyOf(q), m = s.match(ALLERGIC);
+  if (!had.any && m && NO.test(s.slice(Math.max(0, m.index - 30), m.index))) return;   // «ما عندها حساسية»
+  if (had.any || (k && s.length > 55 && HIS.test(s))) told.set(s, { fams: had.any ? had.fams : new Set([k]), ids: new Map(), grade: '', unread: true });
 }
 // → [{ id, w }] drugs and [{ fam }] families the patient of the question is allergic to
 export function allergyOf(q) {
   const s = ar(q), ids = new Set(), fams = new Set(), names = [];
-  let severe = false;
+  let grade = '';
+  const up = (g) => { grade = grade === 'severe' || g === 'severe' ? 'severe' : grade || g; };
   const read = (x, chain) => {
     const l = [...found(x), ...Object.keys(FAMS).map((k) => { const m = x.match(FAMS[k][0]); return m ? { fam: k, w: m[0], at: m.index, end: m.index + m[0].length } : null; }).filter(Boolean)].sort((a, b) => a.at - b.at);
     let end = -1;
@@ -99,10 +184,21 @@ export function allergyOf(q) {
     const rest = s.slice(m.index + m[0].length, m.index + m[0].length + 60), k = rest.search(STOP);
     const was = ids.size + fams.size;
     read(k < 0 ? rest : rest.slice(0, k), true);
-    if (ids.size + fams.size > was) severe = severe || severeAt(s, m.index, m.index + m[0].length);
+    if (ids.size + fams.size > was) up(gradeAt(s, m.index, m.index + m[0].length));
   }
-  for (const re of [BEFORE, AR_BEFORE]) for (const m of s.matchAll(re)) if (!NO.test(s.slice(Math.max(0, m.index - 30), m.index)) && !/^(?:no|non|not|without)\b/i.test(m[1])) { read(m[1], false); if (ids.size + fams.size) severe = severe || severeAt(s, m.index, m.index + m[0].length); }
-  return { ids, fams, severe, any: ids.size + fams.size > 0, name: (en) => [...Array.from(fams).map((k) => (en ? `${FAMS[k][3]} allergy` : `لحساسية ${FAMS[k][2]}`)), ...(fams.size ? [] : names.map((n) => (en ? `${n} allergy` : `لحساسية الـ ${n}`)))] };
+  for (const re of [BEFORE, AR_BEFORE]) for (const m of s.matchAll(re)) if (!NO.test(s.slice(Math.max(0, m.index - 30), m.index)) && !/^(?:no|non|not|without)\b/i.test(m[1])) { read(m[1], false); if (ids.size + fams.size) up(gradeAt(s, m.index, m.index + m[0].length)); }
+  if (ASK.test(s) || ALTS.test(s)) up(reactions(s, (w) => read(w, false)));
+  told.forEach((x, k) => {
+    if (!s.includes(k)) return;
+    const had = ids.size + fams.size > 0;
+    x.fams.forEach((f) => fams.add(f)); x.ids.forEach((w, id) => { if (!ids.has(id)) { ids.add(id); names.push(w); } });
+    // «fever, swollen glands and a rash»: the code sees only the rash, and with nobody to read it only the word itself makes it mild
+    if (x.unread && grade === 'mild' && !/خفيف|بسيط|\bmild\b|\bminor\b/iu.test(s)) grade = '';
+    grade = grade === 'severe' || x.grade === 'severe' ? 'severe' : x.grade || (had ? grade : '');
+  });
+  const severe = grade === 'severe';
+  // near: the family next to it is no option, since the reaction was severe or nobody said what it was
+  return { ids, fams, severe, near: grade !== 'mild', any: ids.size + fams.size > 0, name: (en) => [...Array.from(fams).map((k) => (en ? `${FAMS[k][3]} allergy` : `لحساسية ${FAMS[k][2]}`)), ...(fams.size ? [] : names.map((n) => (en ? `${n} allergy` : `لحساسية الـ ${n}`)))] };
 }
 // the drug itself or one of its family; a member of another family is not («penicillin» and a cephalosporin)
 export const isAllergen = (al, d) => al.ids.has(d.id) || Array.from(al.fams).some((k) => inFam(k, d.w));

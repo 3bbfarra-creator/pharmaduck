@@ -20,7 +20,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { clean, sectionText, words } from '../../../workers/transfer/src/duckText.js';
-import { groupsOf, illsOf, condsOf, isInfection, rowOf, speaksOf } from '../../../workers/transfer/src/duckGroup.js';
+import { cols, allergyRow, groupsOf, illsOf, condsOf, isInfection, rowOf, speaksOf } from '../../../workers/transfer/src/duckGroup.js';
 import { found } from '../../../workers/transfer/src/duckFamily.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -191,9 +191,12 @@ fs.writeFileSync(path.join(OUT, 'vh.json'), JSON.stringify(docs.map((d) => crypt
 {
   const of = (d) => `${d.c} ${d.ce || ''} ${d.h} ${d.en}`;
   const rows = docs.filter((d) => d.c && found(d.t).some((x) => !x.cls)).map((d) => { const top = groupsOf(`${d.h} ${d.en}`); // a condition that is no infection is read from the titles only, and the group from a line with a drug in it
-    const ill = condsOf(of(d)), inf = ill.some(isInfection) || !ill.length, gs = inf ? groupsOf(`${d.h} ${d.en}\n${d.t}`) : Array.from(new Set([...top, ...d.t.split(/\n|؛/).filter((u) => found(u).length).flatMap((u) => [...groupsOf(u), ...(speaksOf(u, ["hf"]) ? ["hf"] : [])])]));
+    const ill = condsOf(of(d)), inf = ill.some(isInfection) || !ill.length, gs = inf ? groupsOf(`${d.h} ${d.en}\n${d.t}`) : Array.from(new Set([...top, ...cols(d.t).split(/\n|؛/).filter((u) => found(u).length).flatMap((u) => [...groupsOf(u), ...(speaksOf(u, ["hf"]) ? ["hf"] : [])])]));
     return [d.i, gs, ill.length ? ill : illsOf(d.t), (inf ? top.length : 0) || (inf ? 0 : top.length * 2 || gs.some((g) => rowOf(d, [g])))  * 1]; }).filter((r) => r[1].length && r[2].length);
-  fs.writeFileSync(path.join(OUT, 'grp.json'), JSON.stringify(rows.sort((a, z) => z[3] - a[3] || a[0] - z[0]).map((r) => r.slice(0, 3))));
+  // a patient with an allergy: the sections with a row on it, or with other antibiotics for the infection, first the rows (allergyRow)
+  const ask = [['al:pen', 'penicillin allergy, severe'], ['al:sulfa', 'sulfa allergy, severe']], ills = ['cystitis', 'pneumonia', 'sinusitis', 'cellulitis', 'chlamydia', 'diarrhoea', 'meningitis', 'dental'];
+  const al = ask.flatMap(([k, w]) => ills.flatMap((x, i) => docs.filter((d) => d.c).map((d) => [d, allergyRow(`${w}, ${x}, which antibiotic?`, [d])]).filter((y) => y[1]).map(([d, r]) => [d.i, [k], [i], / option/.test(r) ? 2 : 1]))).sort((a, z) => z[3] - a[3] || a[0] - z[0]);
+  fs.writeFileSync(path.join(OUT, 'grp.json'), JSON.stringify([...rows.sort((a, z) => z[3] - a[3] || a[0] - z[0]), ...al].map((r) => r.slice(0, 3))));
 }
 const PART = 6, chaps = new Map();
 for (const d of docs) if (d.c) { const k = d.r + '|' + d.c; if (!chaps.has(k)) chaps.set(k, []); chaps.get(k).push(d.i); }

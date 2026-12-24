@@ -52,7 +52,7 @@
   const flat = (x) => String(x).replace(/\|/g, ' ');
   const ltr = (s) => `<bdi dir="ltr" class="nb-en">${tx(s)}</bdi>`;
   // «من المراجع» with no slide number (2026-12-15): said as it is, without «ش» (it isn't a slide)
-  const slTag = (sl) => (!sl ? '' : /\d/.test(sl) ? `<span class="nb-sl">ش <bdi dir="ltr">${esc(sl)}</bdi></span>` : `<span class="nb-sl nb-ref">${esc(sl)}</span>`);
+  const slTag = (sl) => (!sl ? '' : /\d/.test(sl) && !/PMC\d/.test(sl) ? `<span class="nb-sl">ش <bdi dir="ltr">${esc(sl)}</bdi></span>` : `<span class="nb-sl nb-ref">${esc(sl)}</span>`);
 
   const BLOCK = {
     steps: (b) => `<ol class="nb-steps">${b.i.map(([ar, en], n) => `<li><span class="nb-i" aria-hidden="true">${n + 1}</span><span class="nb-ar">${tx(ar)}</span>${en ? `<span class="nb-chip" dir="ltr">${esc(en)}</span>` : ''}</li>`).join('')}</ol>`,
