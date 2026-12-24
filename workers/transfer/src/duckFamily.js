@@ -128,7 +128,7 @@ function reactions(s, read) {
   return g;
 }
 // is the question which drug to give?
-const ASK = /علاج|بديل|(?:شو|اي|انو|ايش|وش)\s+(?:ال)?(?:دوا|دواء|مضاد|خيار)|(?<![\p{L}])[بن]?(?:ت|ن)?(?:عطي|وصف|ناخد|تاخد|صرف)|بينفع|مناسب|treat|(?:which|what)\s+(?:\w+\s+)?(?:drug|antibiotic|medic|option|agent|alternative|is safe)|\b(?:give|prescribe|suits?|recommend)/iu;
+const ASK = /علاج|بديل|(?:شو|اي|انو|ايش|وش)\s+(?:ال)?(?:دوا|دواء|مضاد|خيار)|(?<![\p{L}])[بن]?(?:ت|ن)?(?:عطي|وصف|ناخد|تاخد|صرف)|بينفع|مناسب|treat|\b(?:antibiotic|drug|medicine)s? (?:for|of choice)|(?:which|what)\s+(?:\w+\s+)?(?:drug|antibiotic|medic|option|agent|alternative|is safe)|\b(?:give|prescribe|suits?|recommend)/iu;
 // «what can he take instead?»
 const ALTS = /instead|\b(?:best|safest|safer|first[- ]line)\b|(?:drug|antibiotic|treatment) for|alternative|\b(?:can|could|should|may|safe|use|take|options?|choose|pick)\b|بدال|بدل|انسب|احسن|افضل|\bpick\b|\bwhat for\b|ممكن|[بيتن]*(?:ا?خد|ا?خذ|نعطي|عطي)|ينفع|امن|شو (?:ال)?(?:حل|بنعمل|نعمل|اعمل)|اختيار|خيار/iu;
 export const asksDrug = (q) => ASK.test(ar(q));

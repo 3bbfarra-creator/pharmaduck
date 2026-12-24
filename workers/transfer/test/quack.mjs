@@ -1976,6 +1976,12 @@ await item(141, 'a reaction told in words no list has: a small model reads it, t
   const c = t('penicillin upset her stomach, that was all, which antibiotic?', { to: 'penicillin', quote: 'upset her stomach', how: 'mild' }), d = t('some reaction to penicillin, which antibiotic?', { to: 'penicillin', quote: 'a small rash', how: 'mild' });
   return all({ missed: !was, severe: a.fams.has('pen') && a.severe, worse: b.severe, mild: c.fams.has('pen') && !c.near, made: d.near, none: !t('treated with amoxicillin, which dose is best?', { to: '', how: 'unknown' }).any });
 });
+await item(142, 'a reaction told without the word «allergy» is reviewed, one question gets one answer, a reply out of tokens ends on a whole sentence (2026-12-24)', async () => {
+  const q = 'Large hives and trouble breathing after penicillin and a trip to hospital. Which drug for his cellulitis?', Dr = await import(pathToFileURL(path.join(SRC, 'duckDraft.js')));
+  const r = await ask({ q, ids: [], study: 1, parts: ['penicillin reaction', 'cellulitis treatment'] }, { main: 'Answer: Clindamycin [1].', left: '{"left":["trip to hospital"]}', web0: 1 });
+  const cut = Dr.wholeOf('علاج ذات الرئة بيعتمد على نوعها وعلى شدة التحسس عند المريض. الـ Aztreonam خ');
+  return all({ reviewed: seen.some((c) => /مراجع علمي/.test(c.sys)), once: (r.a.match(/Answer:/g) || []).length < 2, whole: /المريض\.$/.test(cut), json: Dr.wholeOf('{"a": "x. y') === '{"a": "x. y', dup: Gr.drugFirst('المريض عنده حساسية بنسلين.\nVancomycin من الخيارات لحساسية البنسلين [3].', 'عنده حساسية بنسلين، شو نعطيه لالتهاب الجلد؟').match(/Vancomycin/g).length === 1 }) === true || r.a;
+});
 await item(137, 'the ninth month: nitrofurantoin is never offered and then forbidden; nothing left in the notes is said and goes to the doctor (2026-12-24)', async () => {
   const main = 'الـ Nitrofurantoin من الخيارات [1]. بس بنتجنّبه قرب الولادة [1].', go = (q) => ask({ q, ids: pregSec(), study: 1 }, { main, web0: 1 });
   const a = await go('حامل بالشهر التاسع معها التهاب بول، شو العلاج؟'), b = await go('حامل بالشهر التاسع معها التهاب بول وصار معها anaphylaxis من البنسلين، شو العلاج؟');
