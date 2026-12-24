@@ -11,7 +11,7 @@
     P.txt(g, 76 + (n === 3 ? 0 : 0), n === 3 ? 108 : 76, AN[n], CO[n], n === 3 ? 1 : 2);
     P.cell(g, 158, 24, 14, 92, '#0b1f26', '#94a3b8'); const y = Math.round(114 - lv * 86); P.grad(g, 160, y, 10, 114, n < 2 ? '#f87171' : '#a3e635', n < 2 ? '#b91c1c' : '#3f6212');
   }
-  const tags = { a: T('Cyclopropane', 'الأكبر شدّ', 76, 50, 74, 26), b: T('Cyclobutane', 'شد عالي', 90, 54, 74, 26), c: T('Cyclopentane', 'شد قليل', 60, 52, 32, 28), d: T('Chair', 'cyclohexane', 100, 58, 84, 30), m: T('Angle strain', 'الشد', 165, 30, 160, 18) };
+  const tags = { a: T('Cyclopropane', 'الأكبر شدّ', 76, 50, 34, 24), b: T('Cyclobutane', 'شد عالي', 90, 54, 74, 26), c: T('Cyclopentane', 'شد قليل', 60, 52, 32, 28), d: T('Chair', 'cyclohexane', 100, 58, 84, 30), m: T('Angle strain', 'الشد', 165, 30, 160, 18) };
   const scenes = { size: { tab: ['من 3 لـ 6', 'From 3 to 6'], end: ST * 4 + 1.6, focus: false, ev: [cap(0, 'الكربون sp³ بيحب زاوية 109.5°، وبالمثلث الزاوية 60°.', 'sp³ carbon wants 109.5°, but a triangle gives 60°.'), [0.3, 'tag', 'a'], [0.3, 'tag', 'm'],
     cap(ST, 'الرباعية 90°: لسا الشد عالي، زي حلقة β-lactam.', 'Four carbons, 90°: still strained, like the β-lactam ring.'), [ST + 0.4, 'tag', 'b'], cap(ST * 2, 'الخماسية 108°: قريبة، والشد قليل.', 'Five carbons, 108°: close, little strain.'), [ST * 2 + 0.4, 'tag', 'c'],
     cap(ST * 3, 'السداسية بتنطوي لوضعية chair، والشد تقريباً ولا إشي.', 'Six carbons fold into a chair: almost no strain.'), [ST * 3 + 0.4, 'tag', 'd']] } };

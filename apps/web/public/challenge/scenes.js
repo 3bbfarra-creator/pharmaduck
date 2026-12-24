@@ -386,6 +386,8 @@
       for (const k in A) P.atom(g, p[k][0], p[k][1], A[k][0], A[k][1]);
       Q.forEach(([a, c, f = 0, z = 99]) => { if (t < f || t >= z) return; const r = A[a][1], x = p[a][0] + r + 2, y = p[a][1] - r - 1; P.glow(g, x, y, 8, c === '+' ? '96,165,250' : c === '-' ? '248,113,113' : '253,224,71', 0.7); P.txt(g, x, y, c, '#fff', c === '•' ? 2 : 1); });
       return p; },
+    // a small person, feet at y (9 px tall at z = 1); w = walking phase
+    man: (g, x, y, c = '#34d399', { z = 1, w = 0, skin = '#f2c6a0', hair = '#4a2c1a' } = {}) => { x = Math.round(x); y = Math.round(y); const st = w ? Math.round(Math.sin(w) * z) : 0; P.rect(g, x - 2 * z - 1, y - 6 * z - 1, 5 * z + 2, 6 * z + 1, 'rgba(8,15,20,.7)'); P.rect(g, x - 2 * z, y - 2 * z + Math.min(0, st), 2 * z, 2 * z, '#334155'); P.rect(g, x + z, y - 2 * z + Math.min(0, -st), 2 * z, 2 * z, '#334155'); P.rect(g, x - 2 * z, y - 6 * z, 5 * z, 4 * z, c); P.rect(g, x - z, y - 9 * z, 3 * z, 3 * z, skin); P.rect(g, x - z, y - 10 * z, 3 * z, z, hair); },
     // a curved arrow drawn up to k (0..1): where the electrons go, or a step leading to the next
     arrow: (g, x0, y0, x1, y1, k = 1, bend = 12, c = '#fde047') => { if (k <= 0) return; const L = Math.hypot(x1 - x0, y1 - y0) || 1, mx = (x0 + x1) / 2 - (y1 - y0) / L * bend, my = (y0 + y1) / 2 + (x1 - x0) / L * bend; let u = x0, v = y0, a = 0;
       for (let q = 0; q <= Math.min(1, k); q += 0.02) { const nx = (1 - q) * (1 - q) * x0 + 2 * q * (1 - q) * mx + q * q * x1, ny = (1 - q) * (1 - q) * y0 + 2 * q * (1 - q) * my + q * q * y1; if (q) a = Math.atan2(ny - v, nx - u); P.line(g, u, v, nx, ny, c); u = nx; v = ny; }

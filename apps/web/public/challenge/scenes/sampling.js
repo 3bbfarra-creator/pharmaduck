@@ -1,0 +1,19 @@
+/* مشهد «طرق سحب العيّنة» (2026-12-24)، لفصل العيّنات (research-data.js sampling 2): نفس المجتمع بينسحب منه عشوائي وطبقي وعنقودي */
+(function () {
+  const S = window.pdScenes; if (!S) return;
+  const P = S.P, T = P.tag, cap = P.cap;
+  const C = ['#38bdf8', '#f59e0b', '#f472b6'], POP = []; for (let i = 0; i < 48; i += 1) { const v = Math.floor((i % 12) / 3), r = Math.floor(i / 12); POP.push({ i, c: [0, 0, 1, 0, 1, 2, 0, 1, 0, 0, 2, 0, 1, 0, 0, 0][(i * 5) % 16], v, x: 22 + (i % 12) * 12 + v * 5, y: 30 + r * 17 }); }
+  const PICK = [5, 14, 22, 27, 35, 40, 44, 10], bands = [0, 1, 2].map((c) => POP.filter((p) => p.c === c)), strat = new Set(bands.flatMap((b) => b.filter((_, k) => k % 6 === 2))), SX = new Map(); let row = 0; bands.forEach((b) => { b.forEach((p, k) => SX.set(p, [18 + (k % 14) * 11.6, 30 + (row + Math.floor(k / 14)) * 15])); row += Math.ceil(b.length / 14); });
+  function paint(g, s) {
+    const t = s.t, m = s.key, q = m === 'strat' ? P.k(t, 1.6, 4) : 0; P.stripes(g, 0, 132, '#152536', '#1a2d41', 6);
+    if (m === 'clus') for (let v = 0; v < 4; v += 1) { const on = (v === 1 || v === 3) && t > 4; P.cell(g, 14 + v * 41, 12, 37, 76, on ? '#1f4a3a' : '#1e3245', on ? '#34d399' : '#475569'); for (let y = 0; y < 5; y += 1) P.rect(g, 32 + v * 41 - y * 3, 5 + y * 1.6, y * 6 + 1, 2, on ? '#34d399' : '#475569'); }
+    if (q > 0.6) { let r = 0; bands.forEach((b, c) => { const h = Math.ceil(b.length / 14); P.rect(g, 10, 17 + r * 15, 172, h * 15 - 1, ['rgba(56,189,248,.14)', 'rgba(245,158,11,.14)', 'rgba(244,114,182,.14)'][c]); r += h; }); }
+    P.cell(g, 10, 98, 172, 30, '#0b1f26', '#fde047'); let n = 0; const total = m === 'clus' ? 24 : m === 'strat' ? strat.size : PICK.length;
+    POP.forEach((p) => { const w = SX.get(p), x = P.lerp(p.x, w[0], q), y = P.lerp(p.y, w[1], q), on = m === 'rand' ? PICK.includes(p.i) : m === 'strat' ? strat.has(p) : p.v === 1 || p.v === 3; if (!on) { g.globalAlpha = t > 5 ? 0.45 : 1; P.man(g, x, y, C[p.c]); g.globalAlpha = 1; return; } const k = n; n += 1; const t0 = m === 'rand' ? 2 + k * 0.6 : m === 'strat' ? 4.6 + k * 0.4 : 5 + k * 0.06, u = P.k(t, t0, t0 + 1); if (u > 0 && u < 1) P.glow(g, x, y - 5, 10, '253,224,71', 1 - u); P.man(g, P.lerp(x, 96 + (k % 24 - (total - 1) / 2) * (total > 12 ? 6.8 : 15), u), P.lerp(y, 118, u), C[p.c]); });
+  }
+  const tags = { r: T('Simple random', 'فرصة متساوية', 96, 116, 96, 92), st: T('Strata', 'طبقات متجانسة', 150, 30, 146, 84), s2: T('من كل طبقة', 'From every stratum', 96, 116, 60, 94), c: T('Clusters', 'بيوت أو قرى', 74, 30, 96, 92), c2: T('مجموعات كاملة', 'Whole groups', 96, 116, 96, 92) };
+  const scenes = { rand: { tab: ['عشوائي', 'Simple random'], end: 10.5, focus: false, ev: [cap(0, 'نفس المجتمع، وكل فرد إله فرصة متساوية.', 'The same population; each person has an equal chance.'), cap(2, 'أرقام عشوائية بتختار من أي مكان.', 'Random numbers pick from anywhere.'), cap(7, 'بس ممكن فئة صغيرة ما تطلع كفاية.', 'But a small group may come out too few.'), [7.4, 'tag', 'r']] },
+    strat: { tab: ['طبقي', 'Stratified'], end: 12, focus: false, ev: [cap(0, 'بنقسم المجتمع لطبقات، كل وحدة متجانسة من جوّا.', 'We split the population into strata, each alike inside.'), [4, 'tag', 'st'], cap(4.6, 'وبنسحب من كل طبقة.', 'And draw from every stratum.'), cap(8.4, 'فكل الأقسام ممثّلة بنسبتها. الأنسب لمجتمع غير متجانس.', 'So every part is represented. Best for a mixed population.'), [8.6, 'tag', 's2']] },
+    clus: { tab: ['عنقودي', 'Cluster'], end: 11, focus: false, ev: [cap(0, 'المجتمع موزّع على مجموعات زي القرى، وكل وحدة فيها من كل الأنواع.', 'The population lives in groups such as villages, each a mix.'), [0.6, 'tag', 'c'], cap(4, 'بنختار مجموعات كاملة، وبناخد كل اللي فيها.', 'We choose whole groups and take everyone in them.'), cap(7.4, 'ميزتها: توفير التكلفة.', 'Its gain: lower cost.'), [7.6, 'tag', 'c2']] } };
+  S.def('sampling', { dive: 'people', title: 'طرق سحب العيّنة', order: ['rand', 'strat', 'clus'], scenes, tags, paint });
+})();

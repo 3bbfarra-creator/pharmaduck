@@ -313,7 +313,7 @@ window.PD_RES_LESSONS = {
           { k: 'chips', t: 'أنواعها', i: ['case report / case series', 'community diagnosis', 'descriptive cross-sectional', 'ecological'] },
           { k: 'key', b: 'الـ **case series**: البسط بس، ما بنحسب منها risk، وفيها **أعلى خطر bias**. وممكن تعتمد على مصدر واحد أو عدة مصادر.' }
         ] },
-      { h: 'دراسات الحالات والشواهد', en: 'Case-control studies', idea: 'بنبدأ من المرض ونرجع لورا ندوّر على التعرّض.',
+      { h: 'دراسات الحالات والشواهد', en: 'Case-control studies', scene: 'cohortcc:cc', idea: 'بنبدأ من المرض ونرجع لورا ندوّر على التعرّض.',
         blocks: [
           { k: 'steps', i: [['cases فيهم المرض، و controls بدونه', ''], ['نرجع بالزمن نقارن التعرّض', 'retrospective'], ['المقياس', 'odds ratio']] },
           { k: 'chips', t: 'مزاياها', i: ['الأنسب للأمراض **النادرة**', 'أرخص وأسرع', 'عيّنة أصغر', 'attrition قليل'] },
@@ -321,7 +321,7 @@ window.PD_RES_LESSONS = {
           { k: 'key', b: 'اختيار الـ **controls** أهم جزء (قصة Pearl 1929 والسل).' },
           { k: 'pts', i: ['الـ **incident cases** أفضل من prevalent.', 'الـ **matching** على العمر والجنس بيمنعنا ندرس المتغير اللي طابقنا عليه.'] }
         ] },
-      { h: 'الدراسات الأترابية', en: 'Cohort studies', idea: 'بنبدأ بناس أصحاء ونلحقهم للمستقبل لنشوف مين بيمرض.',
+      { h: 'الدراسات الأترابية', en: 'Cohort studies', scene: 'cohortcc:cohort', idea: 'بنبدأ بناس أصحاء ونلحقهم للمستقبل لنشوف مين بيمرض.',
         blocks: [
           { k: 'steps', i: [['ناس **خاليين من المرض**: exposed و unexposed', ''], ['نتابعهم للمستقبل', 'prospective'], ['بنقيس', 'incidence · relative risk · attributable risk']] },
           { k: 'chips', t: 'مزاياها', i: ['التعرّض قبل المرض (temporality)', 'بتدرس **أكثر من نتيجة لنفس التعرّض**', 'أقل bias'] },
@@ -358,7 +358,7 @@ window.PD_RES_LESSONS = {
           { k: 'steps', t: 'مثال الكتاب', i: [['1000 امرأة', ''], ['40 مصابة بالسكري ببداية السنة ← الأصحاء 960', ''], ['20 حالة جديدة', ''], ['cumulative incidence = 20 ÷ 960', '20.8 لكل 1000']] },
           { k: 'pts', i: ['الـ **attack rate** للأحداث المتكررة أو الأوبئة، وبنستخدم الـ incidence للمراقبة (surveillance).'] }
         ] },
-      { h: 'الانتشار', en: 'Prevalence', idea: 'كل الحالات الموجودة، قديمة وجديدة.',
+      { h: 'الانتشار', en: 'Prevalence', scene: 'preval', idea: 'كل الحالات الموجودة، قديمة وجديدة.',
         blocks: [
           { k: 'terms', i: [
             ['point prevalence', 'كل الحالات **الموجودة** بنقطة زمنية'],
@@ -391,7 +391,7 @@ window.PD_RES_LESSONS = {
   exper: {
     sum: 'شو اللي بيخلي الدراسة تجريبية، الـ **RCT** ومراحل التجارب السريرية I–IV، الـ blinding والـ stopping rules، والتجارب المجتمعية (**CIT**).',
     sec: [
-      { h: 'شو بيخلي الدراسة تجربة', en: 'What makes an experiment', idea: 'الباحث بيقرّر مين ينعرّض، وهيك بنثبت السببية.',
+      { h: 'شو بيخلي الدراسة تجربة', en: 'What makes an experiment', scene: 'randomize', idea: 'الباحث بيقرّر مين ينعرّض، وهيك بنثبت السببية.',
         blocks: [
           { k: 'pts', i: ['**Experiment** = أفضل تصميم لإثبات السببية؛ الباحث بيتحكم بالمشاركين والتدخّل والقياس وبيقرّر مين ينعرّض.'] },
           { k: 'terms', i: [
@@ -452,7 +452,7 @@ window.PD_RES_LESSONS = {
           { k: 'terms', i: [['Sampling frame', 'قائمة كل وحدات المجتمع؛ لو متحيّزة (مثل استطلاع بالتلفون) النتائج غلط']] },
           { k: 'chips', t: 'مصادر بيانات السكان', i: ['census', 'Demographic Health Surveys'] }
         ] },
-      { h: 'العيّنة الاحتمالية', en: 'Probability (random) sampling', idea: 'كل فرد إله فرصة معروفة، فبتطلع العيّنة بدون تحيّز شخصي.',
+      { h: 'العيّنة الاحتمالية', en: 'Probability (random) sampling', scene: 'sampling', idea: 'كل فرد إله فرصة معروفة، فبتطلع العيّنة بدون تحيّز شخصي.',
         blocks: [
           { k: 'key', b: 'كل فرد إله فرصة معروفة للاختيار ← **خالية من التحيّز الشخصي، دقيقة نسبياً، واقتصادية**.' },
           { k: 'terms', i: [
@@ -518,7 +518,7 @@ window.PD_RES_LESSONS = {
           { k: 'pts', i: ['مثال الـ recall: أمهات أطفال مشوّهين 28% مقابل 20%.', 'حل الـ diagnostic: blinding وإجراءات تشخيص موحّدة.'] },
           { k: 'chips', t: 'الحل', i: ['بروتوكول صارم', 'blinding', 'استخدام السجلات'] }
         ] },
-      { h: 'العامل المربك', en: 'Confounding', idea: 'عامل ثالث مرتبط بالتعرّض وبالمرض بيخلط الصورة.',
+      { h: 'العامل المربك', en: 'Confounding', scene: 'confound', idea: 'عامل ثالث مرتبط بالتعرّض وبالمرض بيخلط الصورة.',
         blocks: [
           { k: 'pts', i: ['**Confounder** = عامل مرتبط بالتعرّض **و** بالمرض، ومش على الطريق بينهم؛ بيخلط التأثير.'] },
           { k: 'steps', t: 'مثال: الكحول والجلطة', i: [['لما نتجاهل التدخين', 'OR = 2.26'], ['بكل طبقة من التدخين', 'OR = 1.0'], ['يعني الارتباط سببه التدخين', '']] },
@@ -562,7 +562,7 @@ window.PD_RES_LESSONS = {
             ['95% CI', '≈ التقدير ± 2 SE']] },
           { k: 'key', b: 'مثال: 42/150 HIV = 28%، والـ CI تقريباً 21–35%.' }
         ] },
-      { h: 'اختبار الفرضيات', en: 'Hypothesis testing', idea: 'بنفترض ما في فرق، وبنشوف إذا البيانات كفاية لنرفض هالافتراض.',
+      { h: 'اختبار الفرضيات', en: 'Hypothesis testing', scene: 'hypotest', idea: 'بنفترض ما في فرق، وبنشوف إذا البيانات كفاية لنرفض هالافتراض.',
         blocks: [
           { k: 'terms', i: [
             ['Null hypothesis (H0)', 'ما في فرق أو تأثير (RR = 1)'],
