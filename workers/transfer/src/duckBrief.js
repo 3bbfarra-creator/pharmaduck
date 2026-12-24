@@ -14,6 +14,8 @@ A line is bad only when it says what the text does not say, changes a number, a 
 
 const count = (s, re) => (String(s).match(re) || []).length;
 const arabic = (s) => count(s, /[\u0600-\u06FF]/g) > count(s, /[a-z]/gi) * 0.3;
+// «above the summer maximum» in a text on the sea is no dose
+const isRisky = (t) => riskyOf('', /\d\s*(?:mg|mcg|µg|ml|units?|ملغ|مل)(?![\p{L}])/iu.test(t) ? t : t.replace(/\bmaximum\b|[أا]قصى/gi, ' '));
 const NAMED = /عربي|العربي|[إا]نجليزي|ترجم|arabic|english|translat/i;
 // what code can see wrong in it: the other language, a number the text does not have, hardly shorter than the text
 export function briefFaults(a, text, req) {
@@ -26,12 +28,15 @@ export function briefFaults(a, text, req) {
 /* req: the request, when the text came in the message before it. ask(prompt, sys, opt) → { a, by, p } | null
    → { a, by, chk } | null when no model answered */
 export async function brief({ text, req = '', ask, draft }) {
-  const edge = req || `${text.slice(0, 120)}\n${text.slice(-120)}`, prompt = req ? `Request: ${req}\n\nText:\n${text}` : `Message:\n${text}`;
+  const edge = req || `${text.slice(0, 120)}\n${text.slice(-120)}`;
+  // the last word of the prompt: an Arabic request had an English text summed up in Arabic (2026-12-24)
+  const last = NAMED.test(edge) ? '' : arabic(text) ? '\n\nThe text is in Arabic: write the summary in Arabic.' : '\n\nThe text is in English: write the whole summary in English, whatever the language of the request.';
+  const prompt = (req ? `Request: ${req}\n\nText:\n${text}` : `Message:\n${text}`) + last;
   const clean = (g) => { const t = tidyText(g.a.replace(/<think>[\s\S]*?<\/think>/g, '')).replace(/\s*\[\d{1,2}\]/g, ''); return dropWords(t, strayWords(t, text)).trim().slice(0, 6000); };
-  const risky = riskyOf('', text), one = async (opt) => { const g = await ask(prompt, BRIEF_SYS, opt); const a = g ? clean(g) : ''; return a ? { a, by: g.by, p: g.p, f: briefFaults(a, text, edge) } : null; };
+  const risky = isRisky(text), one = async (opt) => { const g = await ask(prompt, BRIEF_SYS, opt); const a = g ? clean(g) : ''; return a ? { a, by: g.by, p: g.p, f: briefFaults(a, text, edge) } : null; };
   let r = await one({ draft: risky ? null : draft });
   if (!r) return null;
-  if (r.f.length) { const b = await one({ skip: new Set([r.p]), within: 20000 }); if (b && b.f.length < r.f.length) r = b; }
+  if (r.f.length) { const b = await one({ not: r.by, after: r.p, within: 20000 }); if (b && b.f.length < r.f.length) r = b; }
   const chk = { v: 'text' };
   // a dose, a pregnant woman, a child…: a second model holds each line against the text
   if (risky) {
