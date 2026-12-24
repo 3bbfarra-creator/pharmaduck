@@ -766,7 +766,7 @@ const ToxPage = () => {
 const ECG_V = '20261223e';
 const ECG_FILES = ['ecg-core', 'ecg-data', 'ecg-lab', 'ecg'];
 const ECG_FROM = ['/challenges', '/pharmacotherapy?lesson=chd', '/pathophys?lesson=cvs', '/toxicology?lesson=metals', '/toxicology?lesson=extra', '/drugs', '/duck-hospital'];
-// «شريط حقيقي»: صاحب الموقع اختار الشرائط يوم 2026-12-23 (ok بـ scripts/ecg-real-picks.mjs). القسم كله لسا ورا SHOW_ECG
+// «شريط حقيقي»: صاحب الموقع اختار الشرائط يوم 2026-12-23 (ok بـ scripts/ecg-real-picks.mjs)
 const SHOW_ECG_REAL = true;
 if (SHOW_ECG_REAL && typeof window !== 'undefined') window.pdEcgReal = () => loadScript(`/challenge/ecg-real.js?v=${ECG_V}`);
 let ecgLoading = null;
@@ -933,8 +933,7 @@ const SHOW_TOX = true;   // علم السموم: نشر 2026-12-12 (طلب صا�
 const SHOW_DD = true;   // تصميم الدواء: نشر 2026-12-16 (طلب صاحب الموقع)
 /* 2026-12-08: لعبة «مستشفى البطة» (/duck-hospital) — test site and dev only until the owner says «انشر» (he published the challenge, not the game); then make it true. */
 const SHOW_HOSP = !!(import.meta.env.VITE_TEST_SITE || import.meta.env.DEV);
-// «مختبر تخطيط القلب» (2026-12-22): التجريبي والتطوير بس لحد ما صاحب الموقع يقول «انشر»
-const SHOW_ECG = !!(import.meta.env.VITE_TEST_SITE || import.meta.env.DEV);
+const SHOW_ECG = true;   // مختبر تخطيط القلب: نشر 2026-12-24 (طلب صاحب الموقع)
 // «اسأل البطة» (2026-12-20): only on the test site and in local dev while it is tried out
 const SHOW_DUCK = !!(import.meta.env.VITE_TEST_SITE || import.meta.env.DEV);
 const Hold = SHOW_DUCK ? QuackHold : React.Fragment;   // no stage, nothing to hold
@@ -1444,7 +1443,7 @@ const ChallengesPage = () => {
     ...(SHOW_TOX ? [{ k: 'tox', icon: '💀', added: '2026-12-11', bg: 'linear-gradient(135deg,#3a1030,#1d0716)', title: t('pd.tox.name'), sub: t('pd.tox.sub'), go: () => navigate('/toxicology'), quiz: () => navigate('/toxicology?tab=past'), quizLabel: t('pd.tox.quiz'), p: toxicology, rank: toxRank }] : []),
     ...(SHOW_DD ? [{ k: 'dd', icon: '🎯', added: '2026-12-16', bg: 'linear-gradient(135deg,#1a2a4a,#0b1426)', title: t('pd.dd.name'), sub: t('pd.dd.sub'), go: () => navigate('/drug-design'), quiz: () => navigate('/drug-design?tab=past'), quizLabel: t('pd.dd.quiz'), p: drugDesign, rank: ddRank }] : []),
     ...(SHOW_RX ? [{ k: 'rx', icon: '💉', added: '2026-12-08', bg: 'linear-gradient(135deg,#0f3a3a,#071f1f)', title: t('pd.rx.name'), sub: t('pd.rx.sub'), go: () => navigate('/pharmacotherapy'), quiz: () => navigate('/pharmacotherapy?tab=past'), quizLabel: t('pd.rx.quiz'), p: pharmacotherapy, rank: rxRank }] : []),
-    ...(flagOn(tw, 'ecg', SHOW_ECG) ? [{ k: 'ecg', icon: '📈', added: '2026-12-22', noRing: true, bg: 'linear-gradient(135deg,#0d3328,#071c16)', title: t('pd.ecg.name'), sub: t('pd.ecg.sub'), go: () => navigate('/ecg') }] : []),
+    ...(flagOn(tw, 'ecg', SHOW_ECG) ? [{ k: 'ecg', icon: '📈', added: '2026-12-24', noRing: true, bg: 'linear-gradient(135deg,#0d3328,#071c16)', title: t('pd.ecg.name'), sub: t('pd.ecg.sub'), go: () => navigate('/ecg') }] : []),
     ...(SHOW_BIO ? [{ k: 'bio', icon: '🧬', added: '2026-12-05', bg: 'linear-gradient(135deg,#1c2f3a,#0d1a20)', title: t('pd.bio.name'), sub: t('pd.bio.sub'), go: () => navigate('/biochem'), p: biochem, rank: bcRank }] : []),
   ];
   // «ابني تحدي»: their cards, in the year the developer chose

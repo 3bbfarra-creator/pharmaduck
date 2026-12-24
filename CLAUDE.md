@@ -142,7 +142,7 @@ Games in «المركز» (owner, 2026-12-12): the tab holds seven games — cen
   - Add the new scene files to the `sw.js` static list so they work offline.
   - Bump `NB_V` in `App.jsx`, the challenge's data `?v=`, and the `sw.js` `VERSION`.
 
-## «مختبر تخطيط القلب» (owner, 2026-12-22; `/ecg`, section flag `ecg`, `SHOW_ECG` false on pharmaduck.com until «انشر»)
+## «مختبر تخطيط القلب» (owner, 2026-12-22; `/ecg`, section flag `ecg`, published on pharmaduck.com 2026-12-24)
 
 `public/challenge/ecg-core.js` (`window.pdEcg`) draws every strip from numbers on a canvas, with no pictures; `ecg-data.js` holds the drawing numbers (`P`), 31 cases, 8 lessons and the games' questions; `ecg.js` is the page and `ecg-lab.js` the five games. Save key `pd_ecg`.
 - Every case has `src`: keys of `SRC`, each a source that was opened and read. Never add one from memory, and no doses in the texts. `look` tells the shape and never the name, since the games read it aloud.
