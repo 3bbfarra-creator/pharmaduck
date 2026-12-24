@@ -1332,6 +1332,11 @@ const CLEAR = 'السؤال فوق كامل وواضح: جاوب عليه مبا
 const bareQ = (m) => m.replace(/^the student (?:is asking|asks|wants|needs|is looking)(?: to know)?(?: for| about| whether| if)?\s+/i, '');
 // the question is how much; the writer says it does not know; a drug is asked for as well
 const DOSE_Q = /جرع|القصوى|أقصى|الحد ال[أا]على|(?:قديش|كم)\s+(?:ب?[نتيا]?عطي|ب?[تي]?[اأ]خد|لازم)|\bdos(?:e|es|age|ing)\b|\bmax(?:imum)?\b/i;
+// what is asked, not its choices («b) A single dose», 2026-12-23) nor its story («swallows a single dose … How is this damage classified?», 2026-12-24)
+export const doseAsked = (q) => {
+  const stem = String(q).replace(/\sa[).]\s.*\sb[).]\s.*/i, ''), asks = stem.match(/[^.?؟!\n]*(?:\.\d[^.?؟!\n]*)*[?؟]/g);
+  return DOSE_Q.test((asks ? asks.join(' ') : stem).replace(/\bsingle[- ]doses?\b|جرعة (?:وحدة|واحدة)/gi, ''));
+};
 const UNSURE = /مش مت[أا]كد|مش موجود[ةه]? (?:ب|في)|مش مذكور|ما بقدر [أا]حدد|not sure|not (?:stated|mentioned|specified)/i;
 const DRUG_Q = /علاج|بنعطي|بناخد|شو (?:ال)?دوا|treat|which drug|what drug/i;
 // a reply that needs no notes (the router's `talk`): from the conversation alone
@@ -1935,8 +1940,7 @@ async function duckOf(path, body, env, now, ip, origin) {
       t2.chk.v = 'web';
       return { g, t: t2, ws };
     };
-    // what is asked, not its choices: «b) A single dose» sent an MCQ about UTI to the web for a dose (2026-12-23)
-    const asksDose = !mode && DOSE_Q.test(qx.replace(/\sa[).]\s.*\sb[).]\s.*/i, ''));
+    const asksDose = !mode && doseAsked(qx);
     const canWeb = risky && !mode && !hints && !file && !seen && !img && !pairs.length;
     // before the review, which takes up to 10 s: what the code alone sees is enough to know that the notes do not have it
     let tr = null, src2 = null, done = false, tried = false, quoted = false;   // quoted: the notes' own row, word for word
