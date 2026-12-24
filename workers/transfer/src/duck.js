@@ -38,7 +38,7 @@ import { ranOut, wholeOf, draftOf, isStream, readStream } from './duckDraft.js';
 import { applyVer, lineCheck, numCheck, riskyOf, caseOf, pickOf, VERIFY_SYS, verifyPrompt, verifyOf, semantic, embedMissing, flat, hashes, ensureTrust, fixKey, fixOf, tidyRefs, tidyText, strayWords, dropWords, MINE, noRefs, hasRefs, plainSay, manyAsked, tagged, noTag, hollow, dropWeak, recount } from './duckTrust.js';
 import { spell } from './duckSay.js';
 import { doseGuard, isDoseNote as isDose1, isCutNote, hasAmount } from './duckDose.js';
-import { groupGuard, groupsOf, isGroupNote, missed as unsaid, groupEn, groupAr, cautions, silent, speaksOf, offersAny, noAlt, isSpecial, crossSays, startsHere, orphans, asksDrug, fromNotes, noNotes, drugFirst, illsOf, condsOf, isInfection } from './duckGroup.js';
+import { groupGuard, groupsOf, isGroupNote, missed as unsaid, groupEn, groupAr, cautions, silent, speaksOf, offersAny, hasChoice, noAlt, isSpecial, crossSays, startsHere, orphans, asksDrug, fromNotes, noNotes, drugFirst, illsOf, condsOf, isInfection } from './duckGroup.js';
 import { ALLERGY_SYS, allergyOf, crossFams, mayBeAllergic, tellAllergy } from './duckFamily.js';
 import { inStory, offOptions, asksOf, joined, leftOut, newIn, noItem, noPart, numbered, PAGE_ASK, pageOf, unanswered } from './duckParts.js';
 import { prove, needsProof, PROOF_SYS, readJson } from './duckProof.js';
@@ -456,7 +456,8 @@ function promptOf(q, secs, hist = [], mode = '', att = {}) {
   const en = !isJson(mode) && !['report', 'patient'].includes(mode) && (att.en || enAsked(q, hist, att.how)) ? `\n\n${EN_LAST}` : ['', 'ddi', 'web'].includes(mode) && !isEn(q) && !/فصحى|english|إنجليزي|انجليزي/i.test(`${q} ${att.how || ''}`) ? `\n\n${AR_LAST}` : '';
   const last = en + (!att.how ? '' : `\n\n${wantsHints(att.how) ? HINT_LAST : `الطالب طلب طريقة المساعدة هاي وهي أهم من قواعد الشكل والطول: ${att.how}`}`);
   // the parts asked, from the question itself; the router's `find` are words to search with, unless they say something whole
-  const asks = isJson(mode) ? [] : asksOf(q).length ? asksOf(q) : (att.parts || []).every((x) => x.split(' ').length > 3) ? att.parts || [] : [];
+  const own = asksOf(q), told = own.length && allergyOf(q).any ? own.filter((x) => !inStory(q, x)) : own;   // «ليش ما حدا بيعرف» is his story
+  const asks = isJson(mode) ? [] : own.length ? told : (att.parts || []).every((x) => x.split(' ').length > 3) ? att.parts || [] : [];
   if (att.talk) return `${past}${way}رسالة الطالب:\n${q}${att.mean ? `\n\nالمقصود بالرسالة: ${att.mean}` : ''}${last}`;
   return `${how}${past}${way}مقاطع الشرح:\n${ctx || '(ما في مقاطع)'}\n\n${mine ? mine + '\n\n' : ''}${isDeck(mode) ? 'طلب الطالب' : 'سؤال الطالب'}:\n${q}${att.mean ? `\n\nالمقصود بالسؤال: ${att.mean}` : ''}${asks.length > 1 ? `\n\nالسؤال فيه أكتر من جزء. جاوب كل جزء منهم، كل واحد بسطر لحاله على الأقل، وما تنسى ولا واحد. جزء مش بالمقاطع: احكي إنه مش موجود فيها.\n${asks.map((x) => '- ' + x).join('\n')}` : ''}${att.more ? `\n\n${att.more}` : ''}${att.check ? `\n\n${CHECK_ASK}` : ''}${last}`;
 }
@@ -1247,16 +1248,16 @@ function guarded(a, { secs, asked, full = asked, hist, own, web = false, first =
   const about = last + full.replace('(المقصود: ', '(');   // with the router's reading of it, in English
   const r = groupGuard(g.a, groupsOf(about), secs, own, about);
   // a sentence broke: the answer is written again from the notes' own row for this patient, when they have one (owner, 2026-12-24)
-  const row = r.broken && !web && !page && !doseAsked(asked) && asksDrug(asked) && !offersAny(asked, '') ? fromNotes(about, secs) : '';
+  const row = r.broken && !web && !page && !doseAsked(asked) && asksDrug(asked) && !hasChoice(asked) ? fromNotes(about, secs) : '';
   if (row) a = first = row;
   const lc = lineCheck(row || r.a, secs, own, isDoseNote);
   let b = orphans(startsHere(page ? dropWeak(lc, secs) : recount(dropWeak(lc, secs), a)), first);
   // an infection or an allergy, and no choices in the question: a drug is what it asks for
-  const wants = asksDrug(asked) && (illsOf(about).length > 0 || allergyOf(about).any) && isSpecial(about) && !offersAny(asked, '');
+  const wants = asksDrug(asked) && (illsOf(about).length > 0 || allergyOf(about).any) && isSpecial(about) && !hasChoice(asked);
   // a drug that only «outside the notes» names is no answer for such a patient: the notes' own row or a trusted site is (2026-12-24)
   const some = offersAny(isSpecial(about) && !web ? b.split(/^[\s*]*(?:من برّ?ا شرح الموقع|outside the site)/im)[0] : b, about);
   if (some) b = noNotes(b);
-  if (some && !page && asksDrug(asked) && isSpecial(about) && !offersAny(asked, '')) b = drugFirst(b, about);
+  if (some && !page && asksDrug(asked) && isSpecial(about) && !hasChoice(asked)) b = drugFirst(b, about);
   const warn = cautions(b, groupsOf(about), secs, about, r.crossed);
   if (warn.length) b += '\n' + warn.join('\n');
   const no = silent(b, groupsOf(about), secs, about);
@@ -1298,7 +1299,7 @@ const REP_DAY = 20;
 // stays (owner: «ما تمسح الجداول كلها»). shortcut: kept answers live a week, so this can go after 2026-12-31
 const REDO = /^(calcx|exam|deck|deckfill|ptitle|pwrite)$/;
 const PAGED = /(?:^|\s)\d{1,3}\s*[.)]\s.*\s\d{1,3}\s*[.)]\s/;   // a page of questions, on one line
-const redoneOf = (q, mode = '') => (REDO.test(mode) || riskyOf(mode, q) || asksOf(q).length > 1 || /metformin|glucophage|ميتفورمين|جلوكوفاج/i.test(q) ? '|f1224w' : caseOf(q) ? '|c1224' : /methadone|ميثادون|\bNn\b/i.test(q) ? '|f1223o' : '') + (!mode && PAGED.test(q) ? '|p1224' : '');
+const redoneOf = (q, mode = '') => (REDO.test(mode) || riskyOf(mode, q) || asksOf(q).length > 1 || /metformin|glucophage|ميتفورمين|جلوكوفاج/i.test(q) ? '|f1224y' : caseOf(q) ? '|c1224' : /methadone|ميثادون|\bNn\b/i.test(q) ? '|f1223o' : '') + (!mode && PAGED.test(q) ? '|p1224' : '');
 const sameQ = async (q) => new Request('https://duck.cache/same1/' + (await sha(q.split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(fold).join(' ') + '|' + q.replace(/[\p{L}\s؟?!,،]/gu, '') + (enAsked(q) ? '|en' : '') + redoneOf(q))));
 /* The message was asked before (owner, 2026-12-23: «الأسئلة المتشابهة بالمعنى تنجاوب من المحفوظ»): `r` the kept answer, in the same words or the same
    meaning (duckSame.js), `l` close ones, for suggestions. Not for a dose or a patient, here or in what was said before, nor for a message
@@ -1361,7 +1362,7 @@ const freeAsk = (env, day, within, mine = false) => async (sys, prompt) => { con
 
 // the reaction a patient had, however it is told: a small model reads it beside the search; with none left the code's reading stands
 async function readAllergy(env, day, q) {
-  if (!mayBeAllergic(q)) return;
+  if (!mayBeAllergic(q) && !(q.length > 45 && illsOf(q).length)) return;
   const read = (t) => { const j = jsonIn(t); return j && typeof j.to === 'string' ? j : null; };
   try { tellAllergy(q, (await aiSmall(env, ALLERGY_SYS, `Question: ${q}`, { max: 160, ms: 4000, tries: 2, read })).out); return; } catch (e) { /* asked below */ }
   const g = await answer(env, day, `Question: ${q}`, null, ALLERGY_SYS, false, 200, { strong: 'check', hedge: 1500, within: 6000 });
