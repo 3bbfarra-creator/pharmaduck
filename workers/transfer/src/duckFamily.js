@@ -37,7 +37,7 @@ const ALIAS = [
   ['TMP', 'trimethoprim'], ['SMX|SMZ', 'sulfamethoxazole'],
   [`amox[iy]cillin${JOIN}(?:potassium )?clavulan(?:ate|ic acid)|co-?amoxiclav|Augmentin|${A}وجمنتين|${A}وغمنتين`, 'amoxiclav'],
   [`(?:piper|ticar)acillin${JOIN}tazobactam|Tazocin`, 'piperacillin'], [`ampicillin${JOIN}sulbactam`, 'ampicillin'],
-  [`${A}موكسيسيلين|${A}موكسيسلين`, 'amoxicillin'], [`${A}مبيسيلين`, 'ampicillin'],
+  [`${A}موكسيسيلين|${A}موكسيسلين|Amoxil|${A}موكسيل`, 'amoxicillin'], [`Curam|كيورام|كورام`, 'amoxiclav'], [`Ospen|${A}و?سبن`, 'phenoxymethylpenicillin'], [`${A}مبيسيلين`, 'ampicillin'],
   ['Keflex|كيفلكس|سيفالكسين', 'cephalexin'], ['Rocephin|سيفترياكسون', 'ceftriaxone'], ['Zinnat|سيفوروكسيم', 'cefuroxime'],
   ['Cipro(?:bay)?|سيبروفلوكساسين|سيبرو', 'ciprofloxacin'], ['ليفوفلوكساسين', 'levofloxacin'], ['موكسيفلوكساسين', 'moxifloxacin'],
   ['Zithromax|[اأ]زيثروم[اي]*سين', 'azithromycin'], [`Klacid|كلاريثروم[اي]*سين`, 'clarithromycin'], [`[اإ]ريثروم[اي]*سين`, 'erythromycin'],
@@ -128,7 +128,7 @@ function reactions(s, read) {
   return g;
 }
 // is the question which drug to give?
-const ASK = /علاج|بديل|(?:شو|اي|انو|ايش|وش)\s+(?:ال)?(?:دوا|دواء|مضاد|خيار)|(?<![\p{L}])[بن]?(?:ت|ن)?(?:عطي|وصف|ناخد|تاخد|صرف)|بينفع|مناسب|treat|\b(?:antibiotic|drug|medicine)s? (?:for|of choice)|(?:which|what)\s+(?:\w+\s+)?(?:drug|antibiotic|medic|option|agent|alternative|is safe)|\b(?:give|prescribe|suits?|recommend)/iu;
+const ASK = /علاج|[نيب]عالج|بديل|(?:شو|اي|انو|ايش|وش)\s+(?:ال)?(?:دوا|دواء|مضاد|خيار)|(?<![\p{L}])[بن]?(?:ت|ن)?(?:عطي|وصف|ناخد|تاخد|صرف)|بينفع|مناسب|treat|\b(?:antibiotic|drug|medicine)s? (?:for|of choice)|(?:which|what)\s+(?:\w+\s+)?(?:drug|antibiotic|medic|option|agent|alternative|is safe)|\b(?:give|prescribe|suits?|recommend)/iu;
 // «what can he take instead?»
 const ALTS = /instead|\b(?:best|safest|safer|first[- ]line)\b|(?:drug|antibiotic|treatment) for|alternative|\b(?:can|could|should|may|safe|use|take|options?|choose|pick)\b|بدال|بدل|انسب|احسن|افضل|\bpick\b|\bwhat for\b|ممكن|[بيتن]*(?:ا?خد|ا?خذ|نعطي|عطي)|ينفع|امن|شو (?:ال)?(?:حل|بنعمل|نعمل|اعمل)|اختيار|خيار/iu;
 export const asksDrug = (q) => ASK.test(ar(q));
@@ -137,7 +137,7 @@ export const asksDrug = (q) => ASK.test(ar(q));
 const told = new Map();
 // a brand is in no list either: a thing that came after something he took is worth the reading
 const STORY = /allerg|(?<!\p{L})(?:ال)?(?:حساس|تحسس|يتحسس|بيتحسس|بتتحسس)|\b(?:after|when|once|got|gave|sent)\b|(?<!\p{L})(?:بعد|لما|من ورا|صار|صارت|بسبب)(?!\p{L})/iu;
-export const mayBeAllergic = (q) => { const s = ar(q); return Object.values(FAMS).some((f) => f[0].test(s)) || found(s).some((d) => famsOf(d.w).length) || ((ASK.test(s) || ALTS.test(s)) && STORY.test(s)); };
+export const mayBeAllergic = (q) => { const s = ar(q); return Object.values(FAMS).some((f) => f[0].test(s)) || found(s).some((d) => famsOf(d.w).length) || STORY.test(s); };
 export const ALLERGY_SYS = `You read a pharmacy question, in English or in Arabic of any dialect, and say whether the patient in it had a bad reaction to a drug before (or is recorded as allergic to one, or was told to keep away from one or cannot take it, even when nobody knows why). A drug that treats the illness now, or that is only asked about, is not one. Reply with JSON only: {"to":"<the generic name in English of that drug, or its family (for a brand, what is in it), or empty when there is none>","quote":"<the words of the question that tell what happened to him, copied exactly, or empty when they do not say>","how":"severe | mild | unknown"}
 severe: anything of the breathing, the throat, swelling of the face, lips, tongue or eyes, hives or welts, low blood pressure, dizziness, collapse, fainting or shock, epinephrine given, a blistering or peeling skin, fever with organs involved, in whatever words, slang included. mild: he says what happened and it was only a small rash, itching or an upset stomach. unknown: allergic, or told to avoid it, but not what happened.`;
 export function tellAllergy(q, j) {
