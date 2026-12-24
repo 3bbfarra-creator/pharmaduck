@@ -46,7 +46,7 @@ const near = (re) => docs.filter((d) => re.test(`${d.h} ${d.en} ${d.t}`)).map((d
 
 /* ---------- the checks ---------- */
 const rows = [];
-const only = process.argv[2] ? process.argv[2].split(',').map(Number) : null;
+const only = process.argv[2] ? process.argv[2].split(',').map((x) => +x || x) : null;
 async function item(n, name, fn) {
   if (only && !only.includes(n)) return;
   let r; try { r = await fn(); } catch (e) { r = `error: ${e.message}`; }
@@ -801,7 +801,7 @@ await item(41, 'a wrong exam answer gets its cause, and «it was there» needs t
 });
 await item(42, 'Google\'s 20-a-day models: first for a drawing and a risky question, last for the others (but the weak and unmeasured ones)', async () => {
   const { orderOf } = await from(path.join(SRC, 'duck.js')), few = ['gemini2', 'gemini36', 'gemini3p', 'hydrogen', 'helium'], ids = (x) => orderOf(x).map((m) => m.id), easy = ids(false);
-  return all({ easyLast: easy.slice(-8, -3).every((x) => few.includes(x)), all: new Set(easy).size === ids(true).length, hard: ids('hard').slice(-8, -3).every((x) => few.includes(x)), draw: few.includes(ids('look')[0]), risky: few.includes(ids(true)[0]), check: ids('check').slice(-8, -3).every((x) => few.includes(x)) });
+  return all({ easyLast: easy.slice(-9, -4).every((x) => few.includes(x)), all: new Set(easy).size === ids(true).length, hard: ids('hard').slice(-9, -4).every((x) => few.includes(x)), draw: few.includes(ids('look')[0]), risky: few.includes(ids(true)[0]), check: ids('check').slice(-9, -4).every((x) => few.includes(x)) });
 });
 await item(43, 'a hard question is prepared from several sections only when another provider read it, and goes when one of them changes', async () => {
   const { DatabaseSync } = await import('node:sqlite'), L = new DatabaseSync(':memory:'), R = await import(pathToFileURL(path.join(SRC, 'duckReady.js')) + '?43'), St = await from(path.join(SRC, 'duckStore.js'));
@@ -2026,6 +2026,20 @@ await item(126, 'the two proposals of the acceptance, read whole (2026-12-24)', 
     gas: !G.drugs('شمل المسح 45 طبيباً و6 أطباء ممارسين عامين').length && G.drugs('التعرض لغاز الأرسين').includes('arsine'),
     notice: PF.dedupe([{ k: 1, t: 'Correction: Use of PPIs' }, { k: 2, t: 'Use of PPIs' }]).length === 1,
     sample: !/منتظمة/.test(m.sample) && /المعايير/.test(m.sample) || m.sample, watch: m.ask[0].per !== 'آخر 3 أشهر' && !/خلال آخر/.test(m.ask[0].q), asked: /العمر؛ مدة المرض/.test(m.ask[1].q) && !m.vars.dep.includes('العوامل المرتبطة') || JSON.stringify([m.ask, m.vars]) });
+});
+
+// OrcaRouter (owner, 2026-12-24): the name without «-free» is the paid model
+await item(136, 'OrcaRouter is asked for its free model only, after the measured ones, and a 429 of it is a busy moment', async () => {
+  const g0 = globalThis.fetch, D = await import(pathToFileURL(path.join(SRC, 'duck.js')) + '?136'), sent = [];
+  globalThis.fetch = async (u, o = {}) => {
+    if (!/api\.orcarouter\.ai/.test(String(u))) return g0(u, o);
+    sent.push(o.body ? JSON.parse(o.body).model : 'list');
+    return new Response('{"error":{"message":"rate limit"}}', { status: 429 });
+  };
+  try {
+    const b = await D.evalOne(env({ ORCAROUTER_API_KEY: 'o' }), new Date().toISOString().slice(0, 10), 'orca', 'q');
+    return all({ busy: b.err === 'busy' || b.err, ids: sent.length > 0 && sent.every((m) => /-free$/.test(m)), last: D.orderOf().slice(-4)[0].id === 'orca' });
+  } finally { globalThis.fetch = g0; }
 });
 
 const bad = rows.filter((r) => !r[2]);
