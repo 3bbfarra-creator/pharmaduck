@@ -25,7 +25,7 @@ const say = (sys, us, p) => {
 };
 globalThis.fetch = async (u, o = {}) => {
   u = String(u);
-  const m = u.match(/^https:\/\/x\/duck\/(s\/\d+|vh|ddi|words|chap|grp)\.json/);
+  const m = u.match(/^https:\/\/x\/duck\/(s\/\d+|q\/\d+|vh|ddi|words|chap|grp)\.json/);
   if (m) return new Response(fs.readFileSync(path.join(IDX, m[1] + '.json')), { headers: { 'content-type': 'application/json' } });
   if (/(groq\.com|openrouter\.ai|z\.ai).*chat/.test(u)) { const b = JSON.parse(o.body); const t = say(b.messages.filter((x) => x.role === 'system').map((x) => x.content).join('\n'), b.messages.filter((x) => x.role === 'user').map((x) => (typeof x.content === 'string' ? x.content : x.content[0].text)).join('\n'), /z\.ai/.test(u) ? 'zai' : 'groq'); return t == null ? new Response('no', { status: 500 }) : json({ choices: [{ message: { content: t } }] }); }
   if (/tavily/.test(u) && S.tavily) return json({ results: typeof S.tavily === 'function' ? S.tavily(JSON.parse(o.body)) : S.tavily });
@@ -2289,6 +2289,21 @@ await item(159, 'llama down: every small job goes on with GLM, its thinking off,
   await Promise.all(later); Date.now = now0;
   const [d] = await N.neurons({ DB }), wr = later.length;
   return all({ ...got, allergyGLM: [sev, mild].every((x) => x.l.length === 2 && /llama/.test(x.l[0]) && /glm/.test(x.l[1])), severe: !/cephalexin/i.test(sev.a), mild: /cephalexin/i.test(mild.a),writes: wr === 4, q: d.q === 2, best: d.best.n === 3 && d.best.f === 1 && d.best.i === 2000 && d.best.o === 200 && !d.best.e && Math.abs(d.best.u - 2 * (5.5 + 3.64)) < 1e-6, jobs: ['route', 'left', 'hint', 'mem'].every((k) => d[k].n === 3), dev: d.dev_best.n === 1 && d.dev_best.u === 7, mean: d.mean.e === 1 && d.mean.i === 2 && d.same.i === 18 && d.same.u === 0.02 && !d.same.e });
+});
+
+await item(160, 'a question of the bank is answered from the ones solved ahead, with no model; a changed option, a held or a reported one goes the usual way (owner, 2026-12-24)', async () => {
+  const L = JSON.parse(fs.readFileSync(path.join(SRC, '../solved/tox.json'), 'utf8')), H = JSON.parse(fs.readFileSync(path.join(SRC, '../solved/tox-hold.json'), 'utf8')), M = '[اختيار الطالب]';
+  const x = L.find((y) => y.o.length === 4), z = L.filter((y) => y.o.length === 4)[5], tf = L.find((y) => y.o.length === 2 && y.o[0] === 'True');
+  const put = (y, mark = -1, ls = 'ABCD') => `${y.q}\n${y.o.map((o, i) => `${ls[i]}. ${o}${i === mark ? ' ' + M : ''}`).join('\n')}`, none = { main: 'NO' }, right = 'ABCD'[x.a];
+  const go = async (b) => { const r = await ask({ study: 1, ids: [], ...b }, none); return { ...r, asked: seen.filter((c) => !/^Translate/.test(c.sys)).length }; };
+  const ar = await go({ q: 'حل هاد السؤال\n' + put(x) }), rev = await go({ q: put({ ...x, o: [...x.o].reverse() }) }), pg = await go({ q: `1. ${put(x)}\n2. ${put(z)}` });
+  const good = await go({ q: 'الاجابة هنا صح؟', seen: put(x, x.a) }), bad = await go({ q: 'الاجابة هنا صح؟', seen: put(x, (x.a + 1) % 4) }), t = await go({ q: `${tf.q} True or False?` });
+  const other = await go({ q: put({ ...x, o: [...x.o.slice(0, 3), 'Something else'] }) }), held = await go({ q: put(H.find((y) => y.o.length === 4)) }), hint = await go({ q: put(x), how: 'تلميحات بس' });
+  const rt = await ask({ path: '/duck/route', q: put(x) }, none);
+  const call = (path, b) => duck(path, { id: 'dev1', q: put(x), ...b }, env(), Date.now(), '1.1.1.1', 'https://x');
+  cache.clear(); await call('/duck/report', { a: 'x', note: 'n' }); const rep = (await call('/duck/ask', { ids: [], study: 1 }))[1];
+  return all({ ar: ar.by === 'solved' && ar.a.startsWith(`الجواب: **${right}. ${x.o[x.a]}**`) && !ar.asked && !ar.used && ar.src.length === 1, rev: rev.a.includes(`${'ABCD'[3 - x.a]}. ${x.o[x.a]}`), page: pg.by === 'solved' && /^1\. /m.test(pg.a) && /^2\. /m.test(pg.a) && pg.a.includes(z.o[z.a]),
+    good: /^✅ حلّك صح|^✅ Your/.test(good.a), bad: /^❌ حلّك غلط|^❌ Your/.test(bad.a), tf: t.by === 'solved' && t.a.includes(tf.o[tf.a]), other: other.by !== 'solved', held: held.by !== 'solved', hint: hint.by !== 'solved', reported: rep.by !== 'solved', route: rt.same && rt.same.by === 'solved' });
 });
 
 const bad = rows.filter((r) => !r[2]);
