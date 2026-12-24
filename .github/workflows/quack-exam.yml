@@ -1,11 +1,11 @@
-# «امتحان المراجعين» (owner, 2026-12-24): workers/transfer/test/readers.mjs run where the providers' keys are, for the models named in
-# test/readers.run. Its log holds only counts. Runs when that file changes on staging.
-name: Quack readers' exam
+# Quack's exams (owner, 2026-12-24), run where the providers' keys are: the script written in workers/transfer/test/exam.run
+# (test/readers.mjs <models>, test/ab100.mjs <how many>). The log holds only counts. Runs when that file changes on staging.
+name: Quack exams
 
 on:
   push:
     branches: [staging]
-    paths: ['workers/transfer/test/readers.run']
+    paths: ['workers/transfer/test/exam.run']
 
 permissions:
   contents: read
@@ -13,16 +13,17 @@ permissions:
 jobs:
   exam:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
       - run: node apps/web/tools/build-duck-index.mjs > /dev/null
-      - run: node test/readers.mjs "$(cat test/readers.run)" 2>/dev/null | tee -a "$GITHUB_STEP_SUMMARY"
+      - run: node $(cat test/exam.run) 2>/dev/null | tee -a "$GITHUB_STEP_SUMMARY"
         working-directory: workers/transfer
         env:
+          BASE: https://pharmaduck-transfer-test.pharmaduck.workers.dev
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
