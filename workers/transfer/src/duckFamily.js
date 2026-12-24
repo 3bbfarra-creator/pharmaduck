@@ -158,7 +158,7 @@ export function allergyOf(q) {
   }
   for (const re of [BEFORE, AR_BEFORE]) for (const m of s.matchAll(re)) if (!NO.test(s.slice(Math.max(0, m.index - 30), m.index)) && !/^(?:no|non|not|without)\b/i.test(m[1])) { read(m[1], false); if (ids.size + fams.size) up(gradeAt(s, m.index, m.index + m[0].length)); }
   if (ASK.test(s) || ALTS.test(s)) up(reactions(s, (w) => read(w, false)));
-    const severe = grade === 'severe';
+  const severe = grade === 'severe';
   // near: the family next to it is no option, since the reaction was severe or nobody said what it was
   return { ids, fams, severe, near: grade !== 'mild', any: ids.size + fams.size > 0, name: (en) => [...Array.from(fams).map((k) => (en ? `${FAMS[k][3]} allergy` : `لحساسية ${FAMS[k][2]}`)), ...(fams.size ? [] : names.map((n) => (en ? `${n} allergy` : `لحساسية الـ ${n}`)))] };
 }
