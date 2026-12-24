@@ -34,7 +34,7 @@ import { prop, propCheck } from './duckProp.js';
 import { webFind, webSite, webCheck, webRefs } from './duckWeb.js';
 import { aiSmall, jsonIn, route, think, thinkSmart, DOS } from './duckRoute.js';
 import { memory, MEM_MAX, best, fuse, CHECK_ASK, cutCheck, checkOf, missed, missList } from './duckMind.js';
-import { draftOf, isStream, readStream } from './duckDraft.js';
+import { ranOut, wholeOf, draftOf, isStream, readStream } from './duckDraft.js';
 import { applyVer, lineCheck, numCheck, riskyOf, caseOf, pickOf, VERIFY_SYS, verifyPrompt, verifyOf, semantic, embedMissing, flat, hashes, ensureTrust, fixKey, fixOf, tidyRefs, tidyText, strayWords, dropWords, MINE, noRefs, hasRefs, plainSay, manyAsked, tagged, noTag, hollow, dropWeak, recount } from './duckTrust.js';
 import { spell } from './duckSay.js';
 import { doseGuard, isDoseNote as isDose1, isCutNote, hasAmount } from './duckDose.js';
@@ -502,6 +502,7 @@ async function jsonOf(r, who) {
   }
 }
 const NO_MINIMAL = /^gemini-(flash-latest|3\.8-flash$)/;
+const wholeText = (j, textOf) => (ranOut(j) ? wholeOf(textOf(j)) : textOf(j));
 async function askGemini(env, model, prompt, think = true, img = null, sys = SYSTEM, again = true, max = 1800, live = null) {
   const gen = { temperature: 0.2, maxOutputTokens: max };
   // a thinking model (Flash) answers in seconds instead of timing out: 2.x takes a budget, newer ones a level
@@ -526,7 +527,7 @@ async function askGemini(env, model, prompt, think = true, img = null, sys = SYS
   // «overloaded» (503) usually passes in seconds: wait 2 s and try once more before the next provider
   if (r.status === 503 && again) { await new Promise((ok) => setTimeout(ok, 2000)); return askGemini(env, model, prompt, think, img, sys, false, max, live); }
   const textOf = (j) => ((((j.candidates || [])[0] || {}).content || {}).parts || []).filter((x) => !x.thought).map((x) => x.text || '').join('');
-  return (live && r.ok && isStream(r) ? await readStream(r.body, textOf, live) : textOf(await jsonOf(r, 'gemini'))).trim();
+  return (live && r.ok && isStream(r) ? await readStream(r.body, textOf, live) : wholeText(await jsonOf(r, 'gemini'), textOf)).trim();
 }
 // Mistral, Cerebras, Groq, OpenRouter and SambaNova speak the OpenAI chat format (GitHub Models was retired by GitHub on 2026-07-30: its address answers «OK» to everything)
 async function askOpenAi(P, key, model, prompt, img = null, sys = SYSTEM, max = 1800, extra = P.extra, wait = TIMEOUT, live = null) {
@@ -538,7 +539,7 @@ async function askOpenAi(P, key, model, prompt, img = null, sys = SYSTEM, max = 
   });
   // a model that refuses the provider's extra setting: once more without it
   if (r.status === 400 && extra) return askOpenAi(P, key, model, prompt, img, sys, max, null, wait, live);
-  const a = live && r.ok && isStream(r) ? await readStream(r.body, (j) => (((j.choices || [])[0] || {}).delta || {}).content || '', live) : ((((await jsonOf(r, P.name)).choices || [])[0] || {}).message || {}).content;
+  const a = live && r.ok && isStream(r) ? await readStream(r.body, (j) => (((j.choices || [])[0] || {}).delta || {}).content || '', live) : wholeText(await jsonOf(r, P.name), (j) => String((((j.choices || [])[0] || {}).message || {}).content || ''));
   // Qwen 3 and other thinking models may put their reasoning first in <think>…</think>: the student gets only the answer
   return String(a || '').replace(/<think>[\s\S]*?(<\/think>|$)/g, '').trim();
 }
@@ -1294,7 +1295,7 @@ const REP_DAY = 20;
 // stays (owner: «ما تمسح الجداول كلها»). shortcut: kept answers live a week, so this can go after 2026-12-31
 const REDO = /^(calcx|exam|deck|deckfill|ptitle|pwrite)$/;
 const PAGED = /(?:^|\s)\d{1,3}\s*[.)]\s.*\s\d{1,3}\s*[.)]\s/;   // a page of questions, on one line
-const redoneOf = (q, mode = '') => (REDO.test(mode) || riskyOf(mode, q) || asksOf(q).length > 1 || /metformin|glucophage|ميتفورمين|جلوكوفاج/i.test(q) ? '|f1224t' : caseOf(q) ? '|c1224' : /methadone|ميثادون|\bNn\b/i.test(q) ? '|f1223o' : '') + (!mode && PAGED.test(q) ? '|p1224' : '');
+const redoneOf = (q, mode = '') => (REDO.test(mode) || riskyOf(mode, q) || asksOf(q).length > 1 || /metformin|glucophage|ميتفورمين|جلوكوفاج/i.test(q) ? '|f1224u' : caseOf(q) ? '|c1224' : /methadone|ميثادون|\bNn\b/i.test(q) ? '|f1223o' : '') + (!mode && PAGED.test(q) ? '|p1224' : '');
 const sameQ = async (q) => new Request('https://duck.cache/same1/' + (await sha(q.split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(fold).join(' ') + '|' + q.replace(/[\p{L}\s؟?!,،]/gu, '') + (enAsked(q) ? '|en' : '') + redoneOf(q))));
 /* The message was asked before (owner, 2026-12-23: «الأسئلة المتشابهة بالمعنى تنجاوب من المحفوظ»): `r` the kept answer, in the same words or the same
    meaning (duckSame.js), `l` close ones, for suggestions. Not for a dose or a patient, here or in what was said before, nor for a message
@@ -1302,7 +1303,7 @@ const sameQ = async (q) => new Request('https://duck.cache/same1/' + (await sha(
 async function asked(env, origin, b) {
   const no = { l: [] }, q = norm(b && b.q), h = Array.isArray(b && b.h) ? b.h : [];
   if (!b || q.length < 6 || q.length > 300 || pageOf(b.q).items.length || b.fresh || b.file || b.att || b.how || b.hint || (Array.isArray(b.cards) && b.cards.length)) return no;
-  if (riskyOf('', [q, ...h.map((x) => (x && x.q) || '')].join(' ')) || asksOf(q).length > 1 || !termsOf(q).all.length) return no;
+  if (riskyOf('', [q, ...h.map((x) => (x && x.q) || '')].join(' ')) || asksOf(q).length > 1 || !termsOf(q).all.length || (asksDrug(q) && mayBeAllergic(q))) return no;
   const get = async (k) => { const had = await store.match(new Request(k)); return had ? had.json() : readyFor(env, origin, k); };
   const k0 = (await sameQ(q)).url, had = await get(k0);
   if (had) { env.U.how = 'word'; return { r: { ...had, cached: true }, l: [] }; }
@@ -1775,7 +1776,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   if (asDdi) mode = 'ddi';
   // a penicillin allergy: what the two families have to do with each other, which the notes do not say (duckGroup.js)
   await reading;
-  const al = !mode || mode === 'web' ? allergyOf(`${q}\n${mean}`) : null, xs = al && !hints && riskyOf('', `${q} ${mean}`) ? await crossSrc(env, origin, al, secs) : null;
+  const al = !mode || mode === 'web' ? allergyOf(`${q}\n${mean}`) : null, xs = al && !hints && al.any ? await crossSrc(env, origin, al, secs) : null;
   if (xs) secs = [...secs, xs];
   const xt = al && !hints ? crossSays(al, secs) : null;
   if (pairs.length) secs = [...ddiSecs(pairs), ...secs.filter((d) => d.r !== '/interaction-or-safe')];
@@ -1805,7 +1806,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   const redoStyle = async (texts) => (await polish(texts, mode0 === 'pwrite' ? partAsk : freeAsk(env, day, 18000, !!(file || seen)))).t;
   const max = isJson(mode0) ? DECK_MAX : deck ? 2600 : 1800;
   // «حل هاد» with a dose question in the picture is as risky as one typed
-  const risky = riskyOf(mode, q + ' ' + mean + ' ' + seen);
+  const risky = riskyOf(mode, q + ' ' + mean + ' ' + seen) || (!!al && al.any);
   if (risky && env.U.kind === 'ask') env.U.risk = true;   // the models' last quarter is for these (duckUse.js)
   // hard: the router says it takes reasoning, or it has several parts
   // a drawing (a structure, a curve) is misread by the small models: omeprazole was called pantoprazole (owner, 2026-12-22)
@@ -2041,7 +2042,7 @@ async function duckOf(path, body, env, now, ip, origin) {
         const ls = t2.split('\n').filter((x) => x.trim() && unanswered(gone, x).length < gone.length);
         b = [b.trim(), ...gone.map((x) => ls.find((y) => !unanswered([x], y).length) || noItem(x, en || isEn(q)))].filter(Boolean).join('\n');
       }
-      const left = !page.length && joined(q, parts) && !own ? await lap('parts', leftOut(env, q, b)) : [];
+      const left = !page.length && joined(q, parts) && !own && !(asksOf(q).length < 2 && asksDrug(q) && offersAny(b, qx)) ? await lap('parts', leftOut(env, q, b)) : [];
       if (left.length) {
         quoted = false;
         const g = await lap('left out', answer(env, day, promptOf(q, at, hist, web || web2 ? 'web' : '', { how: hway, mean, mem, parts, more: `جاوب عن هالجزء بس: ${left.map((x) => `«${x}»`).join(' و')}. باقي السؤال انجاوب قبل، فما تعيده ولا تقدّم له. سطر أو سطرين مع رقم المصدر، واللي مش بالمقاطع ما تكتبه من عندك إذا كان جرعة أو رقم.` }), null, undefined, false, 900, { strong: lead(), mine: false, hedge: HEDGE_HARD, within: 14000 }));

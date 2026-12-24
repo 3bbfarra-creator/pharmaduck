@@ -369,7 +369,7 @@ A study duck answering only from the site's knowledge, through the worker's `/du
   - A reviewer's correction of a card's point stays on that point (`strays` in duckProof.js). A cut drug takes the sentence it was the subject of.
   - A question that tells a patient's story (`caseOf` in duckTrust.js) goes to the `HARD` models, is read over by a second one and shows no draft; when the review changes the choice (`pickOf`), another provider writes the whole answer again. It is not `riskyOf`, so it takes none of the strong models' last quarter.
   - A study's country is also read by its other names («the Gaza Strip»: `placeOf`), and a same-country study is ticked first within its grade.
-- **The owner's decisions of 2026-12-24** (items 136–141 in `quack.mjs`).
+- **The owner's decisions of 2026-12-24** (items 136–142 in `quack.mjs`).
   - Allergy (duckFamily.js): `SIGNS` holds the kinds of a severe reaction in English, Arabic and dialect; `gradeAt` gives severe, mild or '' (not told). `near` = anything but mild: the neighbouring family (a cephalosporin for a penicillin allergy) is offered only when the reaction was said to be mild. No list holds every telling, so `readAllergy` (duck.js) has a small model read the story beside the search, only when such a drug is named: the worse of the two readings counts.
   - A «which drug» answer starts with the suitable drug (`drugFirst`), and a sentence that lost a drug is told again from the notes' row (`retold`, `fromNotes`), never patched.
   - `nearTerm` (duckKeep.js): in the ninth month nitrofurantoin is no option; with nothing left in the notes `noAlt` says so and sends her to the doctor, with no web search.

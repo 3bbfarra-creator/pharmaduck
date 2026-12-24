@@ -53,8 +53,8 @@ const partOf = (s, has) => {
 const TIMED = /[,،(؛;–-]\s*(?:but |بس |لكن |و)?(?:avoid\w*|not|نبعد|ابعد|نتجنب\S*|يتجنب|تجنب\S*|ما عدا|except)[^,،()\n]{0,40}?(?:\bterm\b|trimester|delivery|labou?r|الولاده|الولادة|الثلث)[^,،()\n]{0,20}/gi;
 // a guide lists many infections, and each drug is there for its own (2026-12-23: erythromycin, given for a sore throat, was offered to a
 // pregnant woman with a UTI). A drug belongs to the infection named in its sentence, else to the last one named before it
-const ILLS = [/\buti\b|urin|cystitis|pyelon|bacteriuria|التهاب\S* (?:ال)?(?:بول|مسالك|مثانه|كليه|كلي)|المسالك البوليه/i, /pneumonia|bronchi|\bcopd\b|chest infection|respiratory tract|التهاب\S* (?:ال)?(?:رئه|رئوي|صدر|قصبات)/i,
-  /sinusitis|otitis|pharyngitis|tonsil|sore throat|scarlet|جيوب|التهاب\S* (?:ال)?(?:اذن|حلق|لوز)/i, /cellulitis|impetigo|erysipelas|\bbites?\b|mastitis|acne|leg ulcer|التهاب\S* (?:ال)?(?:جلد|نسيج)/i,
+const ILLS = [/\buti\b|urin|cystitis|pyelon|bacteriuria|التهاب\S* (?:ال)?(?:بول|مسالك|مثانه|كليه|كلي)|المسالك البوليه/i, /pneumonia|bronchi|\bcopd\b|chest infection|respiratory tract|ذات (?:ال)?رئه|التهاب\S* (?:ال)?(?:رئه|رئوي|صدر|قصبات)/i,
+  /sinusitis|otitis|pharyngitis|tonsil|sore throat|scarlet|جيوب|التهاب\S* (?:ال)?(?:اذن|حلق|لوز)/i, /cellulitis|impetigo|erysipelas|\bbites?\b|mastitis|acne|leg ulcer|(?:skin|wound|soft tissue)\w*(?: \w+){0,2} infect|infected (?:\w+ )?(?:wound|skin|cut|burn)|(?:جلد|جرح)\S*(?: \S+){0,2} (?:ملتهب|ملوث)|التهاب\S* (?:ال|ب?ال)?جرح|التهاب\S* (?:ال)?(?:جلد|نسيج)/i,
   /chlamydia|gonorrh|syphilis|trichomon|vaginosis|pelvic inflam|سيلان|زهري|كلاميديا/i, /pylori|clostrid|c\. ?diff|gastroenteritis|diarrh|campylobacter|اسهال|جرثومه المعده/i, /meningitis|سحايا/i, /dental|gingivitis|اسنان/i];
 // the other conditions the notes treat, after the infections: what a section's title is about, in both languages (owner, 2026-12-23: the
 // notes on a pregnant woman came only for an infection). Not for forIll: «β-blockers: avoid in asthma» does not make them asthma's drugs
@@ -301,6 +301,8 @@ export function drugFirst(a, asked) {
   if (good.length && good[0].at === ds.filter((d) => !d.cls)[0].at) return a;
   const l = ls.find((x) => offers(x).length);
   if (!l) return a;
+  // it is there already, as a line of its own
+  if (/^[^.]{0,160}(?:من الخيارات|options? in)[^.]*\.$/.test(l)) return [l, ...String(a).split('\n').filter((x) => x !== l)].join('\n');
   const n = Array.from(new Set(offers(l).map((d) => (d.w === 'trimoxazole' ? 'TMP-SMX' : d.w[0].toUpperCase() + d.w.slice(1))))), refs = Array.from(new Set(l.match(/\[\d{1,2}\]/g) || [])).join('');
   return `${en ? `${n.join(' or ')} ${n.length > 1 ? 'are options' : 'is an option'} in ${who}` : `${n.join(' أو ')} من الخيارات ${who}`}${refs ? ' ' + refs : ''}.\n${a}`;
 }
