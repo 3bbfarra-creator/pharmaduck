@@ -24,7 +24,7 @@ const idsOf = (rows) => { const n = {}; return rows.map((r) => { const k = `${r.
 const charLabel = (id) => { const c = getCharacter(id); return c ? `${c.emoji} ${c.name}` : ''; };
 
 const Crown = ({ color, size = 30 }) => (
-  <svg data-crown="" width={size} height={size * 0.73} viewBox="0 0 30 22" aria-hidden="true"><path d="M2 20 L4 5 L10 11 L15 2 L20 11 L26 5 L28 20 Z" fill={color} /></svg>
+  <svg data-crown="" width={size} height={size * 0.73} viewBox="0 0 30 22" aria-hidden="true"><path d="M2 20 L4 6 L10.5 12 L15 2 L19.5 12 L26 6 L28 20 Z" fill={color} stroke="#A16207" /></svg>
 );
 
 export default function LeaderboardPage() {
@@ -99,17 +99,19 @@ export default function LeaderboardPage() {
       box.querySelectorAll('[data-place]').forEach((x) => {
         const wait = (2 - Number(x.dataset.place)) * 260, step = x.querySelector('[data-step]');
         if (!step) { move(x, [{ transform: 'translateY(36px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 560, wait); return; }
-        move(step.firstElementChild, [{ transform: 'translateY(100%)' }, { transform: 'none' }], 560, wait, 'cubic-bezier(.2,1.1,.4,1)');
-        move(x.querySelector('[data-who]'), [{ transform: `translateY(${step.offsetHeight}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], 560, wait, 'cubic-bezier(.2,1.1,.4,1)');
+        move(step.firstElementChild, [{ transform: 'translateY(100%)' }, { transform: 'none' }], 560, wait, 'cubic-bezier(.2,1.2,.4,1)');
+        move(x.querySelector('[data-who]'), [{ transform: `translateY(${step.offsetHeight}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], 560, wait, 'cubic-bezier(.2,1.2,.4,1)');
       });
-      move(box.querySelector('[data-crown]'), [{ transform: 'translateY(-70px) rotate(-25deg)', opacity: 0 }, { transform: 'translateY(4px)', opacity: 1, offset: 0.7 }, { transform: 'none', opacity: 1 }], 520, 960);
+      move(box.querySelector('[data-crown]'), [{ transform: 'translateY(-80px) rotate(-30deg)', opacity: 0 }, { transform: 'translateY(3px)', opacity: 1, offset: 0.7 }, { transform: 'none', opacity: 1 }], 560, 1000);
     }
     box.querySelectorAll('[data-row]').forEach((x) => {
       const k = x.dataset.row, y = x.offsetTop, o = old.at[k];
       at[k] = y;
       if (!Object.keys(old.at).length || o === y) return;
-      move(x, o === undefined ? [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }] : [{ transform: `translateY(${o - y}px)` }, { transform: 'none' }], 620);
-      if (o !== undefined) move(x.querySelector('[data-glow]'), [{ opacity: 0 }, { opacity: 1, offset: 0.4 }, { opacity: 0 }], 950, 200);
+      const h = `translateY(${o - y}px)`;
+      if (o === undefined) move(x, [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], 650, 300);
+      else if (x.dataset.me) move(x, [{ transform: h }, { transform: `${h} scale(1.04)`, offset: 0.2 }, { transform: 'none' }], 750, 250);
+      else move(x, [{ transform: h }, { transform: 'none' }], 650, 300);
     });
     was.current = { top, at };
   }, [data, rows.length]);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -167,7 +169,7 @@ export default function LeaderboardPage() {
         )}
 
         {/* the board */}
-        {state.loading && <div style={{ textAlign: 'center', padding: '40px 0' }}><DuckSteps label="جاري التحميل" /></div>}
+        {state.loading && <div style={{ textAlign: 'center', padding: '40px 0' }}><DuckSteps className="walk" label="جاري التحميل" /></div>}
         {state.error && (
           <div style={{ textAlign: 'center', padding: '28px 16px', borderRadius: 18, background: T.card, border: `1px solid ${T.line}`, color: T.muted, fontSize: 14, lineHeight: 1.8 }}>
             {leaderboardReady && navigator.onLine ? 'اللوحة مش متاحة هلأ، جرّب كمان شوي.' : 'بدك إنترنت عشان تشوف اللوحة. نتيجتك بتنبعت لحالها لما يرجع النت.'}
@@ -196,16 +198,16 @@ export default function LeaderboardPage() {
               return (
                 <div key={i} data-place={i} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5, minWidth: 0 }}>
                   <div data-who="" style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5, minWidth: 0 }}>
-                  {i === 0 && <Crown color={V('first')} />}
+                  {i === 0 && <Crown color="#FACC15" size={36} />}
                   <div style={{ width: i === 0 ? 66 : 56, height: i === 0 ? 66 : 56, borderRadius: '50%', background: V('avatar'), border: `3px solid ${c}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: i === 0 ? 26 : 22, fontWeight: 900, color: c }}>{initial(r)}</div>
                   <div style={{ fontSize: 13, fontWeight: 800, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{nameOf(r)}{r.me ? ' (إنت)' : ''}</div>
                   <div style={{ fontSize: 11, color: T.muted, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.char || '—'}</div>
                   </div>
-                  <div data-step="" style={{ width: '100%', overflow: 'hidden', borderRadius: '14px 14px 6px 6px' }}>
-                  <div style={{ width: '100%', height: h, borderRadius: '14px 14px 6px 6px', background: i === 0 ? V('hero') : V('card'), border: `1.5px solid ${c}`, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-                    <div style={{ fontSize: i === 0 ? 26 : 21, fontWeight: 900, color: c }}>{i + 1}</div>
+                  <div data-step="" style={{ width: '100%', clipPath: 'inset(-20px 0 0 0)' }}>
+                  <div style={{ width: '100%', height: h, borderRadius: '12px 12px 0 0', background: i === 0 ? V('btn') : V('line'), color: i === 0 ? V('ink') : V('text'), display: 'flex', flexDirection: 'column', alignItems: 'center', paddingTop: 6 }}>
+                    <div style={{ fontSize: 24, lineHeight: 1.35, fontWeight: 700 }}>{i + 1}</div>
                     <div style={{ fontSize: 13.5, fontWeight: 800 }}>{fmt(r.v)}</div>
-                    {i === 0 && r.stage > 0 && <div style={{ fontSize: 11, color: V('val'), textAlign: 'center', padding: '0 4px' }}>{getStageName(r.stage)}</div>}
+                    {i === 0 && r.stage > 0 && <div style={{ fontSize: 11, textAlign: 'center', padding: '0 4px' }}>{getStageName(r.stage)}</div>}
                   </div>
                   </div>
                 </div>
@@ -244,9 +246,8 @@ export default function LeaderboardPage() {
         {data && rows.length > 3 && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             {rows.slice(3).map((r, k) => (
-              <div key={ids[k + 3]} data-row={ids[k + 3]} style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 10, padding: '9px 12px', borderRadius: 14, background: r.me ? T.meBg : T.card, border: `1px solid ${r.me ? T.meLine : T.line}` }}>
+              <div key={ids[k + 3]} data-row={ids[k + 3]} data-me={r.me ? 1 : undefined} style={{ position: 'relative', zIndex: r.me ? 1 : undefined, outline: r.me ? `2px solid ${T.gold}` : undefined, outlineOffset: -2, display: 'flex', alignItems: 'center', gap: 10, padding: '9px 12px', borderRadius: 14, background: r.me ? T.meBg : T.card, border: `1px solid ${r.me ? T.meLine : T.line}` }}>
                 <div style={{ width: 26, fontSize: 15, fontWeight: 900, color: T.muted, textAlign: 'center' }}>{k + 4}</div>
-                {r.me && <i data-glow="" aria-hidden="true" style={{ position: 'absolute', inset: 0, borderRadius: 14, opacity: 0, pointerEvents: 'none', boxShadow: `0 0 0 2px ${T.gold}, 0 0 22px ${T.gold}` }} />}
                 {game === 'mega' && <div style={{ width: 36, height: 36, borderRadius: '50%', background: V('avatar'), display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15, fontWeight: 700 }}>{initial(r)}</div>}
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontSize: 14, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{nameOf(r)}{r.me ? ' (إنت)' : ''}</div>

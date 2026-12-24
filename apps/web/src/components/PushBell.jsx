@@ -11,11 +11,17 @@ export default function PushBell() {
   const st = usePush();
   const { unread } = usePushNews();
   const btn = useRef(null);
-  useEffect(() => {
-    if (!unread || rung || !btn.current) return;
+  const ring = () => {
+    if (rung || !btn.current) return;
     rung = true;
-    play(btn.current.querySelector('svg'), [0, 20, -17, 12, -8, 4, 0].map((d) => ({ transform: `rotate(${d}deg)` })), 950, 350, 'ease-in-out');
-    play(btn.current.querySelector('b'), [{ transform: 'scale(0)' }, { transform: 'scale(1.35)', offset: 0.6 }, { transform: 'none' }], 480, 420, POP);
+    play(btn.current.querySelector('svg'), [0, 20, -17, 12, -8, 4, 0].map((d) => ({ transform: `rotate(${d}deg)` })), 950, 150, 'linear');
+    play(btn.current.querySelector('b'), [{ transform: 'scale(0)' }, { transform: 'none' }], 420, 500, POP);
+  };
+  useEffect(() => {
+    if (!unread || rung || !btn.current) return undefined;
+    if (window.pdSplashOn) { const h = setInterval(() => { if (!window.pdSplashOn) { clearInterval(h); ring(); } }, 300); return () => clearInterval(h); }   // under the start screen nobody would see it
+    ring();
+    return undefined;
   }, [unread]);
   if (!pushAvailable) return null;
   const label = t('pd.push.title') + (unread ? ' · ' + String(t('pd.push.unread')).replace('{n}', unread) : '');

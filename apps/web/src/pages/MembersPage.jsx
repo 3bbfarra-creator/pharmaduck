@@ -36,7 +36,7 @@ function Count({ n }) {
     let id = 0;
     const t0 = performance.now();
     const tick = (t) => {
-      const k = Math.min(1, Math.max(0, (t - t0) / 850));
+      const k = Math.min(1, Math.max(0, (t - t0) / 900));
       if (el.current) el.current.textContent = fmt(Math.round(n * (1 - (1 - k) ** 3)));
       if (k < 1) id = requestAnimationFrame(tick);
     };
@@ -137,14 +137,14 @@ export default function MembersPage() {
   }, [reload]);
 
   const d = st.d;
-  // «الأعضاء بيتجمّعوا» (2026-12-24): the faces come in one after another, then the crown shines once
+  // «الأعضاء بيتجمّعوا» (2026-12-24): the number counts, the faces come in one behind the other, then the crown shines once
   const page = useRef(null);
   useEffect(() => {
     if (!d || !page.current) return;
-    [...page.current.querySelectorAll('.pd-mem-face')].slice(0, 28).forEach((x, i) => play(x, [{ transform: 'translateY(16px) scale(.3)', opacity: 0 }, { transform: 'none', opacity: 1 }], 460, i * 40, POP));
+    page.current.querySelectorAll('.pd-mem-crowd > *').forEach((x, i) => play(x, [{ transform: 'translateX(-60px) scale(.4)', opacity: 0 }, { transform: 'none', opacity: 1 }], 480, i * 85, POP));
     const crown = page.current.querySelector('.pd-mem-crown');
-    const a = play(crown, [{ transform: 'rotate(18deg)' }, { transform: 'rotate(4deg) scale(1.7)', offset: 0.45 }, { transform: 'rotate(18deg)' }], 620, 650, POP);
-    if (a) setTimeout(() => { if (crown.isConnected) sparks(crown, '#FDE68A', 20); }, 700);
+    const a = play(crown, [{ transform: 'rotate(18deg)' }, { transform: 'rotate(4deg) scale(1.7)', offset: 0.45 }, { transform: 'rotate(18deg)' }], 620, 1000, POP);
+    if (a) setTimeout(() => { if (crown.isConnected) sparks(crown, '#FDE68A', 24); }, 1050);
   }, [d]);
   const k = key(q);
   const f = useMemo(() => {
@@ -167,7 +167,13 @@ export default function MembersPage() {
       <div className="pd-mem-in">
         <div className="pd-mem-top">
           <h1>أعضاء الموقع</h1>
-          <p>{d ? <><Count n={total} /> عضو بيدرسوا مع البطة</> : 'كل اللي بيدرسوا مع البطة'}</p>
+          {d ? (
+            <div className="pd-mem-all">
+              <b><Count n={total} /></b>
+              <span>عضو بيدرسوا مع البطة</span>
+              <div className="pd-mem-crowd" aria-hidden="true">{[...(d.devs || []), ...(d.accts || []), ...(d.guests || []).map((name) => ({ name }))].slice(0, 7).map((m, i) => <Face key={i} m={m} />)}</div>
+            </div>
+          ) : <p>كل اللي بيدرسوا مع البطة</p>}
           {d && (
             <p className="pd-mem-join">
               {d.visitors > 0 && <span>إجمالي الزائرين <b>{fmt(d.visitors)}</b></span>}
@@ -194,7 +200,7 @@ export default function MembersPage() {
           </label>
         )}
 
-        {st.loading && <div className="pd-mem-load"><DuckSteps label="جاري التحميل" /></div>}
+        {st.loading && <div className="pd-mem-load"><DuckSteps className="walk" label="جاري التحميل" /></div>}
         {(st.error || !membersReady) && (
           <div className="pd-mem-load">
             ما قدرنا نجيب القائمة، تأكد من النت.

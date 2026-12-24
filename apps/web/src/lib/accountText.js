@@ -98,7 +98,7 @@ export const CSS = `
 .pd .ac-favs-btn{width:100%;display:flex;align-items:center;gap:12px;padding:12px 14px;text-align:start;color:inherit;background:transparent}
 .ac-favs-ic{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:20px;background:rgba(250,204,21,.14)}
 .ac-favs-tx{flex:1;min-width:0;display:flex;flex-direction:column}.ac-favs-tx b{font-size:15px}.ac-favs-tx small{font-size:12.5px;opacity:.7}
-.ac-favs-ch{flex:none;font-size:16px;opacity:.7;transition:transform .25s ease}.ac-favs-ch.on{transform:rotate(180deg)}
+.ac-favs-ch{flex:none;font-size:16px;opacity:.7;transition:transform .35s cubic-bezier(.2,.8,.2,1)}.ac-favs-ch.on{transform:rotate(180deg)}
 .ac-favs-list{padding:0 10px 12px;max-height:60vh;overflow:auto;animation:acDrop .25s ease both}
 @keyframes acDrop{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 html.pd-light .ac-favs{background:#f6faf8;border-color:rgba(11,42,28,.1)}

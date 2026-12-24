@@ -90,7 +90,7 @@ function doAll() { for (const s of Array.from(document.styleSheets)) doSheet(s);
 const ATTRS = ['fill', 'stroke', 'stop-color'];
 const elDone = new Set();       // elements we changed
 const elOld = new WeakMap();    // el → { name: [old, new] }
-function skipEl(el) { return el.closest && el.closest('.pd-tg,.ok,.right,.good,.correct'); }
+function skipEl(el) { return el.closest && el.closest('.pd-tg,.ok,.right,.good,.correct,.pd-keep'); }
 function doEl(el) {
   if (!el.getAttribute || skipEl(el)) return;
   let rec = elOld.get(el);
