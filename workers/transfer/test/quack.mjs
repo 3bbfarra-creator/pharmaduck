@@ -2260,7 +2260,7 @@ await item(158, 'the verdict on his choice is written by code from the option ca
     ar: /^✅/.test(P.judge('الجواب: ب) كذا', { l: 'B' })), contra: P.noRight(q('A'), '❌ في غلط\nالخيار A هو الصح\nB. The rate follows the remaining drug ❌', M), whole: /^✅ حلّك صح\nالجواب: A/.test(r.a) && r.chk.lines.length === r.a.split('\n').length, solo });
 });
 
-await item(158, 'llama down: every small job goes on with GLM, its thinking off, and is counted once, by its job (2026-12-24)', async () => {
+await item(159, 'llama down: every small job goes on with GLM, its thinking off, and is counted once, by its job (2026-12-24)', async () => {
   const { DatabaseSync } = await import('node:sqlite'), sq = new DatabaseSync(':memory:'), N = await from(path.join(SRC, 'duckNeurons.js')), M = await from(path.join(SRC, 'duckMind.js')), PA = await from(path.join(SRC, 'duckParts.js')), H2 = await from(path.join(SRC, 'duckHint.js'));
   sq.exec('CREATE TABLE duck_ai (day TEXT PRIMARY KEY, v TEXT NOT NULL)');
   const DB = { prepare: (s) => { let a = []; const o = { bind: (...x) => { a = x; return o; }, run: async () => sq.prepare(s).run(...a), all: async () => ({ results: sq.prepare(s).all(...a) }) }; return o; } };
@@ -2274,12 +2274,21 @@ await item(158, 'llama down: every small job goes on with GLM, its thinking off,
   const got = { best: await twice(() => M.best(e, 'q of two', [], docs2, 5), (r) => r && r.join() === '1,0'), left: await twice(() => PA.leftOut(e, 'How does digoxin work, and what are its side effects?', 'x'), (r) => r.length === 1),
     hint: await twice(() => H2.gaveAway(e, 'how is it cleared', 'think of the kidney'), (r) => r === true), mem: await twice(() => M.memory(e, '', [{ q: 'a', a: 'b' }]), (r) => /beta/.test(r)), route: await twice(() => R2(e), (r) => r === 'answer') };
   async function R2(x) { return (await route({ q: 'شو آلية الـ digoxin يعني بالتفصيل الممل كيف بيشتغل', id: 'exam' }, x, Date.now(), async () => 1, null, null, { exam: 1 }))[1].out.steps[0].do; }
+  // the reading of an allergy, through a whole question: what GLM read decides whether a cephalosporin may be offered (owner, 2026-12-24)
+  const told = async (how) => {
+    let l = []; hop += 16 * 60000;
+    const AI = { run: async (model, o) => { if (o.text) return { data: o.text.map(() => null) }; const sys = o.messages[0].content, al = /^You read a pharmacy question/.test(sys); if (al) l.push(model); if (/llama/.test(model)) throw new Error('5028: deprecated'); if (!al) throw new Error('no'); return { choices: [{ message: { content: /glm/.test(model) && o.chat_template_kwargs?.enable_thinking === false ? JSON.stringify({ to: 'penicillin', quote: how === 'mild' ? 'طلعله حب خفيف' : 'دار فيه الدنيا ووقع', how }) : null } }] }; } };
+    const q = how === 'mild' ? 'زلمة لما أخد بنسلين طلعله حب خفيف، هلأ معه cellulitis، أي مضاد بنعطيه؟' : 'زلمة لما ضربوه إبرة بنسلين دار فيه الدنيا ووقع، هلأ معه cellulitis، أي مضاد بنعطيه؟';
+    const r = await ask({ q, ids: near(/cellulitis/i).slice(0, 3) }, { main: 'بنعطيه cephalexin [1].' }, { AI });
+    return { l, a: r.a };
+  };
+  const sev = await told('severe'), mild = await told('mild');
   N.saveNeurons(e, 0, true); N.saveNeurons(envOf('ask'), 0, true); N.saveNeurons(envOf('ask'), 0, false);
   const dv = envOf('dev'); await M.best(dv, 'q', [], docs2, 5); N.saveNeurons(dv, 0, false);
   const v = envOf('ask'); await N.counted(v, 'mean', '@cf/baai/bge-m3', { text: ['abcdefgh'] }); await N.counted(v, 'same', '@cf/baai/bge-m3', { text: ['a', 'b'] }); N.saveNeurons(v, 0, false);
   await Promise.all(later); Date.now = now0;
   const [d] = await N.neurons({ DB }), wr = later.length;
-  return all({ ...got, writes: wr === 4, q: d.q === 2, best: d.best.n === 3 && d.best.f === 1 && d.best.i === 2000 && d.best.o === 200 && !d.best.e && Math.abs(d.best.u - 2 * (5.5 + 3.64)) < 1e-6, jobs: ['route', 'left', 'hint', 'mem'].every((k) => d[k].n === 3), dev: d.dev_best.n === 1 && d.dev_best.u === 7, mean: d.mean.e === 1 && d.mean.i === 2 && d.same.i === 18 && d.same.u === 0.02 && !d.same.e });
+  return all({ ...got, allergyGLM: [sev, mild].every((x) => x.l.length === 2 && /llama/.test(x.l[0]) && /glm/.test(x.l[1])), severe: !/cephalexin/i.test(sev.a), mild: /cephalexin/i.test(mild.a),writes: wr === 4, q: d.q === 2, best: d.best.n === 3 && d.best.f === 1 && d.best.i === 2000 && d.best.o === 200 && !d.best.e && Math.abs(d.best.u - 2 * (5.5 + 3.64)) < 1e-6, jobs: ['route', 'left', 'hint', 'mem'].every((k) => d[k].n === 3), dev: d.dev_best.n === 1 && d.dev_best.u === 7, mean: d.mean.e === 1 && d.mean.i === 2 && d.same.i === 18 && d.same.u === 0.02 && !d.same.e });
 });
 
 const bad = rows.filter((r) => !r[2]);
