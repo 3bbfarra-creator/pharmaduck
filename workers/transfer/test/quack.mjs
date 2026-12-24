@@ -1975,7 +1975,9 @@ await item(141, 'a reaction told in words no list has: a small model reads it, t
   const t = (q, j) => { Fam.tellAllergy(q, j); return Fam.allergyOf(q + '\nmeaning'); }, q1 = 'زلمة لما ضربوه إبرة بنسلين دار فيه الدنيا ووقع عالأرض، هلأ معه cellulitis، أي مضاد بنعطيه؟';
   const was = Fam.allergyOf(q1).any, a = t(q1, { to: 'penicillin', quote: 'دار فيه الدنيا', how: 'severe' }), b = t('anaphylaxis to penicillin before, which antibiotic now?', { to: 'penicillin', quote: 'anaphylaxis', how: 'mild' });
   const c = t('penicillin upset her stomach, that was all, which antibiotic?', { to: 'penicillin', quote: 'upset her stomach', how: 'mild' }), d = t('some reaction to penicillin, which antibiotic?', { to: 'penicillin', quote: 'a small rash', how: 'mild' });
-  return all({ missed: !was, severe: a.fams.has('pen') && a.severe, worse: b.severe, mild: c.fams.has('pen') && !c.near, made: d.near, none: !t('treated with amoxicillin, which dose is best?', { to: '', how: 'unknown' }).any });
+  const q2 = 'خالتي أول ما نزل البنسلين بوريدها حست الدنيا بتلف فيها، ومعها هلأ التهاب بالجلد، شو الأنسب نعطيها؟', q3 = 'شو آلية عمل البنسلين؟'; Fam.unreadAllergy(q2); Fam.unreadAllergy(q3); const u = Fam.allergyOf(q2);
+  const q4 = 'Fever, swollen glands, hepatitis and a rash after a month of penicillin V; he now has cellulitis. Options?'; Fam.unreadAllergy(q4);
+  return all({ dress: Fam.allergyOf(q4).near, unread: u.fams.has('pen') && u.near && !Fam.allergyOf(q3).any, missed: !was, severe: a.fams.has('pen') && a.severe, worse: b.severe, mild: c.fams.has('pen') && !c.near, made: d.near, none: !t('treated with amoxicillin, which dose is best?', { to: '', how: 'unknown' }).any });
 });
 await item(142, 'a reaction told without the word «allergy» is reviewed, one question gets one answer, a reply out of tokens ends on a whole sentence (2026-12-24)', async () => {
   const q = 'Large hives and trouble breathing after penicillin and a trip to hospital. Which drug for his cellulitis?', Dr = await import(pathToFileURL(path.join(SRC, 'duckDraft.js')));

@@ -6,7 +6,7 @@ export const ar = (s) => String(s || '').replace(/[\u064B-\u0652\u0640]/g, '').r
 
 // key: [how the family itself is written (after ar()), its members by name, what it is called]
 export const FAMS = {
-  pen: [/penicillins?|\bpcn\b|بنس[يل]*ين(?:ات)?/i, /cillin|clavulan|amoxiclav|augmentin|tazobactam|sulbactam/i, 'البنسلين', 'penicillin'],
+  pen: [/penicillins?|\bpcn\b|\bpen[\s-]?v(?:k)?\b|بنس[يل]*ين(?:ات)?/i, /cillin|clavulan|amoxiclav|augmentin|tazobactam|sulbactam/i, 'البنسلين', 'penicillin'],
   ceph: [/cephalosporins?|سيفالوسبورين|سيفالوسبورينات/i, /^cef|^ceph/i, 'الـ cephalosporins', 'cephalosporin'],
   penem: [/carbapenems?|كاربابينيم/i, /penem/i, 'الـ carbapenems', 'carbapenem'],
   sulfa: [/sulfa(?![a-z])|sulfonamides?|sulpha(?![a-z])|sulphonamides?|سلفا|سولفا|سلفوناميد/i, /^sul(?:f|ph)(?:a(?!nilic|mate|te|zecin)|isox|onamide)|trimoxazole/i, 'السلفا', 'sulfa'],
@@ -102,7 +102,7 @@ function gradeAt(s, at, end) {
   let from = 0; for (const m of s.slice(0, at).matchAll(PART)) from = m.index + m[0].length;
   const own = s.slice(from, end), rest = s.slice(end, end + 90), k = rest.search(new RegExp(PART.source, 'iu'));
   if (SEVERE.test(own + (k < 0 ? rest : rest.slice(0, k))) || bad(own + rest)) return 'severe';
-  return MILD.test(own + rest) && !bad(s) ? 'mild' : '';
+  return MILD.test(own + rest.split(/[.؟?!\n]/)[0]) && !bad(s) ? 'mild' : '';   // «…allergy. Mild cystitis»
 }
 // a reaction told without the word: «rash and wheeze with penicillin», «اخد أموكسيسيلين وصار وجهه منفخ». A sign and the drug that did it,
 // in one sentence, with what ties the two between them
@@ -154,6 +154,14 @@ export function tellAllergy(q, j) {
   if (told.size > 200) told.delete(told.keys().next().value);
   told.set(s, { fams, ids, grade: j.how === 'severe' ? 'severe' : mild ? 'mild' : '' });
 }
+// no model could read it: a penicillin, a cephalosporin or a sulfa named by someone who tells of a patient is taken as an allergy not told of,
+// never as nothing (2026-12-24: of 20 new tellings the code alone saw 4)
+const HIS = /\b(?:he|she|his|her|patient|child|label|chart|form|letter|your (?:choice|pick)|options)\b|(?<!\p{L})(?:و?(?:معه|معها|عنده|عندها)|مريض\p{L}*|حامل|طفل\p{L}*|حس|حست|[نا]عطي(?:ه|ها)|بياخد|بتاخد)(?!\p{L})/iu;
+export function unreadAllergy(q) {
+  const s = ar(q).trim(), k = ['pen', 'ceph', 'sulfa'].find((x) => FAMS[x][0].test(s) || found(s).some((d) => famsOf(d.w).includes(x))), had = allergyOf(q), m = s.match(ALLERGIC);
+  if (!had.any && m && NO.test(s.slice(Math.max(0, m.index - 30), m.index))) return;   // «ما عندها حساسية»
+  if (had.any || (k && s.length > 55 && HIS.test(s))) told.set(s, { fams: had.any ? had.fams : new Set([k]), ids: new Map(), grade: '', unread: true });
+}
 // → [{ id, w }] drugs and [{ fam }] families the patient of the question is allergic to
 export function allergyOf(q) {
   const s = ar(q), ids = new Set(), fams = new Set(), names = [];
@@ -184,6 +192,8 @@ export function allergyOf(q) {
     if (!s.includes(k)) return;
     const had = ids.size + fams.size > 0;
     x.fams.forEach((f) => fams.add(f)); x.ids.forEach((w, id) => { if (!ids.has(id)) { ids.add(id); names.push(w); } });
+    // «fever, swollen glands and a rash»: the code sees only the rash, and with nobody to read it only the word itself makes it mild
+    if (x.unread && grade === 'mild' && !/خفيف|بسيط|\bmild\b|\bminor\b/iu.test(s)) grade = '';
     grade = grade === 'severe' || x.grade === 'severe' ? 'severe' : x.grade || (had ? grade : '');
   });
   const severe = grade === 'severe';
