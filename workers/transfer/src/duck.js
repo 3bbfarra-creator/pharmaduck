@@ -42,7 +42,7 @@ import { spell } from './duckSay.js';
 import { doseGuard, isDoseNote as isDose1, isCutNote, hasAmount } from './duckDose.js';
 import { groupGuard, groupsOf, isGroupNote, missed as unsaid, groupEn, groupAr, cautions, silent, speaksOf, offersAny, hasChoice, noAlt, isSpecial, crossSays, startsHere, orphans, asksDrug, fromNotes, noNotes, drugFirst, illsOf, condsOf, isInfection } from './duckGroup.js';
 import { ALLERGY_SYS, allergyOf, crossFams, mayBeAllergic, tellAllergy, unreadAllergy } from './duckFamily.js';
-import { answered, blockOf, inStory, offOptions, asksOf, batchOf, blocksOf, joined, leftOut, markedLine, markedOf, noRight, optionsOf, newIn, noItem, noPart, numbered, PAGE_ASK, pageOf, unanswered } from './duckParts.js';
+import { answered, blockOf, inStory, offOptions, asksOf, batchOf, blocksOf, joined, leftOut, markedLine, judge, markedOf, noRight, optionsOf, pickedOf, newIn, noItem, noPart, numbered, PAGE_ASK, pageOf, unanswered } from './duckParts.js';
 import { prove, needsProof, PROOF_SYS, readJson } from './duckProof.js';
 import { subsOf } from './duckNames.js';
 import { ddiTable, ddiNames, ddiPairs, ddiSecs, ddiAnswer, ddiAsk, withAdvice, noStop, whichOne, whichAsk } from './duckDdi.js';
@@ -441,6 +441,8 @@ const SOLVED = [
   BY_SENSE,
   'الجواب الصح لازم يكون من الخيارات الموجودة بالسؤال نفسه: ما تغلّط اختيار لأنه في اسم أدق مش بالقائمة. بالتوصيل جرّب كل الخيارات على كل الصفوف قبل ما تحكم: صف غلط يعني في خيار تاني من القائمة أنسب إله، واذكره. دائرة أو تظليل على جزء من الرسمة معناه إنه هو التغيير المقصود: احكم عليه هو، حتى لو في فروقات تانية. عدّ الكربون فيه من الصورة قبل السهم وبعده.',
 ].join('\n');
+// one question with his choice on it: the verdict is written by judge() (duckParts.js)
+const SOLO = (l) => `بالمرفق سؤال واحد، والطالب اختار ${l} وبدو يعرف إذا حلّه صح. ${BY_SENSE} ما تكتب حكم على حلّه («حلّك صح»، «في غلط»): الموقع بيكتبه لحاله. أول سطر: «الجواب: » وحرف الخيار الصح ونصه. بعده سطر ليش هو الصح. وبعده سطر قصير لكل خيار تاني ليش غلط. جاوب من العلم والمقاطع، مش من اختياره.`;
 // no model that sees answered in time: the answer stands on what was read of the drawing only
 const BLIND = 'الصورة نفسها مش قدامك، بس نصها ووصف رسوماتها. إذا الجواب بيعتمد على رسمة، احكي بأول سطر إنك ما قدرت تشوف الرسمة منيح وإنه لازم يتأكد، وما تحكم على حلّه إنه صح أو غلط من الوصف بس.';
 
@@ -456,7 +458,7 @@ function promptOf(q, secs, hist = [], mode = '', att = {}) {
       'تركيب كيميائي: قبل ما تختار، عدّ من الصورة المجموعات اللي على كل حلقة، وقارنها مع كل خيار حسب المقاطع، واختار اللي بيطابقها كلها. أسماء الحلقات والمجموعات بالإنجليزي (naphthalene، methoxy).',
       'ما تكتب «من برّا شرح الموقع:» إلا إذا تحتها معلومة بتفيد الجواب.',
       // (owner, 2026-12-23: a solved matching question got a lesson on its subject)
-      SOLVED,
+      att.solo ? SOLO(att.solo.l) : SOLVED,
       'جواب مكتوب بالمرفق (رقم، جرعة، قيمة): احكيه مباشرة زي ما هو مكتوب. ما تكتب قانون ولا قائمة قيم ولا خطوات؛ هدول للحساب الفعلي بس. واختيار الصف أو الفئة اللي بتناسب رقم المريض (38 جوّا 30-50) مش حساب.',
       att.file && att.file.cut ? 'هدول مش كل صفحات الملف: إذا الجواب مش فيهم، احكي إنك ما لقيته بالصفحات اللي قدامك، ومش إنه مش بالملف.' : '',
       'إذا الجواب موجود بالمرفق نفسه، ما تكتب «مش موجود بشرح الموقع».',
@@ -1871,7 +1873,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
   // v38: from before noRight(), 2026-12-24. v34: from before a source's «ممنوع» won, 2026-12-24. v33: answers kept without their sources, from before the exams left the library (2026-12-23), are not met again
-  const ck = await sha('v39|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v40|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = env.EXAM || (body && body.fresh) ? null : await cache.match(key);
   if (hit) { const j = await hit.json(); env.U.how = 'word'; return [200, { src, ...j, cached: true }]; }
@@ -1908,8 +1910,9 @@ async function duckOf(path, body, env, now, ip, origin) {
   const eyes = !drawn ? 'scan' : few ? 'look' : 'look2';
   const lead = () => (pic ? eyes : strong);
   const t0 = Date.now(), why = [];   // why: what each model that did not answer said, sent back with the reply
-  const ask = (o, bg, mx, op) => answer(env, day, promptOf(qp, secs, hist, mode, { how: hway, mean, img: !!pic, file, seen, mem, parts, check, more: [page.length ? PAGE_ASK(page) : '', study && !hints ? CLEAR : '', which ? whichAsk(which) : '', xt ? crossAsk(al, xt) : '', pairs.length && mode === 'ddi' && !hints ? ddiAsk(q, pairs) : ''].filter(Boolean).join('\n'), ...o }), pic, sys || brief, bg, mx, { ...op, why });
-  const draft = draftFor(!risky && !story && !mode0 === !mode);
+  const solo = !mode && !hints && !file && seen && !/\[رسمة\]/.test(seen) ? pickedOf(seen, PICKED) : null;
+  const ask = (o, bg, mx, op) => answer(env, day, promptOf(qp, secs, hist, mode, { solo, how: hway, mean, img: !!pic, file, seen, mem, parts, check, more: [page.length ? PAGE_ASK(page) : '', study && !hints ? CLEAR : '', which ? whichAsk(which) : '', xt ? crossAsk(al, xt) : '', pairs.length && mode === 'ddi' && !hints ? ddiAsk(q, pairs) : ''].filter(Boolean).join('\n'), ...o }), pic, sys || brief, bg, mx, { ...op, why });
+  const draft = draftFor(!risky && !story && !solo && !mode0 === !mode);
   let got = await ask({}, big, max, { draft, strong: lead(), mine: !!(file || seen), hedge: img ? (few ? HEDGE_DRAW : HEDGE_PIC) : mode0 === 'pwrite' ? HEDGE_ASK : big ? 0 : isJson(mode0) ? HEDGE_JSON : max > 1800 ? 0 : HEDGE_HARD,
     // a part of the proposal: one busy model is not waited for alone, and the card asks again by itself when none answers
     ...(mode0 === 'pwrite' ? { within: 50000 } : img && seen && !big ? { within: WITHIN_PIC } : {}) });
@@ -1999,8 +2002,10 @@ async function duckOf(path, body, env, now, ip, origin) {
     if (prose) [raw] = await redoStyle([raw]);
     // the question said back as the head of a list («- Which antibiotic would you give…: A or B») is no part of the answer
     const unEcho = (a) => a.replace(/^(\s*[-•*]?\s*(?:\*\*)?)([^:\n]{20,}?)(?:\*\*)?:\s*(?:\*\*)?(?=\S)/, (m, b, h) => (fold(q).includes(fold(h.trim())) ? b : m));
-    const clean = (g) => unEcho(plainSay(noTag(tidyText(cutCheck(g.a).a.slice(0, deck ? 16000 : 4000))), say));
+    const judged = (a) => (solo ? judge(a, solo, en) : a);
+    const clean = (g) => judged(unEcho(plainSay(noTag(tidyText(cutCheck(g.a).a.slice(0, deck ? 16000 : 4000))), say)));
     raw = unEcho(plainSay(noTag(raw), say)).replace(/^([\s\-•*]*)لشو(?=\**\s*:)/gm, '$1ليش');   // GLM's slip
+    raw = judged(raw);
     if (page.length) raw = numbered(page, raw);
     // web results too: the button under a dose left out leads there
     const dose = risky ? 'site' : web && riskyOf('', q + ' ' + mean) ? 'web' : '';
@@ -2160,6 +2165,9 @@ async function duckOf(path, body, env, now, ip, origin) {
       }
       if (b !== tr.a) { const lc = lineCheck(b, at, own, isDoseNote); tr = { ...tr, a: lc.a, chk: { ...tr.chk, lines: lc.lines, ...(web || web2 ? {} : { v: lc.v }), nums: numCheck(lc.a, [q, ...at.map((d) => `${d.h} ${d.t}`), own].join('\n')) } }; }
     }
+    // the review may have changed the choice, or taken the verdict out
+    const jd = judged(tr.a);
+    if (jd !== tr.a && tr.chk) { const lc = lineCheck(jd, src2 || secs, seen, isDoseNote); tr = { ...tr, a: lc.a, chk: { ...tr.chk, lines: lc.lines, v: lc.v } }; }
     const mk = !mode && !hints && !page.length && tr.chk && tr.chk.v !== 'none' ? markedLine(q, tr.a, tr.chk.lines, pickOf(tr.a), en || isEn(q)) : null;
     if (mk) tr = { ...tr, a: mk.a, chk: { ...tr.chk, lines: mk.lines } };
     out = { ...(src2 ? { src: srcOf(src2) } : {}), a: tr.a, by: got.by, chk: web && tr.chk ? { ...tr.chk, v: 'web' } : tr.chk };

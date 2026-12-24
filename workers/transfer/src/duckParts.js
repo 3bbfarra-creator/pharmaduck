@@ -145,18 +145,36 @@ export function offOptions(q, a) {
 const NONE_ABOVE = /none of (?:the )?(?:above|these|them)|neither|ولا واحد|ليس مما|لا شيء مما|ولا إشي مما|غير ذلك/i;
 const NO_RIGHT = /(?:مش|غير|ليس|ليست|مو) (?:موجود|مذكور|وارد|من ضمن|من بين|ضمن|بين|من)\p{L}*\s*(?:(?:ب|في |من |بين |ضمن )\s*)?(?:هال|ال)?خيارات|(?:ولا|ما في(?:ه)?(?: ولا)?) (?:خيار|واحد)\p{L}*[^.\n]{0,25}(?:صح|صحيح)|(?:كل|جميع) (?:هال|ال)?خيارات[^.\n]{0,15}(?:غلط|خط[أا]|خاطئة)|\b(?:none|neither) of (?:the|these|your)[^.\n]{0,15}(?:options|choices)|\bnot (?:among|in|one of|listed (?:in|among)) (?:the|these|your)[^.\n]{0,10}(?:options|choices)|\bno (?:correct|right) (?:option|choice|answer)|\ball (?:the |of the |four )*(?:options|choices) are (?:wrong|incorrect)/iu;
 const NAMED = /(?:جواب|إجابة|اجابة|(?<!\p{L})ال?صح|صحيح|أصح|أقرب|أنسب|خيار|answer|correct|right|best|closest|option)\p{L}*(?:(?!مش|غلط|not|wrong)[^\n.،,؛]){0,20}?(?<![\p{L}\p{N}])\(?([A-Ea-eأابجده1-5])ـ?(?=[).:\]\s،,*]|$)(?!\s*(?:و\s|,|،|and\b)\s*[A-Ea-eأابجده1-5](?![\p{L}\p{N}]))/giu;
+// the options of one question, lettered or numbered (when the numbers are not a page's questions)
+const choices = (q) => { const l = optionsOf(q); return l.length || pageOf(q).items.length > 1 ? l : optionsOf(q, /(?:^|\n)\s*\(?([1-5])\s*[).\-:]\s*(?=\S)/g); };
+// one question with one choice marked → that option { l, t }
+export function pickedOf(q, picked) {
+  const at = String(q).split('\n').filter((l) => l.includes(picked));
+  if (at.length !== 1 || pageOf(q).items.length > 1) return null;
+  const bare = (x) => x.split(picked).join('').trim();
+  return choices(q).find((x) => bare(x.t) && at[0].includes(bare(x.t))) || null;
+}
+// The verdict on his choice is code's: the model gives the right option, and this compares (2026-12-24: «❌ في غلط بـ c», then «الجواب: c»,
+// since it wrote the verdict before it had solved). The model's own verdict goes, and so does a ❌ line on the option it calls right
+const CHOSE = /^[\s*✅❌]*(?:الجواب|الإجابة|answer)(?:\s+(?:الصح\p{L}*|is))?\s*\**\s*[:：]?\s*\**\s*(?:الخيار\s+|option\s+)?\(?([A-Ea-eأابجده1-5])ـ?(?![\p{L}\p{N}])/iu;
+const JUDGED = /^[\s*]*(?:✅|❌)\s*(?:حلّ?ك|في غلط|اختيارك|your (?:answer|choice))/i;
+export function judge(a, his, en) {
+  const ls = String(a).split('\n'), m = ls.map((l) => l.match(CHOSE)).find(Boolean);
+  if (!m) return a;
+  const right = letterOf(m[1].toLowerCase()), of = (l) => { const x = l.match(/^[\s\-•*✅❌]*(?:الخيار\s+|option\s+)?\(?([A-Ea-eأابجده1-5])ـ?\s*[).:\-]/iu); return x ? letterOf(x[1].toLowerCase()) : ''; };
+  const rest = ls.filter((l) => !JUDGED.test(l) && !(of(l) === right && l.includes('❌'))).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  return `${right === his.l ? (en ? '✅ Your answer is right' : '✅ حلّك صح') : en ? '❌ Your answer is wrong' : '❌ حلّك غلط'}\n${rest}`;
+}
 export function noRight(q, a, picked) {
-  const lets = optionsOf(q), one = pageOf(q).items.length < 2, s = String(a || '').replace(/\[\d+\]/g, '');
-  // numbered options, when the numbers are not a page's questions
-  const o = lets.length || !one ? lets : optionsOf(q, /(?:^|\n)\s*\(?([1-5])\s*[).\-:]\s*(?=\S)/g);
+  const o = choices(q), s = String(a || '').replace(/\[\d+\]/g, '');
   if (o.length < 3 || o.some((x) => NONE_ABOVE.test(x.t))) return false;
-  const at = String(q).split('\n').filter((l) => l.includes(picked)), his = one && at.length === 1 ? (o.find((x) => at[0].includes(x.t.split(picked).join('').trim())) || {}).l : '';
+  const his = (pickedOf(q, picked) || {}).l;
   const wrong = !!his && /^\s*❌/.test(s);
   const named = Array.from(s.matchAll(NAMED), (m) => ({ l: letterOf(m[1]), bad: /^[^\p{L}\n]{0,4}(?:(?:هو|هي|اللي \p{L}+|برضو|كمان|is|you chose)\s+)*(?:غلط|خط[أا]|مش |wrong|incorrect|not\b)/iu.test(s.slice(m.index + m[0].length)) })).filter((x) => !x.bad && !(wrong && x.l === his));
   if (named.length) return false;
   if (NO_RIGHT.test(s)) return true;
   // the right one may be there by its words
-  const has = new Set(words(s));
+  const has = new Set(words(s.split('\n').filter((l, k) => !k || !l.includes('❌')).join('\n')));
   return wrong && !o.some((x) => { const w = Array.from(new Set(words(x.t))); return x.l !== his && w.length > 0 && w.filter((y) => has.has(y)).length >= w.length * 0.6; });
 }
 // The answer the file gives beside the question («جوابه C», «Answer: B»): [its letter, its option]. When ours is another, both are shown (owner, 2026-12-24)
