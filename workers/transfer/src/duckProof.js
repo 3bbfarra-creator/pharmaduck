@@ -26,6 +26,10 @@ export const PROOF_SYS = [
   'نقطة إلها عنوان بين [ ]: كلامها بينقرأ بعد عنوانها كجملة عنه. إذا بيعطي العنوان فعل مش إله (الفعل لإشي بيشتغل عليه)، أو بيحكي عن إشي غير عنوانها وغير موضوع سلايدها اللي بين ( )، فهي مش مثبتة حتى لو الكلام نفسه بالسطور: fix لتصير عن عنوانها إذا السطور فيها هالمعلومة، غير هيك wrong.',
 ].join('\n');
 
+// a slide whose points are true and about something else than its title (owner, 2026-12-24: «Mechanism of action» of loop diuretics said how
+// resistance to them comes about): it goes, and the deck writes it again
+const OFF_SYS = 'وكمان لكل سلايد: هل نقاطه مع بعض بتجاوب عنوانه؟ عنوان عن آلية العمل بدو على شو بيشتغل الدوا، ووين، وشو بيصير بعدها؛ عنوان عن التصنيف بدو الأنواع؛ عن الاستعمالات بدو الأمراض؛ وهيك. كلام صحيح عن الموضوع بس عن جانب تاني (زي المقاومة أو الجرعة تحت عنوان الآلية) ما بيجاوب العنوان. زيد بالـ JSON "off":[أرقام السلايدات اللي أغلب نقاطها مش عن عنوانها]، أو [] إذا كلها منيحة.';
+
 /* ---------- the source, in numbered lines ---------- */
 // secs: [{ h, en, c, s, t }] · extra: the student's file and picture → [{ sec, h, t }]
 const LINES_MAX = 16000, FILE_MAX = 9000;
@@ -187,11 +191,14 @@ export async function prove(mode, raw, { secs, extra = [], topic = '', lang = ''
   // Arabic in a card asked for in English: the reviewer writes it in English, or it goes
   const toEn = new Set(lang === 'en' ? pts.map((p, i) => (!p.nofix && AR.test(p.t) ? i : -1)).filter((i) => i >= 0) : []);
   const raw1 = new Set(toEn);   // a correction that is the source's line pasted in: asked for again, then left out
+  const slides = mode === 'deckfill' ? A(j.slides).filter(Boolean) : [], off = new Set();
+  const offQ = slides.length ? `\n\n${OFF_SYS}\nالسلايدات:\n${slides.map((s, i) => `${i + 1}. ${S(s.t)}: ${A(s.pts || s.points).map((x) => S(x && (x.h || x.t || x))).join('، ').slice(0, 300)}`).join('\n')}` : '';
   if (lines.length) for (let k = 0; k < 2; k++) {
     const left = pts.map((_, i) => i).filter((i) => !v.has(i));
     // the second time only when the reviewer left a good part out (a reply cut short)
     if (!left.length || (k && left.length < pts.length * 0.15 && !raw1.size)) break;
-    const got = readJson(await ask(proofPrompt(pts, lines, left) + (left.some((i) => toEn.has(i)) ? `\n\nالعرض بالإنجليزي وهاي النقاط مكتوبة عربي: ${left.filter((i) => toEn.has(i)).map((i) => i + 1).join('، ')}. حتى لو مثبتة، رجّع كل وحدة منها بـ fix مع سطورها، وt بالإنجليزي.` : '')));
+    const got = readJson(await ask(proofPrompt(pts, lines, left) + (k ? '' : offQ) + (left.some((i) => toEn.has(i)) ? `\n\nالعرض بالإنجليزي وهاي النقاط مكتوبة عربي: ${left.filter((i) => toEn.has(i)).map((i) => i + 1).join('، ')}. حتى لو مثبتة، رجّع كل وحدة منها بـ fix مع سطورها، وt بالإنجليزي.` : '')));
+    if (got && !k) A(got.off).forEach((x) => { const y = slides[Math.floor(+x) - 1]; if (y) off.add(y); });
     if (got) { by = 1; verdicts(got, pts.length, lines).forEach((x, i) => { if (!left.includes(i)) return; if (toEn.has(i) ? x.is === 'ok' || (x.is === 'fix' && (AR.test(x.t) || x.t.includes('|'))) : x.is === 'fix' && !sameShape(pts[i].t, x.t)) raw1.add(i); else v.set(i, x); }); }
   }
   // the code's word on each: proven only when its lines are about the same substance and hold its numbers
@@ -225,7 +232,7 @@ export async function prove(mode, raw, { secs, extra = [], topic = '', lang = ''
   // a slide's sources are the ones its points were proven from
   if (by && mode === 'deckfill') A(j.slides).forEach((s) => { if (s) s.src = []; });   // one with nothing proven names no source
   used.forEach((u, s) => { if (u.size) s.src = Array.from(u).sort((a, b) => a - b); });
-  if (mode === 'deckfill') j.slides = A(j.slides).filter((s) => s && A(s.pts || s.points).length);
+  if (mode === 'deckfill') { if (off.size) { rev.off = off.size; rev.cut += off.size; } j.slides = A(j.slides).filter((s) => s && !off.has(s) && A(s.pts || s.points).length); }
   if (mode === 'sum') j.secs = A(j.secs).filter((s) => s && (A(s.pts).length || (s.table && A(s.table.rows).length)));
   if (mode === 'poster') j.secs = A(j.secs).filter((s) => s && A(s.pts).length);
   // nothing proven is left of it

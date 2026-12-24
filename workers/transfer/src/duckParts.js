@@ -75,3 +75,20 @@ export function newIn(a, add) {
   const has = new Set(words(a));
   return String(add).split('\n').filter((l) => { const w = Array.from(new Set(words(l.replace(/^\s*(?:answer|الجواب)\s*:/i, '').replace(/\[\d+\]/g, '')))); return w.length && w.filter((x) => has.has(x)).length < w.length * 0.7; }).join('\n');
 }
+
+/* The options of a question: [{ l: 'B', t }] ; fewer than three → [] */
+export function optionsOf(q) {
+  const s = String(q || ''), at = Array.from(s.matchAll(/(?:^|[\s(])([a-eA-E])\s*[).\-:]\s*(?=\S)/g)), out = [];
+  at.forEach((m) => { if (m[1].toUpperCase() === 'ABCDE'[out.length]) out.push({ l: m[1].toUpperCase(), from: m.index + m[0].length, at: m.index }); });
+  return out.length < 3 ? [] : out.map((o, k) => ({ l: o.l, t: s.slice(o.from, k + 1 < out.length ? out[k + 1].at : undefined).split('\n')[0].trim() })).filter((o) => o.t);
+}
+// The answer chosen is none of them: «Montelukast» for a list that holds zafirlukast, since the notes name the first (owner, 2026-12-24)
+export function offOptions(q, a) {
+  const o = optionsOf(q), head = String(a || '').split('\n').find((l) => l.trim()) || '';
+  if (o.length < 3 || !/^[\s*]*(?:answer|الجواب|الإجابة)/i.test(head)) return false;
+  const has = new Set(words(head)), said = (x) => { const w = words(x.t); return !w.length || w.some((y) => has.has(y)); };
+  const l = ((head.match(/[:：]\W*([A-Ea-e])(?![\p{L}\p{N}])/u) || [])[1] || '').toUpperCase(), mine = o.find((x) => x.l === l);
+  // its letter, alone or with the words of that option
+  if (l) return !mine || (words(head.replace(/^[^:：]*[:：]/, '')).filter((w) => w.length > 3).length > 0 && !said(mine));
+  return !o.some(said);
+}

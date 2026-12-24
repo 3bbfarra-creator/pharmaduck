@@ -848,7 +848,8 @@ asthma: {
           ['تليّف كيسي مع مخاط قيحي|Cystic fibrosis', 'Dornase alfa', 'بيكسّر الـ DNA بالإفرازات القيحية فبيخفّ لزوجتها'],
           ['ربو الرياضة', 'SABA قبل الرياضة بـ 15 دقيقة', 'أو LTRA أو cromolyn للوقاية'],
           ['حساسية على المتحكّم مع IgE عالي', 'Omalizumab', 'بيمسك IgE الحر']] },
-        { k: 'key', sl: 'من المراجع', b: 'COPD مع نوبات رغم الموسّعات، وبدّك دوا **بيثبّط PDE4 انتقائياً**: **roflumilast** (سؤال فاينل).' }
+        { k: 'key', sl: 'من المراجع', b: 'COPD مع نوبات رغم الموسّعات، وبدّك دوا **بيثبّط PDE4 انتقائياً**: **roflumilast** (سؤال فاينل).' },
+        { k: 'key', sl: 'Alvarado-Gonzalez & Arce 2015، PMC4596263', b: 'مريض COPD معه arrhythmia: **muscarinic antagonist** مستنشق أولى من β2 agonist، لأن الـ β2 agonist ممكن يسرّع القلب ويزيد الـ arrhythmia. وهو بيسكّر muscarinic بس، مش nicotinic.' }
       ] }
   ],
   tip: 'المسعف SABA، المتحكّم ICS. LABA ما بيجي لحاله أبداً. الحامل: albuterol + budesonide. والثيوفيلين: 5–15 mg/L.'
