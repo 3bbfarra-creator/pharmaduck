@@ -416,7 +416,8 @@ export function groupGuard(a, groups, secs, own, asked) {
   const ill = forIll(asked, secs);
   const ok = (d) => ill(d) && !notForHer(asked, d.w) && !groups.some((k) => NEVER[k] && NEVER[k](d.w)) && allows(d), mine = new Set(found(`${asked}\n${own}`).map((d) => d.id)), said = subsOf(`${asked}\n${own}`);   // «باراسيتامول» too
   const isMine = (d) => mine.has(d.id) || meet(subsOf(d.w), said);
-  const askBan = bans(asked);
+  // «which of his drugs worsen it?»: what is named is what harms, unless the sentence offers it (2026-12-24)
+  const askBan = bans(asked), askHarm = /worsen|exacerbat|aggravat|precipitat|(?<!\p{L})(?:بت|بي|ب)(?:سوء|سيء|سو|ضر|زيد\S* سوء|اذي|أذي)(?!\p{L})/iu.test(asked.trim().split('\n').pop());
   const en = !/[\u0600-\u06FF]/.test(asked), and = en ? ' and ' : ' و', names = groups.map((k) => GROUPS[k][en ? 2 : 1]).join(and), alN = al.name(en).join(and);
   // forbidden there by name or by the source, not only unmentioned
   const never = (d) => notForHer(asked, d.w) || groups.some((k) => NEVER[k] && NEVER[k](d.w)) || allows.banned(d);
@@ -473,7 +474,7 @@ export function groupGuard(a, groups, secs, own, asked) {
       // «تأكد من حساسية السيفالوسبورين» offers nothing
       // and neither does «it is not a β-lactam»
       const told = (d) => (d.cls && role(d) !== 'offer' && ALLERGIC.test(x.slice(Math.max(0, d.at - 40), d.at))) || notOne(d, c);
-      const bad = ds.filter((d) => sick.includes(d) || (role(d) !== 'ban' && !told(d) && !(isMine(d) ? !safe : askBan && !safe) && !(al.any && isAllergen(al, d)) && !ok(d)));
+      const bad = ds.filter((d) => sick.includes(d) || (role(d) !== 'ban' && !told(d) && !(isMine(d) ? !safe : (askBan || (askHarm && role(d) !== 'offer')) && !safe) && !(al.any && isAllergen(al, d)) && !ok(d)));
       left += ds.length - bad.length - ds.filter((d) => !bad.includes(d) && ((isMine(d) && !safe) || role(d) === 'ban')).length;
       if (!bad.length) return c;
       sick.forEach((d) => { if (allergen(d)) cutAl++; else crossed.add(d.w); });
