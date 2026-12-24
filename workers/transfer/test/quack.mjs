@@ -1927,6 +1927,13 @@ await item(125, 'a question after a page is asked with the page whole', async ()
 });
 
 const PF = await from(path.join(SRC, 'duckProp.js'));
+await item(128, 'a bracket too many in a card\'s JSON loses nothing, and a drug a source forbids for all of a pregnancy is no option for her (2026-12-24)', async () => {
+  const P = await import('../src/duckProof.js'), ok = { slides: [{ n: 3, pts: [{ t: 'a ] } "b"' }] }, { n: 4, pts: [{ t: 'c' }] }] }, js = JSON.stringify(ok);
+  const q = 'حامل عندها حساسية شديدة من البنسلين ومعها التهاب بول، شو العلاج المناسب إلها؟', g = (a, t) => Gr.groupGuard(a, ['preg'], [{ h: 'الحامل', t }, { h: 'UTI in pregnancy', t: 'UTI in pregnancy: TMP-SMX, trimethoprim or nitrofurantoin.' }], '', q).a;
+  const ban = 'Trimethoprim | ممنوع، خصوصاً أول 3 شهور ؛ Nitrofurantoin | نتجنّبه قريب من الولادة: التهاب بول';
+  return all({ more: JSON.stringify(P.readJson(js + ']}}')) === js, odd: JSON.stringify(P.readJson(js.replace('}]},{', '}]}},{'))) === js, cut: (P.readJson('{"slides":[{"n":1,"pts":[{"t":"x"}]},{"n":2,"pts":[{"t":"y"}') || { slides: [] }).slides.length === 2, bad: P.readJson('no json') === null,
+    tmp: !/TMP/.test(g('الأدوية المناسبة هي Nitrofurantoin، أو TMP‑SMX', ban)) && /Nitrofurantoin/.test(g('الأدوية المناسبة هي Nitrofurantoin، أو TMP‑SMX', ban)) });
+});
 await item(127, 'a pregnant woman allergic to penicillin: «not a β-lactam» is no drug of the answer, and one only outside the notes is no answer (2026-12-24)', async () => {
   const q = 'What antibiotic suits cystitis in a pregnant lady who has a severe penicillin allergy?', s = [{ h: 'UTI in pregnancy', t: 'nitrofurantoin and cefalexin are the drugs of choice for cystitis in pregnancy' }], g = (a) => Gr.groupGuard(a, Gr.groupsOf(q), s, '', q).a;
   const en = 'Nitrofurantoin is a drug of choice for her and is not a β‑lactam‑type agent [1].', arb = 'الـ Nitrofurantoin مناسب لأنه مش من عيلة الـ β-lactam [1].';

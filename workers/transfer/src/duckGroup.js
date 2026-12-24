@@ -100,7 +100,11 @@ function backer(res, secs, own, strict = []) {
   });
   const about = (r, d) => r.ids.includes(d.id) || saysFam(d.w, r.s);
   // strict: what forbids it there wins over a row that only lists it
-  const banned = (d) => strict.length > 0 && rows.some((r) => r.ban && r.inRow && strict.some((re) => has(re, r.s)) && about(r, d));
+  // and so does «ممنوع» for the whole of a pregnancy («Trimethoprim: ممنوع، خصوصاً أول 3 شهور»), not «avoid near term»: TMP-SMX came back
+  // as an option with that very line under it (2026-12-24)
+  const whole = (r) => { const x = ar(r.s); return r.ban && /ممنوع|contraindicated/i.test(x) && (!/شهور|شهر|الثلث|الولاده|trimester|\bterm\b|delivery|labou?r/i.test(x) || /خصوص|especially|particularly/i.test(x)); };
+  const banned = (d) => (strict.length > 0 && rows.some((r) => r.ban && r.inRow && strict.some((re) => has(re, r.s)) && about(r, d)))
+    || (res.length === 1 && res[0] === GROUPS.preg[0] && rows.some((r) => r.g[0] && whole(r) && (about(r, d) || partsOf(d).some((w) => r.ids.includes(idOf(w))))));
   return Object.assign((d) => !banned(d) && res.every((_, k) => rows.some((r) => r.g[k] && !r.ban && about(r, d))), { banned });
 }
 
