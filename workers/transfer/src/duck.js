@@ -1018,7 +1018,10 @@ async function answer(env, day, prompt, img, sys, big, max = 1800, opt = {}) {
     let t;
     return Promise.race([...on.values(), new Promise((ok) => { t = setTimeout(() => ok(SLOW), Math.max(0, till - Date.now())); })]).finally(() => clearTimeout(t));
   };
-  for (const m of [...(env.NIGHT ? env.NIGHT.map((id) => CHAIN.find((x) => x.id === id)) : orderOf(opt.strong)), null]) {
+  // `after`: the writer's own provider comes last. Its other models used to be left out, and once the other providers' day was over nobody
+  // reviewed what Gemini wrote (17 of 20 answers on an allergy, 2026-12-24)
+  const order = env.NIGHT ? env.NIGHT.map((id) => CHAIN.find((x) => x.id === id)) : orderOf(opt.strong);
+  for (const m of [...(opt.after ? [...order.filter((x) => x.p !== opt.after), ...order.filter((x) => x.p === opt.after)] : order), null]) {
     if (m) {
       if ((opt.until && Date.now() > opt.until) || Date.now() >= end) break;
       on.set(m.id, one(m).then((got) => ({ id: m.id, got })));
@@ -1262,14 +1265,14 @@ function guarded(a, { secs, asked, full = asked, hist, own, web = false, first =
 }
 // dose: a risky question, so a dose no source has is taken out (duckDose.js); 'web' when the sources are web results
 const WHICH_DRUG = /(?:أي|اي|شو|which|what).{0,40}(?:مضاد|دوا|علاج|نعطي|antibiotic|drug|treat|give)/i;
-async function trust(env, day, { q, a, secs, file, seen, hist, p, verify, dose = '', asked = q, how = '', page = false }) {
+async function trust(env, day, { q, a, secs, file, seen, hist, p, id = '', verify, dose = '', asked = q, how = '', page = false }) {
   // the student's own picture or file is a source as the notes are
   const own = [seen, file ? file.t : ''].filter(Boolean).join('\n');
   let lc = lineCheck(a, secs, own);
   const srcText = [q, ...secs.map((d) => `${d.h} ${d.en || ''} ${d.t}`), file ? file.t : '', seen || '', ...hist.map((x) => x.q)].join('\n');
   let ver = null, cur = a, first;
   if (verify) {
-    const got = await answer(env, day, verifyPrompt(q, lc.a, secs, [seen ? `نص صورة الطالب:\n${seen}` : '', file ? `ملف الطالب:\n${partOf(file.t, asked, 6000)}` : ''].filter(Boolean).join('\n\n'), how), null, VERIFY_SYS, false, 1200, { strong: 'check', skip: new Set([p]), mine: !!(file || seen), within: env.NIGHT ? 40000 : WITHIN_VER, hedge: env.NIGHT ? 0 : HEDGE_SEE });
+    const got = await answer(env, day, verifyPrompt(q, lc.a, secs, [seen ? `نص صورة الطالب:\n${seen}` : '', file ? `ملف الطالب:\n${partOf(file.t, asked, 6000)}` : ''].filter(Boolean).join('\n\n'), how), null, VERIFY_SYS, false, 1200, { strong: 'check', after: p, not: id, mine: !!(file || seen), within: env.NIGHT ? 40000 : WITHIN_VER, hedge: env.NIGHT ? 0 : HEDGE_SEE });
     const bad = got ? verifyOf(got.a, lc.a) : null;
     // the notes decide (duckTrust.js applyVer): a correction quoted from them replaces the line, an unbacked line is left out
     if (bad && bad.off) return { off: bad.off };
@@ -1295,7 +1298,7 @@ const REP_DAY = 20;
 // stays (owner: «ما تمسح الجداول كلها»). shortcut: kept answers live a week, so this can go after 2026-12-31
 const REDO = /^(calcx|exam|deck|deckfill|ptitle|pwrite)$/;
 const PAGED = /(?:^|\s)\d{1,3}\s*[.)]\s.*\s\d{1,3}\s*[.)]\s/;   // a page of questions, on one line
-const redoneOf = (q, mode = '') => (REDO.test(mode) || riskyOf(mode, q) || asksOf(q).length > 1 || /metformin|glucophage|ميتفورمين|جلوكوفاج/i.test(q) ? '|f1224u' : caseOf(q) ? '|c1224' : /methadone|ميثادون|\bNn\b/i.test(q) ? '|f1223o' : '') + (!mode && PAGED.test(q) ? '|p1224' : '');
+const redoneOf = (q, mode = '') => (REDO.test(mode) || riskyOf(mode, q) || asksOf(q).length > 1 || /metformin|glucophage|ميتفورمين|جلوكوفاج/i.test(q) ? '|f1224v' : caseOf(q) ? '|c1224' : /methadone|ميثادون|\bNn\b/i.test(q) ? '|f1223o' : '') + (!mode && PAGED.test(q) ? '|p1224' : '');
 const sameQ = async (q) => new Request('https://duck.cache/same1/' + (await sha(q.split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(fold).join(' ') + '|' + q.replace(/[\p{L}\s؟?!,،]/gu, '') + (enAsked(q) ? '|en' : '') + redoneOf(q))));
 /* The message was asked before (owner, 2026-12-23: «الأسئلة المتشابهة بالمعنى تنجاوب من المحفوظ»): `r` the kept answer, in the same words or the same
    meaning (duckSame.js), `l` close ones, for suggestions. Not for a dose or a patient, here or in what was said before, nor for a message
@@ -1925,7 +1928,7 @@ async function duckOf(path, body, env, now, ip, origin) {
     }
     // another provider writes it again: the review left nothing that answers, or it only asked back a question the router had read
 // short, cites nothing, and holds no term and no number: it only wants the question again, however it says so
-    const asksBack = (a) => !hints && !page.length && (study || risky || file || seen) && !/\[\d/.test(a) && a.length < 260 && (/^[^\n.]{0,140}[?؟]/.test(a) || (!/[a-z]{3}|\d/i.test(a) && /سؤال|بعت|حدد|وض[ّ]?ح|question|specify/i.test(a)) || /سؤال محدد|ت?حدّ?د ?لي/.test(a));
+    const asksBack = (a) => !hints && !page.length && (study || risky || file || seen) && !/\[\d/.test(a) && a.length < 260 && (/^[^\n.]{0,140}[?؟]/.test(a) || (!/[a-z]{3}|\d/i.test(a) && /سؤال|بعت|حدد|وض[ّ]?ح|question|specify|please (?:provide|share|tell)/i.test(a)) || /^[\s*]*(?:please|could you)\s+(?:provide|share|tell|give)/i.test(a) || /سؤال محدد|ت?حدّ?د ?لي/.test(a));
     const qx = mean && q.length < 40 ? `${q} ${mean}` : q;   // «ارجع جاوبني عادي»: the question is in the router's reading
     // The dose asked for is in no source, or no drug it gave has a source for this patient: what is left of the answer is not one
     // (owner, 2026-12-22). Trusted sites are searched at once, and it is answered from them with their links
@@ -1951,8 +1954,8 @@ async function duckOf(path, body, env, now, ip, origin) {
         if (!g || asksBack(clean(g))) return null;
         let r2 = clean(g);
         r2 = dropWords(r2, strayWords(r2, q + ws.map((d) => d.t).join(' ')));
-        const t2 = await lap('check', trust(env, day, { q: mean ? `${q}\n(المقصود: ${mean})` : q, a: tidyRefs(r2), secs: ws, hist, p: g.p, verify: true, dose: 'web', asked: q, how: hway }));
-        return t2.off || t2.noDrug || hollow(t2.a, r2, q, isDoseNote) || (asksDose ? !hasAmount(t2.a) : !(isSpecial(qx) && offersAny(r2, qx) ? offersAny(t2.a, qx) : subsOf(t2.a).size)) ? null : t2;
+        const t2 = await lap('check', trust(env, day, { q: mean ? `${q}\n(المقصود: ${mean})` : q, a: tidyRefs(r2), secs: ws, hist, p: g.p, id: g.by, verify: true, dose: 'web', asked: q, how: hway }));
+        return t2.off || t2.noDrug || hollow(t2.a, r2, q, isDoseNote) || (asksDose ? !hasAmount(t2.a) : !(isSpecial(qx) && (asksDrug(q) || offersAny(r2, qx)) ? offersAny(t2.a, qx) : subsOf(t2.a).size)) ? null : t2;
       };
       let g = await lap('write', write()), t2 = await check1(g);
       // the sources are there and this writer did not use them: another one, once
@@ -1994,19 +1997,19 @@ async function duckOf(path, body, env, now, ip, origin) {
       const n = none(q); return [200, { ...n, a: asksDose ? NO_DOSE(q) : n.a, left: await back() }];
     };
     if (canWeb) { const g0 = guarded(tidyRefs(raw), { secs, asked: q, full: `${q}\n${mean}`, hist, own: '' }), r = await seek(lost(raw, g0), g0.lc.a); if (r) return r; }
-    if (!done) tr = await lap('check', trust(env, day, { q: mean ? `${q}\n(المقصود: ${mean})` : q, a: tidyRefs(raw), secs, file, seen, hist, by: got.by, p: got.p, verify: risky || story, dose, asked: q, how: hway, page: page.length > 0 }));
+    if (!done) tr = await lap('check', trust(env, day, { q: mean ? `${q}\n(المقصود: ${mean})` : q, a: tidyRefs(raw), secs, file, seen, hist, by: got.by, p: got.p, id: got.by, verify: risky || story, dose, asked: q, how: hway, page: page.length > 0 }));
     if (tr.off) {
       // a file, a picture or a tool keeps its own sources, so its answer is not written again: checked by code only
       const r = !file && !seen && !img && !mode && !pairs.length && !page.length ? await lap('redo', redo(env, day, origin, { q, off: tr.off, hist, how: hway, mem })) : null;
       if (!mode && !env.EXAM) await missed(env, now, { q, prev: hist.length ? hist[hist.length - 1].q : '', what: 'off', did: tr.off });
       if (r) { got = r.got; src2 = r.secs; raw = clean(r.got); }
-      tr = await trust(env, day, { q, a: r ? tidyRefs(clean(r.got)) : tidyRefs(raw), secs: r ? r.secs : secs, file, seen, hist, p: got.p, verify: false, dose, page: page.length > 0 });
+      tr = await trust(env, day, { q, a: r ? tidyRefs(clean(r.got)) : tidyRefs(raw), secs: r ? r.secs : secs, file, seen, hist, p: got.p, id: got.by, verify: false, dose, page: page.length > 0 });
     }
     // another provider writes it again
     const again = async (say2 = '') => {
       const g = await lap('again', ask({ check: false, more: say2 + 'جاوب عن السؤال مباشرة، وما ترد بسؤال. جرعة أو رقم مش بالمقاطع ما تكتبه: احكي الجواب بدونه (مثلاً اسم الدواء وليش).' + (file || seen ? ' المرفق وصل ونصه موجود فوق: جاوب منه، وما تطلبه.' : '') }, big, max, { strong: lead(), mine: !!(file || seen), skip: new Set([got.p]), hedge: big ? 0 : HEDGE_HARD, until: Date.now() + 25000 }));
       if (!g) return null;
-      const r2 = page.length ? numbered(page, clean(g)) : clean(g), t2 = await lap('check', trust(env, day, { q: mean ? `${q}\n(المقصود: ${mean})` : q, a: tidyRefs(r2), secs, file, seen, hist, p: g.p, verify: true, dose, asked: q, how: hway, page: page.length > 0 }));
+      const r2 = page.length ? numbered(page, clean(g)) : clean(g), t2 = await lap('check', trust(env, day, { q: mean ? `${q}\n(المقصود: ${mean})` : q, a: tidyRefs(r2), secs, file, seen, hist, p: g.p, id: g.by, verify: true, dose, asked: q, how: hway, page: page.length > 0 }));
       // a drug for this patient was all it had, and it went: trusted sites are asked, not what is left of it
       return t2.off || asksBack(t2.a) || hollow(t2.a, r2, q, isDoseNote) || (canWeb && isSpecial(qx) && offersAny(r2, qx) && !offersAny(t2.a, qx)) ? null : { g, t: t2 };
     };
@@ -2038,7 +2041,7 @@ async function duckOf(path, body, env, now, ip, origin) {
         quoted = false;
         const l = gone.map((x) => `${x.n}. ${x.t}`).join('\n');
         const g = await lap('left out', answer(env, day, promptOf(l, at, [], mode, { how: hway, en, more: PAGE_ASK(gone) }), null, undefined, false, 1200, { strong: 'hard', mine: !!own, skip: new Set([got.p]), hedge: HEDGE_HARD, within: 14000 }));
-        const c = g ? numbered(gone, clean(g)) : '', t2 = c ? (await trust(env, day, { q, a: tidyRefs(c), secs: at, file, seen, hist, p: g.p, verify: false, dose, asked: q, how: hway, page: true })).a : '';
+        const c = g ? numbered(gone, clean(g)) : '', t2 = c ? (await trust(env, day, { q, a: tidyRefs(c), secs: at, file, seen, hist, p: g.p, id: g.by, verify: false, dose, asked: q, how: hway, page: true })).a : '';
         const ls = t2.split('\n').filter((x) => x.trim() && unanswered(gone, x).length < gone.length);
         b = [b.trim(), ...gone.map((x) => ls.find((y) => !unanswered([x], y).length) || noItem(x, en || isEn(q)))].filter(Boolean).join('\n');
       }
@@ -2046,7 +2049,7 @@ async function duckOf(path, body, env, now, ip, origin) {
       if (left.length) {
         quoted = false;
         const g = await lap('left out', answer(env, day, promptOf(q, at, hist, web || web2 ? 'web' : '', { how: hway, mean, mem, parts, more: `جاوب عن هالجزء بس: ${left.map((x) => `«${x}»`).join(' و')}. باقي السؤال انجاوب قبل، فما تعيده ولا تقدّم له. سطر أو سطرين مع رقم المصدر، واللي مش بالمقاطع ما تكتبه من عندك إذا كان جرعة أو رقم.` }), null, undefined, false, 900, { strong: lead(), mine: false, hedge: HEDGE_HARD, within: 14000 }));
-        const c = g ? clean(g) : '', add = c && !asksBack(c) ? (await trust(env, day, { q, a: tidyRefs(c), secs: at, hist, p: g.p, verify: false, dose, asked: q, how: hway })).a.trim() : '';
+        const c = g ? clean(g) : '', add = c && !asksBack(c) ? (await trust(env, day, { q, a: tidyRefs(c), secs: at, hist, p: g.p, id: g.by, verify: false, dose, asked: q, how: hway })).a.trim() : '';
         // the part had its answer above, in other words: only what the second one adds is put under it, never the answer twice (2026-12-24)
         const more = add && !hollow(add, c, q, isDoseNote) ? newIn(b, add) : null;
         // «which drug?» with one offered above has its answer: «no source for this part» under it would take it back

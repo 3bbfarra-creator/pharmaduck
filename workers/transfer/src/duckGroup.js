@@ -64,6 +64,9 @@ const CONDS = [/ضغط(?! (?:ال)?عين)|hypertens|blood pressure/i, /سكري
 export const condsOf = (s) => { const x = ar(s); return [...illsOf(s), ...CONDS.map((re, i) => (re.test(x) ? ILLS.length + i : -1)).filter((i) => i >= 0)]; };
 export const isInfection = (k) => k < ILLS.length;
 export const illsOf = (s) => { const x = ar(s); return ILLS.map((re, i) => (re.test(x) ? i : -1)).filter((i) => i >= 0); };
+// what an antibiotic cannot reach, whatever a passage says of its safety («aztreonam suits a penicillin allergy» made it the drug for a skin
+// infection): the notes have aztreonam «Gram-ve only» and nitrofurantoin for the urine only; daptomycin is inactive in the lung
+const OUT_OF = [[/aztreonam|tigemonam|monobactam/i, (w) => w.some((i) => i >= 1 && i <= 3)], [/nitrofuran|fosfomycin|methenamine/i, (w) => !w.includes(0)], [/daptomycin/i, (w) => w.includes(0) || w.includes(1)], [/vancomycin|telavancin/i, (w) => w.includes(0)]];
 function forIll(asked, secs) {
   const want = illsOf(asked), seen = new Map();
   if (!want.length) return () => true;
@@ -74,7 +77,7 @@ function forIll(asked, secs) {
       found(u).forEach((x) => seen.set(x.id, seen.get(x.id) || !last.length || last.some((i) => want.includes(i))));
     });
   });
-  return (d) => seen.get(d.id) !== false;
+  return (d) => seen.get(d.id) !== false && !OUT_OF.some(([re, no]) => re.test(d.w || d.cls || '') && no(want));
 }
 function backer(res, secs, own, strict = []) {
   const has = (re, s) => re.test(ar(s));
@@ -385,7 +388,7 @@ export function groupGuard(a, groups, secs, own, asked) {
   const say = (d) => { const w = d.cls || d.w.replace('trimoxazole', 'TMP-SMX'); return /^[a-z]/.test(w) && !d.cls ? w[0].toUpperCase() + w.slice(1) : w; };
   const list = (ds, or) => { const l = Array.from(new Set(ds.map(say))); return l.length < 2 ? l.join('') : `${l.slice(0, -1).join(en ? ', ' : '، ')}${en ? (or ? ' or ' : ' and ') : or ? ' أو ' : ' و'}${l[l.length - 1]}`; };
   const retold = (s, ds) => {
-    const yes = ds.filter(({ d, r }) => r !== 'ban' && !d.cls && !allergen(d) && !cross(d, '') && ok(d) && !(isMine(d) && r !== 'offer')).map((x) => x.d), no = ds.filter(({ d, r }) => r === 'ban' && !(al.any && isAllergen(al, d))).map((x) => x.d);
+    const yes = ds.filter(({ d, r }) => r !== 'ban' && !d.cls && !allergen(d) && !cross(d, '') && ok(d) && !(isMine(d) && r !== 'offer')).map((x) => x.d), no = ds.filter(({ d, r }) => r === 'ban' && !(al.any && isAllergen(al, d)) && (never(d) || cross(d, ''))).map((x) => x.d);   // not one the sentence only seemed to forbid
     const who = [names, alN].filter(Boolean).join(and), refs = Array.from(new Set(s.match(/\[\d{1,2}\]/g) || [])).join('');
     return [yes.length ? (en ? `${list(yes, true)} ${new Set(yes.map(say)).size > 1 ? 'are options' : 'is an option'} in ${who}` : `${list(yes, true)} من الخيارات ${who}`) : '',
       no.length ? (en ? `${yes.length ? 'avoid' : 'Avoid'} ${list(no)}${yes.length ? '' : ` in ${who}`}` : `بنتجنّب ${list(no)}${yes.length ? '' : ` ${who}`}`) : ''].filter(Boolean).join(en ? '; ' : '، و') + (yes.length || no.length ? `${refs ? ' ' + refs : ''}.` : '');
