@@ -281,7 +281,7 @@ export const pickOf = (a) => ((String(a).match(/(?:^|\n)[\s*]*(?:answer|الجو
 export const riskyOf = (mode, q) => RISKY_MODES.has(mode) || (!mode && RISKY_RE.test(ar(q)));
 
 /* ---------- 8. a second model reads the answer against the sources ---------- */
-export const VERIFY_SYS = [
+const VERIFY = [
   'إنت مراجع علمي صارم لأجوبة مساعد دراسة لطلاب الجامعة. ما تكتب جواب جديد.',
   'ردّك JSON بس، كائن واحد بالشكل: {"bad":[{"n":رقم السطر,"why":"السبب بجملة قصيرة","fix":"السطر نفسه مصحّح كامل، بنفس لغته وشكله وأرقام مقاطعه","quote":"جملة منسوخة حرفياً من المصادر بتثبت التصحيح"}]} بدون أي كلام قبله أو بعده وبدون ```.',
   'أول إشي: هل الجواب عن نفس الإشي اللي سأله الطالب؟ إذا فهم السؤال أو كلمة فيه بمعنى تاني (كلمة إلها معنيين)، زيد بالكائن "off":"شو قصد الطالب فعلاً، بجملة كاملة واضحة". إذا الجواب عن السؤال نفسه، ما تكتب off.',
@@ -291,9 +291,13 @@ export const VERIFY_SYS = [
   'إذا السؤال عن مريض: اقرا قصته كلها. دوا مختار إله ومن أعراضه الجانبية أو موانعه نفس المشكلة اللي صارت معه أو معه هلأ، وفي خيار تاني بيعالج مرضه بدونها: الاختيار غلط، وكمان كل سطر بيحكي إنه آمن إله.',
   'سطر صح، أو مش متأكد منه، أو ناقص بس مش غلط: ما تحطه. إذا كله صح: {"bad":[]}.',
   'المصادر هي المرجع الأول؛ إذا السطر من برّا المصادر احكم عليه من المعلومات الثابتة بكتب المادة.',
-].join('\n');
-export function verifyPrompt(q, a, secs, extra = '', how = '') {
-  const ctx = secs.map((d, k) => `[${k + 1}] ${d.s} · ${d.h}\n${d.t}`).join('\n\n');
+];
+export const VERIFY_SYS = VERIFY.join('\n');
+// for an ordinary question: without the rules on an attachment and on a patient
+export const VERIFY_LIGHT = VERIFY.filter((x) => !/^إذا مع المصادر|^إذا السؤال عن مريض/.test(x)).join('\n');
+// short: only the passages the answer cites
+export function verifyPrompt(q, a, secs, extra = '', how = '', short = false) {
+  const ctx = secs.map((d, k) => (short && hasRefs(a) && !String(a).includes(`[${k + 1}]`) ? '' : `[${k + 1}] ${d.s} · ${d.h}\n${d.t}`)).filter(Boolean).join('\n\n');
   const num = String(a).split('\n').map((l, k) => (l.trim() ? `${k + 1}: ${l}` : '')).filter(Boolean).join('\n');
   return `المصادر:\n${ctx || '(ما في)'}\n${extra ? '\n' + extra + '\n' : ''}\nسؤال الطالب:\n${q}${how ? `\n\nطريقة المساعدة اللي طلبها الطالب: ${how}. إذا طلب تلميحات بس، الجواب مخبّى عن قصد: ما تعتبره ناقص ولا off، وما تكتب الجواب النهائي بأي fix.` : ''}\n\nالجواب (كل سطر برقمه):\n${num}`;
 }
