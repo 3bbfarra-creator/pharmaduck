@@ -85,10 +85,10 @@ const PageLoading = () => (
 
 let loading = null;
 /* the shared look of every challenge's «شرح» (public/challenge/notes-blocks.js, 2026-12-04): loaded before a challenge's data */
-const NB_V = '20261224c';   // 20261224c: 62 مشهد جديد · 20261224b: حركات القوالب والمشاهد الجديدة · 20261224a: اسم مرجع فيه رقم PMC · 20261223a: اسم المرجع بدل «slides» · 20261222b: زر «شوف التخطيط» · 20261222a: نصوص المشاهد بتتنسخ · 20261216a: تحدي تصميم الدواء ومشاهده · a (2026-12-15): وسم «من المراجع» بدون «ش»
+const NB_V = '20261224d';   // 20261224d: حركات القوالب زي الارتفاكت بالزبط · 20261224c: 62 مشهد جديد · 20261224b: حركات القوالب والمشاهد الجديدة · 20261224a: اسم مرجع فيه رقم PMC · 20261223a: اسم المرجع بدل «slides» · 20261222b: زر «شوف التخطيط» · 20261222a: نصوص المشاهد بتتنسخ · 20261216a: تحدي تصميم الدواء ومشاهده · a (2026-12-15): وسم «من المراجع» بدون «ش»
 // «ريش الاحتفال» (2026-12-06): cheer.js comes with the shared files of every challenge; it never holds a challenge up
 let cheerLoading = null;
-const loadCheer = () => { if (!cheerLoading && !window.pdCheer) cheerLoading = loadScript('/challenge/cheer.js?v=20261224a').catch(() => { cheerLoading = null; }); };
+const loadCheer = () => { if (!cheerLoading && !window.pdCheer) cheerLoading = loadScript('/challenge/cheer.js?v=20261224b').catch(() => { cheerLoading = null; }); };
 const loadNotes = () => { loadCheer(); return loadScript(`/challenge/notes-blocks.js?v=${NB_V}`); };
 if (typeof window !== 'undefined') window.pdLoadNotes = loadNotes;   // «ابني تحدي»: the builder's preview shows the notes like the real page
 const loadScript = (src) => new Promise((resolve, reject) => {
@@ -1162,7 +1162,7 @@ const MINI_TIMEOUT = 20000;
 const loadMini = (id) => {
   if (window.pdMini && window.pdMini[id]) return Promise.resolve(window.pdMini[id]);
   if (!miniLoading[id]) {
-    const v = '20261224b';   // 2026-12-24 a: أنبوب المستوى بفاحص الدواءين · 2026-12-22 a: شريط تخطيط القلب بمستشفى البطة · 2026-12-17 a: أصوات الطوارئ أخف عالنت الضعيف، أسئلة المريض للمريض نفسه، أقسام المستشفى سوا · 2026-12-16 a: أصوات الطوارئ بتنزل أول ما تبلّش المناوبة (التليفون كان بيضل على hospital.js القديم لأن الرقم ما تغيّر) · 2026-12-15 a: «اقرأ الشرح» بيلاقي القسم دايماً · bumped 2026-12-12 (f: الصيدلية المزحومة بتبعت تقدّمها لما تسكّر; e: أزرار تداخل ولا آمن زي السحب; d: line icons بدوا اليوم وتداخل ولا آمن، والصيدلية المزحومة بتضل 3D; c: line icons بدل الإيموجي بالمستشفى; b: «سنة خامسة؟» وتسمّم جماعي بقسم السموم; a: «☠️ قسم السموم» بمستشفى البطة); 2026-12-11 (a: «مستشفى البطة» roles: the pharmacist suggests to the team, صيدلية الطوارئ, اجتماع الفريق الطبي, real ward names); 2026-12-08 (h: «مستشفى البطة», i: its diagnosis ward, j: lessons, second chances, more patients, k: «📘 يعني شو؟», l: ER questions, doctor calls, shift report) so every player gets fresh game files
+    const v = '20261224c';   // 2026-12-24 c: أنبوب الدم زي الارتفاكت · a: أنبوب المستوى بفاحص الدواءين · 2026-12-22 a: شريط تخطيط القلب بمستشفى البطة · 2026-12-17 a: أصوات الطوارئ أخف عالنت الضعيف، أسئلة المريض للمريض نفسه، أقسام المستشفى سوا · 2026-12-16 a: أصوات الطوارئ بتنزل أول ما تبلّش المناوبة (التليفون كان بيضل على hospital.js القديم لأن الرقم ما تغيّر) · 2026-12-15 a: «اقرأ الشرح» بيلاقي القسم دايماً · bumped 2026-12-12 (f: الصيدلية المزحومة بتبعت تقدّمها لما تسكّر; e: أزرار تداخل ولا آمن زي السحب; d: line icons بدوا اليوم وتداخل ولا آمن، والصيدلية المزحومة بتضل 3D; c: line icons بدل الإيموجي بالمستشفى; b: «سنة خامسة؟» وتسمّم جماعي بقسم السموم; a: «☠️ قسم السموم» بمستشفى البطة); 2026-12-11 (a: «مستشفى البطة» roles: the pharmacist suggests to the team, صيدلية الطوارئ, اجتماع الفريق الطبي, real ward names); 2026-12-08 (h: «مستشفى البطة», i: its diagnosis ward, j: lessons, second chances, more patients, k: «📘 يعني شو؟», l: ER questions, doctor calls, shift report) so every player gets fresh game files
     const files = (MINI_DATA[id] || [`${id}-data`]).concat(id);   // the game's own file loads last
     const state = files.map((f) => ({ f, ok: false }));
     // every file downloads at the same time (not one after another); async=false still runs them in this order
@@ -1238,7 +1238,7 @@ const GAMES = [
 ];
 const ICON_PLAY = {   // each game's icon does what its game does
   dod: [{ transform: 'rotateX(0)' }, { transform: 'rotateX(180deg)' }, { transform: 'rotateX(360deg)' }],                                                              // the letter tile turns
-  ddi: [{ transform: 'none' }, { transform: 'translateY(-14px)', offset: 0.35 }, { transform: 'translateY(7px) scale(1.15)', offset: 0.65 }, { transform: 'none' }],   // the bolt strikes
+  ddi: [{ transform: 'none' }, { transform: 'translateY(-14px)' }, { transform: 'translateY(7px) scale(1.15)' }, { transform: 'none' }],   // the bolt strikes
   rush: [0, -9, 8, -5, 3, 0].map((x) => ({ transform: `translateX(${x}px)` })),                                                                                         // the shop is pushed around
   hosp: [1, 1.2, 1, 1.14, 1].map((x) => ({ transform: `scale(${x})` })),                                                                                                // the heart beats
   any: [{ transform: 'none' }, { transform: 'scale(1.25) rotate(-8deg)' }, { transform: 'none' }],
@@ -1270,10 +1270,10 @@ const GamesPage = () => {
   // «أيقونة اللعبة بتلعب قبل ما تفوت» (2026-12-24): the game's files start loading at the tap; a second tap goes in at once
   const going = useRef('');
   const start = (g, e) => {
-    if (g.y5note) { play(e.currentTarget.closest('.pd-hub-card').querySelector('.pd-hub-ic'), ICON_PLAY.hosp, 700); setY5Note(g); return; }
+    if (g.y5note) { play(e.currentTarget.closest('.pd-hub-card').querySelector('.pd-hub-ic'), ICON_PLAY.hosp, 800); setY5Note(g); return; }
     const mini = { dod: 'dod', ddi: 'ddi', rush: 'rush' }[g.k];
     if (mini) loadMini(mini).catch(() => {});   // the game's own page reports a file that did not come
-    const a = going.current !== g.k && play(e.currentTarget.closest('.pd-hub-card').querySelector('.pd-hub-ic'), ICON_PLAY[g.k] || ICON_PLAY.any, 420);
+    const a = going.current !== g.k && play(e.currentTarget.closest('.pd-hub-card').querySelector('.pd-hub-ic'), ICON_PLAY[g.k] || ICON_PLAY.any, { dod: 700, ddi: 460, hosp: 800 }[g.k] || 420);
     going.current = g.k;
     if (a) a.finished.then(() => navigate(g.to), () => {}); else navigate(g.to);
   };
@@ -1293,7 +1293,7 @@ const GamesPage = () => {
                   <b>{en ? g.titleEn : g.title}{isFresh(g.added) && <span className="pd-hub-new">{t('pd.new')}</span>}</b>
                   <small>{line(g)}</small>
                 </div>
-                <span className="pd-hub-ic" aria-hidden="true">{g.icon}</span>
+                <span className="pd-hub-ic game" aria-hidden="true">{g.icon}</span>
               </div>
               <div className="pd-hub-btns">
                 {editing
@@ -1587,7 +1587,7 @@ const ChallengesPage = () => {
             <section key={g} className="pd-hub-sec">
               <h2 className="pd-hub-h">
                 <button type="button" className="pd-hub-fold" aria-expanded={open} onClick={() => toggleFold(g)}>
-                  <span>{label}</span><span className="n" dir="ltr">{list.length}</span><span className={'chev' + (en ? ' ltr' : '') + (open ? ' on' : '')} aria-hidden="true" />
+                  <span>{label}</span><span className="n" dir="ltr">{list.length}</span><span className={'chev' + (open ? ' on' : '')} aria-hidden="true" />
                 </button>
               </h2>
               <Fold open={open}><div className="pd-hub-tiles">{list.map((it, i) => tile(it, i))}</div></Fold>

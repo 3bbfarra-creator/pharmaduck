@@ -1,7 +1,7 @@
 import React, { useMemo, useState, useEffect, useRef } from 'react';
 import { Copy, Check, Scale, Search, ChevronDown } from 'lucide-react';
 import { DOSE_DRUGS, CATS } from '@/data/doseDrugs.js';
-import { play } from '@/lib/anim';
+import { play, whenSeen } from '@/lib/anim';
 
 /* «حساب الجرعات» (2026-11-27): the home page's third tab. Arabic only, follows the site theme (dark / html.pd-light).
    Built from the student's embed (pharmaduck-age-dose-embed-v2.html): same idea (age → APLS weight → mL), with the
@@ -84,19 +84,23 @@ export function computeDose(drug, lvIdx, a, wAct) {
 
 function Box({ k, children }) { return <div className={`pdc-box ${k}`}>{children}</div>; }
 
-/* the dose in an oral syringe, to scale (2026-12-24): the smallest of 1, 5, 10 and 20 mL that holds it */
+/* «السرنجة بتتعبّى للجرعة» (2026-12-24): the dose beside its number, to scale: the smallest syringe of 1, 5, 10 and 20 mL
+   that holds it, a mark at every fifth. The number itself is there at once and never counts. */
 function Syringe({ ml }) {
-  const cap = [1, 5, 10, 20].find((c) => ml <= c);
+  const cap = [1, 5, 10, 20].find((c) => ml <= c), v = cap ? ml / cap : 0;
+  const svg = useRef(null);
+  useEffect(() => whenSeen(svg.current, () => {
+    play(svg.current.querySelector('.l'), [{ transform: 'scaleX(.05)' }, { transform: `scaleX(${v})` }], 850, 150);
+    play(svg.current.querySelector('.g'), [{ transform: 'translateX(4.8px)' }, { transform: `translateX(${v * 96}px)` }], 850, 150);
+  }), [v, cap]);
   if (!cap) return null;
-  const v = ml / cap;
   return (
-    <svg className="pdc-syr" viewBox="0 0 276 50" role="img" aria-label={`سرنجة ${cap} مل معبّاية لحد ${f2(ml)} مل`}>
-      <path d="M2 17h12v-4h6v18h-6v-4H2z" className="b" />
-      <rect x="20" y="8" width="120" height="28" rx="3" className="b" />
-      <rect x="20" y="9" width="120" height="26" className="l" style={{ transform: `scaleX(${v})` }} />
-      <g className="p" style={{ transform: `translateX(${v * 120}px)` }}><rect x="19" y="9" width="6" height="26" rx="2" /><rect x="25" y="18" width="118" height="8" /><rect x="142" y="7" width="6" height="30" rx="3" /></g>
-      {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => <path key={i} d={`M${20 + i * 12} 36v-${i % 5 ? 5 : 10}`} className="t" />)}
-      {[0.5, 1].map((k) => <text key={k} x={20 + k * 120} y="48" textAnchor="middle">{f1(cap * k)}</text>)}
+    <svg ref={svg} className="pdc-syr" viewBox="0 0 172 50" role="img" aria-label={`سرنجة ${cap} مل معبّاية لحد ${f2(ml)} مل`}>
+      <rect x="20" y="10" width="100" height="30" rx="5" className="o" strokeWidth="2" />
+      <rect x="22" y="12" width="96" height="26" className="l" style={{ transform: `scaleX(${v})` }} />
+      <g className="g" style={{ transform: `translateX(${v * 96}px)` }}><rect x="19" y="12" width="6" height="26" className="i" /><rect x="25" y="22" width="44" height="6" className="m" /><rect x="67" y="12" width="5" height="26" rx="2" className="m" /></g>
+      <path d="M20 25H4" className="o" strokeWidth="4" />
+      {[1, 2, 3, 4].map((i) => <path key={i} d={`M${22 + i * 19.2} 10v7`} className="o" strokeWidth="1.5" />)}
     </svg>
   );
 }
@@ -131,15 +135,17 @@ export default function DoseCalculator() {
     ...(r.capped ? [<>الجرعة المحسوبة (<Ltr>{f1(r.raw)} mg/day</Ltr>) أعلى من الحد ({r.why.join(' + ')}) — <b>نزّلناها تلقائياً.</b></>] : []),
   ] : [];
 
-  // «التنبيه بيلفت النظر» (2026-12-24): a warning that was not there a moment ago drops in, and the box's edge beats once
+  // «التنبيه بيلفت النظر» (2026-12-24): a warning that was not there a moment ago drops in, and its sign beats once
   const alertIds = r && !r.stop ? [r.est && (r.d.m !== 'fx' || r.d.needW) && 'est', ...r.warn, r.capped && 'cap'].filter(Boolean).join('|') : '';
   const alertBox = useRef(null), alertWas = useRef(null);
   useEffect(() => {
     const was = alertWas.current;
     alertWas.current = alertIds;
     if (was === null || !alertIds.split('|').some((x) => x && !was.split('|').includes(x))) return;
-    play(alertBox.current, [{ transform: 'translateY(-26px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 420);
-    play(alertBox.current && alertBox.current.querySelector('.pdc-beat'), [{ opacity: 0, transform: 'none' }, { opacity: 1, transform: 'none', offset: 0.3 }, { opacity: 0, transform: 'scale(1.03, 1.12)' }], 620, 300);
+    whenSeen(alertBox.current, () => {
+      play(alertBox.current, [{ transform: 'translateY(-24px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 400);
+      play(alertBox.current && alertBox.current.querySelector('svg'), [{ transform: 'none' }, { transform: 'scale(1.35)' }, { transform: 'none' }], 480, 420);
+    });
   }, [alertIds]);
 
   // phones: a small bar at the bottom shows the dose while the result card is off screen
@@ -253,16 +259,16 @@ export default function DoseCalculator() {
                     <div className="pdc-top">
                       <div className="pdc-dose">
                         <small className="pdc-dn"><bdi dir="ltr">{drug.n}</bdi>{r.lv ? <span className="pdc-dn-lv"> · <bdi dir="auto">{r.lv.n}</bdi></span> : null}</small>
-                        <div className="pdc-bigrow"><div className="pdc-big"><Ltr>{f2(r.ml)} mL</Ltr></div><Syringe ml={r.ml} /></div>
+                        <div className="pdc-bigrow" dir="ltr"><Syringe ml={r.ml} /><div className="pdc-big"><Ltr>{f2(r.ml)} mL</Ltr></div></div>
                         <p className="pdc-line"><Ltr>{f2(r.mg)} mg</Ltr>{r.d.dn ? ` ${r.d.dn}` : ''}<i>·</i>{r.every}{r.once || r.prn ? '' : <><i>·</i>{r.days} {r.days > 10 ? 'يوم' : 'أيام'}</>}</p>
                       </div>
                       <button type="button" className="pdc-copy" onClick={copy}>{copied ? <Check size={16} /> : <Copy size={16} />}{copied ? 'تم النسخ' : 'نسخ'}</button>
                     </div>
                     {alerts.length > 0 && (
                       <div className="pdc-box warn pdc-alerts" ref={alertBox}>
-                        <i className="pdc-beat" aria-hidden="true" />
-                        <b>⚠️ انتبه</b>
-                        <ul>{alerts.map((x, i) => <li key={i}>{x}</li>)}</ul>
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 2.5 20h19zM12 10v4m0 3v.1" /></svg>
+                        <div><b>انتبه</b>
+                          <ul>{alerts.map((x, i) => <li key={i}>{x}</li>)}</ul></div>
                       </div>
                     )}
                     <div className="pdc-tiles">
