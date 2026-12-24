@@ -1179,7 +1179,7 @@ async function find(env, origin, { q, parts = [], ids = [], more = '', page = []
   }
   // a page: the closest slides of each question, by code, so none is left without its own whatever the small model picks (or when it is out)
   if (page.length) {
-    const own = (await Promise.all(lines.map((x) => library(env, x, 0, origin)))).map((l) => l[0]).filter(Boolean);
+    const got = await Promise.all(lines.map((x) => library(env, x, 0, origin))), own = [0, 1].flatMap((k) => got.map((l) => l[k])).filter(Boolean);
     const l = [...own, ...(use ? use.map((k) => cands[k]) : notes.slice(0, 2))];
     return Object.assign(await widen(env, l.filter((d, k) => l.findIndex((y) => y.i === d.i) === k).slice(0, max), lines.join(' ')), { poor: poor || !use });
   }
@@ -1723,7 +1723,7 @@ async function duckOf(path, body, env, now, ip, origin) {
       }
       // a picture with several questions is searched one question at a time, or the first one's subject takes every place
       const asked = seen.split(/\n(?=\W*(?:question|q|سؤال|السؤال)?\s*\d{1,3}\s*(?:[.):-]|\n))/i).map((x) => norm(x).slice(0, 500)).filter((x) => x.length > 30);
-      found = await find(env, origin, { q: sq, parts: parts.length || asked.length < 2 ? parts : asked.slice(0, 4), ids, page: page.map((x) => x.t), more: [page.length ? '' : seen, file ? partOf(file.t, q, 800) : ''].filter(Boolean).join('\n') });
+      found = await find(env, origin, { q: sq, parts: parts.length || asked.length < 2 ? parts : asked.slice(0, 4), ids, page: page.map((x) => x.t.replace(/\s[a-e][.)]\s*(?:true|false)\b/gi, '')), more: [page.length ? '' : seen, file ? partOf(file.t, q, 800) : ''].filter(Boolean).join('\n') });
     } catch (e) { ids = ids.slice(0, MAX_IDS); /* the word search alone */ }
   }
 
