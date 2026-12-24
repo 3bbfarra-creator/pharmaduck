@@ -32,7 +32,10 @@ function fold(w) {
 // «β-blockers» and «beta blockers» are the same words; a lone letter is dropped below, so the notes on them were never found.
 // Here only: the worker's copy also makes the library's stored index, which a change would have to load again whole
 const GREEK = { α: 'alpha', β: 'beta', γ: 'gamma', δ: 'delta', κ: 'kappa' };
-export const words = (s) => String(s || '').replace(/[αβγδκ]/g, (c) => ` ${GREEK[c]} `).split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(fold).filter((w) => w.length > 1 && !STOP.has(w));
+// one drug under two names, or in Arabic letters: a deck on «paracetamol toxicity» never met the notes on it, which say acetaminophen
+const NAMES1 = [['paracetamol', 'acetaminophen|\\p{L}{0,3}(?:باراسيتامول|بنادول)'], ['norepinephrine', 'noradrenaline'], ['epinephrine', 'adrenaline'], ['salbutamol', 'albuterol'], ['furosemide', 'frusemide'], ['rifampicin', 'rifampin'], ['meperidine', 'pethidine'], ['cyclosporine', 'c[iy]closporine?'],
+  ['isoproterenol', 'isoprenaline'], ['glyburide', 'glibenclamide'], ['levothyroxine', 'thyroxine'], ['torsemide', 'torasemide']].map(([k, re]) => [k, new RegExp(`(?<!\\p{L})(?:${re})(?!\\p{L})`, 'giu')]);
+export const words = (s) => NAMES1.reduce((t, [k, re]) => t.replace(re, k), String(s || '')).replace(/[αβγδκ]/g, (c) => ` ${GREEK[c]} `).split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(fold).filter((w) => w.length > 1 && !STOP.has(w));
 
 let idx = null;
 let loading = null;

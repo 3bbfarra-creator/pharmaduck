@@ -62,7 +62,13 @@ export function plainlyFar(s, a) {
 }
 const has = (t, w) => new RegExp(`\\b${w.replace(/[^a-z0-9 -]/g, '').trim().split(/[ -]+/).join('[\\s-]+(?:(?:an?|the|medical)\\s+)?')}`, 'i').test(t);   // the start of a word: «refrigerat», «educat»
 // where a study was done, next to the proposal: 3 the same place, 2 its country, 1 its region, 0 elsewhere
-const placeOf = (s, a) => { const k = a.area.findIndex((l) => l.some((w) => has(`${s.t} ${s.ab}`, w))); return k < 0 ? 0 : 3 - k; };
+// a country goes by its other names too: «the Gaza Strip» alone was no Palestinian study, and stayed unticked (2026-12-24)
+const placeOf = (s, a) => {
+  const t = `${s.t} ${s.ab}`, k = a.area.findIndex((l) => l.some((w) => has(t, w)));
+  if (k === 0 || k === 1) return 3 - k;
+  const cs = a.area[1] || [], cc = cs.length ? landNames().find((x) => cs.some((w) => x.en.toLowerCase() === String(w).toLowerCase())) : null;
+  return cc && cc.re.test(t) ? 2 : k < 0 ? 0 : 3 - k;
+};
 /* What it shares with the proposal, of the problem, the setting, the people and the region (owner, 2026-12-23: «antibiotic» alone let in
    children of New Zealand and bacteria in urine). Word by word, in the title or in one sentence of the abstract: «improper storage» is
    written so in no title, and 35 of 36 papers on storing insulin came out weak. */

@@ -206,7 +206,7 @@ export function cautions(a, groups, secs, asked, crossed = []) {
   }
   return Array.from(new Set(out));
 }
-const NOT_ONE = /(?:\b(?:not|neither)\s+(?:an?\s+|of the\s+|from the\s+|related to\s+)?|\bnon-?|(?:مش|ليس|ليست|مو|غير)\s+(?:من\s+|تابع\s+ل?)?(?:عيله\s+|عائله\s+|مجموعه\s+|نوع\s+)?(?:الـ?)?)[^\p{L}]*(?:(?:β|beta|بيتا)[^\p{L}]*)?$/iu;
+const NOT_ONE = /(?:\b(?:not|neither)\s+(?:an?\s+|of the\s+|from the\s+|(?:belong|related) to (?:the\s+)?)?|\bnon-?|(?:مش|ليس|ليست|مو|غير)\s+(?:من\s+|تابع\s+ل?)?(?:عيله\s+|عائله\s+|مجموعه\s+|نوع\s+)?(?:الـ?)?)[^\p{L}]*(?:(?:β|beta|بيتا)[^\p{L}]*)?$/iu;
 // is a drug still offered in what is left of the answer? One beside a severe allergy's own family is no offer
 export function offersAny(a, asked) {
   const mine = subsOf(asked), al = allergyOf(asked);
@@ -399,6 +399,8 @@ export function groupGuard(a, groups, secs, own, asked) {
     if (!l.trim()) { ban = false; out.push(l); return; }
     if (!all.length) { if (!(gone && FOLLOWS.test(ar(l)))) { gone = false; out.push(l); } return; }
     let lost = false, open = false;
+    // «does not belong to the penicillin or cephalosporin classes»: the second of them too
+    const notOne = (d, c) => { const ds = found(c); for (let k = ds.findIndex((y) => y.at === d.at); k >= 0; k--) { if (NOT_ONE.test(c.slice(Math.max(0, ds[k].at - 34), ds[k].at).replace(/عيلة|عائلة|مجموعة/g, (w) => ar(w)))) return true; if (!k || !JOINS.test(c.slice(ds[k - 1].end, ds[k].at))) return false; } return false; };
     const roles = rolesOf(l, all), mark = new Map(all.map((d, i) => [`${d.at}`, roles[i]]));
     let at = 0;
     const head = (l.match(/^\s*(?:[-•*]\s+|\d{1,2}[.)]\s+)?/) || [''])[0];
@@ -419,12 +421,12 @@ export function groupGuard(a, groups, secs, own, asked) {
       // the family itself, offered after a severe allergy or said to have no cross-reactivity, goes as its drugs do
       const near = al.severe && NOX.test(x) ? ds.filter((d) => crossOf(al, d.w).length && !allergen(d)) : [];
       if (near.length) { near.forEach((d) => crossed.add(d.w)); lost = true; open = !/\.\s*(?:\[\d+\]\s*)*$/.test(c); return null; }
-      const sick = ds.filter((d) => role(d) !== 'ban' && (d.cls && cross(d, c) && !allergen(d) ? role(d) === 'offer' || NOX.test(x) : (allergen(d) || (!d.cls && cross(d, l))) && !named(d)));
+      const sick = ds.filter((d) => role(d) !== 'ban' && !notOne(d, c) && (d.cls && cross(d, c) && !allergen(d) ? role(d) === 'offer' || NOX.test(x) : (allergen(d) || (!d.cls && cross(d, l))) && !named(d)));
       if (!sick.length && bans(c) && !ds.some((d) => role(d) === 'offer')) return c;
       const safe = SAFE.test(ar(c)) || (groups.length > 0 && GROUPS[groups[0]][0].test(ar(c)));
       // «تأكد من حساسية السيفالوسبورين» offers nothing
       // and neither does «it is not a β-lactam»
-      const told = (d) => (d.cls && role(d) !== 'offer' && ALLERGIC.test(x.slice(Math.max(0, d.at - 40), d.at))) || NOT_ONE.test(c.slice(Math.max(0, d.at - 34), d.at).replace(/عيلة|عائلة|مجموعة/g, (w) => ar(w)));
+      const told = (d) => (d.cls && role(d) !== 'offer' && ALLERGIC.test(x.slice(Math.max(0, d.at - 40), d.at))) || notOne(d, c);
       const bad = ds.filter((d) => sick.includes(d) || (role(d) !== 'ban' && !told(d) && !(isMine(d) ? !safe : askBan && !safe) && !(al.any && isAllergen(al, d)) && !ok(d)));
       left += ds.length - bad.length - ds.filter((d) => !bad.includes(d) && ((isMine(d) && !safe) || role(d) === 'ban')).length;
       if (!bad.length) return c;
@@ -434,6 +436,8 @@ export function groupGuard(a, groups, secs, own, asked) {
       if (rest.length > no.length) cut++;
       lost = true;
       if (ds.every((d) => bad.includes(d) || (role(d) === '' && named(d)))) { open = !/\.\s*(?:\[\d+\]\s*)*$/.test(c); return null; }
+      // «Aztreonam is known to have the least cross-allergenicity»: with its subject gone, the rest would be said of the drug before it
+      { const f = bad.reduce((m, y) => (y.at < m.at ? y : m)); if (!ds.some((y) => y.at < f.at) && !JOINS.test(c.slice(f.end, (ds.find((y) => y.at > f.at) || { at: f.end }).at)) && /^\s*(?:\([^)]*\)\s*)?(?:is|are|was|has|have|can|may|does|should|could|will|اله|الها|هو|هي|بي\S+|بت\S+|ما بي\S+|يعتبر|تعتبر|يعد)(?!\p{L})/iu.test(ar(c.slice(f.end)))) { open = !/\.\s*(?:\[\d+\]\s*)*$/.test(c); return null; } }
       // «Nitrofurantoin أو TMP-SMX»: only the one with no source
       return bad.sort((x, y) => y.at - x.at).reduce((s, d) => {
         const pre = s.slice(0, d.at).replace(/(?:\s*(?:أو|او|or|and|و|\/|\+)\s*)?(?:الـ?\s*)?$/iu, '').replace(ds.some((y) => y.at > d.at && !bad.includes(y)) ? /$^/ : /[,،]?\s*(?<![\p{L}])(?:such as|like|including|for example|e\.g\.,?|زي|مثل|متل)\s*$/iu, ''), post = s.slice(d.end).replace(/^\s*\([^)]*\)/, '').replace(ITS_DOSE, '');
