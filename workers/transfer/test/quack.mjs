@@ -1929,6 +1929,13 @@ await item(125, 'a question after a page is asked with the page whole', async ()
 });
 
 const PF = await from(path.join(SRC, 'duckProp.js'));
+await item(135, 'a gap told of the city stays with the city, and the kinds of places are written whole (2026-12-24)', async () => {
+  const M = await import('../src/duckPropCheck.js'), S1 = new Map([[3, 'Non-adherence (K, 2021). A survey in the Gaza Strip, Palestine.']]), P = M.placeIn('Place: Nablus, Palestine\n');
+  const d = { ...TR(), design: 'survey', lang: 'en', place: 'Nablus, Palestine', secs: { obj: 'General objective: x.\n1. To determine the prevalence of dispensing.' } };
+  const m = PP.jobOf('meth', { design: 'x', setting: 'x', sample: 'Inclusion criteria: adults with hypertension.', collect: 'x', analysis: 'x', ethics: 'x', limits: 'x', defs: [{ t: 'Dispensing', d: 'The supply of an antibiotic without a valid prescription' }], vars: { dep: ['Dispensing'], ind: ['Age'] },
+    ask: [{ v: 'dispensing', who: 'adults', q: 'How often did you buy an antibiotic?', per: 'past 3 months' }], sites: { kind: 'primary health care centers, outpatient clinics, and community pharmacies', areas: [], from: 'Palestinian Ministry of Health registry' } }, d).secs, md = PP.assemble({ ...d, secs: { ...d.secs, ...m } }).body;
+  return all({ gap: !M.misplaced('They have not addressed the prevalence within the population of Nablus [S3].', P, S1), told: !!M.misplaced('Patients in Nablus were found non-adherent [S3].', P, S1), people: !!M.misplaced('Patients in Nablus did not report side effects [S3].', P, S1), kind: /and community pharmacies/.test(md), from: /from the Palestinian Ministry/i.test(md) && !/palestinian/.test(md) }) === true || JSON.stringify([(md.match(/The study covers[^.]*\./) || [''])[0], M.misplaced('They have not addressed the prevalence within the population of Nablus [S3].', P, S1), M.misplaced('Patients in Nablus did not report side effects [S3].', P, S1)]);
+});
 await item(134, '«which antibiotic?» with one offered is not told «no source for this part» under it (2026-12-24)', async () => {
   const q = 'حامل بالشهر الخامس معها التهاب مثانة وعندها حساسية قوية من البنسلين، شو نعمل وأي مضاد حيوي بينفع؟', part = 'أي مضاد حيوي بينفع؟', now0 = Date.now; Date.now = () => now0() + 10800000;
   const run = (main) => ask({ q, ids: near(/nitrofurantoin/i).slice(0, 3), study: 1 }, { main: (us) => (/جاوب عن هالجزء بس/.test(us) ? 'مش موجود.' : main), left: JSON.stringify({ left: [part] }) });
