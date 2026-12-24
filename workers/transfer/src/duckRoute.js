@@ -31,8 +31,10 @@
 //   → { steps: [{ do, topic, n }] } | { ask, opts: [{ t, do, topic }] } | { none: 1 }
 // It costs no question of the day (counted apart, ROUTE_DAY per device) and is kept a day per message and context.
 import { store } from './duckStore.js';
-import { pageOf } from './duckParts.js';
-import { riskyOf } from './duckTrust.js';
+import { asksOf, optionsOf, pageOf } from './duckParts.js';
+import { caseOf, riskyOf } from './duckTrust.js';
+import { subsOf } from './duckNames.js';
+import { termsOf } from './duckSame.js';
 import { setSay, spell } from './duckSay.js';
 
 const ROUTE_DAY = 300;
@@ -204,6 +206,17 @@ function aloneOf(steps, hint, q) {
   return !!hint || !/[a-z]{3}/i.test(q);
 }
 
+/* One plain study question, as far as code can tell: no model is asked what it is (owner, 2026-12-24). Only the first of a chat, with choices, or
+   true/false, or a question word and an English term, and nothing in it that asks for a thing to be made, for a way of being helped, or about a patient. */
+const TF = /true\s*(?:or|\/)\s*false|صح\s*(?:و|أو|او|ولا|\/)\s*(?:ال)?(?:غلط|خط)/i, WH = /^(?:طيب\s+|يعني\s+)?(?:شو|ليش|لماذا|كيف|وين|متى|[إا]يمتى|مين|ما\s+(?:هو|هي|الفرق)|what|why|how|when|which|where|explain|define)(?![\p{L}])/iu;
+const MAKE = /(?:^|\s)(?:[أا]عمل|سو[ّي]|جه[ّ]?ز|حض[ّ]?ر|[أا]?كتب|لخ[ّ]?ص|حو[ّ]?ل|ترجم|[إا]?رسم|صم[ّ]?م|[إا]?ختبر|[إا]?متحن|[أا]?بعت|دو[ّ]?ر|[إا]?بحث|[إا]?حسب|[أا]?حفظ|[أا]?تذكر|تلميح|لم[ّ]?ح|بدي|ساعد|خلي)|كويز|امتحان|ملخص|جدول|بوستر|مخطط|خطة|برزنت|بحث|بروبوزال|\b(?:make|create|write|generate|prepare|draw|design|summar\w*|translate|convert|quiz|exam|flashcards?|table|slides?|presentation|deck|report|proposal|poster|plan|calculate|remember|memori\w*|mnemonic|hints?|help|search|step by step|from now)\b/iu;
+export function sureOf(q, b = {}) {
+  if (b.old || b.file || b.att || b.how || b.hint || b.mem || (Array.isArray(b.h) && b.h.length) || (Array.isArray(b.cards) && b.cards.length)) return null;
+  const mcq = optionsOf(q).length > 2;
+  if (q.length > (mcq ? 900 : 200) || riskyOf('', q) || caseOf(q) || asksOf(q).length > 1 || MAKE.test(q) || (!mcq && !TF.test(q) && !(WH.test(q) && /[a-z]{4}/i.test(q) && (subsOf(q).size > 0 || termsOf(q).asks.includes('1'))))) return null;
+  return { do: 'answer', topic: '', n: 0, study: 1, ...(mcq && q.length > 260 ? { hard: 1 } : {}), ...(/فرق|قارن|differ|compar|\bvs\b/i.test(q) && !mcq ? { cmp: 1 } : {}), ...(/^(?:ليش|كيف|why|how|explain)/i.test(q) ? { teach: 1 } : {}) };
+}
+
 // miss({ q, prev, what, did }): «شو ما فهم» · opt.exam: a developer's «امتحان الفهم», read afresh, uncounted and unlogged · opt.free(): the owner, no daily limit
 export async function route(body, env, now, bump, smart, miss, opt = {}) {
   const q = str(body && body.q, 4000), dev = String((body && body.id) || '').replace(/[^a-z0-9]/gi, '').slice(0, 40);
@@ -211,6 +224,8 @@ export async function route(body, env, now, bump, smart, miss, opt = {}) {
   // a page of questions and nothing else is to be answered: no model is asked (owner, 2026-12-24: one read it as «make an exam»)
   const page = body.file ? { head: '', items: [] } : pageOf(body.q);
   if (page.items.length && !page.head && !opt.exam) return [200, { steps: [{ do: 'answer', topic: '', n: 0, study: 1, ...(body.att ? { att: false } : {}) }], sure: 2 }];
+  const one = opt.exam ? null : sureOf(String(body.q).trim(), body);
+  if (one) return [200, { steps: [one], sure: 2 }];
   // a page sent before stays whole, or «the last one» in it is not seen
   const h = (Array.isArray(body.h) ? body.h : []).slice(-2).map((x) => { const p = pageOf(x && x.q).items.length; return { q: str(x && x.q, p ? 4000 : 300), a: str(x && x.a, p ? 1500 : 300) }; });
   const cards = (Array.isArray(body.cards) ? body.cards : []).slice(0, 3).map((x) => ({ ref: str(x && x.ref, 3), say: str(x && x.say, 1200) })).filter((x) => /^c\d$/.test(x.ref) && x.say);

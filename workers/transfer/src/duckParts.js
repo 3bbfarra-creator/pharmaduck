@@ -42,6 +42,23 @@ const START = /(?:^|\n)[ \t]*(?:(?:question|q|السؤال|سؤال|س)\s*)?(\d{
 const START2 = /(?:^|\n)[ \t]*(?:question|السؤال|سؤال)\s*(\d{1,3})(?!\d)/gi;   // Moodle's own line, when the questions have no number
 const TF = /true\s*(?:or|\/|and|&)?\s*false|صح\s*(?:و|أو|او|ولا|\/)?\s*(?:ال)?(?:غلط|خط)/i;
 const ASKS = /(?:^|\n)\s*(?:[a-eA-E]|[أبجده])\s*[.)\-]|[?؟]|\btrue\b[\s\S]*\bfalse\b|\bfalse\b[\s\S]*\btrue\b/i;
+// asked for without a question mark: «2) Suggest a monitoring plan»
+const TASK = /^\s*(?:(?:and|و)\s*)?(?:what|why|how|which|when|who|list|name|identify|explain|describe|suggest|recommend|mention|state|define|compare|discuss|calculate|give|classify|interpret|شو|ليش|كيف|أي|اي|مين|وين|هل|قديش|كم|ما هو|ما هي|اذكر|اشرح|اقترح|حدد|حدّد|عدد|عدّد|احسب|قارن|علل|عرّف|عرف|فسر|فسّر)(?![\p{L}])/iu;
+const OPT = /^\s*[-•*]?\s*(?:[a-eA-E]|[أابجده])\s*[.)\-](?=\s*\S)/;
+// questions with no numbers, five or more (two in a long case, or with choices): each line, or each sentence with a question mark, with the choices under it
+function loose(text) {
+  const s = String(text || '').replace(MOODLE, '\n').trim(), items = [], ls = s.split('\n').flatMap((x) => (OPT.test(x) ? [x] : x.match(/[^?؟]+[?؟]+|[^?؟]+$/g) || [])).map((x) => x.trim()).filter(Boolean);
+  // «The drug of choice is:» with its choices under it is a question too
+  const first = (k) => !!ls[k + 1] && !OPT.test(ls[k]) && /^\W*[aAأا]\s*[.)\-]/.test(ls[k + 1]), min = s.length > 500 || ls.filter((_, k) => first(k)).length > 1 ? 2 : 5;
+  let head = '';
+  ls.forEach((t, k) => {
+    const last = items[items.length - 1];
+    // the story told before a question on the same line is the case's, not the question's
+    const at = Math.max(...Array.from(t.matchAll(/[.؛!:]\s+(?=\S)/g), (m) => m.index + m[0].length), 0), tail = t.slice(at), ask = !OPT.test(t) && (/[?؟]$/.test(t) || TASK.test(t) || first(k));
+    if (!ask) { if (last) last.t += `\n${t}`; else head += `${head ? '\n' : ''}${t}`; } else if (!items.length && tail.length > 7 && at > 60) { head += `${head ? '\n' : ''}${t.slice(0, at).trim()}`; items.push({ t: tail }); } else items.push({ t });
+  });
+  return items.length < min ? { head: '', items: [] } : { head, items: items.map((x, k) => ({ n: k + 1, t: x.t })) };
+}
 const MOODLE = /question\s*\d+\s*answer|not yet\s+answered|flag question|clear my choice|غير مجاب عليه بعد|علّ?م هذا السؤال|أخل اختياري/gi;
 export function pageOf(text) {
   const s = String(text || '').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)), none = { head: '', items: [] };
@@ -50,14 +67,23 @@ export function pageOf(text) {
     at.forEach((m, k) => {
       const t = s.slice(m.index + m[0].length, k + 1 < at.length ? at[k + 1].index : undefined).replace(MOODLE, '\n');
       // numbered options, or the numbered facts of a case, belong to the question before them
-      if (all || ASKS.test(t)) out.push({ n: +m[1], t }); else if (out.length) out[out.length - 1].t += `\n${m[1]}) ${t}`;
+      if (all || ASKS.test(t) || TASK.test(t)) out.push({ n: +m[1], t }); else if (out.length) out[out.length - 1].t += `\n${m[1]}) ${t}`;
     });
-    return { head: head.replace(MOODLE, ' ').trim(), items: out.map((x) => ({ n: x.n, t: x.t.replace(/\s+/g, ' ').trim() })).filter((x) => x.t.length > 7) };
+    return { head: head.replace(MOODLE, ' ').trim(), items: out.map((x) => ({ n: x.n, t: x.t.trim() })) };
   };
-  const p = [cut(START), cut(START2)].find((x) => x.items.length > 1);
-  if (!p) return none;
+  const p0 = [cut(START), cut(START2), loose(text)].find((x) => x.items.length > 1);
+  if (!p0) return none;
+  // raw: its choices still one a line, for a page cut into batches (batchOf)
+  const p = { head: p0.head, items: p0.items.map((x) => ({ n: x.n, t: x.t.replace(/\s+/g, ' ').trim(), raw: x.t.trim() })).filter((x) => x.t.length > 7) };
   if (new Set(p.items.map((x) => x.n)).size < p.items.length) p.items.forEach((x, k) => { x.n = k + 1; });
   return p;
+}
+// more than ten: five or six at a time, each its own request (Cloudflare gives a request 50 calls out). → the k-th batch's text and how many there are
+export function batchOf(text, k = 0) {
+  const p = pageOf(text), N = p.items.length;
+  if (N <= 10) return null;
+  const of = Math.ceil(N / 6), size = Math.ceil(N / of), l = p.items.slice(k * size, (k + 1) * size);
+  return l.length ? { of, items: l, q: [p.head, ...l.map((x) => `${x.n}. ${x.raw}`)].filter(Boolean).join('\n') } : null;
 }
 const LABEL = /^[\s\-•*#>]*(?:(?:question|q|السؤال|سؤال|س)\s*)?\**(\d{1,3})\**\s*[.):\-–](?!\d)/i, VERDICT = /^[\s\-•*]*(?:✅|❌|الجواب|answer\b|true\b|false\b|صح|غلط)/i;
 const labelOf = (l) => +(l.match(LABEL) || [])[1];
@@ -70,7 +96,7 @@ export function numbered(items, a) {
   if (!had.length && ls.filter((l) => VERDICT.test(l)).length === items.length) { let k = 0; return ls.map((l) => (VERDICT.test(l) ? `${items[k++].n}. ${l.replace(/^[\s\-•*]+(?=[^\s\-•*])/, '')}` : l)).join('\n'); }
   return a;
 }
-export const PAGE_ASK = (items) => `بالرسالة ${items.length} أسئلة، أرقامها بالترتيب: ${items.map((x) => x.n).join('، ')}. جاوبهم كلهم وما تترك ولا واحد. كل سؤال بسطر واحد بيبدأ برقمه هو زي ما هو مكتوب («${items[0].n}. »)، وبعده الجواب (صح/غلط أو True/False، ولسؤال الخيارات حرف الخيار مع نصه)، وبعده ليش بجملة قصيرة مع رقم مقطعها [n]. ما تشرح باقي الخيارات. سؤال مش بالمقاطع: جاوبه بمكانه وبرقمه بدون رقم مقطع، وما تكتب «مش موجود بشرح الموقع».`;
+export const PAGE_ASK = (items) => `بالرسالة ${items.length} أسئلة، أرقامها بالترتيب: ${items.map((x) => x.n).join('، ')}. جاوبهم كلهم وما تترك ولا واحد. كل سؤال بسطر واحد بيبدأ برقمه هو زي ما هو مكتوب («${items[0].n}. »)، وبعده الجواب (صح/غلط أو True/False، ولسؤال الخيارات حرف الخيار مع نصه، وللسؤال المفتوح جملة لتلات جمل)، وبعده ليش بجملة قصيرة مع رقم مقطعها [n]. ما تشرح باقي الخيارات. سؤال مش بالمقاطع: جاوبه بمكانه وبرقمه بدون رقم مقطع، وما تكتب «مش موجود بشرح الموقع».`;
 export const noItem = (x, en) => (en ? `${x.n}. I am not sure enough of this one to give you an answer: check it with your lecturer.` : `${x.n}. هاد السؤال مش متأكد من جوابه، فاسأل فيه الدكتور.`);
 
 // the lines of `add` that `a` does not already say: most of their words are not in it

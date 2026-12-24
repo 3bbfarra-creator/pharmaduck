@@ -763,6 +763,7 @@ await item(35, 'every model out: the notes word for word, free and not kept', as
 
 await item(36, 'the night prepares only what the notes say, a student gets it free, and a reported one goes', async () => {
   const { DatabaseSync } = await import('node:sqlite'), L = new DatabaseSync(':memory:');
+  L.exec('CREATE TABLE duck_ready (k TEXT PRIMARY KEY, h TEXT NOT NULL, q TEXT NOT NULL, v TEXT, bad INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL DEFAULT 0)');   // the worker makes it once a process, maybe in an earlier check
   const lite = { prepare: (sql) => { if (!/duck_ready/.test(sql)) return db.prepare(sql); const st = (a) => ({ bind: (...x) => st(x), run: async () => L.prepare(sql).run(...a), all: async () => ({ results: L.prepare(sql).all(...a) }), first: async () => L.prepare(sql).get(...a) || null }); return st([]); }, batch: async (l) => { for (const x of l) await x.run(); return []; } };
   const { duckNight } = await from(path.join(SRC, 'duck.js')), g0 = globalThis.fetch;
   // Google's models answer: questions, then a line of the section itself, or one that is in no section
@@ -1690,7 +1691,7 @@ await item(110, 'a question with a kept answer of the same meaning gets it with 
   E.AI = { run: async (m, o) => { if (o.text) throw new Error('4006'); return AI.run(m, o); } };
   const noVec = await go({ q: 'كيف بيشتغل digoxin؟' });
   const use = Object.fromEntries(L.prepare("SELECT who, n FROM duck_use WHERE who LIKE '#%'").all().map((x) => [x.who, x.n]));
-  return all({ hit: !!hit.same && /ATPase/.test(hit.same.a) && hit.same.q === 'شو آلية عمل الـ digoxin؟' && hit.n === 0, dose: !dose.same, hist: !hist.same, again: !again.same && again.n > 0, sug: !sug.same && (sug.near || [])[0] === 'شو آلية عمل الـ digoxin؟', tool: !tool.same, noVec: !!noVec.same, counted: use['#k:mean'] === 2 && use['#q:ask'] === 2 }) === true || JSON.stringify([hit, dose, again, sug, use]);
+  return all({ hit: !!hit.same && /ATPase/.test(hit.same.a) && hit.same.q === 'شو آلية عمل الـ digoxin؟' && hit.n === 0, dose: !dose.same, hist: !hist.same, again: !again.same && again.steps[0].do === 'answer', sug: !sug.same && (sug.near || [])[0] === 'شو آلية عمل الـ digoxin؟', tool: !tool.same, noVec: !!noVec.same, counted: use['#k:mean'] === 2 && use['#q:ask'] === 2 }) === true || JSON.stringify([hit, dose, again, sug, use]);
 });
 await item(111, 'a slide that lists a, b, c is not an exam; a question with options is', async () => {
   const { shapeOf, kindsOf } = await from(path.join(SRC, '../duckKind.mjs'));
@@ -2007,6 +2008,59 @@ await item(145, 'an allergic patient\'s infection brings its section of the note
   Fa.tellAllergy(q, { to: 'cephalosporin', how: 'severe', quote: '' });
   const al = Fa.allergyOf(q);
   return all({ sinus: /Doxycycline or Clindamycin/.test(row('sinusitis')), chest: /Levofloxacin/.test(row('pneumonia')) && !/Cef|Amox/.test(row('pneumonia')), kidney: /Ciprofloxacin/.test(row('pyelonephritis')) && !/Nitrofur/.test(row('pyelonephritis')), fam: al.fams.has('pen') && !al.fams.has('ceph') }) === true || [row('sinusitis'), row('pneumonia'), row('pyelonephritis'), [...al.fams]].join(' | ');
+});
+await item(146, 'an answer that took the question in another sense is written again, not «busy» (2026-12-24)', async () => {
+  const now0 = Date.now; Date.now = () => now0() + 14400000;
+  try {
+    const q = 'What is the antidote for heparin overdose?', r = await ask({ q, ids: near(/protamine/i).slice(0, 2), study: 1 }, { verify: '{"bad":[],"off":"the antidote given for a heparin overdose"}', main: (us) => (/المقصود بالسؤال/.test(us) ? 'Protamine sulfate reverses heparin [1].' : 'Heparin is an anticoagulant [1].') });
+    return (r.status === 200 && /Protamine/.test(r.a)) || JSON.stringify([r.status, r.a, r.error]);
+  } finally { Date.now = now0; }
+});
+const CASE5 = `A 67-year-old man with heart failure, hypertension and type 2 diabetes is admitted with shortness of breath and swollen legs for the last week. He takes metformin 1000 mg twice daily, ibuprofen 400 mg three times daily for his knee, lisinopril 10 mg daily and verapamil 240 mg daily. BP is 150/95, HR 58, K 5.4, creatinine 1.9, eGFR 34, EF 30%. His wife says that he eats salty food and that he forgets his tablets at least twice a week when he visits his son. He is allergic to nothing and drinks no alcohol.\n`;
+await item(147, 'long messages: questions with no numbers, a case with its requests, and more than ten in batches; none is passed over (owner, 2026-12-24)', async () => {
+  const Pt = await from(path.join(SRC, 'duckParts.js')), n = (t) => Pt.pageOf(t).items.length, now0 = Date.now; Date.now = () => now0() + 18000000;
+  const six = 'شو آلية عمل الـ warfarin؟ ليش بنراقب الـ INR؟ شو الفرق بين heparin و LMWH؟\nكيف بيشتغل clopidogrel؟\nشو الـ antidote للـ heparin؟\nWhat is the mechanism of aspirin?';
+  const cut = all({ six: n(six) === 6, three: n(six.split('\n')[0]) === 0, mcq: n('Which drug blocks NKCC2?\nA) Furosemide\nB) HCTZ\nThe antidote for heparin is:\nA) Protamine\nB) Vitamin K') === 2, one: n('Which drug blocks NKCC2?\nA) Furosemide\nB) HCTZ\nC) Mannitol') === 0,
+    tasks: n(CASE5 + '1. Identify the drugs that worsen his heart failure\n2. Which diuretic would you start and why\n3. Is metformin still suitable?\n4. Suggest what to monitor\n5. What would you tell him about his diet?') === 5, said: n(CASE5 + 'Which of his drugs worsen heart failure? Which diuretic would you start? Is metformin still suitable? What should be monitored? What would you tell him about diet?') === 5,
+    ask: n(CASE5 + 'Which diuretic would you start?') === 0 });
+  if (cut !== true) return cut;
+  try {
+    const q = Array.from({ length: 12 }, (_, k) => `${k + 1}. Which fact number ${k + 1} is right about furosemide?\nA) loop\nB) thiazide\nC) osmotic`).join('\n') + '\n', risky = q + '';
+    const main = (us) => (us.match(/^\d+\. Which fact/gm) || []).map((l) => `${parseInt(l, 10)}. A) loop: it blocks NKCC2 [1].`).join('\n'), nums = (a) => a.split('\n').map((l) => parseInt(l, 10)).filter(Boolean).join();
+    const one = await ask({ q, ids: near(/furosemide/i).slice(0, 2), study: 1 }, { main }), two = await ask({ q, batch: one.next, ids: near(/furosemide/i).slice(0, 2), study: 1 }, { main });
+    // one dose question among them: the second batch is reviewed too
+    let v = 0; await ask({ q: risky.replace('fact number 2 is right about', 'dose is right for a child on'), batch: 1, study: 1 }, { main, verify: () => { v++; return '{"bad":[]}'; } });
+    // a case is read over by a second model, with every request answered or said
+    const cs = await ask({ q: CASE5 + '1. Which of his drugs worsen heart failure?\n2. Suggest what to monitor', study: 1 }, { main: (us) => (/بالرسالة 1 أسئلة/.test(us) ? null : '1. Ibuprofen and verapamil.'), verify: () => { v += 10; return '{"bad":[]}'; } });
+    return all({ first: nums(one.a) === '1,2,3,4,5,6' && one.next === 1 && one.used === 1, then: nums(two.a) === '7,8,9,10,11,12' && !two.next && !two.used, strict: v % 10 > 0, caseRead: v >= 10, said: /^2\. .*not sure enough/m.test(cs.a) }) === true || JSON.stringify([one.a, one.next, one.used, two.a, two.used, v, cs.a]);
+  } finally { Date.now = now0; }
+});
+await item(148, 'savings: an ordinary question skips the router and the rules it does not need, a part from outside the notes is read by a second model, a risky one keeps everything (owner, 2026-12-24)', async () => {
+  const R = await from(path.join(SRC, 'duckRoute.js')), sure = (q, b) => !!R.sureOf(q, b);
+  const code = all({ plain: sure('شو آلية عمل الـ warfarin؟') && sure('Why does aspirin cause ulcers?') && sure('Which is a loop diuretic? a) HCTZ b) furosemide c) spironolactone'), dose: !sure('شو جرعة الـ warfarin؟') && !sure('What is the mechanism of warfarin in pregnancy?'), made: !sure('اعملي كويز عن warfarin') && !sure('What is the best way to make a table of warfarin?') && !sure('كيف اتذكر warfarin؟'),
+    chat: !sure('شو أخبارك يا duck?') && !sure('شو آلية عمل الـ warfarin؟', { h: [{ q: 'x', a: 'y' }] }), many: !sure('شو آلية عمل الـ warfarin وليش بنراقب الـ INR؟') });
+  if (code !== true) return code;
+  const { EXAM } = await import('data:text/javascript,' + encodeURIComponent(fs.readFileSync(path.join(WEB, 'lib/duckUnderstand.js'), 'utf8').replace(/^import.*$/gm, '')));
+  const wrong = EXAM.filter(([q, w, o = {}]) => !/answer/.test(w) && sure(q, { h: o.h, cards: o.cards, how: o.set, file: o.file })).map((x) => x[0]);
+  if (wrong.length) return 'not a question: ' + wrong.join(' · ');
+  const now0 = Date.now; Date.now = () => now0() + 21600000;
+  try {
+    const ids = near(/furosemide/i).slice(0, 2), writer = () => seen.find((x) => /مقاطع الشرح:/.test(x.us) && !/مراجع/.test(x.sys));
+    let v = 0; const verify = () => { v++; return '{"bad":[]}'; };
+    const q = 'How does furosemide work?', main = 'Furosemide blocks the Na-K-2Cl cotransporter in the thick ascending limb [1].';
+    await ask({ q, ids, study: 1 }, { main, verify }); const w = writer(), slim = !/True\/False/.test(w.sys) && !/جرعة دواء: اكتبها/.test(w.sys) && /رقم مقطعها/.test(w.sys), quiet = v === 0;
+    await ask({ q, ids, study: 1, old: 1 }, { main, verify }); const whole = /True\/False/.test(writer().sys);
+    await ask({ q, ids, study: 1 }, { main: main + '\nمن برّا شرح الموقع:\nIt was approved in the sixties for oedema.', verify }); const out = v === 1;
+    await ask({ q: 'How does furosemide work in a child?', ids, study: 1 }, { main, verify }); const risk = /جرعة دواء: اكتبها/.test(writer().sys) && v > 1;
+    return all({ slim, quiet, whole, out, risk }) === true || JSON.stringify([slim, quiet, whole, out, risk, v, seen.map((x) => x.sys.slice(0, 40))]);
+  } finally { Date.now = now0; }
+});
+await item(149, 'an ordinary question asked twice is kept ready, on the sections it cites (owner, 2026-12-24)', async () => {
+  const Rd = await from(path.join(SRC, 'duckReady.js')), rows = [], hs = JSON.parse(fs.readFileSync(path.join(IDX, 'vh.json')));
+  const e = { DB: { prepare: (sql) => ({ bind: (...x) => ({ run: async () => { if (/INTO duck_ready/.test(sql)) rows.push(x); } }), run: async () => {} }) } };
+  const r = { a: 'It blocks NKCC2 [2].', by: 'zai', src: [{ n: 1, i: 'l:5' }, { n: 2, i: 7 }], chk: { v: 'site', nums: [], lines: ['ok'] } }, keep = (x, q = 'How does furosemide work?') => Rd.readyKeep(e, 'https://x', 'k', q, { ...r, ...x });
+  const yes = await keep({}), v = rows[0] && JSON.parse(rows[0][3]), no = [await keep({ chk: { ...r.chk, v: 'mixed' } }), await keep({ a: 'x [1]' }), await keep({ chk: { ...r.chk, unrev: 1 } }), await keep({}, 'What is the dose of furosemide?')];
+  return all({ yes, one: v && v.a === 'It blocks NKCC2 [1].' && v.src.length === 1 && v.src[0].i === 7 && !!v.x[0] && rows[0][1] === (Array.isArray(hs) ? hs[7] : v.x[0]), no: no.every((x) => !x) && rows.length === 1 });
 });
 await item(137, 'the ninth month: nitrofurantoin is never offered and then forbidden; nothing left in the notes is said and goes to the doctor (2026-12-24)', async () => {
   const main = 'الـ Nitrofurantoin من الخيارات [1]. بس بنتجنّبه قرب الولادة [1].', go = (q) => ask({ q, ids: pregSec(), study: 1 }, { main, web0: 1 });
