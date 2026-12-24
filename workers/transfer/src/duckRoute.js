@@ -31,6 +31,7 @@
 //   → { steps: [{ do, topic, n }] } | { ask, opts: [{ t, do, topic }] } | { none: 1 }
 // It costs no question of the day (counted apart, ROUTE_DAY per device) and is kept a day per message and context.
 import { store } from './duckStore.js';
+import { pageOf } from './duckParts.js';
 import { riskyOf } from './duckTrust.js';
 import { setSay, spell } from './duckSay.js';
 
@@ -205,14 +206,18 @@ function aloneOf(steps, hint, q) {
 
 // miss({ q, prev, what, did }): «شو ما فهم» · opt.exam: a developer's «امتحان الفهم», read afresh, uncounted and unlogged · opt.free(): the owner, no daily limit
 export async function route(body, env, now, bump, smart, miss, opt = {}) {
-  const q = str(body && body.q, 600), dev = String((body && body.id) || '').replace(/[^a-z0-9]/gi, '').slice(0, 40);
+  const q = str(body && body.q, 4000), dev = String((body && body.id) || '').replace(/[^a-z0-9]/gi, '').slice(0, 40);
   if (q.length < 2 || !dev) return [200, { none: 1 }];
-  const h = (Array.isArray(body.h) ? body.h : []).slice(-2).map((x) => ({ q: str(x && x.q, 300), a: str(x && x.a, 300) }));
+  // a page of questions and nothing else is to be answered: no model is asked (owner, 2026-12-24: one read it as «make an exam»)
+  const page = body.file ? { head: '', items: [] } : pageOf(body.q);
+  if (page.items.length && !page.head && !opt.exam) return [200, { steps: [{ do: 'answer', topic: '', n: 0, study: 1, ...(body.att ? { att: false } : {}) }], sure: 2 }];
+  // a page sent before stays whole, or «the last one» in it is not seen
+  const h = (Array.isArray(body.h) ? body.h : []).slice(-2).map((x) => { const p = pageOf(x && x.q).items.length; return { q: str(x && x.q, p ? 4000 : 300), a: str(x && x.a, p ? 1500 : 300) }; });
   const cards = (Array.isArray(body.cards) ? body.cards : []).slice(0, 3).map((x) => ({ ref: str(x && x.ref, 3), say: str(x && x.say, 1200) })).filter((x) => /^c\d$/.test(x.ref) && x.say);
   const refs = cards.map((x) => x.ref);
   const mem = str(body.mem, 1500), how = str(body.how, 160), hint = str(body.hint, 20), file = str(body.file, 5).replace(/[^a-z]/g, '');
   const a0 = body.att && typeof body.att === 'object' ? body.att : null, att = a0 ? { k: a0.k === 'img' ? 'picture' : 'file', n: str(a0.n, 120), head: str(a0.head, 300), hits: (Array.isArray(a0.hits) ? a0.hits : []).slice(0, 8).map((x) => str(x, 40)).join(', ') } : null;
-  const key = new Request('https://duck.cache/route/' + (await sha('v18|' + (att ? `${att.k} ${att.n} ${att.head} ${att.hits}|` : '') + mem + '|' + file + '|' + how + '|' + hint + '|' + q.toLowerCase() + '|' + h.map((x) => x.q + '>' + x.a).join('|') + '|' + cards.map((x) => x.ref + x.say).join('|'))));
+  const key = new Request('https://duck.cache/route/' + (await sha('v19|' + (att ? `${att.k} ${att.n} ${att.head} ${att.hits}|` : '') + mem + '|' + file + '|' + how + '|' + hint + '|' + q.toLowerCase() + '|' + h.map((x) => x.q + '>' + x.a).join('|') + '|' + cards.map((x) => x.ref + x.say).join('|'))));
   const hit = opt.exam ? null : await store.match(key);
   if (hit) return [200, await hit.json()];
   const day = new Date(now).toISOString().slice(0, 10);
@@ -239,7 +244,7 @@ export async function route(body, env, now, bump, smart, miss, opt = {}) {
   if (out && (how || out.how)) sure = false;
   // is it about what he sent? Taken wrong, the answer comes from nowhere, or from the wrong place
   if (out && att) sure = false;
-  if (early) sure = false;
+  if (early || page.items.length) sure = false;
   // with a file attached the chat only asks whether it is a conversion: no second opinion on the rest
   if (!sure && smart && !(file && out && out.steps && out.steps[0].do !== 'convert')) {
     need = true;

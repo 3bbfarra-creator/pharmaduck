@@ -190,7 +190,7 @@ export const seePic = (img, exam) => post('/duck/see', { img, exam, id: deviceId
 // opt.mode 'talk': a reply from the conversation alone, nothing is searched
 export async function askDuck(q, route, hist = [], opt = {}) {
   const talk = opt.mode === 'talk';
-  const h = hist.slice(-4).map((x) => ({ q: String(x.q).slice(0, 600), a: String(x.a).slice(0, talk ? 4000 : 900) }));
+  const h = hist.slice(-4).map((x) => ({ q: String(x.q).slice(0, 4000), a: String(x.a).slice(0, talk ? 4000 : 2500) }));
   if (!URL_BASE) { const e = new Error('net'); e.code = 'net'; throw e; }
   let found = [];
   const extra = [opt.seen, opt.doc && opt.doc.slice(0, 1500)].filter(Boolean).join(' ');
@@ -307,7 +307,7 @@ export const foldChat = (mem, turns) => post('/duck/mem', { mem, h: turns.map((x
 const ROUTE_MS = 11000;   // the small model, then Gemini Flash-Lite when it is not sure
 export async function routeMsg(q, hist = [], cards = [], opt = {}) {
   if (!URL_BASE) return null;
-  const h = hist.slice(-2).map((x) => ({ q: String(x.q).slice(0, 300), a: String(x.a).slice(0, 300) }));
+  const h = hist.slice(-2).map((x) => ({ q: String(x.q).slice(0, 4000), a: String(x.a).slice(0, 1500) }));
   try {
     const r = await Promise.race([post('/duck/route', { q, h, mem: opt.mem || undefined, how: opt.how || undefined, hint: opt.hint || undefined, file: opt.file || undefined, att: opt.att || undefined, cards: cards.map(({ ref, say }) => ({ ref, say })), id: deviceId(), token: (currentAccount() || {}).token || undefined }), new Promise((ok) => setTimeout(() => ok(null), ROUTE_MS))]);
     return r && (r.steps || r.ask || r.say || r.same) ? r : null;

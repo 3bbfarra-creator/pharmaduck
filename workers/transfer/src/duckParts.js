@@ -30,3 +30,41 @@ export async function leftOut(env, q, a) {
   } catch (e) { return []; }
 }
 export const noPart = (x, en) => (en ? `"${x}": I found no reliable source for this part, so ask your doctor or lecturer.` : `«${x}»: ما لقيت مصدر موثوق لهالجزء، فاسأل فيه الدكتور أو الصيدلي.`);
+
+/* A page of questions (owner, 2026-12-24: five pasted from Moodle: searched as the first one only, one lost in the review, the rest numbered
+   1 to 4 in place of their own numbers). Cut in code, so each is searched by itself, keeps its number, and none goes out unanswered.
+   → { head: what is written before them, items: [{ n, t }] }; fewer than two questions → no items */
+const START = /(?:^|\n)[ \t]*(?:(?:question|q|السؤال|سؤال|س)\s*)?(\d{1,3})\s*[.):\-][ \t]*(?=[^\s\d])/gi;
+const START2 = /(?:^|\n)[ \t]*(?:question|السؤال|سؤال)\s*(\d{1,3})(?!\d)/gi;   // Moodle's own line, when the questions have no number
+const TF = /true\s*(?:or|\/|and|&)?\s*false|صح\s*(?:و|أو|او|ولا|\/)?\s*(?:ال)?(?:غلط|خط)/i;
+const ASKS = /(?:^|\n)\s*(?:[a-eA-E]|[أبجده])\s*[.)\-]|[?؟]|\btrue\b[\s\S]*\bfalse\b|\bfalse\b[\s\S]*\btrue\b/i;
+const MOODLE = /question\s*\d+\s*answer|not yet\s+answered|flag question|clear my choice|غير مجاب عليه بعد|علّ?م هذا السؤال|أخل اختياري/gi;
+export function pageOf(text) {
+  const s = String(text || '').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)), none = { head: '', items: [] };
+  const cut = (re) => {
+    const at = Array.from(s.matchAll(re)), head = at.length ? s.slice(0, at[0].index) : '', all = TF.test(head), out = [];
+    at.forEach((m, k) => {
+      const t = s.slice(m.index + m[0].length, k + 1 < at.length ? at[k + 1].index : undefined).replace(MOODLE, '\n');
+      // numbered options, or the numbered facts of a case, belong to the question before them
+      if (all || ASKS.test(t)) out.push({ n: +m[1], t }); else if (out.length) out[out.length - 1].t += `\n${m[1]}) ${t}`;
+    });
+    return { head: head.replace(MOODLE, ' ').trim(), items: out.map((x) => ({ n: x.n, t: x.t.replace(/\s+/g, ' ').trim() })).filter((x) => x.t.length > 7) };
+  };
+  const p = [cut(START), cut(START2)].find((x) => x.items.length > 1);
+  if (!p) return none;
+  if (new Set(p.items.map((x) => x.n)).size < p.items.length) p.items.forEach((x, k) => { x.n = k + 1; });
+  return p;
+}
+const LABEL = /^[\s\-•*#>]*(?:(?:question|q|السؤال|سؤال|س)\s*)?\**(\d{1,3})\**\s*[.):\-–](?!\d)/i, VERDICT = /^[\s\-•*]*(?:✅|❌|الجواب|answer\b|true\b|false\b|صح|غلط)/i;
+const labelOf = (l) => +(l.match(LABEL) || [])[1];
+export const unanswered = (items, a) => { const had = new Set(String(a).split('\n').map(labelOf)); return items.filter((x) => !had.has(x.n)); };
+// each answer under its question's own number, when the writer counted 1, 2, 3 or gave no number at all
+export function numbered(items, a) {
+  if (!unanswered(items, a).length) return a;
+  const ls = String(a).split('\n'), ns = ls.map(labelOf), own = new Set(items.map((x) => x.n)), had = ns.filter(Boolean);
+  if (had.length === items.length && had.every((n, k) => n === k + 1) && !had.every((n) => own.has(n))) return ls.map((l, i) => (ns[i] ? l.replace(/\d{1,3}/, items[ns[i] - 1].n) : l)).join('\n');
+  if (!had.length && ls.filter((l) => VERDICT.test(l)).length === items.length) { let k = 0; return ls.map((l) => (VERDICT.test(l) ? `${items[k++].n}. ${l.replace(/^[\s\-•*]+(?=[^\s\-•*])/, '')}` : l)).join('\n'); }
+  return a;
+}
+export const PAGE_ASK = (items) => `بالرسالة ${items.length} أسئلة، أرقامها بالترتيب: ${items.map((x) => x.n).join('، ')}. جاوبهم كلهم وما تترك ولا واحد. كل سؤال بسطر واحد بيبدأ برقمه هو زي ما هو مكتوب («${items[0].n}. »)، وبعده الجواب (صح/غلط أو True/False، ولسؤال الخيارات حرف الخيار مع نصه)، وبعده ليش بجملة قصيرة مع رقم مقطعها [n]. ما تشرح باقي الخيارات. سؤال مش بالمقاطع: جاوبه بمكانه وبرقمه بدون رقم مقطع، وما تكتب «مش موجود بشرح الموقع».`;
+export const noItem = (x, en) => (en ? `${x.n}. I am not sure enough of this one to give you an answer: check it with your lecturer.` : `${x.n}. هاد السؤال مش متأكد من جوابه، فاسأل فيه الدكتور.`);
