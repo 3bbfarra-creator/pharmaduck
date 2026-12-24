@@ -2223,6 +2223,20 @@ await item(155, 'a pasted text is summed up from itself, in its own language, wi
     ar: /25%/.test(r1.a) && r1.chk.v === 'text' && !r1.chk.nums.length && !r1.src.length && r1.used === 1 && sent.includes('الشعاب المرجانية') && !/المقاطع/.test(sent), en: /^- Reefs cover/.test(r2.a), num: /25%/.test(r3.a) && !/40/.test(r3.a),
     not: /Not used when/.test(r4.a) && !r4.chk.unrev, unrev: r5.chk.unrev === 1, before: /0\.1%/.test(r6.a), long: r7.status === 400 && r7.error === 'long' });
 });
+await item(156, 'a multiple-choice question is never left with no right option (owner, 2026-12-24)', async () => {
+  const P = await from(path.join(SRC, 'duckParts.js')), M = '[اختيار الطالب]', n = (a, s = seenQ) => P.noRight(s, a, M);
+  const seenQ = `Which potential advantage is associated with controlled-release pulmonary drug delivery?\na. Replacing all oral tablets regardless of pharmacokinetic profile\nb. Increasing dosing frequency for drugs normally given once weekly\nc. Potentially reducing drug development cycles by avoiding the need for chemical modification ${M}\nd. Decreasing the half-life of rapidly cleared inhaled drugs`;
+  const was = '❌ في غلط بسؤالك.\nالجواب الصح هو مش موجود بالخيارات اللي حطيتها، لأن الخيارات a و b و d غلط علمياً، والخيار c اللي اخترته مش من مزايا الـ controlled-release المذكورة بالشرح [1].\nالمزايا الحقيقية: إطلاق ثابت [1].';
+  const good = `✅ حلّك كله صح\nالخيار c صح: نفس الدواء بشكل جديد بدون تعديل كيميائي [1].`, ids = near(/repatenting/i).slice(0, 2);
+  const go = (main) => ask({ q: 'الاجابة هنا صح؟', seen: seenQ, ids, study: 1 }, { main });
+  const now0 = Date.now; Date.now = () => now0() + 72000000;   // the other checks left models resting
+  const f = await go((us) => (/ما طلّع ولا خيار صح/.test(us) ? good : was)), told = seen.some((c) => /احكم على كل خيار بمعناه/.test(c.us));
+  const g = await go(was), h = await go(good); Date.now = now0;
+  return all({ was: n(was), en: n('❌ Your answer is wrong. None of the options is correct.'), bare: n('❌ في غلط. الـ controlled release بيعطي إطلاق ثابت.'), all4: n('كل الخيارات غلط.'),
+    right: !n(good), other: !n('❌ في غلط\nالجواب الصح: b) لأنه كذا.'), text: !n('❌ في غلط\nDecreasing the half-life of rapidly cleared inhaled drugs هو الصح'), near: !n('الجواب: c) والاسم اللي بالشرح مش موجود بالخيارات.'), above: !n('ولا خيار صح', seenQ.replace(/d\. .*/, 'd. None of the above')), plain: !n('مش موجود بالخيارات', 'شو الربو؟'),
+    text0: ((o) => T.applyVer(`✅ حلّك كله صح\n${o}`, [{ k: 1, fix: 'c. Repatenting is possible without new drug development', quote: 'repatenting is possible without new drug' }], 'repatenting is possible without new drug development', seenQ).a.endsWith(o))('c. Potentially reducing drug development cycles by avoiding the need for chemical modification'),
+    fixed: /^✅/.test(f.a) && /الخيار c صح/.test(f.a), told, unsure: /مش متأكد أي خيار/.test(g.a) && !/❌/.test(g.a) && !g.used && !g.kept, stays: /^✅/.test(h.a) });
+});
 
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, 500)}`}`));
