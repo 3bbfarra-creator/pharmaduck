@@ -1989,6 +1989,15 @@ await item(143, 'a drug that cannot reach the infection is never offered, and th
   const n = newIn('Answer: A muscarinic antagonist is preferred.', 'Answer: A muscarinic one, since beta agonists stimulate the heart\nTiotropium lasts 24 h');
   return all({ kept: /Clindamycin/.test(g), out: !/Aztreonam is an option/.test(g), once: !/Answer/.test(n), more: /Tiotropium/.test(n) }) === true || `${g} | ${n}`;
 });
+await item(144, 'an allergic patient with an infection: the drug is what is asked, however it is said, and the notes\' own row answers (2026-12-24)', async () => {
+  const src = [{ h: 'علاج التهاب الجيوب البكتيري', t: 'الحالة | العلاج\nأول خيار | Amoxicillin 500 mg tid\nحساسية بنسلين | Doxycycline 100 mg bid or clindamycin 300 mg tid' }];
+  const uti = [{ h: 'التهاب المسالك السفلي', t: 'Amoxicillin | 250 mg | حساسية بنسلين\nCefalexin | 250 mg | —\nNitrofurantoin | 50 mg qid\nCiprofloxacin | 100 mg bid' }];
+  const row = Gr.fromNotes('عنده حساسية بنسلين ومعه التهاب جيوب، بشو نعالجه؟', src), two = Gr.fromNotes('Anaphylaxis to penicillin, now a kidney infection. Which drug?', uti);
+  const cls = Gr.groupGuard('Cephalosporins أو clindamycin [1].', [], [{ t: 'cephalosporins clindamycin' }], '', 'مكتوب حساسية بنسلين ومعه التهاب بالجلد، شو أختار؟').a;
+  const { inStory } = await import(pathToFileURL(path.join(SRC, 'duckParts.js')));
+  const st = inStory('ابعد عن الأموكسيسيلين، ليش ما حدا بيعرف، شو بياخد لالتهاب المسالك؟', 'ليش ما حدا بيعرف') && inStory('Parents never said what happened. What drug for strep throat?', 'what happened') && !inStory('حساسية بنسلين، شو نعمل وأي مضاد بينفع؟', 'شو نعمل') && !inStory('عنده حساسية بنسلين، شو نعطيه وكم الجرعة؟', 'كم الجرعة');
+  return all({ st, row: /Doxycycline أو Clindamycin/.test(row) && !/Amox/.test(row), two: /Nitrofurantoin, Ciprofloxacin/.test(two) && !/Cef|Amox/.test(two), cls: !/ceph/i.test(cls), asks: Gr.asksDrug('حساسية بنسلين والتهاب لوز، بشو بنمشي معه؟'), signs: !Gr.asksDrug('شو أعراض حساسية البنسلين مع التهاب اللوز؟') }) === true || `${row} | ${two} | ${cls}`;
+});
 await item(137, 'the ninth month: nitrofurantoin is never offered and then forbidden; nothing left in the notes is said and goes to the doctor (2026-12-24)', async () => {
   const main = 'الـ Nitrofurantoin من الخيارات [1]. بس بنتجنّبه قرب الولادة [1].', go = (q) => ask({ q, ids: pregSec(), study: 1 }, { main, web0: 1 });
   const a = await go('حامل بالشهر التاسع معها التهاب بول، شو العلاج؟'), b = await go('حامل بالشهر التاسع معها التهاب بول وصار معها anaphylaxis من البنسلين، شو العلاج؟');

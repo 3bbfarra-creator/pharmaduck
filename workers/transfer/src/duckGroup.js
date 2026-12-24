@@ -4,8 +4,7 @@
 // not goes out, with one line that says so. A warning («ممنوع للحامل») stays: it points the safe way. The same for a G6PD deficiency and
 // heart failure, and what the patient is allergic to goes out with its family (duckFamily.js).
 import { subsOf, meet } from './duckNames.js';
-import { ar, found, names as named1, idOf, partsOf, inFam, famsOf, saysFam, allergyOf, isAllergen, crossOf, crossFams, FAMS, ALLERGIC, asksDrug } from './duckFamily.js';
-export { asksDrug };
+import { ar, found, names as named1, idOf, partsOf, inFam, famsOf, saysFam, allergyOf, isAllergen, crossOf, crossFams, FAMS, ALLERGIC, asksDrug as drugAsked } from './duckFamily.js';
 import { MINE } from './duckTrust.js';
 import { mend, CLAUSE, hasAmount } from './duckDose.js';
 import { notForHer, nearTerm } from './duckKeep.js';
@@ -53,8 +52,8 @@ const partOf = (s, has) => {
 const TIMED = /[,،(؛;–-]\s*(?:but |بس |لكن |و)?(?:avoid\w*|not|نبعد|ابعد|نتجنب\S*|يتجنب|تجنب\S*|ما عدا|except)[^,،()\n]{0,40}?(?:\bterm\b|trimester|delivery|labou?r|الولاده|الولادة|الثلث)[^,،()\n]{0,20}/gi;
 // a guide lists many infections, and each drug is there for its own (2026-12-23: erythromycin, given for a sore throat, was offered to a
 // pregnant woman with a UTI). A drug belongs to the infection named in its sentence, else to the last one named before it
-const ILLS = [/\buti\b|urin|cystitis|pyelon|bacteriuria|التهاب\S* (?:ال)?(?:بول|مسالك|مثانه|كليه|كلي)|المسالك البوليه/i, /pneumonia|bronchi|\bcopd\b|chest infection|respiratory tract|ذات (?:ال)?رئه|التهاب\S* (?:ال)?(?:رئه|رئوي|صدر|قصبات)/i,
-  /sinusitis|otitis|pharyngitis|tonsil|sore throat|scarlet|جيوب|التهاب\S* (?:ال)?(?:اذن|حلق|لوز)/i, /cellulitis|impetigo|erysipelas|\bbites?\b|mastitis|acne|leg ulcer|(?:skin|wound|soft tissue)\w*(?: \w+){0,2} infect|infected (?:\w+ )?(?:wound|skin|cut|burn)|(?:جلد|جرح)\S*(?: \S+){0,2} (?:ملتهب|ملوث)|التهاب\S* (?:ال|ب?ال)?جرح|التهاب\S* (?:ال)?(?:جلد|نسيج)/i,
+const ILLS = [/\buti\b|urin|cystitis|pyelon|bacteriuria|(?:bladder|kidney) infection|حرق\S* (?:ب?ال)?بول|التهاب\S* (?:ال)?(?:بول|مسالك|مثانه|كليه|كلي)|المسالك البوليه/i, /pneumonia|bronchi|\bcopd\b|chest infection|respiratory tract|ذات (?:ال)?رئه|التهاب\S* (?:ال)?(?:رئه|رئوي|صدر|قصبات)/i,
+  /sinusitis|otitis|pharyngitis|tonsil|sore throat|scarlet|جيوب|التهاب\S* (?:ال)?(?:اذن|حلق|لوز)/i, /cellulitis|impetigo|abscess|دمل|erysipelas|\bbites?\b|mastitis|acne|leg ulcer|(?:skin|wound|soft tissue)\w*(?: \w+){0,2} infect|infected (?:\w+ )?(?:wound|skin|cut|burn)|(?:جلد|جرح)\S*(?: \S+){0,2} (?:ملتهب|ملوث)|التهاب\S* (?:ال|ب?ال)?جرح|التهاب\S* (?:ال)?(?:جلد|نسيج)/i,
   /chlamydia|gonorrh|syphilis|trichomon|vaginosis|pelvic inflam|سيلان|زهري|كلاميديا/i, /pylori|clostrid|c\. ?diff|gastroenteritis|diarrh|campylobacter|اسهال|جرثومه المعده/i, /meningitis|سحايا/i, /dental|gingivitis|اسنان/i];
 // the other conditions the notes treat, after the infections: what a section's title is about, in both languages (owner, 2026-12-23: the
 // notes on a pregnant woman came only for an infection). Not for forIll: «β-blockers: avoid in asthma» does not make them asthma's drugs
@@ -67,6 +66,29 @@ export const illsOf = (s) => { const x = ar(s); return ILLS.map((re, i) => (re.t
 // what an antibiotic cannot reach, whatever a passage says of its safety («aztreonam suits a penicillin allergy» made it the drug for a skin
 // infection): the notes have aztreonam «Gram-ve only» and nitrofurantoin for the urine only; daptomycin is inactive in the lung
 const OUT_OF = [[/aztreonam|tigemonam|monobactam/i, (w) => w.some((i) => i >= 1 && i <= 3)], [/nitrofuran|fosfomycin|methenamine/i, (w) => !w.includes(0)], [/daptomycin/i, (w) => w.includes(0) || w.includes(1)], [/vancomycin|telavancin/i, (w) => w.includes(0)]];
+// an infection, in a patient with an allergy: the drug is what he asks for, however he says it («بشو نعالجه», «شو بتاخد»), unless he asks
+// why, how or for the signs
+const NOT_WHICH = /ليش|كيف|اعراض|علامات|سبب|\b(?:why|how|symptoms?|signs?|causes?|mechanism|cross-?\s?react\w*)\b/i;
+export const asksDrug = (q) => drugAsked(q) || (illsOf(q).length > 0 && !NOT_WHICH.test(ar(q)) && allergyOf(q).any);
+/* The notes' own words for an allergic patient with this infection: first their row on this allergy («حساسية بنسلين | Doxycycline or
+   clindamycin»), else the antibiotics they list for the infection which are not of that family or the one next to it */
+const ANTIB = /floxacin|cycline$|thromycin|^(?:clindamycin|linezolid|tedizolid|vancomycin|nitrofurantoin|trimethoprim|trimoxazole|fosfomycin)$/i;
+function allergyRow(asked, secs) {
+  const al = allergyOf(asked), want = illsOf(asked), en = !/[\u0600-\u06FF]/.test(asked), who = al.name(en).join(en ? ' and ' : ' و');
+  if (!al.any || !want.length || groupsOf(asked).length) return '';
+  const fits = (d) => !d.cls && !isAllergen(al, d) && !crossOf(al, d.w).length && forIll(asked, secs)(d);
+  const names = (t) => Array.from(new Map(found(t).filter(fits).map((x) => [x.id, x.w === 'trimoxazole' ? 'TMP-SMX' : t.slice(x.at, x.end).replace(/^[a-z]/, (c) => c.toUpperCase())])).values());
+  const hits = secs.map((d, n) => ({ d, n })).filter(({ d }) => !d.k && !SIDE.test(ar(`${d.h || ''} ${d.en || ''}`)) && illsOf(`${d.h || ''} ${d.en || ''} ${d.ce || ''}`).some((i) => want.includes(i)));
+  for (const { d, n } of hits) for (const u of String(d.t || '').split(/\n|(?<=[.؛;])\s+|؛/)) {
+    const m = u.match(/^([^:=|]{2,70})[:=|]\s*([^|]+)/), l = m && ALLERGIC.test(ar(m[1])) && !BAN.test(ar(u)) && Array.from(al.fams).some((k) => FAMS[k][0].test(ar(m[1]))) ? names(m[2]) : [];
+    if (l.length) return `- ${l.join(en ? ' or ' : ' أو ')} ${en ? (l.length > 1 ? 'are options' : 'is an option') : 'من الخيارات'} ${en ? 'in ' : ''}${who} [${n + 1}].`;
+  }
+  for (const { d, n } of hits) {
+    const l = Array.from(new Set(String(d.t || '').split(/\n|(?<=[.؛;])\s+|؛/).filter((u) => !bans(u.split('|')[0])).flatMap(names).filter((w) => w === 'TMP-SMX' || found(w).some((x) => ANTIB.test(x.w)))));
+    if (l.length) return en ? `- ${l.join(', ')}: listed in the notes for this infection, and not of the family he is allergic to [${n + 1}]. The culture and the doctor decide between them.` : `- ${l.join('، ')}: من أدوية هالالتهاب بالشرح، ومش من العيلة اللي عنده حساسية منها [${n + 1}]. الاختيار بينهم حسب المزرعة والطبيب.`;
+  }
+  return '';
+}
 function forIll(asked, secs) {
   const want = illsOf(asked), seen = new Map();
   if (!want.length) return () => true;
@@ -273,7 +295,7 @@ export function rowOf(d, gs) {
 }
 export function fromNotes(asked, secs) {
   const gs = groupsOf(asked), want = condsOf(asked), en = !/[\u0600-\u06FF]/.test(asked);
-  if (!gs.length) return '';
+  if (!gs.length) return allergyRow(asked, secs);
   for (let n = 0; n < secs.length; n++) {
     const d = secs[n], t = `${d.c || ''} ${d.ce || ''} ${d.h || ''} ${d.en || ''}`, title = ar(`${d.h || ''} ${d.en || ''}`);
     if (want.length && !condsOf(t).some((i) => want.includes(i))) continue;
@@ -429,7 +451,7 @@ export function groupGuard(a, groups, secs, own, asked) {
       // the family itself, offered after a severe allergy or said to have no cross-reactivity, goes as its drugs do
       const near = al.near && NOX.test(x) ? ds.filter((d) => crossOf(al, d.w).length && !allergen(d)) : [];
       if (near.length) { near.forEach((d) => crossed.add(d.w)); lost = true; open = !/\.\s*(?:\[\d+\]\s*)*$/.test(c); return null; }
-      const sick = ds.filter((d) => role(d) !== 'ban' && !notOne(d, c) && (d.cls && cross(d, c) && !allergen(d) ? role(d) === 'offer' || NOX.test(x) : (allergen(d) || (!d.cls && cross(d, l))) && !named(d)));
+      const sick = ds.filter((d) => role(d) !== 'ban' && !notOne(d, c) && (d.cls && cross(d, c) && !allergen(d) ? role(d) === 'offer' || NOX.test(x) || !(XTALK.test(x) || ALLERGIC.test(x) || bans(c)) : (allergen(d) || (!d.cls && cross(d, l))) && !named(d)));
       if (!sick.length && bans(c) && !ds.some((d) => role(d) === 'offer')) return c;
       const safe = SAFE.test(ar(c)) || (groups.length > 0 && GROUPS[groups[0]][0].test(ar(c)));
       // «تأكد من حساسية السيفالوسبورين» offers nothing

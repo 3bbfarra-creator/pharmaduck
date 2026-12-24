@@ -20,6 +20,9 @@ export function asksOf(q) {
 // worth looking whether something was left out: two asks, or one with things joined in it
 export const joined = (q, parts) => asksOf(q).length > 1 || (parts.length > 1 && !MCQ.test(q) && q.length < 300 && /(?:^|\s)و\p{L}{3}|\band\b|[؟?].*[؟?]/iu.test(q));
 
+// «ليش ما حدا بيعرف، شو بياخد؟», «they never said what happened. What drug…»: words of the patient's story, with the question after a pause
+export const inStory = (q, x) => { const i = q.toLowerCase().indexOf(x.toLowerCase().replace(/[\s?؟.،,]+$/, '')), m = i < 0 ? null : q.slice(i + x.length - 1).match(/^[^?؟]*?[،,.؛]\s*([^]+)$/); return !!m && m[1].search(ASK) >= 0; };
+
 const LEFT_SYS = `You check whether an answer leaves out a part of a student's question. Read the question, find each separate thing it asks for, and look for each one in the answer. A part is covered when the answer says anything that answers it, in any words or language, or says plainly that there is no source for it. What a question tells about the patient is not a part. Reply with JSON only: {"left":["<the part that nothing in the answer covers, copied from the question>"]}, and {"left":[]} when every part is covered.`;
 export async function leftOut(env, q, a) {
   const asks = asksOf(q), ws = new Set(q.toLowerCase().match(/[\p{L}\p{N}]+/gu) || []);
