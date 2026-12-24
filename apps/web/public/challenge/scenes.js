@@ -234,6 +234,9 @@
   }
   /* a small painter for the scene files: everything is whole pixels on the small canvas */
   const TEX = new Map();
+  // 3×5 pixel letters, 15 bits each, and the colours of atoms (2026-12-24)
+  const FONT = { 'A': 11245, 'B': 27566, 'C': 14627, 'D': 27502, 'E': 31143, 'F': 31140, 'G': 14699, 'H': 23533, 'I': 29847, 'J': 4714, 'K': 23469, 'L': 18727, 'M': 24557, 'N': 31597, 'O': 31599, 'P': 27556, 'Q': 11123, 'R': 27565, 'S': 14478, 'T': 29842, 'U': 23407, 'V': 23402, 'W': 23549, 'X': 23213, 'Y': 23186, 'Z': 29351, 'l': 9363, 't': 11923, 'r': 3364, 'a': 1899, '0': 31599, '1': 11415, '2': 25255, '3': 25230, '4': 23497, '5': 31118, '6': 14831, '7': 29330, '8': 31727, '9': 31694, '+': 1488, '-': 448, '−': 448, '.': 2, '%': 21157, '=': 3640, '°': 10880, ':': 1040, '/': 4772, '•': 1024, '·': 1024, '↑': 11922, '↓': 9402, 'α': 1899, 'β': 11182, 'δ': 13547, '?': 25218 };
+  const ATOM = { C: ['#475569', '#0f172a', '#fff'], H: ['#e2e8f0', '#64748b', '#0f172a'], O: ['#ef4444', '#7f1d1d', '#fff'], N: ['#3b82f6', '#1e3a8a', '#fff'], Cl: ['#22c55e', '#14532d', '#052e16'], Br: ['#a16207', '#451a03', '#fff'], S: ['#facc15', '#854d0e', '#422006'], Pt: ['#cbd5e1', '#475569', '#0f172a'], R: ['#a78bfa', '#4c1d95', '#fff'], E: ['#fb923c', '#7c2d12', '#431407'] };
   const P = {
     px,
     rect: (g, x, y, w, h, c) => px(g, x, y, Math.round(w), Math.round(h), c),
@@ -361,6 +364,39 @@
         if (cwid > 3 && chh > 3) P.cell(g, cx, y, cwid, chh, P.mix(fill, '#ffffff', ((x * 7 + r * 13) % 5) / 40), edge, cwid > 7 && chh > 6 ? nuc : null);
       }
     },
+    /* short helpers for scenes drawn straight from the clock s.t (2026-12-24) */
+    // 0→1 eased between the seconds a and b
+    k: (t, a, b) => P.ease((t - a) / (b - a)),
+    // a point at k (0..1) along a list of [x, y]
+    along: (L, k) => { const d = L.slice(1).map((p, i) => Math.hypot(p[0] - L[i][0], p[1] - L[i][1])); let r = Math.max(0, Math.min(1, k)) * d.reduce((a, b) => a + b, 0);
+      for (let i = 0; i < d.length; i += 1) { if (r <= d[i] && d[i]) return [P.lerp(L[i][0], L[i + 1][0], r / d[i]), P.lerp(L[i][1], L[i + 1][1], r / d[i])]; r -= d[i]; } return L[L.length - 1]; },
+    // a graph line y = f(x), drawn from x0 to x1 with no gaps
+    plot: (g, x0, x1, f, c, w = 1) => { let o = f(x0); for (let x = x0; x < x1; x += 1) { const y = f(x); px(g, x, Math.min(o, y), w, Math.max(w, Math.abs(y - o)), c); o = y; } },
+    // tiny 3×5 pixel letters, centred on x, y: atom names, numbers and signs
+    txt: (g, x, y, str, c = '#fff', z = 1) => { const q = String(str); let X = Math.round(x - (q.length * 4 - 1) * z / 2); const Y = Math.round(y - 2.5 * z);
+      for (const ch of q) { const m = FONT[ch] || FONT[ch.toUpperCase()] || 0; for (let i = 0; i < 15; i += 1) if ((m >> (14 - i)) & 1) px(g, X + (i % 3) * z, Y + Math.floor(i / 3) * z, z, z, c); X += 4 * z; } },
+    // an atom with its symbol, and a bond of 1, 2 or 3 lines between two points
+    atom: (g, x, y, sym, r = 6) => { const [f, e, c] = ATOM[sym.replace(/[^A-Za-z].*$/, '')] || ATOM[sym[0]] || ['#475569', '#1e293b', '#fff']; P.blob(g, x, y, r, r, f, e); P.txt(g, x + 0.5, y + 0.5, sym, c); },
+    bond: (g, x0, y0, x1, y1, n = 1, c = '#cbd5e1') => { const L = Math.hypot(x1 - x0, y1 - y0) || 1, ux = -(y1 - y0) / L, uy = (x1 - x0) / L; for (let i = 0; i < n; i += 1) { const o = (i - (n - 1) / 2) * 3; P.line(g, x0 + ux * o, y0 + uy * o, x1 + ux * o, y1 + uy * o, c, n > 1 ? 1 : 2); } },
+    // a value [x, y] moving through its keyframes [[second, x, y], …]
+    key: (t, K) => { let i = K.length - 1; while (i > 0 && t < K[i][0]) i -= 1; const a = K[i], b = K[i + 1]; if (!b || t < a[0]) return [a[1], a[2]]; const k = P.k(t, a[0], b[0]); return [P.lerp(a[1], b[1], k), P.lerp(a[2], b[2], k)]; },
+    // a reaction drawn from data: atoms { id: [symbol, radius, keyframes] }, bonds [a, b, order, from, to] and charges [id, sign, from, to] in seconds
+    react: (g, t, A, B, Q = []) => { const p = {}; for (const k in A) p[k] = P.key(t, A[k][2]);
+      B.forEach(([a, b, n, f = 0, z = 99]) => { if (t >= f && t < z) P.bond(g, p[a][0], p[a][1], p[b][0], p[b][1], n || 1); });
+      for (const k in A) P.atom(g, p[k][0], p[k][1], A[k][0], A[k][1]);
+      Q.forEach(([a, c, f = 0, z = 99]) => { if (t < f || t >= z) return; const r = A[a][1], x = p[a][0] + r + 2, y = p[a][1] - r - 1; P.glow(g, x, y, 8, c === '+' ? '96,165,250' : c === '-' ? '248,113,113' : '253,224,71', 0.7); P.txt(g, x, y, c, '#fff', c === '•' ? 2 : 1); });
+      return p; },
+    // a small person, feet at y (9 px tall at z = 1); w = walking phase
+    man: (g, x, y, c = '#34d399', { z = 1, w = 0, skin = '#f2c6a0', hair = '#4a2c1a' } = {}) => { x = Math.round(x); y = Math.round(y); const st = w ? Math.round(Math.sin(w) * z) : 0; P.rect(g, x - 2 * z - 1, y - 6 * z - 1, 5 * z + 2, 6 * z + 1, 'rgba(8,15,20,.7)'); P.rect(g, x - 2 * z, y - 2 * z + Math.min(0, st), 2 * z, 2 * z, '#334155'); P.rect(g, x + z, y - 2 * z + Math.min(0, -st), 2 * z, 2 * z, '#334155'); P.rect(g, x - 2 * z, y - 6 * z, 5 * z, 4 * z, c); P.rect(g, x - z, y - 9 * z, 3 * z, 3 * z, skin); P.rect(g, x - z, y - 10 * z, 3 * z, z, hair); },
+    // a curved arrow drawn up to k (0..1): where the electrons go, or a step leading to the next
+    arrow: (g, x0, y0, x1, y1, k = 1, bend = 12, c = '#fde047') => { if (k <= 0) return; const L = Math.hypot(x1 - x0, y1 - y0) || 1, mx = (x0 + x1) / 2 - (y1 - y0) / L * bend, my = (y0 + y1) / 2 + (x1 - x0) / L * bend; let u = x0, v = y0, a = 0;
+      for (let q = 0; q <= Math.min(1, k); q += 0.02) { const nx = (1 - q) * (1 - q) * x0 + 2 * q * (1 - q) * mx + q * q * x1, ny = (1 - q) * (1 - q) * y0 + 2 * q * (1 - q) * my + q * q * y1; if (q) a = Math.atan2(ny - v, nx - u); P.line(g, u, v, nx, ny, c); u = nx; v = ny; }
+      [-2.5, 2.5].forEach((d) => P.line(g, u, v, u + Math.cos(a + d) * 5, v + Math.sin(a + d) * 5, c)); },
+    // a channel through a membrane: two halves with a gap (open 0..1)
+    chan: (g, x, y, h, open, fill, edge) => { const o = Math.round(4 + open * 3); [-1, 1].forEach((d) => P.blob(g, x + d * o, y, 5, Math.round(h / 2), fill, edge)); },
+    // a caption event and a label, so a scene file stays short
+    cap: (t, ar, en) => [t, 'cap', ar, en],
+    tag: (ar, en, x, y, lx, ly, always) => ({ ar, en: en === ar ? '' : en, x: typeof x === 'function' ? x : () => x, y: typeof y === 'function' ? y : () => y, lx, ly, always }),
     // white flash over everything (k 0..1)
     flash: (g, k, w, h) => { if (k > 0) px(g, 0, 0, w || 999, h || 999, `rgba(255,255,255,${Math.min(1, k)})`); },
   };
@@ -509,7 +545,7 @@
 .pds-ov{position:absolute;inset:0;pointer-events:none}
 .pds-tag{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;font-size:11px;line-height:1.15;color:#eafff9;text-shadow:0 1px 2px #000;white-space:nowrap}
 .pds-tag.sm{transform:translate(-50%,-50%);font-size:10px}
-.pds-tag small{font-size:9.5px;opacity:.75;direction:ltr}
+.pds-tag small{font-size:9.5px;opacity:.75}
 .pds-line{position:absolute;height:1px;background:#eafff9cc;transform-origin:0 0;box-shadow:0 0 2px #000}
 .pds-dot{position:absolute;width:5px;height:5px;margin:-2px 0 0 -2px;border:1px solid #eafff9;border-radius:50%;background:#071417}
 .pds-badge{position:absolute;top:6px;left:8px;font:700 10px/1 ui-monospace,monospace;color:#eafff9;opacity:.85;letter-spacing:.5px;direction:ltr;text-shadow:0 1px 2px #000;white-space:pre}
@@ -529,6 +565,7 @@
     again: ic('<path d="M7 2a5 5 0 1 0 5 5h-1.8A3.2 3.2 0 1 1 7 3.8V6l3.4-3L7 0z"/>') };
   let cssOn = false;
   const mountCss = () => { if (cssOn) return; cssOn = true; const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); };
+  const dirOf = (x) => (/[؀-ۿ]/.test(x) ? 'rtl' : 'ltr');   // COO⁻ and 10% come out scrambled in a right-to-left label
   const esc = (x) => String(x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
   function mount(host, name0, opt) {
@@ -592,10 +629,10 @@
       tagsEl.innerHTML = (cam && s.cam.hideTags) ? '' : Object.keys(s.tags).filter((k2) => TAGS[k2] && (on(TAGS[k2]) || s.t - s.tags[k2] < 3.2 || ((D.keep || []).includes(k2) && s.t > sc.end - 3.5))).map((k2) => {
         const T = TAGS[k2], p0 = [T.x(s), T.y(s)], [x, y] = camMap ? camMap(p0[0], p0[1]) : p0, X = (v) => (v / W) * 100, Y = (v) => (v / H) * 100;   // the anchor follows the camera, the label stays put
         if (x < 0 || y < 0 || x > W || y > H) return '';
-        const r = cv.getBoundingClientRect(), dx = (T.lx - x) / W * r.width, dy = (T.ly - y) / H * r.height;
+        const r = cv.getBoundingClientRect(), dx = (T.lx - x) / W * r.width, dy0 = (T.ly - y) / H * r.height, dy = dy0 > 34 ? dy0 - 27 : dy0;   // a label below its point: the line stops above the words
         const len = Math.hypot(dx, dy), ang = Math.atan2(dy, dx) * 180 / Math.PI;
-        if (T.lx == null) return `<span class="pds-tag sm" style="left:${X(x)}%;top:${Y(y)}%">${esc(T.ar)}<small>${esc(T.en)}</small></span>`;
-        return `<span class="pds-line" style="left:${X(x)}%;top:${Y(y)}%;width:${len}px;transform:rotate(${ang}deg)"></span><span class="pds-dot" style="left:${X(x)}%;top:${Y(y)}%"></span><span class="pds-tag" style="left:${X(T.lx)}%;top:${Y(T.ly)}%">${esc(T.ar)}<small>${esc(T.en)}</small></span>`;
+        if (T.lx == null) return `<span class="pds-tag sm" dir="${dirOf(T.ar)}" style="left:${X(x)}%;top:${Y(y)}%">${esc(T.ar)}<small dir="${dirOf(T.en)}">${esc(T.en)}</small></span>`;
+        return `<span class="pds-line" style="left:${X(x)}%;top:${Y(y)}%;width:${len}px;transform:rotate(${ang}deg)"></span><span class="pds-dot" style="left:${X(x)}%;top:${Y(y)}%"></span><span class="pds-tag" dir="${dirOf(T.ar)}" style="left:${X(T.lx)}%;top:${Y(T.ly)}%">${esc(T.ar)}<small dir="${dirOf(T.en)}">${esc(T.en)}</small></span>`;
       }).join('');
       badge.textContent = `${run ? (speed < 1 ? '▶ SLOW' : '▶▶') : '❚❚'}  ${D.badge ? D.badge(s) : ''}`;
     };
@@ -631,5 +668,5 @@
     return { stop: () => { run = false; cancelAnimationFrame(raf); } };
   }
 
-  window.pdScenes = { mount, def: (name, d) => { DEFS[name] = d; }, P };
+  window.pdScenes = { mount, def: (name, d) => { DEFS[name] = Object.assign({ W, H, fresh: (key) => P.base({ key }), step() {} }, d); }, P };
 })();

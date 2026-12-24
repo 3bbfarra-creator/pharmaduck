@@ -53,7 +53,7 @@ window.PD_BIO_LESSONS = {
           { k: 'key', sl: '6–7', b: 'الكربون مميّز لأنه بيرتبط **تساهمياً بلحد 4 ذرات** وبيعمل سلاسل طويلة وحلقات: من الميثان بذرة كربون وحدة لحد الـ DNA بمليارات.' },
           { k: 'chips', t: 'المركّبات العضوية الأساسية', sl: '5, 9', i: ['كربوهيدرات|Carbohydrates', 'دهون|Lipids', 'بروتينات|Proteins', 'أحماض نووية|Nucleic acids'] }
         ] },
-      { h: 'البوليمر والمونومر', en: 'Polymers and monomers', sl: '10–12', idea: 'كل جزيء كبير مبني من وحدات صغيرة متكرّرة.',
+      { h: 'البوليمر والمونومر', en: 'Polymers and monomers', sl: '10–12', scene: 'condense', idea: 'كل جزيء كبير مبني من وحدات صغيرة متكرّرة.',
         blocks: [
           { k: 'vs', t: 'كل بوليمر ووحدته', sl: '10', th: ['Polymer|البوليمر', 'Monomer|الوحدة'], rows: [
             ['Carbohydrates|كربوهيدرات', 'Monosaccharide|سكر أحادي'],
@@ -394,7 +394,7 @@ window.PD_BIO_LESSONS = {
             'أميد الجلوتامين والأسباراجين: روابط N-glycosidic للبروتينات السكرية.',
             'SH بالسيستين: رابطة S–S مع سيستين تاني، والثنائي اسمه **cystine**.'] }
         ] },
-      { h: 'الخواص الفيزيائية والكيميائية', en: 'Physical and chemical properties', sl: 'AA 14–22', idea: 'صلبة بلا لون، بتذوب بالماء، وبتحمل شحنتين بنفس الوقت.',
+      { h: 'الخواص الفيزيائية والكيميائية', en: 'Physical and chemical properties', sl: 'AA 14–22', scene: 'zwitter', idea: 'صلبة بلا لون، بتذوب بالماء، وبتحمل شحنتين بنفس الوقت.',
         blocks: [
           { k: 'pts', t: 'فيزيائياً', sl: 'AA 14–15', i: [
             'بلّورات صلبة بلا لون، ودرجة انصهارها أكتر من 200°.',
@@ -660,7 +660,7 @@ window.PD_BIO_LESSONS = {
             ['Phospholipase A2', 'Lysolecithin + حمض دهني'], ['Phospholipase A1', 'Acyl glycerophosphorylcholine + حمض دهني'],
             ['Phospholipase C', '1,2-diacylglycerol + phosphorylcholine'], ['Phospholipase D', 'Phosphatidic acid + choline']] }
         ] },
-      { h: 'سرفاكتانت الرئة والكارديوليبين', en: 'Lung surfactant and cardiolipin', sl: 'Lip 37–39', idea: 'فوسفوليبيدات بوظائف حيوية: الرئة والميتوكوندريا.',
+      { h: 'سرفاكتانت الرئة والكارديوليبين', en: 'Lung surfactant and cardiolipin', sl: 'Lip 37–39', scene: 'surfactant', idea: 'فوسفوليبيدات بوظائف حيوية: الرئة والميتوكوندريا.',
         blocks: [
           { k: 'pts', t: 'سرفاكتانت الرئة', sl: 'Lip 37', i: [
             'بيقلّل التوتر السطحي وبيمنع انطباق الحويصلات الهوائية.',
@@ -716,7 +716,7 @@ window.PD_BIO_LESSONS = {
           { k: 'vs', t: 'أزواج الإبيمر', sl: '95–96', th: ['الزوج', 'بيختلفوا على'], rows: [
             ['Glucose · Mannose', 'C2'], ['Glucose · Galactose', 'C4']] }
         ] },
-      { h: 'الأنومرات والدوران الضوئي المتغيّر', en: 'Anomers and mutarotation', sl: '97–98', idea: 'لما الجلوكوز يسكّر حلقة، بيصير إله شكلين: ألفا وبيتا.',
+      { h: 'الأنومرات والدوران الضوئي المتغيّر', en: 'Anomers and mutarotation', sl: '97–98', scene: 'mutarot', idea: 'لما الجلوكوز يسكّر حلقة، بيصير إله شكلين: ألفا وبيتا.',
         blocks: [
           { k: 'steps', sl: '97–98', i: [
             ['الجلوكوز بشكله المفتوح بيسكّر حلقة سداسية', 'Open chain → glucopyranose'],
@@ -810,7 +810,7 @@ window.PD_BIO_LESSONS = {
             'اللاكتوز **سكر الحليب**: بالتحلّل بيعطي جلوكوز وجالاكتوز.',
             'لا تخلط: **اللاكتات** حمض اللاكتيك، ناتج الأيض اللاهوائي للجلوكوز.'] }
         ] },
-      { h: 'النشا والجلايكوجين', en: 'Starch and glycogen', sl: '122–129', idea: 'مخزن الجلوكوز: النشا بالنبات، والجلايكوجين بالحيوان.',
+      { h: 'النشا والجلايكوجين', en: 'Starch and glycogen', sl: '122–129', scene: 'starch', idea: 'مخزن الجلوكوز: النشا بالنبات، والجلايكوجين بالحيوان.',
         blocks: [
           { k: 'vs', t: 'السكريات العديدة نوعين', sl: '122', th: ['النوع', 'أمثلة'], rows: [
             ['Homoglycans|متجانسة', 'Starch · Glycogen · Cellulose'],
@@ -984,7 +984,7 @@ window.PD_BIO_LESSONS = {
             'الخطوات هيدروكسيلات بإنزيمات monooxygenase، كلها **بحاجة NADPH**.'] },
           { k: 'key', sl: '170', b: 'الـ **ACTH** بيزيد تصنيع **كل** الهرمونات الستيرويدية لأنه **بينشّط الـ desmolase**، فبيزيد الـ pregnenolone.' }
         ] },
-      { h: 'إفراز الهرمونات وتنظيمها', en: 'Secretion of adrenal hormones', sl: '174', idea: 'الـ ACTH بيتحكّم بالكل، والكورتيزول بيرجع بيوقّفه.',
+      { h: 'إفراز الهرمونات وتنظيمها', en: 'Secretion of adrenal hormones', sl: '174', scene: 'cortisol', idea: 'الـ ACTH بيتحكّم بالكل، والكورتيزول بيرجع بيوقّفه.',
         blocks: [
           { k: 'pts', sl: '174', i: [
             'إفراز كل هرمونات القشرة تحت سيطرة **ACTH**.',

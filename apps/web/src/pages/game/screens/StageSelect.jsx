@@ -1,11 +1,31 @@
-import React from 'react';
+import React, { useLayoutEffect, useRef } from 'react';
 import { Play, Lock, Check } from 'lucide-react';
 import { STAGES, getBoss, stageWaves } from '../data/gameData.js';
 import { dailyOf, dayKey, endlessOpen, DAILY_COINS } from '../daily.js';
 import { WORLD_NAMES } from '../data/stagesNew.js';
 import { ScreenShell } from './shared.jsx';
+import { play } from '@/lib/anim.js';
 
-export default function StageSelect({ save, onPlay, onPlayMode, onBack }) {
+/* the stage just opened: its grey cover goes, its colour comes through and the lock falls */
+function Unlock({ accent }) {
+  const grey = useRef(null), tint = useRef(null), lock = useRef(null);
+  useLayoutEffect(() => {
+    grey.current.parentElement.scrollIntoView({ block: 'center' });
+    play(grey.current, [{ opacity: 1 }, { opacity: 0 }], 450, 480, 'ease', { fill: 'both' });
+    play(tint.current, [{ opacity: 0, transform: 'scale(.2)' }, { opacity: 0.55, transform: 'none', offset: 0.5 }, { opacity: 0, transform: 'none' }], 500, 430);
+    play(lock.current, [{ transform: 'none', opacity: 1 }, { transform: 'rotate(-14deg)', opacity: 1, offset: 0.2 }, { transform: 'rotate(12deg)', opacity: 1, offset: 0.4 }, { transform: 'translateY(150px) rotate(70deg)', opacity: 0 }], 600, 250, 'cubic-bezier(.5,0,.9,.6)', { fill: 'both' });
+  }, []);
+  // without the motion they are not there at all: opacity 0 is their real state
+  return (
+    <span aria-hidden="true" className="absolute inset-0 pointer-events-none flex items-center justify-center">
+      <i ref={grey} className="absolute inset-0 bg-card" style={{ opacity: 0 }} />
+      <i ref={tint} className="absolute inset-0 rounded-2xl" style={{ background: accent, opacity: 0 }} />
+      <span ref={lock} className="relative text-muted-foreground" style={{ opacity: 0 }}><Lock size={44} /></span>
+    </span>
+  );
+}
+
+export default function StageSelect({ save, fresh, onPlay, onPlayMode, onBack }) {
   // every stage shows, the ones not reached yet locked (owner, 2026-12-19: «خلي المراحل ظاهرة للكل بس مقفلة لحد ما يوصلوها»)
   const visibleStages = STAGES;
   // «كمّل من وين وصلت»: the furthest stage opened, on top, so nobody scrolls down to it (owner, 2026-12-19)
@@ -72,6 +92,7 @@ export default function StageSelect({ save, onPlay, onPlayMode, onBack }) {
               className={`relative rounded-2xl border-2 p-4 overflow-hidden transition-all ${unlocked ? 'border-primary/50 bg-card/70 cursor-pointer hover:border-primary hover:scale-[1.01]' : 'border-border bg-card/30 opacity-70'}`}
               style={unlocked ? { boxShadow: `inset 0 0 30px ${stage.accent}22` } : {}}
               onClick={() => unlocked && onPlay(stage.id)}>
+              {fresh === stage.id && unlocked && <Unlock accent={stage.accent} />}
               {unlocked ? (
                 <>
                   <div className="flex items-center justify-between mb-2">

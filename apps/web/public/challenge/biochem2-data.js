@@ -482,7 +482,7 @@ window.PD_BIO2_LESSONS = {
             'المرحلة المؤكسدة حسب NADP⁺، وغير المؤكسدة حسب الحاجة للسكر الخماسي.',
             'الإنسولين بيحفّز G6PD فبيزيد المسار.'] }
         ] },
-      { h: 'ليش NADPH مهم؟', en: 'Significance of the pathway', sl: '8–12', idea: 'NADPH للبناء وللحماية من الأكسدة، والريبوز للأحماض النووية.',
+      { h: 'ليش NADPH مهم؟', en: 'Significance of the pathway', sl: '8–12', scene: 'gsh', idea: 'NADPH للبناء وللحماية من الأكسدة، والريبوز للأحماض النووية.',
         blocks: [
           { k: 'vs', t: 'NAD وNADP مختلفين', sl: '9', th: ['', 'NADH', 'NADPH'], rows: [
             ['بيستعمل بـ', 'تفاعلات الهدم', 'البناء: أحماض دهنية وكوليسترول'],
@@ -552,7 +552,7 @@ window.PD_BIO2_LESSONS = {
             ['Δ5–6', 'رابطة مزدوجة بين الكربون 5 و6'],
             ['C17', 'عليه سلسلة جانبية من 8 كربونات']] }
         ] },
-      { h: 'تصنيع الكوليسترول', en: 'Biosynthesis of cholesterol', sl: '9', idea: 'كل كربوناته من أسيتيل CoA، والخطوة المحدّدة هي HMG CoA reductase.',
+      { h: 'تصنيع الكوليسترول', en: 'Biosynthesis of cholesterol', sl: '9', scene: 'cholsyn:fb', idea: 'كل كربوناته من أسيتيل CoA، والخطوة المحدّدة هي HMG CoA reductase.',
         blocks: [
           { k: 'pts', t: 'وين ومين', sl: '9', i: [
             'أهم أماكنه: **الكبد**، قشرة الكظر، الخصية والمبيض، والأمعاء.',
@@ -567,7 +567,7 @@ window.PD_BIO2_LESSONS = {
             ['لانوستيرول ← زايموستيرول ← ديسموستيرول ← كوليسترول', '7 · Cutting to size']] },
           { k: 'pts', t: 'الديسموستيرول', sl: '9', i: ['موجود بدماغ الجنين، ومش موجود بدماغ الكبير، وبيرجع يبيّن بأورام الدماغ.'] }
         ] },
-      { h: 'تنظيم التصنيع', en: 'Regulation of synthesis', sl: '10', idea: 'كل التنظيم على HMG CoA reductase: جين، فسفرة، هرمونات وأدوية.',
+      { h: 'تنظيم التصنيع', en: 'Regulation of synthesis', sl: '10', scene: 'cholsyn:statin', idea: 'كل التنظيم على HMG CoA reductase: جين، فسفرة، هرمونات وأدوية.',
         blocks: [
           { k: 'terms', t: 'طرق التنظيم', sl: '10', i: [
             ['Transcription', 'الكوليسترول الكتير بيوقف جين الإنزيم وجين مستقبل LDL'],
@@ -744,7 +744,7 @@ window.PD_BIO2_LESSONS = {
             ['وظيفة الأنابيب', 'Osmolality, specific proteinuria, glycosuria, aminoaciduria'],
             ['تحليل البول', 'Appearance, specific gravity, pH, glucose, protein']] }
         ] },
-      { h: 'الكرياتينين', en: 'Creatinine', sl: '5–6', idea: 'بيطلع من العضل بمعدّل ثابت، فبيقيس الترشيح.',
+      { h: 'الكرياتينين', en: 'Creatinine', sl: '5–6', scene: 'nephron', idea: 'بيطلع من العضل بمعدّل ثابت، فبيقيس الترشيح.',
         blocks: [
           { k: 'pts', t: 'ليش بنقيسه؟', sl: '5', i: [
             '1–2% من كرياتين العضل بيتحوّل لحاله لكرياتينين كل يوم، **بمعدّل ثابت**.',
@@ -832,7 +832,7 @@ window.PD_BIO2_LESSONS = {
   mi: {
     sum: 'تعريف الاحتشاء، تصلّب الشرايين والمتلازمة الإكليلية الحادة، التشخيص، والتروبونين ومؤشرات القلب · شرائح 2–14.',
     sec: [
-      { h: 'الاحتشاء وسببه', en: 'Infarction and its pathology', sl: '2–3', idea: 'نقص الدم بيموّت النسيج، والسبب تصلّب الشرايين.',
+      { h: 'الاحتشاء وسببه', en: 'Infarction and its pathology', sl: '2–3', scene: 'plaque:mi', idea: 'نقص الدم بيموّت النسيج، والسبب تصلّب الشرايين.',
         blocks: [
           { k: 'terms', t: 'تعريفات', sl: '2–3', i: [
             ['Infarction', 'موت نسيج بسبب نقص التروية الدموية'],

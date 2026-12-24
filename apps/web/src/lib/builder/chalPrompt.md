@@ -225,9 +225,15 @@
 
 | الاسم | التبويبات | الموضوع |
 |---|---|---|
+| `acetal` | `two` | من ألدهيد لأسيتال |
+| `acylsub` | `sub` | الاستبدال على الأسيل |
 | `adapt` | `hyper`, `plasia`, `atrophy`, `meta` | تكيّف الخلايا |
+| `airmill` | `mill` | طاحونة الهوا |
 | `alcohol` | `path`, `nadh` | أيض الكحول |
+| `alcoholox` | `p`, `s`, `t` | مين بيتأكسد؟ |
+| `aldol` | `add` | تفاعل الألدول |
 | `angina` | `demand`, `nitrate`, `beta`, `lysis` | الذبحة الصدرية |
+| `antifungal` | `ampho`, `azole` | مضادات الفطريات |
 | `arf` | `pre`, `atn`, `post` | الفشل الكلوي الحاد |
 | `asthma` | `attack`, `saba`, `ics` | الربو وموسّعات القصبات |
 | `betalactam` | `pen`, `blac`, `clav` | البنسلين والبيتا لاكتاماز |
@@ -236,21 +242,34 @@
 | `celldeath` | `celldeath` | النخر والاستماتة |
 | `cellinjury` | `cellinjury` | آليات أذية الخلية |
 | `charcoal` | `charcoal` | الفحم المنشّط |
+| `cholsyn` | `fb`, `statin` | تصنيع الكوليسترول |
 | `chromatin` | `pack` | التفاف الـ DNA |
+| `cisplatin` | `trap` | Cisplatin بينحبس |
 | `coag` | `normal`, `hep`, `warf` | التخثّر ومضادات التخثّر |
+| `cohortcc` | `cohort`, `cc` | Cohort وcase-control |
+| `condense` | `cond`, `hydro` | البناء والتكسير |
+| `confound` | `strat` | العامل المربك |
+| `cortisol` | `axis`, `day` | محور الكورتيزول |
 | `cox` | `asp`, `cox2` | COX ومضادات الالتهاب |
 | `cyanide` | `block`, `anti` | الـ cyanide |
 | `death` | `necro`, `apo` | النخر مقابل الموت المبرمج |
+| `digoxin` | `normal`, `dig` | الديجوكسين ومضخة الصوديوم |
 | `disease` | `course`, `stress` | مسار المرض والتوتر |
 | `diuretics` | `normal`, `loop`, `thiazide`, `ksparing` | المدرّات بالنيفرون |
 | `dopamine` | `psy`, `side` | الدوبامين ومضادات الذهان |
+| `dosepop` | `ind`, `pop` | فرد أو مجتمع |
 | `dvt` | `valve`, `dvt` | الدوالي والخثرة الوريدية |
 | `e1e2` | `e2`, `e1`, `zait` | الإزالة E2 وE1 |
+| `eas` | `eas` | الاستبدال العطري |
 | `edema` | `normal`, `nephrotic` | المتلازمة الكلائية والوذمة |
 | `emulsion` | `unstable`, `shake` | عدم ثبات المستحلب |
 | `enzyme` | `normal`, `competitive`, `noncomp` | الإنزيم والتثبيط |
+| `epoxide` | `acid`, `base` | فتح الإيبوكسيد |
 | `extract` | `steam`, `soxhlet`, `macer`, `sfe` | طرق الاستخلاص |
+| `eyedrop` | `drop`, `cornea` | قطرة العين |
 | `feedback` | `neg`, `pos`, `axis` | التغذية الراجعة |
+| `fischer` | `mech`, `shift` | Fischer esterification |
+| `flower` | `open` | الزهرة طبقة طبقة |
 | `flu` | `hn`, `drift`, `nai` | فيروس الإنفلونزا |
 | `gaba` | `gaba`, `bzd`, `alone` | مستقبل GABAA والبنزوديازيبينات |
 | `gall` | `stone`, `chole` | حصى المرارة والتهابها |
@@ -258,74 +277,117 @@
 | `genether` | `exvivo`, `anti`, `suicide` | العلاج الجيني |
 | `glycogen` | `syn`, `brk`, `reg` | الجلايكوجين |
 | `glycolysis` | `steps`, `aer`, `anaer` | التحلّل السكري |
+| `gnrh` | `pulse`, `cont` | GnRH نبضي ومستمر |
 | `gram` | `stain` | صبغة غرام |
+| `granuloma` | `build` | الحبيبوم |
 | `griffith` | `mice`, `inside` | تجربة غريفيث |
 | `growth` | `curve` | منحنى النمو |
+| `gsh` | `safe`, `g6pd` | NADPH والكرية الحمرا |
 | `gyrase` | `gyr` | الكينولونات |
+| `heart` | `signal`, `cycle` | دقّة القلب |
 | `hemoglobin` | `lungs`, `tissue`, `co` | الهيموغلوبين والأكسجين |
+| `hemolysis` | `plate` | التحلل على blood agar |
+| `histo` | `trip` | من العينة للشريحة |
 | `hpylori` | `urease`, `ubt`, `triple` | جرثومة المعدة |
+| `hypotest` | `err` | α وβ وPower |
 | `icspk` | `pla2`, `route` | الكورتيزون بالربو |
+| `infcourse` | `run` | مسار العدوى |
 | `inflam` | `acute` | الالتهاب الحاد |
 | `inhaler` | `all`, `big`, `mid`, `fine` | البخاخ وحجم الحبيبات |
+| `injroutes` | `three` | IV وIM وSC |
 | `insulin` | `normal`, `t1`, `t2` | الإنسولين ودخول الجلوكوز |
 | `iontrap` | `lyso`, `urine` | اصطياد الأيون |
 | `iupac` | `chain`, `num`, `abc`, `ene`, `ez`, `prio` | التسمية IUPAC |
+| `ketoenol` | `hyd` | من ألكاين لكيتون |
 | `kinase` | `curves` | Hexokinase مقابل Glucokinase |
 | `lacop` | `lac`, `glucose`, `trp` | الأوبرون |
 | `leadbone` | `leadbone` | الرصاص والعظم |
+| `leaktest` | `dye` | اختبار التسريب |
 | `leuko` | `recruit`, `phago` | تجنيد الخلايا البيضا والبلعمة |
+| `levodopa` | `alone`, `carbi` | Levodopa وcarbidopa |
 | `lipo` | `chylo`, `ldl`, `hdl` | البروتينات الدهنية |
+| `localan` | `block`, `epi` | المخدّر الموضعي |
+| `lymph` | `flow` | رحلة الليمف |
+| `macconkey` | `plate` | MacConkey |
 | `markov` | `markov`, `anti` | إضافة HBr للبروبين |
 | `mastcell` | `early`, `late`, `omab` | الخلية البدينة بالربو |
 | `meningitis` | `path`, `dexa` | التهاب السحايا |
+| `metastasis` | `blood` | النقيلة |
 | `methanol` | `methanol` | الميثانول والترياق |
 | `mhc` | `mhc2`, `mhc1`, `ab` | الخلايا T و B |
+| `mucilage` | `swell` | الـ mucilage بينتفخ |
 | `muscle` | `slide`, `xbridge`, `rigor` | انقباض العضلة |
+| `mutarot` | `turn` | ألفا وبيتا |
 | `nachan` | `na` | قناة الصوديوم ومضادات الصرع |
 | `napqi` | `napqi` | الباراسيتامول والكبد |
+| `nasal` | `path` | بخّاخ الأنف |
 | `nephron` | `gfr`, `nephritic` | النيفرون |
 | `nerve` | `ap`, `salt` | السيالة العصبية |
 | `nondisj` | `meiosis`, `trisomy` | عدم الانفصال |
 | `ocaxon` | `ddt`, `lindane` | مبيدات الكلور العضوية على العصب |
+| `ointbase` | `oil`, `ow` | قواعد المراهم |
+| `opioidmu` | `pain`, `mu` | مستقبل μ والألم |
 | `p53` | `check`, `p53`, `cancer` | دورة الخلية والـ p53 والسرطان |
 | `parietal` | `h2`, `ppi` | الخلية الجدارية: H2 و PPI |
+| `phdissolve` | `acid` | الـ pH والذوبان |
+| `phototrop` | `bend` | الساق بتميل للضوء |
 | `pk` | `half`, `oral`, `multi`, `inhib`, `induc` | الدواء بالدم مع الوقت |
 | `plaque` | `build`, `mi` | من اللويحة للاحتشاء |
 | `pneumonia` | `alv`, `hep` | ذات الرئة |
 | `pointmut` | `point`, `frame`, `sickle` | الطفرات |
 | `polymer` | `adhes`, `cryst`, `fick` | البوليمرات |
 | `portal` | `normal`, `cirrhosis` | التشمّع ودوالي المريء |
+| `preval` | `flow`, `dur` | حوض الانتشار |
 | `protein` | `levels`, `denat` | مستويات بنية البروتين |
+| `qtlong` | `norm`, `c3` | جهد الفعل والـ QT |
 | `raas` | `raas`, `block` | الرينين–أنجيوتنسين–ألدوستيرون |
+| `radhal` | `sub` | هلجنة الألكان |
 | `radical` | `chain`, `scav` | الجذور الحرة ومضادات الأكسدة |
+| `randomize` | `deal` | التوزيع العشوائي |
 | `reflux` | `les`, `barrett` | الارتجاع |
 | `repair` | `photo`, `excision` | إصلاح الـ DNA |
 | `replfork` | `fork`, `lag` | شوكة التضاعف |
 | `resist` | `select`, `stop` | المقاومة بالانتقاء الطبيعي |
 | `ribo` | `ami`, `tet`, `mac`, `chl` | مضادات الريبوسوم |
+| `ringstrain` | `size` | شدّ الحلقات |
 | `rnai` | `rnai` | الـ RNA interference |
 | `ros` | `radical`, `stress` | الجذور الحرة والكرب التأكسدي |
+| `rotary` | `turn` | Rotary press |
 | `rs` | `R`, `S` | تحديد R وS |
 | `salicylate` | `salicylate` | الأسبرين والحمض والقاعدة |
+| `sampling` | `rand`, `strat`, `clus` | طرق سحب العيّنة |
+| `segregate` | `shake`, `same` | انفصال الحبيبات |
 | `shock` | `hypo`, `cardio`, `septic` | الصدمة |
 | `sinus` | `block`, `course` | التهاب الجيوب |
 | `sn` | `sn2`, `sn1` | الاستبدال النيوكليوفيلي SN2 وSN1 |
+| `softgel` | `open` | الكبسولة الطرية |
+| `sorption` | `loss` | الحافظة بالبلاستيك |
 | `spore` | `cycle` | البوغ الداخلي |
+| `spraydry` | `run` | Spray dryer |
+| `starch` | `cut` | النشا واليود |
 | `steril` | `moist`, `dry`, `filter` | التعقيم |
+| `steroidgene` | `before`, `on` | الستيرويد والجينات |
 | `stomach` | `ulcer`, `gerd` | القرحة والارتجاع |
 | `sulfa` | `normal`, `sulfa`, `cotri` | السلفا والتريميثوبريم |
+| `supposit` | `melt` | التحميلة |
+| `surfactant` | `with`, `without` | سرفاكتانت الرئة |
 | `suspension` | `stokes`, `floc` | المعلّقات: ستوكس والتلبّد |
+| `symbiosis` | `mut`, `com`, `par` | العلاقات الميكروبية |
 | `synapse` | — | المشبك |
 | `tablet` | `plain`, `nodis`, `enteric` | القرص من البلع للامتصاص |
+| `tannin` | `bind` | التانين والبروتين |
+| `tbwall` | `inh`, `emb`, `rif` | أدوية السل |
 | `toxdamage` | `acute`, `local` | أنواع الضرر |
 | `transcribe` | `init`, `term`, `proc` | النسخ |
 | `translate` | `init`, `elong`, `term` | الترجمة |
 | `transport` | `simple`, `facilitated`, `active` | النقل عبر الغشاء |
+| `tubulin` | `norm`, `vin`, `pac` | الأنيبيبات والانقسام |
 | `uti` | `asc`, `cran` | التهاب المسالك البولية |
 | `vascular` | `xylem`, `phloem` | الخشب واللحاء |
 | `venom` | `venom` | جهاز توصيل سمّ الأفعى |
 | `virus` | `cycle`, `acv`, `osel` | دورة حياة الفيروس |
 | `vitd` | `skin`, `make`, `act` | فيتامين D |
+| `zwitter` | `ph` | شحنة الحمض الأميني |
 
 ---
 

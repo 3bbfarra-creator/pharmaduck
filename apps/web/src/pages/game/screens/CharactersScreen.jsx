@@ -3,6 +3,7 @@ import { Users, Check } from 'lucide-react';
 import { CHARACTERS, RARITY_INFO } from '../data/gameData.js';
 import { ScreenShell, PrimaryButton } from './shared.jsx';
 import { toast } from 'sonner';
+import { buyFx } from '../motion.js';
 
 export default function CharactersScreen({ save, buyCharacter, equipCharacter, onBack }) {
   const [selected, setSelected] = useState(save.equippedCharacter);
@@ -20,7 +21,7 @@ export default function CharactersScreen({ save, buyCharacter, equipCharacter, o
             <div key={c.id} onClick={() => setSelected(c.id)}
               className={`relative rounded-2xl border-2 p-3 ${!owned && !c.locked ? 'pb-9' : ''} cursor-pointer transition-all ${isSel ? 'border-primary bg-primary/10' : 'border-border bg-card/60'} ${c.locked ? 'opacity-60' : ''}`}>
               <div className="flex flex-col items-center gap-1.5 text-center">
-                <span className={`text-4xl ${fallen ? 'grayscale opacity-50' : ''}`}>{c.locked ? '🔒' : c.emoji}</span>
+                <span data-md-item={c.id} className={`inline-block text-4xl ${fallen ? 'grayscale opacity-50' : ''}`}>{c.locked ? '🔒' : c.emoji}</span>
                 <span className="font-bold text-sm text-foreground">{c.name}</span>
                 {c.locked ? (
                   <span className="text-[10px] text-muted-foreground">قريباً</span>
@@ -71,7 +72,7 @@ export default function CharactersScreen({ save, buyCharacter, equipCharacter, o
         return (
           <div className="mt-6 bg-card/80 border border-border rounded-2xl p-5">
             <div className="flex items-center gap-3 mb-3">
-              <span className="text-4xl">{c.emoji}</span>
+              <span data-md-item={c.id} className="inline-block text-4xl">{c.emoji}</span>
               <div>
                 <h3 className="font-black text-lg text-foreground">{c.name}</h3>
                 <p className="text-xs text-muted-foreground">{c.desc}</p>
@@ -109,8 +110,9 @@ export default function CharactersScreen({ save, buyCharacter, equipCharacter, o
             ) : c.secretCode ? (
               <PrimaryButton disabled>{c.codeAfter ? `كود سري — بيبين بعد المرحلة ${c.codeAfter}` : 'متاح عبر كود سري'}</PrimaryButton>
             ) : (
-              <PrimaryButton disabled={fallen && false} onClick={() => {
+              <PrimaryButton disabled={fallen && false} onClick={(ev) => {
                 const r = buyCharacter(c.id);
+                if (r.ok) buyFx(c.id, ev.currentTarget);
                 toast[r.ok ? 'success' : 'error'](r.msg);
               }}>شراء ({c.price} 🪙)</PrimaryButton>
             )}

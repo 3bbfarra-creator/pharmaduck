@@ -1,6 +1,7 @@
 import React, { useMemo, useState, useEffect, useRef } from 'react';
 import { Copy, Check, Scale, Search, ChevronDown } from 'lucide-react';
 import { DOSE_DRUGS, CATS } from '@/data/doseDrugs.js';
+import { play } from '@/lib/anim';
 
 /* «حساب الجرعات» (2026-11-27): the home page's third tab. Arabic only, follows the site theme (dark / html.pd-light).
    Built from the student's embed (pharmaduck-age-dose-embed-v2.html): same idea (age → APLS weight → mL), with the
@@ -82,6 +83,23 @@ export function computeDose(drug, lvIdx, a, wAct) {
 }
 
 function Box({ k, children }) { return <div className={`pdc-box ${k}`}>{children}</div>; }
+
+/* the dose in an oral syringe, to scale (2026-12-24): the smallest of 1, 5, 10 and 20 mL that holds it */
+function Syringe({ ml }) {
+  const cap = [1, 5, 10, 20].find((c) => ml <= c);
+  if (!cap) return null;
+  const v = ml / cap;
+  return (
+    <svg className="pdc-syr" viewBox="0 0 276 50" role="img" aria-label={`سرنجة ${cap} مل معبّاية لحد ${f2(ml)} مل`}>
+      <path d="M2 17h12v-4h6v18h-6v-4H2z" className="b" />
+      <rect x="20" y="8" width="120" height="28" rx="3" className="b" />
+      <rect x="20" y="9" width="120" height="26" className="l" style={{ transform: `scaleX(${v})` }} />
+      <g className="p" style={{ transform: `translateX(${v * 120}px)` }}><rect x="19" y="9" width="6" height="26" rx="2" /><rect x="25" y="18" width="118" height="8" /><rect x="142" y="7" width="6" height="30" rx="3" /></g>
+      {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => <path key={i} d={`M${20 + i * 12} 36v-${i % 5 ? 5 : 10}`} className="t" />)}
+      {[0.5, 1].map((k) => <text key={k} x={20 + k * 120} y="48" textAnchor="middle">{f1(cap * k)}</text>)}
+    </svg>
+  );
+}
 const Ltr = ({ children }) => <bdi dir="ltr" className="pdc-ltr">{children}</bdi>;
 
 export default function DoseCalculator() {
@@ -112,6 +130,17 @@ export default function DoseCalculator() {
     ...r.warn,
     ...(r.capped ? [<>الجرعة المحسوبة (<Ltr>{f1(r.raw)} mg/day</Ltr>) أعلى من الحد ({r.why.join(' + ')}) — <b>نزّلناها تلقائياً.</b></>] : []),
   ] : [];
+
+  // «التنبيه بيلفت النظر» (2026-12-24): a warning that was not there a moment ago drops in, and the box's edge beats once
+  const alertIds = r && !r.stop ? [r.est && (r.d.m !== 'fx' || r.d.needW) && 'est', ...r.warn, r.capped && 'cap'].filter(Boolean).join('|') : '';
+  const alertBox = useRef(null), alertWas = useRef(null);
+  useEffect(() => {
+    const was = alertWas.current;
+    alertWas.current = alertIds;
+    if (was === null || !alertIds.split('|').some((x) => x && !was.split('|').includes(x))) return;
+    play(alertBox.current, [{ transform: 'translateY(-26px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 420);
+    play(alertBox.current && alertBox.current.querySelector('.pdc-beat'), [{ opacity: 0, transform: 'none' }, { opacity: 1, transform: 'none', offset: 0.3 }, { opacity: 0, transform: 'scale(1.03, 1.12)' }], 620, 300);
+  }, [alertIds]);
 
   // phones: a small bar at the bottom shows the dose while the result card is off screen
   const resRef = useRef(null);
@@ -224,13 +253,14 @@ export default function DoseCalculator() {
                     <div className="pdc-top">
                       <div className="pdc-dose">
                         <small className="pdc-dn"><bdi dir="ltr">{drug.n}</bdi>{r.lv ? <span className="pdc-dn-lv"> · <bdi dir="auto">{r.lv.n}</bdi></span> : null}</small>
-                        <div className="pdc-big"><Ltr>{f2(r.ml)} mL</Ltr></div>
+                        <div className="pdc-bigrow"><div className="pdc-big"><Ltr>{f2(r.ml)} mL</Ltr></div><Syringe ml={r.ml} /></div>
                         <p className="pdc-line"><Ltr>{f2(r.mg)} mg</Ltr>{r.d.dn ? ` ${r.d.dn}` : ''}<i>·</i>{r.every}{r.once || r.prn ? '' : <><i>·</i>{r.days} {r.days > 10 ? 'يوم' : 'أيام'}</>}</p>
                       </div>
                       <button type="button" className="pdc-copy" onClick={copy}>{copied ? <Check size={16} /> : <Copy size={16} />}{copied ? 'تم النسخ' : 'نسخ'}</button>
                     </div>
                     {alerts.length > 0 && (
-                      <div className="pdc-box warn pdc-alerts">
+                      <div className="pdc-box warn pdc-alerts" ref={alertBox}>
+                        <i className="pdc-beat" aria-hidden="true" />
                         <b>⚠️ انتبه</b>
                         <ul>{alerts.map((x, i) => <li key={i}>{x}</li>)}</ul>
                       </div>
@@ -239,13 +269,13 @@ export default function DoseCalculator() {
                       <div><span>الوزن المعتمد</span>{r.w ? `${f1(r.w)} كغ ${r.real ? '(فعلي)' : '(تقدير)'}` : 'حسب العمر'}</div>
                       <div><span>الكورس والعبوات</span>{r.once ? 'جرعة وحدة' : `${r.days} ${r.days > 10 ? 'يوم' : 'أيام'}`} · {r.bottles} {r.bottles > 1 ? 'عبوات' : 'عبوة'} <Ltr>{r.d.b} mL</Ltr></div>
                     </div>
-                    <details className="pdc-how pdc-note">
+                    <details className="pdc-how pdc-note pd-slide">
                       <summary>💡 ملاحظة الصيدلي</summary>
-                      <p>{r.d.t}</p>
+                      <div className="pd-fold"><div><p>{r.d.t}</p></div></div>
                     </details>
-                    <details className="pdc-how">
+                    <details className="pdc-how pd-slide">
                       <summary>📐 كيف انحسبت الجرعة؟</summary>
-                      <ol>
+                      <div className="pd-fold"><div><ol>
                         {r.w != null && <li>الوزن: <Ltr>{r.real ? `${f1(r.w)} kg` : `${r.est.f} = ${f1(r.w)} kg`}</Ltr>{r.real ? ' (فعلي)' : ''}</li>}
                         {r.d.m === 'fx' ? <li>الجرعة: {r.rule}</li> : (
                           <>
@@ -255,7 +285,7 @@ export default function DoseCalculator() {
                         )}
                         <li>الحجم: <Ltr>({f2(r.perDose)} × {r.d.ml}) ÷ {r.d.mg} = {r.exact.toFixed(2)} mL ≈ {f2(r.ml)} mL</Ltr></li>
                         {!r.once && <li>الكورس: <Ltr>{f2(r.ml)} × {r.f} × {r.days} = {f1(r.total)} mL</Ltr></li>}
-                      </ol>
+                      </ol></div></div>
                     </details>
                   </>
                 )}
