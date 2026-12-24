@@ -147,7 +147,9 @@ export async function idsOf(d, slides = [], route = '', was = null) {
     const l = await Promise.all(qs.map((q, k) => searchNotes(q.slice(0, 400), route, k ? (was ? 8 : 3) : 20))), out = new Set();
     // the sections named after the topic first: «β-blockers» itself came 12th, after every section that only mentions them
     const tw = words(d.topic), own = (x) => tw.length > 0 && tw.every((w) => words(`${x.h} ${x.en}`).includes(w));
-    l[0].filter(own).slice(0, 4).forEach((x) => out.add(x.i));
+    // …then the chapter named after it: «paracetamol toxicity» was written from tablets with codeine, not from the chapter on its poisoning (2026-12-24)
+    const pw = (t) => words(String(t || '').replace(/poisoning|تسم[ّ]?م|سم[ّ]?ي[ّ]?ة/gi, ' toxicity ')), cw = pw(d.topic), chap = (x) => cw.length > 1 && cw.every((w) => pw(`${x.c} ${x.ce}`).includes(w));
+    [...l[0].filter(own).slice(0, 4), ...l[0].filter(chap).slice(0, 6)].forEach((x) => out.add(x.i));
     for (let k = 0; k < (was ? 8 : 6); k++) l.forEach((x) => x[k] && out.add(x[k].i));
     const all = Array.from(out);
     return (was ? [...all.slice(0, 2), ...all.slice(2).filter((x) => !was.includes(x)).slice(0, DECK_IDS / 2), ...all.slice(2)].filter((x, k, a) => a.indexOf(x) === k) : all).slice(0, DECK_IDS);

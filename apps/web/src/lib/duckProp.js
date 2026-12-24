@@ -132,7 +132,7 @@ export const findStudies = (d, keys, page) => post('/duck/pfind', { keys, page, 
 export const getStudy = (d, ref) => post('/duck/pget', { ref, about: about(d), token: tok() });
 // 2 direct · 1 near · 0.5 weak (listed, for the student to tick) · 0 far; one saved before the grades counts as near
 export const gradeOf = (s) => (s.g ?? 1);
-export const byGrade = (l) => l.map((s, k) => [s, k]).sort((a, b) => gradeOf(b[0]) - gradeOf(a[0]) || a[1] - b[1]).map((x) => x[0]);
+export const byGrade = (l) => l.map((s, k) => [s, k]).sort((a, b) => gradeOf(b[0]) - gradeOf(a[0]) || (b[0].pl > 1) - (a[0].pl > 1) || a[1] - b[1]).map((x) => x[0]);
 export const picksOk = (d) => d.pick.filter((k) => { const s = d.found.find((x) => x.k === k); return s && gradeOf(s) > 0; }).length;
 // what a search brought: the far ones are thrown away (only their keys stay, to count each once), and the best of the rest are
 // ticked until there are enough. One the student took off is not ticked again.

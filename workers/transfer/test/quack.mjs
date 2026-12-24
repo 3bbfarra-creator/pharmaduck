@@ -1927,6 +1927,19 @@ await item(125, 'a question after a page is asked with the page whole', async ()
 });
 
 const PF = await from(path.join(SRC, 'duckProp.js'));
+await item(129, 'a cut drug takes its own sentence; a correction stays on its point; a study in the Gaza Strip is Palestinian; one drug under two names is one word (2026-12-24)', async () => {
+  const P = await import('../src/duckProof.js'), PC = await import('../src/duckPropCheck.js');
+  const q = 'What antibiotic for cystitis in a pregnant woman with severe penicillin allergy?', s = [{ h: 'UTI in pregnancy', t: 'nitrofurantoin is a drug of choice for cystitis in pregnancy' }], g = (a) => Gr.groupGuard(a, Gr.groupsOf(q), s, '', q).a;
+  const belong = 'Nitrofurantoin is the drug of choice that does not belong to the penicillin or cephalosporin classes [1].';
+  const deck = { slides: [{ t: 'Adverse effects', pts: [{ h: 'Hypoglycemia', t: 'most common adverse effect of insulin' }, { h: 'Hypokalemia', t: 'insulin moves potassium into the cells' }] }] };
+  const r = await P.prove('deckfill', JSON.stringify(deck), { secs: [{ h: 'Diabetes', t: 'Hypoglycemia occurs frequently with sulfonylureas.\nInsulin shifts potassium into cells: hypokalemia.' }], topic: 'insulin', lang: 'en', ask: async () => JSON.stringify({ fix: [{ n: 1, l: [1], t: 'Occurs frequently with glipizide.' }, { n: 2, l: [2], t: '[Hypokalemia] Insulin shifts potassium into cells.' }] }) });
+  const pts = JSON.parse(r.a).slides[0].pts.map((x) => x.t);
+  const st = await PC.gradeStudies([{ k: 'a', t: 'Antihypertensive Medication Non-Adherence in the Gaza Strip', ab: 'Hypertension patients of the Gaza Strip were asked about adherence.' }], { topic: 'Medication adherence in hypertension', title: 'x', design: 'survey', area: [['nablus'], ['palestine', 'palestinian'], ['middle east']], core: [['hypertension'], ['adherence']], asp: { problem: ['medication non adherence'], setting: ['primary care'], people: ['adult'] } }, async () => '{"g":[[1,1]]}');
+  const src = (await import('node:fs')).readFileSync(new URL('../../../apps/web/src/lib/duck.js', import.meta.url), 'utf8'), W = await import('data:text/javascript,' + encodeURIComponent(src.slice(src.indexOf('const STOP'), src.indexOf('let idx = null'))));
+  const same = (a, b) => W.words(a).join() === W.words(b).join();
+  return all({ gone: !/known|least/.test(g('Regarding the severe penicillin allergy, Aztreonam is known to have the least cross-allergenicity with penicillins [1].')), belong: g(belong) === belong, or: /^Nitrofurantoin is an option/.test(g('Nitrofurantoin or fosfomycin is an option [1].')),
+    fix: pts.length === 1 && pts[0] === 'Insulin shifts potassium into cells.', gaza: st.list[0].pl === 2 && st.list[0].g === 2, names: same('acetaminophen toxicity', 'paracetamol toxicity') && same('تسمّم الباراسيتامول', 'تسمّم paracetamol') && !same('noradrenaline', 'adrenaline') }) === true || JSON.stringify([pts, st.list, g(belong)]);
+});
 await item(128, 'a bracket too many in a card\'s JSON loses nothing, and a drug a source forbids for all of a pregnancy is no option for her (2026-12-24)', async () => {
   const P = await import('../src/duckProof.js'), ok = { slides: [{ n: 3, pts: [{ t: 'a ] } "b"' }] }, { n: 4, pts: [{ t: 'c' }] }] }, js = JSON.stringify(ok);
   const q = 'حامل عندها حساسية شديدة من البنسلين ومعها التهاب بول، شو العلاج المناسب إلها؟', g = (a, t) => Gr.groupGuard(a, ['preg'], [{ h: 'الحامل', t }, { h: 'UTI in pregnancy', t: 'UTI in pregnancy: TMP-SMX, trimethoprim or nitrofurantoin.' }], '', q).a;

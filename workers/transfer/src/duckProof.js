@@ -195,6 +195,11 @@ export async function prove(mode, raw, { secs, extra = [], topic = '', lang = ''
     if (got) { by = 1; verdicts(got, pts.length, lines).forEach((x, i) => { if (!left.includes(i)) return; if (toEn.has(i) ? x.is === 'ok' || (x.is === 'fix' && (AR.test(x.t) || x.t.includes('|'))) : x.is === 'fix' && !sameShape(pts[i].t, x.t)) raw1.add(i); else v.set(i, x); }); }
   }
   // the code's word on each: proven only when its lines are about the same substance and hold its numbers
+  // a correction is of that point: «Hypoglycemia» became «occurs frequently with sulfonylureas» in a deck on insulin, and «Cellular uptake»
+  // a line on secretion (2026-12-24). Another substance in the subject's place, or not a word of the point or its title, is another point
+  const top = subsOf(topic), wordsOf = (t) => new Set(words(t).filter((w) => w.length > 3 && !words(topic).includes(w)).map((w) => w.slice(0, 5)));
+  const strays = (p, t) => { if (!p.h || AR.test(p.t) !== AR.test(t)) return false; const now = subsOf(t), was = subsOf(`${p.h} ${p.t}`), a = wordsOf(p.t), b = wordsOf(t); return (top.size > 0 && now.size > 0 && !meet(now, top) && !meet(now, was)) || (a.size > 1 && ![...a, ...wordsOf(p.h)].some((w) => b.has(w))); };
+  v.forEach((x, i) => { if (x.is === 'fix') { const h = pts[i].h, m = h && x.t.match(/^\[([^\]]+)\]\s*[:：]?\s*/); if (m && m[1].trim() === h) x.t = x.t.slice(m[0].length); if (strays(pts[i], x.t)) x.is = 'wrong'; } });
   const st = pts.map((p, i) => {
     const x = v.get(i);
     if (!x) return raw1.has(i) || moved(p, lines) ? { is: 'no' } : { is: 'unseen' };
