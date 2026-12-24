@@ -138,6 +138,21 @@ export function proofPrompt(points, lines, which = points.map((_, i) => i)) {
   lines.forEach((l, i) => { if (l.k !== at) { src.push(`\n## ${l.c ? l.c + ' · ' : ''}${l.h}`); at = l.k; } src.push(`${i + 1}. ${l.t}`); });
   return `السطور:${src.join('\n') || '\n(ما في)'}\n\nالنقاط:\n${which.map((i) => say(points[i], i + 1)).join('\n')}`;
 }
+// a bracket too many or too few («…}]}]}]}}», 2026-12-24: two whole slides were thrown away for it): what does not close anything open
+// goes, reading stops where the object ends, and what a cut answer left open is closed
+function balance(t) {
+  let out = '', st = [], q = false;
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if (q) { out += c; if (c === '\\') { out += t[++i] || ''; } else if (c === '"') q = false; continue; }
+    if (c === '"') q = true;
+    else if (c === '{' || c === '[') st.push(c === '{' ? '}' : ']');
+    else if (c === '}' || c === ']') { if (st[st.length - 1] !== c) continue; st.pop(); }
+    out += c;
+    if (!st.length) return out;
+  }
+  return q ? out : out.replace(/[,\s]+$/, '') + st.reverse().join('');
+}
 export function readJson(a) {
   let t = String(a || '').replace(/<think>[\s\S]*?(<\/think>|$)/g, '').replace(/```(?:json)?/gi, '').trim();
   const i = t.indexOf('{'), j = t.lastIndexOf('}');
@@ -145,7 +160,9 @@ export function readJson(a) {
   // LaTeX inside JSON: «\text» would be read as a tab and «ext», and «\%» breaks the whole answer
   t = t.slice(i, j + 1).replace(/(?<!\\)\\(?=(?:text|times|theta|tau|to|beta|bar|frac|rho|right|rightarrow|uparrow)(?![a-z])|text[a-z]+\{|[^"\\/bfnrtu])/g, '\\\\');
   try { return JSON.parse(t); } catch (e) { /* again */ }
-  try { return JSON.parse(t.replace(/,\s*([}\]])/g, '$1').replace(/[\u201C\u201D]/g, '"')); } catch (e) { return null; }
+  const t2 = t.replace(/,\s*([}\]])/g, '$1');
+  for (const x of [balance(t2), t2.replace(/[\u201C\u201D]/g, '"')]) try { return JSON.parse(x); } catch (e) { /* the next */ }
+  return null;
 }
 function verdicts(j, n, lines) {
   const v = new Map(), at = (x) => { const k = Math.floor(+x) - 1; return k >= 0 && k < n ? k : -1; };
