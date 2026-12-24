@@ -1239,13 +1239,14 @@ function guarded(a, { secs, asked, full = asked, hist, own, web = false, first =
   let b = orphans(startsHere(page ? dropWeak(lc, secs) : recount(dropWeak(lc, secs), a)), first);
   // an infection or an allergy, and no choices in the question: a drug is what it asks for
   const wants = asksDrug(asked) && (illsOf(about).length > 0 || allergyOf(about).any) && isSpecial(about) && !offersAny(asked, '');
-  const some = offersAny(b, about);
+  // a drug that only «outside the notes» names is no answer for such a patient: the notes' own row or a trusted site is (2026-12-24)
+  const some = offersAny(isSpecial(about) && !web ? b.split(/^[\s*]*(?:من برّ?ا شرح الموقع|outside the site)/im)[0] : b, about);
   if (some) b = noNotes(b);
   const warn = cautions(b, groupsOf(about), secs, about, r.crossed);
   if (warn.length) b += '\n' + warn.join('\n');
   const no = silent(b, groupsOf(about), secs, about);
   if (no) b += '\n' + no;
-  return { lc: b === lc.a ? lc : lineCheck(b, secs, own, isDoseNote), dose: g.cut, group: r.cut, noDrug: !some && ((r.cut > 0 && !r.left) || wants || (isSpecial(about) && b !== a && offersAny(a, about))) };
+  return { lc: b === lc.a ? lc : lineCheck(b, secs, own, isDoseNote), dose: g.cut, group: r.cut, noDrug: !some && ((r.cut > 0 && !r.left) || wants || (isSpecial(about) && b !== a && (r.crossed.length > 0 || offersAny(a, about)))) };
 }
 // dose: a risky question, so a dose no source has is taken out (duckDose.js); 'web' when the sources are web results
 async function trust(env, day, { q, a, secs, file, seen, hist, p, verify, dose = '', asked = q, how = '', page = false }) {

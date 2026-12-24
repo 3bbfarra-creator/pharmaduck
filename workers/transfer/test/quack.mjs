@@ -1927,6 +1927,11 @@ await item(125, 'a question after a page is asked with the page whole', async ()
 });
 
 const PF = await from(path.join(SRC, 'duckProp.js'));
+await item(127, 'a pregnant woman allergic to penicillin: «not a β-lactam» is no drug of the answer, and one only outside the notes is no answer (2026-12-24)', async () => {
+  const q = 'What antibiotic suits cystitis in a pregnant lady who has a severe penicillin allergy?', s = [{ h: 'UTI in pregnancy', t: 'nitrofurantoin and cefalexin are the drugs of choice for cystitis in pregnancy' }], g = (a) => Gr.groupGuard(a, Gr.groupsOf(q), s, '', q).a;
+  const en = 'Nitrofurantoin is a drug of choice for her and is not a β‑lactam‑type agent [1].', arb = 'الـ Nitrofurantoin مناسب لأنه مش من عيلة الـ β-lactam [1].';
+  return all({ en: g(en) === en, arb: g(arb) === arb, still: !/lactam/.test(g('Another β-lactam is the drug of choice [1].')), beside: !Gr.offersAny('Cefalexin is the standard choice.', q) && Gr.offersAny('Nitrofurantoin is the choice.', q) });
+});
 await item(126, 'the two proposals of the acceptance, read whole (2026-12-24)', async () => {
   const head = 'Proposal: overuse of stomach drugs\nPlace: Hebron, Palestine\nPlace names: hebron; country: palestine, palestinian\nDesign: retrospective review of records\nStudied elsewhere in Palestine, not in Hebron: [S1]\nPrevious studies:\nStudies:\n';
   const st = '[S1] Evaluation of proton pump inhibitors prescribing (Abukhalil et al., 2023). Methods: Records of a tertiary hospital in Palestine were read. Results: 32.5% of patients were discharged with unnecessary prescriptions.\n[S2] Impact of a program (Kurlander et al., 2024). Methods: Sites in the United States were followed. Results: Filled prescriptions fell by 7.3% after it.\n[S3] Bleeding in shock (Patanwala et al., 2026). Main Results 15,102 were read, odds ratio 0.78. A check agreed… Conclusions: In this cohort the drugs were linked to fewer events.';
