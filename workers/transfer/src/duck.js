@@ -40,7 +40,7 @@ import { spell } from './duckSay.js';
 import { doseGuard, isDoseNote as isDose1, isCutNote, hasAmount } from './duckDose.js';
 import { groupGuard, groupsOf, isGroupNote, missed as unsaid, groupEn, groupAr, cautions, silent, speaksOf, offersAny, noAlt, isSpecial, crossSays, startsHere, orphans, asksDrug, fromNotes, noNotes, illsOf, condsOf, isInfection } from './duckGroup.js';
 import { allergyOf, crossFams } from './duckFamily.js';
-import { asksOf, joined, leftOut, noItem, noPart, numbered, PAGE_ASK, pageOf, unanswered } from './duckParts.js';
+import { asksOf, joined, leftOut, newIn, noItem, noPart, numbered, PAGE_ASK, pageOf, unanswered } from './duckParts.js';
 import { prove, needsProof, PROOF_SYS, readJson } from './duckProof.js';
 import { subsOf } from './duckNames.js';
 import { ddiTable, ddiNames, ddiPairs, ddiSecs, ddiAnswer, ddiAsk, withAdvice, noStop, whichOne, whichAsk } from './duckDdi.js';
@@ -1760,7 +1760,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
   // v34: from before a source's «ممنوع» won, 2026-12-24. v33: answers kept without their sources, from before the exams left the library (2026-12-23), are not met again
-  const ck = await sha('v34|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v35|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = env.EXAM || (body && body.fresh) ? null : await cache.match(key);
   if (hit) { const j = await hit.json(); env.U.how = 'word'; return [200, { src, ...j, cached: true }]; }
@@ -2017,7 +2017,9 @@ async function duckOf(path, body, env, now, ip, origin) {
         quoted = false;
         const g = await lap('left out', answer(env, day, promptOf(q, at, hist, web || web2 ? 'web' : '', { how: hway, mean, mem, parts, more: `جاوب عن هالجزء بس: ${left.map((x) => `«${x}»`).join(' و')}. باقي السؤال انجاوب قبل، فما تعيده ولا تقدّم له. سطر أو سطرين مع رقم المصدر، واللي مش بالمقاطع ما تكتبه من عندك إذا كان جرعة أو رقم.` }), null, undefined, false, 900, { strong: lead(), mine: false, hedge: HEDGE_HARD, within: 14000 }));
         const c = g ? clean(g) : '', add = c && !asksBack(c) ? (await trust(env, day, { q, a: tidyRefs(c), secs: at, hist, p: g.p, verify: false, dose, asked: q, how: hway })).a.trim() : '';
-        b += '\n' + (add && !hollow(add, c, q, isDoseNote) && !b.includes(add) ? add : left.map((x) => noPart(x, isEn(q))).join('\n'));
+        // the part had its answer above, in other words: only what the second one adds is put under it, never the answer twice (2026-12-24)
+        const more = add && !hollow(add, c, q, isDoseNote) ? newIn(b, add) : null;
+        b += more === null ? '\n' + left.map((x) => noPart(x, isEn(q))).join('\n') : more && '\n' + more;
       }
       if (b !== tr.a) { const lc = lineCheck(b, at, own, isDoseNote); tr = { ...tr, a: lc.a, chk: { ...tr.chk, lines: lc.lines, ...(web || web2 ? {} : { v: lc.v }), nums: numCheck(lc.a, [q, ...at.map((d) => `${d.h} ${d.t}`), own].join('\n')) } }; }
     }

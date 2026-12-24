@@ -1929,6 +1929,14 @@ await item(125, 'a question after a page is asked with the page whole', async ()
 });
 
 const PF = await from(path.join(SRC, 'duckProp.js'));
+await item(133, 'an answer is not written twice, and what a cut leaves reads well (2026-12-24)', async () => {
+  const { newIn } = await import('../src/duckParts.js');
+  const a = 'Answer: Prednisolone [8]\n\nAcute active ulcerative colitis is treated with corticosteroids such as prednisolone [8].', ar1 = 'بما إنها حامل وعندها حساسية شديدة من البنسلين، الخيار المناسب إلها هو الـ Nitrofurantoin [1].\nانتبه: نتجنّبه قريب من الولادة [1]';
+  const q = 'حامل معها التهاب بول وعندها حساسية شديدة من البنسلين، شو نعطيها؟', s = [{ h: 'UTI in pregnancy', t: 'nitrofurantoin is a drug of choice for cystitis in pregnancy' }], g = (x) => Gr.groupGuard(x, Gr.groupsOf(q), s, '', q).a;
+  const list = g('الأدوية المسموحة هي الـ Amoxicillin، و الـ Nitrofurantoin [1].');
+  const notes = Gr.cautions('Nitrofurantoin is an option. Cephalospor', Gr.groupsOf(q), s, q, ['Cephalospor']);
+  return all({ same: newIn(a, 'Answer: Corticosteroid such as prednisolone [8].') === '' || newIn(a, 'Answer: Prednisolone, a corticosteroid [8].') === '', ar: newIn(ar1, 'بما إنها حامل وعندها حساسية شديدة من البنسلين، فالخيار المناسب هو الـ Nitrofurantoin [1].\nانتبه: نتجنّبه قريب من الولادة [1]') === '', adds: newIn(a, 'Mesalamine keeps the remission afterwards [3].') !== '', list: !/هي و|الـ\s+الـ/.test(list) && /Nitrofurantoin/.test(list), name: !/Cephalospor(?!in)/.test(JSON.stringify(notes)) }) === true || JSON.stringify([newIn(a, 'Answer: Corticosteroid such as prednisolone [8].'), list, notes]);
+});
 await item(132, 'a deck on a drug\'s poisoning reads the whole chapter named after it, in either language (2026-12-24)', async () => {
   const src = fs.readFileSync(path.join(WEB, 'lib/duck.js'), 'utf8'), L = await import('data:text/javascript,' + encodeURIComponent(src.slice(src.indexOf('const STOP'), src.indexOf('let idx = null'))));
   globalThis.W132 = L.words;

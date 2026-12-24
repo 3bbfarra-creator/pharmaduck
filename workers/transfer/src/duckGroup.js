@@ -196,7 +196,7 @@ export function cautions(a, groups, secs, asked, crossed = []) {
   // allergy is said as one, with the drugs that are no ordinary option in it
   const near = [...crossed, ...offered(a, asked).map((d) => d.w).filter((w) => crossOf(al, w).length)];
   if (near.length && !lines.some((l) => XTALK.test(ar(l)) && /\[\d/.test(l) && near.some((w) => spots(l, w).length || saysFam(w, l)) && !crossed.length)) {
-    const en = lead === 'Note', x = near.map((w) => crossSays(al, secs, w)).find(Boolean), kin = al.name(en)[0], l = Array.from(new Set((near.some((w) => !/s$/i.test(w)) ? near.filter((w) => !/^(?:cephalosporin|cefalosporin|penicillin)s$/i.test(w)) : near).map((w) => w[0].toUpperCase() + w.slice(1)))).join(en ? ', ' : '، ');
+    const en = lead === 'Note', x = near.map((w) => crossSays(al, secs, w)).find(Boolean), kin = al.name(en)[0], l = Array.from(new Set((near.some((w) => !/s$|^cephalospor/i.test(w)) ? near.filter((w) => !/^(?:cephalospor\w*|cefalosporins|penicillins)$/i.test(w)) : near.map((w) => (/^cephalospor/i.test(w) ? 'cephalosporins' : w))).map((w) => w[0].toUpperCase() + w.slice(1)))).join(en ? ', ' : '، ');
     const say = x ? `«${(x.u.length > 300 ? x.u.slice(0, 300).replace(/\s+\S*$/, '') + '…' : x.u).replace(/\[\d+\]|\(#[^)]*\)/g, '').replace(/^[\s•*-]+/, '')}» [${x.n + 1}]` : '';
     // the answer says itself that they are out
     const says = lines.some((x) => { const ds = found(x), rs = rolesOf(x, ds); return near.every((w) => ds.some((y, i) => rs[i] === 'ban' && (idOf(y.w) === idOf(w) || (y.cls && saysFam(w, y.cls))))); });
@@ -456,6 +456,7 @@ export function groupGuard(a, groups, secs, own, asked) {
     const refs = Array.from(new Set(l.match(/\[\d{1,2}\]/g) || [])).filter((r) => !x.includes(r)).join('');
     if (refs) x += ' ' + refs;
     x = x.replace(/(\[\d{1,2}\])(?:\s*\1)+/g, '$1');
+    x = x.replace(/(?<!\p{L})(هي|هم|هو|هن)\s+(?:و|أو|او)\s*(?=(?:الـ?\s*)?[A-Z])/gu, '$1 ').replace(/(?<!\p{L})(الـ)(?:\s+الـ)+(?!\p{L})/gu, '$1');   // «المسموحة هي و Nitrofurantoin»
     x = x.replace(/,?\s+(?:when|where|if|because|since|as)\s+(?:is|are|was|were)\b[^.,;\n[]*?(?=\s*(?:[.,;[]|$))/gi, '');   // its drug went
     // the first of two options went: «التهاب بول، أو Nitrofurantoin» starts its list there
     { const m = x.match(/[،,]\s+(?:أو|او|or)\s+/i); if (m && !found(x.slice(0, m.index)).length && found(x.slice(m.index)).length) x = `${x.slice(0, m.index)}: ${x.slice(m.index + m[0].length)}`; }
