@@ -32,14 +32,14 @@ import { similar, simAdd, simDrop, simFill, termsOf } from './duckSame.js';
 import { devOf, isAdminAcct } from './tweaks.js';
 import { prop, propCheck } from './duckProp.js';
 import { webFind, webSite, webCheck, webRefs } from './duckWeb.js';
-import { route, think, thinkSmart, DOS } from './duckRoute.js';
+import { aiSmall, jsonIn, route, think, thinkSmart, DOS } from './duckRoute.js';
 import { memory, MEM_MAX, best, fuse, CHECK_ASK, cutCheck, checkOf, missed, missList } from './duckMind.js';
 import { draftOf, isStream, readStream } from './duckDraft.js';
 import { applyVer, lineCheck, numCheck, riskyOf, caseOf, pickOf, VERIFY_SYS, verifyPrompt, verifyOf, semantic, embedMissing, flat, hashes, ensureTrust, fixKey, fixOf, tidyRefs, tidyText, strayWords, dropWords, MINE, noRefs, hasRefs, plainSay, manyAsked, tagged, noTag, hollow, dropWeak, recount } from './duckTrust.js';
 import { spell } from './duckSay.js';
 import { doseGuard, isDoseNote as isDose1, isCutNote, hasAmount } from './duckDose.js';
 import { groupGuard, groupsOf, isGroupNote, missed as unsaid, groupEn, groupAr, cautions, silent, speaksOf, offersAny, noAlt, isSpecial, crossSays, startsHere, orphans, asksDrug, fromNotes, noNotes, drugFirst, illsOf, condsOf, isInfection } from './duckGroup.js';
-import { allergyOf, crossFams } from './duckFamily.js';
+import { ALLERGY_SYS, allergyOf, crossFams, mayBeAllergic, tellAllergy } from './duckFamily.js';
 import { offOptions, asksOf, joined, leftOut, newIn, noItem, noPart, numbered, PAGE_ASK, pageOf, unanswered } from './duckParts.js';
 import { prove, needsProof, PROOF_SYS, readJson } from './duckProof.js';
 import { subsOf } from './duckNames.js';
@@ -1294,7 +1294,7 @@ const REP_DAY = 20;
 // stays (owner: «ما تمسح الجداول كلها»). shortcut: kept answers live a week, so this can go after 2026-12-31
 const REDO = /^(calcx|exam|deck|deckfill|ptitle|pwrite)$/;
 const PAGED = /(?:^|\s)\d{1,3}\s*[.)]\s.*\s\d{1,3}\s*[.)]\s/;   // a page of questions, on one line
-const redoneOf = (q, mode = '') => (REDO.test(mode) || riskyOf(mode, q) || asksOf(q).length > 1 || /metformin|glucophage|ميتفورمين|جلوكوفاج/i.test(q) ? '|f1224s' : caseOf(q) ? '|c1224' : /methadone|ميثادون|\bNn\b/i.test(q) ? '|f1223o' : '') + (!mode && PAGED.test(q) ? '|p1224' : '');
+const redoneOf = (q, mode = '') => (REDO.test(mode) || riskyOf(mode, q) || asksOf(q).length > 1 || /metformin|glucophage|ميتفورمين|جلوكوفاج/i.test(q) ? '|f1224t' : caseOf(q) ? '|c1224' : /methadone|ميثادون|\bNn\b/i.test(q) ? '|f1223o' : '') + (!mode && PAGED.test(q) ? '|p1224' : '');
 const sameQ = async (q) => new Request('https://duck.cache/same1/' + (await sha(q.split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(fold).join(' ') + '|' + q.replace(/[\p{L}\s؟?!,،]/gu, '') + (enAsked(q) ? '|en' : '') + redoneOf(q))));
 /* The message was asked before (owner, 2026-12-23: «الأسئلة المتشابهة بالمعنى تنجاوب من المحفوظ»): `r` the kept answer, in the same words or the same
    meaning (duckSame.js), `l` close ones, for suggestions. Not for a dose or a patient, here or in what was said before, nor for a message
@@ -1354,6 +1354,15 @@ const TALK_SYS = [
 
 // a side request that costs the student nothing: grading studies, putting a text right. Quick models first, null when they are busy
 const freeAsk = (env, day, within, mine = false) => async (sys, prompt) => { const g = await answer(env, day, prompt, null, sys, false, DECK_MAX, { strong: 'check', hedge: HEDGE_SEE, within, mine }); return g ? g.a : null; };
+
+// the reaction a patient had, however it is told: a small model reads it beside the search; with none left the code's reading stands
+async function readAllergy(env, day, q) {
+  if (!mayBeAllergic(q)) return;
+  const read = (t) => { const j = jsonIn(t); return j && typeof j.to === 'string' ? j : null; };
+  try { tellAllergy(q, (await aiSmall(env, ALLERGY_SYS, `Question: ${q}`, { max: 160, ms: 4000, tries: 2, read })).out); return; } catch (e) { /* asked below */ }
+  const g = await answer(env, day, `Question: ${q}`, null, ALLERGY_SYS, false, 200, { strong: 'check', hedge: 1500, within: 6000 });
+  const j = g && read(g.a); if (j) tellAllergy(q, j);
+}
 
 // one minute of the prepared answers, from the cron (index.js)
 export async function duckNight(env1, now) {
@@ -1722,6 +1731,7 @@ async function duckOf(path, body, env, now, ip, origin) {
     else if (!mode) asDdi = true;
     if (which) mean = '';   // the router's reading picked one of them
   }
+  const reading = !mode || mode === 'web' ? readAllergy(env, day, q).catch(() => {}) : null;
   const parts = mode || deck || body.pin ? [] : (Array.isArray(body.parts) ? body.parts : []).map((x) => norm(x).slice(0, 160)).filter((x) => x.length > 2).slice(0, 4);
   let found = null;
   if (!body.pin && !deck && !mode) {
@@ -1764,6 +1774,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   } else secs = [...(await sectionsOf(env, origin, ids)), ...(await library(env, deck ? lq : mean ? mean : q.length < 40 && hist.length ? hist[hist.length - 1].q + ' ' + q : q, 0, origin))];
   if (asDdi) mode = 'ddi';
   // a penicillin allergy: what the two families have to do with each other, which the notes do not say (duckGroup.js)
+  await reading;
   const al = !mode || mode === 'web' ? allergyOf(`${q}\n${mean}`) : null, xs = al && !hints && riskyOf('', `${q} ${mean}`) ? await crossSrc(env, origin, al, secs) : null;
   if (xs) secs = [...secs, xs];
   const xt = al && !hints ? crossSays(al, secs) : null;

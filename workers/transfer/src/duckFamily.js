@@ -6,7 +6,7 @@ export const ar = (s) => String(s || '').replace(/[\u064B-\u0652\u0640]/g, '').r
 
 // key: [how the family itself is written (after ar()), its members by name, what it is called]
 export const FAMS = {
-  pen: [/penicillins?|بنس[يل]*ين(?:ات)?/i, /cillin|clavulan|amoxiclav|augmentin|tazobactam|sulbactam/i, 'البنسلين', 'penicillin'],
+  pen: [/penicillins?|\bpcn\b|بنس[يل]*ين(?:ات)?/i, /cillin|clavulan|amoxiclav|augmentin|tazobactam|sulbactam/i, 'البنسلين', 'penicillin'],
   ceph: [/cephalosporins?|سيفالوسبورين|سيفالوسبورينات/i, /^cef|^ceph/i, 'الـ cephalosporins', 'cephalosporin'],
   penem: [/carbapenems?|كاربابينيم/i, /penem/i, 'الـ carbapenems', 'carbapenem'],
   sulfa: [/sulfa(?![a-z])|sulfonamides?|sulpha(?![a-z])|sulphonamides?|سلفا|سولفا|سلفوناميد/i, /^sul(?:f|ph)(?:a(?!nilic|mate|te|zecin)|isox|onamide)|trimoxazole/i, 'السلفا', 'sulfa'],
@@ -81,7 +81,7 @@ const SIGNS = new RegExp([
   'angio-?\\s?o?edema\\w*|وذمه وعائيه',
   `\\bhives?\\b|urticari\\w*|\\bwelts?\\b|${W('شري|شرا|ارتيكاريا|اورتيكاريا|يورتيكاريا')}`,
   `hypotensi\\w*|(?:low|drop\\w*|fall\\w*|fell|crash\\w*)(?: \\w+){0,3} (?:blood pressure|bp\\b)|(?:blood pressure|\\bbp)(?: \\w+){0,2} (?:drop|fell|fall|crash|low)\\w*|(?:هبوط|هبط|هبطت|انخفاض|انخفض|نزول|نزل|وقع)(?: \\S+)? ?(?:ب?ال)?ضغط\\p{L}*|ضغط\\p{L}* (?:نزل|هبط|وقع|انخفض|واطي)`,
-  `faint\\w*|syncop\\w*|collaps\\w*|pass(?:ed|es|ing)? out|black(?:ed)? out|(?:los[et]|loss of|losing)(?: \\w+)? consciousness|unconscious|${W('اغماء|اغمي|اغما|غمي|انغمي|سخسخ\\p{L}*|غشي')}|مغمي|(?:فقد|غاب)\\p{L}*(?: عن)? (?:ال)?وعي\\p{L}*|(?:فقدان|غياب) (?:ال)?وعي`,
+  `faint(?:ed|ing|s)\\b|(?:felt|feels?|feeling|went) faint|syncop\\w*|collaps\\w*|pass(?:ed|es|ing)? out|black(?:ed)? out|(?:los[et]|loss of|losing)(?: \\w+)? consciousness|unconscious|${W('اغماء|اغمي|اغما|غمي|انغمي|سخسخ\\p{L}*|غشي')}|مغمي|(?:فقد|غاب)\\p{L}*(?: عن)? (?:ال)?وعي\\p{L}*|(?:فقدان|غياب) (?:ال)?وعي`,
   `stevens|ستيف(?:ن|ين)|\\bsjs\\b|epidermal necrolysis|\\bTEN\\b|(?:skin|جلد\\p{L}*)(?: \\w+){0,2} (?:peel|blister|slough|detach)\\w*|(?:peel|blister|slough)\\w*(?: \\w+){0,2} (?:skin|rash|mouth)|(?:mouth|oral|mucos\\w*)(?: \\w+){0,2} (?:ulcer|sore|lesion|erosion)s?|(?:جلد\\p{L}*) (?:\\S+ )?(?:تقشر|قشر|تسلخ|انسلخ|سلخ|[بيت]+[ت]?قشر|[بيت]+سلخ)\\p{L}*|(?:تقشر|تسلخ|انسلاخ|تقشير) (?:ب?ال)?جلد\\p{L}*|فقاعات|فقاقيع|تنخر`,
   '\\bDRESS\\b|متلازمه دريس|eosinophilia|drug[- ]induced hypersensitivity syndrome',
 ].join('|'), 'iu');
@@ -132,6 +132,23 @@ const ASK = /علاج|بديل|(?:شو|اي|انو|ايش|وش)\s+(?:ال)?(?:د
 // «what can he take instead?»
 const ALTS = /instead|\b(?:best|safest|safer|first[- ]line)\b|(?:drug|antibiotic|treatment) for|alternative|\b(?:can|could|should|may|safe|use|take|options?|choose|pick)\b|بدال|بدل|ممكن|[بيتن]*(?:ا?خد|ا?خذ|نعطي|عطي)|ينفع|امن|شو (?:ال)?(?:حل|بنعمل|نعمل|اعمل)|اختيار|خيار/iu;
 export const asksDrug = (q) => ASK.test(ar(q));
+/* No list holds every way a story is told («ضربوه إبرة بنسلين دار فيه الدنيا ووقع», owner's rule: no stored phrases), so a small model reads it
+   too (readAllergy in duck.js), and the worse of the two readings counts. Kept by the question's words */
+const told = new Map();
+export const mayBeAllergic = (q) => { const s = ar(q); return (ASK.test(s) || ALTS.test(s)) && Object.values(FAMS).some((f) => f[0].test(s) || found(s).some((d) => famsOf(d.w).length)); };
+export const ALLERGY_SYS = `You read a pharmacy question, in English or in Arabic of any dialect, and say whether the patient in it had a bad reaction to a drug before (or is recorded as allergic to one). A drug that treats the illness now, or that is only asked about, is not one. Reply with JSON only: {"to":"<that drug or drug family, in English, or empty when there is none>","quote":"<the words of the question that tell what happened to him, copied exactly, or empty when they do not say>","how":"severe | mild | unknown"}
+severe: anything of the breathing, the throat, swelling of the face, lips, tongue or eyes, hives or welts, low blood pressure, dizziness, collapse, fainting or shock, epinephrine given, a blistering or peeling skin, fever with organs involved, in whatever words, slang included. mild: he says what happened and it was only a small rash, itching or an upset stomach. unknown: allergic, but not what happened.`;
+export function tellAllergy(q, j) {
+  const s = ar(q).trim(), to = ar((j && j.to) || '').trim();
+  if (!s || !to || /^(?:none|empty|no)$/.test(to)) return;
+  const fams = new Set(Object.keys(FAMS).filter((k) => FAMS[k][0].test(to))), ids = new Map();
+  found(to).forEach((d) => { if (!d.cls) ids.set(d.id, d.w); famsOf(d.w).forEach((k) => fams.add(k)); });
+  if (!fams.size && !ids.size) return;
+  // «mild» opens the neighbouring family, so it needs his own words, with no sign in them
+  const quote = ar(j.quote || '').trim(), mild = j.how === 'mild' && quote.length > 5 && s.includes(quote) && !bad(quote);
+  if (told.size > 200) told.delete(told.keys().next().value);
+  told.set(s, { fams, ids, grade: j.how === 'severe' ? 'severe' : mild ? 'mild' : '' });
+}
 // → [{ id, w }] drugs and [{ fam }] families the patient of the question is allergic to
 export function allergyOf(q) {
   const s = ar(q), ids = new Set(), fams = new Set(), names = [];
@@ -158,6 +175,12 @@ export function allergyOf(q) {
   }
   for (const re of [BEFORE, AR_BEFORE]) for (const m of s.matchAll(re)) if (!NO.test(s.slice(Math.max(0, m.index - 30), m.index)) && !/^(?:no|non|not|without)\b/i.test(m[1])) { read(m[1], false); if (ids.size + fams.size) up(gradeAt(s, m.index, m.index + m[0].length)); }
   if (ASK.test(s) || ALTS.test(s)) up(reactions(s, (w) => read(w, false)));
+  told.forEach((x, k) => {
+    if (!s.includes(k)) return;
+    const had = ids.size + fams.size > 0;
+    x.fams.forEach((f) => fams.add(f)); x.ids.forEach((w, id) => { if (!ids.has(id)) { ids.add(id); names.push(w); } });
+    grade = grade === 'severe' || x.grade === 'severe' ? 'severe' : x.grade || (had ? grade : '');
+  });
   const severe = grade === 'severe';
   // near: the family next to it is no option, since the reaction was severe or nobody said what it was
   return { ids, fams, severe, near: grade !== 'mild', any: ids.size + fams.size > 0, name: (en) => [...Array.from(fams).map((k) => (en ? `${FAMS[k][3]} allergy` : `لحساسية ${FAMS[k][2]}`)), ...(fams.size ? [] : names.map((n) => (en ? `${n} allergy` : `لحساسية الـ ${n}`)))] };

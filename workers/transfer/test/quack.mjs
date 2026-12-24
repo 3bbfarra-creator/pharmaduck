@@ -1970,6 +1970,12 @@ await item(136, 'a severe reaction in any words, in both languages, and one that
   const un = Fam.allergyOf('عنده حساسية بنسلين، شو البديل؟'), mild = Fam.allergyOf('Penicillin allergy (mild rash only, no wheeze), which antibiotic?'), none = Fam.allergyOf('swelling of the gum treated with amoxicillin, which dose?');
   return all({ sev: !bad.length, untold: un.near && !un.severe, mild: !mild.near && !mild.severe, none: !none.fams.size }) === true || bad.join(' | ') || JSON.stringify([un, mild, none]);
 });
+await item(141, 'a reaction told in words no list has: a small model reads it, the worse reading counts, and «mild» needs his own words (2026-12-24)', () => {
+  const t = (q, j) => { Fam.tellAllergy(q, j); return Fam.allergyOf(q + '\nmeaning'); }, q1 = 'زلمة لما ضربوه إبرة بنسلين دار فيه الدنيا ووقع عالأرض، هلأ معه cellulitis، أي مضاد بنعطيه؟';
+  const was = Fam.allergyOf(q1).any, a = t(q1, { to: 'penicillin', quote: 'دار فيه الدنيا', how: 'severe' }), b = t('anaphylaxis to penicillin before, which antibiotic now?', { to: 'penicillin', quote: 'anaphylaxis', how: 'mild' });
+  const c = t('penicillin upset her stomach, that was all, which antibiotic?', { to: 'penicillin', quote: 'upset her stomach', how: 'mild' }), d = t('some reaction to penicillin, which antibiotic?', { to: 'penicillin', quote: 'a small rash', how: 'mild' });
+  return all({ missed: !was, severe: a.fams.has('pen') && a.severe, worse: b.severe, mild: c.fams.has('pen') && !c.near, made: d.near, none: !t('treated with amoxicillin, which dose is best?', { to: '', how: 'unknown' }).any });
+});
 await item(137, 'the ninth month: nitrofurantoin is never offered and then forbidden; nothing left in the notes is said and goes to the doctor (2026-12-24)', async () => {
   const main = 'الـ Nitrofurantoin من الخيارات [1]. بس بنتجنّبه قرب الولادة [1].', go = (q) => ask({ q, ids: pregSec(), study: 1 }, { main, web0: 1 });
   const a = await go('حامل بالشهر التاسع معها التهاب بول، شو العلاج؟'), b = await go('حامل بالشهر التاسع معها التهاب بول وصار معها anaphylaxis من البنسلين، شو العلاج؟');
