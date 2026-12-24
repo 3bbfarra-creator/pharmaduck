@@ -72,8 +72,10 @@ export const noItem = (x, en) => (en ? `${x.n}. I am not sure enough of this one
 
 // the lines of `add` that `a` does not already say: most of their words are not in it
 export function newIn(a, add) {
-  const has = new Set(words(a));
-  return String(add).split('\n').filter((l) => { const w = Array.from(new Set(words(l.replace(/^\s*(?:answer|الجواب)\s*:/i, '').replace(/\[\d+\]/g, '')))); return w.length && w.filter((x) => has.has(x)).length < w.length * 0.7; }).join('\n');
+  const has = new Set(words(a)), HEAD = /^[\s*]*(?:answer|الجواب)[\s*]*[:：]/im, twice = HEAD.test(a);
+  return String(add).split('\n').filter((l) => {
+    if (twice && HEAD.test(l)) return false;   // the answer again, in other words
+    const w = Array.from(new Set(words(l.replace(/^\s*(?:answer|الجواب)\s*:/i, '').replace(/\[\d+\]/g, '')))); return w.length && w.filter((x) => has.has(x)).length < w.length * 0.7; }).join('\n');
 }
 
 /* The options of a question: [{ l: 'B', t }] ; fewer than three → [] */

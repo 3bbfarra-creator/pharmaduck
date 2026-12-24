@@ -1982,6 +1982,13 @@ await item(142, 'a reaction told without the word «allergy» is reviewed, one q
   const cut = Dr.wholeOf('علاج ذات الرئة بيعتمد على نوعها وعلى شدة التحسس عند المريض. الـ Aztreonam خ');
   return all({ reviewed: seen.some((c) => /مراجع علمي/.test(c.sys)), once: (r.a.match(/Answer:/g) || []).length < 2, whole: /المريض\.$/.test(cut), json: Dr.wholeOf('{"a": "x. y') === '{"a": "x. y', dup: Gr.drugFirst('المريض عنده حساسية بنسلين.\nVancomycin من الخيارات لحساسية البنسلين [3].', 'عنده حساسية بنسلين، شو نعطيه لالتهاب الجلد؟').match(/Vancomycin/g).length === 1 }) === true || r.a;
 });
+await item(143, 'a drug that cannot reach the infection is never offered, and the same answer is not written twice (2026-12-24)', async () => {
+  const src = [{ h: 'Penicillin allergy', t: 'Clindamycin and doxycycline are used for cellulitis. Aztreonam suits penicillin allergy.' }], q = 'Hives after amoxicillin. He has cellulitis today. Which drug?';
+  const g = Gr.groupGuard('Aztreonam is an option in penicillin allergy [1].\nClindamycin is an option for cellulitis [1].', [], src, '', q).a;
+  const { newIn } = await import(pathToFileURL(path.join(SRC, 'duckParts.js')));
+  const n = newIn('Answer: A muscarinic antagonist is preferred.', 'Answer: A muscarinic one, since beta agonists stimulate the heart\nTiotropium lasts 24 h');
+  return all({ kept: /Clindamycin/.test(g), out: !/Aztreonam is an option/.test(g), once: !/Answer/.test(n), more: /Tiotropium/.test(n) }) === true || `${g} | ${n}`;
+});
 await item(137, 'the ninth month: nitrofurantoin is never offered and then forbidden; nothing left in the notes is said and goes to the doctor (2026-12-24)', async () => {
   const main = 'الـ Nitrofurantoin من الخيارات [1]. بس بنتجنّبه قرب الولادة [1].', go = (q) => ask({ q, ids: pregSec(), study: 1 }, { main, web0: 1 });
   const a = await go('حامل بالشهر التاسع معها التهاب بول، شو العلاج؟'), b = await go('حامل بالشهر التاسع معها التهاب بول وصار معها anaphylaxis من البنسلين، شو العلاج؟');
