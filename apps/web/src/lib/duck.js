@@ -197,7 +197,7 @@ export const seePic = (img, exam) => post('/duck/see', { img, exam, id: deviceId
 // opt.live(text): called with the answer so far while it is written; only what needs no review comes that way
 // opt.mode 'talk': a reply from the conversation alone, nothing is searched
 export async function askDuck(q, route, hist = [], opt = {}) {
-  const talk = opt.mode === 'talk';
+  const talk = opt.mode === 'talk' || opt.mode === 'brief';   // nothing to search in the notes
   const h = hist.slice(-4).map((x) => ({ q: String(x.q).slice(0, 4000), a: String(x.a).slice(0, talk ? 4000 : 2500) }));
   if (!URL_BASE) { const e = new Error('net'); e.code = 'net'; throw e; }
   let found = [];

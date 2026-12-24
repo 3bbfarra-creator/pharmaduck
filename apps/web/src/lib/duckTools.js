@@ -38,6 +38,17 @@ export function toolAsk(q) {
   return null;
 }
 
+/* «لخصلي هالفقرة بنقاط» (owner, 2026-12-24): a text pasted in the message. hasText: the message carries one, and is not only a request.
+   briefAsk: the request stands apart from it (its first or last line, or what is before «:») and wants nothing but a summary, so no router
+   is asked. Any other wording is read by the router (`sum`, and `own` when the text came in the message before). */
+export const hasText = (q) => String(q).split(/\s+/).length >= 35;
+export function briefAsk(q) {
+  const s = String(q).trim(), a = s.match(/^[^\n:]{4,90}(?=[\n:])/), z = s.match(/\n[^\n]{4,90}$/);
+  const sum = T.find((x) => x[0] === 'sum')[1];
+  const r = [a && [a[0], s.slice(a[0].length)], z && [z[0], s.slice(0, -z[0].length)]].find((x) => x && sum.test(x[0]));
+  return !!r && hasText(r[1]) && !/جدول|\btable\b/i.test(r[0]) && !toolAsk(r[0].replace(new RegExp(sum.source, 'gi'), ' '));
+}
+
 /* ---------- the topic and the chapter ---------- */
 const ASKW = /(^|\s)[وبلف]?(اعمل(ي|لي)?|سو[ّ]?ي(لي)?|ابني(لي)?|حضر(لي)?|جهز(لي)?|بدي|ساعدني|اكتب(لي)?|ممكن|لو سمحت|please|pls|make|create|build|prepare|give me|i need|i want|me|a|an|the|عن|على|عليه|عليها|فيه|فيها|حول|بخصوص|موضوع|لموضوع|ل|لي|في|من|بين|about|on|of|for|with|between|هاد|هاي|هذا|هذه|هدول|هيك|this|these|that)(?=\s|$)/gi;
 export function topicOf(q, kind) {

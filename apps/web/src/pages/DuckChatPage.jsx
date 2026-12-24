@@ -14,7 +14,7 @@ import { deckAsk, newDeck } from '@/lib/duckDeck';
 import DuckDeck from '@/components/DuckDeck.jsx';
 import DuckProp from '@/components/DuckProp.jsx';
 import { propAsk, newProp } from '@/lib/duckProp';
-import { toolAsk, TEXT, newTool, askedN, countQ, hotExtra, paperTopic, topicOf as toolTopic, webAsk, cmpAsk } from '@/lib/duckTools';
+import { toolAsk, briefAsk, hasText, TEXT, newTool, askedN, countQ, hotExtra, paperTopic, topicOf as toolTopic, webAsk, cmpAsk } from '@/lib/duckTools';
 import DuckTool from '@/components/DuckTool.jsx';
 import { answerHtml, TrustChip, TrustKey, TrustActs, CalcCard } from '@/components/DuckTrust.jsx';
 import { parseCalc } from '@/lib/duckCalc';
@@ -333,7 +333,7 @@ export default function DuckChatPage() {
     let reply, drafted = false;
     try {
       const r = await askDuck(text, from.split('?')[0], (opt.ids || opt.doc || opt.img || opt.seen) && !opt.more ? [] : opt.mode === 'talk' ? recent(allTurns(base, 4000)) : turns(base),
-        { live: (x) => { drafted = !!x; setDraft(x); }, fresh: opt.fresh, tap: opt.tap, how: ['calcx', 'teach', 'quiz', 'again', 'report'].includes(opt.mode) ? '' : howRef.current, mem: !opt.mode || opt.mode === 'talk' || TEXT.has(opt.mode) ? memOf(base) : '', parts: opt.parts, page: opt.page, hard: opt.hard, study: opt.study, check: opt.check, mean: opt.mean, ids: opt.ids, mode: opt.mode, find: opt.find, lang: opt.plang, form: opt.file && opt.file.form, size: opt.size, img: opt.img, seen: opt.seen, doc: opt.doc, docName: opt.docName, docCut: opt.docCut });
+        { live: (x) => { drafted = !!x; setDraft(x); }, fresh: opt.fresh, tap: opt.tap, how: ['calcx', 'teach', 'quiz', 'again', 'report', 'brief'].includes(opt.mode) ? '' : howRef.current, mem: !opt.mode || opt.mode === 'talk' || TEXT.has(opt.mode) ? memOf(base) : '', parts: opt.parts, page: opt.page, hard: opt.hard, study: opt.study, check: opt.check, mean: opt.mean, ids: opt.ids, mode: opt.mode, find: opt.find, lang: opt.plang, form: opt.file && opt.file.form, size: opt.size, img: opt.img, seen: opt.seen, doc: opt.doc, docName: opt.docName, docCut: opt.docCut });
       // «احسبلي»: the values come back as JSON and the site computes (lib/duckCalc.js); no formula fits → a written answer
       if (opt.mode === 'calcx') {
         const c = parseCalc(r.a);
@@ -342,13 +342,13 @@ export default function DuckChatPage() {
         const md = /[0-9٠-٩]/.test(text) ? { mode: 'calc', calcNone: 1 } : {};
         const r2 = await askDuck(text, from.split('?')[0], md.mode ? [] : turns(base), { mode: md.mode, mean: opt.mean, mem: memOf(base), how: howRef.current });
         reply = { a: r2.a, by: r2.by, src: r2.src || [], left: r2.left, chk: r2.chk, ...md };
-      } else reply = { a: r.a, by: r.by, src: r.src || [], left: r.left, ...(r.chk ? { chk: r.chk } : {}), ...(opt.seen && r.chk ? { seen: opt.seen } : {}), ...(opt.seen || opt.doc || opt.img ? { own: 1 } : {}), ...(r.weak && !myKey() ? { weak: 1 } : {}), ...(keyOut(r) ? { keyOut: 1 } : {}), ...(r.ms && twIsDev() ? { ms: { ...(opt.waited ? { see: opt.waited } : {}), ...r.ms } } : {}), ...(near.length ? { near } : {}), ...(r.ask ? { ask: { ...r.ask, again: opt.mode === 'again' ? 1 : 0 } } : {}), ...(opt.mode === 'talk' ? { talk: 1 } : {}), ...(opt.cmp ? { cmp: opt.cmp } : {}), ...(opt.step ? { step: opt.step } : {}), ...(TEXT.has(opt.mode) || opt.mode === 'web' ? { mode: opt.mode } : {}), ...(opt.look ? { look: opt.look, des: opt.des || '', info: opt.info || {} } : {}), ...(opt.file && !r.none ? { file: { ...opt.file, ...(r.size ? { got: r.size } : {}), ...(r.refs ? { refs: r.refs, tell: r.tell || [] } : {}) } } : {}) };
+      } else reply = { a: r.a, by: r.by, src: r.src || [], left: r.left, ...(r.chk ? { chk: r.chk } : {}), ...(opt.seen && r.chk ? { seen: opt.seen } : {}), ...(opt.seen || opt.doc || opt.img ? { own: 1 } : {}), ...(r.weak && !myKey() ? { weak: 1 } : {}), ...(keyOut(r) ? { keyOut: 1 } : {}), ...(r.ms && twIsDev() ? { ms: { ...(opt.waited ? { see: opt.waited } : {}), ...r.ms } } : {}), ...(near.length ? { near } : {}), ...(r.ask ? { ask: { ...r.ask, again: opt.mode === 'again' ? 1 : 0 } } : {}), ...(['talk', 'brief'].includes(opt.mode) ? { talk: 1 } : {}), ...(opt.cmp ? { cmp: opt.cmp } : {}), ...(opt.step ? { step: opt.step } : {}), ...(TEXT.has(opt.mode) || opt.mode === 'web' ? { mode: opt.mode } : {}), ...(opt.look ? { look: opt.look, des: opt.des || '', info: opt.info || {} } : {}), ...(opt.file && !r.none ? { file: { ...opt.file, ...(r.size ? { got: r.size } : {}), ...(r.refs ? { refs: r.refs, tell: r.tell || [] } : {}) } } : {}) };
       // an answer with nothing in it is never shown as one (owner, 2026-12-22)
       if (!/[\p{L}\p{N}]/u.test(String(reply.a || '').replace(/\[\d{1,2}\]/g, ''))) reply = { a: t('duck.noAnswer'), by: 'duck', src: [], left: reply.left, chk: { v: 'none', no: 1, lines: ['out'], nums: [] } };
     } catch (x) {
       // the free second explanation is used up today: the right answer and why are already on the card
       if (opt.mode === 'again' && x.code === 'limit') { setMsgs(base); setBusy(false); return; }
-      reply = { err: ['limit', 'guest', 'ownout', 'day', 'net', 'short', 'closed'].includes(x.code) ? x.code : 'busy', q: text, opt }; }
+      reply = { err: ['limit', 'guest', 'ownout', 'day', 'net', 'short', 'closed', 'long'].includes(x.code) ? x.code : 'busy', q: text, opt }; }
     // lv: he watched it being written, so it does not come in again line by line
     setMsgs((m) => [...m, drafted && reply.a ? { ...reply, lv: 1 } : reply]);
     setBusy(false);
@@ -542,6 +542,8 @@ export default function DuckChatPage() {
     // a message that only names a format: converted at once
     const cv = typed.length >= 2 ? convAsk(typed) : null;
     if (cv) { await startConv(cv.to, a); return; }
+    // a text pasted with «لخصها»: summed up from itself (owner, 2026-12-24)
+    if (!a && briefAsk(typed)) { await ask(text, msgs, { mode: 'brief' }); return; }
     // a file with words: only «is it a conversion?» is asked, the rest of the file's requests stay with the keyword rules
     // a picture is read meanwhile, so this costs no time
     if (a && a.k === 'img') { a.seen = seePic(a.img); a.seen.catch(() => {}); }
@@ -659,6 +661,7 @@ export default function DuckChatPage() {
     if (busy || !old) return;
     setMsgs((ms) => ms.filter((_, k) => k !== i).map((x, k) => (k === i ? old : x)));
   };
+  const lastText = (m) => { const x = m.filter((y) => y.me).slice(-2).reverse().find((y) => hasText(y.t)); return x ? x.t : ''; };
   // the router's steps, one after another (owner: «أكتر من أداة ورا بعض»); a lone step keeps the student's own words
   const runSteps = async (steps, text, cards = [], att0 = null) => {
     const one = steps.length === 1;
@@ -668,7 +671,10 @@ export default function DuckChatPage() {
       const topic = st.topic || '';
       const say = one ? text : topic || text;
       const k = st.do, file = st.att && att0 && att0.k === 'doc' ? att0 : null;   // «اعملي كويز عليه»: the file he sent before
+      // the text to sum up is in this message, or in the one before it
+      const own = k === 'sum' && !st.att ? (hasText(text) ? text : st.own && lastText(msgs)) : '';
       if (k === 'convert') await startConv(st.to);
+      else if (own) await ask(text, msgs, { mode: 'brief', ...(own === text ? {} : { doc: own }) });
       else if (st.att && att0 && ['answer', 'talk', 'calc', 'ddi'].includes(k)) await withAtt(say, msgs, att0, k === 'ddi' ? 'ddi' : undefined, { ...wants(st, say), check: 0, more: 1 });
       else if (k === 'edit') editCard(ids[st.card], st);
       else if (k === 'prop') { const c = newProp(text); setMsgs((m) => [...m, { prop: { ...c, topic: topic || c.topic } }]); }
@@ -1166,7 +1172,7 @@ export default function DuckChatPage() {
             <input ref={pickRef} type="file" accept={ACCEPT} hidden onChange={(e) => { attach(e.target.files && e.target.files[0]); e.target.value = ''; }} />
             <button type="button" className="pd-dkc-add" onClick={() => { addTo.current = null; if (pickRef.current) pickRef.current.click(); }} disabled={mini || busy || !!(att && att.wait)} aria-label={t('duck.att.add')} title={t('duck.att.add')}><Plus size={20} /></button>
             <div className="pd-dkc-field">
-              <textarea ref={box} value={q} maxLength={4000} rows={1} placeholder={att && att.k ? t('duck.att.box') : focus || att ? t('duck.box') : ''} aria-label={t('duck.boxLabel')} onFocus={() => setFocus(true)} onBlur={() => setFocus(false)} dir={!q || q === '/' ? (en ? 'ltr' : 'rtl') : 'auto'}
+              <textarea ref={box} value={q} maxLength={12000} rows={1} placeholder={att && att.k ? t('duck.att.box') : focus || att ? t('duck.box') : ''} aria-label={t('duck.boxLabel')} onFocus={() => setFocus(true)} onBlur={() => setFocus(false)} dir={!q || q === '/' ? (en ? 'ltr' : 'rtl') : 'auto'}
                 aria-autocomplete="list" aria-controls={menu.length ? 'pd-dkc-cmds' : undefined} aria-activedescendant={menu.length ? 'pd-dkc-cmd-' + at : undefined}
                 onChange={(e) => typing(e.target.value)}
                 onPaste={(e) => { const f = Array.from((e.clipboardData && e.clipboardData.files) || []).find(isPic); if (f) { e.preventDefault(); attach(f); } }}

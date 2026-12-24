@@ -35,6 +35,7 @@ import { webFind, webSite, webCheck, webRefs } from './duckWeb.js';
 import { aiSmall, jsonIn, route, think, thinkSmart, DOS } from './duckRoute.js';
 import { memory, MEM_MAX, best, fuse, CHECK_ASK, cutCheck, checkOf, missed, missList } from './duckMind.js';
 import { ranOut, wholeOf, draftOf, isStream, readStream } from './duckDraft.js';
+import { brief as sumUp, BRIEF_MAX } from './duckBrief.js';
 import { applyVer, lineCheck, numCheck, riskyOf, caseOf, pickOf, VERIFY_LIGHT, VERIFY_SYS, verifyPrompt, verifyOf, semantic, embedMissing, flat, hashes, ensureTrust, fixKey, fixOf, tidyRefs, tidyText, strayWords, dropWords, MINE, noRefs, hasRefs, plainSay, manyAsked, tagged, noTag, hollow, dropWeak, recount } from './duckTrust.js';
 import { spell } from './duckSay.js';
 import { doseGuard, isDoseNote as isDose1, isCutNote, hasAmount } from './duckDose.js';
@@ -1677,6 +1678,8 @@ async function duckOf(path, body, env, now, ip, origin) {
   const dev = String((body && body.id) || '').replace(/[^a-z0-9]/gi, '').slice(0, 40);
   if (q.length < 2) return [400, { error: 'short' }];
   if (!dev) return [400, { error: 'bad' }];
+  // the box takes a longer text for a summary; a question that long is not cut without a word
+  if (!(body.mode && (MODES[body.mode] || body.mode === 'brief')) && norm(body.q).length > MAX_Q) return [400, { error: 'long' }];
   const talk = !!body && body.mode === 'talk';
   const hist = histOf(body && body.h, talk);
   const mem = body && typeof body.mem === 'string' ? body.mem.trim().slice(0, MEM_MAX) : '';   // the chat's hidden memory
@@ -1708,7 +1711,16 @@ async function duckOf(path, body, env, now, ip, origin) {
     return { left: undefined, back: async () => { await giveBack(env, acct ? [who] : [who, 'ip:' + ip], day); return undefined; } };
   };
   // shown while it is written, when nothing has to look at it first; without a page that asks for it (the exam), only the waiting is the same
-  const draftFor = (ok) => (ok && !hints && !img && ['', 'talk', 'teach', 'again'].includes(body.mode || '') ? draftOf(env.LIVE || (() => {})) : null);
+  const draftFor = (ok) => (ok && !hints && !img && ['', 'talk', 'teach', 'again', 'brief'].includes(body.mode || '') ? draftOf(env.LIVE || (() => {})) : null);
+  // a text he pasted, summed up from itself (duckBrief.js)
+  if (body.mode === 'brief') {
+    const text = String((file ? file.t : body.q) || '').trim().slice(0, BRIEF_MAX);
+    const c = await count();
+    if (c.no) return c.no;
+    const r = await sumUp({ text, req: file ? q : '', draft: draftFor(true), ask: (p, sys, opt) => answer(env, day, p, null, sys, false, 1800, { hedge: opt.strong ? HEDGE_SEE : HEDGE_HARD, ...opt }) });
+    if (!r) { await c.back(); return [503, { error: 'busy' }]; }
+    return [200, { ...r, src: [], cached: false, left: c.left }];
+  }
   // no question in it: answered from the conversation, no search (owner, 2026-12-22: «مش ضروري يقعد يدور بشرح الموقع عالرد»)
   if (talk) {
     const c = await count();
