@@ -202,10 +202,11 @@ export function cautions(a, groups, secs, asked, crossed = []) {
   }
   return Array.from(new Set(out));
 }
-// is a drug still offered in what is left of the answer?
+const NOT_ONE = /(?:\b(?:not|neither)\s+(?:an?\s+|of the\s+|from the\s+|related to\s+)?|\bnon-?|(?:مش|ليس|ليست|مو|غير)\s+(?:من\s+|تابع\s+ل?)?(?:عيله\s+|عائله\s+|مجموعه\s+|نوع\s+)?(?:الـ?)?)[^\p{L}]*(?:(?:β|beta|بيتا)[^\p{L}]*)?$/iu;
+// is a drug still offered in what is left of the answer? One beside a severe allergy's own family is no offer
 export function offersAny(a, asked) {
   const mine = subsOf(asked), al = allergyOf(asked);
-  return String(a).split('\n').some((l) => { if (isGroupNote(l) || /^(?:انتبه|Note): /.test(l)) return false; const ds = found(l), r = rolesOf(l, ds); return ds.some((d, i) => r[i] !== 'ban' && !(al.any && isAllergen(al, d)) && !meet(subsOf(d.w), mine) && !(d.cls && r[i] !== 'offer')); });
+  return String(a).split('\n').some((l) => { if (isGroupNote(l) || /^(?:انتبه|Note): /.test(l)) return false; const ds = found(l), r = rolesOf(l, ds); return ds.some((d, i) => r[i] !== 'ban' && !(al.any && isAllergen(al, d)) && !(al.severe && crossOf(al, d.w).length) && !meet(subsOf(d.w), mine) && !(d.cls && r[i] !== 'offer')); });
 }
 // «في حال عدم فعالية الخيارات السابقة، …» as the first line, once what stood before it was cut
 export function startsHere(a) {
@@ -418,7 +419,8 @@ export function groupGuard(a, groups, secs, own, asked) {
       if (!sick.length && bans(c) && !ds.some((d) => role(d) === 'offer')) return c;
       const safe = SAFE.test(ar(c)) || (groups.length > 0 && GROUPS[groups[0]][0].test(ar(c)));
       // «تأكد من حساسية السيفالوسبورين» offers nothing
-      const told = (d) => d.cls && role(d) !== 'offer' && ALLERGIC.test(x.slice(Math.max(0, d.at - 40), d.at));
+      // and neither does «it is not a β-lactam»
+      const told = (d) => (d.cls && role(d) !== 'offer' && ALLERGIC.test(x.slice(Math.max(0, d.at - 40), d.at))) || NOT_ONE.test(c.slice(Math.max(0, d.at - 34), d.at).replace(/عيلة|عائلة|مجموعة/g, (w) => ar(w)));
       const bad = ds.filter((d) => sick.includes(d) || (role(d) !== 'ban' && !told(d) && !(isMine(d) ? !safe : askBan && !safe) && !(al.any && isAllergen(al, d)) && !ok(d)));
       left += ds.length - bad.length - ds.filter((d) => !bad.includes(d) && ((isMine(d) && !safe) || role(d) === 'ban')).length;
       if (!bad.length) return c;
