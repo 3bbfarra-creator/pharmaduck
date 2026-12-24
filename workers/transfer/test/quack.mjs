@@ -2252,7 +2252,7 @@ await item(157, 'a solved picture is written once, in his language, and «dosing
     talk: T.doseTalk(seenQ) && !T.doseTalk('Which dose suits a pregnant woman?') && !T.doseTalk('What is the maximum dose of metformin?') && !T.doseTalk('Max dose? a. 4 g b. 2 g') && !T.doseTalk('Dose adjustment in renal impairment') && !T.doseTalk('جرعة الأطفال') });
 });
 
-await item(156, 'llama down: every small job goes on with GLM, its thinking off, and is counted once, by its job (2026-12-24)', async () => {
+await item(158, 'llama down: every small job goes on with GLM, its thinking off, and is counted once, by its job (2026-12-24)', async () => {
   const { DatabaseSync } = await import('node:sqlite'), sq = new DatabaseSync(':memory:'), N = await from(path.join(SRC, 'duckNeurons.js')), M = await from(path.join(SRC, 'duckMind.js')), PA = await from(path.join(SRC, 'duckParts.js')), H2 = await from(path.join(SRC, 'duckHint.js'));
   sq.exec('CREATE TABLE duck_ai (day TEXT PRIMARY KEY, v TEXT NOT NULL)');
   const DB = { prepare: (s) => { let a = []; const o = { bind: (...x) => { a = x; return o; }, run: async () => sq.prepare(s).run(...a), all: async () => ({ results: sq.prepare(s).all(...a) }) }; return o; } };
