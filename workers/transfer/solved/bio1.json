@@ -391,5 +391,6 @@
 {"id":"a417","q":"Waxes are esters of higher fatty acids with:","o":["Glycerol","Higher monohydroxy aliphatic alcohols","Sphingosine","Cholesterol only"],"a":1,"e":"شريحة Lip 28."},
 {"id":"a418","q":"Lecithin is phosphatidyl:","o":["Ethanolamine","Serine","Choline","Inositol"],"a":2,"e":"شريحة Lip 35."},
 {"id":"a419","q":"Phospholipase D acting on lecithin releases:","o":["Lysolecithin","Phosphatidic acid and choline","Diacylglycerol","Arachidonic acid"],"a":1,"e":"شريحة Lip 36."},
-{"id":"a421","q":"Lung surfactant prevents alveolar collapse by:","o":["Increasing surface tension","Decreasing surface tension","Absorbing oxygen","Producing mucus"],"a":1,"e":"شريحة Lip 37."}
+{"id":"a421","q":"Lung surfactant prevents alveolar collapse by:","o":["Increasing surface tension","Decreasing surface tension","Absorbing oxygen","Producing mucus"],"a":1,"e":"شريحة Lip 37."},
+{"id":"a251","q":"Chronic inflammatory diseases such as ________ are self-perpetuated by free radicals released by neutrophils.","o":["All of the above","Rheumatoid arthritis","Shock-related injury","Atherosclerosis and myocardial infarction"],"a":1,"e":"الـ neutrophils بتطلّع جذور حرة بالمفصل، والالتهاب بيضل يغذّي حاله.","ref":"https://pmc.ncbi.nlm.nih.gov/articles/PMC6038003/"}
 ]

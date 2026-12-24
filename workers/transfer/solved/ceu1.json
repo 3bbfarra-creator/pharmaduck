@@ -273,5 +273,6 @@
 {"id":"d302","q":"PEG used in suppositories generally has molecular weight:","o":["<200",">10000","200–500",">1000"],"a":3,"e":"PEGs possessing a molecular weight greater than 1000 · شريحة 423."},
 {"id":"d303","q":"A common melting point for PEG suppository bases is around:","o":["42 °C","25 °C","80 °C","10 °C"],"a":0,"e":"شريحة 423."},
 {"id":"d304","q":"Moisture-resistant packaging is important for:","o":["Fatty bases only","PEG bases only","Water-soluble bases","All suppository bases"],"a":2,"e":"الـ glycerol–gelatin والـ PEG الاثنين hygroscopic · شرائح 420، 424، 427."},
-{"id":"d305","q":"A drug with displacement value 1.5 means:","o":["Drug does not displace base","Drug dissolves completely","1 g drug displaces 1.5 g base","1.5 g drug displaces 1 g base"],"a":3,"e":"شريحة 433."}
+{"id":"d305","q":"A drug with displacement value 1.5 means:","o":["Drug does not displace base","Drug dissolves completely","1 g drug displaces 1.5 g base","1.5 g drug displaces 1 g base"],"a":3,"e":"شريحة 433."},
+{"id":"d271","q":"All of the following are types of emulsion instability; which of them is irreversible?","o":["Flocculation","Creaming","A and C are correct","Cracking"],"a":3,"e":"اندماج كامل وانفصال طبقتين، وما بيرجع بالخض. الـ creaming والـ flocculation بيرجعوا · شرائح 275–277."}
 ]
