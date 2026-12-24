@@ -1160,8 +1160,11 @@ export async function whyWrong(env, day, { q, secs, right, a, m }) {
 let grp = null;
 async function groupNotes(origin, q) {
   const gs = groupsOf(q), il = condsOf(q);
-  if (!gs.length || !il.length) return [];
+  const fams = gs.length ? [] : Array.from(allergyOf(q).fams).map((k) => 'al:' + k);
+  if (!(gs.length || fams.length) || !il.length) return [];
   if (!grp) try { const r = await fetch(`${origin}/duck/grp.json`, { cf: { cacheTtl: 3600, cacheEverything: true } }); if (r.ok) grp = await r.json(); } catch (e) { /* another time */ }
+  // an allergy: the notes' row on it for this infection
+  if (fams.length) return (grp || []).filter(([, g, i]) => fams.some((k) => g.includes(k)) && il.some((k) => i.includes(k))).map((x) => x[0]).slice(0, 2);
   // the first of each condition asked about; two of one that is no infection, as its chapter's row is short
   const hers = (grp || []).filter(([, g]) => gs.every((k) => g.includes(k)));
   return Array.from(new Set(il.flatMap((k) => hers.filter(([, , i]) => i.includes(k)).slice(0, isInfection(k) ? 1 : 2).map((x) => x[0])))).slice(0, 3);
@@ -1299,7 +1302,7 @@ const REP_DAY = 20;
 // stays (owner: «ما تمسح الجداول كلها»). shortcut: kept answers live a week, so this can go after 2026-12-31
 const REDO = /^(calcx|exam|deck|deckfill|ptitle|pwrite)$/;
 const PAGED = /(?:^|\s)\d{1,3}\s*[.)]\s.*\s\d{1,3}\s*[.)]\s/;   // a page of questions, on one line
-const redoneOf = (q, mode = '') => (REDO.test(mode) || riskyOf(mode, q) || asksOf(q).length > 1 || /metformin|glucophage|ميتفورمين|جلوكوفاج/i.test(q) ? '|f1224y' : caseOf(q) ? '|c1224' : /methadone|ميثادون|\bNn\b/i.test(q) ? '|f1223o' : '') + (!mode && PAGED.test(q) ? '|p1224' : '');
+const redoneOf = (q, mode = '') => (REDO.test(mode) || riskyOf(mode, q) || asksOf(q).length > 1 || /metformin|glucophage|ميتفورمين|جلوكوفاج/i.test(q) ? '|f1224z' : caseOf(q) ? '|c1224' : /methadone|ميثادون|\bNn\b/i.test(q) ? '|f1223o' : '') + (!mode && PAGED.test(q) ? '|p1224' : '');
 const sameQ = async (q) => new Request('https://duck.cache/same1/' + (await sha(q.split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(fold).join(' ') + '|' + q.replace(/[\p{L}\s؟?!,،]/gu, '') + (enAsked(q) ? '|en' : '') + redoneOf(q))));
 /* The message was asked before (owner, 2026-12-23: «الأسئلة المتشابهة بالمعنى تنجاوب من المحفوظ»): `r` the kept answer, in the same words or the same
    meaning (duckSame.js), `l` close ones, for suggestions. Not for a dose or a patient, here or in what was said before, nor for a message
