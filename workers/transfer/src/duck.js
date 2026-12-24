@@ -1510,6 +1510,21 @@ async function duckOf(path, body, env, now, ip, origin) {
   if (path === '/duck/extra') {
     try { return [200, { docs: (await uploads(env)).map(({ k, sc, ...d }) => d) }]; } catch (e) { return [200, { docs: [] }]; }
   }
+  // TEMPORARY, not to be merged: one job of the small models on one named model, for developers or the run that made the key
+  if (path === '/duck/try') {
+    if (!(env.DUCK_TRY && body && body.key === env.DUCK_TRY) && !(await devCall(env, body, now))) return [403, { error: 'dev' }];
+    const e = Object.assign(Object.create(env), { ONLY: String(body.model) }), t0 = Date.now(), x = body.x || {};
+    let r = null, err = '';
+    try {
+      if (body.fn === 'raw') r = await env.AI.run(e.ONLY, x);
+      else if (body.fn === 'route') r = (await route({ ...x, id: 'exam' }, e, now, bump, null, null, { exam: 1 }))[1];
+      else if (body.fn === 'best') r = await best(e, x.q, [], await sectionsOf(env, origin, x.ids), 5);
+      else if (body.fn === 'left') r = await leftOut(e, x.q, x.a);
+      else if (body.fn === 'mem') r = await memory(e, '', x.turns);
+      else r = (await aiSmall(e, body.fn === 'allergy' ? ALLERGY_SYS : HINT_SYS, x.text, { job: body.fn, max: body.fn === 'hint' ? 30 : 160, ms: 5000, read: (t) => jsonIn(t) })).out;
+    } catch (e2) { err = String((e2 && e2.message) || e2).slice(0, 300); }
+    return [200, { r, err, ms: Date.now() - t0, use: (env.U.ai || []).map((y) => y.x) }];
+  }
   if (path === '/duck/check') {
     if (!(await devCall(env, body, now))) return [403, { error: 'dev' }];
     const rt = async () => {
