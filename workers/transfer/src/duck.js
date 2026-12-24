@@ -1177,6 +1177,12 @@ async function find(env, origin, { q, parts = [], ids = [], more = '', page = []
     use = await best(env, more ? q + '\n' + more.slice(0, 600) : q, page.length ? lines : parts, cands, max);
     if (use) await store.put(key, new Response(JSON.stringify(use), { headers: { 'Content-Type': 'application/json', 'Cache-Control': `max-age=${CACHE_S}` } }));
   }
+  // a page: the closest slides of each question, by code, so none is left without its own whatever the small model picks (or when it is out)
+  if (page.length) {
+    const own = (await Promise.all(lines.map((x) => library(env, x, 0, origin)))).map((l) => l[0]).filter(Boolean);
+    const l = [...own, ...(use ? use.map((k) => cands[k]) : notes.slice(0, 2))];
+    return Object.assign(await widen(env, l.filter((d, k) => l.findIndex((y) => y.i === d.i) === k).slice(0, max), lines.join(' ')), { poor: poor || !use });
+  }
   if (!use) {
     const strict = await library(env, q, 0, origin);
     return Object.assign(await widen(env, [...notes.slice(0, max > FIT ? 7 : MAX_IDS), ...(strict.length ? strict : near.slice(0, 1))], lines.join(' ')), { poor: true });
@@ -1184,7 +1190,7 @@ async function find(env, origin, { q, parts = [], ids = [], more = '', page = []
   // the small model drops the obvious one now and then («aluminum hydroxide» with its own section first, 2026-12-24): the words' first
   // two and the meaning's first always stay, and the model that writes tells which of them answers
   if (use.length) {
-    const sure = [...(page.length ? [] : ids.slice(0, 2)), ...sems[0].slice(0, 1).map((d) => d.i)].map((i) => cands.findIndex((d) => d.i === i)).filter((k, n, l) => k >= 0 && l.indexOf(k) === n && !use.includes(k));
+    const sure = [...ids.slice(0, 2), ...sems[0].slice(0, 1).map((d) => d.i)].map((i) => cands.findIndex((d) => d.i === i)).filter((k, n, l) => k >= 0 && l.indexOf(k) === n && !use.includes(k));
     use = [...use.slice(0, max - sure.length), ...sure];
   }
   if (hers.length) use = [...cands.flatMap((d, k) => (hers.includes(d.i) ? [k] : [])), ...use.filter((k) => !hers.includes(cands[k].i))].slice(0, max + 1);

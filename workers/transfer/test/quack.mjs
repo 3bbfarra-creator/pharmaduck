@@ -171,10 +171,12 @@ await item(40, 'a section brings its slides (the bridge), a piece comes with its
   const ix = L2.buildIndex(Array.from(P2).map(([id, t]) => [id, words(t)])), vh = JSON.parse(fs.readFileSync(path.join(IDX, 'vh.json'), 'utf8')), sec = docs.find((d) => /NAPQI/.test(d.t) && d.c).i;
   const D = { prepare: (sql) => { let a = []; const o = { bind: (...x) => { a = x; return o; }, run: async () => ({}), first: async () => (/duck_use/.test(sql) ? { n: 1 } : null),
     all: async () => ({ results: /FROM duck_word/.test(sql) ? a.filter((b) => ix.has(b)).map((b) => ({ b, v: ix.get(b) })) : /FROM duck_near/.test(sql) ? a.filter((h) => h === vh[sec]).map((h) => ({ h, v: '3000' })) : /FROM duck_piece/.test(sql) ? a.filter((i) => P2.has(i)).map((id) => ({ id, s: 's', c: 'c', h: 'h' + id, r: '', t: P2.get(id) })) : [] }) }; return o; }, batch: async () => [] };
-  const go = async (q, ids) => { S = { main: 'جواب [1].' }; seen.length = 0; cache.clear(); const r = await d2('/duck/ask', { id: 'dev1', q, ids }, env({ DB: D }), Date.now(), '1.1.1.1', 'https://x'); return seen.map((x) => x.us).join('\n') + r[0]; };
+  const go = async (q, ids, more) => { S = { main: 'جواب [1].' }; seen.length = 0; cache.clear(); const r = await d2('/duck/ask', { id: 'dev1', q, ids }, env({ DB: D, ...more }), Date.now(), '1.1.1.1', 'https://x'); return seen.map((x) => x.us).join('\n') + r[0]; };
   const near = await go('furosemide pump QQQ', []), ar = await go('شو مراحل الفشل الكلوي الحاد؟', []), br = await go('ليش الكبد بيتأثر هون؟', [sec]);
+  // each question of a page has its own slide, also when Cloudflare's models are out (2026-12-24)
+  const pg = await go('7. furosemide blocks which pump?\na. x\nb. y\n3. renal failure stages are acute?\na. True\nb. False', [], { AI: undefined });
 const rowOf = (id) => ({ id, h: 'h' + id, t: P2.get(id) }), w = L2.withNear(rowOf(1002), 1002, new Map([1001, 1003].map((k) => [k, rowOf(k)])), words('furosemide side'), words).t;
-  return all({ piece: /slide QQQ/.test(near), before: /QQQ/.test(w), own: /NEXTONE/.test(w), notOther: !/OTHERTHING/.test(w), otherFile: !L2.besides(2000).includes(1999), arabic: /SLIDEKID/.test(ar), bridge: /BRIDGED/.test(br) });
+  return all({ piece: /slide QQQ/.test(near), before: /QQQ/.test(w), own: /NEXTONE/.test(w), notOther: !/OTHERTHING/.test(w), otherFile: !L2.besides(2000).includes(1999), arabic: /SLIDEKID/.test(ar), bridge: /BRIDGED/.test(br), page: /QQQ/.test(pg) && /SLIDEKID/.test(pg) });
 });
 await item(38, 'Quack stops reading the database at its own ceiling: the library first, then everything, and starts again the next day', async () => {
   const { duck: d2, duckNight: n2 } = await import(pathToFileURL(path.join(SRC, 'duck.js')) + '?38');
