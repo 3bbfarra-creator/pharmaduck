@@ -1929,6 +1929,16 @@ await item(125, 'a question after a page is asked with the page whole', async ()
 });
 
 const PF = await from(path.join(SRC, 'duckProp.js'));
+await item(132, 'a deck on a drug\'s poisoning reads the whole chapter named after it, in either language (2026-12-24)', async () => {
+  const src = fs.readFileSync(path.join(WEB, 'lib/duck.js'), 'utf8'), L = await import('data:text/javascript,' + encodeURIComponent(src.slice(src.indexOf('const STOP'), src.indexOf('let idx = null'))));
+  globalThis.W132 = L.words;
+  // the last of the chapter's sections comes 30th in the search
+  const all = [...Array.from({ length: 27 }, (_, i) => ({ i, h: 'Codeine tablets', en: '', c: 'مسكنات', ce: 'Analgesics' })), ...Array.from({ length: 6 }, (_, i) => ({ i: 1136 + i, h: 'العلاج', en: 'NAC', c: 'تسمّم الباراسيتامول', ce: 'Acetaminophen Poisoning' }))];
+  globalThis.S132 = async (q, r, k) => all.slice(0, k);
+  const D = await page('lib/duckDeck.js', "const freshDes = () => '', searchNotes = globalThis.S132, fold = (x) => x, words = globalThis.W132;");
+  const has = async (topic) => { const l = await D.idsOf({ topic }, [{ t: 'Diagnosis', p: ['ae'] }]); return [1136, 1137, 1138, 1139, 1140, 1141].every((x) => l.includes(x)); };
+  return all.length === 33 && (await has('paracetamol toxicity')) && (await has('تسمم الباراسيتامول')) && !(await has('ibuprofen toxicity'));
+});
 await item(131, 'a proposal: no place left to fill, and one measurement serving two objectives is one row (2026-12-24)', async () => {
   const row = (o, q) => ({ o, v: 'أخطاء الاستنشاق', who: 'المريض', q, per: '' }), d = { topic: 'inhaler errors', title: 'أخطاء الاستنشاق في إربد', design: 'survey', lang: 'ar', pop: 'مرضى الربو', place: 'إربد، الأردن', list: [], pick: [], secs: { obj: '1. قياس الأخطاء.\n2. تحديد الأخطاء.' }, w: {} };
   const f = PP.jobOf('front', { intro: 'يضيف تقييماً في إربد، الأردن [عنوان الدراسة]. وهذا مثبت [S1] [تأكد].', problem: 'مشكلة.', obj: '1. قياس.\n2. تحديد.', signif: 'مهم للصيدلة [Study title].' }, d, null, false);

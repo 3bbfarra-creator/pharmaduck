@@ -105,7 +105,7 @@ export const outlineQ = (d) => [
   `بدي برزنتيشن فيه ${d.n} سلايدات محتوى (غير سلايد العنوان والمراجع).`,
   spec(d),
   'رتّب السلايدات زي عرض حقيقي: مقدمة أو تعريف، بعدين المحتوى بترتيب منطقي (مثلاً: Pathophysiology, Diagnosis, Treatment…)، وآخر سلايد «Summary» أو «الخلاصة».',
-  `drug: true إذا العرض عن دواء أو صنف أدوية، غير هيك false. لما true الخطة لازم تغطي كل هدول: ${Object.entries(PARTS).map(([k, v]) => `${v} ("${k}")`).join('، ')}. اللي ما بيوسعه العدد ادمجه مع غيره بسلايد واحد وعنوانه بيحكي الاتنين. سلايد كامل عن مرض أو عرَض جانبي واحد بس بعد ما يتغطوا كلهم.`,
+  `drug: true إذا العرض عن دواء أو صنف أدوية كعلاج، غير هيك false (التسمّم فيه، تصنيعه، تاريخه: false، والخطة بتمشي على الموضوع نفسه). لما true الخطة لازم تغطي كل هدول: ${Object.entries(PARTS).map(([k, v]) => `${v} ("${k}")`).join('، ')}. اللي ما بيوسعه العدد ادمجه مع غيره بسلايد واحد وعنوانه بيحكي الاتنين. سلايد كامل عن مرض أو عرَض جانبي واحد بس بعد ما يتغطوا كلهم.`,
   'p لكل سلايد: قائمة الأجزاء اللي عنوانه بيغطيها من هدول، أو [] إذا ما بيغطي ولا وحدة.',
   'k لكل سلايد: "intro" أو "body" أو "case" أو "sum" (الأخير بس).',
   'الصيغة بالضبط:',
@@ -118,7 +118,7 @@ export const fillQ = (d, pos) => [
   spec(d),
   'خطة العرض كاملة (للسياق):',
   d.plan.slides.map((s, k) => `${k + 1}. ${s.t}`).join('\n'),
-  `اكتب هلأ السلايدات رقم ${pos.map((k) => k + 1).join('، ')} بس (n = رقمها بالخطة)، كل واحد بعنوانه من الخطة، وما تكرر معلومة بسلايد تاني من الخطة.`,
+  `اكتب هلأ السلايدات رقم ${pos.map((k) => k + 1).join('، ')} بس (n = رقمها بالخطة)، كل واحد بعنوانه من الخطة ونقاطه كلها عن هالعنوان، وما تكرر معلومة بسلايد تاني من الخطة.`,
   'سلايد «sum» نقاطه أهم الرسائل من العرض كله.',
   ...pos.filter((k) => (d.plan.slides[k].p || []).length).map((k) => `سلايد ${k + 1} لازم يغطي: ${d.plan.slides[k].p.map((x) => PARTS[x]).join('، ')}.`),
   ...pos.filter((k) => d.plan.slides[k].note).map((k) => `بسلايد ${k + 1} الطالب طلب: ${d.plan.slides[k].note}`),
@@ -144,12 +144,12 @@ const LOOK = { mech: 'mechanism of action', class: 'classification generations t
 export async function idsOf(d, slides = [], route = '', was = null) {
   const qs = [d.topic, ...slides.map((s) => `${d.topic} ${s.t} ${(s.p || []).map((x) => LOOK[x]).join(' ')}`)];
   try {
-    const l = await Promise.all(qs.map((q, k) => searchNotes(q.slice(0, 400), route, k ? (was ? 8 : 3) : 20))), out = new Set();
+    const l = await Promise.all(qs.map((q, k) => searchNotes(q.slice(0, 400), route, k ? (was ? 8 : 3) : 60))), out = new Set();
     // the sections named after the topic first: «β-blockers» itself came 12th, after every section that only mentions them
     const tw = words(d.topic), own = (x) => tw.length > 0 && tw.every((w) => words(`${x.h} ${x.en}`).includes(w));
     // …then the chapter named after it: «paracetamol toxicity» was written from tablets with codeine, not from the chapter on its poisoning (2026-12-24)
     const pw = (t) => words(String(t || '').replace(/poisoning|تسم[ّ]?م|سم[ّ]?ي[ّ]?ة/gi, ' toxicity ')), cw = pw(d.topic), chap = (x) => cw.length > 1 && cw.every((w) => pw(`${x.c} ${x.ce}`).includes(w));
-    [...l[0].filter(own).slice(0, 4), ...l[0].filter(chap).slice(0, 6)].forEach((x) => out.add(x.i));
+    [...l[0].filter(own).slice(0, 4), ...l.flat().filter(chap).slice(0, 14)].forEach((x) => out.add(x.i));
     for (let k = 0; k < (was ? 8 : 6); k++) l.forEach((x) => x[k] && out.add(x[k].i));
     const all = Array.from(out);
     return (was ? [...all.slice(0, 2), ...all.slice(2).filter((x) => !was.includes(x)).slice(0, DECK_IDS / 2), ...all.slice(2)].filter((x, k, a) => a.indexOf(x) === k) : all).slice(0, DECK_IDS);
