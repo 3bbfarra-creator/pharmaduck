@@ -2251,6 +2251,14 @@ await item(157, 'a solved picture is written once, in his language, and «dosing
     once: na === 1 && /^✅/.test(a.a), unreviewed: !rev, lang: /بدون تعديل/.test(b.a) && !/existing drugs/.test(b.a), kept: nc === 1 && /ليش:/.test(c.a) && !/لشو/.test(c.a),
     talk: T.doseTalk(seenQ) && !T.doseTalk('Which dose suits a pregnant woman?') && !T.doseTalk('What is the maximum dose of metformin?') && !T.doseTalk('Max dose? a. 4 g b. 2 g') && !T.doseTalk('Dose adjustment in renal impairment') && !T.doseTalk('جرعة الأطفال') });
 });
+await item(158, 'the verdict on his choice is written by code from the option called right, so it never contradicts it (owner, 2026-12-24)', async () => {
+  const P = await from(path.join(SRC, 'duckParts.js')), M = '[اختيار الطالب]', q = (l) => ['Which statement describes zero-order release?', ...[['A', 'The release rate is constant'], ['B', 'The rate follows the remaining drug'], ['C', 'It is released all at once']].map(([x, t]) => `${x}. ${t}${x === l ? ' ' + M : ''}`)].join('\n');
+  const odd = '❌ في غلط بـ A\n\nA. The release rate is constant ❌، ثابت [1].\n\nالجواب: A. The release rate is constant ✅، لأنه ثابت [1].\nB. The rate follows the remaining drug ❌ هاد first-order [1].', his = (l) => P.pickedOf(q(l), M);
+  const a = P.judge(odd, his('A')), b = P.judge(odd, his('B')), n0 = Date.now; Date.now = () => n0() + 144000000;
+  const r = await ask({ q: 'الاجابة هنا صح؟', seen: q('A'), ids: near(/zero-order/i).slice(0, 2), study: 1 }, { main: odd }), solo = seen.some((c) => /الطالب اختار A/.test(c.us) && !/أول سطر الحكم/.test(c.us)); Date.now = n0;
+  return all({ his: his('A').l === 'A' && his('B').l === 'B' && !P.pickedOf(q(''), M), right: /^✅ حلّك صح\nالجواب: A/.test(a) && !/غلط بـ/.test(a) && !/constant ❌/.test(a), wrong: /^❌ حلّك غلط\nالجواب: A/.test(b), twice: P.judge(a, his('A')) === a, none: P.judge('مش متأكد', his('A')) === 'مش متأكد',
+    ar: /^✅/.test(P.judge('الجواب: ب) كذا', { l: 'B' })), contra: P.noRight(q('A'), '❌ في غلط\nالخيار A هو الصح\nB. The rate follows the remaining drug ❌', M), whole: /^✅ حلّك صح\nالجواب: A/.test(r.a) && r.chk.lines.length === r.a.split('\n').length, solo });
+});
 
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, 500)}`}`));
