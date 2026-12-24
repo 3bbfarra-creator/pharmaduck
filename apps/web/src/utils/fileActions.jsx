@@ -32,4 +32,5 @@ export const downloadFile = (url, fileName) => {
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
+  return true;   // it started
 };

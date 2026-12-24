@@ -1,10 +1,13 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { Link } from 'react-router-dom';
 import { Code2, BadgeCheck, Users, Search, UserPlus, X } from 'lucide-react';
 import { fetchMembers, membersReady } from '@/lib/members.js';
 import { photoUrl } from '@/lib/leaderboard.js';
 import { useAccount, useIsAdmin, adminPost } from '@/lib/account';
+import { DuckSteps } from '@/components/PdUi';
+import { play, sparks, POP } from '@/lib/anim';
+import { isLowPower } from '@/lib/power';
 
 /* «أعضاء الموقع» (owner, 2026-12-13): three groups — المطورين (usernames listed in workers/transfer/src/members.js
    DEVS), الصيادلة الجامدين (every other «حسابي» account) and باقي الأعضاء (students without an account who typed a name).
@@ -23,6 +26,24 @@ function Face({ m, big }) {
           : <b>{[...(m.name || '؟')][0]}</b>}
     </span>
   );
+}
+
+// the number counts up when it first shows (2026-12-24); it is complete from the start for a screen reader
+function Count({ n }) {
+  const el = useRef(null);
+  useEffect(() => {
+    if (isLowPower() || !el.current) return undefined;
+    let id = 0;
+    const t0 = performance.now();
+    const tick = (t) => {
+      const k = Math.min(1, Math.max(0, (t - t0) / 850));
+      if (el.current) el.current.textContent = fmt(Math.round(n * (1 - (1 - k) ** 3)));
+      if (k < 1) id = requestAnimationFrame(tick);
+    };
+    id = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(id);
+  }, [n]);
+  return <><span ref={el} aria-hidden="true">{fmt(n)}</span><span className="sr-only">{fmt(n)}</span></>;
 }
 
 // a developer's name breaks only between words (never at the - of «Al-Farra»)
@@ -49,7 +70,7 @@ function Group({ id, Icon, title, count, note, children, more }) {
       <header>
         <span className="pd-mem-ic"><Icon size={19} strokeWidth={2.1} aria-hidden="true" /></span>
         <h2 id={`mem-${id}`}>{title}</h2>
-        <span className="pd-mem-n">{fmt(count)}</span>
+        <span className="pd-mem-n"><Count n={count} /></span>
       </header>
       {note}
       {children}
@@ -116,6 +137,15 @@ export default function MembersPage() {
   }, [reload]);
 
   const d = st.d;
+  // «الأعضاء بيتجمّعوا» (2026-12-24): the faces come in one after another, then the crown shines once
+  const page = useRef(null);
+  useEffect(() => {
+    if (!d || !page.current) return;
+    [...page.current.querySelectorAll('.pd-mem-face')].slice(0, 28).forEach((x, i) => play(x, [{ transform: 'translateY(16px) scale(.3)', opacity: 0 }, { transform: 'none', opacity: 1 }], 460, i * 40, POP));
+    const crown = page.current.querySelector('.pd-mem-crown');
+    const a = play(crown, [{ transform: 'rotate(18deg)' }, { transform: 'rotate(4deg) scale(1.7)', offset: 0.45 }, { transform: 'rotate(18deg)' }], 620, 650, POP);
+    if (a) setTimeout(() => { if (crown.isConnected) sparks(crown, '#FDE68A', 20); }, 700);
+  }, [d]);
   const k = key(q);
   const f = useMemo(() => {
     const has = (n) => !k || key(n).includes(k);
@@ -132,12 +162,12 @@ export default function MembersPage() {
   const empty = (txt) => <p className="pd-mem-empty">{k ? 'ما في حدا بهالاسم هون' : txt}</p>;
 
   return (
-    <div dir="rtl" className="pd-mem">
+    <div dir="rtl" className="pd-mem" ref={page}>
       <Helmet><title>أعضاء الموقع | PharmaDuck</title></Helmet>
       <div className="pd-mem-in">
         <div className="pd-mem-top">
           <h1>أعضاء الموقع</h1>
-          <p>{d ? `${fmt(total)} عضو بيدرسوا مع البطة` : 'كل اللي بيدرسوا مع البطة'}</p>
+          <p>{d ? <><Count n={total} /> عضو بيدرسوا مع البطة</> : 'كل اللي بيدرسوا مع البطة'}</p>
           {d && (
             <p className="pd-mem-join">
               {d.visitors > 0 && <span>إجمالي الزائرين <b>{fmt(d.visitors)}</b></span>}
@@ -164,7 +194,7 @@ export default function MembersPage() {
           </label>
         )}
 
-        {st.loading && <div className="pd-mem-load" aria-live="polite">لحظة…</div>}
+        {st.loading && <div className="pd-mem-load"><DuckSteps label="جاري التحميل" /></div>}
         {(st.error || !membersReady) && (
           <div className="pd-mem-load">
             ما قدرنا نجيب القائمة، تأكد من النت.
