@@ -11,24 +11,24 @@ export const SUBJ = { pharma: ['الفارما', '/challenge'], org: ['العض�
 export const bare = (s) => fold(String(s)).replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 // the same words and the same options, in any order. Options that differ only by a sign («D(+)», «D(−)») are not told apart: no key
 export async function keyOf(stem, opts) {
-  const o = opts.map(bare).sort(), s = bare(stem);
+  const o = opts.map(bare).sort(), s = bare(stem).replace(/^true or false /, '');
   if (s.length < 8 || o.some((x) => !x) || new Set(o).size < o.length) return null;
   const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${s}|${o.join('|')}`)));
   return Array.from(h.slice(0, 8), (x) => x.toString(16).padStart(2, '0')).join('');
 }
 export const shardOf = (k) => parseInt(k.slice(0, 2), 16) % 64;
 
-const NOISE = /question\s*\d+\s*(?=\n|answer)|not yet\s+answered|marked out of [\d.]+|flag question|select one\s*:?|clear my choice|^\s*(?:question|السؤال|سؤال|q)?\s*\d{1,3}\s*[.):\-–](?!\d)/gim;
-const TF = /[\s(]*(?:[abأب12]\s*[).:-]\s*)?(?:true|صح)[\s/)|]*(?:or|أو)?\s*(?:[abأب12]\s*[).:-]\s*)?(?:false|غلط|خطأ)[\s).?؟:]*/i;
+const NOISE = /question\s*\d+\s*(?=\n|answer)|not yet\s+answered|marked out of [\d.]+|flag question|select one\s*:?|clear my choice|^\s*(?:question|السؤال|سؤال|q)?\s*\d{1,3}\s*(?:[.):](?!\d)|[\-–](?=\s))/gim;
+const L2 = '(?:[abأب12]\\s*[).:-]\\s*)?', T = '(?:true|صح)', F = '(?:false|غلط|خطأ)', two = (x, y) => `${L2}${x}[\\s/)|.]*(?:or|أو)?\\s*${L2}${y}`;
+const TF = new RegExp(`[\\s(]*(?:${two(T, F)}|${two(F, T)})[\\s).?؟:]*`, 'i');
 async function one(text, get, mark) {
   const s = String(text).replace(NOISE, '\n'), clean = s.split(mark).join(' ');
   let o = optionsOf(clean);
-  const at = o.length ? clean.search(/(?:^|[\s(])[aAأا]ـ?\s*[).\-:]\s*(?=\S)/) : -1;
   const tf = !o.length && clean.match(TF);
   if (tf) o = [{ l: '', t: 'True' }, { l: '', t: 'False' }];
   if (!o.length) return null;
   // what stands before the question («حل هاد السؤال») is on a line of its own
-  const lines = (tf ? clean.replace(TF, '\n') : clean.slice(0, at)).split('\n').map((l) => l.trim()).filter(Boolean);
+  const lines = (tf ? clean.replace(new RegExp(TF, 'gi'), '\n') : clean.slice(0, o[0].at)).split('\n').map((l) => l.trim()).filter(Boolean);
   for (let k = 0; k < Math.min(lines.length, 5); k++) {
     const key = await keyOf(lines.slice(k).join(' '), o.map((x) => x.t)), hit = key && (await get(key));
     if (hit) return { key, right: o.find((x) => bare(x.t) === bare(hit[0])), why: hit[1], s: hit[2], o };

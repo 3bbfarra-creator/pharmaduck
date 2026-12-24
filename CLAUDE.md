@@ -412,6 +412,7 @@ A study duck answering only from the site's knowledge, through the worker's `/du
   - The file's name is its key in `SUBJ`; a new file needs one there. Ids starting with `v` are the old exams of Drive, the rest the site's own.
   - A row goes in only when it was solved blind (options shuffled, the bank's answer unseen) and agreed with the bank, or when an opened reference settled it (`ref`). `*-hold.json` is what is left out (disputed, doses and patients: `riskyOf`), and no code reads it. Never copy a bank's answer into a solved file without solving it.
   - The same words and the same options only, in any order (`keyOf`). A report takes one out for 90 days.
+  - Item 161 sends every solved question as it is written and counts the ones not found: run it after a change to `optionsOf`, `pageOf` or `duckSolved.js`.
   - When a bank's question or answer changes, change its row here too.
 - **A pasted text summed up** (owner, 2026-12-24: «لما طالب يبعتله فقرة ويطلب تلخيصها بنقاط… بدون ملف»; item 155 in `quack.mjs`): mode `brief`, `workers/transfer/src/duckBrief.js`. The summary card had opened on the text's subject, from the notes, and left the text out.
   - The text is the only source: no search, nothing added, in the text's own language unless the request names another. Code checks the language, the numbers and the length (`briefFaults`), and another provider writes it once more; a text with doses or patients is also read by a second model (`chk.unrev` when none is free).
