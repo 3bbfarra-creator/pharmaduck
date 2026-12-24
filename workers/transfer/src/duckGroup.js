@@ -470,7 +470,7 @@ export function groupGuard(a, groups, secs, own, asked) {
       if (near.length) { near.forEach((d) => crossed.add(d.w)); lost = true; open = !/\.\s*(?:\[\d+\]\s*)*$/.test(c); return null; }
       const sick = ds.filter((d) => role(d) !== 'ban' && !notOne(d, c) && (d.cls && cross(d, c) && !allergen(d) ? role(d) === 'offer' || NOX.test(x) || !(XTALK.test(x) || ALLERGIC.test(x) || bans(c)) : (allergen(d) || (!d.cls && cross(d, l))) && !named(d)));
       if (!sick.length && bans(c) && !ds.some((d) => role(d) === 'offer')) return c;
-      const safe = SAFE.test(ar(c)) || (groups.length > 0 && GROUPS[groups[0]][0].test(ar(c)));
+      const safe = SAFE.test(ar(c)) || (!askHarm && groups.length > 0 && GROUPS[groups[0]][0].test(ar(c)));
       // «تأكد من حساسية السيفالوسبورين» offers nothing
       // and neither does «it is not a β-lactam»
       const told = (d) => (d.cls && role(d) !== 'offer' && ALLERGIC.test(x.slice(Math.max(0, d.at - 40), d.at))) || notOne(d, c);
