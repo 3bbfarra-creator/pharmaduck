@@ -256,6 +256,9 @@ export async function writeDeck(d, { ask, route = '', on = () => {}, say = () =>
         const two = await part(weak, await idsOf(d, weak.map(slideAt), route, ids), true);
         weak.forEach((k) => { const i = slideAt(k).i, s = better(got[i], two.got[i], d.lang); if (s) got = { ...got, [i]: s }; });
         cut = cut || two.cut;
+        // a reply that could not be read took the first turn, and the second left a slide out: that slide alone once more
+        const none = weak.filter((k) => !got[slideAt(k).i]);
+        if (!Object.keys(one.got).length && none.length && none.length < pos.length) { const three = await part(none, await idsOf(d, none.map(slideAt), route), true); got = { ...three.got, ...got }; cut = cut || three.cut; }
       } catch (e) { if (!Object.keys(got).length) throw e; }
     }
     if (!Object.keys(got).length && !cut) { const e = new Error('bad'); e.code = 'bad'; throw e; }
