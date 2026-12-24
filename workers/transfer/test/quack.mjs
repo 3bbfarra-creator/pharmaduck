@@ -33,7 +33,7 @@ globalThis.fetch = async (u, o = {}) => {
   if (/wikipedia/.test(u) && S.web0) return json({ query: { pages: {} } });
   return new Response('no', { status: 500 });
 };
-const { duck } = await from(path.join(SRC, 'duck.js'));
+const { duck, doseAsked } = await from(path.join(SRC, 'duck.js'));
 const { route } = await from(path.join(SRC, 'duckRoute.js'));
 const db = { prepare: (sql) => { let a = []; const o = { bind: (...x) => { a = x; return o; }, all: async () => ({ results: [] }), run: async () => { if (/INTO duck_cache/.test(sql)) cache.set(a[0], a[1]); if (/FROM duck_cache WHERE k/.test(sql)) cache.delete(a[0]); if (/UPDATE duck_use SET n = n - 1/.test(sql)) use.set(a[0], (use.get(a[0]) || 0) - 1); return {}; }, first: async () => { if (/FROM duck_cache/.test(sql)) return cache.has(a[0]) ? { v: cache.get(a[0]) } : null; if (!/duck_use/.test(sql)) return null; use.set(a[0], (use.get(a[0]) || 0) + 1); return { n: a[0][0] === '*' ? 1 : use.get(a[0]) }; } }; return o; }, batch: async () => [] };
 const env = (more = {}) => ({ GROQ_API_KEY: 'x', DUCK_OPEN: 'all', DB: db, AI: { run: async (model, o) => { if (o.text) return { data: o.text.map(() => null) }; const t = say(o.messages[0].content, o.messages[1].content, 'cf'); if (t == null) throw new Error('no'); return { response: t }; } }, ...more });
@@ -1769,6 +1769,12 @@ await item(117, 'the owner\'s wording of the notes is in; no source is called ju
     { t: 'duck_ready', k: '4', h: 'b' }, { t: 'duck_ready', k: '5', h: 'a' }, { t: 'duck_ready', k: '6', h: 'a', x: '["a","b"]' }];
   return all({ thyroid: said(/4 ساعات على الأقل/) && said(/ما عدا levothyroxine/), nitrate: said(/8–10 ساعات \(السلايد\)/), vagus: said(/75%/), late: said(/الأثر المتأخر/), negative: said(/التحليل السلبي ما بينفي التسمم/),
     named: !/sl: '(مرجع|—)',(?! src)/.test(tox), stale: stale(rows, c).map((r) => r.k).join() === '1,4,6' });
+});
+
+await item(118, 'a dose in the story or in the choices is not a question about an amount', () => {
+  const no = ['A student swallows a single dose of a toxic chemical on Monday and develops liver failure on day 10. How should this damage be classified?', 'A child took a large dose of iron. Which antidote is used?', 'مريض أخد جرعة زيادة من digoxin. شو الترياق؟', 'Which drug is given as a single dose for trichomoniasis?', 'Best drug for UTI? a) Ciprofloxacin b) A single dose of fosfomycin'];
+  const yes = ['What is the dose of amoxicillin for a child?', 'مريض وزنه 70 كيلو وعنده CrCl 20. كم جرعة الـ vancomycin إله؟', 'maximum daily dose of paracetamol', 'جرعة الـ ibuprofen للأطفال', 'He weighs 70.5 kg. What is the max dose of lidocaine?', 'كم بعطي طفل وزنه 12.5 كيلو paracetamol؟'];
+  return all(Object.fromEntries([...no.map((x) => [x, !doseAsked(x)]), ...yes.map((x) => [x, doseAsked(x)])]));
 });
 
 const bad = rows.filter((r) => !r[2]);
