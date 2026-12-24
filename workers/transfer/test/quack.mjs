@@ -1819,12 +1819,25 @@ await item(120, 'the router asks the better model beside the small one, where it
   return all({ beside: ar.late < 200 && ar.r.sure === 2 && ar.ms < 700, risk: risk.late < 200, noKey: !!none.r.steps && none.r.sure !== 2, gaveNone: !!empty.r.steps && empty.r.sure !== 2, quick: Date.now() - t0 < 9000 }) === true || JSON.stringify({ ar, risk, en, none, empty });
 });
 
-await item(119, "Workers AI writes no answer: its free neurons are the router's and the search's", async () => {
+await item(121, "Workers AI writes no answer: its free neurons are the router's and the search's", async () => {
   const src = fs.readFileSync(path.join(SRC, 'duck.js'), 'utf8'), models = [], e = env({ GROQ_API_KEY: '', ZAI_API_KEY: '' }), run = e.AI.run;
   e.AI = { run: (m, o) => { if (!o.text) models.push([m, o.messages[0].content]); return run(m, o); } };
   S = { main: 'جواب [1].' }; cache.clear(); use.clear();
   const r = await duck('/duck/ask', { id: 'dev119', q: 'ليش بنعطي NAC بتسمم الباراسيتامول؟', ids: near(/NAPQI/i).slice(0, 2) }, e, Date.now(), '1.1.1.9', 'https://x');
   return all({ none: !/p: 'cf'/.test(src), asked: !models.some(([, sys]) => /البطة|Quack/.test(sys) && !/"use"|You route/.test(sys)), by: !/^cf/.test(r[1].by || '') });
+});
+
+await item(122, 'an answer written while Cloudflare was out is kept an hour, not a week, and is not lent to other wordings', async () => {
+  const till = [], q = 'ليش بنعطي NAC بتسمم الباراسيتامول؟', DB = { ...db, prepare: (sql) => { const o = db.prepare(sql), b = o.bind; if (/INTO duck_cache/.test(sql)) o.bind = (...x) => { if (!/pick|route|lib/.test(x[0])) till.push(x[2] - Date.now()); return b(...x); }; return o; } };
+  const go = async (run) => { S = { main: 'الـ NAC بيرجّع الـ glutathione فبيرتبط بالـ NAPQI [1].' }; cache.clear(); use.clear(); till.length = 0; await duck('/duck/ask', { id: 'dev1', q, ids: near(/NAPQI/i).slice(0, 2) }, env({ DB, AI: { run } }), Date.now(), '1.1.1.1', 'https://x'); return till.map((x) => Math.round(x / 3600000)); };
+  const out = await go(async () => { throw new Error('4006: you have used up your daily free allocation'); });
+  const up = await go(env().AI.run);
+  return all({ hour: out.length > 0 && out.every((x) => x === 1), week: up.length > 0 && up.every((x) => x > 24) }) === true || JSON.stringify({ out, up });
+});
+
+await item(123, 'a misspelt or missing [تأكد] never reaches the student', async () => {
+  const M = await from(path.join(SRC, 'duckMind.js')), J = '{"q":"شو آليته؟","o":["أ","ب","ج"],"a":0,"why":"x"}', T0 = 'الشرح [1].';
+  return all({ right: M.cutCheck(`${T0}\n\n[تأكد] ${J}`).raw === J, typo: M.cutCheck(`${T0}\n\n[tأكد] ${J}`).a === T0, other: M.cutCheck(`${T0}\n[check]: ${J}`).a === T0, bare: M.cutCheck(`${T0}\n${J}`).a === T0, fence: M.cutCheck(`${T0}\n\`\`\`json\n${J}\n\`\`\``).a === T0, cite: M.cutCheck(`${T0} والباقي [2] هيك.`).a === `${T0} والباقي [2] هيك.` });
 });
 
 const bad = rows.filter((r) => !r[2]);

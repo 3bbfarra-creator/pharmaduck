@@ -48,7 +48,8 @@ export async function best(env, q, parts, cands, max) {
 
 /* ---------- 8. did he understand? ---------- */
 export const CHECK_ASK = 'بعد الشرح كله، زيد سطر أخير لحاله بيبدأ بـ [تأكد] وبعده JSON بسطر واحد: {"q":"سؤال قصير بيتأكد إنه فهم الفكرة الأساسية (فهم مش حفظ كلمة)","o":["الخيار الصح","خيار غلط","خيار غلط"],"a":0,"why":"ليش الصح صح، بجملة من الشرح اللي كتبته"}. جواب السؤال لازم يكون واضح من شرحك نفسه، وخيار واحد بس صح. نفس لغة الشرح. إذا الرسالة مش طلب شرح، ما تكتب هالسطر.';
-const TAIL = /\n?[ \t>*]*\[\s*(?:تأكد|تاكد)\s*\]\**[:：]?\s*([\s\S]*)$/;
+// «[tأكد]» reached a student with its JSON (2026-12-24): a misspelt tag, or none, is known by the question's JSON after it
+const TAIL = /\n?[ \t>*]*(?:\[\s*(?:تأكد|تاكد)\s*\]\**[:：]?|(?:\[[^\[\]\n]{1,12}\]\**[:：]?)?\s*(?=(?:```(?:json)?\s*)?\{\s*"q"\s*:))\s*([\s\S]*)$/;
 export const cutCheck = (a) => { const m = String(a).match(TAIL); return m ? { a: a.slice(0, m.index).trim(), raw: m[1] } : { a, raw: '' }; };
 // the question only when it is whole and its reason is in the answer the student reads (`words`: duckText.js)
 export function checkOf(raw, a, words) {

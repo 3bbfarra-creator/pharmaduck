@@ -1155,8 +1155,10 @@ async function groupNotes(origin, q) {
 }
 async function find(env, origin, { q, parts = [], ids = [], more = '' }) {
   const lines = [q, ...parts].filter(Boolean).slice(0, 5), hers = await groupNotes(origin, lines.join('\n'));
+  // `poor`: Cloudflare was out, so only the words were searched, or nobody chose among the passages: what is written from it is kept an hour, not a week (2026-12-24)
+  let poor = false;
   const [sems, libs] = await Promise.all([
-    semantic(env, origin, lines.map((x, k) => (k ? x : [x, more].filter(Boolean).join('\n')))).catch(() => lines.map(() => [])),
+    semantic(env, origin, lines.map((x, k) => (k ? x : [x, more].filter(Boolean).join('\n')))).catch(() => { poor = true; return lines.map(() => []); }),
     // the router's English lines are there: the dictionary is not needed
     Promise.all(lines.map((x) => library(env, x, 6, parts.length ? '' : origin))),
   ]);
@@ -1175,13 +1177,13 @@ async function find(env, origin, { q, parts = [], ids = [], more = '' }) {
   }
   if (!use) {
     const strict = await library(env, q, 0, origin);
-    return widen(env, [...notes.slice(0, parts.length > 1 ? 7 : MAX_IDS), ...(strict.length ? strict : near.slice(0, 1))], lines.join(' '));
+    return Object.assign(await widen(env, [...notes.slice(0, parts.length > 1 ? 7 : MAX_IDS), ...(strict.length ? strict : near.slice(0, 1))], lines.join(' ')), { poor: true });
   }
   // the small model may drop the obvious one: what the words and the meaning both put first always stays
   const sure = sems[0].length && ids.slice(0, 2).includes(sems[0][0].i) ? cands.findIndex((d) => d.i === sems[0][0].i) : -1;
   if (sure >= 0 && !use.includes(sure)) use = [...use.slice(0, max - 1), sure];
   if (hers.length) use = [...cands.flatMap((d, k) => (hers.includes(d.i) ? [k] : [])), ...use.filter((k) => !hers.includes(cands[k].i))].slice(0, max + 1);
-  return widen(env, use.map((k) => cands[k]), lines.join(' '));
+  return Object.assign(await widen(env, use.map((k) => cands[k]), lines.join(' ')), { poor });
 }
 
 // the checks of src/duckTrust.js on an answer in words: what backs each line (1), numbers no source says (2), and for a
@@ -2004,11 +2006,12 @@ async function duckOf(path, body, env, now, ip, origin) {
   // the web changes: its answers are kept a day, not a week
   // only what someone else could ask: not a conversation's answer, nor one about a student's own file or picture
   if (env.EXAM) keep = false;
-  if (keep && !plain && !hist.length && !mem && !att) await cache.put(key, new Response(JSON.stringify(out), { headers: { 'Content-Type': 'application/json', 'Cache-Control': `max-age=${web || web2 ? 86400 : CACHE_S}` } }));
+  const age = found && found.poor ? 3600 : web || web2 ? 86400 : CACHE_S;
+  if (keep && !plain && !hist.length && !mem && !att) await cache.put(key, new Response(JSON.stringify(out), { headers: { 'Content-Type': 'application/json', 'Cache-Control': `max-age=${age}` } }));
   if (keep && plain && !out.none && (out.chk || {}).v !== 'none') {   // «not in the notes» may be a search that missed: asked again next time
     const k = await sameQ(q);
-    await store.put(k, new Response(JSON.stringify({ src, ...out }), { headers: { 'Cache-Control': `max-age=${web2 ? 86400 : CACHE_S}` } }));
-    if (!risky && !web2 && out.chk && out.chk.v === 'site') await simAdd(env, k.url, q);
+    await store.put(k, new Response(JSON.stringify({ src, ...out }), { headers: { 'Cache-Control': `max-age=${age}` } }));
+    if (!risky && age === CACHE_S && out.chk && out.chk.v === 'site') await simAdd(env, k.url, q);
   }
   // how long each part took, for developers (the chat shows it to them only)
   return [200, { src, ...out, cached: false, left, ...(weak ? { weak: 1 } : {}), ...(why.length ? { why } : {}), ...(steps.length ? { steps } : {}), ms: { find: t0 - now, ...(draft && draft.first ? { first: draft.first - now } : {}), ans: t1 - t0, ver: Date.now() - t1 } }];
