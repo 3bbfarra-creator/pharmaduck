@@ -49,7 +49,7 @@ import { ddiTable, ddiNames, ddiPairs, ddiSecs, ddiAnswer, ddiAsk, withAdvice, n
 import { humanRules, polish } from './humanize.js';
 import { checkWriting } from './duckPropCheck.js';
 import { paper, sourcesOf } from './duckPaper.js';
-import { wantsHints, HINT_LAST, gaveAway, safeHint } from './duckHint.js';
+import { HINT_SYS, wantsHints, HINT_LAST, gaveAway, safeHint } from './duckHint.js';
 
 const SHARD = 50;          // same as build-duck-index.mjs
 const MAX_IDS = 4;

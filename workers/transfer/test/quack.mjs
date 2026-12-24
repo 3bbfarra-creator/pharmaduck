@@ -2231,7 +2231,7 @@ await item(156, 'llama down: every small job goes on with GLM, its thinking off,
   const now0 = Date.now; let hop = 0, later = [], calls = []; Date.now = () => now0() + 72e6 + hop;
   const reply = (sys) => (/which passages/.test(sys) ? '{"use":[2,1]}' : /leaves out/.test(sys) ? '{"left":["what are its side effects"]}' : /hints only/.test(sys) ? '{"told":true}' : /private memory/.test(sys) ? '1. beta blockers were explained' : '{"steps":[{"do":"answer","topic":"","asks":"x"}],"sure":true}');
   // llama is retired (an error at once) and GLM answers as Cloudflare gives it; `mute`: it answers nothing because it was left thinking
-  const envOf = (kind) => ({ DB, LATER: (p) => later.push(p), U: { kind }, AI: { run: async (model, o) => { calls.push(model); if (/llama/.test(model)) throw new Error('5028: deprecated'); if (/glm/.test(model)) return o.chat_template_kwargs?.enable_thinking === false ? { choices: [{ message: { content: reply(o.messages[0].content) } }], usage: { prompt_tokens: 1000, completion_tokens: 100 } } : { choices: [{ message: { content: null, reasoning_content: 'hmm' } }] }; return { data: o.text.map(() => [1]) }; } } });
+  const envOf = (kind) => ({ DB, LATER: (p) => later.push(p), U: { kind }, AI: { run: async (model, o) => { calls.push(model); if (/llama/.test(model)) throw new Error('5028: deprecated'); if (/glm/.test(model)) return o.chat_template_kwargs?.enable_thinking === false ? { choices: [{ message: { content: reply(o.messages[0].content) } }], usage: { prompt_tokens: 1000, completion_tokens: 100, ...(kind === 'dev' ? { neurons: 7 } : {}) } } : { choices: [{ message: { content: null, reasoning_content: 'hmm' } }] }; return { data: o.text.map(() => [1]) }; } } });
   // each starts with llama not yet known to be down, then once more while it is set aside
   const twice = async (fn, ok) => { hop += 16 * 60000; calls = []; const a = ok(await fn()), n = calls.length; calls = []; return a && n === 2 && ok(await fn()) && calls.length === 1 && /glm/.test(calls[0]); };
   const e = envOf('ask'), docs2 = [1, 2].map((i) => ({ i, s: 'a', c: 'b', h: 'c', t: 'text' }));
@@ -2243,7 +2243,7 @@ await item(156, 'llama down: every small job goes on with GLM, its thinking off,
   const v = envOf('ask'); await N.counted(v, 'mean', '@cf/baai/bge-m3', { text: ['abcdefgh'] }); N.saveNeurons(v, 0, false);
   await Promise.all(later); Date.now = now0;
   const [d] = await N.neurons({ DB }), wr = later.length;
-  return all({ ...got, writes: wr === 4, q: d.q === 2, best: d.best.n === 3 && d.best.f === 1 && d.best.i === 2000 && d.best.o === 200 && !d.best.e && Math.abs(d.best.u - 2 * (5.5 + 3.64)) < 1e-6, jobs: ['route', 'left', 'hint', 'mem'].every((k) => d[k].n === 3), dev: d.dev_best.n === 1, mean: d.mean.e === 1 && d.mean.i === 2 });
+  return all({ ...got, writes: wr === 4, q: d.q === 2, best: d.best.n === 3 && d.best.f === 1 && d.best.i === 2000 && d.best.o === 200 && !d.best.e && Math.abs(d.best.u - 2 * (5.5 + 3.64)) < 1e-6, jobs: ['route', 'left', 'hint', 'mem'].every((k) => d[k].n === 3), dev: d.dev_best.n === 1 && d.dev_best.u === 7, mean: d.mean.e === 1 && d.mean.i === 2 });
 });
 
 const bad = rows.filter((r) => !r[2]);

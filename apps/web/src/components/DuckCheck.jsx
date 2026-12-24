@@ -40,7 +40,7 @@ function Neurons({ days, free }) {
           </div>
         ))}
       </div>
-      <p className="pd-dv-dim">التوكنز من رد الموديل، واللي مكتوب عليه «تقدير» انحسب من طول النص. الـ neurons محسوبة من أسعار Cloudflare المنشورة، مش من عدّادهم.</p>
+      <p className="pd-dv-dim">التوكنز والـ neurons من رد Cloudflare نفسه. اللي مكتوب عليه «تقدير» ما رجع معه عدد، فانحسب من طول النص وسعر الموديل.</p>
     </>
   );
 }
