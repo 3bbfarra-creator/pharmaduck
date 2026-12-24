@@ -1,0 +1,11 @@
+[
+{"id":"g96","q":"Telomerase activity is high in:","o":["Embryonic and childhood development","Most adult somatic cells","Bacterial cells","Red blood cells"],"a":0,"why":"جرعات أو مرضى"},
+{"id":"g124","q":"Which protein causes termination by destabilizing the RNA–DNA interaction?","o":["Rho","Sigma","TFIID","CAP"],"a":0,"why":"جرعات أو مرضى"},
+{"id":"g217","q":"Two carrier parents of an autosomal recessive disease: chance of an affected child?","o":["25%","50%","75%","0%"],"a":0,"why":"جرعات أو مرضى"},
+{"id":"g219","q":"An affected male with an X-linked dominant disorder passes it to:","o":["All his daughters and none of his sons","All his sons and none of his daughters","Half of all his children","None of his children"],"a":0,"why":"جرعات أو مرضى"},
+{"id":"g226","q":"A trait skips generations and appears in a child of two unaffected parents of both sexes equally. Most likely:","o":["Autosomal recessive","Autosomal dominant","X-linked dominant","Y-linked"],"a":0,"why":"جرعات أو مرضى"},
+{"id":"g252","q":"A child has very pale skin that fails to tan, white hair and photophobia. The defect is in:","o":["Tyrosinase (albinism)","Phenylalanine hydroxylase (PKU)","CFTR (cystic fibrosis)","β-globin (sickle cell)"],"a":0,"why":"جرعات أو مرضى"},
+{"id":"g292","q":"The systematic study of all proteins and their interactions in a cell is:","o":["Proteomics","Genomics","Transcriptomics","Metabolomics"],"a":0,"why":"جرعات أو مرضى"},
+{"id":"g349","q":"Spontaneous mutations can occur due to errors in:","o":["Cell division","Environmental exposure","DNA packaging","Repair mechanisms"],"a":0,"why":"أكتر من جواب صح"},
+{"id":"g397","q":"What is the term for the systematic study of the interactions between proteins in a cell?","o":["Metabolomics","Genomics","Transcriptomics","Proteomics"],"a":3,"why":"جرعات أو مرضى"}
+]
