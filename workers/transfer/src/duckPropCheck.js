@@ -295,7 +295,7 @@ export function misplaced(s, P, S) {
   if (!P) return null;
   const c = citesOf(s).filter((n) => S.has(n)), t = s.replace(/\[[^\]]*\]/g, ' ');
   const at = P.re.test(t) ? 'place' : P.landRe.test(t) ? 'land' : '';
-  if (!at || !c.length || ABSENT.test(t) || PLAN.test(t) || OURS.test(t) || ELSE.test(t)) return null;
+  if (!at || !c.length || ABSENT.test(t) || /\bleav(?:es?|ing)\b|(?<!\p{L})(?:تترك|تاركة|تركت)/iu.test(t) || PLAN.test(t) || OURS.test(t) || ELSE.test(t)) return null;
   const src = c.map((n) => bodyOf(S.get(n))), here = (x) => P.re.test(x) || (at === 'land' && P.landRe.test(x));
   if (src.some(here) || src.some((x) => sharesPlace(t, x, P))) return null;
   return { n: c[0], at };
@@ -308,7 +308,7 @@ function replaced(s, x, P, S) {
   const y = s.replace(re, (m, p) => (land ? `${p || (ar ? 'في' : 'in')} ${ar ? land.ar : land.en}` : '')).replace(/^\s*[,،]\s*/, '').replace(/\s+([,.،])/g, '$1').replace(/\s{2,}/g, ' ').replace(/^\p{Ll}/u, (c) => c.toUpperCase());
   return y !== s && !misplaced(y, P, S) ? y : '';
 }
-const ABSENT = /\b(?:absent|absence of|no (?:[\w-]+ ){0,4}(?:study|studies|data|research|evidence|information|figures?|surveys?|investigations?)|(?:lacks?|lacking|lack of|without) (?:[\w-]+ ){0,3}(?:study|studies|data|research|evidence)|(?:not|never)(?: yet)? been (?:[\w-]+ )?(?:studied|investigated|examined|reported|measured|explored|documented|assessed)|(?:data|evidence|studies|research) (?:are|is|remains?) (?:lacking|missing|unavailable|non-?existent)|un(?:studied|explored|documented|investigated))\b|(?:لا (?:توجد|يوجد)|غياب|انعدام) (?:أي )?(?:ال)?(?:دراس|بيانات|أبحاث|بحث|معلومات)|لم (?:تُ?|يُ?)(?:درس|بحث|تناول|جرَ?)/iu;
+const ABSENT = /\b(?:absent|absence of|no (?:[\w-]+ ){0,4}(?:study|studies|data|research|evidence|information|figures?|surveys?|investigations?)|(?:lacks?|lacking|lack of|without) (?:[\w-]+ ){0,3}(?:study|studies|data|research|evidence)|(?:not|never)(?: yet)? been (?:[\w-]+ )?(?:studied|investigated|examined|reported|measured|explored|documented|assessed)|(?:data|evidence|studies|research) (?:are|is|remains?) (?:lacking|missing|unavailable|non-?existent)|un(?:studied|explored|documented|investigated|examined|addressed|characteri[sz]ed|assessed))\b|(?:لا (?:توجد|يوجد)|غياب|انعدام) (?:أي )?(?:ال)?(?:دراس|بيانات|أبحاث|بحث|معلومات)|لم (?:تُ?|يُ?)(?:درس|بحث|تناول|جرَ?)/iu;
 // a gap that finds fault with the very thing this proposal does: «patient-reported practices rather than objective assessment», in a survey
 const OWN_WAY = { survey: /self-?report\w*|(?:patient|customer|client|pharmacist|participant|respondent)-?\s?report\w*|recall|questionnaires?|surveys?|what (?:people|patients|pharmacists|customers) (?:say|report)|تقارير ذاتية|الإبلاغ الذاتي|(?:ال)?استبيان\p{L}*|(?:ال)?استبان\p{L}*|إفادات/iu, retro: /retrospective\w*|(?:medical |patient )?(?:records?|charts?)(?: review)?|السجلات|الملفات|(?:ال)?استرجاعي\p{L}*/iu,
   qual: /qualitative\w*|interviews?|focus groups?|small (?:samples?|numbers?)|subjective\w*|(?:ال)?نوعي\p{L}*|(?:ال)?مقابلات|عينات? صغيرة/iu,
@@ -354,6 +354,8 @@ const claimsNone = (s, L) => !!L && L.re.test(s) && ABSENT.test(s);
 // a phrase of an abstract left in English inside an Arabic text (whole parts came out in English, 2026-12-23): four small-letter words
 // or more in one run. Names, scales and what stands in brackets are not a phrase
 const leftEn = (p) => (String(p).replace(/\([^)]*\)|\[[^\]]*\]/g, ' . ').match(/[A-Za-z][A-Za-z\s,;'’-]{14,}/g) || []).find((r) => r.split(/[\s,;]+/).filter((w) => /^[a-z]{2,}/.test(w)).length >= 4) || '';
+const LEFT = /\b(?:unexamined|unexplored|unknown|unaddressed|limited|scarce|gaps?|leav(?:es?|ing)|(?:do|does|did) not (?:capture|cover|address|examine|include|reflect))\b|فجوة|تترك|تاركة|لم (?:تُ?|يُ?)(?:غط|تناول|شمل)|محدودة/iu;
+const othersGap = (s, P) => (LEFT.test(s) || ABSENT.test(s)) && !P.re.test(s) && landNames().some((x) => x.c !== P.cc && (x.re.test(s) || x.arRe.test(s)));
 function problemsOf(paras, S, head, want, L, P, told = [], A = null) {
   const ar = /formal Modern Standard Arabic/.test(head), way = designIn(head);
   const all = paras.join('\n'), cited = new Set(citesOf(all)), out = paras.map(() => []);
@@ -525,6 +527,8 @@ export async function checkWriting(texts, { q, job, ask, names = [] }) {
   if (job !== 'meth') { const way = designIn(head); at.forEach(([i, l]) => { const ss = sentsOf(rows[i][l]), keep = ss.filter((s) => !selfFault(s, way)); if (keep.length) rows[i][l] = keep.join(' '); }); }
   at.forEach(([i, l]) => { rows[i][l] = rows[i][l].replace(/\bministr(y|ies) of (?=[A-Z])/g, 'Ministr$1 of '); });
   // still «absent»: the sentence goes
+  // «leaves patients in Qatar unexamined»: the gap a study names for its own country, taken as this title's (twice of two, 2026-12-24)
+  if (job === 'front' && P) at.forEach(([i, l]) => { if (i !== 1) return; const ss = sentsOf(rows[i][l]), keep = ss.filter((s) => !(othersGap(s, P))); if (keep.length) rows[i][l] = keep.join(' '); });
   if (L || A) at.forEach(([i, l]) => { rows[i][l] = sentsOf(rows[i][l]).filter((s) => !claimsNone(s, L) && !nearNone(s, A, P)).join(' '); });
   if (review) at.forEach(([i, l]) => { rows[i][l] = sentsOf(rows[i][l]).map((s) => citeNums(s, S)).join(' '); });
   // an objective still the same as another goes, and the rest are counted again

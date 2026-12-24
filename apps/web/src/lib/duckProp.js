@@ -538,7 +538,7 @@ function defsOf(j, d) {
     const NUM = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 }, abn = ab.replace(/\b(one|two|three|four|five|six|seven|eight|nine|ten)\b/gi, (w) => `${w} ${NUM[w.toLowerCase()]}`);
     if (!has(`${abn} ${own} ${known}`)) return null;
     // cited only for a figure that is really that study's
-    return { t, d: say + (/[.؟!]$/.test(say) ? '' : '.'), s: s && ((f.length && !has(`${own} ${known}`)) || /\b(?:two|three|four|five|six|seven|ten) or more\b/i.test(say) && /or more/i.test(ab)) ? s.k : '' };
+    return { t, d: say.replace(/[,،;\s]+\.?$/, '') + (/[.؟!]$/.test(say) && !/[,،;\s]\.$/.test(say) ? '' : '.'), s: s && ((f.length && !has(`${own} ${known}`)) || /\b(?:two|three|four|five|six|seven|ten) or more\b/i.test(say) && /or more/i.test(ab)) ? s.k : '' };
   }).filter(Boolean).slice(0, 5);
 }
 // the thing whose prevalence is asked cannot be the ticket in
@@ -557,7 +557,7 @@ function openTo(md, d) {
 }
 // one outcome and how it is asked. What a person did is asked about a period; with none written it is the past 3 months
 const DOES = /use|using|dispens|suppl|purchas|buy|bought|obtain|practice|استعمال|استخدام|صرف|شراء|ممارس/i, WHEN = /day|week|month|year|يوم|أسبوع|أسابيع|شهر|أشهر|شهور|سنة|عام/i;
-const WATCHED = /checklist|observ|watch|يلاحظ|ملاحظة|قائمة (?:ال)?(?:تحقق|مراجعة)|المراقب/i;
+const WATCHED = /checklist|observ|watch|يلاحظ|ملاحظة|قائمة (?:ال)?(?:تحقق|مراجعة)|المراقب|(?:^|\s)رصد|استعراض/i;
 function askOf(x, k, d, ind = []) {
   const ar = d.lang === 'ar', o = { o: Math.floor(+(x && x.o)) || 0, v: str(x && x.v, 110), who: str(x && x.who, 110), q: str(x && x.q, 300), per: str(x && x.per, 60) };
   if (!o.v || o.q.length < 10) return null;
@@ -623,9 +623,12 @@ function readJob(job, j, d, first) {
   if (!j) return null;
   if (job === 'front') { const o = { intro: named(str2(j.intro), d), problem: named(onePeriod(str2(j.problem), d), d), obj: noTwin(once(onePeriod(measured(str2(j.obj)), d), d)), signif: str2(j.signif) }, th = !(d.secs || {}).rev0 && themesOf(j, d); return o.intro && o.obj ? { secs: { ...o, ...(th ? { themes: th } : {}) } } : null; }
   if (job.startsWith('rev')) {
-    const md = named(str2(j.md), d), n = (re) => (md.match(re) || []).length;
+    const md = named(str2(j.md).replace(/(\][.؟!])[a-z]{1,3}(?=\s|$)/g, '$1'), d), n = (re) => (md.match(re) || []).length;
     if (!md || (d.lang === 'ar' && n(/[A-Za-z]/g) > n(/[\u0621-\u064A]/g))) return null;   // a whole part in English: asked again
     const all = studies(d), ex = {};
+    // a third of its studies never mentioned (8 of 9 once, 2026-12-24): the part is asked for again
+    const mine = (partsOf(d)[+job.slice(3)] || { l: [] }).l, lost = mine.filter((s) => !new RegExp(`S${all.indexOf(s) + 1}(?!\\d)`).test(md));
+    if (first && lost.length > 1 && lost.length * 3 >= mine.length) return null;
     (Array.isArray(j.ex) ? j.ex : []).forEach((x) => { const s = all[(+x.s || 0) - 1]; if (s) ex[s.k] = { design: str2(x.design).slice(0, 120), sample: str2(x.sample).slice(0, 120), tool: str2(x.tool).slice(0, 120), place: str2(x.place).slice(0, 80) }; });
     return { secs: { [job]: md }, ex };
   }
