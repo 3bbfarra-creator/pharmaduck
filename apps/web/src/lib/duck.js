@@ -197,8 +197,10 @@ export async function askDuck(q, route, hist = [], opt = {}) {
   if (opt.ids) found = opt.ids.map((i) => ({ i }));
   else if (!talk) try {
     found = await searchNotes(opt.mean ? (q.length > 80 ? q + ' ' : '') + opt.mean : extra ? q + ' ' + extra : q.length < 40 && h.length ? h[h.length - 1].q + ' ' + q : q, route, opt.mode ? 4 : 8);
-    // the router's English search lines too; the worker keeps what really answers (duckMind.js)
-    if (!opt.mode) for (const x of opt.parts || []) found.push(...(await searchNotes(x, route, 4)));
+    // the router's English search lines too; the worker keeps what really answers (duckMind.js). First of each, then second of each:
+    // the first section of a line («severe shivering») came ninth after the whole question's eight, and was cut (2026-12-24)
+    const ls = [found, ...(await Promise.all((opt.mode ? [] : opt.parts || []).map((x) => searchNotes(x, route, 4))))];
+    found = Array.from({ length: 8 }, (_, k) => ls.map((l) => l[k])).flat().filter(Boolean);
     found = Array.from(new Map(found.map((d) => [d.i, d])).values()).slice(0, 16);
   } catch { /* no index: the duck still says it found nothing */ }
   const body = {

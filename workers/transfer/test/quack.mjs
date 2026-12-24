@@ -1840,6 +1840,15 @@ await item(123, 'a misspelt or missing [تأكد] never reaches the student', as
   return all({ right: M.cutCheck(`${T0}\n\n[تأكد] ${J}`).raw === J, typo: M.cutCheck(`${T0}\n\n[tأكد] ${J}`).a === T0, other: M.cutCheck(`${T0}\n[check]: ${J}`).a === T0, bare: M.cutCheck(`${T0}\n${J}`).a === T0, fence: M.cutCheck(`${T0}\n\`\`\`json\n${J}\n\`\`\``).a === T0, cite: M.cutCheck(`${T0} والباقي [2] هيك.`).a === `${T0} والباقي [2] هيك.` });
 });
 
+await item(124, 'the small model sees the line that answers wherever it stands in the section, and slides alone never push the notes out', async () => {
+  const M = await from(path.join(SRC, 'duckMind.js')), { words: w } = await from(path.join(SRC, 'duckText.js')), long = 'سطر عن إشي تاني خالص.\n'.repeat(40) + 'الـ clonidine بيساعد كمان بترك الـ smoking.\n' + 'سطر أخير.\n'.repeat(5);
+  const got = M.peek(long, new Set(w('drug for smoking cessation')), 300);
+  let read = '';
+  const lib = Array.from({ length: 3 }, (_, k) => ({ i: `l:${k}`, s: 'slides', c: '', h: 'h', t: 'x' }));
+  await M.best({ AI: { run: async (m, o) => { read = o.messages[1].content; return { response: '{"use":[1]}' }; } } }, 'drug for smoking cessation', [], [{ i: 1, s: 'a', c: 'b', h: 'c', t: long }, ...lib], 5);
+  return all({ line: /clonidine/.test(got) && got.length <= 300, sent: /clonidine/.test(read), short: M.peek('قصير', new Set(), 300) === 'قصير', rule: /!use\.some\(\(k\) => k < notes\.length\)/.test(fs.readFileSync(path.join(SRC, 'duck.js'), 'utf8')) });
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);
