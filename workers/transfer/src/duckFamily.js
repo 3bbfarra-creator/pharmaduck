@@ -121,7 +121,7 @@ function reactions(s, read) {
       const tie = first ? x.slice(Math.max(0, d.at - 16), d.at) + ' ' + gap : gap;
       // «…with penicillin», «penicillin gave her…»: near, and nothing says it was given for the sign
       if (gap.length > 90 || TREATS.test(gap) || !(TIE.test(tie + ' ') || (first && !gap.trim())) || (ASK.test(gap) && !/took|taking|اخد|اخذ/i.test(gap))) continue;
-      read(d.w); if (hit) g = 'severe'; else g = g || 'mild';
+      read(d.w); if (hit) g = 'severe'; else if (MILD.test(x)) g = g || 'mild';   // «a reaction» alone does not say which
       return;
     }
   });
@@ -130,13 +130,15 @@ function reactions(s, read) {
 // is the question which drug to give?
 const ASK = /علاج|بديل|(?:شو|اي|انو|ايش|وش)\s+(?:ال)?(?:دوا|دواء|مضاد|خيار)|(?<![\p{L}])[بن]?(?:ت|ن)?(?:عطي|وصف|ناخد|تاخد|صرف)|بينفع|مناسب|treat|(?:which|what)\s+(?:\w+\s+)?(?:drug|antibiotic|medic|option|agent|alternative|is safe)|\b(?:give|prescribe|suits?|recommend)/iu;
 // «what can he take instead?»
-const ALTS = /instead|\b(?:best|safest|safer|first[- ]line)\b|(?:drug|antibiotic|treatment) for|alternative|\b(?:can|could|should|may|safe|use|take|options?|choose|pick)\b|بدال|بدل|ممكن|[بيتن]*(?:ا?خد|ا?خذ|نعطي|عطي)|ينفع|امن|شو (?:ال)?(?:حل|بنعمل|نعمل|اعمل)|اختيار|خيار/iu;
+const ALTS = /instead|\b(?:best|safest|safer|first[- ]line)\b|(?:drug|antibiotic|treatment) for|alternative|\b(?:can|could|should|may|safe|use|take|options?|choose|pick)\b|بدال|بدل|انسب|احسن|افضل|\bpick\b|\bwhat for\b|ممكن|[بيتن]*(?:ا?خد|ا?خذ|نعطي|عطي)|ينفع|امن|شو (?:ال)?(?:حل|بنعمل|نعمل|اعمل)|اختيار|خيار/iu;
 export const asksDrug = (q) => ASK.test(ar(q));
 /* No list holds every way a story is told («ضربوه إبرة بنسلين دار فيه الدنيا ووقع», owner's rule: no stored phrases), so a small model reads it
    too (readAllergy in duck.js), and the worse of the two readings counts. Kept by the question's words */
 const told = new Map();
-export const mayBeAllergic = (q) => { const s = ar(q); return (ASK.test(s) || ALTS.test(s)) && Object.values(FAMS).some((f) => f[0].test(s) || found(s).some((d) => famsOf(d.w).length)); };
-export const ALLERGY_SYS = `You read a pharmacy question, in English or in Arabic of any dialect, and say whether the patient in it had a bad reaction to a drug before (or is recorded as allergic to one). A drug that treats the illness now, or that is only asked about, is not one. Reply with JSON only: {"to":"<that drug or drug family, in English, or empty when there is none>","quote":"<the words of the question that tell what happened to him, copied exactly, or empty when they do not say>","how":"severe | mild | unknown"}
+// a brand is in no list either: a thing that came after something he took is worth the reading
+const STORY = /allerg|(?<!\p{L})(?:ال)?(?:حساس|تحسس|يتحسس|بيتحسس|بتتحسس)|\b(?:after|when|once|got|gave|sent)\b|(?<!\p{L})(?:بعد|لما|من ورا|صار|صارت|بسبب)(?!\p{L})/iu;
+export const mayBeAllergic = (q) => { const s = ar(q); return Object.values(FAMS).some((f) => f[0].test(s)) || found(s).some((d) => famsOf(d.w).length) || ((ASK.test(s) || ALTS.test(s)) && STORY.test(s)); };
+export const ALLERGY_SYS = `You read a pharmacy question, in English or in Arabic of any dialect, and say whether the patient in it had a bad reaction to a drug before (or is recorded as allergic to one). A drug that treats the illness now, or that is only asked about, is not one. Reply with JSON only: {"to":"<the generic name in English of that drug, or its family (for a brand, what is in it), or empty when there is none>","quote":"<the words of the question that tell what happened to him, copied exactly, or empty when they do not say>","how":"severe | mild | unknown"}
 severe: anything of the breathing, the throat, swelling of the face, lips, tongue or eyes, hives or welts, low blood pressure, dizziness, collapse, fainting or shock, epinephrine given, a blistering or peeling skin, fever with organs involved, in whatever words, slang included. mild: he says what happened and it was only a small rash, itching or an upset stomach. unknown: allergic, but not what happened.`;
 export function tellAllergy(q, j) {
   const s = ar(q).trim(), to = ar((j && j.to) || '').trim();
