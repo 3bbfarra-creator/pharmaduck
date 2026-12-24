@@ -41,7 +41,7 @@ export const noPart = (x, en) => (en ? `"${x}": I found no reliable source for t
 const START = /(?:^|\n)[ \t]*(?:(?:question|q|السؤال|سؤال|س)\s*)?(\d{1,3})\s*[.):\-][ \t]*(?=[^\s\d])/gi;
 const START2 = /(?:^|\n)[ \t]*(?:question|السؤال|سؤال)\s*(\d{1,3})(?!\d)/gi;   // Moodle's own line, when the questions have no number
 const TF = /true\s*(?:or|\/|and|&)?\s*false|صح\s*(?:و|أو|او|ولا|\/)?\s*(?:ال)?(?:غلط|خط)/i;
-const ASKS = /(?:^|\n)\s*(?:[a-eA-E]|[أبجده])\s*[.)\-]|[?؟]|\btrue\b[\s\S]*\bfalse\b|\bfalse\b[\s\S]*\btrue\b/i;
+const ASKS = /(?:^|\n)\s*(?:[a-eA-E]|[أبجده])\s*[.)\-]|[?؟]|\btrue\b[\s\S]*\bfalse\b|\bfalse\b[\s\S]*\btrue\b|\s\(?[aA]\s*[.)]\s*\S[\s\S]*\s\(?[bB]\s*[.)]\s*\S/i;
 // asked for without a question mark: «2) Suggest a monitoring plan»
 const TASK = /^\s*(?:(?:and|و)\s*)?(?:what|why|how|which|when|who|list|name|identify|explain|describe|suggest|recommend|mention|state|define|compare|discuss|calculate|give|classify|interpret|شو|ليش|كيف|أي|اي|مين|وين|هل|قديش|كم|ما هو|ما هي|اذكر|اشرح|اقترح|حدد|حدّد|عدد|عدّد|احسب|قارن|علل|عرّف|عرف|فسر|فسّر)(?![\p{L}])/iu;
 const OPT = /^\s*[-•*]?\s*(?:[a-eA-E]|[أابجده])\s*[.)\-](?=\s*\S)/;
