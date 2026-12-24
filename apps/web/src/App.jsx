@@ -1192,7 +1192,7 @@ const MiniGamePage = ({ id }) => {
     let alive = true;
     // game-only mode (src/lib/power.js): while the game is open everything behind it stops and the page under it is hidden
     // «آثار البطة» walks for a moment, then the game opens (owner, 2026-12-07: the swords intro is for the challenges only)
-    Promise.all([loadMini(id), new Promise((ok) => setTimeout(ok, 900))]).then(([g]) => {
+    afterIntro(loadMini(id), 900).then((g) => {
       if (!alive || !g) return;
       setOpened(true);
       // «مستشفى البطة» plays its diagnosis ward with a team: it gets «حسابي» (lib/account.js gameNet) and a way to sign in
