@@ -138,3 +138,19 @@ export function offOptions(q, a) {
   if (l) return !mine || (words(head.replace(/^[^:：]*[:：]/, '')).filter((w) => w.length > 3).length > 0 && !said(mine));
   return !o.some(said);
 }
+// The answer the file gives beside the question («جوابه C», «Answer: B»): [its letter, its option]. When ours is another, both are shown (owner, 2026-12-24)
+const MARKED = /(?:(?<!\p{L})(?:[Aa]nswer|ANSWER)(?:\s+(?:key|is|was|marked|written|given|in the file))*|(?<!\p{L})(?:و?ال)?(?:جواب|إجابة|اجابة|حل)(?:ه|ها|و)?(?:\s+(?:المكتوبة?|المعلّ?مة?|هو|هي|بالملف|جنبه|جنبها|عليه|عليها|عندهم|كان))*)\s*[:：=]?\s*\(?([A-E]|[a-e](?=\s*(?:[).:\n]|$)))(?![\p{L}\p{N}'’])/gu;
+export function markedOf(q) {
+  const s = String(q || ''), o = optionsOf(s);
+  for (const m of o.length ? s.matchAll(MARKED) : []) {
+    const l = m[1], at = m.index + m[0].length - 1, rest = s.slice(0, at) + '\n' + s.slice(at + 1), x = optionsOf(rest).find((y) => y.l === l.toUpperCase());
+    if (/[A-Ea-e]/.test(l) && x && optionsOf(rest).length >= o.length) return [x.l, x.t];   // the options are whole without it: it is not one of them
+  }
+  return null;
+}
+export function markedLine(q, a, mine, en) {
+  const m = markedOf(q), o = optionsOf(q).find((x) => x.l === mine);
+  if (!m || !o || m[0] === mine || /الجواب المكتوب|written answer|answer (?:given|written|marked|in the file)/i.test(a)) return '';
+  const w = m[1].replace(/\s*(?:answer|الجواب).*$/i, '').replace(/[.\s]+$/, '');
+  return en ? `The answer written with the question is ${m[0]}) ${w}; by the notes it is ${mine}.` : `الجواب المكتوب مع السؤال: ${m[0]}) ${w}، بس حسب الشرح هو ${mine}.`;
+}

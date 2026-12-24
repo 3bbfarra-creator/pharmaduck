@@ -2054,6 +2054,15 @@ await item(153, 'a page: a question written back with no answer, one that lost i
     return all({ two: /2\.[^\n]*(\n[^\n]*)?Digoxin toxicity/.test(got), three: /3\. It inhibits VKORC1/.test(got), order: got.indexOf('1.') < got.indexOf('2.') && got.indexOf('2.') < got.indexOf('3.'), said: /2\. I am not sure/.test(none), kept: /3\. Not mentioned/.test(none) }) === true || JSON.stringify([got, none]);
   } finally { Date.now = now0; }
 });
+await item(154, 'a past question that came with its answer: when ours is another, the written one is shown beside it (owner, 11 ج)', async () => {
+  const P = await from(path.join(SRC, 'duckParts.js')), o = 'A) Naloxone B) N-acetylcysteine C) Flumazenil D) Atropine', of = (q) => (P.markedOf(q) || [''])[0], now0 = Date.now; Date.now = () => now0() + 36000000;
+  const code = all({ his: of('سؤال سابق جوابه C: The antidote is: ' + o) === 'C', end: of('The antidote is: ' + o + '. Answer: C') === 'C', best: of('What is the best answer? ' + o) === '', which: of('Which answer is a fact about it? ' + o) === '', same: P.markedLine('جوابه B: x ' + o, 'الجواب: B) x', 'B', false) === '' });
+  if (code !== true) return code;
+  try {
+    const go = async (l) => (await ask({ q: `سؤال سابق جوابه ${l}: Which drug blocks NKCC2? A) Furosemide B) Hydrochlorothiazide C) Mannitol`, ids: near(/furosemide/i).slice(0, 2), study: 1 }, { verify: '{"bad":[]}', main: 'الجواب: A) Furosemide [1].' })).a, b = await go('B'), same = await go('A');
+    return all({ both: /الجواب المكتوب مع السؤال: B\) Hydrochlorothiazide/.test(b), quiet: !/المكتوب/.test(same) }) === true || JSON.stringify([b, same]);
+  } finally { Date.now = now0; }
+});
 await item(151, 'the browser searches the notes for each question of a page, and that section stays with it', async () => {
   const now0 = Date.now; Date.now = () => now0() + 28800000;
   try {
