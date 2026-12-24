@@ -3473,10 +3473,10 @@ html.pd-light .pd-dkc-att.bad{color:#b91c1c}
    ground for its white text in every theme (gold-brown in «غروب»). */
 /* --dkc-bg: the page's own ground (body), so the box's fade shows no edge; «غروب» turns it by itself (duskTheme.js).
    --dkc-tap: the site shrinks its layout to fit a phone, so 52px there is 44px under the finger, and 66px is 56 */
-.pd-dkc{--dkc-bg:#040A07;--dkc-me:#0B6B4D;--dkc-soft:#123527;--dkc-ac:#34d399;--dkc-tap:44px;--dkc-head:56px}
+:is(.pd-dkc,.pd-qs){--dkc-bg:#040A07;--dkc-me:#0B6B4D;--dkc-soft:#123527;--dkc-ac:#34d399;--dkc-tap:44px;--dkc-head:56px}
 @media (max-width:768px){.pd-dkc{--dkc-tap:52px;--dkc-head:66px}}
-html.pd-light .pd-dkc{--dkc-bg:#F3FAF6;--dkc-me:#065F46;--dkc-soft:#DFF2E8;--dkc-ac:#047857}
-html.pd-dusk .pd-dkc{--dkc-me:#7A5410}
+html.pd-light :is(.pd-dkc,.pd-qs){--dkc-bg:#F3FAF6;--dkc-me:#065F46;--dkc-soft:#DFF2E8;--dkc-ac:#047857}
+html.pd-dusk :is(.pd-dkc,.pd-qs){--dkc-me:#7A5410}
 .pd-qd{--duck-line:#34d399;--duck-fill:var(--pd-bg-2);--pd-foot:#F59E0B;flex:none;display:block;overflow:visible}
 html.pd-light .pd-qd{--duck-line:#047857;--pd-foot:#D97706}
 .pd-qd g,.pd-qd path,.pd-qd circle{transform-box:fill-box}
@@ -3519,8 +3519,28 @@ html.pd-light .pd-qwalk .prints{--pd-foot:#D97706}
 @keyframes pdQPrint{0%,100%{opacity:0}15%,55%{opacity:1}}
 [dir=ltr] .pd-qwalk{transform:scaleX(-1)}
 
+/* Quack jumps out of his icon (owner, 2026-12-24; components/QuackStage.jsx). One layer over the app while he moves: the circles, his
+   page, the duck. It is as wide as the window with its scrollbar, and .sc scrolls as the window will, so nothing shifts when it goes.
+   Every place and size of the circles and the duck is measured there; here only what does not move. */
+#root main.pd-qs.fly:not(main main){position:fixed;top:0;left:0;width:100vw;height:100vh;height:100dvh;padding:0;z-index:2147481500;contain:strict;pointer-events:none;direction:ltr}
+.pd-qs>i{position:absolute;border-radius:50%;background:var(--dkc-me)}
+.pd-qs>i.bg{background:var(--dkc-bg)}
+/* not seen until it comes up: he waits alone on his ground */
+.pd-qs.fly>.in{position:absolute;inset:0 var(--bar,0px) 0 0;opacity:0;will-change:transform,opacity}
+.pd-qs.fly .sc{box-sizing:border-box;margin-right:calc(-1*var(--bar,0px));height:100%;padding-top:env(safe-area-inset-top);overflow:hidden auto;pointer-events:auto}
+.pd-qs .duck{position:absolute}
+.pd-qs .flip{position:relative}
+.pd-qs .flip>.pd-qd+.pd-qd{position:absolute;inset:0}
+/* the hinges of the wing and the lower beak, as .wing and .low have them inside the drawing */
+.pd-qs .l-wing{transform-origin:49.7% 62.1%}
+.pd-qs .l-low{transform-origin:23.3% 36.4%}
+/* one duck at a time, and a still one: his own motions start again when he stands */
+.pd-qs.fly .pd-qd *{animation:none}
+.pd-qs.fly .pd-dkc-hi>.pd-qd,.pd-qs.fly .pd-dkc:not(:has(.pd-dkc-hi)) .pd-dkc-who .pd-qd{visibility:hidden}
+.pd-qs .pd-dkc-hi .pd-dkc-acts{margin:0;justify-content:center}
+
 /* nothing under the chat: its box is the end of the screen */
-body.pd-dkc-on .pd-footer{display:none}
+body.pd-dkc-on .pd-footer,body.pd-dkc-on #root main.flex-1:not(.pd-qs,main main){display:none}
 /* no lane for the old side rail: the header is centred on the screen, and so is the chat */
 body.pd-dkc-on #root main.flex-1:not(main main){padding-inline-start:0}
 /* the test site's tag: the header is full, so it hangs under it, and leaves while something is open */

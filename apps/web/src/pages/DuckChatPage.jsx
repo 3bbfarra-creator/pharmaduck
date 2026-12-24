@@ -25,6 +25,7 @@ import { hintOf } from '@/lib/duckHint';
 import DuckGot, { pickOf } from '@/components/DuckGot.jsx';
 import { newId, enterChat, useChat, setMsgs, setChats, setCur, setBusy, setDeckRun } from '@/lib/duckLive';
 import { useBackClose } from '@/lib/backClose';
+import { flyIcon, scroller, whenLanded } from '@/lib/quackFly';
 import { useOnline, useInstall, promptInstall } from '@/lib/utils';
 import DuckKey from '@/components/DuckKey.jsx';
 import DuckMeter from '@/components/DuckMeter.jsx';
@@ -86,7 +87,7 @@ const DO = [['explain', BookOpen], ['exam', GraduationCap], ['file', FileText], 
    so it does not shiver between them. */
 const FAR = 90, NEAR = 24;
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const toEnd = () => window.scrollTo({ top: document.documentElement.scrollHeight });
+const toEnd = () => { const s = scroller(); s.scrollTo({ top: s.scrollHeight }); };
 // what can be asked, one line after another, while the box is empty and untouched; folded it says «اسأل كمان»
 function Hints({ t, mini }) {
   const [k, setK] = useState(0);
@@ -123,6 +124,7 @@ function Bar({ n, busy, idle, box, bar, onSubmit, children }) {
     const pull = () => { hand = true; };
     const rest = () => { hand = false; };
     const on = () => {
+      if (flyIcon()) return;                      // still the page under him
       const y = window.scrollY, left = document.documentElement.scrollHeight - window.innerHeight - y;
       if (y < last - 2) going.current = false;   // the student went up himself
       const el = box.current;
@@ -253,15 +255,13 @@ export default function DuckChatPage() {
   useEffect(() => {
     const el = card.current;
     if (!el) return undefined;
-    const B = document.body;
     const put = () => { const d = document.querySelector('.pd-dock'); if (d) d.style.setProperty('--pd-dkc-top', Math.max(0, window.innerHeight - el.getBoundingClientRect().top) + 'px'); };
-    B.classList.add('pd-dkc-on');
     put();
     const ro = new ResizeObserver(put);
     ro.observe(el);
     window.addEventListener('resize', put);
     window.addEventListener('scroll', put, { passive: true });
-    return () => { ro.disconnect(); window.removeEventListener('resize', put); window.removeEventListener('scroll', put); B.classList.remove('pd-dkc-on'); };
+    return () => { ro.disconnect(); window.removeEventListener('resize', put); window.removeEventListener('scroll', put); };
   }, []);
   /* The keyboard covers the screen's end without making the page shorter (iPhone, and Chrome by default): while something is
      written, the header and the box follow the part still seen. */
@@ -299,7 +299,7 @@ export default function DuckChatPage() {
   const undoRef = useRef({});                     // a card before its last change, while the page is open
   const box = useRef(null);
 
-  useEffect(() => { if (box.current && window.matchMedia('(min-width: 769px)').matches) box.current.focus(); }, []);
+  useEffect(() => whenLanded(() => { if (box.current && window.matchMedia('(min-width: 769px)').matches) box.current.focus(); }), []);
   // older turns go into the chat's memory, behind the scenes; a failure just waits for the next message
   const folding = useRef(false);
   useEffect(() => {
@@ -475,7 +475,16 @@ export default function DuckChatPage() {
   // questions answered at night that fit what is being typed: a tap gets the answer at once, free. Enter still sends what was typed
   const [ready, setReady] = useState([]);
   const [first, setFirst] = useState([]);   // three of them for an empty chat
-  useEffect(() => { let on = true; readyQs().then((l) => { if (!on) return; setReady(l); readyStart(l, from).then((x) => { if (on) setFirst(x); }); }); return () => { on = false; }; }, []);  // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { let on = true; const off = whenLanded(() => readyQs().then((l) => { if (!on) return; setReady(l); readyStart(l, from).then((x) => { if (on) setFirst(x); }); })); return () => { on = false; off(); }; }, []);  // eslint-disable-line react-hooks/exhaustive-deps
+  // they come after he has landed and move him up: he slides there instead of jumping
+  const hiTop = useRef(0);
+  useLayoutEffect(() => {
+    const el = root.current.querySelector('.pd-dkc-hi');
+    if (!el) return;
+    const d = hiTop.current - el.offsetTop;
+    hiTop.current = el.offsetTop;
+    if (first.length && d && !calm()) el.animate([{ transform: `translateY(${d}px)` }, { transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2,.8,.3,1)' });
+  }, [first.length]);
   const offers = busy || shut || att || q.startsWith('/') ? [] : matchReady(ready, q);
   // it stands alone, so the conversation does not go with it
   const askReady = (x) => { setMsgs((m) => [...m, { me: 1, t: x }]); sendFx(); typing(''); ask(x, [], { tap: 1 }); };

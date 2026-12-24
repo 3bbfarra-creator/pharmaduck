@@ -51,7 +51,7 @@ const XPageUploadPage = React.lazy(() => import('./pages/XPageUploadPage.jsx'));
 const XPage = React.lazy(() => import('./components/XPage.jsx'));
 import AttachedGames from './components/AttachedGames.jsx';   // «لعبة جوّا تحدي» (2026-12-14): «ألعاب إضافية» in a challenge's tab bar   // «صانع الألعاب» (2026-12-13): a game made at /dev/games
 const DuckAsk = React.lazy(() => import('./components/DuckAsk.jsx'));   // «اسأل البطة» (2026-12-20)
-const DuckChatPage = React.lazy(() => import('./pages/DuckChatPage.jsx'));   // «اسأل البطة» as a chat page (/ask-duck)
+import QuackStage, { QuackHold } from './components/QuackStage.jsx';   // «اسأل البطة» as a chat page (/ask-duck), and how it opens
 const GameMakerPage = React.lazy(() => import('./pages/GameMakerPage.jsx'));
 const DevPage = React.lazy(() => import('./pages/DevPage.jsx'));
 const QuackToolsPage = React.lazy(() => import('./pages/QuackToolsPage.jsx'));   // «أدوات Quack» (2026-12-23)
@@ -937,6 +937,7 @@ const SHOW_HOSP = !!(import.meta.env.VITE_TEST_SITE || import.meta.env.DEV);
 const SHOW_ECG = !!(import.meta.env.VITE_TEST_SITE || import.meta.env.DEV);
 // «اسأل البطة» (2026-12-20): only on the test site and in local dev while it is tried out
 const SHOW_DUCK = !!(import.meta.env.VITE_TEST_SITE || import.meta.env.DEV);
+const Hold = SHOW_DUCK ? QuackHold : React.Fragment;   // no stage, nothing to hold
 // «الأقسام» in «وضع التعديل» (2026-12-13): a developer can switch these on or off; these are the build's own values
 // «أعضاء الموقع» (2026-12-13): published on pharmaduck.com the same day (owner); «الأقسام» can still switch it off
 const SHOW_MEMBERS = true;
@@ -2014,6 +2015,7 @@ function App() {
     <LanguageProvider>
       <PowerMotion>
       <Router>
+        <Hold>
         <ScrollToTop />
         <div className="min-h-[100dvh] flex flex-col">
           <PdAmbient />
@@ -2098,7 +2100,7 @@ function App() {
               <Route path="/drug-of-the-day" element={<MiniGamePage id="dod" />} />
               <Route path="/interaction-or-safe" element={<MiniGamePage id="ddi" />} />
               <Route path="/busy-pharmacy" element={<MiniGamePage id="rush" />} />
-              {SHOW_DUCK && <Route path="/ask-duck" element={<Suspense fallback={<PageLoading />}><DuckChatPage /></Suspense>} />}
+              {SHOW_DUCK && <Route path="/ask-duck" element={null} />}
               <Route path="/duck-hospital" element={<FlagGate name="hosp" dflt={SHOW_HOSP} to="/games"><MiniGamePage id="hospital" /></FlagGate>} />
               <Route path="/:share" element={<ShareLink />} />
               
@@ -2113,8 +2115,10 @@ function App() {
               } />
             </Routes>
           </main>
+          {SHOW_DUCK && <QuackStage loading={<PageLoading />} />}
           <Footer />
         </div>
+        </Hold>
       </Router>
       </PowerMotion>
     </LanguageProvider>

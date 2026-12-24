@@ -6,6 +6,7 @@ import { currentAccount } from '@/lib/account';
 import { dayUse, loadUse, myKey, setKey } from '@/lib/duck';
 import { countQ } from '@/lib/duckTools';
 import { useBackClose } from '@/lib/backClose';
+import { whenLanded } from '@/lib/quackFly';
 
 /* Quack's meter (owner, 2026-12-23, his design «عداد استهلاك كواك»): a small ring in the chat's bar says how many questions of the day
    were used. The panel opens out of it: the same ring grows and moves to its place, and closing takes it back. Where the ring is, is
@@ -86,8 +87,8 @@ export default function DuckMeter({ t, en, busy, onSignIn }) {
     const gone = () => loadUse();   // it fails, and the ring empties
     const evs = [[window, 'pd:duck-use', on], [window, 'online', again], [window, 'offline', gone], [document, 'visibilitychange', again]];
     evs.forEach(([x, k, f]) => x.addEventListener(k, f));
-    loadUse();
-    return () => evs.forEach(([x, k, f]) => x.removeEventListener(k, f));
+    const off = whenLanded(loadUse);
+    return () => { off(); evs.forEach(([x, k, f]) => x.removeEventListener(k, f)); };
   }, []);
   // a new day while the page is open
   const at = use && use.at;
