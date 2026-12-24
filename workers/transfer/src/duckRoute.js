@@ -91,6 +91,7 @@ Examples: "خليهم 20 سؤال" → {"steps":[{"do":"edit","card":"c1","set":
 const ATT = `
 A picture or a file the student sent earlier in this chat is named before the message. Its text is not here, but the tools can be given it. Add "att" to every step: true when the message is about what is in it, whether it says so, points back to something in it, or goes on with the subject that came from it; false when the message is about something else, even in the same field. With true, "asks" is the question itself, and never answer or ask back for want of the file: "say" is not for a question about it.`;
 
+const PASTED = /\[a text the student pasted/;
 const TO = ['docx', 'pdf', 'pptx', 'jpg', 'png', 'txt'];
 const str = (x, n) => String(x == null ? '' : x).replace(/\s+/g, ' ').trim().slice(0, n);
 export function jsonIn(a) {
@@ -262,7 +263,7 @@ export async function route(body, env, now, bump, smart, miss, opt = {}) {
   if (out && att) sure = false;
   if (early || page.items.length) sure = false;
   // «لخصها» after a pasted text: that text, or a topic of the notes?
-  if (out && out.steps && out.steps.some((x) => x.do === 'sum' && !x.own) && h.some((x) => /\[a text the student pasted/.test(x.q))) sure = false;
+  if (out && out.steps && out.steps.some((x) => x.do === 'sum' && !x.own) && h.some((x) => PASTED.test(x.q))) sure = false;
   // with a file attached the chat only asks whether it is a conversion: no second opinion on the rest
   if (!sure && smart && !(file && out && out.steps && out.steps[0].do !== 'convert')) {
     need = true;
@@ -288,6 +289,8 @@ export async function route(body, env, now, bump, smart, miss, opt = {}) {
     if (s.do === 'table' && hint !== 'table' && !/جدول|جداول|\btables?\b/i.test(q) && !(out.sure === 2 && s.tbl)) Object.assign(s, { do: 'answer', cmp: 1, study: 1 });
     delete s.tbl;
     if (out.sure !== 2) delete s.mean;
+    // nobody free to say it: the text he has just pasted, when his message names none of the topic («لخصها بنقاط»)
+    if (s.do === 'sum' && !s.own && out.sure !== 2 && h.length && PASTED.test(h[h.length - 1].q) && !(s.topic.toLowerCase().match(/[\p{L}\d]{4,}/gu) || []).some((w) => !/^(?:text|about|paragraph|passage)$/.test(w) && q.toLowerCase().includes(w))) s.own = 1;
     // a guess with nothing in it that looks like a question does not overrule the writer's [دردشة]
     if (!sure && !/[?؟]|[a-z]{3}/i.test(q)) delete s.study;
     // a word it may have misread must not steer the search of a question about a patient or a dose
