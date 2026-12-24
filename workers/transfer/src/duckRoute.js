@@ -221,7 +221,13 @@ export async function route(body, env, now, bump, smart, miss, opt = {}) {
     + (how ? `How the student asked to be helped, in force until changed: ${how}\nIf the new message ends or changes this, even in one sentence before a question, you must give "how" ("normal" to end it).\n\n` : '')
     + (cards.length ? 'Cards:\n' + cards.map((x) => `${x.ref} = ${x.say}`).join('\n') + '\n\n' : '') + (file ? `The student attached a file with this message (${file}).\n` : '') + `New message: ${q}`;
   let out = null, sure = false, why = '', first = null, own = false, need = false;
-  try { const r = await think(env, text, refs, !!att); out = first = r.out; sure = own = r.sure; } catch (e) { why = String((e && e.message) || e).slice(0, 160); }
+  // the better model is asked beside the small one, not after it, where the rules below ask it whatever the small one says (owner, 2026-12-24)
+  const early = !!smart && !file && (riskyOf('', q) || !!how || !!att || (!hint && !/[a-z]{3}/i.test(q)));
+  const small = think(env, text, refs, !!att).catch((e) => { why = String((e && e.message) || e).slice(0, 160); return null; });
+  const b0 = early ? await thinkSmart(smart, text, refs, !!att) : null;
+  // the small one's reading is only needed when the better one gave none
+  const r0 = b0 && !opt.exam ? null : await small;
+  if (r0) { out = first = r0.out; sure = own = r0.sure; } else out = b0;
   // The small model alone is believed only where something else agrees with it (owner's exam, 2026-12-22: Gemini had none of the
   // 14 mistakes; 8 were the small model's, sure of itself): a tool the keyword rules see too, in a message that asks for one
   // thing, or a question with an English term in it. A question all in Arabic it also has to translate for the search
@@ -233,10 +239,11 @@ export async function route(body, env, now, bump, smart, miss, opt = {}) {
   if (out && (how || out.how)) sure = false;
   // is it about what he sent? Taken wrong, the answer comes from nowhere, or from the wrong place
   if (out && att) sure = false;
+  if (early) sure = false;
   // with a file attached the chat only asks whether it is a conversion: no second opinion on the rest
   if (!sure && smart && !(file && out && out.steps && out.steps[0].do !== 'convert')) {
     need = true;
-    const b = await thinkSmart(smart, text, refs, !!att);
+    const b = early ? b0 : await thinkSmart(smart, text, refs, !!att);
     if (b) {
       out = { ...b, sure: 2 }; sure = true;
       // both found no question in it: answered from the conversation, which still turns to the notes when a fact is needed

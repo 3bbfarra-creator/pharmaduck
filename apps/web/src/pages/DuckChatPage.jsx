@@ -23,7 +23,7 @@ import { paperDoc, lastInfo } from '@/lib/duckPaper';
 import { freshDes } from '@/lib/duckDesigns';
 import { hintOf } from '@/lib/duckHint';
 import DuckGot, { pickOf } from '@/components/DuckGot.jsx';
-import { newId, enterChat, useChat, setMsgs, setChats, setCur, setBusy, setDeckRun } from '@/lib/duckLive';
+import { newId, enterChat, useChat, setMsgs, setChats, setCur, setBusy, setDeckRun, setDraft } from '@/lib/duckLive';
 import { useBackClose } from '@/lib/backClose';
 import { useOnline, useInstall, promptInstall } from '@/lib/utils';
 import DuckKey from '@/components/DuckKey.jsx';
@@ -110,11 +110,16 @@ function HomeDuck({ box }) {
 }
 /* The form at the bottom, which folds while the student reads further up. Folding and focus live here and not in the page:
    drawing the whole chat again for them held the motion back on a phone. */
-function Bar({ n, busy, idle, box, bar, onSubmit, children }) {
+function Bar({ n, busy, draft, live, idle, box, bar, onSubmit, children }) {
   const [focus, setFocus] = useState(false);
   const [far, setFar] = useState(false);
   const going = useRef(false);                    // the page is on its way to the end by itself
-  useLayoutEffect(() => { if (n || busy) { going.current = true; setFar(false); toEnd(); } }, [n, busy]);
+  const stay = useRef(true);                      // the student is at the end: the page follows what is written. He went up: it leaves him there
+  useLayoutEffect(() => {
+    if (!(n || busy) || (live && !busy && !stay.current)) return;
+    stay.current = going.current = true; setFar(false); toEnd();
+  }, [n, busy]);  // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => { if (draft && stay.current) { going.current = true; toEnd(); } }, [draft]);
   useEffect(() => {
     let last = window.scrollY;
     // sending leaves the text field focused: a pull up by hand lets it go, so the box can fold. By hand only (a finger or a
@@ -124,11 +129,11 @@ function Bar({ n, busy, idle, box, bar, onSubmit, children }) {
     const rest = () => { hand = false; };
     const on = () => {
       const y = window.scrollY, left = document.documentElement.scrollHeight - window.innerHeight - y;
-      if (y < last - 2) going.current = false;   // the student went up himself
+      if (y < last - 2) stay.current = going.current = false;   // the student went up himself
       const el = box.current;
       if (y < last - 2 && left > FAR && hand && el && el === document.activeElement && !el.value) el.blur();
       last = y;
-      if (left < NEAR) { going.current = false; setFar(false); } else if (left > FAR && !going.current) setFar(true);
+      if (left < NEAR) { stay.current = true; going.current = false; setFar(false); } else if (left > FAR && !going.current) setFar(true);
     };
     const evs = [['scroll', on], ['touchmove', pull], ['wheel', pull], ['focusin', rest]];
     evs.forEach(([k, f]) => window.addEventListener(k, f, { passive: true }));
@@ -237,7 +242,7 @@ export default function DuckChatPage() {
   const navigate = useNavigate();
   const from = (loc.state && loc.state.from) || '/';
   const [was] = useState(() => enterChat(loc.state && loc.state.chat));   // state.chat: back from signing in, the chat left for it
-  const { chats, cur, msgs, busy, deckRun } = useChat();          // cur: the open chat's id, null = a new chat not saved yet; deckRun: a card is being written and says so itself, not «بفكر»
+  const { chats, cur, msgs, busy, deckRun, draft } = useChat();          // cur: the open chat's id, null = a new chat not saved yet; deckRun: a card is being written and says so itself, not «بفكر»
   const [more, setMore] = useState(false);        // the ⋯ menu
   const online = useOnline();
   const [hist, setHist] = useState(false);        // the chats list is open
@@ -325,10 +330,10 @@ export default function DuckChatPage() {
     setBusy(true);
     const near = opt.mode ? [] : nearRef.current;
     nearRef.current = [];
-    let reply;
+    let reply, drafted = false;
     try {
       const r = await askDuck(text, from.split('?')[0], (opt.ids || opt.doc || opt.img || opt.seen) && !opt.more ? [] : opt.mode === 'talk' ? recent(allTurns(base, 4000)) : turns(base),
-        { fresh: opt.fresh, tap: opt.tap, how: ['calcx', 'teach', 'quiz', 'again', 'report'].includes(opt.mode) ? '' : howRef.current, mem: !opt.mode || opt.mode === 'talk' || TEXT.has(opt.mode) ? memOf(base) : '', parts: opt.parts, hard: opt.hard, study: opt.study, check: opt.check, mean: opt.mean, ids: opt.ids, mode: opt.mode, find: opt.find, lang: opt.plang, form: opt.file && opt.file.form, size: opt.size, img: opt.img, seen: opt.seen, doc: opt.doc, docName: opt.docName, docCut: opt.docCut });
+        { live: (x) => { drafted = !!x; setDraft(x); }, fresh: opt.fresh, tap: opt.tap, how: ['calcx', 'teach', 'quiz', 'again', 'report'].includes(opt.mode) ? '' : howRef.current, mem: !opt.mode || opt.mode === 'talk' || TEXT.has(opt.mode) ? memOf(base) : '', parts: opt.parts, hard: opt.hard, study: opt.study, check: opt.check, mean: opt.mean, ids: opt.ids, mode: opt.mode, find: opt.find, lang: opt.plang, form: opt.file && opt.file.form, size: opt.size, img: opt.img, seen: opt.seen, doc: opt.doc, docName: opt.docName, docCut: opt.docCut });
       // «احسبلي»: the values come back as JSON and the site computes (lib/duckCalc.js); no formula fits → a written answer
       if (opt.mode === 'calcx') {
         const c = parseCalc(r.a);
@@ -344,7 +349,8 @@ export default function DuckChatPage() {
       // the free second explanation is used up today: the right answer and why are already on the card
       if (opt.mode === 'again' && x.code === 'limit') { setMsgs(base); setBusy(false); return; }
       reply = { err: ['limit', 'guest', 'ownout', 'day', 'net', 'short', 'closed'].includes(x.code) ? x.code : 'busy', q: text, opt }; }
-    setMsgs((m) => [...m, reply]);
+    // lv: he watched it being written, so it does not come in again line by line
+    setMsgs((m) => [...m, drafted && reply.a ? { ...reply, lv: 1 } : reply]);
     setBusy(false);
   };
   /* «تحويل الملفات» (owner, 2026-12-22): a file sent with the message or before it, or the last thing Quack made, in
@@ -1027,7 +1033,7 @@ export default function DuckChatPage() {
             );
           }
           return (
-            <div key={i} className={'pd-dkc-ans' + (i >= seenN ? ' new' : '')}>
+            <div key={i} className={'pd-dkc-ans' + (i >= seenN && !m.lv ? ' new' : '')}>
               {i === lastA ? <div className="pd-dkc-top"><QuackDuck mood={moodOf(m, i)} size={66} /><TrustChip chk={m.chk} t={t} /></div> : <TrustChip chk={m.chk} t={t} />}
               {m.calcNone && <p className="pd-dk-dim">{t('duck.calc.none')}</p>}
               <div className="pd-dk-txt" dir="auto" dangerouslySetInnerHTML={{ __html: answerHtml(m.a, m.chk, t) }} />
@@ -1103,14 +1109,19 @@ export default function DuckChatPage() {
             </div>
           );
         })}
-        {busy && !deckRun && <DuckWalk label={t('duck.thinking')} />}
+        {busy && !deckRun && (draft ? (
+          <div className="pd-dkc-ans" aria-busy="true">
+            <div className="pd-dkc-top"><DuckWalk label={t('duck.thinking')} /></div>
+            <div className="pd-dk-txt" dir="auto" dangerouslySetInnerHTML={{ __html: answerHtml(draft, null, t) }} />
+          </div>
+        ) : <DuckWalk label={t('duck.thinking')} />)}
         <p className="pd-dk-note">{t('duck.note')}</p>
       </div>
 
       {/* the box to write in, like Claude's (owner, 2026-12-21: «make the typing bar just like yours»): one rounded card
           with the attachment on top and one row under it: «+» to attach, the text, send (the owner's drawing, 2026-12-22) */}
       {/* folded far from the chat's end: the form keeps its full height, also while the box opens again, so nothing in the chat moves */}
-      <Bar n={msgs.length} busy={busy} idle={!q && !att} box={box} bar={bar} onSubmit={submit}>{({ mini, focus, setFocus }) => (<>
+      <Bar n={msgs.length} busy={busy} draft={draft} live={!!(msgs.length && msgs[msgs.length - 1].lv)} idle={!q && !att} box={box} bar={bar} onSubmit={submit}>{({ mini, focus, setFocus }) => (<>
         <div ref={card} className={'pd-dkc-box' + (busy ? ' busy' : '') + (focus ? ' focus' : '')} onClick={(e) => { if (e.target === e.currentTarget && box.current) box.current.focus(); }}>
           {msgs.length > 0 && !menu.length && !offers.length && !(cmdNow && !cmdNow.rest) && <span className="pd-dkc-peek" aria-hidden="true"><QuackDuck mood="still" size={60} /></span>}
           {menu.length > 0 && (

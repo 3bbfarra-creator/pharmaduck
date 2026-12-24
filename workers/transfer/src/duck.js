@@ -34,6 +34,7 @@ import { prop, propCheck } from './duckProp.js';
 import { webFind, webSite, webCheck, webRefs } from './duckWeb.js';
 import { route, think, thinkSmart, DOS } from './duckRoute.js';
 import { memory, MEM_MAX, best, fuse, CHECK_ASK, cutCheck, checkOf, missed, missList } from './duckMind.js';
+import { draftOf, isStream, readStream } from './duckDraft.js';
 import { applyVer, lineCheck, numCheck, riskyOf, VERIFY_SYS, verifyPrompt, verifyOf, semantic, embedMissing, flat, hashes, ensureTrust, fixKey, fixOf, tidyRefs, tidyText, strayWords, dropWords, MINE, noRefs, hasRefs, plainSay, manyAsked, tagged, noTag, hollow, dropWeak, recount } from './duckTrust.js';
 import { spell } from './duckSay.js';
 import { doseGuard, isDoseNote as isDose1, isCutNote, hasAmount } from './duckDose.js';
@@ -493,7 +494,7 @@ async function jsonOf(r, who) {
   }
 }
 const NO_MINIMAL = /^gemini-(flash-latest|3\.8-flash$)/;
-async function askGemini(env, model, prompt, think = true, img = null, sys = SYSTEM, again = true, max = 1800) {
+async function askGemini(env, model, prompt, think = true, img = null, sys = SYSTEM, again = true, max = 1800, live = null) {
   const gen = { temperature: 0.2, maxOutputTokens: max };
   // a thinking model (Flash) answers in seconds instead of timing out: 2.x takes a budget, newer ones a level
   // (Gemini 3.8 Flash, and `flash-latest` once it points there, refuse «minimal»: «low» is their least)
@@ -506,54 +507,53 @@ async function askGemini(env, model, prompt, think = true, img = null, sys = SYS
   const body = gemma
     ? { contents: [{ role: 'user', parts: [...pic, { text: sys + '\n\n' + prompt }] }], generationConfig: gen }
     : { systemInstruction: { parts: [{ text: sys }] }, contents: [{ role: 'user', parts: [...pic, { text: prompt }] }], generationConfig: gen };
-  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:${live ? 'streamGenerateContent?alt=sse' : 'generateContent'}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(waitOf(max, env)),
   });
   // a model that refuses the thinking setting: «low» instead of «minimal», then without any
-  if (r.status === 400 && think !== true) return askGemini(env, model, prompt, !think && (gen.thinkingConfig || {}).thinkingLevel === 'minimal' ? 'low' : true, img, sys, again, max);
+  if (r.status === 400 && think !== true) return askGemini(env, model, prompt, !think && (gen.thinkingConfig || {}).thinkingLevel === 'minimal' ? 'low' : true, img, sys, again, max, live);
   // «overloaded» (503) usually passes in seconds: wait 2 s and try once more before the next provider
-  if (r.status === 503 && again) { await new Promise((ok) => setTimeout(ok, 2000)); return askGemini(env, model, prompt, think, img, sys, false, max); }
-  const j = await jsonOf(r, 'gemini');
-  const parts = (((j.candidates || [])[0] || {}).content || {}).parts || [];
-  return parts.filter((x) => !x.thought).map((x) => x.text || '').join('').trim();
+  if (r.status === 503 && again) { await new Promise((ok) => setTimeout(ok, 2000)); return askGemini(env, model, prompt, think, img, sys, false, max, live); }
+  const textOf = (j) => ((((j.candidates || [])[0] || {}).content || {}).parts || []).filter((x) => !x.thought).map((x) => x.text || '').join('');
+  return (live && r.ok && isStream(r) ? await readStream(r.body, textOf, live) : textOf(await jsonOf(r, 'gemini'))).trim();
 }
 // Mistral, Cerebras, Groq, OpenRouter and SambaNova speak the OpenAI chat format (GitHub Models was retired by GitHub on 2026-07-30: its address answers «OK» to everything)
-async function askOpenAi(P, key, model, prompt, img = null, sys = SYSTEM, max = 1800, extra = P.extra, wait = TIMEOUT) {
+async function askOpenAi(P, key, model, prompt, img = null, sys = SYSTEM, max = 1800, extra = P.extra, wait = TIMEOUT, live = null) {
   const r = await fetch(P.chat, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...(P.nokey ? {} : { Authorization: `Bearer ${key}` }), 'User-Agent': UA, ...(P.headers || {}) },
-    body: JSON.stringify({ model, messages: [{ role: 'system', content: sys }, { role: 'user', content: img ? [{ type: 'text', text: prompt }, { type: 'image_url', image_url: { url: P.raw64 ? img.b64 : img.url } }] : prompt }], temperature: 0.2, max_tokens: max, ...(extra || {}) }),
+    body: JSON.stringify({ model, messages: [{ role: 'system', content: sys }, { role: 'user', content: img ? [{ type: 'text', text: prompt }, { type: 'image_url', image_url: { url: P.raw64 ? img.b64 : img.url } }] : prompt }], temperature: 0.2, max_tokens: max, ...(extra || {}), ...(live ? { stream: true } : {}) }),
     signal: AbortSignal.timeout(wait),
   });
   // a model that refuses the provider's extra setting: once more without it
-  if (r.status === 400 && extra) return askOpenAi(P, key, model, prompt, img, sys, max, null, wait);
-  const j = await jsonOf(r, P.name);
+  if (r.status === 400 && extra) return askOpenAi(P, key, model, prompt, img, sys, max, null, wait, live);
+  const a = live && r.ok && isStream(r) ? await readStream(r.body, (j) => (((j.choices || [])[0] || {}).delta || {}).content || '', live) : ((((await jsonOf(r, P.name)).choices || [])[0] || {}).message || {}).content;
   // Qwen 3 and other thinking models may put their reasoning first in <think>…</think>: the student gets only the answer
-  return String((((j.choices || [])[0] || {}).message || {}).content || '').replace(/<think>[\s\S]*?(<\/think>|$)/g, '').trim();
+  return String(a || '').replace(/<think>[\s\S]*?(<\/think>|$)/g, '').trim();
 }
 // Cloudflare retires models (owner's check, 2026-12-21: qwen3-30b «deprecated»): an entry's `alt` are tried in order and
 // a retired one is skipped for the rest of this worker's life
 const cfDead = new Set();
 const cfOf = (env, m) => [env[m.v] || m.want, ...(m.alt || [])].find((x) => !cfDead.has(x)) || null;
-async function askCfOf(env, m, prompt, sys, max) {
+async function askCfOf(env, m, prompt, sys, max, live) {
   for (let model = cfOf(env, m); model; model = cfOf(env, m)) {
-    try { return { model, a: await askCf(env, model, prompt, sys, max) }; } catch (e) {
+    try { return { model, a: await askCf(env, model, prompt, sys, max, live) }; } catch (e) {
       if (!/deprecat|5028|5007|no such model|not found|not allowed|5018/i.test(String((e && e.message) || e))) throw e;
       cfDead.add(model);
     }
   }
   throw new Error('cf: every model of this entry is retired');
 }
-async function askCf(env, model, prompt, sys = SYSTEM, max = 1800) {
+async function askCf(env, model, prompt, sys = SYSTEM, max = 1800, live = null) {
   const out = await env.AI.run(model, {
     messages: [{ role: 'system', content: sys }, { role: 'user', content: prompt }],
-    max_tokens: max, temperature: 0.2,
+    max_tokens: max, temperature: 0.2, ...(live ? { stream: true } : {}),
   });
   // most models answer in `response`; some in the OpenAI shape
-  const a = (out && (out.response || out.result || (((out.choices || [])[0] || {}).message || {}).content)) || '';
+  const a = out instanceof ReadableStream ? await readStream(out, (j) => (typeof j.response === 'string' ? j.response : (((j.choices || [])[0] || {}).delta || {}).content || ''), live) : (out && (out.response || out.result || (((out.choices || [])[0] || {}).message || {}).content)) || '';
   return String(typeof a === 'string' ? a : JSON.stringify(a)).replace(/<think>[\s\S]*?(<\/think>|$)/g, '').trim();
 }
 
@@ -714,10 +714,10 @@ const keyOf = (m) => (m.p === 'cf' ? 'AI' : PROV[m.p].key);
 const CHECK_N = 4;   // models in one /duck/check call
 const hasKey = (env, m) => !!((PROV[m.p] || {}).nokey || env[keyOf(m)]);
 const capOf = (env, m) => +env['DUCK_' + m.id.toUpperCase() + '_DAY'] || m.day;
-async function run(env, m, model, prompt, img, sys, max = 1800) {
-  if (m.p === 'cf') return (await askCfOf(env, m, prompt, sys, max)).a;
-  if (m.p === 'gemini') return askGemini(env, model, prompt, m.think === 'low' ? 'low' : m.think !== false, img, sys, true, max);
-  return askOpenAi(PROV[m.p], env[PROV[m.p].key], model, prompt, img, sys, max, m.extra || PROV[m.p].extra, env.WAIT);
+async function run(env, m, model, prompt, img, sys, max = 1800, live = null) {
+  if (m.p === 'cf') return (await askCfOf(env, m, prompt, sys, max, live)).a;
+  if (m.p === 'gemini') return askGemini(env, model, prompt, m.think === 'low' ? 'low' : m.think !== false, img, sys, true, max, live);
+  return askOpenAi(PROV[m.p], env[PROV[m.p].key], model, prompt, img, sys, max, m.extra || PROV[m.p].extra, env.WAIT, live);
 }
 // the models that read pictures (owner, 2026-12-20: «امكانية ارسال صور»): only they are asked when a picture goes with the
 // question; by the model picked today, so a stand-in that can't see is skipped
@@ -867,6 +867,7 @@ export const orderOf = (strong) => {
   const top = EYES[strong] || (strong === 'hard' ? HARD : STRONG);
   return [...top.map((id) => ({ ...CHAIN.find((m) => m.id === id), ...(/^gemma/.test(id) ? {} : { think: 'low' }) })).filter((m) => m.p), ...(top === STRONG || top === LOOK ? CHAIN : EASY).filter((m) => !top.includes(m.id))];
 };
+// opt.draft: the answer is shown while it is written (duckDraft.js)
 // opt.hedge: an entry still silent after that many ms keeps going while the next is asked beside it (3 at once at most), and the first
 // answer is taken · opt.within: no answer in that many ms → null (owner, 2026-12-22: «بيطول بالرد كثير»)
 /* A student's own free Gemini key (owner, 2026-12-22: «لما الطالب يخلص حده تطلعله رسالة اربط مفتاحك»). It lives on his device and comes
@@ -877,6 +878,8 @@ const OWN_RE = /^[\w.-]{20,200}$/;
 const OWN_DAY = 300;   // a device's requests a day with its own key: the search and the second reader are still the site's
 const ownSick = new Map(), ownDay = new Map(), ownGood = new Map();   // «id:model» → until · id → until (a key Google accepted in the last hour); ownDay: the ones whose day is over
 const ownRef = (e) => !!e && (e.status === 401 || e.status === 403 || (e.status === 400 && /api.?key/i.test(String(e.message))));
+// a model that is writing is not silent: until when it is waited for, 0 when none is (or its words stopped coming)
+const writing = (opt, end) => { const at = opt.draft && opt.draft.at ? Math.min(end, opt.draft.at + opt.hedge) : 0; return at > Date.now() ? at : 0; };
 async function ownAnswer(env, prompt, img, sys, big, max, opt) {
   const O = env.OWN;
   if (O.bad || (opt.skip && opt.skip.has('gemini'))) return null;
@@ -888,9 +891,10 @@ async function ownAnswer(env, prompt, img, sys, big, max, opt) {
     const model = nameOf(m), k = `${O.id}:${model}`;
     if (!model || (img && !SEES.test(model)) || (big && !LONG.test(model)) || (ownSick.get(k) || 0) > Date.now()) return null;
     try {
-      const a = await askGemini(e2, model, prompt, opt.quick ? false : m.think === 'low' ? 'low' : m.think !== false, img, sys, !opt.quick, max);
+      const a = await askGemini(e2, model, prompt, opt.quick ? false : m.think === 'low' ? 'low' : m.think !== false, img, sys, !opt.quick, max, opt.draft && opt.draft.of('own ' + m.id));
       return a ? { a, by: m.id, p: 'gemini', own: 1 } : null;
     } catch (e) {
+      if (opt.draft) opt.draft.drop('own ' + m.id);
       if (ownRef(e)) O.bad = true;
       else if (e && e.quota && e.quota.per === 'day') { ownSick.set(k, googleBack()); ownDay.set(k, googleBack()); } else ownSick.set(k, Date.now() + (modelErr(e) ? sickFor(e) : 60000));
       if (opt.why) opt.why.push(`own ${m.id}: ${(e && e.status) || 'no reply'}`);
@@ -902,11 +906,11 @@ async function ownAnswer(env, prompt, img, sys, big, max, opt) {
   for (const m of [...orderOf(opt.strong === 'hard' || EYES[opt.strong] ? 'look' : opt.strong).filter((x) => x.p === 'gemini' && x.id !== opt.not), null]) {
     if (O.bad || Date.now() >= end) break;
     if (m) on.set(m.id, one(m).then((got) => ({ id: m.id, got })));
-    const till = Math.min(end, m && opt.hedge && on.size < 3 ? Date.now() + opt.hedge : Infinity);
+    let till = Math.min(end, m && opt.hedge && on.size < 3 ? Date.now() + opt.hedge : Infinity);
     while (on.size) {
       let t;
       const x = await Promise.race([...on.values(), ...(till === Infinity ? [] : [new Promise((ok) => { t = setTimeout(() => ok(SLOW), Math.max(0, till - Date.now())); })])]).finally(() => clearTimeout(t));
-      if (x === SLOW) break;
+      if (x === SLOW) { if ((till = writing(opt, end))) continue; break; }
       if (x.got) return x.got;
       on.delete(x.id);
       if (m && (x.id === m.id || on.size < 3)) break;
@@ -991,12 +995,13 @@ async function answer(env, day, prompt, img, sys, big, max = 1800, opt = {}) {
     if (img && !SEES.test(model)) return no(m, '', 'blind');
     if (big && !LONG.test(model)) return no(m, '', 'long');
     if (!(await take(env, m, dayOf(m, day), capOf(env, m)))) return no(m, 'day used', 'day');
-    const at = Date.now();
+    const at = Date.now(), live = opt.draft && opt.draft.of(m.id);
     try {
       let a;
       // this model is down, not the provider: its next stand-ins (one, or `tries`)
       for (let k = 0; ; k++) {
-        try { a = await run(env, m, model, prompt, img, sys, max); break; } catch (e) {
+        try { a = await run(env, m, model, prompt, img, sys, max, live); break; } catch (e) {
+          if (opt.draft) opt.draft.drop(m.id);
           if (won || m.p === 'cf' || !modelErr(e) || k >= triesOf(m)) throw e;
           const back = e.quota && e.quota.per === 'min' ? e.quota.wait : m.p === 'gemini' && e.status === 503 ? 4 : 0;
           if (back > 0 && back <= SOON) soon.push({ m, model, at: Date.now() + back * 1000 + 500 });
@@ -1021,7 +1026,7 @@ async function answer(env, day, prompt, img, sys, big, max = 1800, opt = {}) {
     for (let k = 0; k < 3; k++) {
       await new Promise((ok) => setTimeout(ok, k ? 5000 : Math.max(0, at - Date.now())));
       if (won) return null;
-      try { const a = await run(env, m, model, prompt, img, sys, max); if (a) { sick.delete(m.p + ':' + model); return { a, by: m.id, p: m.p }; } no(m, 'empty again', 'empty'); } catch (e) { no(m, 'again: ' + String((e && e.message) || e).slice(0, 80), ranOf(e)); if (!modelErr(e)) break; }
+      try { const a = await run(env, m, model, prompt, img, sys, max, opt.draft && opt.draft.of(m.id)); if (a) { sick.delete(m.p + ':' + model); return { a, by: m.id, p: m.p }; } no(m, 'empty again', 'empty'); } catch (e) { if (opt.draft) opt.draft.drop(m.id); no(m, 'again: ' + String((e && e.message) || e).slice(0, 80), ranOf(e)); if (!modelErr(e)) break; }
     }
     return null;
   };
@@ -1041,10 +1046,10 @@ async function answer(env, day, prompt, img, sys, big, max = 1800, opt = {}) {
       on.set(m.id, one(m).then((got) => ({ id: m.id, got })));
     } else if (!(opt.until && Date.now() > opt.until)) retry();
     // the last round waits for whoever is still writing
-    const till = Math.min(end, m && opt.hedge && busy() < 3 ? Date.now() + opt.hedge : Infinity);
+    let till = Math.min(end, m && opt.hedge && busy() < 3 ? Date.now() + opt.hedge : Infinity);
     while (on.size) {
       const x = await first(till);
-      if (x === SLOW) break;
+      if (x === SLOW) { if ((till = writing(opt, end))) continue; break; }
       if (x.got) { still('late', x.got.by); ran(x.got.by, 'ok'); won = true; return x.got; }
       on.delete(x.id);
       // the student is waiting: the second turn comes when Google said, not after everyone else was asked (2026-12-23)
@@ -1631,11 +1636,13 @@ async function duckOf(path, body, env, now, ip, origin) {
     if ((await bump(env, who, day, 10)) < 0 || (!acct && (await bump(env, 'ip:' + ip, day, +env.DUCK_IP_DAY || 200)) < 0)) return { no: [429, { error: 'limit' }] };
     return { left: undefined, back: async () => { await giveBack(env, acct ? [who] : [who, 'ip:' + ip], day); return undefined; } };
   };
+  // shown while it is written, when nothing has to look at it first; without a page that asks for it (the exam), only the waiting is the same
+  const draftFor = (ok) => (ok && !hints && !img && ['', 'talk', 'teach', 'again'].includes(body.mode || '') ? draftOf(env.LIVE || (() => {})) : null);
   // no question in it: answered from the conversation, no search (owner, 2026-12-22: «مش ضروري يقعد يدور بشرح الموقع عالرد»)
   if (talk) {
     const c = await count();
     if (c.no) return c.no;
-    const got = await answer(env, day, promptOf(q, [], hist, '', { how: hway, mean, mem, talk: 1 }), null, TALK_SYS, false, 1800);
+    const got = await answer(env, day, promptOf(q, [], hist, '', { how: hway, mean, mem, talk: 1 }), null, TALK_SYS, false, 1800, { hedge: HEDGE_HARD, draft: draftFor(!riskyOf('', q)) });
     if (!got) { await c.back(); return [503, { error: 'busy' }]; }
     // it does need knowledge after all: the usual way, already counted
     if (/^\W*سؤال\W*$/.test(got.a.slice(0, 40)) || /^\s*\[سؤال\]/.test(got.a)) {
@@ -1718,7 +1725,12 @@ async function duckOf(path, body, env, now, ip, origin) {
     try {
       const sq = mean ? (q.length > 80 ? q + '\n' : '') + mean : q.length < 40 && hist.length ? hist[hist.length - 1].q + ' ' + q : q;
       // the deploy fills the vectors; if it could not (the site was not up yet), a question now and then fills a batch
-      if (Date.now() - embAt > 60000 && !embDone) { embAt = Date.now(); const e = await embedMissing(env, origin, SHARD); embDone = e.left === 0 && e.all > 0; }
+      if (Date.now() - embAt > 60000 && !embDone) {
+        // behind the question, never before it (2026-12-24): the first one after each start of the worker waited for it
+        embAt = Date.now();
+        const p = embedMissing(env, origin, SHARD).then((e) => { embDone = e.left === 0 && e.all > 0; }, () => {});
+        if (env.LATER) env.LATER(p);
+      }
       // a picture with several questions is searched one question at a time, or the first one's subject takes every place
       const asked = seen.split(/\n(?=\W*(?:question|q|سؤال|السؤال)?\s*\d{1,3}\s*(?:[.):-]|\n))/i).map((x) => norm(x).slice(0, 500)).filter((x) => x.length > 30);
       found = await find(env, origin, { q: sq, parts: parts.length || asked.length < 2 ? parts : asked.slice(0, 4), ids, more: [seen, file ? partOf(file.t, q, 800) : ''].filter(Boolean).join('\n') });
@@ -1789,7 +1801,8 @@ async function duckOf(path, body, env, now, ip, origin) {
   const lead = () => (pic ? eyes : strong);
   const t0 = Date.now(), why = [];   // why: what each model that did not answer said, sent back with the reply
   const ask = (o, bg, mx, op) => answer(env, day, promptOf(q, secs, hist, mode, { how: hway, mean, img: !!pic, file, seen, mem, parts, check, more: [study && !hints ? CLEAR : '', which ? whichAsk(which) : '', xt ? crossAsk(al, xt) : '', pairs.length && mode === 'ddi' && !hints ? ddiAsk(q, pairs) : ''].filter(Boolean).join('\n'), ...o }), pic, sys, bg, mx, { ...op, why });
-  let got = await ask({}, big, max, { strong: lead(), mine: !!(file || seen), hedge: img ? (few ? HEDGE_DRAW : HEDGE_PIC) : mode0 === 'pwrite' ? HEDGE_ASK : big ? 0 : isJson(mode0) ? HEDGE_JSON : max > 1800 ? 0 : strong ? HEDGE_HARD : HEDGE_ASK,
+  const draft = draftFor(!risky && !mode0 === !mode);
+  let got = await ask({}, big, max, { draft, strong: lead(), mine: !!(file || seen), hedge: img ? (few ? HEDGE_DRAW : HEDGE_PIC) : mode0 === 'pwrite' ? HEDGE_ASK : big ? 0 : isJson(mode0) ? HEDGE_JSON : max > 1800 ? 0 : HEDGE_HARD,
     // a part of the proposal: one busy model is not waited for alone, and the card asks again by itself when none answers
     ...(mode0 === 'pwrite' ? { within: 50000 } : img && seen && !big ? { within: WITHIN_PIC } : {}) });
   // no model that sees has any left today: what was read in the picture is enough for any model
@@ -1799,6 +1812,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   // the chat offers «اربط مفتاحك» under it: with his own key the strong ones read his drawings
   const weak = drawn && got && !got.own && !FEW.includes(got.by);
   const t1 = Date.now();
+  if (draft) draft.end();
   // no Gemini left today: the file's first part goes to any model rather than no answer
   if (!got && big) { got = await ask({ file: { ...file, t: partOf(file.t, `${q} ${mean}`, DOC_BIG), cut: true } }, false, max, { strong: risky, mine: true }); }
   // every model is out: the notes themselves, word for word, rather than «busy»; free, and not kept
@@ -2024,5 +2038,5 @@ async function duckOf(path, body, env, now, ip, origin) {
     if (!risky && !web2 && out.chk && out.chk.v === 'site') await simAdd(env, k.url, q);
   }
   // how long each part took, for developers (the chat shows it to them only)
-  return [200, { src, ...out, cached: false, left, ...(weak ? { weak: 1 } : {}), ...(why.length ? { why } : {}), ...(steps.length ? { steps } : {}), ms: { find: t0 - now, ans: t1 - t0, ver: Date.now() - t1 } }];
+  return [200, { src, ...out, cached: false, left, ...(weak ? { weak: 1 } : {}), ...(why.length ? { why } : {}), ...(steps.length ? { steps } : {}), ms: { find: t0 - now, ...(draft && draft.first ? { first: draft.first - now } : {}), ans: t1 - t0, ver: Date.now() - t1 } }];
 }
