@@ -165,7 +165,7 @@ const said = (r) => (typeof r === 'string' ? r : r && (r.response ?? (((r.choice
 // one that fails at once takes none of them, so the only try of best() is not lost on a retired model
 export async function aiSmall(env, sys, text, { job, max = 500, ms = 8000, tries = 3, read }) {
   if (!env.AI) throw new Error('no AI');
-  const all = env.ONLY ? [env.ONLY] : Array.from(new Set([env.DUCK_ROUTE_MODEL, ...SMALL].filter(Boolean)));
+  const all = Array.from(new Set([env.DUCK_ROUTE_MODEL, ...SMALL].filter(Boolean)));
   const up = all.filter((m) => !(down.get(m) > Date.now()));
   let err = null;
   for (const model of up.length ? up : all) {

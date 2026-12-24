@@ -185,16 +185,6 @@ jobs:
             echo "$r" | grep -q '"error"' && ! echo "$r" | grep -q '"sim"' && sleep 20
           done
 
-      - name: TEMPORARY GLM against llama
-        continue-on-error: true
-        working-directory: workers/transfer
-        run: |
-          key=$(openssl rand -hex 24); echo "::add-mask::$key"
-          printf %s "$key" | npx --yes wrangler@4 secret put DUCK_TRY -c wrangler.test.toml
-          sleep 8
-          KEY=$key BASE=$WORKER_URL node test/try.mjs || true
-          npx --yes wrangler@4 secret delete DUCK_TRY -c wrangler.test.toml < /dev/null || true
-
       # what each kind of request took from the models this week and when each ran out (src/duckUse.js): counters only, never a device or an account
       - name: Quack's use
         continue-on-error: true
