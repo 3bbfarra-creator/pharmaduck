@@ -388,5 +388,10 @@
 {"id":"g394","q":"A gene is best defined as:","o":["A sequence of lipids","A ribosomal protein","A chromosome","A protein-coding sequence"],"a":3,"e":"تسلسل بيشفّر بروتين · شريحة 53."},
 {"id":"g395","q":"Intron retention is a type of:","o":["Transcription","Alternative splicing","Exon skipping","Constitutive splicing"],"a":1,"e":"alternative splicing · من خارج الشرائح."},
 {"id":"g396","q":"The backbone of DNA is made up of:","o":["Amino acids","Nitrogenous bases","Sugars and phosphate groups","Hydrogen bonds"],"a":2,"e":"سكر وفوسفات · شريحة 33."},
-{"id":"g398","q":"What is the function of a reference protein in a microarray experiment?","o":["To serve as a control","To bind to target proteins","To amplify signals","To denature proteins"],"a":0,"e":"control للمقارنة · من خارج الشرائح."}
+{"id":"g398","q":"What is the function of a reference protein in a microarray experiment?","o":["To serve as a control","To bind to target proteins","To amplify signals","To denature proteins"],"a":0,"e":"control للمقارنة · من خارج الشرائح."},
+{"id":"v0fe50e","q":"nonsense mutation results in:","o":["Normal protein","A premature stop codon","Frame preservation","Silent amino acid change"],"a":1,"e":"الـ nonsense بتحوّل كودون لـ stop، فالبروتين بيطلع قصير."},
+{"id":"va0f6e2","q":"Loss of function mutations in which tumor suppressor gene is associated with hereditary breast and ovarian cancer syndrome?","o":["BRCA1","TP53","RB1","APC"],"a":0,"e":"BRCA1 جين إصلاح DNA؛ فقدانه بيزيد خطر سرطان الثدي والمبيض الوراثي."},
+{"id":"vbaea0f","q":"Which RNA type carries genetic code from DNA to the ribosome?","o":["mRNA","tRNA","snRNA","rRNA"],"a":0,"e":"الـ mRNA هو الرسول من الـ DNA للـ ribosome."},
+{"id":"vd984e3","q":"Which nitrogenous base is not found in DNA?","o":["Thymine","Cytosine","Uracil"],"a":2,"e":"الـ uracil بالـ RNA بدل الـ thymine."},
+{"id":"v9d3ad9","q":"The enzyme responsible for adding a modified guanine nucleotide to the 5' end of mRNA is:","o":["RNA polymerase","Ligase","Guanyl transferase","Helicase"],"a":2,"e":"الـ guanylyl transferase بيضيف الـ cap على 5′."}
 ]
