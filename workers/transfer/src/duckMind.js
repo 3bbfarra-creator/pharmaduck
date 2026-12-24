@@ -8,6 +8,7 @@
 //   miss*()    4. «شو ما فهم»: messages Quack did not understand, with no name, account or device, for the developers;
 //                 one given its right reading joins «امتحان الفهم» (3).
 import { aiSmall, jsonIn } from './duckRoute.js';
+import { words } from './duckText.js';
 
 const norm = (s) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
 
@@ -31,11 +32,22 @@ export function fuse(lists, n) {
   lists.forEach((l) => l.forEach((d, r) => { score.set(d.i, (score.get(d.i) || 0) + 1 / (8 + r)); if (!doc.has(d.i)) doc.set(d.i, d); }));
   return Array.from(score.entries()).sort((a, z) => z[1] - a[1]).slice(0, n).map(([i]) => doc.get(i));
 }
+// what the small model reads of a passage: its first words, then the lines that share words with the question. It read the first 420
+// letters only, and a fact at the end of its section was never seen (2026-12-24)
+export function peek(t, qw, max) {
+  if (t.length <= max) return t;
+  const bits = t.split(/\n+|(?<=[.؛;])\s+/).filter(Boolean), keep = new Set();
+  let len = 0;
+  bits.map((b, i) => [new Set(words(b).filter((w) => qw.has(w))).size, i]).sort((a, z) => z[0] - a[0] || a[1] - z[1])
+    .forEach(([, i]) => { if (len + bits[i].length + 1 <= max) { keep.add(i); len += bits[i].length + 1; } });
+  return keep.size ? bits.filter((_, i) => keep.has(i)).join(' ') : t.slice(0, max);
+}
 // → the positions in `cands` to answer from, or null when the small model could not say
 export async function best(env, q, parts, cands, max) {
   if (!cands.length) return [];
+  const qw = new Set(words([q, ...parts].join(' ')));
   const text = `Question: ${q.slice(0, 1200)}${parts.length > 1 ? `\nIts parts:\n${parts.map((p) => '- ' + p).join('\n')}` : ''}\n\nPassages:\n`
-    + cands.map((d, k) => `${k + 1}. ${norm(`${d.s} · ${d.c || ''} · ${d.h}${d.en ? ` (${d.en})` : ''}: ${d.t}`).slice(0, 420)}`).join('\n') + `\n\nAt most ${max} numbers.`;
+    + cands.map((d, k) => { const head = norm(`${d.s} · ${d.c || ''} · ${d.h}${d.en ? ` (${d.en})` : ''}: `); return `${k + 1}. ${head} ${norm(peek(String(d.t), qw, Math.max(200, 420 - head.length)))}`; }).join('\n') + `\n\nAt most ${max} numbers.`;
   try {
     const r = await aiSmall(env, PICK_SYS, text, { max: 120, ms: 5000, tries: 1, read: (a) => {
       const j = jsonIn(a);

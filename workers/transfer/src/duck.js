@@ -1168,7 +1168,7 @@ async function find(env, origin, { q, parts = [], ids = [], more = '' }) {
   const cands = [...notes, ...lib];
   if (!cands.length) return [];
   const max = parts.length > 1 ? FIT_PARTS : FIT;
-  const key = new Request('https://duck.cache/pick/' + (await sha('v3|' + lines.join('|') + '|' + more.slice(0, 200) + '|' + cands.map((d) => d.i).join(','))));
+  const key = new Request('https://duck.cache/pick/' + (await sha('v4|' + lines.join('|') + '|' + more.slice(0, 200) + '|' + cands.map((d) => d.i).join(','))));
   const hit = await store.match(key);
   let use = hit ? await hit.json() : null;
   if (!use) {
@@ -1182,6 +1182,8 @@ async function find(env, origin, { q, parts = [], ids = [], more = '' }) {
   // the small model may drop the obvious one: what the words and the meaning both put first always stays
   const sure = sems[0].length && ids.slice(0, 2).includes(sems[0][0].i) ? cands.findIndex((d) => d.i === sems[0][0].i) : -1;
   if (sure >= 0 && !use.includes(sure)) use = [...use.slice(0, max - 1), sure];
+  // slides only, though the notes' first section leads the search too: the site's own words stay beside them
+  if (use.length && notes.length && !use.some((k) => k < notes.length)) use = [0, ...use.slice(0, max - 1)];
   if (hers.length) use = [...cands.flatMap((d, k) => (hers.includes(d.i) ? [k] : [])), ...use.filter((k) => !hers.includes(cands[k].i))].slice(0, max + 1);
   return Object.assign(await widen(env, use.map((k) => cands[k]), lines.join(' ')), { poor });
 }
