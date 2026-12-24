@@ -19,7 +19,7 @@ window.PD_MED_NOTES = [
           { k: 'vs', th: ['المصدر', 'يعني'], rows: [['طبيعية', 'نبات وحيوان'], ['مصنّعة', 'بالكامل'], ['نصف مصنّعة', 'semi-synthesis من مادة وسيطة طبيعية']] },
           { k: 'pts', i: ['بتتصنّف حسب التأثير الدوائي، أو التركيب الكيميائي مثل البنسلينات، أو الجهاز المستهدف، أو الهدف الجزيئي.'] }
         ] },
-      { h: 'أهداف الدواء', en: 'Drug targets', sl: [13, 18], idea: 'أربع أهداف: إنزيمات، مستقبلات، قنوات أيونية، وأحماض نووية.',
+      { h: 'أهداف الدواء', en: 'Drug targets', sl: [13, 18], scene: 'receptor', idea: 'أربع أهداف: إنزيمات، مستقبلات، قنوات أيونية، وأحماض نووية.',
         blocks: [
           { k: 'vs', th: ['الهدف', 'مثال'], rows: [['إنزيمات', 'مثبطات ACE'], ['مستقبلات', '—'], ['قنوات أيونية', 'حاصرات الكالسيوم: amlodipine'], ['أحماض نووية', 'مضادات الفيروسات والكينولونات']] },
           { k: 'terms', i: [
@@ -189,7 +189,7 @@ window.PD_MED_NOTES = [
     id: 'ceph', go: [{ s: 'org', ch: 'halides', l: 'المجموعة المغادرة وSN2' }, { s: 'org', ch: 'cyclo', l: 'شدّ الحلقات (6 مع 4)' }, { s: 'org2', ch: 'sn', l: 'ترتيب المجموعات المغادرة' }, { s: 'org2', ch: 'deriv', l: 'تحلل 3-acetoxymethyl والـ lactone' }], t: 'السيفالوسبورينات', en: 'Cephalosporins', sl: [102, 161],
     mols: ['cefamandole', 'cefoperazone', 'cefalexin', 'cephradine', 'cefadroxil', 'cephalothin', 'cefazolin', 'cefaclor', 'cefprozil', 'cefoxitin', 'cefmetazole', 'cefuroxime', 'cefixime', 'cefotaxime', 'ceftizoxime', 'ceftriaxone', 'ceftazidime', 'ceftibuten', 'cefpirome', 'cefepime', 'ceftaroline'],
     secs: [
-      { h: 'Cephalosporin C وخصائصه', en: 'Cephalosporin C', sl: [104, 110], idea: 'β-lactam مع حلقة سداسية: أضعف من البنسلين بس أثبت.',
+      { h: 'Cephalosporin C وخصائصه', en: 'Cephalosporin C', sl: [104, 110], scene: 'betalactam', idea: 'β-lactam مع حلقة سداسية: أضعف من البنسلين بس أثبت.',
         blocks: [
           { k: 'vs', th: ['', 'Cephalosporin C مقابل البنسلين'], rows: [
             ['الحلقة التانية', 'dihydrothiazine سداسية'],
@@ -277,7 +277,7 @@ window.PD_MED_NOTES = [
     id: 'carb', go: [{ s: 'org', ch: 'stereo', l: 'الفراغية على C-6' }, { s: 'org', ch: 'alcohols', l: 'الـ hydroxyethyl (الكحولات)' }], t: 'الكاربابينيمات والمونوباكتامات', en: 'Carbapenems & monobactams', sl: [162, 182],
     mols: ['thienamycin', 'imipenem', 'cilastatin', 'meropenem', 'ertapenem', 'aztreonam', 'tigemonam'],
     secs: [
-      { h: 'Thienamycin', en: 'Thienamycin', sl: [164, 168], idea: 'أول كاربابينيم: طيف واسع جداً، بس الكلية بتكسّره.',
+      { h: 'Thienamycin', en: 'Thienamycin', sl: [164, 168], scene: 'betalactam:blac', idea: 'أول كاربابينيم: طيف واسع جداً، بس الكلية بتكسّره.',
         blocks: [
           { k: 'key', b: 'طيف واسع جداً على Gram+ve وGram-ve **بما فيهم P. aeruginosa**، سمّيته قليلة ومقاوم للـ β-lactamase.' },
           { k: 'vs', th: ['', 'مقابل البنسلين'], rows: [
@@ -482,7 +482,7 @@ window.PD_MED_NOTES = [
   {
     id: 'nsaid', go: [{ s: 'org', ch: 'stereo', l: 'R وS بالـ ibuprofen' }, { s: 'org', ch: 'alcohols', l: 'حموضة الـ phenol والكربوكسيل' }, { s: 'org2', ch: 'acids', l: 'حموضة الكربوكسيل' }], t: 'مضادات الالتهاب (NSAIDs)', en: 'NSAIDs', sl: [294, 301], mols: ['aspirin', 'salicylic-acid', 'celecoxib', 'paracetamol'],
     secs: [
-      { h: 'نظرة عامة', en: 'Overview', sl: [296, 301], idea: 'الفائدة من تثبيط COX-2، والأعراض من COX-1.',
+      { h: 'نظرة عامة', en: 'Overview', sl: [296, 301], scene: 'cox', idea: 'الفائدة من تثبيط COX-2، والأعراض من COX-1.',
         blocks: [
           { k: 'vs', th: ['', 'COX-1', 'COX-2'], rows: [['متى', 'دائم: المعدة والكلية والصفائح', 'بيتحفّز بالالتهاب'], ['تثبيطه', 'الأعراض', 'الفائدة']] },
           { k: 'pts', i: [

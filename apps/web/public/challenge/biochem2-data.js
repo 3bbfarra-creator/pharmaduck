@@ -744,7 +744,7 @@ window.PD_BIO2_LESSONS = {
             ['وظيفة الأنابيب', 'Osmolality, specific proteinuria, glycosuria, aminoaciduria'],
             ['تحليل البول', 'Appearance, specific gravity, pH, glucose, protein']] }
         ] },
-      { h: 'الكرياتينين', en: 'Creatinine', sl: '5–6', idea: 'بيطلع من العضل بمعدّل ثابت، فبيقيس الترشيح.',
+      { h: 'الكرياتينين', en: 'Creatinine', sl: '5–6', scene: 'nephron', idea: 'بيطلع من العضل بمعدّل ثابت، فبيقيس الترشيح.',
         blocks: [
           { k: 'pts', t: 'ليش بنقيسه؟', sl: '5', i: [
             '1–2% من كرياتين العضل بيتحوّل لحاله لكرياتينين كل يوم، **بمعدّل ثابت**.',
@@ -832,7 +832,7 @@ window.PD_BIO2_LESSONS = {
   mi: {
     sum: 'تعريف الاحتشاء، تصلّب الشرايين والمتلازمة الإكليلية الحادة، التشخيص، والتروبونين ومؤشرات القلب · شرائح 2–14.',
     sec: [
-      { h: 'الاحتشاء وسببه', en: 'Infarction and its pathology', sl: '2–3', idea: 'نقص الدم بيموّت النسيج، والسبب تصلّب الشرايين.',
+      { h: 'الاحتشاء وسببه', en: 'Infarction and its pathology', sl: '2–3', scene: 'plaque:mi', idea: 'نقص الدم بيموّت النسيج، والسبب تصلّب الشرايين.',
         blocks: [
           { k: 'terms', t: 'تعريفات', sl: '2–3', i: [
             ['Infarction', 'موت نسيج بسبب نقص التروية الدموية'],

@@ -388,7 +388,7 @@ window.PD_MIC_LESSONS = {
             ['TDP', 'أقل درجة بتقتل خلال 10 دقائق']] },
           { k: 'key', b: 'الميكروبات بتموت **بنسبة ثابتة**، فالحمل الأكبر بيحتاج وقت أطول (**statistical probability of survival**).' }
         ] },
-      { h: 'الطرق الفيزيائية', en: 'Physical methods', idea: 'الحرارة الرطبة بالـ autoclave هي اللي بتقتل الـ spores.',
+      { h: 'الطرق الفيزيائية', en: 'Physical methods', scene: 'steril', idea: 'الحرارة الرطبة بالـ autoclave هي اللي بتقتل الـ spores.',
         blocks: [
           { k: 'vs', t: 'الحرارة', th: ['الطريقة', 'شو بتعمل'], rows: [
             ['Moist heat · autoclave 121°C', 'بيقتل الـ spores'],
