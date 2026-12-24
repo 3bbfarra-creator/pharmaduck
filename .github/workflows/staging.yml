@@ -194,5 +194,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           npx --yes wrangler@4 d1 execute pharmaduck-test --remote --json -c wrangler.test.toml --command "SELECT day, group_concat(who || '=' || n, ' ') AS use FROM duck_use WHERE who >= '!' AND who < '+' AND day >= date('now', '-6 days') GROUP BY day" | grep -E '"(day|use)"'
+          # the same neurons by Quack's own jobs (src/duckNeurons.js)
+          npx --yes wrangler@4 d1 execute pharmaduck-test --remote --json -c wrangler.test.toml --command "SELECT day, v FROM duck_ai ORDER BY day DESC LIMIT 7" | grep -E '"(day|v)"'
           # Workers AI's free 10,000 neurons a day, by hour and model, of the whole account (2026-12-24: gone at 06:33 with 7 requests of ours)
           curl -s https://api.cloudflare.com/client/v4/graphql -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H 'Content-Type: application/json' -d "$(jq -n --arg a "$CLOUDFLARE_ACCOUNT_ID" --arg t "$(date -u -d '30 hours ago' +%FT%TZ)" '{query: "query($a: string!, $t: Time!) { viewer { accounts(filter: { accountTag: $a }) { aiInferenceAdaptiveGroups(limit: 500, filter: { datetime_geq: $t }) { count sum { totalNeurons } dimensions { datetimeHour modelId } } } } }", variables: {a: $a, t: $t}}')" | jq -r 'if .errors then "neurons: " + (.errors | map(.message) | join("; ")) else .data.viewer.accounts[0].aiInferenceAdaptiveGroups | sort_by(.dimensions.datetimeHour)[] | "neurons \(.dimensions.datetimeHour) \(.dimensions.modelId) \(.count) requests \(.sum.totalNeurons | floor)" end'

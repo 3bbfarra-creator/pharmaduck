@@ -27,7 +27,7 @@ const LEFT_SYS = `You check whether an answer leaves out a part of a student's q
 export async function leftOut(env, q, a) {
   const asks = asksOf(q), ws = new Set(q.toLowerCase().match(/[\p{L}\p{N}]+/gu) || []);
   try {
-    const { out } = await aiSmall(env, LEFT_SYS, `Question: ${q}${asks.length ? `\nIts parts:\n${asks.map((x) => '- ' + x).join('\n')}` : ''}\n\nAnswer:\n${a}`, { max: 160, ms: 4000, tries: 2, read: (t) => { const j = jsonIn(t); return j && Array.isArray(j.left) ? j.left : null; } });
+    const { out } = await aiSmall(env, LEFT_SYS, `Question: ${q}${asks.length ? `\nIts parts:\n${asks.map((x) => '- ' + x).join('\n')}` : ''}\n\nAnswer:\n${a}`, { job: 'left', max: 160, ms: 4000, tries: 2, read: (t) => { const j = jsonIn(t); return j && Array.isArray(j.left) ? j.left : null; } });
     // only words of the question itself
     const l = out.map((x) => String(x || '').trim().slice(0, 160)).filter((x) => { const w = x.toLowerCase().match(/[\p{L}\p{N}]+/gu) || []; return w.length > 1 && w.filter((y) => ws.has(y)).length >= w.length * 0.6; });
     return l.length <= Math.max(1, asks.length - 1) ? l : [];
