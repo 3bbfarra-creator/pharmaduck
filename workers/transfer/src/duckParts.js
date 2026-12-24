@@ -122,10 +122,12 @@ export function newIn(a, add) {
     const w = Array.from(new Set(words(l.replace(/^\s*(?:answer|الجواب)\s*:/i, '').replace(/\[\d+\]/g, '')))); return w.length && w.filter((x) => has.has(x)).length < w.length * 0.7; }).join('\n');
 }
 
-/* The options of a question: [{ l: 'B', t }] ; fewer than three → [] */
-export function optionsOf(q) {
-  const s = String(q || ''), at = Array.from(s.matchAll(/(?:^|[\s(])([a-eA-E])\s*[).\-:]\s*(?=\S)/g)), out = [];
-  at.forEach((m) => { if (m[1].toUpperCase() === 'ABCDE'[out.length]) out.push({ l: m[1].toUpperCase(), from: m.index + m[0].length, at: m.index }); });
+/* The options of a question: [{ l: 'B', t }] ; fewer than three → []. «أ) ب) ج)» are A, B, C too (2026-12-24) */
+const AR_L = { أ: 'A', ا: 'A', ب: 'B', ج: 'C', د: 'D', ه: 'E' }, letterOf = (x) => AR_L[x] || ('12345'.includes(x) ? 'ABCDE'['12345'.indexOf(x)] : x.toUpperCase());
+export function optionsOf(q, re = /(?:^|[\s(])([a-eA-E])\s*[).\-:]\s*(?=\S)/g) {
+  const s = String(q || ''), at = Array.from(s.matchAll(re)), out = [];
+  if (at.length < 3 && re.source.includes('a-e')) return optionsOf(q, /(?:^|[\s(])([أابجده])ـ?\s*[).\-:]\s*(?=\S)/g);
+  at.forEach((m) => { if (letterOf(m[1]) === 'ABCDE'[out.length]) out.push({ l: letterOf(m[1]), from: m.index + m[0].length, at: m.index }); });
   return out.length < 3 ? [] : out.map((o, k) => ({ l: o.l, t: s.slice(o.from, k + 1 < out.length ? out[k + 1].at : undefined).split('\n')[0].trim() })).filter((o) => o.t);
 }
 // The answer chosen is none of them: «Montelukast» for a list that holds zafirlukast, since the notes name the first (owner, 2026-12-24)
@@ -142,13 +144,15 @@ export function offOptions(q, a) {
 // «repatenting», and «the right answer is not in the options»). `picked`: the mark of the student's choice; ❌ on it has to name another
 const NONE_ABOVE = /none of (?:the )?(?:above|these|them)|neither|ولا واحد|ليس مما|لا شيء مما|ولا إشي مما|غير ذلك/i;
 const NO_RIGHT = /(?:مش|غير|ليس|ليست|مو) (?:موجود|مذكور|وارد|من ضمن|من بين|ضمن|بين|من)\p{L}*\s*(?:(?:ب|في |من |بين |ضمن )\s*)?(?:هال|ال)?خيارات|(?:ولا|ما في(?:ه)?(?: ولا)?) (?:خيار|واحد)\p{L}*[^.\n]{0,25}(?:صح|صحيح)|(?:كل|جميع) (?:هال|ال)?خيارات[^.\n]{0,15}(?:غلط|خط[أا]|خاطئة)|\b(?:none|neither) of (?:the|these|your)[^.\n]{0,15}(?:options|choices)|\bnot (?:among|in|one of|listed (?:in|among)) (?:the|these|your)[^.\n]{0,10}(?:options|choices)|\bno (?:correct|right) (?:option|choice|answer)|\ball (?:the |of the |four )*(?:options|choices) are (?:wrong|incorrect)/iu;
-const NAMED = /(?:جواب|إجابة|اجابة|(?<!\p{L})ال?صح|صحيح|أصح|أقرب|أنسب|خيار|answer|correct|right|best|closest|option)\p{L}*(?:(?!مش|غلط|not|wrong)[^\n.،,؛]){0,20}?(?<![\p{L}\p{N}])\(?([A-Ea-e])(?=[).:\]\s،,*]|$)(?!\s*(?:و\s|,|،|and\b)\s*[A-Ea-e](?![\p{L}]))/giu;
+const NAMED = /(?:جواب|إجابة|اجابة|(?<!\p{L})ال?صح|صحيح|أصح|أقرب|أنسب|خيار|answer|correct|right|best|closest|option)\p{L}*(?:(?!مش|غلط|not|wrong)[^\n.،,؛]){0,20}?(?<![\p{L}\p{N}])\(?([A-Ea-eأابجده1-5])ـ?(?=[).:\]\s،,*]|$)(?!\s*(?:و\s|,|،|and\b)\s*[A-Ea-eأابجده1-5](?![\p{L}\p{N}]))/giu;
 export function noRight(q, a, picked) {
-  const o = optionsOf(q), s = String(a || ''), one = pageOf(q).items.length < 2;
+  const lets = optionsOf(q), one = pageOf(q).items.length < 2, s = String(a || '').replace(/\[\d+\]/g, '');
+  // numbered options, when the numbers are not a page's questions
+  const o = lets.length || !one ? lets : optionsOf(q, /(?:^|\n)\s*\(?([1-5])\s*[).\-:]\s*(?=\S)/g);
   if (o.length < 3 || o.some((x) => NONE_ABOVE.test(x.t))) return false;
   const at = String(q).split('\n').filter((l) => l.includes(picked)), his = one && at.length === 1 ? (o.find((x) => at[0].includes(x.t.split(picked).join('').trim())) || {}).l : '';
   const wrong = !!his && /^\s*❌/.test(s);
-  const named = Array.from(s.matchAll(NAMED), (m) => ({ l: m[1].toUpperCase(), bad: /^[^\p{L}\n]{0,4}(?:(?:هو|هي|اللي \p{L}+|برضو|كمان|is|you chose)\s+)*(?:غلط|خط[أا]|مش |wrong|incorrect|not\b)/iu.test(s.slice(m.index + m[0].length)) })).filter((x) => !x.bad && !(wrong && x.l === his));
+  const named = Array.from(s.matchAll(NAMED), (m) => ({ l: letterOf(m[1]), bad: /^[^\p{L}\n]{0,4}(?:(?:هو|هي|اللي \p{L}+|برضو|كمان|is|you chose)\s+)*(?:غلط|خط[أا]|مش |wrong|incorrect|not\b)/iu.test(s.slice(m.index + m[0].length)) })).filter((x) => !x.bad && !(wrong && x.l === his));
   if (named.length) return false;
   if (NO_RIGHT.test(s)) return true;
   // the right one may be there by its words

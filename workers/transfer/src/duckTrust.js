@@ -280,6 +280,8 @@ const RISKY_RE = /جرع|dose|dosing|mg\/kg|crcl|clearance|creatinine|كريات
 export const caseOf = (q) => /\b\d{1,3}\s*-?\s*(?:years?|yrs?|months?)\s*-?\s*old\b|\b\d{1,3}\s*(?:yo|y\/o)\b|\b(?:a|the|this) (?:patient|man|woman|child) (?:with|who|has|had|presents?)\b|(?<!\p{L})(?:مريض(?:ه|ة)?|رجل|زلمه|زلمة|ست|واحد|واحده|واحدة) (?:عمر|عند|مع|صار|كان)\p{L}*/iu.test(String(q));
 // the letter an answer chose: «Answer: B) …»
 export const pickOf = (a) => ((String(a).match(/(?:^|\n)[\s*]*(?:answer|الجواب)[\s*:]*\(?([A-Ea-e])[).\]]/i) || [])[1] || '').toUpperCase();
+// a multiple-choice question on doses as a subject («increasing dosing frequency»): no drug, no amount, no patient in it, so nothing risky (2026-12-24)
+export const doseTalk = (q) => !/\d/.test(q) && !caseOf(q) && !subsOf(q).size && !RISKY_RE.test(ar(q).replace(/جرع\p{L}*|\bdos(?:e|es|ing|age)\b|\bclearance\b|\bmaximum\b|(?:ال)?(?:ا?قصي|قصوي)/giu, ' '));
 export const riskyOf = (mode, q) => RISKY_MODES.has(mode) || (!mode && RISKY_RE.test(ar(q)));
 
 /* ---------- 8. a second model reads the answer against the sources ---------- */

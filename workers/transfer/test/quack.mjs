@@ -2238,6 +2238,20 @@ await item(156, 'a multiple-choice question is never left with no right option (
     fixed: /^✅/.test(f.a) && /الخيار c صح/.test(f.a), told, unsure: /مش متأكد أي خيار/.test(g.a) && !/❌/.test(g.a) && !g.used && !g.kept, stays: /^✅/.test(h.a) });
 });
 
+await item(157, 'a solved picture is written once, in his language, and «dosing» alone is no dose question (owner, 2026-12-24)', async () => {
+  const P = await from(path.join(SRC, 'duckParts.js')), M = '[اختيار الطالب]', no = 'ولا خيار صح.', opt = (ls) => 'أي عبارة صح؟\n' + ls.map((l, k) => `${l} ${['تقليل التكرار', 'زيادة التكرار', 'تقصير المفعول', 'تغيير الطعم'][k]}`).join('\n');
+  const qa = opt(['أ)', 'ب)', 'ج)', 'د)']), qn = opt(['1)', '2)', '3)', '4)']);
+  const seenQ = `Which potential advantage is associated with controlled-release pulmonary drug delivery?\na. Replacing all oral tablets regardless of pharmacokinetic profile\nb. Increasing dosing frequency for drugs normally given once weekly\nc. Potentially reducing drug development cycles by avoiding the need for chemical modification ${M}\nd. Decreasing the half-life of rapidly cleared inhaled drugs`;
+  const now0 = Date.now; Date.now = () => now0() + 108000000;
+  let n = 0; const go = async (main) => { n = 0; return ask({ q: 'الاجابة هنا صح؟', seen: seenQ, ids: near(/repatenting/i).slice(0, 2), study: 1 }, { main: (us) => (n++, typeof main === 'function' ? main(us, n) : main) }); };
+  const a = await go('✅ حلّك كله صح\nWhich potential advantage is associated with controlled-release pulmonary drug delivery? الخيار c، لأنه نفس الدواء بشكل جديد [مرفق]'), na = n, rev = seen.some((c) => /مراجع علمي/.test(c.sys));
+  const eng = '✅ حلّك كله صح\nالجواب: c. Potentially reducing drug development cycles by avoiding the need for chemical modification\nالسبب: Controlled release allows the use of existing drugs without needing any change to the molecule, thus reducing the cycles of development.';
+  const b = await go((us, k) => (k === 1 ? eng : '✅ حلّك كله صح\nالخيار c، لأنه نفس الدواء بدون تعديل كيميائي [مرفق]')), c = await go('✅ حلّك كله صح\nالجواب: c. Potentially reducing drug development cycles by avoiding the need for chemical modification\nلشو: نفس الدواء بدون تعديل كيميائي [مرفق]'), nc = n; Date.now = now0;
+  return all({ ar: P.noRight(qa, no, M) && !P.noRight(qa, 'الجواب: ب) لأنه كذا', M), num: P.noRight(qn, no, M) && P.noRight(qn, `${no} [1]`, M) && !P.noRight(qn, 'الجواب: 2) لأنه كذا', M), latin: P.optionsOf(seenQ).length === 4,
+    once: na === 1 && /^✅/.test(a.a), unreviewed: !rev, lang: /بدون تعديل/.test(b.a) && !/existing drugs/.test(b.a), kept: nc === 1 && /ليش:/.test(c.a) && !/لشو/.test(c.a),
+    talk: T.doseTalk(seenQ) && !T.doseTalk('Which dose suits a pregnant woman?') && !T.doseTalk('What is the maximum dose of metformin?') && !T.doseTalk('Max dose? a. 4 g b. 2 g') && !T.doseTalk('Dose adjustment in renal impairment') && !T.doseTalk('جرعة الأطفال') });
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);
