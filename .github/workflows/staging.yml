@@ -140,6 +140,20 @@ jobs:
           if [ "$n" -gt 611 ]; then echo "::warning::$n kept answers stand on changed notes: ask the owner, nothing deleted"; exit 0; fi
           $D --yes --file=duck-changed.sql
 
+      # once (owner, 2026-12-24): the answers kept while Cloudflare was out, 23/12 13:00 to 24/12 07:35 UTC. Prepared answers and other tables stay
+      - name: Quack's answers of the outage
+        working-directory: workers/transfer
+        run: |
+          set -eo pipefail
+          D="npx --yes wrangler@4 d1 execute pharmaduck-test --remote -c wrangler.test.toml"
+          W="till BETWEEN 1798635600000 AND 1798702500000 AND (k LIKE 'https://duck.cache/same1/%' OR (length(k) = 59 AND substr(k, 20) NOT GLOB '*[^0-9a-f]*'))"
+          n=$($D --json --command "SELECT COUNT(*) AS n FROM duck_cache WHERE $W" | jq -r '.[0].results[0].n')
+          echo "outage answers: $n"
+          if [ "$n" -gt 611 ]; then echo "::warning::$n: ask the owner, nothing deleted"; exit 0; fi
+          $D --yes --command "DELETE FROM duck_cache WHERE $W"
+          $D --json --command "SELECT COUNT(*) AS n FROM duck_cache WHERE $W" | jq -r '"left: \(.[0].results[0].n)"'
+          $D --json --command "SELECT COUNT(*) AS n FROM duck_ready" | jq -r '"prepared, untouched: \(.[0].results[0].n)"'
+
       - name: Publish the test site
         run: |
           set -eo pipefail
