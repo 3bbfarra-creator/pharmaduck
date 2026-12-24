@@ -189,11 +189,13 @@ export function recount(a, before = a) {
     return l.replace(/\d{1,2}/, no);
   }).join('\n');
 }
+// …but the verdict on an option («الخيار c صح: …») speaks the question's words, not the source's: with no drug and no number in it, it stays (2026-12-24)
+const OF_OPTION = /^[\s\-*•✅❌]*(?:(?:(?:ال)?(?:خيار|جواب)|option|answer)[\s:*]*\(?[a-e](?![\p{L}\p{N}])|\(?[a-e][).:])/iu;
 export function dropWeak(lc, secs) {
   if (!lc.lines.includes('weak')) return lc.a;
   const bag = secs.map((d) => new Set(words(`${d.h} ${d.en || ''} ${d.t}`)));
   return lc.a.split('\n').map((l, i) => {
-    if (lc.lines[i] !== 'weak') return l;
+    if (lc.lines[i] !== 'weak' || (OF_OPTION.test(l) && !/\d/.test(noRefs(l)) && !subsOf(l).size)) return l;
     const ws = Array.from(new Set(words(l.replace(/\[\d{1,2}\]/g, ''))));
     const best = bag.map((b, k) => [ws.filter((w) => b.has(w)).length / ws.length, k]).sort((x, y) => y[0] - x[0])[0];
     return best && best[0] >= 0.4 ? `${l.replace(/[ \t]*\[\d{1,2}\]/g, '').trimEnd()} [${best[1] + 1}]` : null;
@@ -289,6 +291,7 @@ const VERIFY = [
   'quote لازم يكون نسخ حرفي من نص المصادر (مش ترجمة ولا إعادة صياغة). إذا التصحيح مش من المصادر، خلي quote فاضي "".',
   'حط بـ bad بس السطر اللي فيه غلط علمي أكيد: معلومة بتناقض المصادر، رقم أو جرعة أو وحدة غلط، دواء غلط، دواء مقترح والمصدر كاتبه لمرض تاني مش للمرض اللي بالسؤال، أو استنتاج غلط.',
   'إذا السؤال عن مريض: اقرا قصته كلها. دوا مختار إله ومن أعراضه الجانبية أو موانعه نفس المشكلة اللي صارت معه أو معه هلأ، وفي خيار تاني بيعالج مرضه بدونها: الاختيار غلط، وكمان كل سطر بيحكي إنه آمن إله.',
+  'سؤال اختيارات: خيار مش مذكور بالمصادر مش غلط لهالسبب، والمصدر ممكن يقوله بكلمة وحدة أو بصيغة تانية. الغلط هو اللي بيناقضها.',
   'سطر صح، أو مش متأكد منه، أو ناقص بس مش غلط: ما تحطه. إذا كله صح: {"bad":[]}.',
   'المصادر هي المرجع الأول؛ إذا السطر من برّا المصادر احكم عليه من المعلومات الثابتة بكتب المادة.',
 ];
@@ -439,6 +442,9 @@ export function applyVer(a, bad, srcText, own = '') {
   bad.forEach((b) => {
     const was = lines[b.k];
     if (was === undefined) return;
+    // an option copied from his picture is no claim of the answer: a source's sentence was put in the place of its text (2026-12-24)
+    const same = (l) => { const t = flat(noRefs(l).split(MINE).join('')); return t.length > 20 && mineQ.includes(t); };
+    if (same(was) && !same(b.fix)) return;
     const q = flat(b.quote);
     if (b.fix && q.length >= 12 && src.includes(q)) {
       // the reviewer reads the lines numbered («2: السبب…») and may hand the number back with its correction

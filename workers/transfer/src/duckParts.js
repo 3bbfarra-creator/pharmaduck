@@ -138,6 +138,23 @@ export function offOptions(q, a) {
   if (l) return !mine || (words(head.replace(/^[^:：]*[:：]/, '')).filter((w) => w.length > 3).length > 0 && !said(mine));
   return !o.some(said);
 }
+// An answer that leaves the student with no right option (owner, 2026-12-24: a right choice was called wrong since the notes say it as one bare word,
+// «repatenting», and «the right answer is not in the options»). `picked`: the mark of the student's choice; ❌ on it has to name another
+const NONE_ABOVE = /none of (?:the )?(?:above|these|them)|neither|ولا واحد|ليس مما|لا شيء مما|ولا إشي مما|غير ذلك/i;
+const NO_RIGHT = /(?:مش|غير|ليس|ليست|مو) (?:موجود|مذكور|وارد|من ضمن|من بين|ضمن|بين|من)\p{L}*\s*(?:(?:ب|في |من |بين |ضمن )\s*)?(?:هال|ال)?خيارات|(?:ولا|ما في(?:ه)?(?: ولا)?) (?:خيار|واحد)\p{L}*[^.\n]{0,25}(?:صح|صحيح)|(?:كل|جميع) (?:هال|ال)?خيارات[^.\n]{0,15}(?:غلط|خط[أا]|خاطئة)|\b(?:none|neither) of (?:the|these|your)[^.\n]{0,15}(?:options|choices)|\bnot (?:among|in|one of|listed (?:in|among)) (?:the|these|your)[^.\n]{0,10}(?:options|choices)|\bno (?:correct|right) (?:option|choice|answer)|\ball (?:the |of the |four )*(?:options|choices) are (?:wrong|incorrect)/iu;
+const NAMED = /(?:جواب|إجابة|اجابة|(?<!\p{L})ال?صح|صحيح|أصح|أقرب|أنسب|خيار|answer|correct|right|best|closest|option)\p{L}*(?:(?!مش|غلط|not|wrong)[^\n.،,؛]){0,20}?(?<![\p{L}\p{N}])\(?([A-Ea-e])(?=[).:\]\s،,*]|$)(?!\s*(?:و\s|,|،|and\b)\s*[A-Ea-e](?![\p{L}]))/giu;
+export function noRight(q, a, picked) {
+  const o = optionsOf(q), s = String(a || ''), one = pageOf(q).items.length < 2;
+  if (o.length < 3 || o.some((x) => NONE_ABOVE.test(x.t))) return false;
+  const at = String(q).split('\n').filter((l) => l.includes(picked)), his = one && at.length === 1 ? (o.find((x) => at[0].includes(x.t.split(picked).join('').trim())) || {}).l : '';
+  const wrong = !!his && /^\s*❌/.test(s);
+  const named = Array.from(s.matchAll(NAMED), (m) => ({ l: m[1].toUpperCase(), bad: /^[^\p{L}\n]{0,4}(?:(?:هو|هي|اللي \p{L}+|برضو|كمان|is|you chose)\s+)*(?:غلط|خط[أا]|مش |wrong|incorrect|not\b)/iu.test(s.slice(m.index + m[0].length)) })).filter((x) => !x.bad && !(wrong && x.l === his));
+  if (named.length) return false;
+  if (NO_RIGHT.test(s)) return true;
+  // the right one may be there by its words
+  const has = new Set(words(s));
+  return wrong && !o.some((x) => { const w = Array.from(new Set(words(x.t))); return x.l !== his && w.length > 0 && w.filter((y) => has.has(y)).length >= w.length * 0.6; });
+}
 // The answer the file gives beside the question («جوابه C», «Answer: B»): [its letter, its option]. When ours is another, both are shown (owner, 2026-12-24)
 const MARKED = /(?:(?<!\p{L})(?:[Aa]nswer|ANSWER)(?:\s+(?:key|is|was|marked|written|given|in the file))*|(?<!\p{L})(?:و?ال)?(?:جواب|إجابة|اجابة|حل)(?:ه|ها|و)?(?:\s+(?:المكتوبة?|المعلّ?مة?|هو|هي|بالملف|جنبه|جنبها|عليه|عليها|عندهم|كان))*)\s*[:：=]?\s*\(?([A-E]|[a-e](?=\s*(?:[).:\n]|$)))(?![\p{L}\p{N}'’])/gu;
 export function markedOf(q) {

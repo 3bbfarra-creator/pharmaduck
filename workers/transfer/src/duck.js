@@ -41,7 +41,7 @@ import { spell } from './duckSay.js';
 import { doseGuard, isDoseNote as isDose1, isCutNote, hasAmount } from './duckDose.js';
 import { groupGuard, groupsOf, isGroupNote, missed as unsaid, groupEn, groupAr, cautions, silent, speaksOf, offersAny, hasChoice, noAlt, isSpecial, crossSays, startsHere, orphans, asksDrug, fromNotes, noNotes, drugFirst, illsOf, condsOf, isInfection } from './duckGroup.js';
 import { ALLERGY_SYS, allergyOf, crossFams, mayBeAllergic, tellAllergy, unreadAllergy } from './duckFamily.js';
-import { answered, blockOf, inStory, offOptions, asksOf, batchOf, blocksOf, joined, leftOut, markedLine, markedOf, optionsOf, newIn, noItem, noPart, numbered, PAGE_ASK, pageOf, unanswered } from './duckParts.js';
+import { answered, blockOf, inStory, offOptions, asksOf, batchOf, blocksOf, joined, leftOut, markedLine, markedOf, noRight, optionsOf, newIn, noItem, noPart, numbered, PAGE_ASK, pageOf, unanswered } from './duckParts.js';
 import { prove, needsProof, PROOF_SYS, readJson } from './duckProof.js';
 import { subsOf } from './duckNames.js';
 import { ddiTable, ddiNames, ddiPairs, ddiSecs, ddiAnswer, ddiAsk, withAdvice, noStop, whichOne, whichAsk } from './duckDdi.js';
@@ -145,6 +145,9 @@ const NO_ANSWER = (q, web) => (isEn(q)
   : (web ? 'ما لقيت مصدر موثوق لهالسؤال عالإنترنت (مواقع التواصل وأجوبة الذكاء الاصطناعي ما بعتمد عليها).' : 'ما لقيت جواب موثوق لهالسؤال.'));
 const none = (q, web) => ({ a: NO_ANSWER(q, web), by: 'duck', src: [], cached: false, none: 1, chk: { v: 'none', no: 1, lines: ['out'], nums: [] } });   // no: nothing was found out about the notes, so no label
 
+const NOT_SURE = (en) => (en ? 'I am not sure which option is right here: the notes do not settle it, so check it with your lecturer.' : 'مش متأكد أي خيار هو الصح هون: شرح الموقع ما بيحسمه، فاسأل فيه الدكتور.');
+// (owner, 2026-12-24) checked by code too: noRight() in duckParts.js
+const BY_SENSE = 'احكم على كل خيار بمعناه مش بكلماته: المقاطع بتختصر، وكلمة وحدة فيها ممكن تكون هي نفس الخيار بجملة طويلة. خيار ما ذكرته المقاطع مش غلط لهالسبب: الغلط هو اللي بيناقضها أو بيناقض العلم. ما تحكي إنه ما في جواب صح بالخيارات: استبعد الغلط علمياً، واللي بيضل هو الجواب.';
 const NO_FILE = 'إذا الطالب بيسأل عن ملف أو صورة أو جدول بعته قبل ونصه مش مكتوب هون: احكيله يرفقه مرة ثانية، وما تحكي إنه المعلومة مش فيه، وما تجاوب من عندك كإنه الجواب منه.';
 // ['when', rule]: left out of an ordinary question it says nothing about (rulesFor); the rest always go
 const RULES = [
@@ -181,6 +184,7 @@ const RULES = [
   ['opts', 'إذا السؤال اختيار من متعدد (MCQ): ابدأ أول سطر بـ «الجواب: » ونص الخيار الصح (مع حرفه أو رقمه إذا موجود)، وبعدين ليش، وبعدين سطر قصير لكل خيار غلط ليش غلط.'],
   ['opts', 'إذا الخيارات «all of the above» أو «except»، انتبه لها وافحص كل خيار.'],
   // (owner, 2026-12-24) checked by code too: offOptions() in duckParts.js
+  ['opts', BY_SENSE],
   ['opts', 'الجواب لازم يكون خيار مكتوب بالسؤال. إذا المقاطع بتذكر دوا أو اسم مش بالخيارات، اختار الخيار اللي من نفس الصنف أو إله نفس الآلية، واحكي بجملة إنهم نفس الصنف.'],
   // a past question with its answer beside it (owner, 2026-12-23, item 11)
   ['marked', 'سؤال معه جواب مكتوب أو معلّم (بالرسالة أو بالمرفق): حلّه إنت من المقاطع أول، وبعدين قارن. إذا طلع جوابك مختلف: سطر «الجواب المكتوب: …» وسطر «حسب الشرح: …» وليش مختلفين مع رقم المقطع. الجواب المكتوب مش إثبات: إذا المقاطع ما بتحسمه، احكي إنه مش مؤكد.'],
@@ -433,6 +437,7 @@ const SOLVED = [
   `إذا الأسئلة بالمرفق محلولة (جنبها ${PICKED} أو خيار معلّم أو مكتوب)، أو الطالب سأل إذا حلّه صح: هو بدو يعرف حلّه صح ولا لأ، مش شرح الموضوع. حلّ كل سؤال إنت أول من الصورة نفسها، وبعدين قارن باختياره، وما تفترض إنه صح.`,
   'أول سطر الحكم: «✅ حلّك كله صح» أو «❌ في غلط بـ …» مع العدد. وبعده سطر واحد لكل سؤال أو صف: ✅ أو ❌، اسمه، وليش بأقل من 12 كلمة؛ والغلط معه الجواب الصح. ما تعرّف المصطلحات وما توصف الرسومات. حكم واحد واضح، مش «أو».',
   // (2026-12-23: a right match was called wrong for a finer name that was not among the choices)
+  BY_SENSE,
   'الجواب الصح لازم يكون من الخيارات الموجودة بالسؤال نفسه: ما تغلّط اختيار لأنه في اسم أدق مش بالقائمة. بالتوصيل جرّب كل الخيارات على كل الصفوف قبل ما تحكم: صف غلط يعني في خيار تاني من القائمة أنسب إله، واذكره. دائرة أو تظليل على جزء من الرسمة معناه إنه هو التغيير المقصود: احكم عليه هو، حتى لو في فروقات تانية. عدّ الكربون فيه من الصورة قبل السهم وبعده.',
 ].join('\n');
 // no model that sees answered in time: the answer stands on what was read of the drawing only
@@ -1861,8 +1866,8 @@ async function duckOf(path, body, env, now, ip, origin) {
   const check = !!body.check && !hway && (!mode || mode === 'again');
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
-  // v34: from before a source's «ممنوع» won, 2026-12-24. v33: answers kept without their sources, from before the exams left the library (2026-12-23), are not met again
-  const ck = await sha('v37|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  // v38: from before noRight(), 2026-12-24. v34: from before a source's «ممنوع» won, 2026-12-24. v33: answers kept without their sources, from before the exams left the library (2026-12-23), are not met again
+  const ck = await sha('v38|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = env.EXAM || (body && body.fresh) ? null : await cache.match(key);
   if (hit) { const j = await hit.json(); env.U.how = 'word'; return [200, { src, ...j, cached: true }]; }
@@ -2090,6 +2095,13 @@ async function duckOf(path, body, env, now, ip, origin) {
     };
     // it chose a thing that is not on the list
     if (!done && !mode && !hints && !page.length && offOptions(q, tr.a)) { const r = await again('الجواب السابق مش من الخيارات المكتوبة بالسؤال. اختار واحد منها: اللي من نفس صنف الدوا أو إله نفس الآلية. '); if (r && !offOptions(q, r.t.a)) { got = r.g; tr = r.t; } }
+    // it says no option is right: another provider solves it, and when that one finds none either, no verdict is given on his choice
+    const opts = `${qp}\n${seen}`;
+    if (!done && !mode && !hints && !page.length && noRight(opts, tr.a, PICKED)) {
+      const r = await again(`الجواب السابق ما طلّع ولا خيار صح، وهاد غلط: في خيار صح مكتوب بالسؤال. ${BY_SENSE} اذكر حرفه. `);
+      if (r && !noRight(opts, r.t.a, PICKED)) { got = r.g; tr = r.t; }
+      else if (pageOf(opts).items.length < 2) return [200, { ...none(q), a: NOT_SURE(en || isEn(q)), left: await back() }];
+    }
     // the second model changed the choice itself: the lines under it still argue for the first, so another provider writes it whole
     if (!done && story && !page.length && pickOf(raw) && pickOf(tr.a) !== pickOf(raw)) { const r = await again(); if (r) { got = r.g; tr = r.t; } }
     if (canWeb && !done) { const r = await seek(lost(tr.a, { dose: tr.lost, noDrug: tr.noDrug }), tr.a); if (r) return r; }
