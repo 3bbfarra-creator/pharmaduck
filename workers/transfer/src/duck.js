@@ -1343,7 +1343,7 @@ const REP_DAY = 20;
 // stays (owner: «ما تمسح الجداول كلها»). shortcut: kept answers live a week, so this can go after 2026-12-31
 const REDO = /^(calcx|exam|deck|deckfill|ptitle|pwrite)$/;
 const PAGED = /(?:^|\s)\d{1,3}\s*[.)]\s.*\s\d{1,3}\s*[.)]\s/;   // a page of questions, on one line
-const redoneOf = (q, mode = '') => (REDO.test(mode) || riskyOf(mode, q) || asksOf(q).length > 1 || /metformin|glucophage|ميتفورمين|جلوكوفاج/i.test(q) ? '|g1224c' : markedOf(q) ? '|m1224' : caseOf(q) ? '|c1224' : /methadone|ميثادون|\bNn\b/i.test(q) ? '|f1223o' : '') + (!mode && PAGED.test(q) ? '|p1224b' : '');
+const redoneOf = (q, mode = '') => (REDO.test(mode) || riskyOf(mode, q) || asksOf(q).length > 1 || /metformin|glucophage|ميتفورمين|جلوكوفاج/i.test(q) ? '|g1224c' : markedOf(q) ? '|m1224b' : caseOf(q) ? '|c1224' : /methadone|ميثادون|\bNn\b/i.test(q) ? '|f1223o' : '') + (!mode && PAGED.test(q) ? '|p1224b' : '');
 export const sameQ = async (q) => new Request('https://duck.cache/same1/' + (await sha(q.split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(fold).join(' ') + '|' + q.replace(/[\p{L}\s؟?!,،]/gu, '') + (enAsked(q) ? '|en' : '') + redoneOf(q))));
 /* The message was asked before (owner, 2026-12-23: «الأسئلة المتشابهة بالمعنى تنجاوب من المحفوظ»): `r` the kept answer, in the same words or the same
    meaning (duckSame.js), `l` close ones, for suggestions. Not for a dose or a patient, here or in what was said before, nor for a message
@@ -2126,8 +2126,8 @@ async function duckOf(path, body, env, now, ip, origin) {
       }
       if (b !== tr.a) { const lc = lineCheck(b, at, own, isDoseNote); tr = { ...tr, a: lc.a, chk: { ...tr.chk, lines: lc.lines, ...(web || web2 ? {} : { v: lc.v }), nums: numCheck(lc.a, [q, ...at.map((d) => `${d.h} ${d.t}`), own].join('\n')) } }; }
     }
-    const mk = !mode && !hints && !page.length && tr.chk && tr.chk.v === 'site' ? markedLine(q, tr.a, pickOf(tr.a), en || isEn(q)) : '';
-    if (mk) tr = { ...tr, a: `${tr.a.trimEnd()}\n${mk}`, chk: { ...tr.chk, lines: tr.chk.lines ? [...tr.chk.lines, ''] : tr.chk.lines } };
+    const mk = !mode && !hints && !page.length && tr.chk && tr.chk.v === 'site' ? markedLine(q, tr.a, tr.chk.lines, pickOf(tr.a), en || isEn(q)) : null;
+    if (mk) tr = { ...tr, a: mk.a, chk: { ...tr.chk, lines: mk.lines } };
     out = { ...(src2 ? { src: srcOf(src2) } : {}), a: tr.a, by: got.by, chk: web && tr.chk ? { ...tr.chk, v: 'web' } : tr.chk };
     // nobody read it after the one who wrote it: a dose or a patient is not shown as sure, and not kept for the next student (owner, 2026-12-23)
     if (risky && !quoted && out.chk && !out.chk.ver) { out.chk = { ...out.chk, unrev: 1 }; keep = false; }
