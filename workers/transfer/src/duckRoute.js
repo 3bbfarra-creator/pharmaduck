@@ -45,7 +45,7 @@ export const DOS = {
   web: 'search the internet: always when the student says to look on the internet, and for news, prices, new approvals or anything after 2025 that study notes cannot have',
   exam: 'a mock exam or quiz with several questions',
   cards: 'flashcards (question on one side, answer on the other); only when the student wants flashcards, not for points, notes or a way to memorise',
-  sum: 'a summary of a topic or chapter',
+  sum: 'a summary of a topic or chapter, or of a text the student pasted (shorter, its main points). Add "own":true when it is the pasted text itself, in this message or the one before it, that is to be summed up, and not a topic',
   table: 'a comparison table, only when the message itself asks for the result as a table; wanting to know how things differ, or which is better, is "answer"',
   flow: 'a diagram or flowchart',
   poster: 'a scientific poster',
@@ -140,7 +140,7 @@ function readOf(j, refs) {
     return { say: String(j.say).trim().slice(0, 400), quick: (Array.isArray(j.quick) ? j.quick : []).map((x) => str(x, 60)).filter(Boolean).slice(0, 3) };
   }
   const step = (x) => (x && x.do === 'edit' ? editOf(x, refs) : x && Object.hasOwn(DOS, x.do) ? { do: x.do, topic: str(x.topic, 200), n: Math.max(0, Math.min(60, Math.floor(+x.n) || 0)), ...(str(x.means, 300) ? { mean: str(x.means, 300) } : {}), ...(x.do === 'answer' ? wantsOf(x) : {}), ...(typeof x.att === 'boolean' ? { att: x.att } : {}),
-    ...(x.do === 'convert' && TO.includes(str(x.to, 5).toLowerCase()) ? { to: str(x.to, 5).toLowerCase() } : {}), ...(x.do === 'report' && str(x.who, 100) ? { who: str(x.who, 100) } : {}), ...(x.do === 'report' && str(x.num, 30) ? { num: str(x.num, 30) } : {}), ...(x.do === 'report' && ['s', 'l'].includes(x.size) ? { size: x.size } : {}), ...(x.do === 'table' && str(x.tbl, 60) ? { tbl: 1 } : {}) } : null);
+    ...(x.do === 'convert' && TO.includes(str(x.to, 5).toLowerCase()) ? { to: str(x.to, 5).toLowerCase() } : {}), ...(x.do === 'report' && str(x.who, 100) ? { who: str(x.who, 100) } : {}), ...(x.do === 'report' && str(x.num, 30) ? { num: str(x.num, 30) } : {}), ...(x.do === 'report' && ['s', 'l'].includes(x.size) ? { size: x.size } : {}), ...(x.do === 'table' && str(x.tbl, 60) ? { tbl: 1 } : {}), ...(x.do === 'sum' && x.own === true ? { own: 1 } : {}) } : null);
   if (typeof j.ask === 'string' && Array.isArray(j.opts)) {
     const opts = j.opts.map((o) => { const s = step(o); return s && o.t ? { ...s, t: str(o.t, 80) } : null; }).filter(Boolean).slice(0, 3);
     if (opts.length >= 2 && new Set(opts.map((o) => o.do)).size >= 2) return { ask: str(j.ask, 200), opts };
@@ -219,7 +219,8 @@ export function sureOf(q, b = {}) {
 
 // miss({ q, prev, what, did }): «شو ما فهم» · opt.exam: a developer's «امتحان الفهم», read afresh, uncounted and unlogged · opt.free(): the owner, no daily limit
 export async function route(body, env, now, bump, smart, miss, opt = {}) {
-  const q = str(body && body.q, 4000), dev = String((body && body.id) || '').replace(/[^a-z0-9]/gi, '').slice(0, 40);
+  // of a long pasted text, its two ends: the request is in one of them
+  const q0 = str(body && body.q, 12000), q = q0.length > 4000 ? `${q0.slice(0, 2800)} … ${q0.slice(-1100)}` : q0, dev = String((body && body.id) || '').replace(/[^a-z0-9]/gi, '').slice(0, 40);
   if (q.length < 2 || !dev) return [200, { none: 1 }];
   // a page of questions and nothing else is to be answered: no model is asked (owner, 2026-12-24: one read it as «make an exam»)
   const page = body.file ? { head: '', items: [] } : pageOf(body.q);
@@ -232,7 +233,7 @@ export async function route(body, env, now, bump, smart, miss, opt = {}) {
   const refs = cards.map((x) => x.ref);
   const mem = str(body.mem, 1500), how = str(body.how, 160), hint = str(body.hint, 20), file = str(body.file, 5).replace(/[^a-z]/g, '');
   const a0 = body.att && typeof body.att === 'object' ? body.att : null, att = a0 ? { k: a0.k === 'img' ? 'picture' : 'file', n: str(a0.n, 120), head: str(a0.head, 300), hits: (Array.isArray(a0.hits) ? a0.hits : []).slice(0, 8).map((x) => str(x, 40)).join(', ') } : null;
-  const key = new Request('https://duck.cache/route/' + (await sha('v19|' + (att ? `${att.k} ${att.n} ${att.head} ${att.hits}|` : '') + mem + '|' + file + '|' + how + '|' + hint + '|' + q.toLowerCase() + '|' + h.map((x) => x.q + '>' + x.a).join('|') + '|' + cards.map((x) => x.ref + x.say).join('|'))));
+  const key = new Request('https://duck.cache/route/' + (await sha('v20|' + (att ? `${att.k} ${att.n} ${att.head} ${att.hits}|` : '') + mem + '|' + file + '|' + how + '|' + hint + '|' + q.toLowerCase() + '|' + h.map((x) => x.q + '>' + x.a).join('|') + '|' + cards.map((x) => x.ref + x.say).join('|'))));
   const hit = opt.exam ? null : await store.match(key);
   if (hit) return [200, await hit.json()];
   const day = new Date(now).toISOString().slice(0, 10);

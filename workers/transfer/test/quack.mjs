@@ -2204,6 +2204,23 @@ await item(126, 'the two proposals of the acceptance, read whole (2026-12-24)', 
     notice: PF.dedupe([{ k: 1, t: 'Correction: Use of PPIs' }, { k: 2, t: 'Use of PPIs' }]).length === 1,
     sample: !/منتظمة/.test(m.sample) && /المعايير/.test(m.sample) || m.sample, watch: m.ask[0].per !== 'آخر 3 أشهر' && !/خلال آخر/.test(m.ask[0].q), asked: /العمر؛ مدة المرض/.test(m.ask[1].q) && !m.vars.dep.includes('العوامل المرتبطة') || JSON.stringify([m.ask, m.vars]) });
 });
+await item(155, 'a pasted text is summed up from itself, in its own language, with no number it does not have (2026-12-24)', async () => {
+  const src = fs.readFileSync(path.join(WEB, 'lib/duckTools.js'), 'utf8').replace(/^import .*$/gm, '').replace(/^\/\*[\s\S]*?\*\//, ''), DT = await import('data:text/javascript,' + encodeURIComponent(src));
+  const ar = 'تغطي الشعاب المرجانية أقل من 0.1% من قاع المحيط، ومع ذلك تعيش فيها نحو 25% من الكائنات البحرية. يعيش المرجان مع طحالب دقيقة تزوده بمعظم طاقته عن طريق البناء الضوئي. وعندما ترتفع حرارة الماء درجة واحدة لعدة أسابيع يطرد المرجان هذه الطحالب ويصبح لونه أبيض، ولا يعني ذلك أنه مات.';
+  const en = 'Coral reefs cover less than 0.1% of the ocean floor, yet they support about 25% of all marine species. Corals live with microscopic algae that give them most of their energy through photosynthesis. When the water warms by one degree for several weeks, corals expel the algae and turn white, which does not mean that they are dead.';
+  const dose = 'Metformin is started at 500 mg twice daily with meals and is raised slowly. It should not be used when the eGFR is below 30 because lactic acid may build up. The dose is halved between 30 and 45, and it is stopped before a contrast study in patients with kidney disease.';
+  const B1 = DT.briefAsk, one = (q, main, verify) => ask({ q, mode: 'brief' }, { main, verify });
+  const r1 = await one(`لخصلي هالفقرة بنقاط:\n${ar}`, () => '- أقل من 0.1% من القاع، و25% من الكائنات.\n- الحرارة تطرد الطحالب، ولا يعني ذلك موته.'), sent = seen.map((x) => x.us).join('\n');
+  const now0 = Date.now; Date.now = () => now0() + 36000000;   // the other checks left models resting
+  let n = 0; const r2 = await one(`لخصلي هاد النص بنقاط:\n${en}`, () => (n++ ? '- Reefs cover under 0.1% of the floor and support 25% of species.' : '- الشعاب تغطي 0.1% وتعيش فيها 25% من الكائنات البحرية.'));
+  n = 0; const r3 = await one(`Summarize this in points:\n${en}`, () => (n++ ? '- Reefs support about 25% of species.' : '- Reefs support about 40% of species.'));
+  const rv = (us, sys) => (/^You compare a summary/.test(sys) ? JSON.stringify({ bad: [{ n: 2, why: 'lost not', fix: '- Not used when the eGFR is below 30.', quote: 'It should not be used when the eGFR is below 30' }] }) : '- Start 500 mg twice daily.\n- Used when the eGFR is below 30.');
+  const r4 = await one(`Summarize this in points:\n${dose}`, rv), r5 = await one(`Summarize this in points:\n${dose}`, (us, sys) => (/^You compare a summary/.test(sys) ? null : '- Start 500 mg twice daily.'));
+  const r6 = await ask({ q: 'لخصها بنقاط', mode: 'brief', doc: ar }, { main: () => '- الشعاب أقل من 0.1% من القاع.' }), r7 = await ask({ q: `${ar} `.repeat(16) }, { main: () => 'x' }); Date.now = now0;
+  return all({ asks: B1(`لخصلي هالفقرة بنقاط:\n${ar}`) && B1(`${ar}\nلخصها بنقاط`) && B1(`Summarize this paragraph in bullet points: ${en}`), nots: !B1('لخصلي الـ statins') && !B1(`لخصلي هالفقرة واعملي كويز عليها:\n${ar}`) && !B1(ar) && !DT.hasText('لخصلي شابتر الـ heart failure بنقاط'),
+    ar: /25%/.test(r1.a) && r1.chk.v === 'text' && !r1.chk.nums.length && !r1.src.length && r1.used === 1 && sent.includes('الشعاب المرجانية') && !/المقاطع/.test(sent), en: /^- Reefs cover/.test(r2.a), num: /25%/.test(r3.a) && !/40/.test(r3.a),
+    not: /Not used when/.test(r4.a) && !r4.chk.unrev, unrev: r5.chk.unrev === 1, before: /0\.1%/.test(r6.a), long: r7.status === 400 && r7.error === 'long' });
+});
 
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, 500)}`}`));
