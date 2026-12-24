@@ -2056,7 +2056,7 @@ await item(153, 'a page: a question written back with no answer, one that lost i
 });
 await item(154, 'a past question that came with its answer: when ours is another, the written one is shown beside it (owner, 11 ج)', async () => {
   const P = await from(path.join(SRC, 'duckParts.js')), o = 'A) Naloxone B) N-acetylcysteine C) Flumazenil D) Atropine', of = (q) => (P.markedOf(q) || [''])[0], now0 = Date.now; Date.now = () => now0() + 36000000;
-  const code = all({ his: of('سؤال سابق جوابه C: The antidote is: ' + o) === 'C', end: of('The antidote is: ' + o + '. Answer: C') === 'C', best: of('What is the best answer? ' + o) === '', which: of('Which answer is a fact about it? ' + o) === '', same: P.markedLine('جوابه B: x ' + o, 'الجواب: B) x', 'B', false) === '' });
+  const code = all({ his: of('سؤال سابق جوابه C: The antidote is: ' + o) === 'C', end: of('The antidote is: ' + o + '. Answer: C') === 'C', best: of('What is the best answer? ' + o) === '', which: of('Which answer is a fact about it? ' + o) === '', same: P.markedLine('جوابه B: x ' + o, 'الجواب: B) x', [''], 'B', false) === null, wrong: (P.markedLine('جوابه C: x ' + o, 'الجواب: B) x\nالجواب المكتوب: B', ['ok', ''], 'B', false) || { a: '' }).a === 'الجواب: B) x\nالجواب المكتوب مع السؤال: C) Flumazenil، بس حسب الشرح هو B.' });
   if (code !== true) return code;
   try {
     const go = async (l) => (await ask({ q: `سؤال سابق جوابه ${l}: Which drug blocks NKCC2? A) Furosemide B) Hydrochlorothiazide C) Mannitol`, ids: near(/furosemide/i).slice(0, 2), study: 1 }, { verify: '{"bad":[]}', main: 'الجواب: A) Furosemide [1].' })).a, b = await go('B'), same = await go('A');

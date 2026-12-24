@@ -148,9 +148,12 @@ export function markedOf(q) {
   }
   return null;
 }
-export function markedLine(q, a, mine, en) {
+const WROTE = /^[\s*•-]*(?:الجواب المكتوب|(?:the )?(?:written|given|marked) answer|answer (?:given|written|marked))/i;
+// the answer with that line in it, written here and not by the model: one wrote «الجواب المكتوب: B» of a C. `lines`: the check of each line, kept in step
+export function markedLine(q, a, lines, mine, en) {
   const m = markedOf(q), o = optionsOf(q).find((x) => x.l === mine);
-  if (!m || !o || m[0] === mine || /الجواب المكتوب|written answer|answer (?:given|written|marked|in the file)/i.test(a)) return '';
-  const w = m[1].replace(/\s*(?:answer|الجواب).*$/i, '').replace(/[.\s]+$/, '');
-  return en ? `The answer written with the question is ${m[0]}) ${w}; by the notes it is ${mine}.` : `الجواب المكتوب مع السؤال: ${m[0]}) ${w}، بس حسب الشرح هو ${mine}.`;
+  if (!m || !o || m[0] === mine) return null;
+  const w = m[1].replace(/\s*(?:answer|الجواب).*$/i, '').replace(/[.\s]+$/, ''), ls = String(a).trimEnd().split('\n'), on = ls.map((l) => !WROTE.test(l));
+  const say = en ? `The answer written with the question is ${m[0]}) ${w}; by the notes it is ${mine}.` : `الجواب المكتوب مع السؤال: ${m[0]}) ${w}، بس حسب الشرح هو ${mine}.`;
+  return { a: [...ls.filter((_, k) => on[k]), say].join('\n'), lines: lines && [...lines.filter((_, k) => on[k] !== false), ''] };
 }
