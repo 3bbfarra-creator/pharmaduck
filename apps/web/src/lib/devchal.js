@@ -15,10 +15,18 @@ async function post(path, body) {
 }
 const CACHE = 'pd_dc_list_cache';
 const cached = () => { try { return JSON.parse(localStorage.getItem(CACHE) || '[]') || []; } catch { return []; } };
-export const listChallenges = () => post('/dc/list', token() ? { token: token() } : {}).then((j) => {
-  try { localStorage.setItem(CACHE, JSON.stringify(j.live || [])); } catch { /* blocked */ }
-  return j;
-});
+let shared = null;   // the last list asked for, { at, t: the token, p }
+export const listChallenges = () => {
+  const t = token(), p = post('/dc/list', t ? { token: t } : {}).then((j) => {
+    try { localStorage.setItem(CACHE, JSON.stringify(j.live || [])); } catch { /* blocked */ }
+    return j;
+  });
+  shared = { at: Date.now(), t, p };
+  p.catch(() => { if (shared && shared.p === p) shared = null; });
+  return p;
+};
+// the menu, the page and «ألعاب +» each need it: one request for a minute, not one each (owner, 2026-12-24)
+const listShared = () => (shared && shared.t === token() && Date.now() - shared.at < 60000 ? shared.p : listChallenges());
 /* «الرابط» (owner, 2026-12-23): the address of a page, game or challenge is the link its developer wrote (/c/library), else its
    slug. The slug stays its id everywhere else; realPath turns an open address back into the slug's. */
 export const linkOf = (m) => '/c/' + (m.link || m.slug);
@@ -61,6 +69,6 @@ export const gameTop = (slug) => post('/dc/top', { slug, id: devId(), ...(token(
 // the published challenges (for the hub's cards), with the trial ones for developers
 export function useLiveChallenges() {
   const [list, setList] = useState(cached);
-  useEffect(() => { let live = true; listChallenges().then((j) => { if (live) setList(withTrial(j.live, j.trial)); }).catch(() => {}); return () => { live = false; }; }, []);
+  useEffect(() => { let live = true; listShared().then((j) => { if (live) setList(withTrial(j.live, j.trial)); }).catch(() => {}); return () => { live = false; }; }, []);
   return list;
 }
