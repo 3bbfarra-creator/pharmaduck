@@ -576,10 +576,10 @@ const DRAWN = /(?:random|systematic|cluster|stratif|stage)[^.]*(?:sampl|drawn|se
 const STAFF = /pharmacist|dispenser|physician|doctor|nurse|staff|technician|professional|personnel|صيادل|صيدلي(?!ات|ة)|أطباء|طبيب|ممرض|عاملين|كادر/i;
 const READERS = /student|pharmacist|physician|doctor|nurse|teacher|طلب[ةه]|طلاب|صيادل|صيدلي(?!ات|ة)|أطباء|ممرض|معلم/i;
 function surveyOf(o, j, d) {
-  const ar = d.lang === 'ar', x = j.sites || {}, asked = str(((Array.isArray(j.ask) ? j.ask : [])[0] || {}).who, 110) || d.pop || '', kind = str(x.kind, 60).replace(/\d+/g, '').trim();
+  const ar = d.lang === 'ar', x = j.sites || {}, asked = str(((Array.isArray(j.ask) ? j.ask : [])[0] || {}).who, 110) || d.pop || '', kind = str(x.kind, 120).replace(/\d+/g, '').trim();
   if (kind) {
     // one who works at the site answers for it: a pharmacy has one or two pharmacists, not fifteen
-    o.sites = { staff: STAFF.test(asked), kind, areas: Array.from(new Set((Array.isArray(x.areas) ? x.areas : []).map((y) => str(y, 40)).filter((y) => y && !/\d/.test(y)))).slice(0, 16), from: str(x.from, 140).replace(/[.]+$/, '').replace(/^(?!the\s|an?\s)([A-Za-z])(?=[a-z])/i, (_, c) => (ar ? c : `the ${c.toLowerCase()}`)) };
+    o.sites = { staff: STAFF.test(asked), kind, areas: Array.from(new Set((Array.isArray(x.areas) ? x.areas : []).map((y) => str(y, 40)).filter((y) => y && !/\d/.test(y)))).slice(0, 16), from: str(x.from, 140).replace(/[.]+$/, '').replace(/^(?!the\s|an?\s)([A-Za-z])(?=([a-z]+))/i, (_, c, w) => (ar ? c : `the ${/(?:ian|ese|ish)$/.test(w) ? c : c.toLowerCase()}`)) };
     if (o.sites.areas.length < 2) o.sites.areas = [];
     else { const g = GOVS.filter(([re]) => re.test(d.place || '')); if (g.length) o.sites.areas = g.flatMap((y) => y[ar ? 2 : 1]); }
     // the numbers of places are the printed ones
