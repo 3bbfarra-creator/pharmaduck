@@ -1179,11 +1179,12 @@ async function find(env, origin, { q, parts = [], ids = [], more = '' }) {
     const strict = await library(env, q, 0, origin);
     return Object.assign(await widen(env, [...notes.slice(0, parts.length > 1 ? 7 : MAX_IDS), ...(strict.length ? strict : near.slice(0, 1))], lines.join(' ')), { poor: true });
   }
-  // the small model may drop the obvious one: what the words and the meaning both put first always stays
-  const sure = sems[0].length && ids.slice(0, 2).includes(sems[0][0].i) ? cands.findIndex((d) => d.i === sems[0][0].i) : -1;
-  if (sure >= 0 && !use.includes(sure)) use = [...use.slice(0, max - 1), sure];
-  // slides only, though the notes' first section leads the search too: the site's own words stay beside them
-  if (use.length && notes.length && !use.some((k) => k < notes.length)) use = [0, ...use.slice(0, max - 1)];
+  // the small model drops the obvious one now and then («aluminum hydroxide» with its own section first, 2026-12-24): the words' first
+  // two and the meaning's first always stay, and the model that writes tells which of them answers
+  if (use.length) {
+    const sure = [...ids.slice(0, 2), ...sems[0].slice(0, 1).map((d) => d.i)].map((i) => cands.findIndex((d) => d.i === i)).filter((k, n, l) => k >= 0 && l.indexOf(k) === n && !use.includes(k));
+    use = [...use.slice(0, max - sure.length), ...sure];
+  }
   if (hers.length) use = [...cands.flatMap((d, k) => (hers.includes(d.i) ? [k] : [])), ...use.filter((k) => !hers.includes(cands[k].i))].slice(0, max + 1);
   return Object.assign(await widen(env, use.map((k) => cands[k]), lines.join(' ')), { poor });
 }
