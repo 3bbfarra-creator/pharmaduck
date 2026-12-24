@@ -195,19 +195,20 @@
   const EASE = 'cubic-bezier(.2,.8,.2,1)', POP = 'cubic-bezier(.3,1.6,.4,1)', played = new Set();
   const calm = () => document.documentElement.classList.contains('pd-lowpower') || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   const go = (el, frames, duration, delay, easing, o) => el && el.animate(frames, Object.assign({ duration, delay: delay || 0, easing: easing || EASE, fill: 'backwards' }, o));
+  const pale = () => /pd-(light|dusk)\b/.test(document.documentElement.className);   // on these two what waits its turn has to be a bit clearer
   const MOVE = {
     steps(el) {
       const li = [...el.children], gap = Math.min(480, 2900 / li.length);   // a list longer than six is not waited for
       li.forEach((x, i) => {
         go(x.querySelector('.nb-i'), [{ transform: 'scale(.3)', opacity: 0.2 }, { transform: 'none', opacity: 1 }], 380, i * gap, POP);
-        [x.querySelector('.nb-ar'), x.querySelector('.nb-chip')].forEach((t) => go(t, [{ transform: 'translateX(10px)', opacity: 0.15 }, { transform: 'none', opacity: 1 }], 380, i * gap));
+        [x.querySelector('.nb-ar'), x.querySelector('.nb-chip')].forEach((t) => go(t, [{ transform: 'translateX(10px)', opacity: pale() ? 0.35 : 0.15 }, { transform: 'none', opacity: 1 }], 380, i * gap));
         if (i < li.length - 1) go(x, [{ transform: 'scaleY(0)' }, { transform: 'none' }], gap / 2, i * gap + gap * 0.58, EASE, { pseudoElement: '::after' });
       });
     },
     flow(el) {
       const from = el.dir === 'ltr' ? -12 : 12, w = [...el.children].filter((x) => x.tagName === 'SPAN');
       w.forEach((x, i) => {
-        go(x, [{ opacity: 0.35, transform: 'none' }, { opacity: 1, transform: 'scale(1.13)', offset: 0.5 }, { opacity: 1, transform: 'none' }], 420, i * 330);
+        go(x, [{ opacity: pale() ? 0.5 : 0.35, transform: 'none' }, { opacity: 1, transform: 'scale(1.13)', offset: 0.5 }, { opacity: 1, transform: 'none' }], 420, i * 330);
         if (i < w.length - 1) go(x.nextElementSibling, [{ opacity: 0, transform: `translateX(${from}px)` }, { opacity: 1, transform: 'none' }], 240, i * 330 + 220);
       });
     },
@@ -302,10 +303,14 @@ html.pd-light .nb-i{color:#fff}
 .nb-steps.nb-wait>li::after{opacity:0}
 .nb-flow.nb-wait>span{opacity:.35}
 .nb-flow.nb-wait>i{opacity:0}
+html:is(.pd-light,.pd-dusk) .nb-wait>li>:is(.nb-ar,.nb-chip){opacity:.35}
+html:is(.pd-light,.pd-dusk) .nb-flow.nb-wait>span{opacity:.5}
 .nb-gleam{position:absolute;inset:0;background:linear-gradient(100deg,transparent 35%,rgba(255,255,255,.65) 50%,transparent 65%);transform:translateX(110%);pointer-events:none}
 @media print{.nb-wait *{opacity:1!important}}
 .nb-key{position:relative;overflow:hidden;display:flex;align-items:center;gap:12px;margin:0;padding:14px 16px;border-radius:14px;background:#3A3010;font-weight:600;line-height:1.75}
 html.pd-light .nb-key{background:#FFF5D6}
+html.pd-dusk .nb-key{background:#452C1B}
+html.pd-light .nb-gleam{background:linear-gradient(100deg,transparent 35%,rgba(245,158,11,.5) 50%,transparent 65%)}
 .nb-key>svg{flex:none;width:32px;height:32px;fill:none;stroke:#FACC15;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
 html.pd-light .nb-key>svg{stroke:#B7791F}
 .nb-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}

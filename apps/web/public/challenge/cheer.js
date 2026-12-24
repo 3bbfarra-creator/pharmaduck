@@ -14,6 +14,9 @@
   if (window.pdCheer) return;
   const GREEN = ['#34d399', '#a3e635', '#6EE7B7', '#bef264'];
   const GOLD = ['#FCD34D', '#FBBF24', '#FDE68A', '#34d399'];
+  const light = () => document.documentElement.classList.contains('pd-light');
+  // the pale feathers would be lost on the light theme
+  const DEEP = { '#34d399': '#059669', '#a3e635': '#65a30d', '#6EE7B7': '#10b981', '#bef264': '#84cc16', '#FCD34D': '#F59E0B', '#FBBF24': '#D97706', '#FDE68A': '#FBBF24' };
   const calm = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
     || document.documentElement.classList.contains('pd-lowpower');
   const feather = (c) => `<svg viewBox="0 0 22 22" width="22" height="22" aria-hidden="true"><path d="M3 19C5 9 11 3 20 2c-1 9-7 15-17 17z" fill="${c}"/><path d="M3 19L15 7" stroke="rgba(6,17,12,.35)" stroke-width="1.2" fill="none"/></svg>`;
@@ -27,7 +30,7 @@
     for (let i = 0; i < n; i++) {
       const box = document.createElement('div');
       box.style.cssText = `position:absolute;left:${x}px;top:${y}px;width:22px;height:22px;margin:-11px 0 0 -11px;will-change:transform,opacity`;
-      box.innerHTML = feather(cols[i % cols.length]);
+      box.innerHTML = feather(light() ? DEEP[cols[i % cols.length]] : cols[i % cols.length]);
       layer.appendChild(box);
       const a = (i / n) * Math.PI * 2 + Math.random() * 0.5;
       const d = spread * (0.55 + Math.random() * 0.6);
@@ -65,7 +68,7 @@
 [class^="pd"][class*="-lvls"]{--rd:min(4.2vw,18px)}
 @media (min-width:641px){[class^="pd"][class*="-lvls"]{--rd:12px}[class^="pd"][class*="-lvls"]>button{padding-inline:2px!important}}
 button[class*="-lv"][data-play]:not(:first-child)::before{content:"";position:absolute;top:calc(50% - 3.5px);inset-inline-start:calc(-1*var(--rd) - 1px);width:var(--rd);height:7px;background:var(--pd-accent,#34d399);pointer-events:none}
-button[class*="-lv"][data-play].locked::before{background:currentColor;opacity:.35}
+button[class*="-lv"][data-play].locked::before{background:currentColor;opacity:.5}
 button[class*="-lv"][data-play].pd-noroad::before{display:none}
 [class$="-hearts"]{display:flex;align-items:center;justify-content:center;gap:8px;min-height:36px!important}
 [class$="-hearts"]>span{line-height:0}[class$="-hearts"]>.lost{filter:none!important;opacity:1!important}
@@ -89,13 +92,13 @@ button[class*="-lv"][data-play].pd-noroad::before{display:none}
     const m = h && big && /^(?:(\d+)% · (.+)|(خلّصت الامتحان): (\d+)%)$/.exec(h.textContent.trim());
     if (!m) return 0;
     const pct = +(m[1] || m[4]);
-    const col = pct >= 90 ? '#34d399' : pct >= 80 ? '#84cc16' : pct >= 70 ? '#eab308' : pct >= 60 ? '#fb923c' : '#f87171';
+    const col = pct >= 90 ? (light() ? '#059669' : '#34d399') : pct >= 80 ? (light() ? '#65a30d' : '#84cc16') : pct >= 70 ? '#eab308' : pct >= 60 ? '#fb923c' : '#f87171';
     h.textContent = m[2] || m[3];
     big.removeAttribute('aria-hidden');
     big.setAttribute('role', 'img'); big.setAttribute('aria-label', `${pct}%`);
     big.innerHTML = `<span style="position:relative;display:inline-grid;place-items:center"><svg viewBox="0 0 120 120" width="126" height="126" aria-hidden="true" style="display:block;transform:rotate(-90deg)">
       <circle cx="60" cy="60" r="50" fill="none" stroke="currentColor" stroke-opacity=".13" stroke-width="11"/>
-      <circle class="pd-ring" cx="60" cy="60" r="50" fill="none" stroke="${col}" stroke-width="11" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="${100 - pct}"${pct ? '' : ' opacity="0"'}/></svg>
+      <circle class="pd-ring pd-keep" cx="60" cy="60" r="50" fill="none" stroke="${col}" stroke-width="11" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="${100 - pct}"${pct ? '' : ' opacity="0"'}/></svg>
       <b dir="ltr" style="position:absolute;font-size:28px;font-weight:700;line-height:1"><span>${pct}</span>%</b></span>`;
     const q = big.querySelector('b span');
     if (!go(big.querySelector('.pd-ring'), [{ strokeDashoffset: 100 }, { strokeDashoffset: 100 - pct }], 1100)) return 0;
@@ -190,7 +193,7 @@ button[class*="-lv"][data-play].pd-noroad::before{display:none}
       now.add(k);
       if (ok && !b.querySelector('.pd-tick')) {
         b.style.display = 'flex'; b.style.alignItems = 'center'; b.style.gap = '10px';
-        b.insertAdjacentHTML('beforeend', '<svg class="pd-tick" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="var(--pd-accent,#34d399)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;margin-inline-start:auto"><path d="M4 12.5 10 18 20 6" pathLength="1" stroke-dasharray="1"/></svg>');
+        b.insertAdjacentHTML('beforeend', `<svg class="pd-tick" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="${light() ? '#059669' : '#34d399'}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;margin-inline-start:auto"><path d="M4 12.5 10 18 20 6" pathLength="1" stroke-dasharray="1"/></svg>`);
         if (first) go(b.querySelector('.pd-tick path'), [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], 380, 680 - wait);
       }
       if (!first) continue;

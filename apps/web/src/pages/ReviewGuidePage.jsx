@@ -565,8 +565,9 @@ html.pd-light .rg .rg-pb i{background:#10b981}
 html.pd-light .rg .rg-menu{background:#fff;border-color:rgba(11,42,28,.14);box-shadow:0 20px 40px -20px rgba(16,90,60,.35)}
 html.pd-light .rg .rg-menu button:hover{background:rgba(11,42,28,.05)}
 html.pd-light .rg .rg-menu button.bad{color:#b91c1c}
-html.pd-light .rg .rg-path-dots::before{background:#CFE5DA}
-html.pd-light .rg .rg-pd-c{background:#CFE5DA}
+html.pd-dusk .rg .rg-path-dots::before,html.pd-dusk .rg .rg-pd:not(.done) .rg-pd-c{background:#4A3D63}
+html.pd-light .rg .rg-path-dots::before{background:#BCD9CB}
+html.pd-light .rg .rg-pd-c{background:#BCD9CB}
 html.pd-light .rg .rg-pd.done .rg-pd-c{background:#047857}
 html.pd-light .rg .rg-pd.sel{background:rgba(11,42,28,.05)}
 html.pd-light .rg .rg-path-steps,html.pd-light .rg .rg-file-l{background:#fff;border-color:rgba(11,42,28,.12)}

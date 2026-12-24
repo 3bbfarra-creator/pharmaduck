@@ -20,11 +20,11 @@ export function whenSeen(el, fn) {
 /* sparks around an element (the favourites star), on a layer of their own above the page */
 export function sparks(el, colour = '#FACC15', far = 62) {
   if (!el || isLowPower()) return;
-  const r = el.getBoundingClientRect();
+  const r = el.getBoundingClientRect(), c = document.documentElement.classList.contains('pd-light') ? '#D97706' : colour;   // pale gold is lost on white
   for (let i = 0; i < 8; i += 1) {
     const a = i * Math.PI / 4, d = document.createElement('i');
     d.setAttribute('aria-hidden', 'true');
-    d.style.cssText = `position:fixed;left:${r.left + r.width / 2 - 4}px;top:${r.top + r.height / 2 - 4}px;width:8px;height:8px;border-radius:50%;background:${colour};pointer-events:none;z-index:2147483000;opacity:0`;
+    d.style.cssText = `position:fixed;left:${r.left + r.width / 2 - 4}px;top:${r.top + r.height / 2 - 4}px;width:8px;height:8px;border-radius:50%;background:${c};pointer-events:none;z-index:2147483000;opacity:0`;
     document.body.appendChild(d);
     d.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${Math.cos(a) * far}px,${Math.sin(a) * far}px) scale(.2)`, opacity: 0 }],
       { duration: 620, delay: 240, easing: EASE }).onfinish = () => d.remove();
