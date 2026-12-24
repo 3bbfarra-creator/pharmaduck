@@ -58,7 +58,7 @@
     steps: (b) => `<ol class="nb-steps">${b.i.map(([ar, en], n) => `<li><span class="nb-i" aria-hidden="true">${n + 1}</span><span class="nb-ar">${tx(ar)}</span>${en ? `<span class="nb-chip" dir="ltr">${esc(en)}</span>` : ''}</li>`).join('')}</ol>`,
     terms: (b) => `<dl class="nb-terms">${b.i.map(([en, ar]) => `<dt dir="ltr">${tx(en)}</dt><dd>${tx(ar)}</dd>`).join('')}</dl>`,
     vs: (b) => `<div class="nb-tw"><table class="nb-vs${b.th.length > 2 ? ' nb-w3' : ''}"><thead><tr>${b.th.map((x) => `<th>${bi(x)}</th>`).join('')}</tr></thead><tbody>${b.rows.map((r) => `<tr>${r.map((x) => `<td>${bi(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`,
-    key: (b) => `<p class="nb-key"><span aria-hidden="true">🔑</span><span>${tx(b.b)}</span></p>`,
+    key: (b) => `<p class="nb-key"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7.5" cy="15.5" r="4"/><path d="M10.5 12.5 20 3m-4 4 3 3m-6 0 2 2"/></svg><span>${tx(b.b)}</span></p>`,
     chips: (b) => `<ul class="nb-chips">${b.i.map((x) => `<li>${bi(x)}</li>`).join('')}</ul>`,
     flow: (b) => {
       const en = b.i.every((x) => !/[؀-ۿ]/.test(x));
@@ -180,45 +180,42 @@
       <header>${o.n ? `<span class="nb-n">${o.n}</span>` : ''}<div><h3>${tx(s.h)}</h3>${s.en || s.sl ? `<span class="nb-sub" dir="ltr">${esc([s.en, s.sl ? `slides ${s.sl}` : ''].filter(Boolean).join(' · '))}</span>` : ''}</div>${SAY_OK ? `<button type="button" class="nb-say" data-nb-say="${reg(s)}" aria-label="اسمع الشرح" title="اسمع الشرح"><span class="nb-say-i" aria-hidden="true">🔊</span><span class="nb-say-t">اسمع</span></button>` : ''}</header>
       ${s.idea ? `<p class="nb-idea">${tx(s.idea)}</p>` : ''}
       ${head.map(block).join('')}
-      ${rest.length ? `<details class="nb-more pd-slide"${open ? ' open' : ''}><summary><span class="nb-closed">كمّل القسم · ${rest.length} ${rest.length === 1 ? 'جزء' : rest.length === 2 ? 'جزأين' : 'أجزاء'}</span><span class="nb-opened">طيّ القسم</span></summary><div class="pd-fold"><div>${rest.map(block).join('')}</div></div></details>` : ''}
+      ${rest.length ? `<details class="nb-more pd-slide"${open ? ' open' : ''}><summary><span class="nb-closed">كمّل القسم · ${rest.length} ${rest.length === 1 ? 'جزء' : rest.length === 2 ? 'جزأين' : 'أجزاء'}</span><span class="nb-opened">طيّ القسم</span><i class="nb-chev" aria-hidden="true"></i></summary><div class="pd-fold"><div>${rest.map(block).join('')}</div></div></details>` : ''}
       ${s.scene ? `<div class="nb-scene" data-nb-scene="${esc(s.scene)}"><button type="button" class="nb-scene-go"><span aria-hidden="true">▶</span><span>شوف كيف بيصير<small>Watch it happen</small></span></button></div>` : ''}
       ${ecgDoor(s.ecg)}
       ${o.after || ''}
     </section>`;
   }
 
-  /* 2026-12-24 (owner): the steps light up one after another with the line running down to the next, a dot walks the flow's
-     words and colours each, and the key turns once with a gleam over its card. Each block plays when it is reached by
-     scrolling, once a visit (known by its words, since a screen is drawn again and again). A new block announces itself
-     with an empty CSS animation (nbIn), so whoever draws notes needs no code; none of this runs under reduced motion. */
-  const EASE = 'cubic-bezier(.2,.8,.2,1)', played = new Set();
+  /* 2026-12-24 (owner: «نفس ما هو موجود بالارتفاكت بالزبط»): the motions of his page «اقتراحات أنيميشن PharmaDuck», same keyframes
+     and times. The steps light up one after another with a line coming down to the next, the arrows of a flow run from word
+     to word, and the key turns once with a gleam over its card. Each block plays when it is reached by scrolling, once a
+     visit (known by its words, since a screen is drawn again and again). A new block announces itself with an empty CSS
+     animation (nbIn), so whoever draws notes needs no code; none of this runs under reduced motion. */
+  const EASE = 'cubic-bezier(.2,.8,.2,1)', POP = 'cubic-bezier(.3,1.6,.4,1)', played = new Set();
   const calm = () => document.documentElement.classList.contains('pd-lowpower') || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
-  const go = (el, frames, duration, delay, o) => el && el.animate(frames, Object.assign({ duration, delay: delay || 0, easing: EASE, fill: 'backwards' }, o));
+  const go = (el, frames, duration, delay, easing, o) => el && el.animate(frames, Object.assign({ duration, delay: delay || 0, easing: easing || EASE, fill: 'backwards' }, o));
+  const pale = () => /pd-(light|dusk)\b/.test(document.documentElement.className);   // on these two what waits its turn has to be a bit clearer
   const MOVE = {
     steps(el) {
-      const li = [...el.children], gap = Math.min(420, 1900 / li.length);
+      const li = [...el.children], gap = Math.min(480, 2900 / li.length);   // a list longer than six is not waited for
       li.forEach((x, i) => {
-        go(x.querySelector('.nb-i'), [{ transform: 'scale(.3)', opacity: 0.25 }, { transform: 'none', opacity: 1 }], 380, i * gap, { easing: 'cubic-bezier(.3,1.6,.4,1)' });
-        [x.querySelector('.nb-ar'), x.querySelector('.nb-chip')].forEach((t) => go(t, [{ transform: 'translateX(10px)', opacity: 0.15 }, { transform: 'none', opacity: 1 }], 420, i * gap));
-        if (i < li.length - 1) go(x, [{ transform: 'scaleY(0)' }, { transform: 'none' }], gap, i * gap + gap * 0.4, { pseudoElement: '::after' });
+        go(x.querySelector('.nb-i'), [{ transform: 'scale(.3)', opacity: 0.2 }, { transform: 'none', opacity: 1 }], 380, i * gap, POP);
+        [x.querySelector('.nb-ar'), x.querySelector('.nb-chip')].forEach((t) => go(t, [{ transform: 'translateX(10px)', opacity: pale() ? 0.35 : 0.15 }, { transform: 'none', opacity: 1 }], 380, i * gap));
+        if (i < li.length - 1) go(x, [{ transform: 'scaleY(0)' }, { transform: 'none' }], gap / 2, i * gap + gap * 0.58, EASE, { pseudoElement: '::after' });
       });
     },
     flow(el) {
-      const w = [...el.children].filter((x) => x.tagName === 'SPAN'), hop = Math.min(320, 950 / Math.max(1, w.length - 1));
-      const box = el.getBoundingClientRect(), at = w.map((x) => { const r = x.getBoundingClientRect(); return `translate(${r.left + r.width / 2 - box.left - 5}px,${r.top - box.top - 7}px)`; });
+      const from = el.dir === 'ltr' ? -12 : 12, w = [...el.children].filter((x) => x.tagName === 'SPAN');
       w.forEach((x, i) => {
-        go(x, [{ opacity: 0.4, transform: 'none' }, { opacity: 1, transform: 'scale(1.1)', offset: 0.45 }, { opacity: 1, transform: 'none' }], 420, i * hop);
-        go(x, [{ opacity: 0 }, { opacity: 0.16 }], 300, i * hop, { pseudoElement: '::before' });
+        go(x, [{ opacity: pale() ? 0.5 : 0.35, transform: 'none' }, { opacity: 1, transform: 'scale(1.13)', offset: 0.5 }, { opacity: 1, transform: 'none' }], 420, i * 330);
+        if (i < w.length - 1) go(x.nextElementSibling, [{ opacity: 0, transform: `translateX(${from}px)` }, { opacity: 1, transform: 'none' }], 240, i * 330 + 220);
       });
-      if (w.length < 2) return;
-      const dot = document.createElement('b'); dot.className = 'nb-dot'; dot.setAttribute('aria-hidden', 'true'); el.appendChild(dot);
-      const a = go(dot, at.map((transform) => ({ transform })), hop * (w.length - 1), 0, { easing: 'linear' });
-      a.onfinish = a.oncancel = () => dot.remove();
     },
     key(el) {
-      go(el.firstElementChild, [{ transform: 'none' }, { transform: 'rotate(-85deg)', offset: 0.5 }, { transform: 'none' }], 800);
+      go(el.firstElementChild, [{ transform: 'rotate(0)' }, { transform: 'rotate(-85deg)', offset: 0.5 }, { transform: 'rotate(0)' }], 800);
       const g = document.createElement('i'); g.className = 'nb-gleam'; g.setAttribute('aria-hidden', 'true'); el.appendChild(g);
-      const a = go(g, [{ transform: 'translateX(-120%) skewX(-18deg)' }, { transform: 'translateX(420%) skewX(-18deg)' }], 900, 80);
+      const a = go(g, [{ transform: 'translateX(-110%)' }, { transform: 'translateX(110%)' }], 900, 350);
       a.onfinish = a.oncancel = () => g.remove();
     }
   };
@@ -283,10 +280,10 @@ b.nb-m{display:inline;font-size:inherit;margin:0}
 .nb-kref{text-align:left;margin-top:2px}
 .nb-chip{flex:none;max-width:48%;padding:2px 9px;border-radius:99px;border:1px solid var(--pd-line-2);background:var(--nb-chipbg);font:600 11.5px/1.6 Inter,system-ui,sans-serif;color:var(--pd-muted);text-align:left;overflow-wrap:anywhere;unicode-bidi:isolate}
 .nb-steps{list-style:none;margin:0;padding:0}
-.nb-steps li{position:relative;display:flex;align-items:center;gap:10px;padding:6px 0;padding-inline-start:32px;min-height:38px}
-.nb-i{position:absolute;inset-inline-start:0;top:8px;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--pd-accent);background:var(--pd-bg);color:var(--pd-accent);font-size:11.5px;font-weight:800;z-index:1}
-html.pd-light .nb-i{background:#fff}
-.nb-steps li:not(:last-child)::after{transform-origin:top;content:"";position:absolute;inset-inline-start:10.5px;top:30px;bottom:-8px;width:1.5px;background:var(--pd-accent);opacity:.35}
+.nb-steps li{position:relative;display:flex;align-items:center;gap:10px;padding:7px 0;padding-inline-start:37px;min-height:42px}
+.nb-i{position:absolute;inset-inline-start:0;top:7px;display:grid;place-items:center;width:27px;height:27px;border-radius:50%;background:var(--pd-accent);color:#06110c;font-size:14px;font-weight:700;z-index:1}
+html.pd-light .nb-i{color:#fff}
+.nb-steps li:not(:last-child)::after{transform-origin:top;content:"";position:absolute;inset-inline-start:12px;top:34px;bottom:-7px;width:3px;background:var(--pd-accent)}
 .nb-ar{flex:1;line-height:1.65;font-size:15px}
 .nb-terms{display:grid;grid-template-columns:minmax(0,auto) 1fr;gap:7px 12px;margin:0;align-items:baseline}
 .nb-terms dt{justify-self:start;max-width:42vw;font-weight:700;color:var(--nb-blue);font-size:14px;line-height:1.5;unicode-bidi:isolate;overflow-wrap:anywhere}
@@ -302,37 +299,40 @@ html.pd-light .nb-i{background:#fff}
 .nb-steps,.nb-flow,.nb-key{animation:nbIn .01s}
 @keyframes nbIn{from{outline-color:transparent}to{outline-color:transparent}}
 .nb-wait>li>.nb-ar,.nb-wait>li>.nb-chip{opacity:.15}
-.nb-wait>li>.nb-i{opacity:.25}
-.nb-flow.nb-wait>span{opacity:.4}
-.nb-flow.nb-wait>span::before{opacity:0}
-.nb-dot{position:absolute;left:0;top:0;width:10px;height:10px;border-radius:50%;background:var(--pd-accent);pointer-events:none}
-.nb-gleam{position:absolute;inset:0 auto 0 0;width:30%;background:linear-gradient(90deg,transparent,rgba(253,230,138,.38),transparent);pointer-events:none}
+.nb-wait>li>.nb-i{opacity:.2}
+.nb-steps.nb-wait>li::after{opacity:0}
+.nb-flow.nb-wait>span{opacity:.35}
+.nb-flow.nb-wait>i{opacity:0}
+html:is(.pd-light,.pd-dusk) .nb-wait>li>:is(.nb-ar,.nb-chip){opacity:.35}
+html:is(.pd-light,.pd-dusk) .nb-flow.nb-wait>span{opacity:.5}
+.nb-gleam{position:absolute;inset:0;background:linear-gradient(100deg,transparent 35%,rgba(255,255,255,.65) 50%,transparent 65%);transform:translateX(110%);pointer-events:none}
 @media print{.nb-wait *{opacity:1!important}}
-.nb-key{position:relative;overflow:hidden;display:flex;gap:10px;margin:0;padding:10px 12px;border-radius:14px;border:1px solid rgba(250,204,21,.35);background:rgba(250,204,21,.08);line-height:1.75}
-html.pd-light .nb-key{border-color:rgba(202,138,4,.35);background:rgba(250,204,21,.10)}
+.nb-key{position:relative;overflow:hidden;display:flex;align-items:center;gap:12px;margin:0;padding:14px 16px;border-radius:14px;background:#3A3010;font-weight:600;line-height:1.75}
+html.pd-light .nb-key{background:#FFF5D6}
+html.pd-dusk .nb-key{background:#452C1B}
+html.pd-light .nb-gleam{background:linear-gradient(100deg,transparent 35%,rgba(245,158,11,.5) 50%,transparent 65%)}
+.nb-key>svg{flex:none;width:32px;height:32px;fill:none;stroke:#FACC15;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+html.pd-light .nb-key>svg{stroke:#B7791F}
 .nb-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
 .nb-bi{display:inline-flex;flex-direction:column;align-items:flex-start;vertical-align:middle;line-height:1.35;gap:1px}
 .nb-bien{font-size:.8em;opacity:.66;font-weight:500;unicode-bidi:isolate}
 .nb-chips li{padding:4px 11px;border-radius:99px;background:var(--nb-chipbg);border:1px solid var(--pd-line);font-size:13.5px;line-height:1.55}
-.nb-flow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0}
-.nb-flow span{padding:4px 11px;border-radius:10px;border:1px solid var(--pd-line-2);background:var(--nb-chipbg);font-weight:600;font-size:13.5px}
-.nb-flow{position:relative}
-.nb-flow>span{position:relative}
-.nb-flow>span::before{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--pd-accent);opacity:.16;pointer-events:none}
-.nb-flow i{font-style:normal;color:var(--pd-accent);font-weight:800}
+.nb-flow{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:0}
+.nb-flow>span{padding:8px 12px;border-radius:12px;border:1px solid var(--pd-line-2);background:var(--pd-bg);font-weight:600;font-size:14px}
+html.pd-light .nb-flow>span{background:#fff}
+.nb-flow i{font-style:normal;color:var(--pd-accent);font-weight:700}
 .nb-pts{margin:0;padding:0;list-style:none}
 .nb-pts li{position:relative;padding-inline-start:16px;margin:6px 0;line-height:1.75;font-size:14.5px}
 .nb-pts li::before{content:"";position:absolute;inset-inline-start:2px;top:.72em;width:6px;height:6px;border-radius:50%;background:var(--pd-accent)}
 .nb-more{margin-top:8px}
-.nb-more>summary{list-style:none;display:flex;justify-content:center;padding:9px;border:1px dashed var(--pd-line-2);border-radius:12px;color:var(--pd-accent);font-size:14px;font-weight:700;cursor:pointer}
+.nb-more>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border:1px solid var(--pd-line-2);border-radius:12px;background:var(--pd-bg);color:var(--pd-accent);font-size:14.5px;font-weight:700;cursor:pointer}
+html.pd-light .nb-more>summary{background:#fff}
+.nb-chev{width:9px;height:9px;margin-inline-end:4px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.nb-more[open]:not(:has(>.pd-fold.zero))>summary .nb-chev{transform:translateY(2px) rotate(225deg)}
 html.pd-light .nb-more>summary{color:#047857}
 .nb-more>summary::-webkit-details-marker{display:none}
 .nb-more .nb-opened,.nb-more[open] .nb-closed{display:none}
 .nb-more[open] .nb-opened{display:inline}
-.nb-more[open]>summary{margin-bottom:4px}
-.nb-more[open]{display:flex;flex-direction:column}
-.nb-more>.pd-fold{min-width:0}
-.nb-more[open]>summary{order:9;margin-top:10px}
 .nb-xp{display:grid;gap:6px;margin:6px 0 0;padding:0;list-style:none}
 .nb-xp li{padding:7px 10px;border-radius:12px;background:var(--nb-chipbg,rgba(255,255,255,.04));border:1px solid var(--pd-line);line-height:1.7;font-size:14px}
 .nb-xp .nb-chip{display:inline-block;max-width:none}

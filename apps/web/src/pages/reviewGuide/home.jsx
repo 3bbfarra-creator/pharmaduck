@@ -5,7 +5,7 @@
    2026-12-05 (owner): the group (board, invite link, shared project) is gone; the work stays on the student's device. */
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { BookLogo } from '@/components/PdUi';
-import { play } from '@/lib/anim';
+import { play, whenSeen } from '@/lib/anim';
 import { Check, ArrowLeft, Download, Copy, ChevronLeft } from 'lucide-react';
 import { REVIEW_TYPES, FRAMEWORKS, METHODS, methodOf, parseTitle, isExp } from '@/lib/reviewGuide/types.js';
 import { prismaMath, teamOf } from '@/lib/reviewGuide/checks.js';
@@ -105,11 +105,12 @@ export function MapView({ st, set, steps, open, openFile, fresh }) {
   useLayoutEffect(() => {
     const from = lastStage, box = road.current;
     lastStage = nowStage;
-    if (from == null || from >= nowStage || !box) return;
-    const n = STAGES.length - 1, duck = box.querySelector('.rg-duck');
-    play(box.querySelector('.rg-done'), [{ transform: `scaleX(${from / n})` }, { transform: `scaleX(${nowStage / n})` }], 950, 250, 'ease-in-out');
-    play(duck, [{ transform: `translateX(${from * -100}%)` }, { transform: `translateX(${nowStage * -100}%)` }], 950, 250, 'ease-in-out');
-    play(duck.firstElementChild, [0, -5, 0, -5, 0, -5, 0].map((y, i) => ({ transform: `translateY(${y}px) rotate(${i % 4 === 1 ? 8 : i % 4 === 3 ? -8 : 0}deg)` })), 950, 250, 'linear');
+    if (from == null || from >= nowStage || !box) return undefined;
+    const n = STAGES.length - 1, duck = box.querySelector('.rg-duck'), d = nowStage - from, w = duck.offsetWidth * d;
+    return whenSeen(box, () => {
+      play(box.querySelector('.rg-done'), [{ transform: `scaleX(${from / n})` }, { transform: `scaleX(${nowStage / n})` }], 1200, 150, 'linear');
+      play(duck.firstElementChild, Array.from({ length: 9 }, (_, i) => ({ transform: `translate(${w * (1 - i / 8)}px,${i % 2 ? -4 : 0}px) scaleX(-1) rotate(${i % 8 ? (i % 2 ? -9 : 9) : 0}deg)` })), 1200, 150, 'linear');
+    });
   }, [nowStage]);
   const [pick, setPick] = useState(null);
   const shownStage = pick == null ? nowStage : pick;
@@ -169,14 +170,14 @@ export function MapView({ st, set, steps, open, openFile, fresh }) {
       <div className="rg-path" aria-label="الطريق">
         <div className="rg-path-dots" ref={road}>
           <i className="rg-done" aria-hidden="true" style={{ transform: `scaleX(${nowStage / (STAGES.length - 1)})` }} />
-          <span className="rg-duck" aria-hidden="true" style={{ transform: `translateX(${nowStage * -100}%)` }}><span><BookLogo size={22} /></span></span>
+          <span className="rg-duck" aria-hidden="true" style={{ transform: `translateX(${nowStage * -100}%)` }}><span><BookLogo size={34} /></span></span>
           {STAGES.map((g, k) => {
             const d = stageDone(g);
             return (
-              <button key={g.t} type="button" className={`rg-pd${d ? ' done' : ''}${k === nowStage && !d ? ' now' : ''}${k === shownStage ? ' sel' : ''}`}
+              <button key={g.t} type="button" className={`rg-pd${d || k <= nowStage ? ' done' : ''}${k === nowStage && !d ? ' now' : ''}${k === shownStage ? ' sel' : ''}`}
                 aria-pressed={k === shownStage} onClick={() => setPick(k)}>
-                <span className="rg-pd-c">{d ? <Check size={14} strokeWidth={3} aria-hidden="true" /> : k + 1}</span>
-                <span className="rg-pd-t">{g.t}</span>
+                <span className="rg-pd-c" aria-hidden="true" />
+                <span className="rg-pd-t">{g.t}{d && <span className="sr-only"> (خلصت)</span>}</span>
               </button>
             );
           })}

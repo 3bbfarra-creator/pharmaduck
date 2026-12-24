@@ -7,7 +7,7 @@
    unregisters itself and reloads the page, so the site behaves as if this file never existed.
    (One visitor can also open https://pharmaduck.com/?nosw to remove it from their own browser.) */
 const KILL = false;
-const VERSION = 'v95a';   // v95a (2026-12-24): حركات الواجهة وMega Duck، و62 مشهد جديد بالشرح
+const VERSION = 'v95b';   // v95b (2026-12-24): حركات الواجهة زي الارتفاكت بالزبط، وواضحة بالثيمات الثلاثة · v95a (2026-12-24): حركات الواجهة وMega Duck، و62 مشهد جديد بالشرح
 
 const PAGES = `pd-pages-${VERSION}`;
 const ASSETS = `pd-assets-${VERSION}`;

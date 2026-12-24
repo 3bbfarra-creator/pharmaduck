@@ -9,7 +9,7 @@ import { getFileIcon, downloadFile } from '@/utils/fileActions';
 import { getCustomIcon } from '@/utils/iconMatcher';
 import { useLocalStats } from '@/hooks/useLocalStats';
 import { useLanguage } from '@/hooks/useLanguage';
-import { play, sparks, POP } from '@/lib/anim';
+import { play, sparks } from '@/lib/anim';
 
 const renderTextWithParens = (text) => {
   if (!text) return null;
@@ -152,14 +152,14 @@ const DlIcon = ({ done, ...p }) => {
   const svg = useRef(null);
   useEffect(() => {
     if (!done || !svg.current) return;
-    play(svg.current.querySelector('.a'), [{ transform: 'none', opacity: 1 }, { transform: 'translateY(9px)', opacity: 0 }], 300);
-    play(svg.current.querySelector('.v'), [{ strokeDashoffset: 24, opacity: 0 }, { strokeDashoffset: 24, opacity: 1, offset: 0.02 }, { strokeDashoffset: 0, opacity: 1 }], 360, 260);
+    play(svg.current.querySelector('.a'), [{ transform: 'none', opacity: 1 }, { transform: 'translateY(-3px)', opacity: 1, offset: 0.3 }, { transform: 'translateY(8px)', opacity: 0 }], 650, 200);
+    play(svg.current.querySelector('.v'), [{ strokeDashoffset: 1, opacity: 0 }, { strokeDashoffset: 0.9, opacity: 1, offset: 0.1 }, { strokeDashoffset: 0, opacity: 1 }], 380, 850);
   }, [done]);
   return (
-    <svg ref={svg} width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...p}>
-      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-      <path className="a" d="M12 15V3M7 10l5 5 5-5" opacity={done ? 0 : 1} />
-      {done && <path className="v" d="M6.5 9.5l4 4L18 5" strokeWidth="2.6" strokeDasharray="24" />}
+    <svg ref={svg} width={26} height={26} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...p}>
+      <path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" />
+      <path className="a" d="M12 3v11m-4-4 4 4 4-4" opacity={done ? 0 : 1} />
+      {done && <path className="v" d="m7 10 3.5 4L17 5" pathLength="1" strokeDasharray="1" />}
     </svg>
   );
 };
@@ -177,7 +177,7 @@ const FileCard = ({ file, index, viewMode = 'grid', onPreview }) => {
     const on = toggle(file);
     if (on) {
       const svg = e.currentTarget.querySelector('svg');
-      play(svg, [{ transform: 'scale(.6)' }, { transform: 'scale(1.3) rotate(18deg)', offset: 0.5 }, { transform: 'none' }], 480, 0, POP);
+      play(svg, [{ transform: 'scale(1)' }, { transform: 'scale(.6)', offset: 0.25 }, { transform: 'scale(1.3) rotate(18deg)', offset: 0.6 }, { transform: 'none' }], 600);
       sparks(svg);
     }
     toast(on ? t('pd.fav.added') : t('pd.fav.removed'));
@@ -205,7 +205,7 @@ const FileCard = ({ file, index, viewMode = 'grid', onPreview }) => {
       class: file.semester || file.year || t('common.general'),
       timestamp: new Date().toISOString()
     });
-    if (downloadFile(file.downloadLink || file.webViewLink, file.name)) { setGot(true); clearTimeout(gotT.current); gotT.current = setTimeout(() => setGot(false), 1800); }
+    if (downloadFile(file.downloadLink || file.webViewLink, file.name)) { setGot(true); clearTimeout(gotT.current); gotT.current = setTimeout(() => setGot(false), 3200); }
   };
 
   /* list view = a compact 72px row (approved 2026-11-18): type badge, the name without its extension, and
@@ -248,7 +248,7 @@ const FileCard = ({ file, index, viewMode = 'grid', onPreview }) => {
           title={fav ? t('pd.fav.remove') : t('pd.fav.add')}
           className={`pd-star shrink-0 w-11 h-11 flex items-center justify-center rounded-full transition-colors ${fav ? 'text-amber-300 bg-amber-300/10' : 'text-muted-foreground hover:text-amber-300 hover:bg-amber-300/10'}`}
         >
-          <Star size={18} className={fav ? 'fill-current' : ''} />
+          <Star size={22} strokeWidth={1.8} style={fav ? { fill: '#FACC15', stroke: '#CA8A04' } : undefined} className={fav ? 'fill-current' : ''} />
         </button>
         <button
           type="button"
@@ -287,7 +287,7 @@ const FileCard = ({ file, index, viewMode = 'grid', onPreview }) => {
         title={fav ? t('pd.fav.remove') : t('pd.fav.add')}
         className={`pd-star absolute top-2 end-2 z-10 w-11 h-11 flex items-center justify-center rounded-full transition-colors ${fav ? 'text-amber-300 bg-amber-300/10' : 'text-muted-foreground hover:text-amber-300 hover:bg-amber-300/10'}`}
       >
-        <Star size={18} className={fav ? 'fill-current' : ''} />
+        <Star size={22} strokeWidth={1.8} style={fav ? { fill: '#FACC15', stroke: '#CA8A04' } : undefined} className={fav ? 'fill-current' : ''} />
       </button>
       <div className={`card-content-relative flex flex-col items-center justify-center gap-3 sm:gap-4 w-full ${isList ? 'flex-1 min-w-0' : 'mb-4 sm:mb-6'}`}>
         <div className="p-2.5 sm:p-3 bg-primary/10 rounded-xl text-primary shrink-0 group-hover:scale-110 transition-transform duration-300 flex items-center justify-center w-12 h-12">
@@ -334,7 +334,7 @@ const FileCard = ({ file, index, viewMode = 'grid', onPreview }) => {
           className={`flex items-center justify-center gap-1.5 sm:gap-2 bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl transition-colors text-xs sm:text-sm font-medium min-h-[44px] ${isList ? 'flex-1 sm:flex-none p-2 sm:px-4 sm:py-2' : 'flex-1 py-2 sm:py-2.5'}`}
           title={t('common.download')}
         >
-          <DlIcon done={got} width={16} height={16} className="sm:w-[18px] sm:h-[18px]" />
+          <DlIcon done={got} width={22} height={22} />
           <span className={isList ? 'inline sm:inline' : ''}>{t('common.download')}</span>
         </button>
       </div>
