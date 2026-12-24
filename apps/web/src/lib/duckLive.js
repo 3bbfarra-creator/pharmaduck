@@ -37,7 +37,7 @@ function storeChats(list) {
 
 /* The open chat lives here and not in the page (owner, 2026-12-23): leaving Quack while he answers cuts nothing. The page's own
    functions go on, what they write lands here and on the device, and coming back shows the same chat. A reload starts a new one. */
-let S = { chats: [], cur: null, msgs: [], busy: false, deckRun: false };
+let S = { chats: [], cur: null, msgs: [], busy: false, deckRun: false, draft: '' };   // draft: the answer being written, never kept
 const subs = new Set();
 let unread = false;   // the page came up while Quack was flying in: the saved chats are read once he has landed
 const put = (o) => { S = { ...S, ...o }; subs.forEach((f) => f()); };
@@ -58,7 +58,8 @@ function keep(msgs) {
 export const setMsgs = (v) => { const msgs = next(v, S.msgs); if (msgs !== S.msgs) put({ msgs, ...keep(msgs) }); };
 export const setChats = (v) => { const chats = next(v, unread ? loadChats() : S.chats); unread = false; storeChats(chats); put({ chats }); };
 export const setCur = (cur) => put({ cur });
-export const setBusy = (busy) => put({ busy });
+export const setBusy = (busy) => put({ busy, draft: '' });
+export const setDraft = (draft) => put({ draft });
 export const setDeckRun = (deckRun) => put({ deckRun });
 
 // the page opens: `id` = the chat left for signing in, else the one that was open. A chat no longer on the device is not shown
@@ -69,7 +70,7 @@ export function enterChat(id) {
   } else if (!S.busy) {
     const chats = loadChats(), c = chats.find((x) => x.id === (id || S.cur));
     unread = false;
-    S = { chats, cur: c ? c.id : null, msgs: !c ? [] : c.id === S.cur ? S.msgs : c.m, busy: false, deckRun: false };
+    S = { chats, cur: c ? c.id : null, msgs: !c ? [] : c.id === S.cur ? S.msgs : c.m, busy: false, deckRun: false, draft: '' };
   }
   return S;
 }

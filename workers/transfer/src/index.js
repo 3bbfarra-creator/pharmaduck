@@ -28,6 +28,7 @@ import { members } from './members.js';
 import { tweaks } from './tweaks.js';
 import { devChal, sharePage } from './devchal.js';
 import { duck, duckNight } from './duck.js';
+import { streamed } from './duckDraft.js';
 
 const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';   // no 0/O, 1/I/L: easy to read and type
 const TTL = 30 * 60 * 1000;
@@ -39,7 +40,7 @@ export default {
     if (env.DUCK_NIGHT) { ctx.waitUntil(duckNight(env, event.scheduledTime).then((r) => console.log('duck night', JSON.stringify(r)), (e) => console.log('duck night', String(e)))); return; }   // the test site only (staging.yml)
     ctx.waitUntil(pushCron(env, event.scheduledTime, TIPS).catch(() => null));
   },
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const origin = req.headers.get('Origin') || '';
     const allowed = String(env.ALLOWED_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean);
     const ok = allowed.includes(origin);
@@ -188,7 +189,11 @@ export default {
     }
 
     if (path.startsWith('/duck/')) {   // «اسأل البطة» (2026-12-20) — src/duck.js
-      try { const r = await duck(path, body, env, now, req.headers.get('CF-Connecting-IP') || 'x', origin); if (r) return json(r[0], r[1]); } catch (e) { return json(503, { error: 'duck' }); }
+      const ip = req.headers.get('CF-Connecting-IP') || 'x', LATER = (p) => ctx.waitUntil(p);
+      const envOf = (more) => Object.assign(Object.create(env), { LATER, ...more });
+      // the answer as it is written (src/duckDraft.js, 2026-12-24)
+      if (path === '/duck/ask' && body && body.live) return streamed(ctx, cors, (LIVE) => duck(path, body, envOf({ LIVE }), now, ip, origin));
+      try { const r = await duck(path, body, envOf(), now, ip, origin); if (r) return json(r[0], r[1]); } catch (e) { return json(503, { error: 'duck' }); }
     }
 
     if (path.startsWith('/md/')) {   // Mega Duck difficulty: where students lose, per stage (src/megastats.js, 2026-12-19)

@@ -116,19 +116,38 @@ export async function tryKey(k) {
   if (s === 'ok') setKey(k);
   return s;
 }
-export async function post(path, body) {
+// an answer that comes as it is written (the worker's duckDraft.js): one JSON a line, { d } more words or { t } the text anew, and { s, r } last
+async function readLive(r, onText) {
+  const rd = r.body.getReader(), dec = new TextDecoder();
+  let buf = '', text = '';
+  for (;;) {
+    const { done, value } = await rd.read();
+    if (done) throw new Error('cut');
+    buf += dec.decode(value, { stream: true });
+    const ls = buf.split('\n'); buf = ls.pop();
+    for (const l of ls) {
+      const j = JSON.parse(l);
+      if (j.s) return { ok: j.s < 400, j: j.r || {} };
+      text = j.d ? text + j.d : j.t; onText(text);
+    }
+  }
+}
+export async function post(path, body, onText) {
   if (!URL_BASE) { const e = new Error('net'); e.code = 'net'; throw e; }
   let r;
   const gkey = WITH_KEY.test(path) && !body.exam ? myKey() : '';
   try { r = await fetch(URL_BASE + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(gkey ? { ...body, gkey } : body) }); }
   catch { const e = new Error('net'); e.code = 'net'; throw e; }
-  const j = await r.json().catch(() => ({}));
+  let j, ok = r.ok;
+  if (/ndjson/.test(r.headers.get('Content-Type') || '')) {
+    try { ({ ok, j } = await readLive(r, onText)); } catch { const e = new Error('net'); e.code = 'net'; throw e; }
+  } else j = await r.json().catch(() => ({}));
   if (j.own === 'bad') setKey('');   // Google refuses it now (deleted, or stopped)
   // not one asked before he signed in or linked a key: it is another count
   if (j.use && ((currentAccount() || {}).token || '') === (body.token || '') && (j.use.free || j.own === 'bad' || !!j.use.own === !!myKey())) {
-    put(path === '/duck/use' ? { ...j.use, still: 1 } : j.use, { bad: j.own === 'bad', full: !r.ok && ['limit', 'guest', 'ownout'].includes(j.error) && j.use.used >= j.use.max });
+    put(path === '/duck/use' ? { ...j.use, still: 1 } : j.use, { bad: j.own === 'bad', full: !ok && ['limit', 'guest', 'ownout'].includes(j.error) && j.use.used >= j.use.max });
   } else if (j.own === 'bad') put(use, { bad: true });   // the router's step says it too, with no count
-  if (!r.ok) { const e = new Error(j.error || 'busy'); e.code = j.error || 'busy'; e.ran = j.ran; e.all = j.all; throw e; }
+  if (!ok) { const e = new Error(j.error || 'busy'); e.code = j.error || 'busy'; e.ran = j.ran; e.all = j.all; throw e; }
   return j;
 }
 /* questions Quack answered at night (duckReady.js in the worker): offered while a student types, and their answer is free */
@@ -167,6 +186,7 @@ export const seePic = (img, exam) => post('/duck/see', { img, exam, id: deviceId
 // opt.img: a picture (data: URL) · opt.doc/docName/docCut: a file's text · opt.seen: what seePic read
 // (searched together with the question, so a picture or a file finds its notes too)
 // opt.mem: the chat's hidden memory · opt.parts/hard/check: what the router said of a question (duckRoute.js `find`, `hard`, `teach`) · opt.study: it found a study question
+// opt.live(text): called with the answer so far while it is written; only what needs no review comes that way
 // opt.mode 'talk': a reply from the conversation alone, nothing is searched
 export async function askDuck(q, route, hist = [], opt = {}) {
   const talk = opt.mode === 'talk';
@@ -185,12 +205,13 @@ export async function askDuck(q, route, hist = [], opt = {}) {
     q, ids: found.map((d) => d.i), route, id: deviceId(), h, mode: opt.mode || undefined, lang: opt.lang || undefined, form: opt.form || undefined, job: opt.job || undefined, redo: opt.redo || undefined, token: (currentAccount() || {}).token || undefined,
     pin: opt.ids ? 1 : undefined,   // chosen sections (a chapter's step, a tool): the worker adds no search by meaning
     fresh: opt.fresh || undefined, tap: opt.tap || undefined,   // «مش هاد قصدي»: no kept answer · a prepared question was tapped
+    live: opt.live ? 1 : undefined,
     exam: opt.exam || undefined,   // «امتحن Quack» on /dev: developers only
     mem: opt.mem || undefined, parts: opt.parts || undefined, hard: opt.hard || undefined, study: opt.study || undefined, check: opt.check || undefined, find: opt.find || undefined, size: opt.size || undefined, how: opt.how || undefined, mean: opt.mean || undefined, img: opt.img || undefined, seen: opt.seen || undefined, doc: opt.doc || undefined, docName: opt.docName || undefined, docCut: opt.docCut || undefined,
   };
   // a research: its sources are gathered in a request of their own, then it is written (duckPaper.js in the worker)
   if (opt.mode === 'report' && opt.size) { const r = await post('/duck/ask', { ...body, gather: 1 }); if (!r.more) return r; }
-  return post('/duck/ask', body);
+  return post('/duck/ask', body, opt.live);
 }
 
 /* «اشرحلي شابتر» (owner, 2026-12-20: «شرح شابتر معين بيطلبه الطالب»): a chapter is every section of the index with the
