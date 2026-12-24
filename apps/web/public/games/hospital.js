@@ -511,6 +511,7 @@
     '.hm-code{font-size:38px;font-weight:800;letter-spacing:6px;margin:6px 0 10px;font-variant-numeric:tabular-nums}',
     '.hm-join{display:flex;gap:8px;margin-top:10px}.hm-join input{flex:1;min-width:0;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--glass);color:inherit;font:inherit;font-size:17px;letter-spacing:3px;text-align:center;text-transform:uppercase}',
     '.hm-mems{display:flex;flex-wrap:wrap;gap:6px}.hm-mem{padding:6px 10px;border-radius:99px;border:1px solid var(--line);background:var(--glass);font-size:13px}.hm-mem.me{border-color:var(--ok)}.hm-mem small{opacity:.8}',
+    '.hm-strip{margin-top:8px;font-weight:400}.hm-test-row .res{min-width:0;max-width:100%}.hm-ecgt{margin-top:4px;font-weight:600}.hm-ecgt summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--muted);font-weight:500}',
     '.hm-tests{display:flex;flex-direction:column;gap:6px}',
     '.hm-test-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:12px;border:1px solid var(--line);font-size:13.5px}',
     '.hm-test-row .r{font-size:18px}.hm-test-row b{flex:1;min-width:90px;font-weight:600}.hm-test-row small{font-size:11.5px;color:var(--muted)}',
@@ -540,6 +541,7 @@
     var sheet = root.querySelector('.hm-sheet');   // an open lesson stays on top when the screen under it is redrawn (a team update)
     root.innerHTML = '<div class="hm-in">' + html + '</div>';
     if (sheet) root.appendChild(sheet);
+    mountEcgs();
     root.scrollTop = 0;
     flushToasts();
   }
@@ -764,9 +766,26 @@
       timers.push(t);
     }
   }
+  /* e = ['stemi', { hr }]: شريط من مختبر تخطيط القلب بدل وصفه، والوصف نفسه مطوي تحته. بلا القسم أو ملفاته بيضل النص */
+  function ecgHtml(e, text) {
+    if (!e || !window.pdEcg || !window.PD_ECG || !(window.pdEcgOn && window.pdEcgOn())) return '';
+    return '<div class="hm-strip" data-ecg="' + esc(JSON.stringify(e)) + '"></div><details class="hm-ecgt"><summary>اقرأ الوصف</summary>' + bi(text) + '</details>';
+  }
+  var ecgs = [];
+  function mountEcgs() {
+    ecgs.forEach(function (x) { x.destroy(); }); ecgs = [];
+    root.querySelectorAll('[data-ecg]').forEach(function (el) {
+      var e = JSON.parse(el.dataset.ecg), c = window.PD_ECG.cases.find(function (x) { return x.id === e[0]; });
+      ecgs.push(window.pdEcg.mount(el, { params: Object.assign({}, window.PD_ECG.P[e[0]].params, e[1]), tag: 'II', aria: c.look }));
+    });
+  }
+  function testHtml(s) {
+    var parts = s.test.split(' · '), strip = ecgHtml(s.ecg, parts[0]);   // «ECG: …» دايماً أول جزء
+    return '<div class="hm-test">🔬 ' + (strip ? 'ECG' + (parts[1] ? ' · ' + bi(parts.slice(1).join(' · ')) : '') + strip : bi(s.test)) + '</div>';
+  }
   function chartHtml(p, s) {
     return '<section class="hm-card"><div class="hm-pt"><span class="av" aria-hidden="true">' + (s.av || p.av) + '</span><div><b>' + bi(s.who || p.who) + '</b><p>' + bi(s.story) + '</p></div></div>' +
-      (s.test ? '<div class="hm-test">🔬 ' + bi(s.test) + '</div>' : '') + (s.note ? '<div class="hm-test hm-def">📘 ' + bi(s.note) + '</div>' : '') + '</section>';
+      (s.test ? testHtml(s) : '') + (s.note ? '<div class="hm-test hm-def">📘 ' + bi(s.note) + '</div>' : '') + '</section>';
   }
   function drugLabel(n) { return hasAr(n) ? bi(n) : en(n); }
   function drawPatient() {
@@ -1435,7 +1454,7 @@
   if (TX) BY.tox = TX.W;
   /* «طابق السنة الخامسة» (2026-12-14): its own engine in hospital-y5.js, the wards and patients in hospital-y5-*.js */
   var Y5 = window.PD_HOSP_Y5W ? window.PD_HOSP_Y5W({
-    st: function () { return st; }, save: save, paint: paint, topBar: topBar, esc: esc, bi: bi, slHtml: slHtml, beep: beep, starRow: starRow,
+    st: function () { return st; }, save: save, paint: paint, topBar: topBar, esc: esc, ecgHtml: ecgHtml, bi: bi, slHtml: slHtml, beep: beep, starRow: starRow,
     mission: mission, monitorHtml: monitorHtml, startEcg: startEcg, paintVitals: paintVitals, tween: tween, outcome: outcome, reduced: reduced,
     addTimer: function (t) { timers.push(t); }, clearTimers: clearTimers, root: function () { return root; }, opts: function () { return opts; },
     setView: function (v) { view = v; }, view: function () { return view; }, drawMap: drawMap, goRoom: goRoom, toast: function (m) { toastQ.push(m); flushToasts(); }, totalStars: totalStars, unlockToast: unlockToast, closeSheet: closeSheet, loadJs: loadJs
@@ -1620,7 +1639,7 @@
     var used = Object.keys(s.tests).length;
     var testsHtml = c.tests.map(function (tt, i) {
       var role = tt[0], done = s.tests[i] != null, can = mine.indexOf(role) >= 0 && s.phase === 'case';
-      var right = done ? '<span class="res">' + bi(tt[2]) + '</span>' + (dx.team ? '<small>طلبه ' + esc(s.tests[i]) + '</small>' : '')
+      var right = done ? '<span class="res">' + (ecgHtml(tt[4], tt[2]) || bi(tt[2])) + '</span>' + (dx.team ? '<small>طلبه ' + esc(s.tests[i]) + '</small>' : '')
         : s.phase !== 'case' ? '<span class="res" style="opacity:.6">' + bi(tt[2]) + '</span><small>ما انطلب</small>'
         : can ? '<button type="button" class="hm-btn sm" data-test="' + i + '">اطلب · −' + DX_TEST + '</button>'
           : '<small>🔒 عند ' + esc(holderOf(role).name) + '</small>';
@@ -1807,6 +1826,7 @@
   }
   function close() {
     if (!root) return;
+    ecgs.forEach(function (x) { x.destroy(); }); ecgs = [];
     stopEcg(); stopEr(); stopPoll(); clearTimers();
     window.removeEventListener('keydown', onKeyFn);
     window.removeEventListener('popstate', onPop);

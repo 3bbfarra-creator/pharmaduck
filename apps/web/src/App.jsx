@@ -653,7 +653,7 @@ const GenPage = () => {
    (pharmacotherapy-lab.js وبياناتها pharmacotherapy-games.js: المناوبة، ممنوع!، السلالم، مُركّب المقالي، …)،
    و«الأسئلة» (فاينل أكتوبر 2026 pharmacotherapy-past.js، وبنك pharmacotherapy-qbank.js بأسلوب Lippincott وDiPiro).
    ?tab=learn|lab|past ، ?play=ch (أسئلة القسم) ، ?lesson=ch. على الموقع التجريبي وبالتطوير بس لحد ما صاحب الموقع يقول «انشر» (SHOW_RX). */
-const RX_V = '20261224a';   // 20261224a: باب لمختبر تخطيط القلب · 2026-12-15: شرح «من المراجع» للحالات اللي مش بالسلايدات · old: '20261211a';   // a (2026-12-11): «🏥 راجع علاج مرضى القسم» and the rank «صيدلي مقيم»; b: «الطوارئ مزحومة» moved to the «مستشفى البطة» game (/duck-hospital); c: its card in the lab removed; d: a lesson's «🏥 عالج مرضى القسم»; e: «يعني شو؟» (فيوكروموسيتوما، Conn) بتقييم مريض الضغط
+const RX_V = '20261224b';   // 20261224b: الأحدث بعلاج الاحتشاء · 20261224a: باب لمختبر تخطيط القلب · 2026-12-15: شرح «من المراجع» للحالات اللي مش بالسلايدات · old: '20261211a';   // a (2026-12-11): «🏥 راجع علاج مرضى القسم» and the rank «صيدلي مقيم»; b: «الطوارئ مزحومة» moved to the «مستشفى البطة» game (/duck-hospital); c: its card in the lab removed; d: a lesson's «🏥 عالج مرضى القسم»; e: «يعني شو؟» (فيوكروموسيتوما، Conn) بتقييم مريض الضغط
 const RX_FILES = ['pharmacotherapy-data', 'pharmacotherapy-qbank', 'pharmacotherapy-past', 'pharmacotherapy-games', 'pharmacotherapy-lab', 'pharmacotherapy'];
 let rxLoading = null;
 const loadRx = () => {
@@ -711,7 +711,7 @@ const RxPage = () => {
    «مركز السموم» الجديدة، ممنوع!، رتّب الآلية، المقالي، …)، و«الأسئلة» (أربع امتحانات سابقة tox-past.js،
    وبنك tox-qbank.js بأسلوب Casarett & Doull وGoldfrank).
    ?tab=learn|lab|past ، ?play=ch ، ?lesson=ch. منشور على pharmaduck.com من 2026-12-12 (SHOW_TOX). */
-const TOX_V = '20261224a';   // 20261224a: أبواب لمختبر تخطيط القلب · 20261212e: خط مركز السموم ما بيسأل عن إشي المتصل حكاه · 20261212d: لعبة «خط مركز السموم» · 20261212a: مراجعة التحدي — أدوار الصيدلي بمركز السموم، ترتيب خيارات الامتحانات، وزيادات علمية
+const TOX_V = '20261224b';   // 20261224b: تسمم حاصرات بيتا · 20261224a: أبواب لمختبر تخطيط القلب · 20261212e: خط مركز السموم ما بيسأل عن إشي المتصل حكاه · 20261212d: لعبة «خط مركز السموم» · 20261212a: مراجعة التحدي — أدوار الصيدلي بمركز السموم، ترتيب خيارات الامتحانات، وزيادات علمية
 const TOX_FILES = ['tox-data', 'tox-qbank', 'tox-past', 'tox-games', 'tox-lab', 'tox'];
 let toxLoading = null;
 const loadTox = () => {
@@ -1144,7 +1144,7 @@ const MINI_DATA = {
   dod: ['dod-data', 'dod-data-1b', 'dod-data-2'],
   ddi: ['ddi-data', 'ddi-data-2', 'ddi-cyp-data'],   // ddi-cyp-data (2026-11-28): «دليل CYP», only this game needs it
   /* «مستشفى البطة» (2026-12-08): the nine wards of العلاجيات الدوائية + «الطوارئ مزحومة» (moved here from the challenge) */
-  hospital: ['hospital-data', 'hospital-data-2', 'hospital-er-data', 'hospital-dx-data', 'hospital-tox-data', 'hospital-tox', 'hospital-y5-cp', 'hospital-y5-abx', 'hospital-y5-im2', 'hospital-y5-cs1', 'hospital-y5-psy', 'hospital-y5-peds', 'hospital-y5-cs2', 'hospital-y5-derm', 'hospital-y5-onc', 'hospital-y5'],   // -2: more patients so rounds vary; -dx: قسم التشخيص; -tox (2026-12-12): «☠️ قسم السموم» and its engine; -y5-* (2026-12-14): one ward per 5th-year subject (data files before hospital-y5, the engine)
+  hospital: ['/challenge/ecg-core', '/challenge/ecg-data', 'hospital-data', 'hospital-data-2', 'hospital-er-data', 'hospital-dx-data', 'hospital-tox-data', 'hospital-tox', 'hospital-y5-cp', 'hospital-y5-abx', 'hospital-y5-im2', 'hospital-y5-cs1', 'hospital-y5-psy', 'hospital-y5-peds', 'hospital-y5-cs2', 'hospital-y5-derm', 'hospital-y5-onc', 'hospital-y5'],   // -2: more patients so rounds vary; -dx: قسم التشخيص; -tox (2026-12-12): «☠️ قسم السموم» and its engine; -y5-* (2026-12-14): one ward per 5th-year subject (data files before hospital-y5, the engine)
   rush: ['ddi-data', 'ddi-data-2', 'rush-data', 'rush-style', 'rush-shop', 'rush-sci-data', 'rush-pro-data', 'rush-pro-data-2', 'rush-guide-data', 'rush-dose-data', 'rush-pro', 'rush-intro', 'rush-extra-style', 'rush-extra'],   // the pharmacy uses the interaction pairs too; rush-guide-data (2026-11-28) = the drug guide's brands for «الصيدلي الجامد»
 };
 const miniFiles = {};   // a data file shared by two games loads once
@@ -1155,7 +1155,7 @@ const MINI_TIMEOUT = 20000;
 const loadMini = (id) => {
   if (window.pdMini && window.pdMini[id]) return Promise.resolve(window.pdMini[id]);
   if (!miniLoading[id]) {
-    const v = '20261217a';   // 2026-12-17 a: أصوات الطوارئ أخف عالنت الضعيف، أسئلة المريض للمريض نفسه، أقسام المستشفى سوا · 2026-12-16 a: أصوات الطوارئ بتنزل أول ما تبلّش المناوبة (التليفون كان بيضل على hospital.js القديم لأن الرقم ما تغيّر) · 2026-12-15 a: «اقرأ الشرح» بيلاقي القسم دايماً · bumped 2026-12-12 (f: الصيدلية المزحومة بتبعت تقدّمها لما تسكّر; e: أزرار تداخل ولا آمن زي السحب; d: line icons بدوا اليوم وتداخل ولا آمن، والصيدلية المزحومة بتضل 3D; c: line icons بدل الإيموجي بالمستشفى; b: «سنة خامسة؟» وتسمّم جماعي بقسم السموم; a: «☠️ قسم السموم» بمستشفى البطة); 2026-12-11 (a: «مستشفى البطة» roles: the pharmacist suggests to the team, صيدلية الطوارئ, اجتماع الفريق الطبي, real ward names); 2026-12-08 (h: «مستشفى البطة», i: its diagnosis ward, j: lessons, second chances, more patients, k: «📘 يعني شو؟», l: ER questions, doctor calls, shift report) so every player gets fresh game files
+    const v = '20261224a';   // 2026-12-24 a: شريط تخطيط القلب بمستشفى البطة · 2026-12-17 a: أصوات الطوارئ أخف عالنت الضعيف، أسئلة المريض للمريض نفسه، أقسام المستشفى سوا · 2026-12-16 a: أصوات الطوارئ بتنزل أول ما تبلّش المناوبة (التليفون كان بيضل على hospital.js القديم لأن الرقم ما تغيّر) · 2026-12-15 a: «اقرأ الشرح» بيلاقي القسم دايماً · bumped 2026-12-12 (f: الصيدلية المزحومة بتبعت تقدّمها لما تسكّر; e: أزرار تداخل ولا آمن زي السحب; d: line icons بدوا اليوم وتداخل ولا آمن، والصيدلية المزحومة بتضل 3D; c: line icons بدل الإيموجي بالمستشفى; b: «سنة خامسة؟» وتسمّم جماعي بقسم السموم; a: «☠️ قسم السموم» بمستشفى البطة); 2026-12-11 (a: «مستشفى البطة» roles: the pharmacist suggests to the team, صيدلية الطوارئ, اجتماع الفريق الطبي, real ward names); 2026-12-08 (h: «مستشفى البطة», i: its diagnosis ward, j: lessons, second chances, more patients, k: «📘 يعني شو؟», l: ER questions, doctor calls, shift report) so every player gets fresh game files
     const files = (MINI_DATA[id] || [`${id}-data`]).concat(id);   // the game's own file loads last
     const state = files.map((f) => ({ f, ok: false }));
     // every file downloads at the same time (not one after another); async=false still runs them in this order
@@ -1163,7 +1163,7 @@ const loadMini = (id) => {
       const shared = f !== id;
       let p = shared && miniFiles[f];
       if (!p) {
-        p = loadScript(`/games/${f}.js?v=${v}`).catch((e) => { if (shared) miniFiles[f] = null; throw e; });
+        p = loadScript(f[0] === '/' ? `${f}.js?v=${ECG_V}` : `/games/${f}.js?v=${v}`).catch((e) => { if (shared) miniFiles[f] = null; throw e; });
         if (shared) miniFiles[f] = p;
       }
       return p.then((r) => { state[i].ok = true; return r; });
