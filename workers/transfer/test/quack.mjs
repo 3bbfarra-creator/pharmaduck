@@ -1991,7 +1991,7 @@ await item(143, 'a drug that cannot reach the infection is never offered, and th
 });
 await item(144, 'an allergic patient with an infection: the drug is what is asked, however it is said, and the notes\' own row answers (2026-12-24)', async () => {
   const src = [{ h: 'علاج التهاب الجيوب البكتيري', t: 'الحالة | العلاج\nأول خيار | Amoxicillin 500 mg tid\nحساسية بنسلين | Doxycycline 100 mg bid or clindamycin 300 mg tid' }];
-  const uti = [{ h: 'التهاب المسالك السفلي', t: 'Amoxicillin | 250 mg | حساسية بنسلين\nCefalexin | 250 mg | —\nNitrofurantoin | 50 mg qid\nCiprofloxacin | 100 mg bid' }];
+  const uti = [{ h: 'علاج التهاب المسالك', t: 'Amoxicillin | 250 mg | حساسية بنسلين\nCefalexin | 250 mg | —\nNitrofurantoin | 50 mg qid\nCiprofloxacin | 100 mg bid' }];
   const row = Gr.fromNotes('عنده حساسية بنسلين ومعه التهاب جيوب، بشو نعالجه؟', src), two = Gr.fromNotes('Anaphylaxis to penicillin, now a kidney infection. Which drug?', uti);
   const cls = Gr.groupGuard('Cephalosporins أو clindamycin [1].', [], [{ t: 'cephalosporins clindamycin' }], '', 'مكتوب حساسية بنسلين ومعه التهاب بالجلد، شو أختار؟').a;
   const { inStory } = await import(pathToFileURL(path.join(SRC, 'duckParts.js')));
@@ -1999,6 +1999,14 @@ await item(144, 'an allergic patient with an infection: the drug is what is aske
   const Fa = await import(pathToFileURL(path.join(SRC, 'duckFamily.js'))), up = Gr.fromNotes('Hives from penicillin, now a kidney infection. Which drug?', uti);
   const read = Fa.mayBeAllergic('شفافه صارت قد هيك بعد حبة أموكسيل، ومعه خراج بإيده، بشو بتنصح؟'), throat = Gr.illsOf('a rash during mono. Which antibiotic for his strep throat?').join() === '2', no = !Gr.hasChoice('زميلي ما بقدر يتنفس بعد حبة Penicillin V، وعنده التهاب لوز، بشو نعالجه؟');
   return all({ st, up: !/Nitrofurantoin/.test(up), read, throat, no, kid: !Gr.groupsOf('معه التهاب كلية').includes('renal'), row: /Doxycycline أو Clindamycin/.test(row) && !/Amox/.test(row), two: /Ciprofloxacin/.test(two) && !/Cef|Amox/.test(two), cls: !/ceph/i.test(cls), asks: Gr.asksDrug('حساسية بنسلين والتهاب لوز، بشو بنمشي معه؟'), signs: !Gr.asksDrug('شو أعراض حساسية البنسلين مع التهاب اللوز؟') }) === true || `${row} | ${two} | ${cls}`;
+});
+await item(145, 'an allergic patient\'s infection brings its section of the notes, and a family the question does not name is not his allergy (2026-12-24)', async () => {
+  const ix = JSON.parse(fs.readFileSync(path.join(IDX, 'search.json'))), g = JSON.parse(fs.readFileSync(path.join(IDX, 'grp.json')));
+  const row = (x) => { const q = `Anaphylaxis to penicillin and now ${x}. Which antibiotic?`, il = Gr.illsOf(q), ids = g.filter((r) => r[1].includes('al:pen') && r[2].some((i) => il.includes(i))).slice(0, 2).map((r) => r[0]); return Gr.fromNotes(q, ids.map((i) => ix.find((y) => y.i === i))); };
+  const Fa = await import(pathToFileURL(path.join(SRC, 'duckFamily.js'))), q = 'جلده طلع زي الحرق بعد كلوكساسيلين، معه جرح ملتهب، شو نكتبله؟';
+  Fa.tellAllergy(q, { to: 'cephalosporin', how: 'severe', quote: '' });
+  const al = Fa.allergyOf(q);
+  return all({ sinus: /Doxycycline or Clindamycin/.test(row('sinusitis')), chest: /Levofloxacin/.test(row('pneumonia')) && !/Cef|Amox/.test(row('pneumonia')), kidney: /Ciprofloxacin/.test(row('pyelonephritis')) && !/Nitrofur/.test(row('pyelonephritis')), fam: al.fams.has('pen') && !al.fams.has('ceph') }) === true || [row('sinusitis'), row('pneumonia'), row('pyelonephritis'), [...al.fams]].join(' | ');
 });
 await item(137, 'the ninth month: nitrofurantoin is never offered and then forbidden; nothing left in the notes is said and goes to the doctor (2026-12-24)', async () => {
   const main = 'الـ Nitrofurantoin من الخيارات [1]. بس بنتجنّبه قرب الولادة [1].', go = (q) => ask({ q, ids: pregSec(), study: 1 }, { main, web0: 1 });

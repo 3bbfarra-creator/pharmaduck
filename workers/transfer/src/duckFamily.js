@@ -145,6 +145,9 @@ export function tellAllergy(q, j) {
   if (!s || !to || /^(?:none|empty|no)$/.test(to)) return;
   const fams = new Set(Object.keys(FAMS).filter((k) => FAMS[k][0].test(to))), ids = new Map();
   found(to).forEach((d) => { if (!d.cls) ids.set(d.id, d.w); famsOf(d.w).forEach((k) => fams.add(k)); });
+  // a family he does not name, when the question names another («كلوكساسيلين» was read as a cephalosporin): the one in the question
+  const inQ = new Set([...found(s).flatMap((d) => (d.cls ? [d.id.slice(6)] : famsOf(d.w))), ...Object.keys(FAMS).filter((k) => FAMS[k][0].test(s))].filter((k) => FAMS[k]));
+  if (fams.size && inQ.size && !Array.from(fams).some((k) => inQ.has(k))) { if (inQ.size > 1) return; fams.clear(); ids.clear(); inQ.forEach((k) => fams.add(k)); }
   if (!fams.size && !ids.size) return;
   // «mild» opens the neighbouring family, so it needs his own words, with no sign in them
   const quote = ar(j.quote || '').trim(), mild = j.how === 'mild' && quote.length > 5 && s.includes(quote) && !bad(quote);
