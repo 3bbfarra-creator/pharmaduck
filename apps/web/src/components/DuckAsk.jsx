@@ -5,13 +5,12 @@ import { useLanguage } from '@/hooks/useLanguage.jsx';
 import QuackDuck from '@/components/QuackDuck.jsx';
 import { duckOpen } from '@/lib/duck';
 import { useAccount } from '@/lib/account';
+import { flyFrom, loadQuack, noIcon } from '@/lib/quackFly';
 
 /* «اسأل البطة» (2026-12-20): the floating button. It opens the chat page /ask-duck (pages/DuckChatPage.jsx) and tells it
    which page it came from, so the search leans to that challenge and «رجوع» goes back there.
-   Not on /ecg: it covered the strip's buttons (owner, 2026-12-23).
+   The jump from it to his screen is components/QuackStage.jsx; the pages without it: noIcon() in lib/quackFly.js.
    Only on the test site and in local dev for now (App.jsx SHOW_DUCK). */
-
-const SKIP = /^\/(dev|admin|account|fun|c\/|ge-demo|ask-duck|ecg)/;
 
 export default function DuckAsk() {
   const { t } = useLanguage();
@@ -21,9 +20,16 @@ export default function DuckAsk() {
   // the owner's switch on /dev: developers, the first accounts, or everyone
   const [open, setOpen] = useState(false), who = (acct && acct.token) || '';
   useEffect(() => { duckOpen().then(setOpen).catch(() => {}); }, [who]);
-  if (!open || SKIP.test(loc.pathname)) return null;
+  // his page's code comes while the browser is idle, so it is here at the press
+  useEffect(() => {
+    if (!open) return undefined;
+    if (!window.requestIdleCallback) { const id = setTimeout(loadQuack, 2500); return () => clearTimeout(id); }
+    const id = window.requestIdleCallback(loadQuack);
+    return () => window.cancelIdleCallback(id);
+  }, [open]);
+  if (!open || noIcon(loc.pathname)) return null;
   return createPortal(
-    <button type="button" className="pd-dk-fab" onClick={() => navigate('/ask-duck', { state: { from: loc.pathname + loc.search } })} aria-label={t('duck.title')} title={t('duck.title')}>
+    <button type="button" className="pd-dk-fab" onPointerDown={loadQuack} onClick={(e) => { flyFrom(e.currentTarget); navigate('/ask-duck', { state: { from: loc.pathname + loc.search } }); }} aria-label={t('duck.title')} title={t('duck.title')}>
       <QuackDuck size={40} />
     </button>,
     document.body,

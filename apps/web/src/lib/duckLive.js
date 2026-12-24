@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { flyIcon, whenLanded } from '@/lib/quackFly';
 
 /* Chats (owner, 2026-12-20: «بدء شات جديد، هستوري للشاتات القديمة»): every chat is kept in pd_duck_chats
    [{ id, t: its first question, at, pin, m: messages }], newest first, so «محادثة جديدة» starts a new one and «المحادثات»
@@ -38,22 +39,24 @@ function storeChats(list) {
    functions go on, what they write lands here and on the device, and coming back shows the same chat. A reload starts a new one. */
 let S = { chats: [], cur: null, msgs: [], busy: false, deckRun: false, draft: '' };   // draft: the answer being written, never kept
 const subs = new Set();
+let unread = false;   // the page came up while Quack was flying in: the saved chats are read once he has landed
 const put = (o) => { S = { ...S, ...o }; subs.forEach((f) => f()); };
 const next = (v, old) => (typeof v === 'function' ? v(old) : v);
 
 // the open chat goes back into the list whenever it changes (a new one gets its id with its first message)
 function keep(msgs) {
   if (!msgs.length) return {};
-  const id = S.cur || newId(), list = subs.size ? S.chats : loadChats();   // the page is closed: «حسابي» may have changed the list since
+  const id = S.cur || newId(), list = subs.size && !unread ? S.chats : loadChats();   // the page is closed: «حسابي» may have changed the list since
   const had = list.find((c) => c.id === id);
   if (had && had.m === msgs) return {};
   const c = { id, t: (had && had.t) || titleOf(msgs), at: had && had.m.length === msgs.length ? had.at : Date.now(), pin: had ? had.pin : 0, m: msgs };
   const chats = [c, ...list.filter((x) => x.id !== id)].sort((a, z) => z.at - a.at);
   storeChats(chats);
+  unread = false;
   return { cur: id, chats };
 }
 export const setMsgs = (v) => { const msgs = next(v, S.msgs); if (msgs !== S.msgs) put({ msgs, ...keep(msgs) }); };
-export const setChats = (v) => { const chats = next(v, S.chats); storeChats(chats); put({ chats }); };
+export const setChats = (v) => { const chats = next(v, unread ? loadChats() : S.chats); unread = false; storeChats(chats); put({ chats }); };
 export const setCur = (cur) => put({ cur });
 export const setBusy = (busy) => put({ busy, draft: '' });
 export const setDraft = (draft) => put({ draft });
@@ -61,8 +64,12 @@ export const setDeckRun = (deckRun) => put({ deckRun });
 
 // the page opens: `id` = the chat left for signing in, else the one that was open. A chat no longer on the device is not shown
 export function enterChat(id) {
-  if (!S.busy) {
+  if (!S.busy && flyIcon()) {
+    unread = true;
+    whenLanded(() => { if (unread && !S.busy) { enterChat(); subs.forEach((f) => f()); } });
+  } else if (!S.busy) {
     const chats = loadChats(), c = chats.find((x) => x.id === (id || S.cur));
+    unread = false;
     S = { chats, cur: c ? c.id : null, msgs: !c ? [] : c.id === S.cur ? S.msgs : c.m, busy: false, deckRun: false, draft: '' };
   }
   return S;

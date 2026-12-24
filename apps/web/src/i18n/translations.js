@@ -192,6 +192,7 @@ export const translations = {
       quizIt: 'امتحنّي فيه', simpler: 'بسّطه أكثر',
       got: { mine: 'اخترت:', ok: 'صح!', no: 'مش هاي.' },
       retry: 'جرّب كمان مرة',
+      loadBad: 'ما قدرنا نفتح كواك، تأكد من الإنترنت.',
       paper: 'حمّل PDF بشكل الموقع',
       noAnswer: 'ما لقيت جواب موثوق لهالسؤال.', webGo: 'دوّر عالإنترنت', paperPro: 'حمّل البحث PDF',
       prop: {
@@ -726,6 +727,7 @@ export const translations = {
       quizIt: 'Quiz me on it', simpler: 'Make it simpler',
       got: { mine: 'I chose:', ok: 'Right!', no: 'Not this one.' },
       retry: 'Try again',
+      loadBad: "Quack didn't open. Check your internet.",
       paper: 'Download PDF in the site\'s look',
       noAnswer: 'I could not find a reliable answer to this question.', webGo: 'Search the web', paperPro: 'Download the paper as PDF',
       prop: {
