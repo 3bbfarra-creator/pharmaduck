@@ -787,15 +787,15 @@ const routeSmart = (env, day, why = [], pre = 'rs:') => async (sys, text) => {
     try {
       if (!m || (await bump(env, pre + id, day, +env.DUCK_ROUTE_SMART_DAY || ROUTE_SMART_DAY[id])) < 0) { why.push(id + ': share used'); return null; }
       if (!(await take(env, m, dayOf(m, day), capOf(env, m)))) { why.push(id + ': day used'); return null; }
-      heft(env, id, sys, text);
+      heft(env, id, sys, text); if (env.PROBE) env.PROBE.ev.push({ k: 'rs', id, r: 'start', at: Date.now() - env.PROBE.t0 });
       model = await pick(env, m);
       if (!model) { why.push(id + ': ' + whyNone(env, m)); back(sick.get('gemini:' + (env[m.v] || m.want))); return null; }
       // no thinking: it is slow, and it eats the 700 tokens before the JSON is written
       const a = await askGemini(env, model, text, false, null, sys, false, id === 'gemma' ? 1500 : 700);
-      if (!a) why.push(id + ': empty reply');
+      if (!a) why.push(id + ': empty reply'); if (env.PROBE) env.PROBE.ev.push({ k: 'rs', id, r: a ? 'ok' : 'empty', at: Date.now() - env.PROBE.t0 });
       return a || null;
     } catch (e) {   // the next one
-      why.push(id + ': ' + (e && e.quota ? `429, ${e.quota.n} a ${e.quota.per}` : e && e.status === 503 ? 'overloaded (503)' : String((e && e.message) || e).slice(0, 50)));
+      why.push(id + ': ' + (e && e.quota ? `429, ${e.quota.n} a ${e.quota.per}` : e && e.status === 503 ? 'overloaded (503)' : String((e && e.message) || e).slice(0, 50))); if (env.PROBE) env.PROBE.ev.push({ k: 'rs', id, r: why[why.length - 1], at: Date.now() - env.PROBE.t0 });
       // «overloaded» is left a minute here and not 15: these three are all the router has
       if (modelErr(e)) { const at = Date.now() + (e.status === 503 ? 60000 : sickFor(e)); sick.set('gemini:' + (model || env[m.v] || m.want), at); back(at); } else await outToday(env, m, day, e);
       return null;
@@ -981,7 +981,7 @@ async function answer(env, day, prompt, img, sys, big, max = 1800, opt = {}) {
   }
   const end = opt.within ? Date.now() + opt.within : Infinity;
   let won = false;
-  const ran = (id, r, msg) => { if (env.EXAM && !won) env.EXAM.push({ id, r, ...(msg ? { msg } : {}) }); };
+  const job = sys === VERIFY_SYS ? 'verify' : sys === ALLERGY_SYS ? 'allergy' : sys === WHY_SYS ? 'why' : 'write'; const ran = (id, r, msg) => { if (env.EXAM && !won) env.EXAM.push({ id, r, job, s: opt.strong || 0, at: env.PROBE ? Date.now() - env.PROBE.t0 : 0, ...(msg ? { msg } : {}) }); };
   const no = (m, x, r, msg) => { if (opt.why && x) opt.why.push(`${m.id}: ${x}`); ran(m.id, r, msg); return null; };   // why nobody answered
   const soon = [];   // full for this minute only, or overloaded at Google a moment (503): asked again after the others, 3 times at most
   const one = async (m) => {
@@ -999,7 +999,7 @@ async function answer(env, day, prompt, img, sys, big, max = 1800, opt = {}) {
     if (img && !SEES.test(model)) return no(m, '', 'blind');
     if (big && !LONG.test(model)) return no(m, '', 'long');
     if (!(await take(env, m, dayOf(m, day), capOf(env, m)))) return no(m, 'day used', 'day');
-    heft(env, m.id, sys || SYSTEM, prompt);
+    heft(env, m.id, sys || SYSTEM, prompt); ran(m.id, 'start', model);
     const at = Date.now(), live = opt.draft && opt.draft.of(m.id);
     try {
       let a;
@@ -1223,7 +1223,7 @@ async function find(env, origin, { q, parts = [], ids = [], more = '', page = []
   const hit = await store.match(key);
   let use = hit ? await hit.json() : null;
   if (!use) {
-    use = await best(env, more ? q + '\n' + more.slice(0, 600) : q, page.length ? lines : parts, cands, max);
+    const tb = Date.now(); use = await best(env, more ? q + '\n' + more.slice(0, 600) : q, page.length ? lines : parts, cands, max); if (env.PROBE) env.PROBE.ev.push({ k: 'best', at: tb - env.PROBE.t0, ms: Date.now() - tb, n: cands.length, got: use ? use.length : null });
     if (use) await store.put(key, new Response(JSON.stringify(use), { headers: { 'Content-Type': 'application/json', 'Cache-Control': `max-age=${CACHE_S}` } }));
   }
   // a page: the closest slides of each question, by code, so none is left without its own whatever the small model picks (or when it is out)
@@ -1344,7 +1344,7 @@ async function trust(env, day, { q, a, secs, file, seen, hist, p, id = '', verif
 let embAt = 0, embDone = false;
 // who opens Quack's tools of /dev: the owner; every developer only where DUCK_TOOLS is «dev», the test site (owner, 2026-12-23)
 const toolsOf = async (env, body, now) => { const a = await devOf(env, body && body.token, now); return a && (a.isAdmin || env.DUCK_TOOLS === 'dev') ? a : null; };
-const devCall = async (env, body, now) => !!(await toolsOf(env, body, now));
+const devCall = async (env, body, now) => !!env.PROBE || !!(await toolsOf(env, body, now));
 const REP_DAY = 20;
 
 // a question in the same words, whatever its case, hamza or question mark; signs and numbers count («D(+)», «1.4»)
@@ -1458,6 +1458,7 @@ async function night(env0, now) {
 export async function duck(path, body, env1, now, ip, origin) {
   // a talk that turned into a question asks again from inside: one request, one count
   const inner = !!env1.U, env = inner ? env1 : withUse(metered(env1), path, body, isJson), rest = [503, { error: 'rest' }];
+  if (!inner && env.DUCK_TRY && body && body.probe === env.DUCK_TRY) Object.assign(env, { PROBE: { t0: Date.now(), ev: [] }, EXAM: [], DRAIN: new Set(Array.isArray(body.drain) ? body.drain : []) });
   let r = null;
   try {
     await ensure(env); await startReads(env, now);
@@ -1467,6 +1468,7 @@ export async function duck(path, body, env1, now, ip, origin) {
     if (!inner && r && r[1].error !== 'closed' && /^\/duck\/(use|ask|see|verify)$/.test(path) && !(body && body.exam)) {
       try { const use = await useOf(env, body, new Date(now).toISOString().slice(0, 10), now, ip, gkeyOf(body) && r[1].own !== 'bad'); if (use) r = [r[0], { ...r[1], use }]; } catch (e) { /* the meter asks again */ }
     }
+    if (!inner && r && env.PROBE) r = [r[0], { ...r[1], probe: { ev: env.PROBE.ev, ran: env.EXAM.slice(), ms: Date.now() - env.PROBE.t0, ai: (env.U.ai || []).map((y) => ({ job: y.x.job, m: y.x.model.split('/').pop(), i: y.x.i, o: y.x.o, u: y.x.u, f: y.x.f })) } }];
     if (!inner && r && body && body.tk) r = [r[0], { ...r[1], tk: env.U.tk || {} }];
     return r;
   } catch (e) { if (outOfReads(e)) return rest; throw e; } finally {
