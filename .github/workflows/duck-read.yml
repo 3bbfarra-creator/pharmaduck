@@ -32,7 +32,7 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       # yes: load · count: save the way back and count what would be deleted, load nothing · back: put D1 back as it was before the
       # exams went out (revert the commits that took them out first, or the next «yes» takes them out again)
-      DUCK_LOAD: 'count'
+      DUCK_LOAD: 'yes'
       DUCK_RUN_MIN: '300'   # stop reading after this, so the load and the cache still fit in the job's time
     defaults:
       run:
