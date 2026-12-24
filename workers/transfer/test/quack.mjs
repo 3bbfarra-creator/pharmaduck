@@ -1927,6 +1927,12 @@ await item(125, 'a question after a page is asked with the page whole', async ()
 });
 
 const PF = await from(path.join(SRC, 'duckProp.js'));
+await item(130, 'a patient told with his story is read over by a second model, and what he had before is weighed (2026-12-24)', async () => {
+  const q = 'A 44-year-old smoker with COPD had sustained ventricular tachycardia a year ago. Which inhaled drug suits him? A) Ipratropium B) Albuterol';
+  use.clear(); cache.clear(); let seen = '';
+  const r = await ask({ q, ids: near(/ipratropium/i).slice(0, 2), study: 1 }, { verify: (us) => { seen = us; return '{"bad":[]}'; }, main: () => 'Answer: A) Ipratropium [1].' });
+  return all({ yes: T.caseOf(q) && T.caseOf('مريض عنده COPD وصار معه VT، شو بنختار؟') && T.caseOf('A patient with gout takes a drug'), no: !T.caseOf('How does ipratropium work?') && !T.caseOf('شو أعراض الـ COPD؟'), read: /Ipratropium/.test(seen), a: /Ipratropium/.test(r.a) }) === true || JSON.stringify([seen.slice(0, 200), r.a]);
+});
 await item(129, 'a cut drug takes its own sentence; a correction stays on its point; a study in the Gaza Strip is Palestinian; one drug under two names is one word (2026-12-24)', async () => {
   const P = await import('../src/duckProof.js'), PC = await import('../src/duckPropCheck.js');
   const q = 'What antibiotic for cystitis in a pregnant woman with severe penicillin allergy?', s = [{ h: 'UTI in pregnancy', t: 'nitrofurantoin is a drug of choice for cystitis in pregnancy' }], g = (a) => Gr.groupGuard(a, Gr.groupsOf(q), s, '', q).a;

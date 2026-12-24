@@ -271,6 +271,9 @@ const RISKY_MODES = new Set(['calc', 'calcx', 'ddi', 'soap', 'pgrade']);
 // read with one spelling of أ/ا and ة/ه (ar): «مسنّة» and «مسنه» are one
 const ar = (s) => String(s || '').replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
 const RISKY_RE = /جرع|dose|dosing|mg\/kg|crcl|clearance|creatinine|كرياتينين|حامل|حمل|pregnan|lactat|رضاع|breastfeed|تداخل|interact|contraindicat|ممنوع|اطفال|طفل|رضيع|مرضع|بترضع|ترضع|القصوي|الحد الاعلي|اعلي جرع|كبار السن|كبير (?:ب?ال)?سن|كبيره بالسن|(?:^|[^\p{L}])(?:ال|لل|و)?مسن(?:ه|ين|ات)?(?![\p{L}])|elderly|geriatric|older adult|حساسي|تحسس|allerg|قصور (?:ب?ال)?قلب|فشل (?:ب?ال)?قلب|heart failure|g6pd|تفول|انيميا (?:ال)?فول|pediatric|paediatric|child|infant|neonat|renal|hepatic|كلي(?![\p{L}])|كلوي|كلاوي|كبد|overdose|toxic dose|antidote|ترياق|maximum|max dose|max daily|اقصي/iu;
+// a patient told with his story, and a choice to make for him: read over by a second model too (a β2 agonist was chosen for a man who had
+// had a ventricular tachycardia, as the one «without cardiac risks», 2026-12-24)
+export const caseOf = (q) => /\b\d{1,3}\s*-?\s*(?:years?|yrs?|months?)\s*-?\s*old\b|\b\d{1,3}\s*(?:yo|y\/o)\b|\b(?:a|the|this) (?:patient|man|woman|child) (?:with|who|has|had|presents?)\b|(?<!\p{L})(?:مريض(?:ه|ة)?|رجل|زلمه|زلمة|ست|واحد|واحده|واحدة) (?:عمر|عند|مع|صار|كان)\p{L}*/iu.test(String(q));
 export const riskyOf = (mode, q) => RISKY_MODES.has(mode) || (!mode && RISKY_RE.test(ar(q)));
 
 /* ---------- 8. a second model reads the answer against the sources ---------- */
@@ -281,6 +284,7 @@ export const VERIFY_SYS = [
   'إذا مع المصادر «نص صورة الطالب» أو «ملف الطالب»: السؤال عنه هو. راجع الجواب عليه سطر سطر: كل صف بالجدول وكل خيار، والوحدة قبل الرقم (mcg مش mg). إذا الجواب ناقصه صف لازم يكون فيه، أو حاطه بالمكان الغلط، صحّح السطر من النص نفسه.',
   'quote لازم يكون نسخ حرفي من نص المصادر (مش ترجمة ولا إعادة صياغة). إذا التصحيح مش من المصادر، خلي quote فاضي "".',
   'حط بـ bad بس السطر اللي فيه غلط علمي أكيد: معلومة بتناقض المصادر، رقم أو جرعة أو وحدة غلط، دواء غلط، دواء مقترح والمصدر كاتبه لمرض تاني مش للمرض اللي بالسؤال، أو استنتاج غلط.',
+  'إذا السؤال عن مريض: اقرا قصته كلها. دوا مختار إله ومن أعراضه الجانبية أو موانعه نفس المشكلة اللي صارت معه أو معه هلأ، وفي خيار تاني بيعالج مرضه بدونها: الاختيار غلط، وكمان كل سطر بيحكي إنه آمن إله.',
   'سطر صح، أو مش متأكد منه، أو ناقص بس مش غلط: ما تحطه. إذا كله صح: {"bad":[]}.',
   'المصادر هي المرجع الأول؛ إذا السطر من برّا المصادر احكم عليه من المعلومات الثابتة بكتب المادة.',
 ].join('\n');
