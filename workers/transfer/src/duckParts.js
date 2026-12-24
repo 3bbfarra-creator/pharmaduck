@@ -3,7 +3,7 @@
 // question itself, the writer sees them, and before the answer goes a small model says which one it leaves out: that one is written, or
 // the student is told there is no source for it.
 import { aiSmall, jsonIn } from './duckRoute.js';
-import { words } from './duckText.js';
+import { fold, words } from './duckText.js';
 
 const ASK = /(?<![\p{L}\p{N}])(?:و|ف)?(?:شو|ا?[إا]?يش|كيف|ليش|لماذا|قد[يّ]*ش|كم|متى|[إا]يمت[ىا]|وين|مين|هل|ما\s+(?:هو|هي|هم)|بأ?ي|[أا]ي|اشرح\p{L}*|[إا]?ذكر\p{L}*|عدّ?د\p{L}*|احكيل\p{L}*|what|why|how|when|which|where|who|should|explain|list|describe)(?![\p{L}])/giu;
 const MCQ = /(?:^|\s)[a-dA-D][).]\s|\n\s*\d+\s*[).]/;
@@ -93,6 +93,15 @@ export function blocksOf(items, a) {
   const out = [];
   for (const l of String(a).split('\n')) { const x = items.find((y) => y.n === labelOf(l)); if (x || !out.length) out.push([x || null, l]); else out[out.length - 1][1] += `\n${l}`; }
   return out;
+}
+// is a question of the page answered by its lines? Not by its own words again, nor by a line that only says what was cut (`isNote`), nor by «not in the
+// notes»: that one may be a miss of the writer's, so it is asked once more (2026-12-24); none: that one will do
+const NOT_THERE = /مش (?:مذكور|موجود|وارد)|غير (?:مذكور|موجود)|not (?:mentioned|found|covered|stated|in the (?:site|notes|passages))/i;
+export const blockOf = (items, a, x) => blocksOf(items, a).filter((b) => b[0] === x).map((b) => b[1].trim()).join('\n');
+export function answered(x, t, isNote, none = false) {
+  const key = (s) => fold(s).replace(/[^\p{L}\p{N}]+/gu, ' ').trim(), own = key(x.t), echo = (k) => k.split(' ').length > 3 && own.startsWith(k);
+  const ls = t.split('\n').map((l) => l.replace(LABEL, '').trim()).filter((l) => l && !echo(key(l)) && !isNote(l));
+  return ls.length > 0 && (none || !(NOT_THERE.test(t) && !/\[\d+\]/.test(t)));
 }
 // each answer under its question's own number, when the writer counted 1, 2, 3 or gave no number at all
 export function numbered(items, a) {
