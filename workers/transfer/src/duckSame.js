@@ -4,6 +4,7 @@
 // is given at once; close in meaning only → a suggestion. Never a dose or a patient (riskyOf): the caller sees to it.
 import { words } from './duckText.js';
 import { subsOf } from './duckNames.js';
+import { counted } from './duckNeurons.js';
 import { EMB, digits } from './duckTrust.js';
 
 const MAX_W = 5, PER_W = 12, HI = 0.8, LO = 0.7, WAIT = 1500;
@@ -64,7 +65,7 @@ export async function similar(env, q) {
     const c = Array.from(at.values()).map((x) => ({ ...x, ok: sameAsk(t, termsOf(x.q)) })).sort((a, z) => z.ok - a.ok || z.n - a.n).slice(0, PER_W * 2);
     if (!c.length) return [];
     // the day's free vectors used up: what code finds the same is still answered (1833 prepared questions, 2026-12-23: 5 pairs, all truly one question)
-    const v = ((await env.AI.run(EMB, { text: [q, ...c.map((x) => x.q)] }).catch(() => null)) || {}).data || [];
+    const v = ((await counted(env, 'same', EMB, { text: [q, ...c.map((x) => x.q)] }).catch(() => null)) || {}).data || [];
     if (!v[0]) return c.filter((x) => x.ok).slice(0, 4).map((x) => ({ k: x.k, q: x.q, s: 0, sure: true }));
     return c.map((x, i) => ({ k: x.k, q: x.q, s: v[i + 1] ? cos(v[0], v[i + 1]) : 0, ok: x.ok })).filter((x) => x.s >= LO).map(({ ok, ...x }) => ({ ...x, sure: ok && x.s >= HI })).sort((a, z) => z.sure - a.sure || z.s - a.s).slice(0, 4);
   };

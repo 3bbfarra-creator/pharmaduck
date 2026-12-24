@@ -18,14 +18,42 @@ const STATE = {
   nomodel: ['الموديل مش متوفر', CircleX, 'bad'],
 };
 
+// Workers AI's free day by what Quack asked for (workers/transfer/src/duckNeurons.js, owner, 2026-12-24)
+const JOB = { route: 'الراوتر', best: 'اختيار المقاطع (best)', allergy: 'قراءة الحساسية', left: 'الأجزاء الناقصة', hint: 'فحص التلميحات', mem: 'الذاكرة', mean: 'البحث بالمعنى', same: 'السؤال المكرر', notes: 'فهرسة الشرح' };
+const jobsOf = (d, dev) => Object.entries(d).filter(([k, x]) => x && x.n && k.startsWith('dev_') === dev).map(([k, x]) => [k.replace('dev_', ''), x]).sort((a, b) => b[1].u - a[1].u);
+const sum = (l, k) => l.reduce((a, [, x]) => a + (x[k] || 0), 0), num = (n, d = 0) => n.toLocaleString('en', { maximumFractionDigits: d });
+function Neurons({ days, free }) {
+  const [at, setAt] = useState(0);
+  const d = days[at];
+  if (!d) return <p className="pd-dv-dim">عدّاد الـ neurons: لسا ما في طلبات مسجلة.</p>;
+  const st = jobsOf(d, false), dev = jobsOf(d, true), u = sum(st, 'u'), per = d.q ? u / d.q : 0;
+  return (
+    <>
+      <p className="pd-dv-dim">وين بتروح حصة Workers AI (‏{num(free)} neuron باليوم)</p>
+      <div className="pd-dv-row">{days.map((x, k) => <button type="button" key={x.day} className={'pd-dv-go' + (k === at ? '' : ' off')} aria-pressed={k === at} onClick={() => setAt(k)}><span dir="ltr">{x.day.slice(5)}</span></button>)}</div>
+      <p className="pd-dv-dim">{num(u + sum(dev, 'u'))} neuron من {num(free)}{per ? ` · ${num(d.q)} سؤال طالب · لكل سؤال ${num(sum(st, 'n') / d.q, 1)} طلب و${num(per, 1)} neuron · الحصة بتكفي حوالي ${num(Math.floor(free / per))} سؤال` : ' · لسا ما في أسئلة طلاب'}</p>
+      <div className="pd-dkm">
+        {[...st, ...(dev.length ? [['dev', { n: sum(dev, 'n'), i: sum(dev, 'i'), o: sum(dev, 'o'), u: sum(dev, 'u'), e: sum(dev, 'e'), f: sum(dev, 'f') }]] : [])].map(([k, x]) => (
+          <div key={k} className="pd-dkm-row">
+            <span className="pd-dkm-name"><b>{k === 'dev' ? 'تجارب المطورين والنشر' : JOB[k] || k}</b><small>{num(x.i)} توكن داخل · {num(x.o)} طالع{x.e ? ` · ${x.e >= x.n - (x.f || 0) ? 'تقدير' : `${num(x.e)} منهم تقدير`}` : ''}</small></span>
+            <span className="pd-dkm-st"><b>{num(x.u, 1)} neuron</b><small>{num(x.n)} طلب{x.f ? ` · فشل ${num(x.f)}` : ''}</small></span>
+          </div>
+        ))}
+      </div>
+      <p className="pd-dv-dim">التوكنز من رد الموديل، واللي مكتوب عليه «تقدير» انحسب من طول النص. الـ neurons محسوبة من أسعار Cloudflare المنشورة، مش من عدّادهم.</p>
+    </>
+  );
+}
+
 export default function DuckCheck() {
   const [busy, setBusy] = useState(false);
   const [rows, setRows] = useState(null);
   const [svc, setSvc] = useState([]);
+  const [ai, setAi] = useState(null);
   const [err, setErr] = useState('');
   // in parts, because one call to the worker may ask only so many models (CHECK_N in duck.js); each part shows as it comes
   const run = async () => {
-    setBusy(true); setErr(''); setRows(null); setSvc([]);
+    setBusy(true); setErr(''); setRows(null); setSvc([]); setAi(null);
     const fail = (e) => setErr(e.code === 'dev' ? 'هالحساب مش من المطورين.' : e.code === 'duck' ? 'صار خلل بالسيرفر، مش من النت عندك.' : 'ما زبط، تأكد من النت.');
     const got = {};
     const put = (from, j) => { got[from] = j.rows || []; setRows(Object.keys(got).sort((x, y) => x - y).flatMap((k) => got[k])); };
@@ -36,7 +64,7 @@ export default function DuckCheck() {
       for (let k = j.n; j.n && k < j.all; k += j.n) rest.push(k);
       await Promise.all([
         ...rest.map((k) => twPost('/duck/check', { from: k }).then((r) => put(k, r)).catch(fail)),
-        twPost('/duck/check', { svc: 1 }).then((r) => setSvc(r.svc || [])).catch(fail),
+        twPost('/duck/check', { svc: 1 }).then((r) => { setSvc(r.svc || []); setAi(r.ai ? r : null); }).catch(fail),
       ]);
     } catch (e) { fail(e); }
     setBusy(false);
@@ -89,6 +117,7 @@ export default function DuckCheck() {
               );
             })}
           </div>
+          {ai && <Neurons days={ai.ai} free={ai.free} />}
         </>
       )}
     </section>

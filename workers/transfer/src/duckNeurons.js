@@ -1,0 +1,46 @@
+// Where Workers AI's free 10,000 neurons a day go, by what Quack asked for (owner, 2026-12-24). Cloudflare's own counter tells the models apart,
+// not the jobs. counted() is around every env.AI.run of Quack and saveNeurons() writes one row a request, after the reply is out:
+// duck_ai, one row a day: v = { q: students' questions, '<job>': { n requests, i and o tokens, u neurons, e requests whose tokens are a guess,
+// f failed } }, a job of the developers' tools and of the deploy with «dev_» before it.
+// published neurons per million tokens, [in, out] (developers.cloudflare.com/workers-ai/platform/pricing, 2026-12-24)
+const PRICE = { '@cf/meta/llama-3.1-8b-instruct-fast': [4119, 34868], '@cf/zai-org/glm-4.7-flash': [5500, 36400], '@cf/mistralai/mistral-small-3.1-24b-instruct': [31876, 50488], '@cf/baai/bge-m3': [1075, 0] };
+export const FREE_DAY = 10000;
+// a guess: some 4 Latin letters a token and 2 Arabic ones
+const guess = (s) => { const ar = (s.match(/[\u0600-\u06FF]/g) || []).length; return Math.ceil(ar / 2 + (s.length - ar) / 4); };
+
+// the request itself, noted in env.U when there is one. What came too late for the student is noted too: it is paid for all the same
+export function counted(env, job, model, body, read = () => '') {
+  const p = env.AI.run(model, body), u = env.U;
+  if (!u) return p;
+  const inn = guess(body.text ? body.text.join(' ') : body.messages.map((m) => m.content).join(' ')), x = { job, model, i: inn, o: 0, e: 1, f: 0 };
+  (u.ai = u.ai || []).push({ x, p: p.then((r) => {
+    const g = r && r.usage;
+    if (g && g.prompt_tokens > 0) Object.assign(x, { i: g.prompt_tokens, o: g.completion_tokens || 0, e: 0 }); else x.o = guess(String(read(r) || ''));
+  }, () => Object.assign(x, { i: 0, e: 0, f: 1 })) });
+  return p;
+}
+const cost = (x) => { const [a, b] = PRICE[x.model] || PRICE['@cf/meta/llama-3.1-8b-instruct-fast']; return (x.i * a + x.o * b) / 1e6; };
+
+async function write(env, now, dev, ask) {
+  const l = env.U.ai || [], end = Date.now() + 20000;
+  // waitUntil() lasts 30 s: a model still silent by then is counted by its guess. One may start while others are waited for
+  for (let n = -1; n < l.length && Date.now() < end;) {
+    n = l.length;
+    let tm; await Promise.race([Promise.all(l.map((y) => y.p)), new Promise((ok) => { tm = setTimeout(ok, end - Date.now()); })]); clearTimeout(tm);
+  }
+  const by = {}, vals = [new Date(now).toISOString().slice(0, 10)];
+  l.forEach(({ x }) => { const b = by[(dev ? 'dev_' : '') + x.job] ||= { n: 0, i: 0, o: 0, u: 0, e: 0, f: 0 }; b.n++; b.u += cost(x); ['i', 'o', 'e', 'f'].forEach((k) => { b[k] += x[k]; }); });
+  // a json_set() for each job, since D1 takes 32 arguments a function; the names in it are the code's own
+  const sets = Object.entries(by).map(([job, b]) => Object.entries(b).map(([k, v]) => [`$.${job}.${k}`, vals.push(v)]));
+  if (ask) sets.push([['$.q', vals.push(1)]]);
+  const sql = (old) => sets.reduce((s, g) => `json_set(${s}, ${g.map(([k, n]) => `'${k}', ${old ? `COALESCE(json_extract(v, '${k}'), 0) + ` : ''}?${n}`).join(', ')})`, old ? 'v' : "'{}'");
+  await env.DB.prepare(`INSERT INTO duck_ai (day, v) VALUES (?1, ${sql(0)}) ON CONFLICT (day) DO UPDATE SET v = ${sql(1)}`).bind(...vals).run();
+}
+// ask: this request answered a student's question
+export function saveNeurons(env, now, ask) {
+  if (!(env.U.ai || []).length && !ask) return;
+  const p = write(env, now, !env.U.kind || env.U.kind === 'dev', ask).catch(() => {});   // the count is not worth an answer
+  if (env.LATER) env.LATER(p);
+}
+// the last week for «افحص الموديلات», the newest first
+export const neurons = (env) => env.DB.prepare('SELECT day, v FROM duck_ai ORDER BY day DESC LIMIT 7').all().then((r) => (r.results || []).map((x) => ({ day: x.day, ...JSON.parse(x.v) })), () => []);

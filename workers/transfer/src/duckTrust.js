@@ -8,6 +8,7 @@
 //   VERIFY_*     8. a second model, from another provider, reads the sources and the answer and names the wrong lines
 //   semantic()   4. search by meaning (Workers AI bge-m3, Arabic and English), merged with the browser's word search
 //   reports      7. «بلّغ عن غلط»: duck_report; a developer's correction goes in duck_fix and is answered before the cache
+import { counted } from './duckNeurons.js';
 import { subsOf, meet } from './duckNames.js';
 import { words } from './duckText.js';
 
@@ -350,8 +351,8 @@ async function vectors(env, all = 0) {
   mem = m; memAt = Date.now();
   return m;
 }
-async function embed(env, texts) {
-  const out = await env.AI.run(EMB, { text: texts });
+async function embed(env, texts, job) {
+  const out = await counted(env, job, EMB, { text: texts });
   return (out && out.data) || [];
 }
 export async function embedMissing(env, origin, SHARD) {
@@ -367,7 +368,7 @@ export async function embedMissing(env, origin, SHARD) {
     const shards = {};
     for (const [, i] of take) { const s = Math.floor(i / SHARD); if (!shards[s]) { const r = await fetch(`${origin}/duck/s/${s}.json`); shards[s] = r.ok ? await r.json() : []; } }
     const docs = take.map(([, i]) => (shards[Math.floor(i / SHARD)] || []).find((d) => d.i === i)).filter(Boolean);
-    const vs = await embed(env, docs.map((d) => `${d.s} · ${d.c || ''} · ${d.h}${d.en ? ' (' + d.en + ')' : ''}\n${d.t}`.slice(0, 2000)));
+    const vs = await embed(env, docs.map((d) => `${d.s} · ${d.c || ''} · ${d.h}${d.en ? ' (' + d.en + ')' : ''}\n${d.t}`.slice(0, 2000)), 'notes');
     const st = env.DB.prepare('INSERT OR REPLACE INTO duck_vec (h, v) VALUES (?, ?)');
     const rows = [];
     docs.forEach((d, k) => { if (vs[k]) { const q = quant(vs[k]); have.set(hs[d.i], q); rows.push(st.bind(hs[d.i], b64(new Uint8Array(q.buffer)))); } });
@@ -384,7 +385,7 @@ export async function semantic(env, origin, qs, n = 6) {
   const hs = await hashes(origin);
   const have = await vectors(env, hs.length);
   if (!have.size) return none;
-  const vs = await embed(env, texts);
+  const vs = await embed(env, texts, 'mean');
   const all = texts.map((_, k) => near(vs[k], hs, have, n));
   return many ? all : all[0];
 }

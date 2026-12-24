@@ -30,6 +30,7 @@
 // POST /duck/route { q, h: [{ q, a }], cards: [{ ref, say }], id }
 //   → { steps: [{ do, topic, n }] } | { ask, opts: [{ t, do, topic }] } | { none: 1 }
 // It costs no question of the day (counted apart, ROUTE_DAY per device) and is kept a day per message and context.
+import { counted } from './duckNeurons.js';
 import { store } from './duckStore.js';
 import { asksOf, optionsOf, pageOf } from './duckParts.js';
 import { caseOf, riskyOf } from './duckTrust.js';
@@ -156,33 +157,37 @@ async function sha(s) {
 }
 
 // the small models, in order: one that Cloudflare retired or that fails gives its place to the next for 15 minutes
-const SMALL = ['@cf/meta/llama-3.1-8b-instruct-fast', '@cf/qwen/qwen3-30b-a3b-fp8', '@cf/mistralai/mistral-small-3.1-24b-instruct'];
+const SMALL = ['@cf/meta/llama-3.1-8b-instruct-fast', '@cf/zai-org/glm-4.7-flash', '@cf/mistralai/mistral-small-3.1-24b-instruct'];
 const down = new Map();
+const said = (r) => (typeof r === 'string' ? r : r && (r.response ?? (((r.choices || [])[0] || {}).message || {}).content));
 // one request to a small model: read(text) → the result, or null when it can't be used and the next model is asked.
-// opt: max tokens · ms before giving up on a model · first: a model to try before the others · tries
-export async function aiSmall(env, sys, text, { max = 500, ms = 8000, first = '', tries = 3, read }) {
+// opt: job: its name in the day's count (duckNeurons.js) · max tokens · ms before giving up on a model · tries: how many may be slow or unreadable;
+// one that fails at once takes none of them, so the only try of best() is not lost on a retired model
+export async function aiSmall(env, sys, text, { job, max = 500, ms = 8000, tries = 3, read }) {
   if (!env.AI) throw new Error('no AI');
-  const all = Array.from(new Set([first, env.DUCK_ROUTE_MODEL, ...SMALL].filter(Boolean)));
+  const all = Array.from(new Set([env.DUCK_ROUTE_MODEL, ...SMALL].filter(Boolean)));
   const up = all.filter((m) => !(down.get(m) > Date.now()));
   let err = null;
-  for (const model of (up.length ? up : all).slice(0, tries)) {
+  for (const model of up.length ? up : all) {
+    if (tries-- < 1) break;
     try {
       let tm;
       const r = await Promise.race([
-        env.AI.run(model, { messages: [{ role: 'system', content: sys }, { role: 'user', content: text }], max_tokens: max, temperature: 0 }),
+        // GLM thinks unless told not to, and its thoughts would use up `max`
+        counted(env, job, model, { messages: [{ role: 'system', content: sys }, { role: 'user', content: text }], max_tokens: max, temperature: 0, ...(/glm/.test(model) ? { chat_template_kwargs: { enable_thinking: false } } : {}) }, said),
         new Promise((_, no) => { tm = setTimeout(() => { const e = new Error('slow'); e.slow = 1; no(e); }, ms); }),
       ]).finally(() => clearTimeout(tm));
-      const a = typeof r === 'string' ? r : r && (r.response ?? (((r.choices || [])[0] || {}).message || {}).content);
+      const a = said(r);
       const out = read(typeof a === 'string' ? a.replace(/<think>[\s\S]*?(<\/think>|$)/g, '') : a);
       if (out == null) { err = new Error('unread: ' + String(a).slice(0, 80)); continue; }
       return { out, model };
-    } catch (e) { err = e; if (!e.slow) down.set(model, Date.now() + 15 * 60000); }
+    } catch (e) { err = e; if (!e.slow) { down.set(model, Date.now() + 15 * 60000); tries++; } }
   }
   throw err || new Error('no model');
 }
 const sysOf = (refs, att) => SYS + (refs.length ? EDIT : '') + (att ? ATT : '');
 export async function think(env, text, refs = [], att = false) {
-  const { out: { out, sure }, model } = await aiSmall(env, sysOf(refs, att), text, { max: 600, read: (a) => {
+  const { out: { out, sure }, model } = await aiSmall(env, sysOf(refs, att), text, { job: 'route', max: 600, read: (a) => {
     const j = jsonIn(a), o = routeOf(j, refs);
     if (!o) return null;
     // an «answer» in which it found no question is a guess too

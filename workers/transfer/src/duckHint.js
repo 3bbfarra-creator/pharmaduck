@@ -15,7 +15,7 @@ export async function gaveAway(env, q, a, said = '') {
   // the question asks for a drug, and the reply names one the student has not
   if (NAME_Q.test(q)) { const have = subsOf(`${q}\n${said}`); for (const x of subsOf(a)) if (!have.has(x)) return true; }
   try {
-    const { out } = await aiSmall(env, SYS, `Question: ${q}\n\nReply:\n${a}`, { max: 30, ms: 5000, tries: 2, read: (t) => { const j = jsonIn(t); return j && typeof j.told === 'boolean' ? { told: j.told } : null; } });
+    const { out } = await aiSmall(env, SYS, `Question: ${q}\n\nReply:\n${a}`, { job: 'hint', max: 30, ms: 5000, tries: 2, read: (t) => { const j = jsonIn(t); return j && typeof j.told === 'boolean' ? { told: j.told } : null; } });
     return out.told;
   } catch (e) { return false; }   // no model: the two checks above stand
 }
