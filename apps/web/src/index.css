@@ -1932,17 +1932,22 @@ html.pd-light .pdc-big { background-image: linear-gradient(135deg, #047857, #4d7
 @media (max-width: 440px) { .pdc-card { padding: 15px; border-radius: 19px; } .pdc-big { font-size: 38px; } .pdc-row { grid-template-columns: 1fr 1fr; } .pdc-head h2 { font-size: 19px; } }
 
 /* the syringe beside the dose (2026-12-24) */
-.pdc-bigrow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
-.pdc-syr { width: 176px; max-width: 100%; height: auto; }
+.pdc-bigrow { display: flex; align-items: center; justify-content: flex-end; gap: 4px 20px; }
+.pdc-bigrow .pdc-big { flex: none; }
+.pdc-top { position: relative; }
+.pdc-top .pdc-dose { flex: 1; }
+.pdc-top .pdc-dn { min-height: 46px; padding-inline-end: 96px; }
+.pd .pdc-top .pdc-copy { position: absolute; top: 0; inset-inline-end: 0; }
+.pdc-syr { flex: 0 1 176px; min-width: 0; height: auto; }
 .pdc-syr .o { fill: none; stroke: var(--c-tx); }
 .pdc-syr .l { fill: var(--c-ac); transform-origin: 22px 0; }
 .pdc-syr .i { fill: var(--c-tx); }
 .pdc-syr .m { fill: var(--c-mut); }
-.pdc-alerts { display: flex; gap: 10px; align-items: center; padding: 14px; background: #3A3010; border: 2px solid #FACC15; }
-html.pd-light .pdc-alerts { background: #FFF5D6; border-color: #B7791F; }
+.pdc-box.pdc-alerts { display: flex; gap: 10px; align-items: center; padding: 14px; background: #3A3010; border: 2px solid #FACC15; }
+html.pd-light .pdc-box.pdc-alerts { background: #FFF5D6; border-color: #B7791F; }
 .pdc-alerts > svg { flex: none; width: 32px; height: 32px; fill: none; stroke: #FACC15; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
 html.pd-light .pdc-alerts > svg { stroke: #B7791F; }
-.pdc-alerts b { display: block; font-size: 13.5px; margin-bottom: 2px; }
+.pdc-alerts > div > b { display: block; font-size: 13.5px; margin-bottom: 2px; }
 .pdc-alerts ul { margin: 0; padding-inline-start: 18px; list-style: disc; display: flex; flex-direction: column; gap: 3px; }
 .pdc-note p { margin: 8px 0 2px; font-size: 13.5px; line-height: 1.85; color: var(--c-mut); }
 .pd .pdc-mini { position: fixed; z-index: 60; inset-inline: 12px; bottom: calc(96px + env(safe-area-inset-bottom)); display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: 12px; align-items: center;

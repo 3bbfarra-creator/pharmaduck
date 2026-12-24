@@ -61,8 +61,9 @@
 
   // the road between the levels, and what the drawings below need; one style for the seventeen files
   const css = document.createElement('style');
-  css.textContent = `[class^="pd"][class*="-lvls"]{column-gap:clamp(14px,4.6vw,30px)!important}
-button[class*="-lv"][data-play]{--rd:clamp(14px,4.6vw,30px)}
+  css.textContent = `[class^="pd"][class*="-lvls"]{column-gap:var(--rd)!important}
+[class^="pd"][class*="-lvls"]{--rd:min(4.2vw,18px)}
+@media (min-width:641px){[class^="pd"][class*="-lvls"]{--rd:12px}[class^="pd"][class*="-lvls"]>button{padding-inline:2px!important}}
 button[class*="-lv"][data-play]:not(:first-child)::before{content:"";position:absolute;top:calc(50% - 3.5px);inset-inline-start:calc(-1*var(--rd) - 1px);width:var(--rd);height:7px;background:var(--pd-accent,#34d399);pointer-events:none}
 button[class*="-lv"][data-play].locked::before{background:currentColor;opacity:.35}
 button[class*="-lv"][data-play].pd-noroad::before{display:none}
