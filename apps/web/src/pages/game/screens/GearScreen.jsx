@@ -1,12 +1,17 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Backpack, Trash2, Check, Lock } from 'lucide-react';
 import { CHARACTERS, WEAPONS, RARITY_INFO, TUBE_CONFIG, computeCombinedBoonEffects, BOON_SLOT_COSTS, MAX_BOON_SLOTS } from '../data/gameData.js';
 import { ScreenShell, RarityBadge } from './shared.jsx';
 import { toast } from 'sonner';
+import { play } from '@/lib/anim.js';
+import { isLowPower } from '@/lib/power';
+import { BrokenTube, CapsuleOpen, Enter } from '../motionUi.jsx';
 
 export default function GearScreen({ save, equipBoon, sellBoon, upgradeBoonSlot, onUseConsumable, crackTube, claimTube, openCapsule, onBack }) {
   const [trashMode, setTrashMode] = useState(false);
   const [openedTube, setOpenedTube] = useState(null);
+  const [popped, setPopped] = useState(null);   // the capsule being opened: { n, boon, from }
+  const tapped = useRef(null);                  // the tube just hit: only its new crack is drawn
   const char = CHARACTERS.find(c => c.id === save.equippedCharacter);
   const weapon = WEAPONS.find(w => w.id === save.equippedWeapon);
 
@@ -19,7 +24,9 @@ export default function GearScreen({ save, equipBoon, sellBoon, upgradeBoonSlot,
     }
   };
 
-  const handleTubeClick = (tube) => {
+  const handleTubeClick = (tube, ev) => {
+    tapped.current = tube.id;
+    play(ev.currentTarget.querySelector('[data-tube]'), [0, -14, 12, -9, 6, 0].map(d => ({ transform: `rotate(${d}deg)` })), 260, 0, 'linear');
     if (tube.boon) { setOpenedTube({ tubeId: tube.id, boon: tube.boon }); return; }
     const r = crackTube(tube.id);
     if (r?.opened && r.boon) setOpenedTube({ tubeId: tube.id, boon: r.boon });
@@ -125,14 +132,14 @@ export default function GearScreen({ save, equipBoon, sellBoon, upgradeBoonSlot,
               const info = RARITY_INFO[tube.rarity];
               const cracks = tube.cracks || 0;
               return (
-                <button key={tube.id} onClick={() => handleTubeClick(tube)}
+                <button key={tube.id} onClick={(ev) => handleTubeClick(tube, ev)}
                   className="relative rounded-xl p-3 flex flex-col items-center gap-1 hover:scale-105 transition-transform"
                   style={{ border: `2px solid ${info.color}`, background: `${info.color}22` }}>
-                  <div className="relative">
+                  <div className="relative" data-tube>
                     <span className="text-3xl">{TUBE_CONFIG.icon}</span>
-                    {cracks >= 1 && <div className="absolute left-1/2 top-1/2 w-7 h-0.5 bg-red-500/90" style={{ transform: 'translate(-50%,-50%) rotate(22deg)' }} />}
-                    {cracks >= 2 && <div className="absolute left-1/2 top-1/2 w-7 h-0.5 bg-red-500/90" style={{ transform: 'translate(-50%,-50%) rotate(-38deg)' }} />}
-                    {cracks >= 3 && <div className="absolute left-1/2 top-1/2 w-7 h-0.5 bg-red-500/90" style={{ transform: 'translate(-50%,-50%) rotate(75deg)' }} />}
+                    {cracks >= 1 && <div className="absolute left-1/2 top-1/2 w-7 h-0.5 flex" style={{ transform: 'translate(-50%,-50%) rotate(22deg)' }}><Enter kind="crack" off={tapped.current !== tube.id} className="w-full h-full bg-red-500/90" style={{ transformOrigin: 'left' }} /></div>}
+                    {cracks >= 2 && <div className="absolute left-1/2 top-1/2 w-7 h-0.5 flex" style={{ transform: 'translate(-50%,-50%) rotate(-38deg)' }}><Enter kind="crack" off={tapped.current !== tube.id} className="w-full h-full bg-red-500/90" style={{ transformOrigin: 'left' }} /></div>}
+                    {cracks >= 3 && <div className="absolute left-1/2 top-1/2 w-7 h-0.5 flex" style={{ transform: 'translate(-50%,-50%) rotate(75deg)' }}><Enter kind="crack" off={tapped.current !== tube.id} className="w-full h-full bg-red-500/90" style={{ transformOrigin: 'left' }} /></div>}
                   </div>
                   <RarityBadge rarity={tube.rarity} />
                   <span className="text-[10px] font-bold" style={{ color: tube.boon ? '#22c55e' : '#94a3b8' }}>
@@ -155,6 +162,7 @@ export default function GearScreen({ save, equipBoon, sellBoon, upgradeBoonSlot,
               return (
                 <button key={cap.id} onClick={() => {
                   const boon = openCapsule(cap.id);
+                  if (boon && !isLowPower()) setPopped({ n: cap.id, boon, from: cap.rarity });
                   if (boon) toast.success(`حصلت على تحسين ${RARITY_INFO[boon.rarity].label}: "${boon.name}"`, { duration: 5000 });
                   else toast.error('فشل فتح الكبسولة');
                 }}
@@ -210,10 +218,11 @@ export default function GearScreen({ save, equipBoon, sellBoon, upgradeBoonSlot,
         </div>
       )}
 
+      {popped && <CapsuleOpen key={popped.n} boon={popped.boon} from={popped.from} onDone={() => setPopped(null)} />}
       {openedTube && (
         <div className="fixed inset-0 z-[300] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4" dir="rtl">
           <div className="bg-card border-2 rounded-2xl p-6 max-w-sm w-full text-center" style={{ borderColor: RARITY_INFO[openedTube.boon.rarity].color }}>
-            <div className="text-5xl mb-2">🧬✨</div>
+            <div className="relative text-5xl mb-2 w-fit mx-auto leading-tight"><Enter kind="pop" delay={200}>✨</Enter><BrokenTube icon={TUBE_CONFIG.icon} /></div>
             <h3 className="text-xl font-black mb-1" style={{ color: RARITY_INFO[openedTube.boon.rarity].color }}>تحسين {RARITY_INFO[openedTube.boon.rarity].label}!</h3>
             <div className="font-bold text-foreground mb-3" dir="auto">{openedTube.boon.name}</div>
             <div className="space-y-1 mb-4">

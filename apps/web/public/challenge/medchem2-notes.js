@@ -308,7 +308,7 @@ window.PD_MED2_NOTES = [
             'و**ممنوع عضلياً أو وريدياً** بسبب خطر التنبيه الكوليني الزائد وفقدان الانتقائية.',
             'الـ pilocarpine: تقبيض الحدقة وتشنج العضلة الهدبية بيقلّل توتر العين بتحسين التصريف عبر **قناة Schlemm**.'] }
         ] },
-      { h: 'المنبّهات غير المباشرة: الكولينستريز', en: 'Cholinesterase & its inhibitors', sl: [107, 111], idea: 'الـ serine بيتأسيل، وسرعة رجوعه حرّ بتقرّر نوع المثبّط.',
+      { h: 'المنبّهات غير المباشرة: الكولينستريز', en: 'Cholinesterase & its inhibitors', sl: [107, 111], scene: 'synapse:achI', idea: 'الـ serine بيتأسيل، وسرعة رجوعه حرّ بتقرّر نوع المثبّط.',
         blocks: [
           { k: 'vs', th: ['', 'AChE', 'BuChE · pseudocholinesterase'], rows: [
             ['وين', 'السطح الخارجي للخلايا الدبقية بالمشبك', 'بلازما الإنسان'],
@@ -680,7 +680,7 @@ window.PD_MED2_NOTES = [
     go: [{ s: 'org', ch: 'alcohols', l: 'الفينولات والكحولات' }, { s: 'org', ch: 'ethers', l: 'الإيثرات' }, { s: 'org2', ch: 'deriv', l: 'الإسترات والأميدات' }, { s: 'org', ch: 'stereo', l: 'المراكز الكايرالية والمتصاوغات' }],
     mols: ['morphine', 'codeine', 'heroin', 'hydromorphone', 'hydrocodone', 'oxycodone', 'oxymorphone', 'normorphine', 'levorphanol', 'dextromethorphan', 'pentazocine', 'meperidine', 'normeperidine', 'fentanyl', 'sufentanil', 'alfentanil', 'remifentanil', 'methadone', 'loperamide', 'diphenoxylate', 'tramadol', 'nalbuphine', 'butorphanol', 'naloxone', 'naltrexone', 'nalmefene', 'methylnaltrexone'],
     secs: [
-      { h: 'نظرة عامة والمستقبلات', en: 'Overview & receptors', sl: [200, 203], idea: 'أربع مستقبلات، ومعظم الأدوية بترتبط بـ µ.',
+      { h: 'نظرة عامة والمستقبلات', en: 'Overview & receptors', sl: [200, 203], scene: 'opioidmu:mu', idea: 'أربع مستقبلات، ومعظم الأدوية بترتبط بـ µ.',
         blocks: [
           { k: 'pts', i: [
             'المسكّنات مجموعة متنوّعة: **opioids** و**NSAIDs** و**triptans**، وكل وحدة إلها آلية مختلفة تماماً.',

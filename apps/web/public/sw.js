@@ -7,7 +7,7 @@
    unregisters itself and reloads the page, so the site behaves as if this file never existed.
    (One visitor can also open https://pharmaduck.com/?nosw to remove it from their own browser.) */
 const KILL = false;
-const VERSION = 'v94r';   // v94r (2026-12-24): طلبات أقل للسيرفر — قائمة التحديات مرة وحدة، والمزامنة بتسأل كل 5 دقايق لما ما في جديد
+const VERSION = 'v95a';   // v95a (2026-12-24): حركات الواجهة وMega Duck، و62 مشهد جديد بالشرح
 
 const PAGES = `pd-pages-${VERSION}`;
 const ASSETS = `pd-assets-${VERSION}`;
@@ -22,6 +22,13 @@ const STATIC_WARM = [
   '/challenge/ecg-core.js', '/challenge/ecg-data.js', '/challenge/ecg-lab.js', '/challenge/ecg.js',
   '/challenge/dd-data.js', '/challenge/dd-qbank.js', '/challenge/dd-past.js', '/challenge/dd-games.js', '/challenge/dd-lab.js', '/challenge/dd.js',
   '/challenge/scenes/ddcomp.js', '/challenge/scenes/ddfrag.js', '/challenge/scenes/ddhit.js', '/challenge/scenes/ddhts.js', '/challenge/scenes/ddlead.js', '/challenge/scenes/ddlip.js', '/challenge/scenes/ddmod.js', '/challenge/scenes/ddpipe.js', '/challenge/scenes/ddpro.js',
+  '/challenge/scenes/acetal.js', '/challenge/scenes/acylsub.js', '/challenge/scenes/airmill.js', '/challenge/scenes/alcoholox.js', '/challenge/scenes/aldol.js', '/challenge/scenes/antifungal.js', '/challenge/scenes/cholsyn.js', '/challenge/scenes/cisplatin.js', '/challenge/scenes/cohortcc.js', '/challenge/scenes/condense.js',
+  '/challenge/scenes/confound.js', '/challenge/scenes/cortisol.js', '/challenge/scenes/digoxin.js', '/challenge/scenes/dosepop.js', '/challenge/scenes/eas.js', '/challenge/scenes/epoxide.js', '/challenge/scenes/eyedrop.js', '/challenge/scenes/fischer.js', '/challenge/scenes/flower.js', '/challenge/scenes/gnrh.js',
+  '/challenge/scenes/granuloma.js', '/challenge/scenes/gsh.js', '/challenge/scenes/heart.js', '/challenge/scenes/hemolysis.js', '/challenge/scenes/histo.js', '/challenge/scenes/hypotest.js', '/challenge/scenes/infcourse.js', '/challenge/scenes/injroutes.js', '/challenge/scenes/ketoenol.js', '/challenge/scenes/leaktest.js',
+  '/challenge/scenes/levodopa.js', '/challenge/scenes/localan.js', '/challenge/scenes/lymph.js', '/challenge/scenes/macconkey.js', '/challenge/scenes/metastasis.js', '/challenge/scenes/mucilage.js', '/challenge/scenes/mutarot.js', '/challenge/scenes/nasal.js', '/challenge/scenes/ointbase.js', '/challenge/scenes/opioidmu.js',
+  '/challenge/scenes/phdissolve.js', '/challenge/scenes/phototrop.js', '/challenge/scenes/preval.js', '/challenge/scenes/qtlong.js', '/challenge/scenes/radhal.js', '/challenge/scenes/randomize.js', '/challenge/scenes/ringstrain.js', '/challenge/scenes/rotary.js', '/challenge/scenes/sampling.js', '/challenge/scenes/segregate.js',
+  '/challenge/scenes/softgel.js', '/challenge/scenes/sorption.js', '/challenge/scenes/spraydry.js', '/challenge/scenes/starch.js', '/challenge/scenes/steroidgene.js', '/challenge/scenes/supposit.js', '/challenge/scenes/surfactant.js', '/challenge/scenes/symbiosis.js', '/challenge/scenes/tannin.js', '/challenge/scenes/tbwall.js',
+  '/challenge/scenes/tubulin.js', '/challenge/scenes/zwitter.js',
   '/challenge/tox-data.js', '/challenge/tox-qbank.js', '/challenge/tox-past.js', '/challenge/tox-games.js', '/challenge/tox-lab.js', '/challenge/tox.js',
   '/challenge/pharmacotherapy-data.js', '/challenge/pharmacotherapy-qbank.js', '/challenge/pharmacotherapy-past.js', '/challenge/pharmacotherapy-games.js', '/challenge/pharmacotherapy-lab.js', '/challenge/pharmacotherapy.js',
   '/challenge/genetics-data.js', '/challenge/genetics-qbank.js', '/challenge/genetics-past.js', '/challenge/genetics-games.js', '/challenge/genetics-lab.js', '/challenge/genetics.js',

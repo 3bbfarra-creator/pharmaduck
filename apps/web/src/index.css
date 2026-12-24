@@ -936,6 +936,13 @@ body.pd-sheet-lock { overflow: hidden; }
 /* 2026-12-03: /challenges — «كمّل» strip, a section per year with small tiles, and a sheet with the full card */
 .pd-hub-sec { margin-top: 18px; }
 .pd-hub-h { font-size: 15px; font-weight: 700; margin: 0 2px 10px; opacity: .85; }
+/* «الفتح والطي بنعومة» (2026-12-24): one motion for every place that opens and closes (lib/anim.js, <Fold>) */
+.pd-fold { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr; transition: grid-template-rows .42s cubic-bezier(.2,.8,.2,1), opacity .32s; }
+.pd-fold > div { min-width: 0; min-height: 0; overflow: visible; transition: overflow 0s .42s allow-discrete, visibility 0s; }
+.pd-fold.zero { grid-template-rows: 0fr; opacity: 0; }
+.pd-fold.zero > div { overflow: hidden; visibility: hidden; transition: visibility 0s .42s; }
+html.pd-lowpower .pd-fold, html.pd-lowpower .pd-fold > div { transition: none; }
+@media (prefers-reduced-motion: reduce) { .pd-fold, .pd-fold > div { transition: none; } }
 .pd-hub-fold { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 36px; color: inherit; font: inherit; text-align: start; }
 .pd-hub-fold .n { font-size: 12px; font-weight: 500; opacity: .6; }
 .pd-hub-fold .chev { margin-inline-start: auto; margin-inline-end: 6px; width: 9px; height: 9px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; opacity: .7; transition: transform .2s; transform: rotate(135deg); }
@@ -1920,6 +1927,18 @@ html.pd-light .pdc-big { background-image: linear-gradient(135deg, #047857, #4d7
 .pdc-disc { margin: 18px auto 0; max-width: 640px; text-align: center; font-size: 12.5px; line-height: 1.8; color: var(--c-dim); }
 @media (max-width: 440px) { .pdc-card { padding: 15px; border-radius: 19px; } .pdc-big { font-size: 38px; } .pdc-row { grid-template-columns: 1fr 1fr; } .pdc-head h2 { font-size: 19px; } }
 
+/* the syringe beside the dose (2026-12-24) */
+.pdc-bigrow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+.pdc-syr { width: 190px; max-width: 100%; height: auto; direction: ltr; }
+.pdc-syr .b { fill: var(--c-card2); stroke: var(--c-mut); stroke-width: 1.6; }
+.pdc-syr .l { fill: var(--c-ac); opacity: .55; transform-origin: 20px 0; transition: transform .6s cubic-bezier(.2,.8,.2,1); }
+.pdc-syr .p { fill: var(--c-mut); transition: transform .6s cubic-bezier(.2,.8,.2,1); }
+.pdc-syr .t { stroke: var(--c-tx); stroke-width: 1.2; opacity: .7; }
+.pdc-syr text { font-size: 11px; font-weight: 600; fill: var(--c-mut); }
+html.pd-lowpower .pdc-syr * { transition: none; }
+@media (prefers-reduced-motion: reduce) { .pdc-syr * { transition: none; } }
+.pdc-alerts { position: relative; }
+.pdc-beat { position: absolute; inset: -2px; border-radius: inherit; border: 2px solid #f59e0b; opacity: 0; pointer-events: none; }
 /* dose calculator, tidier result (2026-11-27b) */
 .pdc-dn-lv { color: var(--c-ac); font-weight: 600; }
 .pdc-line { margin: 4px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 14.5px; font-weight: 600; color: var(--c-tx); }
@@ -3026,3 +3045,11 @@ html.pd-light .md-hub .md-hub-lb{background:linear-gradient(90deg,#FEF3C7,#FDE68
 :where(button, a, [role="button"], label, summary):not(:where(.select-none, .select-none *, .pdr-box, .pdr-box *)) { -webkit-user-select: text; user-select: text; }
 /* a drag over a link selects its words instead of carrying the link away */
 :where(a) { -webkit-user-drag: none; }
+
+
+/* Mega Duck (2026-12-24): the light trail behind the blood bar, and the red edges under 25% */
+.pd-md-lag { transform-origin: right; transition: transform .6s .12s ease-out; }
+.pd-md-edge { box-shadow: inset 0 0 70px 18px rgba(239,68,68,.75); animation: pdMdEdge .9s ease-in-out infinite alternate; }
+@keyframes pdMdEdge { from { opacity: .2; } to { opacity: .9; } }
+html.pd-lowpower .pd-md-lag { transition: none; }
+html.pd-lowpower .pd-md-edge { animation: none; opacity: .45; }

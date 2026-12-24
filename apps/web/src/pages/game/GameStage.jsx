@@ -12,6 +12,9 @@ import { makeRule, combineRules } from './stageRules.js';
 import { comboOf, applyCombo } from './data/combos.js';
 import { ENDLESS_POOL } from './daily.js';
 import { STAGE_FACTS, readOf } from './data/stageFacts.js';
+import { isLowPower } from '@/lib/power';
+import { drawHero, drawShot, drawFx, hitFx, monsterPose, buryFx, DEAD_T, ring, thread, sparksAt, flyTo } from './motion.js';
+import { Announce, FlipCard, Enter, CountUp, Loot } from './motionUi.jsx';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = arr => arr[Math.floor(Math.random() * arr.length)];
@@ -164,6 +167,7 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
   onResultRef.current = onResult;
 
   const [phase, setPhase] = useState('playing');
+  const [announce, setAnnounce] = useState(null);   // the new wave or the boss, shown while the game goes on
   const [ruleIntro, setRuleIntro] = useState(() => (stage?.id > 20 || mode ? 7 : 0));   // stages 21–70, daily, endless: the rule card for the first seconds (❓ shows it again)
   const [fast, setFast] = useState(() => { try { return localStorage.getItem('md_fast_v1') === '1'; } catch { return false; } });
   const fastRef = useRef(fast);
@@ -423,7 +427,7 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
 
     const handleEnemyDeath = (e, idx) => {
       if (R?.spare?.(e)) { e.hp = Math.max(1, e.hp); return; }
-      if (e.ghost) { e.dead = true; spawnParticles(e.x, e.y, '#c084fc', 8, 120); if (idx >= 0 && g.enemies[idx] === e) g.enemies.splice(idx, 1); return; }
+      if (e.ghost) { e.dead = true; buryFx(g, e); spawnParticles(e.x, e.y, '#c084fc', 8, 120); if (idx >= 0 && g.enemies[idx] === e) g.enemies.splice(idx, 1); return; }
       g.kills++;
       R?.kill?.(e);
       if (e.isBoss && g.player.weaponEffect === 'man_up') inventoryService.trackAction('mega_manup_boss', 1, true);
@@ -432,7 +436,8 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
       if (!collected.killedMonsters.includes(e.id)) collected.killedMonsters.push(e.id);
       collected.killCounts[e.id] = (collected.killCounts[e.id] || 0) + 1;
       spawnParticles(e.x, e.y, e.color, e.isBoss ? 30 : 14, e.isBoss ? 300 : 220);
-      g.gems.push({ x: e.x, y: e.y, value: e.xp, r: 9, type: 'xp', emoji: '💎', color: '#38bdf8' });
+      buryFx(g, e);
+      g.gems.push({ x: e.x, y: e.y, value: e.xp, r: 9, type: 'xp', emoji: '💎', color: '#38bdf8', seen: isLowPower() ? 0 : g.time + DEAD_T });   // drawn once the monster has faded
       if (Math.random() < (e.elite ? 0.6 : 0.25)) {
         g.gems.push({ x: e.x + rand(-10, 10), y: e.y + rand(-10, 10), value: e.elite ? rand(3, 8) | 0 : rand(1, 3) | 0, r: 8, type: 'coin', emoji: '🪙', color: '#fbbf24' });
       }
@@ -702,6 +707,7 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
           spawnCopycat();
         }
       }
+      setAnnounce(isLowPower() ? null : { n: Math.random(), w, mod: g.mod ? getModifier(g.mod) : null, boss: isBossW(w) ? getBoss((g.endStage || stage).bossId) : null });
       if (snd()) audio.wave();
       // wave 10: the boss arrives with the accumulated wave boosts (+ its own modifier)
       if (isBossW(w)) {
@@ -783,7 +789,7 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
     // ---- game state ----
     const g = {
       player: makePlayer(char, weapon, equippedBoons, activeBuffs || {}, masteryLevel),
-      enemies: [], projectiles: [], enemyProjectiles: [], gems: [], particles: [], texts: [], zones: [], rings: [], delayedBlasts: [],
+      enemies: [], projectiles: [], enemyProjectiles: [], gems: [], particles: [], texts: [], zones: [], rings: [], delayedBlasts: [], dead: [],
       chests: [], barrels: [], obstacles: [], webs: [],
       cam: { x: 0, y: 0 },
       gainedUpgrades: [], tempEffects: [],
@@ -1120,6 +1126,9 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
       }
       const moving = il > 0.01 || g.joy.active;
       p.stillT = moving ? 0 : (p.stillT || 0) + dt;
+      // drawing only: is it walking, which way, and the push back of its last shot
+      p.moving = il > 0.05; if (Math.abs(ix) > 0.15) p.side = ix > 0 ? -1 : 1;
+      if (p.recoil > 0) p.recoil = Math.max(0, p.recoil - dt * 8);
       // ztaro: dies if stops moving for 1 second (only during active combat)
       if (p.passiveId === 'no_move_death' && !g.bossDead && g.wavePhase !== 'prep') {
         if (il > 0.01 || g.joy.active) p.lastMoveTime = g.time;
@@ -1197,6 +1206,7 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
           g.heatT = 0;
           for (const e of [...g.enemies]) {
             if (e.dead || !hittable(e) || dist2(p.x, p.y, e.x, e.y) > 130 * 130) continue;
+            sparksAt(g, e);
             const hd = p.damage * 0.35; e.hp -= hd; e.hitFlash = 0.08; addDmg(e.x, e.y - e.r, Math.round(hd), '#f97316', { size: 13 });
             if (e.hp <= 0) { const idx = g.enemies.indexOf(e); if (idx >= 0) handleEnemyDeath(e, idx); }
           }
@@ -1214,6 +1224,7 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
             addDmg(e.x, e.y - e.r, '📲' + Math.round(wd), '#facc15', { size: 18, glow: true });
             if (e.hp <= 0) { const idx = g.enemies.indexOf(e); if (idx >= 0) handleEnemyDeath(e, idx); }
           }
+          ring(g, p.x, p.y, Math.hypot(hw, hh), '#facc15', 0.6);
           g.glow = 0.4; addText(p.x, p.y - 50, 'رسالة ذهبية 📲', '#facc15', { size: 20, glow: true });
           if (snd()) audio.zap();
         }
@@ -1333,7 +1344,7 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
                   }
                   if (nearest) {
                     const ba = Math.atan2(nearest.y - pr.y, nearest.x - pr.x);
-                    g.projectiles.push({ x: pr.x, y: pr.y, vx: Math.cos(ba) * p.projSpeed, vy: Math.sin(ba) * p.projSpeed, dmg: dmg * 0.3, crit: false, pierce: 0, life: 1.0, r: 6, travel: 0, weaponEffect: 'bounce', attackType: p.attackType, split: false, didSplit: true, bounced: true });
+                    g.projectiles.push({ x: pr.x, y: pr.y, vx: Math.cos(ba) * p.projSpeed, vy: Math.sin(ba) * p.projSpeed, dmg: dmg * 0.3, crit: false, pierce: 0, life: 1.0, r: 6, travel: 0, arc: Math.sqrt(nd) / p.projSpeed, weaponEffect: 'bounce', attackType: p.attackType, split: false, didSplit: true, bounced: true });
                   }
                 }
               } else if (pr.weaponEffect === 'zone_dmg') {
@@ -1369,6 +1380,7 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
                 });
               }
               weaponHit(pr, e, dmg);
+              if (!isPiece(pr)) hitFx(g, weaponId, pr, e, p, SEVEN_ICONS.indexOf(pr.icon));
               R?.onHit?.(pr, e, dmg);
               if (pr.pierce > 0) { pr.pierce -= 1; (pr.hitOnce || (pr.hitOnce = new Set())).add(e); } else { removed = true; }
               if (e.hp <= 0 && !e.dead && g.enemies[j] === e) handleEnemyDeath(e, j);
@@ -1458,6 +1470,7 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
       for (const e of g.enemies) {
         if (e.dead) continue;
         const dx = p.x - e.x, dy = p.y - e.y; const d = Math.hypot(dx, dy) || 1;
+        if (e.spinT > 0) e.spinT -= dt;
         if (e.shushT > 0) { e.shushT -= dt; e.abilityTimer = Math.max(e.abilityTimer || 0, 0.5); }
         if (R?.frozen?.(e)) { if (e.hitFlash > 0) e.hitFlash -= dt; continue; }
         if (e.isBoss && e.skill && !(e.shushT > 0)) bossSkill(e, d, dt);
@@ -1785,12 +1798,14 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
             if (dist2(b.x, b.y, br.x, br.y) < b.r * b.r) { if (br.fuse <= 0) br.fuse = 2.0; }
           }
           g.rings.push({ x: b.x, y: b.y, r: 0, maxR: b.r, life: 0.5, maxLife: 0.5, color: b.color });
+          ring(g, b.x, b.y, b.r * 1.35, '#fde68a', 0.35);
           g.delayedBlasts.splice(i, 1);
         }
       }
 
       // webs (monster-laid slowing traps) decay over time
       if (g.webs) { for (let i = g.webs.length - 1; i >= 0; i--) { g.webs[i].life -= dt; if (g.webs[i].life <= 0) g.webs.splice(i, 1); } }
+      for (let i = g.dead.length - 1; i >= 0; i--) { g.dead[i].life -= dt; if (g.dead[i].life <= 0) g.dead.splice(i, 1); }
       // particles & texts
       for (let i = g.particles.length - 1; i >= 0; i--) { const pt = g.particles[i]; pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vx *= 0.92; pt.vy *= 0.92; pt.life -= dt; if (pt.life <= 0) g.particles.splice(i, 1); }
       for (let i = g.rings.length - 1; i >= 0; i--) { const r = g.rings[i]; r.life -= dt; r.r = r.maxR * (1 - r.life / r.maxLife); if (r.life <= 0) g.rings.splice(i, 1); }
@@ -1865,6 +1880,8 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
     };
 
     // on-hit effects of the 2026-12-19 weapons (the older ones stay in the projectile loop)
+    // a piece thrown by an effect or a helper, not the weapon's own shot
+    const isPiece = (pr) => !!pr.icon && !pr.punch && !pr.flagChild && !SEVEN_ICONS.includes(pr.icon);
     const weaponHit = (pr, e, dmg) => {
       const p = g.player, fx = pr.weaponEffect;
       if (!fx) return;
@@ -1873,7 +1890,7 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
       if (fx === 'gum') {
         e.slowTimer = 3; e.slowMult = 0.2;
         const o = nearestTo(e.x, e.y, 90, new Set([e]));
-        if (o) { o.slowTimer = 3; o.slowMult = 0.2; o.x += (e.x - o.x) * 0.5; o.y += (e.y - o.y) * 0.5; }
+        if (o) { thread(g, e, o, '#f9a8d4'); o.slowTimer = 3; o.slowMult = 0.2; o.x += (e.x - o.x) * 0.5; o.y += (e.y - o.y) * 0.5; }
         if (Math.random() < 0.3) addDmg(e.x, e.y - e.r - 10, '🫧', '#f9a8d4', { size: 13 });
       } else if (fx === 'wrong_chat') {
         const seen = new Set([e]); let from = e;
@@ -1985,10 +2002,11 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
           weaponEffect: fx, attackType: p.attackType, icon,
           split: fx === 'split_shot', splitDelay: 0.4, splitDmg: dmg, didSplit: false,
         };
-        if (manUp && i === 0) { pr.dmg *= 6; pr.r *= 2.4; pr.pierce += 2; pr.icon = '💥'; }
+        if (manUp && i === 0) { pr.dmg *= 6; pr.r *= 2.4; pr.pierce += 2; pr.icon = '💥'; pr.punch = true; }
         R?.shot?.(pr);
         g.projectiles.push(pr);
       }
+      p.recoil = 1; p.recoilA = baseAng;
       if (snd()) audio.shoot();
     };
 
@@ -2299,7 +2317,11 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
         ctx.strokeStyle = b.color; ctx.lineWidth = 2; ctx.setLineDash([6, 6]);
         ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
         ctx.font = '26px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText('☄️', b.x, b.y);
+        // the meteor comes down with the same countdown, and the circle fills up
+        const far = isLowPower() ? 0 : Math.max(0, b.delay / 1.5);
+        if (far > 0) { ctx.save(); ctx.globalAlpha = 0.22; ctx.fillStyle = b.color; ctx.beginPath(); ctx.arc(b.x, b.y, b.r * (1 - far), 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
+        ctx.translate(b.x + far * 120, b.y - far * 300); ctx.scale(1 + (1 - far) * 0.7, 1 + (1 - far) * 0.7); ctx.rotate(far && Math.sin(g.time * 40) * 0.03);
+        ctx.fillText('☄️', 0, 0);
         ctx.restore();
       }
       // barrels (show blast radius while fusing)
@@ -2346,6 +2368,15 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
         ctx.fillStyle = '#06b6d4'; ctx.beginPath(); ctx.arc(z.x, z.y, z.r, 0, Math.PI * 2); ctx.fill();
         ctx.globalAlpha = 0.7 * (z.life / z.max);
         ctx.strokeStyle = '#06b6d4'; ctx.lineWidth = 2; ctx.stroke();
+        if (!isLowPower()) {
+          if (z.sticker) {   // stuck to the floor with one stamp
+            const k = 1 + Math.max(0, 1 - (z.max - z.life) / 0.15);
+            ctx.globalAlpha = Math.min(1, z.life); ctx.font = `${Math.round(24 * k)}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('🏷️', z.x, z.y);
+          } else {   // the spilled flask boils
+            ctx.fillStyle = '#a5f3fc';
+            for (let k = 0; k < 5; k++) { const q = (g.time * 1.6 + k * 0.37) % 1; ctx.globalAlpha = 0.7 * (1 - q); ctx.beginPath(); ctx.arc(z.x + Math.cos(k * 2.4) * z.r * 0.6, z.y + Math.sin(k * 2.4) * z.r * 0.5 - q * 14, 2 + q * 4, 0, Math.PI * 2); ctx.fill(); }
+          }
+        }
         ctx.restore();
       }
       // one-shot expanding rings (test-tube AoE, meteor blasts)
@@ -2362,9 +2393,10 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
       }
       R?.draw?.(ctx);
       // «صوبة»: the heat ring
-      if (p.weaponEffect === 'heater') { ctx.save(); ctx.globalAlpha = 0.12 + Math.sin(g.time * 6) * 0.04; ctx.fillStyle = '#f97316'; ctx.beginPath(); ctx.arc(p.x, p.y, 130, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
+      if (p.weaponEffect === 'heater') { ctx.save(); ctx.globalAlpha = 0.12 + Math.sin(g.time * 6) * 0.04; ctx.fillStyle = '#f97316'; ctx.beginPath(); ctx.arc(p.x, p.y, isLowPower() ? 130 : 130 + Math.sin(g.time * 3) * 6, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
       // gems
       for (const gem of g.gems) {
+        if (gem.seen > g.time) continue;
         ctx.save();
         const ruleItem = gem.type === 'rule';
         if (ruleItem) { ctx.globalAlpha = 0.25 + Math.sin(g.time * 5) * 0.1; ctx.fillStyle = gem.color || '#fff'; ctx.beginPath(); ctx.arc(gem.x, gem.y, 20, 0, Math.PI * 2); ctx.fill(); }
@@ -2374,9 +2406,18 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
         if (ruleItem && gem.label) { ctx.shadowBlur = 0; ctx.globalAlpha = 1; ctx.font = 'bold 11px sans-serif'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.85)'; ctx.strokeText(gem.label, gem.x, gem.y + 24); ctx.fillStyle = gem.color || '#fff'; ctx.fillText(gem.label, gem.x, gem.y + 24); }
         ctx.restore();
       }
+      // the dead: spread and fade in a fifth of a second
+      for (const d of g.dead) {
+        const q = 1 - Math.max(0, d.life / DEAD_T), art = d.img ? spriteImg(d.img) : null;
+        ctx.save(); ctx.globalAlpha = 1 - q; ctx.translate(d.x, d.y); ctx.scale(1 + q * 0.7, 1 - q * 0.35);
+        ctx.font = (d.r * 2) + 'px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        if (art) { const h = d.r * 2.7, w = h * art.naturalWidth / art.naturalHeight; ctx.drawImage(art, -w / 2, -h * 0.58, w, h); } else ctx.fillText(d.emoji, 0, 0);
+        ctx.restore();
+      }
       // enemies
       for (const e of g.enemies) {
         ctx.save();
+        monsterPose(ctx, e);
         if (e.phased) ctx.globalAlpha = 0.35;
         else if (e.burrowed) ctx.globalAlpha = 0.25;
         else if (e.ghost) ctx.globalAlpha = 0.45 + Math.sin(g.time * 8) * 0.15;
@@ -2397,6 +2438,7 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
           ctx.beginPath(); ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2); ctx.fill();
           ctx.restore();
         }
+        if (e.shushT > 0) { ctx.save(); ctx.globalAlpha = 0.5; ctx.fillStyle = '#9ca3af'; ctx.beginPath(); ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }   // «بنفع تسكت»: grey
         if (e.elite) {
           ctx.save(); ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2;
           ctx.beginPath(); ctx.arc(e.x, e.y, e.r + 4, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
@@ -2457,8 +2499,7 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
       }
       // player projectiles (equipped weapon icon, no glow for performance)
       for (const pr of g.projectiles) {
-        ctx.font = `${Math.max(14, pr.r * 2.6)}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(pr.icon || weaponIcon, pr.x, pr.y);
+        drawShot(ctx, weaponId, pr.icon || (weaponId === 'peashooter' && pr.didSplit ? '🟢' : weaponIcon), pr, isPiece(pr));
       }
       // player
       ctx.save();
@@ -2466,13 +2507,17 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
       ctx.globalAlpha = blink ? 0.4 : 1;
       if (p.abilityActive > 0) { ctx.shadowColor = '#fbbf24'; ctx.shadowBlur = 24; }
       else { ctx.shadowColor = '#eab308'; ctx.shadowBlur = 16; }
-      ctx.font = Math.round(36 * p.r / 18) + 'px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(char.emoji, p.x, p.y);
+      drawHero(ctx, char.id, char.emoji, p, g.time);
       ctx.restore();
+      // «خليك زلمي»: the fist grows beside the duck until the big shot is ready
+      if (p.weaponEffect === 'man_up' && p.stillT > 0.2 && !isLowPower()) {
+        const k = Math.min(1, p.stillT / 1.5);
+        ctx.save(); ctx.font = `${Math.round(10 + k * 18 + (k === 1 ? Math.sin(g.time * 14) * 2 : 0))}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('💪', p.x + 30, p.y - 18); ctx.restore();
+      }
       if (p.passiveId === 'sheep' && !(p.sheepT > 0)) { ctx.save(); ctx.font = '18px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('🐑', p.x + Math.cos(g.time * 1.5) * 34, p.y + Math.sin(g.time * 1.5) * 34); ctx.restore(); }
       if (g.beams && g.beams.length) {   // «شات غلط»: the message jumping between monsters
         ctx.save(); ctx.strokeStyle = '#60a5fa'; ctx.lineWidth = 3;
-        for (const b of g.beams) { ctx.globalAlpha = Math.max(0, b.life / 0.18); ctx.beginPath(); ctx.moveTo(b.x1, b.y1); ctx.lineTo(b.x2, b.y2); ctx.stroke(); }
+        for (const b of g.beams) { ctx.globalAlpha = Math.max(0, b.life / 0.18); ctx.beginPath(); ctx.moveTo(b.x1, b.y1); ctx.quadraticCurveTo((b.x1 + b.x2) / 2, (b.y1 + b.y2) / 2 - Math.hypot(b.x2 - b.x1, b.y2 - b.y1) * 0.35, b.x2, b.y2); ctx.stroke(); }
         ctx.restore();
       }
       R?.drawTop?.(ctx);
@@ -2483,8 +2528,9 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
       }
 
       // particles
+      for (const pt of g.particles) if (pt.draw) drawFx(ctx, pt);
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
-      for (const pt of g.particles) { ctx.globalAlpha = Math.max(0, pt.life / pt.max); ctx.fillStyle = pt.color; ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill(); }
+      for (const pt of g.particles) { if (pt.draw) continue; ctx.globalAlpha = Math.max(0, pt.life / pt.max); ctx.fillStyle = pt.color; ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill(); }
       ctx.restore();
       // texts (fancy damage numbers — sized, glowing, pop-scaled by damage type)
       for (const t of g.texts) {
@@ -2853,8 +2899,9 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
           <div className="bg-black/55 rounded px-2 py-0.5 text-xs font-bold text-white">❤️ {hud.hp}/{hud.maxHp}</div>
           <div className="text-[10px] text-white/80 font-bold">Lv {hud.level} • موجة {hud.wave}/{totalTxt}</div>
         </div>
-        <div className="w-56 max-w-[80%] h-2.5 bg-black/55 rounded overflow-hidden">
-          <div className="h-full bg-red-500" style={{ width: `${(hud.hp / hud.maxHp) * 100}%` }} />
+        <div className="relative w-56 max-w-[80%] h-2.5 bg-black/55 rounded overflow-hidden">
+          <div className="pd-md-lag absolute inset-0 bg-red-200" style={{ transform: `scaleX(${Math.max(0, hud.hp / hud.maxHp)})` }} />
+          <div className="relative h-full bg-red-500" style={{ width: `${(hud.hp / hud.maxHp) * 100}%` }} />
         </div>
         <div className="w-56 max-w-[80%] h-1.5 bg-black/55 rounded overflow-hidden">
           <div className="h-full bg-sky-400" style={{ width: `${(hud.xp / hud.xpNext) * 100}%` }} />
@@ -2885,6 +2932,9 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
           </div>
         )}
       </div>
+
+      {phase === 'playing' && hud.hp > 0 && hud.hp < hud.maxHp * 0.25 && <div className="pd-md-edge absolute inset-0 z-10 pointer-events-none" aria-hidden="true" />}
+      {announce && phase === 'playing' && <Announce key={announce.n} a={announce} under={ruleIntro > 0} onDone={() => setAnnounce(null)} />}
 
       {ruleIntro > 0 && phase === 'playing' && (
         <div onClick={() => setRuleIntro(0)} className="absolute top-24 left-1/2 -translate-x-1/2 z-20 w-[92%] max-w-sm rounded-2xl border-2 bg-black/75 backdrop-blur p-3 text-center cursor-pointer" style={{ borderColor: stage.accent }} dir="rtl">
@@ -3018,15 +3068,15 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
             <h2 className={`text-3xl font-black text-center gold-gradient-text ${choiceTitle ? 'mb-1' : 'mb-5'}`}>{choiceTitle ? choiceTitle.title : 'ترقية المستوى!'}</h2>
             {choiceTitle && <p className="text-sm font-bold text-center text-amber-300 mb-4">{choiceTitle.sub}</p>}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              {choices.map(c => {
+              {choices.map((c, i) => {
                 const ri = RARITY_INFO[c.rarity] || { color: '#38bdf8', label: c.tag || 'قرار' };
                 return (
-                  <button key={c.id + c.rarity} onClick={() => selectUpgrade(c)} className="bg-card border-2 rounded-2xl p-5 flex flex-col items-center gap-2 transition-all hover:scale-[1.03]" style={{ borderColor: ri.color }}>
+                  <FlipCard key={c.id + c.rarity} i={i} rarity={c.rarity} color={ri.color} onClick={(ev) => { flyTo(ev.currentTarget, window.innerWidth / 2, window.innerHeight / 2); selectUpgrade(c); }} className="relative bg-card border-2 rounded-2xl p-5 flex flex-col items-center gap-2 transition-all hover:scale-[1.03]" style={{ borderColor: ri.color }}>
                     <span className="text-4xl">{c.icon}</span>
                     <span className="text-[10px] font-bold px-2 py-0.5 rounded-full" style={{ color: ri.color, border: `1px solid ${ri.color}`, background: `${ri.color}22` }}>{ri.label}</span>
                     <span className="font-bold text-foreground text-center">{c.name}</span>
                     <span className="text-xs text-muted-foreground text-center">{c.desc}</span>
-                  </button>
+                  </FlipCard>
                 );
               })}
             </div>
@@ -3039,9 +3089,11 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
         <>
           <div className="absolute inset-0 z-20 flex items-start justify-center pt-20 pointer-events-none">
             <div className="bg-black/60 rounded-2xl px-6 py-4 text-center">
-              <Trophy className="text-yellow-400 mx-auto mb-2" size={40} />
+              <Enter kind="drop"><Trophy className="text-yellow-400 mx-auto mb-2" size={40} /></Enter>
               <h2 className="text-2xl font-black gold-gradient-text mb-1">هزمت الزعيم!</h2>
               <p className="text-sm text-muted-foreground">اجمع غنائمك! تنتهي الجولة خلال <span className="text-primary font-black">{Math.ceil(hud.roamTimer)}ث</span></p>
+              <div className="text-sm font-bold text-yellow-400 my-1"><CountUp value={hud.coins} /> 🪙</div>
+              <Loot c={gameRef.current?.collected} />
               {STAGE_FACTS[stage.id] && !endless && (
                 <div className="mt-2 max-w-xs mx-auto text-right rounded-xl bg-white/5 border border-white/10 p-2" dir="rtl">
                   <div className="text-[11px] font-black text-sky-300">💡 شو تعلمت</div>
@@ -3111,13 +3163,13 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
       {phase === 'gameover' && (
         <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
           <div className="bg-card border border-destructive/40 rounded-2xl p-8 w-80 max-w-[90%] flex flex-col items-center gap-4 text-center">
-            <div className="text-5xl">💀</div>
+            <Enter kind="back" off={char.id === 'jamed'} className="text-5xl" style={char.id === 'jamed' ? undefined : { transform: 'rotate(180deg)' }}>{char.emoji}</Enter>
             <h2 className="text-3xl font-black text-destructive">انتهت اللعبة</h2>
             <div className="text-sm text-muted-foreground space-y-1">
               <div>وصلت للموجة: <b className="text-foreground">{hud.wave}/{totalTxt}</b></div>
               <div>المستوى: <b className="text-foreground">{hud.level}</b></div>
               <div>القتلات: <b className="text-foreground">{hud.kills}</b></div>
-              <div>العملات المكتسبة: <b className="text-yellow-400">{gameRef.current?.collected?.coins || 0} 🪙</b></div>
+              <div>العملات المكتسبة: <b className="text-yellow-400"><CountUp value={gameRef.current?.collected?.coins || 0} /> 🪙</b></div>
             </div>
             {STAGE_FACTS[stage.id] && !endless && (
               <div className="w-full text-right rounded-xl bg-muted/40 border border-border p-2" dir="rtl">
@@ -3126,23 +3178,7 @@ export default function GameStage({ stageId, characterId, weaponId, equippedBoon
                 {readOf(stage.id) && <a href={readOf(stage.id).to} target="_blank" rel="noreferrer" className="inline-block mt-1 text-xs font-bold text-primary underline">📖 اقرأ عن الموضوع بـ«{readOf(stage.id).name}»</a>}
               </div>
             )}
-            {(() => {
-              const c = gameRef.current?.collected || {};
-              const items = [
-                ...(c.boons || []).map(b => ({ icon: '✨', rarity: b.rarity, label: b.name })),
-                ...(c.tubes || []).map(r => ({ icon: '🧬', rarity: r, label: 'أنبوب دواء' })),
-                ...(c.capsules || []).map(cap => ({ icon: '🔮', rarity: cap.rarity, label: 'كبسولة' })),
-              ];
-              if (!items.length) return null;
-              return (
-                <div className="flex flex-wrap gap-1 justify-center max-w-[240px]">
-                  {items.map((it, i) => {
-                    const ri = RARITY_INFO[it.rarity];
-                    return <span key={i} className="text-lg" style={{ filter: `drop-shadow(0 0 3px ${ri?.color})` }} title={`${it.label} (${ri?.label})`}>{it.icon}</span>;
-                  })}
-                </div>
-              );
-            })()}
+            <Loot c={gameRef.current?.collected} />
             <button onClick={() => {
               const g = gameRef.current; const c = g?.collected || {};
               g && (g.finished = true);

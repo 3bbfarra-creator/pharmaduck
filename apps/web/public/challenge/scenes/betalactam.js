@@ -69,7 +69,7 @@
   const cap = (t, ar, en) => [t, 'cap', ar, en];
   const scenes = {
     pen: { tab: ['البنسلين', 'Penicillin'], end: 15, ev: [cap(0, 'إنزيم PBP بيربط سلاسل الببتيدوغليكان ببعض، فالجدار بيضل قوي.', 'PBPs cross-link the peptidoglycan to keep the wall strong.'), [0.3, 'tag', 'pg'], [1.2, 'tag', 'pbp'],
-      cap(2.5, 'البنسلين بيشبه D-Ala-D-Ala، فبيرتبط بالـ PBP بشكل دائم.', 'Penicillin mimics D-Ala-D-Ala and binds the PBP for good.'), [3, 'tag', 'pen'],
+      cap(2.5, 'البنسلين (ومثله السيفالوسبورين) بيشبه D-Ala-D-Ala، فبيرتبط بالـ PBP بشكل دائم.', 'Penicillin (like a cephalosporin) mimics D-Ala-D-Ala and binds the PBP for good.'), [3, 'tag', 'pen'],
       cap(7, 'ما في روابط جديدة، فالجدار بيضعف والخلية بتنتفخ وبتنفجر.', 'No new cross-links → a weak wall → the cell bursts.'), [9, 'tag', 'lyse']] },
     blac: { tab: ['بيتا لاكتاماز', 'β-lactamase'], end: 11, ev: [cap(0, 'هالبكتيريا بتفرز إنزيم بيتا لاكتاماز.', 'This bacterium makes β-lactamase.'), [0.4, 'tag', 'bla'],
       cap(3, 'بيفتح حلقة البيتا لاكتام، فالبنسلين بيبطل يشتغل.', 'It opens the β-lactam ring → penicillin is inactivated.'), [3.5, 'tag', 'pen'],

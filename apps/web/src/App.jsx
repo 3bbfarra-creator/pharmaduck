@@ -22,7 +22,8 @@ import { startDevTexts } from './lib/devCodes.js';
 startDevTexts();   // the developers' new texts of «أن تكون صيدلياً» (ftx: tweaks) join TEXT_DATABASE
 import { useLiveChallenges, linkOf } from './lib/devchal.js';
 import { accountsAvailable, gameNet } from '@/lib/account';   // «فريق التشخيص» in «مستشفى البطة» (already in the bundle through Header)
-import { PdAmbient, Words, DuckSteps, BookLogo } from './components/PdUi.jsx';
+import { PdAmbient, Words, DuckSteps, BookLogo, Fold } from './components/PdUi.jsx';
+import { play, POP } from '@/lib/anim';
 import Footer from './components/Footer.jsx';
 import { FavoritesPanel, NewFilesPanel } from './components/FileCard.jsx';
 import { LanguageProvider, useLanguage } from './hooks/useLanguage.jsx';
@@ -81,10 +82,10 @@ const PageLoading = () => (
 
 let loading = null;
 /* the shared look of every challenge's «شرح» (public/challenge/notes-blocks.js, 2026-12-04): loaded before a challenge's data */
-const NB_V = '20261224a';   // 20261224a: زر «شوف التخطيط» · 20261222a: نصوص المشاهد بتتنسخ · 20261216a: تحدي تصميم الدواء ومشاهده · a (2026-12-15): وسم «من المراجع» بدون «ش»
+const NB_V = '20261224c';   // 20261224c: 62 مشهد جديد · 20261224b: حركات القوالب والمشاهد الجديدة · 20261224a: اسم مرجع فيه رقم PMC · 20261223a: اسم المرجع بدل «slides» · 20261222b: زر «شوف التخطيط» · 20261222a: نصوص المشاهد بتتنسخ · 20261216a: تحدي تصميم الدواء ومشاهده · a (2026-12-15): وسم «من المراجع» بدون «ش»
 // «ريش الاحتفال» (2026-12-06): cheer.js comes with the shared files of every challenge; it never holds a challenge up
 let cheerLoading = null;
-const loadCheer = () => { if (!cheerLoading && !window.pdCheer) cheerLoading = loadScript('/challenge/cheer.js?v=20261206a').catch(() => { cheerLoading = null; }); };
+const loadCheer = () => { if (!cheerLoading && !window.pdCheer) cheerLoading = loadScript('/challenge/cheer.js?v=20261224a').catch(() => { cheerLoading = null; }); };
 const loadNotes = () => { loadCheer(); return loadScript(`/challenge/notes-blocks.js?v=${NB_V}`); };
 if (typeof window !== 'undefined') window.pdLoadNotes = loadNotes;   // «ابني تحدي»: the builder's preview shows the notes like the real page
 const loadScript = (src) => new Promise((resolve, reject) => {
@@ -99,7 +100,7 @@ if (typeof window !== 'undefined') window.pdLoadScript = loadScript;   // «صف
 const loadChallenge = () => {
   if (window.pdGame) return Promise.resolve(window.pdGame);
   if (!loading) {
-    const v = '20261207p';
+    const v = '20261224c';
     // the shared notes format first, then all 3 download at the same time; async=false keeps them running in this order
     loading = loadNotes().then(() => Promise.all(['qbank', 'lessons', 'game'].map((f) => loadScript(`/challenge/${f}.js?v=${v}`))))
       .then(() => window.pdGame)
@@ -161,7 +162,7 @@ let anatLoading = null;
 const loadAnatomy = () => {
   if (window.pdAnat) return Promise.resolve(window.pdAnat);
   if (!anatLoading) {
-    anatLoading = loadNotes().then(() => loadScript('/challenge/anatomy.js?v=20261207p')).then(() => window.pdAnat).catch((e) => { anatLoading = null; throw e; });
+    anatLoading = loadNotes().then(() => loadScript('/challenge/anatomy.js?v=20261224c')).then(() => window.pdAnat).catch((e) => { anatLoading = null; throw e; });
   }
   return anatLoading;
 };
@@ -220,7 +221,7 @@ let botLoading = null;
 const loadBotany = () => {
   if (window.pdBot) return Promise.resolve(window.pdBot);
   if (!botLoading) {
-    botLoading = loadNotes().then(() => loadScript('/challenge/botany-data.js?v=20261206q'))
+    botLoading = loadNotes().then(() => loadScript('/challenge/botany-data.js?v=20261224c'))
       .then(() => loadScript('/challenge/botany-dard.js?v=20261201a'))   // «امتحان دردونة» (2026-11-30)
       .then(() => loadScript('/challenge/botany.js?v=20261217a'))
       .then(() => window.pdBot)
@@ -272,7 +273,7 @@ let resLoading = null;
 const loadResearch = () => {
   if (window.pdRes) return Promise.resolve(window.pdRes);
   if (!resLoading) {
-    resLoading = loadNotes().then(() => loadScript('/challenge/research-data.js?v=20261204d'))
+    resLoading = loadNotes().then(() => loadScript('/challenge/research-data.js?v=20261224c'))
       .then(() => loadScript('/challenge/research.js?v=20261207p'))
       .then(() => window.pdRes)
       .catch((e) => { resLoading = null; throw e; });
@@ -323,7 +324,7 @@ let micLoading = null;
 const loadMicro = () => {
   if (window.pdMic) return Promise.resolve(window.pdMic);
   if (!micLoading) {
-    micLoading = loadNotes().then(() => loadScript('/challenge/micro-data.js?v=20261206q'))
+    micLoading = loadNotes().then(() => loadScript('/challenge/micro-data.js?v=20261224c'))
       .then(() => loadScript('/challenge/micro.js?v=20261207p'))
       .then(() => window.pdMic)
       .catch((e) => { micLoading = null; throw e; });
@@ -374,7 +375,7 @@ let patLoading = null;
 const loadPatho = () => {
   if (window.pdPat) return Promise.resolve(window.pdPat);
   if (!patLoading) {
-    patLoading = loadNotes().then(() => loadScript('/challenge/patho-data.js?v=20261217a'))
+    patLoading = loadNotes().then(() => loadScript('/challenge/patho-data.js?v=20261224c'))
       .then(() => loadScript('/challenge/patho.js?v=20261217a'))
       .then(() => window.pdPat)
       .catch((e) => { patLoading = null; throw e; });
@@ -425,7 +426,7 @@ const PathoPage = () => {
    ceutics2-lab.js + ceutics2.js (window.pdCeu2), part 3 = ceutics3-data.js + ceutics3-lab.js + ceutics3.js (window.pdCeu3).
    /pharmaceutics is the chooser (ChemHub), /pharmaceutics/1, /2 and /3 the parts.
    Tabs: ?tab=play (stages), ?tab=quiz (past questions), ?tab=lab (games). Published 2026-12-04 (SHOW_CEU). */
-const CEU_V = '20261207p';
+const CEU_V = '20261224c';
 const CEU_PARTS = {
   1: { files: ['ceutics-data', 'ceutics-forms', 'ceutics-lab', 'ceutics'], g: 'pdCeu', hook: 'pdCeuOnClose', tk: 'pd.ceu.p1' },
   2: { files: ['ceutics2-data', 'ceutics-forms', 'ceutics2-lab', 'ceutics2'], g: 'pdCeu2', hook: 'pdCeu2OnClose', tk: 'pd.ceu.p2' },
@@ -488,7 +489,7 @@ const CeuticsPage = ({ part }) => {
    of Biochemistry II: glucose, glycogen, minor pathways, cholesterol and lipoproteins, liver, kidney and MI tests),
    biochem2-lab.js and biochem2.js (window.pdBio2). /biochem is the chooser (ChemHub); old /biochem?tab=… links go to part 1.
    ?tab=play|quiz|lab, ?play=ch.level. Published on pharmaduck.com 2026-12-06 (SHOW_BIO). */
-const BIO_V = '20261207p';
+const BIO_V = '20261224c';
 const BIO_PARTS = {
   1: { files: ['biochem-data', 'biochem-figs', 'biochem-lab', 'biochem'], g: 'pdBio', hook: 'pdBioOnClose', tk: 'pd.bio.p1' },
   2: { files: ['biochem2-data', 'biochem2-lab', 'biochem2'], g: 'pdBio2', hook: 'pdBio2OnClose', tk: 'pd.bio.p2' }
@@ -711,7 +712,7 @@ const RxPage = () => {
    «مركز السموم» الجديدة، ممنوع!، رتّب الآلية، المقالي، …)، و«الأسئلة» (أربع امتحانات سابقة tox-past.js،
    وبنك tox-qbank.js بأسلوب Casarett & Doull وGoldfrank).
    ?tab=learn|lab|past ، ?play=ch ، ?lesson=ch. منشور على pharmaduck.com من 2026-12-12 (SHOW_TOX). */
-const TOX_V = '20261224b';   // 20261224b: تسمم حاصرات بيتا · 20261224a: أبواب لمختبر تخطيط القلب · 20261212e: خط مركز السموم ما بيسأل عن إشي المتصل حكاه · 20261212d: لعبة «خط مركز السموم» · 20261212a: مراجعة التحدي — أدوار الصيدلي بمركز السموم، ترتيب خيارات الامتحانات، وزيادات علمية
+const TOX_V = '20261224c';   // 20261224c: مشهد الجرعة والاستجابة · 20261223b: أسماء المراجع · 20261223a: باب تسمم Digoxin · 20261222a: باب لمختبر تخطيط القلب · 20261212e: خط مركز السموم ما بيسأل عن إشي المتصل حكاه · 20261212d: لعبة «خط مركز السموم» · 20261212a: مراجعة التحدي — أدوار الصيدلي بمركز السموم، ترتيب خيارات الامتحانات، وزيادات علمية
 const TOX_FILES = ['tox-data', 'tox-qbank', 'tox-past', 'tox-games', 'tox-lab', 'tox'];
 let toxLoading = null;
 const loadTox = () => {
@@ -869,7 +870,7 @@ const DdPage = () => {
    Each subject waits for its own files: medchem.js may already be there from the other page (it only builds once, see its guard).
    2026-12-01: organic chemistry is two pages, /organic/1 and /organic/2 (organic2-data.js 61 molecules + organic2-quiz.js + organic2-notes.js + organic2-past.js);
    /organic is the chooser between them (OrganicHub). */
-const CHEM_V = '20261207p';
+const CHEM_V = '20261224c';
 const CHEM_FILES = {
   med: ['medchem-data', 'medchem-quiz', 'medchem-notes', 'medchem-past', 'medchem-train'],
   /* 2026-12-02: الكيمياء الطبية (2). medchem2-data.js = 180 drugs with their PubChem 2D drawings (molecules/medchem2/2d) and R/S.
@@ -1155,7 +1156,7 @@ const MINI_TIMEOUT = 20000;
 const loadMini = (id) => {
   if (window.pdMini && window.pdMini[id]) return Promise.resolve(window.pdMini[id]);
   if (!miniLoading[id]) {
-    const v = '20261224a';   // 2026-12-24 a: شريط تخطيط القلب بمستشفى البطة · 2026-12-17 a: أصوات الطوارئ أخف عالنت الضعيف، أسئلة المريض للمريض نفسه، أقسام المستشفى سوا · 2026-12-16 a: أصوات الطوارئ بتنزل أول ما تبلّش المناوبة (التليفون كان بيضل على hospital.js القديم لأن الرقم ما تغيّر) · 2026-12-15 a: «اقرأ الشرح» بيلاقي القسم دايماً · bumped 2026-12-12 (f: الصيدلية المزحومة بتبعت تقدّمها لما تسكّر; e: أزرار تداخل ولا آمن زي السحب; d: line icons بدوا اليوم وتداخل ولا آمن، والصيدلية المزحومة بتضل 3D; c: line icons بدل الإيموجي بالمستشفى; b: «سنة خامسة؟» وتسمّم جماعي بقسم السموم; a: «☠️ قسم السموم» بمستشفى البطة); 2026-12-11 (a: «مستشفى البطة» roles: the pharmacist suggests to the team, صيدلية الطوارئ, اجتماع الفريق الطبي, real ward names); 2026-12-08 (h: «مستشفى البطة», i: its diagnosis ward, j: lessons, second chances, more patients, k: «📘 يعني شو؟», l: ER questions, doctor calls, shift report) so every player gets fresh game files
+    const v = '20261224b';   // 2026-12-24 a: أنبوب المستوى بفاحص الدواءين · 2026-12-22 a: شريط تخطيط القلب بمستشفى البطة · 2026-12-17 a: أصوات الطوارئ أخف عالنت الضعيف، أسئلة المريض للمريض نفسه، أقسام المستشفى سوا · 2026-12-16 a: أصوات الطوارئ بتنزل أول ما تبلّش المناوبة (التليفون كان بيضل على hospital.js القديم لأن الرقم ما تغيّر) · 2026-12-15 a: «اقرأ الشرح» بيلاقي القسم دايماً · bumped 2026-12-12 (f: الصيدلية المزحومة بتبعت تقدّمها لما تسكّر; e: أزرار تداخل ولا آمن زي السحب; d: line icons بدوا اليوم وتداخل ولا آمن، والصيدلية المزحومة بتضل 3D; c: line icons بدل الإيموجي بالمستشفى; b: «سنة خامسة؟» وتسمّم جماعي بقسم السموم; a: «☠️ قسم السموم» بمستشفى البطة); 2026-12-11 (a: «مستشفى البطة» roles: the pharmacist suggests to the team, صيدلية الطوارئ, اجتماع الفريق الطبي, real ward names); 2026-12-08 (h: «مستشفى البطة», i: its diagnosis ward, j: lessons, second chances, more patients, k: «📘 يعني شو؟», l: ER questions, doctor calls, shift report) so every player gets fresh game files
     const files = (MINI_DATA[id] || [`${id}-data`]).concat(id);   // the game's own file loads last
     const state = files.map((f) => ({ f, ok: false }));
     // every file downloads at the same time (not one after another); async=false still runs them in this order
@@ -1229,6 +1230,13 @@ const GAMES = [
   /* «مستشفى البطة» (2026-12-08): on the test site until the owner says «انشر» (SHOW_HOSP) */
   { flag: 'hosp', flagDefault: SHOW_HOSP, k: 'hosp', icon: '🩺', to: '/duck-hospital', added: '2026-12-08', y5note: true, title: 'مستشفى البطة', titleEn: 'Duck Hospital', sub: 'أقسام العلاجيات والطوارئ، وتشخيص مع فريق', subEn: 'The pharmacotherapy wards, the ER, and diagnosis with a team' },
 ];
+const ICON_PLAY = {   // each game's icon does what its game does
+  dod: [{ transform: 'rotateX(0)' }, { transform: 'rotateX(180deg)' }, { transform: 'rotateX(360deg)' }],                                                              // the letter tile turns
+  ddi: [{ transform: 'none' }, { transform: 'translateY(-14px)', offset: 0.35 }, { transform: 'translateY(7px) scale(1.15)', offset: 0.65 }, { transform: 'none' }],   // the bolt strikes
+  rush: [0, -9, 8, -5, 3, 0].map((x) => ({ transform: `translateX(${x}px)` })),                                                                                         // the shop is pushed around
+  hosp: [1, 1.2, 1, 1.14, 1].map((x) => ({ transform: `scale(${x})` })),                                                                                                // the heart beats
+  any: [{ transform: 'none' }, { transform: 'scale(1.25) rotate(-8deg)' }, { transform: 'none' }],
+};
 const GamesPage = () => {
   const { t, language } = useLanguage();
   const navigate = useNavigate();
@@ -1253,7 +1261,16 @@ const GamesPage = () => {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [y5Note]);
-  const start = (g) => (g.y5note ? setY5Note(g) : navigate(g.to));
+  // «أيقونة اللعبة بتلعب قبل ما تفوت» (2026-12-24): the game's files start loading at the tap; a second tap goes in at once
+  const going = useRef('');
+  const start = (g, e) => {
+    if (g.y5note) { play(e.currentTarget.closest('.pd-hub-card').querySelector('.pd-hub-ic'), ICON_PLAY.hosp, 700); setY5Note(g); return; }
+    const mini = { dod: 'dod', ddi: 'ddi', rush: 'rush' }[g.k];
+    if (mini) loadMini(mini).catch(() => {});   // the game's own page reports a file that did not come
+    const a = going.current !== g.k && play(e.currentTarget.closest('.pd-hub-card').querySelector('.pd-hub-ic'), ICON_PLAY[g.k] || ICON_PLAY.any, 420);
+    going.current = g.k;
+    if (a) a.finished.then(() => navigate(g.to), () => {}); else navigate(g.to);
+  };
   const line = (g) => (g.k === 'dod' && dodDone) || (g.k === 'ddi' && ddiBest) || (g.k === 'rush' && rushInfo) || (g.k === 'hosp' && hospInfo) || (en ? g.subEn : g.sub)
   return (
     <>
@@ -1275,7 +1292,7 @@ const GamesPage = () => {
               <div className="pd-hub-btns">
                 {editing
                   ? <button type="button" className="pd-hub-go" style={{ background: HUB_LOOK.btn }} onClick={() => editGame(shownGames.find((x) => x.k === g.k))}>عدّل البطاقة</button>
-                  : <button type="button" className="pd-hub-go" style={{ background: HUB_LOOK.btn }} onClick={() => start(shownGames.find((x) => x.k === g.k) || g)}>▶ {t('pd.hub.play')}</button>}
+                  : <button type="button" className="pd-hub-go" style={{ background: HUB_LOOK.btn }} onClick={(e) => start(shownGames.find((x) => x.k === g.k) || g, e)}>▶ {t('pd.hub.play')}</button>}
               </div>
             </article>
           ))}
@@ -1567,7 +1584,7 @@ const ChallengesPage = () => {
                   <span>{label}</span><span className="n" dir="ltr">{list.length}</span><span className={'chev' + (en ? ' ltr' : '') + (open ? ' on' : '')} aria-hidden="true" />
                 </button>
               </h2>
-              {open && <div className="pd-hub-tiles">{list.map((it, i) => tile(it, i))}</div>}
+              <Fold open={open}><div className="pd-hub-tiles">{list.map((it, i) => tile(it, i))}</div></Fold>
             </section>
           );
         })}

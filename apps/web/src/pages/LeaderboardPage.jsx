@@ -1,9 +1,11 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { fetchBoard, submitScores, leaderboardReady, megaStats, pharmacistStats, photoUrl, lbHidden, setLbHidden } from '@/lib/leaderboard.js';
 import { Eye, EyeOff } from 'lucide-react';
 import { getCharacter, getStageName } from '@/pages/game/data/gameData.js';
+import { DuckSteps } from '@/components/PdUi';
+import { play as move } from '@/lib/anim';
 import MegaDuckGate, { megaDuckOpen } from '@/components/MegaDuckGate';
 
 /* Leaderboard page (2026-11-26), the design Muhammad approved: Mega Duck (black and gold) and «أن تكون صيدلياً»
@@ -17,10 +19,12 @@ const fmt = (n) => Number(n || 0).toLocaleString('en-US');
 // (2026-11-29) rows of signed-in «حسابي» accounts carry the account's name (✓: the name is really theirs) and picture
 const nameOf = (r) => (r.name ? r.name : (r.gender === 'f' ? 'دكتورة بلا اسم' : 'دكتور بلا اسم')) + (r.acct ? ' ✓' : '');
 const initial = (r) => (photoUrl(r.avatar) ? <img src={photoUrl(r.avatar)} alt="" loading="lazy" style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }} /> : (r.avatar ? <span data-fe-keep="">{r.avatar}</span> : (r.name ? [...r.name][0] : '؟')));
+// the board sends no ids: a row is known by its name (the same name twice is told apart by its order)
+const idsOf = (rows) => { const n = {}; return rows.map((r) => { const k = `${r.name}|${r.gender}|${r.acct ? 1 : 0}`; n[k] = (n[k] || 0) + 1; return `${k}|${n[k]}`; }); };
 const charLabel = (id) => { const c = getCharacter(id); return c ? `${c.emoji} ${c.name}` : ''; };
 
 const Crown = ({ color, size = 30 }) => (
-  <svg width={size} height={size * 0.73} viewBox="0 0 30 22" aria-hidden="true"><path d="M2 20 L4 5 L10 11 L15 2 L20 11 L26 5 L28 20 Z" fill={color} /></svg>
+  <svg data-crown="" width={size} height={size * 0.73} viewBox="0 0 30 22" aria-hidden="true"><path d="M2 20 L4 5 L10 11 L15 2 L20 11 L26 5 L28 20 Z" fill={color} /></svg>
 );
 
 export default function LeaderboardPage() {
@@ -54,13 +58,14 @@ export default function LeaderboardPage() {
   const [extra, setExtra] = useState({ rows: [], loading: false, failed: false });
   useEffect(() => {
     let alive = true;
-    setState({ loading: true });
+    // the same board for the other period: the list stays, so each row can walk to its new place
+    setState((x) => (x.data && x.board === board ? { ...x, busy: true } : { loading: true }));
     setExtra({ rows: [], loading: false, failed: false });
     (async () => {
       try {
         await submitScores(charLabel);   // make sure this device is on the board first
         const data = await fetchBoard(board, period);
-        if (alive) setState({ data });
+        if (alive) setState({ data, board });
       } catch {
         if (alive) setState({ error: true });
       }
@@ -82,6 +87,32 @@ export default function LeaderboardPage() {
       setExtra((x) => ({ ...x, loading: false, failed: true }));
     }
   };
+  const ids = idsOf(rows);
+
+  // «منصة المتصدرين بتطلع» و«الأسماء بتتبادل المراكز» (2026-12-24)
+  const boardRef = useRef(null), was = useRef({ top: '', at: {} });
+  useLayoutEffect(() => {
+    const box = boardRef.current;
+    if (!data || !box) { was.current = { top: '', at: {} }; return; }
+    const top = `${board}|${ids.slice(0, 3).join()}`, old = was.current, at = {};
+    if (top !== old.top) {
+      box.querySelectorAll('[data-place]').forEach((x) => {
+        const wait = (2 - Number(x.dataset.place)) * 260, step = x.querySelector('[data-step]');
+        if (!step) { move(x, [{ transform: 'translateY(36px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 560, wait); return; }
+        move(step.firstElementChild, [{ transform: 'translateY(100%)' }, { transform: 'none' }], 560, wait, 'cubic-bezier(.2,1.1,.4,1)');
+        move(x.querySelector('[data-who]'), [{ transform: `translateY(${step.offsetHeight}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], 560, wait, 'cubic-bezier(.2,1.1,.4,1)');
+      });
+      move(box.querySelector('[data-crown]'), [{ transform: 'translateY(-70px) rotate(-25deg)', opacity: 0 }, { transform: 'translateY(4px)', opacity: 1, offset: 0.7 }, { transform: 'none', opacity: 1 }], 520, 960);
+    }
+    box.querySelectorAll('[data-row]').forEach((x) => {
+      const k = x.dataset.row, y = x.offsetTop, o = old.at[k];
+      at[k] = y;
+      if (!Object.keys(old.at).length || o === y) return;
+      move(x, o === undefined ? [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }] : [{ transform: `translateY(${o - y}px)` }, { transform: 'none' }], 620);
+      if (o !== undefined) move(x.querySelector('[data-glow]'), [{ opacity: 0 }, { opacity: 1, offset: 0.4 }, { opacity: 0 }], 950, 200);
+    });
+    was.current = { top, at };
+  }, [data, rows.length]);   // eslint-disable-line react-hooks/exhaustive-deps
   const daysLeft = data ? Math.max(1, Math.ceil((data.weekEnds - Date.now()) / 86400000)) : null;
   const me = data && data.me;
   const myLocal = game === 'mega' ? (local.md ? local.md.score : 0) : local.ph[phBoard];
@@ -136,12 +167,13 @@ export default function LeaderboardPage() {
         )}
 
         {/* the board */}
-        {state.loading && <div style={{ textAlign: 'center', padding: '40px 0', color: T.muted }}>جاري التحميل…</div>}
+        {state.loading && <div style={{ textAlign: 'center', padding: '40px 0' }}><DuckSteps label="جاري التحميل" /></div>}
         {state.error && (
           <div style={{ textAlign: 'center', padding: '28px 16px', borderRadius: 18, background: T.card, border: `1px solid ${T.line}`, color: T.muted, fontSize: 14, lineHeight: 1.8 }}>
             {leaderboardReady && navigator.onLine ? 'اللوحة مش متاحة هلأ، جرّب كمان شوي.' : 'بدك إنترنت عشان تشوف اللوحة. نتيجتك بتنبعت لحالها لما يرجع النت.'}
           </div>
         )}
+        <div ref={boardRef} aria-busy={!!state.busy} style={{ display: 'flex', flexDirection: 'column', gap: 14, opacity: state.busy ? 0.55 : 1, transition: 'opacity .2s' }}>
         {data && !rows.length && (
           <div style={{ textAlign: 'center', padding: '28px 16px', borderRadius: 18, background: T.card, border: `1px solid ${T.line}`, color: T.muted, fontSize: 14 }}>
             {period === 'week' ? 'لسا ما حدا تقدّم هالأسبوع. العب وكن أول واحد!' : 'لسا ما في نتائج.'}
@@ -162,15 +194,19 @@ export default function LeaderboardPage() {
                 </div>
               );
               return (
-                <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5, minWidth: 0 }}>
+                <div key={i} data-place={i} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5, minWidth: 0 }}>
+                  <div data-who="" style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5, minWidth: 0 }}>
                   {i === 0 && <Crown color={V('first')} />}
                   <div style={{ width: i === 0 ? 66 : 56, height: i === 0 ? 66 : 56, borderRadius: '50%', background: V('avatar'), border: `3px solid ${c}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: i === 0 ? 26 : 22, fontWeight: 900, color: c }}>{initial(r)}</div>
                   <div style={{ fontSize: 13, fontWeight: 800, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{nameOf(r)}{r.me ? ' (إنت)' : ''}</div>
                   <div style={{ fontSize: 11, color: T.muted, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.char || '—'}</div>
+                  </div>
+                  <div data-step="" style={{ width: '100%', overflow: 'hidden', borderRadius: '14px 14px 6px 6px' }}>
                   <div style={{ width: '100%', height: h, borderRadius: '14px 14px 6px 6px', background: i === 0 ? V('hero') : V('card'), border: `1.5px solid ${c}`, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
                     <div style={{ fontSize: i === 0 ? 26 : 21, fontWeight: 900, color: c }}>{i + 1}</div>
                     <div style={{ fontSize: 13.5, fontWeight: 800 }}>{fmt(r.v)}</div>
                     {i === 0 && r.stage > 0 && <div style={{ fontSize: 11, color: V('val'), textAlign: 'center', padding: '0 4px' }}>{getStageName(r.stage)}</div>}
+                  </div>
                   </div>
                 </div>
               );
@@ -180,7 +216,7 @@ export default function LeaderboardPage() {
 
         {data && rows.length > 0 && game === 'pharm' && (
           <>
-            <div style={{ padding: 16, borderRadius: 20, background: V('hero'), border: `1px solid ${V('hero-line')}`, display: 'flex', alignItems: 'center', gap: 14 }}>
+            <div data-place={0} style={{ padding: 16, borderRadius: 20, background: V('hero'), border: `1px solid ${V('hero-line')}`, display: 'flex', alignItems: 'center', gap: 14 }}>
               <div style={{ position: 'relative', width: 70, height: 70, flex: 'none' }}>
                 <div style={{ width: 70, height: 70, borderRadius: '50%', background: V('avatar'), border: `3px solid ${V('first')}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 28, fontWeight: 900, color: V('first') }}>{initial(rows[0])}</div>
                 <div style={{ position: 'absolute', top: -14, right: 21 }}><Crown color={V('first')} size={28} /></div>
@@ -196,7 +232,7 @@ export default function LeaderboardPage() {
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
               {[1, 2].map((i) => rows[i] && (
-                <div key={i} style={{ padding: 12, borderRadius: 16, background: T.card, border: `1px solid ${T.line}`, minWidth: 0 }}>
+                <div key={i} data-place={i} style={{ padding: 12, borderRadius: 16, background: T.card, border: `1px solid ${T.line}`, minWidth: 0 }}>
                   <div style={{ fontSize: 18, fontWeight: 900, color: i === 1 ? V('second') : V('third'), overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{i + 1} · {nameOf(rows[i])}</div>
                   <div style={{ fontSize: 12, color: T.muted }}>{fmt(rows[i].v)} {unit}</div>
                 </div>
@@ -208,8 +244,9 @@ export default function LeaderboardPage() {
         {data && rows.length > 3 && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             {rows.slice(3).map((r, k) => (
-              <div key={k} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 12px', borderRadius: 14, background: r.me ? T.meBg : T.card, border: `1px solid ${r.me ? T.meLine : T.line}` }}>
+              <div key={ids[k + 3]} data-row={ids[k + 3]} style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 10, padding: '9px 12px', borderRadius: 14, background: r.me ? T.meBg : T.card, border: `1px solid ${r.me ? T.meLine : T.line}` }}>
                 <div style={{ width: 26, fontSize: 15, fontWeight: 900, color: T.muted, textAlign: 'center' }}>{k + 4}</div>
+                {r.me && <i data-glow="" aria-hidden="true" style={{ position: 'absolute', inset: 0, borderRadius: 14, opacity: 0, pointerEvents: 'none', boxShadow: `0 0 0 2px ${T.gold}, 0 0 22px ${T.gold}` }} />}
                 {game === 'mega' && <div style={{ width: 36, height: 36, borderRadius: '50%', background: V('avatar'), display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15, fontWeight: 700 }}>{initial(r)}</div>}
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontSize: 14, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{nameOf(r)}{r.me ? ' (إنت)' : ''}</div>
@@ -226,6 +263,8 @@ export default function LeaderboardPage() {
             )}
           </div>
         )}
+
+        </div>
 
         {/* this device */}
         <div className="pd-lb-me" style={{ position: 'sticky', marginTop: 4, padding: '12px 14px', borderRadius: 18, background: T.meBg, border: `1px solid ${T.meLine}`, display: 'flex', alignItems: 'center', gap: 10, boxShadow: V('shadow') }}>

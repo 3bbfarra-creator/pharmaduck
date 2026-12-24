@@ -1,0 +1,17 @@
+/* مشهد «فتح الإيبوكسيد» (2026-12-24)، لفصل الإيبوكسيدات (organic-notes.js 6/2): بالحمض الهجوم على الثالثي، وبالقاعدة على الأقل ازدحاماً */
+(function () {
+  const S = window.pdScenes; if (!S) return;
+  const P = S.P, T = P.tag, cap = P.cap;
+  const ring = { m: ['CH3', 9, [[0, 40, 52]]], n: ['CH3', 9, [[0, 42, 92]]], h: ['H', 5, [[0, 146, 56]]], i: ['H', 5, [[0, 146, 86]]] };
+  const A = { acid: { ...ring, a: ['C', 8, [[0, 74, 74]]], b: ['C', 8, [[0, 118, 74]]], o: ['O', 8, [[0, 96, 42], [6, 96, 42], [7.4, 124, 40]]], x: ['H', 5, [[0, 150, 8], [1, 150, 8], [3, 96, 22], [6, 96, 22], [7.4, 142, 30]]], w: ['O', 8, [[0, 60, 150], [3.8, 60, 150], [6.2, 74, 106]]], y: ['H', 5, [[0, 44, 156], [3.8, 44, 156], [6.2, 58, 116]]], z: ['H', 5, [[0, 76, 156], [3.8, 76, 156], [6.2, 90, 116], [8.4, 90, 116], [10, 150, 122]]] },
+    base: { ...ring, a: ['C', 8, [[0, 74, 74]]], b: ['C', 8, [[0, 118, 74]]], o: ['O', 8, [[0, 96, 42], [4, 96, 42], [5.4, 70, 40]]], w: ['O', 8, [[0, 150, 150], [1.2, 150, 150], [4.2, 118, 106]]], y: ['H', 5, [[0, 166, 154], [1.2, 166, 154], [4.2, 134, 114]]], x: ['H', 5, [[0, 40, 0], [6.4, 40, -10], [8.4, 54, 26]]] } };
+  const C = [['a', 'm'], ['a', 'n'], ['b', 'h'], ['b', 'i'], ['a', 'b']], B = { acid: [...C, ['a', 'o', 1, 0, 6.2], ['b', 'o'], ['o', 'x', 1, 2.9], ['a', 'w', 1, 6.1], ['w', 'y'], ['w', 'z', 1, 0, 8.8]], base: [...C, ['b', 'o', 1, 0, 4.2], ['a', 'o'], ['b', 'w', 1, 4.1], ['w', 'y'], ['o', 'x', 1, 8.2]] };
+  const Q = { acid: [['x', '+', 0, 2.9], ['o', '+', 3, 6.2], ['w', '+', 6.3, 8.8], ['z', '+', 8.9]], base: [['w', '-', 0, 4.1], ['o', '-', 4.3, 8.2]] };
+  function paint(g, s) { const t = s.t, ac = s.key === 'acid'; P.stripes(g, 0, 132, ac ? '#36202a' : '#12283f', ac ? '#3f2631' : '#162f4a', 6); const k = ac ? P.k(t, 4.4, 6) : P.k(t, 2.4, 3.8); if (k > 0 && t < (ac ? 8 : 6)) P.glow(g, ac ? 74 : 118, 78, 26, '253,224,71', 0.55 * k); P.react(g, t, A[s.key], B[s.key], Q[s.key]); }
+  const tags = { ep: T('Epoxide', 'حلقة مشدودة', 96, 60, 150, 26), h: T('H⁺ على الأكسجين', 'Protonation', 96, 36, 34, 26), t3: T('الكربون الثالثي', '3° carbon', 74, 78, 134, 116), le: T('الأقل ازدحاماً', 'Less hindered', 118, 76, 62, 118), nu: T('OH⁻', 'نيوكليوفيل قوي', 126, 108, 164, 26), op: T('انفتحت', 'Ring opened', 96, 74, 30, 26) };
+  const scenes = { acid: { tab: ['بالحمض', 'In acid'], end: 12, focus: false, ev: [cap(0, 'الإيبوكسيد حلقة ثلاثية مشدودة. على اليسار كربون ثالثي.', 'A strained three-membered ring; the left carbon is tertiary.'), [0.3, 'tag', 'ep'], cap(2.4, 'الحمض بيحط H⁺ على الأكسجين.', 'Acid puts H⁺ on the oxygen.'), [3, 'tag', 'h'],
+      cap(4.4, 'الماء بيهاجم الثالثي، زي كسر الإيثر.', 'Water attacks the tertiary carbon, as in ether cleavage.'), [5, 'tag', 't3'], cap(7.4, 'الحلقة انفتحت وبيطلع diol: OH على كل كربون.', 'The ring opens to a diol: one OH on each carbon.'), [7.8, 'tag', 'op']] },
+    base: { tab: ['بالقاعدة', 'In base'], end: 11, focus: false, ev: [cap(0, 'نفس الحلقة، بس الوسط قاعدي.', 'The same ring, now in base.'), [0.3, 'tag', 'ep'], cap(2, 'الـ OH⁻ بيهاجم الكربون الأقل ازدحاماً، من الجهة المقابلة للأكسجين.', 'OH⁻ attacks the less hindered carbon, opposite the oxygen.'), [2.4, 'tag', 'le'],
+      cap(5, 'الحلقة بتنفتح والأكسجين بيضل سالب.', 'The ring opens, leaving a negative oxygen.'), [5.4, 'tag', 'op'], cap(7.4, 'وبياخد بروتون. فالفرق: مكان الهجوم.', 'It then picks up a proton. What changed is where the attack happens.')] } };
+  S.def('epoxide', { dive: 'flask', title: 'فتح الإيبوكسيد', order: ['acid', 'base'], scenes, tags, paint });
+})();

@@ -274,7 +274,7 @@ window.PD_BOT_LESSONS = {
           { k: 'terms', t: 'بسيطة ومركبة', i: [['Simple leaf', 'نصل واحد'], ['Compound leaf', 'عدة leaflets؛ مثال senna و acacia و عائلة Fabaceae']] },
           { k: 'chips', t: 'Modified leaves', i: ['scale leaves (cataphylls)', 'cotyledons (بذور بتخزن غذاء)', 'storage leaves', 'bracts (ملونة بتشبه البتلات)'] }
         ] },
-      { h: 'الزهرة', en: 'Flower', img: ['flower'], idea: 'الزهرة للتكاثر الجنسي، وأهم جزء للتصنيف لأنها أقل جزء بيتأثر بالبيئة.',
+      { h: 'الزهرة', en: 'Flower', img: ['flower'], scene: 'flower', idea: 'الزهرة للتكاثر الجنسي، وأهم جزء للتصنيف لأنها أقل جزء بيتأثر بالبيئة.',
         blocks: [
           { k: 'pts', i: ['الزهرة هي التكاثر الجنسي، ومهمة جداً للتصنيف (Linnaeus) لأنها أقل جزء بيتأثر بالبيئة.'] },
           { k: 'flow', t: 'من برّا لجوّا', i: ['Calyx (sepals)', 'Corolla (petals)', 'Androecium (stamens: filament + anther)', 'Gynoecium (pistil/carpel: stigma, style, ovary)'] },
@@ -308,7 +308,7 @@ window.PD_BOT_LESSONS = {
   growth: {
     sum: 'حركات النمو (nastic و tropisms)، الهرمونات النباتية الخمسة، الأيض وتصنيع الغذاء، مسارات التخليق الحيوي، واستخدامات المركبات النباتية الطبية.',
     sec: [
-      { h: 'حركات النمو', en: 'Growth movements', img: ['tropism', 'tendril2'], idea: 'الـ tropism اتجاهه بيحدده المؤثر، والـ nastic لأ.',
+      { h: 'حركات النمو', en: 'Growth movements', img: ['tropism', 'tendril2'], scene: 'phototrop', idea: 'الـ tropism اتجاهه بيحدده المؤثر، والـ nastic لأ.',
         blocks: [
           { k: 'terms', i: [
             ['Nastic movement', 'استجابة **ما بتعتمد على اتجاه** المؤثر، مثل فتح بعض الأزهار بعد الشروق'],
@@ -381,7 +381,7 @@ window.PD_BOT_LESSONS = {
             ['inulin', 'أبرز الـ fructans؛ خطي، شائع بعائلة Asteraceae مثل الهندباء']] },
           { k: 'chips', t: 'وظائف الـ polysaccharides', i: ['تخزين غذاء', 'حماية الأغشية', 'دعم جدران الخلايا', 'مرونة بالطحالب البحرية'] }
         ] },
-      { h: 'الصموغ والبكتين والمواد الهلامية والآجار', en: 'Gums, pectins, mucilages & agar', img: ['gumarabic', 'gumtree', 'agar'], idea: 'سكريات معقدة لزجة أو هلامية، وكل وحدة إلها مصدرها واستخدامها.',
+      { h: 'الصموغ والبكتين والمواد الهلامية والآجار', en: 'Gums, pectins, mucilages & agar', img: ['gumarabic', 'gumtree', 'agar'], scene: 'mucilage', idea: 'سكريات معقدة لزجة أو هلامية، وكل وحدة إلها مصدرها واستخدامها.',
         blocks: [
           { k: 'terms', i: [
             ['Gums', 'polysaccharides بتفرزها النباتات لما اللحاء يتأذى لتلئم الجرح، خاصة بالمناطق شبه الجافة'],
@@ -460,7 +460,7 @@ window.PD_BOT_LESSONS = {
           { k: 'pts', i: ['الـ anthocyanins بتجذب الملقّحات، موجودة بالقشور، ومرتبطة بسكر فبتذوب بالماء.'] },
           { k: 'key', b: 'الـ isoflavones **بتشبه الإستروجين بنيوياً فبتعطي estrogenic activity**.' }
         ] },
-      { h: 'التانينات', en: 'Tannins', img: ['anthocyanin', 'redcabbage', 'berries', 'isoflav'], idea: 'بوليفينولات كبيرة بترسّب البروتين، فبتقبض وبتدبغ.',
+      { h: 'التانينات', en: 'Tannins', img: ['anthocyanin', 'redcabbage', 'berries', 'isoflav'], scene: 'tannin', idea: 'بوليفينولات كبيرة بترسّب البروتين، فبتقبض وبتدبغ.',
         blocks: [
           { k: 'pts', i: [
             '**Tannins**: مركبات polyphenolic عالية الوزن الجزيئي، غير بلورية.',

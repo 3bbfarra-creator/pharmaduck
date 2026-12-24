@@ -531,8 +531,12 @@ html.pd-light .rg .rg-ray{background:#ECFDF5;border-color:#6ee7b7}
 .rg .rg-menu .rg-confirm{padding:8px 10px}
 /* the map: 5 stages in one line (28px points), the chosen stage's steps under it */
 .rg .rg-path{display:flex;flex-direction:column;gap:10px}
-.rg .rg-path-dots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:relative}
-.rg .rg-path-dots::before{content:'';position:absolute;top:14px;inset-inline:10%;height:2px;background:rgba(255,255,255,.12)}
+.rg .rg-path-dots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:relative;padding-top:26px}
+.rg .rg-done{position:absolute;top:39px;inset-inline:10%;height:4px;border-radius:4px;background:#34d399;transform-origin:right center}
+.rg .rg-duck{position:absolute;top:0;inset-inline-start:0;width:20%;display:grid;place-items:center;color:#fbbf24;pointer-events:none}
+html.pd-light .rg .rg-duck{color:#b45309}
+html.pd-light .rg .rg-done{background:#10b981}
+.rg .rg-path-dots::before{content:'';position:absolute;top:40px;inset-inline:10%;height:2px;background:rgba(255,255,255,.12)}
 .rg .rg-pd{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:0 2px 8px;color:inherit;border-radius:14px}
 .rg .rg-pd-c{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;border:2px solid rgba(255,255,255,.3);background:#06110c;box-sizing:border-box}
 .rg .rg-pd-t{font-size:11.5px;line-height:1.35;text-align:center;opacity:.65}

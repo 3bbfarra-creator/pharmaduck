@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useLocation } from 'react-router-dom';
 
 /* Redesign 2026-11-18 (approved prototype «الموقع كامل»): shared pieces.
@@ -17,6 +17,14 @@ export const DuckSteps = ({ label, className = '' }) => (
     ))}
   </span>
 );
+
+/* «الفتح والطي بنعومة» (2026-12-24): the content grows down and pushes what is under it (.pd-fold in index.css).
+   What is inside is drawn the first time it opens, and stays. */
+export const Fold = ({ open, children }) => {
+  const [seen, setSeen] = useState(open);
+  if (open && !seen) setSeen(true);
+  return <div className={`pd-fold${open ? '' : ' zero'}`}><div>{seen && children}</div></div>;
+};
 
 // the site's mark (2026-12-12): the bird of the app icon, in place of a generic book. Name kept so callers stay the same.
 export const BookLogo = ({ size = 20 }) => (

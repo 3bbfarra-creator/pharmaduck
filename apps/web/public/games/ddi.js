@@ -81,8 +81,9 @@ html.pd-light .pdi-sw{background:#fff;border-color:rgba(11,42,28,.15)}
 .pdi-ln{padding:10px 12px;border-radius:14px;font-size:13.5px;line-height:1.7;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1)}
 html.pd-light .pdi-ln{background:#fff;border-color:rgba(11,42,28,.08)}
 .pdi-ln .big{font-size:16px;font-weight:700}.pdi-ln .up{color:#fb7185}.pdi-ln .dn{color:#facc15}html.pd-light .pdi-ln .up{color:#be123c}html.pd-light .pdi-ln .dn{color:#a16207}
-.pdi-meter{display:flex;gap:4px;margin:4px 0}.pdi-meter i{flex:1;height:8px;border-radius:6px;background:rgba(255,255,255,.12)}html.pd-light .pdi-meter i{background:rgba(11,42,28,.1)}
-.pdi-meter.up i.on{background:#fb7185}.pdi-meter.dn i.on{background:#facc15}
+.pdi-lv{display:flex;gap:12px;align-items:flex-start}.pdi-lv>div{flex:1;min-width:0}.pdi-tube{flex:none;width:34px;height:92px;margin-top:3px}
+.pdi-tube .gl{fill:rgba(255,255,255,.05);stroke:rgba(255,255,255,.45)}html.pd-light .pdi-tube .gl{fill:#fff;stroke:rgba(11,42,28,.4)}
+.pdi-tube .nl{stroke:currentColor;opacity:.75}
 .pdi-ln small{display:block;opacity:.65;font-size:12px}
 .pdi-src{font-size:12px;opacity:.7;line-height:1.7}.pdi-src a{color:#93c5fd}html.pd-light .pdi-src a{color:#1d4ed8}`;
   function el(t, c) { var e = document.createElement(t); if (c) e.className = c; return e; }
@@ -139,7 +140,19 @@ html.pd-light .pdi-ln{background:#fff;border-color:rgba(11,42,28,.08)}
       + '<select data-cb aria-label="الدواء التاني">' + drugOpts(ckB) + '</select></div>'
       + '<div class="pdi-res" data-res></div></div>';
   }
-  function meter(dir, lv) { var h = '<div class="pdi-meter ' + dir + '">'; for (var k = 1; k <= 3; k++) h += '<i class="' + (k <= lv ? 'on' : '') + '"></i>'; return h + '</div>'; }
+  // 2026-12-24: a blood tube in place of the three squares: the dashed line is the usual level; the stronger the inhibitor
+  // (or the inducer), the further above it (or below it) the blood stops
+  function tube(up, lv) {
+    return '<svg class="pdi-tube" viewBox="0 0 34 92" aria-hidden="true"><clipPath id="pdiT"><path d="M8 5h18v70a9 9 0 0 1-18 0z"/></clipPath><path class="gl" d="M8 5h18v70a9 9 0 0 1-18 0z" stroke-width="1.6"/>'
+      + '<g clip-path="url(#pdiT)"><g data-lv="' + (up ? -9 * lv - 2 : 9 * lv + 2) + '" style="transform:translateY(' + (up ? -9 * lv - 2 : 9 * lv + 2) + 'px)"><rect x="8" y="46" width="18" height="90" fill="#dc2626"/><ellipse cx="17" cy="46" rx="9" ry="2.4" fill="#f87171"/></g></g>'
+      + '<path class="nl" d="M3 46h28" stroke-width="1.6" stroke-dasharray="3 3"/><path d="M4 5h26" stroke="#a78bfa" stroke-width="5" stroke-linecap="round"/></svg>';
+  }
+  function pour(box) {
+    if (!window.pdAnim) return;
+    box.querySelectorAll('[data-lv]').forEach(function (g) {
+      window.pdAnim(g, [{ transform: 'translateY(0)' }, { transform: 'translateY(' + g.getAttribute('data-lv') + 'px)' }], 900, 120);
+    });
+  }
   function check(a, b) {
     var C = D.cyp, out = [];
     if (a === b) return '<div class="pdi-ln">اختار دواءين مختلفين.</div>';
@@ -150,11 +163,10 @@ html.pd-light .pdi-ln{background:#fff;border-color:rgba(11,42,28,.08)}
         (C.d[x[1]] || []).forEach(function (s) {
           if (s[1] !== 's' || s[0] !== r[0]) return;
           var up = r[1] === 'i', dir = up ? 'up' : 'dn';
-          out.push('<div class="pdi-ln"><div class="big ' + dir + '">' + (up ? '⬆' : '⬇') + ' مستوى <bdi>' + esc(x[1]) + '</bdi> بالدم ' + (up ? 'بيرتفع' : 'بينزل') + '</div>'
-            + meter(dir, r[2])
+          out.push('<div class="pdi-ln pdi-lv">' + tube(up, r[2]) + '<div><div class="big ' + dir + '">' + (up ? '⬆' : '⬇') + ' مستوى <bdi>' + esc(x[1]) + '</bdi> بالدم ' + (up ? 'بيرتفع' : 'بينزل') + '</div>'
             + '<bdi>' + esc(x[0]) + '</bdi> ' + LV[r[1]][r[2]] + ' لـ <bdi>CYP' + r[0] + '</bdi>، و<bdi>' + esc(x[1]) + '</bdi> ' + LV.s[s[2]] + ' لـ <bdi>CYP' + s[0] + '</bdi>.'
             + '<small>' + LV[r[1]][r[2]] + ' يعني ' + FX[r[1]][r[2]] + ' للركيزة الحساسة' + (s[2] < 3 ? '، ومع ركيزة متوسطة الحساسية الأثر أقل' : '') + '.' + (up ? '' : ' يعني مفعوله ممكن يضعف.') + '</small>'
-            + (C.note && C.note[x[1]] && C.note[x[1]][0] === s[0] && up ? '<small>' + esc(C.note[x[1]][1]) + '</small>' : '') + '</div>');
+            + (C.note && C.note[x[1]] && C.note[x[1]][0] === s[0] && up ? '<small>' + esc(C.note[x[1]][1]) + '</small>' : '') + '</div></div>');
         });
       });
     });
@@ -174,7 +186,7 @@ html.pd-light .pdi-ln{background:#fff;border-color:rgba(11,42,28,.08)}
   function wireChecker() {
     var sa = root.querySelector('[data-ca]'), sb = root.querySelector('[data-cb]'), res = root.querySelector('[data-res]');
     if (!sa) return;
-    function run() { ckA = sa.value; ckB = sb.value; res.innerHTML = check(ckA, ckB); }
+    function run() { ckA = sa.value; ckB = sb.value; res.innerHTML = check(ckA, ckB); pour(res); }
     sa.onchange = run; sb.onchange = run;
     root.querySelector('[data-sw]').onclick = function () { var t = sa.value; sa.value = sb.value; sb.value = t; run(); };
     run();

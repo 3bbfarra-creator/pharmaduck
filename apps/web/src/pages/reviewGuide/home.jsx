@@ -3,7 +3,9 @@
    supervisor when there is one, and the road: 5 stages in one line (2026-12-04; the 8 steps grouped, STAGES), with the
    steps of the chosen stage under it. «ملف المشروع» shows what the project has so far, item by item, and downloads it.
    2026-12-05 (owner): the group (board, invite link, shared project) is gone; the work stays on the student's device. */
-import React, { useState } from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
+import { BookLogo } from '@/components/PdUi';
+import { play } from '@/lib/anim';
 import { Check, ArrowLeft, Download, Copy, ChevronLeft } from 'lucide-react';
 import { REVIEW_TYPES, FRAMEWORKS, METHODS, methodOf, parseTitle, isExp } from '@/lib/reviewGuide/types.js';
 import { prismaMath, teamOf } from '@/lib/reviewGuide/checks.js';
@@ -80,6 +82,8 @@ function supervisorAsks(st, steps) {
   return out.filter((x) => !(st.supDone || {})[x.id]);
 }
 
+let lastStage = null;   // where the duck stood the last time the map was on screen (this visit)
+
 export function MapView({ st, set, steps, open, openFile, fresh }) {
   const T = st.type && REVIEW_TYPES[st.type];
   const doneN = steps.filter((x) => x.done(st)).length;
@@ -96,6 +100,17 @@ export function MapView({ st, set, steps, open, openFile, fresh }) {
   const stageDone = (g) => g.steps.every((id) => { const x = steps[stepIx(id)]; return x.done(st) || (x.opt && x.opt(TT)); });
   const nowStage = nextK >= 0 ? stageOfStep(steps[nextK].id) : STAGES.length - 1;
   const stagesDone = STAGES.filter(stageDone).length;
+  // «البطة بتمشي بطريق مشروع التخرج» (2026-12-24): a finished stage, and the duck walks to the next with the line coloured behind it
+  const road = useRef(null);
+  useLayoutEffect(() => {
+    const from = lastStage, box = road.current;
+    lastStage = nowStage;
+    if (from == null || from >= nowStage || !box) return;
+    const n = STAGES.length - 1, duck = box.querySelector('.rg-duck');
+    play(box.querySelector('.rg-done'), [{ transform: `scaleX(${from / n})` }, { transform: `scaleX(${nowStage / n})` }], 950, 250, 'ease-in-out');
+    play(duck, [{ transform: `translateX(${from * -100}%)` }, { transform: `translateX(${nowStage * -100}%)` }], 950, 250, 'ease-in-out');
+    play(duck.firstElementChild, [0, -5, 0, -5, 0, -5, 0].map((y, i) => ({ transform: `translateY(${y}px) rotate(${i % 4 === 1 ? 8 : i % 4 === 3 ? -8 : 0}deg)` })), 950, 250, 'linear');
+  }, [nowStage]);
   const [pick, setPick] = useState(null);
   const shownStage = pick == null ? nowStage : pick;
   return (
@@ -152,7 +167,9 @@ export function MapView({ st, set, steps, open, openFile, fresh }) {
       )}
 
       <div className="rg-path" aria-label="الطريق">
-        <div className="rg-path-dots">
+        <div className="rg-path-dots" ref={road}>
+          <i className="rg-done" aria-hidden="true" style={{ transform: `scaleX(${nowStage / (STAGES.length - 1)})` }} />
+          <span className="rg-duck" aria-hidden="true" style={{ transform: `translateX(${nowStage * -100}%)` }}><span><BookLogo size={22} /></span></span>
           {STAGES.map((g, k) => {
             const d = stageDone(g);
             return (

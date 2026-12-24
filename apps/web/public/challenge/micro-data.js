@@ -346,7 +346,7 @@ window.PD_MIC_LESSONS = {
   ecology: {
     sum: 'العلاقات بين الكائنات (symbiosis, mutualism, commensalism, parasitism, synergism, antagonism)، والفلورا الطبيعية ودورها.',
     sec: [
-      { h: 'العلاقات الميكروبية', en: 'Microbial associations', idea: 'مين بيستفيد ومين بيتضرر: هيك بنعرف نوع العلاقة.',
+      { h: 'العلاقات الميكروبية', en: 'Microbial associations', scene: 'symbiosis', idea: 'مين بيستفيد ومين بيتضرر: هيك بنعرف نوع العلاقة.',
         blocks: [
           { k: 'terms', i: [
             ['Symbiotic', 'علاقة غذائية قريبة **لازمة لواحد أو للاثنين**'],
@@ -388,7 +388,7 @@ window.PD_MIC_LESSONS = {
             ['TDP', 'أقل درجة بتقتل خلال 10 دقائق']] },
           { k: 'key', b: 'الميكروبات بتموت **بنسبة ثابتة**، فالحمل الأكبر بيحتاج وقت أطول (**statistical probability of survival**).' }
         ] },
-      { h: 'الطرق الفيزيائية', en: 'Physical methods', idea: 'الحرارة الرطبة بالـ autoclave هي اللي بتقتل الـ spores.',
+      { h: 'الطرق الفيزيائية', en: 'Physical methods', scene: 'steril', idea: 'الحرارة الرطبة بالـ autoclave هي اللي بتقتل الـ spores.',
         blocks: [
           { k: 'vs', t: 'الحرارة', th: ['الطريقة', 'شو بتعمل'], rows: [
             ['Moist heat · autoclave 121°C', 'بيقتل الـ spores'],
@@ -522,7 +522,7 @@ window.PD_MIC_LESSONS = {
             ['endotoxin', 'lipid A بسالبة غرام']] },
           { k: 'key', b: '**Exoenzymes** بيفرزها الممرض **ليهضم الأنسجة ويغزو**.' }
         ] },
-      { h: 'مسار العدوى وأنواعها', en: 'Course & types of infection', idea: 'أربع مراحل للعدوى، وبنصنّفها حسب المكان والمدة.',
+      { h: 'مسار العدوى وأنواعها', en: 'Course & types of infection', scene: 'infcourse', idea: 'أربع مراحل للعدوى، وبنصنّفها حسب المكان والمدة.',
         blocks: [
           { k: 'steps', i: [
             ['من العدوى لأول أعراض', 'Incubation period'],
@@ -584,7 +584,7 @@ window.PD_MIC_LESSONS = {
             ['شو بيعمل', 'دمامل، abscess، impetigo، MRSA', 'biofilm على الصمامات الصناعية والقساطر والأجهزة الطبية']] },
           { k: 'pts', i: ['**impetigo**: آفات بقشور عند الأطفال.'] }
         ] },
-      { h: 'العقديات', en: 'Streptococcus', idea: 'سلاسل و catalase سالب؛ بنصنّفها حسب Lancefield وحسب التحلل.',
+      { h: 'العقديات', en: 'Streptococcus', scene: 'hemolysis', idea: 'سلاسل و catalase سالب؛ بنصنّفها حسب Lancefield وحسب التحلل.',
         blocks: [
           { k: 'pts', i: ['سلاسل، **catalase negative**.', '**Lancefield grouping** حسب **cell wall carbohydrate antigen**.'] },
           { k: 'vs', t: 'التحلل على blood agar', th: ['النوع', 'الشكل'], rows: [
@@ -603,7 +603,7 @@ window.PD_MIC_LESSONS = {
   gneg: {
     sum: 'العائلة المعوية (**Enterobacteriaceae**، coliforms مقابل non-coliforms)، **Pseudomonas**، **Haemophilus**، **Brucella**، **Proteus** و **Serratia**.',
     sec: [
-      { h: 'العائلة المعوية', en: 'Enterobacteriaceae', idea: 'عصيات سالبة بتخمّر الجلوكوز، والـ lactose بيفرّق بين أنواعها.',
+      { h: 'العائلة المعوية', en: 'Enterobacteriaceae', scene: 'macconkey', idea: 'عصيات سالبة بتخمّر الجلوكوز، والـ lactose بيفرّق بين أنواعها.',
         blocks: [
           { k: 'chips', t: 'صفاتها', i: ['عصيات سالبة', 'بتخمّر glucose', 'بترجع nitrate', 'oxidase negative', 'facultative'] },
           { k: 'terms', t: 'المستضدات', i: [['O', 'دايماً موجود'], ['H', 'الفلاجيلا'], ['K', 'الكبسولة']] },

@@ -7,6 +7,7 @@ import AccountPanel from '@/components/AccountPanel';
 import { useAccount, useIsAdmin } from '@/lib/account';
 import { fetchBoard } from '@/lib/leaderboard';
 import { FavoritesList, useFavCount } from '@/components/FileCard';
+import { Fold } from '@/components/PdUi';
 
 /* «حسابي» as a page (2026-11-30, owner's request): opened from the picture at the top of the menu or the menu item.
    The account window's content (components/AccountPanel.jsx, page mode), plus the account's places on the leaderboard. */
@@ -59,7 +60,7 @@ function FavsDrop({ en }) {
         <span className="ac-favs-tx"><b>{en ? 'Favorites' : 'المفضلة'}</b><small>{n ? `${n} ${en ? 'saved files' : 'ملف محفوظ'}` : (en ? 'No starred files yet' : 'لسا ما في ملفات بالمفضلة')}</small></span>
         <span className={`ac-favs-ch${open ? ' on' : ''}`} aria-hidden="true">▾</span>
       </button>
-      {open && <div className="ac-favs-list"><FavoritesList compact /></div>}
+      <Fold open={open}><div className="ac-favs-list"><FavoritesList compact /></div></Fold>
     </div>
   );
 }
