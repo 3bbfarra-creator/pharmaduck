@@ -91,6 +91,7 @@ Examples: "خليهم 20 سؤال" → {"steps":[{"do":"edit","card":"c1","set":
 const ATT = `
 A picture or a file the student sent earlier in this chat is named before the message. Its text is not here, but the tools can be given it. Add "att" to every step: true when the message is about what is in it, whether it says so, points back to something in it, or goes on with the subject that came from it; false when the message is about something else, even in the same field. With true, "asks" is the question itself, and never answer or ask back for want of the file: "say" is not for a question about it.`;
 
+const PASTED = /\[a text the student pasted/;
 const TO = ['docx', 'pdf', 'pptx', 'jpg', 'png', 'txt'];
 const str = (x, n) => String(x == null ? '' : x).replace(/\s+/g, ' ').trim().slice(0, n);
 export function jsonIn(a) {
@@ -228,12 +229,12 @@ export async function route(body, env, now, bump, smart, miss, opt = {}) {
   const one = opt.exam ? null : sureOf(String(body.q).trim(), body);
   if (one) return [200, { steps: [one], sure: 2 }];
   // a page sent before stays whole, or «the last one» in it is not seen
-  const h = (Array.isArray(body.h) ? body.h : []).slice(-2).map((x) => { const p = pageOf(x && x.q).items.length; return { q: str(x && x.q, p ? 4000 : 300), a: str(x && x.a, p ? 1500 : 300) }; });
+  const h = (Array.isArray(body.h) ? body.h : []).slice(-2).map((x) => { const p = pageOf(x && x.q).items.length; const w = p ? 0 : str(x && x.q, 12000).split(' ').length; return { q: str(x && x.q, p ? 4000 : 300) + (w >= 35 ? ` … [a text the student pasted, ${w} words]` : ''), a: str(x && x.a, p ? 1500 : 300) }; });
   const cards = (Array.isArray(body.cards) ? body.cards : []).slice(0, 3).map((x) => ({ ref: str(x && x.ref, 3), say: str(x && x.say, 1200) })).filter((x) => /^c\d$/.test(x.ref) && x.say);
   const refs = cards.map((x) => x.ref);
   const mem = str(body.mem, 1500), how = str(body.how, 160), hint = str(body.hint, 20), file = str(body.file, 5).replace(/[^a-z]/g, '');
   const a0 = body.att && typeof body.att === 'object' ? body.att : null, att = a0 ? { k: a0.k === 'img' ? 'picture' : 'file', n: str(a0.n, 120), head: str(a0.head, 300), hits: (Array.isArray(a0.hits) ? a0.hits : []).slice(0, 8).map((x) => str(x, 40)).join(', ') } : null;
-  const key = new Request('https://duck.cache/route/' + (await sha('v20|' + (att ? `${att.k} ${att.n} ${att.head} ${att.hits}|` : '') + mem + '|' + file + '|' + how + '|' + hint + '|' + q.toLowerCase() + '|' + h.map((x) => x.q + '>' + x.a).join('|') + '|' + cards.map((x) => x.ref + x.say).join('|'))));
+  const key = new Request('https://duck.cache/route/' + (await sha('v21|' + (att ? `${att.k} ${att.n} ${att.head} ${att.hits}|` : '') + mem + '|' + file + '|' + how + '|' + hint + '|' + q.toLowerCase() + '|' + h.map((x) => x.q + '>' + x.a).join('|') + '|' + cards.map((x) => x.ref + x.say).join('|'))));
   const hit = opt.exam ? null : await store.match(key);
   if (hit) return [200, await hit.json()];
   const day = new Date(now).toISOString().slice(0, 10);
@@ -261,6 +262,8 @@ export async function route(body, env, now, bump, smart, miss, opt = {}) {
   // is it about what he sent? Taken wrong, the answer comes from nowhere, or from the wrong place
   if (out && att) sure = false;
   if (early || page.items.length) sure = false;
+  // «لخصها» after a pasted text: that text, or a topic of the notes?
+  if (out && out.steps && out.steps.some((x) => x.do === 'sum' && !x.own) && h.some((x) => PASTED.test(x.q))) sure = false;
   // with a file attached the chat only asks whether it is a conversion: no second opinion on the rest
   if (!sure && smart && !(file && out && out.steps && out.steps[0].do !== 'convert')) {
     need = true;
@@ -286,6 +289,8 @@ export async function route(body, env, now, bump, smart, miss, opt = {}) {
     if (s.do === 'table' && hint !== 'table' && !/جدول|جداول|\btables?\b/i.test(q) && !(out.sure === 2 && s.tbl)) Object.assign(s, { do: 'answer', cmp: 1, study: 1 });
     delete s.tbl;
     if (out.sure !== 2) delete s.mean;
+    // nobody free to say it: the text he has just pasted, when his message names none of the topic («لخصها بنقاط»)
+    if (s.do === 'sum' && !s.own && out.sure !== 2 && h.length && PASTED.test(h[h.length - 1].q) && !(s.topic.toLowerCase().match(/[\p{L}\d]{4,}/gu) || []).some((w) => !/^(?:text|about|paragraph|passage)$/.test(w) && q.toLowerCase().includes(w))) s.own = 1;
     // a guess with nothing in it that looks like a question does not overrule the writer's [دردشة]
     if (!sure && !/[?؟]|[a-z]{3}/i.test(q)) delete s.study;
     // a word it may have misread must not steer the search of a question about a patient or a dose
