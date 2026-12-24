@@ -40,7 +40,7 @@ import { spell } from './duckSay.js';
 import { doseGuard, isDoseNote as isDose1, isCutNote, hasAmount } from './duckDose.js';
 import { groupGuard, groupsOf, isGroupNote, missed as unsaid, groupEn, groupAr, cautions, silent, speaksOf, offersAny, hasChoice, noAlt, isSpecial, crossSays, startsHere, orphans, asksDrug, fromNotes, noNotes, drugFirst, illsOf, condsOf, isInfection } from './duckGroup.js';
 import { ALLERGY_SYS, allergyOf, crossFams, mayBeAllergic, tellAllergy } from './duckFamily.js';
-import { inStory, offOptions, asksOf, batchOf, blocksOf, joined, leftOut, optionsOf, newIn, noItem, noPart, numbered, PAGE_ASK, pageOf, unanswered } from './duckParts.js';
+import { answered, blockOf, inStory, offOptions, asksOf, batchOf, blocksOf, joined, leftOut, optionsOf, newIn, noItem, noPart, numbered, PAGE_ASK, pageOf, unanswered } from './duckParts.js';
 import { prove, needsProof, PROOF_SYS, readJson } from './duckProof.js';
 import { subsOf } from './duckNames.js';
 import { ddiTable, ddiNames, ddiPairs, ddiSecs, ddiAnswer, ddiAsk, withAdvice, noStop, whichOne, whichAsk } from './duckDdi.js';
@@ -1343,7 +1343,7 @@ const REP_DAY = 20;
 // stays (owner: «ما تمسح الجداول كلها»). shortcut: kept answers live a week, so this can go after 2026-12-31
 const REDO = /^(calcx|exam|deck|deckfill|ptitle|pwrite)$/;
 const PAGED = /(?:^|\s)\d{1,3}\s*[.)]\s.*\s\d{1,3}\s*[.)]\s/;   // a page of questions, on one line
-const redoneOf = (q, mode = '') => (REDO.test(mode) || riskyOf(mode, q) || asksOf(q).length > 1 || /metformin|glucophage|ميتفورمين|جلوكوفاج/i.test(q) ? '|g1224b' : caseOf(q) ? '|c1224' : /methadone|ميثادون|\bNn\b/i.test(q) ? '|f1223o' : '') + (!mode && PAGED.test(q) ? '|p1224b' : '');
+const redoneOf = (q, mode = '') => (REDO.test(mode) || riskyOf(mode, q) || asksOf(q).length > 1 || /metformin|glucophage|ميتفورمين|جلوكوفاج/i.test(q) ? '|g1224c' : caseOf(q) ? '|c1224' : /methadone|ميثادون|\bNn\b/i.test(q) ? '|f1223o' : '') + (!mode && PAGED.test(q) ? '|p1224b' : '');
 export const sameQ = async (q) => new Request('https://duck.cache/same1/' + (await sha(q.split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(fold).join(' ') + '|' + q.replace(/[\p{L}\s؟?!,،]/gu, '') + (enAsked(q) ? '|en' : '') + redoneOf(q))));
 /* The message was asked before (owner, 2026-12-23: «الأسئلة المتشابهة بالمعنى تنجاوب من المحفوظ»): `r` the kept answer, in the same words or the same
    meaning (duckSame.js), `l` close ones, for suggestions. Not for a dose or a patient, here or in what was said before, nor for a message
@@ -2104,14 +2104,14 @@ async function duckOf(path, body, env, now, ip, origin) {
       const own = [seen, file ? file.t : ''].filter(Boolean).join('\n'), at = src2 || secs;
       let b = pairs.length && !src2 && !tableSays ? withAdvice(q, pairs, noStop(tr.a, secs)) : tr.a;
       // a page's questions are counted in code: the review takes out a line it doubts, and the question went with it (owner, 2026-12-24)
-      const gone = page.length ? unanswered(page, b) : [];
+      const told = (x, t) => answered(x, t, (l) => isGroupNote(l) && !asksDrug(x.t)), gone = page.filter((x) => !told(x, blockOf(page, b, x)));
       if (gone.length) {
         quoted = false;
         const l = gone.map((x) => `${x.n}. ${x.t}`).join('\n');
         const g = await lap('left out', answer(env, day, promptOf(l, at, [], mode, { how: hway, en, more: PAGE_ASK(gone) }), null, undefined, false, 1200, { strong: 'hard', mine: !!own, skip: new Set([got.p]), hedge: HEDGE_HARD, within: 14000 }));
         const c = g ? numbered(gone, clean(g)) : '', t2 = c ? (await trust(env, day, { q, a: tidyRefs(c), secs: at, file, seen, hist, p: g.p, id: g.by, verify: false, dose, asked: q, how: hway, page: true })).a : '';
-        const ls = t2.split('\n').filter((x) => x.trim() && unanswered(gone, x).length < gone.length);
-        b = [b.trim(), ...gone.map((x) => ls.find((y) => !unanswered([x], y).length) || noItem(x, en || isEn(q)))].filter(Boolean).join('\n');
+        const of = (x) => { const was = blockOf(page, b, x), now = blockOf(gone, t2, x); return !gone.includes(x) ? was : told(x, now) ? now : answered(x, was, isGroupNote, true) ? was : noItem(x, en || isEn(q)); };
+        b = [...blocksOf(page, b).filter((y) => !y[0]).map((y) => y[1].trim()), ...page.map(of)].filter(Boolean).join('\n');
       }
       const left = !page.length && joined(q, parts) && !own && !(asksDrug(q) && offersAny(b, qx) && asksOf(q).length < 2) ? (await lap('parts', leftOut(env, q, b))).filter((x) => !(al && al.any && inStory(q, x))) : [];
       if (left.length) {

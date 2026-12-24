@@ -2043,6 +2043,17 @@ await item(152, '«which of his drugs worsen it?»: what is named is what harms;
   const q = 'A man with heart failure and eGFR 26 takes ibuprofen, verapamil and digoxin.\nWhich of his drugs worsen heart failure?', s = docs.filter((d) => /verapamil|NSAID/i.test(d.t) && /heart failure|قصور القلب/i.test(d.t)).slice(0, 6), g = (a) => Gr.groupGuard(a, Gr.groupsOf(q), s, '', q).a;
   return all({ named: /Ibuprofen and verapamil worsen/.test(g('Ibuprofen and verapamil worsen heart failure in kidney disease [1].')), unsafe: !/Ibuprofen is safe/.test(g('Ibuprofen is safe for him in kidney disease [1].')), stays: /verapamil lowers/.test(g('Ibuprofen, an NSAID, retains salt and water, and verapamil lowers contractility [1].')), gone: !/naproxen/.test(g('Ibuprofen and verapamil. Give naproxen instead [1].')) });
 });
+await item(153, 'a page: a question written back with no answer, one that lost its only line to a drug check, or «not in the notes» is asked once more, in its place (2026-12-24)', async () => {
+  const P = await from(path.join(SRC, 'duckParts.js')), x = { n: 2, t: 'What explains the yellow halos, and which lab value makes it more likely?' }, no = () => false, now0 = Date.now; Date.now = () => now0() + 32400000;
+  const code = all({ echo: !P.answered(x, '2. What explains the yellow halos, and which lab value makes it more likely?', no), below: P.answered(x, '2. What explains the yellow halos?\nDigoxin toxicity [1].', no), mcq: P.answered({ n: 2, t: 'Niacin flushing is reduced by: A) Statins B) Aspirin' }, '2. B) Aspirin', no), miss: !P.answered(x, '2. مش مذكور بالشرح.', no), empty: !P.answered(x, '', no) });
+  if (code !== true) return code;
+  try {
+    const q = '1. Which fact is right about furosemide?\n2. What explains the yellow halos in a man on digoxin?\n3. How does warfarin work?', first = '1. It blocks NKCC2 [1].\n2. What explains the yellow halos in a man on digoxin?\n3. Not mentioned in the notes.';
+    const go = async (second) => (await ask({ q, ids: near(/furosemide/i).slice(0, 2), study: 1 }, { verify: '{"bad":[]}', main: (us) => (/بالرسالة 2 أسئلة/.test(us) ? second : first) })).a;
+    const got = await go('2. What explains the yellow halos in a man on digoxin?\nDigoxin toxicity [1].\n3. It inhibits VKORC1 [1].'), none = await go(null);
+    return all({ two: /2\.[^\n]*(\n[^\n]*)?Digoxin toxicity/.test(got), three: /3\. It inhibits VKORC1/.test(got), order: got.indexOf('1.') < got.indexOf('2.') && got.indexOf('2.') < got.indexOf('3.'), said: /2\. I am not sure/.test(none), kept: /3\. Not mentioned/.test(none) }) === true || JSON.stringify([got, none]);
+  } finally { Date.now = now0; }
+});
 await item(151, 'the browser searches the notes for each question of a page, and that section stays with it', async () => {
   const now0 = Date.now; Date.now = () => now0() + 28800000;
   try {
