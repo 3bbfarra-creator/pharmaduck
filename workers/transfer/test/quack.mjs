@@ -731,7 +731,7 @@ await item(32, 'a model full for this minute is asked again when Google says, an
   const net = globalThis.fetch; let asked = 0, think = '', busy = false;
   const no = (id, wait) => new Response(JSON.stringify({ error: { details: [{ violations: [{ quotaId: id, quotaValue: '16000' }] }, ...(wait ? [{ retryDelay: wait }] : [])] } }), { status: 429 });
   globalThis.fetch = async (u, o) => {
-    if (!/generativelanguage.*generateContent/.test(String(u))) return net(u, o);
+    if (!/generativelanguage.*generateContent/i.test(String(u))) return net(u, o);
     if (!/gemma-4-26b/.test(String(u))) return no('RequestsPerDay');
     think = (JSON.parse(o.body).generationConfig.thinkingConfig || {}).thinkingLevel; asked++;
     if (busy && asked < 3) return new Response('{}', { status: 503 });
@@ -1775,6 +1775,45 @@ await item(118, 'a dose in the story or in the choices is not a question about a
   const no = ['A student swallows a single dose of a toxic chemical on Monday and develops liver failure on day 10. How should this damage be classified?', 'A child took a large dose of iron. Which antidote is used?', 'مريض أخد جرعة زيادة من digoxin. شو الترياق؟', 'Which drug is given as a single dose for trichomoniasis?', 'Best drug for UTI? a) Ciprofloxacin b) A single dose of fosfomycin'];
   const yes = ['What is the dose of amoxicillin for a child?', 'مريض وزنه 70 كيلو وعنده CrCl 20. كم جرعة الـ vancomycin إله؟', 'maximum daily dose of paracetamol', 'جرعة الـ ibuprofen للأطفال', 'He weighs 70.5 kg. What is the max dose of lidocaine?', 'كم بعطي طفل وزنه 12.5 كيلو paracetamol؟'];
   return all(Object.fromEntries([...no.map((x) => [x, !doseAsked(x)]), ...yes.map((x) => [x, doseAsked(x)])]));
+});
+
+await item(119, 'an answer is shown while it is written, without its tags; a dose is not; a cut one starts over with the next model; a silent one is waited for 3 s and one that writes is left alone', async () => {
+  const g0 = globalThis.fetch, D8 = await import(pathToFileURL(path.join(SRC, 'duck.js')) + '?119'), I8 = await from(path.join(SRC, 'duckDraft.js')), enc = new TextEncoder(), wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  const sse = (bits, ms, end = true) => new Response(new ReadableStream({ async start(c) { for (const b of bits) { c.enqueue(enc.encode(`data: ${JSON.stringify({ choices: [{ delta: { content: b } }] })}\n\n`)); await wait(ms); } if (end) c.enqueue(enc.encode('data: [DONE]\n\n')); c.close(); } }), { headers: { 'content-type': 'text/event-stream' } });
+  const bits = ['<think>hmm</think>الـ furosemide بيثبط ', 'الـ Na-K-2Cl بالـ loop ', '[1].\nوبيزيد خروج ', 'الصوديوم والمي [1].', '\n[تأ', 'كد] {"q":"x"}'];
+  let by = [], how = {};
+  globalThis.fetch = async (u, o = {}) => {
+    u = String(u); if (!/api\.(groq|z)\.(com|ai).*chat/.test(u)) return g0(u, o);
+    const id = /groq/.test(u) ? 'groq' : 'zai'; by.push(id);
+    return JSON.parse(o.body).stream ? how[id]() : json({ choices: [{ message: { content: 'x' } }] });
+  };
+  const go = async (q, h) => {
+    how = h; by = []; S = {}; cache.clear(); use.clear(); const got = [], at = Date.now();
+    const r = await D8.duck('/duck/ask', { id: 'dev1', q, ids: near(/furosemide/i).slice(0, 2), live: 1 }, { ...env({ ZAI_API_KEY: 'x' }), AI: undefined, LIVE: (x) => got.push({ ...x, at: Date.now() - at }) }, Date.now(), '1.1.1.1', 'https://x');
+    return { r, got, by: Array.from(new Set(by)), ms: Date.now() - at, text: got.reduce((s, x) => (x.d ? s + x.d : x.t), '') };
+  };
+  try {
+    const Q = 'شو آلية الـ furosemide؟', slow = () => sse(bits, 700), hang = () => new Promise(() => {});
+    // the first model asked writes for 4 s, longer than a silent one is waited for: nobody else is asked
+    const [a] = [await go(Q, { groq: slow, zai: slow })], one = a.by[0], two = one === 'groq' ? 'zai' : 'groq';
+    const cut = await go(Q, { [one]: () => sse(bits.slice(0, 3), 150, false), [two]: () => sse(bits, 150) });
+    let k = 0; const once = () => (k++ ? sse(bits, 50) : hang()), quiet = await go(Q, { groq: once, zai: once });
+    const dose = await go('شو جرعة الـ furosemide لمريض الكلى؟', { [one]: () => sse(bits, 5), [two]: () => sse(bits, 5) });
+    // as the page gets it: the lines, and the plain reply last
+    how = { groq: () => sse(bits, 130), zai: () => sse(bits, 130) }; cache.clear(); use.clear();
+    const jobs = [], res = I8.streamed({ waitUntil: (p) => jobs.push(p) }, {}, (LIVE) => D8.duck('/duck/ask', { id: 'dev1', q: Q, ids: near(/furosemide/i).slice(0, 2), live: 1 }, { ...env({ ZAI_API_KEY: 'x' }), AI: undefined, LIVE }, Date.now(), '1.1.1.1', 'https://x'));
+    const ls = (await res.text()).trim().split('\n').map((l) => JSON.parse(l)), last = ls[ls.length - 1];
+    const o = all({ early: a.got.length > 2 && a.got[0].at < a.ms - 2000, clean: !/think|تأ|hmm|\[$/.test(a.got.map((x) => x.d || x.t).join('|')), same: a.r[1].a.startsWith(a.text.trim()), alone: a.by.length === 1, first: a.r[1].ms.first > 0,
+      again: cut.r[0] === 200 && cut.got.some((x) => x.t === '') && /الصوديوم/.test(cut.r[1].a), three: quiet.r[0] === 200 && quiet.ms > 2900 && quiet.ms < 5000, dose: !dose.got.length, lines: ls.length > 2 && last.s === 200 && /Na-K-2Cl/.test(last.r.a) && /ndjson/.test(res.headers.get('content-type')) });
+    return o === true || o + JSON.stringify([a.got, cut.got, quiet.ms, dose.got, last]);
+  } finally { globalThis.fetch = g0; }
+});
+
+await item(120, 'the router asks the better model beside the small one, where it is asked anyway', async () => {
+  const at = {}, t0 = Date.now(), wait = (ms, x) => new Promise((ok) => setTimeout(ok, ms, x)), one = JSON.stringify({ steps: [{ do: 'answer', topic: 'الربو', n: 0 }], sure: true });
+  const R = (q, smart, more = {}) => { cache.clear(); const s = Date.now(); return route({ id: 'dev1', q, ...more }, { DB: db, AI: { run: async () => { at.small = Date.now() - s; return wait(400, { response: one }); } } }, Date.now(), async () => 1, smart && (async () => { at.smart = Date.now() - s; return wait(400, smart); }), null).then((r) => ({ r: r[1], ms: Date.now() - s, late: at.smart })); };
+  const ar = await R('ليش بيصير الربو؟', one), risk = await R('metformin لمريض كلى؟', one), en = await R('explain asthma', one), none = await R('شو أسباب الربو؟', null), empty = await R('كيف بيصير الربو؟', '');
+  return all({ beside: ar.late < 200 && ar.r.sure === 2 && ar.ms < 700, risk: risk.late < 200, noKey: !!none.r.steps && none.r.sure !== 2, gaveNone: !!empty.r.steps && empty.r.sure !== 2, quick: Date.now() - t0 < 9000 }) === true || JSON.stringify({ ar, risk, en, none, empty });
 });
 
 const bad = rows.filter((r) => !r[2]);
