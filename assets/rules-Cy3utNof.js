@@ -1,0 +1,1 @@
+import"./index-D_CZ6P-o.js";var e=e=>String(e??``).replace(/\s+/g,` `).trim();function t(t){let n=2166136261,r=e(t);for(let e=0;e<r.length;e++)n^=r.charCodeAt(e),n=Math.imul(n,16777619);return(n>>>0).toString(36)}var n=t=>e(t).toLowerCase().replace(/[^a-z0-9]+/g,`-`).replace(/^-+|-+$/g,``).replace(/^(\d)/,`c$1`).slice(0,40)||``;export{n,t};
