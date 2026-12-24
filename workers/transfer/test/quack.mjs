@@ -2039,6 +2039,15 @@ await item(150, 'a drug that heads a column has what its cells say: heparin is s
   const s = [docs.find((d) => /direct oral thrombin inhibitor/.test(d.t))], g = (a, q) => Gr.groupGuard(a, Gr.groupsOf(q), s, '', q), q = 'Which anticoagulant suits a pregnant woman?';
   return all({ hep: g('Heparin is safe in pregnancy [1].', q).cut === 0, war: g('Warfarin is safe in pregnancy [1].', q).cut === 1, doac: g('Rivaroxaban is safe in pregnancy [1].', q).cut === 1, row: /^- Heparin is an option/.test(Gr.fromNotes(q, s)), quiet: Gr.silent('Heparin [1].', ['preg'], s, q) === '', ar: Gr.condsOf('أي مميّع بينفع للحامل؟').length === 1, plain: Gr.cols('| A | B ؛ x | y | z') === '| A | B ؛ x | y | z' });
 });
+await item(151, 'the browser searches the notes for each question of a page, and that section stays with it', async () => {
+  const now0 = Date.now; Date.now = () => now0() + 28800000;
+  try {
+    const q = '1. Flushing from niacin is reduced by: A) Statins B) Aspirin\n2. Digoxin inhibits: A) ACE B) Na/K-ATPase', nia = near(/gallstones/)[0], dig = near(/positive inotropic/)[0];
+    S = {}; const rt = (await duck('/duck/route', { id: 'dev1', q }, env(), Date.now(), '1.1.1.1', 'https://x'))[1].steps[0];
+    const r = await ask({ q, ids: [500, 501], pids: [[nia], [dig]], study: 1 }, { main: '1. Aspirin [1].\n2. Na/K-ATPase [2].', verify: '{"bad":[]}' });
+    return all({ route: rt.page === 1 && rt.find.length === 2 && /niacin/.test(rt.find[0]), both: [nia, dig].every((i) => r.src.some((x) => x.i === i)) }) === true || JSON.stringify([rt, nia, dig, r.src.map((x) => x.i)]);
+  } finally { Date.now = now0; }
+});
 await item(147, 'in a page, a pregnant woman of one question says nothing of the others', async () => {
   const now0 = Date.now; Date.now = () => now0() + 25200000;
   try {

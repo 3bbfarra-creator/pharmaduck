@@ -333,7 +333,7 @@ export default function DuckChatPage() {
     let reply, drafted = false;
     try {
       const r = await askDuck(text, from.split('?')[0], (opt.ids || opt.doc || opt.img || opt.seen) && !opt.more ? [] : opt.mode === 'talk' ? recent(allTurns(base, 4000)) : turns(base),
-        { live: (x) => { drafted = !!x; setDraft(x); }, fresh: opt.fresh, tap: opt.tap, how: ['calcx', 'teach', 'quiz', 'again', 'report'].includes(opt.mode) ? '' : howRef.current, mem: !opt.mode || opt.mode === 'talk' || TEXT.has(opt.mode) ? memOf(base) : '', parts: opt.parts, hard: opt.hard, study: opt.study, check: opt.check, mean: opt.mean, ids: opt.ids, mode: opt.mode, find: opt.find, lang: opt.plang, form: opt.file && opt.file.form, size: opt.size, img: opt.img, seen: opt.seen, doc: opt.doc, docName: opt.docName, docCut: opt.docCut });
+        { live: (x) => { drafted = !!x; setDraft(x); }, fresh: opt.fresh, tap: opt.tap, how: ['calcx', 'teach', 'quiz', 'again', 'report'].includes(opt.mode) ? '' : howRef.current, mem: !opt.mode || opt.mode === 'talk' || TEXT.has(opt.mode) ? memOf(base) : '', parts: opt.parts, page: opt.page, hard: opt.hard, study: opt.study, check: opt.check, mean: opt.mean, ids: opt.ids, mode: opt.mode, find: opt.find, lang: opt.plang, form: opt.file && opt.file.form, size: opt.size, img: opt.img, seen: opt.seen, doc: opt.doc, docName: opt.docName, docCut: opt.docCut });
       // «احسبلي»: the values come back as JSON and the site computes (lib/duckCalc.js); no formula fits → a written answer
       if (opt.mode === 'calcx') {
         const c = parseCalc(r.a);
@@ -445,7 +445,7 @@ export default function DuckChatPage() {
   };
   // what the router says of a question goes with it: its meaning, its parts for the search, whether it is hard or an explanation
   // `cmp`: what «اعرضه كجدول» compares; the router's topic when it names more than one thing
-  const wants = (st, text) => ({ cmp: st.cmp || cmpAsk(text) ? (/\s/.test(st.topic || '') ? st.topic : cmpAsk(text) || text) : '', mean: st.mean, parts: st.find, hard: st.hard, study: st.study, check: st.teach });
+  const wants = (st, text) => ({ cmp: st.cmp || cmpAsk(text) ? (/\s/.test(st.topic || '') ? st.topic : cmpAsk(text) || text) : '', mean: st.mean, parts: st.find, page: st.page, hard: st.hard, study: st.study, check: st.teach });
   // «دوّر عالإنترنت»: the question before the last answer again, from web results
   // «مش موجود بشرح الموقع» never ends there (owner, 2026-12-23): the button stays under it, a picture sent with no words is searched by what was read in it
   const notIn = (m) => (m.chk && m.chk.v === 'none') || /مش (?:موجود|مذكور)[^\n]{0,12} ?بال?شرح|مش (?:موجود|مذكور) بشرح|not in the (?:site'?s? )?notes/i.test(m.a || '');
