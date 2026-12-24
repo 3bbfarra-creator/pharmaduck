@@ -2039,6 +2039,10 @@ await item(150, 'a drug that heads a column has what its cells say: heparin is s
   const s = [docs.find((d) => /direct oral thrombin inhibitor/.test(d.t))], g = (a, q) => Gr.groupGuard(a, Gr.groupsOf(q), s, '', q), q = 'Which anticoagulant suits a pregnant woman?';
   return all({ hep: g('Heparin is safe in pregnancy [1].', q).cut === 0, war: g('Warfarin is safe in pregnancy [1].', q).cut === 1, doac: g('Rivaroxaban is safe in pregnancy [1].', q).cut === 1, row: /^- Heparin is an option/.test(Gr.fromNotes(q, s)), quiet: Gr.silent('Heparin [1].', ['preg'], s, q) === '', ar: Gr.condsOf('أي مميّع بينفع للحامل؟').length === 1, plain: Gr.cols('| A | B ؛ x | y | z') === '| A | B ؛ x | y | z' });
 });
+await item(150, '«which of his drugs worsen it?»: what is named is what harms; what is given in its place still needs its source', () => {
+  const q = 'A man with heart failure and eGFR 26 takes ibuprofen, verapamil and digoxin.\nWhich of his drugs worsen heart failure?', s = docs.filter((d) => /verapamil|NSAID/i.test(d.t) && /heart failure|قصور القلب/i.test(d.t)).slice(0, 6), g = (a) => Gr.groupGuard(a, Gr.groupsOf(q), s, '', q).a;
+  return all({ stays: /verapamil lowers/.test(g('Ibuprofen, an NSAID, retains salt and water, and verapamil lowers contractility [1].')), gone: !/naproxen/.test(g('Ibuprofen and verapamil. Give naproxen instead [1].')) });
+});
 await item(151, 'the browser searches the notes for each question of a page, and that section stays with it', async () => {
   const now0 = Date.now; Date.now = () => now0() + 28800000;
   try {
