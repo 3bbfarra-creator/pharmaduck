@@ -175,6 +175,7 @@ export async function studiesFor(env, plan, year) {
 export function dedupe(list) {
   const seen = new Set(), out = [];
   for (const s of list) {
+    if (/^(?:correction|corrigendum|erratum|retraction|retracted|expression of concern|withdrawn)\b/i.test(s.t)) continue;   // a notice, not a study
     const keys = [s.doi && 'd' + s.doi, s.pmid && 'p' + s.pmid, 't' + wordsOf(s.t).join(' ')].filter(Boolean);
     if (keys.some((k) => seen.has(k))) continue;
     keys.forEach((k) => seen.add(k)); out.push(s);

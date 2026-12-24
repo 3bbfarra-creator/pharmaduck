@@ -1926,6 +1926,27 @@ await item(125, 'a question after a page is asked with the page whole', async ()
   return all({ route: /Replace health workers/.test(got), writer: seen.some((x) => /Replace health workers/.test(x.us)) || JSON.stringify(r).slice(0, 200) });
 });
 
+const PF = await from(path.join(SRC, 'duckProp.js'));
+await item(126, 'the two proposals of the acceptance, read whole (2026-12-24)', async () => {
+  const head = 'Proposal: overuse of stomach drugs\nPlace: Hebron, Palestine\nPlace names: hebron; country: palestine, palestinian\nDesign: retrospective review of records\nStudied elsewhere in Palestine, not in Hebron: [S1]\nPrevious studies:\nStudies:\n';
+  const st = '[S1] Evaluation of proton pump inhibitors prescribing (Abukhalil et al., 2023). Methods: Records of a tertiary hospital in Palestine were read. Results: 32.5% of patients were discharged with unnecessary prescriptions.\n[S2] Impact of a program (Kurlander et al., 2024). Methods: Sites in the United States were followed. Results: Filled prescriptions fell by 7.3% after it.\n[S3] Bleeding in shock (Patanwala et al., 2026). Main Results 15,102 were read, odds ratio 0.78. A check agreed… Conclusions: In this cohort the drugs were linked to fewer events.';
+  const q = head + st, run = (t, job, fix) => G.checkWriting(t, { q, job, ask: async (sys, p) => { said += p; return fix && /correct paragraphs/.test(sys) ? fix : null; } });
+  let said = '';
+  const front = await run(['Overuse is common [S2].', 'Consequently, local data on this use remain absent. No study was done in Hebron itself, where the hospital in Palestine leaves the question open [S1].'], 'front');
+  const rev = await run(['Unnecessary discharge prescriptions reached 32.5% in one hospital [S1]. A program was tried in many sites [S2].\nFilled prescriptions fell by 7.3% afterwards. Shock was read too, with a lower risk of 0.78 [S3].'], 'rev');
+  const Ab = (o) => G.aboutOf({ topic: 'inhaler errors', title: 'Inhaler technique errors in asthma', design: 'survey', core: [['asthma'], ['inhaler technique']], asp: { problem: ['inhaler technique error', 'incorrect use'], setting: ['community pharmac'], people: ['asthma patient'] }, area: {}, ...o });
+  const g = async (s) => (await G.gradeStudies([{ k: 'a', ...s }], Ab(), async () => '{"g":[[1,2]]}')).list[0].g;
+  const D = (o) => ({ design: 'survey', lang: 'ar', topic: 'البخاخات', pop: 'مرضى الربو', place: 'إربد', start: '2027-02', found: [], pick: [], secs: { obj: '1. قياس الأخطاء\n2. استقصاء العوامل' }, ...o });
+  const m = PP.jobOf('meth', { design: 'مسح مقطعي', setting: 'صيدليات', collect: 'قائمة تحقق', analysis: 'وصف', ethics: 'موافقة', limits: 'مقطعي', defs: [{ t: 'أخطاء التقنية', d: 'كل خطوة غير صحيحة من خطوات القائمة المنشورة.' }], sample: 'تُستخدم طريقة منتظمة تعتمد على سجلات المراجعين، ويشمل مجتمع الدراسة المرضى المترددين وفق المعايير المحددة.', sites: { kind: 'صيدليات مجتمعية', areas: [], from: 'نقابة الصيادلة' }, vars: { dep: ['أخطاء التقنية'], ind: ['العمر', 'مدة المرض'] },
+    ask: [{ o: 1, v: 'أخطاء التقنية', who: 'المرضى', q: 'يؤشر المراقب على قائمة تحقق منشورة أثناء عرض المريض للاستخدام', per: '' }, { o: 2, v: 'العوامل المرتبطة', who: 'المرضى', q: 'ما هي العوامل المرتبطة بأخطاء تقنية الاستخدام؟', per: '' }] }, D()).secs;
+  return all({ none: !/remain absent/.test(front.t[1]) && /No study was done in Hebron itself/.test(front.t[1]) && /studied it elsewhere in Palestine/.test(said), land: /does not say so: name Palestine/.test(said),
+    cite: /7\.3% afterwards \[S2\]\./.test(rev.t[0]), told: !rev.warn || !rev.warn.res.some((x) => x.n === 3),
+    drug: (await g({ t: 'Efficacy of single-inhaler triple therapy in asthma', ab: 'Patients with inadequately controlled asthma were randomised to two drugs. Lung function rose.' })) < 1 && (await g({ t: 'Inhaler technique errors in asthma patients', ab: 'Errors were seen in 70%.' })) === 2,
+    gas: !G.drugs('شمل المسح 45 طبيباً و6 أطباء ممارسين عامين').length && G.drugs('التعرض لغاز الأرسين').includes('arsine'),
+    notice: PF.dedupe([{ k: 1, t: 'Correction: Use of PPIs' }, { k: 2, t: 'Use of PPIs' }]).length === 1,
+    sample: !/منتظمة/.test(m.sample) && /المعايير/.test(m.sample) || m.sample, watch: m.ask[0].per !== 'آخر 3 أشهر' && !/خلال آخر/.test(m.ask[0].q), asked: /العمر؛ مدة المرض/.test(m.ask[1].q) && !m.vars.dep.includes('العوامل المرتبطة') || JSON.stringify([m.ask, m.vars]) });
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);

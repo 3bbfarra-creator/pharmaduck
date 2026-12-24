@@ -357,7 +357,7 @@ export function jobQ(d, job, again = 0) {
       '"ask" has at least one row for every specific objective, with "o" the objective\'s number (an objective on several things, such as the classes asked for and the reasons, has a row for each), and every "v" is one of the variables above, in the same words.',
       d.design === 'retro' ? '"ask": how each outcome is read in the record, one row each: "v" the variable, "who" the part of the record, "q" what is written down from it, "per" "".'
         : simOf(d) ? '"ask": what the visitor records, one row for each outcome: "v" the variable, "who" who is visited, "q" the request made or the thing observed, in full, "per" when it is written down.'
-          : '"ask": how each outcome is measured, one row each, the main one first: "v" the variable, "who" who is asked, "q" the question exactly as the person reads it, naming its period, "per" the recall period (the past 3 months, the past 6 months; empty only for knowledge or opinion). What the pharmacy supplies and what the person uses are two outcomes with two questions: when the title is about both, both are here, and neither stands for the other.'] : []),
+          : '"ask": how each outcome is measured, one row each, the main one first: "v" the variable, "who" who is asked, "q" the question exactly as the person reads it, naming its period, "per" the recall period (the past 3 months, the past 6 months; empty only for knowledge or opinion). What a person cannot tell of himself (whether a technique, a step or a storage is right) is watched: "q" is what the trained observer ticks on a published checklist while it is shown, with "per" "". Nobody is asked what is associated with what: the factors are asked one by one (age, years of illness…). What the pharmacy supplies and what the person uses are two outcomes with two questions: when the title is about both, both are here, and neither stands for the other.'] : []),
     ...(d.design === 'survey' && !simOf(d) ? [`"sites": when the people are met at many places of one kind (community pharmacies, clinics): "kind" those places in the plural, "areas" the official governorates or districts of ${d.place || 'the place'} by name, only those you are sure of (else []), "from" the official list the places are drawn from. Otherwise "kind" is "". How many places and how many people at each are computed and printed: how they are drawn is printed too: write no such number anywhere, leave the drawing of the places out of "sample", and give the reason when the people themselves are not drawn at random.`] : []),
     `"collect": the data collection tool and procedure, its sections, the pilot study, validity and reliability${d.design === 'survey' && !simOf(d) ? ', and only when the people asked are the general public (never pharmacists, health staff or students), how those who cannot read take part (the same questions read to them by a trained interviewer)' : ''}.`,
     '"limits": the limitations of this design and what is done about each, one short paragraph with no citation.',
@@ -557,15 +557,19 @@ function openTo(md, d) {
 }
 // one outcome and how it is asked. What a person did is asked about a period; with none written it is the past 3 months
 const DOES = /use|using|dispens|suppl|purchas|buy|bought|obtain|practice|استعمال|استخدام|صرف|شراء|ممارس/i, WHEN = /day|week|month|year|يوم|أسبوع|أسابيع|شهر|أشهر|شهور|سنة|عام/i;
-function askOf(x, k, d) {
+const WATCHED = /checklist|observ|watch|يلاحظ|ملاحظة|قائمة (?:ال)?(?:تحقق|مراجعة)|المراقب/i;
+function askOf(x, k, d, ind = []) {
   const ar = d.lang === 'ar', o = { o: Math.floor(+(x && x.o)) || 0, v: str(x && x.v, 110), who: str(x && x.who, 110), q: str(x && x.q, 300), per: str(x && x.per, 60) };
   if (!o.v || o.q.length < 10) return null;
-  if (d.design === 'survey' && !simOf(d) && (k === 0 || DOES.test(o.v))) {
+  // the objective itself is no question to a patient («what factors are associated with your errors?»): the variables are asked one by one
+  if (d.design === 'survey' && !simOf(d) && /associat|determinant|predictor|correlat|المرتبطة|المؤثرة|ارتباط/i.test(o.q)) { if (!ind.length) return null; o.q = `${ar ? 'يُسأل كل واحد على حدة' : 'Each asked on its own'}: ${ind.join(ar ? '؛ ' : '; ')}`; o.per = '—'; return o; }
+  if (d.design === 'survey' && !simOf(d) && !WATCHED.test(o.q) && (k === 0 || DOES.test(o.v))) {
     if (!/\d/.test(o.per) || !WHEN.test(o.per)) o.per = ((o.q.match(ar ? /(?:آخر|خلال)[^،؟]{0,20}\d+ (?:أيام|أسابيع|أشهر|شهور|شهراً?)/ : /(?:past|last) \d+ \w+/i) || [])[0]) || (ar ? 'آخر 3 أشهر' : 'past 3 months');
     if (!WHEN.test(o.q)) o.q = ar ? `خلال ${o.per}: ${o.q}` : `In the ${o.per.replace(/^the /i, '')}: ${o.q[0].toLowerCase()}${o.q.slice(1)}`;
   }
   return o;
 }
+const DRAWN = /(?:random|systematic|cluster|stratif|stage)[^.]*(?:sampl|drawn|select)|عشوائي|عنقودي|طبقي|منتظم/i;
 // who the survey is about can read for a living
 const STAFF = /pharmacist|dispenser|physician|doctor|nurse|staff|technician|professional|personnel|صيادل|صيدلي(?!ات|ة)|أطباء|طبيب|ممرض|عاملين|كادر/i;
 const READERS = /student|pharmacist|physician|doctor|nurse|teacher|طلب[ةه]|طلاب|صيادل|صيدلي(?!ات|ة)|أطباء|ممرض|معلم/i;
@@ -579,7 +583,9 @@ function surveyOf(o, j, d) {
     // the numbers of places are the printed ones
     o.sample = o.sample.split('\n').map((l) => sents(l).filter((s) => !/\d+\s+(?:[\w-]+\s+){0,3}(?:pharmac|clinic|cent(?:er|re)|site|facilit|صيدلي|عياد|مرك)/i.test(s)).join(' ')).join('\n').trim() || o.sample;
     // how the places are drawn is printed, and once
-    o.sample = o.sample.split('\n').map((l) => sents(l).filter((s) => /criteria|eligib|معايير/i.test(s) || !/(?:random|systematic|cluster|stratif|stage)[^.]*(?:sampl|drawn|select)|عشوائي|عنقودي|طبقي|منتظم/i.test(s) && !(o.sites.staff && /convenien|ميسّ?ر|ملائمة/i.test(s))).join(' ')).join('\n').trim() || o.sample;
+    o.sample = o.sample.split('\n').map((l) => sents(l).filter((s) => /criteria|eligib|معايير/i.test(s) || !DRAWN.test(s) && !(o.sites.staff && /convenien|ميسّ?ر|ملائمة/i.test(s)))
+      // «منتظمة من السجلات» in the same sentence as the criteria said the opposite of the printed way (2026-12-24)
+      .map((s) => { if (!DRAWN.test(s)) return s; const keep = s.split(/(?<=[,،;؛])\s+/).filter((c) => !DRAWN.test(c)).join(' ').replace(/^(?:and\s+|و(?=[يت]))/i, ''); return /criteria|eligib|معايير/i.test(keep) ? keep[0].toUpperCase() + keep.slice(1) : s; }).join(' ')).join('\n').trim() || o.sample;
     if (!o.sites.staff && !/non-probability|convenien|consecutive|غير (?:ال)?احتمالي|ملائم|ميسّ?ر/i.test(o.limits)) o.limits = `${o.limits} ${ar ? 'اختيار المشاركين داخل كل موقع غير احتمالي (عينة ميسّرة)، فقد لا تمثل النتائج كل المراجعين.' : 'Within each site the participants are a non-probability (convenience) sample, so the results may not represent everyone who comes there.'}`.trim();
   }
   if (READERS.test(asked)) ['collect', 'limits'].forEach((k) => { o[k] = o[k].split('\n').map((l) => sents(l).filter((s) => !/(?:cannot|can ?not|unable to) read|illitera|لا يستطيع(?:ون)? القراءة|أمي/i.test(s)).join(' ')).join('\n').trim() || o[k]; });
@@ -639,11 +645,11 @@ function readJob(job, j, d, first) {
   if (DEFS.has(d.design)) {
     const v = j.vars || {}, names = (x, n) => (Array.isArray(x) ? x : x ? [x] : []).map((y) => str(y, 110).replace(/[.;]+$/, '')).filter(Boolean).slice(0, n);
     o.vars = { dep: names(v.dep, 3), ind: names(v.ind, 10) };
-    o.ask = (Array.isArray(j.ask) ? j.ask : []).map((x, k) => askOf(x, k, d)).filter(Boolean).slice(0, 10);
+    o.ask = (Array.isArray(j.ask) ? j.ask : []).map((x, k) => askOf(x, k, d, o.vars.ind)).filter(Boolean).slice(0, 10);
     // every objective has its question and its variable (owner, 2026-12-23: the classes and the reasons had neither)
     if (first && objs(d).some((_, k) => !o.ask.some((x) => x.o === k + 1))) return null;
     const have = [...o.vars.dep, ...o.vars.ind].map(roots);
-    o.ask.forEach((x) => { const w = roots(x.v); if (w.length && !have.some((h) => w.filter((y) => h.includes(y)).length >= Math.ceil(w.length / 2))) { o.vars.dep.push(x.v); have.push(w); } });
+    o.ask.forEach((x) => { const w = roots(x.v); if (w.length && !/^factors\b|associated with|^(?:ال)?عوامل|المرتبطة/i.test(x.v) && !have.some((h) => w.filter((y) => h.includes(y)).length >= Math.ceil(w.length / 2))) { o.vars.dep.push(x.v); have.push(w); } });
     o.defs = defsOf(j, d); if (!o.defs.length) return null; }
   if (d.design === 'trial') {
     const w = writeSetup(d);
