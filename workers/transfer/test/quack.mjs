@@ -1562,7 +1562,9 @@ await item(94, 'a slide that came out empty, thin or in another language is writ
   const r = await DD.writeDeck(d, { ask: async (q, o) => { calls.push({ q, ...o }); return o.redo ? ans([sl(1, pt(4)), sl(2, pt(4)), sl(3, pt(3))], 0) : ans([sl(1, pt(1)), sl(2, pt(4, 0)), sl(4, pt(4))], 3); } });
   const n = (k) => r.slides['s' + k].pts.length, gone = await DD.writeDeck(d, { ask: async () => ans([], 5) });
   const none = await DD.writeDeck({ ...d, plan: { title: 'B', slides: slides.slice(0, 1) } }, { ask: async () => ans([sl(1, pt(4), [])], 0) });
-  return all({ twice: calls.length === 2, only: calls[1].pos.join() === '0,1,2', other: calls[1].ids.some((i) => !calls[0].ids.includes(i)), full: [0, 1, 2, 3].every((k) => n(k) >= 3), arabic: r.slides.s1.pts.every((x) => /جملة/.test(x.t)), nosrc: !r.nosrc.length && gone.nosrc.length === 4, out: !DD.allOut({ ...d, ...r }) && DD.allOut({ ...d, ...none }) }) === true || JSON.stringify([calls.map((c) => [c.pos, c.ids.length]), r]);
+  // the first reply unreadable, the second without slide 3: that one alone is asked for again (2026-12-24)
+  const at = [], lost = await DD.writeDeck(d, { ask: async (q, o) => { at.push(o.pos.join()); return at.length === 1 ? { a: 'no json', src } : at.length === 2 ? ans([sl(1, pt(4)), sl(2, pt(4)), sl(4, pt(4))], 0) : ans([sl(3, pt(4))], 0); } });
+  return all({ lost: at.join('|') === '0,1,2,3|0,1,2,3|2' && !!lost.slides.s2, twice: calls.length === 2, only: calls[1].pos.join() === '0,1,2', other: calls[1].ids.some((i) => !calls[0].ids.includes(i)), full: [0, 1, 2, 3].every((k) => n(k) >= 3), arabic: r.slides.s1.pts.every((x) => /جملة/.test(x.t)), nosrc: !r.nosrc.length && gone.nosrc.length === 4, out: !DD.allOut({ ...d, ...r }) && DD.allOut({ ...d, ...none }) }) === true || JSON.stringify([calls.map((c) => [c.pos, c.ids.length]), r]);
 });
 await item(95, 'a bank question is on the topic by its text, its right answer or its explanation, never by a wrong option', async () => {
   globalThis.QF95 = () => [{ q: 'Which drug can be used to prevent contrast-induced nephropathy?', o: ['Beta blockers', 'Acetylcysteine'], a: 1, e: 'مع الترطيب' }, { q: 'Best after infarction?', o: ['Beta blockers', 'Nitrates'], a: 0, e: '' }, { q: 'Beta blockers are contraindicated in:', o: ['Prinzmetal', 'HTN'], a: 0, e: '' }, { q: 'Which drug blocks calcium channel?', o: ['Amlodipine', 'Beta blockers'], a: 0, e: 'calcium channel blockers' }].map((x) => ({ ...x, kind: 'bank' }));
@@ -1929,8 +1931,9 @@ await item(125, 'a question after a page is asked with the page whole', async ()
 const PF = await from(path.join(SRC, 'duckProp.js'));
 await item(130, 'a patient told with his story is read over by a second model, and what he had before is weighed (2026-12-24)', async () => {
   const q = 'A 44-year-old smoker with COPD had sustained ventricular tachycardia a year ago. Which inhaled drug suits him? A) Ipratropium B) Albuterol';
-  use.clear(); cache.clear(); let seen = '';
-  const r = await ask({ q, ids: near(/ipratropium/i).slice(0, 2), study: 1 }, { verify: (us) => { seen = us; return '{"bad":[]}'; }, main: () => 'Answer: A) Ipratropium [1].' });
+  // an hour later: the models the checks before it silenced on purpose are asked again
+  const now0 = Date.now; let seen = ''; Date.now = () => now0() + 3600000;
+  const r = await ask({ q, ids: near(/ipratropium/i).slice(0, 2), study: 1 }, { verify: (us) => { seen = us; return '{"bad":[]}'; }, main: () => 'Answer: A) Ipratropium [1].' }).finally(() => { Date.now = now0; });
   return all({ yes: T.caseOf(q) && T.caseOf('مريض عنده COPD وصار معه VT، شو بنختار؟') && T.caseOf('A patient with gout takes a drug'), no: !T.caseOf('How does ipratropium work?') && !T.caseOf('شو أعراض الـ COPD؟'), read: /Ipratropium/.test(seen), a: /Ipratropium/.test(r.a) }) === true || JSON.stringify([seen.slice(0, 200), r.a]);
 });
 await item(129, 'a cut drug takes its own sentence; a correction stays on its point; a study in the Gaza Strip is Palestinian; one drug under two names is one word (2026-12-24)', async () => {
