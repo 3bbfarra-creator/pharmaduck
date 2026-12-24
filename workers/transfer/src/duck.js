@@ -1193,7 +1193,7 @@ async function groupNotes(origin, q) {
   return Array.from(new Set(il.flatMap((k) => hers.filter(([, , i]) => i.includes(k)).slice(0, isInfection(k) ? 1 : 2).map((x) => x[0])))).slice(0, 3);
 }
 // page: the questions of a page, each searched by itself
-async function find(env, origin, { q, parts = [], ids = [], more = '', page = [], few = false }) {
+async function find(env, origin, { q, parts = [], ids = [], more = '', page = [], few = false, pids = [] }) {
   const lines = page.length ? page.slice(0, 10) : [q, ...parts].filter(Boolean).slice(0, 5), hers = await groupNotes(origin, lines.join('\n'));
   // `poor`: Cloudflare was out, so only the words were searched, or nobody chose among the passages: what is written from it is kept an hour, not a week (2026-12-24)
   let poor = false;
@@ -1202,7 +1202,8 @@ async function find(env, origin, { q, parts = [], ids = [], more = '', page = []
     // the router's English lines are there: the dictionary is not needed
     Promise.all(lines.map((x) => library(env, x, 6, parts.length ? '' : origin))),
   ]);
-  const at = Array.from(new Set([...hers, ...fuse([ids.map((i) => ({ i })), ...sems], CAND_NOTES).map((d) => d.i)]));
+  const own1 = page.flatMap((_, k) => (pids[k] || []).slice(0, page.length > 6 ? 1 : 2)).filter((x) => Number.isInteger(x) && x >= 0);   // the browser's word search, question by question
+  const at = Array.from(new Set([...hers, ...own1, ...fuse([ids.map((i) => ({ i })), ...sems], CAND_NOTES).map((d) => d.i)]));
   const [notes, near] = await Promise.all([sectionsOf(env, origin, at), slidesOf(env, origin, at.slice(0, 4))]);
   const lib = fuse([...libs, near], CAND_LIB);
   const cands = [...notes, ...lib];
@@ -1219,7 +1220,7 @@ async function find(env, origin, { q, parts = [], ids = [], more = '', page = []
   // a page: the closest slides of each question, by code, so none is left without its own whatever the small model picks (or when it is out)
   if (page.length) {
     const got = await Promise.all(lines.map((x) => library(env, x, 0, origin))), own = [0, 1].flatMap((k) => got.map((l) => l[k])).filter(Boolean);
-    const l = [...notes.filter((d) => hers.includes(d.i)), ...own, ...(use ? use.map((k) => cands[k]) : notes.slice(0, 2))];
+    const l = [...notes.filter((d) => hers.includes(d.i) || page.some((_, k) => (pids[k] || [])[0] === d.i)), ...own, ...(use ? use.map((k) => cands[k]) : notes.slice(0, 2))];
     return Object.assign(await widen(env, l.filter((d, k) => l.findIndex((y) => y.i === d.i) === k).slice(0, max), lines.join(' ')), { poor: poor || !use });
   }
   if (!use) {
@@ -1534,6 +1535,8 @@ async function duckOf(path, body, env, now, ip, origin) {
     const near = await asked(env, origin, body);
     if (near.r) return [200, { same: near.r }];
     const r = await route(body, env, now, bump, routeSmart(env, day), (x) => missed(env, now, x), { free: () => boss(env, body, now) });
+    const pg = body.file ? [] : pageOf(body.q).items, st = r[1].steps && r[1].steps[0];
+    if (pg.length && st && st.do === 'answer') Object.assign(st, { find: pg.map((x) => x.t.slice(0, 300)), page: 1 });   // the browser searches the notes for each question too
     return near.l.length ? [r[0], { ...r[1], near: near.l, sim: near.s }] : r;
   }
   // the chat's hidden memory (duckMind.js): its older turns folded into a few lines
@@ -1660,7 +1663,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   // more than ten questions: answered five or six at a time. The page asks for the next batch by itself (`next`); only the first is counted
   const lot = body && !body.mode && !body.doc && !body.seen && !body.img ? batchOf(body.q, Math.max(0, Math.floor(+body.batch) || 0)) : null;
   if (lot) {
-    const k = Math.max(0, Math.floor(+body.batch) || 0), r = await duckOf(path, { ...body, q: lot.q, batch: undefined, part: k, risky: riskyOf('', body.q) }, env, now, ip, origin);
+    const k = Math.max(0, Math.floor(+body.batch) || 0), r = await duckOf(path, { ...body, q: lot.q, batch: undefined, part: k, pids: Array.isArray(body.pids) ? body.pids.slice(k * lot.items.length) : undefined, risky: riskyOf('', body.q) }, env, now, ip, origin);
     // busy: said for each, so none is passed over
     const no = r[0] === 503 && k > 0 ? { a: lot.items.map((x) => noItem(x, isEn(body.q))).join('\n'), by: 'duck', src: [] } : null;
     return no || r[0] === 200 ? [200, { ...(no || r[1]), ...(k + 1 < lot.of ? { next: k + 1 } : {}), of: lot.of }] : r;
@@ -1807,7 +1810,7 @@ async function duckOf(path, body, env, now, ip, origin) {
       }
       // a picture with several questions is searched one question at a time, or the first one's subject takes every place
       const asked = seen.split(/\n(?=\W*(?:question|q|سؤال|السؤال)?\s*\d{1,3}\s*(?:[.):-]|\n))/i).map((x) => norm(x).slice(0, 500)).filter((x) => x.length > 30);
-      found = await find(env, origin, { few: !body.old && !riskyOf('', `${q} ${mean}`) && !caseOf(q) && !body.hard && optionsOf(q).length < 3, q: sq, parts: parts.length || asked.length < 2 ? parts : asked.slice(0, 4), ids, page: page.map((x) => withCase(x.t.replace(/\s[a-e][.)]\s*(?:true|false)\b/gi, ''))), more: [page.length ? '' : seen, file ? partOf(file.t, q, 800) : ''].filter(Boolean).join('\n') });
+      found = await find(env, origin, { pids: Array.isArray(body.pids) ? body.pids : [], few: !body.old && !riskyOf('', `${q} ${mean}`) && !caseOf(q) && !body.hard && optionsOf(q).length < 3, q: sq, parts: parts.length || asked.length < 2 ? parts : asked.slice(0, 4), ids, page: page.map((x) => withCase(x.t.replace(/\s[a-e][.)]\s*(?:true|false)\b/gi, ''))), more: [page.length ? '' : seen, file ? partOf(file.t, q, 800) : ''].filter(Boolean).join('\n') });
     } catch (e) { ids = ids.slice(0, MAX_IDS); /* the word search alone */ }
   }
 

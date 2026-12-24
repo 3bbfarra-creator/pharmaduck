@@ -201,6 +201,7 @@ export async function askDuck(q, route, hist = [], opt = {}) {
   const h = hist.slice(-4).map((x) => ({ q: String(x.q).slice(0, 4000), a: String(x.a).slice(0, talk ? 4000 : 2500) }));
   if (!URL_BASE) { const e = new Error('net'); e.code = 'net'; throw e; }
   let found = [];
+  let pids;
   const extra = [opt.seen, opt.doc && opt.doc.slice(0, 1500)].filter(Boolean).join(' ');
   if (opt.ids) found = opt.ids.map((i) => ({ i }));
   else if (!talk) try {
@@ -208,6 +209,7 @@ export async function askDuck(q, route, hist = [], opt = {}) {
     // the router's English search lines too; the worker keeps what really answers (duckMind.js). First of each, then second of each:
     // the first section of a line («severe shivering») came ninth after the whole question's eight, and was cut (2026-12-24)
     const ls = [found, ...(await Promise.all((opt.mode ? [] : opt.parts || []).map((x) => searchNotes(x, route, 4))))];
+    if (opt.page) pids = ls.slice(1).map((l) => l.slice(0, 2).map((d) => d.i));   // a page: what was found for each of its questions
     found = Array.from({ length: 8 }, (_, k) => ls.map((l) => l[k])).flat().filter(Boolean);
     found = Array.from(new Map(found.map((d) => [d.i, d])).values()).slice(0, 16);
   } catch { /* no index: the duck still says it found nothing */ }
@@ -217,7 +219,7 @@ export async function askDuck(q, route, hist = [], opt = {}) {
     fresh: opt.fresh || undefined, tap: opt.tap || undefined,   // «مش هاد قصدي»: no kept answer · a prepared question was tapped
     live: opt.live ? 1 : undefined,
     exam: opt.exam || undefined,   // «امتحن Quack» on /dev: developers only
-    mem: opt.mem || undefined, parts: opt.parts || undefined, hard: opt.hard || undefined, study: opt.study || undefined, check: opt.check || undefined, find: opt.find || undefined, look: opt.look || undefined, size: opt.size || undefined, how: opt.how || undefined, mean: opt.mean || undefined, img: opt.img || undefined, seen: opt.seen || undefined, doc: opt.doc || undefined, docName: opt.docName || undefined, docCut: opt.docCut || undefined,
+    mem: opt.mem || undefined, pids, parts: opt.page ? undefined : opt.parts || undefined, hard: opt.hard || undefined, study: opt.study || undefined, check: opt.check || undefined, find: opt.find || undefined, look: opt.look || undefined, size: opt.size || undefined, how: opt.how || undefined, mean: opt.mean || undefined, img: opt.img || undefined, seen: opt.seen || undefined, doc: opt.doc || undefined, docName: opt.docName || undefined, docCut: opt.docCut || undefined,
   };
   // a research: its sources are gathered in a request of their own, then it is written (duckPaper.js in the worker)
   if (opt.mode === 'report' && opt.size) { const r = await post('/duck/ask', { ...body, gather: 1 }); if (!r.more) return r; }
