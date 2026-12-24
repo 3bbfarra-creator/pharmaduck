@@ -35,7 +35,7 @@ import { webFind, webSite, webCheck, webRefs } from './duckWeb.js';
 import { route, think, thinkSmart, DOS } from './duckRoute.js';
 import { memory, MEM_MAX, best, fuse, CHECK_ASK, cutCheck, checkOf, missed, missList } from './duckMind.js';
 import { draftOf, isStream, readStream } from './duckDraft.js';
-import { applyVer, lineCheck, numCheck, riskyOf, caseOf, VERIFY_SYS, verifyPrompt, verifyOf, semantic, embedMissing, flat, hashes, ensureTrust, fixKey, fixOf, tidyRefs, tidyText, strayWords, dropWords, MINE, noRefs, hasRefs, plainSay, manyAsked, tagged, noTag, hollow, dropWeak, recount } from './duckTrust.js';
+import { applyVer, lineCheck, numCheck, riskyOf, caseOf, pickOf, VERIFY_SYS, verifyPrompt, verifyOf, semantic, embedMissing, flat, hashes, ensureTrust, fixKey, fixOf, tidyRefs, tidyText, strayWords, dropWords, MINE, noRefs, hasRefs, plainSay, manyAsked, tagged, noTag, hollow, dropWeak, recount } from './duckTrust.js';
 import { spell } from './duckSay.js';
 import { doseGuard, isDoseNote as isDose1, isCutNote, hasAmount } from './duckDose.js';
 import { groupGuard, groupsOf, isGroupNote, missed as unsaid, groupEn, groupAr, cautions, silent, speaksOf, offersAny, noAlt, isSpecial, crossSays, startsHere, orphans, asksDrug, fromNotes, noNotes, illsOf, condsOf, isInfection } from './duckGroup.js';
@@ -1783,7 +1783,8 @@ async function duckOf(path, body, env, now, ip, origin) {
   if (risky && env.U.kind === 'ask') env.U.risk = true;   // the models' last quarter is for these (duckUse.js)
   // hard: the router says it takes reasoning, or it has several parts
   // a drawing (a structure, a curve) is misread by the small models: omeprazole was called pantoprazole (owner, 2026-12-22)
-  const strong = risky || (!mode && (!!body.hard || !!img || parts.length > 2 || page.length > 2) ? 'hard' : false);
+  const story = !mode && !page.length && caseOf(q);
+  const strong = risky || (!mode && (story || !!body.hard || !!img || parts.length > 2 || page.length > 2) ? 'hard' : false);
   const en = enAsked(q, hist, hway);
   let pic = img;
   const qp = typed.length ? [pageOf(body.q).head, ...typed.map((x) => `${x.n}. ${x.t}`)].filter(Boolean).join('\n') : q;   // one question a line
@@ -1794,7 +1795,6 @@ async function duckOf(path, body, env, now, ip, origin) {
   const lead = () => (pic ? eyes : strong);
   const t0 = Date.now(), why = [];   // why: what each model that did not answer said, sent back with the reply
   const ask = (o, bg, mx, op) => answer(env, day, promptOf(qp, secs, hist, mode, { how: hway, mean, img: !!pic, file, seen, mem, parts, check, more: [page.length ? PAGE_ASK(page) : '', study && !hints ? CLEAR : '', which ? whichAsk(which) : '', xt ? crossAsk(al, xt) : '', pairs.length && mode === 'ddi' && !hints ? ddiAsk(q, pairs) : ''].filter(Boolean).join('\n'), ...o }), pic, sys, bg, mx, { ...op, why });
-  const story = !mode && !page.length && caseOf(q);
   const draft = draftFor(!risky && !story && !mode0 === !mode);
   let got = await ask({}, big, max, { draft, strong: lead(), mine: !!(file || seen), hedge: img ? (few ? HEDGE_DRAW : HEDGE_PIC) : mode0 === 'pwrite' ? HEDGE_ASK : big ? 0 : isJson(mode0) ? HEDGE_JSON : max > 1800 ? 0 : HEDGE_HARD,
     // a part of the proposal: one busy model is not waited for alone, and the card asks again by itself when none answers
@@ -1982,6 +1982,8 @@ async function duckOf(path, body, env, now, ip, origin) {
       // a drug for this patient was all it had, and it went: trusted sites are asked, not what is left of it
       return t2.off || asksBack(t2.a) || hollow(t2.a, r2, q, isDoseNote) || (canWeb && isSpecial(qx) && offersAny(r2, qx) && !offersAny(t2.a, qx)) ? null : { g, t: t2 };
     };
+    // the second model changed the choice itself: the lines under it still argue for the first, so another provider writes it whole
+    if (!done && story && pickOf(raw) && pickOf(tr.a) !== pickOf(raw)) { const r = await again(); if (r) { got = r.g; tr = r.t; } }
     if (canWeb && !done) { const r = await seek(lost(tr.a, { dose: tr.lost, noDrug: tr.noDrug }), tr.a); if (r) return r; }
     if (!done && !tableSays && (asksBack(tr.a) || hollow(tr.a, raw, q, isDoseNote))) {
       const r = await again(), w = !r && canWeb && !tried ? await viaWeb() : null;

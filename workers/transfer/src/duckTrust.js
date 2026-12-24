@@ -46,6 +46,8 @@ function untex(x) {
 }
 export function tidyText(a) {
   return String(a)
+    // the model talking to itself: «Wait, let's check the exact options…»
+    .replace(/(^|\n|[.!?:)]\s+)(?:wait|hold on|hmm+)\b[,.…][^\n]*/gi, '$1')
     .replace(/\$\$([^$]+)\$\$/g, (_, x) => untex(x)).replace(/\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)/g, (_, x, y) => untex(x || y))
     // «$5 to $10» is money: a formula has a letter command, a sub/superscript, or stands tight between its signs
     .replace(/\$([^$\n]{1,200}?)\$/g, (m, x) => (/[\\_^{}=]/.test(x) || /^[A-Za-z][A-Za-z0-9+\-]*$/.test(x) || /^\d(?:[\d.,\s]*\d)?$/.test(x) ? untex(x) : m))
@@ -274,6 +276,8 @@ const RISKY_RE = /جرع|dose|dosing|mg\/kg|crcl|clearance|creatinine|كريات
 // a patient told with his story, and a choice to make for him: read over by a second model too (a β2 agonist was chosen for a man who had
 // had a ventricular tachycardia, as the one «without cardiac risks», 2026-12-24)
 export const caseOf = (q) => /\b\d{1,3}\s*-?\s*(?:years?|yrs?|months?)\s*-?\s*old\b|\b\d{1,3}\s*(?:yo|y\/o)\b|\b(?:a|the|this) (?:patient|man|woman|child) (?:with|who|has|had|presents?)\b|(?<!\p{L})(?:مريض(?:ه|ة)?|رجل|زلمه|زلمة|ست|واحد|واحده|واحدة) (?:عمر|عند|مع|صار|كان)\p{L}*/iu.test(String(q));
+// the letter an answer chose: «Answer: B) …»
+export const pickOf = (a) => ((String(a).match(/(?:^|\n)[\s*]*(?:answer|الجواب)[\s*:]*\(?([A-Ea-e])[).\]]/i) || [])[1] || '').toUpperCase();
 export const riskyOf = (mode, q) => RISKY_MODES.has(mode) || (!mode && RISKY_RE.test(ar(q)));
 
 /* ---------- 8. a second model reads the answer against the sources ---------- */
