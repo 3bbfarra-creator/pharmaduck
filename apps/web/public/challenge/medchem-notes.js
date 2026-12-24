@@ -387,7 +387,7 @@ window.PD_MED_NOTES = [
   {
     id: 'tb', go: [{ s: 'org', ch: 'stereo', l: 'dextro وmeso (ethambutol)' }, { s: 'org2', ch: 'arom', l: 'حلقة pyridine' }, { s: 'org2', ch: 'deriv', l: 'pyrazinamide: أميد بيصير حمض' }], t: 'أدوية السل', en: 'Antitubercular agents', sl: [228, 237], mols: ['isoniazid', 'ethionamide', 'pyrazinamide', 'ethambutol'],
     secs: [
-      { h: 'Isoniazid', en: 'Isoniazid', sl: [229, 232], idea: 'أكتر دواء للسل؛ prodrug بيوقف تصنيع mycolic acid.',
+      { h: 'Isoniazid', en: 'Isoniazid', sl: [229, 232], scene: 'tbwall', idea: 'أكتر دواء للسل؛ prodrug بيوقف تصنيع mycolic acid.',
         blocks: [
           { k: 'steps', i: [['Isoniazid، prodrug', 'pyridine-4-carbohydrazide'], ['بينشّطه إنزيم البكتيريا', 'KatG · catalase-peroxidase'], ['بيثبّط تصنيع mycolic acid بالجدار', '']] },
           { k: 'pts', i: [
