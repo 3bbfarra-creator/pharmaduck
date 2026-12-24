@@ -1929,12 +1929,22 @@ await item(125, 'a question after a page is asked with the page whole', async ()
 });
 
 const PF = await from(path.join(SRC, 'duckProp.js'));
+await item(131, 'a proposal: no place left to fill, and one measurement serving two objectives is one row (2026-12-24)', async () => {
+  const row = (o, q) => ({ o, v: 'أخطاء الاستنشاق', who: 'المريض', q, per: '' }), d = { topic: 'inhaler errors', title: 'أخطاء الاستنشاق في إربد', design: 'survey', lang: 'ar', pop: 'مرضى الربو', place: 'إربد، الأردن', list: [], pick: [], secs: { obj: '1. قياس الأخطاء.\n2. تحديد الأخطاء.' }, w: {} };
+  const f = PP.jobOf('front', { intro: 'يضيف تقييماً في إربد، الأردن [عنوان الدراسة]. وهذا مثبت [S1] [تأكد].', problem: 'مشكلة.', obj: '1. قياس.\n2. تحديد.', signif: 'مهم للصيدلة [Study title].' }, d, null, false);
+  d.secs = { ...d.secs, intro: 'x', problem: 'x', signif: 'x', design: 'x', setting: 'x', sample: 'x', collect: 'x', analysis: 'x', ethics: 'x', limits: 'x', vars: { dep: ['أخطاء الاستنشاق'], ind: [] }, defs: [], tests: [], ask: [row(1, 'يُسجل الباحث المدرب الملاحظة على قائمة تحقق معتمدة لتقنية استخدام البخاخ'), row(2, 'يُسجل الباحث المدرب الأخطاء أثناء استخدام البخاخ على قائمة تحقق معتمدة'), row(2, 'كم مرة علّمك الصيدلي طريقة الاستعمال؟')] };
+  const b = PP.assemble(d).body;
+  return all({ fill: !/عنوان الدراسة/.test(f.secs.intro) && !/Study title/.test(f.secs.signif), cite: /\[S1\] \[تأكد\]/.test(f.secs.intro), one: (b.match(/قائمة تحقق معتمدة/g) || []).length === 1, other: /كم مرة علّمك/.test(b) }) === true || JSON.stringify([f, b.slice(0, 1500)]);
+});
 await item(130, 'a patient told with his story is read over by a second model, and what he had before is weighed (2026-12-24)', async () => {
   const q = 'A 44-year-old smoker with COPD had sustained ventricular tachycardia a year ago. Which inhaled drug suits him? A) Ipratropium B) Albuterol';
   // an hour later: the models the checks before it silenced on purpose are asked again
   const now0 = Date.now; let seen = ''; Date.now = () => now0() + 3600000;
   const r = await ask({ q, ids: near(/ipratropium/i).slice(0, 2), study: 1 }, { verify: (us) => { seen = us; return '{"bad":[]}'; }, main: () => 'Answer: A) Ipratropium [1].' }).finally(() => { Date.now = now0; });
-  return all({ yes: T.caseOf(q) && T.caseOf('مريض عنده COPD وصار معه VT، شو بنختار؟') && T.caseOf('A patient with gout takes a drug'), no: !T.caseOf('How does ipratropium work?') && !T.caseOf('شو أعراض الـ COPD؟'), read: /Ipratropium/.test(seen), a: /Ipratropium/.test(r.a) }) === true || JSON.stringify([seen.slice(0, 200), r.a]);
+  // the review changes the choice: the whole answer is written again, not the first line alone
+  let n = 0; Date.now = () => now0() + 7200000;
+  const two = await ask({ q, ids: near(/ipratropium/i).slice(0, 2), study: 1 }, { verify: (us) => (/B\) Albuterol suits/.test(us) ? JSON.stringify({ bad: [{ n: 1, why: 'VT', fix: 'Answer: A) Ipratropium [1].', quote: '' }] }) : '{"bad":[]}'), main: () => (n++ ? 'Answer: A) Ipratropium [1].' : 'Answer: B) Albuterol suits him [1].\nIpratropium is worse for him.') }).finally(() => { Date.now = now0; });
+  return all({ whole: /A\) Ipratropium/.test(two.a) && !/worse/.test(two.a), pick: T.pickOf('**الجواب: B) Losartan**') === 'B', self: T.tidyText('B is right. Wait, let\'s check the options.\nC: no.') === 'B is right. \nC: no.', yes: T.caseOf(q) && T.caseOf('مريض عنده COPD وصار معه VT، شو بنختار؟') && T.caseOf('A patient with gout takes a drug'), no: !T.caseOf('How does ipratropium work?') && !T.caseOf('شو أعراض الـ COPD؟'), read: /Ipratropium/.test(seen), a: /Ipratropium/.test(r.a) }) === true || JSON.stringify([seen.slice(0, 200), r.a]);
 });
 await item(129, 'a cut drug takes its own sentence; a correction stays on its point; a study in the Gaza Strip is Palestinian; one drug under two names is one word (2026-12-24)', async () => {
   const P = await import('../src/duckProof.js'), PC = await import('../src/duckPropCheck.js');

@@ -502,6 +502,8 @@ const str2 = (x) => String(x == null ? '' : x).trim().slice(0, 9000);
 // `first`: there is another try, so an Arabic part with English left in it is not taken yet
 export function jobOf(job, j, d, chk, first) {
   const got = readJob(job, j, d, first);
+  // «في إربد، الأردن [عنوان الدراسة].»: a place left to fill, which is no citation (2026-12-24)
+  if (got && got.secs) Object.keys(got.secs).forEach((k) => { if (typeof got.secs[k] === 'string') got.secs[k] = got.secs[k].replace(/\s*\[(?!تأكد)[\p{L}\s'’_-]{4,60}\](?!\()/gu, ''); });
   if (got && first && d.lang === 'ar' && job !== 'plan' && leftEnglish(got.secs)) return null;
   return got && { ...got, warn: { [job]: (chk && chk.warn) || null } };
 }
@@ -614,7 +616,9 @@ function sitesPart(d) {
 }
 const varsPart = (d) => { const v = (d.secs || {}).vars, ar = d.lang === 'ar', l = (n, one, more) => (n.length ? `- ${n.length > 1 ? more : one}: ${n.join(ar ? '؛ ' : '; ')}` : ''); return v && v.dep.length ? [l(v.dep, ar ? 'المتغير التابع' : 'Dependent variable', ar ? 'المتغيرات التابعة' : 'Dependent variables'), l(v.ind, ar ? 'المتغير المستقل' : 'Independent variable', ar ? 'المتغيرات المستقلة' : 'Independent variables')].filter(Boolean).join('\n') : ''; };
 function askPart(d) {
-  const l = (d.secs || {}).ask || [], ar = d.lang === 'ar', c = (x) => String(x || '—').replace(/\|/g, '/'), per = l.some((x) => x.per);
+  // one measurement that serves two objectives is one row
+  const twin = (x, y) => { const a = roots(x.q), b = roots(y.q); return y.v === x.v && y.who === x.who && a.length && b.length && a.filter((w) => b.includes(w)).length >= Math.min(a.length, b.length) * 0.6; };
+  const l = ((d.secs || {}).ask || []).filter((x, k, all) => !all.slice(0, k).some((y) => twin(x, y))), ar = d.lang === 'ar', c = (x) => String(x || '—').replace(/\|/g, '/'), per = l.some((x) => x.per);
   const H4 = ar ? ['المتغير', d.design === 'retro' ? 'موضعه في الملف' : 'من يُسأل', d.design === 'retro' ? 'ما يُسجَّل' : 'السؤال', 'الفترة'] : ['Variable', d.design === 'retro' ? 'Where in the record' : simOf(d) ? 'Who is visited' : 'Who is asked', d.design === 'retro' ? 'What is recorded' : simOf(d) ? 'Request or observation' : 'Question', 'Period'];
   const row = (x) => `| ${(per ? x : x.slice(0, 3)).map(c).join(' | ')} |`;
   return l.length ? [row(H4), row(H4.map(() => '---')), ...l.map((x) => row([x.v, x.who, x.q, x.per]))].join('\n') : '';
