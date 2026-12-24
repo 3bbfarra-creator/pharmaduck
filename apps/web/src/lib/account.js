@@ -18,6 +18,7 @@ const BASE_KEY = 'pd_auth_base';         // the last progress this device and th
 const RELOAD_KEY = 'pd_auth_reloaded';   // sessionStorage: don't reload twice in a row
 const SKIP_DEVICE = /^pd_xp_rem$|^jamid_|^pdx_push|^pdx_install|^game_orientation$|^balanceEditorData$|^lastGameStats$|^pd_duck_(understand|eval)$/;
 const EVERY = 45000;                     // look for changes to send every 45 s (and when the page is hidden)
+const ASK = 5 * 60000;                   // ask whether another device sent something, when there is nothing to send
 
 export const accountsAvailable = !!URL_BASE;
 
@@ -238,8 +239,9 @@ async function mergeWith(srv, local) {
 }
 
 // one round: take newer progress from the account, or send this device's changes
-let busy = false;
-export async function syncNow({ leaving = false } = {}) {
+// timer: with nothing to send, the account is asked only every ASK (the worker's free 100,000 requests a day; owner, 2026-12-24)
+let busy = false, asked = 0;
+export async function syncNow({ leaving = false, timer = false } = {}) {
   if (!me || busy || choosing) return;
   busy = true;
   try {
@@ -259,8 +261,10 @@ export async function syncNow({ leaving = false } = {}) {
       }
       return;
     }
+    if (timer && !changed && Date.now() - asked < ASK) return;
     setStatus('syncing');
     const info = await post('/acct/me', { token: me.token });
+    asked = Date.now();
     if (info.name !== me.name || info.emailOk !== me.emailOk || info.email !== me.email || (info.avatar || '') !== (me.avatar || '')) setMe({ ...me, name: info.name, email: info.email, emailOk: info.emailOk, avatar: info.avatar || '' });
     if (info.ver > sync.ver) {
       const srv = await loadAccount();
@@ -280,6 +284,7 @@ export async function syncNow({ leaving = false } = {}) {
     }
     setStatus('ok');
   } catch (e) {
+    asked = 0;   // tried again at the next tick
     if (e.status === 401) signedOut();   // the session ended (password changed elsewhere, account deleted)
     else setStatus('offline');
   } finally { busy = false; }
@@ -289,11 +294,11 @@ let started = false;
 export function startAccountSync() {
   if (started || !URL_BASE) return;
   started = true;
-  const tick = () => { if (document.visibilityState === 'visible') syncNow(); };
+  const tick = (o) => { if (document.visibilityState === 'visible') syncNow(o); };
   setTimeout(tick, 1500);
-  setInterval(tick, EVERY);
+  setInterval(() => tick({ timer: true }), EVERY);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') syncNow({ leaving: true }); else tick(); });
-  window.addEventListener('online', tick);
+  window.addEventListener('online', () => tick());
 }
 
 // ---------- account actions (components/AccountPanel.jsx) ----------
