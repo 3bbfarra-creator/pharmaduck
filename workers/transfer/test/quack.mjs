@@ -1850,6 +1850,80 @@ await item(124, 'the small model sees the line that answers wherever it stands i
   return all({ line: /clonidine/.test(got) && got.length <= 300, sent: /clonidine/.test(read), short: M.peek('قصير', new Set(), 300) === 'قصير', stay: ids.slice(0, 2).every((i) => r.src.some((x) => x.i === i)) });
 });
 
+const PAGE5 = `60. Bringing children for vaccination without involvement in planning is considered genuine participation.
+
+Question 36Answer
+
+a.
+True
+b.
+False
+
+4. In the precontemplation stage, the person is actively changing his or her behavior.
+
+Question 37Answer
+
+a.
+False
+b.
+True
+
+38. Healthcare services are the largest contributor to health among the determinants of health.
+
+Question 38Answer
+
+a.
+True
+b.
+False
+
+55. Health workers facilitate rather than dictate solutions.
+
+Question 39Answer
+
+a.
+True
+b.
+False
+
+95. Leaders are important in health programs because they:
+
+Question 40Answer
+
+a.
+Avoid community participation
+b.
+Build trust and influence behavior
+c.
+Reduce community resources
+d.
+Replace health workers`;
+await item(125, 'a page of questions: every one is searched, answered and keeps its number (owner, 2026-12-24)', async () => {
+  const Pt = await from(path.join(SRC, 'duckParts.js')), ns = (t) => Pt.pageOf(t).items.map((x) => x.n).join();
+  const cut = all({ his: ns(PAGE5) === '60,4,38,55,95', opts: /d\. Replace health workers$/.test(Pt.pageOf(PAGE5).items[4].t) && !/Question/.test(Pt.pageOf(PAGE5).items[0].t),
+    moodle: ns('Question 1\nNot yet answered\n\nWhat is ACE?\na. x\nb. y\nQuestion 2\nNot yet answered\n\nWhat is ARB?\na. x\nb. y') === '1,2', tf: ns('صح ولا غلط:\n١. الكبد بيصنع الصفرا\n٢. الكلى بتصنع الإنسولين') === '1,2',
+    one: ns('What is the drug of choice?\n1) aspirin\n2) heparin\n3) warfarin') === '', caseOne: ns('A patient takes:\n1. metformin 500 mg\n2. aspirin 81 mg\nshould he stop?') === '', plain: ns('شو الفرق بين ACE و ARB؟') === '', dose: ns('2.5 mg ولا 5 mg؟') === '',
+    seq: /^60\. [\s\S]*\n95\. /.test(Pt.numbered(Pt.pageOf(PAGE5).items, '1. ❌ a\n2. ❌ b\n3. ❌ c\n4. ✅ d\n5. b) e')), bare: /^60\. ❌[\s\S]*\n95\. الجواب/.test(Pt.numbered(Pt.pageOf(PAGE5).items, '❌ a\n❌ b\n❌ c\n✅ d\nالجواب: b')) });
+  let models = 0;
+  const e = env(); e.AI = { run: async () => { models++; throw new Error('no'); } };
+  const r1 = await route({ id: 'dev1', q: PAGE5 }, e, Date.now(), async () => 1, async () => { models++; return ''; }, null);
+  // the review doubts the answer of 95, and says the page is about something else
+  const five = '1. ❌ False: they must share in planning.\n2. ❌ False: people are not ready to change.\n3. ❌ False: health care has less of an impact.\n4. ✅ True: they leave the choice to people.\n5. b) Build trust and influence behavior: people follow them.';
+  const { duck: D125 } = await import(pathToFileURL(path.join(SRC, 'duck.js')) + '?125');   // the checks before it leave models marked as busy
+  const go = async (second) => { S = { main: (us) => (/بالرسالة 1 أسئلة/.test(us) ? second : five), verify: '{"bad":[{"n":5,"why":"?","fix":"","quote":""}],"off":""}' }; seen.length = 0; cache.clear(); use.clear(); const r = await D125('/duck/ask', { id: 'dev1', q: PAGE5, study: 1, ids: [1, 2] }, env(), Date.now(), '1.1.1.1', 'https://x'); return { ...r[1], sys: seen.map((x) => x.us).join('\n§\n') }; };
+  const back = await go('95. b) Build trust and influence behavior: they move people.'), lost = await go(null);
+  const nums = (a) => a.split('\n').map((l) => (l.match(/^\W*(\d+)\./) || [])[1]).filter(Boolean).join();
+  return cut !== true ? cut : all({ route: models === 0 && r1[1].steps[0].do === 'answer' && r1[1].sure === 2, search: /Its parts:[\s\S]*\n- In the precontemplation[\s\S]*\n- Leaders are[\s\S]*Passages:/.test(back.sys),
+    kept: nums(back.a) === '60,4,38,55,95' && /they move people/.test(back.a), said: nums(lost.a) === '60,4,38,55,95' && /not sure enough/.test(lost.a) }) === true || JSON.stringify({ a: back.a, b: lost.a });
+});
+
+await item(125, 'a question after a page is asked with the page whole', async () => {
+  let got = '';
+  await route({ id: 'dev1', q: 'ضايل سؤال ما جاوبت عليه', h: [{ q: PAGE5, a: '60. False' }] }, { DB: db, AI: { run: async (m, o) => { got = o.messages[1].content; return { response: '{"say":"x"}' }; } } }, Date.now(), async () => 1, null, null);
+  const r = await ask({ q: 'يعني شو رمز الإجابة', study: 1, ids: [1], h: [{ q: PAGE5, a: '60. False' }, { q: 'شو؟', a: 'هيك' }, { q: 'طيب؟', a: 'هيك' }] }, { main: 'b) Build trust.' });
+  return all({ route: /Replace health workers/.test(got), writer: seen.some((x) => /Replace health workers/.test(x.us)) || JSON.stringify(r).slice(0, 200) });
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);

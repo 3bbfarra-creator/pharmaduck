@@ -62,7 +62,7 @@ const FOLD = 5;
 const recent = (out) => out.slice(-Math.min(4, Math.max(2, out.filter((x) => !x.mm).length)));
 const memOf = (m) => { const x = m.filter((y) => y.mem).pop(); return x ? x.mem : ''; };
 // the same for the router, with the cards too: after a summary of beta blockers, «اعملي عليه كويز» is about them
-const turnsR = (m) => allTurns(m, 200).slice(-2);
+const turnsR = (m) => allTurns(m, 1500).slice(-2);
 const allTurns = (m, max) => {
   const out = [];
   m.forEach((x, i) => {
@@ -1166,7 +1166,7 @@ export default function DuckChatPage() {
             <input ref={pickRef} type="file" accept={ACCEPT} hidden onChange={(e) => { attach(e.target.files && e.target.files[0]); e.target.value = ''; }} />
             <button type="button" className="pd-dkc-add" onClick={() => { addTo.current = null; if (pickRef.current) pickRef.current.click(); }} disabled={mini || busy || !!(att && att.wait)} aria-label={t('duck.att.add')} title={t('duck.att.add')}><Plus size={20} /></button>
             <div className="pd-dkc-field">
-              <textarea ref={box} value={q} maxLength={2000} rows={1} placeholder={att && att.k ? t('duck.att.box') : focus || att ? t('duck.box') : ''} aria-label={t('duck.boxLabel')} onFocus={() => setFocus(true)} onBlur={() => setFocus(false)} dir={!q || q === '/' ? (en ? 'ltr' : 'rtl') : 'auto'}
+              <textarea ref={box} value={q} maxLength={4000} rows={1} placeholder={att && att.k ? t('duck.att.box') : focus || att ? t('duck.box') : ''} aria-label={t('duck.boxLabel')} onFocus={() => setFocus(true)} onBlur={() => setFocus(false)} dir={!q || q === '/' ? (en ? 'ltr' : 'rtl') : 'auto'}
                 aria-autocomplete="list" aria-controls={menu.length ? 'pd-dkc-cmds' : undefined} aria-activedescendant={menu.length ? 'pd-dkc-cmd-' + at : undefined}
                 onChange={(e) => typing(e.target.value)}
                 onPaste={(e) => { const f = Array.from((e.clipboardData && e.clipboardData.files) || []).find(isPic); if (f) { e.preventDefault(); attach(f); } }}
