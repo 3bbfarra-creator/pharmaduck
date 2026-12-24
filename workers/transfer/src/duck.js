@@ -36,7 +36,7 @@ import { aiSmall, jsonIn, route, think, thinkSmart, DOS } from './duckRoute.js';
 import { memory, MEM_MAX, best, fuse, CHECK_ASK, cutCheck, checkOf, missed, missList } from './duckMind.js';
 import { ranOut, wholeOf, draftOf, isStream, readStream } from './duckDraft.js';
 import { brief as sumUp, BRIEF_MAX } from './duckBrief.js';
-import { applyVer, lineCheck, numCheck, riskyOf, caseOf, pickOf, VERIFY_LIGHT, VERIFY_SYS, verifyPrompt, verifyOf, semantic, embedMissing, flat, hashes, ensureTrust, fixKey, fixOf, tidyRefs, tidyText, strayWords, dropWords, MINE, noRefs, hasRefs, plainSay, manyAsked, tagged, noTag, hollow, dropWeak, recount } from './duckTrust.js';
+import { applyVer, lineCheck, numCheck, riskyOf, doseTalk, caseOf, pickOf, VERIFY_LIGHT, VERIFY_SYS, verifyPrompt, verifyOf, semantic, embedMissing, flat, hashes, ensureTrust, fixKey, fixOf, tidyRefs, tidyText, strayWords, dropWords, MINE, noRefs, hasRefs, plainSay, manyAsked, tagged, noTag, hollow, dropWeak, recount } from './duckTrust.js';
 import { spell } from './duckSay.js';
 import { doseGuard, isDoseNote as isDose1, isCutNote, hasAmount } from './duckDose.js';
 import { groupGuard, groupsOf, isGroupNote, missed as unsaid, groupEn, groupAr, cautions, silent, speaksOf, offersAny, hasChoice, noAlt, isSpecial, crossSays, startsHere, orphans, asksDrug, fromNotes, noNotes, drugFirst, illsOf, condsOf, isInfection } from './duckGroup.js';
@@ -137,7 +137,7 @@ const tally = (s, re) => (String(s).match(re) || []).length;
 const mostlyAr = (a) => tally(a, /[\u0600-\u06FF]/g) > tally(a, /[a-z]/gi) * 0.3;
 const EN_LAST = 'The question is in English, so write the WHOLE answer in clear English: no Arabic words and no Arabic summary, whatever the rules above say of dialect. Use these forms: «Answer: …», «✅ True» / «❌ False», «Not in the site\'s notes.», «Outside the site\'s notes:», «From the web:». Keep the marks [1] and [مرفق] exactly as they are.';
 // an allergy question in dialect got a formal answer (owner, 2026-12-23): the rule of SYSTEM again, as the last word
-const AR_LAST = 'اكتب الجواب كله بلهجة الطالب، فلسطيني بسيط زي حكي صيدلي مع زميله، مش بالفصحى: جمل قصيرة وواضحة، والأدوية والمصطلحات بالإنجليزي.';
+const AR_LAST = 'اكتب الجواب كله بلهجة الطالب، فلسطيني بسيط زي حكي صيدلي مع زميله، مش بالفصحى: جمل قصيرة وواضحة، والأدوية والمصطلحات بالإنجليزي. الشرح نفسه بالعربي حتى لو السؤال بالصورة أو المقاطع بالإنجليزي؛ بس نص الخيار بيضل زي ما هو.';
 const isDoseNote = (l) => isDose1(l) || isGroupNote(l);
 const NO_DOSE = (q) => (isEn(q) ? "This dose is not in the site's notes, and I found no reliable source for it on the web." : 'هالجرعة مش موجودة بشرح الموقع، وما لقيتها بمصدر موثوق عالإنترنت.');
 const NO_ANSWER = (q, web) => (isEn(q)
@@ -1867,7 +1867,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
   // v38: from before noRight(), 2026-12-24. v34: from before a source's «ممنوع» won, 2026-12-24. v33: answers kept without their sources, from before the exams left the library (2026-12-23), are not met again
-  const ck = await sha('v38|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v39|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = env.EXAM || (body && body.fresh) ? null : await cache.match(key);
   if (hit) { const j = await hit.json(); env.U.how = 'word'; return [200, { src, ...j, cached: true }]; }
@@ -1888,7 +1888,8 @@ async function duckOf(path, body, env, now, ip, origin) {
   const max = isJson(mode0) ? DECK_MAX : deck ? 2600 : 1800;
   // «حل هاد» with a dose question in the picture is as risky as one typed
   // one risky question makes the whole message risky, its other batches too (owner, 2026-12-24)
-  const risky = riskyOf(mode, q + ' ' + mean + ' ' + seen) || (!!al && al.any) || !!body.risky;
+  const aside = !mode && !hist.length && optionsOf(`${q}\n${seen}`).length > 2 && doseTalk(`${q} ${mean} ${seen}`);
+  const risky = (riskyOf(mode, q + ' ' + mean + ' ' + seen) && !aside) || (!!al && al.any) || !!body.risky;
   if (risky && env.U.kind === 'ask') env.U.risk = true;   // the models' last quarter is for these (duckUse.js)
   // hard: the router says it takes reasoning, or it has several parts
   // a drawing (a structure, a curve) is misread by the small models: omeprazole was called pantoprazole (owner, 2026-12-22)
@@ -1944,7 +1945,10 @@ async function duckOf(path, body, env, now, ip, origin) {
     const given = [q, seen, file ? file.t : '', ...secs.map((d) => d.t), ...hist.map((x) => x.q)].join('\n');
     let odd = strayWords(raw, given);
     // …and so is an English question answered in Arabic
-    const wrongLang = (a) => en && !['report', 'patient'].includes(mode) && mostlyAr(a);
+    // …and the other way: his message is Arabic, and the reasons came in English (the options' own words aside; 2026-12-24)
+    const arAsked = !en && ['', 'ddi'].includes(mode) && !isEn(q) && !/english|[إا]نجليزي|ترجم/i.test(`${q} ${hway}`), theirs = flat(`${q}\n${seen}`);
+    const mostlyEn = (a) => { const t = a.split('\n').filter((l) => !theirs.includes(flat(l.replace(/^[^A-Za-z]*(?:[A-Ea-e][).:]\s*)?/, '')))).join('\n').replace(/\[[^\]]*\]/g, ''), n = tally(t, /[a-z]/gi); return n > 80 && n > 3 * tally(t, /[\u0600-\u06FF]/g); };
+    const wrongLang = (a) => (en && !['report', 'patient'].includes(mode) && mostlyAr(a)) || (arAsked && mostlyEn(a));
     if (((odd.length && !mode) || wrongLang(raw)) && !deck && !big) {
       const g2 = await ask({ check: false }, false, max, { strong: lead(), mine: !!(file || seen), skip: new Set([got.p]), hedge: HEDGE_PIC, within: 12000 });
       const r2 = g2 ? tidyText(cutCheck(g2.a).a.slice(0, 4000)).split(PICKED).join('') : '';
@@ -1992,7 +1996,7 @@ async function duckOf(path, body, env, now, ip, origin) {
     // the question said back as the head of a list («- Which antibiotic would you give…: A or B») is no part of the answer
     const unEcho = (a) => a.replace(/^(\s*[-•*]?\s*(?:\*\*)?)([^:\n]{20,}?)(?:\*\*)?:\s*(?:\*\*)?(?=\S)/, (m, b, h) => (fold(q).includes(fold(h.trim())) ? b : m));
     const clean = (g) => unEcho(plainSay(noTag(tidyText(cutCheck(g.a).a.slice(0, deck ? 16000 : 4000))), say));
-    raw = unEcho(plainSay(noTag(raw), say));
+    raw = unEcho(plainSay(noTag(raw), say)).replace(/^([\s\-•*]*)لشو(?=\**\s*:)/gm, '$1ليش');   // GLM's slip
     if (page.length) raw = numbered(page, raw);
     // web results too: the button under a dose left out leads there
     const dose = risky ? 'site' : web && riskyOf('', q + ' ' + mean) ? 'web' : '';
@@ -2005,9 +2009,10 @@ async function duckOf(path, body, env, now, ip, origin) {
       if (!r2 || await gaveAway(env, q, r2, said)) return [200, { src: [], a: safeHint(q, secs), by: got.by, cached: false, left }];
       got = g; raw = r2;
     }
+    // …but a verdict that writes the question back with its «?» is an answer (2026-12-24: every solved picture was written twice)
     // another provider writes it again: the review left nothing that answers, or it only asked back a question the router had read
 // short, cites nothing, and holds no term and no number: it only wants the question again, however it says so
-    const asksBack = (a) => !hints && !page.length && (study || risky || file || seen) && !/\[\d/.test(a) && a.length < 260 && (/^[^\n.]{0,140}[?؟]/.test(a) || (!/[a-z]{3}|\d/i.test(a) && /سؤال|بعت|حدد|وض[ّ]?ح|question|specify|please (?:provide|share|tell)/i.test(a)) || /^[\s*]*(?:please|could you)\s+(?:provide|share|tell|give)/i.test(a) || /سؤال محدد|ت?حدّ?د ?لي/.test(a));
+    const asksBack = (a) => !hints && !page.length && !/^[\s*]*(?:✅|❌|الجواب\s*:|answer\s*:)/i.test(a) && (study || risky || file || seen) && !/\[\d/.test(a) && a.length < 260 && (/^[^\n.]{0,140}[?؟]/.test(a) || (!/[a-z]{3}|\d/i.test(a) && /سؤال|بعت|حدد|وض[ّ]?ح|question|specify|please (?:provide|share|tell)/i.test(a)) || /^[\s*]*(?:please|could you)\s+(?:provide|share|tell|give)/i.test(a) || /سؤال محدد|ت?حدّ?د ?لي/.test(a));
     const qx = mean && q.length < 40 ? `${q} ${mean}` : q;   // «ارجع جاوبني عادي»: the question is in the router's reading
     // The dose asked for is in no source, or no drug it gave has a source for this patient: what is left of the answer is not one
     // (owner, 2026-12-22). Trusted sites are searched at once, and it is answered from them with their links
@@ -2106,6 +2111,7 @@ async function duckOf(path, body, env, now, ip, origin) {
     if (!done && story && !page.length && pickOf(raw) && pickOf(tr.a) !== pickOf(raw)) { const r = await again(); if (r) { got = r.g; tr = r.t; } }
     if (canWeb && !done) { const r = await seek(lost(tr.a, { dose: tr.lost, noDrug: tr.noDrug }), tr.a); if (r) return r; }
     if (!done && !tableSays && (asksBack(tr.a) || hollow(tr.a, raw, q, isDoseNote))) {
+      steps.push(asksBack(tr.a) ? 'asks back' : 'hollow');
       const r = await again(), w = !r && canWeb && !tried ? await viaWeb() : null;
       if (w) { got = w.g; tr = w.t; src2 = w.ws; web2 = true; }
       else if (!r) {
