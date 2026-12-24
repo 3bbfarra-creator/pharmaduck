@@ -1929,6 +1929,14 @@ await item(125, 'a question after a page is asked with the page whole', async ()
 });
 
 const PF = await from(path.join(SRC, 'duckProp.js'));
+await item(134, '«which antibiotic?» with one offered is not told «no source for this part» under it (2026-12-24)', async () => {
+  const q = 'حامل بالشهر الخامس معها التهاب مثانة وعندها حساسية قوية من البنسلين، شو نعمل وأي مضاد حيوي بينفع؟', part = 'أي مضاد حيوي بينفع؟', now0 = Date.now; Date.now = () => now0() + 10800000;
+  const run = (main) => ask({ q, ids: near(/nitrofurantoin/i).slice(0, 3), study: 1 }, { main: (us) => (/جاوب عن هالجزء بس/.test(us) ? 'مش موجود.' : main), left: JSON.stringify({ left: [part] }) });
+  try {
+    const r = await run('الـ Nitrofurantoin خيار مناسب للحامل [1].');
+    return (/Nitrofurantoin/.test(r.a) && !/ما لقيت مصدر موثوق لهالجزء/.test(r.a) && seen.some((c) => /جاوب عن هالجزء بس/.test(c.us))) || JSON.stringify([r.a, seen.length]);
+  } finally { Date.now = now0; }
+});
 await item(133, 'an answer is not written twice, and what a cut leaves reads well (2026-12-24)', async () => {
   const { newIn } = await import('../src/duckParts.js');
   const a = 'Answer: Prednisolone [8]\n\nAcute active ulcerative colitis is treated with corticosteroids such as prednisolone [8].', ar1 = 'بما إنها حامل وعندها حساسية شديدة من البنسلين، الخيار المناسب إلها هو الـ Nitrofurantoin [1].\nانتبه: نتجنّبه قريب من الولادة [1]';

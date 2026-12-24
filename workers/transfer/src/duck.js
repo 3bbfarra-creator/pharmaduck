@@ -1250,6 +1250,7 @@ function guarded(a, { secs, asked, full = asked, hist, own, web = false, first =
   return { lc: b === lc.a ? lc : lineCheck(b, secs, own, isDoseNote), dose: g.cut, group: r.cut, noDrug: !some && ((r.cut > 0 && !r.left) || wants || (isSpecial(about) && b !== a && (r.crossed.length > 0 || offersAny(a, about)))) };
 }
 // dose: a risky question, so a dose no source has is taken out (duckDose.js); 'web' when the sources are web results
+const WHICH_DRUG = /(?:أي|اي|شو|which|what).{0,40}(?:مضاد|دوا|علاج|نعطي|antibiotic|drug|treat|give)/i;
 async function trust(env, day, { q, a, secs, file, seen, hist, p, verify, dose = '', asked = q, how = '', page = false }) {
   // the student's own picture or file is a source as the notes are
   const own = [seen, file ? file.t : ''].filter(Boolean).join('\n');
@@ -2019,7 +2020,9 @@ async function duckOf(path, body, env, now, ip, origin) {
         const c = g ? clean(g) : '', add = c && !asksBack(c) ? (await trust(env, day, { q, a: tidyRefs(c), secs: at, hist, p: g.p, verify: false, dose, asked: q, how: hway })).a.trim() : '';
         // the part had its answer above, in other words: only what the second one adds is put under it, never the answer twice (2026-12-24)
         const more = add && !hollow(add, c, q, isDoseNote) ? newIn(b, add) : null;
-        b += more === null ? '\n' + left.map((x) => noPart(x, isEn(q))).join('\n') : more && '\n' + more;
+        // «which drug?» with one offered above has its answer: «no source for this part» under it would take it back
+        const open = left.filter((x) => !(isSpecial(qx) && WHICH_DRUG.test(x) && offersAny(b, qx)));
+        b += more === null ? open.map((x) => '\n' + noPart(x, isEn(q))).join('') : more && '\n' + more;
       }
       if (b !== tr.a) { const lc = lineCheck(b, at, own, isDoseNote); tr = { ...tr, a: lc.a, chk: { ...tr.chk, lines: lc.lines, ...(web || web2 ? {} : { v: lc.v }), nums: numCheck(lc.a, [q, ...at.map((d) => `${d.h} ${d.t}`), own].join('\n')) } }; }
     }
