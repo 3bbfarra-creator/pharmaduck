@@ -4,7 +4,7 @@ import { RARITY_INFO } from '../data/gameData.js';
 
 export function CoinDisplay({ coins }) {
   return (
-    <div className="flex items-center gap-1.5 bg-card/80 backdrop-blur border border-primary/30 rounded-full px-3 py-1.5 text-sm font-bold text-primary">
+    <div data-md-coins className="flex items-center gap-1.5 bg-card/80 backdrop-blur border border-primary/30 rounded-full px-3 py-1.5 text-sm font-bold text-primary">
       <Coins size={16} />
       <span>{(coins || 0).toLocaleString()}</span>
     </div>

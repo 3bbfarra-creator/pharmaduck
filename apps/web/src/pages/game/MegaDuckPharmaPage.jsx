@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useEffect, useLayoutEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet';
 import { useGameMode } from '@/lib/power.js';
@@ -13,10 +13,16 @@ import GearScreen from './screens/GearScreen.jsx';
 import ShopScreen from './screens/ShopScreen.jsx';
 import OptionsScreen from './screens/OptionsScreen.jsx';
 import { useGameSave, takeTextUnlocks } from './useGameSave.js';
-import { getCharacter, getWeapon } from './data/gameData.js';
+import { getCharacter, getStage, getWeapon } from './data/gameData.js';
 import { toast } from 'sonner';
 import { sendMegaRun } from '@/lib/leaderboard.js';
 import { dailyOf, ENDLESS_STAGE } from './daily.js';
+import { play } from '@/lib/anim.js';
+import { isLowPower } from '@/lib/power';
+import { CodeText } from './motionUi.jsx';
+
+// the message arrives from the side it was sent from
+const arrive = (el) => play(el, [{ transform: 'translate(30px,18px) scale(.7)', opacity: 0 }, { transform: 'none', opacity: 1 }], 320);
 
 export default function MegaDuckPharmaPage() {
   useGameMode();   // battery: only the game runs (src/lib/power.js)
@@ -32,6 +38,15 @@ export default function MegaDuckPharmaPage() {
   const [playMode, setPlayMode] = useState(null);   // null | { mode: 'daily', twist2, key } | { mode: 'endless' } (2026-12-19)
   const [codeReveal, setCodeReveal] = useState(null);   // 40 | 60: the secret code shows after that stage (2026-12-19)
 
+  const [typing, setTyping] = useState(false);          // «يكتب الآن…» for a second before the message of stage 40
+  useLayoutEffect(() => {
+    if (codeReveal !== 40 || isLowPower()) return undefined;
+    setTyping(true);
+    const t = setTimeout(() => setTyping(false), 1000);
+    return () => { clearTimeout(t); setTyping(false); };
+  }, [codeReveal]);
+  const [fresh, setFresh] = useState(null);             // the stage just opened: the list shows its lock falling
+
   const exitToSite = useCallback(() => navigate('/'), [navigate]);
 
   const startPlay = useCallback(() => {
@@ -45,11 +60,12 @@ export default function MegaDuckPharmaPage() {
   }, [game.save]);
 
   const launchStage = useCallback((stageId) => {
-    setPlayMode(null);
+    setPlayMode(null); setFresh(null);
     setActiveStage(stageId);
     setScreen('playing');
   }, []);
   const launchMode = useCallback((mode) => {
+    setFresh(null);
     if (mode === 'daily') { const d = dailyOf(); setPlayMode({ mode, twist2: d.twist2, key: d.key }); setActiveStage(d.stageId); }
     else { setPlayMode({ mode: 'endless' }); setActiveStage(ENDLESS_STAGE); }
     setScreen('playing');
@@ -87,6 +103,7 @@ export default function MegaDuckPharmaPage() {
       masteryGained: result.masteryGained || 0,
       killCounts: result.killCounts || {},
     });
+    const opened = result.cleared && getStage(activeStage + 1) && !game.save.unlockedStages.includes(activeStage + 1) ? activeStage + 1 : null;
     if (result.cleared) {
       game.clearStage(activeStage);
       toast.success(`تمت إضافة ${result.coinsEarned} عملة! تم فتح المرحلة التالية!`);
@@ -95,8 +112,8 @@ export default function MegaDuckPharmaPage() {
     } else if (result.coinsEarned > 0) {
       toast.success(`تمت إضافة ${result.coinsEarned} عملة.`);
     }
-    setActiveStage(null);
-    setScreen('hub');
+    setActiveStage(null); setFresh(opened);
+    setScreen(opened ? 'stageSelect' : 'hub');
   }, [game, activeStage]);
 
   // ---- Playing (full-screen game) ----
@@ -133,17 +150,19 @@ export default function MegaDuckPharmaPage() {
           {whats ? (
             <>
               <div className="text-xs text-amber-200/80 mb-2 text-center">📲 رسالة من رقم مش محفوظ</div>
-              <div className="bg-[#005c4b] text-white rounded-2xl rounded-tl-sm p-4 shadow-lg mb-3">
+              {typing ? <div className="text-sm text-emerald-300 h-[150px] flex items-center justify-center animate-pulse">يكتب الآن…</div> : (
+              <div className="bg-[#005c4b] text-white rounded-2xl rounded-tl-sm p-4 shadow-lg mb-3" ref={arrive}>
                 <p className="text-sm leading-relaxed">مبروك المرحلة 40 🎉 هاد كود «الواتس الذهبي»، لا تبعته للقروب:</p>
-                <button onClick={copy} className="mt-3 w-full font-mono text-xl font-black tracking-widest text-amber-300 bg-black/30 rounded-xl py-2" dir="ltr">{code}</button>
+                <button onClick={copy} className="mt-3 w-full font-mono text-xl font-black tracking-widest text-amber-300 bg-black/30 rounded-xl py-2" dir="ltr"><CodeText code={code} /></button>
                 <div className="text-[10px] text-white/60 text-left mt-1" dir="ltr">✓✓ 23:59</div>
               </div>
+              )}
             </>
           ) : (
             <>
               <div className="text-6xl text-center mb-2">🗿</div>
               <p className="text-sm text-stone-200 text-center leading-relaxed mb-3">خلّصت المرحلة 60. الصيدلي الجامد طالع فيك وما رمش. حكالك كلمة وحدة:</p>
-              <button onClick={copy} className="w-full font-mono text-2xl font-black tracking-widest text-stone-100 bg-stone-700 rounded-xl py-3 mb-3" dir="ltr">{code}</button>
+              <button onClick={copy} className="w-full font-mono text-2xl font-black tracking-widest text-stone-100 bg-stone-700 rounded-xl py-3 mb-3" dir="ltr"><CodeText code={code} /></button>
             </>
           )}
           <p className="text-xs text-white/70 text-center mb-3">اكتبه بـ«الخيارات» (⚙️ فوق بالشاشة الرئيسية)</p>
@@ -193,7 +212,7 @@ export default function MegaDuckPharmaPage() {
     case 'options':
       return <OptionsScreen applyCheatCode={game.useCheatCode} applyDevActs={game.applyDevActs} resetGame={game.resetGame} onBack={back} coins={game.save.coins} />;
     case 'stageSelect':
-      return <StageSelect save={game.save} onPlay={launchStage} onPlayMode={launchMode} onBack={back} />;
+      return <StageSelect save={game.save} fresh={fresh} onPlay={launchStage} onPlayMode={launchMode} onBack={() => { setFresh(null); back(); }} />;
     default:
       return (
         <>

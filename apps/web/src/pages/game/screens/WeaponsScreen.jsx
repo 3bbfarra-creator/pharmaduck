@@ -3,6 +3,7 @@ import { Sword, Check } from 'lucide-react';
 import { WEAPONS } from '../data/gameData.js';
 import { ScreenShell, PrimaryButton } from './shared.jsx';
 import { toast } from 'sonner';
+import { buyFx } from '../motion.js';
 
 export default function WeaponsScreen({ save, buyWeapon, equipWeapon, onBack }) {
   const [selected, setSelected] = useState(save.equippedWeapon);
@@ -18,7 +19,7 @@ export default function WeaponsScreen({ save, buyWeapon, equipWeapon, onBack }) 
             <div key={w.id} onClick={() => setSelected(w.id)}
               className={`relative rounded-2xl border-2 p-3 ${!owned && !w.locked ? 'pb-9' : ''} cursor-pointer transition-all ${isSel ? 'border-primary bg-primary/10' : 'border-border bg-card/60'} ${w.locked ? 'opacity-60' : ''}`}>
               <div className="flex flex-col items-center gap-1.5 text-center">
-                <span className="text-4xl">{w.locked ? '🔒' : w.icon}</span>
+                <span data-md-item={w.id} className="inline-block text-4xl">{w.locked ? '🔒' : w.icon}</span>
                 <span className="font-bold text-sm text-foreground">{w.name}</span>
                 {w.locked ? (
                   <span className="text-[10px] text-muted-foreground">قريباً</span>
@@ -55,7 +56,7 @@ export default function WeaponsScreen({ save, buyWeapon, equipWeapon, onBack }) 
         return (
           <div className="mt-6 bg-card/80 border border-border rounded-2xl p-5">
             <div className="flex items-center gap-3 mb-3">
-              <span className="text-4xl">{w.icon}</span>
+              <span data-md-item={w.id} className="inline-block text-4xl">{w.icon}</span>
               <div>
                 <h3 className="font-black text-lg text-foreground">{w.name}</h3>
                 <p className="text-xs text-muted-foreground">{w.desc}</p>
@@ -72,7 +73,7 @@ export default function WeaponsScreen({ save, buyWeapon, equipWeapon, onBack }) 
             ) : w.secretCode ? (
               <PrimaryButton disabled>{w.codeAfter ? `كود سري — بيبين بعد المرحلة ${w.codeAfter}` : 'متاح عبر كود سري'}</PrimaryButton>
             ) : (
-              <PrimaryButton onClick={() => { const r = buyWeapon(w.id); toast[r.ok ? 'success' : 'error'](r.msg); }}>
+              <PrimaryButton onClick={(ev) => { const r = buyWeapon(w.id); if (r.ok) buyFx(w.id, ev.currentTarget); toast[r.ok ? 'success' : 'error'](r.msg); }}>
                 شراء ({w.price} 🪙)
               </PrimaryButton>
             )}

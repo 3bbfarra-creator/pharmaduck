@@ -341,20 +341,17 @@ export function useGameSave() {
     return cap;
   }, []);
 
+  // read from saveRef, not inside the updater: React may run that later, and the caller was told «فشل» for a capsule that opened
   const openCapsule = useCallback((capsuleId) => {
-    let result = null;
-    setSave(prev => {
-      const cap = prev.capsules.find(c => c.id === capsuleId);
-      if (!cap) return prev;
-      const boon = openCapsuleToBoon(cap.rarity);
-      result = boon;
-      return {
-        ...prev,
-        capsules: prev.capsules.filter(c => c.id !== capsuleId),
-        boons: boon ? [...prev.boons, boon] : prev.boons,
-      };
-    });
-    return result;
+    const cap = saveRef.current.capsules.find(c => c.id === capsuleId);
+    if (!cap) return null;
+    const boon = openCapsuleToBoon(cap.rarity);
+    setSave(prev => (prev.capsules.some(c => c.id === capsuleId) ? {
+      ...prev,
+      capsules: prev.capsules.filter(c => c.id !== capsuleId),
+      boons: boon ? [...prev.boons, boon] : prev.boons,
+    } : prev));
+    return boon;
   }, []);
 
   // ---- consumables ----
@@ -428,21 +425,18 @@ export function useGameSave() {
 
   // Crack a tube one step; generates the boon when it first opens.
   const crackTube = useCallback((tubeId) => {
-    let result = null;
-    setSave(prev => {
-      const tube = prev.tubes.find(t => t.id === tubeId);
-      if (!tube) return prev;
-      const cracks = (tube.cracks || 0) + 1;
-      const opened = cracks >= TUBE_CONFIG.maxCracks;
-      let boon = tube.boon;
-      if (opened && !boon) {
-        const list = BOON_NAMES[tube.rarity];
-        const name = list && list.length ? list[Math.floor(Math.random() * list.length)] : 'نعمة';
-        boon = { id: newBoonId(), name, rarity: tube.rarity, effects: generateBoonEffects(tube.rarity) };
-      }
-      result = { cracks, maxCracks: TUBE_CONFIG.maxCracks, opened, boon };
-      return { ...prev, tubes: prev.tubes.map(t => t.id === tubeId ? { ...t, cracks, boon } : t) };
-    });
+    const tube = saveRef.current.tubes.find(t => t.id === tubeId);
+    if (!tube) return null;
+    const cracks = (tube.cracks || 0) + 1;
+    const opened = cracks >= TUBE_CONFIG.maxCracks;
+    let boon = tube.boon;
+    if (opened && !boon) {
+      const list = BOON_NAMES[tube.rarity];
+      const name = list && list.length ? list[Math.floor(Math.random() * list.length)] : 'نعمة';
+      boon = { id: newBoonId(), name, rarity: tube.rarity, effects: generateBoonEffects(tube.rarity) };
+    }
+    const result = { cracks, maxCracks: TUBE_CONFIG.maxCracks, opened, boon };
+    setSave(prev => ({ ...prev, tubes: prev.tubes.map(t => (t.id === tubeId ? { ...t, cracks, boon } : t)) }));
     if (result && result.opened) inventoryService.trackAction('mega_tubes_opened', 1);
     return result;
   }, []);
