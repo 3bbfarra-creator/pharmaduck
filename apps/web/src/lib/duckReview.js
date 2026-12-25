@@ -86,14 +86,22 @@ const alike = (a, b, least = 0.4) => { const x = ws(a), y = ws(b), n = Math.min(
 const bits = (q) => String(q).split(/\.{3}|…/).map(flat).filter((x) => x.length > 11);
 // one mistake once, the serious first, with the page its words are on
 export function merge(list, pages) {
-  const P = pages.map(flat), out = [];
-  for (const x of list) {
+  const P = pages.map(flat), all = P.join(''), out = [];
+  const nums = (o) => new Set(`${o.q} ${o.w}`.match(/\d+(?:\.\d+)?/g) || []);
+  for (const z of list) {
+    // the whole of a long file is read from digests: words that are not his are not shown as his
+    const x = z.q && !z.code && !all.includes(flat(z.q)) && !bits(z.q).some((b) => all.includes(b)) ? { ...z, q: '' } : z, N = nums(z);
     const a = flat(x.q), A = bits(x.q), y = out.find((o) => (x.t && o.t ? alike(x.t, o.t, 0.5) : x.t || o.t ? alike(x.q || o.q, `${x.t || o.t} ${x.t ? x.w : o.w}`, 0.6)
-      : bits(o.q).some((b) => A.some((c) => c.includes(b) || b.includes(c))) && (o.code || (x.k === o.k && x.k !== 'match') || alike(x.w, o.w) || alike(x.f || '', o.f || '', 0.6))));
+      : bits(o.q).some((b) => A.some((c) => c.includes(b) || b.includes(c))) && (o.code || (x.k === o.k && x.k !== 'match') || alike(x.w, o.w) || alike(x.f || '', o.f || '', 0.6) || (a === flat(o.q) && z.by !== o.by)))
+      || (!x.t && !o.t && !x.q !== !o.q && [...nums(o)].filter((n) => N.has(n)).length > 1));
+    const i = a && pages.length > 1 ? P.findIndex((p) => p.includes(a.slice(0, 40))) : -1, at = i >= 0 ? { at: i + 1 } : {};
     if (y) {
-      if (AR.test(x.w) && !AR.test(y.w) && !y.code) Object.assign(y, { w: x.w, f: x.f }); if (RANK[x.s] < RANK[y.s] && !x.un) y.s = x.s; continue; }
-    const at = a && pages.length > 1 ? P.findIndex((p) => p.includes(a.slice(0, 40))) : -1;
-    out.push({ ...x, ...(at >= 0 ? { at: at + 1 } : {}) });
+      if (AR.test(x.w) && !AR.test(y.w) && !y.code) Object.assign(y, { w: x.w, f: x.f });
+      if (RANK[x.s] < RANK[y.s] && !x.un) y.s = x.s;
+      if (x.q && !y.q && !y.t) Object.assign(y, { q: x.q, ...at });
+      continue;
+    }
+    out.push({ ...x, ...at });
   }
   return out.sort((x, y) => RANK[x.s] - RANK[y.s] || (x.un || 0) - (y.un || 0));
 }
@@ -154,7 +162,7 @@ export async function runReview(d, a, route, set, say) {
     // a short file is read twice as it is: as a passage and as a whole, by two models or by one
     lone = one ? !(whole && got[0] && (whole.by !== got[0].by || !whole.unrev || !got[0].unrev)) : unrev;
     say('refs'); await looking;
-    const bad = merge([...((whole || {}).bad || []), ...got.filter(Boolean).flatMap((r) => r.bad), ...citeFaults(f, en), ...rb], a.pages);
+    const bad = merge([...((whole || {}).bad || []).map((x) => ({ ...x, by: 'whole' })), ...got.filter(Boolean).flatMap((r) => r.bad), ...citeFaults(f, en), ...rb], a.pages);
     set((x) => ({ ...x, st: 'done', bad, next: ((whole || {}).next || []).filter((s) => !bad.some((b) => alike(s, `${b.t || ''} ${b.w} ${b.f}`, 0.6))), kind: (whole || {}).kind || '', refs, miss: miss.filter(Boolean).concat(miss.some((m) => !m) ? ['*'] : []), ...(unrev ? { unrev: 1 } : {}), ...(lone ? { lone: 1 } : {}) }));
   } catch (e) { set((x) => ({ ...x, st: 'set' })); throw e; } finally { running.delete(d.id); }
 }
