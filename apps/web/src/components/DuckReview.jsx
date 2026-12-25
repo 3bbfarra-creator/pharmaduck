@@ -46,18 +46,17 @@ export default function DuckReview({ d, att, t, busy, route, setBusy, set, onSig
   }
   const v = verdictOf(d), big = d.bad.filter((x) => x.s === 'big' && !x.un).length, rest = d.bad.filter((x) => x.s !== 'small').length - big;
   const Mark = v === 'yes' ? Check : v === 'no' ? CircleAlert : TriangleAlert, miss = (d.miss || []).filter((x) => x !== '*'), r = d.refs || {};
-  let n = 0;
   const group = (k, l) => l.length > 0 && (
     <section key={k}>
       <h4>{T('g_' + k)} <small>{l.length}</small></h4>
       <ol>
-        {l.map((x) => (
-          <li key={++n} value={n} className={k}>
+        {l.map((x, i) => (
+          <li key={i} value={d.bad.indexOf(x) + 1}>
             {(x.t || x.at || x.un) && <p className="pd-rv-at">{x.t && <b dir="auto">{T('gap')} {x.t}</b>}{x.at && <span>{T(d.slide ? 'slide' : 'page', { n: x.at })}</span>}{x.un && <span className="un">{T('un')}</span>}</p>}
             {x.q && <blockquote dir="auto">{x.q}</blockquote>}
             <p dir="auto">{x.w}</p>
             {x.f && <p className="fix" dir="auto"><b>{T('fix')}</b> {x.f}</p>}
-            {(x.src || []).map((s, i) => (s.r ? <button type="button" key={i} onClick={() => onOpen(s.r)}><BookOpen size={13} aria-hidden="true" />{s.h}</button> : <span key={i} className="src"><BookOpen size={13} aria-hidden="true" />{s.h}</span>))}
+            {(x.src || []).map((s, j) => (s.r ? <button type="button" key={j} onClick={() => onOpen(s.r)}><BookOpen size={13} aria-hidden="true" />{s.h}</button> : <span key={j} className="src"><BookOpen size={13} aria-hidden="true" />{s.h}</span>))}
             {x.url && <a href={x.url} target="_blank" rel="noopener noreferrer"><ExternalLink size={13} aria-hidden="true" />{T('open')}</a>}
           </li>
         ))}
@@ -71,9 +70,8 @@ export default function DuckReview({ d, att, t, busy, route, setBusy, set, onSig
       {(d.miss || []).length > 0 && <p className="pd-dk-dim">{miss.length ? T('miss', { x: miss.join('، ') }) : T('missW')}</p>}
       {['big', 'mid', 'small'].map((s) => group(s, d.bad.filter((x) => x.s === s)))}
       {d.next.length > 0 && <section><h4>{T('next')}</h4><ul>{d.next.map((x, i) => <li key={i} dir="auto">{x}</li>)}</ul></section>}
-      {d.good.length > 0 && <section><h4>{T('good')}</h4><ul>{d.good.map((x, i) => <li key={i} dir="auto">{x}</li>)}</ul></section>}
       {r.all > 0 && <p className="pd-dk-dim">{T('refs', { ok: r.ok, all: r.all })}{r.skip + r.err > 0 ? ' ' + T('refsNo', { n: r.skip + r.err }) : ''}</p>}
-      <p className="pd-dk-dim">{d.unrev ? T('unrev') + ' ' : ''}{T('last')}</p>
+      <p className="pd-dk-dim">{d.unrev && v !== 'one' ? T('unrev') + ' ' : ''}{T('last')}</p>
       <div className="pd-dkc-acts"><button type="button" className="go" disabled={busy} onClick={onAgain}><RefreshCw size={14} />{T('again')}</button></div>
     </div>
   );
