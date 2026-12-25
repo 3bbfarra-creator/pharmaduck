@@ -1,6 +1,6 @@
 // The site's bank and the old exams, solved ahead (owner, 2026-12-24): a student who sends one of them gets its answer at once, with no search and
 // no model. Only a question whose answer was found twice (solved blind, then compared) or checked in a reference is in workers/transfer/solved/*.json
-// (tox-hold.json and the like are not read), and never one with a dose or a patient. build-duck-index.mjs cuts them into public/duck/q/<00–63>.json: { key: [right option, why, subject] }.
+// (tox-hold.json and the like are not read), and never one with a dose or a patient. build-duck-index.mjs cuts them into public/duck/q/<00–63>.json: { key: [right option, why, subject, question, options] }.
 import { fold } from './duckText.js';
 import { optionsOf, pageOf } from './duckParts.js';
 
@@ -18,10 +18,65 @@ export async function keyOf(stem, opts) {
 }
 export const shardOf = (k) => parseInt(k.slice(0, 2), 16) % 64;
 
+/* A letter read wrong in a picture (owner, 2026-12-25): the same question still, when every word is the same but for a few that no dictionary has.
+   «hypertonic» for «hypotonic», a missing «not», another number or another option are another question: a word that exists is never taken for another */
+const LITTLE = new Set('the a an of is are was were be that which what following one'.split(' ').map(fold));
+export const wordsOf = (s) => bare(s).split(' ').map(fold).filter((w) => w && !LITTLE.has(w));
+const once = (w) => w.replace(/(.)\1+/g, '$1');
+const oneOff = (a, b) => {   // one letter changed, added, dropped, or two swapped
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0, j = 0;
+  while (i < a.length && a[i] === b[i]) i += 1;
+  while (j < Math.min(a.length, b.length) - i && a[a.length - 1 - j] === b[b.length - 1 - j]) j += 1;
+  const x = a.slice(i, a.length - j), y = b.slice(i, b.length - j);
+  return x.length + y.length === 1 || (x.length === 1 && y.length === 1) || (x.length === 2 && x === y[1] + y[0]);
+};
+// how many words of `sent` were read wrong, or -1: it is another text. real(w): the word is in the notes or the bank
+export function misread(sent, kept, real) {
+  const a = wordsOf(sent), b = wordsOf(kept);
+  if (a.join('') === b.join('')) return 0;
+  if (a.length !== b.length) return -1;
+  let n = 0;
+  for (let k = 0; k < a.length; k++) if (a[k] !== b[k]) {
+    if (!/^\p{L}{4,}$/u.test(a[k]) || !/^\p{L}{4,}$/u.test(b[k]) || real(a[k]) || !(oneOff(a[k], b[k]) || once(a[k]) === once(b[k]))) return -1;
+    n += 1;
+  }
+  return n;
+}
+// where a question is looked for when its own key is not there: by its first half, its second half, and its options; one of them was read right
+export async function piecesOf(stem, opts) {
+  const w = wordsOf(stem), h = w.length >> 1, o = opts.map((x) => wordsOf(x).join(' ')).sort().join('|');
+  if (w.length < 4) return [];
+  return Promise.all([w.slice(0, h).join(' '), w.slice(h).join(' '), ...(o === 'false|true' ? [] : [o])].map(async (x, k) => {
+    const d = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${Math.min(k, 2)}|${x}`)));
+    return Array.from(d.slice(0, 5), (y) => y.toString(16).padStart(2, '0')).join('');
+  }));
+}
+export const pieceShard = (p) => parseInt(p.slice(0, 2), 16) % 8;
+// nr: { find(piece) → keys, real() → is it a word }
+async function nearly(stem, o, get, nr) {
+  const at = new Map();
+  for (const l of await Promise.all((await piecesOf(stem, o)).map(nr.find))) for (const k of l) at.set(k, (at.get(k) || 0) + 1);
+  const keys = Array.from(at).sort((a, z) => z[1] - a[1]).slice(0, 6).map((x) => x[0]), hits = [];
+  if (!keys.length) return null;
+  const real = await nr.real();
+  for (const key of keys) {
+    const hit = await get(key);
+    if (!hit || !hit[4] || hit[4].length !== o.length) continue;
+    const n = misread(stem, hit[3], real);
+    if (n < 0) continue;
+    // each option is one of the kept ones, and no two are the same one
+    const m = o.map((x) => hit[4].map((y) => misread(x, y, real)).reduce((a, v, i) => (v >= 0 && (a[0] < 0 || v < a[0]) ? [v, i] : a), [-1, -1]));
+    if (m.some((x) => x[0] < 0) || new Set(m.map((x) => x[1])).size < o.length || m.reduce((a, x) => a + x[0], n) > 3) continue;
+    hits.push({ key, hit, at: m.findIndex((x) => bare(hit[4][x[1]]) === bare(hit[0])) });
+  }
+  return hits.length && hits[0].at >= 0 && new Set(hits.map((x) => bare(x.hit[0]))).size === 1 ? hits[0] : null;
+}
+
 const NOISE = /question\s*\d+\s*(?=\n|answer)|not yet\s+answered|marked out of [\d.]+|flag question|select one\s*:?|clear my choice|^\s*(?:question|السؤال|سؤال|q)?\s*\d{1,3}\s*(?:[.):](?!\d)|[\-–](?=\s))/gim;
 const L2 = '(?:[abأب12]\\s*[).:-]\\s*)?', T = '(?:true|صح)', F = '(?:false|غلط|خطأ)', two = (x, y) => `${L2}${x}[\\s/)|.]*(?:or|أو)?\\s*${L2}${y}`;
 const TF = new RegExp(`[\\s(]*(?:${two(T, F)}|${two(F, T)})[\\s).?؟:]*`, 'i');
-async function one(text, get, mark) {
+async function one(text, get, mark, nr) {
   const s = String(text).replace(NOISE, '\n'), clean = s.split(mark).join(' ');
   let o = optionsOf(clean);
   const tf = !o.length && clean.match(TF);
@@ -33,11 +88,20 @@ async function one(text, get, mark) {
     const key = await keyOf(lines.slice(k).join(' '), o.map((x) => x.t)), hit = key && (await get(key));
     if (hit) return { key, right: o.find((x) => bare(x.t) === bare(hit[0])), why: hit[1], s: hit[2], o };
   }
+  for (let k = 0; nr && k < Math.min(lines.length, 3); k++) {
+    const stem = lines.slice(k).join(' '), r = (await keyOf(stem, o.map((x) => x.t))) && (await nearly(stem, o.map((x) => x.t), get, nr));
+    if (r) return { key: r.key, right: { ...o[r.at], t: r.hit[0] }, why: r.hit[1], s: r.hit[2], o };   // the option as it is written, not as it was read
+  }
   return null;
 }
-// a message, or the text of a picture: every question of it, or null when one of them is not there. get(key) → a row
-export async function solvedIn(text, get, mark = '[اختيار الطالب]') {
-  const pg = pageOf(text).items, l = [];
-  for (const x of pg.length ? pg : [{ n: 0, raw: text }]) { const r = await one(x.raw, get, mark); if (!r || !r.right) return null; l.push({ ...r, n: x.n }); }
-  return l;
+// a message, or the text of a picture: its questions, or null when one of them is not there. get(key) → a row
+// some: what is there of a page, each with `left`, the questions that are not (their text, as a message, and their places)
+export async function solvedIn(text, get, mark = '[اختيار الطالب]', nr = null, some = false) {
+  const pg = pageOf(text), l = [], no = [];
+  for (const [k, x] of (pg.items.length ? pg.items : [{ n: 0, raw: text }]).entries()) {
+    const r = await one(x.raw, get, mark, nr);
+    if (r && r.right) l.push({ ...r, n: x.n }); else if (some && pg.items.length) no.push(k); else return null;
+  }
+  if (no.length) Object.assign(l, { left: { at: no, q: [pg.head, ...no.map((k) => `${pg.items[k].n}. ${pg.items[k].raw}`)].filter(Boolean).join('\n') } });
+  return l.length ? l : null;
 }

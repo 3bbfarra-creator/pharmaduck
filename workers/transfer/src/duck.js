@@ -49,7 +49,7 @@ import { ddiTable, ddiNames, ddiPairs, ddiSecs, ddiAnswer, ddiAsk, withAdvice, n
 import { humanRules, polish } from './humanize.js';
 import { checkWriting } from './duckPropCheck.js';
 import { paper, sourcesOf } from './duckPaper.js';
-import { solvedIn, shardOf, SUBJ } from './duckSolved.js';
+import { pieceShard, solvedIn, shardOf, SUBJ } from './duckSolved.js';
 import { wantsHints, HINT_LAST, gaveAway, safeHint } from './duckHint.js';
 
 const SHARD = 50;          // same as build-duck-index.mjs
@@ -1378,16 +1378,17 @@ export const sameQ = async (q) => new Request('https://duck.cache/same1/' + (awa
 /* A question of the site's bank or of an old exam, solved ahead (duckSolved.js; owner, 2026-12-24): its answer with no search and no model. The
    explanations are in Arabic: for an English question a model puts it in English once (kept with the answers), and with none free the answer comes alone */
 const offKey = (k) => new Request('https://duck.cache/unsolved/' + k);
-async function solved(env, origin, text, list = false) {
-  const shards = {}, mark = PICKED;
+async function solved(env, origin, text, list = false, some = false) {
+  const files = {}, mark = PICKED;
   if (text.length < 20 || /\[رسمة\]/.test(text)) return null;
+  // a request has 50 calls out, and what is not found here still has to be asked
+  const file = (n, room) => (files[n] || Object.keys(files).length < room ? (files[n] = files[n] || fetch(`${origin}/duck/q/${n}.json`, { cf: { cacheTtl: 3600, cacheEverything: true } }).then((r) => (r.ok ? r.json() : {}), () => ({}))) : {});
+  const nr = { find: async (p) => (await file(`p${pieceShard(p)}`, some ? 36 : 11))[p] || [], real: async () => { const w = await file('words', 99); return (x) => typeof w !== 'string' || w.includes(` ${x} `); } };
   const get = async (k) => {
-    const n = String(shardOf(k)).padStart(2, '0');
-    shards[n] = shards[n] || fetch(`${origin}/duck/q/${n}.json`, { cf: { cacheTtl: 3600, cacheEverything: true } }).then((r) => (r.ok ? r.json() : {}), () => ({}));
-    const hit = (await shards[n])[k];
+    const hit = (await file(String(shardOf(k)).padStart(2, '0'), some ? 40 : 14))[k];
     return hit && !(await store.match(offKey(k))) ? hit : null;   // a student reported it: the usual way until the owner looks
   };
-  const l = await solvedIn(text, get, mark);
+  const l = await solvedIn(text, get, mark, nr, some);
   if (!l || list) return l;
   const en = enAsked(text.split(mark).join(' ')), subs = Array.from(new Set(l.map((x) => x.s)));
   const why = async (x) => {
@@ -1399,13 +1400,13 @@ async function solved(env, origin, text, list = false) {
     await store.put(k, new Response(JSON.stringify({ t }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'max-age=2592000' } }));
     return t;
   };
-  const whys = await Promise.all(l.map(why)), head = en ? 'Answer' : 'الجواب', his = l.length > 1 ? null : pickedOf(text, mark);
+  const whys = await Promise.all(l.map(why)), head = en ? 'Answer' : 'الجواب', his = l.length > 1 || l.left ? null : pickedOf(text, mark);
   const a = l.map((x, i) => {
     const say = `${x.right.l ? x.right.l + '. ' : ''}${x.right.t}`, w = whys[i] ? `${whys[i]} ` : '', n = `[${subs.indexOf(x.s) + 1}]`;
-    return l.length > 1 ? `${x.n}. **${say}** — ${w}${n}` : `${head}: **${say}**\n${w}${n}`;
+    return l.length > 1 || l.left ? `${x.n}. **${say}** — ${w}${n}` : `${head}: **${say}**\n${w}${n}`;
   }).join('\n');
   env.U.how = 'word';
-  return { a: his ? judge(a, his, en) : a, by: 'solved', cached: true, src: subs.map((s, k) => ({ n: k + 1, i: 'q:' + s, k: '', h: SUBJ[s][0], s: 'أسئلة الموقع', r: SUBJ[s][1], c: '' })), chk: { v: 'solved', lines: [], nums: [] } };
+  return { a: his ? judge(a, his, en) : a, by: 'solved', cached: true, src: subs.map((s, k) => ({ n: k + 1, i: 'q:' + s, k: '', h: SUBJ[s][0], s: 'أسئلة الموقع', r: SUBJ[s][1], c: '' })), chk: { v: 'solved', lines: [], nums: [] }, ...(l.left ? { rest: l.left } : {}) };
 }
 async function asked(env, origin, b) {
   const no = { l: [] }, q = norm(b && b.q), h = Array.isArray(b && b.h) ? b.h : [];
@@ -1725,6 +1726,16 @@ async function duckOf(path, body, env, now, ip, origin) {
     return [200, { a: lc.a, chk: { lines: lc.lines, v: lc.v, nums: numCheck(lc.a, srcText), ver: { by: got.by, n: v.fixed.length + v.doubt.length }, ...(g && (g.dose || g.group) ? { dose: 1 } : {}) }, left }];
   }
   if (path !== '/duck/ask') return null;
+  // a page with some of its questions solved ahead: those at once, free, and the page asks for the `rest` by itself (owner, 2026-12-25). Not one he
+  // solved, whose verdict is on all of it, nor questions on one case, which need its story
+  if (body && body.some && !env.EXAM && !body.mode && !body.how && !body.file && !body.doc && !body.pin && !body.fresh && !body.batch) {
+    const src = pageOf(body.q).items.length > 1 ? 'q' : 'seen', text = String(body[src] || ''), pg = pageOf(text);
+    if (pg.items.length > 1 && pg.head.length <= 80 && !text.includes(PICKED)) {
+      const r = await solved(env, origin, text, false, true);
+      // none of them: asked again, since looking took this request's calls out
+      return [200, r ? { ...r, ...(r.rest ? { rest: { ...r.rest, in: src } } : {}) } : { none: 1, a: '', src: [], rest: {} }];
+    }
+  }
   // more than ten questions: answered five or six at a time. The page asks for the next batch by itself (`next`); only the first is counted
   const lot = body && !body.mode && !body.doc && !body.seen && !body.img ? batchOf(body.q, Math.max(0, Math.floor(+body.batch) || 0)) : null;
   if (lot) {

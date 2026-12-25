@@ -410,7 +410,6 @@
 {"id":"vd7c607","q":"Hyoscyamine is the dextro form of the racemic mixture of atropine. The levo form does not exist naturally but has been synthesized","o":["True","False"],"a":1,"e":"الـ hyoscyamine هو الـ levo وهو الطبيعي."},
 {"id":"ve82bb9","q":"NE, E, and DA are chemically catecholamines (CAs), contain a catechol nucleus (ortho- dihydroxybenzene) and an ethylamine group","o":["True","False"],"a":0,"e":"تعريف الـ catecholamine."},
 {"id":"ve49f7c","q":"Carvedilol the only (S) enantiomer possesses the B-blocking activity, although both enantiomers are blockers of the a1-receptor","o":["True","False"],"a":0,"e":"الـ S لحصر β."},
-{"id":"v227a8b","q":"Morphinans made by removing the D ring of morphine (the 4,5-ether bridge)","o":["True","False"],"a":0,"e":"زي الـ levorphanol."},
 {"id":"v332504","q":"All is True except","o":["Ritodine is a selective ẞ2-agonist","Albuterol and pirbuterol are Selective B1-agonists","Fenoterol has four stereoisomers","Salmeterol and formoterol, Both are long acting and resistant to both COMT and MAO and highly lipophilic","L-(+)-Pseudoephedrine is the (S,S) diastereoisomer of ephedrine"],"a":1,"e":"هم انتقائيين لـ β2."},
 {"id":"v4e31f2","q":"Most of B-blockers are in the chemical class of aryloxypropanolamines","o":["True","False"],"a":0,"e":"زي propranolol."},
 {"id":"v640dd0","q":"a substitution on the choline moiety decreases both nicotinic and muscarinic (nicotinic decreased to a greater extent) activity","o":["True","False"],"a":1,"e":"الـ muscarinic هي اللي بتنزل أكثر."},

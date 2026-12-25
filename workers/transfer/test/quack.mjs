@@ -25,7 +25,7 @@ const say = (sys, us, p) => {
 };
 globalThis.fetch = async (u, o = {}) => {
   u = String(u);
-  const m = u.match(/^https:\/\/x\/duck\/(s\/\d+|q\/\d+|vh|ddi|words|chap|grp)\.json/);
+  const m = u.match(/^https:\/\/x\/duck\/(s\/\d+|q\/\w+|vh|ddi|words|chap|grp)\.json/);
   if (m) return new Response(fs.readFileSync(path.join(IDX, m[1] + '.json')), { headers: { 'content-type': 'application/json' } });
   if (/(groq\.com|openrouter\.ai|z\.ai).*chat/.test(u)) { const b = JSON.parse(o.body); const t = say(b.messages.filter((x) => x.role === 'system').map((x) => x.content).join('\n'), b.messages.filter((x) => x.role === 'user').map((x) => (typeof x.content === 'string' ? x.content : x.content[0].text)).join('\n'), /z\.ai/.test(u) ? 'zai' : 'groq'); return t == null ? new Response('no', { status: 500 }) : json({ choices: [{ message: { content: t } }] }); }
   if (/tavily/.test(u) && S.tavily) return json({ results: typeof S.tavily === 'function' ? S.tavily(JSON.parse(o.body)) : S.tavily });
@@ -2308,10 +2308,26 @@ await item(160, 'a question of the bank is answered from the ones solved ahead, 
 
 await item(161, 'every question solved ahead is found when it is sent as it is written: «… is called a:» was read as option A, «5-Fluorouracil» as question 5, «False / True» not at all (2026-12-24)', async () => {
   const S = await import(path.join(SRC, 'duckSolved.js')), M = new Map(), R = [];
-  for (const s of Object.keys(S.SUBJ)) for (const x of JSON.parse(fs.readFileSync(path.join(SRC, `../solved/${s}.json`), 'utf8'))) { const k = await S.keyOf(x.q, x.o); if (k) { M.set(k, [x.o[x.a], x.e, s]); R.push([k, x]); } }
+  for (const s of Object.keys(S.SUBJ)) for (const x of JSON.parse(fs.readFileSync(path.join(SRC, `../solved/${s}.json`), 'utf8'))) { const k = await S.keyOf(x.q, x.o); if (k) { M.set(k, [x.o[x.a], x.e, s, x.q, x.o]); R.push([k, x]); } }
   const miss = [];
   for (const [k, x] of R) { const r = await S.solvedIn(`${x.q}\n${x.o.map((o, i) => `${'abcdefgh'[i]}. ${o}`).join('\n')}`, async (y) => M.get(y)); if (!r || r[0].key !== k || S.bare(r[0].right.t) !== S.bare(M.get(k)[0])) miss.push(x.id); }
   return all({ rows: R.length > 6000, found: miss.length <= 25 }) === true ? true : `${miss.length} of ${R.length} not found: ${miss.slice(0, 40).join(' ')}`;
+});
+
+await item(173, 'one of the bank with a letter read wrong is still found, and a word or an option changed for a real one is not; a page gives the ones solved ahead at once and asks for the others alone (owner, 2026-12-25)', async () => {
+  const L = JSON.parse(fs.readFileSync(path.join(SRC, '../solved/tox.json'), 'utf8')).filter((y) => y.o.length === 4 && y.q.length > 40), S = await import(path.join(SRC, 'duckSolved.js'));
+  const put = (y) => `${y.q}\n${y.o.map((o, i) => `${'ABCD'[i]}. ${o}`).join('\n')}`, none = { main: '2. الجواب: B [1]' }, [x, z] = L, go = async (b) => { const r = await ask({ study: 1, ids: [], ...b }, none); return { ...r, models: seen.filter((c) => !/^Translate/.test(c.sys)).length }; };
+  const w = x.q.match(/[a-z]{7,}/)[0], slip = await go({ q: put({ ...x, q: x.q.replace(w, w.slice(0, 3) + 'qx'.replace(w[3], '')[0] + w.slice(4)) }) });
+  const real = (y) => ['hypotonic', 'hypertonic', 'nitrate', 'nitrite', 'typical', 'atypical'].includes(y), of = (a, b) => S.misread(a, b, real);
+  const new1 = 'Which vegetable is the sweetest of them?\nA. Onion\nB. Carrot\nC. Cucumber\nD. Radish', pg = await go({ q: `1. ${put(x)}\n2. ${new1}\n3. ${put(z)}`, some: 1 }), left = await go({ q: pg.rest.q }), all0 = await go({ q: `1. ${new1}\n2. ${new1}`, some: 1 });
+  const old = await go({ q: `1. ${put(x)}\n2. ${new1}` }), pic = await go({ q: 'حلهم', seen: `1. ${put(x)}\n2. ${new1}`, some: 1 });
+  // the browser's part: put together in the page's order, each line with its check
+  const src = fs.readFileSync(path.join(SRC, '../../../apps/web/src/lib/duck.js'), 'utf8'), inOrder = new Function(`${src.match(/export (function inOrder[\s\S]*?\n\})/)[1]}; return inOrder;`)(), m = { a: '1. a\n3. c\n2. b\nmore', chk: { lines: ['', '', 'ok', 'weak'] } };
+  inOrder(m);
+  return all({ slip: slip.by === 'solved' && slip.a.includes(x.o[x.a]) && !slip.models,
+    words: of('plasma protien binding', 'plasma protein binding') === 1 && of('a hypertonic drug solution', 'a hypotonic drug solution') < 0 && of('nitrite is reduced', 'nitrate is reduced') < 0 && of('typical antipsychotics act', 'atypical antipsychotics act') < 0 && of('it is absorbed', 'it is not absorbed') < 0 && of('half life 5 hours', 'half life 6 hours') < 0,
+    page: pg.by === 'solved' && /^1\. /m.test(pg.a) && /^3\. /m.test(pg.a) && !/^2\. /m.test(pg.a) && pg.rest.at.join() === '1' && pg.rest.in === 'q' && !pg.models, left: pg.rest.q.startsWith('2. Which vegetable') && !pg.rest.q.includes(x.q) && left.by !== 'solved',
+    none: all0.a === '' && !!all0.rest, old: old.by !== 'solved' && !old.rest, pic: pic.by === 'solved' && pic.rest.in === 'seen', order: m.a === '1. a\n2. b\nmore\n3. c' && m.chk.lines.join() === ',ok,weak,' });
 });
 
 await item(162, 'an allergy the small model made up for a question that names no drug is not believed, one to a brand is; «transmural» is no drug (2026-12-25)', async () => {
