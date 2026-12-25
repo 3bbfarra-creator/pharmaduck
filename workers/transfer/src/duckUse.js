@@ -50,7 +50,6 @@ async function realOf(env, id) {
 const ran = (env, id, day) => env.DB.prepare('INSERT OR IGNORE INTO duck_use (who, day, n) VALUES (?, ?, ?)').bind('!x:' + id, day, Math.floor(Date.now() / 60000));
 // may this request ask this model? Counted when it may
 export async function take(env, m, day, cap0) {
-  if (env.DRAIN && env.DRAIN.has(m.id)) { await env.DB.prepare('SELECT n FROM duck_use WHERE who = ? AND day = ?').bind('*' + m.id, day).first(); return false; }   // TEMPORARY: as if its day were over
   const u = env.U || {}, cap = Math.floor(cap0 * (+env.DUCK_SHARE || 1)), night = !!env.NIGHT, dev = u.kind === 'dev';
   const own = night ? PART.night : dev ? +env.DUCK_DEV_SHARE || 1 : 1;
   if (own < 1 && !(await up(env, (night ? '!night:' : '!dev:') + m.id, day, Math.max(1, Math.floor(cap * own))))) return false;

@@ -185,20 +185,6 @@ jobs:
             echo "$r" | grep -q '"error"' && ! echo "$r" | grep -q '"sim"' && sleep 20
           done
 
-      - name: TEMPORARY where the time goes
-        continue-on-error: true
-        working-directory: workers/transfer
-        run: |
-          key=$(openssl rand -hex 24); echo "::add-mask::$key"
-          printf %s "$key" | npx --yes wrangler@4 secret put DUCK_TRY -c wrangler.test.toml
-          sleep 8
-          npx --yes wrangler@4 d1 execute pharmaduck-test --remote --json -c wrangler.test.toml --command "SELECT who, day, n FROM duck_use WHERE (who LIKE '*%' OR who LIKE '!%') AND day >= date('now') ORDER BY who" | jq -c '.[0].results | map(.day[8:] + .who + "=" + (.n|tostring)) | join(" ")' | sed 's/^/BEFORE /'
-          KEY=$key BASE=$WORKER_URL node test/lat.mjs $(cat test/lat.run) || true
-      - name: TEMPORARY key away
-        if: always()
-        working-directory: workers/transfer
-        run: npx --yes wrangler@4 secret delete DUCK_TRY -c wrangler.test.toml < /dev/null || true
-
       # what each kind of request took from the models this week and when each ran out (src/duckUse.js): counters only, never a device or an account
       - name: Quack's use
         continue-on-error: true
