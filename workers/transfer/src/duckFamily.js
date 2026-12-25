@@ -138,11 +138,15 @@ const told = new Map();
 // a brand is in no list either: a thing that came after something he took is worth the reading
 const STORY = /allerg|(?<!\p{L})(?:ال)?(?:حساس|تحسس|يتحسس|بيتحسس|بتتحسس)|\b(?:after|when|once|got|gave|sent)\b|(?<!\p{L})(?:بعد|لما|من ورا|صار|صارت|بسبب)(?!\p{L})/iu;
 export const mayBeAllergic = (q) => { const s = ar(q); return Object.values(FAMS).some((f) => f[0].test(s)) || found(s).some((d) => famsOf(d.w).length) || STORY.test(s); };
-export const ALLERGY_SYS = `You read a pharmacy question, in English or in Arabic of any dialect, and say whether the patient in it had a bad reaction to a drug before (or is recorded as allergic to one, or was told to keep away from one or cannot take it, even when nobody knows why). A drug that treats the illness now, or that is only asked about, is not one. Reply with JSON only: {"to":"<the generic name in English of that drug, or its family (for a brand, what is in it), or empty when there is none>","quote":"<the words of the question that tell what happened to him, copied exactly, or empty when they do not say>","how":"severe | mild | unknown"}
+export const ALLERGY_SYS = `You read a pharmacy question, in English or in Arabic of any dialect, and say whether the patient in it had a bad reaction to a drug before (or is recorded as allergic to one, or was told to keep away from one or cannot take it, even when nobody knows why). A drug that treats the illness now, or that is only asked about, is not one. Reply with JSON only: {"to":"<the generic name in English of that drug, or its family (for a brand, what is in it), or empty when there is none>","word":"<the word of the question that names that drug or family, copied exactly, or empty when no word of it does>","quote":"<the words of the question that tell what happened to him, copied exactly, or empty when they do not say>","how":"severe | mild | unknown"}
 severe: anything of the breathing, the throat, swelling of the face, lips, tongue or eyes, hives or welts, low blood pressure, dizziness, collapse, fainting or shock, epinephrine given, a blistering or peeling skin, fever with organs involved, in whatever words, slang included. mild: he says what happened and it was only a small rash, itching or an upset stomach. unknown: allergic, or told to avoid it, but not what happened.`;
 export function tellAllergy(q, j) {
   const s = ar(q).trim(), to = ar((j && j.to) || '').trim();
   if (!s || !to || /^(?:none|empty|no)$/.test(to)) return;
+  // nothing here that the code knows as a drug or an allergy: a brand has its word in the question, or it was made up (2026-12-25: a
+  // question on bloody diarrhea was read as an NSAID allergy)
+  const word = ar(j.word || '').trim();
+  if (!mayBeAllergic(q) && !(word.length > 2 && s.includes(word))) return;
   const fams = new Set(Object.keys(FAMS).filter((k) => FAMS[k][0].test(to))), ids = new Map();
   found(to).forEach((d) => { if (!d.cls) ids.set(d.id, d.w); famsOf(d.w).forEach((k) => fams.add(k)); });
   // a family he does not name, when the question names another («كلوكساسيلين» was read as a cephalosporin): the one in the question
