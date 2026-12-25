@@ -17,7 +17,7 @@ const GROUPS = {
   renal: [new RegExp(`${word('كلي|كليه|كلاوي|كلوي|كلويه')}|renal|kidney|\\bckd\\b|crcl|egfr|dialysis`, 'iu'), 'لمريض الكلى', 'kidney disease'],
   liver: [/كبد|تشمع|hepati[c]|(?<!de)liver|cirrho/iu, 'لمريض الكبد', 'liver disease'],
   g6pd: [/g-?6-?pd|glucose[- ]6[- ]phosphate|favism|تفول|انيميا (?:ال)?فول/iu, 'لنقص G6PD', 'G6PD deficiency'],
-  hf: [/(?:heart|cardiac) failure|hfr?p?ef|(?<![a-z])chf(?![a-z])|(?:قصور|فشل|ضعف)(?: عضله)? (?:ب?ال)?قلب/iu, 'لمريض قصور القلب', 'heart failure'],
+  hf: [/(?:heart|cardiac) failure|hfr?p?ef|(?<![a-z])c?hf(?![a-z])(?!\s*(?:acid|burn|exposure))|(?:قصور|فشل|ضعف)(?: عضله)? (?:ب?ال)?قلب/iu, 'لمريض قصور القلب', 'heart failure'],
 };
 // the kidneys and the liver are also places a drug works in: only a patient with a disease of them counts
 const ILL = /مريض|مرضي|مرضا|قصور|فشل|عنده|عندها|معه|معها|patient|impair|failure|insuffic|disease|cirrho|ckd/i;
