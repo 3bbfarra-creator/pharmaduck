@@ -191,13 +191,15 @@ export async function prove(mode, raw, { secs, extra = [], topic = '', lang = ''
   // Arabic in a card asked for in English: the reviewer writes it in English, or it goes
   const toEn = new Set(lang === 'en' ? pts.map((p, i) => (!p.nofix && AR.test(p.t) ? i : -1)).filter((i) => i >= 0) : []);
   const raw1 = new Set(toEn);   // a correction that is the source's line pasted in: asked for again, then left out
-  const slides = mode === 'deckfill' ? A(j.slides).filter(Boolean) : [], off = new Set();
-  const offQ = slides.length ? `\n\n${OFF_SYS}\nالسلايدات:\n${slides.map((s, i) => `${i + 1}. ${S(s.t)}: ${A(s.pts || s.points).map((x) => S(x && (x.h || x.t || x))).join('، ').slice(0, 300)}`).join('\n')}` : '';
+  const alien = new Set(), slides = mode === 'deckfill' ? A(j.slides).filter(Boolean) : [], off = new Set();
+  const offQ = slides.length ? `\n\n${OFF_SYS}${topic ? `\nوكمان "alien":[أرقام النقاط من القائمة اللي فوق اللي بتحكي عن دوا تاني ما إله علاقة بموضوع العرض («${topic}»)، حتى لو صحيحة]، أو []. الدوا البديل أو المتداخل أو اللي بيتقارن معه إله علاقة.` : ''}\nالسلايدات:\n${slides.map((s, i) => `${i + 1}. ${S(s.t)}: ${A(s.pts || s.points).map((x) => S(x && (x.h || x.t || x))).join('، ').slice(0, 300)}`).join('\n')}` : '';
   if (lines.length) for (let k = 0; k < 2; k++) {
     const left = pts.map((_, i) => i).filter((i) => !v.has(i));
     // the second time only when the reviewer left a good part out (a reply cut short)
     if (!left.length || (k && left.length < pts.length * 0.15 && !raw1.size)) break;
     const got = readJson(await ask(proofPrompt(pts, lines, left) + (k ? '' : offQ) + (left.some((i) => toEn.has(i)) ? `\n\nالعرض بالإنجليزي وهاي النقاط مكتوبة عربي: ${left.filter((i) => toEn.has(i)).map((i) => i + 1).join('، ')}. حتى لو مثبتة، رجّع كل وحدة منها بـ fix مع سطورها، وt بالإنجليزي.` : '')));
+    // «Metformin is contraindicated below eGFR 30» in a deck on β-blockers (2026-12-25); the code sees that its drugs are not the topic's
+    if (got && !k) A(got.alien).forEach((x) => { const i = Math.floor(+x) - 1, p = pts[i], ds = p && subsOf(p.t); if (p && ds.size && !meet(ds, subsOf(topic))) alien.add(i); });
     if (got && !k) A(got.off).forEach((x) => { const y = slides[Math.floor(+x) - 1]; if (y) off.add(y); });
     if (got) { by = 1; verdicts(got, pts.length, lines).forEach((x, i) => { if (!left.includes(i)) return; if (toEn.has(i) ? x.is === 'ok' || (x.is === 'fix' && (AR.test(x.t) || x.t.includes('|'))) : x.is === 'fix' && !sameShape(pts[i].t, x.t)) raw1.add(i); else v.set(i, x); }); }
   }
@@ -208,6 +210,7 @@ export async function prove(mode, raw, { secs, extra = [], topic = '', lang = ''
   const strays = (p, t) => { if (!p.h || AR.test(p.t) !== AR.test(t)) return false; const now = subsOf(t), was = subsOf(`${p.h} ${p.t}`), a = wordsOf(p.t), b = wordsOf(t); return (top.size > 0 && now.size > 0 && !meet(now, top) && !meet(now, was)) || (a.size > 1 && ![...a, ...wordsOf(p.h)].some((w) => b.has(w))); };
   v.forEach((x, i) => { if (x.is === 'fix') { const h = pts[i].h, m = h && x.t.match(/^\[([^\]]+)\]\s*[:：]?\s*/); if (m && m[1].trim() === h) x.t = x.t.slice(m[0].length); if (strays(pts[i], x.t)) x.is = 'wrong'; } });
   const st = pts.map((p, i) => {
+    if (alien.has(i)) return { is: 'no' };
     const x = v.get(i);
     if (!x) return raw1.has(i) || moved(p, lines) ? { is: 'no' } : { is: 'unseen' };
     if (x.is === 'ok') return x.l.length && sameSubject(p, x.l) && (!p.num || sameNumbers(p, `${p.t}`, x.l, lines)) && !moved(p, lines) ? x : { is: 'no' };

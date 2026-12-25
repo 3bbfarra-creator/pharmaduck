@@ -47,6 +47,7 @@ function untex(x) {
 }
 export function tidyText(a) {
   return String(a)
+    .replace(/【(\d{1,2})[^】\n]*】/g, '[$1]')   // GPT-OSS's own marks
     // the model talking to itself: «Wait, let's check the exact options…»
     .replace(/(^|\n|[.!?:)]\s+)(?:wait|hold on|hmm+)\b[,.…][^\n]*/gi, '$1')
     .replace(/\$\$([^$]+)\$\$/g, (_, x) => untex(x)).replace(/\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)/g, (_, x, y) => untex(x || y))

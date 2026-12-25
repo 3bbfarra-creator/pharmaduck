@@ -2331,6 +2331,27 @@ await item(163, 'the 20 new allergy tellings, read whole (2026-12-25): «بال�
   return all({ aztreonam: !/aztreonam/i.test(z.a), asks: G.asksDrug(skin), strep: !N.subsOf('Streptococcal pharyngitis').size, drugs: N.subsOf('thiopental phenobarbital tramadol Inderal').size === 4, child: !G.groupsOf('a childhood history').length && G.groupsOf('a child of 4').includes('child'), same: !/Penicillin V/.test(G.groupGuard('Penicillin V is still an option [1].', [], [{ h: 'x', t: 'Penicillin V' }], '', red).a), lang: !/Alternative/.test(v.a) && /سطر تاني/.test(v.a) });
 });
 
+await item(164, 'a point on another drug leaves the deck even when a source says it; one the reviewer calls so by mistake stays (2026-12-25)', async () => {
+  const P = await import(path.join(SRC, 'duckProof.js')), secs = [{ h: 'Beta blockers', t: 'Propranolol slows the heart rate in angina patients.\nMetformin is contraindicated in severe renal impairment below 30.\nLabetalol is used in pregnancy hypertension.' }];
+  const raw = JSON.stringify({ slides: [{ n: 1, t: 'Special populations', pts: [{ h: 'Heart', t: 'Propranolol slows the heart rate in angina patients.' }, { h: 'Kidney', t: 'Metformin is contraindicated in severe renal impairment below 30.' }, { h: 'Pregnancy', t: 'Labetalol is used in pregnancy hypertension.' }] }] });
+  let asked = ''; const r = await P.prove('deckfill', raw, { secs, topic: 'propranolol and labetalol', ask: async (p) => { asked = p; return JSON.stringify({ p: [1, 2, 3].map((n) => [n, [1, 2, 3, 4]]), off: [], alien: [2, 3] }); } });
+  return all({ said: asked.includes('alien'), gone: !/Metformin/.test(r.a), stay: /Labetalol/.test(r.a) && /Propranolol/.test(r.a) });
+});
+
+await item(165, 'a card whose JSON nobody can read is written again and never kept; the plan is asked for titles only (2026-12-25)', async () => {
+  let n = 0; const good = JSON.stringify({ title: 'Loop diuretics', slides: [{ t: 'Mechanism' }, { t: 'Uses' }] }), bad = good.replace('"Uses"', '"Uses" \u0DC3\u0DB3');
+  const D9 = await import(pathToFileURL(path.join(SRC, 'duck.js')) + '?165');   // no model resting from an earlier check
+  const go = async (main) => { S = { main }; seen.length = 0; cache.clear(); use.clear(); const r = await D9.duck('/duck/ask', { id: 'dev1', q: 'plan', mode: 'deck', ids: near(/furosemide/i).slice(0, 2), find: 'loop diuretics' }, env(), Date.now(), '1.1.1.1', 'https://x'); return { ...r[1], kept: Array.from(cache.keys()).filter((k) => /duck\.cache\/(?!web|route|pick|lib)/.test(k)).length }; };
+  const a = await go(() => (n++ ? good : bad)), sys = seen.some((c) => /هلأ الخطة بس/.test(c.sys)), b = await go(bad);
+  return all({ again: a.a === good, sys, notKept: b.kept === 0 });
+});
+await item(166, 'an illness told inside the story of a reaction gets its own line of search; «add X to it» goes with the drug it was added to; a web page is quoted at the part on the two families (2026-12-25)', async () => {
+  const G = await import(path.join(SRC, 'duckGroup.js')), T = await import(path.join(SRC, 'duckTrust.js'));
+  const a = 'الأنسب Ceftriaxone مع azithromycin [1].\nإذا في شك بسلالة مقاومة، ممكن تضيف vancomycin معاه [2].', cut = 'إذا في شك بسلالة مقاومة، ممكن تضيف vancomycin معاه [2].';
+  return all({ line: /cellulitis/.test(G.illLine('خالتي من البنسلين نبضها صار ما ينمسك، ومعها هلأ التهاب بالجلد، شو الأنسب؟')), why: G.illLine('ليش التهاب الجلد بيوجع؟') === '', none: G.illLine('شو آلية الـ furosemide؟') === '',
+    add: !/vancomycin/.test(G.orphans(cut, a)), stays: G.orphans(a.replace(' مع azithromycin', ''), a).includes('vancomycin'), marks: T.tidyText('x【1】 y【3†L2】') === 'x[1] y[3]' });
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);
