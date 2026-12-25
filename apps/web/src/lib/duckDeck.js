@@ -68,7 +68,7 @@ export function newDeck(q, docName) {
   const n = countOf(q);
   return {
     id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
-    st: 'setup', topic: topicOf(q), n: n || 10, lang: 'en', aud: 'doc', det: 'm', who: '',
+    st: 'setup', topic: topicOf(q), n: n || 10, lang: /(?<!\p{L})(?:بال|ب|ال|لل)?عربي(?:ة|ه)?(?!\p{L})|\b(?:in|to) arabic\b/iu.test(q) ? 'ar' : 'en', aud: 'doc', det: 'm', who: '',
     doc: docName || '', theme: THEME_KEYS[Math.floor(Math.random() * THEME_KEYS.length)], des: freshDes('deck'), show: Object.fromEntries(SHOW.map((k) => [k, true])), hid: [], slides: {},
   };
 }

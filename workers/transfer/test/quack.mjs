@@ -2352,6 +2352,15 @@ await item(166, 'an illness told inside the story of a reaction gets its own lin
     add: !/vancomycin/.test(G.orphans(cut, a)), stays: G.orphans(a.replace(' مع azithromycin', ''), a).includes('vancomycin'), marks: T.tidyText('x【1】 y【3†L2】') === 'x[1] y[3]' });
 });
 
+await item(167, 'a deck asked for in Arabic is in Arabic; a slide on the classes that speaks of one drug is written again; «delivery» is no liver, and a web page\'s sentence is not told again as an option (2026-12-25)', async () => {
+  const D = await page('lib/duckDeck.js', "const freshDes = () => '', searchNotes = async () => [], fold = (x) => x, words = (x) => x.split(' ');"), P = await import(path.join(SRC, 'duckProof.js')), G = await import(path.join(SRC, 'duckGroup.js'));
+  const lang = (q) => D.newDeck(q).lang, secs = [{ h: 'Loop diuretics', t: 'Furosemide is given as tablets.\nFurosemide is sold as Lasix.\nBumetanide is more potent than furosemide.' }];
+  const deck = async (b) => (await P.prove('deckfill', JSON.stringify({ slides: [{ n: 1, t: 'Classification and Examples', pts: [{ h: 'Form', t: 'Furosemide is given as tablets.' }, { h: 'Name', t: b }] }] }), { secs, topic: 'loop diuretics', ask: async () => JSON.stringify({ p: [[1, [1, 2, 3, 4]], [2, [1, 2, 3, 4]]] }) })).rev.off || 0;
+  const web = G.groupGuard('Amoxicillin and gentamicin [1] are given.', ['child'], [{ k: 'web', h: 'Children: pneumonia', t: 'gentamicin in children with pneumonia and penicillin allergy' }], '', 'A child with penicillin allergy has pneumonia, which drug?');
+  return all({ ar: lang('بدي عرض بالعربي عن السكري') === 'ar', en: lang('اعمللي برزنتيشن عن loop diuretics') === 'en', one: (await deck('Furosemide is sold as Lasix.')) === 1, two: (await deck('Bumetanide is more potent than furosemide.')) === 0,
+    liver: !G.groupsOf('resuscitated at her first delivery, now ill').includes('liver') && G.groupsOf('a patient with liver disease').includes('liver'), web: !/is an option/i.test(web.a) });
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);

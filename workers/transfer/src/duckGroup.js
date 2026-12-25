@@ -15,7 +15,7 @@ const GROUPS = {
   lact: [/مرضع|رضاع|(?:^|\s)(?:ب)?ترضع|breast[- ]?fe|lactati|nursing (?:mother|woman|women)/iu, 'للمرضعة', 'breastfeeding'],
   child: [new RegExp(`${word('طفل|طفله|اطفال|رضيع|رضع|مولود|مواليد|اولاد')}|child(?!hood|birth|bearing)|p(?:a)?ediatric|infant|neonat|newborn`, 'iu'), 'للأطفال', 'children'],
   renal: [new RegExp(`${word('كلي|كليه|كلاوي|كلوي|كلويه')}|renal|kidney|\\bckd\\b|crcl|egfr|dialysis`, 'iu'), 'لمريض الكلى', 'kidney disease'],
-  liver: [/كبد|تشمع|hepati[c]|liver|cirrho/iu, 'لمريض الكبد', 'liver disease'],
+  liver: [/كبد|تشمع|hepati[c]|(?<!de)liver|cirrho/iu, 'لمريض الكبد', 'liver disease'],
   g6pd: [/g-?6-?pd|glucose[- ]6[- ]phosphate|favism|تفول|انيميا (?:ال)?فول/iu, 'لنقص G6PD', 'G6PD deficiency'],
   hf: [/(?:heart|cardiac) failure|hfr?p?ef|(?<![a-z])chf(?![a-z])|(?:قصور|فشل|ضعف)(?: عضله)? (?:ب?ال)?قلب/iu, 'لمريض قصور القلب', 'heart failure'],
 };
@@ -73,8 +73,8 @@ const OUT_OF = [[/aztreonam|tigemonam|monobactam/i, (w) => w.some((i) => i >= 1 
 const NOT_WHICH = /ليش|كيف|اعراض|علامات|سبب|\b(?:why|how|symptoms?|signs?|causes?|mechanism|cross-?\s?react\w*)\b/i;
 // told as a story, the reaction took the search and the illness was not found («clindamycin» is in the slides on skin infections; 2026-12-25):
 // one line of search on the illness itself, in the slides' words
-const ILL_EN = ['urinary tract infection', 'pneumonia', 'pharyngitis sinusitis otitis media', 'cellulitis skin infection', 'sexually transmitted infection', 'gastrointestinal infection', 'meningitis', 'dental infection'];
-export const illLine = (q) => { const l = illsOf(q); return l.length && !NOT_WHICH.test(ar(q)) ? `${ILL_EN[l[0]]} treatment antibiotic of choice in penicillin allergy` : ''; };
+const ILL_EN = ['urinary tract infection', 'pneumonia', 'pharyngitis otitis sinusitis', 'cellulitis', 'sexually transmitted infection', 'gastrointestinal infection', 'meningitis', 'dental infection'];
+export const illLine = (q) => { const l = illsOf(q); return l.length && !NOT_WHICH.test(ar(q)) ? `${ILL_EN[l[0]]} penicillin allergy` : ''; };
 export const asksDrug = (q) => drugAsked(q) || (illsOf(q).length > 0 && !NOT_WHICH.test(ar(q)) && allergyOf(q).any);
 /* The notes' own words for an allergic patient with this infection: first their row on this allergy («حساسية بنسلين | Doxycycline or
    clindamycin»), else the antibiotics they list for the infection which are not of that family or the one next to it */
@@ -438,7 +438,8 @@ export function groupGuard(a, groups, secs, own, asked) {
   const say = (d) => { const w = d.cls || d.w.replace('trimoxazole', 'TMP-SMX'); return /^[a-z]/.test(w) && !d.cls ? w[0].toUpperCase() + w.slice(1) : w; };
   const list = (ds, or) => { const l = Array.from(new Set(ds.map(say))); return l.length < 2 ? l.join('') : `${l.slice(0, -1).join(en ? ', ' : '، ')}${en ? (or ? ' or ' : ' and ') : or ? ' أو ' : ' و'}${l[l.length - 1]}`; };
   const retold = (s, ds) => {
-    const yes = ds.filter(({ d, r }) => r !== 'ban' && !d.cls && !allergen(d) && !cross(d, '') && ok(d) && !(isMine(d) && r !== 'offer')).map((x) => x.d), no = ds.filter(({ d, r }) => r === 'ban' && !(al.any && isAllergen(al, d)) && (never(d) || cross(d, ''))).map((x) => x.d);   // not one the sentence only seemed to forbid
+    // a web page's sentence is not told again as an option: «gentamicin», of newborns there, became a drug for a child's pneumonia (2026-12-25)
+    const yes = secs.some((x) => x.k === 'web') ? [] : ds.filter(({ d, r }) => r !== 'ban' && !d.cls && !allergen(d) && !cross(d, '') && ok(d) && !(isMine(d) && r !== 'offer')).map((x) => x.d), no = ds.filter(({ d, r }) => r === 'ban' && !(al.any && isAllergen(al, d)) && (never(d) || cross(d, ''))).map((x) => x.d);   // not one the sentence only seemed to forbid
     const who = [names, alN].filter(Boolean).join(and), refs = Array.from(new Set(s.match(/\[\d{1,2}\]/g) || [])).join('');
     return [yes.length ? (en ? `${list(yes, true)} ${new Set(yes.map(say)).size > 1 ? 'are options' : 'is an option'} in ${who}` : `${list(yes, true)} من الخيارات ${who}`) : '',
       no.length ? (en ? `${yes.length ? 'avoid' : 'Avoid'} ${list(no)}${yes.length ? '' : ` in ${who}`}` : `بنتجنّب ${list(no)}${yes.length ? '' : ` ${who}`}`) : ''].filter(Boolean).join(en ? '; ' : '، و') + (yes.length || no.length ? `${refs ? ' ' + refs : ''}.` : '');
