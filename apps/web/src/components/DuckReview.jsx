@@ -56,7 +56,7 @@ export default function DuckReview({ d, att, t, busy, route, setBusy, set, onSig
             {x.q && <blockquote dir="auto">{x.q}</blockquote>}
             <p dir="auto">{x.w}</p>
             {x.f && <p className="fix" dir="auto"><b>{T('fix')}</b> {x.f}</p>}
-            {(x.src || []).map((s, j) => (s.r ? <button type="button" key={j} onClick={() => onOpen(s.r)}><BookOpen size={13} aria-hidden="true" />{s.h}</button> : <span key={j} className="src"><BookOpen size={13} aria-hidden="true" />{s.h}</span>))}
+            {(x.src || []).map((s, j) => (s.r ? <button type="button" key={j} onClick={() => onOpen(s.r)}><BookOpen size={13} aria-hidden="true" />{s.s ? s.s + ' · ' : ''}{s.h}</button> : <span key={j} className="src"><BookOpen size={13} aria-hidden="true" />{s.s ? s.s + ' · ' : ''}{s.h}</span>))}
             {x.url && <a href={x.url} target="_blank" rel="noopener noreferrer"><ExternalLink size={13} aria-hidden="true" />{T('open')}</a>}
           </li>
         ))}
@@ -71,7 +71,7 @@ export default function DuckReview({ d, att, t, busy, route, setBusy, set, onSig
       {['big', 'mid', 'small'].map((s) => group(s, d.bad.filter((x) => x.s === s)))}
       {d.next.length > 0 && <section><h4>{T('next')}</h4><ul>{d.next.map((x, i) => <li key={i} dir="auto">{x}</li>)}</ul></section>}
       {r.all > 0 && <p className="pd-dk-dim">{T('refs', { ok: r.ok, all: r.all })}{r.skip + r.err > 0 ? ' ' + T('refsNo', { n: r.skip + r.err }) : ''}</p>}
-      <p className="pd-dk-dim">{d.unrev && v !== 'one' ? T('unrev') + ' ' : ''}{T('last')}</p>
+      <p className="pd-dk-dim">{d.unrev && d.bad.some((x) => !x.code) ? T('unrev') + ' ' : ''}{T('last')}</p>
       <div className="pd-dkc-acts"><button type="button" className="go" disabled={busy} onClick={onAgain}><RefreshCw size={14} />{T('again')}</button></div>
     </div>
   );
