@@ -7,7 +7,7 @@
    unregisters itself and reloads the page, so the site behaves as if this file never existed.
    (One visitor can also open https://pharmaduck.com/?nosw to remove it from their own browser.) */
 const KILL = false;
-const VERSION = 'v101e';   // v101e (2026-12-25): Quack — عرض انطلب بالعربي بيطلع بالعربي · v101d (2026-12-24): سؤالين مصحّحين بالكيمياء الدوائية 2 · v101c (2026-12-24): «افحص الموديلات» بيعرض وين بتروح حصة Workers AI · v101a (2026-12-24): حركات الواجهة وMega Duck و62 مشهد جديد بالشرح · v100l (2026-12-24): Quack — نص ملصوق بالرسالة بيتلخص من حاله · v100k: طلبات أقل للسيرفر — قائمة التحديات مرة وحدة، والمزامنة بتسأل كل 5 دقايق لما ما في جديد
+const VERSION = 'v101f';   // v101f (2026-12-25): Quack — سلايد المرض من فصله · عرض انطلب بالعربي بيطلع بالعربي · v101d (2026-12-24): سؤالين مصحّحين بالكيمياء الدوائية 2 · v101c (2026-12-24): «افحص الموديلات» بيعرض وين بتروح حصة Workers AI · v101a (2026-12-24): حركات الواجهة وMega Duck و62 مشهد جديد بالشرح · v100l (2026-12-24): Quack — نص ملصوق بالرسالة بيتلخص من حاله · v100k: طلبات أقل للسيرفر — قائمة التحديات مرة وحدة، والمزامنة بتسأل كل 5 دقايق لما ما في جديد
 
 const PAGES = `pd-pages-${VERSION}`;
 const ASSETS = `pd-assets-${VERSION}`;

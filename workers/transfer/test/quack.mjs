@@ -2361,6 +2361,13 @@ await item(167, 'a deck asked for in Arabic is in Arabic; a slide on the classes
     liver: !G.groupsOf('resuscitated at her first delivery, now ill').includes('liver') && G.groupsOf('a patient with liver disease').includes('liver'), web: !/is an option/i.test(web.a) });
 });
 
+await item(168, "a disease's slide is written from its chapter's own section («Management…» of peptic ulcer disease, 2026-12-25)", async () => {
+  globalThis.S168 = [{ c: 'القرحة الهضمية', ce: 'Peptic ulcer', ids: [994, 996, 1003], en: ['Definition & sites', 'Types & Zollinger–Ellison syndrome', 'Management & drug classes'] }];
+  const D = await page('lib/duckDeck.js', "const freshDes = () => '', chapters = async () => globalThis.S168, searchNotes = async (q, r, k) => k === 60 ? [{ i: 994, h: '', en: '', c: 'القرحة الهضمية', ce: 'Peptic ulcer' }] : [{ i: 996, h: '', en: '' }], fold = (x) => x, words = (x) => String(x).toLowerCase().split(/[^\\p{L}\\p{N}]+/u).filter(Boolean);");
+  const ids = await D.idsOf({ topic: 'peptic ulcer disease' }, [{ t: 'Management and Treatment Approaches', p: [] }]);
+  return all({ own: ids[0] === 1003, chapter: ids[1] === 994 });
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);
