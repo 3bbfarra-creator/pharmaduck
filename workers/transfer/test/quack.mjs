@@ -2348,7 +2348,7 @@ await item(165, 'a card whose JSON nobody can read is written again and never ke
 await item(166, 'an illness told inside the story of a reaction gets its own line of search; «add X to it» goes with the drug it was added to; a web page is quoted at the part on the two families (2026-12-25)', async () => {
   const G = await import(path.join(SRC, 'duckGroup.js')), T = await import(path.join(SRC, 'duckTrust.js'));
   const a = 'الأنسب Ceftriaxone مع azithromycin [1].\nإذا في شك بسلالة مقاومة، ممكن تضيف vancomycin معاه [2].', cut = 'إذا في شك بسلالة مقاومة، ممكن تضيف vancomycin معاه [2].';
-  return all({ line: /cellulitis/.test(G.illLine('خالتي من البنسلين نبضها صار ما ينمسك، ومعها هلأ التهاب بالجلد، شو الأنسب؟')), why: G.illLine('ليش التهاب الجلد بيوجع؟') === '', none: G.illLine('شو آلية الـ furosemide؟') === '',
+  return all({ throat: !/doxy/i.test(G.groupGuard('Doxycycline or Clindamycin are options [1].', [], [{ h: 'Pharyngitis, sinusitis', t: 'Penicillin allergy: Doxycycline or clindamycin' }], '', 'Penicillin allergy with a rash. Strep throat, options?').a), line: /cellulitis/.test(G.illLine('خالتي من البنسلين نبضها صار ما ينمسك، ومعها هلأ التهاب بالجلد، شو الأنسب؟')), why: G.illLine('ليش التهاب الجلد بيوجع؟') === '', none: G.illLine('شو آلية الـ furosemide؟') === '',
     add: !/vancomycin/.test(G.orphans(cut, a)), stays: G.orphans(a.replace(' مع azithromycin', ''), a).includes('vancomycin'), marks: T.tidyText('x【1】 y【3†L2】') === 'x[1] y[3]' });
 });
 
@@ -2359,6 +2359,13 @@ await item(167, 'a deck asked for in Arabic is in Arabic; a slide on the classes
   const web = G.groupGuard('Amoxicillin and gentamicin [1] are given.', ['child'], [{ k: 'web', h: 'Children: pneumonia', t: 'gentamicin in children with pneumonia and penicillin allergy' }], '', 'A child with penicillin allergy has pneumonia, which drug?');
   return all({ ar: lang('بدي عرض بالعربي عن السكري') === 'ar', en: lang('اعمللي برزنتيشن عن loop diuretics') === 'en', one: (await deck('Furosemide is sold as Lasix.')) === 1, two: (await deck('Bumetanide is more potent than furosemide.')) === 0,
     liver: !G.groupsOf('resuscitated at her first delivery, now ill').includes('liver') && G.groupsOf('a patient with liver disease').includes('liver'), web: !/is an option/i.test(web.a) });
+});
+
+await item(168, "a disease's slide is written from its chapter's own section («Management…» of peptic ulcer disease, 2026-12-25)", async () => {
+  globalThis.S168 = [{ c: 'القرحة الهضمية', ce: 'Peptic ulcer', ids: [994, 996, 1003], en: ['Definition & sites', 'Types & Zollinger–Ellison syndrome', 'Management & drug classes'] }];
+  const D = await page('lib/duckDeck.js', "const freshDes = () => '', chapters = async () => globalThis.S168, searchNotes = async (q, r, k) => k === 60 ? [{ i: 994, h: '', en: '', c: 'القرحة الهضمية', ce: 'Peptic ulcer' }] : [{ i: 996, h: '', en: '' }], fold = (x) => x, words = (x) => String(x).toLowerCase().split(/[^\\p{L}\\p{N}]+/u).filter(Boolean);");
+  const ids = await D.idsOf({ topic: 'peptic ulcer disease' }, [{ t: 'Management and Treatment Approaches', p: [] }]);
+  return all({ own: ids[0] === 1003, chapter: ids[1] === 994 });
 });
 
 const bad = rows.filter((r) => !r[2]);

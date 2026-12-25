@@ -146,11 +146,14 @@ const TITLE = { mech: /mechanis|mode of action|dynamics/i, class: /class|types|g
 const PLAIN = new Set(words('drug drugs agent agents inhibitor inhibitors blocker blockers agonist agonists antagonist antagonists treatment therapy disease system the and of in'));
 async function matesOf(topic, slides) {
   const tw = words(topic).filter((w) => !PLAIN.has(w)), re = slides.flatMap((s) => (s.p || []).map((x) => TITLE[x]));
-  if (!tw.length || !re.length) return [];
+  // a disease's slide has no such part: the chapter's section that shares a word of its title («Management…» was written from the
+  // section on Zollinger–Ellison alone, 2026-12-25)
+  const nw = slides.filter((s) => !(s.p || []).length).flatMap((s) => words(s.t).filter((w) => w.length > 3 && !tw.includes(w) && !PLAIN.has(w)));
+  if (!tw.length || !(re.length || nw.length)) return [];
   const l = (await chapters()).map((c) => ({ c, n: tw.filter((w) => words(`${c.c} ${c.ce}`).includes(w)).length })).filter((x) => x.n), top = Math.max(0, ...l.map((x) => x.n));
   // two chapters at most, or the word is everybody's
   const best = l.filter((x) => x.n === top);
-  return best.length > 2 ? [] : best.flatMap(({ c }) => c.ids.filter((_, k) => c.en.length === c.ids.length && re.some((r) => r.test(c.en[k]))));
+  return best.length > 2 ? [] : best.flatMap(({ c }) => c.ids.filter((_, k) => c.en.length === c.ids.length && (re.some((r) => r.test(c.en[k])) || words(c.en[k]).some((w) => nw.includes(w)))));
 }
 // what the worker looks for in the library: each slide's own subject
 export const lookOf = (d, slides) => slides.map((s) => `${d.topic} ${(s.p || []).map((x) => LOOK[x].split(' ').slice(0, 3).join(' ')).join(' ') || s.t}`.slice(0, 120));
@@ -162,7 +165,7 @@ export async function idsOf(d, slides = [], route = '', was = null) {
     // the sections named after the topic first: «β-blockers» itself came 12th, after every section that only mentions them
     const tw = words(d.topic), own = (x) => tw.length > 0 && tw.every((w) => words(`${x.h} ${x.en}`).includes(w));
     // …then the chapter named after it: «paracetamol toxicity» was written from tablets with codeine, not from the chapter on its poisoning (2026-12-24)
-    const pw = (t) => words(String(t || '').replace(/poisoning|تسم[ّ]?م|سم[ّ]?ي[ّ]?ة/gi, ' toxicity ')), cw = pw(d.topic), chap = (x) => cw.length > 1 && cw.every((w) => pw(`${x.c} ${x.ce}`).includes(w));
+    const pw = (t) => words(String(t || '').replace(/poisoning|تسم[ّ]?م|سم[ّ]?ي[ّ]?ة/gi, ' toxicity ').replace(/\bdis(?:ease|order)s?\b|(?<!\p{L})(?:ال)?(?:مرض|امراض|أمراض)(?!\p{L})/giu, ' ')), cw = pw(d.topic), chap = (x) => cw.length > 1 && cw.every((w) => pw(`${x.c} ${x.ce}`).includes(w));
     [...l[0].filter(own).slice(0, 4), ...l.flat().filter(chap).slice(0, 14)].forEach((x) => out.add(x.i));
     for (let k = 0; k < (was ? 8 : 6); k++) l.forEach((x) => x[k] && out.add(x[k].i));
     const all = Array.from(out);
