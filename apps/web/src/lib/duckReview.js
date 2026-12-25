@@ -5,7 +5,7 @@ import { currentAccount } from '@/lib/account';
 /* «راجعلي ملفي» (owner, 2026-12-25: «تقترح عليه شو يسوي وتقله اذا ملفه جاهز ولا لأ»): the student's file is cut into passages, each read for
    mistakes by the worker (workers/transfer/src/duckReview.js), then looked at as a whole, and its references are looked up. What code can
    tell is told by code: which page, a citation with no reference, a year to come, and the verdict itself (verdictOf).
-   d = { id, name, lang, slide, st: 'set' | 'run' | 'done', n: passages, bad, next, kind, refs: { all, ok, skip, err }, miss: [labels], unrev } */
+   d = { id, name, lang, slide, st: 'set' | 'run' | 'done', n: passages, bad, next, kind, refs: { all, ok, skip, err }, miss: [labels], unrev: some findings had no second model, lone: one model alone read some of it } */
 export const PART = 7000, PARTS_MAX = 16;
 const ASK_AR = /راجع|دق[ّ]?ق|صح[ّ]?حل|قي[ّ]?مل|(?:فيه|فيها|عنده?|لاقي|طلع|شوف)[^\n]{0,25}(?:أ|ا)?(?:غلاط|خطاء|غلط)|صح (?:و|أو|او|أم|ام) ?(?:ل[أا]|لا|غلط|خط[أا])|جاهز|شو ر[أا]يك|[أا]عطيني ملاحظات|زابط|بيزبط ولا/;
 const WORK = /ملف|بحث|بروبوزال|بروبوزل|مقترح|تقرير|ريبورت|واجب|وظيف|مشروع|ملخص|شغل|حل[يّ]|سلايد|عرض|رسال|كتابت|نص|(?:^|\s)هاد|(?:^|\s)ه?ال/;
@@ -79,7 +79,7 @@ export const refFault = (ref, r, en) => {
   const put = (s) => s.replace('{t}', (r.hit || {}).t || '').replace('{y}', (r.hit || {}).y || '');
   return { s: x[0], k: 'cite', q: ref.slice(0, 160), w: put(x[en ? 3 : 1]), f: x[en ? 4 : 2], code: 1, ...(r.v === 'none' ? { un: 1 } : {}), ...(r.hit && r.hit.url ? { url: r.hit.url } : {}) };
 };
-const RANK = { big: 0, mid: 1, small: 2 };
+const AR = /[\u0600-\u06FF]/, RANK = { big: 0, mid: 1, small: 2 };
 // two texts on the same thing: the shorter one's words are mostly in the other. One sentence may hold two different mistakes
 const ws = (s) => new Set(String(s).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 3));
 const alike = (a, b, least = 0.4) => { const x = ws(a), y = ws(b), n = Math.min(x.size, y.size); return n > 0 && [...x].filter((w) => y.has(w)).length / n >= least; };
@@ -88,8 +88,10 @@ const bits = (q) => String(q).split(/\.{3}|…/).map(flat).filter((x) => x.lengt
 export function merge(list, pages) {
   const P = pages.map(flat), out = [];
   for (const x of list) {
-    const a = flat(x.q), A = bits(x.q), y = out.find((o) => (x.t ? o.t && alike(x.t, o.t, 0.5) : bits(o.q).some((b) => A.some((c) => c.includes(b) || b.includes(c))) && (o.code || alike(x.w, o.w))));
-    if (y) { if (RANK[x.s] < RANK[y.s] && !x.un) y.s = x.s; continue; }
+    const a = flat(x.q), A = bits(x.q), y = out.find((o) => (x.t && o.t ? alike(x.t, o.t, 0.5) : x.t || o.t ? alike(x.q || o.q, `${x.t || o.t} ${x.t ? x.w : o.w}`, 0.6)
+      : bits(o.q).some((b) => A.some((c) => c.includes(b) || b.includes(c))) && (o.code || (x.k === o.k && x.k !== 'match') || alike(x.w, o.w))));
+    if (y) {
+      if (AR.test(x.w) && !AR.test(y.w) && !y.code) Object.assign(y, { w: x.w, f: x.f }); if (RANK[x.s] < RANK[y.s] && !x.un) y.s = x.s; continue; }
     const at = a && pages.length > 1 ? P.findIndex((p) => p.includes(a.slice(0, 40))) : -1;
     out.push({ ...x, ...(at >= 0 ? { at: at + 1 } : {}) });
   }
@@ -97,7 +99,7 @@ export function merge(list, pages) {
 }
 // part: some of it was not read, so nobody can say · no: something serious · near: only things to fix or to make sure of · one: nothing found, but by one
 // model alone · yes: two of them found nothing that should hold it back
-export const verdictOf = (d) => (d.bad.some((x) => x.s === 'big' && !x.un) ? 'no' : (d.miss || []).length ? 'part' : d.bad.some((x) => x.s !== 'small') ? 'near' : d.unrev ? 'one' : 'yes');
+export const verdictOf = (d) => (d.bad.some((x) => x.s === 'big' && !x.un) ? 'no' : (d.miss || []).length ? 'part' : d.bad.some((x) => x.s !== 'small') ? 'near' : d.lone ? 'one' : 'yes');
 // for the questions after it («ليش النقطة 3 غلط؟»): the numbers are the card's
 export const reviewText = (d) => (d.st !== 'done' ? '' : `[راجعت ملف «${d.name}»، النتيجة: ${verdictOf(d)}]\n${d.bad.map((x, i) => `${i + 1}. ${x.q ? `«${x.q}»: ` : x.t ? `ناقص ${x.t}: ` : ''}${x.w} الحل: ${x.f}`).join('\n')}`);
 
@@ -115,7 +117,7 @@ export async function runReview(d, a, route, set, say) {
     const f = partsOf(a.pages), ps = f.parts.slice(0, PARTS_MAX), one = ps.length === 1, L = (p) => (a.pages.length > 1 ? `${p.a + 1}${p.b > p.a ? `–${p.b + 1}` : ''}` : '');
     set((x) => ({ ...x, st: 'run' }));
     const got = [], miss = f.parts.slice(PARTS_MAX).map(L);
-    let stop = null, done = 0, unrev = 0, whole = null;
+    let stop = null, done = 0, unrev = 0, lone = 0, whole = null;
     const send = async (b) => {
       for (let k = 0; ; k++) try { return await post('/duck/review', { ...who, name: d.name, lang: d.lang, ...b }); } catch (e) { if (e.code !== 'busy' || k > 1) throw e; await wait(k ? 35000 : 15000); }
     };
@@ -149,8 +151,10 @@ export async function runReview(d, a, route, set, say) {
       if (got.some(Boolean)) { say('whole'); await all({ dig: ps.map((p, i) => (got[i] ? `[${L(p) || i + 1}] ${got[i].dig || p.t.slice(0, 500)}` : '')).filter(Boolean).join('\n\n') + end }); }
     }
     if (!got.some(Boolean) && !whole) throw stop || Object.assign(new Error('busy'), { code: 'busy' });
+    // a short file is read twice as it is: as a passage and as a whole, by two models or by one
+    lone = one ? !(whole && got[0] && (whole.by !== got[0].by || !whole.unrev || !got[0].unrev)) : unrev;
     say('refs'); await looking;
     const bad = merge([...((whole || {}).bad || []), ...got.filter(Boolean).flatMap((r) => r.bad), ...citeFaults(f, en), ...rb], a.pages);
-    set((x) => ({ ...x, st: 'done', bad, next: ((whole || {}).next || []).filter((s) => !bad.some((b) => alike(s, `${b.t || ''} ${b.w} ${b.f}`, 0.6))), kind: (whole || {}).kind || '', refs, miss: miss.filter(Boolean).concat(miss.some((m) => !m) ? ['*'] : []), ...(unrev ? { unrev: 1 } : {}) }));
+    set((x) => ({ ...x, st: 'done', bad, next: ((whole || {}).next || []).filter((s) => !bad.some((b) => alike(s, `${b.t || ''} ${b.w} ${b.f}`, 0.6))), kind: (whole || {}).kind || '', refs, miss: miss.filter(Boolean).concat(miss.some((m) => !m) ? ['*'] : []), ...(unrev ? { unrev: 1 } : {}), ...(lone ? { lone: 1 } : {}) }));
   } catch (e) { set((x) => ({ ...x, st: 'set' })); throw e; } finally { running.delete(d.id); }
 }
