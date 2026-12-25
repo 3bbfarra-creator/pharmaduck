@@ -71,6 +71,10 @@ const OUT_OF = [[/aztreonam|tigemonam|monobactam/i, (w) => w.some((i) => i >= 1 
 // an infection, in a patient with an allergy: the drug is what he asks for, however he says it («بشو نعالجه», «شو بتاخد»), unless he asks
 // why, how or for the signs
 const NOT_WHICH = /ليش|كيف|اعراض|علامات|سبب|\b(?:why|how|symptoms?|signs?|causes?|mechanism|cross-?\s?react\w*)\b/i;
+// told as a story, the reaction took the search and the illness was not found («clindamycin» is in the slides on skin infections; 2026-12-25):
+// one line of search on the illness itself, in the slides' words
+const ILL_EN = ['urinary tract infection', 'pneumonia', 'pharyngitis sinusitis otitis media', 'cellulitis skin infection', 'sexually transmitted infection', 'gastrointestinal infection', 'meningitis', 'dental infection'];
+export const illLine = (q) => { const l = illsOf(q); return l.length && !NOT_WHICH.test(ar(q)) ? `${ILL_EN[l[0]]} treatment antibiotic of choice in penicillin allergy` : ''; };
 export const asksDrug = (q) => drugAsked(q) || (illsOf(q).length > 0 && !NOT_WHICH.test(ar(q)) && allergyOf(q).any);
 /* The notes' own words for an allergic patient with this infection: first their row on this allergy («حساسية بنسلين | Doxycycline or
    clindamycin»), else the antibiotics they list for the infection which are not of that family or the one next to it */
@@ -192,6 +196,8 @@ const NEAR = { pen: ['ceph'], ceph: ['pen'], penem: ['pen', 'ceph'] };
 // «→Has no cross-reactivity with penicillin or cephalosporins», of aztreonam: both families are what it is not close to, so it says nothing
 // of the two together (the live site gave it as the reason a cephalosporin is fine after anaphylaxis, 2026-12-23)
 const NOX = /(?:\bno|\bnot|n't|without|lacks?|ما (?:في|اله|الها|عنده|عندها|ب\S+)|بدون|لا \S+|ليس (?:له|لها|هناك|بين\S*))\s+(?:\S+\s+){0,3}\(?(?:cross|\S*تصالب|\S*متصالب)|cross[- ]?\S*\s+(?:\S+\s+){0,4}(?:not|unlikely|لا|ما|غير)(?![\p{L}])/iu, NOX_WITH = /(?:\bno|without|lacks?|ما (?:في|اله|الها)|بدون|لا يوجد|ليس له)\s+(?:\S+\s+){0,3}(?:cross[- ]?\S*|تصالب\S*)\s+(?:with|to|مع)(?![\p{L}])/iu;
+// a page of the web comes as one long line: the part that speaks of the two, not its head
+const around = (u) => { const from = Math.max(0, u.search(XTALK) - 140), t = u.slice(from, from + 300); return (from ? '…' + t.replace(/^\S*\s/, '') : t).replace(/\s+\S*$/, '') + '…'; };
 export function crossSays(al, secs, w = '') {
   let best = null;
   for (const k of crossFams(al)) secs.forEach((d, n) => String(d.t || '').split(/\n|(?<=[.؛])\s+/).forEach((u) => {
@@ -237,7 +243,7 @@ export function cautions(a, groups, secs, asked, crossed = []) {
   const near = [...crossed, ...offered(a, asked).map((d) => d.w).filter((w) => crossOf(al, w).length)];
   if (near.length && !lines.some((l) => XTALK.test(ar(l)) && /\[\d/.test(l) && near.some((w) => spots(l, w).length || saysFam(w, l)) && !crossed.length)) {
     const en = lead === 'Note', x = near.map((w) => crossSays(al, secs, w)).find(Boolean), kin = al.name(en)[0], l = Array.from(new Set((near.some((w) => !/s$|^cephalospor/i.test(w)) ? near.filter((w) => !/^(?:cephalospor\w*|cefalosporins|penicillins)$/i.test(w)) : near.map((w) => (/^cephalospor/i.test(w) ? 'cephalosporins' : w))).map((w) => w[0].toUpperCase() + w.slice(1)))).join(en ? ', ' : '، ');
-    const say = x ? `«${(x.u.length > 300 ? x.u.slice(0, 300).replace(/\s+\S*$/, '') + '…' : x.u).replace(/\[\d+\]|\(#[^)]*\)/g, '').replace(/^[\s•*-]+/, '')}» [${x.n + 1}]` : '';
+    const say = x ? `«${(x.u.length > 300 ? around(x.u) : x.u).replace(/#+\s/g, '').replace(/\[\d+\]|\(#[^)]*\)/g, '').replace(/^[\s•*-]+/, '')}» [${x.n + 1}]` : '';
     // the answer says itself that they are out
     const says = lines.some((x) => { const ds = found(x), rs = rolesOf(x, ds); return near.every((w) => ds.some((y, i) => rs[i] === 'ban' && (idOf(y.w) === idOf(w) || (y.cls && saysFam(w, y.cls))))); });
     if (al.near && says && !say) return Array.from(new Set(out));
@@ -270,10 +276,11 @@ export function startsHere(a) {
    stays only when what stood before it in the first answer still stands before it. */
 const BACK = /^(?:\*\*)?(?:(?:and|but|so|then|also|thus|therefore|however|moreover|additionally|in addition)?,?\s*(?:it|its|this|these|those|they|their|them|such|which|that|who|making|making it|being|as (?:it|they|this)|because (?:it|they|of)|since (?:it|they|this)|due to its)(?![a-z])|و?(?:هو|هي|هاد|هاي|هذا|هذه|هدول|ذلك|مما|لانه|لانها|لانهم|كونه|كونها|حيث|اللي|الذي|التي|جرعته|جرعتها|فعاليته|فعاليتها)(?![\p{L}])|ف(?:هو|هي)(?![\p{L}]))/iu;
 const bareOf = (t) => ar(t).toLowerCase().replace(/\[\d+\]/g, '').replace(/[^\p{L}\p{N}]+/gu, '');
+const ADDS = /(?:^|\s)(?:ممكن |بنقدر |بتقدر |ف|و)*(?:ن|ت|ي|بن|بت|بي)?(?:ضيف|ضاف)\S*\s.*?(?:معاه|معه|معها|اله|عليه)(?!\p{L})|\badd(?:ed|ing)?\b.*?\b(?:to|with) (?:it|this)\b/iu;
 export function orphans(now, first) {
   if (now === first) return now;
   const was = bareOf(first);
-  let before = '';
+  let before = '', named = false;
   return String(now).split('\n').flatMap((l) => {
     const head = (l.match(/^\s*(?:[-•*]\s+|\d{1,2}[.)]\s+)?/) || [''])[0];
     let hit = false;
@@ -284,7 +291,10 @@ export function orphans(now, first) {
         // a line's own note («انتبه: …») is not in the first answer: not judged
         if (at > 0 && was.slice(Math.max(0, at - 10), at) !== before.slice(-Math.min(10, at))) { hit = true; return false; }
       }
-      before += x; return true;
+      // «ممكن تضيف vancomycin معاه»: the drug it is added to was taken out (2026-12-25)
+      const ds = found(c);
+      if (!named && ds.length && ADDS.test(ar(c)) && found(first)[0].id !== ds[0].id) { hit = true; return false; }
+      named = named || ds.length > 0; before += x; return true;
     }).join(' ').replace(/[،,]\s*((?:\[\d+\]\s*)*)$/, '. $1').trim();
     return hit && !kept.replace(/\[\d+\]|[\s.،,]/g, '') ? [] : [hit ? head + kept : l];
   }).join('\n');

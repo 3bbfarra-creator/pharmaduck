@@ -40,7 +40,7 @@ import { brief as sumUp, BRIEF_MAX } from './duckBrief.js';
 import { applyVer, lineCheck, numCheck, riskyOf, doseTalk, caseOf, pickOf, VERIFY_LIGHT, VERIFY_SYS, verifyPrompt, verifyOf, semantic, embedMissing, flat, hashes, ensureTrust, fixKey, fixOf, tidyRefs, tidyText, strayWords, dropWords, MINE, noRefs, hasRefs, plainSay, manyAsked, tagged, noTag, hollow, dropWeak, recount } from './duckTrust.js';
 import { spell } from './duckSay.js';
 import { doseGuard, isDoseNote as isDose1, isCutNote, hasAmount } from './duckDose.js';
-import { groupGuard, groupsOf, isGroupNote, missed as unsaid, groupEn, groupAr, cautions, silent, speaksOf, offersAny, hasChoice, noAlt, isSpecial, crossSays, startsHere, orphans, asksDrug, fromNotes, noNotes, drugFirst, illsOf, condsOf, isInfection } from './duckGroup.js';
+import { groupGuard, groupsOf, isGroupNote, missed as unsaid, groupEn, groupAr, cautions, silent, speaksOf, offersAny, hasChoice, noAlt, isSpecial, crossSays, startsHere, orphans, asksDrug, illLine, fromNotes, noNotes, drugFirst, illsOf, condsOf, isInfection } from './duckGroup.js';
 import { ALLERGY_SYS, allergyOf, crossFams, mayBeAllergic, tellAllergy, unreadAllergy } from './duckFamily.js';
 import { answered, blockOf, inStory, offOptions, asksOf, batchOf, blocksOf, joined, leftOut, markedLine, judge, markedOf, noRight, optionsOf, pickedOf, newIn, noItem, noPart, numbered, PAGE_ASK, pageOf, unanswered } from './duckParts.js';
 import { prove, needsProof, PROOF_SYS, readJson } from './duckProof.js';
@@ -1873,7 +1873,8 @@ async function duckOf(path, body, env, now, ip, origin) {
       }
       // a picture with several questions is searched one question at a time, or the first one's subject takes every place
       const asked = seen.split(/\n(?=\W*(?:question|q|سؤال|السؤال)?\s*\d{1,3}\s*(?:[.):-]|\n))/i).map((x) => norm(x).slice(0, 500)).filter((x) => x.length > 30);
-      found = await find(env, origin, { pids: Array.isArray(body.pids) ? body.pids : [], few: !body.old && !riskyOf('', `${q} ${mean}`) && !caseOf(q) && !body.hard && optionsOf(q).length < 3, q: sq, parts: parts.length || asked.length < 2 ? parts : asked.slice(0, 4), ids, page: page.map((x) => withCase(x.t.replace(/\s[a-e][.)]\s*(?:true|false)\b/gi, ''))), more: [page.length ? '' : seen, file ? partOf(file.t, q, 800) : ''].filter(Boolean).join('\n') });
+      const illQ = !page.length && !seen && asksDrug(q) && mayBeAllergic(q) ? illLine(q) : '';
+      found = await find(env, origin, { pids: Array.isArray(body.pids) ? body.pids : [], few: !body.old && !riskyOf('', `${q} ${mean}`) && !caseOf(q) && !body.hard && optionsOf(q).length < 3, q: sq, parts: illQ ? [illQ, ...parts] : parts.length || asked.length < 2 ? parts : asked.slice(0, 4), ids, page: page.map((x) => withCase(x.t.replace(/\s[a-e][.)]\s*(?:true|false)\b/gi, ''))), more: [page.length ? '' : seen, file ? partOf(file.t, q, 800) : ''].filter(Boolean).join('\n') });
     } catch (e) { ids = ids.slice(0, MAX_IDS); /* the word search alone */ }
   }
 
@@ -1913,7 +1914,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
   // v38: from before noRight(), 2026-12-24. v34: from before a source's «ممنوع» won, 2026-12-24. v33: answers kept without their sources, from before the exams left the library (2026-12-23), are not met again
-  const ck = await sha('v41|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v42|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = env.EXAM || (body && body.fresh) ? null : await cache.match(key);
   if (hit) { const j = await hit.json(); env.U.how = 'word'; return [200, { src, ...j, cached: true }]; }
@@ -1926,7 +1927,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   const mode0 = body && body.mode;
   // what a student hands in or reads out is written by the rules of humanize.js; its language as the card says it, else both
   const prose = PROSE_MODES.has(mode0), hum = prose ? humanRules(['en', 'ar'].includes(body.lang) ? body.lang : '') : '';
-  const sys = mode0 === 'deck' || mode0 === 'deckfill' ? DECK_SYS + (hum && `\n${hum}`) : isJson(mode0) ? TOOL_SYS + (hum && `\n${hum}`) : hum ? `${SYSTEM}\n${hum}` : null;
+  const sys = mode0 === 'deck' || mode0 === 'deckfill' ? DECK_SYS + (mode0 === 'deck' ? '\nهلأ الخطة بس: العناوين بالصيغة المطلوبة، بدون نقاط ولا lay ولا notes ولا src. النقاط بتنكتب بعدين.' : '') + (hum && `\n${hum}`) : isJson(mode0) ? TOOL_SYS + (hum && `\n${hum}`) : hum ? `${SYSTEM}\n${hum}` : null;
   // the checks of a part of the proposal share one 20 s, whatever they ask: what they did not reach stays as code left it
   let checksEnd = 0;
   const partAsk = async (s, p) => { checksEnd = checksEnd || Date.now() + 20000; const ms = checksEnd - Date.now(); return ms > 1000 ? freeAsk(env, day, ms)(s, p) : null; };
@@ -1986,6 +1987,13 @@ async function duckOf(path, body, env, now, ip, origin) {
   const steps = [];
   const cut = isJson(mode0) ? { a: got.a, raw: '' } : cutCheck(got.a);
   let raw = cut.a.slice(0, deck ? 16000 : 4000);
+  // a card nobody can read: another provider writes it once more, and it is never kept (2026-12-25: a plan with a stray word in its JSON was,
+  // so every try gave it back)
+  if (isJson(mode0)) {
+    let j = readJson(raw);
+    if (!j && mode0 !== 'pwrite') { const g2 = await ask({ more: 'رجّع JSON صالح بس.' }, big, max, { strong, mine: !!(file || seen), skip: new Set([got.p]), hedge: HEDGE_JSON }), j2 = g2 && readJson(g2.a); if (j2) { got = g2; j = j2; } }
+    if (j) raw = JSON.stringify(j); else keep = false;
+  }
   if (!isJson(mode0)) {
     raw = tidyText(raw).split(PICKED).join('');
     // a word in a script nobody used here: another provider writes it once more; when it can't, the word goes
