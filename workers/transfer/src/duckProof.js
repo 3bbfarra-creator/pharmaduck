@@ -235,6 +235,8 @@ export async function prove(mode, raw, { secs, extra = [], topic = '', lang = ''
   // a slide's sources are the ones its points were proven from
   if (by && mode === 'deckfill') A(j.slides).forEach((s) => { if (s) s.src = []; });   // one with nothing proven names no source
   used.forEach((u, s) => { if (u.size) s.src = Array.from(u).sort((a, b) => a - b); });
+  // a slide on the classes or the examples that speaks of one drug alone («Furosemide… Lasix… tablets», 2026-12-25) is written again
+  if (by) slides.forEach((x) => { const ds = subsOf(A(x.pts || x.points).map((y) => (y ? `${S(y.h)} ${S(y.t || y)}` : '')).join('\n')); if (/classif|\btypes\b|examples|generations|تصنيف|أنواع|انواع|أمثلة/i.test(S(x.t)) && ds.size === 1 && A(x.pts || x.points).length > 1) off.add(x); });
   if (mode === 'deckfill') { if (off.size) { rev.off = off.size; rev.cut += off.size; } j.slides = A(j.slides).filter((s) => s && !off.has(s) && A(s.pts || s.points).length); }
   if (mode === 'sum') j.secs = A(j.secs).filter((s) => s && (A(s.pts).length || (s.table && A(s.table.rows).length)));
   if (mode === 'poster') j.secs = A(j.secs).filter((s) => s && A(s.pts).length);
