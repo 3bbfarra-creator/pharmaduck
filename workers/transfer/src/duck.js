@@ -42,7 +42,7 @@ import { spell } from './duckSay.js';
 import { doseGuard, isDoseNote as isDose1, isCutNote, hasAmount } from './duckDose.js';
 import { groupGuard, groupsOf, isGroupNote, missed as unsaid, groupEn, groupAr, cautions, silent, speaksOf, offered, offersAny, hasChoice, noAlt, isSpecial, crossSays, startsHere, orphans, asksDrug, illLine, fromNotes, noNotes, drugFirst, illsOf, condsOf, isInfection } from './duckGroup.js';
 import { ALLERGY_SYS, allergyOf, crossFams, mayBeAllergic, tellAllergy, unreadAllergy } from './duckFamily.js';
-import { answered, blockOf, inStory, offOptions, asksOf, batchOf, blocksOf, joined, leftOut, markedLine, judge, markedOf, noRight, optionsOf, stemOf, pickedOf, newIn, noItem, noPart, numbered, PAGE_ASK, pageOf, unanswered } from './duckParts.js';
+import { answered, blockOf, covered, inStory, offOptions, asksOf, batchOf, blocksOf, joined, leftOut, markedLine, judge, markedOf, noRight, optionsOf, stemOf, pickedOf, newIn, noItem, noPart, numbered, PAGE_ASK, pageOf, unanswered } from './duckParts.js';
 import { prove, needsProof, PROOF_SYS, readJson } from './duckProof.js';
 import { subsOf } from './duckNames.js';
 import { ddiTable, ddiNames, ddiPairs, ddiSecs, ddiAnswer, ddiAsk, withAdvice, noStop, whichOne, whichAsk } from './duckDdi.js';
@@ -824,7 +824,8 @@ const routeSmart = (env, day, why = [], pre = 'rs:') => async (sys, text) => {
 
 // opt.strong (owner's step 5): a dose, a calculation, an interaction or a patient goes first to the stronger models, Gemini Flash
 // thinking, then the big open ones · opt.mine: it carries a student's file or picture, so no `open` provider · opt.skip: providers not to ask (the verifier is never the answer's own provider)
-const STRONG = ['gemini2', 'openrouter', 'groq2', 'gemini', 'openrouter2'];
+// GPT-OSS first, Google's 20 a day and OpenRouter last (owner, 2026-12-25): they were silent or busy 3 s each, and it wrote the answer anyway
+const STRONG = ['groq2', 'gemini', 'openrouter2', 'gemini2', 'openrouter'];
 // a hard question with no risk in it (a case, a comparison, a tricky MCQ; owner, 2026-12-22) goes to strong models that read text:
 // Google's 20-a-day ones are left for the drawings (owner, 2026-12-23), and come last here
 // Flash-Lite third (owner, 2026-12-23): the others were busy or silent, and a hard question took 13 s, 10 of them waiting
@@ -972,6 +973,10 @@ async function keyCheck(env, body, day, ip) {
 const ranOf = (e) => (e && e.name === 'TimeoutError' ? 'slow' : e && e.quota && e.quota.per === 'min' ? 'min' : e && [429, 503].includes(e.status) ? (modelErr(e) ? 'busy' : 'day') : e && e.status === 402 ? 'paid' : e && [401, 403].includes(e.status) ? 'key' : e && e.status === 404 ? 'gone' : 'err');
 // what each model was sent, in letters: goes back with a reply that asks for it (`tk`), for measuring
 const heft = (env, id, sys, p) => { const t = env.U && (env.U.tk = env.U.tk || {}); if (t) t[id] = [((t[id] || [])[0] || 0) + 1, ((t[id] || [])[1] || 0) + String(sys).length + String(p).length]; };
+export const afterOwn = (order, { after, strong }) => {
+  const near = after === 'gemini' && strong === 'check' ? order.filter((x) => x.id === 'gemini31') : [], rest = order.filter((x) => x.p !== after), k = near.length ? rest.filter((x) => CHECKERS.includes(x.id)).length : 0;
+  return [...rest.slice(0, k), ...near, ...rest.slice(k), ...order.filter((x) => x.p === after && !near.includes(x))];
+};
 async function answer(env, day, prompt, img, sys, big, max = 1800, opt = {}) {
   if (env.OWN) {
     const g = await ownAnswer(env, prompt, img, sys, big, max, opt);
@@ -1048,8 +1053,9 @@ async function answer(env, day, prompt, img, sys, big, max = 1800, opt = {}) {
   };
   // `after`: the writer's own provider comes last. Its other models used to be left out, and once the other providers' day was over nobody
   // reviewed what Gemini wrote (17 of 20 answers on an allergy, 2026-12-24)
+  // but 3.1 Flash-Lite comes right after Groq's: with Groq's day over, the others were waited for up to 7 s and mostly had nothing (owner, 2026-12-25)
   const order = env.NIGHT ? env.NIGHT.map((id) => CHAIN.find((x) => x.id === id)) : orderOf(opt.strong);
-  for (const m of [...(opt.after ? [...order.filter((x) => x.p !== opt.after), ...order.filter((x) => x.p === opt.after)] : order), null]) {
+  for (const m of [...(opt.after ? afterOwn(order, opt) : order), null]) {
     if (m) {
       if ((opt.until && Date.now() > opt.until) || Date.now() >= end) break;
       on.set(m.id, one(m).then((got) => ({ id: m.id, got })));
@@ -2215,7 +2221,7 @@ async function duckOf(path, body, env, now, ip, origin) {
         const of = (x) => { const was = blockOf(page, b, x), now = blockOf(gone, t2, x); return !gone.includes(x) ? was : told(x, now) ? now : answered(x, was, isGroupNote, true) ? was : noItem(x, en || isEn(q)); };
         b = [...blocksOf(page, b).filter((y) => !y[0]).map((y) => y[1].trim()), ...page.map(of)].filter(Boolean).join('\n');
       }
-      const left = !page.length && joined(q, parts) && !own && !(asksDrug(q) && offersAny(b, qx) && asksOf(q).length < 2) ? (await lap('parts', leftOut(env, q, b))).filter((x) => !(al && al.any && inStory(q, x))) : [];
+      const left = !page.length && joined(q, parts) && !own && !(asksDrug(q) && offersAny(b, qx) && asksOf(q).length < 2) ? (await lap('parts', leftOut(env, q, b))).filter((x) => !(al && al.any && inStory(q, x)) && (risky || !covered(x, b))) : [];
       if (left.length) {
         quoted = false;
         const g = await lap('left out', answer(env, day, promptOf(q, at, hist, web || web2 ? 'web' : '', { how: hway, mean, mem, parts, more: `جاوب عن هالجزء بس: ${left.map((x) => `«${x}»`).join(' و')}. باقي السؤال انجاوب قبل، فما تعيده ولا تقدّم له. سطر أو سطرين مع رقم المصدر، واللي مش بالمقاطع ما تكتبه من عندك إذا كان جرعة أو رقم.` }), null, undefined, false, 900, { strong: lead(), mine: false, hedge: HEDGE_HARD, within: 14000 }));

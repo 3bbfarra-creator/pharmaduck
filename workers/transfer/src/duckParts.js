@@ -33,6 +33,15 @@ export async function leftOut(env, q, a) {
     return l.length <= Math.max(1, asks.length - 1) ? l : [];
   } catch (e) { return []; }
 }
+// The small model called a part missing that the answer says in the part's own words, and writing it again took 2 to 5 s (owner, 2026-12-25):
+// one sentence with a source holds every word of the part but the question's own, and says something besides
+const ASKING = new Set(words('شو هو هي كيف ليش هل ما ماذا لماذا وشو وكيف وليش فيه فيها منه منها عنه عنها إله إلها له لها what is are the how why does do which'));
+// «بنمنع» and «نمنع», «أعراضه الجانبية» and «الأعراض الجانبية»
+const bare = (w) => (/^[\u0600-\u06FF]+$/.test(w) ? w.replace(/^(?:[وف]?(?:بال|ال|لل)|ب(?=[نيت]\p{L}{3}))/u, '').replace(/^[نيت](?=\p{L}{3})/u, '').replace(/(?:ها|هم|ه|ة)$/, '') : w);
+export const covered = (x, a) => {
+  const w = words(x).filter((y) => !ASKING.has(y)).map(bare);
+  return w.length > 1 && String(a).replace(/:\s*\n\s*[-•*]\s*/g, ': ').split(/(?<=[.؛;!])\s+|\n/).some((l) => { if (!/\[\d+\]/.test(l) || /مش موجود|ما لقيت|not in the/i.test(l)) return false; const h = new Set(words(l).map(bare)); return w.every((y) => h.has(y)) && h.size >= w.length + 4; });
+};
 export const noPart = (x, en) => (en ? `"${x}": I found no reliable source for this part, so ask your doctor or lecturer.` : `«${x}»: ما لقيت مصدر موثوق لهالجزء، فاسأل فيه الدكتور أو الصيدلي.`);
 
 /* A page of questions (owner, 2026-12-24: five pasted from Moodle: searched as the first one only, one lost in the review, the rest numbered
