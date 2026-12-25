@@ -1461,11 +1461,12 @@ const freeAsk = (env, day, within, mine = false) => async (sys, prompt) => { con
 
 // the reaction a patient had, however it is told: a small model reads it beside the search; with none left the code's reading stands
 async function readAllergy(env, day, q) {
-  if (!mayBeAllergic(q) && !(q.length > 45 && illsOf(q).length)) return;
+  const stem = stemOf(q);
+  if (!mayBeAllergic(stem) && !(q.length > 45 && illsOf(q).length)) return;
   const read = (t) => { const j = jsonIn(t); return j && typeof j.to === 'string' ? j : null; };
-  try { tellAllergy(q, (await aiSmall(env, ALLERGY_SYS, `Question: ${stemOf(q)}`, { job: 'allergy', max: 160, ms: 4000, tries: 2, read })).out); return; } catch (e) { /* asked below */ }
-  const g = await answer(env, day, `Question: ${stemOf(q)}`, null, ALLERGY_SYS, false, 200, { strong: 'check', hedge: 1500, within: 6000 });
-  const j = g && read(g.a); if (j) tellAllergy(q, j); else if (optionsOf(q).length < 3) unreadAllergy(q);
+  try { tellAllergy(q, (await aiSmall(env, ALLERGY_SYS, `Question: ${stem}`, { job: 'allergy', max: 160, ms: 4000, tries: 2, read })).out, stem); return; } catch (e) { /* asked below */ }
+  const g = await answer(env, day, `Question: ${stem}`, null, ALLERGY_SYS, false, 200, { strong: 'check', hedge: 1500, within: 6000 });
+  const j = g && read(g.a); if (j) tellAllergy(q, j, stem); else if (optionsOf(q).length < 3) unreadAllergy(q);
 }
 
 // one minute of the prepared answers, from the cron (index.js)
@@ -1923,7 +1924,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
   // v38: from before noRight(), 2026-12-24. v34: from before a source's «ممنوع» won, 2026-12-24. v33: answers kept without their sources, from before the exams left the library (2026-12-23), are not met again
-  const ck = await sha('v45|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v46|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = env.EXAM || (body && body.fresh) ? null : await cache.match(key);
   if (hit) { const j = await hit.json(); env.U.how = 'word'; return [200, { src, ...j, cached: true }]; }
