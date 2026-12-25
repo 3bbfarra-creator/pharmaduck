@@ -189,6 +189,15 @@ export async function duckOpen() {
 // what a student's picture says: { text, fig } (the worker's /duck/see)
 export const seePic = (img, exam) => post('/duck/see', { img, exam, id: deviceId(), token: (currentAccount() || {}).token || undefined });
 
+// an answer's numbered blocks by their numbers, with the check of each line (chk.lines) kept beside its line
+export function inOrder(r) {
+  const ks = (r.chk && r.chk.lines) || [], bs = [{ n: 0, l: [] }];
+  r.a.split('\n').forEach((t, i) => { const m = t.match(/^[\s*]*(\d{1,3})[.)]\s/); if (m) bs.push({ n: +m[1], l: [] }); bs[bs.length - 1].l.push([t, ks[i] || '']); });
+  const l = bs.sort((a, b) => a.n - b.n).flatMap((b) => b.l);
+  r.a = l.map((x) => x[0]).join('\n');
+  if (r.chk) r.chk.lines = l.map((x) => x[1]);
+}
+
 // opt.ids: these sections instead of a search (a chapter's step) · opt.mode: 'teach' | 'quiz' | 'deck' | 'deckfill'
 // opt.find: a presentation's topic, for the worker's library search
 // opt.img: a picture (data: URL) · opt.doc/docName/docCut: a file's text · opt.seen: what seePic read
@@ -217,22 +226,34 @@ export async function askDuck(q, route, hist = [], opt = {}) {
     q, ids: found.map((d) => d.i), route, id: deviceId(), h, mode: opt.mode || undefined, lang: opt.lang || undefined, form: opt.form || undefined, job: opt.job || undefined, redo: opt.redo || undefined, token: (currentAccount() || {}).token || undefined,
     pin: opt.ids ? 1 : undefined,   // chosen sections (a chapter's step, a tool): the worker adds no search by meaning
     fresh: opt.fresh || undefined, tap: opt.tap || undefined,   // «مش هاد قصدي»: no kept answer · a prepared question was tapped
-    live: opt.live ? 1 : undefined,
+    live: opt.live ? 1 : undefined, some: 1,   // a page: the questions solved ahead come first, and the rest are asked for here
     exam: opt.exam || undefined,   // «امتحن Quack» on /dev: developers only
     mem: opt.mem || undefined, pids, parts: opt.page ? undefined : opt.parts || undefined, hard: opt.hard || undefined, study: opt.study || undefined, check: opt.check || undefined, find: opt.find || undefined, look: opt.look || undefined, size: opt.size || undefined, how: opt.how || undefined, mean: opt.mean || undefined, img: opt.img || undefined, seen: opt.seen || undefined, doc: opt.doc || undefined, docName: opt.docName || undefined, docCut: opt.docCut || undefined,
   };
   // a research: its sources are gathered in a request of their own, then it is written (duckPaper.js in the worker)
   if (opt.mode === 'report' && opt.size) { const r = await post('/duck/ask', { ...body, gather: 1 }); if (!r.more) return r; }
-  const r = await post('/duck/ask', body, opt.live);
-  // more than ten questions come in batches (batchOf in the worker): the next ones are asked for here, and shown under the first as they come
-  while (r.next) {
+  let r = await post('/duck/ask', body, opt.live);
+  if (r.rest && !r.a) r = await post('/duck/ask', { ...body, some: undefined }, opt.live);
+  const add = async (b) => {
     const at = r.a, n = r.src.length, say = (a) => `${at}\n${a.replace(/\[(\d{1,2})\]/g, (_, k) => `[${+k + n}]`)}`;
-    const x = await post('/duck/ask', { ...body, batch: r.next }, opt.live && ((t) => opt.live(say(t)))).catch(() => null);
-    if (!x) { r.a += `\n${/[\u0600-\u06FF]/.test(q) ? 'باقي الأسئلة ما لحقت أجاوبها، ابعتها لحالها.' : 'I did not get to the rest of the questions: send them alone.'}`; break; }
-    const c = r.chk || {}, d = x.chk || {}, V = ['none', 'out', 'mixed', 'site'];
-    Object.assign(r, { a: say(x.a), src: [...r.src, ...(x.src || []).map((s) => ({ ...s, n: s.n + n }))], next: x.next, use: x.use || r.use, chk: { ...c, ...d, v: c.v === d.v ? c.v : V.includes(c.v) && V.includes(d.v) ? 'mixed' : c.v || d.v,
-      lines: [...(c.lines || at.split('\n').map(() => '')), ...(d.lines || x.a.split('\n').map(() => ''))], nums: [...(c.nums || []), ...(d.nums || [])], ...(c.unrev || d.unrev ? { unrev: 1 } : {}), ...(c.dose || d.dose ? { dose: 1 } : {}) } });
+    if (opt.live) opt.live(at);
+    const x = await post('/duck/ask', b, opt.live && ((t) => opt.live(say(t)))).catch(() => null);
+    if (!x) { r.a += `\n${/[\u0600-\u06FF]/.test(q) ? 'باقي الأسئلة ما لحقت أجاوبها، ابعتها لحالها.' : 'I did not get to the rest of the questions: send them alone.'}`; r.next = 0; return; }
+    const c = r.chk || {}, d = x.chk || {}, V = ['none', 'out', 'mixed', 'site'], lines = (k, a) => a.split('\n').map((_, i) => (k.lines || [])[i] || '');
+    Object.assign(r, { a: say(x.a), src: [...r.src, ...(x.src || []).map((s) => ({ ...s, n: s.n + n }))], next: x.next, use: x.use || r.use, left: x.left === undefined ? r.left : x.left, chk: { ...c, ...d, v: c.v === d.v ? c.v : V.includes(c.v) && V.includes(d.v) ? 'mixed' : c.v === 'solved' ? d.v : c.v || d.v,
+      lines: [...lines(c, at), ...lines(d, x.a)], nums: [...(c.nums || []), ...(d.nums || [])], ...(c.unrev || d.unrev ? { unrev: 1 } : {}), ...(c.dose || d.dose ? { dose: 1 } : {}) } });
+  };
+  // some of a page were solved ahead: the others are asked for now, and all of them end in the page's order
+  let left = body;
+  if (r.rest) {
+    const { at, q: text, in: where } = r.rest;
+    left = { ...body, some: undefined, [where]: text, pids: pids && at.map((k) => pids[k] || []) };
+    delete r.rest;
+    await add(left);
   }
+  // more than ten questions come in batches (batchOf in the worker): the next ones are asked for here, and shown under the first as they come
+  while (r.next) await add({ ...left, batch: r.next });
+  if (left !== body) inOrder(r);
   return r;
 }
 

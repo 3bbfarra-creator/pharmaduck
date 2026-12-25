@@ -14,6 +14,7 @@
                         English slides when the router gave no English lines (duck.js library()): { folded Arabic word: [English…] }
      q/<00–63>.json     the bank's and the old exams' questions solved ahead (workers/transfer/solved, never the *-hold ones), by key:
                         workers/transfer/src/duckSolved.js answers a student who sends one of them
+     q/p<0–7>.json      the same questions by their parts, and q/words.json the words that exist: for one read with a letter wrong
    Each data file runs in a sandbox with a bare `window`; every object with `blocks` or `idea` is a section, and its
    chapter is the nearest object above it with a title. Add a new challenge's notes file to FILES with its route. */
 import vm from 'node:vm';
@@ -23,7 +24,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { clean, sectionText, words } from '../../../workers/transfer/src/duckText.js';
 import { cols, allergyRow, groupsOf, illsOf, condsOf, isInfection, rowOf, speaksOf } from '../../../workers/transfer/src/duckGroup.js';
-import { keyOf, shardOf, bare } from '../../../workers/transfer/src/duckSolved.js';
+import { keyOf, shardOf, bare, piecesOf, pieceShard, wordsOf } from '../../../workers/transfer/src/duckSolved.js';
 import { found } from '../../../workers/transfer/src/duckFamily.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -209,10 +210,16 @@ fs.writeFileSync(path.join(OUT, 'vh.json'), JSON.stringify(docs.map((d) => crypt
     if (!k || two.has(k)) continue;
     const q = Q[shardOf(k)];
     if (q[k] && bare(q[k][0]) !== bare(x.o[x.a])) { delete q[k]; two.add(k); n -= 1; continue; }   // two answers for one question: neither
-    if (!q[k]) { q[k] = [x.o[x.a], x.e || '', f.replace('.json', '')]; n += 1; }
+    if (!q[k]) { q[k] = [x.o[x.a], x.e || '', f.replace('.json', ''), x.q, x.o]; n += 1; }
   }
+  // …and by its parts, for one read with a letter wrong, with the words that exist (every notes section, the held questions too)
+  const P = Array.from({ length: 8 }, () => ({})), W = new Set(docs.flatMap((d) => wordsOf(`${d.h} ${d.en || ''} ${d.t}`)));
+  for (const q of Q) for (const [k, x] of Object.entries(q)) for (const p of await piecesOf(x[3], x[4])) (P[pieceShard(p)][p] = P[pieceShard(p)][p] || []).push(k);
+  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.json'))) for (const x of JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'))) wordsOf(`${x.q} ${x.o.join(' ')}`).forEach((w) => W.add(w));
   fs.mkdirSync(path.join(OUT, 'q'));
   Q.forEach((q, i) => fs.writeFileSync(path.join(OUT, 'q', `${String(i).padStart(2, '0')}.json`), JSON.stringify(q)));
+  P.forEach((p, i) => fs.writeFileSync(path.join(OUT, 'q', `p${i}.json`), JSON.stringify(p)));
+  fs.writeFileSync(path.join(OUT, 'q', 'words.json'), JSON.stringify(` ${Array.from(W).join(' ')} `));
   console.log(`solved questions: ${n}`);
 }
 const PART = 6, chaps = new Map();
