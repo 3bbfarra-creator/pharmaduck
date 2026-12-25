@@ -148,7 +148,8 @@ function backer(res, secs, own, strict = []) {
   const whole = (r) => { const x = ar(r.s); return r.ban && /ممنوع|contraindicated/i.test(x) && (!/شهور|شهر|الثلث|الولاده|trimester|\bterm\b|delivery|labou?r/i.test(x) || /خصوص|especially|particularly/i.test(x)); };
   const banned = (d) => (strict.length > 0 && rows.some((r) => r.ban && r.inRow && strict.some((re) => has(re, r.s)) && about(r, d)))
     || (res.length === 1 && res[0] === GROUPS.preg[0] && rows.some((r) => r.g[0] && whole(r) && (about(r, d) || partsOf(d).some((w) => r.ids.includes(idOf(w))))));
-  return Object.assign((d) => !banned(d) && res.every((_, k) => rows.some((r) => r.g[k] && !r.ban && about(r, d))), { banned });
+  const by = (d) => res.map((_, k) => rows.some((r) => r.g[k] && !r.ban && about(r, d)));
+  return Object.assign((d) => !banned(d) && by(d).every(Boolean), { banned, by });
 }
 
 // the groups the question names and the answer never speaks of
@@ -159,6 +160,7 @@ export const speaksOf = (s, groups) => groups.some((k) => GROUPS[k][0].test(ar(s
 export const groupEn = (k) => G2[k][2];
 export const groupAr = (k) => G2[k][1];
 const NOTE = /^(?:في دوا ما لقينا مصدر بيحكي عنه ل.+، فما كتبناه\.|A drug with no source that speaks of .+ was left out\.)$/;
+const HALF = /: المصادر بتذكره .+، وما لقينا مصدر بيحكي عنه .+، فالقرار للطبيب|: the sources give it in .+, and none found speaks of it in .+, so it is the doctor's decision/;
 const NOTE_AL = /^(?:في دوا ما بينفع ل.+، فما كتبناه\.|A drug that does not suit .+ was left out\.)$/;
 const NOTE_PREG = /^(?:المصدر ما ذكر تحذيرات الحمل \(.+\)\.|The source gives no pregnancy warnings \(.+\)\.)$/;
 const NOTE_NONE = /^(?:ما لقينا بديل ل.+ بمصدر موثوق، .+\.|I found no alternative for .+ in a reliable source.+)$/;
@@ -448,6 +450,9 @@ export function groupGuard(a, groups, secs, own, asked) {
       no.length ? (en ? `${yes.length ? 'avoid' : 'Avoid'} ${list(no)}${yes.length ? '' : ` in ${who}`}` : `بنتجنّب ${list(no)}${yes.length ? '' : ` ${who}`}`) : ''].filter(Boolean).join(en ? '; ' : '، و') + (yes.length || no.length ? `${refs ? ' ' + refs : ''}.` : '');
   };
   let cut = 0, cutAl = 0, cutNo = 0, left = 0, ban = false, gone = false, broken = false;
+  // a patient with two diseases, and a drug that has its source for one of them: said by its name, not offered (2026-12-25: «which diuretic
+  // suits his swelling?» in heart failure and an eGFR of 26 was left with «a drug … was left out»)
+  const half = (d) => { if (groups.length < 2 || !allows.by || never(d) || al.any) return ''; const b = allows.by(d), n = (v) => groups.filter((_, k) => b[k] === v).map((k) => GROUPS[k][en ? 2 : 1]).join(and); return b.includes(true) && b.includes(false) ? (en ? `${say(d)}: the sources give it in ${n(true)}, and none found speaks of it in ${n(false)}, so it is the doctor's decision.` : `${say(d)}: المصادر بتذكره ${n(true)}، وما لقينا مصدر بيحكي عنه ${n(false)}، فالقرار للطبيب.`) : ''; };
   const out = [];
   String(a).split('\n').forEach((l0) => {
     // «إذا لم يكن فعالاً…» was said of the drug cut just before it
@@ -455,12 +460,14 @@ export function groupGuard(a, groups, secs, own, asked) {
     if (NOTE_PREG.test(l.trim())) return;
     if (NOTE_AL.test(l.trim())) { if (alN && l.includes(alN)) cutAl++; if (names && l.includes(names)) cutNo++; return; }
     if (isGroupNote(l)) { cut++; return; }
+    if (HALF.test(l)) { out.push(l); return; }
     const all = found(l);
     // «الممنوع:» and the list under it
     if (/[:：]\**\s*$/.test(l) && !all.length) { ban = bans(l); gone = false; out.push(l); return; }
     if (!l.trim()) { ban = false; out.push(l); return; }
     if (!all.length) { if (!(gone && FOLLOWS.test(ar(l)))) { gone = false; out.push(l); } return; }
     let lost = false, open = false;
+    const cut0 = cut;
     // «does not belong to the penicillin or cephalosporin classes»: the second of them too
     const notOne = (d, c) => { const ds = found(c); for (let k = ds.findIndex((y) => y.at === d.at); k >= 0; k--) { if (NOT_ONE.test(c.slice(Math.max(0, ds[k].at - 34), ds[k].at).replace(/عيلة|عائلة|مجموعة/g, (w) => ar(w)))) return true; if (!k || !JOINS.test(c.slice(ds[k - 1].end, ds[k].at))) return false; } return false; };
     const roles = rolesOf(l, all), mark = new Map(all.map((d, i) => [`${d.at}`, roles[i]]));
@@ -509,13 +516,16 @@ export function groupGuard(a, groups, secs, own, asked) {
     if (!lost) { gone = false; out.push(l); return; }
     // a sentence that lost something is not patched: what still stands in it is said again, whole (owner, 2026-12-24)
     const whole = [];
+    let named2 = true;   // all that went from the line is said by its name (half)
     for (let i = 0, from = head.length; i < pieces.length;) {
       let k = i; while (k < pieces.length - 1 && !ENDS.test(pieces[k])) k++;
       const was = pieces.slice(i, k + 1), to = l.indexOf(pieces[k], from) + pieces[k].length, same = was.every((c, j) => res[i + j] === c);
-      if (!same) broken = true;
-      whole.push(same ? was.join(' ') : retold(l.slice(from, to), all.map((d, j) => ({ d, r: roles[j] })).filter(({ d }) => d.at >= from && d.at < to)));
+      const ds = all.filter((d, j) => d.at >= from && d.at < to && roles[j] !== 'ban' && !d.cls && !isMine(d) && !ok(d)), h = same ? '' : ds.map(half).filter(Boolean).join(' ');
+      if (!same) { broken = true; if (!h) named2 = false; }
+      whole.push(same ? was.join(' ') : h || retold(l.slice(from, to), all.map((d, j) => ({ d, r: roles[j] })).filter(({ d }) => d.at >= from && d.at < to)));
       from = to; i = k + 1;
     }
+    if (named2) cut = cut0;
     let x = ofGone(mend(whole.filter(Boolean).join(' '), false));
     if (!x.replace(/\[\d{1,2}\]|[\s.،,]/g, '')) x = '';
     // with every drug of the line gone, its dose, or a piece no source is named for, says nothing
@@ -525,7 +535,7 @@ export function groupGuard(a, groups, secs, own, asked) {
     gone = !found(x).length;
     if (!x || /[:：]\**\s*$/.test(x)) return;
     const refs = Array.from(new Set(l.match(/\[\d{1,2}\]/g) || [])).filter((r) => !x.includes(r)).join('');
-    if (refs) x += ' ' + refs;
+    if (refs) x = HALF.test(x) ? x.replace(/\.$/, ` ${refs}.`) : `${x} ${refs}`;
     x = x.replace(/(\[\d{1,2}\])(?:\s*\1)+/g, '$1');
     x = x.replace(/(?<!\p{L})(هي|هم|هو|هن)\s+(?:و|أو|او)\s*(?=(?:الـ?\s*)?[A-Z])/gu, '$1 ').replace(/(?<!\p{L})(الـ)(?:\s+الـ)+(?!\p{L})/gu, '$1');   // «المسموحة هي و Nitrofurantoin»
     x = x.replace(/,?\s+(?:when|where|if|because|since|as)\s+(?:is|are|was|were)\b[^.,;\n[]*?(?=\s*(?:[.,;[]|$))/gi, '');   // its drug went
@@ -538,7 +548,7 @@ export function groupGuard(a, groups, secs, own, asked) {
     if (l.includes(MINE) && !x.includes(MINE)) x += ' ' + MINE;
     out.push(head + x);
   });
-  if (!cut && !cutAl && !cutNo && !crossed.size) return { a, cut, left, crossed: [] };
+  if (!cut && !cutAl && !cutNo && !crossed.size && !broken) return { a, cut, left, crossed: [] };
   // a title with nothing left under it
   const kept = out.filter((l, i) => !(/[:：]\**\s*$/.test(l) && !out.slice(i + 1).some((x) => x.trim() && !/[:：]\**\s*$/.test(x))));
   const unfit = [cutAl ? alN : '', cutNo ? names : ''].filter(Boolean).join(and);
