@@ -13,7 +13,7 @@ const word = (x) => `(?:^|[^\\p{L}])(?:و|ف)?(?:ال|لل|بال|عال|ل|ب)?
 const GROUPS = {
   preg: [new RegExp(`${word('حامل|حوامل|حمل|حملها')}|pregnan|gestation`, 'iu'), 'للحامل', 'pregnancy'],
   lact: [/مرضع|رضاع|(?:^|\s)(?:ب)?ترضع|breast[- ]?fe|lactati|nursing (?:mother|woman|women)/iu, 'للمرضعة', 'breastfeeding'],
-  child: [new RegExp(`${word('طفل|طفله|اطفال|رضيع|رضع|مولود|مواليد|اولاد')}|child|p(?:a)?ediatric|infant|neonat|newborn`, 'iu'), 'للأطفال', 'children'],
+  child: [new RegExp(`${word('طفل|طفله|اطفال|رضيع|رضع|مولود|مواليد|اولاد')}|child(?!hood|birth|bearing)|p(?:a)?ediatric|infant|neonat|newborn`, 'iu'), 'للأطفال', 'children'],
   renal: [new RegExp(`${word('كلي|كليه|كلاوي|كلوي|كلويه')}|renal|kidney|\\bckd\\b|crcl|egfr|dialysis`, 'iu'), 'لمريض الكلى', 'kidney disease'],
   liver: [/كبد|تشمع|hepati[c]|liver|cirrho/iu, 'لمريض الكبد', 'liver disease'],
   g6pd: [/g-?6-?pd|glucose[- ]6[- ]phosphate|favism|تفول|انيميا (?:ال)?فول/iu, 'لنقص G6PD', 'G6PD deficiency'],
@@ -53,8 +53,8 @@ const partOf = (s, has) => {
 const TIMED = /[,،(؛;–-]\s*(?:but |بس |لكن |و)?(?:avoid\w*|not|نبعد|ابعد|نتجنب\S*|يتجنب|تجنب\S*|ما عدا|except)[^,،()\n]{0,40}?(?:\bterm\b|trimester|delivery|labou?r|الولاده|الولادة|الثلث)[^,،()\n]{0,20}/gi;
 // a guide lists many infections, and each drug is there for its own (2026-12-23: erythromycin, given for a sore throat, was offered to a
 // pregnant woman with a UTI). A drug belongs to the infection named in its sentence, else to the last one named before it
-const ILLS = [/\buti\b|\burin|cystitis|pyelon|bacteriuria|(?:bladder|kidney) infection|حرق\S* (?:ب?ال)?بول|التهاب\S* (?:ال)?(?:بول|مسالك|مثانه|كليه|كلي)|المسالك البوليه/i, /pneumonia|bronchi|\bcopd\b|chest infection|respiratory tract|ذات (?:ال)?رئه|التهاب\S* (?:ال)?(?:رئه|رئوي|صدر|قصبات)/i,
-  /sinusitis|otitis|pharyngitis|tonsil|(?:sore|strep) throat|throat infection|scarlet|جيوب|التهاب\S* (?:ال)?(?:اذن|حلق|لوز)/i, /cellulitis|impetigo|(?<!(?:brain|lung|liver|dental) )abscess|دمل|خراج(?! (?:ب?ال)?(?:دماغ|رئه|كبد|سن))|erysipelas|\bbites?\b|mastitis|acne|leg ulcer|(?:skin|wound|soft tissue)\w*(?: \w+){0,2} infect|infected (?:\w+ )?(?:wound|skin|cut|burn)|(?:جلد|جرح)\S*(?: \S+){0,2} (?:ملتهب|ملوث)|التهاب\S* (?:ال|ب?ال)?جرح|التهاب\S* (?:ال)?(?:جلد|نسيج)/i,
+const ILLS = [/\buti\b|\burin|cystitis|pyelon|bacteriuria|(?:bladder|kidney) infection|حرق\S* (?:ب?ال)?بول|التهاب\S* (?:ب?ال)?(?:بول|مسالك|مثانه|كليه|كلي)|المسالك البوليه/i, /pneumonia|bronchi|\bcopd\b|chest infection|respiratory tract|ذات (?:ال)?رئه|التهاب\S* (?:ب?ال)?(?:رئه|رئوي|صدر|قصبات)/i,
+  /sinusitis|otitis|pharyngitis|tonsil|(?:sore|strep) throat|throat infection|scarlet|جيوب|التهاب\S* (?:ب?ال)?(?:اذن|حلق|لوز)/i, /cellulitis|impetigo|(?<!(?:brain|lung|liver|dental) )abscess|دمل|خراج(?! (?:ب?ال)?(?:دماغ|رئه|كبد|سن))|erysipelas|\bbites?\b|mastitis|acne|leg ulcer|(?:skin|wound|soft tissue)\w*(?: \w+){0,2} infect|infected (?:\w+ )?(?:wound|skin|cut|burn)|(?:جلد|جرح)\S*(?: \S+){0,2} (?:ملتهب|ملوث)|التهاب\S* (?:ب?ال)?جرح|التهاب\S* (?:ب?ال)?(?:جلد|نسيج)/i,
   /chlamydia|gonorrh|syphilis|trichomon|vaginosis|pelvic inflam|سيلان|زهري|كلاميديا/i, /pylori|clostrid|c\. ?diff|gastroenteritis|diarrh|campylobacter|اسهال|جرثومه المعده/i, /meningitis|سحايا/i, /dental|gingivitis|اسنان/i];
 // the other conditions the notes treat, after the infections: what a section's title is about, in both languages (owner, 2026-12-23: the
 // notes on a pregnant woman came only for an infection). Not for forIll: «β-blockers: avoid in asthma» does not make them asthma's drugs
@@ -404,7 +404,8 @@ export function rolesOf(l, ds) {
       // a colon opens a list: «ممنوع: A، B»
       if (j === 0 || !JOINS.test(cutAt < 0 ? gap : near) || /[.؛;](?:\s|$)/.test(gap)) break;
     }
-    return SAFE.test(own.replace(NOSAFE, ' ')) ? 'offer' : '';
+    // «A is still an option», «A خيار مناسب»: said after the name
+    return SAFE.test(own.replace(NOSAFE, ' ')) || /^\s*(?:\S+\s+){0,2}?(?:(?:is|are|remains?)\s+(?:still\s+)?(?:[a-z]+\s+){0,3}(?:options?|alternatives?|choices?)(?![a-z])|(?:هو\s+)?(?:خيار|بديل)(?!\p{L}))/iu.test(own) ? 'offer' : '';
   });
 }
 export function groupGuard(a, groups, secs, own, asked) {

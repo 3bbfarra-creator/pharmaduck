@@ -1276,6 +1276,8 @@ async function crossSrc(env, origin, al, secs) {
   };
   return Promise.race([look().catch(() => null), new Promise((ok) => { setTimeout(ok, 9000, null); })]);
 }
+// told of an old reaction and an illness now, the writer treated the reaction («Epinephrine IM») or took the illness for its rash (2026-12-25)
+const NOW_ASK = 'المريض تحسس من دوا قبل، ومعه هلأ مرض تاني: السؤال عن الدوا المناسب للمرض اللي معه هلأ. ابدأ بهالدوا من المقاطع. ما تعالج التحسس القديم، وما تعتبر المرض اللي هلأ من أعراضه، وما ترشّح الدوا اللي تحسس منه.';
 const crossAsk = (al, x) => `المريض عنده حساسية ${al.severe ? 'شديدة ' : ''}من عيلة قريبة من عيلة تانية (المقطع [${x.n + 1}] بيحكي عن الـ cross-reactivity بينهم). أي دوا من العيلة القريبة بتذكره، احكي معه عن الـ cross-reactivity مع رقم المقطع${al.severe ? '. والحساسية شديدة: ما تحطه مع الخيارات العادية، احكي إنه مش خيار عادي والقرار للطبيب' : al.near ? '. ونوع الحساسية مش مذكور: ما ترشّحه كخيار مناسب، احكي إنه لازم نعرف شو صار معه أول' : ''}.`;
 // the last checks of a risky answer, in code: a dose in no source, a drug with no source for this group of patients (duckGroup.js), a
 // line its own source does not say
@@ -1949,7 +1951,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   const lead = () => (pic ? eyes : strong);
   const t0 = Date.now(), why = [];   // why: what each model that did not answer said, sent back with the reply
   const solo = !mode && !hints && !file && seen && !/\[رسمة\]/.test(seen) ? pickedOf(seen, PICKED) : null;
-  const ask = (o, bg, mx, op) => answer(env, day, promptOf(qp, secs, hist, mode, { solo, how: hway, mean, img: !!pic, file, seen, mem, parts, check, more: [page.length ? PAGE_ASK(page) : '', study && !hints ? CLEAR : '', which ? whichAsk(which) : '', xt ? crossAsk(al, xt) : '', pairs.length && mode === 'ddi' && !hints ? ddiAsk(q, pairs) : ''].filter(Boolean).join('\n'), ...o }), pic, sys || brief, bg, mx, { ...op, why });
+  const ask = (o, bg, mx, op) => answer(env, day, promptOf(qp, secs, hist, mode, { solo, how: hway, mean, img: !!pic, file, seen, mem, parts, check, more: [page.length ? PAGE_ASK(page) : '', study && !hints ? CLEAR : '', which ? whichAsk(which) : '', xt ? crossAsk(al, xt) : '', al && al.any && illsOf(q).length && asksDrug(q) ? NOW_ASK : '', pairs.length && mode === 'ddi' && !hints ? ddiAsk(q, pairs) : ''].filter(Boolean).join('\n'), ...o }), pic, sys || brief, bg, mx, { ...op, why });
   const draft = draftFor(!risky && !story && !solo && !mode0 === !mode);
   let got = await ask({}, big, max, { draft, strong: lead(), mine: !!(file || seen), hedge: img ? (few ? HEDGE_DRAW : HEDGE_PIC) : mode0 === 'pwrite' ? HEDGE_ASK : big ? 0 : isJson(mode0) ? HEDGE_JSON : max > 1800 ? 0 : HEDGE_HARD,
     // a part of the proposal: one busy model is not waited for alone, and the card asks again by itself when none answers

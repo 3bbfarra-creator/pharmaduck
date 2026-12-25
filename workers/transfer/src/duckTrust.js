@@ -448,7 +448,9 @@ export function applyVer(a, bad, srcText, own = '') {
     // an option copied from his picture is no claim of the answer: a source's sentence was put in the place of its text (2026-12-24)
     const same = (l) => { const t = flat(noRefs(l).split(MINE).join('')); return t.length > 20 && mineQ.includes(t); };
     if (same(was) && !same(b.fix)) return;
-    const q = flat(b.quote);
+    const q = flat(b.quote), ar = (t) => (t.match(/[\u0600-\u06FF]/g) || []).length;
+    // a whole English sentence in an Arabic answer is the source pasted in, not a correction: the wrong line goes (2026-12-25)
+    if (ar(was) > 15 && !ar(b.fix) && b.fix.length > 40) b.fix = '';
     if (b.fix && q.length >= 12 && src.includes(q)) {
       // the reviewer reads the lines numbered («2: السبب…») and may hand the number back with its correction
       if (!lineNo(b.k + 1).test(digits(was))) b.fix = dropNo(b.fix, b.k + 1);
