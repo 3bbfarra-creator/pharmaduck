@@ -89,7 +89,7 @@ export function merge(list, pages) {
   const P = pages.map(flat), out = [];
   for (const x of list) {
     const a = flat(x.q), A = bits(x.q), y = out.find((o) => (x.t && o.t ? alike(x.t, o.t, 0.5) : x.t || o.t ? alike(x.q || o.q, `${x.t || o.t} ${x.t ? x.w : o.w}`, 0.6)
-      : bits(o.q).some((b) => A.some((c) => c.includes(b) || b.includes(c))) && (o.code || (x.k === o.k && x.k !== 'match') || alike(x.w, o.w))));
+      : bits(o.q).some((b) => A.some((c) => c.includes(b) || b.includes(c))) && (o.code || (x.k === o.k && x.k !== 'match') || alike(x.w, o.w) || alike(x.f || '', o.f || '', 0.6))));
     if (y) {
       if (AR.test(x.w) && !AR.test(y.w) && !y.code) Object.assign(y, { w: x.w, f: x.f }); if (RANK[x.s] < RANK[y.s] && !x.un) y.s = x.s; continue; }
     const at = a && pages.length > 1 ? P.findIndex((p) => p.includes(a.slice(0, 40))) : -1;
