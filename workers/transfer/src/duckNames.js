@@ -35,7 +35,7 @@ const NOT_SUBJ = new Set(('abdominal abnormal adrenal albumin animal annual apic
   + 'examine baseline airline outline discipline vaccinate generate eliminate metabolite excrete degradation simple possible soluble insoluble variable stable unstable responsible reversible irreversible measurable control patrol organism mechanism millimole mole intravenous acute severe determine evaluate fatigue ingestion inhalation headline deadline guideline timeline define refine confine routine canine feline divine feminine masculine marine submarine gasoline pristine valine proline serine threonine asparagine phenylalanine').split(' '));
 // → the substances a text names, each under one name
 // an English word that no drug ends in: «neurodevelopmental», «gestational», «individual» are not substances
-const NOT_WORD = /(?:ental|ernal|onal|ional|atal|ical|dual|tual|ausal|axial|wide|ment|microbial|longside|uate|eveal)s?$/;
+const NOT_WORD = /(?:mural|ental|ernal|onal|ional|atal|ical|dual|tual|ausal|axial|wide|ment|microbial|longside|uate|eveal)s?$/;
 export function subsOf(text) {
   const s = String(text || ''), out = new Set();
   POISON.forEach(([k, re]) => { if (re.test(s)) out.add(k); });

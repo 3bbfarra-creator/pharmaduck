@@ -2314,6 +2314,14 @@ await item(161, 'every question solved ahead is found when it is sent as it is w
   return all({ rows: R.length > 6000, found: miss.length <= 25 }) === true ? true : `${miss.length} of ${R.length} not found: ${miss.slice(0, 40).join(' ')}`;
 });
 
+await item(162, 'an allergy the small model made up for a question that names no drug is not believed, one to a brand is; «transmural» is no drug (2026-12-25)', async () => {
+  const F = await import(path.join(SRC, 'duckFamily.js')), G = await import(path.join(SRC, 'duckGroup.js'));
+  const q = 'A patient has recurrent bloody diarrhea with mucus and lower abdominal cramps eased by defecation. Most likely:', b = 'صديقي وجهه انتفخ من Zorvamox وهلأ معه التهاب بالجلد، شو الأنسب؟';
+  F.tellAllergy(q, { to: 'NSAID', word: '', quote: 'recurrent bloody diarrhea', how: 'severe' });
+  F.tellAllergy(b, { to: 'amoxicillin', word: 'Zorvamox', quote: 'وجهه انتفخ من Zorvamox', how: 'severe' });
+  return all({ none: !F.allergyOf(q).any, brand: F.allergyOf(b).severe && F.allergyOf(b).any, word: !G.drugFirst('- Crohn disease has transmural inflammation [3].', q).includes('is an option') });
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);
