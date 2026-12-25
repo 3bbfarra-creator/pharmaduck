@@ -49,6 +49,7 @@ import { ddiTable, ddiNames, ddiPairs, ddiSecs, ddiAnswer, ddiAsk, withAdvice, n
 import { humanRules, polish } from './humanize.js';
 import { checkWriting } from './duckPropCheck.js';
 import { paper, sourcesOf } from './duckPaper.js';
+import { solvedIn, shardOf, SUBJ } from './duckSolved.js';
 import { wantsHints, HINT_LAST, gaveAway, safeHint } from './duckHint.js';
 
 const SHARD = 50;          // same as build-duck-index.mjs
@@ -1357,8 +1358,41 @@ export const sameQ = async (q) => new Request('https://duck.cache/same1/' + (awa
 /* The message was asked before (owner, 2026-12-23: «الأسئلة المتشابهة بالمعنى تنجاوب من المحفوظ»): `r` the kept answer, in the same words or the same
    meaning (duckSame.js), `l` close ones, for suggestions. Not for a dose or a patient, here or in what was said before, nor for a message
    that asks for a tool, a card's change or a way of being helped */
+/* A question of the site's bank or of an old exam, solved ahead (duckSolved.js; owner, 2026-12-24): its answer with no search and no model. The
+   explanations are in Arabic: for an English question a model puts it in English once (kept with the answers), and with none free the answer comes alone */
+const offKey = (k) => new Request('https://duck.cache/unsolved/' + k);
+async function solved(env, origin, text, list = false) {
+  const shards = {}, mark = PICKED;
+  if (text.length < 20 || /\[رسمة\]/.test(text)) return null;
+  const get = async (k) => {
+    const n = String(shardOf(k)).padStart(2, '0');
+    shards[n] = shards[n] || fetch(`${origin}/duck/q/${n}.json`, { cf: { cacheTtl: 3600, cacheEverything: true } }).then((r) => (r.ok ? r.json() : {}), () => ({}));
+    const hit = (await shards[n])[k];
+    return hit && !(await store.match(offKey(k))) ? hit : null;   // a student reported it: the usual way until the owner looks
+  };
+  const l = await solvedIn(text, get, mark);
+  if (!l || list) return l;
+  const en = enAsked(text.split(mark).join(' ')), subs = Array.from(new Set(l.map((x) => x.s)));
+  const why = async (x) => {
+    if (!en || !x.why || !mostlyAr(x.why)) return x.why;
+    const k = new Request('https://duck.cache/solved-en/' + x.key), had = await store.match(k);
+    if (had) return (await had.json()).t;
+    const t = tidyText(String((await freeAsk(env, new Date().toISOString().slice(0, 10), 7000)('Translate the explanation of a pharmacy exam question from Arabic to English. Say only what it says, in one or two sentences, with the same terms and numbers («شريحة» = slide). Reply with the translation alone.', x.why)) || '')).trim();
+    if (!t || t.length > 700 || mostlyAr(t) || numCheck(t, x.why).length) return '';
+    await store.put(k, new Response(JSON.stringify({ t }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'max-age=2592000' } }));
+    return t;
+  };
+  const whys = await Promise.all(l.map(why)), head = en ? 'Answer' : 'الجواب', his = l.length > 1 ? null : pickedOf(text, mark);
+  const a = l.map((x, i) => {
+    const say = `${x.right.l ? x.right.l + '. ' : ''}${x.right.t}`, w = whys[i] ? `${whys[i]} ` : '', n = `[${subs.indexOf(x.s) + 1}]`;
+    return l.length > 1 ? `${x.n}. **${say}** — ${w}${n}` : `${head}: **${say}**\n${w}${n}`;
+  }).join('\n');
+  env.U.how = 'word';
+  return { a: his ? judge(a, his, en) : a, by: 'solved', cached: true, src: subs.map((s, k) => ({ n: k + 1, i: 'q:' + s, k: '', h: SUBJ[s][0], s: 'أسئلة الموقع', r: SUBJ[s][1], c: '' })), chk: { v: 'solved', lines: [], nums: [] } };
+}
 async function asked(env, origin, b) {
   const no = { l: [] }, q = norm(b && b.q), h = Array.isArray(b && b.h) ? b.h : [];
+  if (b && !b.fresh && !b.file && !b.att && !b.how) { const r = await solved(env, origin, String(b.q || '')); if (r) return { r, l: [] }; }
   if (!b || q.length < 6 || q.length > 300 || pageOf(b.q).items.length || b.fresh || b.file || b.att || b.how || b.hint || (Array.isArray(b.cards) && b.cards.length)) return no;
   if (riskyOf('', [q, ...h.map((x) => (x && x.q) || '')].join(' ')) || asksOf(q).length > 1 || !termsOf(q).all.length || (asksDrug(q) && mayBeAllergic(q))) return no;
   const get = async (k) => { const had = await store.match(new Request(k)); return had ? had.json() : readyFor(env, origin, k); };
@@ -1606,6 +1640,7 @@ async function duckOf(path, body, env, now, ip, origin) {
     const mode = MODES[body.mode] ? body.mode : '';
     await env.DB.prepare('INSERT INTO duck_report (at, k, q, a, by, mode, note, who) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
       .bind(now, await fixKey(q, mode), q, a, String(body.by || '').slice(0, 20), mode, norm(body.note).slice(0, 1000), dev).run();
+    for (const x of (await solved(env, origin, String(body.q), true)) || []) await store.put(offKey(x.key), new Response('{}', { headers: { 'Cache-Control': 'max-age=7776000' } }));
     { const k = await sameQ(q); await store.drop(k); await readyDrop(env, k.url); await simDrop(env, k.url, q); }   // the next student gets a new answer, not the reported one
     return [200, { ok: true }];
   }
@@ -1762,6 +1797,9 @@ async function duckOf(path, body, env, now, ip, origin) {
     const fx = await fixOf(env, q, mode);
     if (fx) return [200, { a: fx.a, by: 'fix', src: [], cached: true, chk: { v: 'fixed', lines: [], nums: [] } }];
   }
+
+  // one of the bank's, typed or in his picture
+  if (!env.EXAM && !mode && !file && !hway && !body.pin && !body.fresh) { const r = await solved(env, origin, seen && pageOf(body.q).items.length < 2 && optionsOf(q).length < 3 ? seen : String(body.q)); if (r) return [200, r]; }
 
   // the first question of a chat, asked before by anyone in the same words: its answer, before any search or model
   const plain = !mode && !hist.length && !mem && !hway && !img && !file && !seen && !(body && (body.pin || body.fresh));   // fresh: «مش هاد قصدي»
