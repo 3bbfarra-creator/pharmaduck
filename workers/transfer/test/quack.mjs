@@ -2324,10 +2324,11 @@ await item(173, 'one of the bank with a letter read wrong is still found, and a 
   // the browser's part: put together in the page's order, each line with its check
   const src = fs.readFileSync(path.join(SRC, '../../../apps/web/src/lib/duck.js'), 'utf8'), inOrder = new Function(`${src.match(/export (function inOrder[\s\S]*?\n\})/)[1]}; return inOrder;`)(), m = { a: '1. a\n3. c\n2. b\nmore', chk: { lines: ['', '', 'ok', 'weak'] } };
   inOrder(m);
+  const withNo = new Function(`return ${src.match(/export const withNo = ([^\n]*);\n/)[1]}`)();
   return all({ slip: slip.by === 'solved' && slip.a.includes(x.o[x.a]) && !slip.models,
     words: of('plasma protien binding', 'plasma protein binding') === 1 && of('a hypertonic drug solution', 'a hypotonic drug solution') < 0 && of('nitrite is reduced', 'nitrate is reduced') < 0 && of('typical antipsychotics act', 'atypical antipsychotics act') < 0 && of('it is absorbed', 'it is not absorbed') < 0 && of('half life 5 hours', 'half life 6 hours') < 0,
     page: pg.by === 'solved' && /^1\. /m.test(pg.a) && /^3\. /m.test(pg.a) && !/^2\. /m.test(pg.a) && pg.rest.at.join() === '1' && pg.rest.in === 'q' && !pg.models, left: pg.rest.q.startsWith('2. Which vegetable') && !pg.rest.q.includes(x.q) && left.by !== 'solved',
-    none: all0.a === '' && !!all0.rest, old: old.by !== 'solved' && !old.rest, pic: pic.by === 'solved' && pic.rest.in === 'seen', order: m.a === '1. a\n2. b\nmore\n3. c' && m.chk.lines.join() === ',ok,weak,' });
+    none: all0.a === '' && !!all0.rest, old: old.by !== 'solved' && !old.rest, pic: pic.by === 'solved' && pic.rest.in === 'seen' && pic.rest.n.join() === '2' && !pic.models && pic.a.includes(x.e), one: withNo('الجواب: B\n1. x', 2) === '2. الجواب: B\n- x' && withNo('2. B', 2) === '2. B', order: m.a === '1. a\n2. b\nmore\n3. c' && m.chk.lines.join() === ',ok,weak,' });
 });
 
 await item(162, 'an allergy the small model made up for a question that names no drug is not believed, one to a brand is; «transmural» is no drug (2026-12-25)', async () => {

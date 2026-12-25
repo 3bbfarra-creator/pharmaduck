@@ -189,6 +189,7 @@ export async function duckOpen() {
 // what a student's picture says: { text, fig } (the worker's /duck/see)
 export const seePic = (img, exam) => post('/duck/see', { img, exam, id: deviceId(), token: (currentAccount() || {}).token || undefined });
 
+export const withNo = (a, no) => (!no || new RegExp(`^[\\s*]*${no}[.)]\\s`).test(a) ? a : `${no}. ${a.trim().replace(/^(\s*)\d{1,3}[.)]\s/gm, '$1- ')}`);
 // an answer's numbered blocks by their numbers, with the check of each line (chk.lines) kept beside its line
 export function inOrder(r) {
   const ks = (r.chk && r.chk.lines) || [], bs = [{ n: 0, l: [] }];
@@ -234,8 +235,8 @@ export async function askDuck(q, route, hist = [], opt = {}) {
   if (opt.mode === 'report' && opt.size) { const r = await post('/duck/ask', { ...body, gather: 1 }); if (!r.more) return r; }
   let r = await post('/duck/ask', body, opt.live);
   if (r.rest && !r.a) r = await post('/duck/ask', { ...body, some: undefined }, opt.live);
-  const add = async (b) => {
-    const at = r.a, n = r.src.length, say = (a) => `${at}\n${a.replace(/\[(\d{1,2})\]/g, (_, k) => `[${+k + n}]`)}`;
+  const add = async (b, no) => {   // no: the number of the one question asked for, which its answer does not carry
+    const at = r.a, n = r.src.length, say = (a) => `${at}\n${withNo(a, no).replace(/\[(\d{1,2})\]/g, (_, k) => `[${+k + n}]`)}`;
     if (opt.live) opt.live(at);
     const x = await post('/duck/ask', b, opt.live && ((t) => opt.live(say(t)))).catch(() => null);
     if (!x) { r.a += `\n${/[\u0600-\u06FF]/.test(q) ? 'باقي الأسئلة ما لحقت أجاوبها، ابعتها لحالها.' : 'I did not get to the rest of the questions: send them alone.'}`; r.next = 0; return; }
@@ -246,10 +247,10 @@ export async function askDuck(q, route, hist = [], opt = {}) {
   // some of a page were solved ahead: the others are asked for now, and all of them end in the page's order
   let left = body;
   if (r.rest) {
-    const { at, q: text, in: where } = r.rest;
+    const { at, n: ns, q: text, in: where } = r.rest;
     left = { ...body, some: undefined, [where]: text, pids: pids && at.map((k) => pids[k] || []) };
     delete r.rest;
-    await add(left);
+    await add(left, ns.length === 1 ? ns[0] : 0);
   }
   // more than ten questions come in batches (batchOf in the worker): the next ones are asked for here, and shown under the first as they come
   while (r.next) await add({ ...left, batch: r.next });
