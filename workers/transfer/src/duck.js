@@ -42,7 +42,7 @@ import { spell } from './duckSay.js';
 import { doseGuard, isDoseNote as isDose1, isCutNote, hasAmount } from './duckDose.js';
 import { groupGuard, groupsOf, isGroupNote, missed as unsaid, groupEn, groupAr, cautions, silent, speaksOf, offered, offersAny, hasChoice, noAlt, isSpecial, crossSays, startsHere, orphans, asksDrug, illLine, fromNotes, noNotes, drugFirst, illsOf, condsOf, isInfection } from './duckGroup.js';
 import { ALLERGY_SYS, allergyOf, crossFams, mayBeAllergic, tellAllergy, unreadAllergy } from './duckFamily.js';
-import { answered, blockOf, inStory, offOptions, asksOf, batchOf, blocksOf, joined, leftOut, markedLine, judge, markedOf, noRight, optionsOf, pickedOf, newIn, noItem, noPart, numbered, PAGE_ASK, pageOf, unanswered } from './duckParts.js';
+import { answered, blockOf, inStory, offOptions, asksOf, batchOf, blocksOf, joined, leftOut, markedLine, judge, markedOf, noRight, optionsOf, stemOf, pickedOf, newIn, noItem, noPart, numbered, PAGE_ASK, pageOf, unanswered } from './duckParts.js';
 import { prove, needsProof, PROOF_SYS, readJson } from './duckProof.js';
 import { subsOf } from './duckNames.js';
 import { ddiTable, ddiNames, ddiPairs, ddiSecs, ddiAnswer, ddiAsk, withAdvice, noStop, whichOne, whichAsk } from './duckDdi.js';
@@ -1285,6 +1285,11 @@ const crossAsk = (al, x) => `المريض عنده حساسية ${al.severe ? '�
 // the last checks of a risky answer, in code: a dose in no source, a drug with no source for this group of patients (duckGroup.js), a
 // line its own source does not say
 // first: the answer as it was written, when a check before this one took something out of it
+/* A multiple-choice question on a fact («the adverse effect of vinyl chloride», «avoided near delivery»), which asks for no drug to give: its
+   answer is an option, so nothing in it is offered to a patient, and «I found no alternative…» in its place was no answer: 6 of 20 risky
+   questions of the bank (2026-12-25). A second model still reads it. One that asks what suits, or tells a patient's story, keeps every check */
+const GIVES = /\bsafe|first[- ]?(?:line|choice)|preferred|\bbest\b|of choice|appropriate|suitable|initial|next step|manage|should (?:be (?:used|given|started)|use|receive|take|start)|آمن|[اأ]نسب|الاختيار|الأفضل|الافضل/i;
+export const factOf = (q) => { const t = stemOf(q); return t !== String(q || '') && !GIVES.test(t) && !asksDrug(t.replace(/\b(?:must be|is|are|was|were) given\b/gi, '')) && !caseOf(t); };
 function guarded(a, { secs, asked, full = asked, hist, own, web = false, first = a, page = null }) {
   // a page: each answer by its own question, so a pregnant woman in the second says nothing of the first (2026-12-24)
   if (page && page.items) {
@@ -1300,7 +1305,8 @@ function guarded(a, { secs, asked, full = asked, hist, own, web = false, first =
   const g = doseGuard(a, doseSrc(secs, asked, hist, own), { web });
   const last = hist.length && asked.length < 40 ? hist[hist.length - 1].q + '\n' : '';
   const about = last + full.replace('(المقصود: ', '(');   // with the router's reading of it, in English
-  const r = groupGuard(g.a, groupsOf(about), [...secs, ...(secs.proof || [])], own, about);
+  const fact = factOf(asked), gs = fact ? [] : groupsOf(stemOf(about));
+  const r = groupGuard(g.a, gs, [...secs, ...(secs.proof || [])], own, about);
   // a sentence broke: the answer is written again from the notes' own row for this patient, when they have one (owner, 2026-12-24)
   const row = r.broken && !web && !page && !doseAsked(asked) && asksDrug(asked) && !hasChoice(asked) ? fromNotes(about, secs) : '';
   if (row) a = first = row;
@@ -1312,11 +1318,11 @@ function guarded(a, { secs, asked, full = asked, hist, own, web = false, first =
   const some = offersAny(isSpecial(about) && !web ? b.split(/^[\s*]*(?:من برّ?ا شرح الموقع|outside the site)/im)[0] : b, about);
   if (some) b = noNotes(b);
   if (some && !page && asksDrug(asked) && isSpecial(about) && !hasChoice(asked)) b = drugFirst(b, about);
-  const warn = cautions(b, groupsOf(about), secs, about, r.crossed);
+  const warn = cautions(b, gs, secs, about, r.crossed);
   if (warn.length) b += '\n' + warn.join('\n');
-  const no = silent(b, groupsOf(about), secs, about);
+  const no = silent(b, gs, secs, about);
   if (no) b += '\n' + no;
-  return { lc: b === lc.a ? lc : lineCheck(b, secs, own, isDoseNote), dose: g.cut, group: r.cut, noDrug: !some && ((r.cut > 0 && !r.left) || wants || (isSpecial(about) && b !== a && (r.crossed.length > 0 || offersAny(a, about)))) };
+  return { lc: b === lc.a ? lc : lineCheck(b, secs, own, isDoseNote), dose: g.cut, group: r.cut, noDrug: !fact && !some && ((r.cut > 0 && !r.left) || wants || (isSpecial(about) && b !== a && (r.crossed.length > 0 || offersAny(a, about)))) };
 }
 // dose: a risky question, so a dose no source has is taken out (duckDose.js); 'web' when the sources are web results
 const WHICH_DRUG = /(?:أي|اي|شو|which|what).{0,40}(?:مضاد|دوا|علاج|نعطي|antibiotic|drug|treat|give)/i;
@@ -1457,8 +1463,8 @@ const freeAsk = (env, day, within, mine = false) => async (sys, prompt) => { con
 async function readAllergy(env, day, q) {
   if (!mayBeAllergic(q) && !(q.length > 45 && illsOf(q).length)) return;
   const read = (t) => { const j = jsonIn(t); return j && typeof j.to === 'string' ? j : null; };
-  try { tellAllergy(q, (await aiSmall(env, ALLERGY_SYS, `Question: ${q}`, { job: 'allergy', max: 160, ms: 4000, tries: 2, read })).out); return; } catch (e) { /* asked below */ }
-  const g = await answer(env, day, `Question: ${q}`, null, ALLERGY_SYS, false, 200, { strong: 'check', hedge: 1500, within: 6000 });
+  try { tellAllergy(q, (await aiSmall(env, ALLERGY_SYS, `Question: ${stemOf(q)}`, { job: 'allergy', max: 160, ms: 4000, tries: 2, read })).out); return; } catch (e) { /* asked below */ }
+  const g = await answer(env, day, `Question: ${stemOf(q)}`, null, ALLERGY_SYS, false, 200, { strong: 'check', hedge: 1500, within: 6000 });
   const j = g && read(g.a); if (j) tellAllergy(q, j); else if (optionsOf(q).length < 3) unreadAllergy(q);
 }
 
@@ -1917,7 +1923,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
   // v38: from before noRight(), 2026-12-24. v34: from before a source's «ممنوع» won, 2026-12-24. v33: answers kept without their sources, from before the exams left the library (2026-12-23), are not met again
-  const ck = await sha('v44|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v45|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = env.EXAM || (body && body.fresh) ? null : await cache.match(key);
   if (hit) { const j = await hit.json(); env.U.how = 'word'; return [200, { src, ...j, cached: true }]; }
@@ -2120,7 +2126,7 @@ async function duckOf(path, body, env, now, ip, origin) {
       return { g, t: t2, ws };
     };
     const asksDose = !mode && doseAsked(qx);
-    const canWeb = risky && !page.length && !mode && !hints && !file && !seen && !img && !pairs.length;
+    const canWeb = risky && !factOf(q) && !page.length && !mode && !hints && !file && !seen && !img && !pairs.length;
     // before the review, which takes up to 10 s: what the code alone sees is enough to know that the notes do not have it
     let tr = null, src2 = null, done = false, tried = false, quoted = false;   // quoted: the notes' own row, word for word
     const lost = (a, g) => (asksDose && (g.dose || UNSURE.test(a)) ? 'dose' : g.noDrug ? 'drug' : asksDose && !hasAmount(a) ? 'thin' : asksBack(a) ? 'back' : '');

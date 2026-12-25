@@ -136,6 +136,8 @@ export function optionsOf(q, re = /(?<=^|[\s(])([a-eA-E])\s*[).\-:]\s*(?=\S)/g) 
   });
   return out.length < 3 ? [] : out.map((o, k) => ({ l: o.l, at: o.at, t: s.slice(o.from, k + 1 < out.length ? out[k + 1].at : undefined).split('\n')[0].trim() })).filter((o) => o.t);
 }
+// the question without its options: «Kidney failure» among them is no patient with a kidney disease (2026-12-25)
+export const stemOf = (q) => { const o = optionsOf(q); return o.length > 2 ? String(q).slice(0, o[0].at) : String(q || ''); };
 // The answer chosen is none of them: «Montelukast» for a list that holds zafirlukast, since the notes name the first (owner, 2026-12-24)
 export function offOptions(q, a) {
   const o = optionsOf(q), head = String(a || '').split('\n').find((l) => l.trim()) || '';

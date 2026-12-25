@@ -2387,6 +2387,14 @@ await item(170, 'a survey: one of a habit\'s forms is not its prevalence, one pe
   return all({ num: w && w.right.join() === '76.4%', fine: !M.wrongMeasure('التداوي الذاتي ينتشر بنسبة 76.4% [S2].', A), per: /خلال آخر 3 أشهر؟/.test((l[0] || {}).q) && !/الستة/.test(l[0].q), cmp: /^لا يُسأل عنه/.test((l[1] || {}).q), en: /^in the past 3 months, did/i.test((e[0] || {}).q), who: !/المراجعين/.test((ar.secs || ar).limits) });
 });
 
+await item(171, 'a multiple-choice question on a fact gets its option, not «I found no alternative…»; one that asks what to give keeps every check (2026-12-25)', async () => {
+  const D = await import(path.join(SRC, 'duck.js')), o = (q, ...l) => `${q}\n${l.map((x, k) => `${'ABCD'[k]}) ${x}`).join('\n')}`;
+  const drugs = ['Ramipril', 'Labetalol', 'Losartan', 'Atenolol'];
+  const fact = [o('What is a common adverse effect of vinyl chloride exposure?', 'Lung fibrosis', 'Kidney failure', 'Hepatic angiosarcoma', 'Skin rash'), o('Imipenem in renal failure can cause:', 'Seizures', 'Ototoxicity', 'Gray baby syndrome', 'Rash'), o('What should be avoided near delivery in pregnant women due to neonatal hemolysis risk?', 'Ciprofloxacin', 'Nitrofurantoin', 'Cefalexin', 'Trimethoprim')];
+  const gives = [o('Which of the following is safe in pregnancy?', ...drugs), o('A pregnant woman has hypertension. Which drug would you give?', ...drugs), o('The most appropriate antihypertensive in pregnancy is:', ...drugs), 'What is safe for a pregnant woman with hypertension?', o('شو أنسب دوا ضغط للحامل؟', ...drugs)];
+  return all({ fact: fact.every(D.factOf), gives: !gives.some(D.factOf) });
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);
