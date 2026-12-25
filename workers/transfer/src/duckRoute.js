@@ -61,6 +61,7 @@ export const DOS = {
   ddi: 'drug-drug interactions',
   hot: 'what is most important / likely in the exam for a topic',
   mnemo: 'a mnemonic, trick or easy way to memorise or remember something',
+  review: 'check a piece of work of the student\'s own (a proposal, research, report, homework, CV, any file or pasted text) for mistakes, judge it, or say whether it is right, good or ready to hand in. Only for work that exists already; a question about what a file says is "answer", and revising a chapter is not this',
   convert: 'the same file in another format, nothing written again: a file the student sends, or the paper, summary or slides already made in this chat ("as Word", "I want it PDF", "turn my PDF into Word"). Needs "to": docx, pdf, pptx, jpg, png or txt. Only when the message itself asks to change the format: an attached file is no such request, and wanting to know what is in it is "answer"',
 };
 const SYS = `You route messages of a university student (pharmacy first, any other university subject too) to the study assistant's tools. The student writes Palestinian Arabic, English or both, often with typos. First work out the nature of the message from its meaning and the conversation, never from single words: what does this student want to happen next, and do you already have what is needed for it? Reply with JSON only.

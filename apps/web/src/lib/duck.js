@@ -95,7 +95,7 @@ export async function searchNotes(q, route = '', n = 4) {
 /* The student's own free Gemini key (owner, 2026-12-22; components/DuckKey.jsx): on this device only. «token» in its name keeps it out
    of «حسابي» and «نقل تقدمي» (SKIP in progressTransfer.js). The worker uses it for the request it comes with and stores nothing. */
 const GKEY = 'pd_duck_gkey_token';
-const WITH_KEY = /^\/duck\/(ask|see|use|verify|route|pfind|pget)$/;
+const WITH_KEY = /^\/duck\/(ask|see|use|verify|route|pfind|pget|review)$/;
 export const myKey = () => { try { return localStorage.getItem(GKEY) || ''; } catch { return ''; } };
 export const setKey = (k) => {
   try { if (k) localStorage.setItem(GKEY, k); else localStorage.removeItem(GKEY); } catch { /* storage blocked */ }

@@ -3171,6 +3171,18 @@ html.pd-light .pd-dkc-bad{color:#b91c1c}
 html.pd-light .pd-dkd-err{color:#b91c1c}
 .pd-dkd-err button{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:10px;border:1px solid currentColor;background:transparent;color:inherit;font:inherit;font-size:12px;cursor:pointer}
 .pd-dkd-say{display:flex;align-items:center;gap:8px;margin:10px 0 0;font-size:13px;color:var(--pd-muted)}
+.pd-rv-v{display:flex;align-items:center;gap:10px;margin:10px 0;padding:12px 14px;border-radius:14px;border:1px solid currentColor;color:#fcd34d;background:color-mix(in srgb,currentColor 10%,transparent)}
+.pd-rv-v.yes{color:#34d399}.pd-rv-v.no{color:#fca5a5}
+html.pd-light .pd-rv-v{color:#92400e}html.pd-light .pd-rv-v.yes{color:#047857}html.pd-light .pd-rv-v.no{color:#b91c1c}
+.pd-rv-v svg{flex:none}.pd-rv-v b{display:block;font-size:16px}.pd-rv-v small{color:var(--pd-text);font-size:13px}
+.pd-rv section{margin:14px 0 0}.pd-rv h4{margin:0 0 6px;font-size:14px;font-weight:800}.pd-rv h4 small{color:var(--pd-muted);font-weight:700}
+.pd-rv ol,.pd-rv ul{margin:0;padding-inline-start:22px;display:flex;flex-direction:column;gap:10px;font-size:14px}.pd-rv ul{list-style:disc;gap:6px}.pd-rv ol{list-style:decimal}
+.pd-rv li::marker{color:var(--pd-muted);font-weight:700}.pd-rv li p{margin:0}
+.pd-rv li p.pd-rv-at{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12.5px;color:var(--pd-muted)}.pd-rv-at b{color:var(--pd-text)}.pd-rv-at .un{text-decoration:underline dotted}
+.pd-rv blockquote{margin:2px 0 4px;padding-inline-start:10px;border-inline-start:3px solid var(--pd-line-2);color:var(--pd-muted);font-size:13px}
+.pd-rv li p.fix{margin-top:3px}
+.pd-rv li :is(a,button,.src){display:inline-flex;align-items:center;gap:5px;min-height:32px;margin-inline-end:10px;padding:0;border:0;background:none;color:var(--pd-muted);font:inherit;font-size:12.5px}
+.pd-rv li :is(a,button){color:var(--pd-accent,#34d399);text-decoration:underline;cursor:pointer}
 .pd-dkd-out{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
 .pd-dkd-out li{display:flex;align-items:center;gap:4px}
 .pd-dkd-out li>b{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:12px;background:var(--pd-bg);border:1px solid var(--pd-line-2)}

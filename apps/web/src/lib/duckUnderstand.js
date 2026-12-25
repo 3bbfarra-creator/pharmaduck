@@ -136,6 +136,13 @@ export const EXAM = [
   ['مثل انك زبون بالصيدلية وانا الصيدلي', 'patient'],
   ['شوفلي بالنت سعر Ozempic', 'web'],
   ['اشرحلي دايما خطوة خطوة', 'say', { h: BB }],
+  // his own work, to be checked (2026-12-25); what is in a file, or a chapter to revise, is not that
+  ['بدي اسلمه بكرا، القي نظرة عليه وقلي شو ناقصه', 'review', { file: 'docx' }],
+  ['دكتوري رجعلي اياه، وين المشكلة فيه', 'review', { file: 'pdf' }],
+  ['هل المنهجية اللي كتبتها منطقية', 'review', { file: 'docx' }],
+  ['بدي حدا يدقق مشروع تخرجي', 'review say'],
+  ['شو الجرعة المذكورة بالجدول', 'answer', { file: 'pdf' }],
+  ['بدي اراجع الـ antifungals قبل الامتحان', 'answer chapter sum hot exam plan say'],
 ];
 export const kindOf = (r) => (!r ? 'none' : r.say ? 'say' : r.ask ? 'ask' : (r.steps || []).map((x) => x.do).join('+') || 'none');
 // { ok, got }: is the reading one of the right ones, in the right sense

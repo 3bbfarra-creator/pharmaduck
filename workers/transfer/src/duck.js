@@ -23,6 +23,7 @@
 import { keep, nearTerm, offPage } from './duckKeep.js';
 import { words, sectionText, clean, fold } from './duckText.js';
 import { store } from './duckStore.js';
+import { REV_PART, REV_REFS, refsCheck, review } from './duckReview.js';
 import { besides, searchIndex, withNear } from './duckLib.js';
 import { metered, startReads, saveReads, roomFor, outOfReads, readsNow, capReads } from './duckReads.js';
 import { readyList, readyFor, readyDrop, readyKeep, nightStep } from './duckReady.js';
@@ -1508,6 +1509,28 @@ async function night(env0, now) {
   });
 }
 
+// «راجعلي ملفي» (duckReview.js): each passage read is a question of the day; the look at the whole and at the references is free, 60 a day
+async function reviewCall(env, body, day, now, ip, origin) {
+  const dev = String((body && body.id) || '').replace(/[^a-z0-9]/gi, '').slice(0, 40), step = body && body.step, own = (x, n) => String(x || '').trim().slice(0, n);
+  const text = own(body && body.doc, REV_PART + 800), dig = own(body && body.dig, 20000), lang = body && body.lang === 'en' ? 'en' : 'ar', name = norm(body && body.name).slice(0, 120);
+  const list = (Array.isArray(body && body.list) ? body.list : []).map((x) => norm(x).slice(0, 600)).filter((x) => x.length > 15).slice(0, REV_REFS);
+  if (!dev || !['part', 'whole', 'refs'].includes(step) || (step === 'refs' ? !list.length : text.length < 20 && (step === 'part' || dig.length < 20))) return [400, { error: 'bad' }];
+  let c = { back: async () => undefined };
+  if (step === 'part') {
+    let acct = null;
+    if (body.token) { try { acct = await accountOf(env, body.token, now); } catch (e) { acct = null; } }
+    c = await gate(env, day, dev, () => spend(env, day, acct, dev, ip));
+    if (c.no) return c.no;
+  } else if ((await bump(env, 'rv:' + dev, day, 60)) < 0 && !(await boss(env, body, now))) return [429, { error: 'day' }];
+  if (step === 'refs') return [200, { rows: await refsCheck(list) }];
+  const ids = (Array.isArray(body.ids) ? body.ids : []).map((x) => Math.floor(+x)).filter((x) => Number.isFinite(x) && x >= 0).slice(0, 8);
+  const secs = step === 'part' ? await find(env, origin, { q: text.replace(/\s+/g, ' ').slice(0, 700), ids }) : [];
+  const r = await review({ step, text, dig, at: norm(body.at).slice(0, 60), heads: own(body.heads, 4000), name, lang, more: !!body.more, secs,
+    ask: (p, sys, o) => answer(env, day, p, null, sys, false, o.check ? 1200 : DECK_MAX, { strong: o.check ? 'check' : 'hard', hedge: o.check ? HEDGE_SEE : HEDGE_ASK, mine: true, not: o.not, after: o.after, within: o.check ? 20000 : o.second ? 30000 : 60000 }) });
+  if (!r) { await c.back(); return [503, { error: 'busy' }]; }
+  return [200, { ...r, left: c.left }];
+}
+
 export async function duck(path, body, env1, now, ip, origin) {
   // a talk that turned into a question asks again from inside: one request, one count
   const inner = !!env1.U, env = inner ? env1 : withUse(metered(env1), path, body, isJson), rest = [503, { error: 'rest' }];
@@ -1517,7 +1540,7 @@ export async function duck(path, body, env1, now, ip, origin) {
     if (!roomFor(env, 'all') && path !== '/duck/check') return rest;   // the developers' check still opens, and says so
     r = await withKey(path, body, env, now, ip, origin);
     // where the day stands now goes with every answer that may have cost something, a refused or a returned one too
-    if (!inner && r && r[1].error !== 'closed' && /^\/duck\/(use|ask|see|verify)$/.test(path) && !(body && body.exam)) {
+    if (!inner && r && r[1].error !== 'closed' && /^\/duck\/(use|ask|see|verify|review)$/.test(path) && !(body && body.exam)) {
       try { const use = await useOf(env, body, new Date(now).toISOString().slice(0, 10), now, ip, gkeyOf(body) && r[1].own !== 'bad'); if (use) r = [r[0], { ...r[1], use }]; } catch (e) { /* the meter asks again */ }
     }
     if (!inner && r && body && body.tk) r = [r[0], { ...r[1], tk: env.U.tk || {}, raw: env.U.raw }];
@@ -1546,7 +1569,7 @@ async function withKey(path, body, env0, now, ip, origin) {
   return O.bad ? [r[0], { ...r[1], own: 'bad' }] : r;
 }
 // what a student uses; the lists, the deploy's own calls and the developers' tools check for themselves
-const GATED = /^\/duck\/(?:ask|see|key|use|route|mem|verify|p(?:find|get|check))$/;
+const GATED = /^\/duck\/(?:ask|see|review|key|use|route|mem|verify|p(?:find|get|check))$/;
 async function duckOf(path, body, env, now, ip, origin) {
   store.use(env);
   const day = new Date(now).toISOString().slice(0, 10);
@@ -1566,7 +1589,7 @@ async function duckOf(path, body, env, now, ip, origin) {
     if (!(await devCall(env, body, now))) return [403, { error: 'dev' }];
     return [200, await usage(env, now, CHAIN.map((m) => ({ id: m.id, cap: capOf(env, m), google: m.p === 'gemini' })), (await hashes(origin)).filter(Boolean).length)];
   }
-  if (path === '/duck/ask' || path === '/duck/see') await asking(now);
+  if (/^\/duck\/(ask|see|review)$/.test(path)) await asking(now);
   if (path === '/duck/extra') {
     try { return [200, { docs: (await uploads(env)).map(({ k, sc, ...d }) => d) }]; } catch (e) { return [200, { docs: [] }]; }
   }
@@ -1613,6 +1636,7 @@ async function duckOf(path, body, env, now, ip, origin) {
     if ((await bump(env, 'm:' + dev, day, 60)) < 0 && !(await boss(env, body, now))) return [429, { error: 'limit' }];
     try { return [200, { mem: await memory(env, String(body.mem || '').slice(0, MEM_MAX), turns) }]; } catch (e) { return [503, { error: 'busy' }]; }
   }
+  if (path === '/duck/review') return reviewCall(env, body, day, now, ip, origin);
   // «شو ما فهم» and «امتحان الفهم» on /dev, for developers: the messages, and one message read by the router as it is now
   if (path === '/duck/missed' || path === '/duck/rtest') {
     if (!(await devCall(env, body, now))) return [403, { error: 'dev' }];
