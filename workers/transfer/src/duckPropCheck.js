@@ -337,7 +337,7 @@ export const selfFault = (s, way) => {
 const WAYS = { survey: 'asking people', retro: 'reading records', qual: 'interviewing a small number of people', trial: 'a controlled trial', lab: 'work in the laboratory', review: 'reading published studies', sim: 'visits by simulated patients' };
 /* a number is right only with the thing its abstract counts by it (owner, 2026-12-23: «58.3% prevalence», where 58.3% changed the dose and
    the prevalence is 76.4%). In code for the measures with a name; the rest are asked of a model (NUM_SYS) */
-const MEASURES = [/prevalen\w*|انتشار|شيوع/iu, /inciden(?:ce|t)\w*|حدوث/iu, /non-?adheren\w*|عدم (?:ال)?التزام/iu, /response rate|معدل الاستجابة/iu, /\bmedian\b|وسيط/iu, /\bmean\b|average|متوسط/iu, /odds ratio|\ba?OR\b|نسبة الأرجحية/u, /sensitivity|حساسية/iu, /specificity|نوعية/iu];
+const MEASURES = [/prevalen\w*|انتشار|[يت]نتشر|شيوع|[يت]شيع/iu, /inciden(?:ce|t)\w*|حدوث/iu, /non-?adheren\w*|عدم (?:ال)?التزام/iu, /response rate|معدل الاستجابة/iu, /\bmedian\b|وسيط/iu, /\bmean\b|average|متوسط/iu, /odds ratio|\ba?OR\b|نسبة الأرجحية/u, /sensitivity|حساسية/iu, /specificity|نوعية/iu];
 const clausesOf = (t) => String(t).split(/(?<=[.;؛؟!])\s+|,\s+(?=(?:and |while |whereas |but |with )?\D)|،\s*/);
 const hasNum = (t, x) => new RegExp(`(?<![\\d.])${x.replace(/[^\d.]/g, '').replace(/\./g, '\\.')}(?!\\d|\\.\\d)`).test(t);
 export function wrongMeasure(s, src) {
@@ -348,6 +348,9 @@ export function wrongMeasure(s, src) {
     const m = MEASURES.find((re) => re.test(c)), at = cl.filter((k) => hasNum(k, xs[0]));
     if (!m || !at.length || at.some((k) => m.test(k))) continue;
     const pc = xs[0].includes('%'), right = cl.filter((k) => m.test(k)).flatMap((k) => k.match(/\d+(?:\.\d+)?%?/g) || []).filter((y) => y.includes('%') === pc && y.replace(/\D/g, '').length > 1);
+    // an abstract that never says «prevalence»: «ASM was reported by 76.4%», and further on one of its forms, «including dose modification
+    // (58.3%)», was told as the prevalence (2026-12-25)
+    if (!right.length && m === MEASURES[0] && pc && at.every((k) => /^\W*(?:including|such as|e\.g|namely|with)\b|\bamong (?:those|them|self|users)/i.test(k))) { const f = cl.find((k) => /\breported\b/i.test(k) && /\d%/.test(k) && !hasNum(k, xs[0])); if (f) right.push(...f.match(/\d+(?:\.\d+)?%/g).slice(0, 1)); }
     if (right.length) return { x: xs[0], right: Array.from(new Set(right)).slice(0, 4), what: at[0].trim() };
   }
   return null;

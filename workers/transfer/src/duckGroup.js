@@ -120,7 +120,7 @@ export const cols = (t) => String(t || '').split('\n').flatMap((l) => {
 function backer(res, secs, own, strict = []) {
   const has = (re, s) => re.test(ar(s));
   const rows = [];   // { g: which groups the row speaks of, s, ban }
-  [...secs.map((d) => ({ h: `${d.h || ''} ${d.en || ''}`, t: d.t })), ...(own ? [{ h: '', t: own }] : [])].forEach(({ h, t }) => {
+  [...secs.map((d) => ({ h: `${d.h || ''} ${d.en || ''}`, t: d.t, c: d.c })), ...(own ? [{ h: '', t: own }] : [])].forEach(({ h, t, c }) => {
     const inTitle = res.map((re) => has(re, h));
     const was = new Set(String(t || '').split('\n')), units = cols(t).split('\n').flatMap((l) => {
       const title = (l.match(/^([^:|؛]{2,60}):/) || [])[1] || '', us = l.split(/؛|;|(?<!\b[A-Z])\.(?=\s)/), head = us[0].includes('|') ? us[0] : '';
@@ -133,8 +133,8 @@ function backer(res, secs, own, strict = []) {
       else if (!some && u.s.trim() && u.s.length < 80) above = u.s;
       if (!some && !CLASS_ANY.test(ar(u.s))) return;
       const by = u.table ? [] : [units[i - 1], units[i + 1]].filter((x) => x && !x.table).map((x) => x.s);
-      // G6PD and heart failure: the row itself, or a heading that is about them alone («…للكينولونات، وG6PD للسلفا» backs no quinolone)
-      const alone = [h, u.title, above].filter((x) => x && !named1(x));
+      // G6PD and heart failure: the row itself, or a heading or the chapter's name that is about them alone («…للكينولونات، وG6PD للسلفا» backs no quinolone)
+      const alone = [c, h, u.title, above].filter((x) => x && !named1(x));
       const g = res.map((re, k) => (strict.includes(re) ? has(re, u.s) || alone.some((x) => has(re, x)) : inTitle[k] || [u.s, u.title, above, ...by].some((x) => has(re, x))));
       const inRow = res.some((re) => has(re, u.s));
       const of = strict.length ? partOf(u.s, (x) => strict.some((re) => has(re, x))) : u.s;
