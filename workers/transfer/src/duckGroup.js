@@ -65,9 +65,10 @@ export const condsOf = (s) => { const x = ar(s); return [...illsOf(s), ...CONDS.
 export const isInfection = (k) => k < ILLS.length;
 export const illsOf = (s) => { const x = ar(s); return ILLS.map((re, i) => (re.test(x) ? i : -1)).filter((i) => i >= 0); };
 // what an antibiotic cannot reach, whatever a passage says of its safety («aztreonam suits a penicillin allergy» made it the drug for a skin
-// infection): the notes have aztreonam «Gram-ve only» and nitrofurantoin for the urine only; daptomycin is inactive in the lung
+// infection): the notes have aztreonam «Gram-ve only» and nitrofurantoin for the urine only; daptomycin is inactive in the lung; a strep throat is not treated
+// with a tetracycline or TMP-SMX (their row in the notes is for the sinuses)
 const UPPER = /pyelo|kidney infection|upper (?:uti|urinary)|(?:التهاب|عدوي)\S* (?:ب?ال)?(?:حوض|كلي)/i;
-const OUT_OF = [[/aztreonam|tigemonam|monobactam/i, (w) => w.some((i) => i >= 1 && i <= 3)], [/nitrofuran|fosfomycin|methenamine/i, (w, q) => !w.includes(0) || UPPER.test(ar(q))], [/daptomycin/i, (w) => w.includes(0) || w.includes(1)], [/vancomycin|telavancin|moxifloxacin|gemifloxacin/i, (w) => w.includes(0)]];
+const OUT_OF = [[/aztreonam|tigemonam|monobactam/i, (w) => w.some((i) => i >= 1 && i <= 3)], [/nitrofuran|fosfomycin|methenamine/i, (w, q) => !w.includes(0) || UPPER.test(ar(q))], [/doxycyclin|minocyclin|tetracyclin|trimoxazole|sulfameth/i, (w, q) => w.includes(2) && /throat|pharyn|tonsil|حلق|لوز/i.test(ar(q)) && !/sinus|otitis|جيوب|اذن/i.test(ar(q))], [/daptomycin/i, (w) => w.includes(0) || w.includes(1)], [/vancomycin|telavancin|moxifloxacin|gemifloxacin/i, (w) => w.includes(0)]];
 // an infection, in a patient with an allergy: the drug is what he asks for, however he says it («بشو نعالجه», «شو بتاخد»), unless he asks
 // why, how or for the signs
 const NOT_WHICH = /ليش|كيف|اعراض|علامات|سبب|\b(?:why|how|symptoms?|signs?|causes?|mechanism|cross-?\s?react\w*)\b/i;

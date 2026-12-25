@@ -2348,7 +2348,7 @@ await item(165, 'a card whose JSON nobody can read is written again and never ke
 await item(166, 'an illness told inside the story of a reaction gets its own line of search; «add X to it» goes with the drug it was added to; a web page is quoted at the part on the two families (2026-12-25)', async () => {
   const G = await import(path.join(SRC, 'duckGroup.js')), T = await import(path.join(SRC, 'duckTrust.js'));
   const a = 'الأنسب Ceftriaxone مع azithromycin [1].\nإذا في شك بسلالة مقاومة، ممكن تضيف vancomycin معاه [2].', cut = 'إذا في شك بسلالة مقاومة، ممكن تضيف vancomycin معاه [2].';
-  return all({ line: /cellulitis/.test(G.illLine('خالتي من البنسلين نبضها صار ما ينمسك، ومعها هلأ التهاب بالجلد، شو الأنسب؟')), why: G.illLine('ليش التهاب الجلد بيوجع؟') === '', none: G.illLine('شو آلية الـ furosemide؟') === '',
+  return all({ throat: !/doxy/i.test(G.groupGuard('Doxycycline or Clindamycin are options [1].', [], [{ h: 'Pharyngitis, sinusitis', t: 'Penicillin allergy: Doxycycline or clindamycin' }], '', 'Penicillin allergy with a rash. Strep throat, options?').a), line: /cellulitis/.test(G.illLine('خالتي من البنسلين نبضها صار ما ينمسك، ومعها هلأ التهاب بالجلد، شو الأنسب؟')), why: G.illLine('ليش التهاب الجلد بيوجع؟') === '', none: G.illLine('شو آلية الـ furosemide؟') === '',
     add: !/vancomycin/.test(G.orphans(cut, a)), stays: G.orphans(a.replace(' مع azithromycin', ''), a).includes('vancomycin'), marks: T.tidyText('x【1】 y【3†L2】') === 'x[1] y[3]' });
 });
 

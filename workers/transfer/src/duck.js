@@ -1203,14 +1203,15 @@ async function groupNotes(origin, q) {
   return Array.from(new Set(il.flatMap((k) => hers.filter(([, , i]) => i.includes(k)).slice(0, isInfection(k) ? 1 : 2).map((x) => x[0])))).slice(0, 3);
 }
 // page: the questions of a page, each searched by itself
-async function find(env, origin, { q, parts = [], ids = [], more = '', page = [], few = false, pids = [] }) {
+async function find(env, origin, { q, parts = [], ids = [], more = '', page = [], few = false, pids = [], ill = '' }) {
   const lines = page.length ? page.slice(0, 10) : [q, ...parts].filter(Boolean).slice(0, 5), hers = await groupNotes(origin, lines.join('\n'));
   // `poor`: Cloudflare was out, so only the words were searched, or nobody chose among the passages: what is written from it is kept an hour, not a week (2026-12-24)
   let poor = false;
-  const [sems, libs] = await Promise.all([
+  const [sems, libs, illLib] = await Promise.all([
     semantic(env, origin, lines.map((x, k) => (k ? x : [x, more].filter(Boolean).join('\n')))).catch(() => { poor = true; return lines.map(() => []); }),
     // the router's English lines are there: the dictionary is not needed
     Promise.all(lines.map((x) => library(env, x, 6, parts.length ? '' : origin))),
+    ill ? library(env, ill, 2, '') : [],
   ]);
   const own1 = page.flatMap((_, k) => (pids[k] || []).slice(0, page.length > 6 ? 1 : 2)).filter((x) => Number.isInteger(x) && x >= 0);   // the browser's word search, question by question
   const at = Array.from(new Set([...hers, ...own1, ...fuse([ids.map((i) => ({ i })), ...sems], CAND_NOTES).map((d) => d.i)]));
@@ -1244,7 +1245,9 @@ async function find(env, origin, { q, parts = [], ids = [], more = '', page = []
     use = [...use.slice(0, max - sure.length), ...sure];
   }
   if (hers.length) use = [...cands.flatMap((d, k) => (hers.includes(d.i) ? [k] : [])), ...use.filter((k) => !hers.includes(cands[k].i))].slice(0, max + 1);
-  return Object.assign(await widen(env, use.map((k) => cands[k]), lines.join(' ')), { poor });
+  // the slides on the illness itself stay whatever was picked: the story of the reaction is what the rest of the words are about (2026-12-25)
+  const l = [...illLib, ...use.map((k) => cands[k])].filter((d, k, x) => x.findIndex((y) => y.i === d.i) === k);
+  return Object.assign(await widen(env, l, lines.join(' ')), { poor });
 }
 
 // the checks of src/duckTrust.js on an answer in words: what backs each line (1), numbers no source says (2), and for a
@@ -1874,7 +1877,7 @@ async function duckOf(path, body, env, now, ip, origin) {
       // a picture with several questions is searched one question at a time, or the first one's subject takes every place
       const asked = seen.split(/\n(?=\W*(?:question|q|سؤال|السؤال)?\s*\d{1,3}\s*(?:[.):-]|\n))/i).map((x) => norm(x).slice(0, 500)).filter((x) => x.length > 30);
       const illQ = !page.length && !seen && mayBeAllergic(q) ? illLine(q) : '';
-      found = await find(env, origin, { pids: Array.isArray(body.pids) ? body.pids : [], few: !body.old && !riskyOf('', `${q} ${mean}`) && !caseOf(q) && !body.hard && optionsOf(q).length < 3, q: sq, parts: illQ ? [illQ, ...parts] : parts.length || asked.length < 2 ? parts : asked.slice(0, 4), ids, page: page.map((x) => withCase(x.t.replace(/\s[a-e][.)]\s*(?:true|false)\b/gi, ''))), more: [page.length ? '' : seen, file ? partOf(file.t, q, 800) : ''].filter(Boolean).join('\n') });
+      found = await find(env, origin, { pids: Array.isArray(body.pids) ? body.pids : [], few: !body.old && !riskyOf('', `${q} ${mean}`) && !caseOf(q) && !body.hard && optionsOf(q).length < 3, q: sq, ill: illQ, parts: parts.length || asked.length < 2 ? parts : asked.slice(0, 4), ids, page: page.map((x) => withCase(x.t.replace(/\s[a-e][.)]\s*(?:true|false)\b/gi, ''))), more: [page.length ? '' : seen, file ? partOf(file.t, q, 800) : ''].filter(Boolean).join('\n') });
     } catch (e) { ids = ids.slice(0, MAX_IDS); /* the word search alone */ }
   }
 
@@ -1914,7 +1917,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
   // v38: from before noRight(), 2026-12-24. v34: from before a source's «ممنوع» won, 2026-12-24. v33: answers kept without their sources, from before the exams left the library (2026-12-23), are not met again
-  const ck = await sha('v42|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v43|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = env.EXAM || (body && body.fresh) ? null : await cache.match(key);
   if (hit) { const j = await hit.json(); env.U.how = 'word'; return [200, { src, ...j, cached: true }]; }
