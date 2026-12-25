@@ -356,7 +356,9 @@ export function drugFirst(a, asked) {
   // it is there already, as a line of its own
   if (/^[^.]{0,160}(?:من الخيارات|options? in)[^.]*\.$/.test(l)) return [l, ...String(a).split('\n').filter((x) => x !== l)].join('\n');
   const n = Array.from(new Set(offers(l).map((d) => (d.w === 'trimoxazole' ? 'TMP-SMX' : d.w[0].toUpperCase() + d.w.slice(1))))), refs = Array.from(new Set(l.match(/\[\d{1,2}\]/g) || [])).join('');
-  return `${en ? `${n.join(' or ')} ${n.length > 1 ? 'are options' : 'is an option'} in ${who}` : `${n.join(' أو ')} من الخيارات ${who}`}${refs ? ' ' + refs : ''}.\n${a}`;
+  const say = `${en ? `${n.join(' or ')} ${n.length > 1 ? 'are options' : 'is an option'} in ${who}` : `${n.join(' أو ')} من الخيارات ${who}`}${refs ? ' ' + refs : ''}.`;
+  // the sentence may be there already, told again by the code after a cut
+  return `${say}\n${String(a).split(say).join('')}`.split('\n').filter((l) => /[\p{L}\p{N}]/u.test(l)).join('\n');
 }
 // «في دوا ما بينفع…، فما كتبناه» is of no use beside the drug that does suit
 export const noNotes = (a) => String(a).split('\n').filter((l) => !NOTE.test(l.trim()) && !NOTE_AL.test(l.trim())).join('\n').trim();

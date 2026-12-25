@@ -1557,7 +1557,7 @@ await item(93, 'the place and its country are two lines, a survey is told what i
   return all({ here: /^Already studied in Gaza Strip: \[S1\]$/m.test(q), near: /^Studied elsewhere in Palestine, not in Gaza Strip: \[S2\]$/m.test(q), gap: /This study itself asks people/.test(q), asked: one === null, vars: !!two && two.secs.vars.dep.includes('Class of antibiotic requested') && two.secs.vars.dep.length === 2, shape: /One \[1, 2\]\. Two \[2, 3\]\. Three \[1, 3\]/.test(b) }) === true || JSON.stringify([q.slice(0, 900), one, two && two.secs.vars, b.slice(0, 200)]);
 });
 await item(94, 'a slide that came out empty, thin or in another language is written once more by itself, with other sections, before it has «no source»', async () => {
-  const DD = await page('lib/duckDeck.js', "const freshDes = () => '', searchNotes = async (q, r, k) => Array.from({ length: k }, (_, i) => ({ i: `${q.length}-${i}`, h: '', en: '' })), fold = (x) => x, words = (x) => x.split(' ');");
+  const DD = await page('lib/duckDeck.js', "const freshDes = () => '', chapters = async () => [], searchNotes = async (q, r, k) => Array.from({ length: k }, (_, i) => ({ i: `${q.length}-${i}`, h: '', en: '' })), fold = (x) => x, words = (x) => x.split(' ');");
   const slides = ['Mechanism', 'Classes', 'Uses', 'Summary'].map((t, k) => ({ i: 's' + k, t, k: 'body', p: [] })), d = { topic: 'beta blockers', lang: 'mix', det: 'm', plan: { title: 'B', slides }, slides: {} };
   const pt = (n, ar = 1) => Array.from({ length: n }, (_, k) => ({ h: `T${n}${k}`, t: ar ? `جملة رقم ${k}` : `line ${k}` })), sl = (n, pts, src = [1]) => ({ n, t: 'x', lay: 'list', pts, src }), src = [{ n: 1, h: 'β-blockers', s: 'pharma' }], calls = [];
   const ans = (l, cut) => ({ a: JSON.stringify({ slides: l }), src, chk: { nums: [], rev: { n: 9, by: 1, out: 2, cut } } });
@@ -2357,7 +2357,8 @@ await item(167, 'a deck asked for in Arabic is in Arabic; a slide on the classes
   const lang = (q) => D.newDeck(q).lang, secs = [{ h: 'Loop diuretics', t: 'Furosemide is given as tablets.\nFurosemide is sold as Lasix.\nBumetanide is more potent than furosemide.' }];
   const deck = async (b) => (await P.prove('deckfill', JSON.stringify({ slides: [{ n: 1, t: 'Classification and Examples', pts: [{ h: 'Form', t: 'Furosemide is given as tablets.' }, { h: 'Name', t: b }] }] }), { secs, topic: 'loop diuretics', ask: async () => JSON.stringify({ p: [[1, [1, 2, 3, 4]], [2, [1, 2, 3, 4]]] }) })).rev.off || 0;
   const web = G.groupGuard('Amoxicillin and gentamicin [1] are given.', ['child'], [{ k: 'web', h: 'Children: pneumonia', t: 'gentamicin in children with pneumonia and penicillin allergy' }], '', 'A child with penicillin allergy has pneumonia, which drug?');
-  return all({ ar: lang('بدي عرض بالعربي عن السكري') === 'ar', en: lang('اعمللي برزنتيشن عن loop diuretics') === 'en', one: (await deck('Furosemide is sold as Lasix.')) === 1, two: (await deck('Bumetanide is more potent than furosemide.')) === 0,
+  const once = G.drugFirst('Amoxicillin بنبعد عنه. Clarithromycin من الخيارات لحساسية البنسلين [1].', 'عنده حساسية بنسلين خفيفة ومعه التهاب بالجلد، شو أعطيه؟');
+  return all({ once: once.split('Clarithromycin').length === 2 && /بنبعد/.test(once), ar: lang('بدي عرض بالعربي عن السكري') === 'ar', en: lang('اعمللي برزنتيشن عن loop diuretics') === 'en', one: (await deck('Furosemide is sold as Lasix.')) === 1, two: (await deck('Bumetanide is more potent than furosemide.')) === 0,
     liver: !G.groupsOf('resuscitated at her first delivery, now ill').includes('liver') && G.groupsOf('a patient with liver disease').includes('liver'), web: !/is an option/i.test(web.a) });
 });
 
