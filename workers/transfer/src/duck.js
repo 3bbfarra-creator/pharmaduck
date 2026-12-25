@@ -40,7 +40,7 @@ import { brief as sumUp, BRIEF_MAX } from './duckBrief.js';
 import { applyVer, lineCheck, numCheck, riskyOf, doseTalk, caseOf, pickOf, VERIFY_LIGHT, VERIFY_SYS, verifyPrompt, verifyOf, semantic, embedMissing, flat, hashes, ensureTrust, fixKey, fixOf, tidyRefs, tidyText, strayWords, dropWords, MINE, noRefs, hasRefs, plainSay, manyAsked, tagged, noTag, hollow, dropWeak, recount } from './duckTrust.js';
 import { spell } from './duckSay.js';
 import { doseGuard, isDoseNote as isDose1, isCutNote, hasAmount } from './duckDose.js';
-import { groupGuard, groupsOf, isGroupNote, missed as unsaid, groupEn, groupAr, cautions, silent, speaksOf, offersAny, hasChoice, noAlt, isSpecial, crossSays, startsHere, orphans, asksDrug, illLine, fromNotes, noNotes, drugFirst, illsOf, condsOf, isInfection } from './duckGroup.js';
+import { groupGuard, groupsOf, isGroupNote, missed as unsaid, groupEn, groupAr, cautions, silent, speaksOf, offered, offersAny, hasChoice, noAlt, isSpecial, crossSays, startsHere, orphans, asksDrug, illLine, fromNotes, noNotes, drugFirst, illsOf, condsOf, isInfection } from './duckGroup.js';
 import { ALLERGY_SYS, allergyOf, crossFams, mayBeAllergic, tellAllergy, unreadAllergy } from './duckFamily.js';
 import { answered, blockOf, inStory, offOptions, asksOf, batchOf, blocksOf, joined, leftOut, markedLine, judge, markedOf, noRight, optionsOf, pickedOf, newIn, noItem, noPart, numbered, PAGE_ASK, pageOf, unanswered } from './duckParts.js';
 import { prove, needsProof, PROOF_SYS, readJson } from './duckProof.js';
@@ -1300,7 +1300,7 @@ function guarded(a, { secs, asked, full = asked, hist, own, web = false, first =
   const g = doseGuard(a, doseSrc(secs, asked, hist, own), { web });
   const last = hist.length && asked.length < 40 ? hist[hist.length - 1].q + '\n' : '';
   const about = last + full.replace('(المقصود: ', '(');   // with the router's reading of it, in English
-  const r = groupGuard(g.a, groupsOf(about), secs, own, about);
+  const r = groupGuard(g.a, groupsOf(about), [...secs, ...(secs.proof || [])], own, about);
   // a sentence broke: the answer is written again from the notes' own row for this patient, when they have one (owner, 2026-12-24)
   const row = r.broken && !web && !page && !doseAsked(asked) && asksDrug(asked) && !hasChoice(asked) ? fromNotes(about, secs) : '';
   if (row) a = first = row;
@@ -2141,6 +2141,10 @@ async function duckOf(path, body, env, now, ip, origin) {
       if (why === 'drug') return noDrug();
       const n = none(q); return [200, { ...n, a: asksDose ? NO_DOSE(q) : n.a, left: await back() }];
     };
+    // a patient with two diseases: what was found for the question speaks of one of them («furosemide» in his heart failure), so each drug
+    // is looked up with each of his diseases before it is judged to have no source (2026-12-25)
+    const his = dose === 'site' ? groupsOf(`${q}\n${mean}`) : [];
+    if (his.length > 1) secs.proof = (await Promise.all(offered(raw, q).slice(0, 4).flatMap((d) => his.map((k) => library(env, `${d.w} ${groupEn(k)}`, 2))))).flat();
     if (canWeb) { const g0 = guarded(tidyRefs(raw), { secs, asked: q, full: `${q}\n${mean}`, hist, own: '' }), r = await seek(lost(raw, g0), g0.lc.a); if (r) return r; }
     if (!done) tr = await lap('check', trust(env, day, { q: mean ? `${q}\n(المقصود: ${mean})` : q, a: tidyRefs(raw), secs, file, seen, hist, by: got.by, p: got.p, id: got.by, verify: risky || story || (thrift && !hints && ['', 'web'].includes(mode) ? 'maybe' : false), dose, asked: q, how: hway, page: page.length ? pg : null }));
     if (tr.unread) keep = false;   // a part from outside the notes, and nobody was free to read it

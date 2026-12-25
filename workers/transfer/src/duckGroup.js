@@ -32,7 +32,7 @@ export function groupsOf(q) {
   return Object.keys(GROUPS).filter((k) => GROUPS[k][0].test(k === 'renal' ? s.replace(INFECTED, ' ') : s) && (!['renal', 'liver'].includes(k) || ILL.test(s)) && (k !== 'hf' || HAS.test(s)));
 }
 
-const BAN = /ممنوع|غير مناسب|مش مناسب|تجنب|ما بينفع|ما بنعطي|ما بيتعطي|ما بتاخد|ما بناخد|مضاد استطباب|خطر|غير امن|مش امن|يضر|مضر|تشوه|غلط|خطا|avoid|contraindicat|not (?:be )?(?:recommended|safe|used)|should not|do not|unsafe|teratogen|harmful|risk|wrong|incorrect|❌/i;
+const BAN = /ممنوع|غير مناسب|مش مناسب|تجنب|ما بينفع|ما بنعطي|ما بيتعطي|ما بتاخد|ما بناخد|مضاد استطباب|خطر|غير امن|مش امن|يضر|مضر|تشوه|غلط|خطا|avoid|contraindicat|not (?:be )?(?:recommended|safe|used|suitable|appropriate|advised)|should not|do not|unsafe|teratogen|harmful|risk|wrong|incorrect|❌/i;
 const SAFE = /امن(?:ه|ين)?(?![\p{L}])|مناسب|بينفع|الاختيار|خط اول|الخط الاول|الافضل|(?<!\p{L})(?:ال)?مفضل|\bsafe\b|first[- ](?:line|choice)|preferred|drugs? of choice|recommended|compatible|acceptable/iu;
 const NOSAFE = /(?:غير|مش|مو|ليس|ما في|not|un)\s*(?:be\s+)?(?:امن\p{L}*|مناسب\p{L}*|safe|recommended|preferred|compatible)|ما بينفع/giu;
 // it forbids, and does not also recommend
@@ -188,7 +188,7 @@ const quote = (u, x) => {
 };
 const inGroup = (groups, { h = '', en = '' }, u) => groups.some((k) => GROUPS[k][0].test(ar(`${h} ${en} ${u}`)) || (k === 'preg' && /trimester|\bterm\b/i.test(u)));
 // the drugs an answer suggests, not those the question asked about
-const offered = (a, asked) => { const mine = subsOf(asked), done = new Set(); return found(a).filter((d) => !d.cls && !meet(subsOf(d.w), mine) && !done.has(d.id) && done.add(d.id)); };
+export const offered = (a, asked) => { const mine = subsOf(asked), done = new Set(); return found(a).filter((d) => !d.cls && !meet(subsOf(d.w), mine) && !done.has(d.id) && done.add(d.id)); };
 // What a source says of a penicillin allergy and the families near it (cephalosporins, carbapenems), of the drug or only of its family
 // (owner, 2026-12-23): the best sentence, { u, n, x }. The notes have none, so duck.js brings one (`crossSrc`)
 const XTALK = /cross|تصالب/i, XBAD = /anaphyla|severe|immediate|side.chain|avoid|caution|شديد|تجنب|حذر|%/gi;
@@ -376,7 +376,7 @@ export function silent(a, groups, secs, asked) {
 }
 
 // what a patient is allergic to stays in an answer only as what it is: named, or forbidden; never offered
-const HARD = /ممنوع|تجنب|ما بينفع|ما ب?نعطي|ما بتاخد|(?:مش|غير) (?:مناسب|امن)|مضاد استطباب|avoid|contraindicat|should not|do not|not (?:be )?(?:recommended|safe|used|suitable)/i;
+const HARD = /ممنوع|تجنب|ما بينفع|ما ب?نعطي|ما بتاخد|(?:مش|غير) (?:مناسب|امن)|مضاد استطباب|avoid|contraindicat|should not|do not|not (?:be )?(?:recommended|safe|used|suitable|appropriate|advised)/i;
 const OFFER = /ممكن|(?<!ما )(?<!ما ب)نعطي|البديل|البدايل|البدائل|الخيار|بديل مناسب|يمكن|(?<!not )(?:can|may) be|alternative/i;
 // aspirin: another NSAID only when a source says it of this same allergy, in so many words
 const ASPIRIN = /(?:aspirin|nsaid|salicylate|اسبرين|مضادات الالتهاب).{0,80}(?:allerg|hypersens|sensitiv|intoleran|induced|exacerbat|حساسي|تحسس)|(?:allerg|hypersens|sensitiv|intoleran|حساسي|تحسس).{0,80}(?:aspirin|nsaid|salicylate|اسبرين|مضادات الالتهاب)/iu;

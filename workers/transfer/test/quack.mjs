@@ -2369,6 +2369,13 @@ await item(168, "a disease's slide is written from its chapter's own section («
   return all({ own: ids[0] === 1003, chapter: ids[1] === 994 });
 });
 
+await item(169, 'a patient with two diseases: a drug is backed when each of them has its source, also in different passages; «may not be suitable» forbids (2026-12-25)', async () => {
+  const G = await import(path.join(SRC, 'duckGroup.js')), q = 'A man with heart failure and kidney disease (eGFR 26) takes metformin. Which diuretic suits his swelling? Is metformin suitable?', gs = G.groupsOf(q);
+  const hf = [{ h: 'Heart failure', t: 'Furosemide for edema in heart failure.' }], kid = [{ h: 'Chronic kidney disease', t: 'Furosemide is used in chronic kidney disease when eGFR is under 30.' }];
+  const a = 'Furosemide suits his swelling [1].', go = (secs, t = a) => G.groupGuard(t, gs, secs, '', q).a;
+  return all({ two: gs.length === 2, one: !/Furosemide/.test(go(hf)), both: /Furosemide/.test(go([...hf, ...kid])), no: /Metformin may not be suitable/.test(go(hf, 'Metformin may not be suitable at an eGFR of 26 [1].')), offered: G.offered(a, q).length === 1 });
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);
