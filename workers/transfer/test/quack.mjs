@@ -2322,6 +2322,15 @@ await item(162, 'an allergy the small model made up for a question that names no
   return all({ none: !F.allergyOf(q).any, brand: F.allergyOf(b).severe && F.allergyOf(b).any, word: !G.drugFirst('- Crohn disease has transmural inflammation [3].', q).includes('is an option') });
 });
 
+await item(163, 'the 20 new allergy tellings, read whole (2026-12-25): «بالجلد» is a skin infection, «streptococcal» no drug, «childhood» no child, the drug he reacted to is no option, an English source pasted in an Arabic answer goes', async () => {
+  const F = await import(path.join(SRC, 'duckFamily.js')), G = await import(path.join(SRC, 'duckGroup.js')), N = await import(path.join(SRC, 'duckNames.js')), T = await import(path.join(SRC, 'duckTrust.js'));
+  const skin = 'عمي من البنسلين دار فيه الدنيا ووقع، ومعه هلأ التهاب بالجلد، شو الأنسب؟', red = 'Slight redness on one arm after penicillin V that faded overnight. Strep throat again. Options?';
+  F.tellAllergy(skin, { to: 'penicillin', word: 'البنسلين', quote: 'دار فيه الدنيا ووقع', how: 'severe' }); F.tellAllergy(red, { to: 'penicillin', word: 'penicillin', quote: 'Slight redness on one arm', how: 'mild' });
+  const z = G.groupGuard('ممكن نستخدم Aztreonam أو Clindamycin [1].', [], [{ h: 'التهاب الجلد cellulitis', t: 'Aztreonam has no cross-reactivity with penicillins. Clindamycin for cellulitis.' }], '', skin);
+  const src = 'Alternative antibiotic for pneumonia would be a third-generation cephalosporin such as ceftriaxone.', v = T.applyVer('الدوا المناسب إله هو الـ azithromycin [1].\nسطر تاني بيضل زي ما هو.', [{ k: 0, fix: src, quote: src }], src);
+  return all({ aztreonam: !/aztreonam/i.test(z.a), asks: G.asksDrug(skin), strep: !N.subsOf('Streptococcal pharyngitis').size, drugs: N.subsOf('thiopental phenobarbital tramadol Inderal').size === 4, child: !G.groupsOf('a childhood history').length && G.groupsOf('a child of 4').includes('child'), same: !/Penicillin V/.test(G.groupGuard('Penicillin V is still an option [1].', [], [{ h: 'x', t: 'Penicillin V' }], '', red).a), lang: !/Alternative/.test(v.a) && /سطر تاني/.test(v.a) });
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);

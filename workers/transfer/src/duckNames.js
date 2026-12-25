@@ -34,8 +34,8 @@ const NOT_SUBJ = new Set(('abdominal abnormal adrenal albumin animal annual apic
   + 'sulfate sulphate phosphate carbonate bicarbonate nitrate citrate chloride oxide hydroxide acetate lactate oxalate pyruvate substrate membrane enzyme gene polyethylene hydrocarbon benzene nitrogen hydrogen toxin vaccine vitamin androgen progesterone testosterone cortisol aldosterone peptide nucleotide amine imidazole phenol ketone acetone aldehyde formaldehyde gangrene migraine airborne caffeine-free foodborne concentrate exacerbate evaluation chelate dehydrate hydrate particulate '
   + 'examine baseline airline outline discipline vaccinate generate eliminate metabolite excrete degradation simple possible soluble insoluble variable stable unstable responsible reversible irreversible measurable control patrol organism mechanism millimole mole intravenous acute severe determine evaluate fatigue ingestion inhalation headline deadline guideline timeline define refine confine routine canine feline divine feminine masculine marine submarine gasoline pristine valine proline serine threonine asparagine phenylalanine').split(' '));
 // → the substances a text names, each under one name
-// an English word that no drug ends in: «neurodevelopmental», «gestational», «individual» are not substances
-const NOT_WORD = /(?:mural|ental|ernal|onal|ional|atal|ical|dual|tual|ausal|axial|wide|ment|microbial|longside|uate|eveal)s?$/;
+// an English word that no drug ends in: «neurodevelopmental», «gestational», «individual», «streptococcal» are not substances: of the drugs only the barbiturates and a few brands end in -al
+const NOT_WORD = /(?<!bit|pent|oth|chlor|der|zor|den|citr)als?$|(?:wide|ment|microbial|longside|uate|eveal)s?$/;
 export function subsOf(text) {
   const s = String(text || ''), out = new Set();
   POISON.forEach(([k, re]) => { if (re.test(s)) out.add(k); });
