@@ -1526,7 +1526,7 @@ async function reviewCall(env, body, day, now, ip, origin) {
   const ids = (Array.isArray(body.ids) ? body.ids : []).map((x) => Math.floor(+x)).filter((x) => Number.isFinite(x) && x >= 0).slice(0, 8);
   const secs = step === 'part' ? await find(env, origin, { q: text.replace(/\s+/g, ' ').slice(0, 700), ids }) : [];
   const r = await review({ step, text, dig, at: norm(body.at).slice(0, 60), heads: own(body.heads, 4000), name, lang, more: !!body.more, secs,
-    ask: (p, sys, o) => answer(env, day, p, null, sys, false, o.check ? 1200 : DECK_MAX, { strong: o.check ? 'check' : 'hard', hedge: o.check ? HEDGE_SEE : HEDGE_ASK, mine: true, not: o.not, after: o.after, within: o.check ? 20000 : o.second ? 30000 : 60000 }) });
+    ask: (p, sys, o) => answer(env, day, p, null, sys, false, o.check ? 1200 : DECK_MAX, { strong: o.check ? 'check' : 'hard', hedge: o.check ? HEDGE_SEE : HEDGE_ASK, mine: true, not: o.not, after: o.after, within: o.check || o.second ? 40000 : 60000 }) });
   if (!r) { await c.back(); return [503, { error: 'busy' }]; }
   return [200, { ...r, left: c.left }];
 }

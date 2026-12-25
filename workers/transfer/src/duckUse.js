@@ -18,7 +18,7 @@ export function kindOf(path, b, json) {
   if (path === '/duck/eval' || path === '/duck/rtest' || path === '/duck/check' || (b && b.exam)) return 'dev';
   if (/^\/duck\/p(find|get|check)$/.test(path)) return 'prop';
   if (path === '/duck/see') return 'pic';
-  if (path === '/duck/review') return 'card';
+  if (path === '/duck/review') return 'ask';
   if (path === '/duck/route' || path === '/duck/mem') return 'route';
   if (path === '/duck/verify') return 'ask';
   if (path !== '/duck/ask') return '';
