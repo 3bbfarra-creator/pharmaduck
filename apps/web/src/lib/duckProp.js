@@ -565,8 +565,12 @@ function askOf(x, k, d, ind = []) {
   if (!o.v || o.q.length < 10) return null;
   // the objective itself is no question to a patient («what factors are associated with your errors?»): the variables are asked one by one
   if (d.design === 'survey' && !simOf(d) && /associat|determinant|predictor|correlat|المرتبطة|المؤثرة|ارتباط/i.test(o.q)) { if (!ind.length) return null; o.q = `${ar ? 'يُسأل كل واحد على حدة' : 'Each asked on its own'}: ${ind.join(ar ? '؛ ' : '; ')}`; o.per = '—'; return o; }
+  // nor can he say how his answers compare with the others': that is worked out from what was asked (2026-12-25)
+  if (k && d.design === 'survey' && !simOf(d) && /كيف (?:تقارن|تختلف)|(?:بناء[ًا]*|بالنسبة) (?:على|إلى|ل)\s?(?:تخصصك|مستواك|عمرك|جنسك)|how (?:do|does|would) your? .*(?:compar|differ)|(?:based on|according to|depending on) your (?:major|specialty|age|sex|gender|level|year)/i.test(o.q)) { o.q = ar ? 'لا يُسأل عنه المشارك: يُحسب بمقارنة إجابات السؤال الأول بين المجموعات' : 'Not asked: worked out by comparing the answers to the first question between the groups'; o.per = '—'; return o; }
   if (d.design === 'survey' && !simOf(d) && !WATCHED.test(o.q) && (k === 0 || DOES.test(o.v))) {
     if (!/\d/.test(o.per) || !WHEN.test(o.per)) o.per = ((o.q.match(ar ? /(?:آخر|خلال)[^،؟]{0,20}\d+ (?:أيام|أسابيع|أشهر|شهور|شهراً?)/ : /(?:past|last) \d+ \w+/i) || [])[0]) || (ar ? 'آخر 3 أشهر' : 'past 3 months');
+    // one period in the question and beside it
+    o.q = o.q.replace(ar ? /(?:خلال|في)\s+(?:آخر\s+)?(?:\S+\s+){0,2}?(?:ال)?(?:أيام|أسبوع|أسابيع|شهر|أشهر|شهور|شهراً?|سنة|سنوات|عام)(?:\s+(?!الماضي|السابق|الأخير)[^\s،؟]+)?\s+(?:الماضي|السابق|الأخير)[ةه]?/ : /(?:in|during|over|within) the (?:past|last|previous) (?:[\w-]+ )?(?:days?|weeks?|months?|years?)/i, ar ? `خلال ${o.per}` : `in the ${o.per.replace(/^(?:in |during )?the /i, '')}`);
     if (!WHEN.test(o.q)) o.q = ar ? `خلال ${o.per}: ${o.q}` : `In the ${o.per.replace(/^the /i, '')}: ${o.q[0].toLowerCase()}${o.q.slice(1)}`;
   }
   return o;
@@ -588,7 +592,7 @@ function surveyOf(o, j, d) {
     o.sample = o.sample.split('\n').map((l) => sents(l).filter((s) => /criteria|eligib|معايير/i.test(s) || !DRAWN.test(s) && !(o.sites.staff && /convenien|ميسّ?ر|ملائمة/i.test(s)))
       // «منتظمة من السجلات» in the same sentence as the criteria said the opposite of the printed way (2026-12-24)
       .map((s) => { if (!DRAWN.test(s)) return s; const keep = s.split(/(?<=[,،;؛])\s+/).filter((c) => !DRAWN.test(c)).join(' ').replace(/^(?:and\s+|و(?=[يت]))/i, ''); return /criteria|eligib|معايير/i.test(keep) ? keep[0].toUpperCase() + keep.slice(1) : s; }).join(' ')).join('\n').trim() || o.sample;
-    if (!o.sites.staff && !/non-probability|convenien|consecutive|غير (?:ال)?احتمالي|ملائم|ميسّ?ر/i.test(o.limits)) o.limits = `${o.limits} ${ar ? 'اختيار المشاركين داخل كل موقع غير احتمالي (عينة ميسّرة)، فقد لا تمثل النتائج كل المراجعين.' : 'Within each site the participants are a non-probability (convenience) sample, so the results may not represent everyone who comes there.'}`.trim();
+    if (!o.sites.staff && !/non-probability|convenien|consecutive|غير (?:ال)?احتمالي|ملائم|ميسّ?ر/i.test(o.limits)) o.limits = `${o.limits} ${ar ? 'اختيار المشاركين داخل كل موقع غير احتمالي (عينة ميسّرة)، فقد لا تمثل النتائج كل الفئة المستهدفة هناك.' : 'Within each site the participants are a non-probability (convenience) sample, so the results may not represent everyone there.'}`.trim();
   }
   if (READERS.test(asked)) ['collect', 'limits'].forEach((k) => { o[k] = o[k].split('\n').map((l) => sents(l).filter((s) => !/(?:cannot|can ?not|unable to) read|illitera|لا يستطيع(?:ون)? القراءة|أمي/i.test(s)).join(' ')).join('\n').trim() || o[k]; });
   else if (!READERS.test(d.pop || `${d.title} ${d.titleEn || ''}`) && !/interview|cannot read|read (?:out|aloud)|illitera|مقابل|يقرأ|القراءة/i.test(o.collect)) o.collect = `${o.collect} ${ar ? 'من لا يستطيع القراءة تُجرى معه مقابلة: يقرأ له باحث مدرَّب الأسئلة نفسها بالكلمات نفسها ويكتب إجاباته.' : 'Those who cannot read take part by interview: a trained researcher reads them the same questions in the same words and writes down their answers.'}`.trim();
