@@ -26,6 +26,7 @@ export const COMMANDS = [
   c('calc', 'احسب', 'calc', 'مسألة حسابات بخطواتها', 'A calculation with its steps', 'CrCl لرجل عمره 60، وزنه 70 kg، SCr 1.4', 'CrCl for a man, 60 years, 70 kg, SCr 1.4', (x) => `احسبلي ${x}`, 1),
   c('ddi', 'تداخلات', 'interactions', 'التداخل بين دوائين أو أكثر', 'Do these drugs interact?', 'Warfarin و Aspirin', 'warfarin and aspirin', (x) => `تداخل ${x}`, 1),
   c('web', 'نت', 'web', 'بحث بالإنترنت مع الروابط', 'A web search, with links', 'أحدث guidelines للـ Hypertension', 'latest hypertension guidelines', (x) => `دوّر عالنت عن ${x}`, 1),
+  c('review', 'راجع', 'review', 'راجع ملفي وقلي جاهز ولا لأ', 'Check my file: is it ready?', 'البروبوزال تبعي', 'my proposal', (x) => `راجعلي الملف ${x}`),
   c('convert', 'تحويل', 'convert', 'تحويل ملف لصيغة تانية', 'Change a file to another format', 'وورد', 'word', (x) => `حوّل الملف ${x}`),
 ];
 const low = (s) => String(s).toLowerCase();

@@ -2,7 +2,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Helmet } from 'react-helmet';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { MessageCircleQuestion, BookOpen, FileText, Repeat, LoaderCircle, ArrowRight, ArrowLeft, RotateCcw, LogIn, ListOrdered, Play, GraduationCap, ExternalLink, Plus, ArrowUp, ImageIcon, Table2, Presentation, History, Pin, PinOff, Trash2, X, Search, FileDown, Globe, Check, Undo2, Ellipsis, Home, Trophy, Pill, Gamepad2, Menu, Download } from 'lucide-react';
+import { ClipboardCheck, MessageCircleQuestion, BookOpen, FileText, Repeat, LoaderCircle, ArrowRight, ArrowLeft, RotateCcw, LogIn, ListOrdered, Play, GraduationCap, ExternalLink, Plus, ArrowUp, ImageIcon, Table2, Presentation, History, Pin, PinOff, Trash2, X, Search, FileDown, Globe, Check, Undo2, Ellipsis, Home, Trophy, Pill, Gamepad2, Menu, Download } from 'lucide-react';
 import { useLanguage } from '@/hooks/useLanguage.jsx';
 import QuackDuck, { DuckWalk } from '@/components/QuackDuck.jsx';
 import { twIsDev, useTw, tweakCard } from '@/lib/tweaks';
@@ -30,6 +30,8 @@ import { useOnline, useInstall, promptInstall } from '@/lib/utils';
 import DuckKey from '@/components/DuckKey.jsx';
 import DuckMeter from '@/components/DuckMeter.jsx';
 import DuckConvert from '@/components/DuckConvert.jsx';
+import DuckReview from '@/components/DuckReview.jsx';
+import { newReview, reviewAsk, reviewText } from '@/lib/duckReview';
 import { matchCommands, readCommand } from '@/lib/duckCommands';
 import { convAsk, kindOf, targetsOf, cardText } from '@/lib/duckConvert';
 
@@ -52,7 +54,7 @@ const howOf = (m) => { const x = m.filter((y) => typeof y.how === 'string').pop(
 // the earlier turns as [{ q, a }] for the worker
 const turns = (m) => {
   const out = [];
-  m.forEach((x, i) => { if (x.me && m[i + 1] && m[i + 1].a && !m[i + 1].err) out.push({ q: x.t, a: m[i + 1].a, mm: x.mm }); });
+  m.forEach((x, i) => { const y = x.me && m[i + 1], a = y && !y.err && (y.a || (y.rev && reviewText(y.rev))); if (a) out.push({ q: x.t, a, mm: x.mm }); });
   return recent(out);
 };
 /* The chat's hidden memory (owner, 2026-12-22: «الملخص خليه محتفظ فيه بذاكرته بدون ما يشوف الطالب»): once FOLD turns are open, all but
@@ -73,6 +75,7 @@ const allTurns = (m, max) => {
       if (y.a && !y.err) got.push(y.a.slice(0, max) + (y.ask ? ` [asked to check he understood: ${y.ask.q} (${y.ask.o.join(' / ')})${typeof y.ask.pick === 'number' ? `; he chose ${y.ask.o[y.ask.pick]}` : ''}]` : ''));
       else if (c) got.push(`[${y.tool ? c.kind : y.deck ? 'deck' : 'prop'}] ${c.title || (c.ch && c.ch.c) || c.topic || ''}`);
       else if (y.rq) got.push(`[report] ${y.rq.text}`);
+      else if (y.rev) got.push(reviewText(y.rev).slice(0, max) || '[review of his file]');
       else if (y.conv) got.push(`[converted a file to ${y.conv.to || '?'}]`);
       else if (y.ed && !y.ed.no) got.push('[changed the card]');
       else if (y.plan) got.push(`[chapter] ${y.plan.c || ''}`);
@@ -393,6 +396,14 @@ export default function DuckChatPage() {
     wantRef.current = { to };
     setMsgs((m) => [...m, { a: t('duck.conv.send'), by: 'duck', src: [] }]);
   };
+  // «راجعلي ملفي» (lib/duckReview.js): the file sent now or before, or a text pasted with it; with none, he is asked for it and his words wait in the box
+  const startReview = (text, a) => {
+    if (!a) { setMsgs((m) => [...m, { a: t('duck.rev.send'), by: 'duck', src: [] }]); typing(text); return; }
+    const c = newReview(text, a);
+    deckDocs.current[c.id] = a;
+    setMsgs((m) => [...m, { rev: c }]);
+  };
+  const againReview = () => { typing(t('duck.rev.ask')); if (pickRef.current) pickRef.current.click(); };
   // a file no longer needed: its pictures are not read any further
   const stopRead = (a) => { if (a && a.io) a.io.off = true; };
   const attach = async (file) => {
@@ -530,8 +541,9 @@ export default function DuckChatPage() {
     wantRef.current = null;
     if (slash) {
       if (slash.cmd.do === 'convert') await startConv(slash.to, a);
+      else if (slash.cmd.do === 'review' && (!a || a.k === 'doc')) startReview(typed, a);
       else if (a) await legacy(typed, text, a);
-      else await runSteps([{ do: slash.cmd.do }], text);
+      else await runSteps([{ do: slash.cmd.do }], text, [], had && had.a);
       return;
     }
     // the answer to the small question after an explanation, typed instead of tapped
@@ -544,6 +556,7 @@ export default function DuckChatPage() {
     if (cv) { await startConv(cv.to, a); return; }
     // a text pasted with «لخصها»: summed up from itself (owner, 2026-12-24)
     if (!a && briefAsk(typed)) { await ask(text, msgs, { mode: 'brief' }); return; }
+    if (a && a.k === 'doc' && reviewAsk(typed)) { startReview(typed, a); return; }
     // a file with words: only «is it a conversion?» is asked, the rest of the file's requests stay with the keyword rules
     // a picture is read meanwhile, so this costs no time
     if (a && a.k === 'img') { a.seen = seePic(a.img); a.seen.catch(() => {}); }
@@ -553,6 +566,7 @@ export default function DuckChatPage() {
       setBusy(false);
       const s = r && r.steps && r.steps.length === 1 ? r.steps[0] : null;
       if (s && s.do === 'convert') { await startConv(s.to, a); return; }
+      if (s && s.do === 'review' && a.k === 'doc') { startReview(typed, a); return; }
     }
     // the smart router reads the message with the conversation (lib/duck.js routeMsg); the keyword rules are its fallback
     if (!a && typed.length >= 2) {
@@ -674,6 +688,7 @@ export default function DuckChatPage() {
       // the text to sum up is in this message, or in the one before it
       const own = k === 'sum' && !st.att ? (hasText(text) ? text : st.own && lastText(msgs)) : '';
       if (k === 'convert') await startConv(st.to);
+      else if (k === 'review') startReview(text, hasText(text) ? { n: '', pages: [text] } : att0 && att0.k === 'doc' ? att0 : null);
       else if (own) await ask(text, msgs, { mode: 'brief', ...(own === text ? {} : { doc: own }) });
       else if (st.att && att0 && ['answer', 'talk', 'calc', 'ddi'].includes(k)) await withAtt(say, msgs, att0, k === 'ddi' ? 'ddi' : undefined, { ...wants(st, say), check: 0, more: 1 });
       else if (k === 'edit') editCard(ids[st.card], st);
@@ -945,6 +960,14 @@ export default function DuckChatPage() {
                 onFile={() => { wantRef.current = { to: c.to || c.no }; if (pickRef.current) pickRef.current.click(); }} />
             );
           }
+          if (m.rev) {
+            const id = m.rev.id;
+            return (
+              <DuckReview key={id} d={m.rev} att={deckDocs.current[id]} t={t} busy={busy} route={from.split('?')[0]} onSignIn={signIn} onAgain={againReview} onOpen={(x) => navigate(x)}
+                setBusy={(v) => { setBusy(v); setDeckRun(v); }}
+                set={(fn) => setMsgs((ms) => ms.map((x) => (x.rev && x.rev.id === id ? { rev: fn(x.rev) } : x)))} />
+            );
+          }
           if (m.prop) {
             const id = m.prop.id;
             return (
@@ -1164,6 +1187,7 @@ export default function DuckChatPage() {
               {att.bad && <span>{t('duck.att.bad.' + att.bad)}</span>}
               {att.k === 'img' && <><img src={att.th} alt="" /><span dir="auto">{att.n}</span></>}
               {att.k === 'doc' && <><FileText size={16} aria-hidden="true" /><span><b dir="auto">{att.n}</b><small>{att.left ? t('duck.att.left').replace('{n}', att.left) : t(att.long ? 'duck.att.long' : 'duck.att.pages').replace('{all}', att.all)}</small></span></>}
+              {!att.wait && att.k === 'doc' && !busy && <button type="button" className="pd-dkx-cv" onClick={() => send(reviewAsk(q) ? q : t('duck.rev.ask'))}><ClipboardCheck size={14} aria-hidden="true" />{t('duck.rev.btn')}</button>}
               {!att.wait && att.f && <button type="button" className="pd-dkx-cv" onClick={() => { const f = att.f; stopRead(att); setAtt(null); convFile(f, ''); }}><Repeat size={14} aria-hidden="true" />{t('duck.conv.btn')}</button>}
               {!att.wait && <button type="button" onClick={() => { stopRead(att); setAtt(null); }} aria-label={t('duck.att.remove')}><X size={15} /></button>}
             </div>

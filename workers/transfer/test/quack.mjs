@@ -42,6 +42,7 @@ async function ask(body, s, more) {
   const at = '/duck/ask', r = await duck(body.path || at, { id: 'dev1', ...body, path: undefined }, env(more), Date.now(), '1.1.1.1', 'https://x');
   return { status: r[0], ...r[1], used: use.get('d:dev1') || 0, kept: Array.from(cache.keys()).filter((k) => /duck\.cache\/(?!web|route|pick|lib)/.test(k)).length };
 }
+const send = (b) => ask(b, S);
 const near = (re) => docs.filter((d) => re.test(`${d.h} ${d.en} ${d.t}`)).map((d) => d.i);
 
 /* ---------- the checks ---------- */
@@ -2422,6 +2423,27 @@ await item(172, 'slow answers: 3.1 Flash-Lite reads right after Groq\'s models, 
   const A = 'الـ caking بنمنعه.\nعشان نمنع الـ caking فيه، بنتحكم بالـ flocculation بإضافة electrolytes [2].\nالأعراض الجانبية للـ Spironolactone بتشمل:\n- ارتفاع البوتاسيوم بالدم Hyperkalemia [1].';
   return all({ first: g.slice(0, 3).join() === 'groq2,groq,gemini31', same: new Set(g).size === o.length && new Set(q).size === o.length, groq: q[0] === 'gemini31', others: plain.indexOf('gemini31') > plain.indexOf('zai'),
     said: P.covered('كيف بنمنع الـ caking فيه', A) && P.covered('شو أعراضه الجانبية', A), not: !P.covered('كيف بنمنع الـ cracking فيه', A) && !P.covered('شو أعراضه الجانبية', 'الأعراض الجانبية مش موجودة بشرح الموقع بهالمقاطع أبداً [1].') && !P.covered('شو جرعته', A) });
+});
+
+await item(174, 'a file sent to be checked: its mistakes only where its own words are, the sample and the citations by code, and the verdict by code (owner, 2026-12-25)', async () => {
+  const R = await import(path.join(SRC, 'duckReview.js')), B = await page('lib/duckReview.js', "const post = async () => ({}), searchNotes = async () => [], deviceId = () => '', currentAccount = () => null;");
+  const F = 'Title: metformin and vitamin B12\nMetformin is a sulfonylurea that stimulates insulin secretion.\nSample size: 40 patients (population 12,000, confidence level 95%, margin of error 5%).\nPrevious work agrees [1], [4].';
+  const out = JSON.stringify({ bad: [{ s: 'big', k: 'fact', q: 'Metformin is a sulfonylurea', w: 'صنف غلط', f: 'اكتب biguanide', sure: true }, { s: 'big', k: 'fact', q: 'Insulin is a vitamin', w: 'مش بالملف', f: 'x' }, { s: 'mid', k: 'lang', q: 'Previous work agrees', w: 'ذوق', f: 'x' }],
+    gaps: [{ t: 'Ethics', words: ['Ethics', 'الأخلاقيات'], s: 'big', w: 'ناقص', f: 'زيده' }, { t: 'Timeline', words: ['Timeline'], s: 'mid', w: 'ناقص', f: 'زيده' }], samp: { N: 12000, conf: 95, margin: 5, n: 40 }, kind: 'proposal', good: ['العنوان واضح ومحدد'], next: ['زيد جدول بالمتغيرات'] });
+  const ask = async (p, sys) => ({ a: sys === R.REV_CHECK_SYS ? '{"r":[[1,"yes","big"],[2,"no","mid"],[3,"unsure","mid"]]}' : out, by: 'm', p: 'p' });
+  const w = await R.review({ step: 'whole', text: F, heads: 'Ethics', ask }), has = (re) => w.bad.some((x) => re.test(x.w + x.q));
+  // nothing found: a second reader before it is called clean; its own doubt is not a verdict
+  let n = 0; const calm = await R.review({ step: 'part', text: F, ask: async () => { n++; return { a: n > 1 ? out : '{"bad":[]}', by: 'm' + n, p: 'p' }; } });
+  const f = B.partsOf(['Intro\n' + 'word '.repeat(300) + 'agrees [1], [4].', 'References\n1. Smith J. Metformin and B12 deficiency in adults. 2031.\n2. Omar A. Long title of a study. J Med.\n2020;3:4.']), c = B.citeFaults(f, true, 2026);
+  const v = (bad, miss = []) => B.verdictOf({ bad, miss }), T = 'Metformin use and vitamin B12 deficiency in adults';
+  S = {}; const r = await send({ path: '/duck/review', step: 'part', doc: F, name: 'x.docx' }), no = await send({ path: '/duck/review', step: 'part' });
+  return all({ fact: has(/صنف/), invented: !has(/مش بالملف|Insulin is/), taste: !has(/ذوق/), there: !w.bad.some((x) => x.t === 'Ethics'), gap: w.bad.some((x) => x.t === 'Timeline' && x.un), need: R.needOf({ N: 12000, conf: 95, margin: 5 }) === 373, sample: /373/.test(w.bad[0].w), two: n === 2 && calm.bad.length && calm.bad.every((x) => x.un) && !calm.unrev,
+    refs: f.list.length === 2 && /2020/.test(f.list[1]) && !/Smith/.test(f.text), cite: c.some((x) => x.q === '[4]') && c.some((x) => /2031/.test(x.w)) && c.some((x) => /never cited[^:]*: 2/.test(x.w)),
+    verdict: v([]) === 'yes' && v([{ s: 'small' }]) === 'yes' && v([{ s: 'big', un: 1 }]) === 'near' && v([{ s: 'big' }], ['3']) === 'no' && v([], ['3']) === 'part',
+    doi: R.refOf('Ali. ' + T + '. 2020', [], { t: 'Soil bacteria in wheat fields', y: 2011, doi: 'x' }).v === 'other', year: R.refOf('Ali. ' + T + '. 2015', [{ t: T, y: 2020 }]).v === 'year', ok: R.refOf('Ali. ' + T + '. 2020', [{ t: T, y: 2020 }]).v === 'ok', none: R.refOf('Ali. ' + T + '. 2020', [{ t: 'Another study of other things', y: 2020 }]) === null,
+    busy: r.status === 503 && !r.used, bad: no.status === 400,
+    asks: ['شوف هاد البروبوزال صح ولا لأ؟', 'شوفلي هالبحث إذا فيه أغلاط', 'راجعلي هالملف وقلي جاهز ولا لأ', 'صححلي الواجب', 'check my research for mistakes', 'is this ready to submit?'].filter((q) => !B.reviewAsk(q)).join() === '',
+    not: ['السؤال التالت صح ولا غلط؟', 'لخصلي الملف', 'راجعلي الشابتر عشان الامتحان', 'شو هي medication errors؟', 'شو جرعة metformin بالملف؟'].filter((q) => B.reviewAsk(q)).join() === '' });
 });
 
 const bad = rows.filter((r) => !r[2]);
