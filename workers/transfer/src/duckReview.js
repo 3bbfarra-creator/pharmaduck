@@ -151,12 +151,14 @@ export function refOf(ref, hits, byDoi) {
   return out(h.y && ys.length && !ys.some((y) => Math.abs(y - h.y) <= 1) ? 'year' : 'ok', h);
 }
 const crossOf = (w) => ({ t: (w.title || [])[0] || '', y: ((w.issued && w.issued['date-parts']) || [[0]])[0][0] || 0, doi: w.DOI || '' });
+// Crossref turns a shared address away for a moment: asked once more, and then Europe PMC alone may still find it (null = no answer)
+const cross = async (u) => { for (let k = 0; k < 2; k++) { try { return await getJson(u); } catch (e) { if (!k) await new Promise((r) => { setTimeout(r, 1500); }); } } return null; };
 async function refCheck(ref) {
   const doi = (ref.match(/\b10\.\d{4,9}\/[^\s"<>]+/) || [''])[0].replace(/[.,;)\]]+$/, '');
   const site = !doi && (/https?:\/\/|www\./i.test(ref) || /\b(?:\d+(?:st|nd|rd|th) ed|edition|press|publisher|elsevier|wiley|springer|mcgraw|who|world health organi[sz]ation|ministry|guideline)\b|الطبعة|دار |وزارة|منظمة/i.test(ref));
   try {
-    const [d, l] = await Promise.all([doi ? getJson('https://api.crossref.org/works/' + encodeURIComponent(doi)) : null,
-      getJson(`https://api.crossref.org/works?query.bibliographic=${encodeURIComponent(ref.slice(0, 400))}&rows=4&select=DOI,title,issued`)]);
+    const [d, l] = await Promise.all([doi ? cross('https://api.crossref.org/works/' + encodeURIComponent(doi)) : null,
+      cross(`https://api.crossref.org/works?query.bibliographic=${encodeURIComponent(ref.slice(0, 400))}&rows=4&select=DOI,title,issued`)]);
     const r = refOf(ref, ((l && l.message && l.message.items) || []).map(crossOf), d && d.message ? crossOf(d.message) : null);
     if (r) return r;
     // the longest piece between full stops is most often the title
@@ -166,7 +168,7 @@ async function refCheck(ref) {
       const r2 = refOf(ref, ((e && e.resultList && e.resultList.result) || []).map((x) => ({ t: x.title || '', y: +x.pubYear || 0, doi: x.doi || '' })), null);
       if (r2) return r2;
     }
-    return { v: site ? 'skip' : 'none' };
+    return { v: site ? 'skip' : l ? 'none' : 'err' };
   } catch (e) { return { v: 'err' }; }
 }
 export const refsCheck = async (list) => { const rows = []; for (let k = 0; k < list.length; k += 4) rows.push(...await Promise.all(list.slice(k, k + 4).map(refCheck))); return rows; };
