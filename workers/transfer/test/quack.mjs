@@ -800,9 +800,9 @@ await item(41, 'a wrong exam answer gets its cause, and «it was there» needs t
   S = { main: 'not json' };
   return all({ think: await go({ quote: line, misread: false }) === 'think', read: await go({ quote: line, misread: true }) === 'read', find: await go({ quote: '', misread: false }) === 'find', madeUp: await go({ quote: 'words that are in no passage at all', misread: false }) === 'find' });
 });
-await item(42, 'Google\'s 20-a-day models: first for a drawing and a risky question, last for the others (but the weak and unmeasured ones)', async () => {
+await item(42, 'Google\'s 20-a-day models: first for a drawing, after GPT-OSS and Flash-Lite for a risky question (owner, 2026-12-25), last for the others (but the weak and unmeasured ones)', async () => {
   const { orderOf } = await from(path.join(SRC, 'duck.js')), few = ['gemini2', 'gemini36', 'gemini3p', 'hydrogen', 'helium'], ids = (x) => orderOf(x).map((m) => m.id), easy = ids(false);
-  return all({ easyLast: easy.slice(-8, -3).every((x) => few.includes(x)), all: new Set(easy).size === ids(true).length, hard: ids('hard').slice(-8, -3).every((x) => few.includes(x)), draw: few.includes(ids('look')[0]), risky: few.includes(ids(true)[0]), check: ids('check').slice(-8, -3).every((x) => few.includes(x)) });
+  return all({ easyLast: easy.slice(-8, -3).every((x) => few.includes(x)), all: new Set(easy).size === ids(true).length, hard: ids('hard').slice(-8, -3).every((x) => few.includes(x)), draw: few.includes(ids('look')[0]), risky: ids(true)[0] === 'groq2' && ids(true).indexOf('gemini2') === 3, check: ids('check').slice(-8, -3).every((x) => few.includes(x)) });
 });
 await item(43, 'a hard question is prepared from several sections only when another provider read it, and goes when one of them changes', async () => {
   const { DatabaseSync } = await import('node:sqlite'), L = new DatabaseSync(':memory:'), R = await import(pathToFileURL(path.join(SRC, 'duckReady.js')) + '?43'), St = await from(path.join(SRC, 'duckStore.js'));
@@ -2397,6 +2397,14 @@ await item(171, 'a multiple-choice question on a fact gets its option, not «I f
   const F = await import(path.join(SRC, 'duckFamily.js')), P = await import(path.join(SRC, 'duckParts.js')), py = o('A febrile woman with severe acute pyelonephritis is admitted. A suitable first-choice parenteral agent is:', 'Gentamicin', 'Nitrofurantoin', 'Phenazopyridine', 'Methenamine');
   F.tellAllergy(py, { to: 'aminoglycoside', word: 'Gentamicin', quote: '', how: 'unknown' }, P.stemOf(py));
   return all({ made: !F.allergyOf(py).any, fact: fact.every(D.factOf), gives: !gives.some(D.factOf) });
+});
+
+await item(172, 'slow answers: 3.1 Flash-Lite reads right after Groq\'s models, and a part the answer covers in its own words is not written again (owner, 2026-12-25)', async () => {
+  const D = await import(path.join(SRC, 'duck.js')), P = await import(path.join(SRC, 'duckParts.js')), o = D.orderOf('check'), ids = (after) => D.afterOwn(o, { after, strong: 'check' }).map((m) => m.id);
+  const g = ids('gemini'), q = ids('groq'), plain = D.afterOwn(o, { after: 'gemini', strong: 'hard' }).map((m) => m.id);
+  const A = 'الـ caking بنمنعه.\nعشان نمنع الـ caking فيه، بنتحكم بالـ flocculation بإضافة electrolytes [2].\nالأعراض الجانبية للـ Spironolactone بتشمل:\n- ارتفاع البوتاسيوم بالدم Hyperkalemia [1].';
+  return all({ first: g.slice(0, 3).join() === 'groq2,groq,gemini31', same: new Set(g).size === o.length && new Set(q).size === o.length, groq: q[0] === 'gemini31', others: plain.indexOf('gemini31') > plain.indexOf('zai'),
+    said: P.covered('كيف بنمنع الـ caking فيه', A) && P.covered('شو أعراضه الجانبية', A), not: !P.covered('كيف بنمنع الـ cracking فيه', A) && !P.covered('شو أعراضه الجانبية', 'الأعراض الجانبية مش موجودة بشرح الموقع بهالمقاطع أبداً [1].') && !P.covered('شو جرعته', A) });
 });
 
 const bad = rows.filter((r) => !r[2]);
