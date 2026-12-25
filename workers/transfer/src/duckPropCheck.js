@@ -340,14 +340,16 @@ const WAYS = { survey: 'asking people', retro: 'reading records', qual: 'intervi
 const MEASURES = [/prevalen\w*|انتشار|[يت]نتشر|شيوع|[يت]شيع/iu, /inciden(?:ce|t)\w*|حدوث/iu, /non-?adheren\w*|عدم (?:ال)?التزام/iu, /response rate|معدل الاستجابة/iu, /\bmedian\b|وسيط/iu, /\bmean\b|average|متوسط/iu, /odds ratio|\ba?OR\b|نسبة الأرجحية/u, /sensitivity|حساسية/iu, /specificity|نوعية/iu];
 const clausesOf = (t) => String(t).split(/(?<=[.;؛؟!])\s+|,\s+(?=(?:and |while |whereas |but |with )?\D)|،\s*/);
 const hasNum = (t, x) => new RegExp(`(?<![\\d.])${x.replace(/[^\d.]/g, '').replace(/\./g, '\\.')}(?!\\d|\\.\\d)`).test(t);
+// «the rate of practising it was 58.3%» is a prevalence in other words, held only against «reported by 76.4%» (2026-12-25, told so twice)
+const RATE = /(?:معدل|نسبة) (?:ال)?(?:ممارس|استخدام|استعمال|تداوي|تطبيب|صرف)|\brates? of (?:self|non-?presc|unpresc|antibiotic|use|using|practi)/iu;
 export function wrongMeasure(s, src) {
   const T = readNums(src), cl = clausesOf(T);
   for (const c of clausesOf(plainNums(s).replace(/\[[^\]]*\]/g, ' '))) {
     const xs = c.match(/\d+(?:\.\d+)?%?/g) || [];
     if (xs.length !== 1 || xs[0].replace(/\D/g, '').length < 2) continue;
-    const m = MEASURES.find((re) => re.test(c)), at = cl.filter((k) => hasNum(k, xs[0]));
+    const named = MEASURES.find((re) => re.test(c)), m = named || (RATE.test(c) ? MEASURES[0] : null), at = cl.filter((k) => hasNum(k, xs[0]));
     if (!m || !at.length || at.some((k) => m.test(k))) continue;
-    const pc = xs[0].includes('%'), right = cl.filter((k) => m.test(k)).flatMap((k) => k.match(/\d+(?:\.\d+)?%?/g) || []).filter((y) => y.includes('%') === pc && y.replace(/\D/g, '').length > 1);
+    const pc = xs[0].includes('%'), right = !named ? [] : cl.filter((k) => m.test(k)).flatMap((k) => k.match(/\d+(?:\.\d+)?%?/g) || []).filter((y) => y.includes('%') === pc && y.replace(/\D/g, '').length > 1);
     // an abstract that never says «prevalence»: «ASM was reported by 76.4%», and further on one of its forms, «including dose modification
     // (58.3%)», was told as the prevalence (2026-12-25)
     if (!right.length && m === MEASURES[0] && pc && at.every((k) => /^\W*(?:including|such as|e\.g|namely|with)\b|\bamong (?:those|them|self|users)/i.test(k))) { const f = cl.find((k) => /\breported\b/i.test(k) && /\d%/.test(k) && !hasNum(k, xs[0])); if (f) right.push(...f.match(/\d+(?:\.\d+)?%/g).slice(0, 1)); }

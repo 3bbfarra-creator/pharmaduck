@@ -560,7 +560,9 @@ function openTo(md, d) {
 // one outcome and how it is asked. What a person did is asked about a period; with none written it is the past 3 months
 const DOES = /use|using|dispens|suppl|purchas|buy|bought|obtain|practice|استعمال|استخدام|صرف|شراء|ممارس/i, WHEN = /day|week|month|year|يوم|أسبوع|أسابيع|شهر|أشهر|شهور|سنة|عام/i;
 const WATCHED = /checklist|observ|watch|يلاحظ|ملاحظة|قائمة (?:ال)?(?:تحقق|مراجعة)|المراقب|(?:^|\s)رصد|استعراض/i;
-function askOf(x, k, d, ind = []) {
+// who he is comes before the outcome, never as one
+const WHO_IS = /demograph|sociodemo|ديم[وغ]+راف/i;
+function askOf(x, k, d, ind = [], one = null) {
   const ar = d.lang === 'ar', o = { o: Math.floor(+(x && x.o)) || 0, v: str(x && x.v, 110), who: str(x && x.who, 110), q: str(x && x.q, 300), per: str(x && x.per, 60) };
   if (!o.v || o.q.length < 10) return null;
   // the objective itself is no question to a patient («what factors are associated with your errors?»): the variables are asked one by one
@@ -568,6 +570,7 @@ function askOf(x, k, d, ind = []) {
   // nor can he say how his answers compare with the others': that is worked out from what was asked (2026-12-25)
   if (k && d.design === 'survey' && !simOf(d) && /كيف (?:تقارن|تختلف)|(?:بناء[ًا]*|بالنسبة) (?:على|إلى|ل)\s?(?:تخصصك|مستواك|عمرك|جنسك)|how (?:do|does|would) your? .*(?:compar|differ)|(?:based on|according to|depending on) your (?:major|specialty|age|sex|gender|level|year)/i.test(o.q)) { o.q = ar ? 'لا يُسأل عنه المشارك: يُحسب بمقارنة إجابات السؤال الأول بين المجموعات' : 'Not asked: worked out by comparing the answers to the first question between the groups'; o.per = '—'; return o; }
   if (d.design === 'survey' && !simOf(d) && !WATCHED.test(o.q) && (k === 0 || DOES.test(o.v))) {
+    if (one && o.o && one.o === o.o) o.per = one.per;   // one period for one objective: a 3-year row came beside a 3-month one (2026-12-25)
     if (!/\d/.test(o.per) || !WHEN.test(o.per)) o.per = ((o.q.match(ar ? /(?:آخر|خلال)[^،؟]{0,20}\d+ (?:أيام|أسابيع|أشهر|شهور|شهراً?)/ : /(?:past|last) \d+ \w+/i) || [])[0]) || (ar ? 'آخر 3 أشهر' : 'past 3 months');
     // one period in the question and beside it
     o.q = o.q.replace(ar ? /(?:خلال|في)\s+(?:آخر\s+)?(?:\S+\s+){0,2}?(?:ال)?(?:أيام|أسبوع|أسابيع|شهر|أشهر|شهور|شهراً?|سنة|سنوات|عام)(?:\s+(?!الماضي|السابق|الأخير)[^\s،؟]+)?\s+(?:الماضي|السابق|الأخير)[ةه]?/ : /(?:in|during|over|within) the (?:past|last|previous) (?:[\w-]+ )?(?:days?|weeks?|months?|years?)/i, ar ? `خلال ${o.per}` : `in the ${o.per.replace(/^(?:in |during )?the /i, '')}`);
@@ -655,12 +658,14 @@ function readJob(job, j, d, first) {
   if (d.design === 'survey' && !simOf(d)) surveyOf(o, j, d);
   if (DEFS.has(d.design)) {
     const v = j.vars || {}, names = (x, n) => (Array.isArray(x) ? x : x ? [x] : []).map((y) => str(y, 110).replace(/[.;]+$/, '')).filter(Boolean).slice(0, n);
-    o.vars = { dep: names(v.dep, 3), ind: names(v.ind, 10) };
-    o.ask = (Array.isArray(j.ask) ? j.ask : []).map((x, k) => askOf(x, k, d, o.vars.ind)).filter(Boolean).slice(0, 10);
+    o.vars = { dep: names(v.dep, 3).filter((x, _, l) => !WHO_IS.test(x) || l.every((y) => WHO_IS.test(y))), ind: names(v.ind, 10) };
+    o.ask = [];
+    let one = null;
+    (Array.isArray(j.ask) ? j.ask : []).forEach((x, k) => { const y = askOf(x, k, d, o.vars.ind, one); if (y) { if (!k && /\d/.test(y.per)) one = y; if (o.ask.length < 10) o.ask.push(y); } });
     // every objective has its question and its variable (owner, 2026-12-23: the classes and the reasons had neither)
     if (first && objs(d).some((_, k) => !o.ask.some((x) => x.o === k + 1))) return null;
     const have = [...o.vars.dep, ...o.vars.ind].map(roots);
-    o.ask.forEach((x) => { const w = roots(x.v); if (w.length && !/^factors\b|associated with|^(?:ال)?عوامل|المرتبطة/i.test(x.v) && !have.some((h) => w.filter((y) => h.includes(y)).length >= Math.ceil(w.length / 2))) { o.vars.dep.push(x.v); have.push(w); } });
+    o.ask.forEach((x) => { const w = roots(x.v); if (w.length && !WHO_IS.test(x.v) && !/^factors\b|associated with|^(?:ال)?عوامل|المرتبطة/i.test(x.v) && !have.some((h) => w.filter((y) => h.includes(y)).length >= Math.ceil(w.length / 2))) { o.vars.dep.push(x.v); have.push(w); } });
     o.defs = defsOf(j, d); if (!o.defs.length) return null; }
   if (d.design === 'trial') {
     const w = writeSetup(d);
