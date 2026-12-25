@@ -2392,7 +2392,10 @@ await item(171, 'a multiple-choice question on a fact gets its option, not «I f
   const drugs = ['Ramipril', 'Labetalol', 'Losartan', 'Atenolol'];
   const fact = [o('What is a common adverse effect of vinyl chloride exposure?', 'Lung fibrosis', 'Kidney failure', 'Hepatic angiosarcoma', 'Skin rash'), o('Imipenem in renal failure can cause:', 'Seizures', 'Ototoxicity', 'Gray baby syndrome', 'Rash'), o('What should be avoided near delivery in pregnant women due to neonatal hemolysis risk?', 'Ciprofloxacin', 'Nitrofurantoin', 'Cefalexin', 'Trimethoprim')];
   const gives = [o('Which of the following is safe in pregnancy?', ...drugs), o('A pregnant woman has hypertension. Which drug would you give?', ...drugs), o('The most appropriate antihypertensive in pregnancy is:', ...drugs), 'What is safe for a pregnant woman with hypertension?', o('شو أنسب دوا ضغط للحامل؟', ...drugs)];
-  return all({ fact: fact.every(D.factOf), gives: !gives.some(D.factOf) });
+  // an option read as the drug she is allergic to (2026-12-25)
+  const F = await import(path.join(SRC, 'duckFamily.js')), P = await import(path.join(SRC, 'duckParts.js')), py = o('A febrile woman with severe acute pyelonephritis is admitted. A suitable first-choice parenteral agent is:', 'Gentamicin', 'Nitrofurantoin', 'Phenazopyridine', 'Methenamine');
+  F.tellAllergy(py, { to: 'aminoglycoside', word: 'Gentamicin', quote: '', how: 'unknown' }, P.stemOf(py));
+  return all({ made: !F.allergyOf(py).any, fact: fact.every(D.factOf), gives: !gives.some(D.factOf) });
 });
 
 const bad = rows.filter((r) => !r[2]);
