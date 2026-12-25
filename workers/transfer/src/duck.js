@@ -1506,7 +1506,7 @@ export async function duck(path, body, env1, now, ip, origin) {
     if (!inner && r && r[1].error !== 'closed' && /^\/duck\/(use|ask|see|verify)$/.test(path) && !(body && body.exam)) {
       try { const use = await useOf(env, body, new Date(now).toISOString().slice(0, 10), now, ip, gkeyOf(body) && r[1].own !== 'bad'); if (use) r = [r[0], { ...r[1], use }]; } catch (e) { /* the meter asks again */ }
     }
-    if (!inner && r && body && body.tk) r = [r[0], { ...r[1], tk: env.U.tk || {} }];
+    if (!inner && r && body && body.tk) r = [r[0], { ...r[1], tk: env.U.tk || {}, raw: env.U.raw }];
     return r;
   } catch (e) { if (outOfReads(e)) return rest; throw e; } finally {
     if (!inner) { saveNeurons(env, now, !!r && r[0] === 200 && !!(env.U.how || (path === '/duck/ask' && env.U.kind === 'ask' && !(body.batch > 0)))); await saveUse(env, r, now); }
@@ -1990,6 +1990,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   const steps = [];
   const cut = isJson(mode0) ? { a: got.a, raw: '' } : cutCheck(got.a);
   let raw = cut.a.slice(0, deck ? 16000 : 4000);
+  if (body.tk) env.U.raw = raw;   // what was written, before the checks: for the tests
   // a card nobody can read: another provider writes it once more, and it is never kept (2026-12-25: a plan with a stray word in its JSON was,
   // so every try gave it back)
   if (isJson(mode0)) {
