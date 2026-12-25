@@ -2373,7 +2373,7 @@ await item(169, 'a patient with two diseases: a drug is backed when each of them
   const G = await import(path.join(SRC, 'duckGroup.js')), q = 'A man with heart failure and kidney disease (eGFR 26) takes metformin. Which diuretic suits his swelling? Is metformin suitable?', gs = G.groupsOf(q);
   const hf = [{ h: 'Heart failure', t: 'Furosemide for edema in heart failure.' }], kid = [{ h: 'Chronic kidney disease', t: 'Furosemide is used in chronic kidney disease when eGFR is under 30.' }];
   const a = 'Furosemide suits his swelling [1].', go = (secs, t = a) => G.groupGuard(t, gs, secs, '', q).a;
-  return all({ two: gs.length === 2, one: !/Furosemide/.test(go(hf)), both: /Furosemide/.test(go([...hf, ...kid])), no: /Metformin may not be suitable/.test(go(hf, 'Metformin may not be suitable at an eGFR of 26 [1].')), offered: G.offered(a, q).length === 1 });
+  return all({ two: gs.length === 2, one: /^Furosemide: the sources give it in heart failure, and none found speaks of it in kidney disease/.test(go(hf)) && !/suits/.test(go(hf)) && !/left out/.test(go(hf)) && go(hf, go(hf)) === go(hf), both: /Furosemide/.test(go([...hf, ...kid])), no: /Metformin may not be suitable/.test(go(hf, 'Metformin may not be suitable at an eGFR of 26 [1].')), offered: G.offered(a, q).length === 1 });
 });
 
 const bad = rows.filter((r) => !r[2]);
