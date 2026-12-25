@@ -1378,7 +1378,7 @@ export const sameQ = async (q) => new Request('https://duck.cache/same1/' + (awa
 /* A question of the site's bank or of an old exam, solved ahead (duckSolved.js; owner, 2026-12-24): its answer with no search and no model. The
    explanations are in Arabic: for an English question a model puts it in English once (kept with the answers), and with none free the answer comes alone */
 const offKey = (k) => new Request('https://duck.cache/unsolved/' + k);
-async function solved(env, origin, text, list = false, some = false) {
+async function solved(env, origin, text, list = false, some = false, msg = '') {   // msg: what he wrote with a picture; its language is the answer's
   const files = {}, mark = PICKED;
   if (text.length < 20 || /\[رسمة\]/.test(text)) return null;
   // a request has 50 calls out, and what is not found here still has to be asked
@@ -1390,7 +1390,7 @@ async function solved(env, origin, text, list = false, some = false) {
   };
   const l = await solvedIn(text, get, mark, nr, some);
   if (!l || list) return l;
-  const en = enAsked(text.split(mark).join(' ')), subs = Array.from(new Set(l.map((x) => x.s)));
+  const en = enAsked(text.split(mark).join(' ')) && !/[\u0600-\u06FF]/.test(msg), subs = Array.from(new Set(l.map((x) => x.s)));
   const why = async (x) => {
     if (!en || !x.why || !mostlyAr(x.why)) return x.why;
     const k = new Request('https://duck.cache/solved-en/' + x.key), had = await store.match(k);
@@ -1731,7 +1731,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   if (body && body.some && !env.EXAM && !body.mode && !body.how && !body.file && !body.doc && !body.pin && !body.fresh && !body.batch) {
     const src = pageOf(body.q).items.length > 1 ? 'q' : 'seen', text = String(body[src] || ''), pg = pageOf(text);
     if (pg.items.length > 1 && pg.head.length <= 80 && !text.includes(PICKED)) {
-      const r = await solved(env, origin, text, false, true);
+      const r = await solved(env, origin, text, false, true, src === 'seen' ? body.q : '');
       // none of them: asked again, since looking took this request's calls out
       return [200, r ? { ...r, ...(r.rest ? { rest: { ...r.rest, in: src } } : {}) } : { none: 1, a: '', src: [], rest: {} }];
     }
@@ -1826,7 +1826,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   }
 
   // one of the bank's, typed or in his picture
-  if (!env.EXAM && !mode && !file && !hway && !body.pin && !body.fresh) { const r = await solved(env, origin, seen && pageOf(body.q).items.length < 2 && optionsOf(q).length < 3 ? seen : String(body.q)); if (r) return [200, r]; }
+  if (!env.EXAM && !mode && !file && !hway && !body.pin && !body.fresh) { const r = await solved(env, origin, seen && pageOf(body.q).items.length < 2 && optionsOf(q).length < 3 ? seen : String(body.q), false, false, seen ? q : ''); if (r) return [200, r]; }
 
   // the first question of a chat, asked before by anyone in the same words: its answer, before any search or model
   const plain = !mode && !hist.length && !mem && !hway && !img && !file && !seen && !(body && (body.pin || body.fresh));   // fresh: «مش هاد قصدي»

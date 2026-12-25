@@ -102,6 +102,6 @@ export async function solvedIn(text, get, mark = '[اختيار الطالب]', 
     const r = await one(x.raw, get, mark, nr);
     if (r && r.right) l.push({ ...r, n: x.n }); else if (some && pg.items.length) no.push(k); else return null;
   }
-  if (no.length) Object.assign(l, { left: { at: no, q: [pg.head, ...no.map((k) => `${pg.items[k].n}. ${pg.items[k].raw}`)].filter(Boolean).join('\n') } });
+  if (no.length) Object.assign(l, { left: { at: no, n: no.map((k) => pg.items[k].n), q: [pg.head, ...no.map((k) => `${pg.items[k].n}. ${pg.items[k].raw}`)].filter(Boolean).join('\n') } });
   return l.length ? l : null;
 }
