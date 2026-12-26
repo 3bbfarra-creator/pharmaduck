@@ -1121,5 +1121,7 @@
 {"id":"g333","q":"A superficial contagious skin infection in children forms crusted lesions. Diagnosis?","o":["Cellulitis","Carbuncle","Abscess","Impetigo"],"a":3,"e":"عدوى سطحية بقشور عند الأطفال."},
 {"id":"g342","q":"Group B streptococcus affects:","o":["Animals only","Adults only","Elderly only","Neonates"],"a":3,"e":"بتنتقل وقت الولادة وبتعمل sepsis وmeningitis."},
 {"id":"g347","q":"A child develops pneumonia caused by encapsulated diplococci. Key virulence factor?","o":["Flagella","Enzyme","Capsule","Spores"],"a":2,"e":"بتحمي S. pneumoniae من البلعمة."},
-{"id":"g224","q":"What is the mechanism of action for alcohol as an antimicrobial agent?","o":["Denaturation of proteins","Disruption of cell walls","Oxidation of cellular components","Dissolving membrane lipids"],"a":[0,3],"e":"الكحول بيعمل الشغلتين: بيخرب البروتينات (denaturation) وبيذوّب دهون الغشاء. ما بيأكسد، وما هدفه الـ cell wall."}
+{"id":"g224","q":"What is the mechanism of action for alcohol as an antimicrobial agent?","o":["Denaturation of proteins","Disruption of cell walls","Oxidation of cellular components","Dissolving membrane lipids"],"a":[0,3],"e":"الكحول بيعمل الشغلتين: بيخرب البروتينات (denaturation) وبيذوّب دهون الغشاء. ما بيأكسد، وما هدفه الـ cell wall."},
+{"id":"v9aec28","q":"There is an inverse relationship between the Microbe's virulence and Infectious Dose","o":["True","False"],"a":0,"e":"كل ما كان أشرس بيكفي عدد أقل."},
+{"id":"vdb4e6a","q":"Drug toxicity occurs when an antimicrobial drug acts as antigen and stimulates an allergic response.","o":["True","False"],"a":1,"e":"هاي allergic response؛ الـ toxicity ضرر مباشر من الدواء."}
 ]

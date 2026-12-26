@@ -4,7 +4,6 @@
 {"id":"m32","q":"The following drug below used in treatment of leprosy","o":["True","False"],"a":0,"why":"بدها صورة"},
 {"id":"m73","q":"The following structure is Ofloxacin","o":["True","False"],"a":1,"why":"بدها صورة"},
 {"id":"m75","q":"The structure below is Sparfloxacin","o":["True","False"],"a":1,"why":"بدها صورة"},
-{"id":"m121","q":"Cephalosporins are much more resistant to inactivation by β-lactamases, particularly those produced by Gram -ve bacteria, than is ampicillin","o":["True","False"],"a":1,"why":"المرجع ما انفتح لسا"},
 {"id":"m122","q":"The structure below is the first orally active, third-generation agent, that is not an ester prodrug","o":["True","False"],"a":1,"why":"بدها صورة"},
 {"id":"m126","q":"The structure below is Cefprozil","o":["True","False"],"a":1,"why":"بدها صورة"},
 {"id":"m130","q":"The structure below is","o":["Cefixime","Cefoxitin","Ceftazidime","Cefepime","None of Any answers is True"],"a":4,"why":"بدها صورة"},
@@ -14,7 +13,5 @@
 {"id":"m142","q":"The structure below is tazobactam","o":["True","False"],"a":1,"why":"بدها صورة"},
 {"id":"m143","q":"The structure belong to Ceftibuten","o":["True","False"],"a":1,"why":"بدها صورة"},
 {"id":"m146","q":"The structure below is Ceftazidime","o":["True","False"],"a":1,"why":"بدها صورة"},
-{"id":"m270","q":"Morphinans made by removing the D ring of morphine (the 4,5-ether bridge)","o":["True","False"],"a":0,"why":"حرف الحلقة بيختلف من كتاب لكتاب"},
-{"id":"m336","q":"The CYP3A4 inhibitor ketoconazole was shown to increase plasma concentrations of risperidone, whereas rifampin, a CYP3A4 inducer, increases the formation of the 9-hydroxy metabolite","o":["True","False"],"a":1,"why":"التحفيز بيزيد التكوين وبينزّل التركيز: الصياغة ملتبسة"},
 {"id":"m370","q":"The drug illustrated below: — I. Is a dicarbamate derivative · II. Is stable against esterase enzymes · III. It has aplastic anemia, idiosyncratic reactions, and hepatic failures","o":["I and II only","I only","III only","I, II and III"],"a":0,"why":"جرعات أو مرضى"}
 ]

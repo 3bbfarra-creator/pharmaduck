@@ -35,5 +35,6 @@
 {"id":"vbb9167","q":"Which IV solution is used to treat patients with hypoglycemia?","o":["D5W","Normal saline","Albumin","Lactated Ringer's"],"a":0,"e":"الـ D5W فيه dextrose؛ الباقي ما فيه سكر."},
 {"id":"v4fb29b","q":"Which IV fluid should not be used to treat dehydration in patients with lactic acidosis?","o":["Normal saline","Lactated Ringer's","Albumin","D5W"],"a":1,"e":"فيه lactate، وهاد بيزيد المشكلة بالـ lactic acidosis."},
 {"id":"va22250","q":"Which of the following fluids should be avoided in diabetic patients due to high sugar content?","o":["D5W","Albumin","Normal saline","Lactated Ringer's"],"a":0,"e":"الـ D5W فيه 50 g سكر باللتر."},
-{"id":"v043b37","q":"Which electrolyte imbalance is commonly seen in patients with renal failure?","o":["Hypokalemia","Hyperkalemia","Hypocalcemia","Hypernatremia"],"a":1,"e":"البوتاسيوم بيتراكم لما الكلية ما تطلعه."}
+{"id":"v043b37","q":"Which electrolyte imbalance is commonly seen in patients with renal failure?","o":["Hypokalemia","Hyperkalemia","Hypocalcemia","Hypernatremia"],"a":1,"e":"البوتاسيوم بيتراكم لما الكلية ما تطلعه."},
+{"id":"v38c8ca","q":"How many milliequivalents (mEq) of MgSO, (Molecular Weight = 120) are present in 1 gram of anhydrous MgSO?","o":["20.00 mEq","16.67 mEq","10.00 mEq","8.33 mEq"],"a":1,"e":"1000 ÷ 120 = 8.33 mmol، والـ valence 2 فـ 8.33 × 2 = 16.67 mEq."}
 ]

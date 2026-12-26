@@ -239,5 +239,6 @@
 {"id":"p230","q":"A patient with known Addison disease develops intractable vomiting, abdominal pain and hypotension after surgery. This is:","o":["Acute adrenal crisis","Thyroid storm","Diabetic ketoacidosis","Myxedema coma"],"a":0,"e":"بدهم hydrocortisone وسوائل فوراً."},
 {"id":"p231","q":"The most common cause of death in diabetics is:","o":["Chronic renal failure","Myocardial infarction","Diabetic ketoacidosis","Proliferative retinopathy"],"a":1,"e":"مرض الشرايين الكبيرة."},
 {"id":"p234","q":"Thiazolidinediones improve insulin sensitivity by acting as agonists of:","o":["PPARγ","The insulin receptor","RAGE","Aldose reductase"],"a":0,"e":"بيزيدوا حساسية الدهن والعضل للـ insulin."},
-{"id":"p236","q":"Cushing disease specifically refers to:","o":["Excess ACTH from the pituitary","An adrenal adenoma","Exogenous steroids","Ectopic ACTH from lung cancer"],"a":0,"e":"الـ disease من الـ pituitary؛ الـ syndrome من أي سبب."}
+{"id":"p236","q":"Cushing disease specifically refers to:","o":["Excess ACTH from the pituitary","An adrenal adenoma","Exogenous steroids","Ectopic ACTH from lung cancer"],"a":0,"e":"الـ disease من الـ pituitary؛ الـ syndrome من أي سبب."},
+{"id":"p201","q":"The CKD stage with GFR below 20% of normal is:","o":["Diminished renal reserve","Renal insufficiency","Renal failure","End-stage renal disease"],"a":3,"e":"حسب شريحتك end-stage تحت 20%. التصنيف المستعمل هلأ مراحل G1–G5، والـ G5 لما الـ GFR ينزل عن 15."}
 ]

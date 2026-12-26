@@ -1,6 +1,4 @@
 [
-{"id":"o149","q":"Reaction of secondary alkyl halides with alcohols produces mainly elimination products.","o":["True","False"],"a":0,"why":"المرجع ما انفتح لسا"},
-{"id":"o156","q":"DMSO solvates only cations.","o":["True","False"],"a":1,"why":"المرجع ما انفتح لسا"},
 {"id":"o252","q":"What is the IUPAC name of this compound?","o":["(S)-2-bromobutane","meso-tartaric acid","(2E,4Z)-2,4-hexadiene","(2R,3R)-2,3-dihydroxybutanedioic acid"],"a":3,"why":"بدها صورة"},
 {"id":"o253","q":"What is the IUPAC name of this compound?","o":["(2R,3R)-2,3-dihydroxybutanedioic acid","meso-tartaric acid","(S)-2-bromobutane","(2E,4Z)-2,4-hexadiene"],"a":1,"why":"بدها صورة"}
 ]

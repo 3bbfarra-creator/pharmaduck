@@ -283,5 +283,7 @@
 {"id":"i246","q":"Children and pregnant women are groups which are protected by the Helsinki II declaration.","o":["True","False"],"a":0,"e":"فئات ضعيفة إلها حماية خاصة."},
 {"id":"i249","q":"Related to international ethics we can:","o":["Use voluntary child's","Use wild animals in our experiment","Both","Not any"],"a":3,"e":"حيوانات برية أو أطفال «متطوعين» ممنوعين؛ الطفل بده موافقة ولي أمره."},
 {"id":"i193","q":"Health research in general:","o":["Theoretical research","Applied research","Both","Not any"],"a":2,"e":"أبحاث الصحة فيها النظري (basic) والتطبيقي (applied)."},
-{"id":"i244","q":"Before two centuries the ethics on human experiments did not apply because:","o":["Side effects of drugs were unknown","Drugs were natural","Both","Not any"],"a":1,"e":"الشريحة: قبل قرنين كانت الأدوية طبيعية، فما كان في تجارب على الناس زي اليوم."}
+{"id":"i244","q":"Before two centuries the ethics on human experiments did not apply because:","o":["Side effects of drugs were unknown","Drugs were natural","Both","Not any"],"a":1,"e":"الشريحة: قبل قرنين كانت الأدوية طبيعية، فما كان في تجارب على الناس زي اليوم."},
+{"id":"i187","q":"The main characteristic of scientific research is:","o":["Empirical","Theoretical","Experimental","All"],"a":3,"e":"البحث العلمي بيجمع النظرية والتجربة والملاحظة، فالجواب All."},
+{"id":"i201","q":"If we want to study a phenomenon in a population we should use:","o":["Hypothesis testing","Case report study","Both","Not any"],"a":0,"e":"ظاهرة بمجتمع بدها عينة واختبار فرضية؛ الـ case report بيوصف مريض أو كم مريض بس."}
 ]
