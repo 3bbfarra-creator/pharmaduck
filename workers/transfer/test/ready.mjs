@@ -35,12 +35,13 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   console.log(`${moved.length} pass and are kept under an old key, where a student's question no longer finds them`);
   // the sections with none: never tried, or what came of the tries
   const tried = new Set(rows.filter((x) => /^sec:/.test(x.k)).map((x) => x.h)), had = new Set(live.flatMap((x) => [x.h, ...(JSON.parse(x.v).x || [])])), asked = new Map();
-  rows.filter((x) => !/^(sec|hard):/.test(x.k)).forEach((x) => asked.set(x.h, (asked.get(x.h) || 0) + 1));
+  rows.filter((x) => !/^(sec|hard|try):/.test(x.k)).forEach((x) => asked.set(x.h, (asked.get(x.h) || 0) + 1));
   const none = docs.filter((d) => !had.has(hs[d.i])), kind = (d) => (!tried.has(hs[d.i]) ? 'not tried' : asked.get(hs[d.i]) ? 'its questions were made and their answers did not pass' : 'only questions left out before an answer (risky, short, too long) or none');
   const by = {}; none.forEach((d) => (by[kind(d)] = by[kind(d)] || []).push(d));
   console.log(`\n${none.length} of ${docs.length} sections have none`);
   for (const [w, l] of Object.entries(by)) console.log(`- ${w}: ${l.length} (${Object.entries(l.reduce((o, d) => ((o[d.s] = (o[d.s] || 0) + 1), o), {})).map((e) => e.join(' ')).join('، ')}); risky by their text: ${l.filter((d) => riskyOf('', `${d.h} ${d.t}`)).length}`);
   console.log(`hard parts done: ${rows.filter((x) => /^hard:/.test(x.k)).length} of ${V('chap.json').length}`);
+  rows.filter((x) => /^hard:/.test(x.k) && x.q).forEach((x) => console.log(`  left after 3 tries: ${x.q}`));
   const ok = live.filter((x) => !gone.includes(x.k)), pick = Array.from({ length: Math.min(40, ok.length) }, (_, n) => ok[Math.floor((n + Math.random()) * ok.length / 40)]);
   for (const x of pick) { const r = JSON.parse(x.v); console.log(`\n#${(r.x || [x.h]).map((h) => at.get(h)).join(',')} ${x.q}\n${r.a}`); }
   if (process.argv[2] === 'drop') {

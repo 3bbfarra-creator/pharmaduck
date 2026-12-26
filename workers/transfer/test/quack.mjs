@@ -820,11 +820,12 @@ await item(43, 'a hard question is prepared from several sections only when anot
   L.exec('DELETE FROM duck_ready'); for (const h of new Set(vh)) L.prepare('INSERT INTO duck_ready (k, h, q, v, bad) VALUES (?, ?, ?, NULL, 9)').run('sec:' + h, h, '');
   const none = await R.nightStep(E, K(T1 + 30 * 60000)); busy = true;
   const b = await R.nightStep(E, K(T1 + 31 * 60000)), rest = await R.nightStep(E, K(T1 + 32 * 60000)); busy = false;
-  const one = await R.nightStep(E, K(T1 + 53 * 60000)); ver = { by: 'gemma', n: 1 }; const two = await R.nightStep(E, K(T1 + 54 * 60000)), end = await R.nightStep(E, K(T1 + 55 * 60000));
+  const one = await R.nightStep(E, K(T1 + 53 * 60000)); ver = { by: 'gemma', n: 1 }; const two = await R.nightStep(E, K(T1 + 54 * 60000)); busy = true; await R.nightStep(E, K(T1 + 55 * 60000)); busy = false;
+  await R.nightStep(E, K(T1 + 61 * 60000)); const three = await R.nightStep(E, K(T1 + 62 * 60000)), end = await R.nightStep(E, K(T1 + 63 * 60000)), why3 = L.prepare("SELECT q FROM duck_ready WHERE k LIKE 'hard:%' AND q <> ''").all();   // a busy model is not one of the three
   const row = L.prepare("SELECT k, v FROM duck_ready WHERE k LIKE 'k:%'").all(), got = row[0] && await R.readyFor(E, 'https://x', row[0].k);
   const v = row[0] && JSON.parse(row[0].v); if (v) { v.x[1] = 'changed'; L.prepare('UPDATE duck_ready SET v = ? WHERE k = ?').run(JSON.stringify(v), row[0].k); }
   const gone = row[0] && await R.readyFor(E, 'https://x', row[0].k);
-  return all({ sectionsFirst: none.done && !none.hard, waits: /429/.test(b.hard.no[0]) && b.hard.till > T1 && rest.at === b.at, kept: one.hard.kept === 1 && one.hard.made === 1 && row.length === 1, reviewer: two.hard.kept === 0, ends: end.hard.left === 0 && end.hard.till > T1 + 5 * 3600000, given: !!got && !got.x && got.src.length > 1, gone: gone === null });
+  return all({ sectionsFirst: none.done && !none.hard, waits: /429/.test(b.hard.no[0]) && b.hard.till > T1 && rest.at === b.at, kept: one.hard.kept === 1 && one.hard.made === 1 && row.length === 1, reviewer: two.hard.kept === 0 && two.hard.left === 1, thrice: three.hard.left === 0 && why3.length === 1 && /reviewer/.test(why3[0].q), ends: end.hard.left === 0 && end.hard.till > T1 + 5 * 3600000, given: !!got && !got.x && got.src.length > 1, gone: gone === null });
 });
 
 await item(44, 'Groq full for a minute is waited for, not put out until tomorrow; full for the day is', async () => {
