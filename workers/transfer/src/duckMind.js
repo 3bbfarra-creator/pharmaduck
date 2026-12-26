@@ -8,6 +8,7 @@
 //   miss*()    4. «شو ما فهم»: messages Quack did not understand, with no name, account or device, for the developers;
 //                 one given its right reading joins «امتحان الفهم» (3).
 import { aiSmall, jsonIn } from './duckRoute.js';
+import { counted } from './duckNeurons.js';
 import { words } from './duckText.js';
 
 const norm = (s) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
@@ -43,11 +44,27 @@ export function peek(t, qw, max) {
   return keep.size ? bits.filter((_, i) => keep.has(i)).join(' ') : t.slice(0, max);
 }
 // → the positions in `cands` to answer from, or null when the small model could not say
-export async function best(env, q, parts, cands, max) {
+/* The reranker picks for `en`, a question in English with nothing before it (owner, 2026-12-26: «شغّله بس إذا طلع بدقة الحالي أو أحسن بكل لغة
+   لحالها»). Of 80 questions measured that day it found the section in English and written Arabic as often as the small model or more, in dialect
+   less, and code cannot tell the two Arabics apart, so Arabic stays with the small model. By its score alone it is worse than now: it is joined
+   with the place the search gave each passage. NONE: the lowest best score of a question the notes answer was 0.10, of one they don't 0.002 */
+const RANK = '@cf/baai/bge-reranker-base', NONE = 0.01;
+async function ranked(env, q, texts, cands, max) {
+  let tm;
+  const r = await Promise.race([counted(env, 'best', RANK, { query: q.slice(0, 1200), contexts: texts.map((text) => ({ text })), top_k: texts.length }), new Promise((_, no) => { tm = setTimeout(no, 1500, new Error('slow')); })]).finally(() => clearTimeout(tm));
+  const v = Array(texts.length).fill(0), seen = [0, 0];
+  if (!r || !Array.isArray(r.response) || !r.response.length) throw new Error('no scores');
+  r.response.forEach((x) => { v[x.id] = +x.score || 0; });
+  if (Math.max(...v) < NONE) return [];
+  return cands.map((d, k) => [1 / (8 + seen[d.k ? 1 : 0]++) + 1 / (8 + v.filter((x) => x > v[k]).length), k]).sort((a, b) => b[0] - a[0]).slice(0, max).map((x) => x[1]);
+}
+export async function best(env, q, parts, cands, max, en = false) {
   if (!cands.length) return [];
   const qw = new Set(words([q, ...parts].join(' ')));
+  const texts = cands.map((d) => { const head = norm(`${d.s} · ${d.c || ''} · ${d.h}${d.en ? ` (${d.en})` : ''}: `); return `${head} ${norm(peek(String(d.t), qw, Math.max(200, 420 - head.length)))}`; });
+  if (en && env.AI) try { return await ranked(env, q, texts, cands, max); } catch (e) { /* the small model below */ }
   const text = `Question: ${q.slice(0, 1200)}${parts.length > 1 ? `\nIts parts:\n${parts.map((p) => '- ' + p).join('\n')}` : ''}\n\nPassages:\n`
-    + cands.map((d, k) => { const head = norm(`${d.s} · ${d.c || ''} · ${d.h}${d.en ? ` (${d.en})` : ''}: `); return `${k + 1}. ${head} ${norm(peek(String(d.t), qw, Math.max(200, 420 - head.length)))}`; }).join('\n') + `\n\nAt most ${max} numbers.`;
+    + texts.map((x, k) => `${k + 1}. ${x}`).join('\n') + `\n\nAt most ${max} numbers.`;
   try {
     const r = await aiSmall(env, PICK_SYS, text, { job: 'best', max: 120, ms: 5000, tries: 1, read: (a) => {
       const j = jsonIn(a);
