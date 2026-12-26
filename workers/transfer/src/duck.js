@@ -29,7 +29,7 @@ import { metered, startReads, saveReads, roomFor, outOfReads, readsNow, capReads
 import { readyList, readyFor, readyDrop, readyKeep, nightStep } from './duckReady.js';
 import { accountOf } from './account.js';
 import { withUse, saveUse, take, out as outOf, mayUse, openTo, usage } from './duckUse.js';
-import { FREE_DAY, cfOut, neurons, saveNeurons } from './duckNeurons.js';
+import { FREE_DAY, cfLow, cfOut, neurons, saveNeurons, startNeurons } from './duckNeurons.js';
 import { vercelCredits, vgModel, vgSpent, vg } from './duckVercel.js';
 import { similar, simAdd, simDrop, simFill, termsOf } from './duckSame.js';
 import { devOf, isAdminAcct } from './tweaks.js';
@@ -822,7 +822,7 @@ const routeSmart = (env, day, why = [], pre = 'rs:') => Object.assign(async (sys
   // (exam, 2026-12-22: three of its four mistakes were «no reply in 4 s»). why.wait: in how many ms the first of them is free
   // again, when it is only busy
   // Cloudflare out: Gemma reads the ordinary messages first, its day is the big one; a risky one is still Flash-Lite's (owner, 2026-12-26)
-  const order = cfOut() && !riskyOf('', text) ? [...gemmas(), 'gemini', 'gemini31'] : ['gemini', 'gemini31', ...gemmas()];
+  const order = (cfOut() || (cfLow() && env.AI_GATEWAY_API_KEY)) && !riskyOf('', text) ? [...gemmas(), 'gemini', 'gemini31'] : ['gemini', 'gemini31', ...gemmas()];
   const till = Date.now() + 8500;
   const LATE = {}, on = new Map();   // on: the ones asked and not back yet
   const first = (ms) => { let t; return Promise.race([...on.values(), new Promise((ok) => { t = setTimeout(() => ok(LATE), Math.max(0, ms)); })]).finally(() => clearTimeout(t)); };
@@ -1566,7 +1566,7 @@ export async function duck(path, body, env1, now, ip, origin) {
   if (!inner && env.GEMINI_API_KEY) env.SPARE = spare(env, new Date(now).toISOString().slice(0, 10));
   let r = null;
   try {
-    await ensure(env); await startReads(env, now);
+    await ensure(env); await startReads(env, now); startNeurons(env);
     if (!roomFor(env, 'all') && path !== '/duck/check') return rest;   // the developers' check still opens, and says so
     r = await withKey(path, body, env, now, ip, origin);
     // who read the message and who picked the passages ('cf', 'vercel', 'gemma'; duckRoute.js aiSmall), for the developers' line of times

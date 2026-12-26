@@ -9,6 +9,7 @@
 //                 one given its right reading joins «امتحان الفهم» (3).
 import { aiSmall, jsonIn } from './duckRoute.js';
 import { counted } from './duckNeurons.js';
+import { vercelRank, vercelTurn } from './duckVercel.js';
 import { words } from './duckText.js';
 
 const norm = (s) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
@@ -50,23 +51,29 @@ export function peek(t, qw, max) {
          the answer was in what it picked 55 times of 84, the small model's 47; the right section 63 and 62. With no English line, the small model.
    NONE: the lowest best score of a question the notes answer was 0.09, of one they don't 0.01 */
 const RANK = '@cf/baai/bge-reranker-base', NONE = 0.01, AR = /[\u0600-\u06FF]/;
+// half of the place the search gave it, half of its score
+const mixed = (v, cands, max) => { const seen = [0, 0]; return cands.map((d, k) => [1 / (8 + seen[d.k ? 1 : 0]++) + 1 / (8 + v.filter((x) => x > v[k]).length), k]).sort((a, b) => b[0] - a[0]).slice(0, max).map((x) => x[1]); };
 async function ranked(env, qs, texts, cands, max) {
   let tm;
   const rs = await Promise.race([Promise.all(qs.map((q) => counted(env, 'best', RANK, { query: q.slice(0, 1200), contexts: texts.map((text) => ({ text })), top_k: texts.length }))), new Promise((_, no) => { tm = setTimeout(no, 1500, new Error('slow')); })]).finally(() => clearTimeout(tm));
-  const v = Array(texts.length).fill(0), seen = [0, 0];
+  const v = Array(texts.length).fill(0);
   rs.forEach((r) => {
     if (!r || !Array.isArray(r.response) || !r.response.length) throw new Error('no scores');
     r.response.forEach((x) => { v[x.id] = Math.max(v[x.id], +x.score || 0); });
   });
   if (Math.max(...v) < NONE) return [];
-  return cands.map((d, k) => [qs.length > 1 ? v[k] : 1 / (8 + seen[d.k ? 1 : 0]++) + 1 / (8 + v.filter((x) => x > v[k]).length), k]).sort((a, b) => b[0] - a[0]).slice(0, max).map((x) => x[1]);
+  return qs.length > 1 ? v.map((x, k) => [x, k]).sort((a, b) => b[0] - a[0]).slice(0, max).map((x) => x[1]) : mixed(v, cands, max);
 }
 export async function best(env, q, parts, cands, max, by = '') {
   if (!cands.length) return [];
   const qw = new Set(words([q, ...parts].join(' ')));
   const texts = cands.map((d) => { const head = norm(`${d.s} · ${d.c || ''} · ${d.h}${d.en ? ` (${d.en})` : ''}: `); return `${head} ${norm(peek(String(d.t), qw, Math.max(200, 420 - head.length)))}`; });
-  const qs = by === 'ar' ? [q, ...parts] : [q];
-  if (env.AI && (by === 'en' || (by && parts.some((x) => !AR.test(x))))) try { return await ranked(env, qs, texts, cands, max); } catch (e) { /* the small model below */ }
+  const qs = by === 'ar' ? [q, ...parts] : [q], who = (w) => { if (env.U) (env.U.by ||= {}).best = w; };
+  if (by === 'en' || (by && parts.some((x) => !AR.test(x)))) {
+    // Cloudflare out, or down to what is kept for the search: Vercel's reranker with one request, the question as the router told it in English
+    if (vercelTurn(env)) try { const v = await vercelRank(env, 'best', q.slice(0, 1200), texts, 1500); who('vercel'); return mixed(v, cands, max); } catch (e) { /* Cloudflare's, if it still answers */ }
+    if (env.AI && !env.CF_OFF) try { const r = await ranked(env, qs, texts, cands, max); who('cf'); return r; } catch (e) { /* the small model below */ }
+  }
   const text = `Question: ${q.slice(0, 1200)}${parts.length > 1 ? `\nIts parts:\n${parts.map((p) => '- ' + p).join('\n')}` : ''}\n\nPassages:\n`
     + texts.map((x, k) => `${k + 1}. ${x}`).join('\n') + `\n\nAt most ${max} numbers.`;
   try {

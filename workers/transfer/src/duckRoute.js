@@ -31,7 +31,7 @@
 //   → { steps: [{ do, topic, n }] } | { ask, opts: [{ t, do, topic }] } | { none: 1 }
 // It costs no question of the day (counted apart, ROUTE_DAY per device) and is kept a day per message and context.
 import { cfOut, counted } from './duckNeurons.js';
-import { VG_JOBS, vercelSmall, vg } from './duckVercel.js';
+import { VG_JOBS, vercelSmall, vercelTurn } from './duckVercel.js';
 import { store } from './duckStore.js';
 import { asksOf, optionsOf, pageOf } from './duckParts.js';
 import { caseOf, riskyOf } from './duckTrust.js';
@@ -174,9 +174,9 @@ export async function aiSmall(env, sys, text, { job, max = 500, ms = 8000, tries
   const clean = (a) => read(typeof a === 'string' ? a.replace(/<think>[\s\S]*?(<\/think>|$)/g, '') : a);
   const all = Array.from(new Set([env.DUCK_ROUTE_MODEL, ...SMALL].filter(Boolean)));
   const up = all.filter((m) => !(down.get(m) > Date.now()));
-  let err = null;
+  let err = null; const vercel = () => VG_JOBS.includes(job) && vercelTurn(env);
   for (const model of up.length ? up : all) {
-    if (tries-- < 1 || cfOut() || env.CF_OFF) break;
+    if (tries-- < 1 || cfOut() || env.CF_OFF || vercel()) break;
     try {
       let tm;
       const r = await Promise.race([
@@ -191,8 +191,8 @@ export async function aiSmall(env, sys, text, { job, max = 500, ms = 8000, tries
       return { out, model };
     } catch (e) { err = e; if (!e.slow && !cfOut()) { down.set(model, Date.now() + 15 * 60000); tries++; } }
   }
-  // Cloudflare's free day is over: the same request at Vercel AI Gateway (duckVercel.js; owner, 2026-12-26), for the router and the passage pick
-  if ((cfOut() || env.CF_OFF) && VG_JOBS.includes(job) && env.AI_GATEWAY_API_KEY && !(vg.till > Date.now())) {
+  // Cloudflare's free day is over, or nearly: the same request at Vercel AI Gateway (duckVercel.js; owner, 2026-12-26), for the router and the passage pick
+  if (vercel()) {
     try {
       const out = clean(await vercelSmall(env, job, sys, text, max, ms));
       if (out != null) { by('vercel'); return { out, model: 'vercel' }; }
