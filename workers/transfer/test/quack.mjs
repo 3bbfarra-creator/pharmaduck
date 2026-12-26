@@ -2560,6 +2560,13 @@ await item(186, 'a long abstract reaches the writer with its main figure and no 
   return all({ whole: /76\.4%/.test(l) && !/…\s*\(58/.test(l) && l.length < 1150, put: /76\.4%/.test(r.t[0]) && !/58\.3/.test(r.t[0]), all: /كل المواقع \(جامعات\)/.test(a.b) && !/29 موقع/.test(a.b) && /covers all the hospitals/.test(e.b), lot: /29 موقعاً \(صيدليات/.test(c.b), who: a.j.secs.ask[1].per === '—' && !/خلال/.test(a.j.secs.ask[1].q), once: (a.j.secs.ask[0].q.match(/خلال/g) || []).length === 1 });
 });
 
+await item(187, 'an ordinary English word is never told as a drug, and a kidney or liver patient told by an abbreviation is a risky question (2026-12-26)', async () => {
+  const N = await import(path.join(SRC, 'duckNames.js')), T = await import(path.join(SRC, 'duckTrust.js')), G = await import(path.join(SRC, 'duckGroup.js'));
+  const a = 'Supportive care is the main cornerstone of medical management [1].', q = 'Mouth ulcers and skin lifting off 10 days into flucloxacillin. Now an infected bite wound. Your choice?';
+  return all({ told: G.drugFirst(a, q) === a, plain: !N.subsOf('The cornerstone, a milestone to obtain, explain and demonstrate in school children, chosen and proven').size, real: ['aspirin', 'methadone', 'insulin', 'penicillin', 'amiodarone', 'prednisone', 'morphine', 'lithium', 'clindamycin', 'nicotine'].filter((w) => !N.subsOf(w).size).join() === '',
+    risky: ['مريض CKD بدو مسكّن لوجع ركبته، شو الأنسب؟', 'Which statin in a patient on dialysis?', 'metformin with an eGFR of 26?', 'دوا مناسب مع تليف؟'].every((x) => T.riskyOf('', x)), story: T.caseOf('مريض سكري بدو مسكّن') && !T.caseOf('شو يعني مريض؟'), not: !T.riskyOf('', 'What is an emulsion?') && !T.riskyOf('', 'delivery systems in pharmaceutics') });
+});
+
 const bad = rows.filter((r) => !r[2]);
 await item(184, 'a part written after the answer does not say it twice: only a new number, ban or fact goes under it (owner, 2026-12-26)', async () => {
   const { newIn } = await import(pathToFileURL(path.join(SRC, 'duckParts.js')));
