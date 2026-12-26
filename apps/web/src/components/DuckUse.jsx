@@ -21,7 +21,8 @@ export default function DuckUse() {
     try { if (set) await twPost('/duck/open', { set }); const j = await twPost('/duck/usage'); setD(j); setN(String(j.open.n || 50)); } catch (e) { setErr(e.code === 'admin' ? 'هالزر لصاحب الموقع بس.' : 'ما زبط، تأكد من النت وجرّب كمان مرة.'); }
     setBusy(false);
   };
-  useEffect(() => { run(); }, []);
+  const [solved, setSolved] = useState(0);   // the bank's and old exams' questions solved ahead: files of the site, not the worker's table
+  useEffect(() => { run(); fetch('/duck/q/n.json', { cache: 'no-cache' }).then((r) => r.json()).then(setSolved, () => {}); }, []);
   const get = (who, day) => ((d.rows.find((x) => x.who === who && x.day === day) || {}).n || 0);
   // a Google model's day began at 08:00 or 07:00 UTC: its rows carry the day of the Pacific
   const pacific = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
@@ -50,7 +51,8 @@ export default function DuckUse() {
 
           <h3 className="pd-dkm-h">انجاوب من المحفوظ</h3>
           <p className="pd-dv-dim">{kept.reduce((a, x) => a + x, 0)} سؤال: {kept[0]} بنفس الكلمات، {kept[1]} بنفس المعنى، {kept[2]} كبسوا على سؤال جاهز{asks ? ` (${Math.round((kept[2] / asks) * 100)} من كل 100 سؤال)` : ''}.</p>
-          <p className="pd-dv-dim">الأسئلة الجاهزة: {d.ready.qs}. تجهز {d.ready.done} قسم من {d.ready.all}، ضايل {Math.max(0, d.ready.all - d.ready.done)}.</p>
+          {solved > 0 && <p className="pd-dv-dim">أسئلة الامتحانات والبنك المحلولة: {solved.toLocaleString('en')}.</p>}
+          <p className="pd-dv-dim">أسئلة الشرح الجاهزة: {d.ready.qs}. تجهز {d.ready.done} قسم من {d.ready.all}، ضايل {Math.max(0, d.ready.all - d.ready.done)}.</p>
 
           <h3 className="pd-dkm-h">كم سؤال باليوم بموديل قوي ومراجعة</h3>
           <p className="pd-dv-dim">{d.strong.n ? `حوالي ${d.strong.n}. الموديلات القوية بتعطي ${d.strong.day} طلب باليوم، وكل جواب مراجَع أخد ${d.strong.per.toFixed(1)} منها (من ${d.strong.ok} جواب آخر أسبوع).` : `الموديلات القوية بتعطي ${d.strong.day} طلب باليوم. لسا ما في أجوبة مراجَعة كفاية عشان نحسب كم سؤال.`}</p>
