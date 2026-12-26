@@ -29,7 +29,7 @@ import { tweaks } from './tweaks.js';
 import { devChal, sharePage } from './devchal.js';
 import { duck, duckNight } from './duck.js';
 import { streamed } from './duckDraft.js';
-import { think } from './duckRoute.js';
+import { route, think } from './duckRoute.js';
 import { vercelCredits, vgModel } from './duckVercel.js';
 
 const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';   // no 0/O, 1/I/L: easy to read and type
@@ -77,6 +77,13 @@ export default {
     if (new URL(req.url).pathname.replace(/\/+$/, '') === '/duck/admin/vercel') {
       const auth = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
       if (!env.PUSH_ADMIN_TOKEN || auth !== env.PUSH_ADMIN_TOKEN) return json(401, { error: 'auth' });
+      // «امتحان الفهم» at Vercel (test/vercel-exam.mjs): one message read by the small model alone, as if Cloudflare were out, with `model` if given
+      const ex = req.method === 'POST' ? await req.json().catch(() => null) : null;
+      if (ex && ex.exam) {
+        const e2 = Object.assign(Object.create(env), { CF_OFF: 1, U: {}, ...(/^[a-z0-9-]+\/[\w.:-]{2,60}$/.test(String(ex.model || '')) ? { AI_GATEWAY_MODEL: ex.model } : {}) }), t0 = Date.now();
+        const [, r] = await route({ ...ex.exam, id: 'exam' }, e2, Date.now(), async () => 1, null, null, { exam: 1, why: [] });
+        return json(200, { ...r, ms: Date.now() - t0, by: (e2.U.by || {}).route || null, model: vgModel(e2) });
+      }
       const key = new Request('https://duck.cache/admin/vercel/' + vgModel(env)), fresh = new URL(req.url).searchParams.has('fresh');
       const hit = fresh ? null : await caches.default.match(key);
       if (hit) return json(200, { ...(await hit.json()), kept: 1 });

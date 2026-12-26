@@ -226,3 +226,5 @@ jobs:
           r=$(curl -s -m 40 -X POST "$WORKER_URL/duck/admin/vercel" -H "Authorization: Bearer $PUSH_ADMIN_TOKEN" || true)
           echo "vercel check: $r"
           echo "Vercel stand-in: $(echo "$r" | jq -c '{by, model, ms, kept, credits, error}' 2>/dev/null || echo "$r" | head -c 300)" >> "$GITHUB_STEP_SUMMARY"
+          # TEMPORARY (2026-12-26): which Vercel model reads the router's instructions, a third of «امتحان الفهم» each
+          node test/vercel-exam.mjs meta/llama-3.1-8b,mistral/mistral-nemo 3 2>&1 | tee -a "$GITHUB_STEP_SUMMARY" || true
