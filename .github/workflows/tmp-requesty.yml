@@ -1,0 +1,17 @@
+name: Try Requesty
+on:
+  push:
+    branches: [claude/tender-mendel-jfcbrb]
+permissions:
+  contents: read
+jobs:
+  try:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node .github/tmp-requesty.mjs
+        env:
+          REQUESTY_API_KEY: ${{ secrets.REQUESTY_API_KEY }}
