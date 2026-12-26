@@ -4,7 +4,7 @@ name: Quack exams
 
 on:
   push:
-    branches: [staging]
+    branches: [staging, claude/youthful-mendel-o5yk78]
     paths: ['workers/transfer/test/exam.run']
 
 permissions:
@@ -38,3 +38,4 @@ jobs:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           ZAI_API_KEY: ${{ secrets.ZAI_API_KEY }}
+          AI_GATEWAY_API_KEY: ${{ secrets.AI_GATEWAY_API_KEY }}
