@@ -48,8 +48,10 @@ const near = (re) => docs.filter((d) => re.test(`${d.h} ${d.en} ${d.t}`)).map((d
 /* ---------- the checks ---------- */
 const rows = [];
 const only = process.argv[2] ? process.argv[2].split(',').map(Number) : null;
+const { cf } = await from(path.join(SRC, 'duckNeurons.js'));
 async function item(n, name, fn) {
   if (only && !only.includes(n)) return;
+  cf.till = 0;   // an allowance played as used up is over with its check
   let r; try { r = await fn(); } catch (e) { r = `error: ${e.message}`; }
   rows.push([n, name, r === true, r === true ? '' : typeof r === 'string' ? r : JSON.stringify(r)]);
 }
@@ -1839,7 +1841,7 @@ await item(122, 'an answer written while Cloudflare was out is kept an hour, not
   const till = [], q = 'ليش بنعطي NAC بتسمم الباراسيتامول؟', DB = { ...db, prepare: (sql) => { const o = db.prepare(sql), b = o.bind; if (/INTO duck_cache/.test(sql)) o.bind = (...x) => { if (!/pick|route|lib/.test(x[0])) till.push(x[2] - Date.now()); return b(...x); }; return o; } };
   const go = async (run) => { S = { main: 'الـ NAC بيرجّع الـ glutathione فبيرتبط بالـ NAPQI [1].' }; cache.clear(); use.clear(); till.length = 0; await duck('/duck/ask', { id: 'dev1', q, ids: near(/NAPQI/i).slice(0, 2) }, env({ DB, AI: { run } }), Date.now(), '1.1.1.1', 'https://x'); return till.map((x) => Math.round(x / 3600000)); };
   const out = await go(async () => { throw new Error('4006: you have used up your daily free allocation'); });
-  const up = await go(env().AI.run);
+  cf.till = 0; const up = await go(env().AI.run);
   return all({ hour: out.length > 0 && out.every((x) => x === 1), week: up.length > 0 && up.every((x) => x > 24) }) === true || JSON.stringify({ out, up });
 });
 
@@ -2450,7 +2452,68 @@ await item(174, 'a file sent to be checked: its mistakes only where its own word
     not: ['السؤال التالت صح ولا غلط؟', 'لخصلي الملف', 'راجعلي الشابتر عشان الامتحان', 'شو هي medication errors؟', 'شو جرعة metformin بالملف؟'].filter((q) => B.reviewAsk(q)).join() === '' });
 });
 
+await item(175, 'an English question\'s passages are picked by the reranker; an Arabic one, a page and a failure by the small model (owner, 2026-12-26)', async () => {
+  const M = await from(path.join(SRC, 'duckMind.js')), N = await from(path.join(SRC, 'duckNeurons.js')), c = [{ i: 1, h: 'a', t: 'one' }, { i: 2, h: 'b', t: 'two' }, { i: 3, h: 'c', t: 'three' }, { i: 'l1', k: 'drive', h: 'd', t: 'four' }];
+  let calls = [], sc = [0.01, 0.02, 0.9, 0.3], mode = 'ok';
+  const U = { kind: 'ask' }, e = { U, AI: { run: async (m, b) => { calls.push(/rerank/.test(m) ? 'rank' : 'small'); if (b.messages) return { response: '{"use":[2]}' }; if (mode === 'fail') throw new Error('5028'); if (mode === 'slow') await new Promise((ok) => setTimeout(ok, 3000)); return { response: mode === 'odd' ? [] : sc.map((score, id) => ({ id, score })), usage: { cost_metric_value_1: 900, neurons: 0.25 } }; } } };
+  const go = async (q, m = 'ok', en = true) => { mode = m; calls = []; const at = Date.now(), r = await M.best(e, q, [], c, 2, en); return `${r}|${calls}|${Date.now() - at < 2500}`; };
+  const en = await go('How does digoxin work?'), ar = await go('كيف بيشتغل digoxin؟', 'ok', false), fail = await go('How does digoxin work?', 'fail'), slow = await go('How does digoxin work?', 'slow'), odd = await go('How does digoxin work?', 'odd');
+  await Promise.all(U.ai.map((x) => x.p)); const u = U.ai[0].x;
+  sc = [0.001, 0.002, 0, 0.004]; const none = await go('What caused the First World War?');
+  // through a whole question: only an English one with nothing before it
+  const who = async (b) => { calls = []; mode = 'ok'; await ask({ ids: near(/NAPQI/i).slice(0, 4), study: 1, ...b }, { main: 'NAC restores glutathione, which binds NAPQI [1].' }, { AI: { run: async (m, o) => { if (o.text) return { data: o.text.map(() => null) }; calls.push(/rerank/.test(m) ? 'rank' : /which passages/.test(o.messages[0].content) ? 'small' : 'x'); return o.contexts ? { response: o.contexts.map((_, id) => ({ id, score: 0.9 - id / 100 })) } : { response: '{"use":[1]}' }; } } }); return calls.filter((x) => x !== 'x').join(); };
+  const Q1 = 'Why is NAC given in paracetamol poisoning?', whole = [await who({ q: Q1 }), await who({ q: 'ليش بنعطي NAC بتسمم الباراسيتامول؟' }), await who({ q: 'ليش بنعطي NAC؟', mean: Q1 }), await who({ q: Q1, h: [{ q: 'a', a: 'b' }] })].join('|');
+  return all({ en: en === '3,2|rank|true', whole: whole === 'rank|small|small|small', ar: ar === '1|small|true', fail: fail === '1|rank,small|true', slow: slow === '1|rank,small|true', odd: odd === '1|rank,small|true', none: none === '|rank|true', job: u.job === 'best' && u.u === 0.25 && u.i === 900 && !u.e, up: !N.cfOut() }) === true || JSON.stringify({ en, ar, whole, fail, slow, odd, none, u });
+});
+
+// Google and Cloudflare played: own/site (what each says to the router: a reply, 'day', 'min', 'bad', 'slow'), cloud up or out
+const googled = async (fn) => {
+  const g0 = globalThis.fetch, N = await from(path.join(SRC, 'duckNeurons.js')), D = await import(pathToFileURL(path.join(SRC, 'duck.js')) + '?g' + Math.random()), now0 = Date.now, W = { own: 'ok', site: {}, cloud: 'ok', log: [], main: 'الـ NAC بيرجّع الـ glutathione فبيرتبط بالـ NAPQI [1].', json: '{"steps":[{"do":"answer","topic":"","study":1,"asks":"x"}],"sure":true}' };
+  const err = (st, id) => new Response(JSON.stringify({ error: { message: st === 400 ? 'API key not valid' : '', details: id ? [{ violations: [{ quotaId: id, quotaValue: '20' }] }] : [] } }), { status: st });
+  globalThis.fetch = async (u, o = {}) => {
+    u = String(u);
+    if (!/generativelanguage/.test(u)) return g0(u, o);
+    if (!o.body) return json({ models: ['gemini-flash-lite-latest', 'gemini-flash-latest', 'gemini-3.1-flash-lite', 'gemma-4-26b-a4b-it', 'gemma-4-31b-it'].map((x) => ({ name: 'models/' + x, supportedGenerationMethods: ['generateContent'] })) });
+    const model = u.match(/models\/([^:]+)/)[1], own = o.headers['x-goog-api-key'] !== 'site', what = own ? W.own : W.site[/gemma/.test(model) ? model.slice(8, 11) : 'g'] || 'ok', b = String(o.body);
+    W.log.push(`${own ? 'own' : 'site'} ${model}`);
+    if (what === 'slow') { await new Promise((ok) => setTimeout(ok, 3500)); return json({ candidates: [{ content: { parts: [{ text: W.json }] } }] }); }
+    if (what !== 'ok') return err(what === 'bad' ? 400 : 429, what === 'bad' ? '' : what === 'day' ? 'GenerateRequestsPerDay' : 'GenerateContentInputTokensPerMinute');
+    return json({ candidates: [{ content: { parts: [{ text: /You route messages/.test(b) ? W.json : /pharmacy question/.test(b) ? W.al : /hints only/.test(b) ? '{"told":true}' : /private memory/.test(b) ? '1. beta blockers were explained' : W.main }] } }] });
+  };
+  const AI = { run: async (m, o) => { W.log.push('cf'); if (W.cloud === 'out') throw new Error('4006: you have used up your daily free allocation of 10,000 neurons'); if (o.text) return { data: o.text.map(() => null) }; return { response: /which passages/.test(o.messages[0].content) ? '{"use":[1,2]}' : W.json }; } };
+  let n = 0;
+  W.route = async (q, key, more = {}) => { cache.clear(); W.log = []; const at = now0(), r = await D.duck('/duck/route', { id: 'dev' + ++n, q, ...(key ? { gkey: key.padEnd(39, 'k') } : {}), ...more }, env({ GEMINI_API_KEY: 'site', AI }), Date.now(), '1.1.1.1', 'https://x'); return { ...r[1], ms: now0() - at, log: W.log.join(), ok: r[0] === 200 && !!r[1].steps }; };
+  W.D = D; W.AI = AI; W.N = N;
+  try { return await fn(W); } finally { globalThis.fetch = g0; N.cf.till = 0; }
+};
+await item(176, 'a linked key reads the message first, with no Cloudflare; refused, used up or silent, the usual way goes on and nobody waits (owner, 2026-12-26)', () => googled(async (W) => {
+  const q = 'ليش بيصير الربو؟', ok = await W.route(q, 'A'), en = await W.route('asthma pathophysiology overview', 'A'), no = await W.route('asthma pathophysiology overview');
+  W.own = 'bad'; const bad = await W.route(q, 'B'); W.own = 'day'; const day = await W.route(q, 'C'); W.own = 'slow'; const slow = await W.route('asthma pathophysiology overview', 'D');
+  W.site = { g: 'min', '26b': 'min', '31b': 'min' }; const late = await W.route(q, 'E'); W.site = {};
+  // Flash first again for a risky question on the student's key; the site's own order is as it was
+  W.own = 'ok'; cache.clear(); W.log = []; S = { main: W.main };
+  await W.D.duck('/duck/ask', { id: 'devR', q: 'شو جرعة الـ NAC لمريض كلى؟', ids: near(/NAPQI/i).slice(0, 2), gkey: 'F'.repeat(39) }, env({ GEMINI_API_KEY: 'site', AI: W.AI }), Date.now(), '1.1.1.1', 'https://x');
+  const risky = W.log.find((x) => /^own/.test(x));
+  return all({ own: ok.ok && ok.sure === 2 && ok.log === 'own gemini-flash-lite-latest', en: en.ok && en.log === 'own gemini-flash-lite-latest', none: no.ok && no.log === 'cf', bad: bad.ok && /cf/.test(bad.log) && /site/.test(bad.log) && bad.ms < 1500, day: day.ok && /site/.test(day.log) && day.ms < 1500, slow: slow.ok && /cf/.test(slow.log) && slow.ms > 2400 && slow.ms < 4500, late: late.ok && late.sure === 2 && late.ms < 5000,
+    flash: risky === 'own gemini-flash-latest', site: W.D.orderOf(true)[0].id === 'groq2' }) === true || JSON.stringify({ ok, en, no, bad, day, slow, late, risky });
+}));
+
+await item(177, 'Cloudflare used up: Gemma reads the ordinary messages, a full minute hands over at once, a risky one is Flash-Lite\'s, and the small jobs have Gemma (owner, 2026-12-26)', () => googled(async (W) => {
+  W.cloud = 'out'; W.al = '{"to":"penicillin","quote":"دار فيه الدنيا ووقع","how":"severe"}';
+  const q = 'ليش بيصير الربو؟', one = await W.route(q), two = await W.route('شو أسباب الربو؟'), risk = await W.route('metformin لمريض كلى؟');
+  W.site = { '26b': 'min' }; const full = []; for (let k = 0; k < 4; k++) full.push(await W.route('كيف بيصير الربو؟ ' + k));
+  W.site = { '26b': 'min', '31b': 'min' }; const both = await W.route('وين بيصير الربو؟'); W.site = { '26b': 'min', '31b': 'min', g: 'min' }; const none = await W.route('مين بيصير معه الربو؟');
+  const M = await from(path.join(SRC, 'duckMind.js')), H2 = await from(path.join(SRC, 'duckHint.js')), spare = async (al) => { W.site = {}; cache.clear(); W.log = []; W.main = 'بنعطيه cephalexin [1].'; const r = await W.D2.duck('/duck/ask', { id: 'devA' + al, q: 'زلمة لما ضربوه إبرة بنسلين دار فيه الدنيا ووقع، هلأ معه cellulitis، أي مضاد بنعطيه؟', ids: near(/cellulitis/i).slice(0, 3) }, env({ GEMINI_API_KEY: 'site', GROQ_API_KEY: '', ZAI_API_KEY: '', AI: W.AI }), Date.now(), '1.1.1.1', 'https://x'); return { a: r[1].a || '', log: W.log }; };
+  // fresh models for the last part: the ones above are left alone for their minute
+  W.D2 = await import(pathToFileURL(path.join(SRC, 'duck.js')) + '?h' + Math.random());
+  const al = await spare(1), jobs = [], E = { AI: W.AI, SPARE: async (job) => { jobs.push(job); return job === 'hint' ? '{"told":true}' : '1. beta blockers were explained'; } };
+  const hint = await H2.gaveAway(E, 'how is it cleared', 'think of the kidney'), mem = await M.memory(E, '', [{ q: 'a', a: 'b' }]), pick = await M.best(E, 'سؤال', [], [{ i: 1, h: 'a', t: 'b' }], 5);
+  const once = W.log.filter((x) => x === 'cf').length;
+  return all({ first: one.ok && one.sure === 2 && /^cf,site [^,]*$/.test(one.log), quiet: two.ok && /^site gemma[^,]*$/.test(two.log), risk: risk.ok && /^site gemini-flash-lite-latest$/.test(risk.log), full: full.every((x) => x.ok && x.ms < 1000 && /site gemma-4-31b/.test(x.log) && !/gemini/.test(x.log)), both: both.ok && /gemini/.test(both.log) && both.ms < 1500, none: !!none.none && none.ms < 2000,
+    allergy: al.log.some((x) => /gemma/.test(x)) && !/cephalexin/i.test(al.a), hint: hint === true, mem: /beta/.test(mem), notBest: pick === null && jobs.join() === 'hint,mem', once: once === 0 }) === true || JSON.stringify({ one, two, risk, full, both, none, al, hint, mem, pick, jobs });
+}));
+
 const bad = rows.filter((r) => !r[2]);
-rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, 500)}`}`));
+rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, +process.env.LONG || 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);
 process.exit(bad.length ? 1 : 0);
