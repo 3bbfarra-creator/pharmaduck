@@ -64,5 +64,6 @@
 {"id":"vc03945","q":"Licorice extract contains which main active compounds responsible for skin lightening?","o":["Azelaic acid and glycolic acid","Liquiritin and isoliquiritin","Mequinol and dexamethasone","Retinol and tretinoin"],"a":1,"e":"liquiritin."},
 {"id":"vc2f790","q":"Which type of preservative prevents oxidative rancidity in cosmetics containing oils and fats?","o":["Antimicrobial agents","UV absorbers","Surfactants","Antioxidants"],"a":3,"e":"زي vitamin E وBHT."},
 {"id":"v8e90c2","q":"Which acid is the main oil phase component in vanishing creams?","o":["Oleic acid","Boric acid","Stearic acid","Lactic acid"],"a":2,"e":"stearic."},
-{"id":"v564fe2","q":"Which of the following is a cleansing cream's primary function?","o":["Prevent TEWL (transepidermal water loss)","Provide SPF protection","Replace natural skin lipids","Remove dirt, oil, and makeup"],"a":3,"e":"تنظيف."}
+{"id":"v564fe2","q":"Which of the following is a cleansing cream's primary function?","o":["Prevent TEWL (transepidermal water loss)","Provide SPF protection","Replace natural skin lipids","Remove dirt, oil, and makeup"],"a":3,"e":"تنظيف."},
+{"id":"v5e82de","q":"MED (Minimal Erythema Dose) refers to?.....","o":["Dose of UVA for tanning","Amount of UV required to cause sunburn","Maximum SPF achievable","Dose of sunscreen applied"],"a":1,"e":"الـ MED أقل كمية UV بتعمل احمرار (sunburn)، وعليها بيتحسب SPF."}
 ]

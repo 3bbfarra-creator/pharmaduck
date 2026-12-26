@@ -25,5 +25,15 @@
 {"id":"vd3aa14","q":"Which of the following is a complication of IV fluid administration characterized by vein inflammation?","o":["Phlebitis","Hematoma","Infiltration","Air embolism"],"a":0,"e":"phlebitis."},
 {"id":"v336188","q":"In isotonic solutions, what happens to the cells?","o":["They rupture","They swell","They shrink","No change in cell size"],"a":3,"e":"نفس التركيز."},
 {"id":"v08372d","q":"Which type of IV fluid is the most commonly used in clinical practice?","o":["Crystalloid solutions","Blood products","Colloid solutions","Lipid emulsions"],"a":0,"e":"crystalloids."},
-{"id":"ve4f1cf","q":"What is the function of hetastarch in IV fluid therapy?","o":["Expands plasma volume","Replaces glucose","Corrects electrolyte imbalances","Reduces hypertension"],"a":0,"e":"plasma expander."}
+{"id":"ve4f1cf","q":"What is the function of hetastarch in IV fluid therapy?","o":["Expands plasma volume","Replaces glucose","Corrects electrolyte imbalances","Reduces hypertension"],"a":0,"e":"plasma expander."},
+{"id":"v7a34ce","q":"Which of the following solutions is hypertonic?","o":["Lactated Ringer's","D5W","3% saline","0.9% normal saline"],"a":2,"e":"الـ 3% saline أعلى من osmolarity البلازما (حوالي 1026 mOsm/L)."},
+{"id":"vebce14","q":"Which of the following conditions can lead to hypovolemic hypotonic hyponatremia?","o":["Diuretic use","Syndrome of inappropriate antidiuretic hormone (SIADH)","Excessive fluid intake","Congestive heart failure"],"a":0,"e":"الـ diuretics بتطلع ملح أكثر من المي، فبيصير نقص حجم مع نقص صوديوم."},
+{"id":"v77bffc","q":"Which of the following IV fluids is used for aggressive fluid replacement?","o":["Lactated Ringer's","Hetastarch","5% dextrose","D5W"],"a":0,"e":"الـ Lactated Ringer's isotonic crystalloid وهو الخيار للتعويض السريع."},
+{"id":"vb0547d","q":"Which condition contraindicates the use of Lactated Ringer's solution?","o":["Diarrhea","Dehydration","Hypovolemia","Liver disease"],"a":3,"e":"الكبد هو اللي بيحول الـ lactate لـ bicarbonate، فمع مرضه بيتراكم."},
+{"id":"v333787","q":"Which of the following conditions can lead to hyperkalemia?","o":["Renal failure","Diuretic use","Diarrhea","Vomiting"],"a":0,"e":"الكلية هي اللي بتطلع البوتاسيوم؛ الباقي بينزله."},
+{"id":"v66f01b","q":"Which IV solution is best for patients with fluid restrictions?","o":["Albumin 20%","0.9% normal saline","Lactated Ringer's","D5W"],"a":0,"e":"الـ albumin 20% حجمه قليل وبيسحب مي للأوعية."},
+{"id":"vbb9167","q":"Which IV solution is used to treat patients with hypoglycemia?","o":["D5W","Normal saline","Albumin","Lactated Ringer's"],"a":0,"e":"الـ D5W فيه dextrose؛ الباقي ما فيه سكر."},
+{"id":"v4fb29b","q":"Which IV fluid should not be used to treat dehydration in patients with lactic acidosis?","o":["Normal saline","Lactated Ringer's","Albumin","D5W"],"a":1,"e":"فيه lactate، وهاد بيزيد المشكلة بالـ lactic acidosis."},
+{"id":"va22250","q":"Which of the following fluids should be avoided in diabetic patients due to high sugar content?","o":["D5W","Albumin","Normal saline","Lactated Ringer's"],"a":0,"e":"الـ D5W فيه 50 g سكر باللتر."},
+{"id":"v043b37","q":"Which electrolyte imbalance is commonly seen in patients with renal failure?","o":["Hypokalemia","Hyperkalemia","Hypocalcemia","Hypernatremia"],"a":1,"e":"البوتاسيوم بيتراكم لما الكلية ما تطلعه."}
 ]

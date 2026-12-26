@@ -156,5 +156,7 @@
 {"id":"va965c6","q":"In the below reaction in which Manganese is Oxidized while Iodide is reduced as given below","o":["True","False"],"a":1,"e":"بالعكس: الـ Mn بينزل من +7 (reduction)، والـ iodide من −1 لـ I2 (oxidation).","p":1},
 {"id":"va6a4ab","q":"Regarding to solubility in lipids; M is more soluble than N.","o":["True","False"],"a":0,"e":"M أغلبه سلسلة وحلقات hydrocarbon، وN مليان OH، فـ M هو اللي بيحب الدهون.","p":1},
 {"id":"v3a06c0","q":"Both the two structures below are water-soluble equally","o":["True","False"],"a":1,"e":"واحد فيه OH كتير والتاني فيه أجزاء hydrocarbon أكتر، فذوبانهم بالمي مش زي بعض.","p":1},
-{"id":"v0b5c48","q":"Which compound is more soluble in fats?","o":["L","Both equally soluble","Neither is soluble","K"],"a":3,"e":"K كله hydrocarbon، وL عليه COONa وOH، يعني ملح بيحب المي.","p":1}
+{"id":"v0b5c48","q":"Which compound is more soluble in fats?","o":["L","Both equally soluble","Neither is soluble","K"],"a":3,"e":"K كله hydrocarbon، وL عليه COONa وOH، يعني ملح بيحب المي.","p":1},
+{"id":"v472029","q":"All the following statements are False EXCEPT:","o":["Vitamin K dissolves benzene through ion-dipole interaction","All choices are incorrect","Vitamin D dissolves in olive oil through London dispersion force","Vitamin E dissolves in water through hydrogen bonding"],"a":2,"e":"الفيتامينات D وE وK بتذوب بالدهون عن طريق London dispersion."},
+{"id":"vca1d11","q":"Solvolysis includes chemical reaction between solvent and solute while Solvation is just surrounding of solute by solvent molecules; it is considered as physical interaction.","o":["True","False"],"a":0,"e":"الـ solvolysis تفاعل كيميائي، والـ solvation إحاطة فيزيائية."}
 ]

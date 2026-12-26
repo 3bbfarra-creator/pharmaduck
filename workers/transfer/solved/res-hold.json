@@ -1,19 +1,4 @@
 [
-{"id":"i11","q":"Goitre becomes more common as dietary iodine decreases. This is Mill's:","o":["Method of agreement","Method of concomitant variation (dose-response)","Method of difference","Method of analogy"],"a":1,"why":"جرعات أو مرضى"},
-{"id":"i51","q":"Incidence of a childhood disease stays stable while its prevalence falls over 10 years. A likely explanation is:","o":["Recovery has become faster due to a new effective drug","The disease has become more chronic","Cases are immigrating into the area","Incidence is rising"],"a":0,"why":"جرعات أو مرضى"},
-{"id":"i62","q":"The main purpose of Phase II trials is to:","o":["Find the effective dose and assess efficacy and safety in selected volunteers","Monitor long-term effects after marketing","Get the regulatory licence in thousands of patients","Test toxicity in animals"],"a":0,"why":"جرعات أو مرضى"},
-{"id":"i135","q":"A dose-response relationship supports causality through the criterion of:","o":["Biological gradient","Specificity","Analogy","Consistency"],"a":0,"why":"جرعات أو مرضى"},
-{"id":"i139","q":"Measles kills more often in malnourished children; the joint effect is greater than each alone. This is:","o":["Synergism (interaction)","Confounding","Ecological fallacy","Temporality"],"a":0,"why":"جرعات أو مرضى"},
-{"id":"i143","q":"Which association should NOT be used for causal inference?","o":["One based only on numerator analysis (percentage of cases)","One from a cohort with population-based rates","One with a dose-response","One confirmed by trials"],"a":0,"why":"جرعات أو مرضى"},
-{"id":"i153","q":"Children may be research subjects only when:","o":["The research cannot be done on adults and a parent or guardian consents","They volunteer by themselves","The school agrees","They are paid"],"a":0,"why":"جرعات أو مرضى"},
-{"id":"i155","q":"The principle of beneficence means:","o":["Benefits should justify the expected risks and harm should be avoided","Everyone gets paid","Only the sponsor benefits","Subjects choose the dose"],"a":0,"why":"جرعات أو مرضى"},
-{"id":"i156","q":"Why did ethics of human experiments not apply for most of history?","o":["Drugs were naturally occurring and long experience showed them harmless in usual doses","There were no doctors","Experiments were illegal","Side effects were already recorded in databases"],"a":0,"why":"جرعات أو مرضى"},
-{"id":"i160","q":"Pregnant women must NOT take part in:","o":["Non-therapeutic research carrying any risk to the fetus","Research on the problems of pregnancy","Therapeutic research that safely improves maternal health","Any diet questionnaire"],"a":0,"why":"جرعات أو مرضى"},
-{"id":"i181","q":"Which is a leading question that should be avoided?","o":["Don't you think the IUD is safer than the pill?","Which do you think is safer, the IUD or the pill?","How old are you?","How many children do you have?"],"a":0,"why":"جرعات أو مرضى"},
 {"id":"i187","q":"The main characteristic of scientific research is:","o":["Empirical","Theoretical","Experimental","All"],"a":3,"why":"الجواب مش محسوم"},
-{"id":"i193","q":"Health research in general:","o":["Theoretical research","Applied research","Both","Not any"],"a":2,"why":"الجواب مش محسوم"},
-{"id":"i201","q":"If we want to study a phenomenon in a population we should use:","o":["Hypothesis testing","Case report study","Both","Not any"],"a":0,"why":"الجواب مش محسوم"},
-{"id":"i244","q":"Before two centuries the ethics on human experiments did not apply because:","o":["Side effects of drugs were unknown","Drugs were natural","Both","Not any"],"a":1,"why":"الجواب مش محسوم"},
-{"id":"i246","q":"Children and pregnant women are groups which are protected by the Helsinki II declaration.","o":["True","False"],"a":0,"why":"جرعات أو مرضى"},
-{"id":"i249","q":"Related to international ethics we can:","o":["Use voluntary child's","Use wild animals in our experiment","Both","Not any"],"a":3,"why":"جرعات أو مرضى"}
+{"id":"i201","q":"If we want to study a phenomenon in a population we should use:","o":["Hypothesis testing","Case report study","Both","Not any"],"a":0,"why":"الجواب مش محسوم"}
 ]
