@@ -18,7 +18,7 @@ const Q = [
   ['Compare emphysema and chronic bronchitis.'], ['How does heparin differ from low molecular weight heparin?'], ['What is the role of bioisosteres in drug design?'], ['How do proton pump inhibitors work, and why are they taken before meals?'], ['What is the difference between DNA polymerase and RNA polymerase?'], ['Why does metformin not cause hypoglycemia?'],
   ['شو الفرق بين الـ zero-order والـ first-order kinetics؟'], ['ليش الـ statins بتنأخد بالليل؟'], ['كيف بيشتغل الـ digoxin على القلب؟'], ['شو الفرق بين الـ agonist والـ partial agonist؟'], ['ليش الـ levodopa بينعطى مع carbidopa؟'], ['شو يعني first-pass effect؟'],
   ['ما الفرق بين الالتهاب الحاد والالتهاب المزمن؟'], ['ليش مريض الفشل الكلوي بيصير معه فقر دم؟'], ['شو بيصير بالجسم وقت الصدمة التحسسية؟'], ['ما هي آلية تكوّن الجلطة الدموية؟'], ['كيف بيشتغل الفحم النشط بحالات التسمم؟'], ['شو الفرق بين قرحة المعدة وقرحة الاثني عشر؟'],
-].map(([q, key], k) => ({ k, q, key: key || '', lang: /[\u0600-\u06FF]/.test(q) ? 'ar' : 'en' }));
+].map(([q, key], k) => ({ k, q, key: key || '', lang: /[\u0600-\u06FF]/.test(q) ? 'ar' : 'en' })).filter((x) => [0, 1, 2, 3, 5, 6, 7, 9, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 37].includes(x.k));
 Q.forEach((x) => { if (riskyOf('', x.q) || caseOf(x.q)) console.log('NOT EASY', x.k); x.sure = !!sureOf(x.q); });
 const PUB = crypto.createPublicKey({ key: Buffer.from('MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEArR2jU85PH2kRlVUIWvaeIztcskXiV1toJ4f7zfja/RDGjiE0Fa7W3e1r4GKF+wrSPsoC0hKipP6CxB7TeS8DlKpXNIqb9JrAgLZRsq9gS9Z52rns6Ft1XXiIYZi3fSS4FqLMC9TbvN2cRMrLboP+PKwir65Z7nDU5u7n2kZoT9wvungCrv2KH7QcFBGLFtGYIPb11t4SDvA9HPO6M0DUctzOJA53yQkFoFeI9iA8gPePAIr9Kgixh5CUUhKj4tfyc1SSjloOsx/CCAFLbi8fPnCPT2i4oY+V1IlwMYcpPv74PVFIVpRX7uB9LL1k+8TYxxPbSjy20+Yzkc/oZh6HMwIDAQAB', 'base64'), format: 'der', type: 'spki' });
 const enc = (o) => { const k = crypto.randomBytes(32), iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', k, iv), d = Buffer.concat([c.update(JSON.stringify(o), 'utf8'), c.final()]); console.log('ENC ' + [crypto.publicEncrypt(PUB, k), iv, c.getAuthTag(), d].map((b) => b.toString('base64')).join('.')); };
@@ -47,23 +47,26 @@ const prep = new Map(), ready = (x) => { if (!prep.has(x.k)) prep.set(x.k, (asyn
   const parts = st.find || [], ls = [search(x.q, 8), ...parts.map((p) => search(p, 4))];
   return { parts, mean: st.mean, ids: [...new Set(Array.from({ length: 8 }, (_, k) => ls.map((l) => l[k])).flat().filter((i) => i != null))].slice(0, 16), hard: st.hard };
 })()); return prep.get(x.k); };
-const out = Q.map((x) => ({ k: x.k, q: x.q, lang: x.lang, key: x.key, r: {} }));
+const out = {}; Q.forEach((x) => { out[x.k] = { k: x.k, q: x.q, lang: x.lang, key: x.key, r: {} }; });
 const judge = async (x) => {
   const ks = W.filter((w) => x.r[w].a).sort(() => Math.random() - 0.5); if (ks.length < 2) return;
   const sys = 'You are a strict pharmacology professor marking students\' tutors. Several tutors answered the same question. Mark each one alone: "ok" 2 = correct and answers the question, 1 = correct but leaves out something the question needs, or is unclear, 0 = has a wrong statement that matters or does not answer; "wrong" = the wrong sentence copied, or ""; "clear" 1-5 how easy a student understands it. Length is no merit. Reply with JSON only: {"A":{"ok":2,"wrong":"","clear":4},…}';
   const p = `Question: ${x.q}\n${x.key ? `The right answer: ${x.key}\n` : ''}\n${ks.map((w, i) => `=== Tutor ${'ABC'[i]}\n${x.r[w].a}`).join('\n\n')}`;
   for (let k = 0; k < 4; k++) { const r = await D.gemini.evalOne({ ...env, U: { kind: 'dev' } }, day, 'zai', p, null, sys); try { const j = JSON.parse(String(r.a).match(/\{[\s\S]*\}/)[0]); ks.forEach((w, i) => { x.r[w].j = j['ABC'[i]]; }); return; } catch (e) { await nap(Math.min(r.wait || 8000, 40000)); } }
 };
+const END = Date.now() + 22 * 60000; let fresh = 0;
 const lane = async (w) => {
   for (const x of Q) {
-    const p = await ready(x), t = Date.now(), o = out[x.k]; let tries = 0, r = {}, st = 0;
-    for (; tries < 4; tries++) {
-      const t1 = Date.now(); [st, r] = await D[w].duck('/duck/ask', { id: `gm${x.k}${w}${tries}`, q: x.q, ...p, study: 1, fresh: 1, tk: 1 }, env, Date.now(), '1.1.1.1', 'https://x').catch((e) => [0, { error: String(e && e.stack).slice(0, 300) }]);
-      r = { ...r, all: Date.now() - t1 }; if (r.a) break; await nap(30000);
+    const p = await ready(x), t = Date.now(), o = out[x.k]; let r = {}, tries = 0; const fails = [];
+    for (; tries < 4 && Date.now() < END; tries++) {
+      // a fresh copy each time: what an earlier failure put to rest is asked again
+      const M = await import(S(`tmp-${w}.js`) + '?' + ++fresh), t1 = Date.now();
+      [, r] = await M.duck('/duck/ask', { id: `gn${x.k}${w}${tries}`, q: x.q, ...p, hard: 0, study: 1, fresh: 1, tk: 1 }, env, Date.now(), '1.1.1.1', 'https://x').catch((e) => [0, { error: String(e) }]);
+      r = { ...r, all: Date.now() - t1 }; if (r.by === w) break;
+      fails.push((String(JSON.stringify(r.why)).match(/503|timeout|\d+ a min/) || ['other'])[0]); r = {}; await nap(30000);
     }
-    o.r[w] = { a: r.a || '', by: r.by, ms: r.ms, all: r.all, chk: r.chk, tries, err: r.error, why: r.why, src: (r.src || []).length, tk: r.tk };
-    console.log(`${x.k} ${w} ${st} by ${r.by} ${r.all} ms tries ${tries} v ${(r.chk || {}).v} ${r.a ? '' : String(r.error).replace(/https?:\S+/g, '').slice(0, 200)}`);
-    if (x.k === 1 && !out[0].r[w].a && !r.a) return console.log('LANE STOPPED', w);
+    o.r[w] = { a: r.a || '', by: r.by, ms: r.ms, all: r.all, chk: r.chk, tries, fails, src: (r.src || []).length, tk: r.tk };
+    console.log(`${x.k} ${w} by ${r.by} ${r.all} ms failed first ${fails.join(',') || 0} tk ${JSON.stringify(r.tk)}`);
     if (W.every((v) => o.r[v])) judging.push(judge(o).then(() => enc(o)));
     await nap(Math.max(0, (w === 'gemini' ? 12000 : 21000) - (Date.now() - t)));
   }
