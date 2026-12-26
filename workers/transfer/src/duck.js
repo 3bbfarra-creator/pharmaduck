@@ -140,6 +140,9 @@ const enAsked = (q, hist = [], how = '') => isEn(q) && !/arabic|عربي/i.test(
 const tally = (s, re) => (String(s).match(re) || []).length;
 const mostlyAr = (a) => tally(a, /[\u0600-\u06FF]/g) > tally(a, /[a-z]/gi) * 0.3;
 const EN_LAST = 'The question is in English, so write the WHOLE answer in clear English: no Arabic words and no Arabic summary, whatever the rules above say of dialect. Use these forms: «Answer: …», «✅ True» / «❌ False», «Not in the site\'s notes.», «Outside the site\'s notes:», «From the web:». Keep the marks [1] and [مرفق] exactly as they are.';
+// GPT-OSS writes in plain standard Arabic instead (owner, 2026-12-26: «العامية مش ضرورية بالكتابة»): pushed into dialect it wrote «موانع الحمل», contraceptives,
+// for «contraindicated in pregnancy»
+const FUS_LAST = 'اكتب الجواب كله بعربية فصحى بسيطة وصحيحة، مش بالعامية، مهما قالت القواعد فوق عن اللهجة: جمل قصيرة وواضحة، والأدوية والمصطلحات العلمية بالإنجليزية كما هي. الكلمة التي لست متأكداً من ترجمتها اكتبها بالإنجليزية. الشيء contraindicated هو «ممنوع»، مثلاً: ممنوع أثناء الحمل. الشرح نفسه بالعربية حتى لو كانت المقاطع بالإنجليزية، ونص الخيار يبقى كما هو.';
 // an allergy question in dialect got a formal answer (owner, 2026-12-23): the rule of SYSTEM again, as the last word
 const AR_LAST = 'اكتب الجواب كله بلهجة الطالب، فلسطيني بسيط زي حكي صيدلي مع زميله، مش بالفصحى: جمل قصيرة وواضحة، والأدوية والمصطلحات بالإنجليزي. الشرح نفسه بالعربي حتى لو السؤال بالصورة أو المقاطع بالإنجليزي؛ بس نص الخيار بيضل زي ما هو.';
 const isDoseNote = (l) => isDose1(l) || isGroupNote(l);
@@ -734,6 +737,7 @@ const hasKey = (env, m) => !!((PROV[m.p] || {}).nokey || env[keyOf(m)]);
 const capOf = (env, m) => +env['DUCK_' + m.id.toUpperCase() + '_DAY'] || m.day;
 async function run(env, m, model, prompt, img, sys, max = 1800, live = null) {
   if (m.p === 'gemini') return askGemini(env, model, prompt, m.think === 'low' ? 'low' : m.think !== false, img, sys, true, max, live);
+  if (/gpt-oss/.test(model)) prompt = prompt.replaceAll(AR_LAST, FUS_LAST);
   if (m.p === 'vercel') return String((await vercelWrite(env, model, sys || SYSTEM, prompt, max, env.WAIT || TIMEOUT)) || '').trim();   // whole, not streamed: it takes some 2 s
   return askOpenAi(PROV[m.p], env[PROV[m.p].key], model, prompt, img, sys, max, m.extra || PROV[m.p].extra, env.WAIT, live);
 }
