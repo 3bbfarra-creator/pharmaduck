@@ -392,7 +392,7 @@ const FOLLOWS = /^\s*(?:[-•*]\s+)?\**(?:و)?(?:ال)?(?:جرعه|مده|لان
 const OF_GONE = /^(\s*(?:[-•*]\s+)?)((?:و?(?:إذا|اذا|لو|في حال)\s[^،,\n]*(?:فع[ّ]?ال|ناجح|مناسب|متوفر|متاح|[تين]نفع|زبط|تنجح|ينجح|مانع)[^،,\n]*[،,]|(?:if|when|where)\s[^,\n]*\b(?:effective|suitable|available|tolerated|appropriate|contraindicated|works?|fails?|an option)\b[^,\n]*,)\s*)/i;
 const ofGone = (l) => l.replace(OF_GONE, (m, h, c) => (found(c).length ? m : h));
 // is about something else («(ممنوع لو عنده فشل كلوي)»), so it is read around the drug: what follows it, else the last such word before it
-const OUT_M = new RegExp(`${HARD.source}|${BAN.source}|بدل(?:ا)?(?![\\p{L}])|instead of|rather than|(?<![\\p{L}])(?:مش|not)(?=\\s+(?:الـ?)?\\s*$)`, 'giu');
+const OUT_M = new RegExp(`${HARD.source}|${BAN.source}|بدل(?:ا)?(?![\\p{L}])|instead of|rather than|(?<![\\p{L}])(?:مش|not|without|free of|بدون|بلا|خالي\\p{L}*\\s+من)(?=\\s+(?:الـ?)?\\s*$)`, 'giu');
 const IN_M = new RegExp(`${OFFER.source}|${SAFE.source}|ستخد|بناخد|ياخد|نختار|خيار|(?<![a-z])(?:use[ds]?|using|give|choose|take|options?)(?![a-z])`, 'giu');
 const JOINS = /(?:^|[\s،,/+(])(?:و|او|or|and|زي|مثل|و?(?:اهمها|منها|خصوصا|خاصه)|including|especially|like|such as|[،,/+:])\s*(?:الـ?\s*|ال)?$|^\s*(?:و|او|or|and)?\s*$/iu;
 export function rolesOf(l, ds) {
@@ -407,6 +407,7 @@ export function rolesOf(l, ds) {
     // «ممنوع في حالات معينة، لكنه خيار متاح للحوامل»: what comes after the «but» is the verdict
     const but = (rest.match(/^[^.؛;\n]*?\s(?:و?لكن\S*|but)\s+([^.؛;\n]*)/i) || [])[1];
     if (but && !ds[k + 1] && /^(?:ممنوع|contraindicated|not (?:safe|recommended))/i.test(but.trim())) return 'ban';
+    if (/^-?\s?free(?![a-z])/i.test(own)) return 'ban';
     if (bans(own) || HARM.test(own)) return but && !BAN.test(but) && /خيار|بديل|\boption\b|\bcan be\b/i.test(but) || (but && SAFE.test(but.replace(NOSAFE, ' '))) ? 'offer' : 'ban';
     // back over a list, not into another sentence
     for (let j = i; ; j--) {
