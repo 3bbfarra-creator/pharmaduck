@@ -2543,6 +2543,12 @@ await item(177, 'Cloudflare used up: Gemma reads the ordinary messages, a full m
     allergy: al.log.some((x) => /gemma/.test(x)) && !/cephalexin/i.test(al.a), hint: hint === true, mem: /beta/.test(mem), notBest: pick === null && jobs.join() === 'hint,mem', once: once === 0 }) === true || JSON.stringify({ one, two, risk, full, both, none, al, hint, mem, pick, jobs });
 }));
 
+await item(185, 'a patient told with a word before «woman» is a patient, so a second model reads the answer; the reviewer of a deck is told that a title naming one thing needs a point on it (2026-12-26)', async () => {
+  const T = await import(path.join(SRC, 'duckTrust.js')), P = await import(path.join(SRC, 'duckProof.js'));
+  let asked = ''; await P.prove('deckfill', JSON.stringify({ slides: [{ n: 1, t: 'Sulfonamide allergy', pts: [{ h: 'Site', t: 'Furosemide acts on the thick ascending limb' }], src: [1] }] }), { secs: [{ h: 'Loop', t: 'Furosemide acts on the thick ascending limb.' }], topic: 'loop diuretics', ask: async (p) => { asked = asked || p; return '{}'; } });
+  return all({ yes: ['A febrile woman with severe acute pyelonephritis is admitted.', 'An otherwise healthy young man presents with fever', 'The boy was started on phenytoin'].every(T.caseOf), no: !['A drug with a long half-life', 'The first drug was given to man with care', 'What is the mechanism of a beta blocker with ISA?'].some(T.caseOf), told: /لازم تحكي عنه هو نقطة/.test(asked) });
+});
+
 const bad = rows.filter((r) => !r[2]);
 await item(184, 'a part written after the answer does not say it twice: only a new number, ban or fact goes under it (owner, 2026-12-26)', async () => {
   const { newIn } = await import(pathToFileURL(path.join(SRC, 'duckParts.js')));
