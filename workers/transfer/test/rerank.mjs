@@ -124,7 +124,7 @@ if (process.argv[2] && !+process.argv[2]) {
       const t0 = Date.now(), use = await best(env, q, parts, cands, max), now = { ms: Date.now() - t0, u: ran.reduce((s, x) => s + x.u, 0), m: ran.map((x) => x.m.split('/').pop().slice(0, 9)).join() };
       const text = (d, size) => { const head = norm(`${d.s} · ${d.c || ''} · ${d.h}${d.en ? ` (${d.en})` : ''}: `); return `${head} ${norm(peek(String(d.t), qw, Math.max(200, size - head.length)))}`; };
       const sc = {};
-      for (const size of [420, 1100]) for (const [k, line] of [q, ...parts].entries()) {
+      for (const size of [420, 1100]) for (const [k, line] of (size > 420 ? [q] : [q, ...parts]).entries()) {
         ran.length = 0;
         const t1 = Date.now(), r = await AI.run(M, { query: line, contexts: cands.map((d) => ({ text: text(d, size) })), top_k: cands.length });
         const v = Array(cands.length).fill(0); (r.response || []).forEach((x) => { v[x.id] = +(+x.score).toFixed(5); });
