@@ -304,6 +304,7 @@ export default function DuckChatPage() {
     navigate('/account?in=1', { state: { back: '/ask-duck', from, chat: cur } });
   };
   const nearRef = useRef([]);                     // questions like the last one, already answered: offered under its answer
+  const readRef = useRef(null);                                // how long understanding the message took, for the line of times developers see
   const undoRef = useRef({});                     // a card before its last change, while the page is open
   const box = useRef(null);
 
@@ -333,6 +334,8 @@ export default function DuckChatPage() {
     setBusy(true);
     const near = opt.mode ? [] : nearRef.current;
     nearRef.current = [];
+    const read = readRef.current;
+    readRef.current = null;
     let reply, drafted = false;
     try {
       const r = await askDuck(text, from.split('?')[0], (opt.ids || opt.doc || opt.img || opt.seen) && !opt.more ? [] : opt.mode === 'talk' ? recent(allTurns(base, 4000)) : turns(base),
@@ -345,7 +348,7 @@ export default function DuckChatPage() {
         const md = /[0-9٠-٩]/.test(text) ? { mode: 'calc', calcNone: 1 } : {};
         const r2 = await askDuck(text, from.split('?')[0], md.mode ? [] : turns(base), { mode: md.mode, mean: opt.mean, mem: memOf(base), how: howRef.current });
         reply = { a: r2.a, by: r2.by, src: r2.src || [], left: r2.left, chk: r2.chk, ...md };
-      } else reply = { a: r.a, by: r.by, src: r.src || [], left: r.left, ...(r.chk ? { chk: r.chk } : {}), ...(opt.seen && r.chk ? { seen: opt.seen } : {}), ...(opt.seen || opt.doc || opt.img ? { own: 1 } : {}), ...(r.weak && !myKey() ? { weak: 1 } : {}), ...(keyOut(r) ? { keyOut: 1 } : {}), ...(r.ms && twIsDev() ? { ms: { ...(opt.waited ? { see: opt.waited } : {}), ...r.ms } } : {}), ...(near.length ? { near } : {}), ...(r.ask ? { ask: { ...r.ask, again: opt.mode === 'again' ? 1 : 0 } } : {}), ...(['talk', 'brief'].includes(opt.mode) ? { talk: 1 } : {}), ...(opt.cmp ? { cmp: opt.cmp } : {}), ...(opt.step ? { step: opt.step } : {}), ...(TEXT.has(opt.mode) || opt.mode === 'web' ? { mode: opt.mode } : {}), ...(opt.look ? { look: opt.look, des: opt.des || '', info: opt.info || {} } : {}), ...(opt.file && !r.none ? { file: { ...opt.file, ...(r.size ? { got: r.size } : {}), ...(r.refs ? { refs: r.refs, tell: r.tell || [] } : {}) } } : {}) };
+      } else reply = { a: r.a, by: r.by, src: r.src || [], left: r.left, ...(r.chk ? { chk: r.chk } : {}), ...(opt.seen && r.chk ? { seen: opt.seen } : {}), ...(opt.seen || opt.doc || opt.img ? { own: 1 } : {}), ...(r.weak && !myKey() ? { weak: 1 } : {}), ...(keyOut(r) ? { keyOut: 1 } : {}), ...(r.ms && twIsDev() ? { ms: { ...read, ...(opt.waited ? { see: opt.waited } : {}), ...r.ms } } : {}), ...(near.length ? { near } : {}), ...(r.ask ? { ask: { ...r.ask, again: opt.mode === 'again' ? 1 : 0 } } : {}), ...(['talk', 'brief'].includes(opt.mode) ? { talk: 1 } : {}), ...(opt.cmp ? { cmp: opt.cmp } : {}), ...(opt.step ? { step: opt.step } : {}), ...(TEXT.has(opt.mode) || opt.mode === 'web' ? { mode: opt.mode } : {}), ...(opt.look ? { look: opt.look, des: opt.des || '', info: opt.info || {} } : {}), ...(opt.file && !r.none ? { file: { ...opt.file, ...(r.size ? { got: r.size } : {}), ...(r.refs ? { refs: r.refs, tell: r.tell || [] } : {}) } } : {}) };
       // an answer with nothing in it is never shown as one (owner, 2026-12-22)
       if (!/[\p{L}\p{N}]/u.test(String(reply.a || '').replace(/\[\d{1,2}\]/g, ''))) reply = { a: t('duck.noAnswer'), by: 'duck', src: [], left: reply.left, chk: { v: 'none', no: 1, lines: ['out'], nums: [] } };
     } catch (x) {
@@ -574,9 +577,11 @@ export default function DuckChatPage() {
       const cards = cardsOf(msgs);
       // the keyword rules only hint: where they see a tool and the small model a question, the better model decides
       const hint = hintOf(typed);
-      const r = await routeMsg(typed, turnsR(msgs), cards, { how: howRef.current, hint, mem: memOf(msgs), att: had ? { n: had.n, k: had.k, head: textOf(had.a).slice(0, 300), hits } : undefined });
+      const t0 = Date.now(), r = await routeMsg(typed, turnsR(msgs), cards, { how: howRef.current, hint, mem: memOf(msgs), att: had ? { n: had.n, k: had.k, head: textOf(had.a).slice(0, 300), hits } : undefined });
       setBusy(false);
       nearRef.current = (r && r.near) || [];
+      readRef.current = { [r && r.own ? 'route(key)' : 'route']: Date.now() - t0 };
+      setTimeout(() => { readRef.current = null; }, 1000);   // a tool or a tap later on is not this message
       // asked before, in these words or others: its answer, with no model
       if (r && r.same) { const s = r.same; setMsgs((m) => [...m, { a: s.a, by: s.by, src: s.src || [], ...(s.chk ? { chk: s.chk } : {}), ...(s.q ? { same: s.q } : {}) }]); return; }
       if (r && r.how) {

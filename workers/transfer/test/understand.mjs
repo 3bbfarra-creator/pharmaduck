@@ -1,6 +1,6 @@
 // «امتحان الفهم» before and after a change to the router, in one run: the messages of lib/duckUnderstand.js read by the code of an older commit and by
 // this one (route() itself, no counts and no D1). A request both send alike is asked once, so only what the change does can differ.
-//   node test/understand.mjs <old commit>[,every n-th]   in GitHub Actions (quack-exam.yml); `out` = Cloudflare played as used up, which costs no neurons
+//   node test/understand.mjs <old commit>[,every n-th] [usual|out]   in GitHub Actions (quack-exam.yml); `out` = Cloudflare played as used up, which costs no neurons
 import fs from 'node:fs';
 import { execSync } from 'node:child_process';
 import { registerHooks } from 'node:module';
@@ -47,7 +47,7 @@ const read = async (S, [q, , o = {}], hint) => {
   return { x, ms: Date.now() - at };
 };
 const score = (row, hint, x) => { const plain = x.out && x.out.sure !== 2 && x.out.steps && x.out.steps.length === 1 && x.out.steps[0].do === 'answer'; return mark(row, plain && hint ? { steps: [{ do: hint }] } : x.out); };
-for (const mode of ['usual', 'out']) {
+for (const mode of process.argv[3] ? [process.argv[3]] : ['usual', 'out']) {
   out = mode === 'out'; google = {};
   const sum = {};
   for (const { r, hint } of list) for (const [name, S] of [['before', was], ['after', is]]) {
