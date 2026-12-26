@@ -11,7 +11,7 @@ globalThis.fetch = async (u, o = {}) => {
   if (u === 'https://ai-gateway.vercel.sh/v1/credits') return new Response(JSON.stringify({ balance: String(credit), total_used: '5' }), { headers: { 'content-type': 'application/json' } });
   if (u === 'https://ai-gateway.vercel.sh/v1/chat/completions') {
     const b = JSON.parse(o.body);
-    assert.equal(b.model, 'meta/llama-3.1-8b'); assert.deepEqual(b.providerOptions, { gateway: { only: ['bedrock'] } });
+    assert.ok(['amazon/nova-micro', 'meta/llama-3.1-8b'].includes(b.model)); assert.deepEqual(b.providerOptions, { gateway: { only: ['bedrock'] } });
     assert.match(o.headers.Authorization, /^Bearer test-key$/);
     const r = vgSays(b);
     return new Response(JSON.stringify(r.body), { status: r.status, headers: { 'content-type': 'application/json' } });
@@ -41,7 +41,14 @@ await assert.rejects(aiSmall(envOf(), 'sys', 'x', { job: 'notes', read }));
 env = envOf(); await aiSmall(env, 'sys', 'x', { job: 'route', read });
 await Promise.all(env.U.ai.map((y) => y.p));
 const x = env.U.ai.find((y) => y.x.job === 'vercel_route').x;
-assert.equal(x.u, 0); assert.equal(x.i, 2400); assert.equal(x.d, Math.round(2430 * 0.22));
+assert.equal(x.u, 0); assert.equal(x.i, 2400); assert.equal(x.d, Math.round(2400 * 0.035 + 30 * 0.14)); assert.equal(x.model, 'vercel:amazon/nova-micro');
+// Nova busy this minute (429): Llama answers the same request
+const ok1 = vgSays; let asked = [];
+vgSays = (b) => { asked.push(b.model); return b.model === 'amazon/nova-micro' ? { status: 429, body: { error: { message: 'Rate limit exceeded for amazon/nova-micro on bedrock: limit of 5 req', type: 'rate_limit_exceeded' } } } : ok1(b); };
+r = await aiSmall(envOf(), 'sys', 'x', { job: 'route', read });
+assert.equal(r.model, 'vercel'); assert.deepEqual(asked, ['amazon/nova-micro', 'meta/llama-3.1-8b']);
+asked = []; await aiSmall(envOf(), 'sys', 'x', { job: 'route', read }); assert.deepEqual(asked, ['meta/llama-3.1-8b'], 'the busy one rests its minute');
+vgSays = ok1; vg.rest = {};
 // 4
 vgSays = () => ({ status: 402, body: { error: { message: 'Insufficient funds', type: 'insufficient_funds' } } });
 await assert.rejects(aiSmall(envOf(), 'sys', 'x', { job: 'route', read }), /vercel 402/);
@@ -62,4 +69,4 @@ cf.till = 0; vg.till = 0; vg.rest = {};
 const c0 = cfRuns; cfSays = () => ({ response: '{"do":"quiz"}' });
 r = await aiSmall({ ...envOf(), CF_OFF: 1 }, 'sys', 'x', { job: 'route', read });
 assert.equal(r.model, 'vercel'); assert.equal(cfRuns, c0);
-console.log('vercel: 8 checks passed');
+console.log('vercel: 9 checks passed');
