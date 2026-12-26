@@ -92,6 +92,8 @@ jobs:
           sed -e 's/^name = "pharmaduck-transfer"/name = "pharmaduck-transfer-test"/' \
               -e 's/database_name = "pharmaduck-transfer"/database_name = "pharmaduck-test"/' \
               -e "s/^database_id = .*/database_id = \"$id\"/" -e 's/^crons = .*/crons = []/' wrangler.toml > wrangler.test.toml
+          # run beside D1 (ENAM), not beside the student: from Palestine the worker was in Marseille, and each of the 11 or so reads before an answer crossed the ocean (2026-12-26)
+          printf '\n[placement]\nregion = "aws:us-east-1"\n' >> wrangler.test.toml
           $W d1 execute pharmaduck-test --remote --file=schema.sql -c wrangler.test.toml
           # first deploy tells the workers.dev address; the site's address follows from it
           out=$($W deploy -c wrangler.test.toml 2>&1); echo "$out"

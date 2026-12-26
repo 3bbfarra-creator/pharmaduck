@@ -2528,6 +2528,13 @@ await item(177, 'Cloudflare used up: Gemma reads the ordinary messages, a full m
 }));
 
 const bad = rows.filter((r) => !r[2]);
+await item(182, 'a part written after the answer does not say it twice: only a new number, ban or fact goes under it (owner, 2026-12-26)', async () => {
+  const { newIn } = await import(pathToFileURL(path.join(SRC, 'duckParts.js')));
+  const q = 'مريض كلى الـ CrCl عنده 20 ومعه سكري، بنفع ياخد metformin؟', a = 'لأ، ما بنفعش. الميتفورمين ممنوع عند مرضى الـ severe renal impairment، ولما يكون الـ eGFR أو الـ CrCl تحت 30 mL/min لازم نوقّفه نهائي عشان بنخاف من خطر الـ lactic acidosis [9].';
+  const twice = 'لأ، ما بنفع ياخد Metformin؛ لأنه الـ CrCl عنده 20 mL/min يعني عنده severe renal impairment، والـ Metformin ممنوع بهاي الحالة عشان خطر الـ lactic acidosis [9].';
+  return all({ twice: newIn(a, twice, q) === '', num: newIn(a, 'لما يكون الـ CrCl بين 30 و 45 mL/min نص الجرعة، والميتفورمين ممنوع تحت 30 [9].', q) !== '', ban: newIn('الـ metformin بيشتغل على الكبد [1].', 'الـ metformin ممنوع عنده [1].', q) !== '', fact: newIn(a, 'البديل هو الـ linagliptin لأنه ما بينطرح بالكلى [3].', q) !== '' }) === true || JSON.stringify([newIn(a, twice, q)]);
+});
+
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, +process.env.LONG || 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);
 process.exit(bad.length ? 1 : 0);

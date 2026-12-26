@@ -330,5 +330,6 @@ export async function route(body, env, now, bump, smart, miss, opt = {}) {
   const res = out || { none: 1, why: why || 'unread' };
   // a guess nobody confirmed is not kept
   if (out && sure) await store.put(key, new Response(JSON.stringify(res), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'max-age=86400' } }));
-  return [200, res];
+  // own: his key read it, said for the times developers see; never in what is kept
+  return [200, his ? { ...res, own: 1 } : res];
 }

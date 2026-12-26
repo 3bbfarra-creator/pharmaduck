@@ -2285,7 +2285,7 @@ async function duckOf(path, body, env, now, ip, origin) {
         const g = await lap('left out', answer(env, day, promptOf(q, at, hist, web || web2 ? 'web' : '', { how: hway, mean, mem, parts, more: `جاوب عن هالجزء بس: ${left.map((x) => `«${x}»`).join(' و')}. باقي السؤال انجاوب قبل، فما تعيده ولا تقدّم له. سطر أو سطرين مع رقم المصدر، واللي مش بالمقاطع ما تكتبه من عندك إذا كان جرعة أو رقم.` }), null, undefined, false, 900, { strong: lead(), mine: false, hedge: HEDGE_HARD, within: 14000 }));
         const c = g ? clean(g) : '', add = c && !asksBack(c) ? (await trust(env, day, { q, a: tidyRefs(c), secs: at, hist, p: g.p, id: g.by, verify: false, dose, asked: q, how: hway })).a.trim() : '';
         // the part had its answer above, in other words: only what the second one adds is put under it, never the answer twice (2026-12-24)
-        const more = add && !hollow(add, c, q, isDoseNote) ? newIn(b, add) : null;
+        const more = add && !hollow(add, c, q, isDoseNote) ? newIn(b, add, q) : null;
         // «which drug?» with one offered above has its answer: «no source for this part» under it would take it back
         const open = left.filter((x) => !(isSpecial(qx) && WHICH_DRUG.test(x) && offersAny(b, qx)));
         b += more === null ? open.map((x) => '\n' + noPart(x, isEn(q))).join('') : more && '\n' + more;

@@ -123,12 +123,16 @@ export function numbered(items, a) {
 export const PAGE_ASK = (items) => `بالرسالة ${items.length} أسئلة، أرقامها بالترتيب: ${items.map((x) => x.n).join('، ')}. جاوبهم كلهم وما تترك ولا واحد. كل سؤال بسطر واحد بيبدأ برقمه هو زي ما هو مكتوب («${items[0].n}. »)، وبعده الجواب (صح/غلط أو True/False، ولسؤال الخيارات حرف الخيار مع نصه، وللسؤال المفتوح جملة لتلات جمل)، وبعده ليش بجملة قصيرة مع رقم مقطعها [n]. ما تشرح باقي الخيارات. سؤال مش بالمقاطع: جاوبه بمكانه وبرقمه بدون رقم مقطع، وما تكتب «مش موجود بشرح الموقع».`;
 export const noItem = (x, en) => (en ? `${x.n}. I am not sure enough of this one to give you an answer: check it with your lecturer.` : `${x.n}. هاد السؤال مش متأكد من جوابه، فاسأل فيه الدكتور.`);
 
-// the lines of `add` that `a` does not already say: most of their words are not in it
-export function newIn(a, add) {
-  const has = new Set(words(a)), HEAD = /^[\s*]*(?:answer|الجواب)[\s*]*[:：]/im, twice = HEAD.test(a);
+// the lines of `add` that `a` does not already say: most of their words are not in it. The question's own words (q) say nothing new: the ban on
+// metformin came twice, the second time with its CrCl (owner, 2026-12-26). A number or a ban that `a` does not have always stays
+const BAN = /ممنوع|ممنوعة|بنتجنب|تجنّ?ب|ما بن(?:فع|عطي)|\bavoid|contraindicat|should not|must not/i;
+export function newIn(a, add, q = '') {
+  const has = new Set(words(a)), asked = new Set(words(q)), nums = new Set(`${a} ${q}`.match(/\d+(?:\.\d+)?/g)), HEAD = /^[\s*]*(?:answer|الجواب)[\s*]*[:：]/im, twice = HEAD.test(a);
   return String(add).split('\n').filter((l) => {
     if (twice && HEAD.test(l)) return false;   // the answer again, in other words
-    const w = Array.from(new Set(words(l.replace(/^\s*(?:answer|الجواب)\s*:/i, '').replace(/\[\d+\]/g, '')))); return w.length && w.filter((x) => has.has(x)).length < w.length * 0.7; }).join('\n');
+    const t = l.replace(/^\s*(?:answer|الجواب)\s*:/i, '').replace(/\[\d+\]/g, '');
+    if (q && words(t).length && ((BAN.test(t) && !BAN.test(a)) || (t.match(/\d+(?:\.\d+)?/g) || []).some((x) => !nums.has(x)))) return true;
+    const all = Array.from(new Set(words(t))), w0 = all.filter((x) => !asked.has(x) || has.has(x)), w = w0.length ? w0 : all; return w.length && w.filter((x) => has.has(x)).length < w.length * 0.7; }).join('\n');
 }
 
 /* The options of a question: [{ l: 'B', t }] ; fewer than three → []. «أ) ب) ج)» are A, B, C too (2026-12-24) */
