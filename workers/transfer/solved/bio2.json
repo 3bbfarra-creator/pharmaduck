@@ -403,7 +403,7 @@
 {"id":"vcfc157","q":"Which organ is the major site of gluconeogenesis","o":["Heart","Spleen","Brain","Liver"],"a":3,"e":"الكبد أولاً."},
 {"id":"v5abc6c","q":"The Krebs cycle takes place in the","o":["Cell membrane","Mitochondrial matrix","Cytoplasm","Nucleus"],"a":1,"e":"كل إنزيماته بالـ matrix إلا succinate dehydrogenase."},
 {"id":"v558bdb","q":"Lipolysis refers to:","o":["Fat synthesis","Breakdown of fats","Protein synthesis","Glucose formation"],"a":1,"e":"lysis = تكسير."},
-{"id":"v6833ee","q":"B-Oxidation occurs in the:","o":["Nucleus","Cytoplasm","Mitochondria","Endoplasmic reticulum"],"a":3,"e":"بالميتوكندريا."},
+{"id":"v6833ee","q":"B-Oxidation occurs in the:","o":["Nucleus","Cytoplasm","Mitochondria","Endoplasmic reticulum"],"a":2,"e":"بالميتوكندريا."},
 {"id":"vd8652d","q":"During fasting, the body increases:","o":["Gluconeogenesis","Protein synthesis","Lipogenesis","Glycogenesis"],"a":0,"e":"عشان يضل السكر ثابت."},
 {"id":"v0aa9b2","q":"Pyruvate is converted to acetyl-CoA in the","o":["Cytoplasm","Lysosome","Mitochondria","Golgi apparatus"],"a":2,"e":"بالـ pyruvate dehydrogenase."},
 {"id":"v0ecbaf","q":"Glycogenolysis is","o":["Breakdown of glycogen","Breakdown of protein","Formation of glycogen","Synthesis of glucose"],"a":0,"e":"lysis = تكسير."},
