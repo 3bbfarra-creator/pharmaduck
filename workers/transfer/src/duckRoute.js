@@ -187,7 +187,7 @@ export async function aiSmall(env, sys, text, { job, max = 500, ms = 8000, tries
       return { out, model };
     } catch (e) { err = e; if (!e.slow && !cfOut()) { down.set(model, Date.now() + 15 * 60000); tries++; } }
   }
-  if (env.SPARE && SPARED.includes(job)) {
+  if (env.SPARE && SPARED.includes(job) && !(err && err.slow)) {   // after a slow one the student has waited enough
     const a = await env.SPARE(job, sys, text, max, ms), out = a ? clean(a) : null;
     if (out != null) return { out, model: 'gemma' };
   }

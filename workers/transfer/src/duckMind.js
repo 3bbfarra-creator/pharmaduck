@@ -44,10 +44,10 @@ export function peek(t, qw, max) {
   return keep.size ? bits.filter((_, i) => keep.has(i)).join(' ') : t.slice(0, max);
 }
 // → the positions in `cands` to answer from, or null when the small model could not say
-/* The reranker picks for `en`, a question in English with nothing before it: what was measured (owner, 2026-12-26: «شغّله بس إذا طلع بدقة الحالي أو أحسن بكل لغة لحالها»). Measured that
-   day on 80 questions: in English and written Arabic it finds the section as often as the small model or more, in dialect less, and code cannot tell
-   the two Arabics apart, so Arabic stays with the small model. By its score alone it is worse than now: it is joined with the place
-   the search gave each passage. NONE: the lowest best score of a question the notes answer was 0.10, of one they don't 0.002 */
+/* The reranker picks for `en`, a question in English with nothing before it (owner, 2026-12-26: «شغّله بس إذا طلع بدقة الحالي أو أحسن بكل لغة
+   لحالها»). Of 80 questions measured that day it found the section in English and written Arabic as often as the small model or more, in dialect
+   less, and code cannot tell the two Arabics apart, so Arabic stays with the small model. By its score alone it is worse than now: it is joined
+   with the place the search gave each passage. NONE: the lowest best score of a question the notes answer was 0.10, of one they don't 0.002 */
 const RANK = '@cf/baai/bge-reranker-base', NONE = 0.01;
 async function ranked(env, q, texts, cands, max) {
   let tm;
