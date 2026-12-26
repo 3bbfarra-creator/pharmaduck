@@ -703,7 +703,8 @@ const CHAIN = [
   // 2 a minute takes 1000 characters at most; its key is paid
   // DeepSeek V4.1 Flash trained further (owner, 2026-12-23); without thinking a long answer takes 8 s instead of 33
   { id: 'particle', p: 'kilo', v: 'KILO_MODEL_2', want: 'particle-ai/particle-1:free', like: /^particle-ai\/.*:free$/i, day: 200, extra: { reasoning: { enabled: false } } },
-  { id: 'kilo', p: 'kilo', v: 'KILO_MODEL', want: 'prime-intellect/intellect-4:free', like: /^(prime-intellect\/.*:free|upstage\/solar.*free)$/i, day: 200, extra: { reasoning: { effort: 'low' } } },
+  // Solar Mini, its old stand-in, left (owner, 2026-12-26): it called nitrofurantoin fine at week 37 and made up a drug's name
+  { id: 'kilo', p: 'kilo', v: 'KILO_MODEL', want: 'prime-intellect/intellect-4:free', like: /^prime-intellect\/.*:free$/i, day: 200, extra: { reasoning: { effort: 'low' } } },
   // Free with nothing to sign up for (owner, 2026-12-23: «ضيف اللي ما بيحتاج شي»), Beam and GLM-4.6V in LAST. Glyph writes good Arabic but takes
   // 20 s; Beam takes 4 s, and said twice that stopping the ACE inhibitor is what harms the kidney. Both keep what they are sent
   // (`open`). GLM-4.6V-Flash is small (9B): `eyes`, it is asked only when there is a picture

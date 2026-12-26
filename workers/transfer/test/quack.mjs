@@ -140,7 +140,7 @@ await item(6, 'an English answer keeps a mechanism when the writer left it out',
   return all({ mech: /\nMechanism/.test(r.a), todo: /\nWhat to do: /.test(r.a) });
 });
 const rt = async (body, reply) => { S = { route: JSON.stringify(reply) }; seen.length = 0; cache.clear(); const r = await route({ id: 'd', ...body }, env(), Date.now(), async () => 5, async (sys, t) => say(sys, t, 'smart'), null); return r[1]; };
-await item(37, 'Kilo: a busy model gives way to the next, never NVIDIA\'s trial ones, and a student\'s file never goes there', async () => {
+await item(37, 'Kilo: a busy model gives way to the next, never NVIDIA\'s trial ones or Solar, and a student\'s file never goes there', async () => {
   // a fresh copy of the worker: the checks before this one left Kilo's failed model list in memory
   const { duck: fresh } = await import(pathToFileURL(path.join(SRC, 'duck.js')) + '?37');
   const net = globalThis.fetch, asked = [];
@@ -148,14 +148,14 @@ await item(37, 'Kilo: a busy model gives way to the next, never NVIDIA\'s trial 
     if (!/api\.kilo\.ai/.test(String(u))) return net(u, o);
     if (/models$/.test(String(u))) return json({ data: ['nvidia/nemotron-3-ultra-550b-a55b:free', 'particle-ai/particle-1:free', 'prime-intellect/intellect-4:free', 'upstage/solar-mini-4-5-free'].map((id) => ({ id })) });
     const m = JSON.parse(o.body).model; asked.push(m);
-    return /solar/.test(m) ? json({ choices: [{ message: { content: 'الـ omeprazole هو prodrug [1].' } }] }) : new Response('{"error":{"message":"Provider returned error"}}', { status: 429 });
+    return /intellect/.test(m) ? json({ choices: [{ message: { content: 'الـ omeprazole هو prodrug [1].' } }] }) : new Response('{"error":{"message":"Provider returned error"}}', { status: 429 });
   };
   try {
     const send = async (b) => { S = { main: null }; cache.clear(); use.clear(); return (await fresh('/duck/ask', { id: 'dev1', ...b }, env({ GROQ_API_KEY: '' }), Date.now(), '1.1.1.1', 'https://x'))[1]; }, ids = near(/omeprazole/i).slice(0, 3);
     await send({ q: 'كيف بيشتغل omeprazole؟', ids, doc: 'omeprazole is a prodrug', docName: 'a.pdf' });
     const file = asked.length;
     const r = await send({ q: 'كيف بيشتغل omeprazole؟', ids });
-    return all({ file: file === 0, order: asked.join() === 'particle-ai/particle-1:free,prime-intellect/intellect-4:free,upstage/solar-mini-4-5-free', nvidia: !asked.some((m) => /nvidia/.test(m)), answer: r.by === 'kilo' && /prodrug/.test(r.a) });
+    return all({ file: file === 0, order: asked.join() === 'particle-ai/particle-1:free,prime-intellect/intellect-4:free', never: !asked.some((m) => /nvidia|solar/.test(m)), answer: r.by === 'kilo' && /prodrug/.test(r.a) });
   } finally { globalThis.fetch = net; }
 });
 await item(39, 'the library is found through its word index: the best piece first, half the words at least, few rows, a missing index is no answer', async () => {
