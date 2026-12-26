@@ -1,6 +1,6 @@
 // The site's bank and the old exams, solved ahead (owner, 2026-12-24): a student who sends one of them gets its answer at once, with no search and
 // no model. Only a question whose answer was found twice (solved blind, then compared) or checked in a reference is in workers/transfer/solved/*.json
-// (tox-hold.json and the like are not read), and never one with a dose or a patient. build-duck-index.mjs cuts them into public/duck/q/<00–63>.json: { key: [answer, why, subject, question, options, 1 = it has a drawing] }.
+// (tox-hold.json and the like, the disputed ones, are not read). build-duck-index.mjs cuts them into public/duck/q/<00–63>.json: { key: [answer, why, subject, question, options, 1 = it has a drawing] }.
 // The answer (ansOf): an option; a list of options, when more than one is right; or { t }, written out: an open question (no options), or one whose right answer is not among them.
 import { fold } from './duckText.js';
 import { optionsOf, pageOf } from './duckParts.js';

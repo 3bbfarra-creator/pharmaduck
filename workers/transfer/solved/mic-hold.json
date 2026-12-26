@@ -1,22 +1,3 @@
 [
-{"id":"g31","q":"The phase of maximum growth in a bacterial culture is the:","o":["Lag phase","Exponential (log) phase","Stationary phase","Death phase"],"a":1,"why":"جرعات أو مرضى"},
-{"id":"g40","q":"In the stationary phase:","o":["The growth rate equals the death rate","Cells divide at maximum speed","No cells are alive","Cells are adapting to new media"],"a":0,"why":"جرعات أو مرضى"},
-{"id":"g83","q":"The minimum inhibitory concentration (MIC) is:","o":["The smallest drug concentration that visibly inhibits growth","The dose that kills the patient","The maximum safe dose","The concentration that kills all bacteria"],"a":0,"why":"جرعات أو مرضى"},
-{"id":"g124","q":"A superficial contagious skin infection in children with crusted lesions is:","o":["Impetigo","Cellulitis","Carbuncle","Abscess"],"a":0,"why":"جرعات أو مرضى"},
-{"id":"g127","q":"Group B streptococcus mainly affects:","o":["Neonates","Elderly only","Animals only","Adults only"],"a":0,"why":"جرعات أو مرضى"},
-{"id":"g129","q":"A child has pneumonia due to encapsulated Gram-positive diplococci. The key virulence factor is:","o":["Capsule","Flagella","Spores","Coagulase"],"a":0,"why":"جرعات أو مرضى"},
-{"id":"g147","q":"Haemophilus influenzae is an important cause of:","o":["Meningitis (in children)","Typhoid","Cholera","Dysentery"],"a":0,"why":"جرعات أو مرضى"},
-{"id":"g198","q":"Which environmental factor has the least impact on microbial growth?","o":["Light availability","Barometric pressure","Oxygen requirement","Temperature"],"a":1,"why":"الجواب مش محسوم"},
-{"id":"g201","q":"What phase of the growth curve is characterized by a period of maximum growth?","o":["Stationary phase","Lag phase","Death phase","Exponential growth phase"],"a":3,"why":"جرعات أو مرضى"},
-{"id":"g224","q":"What is the mechanism of action for alcohol as an antimicrobial agent?","o":["Denaturation of proteins","Disruption of cell walls","Oxidation of cellular components","Dissolving membrane lipids"],"a":3,"why":"الجواب مش محسوم"},
-{"id":"g254","q":"Which drug class disrupts microbial membranes by interacting with phospholipids, especially in Gram-negative bacteria?","o":["Quinolones","Penicillins","Polymyxins","Tetracyclines"],"a":2,"why":"جرعات أو مرضى"},
-{"id":"g272","q":"What is the minimum inhibitory concentration (MIC)?","o":["The smallest concentration of a drug that visibly inhibits growth","The highest concentration of a drug that does not cause side effects","The concentration of a drug needed to kill all bacteria","The maximum concentration of a drug needed to inhibit microbial growth"],"a":0,"why":"جرعات أو مرضى"},
-{"id":"g275","q":"Best clinical practice before treatment:","o":["Ignore testing","High dose","Empirical therapy only","Identify pathogen"],"a":3,"why":"جرعات أو مرضى"},
-{"id":"g276","q":"Why is it important to identify the microorganism causing an infection before initiating treatment?","o":["To avoid development of drug resistance","To prevent allergic reactions","To ensure the treatment is cost-effective","To select the most effective antimicrobial drug"],"a":3,"why":"جرعات أو مرضى"},
-{"id":"g299","q":"A chronic infection differs from an acute infection primarily because chronic infections:","o":["Cause mild symptoms only","Occur only in children","Persist for long periods","Spread rapidly"],"a":2,"why":"جرعات أو مرضى"},
-{"id":"g305","q":"Opportunistic infections are common in:","o":["Animals only","Immunocompromised hosts","Healthy individuals only","Children only"],"a":1,"why":"جرعات أو مرضى"},
-{"id":"g310","q":"What is the minimum number of microbes required for an infection to proceed?","o":["Microbial count","Pathogenic load","Disease threshold","Infectious dose"],"a":3,"why":"جرعات أو مرضى"},
-{"id":"g333","q":"A superficial contagious skin infection in children forms crusted lesions. Diagnosis?","o":["Cellulitis","Carbuncle","Abscess","Impetigo"],"a":3,"why":"جرعات أو مرضى"},
-{"id":"g342","q":"Group B streptococcus affects:","o":["Animals only","Adults only","Elderly only","Neonates"],"a":3,"why":"جرعات أو مرضى"},
-{"id":"g347","q":"A child develops pneumonia caused by encapsulated diplococci. Key virulence factor?","o":["Flagella","Enzyme","Capsule","Spores"],"a":2,"why":"جرعات أو مرضى"}
+{"id":"g198","q":"Which environmental factor has the least impact on microbial growth?","o":["Light availability","Barometric pressure","Oxygen requirement","Temperature"],"a":1,"why":"الجواب مش محسوم"}
 ]
