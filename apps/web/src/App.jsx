@@ -327,7 +327,7 @@ let micLoading = null;
 const loadMicro = () => {
   if (window.pdMic) return Promise.resolve(window.pdMic);
   if (!micLoading) {
-    micLoading = loadNotes().then(() => loadScript('/challenge/micro-data.js?v=20261224c'))
+    micLoading = loadNotes().then(() => loadScript('/challenge/micro-data.js?v=20261226a'))
       .then(() => loadScript('/challenge/micro.js?v=20261207p'))
       .then(() => window.pdMic)
       .catch((e) => { micLoading = null; throw e; });
@@ -657,7 +657,7 @@ const GenPage = () => {
    (pharmacotherapy-lab.js وبياناتها pharmacotherapy-games.js: المناوبة، ممنوع!، السلالم، مُركّب المقالي، …)،
    و«الأسئلة» (فاينل أكتوبر 2026 pharmacotherapy-past.js، وبنك pharmacotherapy-qbank.js بأسلوب Lippincott وDiPiro).
    ?tab=learn|lab|past ، ?play=ch (أسئلة القسم) ، ?lesson=ch. على الموقع التجريبي وبالتطوير بس لحد ما صاحب الموقع يقول «انشر» (SHOW_RX). */
-const RX_V = '20261224a';   // 20261224a: COPD مع arrhythmia · 20261222a: باب لمختبر تخطيط القلب · 2026-12-15: شرح «من المراجع» للحالات اللي مش بالسلايدات · old: '20261211a';   // a (2026-12-11): «🏥 راجع علاج مرضى القسم» and the rank «صيدلي مقيم»; b: «الطوارئ مزحومة» moved to the «مستشفى البطة» game (/duck-hospital); c: its card in the lab removed; d: a lesson's «🏥 عالج مرضى القسم»; e: «يعني شو؟» (فيوكروموسيتوما، Conn) بتقييم مريض الضغط
+const RX_V = '20261226a';   // 20261226a: إشعاع الـ CT وتغيير القسطرة حسب المرجع · 20261224a: COPD مع arrhythmia · 20261222a: باب لمختبر تخطيط القلب · 2026-12-15: شرح «من المراجع» للحالات اللي مش بالسلايدات · old: '20261211a';   // a (2026-12-11): «🏥 راجع علاج مرضى القسم» and the rank «صيدلي مقيم»; b: «الطوارئ مزحومة» moved to the «مستشفى البطة» game (/duck-hospital); c: its card in the lab removed; d: a lesson's «🏥 عالج مرضى القسم»; e: «يعني شو؟» (فيوكروموسيتوما، Conn) بتقييم مريض الضغط
 const RX_FILES = ['pharmacotherapy-data', 'pharmacotherapy-qbank', 'pharmacotherapy-past', 'pharmacotherapy-games', 'pharmacotherapy-lab', 'pharmacotherapy'];
 let rxLoading = null;
 const loadRx = () => {
@@ -873,7 +873,7 @@ const DdPage = () => {
    Each subject waits for its own files: medchem.js may already be there from the other page (it only builds once, see its guard).
    2026-12-01: organic chemistry is two pages, /organic/1 and /organic/2 (organic2-data.js 61 molecules + organic2-quiz.js + organic2-notes.js + organic2-past.js);
    /organic is the chooser between them (OrganicHub). */
-const CHEM_V = '20261224s';
+const CHEM_V = '20261226a';
 const CHEM_FILES = {
   med: ['medchem-data', 'medchem-quiz', 'medchem-notes', 'medchem-past', 'medchem-train'],
   /* 2026-12-02: الكيمياء الطبية (2). medchem2-data.js = 180 drugs with their PubChem 2D drawings (molecules/medchem2/2d) and R/S.

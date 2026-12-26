@@ -24,7 +24,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { clean, sectionText, words } from '../../../workers/transfer/src/duckText.js';
 import { cols, allergyRow, groupsOf, illsOf, condsOf, isInfection, rowOf, speaksOf } from '../../../workers/transfer/src/duckGroup.js';
-import { keyOf, shardOf, bare, piecesOf, pieceShard, wordsOf } from '../../../workers/transfer/src/duckSolved.js';
+import { keyOf, shardOf, ansOf, sayOf, piecesOf, pieceShard, wordsOf } from '../../../workers/transfer/src/duckSolved.js';
 import { found } from '../../../workers/transfer/src/duckFamily.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -208,9 +208,9 @@ fs.writeFileSync(path.join(OUT, 'vh.json'), JSON.stringify(docs.map((d) => crypt
   for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.json') && !/-hold\.json$/.test(x)).sort()) for (const x of JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'))) {
     const k = await keyOf(x.q, x.o);
     if (!k || two.has(k)) continue;
-    const q = Q[shardOf(k)];
-    if (q[k] && bare(q[k][0]) !== bare(x.o[x.a])) { delete q[k]; two.add(k); n -= 1; continue; }   // two answers for one question: neither
-    if (!q[k]) { q[k] = [x.o[x.a], x.e || '', f.replace('.json', ''), x.q, x.o]; n += 1; }
+    const q = Q[shardOf(k)], a = ansOf(x);
+    if (q[k] && !(q[k][0].t && a.t) && sayOf(q[k][0]) !== sayOf(a)) { delete q[k]; two.add(k); n -= 1; continue; }   // two answers for one question: neither
+    if (!q[k]) { q[k] = [a, x.e || '', f.replace('.json', ''), x.q, x.o, ...(x.p ? [1] : [])]; n += 1; }
   }
   // …and by its parts, for one read with a letter wrong, with the words that exist (every notes section, the held questions too)
   const P = Array.from({ length: 8 }, () => ({})), W = new Set(docs.flatMap((d) => wordsOf(`${d.h} ${d.en || ''} ${d.t}`)));

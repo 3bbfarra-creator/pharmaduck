@@ -1403,7 +1403,7 @@ export const sameQ = async (q) => new Request('https://duck.cache/same1/' + (awa
 const offKey = (k) => new Request('https://duck.cache/unsolved/' + k);
 async function solved(env, origin, text, list = false, some = false, msg = '') {   // msg: what he wrote with a picture; its language is the answer's
   const files = {}, mark = PICKED;
-  if (text.length < 20 || /\[رسمة\]/.test(text)) return null;
+  if (text.length < 20) return null;
   // a request has 50 calls out, and what is not found here still has to be asked
   const file = (n, room) => (files[n] || Object.keys(files).length < room ? (files[n] = files[n] || fetch(`${origin}/duck/q/${n}.json`, { cf: { cacheTtl: 3600, cacheEverything: true } }).then((r) => (r.ok ? r.json() : {}), () => ({}))) : {});
   const nr = { find: async (p) => (await file(`p${pieceShard(p)}`, some ? 36 : 11))[p] || [], real: async () => { const w = await file('words', 99); return (x) => typeof w !== 'string' || w.includes(` ${x} `); } };
@@ -1413,6 +1413,7 @@ async function solved(env, origin, text, list = false, some = false, msg = '') {
   };
   const l = await solvedIn(text, get, mark, nr, some);
   if (!l || list) return l;
+  if (l.left && /\[رسمة\]/.test(text)) return null;   // the rest needs its picture, and it goes whole
   const en = enAsked(text.split(mark).join(' ')) && !/[\u0600-\u06FF]/.test(msg), subs = Array.from(new Set(l.map((x) => x.s)));
   const why = async (x) => {
     if (!en || !x.why || !mostlyAr(x.why)) return x.why;
@@ -1423,10 +1424,12 @@ async function solved(env, origin, text, list = false, some = false, msg = '') {
     await store.put(k, new Response(JSON.stringify({ t }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'max-age=2592000' } }));
     return t;
   };
-  const whys = await Promise.all(l.map(why)), head = en ? 'Answer' : 'الجواب', his = l.length > 1 || l.left ? null : pickedOf(text, mark);
+  const whys = await Promise.all(l.map(why)), head = en ? 'Answer' : 'الجواب', his = l.length > 1 || l.left || l[0].right.many || l[0].right.none || l[0].right.open ? null : pickedOf(text, mark);
   const a = l.map((x, i) => {
-    const say = `${x.right.l ? x.right.l + '. ' : ''}${x.right.t}`, w = whys[i] ? `${whys[i]} ` : '', n = `[${subs.indexOf(x.s) + 1}]`;
-    return l.length > 1 || l.left ? `${x.n}. **${say}** — ${w}${n}` : `${head}: **${say}**\n${w}${n}`;
+    const say = `${x.right.l ? x.right.l + '. ' : ''}${x.right.t}`, w = whys[i] ? `${whys[i]} ` : '', n = `[${subs.indexOf(x.s) + 1}]`, page = l.length > 1 || l.left;
+    if (x.right.open) return `${page ? `${x.n}. ` : ''}${x.right.t} ${n}`;
+    if (x.right.none) return `${page ? `${x.n}. ` : ''}**${en ? 'Not among the options' : 'الجواب الصح مش بالخيارات'}: ${x.right.t}**${page ? ' — ' : '\n'}${w}${n}`;
+    return page ? `${x.n}. **${say}** — ${w}${n}` : `${head}: **${say}**\n${w}${n}`;
   }).join('\n');
   env.U.how = 'word';
   return { a: his ? judge(a, his, en) : a, by: 'solved', cached: true, src: subs.map((s, k) => ({ n: k + 1, i: 'q:' + s, k: SUBJ[s][1] ? '' : 'lib', h: SUBJ[s][0], s: 'أسئلة الموقع', r: SUBJ[s][1], c: '' })), chk: { v: 'solved', lines: [], nums: [] }, ...(l.left ? { rest: l.left } : {}) };

@@ -56,5 +56,6 @@
 {"id":"v901d2f","q":"An incompressible liquid flows along the pipe as shown. The ratio of the speeds v2/v1 is","o":["A2/A1.","A1/A2","non-of them.","v1/v2."],"a":1,"e":"A1v1 = A2v2."},
 {"id":"v5742a1","q":"When work done by a force does depend on the path, the force is non-conservative","o":["True","False"],"a":0,"e":"زي الاحتكاك."},
 {"id":"vda9adb","q":"In most solid materials, when temperature increases, a hole inside the material:","o":["This question is advanced to our course","Remains unchanged","Expands along with the material","Shrinks due to expansion"],"a":2,"e":"بيكبر مع المادة."},
-{"id":"vf21392","q":"(Shape and bulk change) moduli help us investigate the elastic behavior of the materials.","o":["True","False"],"a":0,"e":"shear وbulk moduli."}
+{"id":"vf21392","q":"(Shape and bulk change) moduli help us investigate the elastic behavior of the materials.","o":["True","False"],"a":0,"e":"shear وbulk moduli."},
+{"id":"vefb8ec","q":"When the frictionless system shown is accelerated by an applied force of magnitude F, the tension in the string between the blocks is","o":["F","F 1/3","F 1/2","F 2/3"],"a":3,"e":"التسارع F ÷ 3M، والحبل بيجر الكتلة 2M لحالها، فالشد = 2M × F ÷ 3M = 2F/3.","p":1}
 ]
