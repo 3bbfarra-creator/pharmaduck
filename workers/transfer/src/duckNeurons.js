@@ -14,15 +14,15 @@ export const cfOut = () => cf.till > Date.now();
    the 10 thousand are gone, behind the request; what this worker spends in between is added. The row is this worker's alone, the 10,000 the whole
    account's: the owner's scripts and another worker are not in it. */
 export const KEEP = 300;
-export const used = { day: '', n: 0, at: 0 };
+export const used = { day: '', n: 0, d: 0, at: 0 };   // d: Vercel's writing and reviewing, in millionths of a dollar (duckVercel.js writeLeft)
 const today = () => new Date().toISOString().slice(0, 10);
 export const cfLow = () => used.day === today() && used.n >= FREE_DAY - KEEP;
 export function startNeurons(env) {
   const d = today(), now = Date.now();
-  if (used.day !== d) Object.assign(used, { day: d, n: 0, at: 0 });
+  if (used.day !== d) Object.assign(used, { day: d, n: 0, d: 0, at: 0 });
   if (now - used.at < (used.n > FREE_DAY * 0.7 ? 60000 : 300000)) return;
   used.at = now;
-  const p = env.DB.prepare('SELECT v FROM duck_ai WHERE day = ?').bind(d).first().then((r) => { if (r && used.day === d) used.n = Math.max(used.n, Object.values(JSON.parse(r.v)).reduce((n, x) => n + ((x && x.u) || 0), 0)); }).catch(() => {});
+  const p = env.DB.prepare('SELECT v FROM duck_ai WHERE day = ?').bind(d).first().then((r) => { if (!r || used.day !== d) return; const v = JSON.parse(r.v); used.n = Math.max(used.n, Object.values(v).reduce((n, x) => n + ((x && x.u) || 0), 0)); used.d = Math.max(used.d, ['vercel_write', 'dev_vercel_write'].reduce((n, k) => n + ((v[k] || {}).d || 0), 0)); }).catch(() => {});
   if (env.LATER) env.LATER(p);
 }
 // a guess: some 4 Latin letters a token and 2 Arabic ones
@@ -54,7 +54,7 @@ async function write(env, now, dev, ask) {
   }
   const by = {}, vals = [new Date(now).toISOString().slice(0, 10)];
   // a Vercel row (duckVercel.js) has no neurons and `d`, its millionths of a dollar
-  used.n += l.reduce((n, { x }) => n + cost(x), 0);
+  used.n += l.reduce((n, { x }) => n + cost(x), 0); used.d += l.reduce((n, { x }) => n + (x.job === 'vercel_write' ? x.d : 0), 0);
   l.forEach(({ x }) => { const b = by[(dev ? 'dev_' : '') + x.job] ||= { n: 0, i: 0, o: 0, u: 0, e: 0, f: 0, ...('d' in x ? { d: 0 } : {}) }; b.n++; b.u += cost(x); ['i', 'o', 'e', 'f', ...('d' in x ? ['d'] : [])].forEach((k) => { b[k] += x[k] || 0; }); });
   // a json_set() for each job, since D1 takes 32 arguments a function; the names in it are the code's own
   const sets = Object.entries(by).map(([job, b]) => Object.entries(b).map(([k, v]) => [`$.${job}.${k}`, vals.push(v)]));

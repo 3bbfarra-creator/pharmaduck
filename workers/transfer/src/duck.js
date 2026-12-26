@@ -30,7 +30,7 @@ import { readyList, readyFor, readyDrop, readyKeep, nightStep } from './duckRead
 import { accountOf } from './account.js';
 import { withUse, saveUse, take, out as outOf, mayUse, openTo, usage } from './duckUse.js';
 import { FREE_DAY, cfLow, cfOut, neurons, saveNeurons, startNeurons } from './duckNeurons.js';
-import { vercelCredits, vgModel, vgSpent, vg } from './duckVercel.js';
+import { vercelCredits, vercelWrite, vgModel, vgSpent, vg, writeOpen } from './duckVercel.js';
 import { similar, simAdd, simDrop, simFill, termsOf } from './duckSame.js';
 import { devOf, isAdminAcct } from './tweaks.js';
 import { prop, propCheck } from './duckProp.js';
@@ -593,6 +593,8 @@ const PROV = {
   // moment (modelErr). It sells paid models on the same key, so by name only (`unlisted`). Its list says it keeps what it is sent for
   // 30 days and trains on none of it: `open` for the keeping. Its free NVIDIA models train on what they get
   requesty: { name: 'requesty', key: 'REQUESTY_API_KEY', open: true, chat: 'https://router.requesty.ai/v1/chat/completions' },
+  // Vercel AI Gateway (duckVercel.js): its free $5 a month, never bought credit. By name only: it sells paid models on the same key
+  vercel: { name: 'vercel', key: 'AI_GATEWAY_API_KEY' },
   // Ollama Cloud (owner, 2026-12-21: «افحصهم وضيف المناسبين», after freellmapi): free plan, OpenAI format, keeps no
   // prompts (zero data retention). A model outside the free plan answers 402, so the entry moves to its next stand-in.
   ollama: { name: 'ollama', key: 'OLLAMA_API_KEY', chat: 'https://ollama.com/v1/chat/completions', models: 'https://ollama.com/v1/models' },
@@ -625,7 +627,7 @@ const NOT_CHAT = /guard|embed|whisper|tts|audio|vision|image|moderation|aqa|imag
 const SICK = 15 * 60000;
 const sick = new Map();
 const isSick = (p, x) => (sick.get(p + ':' + x) || 0) > Date.now();
-const modelErr = (e) => !!e && ((e.quota && e.quota.per === 'min') || e.status === 503 || e.status === 404 || (e.status === 402 && /^ollama /.test(String(e.message))) || (e.status === 429 && /^(zai|xpl|ovh|kilo|requesty) /.test(String(e.message))) || (e.status === 429 && /provider returned error/i.test(String(e.message)))
+const modelErr = (e) => !!e && ((e.quota && e.quota.per === 'min') || e.status === 503 || e.status === 404 || (e.status === 402 && /^ollama /.test(String(e.message))) || (e.status === 429 && /^(zai|xpl|ovh|kilo|requesty|vercel) /.test(String(e.message))) || (e.status === 429 && /provider returned error/i.test(String(e.message)))
   || /no serving capacity|not available|does not exist|no endpoints/i.test(String(e.message)));
 // `prefer`: the families an entry tries first, in this order (owner's check, 2026-12-21: OpenRouter's free list is mostly
 // Z.ai's GLM, busy upstream all day, and Ollama's big models are paid); ids no `prefer` names keep their order after them
@@ -635,7 +637,7 @@ const prefOf = (m, ids) => {
   return ids.map((x, i) => [x, at(x), i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map((x) => x[0]);
 };
 // a model outside a free plan (Ollama's 402) will not join it today: left for a day, not SICK
-const sickFor = (e) => (e && e.quota && e.quota.per === 'min' ? Math.max(20, Math.min(120, e.quota.wait || 60)) * 1000 : e && e.status === 402 ? 24 * 3600000 : e && e.status === 503 && /^gemini /.test(String(e.message)) ? 20000 : e && e.status === 429 && /^(kilo|requesty) /.test(String(e.message)) ? 60000 : SICK);
+const sickFor = (e) => (e && e.quota && e.quota.per === 'min' ? Math.max(20, Math.min(120, e.quota.wait || 60)) * 1000 : e && e.status === 402 ? 24 * 3600000 : e && e.status === 503 && /^gemini /.test(String(e.message)) ? 20000 : e && e.status === 429 && /^(kilo|requesty|vercel) /.test(String(e.message)) ? 60000 : SICK);
 // how many stand-ins one question may try after the first (Ollama: until a free-plan model answers)
 const triesOf = (m) => m.tries || 1;
 const SMALL = /(^|[-_/:])([1-9]|1[0-4])(\.\d)?b\b|mini|nano|tiny|\bsmall/i;
@@ -700,6 +702,10 @@ const CHAIN = [
   { id: 'openrouter2', p: 'openrouter', v: 'OPENROUTER_MODEL_2', want: 'prime-intellect/intellect-4:free', like: /glm|intellect|deepseek|qwen|llama-(3\.3|4)|gpt-oss|kimi|particle/i, prefer: [/deepseek/i, /qwen/i], only: /^(?!google\/|~).*:free$/, day: 25, spare: true, strict: true, extra: { reasoning: { effort: 'low' } } },
   { id: 'groq', p: 'groq', v: 'GROQ_MODEL', want: 'openai/gpt-oss-20b', like: /gpt-oss-20b|llama-[34]|kimi/i, day: 45, spare: true },
   { id: 'groq2', p: 'groq', v: 'GROQ_MODEL_2', want: 'openai/gpt-oss-120b', like: /gpt-oss-120b/, day: 45 },
+  // the same model as groq2 for when Groq's day is over, and Google's Gemma 26B on other servers (its own are often busy); `kin`: whose family it is,
+  // so «another provider» never means the same model again (kinOf, TWIN)
+  { id: 'vgoss', p: 'vercel', kin: 'groq', v: 'VERCEL_MODEL', want: 'openai/gpt-oss-120b', unlisted: true, day: 150 },
+  { id: 'vggem', p: 'vercel', kin: 'gemini', v: 'VERCEL_MODEL_2', want: 'google/gemma-4-26b-a4b-it', unlisted: true, day: 150 },
   // Groq's Llama entries left (owner's check, 2026-12-22): it lists only these three now, and the stand-in was allam-2-7b, too small for students
   { id: 'zai', p: 'zai', v: 'ZAI_MODEL', want: 'glm-4.7-flash', like: /^glm-4\.[57]-flash$/i, unlisted: true, alt: ['glm-4.5-flash'], tries: 2, day: 300, extra: { thinking: { type: 'disabled' } } },
   // Workers AI's big models left (owner, 2026-12-24): some 55 answers of theirs took 6,000 of the account's 10,000 free neurons a day, and the
@@ -722,11 +728,13 @@ const CHAIN = [
   { id: 'requesty', p: 'requesty', v: 'REQUESTY_MODEL', want: 'google/gemma-4-31b-it', unlisted: true, day: 190 },
 ];
 const keyOf = (m) => PROV[m.p].key;
+const kinOf = (m) => m.kin || m.p, TWIN = { groq2: 'vgoss', vgoss: 'groq2', gemma: 'vggem', vggem: 'gemma' };
 const CHECK_N = 4;   // models in one /duck/check call
 const hasKey = (env, m) => !!((PROV[m.p] || {}).nokey || env[keyOf(m)]);
 const capOf = (env, m) => +env['DUCK_' + m.id.toUpperCase() + '_DAY'] || m.day;
 async function run(env, m, model, prompt, img, sys, max = 1800, live = null) {
   if (m.p === 'gemini') return askGemini(env, model, prompt, m.think === 'low' ? 'low' : m.think !== false, img, sys, true, max, live);
+  if (m.p === 'vercel') return String((await vercelWrite(env, model, sys || SYSTEM, prompt, max, env.WAIT || TIMEOUT)) || '').trim();   // whole, not streamed: it takes some 2 s
   return askOpenAi(PROV[m.p], env[PROV[m.p].key], model, prompt, img, sys, max, m.extra || PROV[m.p].extra, env.WAIT, live);
 }
 // the models that read pictures (owner, 2026-12-20: «امكانية ارسال صور»): only they are asked when a picture goes with the
@@ -847,11 +855,11 @@ const routeSmart = (env, day, why = [], pre = 'rs:') => Object.assign(async (sys
 // opt.strong (owner's step 5): a dose, a calculation, an interaction or a patient goes first to the stronger models, Gemini Flash
 // thinking, then the big open ones · opt.mine: it carries a student's file or picture, so no `open` provider · opt.skip: providers not to ask (the verifier is never the answer's own provider)
 // GPT-OSS first, Google's 20 a day and OpenRouter last (owner, 2026-12-25): they were silent or busy 3 s each, and it wrote the answer anyway
-const STRONG = ['groq2', 'gemini', 'openrouter2', 'gemini2', 'openrouter'];
+const STRONG = ['groq2', 'vgoss', 'gemini', 'openrouter2', 'gemini2', 'openrouter'];
 // a hard question with no risk in it (a case, a comparison, a tricky MCQ; owner, 2026-12-22) goes to strong models that read text:
 // Google's 20-a-day ones are left for the drawings (owner, 2026-12-23), and come last here
 // Flash-Lite third (owner, 2026-12-23): the others were busy or silent, and a hard question took 13 s, 10 of them waiting
-const HARD = ['groq2', 'zai', 'gemini', 'openrouter', 'particle', 'gemma4', 'openrouter2'];
+const HARD = ['groq2', 'vgoss', 'zai', 'gemini', 'openrouter', 'particle', 'gemma4', 'openrouter2'];
 // reading a picture (/duck/see) starts with Gemma 4 (owner, 2026-12-22: «خلي الصور تبدأ بـ Gemma»): its free day is far bigger, and
 // Flash-Lite is kept for the answers and the router
 // The 26B is a mixture of experts, much quicker than the dense 31B; Flash-Lite is asked beside it when it is slow, so a picture never
@@ -866,7 +874,7 @@ const LOOK2 = ['qwen', 'gemma', 'gemini', 'gemini31', 'gemma4', 'glmv'];
 const SCAN = ['gemini', 'qwen', 'gemini31', 'gemma4', 'gemma'];
 const EYES = { look: LOOK, look2: LOOK2, scan: SCAN };
 // the second reader of an answer: quick ones first, the student is waiting
-const CHECKERS = ['groq2', 'gemini31', 'groq'];
+const CHECKERS = ['groq2', 'vgoss', 'gemini31', 'groq'];
 // the questions with no risk in them that still need a reader: Gemma's thousands a day, the usual readers when its minute is full (owner, 2026-12-24)
 // the exam of test/readers.mjs, mistakes caught / right answers called wrong, of 20 each: Gemma 26B 19/5 (2.5 s), GPT-OSS 20/3, 3.1 Flash-Lite
 // 20/6, GPT-OSS 20B 19/4 (0.7 to 1.6 s). So 26B reads; the 31B (20/2) takes 17 s, which a student would wait for (2026-12-26)
@@ -885,19 +893,21 @@ const FEW = ['gemini2', 'gemini36', 'gemini3p', 'hydrogen', 'helium'];
 // Groq's Qwen is kept for pictures (2026-12-23: text reviews had spent its day by the morning)
 // LAST: after even Google's 20-a-day ones, since a wrong explanation is worse than one of those spent
 const LAST = ['requesty', 'clod', 'beam', 'glmv'];
-const EASY = [...CHAIN.filter((m) => ![...FEW, ...LAST, 'qwen'].includes(m.id)), ...['qwen', ...FEW, ...LAST].map((id) => CHAIN.find((m) => m.id === id))];
+const EASY = [...['gemini', 'gemini31', 'vggem'].map((id) => CHAIN.find((m) => m.id === id)), ...CHAIN.filter((m) => ![...FEW, ...LAST, 'qwen', 'gemini', 'gemini31', 'vggem'].includes(m.id)), ...['qwen', ...FEW, ...LAST].map((id) => CHAIN.find((m) => m.id === id))];
 export const orderOf = (strong) => {
   if (!strong) return EASY;
   // copying what is written needs no thinking
   if (strong === 'read') return [...READ.map((id) => ({ ...CHAIN.find((m) => m.id === id), think: false })).filter((m) => m.p), ...EASY.filter((m) => !READ.includes(m.id))];
-  if (strong === 'light') { return [{ ...CHAIN.find((m) => m.id === 'gemma'), think: false }, ...orderOf('check').filter((m) => !LIGHT.includes(m.id))]; }
+  // only the readers the exam above measured (owner, 2026-12-26: 23 of 28 requests for these reviews came to nothing, on GLM and Kilo's models one
+  // after the other, up to 10 s); none of them free → «ما انراجع», as before
+  if (strong === 'light') return [{ ...CHAIN.find((m) => m.id === 'gemma'), think: false }, ...CHECKERS.map((id) => CHAIN.find((m) => m.id === id))];
   if (strong === 'check') return [...CHECKERS.map((id) => CHAIN.find((m) => m.id === id)).filter(Boolean), ...EASY.filter((m) => !CHECKERS.includes(m.id))];
   const top = EYES[strong] || (strong === 'hard' ? HARD : STRONG);
   return [...top.map((id) => ({ ...CHAIN.find((m) => m.id === id), ...(/^gemma/.test(id) ? {} : { think: 'low' }) })).filter((m) => m.p), ...(top === STRONG || top === LOOK ? CHAIN : EASY).filter((m) => !top.includes(m.id))];
 };
 // opt.draft: the answer is shown while it is written (duckDraft.js)
 // opt.hedge: an entry still silent after that many ms keeps going while the next is asked beside it (3 at once at most), and the first
-// answer is taken · opt.within: no answer in that many ms → null (owner, 2026-12-22: «بيطول بالرد كثير»)
+// answer is taken · opt.calm: the third waits three times that · opt.within: no answer in that many ms → null (owner, 2026-12-22: «بيطول بالرد كثير»)
 /* A student's own free Gemini key (owner, 2026-12-22: «لما الطالب يخلص حده تطلعله رسالة اربط مفتاحك»). It lives on his device and comes
    with each request as `gkey`; it is used for that request and never stored, logged or counted with the site's models. env.OWN:
    { key, id: its hash, pay(): takes the question off the day after all, no: that refusal, bad: Google refused the key }.
@@ -999,8 +1009,8 @@ const ranOf = (e) => (e && e.name === 'TimeoutError' ? 'slow' : e && e.quota && 
 // what each model was sent, in letters: goes back with a reply that asks for it (`tk`), for measuring
 const heft = (env, id, sys, p) => { const t = env.U && (env.U.tk = env.U.tk || {}); if (t) t[id] = [((t[id] || [])[0] || 0) + 1, ((t[id] || [])[1] || 0) + String(sys).length + String(p).length]; };
 export const afterOwn = (order, { after, strong }) => {
-  const near = after === 'gemini' && strong === 'check' ? order.filter((x) => x.id === 'gemini31') : [], rest = order.filter((x) => x.p !== after), k = near.length ? rest.filter((x) => CHECKERS.includes(x.id)).length : 0;
-  return [...rest.slice(0, k), ...near, ...rest.slice(k), ...order.filter((x) => x.p === after && !near.includes(x))];
+  const near = after === 'gemini' && strong === 'check' ? order.filter((x) => x.id === 'gemini31') : [], rest = order.filter((x) => kinOf(x) !== after), k = near.length ? rest.filter((x) => CHECKERS.includes(x.id)).length : 0;
+  return [...rest.slice(0, k), ...near, ...rest.slice(k), ...order.filter((x) => kinOf(x) === after && !near.includes(x))];
 };
 async function answer(env, day, prompt, img, sys, big, max = 1800, opt = {}) {
   if (env.OWN) {
@@ -1016,7 +1026,8 @@ async function answer(env, day, prompt, img, sys, big, max = 1800, opt = {}) {
   const no = (m, x, r, msg) => { if (opt.why && x) opt.why.push(`${m.id}: ${x}`); ran(m.id, r, msg); return null; };   // why nobody answered
   const soon = [];   // full for this minute only, or overloaded at Google a moment (503): asked again after the others, 3 times at most
   const one = async (m) => {
-    if ((opt.skip && opt.skip.has(m.p)) || opt.not === m.id) return null;
+    if ((opt.skip && opt.skip.has(kinOf(m))) || opt.not === m.id || (opt.not && TWIN[opt.not] === m.id)) return null;
+    if (m.p === 'vercel' && (img || (hasKey(env, m) && !(await writeOpen(env, env[m.v] || m.want))))) return no(m, 'resting', 'rest');
     if (m.eyes && !img) return null;
     if ((opt.mine || img) && (PROV[m.p] || {}).open) return no(m, '', 'open');
     if (!hasKey(env, m)) return no(m, '', 'nokey');
@@ -1047,7 +1058,7 @@ async function answer(env, day, prompt, img, sys, big, max = 1800, opt = {}) {
           if (!model || (img && !SEES.test(model)) || (big && !LONG.test(model))) break;
         }
       }
-      if (a) return { a, by: m.id, p: m.p };
+      if (a) return { a, by: m.id, p: kinOf(m) };
       no(m, 'empty', 'empty');
     } catch (e) {
       no(m, `${Date.now() - at} ms: ${String((e && e.message) || e).slice(0, 120)}`, ranOf(e), String((e && e.message) || e).slice(0, 120));
@@ -1062,7 +1073,7 @@ async function answer(env, day, prompt, img, sys, big, max = 1800, opt = {}) {
     for (let k = 0; k < 3; k++) {
       await new Promise((ok) => setTimeout(ok, k ? 5000 : Math.max(0, at - Date.now())));
       if (won) return null;
-      try { const a = await run(env, m, model, prompt, img, sys, max, opt.draft && opt.draft.of(m.id)); if (a) { sick.delete(m.p + ':' + model); return { a, by: m.id, p: m.p }; } no(m, 'empty again', 'empty'); } catch (e) { if (opt.draft) opt.draft.drop(m.id); no(m, 'again: ' + String((e && e.message) || e).slice(0, 80), ranOf(e)); if (!modelErr(e)) break; }
+      try { const a = await run(env, m, model, prompt, img, sys, max, opt.draft && opt.draft.of(m.id)); if (a) { sick.delete(m.p + ':' + model); return { a, by: m.id, p: kinOf(m) }; } no(m, 'empty again', 'empty'); } catch (e) { if (opt.draft) opt.draft.drop(m.id); no(m, 'again: ' + String((e && e.message) || e).slice(0, 80), ranOf(e)); if (!modelErr(e)) break; }
     }
     return null;
   };
@@ -1086,7 +1097,7 @@ async function answer(env, day, prompt, img, sys, big, max = 1800, opt = {}) {
       on.set(m.id, one(m).then((got) => ({ id: m.id, got })));
     } else if (!(opt.until && Date.now() > opt.until)) retry();
     // the last round waits for whoever is still writing
-    let till = Math.min(end, m && opt.hedge && busy() < 3 ? Date.now() + opt.hedge : Infinity);
+    let till = Math.min(end, m && opt.hedge && busy() < 3 ? Date.now() + opt.hedge * (opt.calm && busy() > 1 ? 3 : 1) : Infinity);
     while (on.size) {
       const x = await first(till);
       if (x === SLOW) { if ((till = writing(opt, end))) continue; break; }
@@ -2048,7 +2059,8 @@ async function duckOf(path, body, env, now, ip, origin) {
   const solo = !mode && !hints && !file && seen && !/\[رسمة\]/.test(seen) ? pickedOf(seen, PICKED) : null;
   const ask = (o, bg, mx, op) => answer(env, day, promptOf(qp, secs, hist, mode, { solo, how: hway, mean, img: !!pic, file, seen, mem, parts, check, more: [page.length ? PAGE_ASK(page) : '', study && !hints ? CLEAR : '', which ? whichAsk(which) : '', xt ? crossAsk(al, xt) : '', al && al.any && illsOf(q).length && asksDrug(q) ? NOW_ASK : '', pairs.length && mode === 'ddi' && !hints ? ddiAsk(q, pairs) : ''].filter(Boolean).join('\n'), ...o }), pic, sys || brief, bg, mx, { ...op, why });
   const draft = draftFor(!risky && !story && !solo && !mode0 === !mode);
-  let got = await ask({}, big, max, { draft, strong: lead(), mine: !!(file || seen), hedge: img ? (few ? HEDGE_DRAW : HEDGE_PIC) : mode0 === 'pwrite' ? HEDGE_ASK : big ? 0 : isJson(mode0) ? HEDGE_JSON : max > 1800 ? 0 : HEDGE_HARD,
+  // calm: an ordinary question has one more model beside a silent one, a third only 9 s later (owner, 2026-12-26: 15 of 37 were asked for nothing)
+  let got = await ask({}, big, max, { draft, calm: !risky && !story && !mode0, strong: lead(), mine: !!(file || seen), hedge: img ? (few ? HEDGE_DRAW : HEDGE_PIC) : mode0 === 'pwrite' ? HEDGE_ASK : big ? 0 : isJson(mode0) ? HEDGE_JSON : max > 1800 ? 0 : HEDGE_HARD,
     // a part of the proposal: one busy model is not waited for alone, and the card asks again by itself when none answers
     ...(mode0 === 'pwrite' ? { within: 50000 } : img && seen && !big ? { within: WITHIN_PIC } : {}) });
   // no model that sees has any left today: what was read in the picture is enough for any model

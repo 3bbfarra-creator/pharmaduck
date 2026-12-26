@@ -13,7 +13,7 @@
 //   AI_GATEWAY_MODEL (the exam) asks that model alone. Prices per million tokens [in, out] (2026-12-26) count the dollars of a
 //   request that comes back without them.
 // Each request is a row of the day's count (duckNeurons.js) as job «vercel_<job>», with no neurons and `d`, millionths of a dollar.
-import { cfLow, cfOut } from './duckNeurons.js';
+import { cfLow, cfOut, used } from './duckNeurons.js';
 export const VG_JOBS = ['route', 'best'];
 const URL = 'https://ai-gateway.vercel.sh/v1';
 const MODELS = ['amazon/nova-micro', 'meta/llama-3.1-8b'], PRICE = { 'amazon/nova-micro': [0.035, 0.14], 'meta/llama-3.1-8b': [0.22, 0.22], 'mistral/mistral-nemo': [0.029, 0.03] };
@@ -70,6 +70,19 @@ export const vercelRank = (env, job, query, documents, ms) => first(env, RANKERS
   j.results.forEach((x) => { v[x.index] = +x.relevance_score || 0; });
   return v;
 });
+/* Writing and reviewing answers (owner, 2026-12-26: «نوصل حد vercel ونستفيد منه»): two entries of duck.js CHAIN, vgoss (GPT-OSS 120B when Groq's
+   45 a day are gone) and vggem (Gemma 4 26B when Google is slow), on hosts that train on nothing and keep nothing. WRITE_DAY dollars a day for
+   both, the last quarter for risky questions: 30 days of it leave half a dollar of the $5 for the router and the passages.
+   shortcut: the day's dollars are read every 5 minutes (duckNeurons.js used), so a rush may pass them by a few cents; the entries' own caps stop it */
+const WRITE_DAY = 0.15;
+Object.assign(ONLY, { 'openai/gpt-oss-120b': ['baseten', 'bedrock'], 'google/gemma-4-26b-a4b-it': ['parasail', 'vertex'] });
+Object.assign(PRICE, { 'openai/gpt-oss-120b': [0.1, 0.5], 'google/gemma-4-26b-a4b-it': [0.13, 0.4] });
+export async function writeOpen(env, model) {
+  const u = env.U || {}, day = (+env.DUCK_VERCEL_DAY || WRITE_DAY) * (u.risk ? 1 : 0.75);
+  return ['ask', 'dev'].includes(u.kind) && used.d < day * 1e6 && !(vg.till > Date.now()) && !((vg.rest[model] || 0) > Date.now()) && !(await spentStill(env));
+}
+// GPT-OSS thinks inside max_tokens: 800 more, or a review comes back cut
+export const vercelWrite = (env, model, sys, prompt, max, ms) => first(env, [model], async () => said(await one(env, 'write', model, 'chat/completions', { messages: [{ role: 'system', content: sys }, { role: 'user', content: prompt }], max_tokens: max + (/gpt-oss/.test(model) ? 800 : 0), temperature: 0.2, providerOptions: { gateway: { only: ONLY[model] } } }, ms)));
 async function first(env, models, ask) {
   if (!env.AI_GATEWAY_API_KEY) throw new Error('vercel: no key');
   if (vg.till > Date.now() || (await spentStill(env))) throw new Error('vercel: resting, ' + vg.why);
