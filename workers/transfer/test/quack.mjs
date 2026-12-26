@@ -2577,6 +2577,15 @@ await item(188, 'aspirin is no option for a child, and «free of aspirin», «as
     child: K.notForHer(q, 'aspirin') && !K.notForHer('طفل معه Kawasaki شو نعطيه؟', 'aspirin') && !K.notForHer('مريض معه جلطة قلب', 'aspirin'), out: !/^(?!.*(?:نتجنب|بنتجنّب|avoid)).*Aspirin/im.test(G.groupGuard('Aspirin من الخيارات للأطفال [1].', G.groupsOf(q), src, '', q).a) });
 });
 
+await item(189, 'a slide with no title is read by its own lines for the allergic, a bite takes no clindamycin alone, and the adopted dose of paracetamol for the liver (2026-12-26)', async () => {
+  const G = await import(path.join(SRC, 'duckGroup.js')), K = await import(path.join(SRC, 'duckKeep.js'));
+  const lib = (t) => [{ k: 'lib', h: 'ص 101–102', t }], sl = lib('Impetigo\nTopical mupirocin\nCellulitis treatment\nSystemic antibiotics: cephalexin, penicillinase-resistant penicillins,\nclindamycin, or macrolides\nPneumonia treatment\nLevofloxacin'), q = 'عنده حساسية بنسلين شديدة، ومعه هلأ التهاب بالجلد، شو الأنسب؟', r = G.fromNotes(q, sl);
+  const bite = 'Skin peeling after flucloxacillin, allergic to penicillin. Now an infected bite wound. Which drug?', g = (a) => G.groupGuard(a, [], lib('Skin infection treatment: clindamycin, doxycycline'), '', bite).a;
+  return all({ found: /Clindamycin/i.test(r) && /\[1\]/.test(r), only: !/Levo|cephalexin|penicillins/i.test(r), other: !G.fromNotes(q, lib('Diarrhea after clindamycin treatment')), ban: !G.fromNotes(q, lib('Cellulitis treatment: avoid clindamycin')), kid: !G.fromNotes(q, lib('Cellulitis treatment in children: clindamycin')),
+    ear: !G.fromNotes('عنده حساسية بنسلين شديدة ومعه التهاب أذن، شو نعطيه؟', lib('Sinusitis treatment: doxycycline')), bite: !G.fromNotes(bite, sl), lone: !/clindamycin/i.test(g('Clindamycin is the choice [1].')), pair: /clindamycin/i.test(g('Ciprofloxacin with clindamycin is the choice [1].')),
+    dose: K.adopted('قديش الجرعة القصوى للـ paracetamol لمريض كبده تعبان؟').length === 2, not: !K.adopted('كيف الـ paracetamol بيأذي الكبد؟').length && !K.adopted('قديش جرعة الباراسيتامول للبالغ؟').length });
+});
+
 const bad = rows.filter((r) => !r[2]);
 await item(184, 'a part written after the answer does not say it twice: only a new number, ban or fact goes under it (owner, 2026-12-26)', async () => {
   const { newIn } = await import(pathToFileURL(path.join(SRC, 'duckParts.js')));

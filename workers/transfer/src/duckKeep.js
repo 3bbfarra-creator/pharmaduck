@@ -1,6 +1,6 @@
 // What Quack does not take from a source, by the owner's decisions of 2026-12-23. The notes, the bank and the files stay as they are:
 // this is read on the way to the models, so an answer, an exam, a deck and the code's own line all leave it out.
-import { illsOf, speaksOf } from './duckGroup.js';
+import { groupsOf, illsOf, speaksOf } from './duckGroup.js';
 import { ar } from './duckFamily.js';
 
 // library pages with a wrong fact on metformin: an exam's option read as one («incorrect: A. Weight gain is a common side effect») and
@@ -25,3 +25,10 @@ export function keep(d) {
   const t = lines.map((l, i) => (AZI.test(l) && forHer([head, ...lines.slice(Math.max(0, i - 4), i + 1)].join('\n')) ? l.replace(OUT, '').replace(/([:：])\s*[،,]\s*/, '$1 ') : l)).join('\n');
   return t === d.t ? d : { ...d, t };
 }
+
+/* What the notes do not hold and the owner adopted after its sources were read (2026-12-26): a source of its own beside the notes, so every
+   check of doses runs on it. The web gave 4 g, 3 g and 2 g for the same patient, by the page it happened to find */
+const ADOPTED = [{ when: (q) => /paracetamol|acetaminophen|tylenol|panadol|acamol|باراسيتامول|براسيتامول|بنادول|أكامول|اكامول|[أا]سيتامينوفين/i.test(q) && groupsOf(q).includes('liver'), secs: [
+  { i: 'w-para1', k: 'web', s: 'American Journal of Medicine 2024', h: 'Paracetamol (acetaminophen) in liver disease and cirrhosis: maximum dose', url: 'https://pubmed.ncbi.nlm.nih.gov/37918778/', t: 'Adults with cirrhosis (liver disease): paracetamol (acetaminophen) is the preferred analgesic and is safe at 2 g a day (2 g/day, 2000 mg). Non-selective NSAIDs should be avoided in cirrhosis.' },
+  { i: 'w-para2', k: 'web', s: 'Cureus 2023 (review)', h: 'Paracetamol (acetaminophen) dose in liver disease: review of the recommendations', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC10645398/', t: 'Severe liver disease (cirrhosis): the daily dose of paracetamol (acetaminophen) is reduced to 2-3 g a day (2–3 g/day), the lowest effective dose for the shortest time. NICE recommends a maximum of 2 g a day (2000 mg) in cirrhosis, so 3 g is the ceiling, not the usual dose. Mild liver disease (fatty liver): the usual doses.' }] }];
+export const adopted = (asked) => ADOPTED.filter((x) => x.when(asked)).flatMap((x) => x.secs.map((d) => ({ c: '', r: '', en: '', ...d })));
